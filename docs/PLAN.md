@@ -1,0 +1,626 @@
+# Superhero Pixel Legends: execution plan
+
+The plan for building Superhero Pixel Legends, based on the Anime Pixel Legends concept trailer
+(the 26-second video from 2026-12-08). The trailer is a concept only, so every system here is built
+from scratch in this repo.
+
+**Who it's for:** a private birthday present, played mostly by one player on their own. It isn't
+published publicly, so there's nothing to sell: no Robux, paid gems or shop. The birthday is more
+than two months after 2026-12-08. The hero art comes from the owner, who has the rights to it.
+
+## The game
+
+A 2D pixel-art auto battler. The player builds a team of four superheroes, who fight waves of
+villains on a side-view battle screen. Heroes attack on their own; the player taps a hero's card to
+fire their ultimate when it's charged. Clearing waves gives gems, XP and hero XP scrolls. Gems buy
+summons, which give new heroes or duplicates that make a hero stronger. Every 10 waves a villain
+boss shows up. The goal is to beat your best wave, collect every hero and build the strongest team.
+
+## Rules for the whole project
+
+1. **The game stays private.** It uses hero art the owner provides and has the rights to, and it
+   isn't made public. Heroes are named after their sheet files (`angry_hero.png` is Angry Hero).
+2. **The server decides every outcome.** Battles, damage, rewards, summons and currencies are
+   worked out on the server. The client only shows what happened and sends requests ("cast this
+   ultimate", "summon x10"), which the server checks.
+3. **Pixel art stays crisp and consistent.** Every image uses `ResampleMode = Pixelated`, so pixels
+   never blur, and every battle image is redrawn onto one shared 640×360 pixel grid, so a pixel is the
+   same size on every hero, effect and background (see `tools/sprites/README.md`).
+4. **Phone first.** Many Roblox players are on phones. Every screen is checked on a phone-sized
+   landscape view in Studio before a step counts as done.
+
+## What carries over from the trailer
+
+| Trailer system | Superhero version | When |
+|---|---|---|
+| Wave battles, 4-hero team, best wave, boss every few waves | Same, against villain henchmen and villain bosses | First release |
+| Ultimates with a full-width cut-in banner | Same, styled as a comic panel (halftone background, "KA-POW" style text) | First release |
+| Summon: standard banner, x1/x10, odds page, pity, reveal animation | Same | First release |
+| Rarities: Rare 3★, Epic 4★, Legendary 5★, Mythic 6★ (rainbow) | Same | First release |
+| Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same | First release |
+| Hero levels from XP scrolls, team power, player level | Same | First release |
+| 1x/2x/3x battle speed | Same, free | First release |
+| Pets from eggs with team buffs ("King's Pride: +14.5% ATK") | **Sidekicks**: robot drones, hero pets, mini-mechs, with team buffs | Update 1 |
+| Limited banners with timers, featured hero, paid gems, Robux shop | Limited banners themed as "crisis events"; no paid gems or Robux shop (the game is private) | Update 2 |
+| Secret bosses with a break bar ("hit hard or stun it") | Same, as villain masterminds | Update 3 |
+| Raid bosses: solo or party, Normal/Nightmare, gear drops, medals | Same | Update 4 |
+| Boss rush: 10 bosses in a row, gem pile, give up | Same | Update 5 |
+| Guilds, crests, awakening (+1 star), VIP, rewards, shop | Same | Later updates |
+
+Numbers in this table come from the trailer's screens; they're starting values to tune in playtests.
+
+**Added in this plan (not in the trailer), change any of them:** checkpoints every 10 waves so a loss
+doesn't send you back to wave 1, the comic-panel style for ultimates, a free first summon and guided
+first battle, 12 heroes and 2 districts for the first release, and developer tools.
+
+## First release: what's in it
+
+**In:**
+
+- Endless wave mode with a 4-hero team, a villain boss every 10 waves, and the player's best wave saved.
+- Ultimates: energy fills while a hero fights; tap the card at the bottom to fire it.
+- Battle speed 1x, 2x, 3x.
+- Standard summon banner: x1 (60 gems), x10 (600 gems), odds page listing every hero, pity counter,
+  reveal animation with a skip option.
+- 12 or more heroes across the four rarities, each with a role and an ultimate (6 have art so far).
+- Heroes menu: see owned heroes, pick the team of four, level heroes with XP scrolls, see grade (+1 to +5).
+- Currencies: gems (earned in game only), XP scrolls (small, medium, large).
+- Player level and XP bar (later used to unlock modes).
+- Saved progress.
+- Two city districts (backgrounds and enemy sets).
+- A first-time flow: a free first summon and a short guided first battle.
+- Developer tools: give gems, jump to a wave, reset data (Studio and developers only).
+
+**Not in (later updates):** sidekicks, limited banners, secret bosses, raids, boss rush, co-op,
+guilds, crests, awakening, gear, VIP, daily rewards, codes.
+
+**Never in:** anything bought with Robux (the game is private).
+
+## The core loop
+
+```
+fight waves  ──►  earn gems, XP scrolls, player XP  ──►  summon heroes / level heroes
+     ▲                                                              │
+     └────────────────  stronger team reaches higher waves  ◄───────┘
+```
+
+## How the first-release systems work
+
+### Battle
+
+- The battle screen is a full-screen 2D layer in the player's UI, like the trailer: a background,
+  four heroes on the left, enemies walking in from the right.
+- The server runs each player's battle as a small simulation that ticks 10 times a second (faster at
+  2x and 3x). Each fighter has HP, attack, attack speed, range (melee or ranged), and energy.
+- Both teams stand in a line, each fighter in its own place; enemies walk in to theirs at the start
+  of a wave. Each fighter attacks on its own rhythm: a melee fighter dashes to the nearest opponent,
+  hits it and dashes back to its place, and a ranged one shoots from its place. So only the fighters
+  that are attacking move, like in the trailer. Fighters attack the nearest opponent unless an
+  ultimate says otherwise (for example "lowest HP" or "all enemies").
+- The server sends the client a short list of what happened each tick (hit, crit, heal, ultimate,
+  death, wave cleared, rewards). The client plays the animations, damage numbers and the cut-in.
+- A wave is cleared when all its enemies are down. If all four heroes fall, the run restarts from a
+  checkpoint wave (every 10 waves), so a loss never throws away much progress.
+- Enemy HP and attack grow each wave from a formula in one config file, so balance changes don't
+  need code changes.
+- A battle keeps a list of participants from the start, even though only one player is in it, so
+  co-op (raids, boss rush) can be added later without rewriting it.
+
+### Heroes
+
+Each hero is one entry in a definitions file: name, rarity, role, base stats, attack range, the
+ultimate (name, target: single, all enemies, lowest-HP ally, all allies; effect: damage, heal,
+shield, stun), and image ids.
+
+The four classes match the art folders (`src/assets/Tanks`, `Fighters`, `Range`, `Support`):
+
+| Class | Job | Example ultimate |
+|---|---|---|
+| Tank | Front of the team, high HP | Shield the whole team, or smash the enemies at the front |
+| Fighter | Melee or short-range damage, fast attacks | Stun every enemy, or a flurry of hits |
+| Range | Long-range damage | A beam on the strongest enemy, or hits on all of them |
+| Support | Heals or buffs | Heal or buff the team (designed when the first Support hero arrives) |
+
+Stats from level and grade: `stat = base × (1 + level growth) × (1 + 0.05 × grade)`.
+Team power is the sum of the four heroes' power, shown on the HUD.
+
+### Summoning
+
+| Rarity | Stars | Odds (standard) |
+|---|---|---|
+| Rare | 3★ | 79.98% |
+| Epic | 4★ | 15% |
+| Legendary | 5★ | 5% |
+| Mythic | 6★ | 0.02% |
+
+- The odds are for the whole rarity; each hero within a rarity is equally likely.
+- Pity: a counter goes up with every summon and gives a guaranteed Mythic when it fills (the trailer
+  shows 5,000). It resets when it gives that Mythic.
+- A new hero is added to the collection. A duplicate adds +1 grade up to +5; after that it's sold
+  automatically for 20 gems.
+- All rolls happen on the server, and every summon is logged in the player's data so a support
+  question ("I didn't get my hero") can be checked.
+
+### Progression and currencies
+
+- **Gems:** from waves (more for bosses) and first-time milestones (wave 10, 25, 50...).
+- **XP scrolls:** small, medium, large; dropped by waves and bosses; spent in the Heroes menu.
+- **Player XP:** from waves; player level shows on the HUD and will unlock modes later.
+- The numbers are in "Step 3 results" below.
+
+### Saving
+
+Player data is saved with ProfileStore (loleris's saving module), which locks the data to one server
+at a time so items can't be duplicated by joining two servers. Saved: gems, XP scrolls, player level and XP,
+owned heroes (level, grade), team, best wave, current checkpoint, settings (battle speed, AUTO). The
+pity counter and the summon log join them in step 5.
+
+### Screens
+
+Based on the trailer's layout:
+
+- **HUD:** player level and XP bar (top left), wave / best wave / "boss in N" (top middle), gems
+  (top right), team power and speed button, menu buttons on the left, the four hero cards along the
+  bottom (HP, level, stars, "READY" when the ultimate is charged), Summon button bottom right.
+- **Heroes menu:** collection grid, team slots, hero detail (stats, ultimate, level up, grade).
+- **Summon menu:** banner, x1 and x10 buttons, pity counter, "All heroes" tab with odds and rules,
+  auto-skip toggle.
+- **Summon reveal:** card flip per hero, light rays, a bigger animation for Legendary and Mythic.
+- Menu buttons for systems that aren't built yet stay hidden.
+
+## Art
+
+The owner provides the images; I cut them, upload them through Studio and wire them in. Hero sheets
+live in `src/assets/` in one folder per class (`Tanks/angry_hero.png`, ...). The boss Demise and
+the New York background were cut from `demise_villain.png` and `new-york.png`, which aren't in
+`src/assets/` any more; the game keeps their uploaded images, and putting the files back lets them
+be cut again.
+
+**How each hero sheet is used:** the owner marks the pictures the game uses, always in this order:
+the idle poses (first and second), the basic attack pose and its effect, the ultimate pose and its
+effect, the getting-hit pose and the death pose. The ultimate's effect can come in pieces (Angry
+Hero's has a burst, a crater, rocks, debris and dust), which the game animates. The card picture
+(cut-ins, summon cards) is the first idle pose at full resolution, and the head icon (hero cards,
+menus) is a square crop of its head and shoulders. `tools/sprites/` finds the pictures on each
+sheet, lines every frame up by the feet and writes the images and the Luau module the game reads;
+`tools/sprites/README.md` says how to add a hero.
+
+| Hero | Class | Attack | Ultimate |
+|---|---|---|---|
+| Angry Hero | Tank | Melee, green slash on the target | Rage Smash: jumps onto the enemies at the front and smashes the ground under them |
+| Rock Hero | Tank | Melee, orange crescent swoosh on the target | Boulder Crash: curls into a boulder and crashes down on the enemies at the front, stunning them |
+| Shield Hero | Tank | Melee, blue crescent on the target | Shield Charge: charges into the enemies at the front behind his shield, knocking them back and stunning them |
+| Symbiote Vigilante | Tank | Melee, black claw slash on the target | Tendril Eruption: from his place, sends spikes rippling along the ground, and tendrils burst up under every enemy on the screen, stunning them |
+| Claw Mutant | Tank | Melee, silver three-claw slash on the target | Feral Lunge: leaps at the enemy with the most HP and carves a giant X into it (not in the test team yet) |
+
+- The team is the four redrawn Tanks. Rock Hero took the old Shield Hero block's slot, the redrawn
+  Shield Hero the Spider Hero block's, and Symbiote Vigilante the Iron Hero block's, the last of the
+  placeholder blocks. Claw Mutant, who came after the team was full, is in the hero list but not in
+  the test team (owner's choice); he can be swapped in once the Heroes menu exists.
+- The sheets come in very different resolutions, so the cutting tool redraws every battle image onto
+  one pixel grid: the screen is 360 grid pixels tall and a hero 60. New art at any resolution fits
+  in; art much smaller than a 60-pixel hero has to be scaled up and shows less detail than the
+  rest, so bigger sheets are better.
+- The henchmen (Thug, Drone, Brute) are still colored blocks until there's art for them.
+- Roblox shrinks any image bigger than 1024×1024; the cutting tool keeps every image inside that.
+- Every image goes through Roblox moderation after upload, which can take a few minutes. Until then
+  the hero is invisible and the background shows the placeholder block city.
+
+## How it's built
+
+- **Folders:** shared definitions and configs in `src/ReplicatedStorage/Features/<Feature>/`,
+  server code in `src/ServerScriptService/Server/`, client code in
+  `src/StarterPlayer/StarterPlayerScripts/Client/`. Each feature gets its own folder (Battle, Heroes,
+  Enemies, Summon, Currency, PlayerData, Hud).
+- **Battle simulation** is a plain module with no Roblox parts or UI in it, so it can be tested on its own
+  and reused for co-op.
+- **UI** is built in code with Roblox's normal UI objects, inside one 16:9 canvas that scales to fit
+  any screen.
+- **Assets:** `src/ReplicatedStorage/Features/Sprites/SpriteSheets.luau` (generated by
+  `tools/sprites/build.py`) holds every image's Roblox asset id, so code never has raw ids in it.
+- **Packages:** ProfileStore for saving: the official file, unchanged, in
+  `src/ServerScriptService/Vendor/` (its license is in `docs/licenses/`), left out of linting and
+  formatting. More only when a step needs one.
+
+## Build order
+
+Each step ends with something you can play in Studio.
+
+| Step | What | Done when | Status |
+|---|---|---|---|
+| 0 | Repo and tools (Rojo, Wally, Selene, StyLua) | Project builds and syncs | Done |
+| 1 | Battle prototype: 4 placeholder heroes against waves, damage numbers, wave counter | You can watch a team clear waves in Studio | Done, tested in Studio 2026-12-08 |
+| 2 | Bosses every 10 waves, ultimates with READY cards and cut-in, speed button, checkpoints | A full 1 to 30 wave run feels like the trailer, with placeholder art | Done, tested in Studio 2026-12-08 |
+| 3 | Saving: gems, XP scrolls, player level, best wave, heroes, team | Progress survives leaving and rejoining | Done, tested in Studio 2026-12-08 |
+| 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Not started |
+| 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Not started |
+| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, then Claw Mutant (2026-12-08) |
+| 7 | Content: 12+ heroes, 2 districts, enemy sets, balance pass | A new player can play for an hour without running out of things to do | Not started |
+| 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
+| 9 | First release: the birthday version | The player can join the private game and play | Not started |
+
+Steps 1 and 2 don't need any art, so art can be made at the same time.
+
+### Step 1 results
+
+- **Built:** the server runs each player's battle 10 times a second
+  (`src/ServerScriptService/Server/Battle/`) and sends the client what happened; the client draws a
+  placeholder night city, the fighters as colored blocks in four rows, lunges, projectiles, damage
+  numbers (big and yellow for crits), heal numbers, wave and defeat messages
+  (`src/StarterPlayer/StarterPlayerScripts/Client/Battle/`). Heroes, enemies, waves and balance
+  numbers are in `src/ReplicatedStorage/Features/`.
+- **Also built early:** the checkpoint restart (wave 1, 11, 21...) and the server side of battle speed
+  (1x, 2x, 3x). The speed button itself is part of step 2.
+- **Tested:** a 20-minute run of the battle on its own and a playtest in Studio at 3x. The four
+  placeholder heroes reach wave 12, fall at wave 11 or 12 and restart at wave 11. The server sends
+  about 2 events per tick, never more than 10. No script errors.
+- **Players don't get an avatar** (`CharacterAutoLoads` is off), since the whole game is on screen.
+- **To look at again with real art:** melee fighters from both sides crowd onto the same spot, and
+  damage numbers cover the names. (Done in the hero art step below.)
+
+### Hero art in the battle (part of step 6)
+
+- **Built:** the six heroes from the owner's sheets replace the placeholder heroes. Heroes play their
+  idle frames on a loop, show the attack frame when they attack (melee heroes also lunge), flash red
+  when hit, and lie in their death frame until the wave is cleared. Each hero's attack effect either
+  flies to the target or bursts on it (see the Art section). The New York picture is the background,
+  with the block city behind it in case the picture doesn't load. Team: Shield Hero, Green Rage Hero,
+  Spider Hero, Iron Hero (`TEST_TEAM` in `BattleConfig`); Thunder Hero and Arrow Hero can be swapped in.
+- **Formation:** slots 1 and 3 stand in the front row, 2 and 4 in the back row, so the two melee
+  heroes at the front don't cover each other. While enemies walk in, each slot waits a step behind
+  the one in front instead of everyone bunching up at the front line; a hero still walks up to the
+  front line when that lets it reach an enemy. Hero names are hidden, since the art shows who is who.
+- **Same pixel size everywhere:** at first each hero's pixels showed at a different size (from 1.6 to
+  5.2 screen pixels at 1080p), because the sheets have different resolutions. Every battle image is
+  now redrawn onto one 640×360 grid (chosen over a chunkier 480×270 after a side-by-side preview), so
+  each pixel is 3×3 screen pixels at 1080p.
+- **Tested:** the battle without graphics for 6 minutes, 3 runs for each of two teams (with Thunder
+  and Arrow Hero in the second): both reach wave 13 and fall at 12 or 13, about the same as the
+  placeholders. In Studio: every hero, frame and effect shows; no script errors.
+- **Rarities** of the six heroes are placeholders until summoning needs them.
+
+### Step 2 results
+
+- **Boss:** waves 10, 20, 30... are Demise with a Brute and a Drone in front of him. He's 1.5 times
+  a hero's height, shoots green energy blasts from far away and gets stronger each time, the way
+  every wave does. He arrives with a comic cut-in, and his HP shows in a big bar under the wave
+  panel, which counts down "BOSS IN n" before that. Beating him is the checkpoint: after a defeat the
+  run restarts at the wave after the last boss beaten ("BOSS DEFEATED!  CHECKPOINT: WAVE 11").
+- **Ultimates:** energy fills in about 12 seconds of attacking, faster when the hero gets hit. The
+  four hero cards along the bottom show HP, energy and a pulsing READY; tap a card to fire, or turn
+  on AUTO. The fight stands still for 1 second (real time at every speed) for a comic cut-in with
+  the hero's card picture and the ultimate's name, then the ultimate hits with the hero's attack
+  effect 2.5 times bigger, a flash and a screen shake. A tap while no enemy is on the screen yet
+  waits and fires when one arrives.
+
+  | Hero | Ultimate | What it does |
+  |---|---|---|
+  | Shield Hero | Shield Wall | The team takes half damage for 5 seconds (a bubble around each hero) |
+  | Green Rage Hero | Rage Smash | 5 times its attack on every enemy near the front |
+  | Spider Hero | Web Trap | Every enemy is stuck (no moving, no attacking) for 3 seconds, webbed and pale |
+  | Iron Hero | Unibeam | 15 times its attack on the enemy with the most HP: the boss killer |
+  | Thunder Hero | Thunder Storm | 4 times its attack on every enemy, lightning strikes down |
+  | Arrow Hero | Arrow Rain | 8 arrows fall on random enemies, 2.5 times its attack each |
+
+- **Speed button:** next to AUTO, goes 1x, 2x, 3x, 1x. Both are saved since step 3.
+- **Layout (my proposal):** to fit the card bar along the bottom, as in the trailer, the background
+  and the fighters are drawn 60 grid pixels higher. The very top of the sky (the moon and the spire
+  tips) is cut off; the walkway is above the bar.
+- **Movement fix:** ranged enemies used to stop and shoot from off the screen, and melee heroes
+  never walked past the middle, so they would have stood still in a boss fight. Now enemies walk
+  onto the screen before they attack, and heroes walk up to an enemy that stands still further away
+  (a ranged enemy, the boss, or one stuck in a web), then back to their line when it falls.
+- **Test team power:** enemies grow every wave and heroes can't level up until step 4, so the test
+  team stops around wave 17 at normal strength. `TEST_TEAM_POWER` in `BattleConfig` (3.5 then, 3.8 since Angry Hero)
+  stands in for hero levels so a 1 to 30 run can be played; it goes away in step 4.
+- **Tested:** the battle without graphics, 10 runs with AUTO: every run gets through wave 30 in about
+  8 minutes at 1x, with boss fights of about 16, 28 and 60 seconds. In half the runs the wave 30
+  boss wins once and falls on the retry from wave 21. Without ultimates the team stops at wave 26.
+  In Studio at 3x: a tap on a READY card fires the ultimate, the cut-ins, bubbles and webs show,
+  AUTO and the speed button work, the boss bar follows Demise's HP, the run reached wave 30, lost to
+  Demise once and restarted at wave 21. No script errors.
+- **Known gap:** reopening the battle screen in the middle of a Shield Wall or Web Trap doesn't show
+  the bubble or web (they still work). The screen only reopens after a reconnect, so this is rare.
+
+### Redrawn heroes, starting with Angry Hero (part of step 6)
+
+- **Replaced:** the owner redrew the heroes and sorted them into class folders. The six earlier
+  heroes, their art and their uploads are gone from the game (the sections above describe them as
+  they were). Classes are now Tank, Fighter, Range and Support (called Healer at first).
+- **Angry Hero** (Tank, 1600 HP, 60 attack) is the front slot. He idles between his two idle poses,
+  shows his attack pose and green slash when he hits, his getting-hit pose for a moment when hit,
+  his ultimate pose during the cut-in, and lies in his death pose when he falls. His card and icon
+  are made from his first idle pose.
+- **Rage Smash** (same as before: 5 times his attack on every enemy near the front) is now one big
+  ground smash in the middle of the enemies it hits: a crater opens in the ground, the green burst
+  erupts from it, rock spikes shoot up and sink back, debris flies up and falls, dust rolls out.
+- **Placeholders:** Shield Hero, Spider Hero and Iron Hero stay as colored blocks with their old
+  stats and ultimates, so the team still has four heroes and a 1 to 30 run still works. Spider
+  Hero's Web Trap now freezes and tints enemies without a web picture until a Web Trap hero has art.
+  Thunder Storm and Arrow Rain have no hero right now; they stay for new heroes to use.
+- **Balance:** Angry Hero hits softer than Green Rage Hero did, so at `TEST_TEAM_POWER` 3.5 four
+  runs of ten got stuck on the wave 30 boss. It's 3.8 now: all ten runs get through wave 30 in
+  about 9 minutes at 1x with AUTO (boss fights of about 13, 26 and 65 seconds), and in one run the
+  wave 30 boss wins once first. Without ultimates the team stops at wave 27.
+- **Tested in Studio:** Angry Hero's poses (idle, attack, hit, ultimate) all show, the Rage Smash
+  cut-in shows his card picture, the smash plays with every piece where the hits land, and the
+  hero card shows his icon. No script errors, and every image loads.
+
+### Fighters keep their places, like the trailer (2026-12-08)
+
+- **Why:** the owner's recording of the trailer showed both teams standing in their lines, with
+  only the fighter that's attacking moving. Here every fighter walked up and stayed in the middle,
+  so the whole screen moved at once.
+- **Now:** each team stands in a line; enemies walk in to their places at the start of a wave (8
+  apart from x 62, closer together when a big wave wouldn't fit before x 90). Each fighter has its
+  own attack timer, which starts at a random point every wave and only runs while there's an
+  opponent to attack. When it runs out, a melee fighter dashes to the nearest opponent (8 times its
+  walking speed), hits it, stays 0.3 seconds and dashes back to its own place; a ranged fighter
+  shoots from its place, at any distance. Enemies join the fight once they've reached their place:
+  only then do they attack, can heroes hit them and can ultimates reach them. Rage Smash measures
+  "the front" by the enemies' places, so a dashing enemy doesn't shift it. Numbers are in
+  `BattleConfig` (`ENEMY_LINE_FRONT_X`, `ENEMY_LINE_BACK_X`, `ENEMY_HOME_SPACING`,
+  `DASH_SPEED_MULTIPLIER`, `STRIKE_PAUSE`); `HERO_MAX_X` and `ON_SCREEN_X` are gone.
+- **Tested:** the battle without graphics: over 90 seconds of waves (walk-ins included), no
+  fighter is out of its line 55% of the time, one or two are 37% of the time, and never more than
+  four; every fighter waiting in its line stands exactly in its place. 10 runs with AUTO all get
+  through wave 30 in about 8 minutes at 1x (boss fights of about 15, 29 and 57 seconds) with no
+  defeats; without ultimates the team stops at wave 27, as before. In Studio: heroes and enemies
+  dash in, hit and dash back; ranged blocks shoot from their places; no script errors.
+- **Classes:** the owner renamed the Healer class and its folder to Support (`src/assets/Support`).
+
+### Rock Hero (part of step 6, 2026-12-08)
+
+- **Rock Hero** (Tank, 1800 HP, 50 attack, one attack every 1.4 seconds) is slot 2, where the
+  Shield Hero block was. Like Angry Hero he idles between his two idle poses, shows his attack
+  pose and orange crescent swoosh when he hits, his getting-hit pose when hit, his ultimate pose
+  (curled up into a boulder) during the cut-in, and his death pose when he falls. His card and icon
+  are made from his first idle pose. His stats and rarity (Epic) are placeholders.
+- **Boulder Crash** (new): 3 times his attack on every enemy near the front (within 20 of the
+  front enemy's place), and they're stunned for 2 seconds. He curls up, leaps off the top of the
+  screen and drops straight down onto the middle of the enemies he hits, with speed streaks behind
+  him. Where he lands the blast goes off, rocks fly out and dust rolls; the hits, damage numbers
+  and stuns show as he lands. Then he bounces back to his place. Every piece is from his sheet (the
+  marked "2" art; `ultimateEffects` in `tools/sprites/heroes.json`).
+- **Shield Hero is gone** from the hero list. Shield Wall stays in the code for a new hero, like
+  Thunder Storm and Arrow Rain.
+- **For every hero:** an ultimate now restarts the hero's attack timer, so a melee hero doesn't
+  dash off to attack while his ultimate is still playing. The pose shown during the cut-in holds
+  until the ultimate itself arrives, so it no longer drops to the idle pose for a frame in between.
+- **Balance** hasn't moved: 10 runs with AUTO all get through wave 30 in 7.5 to 8 minutes at 1x
+  (boss fights of about 14, 29 and 55 seconds) with no defeats, and Boulder Crash goes off 16 to
+  18 times a run. Without ultimates the team stops at wave 27.
+- **Tested in Studio:** Boulder Crash recorded on its own at waves 9, 10 and 19: the cut-in with
+  his card picture, the curl, the leap, the fall with streaks, the blast, rocks and dust, the hits
+  and the bounce home. His idle and attack poses (with the swoosh) and his card icon show; his hit
+  and death poses weren't caught on camera. No script errors.
+- **Known gaps:** henchmen are still blocks, and a stun only tints fighters with art, so a stunned
+  henchman just stops attacking (as with Web Trap). When one of the enemies hit has dashed over to
+  the heroes, the boulder lands between it and the rest (Rage Smash does the same). With AUTO on,
+  another charged hero's cut-in used to start about half a second after Boulder Crash and cover the
+  landing; the next section fixes that.
+
+### The wait after an ultimate, and Rage Smash goes to the enemies (2026-12-08)
+
+- **The wait:** after an ultimate hits, the next cut-in waits 1.5 seconds (`ULTIMATE_GAP` in
+  `BattleConfig`), so a hero who goes to the enemies is back in his place before another cut-in
+  covers the screen. This is the same with AUTO and with taps: a card tapped during the wait is
+  remembered and fires right after it. The fight goes on during the wait.
+- **Same at every speed:** the cut-in and the wait run at 1x even when the speed button says 2x or
+  3x, then the fight speeds up again. So an ultimate takes the same real time at every speed, and
+  the battle goes the same way at every speed.
+- **The hero's own turn:** the ultimate takes the place of his next attack. His attack timer starts
+  over and doesn't run out before the wait is over, and if he was dashing over to attack, he turns
+  back.
+- **Rage Smash** (same as before: 5 times his attack on every enemy near the front) is no longer
+  played from afar. Angry Hero jumps from where he stands onto the middle of the enemies he hits,
+  punching in his attack pose, lands in his ultimate pose, and the ground smash goes off under him
+  (crater, green burst, rock spikes, debris, dust) as the hits and damage numbers show. Then he
+  hops back to his place, standing. Boulder Crash and Rage Smash share the trip there and back
+  (`HeroLeap` on the client), so the next hero with a close-up ultimate can use it too.
+- **Balance:** 10 runs with AUTO at 1x all get through wave 30 in 7.8 to 8.3 minutes (boss fights
+  of about 13, 26 to 32 and 51 to 63 seconds) with no defeats, and 67 to 71 ultimates a run. Two
+  runs at 3x get through wave 30 in 4.7 minutes, with no defeats. Without ultimates the team stops
+  at wave 27. In every run, no cut-in started sooner than 1.5 seconds after the last ultimate, and
+  no hero attacked sooner than 1.5 seconds after his own ultimate.
+- **Tested in Studio:** Rage Smash recorded from close to the enemies and from his place at the
+  front of the line, and Boulder Crash again: each hero goes to the enemies, lands, hits and comes
+  back. Boulder Crash tapped with a Rage Smash tapped 0.2 seconds after it: the Rage Smash cut-in
+  started exactly 1.5 seconds after Boulder Crash hit, with Rock Hero back in his place. No script
+  errors.
+
+### Shield Hero (part of step 6, 2026-12-08)
+
+- **Shield Hero** (Tank, 1700 HP, 50 attack, one attack every 1.2 seconds) is slot 3, where the
+  Spider Hero block was. Like the other two he idles between his two idle poses, shows his attack
+  pose (a shield punch) and blue crescent when he hits, his getting-hit pose when hit, his ultimate
+  pose (a low lunge behind his shield) during the cut-in, and his death pose when he falls. His card
+  and icon are made from his first idle pose. His stats and rarity (Legendary) are placeholders.
+- **The sheet had no 1/2 marks**, so the effects were picked here: the blue crescent is his attack
+  effect; Shield Charge uses the red-white-blue streak (trail), the red-blue star (burst), the big
+  blue crescent (wave) and the dust cloud (dust). `ShieldHero` in `tools/sprites/heroes.json` has
+  the part numbers.
+- **Shield Charge** (new): 4 times his attack on every enemy near the front (within 20 of the front
+  enemy's place), and they're stunned for 1.5 seconds: harder than Boulder Crash, shorter stun. He
+  charges along the ground in his lunge pose with the streak behind him and stops with his shield
+  against the front enemy. The star burst goes off there, the blue wave rolls on through the
+  enemies behind, dust kicks up at his feet, and the hits show. Every enemy hit that's still
+  standing is thrown back (with its HP bar), stays there a moment and slides back to its place
+  over about a second. Then he hops back to his place. The knockback is only drawn: in the battle
+  the enemies stay in their places, stunned.
+- **Web Trap leaves the team** with the Spider Hero block. It stays in the code for a new hero,
+  like Shield Wall, Thunder Storm and Arrow Rain.
+- **Balance hasn't moved:** 10 runs with AUTO at 1x all get through wave 30 in 7.8 to 8.1 minutes
+  (boss fights of about 14 to 21, 26 to 33 and 53 to 58 seconds) with no defeats. Two runs at 3x get
+  through in 4.6 minutes with 15 Shield Charges each. Without ultimates the team stops at wave 27.
+- **Tested in Studio:** Shield Hero stands in slot 3 with his card and icon, attacks with the shield
+  punch and crescent, and his cut-in shows his card. Shield Charge recorded at wave 9: the charge,
+  the burst, the wave rolling to the back enemy, the dust, three hits (two enemies fell) and the hop
+  home. Checked frame by frame in the game: the trail shows behind him for the whole charge and
+  goes at the impact, and the enemy left standing is thrown back 0.9 of its width and is back in
+  its place 1.1 seconds later. No script errors.
+- **Bigger hits (owner's request):** every redrawn hero's normal attack effect is 1.5 times bigger
+  (`effectScale` in `heroes.json`: Angry Hero 1.2, Rock Hero and Shield Hero 0.9). The effects
+  were cut again at the new size and uploaded, so their pixels still match the rest. Ultimates
+  don't change. Checked in Studio: all three show bigger and load.
+- **Then twice as tall (owner's request):** the hit effects are now also stretched to twice their
+  height at the same width (`effectHeightScale` 2 in `heroes.json`, a new field the cutter applies
+  before redrawing, so the grid pixels stay square). Checked in Studio: they show and load.
+
+### Diagonal dashes and over-the-top ultimates (2026-12-08)
+
+- **Dashes go to the target's row (owner's report: they only moved sideways).** The server's Move
+  event now says which enemy a fighter is dashing at (`toward`) and how far along it is
+  (`closeness`, 0 at home to 1 at the target, and back down on the way home). The client slides
+  the fighter from its own row to the target's row by that much, and draws it in the target's
+  row once it's more than halfway there. Checked in Studio: fighters change rows by up to 0.11 of
+  the screen height while dashing, and the draw order swaps as they go. Balance is unchanged
+  (6 AUTO runs: wave 30 cleared in 7.8–8.1 minutes, no defeats).
+- **Ultimates go over the top (owner's request: "really overblown").** The owner picked all four
+  ideas. Every ultimate now does all of this where it lands (`ultimateImpact` in `BattleView`):
+  - the world zooms in 12% on the impact and back out, and shakes three times as hard for twice
+    as long;
+  - the screen flashes solid white, then the hero's color, and the scene dims under the effects for
+    about a second;
+  - two shockwave rings, one white and one in the hero's color, burst out across the screen;
+  - a huge, tilted comic word with a thick outline and a shadow in the hero's color slams in;
+  - ultimate damage numbers are much bigger and stay longer.
+- **The words** are SMASH! (Rage Smash), CRASH! (Boulder Crash), WHAM! (Shield Charge),
+  ZZZAP! (Unibeam), THWIP! (Web Trap), CLANG! (Shield Wall, which goes off on the heroes),
+  KRA-KOOM! (Thunder Storm) and THWACK! (Arrow Rain). Leap ultimates go off when the hero lands,
+  Unibeam where the beam hits, and the rest in the middle of the enemies.
+- Checked in Studio with AUTO on: all four heroes' words showed, and each impact gave its zoom,
+  rings, dim and huge numbers. No script errors.
+
+### Symbiote Vigilante (part of step 6, 2026-12-08)
+
+- **Symbiote Vigilante** (Tank, 1750 HP, 55 attack, one attack every 1.3 seconds) is slot 4, where
+  the Iron Hero block was, so the team is now four Tanks. Like the others he idles between his two
+  idle poses, shows his attack pose and a black claw slash when he hits, his getting-hit pose when
+  hit, his ultimate pose (roaring, claws out) during the cut-in, and his death pose when he falls.
+  His card and icon are made from his first idle pose. His stats and rarity (Epic) are placeholders.
+- **The sheet had no 1/2 marks**, so the effects were picked here (owner: "you pick them"): the big
+  claw sweep is his attack effect (`effectScale` 0.9, `effectHeightScale` 2); Tendril Eruption uses
+  the spike cluster (spikes), the ground tendril cluster (tendrils), the tall tendril (tall), the
+  ground burst (burst) and the black drops (splatter). `SymbioteVigilante` in
+  `tools/sprites/heroes.json` has the part numbers.
+- **Tendril Eruption** (new, picked by the owner, who wanted it to hit everyone): 3.5 times his
+  attack on every enemy on the screen, and they're stunned for 2 seconds. Unlike every other
+  ultimate it also reaches enemies still walking in to their places (a stunned one stops where it
+  is); only enemies not yet on the screen are missed. He stays in his place in his ultimate pose; a
+  row of spikes pops up along the ground from his feet to the front enemy, then the hits and stuns
+  show as tendrils burst up under every enemy hit, a tall tendril and the ground burst go off in the
+  middle of them and black drops fly. Its word is SHRAKK!. The client code is `TendrilEruption`.
+- **Iron Hero is gone** from the hero list. Unibeam stays in the code for a new hero, like Shield
+  Wall, Web Trap, Thunder Storm and Arrow Rain.
+- **Balance:** losing Unibeam (the boss killer) makes boss fights longer: 10 runs with AUTO at 1x
+  all get through wave 30 with no defeats, but in 9.1 to 9.5 minutes instead of about 8 (boss fights
+  of about 22, 42 and 85 seconds, against 14, 29 and 55 before). Tendril Eruption hits about 3
+  enemies a time, and in 9 of the 10 runs it also caught enemies walking in (up to 12 times a run).
+  Without ultimates the team still stops at wave 27. `TEST_TEAM_POWER` is unchanged at 3.8.
+- **Tested in Studio:** his card icon shows on the bar; Tendril Eruption tapped at wave 9: the cut-in
+  with his card picture, the spike ripple from his place to the front enemy, the tendrils, burst and
+  drops coming up where it hit, SHRAKK! and the damage number, and the enemy it hit fell. No script
+  errors, and his images load. After the change to hit everyone, recorded again: four enemies hit at
+  once with tendrils under each, three fell, and the Brute that survived was stunned for 2 seconds.
+
+### Claw Mutant (part of step 6, 2026-12-08)
+
+- **Claw Mutant** (Tank, 1500 HP, 60 attack, one attack every second, 15% crits: the fastest and
+  most fragile tank) is in the hero list but **not in the test team**: the owner chose to keep the
+  team as it is. Like the others he has two idle poses, an attack pose with a silver three-claw
+  slash, his ultimate pose (lunging, claws out), a getting-hit pose and a death pose; his card and
+  icon are made from his first idle pose. His stats and rarity (Legendary) are placeholders. His
+  sheet is a `.webp`, which the cutter reads like the `.png` sheets.
+- **The sheet had no 1/2 marks**, so the effects were picked here (owner: "you pick them"): the
+  three-claw slash is his attack effect; Feral Lunge uses the big claw slash (slash), the
+  gold-trimmed slash (goldSlash), the X slash (x), the gold burst (burst) and the silver shards
+  (shards). `ClawMutant` in `tools/sprites/heroes.json` has the part numbers.
+- **Feral Lunge** (new, picked by the owner): 15 times his attack on the enemy with the most HP,
+  the team's boss killer like the old Unibeam. He leaps at it with his claws out, lands just in
+  front of it, two claw slashes rake across it (silver, then gold), a giant X is carved into it
+  with the gold burst behind, shards fly, the hit shows and SLASH! slams in. Then he hops back.
+  The client code is `FeralLunge`; the leap is `HeroLeap`'s jump.
+- **Balance, if he joins the team** (5 AUTO runs each, not the current team): in Shield Hero's
+  slot or Angry Hero's, every run gets through wave 30 with no defeats in 8.3 to 8.8 minutes, and
+  the wave 30 boss fight drops from about 85 to about 65 to 73 seconds. Each Feral Lunge does about
+  3,400 damage, 16 to 21 a run.
+- **Tested in Studio:** his images load and his impact was played on the live battle screen and
+  recorded: the two slashes, the X with the burst behind it and the shards. Since he isn't in the
+  team, the whole ultimate in a real battle (cut-in, leap and hit) hasn't been seen yet.
+
+### Step 3 results (2026-12-08)
+
+- **Saving:** each player's save is loaded with ProfileStore when they join and saved every few
+  minutes, when they leave and when the server shuts down, locked to one server at a time. If a
+  save can't be loaded (Roblox's data service is down, say), the player is kicked with "Your
+  progress couldn't be loaded. Please rejoin in a moment." instead of playing on an empty save that
+  would overwrite theirs. The server makes every change; the client only gets the numbers it shows.
+  Code: `src/ServerScriptService/Server/PlayerData/` (`PlayerDataService` loads and saves,
+  `Progress` works out rewards and levels); config and types in
+  `src/ReplicatedStorage/Features/PlayerData/`.
+- **Starting heroes (a stand-in):** a new save owns the current four (Angry Hero, Rock Hero, Shield
+  Hero, Symbiote Vigilante) at level 1, and they're its team. The owner's plan: during onboarding
+  every player gets 10 free recruits, and those decide their starting team. That replaces the
+  stand-in with summoning (step 5) and the first-time flow (step 8).
+- **Rewards** (my proposal, owner: "use your numbers"; all in `PlayerDataConfig`):
+
+  | Cleared | Gems | Player XP | XP scrolls |
+  |---|---|---|---|
+  | A wave | 5 | 10 × the wave number | 1 small |
+  | A boss wave (every 10th) | 50 instead of 5 | 10 × the wave number | 1 small, 1 medium |
+  | Wave 10, 25, 50, 100 for the first time | +100, +200, +300, +500 | | |
+
+  Going from level n to n + 1 takes 100 × n XP. One run from wave 1 through the wave 30 boss reaches level 10.
+- **Coming back:** the battle starts at the save's checkpoint (the wave after the last boss beaten)
+  with the saved team, speed and AUTO. A team hero that's no longer in the game is left out; if none
+  is left, the starting four fight.
+- **HUD:** player level and an XP bar top left, gems top right, "BEST n" beside the wave panel. When
+  a wave pays out, "+gems" pops up under the counter, and LEVEL UP! under the level. XP scrolls
+  aren't shown yet (Heroes menu, step 4), and hero levels and grades are saved but don't change the
+  battle until step 4.
+- **Tested in Studio** (API access on, so this used the place's real data store): played to wave 33
+  at 3x with AUTO. The wave 30 boss paid +50 gems and LEVEL UP! (level 9 to 10), waves 31 and 32
+  +5 each. Then stopped the playtest and started a new one (leaving and rejoining): 595 gems, best
+  wave 32, level 10 with the XP bar at 78%, 3x and AUTO came back, and the battle started at wave
+  31. No script errors.
+- **The owner's own save** in this place now holds that test progress (level 10, 595 gems, best
+  wave 32). Players who join later start fresh; see the open question about test saves.
+
+## After the first release
+
+Updates in a suggested order; the order gets decided after seeing how players play the first release.
+
+1. **Sidekicks:** rolled from capsules with gems, one equipped at a time, each with a team buff.
+2. **Crisis events:** limited banners with a timer and featured hero, paid for with gems earned in
+   the game.
+3. **Secret bosses:** a villain mastermind appears on a set wave; a break bar that heavy hits and stuns fill.
+4. **Raids:** three raid villains, Normal and Nightmare, play solo or in a party, gear drops, medals.
+   Needs the gear system and co-op battles.
+5. **Boss rush:** 10 bosses in a row, gems pile up, give up to keep what you have.
+6. **Guilds, crests, awakening, VIP, daily rewards, codes.**
+
+## Open questions
+
+Decide these before the step that needs them:
+
+| Question | Needed by |
+|---|---|
+| Does the pity counter count summons or gems spent, where should it be, and does a lucky Mythic reset it? | Step 5 |
+| The six heroes' rarities, and the next six heroes (art, names, roles, ultimates) | Step 5, step 7 |
+| Henchmen art: Thug, Drone and Brute are still blocks | Step 6 |
+| The two first districts and their villains | Step 7 |
+| The 10 free recruits at onboarding: how they make sure every player gets a full team of 4, and which rarities they roll (there are no Rare heroes yet) | Step 5, step 8 |
+| Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |
+| Rewards while offline (idle rewards)? | After the first release |
+| Hero "origins" (Tech, Mutant, Mystic, Cosmic) with team bonuses for matching origins? | After the first release |
+
+## Risks
+
+| Risk | What we do about it |
+|---|---|
+| Art takes longer than code | Placeholder art from day one; the first art batch is small |
+| Item or gem duplication | Server decides everything; ProfileStore session locks; summon log |
+| Many battles running on one server | Simple 10-ticks-a-second simulation; measure server load in step 2 with 20+ test battles |
+| Copyright takedown | The game stays private and the owner has the rights to the art (rule 1) |
+| Not finished for the birthday | Build order puts a playable battle first; each step ends playable |

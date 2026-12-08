@@ -1,0 +1,16 @@
+--!strict
+-- Server entry point. Each feature's service lives in a folder next to this file and is started
+-- here, so the start order is in one place.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+
+local BattleService = require(script.Battle.BattleService)
+local PlayerDataService = require(script.PlayerData.PlayerDataService)
+
+-- Saves first: a battle starts from the player's save.
+PlayerDataService.start()
+BattleService.start()
+
+print(`[{GameConfig.GAME_NAME}] server started`)

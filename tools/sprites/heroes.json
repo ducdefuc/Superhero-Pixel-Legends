@@ -1,0 +1,210 @@
+{
+  "comment": "Which pictures on each sheet the game uses. Numbers are part ids from find_parts.py run with the same alpha and dilate; a list merges several parts into one picture. idle: the idle frames in order; attack: the basic attack pose; ultimate: the ultimate pose; hit: the getting-hit pose; death: the death pose; effect: the basic attack's effect; ultimateEffects: the ultimate's effect pieces by name (the game knows what each ultimate does with its pieces). icon and card (head icon and full-body picture for the hero cards and cut-ins) are made from the first idle frame when the sheet has none. effectScale and ultimateEffectScale: effect sizes compared with the hero art; effectHeightScale stretches the attack effect that many times taller on top of that (the owner wants hit effects tall). displayScale: hero size compared with the others. pixelGrid: every battle image is redrawn so the screen is canvasHeight pixels tall and a hero is heroHeight pixels tall, so pixels are the same size everywhere. Enemies use the same fields; flip: true mirrors the battle frames for art drawn facing right, since enemies face left (effects are turned toward their target in the game, so they aren't mirrored). A fighter or background whose source file is gone keeps its last cut.",
+  "pixelGrid": {
+    "canvasHeight": 360,
+    "heroHeight": 60
+  },
+  "heroes": {
+    "AngryHero": {
+      "source": "src/assets/Tanks/angry_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectScale": 1.2,
+      "ultimateEffects": {
+        "burst": 17,
+        "crater": 22,
+        "rocks": [
+          23,
+          24
+        ],
+        "debris": [
+          25,
+          26,
+          27,
+          28,
+          30,
+          31,
+          55
+        ],
+        "dust": [
+          32,
+          34,
+          35,
+          36,
+          37
+        ]
+      },
+      "ultimateEffectScale": 1.8,
+      "displayScale": 1.15,
+      "effectHeightScale": 2
+    },
+    "RockHero": {
+      "source": "src/assets/Tanks/rock_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 11,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "streaks": [
+          26,
+          27,
+          28,
+          29,
+          30
+        ],
+        "dust": 25,
+        "blast": 41,
+        "rocks": [
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49
+        ]
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.15,
+      "effectHeightScale": 2
+    },
+    "ShieldHero": {
+      "source": "src/assets/Tanks/shield_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "trail": 26,
+        "burst": 27,
+        "wave": 24,
+        "dust": [
+          32,
+          33
+        ]
+      },
+      "ultimateEffectScale": 1.0,
+      "displayScale": 1.15,
+      "effectHeightScale": 2
+    },
+    "SymbioteVigilante": {
+      "source": "src/assets/Tanks/symbiote_vigilante.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        7,
+        8
+      ],
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "spikes": 42,
+        "tendrils": 41,
+        "tall": 31,
+        "burst": [
+          89,
+          90,
+          91
+        ],
+        "splatter": [
+          65,
+          66,
+          67,
+          68
+        ]
+      },
+      "ultimateEffectScale": 1.4,
+      "displayScale": 1.15,
+      "effectHeightScale": 2
+    },
+    "ClawMutant": {
+      "source": "src/assets/Tanks/claw_mutant.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 7,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "x": 22,
+        "burst": 30,
+        "slash": 20,
+        "goldSlash": 53,
+        "shards": [
+          14,
+          15,
+          16,
+          17
+        ]
+      },
+      "ultimateEffectScale": 1.4,
+      "displayScale": 1.15,
+      "effectHeightScale": 2
+    }
+  },
+  "enemies": {
+    "Demise": {
+      "source": "src/assets/demise_villain.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "attack": 29,
+      "death": 90,
+      "effect": 14,
+      "effectScale": 0.6,
+      "icon": 6,
+      "card": 7,
+      "displayScale": 1.5,
+      "flip": true
+    }
+  },
+  "backgrounds": {
+    "NewYork": {
+      "source": "src/assets/new-york.png"
+    }
+  }
+}

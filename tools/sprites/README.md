@@ -1,0 +1,90 @@
+# Hero sprites
+
+Turns the hero sheets in `src/assets/` (one folder per class: `Tanks`, `Fighters`, `Range`,
+`Support`) into the images the battle uses. The owner marks the pictures the game uses on each
+sheet, always in this order: the idle poses, the basic attack pose and its effect, the ultimate
+pose and its effect, the getting-hit pose and the death pose. The ultimate's effect can come in
+named pieces that the game animates (Angry Hero's ground smash: burst, crater, rocks, debris,
+dust). The battle's hero cards and boss bar show a head icon, and the ultimate and boss cut-ins
+show a card picture: a sheet without its own icon and card gets them from its first idle pose (the
+whole pose is the card, a square crop of its head and shoulders the icon).
+
+Needs Python 3 with Pillow and numpy (`pip install pillow numpy`).
+
+## One pixel grid for everything
+
+The sheets were drawn at very different resolutions (the first batch went from 41 to 115 pixels for
+a body), so shown at the same height their pixels came out different sizes. The cut step
+redraws every battle image (hero frames, effects, background) onto one shared grid, set by
+`pixelGrid` in `heroes.json`:
+
+- `canvasHeight`: the screen is this many grid pixels tall (360, so the background is 640×360 and
+  each grid pixel is exactly 3×3 screen pixels at 1080p).
+- `heroHeight`: a hero with `displayScale` 1 is this many grid pixels tall (60).
+
+Art that has to shrink is averaged down; art that has to grow is first doubled with Scale2x, which
+rounds off diagonal edges. Afterwards every pixel is made fully solid or fully
+clear and snapped to the image's own palette, so the result stays crisp. The game shows every image
+at `size / canvasPixels` of the screen, so all pixels match. `displayScale` and `effectScale` are
+baked into the images, and so is `ultimateEffectScale` for the ultimate's pieces. Head icons and card
+pictures are for menus and keep their full resolution.
+
+`build/sprites/scene.png` shows the background with every hero on it, the way the battle draws them.
+
+## Adding or changing a hero
+
+1. **Find the part numbers.** Every separate picture on a sheet gets a number:
+
+   ```
+   python tools/sprites/find_parts.py src/assets/<Class>/<sheet>.png build/parts.png --alpha 128 --dilate 1
+   ```
+
+   Open `build/parts.png` to see the numbers. If a frame is merged with its text label, lower
+   `--dilate` (to 0) or raise `--alpha`. If a frame is split into pieces, raise `--dilate`.
+2. **Add the hero to `heroes.json`** with the same `alpha` and `dilate`, and the part numbers for
+   the marked pictures:
+   - `idle`: the idle poses, in order; `attack`, `ultimate`, `hit`, `death`: one pose each
+     (`ultimate` and `hit` can be left out; the game then uses the attack and idle poses).
+   - `effect`: the basic attack's effect, pointing right.
+   - `ultimateEffects`: the ultimate's effect pieces by name, each a part number or a list of them
+     merged into one picture. The names are what the game's code for that ultimate looks for
+     (Rage Smash: `burst`, `crater`, `rocks`, `debris`, `dust`).
+   - `icon` and `card`: only if the sheet has its own; otherwise they're made from the first idle
+     pose.
+
+   `effectScale` and `ultimateEffectScale` size the effects against the hero; `effectHeightScale`
+   stretches the attack effect that many times taller on top of that (the owner wants hit effects
+   twice as tall, so new heroes get 2); `displayScale` sizes the hero against the others. Angry Hero in `heroes.json` is a full example.
+3. **Cut:** `python tools/sprites/build.py cut`. Check `build/sprites/preview.png`: every frame should
+   be whole, with the feet on the bottom line of its cell. Check `build/sprites/scene.png` for size.
+4. **Upload** the changed images from `build/sprites/` through Roblox Studio (Claude does this with
+   the Studio MCP `upload_image` tool, from a local web server on 127.0.0.1). Save the result as JSON
+   (`{"<url or file name>": "rbxassetid://..."}`) and record it:
+
+   ```
+   python tools/sprites/build.py record <uploaded.json>
+   ```
+
+5. **Write the Luau module:** `python tools/sprites/build.py luau`. It writes
+   `src/ReplicatedStorage/Features/Sprites/SpriteSheets.luau` and warns about images that were never
+   uploaded or changed since their upload.
+6. Add the hero to `src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau` with the same id.
+
+A fighter or background whose source file is gone from `src/assets/` keeps its last cut: the cut
+step warns and reuses the earlier images and their uploads (so far Demise and the New York
+background). Put the file back to cut it again.
+
+## Enemies
+
+Enemies with art (so far the boss, Demise) go under `enemies` in `heroes.json`, with the same
+fields as heroes, and end up in `SpriteSheets.enemies`; the id must match the one in
+`src/ReplicatedStorage/Features/Enemies/EnemyDefinitions.luau`. Enemies face left, so a sheet drawn
+facing right gets `"flip": true`, which mirrors the battle frames. The effect isn't mirrored: the
+game turns effects toward their target and expects them to point right. Enemies without art stay
+colored blocks.
+
+New uploads wait in Roblox moderation for a few minutes before they show in the game.
+
+`asset-ids.json` keeps each uploaded file's id and a hash of the file, and the luau step warns when a
+file changed since its upload. Changing `pixelGrid`, `displayScale` or `effectScale` changes the
+images, so those need a new upload.

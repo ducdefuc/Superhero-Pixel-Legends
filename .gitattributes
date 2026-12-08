@@ -1,0 +1,13 @@
+# Keep Luau and config files with LF line endings (matches stylua.toml)
+* text=auto eol=lf
+
+# Binary Roblox and art files
+*.rbxl binary
+*.rbxm binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.blend binary
+*.fbx binary

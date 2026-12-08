@@ -1,0 +1,134 @@
+--!strict
+-- Loads each player's save when they join, keeps it while they play and saves it when they leave.
+-- Saving is ProfileStore's (src/ServerScriptService/Vendor): it saves every few minutes, when the
+-- player leaves and when the server shuts down, and locks a save to one server at a time, so
+-- progress can't be copied by playing on two servers at once. The client is only told the numbers
+-- it shows (PlayerData remote); every change is made here.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local ProfileStore = require(ServerScriptService.Vendor.ProfileStore)
+local Progress = require(script.Parent.Progress)
+
+type SaveData = PlayerDataTypes.SaveData
+type WaveRewards = PlayerDataTypes.WaveRewards
+type Profile = ProfileStore.Profile<SaveData>
+
+local store = ProfileStore.New(PlayerDataConfig.STORE_NAME, Progress.template())
+local profiles: { [Player]: Profile } = {}
+-- Players whose save is being loaded, so it's only loaded once.
+local loading: { [Player]: boolean } = {}
+local remote: RemoteEvent
+
+local PlayerDataService = {}
+
+local function keyFor(player: Player): string
+	return `Player_{player.UserId}`
+end
+
+local function push(player: Player, rewards: WaveRewards?)
+	local profile = profiles[player]
+	if profile then
+		remote:FireClient(player, "Data", Progress.view(profile.Data), rewards)
+	end
+end
+
+local function onPlayerAdded(player: Player)
+	if loading[player] or profiles[player] then
+		return
+	end
+	loading[player] = true
+	local profile = store:StartSessionAsync(keyFor(player), {
+		-- Stop trying if they leave while it loads.
+		Cancel = function()
+			return player.Parent ~= Players
+		end,
+	})
+	loading[player] = nil
+	if profile == nil then
+		-- They left, or the save couldn't be loaded (Roblox's data service is down, or the save is
+		-- still open on a server that won't let go of it).
+		if player.Parent == Players then
+			player:Kick("Your progress couldn't be loaded. Please rejoin in a moment.")
+		end
+		return
+	end
+	profile:AddUserId(player.UserId)
+	-- Saves made before a field existed get it now.
+	profile:Reconcile()
+	profile.OnSessionEnd:Connect(function()
+		profiles[player] = nil
+		-- Ends while they're still here only if their save was opened on another server.
+		if player.Parent == Players then
+			player:Kick("Your progress was opened somewhere else. Please rejoin.")
+		end
+	end)
+	if player.Parent ~= Players then
+		profile:EndSession()
+		return
+	end
+	Progress.giveStarter(profile.Data)
+	profiles[player] = profile
+	push(player)
+end
+
+-- The player's save, waiting for it to load. Nil if they leave first or it can't be loaded. Don't
+-- keep it across a yield: it stops being saved once they leave.
+function PlayerDataService.waitFor(player: Player): SaveData?
+	while profiles[player] == nil and player.Parent == Players do
+		task.wait()
+	end
+	local profile = profiles[player]
+	return if profile then profile.Data else nil
+end
+
+-- Gives the player what clearing `wave` is worth and tells their screen.
+function PlayerDataService.waveCleared(player: Player, wave: number)
+	local profile = profiles[player]
+	if profile == nil then
+		return
+	end
+	local rewards = Progress.clearWave(profile.Data, wave)
+	push(player, rewards)
+end
+
+-- Remembers the battle speed and AUTO for next time.
+function PlayerDataService.saveSettings(player: Player, speed: number, auto: boolean)
+	local profile = profiles[player]
+	if profile and table.find(BattleConfig.SPEEDS, speed) then
+		profile.Data.settings.speed = speed
+		profile.Data.settings.auto = auto
+	end
+end
+
+function PlayerDataService.start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	remote = remotes:WaitForChild("PlayerData") :: RemoteEvent
+
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown)
+		-- The screen asks once it's ready to show the numbers.
+		if action == "Get" and PlayerDataService.waitFor(player) then
+			push(player)
+		end
+	end)
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	-- Players who joined before this ran (in Studio the player can be first).
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		local profile = profiles[player]
+		profiles[player] = nil
+		if profile then
+			profile:EndSession()
+		end
+	end)
+end
+
+return PlayerDataService

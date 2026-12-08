@@ -1,0 +1,942 @@
+--!strict
+-- The battle screen: the New York background, the fighters, the HUD (wave panel, boss bar, hero
+-- cards, and the player's level, gems and best wave) and the cut-ins. It plays back the events the server's battle sends; it never decides
+-- anything about the fight itself. Taps on the cards and buttons go to the server as requests.
+
+local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local Waves = require(ReplicatedStorage.Features.Battle.Waves)
+local BattleHud = require(script.Parent.BattleHud)
+local BattleLayout = require(script.Parent.BattleLayout)
+local BoulderCrash = require(script.Parent.BoulderCrash)
+local CutIn = require(script.Parent.CutIn)
+local Effects = require(script.Parent.Effects)
+local FeralLunge = require(script.Parent.FeralLunge)
+local FighterView = require(script.Parent.FighterView)
+local GroundSmash = require(script.Parent.GroundSmash)
+local HeroLeap = require(script.Parent.HeroLeap)
+local PlayerHud = require(script.Parent.PlayerHud)
+local ShieldCharge = require(script.Parent.ShieldCharge)
+local TendrilEruption = require(script.Parent.TendrilEruption)
+local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
+
+type BattleEvent = BattleTypes.BattleEvent
+type FighterInfo = BattleTypes.FighterInfo
+type Snapshot = BattleTypes.Snapshot
+type FighterView = FighterView.FighterView
+type EffectArt = FighterView.EffectArt
+-- The ultimates whose hits wait for their animation: the hero going to the enemies they hit
+-- (HeroLeap), or his tendrils racing to them along the ground (TendrilEruption).
+type LeapKind = "RageSmash" | "BoulderCrash" | "ShieldCharge" | "TendrilEruption" | "FeralLunge"
+-- One of those ultimates, until it plays.
+type Leap = {
+	hero: FighterView,
+	kind: LeapKind,
+	targets: { FighterView },
+	hits: { () -> () },
+}
+
+-- Seconds at 1x speed; faster speeds shorten them.
+local PROJECTILE_TIME = 0.18
+local LUNGE_TIME = 0.12
+local ATTACK_POSE_TIME = 0.25
+local IMPACT_TIME = 0.3
+
+-- Ultimates (real seconds: the cut-in pause is the same at every speed). Rage Smash, Boulder Crash
+-- and Shield Charge take the hero to the enemies they hit (HeroLeap) when the sheet has the art, and
+-- his ground smash (GroundSmash), boulder landing (BoulderCrash) or shield impact (ShieldCharge)
+-- goes off where he lands; other ultimates' hits use the hero's attack effect, this many times
+-- bigger.
+local ULTIMATE_EFFECT_SCALE = 2.5
+local ULTIMATE_IMPACT_TIME = 0.55
+local ULTIMATE_POSE_TIME = 0.6
+-- Tendril Eruption: he holds his pose in his place while his tendrils come up under the enemies.
+local ERUPTION_POSE_TIME = 1.2
+-- The ultimate itself arrives a moment after the cut-in ends (the server's pause, then the trip
+-- here), so the pose shown during the cut-in holds this much longer: it doesn't drop for a frame
+-- in between.
+local CUT_IN_POSE_EXTRA = 0.3
+-- Shield Charge stops this share of the way from touching the front enemy to standing on it, so
+-- his shield overlaps it a little.
+local CHARGE_OVERLAP = 0.7
+-- Feral Lunge lands this share of the way from touching its target to standing on it.
+local LUNGE_OVERLAP = 0.5
+local BEAM_TIME = 0.22
+-- Arrow Rain's arrows fall from above the screen, spread out over ARROW_SPREAD_TIME.
+local ARROW_SCALE = 1.5
+local ARROW_FALL_TIME = 0.3
+local ARROW_SPREAD_TIME = 0.5
+local FLASH_TIME = 0.3
+-- When an ultimate lands (ultimateImpact) the screen goes over the top: the world zooms in on the
+-- impact and shakes hard, flashes white then the hero's color, the scene dims under the effects,
+-- shockwave rings burst out and a comic word (ULTIMATE_WORDS) slams in.
+local SHAKE_TIME = 0.6
+local SHAKE_SIZE = 0.024
+local SHAKE_STEPS = 14
+local ZOOM = 1.12
+local ZOOM_IN_TIME = 0.07
+local ZOOM_HOLD_TIME = 0.25
+local ZOOM_OUT_TIME = 0.45
+local WHITE_FLASH_TIME = 0.12
+local COLOR_FLASH_DELAY = 0.08
+local COLOR_FLASH_TIME = 0.4
+local DIM_DARKNESS = 0.55
+local DIM_HOLD_TIME = 0.45
+local DIM_FADE_TIME = 0.4
+local SECOND_RING_DELAY = 0.08
+local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
+	RageSmash = "SMASH!",
+	BoulderCrash = "CRASH!",
+	ShieldCharge = "WHAM!",
+	TendrilEruption = "SHRAKK!",
+	FeralLunge = "SLASH!",
+	Unibeam = "ZZZAP!",
+	WebTrap = "THWIP!",
+	ShieldWall = "CLANG!",
+	ThunderStorm = "KRA-KOOM!",
+	ArrowRain = "THWACK!",
+}
+local BOSS_CUT_IN_TIME = 1.6
+-- The boss bar stays a moment after the boss falls, so the empty bar is seen.
+local BOSS_BAR_LINGER = 1.2
+
+local GROUND_TOP = 0.62
+local SKY_TOP_COLOR = Color3.fromRGB(18, 16, 44)
+local SKY_BOTTOM_COLOR = Color3.fromRGB(74, 42, 96)
+local BUILDING_COLOR = Color3.fromRGB(30, 26, 56)
+local WINDOW_COLOR = Color3.fromRGB(255, 210, 110)
+local GROUND_COLOR = Color3.fromRGB(44, 40, 64)
+local CURB_COLOR = Color3.fromRGB(92, 86, 124)
+local GOLD = Color3.fromRGB(240, 196, 70)
+
+local DAMAGE_TO_ENEMY_COLOR = Color3.new(1, 1, 1)
+local DAMAGE_TO_HERO_COLOR = Color3.fromRGB(255, 120, 120)
+local CRIT_COLOR = Color3.fromRGB(255, 222, 70)
+local ULTIMATE_DAMAGE_COLOR = Color3.fromRGB(255, 160, 40)
+local HEAL_COLOR = Color3.fromRGB(110, 255, 140)
+local CENTER = Vector2.new(0.5, 0.5)
+local BOTTOM = Vector2.new(0.5, 1)
+
+local BattleView = {}
+
+local function makeFrame(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundColor3 = color
+	frame.BorderSizePixel = 0
+	frame.Position = position
+	frame.Size = size
+	frame.Parent = parent
+	return frame
+end
+
+-- The New York picture, over a night city made of blocks that shows if the picture doesn't load.
+-- Both are drawn higher than the canvas (SCENE_OFFSET_Y), so the walkway is above the card bar.
+local function buildBackground(world: Frame)
+	local layer = PixelCanvas.layer(world, "Background", 1)
+	local scene = makeFrame(
+		"Scene",
+		Color3.new(0, 0, 0),
+		UDim2.fromScale(0, BattleLayout.SCENE_OFFSET_Y),
+		UDim2.fromScale(1, 1),
+		layer
+	)
+	scene.BackgroundTransparency = 1
+
+	local sky = makeFrame("Sky", Color3.new(1, 1, 1), UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), scene)
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new(SKY_TOP_COLOR, SKY_BOTTOM_COLOR)
+	gradient.Rotation = 90
+	gradient.Parent = sky
+
+	-- The same seed every time, so the skyline doesn't change between visits.
+	local rng = Random.new(7)
+	local x = 0
+	while x < 1 do
+		local width = rng:NextNumber(0.05, 0.11)
+		local height = rng:NextNumber(0.14, 0.36)
+		local building = makeFrame(
+			"Building",
+			BUILDING_COLOR,
+			UDim2.fromScale(x, GROUND_TOP - height),
+			UDim2.fromScale(width, height),
+			sky
+		)
+		for row = 0, math.floor(height / 0.05) - 1 do
+			for column = 0, math.floor(width / 0.025) - 1 do
+				if rng:NextNumber() < 0.3 then
+					makeFrame(
+						"Window",
+						WINDOW_COLOR,
+						UDim2.fromScale((column * 0.025 + 0.008) / width, (row * 0.05 + 0.02) / height),
+						UDim2.fromScale(0.01 / width, 0.018 / height),
+						building
+					)
+				end
+			end
+		end
+		x += width + rng:NextNumber(0.005, 0.02)
+	end
+
+	makeFrame("Ground", GROUND_COLOR, UDim2.fromScale(0, GROUND_TOP), UDim2.fromScale(1, 1 - GROUND_TOP), scene)
+	makeFrame("Curb", CURB_COLOR, UDim2.fromScale(0, GROUND_TOP), UDim2.fromScale(1, 0.012), scene)
+
+	local picture = SpriteSheets.backgrounds.NewYork
+	if picture.image ~= "" then
+		local image = Instance.new("ImageLabel")
+		image.Name = "NewYork"
+		image.Size = UDim2.fromScale(1, 1)
+		image.BackgroundTransparency = 1
+		image.Image = picture.image
+		image.ScaleType = Enum.ScaleType.Crop
+		image.ResampleMode = Enum.ResamplerMode.Pixelated
+		image.ZIndex = 2
+		image.Parent = scene
+	end
+end
+
+-- Loads every battle image up front, so nothing pops in, and says in the output if one doesn't
+-- load (a new upload can take a few minutes to pass moderation).
+local function preloadArt()
+	local images = {}
+	for _, sheets in { SpriteSheets.heroes, SpriteSheets.enemies } do
+		for _, art in sheets do
+			table.insert(images, art.image)
+			table.insert(images, art.effect.image)
+			for _, piece in art.ultimateEffects do
+				table.insert(images, piece.image)
+			end
+			table.insert(images, art.icon.image)
+			table.insert(images, art.card.image)
+		end
+	end
+	for _, picture in SpriteSheets.backgrounds do
+		table.insert(images, picture.image)
+	end
+	-- Preloaded through image labels: preloading the bare ids fails for the game's own private
+	-- uploads, even though they show fine.
+	local labels = {}
+	for _, image in images do
+		if image ~= "" then
+			local label = Instance.new("ImageLabel")
+			label.Image = image
+			table.insert(labels, label)
+		end
+	end
+	ContentProvider:PreloadAsync(labels, function(image: string, status: Enum.AssetFetchStatus)
+		if status ~= Enum.AssetFetchStatus.Success then
+			warn(`[Battle] image {image} didn't load ({status.Name})`)
+		end
+	end)
+	for _, label in labels do
+		label:Destroy()
+	end
+end
+
+function BattleView.start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local battleEvents = remotes:WaitForChild("BattleEvents") :: RemoteEvent
+	local battleRequest = remotes:WaitForChild("BattleRequest") :: RemoteEvent
+	local playerData = remotes:WaitForChild("PlayerData") :: RemoteEvent
+
+	local _, canvas = PixelCanvas.create("Battle", 0)
+	-- Everything that shakes when an ultimate lands.
+	local world = PixelCanvas.layer(canvas, "World", 1)
+	buildBackground(world)
+	-- Marks on the ground (Rage Smash's crater), under the fighters.
+	local groundLayer = PixelCanvas.layer(world, "Ground", 2)
+	local fighterLayer = PixelCanvas.layer(world, "Fighters", 3)
+	local effectLayer = PixelCanvas.layer(world, "Effects", 4)
+	-- The comic words, over the world (so they don't shake or zoom) and under the HUD.
+	local wordLayer = PixelCanvas.layer(canvas, "Words", 2)
+	local hudLayer = PixelCanvas.layer(canvas, "Hud", 5)
+	local cutInLayer = PixelCanvas.layer(canvas, "CutIn", 6)
+
+	local fighters: { [number]: FighterView } = {}
+	local speed = 1
+	local auto = false
+	local teamShield = false
+	-- The web drawn over stuck enemies: the effect of the hero whose Web Trap stuck them.
+	local webArt: EffectArt? = nil
+	-- An ultimate that takes the hero to the enemies (Rage Smash, Boulder Crash, Shield Charge),
+	-- waiting for its hits: the Ultimate event comes first, then a Hit for every enemy it reaches,
+	-- all in the same batch. It plays once the batch is done, and its hits and stuns only show when
+	-- the hero lands: each hit is kept here until then, and each stun in stunsOnLanding.
+	local pendingLeap: Leap? = nil
+	-- Enemies (by id) whose stun shows when the hero lands. A stun that ends first is dropped.
+	local stunsOnLanding: { [number]: boolean } = {}
+
+	local hud = BattleHud.create(hudLayer, {
+		onUltimate = function(fighterId: number)
+			battleRequest:FireServer("Ultimate", fighterId)
+		end,
+		onAuto = function()
+			battleRequest:FireServer("SetAuto", not auto)
+		end,
+		onSpeed = function()
+			local index = table.find(BattleConfig.SPEEDS, speed) or 0
+			battleRequest:FireServer("SetSpeed", BattleConfig.SPEEDS[index % #BattleConfig.SPEEDS + 1])
+		end,
+	})
+
+	local playerHud = PlayerHud.create(hudLayer)
+	playerData.OnClientEvent:Connect(function(kind: string, view: any, rewards: any)
+		if kind == "Data" then
+			PlayerHud.show(playerHud, view, rewards)
+		end
+	end)
+
+	local function tickTime(): number
+		return 1 / (BattleConfig.TICK_RATE * speed)
+	end
+
+	-- The world zooms in around worldFocus (a point on the canvas, which stays put) and shakes by
+	-- shakeOffset.
+	local worldScale = Instance.new("UIScale")
+	worldScale.Parent = world
+	local worldFocus = Vector2.zero
+	local shakeOffset = Vector2.zero
+	local function placeWorld()
+		world.AnchorPoint = worldFocus
+		world.Position = UDim2.fromScale(worldFocus.X + shakeOffset.X, worldFocus.Y + shakeOffset.Y)
+	end
+
+	local shakeCount = 0
+	local function shake()
+		shakeCount += 1
+		local mine = shakeCount
+		task.spawn(function()
+			for step = 1, SHAKE_STEPS do
+				if mine ~= shakeCount then
+					return
+				end
+				local size = SHAKE_SIZE * (1 - (step - 1) / SHAKE_STEPS)
+				shakeOffset = Vector2.new((math.random() * 2 - 1) * size, (math.random() * 2 - 1) * size)
+				placeWorld()
+				task.wait(SHAKE_TIME / SHAKE_STEPS)
+			end
+			shakeOffset = Vector2.zero
+			placeWorld()
+		end)
+	end
+
+	-- A quick punch in on focus, then back out. A zoom landing while another is still out keeps
+	-- that one's focus, so the picture doesn't jump.
+	local zoomCount = 0
+	local function zoomPunch(focus: UDim2)
+		zoomCount += 1
+		local mine = zoomCount
+		if worldScale.Scale == 1 then
+			worldFocus = Vector2.new(focus.X.Scale, focus.Y.Scale)
+			placeWorld()
+		end
+		TweenService:Create(worldScale, TweenInfo.new(ZOOM_IN_TIME, Enum.EasingStyle.Quad), { Scale = ZOOM }):Play()
+		task.delay(ZOOM_IN_TIME + ZOOM_HOLD_TIME, function()
+			if mine ~= zoomCount then
+				return
+			end
+			local info = TweenInfo.new(ZOOM_OUT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+			TweenService:Create(worldScale, info, { Scale = 1 }):Play()
+		end)
+	end
+
+	-- Where the fighters of one side are, on average (the middle of the screen if none are up).
+	local function sideCenter(side: string): UDim2
+		local x, y, count = 0, 0, 0
+		for _, view in fighters do
+			if view.info.side == side and view.alive then
+				local center = FighterView.center(view)
+				x += center.X.Scale
+				y += center.Y.Scale
+				count += 1
+			end
+		end
+		if count == 0 then
+			return UDim2.fromScale(0.5, 0.5)
+		end
+		return UDim2.fromScale(x / count, y / count)
+	end
+
+	-- Everything an ultimate does to the screen when it lands at focus.
+	local function ultimateImpact(hero: FighterView, focus: UDim2)
+		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
+		local color = hero.color
+		zoomPunch(focus)
+		shake()
+		Effects.flash(effectLayer, Color3.new(1, 1, 1), WHITE_FLASH_TIME, 0)
+		task.delay(COLOR_FLASH_DELAY, function()
+			Effects.flash(effectLayer, color, COLOR_FLASH_TIME, 0.25)
+		end)
+		Effects.dim(effectLayer, DIM_DARKNESS, DIM_HOLD_TIME, DIM_FADE_TIME)
+		Effects.shockwave(effectLayer, focus, Color3.new(1, 1, 1), 0)
+		Effects.shockwave(effectLayer, focus, color, SECOND_RING_DELAY)
+		Effects.impactWord(wordLayer, ULTIMATE_WORDS[kind] or "POW!", color, focus)
+	end
+
+	local function load(snapshot: Snapshot)
+		for _, view in fighters do
+			view.root:Destroy()
+		end
+		table.clear(fighters)
+		effectLayer:ClearAllChildren()
+		groundLayer:ClearAllChildren()
+		teamShield = false
+		pendingLeap = nil
+		table.clear(stunsOnLanding)
+		local heroes: { FighterInfo } = {}
+		local boss: FighterInfo? = nil
+		for _, info in snapshot.fighters do
+			fighters[info.id] = FighterView.create(info, fighterLayer)
+			if info.side == "Hero" then
+				table.insert(heroes, info)
+			elseif FighterView.isBoss(info) and info.hp > 0 then
+				boss = info
+			end
+		end
+		BattleHud.loadTeam(hud, heroes)
+		BattleHud.showBoss(hud, boss)
+		BattleHud.setWave(hud, snapshot.wave)
+	end
+
+	local function showDamage(target: FighterView, damage: number, crit: boolean, ultimate: boolean)
+		local color = if ultimate
+			then ULTIMATE_DAMAGE_COLOR
+			elseif crit then CRIT_COLOR
+			elseif target.info.side == "Hero" then DAMAGE_TO_HERO_COLOR
+			else DAMAGE_TO_ENEMY_COLOR
+		local text = if crit or ultimate then `{damage}!` else tostring(damage)
+		Effects.number(effectLayer, FighterView.center(target), text, color, crit or ultimate, ultimate)
+	end
+
+	-- Sends something flying at target (an effect image, or a square in color) after `delay`
+	-- seconds; landHit runs when it gets there. The target counts it as incoming from now on, so
+	-- if it dies meanwhile it falls when the last one lands.
+	local function fire(
+		target: FighterView,
+		from: UDim2,
+		to: UDim2,
+		duration: number,
+		effect: EffectArt?,
+		color: Color3,
+		delay: number,
+		landHit: () -> ()
+	)
+		target.incoming += 1
+		local function onArrive()
+			target.incoming -= 1
+			if fighters[target.info.id] ~= target then
+				return
+			end
+			landHit()
+			if target.dying and target.incoming == 0 then
+				FighterView.die(target)
+			end
+		end
+		task.delay(delay, function()
+			if fighters[target.info.id] ~= target then
+				return
+			end
+			if effect then
+				Effects.imageProjectile(effectLayer, effect.image, effect.size, from, to, duration, onArrive)
+			else
+				Effects.projectile(effectLayer, from, to, color, duration, onArrive)
+			end
+		end)
+	end
+
+	-- What an ultimate's hit looks like, by the ultimate. landHit shows the damage.
+	local function ultimateHit(attacker: FighterView, target: FighterView, landHit: () -> ())
+		local kind = HeroDefinitions[attacker.info.defId].ultimate.kind
+		local big = FighterView.effect(attacker, ULTIMATE_EFFECT_SCALE)
+		if kind == "Unibeam" then
+			fire(
+				target,
+				FighterView.front(attacker),
+				FighterView.center(target),
+				BEAM_TIME,
+				big,
+				attacker.color,
+				0,
+				function()
+					landHit()
+					ultimateImpact(attacker, FighterView.center(target))
+					if big then
+						Effects.impact(
+							effectLayer,
+							big.image,
+							big.size,
+							FighterView.center(target),
+							CENTER,
+							ULTIMATE_IMPACT_TIME
+						)
+					end
+				end
+			)
+		elseif kind == "ArrowRain" then
+			local to = FighterView.center(target)
+			local from = UDim2.fromScale(to.X.Scale - 0.1, -0.05)
+			local arrow = FighterView.effect(attacker, ARROW_SCALE)
+			fire(target, from, to, ARROW_FALL_TIME, arrow, attacker.color, math.random() * ARROW_SPREAD_TIME, landHit)
+		elseif kind == "ThunderStorm" then
+			landHit()
+			if big then
+				Effects.impact(effectLayer, big.image, big.size, FighterView.feet(target), BOTTOM, ULTIMATE_IMPACT_TIME)
+			end
+		else
+			landHit()
+			if big then
+				Effects.impact(
+					effectLayer,
+					big.image,
+					big.size,
+					FighterView.center(target),
+					CENTER,
+					ULTIMATE_IMPACT_TIME
+				)
+			end
+		end
+	end
+
+	local function onHit(
+		sourceId: number,
+		targetId: number,
+		damage: number,
+		crit: boolean,
+		hpAfter: number,
+		ultimate: boolean
+	)
+		local target = fighters[targetId]
+		if target == nil then
+			return
+		end
+		local function landHit()
+			FighterView.takeHit(target, hpAfter)
+			showDamage(target, damage, crit, ultimate)
+			if target.info.side == "Hero" then
+				BattleHud.setHeroHp(hud, target.info.id, target.info.hp)
+			elseif target.boss then
+				BattleHud.setBossHp(hud, target.info.id, target.info.hp, target.info.maxHp)
+			end
+		end
+
+		local attacker = fighters[sourceId]
+		if attacker == nil then
+			landHit()
+			return
+		end
+		if ultimate then
+			local leap = pendingLeap
+			if leap and leap.hero == attacker then
+				-- Shows when the hero lands. Until then the target counts it as incoming, so if the
+				-- hit kills it, it falls when he lands.
+				table.insert(leap.targets, target)
+				target.incoming += 1
+				table.insert(leap.hits, function()
+					target.incoming -= 1
+					if fighters[target.info.id] ~= target then
+						return
+					end
+					landHit()
+					if target.dying and target.incoming == 0 then
+						FighterView.die(target)
+					end
+				end)
+			else
+				ultimateHit(attacker, target, landHit)
+			end
+			return
+		end
+		FighterView.attack(attacker, ATTACK_POSE_TIME / speed)
+
+		-- Heroes say how their attack shows; enemies shoot if they're ranged.
+		local style = attacker.attackEffect or (if attacker.info.ranged then "Projectile" else "Impact")
+		local effect = FighterView.effect(attacker)
+		if style == "Projectile" then
+			local from, to = FighterView.front(attacker), FighterView.center(target)
+			fire(target, from, to, PROJECTILE_TIME / speed, effect, attacker.color, 0, landHit)
+			return
+		end
+		if not attacker.info.ranged then
+			FighterView.lunge(attacker, FighterView.arenaX(target), LUNGE_TIME / speed)
+		end
+		landHit()
+		if effect then
+			-- A melee impact bursts on the target; a ranged one (lightning) strikes down onto its feet.
+			local position = if attacker.info.ranged then FighterView.feet(target) else FighterView.center(target)
+			local anchor = if attacker.info.ranged then BOTTOM else CENTER
+			Effects.impact(effectLayer, effect.image, effect.size, position, anchor, IMPACT_TIME / speed)
+		end
+	end
+
+	local function onDeath(id: number)
+		local view = fighters[id]
+		if view == nil then
+			return
+		end
+		if view.incoming > 0 then
+			view.dying = true
+		else
+			FighterView.die(view)
+		end
+		if view.info.side == "Hero" then
+			BattleHud.setHeroAlive(hud, id, false)
+		elseif view.boss then
+			task.delay(BOSS_BAR_LINGER, function()
+				if hud.bossId == id then
+					BattleHud.showBoss(hud, nil)
+				end
+			end)
+		end
+	end
+
+	local function onHeal(id: number, hp: number, revived: boolean, x: number)
+		local view = fighters[id]
+		if view == nil then
+			return
+		end
+		local before = if revived then 0 else view.info.hp
+		if revived then
+			FighterView.revive(view, x, hp)
+			BattleHud.setHeroAlive(hud, id, true)
+			FighterView.setShield(view, teamShield)
+		else
+			FighterView.heal(view, hp)
+		end
+		BattleHud.setHeroHp(hud, id, hp)
+		if hp > before then
+			Effects.number(effectLayer, FighterView.center(view), `+{hp - before}`, HEAL_COLOR, false)
+		end
+	end
+
+	local function onWaveStart(wave: number)
+		-- Enemies that fell last wave are gone for good.
+		for id, view in fighters do
+			if view.info.side == "Enemy" and not view.alive and not view.dying then
+				fighters[id] = nil
+			end
+		end
+		BattleHud.setWave(hud, wave)
+		if Waves.isBossWave(wave) then
+			local boss = EnemyDefinitions[BattleConfig.BOSS_ID]
+			local art = SpriteSheets.enemies[BattleConfig.BOSS_ID]
+			CutIn.play(cutInLayer, {
+				title = boss.name,
+				subtitle = `BOSS WAVE {wave}`,
+				color = boss.color,
+				duration = BOSS_CUT_IN_TIME,
+				picture = if art then art.card.image else nil,
+				pictureSize = if art then art.card.size else nil,
+				fromRight = true,
+			})
+		else
+			Effects.banner(effectLayer, `WAVE {wave}`, GOLD)
+		end
+	end
+
+	local function onWaveCleared(wave: number)
+		if Waves.isBossWave(wave) then
+			Effects.banner(effectLayer, "BOSS DEFEATED!", GOLD, `CHECKPOINT: WAVE {wave + 1}`)
+		else
+			Effects.banner(effectLayer, "WAVE CLEARED", HEAL_COLOR)
+		end
+	end
+
+	local function onUltimateStart(id: number)
+		local hero = fighters[id]
+		if hero == nil then
+			return
+		end
+		local definition = HeroDefinitions[hero.info.defId]
+		local art = SpriteSheets.heroes[hero.info.defId]
+		FighterView.ultimatePose(hero, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
+		CutIn.play(cutInLayer, {
+			title = definition.ultimate.name,
+			subtitle = definition.name,
+			color = definition.color,
+			duration = BattleConfig.ULTIMATE_PAUSE,
+			picture = if art then art.card.image else nil,
+			pictureSize = if art then art.card.size else nil,
+		})
+	end
+
+	local function onUltimate(id: number)
+		local hero = fighters[id]
+		if hero == nil or hero.info.side ~= "Hero" then
+			Effects.flash(effectLayer, Color3.new(1, 1, 1), FLASH_TIME)
+			shake()
+			return
+		end
+		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
+		FighterView.ultimatePose(hero, if kind == "TendrilEruption" then ERUPTION_POSE_TIME else ULTIMATE_POSE_TIME)
+		if kind == "ShieldWall" then
+			-- It goes off on his own team.
+			ultimateImpact(hero, sideCenter("Hero"))
+			return
+		elseif kind == "WebTrap" then
+			webArt = FighterView.effect(hero)
+		elseif
+			(
+				kind == "RageSmash"
+				or kind == "BoulderCrash"
+				or kind == "ShieldCharge"
+				or kind == "TendrilEruption"
+				or kind == "FeralLunge"
+			) and hero.art ~= nil
+		then
+			-- The impact comes when he lands (or his tendrils reach the enemies).
+			pendingLeap = { hero = hero, kind = kind :: LeapKind, targets = {}, hits = {} }
+			return
+		elseif kind == "Unibeam" then
+			-- The impact comes when the beam lands.
+			return
+		end
+		ultimateImpact(hero, sideCenter("Enemy"))
+	end
+
+	-- Plays the ultimate waiting for its hits: the hero goes to the enemies he hits, and their hits
+	-- and stuns show as he lands, with his ground smash, boulder landing, shield impact or claw
+	-- marks. Rage Smash and Boulder Crash land in the middle of them; Shield Charge runs into the
+	-- front one; Feral Lunge jumps at the one it hits. Tendril Eruption stays home and sends his
+	-- tendrils instead.
+	local function playPendingLeap()
+		local leap = pendingLeap
+		pendingLeap = nil
+		if leap == nil then
+			return
+		end
+		local hero = leap.hero
+		local pieces = FighterView.ultimatePieces(hero)
+		local charge = leap.kind == "ShieldCharge"
+		local lunge = leap.kind == "FeralLunge"
+		-- Shield Charge: where the shield meets the front enemy, and how far its shockwave rolls.
+		-- Feral Lunge: the middle of the enemy he jumps at.
+		local contact: UDim2? = nil
+		local farX = 0
+		local function land(ground: UDim2?)
+			for _, landHit in leap.hits do
+				landHit()
+			end
+			if fighters[hero.info.id] ~= hero then
+				-- The battle was reloaded meanwhile.
+				return
+			end
+			for _, target in leap.targets do
+				local id = target.info.id
+				if stunsOnLanding[id] then
+					stunsOnLanding[id] = nil
+					if fighters[id] == target then
+						FighterView.setStunned(target, true, nil)
+					end
+				end
+			end
+			if ground then
+				if leap.kind == "RageSmash" then
+					GroundSmash.play(groundLayer, effectLayer, pieces, ground)
+				elseif leap.kind == "BoulderCrash" then
+					BoulderCrash.play(effectLayer, pieces, ground)
+				elseif charge and contact then
+					ShieldCharge.play(effectLayer, pieces, contact, ground, farX)
+				elseif lunge and contact then
+					FeralLunge.play(effectLayer, pieces, contact)
+				end
+			end
+			if charge then
+				for _, target in leap.targets do
+					if fighters[target.info.id] == target then
+						FighterView.knockBack(target, 1)
+					end
+				end
+			end
+			ultimateImpact(hero, contact or ground or sideCenter("Enemy"))
+		end
+		local landPose = FighterView.poseImage(hero, "Ultimate")
+		if landPose == nil or #leap.targets == 0 then
+			land(nil)
+			return
+		end
+		local x, y = 0, 0
+		for _, target in leap.targets do
+			local feet = FighterView.feet(target)
+			x += feet.X.Scale
+			y += feet.Y.Scale
+		end
+		local count = #leap.targets
+		local landing = UDim2.fromScale(x / count, y / count)
+		if leap.kind == "TendrilEruption" then
+			-- He stays in his place; the ripple runs from his front foot to the front enemy, and the
+			-- hits show as the tendrils come up under them.
+			local front = leap.targets[1]
+			for _, target in leap.targets do
+				if FighterView.feet(target).X.Scale < FighterView.feet(front).X.Scale then
+					front = target
+				end
+			end
+			local feet = FighterView.feet(hero)
+			local start = UDim2.fromScale(FighterView.front(hero).X.Scale, feet.Y.Scale)
+			TendrilEruption.play(effectLayer, pieces, start, FighterView.feet(front), function()
+				local spots = {}
+				for _, target in leap.targets do
+					if fighters[target.info.id] == target then
+						table.insert(spots, FighterView.feet(target))
+					end
+				end
+				return spots
+			end, function()
+				land(landing)
+			end)
+			return
+		end
+		if lunge then
+			-- He lands just in front of it, claws in it.
+			local target = leap.targets[1]
+			local feet = FighterView.feet(target)
+			local gap = (hero.root.Size.X.Scale + target.root.Size.X.Scale) / 2 * LUNGE_OVERLAP
+			landing = UDim2.fromScale(feet.X.Scale - gap, feet.Y.Scale)
+			contact = FighterView.center(target)
+		end
+		if charge then
+			-- He stops with his shield against the front enemy, and the shockwave rolls on to the
+			-- farthest one.
+			local front = leap.targets[1]
+			for _, target in leap.targets do
+				farX = math.max(farX, FighterView.feet(target).X.Scale)
+				if FighterView.feet(target).X.Scale < FighterView.feet(front).X.Scale then
+					front = target
+				end
+			end
+			local frontFeet = FighterView.feet(front)
+			local gap = (hero.root.Size.X.Scale + front.root.Size.X.Scale) / 2 * CHARGE_OVERLAP
+			landing = UDim2.fromScale(frontFeet.X.Scale - gap, frontFeet.Y.Scale)
+			local middle = FighterView.center(front)
+			contact = UDim2.fromScale(frontFeet.X.Scale - front.root.Size.X.Scale * 0.3, middle.Y.Scale)
+		end
+		-- Boulder Crash: curled up the whole way, dropping from the sky with his streaks behind
+		-- him. Rage Smash: a leaping punch, landing fist first, and a hop back standing. Shield
+		-- Charge: low behind his shield the whole way there, with his trail behind him, and a hop
+		-- back standing. Feral Lunge: a leap with his claws out in front of him the whole way, and a hop
+		-- back standing.
+		local crash = leap.kind == "BoulderCrash"
+		local flyPose = if crash or charge or lunge then landPose else FighterView.poseImage(hero, "Attack")
+		local returnPose = if crash then landPose else FighterView.poseImage(hero, "Idle")
+		FighterView.setHidden(hero, true)
+		HeroLeap.play(effectLayer, {
+			style = if crash then "Drop" elseif charge then "Charge" else "Jump",
+			flyPose = flyPose or landPose,
+			landPose = landPose,
+			returnPose = returnPose or landPose,
+			trail = if crash then pieces.streaks elseif charge then pieces.trail else nil,
+			from = FighterView.feet(hero),
+			landing = landing,
+			home = function()
+				return FighterView.feet(hero)
+			end,
+			onImpact = function()
+				land(landing)
+			end,
+			onDone = function()
+				FighterView.setHidden(hero, false)
+			end,
+		})
+	end
+
+	local function onTeamShield(active: boolean)
+		teamShield = active
+		for _, view in fighters do
+			if view.info.side == "Hero" then
+				FighterView.setShield(view, active)
+			end
+		end
+	end
+
+	local function handle(event: BattleEvent)
+		if event.kind == "Spawn" then
+			fighters[event.fighter.id] = FighterView.create(event.fighter, fighterLayer)
+			if FighterView.isBoss(event.fighter) then
+				BattleHud.showBoss(hud, event.fighter)
+			end
+		elseif event.kind == "Move" then
+			local view = fighters[event.id]
+			if view then
+				local towardId = event.toward
+				local toward = if towardId then fighters[towardId] else nil
+				FighterView.moveTo(view, event.x, tickTime(), towardId, toward, event.closeness)
+			end
+		elseif event.kind == "Hit" then
+			onHit(event.source, event.target, event.damage, event.crit, event.hp, event.ultimate)
+		elseif event.kind == "Death" then
+			onDeath(event.id)
+		elseif event.kind == "Heal" then
+			onHeal(event.id, event.hp, event.revived, event.x)
+		elseif event.kind == "Energy" then
+			BattleHud.setHeroEnergy(hud, event.id, event.energy)
+		elseif event.kind == "UltimateStart" then
+			onUltimateStart(event.id)
+		elseif event.kind == "Ultimate" then
+			onUltimate(event.id)
+		elseif event.kind == "TeamShield" then
+			onTeamShield(event.active)
+		elseif event.kind == "Stun" then
+			local view = fighters[event.id]
+			if view then
+				local leap = pendingLeap
+				if event.active and leap and table.find(leap.targets, view) then
+					stunsOnLanding[event.id] = true
+				else
+					stunsOnLanding[event.id] = nil
+					FighterView.setStunned(view, event.active, webArt)
+				end
+			end
+		elseif event.kind == "WaveStart" then
+			onWaveStart(event.wave)
+		elseif event.kind == "WaveCleared" then
+			onWaveCleared(event.wave)
+		elseif event.kind == "Defeat" then
+			Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, `BACK TO WAVE {event.restartWave}`)
+		elseif event.kind == "Reset" then
+			load(event.snapshot)
+		end
+	end
+
+	battleEvents.OnClientEvent:Connect(function(kind: string, payload: any, extra: any, extra2: any)
+		if kind == "Snapshot" then
+			speed = if typeof(extra) == "number" then extra else 1
+			auto = extra2 == true
+			BattleHud.setSpeed(hud, speed)
+			BattleHud.setAuto(hud, auto)
+			load(payload :: Snapshot)
+		elseif kind == "Events" then
+			for _, event in payload :: { BattleEvent } do
+				handle(event)
+			end
+			playPendingLeap()
+		elseif kind == "Speed" and typeof(payload) == "number" then
+			speed = payload
+			BattleHud.setSpeed(hud, speed)
+		elseif kind == "Auto" and typeof(payload) == "boolean" then
+			auto = payload
+			BattleHud.setAuto(hud, auto)
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		for _, view in fighters do
+			FighterView.animate(view, now)
+		end
+		BattleHud.animate(hud, now)
+	end)
+
+	task.spawn(preloadArt)
+	battleRequest:FireServer("Ready")
+	playerData:FireServer("Get")
+end
+
+return BattleView

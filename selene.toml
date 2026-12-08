@@ -1,0 +1,4 @@
+std = "roblox"
+
+# Third-party code kept exactly as published.
+exclude = ["src/ServerScriptService/Vendor/*"]

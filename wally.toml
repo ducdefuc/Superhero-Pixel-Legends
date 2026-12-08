@@ -1,0 +1,14 @@
+[package]
+name = "duc/superhero-pixel-legends"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+# Shared packages go to ReplicatedStorage.Packages (client and server).
+# Add one with a line like:  promise = "evaera/promise@4.0.0"
+# then run `wally install`.
+[dependencies]
+
+# Server-only packages go to ServerScriptService.ServerPackages.
+# For example:  profileservice = "firebird702/profileservice@1.1.0"
+[server-dependencies]

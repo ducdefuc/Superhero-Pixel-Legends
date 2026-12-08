@@ -1,0 +1,333 @@
+--!strict
+-- Short-lived battle effects: damage numbers, projectiles, impacts and big center-screen messages.
+
+local TweenService = game:GetService("TweenService")
+
+-- The canvas is 16:9: a width w is as long as a height w * ASPECT.
+local ASPECT = 16 / 9
+local CENTER = Vector2.new(0.5, 0.5)
+local NUMBER_TIME = 0.65
+local NUMBER_RISE = 0.07
+-- Ultimate damage numbers stay longer and start out this many times bigger.
+local HUGE_NUMBER_TIME = 1.1
+local HUGE_NUMBER_POP = 2.6
+local BANNER_TIME = 1.4
+-- The comic word: slams in from WORD_POP times its size, holds, then blows up and fades.
+local WORD_POP = 3.2
+local WORD_IN_TIME = 0.16
+local WORD_HOLD_TIME = 0.55
+local WORD_OUT_TIME = 0.25
+local WORD_COLOR = Color3.fromRGB(255, 232, 60)
+-- Outline thickness, as a share of the canvas height.
+local WORD_OUTLINE = 0.012
+-- The shockwave ring: grows to RING_SIZE canvas widths across, thinning out as it goes.
+local RING_SIZE = 1.5
+local RING_TIME = 0.5
+local RING_THICKNESS = 0.035
+
+local Effects = {}
+
+local currentBanner: TextLabel? = nil
+
+local function pixelText(name: string, text: string, color: Color3): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.Arcade
+	label.Text = text
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeTransparency = 0
+	return label
+end
+
+-- A number (or short text) that pops up at position and floats away. Big ones are for crits; huge
+-- ones, bigger still and slower, for ultimates.
+function Effects.number(layer: Frame, position: UDim2, text: string, color: Color3, big: boolean, huge: boolean?)
+	local label = pixelText("Number", text, color)
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	-- A little sideways jitter so numbers landing together don't cover each other.
+	local jitter = (math.random() - 0.5) * (if huge then 0.05 else 0.025)
+	label.Position = UDim2.fromScale(position.X.Scale + jitter, position.Y.Scale)
+	label.Size = if huge
+		then UDim2.fromScale(0.22, 0.1)
+		elseif big then UDim2.fromScale(0.12, 0.06)
+		else UDim2.fromScale(0.12, 0.042)
+	label.ZIndex = if huge or big then 3 else 2
+	label.Parent = layer
+
+	if huge or big then
+		local scale = Instance.new("UIScale")
+		scale.Scale = if huge then HUGE_NUMBER_POP else 1.7
+		scale.Parent = label
+		TweenService:Create(scale, TweenInfo.new(if huge then 0.22 else 0.15, Enum.EasingStyle.Back), { Scale = 1 })
+			:Play()
+	end
+
+	local duration = if huge then HUGE_NUMBER_TIME else NUMBER_TIME
+	local riseGoal = { Position = label.Position - UDim2.fromScale(0, NUMBER_RISE) }
+	TweenService:Create(label, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), riseGoal)
+		:Play()
+	local fadeInfo =
+		TweenInfo.new(duration * 0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.6)
+	TweenService:Create(label, fadeInfo, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(duration, function()
+		label:Destroy()
+	end)
+end
+
+local function effectImage(name: string, image: string, size: UDim2): ImageLabel
+	local label = Instance.new("ImageLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Image = image
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.Size = size
+	-- Under the damage numbers.
+	label.ZIndex = 1
+	return label
+end
+
+-- Moves an effect to `to`, then destroys it. onArrive runs only if it gets there.
+local function fly(object: GuiObject, to: UDim2, duration: number, onArrive: () -> ())
+	local tween = TweenService:Create(object, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Position = to })
+	tween.Completed:Connect(function(state)
+		object:Destroy()
+		if state == Enum.PlaybackState.Completed then
+			onArrive()
+		end
+	end)
+	tween:Play()
+end
+
+-- A small square flying from one point to another, for fighters without art.
+function Effects.projectile(layer: Frame, from: UDim2, to: UDim2, color: Color3, duration: number, onArrive: () -> ())
+	local bolt = Instance.new("Frame")
+	bolt.Name = "Projectile"
+	bolt.AnchorPoint = Vector2.new(0.5, 0.5)
+	bolt.Position = from
+	bolt.Size = UDim2.fromScale(0.016, 0.016 * ASPECT)
+	bolt.BackgroundColor3 = color
+	bolt.BorderSizePixel = 0
+	bolt.Parent = layer
+
+	local outline = Instance.new("UIStroke")
+	outline.Thickness = 2
+	outline.Color = Color3.new(1, 1, 1)
+	outline.Parent = bolt
+
+	fly(bolt, to, duration, onArrive)
+end
+
+-- An effect image flying from one point to another, turned to face where it's going. The art
+-- points right.
+function Effects.imageProjectile(
+	layer: Frame,
+	image: string,
+	size: UDim2,
+	from: UDim2,
+	to: UDim2,
+	duration: number,
+	onArrive: () -> ()
+)
+	local shot = effectImage("Projectile", image, size)
+	shot.AnchorPoint = Vector2.new(0.5, 0.5)
+	shot.Position = from
+	-- Canvas scale is stretched 16:9, so turn x into the same units as y before taking the angle.
+	local dx = (to.X.Scale - from.X.Scale) * ASPECT
+	local dy = to.Y.Scale - from.Y.Scale
+	shot.Rotation = math.deg(math.atan2(dy, dx))
+	shot.Parent = layer
+	fly(shot, to, duration, onArrive)
+end
+
+-- An effect image that pops up at position and fades. anchor says which point of the image sits
+-- on position: (0.5, 0.5) bursts around it, (0.5, 1) strikes down onto it.
+function Effects.impact(layer: Frame, image: string, size: UDim2, position: UDim2, anchor: Vector2, duration: number)
+	local burst = effectImage("Impact", image, size)
+	burst.AnchorPoint = anchor
+	burst.Position = position
+	burst.Parent = layer
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.6
+	scale.Parent = burst
+	TweenService:Create(scale, TweenInfo.new(duration * 0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local fadeInfo =
+		TweenInfo.new(duration * 0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.5)
+	TweenService:Create(burst, fadeInfo, { ImageTransparency = 1 }):Play()
+	task.delay(duration, function()
+		burst:Destroy()
+	end)
+end
+
+-- The whole screen flashes color and fades back, for an ultimate landing. transparency is how
+-- see-through it starts (0.35 if not given).
+function Effects.flash(layer: Frame, color: Color3, duration: number, transparency: number?)
+	local flash = Instance.new("Frame")
+	flash.Name = "Flash"
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BackgroundColor3 = color
+	flash.BackgroundTransparency = transparency or 0.35
+	flash.BorderSizePixel = 0
+	flash.ZIndex = 4
+	flash.Parent = layer
+	TweenService:Create(flash, TweenInfo.new(duration, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+	task.delay(duration, function()
+		flash:Destroy()
+	end)
+end
+
+-- Darkens everything under the layer's effects (the background and the fighters) for hold
+-- seconds, then fades back over fade seconds. The effects themselves stay bright.
+function Effects.dim(layer: Frame, darkness: number, hold: number, fade: number)
+	local dim = Instance.new("Frame")
+	dim.Name = "Dim"
+	dim.Size = UDim2.fromScale(1, 1)
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = 1 - darkness
+	dim.BorderSizePixel = 0
+	-- Under the effect images (1) and the numbers (2, 3).
+	dim.ZIndex = 0
+	dim.Parent = layer
+	local fadeInfo = TweenInfo.new(fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, hold)
+	TweenService:Create(dim, fadeInfo, { BackgroundTransparency = 1 }):Play()
+	task.delay(hold + fade, function()
+		dim:Destroy()
+	end)
+end
+
+-- A ring bursting out from position across the whole screen, thinning and fading as it goes.
+-- delay holds it back a moment, for rings following each other.
+function Effects.shockwave(layer: Frame, position: UDim2, color: Color3, delay: number)
+	task.delay(delay, function()
+		if layer.Parent == nil then
+			return
+		end
+		local ring = Instance.new("Frame")
+		ring.Name = "Shockwave"
+		ring.AnchorPoint = CENTER
+		ring.Position = position
+		ring.Size = UDim2.fromScale(0.02, 0.02 * ASPECT)
+		ring.BackgroundTransparency = 1
+		-- Over the flash (4).
+		ring.ZIndex = 5
+		ring.Parent = layer
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = ring
+
+		local edge = Instance.new("UIStroke")
+		edge.Color = color
+		edge.Thickness = layer.AbsoluteSize.Y * RING_THICKNESS
+		edge.Parent = ring
+
+		local info = TweenInfo.new(RING_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(ring, info, { Size = UDim2.fromScale(RING_SIZE, RING_SIZE * ASPECT) }):Play()
+		TweenService:Create(edge, info, { Thickness = 1, Transparency = 1 }):Play()
+		task.delay(RING_TIME, function()
+			ring:Destroy()
+		end)
+	end)
+end
+
+-- A huge, tilted comic-book word (SMASH!) that slams in over position, holds, then blows up and
+-- fades. Its shadow is in color. It stays on the screen however close to the edge position is.
+function Effects.impactWord(layer: Frame, text: string, color: Color3, position: UDim2)
+	local x = math.clamp(position.X.Scale, 0.28, 0.72)
+	local y = math.clamp(position.Y.Scale - 0.2, 0.2, 0.45)
+	local holder = Instance.new("Frame")
+	holder.Name = "ImpactWord"
+	holder.AnchorPoint = CENTER
+	holder.Position = UDim2.fromScale(x, y)
+	holder.Size = UDim2.fromScale(0.5, 0.22)
+	holder.BackgroundTransparency = 1
+	-- Tilted one way or the other, never flat.
+	local tilt = 8 + math.random() * 6
+	holder.Rotation = if math.random() < 0.5 then -tilt else tilt
+	holder.ZIndex = 6
+	holder.Parent = layer
+
+	local outline = layer.AbsoluteSize.Y * WORD_OUTLINE
+	local labels: { TextLabel } = {}
+	local strokes: { UIStroke } = {}
+	local function word(name: string, textColor: Color3, offset: UDim2, zIndex: number)
+		local label = pixelText(name, text, textColor)
+		label.Size = UDim2.fromScale(1, 1)
+		label.Position = offset
+		label.TextStrokeTransparency = 1
+		label.ZIndex = zIndex
+		label.Parent = holder
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.new(0, 0, 0)
+		stroke.Thickness = outline
+		stroke.LineJoinMode = Enum.LineJoinMode.Miter
+		stroke.Parent = label
+		table.insert(labels, label)
+		table.insert(strokes, stroke)
+	end
+	word("Shadow", color, UDim2.fromScale(0.015, 0.06), 1)
+	word("Word", WORD_COLOR, UDim2.fromScale(0, 0), 2)
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = WORD_POP
+	scale.Parent = holder
+	TweenService:Create(scale, TweenInfo.new(WORD_IN_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+
+	task.delay(WORD_IN_TIME + WORD_HOLD_TIME, function()
+		if holder.Parent == nil then
+			return
+		end
+		local info = TweenInfo.new(WORD_OUT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(scale, info, { Scale = 1.4 }):Play()
+		for _, label in labels do
+			TweenService:Create(label, info, { TextTransparency = 1 }):Play()
+		end
+		for _, stroke in strokes do
+			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+		end
+	end)
+	task.delay(WORD_IN_TIME + WORD_HOLD_TIME + WORD_OUT_TIME, function()
+		holder:Destroy()
+	end)
+end
+
+-- A big message in the middle of the screen, with an optional smaller line under it.
+-- A new banner replaces the one showing.
+function Effects.banner(layer: Frame, text: string, color: Color3, subtext: string?)
+	if currentBanner then
+		currentBanner:Destroy()
+	end
+
+	local banner = pixelText("Banner", text, color)
+	banner.AnchorPoint = Vector2.new(0.5, 0.5)
+	banner.Position = UDim2.fromScale(0.5, 0.33)
+	banner.Size = UDim2.fromScale(0.6, 0.11)
+	banner.ZIndex = 5
+	banner.Parent = layer
+	currentBanner = banner
+
+	if subtext then
+		local line = pixelText("Subtext", subtext, Color3.new(1, 1, 1))
+		line.AnchorPoint = Vector2.new(0.5, 0)
+		line.Position = UDim2.fromScale(0.5, 1.05)
+		line.Size = UDim2.fromScale(0.8, 0.45)
+		line.Parent = banner
+	end
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.4
+	scale.Parent = banner
+	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+
+	task.delay(BANNER_TIME, function()
+		if currentBanner == banner then
+			currentBanner = nil
+		end
+		banner:Destroy()
+	end)
+end
+
+return Effects
