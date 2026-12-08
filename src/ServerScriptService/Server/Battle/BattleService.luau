@@ -1,8 +1,10 @@
 --!strict
 -- Runs one wave battle per player and sends what happens to that player's client.
 -- A player's battle starts when their client says the battle screen is ready, from their save: their
--- team, starting at their checkpoint wave, with their speed and AUTO. Every cleared wave's rewards
--- go to their save (PlayerDataService).
+-- team (with its heroes' levels), starting at their checkpoint wave, with their speed and AUTO.
+-- Every cleared wave's rewards go to their save (PlayerDataService). When the Heroes menu closes,
+-- the client sends the team it shows; a changed team, or one whose heroes levelled up, restarts the
+-- wave being fought.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +31,27 @@ type Running = {
 local BattleService = {}
 
 local running: { [Player]: Running } = {}
+
+-- The hero ids a client sent as its team, if that's what they are: a list of strings, no longer
+-- than a full team. Whether the player can field them is up to PlayerDataService.setTeam.
+local function readTeam(value: unknown): { string }?
+	if typeof(value) ~= "table" then
+		return nil
+	end
+	local list = value :: { [any]: any }
+	local team = {}
+	for index = 1, #BattleConfig.HERO_HOME_X do
+		local heroId = list[index]
+		if heroId == nil then
+			break
+		end
+		if typeof(heroId) ~= "string" then
+			return nil
+		end
+		table.insert(team, heroId)
+	end
+	return team
+end
 
 -- The player's battle, started from their save the first time. Waits for the save to load; nil if
 -- it can't be loaded.
@@ -82,6 +105,15 @@ function BattleService.start()
 				run.battle.auto = value
 				battleEvents:FireClient(player, "Auto", value)
 				PlayerDataService.saveSettings(player, run.speed, run.battle.auto)
+			end
+		elseif action == "SetTeam" then
+			local team = readTeam(value)
+			if team and PlayerDataService.setTeam(player, team) then
+				local save = PlayerDataService.get(player)
+				local events = if save then BattleSim.changeTeam(run.battle, Progress.battleTeam(save)) else {}
+				if #events > 0 then
+					battleEvents:FireClient(player, "Events", events)
+				end
 			end
 		elseif action == "Ultimate" then
 			-- A tap on a hero card; the battle ignores it unless that hero's ultimate is charged.

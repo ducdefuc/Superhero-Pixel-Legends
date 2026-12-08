@@ -61,6 +61,7 @@ local function onPlayerAdded(player: Player)
 	profile:AddUserId(player.UserId)
 	-- Saves made before a field existed get it now.
 	profile:Reconcile()
+	Progress.normalize(profile.Data)
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
 		-- Ends while they're still here only if their save was opened on another server.
@@ -87,6 +88,23 @@ function PlayerDataService.waitFor(player: Player): SaveData?
 	return if profile then profile.Data else nil
 end
 
+-- The player's save if it's loaded, without waiting. Don't keep it across a yield (see waitFor).
+function PlayerDataService.get(player: Player): SaveData?
+	local profile = profiles[player]
+	return if profile then profile.Data else nil
+end
+
+-- Makes `team` the player's saved team if they can field it (Progress.setTeam), and tells their
+-- screen. Returns whether it did.
+function PlayerDataService.setTeam(player: Player, team: { string }): boolean
+	local profile = profiles[player]
+	if profile == nil or not Progress.setTeam(profile.Data, team) then
+		return false
+	end
+	push(player)
+	return true
+end
+
 -- Gives the player what clearing `wave` is worth and tells their screen.
 function PlayerDataService.waveCleared(player: Player, wave: number)
 	local profile = profiles[player]
@@ -110,10 +128,19 @@ function PlayerDataService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	remote = remotes:WaitForChild("PlayerData") :: RemoteEvent
 
-	remote.OnServerEvent:Connect(function(player: Player, action: unknown)
-		-- The screen asks once it's ready to show the numbers.
-		if action == "Get" and PlayerDataService.waitFor(player) then
-			push(player)
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+		if action == "Get" then
+			-- The screen asks once it's ready to show the numbers.
+			if PlayerDataService.waitFor(player) then
+				push(player)
+			end
+		elseif action == "LevelUp" then
+			-- The Heroes menu's LEVEL UP button. The battle gets the new level when the menu closes
+			-- (BattleService's SetTeam).
+			local profile = profiles[player]
+			if profile and typeof(value) == "string" and Progress.levelUpHero(profile.Data, value) then
+				push(player)
+			end
 		end
 	end)
 

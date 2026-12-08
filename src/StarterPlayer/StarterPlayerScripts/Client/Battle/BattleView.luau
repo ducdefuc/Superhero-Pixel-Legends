@@ -1,6 +1,6 @@
 --!strict
 -- The battle screen: the New York background, the fighters, the HUD (wave panel, boss bar, hero
--- cards, and the player's level, gems and best wave) and the cut-ins. It plays back the events the server's battle sends; it never decides
+-- cards, and the player's level, gems and best wave), the cut-ins and the Heroes menu. It plays back the events the server's battle sends; it never decides
 -- anything about the fight itself. Taps on the cards and buttons go to the server as requests.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -24,6 +24,7 @@ local FighterView = require(script.Parent.FighterView)
 local GroundSmash = require(script.Parent.GroundSmash)
 local HeroLeap = require(script.Parent.HeroLeap)
 local PlayerHud = require(script.Parent.PlayerHud)
+local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
@@ -259,6 +260,7 @@ function BattleView.start()
 	local wordLayer = PixelCanvas.layer(canvas, "Words", 2)
 	local hudLayer = PixelCanvas.layer(canvas, "Hud", 5)
 	local cutInLayer = PixelCanvas.layer(canvas, "CutIn", 6)
+	local menuLayer = PixelCanvas.layer(canvas, "Menu", 7)
 
 	local fighters: { [number]: FighterView } = {}
 	local speed = 1
@@ -288,9 +290,19 @@ function BattleView.start()
 	})
 
 	local playerHud = PlayerHud.create(hudLayer)
+	local heroesMenu = HeroesMenu.create(hudLayer, menuLayer, {
+		onLevelUp = function(heroId: string)
+			playerData:FireServer("LevelUp", heroId)
+		end,
+		-- The server restarts the wave if the team or its levels changed (TeamChanged).
+		onClose = function(team: { string })
+			battleRequest:FireServer("SetTeam", team)
+		end,
+	})
 	playerData.OnClientEvent:Connect(function(kind: string, view: any, rewards: any)
 		if kind == "Data" then
 			PlayerHud.show(playerHud, view, rewards)
+			HeroesMenu.setData(heroesMenu, view)
 		end
 	end)
 
@@ -902,6 +914,8 @@ function BattleView.start()
 			Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, `BACK TO WAVE {event.restartWave}`)
 		elseif event.kind == "Reset" then
 			load(event.snapshot)
+		elseif event.kind == "TeamChanged" then
+			Effects.banner(effectLayer, "TEAM UPDATED", GOLD, "RESTARTING THE WAVE")
 		end
 	end
 

@@ -1,12 +1,14 @@
 --!strict
--- The player's own numbers on the battle screen, from their save: level and XP bar (top left),
--- gems (top right) and best wave (next to the wave panel). When a cleared wave pays out, the gems
+-- The player's own numbers on the battle screen, from their save: level and XP bar (top left), team
+-- power (under the HEROES button, which HeroesMenu puts under the level panel), gems (top right)
+-- and best wave (next to the wave panel). When a cleared wave pays out, the gems
 -- it gave pop up over the counter, and a level up flashes LEVEL UP!. The server sends the numbers
 -- (PlayerData remote); this only shows them. Hidden until the save has loaded.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -33,6 +35,7 @@ export type PlayerHud = {
 	gemsPanel: Frame,
 	gemsLabel: TextLabel,
 	bestLabel: TextLabel,
+	powerLabel: TextLabel,
 }
 
 local PlayerHud = {}
@@ -114,6 +117,11 @@ function PlayerHud.create(layer: Frame): PlayerHud
 	best.Size = UDim2.fromScale(0.12, 0.034)
 	best.TextXAlignment = Enum.TextXAlignment.Left
 	best.Visible = false
+	local power = label("TeamPower", "", GOLD, layer)
+	power.Position = UDim2.fromScale(0.015, 0.195)
+	power.Size = UDim2.fromScale(0.19, 0.032)
+	power.TextXAlignment = Enum.TextXAlignment.Left
+	power.Visible = false
 	return {
 		layer = layer,
 		levelPanel = levelPanel,
@@ -122,6 +130,7 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		gemsPanel = gemsPanel,
 		gemsLabel = gemsLabel,
 		bestLabel = best,
+		powerLabel = power,
 	}
 end
 
@@ -153,6 +162,8 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 	hud.levelLabel.Text = `LV {view.level}`
 	hud.gemsLabel.Text = tostring(view.gems)
 	hud.bestLabel.Text = `BEST {view.bestWave}`
+	hud.powerLabel.Visible = true
+	hud.powerLabel.Text = `POWER {HeroStats.teamPower(view.team, view.heroes)}`
 	local share = math.clamp(view.xp / math.max(view.xpToNext, 1), 0, 1)
 	TweenService:Create(hud.xpFill, TweenInfo.new(0.3), { Size = UDim2.fromScale(share, 1) }):Play()
 
