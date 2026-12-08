@@ -179,6 +179,41 @@
       "ultimateEffectScale": 1.4,
       "displayScale": 1.15,
       "effectHeightScale": 2
+    },
+    "InsectMan": {
+      "source": "src/assets/Tanks/insect_man.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        2,
+        3
+      ],
+      "attack": 4,
+      "ultimate": 1,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "slam": 51,
+        "rings": [
+          39,
+          40,
+          41
+        ],
+        "wave": 52,
+        "crack": 53,
+        "rocks": [
+          55,
+          56,
+          57,
+          74
+        ],
+        "dust": 61
+      },
+      "ultimateEffectScale": 1.4,
+      "displayScale": 1.15,
+      "effectHeightScale": 2
     }
   },
   "enemies": {

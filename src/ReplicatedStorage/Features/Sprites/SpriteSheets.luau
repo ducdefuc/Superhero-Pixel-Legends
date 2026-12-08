@@ -144,6 +144,28 @@ local SpriteSheets: SpriteSheets = {
 			icon = { image = "rbxassetid://111448673087791", size = Vector2.new(149, 149) },
 			card = { image = "rbxassetid://72654671017652", size = Vector2.new(246, 240) },
 		},
+		InsectMan = {
+			image = "rbxassetid://108211112651675",
+			cellSize = Vector2.new(170, 142),
+			columns = 6,
+			idle = { 1, 2 },
+			attack = 3,
+			ultimate = 4,
+			hit = 5,
+			death = 6,
+			bodySize = Vector2.new(53, 69),
+			effect = { image = "rbxassetid://112111395922567", size = Vector2.new(34, 65) },
+			ultimateEffects = {
+				slam = { image = "rbxassetid://83028168400251", size = Vector2.new(90, 46) },
+				rings = { image = "rbxassetid://136948913761989", size = Vector2.new(61, 49) },
+				wave = { image = "rbxassetid://131187048335002", size = Vector2.new(107, 41) },
+				crack = { image = "rbxassetid://113033386407571", size = Vector2.new(87, 41) },
+				rocks = { image = "rbxassetid://73802017709367", size = Vector2.new(42, 43) },
+				dust = { image = "rbxassetid://75379590523857", size = Vector2.new(60, 46) },
+			},
+			icon = { image = "rbxassetid://128093953370307", size = Vector2.new(99, 99) },
+			card = { image = "rbxassetid://104428816912089", size = Vector2.new(121, 159) },
+		},
 	},
 	enemies = {
 		Demise = {

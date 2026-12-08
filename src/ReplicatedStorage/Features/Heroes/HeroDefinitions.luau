@@ -5,7 +5,7 @@
 -- Heroes are being redrawn one class at a time (src/assets/<class>/). Rock Hero replaced the old
 -- Shield Hero block, the redrawn Shield Hero the Spider Hero block, and Symbiote Vigilante the Iron
 -- Hero block, the last of the placeholder heroes. Claw Mutant came after the team was full: he's
--- a hero here but not in the starting team (PlayerDataConfig.STARTER_TEAM).
+-- a hero here but not in the starting team (PlayerDataConfig.STARTER_TEAM), and so is Insect Man.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,10 +34,13 @@ export type AttackEffect = "Projectile" | "Impact"
 -- Unibeam: one big hit on the enemy with the most HP.
 -- FeralLunge: the same as Unibeam (the client shows the hero leaping at that enemy and carving an X
 -- into it).
+-- QuantumQuake: no damage; every enemy on the screen, even ones still walking in, is stunned for
+-- seconds (the client shows the hero growing giant and stomping, and a shockwave rolling along the
+-- ground through every enemy).
 -- ThunderStorm: hits every enemy.
 -- ArrowRain: hits random enemies, hits times.
 -- Ultimates only touch enemies that have walked to their place in the line (see BattleConfig),
--- except TendrilEruption.
+-- except TendrilEruption and QuantumQuake.
 export type UltimateKind =
 	"ShieldWall"
 	| "RageSmash"
@@ -45,6 +48,7 @@ export type UltimateKind =
 	| "ShieldCharge"
 	| "TendrilEruption"
 	| "FeralLunge"
+	| "QuantumQuake"
 	| "WebTrap"
 	| "Unibeam"
 	| "ThunderStorm"
@@ -160,6 +164,24 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			range = 6,
 			moveSpeed = 12,
 			critChance = 0.15,
+		},
+	},
+	-- Small and quick for a tank. His ultimate does no damage: it's crowd control for the whole
+	-- screen, holding every enemy still for longer than the other tanks' stuns.
+	InsectMan = {
+		name = "Insect Man",
+		rarity = "Epic",
+		role = "Tank",
+		attackEffect = "Impact",
+		ultimate = { name = "Quantum Quake", kind = "QuantumQuake", power = 0, seconds = 2.5 },
+		color = Color3.fromRGB(200, 40, 50),
+		stats = {
+			maxHp = 1650,
+			attack = 55,
+			attackInterval = 1.1,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.1,
 		},
 	},
 }

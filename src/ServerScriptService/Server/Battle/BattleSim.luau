@@ -554,6 +554,13 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				stun(fighter)
 			end
 		end
+	elseif ultimate.kind == "QuantumQuake" then
+		-- Every enemy on the screen like Tendril Eruption, but only stunned: it does no damage.
+		for _, fighter in battle.fighters do
+			if fighter.side == "Enemy" and fighter.alive and fighter.x <= BattleConfig.ARENA_WIDTH then
+				stun(fighter)
+			end
+		end
 	elseif ultimate.kind == "ThunderStorm" then
 		for _, enemy in targets do
 			hit(enemy)

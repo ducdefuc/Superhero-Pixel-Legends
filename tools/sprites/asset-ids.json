@@ -87,6 +87,46 @@
     "assetId": "rbxassetid://71311375394213",
     "sha256": "d33c592a2a074777e5ac3769c724445d4ef9f103c30927b5ddff8114514b0411"
   },
+  "InsectMan.png": {
+    "assetId": "rbxassetid://108211112651675",
+    "sha256": "4bd51cf48a86977edb342e2fb2d995210652a176233f1e1af64d409ffeae9b7b"
+  },
+  "InsectManCard.png": {
+    "assetId": "rbxassetid://104428816912089",
+    "sha256": "ab89e2dd00f5ec833e6c6d0197cc241e41e39f91aac9627dc7ba4c1b8e51304c"
+  },
+  "InsectManEffect.png": {
+    "assetId": "rbxassetid://112111395922567",
+    "sha256": "cf1a55b864ddc99cb8e9e01dbf5eaadc747a947433ed9f43b02061ba75d92da4"
+  },
+  "InsectManIcon.png": {
+    "assetId": "rbxassetid://128093953370307",
+    "sha256": "5b2395d9bfd603fecaf3c3894744fb9548d31cda5dcd1f7799bf6ebb0a5b4ef7"
+  },
+  "InsectManUltCrack.png": {
+    "assetId": "rbxassetid://113033386407571",
+    "sha256": "506d51e653d288a0e3996b0f042f8369fd614ea58eb7eb31bc34da83d5ca3b27"
+  },
+  "InsectManUltDust.png": {
+    "assetId": "rbxassetid://75379590523857",
+    "sha256": "f9f97294de8959debd650c3ce88967f90170c4771c47d4b4a02340dae499d4a5"
+  },
+  "InsectManUltRings.png": {
+    "assetId": "rbxassetid://136948913761989",
+    "sha256": "9d606c1e476b95038b5c96ed80676b29c0d7458f4dc0085097deda81bec3daef"
+  },
+  "InsectManUltRocks.png": {
+    "assetId": "rbxassetid://73802017709367",
+    "sha256": "cf2bb4d3ce8b75c2abed859724a5d12ceac1f24bee1904f574b269bcde6649de"
+  },
+  "InsectManUltSlam.png": {
+    "assetId": "rbxassetid://83028168400251",
+    "sha256": "3f4bf2947e73249b09fecd556016ba1ebe831dcfb1c7d91bbb679d6ad0fadac3"
+  },
+  "InsectManUltWave.png": {
+    "assetId": "rbxassetid://131187048335002",
+    "sha256": "78ce3c85b2c4e74302c8f4d644fbb37e1e05eddc4e35fe29bc5637693cacbcf7"
+  },
   "NewYork.png": {
     "assetId": "rbxassetid://85638442303268",
     "sha256": "37d88f5bf8734e69a052775fe70cbbafb9fe6b923aed2285261001312c53255f"

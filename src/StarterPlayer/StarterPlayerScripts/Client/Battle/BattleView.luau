@@ -24,6 +24,7 @@ local FighterView = require(script.Parent.FighterView)
 local GroundSmash = require(script.Parent.GroundSmash)
 local HeroLeap = require(script.Parent.HeroLeap)
 local PlayerHud = require(script.Parent.PlayerHud)
+local QuantumQuake = require(script.Parent.QuantumQuake)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
@@ -34,8 +35,9 @@ type Snapshot = BattleTypes.Snapshot
 type FighterView = FighterView.FighterView
 type EffectArt = FighterView.EffectArt
 -- The ultimates whose hits wait for their animation: the hero going to the enemies they hit
--- (HeroLeap), or his tendrils racing to them along the ground (TendrilEruption).
-type LeapKind = "RageSmash" | "BoulderCrash" | "ShieldCharge" | "TendrilEruption" | "FeralLunge"
+-- (HeroLeap), his tendrils racing to them along the ground (TendrilEruption), or his shockwave
+-- rolling through them (QuantumQuake, which only stuns).
+type LeapKind = "RageSmash" | "BoulderCrash" | "ShieldCharge" | "TendrilEruption" | "FeralLunge" | "QuantumQuake"
 -- One of those ultimates, until it plays.
 type Leap = {
 	hero: FighterView,
@@ -58,7 +60,8 @@ local IMPACT_TIME = 0.3
 local ULTIMATE_EFFECT_SCALE = 2.5
 local ULTIMATE_IMPACT_TIME = 0.55
 local ULTIMATE_POSE_TIME = 0.6
--- Tendril Eruption: he holds his pose in his place while his tendrils come up under the enemies.
+-- Tendril Eruption and Quantum Quake: he holds his pose in his place while his tendrils come up
+-- under the enemies (or his shockwave rolls through them).
 local ERUPTION_POSE_TIME = 1.2
 -- The ultimate itself arrives a moment after the cut-in ends (the server's pause, then the trip
 -- here), so the pose shown during the cut-in holds this much longer: it doesn't drop for a frame
@@ -98,6 +101,7 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	ShieldCharge = "WHAM!",
 	TendrilEruption = "SHRAKK!",
 	FeralLunge = "SLASH!",
+	QuantumQuake = "KA-THOOM!",
 	Unibeam = "ZZZAP!",
 	WebTrap = "THWIP!",
 	ShieldWall = "CLANG!",
@@ -675,7 +679,8 @@ function BattleView.start()
 			return
 		end
 		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
-		FighterView.ultimatePose(hero, if kind == "TendrilEruption" then ERUPTION_POSE_TIME else ULTIMATE_POSE_TIME)
+		local inPlace = kind == "TendrilEruption" or kind == "QuantumQuake"
+		FighterView.ultimatePose(hero, if inPlace then ERUPTION_POSE_TIME else ULTIMATE_POSE_TIME)
 		if kind == "ShieldWall" then
 			-- It goes off on his own team.
 			ultimateImpact(hero, sideCenter("Hero"))
@@ -689,9 +694,10 @@ function BattleView.start()
 				or kind == "ShieldCharge"
 				or kind == "TendrilEruption"
 				or kind == "FeralLunge"
+				or kind == "QuantumQuake"
 			) and hero.art ~= nil
 		then
-			-- The impact comes when he lands (or his tendrils reach the enemies).
+			-- The impact comes when he lands (or his tendrils or shockwave reach the enemies).
 			pendingLeap = { hero = hero, kind = kind :: LeapKind, targets = {}, hits = {} }
 			return
 		elseif kind == "Unibeam" then
@@ -705,7 +711,7 @@ function BattleView.start()
 	-- and stuns show as he lands, with his ground smash, boulder landing, shield impact or claw
 	-- marks. Rage Smash and Boulder Crash land in the middle of them; Shield Charge runs into the
 	-- front one; Feral Lunge jumps at the one it hits. Tendril Eruption stays home and sends his
-	-- tendrils instead.
+	-- tendrils instead, and Quantum Quake his shockwave.
 	local function playPendingLeap()
 		local leap = pendingLeap
 		pendingLeap = nil
@@ -756,6 +762,51 @@ function BattleView.start()
 				end
 			end
 			ultimateImpact(hero, contact or ground or sideCenter("Enemy"))
+		end
+		if leap.kind == "QuantumQuake" then
+			-- He stays in his place, giant, and stomps. The shockwave goes through every enemy on the
+			-- screen (one already stunned too, though its stun isn't new), and each new stun shows as
+			-- it gets there.
+			local reached = table.clone(leap.targets)
+			for _, view in fighters do
+				if
+					view.info.side == "Enemy"
+					and view.alive
+					and not table.find(reached, view)
+					and FighterView.feet(view).X.Scale <= 1
+				then
+					table.insert(reached, view)
+				end
+			end
+			local spots = {}
+			for _, target in reached do
+				table.insert(spots, FighterView.feet(target))
+			end
+			local impacted = false
+			local function impact()
+				if impacted or fighters[hero.info.id] ~= hero then
+					return
+				end
+				impacted = true
+				ultimateImpact(hero, sideCenter("Enemy"))
+			end
+			local feet = FighterView.feet(hero)
+			local stomp = UDim2.fromScale(FighterView.front(hero).X.Scale, feet.Y.Scale)
+			QuantumQuake.play(groundLayer, effectLayer, pieces, stomp, spots, function(index)
+				local target = reached[index]
+				local id = target.info.id
+				if stunsOnLanding[id] then
+					stunsOnLanding[id] = nil
+					if fighters[id] == target then
+						FighterView.setStunned(target, true, nil)
+					end
+				end
+				impact()
+			end)
+			if #spots == 0 then
+				impact()
+			end
+			return
 		end
 		local landPose = FighterView.poseImage(hero, "Ultimate")
 		if landPose == nil or #leap.targets == 0 then
@@ -887,6 +938,10 @@ function BattleView.start()
 			local view = fighters[event.id]
 			if view then
 				local leap = pendingLeap
+				if event.active and leap and leap.kind == "QuantumQuake" and not table.find(leap.targets, view) then
+					-- Quantum Quake does no damage, so its stuns say which enemies it reaches.
+					table.insert(leap.targets, view)
+				end
 				if event.active and leap and table.find(leap.targets, view) then
 					stunsOnLanding[event.id] = true
 				else
