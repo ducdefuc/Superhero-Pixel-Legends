@@ -121,8 +121,8 @@ The four classes match the art folders (`src/assets/Tanks`, `Fighters`, `Range`,
 | Range | Long-range damage | A beam on the strongest enemy, or hits on all of them |
 | Support | Heals or buffs | Heal or buff the team (designed when the first Support hero arrives) |
 
-Stats from level and grade: `stat = base × (1 + level growth) × (1 + 0.05 × grade)`.
-Team power is the sum of the four heroes' power, shown on the HUD.
+Stats from level and grade, for HP and attack: `stat = base × (1 + 0.1 × (level - 1)) × (1 + 0.05 × grade)`.
+Team power is the sum of the four heroes' power, shown on the HUD. See "Step 4 results".
 
 ### Summoning
 
@@ -234,7 +234,7 @@ Each step ends with something you can play in Studio.
 | 1 | Battle prototype: 4 placeholder heroes against waves, damage numbers, wave counter | You can watch a team clear waves in Studio | Done, tested in Studio 2026-12-08 |
 | 2 | Bosses every 10 waves, ultimates with READY cards and cut-in, speed button, checkpoints | A full 1 to 30 wave run feels like the trailer, with placeholder art | Done, tested in Studio 2026-12-08 |
 | 3 | Saving: gems, XP scrolls, player level, best wave, heroes, team | Progress survives leaving and rejoining | Done, tested in Studio 2026-12-08 |
-| 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Not started |
+| 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team waits for summoning) |
 | 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Not started |
 | 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, then Insect Man (2026-12-08) |
 | 7 | Content: 12+ heroes, 2 districts, enemy sets, balance pass | A new player can play for an hour without running out of things to do | Not started |
@@ -616,6 +616,50 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 - **The owner's own save** in this place now holds that test progress (level 10, 595 gems, best
   wave 32). Players who join later start fresh; see the open question about test saves.
 
+### Step 4 results (2026-12-08)
+
+- **Heroes menu:** the HEROES button under the level panel opens it, and the battle keeps going
+  behind it. Code: `src/StarterPlayer/StarterPlayerScripts/Client/Heroes/HeroesMenu.luau`.
+  - **Index** (owner: "like a classic index"): every hero in the game, best rarity first, with its
+    stars (Rare 3, Epic 4, Legendary 5, Mythic 6) and level. Heroes the player doesn't own yet are
+    dark silhouettes with their name and stars, marked LOCKED. The header says COLLECTED n/m.
+  - **Team:** four slots, front first. Tap a slot, then a hero you own, to put it there; a hero
+    already in the team trades places. Changes apply when the menu closes: if the team or its
+    heroes' levels changed, the wave being fought starts over with it and TEAM UPDATED /
+    RESTARTING THE WAVE shows (owner's choice). In the break after a cleared wave it starts the
+    next wave instead, and after a defeat the checkpoint, as it would anyway. Closing without
+    changes doesn't restart anything.
+  - **Hero details:** picture, stars and grade (+0 until summoning gives duplicates), rarity and
+    class, level and XP bar, HP, attack, attacks per second, crit chance, power, melee or ranged,
+    and the ultimate in a few words. LEVEL UP spends XP scrolls; the header shows how many of each
+    the player has.
+- **Levels** (my numbers; the owner left balancing for later): a small scroll is worth 100 hero XP,
+  a medium one 1,000 and a large one 10,000. Going from level n to n + 1 takes 100 × n, up to level
+  100. LEVEL UP uses scrolls smallest first, only as many as the next level takes, and XP left over
+  stays with the hero. HP and attack are `base × (1 + 0.1 × (level - 1)) × (1 + 0.05 × grade)`;
+  attack speed, range and crits don't change. Code: `src/ReplicatedStorage/Features/Heroes/HeroStats.luau`
+  and `Progress.levelUpHero`.
+- **Power:** a hero's power is a tenth of its HP plus twice its damage per second (crits counted).
+  Team power shows under the HEROES button and in the menu.
+- **Battle:** heroes fight with their level and grade, and the hero cards show LV n. The stand-in
+  boost (every hero ×3.8, `TEST_TEAM_POWER`) stays on top until the balance pass, because the
+  owner chose to leave balancing for later ("we still have A ton of heroes to add + leveling
+  systems etc."). So levels make the team stronger than before, and new heroes don't get
+  wave-reach playtests for now.
+- **Saves:** heroes now keep the XP they've gathered toward their next level; saves from step 3 get
+  it (0) when they load. The server checks every team it's sent: heroes the player owns, each
+  once, and a full team (or every owned hero, for a player with fewer than four).
+- **Not tested yet:** swapping in a hero from outside the team. Every save owns exactly the four
+  team heroes until summoning exists, and the owner chose not to add a developer command for it,
+  so that gets tested with summoning (step 5). Swapping heroes within the team was tested.
+- **Tested in Studio:** the menu opened with the index showing Claw Mutant locked, COLLECTED 4/5 and
+  team power 1,032. LEVEL UP on Angry Hero took him to level 2 with one small scroll: HP 1,600 to
+  1,760, attack 60 to 66, power 257 to 283. Moving Rock Hero to the front and closing the menu
+  showed TEAM UPDATED, restarted the wave and put the cards in the new order with their levels.
+  After leaving and rejoining, the order and the level were still there. Closing the menu without
+  changes didn't restart the wave. No script errors. The owner's save keeps Angry Hero at level 2
+  from this test; the team order was put back.
+
 ## After the first release
 
 Updates in a suggested order; the order gets decided after seeing how players play the first release.
@@ -641,6 +685,7 @@ Decide these before the step that needs them:
 | The two first districts and their villains | Step 7 |
 | The 10 free recruits at onboarding: how they make sure every player gets a full team of 4, and which rarities they roll (there are no Rare heroes yet) | Step 5, step 8 |
 | Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |
+| The balance pass: hero levels, scroll income and the stand-in ×3.8 boost (owner: later, once more heroes and levelling are in) | Step 7 |
 | Rewards while offline (idle rewards)? | After the first release |
 | Hero "origins" (Tech, Mutant, Mystic, Cosmic) with team bonuses for matching origins? | After the first release |
 

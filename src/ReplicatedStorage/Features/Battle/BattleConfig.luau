@@ -79,13 +79,14 @@ local BattleConfig = {
 	BRUTES_FROM_WAVE = 8,
 
 	-- (Each player's team comes from their save; a new save's is PlayerDataConfig.STARTER_TEAM.)
-	-- HP and attack multiplier for every hero. Enemies grow every wave and heroes can't level up
-	-- yet. At 3.8 a run with AUTO on gets through wave 30 in about 8 minutes at 1x (boss fights of
-	-- about 14, 29 and 55 seconds), and none of 10 runs lost a fight on the way. Without ultimates
-	-- the team stops at wave 27. (Measured with Rock Hero in slot 2 and fighters dashing in and out
-	-- of their line; before the dashing, 1 run of 10 lost once to the wave 30 boss, and at 3.7 half
-	-- the runs did.) This stands in for hero levels so a 1 to 30 run can be tried; it goes away when
-	-- levels exist (build step 4).
+	-- HP and attack multiplier for every hero, on top of what their level and grade give
+	-- (HeroStats). Measured before heroes could level up: at 3.8 a level 1 team with AUTO on gets
+	-- through wave 30 in about 8 minutes at 1x (boss fights of about 14, 29 and 55 seconds), and
+	-- none of 10 runs lost a fight on the way. Without ultimates the team stops at wave 27.
+	-- (Measured with Rock Hero in slot 2 and fighters dashing in and out of their line; before the
+	-- dashing, 1 run of 10 lost once to the wave 30 boss, and at 3.7 half the runs did.) Balancing
+	-- is left for later (owner, 2026-12-08), so this stays until then, and levels make the team
+	-- stronger on top of it.
 	TEST_TEAM_POWER = 3.8,
 }
 

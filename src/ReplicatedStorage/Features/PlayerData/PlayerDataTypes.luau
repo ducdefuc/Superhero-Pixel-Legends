@@ -1,9 +1,12 @@
 --!strict
 -- The shape of a player's save, and what the client is told about it.
 
--- One owned hero. Levels come from XP scrolls (build step 4), grades from duplicates (step 5).
+-- One owned hero. Levels come from XP scrolls (Heroes menu), grades from duplicates (summoning,
+-- build step 5).
 export type HeroSave = {
 	level: number,
+	-- Hero XP gathered toward the next level (HeroStats.xpToNext).
+	xp: number,
 	-- +0 to +5.
 	grade: number,
 }
@@ -42,7 +45,7 @@ export type WaveRewards = {
 	levelsGained: number,
 }
 
--- What the client is told: the numbers the HUD shows.
+-- What the client is told: the numbers the HUD and the Heroes menu show.
 export type PlayerView = {
 	gems: number,
 	scrolls: { small: number, medium: number, large: number },
@@ -50,6 +53,8 @@ export type PlayerView = {
 	xp: number,
 	xpToNext: number,
 	bestWave: number,
+	heroes: { [string]: HeroSave },
+	team: { string },
 }
 
 return {}

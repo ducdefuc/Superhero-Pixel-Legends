@@ -9,6 +9,9 @@
 -- rhythm. A wave is cleared when every enemy is down; the run restarts from the last checkpoint
 -- when every hero is down. Every BOSS_EVERY waves the boss comes (see Waves).
 --
+-- The heroes' HP and attack come from their level and grade (HeroStats). When the player changes the
+-- team or levels its heroes, the wave starts over with it (changeTeam).
+--
 -- Heroes fill their energy by attacking and by getting hit. A hero with full energy fires its
 -- ultimate when the player taps its card (requestUltimate) or when AUTO is on. The fight then
 -- stands still for ULTIMATE_PAUSE while the client shows the cut-in, and then the ultimate hits.
@@ -19,6 +22,7 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 
 type BattleEvent = BattleTypes.BattleEvent
@@ -26,6 +30,7 @@ type FighterInfo = BattleTypes.FighterInfo
 type FighterStats = BattleTypes.FighterStats
 type Side = BattleTypes.Side
 type Snapshot = BattleTypes.Snapshot
+type TeamMember = BattleTypes.TeamMember
 
 -- Distances smaller than this count as "already there", so rounding never leaves a fighter
 -- stepping a tiny bit every tick instead of attacking.
@@ -73,6 +78,8 @@ type Fighter = {
 	energy: number,
 	-- Seconds left stuck in a web (Web Trap): no moving, no attacking.
 	stunTimer: number,
+	-- Heroes only: the hero's level (0 for enemies).
+	level: number,
 }
 
 type Phase = "Fighting" | "WaveBreak" | "Defeated"
@@ -84,7 +91,7 @@ type CutIn = {
 }
 
 export type Battle = {
-	team: { string },
+	team: { TeamMember },
 	rng: Random,
 	wave: number,
 	phase: Phase,
@@ -121,6 +128,7 @@ local function info(fighter: Fighter): FighterInfo
 		maxHp = fighter.maxHp,
 		ranged = fighter.ranged,
 		energy = math.floor(fighter.energy),
+		level = if fighter.side == "Hero" then fighter.level else nil,
 	}
 end
 
@@ -169,6 +177,7 @@ local function addFighter(
 		alive = true,
 		energy = 0,
 		stunTimer = 0,
+		level = 0,
 	}
 	fighter.cooldown = randomCooldown(battle, fighter)
 	battle.nextId += 1
@@ -177,12 +186,14 @@ local function addFighter(
 end
 
 local function spawnTeam(battle: Battle)
-	for slot, heroId in battle.team do
-		local definition = HeroDefinitions[heroId]
-		assert(definition, `Unknown hero id "{heroId}" in the team`)
+	for slot, member in battle.team do
+		assert(HeroDefinitions[member.id], `Unknown hero id "{member.id}" in the team`)
+		local stats = HeroStats.stats(member.id, member.level, member.grade)
+		-- The stand-in boost on top of the levels, until balancing (see BattleConfig).
 		local power = BattleConfig.TEST_TEAM_POWER
 		local x = BattleConfig.HERO_HOME_X[slot]
-		addFighter(battle, "Hero", heroId, slot, x, x, definition.stats, power, power)
+		local hero = addFighter(battle, "Hero", member.id, slot, x, x, stats, power, power)
+		hero.level = member.level
 	end
 end
 
@@ -623,8 +634,8 @@ local function restart(battle: Battle, wave: number, events: { BattleEvent })
 	startWave(battle, wave, events)
 end
 
--- A new battle for this team (hero ids, slot 1 first), already on `firstWave` (1 if not given).
-function BattleSim.new(team: { string }, rng: Random, firstWave: number?): Battle
+-- A new battle for this team (slot 1 first), already on `firstWave` (1 if not given).
+function BattleSim.new(team: { TeamMember }, rng: Random, firstWave: number?): Battle
 	local battle: Battle = {
 		team = team,
 		rng = rng,
@@ -643,6 +654,37 @@ function BattleSim.new(team: { string }, rng: Random, firstWave: number?): Battl
 	spawnTeam(battle)
 	startWave(battle, firstWave or 1, {})
 	return battle
+end
+
+local function sameTeam(a: { TeamMember }, b: { TeamMember }): boolean
+	if #a ~= #b then
+		return false
+	end
+	for index, member in a do
+		local other = b[index]
+		if other.id ~= member.id or other.level ~= member.level or other.grade ~= member.grade then
+			return false
+		end
+	end
+	return true
+end
+
+-- The player changed the team, or levelled up its heroes: the wave being fought starts over with
+-- the new team (during the break after a cleared wave, the next wave; after a defeat, the
+-- checkpoint, as it would anyway). Returns what happened: nothing if the team is the same.
+function BattleSim.changeTeam(battle: Battle, team: { TeamMember }): { BattleEvent }
+	local events: { BattleEvent } = {}
+	if sameTeam(battle.team, team) then
+		return events
+	end
+	battle.team = team
+	local wave = if battle.phase == "WaveBreak"
+		then battle.wave + 1
+		elseif battle.phase == "Defeated" then Waves.checkpointFor(battle.wave)
+		else battle.wave
+	restart(battle, wave, events)
+	emit(events, { kind = "TeamChanged", wave = wave })
+	return events
 end
 
 -- The player tapped a hero's card. If the hero's ultimate is charged, it fires as soon as an enemy

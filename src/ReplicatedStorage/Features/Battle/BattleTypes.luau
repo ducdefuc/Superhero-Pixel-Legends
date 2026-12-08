@@ -31,6 +31,15 @@ export type FighterInfo = {
 	ranged: boolean,
 	-- Heroes' ultimate energy, 0 to BattleConfig.ENERGY_MAX. Always 0 for enemies.
 	energy: number,
+	-- Heroes only: the hero's level.
+	level: number?,
+}
+
+-- One hero in the team a battle is fought with, front slot first.
+export type TeamMember = {
+	id: string,
+	level: number,
+	grade: number,
 }
 
 -- The whole battle at one moment: sent when the screen opens and after a defeat restarts the run.
@@ -47,6 +56,8 @@ export type Snapshot = {
 -- UltimateStart: a hero fires its ultimate; the fight stands still while the client shows the
 -- cut-in, then Ultimate comes, followed by what it does (Hit, TeamShield, Stun).
 -- TeamShield: Shield Wall started or ended. Stun: an enemy got stuck in a web, or got free.
+-- TeamChanged: the player changed the team (or levelled its heroes) and wave restarted with it; it
+-- comes after the Reset and WaveStart of that restart.
 -- Move: the fighter's new place on the battle line. A dash (and the way back from one) also says
 -- which opponent it's aimed at (toward) and how far along it is (closeness: 0 at the fighter's own
 -- place, 1 where it strikes), so the client can move it over to the opponent's row.
@@ -65,5 +76,6 @@ export type BattleEvent =
 	| { kind: "WaveCleared", wave: number }
 	| { kind: "Defeat", wave: number, restartWave: number }
 	| { kind: "Reset", snapshot: Snapshot }
+	| { kind: "TeamChanged", wave: number }
 
 return {}

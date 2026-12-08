@@ -1,7 +1,8 @@
 --!strict
 -- Everything on the battle screen that isn't the fight itself: the wave panel with the boss
 -- countdown (top middle), the boss's HP bar under it, and the bar along the bottom with the four
--- hero cards (HP, energy, READY: tap to fire the ultimate), the AUTO button and the speed button.
+-- hero cards (level, HP, energy, READY: tap to fire the ultimate), the AUTO button and the speed
+-- button.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -226,6 +227,11 @@ local function buildCard(slot: number, bar: Frame): Card
 	square.AspectRatio = 1
 	square.Parent = icon
 
+	local level = label("Level", "", GOLD, cardButton)
+	level.Position = UDim2.fromScale(0.03, 0.7)
+	level.Size = UDim2.fromScale(0.42, 0.24)
+	level.ZIndex = 2
+
 	local name = label("Name", "", Color3.new(1, 1, 1), cardButton)
 	name.Position = UDim2.fromScale(0.47, 0.08)
 	name.Size = UDim2.fromScale(0.5, 0.24)
@@ -360,6 +366,8 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			card.icon.BackgroundColor3 = definition.color
 			local name = card.button:FindFirstChild("Name") :: TextLabel
 			name.Text = string.upper(definition.name)
+			local level = card.button:FindFirstChild("Level") :: TextLabel
+			level.Text = if info.level then `LV {info.level}` else ""
 			card.button.Visible = true
 			refreshCard(card)
 		end
