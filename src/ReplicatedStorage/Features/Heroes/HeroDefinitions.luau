@@ -1,11 +1,10 @@
 --!strict
 -- Every hero in the game, by id. The id is also the hero's key in Sprites/SpriteSheets, which holds
--- its art. Rarities are placeholders until summoning (build step 5) needs them.
+-- its art. A hero's rarity decides how often summoning gives it (SummonOdds).
 --
 -- Heroes are being redrawn one class at a time (src/assets/<class>/). Rock Hero replaced the old
 -- Shield Hero block, the redrawn Shield Hero the Spider Hero block, and Symbiote Vigilante the Iron
--- Hero block, the last of the placeholder heroes. Claw Mutant came after the team was full: he's
--- a hero here but not in the starting team (PlayerDataConfig.STARTER_TEAM).
+-- Hero block, the last of the placeholder heroes. Claw Mutant came after the team was full.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

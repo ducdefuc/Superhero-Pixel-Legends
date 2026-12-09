@@ -1,0 +1,39 @@
+--!strict
+-- Takes summon requests from the Summon menu (Summon remote): "Summon" with 1 or 10, paid in gems,
+-- and "Free", a new player's free recruits. The server rolls (Summoning), saves the heroes, tells
+-- the screen the new numbers (PlayerDataService), then sends the results for the reveal. A request
+-- that can't be done gets "Refused", so the menu can be used again.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local Summoning = require(script.Parent.Summoning)
+
+local SummonService = {}
+
+function SummonService.start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local remote = remotes:WaitForChild("Summon") :: RemoteEvent
+	local rng = Random.new()
+
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+		local data = PlayerDataService.get(player)
+		if data == nil then
+			return
+		end
+		local results = nil
+		if action == "Summon" and (value == 1 or value == 10) then
+			results = Summoning.summon(data, value :: number, rng)
+		elseif action == "Free" then
+			results = Summoning.freeRecruits(data, rng)
+		end
+		if results == nil then
+			remote:FireClient(player, "Refused")
+			return
+		end
+		PlayerDataService.changed(player)
+		remote:FireClient(player, "Results", results)
+	end)
+end
+
+return SummonService

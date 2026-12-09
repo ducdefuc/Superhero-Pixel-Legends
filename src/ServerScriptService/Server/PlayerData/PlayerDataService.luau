@@ -73,7 +73,6 @@ local function onPlayerAdded(player: Player)
 		profile:EndSession()
 		return
 	end
-	Progress.giveStarter(profile.Data)
 	profiles[player] = profile
 	push(player)
 end
@@ -103,6 +102,11 @@ function PlayerDataService.setTeam(player: Player, team: { string }): boolean
 	end
 	push(player)
 	return true
+end
+
+-- Tells the player's screen their numbers after a change made outside this module (a summon).
+function PlayerDataService.changed(player: Player)
+	push(player)
 end
 
 -- Gives the player what clearing `wave` is worth and tells their screen.

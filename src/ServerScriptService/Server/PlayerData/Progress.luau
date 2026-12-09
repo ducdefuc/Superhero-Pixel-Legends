@@ -1,7 +1,7 @@
 --!strict
 -- Changes to a save's progress, worked out on plain data (no Roblox instances), so they can be
 -- tested on their own: what a cleared wave gives, levelling up (the player and their heroes), the
--- team, the starting heroes.
+-- team. Summons are in Summon/Summoning.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -35,23 +35,9 @@ function Progress.template(): SaveData
 		checkpoint = 1,
 		settings = { speed = 1, auto = false },
 		starterGiven = false,
+		pity = 0,
+		summonLog = {},
 	}
-end
-
--- Gives a new save its starting heroes, once.
-function Progress.giveStarter(data: SaveData)
-	if data.starterGiven then
-		return
-	end
-	data.starterGiven = true
-	for _, heroId in PlayerDataConfig.STARTER_TEAM do
-		if data.heroes[heroId] == nil then
-			data.heroes[heroId] = { level = 1, xp = 0, grade = 0 }
-		end
-	end
-	if #data.team == 0 then
-		data.team = table.clone(PlayerDataConfig.STARTER_TEAM)
-	end
 end
 
 -- Fills in what saves made before a hero field existed are missing (ProfileStore's Reconcile only
@@ -158,20 +144,57 @@ function Progress.setTeam(data: SaveData, team: { string }): boolean
 	return true
 end
 
--- The team to fight with, with each hero's level and grade: the saved team without any hero that
--- isn't in the game (any more), or the starting team at level 1 if nothing is left.
-function Progress.battleTeam(data: SaveData): { TeamMember }
-	local team: { TeamMember } = {}
-	for _, heroId in data.team do
-		local hero = data.heroes[heroId]
-		if HeroDefinitions[heroId] and hero then
-			table.insert(team, { id = heroId, level = hero.level, grade = hero.grade })
+-- Where each class stands in a team picked for the player: tanks in front, ranged at the back.
+local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
+
+-- The strongest team the player can field: their most powerful heroes (HeroStats.power, at their
+-- level and grade), as many as a team holds, tanks in front and ranged heroes at the back. Empty
+-- if they own no heroes.
+function Progress.bestTeam(data: SaveData): { string }
+	local power: { [string]: number } = {}
+	local ids: { string } = {}
+	for heroId, hero in data.heroes do
+		if HeroDefinitions[heroId] then
+			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade)
+			table.insert(ids, heroId)
 		end
 	end
-	if #team == 0 then
-		for _, heroId in PlayerDataConfig.STARTER_TEAM do
-			table.insert(team, { id = heroId, level = 1, grade = 0 })
+	local function stronger(a: string, b: string): boolean
+		if power[a] ~= power[b] then
+			return power[a] > power[b]
 		end
+		return a < b
+	end
+	table.sort(ids, stronger)
+	local team = table.move(ids, 1, math.min(#ids, #BattleConfig.HERO_HOME_X), 1, {})
+	table.sort(team, function(a: string, b: string): boolean
+		local placeA = ROLE_PLACE[HeroDefinitions[a].role] or 0
+		local placeB = ROLE_PLACE[HeroDefinitions[b].role] or 0
+		if placeA ~= placeB then
+			return placeA < placeB
+		end
+		return stronger(a, b)
+	end)
+	return team
+end
+
+-- The team to fight with, with each hero's level and grade: the saved team without any hero that
+-- isn't in the game (any more), or the best team the player can field if nothing is left. Empty
+-- if they own no heroes yet (their free recruits come first).
+function Progress.battleTeam(data: SaveData): { TeamMember }
+	local ids: { string } = {}
+	for _, heroId in data.team do
+		if HeroDefinitions[heroId] and data.heroes[heroId] then
+			table.insert(ids, heroId)
+		end
+	end
+	if #ids == 0 then
+		ids = Progress.bestTeam(data)
+	end
+	local team: { TeamMember } = {}
+	for _, heroId in ids do
+		local hero = data.heroes[heroId]
+		table.insert(team, { id = heroId, level = hero.level, grade = hero.grade })
 	end
 	return team
 end
@@ -186,6 +209,8 @@ function Progress.view(data: SaveData): PlayerView
 		bestWave = data.bestWave,
 		heroes = table.clone(data.heroes),
 		team = table.clone(data.team),
+		pity = data.pity,
+		freeRecruits = not data.starterGiven,
 	}
 end
 

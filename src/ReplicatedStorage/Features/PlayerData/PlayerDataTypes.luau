@@ -1,6 +1,10 @@
 --!strict
 -- The shape of a player's save, and what the client is told about it.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
+
 -- One owned hero. Levels come from XP scrolls (Heroes menu), grades from duplicates (summoning,
 -- build step 5).
 export type HeroSave = {
@@ -29,8 +33,13 @@ export type SaveData = {
 	checkpoint: number,
 	-- The battle speed button and AUTO.
 	settings: { speed: number, auto: boolean },
-	-- Whether the starting heroes were given (once, to a new save).
+	-- Whether the free recruits were given (once, to a new save). Saves from before summoning
+	-- got the four stand-in starting heroes instead and have this set.
 	starterGiven: boolean,
+	-- Summons since the last Mythic (or what the pity counter gave): SummonConfig.PITY_SUMMONS.
+	pity: number,
+	-- The latest summons, oldest first (SummonConfig.LOG_LENGTH).
+	summonLog: { SummonTypes.SummonLogEntry },
 }
 
 -- What one cleared wave gave.
@@ -55,6 +64,9 @@ export type PlayerView = {
 	bestWave: number,
 	heroes: { [string]: HeroSave },
 	team: { string },
+	pity: number,
+	-- Whether the free recruits are waiting: a new player, before their first team.
+	freeRecruits: boolean,
 }
 
 return {}

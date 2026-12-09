@@ -1,0 +1,199 @@
+--!strict
+-- The pieces the menus are built from (the Heroes menu, the Summon menu and its reveal): their
+-- colors, panels, labels, buttons and hero pictures, so every menu looks the same.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+
+local MenuKit = {
+	PANEL_COLOR = Color3.fromRGB(28, 18, 50),
+	BOX_COLOR = Color3.fromRGB(40, 28, 70),
+	TILE_COLOR = Color3.fromRGB(56, 38, 96),
+	LOCKED_COLOR = Color3.fromRGB(32, 28, 42),
+	TRACK_COLOR = Color3.fromRGB(16, 10, 28),
+	GOLD = Color3.fromRGB(240, 196, 70),
+	MUTED = Color3.fromRGB(150, 140, 170),
+	DARK_TEXT = Color3.fromRGB(52, 30, 90),
+	GEM_COLOR = Color3.fromRGB(90, 220, 255),
+	GEM_EDGE_COLOR = Color3.fromRGB(20, 70, 120),
+	WHITE = Color3.new(1, 1, 1),
+	BLACK = Color3.new(0, 0, 0),
+
+	RARITY_COLORS = {
+		Rare = Color3.fromRGB(80, 160, 255),
+		Epic = Color3.fromRGB(190, 100, 255),
+		Legendary = Color3.fromRGB(255, 170, 40),
+		Mythic = Color3.fromRGB(255, 70, 110),
+	} :: { [string]: Color3 },
+	RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4 } :: { [string]: number },
+}
+
+function MenuKit.frame(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
+	local made = Instance.new("Frame")
+	made.Name = name
+	made.BackgroundColor3 = color
+	made.BorderSizePixel = 0
+	made.Position = position
+	made.Size = size
+	made.Parent = parent
+	return made
+end
+
+function MenuKit.label(
+	name: string,
+	text: string,
+	color: Color3,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance
+): TextLabel
+	local made = Instance.new("TextLabel")
+	made.Name = name
+	made.BackgroundTransparency = 1
+	made.Font = Enum.Font.Arcade
+	made.Text = text
+	made.TextScaled = true
+	made.TextColor3 = color
+	made.TextStrokeColor3 = MenuKit.BLACK
+	made.TextStrokeTransparency = 0
+	made.TextXAlignment = Enum.TextXAlignment.Left
+	made.Position = position
+	made.Size = size
+	made.Parent = parent
+	return made
+end
+
+function MenuKit.stroke(parent: Instance, color: Color3, thickness: number): UIStroke
+	local made = Instance.new("UIStroke")
+	made.Color = color
+	made.Thickness = thickness
+	made.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	made.Parent = parent
+	return made
+end
+
+function MenuKit.corner(parent: Instance, radius: number)
+	local made = Instance.new("UICorner")
+	made.CornerRadius = UDim.new(radius, 0)
+	made.Parent = parent
+end
+
+function MenuKit.blankButton(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): TextButton
+	local made = Instance.new("TextButton")
+	made.Name = name
+	made.Text = ""
+	made.AutoButtonColor = false
+	made.BackgroundColor3 = color
+	made.BorderSizePixel = 0
+	made.Position = position
+	made.Size = size
+	made.Parent = parent
+	return made
+end
+
+function MenuKit.textButton(name: string, text: string, position: UDim2, size: UDim2, parent: Instance): TextButton
+	local made = MenuKit.blankButton(name, MenuKit.BOX_COLOR, position, size, parent)
+	made.AutoButtonColor = true
+	made.Font = Enum.Font.Arcade
+	made.Text = text
+	made.TextScaled = true
+	made.TextColor3 = MenuKit.GOLD
+	MenuKit.corner(made, 0.15)
+	MenuKit.stroke(made, MenuKit.GOLD, 3)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0.2, 0)
+	padding.PaddingBottom = UDim.new(0.2, 0)
+	padding.PaddingLeft = UDim.new(0.08, 0)
+	padding.PaddingRight = UDim.new(0.08, 0)
+	padding.Parent = made
+	return made
+end
+
+-- A picture of a hero (its head icon, or its card picture), fitted inside its box; square if asked.
+function MenuKit.portrait(name: string, position: UDim2, size: UDim2, parent: Instance, square: boolean): ImageLabel
+	local made = Instance.new("ImageLabel")
+	made.Name = name
+	made.BackgroundTransparency = 1
+	made.ResampleMode = Enum.ResamplerMode.Pixelated
+	made.ScaleType = Enum.ScaleType.Fit
+	made.Position = position
+	made.Size = size
+	made.Parent = parent
+	if square then
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 1
+		aspect.Parent = made
+	end
+	return made
+end
+
+-- Shows the hero's art in `image`: in color if the player owns the hero, a dark silhouette if not.
+function MenuKit.showArt(image: ImageLabel, heroId: string?, owned: boolean, card: boolean)
+	if heroId == nil then
+		image.Image = ""
+		image.BackgroundTransparency = 1
+		return
+	end
+	local art = SpriteSheets.heroes[heroId]
+	local source = if art == nil then "" elseif card then art.card.image else art.icon.image
+	image.Image = source
+	-- A hero without art yet shows as a block of its color.
+	image.BackgroundTransparency = if source == "" then 0 else 1
+	image.BackgroundColor3 = if owned then HeroDefinitions[heroId].color else MenuKit.LOCKED_COLOR
+	image.ImageColor3 = if owned then MenuKit.WHITE else MenuKit.BLACK
+end
+
+-- The gem mark: a small diamond, as on the gems counter.
+function MenuKit.gem(position: UDim2, size: UDim2, parent: Instance): Frame
+	local made = MenuKit.frame("Gem", MenuKit.GEM_COLOR, position, size, parent)
+	made.AnchorPoint = Vector2.new(0.5, 0.5)
+	made.Rotation = 45
+	made.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	MenuKit.stroke(made, MenuKit.GEM_EDGE_COLOR, 2)
+	return made
+end
+
+function MenuKit.withCommas(value: number): string
+	local text = tostring(math.floor(value))
+	local result = text:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (result:gsub("^,", ""))
+end
+
+-- A chance (0 to 1) as a percentage, with as many decimals as it needs to not read as 0.
+function MenuKit.percent(chance: number): string
+	local value = chance * 100
+	if value == 0 then
+		return "0%"
+	end
+	local decimals = if value >= 10 then 1 elseif value >= 1 then 2 elseif value >= 0.1 then 3 else 4
+	local text = string.format(`%.{decimals}f`, value)
+	-- 25.00 reads better as 25.
+	text = text:gsub("%.?0+$", "")
+	return `{text}%`
+end
+
+function MenuKit.stars(heroId: string): string
+	return string.rep("★", HeroStats.STARS[HeroDefinitions[heroId].rarity] or 0)
+end
+
+-- Every hero id, best rarity first, then by name.
+function MenuKit.heroOrder(): { string }
+	local ids = {}
+	for heroId in HeroDefinitions do
+		table.insert(ids, heroId)
+	end
+	table.sort(ids, function(a: string, b: string): boolean
+		local rankA = MenuKit.RARITY_RANK[HeroDefinitions[a].rarity] or 0
+		local rankB = MenuKit.RARITY_RANK[HeroDefinitions[b].rarity] or 0
+		if rankA ~= rankB then
+			return rankA > rankB
+		end
+		return HeroDefinitions[a].name < HeroDefinitions[b].name
+	end)
+	return ids
+end
+
+return MenuKit

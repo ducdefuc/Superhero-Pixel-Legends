@@ -1,7 +1,8 @@
 --!strict
 -- The battle screen: the New York background, the fighters, the HUD (wave panel, boss bar, hero
--- cards, and the player's level, gems and best wave), the cut-ins and the Heroes menu. It plays back the events the server's battle sends; it never decides
--- anything about the fight itself. Taps on the cards and buttons go to the server as requests.
+-- cards, and the player's level, gems and best wave), the cut-ins, the Heroes menu and the Summon
+-- menu. It plays back the events the server's battle sends; it never decides anything about the
+-- fight itself. Taps on the cards and buttons go to the server as requests.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +26,7 @@ local GroundSmash = require(script.Parent.GroundSmash)
 local HeroLeap = require(script.Parent.HeroLeap)
 local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
+local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
@@ -247,6 +249,7 @@ function BattleView.start()
 	local battleEvents = remotes:WaitForChild("BattleEvents") :: RemoteEvent
 	local battleRequest = remotes:WaitForChild("BattleRequest") :: RemoteEvent
 	local playerData = remotes:WaitForChild("PlayerData") :: RemoteEvent
+	local summon = remotes:WaitForChild("Summon") :: RemoteEvent
 
 	local _, canvas = PixelCanvas.create("Battle", 0)
 	-- Everything that shakes when an ultimate lands.
@@ -261,6 +264,7 @@ function BattleView.start()
 	local hudLayer = PixelCanvas.layer(canvas, "Hud", 5)
 	local cutInLayer = PixelCanvas.layer(canvas, "CutIn", 6)
 	local menuLayer = PixelCanvas.layer(canvas, "Menu", 7)
+	local revealLayer = PixelCanvas.layer(canvas, "Reveal", 8)
 
 	local fighters: { [number]: FighterView } = {}
 	local speed = 1
@@ -299,10 +303,37 @@ function BattleView.start()
 			battleRequest:FireServer("SetTeam", team)
 		end,
 	})
+	-- The saved team, as the server last said.
+	local savedTeam: { string } = {}
+	local summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
+		onSummon = function(count: number)
+			summon:FireServer("Summon", count)
+		end,
+		onFreeRecruits = function()
+			summon:FireServer("Free")
+		end,
+		-- Summons may have given team heroes a grade: the server restarts the wave with them if so.
+		onClose = function()
+			battleRequest:FireServer("SetTeam", savedTeam)
+		end,
+		-- A new player's battle starts once they have their team.
+		onRecruited = function()
+			battleRequest:FireServer("Ready")
+		end,
+	})
+	summon.OnClientEvent:Connect(function(kind: string, results: any)
+		if kind == "Results" then
+			SummonMenu.showResults(summonMenu, results)
+		elseif kind == "Refused" then
+			SummonMenu.refused(summonMenu)
+		end
+	end)
 	playerData.OnClientEvent:Connect(function(kind: string, view: any, rewards: any)
 		if kind == "Data" then
+			savedTeam = view.team
 			PlayerHud.show(playerHud, view, rewards)
 			HeroesMenu.setData(heroesMenu, view)
+			SummonMenu.setData(summonMenu, view)
 		end
 	end)
 

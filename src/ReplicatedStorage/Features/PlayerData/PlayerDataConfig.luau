@@ -28,9 +28,8 @@ local PlayerDataConfig = {
 	WAVE_SMALL_SCROLLS = 1,
 	BOSS_MEDIUM_SCROLLS = 1,
 
-	-- The heroes a new save owns, front slot first; they're also its team. A stand-in until the 10
-	-- free recruits at onboarding (summoning, build step 5) decide what a new player starts with.
-	STARTER_TEAM = { "AngryHero", "RockHero", "ShieldHero", "SymbioteVigilante" },
+	-- A new save starts with no heroes: its free recruits (SummonConfig.FREE_RECRUITS) are its
+	-- first heroes, and the best of them its team.
 }
 
 -- XP it takes to go from `level` to the next level.

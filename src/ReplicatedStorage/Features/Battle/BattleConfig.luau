@@ -78,7 +78,7 @@ local BattleConfig = {
 	-- Brutes start showing up on this wave.
 	BRUTES_FROM_WAVE = 8,
 
-	-- (Each player's team comes from their save; a new save's is PlayerDataConfig.STARTER_TEAM.)
+	-- (Each player's team comes from their save; a new save's is the best of its free recruits.)
 	-- HP and attack multiplier for every hero, on top of what their level and grade give
 	-- (HeroStats). Measured before heroes could level up: at 3.8 a level 1 team with AUTO on gets
 	-- through wave 30 in about 8 minutes at 1x (boss fights of about 14, 29 and 55 seconds), and

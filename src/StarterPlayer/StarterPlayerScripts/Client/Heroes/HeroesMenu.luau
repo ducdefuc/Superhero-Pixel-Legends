@@ -18,30 +18,24 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type HeroSave = PlayerDataTypes.HeroSave
 
-local PANEL_COLOR = Color3.fromRGB(28, 18, 50)
-local BOX_COLOR = Color3.fromRGB(40, 28, 70)
-local TILE_COLOR = Color3.fromRGB(56, 38, 96)
-local LOCKED_COLOR = Color3.fromRGB(32, 28, 42)
-local TRACK_COLOR = Color3.fromRGB(16, 10, 28)
-local GOLD = Color3.fromRGB(240, 196, 70)
+local PANEL_COLOR = MenuKit.PANEL_COLOR
+local BOX_COLOR = MenuKit.BOX_COLOR
+local TILE_COLOR = MenuKit.TILE_COLOR
+local LOCKED_COLOR = MenuKit.LOCKED_COLOR
+local TRACK_COLOR = MenuKit.TRACK_COLOR
+local GOLD = MenuKit.GOLD
 local XP_COLOR = Color3.fromRGB(90, 230, 170)
-local MUTED = Color3.fromRGB(150, 140, 170)
-local DARK_TEXT = Color3.fromRGB(52, 30, 90)
-local WHITE = Color3.new(1, 1, 1)
-local BLACK = Color3.new(0, 0, 0)
+local MUTED = MenuKit.MUTED
+local DARK_TEXT = MenuKit.DARK_TEXT
+local WHITE = MenuKit.WHITE
+local BLACK = MenuKit.BLACK
+local RARITY_COLORS = MenuKit.RARITY_COLORS
 
-local RARITY_COLORS: { [string]: Color3 } = {
-	Rare = Color3.fromRGB(80, 160, 255),
-	Epic = Color3.fromRGB(190, 100, 255),
-	Legendary = Color3.fromRGB(255, 170, 40),
-	Mythic = Color3.fromRGB(255, 70, 110),
-}
-local RARITY_RANK: { [string]: number } = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4 }
 local SCROLL_COLORS: { [string]: Color3 } = {
 	small = Color3.fromRGB(120, 220, 120),
 	medium = Color3.fromRGB(80, 170, 255),
@@ -126,147 +120,16 @@ export type HeroesMenu = {
 
 local HeroesMenu = {}
 
-local function frame(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
-	local made = Instance.new("Frame")
-	made.Name = name
-	made.BackgroundColor3 = color
-	made.BorderSizePixel = 0
-	made.Position = position
-	made.Size = size
-	made.Parent = parent
-	return made
-end
-
-local function label(
-	name: string,
-	text: string,
-	color: Color3,
-	position: UDim2,
-	size: UDim2,
-	parent: Instance
-): TextLabel
-	local made = Instance.new("TextLabel")
-	made.Name = name
-	made.BackgroundTransparency = 1
-	made.Font = Enum.Font.Arcade
-	made.Text = text
-	made.TextScaled = true
-	made.TextColor3 = color
-	made.TextStrokeColor3 = BLACK
-	made.TextStrokeTransparency = 0
-	made.TextXAlignment = Enum.TextXAlignment.Left
-	made.Position = position
-	made.Size = size
-	made.Parent = parent
-	return made
-end
-
-local function stroke(parent: Instance, color: Color3, thickness: number): UIStroke
-	local made = Instance.new("UIStroke")
-	made.Color = color
-	made.Thickness = thickness
-	made.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	made.Parent = parent
-	return made
-end
-
-local function corner(parent: Instance, radius: number)
-	local made = Instance.new("UICorner")
-	made.CornerRadius = UDim.new(radius, 0)
-	made.Parent = parent
-end
-
-local function blankButton(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): TextButton
-	local made = Instance.new("TextButton")
-	made.Name = name
-	made.Text = ""
-	made.AutoButtonColor = false
-	made.BackgroundColor3 = color
-	made.BorderSizePixel = 0
-	made.Position = position
-	made.Size = size
-	made.Parent = parent
-	return made
-end
-
-local function textButton(name: string, text: string, position: UDim2, size: UDim2, parent: Instance): TextButton
-	local made = blankButton(name, BOX_COLOR, position, size, parent)
-	made.AutoButtonColor = true
-	made.Font = Enum.Font.Arcade
-	made.Text = text
-	made.TextScaled = true
-	made.TextColor3 = GOLD
-	corner(made, 0.15)
-	stroke(made, GOLD, 3)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0.2, 0)
-	padding.PaddingBottom = UDim.new(0.2, 0)
-	padding.PaddingLeft = UDim.new(0.08, 0)
-	padding.PaddingRight = UDim.new(0.08, 0)
-	padding.Parent = made
-	return made
-end
-
--- A square picture of a hero (its head icon, or its card picture), fitted inside its box.
-local function portrait(name: string, position: UDim2, size: UDim2, parent: Instance, square: boolean): ImageLabel
-	local made = Instance.new("ImageLabel")
-	made.Name = name
-	made.BackgroundTransparency = 1
-	made.ResampleMode = Enum.ResamplerMode.Pixelated
-	made.ScaleType = Enum.ScaleType.Fit
-	made.Position = position
-	made.Size = size
-	made.Parent = parent
-	if square then
-		local aspect = Instance.new("UIAspectRatioConstraint")
-		aspect.AspectRatio = 1
-		aspect.Parent = made
-	end
-	return made
-end
-
--- Shows the hero's art in `image`: in color if the player owns the hero, a dark silhouette if not.
-local function showArt(image: ImageLabel, heroId: string?, owned: boolean, card: boolean)
-	if heroId == nil then
-		image.Image = ""
-		image.BackgroundTransparency = 1
-		return
-	end
-	local art = SpriteSheets.heroes[heroId]
-	local source = if art == nil then "" elseif card then art.card.image else art.icon.image
-	image.Image = source
-	-- A hero without art yet shows as a block of its color.
-	image.BackgroundTransparency = if source == "" then 0 else 1
-	image.BackgroundColor3 = if owned then HeroDefinitions[heroId].color else LOCKED_COLOR
-	image.ImageColor3 = if owned then WHITE else BLACK
-end
-
-local function withCommas(value: number): string
-	local text = tostring(math.floor(value))
-	local result = text:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	return (result:gsub("^,", ""))
-end
-
-local function stars(heroId: string): string
-	return string.rep("★", HeroStats.STARS[HeroDefinitions[heroId].rarity] or 0)
-end
-
--- Every hero id, best rarity first, then by name.
-local function heroOrder(): { string }
-	local ids = {}
-	for heroId in HeroDefinitions do
-		table.insert(ids, heroId)
-	end
-	table.sort(ids, function(a: string, b: string): boolean
-		local rankA = RARITY_RANK[HeroDefinitions[a].rarity] or 0
-		local rankB = RARITY_RANK[HeroDefinitions[b].rarity] or 0
-		if rankA ~= rankB then
-			return rankA > rankB
-		end
-		return HeroDefinitions[a].name < HeroDefinitions[b].name
-	end)
-	return ids
-end
+local frame = MenuKit.frame
+local label = MenuKit.label
+local stroke = MenuKit.stroke
+local corner = MenuKit.corner
+local blankButton = MenuKit.blankButton
+local textButton = MenuKit.textButton
+local portrait = MenuKit.portrait
+local showArt = MenuKit.showArt
+local withCommas = MenuKit.withCommas
+local stars = MenuKit.stars
 
 local function owned(menu: HeroesMenu, heroId: string): HeroSave?
 	local view = menu.view
@@ -660,7 +523,7 @@ function HeroesMenu.create(hudLayer: Frame, menuLayer: Frame, callbacks: Callbac
 	list.ScrollBarImageColor3 = GOLD
 	list.Parent = panel
 
-	local order = heroOrder()
+	local order = MenuKit.heroOrder()
 
 	local menu: HeroesMenu = {
 		callbacks = callbacks,

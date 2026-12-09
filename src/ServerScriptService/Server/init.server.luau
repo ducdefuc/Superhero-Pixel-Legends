@@ -8,9 +8,11 @@ local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 
 local BattleService = require(script.Battle.BattleService)
 local PlayerDataService = require(script.PlayerData.PlayerDataService)
+local SummonService = require(script.Summon.SummonService)
 
 -- Saves first: a battle starts from the player's save.
 PlayerDataService.start()
 BattleService.start()
+SummonService.start()
 
 print(`[{GameConfig.GAME_NAME}] server started`)

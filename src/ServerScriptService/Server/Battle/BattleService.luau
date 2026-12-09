@@ -1,7 +1,9 @@
 --!strict
 -- Runs one wave battle per player and sends what happens to that player's client.
 -- A player's battle starts when their client says the battle screen is ready, from their save: their
--- team (with its heroes' levels), starting at their checkpoint wave, with their speed and AUTO.
+-- team (with its heroes' levels), starting at their checkpoint wave, with their speed and AUTO. A
+-- new player has no team until their free recruits (SummonService); their client says it's ready
+-- again after them.
 -- Every cleared wave's rewards go to their save (PlayerDataService). When the Heroes menu closes,
 -- the client sends the team it shows; a changed team, or one whose heroes levelled up, restarts the
 -- wave being fought.
@@ -64,7 +66,12 @@ local function getOrStart(player: Player): Running?
 	if existing then
 		return existing
 	end
-	local battle = BattleSim.new(Progress.battleTeam(save), Random.new(), save.checkpoint)
+	local team = Progress.battleTeam(save)
+	if #team == 0 then
+		-- A new player, before their free recruits: their screen says Ready again after them.
+		return nil
+	end
+	local battle = BattleSim.new(team, Random.new(), save.checkpoint)
 	battle.auto = save.settings.auto
 	local run: Running = {
 		battle = battle,

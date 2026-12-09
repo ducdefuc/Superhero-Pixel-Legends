@@ -68,7 +68,7 @@ first battle, 12 heroes and 2 districts for the first release, and developer too
 - Player level and XP bar (later used to unlock modes).
 - Saved progress.
 - Two city districts (backgrounds and enemy sets).
-- A first-time flow: a free first summon and a short guided first battle.
+- A first-time flow: 10 free recruits (built in step 5) and a short guided first battle.
 - Developer tools: give gems, jump to a wave, reset data (Studio and developers only).
 
 **Not in (later updates):** sidekicks, limited banners, secret bosses, raids, boss rush, co-op,
@@ -152,8 +152,8 @@ Team power is the sum of the four heroes' power, shown on the HUD. See "Step 4 r
 
 Player data is saved with ProfileStore (loleris's saving module), which locks the data to one server
 at a time so items can't be duplicated by joining two servers. Saved: gems, XP scrolls, player level and XP,
-owned heroes (level, grade), team, best wave, current checkpoint, settings (battle speed, AUTO). The
-pity counter and the summon log join them in step 5.
+owned heroes (level, grade), team, best wave, current checkpoint, settings (battle speed, AUTO), the
+pity counter and the summon log.
 
 ### Screens
 
@@ -161,7 +161,8 @@ Based on the trailer's layout:
 
 - **HUD:** player level and XP bar (top left), wave / best wave / "boss in N" (top middle), gems
   (top right), team power and speed button, menu buttons on the left, the four hero cards along the
-  bottom (HP, level, stars, "READY" when the ultimate is charged), Summon button bottom right.
+  bottom (HP, level, stars, "READY" when the ultimate is charged), Summon button under the gems
+  (moved up from the bottom right in step 5, where it covered enemies).
 - **Heroes menu:** collection grid, team slots, hero detail (stats, ultimate, level up, grade).
 - **Summon menu:** banner, x1 and x10 buttons, pity counter, "All heroes" tab with odds and rules,
   auto-skip toggle.
@@ -232,8 +233,8 @@ Each step ends with something you can play in Studio.
 | 1 | Battle prototype: 4 placeholder heroes against waves, damage numbers, wave counter | You can watch a team clear waves in Studio | Done, tested in Studio 2026-12-08 |
 | 2 | Bosses every 10 waves, ultimates with READY cards and cut-in, speed button, checkpoints | A full 1 to 30 wave run feels like the trailer, with placeholder art | Done, tested in Studio 2026-12-08 |
 | 3 | Saving: gems, XP scrolls, player level, best wave, heroes, team | Progress survives leaving and rejoining | Done, tested in Studio 2026-12-08 |
-| 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team waits for summoning) |
-| 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Not started |
+| 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team tested with step 5) |
+| 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Done, tested in Studio 2026-12-09 |
 | 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, then Claw Mutant (2026-12-08) |
 | 7 | Content: 12+ heroes, 2 districts, enemy sets, balance pass | A new player can play for an hour without running out of things to do | Not started |
 | 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
@@ -277,7 +278,8 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 - **Tested:** the battle without graphics for 6 minutes, 3 runs for each of two teams (with Thunder
   and Arrow Hero in the second): both reach wave 13 and fall at 12 or 13, about the same as the
   placeholders. In Studio: every hero, frame and effect shows; no script errors.
-- **Rarities** of the six heroes are placeholders until summoning needs them.
+- **Rarities** of the six heroes are placeholders until summoning needs them. (Summoning uses the
+  rarities in `HeroDefinitions`; see "Step 5 results".)
 
 ### Step 2 results
 
@@ -559,8 +561,8 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   Code: `src/ServerScriptService/Server/PlayerData/` (`PlayerDataService` loads and saves,
   `Progress` works out rewards and levels); config and types in
   `src/ReplicatedStorage/Features/PlayerData/`.
-- **Starting heroes (a stand-in):** a new save owns the current four (Angry Hero, Rock Hero, Shield
-  Hero, Symbiote Vigilante) at level 1, and they're its team. The owner's plan: during onboarding
+- **Starting heroes (a stand-in, replaced in step 5):** a new save owns the current four (Angry Hero,
+  Rock Hero, Shield Hero, Symbiote Vigilante) at level 1, and they're its team. The owner's plan: during onboarding
   every player gets 10 free recruits, and those decide their starting team. That replaces the
   stand-in with summoning (step 5) and the first-time flow (step 8).
 - **Rewards** (my proposal, owner: "use your numbers"; all in `PlayerDataConfig`):
@@ -620,9 +622,9 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 - **Saves:** heroes now keep the XP they've gathered toward their next level; saves from step 3 get
   it (0) when they load. The server checks every team it's sent: heroes the player owns, each
   once, and a full team (or every owned hero, for a player with fewer than four).
-- **Not tested yet:** swapping in a hero from outside the team. Every save owns exactly the four
-  team heroes until summoning exists, and the owner chose not to add a developer command for it,
-  so that gets tested with summoning (step 5). Swapping heroes within the team was tested.
+- **Swapping in a hero from outside the team** waited for summoning (the owner chose not to add a
+  developer command for it) and was tested in step 5. Swapping heroes within the team was tested
+  here.
 - **Tested in Studio:** the menu opened with the index showing Claw Mutant locked, COLLECTED 4/5 and
   team power 1,032. LEVEL UP on Angry Hero took him to level 2 with one small scroll: HP 1,600 to
   1,760, attack 60 to 66, power 257 to 283. Moving Rock Hero to the front and closing the menu
@@ -630,6 +632,68 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   After leaving and rejoining, the order and the level were still there. Closing the menu without
   changes didn't restart the wave. No script errors. The owner's save keeps Angry Hero at level 2
   from this test; the team order was put back.
+
+### Step 5 results
+
+- **Summon menu:** a SUMMON button under the gems opens it over the battle, which keeps going. Two
+  tabs:
+  - **BANNER:** the standard banner with the three best heroes, each rarity's odds, the pity
+    counter ("LEGENDARY GUARANTEED IN 4,990 SUMMONS" and a bar), SUMMON x1 (60 gems) and x10 (600
+    gems), and SKIP REVEAL. Buttons go grey when the gems don't cover them.
+  - **ALL HEROES:** every hero by rarity with its chance (Angry Hero 8.33%, Rock Hero 37.5%...),
+    each rarity's chance, and the rules: equal odds within a rarity, empty rarities passing their
+    odds on, pity, duplicates and prices.
+- **Odds** (owner's choice for rarities with no heroes yet: pass their odds on). The planned odds
+  are Rare 79.98%, Epic 15%, Legendary 5%, Mythic 0.02%. A rarity with no heroes yet hands its
+  chance to the rarities that have heroes, in proportion, so every summon gives a hero. With
+  today's heroes (no Rare or Mythic) that's Epic 75% and Legendary 25%. Once Rare and Mythic heroes
+  are added, the planned odds apply by themselves. Every hero of a rarity is equally likely.
+- **Pity** (owner: 5,000 like the trailer): every summon adds 1 (an x10 adds 10, the free recruits
+  too). The 5,000th summon without a Mythic is a Mythic, and any Mythic, lucky or not, empties the
+  counter. While there's no Mythic hero, pity gives the best rarity there is (Legendary now), and the
+  menu says so.
+- **Duplicates:** a hero the player already has adds a grade, up to +5 (+5% HP and attack each).
+  After +5 it's sold for 20 gems.
+- **Free recruits** (owner: build them now): a new save starts with no heroes and opens on a
+  welcome screen: WELCOME, HERO! / 10 FREE RECRUITS / RECRUIT!. That's one free x10 that always gives
+  at least 4 different heroes (when a summon is needed for that, it skips heroes already
+  recruited), and the 4 most powerful become the team, tanks in front and ranged heroes at the back.
+  The battle starts when the reveal closes. Saves from before step 5 already have heroes and skip
+  this. The stand-in starting team is gone.
+- **Reveal:** light rays turn behind one card at a time. The card pops in, flips, and shows the
+  hero's picture, name and stars, with NEW!, GRADE +n or +20 GEMS. A Legendary or Mythic card
+  shakes and glows in its color first (and the rays turn that color), then flips with a flash and
+  LEGENDARY! or MYTHIC! under the card. A pity summon is marked GUARANTEED. Tap for the next card,
+  or SKIP. After an x10 (or with SKIP REVEAL on), all the results show at once with OK. The free
+  recruits' results mark the team heroes TEAM.
+- **Grades in battle:** closing the Summon menu sends the team to the server like the Heroes menu
+  does. If a team hero got a grade, the wave restarts with TEAM UPDATED, the same rule as levels.
+- **Server and saves:** the server does every roll (`src/ServerScriptService/Server/Summon/`:
+  `Summoning` works out summons on plain save data, `SummonService` takes requests on the Summon
+  remote). It checks the price, and a request it can't do gets "Refused". The save gains the pity
+  counter and a summon log: the latest 200 summons (an x10 is one entry) with the time, kind,
+  gems, heroes and what each did, so a support question can be checked. The numbers are in
+  `src/ReplicatedStorage/Features/Summon/SummonConfig.luau`; the odds the server rolls and the
+  odds page shows come from the same `SummonOdds`.
+- **Odds test** (1,000,000 rolls each): with today's heroes, Epic 75.00% and Legendary 25.00%
+  (chi-square 3.94 over the five heroes, 4 degrees of freedom: a normal result). With stand-in Rare
+  and Mythic heroes added for the test only: Rare 79.98%, Epic 15.02%, Legendary 4.99%, Mythic
+  0.0194% (194 against 200 expected), all within 1 standard deviation.
+- **Logic tests** (on test saves, 26 checks, all pass): prices; refusing 59 and 599 gems and an
+  x5; pity at 5,000 and its reset; the 1st copy NEW, the 2nd to 6th +1 grade each, the 7th sold for
+  20 gems; the log trimmed to 200; the free recruits only once, and 10,000 simulated new players
+  all got at least 4 different heroes and a full team.
+- **Tested in Studio** on a separate test store (`SummonTest_20261209`, with 5,000 starting gems,
+  set in Studio only and undone after, so the owner's save wasn't touched): the welcome screen
+  showed and the battle waited. RECRUIT revealed 10 cards (Symbiote Vigilante up to +3, Rock Hero
+  up to +3, then Claw Mutant and Angry Hero as the 9th and 10th, which the 4-different rule made
+  new). The battle started with the best four. After rejoining it went straight to battle. x1 cost
+  60 gems and showed GRADE +4. An x10 with SKIP REVEAL showed all 10 with Shield Hero NEW! and three
+  Rock Heroes past +5 sold. Closing the menu restarted the wave with TEAM UPDATED (team power
+  1,130 to 1,196). Putting Shield Hero into slot 4 from the Heroes menu worked. A Legendary showed
+  its shake, glow and LEGENDARY!. The pity counter read 4,978 after 22 summons. No script errors.
+- **Shared menu pieces:** the colors, labels, buttons and hero pictures the menus are built from
+  moved to `Client/UI/MenuKit.luau`, used by the Heroes menu, the Summon menu and the reveal.
 
 ## After the first release
 
@@ -650,11 +714,9 @@ Decide these before the step that needs them:
 
 | Question | Needed by |
 |---|---|
-| Does the pity counter count summons or gems spent, where should it be, and does a lucky Mythic reset it? | Step 5 |
-| The six heroes' rarities, and the next six heroes (art, names, roles, ultimates) | Step 5, step 7 |
+| The heroes' rarities (they decide summon odds now; there are no Rare or Mythic heroes yet), and the next heroes (art, names, roles, ultimates) | Step 7 |
 | Henchmen art: Thug, Drone and Brute are still blocks | Step 6 |
 | The two first districts and their villains | Step 7 |
-| The 10 free recruits at onboarding: how they make sure every player gets a full team of 4, and which rarities they roll (there are no Rare heroes yet) | Step 5, step 8 |
 | Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |
 | The balance pass: hero levels, scroll income and the stand-in ×3.8 boost (owner: later, once more heroes and levelling are in) | Step 7 |
 | Rewards while offline (idle rewards)? | After the first release |
