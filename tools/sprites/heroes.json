@@ -875,6 +875,260 @@
       "ultimateEffectScale": 1.8,
       "displayScale": 1.0,
       "effectHeightScale": 2
+    },
+    "DeceptiveGod": {
+      "source": "src/assets/Support/deceptive_god.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 13,
+      "ultimateEffects": {
+        "rune": 44,
+        "bolt": 14,
+        "smoke": 64,
+        "stuck": [
+          122,
+          123
+        ],
+        "burst": 75,
+        "sigil": [
+          115,
+          116
+        ]
+      }
+    },
+    "EmpathyAlien": {
+      "source": "src/assets/Support/empathy_alien.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 18,
+      "ultimateEffects": {
+        "starburst": 43,
+        "ring": 44,
+        "ground": 45,
+        "sparkle": 57,
+        "chevrons": [
+          42,
+          59,
+          69
+        ],
+        "pillar": [
+          48,
+          49
+        ]
+      }
+    },
+    "InvisibleHero": {
+      "source": "src/assets/Support/invisible_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": [
+        14,
+        15,
+        16
+      ],
+      "ultimateEffects": {
+        "stuck": [
+          46,
+          47
+        ],
+        "bubble": [
+          48,
+          49,
+          50
+        ],
+        "burst": 17,
+        "push": 79,
+        "rings": [
+          80,
+          81,
+          82
+        ]
+      }
+    },
+    "NicholasFurios": {
+      "source": "src/assets/Support/nicholas_furios.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 20,
+      "ultimateEffects": {
+        "missile": 42,
+        "explosion": 73,
+        "reticle": 71,
+        "smoke": [
+          84,
+          116
+        ],
+        "marker": [
+          61,
+          62
+        ],
+        "card": 113,
+        "spark": 25
+      }
+    },
+    "Oracle": {
+      "source": "src/assets/Support/oracle.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 15,
+      "ultimateEffects": {
+        "beam": 12,
+        "burst": 11,
+        "star": 16,
+        "ring": 53
+      }
+    },
+    "Shukri": {
+      "source": "src/assets/Support/shukri.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 20,
+      "ultimateEffects": {
+        "glyph": 56,
+        "orb": 64,
+        "blast": 21,
+        "star": 22,
+        "badge": 144,
+        "streak": 24
+      }
+    },
+    "SorcererHero": {
+      "source": "src/assets/Support/sorcerer_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 16,
+      "ultimateEffects": {
+        "mandala": 109,
+        "ring": [
+          107,
+          108
+        ],
+        "portal": 36,
+        "burst": 20,
+        "sigil": [
+          17,
+          18
+        ],
+        "pillar": [
+          135,
+          88
+        ]
+      }
+    },
+    "StretchyHero": {
+      "source": "src/assets/Support/stretchy_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2,
+      "effect": 15,
+      "ultimateEffects": {
+        "dome": 33,
+        "shield": 52,
+        "ring": [
+          18,
+          19
+        ],
+        "star": 15,
+        "streaks": [
+          14,
+          23
+        ]
+      }
     }
   },
   "enemies": {

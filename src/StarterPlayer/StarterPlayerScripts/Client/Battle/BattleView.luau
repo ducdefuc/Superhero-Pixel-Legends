@@ -38,8 +38,9 @@ local ThornLash = require(script.Parent.ThornLash)
 local TitaniumHaymaker = require(script.Parent.TitaniumHaymaker)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 
--- The Fighters' ultimates: each plays its hits itself (see FighterScene).
-local SCENES: { [string]: { play: (FighterScene.Scene) -> () } } = {
+-- The Fighters' and Supports' ultimates: each plays its hits itself (see FighterScene). One with
+-- noHits may have no enemy hits at all (a heal, a shield, a boost).
+local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? } } = {
 	ShockChain = require(script.Parent.ShockChain),
 	SpearStorm = require(script.Parent.SpearStorm),
 	BoundingFury = require(script.Parent.BoundingFury),
@@ -57,6 +58,14 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> () } } = {
 	BinaryBeam = require(script.Parent.BinaryBeam),
 	ThunderStorm = require(script.Parent.ThunderStorm),
 	RootSnare = require(script.Parent.RootSnare),
+	Mirage = require(script.Parent.Mirage),
+	EmpathicBloom = require(script.Parent.EmpathicBloom),
+	ForceBubbles = require(script.Parent.ForceBubbles),
+	OrbitalStrike = require(script.Parent.OrbitalStrike),
+	MindBeam = require(script.Parent.MindBeam),
+	PulseOverdrive = require(script.Parent.PulseOverdrive),
+	TimeLoop = require(script.Parent.TimeLoop),
+	ElasticWall = require(script.Parent.ElasticWall),
 }
 
 type BattleEvent = BattleTypes.BattleEvent
@@ -80,9 +89,11 @@ type LeapKind =
 	| "SeismicSlam"
 	| "ThornLash"
 	| "Scene"
--- One of those ultimates, until it plays. A Fighter's ultimate (kind "Scene", sceneKind its
--- ultimate) also keeps each hit's target in hitTargets (a target can take several hits) and the
--- hero's own heal in heals, which shows when the scene says so.
+-- One of those ultimates, until it plays. A Fighter's or Support's ultimate (kind "Scene",
+-- sceneKind its ultimate) also keeps each hit's target in hitTargets (a target can take several
+-- hits; a stun without damage counts as a hit that does nothing), and in heals what it does for the
+-- heroes (their heals and revivals, the team shield or boost going up), which show when the scene
+-- says so. Once the wave is cleared (waveOver), heals are the wave's own and show at once.
 type Leap = {
 	hero: FighterView,
 	kind: LeapKind,
@@ -91,6 +102,7 @@ type Leap = {
 	hits: { () -> () },
 	hitTargets: { FighterView },
 	heals: { () -> () },
+	waveOver: boolean?,
 }
 
 -- Seconds at 1x speed; faster speeds shorten them.
@@ -181,6 +193,14 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	WebBarrage = "THWIP-THWIP!",
 	BinaryBeam = "FZZZAAAM!",
 	RootSnare = "KRRRAK!",
+	Mirage = "NOW YOU SEE ME!",
+	EmpathicBloom = "AHHH...",
+	ForceBubbles = "BLOOP!",
+	OrbitalStrike = "INCOMING!",
+	MindBeam = "VWEEEM!",
+	PulseOverdrive = "POWER UP!",
+	TimeLoop = "ONCE MORE!",
+	ElasticWall = "BOING!",
 	Unibeam = "ZZZAP!",
 	WebTrap = "THWIP!",
 	ShieldWall = "CLANG!",
@@ -353,8 +373,12 @@ function BattleView.start()
 	-- The dome drawn over the heroes while the team shield is up: Reactor Barrier's, or nil for Shield
 	-- Wall's plain bubble.
 	local shieldArt: EffectArt? = nil
-	-- The web drawn over stuck enemies: the effect of the hero whose Web Trap stuck them.
+	-- The web drawn over stuck enemies: the effect of the hero whose Web Trap stuck them (or the
+	-- web or bubble of the ultimate that did). Each hero ultimate sets it again.
 	local webArt: EffectArt? = nil
+	local teamBoost = false
+	-- The circle under the heroes while Pulse Overdrive lasts.
+	local boostArt: EffectArt? = nil
 	-- An ultimate that takes the hero to the enemies (Rage Smash, Boulder Crash, Shield Charge),
 	-- waiting for its hits: the Ultimate event comes first, then a Hit for every enemy it reaches,
 	-- all in the same batch. It plays once the batch is done, and its hits and stuns only show when
@@ -515,6 +539,7 @@ function BattleView.start()
 		effectLayer:ClearAllChildren()
 		groundLayer:ClearAllChildren()
 		teamShield = false
+		teamBoost = false
 		pendingLeap = nil
 		table.clear(stunsOnLanding)
 		local heroes: { FighterInfo } = {}
@@ -736,6 +761,7 @@ function BattleView.start()
 			FighterView.revive(view, x, hp)
 			BattleHud.setHeroAlive(hud, id, true)
 			FighterView.setShield(view, teamShield, shieldArt)
+			FighterView.setBoost(view, teamBoost, boostArt)
 		else
 			FighterView.heal(view, hp)
 		end
@@ -804,11 +830,16 @@ function BattleView.start()
 			return
 		end
 		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
+		webArt = nil
 		if SCENES[kind] and hero.art ~= nil then
 			-- Its hits show as its scene plays (playScene), once the batch is done.
 			FighterView.ultimatePose(hero, ULTIMATE_POSE_TIME)
-			if kind == "WebBarrage" then
-				webArt = FighterView.ultimatePieces(hero).web
+			local pieces = FighterView.ultimatePieces(hero)
+			webArt = pieces.web or pieces.stuck
+			if kind == "ElasticWall" then
+				shieldArt = pieces.dome
+			elseif kind == "PulseOverdrive" then
+				boostArt = pieces.glyph
 			end
 			pendingLeap = {
 				hero = hero,
@@ -913,7 +944,8 @@ function BattleView.start()
 		local idle = FighterView.poseImage(hero, "Idle")
 		local attack = FighterView.poseImage(hero, "Attack")
 		local ultimatePose = FighterView.poseImage(hero, "Ultimate")
-		if module == nil or #leap.hits == 0 or idle == nil or attack == nil or ultimatePose == nil then
+		local noHits = module ~= nil and module.noHits == true
+		if module == nil or (#leap.hits == 0 and not noHits) or idle == nil or attack == nil or ultimatePose == nil then
 			for _, landHit in leap.hits do
 				landHit()
 			end
@@ -953,9 +985,13 @@ function BattleView.start()
 			})
 		end
 		local allies = {}
+		local team = {}
 		for _, view in fighters do
-			if view ~= hero and view.info.side == "Hero" and view.alive then
-				table.insert(allies, spotOf(view))
+			if view.info.side == "Hero" then
+				table.insert(team, spotOf(view))
+				if view ~= hero and view.alive then
+					table.insert(allies, spotOf(view))
+				end
 			end
 		end
 		local scene: FighterScene.Scene = {
@@ -973,6 +1009,7 @@ function BattleView.start()
 			hits = hits,
 			targets = spots,
 			allies = allies,
+			team = team,
 			home = function(): UDim2
 				return FighterView.feet(hero)
 			end,
@@ -1251,6 +1288,15 @@ function BattleView.start()
 		})
 	end
 
+	local function onTeamBoost(active: boolean)
+		teamBoost = active
+		for _, view in fighters do
+			if view.info.side == "Hero" then
+				FighterView.setBoost(view, active, boostArt)
+			end
+		end
+	end
+
 	local function onTeamShield(active: boolean)
 		teamShield = active
 		for _, view in fighters do
@@ -1279,11 +1325,11 @@ function BattleView.start()
 			onDeath(event.id)
 		elseif event.kind == "Heal" then
 			local leap = pendingLeap
-			if leap and leap.kind == "Scene" and leap.hero.info.id == event.id and not event.revived then
-				-- The hero's own heal from his ultimate (Katana Cyclone) shows when his scene says.
-				local id, hp, x = event.id, event.hp, event.x
+			if leap and leap.kind == "Scene" and not leap.waveOver then
+				-- A heal (or revival) from the ultimate shows when its scene says.
+				local id, hp, revived, x = event.id, event.hp, event.revived, event.x
 				table.insert(leap.heals, function()
-					onHeal(id, hp, false, x)
+					onHeal(id, hp, revived, x)
 				end)
 			else
 				onHeal(event.id, event.hp, event.revived, event.x)
@@ -1294,8 +1340,17 @@ function BattleView.start()
 			onUltimateStart(event.id)
 		elseif event.kind == "Ultimate" then
 			onUltimate(event.id)
-		elseif event.kind == "TeamShield" then
-			onTeamShield(event.active)
+		elseif event.kind == "TeamShield" or event.kind == "TeamBoost" then
+			local leap = pendingLeap
+			local set = if event.kind == "TeamShield" then onTeamShield else onTeamBoost
+			if event.active and leap and leap.kind == "Scene" and not leap.waveOver then
+				-- It goes up when the ultimate's scene says.
+				table.insert(leap.heals, function()
+					set(true)
+				end)
+			else
+				set(event.active)
+			end
 		elseif event.kind == "Stun" then
 			local view = fighters[event.id]
 			if view then
@@ -1303,6 +1358,11 @@ function BattleView.start()
 				if event.active and leap and leap.kind == "QuantumQuake" and not table.find(leap.targets, view) then
 					-- Quantum Quake does no damage, so its stuns say which enemies it reaches.
 					table.insert(leap.targets, view)
+				elseif event.active and leap and leap.kind == "Scene" and not table.find(leap.targets, view) then
+					-- A stun without damage (Force Bubbles): a hit that only stuns, for the scene.
+					table.insert(leap.targets, view)
+					table.insert(leap.hitTargets, view)
+					table.insert(leap.hits, function() end)
 				end
 				if event.active and leap and table.find(leap.targets, view) then
 					stunsOnLanding[event.id] = true
@@ -1314,6 +1374,10 @@ function BattleView.start()
 		elseif event.kind == "WaveStart" then
 			onWaveStart(event.wave)
 		elseif event.kind == "WaveCleared" then
+			local leap = pendingLeap
+			if leap then
+				leap.waveOver = true
+			end
 			onWaveCleared(event.wave)
 		elseif event.kind == "Defeat" then
 			Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, `BACK TO WAVE {event.restartWave}`)

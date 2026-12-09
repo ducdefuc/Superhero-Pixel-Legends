@@ -70,6 +70,7 @@ export type BattleEvent =
 	| { kind: "UltimateStart", id: number }
 	| { kind: "Ultimate", id: number }
 	| { kind: "TeamShield", active: boolean }
+	| { kind: "TeamBoost", active: boolean }
 	| { kind: "Stun", id: number, active: boolean }
 	| { kind: "Heal", id: number, hp: number, revived: boolean, x: number }
 	| { kind: "WaveStart", wave: number }

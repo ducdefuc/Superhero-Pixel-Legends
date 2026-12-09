@@ -109,6 +109,9 @@ export type Battle = {
 	-- Seconds of Shield Wall left, and the share of damage heroes take meanwhile.
 	shieldTimer: number,
 	shieldDamage: number,
+	-- Seconds of Pulse Overdrive left, and what the heroes' damage is multiplied by meanwhile.
+	boostTimer: number,
+	boostDamage: number,
 }
 
 local BattleSim = {}
@@ -321,6 +324,9 @@ local function dealDamage(
 	ultimate: boolean,
 	events: { BattleEvent }
 )
+	if attacker.side == "Hero" and battle.boostTimer > 0 then
+		damage = math.max(1, math.round(damage * battle.boostDamage))
+	end
 	if target.side == "Hero" and battle.shieldTimer > 0 then
 		damage = math.max(1, math.round(damage * battle.shieldDamage))
 	end
@@ -427,13 +433,20 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 	end
 end
 
--- Counts down Shield Wall and webs.
+-- Counts down Shield Wall, Pulse Overdrive and webs.
 local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 	if battle.shieldTimer > 0 then
 		battle.shieldTimer -= dt
 		if battle.shieldTimer <= 0 then
 			battle.shieldTimer = 0
 			emit(events, { kind = "TeamShield", active = false })
+		end
+	end
+	if battle.boostTimer > 0 then
+		battle.boostTimer -= dt
+		if battle.boostTimer <= 0 then
+			battle.boostTimer = 0
+			emit(events, { kind = "TeamBoost", active = false })
 		end
 	end
 	for _, fighter in battle.fighters do
@@ -550,17 +563,50 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		return front
 	end
 
-	if ultimate.kind == "ShieldWall" or ultimate.kind == "ReactorBarrier" then
+	if ultimate.kind == "ShieldWall" or ultimate.kind == "ReactorBarrier" or ultimate.kind == "ElasticWall" then
 		if battle.shieldTimer <= 0 then
 			emit(events, { kind = "TeamShield", active = true })
 		end
 		battle.shieldTimer = ultimate.seconds or 0
 		battle.shieldDamage = ultimate.damageTaken or 1
-	elseif ultimate.kind == "WebTrap" then
+	elseif ultimate.kind == "PulseOverdrive" then
+		if battle.boostTimer <= 0 then
+			emit(events, { kind = "TeamBoost", active = true })
+		end
+		battle.boostTimer = ultimate.seconds or 0
+		battle.boostDamage = ultimate.damageDealt or 1
+	elseif ultimate.kind == "EmpathicBloom" or ultimate.kind == "TimeLoop" then
+		-- Every hero gets heal of their max HP back; Time Loop also brings the fallen back, in their
+		-- places, with that much.
+		for _, fighter in battle.fighters do
+			local revive = ultimate.kind == "TimeLoop" and not fighter.alive
+			if fighter.side == "Hero" and (fighter.alive or revive) then
+				local amount = math.round(fighter.maxHp * (ultimate.heal or 0))
+				if revive then
+					fighter.alive = true
+					fighter.hp = math.max(1, math.min(amount, fighter.maxHp))
+					fighter.x = fighter.homeX
+					fighter.action = "Home"
+					fighter.target = nil
+					fighter.stunTimer = 0
+					fighter.cooldown = fighter.attackInterval
+					emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = true, x = fighter.x })
+				elseif fighter.hp < fighter.maxHp then
+					fighter.hp = math.min(fighter.maxHp, fighter.hp + amount)
+					emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
+				end
+			end
+		end
+	elseif ultimate.kind == "WebTrap" or ultimate.kind == "ForceBubbles" then
 		for _, enemy in targets do
 			stun(enemy)
 		end
-	elseif ultimate.kind == "Unibeam" or ultimate.kind == "FeralLunge" or ultimate.kind == "TitaniumHaymaker" then
+	elseif
+		ultimate.kind == "Unibeam"
+		or ultimate.kind == "FeralLunge"
+		or ultimate.kind == "TitaniumHaymaker"
+		or ultimate.kind == "MindBeam"
+	then
 		local strongest: Fighter? = nil
 		for _, enemy in targets do
 			if strongest == nil or enemy.hp > strongest.hp then
@@ -624,7 +670,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		for _, enemy in targets do
 			hit(enemy)
 		end
-	elseif ultimate.kind == "ShockChain" or ultimate.kind == "WebBarrage" then
+	elseif ultimate.kind == "ShockChain" or ultimate.kind == "WebBarrage" or ultimate.kind == "Mirage" then
 		for _, enemy in targets do
 			hit(enemy)
 			stun(enemy)
@@ -721,13 +767,20 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			hit(back)
 			stun(back)
 		end
-	elseif ultimate.kind == "ArrowRain" or ultimate.kind == "DaggerVolley" then
+	elseif ultimate.kind == "ArrowRain" or ultimate.kind == "DaggerVolley" or ultimate.kind == "OrbitalStrike" then
 		for _ = 1, ultimate.hits or 1 do
 			local line = standing()
 			if #line == 0 then
 				break
 			end
 			hit(line[battle.rng:NextInteger(1, #line)])
+		end
+		if ultimate.energy then
+			for _, fighter in battle.fighters do
+				if fighter ~= hero and fighter.side == "Hero" and fighter.alive then
+					gainEnergy(fighter, ultimate.energy, events)
+				end
+			end
 		end
 	end
 end
@@ -768,6 +821,7 @@ local function restart(battle: Battle, wave: number, events: { BattleEvent })
 	battle.cutIn = nil
 	battle.ultimateGap = 0
 	battle.shieldTimer = 0
+	battle.boostTimer = 0
 	spawnTeam(battle)
 	battle.wave = wave
 	emit(events, { kind = "Reset", snapshot = BattleSim.snapshot(battle) })
@@ -790,6 +844,8 @@ function BattleSim.new(team: { TeamMember }, rng: Random, firstWave: number?): B
 		ultimateGap = 0,
 		shieldTimer = 0,
 		shieldDamage = 1,
+		boostTimer = 0,
+		boostDamage = 1,
 	}
 	spawnTeam(battle)
 	startWave(battle, firstWave or 1, {})

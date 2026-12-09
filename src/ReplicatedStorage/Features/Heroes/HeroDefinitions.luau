@@ -4,7 +4,7 @@
 --
 -- Heroes are being redrawn one class at a time (src/assets/<class>/). Rock Hero replaced the old
 -- Shield Hero block, the redrawn Shield Hero the Spider Hero block, and Symbiote Vigilante the Iron
--- Hero block, the last of the placeholder heroes. Every Tank and Fighter sheet is in now. Players get
+-- Hero block, the last of the placeholder heroes. Every Tank, Fighter and Support sheet is in now. Players get
 -- heroes from summons (a new player's first team is the best four of their free recruits).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,8 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 
 export type Rarity = "Rare" | "Epic" | "Legendary" | "Mythic"
--- The four classes, after the art folders. What Support heroes do (heals, buffs) gets designed
--- when the first one arrives.
+-- The four classes, after the art folders. Supports stand behind the line and help the team with
+-- their ultimates (heals, shields, a damage boost, a revive), or hold the enemies up.
 export type Role = "Tank" | "Fighter" | "Range" | "Support"
 -- How the hero's attack effect shows: "Projectile" flies from the hero to the target and the hit
 -- lands when it arrives; "Impact" bursts on the target when the hit lands.
@@ -67,6 +67,16 @@ export type AttackEffect = "Projectile" | "Impact"
 -- TenRings: hits times, at each enemy in turn front to back, then from the front again.
 -- DaggerVolley: the same as ArrowRain.
 -- RootSnare: the same as BoulderCrash.
+-- The Supports' ultimates, shown the same way:
+-- Mirage: the same as ShockChain (illusions dazing every enemy).
+-- ForceBubbles: the same as WebTrap (each enemy stuck in a force bubble).
+-- MindBeam: the same as Unibeam (a beam from the hero's forehead).
+-- ElasticWall: the same as ShieldWall (the hero stretches into a wall; a dome over every hero).
+-- OrbitalStrike: the same as ArrowRain (missiles from the sky), then every other living hero gets
+-- energy.
+-- EmpathicBloom: every living hero gets heal times their max HP back.
+-- TimeLoop: the same, and every fallen hero comes back to life in his place with that much HP.
+-- PulseOverdrive: the heroes deal damageDealt times the damage for seconds.
 -- Ultimates only touch enemies that have walked to their place in the line (see BattleConfig),
 -- except TendrilEruption, QuantumQuake and ThunderStorm.
 export type UltimateKind =
@@ -98,6 +108,14 @@ export type UltimateKind =
 	| "WebBarrage"
 	| "BinaryBeam"
 	| "RootSnare"
+	| "Mirage"
+	| "ForceBubbles"
+	| "MindBeam"
+	| "ElasticWall"
+	| "OrbitalStrike"
+	| "EmpathicBloom"
+	| "TimeLoop"
+	| "PulseOverdrive"
 	| "WebTrap"
 	| "Unibeam"
 	| "ThunderStorm"
@@ -112,10 +130,12 @@ export type Ultimate = {
 	damageTaken: number?,
 	reach: number?,
 	hits: number?,
-	-- KatanaCyclone: the share of his max HP the hero gets back.
+	-- KatanaCyclone, EmpathicBloom, TimeLoop: the share of their max HP the heroes get back.
 	heal: number?,
-	-- KineticBurst: energy every other living hero gets.
+	-- KineticBurst, OrbitalStrike: energy every other living hero gets.
 	energy: number?,
+	-- PulseOverdrive: the heroes' damage is multiplied by this while it lasts.
+	damageDealt: number?,
 	-- ArmShockwave: damage to the enemies behind the front one, as a multiple of attack.
 	splash: number?,
 }
@@ -423,7 +443,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		rarity = "Legendary",
 		role = "Fighter",
 		attackEffect = "Impact",
-		ultimate = { name = "Vibranium Volley", kind = "DaggerVolley", power = 2, hits = 8 },
+		ultimate = { name = "Blade Volley", kind = "DaggerVolley", power = 2, hits = 8 },
 		color = Color3.fromRGB(240, 180, 40),
 		stats = {
 			maxHp = 1200,
@@ -625,6 +645,149 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			attackInterval = 1.1,
 			range = 6,
 			moveSpeed = 10,
+			critChance = 0.1,
+		},
+	},
+	-- The Supports (src/assets/Support/). Their stats and rarities are placeholders.
+	-- Conjures illusions that daze the whole enemy line.
+	DeceptiveGod = {
+		name = "Deceptive God",
+		rarity = "Legendary",
+		role = "Support",
+		attackEffect = "Projectile",
+		ultimate = { name = "Trickster's Mirage", kind = "Mirage", power = 1.8, seconds = 2 },
+		color = Color3.fromRGB(60, 170, 60),
+		stats = {
+			maxHp = 950,
+			attack = 62,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 11,
+			critChance = 0.15,
+		},
+	},
+	-- The team healer.
+	EmpathyAlien = {
+		name = "Empathy Alien",
+		rarity = "Rare",
+		role = "Support",
+		attackEffect = "Projectile",
+		ultimate = { name = "Empathic Bloom", kind = "EmpathicBloom", power = 0, heal = 0.3 },
+		color = Color3.fromRGB(90, 200, 90),
+		stats = {
+			maxHp = 850,
+			attack = 48,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 11,
+			critChance = 0.1,
+		},
+	},
+	-- Holds the enemy line up in force bubbles.
+	InvisibleHero = {
+		name = "Invisible Hero",
+		rarity = "Epic",
+		role = "Support",
+		attackEffect = "Projectile",
+		ultimate = { name = "Force Bubbles", kind = "ForceBubbles", power = 0, seconds = 3 },
+		color = Color3.fromRGB(90, 170, 255),
+		stats = {
+			maxHp = 950,
+			attack = 52,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 11,
+			critChance = 0.1,
+		},
+	},
+	-- Calls in missiles, and his orders charge up the team's ultimates.
+	NicholasFurios = {
+		name = "Nicholas Furios",
+		rarity = "Epic",
+		role = "Support",
+		attackEffect = "Projectile",
+		ultimate = { name = "Orbital Strike", kind = "OrbitalStrike", power = 2, hits = 5, energy = 15 },
+		color = Color3.fromRGB(200, 40, 40),
+		stats = {
+			maxHp = 1000,
+			attack = 58,
+			attackInterval = 1.0,
+			range = 30,
+			moveSpeed = 11,
+			critChance = 0.15,
+		},
+	},
+	-- One huge beam at the toughest enemy.
+	Oracle = {
+		name = "Oracle",
+		rarity = "Legendary",
+		role = "Support",
+		attackEffect = "Projectile",
+		ultimate = { name = "Mind Gem Beam", kind = "MindBeam", power = 8 },
+		color = Color3.fromRGB(255, 200, 40),
+		stats = {
+			maxHp = 1000,
+			attack = 66,
+			attackInterval = 1.2,
+			range = 30,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Boosts the whole team's damage for a while.
+	Shukri = {
+		name = "Shukri",
+		rarity = "Epic",
+		role = "Support",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Pulse Overdrive",
+			kind = "PulseOverdrive",
+			power = 0,
+			seconds = 6,
+			damageDealt = 1.5,
+		},
+		color = Color3.fromRGB(160, 80, 240),
+		stats = {
+			maxHp = 900,
+			attack = 56,
+			attackInterval = 1.0,
+			range = 30,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	-- Heals the team and brings fallen heroes back.
+	SorcererHero = {
+		name = "Sorcerer Hero",
+		rarity = "Legendary",
+		role = "Support",
+		attackEffect = "Projectile",
+		ultimate = { name = "Time Loop", kind = "TimeLoop", power = 0, heal = 0.25 },
+		color = Color3.fromRGB(255, 160, 40),
+		stats = {
+			maxHp = 950,
+			attack = 60,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 11,
+			critChance = 0.15,
+		},
+	},
+	-- The only melee Support: he punches with a stretched arm, and his ultimate shields the team.
+	StretchyHero = {
+		name = "Stretchy Hero",
+		rarity = "Rare",
+		role = "Support",
+		attackEffect = "Impact",
+		ultimate = { name = "Elastic Wall", kind = "ElasticWall", power = 0, seconds = 5, damageTaken = 0.5 },
+		color = Color3.fromRGB(40, 100, 230),
+		stats = {
+			maxHp = 1100,
+			attack = 50,
+			attackInterval = 1.1,
+			range = 6,
+			moveSpeed = 11,
 			critChance = 0.1,
 		},
 	},

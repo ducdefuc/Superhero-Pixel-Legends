@@ -97,7 +97,7 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	local power = number(ultimate.power)
 	local seconds = number(ultimate.seconds or 0)
 	local hits = number(ultimate.hits or 0)
-	if kind == "ShieldWall" or kind == "ReactorBarrier" then
+	if kind == "ShieldWall" or kind == "ReactorBarrier" or kind == "ElasticWall" then
 		local cut = math.round((1 - (ultimate.damageTaken or 1)) * 100)
 		return `The team takes {cut}% less damage for {seconds}s`
 	elseif kind == "RageSmash" then
@@ -108,15 +108,15 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 		return `{power}x attack to every enemy on the screen and stuns them for {seconds}s`
 	elseif kind == "QuantumQuake" then
 		return `Stuns every enemy on the screen for {seconds}s (no damage)`
-	elseif kind == "WebTrap" then
+	elseif kind == "WebTrap" or kind == "ForceBubbles" then
 		return `Every enemy is stuck for {seconds}s`
-	elseif kind == "Unibeam" or kind == "FeralLunge" or kind == "TitaniumHaymaker" then
+	elseif kind == "Unibeam" or kind == "FeralLunge" or kind == "TitaniumHaymaker" or kind == "MindBeam" then
 		return `{power}x attack to the enemy with the most HP`
 	elseif kind == "GemCataclysm" or kind == "BoundingFury" or kind == "ApeSpirit" or kind == "BinaryBeam" then
 		return `{power}x attack to every enemy`
 	elseif kind == "ThunderStorm" then
 		return `{power}x attack to every enemy on the screen`
-	elseif kind == "ShockChain" or kind == "WebBarrage" then
+	elseif kind == "ShockChain" or kind == "WebBarrage" or kind == "Mirage" then
 		return `{power}x attack to every enemy and stuns them for {seconds}s`
 	elseif kind == "MachBlitz" then
 		return `{power}x attack to every enemy, {hits} times`
@@ -138,6 +138,14 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 		return `{power}x attack to the enemy at the back and stuns it for {seconds}s`
 	elseif kind == "ArrowRain" or kind == "DaggerVolley" then
 		return `{number(ultimate.hits or 0)} hits of {power}x attack on random enemies`
+	elseif kind == "OrbitalStrike" then
+		return `{hits} hits of {power}x attack on random enemies; the other heroes get {number(ultimate.energy or 0)} energy`
+	elseif kind == "EmpathicBloom" then
+		return `Heals every hero {percent(ultimate.heal)}% of their max HP`
+	elseif kind == "TimeLoop" then
+		return `Heals every hero {percent(ultimate.heal)}% of their max HP and brings back the fallen`
+	elseif kind == "PulseOverdrive" then
+		return `The team deals {number(ultimate.damageDealt or 1)}x damage for {seconds}s`
 	end
 	return ""
 end

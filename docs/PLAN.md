@@ -119,7 +119,7 @@ The four classes match the art folders (`src/assets/Tanks`, `Fighters`, `Range`,
 | Tank | Front of the team, high HP | Shield the whole team, or smash the enemies at the front |
 | Fighter | Melee or short-range damage, fast attacks | Stun every enemy, or a flurry of hits |
 | Range | Long-range damage | A beam on the strongest enemy, or hits on all of them |
-| Support | Heals or buffs | Heal or buff the team (designed when the first Support hero arrives) |
+| Support | Heals or buffs | Ultimates that help the team: heals, a revive, shields, a damage boost, energy; or hold the enemies up |
 
 Stats from level and grade, for HP and attack: `stat = base × (1 + 0.1 × (level - 1)) × (1 + 0.05 × grade)`.
 Team power is the sum of the four heroes' power, shown on the HUD. See "Step 4 results".
@@ -204,7 +204,7 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Beasto | Fighter | Melee | Bounding Fury: bounds from enemy to enemy, clawing each one |
 | Cold Soldier | Fighter | Melee | Iron Arm Shockwave: charges in, punches the front enemy hard and a blast rolls on through the rest |
 | Dare Demon | Fighter | Melee | Billy Club Ricochet: his radar pulses, then his club bounces back and forth along the line six times |
-| Death Monger | Fighter | Melee | Vibranium Volley: throws eight daggers and spears at random enemies |
+| Death Monger | Fighter | Melee | Blade Volley: throws eight daggers and spears at random enemies |
 | Deathpool | Fighter | Melee | Katana Cyclone: jumps into the middle of the enemies and spins with his katanas, then heals himself |
 | God Killer | Fighter | Melee | Necrosword Reaping: four shadow swords drop, each on the enemy with the least HP |
 | Invisible Warrior | Fighter | Melee | Unseen Frenzy: fades away and slashes the enemy with the most HP five times |
@@ -216,6 +216,14 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Star Hero | Fighter | Ranged | Binary Beam: a beam from her fist through the whole line |
 | Thunder Hero | Fighter | Melee | Thunder Storm: a storm cloud gathers and lightning strikes every enemy on the screen |
 | Trunk | Fighter | Melee | Root Snare: roots burst out of the ground under the enemies at the front, stunning them |
+| Deceptive God | Support | Ranged, green bolt | Trickster's Mirage: bolts of illusion daze every enemy |
+| Empathy Alien | Support | Ranged | Empathic Bloom: columns of light heal every hero |
+| Invisible Hero | Support | Ranged | Force Bubbles: every enemy is stuck in a force bubble |
+| Nicholas Furios | Support | Ranged | Orbital Strike: missiles drop on random enemies; the other heroes get energy |
+| Oracle | Support | Ranged | Mind Gem Beam: a beam from his forehead into the enemy with the most HP |
+| Shukri | Support | Ranged | Pulse Overdrive: a glowing glyph under every hero, who deal 1.5x damage for a while |
+| Sorcerer Hero | Support | Ranged | Time Loop: heals every hero and brings the fallen back |
+| Stretchy Hero | Support | Melee, stretched punch | Elastic Wall: stretches in front of the team; a dome over every hero, who take half damage |
 
 - The team is the four redrawn Tanks. Rock Hero took the old Shield Hero block's slot, the redrawn
   Shield Hero the Spider Hero block's, and Symbiote Vigilante the Iron Hero block's, the last of the
@@ -259,7 +267,7 @@ Each step ends with something you can play in Studio.
 | 3 | Saving: gems, XP scrolls, player level, best wave, heroes, team | Progress survives leaving and rejoining | Done, tested in Studio 2026-12-08 |
 | 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team tested with step 5) |
 | 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Done, tested in Studio 2026-12-09 |
-| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), Steel Mutant, then Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (2026-12-09): every Tank is in; then all 17 Fighters (2026-12-09) |
+| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), Steel Mutant, then Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (2026-12-09): every Tank is in; then all 17 Fighters, then the 8 Supports (2026-12-09) |
 | 7 | Content: 12+ heroes, 2 districts, enemy sets, balance pass | A new player can play for an hour without running out of things to do | Not started |
 | 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
 | 9 | First release: the birthday version | The player can join the private game and play | Not started |
@@ -690,7 +698,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   | Beasto | Epic | Bounding Fury | 3.5x to every enemy |
   | Cold Soldier | Rare | Iron Arm Shockwave | 7x to the front enemy, 2x to the rest |
   | Dare Demon | Rare | Billy Club Ricochet | 6 hits of 2x, bouncing back and forth along the line |
-  | Death Monger | Legendary | Vibranium Volley | 8 hits of 2x on random enemies (Arrow Rain's rule) |
+  | Death Monger | Legendary | Blade Volley | 8 hits of 2x on random enemies (Arrow Rain's rule) |
   | Deathpool | Legendary | Katana Cyclone | 3x to every enemy, then heals 30% of his HP |
   | God Killer | Legendary | Necrosword Reaping | 4 hits of 4x, each on the enemy with the least HP |
   | Invisible Warrior | Epic | Unseen Frenzy | 5 hits of 3x, each on the enemy with the most HP |
@@ -746,6 +754,50 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   on the target, and Seismic Slam was caught in the air with the club overhead, on landing, and
   after, with all seven pieces on the screen. No new errors.
 
+
+### The Supports (part of step 6, 2026-12-09)
+
+- **All 8 sheets in `src/assets/Support/` are in:** Deceptive God, Empathy Alien, Invisible Hero,
+  Nicholas Furios, Oracle, Shukri, Sorcerer Hero and Stretchy Hero, with the same six poses, card and
+  icon as the others. Stats and rarities are placeholders, and none is in a starting team. All but
+  Stretchy Hero shoot from their place (range 30); he punches with a stretched arm (melee, range 6,
+  hit effect twice as tall).
+- **What Supports do:** their ultimates help the team or hold the enemies up. Effects and rules were
+  picked here; the part numbers are in `tools/sprites/heroes.json`.
+
+  | Hero | Rarity | Ultimate | Rule |
+  |---|---|---|---|
+  | Deceptive God | Legendary | Trickster's Mirage | 1.8x to every enemy, stunned 2 s (Shock Chain's rule) |
+  | Empathy Alien | Rare | Empathic Bloom | every living hero gets 30% of their max HP back |
+  | Invisible Hero | Epic | Force Bubbles | every enemy in reach stuck 3 s, no damage (Web Trap's rule) |
+  | Nicholas Furios | Epic | Orbital Strike | 5 hits of 2x on random enemies; the other living heroes get 15 energy |
+  | Oracle | Legendary | Mind Gem Beam | 8x to the enemy with the most HP (Unibeam's rule) |
+  | Shukri | Epic | Pulse Overdrive | the heroes deal 1.5x damage for 6 s |
+  | Sorcerer Hero | Legendary | Time Loop | every hero gets 25% of their max HP back; fallen ones come back in their place with that much |
+  | Stretchy Hero | Rare | Elastic Wall | the team takes half damage for 5 s (Shield Wall's rule) |
+
+- **New rules:** a team damage boost (`TeamBoost` event; the battle keeps `boostTimer` and
+  `boostDamage` like the shield) and a revive in the middle of a wave. Heals and revives from an
+  ultimate, and the team shield or boost it raises, now wait for its scene to show them, like a
+  hit; once the wave is cleared they show at once.
+- **Code:** each Support's ultimate is a scene module like the Fighters' (`Mirage`,
+  `EmpathicBloom`, `ForceBubbles`, `OrbitalStrike`, `MindBeam`, `PulseOverdrive`, `TimeLoop`,
+  `ElasticWall`). Scenes that may have no enemy hits say `noHits`. A stun without damage (Force
+  Bubbles) counts as a hit that only stuns, so it lands with its bubble. The Pulse Overdrive glyph
+  under each hero is `FighterView.setBoost`.
+- **Fixed on the way:** the web drawn over stuck enemies was set by Web Barrage and never reset, so
+  a later stun could show an old web. Each hero ultimate now sets it again.
+- **Names:** "Vibranium Volley" (Death Monger) is now "Blade Volley", and the Supports' names
+  avoid Marvel terms too.
+- **No balance runs** (owner's rule). A server test checked each rule: Empathic Bloom healed 30%,
+  Time Loop brought a fallen hero back at home with 25%, Pulse Overdrive hits went from about 253 to
+  386 and the boost ended after 6 s, Force Bubbles stunned without damage, Orbital Strike gave the
+  others 15 energy, Mind Gem Beam hit one target for 8x, and Elastic Wall's shield halved damage for
+  5 s.
+- **Tested in Studio** on the test data store, with the test teams set and energy filled at once
+  in Studio's copies only (all undone after): all eight ultimates were caught on the screen, from
+  the cut-in to the hits, heals, revives, domes and glyphs. No script errors from this work; Rock
+  Hero's `rocks` piece still doesn't load.
 
 ### Step 3 results (2026-12-08)
 

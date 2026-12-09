@@ -53,6 +53,8 @@ local SHIELD_SIZE = 1.3
 -- the fighter shows under it.
 local DOME_SIZE = 1.15
 local DOME_TRANSPARENCY = 0.5
+-- Pulse Overdrive's circle, in fighter widths across.
+local BOOST_WIDTH = 1.6
 
 local HERO_HP_COLOR = Color3.fromRGB(80, 220, 100)
 local ENEMY_HP_COLOR = Color3.fromRGB(230, 70, 70)
@@ -109,6 +111,8 @@ export type FighterView = {
 	stunned: boolean,
 	web: ImageLabel?,
 	shield: GuiObject?,
+	-- Pulse Overdrive's glowing circle under its feet.
+	boost: GuiObject?,
 	-- The opponent the fighter last dashed at, and that opponent's team slot (for its row): a dash
 	-- takes the fighter over to the opponent's row, and the way back brings it home to its own.
 	towardId: number?,
@@ -332,6 +336,7 @@ function FighterView.create(info: FighterInfo, parent: Instance): FighterView
 		stunned = false,
 		web = nil,
 		shield = nil,
+		boost = nil,
 		towardId = nil,
 		towardSlot = nil,
 	}
@@ -609,6 +614,45 @@ function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?)
 	end
 end
 
+-- Pulse Overdrive: a glowing circle (`aura`, the hero's art) under the fighter's feet while it
+-- lasts, BOOST_WIDTH times as wide as the fighter, pulsing.
+function FighterView.setBoost(view: FighterView, on: boolean, aura: EffectArt?)
+	local boost = view.boost
+	if on and boost == nil and view.alive and aura then
+		local circle = Instance.new("ImageLabel")
+		circle.Name = "Boost"
+		circle.BackgroundTransparency = 1
+		circle.Image = aura.image
+		circle.ResampleMode = Enum.ResamplerMode.Pixelated
+		circle.AnchorPoint = Vector2.new(0.5, 0.5)
+		circle.Position = UDim2.fromScale(0.5, 1)
+		-- Its own shape, BOOST_WIDTH fighter widths across.
+		local height = aura.size.Y.Scale / aura.size.X.Scale * view.root.Size.X.Scale * BOOST_WIDTH
+		circle.Size = UDim2.fromScale(BOOST_WIDTH, height / view.root.Size.Y.Scale)
+		circle.ImageTransparency = 0.2
+		-- Under the fighter's picture.
+		circle.ZIndex = 0
+		circle.Parent = view.root
+		view.boost = circle
+		local pulse = Instance.new("UIScale")
+		pulse.Scale = 0.3
+		pulse.Parent = circle
+		TweenService:Create(pulse, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		task.delay(0.3, function()
+			if pulse.Parent then
+				TweenService:Create(
+					pulse,
+					TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ Scale = 0.85 }
+				):Play()
+			end
+		end)
+	elseif not on and boost then
+		boost:Destroy()
+		view.boost = nil
+	end
+end
+
 -- Web Trap: the fighter is frozen and pale, with the web drawn over it, while it's stuck.
 function FighterView.setStunned(view: FighterView, on: boolean, web: EffectArt?)
 	view.stunned = on and view.alive
@@ -641,6 +685,7 @@ function FighterView.die(view: FighterView)
 	view.hpBar.Visible = false
 	view.nameLabel.Visible = false
 	FighterView.setShield(view, false)
+	FighterView.setBoost(view, false)
 	FighterView.setStunned(view, false, nil)
 	restoreColor(view)
 

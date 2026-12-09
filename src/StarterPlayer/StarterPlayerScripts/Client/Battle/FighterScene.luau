@@ -1,5 +1,5 @@
 --!strict
--- What the Fighters' ultimates share. Each Fighter ultimate is a module with play(scene): BattleView
+-- What the Fighters' and Supports' ultimates share. Each is a module with play(scene): BattleView
 -- holds back the ultimate's hits until it has them all, then hands them to the module as a Scene,
 -- and the module shows each hit (hit.land) when its animation gets there. The module calls
 -- scene.impact once, when the ultimate lands hardest (the zoom, shake and comic word). BattleView
@@ -43,6 +43,8 @@ export type Scene = {
 	targets: { Spot },
 	-- The other living heroes.
 	allies: { Spot },
+	-- Every hero, the hero himself and fallen ones too, where each is now.
+	team: { Spot },
 	-- The hero's feet now (his place can change while the ultimate plays).
 	home: () -> UDim2,
 	-- Hides the hero (for an ultimate that flies a copy of him), or shows him again.
@@ -51,7 +53,8 @@ export type Scene = {
 	fade: (transparency: number, duration: number) -> (),
 	-- Holds his ultimate pose for `seconds` from now.
 	holdPose: (seconds: number) -> (),
-	-- Shows the hero's own heal (Katana Cyclone), if the battle gave him one.
+	-- Shows what the ultimate does for the heroes: their heals and revivals (Katana Cyclone's own
+	-- heal too), the team shield or boost going up. Once; calling it again does nothing.
 	heal: () -> (),
 	impact: (focus: UDim2) -> (),
 }
@@ -87,6 +90,33 @@ function FighterScene.middleFeet(scene: Scene): UDim2
 	end
 	local count = math.max(#scene.targets, 1)
 	return UDim2.fromScale(x / count, y / count)
+end
+
+-- The middle of the spots' centers (the screen's middle if there are none).
+function FighterScene.middle(spots: { Spot }): UDim2
+	if #spots == 0 then
+		return UDim2.fromScale(0.5, 0.5)
+	end
+	local x, y = 0, 0
+	for _, spot in spots do
+		x += spot.center.X.Scale
+		y += spot.center.Y.Scale
+	end
+	return UDim2.fromScale(x / #spots, y / #spots)
+end
+
+-- The hero and the other living heroes: who a team heal, shield or boost reaches.
+function FighterScene.living(scene: Scene): { Spot }
+	local list = { scene.hero }
+	for _, spot in scene.allies do
+		table.insert(list, spot)
+	end
+	return list
+end
+
+-- A point on a spot, `at` its widths across and heights up from its feet.
+function FighterScene.on(spot: Spot, at: Vector2): UDim2
+	return UDim2.fromScale(spot.feet.X.Scale + spot.width * at.X, spot.feet.Y.Scale - spot.height * at.Y)
 end
 
 -- A frame over the whole layer that holds one ultimate's pieces, gone after `lifetime`.

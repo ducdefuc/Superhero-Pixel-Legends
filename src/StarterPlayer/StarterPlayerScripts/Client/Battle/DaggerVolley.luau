@@ -1,5 +1,5 @@
 --!strict
--- Death Monger's Vibranium Volley: blades fly from his outstretched hand one after another, daggers
+-- Death Monger's Blade Volley: blades fly from his outstretched hand one after another, daggers
 -- and spears in turn, each to its enemy (each a hit, with a gold burst); the last one lands with a
 -- big ring of light. He stays in his place. Pieces: dagger, spear, burst, ring.
 
