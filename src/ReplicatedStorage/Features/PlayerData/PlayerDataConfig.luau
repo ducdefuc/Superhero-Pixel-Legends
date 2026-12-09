@@ -7,6 +7,12 @@ local PlayerDataConfig = {
 	-- The DataStore every save lives in. A new name starts everyone over with empty saves.
 	STORE_NAME = "PlayerData",
 
+	-- Studio playtests use a throwaway test save that owns every hero, so new heroes can be tried
+	-- without summoning them. It's kept only until the playtest stops and never touches the real
+	-- saves. Set to false to playtest in Studio with your real save, e.g. to test a new player's
+	-- free recruits. The live game never uses it.
+	STUDIO_TEST_SAVE = true,
+
 	-- Gems for clearing a wave. A boss wave gives BOSS_GEMS instead.
 	WAVE_GEMS = 5,
 	BOSS_GEMS = 50,

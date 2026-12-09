@@ -1,195 +1,170 @@
 --!strict
--- Thorn Lash: the hero stays in his place with his vine arm flung out, and a lash of wood whips
--- across the screen from his fist to the enemy at the back of the line. Where it lands a big
--- crescent slash rakes the enemy, a wooden burst flares, thorny spikes stab up at its feet, wood
--- chips fly and leaves flutter down, with dust at its feet. Every piece is the hero's own art (its
--- sheet's ultimateEffects: lash, slash, burst, spikes, chips, leaves, dust) at its normal grid
--- size; a missing piece is skipped. Times are real seconds: it looks the same at every battle speed.
+-- Trunk King's Thorn Lash, the whip combo: he flings his vine arm out (his ultimate pose) and a
+-- whip of vine cracks across the screen from his spiked fist to the enemy at the back. It lashes
+-- that enemy three times, from above, from below and then a huge crescent, wood chips flying off
+-- each one; the hit lands on the last (a battle with several hits lands one on each lash). Thorn
+-- spikes burst up under it and hold it while it's stunned, a crater opens at its feet, dust puffs
+-- out and leaves drift down. He stays in his place. Pieces: vine, streaks, lash, sweep, crescent,
+-- burst, chip, splinter, crater, ring, spikes, dust, leaf, leafSmall.
 
 local TweenService = game:GetService("TweenService")
 
-export type Piece = { image: string, size: UDim2 }
--- The hero's pieces by name.
-export type Pieces = { [string]: Piece }
+local FighterScene = require(script.Parent.FighterScene)
 
--- The canvas is 16:9: a width w is as long as a height w * ASPECT.
-local ASPECT = 16 / 9
-local LASH_TIME = 0.22
-local SLASH_TIME = 0.4
-local BURST_TIME = 0.55
-local SPIKES_TIME = 0.6
-local CHIPS_TIME = 0.6
--- How far the chips fly, in canvas widths and heights.
-local CHIPS_DISTANCE = Vector2.new(0.07, -0.09)
-local LEAVES_TIME = 1.0
-local DUST_TIME = 0.8
+type Scene = FighterScene.Scene
+
+-- The spiked fist at the end of his outstretched arm in his ultimate pose, from his feet, in his
+-- widths across and his heights up.
+local FIST = Vector2.new(1.55, 0.5)
+-- The whip reaches the enemy this long after it starts; its vine is made of pieces this share of
+-- their width apart, waving this far (canvas heights) off the straight line.
+local EXTEND_TIME = 0.18
+local VINE_SPACING = 0.7
+local VINE_WAVE = 0.012
+-- The three lashes, from the start.
+local LASHES = { EXTEND_TIME, EXTEND_TIME + 0.22, EXTEND_TIME + 0.44 }
+local SPIKE_TIMES = { rise = 0.08, hold = 1.3, sink = 0.25 }
+local LEAVES = 6
+local LEAF_FALL = 0.18
+local LEAF_TIME = 1.2
+local POSE_TIME = 1
 
 local ThornLash = {}
 
-local function image(name: string, piece: Piece, zIndex: number, parent: Instance): ImageLabel
-	local label = Instance.new("ImageLabel")
-	label.Name = name
-	label.BackgroundTransparency = 1
-	label.Image = piece.image
-	label.ResampleMode = Enum.ResamplerMode.Pixelated
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Size = piece.size
-	label.ZIndex = zIndex
-	label.Parent = parent
-	return label
+-- Wood chips flying off a lash.
+local function chips(holder: Frame, scene: Scene, at: UDim2, delay: number, random: Random)
+	for chip = 1, 3 do
+		local piece = if chip == 2 then scene.pieces.splinter else scene.pieces.chip
+		local away = UDim2.fromScale(random:NextNumber(0.02, 0.09), random:NextNumber(-0.02, 0.06))
+		FighterScene.arc(
+			holder,
+			"Chip",
+			piece,
+			at,
+			at + away,
+			random:NextNumber(0.05, 0.1),
+			random:NextNumber(0.35, 0.5),
+			delay,
+			random:NextNumber(-360, 360)
+		)
+	end
 end
 
-local function tween(
-	object: Instance,
-	duration: number,
-	goal: { [string]: any },
-	style: Enum.EasingStyle?,
-	direction: Enum.EasingDirection?,
-	delay: number?
-)
-	local info = TweenInfo.new(
-		duration,
-		style or Enum.EasingStyle.Quad,
-		direction or Enum.EasingDirection.Out,
-		0,
-		false,
-		delay or 0
-	)
-	TweenService:Create(object, info, goal):Play()
-end
+function ThornLash.play(scene: Scene)
+	local pieces = scene.pieces
+	local holder = FighterScene.holder(scene.effectLayer, "ThornLash", 2.6)
+	local ground = FighterScene.holder(scene.groundLayer, "ThornLashGround", 2.6)
+	scene.holdPose(POSE_TIME)
+	local random = Random.new()
+	local target = scene.targets[1]
+	local center = target.center
+	local fist = scene.onHero(FIST)
+	local last = LASHES[#LASHES]
 
--- Starts a tween after `delay` seconds. A tween played on a property stops any other tween on that
--- property at once, even one with a delay of its own, so a second tween on the same property has
--- to wait to be played.
-local function tweenLater(
-	delay: number,
-	object: Instance,
-	duration: number,
-	goal: { [string]: any },
-	style: Enum.EasingStyle?,
-	direction: Enum.EasingDirection?
-)
-	task.delay(delay, function()
-		if object.Parent then
-			TweenService:Create(
-				object,
-				TweenInfo.new(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out),
-				goal
-			):Play()
+	-- The vine whips out from his fist to the enemy, piece by piece, and pulls back after the last
+	-- lash.
+	local vine = pieces.vine
+	if vine then
+		local length = FighterScene.length(holder, fist, center)
+		local count = math.max(1, math.ceil(length / (vine.size.X.Scale * VINE_SPACING)))
+		local angle = FighterScene.angle(holder, fist, center)
+		for index = 1, count do
+			local share = (index - 0.5) / count
+			local wave = math.sin(index * 1.7) * VINE_WAVE
+			local position = FighterScene.lerp(fist, center, share) + UDim2.fromScale(0, wave)
+			FighterScene.after(holder, EXTEND_TIME * share, function()
+				local part = FighterScene.image("Vine", vine, 2, holder)
+				part.Position = position
+				part.Rotation = angle + math.sin(index * 2.3) * 8
+				FighterScene.grow(part, 0.6, 1, 0.06)
+				-- Back from the enemy to his fist.
+				FighterScene.fade(part, 0.08, last + 0.12 + (1 - share) * 0.15 - EXTEND_TIME * share)
+			end)
 		end
+	end
+	FighterScene.throw(holder, "Streaks", pieces.streaks, fist, center, EXTEND_TIME, 0, function() end)
+
+	-- The three lashes.
+	local hits = FighterScene.hitsOn(scene, 1)
+	local lashes = {
+		{ piece = pieces.lash, rotation = -25, from = 0.5, to = 1.15 },
+		{ piece = pieces.sweep, rotation = 15, from = 0.5, to = 1.15 },
+		{ piece = pieces.crescent, rotation = 0, from = 0.4, to = 1.3 },
+	}
+	for number, lash in lashes do
+		local time = LASHES[number]
+		FighterScene.pop(
+			holder,
+			"Lash",
+			lash.piece,
+			center,
+			time,
+			{ from = lash.from, to = lash.to, time = 0.3, rotation = lash.rotation, zIndex = 4 }
+		)
+		chips(holder, scene, center, time, random)
+		FighterScene.after(holder, time, function()
+			-- One hit on each lash, the rest on the last.
+			local upTo = if number == #lashes then #hits else math.min(number, #hits - 1)
+			for index = 1, upTo do
+				hits[index].land()
+			end
+		end)
+	end
+	FighterScene.pop(holder, "Burst", pieces.burst, center, last, { from = 0.3, to = 1.2, time = 0.45, zIndex = 5 })
+	FighterScene.after(holder, last, function()
+		scene.impact(center)
 	end)
-end
 
-local function grow(object: GuiObject, from: number, to: number, duration: number, style: Enum.EasingStyle?)
-	local scale = Instance.new("UIScale")
-	scale.Scale = from
-	scale.Parent = object
-	tween(scale, duration, { Scale = to }, style)
-end
-
-local function fade(object: ImageLabel, duration: number, delay: number)
-	tween(object, duration, { ImageTransparency = 1 }, Enum.EasingStyle.Linear, Enum.EasingDirection.In, delay)
-end
-
--- Plays it on effectLayer: the lash flies from `from` (his fist) to `center` (the target's
--- middle); `feet` is the ground under the target (canvas scale). onHit runs as the lash lands: the
--- hit shows then.
-function ThornLash.play(effectLayer: Frame, pieces: Pieces, from: UDim2, center: UDim2, feet: UDim2, onHit: () -> ())
-	local holder = Instance.new("Frame")
-	holder.Name = "ThornLash"
-	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.fromScale(1, 1)
-	holder.ZIndex = 1
-	holder.Parent = effectLayer
-	task.delay(
-		LASH_TIME + math.max(SLASH_TIME, BURST_TIME, SPIKES_TIME, CHIPS_TIME, LEAVES_TIME, DUST_TIME),
-		holder.Destroy,
-		holder
-	)
-
-	local lash = pieces.lash
-	if lash then
-		-- It points right; turned to face the target.
-		local offset = Vector2.new(center.X.Scale - from.X.Scale, (center.Y.Scale - from.Y.Scale) / ASPECT)
-		local whip = image("Lash", lash, 3, holder)
-		whip.Position = from
-		whip.Rotation = math.deg(math.atan2(offset.Y, offset.X))
-		tween(whip, LASH_TIME, { Position = center }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		fade(whip, 0.1, LASH_TIME)
+	-- The thorns burst up under it and hold it.
+	local feet = target.feet + UDim2.fromScale(0, 0.005)
+	FighterScene.pop(ground, "Crater", pieces.crater, feet, last, { from = 0.3, to = 1.1, time = 1.2, zIndex = 1 })
+	FighterScene.pop(ground, "Ring", pieces.ring, feet, last, { from = 0.3, to = 1.5, time = 0.5, zIndex = 2 })
+	FighterScene.rise(holder, "Spikes", pieces.spikes, feet, last + 0.04, SPIKE_TIMES, 3)
+	for _, side in { -1, 1 } do
+		FighterScene.pop(
+			holder,
+			"Dust",
+			pieces.dust,
+			feet + UDim2.fromScale(side * target.width * 0.5, 0),
+			last + 0.06,
+			{ from = 0.4, to = 1.2, time = 0.6, anchor = Vector2.new(0.5, 1), zIndex = 5 }
+		)
 	end
 
-	task.delay(LASH_TIME, function()
-		if holder.Parent == nil then
-			return
+	-- Leaves drift down around it, swaying.
+	for leaf = 1, LEAVES do
+		local piece = if leaf % 2 == 0 then pieces.leafSmall else pieces.leaf
+		if piece then
+			local start = center + UDim2.fromScale(random:NextNumber(-0.06, 0.06), -random:NextNumber(0.08, 0.16))
+			FighterScene.after(holder, last + random:NextNumber(0, 0.4), function()
+				local frame = Instance.new("Frame")
+				frame.Name = "Leaf"
+				frame.BackgroundTransparency = 1
+				frame.AnchorPoint = Vector2.new(0.5, 0.5)
+				frame.Size = piece.size
+				frame.Position = start
+				frame.ZIndex = 5
+				frame.Parent = holder
+				local art = FighterScene.image("Art", piece, 5, frame)
+				art.Position = UDim2.fromScale(0.5, 0.5)
+				art.Size = UDim2.fromScale(1, 1)
+				FighterScene.tween(
+					frame,
+					LEAF_TIME,
+					{ Position = start + UDim2.fromScale(0, LEAF_FALL) },
+					Enum.EasingStyle.Linear
+				)
+				-- Swaying side to side, tilting as it goes.
+				local sway = TweenInfo.new(LEAF_TIME / 4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true)
+				local side = if random:NextNumber() < 0.5 then -1 else 1
+				TweenService
+					:Create(art, sway, { Position = UDim2.fromScale(0.5 + side * 1.5, 0.5), Rotation = side * 40 })
+					:Play()
+				FighterScene.fade(art, LEAF_TIME * 0.4, LEAF_TIME * 0.6)
+				task.delay(LEAF_TIME, frame.Destroy, frame)
+			end)
 		end
-		onHit()
-
-		local burst = pieces.burst
-		if burst then
-			local flare = image("Burst", burst, 1, holder)
-			flare.AnchorPoint = Vector2.new(0.5, 1)
-			flare.Position = feet
-			grow(flare, 0.3, 1.3, 0.16, Enum.EasingStyle.Back)
-			fade(flare, BURST_TIME * 0.5, BURST_TIME * 0.5)
-		end
-
-		local spikes = pieces.spikes
-		if spikes then
-			local thorns = image("Spikes", spikes, 2, holder)
-			thorns.AnchorPoint = Vector2.new(0.5, 1)
-			thorns.Position = feet
-			thorns.Size = UDim2.new(spikes.size.X, UDim.new(0, 0))
-			tween(thorns, 0.1, { Size = spikes.size }, Enum.EasingStyle.Back)
-			fade(thorns, SPIKES_TIME * 0.4, SPIKES_TIME * 0.6)
-		end
-
-		local slash = pieces.slash
-		if slash then
-			local rake = image("Slash", slash, 4, holder)
-			rake.Position = center
-			rake.Rotation = -20
-			tween(rake, SLASH_TIME, { Rotation = 20 })
-			grow(rake, 0.6, 1.3, SLASH_TIME * 0.4, Enum.EasingStyle.Back)
-			fade(rake, SLASH_TIME * 0.5, SLASH_TIME * 0.5)
-		end
-
-		local chips = pieces.chips
-		if chips then
-			local bits = image("Chips", chips, 5, holder)
-			bits.Position = center
-			tween(bits, CHIPS_TIME, {
-				Position = center + UDim2.fromScale(CHIPS_DISTANCE.X, CHIPS_DISTANCE.Y),
-				Rotation = 120,
-			})
-			fade(bits, CHIPS_TIME * 0.5, CHIPS_TIME * 0.5)
-		end
-
-		local leaves = pieces.leaves
-		if leaves then
-			-- They blow up off the target and drift down, swaying.
-			local drift = image("Leaves", leaves, 5, holder)
-			drift.Position = center
-			tween(drift, LEAVES_TIME * 0.3, { Position = center + UDim2.fromScale(-0.02, -0.08), Rotation = -30 })
-			tweenLater(
-				LEAVES_TIME * 0.3,
-				drift,
-				LEAVES_TIME * 0.7,
-				{ Position = feet + UDim2.fromScale(0.03, -0.02), Rotation = 25 },
-				Enum.EasingStyle.Sine,
-				Enum.EasingDirection.InOut
-			)
-			fade(drift, LEAVES_TIME * 0.4, LEAVES_TIME * 0.6)
-		end
-
-		local dust = pieces.dust
-		if dust then
-			local cloud = image("Dust", dust, 1, holder)
-			cloud.AnchorPoint = Vector2.new(0.5, 1)
-			cloud.Position = feet
-			grow(cloud, 0.5, 1.5, DUST_TIME)
-			fade(cloud, DUST_TIME * 0.6, DUST_TIME * 0.4)
-		end
-	end)
+	end
 end
 
 return ThornLash

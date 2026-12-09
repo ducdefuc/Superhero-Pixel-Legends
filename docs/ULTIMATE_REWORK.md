@@ -1,0 +1,289 @@
+# Ultimate rework playbook
+
+How to rework a batch of hero ultimates the way the owner wants them, from a short list like this one:
+
+> needs ultimate rework:
+> Oracle is a support (give team buffs instead)
+> Panther hero (hes a fighter, goes up close to each enemy and scratches them 1 by 1)
+> Red witch (spawns a huge portal)
+> Sorcerer hero (right now he has some kind of burn vfx on allies, thats wrong, make it a star or glow instead)
+
+When a message like that comes in, follow this file from start to finish. The owner shouldn't have
+to explain the why or the standard again.
+
+## Why this is happening
+
+- A friend of the owner added 47 heroes on the branch `add-remaining-tanks`. Their ultimates are
+  generic: small or faint effects, the hero doesn't act the move out, one flash for everything.
+- The owner wants every ultimate as thought-through as the first seven Tanks (Angry Hero, Rock Hero,
+  Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man, Steel Mutant). In their words: "I want
+  this quality for every single hero."
+- They send heroes in batches of about four or five, with a note per hero. Each note is one of
+  these:
+  - **A concept** ("spawns a huge portal", "fires a beam from his chest"): build it.
+  - **A role fix** ("he's a support, give team buffs"): the ultimate's rule changes to fit the role.
+  - **A visual bug** ("burn vfx on allies, that's wrong, make it a star or glow"): fix the look only.
+  - **"Fix it" with no note:** design it yourself from the hero's sheet and role, and make it the
+    standard below.
+
+## Ask only what's really open
+
+- **Don't ask** when the note is a concept that fits what the ultimate already does in battle. Build
+  it straight away; the server side stays as it is.
+- **Do ask** when the note changes the rule but leaves the details open: which buff, which enemies
+  it reaches, how strong. Use one AskUserQuestion with one question per such hero (at most four).
+  Give 2 to 4 concrete options with the numbers spelled out, and put your recommendation first,
+  marked "(Recommended)". In the past batches the owner picked the recommended option every time.
+  The rules are theirs, though, so still ask.
+- **Don't ask** about the details of the look. Decide them, build them and show them in Studio.
+- Mark any idea of your own that goes beyond the note as a proposal in the report.
+- Name new ultimates yourself (Radiant Aegis, Chaos Portal) and say in the report that the owner
+  can change the name.
+
+## The standard
+
+Every reworked ultimate meets all of these points:
+
+1. **The hero acts it out.**
+   - He holds his ultimate pose from the sheet and charges up at a real point on his body: a hand,
+     a chest reactor, a forehead gem. `FighterScene.fromFeet` and `scene.onHero` find these points.
+   - Fighters physically go to the enemies (dash, blink, leap) using `FighterScene.flyer`, `hop` and
+     `strikeFeet`, then come home.
+   - Ranged heroes and Supports stay in their place and send the effect out from that body point.
+2. **It has a shape:** charge (about 0.3 to 0.4 s), then release, then an impact on each enemy in
+   turn, then the aftermath, then a close (the portal collapses, a final flash).
+   - It takes about 1.5 to 2.5 s in all.
+   - `SCENE_TIMEOUT` (3 s) in BattleView lands any hit the scene hasn't.
+3. **Hits land when the effect reaches each enemy.**
+   - For each target index, call `hit.land()` for each hit in `FighterScene.hitsOn(scene, index)`,
+     at the moment the bolt, claw or blast arrives there.
+   - Call `scene.impact(focus)` exactly once, at the hardest moment. That gives the zoom, the shake
+     and the comic word.
+4. **It's big.**
+   - Size each piece against the hero's height in `tools/sprites/heroes.json`, using
+     `ultimateEffectHeights` (or `ultimateEffectWidths` for flat or long pieces like beams, bolts and
+     cracks).
+   - Sizes that worked:
+
+     | Piece | Size |
+     |---|---|
+     | A portal filling the sky | 3.8 |
+     | A sigil | 2.4 |
+     | A dome over a hero | 1.15 |
+     | Claw marks | 1.2 |
+     | An X finisher | 1.5 |
+     | Rings | 1.1 to 1.6 |
+     | Bursts | 0.8 to 1.1 |
+     | Sparks and sparkles | 0.28 to 0.45 |
+     | Beams and bolts, by width | 1.2 to 2.5 |
+
+   - If something reads small in the test, cut it bigger and upload it again. Red Witch's portal
+     went from 3.0 to 3.8.
+5. **Plenty is going on, and it's layered.**
+   - Draw on `scene.effectLayer` (over the fighters) and `scene.groundLayer` (under them). The
+     ground layer is for rings, marks, sigils, glows and sky backdrops like a portal.
+   - Add the extras that sell a move: afterimages on a dash, a streak, flickering lightning, a
+     screen tint (Chaos Portal's red veil), falling sparkles, a ring closing in during the charge.
+   - Use several variants of a piece where the sheet has them. Panther cycles three claw marks, then
+     an X on the last enemy.
+6. **It fits the role.**
+
+   | Role | What its ultimate does |
+   |---|---|
+   | Tank | Shields, stuns and control, with heavy ground impacts |
+   | Fighter | Up close: he goes to the enemies |
+   | Range | Shots or beams from a body point |
+   | Support | Team buffs, heals and shields |
+
+   Effects on teammates are always friendly: light, stars, glows, halos, sparkles, domes. Never fire,
+   burns, blood or anything that looks like damage.
+7. **It uses the hero's own art.**
+   - Pieces come from the hero's sheet, in his colors. The owner marks the ultimate's effect "2." on
+     each sheet; other parts of the sheet can be used too.
+   - A crisp piece drawn big on the sheet beats a small one blown up.
+8. **It has a comic word.** Give each ultimate its own word in `ULTIMATE_WORDS` in BattleView, sound
+   effect style: VRRRMM!, RRRIIIP!, SHINE ON!, KA-BOOOM!.
+9. **It lasts as long as it should.** BattleView turns a few named pieces into effects that stay
+   while the effect lasts:
+   - `pieces.dome` becomes the shield dome.
+   - `pieces.glyph` becomes the boost mark under each hero.
+   - `pieces.stuck` or `pieces.web` becomes the art over a stunned enemy.
+
+   Wire these where BattleView sets `shieldArt`, `boostArt` and `webArt`. A pale dome gets its own
+   transparency (`shieldTransparency`, Oracle's is 0.72) so the heroes stay visible under it.
+
+## When the rule changes
+
+Keep the server mechanics unless the note changes what the ultimate does. When it does:
+
+- **Keep the strength in line.**
+  - If it now reaches more enemies, lower the power per hit. Panther went from 4.5x on the front
+    enemies to 3.5x on every enemy. Red Witch went from 6x and a 2.5 s stun on one enemy to 3x and a
+    2 s stun on all of them.
+  - Support buffs match the ones already in the game. Oracle gives 1.3x damage dealt and 0.7x damage
+    taken for 6 s; Shukri's boost is 1.5x.
+- **Which enemies it reaches:**
+  - Most ultimates reach only enemies that have walked to their place: the `targets` list in
+    `BattleSim`, front to back.
+  - The "whole screen" kinds also reach enemies still walking in: `TendrilEruption`, `QuantumQuake`,
+    `ThunderStorm`, `TimeRift`, `ChaosPortal`, `BladeField`. These check
+    `fighter.x <= BattleConfig.ARENA_WIDTH`.
+  - Pick whichever matches the note.
+- **Files to change for a rule change:**
+  - `src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau`: the hero's `ultimate` entry, the
+    `UltimateKind` type, the comment block above it that says what each kind does, and the
+    walking-in list.
+  - `src/ServerScriptService/Server/Battle/BattleSim.luau`: the ultimate's branch. Join an existing
+    branch when the rule is the same (`ChaosPortal` joined `TendrilEruption`/`TimeRift`).
+  - `src/ReplicatedStorage/Features/Heroes/HeroStats.luau`: the description in the Heroes menu.
+  - `src/StarterPlayer/StarterPlayerScripts/Client/Battle/BattleView.luau`: `SCENES`,
+    `ULTIMATE_WORDS`, and the shield, boost and stun art.
+  - If a kind is replaced (`MindBeam` became `RadiantAegis`, `ChaosHex` became `ChaosPortal`),
+    remove the old kind everywhere, and delete its scene module with a plain `rm` (not `git rm`).
+
+## Step by step
+
+1. **Read what's there now:** the hero's entry in `HeroDefinitions.luau` (class, ultimate, numbers),
+   his block in `tools/sprites/heroes.json`, his current scene module if he has one, and his sheet
+   in `src/assets/<Tanks|Fighters|Range|Support>/<snake_name>.png`. Look at the sheet image itself.
+2. **Number the sheet's parts:**
+
+   ```
+   python tools/sprites/find_parts.py src/assets/<Class>/<sheet>.png build/parts.png --alpha 128 --dilate 1
+   ```
+
+   Then look at the candidates up close:
+
+   ```
+   python tools/sprites/crop_parts.py <sheet> <out.png> <alpha> <dilate> <zoom> 12 15 54+55+63
+   ```
+
+   `a+b` previews parts merged into one picture. Use the hero's own `alpha` and `dilate` from
+   heroes.json.
+3. **Plan the scene per hero:** the beats with their timings, and the pieces each beat needs. Ask the
+   rule questions from "Ask only what's really open" now, all in one go.
+4. **Pick and size the pieces** in `heroes.json`: `ultimateEffects` (name to part number, or a list
+   of numbers merged into one picture), plus `ultimateEffectHeights` / `ultimateEffectWidths`.
+   - Piece names are free. The scene reads them as `scene.pieces.<name>`.
+   - Remove pieces the new scene no longer uses.
+   - heroes.json has CRLF line endings. Write it back with
+     `json.dumps(data, indent=2, ensure_ascii=False).replace("\n", "\r\n") + "\r\n"`.
+5. **Cut and check:** `python tools/sprites/build.py cut`, then look at the new images in
+   `build/sprites/` (`<HeroId>Ult<Piece>.png`).
+6. **Upload** (see `tools/sprites/README.md`):
+   1. Serve `build/sprites` in the background with
+      `python -m http.server 8765 --bind 127.0.0.1`, run from inside `build/sprites`.
+   2. Upload all the new pieces in one Studio MCP `upload_image` call, with `imagePaths` set to
+      `http://127.0.0.1:8765/<file>.png`.
+   3. Save the map it returns (`{"<url>": "rbxassetid://..."}`) as `build/<batch>-uploads.json`.
+   4. Run `python tools/sprites/build.py record build/<batch>-uploads.json`, then
+      `python tools/sprites/build.py luau`. The luau step must report 0 warnings.
+   5. Stop the server when the batch is done.
+7. **Write the scene module** in `src/StarterPlayer/StarterPlayerScripts/Client/Battle/<Kind>.luau`.
+   - Start with `--!strict` and a header comment that tells the whole animation in plain words and
+     lists its pieces.
+   - Put named constants at the top, each with a short comment. Times are real seconds.
+   - Export one `play(scene)` and build it from the `FighterScene` helpers: `holder`, `pop`,
+     `throw`, `stretch`, `arc`, `rise`, `flyer`, `hop`, `grow`, `fade`, `tweenLater`, `after`, `on`,
+     `fromFeet`, `strikeFeet`, `middle`, `middleFeet`, `living`, `hitsOn`.
+   - Mind the tween gotcha at the top of `FighterScene.luau`: a second tween on the same property
+     cancels the first, so use `tweenLater`.
+   - An ultimate with no enemy hits (a buff or a heal) registers with `noHits = true` and calls
+     `scene.heal()` when the effect reaches the team.
+   - Good examples to copy from:
+
+     | Module | What it shows |
+     |---|---|
+     | `KineticBurst` | Dash to each enemy, afterimages |
+     | `KatanaCyclone` | Blinking from enemy to enemy |
+     | `ChaosPortal` | A sky effect with bolts to each enemy |
+     | `RadiantAegis` | A team buff with a halo and a column on each hero |
+     | `GemCataclysm` | A screen-wide effect with a glitch |
+     | `EmeraldHex` | A meteor out of a rune circle |
+     | `AnnihilationRay` | A chest beam |
+     | `DaggerVolley` | A leap and a volley |
+     | `SeismicSlam` | A slam and ground spikes |
+     | `ReactorBarrier` | Domes going up |
+
+8. **Wire it up:**
+   - In `BattleView`: the `SCENES` entry (`require(script.Parent.<Kind>)`), the word in
+     `ULTIMATE_WORDS`, and the shield, boost and stun art.
+   - For a rule change, also the server and data files listed in "When the rule changes".
+9. **Lint:** run `stylua <changed .luau files>`, then `stylua --check` on them, and `selene src`.
+   Both must come out clean.
+10. **Test in Studio** (next section).
+11. **Write it up:**
+    - Add a section to `docs/PLAN.md` under "Build order", after the last ultimates section, titled
+      `### <Heroes> ultimates redone (part of step 6, <date>)`. Cover the owner's list and choices,
+      the rules that changed (before and after numbers), one bullet per hero on what it looks like
+      (with the module file and the comic word), the pieces, the upload count and what the Studio
+      test showed.
+    - Update the hero's row in the roster table under "Art" if his ultimate's description changed.
+    - Add the batch to the "Batches done" list at the end of this file.
+12. **Report and stop.**
+    - Start with a table, before and now, for any rule changes. Then one short paragraph per hero on
+      what it looks like, then what the Studio test showed, then anything the owner should know
+      (leftovers, limits).
+    - End by asking whether to commit.
+    - **Don't commit, stage, push or merge** unless the owner says yes. The owner handles git.
+
+## Testing in Studio
+
+- **Check before you drive it.** The owner sometimes plays in the Studio playtest while you work
+  (they browse heroes there to pick the next batch). Call `list_roblox_studios`. If it's already in
+  Play mode and you didn't start it, ask before taking over.
+- **Studio needs the latest code.** `rojo serve` (port 34872) syncs it. Make sure the change reached
+  Studio, for example with `script_read`, before you test.
+- **The test save:** with `PlayerDataConfig.STUDIO_TEST_SAVE = true` (the setting on disk), Studio
+  playtests use a throwaway save that owns every hero and is gone when the playtest stops. The
+  owner's real save isn't touched.
+- **The team:** the batch's heroes need to be in the test team. Don't swap the team without asking,
+  even for a test. If they aren't already in it, ask the owner once for the whole batch.
+- **Driving the battle** from the Client datamodel with `execute_luau`:
+  - The remotes are `ReplicatedStorage.Remotes.BattleRequest` and `BattleEvents`. Events arrive as
+    `("Events", list)`.
+  - `BattleRequest:FireServer("Ready")` sends back a `"Snapshot"` with every fighter's `id` and
+    `defId`.
+  - Turn AUTO off with `FireServer("SetAuto", false)`. AUTO fires the first charged hero in slot
+    order, so a hero further back may never fire.
+  - Fire a hero with `FireServer("Ultimate", <fighter id>)`.
+  - Log the `Ultimate`, `Hit`, `Stun`, `Heal`, `TeamShield` and `TeamBoost` events to check the rule.
+- **Wait for the enemies.** Line ultimates only reach enemies that have walked to their place
+  (`BattleConfig.ENEMY_LINE_FRONT_X` 62, back 90, 8 apart). Fired right after `WaveStart`, they hit
+  just the first one.
+  - To see a dash through the whole line, run a client script that tracks each `Spawn`, works out its
+    place, and counts it as arrived when a `Move` without `toward` reaches that place. Fire once 3 or
+    more have arrived.
+  - Running it in a spawned thread lets the video start first.
+- **Record:**
+  1. `video_capture` start, fire, wait about 4 s, `video_capture` stop.
+  2. Pull frames with ffmpeg: `fps=5,scale=640:-1` for an overview, and `fps=15` with a crop of the
+     battle row for fast moves. The video is 1600×624; the battle row is roughly
+     `crop=800:300:570:225`.
+  3. Label and tile the frames into contact sheets with PIL (ffmpeg's drawtext crashes on this
+     machine), then look at them.
+  4. Put each run's frames in a new folder; the safety check blocks `rm` with a glob.
+- **What to check for each hero:**
+  - The charge, every beat, and the hits landing as the effect arrives.
+  - The right number of enemies hit.
+  - The persistent art: domes, glyphs, stun art.
+  - Nothing that hides the heroes.
+  - Sizes that read as huge.
+- **Afterwards:** stop the playtest (back to Edit mode) and stop the upload server.
+
+## Batches done
+
+- **Reference standard:** the first seven Tanks (Angry Hero, Rock Hero, Shield Hero, Symbiote
+  Vigilante, Claw Mutant, Insect Man, Steel Mutant).
+- **2026-12-09, Tank batch:** Gauntlet Titan (`GemCataclysm`, the owner's custom "Snap"), Giant
+  Buster (`ReactorBarrier`), Stone Giant (`SeismicSlam`), Trunk King (`ThornLash`). Looks only.
+- **2026-12-09, five more:** Death Monger (`DaggerVolley`), Deathpool (`KatanaCyclone`), Metal Hero
+  (`PulseBarrage`), Dr Demice (`EmeraldHex`), Mad Robot (`AnnihilationRay`). Looks only, from the
+  owner's concepts.
+- **2026-12-09, third batch:**
+  - Oracle (`RadiantAegis`): the rule changed to a team buff.
+  - Panther Hero (`KineticBurst`): the rule changed to every enemy in the line.
+  - Red Witch (`ChaosPortal`): the rule changed to every enemy on the screen.
+  - Sorcerer Hero (`TimeLoop`): looks only, a star glow instead of the flame.
+
+Every other hero still has the friend's version and is waiting for its batch.

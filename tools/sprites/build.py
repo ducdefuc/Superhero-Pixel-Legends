@@ -194,18 +194,34 @@ def head_icon(picture: np.ndarray) -> np.ndarray:
     return np.ascontiguousarray(picture[:side, left : left + side])
 
 
+def effect_scale(hero: dict, key: str, piece: np.ndarray, factor: float, body: int, height_scale: float) -> float:
+    """How much bigger than the hero's own scale to draw an effect piece (`key` is "effect" or
+    "hitEffect"). `<key>Height` or `<key>Width` in heroes.json ask for its height or width as a
+    multiple of the hero's height in the battle (`body` grid pixels), the same for every sheet however
+    big the sheet draws it; otherwise `<key>Scale` (1 if left out) scales it against the hero."""
+    if f"{key}Height" in hero:
+        return hero[f"{key}Height"] * body / (piece.shape[0] * height_scale * factor)
+    if f"{key}Width" in hero:
+        return hero[f"{key}Width"] * body / (piece.shape[1] * factor)
+    return hero.get(f"{key}Scale", 1.0)
+
+
 def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, np.ndarray, list[np.ndarray]]:
     """Cuts one hero's or enemy's sheet. Enemies use the same fields as heroes."""
     rgba = load_rgba(str(ROOT / hero["source"]))
     labels, parts = label_parts(rgba, hero["alpha"], hero["dilate"])
     known = {part.id for part in parts}
     to_check = [("idle", value) for value in hero["idle"]]
-    to_check += [(key, hero[key]) for key in ("attack", "ultimate", "hit", "death", "effect", "icon", "card") if key in hero]
+    to_check += [(key, hero[key]) for key in ("attack", "ultimate", "hit", "death", "effect", "hitEffect", "icon", "card") if key in hero]
     to_check += [(f"ultimateEffects.{name}", value) for name, value in hero.get("ultimateEffects", {}).items()]
     for key, value in to_check:
         missing = [i for i in ids_of(value) if i not in known]
         if missing:
             raise ValueError(f"{hero_id}: {key} uses part ids {missing}, which aren't on the sheet")
+    for key in ("ultimateEffectHeights", "ultimateEffectWidths"):
+        unknown = sorted(set(hero.get(key, {})) - set(hero.get("ultimateEffects", {})))
+        if unknown:
+            raise ValueError(f"{hero_id}: {key} sizes {unknown}, which aren't in ultimateEffects")
 
     # Frames on the sheet: the idle frames, then these poses in this order (ultimate and hit only if
     # the sheet has them).
@@ -223,10 +239,11 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     factor = grid["heroHeight"] * display_scale / pieces[0].shape[0]
     palette = palette_of(solid_pixels(pieces), HERO_COLORS)
     frames = [repixelate(piece, factor, palette) for piece in pieces]
+    body = int(frames[0].shape[0])
     effect_palette = palette_of(solid_pixels([effect]), EFFECT_COLORS)
-    effect = repixelate(
-        effect, factor * hero.get("effectScale", 1.0), effect_palette, hero.get("effectHeightScale", 1.0)
-    )
+    height_scale = hero.get("effectHeightScale", 1.0)
+    scale = effect_scale(hero, "effect", effect, factor, body, height_scale)
+    effect = repixelate(effect, factor * scale, effect_palette, height_scale)
 
     # Menu pictures keep their full resolution. Without a card picture on the sheet, the first idle
     # frame (as drawn, not mirrored) is the card, and its top is the icon.
@@ -250,10 +267,27 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
         "icon": save(icon, out, f"{hero_id}Icon.png"),
         "card": save(card, out, f"{hero_id}Card.png"),
     }
+    if "hitEffect" in hero:
+        # A ranged hero's burst on the target when the shot lands.
+        hit = cut(rgba, labels, ids_of(hero["hitEffect"]))
+        hit_palette = palette_of(solid_pixels([hit]), EFFECT_COLORS)
+        hit = repixelate(hit, factor * effect_scale(hero, "hitEffect", hit, factor, body, 1.0), hit_palette)
+        entry["hitEffect"] = save(hit, out, f"{hero_id}HitEffect.png")
+    heights = hero.get("ultimateEffectHeights", {})
+    widths = hero.get("ultimateEffectWidths", {})
     for name, value in hero.get("ultimateEffects", {}).items():
         piece = cut(rgba, labels, ids_of(value))
         piece_palette = palette_of(solid_pixels([piece]), EFFECT_COLORS)
-        image = repixelate(piece, factor * hero.get("ultimateEffectScale", 1.0), piece_palette)
+        # A piece listed in ultimateEffectHeights (or ultimateEffectWidths) is drawn that many times
+        # the hero's height tall (or wide) in the battle, however big the sheet draws it; the rest
+        # are scaled by ultimateEffectScale against the hero.
+        if name in heights:
+            scale = heights[name] * body / (piece.shape[0] * factor)
+        elif name in widths:
+            scale = widths[name] * body / (piece.shape[1] * factor)
+        else:
+            scale = hero.get("ultimateEffectScale", 1.0)
+        image = repixelate(piece, factor * scale, piece_palette)
         entry["ultimateEffects"][name] = save(image, out, f"{hero_id}Ult{name[0].upper()}{name[1:]}.png")
     print(
         f"{hero_id}: {len(frames)} frames, scaled x{factor:.2f}, body {entry['bodyWidth']}x{entry['bodyHeight']}, "
@@ -378,7 +412,7 @@ def record(map_path: str) -> None:
         name = source.replace("\\", "/").rsplit("/", 1)[-1]
         known[name] = {"assetId": asset_id, "sha256": sha256(OUT / name)}
         print(f"{name}: {asset_id}")
-    ASSET_IDS.write_text(json.dumps(dict(sorted(known.items())), indent=2) + "\n")
+    ASSET_IDS.write_text(json.dumps(dict(sorted(known.items())), indent=2) + "\n", newline="\n")
 
 
 def asset_id(ids: dict, image: dict, problems: list[str]) -> str:
@@ -419,6 +453,8 @@ def write_luau() -> None:
         "\tbodySize: Vector2,",
         "\t-- The basic attack's effect, pointing right.",
         "\teffect: Image,",
+        "\t-- Ranged heroes: the burst their shot makes on the target. Without one the shot just lands.",
+        "\thitEffect: Image?,",
         "\t-- The ultimate's effect pieces by name; the game knows what each ultimate does with them.",
         "\tultimateEffects: { [string]: Image },",
         "\t-- Menu pictures: these keep their own resolution, unlike the battle images.",
@@ -461,6 +497,7 @@ def write_luau() -> None:
                 f"\t\t\tdeath = {hero['death']},",
                 f"\t\t\tbodySize = Vector2.new({hero['bodyWidth']}, {hero['bodyHeight']}),",
                 image_line("effect", hero["effect"], "\t\t\t"),
+                *([image_line("hitEffect", hero["hitEffect"], "\t\t\t")] if "hitEffect" in hero else []),
             ]
             pieces = hero.get("ultimateEffects", {})
             if pieces:

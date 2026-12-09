@@ -575,6 +575,18 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		end
 		battle.boostTimer = ultimate.seconds or 0
 		battle.boostDamage = ultimate.damageDealt or 1
+	elseif ultimate.kind == "RadiantAegis" then
+		-- Both at once: the boost and the shield.
+		if battle.boostTimer <= 0 then
+			emit(events, { kind = "TeamBoost", active = true })
+		end
+		battle.boostTimer = ultimate.seconds or 0
+		battle.boostDamage = ultimate.damageDealt or 1
+		if battle.shieldTimer <= 0 then
+			emit(events, { kind = "TeamShield", active = true })
+		end
+		battle.shieldTimer = ultimate.seconds or 0
+		battle.shieldDamage = ultimate.damageTaken or 1
 	elseif ultimate.kind == "EmpathicBloom" or ultimate.kind == "TimeLoop" then
 		-- Every hero gets heal of their max HP back; Time Loop also brings the fallen back, in their
 		-- places, with that much.
@@ -605,7 +617,6 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		ultimate.kind == "Unibeam"
 		or ultimate.kind == "FeralLunge"
 		or ultimate.kind == "TitaniumHaymaker"
-		or ultimate.kind == "MindBeam"
 		or ultimate.kind == "AnnihilationRay"
 	then
 		local strongest: Fighter? = nil
@@ -633,7 +644,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			hit(enemy)
 			stun(enemy)
 		end
-	elseif ultimate.kind == "TendrilEruption" or ultimate.kind == "TimeRift" then
+	elseif ultimate.kind == "TendrilEruption" or ultimate.kind == "TimeRift" or ultimate.kind == "ChaosPortal" then
 		-- The same, on every enemy on the screen: unlike other ultimates it also reaches the ones
 		-- still walking in to their places (a stunned one stops where it is).
 		for _, fighter in battle.fighters do
@@ -701,7 +712,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = false, x = hero.x })
 		end
 	elseif ultimate.kind == "KineticBurst" then
-		for _, enemy in frontEnemies() do
+		for _, enemy in targets do
 			hit(enemy)
 		end
 		for _, fighter in battle.fighters do
@@ -772,7 +783,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			hit(target)
 			lastX = target.homeX
 		end
-	elseif ultimate.kind == "ThornLash" or ultimate.kind == "ChaosHex" then
+	elseif ultimate.kind == "ThornLash" then
 		-- The enemy furthest back in the line (by places, like frontEnemies), hit before it's stunned.
 		local back: Fighter? = nil
 		for _, enemy in targets do

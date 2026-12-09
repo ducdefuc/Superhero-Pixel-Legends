@@ -15,6 +15,7 @@
 
 local TweenService = game:GetService("TweenService")
 
+local BattleLayout = require(script.Parent.BattleLayout)
 local HeroLeap = require(script.Parent.HeroLeap)
 
 export type Piece = { image: string, size: UDim2 }
@@ -57,6 +58,9 @@ export type Scene = {
 	-- heal too), the team shield or boost going up. Once; calling it again does nothing.
 	heal: () -> (),
 	impact: (focus: UDim2) -> (),
+	-- Glitches target number `index` for `duration` seconds, as if it's being erased, and brings it
+	-- back whole at the end (FighterView.glitch).
+	glitch: (index: number, duration: number) -> (),
 }
 
 export type Flyer = { frame: Frame, picture: ImageLabel }
@@ -254,6 +258,105 @@ function FighterScene.pop(
 	end)
 end
 
+-- A piece that rises out of the ground at `feet` (its bottom middle) after `delay`, holds and sinks
+-- back: a clipping box whose bottom is the ground, with the piece sliding up into it from below.
+-- `scale` sizes it (1 if left out).
+function FighterScene.rise(
+	holder: Instance,
+	name: string,
+	piece: Piece?,
+	feet: UDim2,
+	delay: number,
+	times: { rise: number, hold: number, sink: number },
+	zIndex: number?,
+	scale: number?
+)
+	if piece == nil then
+		return
+	end
+	FighterScene.after(holder, delay, function()
+		local size = scale or 1
+		local box = Instance.new("Frame")
+		box.Name = name
+		box.BackgroundTransparency = 1
+		box.ClipsDescendants = true
+		box.AnchorPoint = Vector2.new(0.5, 1)
+		box.Position = feet
+		box.Size = UDim2.fromScale(piece.size.X.Scale * size, piece.size.Y.Scale * size)
+		box.ZIndex = zIndex or 2
+		box.Parent = holder
+		local art = FighterScene.image("Art", piece, 1, box)
+		art.AnchorPoint = Vector2.zero
+		art.Size = UDim2.fromScale(1, 1)
+		art.Position = UDim2.fromScale(0, 1)
+		FighterScene.tween(art, times.rise, { Position = UDim2.fromScale(0, 0) }, Enum.EasingStyle.Back)
+		FighterScene.tweenLater(
+			times.rise + times.hold,
+			art,
+			times.sink,
+			{ Position = UDim2.fromScale(0, 1) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		task.delay(times.rise + times.hold + times.sink, box.Destroy, box)
+	end)
+end
+
+-- Throws a piece from `from` to `to` after `delay` in an arc `height` canvas heights high (up fast,
+-- slowing at the top, then down faster and faster), turning `spin` degrees on the way, and fading
+-- as it comes down.
+function FighterScene.arc(
+	holder: Instance,
+	name: string,
+	piece: Piece?,
+	from: UDim2,
+	to: UDim2,
+	height: number,
+	duration: number,
+	delay: number,
+	spin: number
+)
+	if piece == nil then
+		return
+	end
+	FighterScene.after(holder, delay, function()
+		-- The frame moves across; the picture inside it goes up and down.
+		local frame = Instance.new("Frame")
+		frame.Name = name
+		frame.BackgroundTransparency = 1
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Size = piece.size
+		frame.Position = from
+		frame.ZIndex = 3
+		frame.Parent = holder
+		local art = FighterScene.image("Art", piece, 3, frame)
+		art.Position = UDim2.fromScale(0.5, 0.5)
+		art.Size = UDim2.fromScale(1, 1)
+		FighterScene.tween(frame, duration, { Position = to }, Enum.EasingStyle.Linear)
+		local half = duration / 2
+		local up = UDim2.fromScale(0.5, 0.5 - height / piece.size.Y.Scale)
+		FighterScene.tween(art, half, { Position = up })
+		FighterScene.tweenLater(
+			half,
+			art,
+			half,
+			{ Position = UDim2.fromScale(0.5, 0.5) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		FighterScene.tween(art, duration, { Rotation = spin }, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+		FighterScene.tween(
+			art,
+			duration * 0.4,
+			{ ImageTransparency = 1 },
+			Enum.EasingStyle.Linear,
+			Enum.EasingDirection.In,
+			duration * 0.6
+		)
+		task.delay(duration, frame.Destroy, frame)
+	end)
+end
+
 -- Degrees to turn something pointing right so it points from `from` to `to` on `layer`.
 function FighterScene.angle(layer: GuiObject, from: UDim2, to: UDim2): number
 	local size = layer.AbsoluteSize
@@ -384,6 +487,12 @@ end
 function FighterScene.strikeFeet(scene: Scene, spot: Spot, overlap: number): UDim2
 	local gap = (scene.hero.width + spot.width) / 2 * (1 - overlap)
 	return UDim2.fromScale(spot.feet.X.Scale - gap, spot.feet.Y.Scale)
+end
+
+-- A point on a pose drawn standing at `feet`, `at` hero heights from its feet: at.X across (forward
+-- is plus), at.Y up. `height` is the hero's height on the canvas (Spot.height).
+function FighterScene.fromFeet(feet: UDim2, height: number, at: Vector2): UDim2
+	return UDim2.fromScale(feet.X.Scale + at.X * height / BattleLayout.ASPECT, feet.Y.Scale - at.Y * height)
 end
 
 return FighterScene

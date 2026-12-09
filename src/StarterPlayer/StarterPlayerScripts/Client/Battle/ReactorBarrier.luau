@@ -1,114 +1,162 @@
 --!strict
--- Reactor Barrier: the hero stays in his place, arms out, and the reactor in his chest flares while
--- an energy ring pulses out from it and a blue spark pops over every hero. The domes over the team
--- are drawn by FighterView.setShield (with the sheet's dome) for as long as the barrier lasts.
--- Every piece is the hero's own art (its sheet's ultimateEffects: reactor, ring, spark; dome is
--- the team's shield) at its normal grid size; a missing piece is skipped. Times are real seconds:
--- it looks the same at every battle speed.
+-- Giant Buster's Reactor Barrier, the reactor overload: he plants himself (his ultimate pose, arms
+-- out) and the reactor in his chest charges, swelling and pulsing, while blue lightning crackles
+-- over his armor and a ring glows on the ground under him. It overloads in a blue flash, and an
+-- energy beam shoots from his chest to every other living hero; where each lands (and on him)
+-- hex shards fly in from around the hero and snap together, a ring pulses out, and the domes go up
+-- (BattleView draws his dome over each hero while the barrier lasts). He stays in his place. No
+-- enemy hits. Pieces: reactor, lightning, flash, spark, beam, shards, ring, glow, dome (the domes
+-- themselves).
 
-local TweenService = game:GetService("TweenService")
+local BattleLayout = require(script.Parent.BattleLayout)
+local FighterScene = require(script.Parent.FighterScene)
 
-export type Piece = { image: string, size: UDim2 }
--- The hero's pieces by name.
-export type Pieces = { [string]: Piece }
+type Scene = FighterScene.Scene
 
-local REACTOR_TIME = 0.8
-local RING_TIME = 0.6
--- The ring pulses out this many times, this far apart.
-local RING_COUNT = 2
-local RING_GAP = 0.2
-local SPARK_TIME = 0.45
+local ASPECT = BattleLayout.ASPECT
+
+-- The reactor in his chest, from his feet, in his widths across and his heights up.
+local REACTOR = Vector2.new(0, 0.58)
+local CHARGE_TIME = 0.55
+-- Lightning crackles over him this many times during the charge.
+local BOLTS = 6
+local BEAM_TIME = 0.32
+local BEAM_THICKNESS = 1.6
+-- The shards fly in to each hero from this far out (his heights) and snap together BEAM_TIME
+-- after the overload.
+local SHARD_DISTANCE = 0.55
+local SHARD_TIME = 0.14
+local POSE_TIME = 1.6
 
 local ReactorBarrier = {}
+ReactorBarrier.noHits = true
 
-local function image(name: string, piece: Piece, zIndex: number, parent: Instance): ImageLabel
-	local label = Instance.new("ImageLabel")
-	label.Name = name
-	label.BackgroundTransparency = 1
-	label.Image = piece.image
-	label.ResampleMode = Enum.ResamplerMode.Pixelated
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Size = piece.size
-	label.ZIndex = zIndex
-	label.Parent = parent
-	return label
-end
+function ReactorBarrier.play(scene: Scene)
+	local pieces = scene.pieces
+	local holder = FighterScene.holder(scene.effectLayer, "ReactorBarrier", 2.5)
+	local ground = FighterScene.holder(scene.groundLayer, "ReactorBarrierGround", 2.5)
+	scene.holdPose(POSE_TIME)
+	local chest = scene.onHero(REACTOR)
 
-local function tween(
-	object: Instance,
-	duration: number,
-	goal: { [string]: any },
-	style: Enum.EasingStyle?,
-	delay: number?
-)
-	local info = TweenInfo.new(duration, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, delay or 0)
-	TweenService:Create(object, info, goal):Play()
-end
-
-local function grow(
-	object: GuiObject,
-	from: number,
-	to: number,
-	duration: number,
-	style: Enum.EasingStyle?,
-	delay: number?
-)
-	local scale = Instance.new("UIScale")
-	scale.Scale = from
-	scale.Parent = object
-	tween(scale, duration, { Scale = to }, style, delay)
-end
-
-local function fade(object: ImageLabel, duration: number, delay: number)
-	local info = TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, delay)
-	TweenService:Create(object, info, { ImageTransparency = 1 }):Play()
-end
-
--- Plays it on effectLayer: `chest` is the hero's reactor and `heroes` the middle of every hero on
--- the team (canvas scale).
-function ReactorBarrier.play(effectLayer: Frame, pieces: Pieces, chest: UDim2, heroes: { UDim2 })
-	local holder = Instance.new("Frame")
-	holder.Name = "ReactorBarrier"
-	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.fromScale(1, 1)
-	holder.ZIndex = 1
-	holder.Parent = effectLayer
-	task.delay(math.max(REACTOR_TIME, RING_GAP * (RING_COUNT - 1) + RING_TIME, SPARK_TIME), holder.Destroy, holder)
-
-	local ring = pieces.ring
-	if ring then
-		for index = 1, RING_COUNT do
-			local delay = (index - 1) * RING_GAP
-			local pulse = image("Ring", ring, 1, holder)
-			pulse.Position = chest
-			-- Shown when its turn comes (not a tween: the fade below would cancel it).
-			pulse.Visible = false
-			task.delay(delay, function()
-				pulse.Visible = true
-			end)
-			grow(pulse, 0.3, 2.6, RING_TIME, nil, delay)
-			fade(pulse, RING_TIME * 0.5, delay + RING_TIME * 0.5)
-		end
+	-- The ring glowing on the ground under him.
+	local glow = pieces.glow
+	if glow then
+		local ring = FighterScene.image("Glow", glow, 1, ground)
+		ring.Position = scene.hero.feet
+		FighterScene.grow(ring, 0.4, 1.2, CHARGE_TIME, Enum.EasingStyle.Quad)
+		FighterScene.fade(ring, 0.5, CHARGE_TIME + 0.3)
 	end
 
+	-- The reactor swells and pulses.
 	local reactor = pieces.reactor
 	if reactor then
-		local core = image("Reactor", reactor, 2, holder)
+		local core = FighterScene.image("Reactor", reactor, 3, holder)
 		core.Position = chest
-		grow(core, 0.3, 1.5, REACTOR_TIME * 0.3, Enum.EasingStyle.Back)
-		tween(core, REACTOR_TIME, { Rotation = 90 })
-		fade(core, REACTOR_TIME * 0.5, REACTOR_TIME * 0.5)
+		local size = FighterScene.grow(core, 0.3, 0.9, CHARGE_TIME * 0.6, Enum.EasingStyle.Quad)
+		FighterScene.tweenLater(CHARGE_TIME * 0.6, size, 0.08, { Scale = 0.75 })
+		FighterScene.tweenLater(
+			CHARGE_TIME * 0.6 + 0.08,
+			size,
+			CHARGE_TIME * 0.4 - 0.08,
+			{ Scale = 1.3 },
+			Enum.EasingStyle.Back
+		)
+		FighterScene.tween(core, CHARGE_TIME, { Rotation = 120 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		FighterScene.fade(core, 0.2, CHARGE_TIME + 0.15)
 	end
 
-	local spark = pieces.spark
-	if spark then
-		for _, spot in heroes do
-			local flare = image("Spark", spark, 3, holder)
-			flare.Position = spot
-			grow(flare, 0.4, 1.8, SPARK_TIME * 0.4, Enum.EasingStyle.Back)
-			fade(flare, SPARK_TIME * 0.5, SPARK_TIME * 0.5)
-		end
+	-- Lightning crackling over his armor, and sparks off the reactor.
+	local random = Random.new()
+	for bolt = 1, BOLTS do
+		local delay = (bolt - 1) * CHARGE_TIME / BOLTS
+		local spot = scene.onHero(Vector2.new(random:NextNumber(-0.5, 0.5), random:NextNumber(0.2, 0.95)))
+		FighterScene.pop(
+			holder,
+			"Lightning",
+			pieces.lightning,
+			spot,
+			delay,
+			{ from = 0.6, to = 1.1, time = 0.16, rotation = random:NextNumber(0, 360), zIndex = 4 }
+		)
+		FighterScene.pop(
+			holder,
+			"Spark",
+			pieces.spark,
+			chest + UDim2.fromScale(random:NextNumber(-0.02, 0.02), random:NextNumber(-0.04, 0.04)),
+			delay + 0.04,
+			{ from = 0.3, to = 1, time = 0.2, zIndex = 4 }
+		)
 	end
+
+	-- The overload.
+	FighterScene.pop(
+		holder,
+		"Flash",
+		pieces.flash,
+		chest,
+		CHARGE_TIME,
+		{ from = 0.3, to = 1.6, time = 0.45, zIndex = 5 }
+	)
+	FighterScene.after(holder, CHARGE_TIME, function()
+		scene.impact(chest)
+	end)
+
+	-- Beams to the other heroes, and the domes built on every hero.
+	local beam = pieces.beam
+	for _, ally in scene.allies do
+		FighterScene.after(holder, CHARGE_TIME, function()
+			if beam == nil then
+				return
+			end
+			local ray = FighterScene.stretch(holder, "Beam", beam, chest, ally.center, BEAM_THICKNESS, 2)
+			local full = ray.Size
+			ray.Size = UDim2.new(full.X, UDim.new(0, 0))
+			FighterScene.tween(ray, 0.06, { Size = full })
+			FighterScene.tweenLater(BEAM_TIME - 0.12, ray, 0.12, { Size = UDim2.new(full.X, UDim.new(0, 0)) })
+			task.delay(BEAM_TIME, ray.Destroy, ray)
+		end)
+	end
+	local built = CHARGE_TIME + BEAM_TIME * 0.5
+	for _, spot in FighterScene.living(scene) do
+		local shards = pieces.shards
+		if shards then
+			for shard = 1, 3 do
+				local angle = (shard / 3 + 0.08) * math.pi * 2
+				local reach = scene.hero.height * SHARD_DISTANCE
+				local from = spot.center + UDim2.fromScale(math.cos(angle) * reach / ASPECT, math.sin(angle) * reach)
+				FighterScene.throw(
+					holder,
+					"Shards",
+					shards,
+					from,
+					spot.center,
+					SHARD_TIME,
+					built - SHARD_TIME,
+					function() end,
+					120
+				)
+			end
+		end
+		FighterScene.pop(
+			holder,
+			"Ring",
+			pieces.ring,
+			spot.center,
+			built,
+			{ from = 0.3, to = 1.15, time = 0.4, zIndex = 3 }
+		)
+		FighterScene.pop(
+			holder,
+			"Spark",
+			pieces.spark,
+			spot.center,
+			built,
+			{ from = 0.5, to = 1.1, time = 0.3, zIndex = 4 }
+		)
+	end
+	FighterScene.after(holder, built, function()
+		scene.heal()
+	end)
 end
 
 return ReactorBarrier

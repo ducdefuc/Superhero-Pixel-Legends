@@ -1,8 +1,9 @@
 --!strict
 -- Sorcerer Hero's Time Loop: a golden portal opens behind him and a spinning mandala of time hangs
--- over his raised hand; then on every hero, the fallen ones too, a ring of time winds backwards
--- and a column of golden light rises, as the heals and revivals show. He stays in his place.
--- Pieces: portal, mandala, sigil, ring, pillar, burst.
+-- over his raised hand; then on every hero, the fallen ones too, a ring of time winds backwards, a
+-- big golden star glows behind the hero and twinkles in front of it, and little stars rise off it,
+-- as the heals and revivals show. He stays in his place. Pieces: portal, mandala, sigil, ring,
+-- glow, burst, sparkle.
 
 local FighterScene = require(script.Parent.FighterScene)
 
@@ -12,6 +13,11 @@ local CAST_TIME = 0.4
 -- Seconds between one hero's ring and the next.
 local RING_GAP = 0.08
 local POSE_TIME = 1.4
+-- How see-through the star glowing behind each hero starts (0 is solid).
+local GLOW_TRANSPARENCY = 0.35
+-- Little stars rising off each hero: how many, and how far they rise (canvas heights).
+local SPARKLES = 3
+local SPARKLE_RISE = 0.1
 -- His raised hand in his ultimate pose.
 local HAND = Vector2.new(0.3, 1.05)
 
@@ -21,7 +27,8 @@ TimeLoop.noHits = true
 function TimeLoop.play(scene: Scene)
 	local pieces = scene.pieces
 	local holder = FighterScene.holder(scene.effectLayer, "TimeLoop", 2.5)
-	local behind = FighterScene.holder(scene.groundLayer, "TimeLoopPortal", 1.5)
+	local behind = FighterScene.holder(scene.groundLayer, "TimeLoopPortal", 2)
+	local random = Random.new()
 	scene.holdPose(POSE_TIME)
 	FighterScene.pop(behind, "Portal", pieces.portal, scene.hero.center, 0, { from = 0.2, to = 1.1, time = 1.1 })
 	local mandala = pieces.mandala
@@ -52,14 +59,33 @@ function TimeLoop.play(scene: Scene)
 				FighterScene.fade(label, 0.25, 0.3)
 			end)
 		end
-		FighterScene.pop(
-			holder,
-			"Pillar",
-			pieces.pillar,
-			spot.feet,
-			delay + 0.1,
-			{ from = 0.4, to = 1.6, time = 0.7, anchor = Vector2.new(0.5, 1) }
-		)
+		-- A big star glowing behind the hero, turning slowly as it fades.
+		local glow = pieces.glow
+		if glow then
+			FighterScene.after(behind, delay + 0.1, function()
+				local light = FighterScene.image("Glow", glow, 2, behind)
+				light.Position = spot.center
+				light.ImageTransparency = GLOW_TRANSPARENCY
+				FighterScene.grow(light, 0.2, 1, 0.25, Enum.EasingStyle.Back)
+				FighterScene.tween(light, 0.9, { Rotation = 45 }, Enum.EasingStyle.Linear)
+				FighterScene.fade(light, 0.45, 0.45)
+			end)
+		end
+		-- Little stars rising off the hero.
+		local sparkle = pieces.sparkle
+		if sparkle then
+			for star = 1, SPARKLES do
+				local start =
+					FighterScene.on(spot, Vector2.new(random:NextNumber(-0.5, 0.5), random:NextNumber(0.2, 0.9)))
+				FighterScene.after(holder, delay + 0.15 + star * 0.07, function()
+					local twinkle = FighterScene.image("Sparkle", sparkle, 5, holder)
+					twinkle.Position = start
+					FighterScene.grow(twinkle, 0.3, 1, 0.15, Enum.EasingStyle.Back)
+					FighterScene.tween(twinkle, 0.6, { Position = start - UDim2.fromScale(0, SPARKLE_RISE) })
+					FighterScene.fade(twinkle, 0.3, 0.3)
+				end)
+			end
+		end
 		FighterScene.pop(
 			holder,
 			"Burst",

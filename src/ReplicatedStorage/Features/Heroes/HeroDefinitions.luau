@@ -60,8 +60,8 @@ export type AttackEffect = "Projectile" | "Impact"
 -- BoundingFury, ApeSpirit and BinaryBeam: hit every enemy (the same as GemCataclysm).
 -- MachBlitz: hits every enemy, hits times over (one run through the line each time).
 -- KatanaCyclone: hits every enemy, then the hero gets heal times his max HP back.
--- KineticBurst: hits every enemy within reach of the front enemy, and every other living hero gets
--- energy.
+-- KineticBurst: hits every enemy, and every other living hero gets energy (the hero dashes up to
+-- each enemy in turn and claws it).
 -- ArmShockwave: hits the front enemy, and every enemy behind it for splash times attack.
 -- Ricochet: hits times, along the line front to back and back again.
 -- TenRings: hits times, at each enemy in turn front to back, then from the front again.
@@ -70,13 +70,15 @@ export type AttackEffect = "Projectile" | "Impact"
 -- The Supports' ultimates, shown the same way:
 -- Mirage: the same as ShockChain (illusions dazing every enemy).
 -- ForceBubbles: the same as WebTrap (each enemy stuck in a force bubble).
--- MindBeam: the same as Unibeam (a beam from the hero's forehead).
 -- ElasticWall: the same as ShieldWall (the hero stretches into a wall; a dome over every hero).
 -- OrbitalStrike: the same as ArrowRain (missiles from the sky), then every other living hero gets
 -- energy.
 -- EmpathicBloom: every living hero gets heal times their max HP back.
 -- TimeLoop: the same, and every fallen hero comes back to life in his place with that much HP.
 -- PulseOverdrive: the heroes deal damageDealt times the damage for seconds.
+-- RadiantAegis: PulseOverdrive and ShieldWall at once: for seconds the heroes deal damageDealt
+-- times the damage and take damageTaken times the damage (a halo in the sky shines light down on
+-- every hero).
 -- The Range heroes' ultimates, shown the same way:
 -- ExplosiveArrow: the same as ArmShockwave (an arrow bursting on the front enemy).
 -- FullArsenal: the same as MachBlitz (bullets and missiles sweeping the line).
@@ -91,10 +93,11 @@ export type AttackEffect = "Projectile" | "Impact"
 -- MindLock: the same as ShockChain (every enemy's mind held still).
 -- IronSphere: the same as BoulderCrash (a ball of scrap metal crushing the front enemies).
 -- CubeSurge: the same as Reaping.
--- ChaosHex: the same as ThornLash (a hex on the enemy at the back).
+-- ChaosPortal: the same as TendrilEruption (a huge portal tears open over the enemies and strikes
+-- every one on the screen).
 -- GrenadeBarrage: the same as RageSmash.
 -- Ultimates only touch enemies that have walked to their place in the line (see BattleConfig),
--- except TendrilEruption, QuantumQuake, ThunderStorm, TimeRift and BladeField.
+-- except TendrilEruption, QuantumQuake, ThunderStorm, TimeRift, ChaosPortal and BladeField.
 export type UltimateKind =
 	"ShieldWall"
 	| "RageSmash"
@@ -126,7 +129,7 @@ export type UltimateKind =
 	| "RootSnare"
 	| "Mirage"
 	| "ForceBubbles"
-	| "MindBeam"
+	| "RadiantAegis"
 	| "ElasticWall"
 	| "OrbitalStrike"
 	| "EmpathicBloom"
@@ -146,7 +149,7 @@ export type UltimateKind =
 	| "MindLock"
 	| "IronSphere"
 	| "CubeSurge"
-	| "ChaosHex"
+	| "ChaosPortal"
 	| "GrenadeBarrage"
 	| "ThunderSquall"
 	| "WingStorm"
@@ -168,7 +171,7 @@ export type Ultimate = {
 	heal: number?,
 	-- KineticBurst, OrbitalStrike: energy every other living hero gets.
 	energy: number?,
-	-- PulseOverdrive: the heroes' damage is multiplied by this while it lasts.
+	-- PulseOverdrive, RadiantAegis: the heroes' damage is multiplied by this while it lasts.
 	damageDealt: number?,
 	-- ArmShockwave, ExplosiveArrow: damage to the enemies behind the front one, as a multiple of attack.
 	splash: number?,
@@ -559,14 +562,14 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.1,
 		},
 	},
-	-- His ultimate hits the enemies at the front and gives every other hero some energy, so their
-	-- ultimates come sooner.
+	-- His ultimate claws every enemy, one after another, and gives every other hero some energy, so
+	-- their ultimates come sooner.
 	PantherHero = {
 		name = "Panther Hero",
 		rarity = "Legendary",
 		role = "Fighter",
 		attackEffect = "Impact",
-		ultimate = { name = "Kinetic Burst", kind = "KineticBurst", power = 4.5, reach = 20, energy = 20 },
+		ultimate = { name = "Kinetic Burst", kind = "KineticBurst", power = 3.5, energy = 20 },
 		color = Color3.fromRGB(150, 70, 255),
 		stats = {
 			maxHp = 1250,
@@ -751,13 +754,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- One huge beam at the toughest enemy.
+	-- Makes the whole team stronger and tougher for a while.
 	Oracle = {
 		name = "Oracle",
 		rarity = "Legendary",
 		role = "Support",
 		attackEffect = "Projectile",
-		ultimate = { name = "Mind Gem Beam", kind = "MindBeam", power = 8 },
+		ultimate = {
+			name = "Radiant Aegis",
+			kind = "RadiantAegis",
+			power = 0,
+			seconds = 6,
+			damageDealt = 1.3,
+			damageTaken = 0.7,
+		},
 		color = Color3.fromRGB(255, 200, 40),
 		stats = {
 			maxHp = 1000,
@@ -1065,13 +1075,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.2,
 		},
 	},
-	-- A chaos hex on the enemy at the very back.
+	-- Tears a huge chaos portal open over the enemies, striking and stunning every one on the screen.
 	RedWitch = {
 		name = "Red Witch",
 		rarity = "Legendary",
 		role = "Range",
 		attackEffect = "Projectile",
-		ultimate = { name = "Chaos Hex", kind = "ChaosHex", power = 6, seconds = 2.5 },
+		ultimate = { name = "Chaos Portal", kind = "ChaosPortal", power = 3, seconds = 2 },
 		color = Color3.fromRGB(220, 30, 70),
 		stats = {
 			maxHp = 820,

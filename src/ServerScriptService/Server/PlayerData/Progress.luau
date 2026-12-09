@@ -51,6 +51,21 @@ function Progress.normalize(data: SaveData)
 	end
 end
 
+-- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
+-- it doesn't own yet, at level 1 and +0, and the free recruits are skipped. A save with no team
+-- gets the best team it can field, as the free recruits would give it.
+function Progress.giveAllHeroes(data: SaveData)
+	for heroId in HeroDefinitions do
+		if data.heroes[heroId] == nil then
+			data.heroes[heroId] = { level = 1, xp = 0, grade = 0 }
+		end
+	end
+	data.starterGiven = true
+	if #data.team == 0 then
+		data.team = Progress.bestTeam(data)
+	end
+end
+
 -- Adds player XP, levelling up as many times as it fills. Returns the levels gained.
 function Progress.addXp(data: SaveData, xp: number): number
 	data.xp += xp

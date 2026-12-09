@@ -209,7 +209,7 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | God Killer | Fighter | Melee | Necrosword Reaping: four shadow swords drop, each on the enemy with the least HP |
 | Invisible Warrior | Fighter | Melee | Unseen Frenzy: fades away and slashes the enemy with the most HP five times |
 | Mpaku | Fighter | Melee | Great Ape Spirit: a giant ape spirit rises over him and pounds every enemy |
-| Panther Hero | Fighter | Melee | Kinetic Burst: soaks up energy, then blasts the enemies at the front with it; the other heroes get energy |
+| Panther Hero | Fighter | Melee | Kinetic Burst: dashes up to every enemy in the line, front to back, and claws each one; the other heroes get energy |
 | Ring Hero | Fighter | Melee | Ten Rings: throws ten rings, front to back along the line and round again |
 | Speedy Silver | Fighter | Melee | Mach Blitz: vanishes and streaks through every enemy three times |
 | Spider Hero | Fighter | Melee | Web Barrage: webs every enemy, who stay stuck in their webs |
@@ -220,7 +220,7 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Empathy Alien | Support | Ranged | Empathic Bloom: columns of light heal every hero |
 | Invisible Hero | Support | Ranged | Force Bubbles: every enemy is stuck in a force bubble |
 | Nicholas Furios | Support | Ranged | Orbital Strike: missiles drop on random enemies; the other heroes get energy |
-| Oracle | Support | Ranged | Mind Gem Beam: a beam from his forehead into the enemy with the most HP |
+| Oracle | Support | Ranged | Radiant Aegis: a halo of light over the team; every hero deals 1.3x damage and takes 0.7x for 6 seconds |
 | Shukri | Support | Ranged | Pulse Overdrive: a glowing glyph under every hero, who deal 1.5x damage for a while |
 | Sorcerer Hero | Support | Ranged | Time Loop: heals every hero and brings the fallen back |
 | Stretchy Hero | Support | Melee, stretched punch | Elastic Wall: stretches in front of the team; a dome over every hero, who take half damage |
@@ -798,6 +798,165 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   in Studio's copies only (all undone after): all eight ultimates were caught on the screen, from
   the cut-in to the hits, heals, revives, domes and glyphs. No script errors from this work; Rock
   Hero's `rocks` piece still doesn't load.
+
+### Attack effects brought up to standard (part of step 6, 2026-12-09)
+
+- **The problem:** the 47 heroes added after the first seven Tanks didn't match them. Their melee
+  hits came out 0.4 to 0.8 times the hero's height against 0.7 to 1.3 for the first Tanks, and the
+  ranged shots 0.05 to 0.3 times, with nothing on the target when they landed. Several picks were
+  small or flat pieces that go soft when scaled up.
+- **Owner's choices:** melee hits match the first Tanks (about as tall as the hero); a ranged
+  attack is a bigger shot plus a burst on the target, like a melee hit; the effects are re-picked
+  from each sheet where a better piece exists; only the attacks for now (the 47 ultimates get the
+  same treatment later, hero by hero).
+- **Sizes are set by the hero now, not by the sheet:** `effectHeight` / `effectWidth` and the new
+  `hitEffect` / `hitEffectHeight` in `tools/sprites/heroes.json` (see `tools/sprites/README.md`).
+  Melee: 1.0 times the hero's height, drawn twice as tall as the sheet has it (Stretchy Hero's thin
+  crescent once). Ranged: the shot 0.8 of the hero's height wide (0.45 for Oracle's orb and Green
+  Imp's pumpkin), the burst 0.9 tall. The first seven Tanks are unchanged.
+- **Re-picked:** Akoya (gold star burst), Deathpool (red slash), God Killer (bigger dark crescent),
+  Invisible Warrior (red-orange burst), Spider Hero and Stretchy Hero (fuller crescents); shots
+  swapped for bigger ones for Empathy Alien, Invisible Hero (force blast only), Conqueror, Dr Demice,
+  Flame Hero, Galaxy Lord, Laser Eye, Mad Robot and Metal Hero (repulsor only). Every ranged hero
+  got a burst from its own sheet in its own colors. Shukri's and Metal Hero's bursts reuse a piece
+  of their ultimate (the sheets have no other); that can change when the ultimates are redone.
+- **Game:** a ranged hero's shot now bursts on the target when it lands
+  (`FighterView.hitEffect`, `SpriteSheets` `hitEffect`).
+- **Fixed on the way:** Thunder Hero's sheet was renamed `Fighters/thunder_god.png`, which stopped
+  the cut step; `heroes.json` points at the new name. Rocket Vermin is cut from his redrawn sheet
+  (the new `Range/rocket_vermin.png`, owner's choice): same poses, a new shot and burst, and his
+  Grenade Barrage pieces pointed at the closest pieces of the new sheet until the ultimates are
+  redone. `build.py record` writes `asset-ids.json` with LF line endings like the rest.
+- **Uploaded:** 83 images (47 attack effects, 26 bursts, Rocket Vermin's 10); every other image
+  came out byte for byte the same as its upload.
+- **Tested in Studio** on the Studio test save (`STUDIO_TEST_SAVE`, nothing kept), with test teams
+  set through the Heroes menu's request: all 83 new images load, and Akoya's, Deathpool's and
+  Thunder Hero's hits, Laser Eye's, Oracle's, Rocket Vermin's and Metal Hero's shots and bursts were
+  caught on the screen at the right size. No script errors.
+- **Still open:** the 18 Ranged heroes' ultimates have no animation yet (only the server side), and
+  the ultimates pass is next.
+
+### Tank ultimates redone (part of step 6, 2026-12-09)
+
+- **The problem:** the four new Tanks' ultimates didn't match the first seven. Their pieces came
+  out small or faint (Stone Giant's were tiny and grey), the hero didn't act the move out, and they
+  ran on the older one-off code instead of the scene modules the first Tanks use.
+- **Owner's choices:** Gauntlet Titan gets a custom **Snap** (a huge screen effect, then the enemies
+  glitch out as if they vanish; the comic word is SNAP!, the name stays Gem Cataclysm); Giant
+  Buster a **reactor overload**; Stone Giant a **mountain-breaker**; Trunk King a **whip combo**.
+  The server side (damage, stun, shield) is unchanged; only what you see changed.
+- **Sizes per piece:** `ultimateEffectHeights` / `ultimateEffectWidths` in
+  `tools/sprites/heroes.json` size each ultimate piece against the hero (see
+  `tools/sprites/README.md`), and the four Tanks' pieces were re-picked from their sheets.
+- **Gauntlet Titan, Snap** (`GemCataclysm.luau`): a glow swells at his gauntlet, the six gems appear
+  one by one and orbit it faster and faster, then pull in; on the snap the screen flickers in the
+  gem colors with glitch bars, a rainbow nova bursts and gold and purple rings sweep out; then each
+  enemy glitches (split red and cyan copies, sliced and shifted, flickering out) while purple dust
+  drifts off it, and its hit lands as the glitch ends (`FighterView.glitch`).
+- **Giant Buster, reactor overload** (`ReactorBarrier.luau`): his reactor swells and spins while
+  lightning crackles over his armor and a blue ring glows at his feet; it overloads in a flash,
+  beams shoot from his chest to each teammate, hex shards fly in around every hero with a blue
+  pulse, and the domes go up.
+- **Stone Giant, mountain-breaker** (`SeismicSlam.luau`): he leaps high with his club raised and
+  brings it down in front of the front enemy; the ground cracks open with a crater, a blast, flying
+  boulders and rocks and dust rolling both ways; then a wave of stone spikes runs along the ground
+  and bursts up under each enemy in turn (its hit and stun land then), and he hops home.
+- **Trunk King, whip combo** (`ThornLash.luau`): a vine whip cracks out from his fist to the enemy
+  at the back and lashes it three times, wood chips flying; the third lash is a huge crescent with
+  the hit, thorn spikes burst up under it and hold it while it's stunned, and leaves drift down.
+- **Scene helpers:** `FighterScene.rise` (a piece rising out of the ground and sinking back),
+  `FighterScene.arc` (a piece thrown in an arc, spinning) and the scene's `glitch`.
+- **Uploaded:** 45 images (the four Tanks' ultimate pieces).
+
+### Five more ultimates redone (part of step 6, 2026-12-09)
+
+- **Owner's list and concepts:** Death Monger leaps into the air up close and throws the daggers;
+  Deathpool teleports to every enemy one by one; Metal Hero fires a beam from his chest; Dr Demice
+  brings down a giant green meteor; Mad Robot fires a giant beam from his chest. Each fits what the
+  ultimate already does in battle, so the server side is unchanged.
+- **Death Monger, Blade Volley** (`DaggerVolley.luau`): he leaps high up close to the enemies with a
+  gold streak behind him and, hanging at the top, flings daggers and spears down at them one after
+  another, each trailing gold and bursting on its enemy as its hit lands; a ring of light on the
+  last, then he drops home.
+- **Deathpool, Katana Cyclone** (`KatanaCyclone.luau`): he vanishes in a red and white swirl and
+  blinks from enemy to enemy, front to back, in a red streak, popping up beside each one (on the
+  ground, then in the air) and slashing it as its hit lands, a big X on the last; then home, where
+  he heals as before.
+- **Metal Hero, Pulse Barrage** (`PulseBarrage.luau`, new): his jets lift him off the ground with
+  thrust rings dropping away, sparks stream into his chest, and a blue beam fires from it into the
+  toughest enemy, swelling and blasting it once per hit; then he sets down.
+- **Dr Demice, Emerald Hex** (`EmeraldHex.luau`, new): green fire and runes on his raised hands, a
+  rune circle opens in the sky and a giant green meteor falls out of it onto the middle of the
+  enemies: a pillar of green fire, the ground erupting, a shockwave ring, flying rock, and green
+  fire under each enemy as the blast reaches it (its hit).
+- **Mad Robot, Annihilation Ray** (`AnnihilationRay.luau`, new): his chest core charges while the
+  ground cracks and rocks lift around him, then a giant red beam blasts from his chest into the
+  toughest enemy, flickering as it holds, with a huge explosion (the hit), cracks under the enemy
+  and smaller explosions until it dies down.
+- Metal Hero, Dr Demice and Mad Robot had no animation before (only the general flash); their comic
+  words are ZZZAP!, KA-BOOOM! and VRAAAAM!. `FighterScene.fromFeet` places a point on a pose from
+  its feet in hero heights (a chest, a hand).
+- **Uploaded:** 49 images (these five heroes' ultimate pieces).
+
+### Oracle, Panther Hero, Red Witch and Sorcerer Hero ultimates redone (part of step 6, 2026-12-09)
+
+- **Owner's list:**
+  - Oracle is a Support, so his ultimate should buff the team.
+  - Panther Hero goes up close to each enemy and claws them one by one.
+  - Red Witch opens a huge portal.
+  - Sorcerer Hero's ultimate showed a burn on his teammates. It should be a star or a glow instead.
+- **Owner's choices:**
+  - Oracle: power and protection together.
+  - Red Witch: every enemy on the screen.
+  - Panther Hero: every enemy in the line.
+- **Rules changed:**
+  - **Oracle:** Mind Gem Beam (8x on the enemy with the most HP) became **Radiant Aegis**. For 6
+    seconds the team deals 1.3x damage and takes 0.7x. It sets both the boost and the shield, so it
+    shows both events, `TeamBoost` and `TeamShield`.
+  - **Red Witch:** Chaos Hex (6x and a 2.5-second stun on the enemy at the back) became **Chaos
+    Portal**: 3x her attack and a 2-second stun on every enemy on the screen. Like Tendril Eruption and Time Rift, it also reaches enemies still
+    walking in.
+  - **Panther Hero:** Kinetic Burst went from 4.5x on the enemies at the front to 3.5x on every enemy
+    in the line. The other heroes still get 20 energy.
+  - **Sorcerer Hero:** Time Loop is unchanged in battle; only its look changed.
+  - The kinds `MindBeam` and `ChaosHex` are gone, along with `MindBeam.luau`. The Heroes-menu
+    descriptions (`HeroStats`) follow the new rules.
+- **Oracle, Radiant Aegis** (`RadiantAegis.luau`, new; word SHINE ON!):
+  - Sparks of light stream into the gem on his forehead, and a beam shoots up from it into a golden
+    halo that opens over the team.
+  - A column of light comes down from the halo onto each hero, back to front, with a flash, a ring on
+    the ground, a shield badge floating up and falling sparkles.
+  - Every hero then gets a golden dome and a glyph under their feet for as long as it lasts.
+  - `FighterView.setShield` takes a transparency for the dome. Oracle's is 0.72, so the heroes stay
+    clearly visible under his paler dome.
+- **Panther Hero, Kinetic Burst** (`KineticBurst.luau`, rewritten; word VRRRMM!):
+  - A purple ring closes in at his feet with chevrons.
+  - He dashes to each enemy in turn, front to back, leaving purple afterimages and a streak, and
+    claws it as its hit lands. The claw marks change from enemy to enemy, and there's a big X on the
+    last one.
+  - Then he hops home and releases the energy in a spiky ring, with sparks flying to each teammate.
+- **Red Witch, Chaos Portal** (`ChaosPortal.luau`, new; word RRRIIIP!):
+  - Chaos swirls at her hand, and she flings a ball of it into the sky.
+  - A huge red portal tears open there over a spinning sigil, and the screen tints red.
+  - Chaos lightning strikes from the portal into each enemy, front to back, as its hit and stun land.
+  - The portal then collapses in a flash.
+- **Sorcerer Hero, Time Loop** (`TimeLoop.luau`): the flame pillar on each hero was replaced by a
+  glowing star that grows and turns, with sparkles rising. The rings, the portal and the mandala
+  stay.
+- **Pieces:** Oracle and Red Witch got new pieces from their sheets. Sorcerer Hero lost his pillar
+  and got the glow and sparkles. The portal is cut at 3.8 hero heights so it fills the sky behind
+  the enemies.
+- **Uploaded:** 35 images: 34 pieces, then the portal again at its bigger size.
+- **Tested in Studio** (owned-everything test save, team Panther Hero, Red Witch, Oracle, Sorcerer
+  Hero):
+  - **Radiant Aegis:** the beam, the halo, a column on each hero, then the domes and glyphs.
+  - **Chaos Portal:** the fireball, the portal, the red tint and the bolts. Three enemies were hit and
+    stunned, then the collapse.
+  - **Time Loop:** rings, star glows and sparkles, with no flame.
+  - **Kinetic Burst:** with three enemies in their places, he dashed through all three (969, 1027,
+    1027) and was home about half a second later. Like every ultimate apart from the "whole screen"
+    ones, it only reaches enemies that have reached their places. When it fires early in a wave, it
+    claws just the ones there.
 
 ### Step 3 results (2026-12-08)
 

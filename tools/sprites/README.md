@@ -41,20 +41,41 @@ pictures are for menus and keep their full resolution.
 
    Open `build/parts.png` to see the numbers. If a frame is merged with its text label, lower
    `--dilate` (to 0) or raise `--alpha`. If a frame is split into pieces, raise `--dilate`.
+   To look at chosen parts up close (to pick ultimate pieces), `crop_parts.py` puts them side by
+   side, labelled with their numbers and sizes; `54+55` shows parts merged into one picture:
+
+   ```
+   python tools/sprites/crop_parts.py <sheet> build/crops.png 128 1 2 45 22 54+55
+   ```
 2. **Add the hero to `heroes.json`** with the same `alpha` and `dilate`, and the part numbers for
    the marked pictures:
    - `idle`: the idle poses, in order; `attack`, `ultimate`, `hit`, `death`: one pose each
      (`ultimate` and `hit` can be left out; the game then uses the attack and idle poses).
-   - `effect`: the basic attack's effect, pointing right.
+   - `effect`: the basic attack's effect, pointing right. For a melee hero it bursts on the target;
+     for a ranged hero it's the shot that flies there.
+   - `hitEffect` (ranged heroes): the burst the shot makes on the target when it lands.
    - `ultimateEffects`: the ultimate's effect pieces by name, each a part number or a list of them
      merged into one picture. The names are what the game's code for that ultimate looks for
      (Rage Smash: `burst`, `crater`, `rocks`, `debris`, `dust`).
    - `icon` and `card`: only if the sheet has its own; otherwise they're made from the first idle
      pose.
 
-   `effectScale` and `ultimateEffectScale` size the effects against the hero; `effectHeightScale`
-   stretches the attack effect that many times taller on top of that (the owner wants hit effects
-   twice as tall, so new heroes get 2); `displayScale` sizes the hero against the others. Angry Hero in `heroes.json` is a full example.
+   **The attack effect's size (the standard since 2026-12-09):** set it as a multiple of the hero's
+   height in the battle, so it comes out the same whatever size the sheet draws it:
+   - melee heroes: `"effectHeight": 1.0` and `"effectHeightScale": 2`, a hit about as tall as the
+     hero (like the first Tanks'), drawn twice as tall as the sheet has it. A thin piece that would
+     come out a sliver can keep `effectHeightScale` 1 (Stretchy Hero).
+   - ranged heroes: `"effectWidth": 0.8` (0.45 for a round shot like an orb or a bomb) and
+     `"effectHeightScale": 1` for the shot, and `"hitEffectHeight": 0.9` for the burst.
+
+   Pick a crisp piece in the hero's own colors that's drawn big on the sheet; a small piece blown
+   up looks soft next to the others. `effectScale` (instead of `effectHeight`/`effectWidth`) and
+   `ultimateEffectScale` size effects against the hero directly; the first seven Tanks still use
+   `effectScale`. An ultimate's pieces can each get their own size instead:
+   `"ultimateEffectHeights": {"<piece>": 0.9}` makes that piece 0.9 times the hero's height, and
+   `"ultimateEffectWidths"` does the same by width (for wide, flat pieces like cracks or a beam).
+   Pieces without one keep `ultimateEffectScale`. Gauntlet Titan is a full example. `displayScale` sizes the hero against the others. In `heroes.json`, Akoya is a full
+   example of a melee hero and Oracle of a ranged one.
 3. **Cut:** `python tools/sprites/build.py cut`. Check `build/sprites/preview.png`: every frame should
    be whole, with the feet on the bottom line of its cell. Check `build/sprites/scene.png` for size.
 4. **Upload** the changed images from `build/sprites/` through Roblox Studio (Claude does this with

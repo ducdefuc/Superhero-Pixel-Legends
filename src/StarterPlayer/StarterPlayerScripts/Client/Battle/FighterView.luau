@@ -66,6 +66,17 @@ local SPRITE_COLOR = Color3.new(1, 1, 1)
 local SPRITE_FLASH_COLOR = Color3.fromRGB(255, 90, 90)
 local FALLEN_COLOR = Color3.fromRGB(150, 150, 165)
 local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
+-- The glitch (FighterView.glitch): how many slices the body breaks into, how far they jump (body
+-- widths), how far the red and cyan ghosts split off (body widths), how much of it blinks out at
+-- worst, how see-through the ghosts are, and seconds between one jitter and the next.
+local GLITCH_SLICES = 7
+local GLITCH_SHIFT = 0.35
+local GLITCH_SPLIT = 0.12
+local GLITCH_VANISH = 0.8
+local GLITCH_GHOST_TRANSPARENCY = 0.35
+local GLITCH_STEP = 0.04
+local GLITCH_RED = Color3.fromRGB(255, 50, 90)
+local GLITCH_CYAN = Color3.fromRGB(40, 240, 255)
 local SHIELD_COLOR = Color3.fromRGB(120, 200, 255)
 local SHIELD_EDGE_COLOR = Color3.fromRGB(200, 240, 255)
 local FLASH_TIME = 0.07
@@ -433,6 +444,15 @@ function FighterView.effect(view: FighterView, scale: number?): EffectArt?
 	return FighterView.effectArt(art, scale or 1)
 end
 
+-- A ranged hero's burst on the target when the shot lands, or nil for fighters without one.
+function FighterView.hitEffect(view: FighterView): EffectArt?
+	local hit = if view.art then view.art.hitEffect else nil
+	if hit == nil then
+		return nil
+	end
+	return FighterView.imageArt(hit, 1)
+end
+
 -- Where the fighter's feet are, in canvas scale.
 function FighterView.feet(view: FighterView): UDim2
 	return view.root.Position
@@ -562,15 +582,16 @@ function FighterView.heal(view: FighterView, hp: number)
 end
 
 -- Shield Wall: a see-through bubble around the fighter while it lasts. With `dome` (Reactor
--- Barrier's art) the fighter stands under that dome instead.
-function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?)
+-- Barrier's art) the fighter stands under that dome instead, `transparency` see-through
+-- (DOME_TRANSPARENCY if left out; a pale dome needs more, or it hides the fighter).
+function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?, transparency: number?)
 	local shield = view.shield
 	if on and shield == nil and view.alive and dome then
 		local cover = Instance.new("ImageLabel")
 		cover.Name = "Shield"
 		cover.BackgroundTransparency = 1
 		cover.Image = dome.image
-		cover.ImageTransparency = DOME_TRANSPARENCY
+		cover.ImageTransparency = transparency or DOME_TRANSPARENCY
 		cover.ResampleMode = Enum.ResamplerMode.Pixelated
 		cover.AnchorPoint = Vector2.new(0.5, 1)
 		cover.Position = UDim2.fromScale(0.5, 1)
@@ -654,6 +675,84 @@ function FighterView.setBoost(view: FighterView, on: boolean, aura: EffectArt?)
 end
 
 -- Web Trap: the fighter is frozen and pale, with the web drawn over it, while it's stuck.
+-- Glitches the fighter for `duration` seconds, as if it's being erased (Gem Cataclysm's Snap): its
+-- body breaks into slices that jump sideways, red and cyan ghosts of it shake around it, and more
+-- and more of it blinks out, worst halfway, until it pulls back together whole at the end. Its HP
+-- bar stays. Blocks glitch the same way.
+function FighterView.glitch(view: FighterView, duration: number)
+	local root, body = view.root, view.body
+	if root.Parent == nil or not body.Visible or root:FindFirstChild("Glitch") then
+		return
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "Glitch"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.ZIndex = body.ZIndex
+
+	-- A copy of the body, tinted for a ghost.
+	local function copy(parent: Instance, tint: Color3?, transparency: number): GuiObject
+		local clone = body:Clone()
+		clone.Visible = true
+		for _, part in clone:GetDescendants() do
+			if part:IsA("ImageLabel") then
+				part.ImageColor3 = tint or part.ImageColor3
+				part.ImageTransparency = transparency
+			end
+		end
+		if tint and view.sprite == nil then
+			clone.BackgroundColor3 = tint
+			clone.BackgroundTransparency = transparency
+		end
+		clone.Parent = parent
+		return clone
+	end
+
+	local red = copy(holder, GLITCH_RED, GLITCH_GHOST_TRANSPARENCY)
+	local cyan = copy(holder, GLITCH_CYAN, GLITCH_GHOST_TRANSPARENCY)
+	local slices: { Frame } = {}
+	for index = 1, GLITCH_SLICES do
+		local slice = Instance.new("Frame")
+		slice.Name = "Slice"
+		slice.BackgroundTransparency = 1
+		slice.ClipsDescendants = true
+		slice.Position = UDim2.fromScale(0, (index - 1) / GLITCH_SLICES)
+		slice.Size = UDim2.fromScale(1, 1 / GLITCH_SLICES)
+		slice.Parent = holder
+		-- The whole body inside, shifted so this slice shows its own band of it.
+		local band = copy(slice, nil, 0)
+		band.Size = UDim2.fromScale(1, GLITCH_SLICES)
+		band.Position = UDim2.fromScale(0, -(index - 1))
+		table.insert(slices, slice)
+	end
+	body.Visible = false
+	holder.Parent = root
+
+	local random = Random.new()
+	local started = os.clock()
+	task.spawn(function()
+		while holder.Parent and os.clock() - started < duration do
+			-- 0 at the start and the end, 1 halfway: how badly it's glitching.
+			local strength = math.sin(math.min((os.clock() - started) / duration, 1) * math.pi)
+			for index, slice in slices do
+				local shift = if random:NextNumber() < 0.6
+					then random:NextNumber(-1, 1) * GLITCH_SHIFT * strength
+					else 0
+				slice.Position = UDim2.fromScale(shift, (index - 1) / GLITCH_SLICES)
+				slice.Visible = random:NextNumber() > strength * GLITCH_VANISH
+			end
+			local split = GLITCH_SPLIT * (0.4 + strength)
+			red.Position = UDim2.fromScale(-split * random:NextNumber(0.5, 1), random:NextNumber(-0.03, 0.03))
+			cyan.Position = UDim2.fromScale(split * random:NextNumber(0.5, 1), random:NextNumber(-0.03, 0.03))
+			red.Visible = random:NextNumber() > 0.25
+			cyan.Visible = random:NextNumber() > 0.25
+			task.wait(GLITCH_STEP)
+		end
+		holder:Destroy()
+		body.Visible = true
+	end)
+end
+
 function FighterView.setStunned(view: FighterView, on: boolean, web: EffectArt?)
 	view.stunned = on and view.alive
 	local current = view.web

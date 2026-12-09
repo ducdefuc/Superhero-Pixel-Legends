@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
@@ -20,6 +21,9 @@ type WaveRewards = PlayerDataTypes.WaveRewards
 type Profile = ProfileStore.Profile<SaveData>
 
 local store = ProfileStore.New(PlayerDataConfig.STORE_NAME, Progress.template())
+-- Studio playtests get a throwaway save that owns every hero (PlayerDataConfig.STUDIO_TEST_SAVE):
+-- ProfileStore's mock store, which lives in the server's memory and never reaches the DataStore.
+local testSave = RunService:IsStudio() and PlayerDataConfig.STUDIO_TEST_SAVE
 local profiles: { [Player]: Profile } = {}
 -- Players whose save is being loaded, so it's only loaded once.
 local loading: { [Player]: boolean } = {}
@@ -43,12 +47,14 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	loading[player] = true
-	local profile = store:StartSessionAsync(keyFor(player), {
-		-- Stop trying if they leave while it loads.
-		Cancel = function()
-			return player.Parent ~= Players
-		end,
-	})
+	local profile = if testSave
+		then store.Mock:StartSessionAsync(keyFor(player))
+		else store:StartSessionAsync(keyFor(player), {
+			-- Stop trying if they leave while it loads.
+			Cancel = function()
+				return player.Parent ~= Players
+			end,
+		})
 	loading[player] = nil
 	if profile == nil then
 		-- They left, or the save couldn't be loaded (Roblox's data service is down, or the save is
@@ -62,6 +68,12 @@ local function onPlayerAdded(player: Player)
 	-- Saves made before a field existed get it now.
 	profile:Reconcile()
 	Progress.normalize(profile.Data)
+	if testSave then
+		Progress.giveAllHeroes(profile.Data)
+		warn(
+			`[dev] {player.Name} is on Studio's test save: every hero owned, nothing is kept after the playtest (PlayerDataConfig.STUDIO_TEST_SAVE)`
+		)
+	end
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
 		-- Ends while they're still here only if their save was opened on another server.
