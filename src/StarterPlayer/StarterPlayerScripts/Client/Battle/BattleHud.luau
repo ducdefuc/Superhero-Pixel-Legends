@@ -1,8 +1,13 @@
 --!strict
--- Everything on the battle screen that isn't the fight itself: the wave panel with the boss
--- countdown (top middle), the boss's HP bar under it, and the bar along the bottom with the four
--- hero cards (level, HP, energy, READY: tap to fire the ultimate), the AUTO button and the speed
--- button.
+-- The Comic-Tech Arcade Battle HUD:
+-- - Top-center: Wave Command Banner (WAVE n + telemetry strip with BEST, BOSS IN n, and Team Power)
+--   with tactile PAUSE / SPEED / AUTO arcade buttons underneath, and the crimson Boss HP bar below.
+-- - Left rail: PLAY (opens Mission Select menu) and HEROES (opens Heroes Roster menu, with smart
+--   level-up notification pip).
+-- - Bottom row: Four floating rarity-framed Hero Cards with animated Hero-Color Ultimate Overcharge
+--   VFX (rotating energy border current, outer power halo, rising pixel sparks, diagonal card sheen,
+--   and tilted ULT! comic badge — no flat white box!) plus the animated Cosmic Portal SUMMON vault
+--   (pixel-art vortex backdrop, orbiting sparks, live gem-charge meter, and red xN! pull burst).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -11,315 +16,1159 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
-local BattleLayout = require(script.Parent.BattleLayout)
+local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type FighterInfo = BattleTypes.FighterInfo
+type PlayerView = PlayerDataTypes.PlayerView
 
-local PANEL_COLOR = Color3.fromRGB(52, 30, 90)
-local BAR_COLOR = Color3.fromRGB(28, 18, 50)
-local CARD_COLOR = Color3.fromRGB(40, 28, 70)
-local CARD_DOWN_COLOR = Color3.fromRGB(45, 42, 52)
-local TRACK_COLOR = Color3.fromRGB(16, 10, 28)
-local GOLD = Color3.fromRGB(240, 196, 70)
-local HP_COLOR = Color3.fromRGB(80, 220, 100)
-local BOSS_HP_COLOR = Color3.fromRGB(230, 70, 70)
-local ENERGY_COLOR = Color3.fromRGB(80, 180, 255)
-local BOSS_WARNING_COLOR = Color3.fromRGB(255, 120, 90)
-local DOWN_ICON_COLOR = Color3.fromRGB(90, 90, 100)
-local OFF_COLOR = Color3.fromRGB(150, 140, 170)
+local COLORS = SuperheroTheme.COLORS
+local PALETTES = SuperheroTheme.PALETTES
 
--- Card bar layout, in canvas fractions.
-local CARD_WIDTH = 0.17
-local CARD_GAP = 0.012
-local CARD_LEFT = 0.015
-local CARD_HEIGHT_SHARE = 0.84
--- READY pulses this many times a second.
-local READY_PULSE = 2.5
+-- Bottom row layout in 16:9 canvas fractions (4 floating hero cards + bottom-right SUMMON vault,
+-- sized strictly inside the bottom dock below y = 0.833 so nothing overlaps fighters on the walkway).
+local CARD_LEFT = 0.018
+local CARD_WIDTH = 0.188
+local CARD_GAP = 0.010
+local CARD_Y = 0.850
+local CARD_READY_Y = 0.845
+local CARD_HEIGHT = 0.136
+
+local READY_PULSE_HZ = 2.2
+local MAX_STARS = 6
+local PORTRAIT_SPARKS = 4
+local SUMMON_SPARKS = 6
 
 export type Callbacks = {
-	-- The player tapped a charged hero's card.
 	onUltimate: (fighterId: number) -> (),
 	onAuto: () -> (),
 	onSpeed: () -> (),
+	onPause: () -> (),
+	onPlay: () -> (),
+	onHeroes: () -> (),
+	onSummon: () -> (),
 }
 
 type Card = {
+	slot: number,
 	fighterId: number,
-	button: TextButton,
-	stroke: UIStroke,
+	defId: string,
+	root: TextButton,
+	auraOuter: Frame,
+	auraInner: Frame,
+	rim: Frame,
+	rimGradient: UIGradient,
+	rimStroke: UIStroke,
+	plate: Frame,
+	plateGradient: UIGradient,
+	chargeSweep: Frame,
+	portraitGlow: Frame,
+	portraitSparks: { Frame },
 	icon: ImageLabel,
-	hpFill: Frame,
-	energyFill: Frame,
-	ready: TextLabel,
-	color: Color3,
+	koBadge: TextLabel,
+	gradeBadge: TextLabel,
+	ultBadge: Frame,
+	ultBadgeLabel: TextLabel,
+	ultBadgeScale: UIScale,
+	nameLabel: TextLabel,
+	roleIcon: ImageLabel,
+	stars: { ImageLabel },
+	levelLabel: TextLabel,
+	hpMeter: SuperheroTheme.Meter,
+	energyMeter: SuperheroTheme.Meter,
+	energySweep: Frame,
+	readyScale: UIScale,
+	rarityColor: Color3,
+	heroColor: Color3,
 	hp: number,
 	maxHp: number,
 	energy: number,
 	alive: boolean,
-	-- Tapped while charged: shows GO! until the ultimate fires.
 	requested: boolean,
+	wasCharged: boolean,
+	baseX: number,
+}
+
+type SummonCard = {
+	root: TextButton,
+	holder: Frame,
+	galaxy: ImageLabel,
+	galaxyScale: UIScale,
+	sparks: { Frame },
+	orb: ImageLabel,
+	orbShadow: ImageLabel,
+	orbScale: UIScale,
+	titleLabel: TextLabel,
+	titleScale: UIScale,
+	pullBadge: Frame,
+	pullBadgeLabel: TextLabel,
+	pullBadgeScale: UIScale,
+	affordable: boolean,
 }
 
 export type Hud = {
 	callbacks: Callbacks,
+	-- Top-center wave command panel
+	wavePanel: SuperheroTheme.Panel,
 	waveLabel: TextLabel,
-	bossLine: TextLabel,
-	bossPanel: Frame,
+	bestLabel: TextLabel,
 	bossIcon: ImageLabel,
+	bossLine: TextLabel,
+	powerLabel: TextLabel,
+	isBossWave: boolean,
+	-- Control buttons beneath wave panel
+	pauseButton: SuperheroTheme.ArcadeButton,
+	speedButton: SuperheroTheme.ArcadeButton,
+	autoButton: SuperheroTheme.ArcadeButton,
+	autoLed: Frame,
+	pausedBanner: Frame,
+	-- Boss HP bar
+	bossPanel: SuperheroTheme.Panel,
+	bossPortrait: ImageLabel,
 	bossName: TextLabel,
-	bossFill: Frame,
+	bossHpText: TextLabel,
+	bossMeter: SuperheroTheme.Meter,
 	bossId: number?,
-	bar: Frame,
+	-- Left navigation rail
+	playTile: SuperheroTheme.SidebarTile,
+	heroesTile: SuperheroTheme.SidebarTile,
+	-- Bottom floating cards + Summon vault
 	cards: { Card },
-	autoButton: TextButton,
-	speedButton: TextButton,
+	summonCard: SummonCard,
+	-- Cached state
+	paused: boolean,
+	grades: { [string]: number },
 }
 
 local BattleHud = {}
 
-local function frame(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
-	local made = Instance.new("Frame")
-	made.Name = name
-	made.BackgroundColor3 = color
-	made.BorderSizePixel = 0
-	made.Position = position
-	made.Size = size
-	made.Parent = parent
-	return made
+local function buildWavePanel(
+	hudLayer: Frame
+): (SuperheroTheme.Panel, TextLabel, TextLabel, ImageLabel, TextLabel, TextLabel)
+	local panel = SuperheroTheme.panel({
+		name = "WavePanel",
+		position = UDim2.fromScale(0.5, 0.014),
+		size = UDim2.fromScale(0.308, 0.118),
+		anchor = Vector2.new(0.5, 0),
+		parent = hudLayer,
+		rimLight = COLORS.GoldLight,
+		rimMid = COLORS.Gold,
+		rimDeep = COLORS.GoldDeep,
+		rivets = true,
+		halftone = true,
+		zIndex = 3,
+	})
+
+	local waveLabel = SuperheroTheme.text(
+		"WaveLabel",
+		"WAVE 1",
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.06),
+		UDim2.fromScale(0.88, 0.50),
+		panel.body,
+		{ align = Enum.TextXAlignment.Center, strokeThickness = 2.5, zIndex = 5 }
+	)
+	local waveGrad = Instance.new("UIGradient")
+	waveGrad.Color = ColorSequence.new(COLORS.White, COLORS.GoldLight)
+	waveGrad.Rotation = 90
+	waveGrad.Parent = waveLabel
+
+	local divider = Instance.new("Frame")
+	divider.Name = "Divider"
+	divider.BackgroundColor3 = COLORS.Steel
+	divider.BackgroundTransparency = 0.35
+	divider.BorderSizePixel = 0
+	divider.Position = UDim2.fromScale(0.04, 0.60)
+	divider.Size = UDim2.new(0.92, 0, 0, 1)
+	divider.ZIndex = 5
+	divider.Parent = panel.body
+
+	local tray = Instance.new("Frame")
+	tray.Name = "Telemetry"
+	tray.BackgroundColor3 = COLORS.Inset
+	tray.BackgroundTransparency = 0.25
+	tray.BorderSizePixel = 0
+	tray.Position = UDim2.fromScale(0.02, 0.63)
+	tray.Size = UDim2.fromScale(0.96, 0.32)
+	tray.ZIndex = 4
+	tray.Parent = panel.body
+	SuperheroTheme.corner(tray, 2)
+
+	local bestLabel = SuperheroTheme.text(
+		"Best",
+		"BEST --",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.05, 0.12),
+		UDim2.fromScale(0.26, 0.76),
+		tray,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 5 }
+	)
+
+	local bossGroup = Instance.new("Frame")
+	bossGroup.Name = "BossGroup"
+	bossGroup.BackgroundTransparency = 1
+	bossGroup.Position = UDim2.fromScale(0.32, 0.06)
+	bossGroup.Size = UDim2.fromScale(0.37, 0.88)
+	bossGroup.ZIndex = 5
+	bossGroup.Parent = tray
+
+	local bossIcon = SuperheroTheme.icon(
+		"BossIcon",
+		UiIcons.Boss,
+		UDim2.fromScale(0.0, 0.5),
+		UDim2.fromScale(0.22, 0.86),
+		bossGroup,
+		true
+	)
+	bossIcon.AnchorPoint = Vector2.new(0, 0.5)
+	bossIcon.ZIndex = 5
+
+	local bossLine = SuperheroTheme.text(
+		"BossLine",
+		"BOSS IN 9",
+		COLORS.AmberLight,
+		UDim2.fromScale(0.21, 0.08),
+		UDim2.fromScale(0.79, 0.84),
+		bossGroup,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 5 }
+	)
+
+	local powerGroup = Instance.new("Frame")
+	powerGroup.Name = "PowerGroup"
+	powerGroup.BackgroundTransparency = 1
+	powerGroup.Position = UDim2.fromScale(0.71, 0.06)
+	powerGroup.Size = UDim2.fromScale(0.27, 0.88)
+	powerGroup.ZIndex = 5
+	powerGroup.Parent = tray
+
+	local powerIcon = SuperheroTheme.icon(
+		"PowerIcon",
+		UiIcons.Power,
+		UDim2.fromScale(0.04, 0.5),
+		UDim2.fromScale(0.26, 0.9),
+		powerGroup,
+		true
+	)
+	powerIcon.AnchorPoint = Vector2.new(0, 0.5)
+	powerIcon.ZIndex = 5
+
+	local powerLabel = SuperheroTheme.text(
+		"Power",
+		"--",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.32, 0.08),
+		UDim2.fromScale(0.66, 0.84),
+		powerGroup,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 5 }
+	)
+
+	return panel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel
 end
 
-local function label(name: string, text: string, color: Color3, parent: Instance): TextLabel
-	local made = Instance.new("TextLabel")
-	made.Name = name
-	made.BackgroundTransparency = 1
-	made.Font = Enum.Font.Arcade
-	made.Text = text
-	made.TextScaled = true
-	made.TextColor3 = color
-	made.TextStrokeColor3 = Color3.new(0, 0, 0)
-	made.TextStrokeTransparency = 0
-	made.Parent = parent
-	return made
+local function buildControlStrip(hudLayer: Frame): (
+	SuperheroTheme.ArcadeButton,
+	SuperheroTheme.ArcadeButton,
+	SuperheroTheme.ArcadeButton,
+	Frame
+)
+	local strip = Instance.new("Frame")
+	strip.Name = "ControlStrip"
+	strip.BackgroundTransparency = 1
+	strip.AnchorPoint = Vector2.new(0.5, 0)
+	strip.Position = UDim2.fromScale(0.5, 0.143)
+	strip.Size = UDim2.fromScale(0.376, 0.056)
+	strip.ZIndex = 4
+	strip.Parent = hudLayer
+
+	local pauseButton = SuperheroTheme.arcadeButton({
+		name = "PauseButton",
+		text = "PAUSE",
+		position = UDim2.fromScale(0.0, 0),
+		size = UDim2.fromScale(0.318, 1),
+		parent = strip,
+		palette = PALETTES.PauseIdle,
+		icon = UiIcons.Pause,
+		zIndex = 4,
+	})
+
+	local speedButton = SuperheroTheme.arcadeButton({
+		name = "SpeedButton",
+		text = "1x",
+		position = UDim2.fromScale(0.341, 0),
+		size = UDim2.fromScale(0.318, 1),
+		parent = strip,
+		palette = PALETTES.SpeedNormal,
+		icon = UiIcons.Speed,
+		zIndex = 4,
+	})
+
+	local autoButton = SuperheroTheme.arcadeButton({
+		name = "AutoButton",
+		text = "AUTO",
+		position = UDim2.fromScale(0.682, 0),
+		size = UDim2.fromScale(0.318, 1),
+		parent = strip,
+		palette = PALETTES.AutoOff,
+		zIndex = 4,
+	})
+	autoButton.label.Position = UDim2.fromScale(0.24, 0.12)
+	autoButton.label.Size = UDim2.fromScale(0.68, 0.64)
+
+	local autoLed = Instance.new("Frame")
+	autoLed.Name = "Led"
+	autoLed.AnchorPoint = Vector2.new(0.5, 0.5)
+	autoLed.Position = UDim2.fromScale(0.15, 0.44)
+	autoLed.Size = UDim2.fromOffset(10, 10)
+	autoLed.BackgroundColor3 = COLORS.SlateDeep
+	autoLed.BorderSizePixel = 0
+	autoLed.ZIndex = 6
+	autoLed.Parent = autoButton.face
+	SuperheroTheme.corner(autoLed, 5)
+	SuperheroTheme.stroke(autoLed, COLORS.Ink, 1.5)
+
+	return pauseButton, speedButton, autoButton, autoLed
 end
 
-local function stroke(parent: Instance, color: Color3, thickness: number): UIStroke
-	local made = Instance.new("UIStroke")
-	made.Color = color
-	made.Thickness = thickness
-	made.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	made.Parent = parent
-	return made
+local function buildPausedBanner(hudLayer: Frame, onResume: () -> ()): Frame
+	local banner = Instance.new("Frame")
+	banner.Name = "PausedBanner"
+	banner.BackgroundTransparency = 1
+	banner.AnchorPoint = Vector2.new(0.5, 0.5)
+	banner.Position = UDim2.fromScale(0.5, 0.37)
+	banner.Size = UDim2.fromScale(0.26, 0.088)
+	banner.Visible = false
+	banner.ZIndex = 7
+	banner.Parent = hudLayer
+
+	local panel = SuperheroTheme.panel({
+		name = "Panel",
+		position = UDim2.fromScale(0, 0),
+		size = UDim2.fromScale(1, 1),
+		parent = banner,
+		rimLight = COLORS.AmberLight,
+		rimMid = COLORS.Amber,
+		rimDeep = COLORS.AmberDeep,
+		rivets = true,
+		zIndex = 7,
+	})
+
+	local click = Instance.new("TextButton")
+	click.Name = "ResumeClick"
+	click.Text = ""
+	click.BackgroundTransparency = 1
+	click.Size = UDim2.fromScale(1, 1)
+	click.ZIndex = 9
+	click.Parent = panel.body
+	click.Activated:Connect(onResume)
+
+	SuperheroTheme.text(
+		"Title",
+		"PAUSED",
+		COLORS.AmberLight,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.54),
+		panel.body,
+		{ strokeThickness = 2.2, zIndex = 8 }
+	)
+	SuperheroTheme.text(
+		"Sub",
+		"TAP TO RESUME",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.06, 0.62),
+		UDim2.fromScale(0.88, 0.30),
+		panel.body,
+		{ strokeThickness = 1.4, zIndex = 8 }
+	)
+
+	return banner
 end
 
-local function corner(parent: Instance, radius: number)
-	local made = Instance.new("UICorner")
-	made.CornerRadius = UDim.new(radius, 0)
-	made.Parent = parent
+local function buildBossBar(
+	hudLayer: Frame
+): (SuperheroTheme.Panel, ImageLabel, TextLabel, TextLabel, SuperheroTheme.Meter)
+	local panel = SuperheroTheme.panel({
+		name = "BossBar",
+		position = UDim2.fromScale(0.5, 0.214),
+		size = UDim2.fromScale(0.43, 0.072),
+		anchor = Vector2.new(0.5, 0),
+		parent = hudLayer,
+		rimLight = COLORS.CrimsonLight,
+		rimMid = COLORS.Crimson,
+		rimDeep = COLORS.CrimsonDeep,
+		rivets = true,
+		zIndex = 4,
+	})
+	panel.root.Visible = false
+
+	local portraitWell = Instance.new("Frame")
+	portraitWell.Name = "PortraitWell"
+	portraitWell.BackgroundColor3 = COLORS.Inset
+	portraitWell.BorderSizePixel = 0
+	portraitWell.AnchorPoint = Vector2.new(0, 0.5)
+	portraitWell.Position = UDim2.fromScale(0.015, 0.5)
+	portraitWell.Size = UDim2.fromScale(0.11, 0.84)
+	portraitWell.ZIndex = 5
+	portraitWell.Parent = panel.body
+	SuperheroTheme.corner(portraitWell, 2)
+	SuperheroTheme.stroke(portraitWell, COLORS.Crimson, 1.5)
+	local wellAspect = Instance.new("UIAspectRatioConstraint")
+	wellAspect.AspectRatio = 1
+	wellAspect.Parent = portraitWell
+
+	local portrait =
+		SuperheroTheme.icon("Icon", "", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.92, 0.92), portraitWell, true)
+	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
+	portrait.ZIndex = 6
+
+	local bossTag = SuperheroTheme.text(
+		"Tag",
+		"BOSS",
+		COLORS.White,
+		UDim2.fromScale(0.125, 0.10),
+		UDim2.fromScale(0.11, 0.34),
+		panel.body,
+		{ strokeThickness = 1.4, zIndex = 6 }
+	)
+	bossTag.BackgroundTransparency = 0
+	bossTag.BackgroundColor3 = COLORS.Crimson
+	SuperheroTheme.corner(bossTag, 2)
+	SuperheroTheme.stroke(bossTag, COLORS.Ink, 1.5)
+
+	local nameLabel = SuperheroTheme.text(
+		"BossName",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.248, 0.08),
+		UDim2.fromScale(0.42, 0.38),
+		panel.body,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 6 }
+	)
+
+	local hpText = SuperheroTheme.text(
+		"BossHpText",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.68, 0.10),
+		UDim2.fromScale(0.295, 0.34),
+		panel.body,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = 6 }
+	)
+
+	local hpMeter = SuperheroTheme.meter({
+		name = "Hp",
+		position = UDim2.fromScale(0.125, 0.52),
+		size = UDim2.fromScale(0.85, 0.36),
+		parent = panel.body,
+		fillLight = COLORS.CrimsonLight,
+		fillMain = COLORS.Crimson,
+		zIndex = 5,
+	})
+
+	return panel, portrait, nameLabel, hpText, hpMeter
 end
 
--- A bar (track plus fill) inside parent; returns the fill.
-local function meter(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
-	local track = frame(name, TRACK_COLOR, position, size, parent)
-	stroke(track, Color3.new(0, 0, 0), 1)
-	return frame("Fill", color, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), track)
+local function buildLeftRail(hudLayer: Frame): (SuperheroTheme.SidebarTile, SuperheroTheme.SidebarTile)
+	local playTile = SuperheroTheme.sidebarTile({
+		name = "PlayTile",
+		text = "PLAY",
+		icon = UiIcons.Play,
+		position = UDim2.fromScale(0.012, 0.138),
+		size = UDim2.fromScale(0.068, 0.128),
+		parent = hudLayer,
+		palette = PALETTES.PlayTile,
+		zIndex = 4,
+	})
+	playTile.setActive(true)
+
+	local heroesTile = SuperheroTheme.sidebarTile({
+		name = "HeroesTile",
+		text = "HEROES",
+		icon = UiIcons.Heroes,
+		position = UDim2.fromScale(0.012, 0.282),
+		size = UDim2.fromScale(0.068, 0.128),
+		parent = hudLayer,
+		palette = PALETTES.HeroesTile,
+		zIndex = 4,
+	})
+
+	return playTile, heroesTile
 end
 
-local function button(name: string, text: string, position: UDim2, size: UDim2, parent: Instance): TextButton
-	local made = Instance.new("TextButton")
-	made.Name = name
-	made.AutoButtonColor = true
-	made.BackgroundColor3 = CARD_COLOR
-	made.BorderSizePixel = 0
-	made.Position = position
-	made.Size = size
-	made.Font = Enum.Font.Arcade
-	made.Text = text
-	made.TextScaled = true
-	made.TextColor3 = OFF_COLOR
-	made.Parent = parent
-	corner(made, 0.15)
-	stroke(made, GOLD, 3)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0.2, 0)
-	padding.PaddingBottom = UDim.new(0.2, 0)
-	padding.PaddingLeft = UDim.new(0.1, 0)
-	padding.PaddingRight = UDim.new(0.1, 0)
-	padding.Parent = made
-	return made
+-- Fires a brief bright comic flash across a card when the player triggers its ultimate.
+local function flashCard(plate: Frame, heroColor: Color3)
+	local flash = Instance.new("Frame")
+	flash.Name = "TriggerFlash"
+	flash.BackgroundColor3 = heroColor:Lerp(COLORS.White, 0.6)
+	flash.BackgroundTransparency = 0.12
+	flash.BorderSizePixel = 0
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.ZIndex = 12
+	flash.Parent = plate
+	TweenService:Create(flash, TweenInfo.new(0.28, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+	task.delay(0.3, flash.Destroy, flash)
 end
 
-local function buildWavePanel(hud: Frame): (TextLabel, TextLabel)
-	local panel = frame("WavePanel", PANEL_COLOR, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.2, 0.075), hud)
-	panel.AnchorPoint = Vector2.new(0.5, 0)
-	stroke(panel, GOLD, 3)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0.15, 0)
-	padding.PaddingBottom = UDim.new(0.15, 0)
-	padding.Parent = panel
-	local waveLabel = label("WaveLabel", "WAVE", GOLD, panel)
-	waveLabel.Size = UDim2.fromScale(1, 1)
-	waveLabel.TextStrokeTransparency = 1
+local function buildCard(slot: number, hudLayer: Frame): Card
+	local baseX = CARD_LEFT + (slot - 1) * (CARD_WIDTH + CARD_GAP)
 
-	local bossLine = label("BossLine", "", BOSS_WARNING_COLOR, hud)
-	bossLine.AnchorPoint = Vector2.new(0.5, 0)
-	bossLine.Position = UDim2.fromScale(0.5, 0.115)
-	bossLine.Size = UDim2.fromScale(0.2, 0.032)
-	return waveLabel, bossLine
-end
+	local root = Instance.new("TextButton")
+	root.Name = `HeroCard{slot}`
+	root.Text = ""
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 1
+	root.Position = UDim2.fromScale(baseX, CARD_Y)
+	root.Size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT)
+	root.Visible = false
+	root.ZIndex = 4
+	root.Parent = hudLayer
 
-local function buildBossBar(hud: Frame): (Frame, ImageLabel, TextLabel, Frame)
-	local panel = frame("BossBar", PANEL_COLOR, UDim2.fromScale(0.5, 0.16), UDim2.fromScale(0.44, 0.07), hud)
-	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Visible = false
-	stroke(panel, GOLD, 3)
+	-- Layered hero-color energy aura behind the card (ignites when ultimate is charged!)
+	local auraOuter = Instance.new("Frame")
+	auraOuter.Name = "AuraOuter"
+	auraOuter.AnchorPoint = Vector2.new(0.5, 0.5)
+	auraOuter.Position = UDim2.fromScale(0.5, 0.5)
+	auraOuter.Size = UDim2.new(1, 12, 1, 12)
+	auraOuter.BackgroundColor3 = COLORS.Gold
+	auraOuter.BackgroundTransparency = 0.72
+	auraOuter.BorderSizePixel = 0
+	auraOuter.Visible = false
+	auraOuter.ZIndex = 0
+	auraOuter.Parent = root
+	SuperheroTheme.corner(auraOuter, 8)
 
-	local icon = Instance.new("ImageLabel")
-	icon.Name = "Icon"
-	icon.BackgroundTransparency = 1
-	icon.ResampleMode = Enum.ResamplerMode.Pixelated
-	icon.ScaleType = Enum.ScaleType.Fit
-	icon.AnchorPoint = Vector2.new(0, 0.5)
-	icon.Position = UDim2.fromScale(0.01, 0.5)
-	icon.Size = UDim2.fromScale(0.12, 1.4)
+	local auraInner = Instance.new("Frame")
+	auraInner.Name = "AuraInner"
+	auraInner.AnchorPoint = Vector2.new(0.5, 0.5)
+	auraInner.Position = UDim2.fromScale(0.5, 0.5)
+	auraInner.Size = UDim2.new(1, 6, 1, 6)
+	auraInner.BackgroundColor3 = COLORS.GoldLight
+	auraInner.BackgroundTransparency = 0.52
+	auraInner.BorderSizePixel = 0
+	auraInner.Visible = false
+	auraInner.ZIndex = 0
+	auraInner.Parent = root
+	SuperheroTheme.corner(auraInner, 6)
+
+	-- Hard comic drop shadow
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.BackgroundColor3 = COLORS.Ink
+	shadow.BackgroundTransparency = 0.28
+	shadow.BorderSizePixel = 0
+	shadow.Position = UDim2.fromOffset(3, 4)
+	shadow.Size = UDim2.fromScale(1, 1)
+	shadow.ZIndex = 1
+	shadow.Parent = root
+	SuperheroTheme.corner(shadow, 4)
+
+	-- Outer rarity/overcharge metallic bezel rim (ink outline NEVER turns into an ugly white box!)
+	local rim = Instance.new("Frame")
+	rim.Name = "Rim"
+	rim.BackgroundColor3 = COLORS.White
+	rim.BorderSizePixel = 0
+	rim.Size = UDim2.fromScale(1, 1)
+	rim.ZIndex = 2
+	rim.Parent = root
+	SuperheroTheme.corner(rim, 4)
+	local rimGradient = SuperheroTheme.triGradient(rim, COLORS.SteelLight, COLORS.Steel, COLORS.SteelDeep)
+	local rimStroke = SuperheroTheme.stroke(rim, COLORS.Ink, 2.5)
+
+	-- Inner hero-navy plate
+	local plate = Instance.new("Frame")
+	plate.Name = "Plate"
+	plate.BackgroundColor3 = COLORS.White
+	plate.BorderSizePixel = 0
+	plate.Position = UDim2.fromOffset(4, 4)
+	plate.Size = UDim2.new(1, -8, 1, -8)
+	plate.ClipsDescendants = true
+	plate.ZIndex = 3
+	plate.Parent = rim
+	SuperheroTheme.corner(plate, 3)
+	local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.PlateBottom, 90)
+	SuperheroTheme.stroke(plate, COLORS.Ink, 1.5)
+
+	local gleam = Instance.new("Frame")
+	gleam.Name = "Gleam"
+	gleam.BackgroundColor3 = COLORS.White
+	gleam.BackgroundTransparency = 0.84
+	gleam.BorderSizePixel = 0
+	gleam.Size = UDim2.new(1, 0, 0, 2)
+	gleam.ZIndex = 4
+	gleam.Parent = plate
+
+	-- Sweeping diagonal energy glint across the entire card when ultimate is READY
+	local chargeSweep = Instance.new("Frame")
+	chargeSweep.Name = "ChargeSweep"
+	chargeSweep.AnchorPoint = Vector2.new(0.5, 0.5)
+	chargeSweep.Position = UDim2.fromScale(-0.3, 0.5)
+	chargeSweep.Size = UDim2.fromScale(0.24, 2.2)
+	chargeSweep.Rotation = 24
+	chargeSweep.BackgroundColor3 = COLORS.GoldLight
+	chargeSweep.BackgroundTransparency = 0.80
+	chargeSweep.BorderSizePixel = 0
+	chargeSweep.Visible = false
+	chargeSweep.ZIndex = 4
+	chargeSweep.Parent = plate
+
+	-- Left portrait well (square framed inset with hero glow + rising pixel energy sparks)
+	local portraitWell = Instance.new("Frame")
+	portraitWell.Name = "PortraitWell"
+	portraitWell.BackgroundColor3 = COLORS.Inset
+	portraitWell.BorderSizePixel = 0
+	portraitWell.AnchorPoint = Vector2.new(0, 0.5)
+	portraitWell.Position = UDim2.fromScale(0.032, 0.5)
+	portraitWell.Size = UDim2.fromScale(0.32, 0.84)
+	portraitWell.ClipsDescendants = true
+	portraitWell.ZIndex = 5
+	portraitWell.Parent = plate
+	SuperheroTheme.corner(portraitWell, 3)
+	SuperheroTheme.stroke(portraitWell, COLORS.Ink, 2)
+	local square = Instance.new("UIAspectRatioConstraint")
+	square.AspectRatio = 1
+	square.Parent = portraitWell
+
+	local portraitGlow = Instance.new("Frame")
+	portraitGlow.Name = "Glow"
+	portraitGlow.BackgroundColor3 = COLORS.Steel
+	portraitGlow.BackgroundTransparency = 0.65
+	portraitGlow.BorderSizePixel = 0
+	portraitGlow.Size = UDim2.fromScale(1, 1)
+	portraitGlow.ZIndex = 1
+	portraitGlow.Parent = portraitWell
+	local glowGrad = Instance.new("UIGradient")
+	glowGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.85),
+		NumberSequenceKeypoint.new(1, 0.12),
+	})
+	glowGrad.Rotation = 90
+	glowGrad.Parent = portraitGlow
+
+	local icon =
+		SuperheroTheme.icon("Icon", "", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.94, 0.94), portraitWell, true)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.ZIndex = 2
-	icon.Parent = panel
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.AspectRatio = 1
-	square.Parent = icon
 
-	local name = label("BossName", "", Color3.new(1, 1, 1), panel)
-	name.Position = UDim2.fromScale(0.15, 0.06)
-	name.Size = UDim2.fromScale(0.5, 0.4)
-	name.TextXAlignment = Enum.TextXAlignment.Left
+	-- Rising 16-bit pixel sparks inside portrait well when ultimate is charged!
+	local portraitSparks: { Frame } = {}
+	for idx = 1, PORTRAIT_SPARKS do
+		local spark = Instance.new("Frame")
+		spark.Name = `Spark{idx}`
+		spark.AnchorPoint = Vector2.new(0.5, 0.5)
+		local sz = if idx % 2 == 0 then 3 else 4
+		spark.Size = UDim2.fromOffset(sz, sz)
+		spark.BackgroundColor3 = if idx % 2 == 0 then COLORS.GoldLight else COLORS.White
+		spark.BorderSizePixel = 0
+		spark.Visible = false
+		spark.ZIndex = 3
+		spark.Parent = portraitWell
+		table.insert(portraitSparks, spark)
+	end
 
-	local fill = meter("Hp", BOSS_HP_COLOR, UDim2.fromScale(0.15, 0.52), UDim2.fromScale(0.82, 0.34), panel)
-	return panel, icon, name, fill
-end
+	local gradeBadge = SuperheroTheme.text(
+		"Grade",
+		"",
+		COLORS.Ink,
+		UDim2.fromScale(0.04, 0.04),
+		UDim2.fromScale(0.42, 0.25),
+		portraitWell,
+		{ strokeThickness = 0, zIndex = 4 }
+	)
+	gradeBadge.BackgroundTransparency = 0
+	gradeBadge.BackgroundColor3 = COLORS.Gold
+	gradeBadge.Visible = false
+	SuperheroTheme.corner(gradeBadge, 2)
+	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.2)
 
-local function buildCard(slot: number, bar: Frame): Card
-	local x = CARD_LEFT + (slot - 1) * (CARD_WIDTH + CARD_GAP)
-	local cardButton = Instance.new("TextButton")
-	cardButton.Name = `Card{slot}`
-	cardButton.Text = ""
-	cardButton.AutoButtonColor = false
-	cardButton.AnchorPoint = Vector2.new(0, 0.5)
-	cardButton.Position = UDim2.fromScale(x, 0.5)
-	cardButton.Size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT_SHARE)
-	cardButton.BackgroundColor3 = CARD_COLOR
-	cardButton.BorderSizePixel = 0
-	cardButton.Visible = false
-	cardButton.Parent = bar
-	corner(cardButton, 0.1)
-	local edge = stroke(cardButton, OFF_COLOR, 3)
+	local koBadge = SuperheroTheme.text(
+		"KO",
+		"K.O.",
+		COLORS.CrimsonLight,
+		UDim2.fromScale(0.5, 0.52),
+		UDim2.fromScale(0.84, 0.36),
+		portraitWell,
+		{ strokeThickness = 2, zIndex = 5 }
+	)
+	koBadge.AnchorPoint = Vector2.new(0.5, 0.5)
+	koBadge.Rotation = -10
+	koBadge.Visible = false
 
-	local icon = Instance.new("ImageLabel")
-	icon.Name = "Icon"
-	icon.BackgroundTransparency = 1
-	icon.ResampleMode = Enum.ResamplerMode.Pixelated
-	icon.ScaleType = Enum.ScaleType.Fit
-	icon.AnchorPoint = Vector2.new(0, 0.5)
-	icon.Position = UDim2.fromScale(0.03, 0.5)
-	icon.Size = UDim2.fromScale(0.42, 0.86)
-	icon.Parent = cardButton
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.AspectRatio = 1
-	square.Parent = icon
+	-- Floating tilted comic action burst tag ("ULT!") perched on the top-right rim
+	-- so it never covers hero names and stays clear of fighters' feet on the walkway
+	local ultBadge = Instance.new("Frame")
+	ultBadge.Name = "UltBadge"
+	ultBadge.AnchorPoint = Vector2.new(1, 1)
+	ultBadge.Position = UDim2.fromScale(0.99, 0.05)
+	ultBadge.Size = UDim2.fromScale(0.29, 0.21)
+	ultBadge.Rotation = -5
+	ultBadge.BackgroundColor3 = COLORS.White
+	ultBadge.BorderSizePixel = 0
+	ultBadge.Visible = false
+	ultBadge.ZIndex = 10
+	ultBadge.Parent = root
+	SuperheroTheme.corner(ultBadge, 3)
+	SuperheroTheme.triGradient(ultBadge, COLORS.GoldLight, COLORS.Amber, COLORS.Crimson)
+	SuperheroTheme.stroke(ultBadge, COLORS.Ink, 2)
 
-	local level = label("Level", "", GOLD, cardButton)
-	level.Position = UDim2.fromScale(0.03, 0.7)
-	level.Size = UDim2.fromScale(0.42, 0.24)
-	level.ZIndex = 2
+	local ultBadgeScale = Instance.new("UIScale")
+	ultBadgeScale.Parent = ultBadge
 
-	local name = label("Name", "", Color3.new(1, 1, 1), cardButton)
-	name.Position = UDim2.fromScale(0.47, 0.08)
-	name.Size = UDim2.fromScale(0.5, 0.24)
-	name.TextXAlignment = Enum.TextXAlignment.Left
+	local bolt = SuperheroTheme.icon(
+		"Bolt",
+		UiIcons.Power,
+		UDim2.fromScale(0.06, 0.5),
+		UDim2.fromScale(0.28, 0.82),
+		ultBadge,
+		true
+	)
+	bolt.AnchorPoint = Vector2.new(0, 0.5)
+	bolt.ZIndex = 11
 
-	local hpFill = meter("Hp", HP_COLOR, UDim2.fromScale(0.47, 0.42), UDim2.fromScale(0.49, 0.15), cardButton)
-	local energyFill =
-		meter("Energy", ENERGY_COLOR, UDim2.fromScale(0.47, 0.67), UDim2.fromScale(0.49, 0.15), cardButton)
+	local ultBadgeLabel = SuperheroTheme.text(
+		"Text",
+		"ULT!",
+		COLORS.White,
+		UDim2.fromScale(0.32, 0.08),
+		UDim2.fromScale(0.64, 0.84),
+		ultBadge,
+		{ align = Enum.TextXAlignment.Center, strokeThickness = 1.8, zIndex = 11 }
+	)
 
-	local ready = label("Ready", "READY!", GOLD, cardButton)
-	ready.AnchorPoint = Vector2.new(0.5, 0.5)
-	ready.Position = UDim2.fromScale(0.715, 0.72)
-	ready.Size = UDim2.fromScale(0.54, 0.36)
-	ready.ZIndex = 3
-	ready.Visible = false
-	local pulse = Instance.new("UIScale")
-	pulse.Name = "Pulse"
-	pulse.Parent = ready
+	-- Right column info container
+	local info = Instance.new("Frame")
+	info.Name = "Info"
+	info.BackgroundTransparency = 1
+	info.Position = UDim2.fromScale(0.37, 0.05)
+	info.Size = UDim2.fromScale(0.598, 0.90)
+	info.ZIndex = 5
+	info.Parent = plate
+
+	local nameLabel = SuperheroTheme.text(
+		"Name",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0, 0.0),
+		UDim2.fromScale(1, 0.23),
+		info,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 5 }
+	)
+
+	local metaRow = Instance.new("Frame")
+	metaRow.Name = "Meta"
+	metaRow.BackgroundTransparency = 1
+	metaRow.Position = UDim2.fromScale(0, 0.24)
+	metaRow.Size = UDim2.fromScale(1, 0.21)
+	metaRow.ZIndex = 5
+	metaRow.Parent = info
+
+	local roleIcon = SuperheroTheme.icon(
+		"RoleIcon",
+		UiIcons.Roles.Tank,
+		UDim2.fromScale(0, 0.5),
+		UDim2.fromScale(0.14, 0.92),
+		metaRow,
+		true
+	)
+	roleIcon.AnchorPoint = Vector2.new(0, 0.5)
+	roleIcon.ZIndex = 5
+
+	local starsRow = Instance.new("Frame")
+	starsRow.Name = "Stars"
+	starsRow.BackgroundTransparency = 1
+	starsRow.Position = UDim2.fromScale(0.16, 0.08)
+	starsRow.Size = UDim2.fromScale(0.54, 0.84)
+	starsRow.ZIndex = 5
+	starsRow.Parent = metaRow
+
+	local starsLayout = Instance.new("UIListLayout")
+	starsLayout.FillDirection = Enum.FillDirection.Horizontal
+	starsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	starsLayout.Padding = UDim.new(0, 1)
+	starsLayout.Parent = starsRow
+
+	local stars: { ImageLabel } = {}
+	for idx = 1, MAX_STARS do
+		local star =
+			SuperheroTheme.icon(`Star{idx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.16, 0.95), starsRow, true)
+		star.Visible = false
+		star.ZIndex = 5
+		table.insert(stars, star)
+	end
+
+	local levelLabel = SuperheroTheme.text(
+		"Level",
+		"LV 1",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.70, 0.04),
+		UDim2.fromScale(0.30, 0.92),
+		metaRow,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.5, zIndex = 5 }
+	)
+
+	local hpMeter = SuperheroTheme.meter({
+		name = "Hp",
+		position = UDim2.fromScale(0, 0.49),
+		size = UDim2.fromScale(1, 0.22),
+		parent = info,
+		fillLight = COLORS.EmeraldLight,
+		fillMain = COLORS.Emerald,
+		text = "0 / 0",
+		zIndex = 5,
+	})
+
+	local energyMeter = SuperheroTheme.meter({
+		name = "Energy",
+		position = UDim2.fromScale(0, 0.75),
+		size = UDim2.fromScale(1, 0.23),
+		parent = info,
+		fillLight = COLORS.CyanLight,
+		fillMain = COLORS.Cyan,
+		text = "",
+		zIndex = 5,
+	})
+
+	-- Animated light sweep gliding left-to-right across the charged READY! energy bar
+	local energySweep = Instance.new("Frame")
+	energySweep.Name = "EnergySweep"
+	energySweep.AnchorPoint = Vector2.new(0.5, 0.5)
+	energySweep.Position = UDim2.fromScale(-0.2, 0.5)
+	energySweep.Size = UDim2.fromScale(0.26, 2.2)
+	energySweep.Rotation = 22
+	energySweep.BackgroundColor3 = COLORS.White
+	energySweep.BackgroundTransparency = 0.48
+	energySweep.BorderSizePixel = 0
+	energySweep.Visible = false
+	energySweep.ZIndex = 4
+	energySweep.Parent = energyMeter.track
+
+	local readyScale = Instance.new("UIScale")
+	readyScale.Name = "Pulse"
+	if energyMeter.label then
+		readyScale.Parent = energyMeter.label
+	end
 
 	return {
+		slot = slot,
 		fighterId = 0,
-		button = cardButton,
-		stroke = edge,
+		defId = "",
+		root = root,
+		auraOuter = auraOuter,
+		auraInner = auraInner,
+		rim = rim,
+		rimGradient = rimGradient,
+		rimStroke = rimStroke,
+		plate = plate,
+		plateGradient = plateGradient,
+		chargeSweep = chargeSweep,
+		portraitGlow = portraitGlow,
+		portraitSparks = portraitSparks,
 		icon = icon,
-		hpFill = hpFill,
-		energyFill = energyFill,
-		ready = ready,
-		color = OFF_COLOR,
+		koBadge = koBadge,
+		gradeBadge = gradeBadge,
+		ultBadge = ultBadge,
+		ultBadgeLabel = ultBadgeLabel,
+		ultBadgeScale = ultBadgeScale,
+		nameLabel = nameLabel,
+		roleIcon = roleIcon,
+		stars = stars,
+		levelLabel = levelLabel,
+		hpMeter = hpMeter,
+		energyMeter = energyMeter,
+		energySweep = energySweep,
+		readyScale = readyScale,
+		rarityColor = COLORS.Steel,
+		heroColor = COLORS.Gold,
 		hp = 0,
 		maxHp = 1,
 		energy = 0,
 		alive = false,
 		requested = false,
+		wasCharged = false,
+		baseX = baseX,
+	}
+end
+
+-- Standalone floating 16-bit Cosmic Galaxy & Purple Summon Orb in the bottom-right dock:
+-- ZERO card box or heavy border so it reads instantly as a mystical portal summon, completely
+-- distinct from the 4 framed battle hero cards. Features our organic transparent pixel star-galaxy
+-- nebula, hovering cosmic orb, 6 orbiting twinkling star sparks, floating SUMMON title,
+-- and crimson-red animated xN! comic burst when pulls are ready.
+local function buildSummonCard(hudLayer: Frame): SummonCard
+	local root = Instance.new("TextButton")
+	root.Name = "SummonCard"
+	root.Text = ""
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 1
+	root.AnchorPoint = Vector2.new(0.5, 0)
+	root.Position = UDim2.fromScale(0.900, 0.812)
+	root.Size = UDim2.fromScale(0.188, 0.184)
+	root.Visible = false
+	root.ZIndex = 5
+	root.Parent = hudLayer
+
+	-- Inner holder shifts down 2px on press for tactile feedback
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.ZIndex = 2
+	holder.Parent = root
+
+	-- Hand-pixelled 16-bit Star-Galaxy Nebula with organic transparent outer silhouette (NO box!)
+	local galaxy = Instance.new("ImageLabel")
+	galaxy.Name = "StarGalaxy"
+	galaxy.BackgroundTransparency = 1
+	galaxy.AnchorPoint = Vector2.new(0.5, 0.5)
+	galaxy.Position = UDim2.fromScale(0.5, 0.43)
+	galaxy.Size = UDim2.fromScale(1.0, 0.88)
+	galaxy.Image = UiIcons.SummonGalaxy
+	galaxy.ResampleMode = Enum.ResamplerMode.Pixelated
+	galaxy.ScaleType = Enum.ScaleType.Fit
+	galaxy.ZIndex = 2
+	galaxy.Parent = holder
+
+	local galaxyScale = Instance.new("UIScale")
+	galaxyScale.Parent = galaxy
+
+	-- 6 twinkling pixel stardust sparks orbiting gently through the galaxy plane
+	local sparkColors = {
+		COLORS.CyanLight,
+		COLORS.GoldLight,
+		COLORS.PurpleLight,
+		COLORS.White,
+		COLORS.GoldLight,
+		COLORS.CyanLight,
+	}
+	local sparks: { Frame } = {}
+	for idx = 1, SUMMON_SPARKS do
+		local spark = Instance.new("Frame")
+		spark.Name = `StarSpark{idx}`
+		spark.AnchorPoint = Vector2.new(0.5, 0.5)
+		local sz = if idx % 3 == 0 then 5 else 4
+		spark.Size = UDim2.fromOffset(sz, sz)
+		spark.BackgroundColor3 = sparkColors[idx] or COLORS.GoldLight
+		spark.BorderSizePixel = 0
+		spark.ZIndex = 6
+		spark.Parent = holder
+		table.insert(sparks, spark)
+	end
+
+	-- Standalone glowing purple cosmic orb hovering prominently at the center of the galaxy
+	local orbShadow = SuperheroTheme.icon(
+		"OrbShadow",
+		UiIcons.Summon,
+		UDim2.new(0.5, 2, 0.42, 3),
+		UDim2.fromScale(0.58, 0.62),
+		holder,
+		true
+	)
+	orbShadow.AnchorPoint = Vector2.new(0.5, 0.5)
+	orbShadow.ImageColor3 = COLORS.Ink
+	orbShadow.ImageTransparency = 0.48
+	orbShadow.ZIndex = 3
+
+	local orb = SuperheroTheme.icon(
+		"Orb",
+		UiIcons.Summon,
+		UDim2.fromScale(0.5, 0.42),
+		UDim2.fromScale(0.58, 0.62),
+		holder,
+		true
+	)
+	orb.AnchorPoint = Vector2.new(0.5, 0.5)
+	orb.ZIndex = 4
+
+	local orbScale = Instance.new("UIScale")
+	orbScale.Parent = orb
+
+	-- Clean floating comic SUMMON label underneath the galaxy orb (glows gold when ready!)
+	local titleLabel = SuperheroTheme.text(
+		"SummonTitle",
+		"SUMMON",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.5, 0.855),
+		UDim2.fromScale(0.76, 0.21),
+		holder,
+		{ strokeThickness = 2.6, zIndex = 8 }
+	)
+	titleLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+
+	local titleScale = Instance.new("UIScale")
+	titleScale.Parent = titleLabel
+
+	-- Red-themed angled comic pull burst badge ("x1!" / "x10!") perched at upper-right of the galaxy
+	local pullBadge = Instance.new("Frame")
+	pullBadge.Name = "PullBadge"
+	pullBadge.AnchorPoint = Vector2.new(1, 0.5)
+	pullBadge.Position = UDim2.fromScale(0.97, 0.17)
+	pullBadge.Size = UDim2.fromScale(0.44, 0.24)
+	pullBadge.Rotation = -7
+	pullBadge.BackgroundColor3 = COLORS.White
+	pullBadge.BorderSizePixel = 0
+	pullBadge.Visible = false
+	pullBadge.ZIndex = 10
+	pullBadge.Parent = holder
+	SuperheroTheme.corner(pullBadge, 3)
+	SuperheroTheme.triGradient(pullBadge, COLORS.CrimsonLight, COLORS.Crimson, COLORS.CrimsonDeep)
+	SuperheroTheme.stroke(pullBadge, COLORS.Ink, 2)
+
+	local pullBadgeScale = Instance.new("UIScale")
+	pullBadgeScale.Parent = pullBadge
+
+	local badgeGem = SuperheroTheme.icon(
+		"Gem",
+		UiIcons.Gem,
+		UDim2.fromScale(0.08, 0.5),
+		UDim2.fromScale(0.26, 0.78),
+		pullBadge,
+		true
+	)
+	badgeGem.AnchorPoint = Vector2.new(0, 0.5)
+	badgeGem.ZIndex = 11
+
+	local pullBadgeLabel = SuperheroTheme.text(
+		"Text",
+		"x1!",
+		COLORS.White,
+		UDim2.fromScale(0.32, 0.06),
+		UDim2.fromScale(0.64, 0.88),
+		pullBadge,
+		{ strokeThickness = 1.8, zIndex = 11 }
+	)
+
+	-- Hover & press feel
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
+	root.MouseEnter:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.08 }):Play()
+	end)
+	root.MouseLeave:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		holder.Position = UDim2.fromOffset(0, 0)
+	end)
+	root.MouseButton1Down:Connect(function()
+		holder.Position = UDim2.fromOffset(0, 2)
+	end)
+	root.MouseButton1Up:Connect(function()
+		holder.Position = UDim2.fromOffset(0, 0)
+	end)
+
+	return {
+		root = root,
+		holder = holder,
+		galaxy = galaxy,
+		galaxyScale = galaxyScale,
+		sparks = sparks,
+		orb = orb,
+		orbShadow = orbShadow,
+		orbScale = orbScale,
+		titleLabel = titleLabel,
+		titleScale = titleScale,
+		pullBadge = pullBadge,
+		pullBadgeLabel = pullBadgeLabel,
+		pullBadgeScale = pullBadgeScale,
+		affordable = false,
 	}
 end
 
 function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
-	local waveLabel, bossLine = buildWavePanel(layer)
-	local bossPanel, bossIcon, bossName, bossFill = buildBossBar(layer)
-
-	local bar = frame(
-		"CardBar",
-		BAR_COLOR,
-		UDim2.fromScale(0, 1 - BattleLayout.CARD_BAR_HEIGHT),
-		UDim2.fromScale(1, BattleLayout.CARD_BAR_HEIGHT),
-		layer
-	)
-	frame("Edge", GOLD, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.03), bar)
+	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel = buildWavePanel(layer)
+	local pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer)
+	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter = buildBossBar(layer)
+	local playTile, heroesTile = buildLeftRail(layer)
+	local summonCard = buildSummonCard(layer)
+	local pausedBanner = buildPausedBanner(layer, callbacks.onPause)
 
 	local hud: Hud = {
 		callbacks = callbacks,
+		wavePanel = wavePanel,
 		waveLabel = waveLabel,
-		bossLine = bossLine,
-		bossPanel = bossPanel,
+		bestLabel = bestLabel,
 		bossIcon = bossIcon,
+		bossLine = bossLine,
+		powerLabel = powerLabel,
+		isBossWave = false,
+		pauseButton = pauseButton,
+		speedButton = speedButton,
+		autoButton = autoButton,
+		autoLed = autoLed,
+		pausedBanner = pausedBanner,
+		bossPanel = bossPanel,
+		bossPortrait = bossPortrait,
 		bossName = bossName,
-		bossFill = bossFill,
+		bossHpText = bossHpText,
+		bossMeter = bossMeter,
 		bossId = nil,
-		bar = bar,
+		playTile = playTile,
+		heroesTile = heroesTile,
 		cards = {},
-		autoButton = button("Auto", "AUTO", UDim2.fromScale(0.76, 0.2), UDim2.fromScale(0.1, 0.6), bar),
-		speedButton = button("Speed", "1x", UDim2.fromScale(0.875, 0.2), UDim2.fromScale(0.105, 0.6), bar),
+		summonCard = summonCard,
+		paused = false,
+		grades = {},
 	}
+
 	for slot = 1, #BattleConfig.HERO_HOME_X do
-		local card = buildCard(slot, bar)
-		card.button.Activated:Connect(function()
-			if card.alive and card.energy >= BattleConfig.ENERGY_MAX and not card.requested then
+		local card = buildCard(slot, layer)
+		card.root.Activated:Connect(function()
+			if not hud.paused and card.alive and card.energy >= BattleConfig.ENERGY_MAX and not card.requested then
 				card.requested = true
-				card.ready.Text = "GO!"
+				if card.energyMeter.label then
+					card.energyMeter.label.Text = "GO!"
+				end
+				card.ultBadgeLabel.Text = "GO!"
+				flashCard(card.plate, card.heroColor)
 				callbacks.onUltimate(card.fighterId)
 			end
 		end)
 		table.insert(hud.cards, card)
 	end
-	hud.autoButton.Activated:Connect(callbacks.onAuto)
-	hud.speedButton.Activated:Connect(callbacks.onSpeed)
+
+	pauseButton.root.Activated:Connect(callbacks.onPause)
+	speedButton.root.Activated:Connect(callbacks.onSpeed)
+	autoButton.root.Activated:Connect(callbacks.onAuto)
+	playTile.root.Activated:Connect(callbacks.onPlay)
+	heroesTile.root.Activated:Connect(callbacks.onHeroes)
+	summonCard.root.Activated:Connect(callbacks.onSummon)
+
 	return hud
 end
 
 function BattleHud.setWave(hud: Hud, wave: number)
 	hud.waveLabel.Text = `WAVE {wave}`
 	local toBoss = Waves.wavesToBoss(wave)
-	hud.bossLine.Text = if toBoss == 0 then "BOSS WAVE!" else `BOSS IN {toBoss}`
+	local isBoss = toBoss == 0
+	hud.isBossWave = isBoss
+	hud.bossLine.Text = if isBoss then "BOSS WAVE!" else `BOSS IN {toBoss}`
+	hud.bossLine.TextColor3 = if isBoss then COLORS.CrimsonLight else COLORS.AmberLight
+
+	if isBoss then
+		hud.wavePanel.rimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.CrimsonLight),
+			ColorSequenceKeypoint.new(0.45, COLORS.Crimson),
+			ColorSequenceKeypoint.new(1, COLORS.CrimsonDeep),
+		})
+		for _, rivet in hud.wavePanel.rivets do
+			rivet.BackgroundColor3 = COLORS.CrimsonLight
+		end
+	else
+		hud.wavePanel.rimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.GoldLight),
+			ColorSequenceKeypoint.new(0.45, COLORS.Gold),
+			ColorSequenceKeypoint.new(1, COLORS.GoldDeep),
+		})
+		for _, rivet in hud.wavePanel.rivets do
+			rivet.BackgroundColor3 = COLORS.GoldLight
+		end
+	end
 end
 
 local function cardFor(hud: Hud, fighterId: number): Card?
 	for _, card in hud.cards do
-		if card.fighterId == fighterId and card.button.Visible then
+		if card.fighterId == fighterId and card.root.Visible then
 			return card
 		end
 	end
@@ -331,47 +1180,220 @@ local function refreshCard(card: Card)
 	if not charged then
 		card.requested = false
 	end
-	card.button.BackgroundColor3 = if card.alive then CARD_COLOR else CARD_DOWN_COLOR
-	card.icon.ImageColor3 = if card.alive then Color3.new(1, 1, 1) else DOWN_ICON_COLOR
-	card.stroke.Color = if charged then GOLD elseif card.alive then card.color else OFF_COLOR
-	card.stroke.Thickness = if charged then 5 else 3
-	card.ready.Visible = charged
-	card.ready.Text = if card.requested then "GO!" else "READY!"
+
+	-- Card plate & portrait state
+	if charged then
+		card.plateGradient.Color =
+			ColorSequence.new(COLORS.PlateTop:Lerp(card.heroColor, 0.24), COLORS.PlateBottom:Lerp(card.heroColor, 0.12))
+	elseif card.alive then
+		card.plateGradient.Color = ColorSequence.new(COLORS.PlateTop, COLORS.PlateBottom)
+	else
+		card.plateGradient.Color = ColorSequence.new(COLORS.DownPlateTop, COLORS.DownPlateBottom)
+	end
+
+	card.icon.ImageColor3 = if card.alive then COLORS.White else Color3.fromRGB(95, 95, 110)
+	card.koBadge.Visible = not card.alive
+
+	-- Hero-color overcharge VFX (NO flat white box!)
+	card.auraOuter.Visible = charged
+	card.auraInner.Visible = charged
+	card.chargeSweep.Visible = charged
+	card.energySweep.Visible = charged
+	card.ultBadge.Visible = charged
+	for _, spark in card.portraitSparks do
+		spark.Visible = charged
+	end
+
+	if charged then
+		card.auraOuter.BackgroundColor3 = card.heroColor
+		card.auraInner.BackgroundColor3 = card.heroColor:Lerp(COLORS.GoldLight, 0.5)
+		card.portraitGlow.BackgroundColor3 = card.heroColor
+		card.portraitGlow.BackgroundTransparency = 0.22
+		card.chargeSweep.BackgroundColor3 = card.heroColor:Lerp(COLORS.GoldLight, 0.65)
+		-- Rotating superpower current gradient around the card rim (outer stroke stays crisp comic ink!)
+		card.rimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, card.heroColor),
+			ColorSequenceKeypoint.new(0.35, COLORS.Gold),
+			ColorSequenceKeypoint.new(0.5, COLORS.GoldLight),
+			ColorSequenceKeypoint.new(0.65, COLORS.Gold),
+			ColorSequenceKeypoint.new(1, card.heroColor),
+		})
+		card.rimStroke.Color = COLORS.Ink
+		card.rimStroke.Thickness = 2.5
+		card.ultBadgeLabel.Text = if card.requested then "GO!" else "ULT!"
+		if not card.wasCharged then
+			-- Punchy entrance pop on the ULT! badge when energy first hits 100%
+			card.ultBadgeScale.Scale = 0.35
+			TweenService:Create(card.ultBadgeScale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+	elseif card.alive then
+		card.portraitGlow.BackgroundColor3 = card.rarityColor
+		card.portraitGlow.BackgroundTransparency = 0.62
+		card.rimGradient.Rotation = 90
+		local top = card.rarityColor:Lerp(COLORS.White, 0.35)
+		local deep = card.rarityColor:Lerp(COLORS.Ink, 0.45)
+		card.rimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, top),
+			ColorSequenceKeypoint.new(0.45, card.rarityColor),
+			ColorSequenceKeypoint.new(1, deep),
+		})
+		card.rimStroke.Color = COLORS.Ink
+		card.rimStroke.Thickness = 2.5
+	else
+		card.portraitGlow.BackgroundColor3 = COLORS.SlateDeep
+		card.portraitGlow.BackgroundTransparency = 0.75
+		card.rimGradient.Rotation = 90
+		card.rimGradient.Color = ColorSequence.new(COLORS.Slate, COLORS.SlateDeep)
+		card.rimStroke.Color = COLORS.Ink
+		card.rimStroke.Thickness = 2
+	end
+	card.wasCharged = charged
+
+	-- Lift the charged card proudly out of the lineup
+	local targetY = if charged then CARD_READY_Y else CARD_Y
+	TweenService:Create(card.root, TweenInfo.new(0.18, Enum.EasingStyle.Back), {
+		Position = UDim2.fromScale(card.baseX, targetY),
+	}):Play()
+
+	-- HP bar with dynamic thresholds + live numbers
+	local hpShare = math.clamp(card.hp / math.max(card.maxHp, 1), 0, 1)
+	if hpShare <= 0.25 then
+		card.hpMeter.setFillColor(COLORS.CrimsonLight, COLORS.Crimson)
+	elseif hpShare <= 0.5 then
+		card.hpMeter.setFillColor(COLORS.AmberLight, COLORS.Amber)
+	else
+		card.hpMeter.setFillColor(COLORS.EmeraldLight, COLORS.Emerald)
+	end
+	card.hpMeter.setValue(hpShare, 0.12)
+	if card.hpMeter.label then
+		card.hpMeter.label.Text =
+			`{SuperheroTheme.withCommas(math.max(card.hp, 0))} / {SuperheroTheme.withCommas(card.maxHp)}`
+	end
+
+	-- Energy bar becomes a blazing Gold-Orange action strip with sweeping shine when READY!
 	local energyShare = math.clamp(card.energy / BattleConfig.ENERGY_MAX, 0, 1)
-	card.energyFill.BackgroundColor3 = if charged then GOLD else ENERGY_COLOR
-	TweenService:Create(card.energyFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(energyShare, 1) }):Play()
-	local hpShare = math.clamp(card.hp / card.maxHp, 0, 1)
-	TweenService:Create(card.hpFill, TweenInfo.new(0.12), { Size = UDim2.fromScale(hpShare, 1) }):Play()
+	if charged then
+		card.energyMeter.setFillColor(COLORS.GoldLight, Color3.fromRGB(242, 126, 22))
+		card.energyMeter.setValue(1, 0.12)
+		if card.energyMeter.label then
+			card.energyMeter.label.Text = if card.requested then "GO!" else "READY!"
+			card.energyMeter.label.TextColor3 = COLORS.White
+		end
+	else
+		card.energyMeter.setFillColor(COLORS.CyanLight, COLORS.Cyan)
+		card.energyMeter.setValue(energyShare, 0.15)
+		if card.energyMeter.label then
+			card.energyMeter.label.Text = ""
+		end
+		card.readyScale.Scale = 1
+	end
 end
 
--- Shows the team's cards (heroes from a snapshot, any order).
+local function refreshGradeBadges(hud: Hud)
+	for _, card in hud.cards do
+		if card.defId ~= "" then
+			local grade = hud.grades[card.defId] or 0
+			card.gradeBadge.Visible = grade > 0
+			card.gradeBadge.Text = `+{grade}`
+		end
+	end
+end
+
 function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 	for _, card in hud.cards do
-		card.button.Visible = false
+		card.root.Visible = false
 	end
 	for _, info in heroes do
 		local card = hud.cards[info.slot]
 		if card then
 			local definition = HeroDefinitions[info.defId]
 			local art = SpriteSheets.heroes[info.defId]
+			local rarityColor = COLORS.Rarity[definition.rarity] or definition.color
+
 			card.fighterId = info.id
-			card.color = definition.color
+			card.defId = info.defId
+			card.rarityColor = rarityColor
+			card.heroColor = definition.color
 			card.hp = info.hp
 			card.maxHp = info.maxHp
 			card.energy = info.energy
 			card.alive = info.hp > 0
 			card.requested = false
+			card.wasCharged = false
+
 			card.icon.Image = if art then art.icon.image else ""
 			card.icon.BackgroundTransparency = if art and art.icon.image ~= "" then 1 else 0
 			card.icon.BackgroundColor3 = definition.color
-			local name = card.button:FindFirstChild("Name") :: TextLabel
-			name.Text = string.upper(definition.name)
-			local level = card.button:FindFirstChild("Level") :: TextLabel
-			level.Text = if info.level then `LV {info.level}` else ""
-			card.button.Visible = true
+			card.nameLabel.Text = string.upper(definition.name)
+			card.roleIcon.Image = UiIcons.Roles[definition.role] or UiIcons.Roles.Tank
+			card.levelLabel.Text = if info.level then `LV {info.level}` else ""
+
+			local starCount = HeroStats.STARS[definition.rarity] or 3
+			for idx, starImg in card.stars do
+				starImg.Visible = idx <= starCount
+			end
+
+			card.root.Visible = true
 			refreshCard(card)
 		end
 	end
+	refreshGradeBadges(hud)
+end
+
+function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
+	hud.bestLabel.Text = if view.bestWave > 0 then `BEST {view.bestWave}` else "BEST --"
+	hud.powerLabel.Text = SuperheroTheme.withCommas(HeroStats.teamPower(view.team, view.heroes))
+
+	table.clear(hud.grades)
+	for heroId, save in view.heroes do
+		hud.grades[heroId] = save.grade
+	end
+	refreshGradeBadges(hud)
+
+	local scrolls = view.scrolls :: any
+	local scrollXp = 0
+	for _, kind in HeroStats.SCROLL_ORDER do
+		scrollXp += (scrolls[kind] or 0) * HeroStats.SCROLL_XP[kind]
+	end
+	local canUpgradeTeam = false
+	for _, heroId in view.team do
+		local hero = view.heroes[heroId]
+		if hero and hero.level < HeroStats.MAX_LEVEL then
+			local needed = HeroStats.xpToNext(hero.level) - hero.xp
+			if scrollXp >= needed then
+				canUpgradeTeam = true
+				break
+			end
+		end
+	end
+	hud.heroesTile.setNotify(canUpgradeTeam)
+
+	-- Update standalone Cosmic Galaxy Summon orb glow & affordable red xN! burst badge
+	local summon = hud.summonCard
+	summon.root.Visible = not view.freeRecruits
+	local pulls = math.floor(view.gems / SummonConfig.COST_ONE)
+	local affordable = pulls >= 1
+	summon.affordable = affordable
+
+	summon.pullBadge.Visible = affordable
+
+	if affordable then
+		summon.pullBadgeLabel.Text = if pulls >= 10 then "x10!" else `x{pulls}!`
+		summon.titleLabel.TextColor3 = COLORS.GoldLight
+		summon.galaxy.ImageColor3 = COLORS.White
+		summon.galaxy.ImageTransparency = 0
+	else
+		summon.titleLabel.TextColor3 = COLORS.OffWhite
+		summon.titleScale.Scale = 1
+		summon.orbScale.Scale = 1
+		summon.galaxy.ImageColor3 = Color3.fromRGB(205, 195, 238)
+		summon.galaxy.ImageTransparency = 0.14
+	end
+end
+
+function BattleHud.setActiveTab(hud: Hud, tab: "Play" | "Heroes" | "Summon")
+	hud.playTile.setActive(tab == "Play")
+	hud.heroesTile.setActive(tab == "Heroes")
 end
 
 function BattleHud.setHeroHp(hud: Hud, fighterId: number, hp: number)
@@ -401,46 +1423,128 @@ function BattleHud.setHeroAlive(hud: Hud, fighterId: number, alive: boolean)
 	end
 end
 
--- Shows the boss bar for this boss, or hides it (nil).
 function BattleHud.showBoss(hud: Hud, info: FighterInfo?)
 	if info == nil then
 		hud.bossId = nil
-		hud.bossPanel.Visible = false
+		hud.bossPanel.root.Visible = false
 		return
 	end
 	local art = SpriteSheets.enemies[info.defId]
 	hud.bossId = info.id
 	hud.bossName.Text = string.upper(EnemyDefinitions[info.defId].name)
-	hud.bossIcon.Image = if art then art.icon.image else ""
-	hud.bossFill.Size = UDim2.fromScale(math.clamp(info.hp / info.maxHp, 0, 1), 1)
-	hud.bossPanel.Visible = true
+	hud.bossPortrait.Image = if art then art.icon.image else ""
+	hud.bossHpText.Text = `{SuperheroTheme.withCommas(math.max(info.hp, 0))} / {SuperheroTheme.withCommas(info.maxHp)}`
+	hud.bossMeter.setValue(info.hp / math.max(info.maxHp, 1), 0)
+	hud.bossPanel.root.Visible = true
 end
 
 function BattleHud.setBossHp(hud: Hud, fighterId: number, hp: number, maxHp: number)
 	if hud.bossId ~= fighterId then
 		return
 	end
-	local goal = { Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1) }
-	TweenService:Create(hud.bossFill, TweenInfo.new(0.15), goal):Play()
+	hud.bossHpText.Text = `{SuperheroTheme.withCommas(math.max(hp, 0))} / {SuperheroTheme.withCommas(maxHp)}`
+	hud.bossMeter.setValue(hp / math.max(maxHp, 1), 0.15)
 end
 
 function BattleHud.setAuto(hud: Hud, on: boolean)
-	hud.autoButton.BackgroundColor3 = if on then GOLD else CARD_COLOR
-	hud.autoButton.TextColor3 = if on then PANEL_COLOR else OFF_COLOR
+	hud.autoButton.setPalette(if on then PALETTES.AutoOn else PALETTES.AutoOff)
+	hud.autoLed.BackgroundColor3 = if on then COLORS.EmeraldLight else COLORS.SlateDeep
 end
 
 function BattleHud.setSpeed(hud: Hud, speed: number)
-	hud.speedButton.Text = `{speed}x`
-	hud.speedButton.BackgroundColor3 = if speed > 1 then GOLD else CARD_COLOR
-	hud.speedButton.TextColor3 = if speed > 1 then PANEL_COLOR else OFF_COLOR
+	hud.speedButton.setText(`{speed}x`)
+	if speed >= 3 then
+		hud.speedButton.setPalette(PALETTES.SpeedMax)
+	elseif speed == 2 then
+		hud.speedButton.setPalette(PALETTES.SpeedFast)
+	else
+		hud.speedButton.setPalette(PALETTES.SpeedNormal)
+	end
 end
 
--- Pulses the READY labels. The battle screen calls this every frame.
+function BattleHud.setPaused(hud: Hud, paused: boolean)
+	hud.paused = paused
+	hud.pausedBanner.Visible = paused
+	if paused then
+		hud.pauseButton.setText("RESUME")
+		hud.pauseButton.setIcon(UiIcons.Resume)
+		hud.pauseButton.setPalette(PALETTES.PauseActive)
+	else
+		hud.pauseButton.setText("PAUSE")
+		hud.pauseButton.setIcon(UiIcons.Pause)
+		hud.pauseButton.setPalette(PALETTES.PauseIdle)
+	end
+end
+
+-- Per-frame 60fps VFX:
+-- - Rotating Hero-Color energy current, breathing halo, rising portrait sparks & sheen sweeps on READY cards
+-- - Spinning cosmic light rays, orbiting pixel sparks & golden sheen sweeps on the SUMMON portal vault
 function BattleHud.animate(hud: Hud, now: number)
-	local scale = 1 + 0.12 * math.sin(now * READY_PULSE * math.pi * 2)
+	local pulse = 1 + 0.07 * math.sin(now * READY_PULSE_HZ * math.pi * 2)
+	local breathe = 0.5 + 0.5 * math.sin(now * 3.4)
+
 	for _, card in hud.cards do
-		if card.ready.Visible then
-			(card.ready:FindFirstChild("Pulse") :: UIScale).Scale = scale
+		if card.root.Visible and card.alive and card.energy >= BattleConfig.ENERGY_MAX then
+			-- 1. Sweeping electric rim current
+			card.rimGradient.Rotation = (now * 140 + card.slot * 75) % 360
+
+			-- 2. Breathing hero-color outer aura halo
+			local phase = 0.5 + 0.5 * math.sin(now * 4.2 + card.slot * 1.1)
+			card.auraOuter.BackgroundTransparency = 0.62 + phase * 0.24
+			card.auraInner.BackgroundTransparency = 0.42 + phase * 0.22
+			local pad = math.floor(10 + phase * 5)
+			card.auraOuter.Size = UDim2.new(1, pad, 1, pad)
+
+			-- 3. Rising pixel sparks inside portrait well
+			for idx, spark in card.portraitSparks do
+				local t = (now * 0.85 + idx * 0.27 + card.slot * 0.13) % 1
+				local x = 0.18 + ((idx * 0.21 + math.sin(now * 3 + idx) * 0.05) % 0.68)
+				spark.Position = UDim2.fromScale(x, 1.05 - t * 1.15)
+				spark.BackgroundTransparency = if t < 0.15 then 1 - t / 0.15 else (t - 0.15) / 0.85
+			end
+
+			-- 4. Diagonal glossy glint gliding across the card & READY! bar
+			local sweepT = (now * 0.72 + card.slot * 0.25) % 1.4
+			card.chargeSweep.Position = UDim2.fromScale(-0.35 + sweepT * 1.5, 0.5)
+			local barSweepT = (now * 0.95 + card.slot * 0.2) % 1.35
+			card.energySweep.Position = UDim2.fromScale(-0.25 + barSweepT * 1.4, 0.5)
+
+			-- 5. Rhythmic pulse on READY! text & floating ULT! comic tag
+			card.readyScale.Scale = pulse
+			card.ultBadgeScale.Scale = 0.96 + 0.08 * math.sin(now * 5.0 + card.slot)
+		end
+	end
+
+	-- Standalone Cosmic Galaxy & Purple Orb animations (galaxy sway/pulse + orbiting stardust + orb float)
+	local summon = hud.summonCard
+	if summon.root.Visible then
+		local orbitSpeed = if summon.affordable then 1.9 else 0.95
+		for idx, spark in summon.sparks do
+			local angle = now * orbitSpeed + (idx - 1) * (math.pi * 2 / SUMMON_SPARKS)
+			local rx = if summon.affordable then 0.42 else 0.36
+			local ry = if summon.affordable then 0.25 else 0.20
+			local sx = math.cos(angle) * rx
+			local sy = math.sin(angle) * ry
+			-- Gentle -12 deg galaxy plane tilt
+			local tx = sx * 0.978 - sy * -0.208
+			local ty = sx * -0.208 + sy * 0.978
+			spark.Position = UDim2.fromScale(0.5 + tx, 0.41 + ty)
+			spark.BackgroundTransparency = 0.10 + 0.65 * (0.5 + 0.5 * math.sin(now * 5.2 + idx * 1.4))
+		end
+
+		local bob = math.sin(now * (if summon.affordable then 3.6 else 2.0))
+			* (if summon.affordable then 0.036 else 0.018)
+		summon.orb.Position = UDim2.fromScale(0.5, 0.41 + bob)
+		summon.orbShadow.Position = UDim2.new(0.5, 2, 0.41 + bob, 3)
+
+		-- Gentle living galaxy swirl rock & cosmic breathing
+		summon.galaxy.Rotation = math.sin(now * (if summon.affordable then 1.8 else 0.9)) * 4.5
+		summon.galaxyScale.Scale = if summon.affordable then 1.03 + breathe * 0.07 else 0.98 + breathe * 0.03
+
+		if summon.affordable then
+			summon.orbScale.Scale = 1.0 + 0.06 * math.sin(now * 4.2)
+			summon.titleScale.Scale = 1.0 + 0.05 * math.sin(now * 4.6)
+			summon.pullBadgeScale.Scale = 0.96 + 0.09 * math.sin(now * 5.2)
 		end
 	end
 end

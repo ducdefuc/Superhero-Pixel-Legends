@@ -14,6 +14,7 @@ local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local BattleHud = require(script.Parent.BattleHud)
 local BattleLayout = require(script.Parent.BattleLayout)
@@ -27,6 +28,7 @@ local GroundSmash = require(script.Parent.GroundSmash)
 local HeroLeap = require(script.Parent.HeroLeap)
 local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
+local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local QuantumQuake = require(script.Parent.QuantumQuake)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
@@ -302,6 +304,41 @@ local function buildBackground(world: Frame)
 		image.ZIndex = 2
 		image.Parent = scene
 	end
+
+	-- Twilight cobblestone continuation beneath the raised scene, so the floating hero cards
+	-- sit over a grounded New York street edge instead of a hard black cutoff.
+	local dock = makeFrame(
+		"StreetDock",
+		Color3.new(1, 1, 1),
+		UDim2.fromScale(0, 1 - BattleLayout.CARD_BAR_HEIGHT - 0.015),
+		UDim2.fromScale(1, BattleLayout.CARD_BAR_HEIGHT + 0.015),
+		layer
+	)
+	dock.ZIndex = 3
+	local dockGradient = Instance.new("UIGradient")
+	dockGradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(48, 30, 44)),
+		ColorSequenceKeypoint.new(0.22, Color3.fromRGB(24, 22, 40)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 13, 24)),
+	})
+	dockGradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.18, 0.05),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	dockGradient.Rotation = 90
+	dockGradient.Parent = dock
+
+	-- Subtle warm-steel curb rim right below the walkway line.
+	local curbLine = makeFrame(
+		"StreetCurb",
+		Color3.fromRGB(98, 74, 92),
+		UDim2.fromScale(0, 1 - BattleLayout.CARD_BAR_HEIGHT),
+		UDim2.new(1, 0, 0, 2),
+		layer
+	)
+	curbLine.BackgroundTransparency = 0.45
+	curbLine.ZIndex = 4
 end
 
 -- Loads every battle image up front, so nothing pops in, and says in the output if one doesn't
@@ -322,6 +359,16 @@ local function preloadArt()
 	for _, picture in SpriteSheets.backgrounds do
 		table.insert(images, picture.image)
 	end
+	local function collectStrings(tbl: { [any]: any })
+		for _, value in tbl do
+			if typeof(value) == "string" then
+				table.insert(images, value)
+			elseif typeof(value) == "table" then
+				collectStrings(value)
+			end
+		end
+	end
+	collectStrings(UiIcons :: any)
 	-- Preloaded through image labels: preloading the bare ids fails for the game's own private
 	-- uploads, even though they show fine.
 	local labels = {}
@@ -367,6 +414,7 @@ function BattleView.start()
 	local fighters: { [number]: FighterView } = {}
 	local speed = 1
 	local auto = false
+	local paused = false
 	local teamShield = false
 	-- The dome drawn over the heroes while the team shield is up: Reactor Barrier's, or nil for Shield
 	-- Wall's plain bubble.
@@ -387,9 +435,16 @@ function BattleView.start()
 	-- Enemies (by id) whose stun shows when the hero lands. A stun that ends first is dropped.
 	local stunsOnLanding: { [number]: boolean } = {}
 
-	local hud = BattleHud.create(hudLayer, {
+	local playMenu: PlayMenu.PlayMenu? = nil
+	local heroesMenu: HeroesMenu.HeroesMenu? = nil
+	local summonMenu: SummonMenu.SummonMenu? = nil
+	local hud: BattleHud.Hud
+
+	hud = BattleHud.create(hudLayer, {
 		onUltimate = function(fighterId: number)
-			battleRequest:FireServer("Ultimate", fighterId)
+			if not paused then
+				battleRequest:FireServer("Ultimate", fighterId)
+			end
 		end,
 		onAuto = function()
 			battleRequest:FireServer("SetAuto", not auto)
@@ -398,21 +453,86 @@ function BattleView.start()
 			local index = table.find(BattleConfig.SPEEDS, speed) or 0
 			battleRequest:FireServer("SetSpeed", BattleConfig.SPEEDS[index % #BattleConfig.SPEEDS + 1])
 		end,
+		onPause = function()
+			battleRequest:FireServer("SetPaused", not paused)
+		end,
+		onPlay = function()
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if playMenu then
+				if PlayMenu.isOpen(playMenu) then
+					PlayMenu.close(playMenu)
+				else
+					PlayMenu.open(playMenu)
+				end
+			end
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		onHeroes = function()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if heroesMenu then
+				if HeroesMenu.isOpen(heroesMenu) then
+					HeroesMenu.close(heroesMenu)
+					BattleHud.setActiveTab(hud, "Play")
+				else
+					HeroesMenu.open(heroesMenu)
+					BattleHud.setActiveTab(hud, "Heroes")
+				end
+			end
+		end,
+		onSummon = function()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if summonMenu then
+				if SummonMenu.isOpen(summonMenu) then
+					SummonMenu.close(summonMenu)
+					BattleHud.setActiveTab(hud, "Play")
+				else
+					SummonMenu.open(summonMenu)
+					BattleHud.setActiveTab(hud, "Summon")
+				end
+			end
+		end,
 	})
 
 	local playerHud = PlayerHud.create(hudLayer)
-	local heroesMenu = HeroesMenu.create(hudLayer, menuLayer, {
+	playMenu = PlayMenu.create(menuLayer, {
+		onReturnToBattle = function()
+			BattleHud.setActiveTab(hud, "Play")
+			if paused then
+				battleRequest:FireServer("SetPaused", false)
+			end
+		end,
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+	})
+	heroesMenu = HeroesMenu.create(hudLayer, menuLayer, {
 		onLevelUp = function(heroId: string)
 			playerData:FireServer("LevelUp", heroId)
 		end,
 		-- The server restarts the wave if the team or its levels changed (TeamChanged).
 		onClose = function(team: { string })
+			BattleHud.setActiveTab(hud, "Play")
 			battleRequest:FireServer("SetTeam", team)
 		end,
 	})
 	-- The saved team, as the server last said.
 	local savedTeam: { string } = {}
-	local summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
+	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
 		onSummon = function(count: number)
 			summon:FireServer("Summon", count)
 		end,
@@ -421,6 +541,7 @@ function BattleView.start()
 		end,
 		-- Summons may have given team heroes a grade: the server restarts the wave with them if so.
 		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
 			battleRequest:FireServer("SetTeam", savedTeam)
 		end,
 		-- A new player's battle starts once they have their team.
@@ -429,6 +550,9 @@ function BattleView.start()
 		end,
 	})
 	summon.OnClientEvent:Connect(function(kind: string, results: any)
+		if summonMenu == nil then
+			return
+		end
 		if kind == "Results" then
 			SummonMenu.showResults(summonMenu, results)
 		elseif kind == "Refused" then
@@ -439,8 +563,16 @@ function BattleView.start()
 		if kind == "Data" then
 			savedTeam = view.team
 			PlayerHud.show(playerHud, view, rewards)
-			HeroesMenu.setData(heroesMenu, view)
-			SummonMenu.setData(summonMenu, view)
+			BattleHud.setPlayerData(hud, view)
+			if playMenu then
+				PlayMenu.setData(playMenu, view)
+			end
+			if heroesMenu then
+				HeroesMenu.setData(heroesMenu, view)
+			end
+			if summonMenu then
+				SummonMenu.setData(summonMenu, view)
+			end
 		end
 	end)
 
@@ -555,6 +687,9 @@ function BattleView.start()
 		BattleHud.loadTeam(hud, heroes)
 		BattleHud.showBoss(hud, boss)
 		BattleHud.setWave(hud, snapshot.wave)
+		if playMenu then
+			PlayMenu.setWave(playMenu, snapshot.wave)
+		end
 	end
 
 	local function showDamage(target: FighterView, damage: number, crit: boolean, ultimate: boolean)
@@ -787,6 +922,9 @@ function BattleView.start()
 			end
 		end
 		BattleHud.setWave(hud, wave)
+		if playMenu then
+			PlayMenu.setWave(playMenu, wave)
+		end
 		if Waves.isBossWave(wave) then
 			local boss = EnemyDefinitions[BattleConfig.BOSS_ID]
 			local art = SpriteSheets.enemies[BattleConfig.BOSS_ID]
@@ -1336,12 +1474,14 @@ function BattleView.start()
 		end
 	end
 
-	battleEvents.OnClientEvent:Connect(function(kind: string, payload: any, extra: any, extra2: any)
+	battleEvents.OnClientEvent:Connect(function(kind: string, payload: any, extra: any, extra2: any, extra3: any)
 		if kind == "Snapshot" then
 			speed = if typeof(extra) == "number" then extra else 1
 			auto = extra2 == true
+			paused = extra3 == true
 			BattleHud.setSpeed(hud, speed)
 			BattleHud.setAuto(hud, auto)
+			BattleHud.setPaused(hud, paused)
 			load(payload :: Snapshot)
 		elseif kind == "Events" then
 			for _, event in payload :: { BattleEvent } do
@@ -1354,6 +1494,9 @@ function BattleView.start()
 		elseif kind == "Auto" and typeof(payload) == "boolean" then
 			auto = payload
 			BattleHud.setAuto(hud, auto)
+		elseif kind == "Paused" and typeof(payload) == "boolean" then
+			paused = payload
+			BattleHud.setPaused(hud, paused)
 		end
 	end)
 

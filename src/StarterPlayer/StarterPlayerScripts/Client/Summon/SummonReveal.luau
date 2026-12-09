@@ -1,195 +1,685 @@
 --!strict
--- The summon reveal, over the whole screen: light rays turning behind one card at a time, which
--- flips over to show the hero (NEW!, its new grade, or sold for gems). A Legendary or Mythic card
--- shakes and glows in its color first, and lands with a flash and its rarity in big letters. Tap
--- for the next card; SKIP (or the menu's skip setting) goes straight to the results: every card at
--- once, with OK to close. The server has already given the heroes; this only shows them.
+-- High-Dopamine Comic-Portal Summon Reveal (NO rectangular card boxes — pure standing pixel heroes!):
+-- 1. Dimensional Rift Charge-Up: cosmic pixel portal swells & sucks 14 energy shards inward while
+--    escalating rarity tiers (Blue -> Violet -> Shaking Gold/Crimson with hero silhouette teaser!).
+-- 2. Portal Detonation: screen shake, blinding rarity flash, dual jagged pixel ShockwaveRings,
+--    24-shard pixel explosion, tilted CutIn-style comic impact banner slamming behind the hero,
+--    and the full-body pixel character bursting straight out of the rift!
+-- 3. Staggered Dopamine Stamps: pixel stars popping in one-by-one, massive superhero name + ult
+--    callout, and explosive NEW HERO! / GRADE +N / +20 GEMS comic action badges.
+-- 4. x10 / Free Recruits Summary: 5x2 lineup of full-body standing pixel heroes floating over
+--    luminous rarity cosmic galaxy halos (with animated spotlight rings on Legendary/Mythic drops!)
+--    and a chunky golden 9-slice COLLECT! button.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type SummonResult = SummonTypes.SummonResult
 
-local GOLD = MenuKit.GOLD
-local WHITE = MenuKit.WHITE
-local BLACK = MenuKit.BLACK
-local GRADE_COLOR = Color3.fromRGB(90, 230, 170)
+local COLORS = SuperheroTheme.COLORS
+local SLICES = UiIcons.Slices
 local BIG_RARITIES: { [string]: boolean } = { Legendary = true, Mythic = true }
+local RARITY_TIER: { [string]: number } = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4 }
 
--- The big card, in canvas heights, and where its middle is (canvas fractions).
-local CARD_SIZE = Vector2.new(0.42, 0.6)
-local CARD_CENTER = Vector2.new(0.5, 0.47)
--- A results card, in canvas heights, and the gap between them (canvas widths).
-local SMALL_CARD_SIZE = Vector2.new(0.21, 0.3)
-local SMALL_CARD_GAP = 0.014
+local PORTAL_CENTER = Vector2.new(0.5, 0.455)
+local HERO_SIZE = Vector2.new(0.46, 0.46)
 local RESULT_COLUMNS = 5
-
-local RAY_COUNT = 10
--- Degrees a second.
-local RAY_SPEED = 12
-local RAY_SPEED_BIG = 40
-
-local POP_TIME = 0.22
-local FLIP_HALF_TIME = 0.12
-local WAIT_BEFORE_FLIP = 0.3
-local BIG_SHAKE_TIME = 0.7
+local MAX_STARS = 6
+local ORBIT_SPARKS = 10
+local CONVERGE_SHARDS = 14
+local BURST_SHARDS = 24
+local HERO_EMBERS = 8
 
 export type Options = {
-	-- Straight to the results, without the card-by-card flips.
+	-- Straight to the lineup summary, without the hero-by-hero rift reveals.
 	skip: boolean,
 	title: string,
-	-- Heroes to mark TEAM on the results (the free recruits' team).
+	-- Heroes to mark TEAM on the results (the free recruits' starting squad).
 	team: { string }?,
 }
 
 local SummonReveal = {}
 
--- The face of a card, filling `card`: picture, name, stars and what the summon did.
-local function buildFace(card: GuiObject, result: SummonResult, small: boolean)
-	local definition = HeroDefinitions[result.heroId]
-	local rarityColor = MenuKit.RARITY_COLORS[definition.rarity] or WHITE
-	local face = MenuKit.frame("Face", MenuKit.PANEL_COLOR, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), card)
-	MenuKit.corner(face, 0.06)
-	MenuKit.stroke(face, rarityColor, if small then 3 else 5)
-	local glow = MenuKit.frame("Glow", rarityColor, UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.9, 0.6), face)
-	glow.BackgroundTransparency = 0.75
-	MenuKit.corner(glow, 0.06)
-	local picture = MenuKit.portrait("Picture", UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.9, 0.6), face, false)
-	MenuKit.showArt(picture, result.heroId, true, true)
-	local name = MenuKit.label(
-		"HeroName",
-		string.upper(definition.name),
-		WHITE,
-		UDim2.fromScale(0.05, 0.66),
-		UDim2.fromScale(0.9, 0.1),
-		face
-	)
-	name.TextXAlignment = Enum.TextXAlignment.Center
-	local stars = MenuKit.label(
-		"Stars",
-		MenuKit.stars(result.heroId),
-		rarityColor,
-		UDim2.fromScale(0.05, 0.77),
-		UDim2.fromScale(0.9, 0.08),
-		face
-	)
-	stars.Font = Enum.Font.GothamBlack
-	stars.TextXAlignment = Enum.TextXAlignment.Center
-	local text, color
-	if result.outcome == "New" then
-		text, color = "NEW!", GOLD
-	elseif result.outcome == "Grade" then
-		text, color = `GRADE +{result.grade}`, GRADE_COLOR
+local function popScale(object: GuiObject, duration: number, delay: number?, fromScale: number?, toScale: number?)
+	local existing = object:FindFirstChildOfClass("UIScale")
+	local scale: UIScale
+	if existing then
+		scale = existing
 	else
-		text, color = `+{SummonConfig.SOLD_GEMS} GEMS`, MenuKit.GEM_COLOR
+		local created = Instance.new("UIScale")
+		created.Parent = object
+		scale = created
 	end
-	local outcome = MenuKit.label("Outcome", text, color, UDim2.fromScale(0.05, 0.865), UDim2.fromScale(0.9, 0.1), face)
-	outcome.TextXAlignment = Enum.TextXAlignment.Center
-	if result.pity then
-		local pity = MenuKit.label(
-			"Pity",
-			"GUARANTEED",
-			MenuKit.DARK_TEXT,
-			UDim2.fromScale(0.5, 0.02),
-			UDim2.fromScale(0.7, 0.08),
-			face
-		)
-		pity.AnchorPoint = Vector2.new(0.5, 0)
-		pity.BackgroundTransparency = 0
-		pity.BackgroundColor3 = GOLD
-		pity.TextStrokeTransparency = 1
-		pity.TextXAlignment = Enum.TextXAlignment.Center
-		pity.ZIndex = 2
-	end
-end
-
-local function buildBack(card: GuiObject): (Frame, UIStroke)
-	local back = MenuKit.frame("Back", MenuKit.BOX_COLOR, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), card)
-	MenuKit.corner(back, 0.06)
-	local edge = MenuKit.stroke(back, GOLD, 5)
-	local mark = MenuKit.label("Mark", "?", GOLD, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.6, 0.4), back)
-	mark.AnchorPoint = Vector2.new(0.5, 0.5)
-	mark.TextXAlignment = Enum.TextXAlignment.Center
-	return back, edge
-end
-
-local function popIn(object: GuiObject, delay: number)
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0
-	scale.Parent = object
+	scale.Scale = fromScale or 0
 	TweenService
-		:Create(scale, TweenInfo.new(POP_TIME, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, delay), {
-			Scale = 1,
+		:Create(scale, TweenInfo.new(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, delay or 0), {
+			Scale = toScale or 1,
 		})
 		:Play()
 end
 
--- Shows the results of one summon (x1, x10 or the free recruits) and calls onDone once the player
--- closes it.
-function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Options, onDone: () -> ())
-	local root = MenuKit.blankButton("Reveal", BLACK, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), layer)
-	root.BackgroundTransparency = 0.12
+-- Spawns an expanding 16-bit jagged pixel shockwave ring that blasts outward & dissolves.
+local function spawnShockwave(
+	parent: Instance,
+	center: Vector2,
+	color: Color3,
+	startSize: number,
+	endSize: number,
+	duration: number,
+	rotation: number,
+	zIndex: number
+)
+	local ring = Instance.new("ImageLabel")
+	ring.Name = "Shockwave"
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(center.X, center.Y)
+	ring.Size = UDim2.fromScale(startSize, startSize)
+	ring.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	ring.Rotation = rotation
+	ring.BackgroundTransparency = 1
+	ring.Image = UiIcons.ShockwaveRing
+	ring.ImageColor3 = color
+	ring.ImageTransparency = 0.05
+	ring.ResampleMode = Enum.ResamplerMode.Pixelated
+	ring.ScaleType = Enum.ScaleType.Fit
+	ring.ZIndex = zIndex
+	ring.Parent = parent
 
-	-- Light rays: long bars through the middle, turning slowly.
-	local rays =
-		MenuKit.frame("Rays", WHITE, UDim2.fromScale(CARD_CENTER.X, CARD_CENTER.Y), UDim2.fromScale(1, 1), root)
-	rays.AnchorPoint = Vector2.new(0.5, 0.5)
-	rays.BackgroundTransparency = 1
-	rays.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	local rayBars: { Frame } = {}
-	for index = 1, RAY_COUNT do
-		local bar = MenuKit.frame(`Ray{index}`, WHITE, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(2.6, 0.07), rays)
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.BackgroundTransparency = 0
-		local fade = Instance.new("UIGradient")
-		fade.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0.72),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		fade.Parent = bar
-		table.insert(rayBars, bar)
-	end
-	local rayAngle = 0
-	local raySpeed = RAY_SPEED
-	local turning = RunService.RenderStepped:Connect(function(deltaTime)
-		rayAngle += deltaTime * raySpeed
-		for index, bar in rayBars do
-			bar.Rotation = rayAngle + (index - 1) * (180 / RAY_COUNT)
+	TweenService:Create(ring, TweenInfo.new(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+		Size = UDim2.fromScale(endSize, endSize),
+		Rotation = rotation + 26,
+		ImageTransparency = 1,
+	}):Play()
+	task.delay(duration + 0.05, function()
+		if ring.Parent then
+			ring:Destroy()
 		end
 	end)
-	local function setRayColor(color: Color3)
-		for _, bar in rayBars do
-			bar.BackgroundColor3 = color
+end
+
+-- Sucks bright pixel energy shards from the outer screen straight into the dimensional portal core.
+local function spawnConvergence(parent: Instance, center: Vector2, color: Color3, duration: number, zIndex: number)
+	for idx = 1, CONVERGE_SHARDS do
+		local angle = (idx - 1) * (math.pi * 2 / CONVERGE_SHARDS) + math.random() * 0.35
+		local dist = 0.38 + math.random() * 0.16
+		local startX = center.X + math.cos(angle) * dist
+		local startY = center.Y + math.sin(angle) * dist * 1.15
+		local delay = (idx % 5) * 0.035
+
+		local shard = Instance.new("Frame")
+		shard.Name = "ConvergeShard"
+		shard.AnchorPoint = Vector2.new(0.5, 0.5)
+		shard.Position = UDim2.fromScale(startX, startY)
+		local sz = if idx % 3 == 0 then 7 else 5
+		shard.Size = UDim2.fromOffset(sz, sz)
+		shard.Rotation = math.deg(angle)
+		shard.BackgroundColor3 = if idx % 3 == 0 then COLORS.White else color
+		shard.BackgroundTransparency = 0.15
+		shard.BorderSizePixel = 0
+		shard.ZIndex = zIndex
+		shard.Parent = parent
+
+		TweenService:Create(
+			shard,
+			TweenInfo.new(duration, Enum.EasingStyle.Exponential, Enum.EasingDirection.In, 0, false, delay),
+			{
+				Position = UDim2.fromScale(center.X, center.Y),
+				Size = UDim2.fromOffset(2, 2),
+				BackgroundTransparency = 0,
+			}
+		):Play()
+		task.delay(duration + delay + 0.04, function()
+			if shard.Parent then
+				shard:Destroy()
+			end
+		end)
+	end
+end
+
+-- Blasts 24 crisp pixel energy sparks radially outward on portal detonation!
+local function spawnExplosion(
+	parent: Instance,
+	center: Vector2,
+	heroColor: Color3,
+	rarityColor: Color3,
+	big: boolean,
+	zIndex: number
+)
+	local count = if big then BURST_SHARDS else math.floor(BURST_SHARDS * 0.7)
+	local palette = { rarityColor, heroColor, COLORS.GoldLight, COLORS.White }
+	for idx = 1, count do
+		local angle = (idx - 1) * (math.pi * 2 / count) + (math.random() - 0.5) * 0.25
+		local reach = (if big then 0.32 else 0.22) + math.random() * (if big then 0.26 else 0.16)
+		local endX = center.X + math.cos(angle) * reach
+		local endY = center.Y + math.sin(angle) * reach * 1.15 + 0.04
+		local duration = 0.42 + math.random() * 0.32
+
+		local spark = Instance.new("Frame")
+		spark.Name = "BurstSpark"
+		spark.AnchorPoint = Vector2.new(0.5, 0.5)
+		spark.Position = UDim2.fromScale(center.X, center.Y)
+		local sz = if idx % 4 == 0 then 9 elseif idx % 2 == 0 then 6 else 4
+		spark.Size = UDim2.fromOffset(sz, sz)
+		spark.Rotation = math.random(-35, 35)
+		spark.BackgroundColor3 = palette[(idx % #palette) + 1]
+		spark.BorderSizePixel = 0
+		spark.ZIndex = zIndex
+		spark.Parent = parent
+
+		TweenService:Create(spark, TweenInfo.new(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Position = UDim2.fromScale(endX, endY),
+			Size = UDim2.fromOffset(2, 2),
+			BackgroundTransparency = 1,
+		}):Play()
+		task.delay(duration + 0.05, function()
+			if spark.Parent then
+				spark:Destroy()
+			end
+		end)
+	end
+end
+
+-- Builds a tilted comic Ult-style impact banner that slams horizontally behind the revealed hero!
+local function buildImpactBanner(parent: Instance, heroColor: Color3, rarityColor: Color3, big: boolean): Frame
+	local band = Instance.new("Frame")
+	band.Name = "ImpactBanner"
+	band.AnchorPoint = Vector2.new(0.5, 0.5)
+	band.Position = UDim2.fromScale(0.5, PORTAL_CENTER.Y + 0.01)
+	band.Size = UDim2.fromScale(1.38, 0)
+	band.Rotation = -5
+	band.BackgroundColor3 = COLORS.White
+	band.ClipsDescendants = true
+	band.BorderSizePixel = 0
+	band.ZIndex = 3
+	band.Parent = parent
+
+	local mixColor = heroColor:Lerp(rarityColor, if big then 0.45 else 0.22)
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, mixColor:Lerp(COLORS.Ink, 0.62)),
+		ColorSequenceKeypoint.new(0.5, mixColor:Lerp(COLORS.Ink, 0.14)),
+		ColorSequenceKeypoint.new(1, mixColor:Lerp(COLORS.Ink, 0.62)),
+	})
+	grad.Parent = band
+	SuperheroTheme.stroke(band, COLORS.Ink, 4)
+
+	-- Subtle comic halftone dot edges along top & bottom of the band
+	for col = 0, 22 do
+		local xFrac = (col + 0.5) / 23
+		for _, isTop in { true, false } do
+			local dot = Instance.new("Frame")
+			dot.Name = "Dot"
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(xFrac, if isTop then 0.09 else 0.91)
+			dot.Size = UDim2.fromOffset(5, 5)
+			dot.BackgroundColor3 = COLORS.Ink
+			dot.BackgroundTransparency = 0.58
+			dot.BorderSizePixel = 0
+			dot.ZIndex = 1
+			dot.Parent = band
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(0.5, 0)
+			round.Parent = dot
 		end
 	end
 
-	local title =
-		MenuKit.label("Title", options.title, GOLD, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.6, 0.07), root)
+	-- Kinetic horizontal speed streaks shooting across behind the hero
+	for idx = 1, 8 do
+		local y = (idx - 0.5) / 8
+		local line = Instance.new("Frame")
+		line.Name = `Streak{idx}`
+		line.AnchorPoint = Vector2.new(0.5, 0.5)
+		line.Position = UDim2.fromScale(-0.15 - (idx % 3) * 0.15, y)
+		line.Size = UDim2.fromScale(0.22 + (idx % 3) * 0.08, if idx % 2 == 0 then 0.022 else 0.012)
+		line.BackgroundColor3 = if idx % 3 == 0 then COLORS.GoldLight else COLORS.White
+		line.BackgroundTransparency = 0.42
+		line.BorderSizePixel = 0
+		line.ZIndex = 2
+		line.Parent = band
+
+		TweenService:Create(
+			line,
+			TweenInfo.new(0.45 + (idx % 4) * 0.14, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1),
+			{ Position = UDim2.fromScale(1.25, y) }
+		):Play()
+	end
+
+	-- Slam open cleanly with comic snap!
+	local targetH = if big then 0.30 else 0.24
+	TweenService:Create(
+		band,
+		TweenInfo.new(0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromScale(1.38, targetH) }
+	):Play()
+	return band
+end
+
+-- Builds a standalone character slot (NO rectangular card!) for the x10 / Free Recruits summary lineup.
+local function buildLineupSlot(
+	parent: Instance,
+	pos: UDim2,
+	size: UDim2,
+	result: SummonResult,
+	markTeam: boolean,
+	spotlightRings: { ImageLabel }
+): Frame
+	local definition = HeroDefinitions[result.heroId]
+	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.White
+	local big = BIG_RARITIES[definition.rarity] == true
+
+	local slot = Instance.new("Frame")
+	slot.Name = `HeroSlot_{result.heroId}`
+	slot.AnchorPoint = Vector2.new(0.5, 0.5)
+	slot.Position = pos
+	slot.Size = size
+	slot.BackgroundTransparency = 1
+	slot.ZIndex = 5
+	slot.Parent = parent
+
+	-- Glowing 16-bit Cosmic Galaxy Halo directly behind the standing character (NO card box!)
+	local galaxyHalo = Instance.new("ImageLabel")
+	galaxyHalo.Name = "GalaxyHalo"
+	galaxyHalo.AnchorPoint = Vector2.new(0.5, 0.5)
+	galaxyHalo.Position = UDim2.fromScale(0.5, 0.39)
+	galaxyHalo.Size = UDim2.fromScale(if big then 1.06 else 0.94, if big then 0.68 else 0.60)
+	galaxyHalo.BackgroundTransparency = 1
+	galaxyHalo.Image = UiIcons.SummonGalaxy
+	galaxyHalo.ImageColor3 = rarityColor:Lerp(COLORS.White, 0.25)
+	galaxyHalo.ImageTransparency = if big then 0.04 else 0.22
+	galaxyHalo.ResampleMode = Enum.ResamplerMode.Pixelated
+	galaxyHalo.ScaleType = Enum.ScaleType.Fit
+	galaxyHalo.ZIndex = 1
+	galaxyHalo.Parent = slot
+
+	-- Rotating pixel shockwave spotlight behind Legendary & Mythic heroes so big pulls gleam!
+	if big then
+		local ring = Instance.new("ImageLabel")
+		ring.Name = "SpotlightRing"
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.fromScale(0.5, 0.38)
+		ring.Size = UDim2.fromScale(0.86, 0.72)
+		ring.BackgroundTransparency = 1
+		ring.Image = UiIcons.ShockwaveRing
+		ring.ImageColor3 = rarityColor
+		ring.ImageTransparency = 0.28
+		ring.ResampleMode = Enum.ResamplerMode.Pixelated
+		ring.ScaleType = Enum.ScaleType.Fit
+		ring.ZIndex = 2
+		ring.Parent = slot
+		table.insert(spotlightRings, ring)
+	end
+
+	-- Full-body crisp pixel hero sprite standing freely in front of the cosmic halo
+	local picture = MenuKit.portrait("Hero", UDim2.fromScale(0.5, 0.38), UDim2.fromScale(0.86, 0.66), slot, false)
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.ZIndex = 4
+	MenuKit.showArt(picture, result.heroId, true, true)
+
+	-- Optional TEAM badge for starting free recruits
+	if markTeam then
+		local teamTag = Instance.new("Frame")
+		teamTag.Name = "Team"
+		teamTag.AnchorPoint = Vector2.new(0.5, 0.5)
+		teamTag.Position = UDim2.fromScale(0.5, 0.03)
+		teamTag.Size = UDim2.fromScale(0.48, 0.115)
+		teamTag.BackgroundColor3 = COLORS.White
+		teamTag.BorderSizePixel = 0
+		teamTag.ZIndex = 8
+		teamTag.Parent = slot
+		SuperheroTheme.corner(teamTag, 3)
+		SuperheroTheme.gradient(teamTag, COLORS.GoldLight, COLORS.Amber, 90)
+		SuperheroTheme.stroke(teamTag, COLORS.Ink, 1.8)
+		SuperheroTheme.text(
+			"Label",
+			"TEAM",
+			COLORS.White,
+			UDim2.fromScale(0.06, 0.08),
+			UDim2.fromScale(0.88, 0.84),
+			teamTag,
+			{ strokeThickness = 1.4, zIndex = 9 }
+		)
+	elseif result.pity then
+		local pityTag = Instance.new("Frame")
+		pityTag.Name = "Pity"
+		pityTag.AnchorPoint = Vector2.new(0.5, 0.5)
+		pityTag.Position = UDim2.fromScale(0.5, 0.03)
+		pityTag.Size = UDim2.fromScale(0.68, 0.115)
+		pityTag.BackgroundColor3 = COLORS.White
+		pityTag.BorderSizePixel = 0
+		pityTag.ZIndex = 8
+		pityTag.Parent = slot
+		SuperheroTheme.corner(pityTag, 3)
+		SuperheroTheme.gradient(pityTag, COLORS.GoldLight, COLORS.Amber, 90)
+		SuperheroTheme.stroke(pityTag, COLORS.Ink, 1.8)
+		SuperheroTheme.text(
+			"Label",
+			"GUARANTEED",
+			COLORS.White,
+			UDim2.fromScale(0.06, 0.08),
+			UDim2.fromScale(0.88, 0.84),
+			pityTag,
+			{ strokeThickness = 1.4, zIndex = 9 }
+		)
+	end
+
+	-- Floating Name + Pixel Stars + Outcome Strip cleanly tucked below the character's feet
+	SuperheroTheme.text(
+		"HeroName",
+		string.upper(definition.name),
+		if big then COLORS.GoldLight else COLORS.White,
+		UDim2.fromScale(0.02, 0.675),
+		UDim2.fromScale(0.96, 0.115),
+		slot,
+		{ strokeThickness = 2.0, zIndex = 6 }
+	)
+
+	local starCount = math.min(HeroStats.STARS[definition.rarity] or 3, MAX_STARS)
+	local starsRow = Instance.new("Frame")
+	starsRow.Name = "Stars"
+	starsRow.BackgroundTransparency = 1
+	starsRow.Position = UDim2.fromScale(0.10, 0.785)
+	starsRow.Size = UDim2.fromScale(0.80, 0.085)
+	starsRow.ZIndex = 6
+	starsRow.Parent = slot
+
+	local starsLayout = Instance.new("UIListLayout")
+	starsLayout.FillDirection = Enum.FillDirection.Horizontal
+	starsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	starsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	starsLayout.Padding = UDim.new(0, 1)
+	starsLayout.Parent = starsRow
+	for sIdx = 1, starCount do
+		local star =
+			SuperheroTheme.icon(`Star{sIdx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.16, 0.95), starsRow, true)
+		star.ZIndex = 7
+	end
+
+	local outText: string
+	local topC: Color3
+	local botC: Color3
+	local showGem = false
+	if result.outcome == "New" then
+		outText = "NEW HERO!"
+		topC, botC = COLORS.GoldLight, COLORS.Amber
+	elseif result.outcome == "Grade" then
+		outText = `GRADE +{result.grade}`
+		topC, botC = COLORS.EmeraldLight, COLORS.Emerald
+	else
+		outText = `+{SummonConfig.SOLD_GEMS} GEMS`
+		topC, botC = COLORS.CyanLight, COLORS.Cobalt
+		showGem = true
+	end
+
+	local strip = Instance.new("Frame")
+	strip.Name = "OutcomeStrip"
+	strip.AnchorPoint = Vector2.new(0.5, 0)
+	strip.Position = UDim2.fromScale(0.5, 0.88)
+	strip.Size = UDim2.fromScale(0.76, 0.12)
+	strip.BackgroundColor3 = COLORS.White
+	strip.BorderSizePixel = 0
+	strip.ZIndex = 6
+	strip.Parent = slot
+	SuperheroTheme.corner(strip, 3)
+	SuperheroTheme.gradient(strip, topC, botC, 90)
+	SuperheroTheme.stroke(strip, COLORS.Ink, 1.6)
+
+	if showGem then
+		local gem = SuperheroTheme.icon(
+			"Gem",
+			UiIcons.Gem,
+			UDim2.fromScale(0.06, 0.5),
+			UDim2.fromScale(0.22, 0.78),
+			strip,
+			true
+		)
+		gem.AnchorPoint = Vector2.new(0, 0.5)
+		gem.ZIndex = 7
+		SuperheroTheme.text(
+			"Outcome",
+			outText,
+			COLORS.White,
+			UDim2.fromScale(0.26, 0.08),
+			UDim2.fromScale(0.70, 0.84),
+			strip,
+			{ strokeThickness = 1.4, zIndex = 7 }
+		)
+	else
+		SuperheroTheme.text(
+			"Outcome",
+			outText,
+			COLORS.White,
+			UDim2.fromScale(0.06, 0.08),
+			UDim2.fromScale(0.88, 0.84),
+			strip,
+			{ strokeThickness = 1.4, zIndex = 7 }
+		)
+	end
+
+	return slot
+end
+
+-- Plays the full high-dopamine summon experience (x1, x10, or new-player free recruits).
+function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Options, onDone: () -> ())
+	local root = Instance.new("TextButton")
+	root.Name = "Reveal"
+	root.Text = ""
+	root.AutoButtonColor = false
+	root.BackgroundColor3 = COLORS.Ink
+	root.BackgroundTransparency = 0.06
+	root.BorderSizePixel = 0
+	root.Size = UDim2.fromScale(1, 1)
+	root.ClipsDescendants = true
+	root.ZIndex = 1
+	root.Parent = layer
+
+	-- Shakeable stage holds the portal, hero, VFX & comic impact banners
+	local stage = Instance.new("Frame")
+	stage.Name = "Stage"
+	stage.AnchorPoint = Vector2.new(0.5, 0.5)
+	stage.Position = UDim2.fromScale(0.5, 0.5)
+	stage.Size = UDim2.fromScale(1, 1)
+	stage.BackgroundTransparency = 1
+	stage.ZIndex = 2
+	stage.Parent = root
+
+	-- Supercharged 16-bit Cosmic Portal Vortex + Swirling Galaxy Nebula (kept & enhanced!)
+	local vortexHolder = Instance.new("Frame")
+	vortexHolder.Name = "CosmicBackdrop"
+	vortexHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+	vortexHolder.Position = UDim2.fromScale(PORTAL_CENTER.X, PORTAL_CENTER.Y)
+	vortexHolder.Size = UDim2.fromScale(0.92, 0.92)
+	vortexHolder.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	vortexHolder.BackgroundTransparency = 1
+	vortexHolder.ZIndex = 1
+	vortexHolder.Parent = stage
+
+	local vortexScale = Instance.new("UIScale")
+	vortexScale.Parent = vortexHolder
+
+	local vortexImg = Instance.new("ImageLabel")
+	vortexImg.Name = "PortalBg"
+	vortexImg.BackgroundTransparency = 1
+	vortexImg.Image = UiIcons.PortalBg
+	vortexImg.ImageTransparency = 0.20
+	vortexImg.ResampleMode = Enum.ResamplerMode.Pixelated
+	vortexImg.ScaleType = Enum.ScaleType.Crop
+	vortexImg.Size = UDim2.fromScale(1, 1)
+	vortexImg.ZIndex = 1
+	vortexImg.Parent = vortexHolder
+	local vortexCorner = Instance.new("UICorner")
+	vortexCorner.CornerRadius = UDim.new(0.5, 0)
+	vortexCorner.Parent = vortexImg
+
+	local galaxyImg = Instance.new("ImageLabel")
+	galaxyImg.Name = "GalaxyOverlay"
+	galaxyImg.AnchorPoint = Vector2.new(0.5, 0.5)
+	galaxyImg.Position = UDim2.fromScale(0.5, 0.5)
+	galaxyImg.Size = UDim2.fromScale(1.22, 1.02)
+	galaxyImg.BackgroundTransparency = 1
+	galaxyImg.Image = UiIcons.SummonGalaxy
+	galaxyImg.ImageTransparency = 0.34
+	galaxyImg.ResampleMode = Enum.ResamplerMode.Pixelated
+	galaxyImg.ScaleType = Enum.ScaleType.Fit
+	galaxyImg.ZIndex = 2
+	galaxyImg.Parent = vortexHolder
+
+	-- Orbiting pixel stardust circling the cosmic portal
+	local sparks: { Frame } = {}
+	for idx = 1, ORBIT_SPARKS do
+		local spark = Instance.new("Frame")
+		spark.Name = `Spark{idx}`
+		spark.AnchorPoint = Vector2.new(0.5, 0.5)
+		local sz = if idx % 3 == 0 then 7 elseif idx % 2 == 0 then 5 else 4
+		spark.Size = UDim2.fromOffset(sz, sz)
+		spark.BackgroundColor3 = if idx % 2 == 0 then COLORS.GoldLight else COLORS.CyanLight
+		spark.BorderSizePixel = 0
+		spark.ZIndex = 3
+		spark.Parent = vortexHolder
+		table.insert(sparks, spark)
+	end
+
+	-- Active hero ember particles & hover target driven cleanly by the single RenderStepped loop
+	local activeHero: ImageLabel? = nil
+	local activeEmbers: { { frame: Frame, baseX: number, speed: number, phase: number } } = {}
+	local spotlightRings: { ImageLabel } = {}
+	local shakeAmp = 0
+	local shakeEnd = 0
+	local sparkSpeed = 0.85
+	local pulseAmp = 0.035
+	local portalBaseScale = 1.0
+	local startTime = os.clock()
+
+	local function triggerShake(amplitude: number, duration: number)
+		shakeAmp = math.max(shakeAmp, amplitude)
+		shakeEnd = math.max(shakeEnd, os.clock() + duration)
+	end
+
+	local animating = RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		local elapsed = now - startTime
+
+		-- Portal breathing + swirling galaxy tilt + orbiting pixel stardust
+		vortexScale.Scale = portalBaseScale + pulseAmp * math.sin(elapsed * 3.0)
+		galaxyImg.Rotation = math.sin(elapsed * 0.9) * 9
+		for idx, spark in sparks do
+			local angle = elapsed * sparkSpeed + (idx - 1) * (math.pi * 2 / ORBIT_SPARKS)
+			local radius = 0.36 + 0.09 * math.sin(elapsed * 2.1 + idx)
+			spark.Position = UDim2.fromScale(0.5 + math.cos(angle) * radius, 0.5 + math.sin(angle) * radius)
+			spark.BackgroundTransparency = 0.14 + 0.55 * (0.5 + 0.5 * math.sin(elapsed * 5.0 + idx))
+		end
+
+		-- Gentle heroic hover on the revealed character + rising pixel energy embers behind them
+		if activeHero and activeHero.Parent then
+			activeHero.Position =
+				UDim2.fromScale(PORTAL_CENTER.X, PORTAL_CENTER.Y - 0.015 + math.sin(elapsed * 2.8) * 0.011)
+		end
+		for idx, ember in activeEmbers do
+			if ember.frame.Parent then
+				local p = (elapsed * ember.speed + ember.phase) % 1
+				local sx = ember.baseX + math.sin(elapsed * 3.2 + idx) * 0.025
+				ember.frame.Position = UDim2.fromScale(sx, 0.68 - p * 0.46)
+				ember.frame.BackgroundTransparency = if p < 0.15
+					then 1 - p / 0.15
+					elseif p > 0.72 then (p - 0.72) / 0.28
+					else 0.10
+			end
+		end
+
+		-- Slowly rotate Legendary/Mythic spotlight rings in the x10 summary lineup
+		for idx, ring in spotlightRings do
+			if ring.Parent then
+				ring.Rotation = (elapsed * 36 + idx * 45) % 360
+			end
+		end
+
+		-- Punchy decaying camera shake on charge-up & portal detonation
+		if now < shakeEnd then
+			local remain = math.clamp((shakeEnd - now) / 0.35, 0, 1)
+			local mag = shakeAmp * remain
+			stage.Position = UDim2.new(0.5, (math.random() * 2 - 1) * mag, 0.5, (math.random() * 2 - 1) * mag)
+		else
+			shakeAmp = 0
+			stage.Position = UDim2.fromScale(0.5, 0.5)
+		end
+	end)
+
+	local function setPortalMood(tint: Color3, intense: boolean, scaleTarget: number?)
+		vortexImg.ImageColor3 = tint
+		galaxyImg.ImageColor3 = tint:Lerp(COLORS.White, 0.25)
+		vortexImg.ImageTransparency = if intense then 0.05 else 0.24
+		galaxyImg.ImageTransparency = if intense then 0.12 else 0.34
+		sparkSpeed = if intense then 2.4 else 0.9
+		pulseAmp = if intense then 0.085 else 0.035
+		portalBaseScale = scaleTarget or (if intense then 1.12 else 1.0)
+		for idx, spark in sparks do
+			spark.BackgroundColor3 = if intense
+				then (if idx % 2 == 0 then tint else COLORS.White)
+				else (if idx % 2 == 0 then COLORS.GoldLight else COLORS.CyanLight)
+		end
+	end
+
+	-- Top title + bottom tap prompt + chunky 9-slice SKIP button
+	local title = SuperheroTheme.text(
+		"Title",
+		options.title,
+		COLORS.GoldLight,
+		UDim2.fromScale(0.5, 0.022),
+		UDim2.fromScale(0.56, 0.068),
+		root,
+		{ strokeThickness = 2.6, zIndex = 12 }
+	)
 	title.AnchorPoint = Vector2.new(0.5, 0)
-	title.TextXAlignment = Enum.TextXAlignment.Center
-	local hint = MenuKit.label("Hint", "", MenuKit.MUTED, UDim2.fromScale(0.5, 0.92), UDim2.fromScale(0.4, 0.045), root)
+
+	local hint = SuperheroTheme.text(
+		"Hint",
+		"",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.5, 0.935),
+		UDim2.fromScale(0.54, 0.044),
+		root,
+		{ strokeThickness = 1.6, zIndex = 12 }
+	)
 	hint.AnchorPoint = Vector2.new(0.5, 0)
-	hint.TextXAlignment = Enum.TextXAlignment.Center
 
 	local tapped = Instance.new("BindableEvent")
 	local skipped = options.skip or #results == 0
-	local skipButton =
-		MenuKit.textButton("Skip", "SKIP", UDim2.fromScale(0.975, 0.03), UDim2.fromScale(0.09, 0.07), root)
-	skipButton.AnchorPoint = Vector2.new(1, 0)
-	skipButton.Visible = not skipped and #results > 1
-	skipButton.Activated:Connect(function()
+	local waitingForTap = false
+
+	local skipButton = SuperheroTheme.arcadeButton({
+		name = "Skip",
+		text = "SKIP",
+		position = UDim2.fromScale(0.975, 0.026),
+		size = UDim2.fromScale(0.105, 0.068),
+		anchor = Vector2.new(1, 0),
+		parent = root,
+		palette = {
+			top = COLORS.SlateLight,
+			mid = COLORS.Slate,
+			deep = COLORS.SlateDeep,
+			text = COLORS.White,
+			slice = SLICES.Buttons.Slate,
+		},
+		zIndex = 14,
+	})
+	skipButton.root.Visible = not skipped and #results > 1
+	skipButton.root.Activated:Connect(function()
 		skipped = true
 		tapped:Fire()
 	end)
 	root.Activated:Connect(function()
-		tapped:Fire()
+		if waitingForTap then
+			tapped:Fire()
+		end
 	end)
 
 	local finished = false
@@ -198,169 +688,485 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			return
 		end
 		finished = true
-		turning:Disconnect()
+		animating:Disconnect()
 		tapped:Destroy()
 		root:Destroy()
 		onDone()
 	end
 
+	-- x10 / Free Recruits summary screen: NO rectangular cards — 10 standing pixel heroes over cosmic halos!
 	local function showResults()
-		skipButton.Visible = false
+		skipButton.root.Visible = false
+		title.Visible = true
 		hint.Text = ""
-		setRayColor(WHITE)
-		raySpeed = RAY_SPEED
+		activeHero = nil
+		table.clear(activeEmbers)
+		table.clear(spotlightRings)
+		setPortalMood(Color3.fromRGB(205, 180, 255), false, 0.95)
+
 		local count = #results
 		local columns = math.min(count, RESULT_COLUMNS)
 		local rows = math.ceil(count / RESULT_COLUMNS)
-		-- The cards' size in canvas fractions (they're sized in canvas heights).
-		local width = SMALL_CARD_SIZE.X * 9 / 16
-		local rowGap = 0.04
-		local top = 0.5 - (rows * SMALL_CARD_SIZE.Y + (rows - 1) * rowGap) / 2
+		local slotW = 0.175
+		local slotH = 0.365
+		local colGap = 0.014
+		local rowGap = 0.032
+		local top = 0.485 - (rows * slotH + (rows - 1) * rowGap) / 2
 		local marked: { [string]: boolean } = {}
+
 		for index, result in results do
 			local column = (index - 1) % RESULT_COLUMNS
 			local row = (index - 1) // RESULT_COLUMNS
 			local inRow = math.min(columns, count - row * RESULT_COLUMNS)
-			local rowWidth = inRow * width + (inRow - 1) * SMALL_CARD_GAP
-			local x = 0.5 - rowWidth / 2 + column * (width + SMALL_CARD_GAP) + width / 2
-			local y = top + row * (SMALL_CARD_SIZE.Y + rowGap) + SMALL_CARD_SIZE.Y / 2
-			local card = MenuKit.frame(
-				`Result{index}`,
-				BLACK,
-				UDim2.fromScale(x, y),
-				UDim2.fromScale(SMALL_CARD_SIZE.X, SMALL_CARD_SIZE.Y),
-				root
-			)
-			card.AnchorPoint = Vector2.new(0.5, 0.5)
-			card.BackgroundTransparency = 1
-			card.SizeConstraint = Enum.SizeConstraint.RelativeYY
-			buildFace(card, result, true)
+			local rowWidth = inRow * slotW + (inRow - 1) * colGap
+			local x = 0.5 - rowWidth / 2 + column * (slotW + colGap) + slotW / 2
+			local y = top + row * (slotH + rowGap) + slotH / 2
 			local team = options.team
+			local markTeam = false
 			if team and table.find(team, result.heroId) and not marked[result.heroId] then
 				marked[result.heroId] = true
-				local badge = MenuKit.label(
-					"Team",
-					"TEAM",
-					MenuKit.DARK_TEXT,
-					UDim2.fromScale(0.5, -0.04),
-					UDim2.fromScale(0.5, 0.09),
-					card
-				)
-				badge.AnchorPoint = Vector2.new(0.5, 0)
-				badge.BackgroundTransparency = 0
-				badge.BackgroundColor3 = GOLD
-				badge.TextStrokeTransparency = 1
-				badge.TextXAlignment = Enum.TextXAlignment.Center
-				badge.ZIndex = 3
+				markTeam = true
 			end
-			popIn(card, (index - 1) * 0.06)
+
+			local slot = buildLineupSlot(
+				stage,
+				UDim2.fromScale(x, y),
+				UDim2.fromScale(slotW, slotH),
+				result,
+				markTeam,
+				spotlightRings
+			)
+			local delay = (index - 1) * 0.055
+			popScale(slot, 0.24, delay, 0, 1)
+
+			local rarity = HeroDefinitions[result.heroId].rarity
+			if BIG_RARITIES[rarity] then
+				local rarityColor = COLORS.Rarity[rarity] or COLORS.Gold
+				task.delay(delay + 0.05, function()
+					if stage.Parent then
+						spawnShockwave(stage, Vector2.new(x, y - 0.03), rarityColor, 0.05, 0.32, 0.42, 0, 7)
+					end
+				end)
+			end
 		end
-		local ok = MenuKit.textButton("Ok", "OK", UDim2.fromScale(0.5, 0.9), UDim2.fromScale(0.14, 0.08), root)
-		ok.AnchorPoint = Vector2.new(0.5, 0)
-		ok.BackgroundColor3 = GOLD
-		ok.TextColor3 = MenuKit.DARK_TEXT
-		ok.Activated:Connect(finish)
+
+		local ok = SuperheroTheme.arcadeButton({
+			name = "Ok",
+			text = "COLLECT!",
+			position = UDim2.fromScale(0.5, 0.892),
+			size = UDim2.fromScale(0.21, 0.084),
+			anchor = Vector2.new(0.5, 0),
+			parent = root,
+			palette = {
+				top = COLORS.GoldLight,
+				mid = COLORS.Gold,
+				deep = COLORS.GoldDeep,
+				text = COLORS.White,
+				slice = SLICES.Buttons.Gold,
+			},
+			zIndex = 14,
+		})
+		popScale(ok.root, 0.22, math.min(count * 0.05, 0.45), 0.7, 1)
+		ok.root.Activated:Connect(finish)
 	end
 
-	-- One card at a time, then the results.
+	-- Full-screen character-by-character cosmic portal detonation reveal!
 	task.spawn(function()
 		for index, result in results do
 			if skipped then
 				break
 			end
-			local rarity = HeroDefinitions[result.heroId].rarity
+			local def = HeroDefinitions[result.heroId]
+			local rarity = def.rarity
+			local tier = RARITY_TIER[rarity] or 1
 			local big = BIG_RARITIES[rarity] == true
-			local rarityColor = MenuKit.RARITY_COLORS[rarity] or WHITE
-			setRayColor(WHITE)
-			raySpeed = RAY_SPEED
+			local rarityColor = COLORS.Rarity[rarity] or COLORS.White
+
+			title.Visible = false
 			hint.Text = if #results > 1 then `{index} / {#results}` else ""
 
-			local card = MenuKit.frame(
-				"Card",
-				BLACK,
-				UDim2.fromScale(CARD_CENTER.X, CARD_CENTER.Y),
-				UDim2.fromScale(CARD_SIZE.X, CARD_SIZE.Y),
-				root
-			)
-			card.AnchorPoint = Vector2.new(0.5, 0.5)
-			card.BackgroundTransparency = 1
-			card.SizeConstraint = Enum.SizeConstraint.RelativeYY
-			local back, backEdge = buildBack(card)
-			popIn(card, 0)
-			task.wait(POP_TIME + WAIT_BEFORE_FLIP)
+			-- Container for everything spawned during this single hero reveal
+			local beat = Instance.new("Frame")
+			beat.Name = "RevealBeat"
+			beat.BackgroundTransparency = 1
+			beat.Size = UDim2.fromScale(1, 1)
+			beat.ZIndex = 4
+			beat.Parent = stage
 
+			-- === PHASE 1: DIMENSIONAL RIFT CHARGE-UP & RARITY ESCALATION ===
+			local orb = SuperheroTheme.icon(
+				"PortalCore",
+				UiIcons.Summon,
+				UDim2.fromScale(PORTAL_CENTER.X, PORTAL_CENTER.Y),
+				UDim2.fromScale(0.18, 0.18),
+				beat,
+				true
+			)
+			orb.AnchorPoint = Vector2.new(0.5, 0.5)
+			orb.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			orb.ZIndex = 6
+			popScale(orb, 0.18, 0, 0.2, 1)
+
+			-- Tier 1: Rare Cyan Rift pull-in
+			setPortalMood(COLORS.Rarity.Rare, false, 0.92)
+			spawnConvergence(beat, PORTAL_CENTER, COLORS.Rarity.Rare, 0.30, 5)
+			TweenService:Create(orb, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = UDim2.fromScale(0.24, 0.24),
+			}):Play()
+			task.wait(0.32)
+
+			-- Tier 2+: Escalate to Electric Violet (Epic) with shockwave snap!
+			if tier >= 2 and not skipped then
+				setPortalMood(COLORS.Rarity.Epic, true, 1.06)
+				triggerShake(6, 0.24)
+				spawnShockwave(beat, PORTAL_CENTER, COLORS.Rarity.Epic, 0.10, 0.72, 0.32, 12, 7)
+				spawnConvergence(beat, PORTAL_CENTER, COLORS.Rarity.Epic, 0.26, 5)
+				TweenService:Create(orb, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size = UDim2.fromScale(0.30, 0.30),
+				}):Play()
+				task.wait(0.30)
+			end
+
+			-- Tier 3+: LEGENDARY / MYTHIC FAKE-OUT SURGE + DARK SILHOUETTE TEASER!!
 			if big and not skipped then
-				-- It's something special: the card shakes and glows in its color.
-				backEdge.Color = rarityColor
-				setRayColor(rarityColor)
-				raySpeed = RAY_SPEED_BIG
-				local started = os.clock()
-				while os.clock() - started < BIG_SHAKE_TIME and not skipped do
-					card.Rotation = math.random(-4, 4)
-					task.wait(0.03)
-				end
-				card.Rotation = 0
-			end
-			if skipped then
-				card:Destroy()
-				break
-			end
+				setPortalMood(rarityColor, true, 1.24)
+				triggerShake(15, 0.58)
+				spawnShockwave(beat, PORTAL_CENTER, rarityColor, 0.12, 1.05, 0.36, -15, 7)
+				spawnConvergence(beat, PORTAL_CENTER, rarityColor, 0.36, 5)
+				TweenService:Create(orb, TweenInfo.new(0.40, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+					Size = UDim2.fromScale(0.38, 0.38),
+					ImageColor3 = rarityColor:Lerp(COLORS.White, 0.4),
+				}):Play()
 
-			-- The flip: the card narrows to nothing, turns over and widens again.
-			local narrow = TweenService:Create(
-				card,
-				TweenInfo.new(FLIP_HALF_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-				{ Size = UDim2.fromScale(0, CARD_SIZE.Y) }
-			)
-			narrow:Play()
-			narrow.Completed:Wait()
-			back:Destroy()
-			buildFace(card, result, false)
-			TweenService:Create(
-				card,
-				TweenInfo.new(FLIP_HALF_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{ Size = UDim2.fromScale(CARD_SIZE.X, CARD_SIZE.Y) }
-			):Play()
-
-			local word: TextLabel? = nil
-			if big then
-				local flash = MenuKit.frame("Flash", rarityColor, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), root)
-				flash.BackgroundTransparency = 0.2
-				TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-				task.delay(0.5, flash.Destroy, flash)
-				local shout = MenuKit.label(
-					"Rarity",
-					`{string.upper(rarity)}!`,
-					rarityColor,
-					UDim2.fromScale(0.5, CARD_CENTER.Y + CARD_SIZE.Y / 2 + 0.015),
-					UDim2.fromScale(0.5, 0.09),
-					root
+				-- Dramatic hero silhouette flickering inside the blazing golden/crimson rift!
+				local silhouette = MenuKit.portrait(
+					"Silhouette",
+					UDim2.fromScale(PORTAL_CENTER.X, PORTAL_CENTER.Y - 0.01),
+					UDim2.fromScale(HERO_SIZE.X * 0.88, HERO_SIZE.Y * 0.88),
+					beat,
+					false
 				)
-				shout.AnchorPoint = Vector2.new(0.5, 0)
-				shout.TextXAlignment = Enum.TextXAlignment.Center
-				shout.ZIndex = 3
-				popIn(shout, 0.05)
-				word = shout
+				silhouette.AnchorPoint = Vector2.new(0.5, 0.5)
+				silhouette.SizeConstraint = Enum.SizeConstraint.RelativeYY
+				silhouette.ImageColor3 = COLORS.Ink
+				silhouette.ImageTransparency = 0.20
+				silhouette.ZIndex = 7
+				MenuKit.showArt(silhouette, result.heroId, true, true)
+				popScale(silhouette, 0.24, 0, 0.6, 1)
+
+				-- Comic incoming alert banner!
+				local alert = SuperheroTheme.text(
+					"IncomingAlert",
+					if rarity == "Mythic" then "MYTHIC RIFT DETECTED!!" else "LEGENDARY INCOMING!!",
+					rarityColor:Lerp(COLORS.White, 0.2),
+					UDim2.fromScale(0.5, 0.14),
+					UDim2.fromScale(0.68, 0.085),
+					beat,
+					{ strokeThickness = 3, zIndex = 9 }
+				)
+				alert.AnchorPoint = Vector2.new(0.5, 0.5)
+				popScale(alert, 0.18, 0, 0.4, 1.05)
+
+				task.wait(0.46)
+				silhouette:Destroy()
+				alert:Destroy()
 			end
-			task.wait(FLIP_HALF_TIME)
+
 			if skipped then
-				card:Destroy()
-				if word then
-					word:Destroy()
-				end
+				beat:Destroy()
 				break
 			end
-			hint.Text = if #results == 1 then "TAP TO CLOSE" else `{index} / {#results}   TAP FOR THE NEXT ONE`
-			tapped.Event:Wait()
-			card:Destroy()
-			if word then
-				word:Destroy()
+
+			-- === PHASE 2: PORTAL DETONATION & FULL-BODY HERO LANDING (NO CARD!) ===
+			orb:Destroy()
+			setPortalMood(rarityColor, big, if big then 1.16 else 1.02)
+			triggerShake(if big then 20 else 9, if big then 0.42 else 0.24)
+
+			-- Full-screen rarity detonation flash
+			local flash = Instance.new("Frame")
+			flash.Name = "DetonateFlash"
+			flash.BackgroundColor3 = if big then COLORS.White else rarityColor:Lerp(COLORS.White, 0.55)
+			flash.BackgroundTransparency = if big then 0.04 else 0.25
+			flash.BorderSizePixel = 0
+			flash.Size = UDim2.fromScale(1, 1)
+			flash.ZIndex = 15
+			flash.Parent = root
+			TweenService:Create(flash, TweenInfo.new(if big then 0.52 else 0.34, Enum.EasingStyle.Quad), {
+				BackgroundColor3 = rarityColor,
+				BackgroundTransparency = 1,
+			}):Play()
+			task.delay(0.56, function()
+				if flash.Parent then
+					flash:Destroy()
+				end
+			end)
+
+			-- Dual jagged pixel shockwave blasts + 24-shard radial pixel explosion!
+			spawnShockwave(beat, PORTAL_CENTER, COLORS.White, 0.14, if big then 1.85 else 1.35, 0.44, 0, 8)
+			task.delay(0.06, function()
+				if beat.Parent then
+					spawnShockwave(beat, PORTAL_CENTER, rarityColor, 0.12, if big then 2.05 else 1.50, 0.52, 24, 7)
+				end
+			end)
+			spawnExplosion(beat, PORTAL_CENTER, def.color, rarityColor, big, 8)
+
+			-- Tilted Comic Ult Impact Banner slamming behind the character!
+			buildImpactBanner(beat, def.color, rarityColor, big)
+
+			-- Continuous rising pixel energy embers behind the hero
+			table.clear(activeEmbers)
+			for eIdx = 1, HERO_EMBERS do
+				local ember = Instance.new("Frame")
+				ember.Name = `Ember{eIdx}`
+				ember.AnchorPoint = Vector2.new(0.5, 0.5)
+				local sz = if eIdx % 3 == 0 then 6 else 4
+				ember.Size = UDim2.fromOffset(sz, sz)
+				ember.BackgroundColor3 = if eIdx % 2 == 0
+					then COLORS.GoldLight
+					else rarityColor:Lerp(COLORS.White, 0.35)
+				ember.BorderSizePixel = 0
+				ember.ZIndex = 5
+				ember.Parent = beat
+				table.insert(activeEmbers, {
+					frame = ember,
+					baseX = 0.37 + ((eIdx - 0.5) / HERO_EMBERS) * 0.26,
+					speed = 0.36 + (eIdx % 4) * 0.11,
+					phase = (eIdx * 0.17) % 1,
+				})
 			end
+
+			-- Luminous soft hero-color aura glow directly behind the character silhouette
+			local heroAura = Instance.new("ImageLabel")
+			heroAura.Name = "HeroAura"
+			heroAura.AnchorPoint = Vector2.new(0.5, 0.5)
+			heroAura.Position = UDim2.fromScale(PORTAL_CENTER.X, PORTAL_CENTER.Y - 0.01)
+			heroAura.Size = UDim2.fromScale(0.60, 0.60)
+			heroAura.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			heroAura.BackgroundTransparency = 1
+			heroAura.Image = UiIcons.SummonGalaxy
+			heroAura.ImageColor3 = rarityColor:Lerp(COLORS.White, 0.25)
+			heroAura.ImageTransparency = if big then 0.08 else 0.24
+			heroAura.ResampleMode = Enum.ResamplerMode.Pixelated
+			heroAura.ScaleType = Enum.ScaleType.Fit
+			heroAura.ZIndex = 5
+			heroAura.Parent = beat
+			popScale(heroAura, 0.28, 0, 0.25, 1)
+
+			-- THE FULL-BODY PIXEL HERO BURSTING FREE (ZERO CARD BOX!)
+			local heroImg = MenuKit.portrait(
+				"HeroArt",
+				UDim2.fromScale(PORTAL_CENTER.X, PORTAL_CENTER.Y - 0.015),
+				UDim2.fromScale(HERO_SIZE.X, HERO_SIZE.Y),
+				beat,
+				false
+			)
+			heroImg.AnchorPoint = Vector2.new(0.5, 0.5)
+			heroImg.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			heroImg.ZIndex = 7
+			MenuKit.showArt(heroImg, result.heroId, true, true)
+			popScale(heroImg, 0.30, 0, 0.14, 1)
+			activeHero = heroImg
+
+			-- === PHASE 3: STAGGERED DOPAMINE CALLOUTS & PIXEL STAR CASCADE ===
+			-- Top Rarity Stamp (tilted comic punch!)
+			local rarityText = if rarity == "Mythic"
+				then "MYTHIC!!!"
+				elseif rarity == "Legendary" then "LEGENDARY!!"
+				elseif rarity == "Epic" then "EPIC!"
+				else "RARE"
+			local rarityCallout = SuperheroTheme.text(
+				"RarityCallout",
+				rarityText,
+				rarityColor:Lerp(COLORS.White, 0.18),
+				UDim2.fromScale(0.5, 0.075),
+				UDim2.fromScale(0.46, if big then 0.095 else 0.075),
+				beat,
+				{ strokeThickness = 3.2, zIndex = 10 }
+			)
+			rarityCallout.AnchorPoint = Vector2.new(0.5, 0.5)
+			rarityCallout.Rotation = -3
+			popScale(rarityCallout, 0.24, 0.04, 0.2, 1)
+
+			-- Crisp Pixel Stars cascading in ONE BY ONE right beneath the rarity callout!
+			local starCount = math.min(HeroStats.STARS[rarity] or 3, MAX_STARS)
+			local starsRow = Instance.new("Frame")
+			starsRow.Name = "StarsRow"
+			starsRow.AnchorPoint = Vector2.new(0.5, 0.5)
+			starsRow.Position = UDim2.fromScale(0.5, 0.155)
+			starsRow.Size = UDim2.fromScale(0.32, 0.062)
+			starsRow.BackgroundTransparency = 1
+			starsRow.ZIndex = 10
+			starsRow.Parent = beat
+
+			local starsLayout = Instance.new("UIListLayout")
+			starsLayout.FillDirection = Enum.FillDirection.Horizontal
+			starsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			starsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			starsLayout.Padding = UDim.new(0, 6)
+			starsLayout.Parent = starsRow
+
+			for sIdx = 1, starCount do
+				local star = SuperheroTheme.icon(
+					`Star{sIdx}`,
+					UiIcons.Star,
+					UDim2.new(),
+					UDim2.fromScale(0.14, 0.95),
+					starsRow,
+					true
+				)
+				star.ZIndex = 11
+				popScale(star, 0.22, 0.08 + (sIdx - 1) * 0.065, 0, 1)
+			end
+
+			-- Massive Superhero Name below the hero's feet
+			local nameLabel = SuperheroTheme.text(
+				"HeroName",
+				string.upper(def.name),
+				COLORS.White,
+				UDim2.fromScale(0.5, 0.705),
+				UDim2.fromScale(0.64, 0.088),
+				beat,
+				{ strokeThickness = 3.2, zIndex = 10 }
+			)
+			nameLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+			popScale(nameLabel, 0.22, 0.08, 0.5, 1)
+
+			-- Compact Role + Ultimate Subtitle pill
+			local subRow = Instance.new("Frame")
+			subRow.Name = "SubInfo"
+			subRow.AnchorPoint = Vector2.new(0.5, 0.5)
+			subRow.Position = UDim2.fromScale(0.5, 0.768)
+			subRow.Size = UDim2.fromScale(0.46, 0.044)
+			subRow.BackgroundTransparency = 1
+			subRow.ZIndex = 10
+			subRow.Parent = beat
+
+			local subText = SuperheroTheme.text(
+				"RoleUlt",
+				`{string.upper(def.role)}  •  ULT: {string.upper(def.ultimate.name)}`,
+				COLORS.OffWhite,
+				UDim2.fromScale(0, 0),
+				UDim2.fromScale(1, 1),
+				subRow,
+				{ strokeThickness = 1.6, zIndex = 10 }
+			)
+			subText.TextColor3 = rarityColor:Lerp(COLORS.White, 0.55)
+			popScale(subRow, 0.20, 0.14, 0.6, 1)
+
+			-- Explosive Comic Outcome Stamp (NEW HERO! / GRADE +N / +20 GEMS)
+			local badgeText: string
+			local topCol: Color3
+			local midCol: Color3
+			local botCol: Color3
+			local showGemIcon = false
+			if result.outcome == "New" then
+				badgeText = "NEW HERO!"
+				topCol, midCol, botCol = COLORS.GoldLight, COLORS.Gold, COLORS.AmberDeep
+			elseif result.outcome == "Grade" then
+				badgeText = `GRADE +{result.grade}!`
+				topCol, midCol, botCol = COLORS.EmeraldLight, COLORS.Emerald, COLORS.EmeraldDeep
+			else
+				badgeText = `+{SummonConfig.SOLD_GEMS} GEMS`
+				topCol, midCol, botCol = COLORS.CyanLight, COLORS.Cyan, COLORS.CobaltDeep
+				showGemIcon = true
+			end
+
+			local outcomeBadge = Instance.new("Frame")
+			outcomeBadge.Name = "OutcomeBadge"
+			outcomeBadge.AnchorPoint = Vector2.new(0.5, 0.5)
+			outcomeBadge.Position = UDim2.fromScale(0.5, 0.848)
+			outcomeBadge.Size = UDim2.fromScale(0.26, 0.078)
+			outcomeBadge.Rotation = -2
+			outcomeBadge.BackgroundColor3 = COLORS.White
+			outcomeBadge.BorderSizePixel = 0
+			outcomeBadge.ZIndex = 11
+			outcomeBadge.Parent = beat
+			SuperheroTheme.corner(outcomeBadge, 4)
+			SuperheroTheme.triGradient(outcomeBadge, topCol, midCol, botCol)
+			SuperheroTheme.stroke(outcomeBadge, COLORS.Ink, 2.6)
+
+			if showGemIcon then
+				local gemIcon = SuperheroTheme.icon(
+					"Gem",
+					UiIcons.Gem,
+					UDim2.fromScale(0.08, 0.5),
+					UDim2.fromScale(0.20, 0.72),
+					outcomeBadge,
+					true
+				)
+				gemIcon.AnchorPoint = Vector2.new(0, 0.5)
+				gemIcon.ZIndex = 12
+				SuperheroTheme.text(
+					"Text",
+					badgeText,
+					COLORS.White,
+					UDim2.fromScale(0.27, 0.10),
+					UDim2.fromScale(0.67, 0.80),
+					outcomeBadge,
+					{ strokeThickness = 2.0, zIndex = 12 }
+				)
+			else
+				SuperheroTheme.text(
+					"Text",
+					badgeText,
+					COLORS.White,
+					UDim2.fromScale(0.06, 0.10),
+					UDim2.fromScale(0.88, 0.80),
+					outcomeBadge,
+					{ strokeThickness = 2.2, zIndex = 12 }
+				)
+			end
+			popScale(outcomeBadge, 0.24, 0.18, 0.2, 1)
+
+			-- Optional Pity Guaranteed Stamp beside the hero!
+			if result.pity then
+				local pityBadge = Instance.new("Frame")
+				pityBadge.Name = "PityBadge"
+				pityBadge.AnchorPoint = Vector2.new(0.5, 0.5)
+				pityBadge.Position = UDim2.fromScale(0.74, 0.24)
+				pityBadge.Size = UDim2.fromScale(0.20, 0.058)
+				pityBadge.Rotation = 6
+				pityBadge.BackgroundColor3 = COLORS.White
+				pityBadge.BorderSizePixel = 0
+				pityBadge.ZIndex = 11
+				pityBadge.Parent = beat
+				SuperheroTheme.corner(pityBadge, 4)
+				SuperheroTheme.triGradient(pityBadge, COLORS.GoldLight, COLORS.Gold, COLORS.AmberDeep)
+				SuperheroTheme.stroke(pityBadge, COLORS.Ink, 2)
+				SuperheroTheme.text(
+					"Label",
+					"GUARANTEED!",
+					COLORS.White,
+					UDim2.fromScale(0.06, 0.10),
+					UDim2.fromScale(0.88, 0.80),
+					pityBadge,
+					{ strokeThickness = 1.6, zIndex = 12 }
+				)
+				popScale(pityBadge, 0.22, 0.20, 0.2, 1)
+			end
+
+			task.wait(0.28)
+			if skipped then
+				activeHero = nil
+				table.clear(activeEmbers)
+				beat:Destroy()
+				break
+			end
+
+			hint.Text = if #results == 1 then "TAP TO CONTINUE" else `{index} / {#results}   •   TAP FOR NEXT HERO`
+			waitingForTap = true
+			tapped.Event:Wait()
+			waitingForTap = false
+
+			activeHero = nil
+			table.clear(activeEmbers)
+			beat:Destroy()
 			if #results == 1 and not skipped then
 				finish()
 				return
 			end
 		end
+
 		if not finished then
 			showResults()
 		end

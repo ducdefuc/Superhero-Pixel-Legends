@@ -28,6 +28,8 @@ type Running = {
 	speed: number,
 	-- Battle time owed since the last tick, in seconds.
 	owed: number,
+	-- Whether the player paused the battle from the HUD.
+	paused: boolean,
 }
 
 local BattleService = {}
@@ -77,6 +79,7 @@ local function getOrStart(player: Player): Running?
 		battle = battle,
 		speed = if table.find(BattleConfig.SPEEDS, save.settings.speed) then save.settings.speed else 1,
 		owed = 0,
+		paused = false,
 	}
 	running[player] = run
 	return run
@@ -94,7 +97,14 @@ function BattleService.start()
 			if run == nil then
 				return
 			end
-			battleEvents:FireClient(player, "Snapshot", BattleSim.snapshot(run.battle), run.speed, run.battle.auto)
+			battleEvents:FireClient(
+				player,
+				"Snapshot",
+				BattleSim.snapshot(run.battle),
+				run.speed,
+				run.battle.auto,
+				run.paused
+			)
 			return
 		end
 		local run = running[player]
@@ -113,6 +123,11 @@ function BattleService.start()
 				battleEvents:FireClient(player, "Auto", value)
 				PlayerDataService.saveSettings(player, run.speed, run.battle.auto)
 			end
+		elseif action == "SetPaused" then
+			if typeof(value) == "boolean" then
+				run.paused = value
+				battleEvents:FireClient(player, "Paused", value)
+			end
 		elseif action == "SetTeam" then
 			local team = readTeam(value)
 			if team and PlayerDataService.setTeam(player, team) then
@@ -123,8 +138,8 @@ function BattleService.start()
 				end
 			end
 		elseif action == "Ultimate" then
-			-- A tap on a hero card; the battle ignores it unless that hero's ultimate is charged.
-			if typeof(value) == "number" then
+			-- A tap on a hero card; the battle ignores it while paused or unless charged.
+			if not run.paused and typeof(value) == "number" then
 				BattleSim.requestUltimate(run.battle, value)
 			end
 		end
@@ -137,6 +152,9 @@ function BattleService.start()
 	local tickLength = 1 / BattleConfig.TICK_RATE
 	RunService.Heartbeat:Connect(function(deltaTime)
 		for player, run in running do
+			if run.paused then
+				continue
+			end
 			-- An ultimate (its cut-in pause, then its animation) lasts the same real time at every speed.
 			run.owed += deltaTime * (if BattleSim.ultimatePlaying(run.battle) then 1 else run.speed)
 			local events: { BattleTypes.BattleEvent } = {}

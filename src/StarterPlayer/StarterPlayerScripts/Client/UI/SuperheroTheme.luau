@@ -1,0 +1,951 @@
+--!strict
+-- Reusable Comic-Tech Arcade UI kit for Superhero Pixel Legends.
+-- Renders buttons, left-rail navigation tiles, and notification badges using true
+-- hand-pixelled 9-slice sprites (ScaleType.Slice + ResampleMode.Pixelated) with stepped
+-- pixel corners, crisp 1px dark comic ink outlines, and chunky 3D pixel arcade bevels.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+
+export type ButtonPalette = {
+	top: Color3,
+	mid: Color3,
+	deep: Color3,
+	text: Color3?,
+	rim: Color3?,
+	-- Optional explicit 9-slice button texture id (auto-picked from color if omitted).
+	slice: string?,
+}
+
+export type Panel = {
+	root: Frame,
+	shadow: Frame,
+	rim: Frame,
+	rimGradient: UIGradient,
+	rimStroke: UIStroke,
+	body: Frame,
+	rivets: { Frame },
+}
+
+export type ArcadeButton = {
+	root: TextButton,
+	shadow: Frame,
+	face: ImageLabel,
+	label: TextLabel,
+	icon: ImageLabel?,
+	setPalette: (palette: ButtonPalette) -> (),
+	setText: (text: string) -> (),
+	setIcon: (image: string) -> (),
+}
+
+export type SidebarTile = {
+	root: TextButton,
+	face: ImageLabel,
+	icon: ImageLabel,
+	iconShadow: ImageLabel,
+	label: TextLabel,
+	notifyDot: ImageLabel,
+	setNotify: (visible: boolean) -> (),
+	setActive: (active: boolean) -> (),
+}
+
+export type Meter = {
+	track: Frame,
+	fill: Frame,
+	fillGradient: UIGradient,
+	gleam: Frame,
+	label: TextLabel?,
+	setFillColor: (light: Color3, main: Color3) -> (),
+	setValue: (ratio: number, duration: number?) -> (),
+}
+
+export type Modal = {
+	shade: TextButton,
+	panel: Panel,
+	panelScale: UIScale,
+	titleLabel: TextLabel,
+	closeButton: ArcadeButton,
+	content: Frame,
+}
+
+local COLORS = {
+	Ink = Color3.fromRGB(10, 13, 22),
+	NavyTop = Color3.fromRGB(27, 39, 72),
+	NavyBottom = Color3.fromRGB(13, 19, 38),
+	PlateTop = Color3.fromRGB(34, 49, 88),
+	PlateBottom = Color3.fromRGB(18, 27, 52),
+	Inset = Color3.fromRGB(11, 16, 32),
+	Track = Color3.fromRGB(8, 12, 24),
+	DownPlateTop = Color3.fromRGB(46, 44, 54),
+	DownPlateBottom = Color3.fromRGB(28, 26, 34),
+
+	GoldLight = Color3.fromRGB(255, 238, 146),
+	Gold = Color3.fromRGB(250, 198, 52),
+	GoldDeep = Color3.fromRGB(182, 114, 18),
+
+	SteelLight = Color3.fromRGB(168, 192, 228),
+	Steel = Color3.fromRGB(86, 108, 152),
+	SteelDeep = Color3.fromRGB(42, 56, 88),
+
+	CrimsonLight = Color3.fromRGB(255, 118, 124),
+	Crimson = Color3.fromRGB(224, 46, 64),
+	CrimsonDeep = Color3.fromRGB(134, 18, 36),
+
+	CobaltLight = Color3.fromRGB(116, 158, 255),
+	Cobalt = Color3.fromRGB(56, 102, 238),
+	CobaltDeep = Color3.fromRGB(28, 52, 148),
+
+	CyanLight = Color3.fromRGB(158, 246, 255),
+	Cyan = Color3.fromRGB(44, 200, 255),
+	CyanDeep = Color3.fromRGB(18, 110, 198),
+
+	EmeraldLight = Color3.fromRGB(132, 255, 174),
+	Emerald = Color3.fromRGB(42, 206, 108),
+	EmeraldDeep = Color3.fromRGB(16, 118, 58),
+
+	AmberLight = Color3.fromRGB(255, 226, 118),
+	Amber = Color3.fromRGB(246, 162, 30),
+	AmberDeep = Color3.fromRGB(166, 90, 12),
+
+	PurpleLight = Color3.fromRGB(218, 158, 255),
+	Purple = Color3.fromRGB(148, 78, 238),
+	PurpleDeep = Color3.fromRGB(78, 34, 148),
+
+	SlateLight = Color3.fromRGB(98, 112, 146),
+	Slate = Color3.fromRGB(54, 66, 96),
+	SlateDeep = Color3.fromRGB(28, 36, 56),
+
+	White = Color3.fromRGB(255, 255, 255),
+	OffWhite = Color3.fromRGB(228, 238, 255),
+	Muted = Color3.fromRGB(144, 162, 198),
+
+	Rarity = {
+		Rare = Color3.fromRGB(68, 178, 255),
+		Epic = Color3.fromRGB(190, 96, 255),
+		Legendary = Color3.fromRGB(255, 190, 44),
+		Mythic = Color3.fromRGB(255, 68, 132),
+	} :: { [string]: Color3 },
+}
+
+local SLICES = UiIcons.Slices
+local BTN_SLICE_CENTER = Rect.new(21, 18, 51, 51)
+local TILE_SLICE_CENTER = Rect.new(21, 21, 63, 57)
+
+local PALETTES = {
+	PlayTile = {
+		top = Color3.fromRGB(248, 96, 86),
+		mid = COLORS.Crimson,
+		deep = COLORS.CrimsonDeep,
+		text = COLORS.White,
+		slice = SLICES.Tiles.Crimson,
+	},
+	HeroesTile = {
+		top = Color3.fromRGB(94, 140, 255),
+		mid = COLORS.Cobalt,
+		deep = COLORS.CobaltDeep,
+		text = COLORS.White,
+		slice = SLICES.Tiles.Cobalt,
+	},
+	PauseIdle = {
+		top = Color3.fromRGB(118, 106, 224),
+		mid = Color3.fromRGB(82, 70, 186),
+		deep = Color3.fromRGB(46, 38, 118),
+		text = COLORS.White,
+		slice = SLICES.Buttons.Purple,
+	},
+	PauseActive = {
+		top = Color3.fromRGB(255, 198, 66),
+		mid = Color3.fromRGB(232, 134, 18),
+		deep = COLORS.AmberDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Gold,
+	},
+	SpeedNormal = {
+		top = Color3.fromRGB(74, 184, 248),
+		mid = Color3.fromRGB(36, 138, 218),
+		deep = Color3.fromRGB(18, 78, 148),
+		text = COLORS.White,
+		slice = SLICES.Buttons.Cyan,
+	},
+	SpeedFast = {
+		top = COLORS.CyanLight,
+		mid = COLORS.Cyan,
+		deep = COLORS.CyanDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Cyan,
+	},
+	SpeedMax = {
+		top = Color3.fromRGB(255, 208, 64),
+		mid = Color3.fromRGB(234, 142, 20),
+		deep = COLORS.AmberDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Gold,
+	},
+	AutoOff = {
+		top = COLORS.SlateLight,
+		mid = COLORS.Slate,
+		deep = COLORS.SlateDeep,
+		text = COLORS.OffWhite,
+		slice = SLICES.Buttons.Slate,
+	},
+	AutoOn = {
+		top = Color3.fromRGB(86, 232, 138),
+		mid = COLORS.Emerald,
+		deep = COLORS.EmeraldDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Emerald,
+	},
+	Summon = {
+		top = COLORS.GoldLight,
+		mid = COLORS.Gold,
+		deep = COLORS.AmberDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Gold,
+	},
+}
+
+-- Picks the closest hand-pixelled 9-slice button sprite for any ButtonPalette without an explicit slice.
+local function resolveButtonSlice(palette: ButtonPalette): string
+	if palette.slice then
+		return palette.slice
+	end
+	local h, s, _v = palette.mid:ToHSV()
+	if s < 0.48 then
+		return SLICES.Buttons.Slate
+	end
+	if h < 0.06 or h > 0.91 then
+		return SLICES.Buttons.Crimson
+	elseif h < 0.20 then
+		return SLICES.Buttons.Gold
+	elseif h < 0.45 then
+		return SLICES.Buttons.Emerald
+	elseif h < 0.58 then
+		return SLICES.Buttons.Cyan
+	elseif h < 0.70 then
+		return SLICES.Buttons.Cobalt
+	else
+		return SLICES.Buttons.Purple
+	end
+end
+
+local SuperheroTheme = {
+	COLORS = COLORS,
+	PALETTES = PALETTES,
+}
+
+function SuperheroTheme.withCommas(value: number): string
+	local text = tostring(math.floor(value + 0.5))
+	local result = text:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (result:gsub("^,", ""))
+end
+
+function SuperheroTheme.gradient(parent: Instance, top: Color3, bottom: Color3, rotation: number?): UIGradient
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new(top, bottom)
+	grad.Rotation = rotation or 90
+	grad.Parent = parent
+	return grad
+end
+
+function SuperheroTheme.triGradient(parent: Instance, top: Color3, mid: Color3, bottom: Color3): UIGradient
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, top),
+		ColorSequenceKeypoint.new(0.42, mid),
+		ColorSequenceKeypoint.new(1, bottom),
+	})
+	grad.Rotation = 90
+	grad.Parent = parent
+	return grad
+end
+
+function SuperheroTheme.stroke(
+	parent: Instance,
+	color: Color3,
+	thickness: number,
+	mode: Enum.ApplyStrokeMode?
+): UIStroke
+	local made = Instance.new("UIStroke")
+	made.Color = color
+	made.Thickness = thickness
+	made.ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border
+	made.LineJoinMode = Enum.LineJoinMode.Miter
+	made.Parent = parent
+	return made
+end
+
+function SuperheroTheme.corner(parent: Instance, pixels: number)
+	local made = Instance.new("UICorner")
+	made.CornerRadius = UDim.new(0, pixels)
+	made.Parent = parent
+end
+
+function SuperheroTheme.text(
+	name: string,
+	content: string,
+	color: Color3,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	options: {
+		align: Enum.TextXAlignment?,
+		font: Enum.Font?,
+		strokeThickness: number?,
+		strokeColor: Color3?,
+		zIndex: number?,
+	}?
+): TextLabel
+	local opts = options or {}
+	local made = Instance.new("TextLabel")
+	made.Name = name
+	made.BackgroundTransparency = 1
+	made.Font = opts.font or Enum.Font.Arcade
+	made.Text = content
+	made.TextScaled = true
+	made.TextColor3 = color
+	made.TextXAlignment = opts.align or Enum.TextXAlignment.Center
+	made.TextYAlignment = Enum.TextYAlignment.Center
+	made.Position = position
+	made.Size = size
+	made.ZIndex = opts.zIndex or 2
+	made.Parent = parent
+
+	local thickness = if opts.strokeThickness ~= nil then opts.strokeThickness else 2
+	if thickness > 0 then
+		local outline = Instance.new("UIStroke")
+		outline.Color = opts.strokeColor or COLORS.Ink
+		outline.Thickness = thickness
+		outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		outline.LineJoinMode = Enum.LineJoinMode.Round
+		outline.Parent = made
+	end
+	return made
+end
+
+function SuperheroTheme.icon(
+	name: string,
+	image: string,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	square: boolean?
+): ImageLabel
+	local made = Instance.new("ImageLabel")
+	made.Name = name
+	made.BackgroundTransparency = 1
+	made.Image = image
+	made.ResampleMode = Enum.ResamplerMode.Pixelated
+	made.ScaleType = Enum.ScaleType.Fit
+	made.Position = position
+	made.Size = size
+	made.Parent = parent
+	if square ~= false then
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 1
+		aspect.Parent = made
+	end
+	return made
+end
+
+function SuperheroTheme.addHalftoneStrip(parent: Instance, columns: number, atBottom: boolean, transparency: number?)
+	local strip = Instance.new("Frame")
+	strip.Name = "Halftone"
+	strip.BackgroundTransparency = 1
+	strip.Position = if atBottom then UDim2.fromScale(0, 0.72) else UDim2.fromScale(0, 0)
+	strip.Size = UDim2.fromScale(1, 0.28)
+	strip.ClipsDescendants = true
+	strip.ZIndex = 1
+	strip.Parent = parent
+
+	local dotAlpha = transparency or 0.84
+	for col = 0, columns - 1 do
+		local dot = Instance.new("Frame")
+		dot.Name = "Dot"
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromScale((col + 0.5) / columns, 0.55)
+		dot.Size = UDim2.fromOffset(3, 3)
+		dot.BackgroundColor3 = COLORS.White
+		dot.BackgroundTransparency = dotAlpha
+		dot.BorderSizePixel = 0
+		dot.Parent = strip
+	end
+end
+
+-- Multi-layered Comic-Tech Arcade panel with metallic bevel rim, ink border, and pixel corner rivets.
+function SuperheroTheme.panel(options: {
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	anchor: Vector2?,
+	parent: Instance,
+	rimLight: Color3?,
+	rimMid: Color3?,
+	rimDeep: Color3?,
+	bodyTop: Color3?,
+	bodyBottom: Color3?,
+	rimPixels: number?,
+	rivets: boolean?,
+	halftone: boolean?,
+	zIndex: number?,
+}): Panel
+	local root = Instance.new("Frame")
+	root.Name = options.name
+	root.BackgroundTransparency = 1
+	root.Position = options.position
+	root.Size = options.size
+	root.AnchorPoint = options.anchor or Vector2.zero
+	root.ZIndex = options.zIndex or 2
+	root.Parent = options.parent
+
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.BackgroundColor3 = COLORS.Ink
+	shadow.BackgroundTransparency = 0.35
+	shadow.BorderSizePixel = 0
+	shadow.Position = UDim2.fromOffset(3, 4)
+	shadow.Size = UDim2.fromScale(1, 1)
+	shadow.ZIndex = 1
+	shadow.Parent = root
+
+	local rim = Instance.new("Frame")
+	rim.Name = "Rim"
+	rim.BackgroundColor3 = COLORS.White
+	rim.BorderSizePixel = 0
+	rim.Size = UDim2.fromScale(1, 1)
+	rim.ZIndex = 2
+	rim.Parent = root
+	local rimGradient = SuperheroTheme.triGradient(
+		rim,
+		options.rimLight or COLORS.GoldLight,
+		options.rimMid or COLORS.Gold,
+		options.rimDeep or COLORS.GoldDeep
+	)
+	local rimStroke = SuperheroTheme.stroke(rim, COLORS.Ink, 2)
+
+	local inset = options.rimPixels or 4
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.BackgroundColor3 = COLORS.White
+	body.BorderSizePixel = 0
+	body.Position = UDim2.fromOffset(inset, inset)
+	body.Size = UDim2.new(1, -inset * 2, 1, -inset * 2)
+	body.ClipsDescendants = true
+	body.ZIndex = 3
+	body.Parent = rim
+	SuperheroTheme.gradient(body, options.bodyTop or COLORS.NavyTop, options.bodyBottom or COLORS.NavyBottom, 90)
+	SuperheroTheme.stroke(body, COLORS.Ink, 1.5)
+
+	local gleam = Instance.new("Frame")
+	gleam.Name = "Gleam"
+	gleam.BackgroundColor3 = COLORS.White
+	gleam.BackgroundTransparency = 0.84
+	gleam.BorderSizePixel = 0
+	gleam.Size = UDim2.new(1, 0, 0, 2)
+	gleam.ZIndex = 4
+	gleam.Parent = body
+
+	if options.halftone then
+		SuperheroTheme.addHalftoneStrip(body, 14, true, 0.9)
+	end
+
+	local rivets: { Frame } = {}
+	if options.rivets then
+		local corners = {
+			{ pos = UDim2.fromOffset(4, 4), anchor = Vector2.new(0, 0) },
+			{ pos = UDim2.new(1, -4, 0, 4), anchor = Vector2.new(1, 0) },
+			{ pos = UDim2.new(0, 4, 1, -4), anchor = Vector2.new(0, 1) },
+			{ pos = UDim2.new(1, -4, 1, -4), anchor = Vector2.new(1, 1) },
+		}
+		for idx, c in corners do
+			local rivet = Instance.new("Frame")
+			rivet.Name = `Rivet{idx}`
+			rivet.AnchorPoint = c.anchor
+			rivet.Position = c.pos
+			rivet.Size = UDim2.fromOffset(3, 3)
+			rivet.BackgroundColor3 = options.rimLight or COLORS.GoldLight
+			rivet.BorderSizePixel = 0
+			rivet.ZIndex = 6
+			rivet.Parent = body
+			table.insert(rivets, rivet)
+		end
+	end
+
+	return {
+		root = root,
+		shadow = shadow,
+		rim = rim,
+		rimGradient = rimGradient,
+		rimStroke = rimStroke,
+		body = body,
+		rivets = rivets,
+	}
+end
+
+-- True 16-bit 9-slice pixel-art arcade button (stepped chamfered pixel corners, crisp 1px ink outline,
+-- stepped 2-band shading, and baked 3D bottom lip — zero smooth UICorner rectangles!).
+function SuperheroTheme.arcadeButton(options: {
+	name: string,
+	text: string,
+	position: UDim2,
+	size: UDim2,
+	anchor: Vector2?,
+	parent: Instance,
+	palette: ButtonPalette,
+	icon: string?,
+	zIndex: number?,
+}): ArcadeButton
+	local root = Instance.new("TextButton")
+	root.Name = options.name
+	root.Text = ""
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 1
+	root.Position = options.position
+	root.Size = options.size
+	root.AnchorPoint = options.anchor or Vector2.zero
+	root.ZIndex = options.zIndex or 3
+	root.Parent = options.parent
+
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.BackgroundColor3 = COLORS.Ink
+	shadow.BackgroundTransparency = 0.45
+	shadow.BorderSizePixel = 0
+	shadow.Position = UDim2.fromOffset(2, 3)
+	shadow.Size = UDim2.new(1, -2, 1, -2)
+	shadow.ZIndex = 1
+	shadow.Parent = root
+
+	local face = Instance.new("ImageLabel")
+	face.Name = "Face"
+	face.BackgroundTransparency = 1
+	face.Image = resolveButtonSlice(options.palette)
+	face.ResampleMode = Enum.ResamplerMode.Pixelated
+	face.ScaleType = Enum.ScaleType.Slice
+	face.SliceCenter = BTN_SLICE_CENTER
+	face.SliceScale = 0.65
+	face.Size = UDim2.fromScale(1, 1)
+	face.ZIndex = 2
+	face.Parent = root
+
+	local iconImg: ImageLabel? = nil
+	local textPos = UDim2.fromScale(0.08, 0.12)
+	local textSize = UDim2.fromScale(0.84, 0.64)
+	local textAlign = Enum.TextXAlignment.Center
+
+	if options.icon then
+		local img = SuperheroTheme.icon(
+			"Icon",
+			options.icon,
+			UDim2.fromScale(0.11, 0.44),
+			UDim2.fromScale(0.24, 0.58),
+			face,
+			true
+		)
+		img.AnchorPoint = Vector2.new(0, 0.5)
+		img.ZIndex = 4
+		iconImg = img
+		textPos = UDim2.fromScale(0.35, 0.12)
+		textSize = UDim2.fromScale(0.58, 0.64)
+		textAlign = Enum.TextXAlignment.Center
+	end
+
+	local label =
+		SuperheroTheme.text("Label", options.text, options.palette.text or COLORS.White, textPos, textSize, face, {
+			align = textAlign,
+			strokeThickness = 2,
+			zIndex = 4,
+		})
+
+	-- Crisp hover & press response
+	local hoverTint = Color3.fromRGB(255, 255, 255)
+	local restTint = Color3.fromRGB(242, 242, 248)
+	local downTint = Color3.fromRGB(212, 212, 224)
+	face.ImageColor3 = restTint
+
+	root.MouseEnter:Connect(function()
+		face.ImageColor3 = hoverTint
+	end)
+	root.MouseLeave:Connect(function()
+		face.ImageColor3 = restTint
+		face.Position = UDim2.fromOffset(0, 0)
+	end)
+	root.MouseButton1Down:Connect(function()
+		face.ImageColor3 = downTint
+		face.Position = UDim2.fromOffset(0, 2)
+	end)
+	root.MouseButton1Up:Connect(function()
+		face.ImageColor3 = hoverTint
+		face.Position = UDim2.fromOffset(0, 0)
+	end)
+
+	local function setPalette(palette: ButtonPalette)
+		face.Image = resolveButtonSlice(palette)
+		label.TextColor3 = palette.text or COLORS.White
+	end
+
+	return {
+		root = root,
+		shadow = shadow,
+		face = face,
+		label = label,
+		icon = iconImg,
+		setPalette = setPalette,
+		setText = function(text: string)
+			label.Text = text
+		end,
+		setIcon = function(image: string)
+			if iconImg then
+				iconImg.Image = image
+			end
+		end,
+	}
+end
+
+-- True 16-bit 9-slice pixel-art left-rail navigation tile (PLAY, HEROES):
+-- stepped pixel tile sprite + crisp high-detail 16-bit emblem + dark bottom label bar
+-- + true pixel-art circular notification badge (zero black-corner clipping artifacts!).
+function SuperheroTheme.sidebarTile(options: {
+	name: string,
+	text: string,
+	icon: string,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	palette: ButtonPalette,
+	zIndex: number?,
+}): SidebarTile
+	local root = Instance.new("TextButton")
+	root.Name = options.name
+	root.Text = ""
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 1
+	root.Position = options.position
+	root.Size = options.size
+	root.ZIndex = options.zIndex or 4
+	root.Parent = options.parent
+
+	-- Offset pixel drop shadow
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.BackgroundColor3 = COLORS.Ink
+	shadow.BackgroundTransparency = 0.42
+	shadow.BorderSizePixel = 0
+	shadow.Position = UDim2.fromOffset(3, 4)
+	shadow.Size = UDim2.new(1, -2, 1, -2)
+	shadow.ZIndex = 1
+	shadow.Parent = root
+
+	-- Hand-pixelled 9-slice sidebar tile housing
+	local face = Instance.new("ImageLabel")
+	face.Name = "Face"
+	face.BackgroundTransparency = 1
+	face.Image = options.palette.slice or SLICES.Tiles.Cobalt
+	face.ResampleMode = Enum.ResamplerMode.Pixelated
+	face.ScaleType = Enum.ScaleType.Slice
+	face.SliceCenter = TILE_SLICE_CENTER
+	face.SliceScale = 0.72
+	face.Size = UDim2.fromScale(1, 1)
+	face.ZIndex = 2
+	face.Parent = root
+
+	-- Crisp dark ink label band neatly inset inside the pixel tile frame
+	local ribbon = Instance.new("Frame")
+	ribbon.Name = "Ribbon"
+	ribbon.BackgroundColor3 = COLORS.Ink
+	ribbon.BackgroundTransparency = 0.30
+	ribbon.BorderSizePixel = 0
+	ribbon.Position = UDim2.fromScale(0.08, 0.65)
+	ribbon.Size = UDim2.fromScale(0.84, 0.21)
+	ribbon.ZIndex = 4
+	ribbon.Parent = face
+
+	-- High-detail 16-bit emblem centered in the upper art window
+	local iconShadow = SuperheroTheme.icon(
+		"IconShadow",
+		options.icon,
+		UDim2.new(0.5, 2, 0.37, 2),
+		UDim2.fromScale(0.76, 0.58),
+		face,
+		true
+	)
+	iconShadow.AnchorPoint = Vector2.new(0.5, 0.5)
+	iconShadow.ImageColor3 = COLORS.Ink
+	iconShadow.ImageTransparency = 0.55
+	iconShadow.ZIndex = 5
+
+	local icon =
+		SuperheroTheme.icon("Icon", options.icon, UDim2.fromScale(0.5, 0.37), UDim2.fromScale(0.76, 0.58), face, true)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.ZIndex = 6
+
+	local label = SuperheroTheme.text(
+		"Label",
+		options.text,
+		options.palette.text or COLORS.White,
+		UDim2.fromScale(0.04, 0.06),
+		UDim2.fromScale(0.92, 0.88),
+		ribbon,
+		{ strokeThickness = 1.8, zIndex = 7 }
+	)
+
+	-- True pixel-art red notification sphere (zero UICorner artifacts!)
+	local notifyDot = SuperheroTheme.icon(
+		"NotifyDot",
+		UiIcons.NotifyBadge,
+		UDim2.new(1, -2, 0, 2),
+		UDim2.fromOffset(18, 18),
+		root,
+		true
+	)
+	notifyDot.AnchorPoint = Vector2.new(0.5, 0.5)
+	notifyDot.Visible = false
+	notifyDot.ZIndex = 10
+
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
+
+	local isActive = false
+	local function applyTint(hovered: boolean)
+		if hovered then
+			face.ImageColor3 = COLORS.White
+		elseif isActive then
+			face.ImageColor3 = Color3.fromRGB(252, 250, 245)
+		else
+			face.ImageColor3 = Color3.fromRGB(234, 236, 246)
+		end
+	end
+	applyTint(false)
+
+	root.MouseEnter:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.06 }):Play()
+		applyTint(true)
+	end)
+	root.MouseLeave:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		applyTint(false)
+		face.Position = UDim2.fromOffset(0, 0)
+	end)
+	root.MouseButton1Down:Connect(function()
+		face.Position = UDim2.fromOffset(0, 2)
+	end)
+	root.MouseButton1Up:Connect(function()
+		face.Position = UDim2.fromOffset(0, 0)
+	end)
+
+	return {
+		root = root,
+		face = face,
+		icon = icon,
+		iconShadow = iconShadow,
+		label = label,
+		notifyDot = notifyDot,
+		setNotify = function(visible: boolean)
+			notifyDot.Visible = visible
+		end,
+		setActive = function(active: boolean)
+			isActive = active
+			applyTint(false)
+		end,
+	}
+end
+
+-- Recessed pixel-beveled meter bar (HP, XP, Energy, Boss HP) with optional live text overlay.
+function SuperheroTheme.meter(options: {
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	fillLight: Color3,
+	fillMain: Color3,
+	text: string?,
+	zIndex: number?,
+}): Meter
+	local track = Instance.new("Frame")
+	track.Name = options.name
+	track.BackgroundColor3 = COLORS.Track
+	track.BorderSizePixel = 0
+	track.Position = options.position
+	track.Size = options.size
+	track.ClipsDescendants = true
+	track.ZIndex = options.zIndex or 4
+	track.Parent = options.parent
+	SuperheroTheme.stroke(track, COLORS.Ink, 1.8)
+
+	local innerShade = Instance.new("Frame")
+	innerShade.Name = "InnerShade"
+	innerShade.BackgroundColor3 = COLORS.Ink
+	innerShade.BackgroundTransparency = 0.5
+	innerShade.BorderSizePixel = 0
+	innerShade.Size = UDim2.new(1, 0, 0, 2)
+	innerShade.ZIndex = 1
+	innerShade.Parent = track
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BackgroundColor3 = COLORS.White
+	fill.BorderSizePixel = 0
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.ZIndex = 2
+	fill.Parent = track
+	local fillGradient = SuperheroTheme.gradient(fill, options.fillLight, options.fillMain, 90)
+
+	local gleam = Instance.new("Frame")
+	gleam.Name = "Gleam"
+	gleam.BackgroundColor3 = COLORS.White
+	gleam.BackgroundTransparency = 0.58
+	gleam.BorderSizePixel = 0
+	gleam.Size = UDim2.fromScale(1, 0.28)
+	gleam.ZIndex = 3
+	gleam.Parent = fill
+
+	local textLabel: TextLabel? = nil
+	if options.text ~= nil then
+		textLabel = SuperheroTheme.text(
+			"Text",
+			options.text,
+			COLORS.White,
+			UDim2.fromScale(0.06, 0.12),
+			UDim2.fromScale(0.88, 0.76),
+			track,
+			{ strokeThickness = 1.6, zIndex = 5 }
+		)
+	end
+
+	return {
+		track = track,
+		fill = fill,
+		fillGradient = fillGradient,
+		gleam = gleam,
+		label = textLabel,
+		setFillColor = function(light: Color3, main: Color3)
+			fillGradient.Color = ColorSequence.new(light, main)
+		end,
+		setValue = function(ratio: number, duration: number?)
+			local clamped = math.clamp(ratio, 0, 1)
+			local targetSize = UDim2.fromScale(clamped, 1)
+			if duration and duration > 0 then
+				TweenService:Create(fill, TweenInfo.new(duration, Enum.EasingStyle.Quad), { Size = targetSize }):Play()
+			else
+				fill.Size = targetSize
+			end
+		end,
+	}
+end
+
+-- Framed Comic-Tech modal window with extruded golden top-center title plaque
+-- and corner-mounted chunky crimson 9-slice X close button.
+function SuperheroTheme.modal(options: {
+	name: string,
+	title: string,
+	parent: Instance,
+	size: UDim2?,
+}): Modal
+	local shade = Instance.new("TextButton")
+	shade.Name = options.name
+	shade.Text = ""
+	shade.AutoButtonColor = false
+	shade.BackgroundColor3 = COLORS.Ink
+	shade.BackgroundTransparency = 0.36
+	shade.BorderSizePixel = 0
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.Visible = false
+	shade.ZIndex = 1
+	shade.Parent = options.parent
+
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.52)
+	holder.Size = options.size or UDim2.fromScale(0.86, 0.86)
+	holder.Active = true
+	holder.ZIndex = 2
+	holder.Parent = shade
+
+	local panelScale = Instance.new("UIScale")
+	panelScale.Parent = holder
+
+	local panel = SuperheroTheme.panel({
+		name = "Panel",
+		position = UDim2.fromScale(0, 0),
+		size = UDim2.fromScale(1, 1),
+		parent = holder,
+		rimLight = COLORS.GoldLight,
+		rimMid = COLORS.Gold,
+		rimDeep = COLORS.GoldDeep,
+		bodyTop = Color3.fromRGB(24, 34, 66),
+		bodyBottom = Color3.fromRGB(12, 18, 38),
+		rimPixels = 4,
+		rivets = true,
+		halftone = true,
+		zIndex = 2,
+	})
+	panel.root.Active = true
+
+	-- Extruded golden 9-slice comic title plaque centered across the top border
+	local plaque = Instance.new("ImageLabel")
+	plaque.Name = "TitlePlaque"
+	plaque.AnchorPoint = Vector2.new(0.5, 0.5)
+	plaque.Position = UDim2.fromScale(0.5, 0.0)
+	plaque.Size = UDim2.fromScale(0.36, 0.098)
+	plaque.BackgroundTransparency = 1
+	plaque.Image = SLICES.Buttons.Gold
+	plaque.ResampleMode = Enum.ResamplerMode.Pixelated
+	plaque.ScaleType = Enum.ScaleType.Slice
+	plaque.SliceCenter = BTN_SLICE_CENTER
+	plaque.SliceScale = 0.65
+	plaque.ZIndex = 10
+	plaque.Parent = holder
+
+	local titleLabel = SuperheroTheme.text(
+		"Title",
+		options.title,
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.10),
+		UDim2.fromScale(0.88, 0.68),
+		plaque,
+		{ strokeThickness = 2.6, zIndex = 12 }
+	)
+
+	-- Corner-mounted chunky crimson 9-slice X close button
+	local closeButton = SuperheroTheme.arcadeButton({
+		name = "Close",
+		text = "X",
+		position = UDim2.fromScale(1.008, -0.014),
+		size = UDim2.fromScale(0.066, 0.105),
+		anchor = Vector2.new(1, 0),
+		parent = holder,
+		palette = {
+			top = Color3.fromRGB(255, 110, 116),
+			mid = COLORS.Crimson,
+			deep = COLORS.CrimsonDeep,
+			text = COLORS.White,
+			slice = SLICES.Buttons.Crimson,
+		},
+		zIndex = 12,
+	})
+	local closeAspect = Instance.new("UIAspectRatioConstraint")
+	closeAspect.AspectRatio = 1
+	closeAspect.Parent = closeButton.root
+
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.BackgroundTransparency = 1
+	content.Position = UDim2.fromScale(0.02, 0.065)
+	content.Size = UDim2.fromScale(0.96, 0.91)
+	content.ZIndex = 5
+	content.Parent = panel.body
+
+	return {
+		shade = shade,
+		panel = panel,
+		panelScale = panelScale,
+		titleLabel = titleLabel,
+		closeButton = closeButton,
+		content = content,
+	}
+end
+
+return SuperheroTheme

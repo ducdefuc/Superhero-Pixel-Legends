@@ -137,15 +137,9 @@ function Progress.levelUpHero(data: SaveData, heroId: string): boolean
 end
 
 -- Makes `team` (hero ids, front slot first) the saved team, if it's a team the player can field:
--- heroes they own, each once, and as many as they own up to a full team. Returns whether it did.
+-- 1 to 4 unique heroes they own (players can remove heroes down to 1 and equip into open slots).
 function Progress.setTeam(data: SaveData, team: { string }): boolean
-	local owned = 0
-	for heroId in data.heroes do
-		if HeroDefinitions[heroId] then
-			owned += 1
-		end
-	end
-	if #team == 0 or #team ~= math.min(owned, #BattleConfig.HERO_HOME_X) then
+	if #team == 0 or #team > #BattleConfig.HERO_HOME_X then
 		return false
 	end
 	local seen = {}
