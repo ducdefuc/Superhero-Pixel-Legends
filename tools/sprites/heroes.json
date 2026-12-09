@@ -323,31 +323,20 @@
       "ultimate": 4,
       "hit": 5,
       "death": 6,
-      "effect": 22,
+      "effect": 16,
       "effectScale": 0.9,
       "ultimateEffects": {
-        "pillar": [
-          66,
-          49,
-          50
-        ],
-        "ring": 67,
-        "spikes": 68,
-        "blast": 75,
-        "cracks": 76,
-        "rocks": [
-          78,
-          79
-        ],
-        "dust": [
-          80,
-          81,
-          98
-        ]
+        "cracks": 58,
+        "ring": 79,
+        "blast": 56,
+        "spikes": 27,
+        "rocks": 85,
+        "dust": 69,
+        "swoosh": 55
       },
       "ultimateEffectScale": 1.2,
       "displayScale": 1.25,
-      "effectHeightScale": 1
+      "effectHeightScale": 2
     },
     "TrunkKing": {
       "source": "src/assets/Tanks/trunk_king.webp",

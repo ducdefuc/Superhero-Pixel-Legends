@@ -197,7 +197,7 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Steel Mutant | Tank | Melee punch, silver burst on the target | Titanium Haymaker: charges shoulder-first at the enemy with the most HP and lands one huge punch (not in the test team yet) |
 | Gauntlet Titan | Tank | Melee punch, purple star burst on the target | Gem Cataclysm: six gems light up over his raised gauntlet and blast every enemy in the line |
 | Giant Buster | Tank | Melee punch, orange burst on the target | Reactor Barrier: his chest reactor flares and an energy dome covers every hero, who take half damage for 5 seconds |
-| Stone Giant | Tank | Ranged: shoots a blue bolt from his blaster | Seismic Slam: leaps onto the enemies at the front and slams the ground, an energy pillar erupting, stunning them |
+| Stone Giant | Tank | Melee club swing, white crescent on the target | Seismic Slam: leaps onto the enemies at the front with his club overhead and slams the ground, stunning them |
 | Trunk King | Tank | Melee, brown crescent slash on the target | Thorn Lash: his vine arm lashes across the screen at the enemy at the back of the line, stunning it |
 | Agent Hero | Fighter | Melee | Shock Chain: an electric orb jolts the front enemy and bolts jump down the line, stunning every enemy |
 | Akoya | Fighter | Melee | Spear Storm: charges in and thrusts her spear six times, always at the enemy at the front |
@@ -647,7 +647,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   | Stone Giant (Epic) | 1700, 52, 1.3; ranged (range 30) | Seismic Slam | 3 times his attack on the enemies at the front, within 30 of the front enemy (wider than the other tanks' 20), stunned for 1.5 seconds. He leaps onto them with his blaster over his head and slams down: cracks and a glowing ring on the ground, an energy pillar and a white blast, ground spikes, flying rocks and dust. KRUNCH! |
   | Trunk King (Epic) | 1800, 54, 1.3 | Thorn Lash | 8 times his attack on the enemy furthest back in the line, stunned for 2 seconds if it's still standing: the only ultimate aimed at the back. He stays in his place with his vine arm flung out; a lash of wood whips across to it, and a crescent slash, a wooden burst, thorn spikes, wood chips, leaves and dust go off on it. THWAKK! |
 
-- **Stone Giant is the first ranged tank:** he shoots from his place instead of dashing in. A team
+- **Stone Giant is the first ranged tank** (until his redraw, below, made him melee): he shoots from his place instead of dashing in. A team
   picked for the player still puts him in front with the other tanks (it sorts by class).
 - **Code:** the server reuses the old rules where it can (Gem Cataclysm hits like Thunder Storm,
   Reactor Barrier is Shield Wall, Seismic Slam is Boulder Crash's rule with its own reach and stun);
@@ -727,8 +727,25 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   Rock Hero's `rocks` piece (`rbxassetid://135456268504291`) still doesn't load and needs
   uploading again.
 - **Owner's sheet changes, left out:** `Tanks/stone_giant.png` was replaced with a new design (a
-  rock giant with a club) and `Range/storm_mutant.png` changed. The game still uses Stone Giant's
-  old cut and uploads; he needs cutting again from the new sheet, with new effect picks.
+  rock giant with a club; redone in the next section) and `Range/storm_mutant.png` changed.
+
+### Stone Giant redrawn (part of step 6, 2026-12-09)
+
+- **New sheet:** `Tanks/stone_giant.png` is now a rock giant with a club instead of a blaster. It is
+  cut again with the same six poses (two idles, the club swing, the leap with the club overhead,
+  hurt, down) and a new card and icon; all 11 images are uploaded again, and the old energy-pillar
+  piece is gone.
+- **He's melee now:** with no gun to shoot, he walks up and swings his club like the other tanks
+  (range 6, hit effect a white crescent drawn twice as tall). His stats and Seismic Slam's rule
+  (3x to the enemies at the front within 30, stunned 1.5 s) are unchanged.
+- **Seismic Slam's pieces** are the new sheet's: cracks, a ring of rubble, a white blast, ground
+  rays rising as the spikes, rocks and dust, plus a new `swoosh`: the club's arc sweeping down into
+  the ground where he lands. A sheet without a pillar simply has none.
+- **Tested in Studio** on the test data store, with him in the team in Studio's copy of
+  `BattleService` only (undone after): his images and card load, his club swing lands its crescent
+  on the target, and Seismic Slam was caught in the air with the club overhead, on landing, and
+  after, with all seven pieces on the screen. No new errors.
+
 
 ### Step 3 results (2026-12-08)
 

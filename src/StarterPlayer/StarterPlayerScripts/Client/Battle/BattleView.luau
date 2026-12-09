@@ -1217,7 +1217,7 @@ function BattleView.start()
 		-- Charge: low behind his shield the whole way there, with his trail behind him, and a hop
 		-- back standing. Feral Lunge: a leap with his claws out in front of him the whole way, and a hop
 		-- back standing. Titanium Haymaker: a shoulder-first charge with his trail behind him, landing
-		-- on his punch, and a hop back standing. Seismic Slam: a leap with his blaster raised over his
+		-- on his punch, and a hop back standing. Seismic Slam: a leap with his club raised over his
 		-- head the whole way, slamming down, and a hop back standing.
 		local crash = leap.kind == "BoulderCrash"
 		local slam = leap.kind == "SeismicSlam"

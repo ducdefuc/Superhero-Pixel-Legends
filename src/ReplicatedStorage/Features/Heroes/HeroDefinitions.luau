@@ -293,20 +293,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.05,
 		},
 	},
-	-- The tank with a gun: he shoots from his place instead of dashing in. His ultimate reaches
-	-- further back than the other front-smashing tanks' (reach 30 against 20) but stuns for less.
+	-- A rock giant with a club. His ultimate reaches further back than the other front-smashing
+	-- tanks' (reach 30 against 20) but stuns for less.
 	StoneGiant = {
 		name = "Stone Giant",
 		rarity = "Epic",
 		role = "Tank",
-		attackEffect = "Projectile",
+		attackEffect = "Impact",
 		ultimate = { name = "Seismic Slam", kind = "SeismicSlam", power = 3, reach = 30, seconds = 1.5 },
 		color = Color3.fromRGB(80, 170, 255),
 		stats = {
 			maxHp = 1700,
 			attack = 52,
 			attackInterval = 1.3,
-			range = 30,
+			range = 6,
 			moveSpeed = 9,
 			critChance = 0.1,
 		},

@@ -1,10 +1,10 @@
 --!strict
--- Seismic Slam's landing: where the hero (HeroLeap, jumping with his blaster over his head) slams
--- down among the enemies at the front, the ground cracks, a glowing ring spreads over it, an energy
--- pillar erupts out of it with a white blast, ground spikes shoot up and sink back, rocks fly up
--- and fall, and dust rolls out. Every piece is the hero's own art (its sheet's ultimateEffects:
--- cracks, ring, pillar, blast, spikes, rocks, dust) at its normal grid size; a missing piece is
--- skipped. Times are real seconds: it looks the same at every battle speed.
+-- Seismic Slam's landing: where the hero (HeroLeap, jumping with his club over his head) slams
+-- down among the enemies at the front, his club's swoosh sweeps down into the ground, the ground
+-- cracks, a ring of rubble spreads over it, a white blast goes off (and an energy pillar erupts,
+-- for a sheet that has one), ground spikes shoot up and sink back, rocks fly up and fall, and dust
+-- rolls out. Every piece is the hero's own art (its sheet's ultimateEffects: swoosh, cracks, ring,
+-- pillar, blast, spikes, rocks, dust) at its normal grid size; a missing piece is skipped. Times are real seconds: it looks the same at every battle speed.
 
 local TweenService = game:GetService("TweenService")
 
@@ -12,6 +12,7 @@ export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name.
 export type Pieces = { [string]: Piece }
 
+local SWOOSH_TIME = 0.3
 local CRACKS_TIME = 1.1
 local RING_TIME = 0.7
 local PILLAR_TIME = 0.6
@@ -119,7 +120,21 @@ function SeismicSlam.play(groundLayer: Frame, effectLayer: Frame, pieces: Pieces
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 1
 	holder.Parent = effectLayer
-	task.delay(math.max(PILLAR_TIME, BLAST_TIME, SPIKES_TIME, ROCKS_TIME, DUST_TIME), holder.Destroy, holder)
+	task.delay(
+		math.max(SWOOSH_TIME, PILLAR_TIME, BLAST_TIME, SPIKES_TIME, ROCKS_TIME, DUST_TIME),
+		holder.Destroy,
+		holder
+	)
+
+	local swoosh = pieces.swoosh
+	if swoosh then
+		-- The club's arc, ending on the ground where it lands, just behind the slam.
+		local arc = image("Swoosh", swoosh, 6, holder)
+		arc.AnchorPoint = Vector2.new(1, 1)
+		arc.Position = ground + UDim2.fromScale(swoosh.size.X.Scale * 0.3, 0)
+		grow(arc, 0.8, 1.15, SWOOSH_TIME)
+		fade(arc, SWOOSH_TIME * 0.6, SWOOSH_TIME * 0.4)
+	end
 
 	local blast = pieces.blast
 	if blast then

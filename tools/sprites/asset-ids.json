@@ -864,48 +864,48 @@
     "sha256": "a71a7c433a8c721d3680f5b6bd1d7cd0f2ccdaff6a1026e70e819272c992e8ac"
   },
   "StoneGiant.png": {
-    "assetId": "rbxassetid://71950154551587",
-    "sha256": "849274a74434fdba46321c6ec75d8b4f4731f05a0ad89cbeab9dc148cf84d398"
+    "assetId": "rbxassetid://123873172683244",
+    "sha256": "64162a15f68345e20af21fc404c0547402e7061ff5e7a406c3b6990d69769907"
   },
   "StoneGiantCard.png": {
-    "assetId": "rbxassetid://73666958395274",
-    "sha256": "fde949247f61b7dca9f86b68e9458ec9a7e9279472bee61c9721cdc7a7357e08"
+    "assetId": "rbxassetid://124941044032702",
+    "sha256": "cfb767d4858d15eca5b8b71556db5269fbb17f5bb9a6a963af9276a34b4b7415"
   },
   "StoneGiantEffect.png": {
-    "assetId": "rbxassetid://130029767691922",
-    "sha256": "651aaabf8edbe9894dce35af905f7825954cff7494084187ff382f72b0075251"
+    "assetId": "rbxassetid://92805732764929",
+    "sha256": "93ff43d48037687aec74cc859115f50b96bf1863298e96934b0365288336ae3c"
   },
   "StoneGiantIcon.png": {
-    "assetId": "rbxassetid://89967250909697",
-    "sha256": "fd2018418467d3478c9c0ce3f1efd6461572fa4fdcafd1a2e9506afc734f29de"
+    "assetId": "rbxassetid://81593846069179",
+    "sha256": "bcc969ba684641438abc4548b9a3d0ec36bdfecff03a8b7530b79ae0d406edc3"
   },
   "StoneGiantUltBlast.png": {
-    "assetId": "rbxassetid://71777834621884",
-    "sha256": "ee6a822ba8db2ec227f6a61224a2ab4ccf54683d2c7c06994220fc424f1600fa"
+    "assetId": "rbxassetid://114559542748528",
+    "sha256": "1a7f11cdbf7e50db7e0b597a0330e5846a001daf5101a3d0111b5a0984ce93d9"
   },
   "StoneGiantUltCracks.png": {
-    "assetId": "rbxassetid://136315685971965",
-    "sha256": "1900d93f15077b4b0af7c54b9212cef2728a3b2ccf45b902f6845efc21bca125"
+    "assetId": "rbxassetid://80497959536834",
+    "sha256": "cb68ab957de5bb4b50e2afd4cc229512629e007ea0478332d3f4081fd8654534"
   },
   "StoneGiantUltDust.png": {
-    "assetId": "rbxassetid://75884722074854",
-    "sha256": "d8277762f43eb069c46e822744747fc2275acfde110f421961d60055ace4ed54"
-  },
-  "StoneGiantUltPillar.png": {
-    "assetId": "rbxassetid://70464726673023",
-    "sha256": "2019f22b0946cf5aed80c165f2ce8c6e86f69e8ae6b09829bd9525e33393de4f"
+    "assetId": "rbxassetid://80297721543921",
+    "sha256": "8ad2fa6a601543c2572ccd46a2b5a2b2ebd2c92871c2cac31893210f3a72cad1"
   },
   "StoneGiantUltRing.png": {
-    "assetId": "rbxassetid://127683258895356",
-    "sha256": "730ff69510117397b15c80f8eb0e1ee7f47da57ad13ca496eba4f3f65986ec16"
+    "assetId": "rbxassetid://82928101568597",
+    "sha256": "81744d500b1051f8f608aab802cad437fb39da9d4b61d0c5fbcf2ec8e6df3cb2"
   },
   "StoneGiantUltRocks.png": {
-    "assetId": "rbxassetid://93740686252836",
-    "sha256": "3e4c98a4065c56fee38ede4002bc63443c6f9eb6a54167c5f850ca03618d4bf9"
+    "assetId": "rbxassetid://85133157251634",
+    "sha256": "39e0fbe0ecdaa1596df4741a53e0b1393fad4ef1970bddb335c4676336e70448"
   },
   "StoneGiantUltSpikes.png": {
-    "assetId": "rbxassetid://136753595255256",
-    "sha256": "8de35ab933565e4b1dd58e4015c0d33865fdba6555fff927a60d57f37e9e09fd"
+    "assetId": "rbxassetid://83673705475324",
+    "sha256": "0140a750ea71bbae8342eedfb190dcae1cb966cc31b42b76c2c936701fce67ed"
+  },
+  "StoneGiantUltSwoosh.png": {
+    "assetId": "rbxassetid://78678062904645",
+    "sha256": "841fa2307e436fd048e94201cd96aba6b2ca5e4527dc5b7bdf3bfbfe688188e4"
   },
   "SymbioteVigilante.png": {
     "assetId": "rbxassetid://85204586664318",
