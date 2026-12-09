@@ -252,6 +252,139 @@
       "ultimateEffectScale": 1.4,
       "displayScale": 1.2,
       "effectHeightScale": 2
+    },
+    "GauntletTitan": {
+      "source": "src/assets/Tanks/gauntlet_titan.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 13,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "gemPurple": 62,
+        "gemBlue": 63,
+        "gemRed": 64,
+        "gemGreen": 65,
+        "gemOrange": 66,
+        "gemYellow": 67,
+        "burst": 68,
+        "ring": 58,
+        "spark": 89
+      },
+      "ultimateEffectScale": 1.4,
+      "displayScale": 1.2,
+      "effectHeightScale": 2
+    },
+    "GiantBuster": {
+      "source": "src/assets/Tanks/giant_buster.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 11,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "reactor": 99,
+        "dome": 100,
+        "ring": [
+          91,
+          92,
+          126,
+          127
+        ],
+        "spark": 38
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.25,
+      "effectHeightScale": 2
+    },
+    "StoneGiant": {
+      "source": "src/assets/Tanks/stone_giant.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 22,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "pillar": [
+          66,
+          49,
+          50
+        ],
+        "ring": 67,
+        "spikes": 68,
+        "blast": 75,
+        "cracks": 76,
+        "rocks": [
+          78,
+          79
+        ],
+        "dust": [
+          80,
+          81,
+          98
+        ]
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.25,
+      "effectHeightScale": 1
+    },
+    "TrunkKing": {
+      "source": "src/assets/Tanks/trunk_king.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 7,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "lash": 23,
+        "slash": 26,
+        "burst": 28,
+        "spikes": 29,
+        "chips": [
+          32,
+          33,
+          34,
+          35
+        ],
+        "leaves": [
+          40,
+          41,
+          42,
+          43
+        ],
+        "dust": 44
+      },
+      "ultimateEffectScale": 1.3,
+      "displayScale": 1.15,
+      "effectHeightScale": 2
     }
   },
   "enemies": {

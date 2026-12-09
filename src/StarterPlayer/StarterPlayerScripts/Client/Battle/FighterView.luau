@@ -49,6 +49,10 @@ local IDLE_FPS = 5
 local HIT_POSE_TIME = 0.2
 -- Shield Wall's bubble, as a share of the fighter's height.
 local SHIELD_SIZE = 1.3
+-- Reactor Barrier's dome: as tall as this share of the fighter's height, and this see-through, so
+-- the fighter shows under it.
+local DOME_SIZE = 1.15
+local DOME_TRANSPARENCY = 0.5
 
 local HERO_HP_COLOR = Color3.fromRGB(80, 220, 100)
 local ENEMY_HP_COLOR = Color3.fromRGB(230, 70, 70)
@@ -104,7 +108,7 @@ export type FighterView = {
 	-- Stuck in a web: frozen in place and pale.
 	stunned: boolean,
 	web: ImageLabel?,
-	shield: Frame?,
+	shield: GuiObject?,
 	-- The opponent the fighter last dashed at, and that opponent's team slot (for its row): a dash
 	-- takes the fighter over to the opponent's row, and the way back brings it home to its own.
 	towardId: number?,
@@ -542,10 +546,30 @@ function FighterView.heal(view: FighterView, hp: number)
 	setHp(view, hp)
 end
 
--- Shield Wall: a see-through bubble around the fighter while it lasts.
-function FighterView.setShield(view: FighterView, on: boolean)
+-- Shield Wall: a see-through bubble around the fighter while it lasts. With `dome` (Reactor
+-- Barrier's art) the fighter stands under that dome instead.
+function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?)
 	local shield = view.shield
-	if on and shield == nil and view.alive then
+	if on and shield == nil and view.alive and dome then
+		local cover = Instance.new("ImageLabel")
+		cover.Name = "Shield"
+		cover.BackgroundTransparency = 1
+		cover.Image = dome.image
+		cover.ImageTransparency = DOME_TRANSPARENCY
+		cover.ResampleMode = Enum.ResamplerMode.Pixelated
+		cover.AnchorPoint = Vector2.new(0.5, 1)
+		cover.Position = UDim2.fromScale(0.5, 1)
+		-- The dome's own shape, scaled to DOME_SIZE times the fighter's height.
+		local scale = view.height * DOME_SIZE / dome.size.Y.Scale
+		cover.Size = UDim2.fromScale(dome.size.X.Scale * scale / view.root.Size.X.Scale, DOME_SIZE)
+		cover.ZIndex = 2
+		cover.Parent = view.root
+		view.shield = cover
+		local pop = Instance.new("UIScale")
+		pop.Scale = 0.3
+		pop.Parent = cover
+		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	elseif on and shield == nil and view.alive then
 		local bubble = Instance.new("Frame")
 		bubble.Name = "Shield"
 		bubble.AnchorPoint = Vector2.new(0.5, 0.5)

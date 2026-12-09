@@ -22,14 +22,18 @@ local CutIn = require(script.Parent.CutIn)
 local Effects = require(script.Parent.Effects)
 local FeralLunge = require(script.Parent.FeralLunge)
 local FighterView = require(script.Parent.FighterView)
+local GemCataclysm = require(script.Parent.GemCataclysm)
 local GroundSmash = require(script.Parent.GroundSmash)
 local HeroLeap = require(script.Parent.HeroLeap)
 local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local QuantumQuake = require(script.Parent.QuantumQuake)
+local ReactorBarrier = require(script.Parent.ReactorBarrier)
+local SeismicSlam = require(script.Parent.SeismicSlam)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
+local ThornLash = require(script.Parent.ThornLash)
 local TitaniumHaymaker = require(script.Parent.TitaniumHaymaker)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 
@@ -39,8 +43,9 @@ type Snapshot = BattleTypes.Snapshot
 type FighterView = FighterView.FighterView
 type EffectArt = FighterView.EffectArt
 -- The ultimates whose hits wait for their animation: the hero going to the enemies they hit
--- (HeroLeap), his tendrils racing to them along the ground (TendrilEruption), or his shockwave
--- rolling through them (QuantumQuake, which only stuns).
+-- (HeroLeap), his tendrils racing to them along the ground (TendrilEruption), his shockwave
+-- rolling through them (QuantumQuake, which only stuns), his gems flying to them (GemCataclysm) or
+-- his lash whipping across to the one at the back (ThornLash).
 type LeapKind =
 	"RageSmash"
 	| "BoulderCrash"
@@ -49,6 +54,9 @@ type LeapKind =
 	| "FeralLunge"
 	| "QuantumQuake"
 	| "TitaniumHaymaker"
+	| "GemCataclysm"
+	| "SeismicSlam"
+	| "ThornLash"
 -- One of those ultimates, until it plays.
 type Leap = {
 	hero: FighterView,
@@ -71,8 +79,9 @@ local IMPACT_TIME = 0.3
 local ULTIMATE_EFFECT_SCALE = 2.5
 local ULTIMATE_IMPACT_TIME = 0.55
 local ULTIMATE_POSE_TIME = 0.6
--- Tendril Eruption and Quantum Quake: he holds his pose in his place while his tendrils come up
--- under the enemies (or his shockwave rolls through them).
+-- Tendril Eruption, Quantum Quake, Gem Cataclysm, Thorn Lash and Reactor Barrier: he holds his
+-- pose in his place while his tendrils come up under the enemies (or his shockwave, gems or lash
+-- reach them, or his barrier goes up).
 local ERUPTION_POSE_TIME = 1.2
 -- The ultimate itself arrives a moment after the cut-in ends (the server's pause, then the trip
 -- here), so the pose shown during the cut-in holds this much longer: it doesn't drop for a frame
@@ -83,6 +92,13 @@ local CUT_IN_POSE_EXTRA = 0.3
 local CHARGE_OVERLAP = 0.7
 -- Feral Lunge lands this share of the way from touching its target to standing on it.
 local LUNGE_OVERLAP = 0.5
+-- Gem Cataclysm: his raised fist in his ultimate pose, from his feet, in his widths across and his
+-- heights up.
+local GAUNTLET_FIST = Vector2.new(0.3, 1.0)
+-- Thorn Lash: the spiked fist at the end of his outstretched arm in his ultimate pose, the same way.
+local THORN_FIST = Vector2.new(1.55, 0.5)
+-- Reactor Barrier: the reactor in his chest, in his heights up from his feet.
+local REACTOR_HEIGHT = 0.6
 local BEAM_TIME = 0.22
 -- Arrow Rain's arrows fall from above the screen, spread out over ARROW_SPREAD_TIME.
 local ARROW_SCALE = 1.5
@@ -114,6 +130,10 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	FeralLunge = "SLASH!",
 	QuantumQuake = "KA-THOOM!",
 	TitaniumHaymaker = "KA-POW!",
+	GemCataclysm = "KA-BLAM!",
+	ReactorBarrier = "VWOOM!",
+	SeismicSlam = "KRUNCH!",
+	ThornLash = "THWAKK!",
 	Unibeam = "ZZZAP!",
 	WebTrap = "THWIP!",
 	ShieldWall = "CLANG!",
@@ -283,6 +303,9 @@ function BattleView.start()
 	local speed = 1
 	local auto = false
 	local teamShield = false
+	-- The dome drawn over the heroes while the team shield is up: Reactor Barrier's, or nil for Shield
+	-- Wall's plain bubble.
+	local shieldArt: EffectArt? = nil
 	-- The web drawn over stuck enemies: the effect of the hero whose Web Trap stuck them.
 	local webArt: EffectArt? = nil
 	-- An ultimate that takes the hero to the enemies (Rage Smash, Boulder Crash, Shield Charge),
@@ -662,7 +685,7 @@ function BattleView.start()
 		if revived then
 			FighterView.revive(view, x, hp)
 			BattleHud.setHeroAlive(hud, id, true)
-			FighterView.setShield(view, teamShield)
+			FighterView.setShield(view, teamShield, shieldArt)
 		else
 			FighterView.heal(view, hp)
 		end
@@ -731,10 +754,29 @@ function BattleView.start()
 			return
 		end
 		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
-		local inPlace = kind == "TendrilEruption" or kind == "QuantumQuake"
+		local inPlace = kind == "TendrilEruption"
+			or kind == "QuantumQuake"
+			or kind == "GemCataclysm"
+			or kind == "ThornLash"
+			or kind == "ReactorBarrier"
 		FighterView.ultimatePose(hero, if inPlace then ERUPTION_POSE_TIME else ULTIMATE_POSE_TIME)
-		if kind == "ShieldWall" then
-			-- It goes off on his own team.
+		if kind == "ShieldWall" or kind == "ReactorBarrier" then
+			-- It goes off on his own team. Reactor Barrier's domes come with the TeamShield event
+			-- right after this one.
+			shieldArt = nil
+			if kind == "ReactorBarrier" and hero.art ~= nil then
+				local pieces = FighterView.ultimatePieces(hero)
+				shieldArt = pieces.dome
+				local feet = FighterView.feet(hero)
+				local chest = UDim2.fromScale(feet.X.Scale, feet.Y.Scale - hero.height * REACTOR_HEIGHT)
+				local heroes = {}
+				for _, view in fighters do
+					if view.info.side == "Hero" and view.alive then
+						table.insert(heroes, FighterView.center(view))
+					end
+				end
+				ReactorBarrier.play(effectLayer, pieces, chest, heroes)
+			end
 			ultimateImpact(hero, sideCenter("Hero"))
 			return
 		elseif kind == "WebTrap" then
@@ -748,6 +790,9 @@ function BattleView.start()
 				or kind == "FeralLunge"
 				or kind == "QuantumQuake"
 				or kind == "TitaniumHaymaker"
+				or kind == "GemCataclysm"
+				or kind == "SeismicSlam"
+				or kind == "ThornLash"
 			) and hero.art ~= nil
 		then
 			-- The impact comes when he lands (or his tendrils or shockwave reach the enemies).
@@ -808,6 +853,8 @@ function BattleView.start()
 					FeralLunge.play(effectLayer, pieces, contact)
 				elseif haymaker and contact then
 					TitaniumHaymaker.play(effectLayer, pieces, contact, ground)
+				elseif leap.kind == "SeismicSlam" then
+					SeismicSlam.play(groundLayer, effectLayer, pieces, ground)
 				end
 			end
 			if charge then
@@ -867,6 +914,47 @@ function BattleView.start()
 		local landPose = FighterView.poseImage(hero, "Ultimate")
 		if landPose == nil or #leap.targets == 0 then
 			land(nil)
+			return
+		end
+		-- A point on the hero in his ultimate pose, `at` his widths across and heights up from his feet.
+		local function onHero(at: Vector2): UDim2
+			local feet = FighterView.feet(hero)
+			return UDim2.fromScale(feet.X.Scale + hero.root.Size.X.Scale * at.X, feet.Y.Scale - hero.height * at.Y)
+		end
+		if leap.kind == "GemCataclysm" then
+			-- He stays in his place; the gems light up over his fist and fly to the middle of the
+			-- enemies he hits, and the hits show as they burst.
+			local x, y = 0, 0
+			for _, target in leap.targets do
+				local center = FighterView.center(target)
+				x += center.X.Scale
+				y += center.Y.Scale
+			end
+			local middle = UDim2.fromScale(x / #leap.targets, y / #leap.targets)
+			GemCataclysm.play(effectLayer, pieces, onHero(GAUNTLET_FIST), middle, function()
+				local spots = {}
+				for _, target in leap.targets do
+					if fighters[target.info.id] == target then
+						table.insert(spots, FighterView.center(target))
+					end
+				end
+				return spots
+			end, function()
+				contact = middle
+				land(middle)
+			end)
+			return
+		end
+		if leap.kind == "ThornLash" then
+			-- He stays in his place, arm flung out; the lash whips from his fist to the enemy at the
+			-- back, and the hit and stun show as it lands.
+			local target = leap.targets[1]
+			local center = FighterView.center(target)
+			local feet = FighterView.feet(target)
+			ThornLash.play(effectLayer, pieces, onHero(THORN_FIST), center, feet, function()
+				contact = center
+				land(feet)
+			end)
 			return
 		end
 		local x, y = 0, 0
@@ -930,9 +1018,17 @@ function BattleView.start()
 		-- Charge: low behind his shield the whole way there, with his trail behind him, and a hop
 		-- back standing. Feral Lunge: a leap with his claws out in front of him the whole way, and a hop
 		-- back standing. Titanium Haymaker: a shoulder-first charge with his trail behind him, landing
-		-- on his punch, and a hop back standing.
+		-- on his punch, and a hop back standing. Seismic Slam: a leap with his blaster raised over his
+		-- head the whole way, slamming down, and a hop back standing.
 		local crash = leap.kind == "BoulderCrash"
-		local flyPose = if crash or charge or lunge or haymaker then landPose else FighterView.poseImage(hero, "Attack")
+		local slam = leap.kind == "SeismicSlam"
+		local flyPose = if crash
+				or charge
+				or lunge
+				or haymaker
+				or slam
+			then landPose
+			else FighterView.poseImage(hero, "Attack")
 		local returnPose = if crash then landPose else FighterView.poseImage(hero, "Idle")
 		local hitPose = if haymaker then FighterView.poseImage(hero, "Attack") else nil
 		FighterView.setHidden(hero, true)
@@ -960,7 +1056,7 @@ function BattleView.start()
 		teamShield = active
 		for _, view in fighters do
 			if view.info.side == "Hero" then
-				FighterView.setShield(view, active)
+				FighterView.setShield(view, active, shieldArt)
 			end
 		end
 	end

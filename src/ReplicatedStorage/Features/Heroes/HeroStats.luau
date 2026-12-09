@@ -92,12 +92,12 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	local kind = ultimate.kind
 	local power = number(ultimate.power)
 	local seconds = number(ultimate.seconds or 0)
-	if kind == "ShieldWall" then
+	if kind == "ShieldWall" or kind == "ReactorBarrier" then
 		local cut = math.round((1 - (ultimate.damageTaken or 1)) * 100)
 		return `The team takes {cut}% less damage for {seconds}s`
 	elseif kind == "RageSmash" then
 		return `{power}x attack to every enemy at the front`
-	elseif kind == "BoulderCrash" or kind == "ShieldCharge" then
+	elseif kind == "BoulderCrash" or kind == "ShieldCharge" or kind == "SeismicSlam" then
 		return `{power}x attack to the enemies at the front and stuns them for {seconds}s`
 	elseif kind == "TendrilEruption" then
 		return `{power}x attack to every enemy on the screen and stuns them for {seconds}s`
@@ -107,8 +107,10 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 		return `Every enemy is stuck for {seconds}s`
 	elseif kind == "Unibeam" or kind == "FeralLunge" or kind == "TitaniumHaymaker" then
 		return `{power}x attack to the enemy with the most HP`
-	elseif kind == "ThunderStorm" then
+	elseif kind == "ThunderStorm" or kind == "GemCataclysm" then
 		return `{power}x attack to every enemy`
+	elseif kind == "ThornLash" then
+		return `{power}x attack to the enemy at the back and stuns it for {seconds}s`
 	elseif kind == "ArrowRain" then
 		return `{number(ultimate.hits or 0)} hits of {power}x attack on random enemies`
 	end

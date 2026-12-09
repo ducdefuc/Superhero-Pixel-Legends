@@ -195,6 +195,10 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Claw Mutant | Tank | Melee, silver three-claw slash on the target | Feral Lunge: leaps at the enemy with the most HP and carves a giant X into it (not in the test team yet) |
 | Insect Man | Tank | Melee punch, yellow star burst on the target | Quantum Quake: grows giant and stomps, and a shockwave rolls through every enemy on the screen, stunning them without damage (not in the test team yet) |
 | Steel Mutant | Tank | Melee punch, silver burst on the target | Titanium Haymaker: charges shoulder-first at the enemy with the most HP and lands one huge punch (not in the test team yet) |
+| Gauntlet Titan | Tank | Melee punch, purple star burst on the target | Gem Cataclysm: six gems light up over his raised gauntlet and blast every enemy in the line |
+| Giant Buster | Tank | Melee punch, orange burst on the target | Reactor Barrier: his chest reactor flares and an energy dome covers every hero, who take half damage for 5 seconds |
+| Stone Giant | Tank | Ranged: shoots a blue bolt from his blaster | Seismic Slam: leaps onto the enemies at the front and slams the ground, an energy pillar erupting, stunning them |
+| Trunk King | Tank | Melee, brown crescent slash on the target | Thorn Lash: his vine arm lashes across the screen at the enemy at the back of the line, stunning it |
 
 - The team is the four redrawn Tanks. Rock Hero took the old Shield Hero block's slot, the redrawn
   Shield Hero the Spider Hero block's, and Symbiote Vigilante the Iron Hero block's, the last of the
@@ -238,10 +242,7 @@ Each step ends with something you can play in Studio.
 | 3 | Saving: gems, XP scrolls, player level, best wave, heroes, team | Progress survives leaving and rejoining | Done, tested in Studio 2026-12-08 |
 | 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team tested with step 5) |
 | 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Done, tested in Studio 2026-12-09 |
-| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, then Claw Mutant (2026-12-08) |
-| 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team waits for summoning) |
-| 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Not started |
-| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), then Steel Mutant (2026-12-09) |
+| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), Steel Mutant, then Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (2026-12-09): every Tank is in |
 | 7 | Content: 12+ heroes, 2 districts, enemy sets, balance pass | A new player can play for an hour without running out of things to do | Not started |
 | 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
 | 9 | First release: the birthday version | The player can join the private game and play | Not started |
@@ -609,6 +610,49 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   cut-in with his card, the charge, the hit for 3,380 that killed the enemy with the most HP, the
   burst, blast, dust and KA-POW!, and the hop back. His card icon showed on the bar. No script
   errors.
+
+### Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (part of step 6, 2026-12-09)
+
+- **The last four Tank sheets** (`Tanks/gauntlet_titan.png`, `giant_buster.webp`, `stone_giant.png`,
+  `trunk_king.webp`) are in, so every Tank is now in the game. Like the others, each has two idle
+  poses, an attack pose, an ultimate pose, a getting-hit pose and a death pose, and a card and icon
+  made from the first idle pose. Their stats and rarities are placeholders. None of them is in a
+  starting team; players get them from summons.
+- **The sheets had no 1/2 marks**, so the effects were picked here, as with the tanks before them.
+  `GauntletTitan`, `GiantBuster`, `StoneGiant` and `TrunkKing` in `tools/sprites/heroes.json` have the
+  part numbers. Stone Giant's attack effect is a bolt he shoots, so it isn't stretched twice as tall
+  (`effectHeightScale` 1).
+
+  | Hero | Stats (HP, attack, seconds per attack) | Ultimate | What it does |
+  |---|---|---|---|
+  | Gauntlet Titan (Legendary) | 1850, 62, 1.4 | Gem Cataclysm | 4 times his attack on every enemy in the line, no stun. He stays in his place with his gauntlet raised; six gems (purple, blue, red, green, orange, yellow) light up in an arc over it, shoot over to the enemies and burst there: a rainbow burst, a purple ring and a spark on every enemy hit. KA-BLAM! |
+  | Giant Buster (Legendary) | 2000, 50, 1.5 | Reactor Barrier | The team takes half damage for 5 seconds (the old Shield Wall's rule, which no hero had). His chest reactor flares, two rings pulse out and a see-through hex dome covers every hero while it lasts. VWOOM! |
+  | Stone Giant (Epic) | 1700, 52, 1.3; ranged (range 30) | Seismic Slam | 3 times his attack on the enemies at the front, within 30 of the front enemy (wider than the other tanks' 20), stunned for 1.5 seconds. He leaps onto them with his blaster over his head and slams down: cracks and a glowing ring on the ground, an energy pillar and a white blast, ground spikes, flying rocks and dust. KRUNCH! |
+  | Trunk King (Epic) | 1800, 54, 1.3 | Thorn Lash | 8 times his attack on the enemy furthest back in the line, stunned for 2 seconds if it's still standing: the only ultimate aimed at the back. He stays in his place with his vine arm flung out; a lash of wood whips across to it, and a crescent slash, a wooden burst, thorn spikes, wood chips, leaves and dust go off on it. THWAKK! |
+
+- **Stone Giant is the first ranged tank:** he shoots from his place instead of dashing in. A team
+  picked for the player still puts him in front with the other tanks (it sorts by class).
+- **Code:** the server reuses the old rules where it can (Gem Cataclysm hits like Thunder Storm,
+  Reactor Barrier is Shield Wall, Seismic Slam is Boulder Crash's rule with its own reach and stun);
+  Thorn Lash is new in `BattleSim`. The client code is `GemCataclysm`, `ReactorBarrier`,
+  `SeismicSlam` and `ThornLash`; Seismic Slam's leap is `HeroLeap`'s jump, and the domes are drawn
+  by `FighterView.setShield`. The Heroes menu describes all four.
+- **Cut and uploaded:** the cutter's earlier output wasn't on this machine, so every hero whose sheet
+  is in `src/assets/` was cut again; all 63 earlier images came out byte for byte the same as their
+  uploads. Demise and the New York background (sources gone) weren't cut, and
+  `SpriteSheets.luau` only gained the four new heroes, so their entries are unchanged.
+- **No balance runs** (owner: balancing waits until more heroes and levelling are in). A battle of
+  the four on their own (level 1, AUTO, the stand-in boost) went through wave 29 with no defeats; all
+  four ultimates went off 14 to 20 times. Heroes took 56 damage a hit on average under Reactor
+  Barrier against 91 without it, and Thorn Lash hit the enemy furthest back 10 times out of 10.
+- **Tested in Studio**, on a test data store (`HeroTest_20261209`) so the owner's save wasn't
+  touched, with the four put in the battle's team in Studio's copy of `BattleService` only (both
+  undone after): their images and card icons load, Stone Giant shoots his bolts, and each ultimate
+  was caught on the screen: the Seismic Slam cut-in with his card, the domes over the team, the gems
+  over Gauntlet Titan's fist on their way to the enemies, Thorn Lash's slash and burst on its target
+  (1,645 damage) and Seismic Slam's landing (598 damage, eruption and rings). No script errors. The
+  only image that didn't load is Rock Hero's `rocks` piece from an earlier upload
+  (`rbxassetid://135456268504291`), which needs uploading again.
 
 ### Step 3 results (2026-12-08)
 

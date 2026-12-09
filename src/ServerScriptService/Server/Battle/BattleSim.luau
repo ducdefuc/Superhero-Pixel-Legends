@@ -526,7 +526,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		return front
 	end
 
-	if ultimate.kind == "ShieldWall" then
+	if ultimate.kind == "ShieldWall" or ultimate.kind == "ReactorBarrier" then
 		if battle.shieldTimer <= 0 then
 			emit(events, { kind = "TeamShield", active = true })
 		end
@@ -550,7 +550,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		for _, enemy in frontEnemies() do
 			hit(enemy)
 		end
-	elseif ultimate.kind == "BoulderCrash" or ultimate.kind == "ShieldCharge" then
+	elseif ultimate.kind == "BoulderCrash" or ultimate.kind == "ShieldCharge" or ultimate.kind == "SeismicSlam" then
 		-- Each enemy's hit comes before its stun, so the client can show both when the hero lands.
 		for _, enemy in frontEnemies() do
 			hit(enemy)
@@ -572,9 +572,21 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				stun(fighter)
 			end
 		end
-	elseif ultimate.kind == "ThunderStorm" then
+	elseif ultimate.kind == "ThunderStorm" or ultimate.kind == "GemCataclysm" then
 		for _, enemy in targets do
 			hit(enemy)
+		end
+	elseif ultimate.kind == "ThornLash" then
+		-- The enemy furthest back in the line (by places, like frontEnemies), hit before it's stunned.
+		local back: Fighter? = nil
+		for _, enemy in targets do
+			if back == nil or enemy.homeX > back.homeX then
+				back = enemy
+			end
+		end
+		if back then
+			hit(back)
+			stun(back)
 		end
 	elseif ultimate.kind == "ArrowRain" then
 		for _ = 1, ultimate.hits or 1 do
