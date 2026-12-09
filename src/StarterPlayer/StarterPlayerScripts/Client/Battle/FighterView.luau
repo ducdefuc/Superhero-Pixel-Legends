@@ -88,6 +88,22 @@ local ENEMY_FADE_TIME = 0.5
 -- An effect image and how big it shows on the canvas.
 export type EffectArt = { image: string, size: UDim2 }
 
+-- What a stunned fighter shows while it can't act (FighterView.setStunned). On its own, `art` is a
+-- web drawn over the fighter.
+export type StunArt = {
+	art: EffectArt,
+	-- Web Barrage's binding: its middle place.X of the fighter's height up from its feet, place.Y
+	-- of its height tall.
+	place: Vector2?,
+	-- Time Rift's stopped clock (the art), with this tick ring behind it.
+	ring: EffectArt?,
+	-- Mind Lock's brain: the art floats over the fighter's head, breathing.
+	hover: boolean?,
+	-- Iron Sphere's weights: the art is one steel plate, and two sit at the fighter's boots over
+	-- this violet ring.
+	bootRing: EffectArt?,
+}
+
 export type FighterView = {
 	info: FighterInfo,
 	color: Color3,
@@ -118,12 +134,24 @@ export type FighterView = {
 	incoming: number,
 	dying: boolean,
 	deathTweens: { Tween },
-	-- Stuck in a web: frozen in place and pale.
+	-- Stunned: frozen in place and pale, with its stun art (a web, a clock...) on it.
 	stunned: boolean,
-	web: ImageLabel?,
+	-- Takes the stun art away; `again` when the fighter is stunned again straight after.
+	stunEnd: ((again: boolean) -> ())?,
 	shield: GuiObject?,
-	-- Pulse Overdrive's glowing circle under its feet.
+	-- The team boost's art under its feet: Radiant Aegis's glowing circle, or Pulse Overdrive's hex
+	-- tile, with Pulse Overdrive's power meter over its head.
 	boost: GuiObject?,
+	boostMeter: ImageLabel?,
+	-- Trickster's Mirage's copy of it, and how many attacks that copy has taken (so a new miss
+	-- restarts the copy's reaction).
+	decoy: ImageLabel?,
+	decoyMisses: number,
+	-- Force Bubbles' shell round it.
+	bubble: ImageLabel?,
+	-- Field Orders' receiver at its shoulder, and until when (os.clock()) an attack's sweep shows on it.
+	receiver: Frame?,
+	receiverPingUntil: number,
 	-- The opponent the fighter last dashed at, and that opponent's team slot (for its row): a dash
 	-- takes the fighter over to the opponent's row, and the way back brings it home to its own.
 	towardId: number?,
@@ -144,7 +172,7 @@ end
 local function fighterArt(info: FighterInfo): FighterSprite?
 	local sheets = if info.side == "Hero" then SpriteSheets.heroes else SpriteSheets.enemies
 	local art = sheets[info.defId]
-	if art == nil or art.image == "" then
+	if art == nil or art.images[1] == "" then
 		return nil
 	end
 	return art
@@ -203,6 +231,14 @@ local function hpShare(hp: number, maxHp: number): number
 	return math.clamp(hp / maxHp, 0, 1)
 end
 
+-- Which image frame number `frame` (counting from 1) is on, and where in it.
+local function frameRect(art: FighterSprite, frame: number): (string, Vector2)
+	local index = (frame - 1) % art.perImage
+	local cell = art.cellSize
+	return art.images[(frame - 1) // art.perImage + 1],
+		Vector2.new(index % art.columns * cell.X, index // art.columns * cell.Y)
+end
+
 -- Shows frame number `frame` (counting from 1) of a sprite fighter's sheet.
 local function showFrame(view: FighterView, frame: number)
 	local sprite, art = view.sprite, view.art
@@ -210,18 +246,18 @@ local function showFrame(view: FighterView, frame: number)
 		return
 	end
 	view.shownFrame = frame
-	local index = frame - 1
-	local cell = art.cellSize
-	sprite.ImageRectOffset = Vector2.new(index % art.columns * cell.X, index // art.columns * cell.Y)
+	local image, offset = frameRect(art, frame)
+	sprite.Image = image
+	sprite.ImageRectOffset = offset
 end
 
 local function makeSprite(art: FighterSprite, body: Frame): ImageLabel
 	local sprite = Instance.new("ImageLabel")
 	sprite.Name = "Sprite"
 	sprite.BackgroundTransparency = 1
-	sprite.Image = art.image
+	sprite.Image = art.images[1]
 	sprite.ImageRectSize = art.cellSize
-	sprite.ResampleMode = Enum.ResamplerMode.Pixelated
+	sprite.ResampleMode = BattleLayout.resampleMode()
 	-- Every cell has the feet at its bottom middle, and the body box is the first idle frame, so
 	-- sizing the cell against the body box keeps every frame at the same scale and spot.
 	sprite.AnchorPoint = Vector2.new(0.5, 1)
@@ -345,9 +381,15 @@ function FighterView.create(info: FighterInfo, parent: Instance): FighterView
 		dying = false,
 		deathTweens = {},
 		stunned = false,
-		web = nil,
+		stunEnd = nil,
 		shield = nil,
 		boost = nil,
+		boostMeter = nil,
+		decoy = nil,
+		decoyMisses = 0,
+		bubble = nil,
+		receiver = nil,
+		receiverPingUntil = 0,
 		towardId = nil,
 		towardSlot = nil,
 	}
@@ -407,12 +449,12 @@ function FighterView.poseImage(
 		then art.idle[1]
 		elseif pose == "Attack" then art.attack
 		else art.ultimate or art.attack
-	local index = frame - 1
 	local cell = art.cellSize
 	local size = onCanvas(cell)
+	local image, offset = frameRect(art, frame)
 	return {
-		image = art.image,
-		rectOffset = Vector2.new(index % art.columns * cell.X, index // art.columns * cell.Y),
+		image = image,
+		rectOffset = offset,
 		rectSize = cell,
 		size = UDim2.fromScale(size.X, size.Y),
 	}
@@ -581,18 +623,218 @@ function FighterView.heal(view: FighterView, hp: number)
 	setHp(view, hp)
 end
 
+-- `heights` of the fighter's heights across, in widths of its root.
+local function across(view: FighterView, heights: number): number
+	return heights * view.height / ASPECT / view.root.Size.X.Scale
+end
+
+-- Pulse Overdrive (designed by Codex, batch 6): a hex tile lit under the fighter's boots, slowly
+-- brightening and dimming, and a three-cell power meter over its head while the boost lasts. Sizes
+-- are in the fighter's heights.
+local TILE_SIZE = Vector2.new(1.05, 0.23)
+local TILE_DIM = 0.45
+local TILE_LIT = 0.15
+local TILE_CYCLE = 0.9
+local METER_SIZE = Vector2.new(0.67, 0.29)
+-- The meter's middle rises from this high over the feet to this high.
+local METER_FROM = 0.82
+local METER_UP = 1.24
+local METER_TRANSPARENCY = 0.15
+-- The glint that crosses the meter when the fighter deals boosted damage.
+local METER_GLINT = 0.28
+-- Elastic Wall's brace (designed by Codex, batch 6): a see-through crescent standing in front of the
+-- fighter, its middle this far forward and this high, this tall and wide, flexing at the top.
+local BRACE_FORWARD = 0.46
+local BRACE_UP = 0.56
+local BRACE_SIZE = Vector2.new(0.39, 1.08)
+local BRACE_TRANSPARENCY = 0.3
+local BRACE_FLEX = 2
+-- A blocked hit presses it this far back toward the fighter, and the glint at the contact is this tall.
+local BRACE_PRESS = 0.12
+local BRACE_GLINT = 0.24
+
+-- Pulse Overdrive's tile (`tile`) and meter (`meter`) on the fighter while `on`.
+local function setOverdrive(view: FighterView, on: boolean, tile: EffectArt?, meter: EffectArt?)
+	local boost, gauge = view.boost, view.boostMeter
+	if on and boost == nil and view.alive and tile and meter then
+		local floor = Instance.new("ImageLabel")
+		floor.Name = "Boost"
+		floor.BackgroundTransparency = 1
+		floor.Image = tile.image
+		floor.ImageTransparency = TILE_DIM
+		floor.ResampleMode = BattleLayout.resampleMode()
+		floor.AnchorPoint = Vector2.new(0.5, 0.5)
+		floor.Position = UDim2.fromScale(0.5, 1)
+		floor.Size = UDim2.fromScale(across(view, TILE_SIZE.X), TILE_SIZE.Y)
+		-- Under the fighter's picture.
+		floor.ZIndex = 0
+		floor.Parent = view.root
+		view.boost = floor
+		TweenService:Create(
+			floor,
+			TweenInfo.new(TILE_CYCLE / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ ImageTransparency = TILE_LIT }
+		):Play()
+		local label = Instance.new("ImageLabel")
+		label.Name = "BoostMeter"
+		label.BackgroundTransparency = 1
+		label.Image = meter.image
+		label.ImageTransparency = METER_TRANSPARENCY
+		label.ResampleMode = BattleLayout.resampleMode()
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 1 - METER_FROM)
+		label.Size = UDim2.fromScale(across(view, METER_SIZE.X), METER_SIZE.Y)
+		label.ZIndex = 3
+		label.Parent = view.root
+		view.boostMeter = label
+		TweenService:Create(label, TweenInfo.new(0.16, Enum.EasingStyle.Back), {
+			Position = UDim2.fromScale(0.5, 1 - METER_UP),
+		}):Play()
+	elseif not on and boost then
+		view.boost = nil
+		view.boostMeter = nil
+		TweenService:Create(boost, TweenInfo.new(0.2), { ImageTransparency = 1 }):Play()
+		task.delay(0.2, boost.Destroy, boost)
+		if gauge then
+			-- The meter flattens and goes out.
+			TweenService:Create(gauge, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Size = UDim2.fromScale(gauge.Size.X.Scale, 0),
+				ImageTransparency = 1,
+			}):Play()
+			task.delay(0.2, gauge.Destroy, gauge)
+		end
+	end
+end
+
+-- The fighter dealt boosted damage: its meter flares and a glint (`glint`, the hero's art) crosses
+-- it from the smallest cell to the largest.
+function FighterView.pingBoost(view: FighterView, glint: EffectArt?)
+	local gauge = view.boostMeter
+	if gauge == nil then
+		return
+	end
+	gauge.ImageTransparency = 0
+	TweenService:Create(gauge, TweenInfo.new(0.16), { ImageTransparency = METER_TRANSPARENCY }):Play()
+	if glint then
+		local half = gauge.Size.X.Scale * 0.4
+		local spark = Instance.new("ImageLabel")
+		spark.Name = "MeterGlint"
+		spark.BackgroundTransparency = 1
+		spark.Image = glint.image
+		spark.ResampleMode = BattleLayout.resampleMode()
+		spark.AnchorPoint = Vector2.new(0.5, 0.5)
+		local tall = METER_GLINT
+		spark.Size = UDim2.fromScale(across(view, tall * glint.size.X.Scale / glint.size.Y.Scale * ASPECT), tall)
+		spark.Position = gauge.Position + UDim2.fromScale(half, 0)
+		spark.ZIndex = 4
+		spark.Parent = view.root
+		TweenService:Create(spark, TweenInfo.new(0.16, Enum.EasingStyle.Linear), {
+			Position = gauge.Position - UDim2.fromScale(half, 0),
+			ImageTransparency = 0.6,
+		}):Play()
+		task.delay(0.16, spark.Destroy, spark)
+	end
+end
+
+local function braceHome(view: FighterView): UDim2
+	-- Its bottom tip: the brace folds and flexes about it.
+	return UDim2.fromScale(0.5 + across(view, BRACE_FORWARD), 1 - (BRACE_UP - BRACE_SIZE.Y / 2))
+end
+
+-- Elastic Wall's brace (`rim`, the hero's art) in front of the fighter while `on`: it springs up
+-- from a line, then flexes at the top; when it ends it folds down to its lower tip and fades.
+local function setBrace(view: FighterView, on: boolean, rim: EffectArt?)
+	local shield = view.shield
+	if on and shield == nil and view.alive and rim then
+		local label = Instance.new("ImageLabel")
+		label.Name = "Shield"
+		label.BackgroundTransparency = 1
+		label.Image = rim.image
+		label.ImageTransparency = BRACE_TRANSPARENCY
+		label.ResampleMode = BattleLayout.resampleMode()
+		label.AnchorPoint = Vector2.new(0.5, 1)
+		label.Position = braceHome(view)
+		local full = UDim2.fromScale(across(view, BRACE_SIZE.X), BRACE_SIZE.Y)
+		label.Size = UDim2.fromScale(full.X.Scale * 0.25, BRACE_SIZE.Y)
+		label.Rotation = 6
+		label.ZIndex = 3
+		label:SetAttribute("Brace", true)
+		label.Parent = view.root
+		view.shield = label
+		TweenService:Create(label, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = full, Rotation = 0 }):Play()
+		task.delay(0.18, function()
+			if view.shield == label then
+				TweenService:Create(
+					label,
+					TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ Rotation = BRACE_FLEX }
+				):Play()
+			end
+		end)
+	elseif not on and shield then
+		view.shield = nil
+		TweenService:Create(shield, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = UDim2.fromScale(shield.Size.X.Scale, 0.08),
+			ImageTransparency = 1,
+		}):Play()
+		task.delay(0.2, shield.Destroy, shield)
+	end
+end
+
+-- The brace takes a hit: it presses back toward the fighter, flashes (`glint`, the hero's art) at
+-- the contact and springs back.
+function FighterView.pressBrace(view: FighterView, glint: EffectArt?)
+	local brace = view.shield
+	if brace == nil or not brace:GetAttribute("Brace") or not brace:IsA("ImageLabel") then
+		return
+	end
+	local home = braceHome(view)
+	local full = UDim2.fromScale(across(view, BRACE_SIZE.X), BRACE_SIZE.Y)
+	brace.ImageTransparency = 0
+	TweenService:Create(brace, TweenInfo.new(0.05, Enum.EasingStyle.Quad), {
+		Position = home - UDim2.fromScale(across(view, BRACE_PRESS), 0),
+		Size = UDim2.fromScale(full.X.Scale * 0.7, full.Y.Scale),
+	}):Play()
+	task.delay(0.05, function()
+		if view.shield == brace then
+			TweenService:Create(brace, TweenInfo.new(0.12, Enum.EasingStyle.Back), {
+				Position = home,
+				Size = full,
+				ImageTransparency = BRACE_TRANSPARENCY,
+			}):Play()
+		end
+	end)
+	if glint then
+		local spark = Instance.new("ImageLabel")
+		spark.Name = "BraceGlint"
+		spark.BackgroundTransparency = 1
+		spark.Image = glint.image
+		spark.ResampleMode = BattleLayout.resampleMode()
+		spark.AnchorPoint = Vector2.new(0.5, 0.5)
+		spark.Size = UDim2.fromScale(across(view, BRACE_GLINT), BRACE_GLINT)
+		spark.Position = UDim2.fromScale(0.5 + across(view, BRACE_FORWARD + 0.08), 1 - BRACE_UP)
+		spark.ZIndex = 4
+		spark.Parent = view.root
+		TweenService:Create(spark, TweenInfo.new(0.18), { ImageTransparency = 1 }):Play()
+		task.delay(0.18, spark.Destroy, spark)
+	end
+end
+
 -- Shield Wall: a see-through bubble around the fighter while it lasts. With `dome` (Reactor
 -- Barrier's art) the fighter stands under that dome instead, `transparency` see-through
--- (DOME_TRANSPARENCY if left out; a pale dome needs more, or it hides the fighter).
-function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?, transparency: number?)
+-- (DOME_TRANSPARENCY if left out; a pale dome needs more, or it hides the fighter). With `brace`,
+-- `dome` is Elastic Wall's crescent, drawn as a brace in front of the fighter (setBrace).
+function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?, transparency: number?, brace: boolean?)
 	local shield = view.shield
-	if on and shield == nil and view.alive and dome then
+	if brace or (not on and shield and shield:GetAttribute("Brace")) then
+		setBrace(view, on, dome)
+	elseif on and shield == nil and view.alive and dome then
 		local cover = Instance.new("ImageLabel")
 		cover.Name = "Shield"
 		cover.BackgroundTransparency = 1
 		cover.Image = dome.image
 		cover.ImageTransparency = transparency or DOME_TRANSPARENCY
-		cover.ResampleMode = Enum.ResamplerMode.Pixelated
+		cover.ResampleMode = BattleLayout.resampleMode()
 		cover.AnchorPoint = Vector2.new(0.5, 1)
 		cover.Position = UDim2.fromScale(0.5, 1)
 		-- The dome's own shape, scaled to DOME_SIZE times the fighter's height.
@@ -611,8 +853,8 @@ function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?,
 		bubble.AnchorPoint = Vector2.new(0.5, 0.5)
 		bubble.Position = UDim2.fromScale(0.5, 0.5)
 		-- Round on screen: the same length across as up, in canvas terms.
-		local across = view.height * SHIELD_SIZE / ASPECT
-		bubble.Size = UDim2.fromScale(across / view.root.Size.X.Scale, SHIELD_SIZE)
+		local wide = view.height * SHIELD_SIZE / ASPECT
+		bubble.Size = UDim2.fromScale(wide / view.root.Size.X.Scale, SHIELD_SIZE)
 		bubble.BackgroundColor3 = SHIELD_COLOR
 		bubble.BackgroundTransparency = 0.7
 		bubble.ZIndex = 2
@@ -635,16 +877,19 @@ function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?,
 	end
 end
 
--- Pulse Overdrive: a glowing circle (`aura`, the hero's art) under the fighter's feet while it
--- lasts, BOOST_WIDTH times as wide as the fighter, pulsing.
-function FighterView.setBoost(view: FighterView, on: boolean, aura: EffectArt?)
+-- A team boost: a glowing circle (`aura`, the hero's art: Radiant Aegis's glyph) under the
+-- fighter's feet while it lasts, BOOST_WIDTH times as wide as the fighter, pulsing. With `meter`,
+-- it's Pulse Overdrive's hex tile and power meter instead (setOverdrive).
+function FighterView.setBoost(view: FighterView, on: boolean, aura: EffectArt?, meter: EffectArt?)
 	local boost = view.boost
-	if on and boost == nil and view.alive and aura then
+	if meter or (not on and view.boostMeter) then
+		setOverdrive(view, on, aura, meter)
+	elseif on and boost == nil and view.alive and aura then
 		local circle = Instance.new("ImageLabel")
 		circle.Name = "Boost"
 		circle.BackgroundTransparency = 1
 		circle.Image = aura.image
-		circle.ResampleMode = Enum.ResamplerMode.Pixelated
+		circle.ResampleMode = BattleLayout.resampleMode()
 		circle.AnchorPoint = Vector2.new(0.5, 0.5)
 		circle.Position = UDim2.fromScale(0.5, 1)
 		-- Its own shape, BOOST_WIDTH fighter widths across.
@@ -674,7 +919,352 @@ function FighterView.setBoost(view: FighterView, on: boolean, aura: EffectArt?)
 	end
 end
 
--- Web Trap: the fighter is frozen and pale, with the web drawn over it, while it's stuck.
+-- Trickster's Mirage's decoy (designed by Codex, batch 5): a pale green copy of the fighter's idle
+-- pose stands just in front of it and a little higher, behind it, swaying slowly, while the mirage
+-- lasts. Sizes are in the fighter's heights.
+local DECOY_SIZE = 0.92
+local DECOY_FORWARD = 0.38
+local DECOY_UP = 0.12
+local DECOY_SWAY = 0.04
+local DECOY_TRANSPARENCY = 0.55
+local DECOY_COLOR = Color3.fromRGB(140, 255, 160)
+-- A miss: the decoy slips this far toward the attacker, folds away and forms again.
+local DECOY_SLIP = 0.18
+local DECOY_FOLD_TIME = 0.16
+local DECOY_FORM_TIME = 0.14
+-- Force Bubbles' shell: this tall, its middle this high, this see-through, breathing by this much.
+local SHELL_SIZE = 1.16
+local SHELL_UP = 0.53
+local SHELL_TRANSPARENCY = 0.35
+local SHELL_BREATHE = 0.03
+-- A hit dents it this much along the way it came, then it springs back.
+local SHELL_SQUEEZE = 0.16
+-- When it pops its rim flies apart in four arcs this far out, over this long.
+local SHELL_SHARDS_OUT = 0.35
+local SHELL_POP_TIME = 0.22
+-- Field Orders' receiver: three arcs at the fighter's back shoulder, this far behind its middle and
+-- this high, lit one after another.
+local RECEIVER_BACK = 0.32
+local RECEIVER_UP = 0.86
+local RECEIVER_GAP = 0.07
+local RECEIVER_STEP = 0.15
+local RECEIVER_DIM = 0.5
+local RECEIVER_LIT = 0.1
+
+local function decoyHome(view: FighterView): UDim2
+	return UDim2.fromScale(0.5 + across(view, DECOY_FORWARD), 1 - DECOY_UP)
+end
+
+local function swayDecoy(view: FighterView, decoy: ImageLabel)
+	local home = decoyHome(view)
+	decoy.Position = home
+	TweenService:Create(
+		decoy,
+		TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Position = home - UDim2.fromScale(0, DECOY_SWAY) }
+	):Play()
+end
+
+-- Trickster's Mirage: the decoy stands by the fighter while `on`, and slides back into it and fades
+-- when it ends.
+function FighterView.setDecoy(view: FighterView, on: boolean)
+	local decoy = view.decoy
+	local sprite = view.sprite
+	if on and decoy == nil and view.alive and sprite then
+		local pose = FighterView.poseImage(view, "Idle")
+		if pose == nil then
+			return
+		end
+		local label = Instance.new("ImageLabel")
+		label.Name = "Decoy"
+		label.BackgroundTransparency = 1
+		label.Image = pose.image
+		label.ImageRectOffset = pose.rectOffset
+		label.ImageRectSize = pose.rectSize
+		label.ImageColor3 = DECOY_COLOR
+		label.ImageTransparency = 1
+		label.ResampleMode = BattleLayout.resampleMode()
+		label.AnchorPoint = Vector2.new(0.5, 1)
+		label.Size = UDim2.fromScale(sprite.Size.X.Scale * DECOY_SIZE, sprite.Size.Y.Scale * DECOY_SIZE)
+		-- Behind the fighter.
+		label.ZIndex = 0
+		label.Parent = view.root
+		view.decoy = label
+		-- It slides out from behind the fighter.
+		label.Position = UDim2.fromScale(0.5, 1)
+		TweenService:Create(label, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
+			Position = decoyHome(view),
+			ImageTransparency = DECOY_TRANSPARENCY,
+		}):Play()
+		local misses = view.decoyMisses
+		task.delay(0.18, function()
+			if view.decoy == label and view.decoyMisses == misses then
+				swayDecoy(view, label)
+			end
+		end)
+	elseif not on and decoy then
+		view.decoy = nil
+		TweenService:Create(
+			decoy,
+			TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Position = UDim2.fromScale(0.5, 1), ImageTransparency = 1 }
+		):Play()
+		task.delay(0.2, decoy.Destroy, decoy)
+	end
+end
+
+-- An attack hit the decoy instead: it slips `direction` (1 is right) toward the attacker, comes to
+-- the front and folds away with a wink (`wink`, the hero's art) at its shoulder, then forms beside
+-- the fighter again. Returns where its middle was on the canvas (for MISS), or nil without a decoy.
+function FighterView.decoyMiss(view: FighterView, direction: number, wink: EffectArt?): UDim2?
+	local decoy = view.decoy
+	if decoy == nil then
+		return nil
+	end
+	view.decoyMisses += 1
+	local miss = view.decoyMisses
+	local home = decoyHome(view)
+	local full = decoy.Size
+	local slip = home + UDim2.fromScale(direction * across(view, DECOY_SLIP), 0)
+	decoy.ZIndex = 3
+	decoy.Size = full
+	TweenService:Create(decoy, TweenInfo.new(0.08), { Position = slip, ImageTransparency = 0.25 }):Play()
+	task.delay(0.08, function()
+		if view.decoy == decoy and view.decoyMisses == miss then
+			TweenService:Create(
+				decoy,
+				TweenInfo.new(DECOY_FOLD_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Size = UDim2.fromScale(0, full.Y.Scale), ImageTransparency = 0.6 }
+			):Play()
+		end
+	end)
+	if wink then
+		local spark = Instance.new("ImageLabel")
+		spark.Name = "Wink"
+		spark.BackgroundTransparency = 1
+		spark.Image = wink.image
+		spark.ResampleMode = BattleLayout.resampleMode()
+		spark.AnchorPoint = Vector2.new(0.5, 0.5)
+		spark.Position = slip - UDim2.fromScale(0, 0.75 * DECOY_SIZE)
+		spark.Size = UDim2.fromScale(wink.size.X.Scale / view.root.Size.X.Scale, wink.size.Y.Scale / view.height)
+		spark.ZIndex = 4
+		spark.Parent = view.root
+		local grow = Instance.new("UIScale")
+		grow.Scale = 0.3
+		grow.Parent = spark
+		TweenService:Create(grow, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = 1.2 }):Play()
+		TweenService
+			:Create(spark, TweenInfo.new(0.14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.12), {
+				ImageTransparency = 1,
+			})
+			:Play()
+		task.delay(0.3, spark.Destroy, spark)
+	end
+	task.delay(0.08 + DECOY_FOLD_TIME + 0.04, function()
+		if view.decoy ~= decoy or view.decoyMisses ~= miss then
+			return
+		end
+		decoy.ZIndex = 0
+		decoy.Size = full
+		decoy.ImageTransparency = 1
+		swayDecoy(view, decoy)
+		TweenService:Create(decoy, TweenInfo.new(DECOY_FORM_TIME), { ImageTransparency = DECOY_TRANSPARENCY }):Play()
+	end)
+	local feet = FighterView.feet(view)
+	return UDim2.fromScale(
+		feet.X.Scale + (DECOY_FORWARD + direction * DECOY_SLIP) * view.height / ASPECT,
+		feet.Y.Scale - (DECOY_UP + 0.5 * DECOY_SIZE) * view.height
+	)
+end
+
+-- Force Bubbles: a round shell (`shell`, the hero's art) around the fighter, inflating with a little
+-- overshoot and then breathing. Off takes it away at once (popBubble pops it).
+function FighterView.setBubble(view: FighterView, on: boolean, shell: EffectArt?)
+	local bubble = view.bubble
+	if on and bubble == nil and view.alive and shell then
+		local label = Instance.new("ImageLabel")
+		label.Name = "Bubble"
+		label.BackgroundTransparency = 1
+		label.Image = shell.image
+		label.ImageTransparency = SHELL_TRANSPARENCY
+		label.ResampleMode = BattleLayout.resampleMode()
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 1 - SHELL_UP)
+		local tall = SHELL_SIZE * view.height
+		local wide = shell.size.X.Scale * tall / shell.size.Y.Scale
+		label.Size = UDim2.fromScale(wide / view.root.Size.X.Scale, SHELL_SIZE)
+		label.ZIndex = 2
+		label.Parent = view.root
+		view.bubble = label
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.3
+		scale.Parent = label
+		TweenService:Create(scale, TweenInfo.new(0.24, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		task.delay(0.24, function()
+			if scale.Parent then
+				TweenService:Create(
+					scale,
+					TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ Scale = 1 + SHELL_BREATHE }
+				):Play()
+			end
+		end)
+	elseif not on and bubble then
+		bubble:Destroy()
+		view.bubble = nil
+	end
+end
+
+-- The bubble soaks a hit from `direction` (1 is from the right): its rim flares and it dents along
+-- that way, then springs back.
+function FighterView.squeezeBubble(view: FighterView, direction: number)
+	local bubble = view.bubble
+	if bubble == nil then
+		return
+	end
+	local size = UDim2.fromScale(bubble.Size.X.Scale, SHELL_SIZE)
+	local home = UDim2.fromScale(0.5, 1 - SHELL_UP)
+	local dent = size.X.Scale * SHELL_SQUEEZE
+	bubble.ImageTransparency = 0
+	TweenService:Create(bubble, TweenInfo.new(0.05, Enum.EasingStyle.Quad), {
+		Size = UDim2.fromScale(size.X.Scale - dent, size.Y.Scale),
+		Position = home - UDim2.fromScale(direction * dent / 2, 0),
+	}):Play()
+	task.delay(0.05, function()
+		if view.bubble == bubble then
+			TweenService:Create(bubble, TweenInfo.new(0.13, Enum.EasingStyle.Back), {
+				Size = size,
+				Position = home,
+				ImageTransparency = SHELL_TRANSPARENCY,
+			}):Play()
+		end
+	end)
+end
+
+-- The bubble pops: it pinches in, and its rim flies apart in four arcs (`rims`: upper left, upper
+-- right, lower left, lower right, the hero's art) that turn away and fade. Without the arcs it
+-- just fades.
+function FighterView.popBubble(view: FighterView, rims: { EffectArt }?)
+	local bubble = view.bubble
+	if bubble == nil then
+		return
+	end
+	view.bubble = nil
+	local size = bubble.Size
+	TweenService:Create(bubble, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Size = UDim2.fromScale(size.X.Scale * 0.88, size.Y.Scale * 0.88),
+	}):Play()
+	task.delay(0.06, function()
+		if rims == nil or bubble.Parent == nil or bubble.Parent ~= view.root then
+			TweenService:Create(bubble, TweenInfo.new(0.15), { ImageTransparency = 1 }):Play()
+			task.delay(0.15, bubble.Destroy, bubble)
+			return
+		end
+		bubble:Destroy()
+		local middle = UDim2.fromScale(0.5, 1 - SHELL_UP)
+		local reach = SHELL_SIZE * 0.3
+		for index, rim in rims do
+			local x = if index % 2 == 1 then -1 else 1
+			local y = if index <= 2 then -1 else 1
+			local arc = Instance.new("ImageLabel")
+			arc.Name = "Shard"
+			arc.BackgroundTransparency = 1
+			arc.Image = rim.image
+			arc.ImageTransparency = SHELL_TRANSPARENCY
+			arc.ResampleMode = BattleLayout.resampleMode()
+			arc.AnchorPoint = Vector2.new(0.5, 0.5)
+			arc.Size = UDim2.fromScale(rim.size.X.Scale / view.root.Size.X.Scale, rim.size.Y.Scale / view.height)
+			arc.Position = middle + UDim2.fromScale(x * across(view, reach), y * reach)
+			arc.ZIndex = 3
+			arc.Parent = view.root
+			local out = reach + SHELL_SHARDS_OUT
+			TweenService:Create(arc, TweenInfo.new(SHELL_POP_TIME, Enum.EasingStyle.Quad), {
+				Position = middle + UDim2.fromScale(x * across(view, out), y * out),
+				Rotation = x * y * 35,
+				ImageTransparency = 1,
+			}):Play()
+			task.delay(SHELL_POP_TIME, arc.Destroy, arc)
+		end
+	end)
+end
+
+-- Field Orders: a receiver of three arcs (`arcs`, small to large, the hero's art) at the fighter's
+-- back shoulder while `on`, lit one after another; it goes out from the outside in when it ends.
+function FighterView.setReceiver(view: FighterView, on: boolean, arcs: { EffectArt }?)
+	local receiver = view.receiver
+	if on and receiver == nil and view.alive and arcs and #arcs > 0 then
+		local frame = Instance.new("Frame")
+		frame.Name = "Receiver"
+		frame.BackgroundTransparency = 1
+		frame.AnchorPoint = Vector2.new(0, 0.5)
+		frame.Position = UDim2.fromScale(0.5 - across(view, RECEIVER_BACK), 1 - RECEIVER_UP)
+		frame.Size = UDim2.fromScale(across(view, RECEIVER_GAP * #arcs + 0.1), 0.3)
+		frame.ZIndex = 3
+		frame.Parent = view.root
+		view.receiver = frame
+		local labels: { ImageLabel } = {}
+		for index, arc in arcs do
+			local label = Instance.new("ImageLabel")
+			label.Name = `Arc{index}`
+			label.BackgroundTransparency = 1
+			label.Image = arc.image
+			label.ImageTransparency = RECEIVER_DIM
+			label.ResampleMode = BattleLayout.resampleMode()
+			label.AnchorPoint = Vector2.new(0, 0.5)
+			local wide = arc.size.X.Scale / view.root.Size.X.Scale / frame.Size.X.Scale
+			label.Size = UDim2.fromScale(wide, arc.size.Y.Scale / view.height / 0.3)
+			label.Position = UDim2.fromScale((index - 1) * RECEIVER_GAP / (RECEIVER_GAP * #arcs + 0.1), 0.5)
+			label.ZIndex = 3
+			label.Parent = frame
+			table.insert(labels, label)
+		end
+		task.spawn(function()
+			local lit = 0
+			while view.receiver == frame do
+				if os.clock() >= view.receiverPingUntil then
+					lit = lit % #labels + 1
+					for index, label in labels do
+						label.ImageTransparency = if index == lit then RECEIVER_LIT else RECEIVER_DIM
+					end
+				end
+				task.wait(RECEIVER_STEP)
+			end
+		end)
+	elseif not on and receiver then
+		view.receiver = nil
+		local labels = receiver:GetChildren()
+		table.sort(labels, function(a: Instance, b: Instance)
+			return a.Name > b.Name
+		end)
+		for index, label in labels do
+			TweenService:Create(
+				label,
+				TweenInfo.new(0.05, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, (index - 1) * 0.05),
+				{ ImageTransparency = 1 }
+			):Play()
+		end
+		task.delay(0.2, receiver.Destroy, receiver)
+	end
+end
+
+-- The fighter attacked under Field Orders: a quick bright sweep through its receiver's arcs.
+function FighterView.pingReceiver(view: FighterView)
+	local receiver = view.receiver
+	if receiver == nil then
+		return
+	end
+	view.receiverPingUntil = os.clock() + 0.2
+	for _, label in receiver:GetChildren() do
+		if label:IsA("ImageLabel") then
+			local index = tonumber(string.sub(label.Name, 4)) or 1
+			task.delay((index - 1) * 0.04, function()
+				label.ImageTransparency = 0
+				TweenService:Create(label, TweenInfo.new(0.12), { ImageTransparency = RECEIVER_DIM }):Play()
+			end)
+		end
+	end
+end
+
 -- Glitches the fighter for `duration` seconds, as if it's being erased (Gem Cataclysm's Snap): its
 -- body breaks into slices that jump sideways, red and cyan ghosts of it shake around it, and more
 -- and more of it blinks out, worst halfway, until it pulls back together whole at the end. Its HP
@@ -753,27 +1343,216 @@ function FighterView.glitch(view: FighterView, duration: number)
 	end)
 end
 
-function FighterView.setStunned(view: FighterView, on: boolean, web: EffectArt?)
-	view.stunned = on and view.alive
-	local current = view.web
-	if current then
-		current:Destroy()
-		view.web = nil
+-- A piece's canvas size as a share of the fighter's root.
+local function onRoot(view: FighterView, art: EffectArt): UDim2
+	local root = view.root.Size
+	return UDim2.fromScale(art.size.X.Scale / root.X.Scale, art.size.Y.Scale / root.Y.Scale)
+end
+
+local function stunLabel(view: FighterView, name: string, art: EffectArt, zIndex: number): ImageLabel
+	local label = Instance.new("ImageLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Image = art.image
+	label.ResampleMode = BattleLayout.resampleMode()
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.ZIndex = zIndex
+	label.Parent = view.root
+	return label
+end
+
+local function play(object: Instance, duration: number, goal: { [string]: any }, style: Enum.EasingStyle?)
+	TweenService:Create(object, TweenInfo.new(duration, style or Enum.EasingStyle.Quad), goal):Play()
+end
+
+-- The web over the fighter, or Web Barrage's binding at `place`. A placed web cinches on, and when
+-- it ends it flexes once and collapses toward its middle.
+local function showWeb(view: FighterView, web: EffectArt, place: Vector2?): (again: boolean) -> ()
+	local label = stunLabel(view, "Web", web, 2)
+	label.ScaleType = Enum.ScaleType.Fit
+	label.Position = UDim2.fromScale(0.5, 0.45)
+	label.Size = UDim2.fromScale(1.3, 0.9)
+	label.ImageTransparency = 0.15
+	if place == nil then
+		return function()
+			label:Destroy()
+		end
 	end
-	if view.stunned and web then
-		local label = Instance.new("ImageLabel")
-		label.Name = "Web"
-		label.BackgroundTransparency = 1
-		label.Image = web.image
-		label.ResampleMode = Enum.ResamplerMode.Pixelated
-		label.ScaleType = Enum.ScaleType.Fit
-		label.AnchorPoint = Vector2.new(0.5, 0.5)
-		label.Position = UDim2.fromScale(0.5, 0.45)
-		label.Size = UDim2.fromScale(1.3, 0.9)
-		label.ImageTransparency = 0.15
-		label.ZIndex = 2
-		label.Parent = view.root
-		view.web = label
+	label.Position = UDim2.fromScale(0.5, 1 - place.X)
+	local wide = 1.3 * place.Y / 0.9
+	label.Size = UDim2.fromScale(wide * 0.94 / place.Y, 0.94)
+	label.ImageTransparency = 0.2
+	play(label, 0.1, { Size = UDim2.fromScale(wide, place.Y) })
+	return function(again)
+		if again then
+			label:Destroy()
+			return
+		end
+		play(label, 0.05, { Size = UDim2.fromScale(wide * 0.96, place.Y * 0.96) })
+		task.delay(0.05, function()
+			TweenService:Create(
+				label,
+				TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Size = UDim2.fromScale(0, 0), ImageTransparency = 1 }
+			):Play()
+		end)
+		task.delay(0.21, label.Destroy, label)
+	end
+end
+
+-- Time Rift (designed by Codex, batch 7): the stopped clock sits off the frozen fighter's back
+-- shoulder, this far behind its middle and below its crown (hero heights), with the tick ring
+-- behind it (this big against the ring piece's own size).
+local CLOCK_BACK = 0.28
+local CLOCK_DOWN = 0.18
+local CLOCK_RING = 0.74 / 0.82
+
+-- The ring ticks once into line as it starts; when the stun ends it ticks a quarter turn on and
+-- both shrink away.
+local function showClock(view: FighterView, clock: EffectArt, ring: EffectArt): (again: boolean) -> ()
+	local back = if view.info.side == "Enemy" then 1 else -1
+	local spot =
+		UDim2.fromScale(0.5 + back * across(view, CLOCK_BACK), CLOCK_DOWN * view.height / view.root.Size.Y.Scale)
+	local face = stunLabel(view, "Clock", clock, 3)
+	face.Position = spot
+	face.Size = onRoot(view, clock)
+	local behind = stunLabel(view, "ClockRing", ring, 2)
+	behind.Position = spot
+	local size = onRoot(view, ring)
+	behind.Size = UDim2.fromScale(size.X.Scale * CLOCK_RING, size.Y.Scale * CLOCK_RING)
+	behind.Rotation = -30
+	behind.ImageTransparency = 0.15
+	play(behind, 0.1, { Rotation = 0 }, Enum.EasingStyle.Back)
+	return function()
+		local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(behind, info, { Size = UDim2.fromScale(0, 0), Rotation = behind.Rotation + 90 }):Play()
+		TweenService:Create(face, info, { Size = UDim2.fromScale(0, 0) }):Play()
+		task.delay(0.14, behind.Destroy, behind)
+		task.delay(0.14, face.Destroy, face)
+	end
+end
+
+-- Mind Lock (designed by Codex, batch 8): the brain rises out of the fighter's forehead and settles
+-- over its head, clear of its name and HP bar (this far above its crown, in canvas heights, to its
+-- lower edge), breathing between these sizes against its own every BRAIN_BREATH seconds. When the
+-- stun ends it narrows to a sliver, lifts and fades.
+local BRAIN_CLEAR = 0.064
+local BRAIN_SMALL = 0.42 / 0.45
+local BRAIN_BIG = 0.47 / 0.45
+local BRAIN_BREATH = 0.6
+
+local function showBrain(view: FighterView, brain: EffectArt): (again: boolean) -> ()
+	local size = onRoot(view, brain)
+	local rootHeight = view.root.Size.Y.Scale
+	local above = -(BRAIN_CLEAR + brain.size.Y.Scale / 2) / rootHeight
+	local label = stunLabel(view, "Brain", brain, 3)
+	label.Position = UDim2.fromScale(0.5, 0.22)
+	label.Size = UDim2.fromScale(size.X.Scale * 0.3, size.Y.Scale * 0.3)
+	label.ImageTransparency = 0.05
+	local small = UDim2.fromScale(size.X.Scale * BRAIN_SMALL, size.Y.Scale * BRAIN_SMALL)
+	play(label, 0.12, { Position = UDim2.fromScale(0.5, above), Size = small }, Enum.EasingStyle.Back)
+	-- It starts breathing once it has settled (a tween takes its start size when it's played).
+	local breath = TweenService:Create(
+		label,
+		TweenInfo.new(BRAIN_BREATH / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Size = UDim2.fromScale(size.X.Scale * BRAIN_BIG, size.Y.Scale * BRAIN_BIG) }
+	)
+	local ended = false
+	task.delay(0.12, function()
+		if not ended and label.Parent then
+			label.Size = small
+			breath:Play()
+		end
+	end)
+	return function()
+		ended = true
+		breath:Cancel()
+		local lift = 0.12 * brain.size.Y.Scale / 0.45 / rootHeight
+		play(label, 0.16, {
+			Size = UDim2.fromScale(size.X.Scale * 0.08, size.Y.Scale * BRAIN_BIG),
+			Position = UDim2.fromScale(0.5, above - lift),
+			ImageTransparency = 1,
+		})
+		task.delay(0.16, label.Destroy, label)
+	end
+end
+
+-- Iron Sphere (designed by Codex, batch 8): two steel plates pinned either side of the fighter's
+-- boots (this far out and up, in its heights) over a flat violet ring (this squashed against the
+-- ring piece's own height). Every WEIGHT_TUG seconds the ring brightens and the plates tug in;
+-- when the stun ends the ring pinches out and the plates spring away, tipping and fading.
+local WEIGHT_OUT = 0.26
+local WEIGHT_UP = 0.14
+local WEIGHT_TUG = 0.3
+local WEIGHT_PULL = 0.03
+local BOOT_RING_FLAT = 0.16 / 0.78
+
+local function showWeights(view: FighterView, plate: EffectArt, bootRing: EffectArt): (again: boolean) -> ()
+	local ring = stunLabel(view, "BootRing", bootRing, 1)
+	local ringSize = onRoot(view, bootRing)
+	ring.Position = UDim2.fromScale(0.5, 1)
+	ring.Size = UDim2.fromScale(ringSize.X.Scale, ringSize.Y.Scale * BOOT_RING_FLAT)
+	ring.ImageTransparency = 0.3
+	local glow = TweenService:Create(
+		ring,
+		TweenInfo.new(WEIGHT_TUG / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ ImageTransparency = 0.02 }
+	)
+	glow:Play()
+	local y = 1 - WEIGHT_UP
+	local plates = {}
+	local tugs = {}
+	for _, side in { -1, 1 } do
+		local label = stunLabel(view, "Weight", plate, 3)
+		label.Position = UDim2.fromScale(0.5 + side * across(view, WEIGHT_OUT), y)
+		label.Size = onRoot(view, plate)
+		label.Rotation = if side < 0 then 0 else 180
+		local tug = TweenService:Create(
+			label,
+			TweenInfo.new(WEIGHT_TUG / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.fromScale(0.5 + side * across(view, WEIGHT_OUT - WEIGHT_PULL), y) }
+		)
+		tug:Play()
+		table.insert(plates, label)
+		table.insert(tugs, tug)
+	end
+	return function()
+		glow:Cancel()
+		for _, tug in tugs do
+			tug:Cancel()
+		end
+		play(ring, 0.18, { Size = UDim2.fromScale(0, 0), ImageTransparency = 1 })
+		task.delay(0.18, ring.Destroy, ring)
+		for k, label in plates do
+			local side = if k == 1 then -1 else 1
+			play(label, 0.18, {
+				Position = UDim2.fromScale(0.5 + side * across(view, WEIGHT_OUT + 0.22), y - 0.1),
+				Rotation = label.Rotation + side * 40,
+				ImageTransparency = 1,
+			})
+			task.delay(0.18, label.Destroy, label)
+		end
+	end
+end
+
+-- Stunned: the fighter is frozen and pale, with `stun`'s art on it while it lasts.
+function FighterView.setStunned(view: FighterView, on: boolean, stun: StunArt?)
+	view.stunned = on and view.alive
+	local ending = view.stunEnd
+	if ending then
+		view.stunEnd = nil
+		ending(view.stunned)
+	end
+	if view.stunned and stun then
+		if stun.ring then
+			view.stunEnd = showClock(view, stun.art, stun.ring)
+		elseif stun.hover then
+			view.stunEnd = showBrain(view, stun.art)
+		elseif stun.bootRing then
+			view.stunEnd = showWeights(view, stun.art, stun.bootRing)
+		else
+			view.stunEnd = showWeb(view, stun.art, stun.place)
+		end
 	end
 	restoreColor(view)
 end
@@ -785,7 +1564,10 @@ function FighterView.die(view: FighterView)
 	view.nameLabel.Visible = false
 	FighterView.setShield(view, false)
 	FighterView.setBoost(view, false)
-	FighterView.setStunned(view, false, nil)
+	FighterView.setDecoy(view, false)
+	FighterView.popBubble(view, nil)
+	FighterView.setReceiver(view, false)
+	FighterView.setStunned(view, false)
 	restoreColor(view)
 
 	local art, sprite = view.art, view.sprite

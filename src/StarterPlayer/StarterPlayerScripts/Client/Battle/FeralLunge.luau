@@ -7,6 +7,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local BattleLayout = require(script.Parent.BattleLayout)
+
 export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name.
 export type Pieces = { [string]: Piece }
@@ -31,7 +33,7 @@ local function image(name: string, piece: Piece, zIndex: number, parent: Instanc
 	label.Name = name
 	label.BackgroundTransparency = 1
 	label.Image = piece.image
-	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.ResampleMode = BattleLayout.resampleMode()
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Size = piece.size
 	label.ZIndex = zIndex

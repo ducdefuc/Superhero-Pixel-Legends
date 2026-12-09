@@ -36,10 +36,80 @@ to explain the why or the standard again.
   Give 2 to 4 concrete options with the numbers spelled out, and put your recommendation first,
   marked "(Recommended)". In the past batches the owner picked the recommended option every time.
   The rules are theirs, though, so still ask.
-- **Don't ask** about the details of the look. Decide them, build them and show them in Studio.
-- Mark any idea of your own that goes beyond the note as a proposal in the report.
-- Name new ultimates yourself (Radiant Aegis, Chaos Portal) and say in the report that the owner
-  can change the name.
+- **Don't ask the owner** about the details of the look. Codex decides those (next section).
+- Mark any idea that goes beyond the note as a proposal in the report, whether it's yours or
+  Codex's.
+- Codex names new ultimates (Radiant Aegis, Chaos Portal were named this way). Say in the report that
+  the owner can change the name.
+
+## Codex is the creative director
+
+The owner decided this on 2026-12-09. Codex is OpenAI's coding agent, installed here as the Codex
+plugin, with the `codex` command line.
+
+- **Codex designs, Claude builds.** Codex writes each ultimate's concept. Claude builds it as
+  written, uploads the pieces, tests it in Studio and reports.
+- **Codex is read-only.** It never edits files.
+- **No approval step.** Build Codex's concepts straight away; the owner sees them in the report.
+- **No review round.** The owner chose concept only, so Codex doesn't review the test frames
+  afterwards.
+
+**What Codex decides: the look.**
+- the idea of the move;
+- the beats with their timings;
+- which sheet parts become which pieces, and roughly how big;
+- where things happen on screen, and on which layer;
+- the comic word, and the name if the ultimate is new.
+
+**What Codex doesn't decide.**
+- **The rules:** numbers, and who gets hit. They come from the owner's note. Open rule questions
+  still go to the owner (see "Ask only what's really open"). Codex's concept can suggest options for
+  them.
+- **When the owner's note and Codex disagree,** the note wins.
+- **The standard below still applies.** If a concept breaks it (teammates burning, a piece too small
+  to read, a hero who doesn't act the move out), send it back to Codex to fix rather than quietly
+  building something else.
+- **What the scene system can't do** (3D, sound, particles beyond 2D sprite pieces): build the
+  closest version and say what differs in the report.
+
+**How to brief Codex.** Use one call for the whole batch.
+1. Write the brief to `build/codex-<batch>-brief.md`. Per hero, include:
+   - the owner's note, word for word;
+   - his class and his current ultimate and rule, from `HeroDefinitions.luau` (and the new rule, if
+     the owner settled one);
+   - his sheet's path;
+   - the numbered parts image from `find_parts.py` (save it as `build/parts-<HeroId>.png`), with his
+     `alpha` and `dilate`;
+   - his current ultimate pieces from `heroes.json`.
+2. Point Codex at the brief's context:
+   - this file's "The standard" section;
+   - two or three scene modules, so it knows the building blocks (`FighterScene.luau`,
+     `KineticBurst.luau`, `ChaosPortal.luau`);
+   - the list of ultimates already made, so it doesn't repeat one.
+3. Ask Codex to look at each sheet and parts image itself. It can open image files by their path:
+   tested on 2026-12-09, it described Red Witch's sheet correctly.
+4. Ask for this answer per hero:
+   - the name (if new) and the comic word;
+   - a short pitch;
+   - the beats: time, what happens, which pieces, where, which layer;
+   - the pieces: name, part numbers, size in hero heights (or widths for long pieces);
+   - what sets it apart from the other ultimates;
+   - rule options, only if the note asks for a rule change.
+5. Run it from the repo root, in the background. It can take a few minutes. **Always use GPT-6.2-Sol
+   on high reasoning** (the owner's choice, 2026-12-09). The flags set it for this call only;
+   Codex's own default (`~/.codex/config.toml`) stays as it is:
+
+   ```
+   codex exec --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort="high" -o build/codex-<batch>.md - < build/codex-<batch>-brief.md
+   ```
+
+   Check that the run's header says `model: gpt-6.2-sol` and `reasoning effort: high`.
+   `/codex:rescue` reaches the same Codex through the plugin, with `--model gpt-6.2-sol --effort
+   high`. The direct command is simpler here, because it writes the answer to a file.
+6. Read the answer and check the part numbers it picked with `crop_parts.py`. If a number points at
+   the wrong picture, use the part that matches Codex's description.
+7. If a concept needs changing (it breaks the standard, or a part doesn't exist), ask in the same
+   Codex session: `codex exec resume --last -m gpt-6.2-sol -c model_reasoning_effort="high" "<what to fix>"`.
 
 ## The standard
 
@@ -150,10 +220,10 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
 2. **Number the sheet's parts:**
 
    ```
-   python tools/sprites/find_parts.py src/assets/<Class>/<sheet>.png build/parts.png --alpha 128 --dilate 1
+   python tools/sprites/find_parts.py src/assets/<Class>/<sheet>.png build/parts-<HeroId>.png --alpha 128 --dilate 1
    ```
 
-   Then look at the candidates up close:
+   Codex's brief points at this image. Then look at the candidates up close:
 
    ```
    python tools/sprites/crop_parts.py <sheet> <out.png> <alpha> <dilate> <zoom> 12 15 54+55+63
@@ -161,17 +231,25 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
 
    `a+b` previews parts merged into one picture. Use the hero's own `alpha` and `dilate` from
    heroes.json.
-3. **Plan the scene per hero:** the beats with their timings, and the pieces each beat needs. Ask the
-   rule questions from "Ask only what's really open" now, all in one go.
-4. **Pick and size the pieces** in `heroes.json`: `ultimateEffects` (name to part number, or a list
-   of numbers merged into one picture), plus `ultimateEffectHeights` / `ultimateEffectWidths`.
+3. **Ask the owner the rule questions** from "Ask only what's really open", all in one go, so
+   Codex's brief can carry the settled rules.
+4. **Get Codex's concepts** for the whole batch (see "Codex is the creative director"), and check the
+   part numbers it picked.
+5. **Set the pieces Codex picked** in `heroes.json`: `ultimateEffects` (name to part number, or a
+   list of numbers merged into one picture), plus `ultimateEffectHeights` / `ultimateEffectWidths`
+   at Codex's sizes. Change a size only if the Studio test shows it reads too small or covers the
+   heroes, and say so in the report.
+   - Mind the units: `ultimateEffectWidths` is in hero *heights* (the piece's width as a share of
+     the hero's height), while Codex may give long pieces in hero *widths*. Convert by the hero's
+     width over height (about 0.77 to 0.85 for the fourth batch's Fighters). Or ask Codex for
+     heights only in the brief.
    - Piece names are free. The scene reads them as `scene.pieces.<name>`.
    - Remove pieces the new scene no longer uses.
    - heroes.json has CRLF line endings. Write it back with
      `json.dumps(data, indent=2, ensure_ascii=False).replace("\n", "\r\n") + "\r\n"`.
-5. **Cut and check:** `python tools/sprites/build.py cut`, then look at the new images in
+6. **Cut and check:** `python tools/sprites/build.py cut`, then look at the new images in
    `build/sprites/` (`<HeroId>Ult<Piece>.png`).
-6. **Upload** (see `tools/sprites/README.md`):
+7. **Upload** (see `tools/sprites/README.md`):
    1. Serve `build/sprites` in the background with
       `python -m http.server 8765 --bind 127.0.0.1`, run from inside `build/sprites`.
    2. Upload all the new pieces in one Studio MCP `upload_image` call, with `imagePaths` set to
@@ -180,7 +258,8 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
    4. Run `python tools/sprites/build.py record build/<batch>-uploads.json`, then
       `python tools/sprites/build.py luau`. The luau step must report 0 warnings.
    5. Stop the server when the batch is done.
-7. **Write the scene module** in `src/StarterPlayer/StarterPlayerScripts/Client/Battle/<Kind>.luau`.
+8. **Write the scene module** in `src/StarterPlayer/StarterPlayerScripts/Client/Battle/<Kind>.luau`,
+   following Codex's beats and timings.
    - Start with `--!strict` and a header comment that tells the whole animation in plain words and
      lists its pieces.
    - Put named constants at the top, each with a short comment. Times are real seconds.
@@ -206,14 +285,14 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
      | `SeismicSlam` | A slam and ground spikes |
      | `ReactorBarrier` | Domes going up |
 
-8. **Wire it up:**
+9. **Wire it up:**
    - In `BattleView`: the `SCENES` entry (`require(script.Parent.<Kind>)`), the word in
      `ULTIMATE_WORDS`, and the shield, boost and stun art.
    - For a rule change, also the server and data files listed in "When the rule changes".
-9. **Lint:** run `stylua <changed .luau files>`, then `stylua --check` on them, and `selene src`.
+10. **Lint:** run `stylua <changed .luau files>`, then `stylua --check` on them, and `selene src`.
    Both must come out clean.
-10. **Test in Studio** (next section).
-11. **Write it up:**
+11. **Test in Studio** (next section).
+12. **Write it up:**
     - Add a section to `docs/PLAN.md` under "Build order", after the last ultimates section, titled
       `### <Heroes> ultimates redone (part of step 6, <date>)`. Cover the owner's list and choices,
       the rules that changed (before and after numbers), one bullet per hero on what it looks like
@@ -221,10 +300,12 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
       test showed.
     - Update the hero's row in the roster table under "Art" if his ultimate's description changed.
     - Add the batch to the "Batches done" list at the end of this file.
-12. **Report and stop.**
-    - Start with a table, before and now, for any rule changes. Then one short paragraph per hero on
-      what it looks like, then what the Studio test showed, then anything the owner should know
-      (leftovers, limits).
+13. **Report and stop.**
+    - Start with a table, before and now, for any rule changes.
+    - Then one short paragraph per hero on what it looks like: Codex's concept as built, and where
+      the build differs from it and why.
+    - Then what the Studio test showed, then anything the owner should know (leftovers, limits).
+    - The PLAN.md write-up also notes that Codex directed the batch.
     - End by asking whether to commit.
     - **Don't commit, stage, push or merge** unless the owner says yes. The owner handles git.
 
@@ -248,7 +329,8 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
   - Turn AUTO off with `FireServer("SetAuto", false)`. AUTO fires the first charged hero in slot
     order, so a hero further back may never fire.
   - Fire a hero with `FireServer("Ultimate", <fighter id>)`.
-  - Log the `Ultimate`, `Hit`, `Stun`, `Heal`, `TeamShield` and `TeamBoost` events to check the rule.
+  - Log the `Ultimate`, `Hit`, `Stun`, `Heal`, `TeamShield`, `TeamBoost`, `TeamDodge`, `TeamHaste`,
+    `Miss` and `Barrier` events to check the rule.
 - **Wait for the enemies.** Line ultimates only reach enemies that have walked to their place
   (`BattleConfig.ENEMY_LINE_FRONT_X` 62, back 90, 8 apart). Fired right after `WaveStart`, they hit
   just the first one.
@@ -264,6 +346,10 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
   3. Label and tile the frames into contact sheets with PIL (ffmpeg's drawtext crashes on this
      machine), then look at them.
   4. Put each run's frames in a new folder; the safety check blocks `rm` with a glob.
+  5. The capture can come out at about 10 frames a second with drops (ninth batch), too sparse for
+     a beat of 0.3 s. To check such a beat, fire from a client script, find the scene's holder
+     frame in PlayerGui by its name (`FighterScene.holder`'s name, such as `"GrenadeBarrage"`),
+     and list its children's names and positions a few times while it plays.
 - **What to check for each hero:**
   - The charge, every beat, and the hits landing as the effect arrives.
   - The right number of enemies hit.
@@ -286,5 +372,32 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
   - Panther Hero (`KineticBurst`): the rule changed to every enemy in the line.
   - Red Witch (`ChaosPortal`): the rule changed to every enemy on the screen.
   - Sorcerer Hero (`TimeLoop`): looks only, a star glow instead of the flame.
+- **2026-12-09, fourth batch (the first directed by Codex):** Agent Hero (`ShockChain`), Akoya
+  (`SpearStorm`), Beasto (`BoundingFury`), Cold Soldier (`ArmShockwave`). No notes, so looks only.
+  The brief and the answer are in `build/codex-batch4-brief.md` and `build/codex-batch4.md`.
+- **2026-12-09, fifth batch (Codex):** Spider Hero (`WebBarrage`, looks only), and three Supports
+  turned into team effects: Deceptive God (`Mirage`, a 40% dodge for 5 s with decoys), Invisible
+  Hero (`ForceBubbles`, a 25%-HP bubble on each hero for up to 6 s), Nicholas Furios (`FieldOrders`,
+  was `OrbitalStrike`: 1.5x attack speed for 6 s, energy for the others). Empathy Alien was on the
+  owner's list and swapped out for Nick. Brief and answer: `build/codex-batch5-brief.md`,
+  `build/codex-batch5.md`.
+- **2026-12-09, sixth batch (Codex):** Shukri (`PulseOverdrive`) and Stretchy Hero (`ElasticWall`),
+  Supports whose rules were already team effects, so looks only, with new persistent art (a tile
+  and power meter, a brace); Arrow Hero (`ExplosiveArrow`) and Battle Machine (`FullArsenal`), Range
+  heroes who had no scene. Brief and answer: `build/codex-batch6-brief.md`, `build/codex-batch6.md`.
+- **2026-12-09, seventh batch (Codex):** Conqueror (`TimeRift`, with a stopped clock on each frozen
+  enemy), Flame Hero (`FireTornado`), Galaxy Lord (`TwinBlasters`) and Green Imp (`PumpkinBombs`),
+  Range heroes with no notes and no scene before; rules unchanged. Brief and answer:
+  `build/codex-batch7-brief.md`, `build/codex-batch7.md`.
+- **2026-12-09, eighth batch (Codex):** Hellene (`BladeField`), Laser Eye (`OpticBlast`), Mind
+  Professor (`MindLock`, a brain over each stunned enemy) and Professor Magnet (`IronSphere`, steel
+  plates pinned at each stunned enemy's boots), Range heroes with no notes and no scene before;
+  rules unchanged. Hellene is also drawn 1.3 times bigger (the owner said her model was too
+  small). Brief and answer: `build/codex-batch8-brief.md`, `build/codex-batch8.md`.
+- **2026-12-09, ninth batch (Codex):** Red Skeleton (`CubeSurge`), Rocket Vermin
+  (`GrenadeBarrage`), Storm Mutant (`ThunderSquall`) and Winged Hero (`WingStorm`), Range heroes
+  with no notes and no scene before; rules unchanged. The first batch cut on the 1080-pixel grid.
+  Brief and answer: `build/codex-batch9-brief.md`, `build/codex-batch9.md`.
 
-Every other hero still has the friend's version and is waiting for its batch.
+Every other hero still has the friend's version and is waiting for its batch. From the fourth batch
+on, Codex directs the look (see "Codex is the creative director").

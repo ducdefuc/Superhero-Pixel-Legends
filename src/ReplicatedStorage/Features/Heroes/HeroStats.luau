@@ -114,8 +114,12 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 		return `{power}x attack to every enemy on the screen and stuns them for {seconds}s`
 	elseif kind == "QuantumQuake" then
 		return `Stuns every enemy on the screen for {seconds}s (no damage)`
-	elseif kind == "WebTrap" or kind == "ForceBubbles" then
+	elseif kind == "WebTrap" then
 		return `Every enemy is stuck for {seconds}s`
+	elseif kind == "ForceBubbles" then
+		return `Every hero gets a bubble that soaks up {percent(ultimate.absorb)}% of their max HP in damage, for up to {seconds}s`
+	elseif kind == "Mirage" then
+		return `For {seconds}s, enemy attacks on the team miss {percent(ultimate.dodge)}% of the time`
 	elseif kind == "Unibeam" or kind == "FeralLunge" or kind == "TitaniumHaymaker" or kind == "AnnihilationRay" then
 		return `{power}x attack to the enemy with the most HP`
 	elseif
@@ -130,7 +134,7 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 		return `{power}x attack to every enemy`
 	elseif kind == "ThunderStorm" or kind == "BladeField" then
 		return `{power}x attack to every enemy on the screen`
-	elseif kind == "ShockChain" or kind == "WebBarrage" or kind == "Mirage" or kind == "MindLock" then
+	elseif kind == "ShockChain" or kind == "WebBarrage" or kind == "MindLock" then
 		return `{power}x attack to every enemy and stuns them for {seconds}s`
 	elseif kind == "MachBlitz" or kind == "FullArsenal" then
 		return `{power}x attack to every enemy, {hits} times`
@@ -152,8 +156,10 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 		return `{power}x attack to the enemy at the back and stuns it for {seconds}s`
 	elseif kind == "ArrowRain" or kind == "DaggerVolley" or kind == "PumpkinBombs" or kind == "ThunderSquall" then
 		return `{number(ultimate.hits or 0)} hits of {power}x attack on random enemies`
-	elseif kind == "OrbitalStrike" then
-		return `{hits} hits of {power}x attack on random enemies; the other heroes get {number(ultimate.energy or 0)} energy`
+	elseif kind == "FieldOrders" then
+		return `The team attacks {number(ultimate.attackSpeed or 1)}x as fast for {seconds}s; the other heroes get {number(
+			ultimate.energy or 0
+		)} energy`
 	elseif kind == "EmpathicBloom" then
 		return `Heals every hero {percent(ultimate.heal)}% of their max HP`
 	elseif kind == "TimeLoop" then

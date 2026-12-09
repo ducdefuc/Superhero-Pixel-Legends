@@ -10,6 +10,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local BattleLayout = require(script.Parent.BattleLayout)
+
 export type Piece = { image: string, size: UDim2 }
 -- One frame of the hero's sheet.
 export type Pose = { image: string, rectOffset: Vector2, rectSize: Vector2, size: UDim2 }
@@ -99,7 +101,7 @@ local function makeTrail(flyer: Frame, art: Piece, style: Style): ImageLabel
 	label.Name = "Trail"
 	label.BackgroundTransparency = 1
 	label.Image = art.image
-	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.ResampleMode = BattleLayout.resampleMode()
 	if style == "Charge" then
 		label.AnchorPoint = Vector2.new(1, 0.5)
 		label.Position = UDim2.fromScale(0.4, 0.55)
@@ -130,7 +132,7 @@ function HeroLeap.play(effectLayer: Frame, options: Options)
 	local picture = Instance.new("ImageLabel")
 	picture.Name = "Pose"
 	picture.BackgroundTransparency = 1
-	picture.ResampleMode = Enum.ResamplerMode.Pixelated
+	picture.ResampleMode = BattleLayout.resampleMode()
 	picture.Size = UDim2.fromScale(1, 1)
 	picture.ZIndex = 2
 	picture.Parent = flyer

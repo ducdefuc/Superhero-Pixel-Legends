@@ -3,6 +3,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local BattleLayout = require(script.Parent.BattleLayout)
+
 -- The canvas is 16:9: a width w is as long as a height w * ASPECT.
 local ASPECT = 16 / 9
 local CENTER = Vector2.new(0.5, 0.5)
@@ -82,7 +84,7 @@ local function effectImage(name: string, image: string, size: UDim2): ImageLabel
 	label.Name = name
 	label.BackgroundTransparency = 1
 	label.Image = image
-	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.ResampleMode = BattleLayout.resampleMode()
 	label.Size = size
 	-- Under the damage numbers.
 	label.ZIndex = 1

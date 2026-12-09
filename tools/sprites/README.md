@@ -18,9 +18,23 @@ a body), so shown at the same height their pixels came out different sizes. The 
 redraws every battle image (hero frames, effects, background) onto one shared grid, set by
 `pixelGrid` in `heroes.json`:
 
-- `canvasHeight`: the screen is this many grid pixels tall (360, so the background is 640×360 and
-  each grid pixel is exactly 3×3 screen pixels at 1080p).
-- `heroHeight`: a hero with `displayScale` 1 is this many grid pixels tall (60).
+- `canvasHeight`: the screen is this many grid pixels tall (1080, so each grid pixel is exactly one
+  screen pixel at 1080p). It was 360 until 2026-12-09, when the owner found the heroes blurry: a
+  60-pixel hero kept only about a quarter of its sheet's detail.
+- `heroHeight`: a hero with `displayScale` 1 is this many grid pixels tall (180).
+
+Roblox images can't be bigger than 1024×1024 (`MAX_IMAGE`):
+- A fighter whose frames don't fit in one image gets more: `<id>.png`, `<id>2.png` and so on, with
+  the same cells. The game picks the image for each frame (`images` and `perImage` in
+  `SpriteSheets.luau`).
+- A background is cut at the grid's size divided by the smallest whole number that fits (960×540
+  for a 1080 grid), so its pixels still cover whole grid pixels.
+- When `pixelGrid` grows, a fighter whose source sheet is gone (Demise) keeps its last cut, redrawn
+  bigger by copying each pixel as a block. That only works for a whole-number change.
+
+On screens under 1080 pixels tall the game has to shrink the battle images, so there it smooths
+them instead of keeping them blocky (`BattleLayout.resampleMode`); blocky shrinking would drop whole
+rows of pixels.
 
 Art that has to shrink is averaged down; art that has to grow is first doubled with Scale2x, which
 rounds off diagonal edges. Afterwards every pixel is made fully solid or fully
@@ -29,7 +43,7 @@ at `size / canvasPixels` of the screen, so all pixels match. `displayScale` and 
 baked into the images, and so is `ultimateEffectScale` for the ultimate's pieces. Head icons and card
 pictures are for menus and keep their full resolution.
 
-`build/sprites/scene.png` shows the background with every hero on it, the way the battle draws them.
+`build/sprites/scene.png` shows the background with every hero on it, the way a 1080p screen draws them.
 
 ## Adding or changing a hero
 

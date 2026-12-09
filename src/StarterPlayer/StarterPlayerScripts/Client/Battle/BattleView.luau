@@ -59,11 +59,25 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	Mirage = require(script.Parent.Mirage),
 	EmpathicBloom = require(script.Parent.EmpathicBloom),
 	ForceBubbles = require(script.Parent.ForceBubbles),
-	OrbitalStrike = require(script.Parent.OrbitalStrike),
+	FieldOrders = require(script.Parent.FieldOrders),
 	RadiantAegis = require(script.Parent.RadiantAegis),
 	PulseOverdrive = require(script.Parent.PulseOverdrive),
 	TimeLoop = require(script.Parent.TimeLoop),
 	ElasticWall = require(script.Parent.ElasticWall),
+	ExplosiveArrow = require(script.Parent.ExplosiveArrow),
+	FullArsenal = require(script.Parent.FullArsenal),
+	TimeRift = require(script.Parent.TimeRift),
+	FireTornado = require(script.Parent.FireTornado),
+	TwinBlasters = require(script.Parent.TwinBlasters),
+	PumpkinBombs = require(script.Parent.PumpkinBombs),
+	BladeField = require(script.Parent.BladeField),
+	OpticBlast = require(script.Parent.OpticBlast),
+	MindLock = require(script.Parent.MindLock),
+	IronSphere = require(script.Parent.IronSphere),
+	CubeSurge = require(script.Parent.CubeSurge),
+	GrenadeBarrage = require(script.Parent.GrenadeBarrage),
+	ThunderSquall = require(script.Parent.ThunderSquall),
+	WingStorm = require(script.Parent.WingStorm),
 	GemCataclysm = require(script.Parent.GemCataclysm),
 	ReactorBarrier = require(script.Parent.ReactorBarrier),
 	SeismicSlam = require(script.Parent.SeismicSlam),
@@ -177,10 +191,10 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	EmeraldHex = "KA-BOOOM!",
 	AnnihilationRay = "VRAAAAM!",
 	ChaosPortal = "RRRIIIP!",
-	ShockChain = "ZZZRAK!",
-	SpearStorm = "SHHK-SHHK!",
+	ShockChain = "KZZ-TAK!",
+	SpearStorm = "SHHK-KLANG!",
 	BoundingFury = "RRRAWR!",
-	ArmShockwave = "KRAKOOM!",
+	ArmShockwave = "KLANG-DOOM!",
 	Ricochet = "WHAP-WHAP!",
 	DaggerVolley = "SHINK!",
 	KatanaCyclone = "SLICE 'N' DICE!",
@@ -196,11 +210,25 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	Mirage = "NOW YOU SEE ME!",
 	EmpathicBloom = "AHHH...",
 	ForceBubbles = "BLOOP!",
-	OrbitalStrike = "INCOMING!",
+	FieldOrders = "MOVE OUT!",
 	RadiantAegis = "SHINE ON!",
 	PulseOverdrive = "POWER UP!",
 	TimeLoop = "ONCE MORE!",
 	ElasticWall = "BOING!",
+	ExplosiveArrow = "KRAK-BOOM!",
+	FullArsenal = "BRA-KA-BOOM!",
+	TimeRift = "KRR-TICK!",
+	FireTornado = "FWOORL!",
+	TwinBlasters = "KA-CHAK!",
+	PumpkinBombs = "KRA-KOOM!",
+	BladeField = "SHRRAANG!",
+	OpticBlast = "VZIP-KRAK!",
+	MindLock = "NNNG-KT!",
+	IronSphere = "KLANG-GNNK!",
+	CubeSurge = "KLIK-KRACK!",
+	GrenadeBarrage = "CHUNK-BOOM!",
+	ThunderSquall = "SHHH-KRAK!",
+	WingStorm = "SKRREE!",
 	Unibeam = "ZZZAP!",
 	WebTrap = "THWIP!",
 	ShieldWall = "CLANG!",
@@ -225,6 +253,8 @@ local DAMAGE_TO_HERO_COLOR = Color3.fromRGB(255, 120, 120)
 local CRIT_COLOR = Color3.fromRGB(255, 222, 70)
 local ULTIMATE_DAMAGE_COLOR = Color3.fromRGB(255, 160, 40)
 local HEAL_COLOR = Color3.fromRGB(110, 255, 140)
+-- An attack that hit Trickster's Mirage's decoy instead.
+local MISS_COLOR = Color3.fromRGB(170, 255, 170)
 local CENTER = Vector2.new(0.5, 0.5)
 local BOTTOM = Vector2.new(0.5, 1)
 
@@ -347,7 +377,7 @@ local function preloadArt()
 	local images = {}
 	for _, sheets in { SpriteSheets.heroes, SpriteSheets.enemies } do
 		for _, art in sheets do
-			table.insert(images, art.image)
+			table.move(art.images, 1, #art.images, #images + 1, images)
 			table.insert(images, art.effect.image)
 			for _, piece in art.ultimateEffects do
 				table.insert(images, piece.image)
@@ -421,12 +451,34 @@ function BattleView.start()
 	local shieldArt: EffectArt? = nil
 	-- How see-through that dome is (FighterView's default if nil).
 	local shieldTransparency: number? = nil
-	-- The web drawn over stuck enemies: the effect of the hero whose Web Trap stuck them (or the
-	-- web or bubble of the ultimate that did). Each hero ultimate sets it again.
-	local webArt: EffectArt? = nil
+	-- Elastic Wall: the dome art is his crescent, drawn as a brace in front of each hero, and the
+	-- glint it gives when it takes a hit.
+	local shieldBrace = false
+	local braceGlint: EffectArt? = nil
+	-- What stunned enemies show (FighterView.setStunned): the effect of the hero whose Web Trap
+	-- stuck them, or the web, clock, brain or weights of the ultimate that stunned them. Each hero
+	-- ultimate sets it again.
+	local stunArt: FighterView.StunArt? = nil
 	local teamBoost = false
-	-- The circle under the heroes while Pulse Overdrive lasts.
+	-- The art under the heroes while the team boost lasts: Radiant Aegis's circle, or Pulse
+	-- Overdrive's hex tile with its power meter over each hero and the glint that crosses the meter
+	-- when the hero deals boosted damage.
 	local boostArt: EffectArt? = nil
+	local boostMeter: EffectArt? = nil
+	local boostGlint: EffectArt? = nil
+	-- Trickster's Mirage: whether it lasts, and the wink a decoy gives when it's hit.
+	local teamDodge = false
+	local winkArt: EffectArt? = nil
+	-- Force Bubbles: the shell, and the four arcs it pops into.
+	local shellArt: EffectArt? = nil
+	local shardArt: { EffectArt }? = nil
+	-- What each hero's bubble can still soak (by id), as the battle last said, and the heroes whose
+	-- bubble breaks when the hit on its way lands.
+	local bubbleLeft: { [number]: number } = {}
+	local popsOnHit: { [number]: boolean } = {}
+	-- Field Orders: whether it lasts, and the receiver's arcs.
+	local teamHaste = false
+	local receiverArt: { EffectArt }? = nil
 	-- An ultimate that takes the hero to the enemies (Rage Smash, Boulder Crash, Shield Charge),
 	-- waiting for its hits: the Ultimate event comes first, then a Hit for every enemy it reaches,
 	-- all in the same batch. It plays once the batch is done, and its hits and stuns only show when
@@ -672,6 +724,10 @@ function BattleView.start()
 		groundLayer:ClearAllChildren()
 		teamShield = false
 		teamBoost = false
+		teamDodge = false
+		teamHaste = false
+		table.clear(bubbleLeft)
+		table.clear(popsOnHit)
 		pendingLeap = nil
 		table.clear(stunsOnLanding)
 		local heroes: { FighterInfo } = {}
@@ -791,6 +847,9 @@ function BattleView.start()
 		end
 	end
 
+	-- Set after onHit, which uses it.
+	local showAttack: (attacker: FighterView, target: FighterView, land: () -> (), burst: boolean) -> ()
+
 	local function onHit(
 		sourceId: number,
 		targetId: number,
@@ -804,6 +863,14 @@ function BattleView.start()
 			return
 		end
 		local function landHit()
+			if popsOnHit[targetId] then
+				-- The hit breaks the bubble on its way through.
+				popsOnHit[targetId] = nil
+				FighterView.popBubble(target, shardArt)
+			end
+			if teamShield and target.info.side == "Hero" then
+				FighterView.pressBrace(target, braceGlint)
+			end
 			FighterView.takeHit(target, hpAfter)
 			showDamage(target, damage, crit, ultimate)
 			if target.info.side == "Hero" then
@@ -843,7 +910,24 @@ function BattleView.start()
 			end
 			return
 		end
+		showAttack(attacker, target, landHit, true)
+	end
+
+	-- The attacker's own attack on target: its pose, its lunge or shot, and (if `burst`) its hit
+	-- effect; land runs as the attack reaches the target.
+	showAttack = function(attacker: FighterView, target: FighterView, land: () -> (), burst: boolean)
 		FighterView.attack(attacker, ATTACK_POSE_TIME / speed)
+		if teamHaste and attacker.info.side == "Hero" then
+			FighterView.pingReceiver(attacker)
+		end
+		if teamBoost and attacker.info.side == "Hero" then
+			-- Pulse Overdrive's meter flares as the boosted hit lands.
+			local landHit = land
+			land = function()
+				landHit()
+				FighterView.pingBoost(attacker, boostGlint)
+			end
+		end
 
 		-- Heroes say how their attack shows; enemies shoot if they're ranged.
 		local style = attacker.attackEffect or (if attacker.info.ranged then "Projectile" else "Impact")
@@ -852,8 +936,8 @@ function BattleView.start()
 			local from, to = FighterView.front(attacker), FighterView.center(target)
 			local hit = FighterView.hitEffect(attacker)
 			fire(target, from, to, PROJECTILE_TIME / speed, effect, attacker.color, 0, function()
-				landHit()
-				if hit then
+				land()
+				if hit and burst then
 					-- The shot bursts on the target, like a melee hit does.
 					local center = FighterView.center(target)
 					Effects.impact(effectLayer, hit.image, hit.size, center, CENTER, IMPACT_TIME / speed)
@@ -864,8 +948,8 @@ function BattleView.start()
 		if not attacker.info.ranged then
 			FighterView.lunge(attacker, FighterView.arenaX(target), LUNGE_TIME / speed)
 		end
-		landHit()
-		if effect then
+		land()
+		if effect and burst then
 			-- A melee impact bursts on the target; a ranged one (lightning) strikes down onto its feet.
 			local position = if attacker.info.ranged then FighterView.feet(target) else FighterView.center(target)
 			local anchor = if attacker.info.ranged then BOTTOM else CENTER
@@ -903,8 +987,10 @@ function BattleView.start()
 		if revived then
 			FighterView.revive(view, x, hp)
 			BattleHud.setHeroAlive(hud, id, true)
-			FighterView.setShield(view, teamShield, shieldArt, shieldTransparency)
-			FighterView.setBoost(view, teamBoost, boostArt)
+			FighterView.setShield(view, teamShield, shieldArt, shieldTransparency, shieldBrace)
+			FighterView.setBoost(view, teamBoost, boostArt, boostMeter)
+			FighterView.setDecoy(view, teamDodge)
+			FighterView.setReceiver(view, teamHaste, receiverArt)
 		else
 			FighterView.heal(view, hp)
 		end
@@ -976,22 +1062,52 @@ function BattleView.start()
 			return
 		end
 		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
-		webArt = nil
+		stunArt = nil
 		if SCENES[kind] and hero.art ~= nil then
 			-- Its hits show as its scene plays (playScene), once the batch is done.
 			FighterView.ultimatePose(hero, ULTIMATE_POSE_TIME)
 			local pieces = FighterView.ultimatePieces(hero)
-			webArt = pieces.web or pieces.stuck
-			if kind == "ElasticWall" or kind == "ReactorBarrier" then
+			local web = pieces.web or pieces.stuck
+			if web then
+				-- Web Barrage's binding frames the enemy's hips.
+				stunArt = { art = web, place = if kind == "WebBarrage" then Vector2.new(0.42, 0.82) else nil }
+			end
+			if kind == "TimeRift" and pieces.clock and pieces.tick then
+				stunArt = { art = pieces.clock, ring = pieces.tick }
+			elseif kind == "MindLock" and pieces.brain then
+				stunArt = { art = pieces.brain, hover = true }
+			elseif kind == "IronSphere" and pieces.weight and pieces.bootRing then
+				stunArt = { art = pieces.weight, bootRing = pieces.bootRing }
+			end
+			if kind == "ElasticWall" then
+				shieldArt = pieces.rim
+				shieldTransparency = nil
+				shieldBrace = true
+				braceGlint = pieces.glint
+			elseif kind == "ReactorBarrier" then
 				shieldArt = pieces.dome
 				shieldTransparency = nil
+				shieldBrace = false
 			elseif kind == "PulseOverdrive" then
-				boostArt = pieces.glyph
+				boostArt = pieces.tile
+				boostMeter = pieces.meter
+				boostGlint = pieces.glint
+			elseif kind == "Mirage" then
+				winkArt = pieces.wink
+			elseif kind == "ForceBubbles" then
+				shellArt = pieces.shell
+				local rims = { pieces.leftRim, pieces.rightRim, pieces.lowLeftRim, pieces.lowRightRim }
+				shardArt = if #rims == 4 then rims else nil
+			elseif kind == "FieldOrders" then
+				local arcs = { pieces.receiver1, pieces.receiver2, pieces.receiver3 }
+				receiverArt = if #arcs == 3 then arcs else nil
 			elseif kind == "RadiantAegis" then
 				-- His pale gold dome would wash the heroes out at the usual see-through.
 				shieldArt = pieces.dome
 				shieldTransparency = RADIANT_DOME_TRANSPARENCY
+				shieldBrace = false
 				boostArt = pieces.glyph
+				boostMeter = nil
 			end
 			pendingLeap = {
 				hero = hero,
@@ -1009,10 +1125,12 @@ function BattleView.start()
 		if kind == "ShieldWall" then
 			-- It goes off on his own team.
 			shieldArt = nil
+			shieldBrace = false
 			ultimateImpact(hero, sideCenter("Hero"))
 			return
 		elseif kind == "WebTrap" then
-			webArt = FighterView.effect(hero)
+			local web = FighterView.effect(hero)
+			stunArt = if web then { art = web } else nil
 		elseif
 			(
 				kind == "RageSmash"
@@ -1109,7 +1227,7 @@ function BattleView.start()
 					if stunsOnLanding[id] then
 						stunsOnLanding[id] = nil
 						if fighters[id] == view then
-							FighterView.setStunned(view, true, webArt)
+							FighterView.setStunned(view, true, stunArt)
 						end
 					end
 				end,
@@ -1211,7 +1329,7 @@ function BattleView.start()
 				if stunsOnLanding[id] then
 					stunsOnLanding[id] = nil
 					if fighters[id] == target then
-						FighterView.setStunned(target, true, nil)
+						FighterView.setStunned(target, true)
 					end
 				end
 			end
@@ -1272,7 +1390,7 @@ function BattleView.start()
 				if stunsOnLanding[id] then
 					stunsOnLanding[id] = nil
 					if fighters[id] == target then
-						FighterView.setStunned(target, true, nil)
+						FighterView.setStunned(target, true)
 					end
 				end
 				impact()
@@ -1378,8 +1496,101 @@ function BattleView.start()
 		teamBoost = active
 		for _, view in fighters do
 			if view.info.side == "Hero" then
-				FighterView.setBoost(view, active, boostArt)
+				FighterView.setBoost(view, active, boostArt, boostMeter)
 			end
+		end
+	end
+
+	local function onTeamDodge(active: boolean)
+		teamDodge = active
+		for _, view in fighters do
+			if view.info.side == "Hero" then
+				FighterView.setDecoy(view, active)
+			end
+		end
+	end
+
+	local function onTeamHaste(active: boolean)
+		teamHaste = active
+		for _, view in fighters do
+			if view.info.side == "Hero" then
+				FighterView.setReceiver(view, active, receiverArt)
+			end
+		end
+	end
+
+	-- An enemy attack hit a decoy: the attack plays, and the decoy takes it with a MISS.
+	local function onMiss(sourceId: number, targetId: number)
+		local target = fighters[targetId]
+		if target == nil then
+			return
+		end
+		local function land()
+			if fighters[targetId] ~= target then
+				return
+			end
+			local attacker = fighters[sourceId]
+			local direction = if attacker and FighterView.arenaX(attacker) < FighterView.arenaX(target) then -1 else 1
+			local at = FighterView.decoyMiss(target, direction, winkArt) or FighterView.center(target)
+			Effects.number(effectLayer, at, "MISS", MISS_COLOR, false)
+		end
+		local attacker = fighters[sourceId]
+		if attacker then
+			showAttack(attacker, target, land, false)
+		else
+			land()
+		end
+	end
+
+	-- A hero's force bubble changed: it went up (when its ultimate's scene says), soaked an attack
+	-- (dented, or broken if the attack came through), or ran out.
+	local function onBarrier(event: { id: number, amount: number, source: number?, blocked: boolean? })
+		local view = fighters[event.id]
+		if view == nil then
+			return
+		end
+		local id, amount = event.id, event.amount
+		bubbleLeft[id] = amount
+		local sourceId = event.source
+		if sourceId == nil then
+			if amount <= 0 then
+				FighterView.popBubble(view, shardArt)
+				return
+			end
+			local function show()
+				if (bubbleLeft[id] or 0) > 0 and fighters[id] == view then
+					FighterView.setBubble(view, true, shellArt)
+				end
+			end
+			local leap = pendingLeap
+			if leap and leap.kind == "Scene" and not leap.waveOver then
+				table.insert(leap.heals, show)
+			else
+				show()
+			end
+			return
+		end
+		if not event.blocked then
+			-- The rest of the hit comes through: its Hit event lands it and breaks the bubble.
+			popsOnHit[id] = true
+			return
+		end
+		local attacker = fighters[sourceId]
+		local function land()
+			if fighters[id] ~= view then
+				return
+			end
+			if amount <= 0 then
+				FighterView.popBubble(view, shardArt)
+			else
+				local direction = if attacker and FighterView.arenaX(attacker) < FighterView.arenaX(view) then -1 else 1
+				FighterView.squeezeBubble(view, direction)
+			end
+		end
+		if attacker then
+			showAttack(attacker, view, land, false)
+		else
+			land()
 		end
 	end
 
@@ -1387,7 +1598,7 @@ function BattleView.start()
 		teamShield = active
 		for _, view in fighters do
 			if view.info.side == "Hero" then
-				FighterView.setShield(view, active, shieldArt, shieldTransparency)
+				FighterView.setShield(view, active, shieldArt, shieldTransparency, shieldBrace)
 			end
 		end
 	end
@@ -1426,9 +1637,22 @@ function BattleView.start()
 			onUltimateStart(event.id)
 		elseif event.kind == "Ultimate" then
 			onUltimate(event.id)
-		elseif event.kind == "TeamShield" or event.kind == "TeamBoost" then
+		elseif event.kind == "Miss" then
+			onMiss(event.source, event.target)
+		elseif event.kind == "Barrier" then
+			onBarrier(event)
+		elseif
+			event.kind == "TeamShield"
+			or event.kind == "TeamBoost"
+			or event.kind == "TeamDodge"
+			or event.kind == "TeamHaste"
+		then
 			local leap = pendingLeap
-			local set = if event.kind == "TeamShield" then onTeamShield else onTeamBoost
+			local set = if event.kind == "TeamShield"
+				then onTeamShield
+				elseif event.kind == "TeamBoost" then onTeamBoost
+				elseif event.kind == "TeamDodge" then onTeamDodge
+				else onTeamHaste
 			if event.active and leap and leap.kind == "Scene" and not leap.waveOver then
 				-- It goes up when the ultimate's scene says.
 				table.insert(leap.heals, function()
@@ -1445,7 +1669,7 @@ function BattleView.start()
 					-- Quantum Quake does no damage, so its stuns say which enemies it reaches.
 					table.insert(leap.targets, view)
 				elseif event.active and leap and leap.kind == "Scene" and not table.find(leap.targets, view) then
-					-- A stun without damage (Force Bubbles): a hit that only stuns, for the scene.
+					-- A stun without damage: a hit that only stuns, for the scene.
 					table.insert(leap.targets, view)
 					table.insert(leap.hitTargets, view)
 					table.insert(leap.hits, function() end)
@@ -1454,7 +1678,7 @@ function BattleView.start()
 					stunsOnLanding[event.id] = true
 				else
 					stunsOnLanding[event.id] = nil
-					FighterView.setStunned(view, event.active, webArt)
+					FighterView.setStunned(view, event.active, stunArt)
 				end
 			end
 		elseif event.kind == "WaveStart" then

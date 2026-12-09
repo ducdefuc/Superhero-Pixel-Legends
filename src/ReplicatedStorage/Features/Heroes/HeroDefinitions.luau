@@ -68,11 +68,13 @@ export type AttackEffect = "Projectile" | "Impact"
 -- DaggerVolley: the same as ArrowRain.
 -- RootSnare: the same as BoulderCrash.
 -- The Supports' ultimates, shown the same way:
--- Mirage: the same as ShockChain (illusions dazing every enemy).
--- ForceBubbles: the same as WebTrap (each enemy stuck in a force bubble).
--- ElasticWall: the same as ShieldWall (the hero stretches into a wall; a dome over every hero).
--- OrbitalStrike: the same as ArrowRain (missiles from the sky), then every other living hero gets
--- energy.
+-- Mirage: no damage; for seconds, each enemy attack on a hero hits an illusion instead and misses,
+-- with dodge chance.
+-- ForceBubbles: no damage; every living hero gets a force bubble that soaks up absorb times their
+-- max HP of damage, until it's used up or seconds run out.
+-- ElasticWall: the same as ShieldWall (the hero stretches into a wall; a brace in front of every hero).
+-- FieldOrders: no damage; for seconds the heroes attack attackSpeed times as fast, and every other
+-- living hero gets energy.
 -- EmpathicBloom: every living hero gets heal times their max HP back.
 -- TimeLoop: the same, and every fallen hero comes back to life in his place with that much HP.
 -- PulseOverdrive: the heroes deal damageDealt times the damage for seconds.
@@ -131,7 +133,7 @@ export type UltimateKind =
 	| "ForceBubbles"
 	| "RadiantAegis"
 	| "ElasticWall"
-	| "OrbitalStrike"
+	| "FieldOrders"
 	| "EmpathicBloom"
 	| "TimeLoop"
 	| "PulseOverdrive"
@@ -169,10 +171,16 @@ export type Ultimate = {
 	hits: number?,
 	-- KatanaCyclone, EmpathicBloom, TimeLoop: the share of their max HP the heroes get back.
 	heal: number?,
-	-- KineticBurst, OrbitalStrike: energy every other living hero gets.
+	-- KineticBurst, FieldOrders: energy every other living hero gets.
 	energy: number?,
 	-- PulseOverdrive, RadiantAegis: the heroes' damage is multiplied by this while it lasts.
 	damageDealt: number?,
+	-- Mirage: the chance that an enemy attack on a hero misses while it lasts.
+	dodge: number?,
+	-- ForceBubbles: how much damage each hero's bubble soaks, as a share of their max HP.
+	absorb: number?,
+	-- FieldOrders: how much faster the heroes attack while it lasts.
+	attackSpeed: number?,
 	-- ArmShockwave, ExplosiveArrow: damage to the enemies behind the front one, as a multiple of attack.
 	splash: number?,
 }
@@ -686,13 +694,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		},
 	},
 	-- The Supports (src/assets/Support/). Their stats and rarities are placeholders.
-	-- Conjures illusions that daze the whole enemy line.
+	-- Conjures illusions of the team that enemy attacks hit instead.
 	DeceptiveGod = {
 		name = "Deceptive God",
 		rarity = "Legendary",
 		role = "Support",
 		attackEffect = "Projectile",
-		ultimate = { name = "Trickster's Mirage", kind = "Mirage", power = 1.8, seconds = 2 },
+		ultimate = { name = "Trickster's Mirage", kind = "Mirage", power = 0, seconds = 5, dodge = 0.4 },
 		color = Color3.fromRGB(60, 170, 60),
 		stats = {
 			maxHp = 950,
@@ -720,13 +728,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.1,
 		},
 	},
-	-- Holds the enemy line up in force bubbles.
+	-- Puts a force bubble around every hero.
 	InvisibleHero = {
 		name = "Invisible Hero",
 		rarity = "Epic",
 		role = "Support",
 		attackEffect = "Projectile",
-		ultimate = { name = "Force Bubbles", kind = "ForceBubbles", power = 0, seconds = 3 },
+		ultimate = { name = "Force Bubbles", kind = "ForceBubbles", power = 0, seconds = 6, absorb = 0.25 },
 		color = Color3.fromRGB(90, 170, 255),
 		stats = {
 			maxHp = 950,
@@ -737,13 +745,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.1,
 		},
 	},
-	-- Calls in missiles, and his orders charge up the team's ultimates.
+	-- His orders speed up the team's attacks and charge up their ultimates.
 	NicholasFurios = {
 		name = "Nicholas Furios",
 		rarity = "Epic",
 		role = "Support",
 		attackEffect = "Projectile",
-		ultimate = { name = "Orbital Strike", kind = "OrbitalStrike", power = 2, hits = 5, energy = 15 },
+		ultimate = {
+			name = "Field Orders",
+			kind = "FieldOrders",
+			power = 0,
+			seconds = 6,
+			attackSpeed = 1.5,
+			energy = 15,
+		},
 		color = Color3.fromRGB(200, 40, 40),
 		stats = {
 			maxHp = 1000,
@@ -939,7 +954,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.2,
 		},
 	},
-	-- Flies over and drops pumpkin bombs at random.
+	-- Lobs pumpkin bombs from his glider at random enemies.
 	GreenImp = {
 		name = "Green Imp",
 		rarity = "Epic",
@@ -973,7 +988,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.2,
 		},
 	},
-	-- One wide beam from his visor down the whole line.
+	-- Fires a length of beam from his visor that drives through the whole line.
 	LaserEye = {
 		name = "Laser Eye",
 		rarity = "Rare",
@@ -1041,7 +1056,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- Pulls scrap into a ball and crushes the front of the line with it.
+	-- Pulls scrap into a ball over the front of the line and pins the enemies there with its plates.
 	ProfessorMagnet = {
 		name = "Professor Magnet",
 		rarity = "Legendary",

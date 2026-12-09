@@ -1,8 +1,8 @@
 {
   "comment": "Which pictures on each sheet the game uses. Numbers are part ids from find_parts.py run with the same alpha and dilate; a list merges several parts into one picture. idle: the idle frames in order; attack: the basic attack pose; ultimate: the ultimate pose; hit: the getting-hit pose; death: the death pose; effect: the basic attack's effect; ultimateEffects: the ultimate's effect pieces by name (the game knows what each ultimate does with its pieces). icon and card (head icon and full-body picture for the hero cards and cut-ins) are made from the first idle frame when the sheet has none. effectScale and ultimateEffectScale: effect sizes compared with the hero art; effectHeightScale stretches the attack effect that many times taller on top of that (the owner wants hit effects tall). displayScale: hero size compared with the others. pixelGrid: every battle image is redrawn so the screen is canvasHeight pixels tall and a hero is heroHeight pixels tall, so pixels are the same size everywhere. Enemies use the same fields; flip: true mirrors the battle frames for art drawn facing right, since enemies face left (effects are turned toward their target in the game, so they aren't mirrored). A fighter or background whose source file is gone keeps its last cut.",
   "pixelGrid": {
-    "canvasHeight": 360,
-    "heroHeight": 60
+    "canvasHeight": 1080,
+    "heroHeight": 180
   },
   "heroes": {
     "AngryHero": {
@@ -454,13 +454,27 @@
       "effectHeight": 1.0,
       "effectHeightScale": 2,
       "ultimateEffects": {
-        "orb": 50,
-        "bolt": 15,
-        "burst": 32,
-        "crackle": 12
+        "pin": 13,
+        "fork": 12,
+        "upperLink": 15,
+        "lowerLink": 80,
+        "snap": 32,
+        "pad": 72,
+        "stuck": 69
       },
       "ultimateEffectScale": 1.2,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffectHeights": {
+        "pin": 0.28,
+        "fork": 0.48,
+        "snap": 0.88,
+        "stuck": 0.9
+      },
+      "ultimateEffectWidths": {
+        "upperLink": 1.2,
+        "lowerLink": 0.95,
+        "pad": 0.92
+      }
     },
     "Akoya": {
       "source": "src/assets/Fighters/akoya.png",
@@ -478,23 +492,34 @@
       "effectHeight": 1.0,
       "effectHeightScale": 2,
       "ultimateEffects": {
-        "thrust": 48,
-        "thrust2": 51,
-        "thrust3": 26,
-        "finisher": 52,
-        "trail": [
+        "glint": 76,
+        "heelWake": [
           16,
           35
         ],
-        "burst": 83,
-        "sparks": [
-          84,
-          85,
-          86
-        ]
+        "spoke": 59,
+        "jab": 47,
+        "risingJab": 53,
+        "fallingJab": 54,
+        "spark": 84,
+        "finisher": 52,
+        "bloom": 83
       },
       "ultimateEffectScale": 1.2,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffectHeights": {
+        "glint": 0.32,
+        "spark": 0.3,
+        "bloom": 1.25
+      },
+      "ultimateEffectWidths": {
+        "heelWake": 1.55,
+        "spoke": 1.6,
+        "jab": 1.45,
+        "risingJab": 1.45,
+        "fallingJab": 1.45,
+        "finisher": 2.65
+      }
     },
     "Beasto": {
       "source": "src/assets/Fighters/beasto.png",
@@ -512,14 +537,25 @@
       "effectHeight": 1.0,
       "effectHeightScale": 2,
       "ultimateEffects": {
-        "claw": 32,
-        "x": 34,
-        "burst": 15,
-        "splash": 47,
-        "dust": 48
+        "leftHook": 17,
+        "rightHook": 20,
+        "toeRing": 45,
+        "contact": 15,
+        "dust": 48,
+        "landingRim": 46
       },
       "ultimateEffectScale": 1.2,
-      "displayScale": 1.1
+      "displayScale": 1.1,
+      "ultimateEffectHeights": {
+        "leftHook": 1.05,
+        "rightHook": 1.05,
+        "contact": 0.72
+      },
+      "ultimateEffectWidths": {
+        "toeRing": 1.35,
+        "dust": 1.1,
+        "landingRim": 2.1
+      }
     },
     "ColdSoldier": {
       "source": "src/assets/Fighters/cold_solider.png",
@@ -537,20 +573,29 @@
       "effectHeight": 1.0,
       "effectHeightScale": 2,
       "ultimateEffects": {
-        "blast": 27,
-        "rings": [
-          28,
-          29,
-          30,
-          31
-        ],
-        "burst": 33,
-        "crackle": 22,
+        "latch": 17,
+        "rearBand": 29,
+        "middleBand": 30,
+        "crest": 31,
+        "bootScrape": 67,
         "dust": 48,
-        "trail": 37
+        "punchFlash": 33,
+        "punchShape": 27
       },
       "ultimateEffectScale": 1.2,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffectHeights": {
+        "latch": 0.32,
+        "rearBand": 0.88,
+        "middleBand": 1.04,
+        "crest": 1.22,
+        "punchFlash": 1.25
+      },
+      "ultimateEffectWidths": {
+        "bootScrape": 0.83,
+        "dust": 1.1,
+        "punchShape": 1.8
+      }
     },
     "DareDemon": {
       "source": "src/assets/Fighters/dare_demon.png",
@@ -888,13 +933,32 @@
       "effectHeight": 1.0,
       "effectHeightScale": 2,
       "ultimateEffects": {
-        "shot": 31,
-        "splat": 35,
-        "web": 34,
-        "bigWeb": 29
+        "glint": 15,
+        "coil": [
+          32,
+          33
+        ],
+        "towline": 31,
+        "knot": 35,
+        "dart": 45,
+        "stuck": 34,
+        "crossband": 37,
+        "stamp": 29
       },
       "ultimateEffectScale": 1.2,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffectHeights": {
+        "glint": 0.28,
+        "knot": 0.45,
+        "stuck": 0.82,
+        "crossband": 0.55
+      },
+      "ultimateEffectWidths": {
+        "coil": 0.4,
+        "towline": 1.6,
+        "dart": 0.64,
+        "stamp": 2.45
+      }
     },
     "StarHero": {
       "source": "src/assets/Fighters/star_hero.png",
@@ -1010,18 +1074,23 @@
       "hitEffect": 15,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "rune": 44,
-        "bolt": 14,
-        "smoke": 64,
-        "stuck": [
-          122,
-          123
-        ],
-        "burst": 75,
-        "sigil": [
+        "diamond": [
           115,
           116
-        ]
+        ],
+        "veil": [
+          22,
+          23,
+          24
+        ],
+        "wink": 79
+      },
+      "ultimateEffectHeights": {
+        "wink": 0.28
+      },
+      "ultimateEffectWidths": {
+        "diamond": 1.35,
+        "veil": 2.3
       }
     },
     "EmpathyAlien": {
@@ -1079,22 +1148,40 @@
       "hitEffect": 92,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "stuck": [
-          46,
-          47
+        "leftRim": 29,
+        "rightRim": 35,
+        "lowLeftRim": 30,
+        "lowRightRim": 37,
+        "lens": [
+          53,
+          54,
+          55
         ],
-        "bubble": [
+        "lensFloor": [
+          80,
+          81,
+          82
+        ],
+        "seed": 51,
+        "shell": [
           48,
           49,
           50
         ],
-        "burst": 17,
-        "push": 79,
-        "rings": [
-          80,
-          81,
-          82
-        ]
+        "shellFloor": 52
+      },
+      "ultimateEffectHeights": {
+        "leftRim": 0.44,
+        "rightRim": 0.44,
+        "lowLeftRim": 0.36,
+        "lowRightRim": 0.36,
+        "shell": 1.16
+      },
+      "ultimateEffectWidths": {
+        "lens": 2.35,
+        "lensFloor": 2.1,
+        "seed": 0.52,
+        "shellFloor": 1.05
       }
     },
     "NicholasFurios": {
@@ -1117,19 +1204,25 @@
       "hitEffect": 21,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "missile": 42,
-        "explosion": 73,
-        "reticle": 71,
-        "smoke": [
-          84,
-          116
-        ],
-        "marker": [
-          61,
-          62
+        "signal": [
+          109,
+          110,
+          111,
+          112
         ],
         "card": 113,
-        "spark": 25
+        "receiver1": 110,
+        "receiver2": 111,
+        "receiver3": 112
+      },
+      "ultimateEffectHeights": {
+        "signal": 0.82,
+        "receiver1": 0.14,
+        "receiver2": 0.21,
+        "receiver3": 0.3
+      },
+      "ultimateEffectWidths": {
+        "card": 1.45
       }
     },
     "Oracle": {
@@ -1198,12 +1291,22 @@
       "hitEffect": 22,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "glyph": 56,
-        "orb": 64,
-        "blast": 21,
-        "star": 22,
-        "badge": 144,
-        "streak": 24
+        "light": 64,
+        "rim": 62,
+        "disc": 56,
+        "tile": 101,
+        "meter": 102,
+        "glint": 22
+      },
+      "ultimateEffectHeights": {
+        "light": 0.33,
+        "glint": 0.28
+      },
+      "ultimateEffectWidths": {
+        "rim": 0.55,
+        "disc": 1.85,
+        "tile": 1.05,
+        "meter": 0.67
       }
     },
     "SorcererHero": {
@@ -1271,17 +1374,25 @@
       "effectHeight": 1.0,
       "effectHeightScale": 1,
       "ultimateEffects": {
-        "dome": 33,
-        "shield": 52,
+        "glint": 15,
+        "upperStrap": 14,
+        "lowerStrap": 23,
+        "rim": 35,
         "ring": [
           18,
           19
         ],
-        "star": 15,
-        "streaks": [
-          14,
-          23
-        ]
+        "badge": 52
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.32,
+        "rim": 1.66,
+        "badge": 0.49
+      },
+      "ultimateEffectWidths": {
+        "upperStrap": 1.5,
+        "lowerStrap": 1.5,
+        "ring": 1.32
       }
     },
     "ArrowHero": {
@@ -1304,18 +1415,26 @@
       "hitEffect": 22,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
+        "drawGlint": 91,
+        "flash": 44,
         "arrow": 40,
+        "streak": 19,
         "explosion": 45,
-        "burst": 44,
-        "rings": [
-          46,
-          47,
-          48,
-          49
-        ],
-        "flash": 50,
+        "fragment": 43,
         "smoke": 69,
-        "trail": 19
+        "puff": 65
+      },
+      "ultimateEffectHeights": {
+        "drawGlint": 0.28,
+        "flash": 0.88,
+        "explosion": 1.6
+      },
+      "ultimateEffectWidths": {
+        "arrow": 0.76,
+        "streak": 0.92,
+        "fragment": 0.48,
+        "smoke": 1.2,
+        "puff": 0.43
       }
     },
     "BattleMachine": {
@@ -1338,17 +1457,32 @@
       "hitEffect": 53,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "tracers": [
-          41,
-          42,
-          43
-        ],
+        "pin": 10,
         "muzzle": 11,
-        "missile": 28,
-        "explosion": 45,
+        "bullet": 8,
+        "tracer": 9,
+        "nearShell": 12,
+        "farShell": 21,
         "burst": 44,
-        "flash": 40,
+        "missile": 28,
+        "puff": 16,
+        "fireball": 45,
         "smoke": 55
+      },
+      "ultimateEffectHeights": {
+        "pin": 0.58,
+        "muzzle": 0.39,
+        "burst": 1.05,
+        "fireball": 1.35
+      },
+      "ultimateEffectWidths": {
+        "bullet": 0.26,
+        "tracer": 0.45,
+        "nearShell": 0.72,
+        "farShell": 0.72,
+        "missile": 0.77,
+        "puff": 0.33,
+        "smoke": 1.16
       }
     },
     "Conqueror": {
@@ -1371,19 +1505,29 @@
       "hitEffect": 93,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "portal": 69,
-        "pillar": 53,
-        "burst": 75,
+        "orb": 16,
+        "glint": 74,
+        "tick": 70,
+        "cursor": 19,
+        "oval": 69,
+        "bar": 76,
+        "flash": 75,
         "clock": [
           90,
           91
-        ],
-        "star": 74,
-        "rings": [
-          71,
-          72,
-          73
         ]
+      },
+      "ultimateEffectHeights": {
+        "orb": 0.32,
+        "glint": 0.3,
+        "flash": 1.04
+      },
+      "ultimateEffectWidths": {
+        "tick": 0.82,
+        "cursor": 0.84,
+        "oval": 1.18,
+        "bar": 1.28,
+        "clock": 0.64
       }
     },
     "DrDemice": {
@@ -1474,16 +1618,32 @@
       "hitEffect": 25,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "tornado": 58,
-        "flame": 47,
+        "spark": 25,
+        "coil": 50,
+        "smallFunnel": 62,
+        "funnel": 63,
+        "fullFunnel": 58,
+        "curl": 64,
+        "otherCurl": 68,
+        "flash": 26,
+        "footprint": 52,
         "ring": 106,
-        "burst": 26,
-        "explosion": [
-          104,
-          79,
-          81
-        ],
-        "swirl": 50
+        "wisp": 43
+      },
+      "ultimateEffectHeights": {
+        "spark": 0.28,
+        "smallFunnel": 0.82,
+        "funnel": 1.54,
+        "fullFunnel": 2.25,
+        "flash": 0.94,
+        "wisp": 0.3
+      },
+      "ultimateEffectWidths": {
+        "coil": 0.64,
+        "curl": 0.94,
+        "otherCurl": 0.94,
+        "footprint": 1.05,
+        "ring": 1.72
       }
     },
     "GalaxyLord": {
@@ -1506,17 +1666,33 @@
       "hitEffect": 58,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "blue": [
-          53,
-          45,
-          73
-        ],
-        "orange": 56,
-        "burst": 57,
-        "impact": 60,
+        "pin": 14,
         "muzzle": 20,
-        "star": 25,
+        "jet": 123,
+        "shot": 59,
+        "slug": 56,
+        "contact": 58,
+        "spark": 120,
+        "bloom": 60,
+        "ripple": [
+          109,
+          113
+        ],
         "smoke": 125
+      },
+      "ultimateEffectHeights": {
+        "jet": 0.48,
+        "spark": 0.25,
+        "bloom": 1.22,
+        "smoke": 0.48
+      },
+      "ultimateEffectWidths": {
+        "pin": 0.22,
+        "muzzle": 0.55,
+        "shot": 1.06,
+        "slug": 1.08,
+        "contact": 0.68,
+        "ripple": 1.6
       }
     },
     "GreenImp": {
@@ -1543,20 +1719,42 @@
       "hitEffect": 23,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "bomb": 80,
-        "explosion": [
+        "jet": [
+          53,
+          37,
+          54
+        ],
+        "bomb": 79,
+        "litBomb": 80,
+        "skid": [
+          56,
+          57,
+          58,
+          59,
+          60
+        ],
+        "flash": 68,
+        "blast": 23,
+        "fireball": 66,
+        "bigBlast": [
           48,
           49,
           67
         ],
-        "fireball": 66,
-        "smoke": 50,
-        "flash": 68,
-        "trail": [
-          53,
-          37,
-          54
-        ]
+        "smoke": 50
+      },
+      "ultimateEffectHeights": {
+        "bomb": 0.36,
+        "litBomb": 0.36,
+        "flash": 0.78,
+        "blast": 0.92,
+        "fireball": 0.82,
+        "bigBlast": 1.36,
+        "smoke": 0.9
+      },
+      "ultimateEffectWidths": {
+        "jet": 0.98,
+        "skid": 0.72
       }
     },
     "Hellene": {
@@ -1572,24 +1770,37 @@
       "hit": 5,
       "death": 6,
       "ultimateEffectScale": 1.2,
-      "displayScale": 1.0,
+      "displayScale": 1.3,
       "effect": 17,
       "effectWidth": 0.8,
       "effectHeightScale": 1,
       "hitEffect": 25,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "spikes": 56,
-        "ring": 94,
-        "burst": 73,
-        "blade": 45,
-        "trident": 57,
-        "swirl": 139,
+        "glint": 25,
         "fan": [
           53,
           54,
           55
-        ]
+        ],
+        "sword": 45,
+        "seam": 95,
+        "footRing": 94,
+        "rank": 56,
+        "highRank": 133,
+        "flash": 73
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.32,
+        "fan": 1.2,
+        "sword": 0.68,
+        "rank": 0.86,
+        "highRank": 1.18,
+        "flash": 0.54
+      },
+      "ultimateEffectWidths": {
+        "seam": 1.1,
+        "footRing": 1.1
       }
     },
     "LaserEye": {
@@ -1612,15 +1823,37 @@
       "hitEffect": 28,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "beamStart": 44,
-        "beam": 45,
-        "beamHead": 46,
-        "burst": 72,
-        "ring": [
+        "glint": 49,
+        "lensRing": [
           57,
           58
         ],
-        "flash": 51
+        "ruby": 51,
+        "tail": 44,
+        "core": 45,
+        "tip": 46,
+        "ripple1": 64,
+        "ripple2": 66,
+        "ripple3": 69,
+        "aperture": 74,
+        "star": 72,
+        "reflection": 70
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.22,
+        "tail": 0.28,
+        "core": 0.28,
+        "tip": 0.33,
+        "ripple1": 0.46,
+        "ripple2": 0.71,
+        "ripple3": 0.94,
+        "star": 1.02
+      },
+      "ultimateEffectWidths": {
+        "lensRing": 0.62,
+        "ruby": 0.3,
+        "aperture": 0.82,
+        "reflection": 0.95
       }
     },
     "MadRobot": {
@@ -1731,20 +1964,26 @@
       "hitEffect": 20,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "brain": 53,
-        "burst": 44,
-        "rings": 45,
-        "wave": [
-          34,
-          35,
-          36,
-          37
-        ],
-        "aura": 85,
-        "star": 83,
-        "stuck": [
-          52
-        ]
+        "glint": 82,
+        "ellipse": 48,
+        "innerArc": 35,
+        "middleArc": 36,
+        "crest": 37,
+        "waveform": 84,
+        "bloom": 44,
+        "brain": 53
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.25,
+        "innerArc": 0.76,
+        "middleArc": 1.12,
+        "crest": 1.6,
+        "brain": 0.45
+      },
+      "ultimateEffectWidths": {
+        "ellipse": 0.68,
+        "waveform": 0.76,
+        "bloom": 1.32
       }
     },
     "ProfessorMagnet": {
@@ -1767,22 +2006,36 @@
       "hitEffect": 72,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "sphere": 43,
-        "shards": 41,
-        "ring": [
-          53,
-          51,
-          52
-        ],
-        "burst": 81,
-        "spark": [
-          20,
-          7
-        ],
-        "bolts": [
-          69,
-          70
-        ]
+        "spark": 19,
+        "flatScrap": 11,
+        "uprightScrap": 13,
+        "bundle": 41,
+        "smallSphere": 42,
+        "sphereA": 43,
+        "sphereB": 44,
+        "sphereC": 45,
+        "sphereD": 46,
+        "fieldRing": 125,
+        "weight": 57,
+        "bootRing": 47,
+        "flare": 81
+      },
+      "ultimateEffectHeights": {
+        "spark": 0.28,
+        "uprightScrap": 0.26,
+        "flare": 1.08
+      },
+      "ultimateEffectWidths": {
+        "flatScrap": 0.25,
+        "bundle": 0.64,
+        "smallSphere": 0.84,
+        "sphereA": 1.26,
+        "sphereB": 1.26,
+        "sphereC": 1.26,
+        "sphereD": 1.26,
+        "fieldRing": 1.55,
+        "weight": 0.36,
+        "bootRing": 0.78
       }
     },
     "RedSkeleton": {
@@ -1825,13 +2078,20 @@
       "hitEffect": 73,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
+        "glint": 25,
+        "ring": 69,
         "cube": 59,
-        "bolt": 29,
-        "pillar": 67,
         "burst": 71,
-        "star": 72,
-        "vortex": 93,
-        "ring": 79
+        "lattice": 122
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.3,
+        "cube": 0.54,
+        "burst": 1.15
+      },
+      "ultimateEffectWidths": {
+        "ring": 0.96,
+        "lattice": 1.6
       }
     },
     "RedWitch": {
@@ -1927,13 +2187,32 @@
       "hitEffect": 40,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "grenade": 42,
-        "explosion": 14,
-        "flash": 36,
-        "smoke": 52,
-        "ring": 64,
-        "fire": 34,
-        "muzzle": 23
+        "chamber": 13,
+        "quadFlash": 36,
+        "core": 42,
+        "casing": 63,
+        "chips": [
+          72,
+          73,
+          74
+        ],
+        "airburst": 14,
+        "heavyAirburst": 40,
+        "pressureRing": 64,
+        "smoke": 52
+      },
+      "ultimateEffectHeights": {
+        "chamber": 0.22,
+        "quadFlash": 0.78,
+        "core": 0.58,
+        "casing": 0.76,
+        "airburst": 0.86,
+        "heavyAirburst": 1.18
+      },
+      "ultimateEffectWidths": {
+        "chips": 0.38,
+        "pressureRing": 1.5,
+        "smoke": 0.68
       }
     },
     "StormMutant": {
@@ -1956,13 +2235,32 @@
       "hitEffect": 46,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "bolt": 43,
-        "forked": 44,
-        "cloud": 22,
-        "tornado": 37,
-        "burst": 12,
-        "ring": 47,
-        "swirl": 41
+        "curl": 40,
+        "broadCurl": 41,
+        "streak": 49,
+        "glint": 27,
+        "sideBolt": 9,
+        "forkedBolt": 44,
+        "contactStar": 46,
+        "squallBurst": 12,
+        "floorSpiral": [
+          48,
+          61,
+          62
+        ]
+      },
+      "ultimateEffectHeights": {
+        "curl": 0.78,
+        "broadCurl": 1.32,
+        "glint": 0.32,
+        "forkedBolt": 0.98,
+        "contactStar": 0.56,
+        "squallBurst": 1.06
+      },
+      "ultimateEffectWidths": {
+        "streak": 1.2,
+        "sideBolt": 0.71,
+        "floorSpiral": 1.66
       }
     },
     "WingedHero": {
@@ -1985,22 +2283,32 @@
       "hitEffect": 18,
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "feathers": [
-          69,
-          70
-        ],
+        "glint": 10,
+        "upperWake": 69,
+        "lowerWake": 70,
+        "shear": 72,
         "fan": [
           47,
           48
         ],
-        "burst": 51,
-        "crown": 52,
-        "ring": [
-          53,
-          54
+        "downwash": [
+          74,
+          75,
+          76,
+          77
         ],
-        "muzzle": 49,
-        "smoke": 68
+        "goldBurst": 51
+      },
+      "ultimateEffectHeights": {
+        "glint": 0.34,
+        "shear": 1.18,
+        "goldBurst": 0.92
+      },
+      "ultimateEffectWidths": {
+        "upperWake": 1.42,
+        "lowerWake": 1.65,
+        "fan": 1.52,
+        "downwash": 1.42
       }
     }
   },

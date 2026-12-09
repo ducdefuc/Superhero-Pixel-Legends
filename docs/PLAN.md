@@ -23,9 +23,10 @@ boss shows up. The goal is to beat your best wave, collect every hero and build 
 2. **The server decides every outcome.** Battles, damage, rewards, summons and currencies are
    worked out on the server. The client only shows what happened and sends requests ("cast this
    ultimate", "summon x10"), which the server checks.
-3. **Pixel art stays crisp and consistent.** Every image uses `ResampleMode = Pixelated`, so pixels
-   never blur, and every battle image is redrawn onto one shared 640×360 pixel grid, so a pixel is the
-   same size on every hero, effect and background (see `tools/sprites/README.md`).
+3. **Pixel art stays crisp and consistent.** Every battle image is redrawn onto one shared 1920×1080
+   pixel grid (a hero is 180 grid pixels tall), so a pixel is the same size on every hero and effect
+   (see `tools/sprites/README.md`). Images use `ResampleMode = Pixelated` on screens at least 1080
+   tall, so pixels never blur; smaller screens have to shrink them and smooth them instead.
 4. **Phone first.** Many Roblox players are on phones. Every screen is checked on a phone-sized
    landscape view in Studio before a step counts as done.
 
@@ -40,18 +41,20 @@ boss shows up. The goal is to beat your best wave, collect every hero and build 
 | Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same | First release |
 | Hero levels from XP scrolls, team power, player level | Same | First release |
 | 1x/2x/3x battle speed | Same, free | First release |
-| Pets from eggs with team buffs ("King's Pride: +14.5% ATK") | **Sidekicks**: robot drones, hero pets, mini-mechs, with team buffs | Update 1 |
-| Limited banners with timers, featured hero, paid gems, Robux shop | Limited banners themed as "crisis events"; no paid gems or Robux shop (the game is private) | Update 2 |
-| Secret bosses with a break bar ("hit hard or stun it") | Same, as villain masterminds | Update 3 |
-| Raid bosses: solo or party, Normal/Nightmare, gear drops, medals | Same | Update 4 |
-| Boss rush: 10 bosses in a row, gem pile, give up | Same | Update 5 |
+| Raid bosses: solo or party, Normal/Nightmare, gear drops, medals | Same, with party play from the start (see "Game modes") | Update 1 |
+| Boss rush: 10 bosses in a row, gem pile, give up | Same (see "Game modes") | Update 2 |
+| Not in the trailer | **World boss**, from the owner's list (see "Game modes") | Update 3 |
+| Pets from eggs with team buffs ("King's Pride: +14.5% ATK") | **Sidekicks**: robot drones, hero pets, mini-mechs, with team buffs | Update 4 |
+| Limited banners with timers, featured hero, paid gems, Robux shop | Limited banners themed as "crisis events"; no paid gems or Robux shop (the game is private) | Update 5 |
+| Secret bosses with a break bar ("hit hard or stun it") | Same, as villain masterminds | Update 6 |
 | Guilds, crests, awakening (+1 star), VIP, rewards, shop | Same | Later updates |
 
 Numbers in this table come from the trailer's screens; they're starting values to tune in playtests.
 
 **Added in this plan (not in the trailer), change any of them:** checkpoints every 10 waves so a loss
 doesn't send you back to wave 1, the comic-panel style for ultimates, a free first summon and guided
-first battle, 12 heroes and 2 districts for the first release, and developer tools.
+first battle, 12 heroes for the first release, and developer tools. Story mode, the DPS dummy and
+the World boss came later from the owner (see "Game modes").
 
 ## First release: what's in it
 
@@ -67,14 +70,97 @@ first battle, 12 heroes and 2 districts for the first release, and developer too
 - Currencies: gems (earned in game only), XP scrolls (small, medium, large).
 - Player level and XP bar (later used to unlock modes).
 - Saved progress.
-- Two city districts (backgrounds and enemy sets).
+- Story mode: chapters of stages, each chapter a place in the city with its own background,
+  villains and a boss at the end (this replaces the earlier plan of two districts). See "Game modes".
+- The DPS dummy: a practice fight that measures the team's damage. See "Game modes".
 - A first-time flow: 10 free recruits (built in step 5) and a short guided first battle.
 - Developer tools: give gems, jump to a wave, reset data (Studio and developers only).
 
-**Not in (later updates):** sidekicks, limited banners, secret bosses, raids, boss rush, co-op,
-guilds, crests, awakening, gear, VIP, daily rewards, codes.
+**Not in (later updates):** raids (with parties), boss rush, the World boss, sidekicks, limited
+banners, secret bosses, guilds, crests, awakening, gear, VIP, daily rewards, codes.
 
 **Never in:** anything bought with Robux (the game is private).
+
+## Game modes
+
+On 2026-12-09 the owner sent a screen recording of another pixel auto battler's mode menu, and a list
+of modes to add: Story mode, Boss raids, Boss rush, World boss and a DPS dummy. The recording shows how
+such modes usually work. Ours are built from scratch with our own heroes, villains, places and names.
+Numbers below are starting values to tune in playtests, and the ones marked as proposals are mine.
+
+**Owner's choices (2026-12-09):**
+- Story mode and the DPS dummy go in the first release. Story mode replaces the earlier plan of two
+  districts.
+- Boss raids, Boss rush and World boss come right after the first release.
+- Raids have party play from the start.
+- The villain sheets in `src/assets/Bosses` are a mix: some are enemy bosses for these modes and some
+  are playable heroes. Ask which, one sheet at a time, when each is added.
+
+The Play menu lists the modes: a "Continue story" shortcut at the top, then Endless (today's wave
+mode), Story, Raids, Boss rush, World boss and the DPS dummy. Modes that aren't built yet show as
+"coming soon". The battle itself is the same server simulation (`BattleSim`) in every mode. Each mode
+only changes which enemies come, when the fight ends and what it rewards.
+
+### Story mode (first release)
+
+- **Chapters:** each is a place in the city with its own background and villains. The New York
+  background is the first.
+- **Stages:** each chapter is a row of stages (the recording has 5 per chapter): normal stages,
+  tougher "elite" stages, and a boss stage at the end. A stage is a fixed list of a few waves instead
+  of the endless formula.
+- **Unlocking:** clearing a stage unlocks the next one, and a chapter's boss stage unlocks the next
+  chapter. "Continue story" jumps to the next stage not yet cleared.
+- **Before a fight:** each stage shows the recommended team power next to yours, the enemies in it
+  with any special trait (for example "heals a little every second" or "takes less damage"), and the
+  rewards.
+- **Rewards:** first-clear rewards (gems, XP scrolls), and a smaller chance of drops when a stage is
+  replayed.
+- **Stars:** up to 3 per stage. Proposal: 1 for clearing it, 1 if no hero falls, 1 for clearing it
+  within a time limit. Star totals per chapter can give extra rewards.
+- **Hard mode:** proposal: each chapter gets a Hard version with stronger enemies and better rewards,
+  unlocked by clearing its Normal version. It could come after the first release if time is short.
+- **Saved:** cleared stages, stars per stage, the chapters unlocked.
+
+### DPS dummy (first release)
+
+- A practice fight against a training dummy that doesn't die or hit back, for a fixed time
+  (proposal: 30 seconds), with ultimates firing as normal.
+- At the end it shows the team's total damage and damage per second, with each hero's share, so
+  teams and ultimates can be compared.
+- No rewards. Proposal: it keeps the best result.
+
+### Boss raids (right after the first release)
+
+- **Choosing a raid:** pick a raid boss, then a difficulty, from Normal up to the hardest. Each
+  difficulty shows the boss's level, the recommended power, and the rewards: gems, XP scrolls, the
+  odds of each gear rarity and the medals it always gives.
+- **Play solo, create a party or find a party:** party members each bring their own team of four into
+  one fight against the boss. The battle already keeps a list of participants for this (see
+  "Battle"). Co-op battles have to be built first.
+- **Auto raid:** an option to repeat a raid.
+- **Gear:** raids drop gear, so the gear system has to be designed first (open question).
+
+### Boss rush (right after the first release)
+
+- 10 bosses in a row with one team. Each boss has its own trait and special move.
+- **Rules that make it harder as it goes:**
+  - A boss gets stronger at half HP.
+  - It goes into a fury if the fight drags on.
+  - Surviving heroes get part of their HP back between bosses.
+- Gems pile up as you go, and you can give up to keep what you have. The best run is saved, the
+  first full clear gives a big reward, and there's a bonus reward once per hour.
+
+### World boss (right after the first release)
+
+- **One shared boss:** a giant boss with a huge HP pool, shared by every server of the game.
+- **Fighting it:** everyone can fight it as often as they like. It hits the whole team every few
+  seconds, so a fight doesn't last forever, and each fight's damage adds to its total.
+- **Leaderboard:** a damage leaderboard across all servers.
+- **When it falls:** everyone gets loot by how much damage they did, and the top 10 get extra. If
+  time runs out first it escapes, and the rewards are halved. A new boss comes after a timer.
+- **Shared state:** needs data shared across servers. Proposal: MemoryStoreService for the HP and the
+  leaderboard.
+- **Its HP:** with only a few players, it has to be tuned so it can actually fall (open question).
 
 ## The core loop
 
@@ -199,10 +285,10 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Giant Buster | Tank | Melee punch, orange burst on the target | Reactor Barrier: his chest reactor flares and an energy dome covers every hero, who take half damage for 5 seconds |
 | Stone Giant | Tank | Melee club swing, white crescent on the target | Seismic Slam: leaps onto the enemies at the front with his club overhead and slams the ground, stunning them |
 | Trunk King | Tank | Melee, brown crescent slash on the target | Thorn Lash: his vine arm lashes across the screen at the enemy at the back of the line, stunning it |
-| Agent Hero | Fighter | Melee | Shock Chain: an electric orb jolts the front enemy and bolts jump down the line, stunning every enemy |
-| Akoya | Fighter | Melee | Spear Storm: charges in and thrusts her spear six times, always at the enemy at the front |
-| Beasto | Fighter | Melee | Bounding Fury: bounds from enemy to enemy, clawing each one |
-| Cold Soldier | Fighter | Melee | Iron Arm Shockwave: charges in, punches the front enemy hard and a blast rolls on through the rest |
+| Agent Hero | Fighter | Melee | Shock Chain: a baton tap, then a two-wire circuit closes down the line, stunning every enemy |
+| Akoya | Fighter | Melee | Spear Storm: six spear thrusts at the enemy at the front, a gold fan folding into the finisher |
+| Beasto | Fighter | Melee | Bounding Fury: bounds onto each enemy in turn, catching it between two paw crescents |
+| Cold Soldier | Fighter | Melee | Iron Arm Shockwave: one metal-arm punch on the front enemy, pressure bands roll on through the rest |
 | Dare Demon | Fighter | Melee | Billy Club Ricochet: his radar pulses, then his club bounces back and forth along the line six times |
 | Death Monger | Fighter | Melee | Blade Volley: throws eight daggers and spears at random enemies |
 | Deathpool | Fighter | Melee | Katana Cyclone: jumps into the middle of the enemies and spins with his katanas, then heals himself |
@@ -212,18 +298,18 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Panther Hero | Fighter | Melee | Kinetic Burst: dashes up to every enemy in the line, front to back, and claws each one; the other heroes get energy |
 | Ring Hero | Fighter | Melee | Ten Rings: throws ten rings, front to back along the line and round again |
 | Speedy Silver | Fighter | Melee | Mach Blitz: vanishes and streaks through every enemy three times |
-| Spider Hero | Fighter | Melee | Web Barrage: webs every enemy, who stay stuck in their webs |
+| Spider Hero | Fighter | Melee | Web Barrage: swings along a towline through the line, binding every enemy in a web |
 | Star Hero | Fighter | Ranged | Binary Beam: a beam from her fist through the whole line |
 | Thunder Hero | Fighter | Melee | Thunder Storm: a storm cloud gathers and lightning strikes every enemy on the screen |
 | Trunk | Fighter | Melee | Root Snare: roots burst out of the ground under the enemies at the front, stunning them |
-| Deceptive God | Support | Ranged, green bolt | Trickster's Mirage: bolts of illusion daze every enemy |
+| Deceptive God | Support | Ranged, green bolt | Trickster's Mirage: a decoy beside every hero; enemy attacks miss 40% of the time for 5 seconds |
 | Empathy Alien | Support | Ranged | Empathic Bloom: columns of light heal every hero |
-| Invisible Hero | Support | Ranged | Force Bubbles: every enemy is stuck in a force bubble |
-| Nicholas Furios | Support | Ranged | Orbital Strike: missiles drop on random enemies; the other heroes get energy |
+| Invisible Hero | Support | Ranged | Force Bubbles: a bubble round every hero soaks 25% of their max HP for up to 6 seconds |
+| Nicholas Furios | Support | Ranged | Field Orders: the team attacks 1.5x as fast for 6 seconds; the other heroes get energy |
 | Oracle | Support | Ranged | Radiant Aegis: a halo of light over the team; every hero deals 1.3x damage and takes 0.7x for 6 seconds |
-| Shukri | Support | Ranged | Pulse Overdrive: a glowing glyph under every hero, who deal 1.5x damage for a while |
+| Shukri | Support | Ranged | Pulse Overdrive: a lit hex tile under every hero and a power meter over them; the team deals 1.5x damage for 6 seconds |
 | Sorcerer Hero | Support | Ranged | Time Loop: heals every hero and brings the fallen back |
-| Stretchy Hero | Support | Melee, stretched punch | Elastic Wall: stretches in front of the team; a dome over every hero, who take half damage |
+| Stretchy Hero | Support | Melee, stretched punch | Elastic Wall: stretches a wall in front of the team; a brace in front of every hero, who take half damage |
 
 - The team is the four redrawn Tanks. Rock Hero took the old Shield Hero block's slot, the redrawn
   Shield Hero the Spider Hero block's, and Symbiote Vigilante the Iron Hero block's, the last of the
@@ -231,9 +317,9 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
   the test team (owner's choice); he can be swapped in once the Heroes menu exists. The same goes
   for Insect Man and Steel Mutant.
 - The sheets come in very different resolutions, so the cutting tool redraws every battle image onto
-  one pixel grid: the screen is 360 grid pixels tall and a hero 60. New art at any resolution fits
-  in; art much smaller than a 60-pixel hero has to be scaled up and shows less detail than the
-  rest, so bigger sheets are better.
+  one pixel grid: the screen is 1080 grid pixels tall and a hero 180 (360 and 60 until
+  2026-12-09). New art at any resolution fits in; art much smaller than a 180-pixel hero has to be
+  scaled up and shows less detail than the rest, so bigger sheets are better.
 - The henchmen (Thug, Drone, Brute) are still colored blocks until there's art for them.
 - Roblox shrinks any image bigger than 1024×1024; the cutting tool keeps every image inside that.
 - Every image goes through Roblox moderation after upload, which can take a few minutes. Until then
@@ -268,7 +354,7 @@ Each step ends with something you can play in Studio.
 | 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team tested with step 5) |
 | 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Done, tested in Studio 2026-12-09 |
 | 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), Steel Mutant, then Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (2026-12-09): every Tank is in; then all 17 Fighters, then the 8 Supports (2026-12-09) |
-| 7 | Content: 12+ heroes, 2 districts, enemy sets, balance pass | A new player can play for an hour without running out of things to do | Not started |
+| 7 | Content: Story mode (the first chapters with their stages, villains and bosses), the DPS dummy, a Play menu, 12+ heroes, enemy sets, balance pass | A new player can play for an hour without running out of things to do, and can clear the first story chapters | Not started |
 | 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
 | 9 | First release: the birthday version | The player can join the private game and play | Not started |
 
@@ -767,10 +853,10 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 
   | Hero | Rarity | Ultimate | Rule |
   |---|---|---|---|
-  | Deceptive God | Legendary | Trickster's Mirage | 1.8x to every enemy, stunned 2 s (Shock Chain's rule) |
+  | Deceptive God | Legendary | Trickster's Mirage | no damage; enemy attacks on the team miss 40% of the time for 5 s (changed in the fifth rework batch) |
   | Empathy Alien | Rare | Empathic Bloom | every living hero gets 30% of their max HP back |
-  | Invisible Hero | Epic | Force Bubbles | every enemy in reach stuck 3 s, no damage (Web Trap's rule) |
-  | Nicholas Furios | Epic | Orbital Strike | 5 hits of 2x on random enemies; the other living heroes get 15 energy |
+  | Invisible Hero | Epic | Force Bubbles | no damage; every living hero gets a bubble soaking 25% of their max HP, for up to 6 s (changed in the fifth rework batch) |
+  | Nicholas Furios | Epic | Field Orders (was Orbital Strike) | no damage; the team attacks 1.5x as fast for 6 s; the other living heroes get 15 energy (changed in the fifth rework batch) |
   | Oracle | Legendary | Mind Gem Beam | 8x to the enemy with the most HP (Unibeam's rule) |
   | Shukri | Epic | Pulse Overdrive | the heroes deal 1.5x damage for 6 s |
   | Sorcerer Hero | Legendary | Time Loop | every hero gets 25% of their max HP back; fallen ones come back in their place with that much |
@@ -958,6 +1044,375 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
     ones, it only reaches enemies that have reached their places. When it fires early in a wave, it
     claws just the ones there.
 
+### Agent Hero, Akoya, Beasto and Cold Soldier ultimates redone (part of step 6, 2026-12-09)
+
+The first batch directed by Codex (`gpt-6.2-sol`, high): it wrote each concept from the hero's sheet
+and Claude built it as written. The brief is `build/codex-batch4-brief.md` and Codex's answer is
+`build/codex-batch4.md`.
+
+- **Owner's list:** the four Fighters with no notes, so the rules stay and only the looks change.
+- **Agent Hero, Shock Chain** (`ShockChain.luau`, rewritten; word KZZ-TAK!):
+  - Glints slide down her crossed batons, and current forks where they cross.
+  - She hops in and taps the front enemy with her lead baton (its hit and stun).
+  - Two lines of current then close a circuit down the line, one at the shoulders and one at the
+    hips, with a bright pin riding each growing end. Each enemy's hit and stun land as the pins
+    reach it, with a flash on its body and a mark at its feet.
+  - On the last contact every link flares, then they collapse, and she hops home.
+  - An electric clamp (`stuck`) stays on each stunned enemy for as long as the stun lasts.
+- **Akoya, Spear Storm** (`SpearStorm.luau`, rewritten; word SHHK-KLANG!):
+  - A glint runs up her spear and gold gathers under her heel, then she steps into reach.
+  - Five thrusts: two measured ones, then three fast jabs (low, level, high). Each is its own hit,
+    with its own silver thrust shape and a gold spark.
+  - Each thrust leaves a gold blade behind her grip, so a five-blade fan opens behind her.
+  - The fan folds into one line and she drives the finisher through (the impact), with a gold bloom
+    behind the enemy.
+  - When the front enemy falls, she steps on to the next one.
+- **Beasto, Bounding Fury** (`BoundingFury.luau`, rewritten; word RRRAWR!):
+  - Hooks flex at his paws and a ring tightens at his feet as he launches.
+  - He bounds onto each enemy, front to back, high and low in turn. On each landing, two blue
+    crescents close in from either side like paws catching it (its hit), with a flash and dust
+    kicked back.
+  - The last bound is the highest: its hooks open wider and a spiked rim bursts round his feet (the
+    impact).
+  - Codex made it clearly unlike Kinetic Burst, which has the same rule: it's built on vertical
+    leaps and two-paw catches, with no dash and no afterimages.
+- **Cold Soldier, Iron Arm Shockwave** (`ArmShockwave.luau`, rewritten; word KLANG-DOOM!):
+  - Silver bands lock down his metal arm, shoulder, elbow and knuckles, each with a glint.
+  - Two low steps take him in, and he plants his boots with a skid and dust.
+  - One punch into the front enemy (the 7x hit and the impact), with a blue-white flash and a broad
+    silver blast.
+  - Three curved bands then roll on through the line at rib height. The leading one pinches thin as
+    it passes through each enemy behind (its 2x hit, with a glint).
+- **Pieces:** 30 new pieces, all chosen by Codex from the four sheets.
+- **Tested in Studio** on the test save with the four in the team:
+  - Shock Chain hit and stunned all six enemies for 1.5 s.
+  - Spear Storm landed six hits, moving on to the next enemy as each fell.
+  - Bounding Fury hit all six.
+  - Iron Arm Shockwave hit 1701 on the front enemy and about 470 on each of the five behind.
+
+### Spider Hero, Deceptive God, Invisible Hero and Nicholas Furios ultimates redone (part of step 6, 2026-12-09)
+
+The second batch directed by Codex (`gpt-6.2-sol`, high): it wrote each concept from the hero's sheet
+and Claude built it as written. The brief is `build/codex-batch5-brief.md` and Codex's answer is
+`build/codex-batch5.md`.
+
+- **Owner's list:** Spider Hero (Fighter, no note), and three Supports noted "supports needs team
+  effects, not offensive abilities": Deceptive God, Empathy Alien and Invisible Hero. The owner then
+  swapped Empathy Alien for Nicholas Furios, who also gets a team effect instead of his missiles.
+- **Rule changes** (the owner picked each one):
+
+  | Hero | Before | Now |
+  |---|---|---|
+  | Spider Hero, Web Barrage | 1.5x to every enemy, stunned 2.5 s | unchanged |
+  | Deceptive God, Trickster's Mirage | 1.8x to every enemy, stunned 2 s | no damage; for 5 s every enemy attack on a hero has a 40% chance to hit an illusion and miss (MISS shows) |
+  | Invisible Hero, Force Bubbles | every enemy in reach stuck 3 s | no damage; every living hero gets a bubble that soaks damage up to 25% of their max HP, for up to 6 s, and pops when used up |
+  | Nicholas Furios, Orbital Strike -> **Field Orders** | 5 hits of 2x on random enemies; the others get 15 energy | no damage; for 6 s every hero attacks 1.5x as fast; the others still get 15 energy |
+
+  - Codex named Nick's new ultimate. The kind `OrbitalStrike` is gone (now `FieldOrders`), along
+    with `OrbitalStrike.luau`.
+  - **New battle state** (`BattleSim`): the battle's `dodgeTimer`/`dodgeChance` and
+    `hasteTimer`/`hasteRate`, and each fighter's `barrier`/`barrierMax`/`barrierTimer`. The dodge
+    roll comes first in `dealDamage` and leaves ultimates alone; the bubble soaks after Shield
+    Wall's cut. The haste speeds up the heroes' attack timers, which only run while an enemy is in
+    reach, like everyone's.
+  - **New events** (`BattleTypes`): `TeamDodge`, `TeamHaste`, `Miss` (an attack hit an illusion)
+    and `Barrier` (a bubble went up, soaked a hit, or popped; `blocked` when it soaked the whole
+    hit, which then has no `Hit`).
+  - The Heroes-menu descriptions (`HeroStats`) follow the new rules.
+- **Art that stays on the heroes** (`FighterView`, from Codex's notes):
+  - **Decoys** (`setDecoy`, `decoyMiss`): a pale green copy of each hero's idle pose slides out
+    beside them, a little forward and higher, swaying. On a miss it slips toward the attacker, folds
+    away with a wink and MISS, then forms again.
+  - **Bubbles** (`setBubble`, `squeezeBubble`, `popBubble`): a round shell that breathes, dents and
+    flares on each soaked hit, and pops into four rim arcs when it breaks or runs out.
+  - **Receivers** (`setReceiver`, `pingReceiver`): three cyan arcs at each hero's back shoulder,
+    lit in turn, sweeping bright with each of that hero's attacks.
+  - Spider Hero's binding sits on the enemy's hips (`setStunned` takes a place), cinches on, and
+    flexes and collapses when the stun ends.
+- **Spider Hero, Web Barrage** (`WebBarrage.luau`, rewritten; word THWIP-THWIP!):
+  - Glints and web loops tighten at his wrists. He leaps and fires a towline that catches on a
+    knot high over the enemy line, then swings along it, front to back.
+  - At each enemy a web dart hits its hips (its hit and stun), the binding cinches on and a web
+    pins flat under its feet.
+  - At the last one he dips and kicks a crossband into the binding, and a broad web stamp snaps
+    open on the floor (the impact). He reels in the line and springs home.
+- **Deceptive God, Trickster's Mirage** (`Mirage.luau`, rewritten; word NOW YOU SEE ME!):
+  - A gold diamond spins up on his staff gem, slides to his open palm and opens wide.
+  - A green veil sweeps along the team, back to front, its reflection skimming the floor.
+  - The veil breaks into curls as the decoys slide out; each winks, and the diamond flashes (the
+    impact) and narrows away.
+- **Invisible Hero, Force Bubbles** (`ForceBubbles.luau`, rewritten; word BLOOP!):
+  - A film grows at each palm. They meet at her emblem and stretch into a broad lens with its
+    reflection on the floor.
+  - She pinches a seed off the lens for each living hero. They float out on shallow arcs, the
+    farthest first, all arriving together, and snap into the bubbles (the impact).
+  - The lens flattens and goes back into her palms.
+- **Nicholas Furios, Field Orders** (`FieldOrders.luau`, new; word MOVE OUT!):
+  - Signal arcs light at his radio and his ID card slides up over him.
+  - The radio checks in with each living hero, back to front: a cyan fan over their shoulder and an
+    echo along the floor.
+  - On the order (the impact) every receiver lights up, and a small card rises over each teammate
+    as they get their energy.
+- **Pieces:** 25 new pieces, all chosen by Codex from the four sheets.
+- **Tested in Studio** on the test save with the four in the team:
+  - **Web Barrage:** hit and stunned every enemy in its place in order (3 in one run, 5 in another),
+    with the towline, pins, stamp and bindings.
+  - **Trickster's Mirage:** 10 of 21 enemy attacks missed in a server-side sample (48%; the rule is
+    40%), and MISS showed on the decoys in play.
+  - **Force Bubbles:** bubbles of 25% max HP on each living hero. Hits were soaked whole, one broke
+    through when the bubble ran out (it took 78, the hero 6), and the bubbles popped at 6 s.
+  - **Field Orders:** the other heroes got their 15 energy, and with an enemy in reach the heroes'
+    attack timers ran exactly 1.5x as fast.
+
+### Shukri, Stretchy Hero, Arrow Hero and Battle Machine ultimates redone (part of step 6, 2026-12-09)
+
+The third batch directed by Codex (`gpt-6.2-sol`, high). The brief is `build/codex-batch6-brief.md`
+and Codex's answer `build/codex-batch6.md`.
+
+- **Owner's list:** Shukri and Stretchy Hero (Supports, both noted "supports needs team effects, not
+  offensive abilities"), Arrow Hero and Battle Machine (Range, no note).
+- **No rule changes.** Shukri's and Stretchy Hero's ultimates were already team effects (the team
+  deals 1.5x damage for 6 s; the team takes half damage for 5 s), so only their looks changed, and
+  their looks no longer fire anything at the enemies. Arrow Hero keeps 6x on the front enemy and
+  1.5x on each one behind it; Battle Machine keeps three passes of 1.3x along the line.
+- **Art that stays on the heroes** (`FighterView`, from Codex's notes):
+  - **Pulse Overdrive** (`setBoost` with a meter, `pingBoost`): a lit hex tile under each hero's
+    boots, slowly brightening and dimming, and a three-cell power meter over the head. The meter
+    flares and a glint crosses it each time that hero lands a boosted hit; when the boost ends the
+    meter flattens and the tile fades. Radiant Aegis keeps its glyph.
+  - **Elastic Wall** (`setShield` with a brace, `pressBrace`): a see-through blue crescent standing
+    in front of each hero, flexing at the top. A hit on the hero presses it back with a flash; when
+    the shield ends it folds down and fades. Reactor Barrier keeps its dome.
+- **Shukri, Pulse Overdrive** (`PulseOverdrive.luau`, rewritten; word POWER UP!):
+  - The lights in her two gauntlets swell in turn inside thin rims, then glide down and meet
+    between her boots, where a big purple disc opens on the floor.
+  - A scan light runs along the team's feet to the front, unfolding a hex tile under each hero.
+  - All the tiles light together and the meters rise over the heads with a glint (the impact). Her
+    disc shrinks back and her gauntlets wink out.
+- **Stretchy Hero, Elastic Wall** (`ElasticWall.luau`, rewritten; word BOING!):
+  - His palms light and two straps of blue light draw out of his gloves. They reach past the team
+    and pull open a tall crescent in front of the front hero, with a ring flattening under it.
+  - The wall bows forward and springs back; the braces spring up on every hero and a shield badge
+    flashes in the wall (the impact).
+  - The wall folds flat and its tips zip back along the straps into his gloves. The straps follow
+    his gloves every frame, because he fights up close and can be walking while he holds the pose.
+- **Arrow Hero, Explosive Arrow** (`ExplosiveArrow.luau`, new; word KRAK-BOOM!):
+  - A purple glint runs along the drawn arrow to its fire tip and the fuse flares. He lets go (his
+    attack pose) and one flaming arrow with a purple streak flies into the front enemy.
+  - A big orange blast and smoke (the 6x hit, the impact). Out of the top of the blast a hot
+    fragment arcs to each enemy behind, the farther ones higher, landing its 1.5x hit with a small
+    flash and a puff. The smoke drifts apart.
+- **Battle Machine, Full Arsenal** (`FullArsenal.luau`, new; word BRA-KA-BOOM!):
+  - A light circles his shoulder gatling, his forearm muzzles blink and his shoulder racks flash.
+  - Pass 1: a gatling bullet with two tracers runs along a low lane through every enemy. Pass 2:
+    the near and far forearm cannons take turns, a heavy shell bursting on each chest. Pass 3:
+    missiles from the two racks in turn climb, turn over in a puff and dive onto each enemy, the
+    first one the biggest fireball (the impact), and smoke settles behind the line.
+  - Each enemy's first, second and third hit land in passes 1, 2 and 3.
+- **Pieces:** 31 new pieces, all chosen by Codex from the four sheets.
+- **Tested in Studio** on the test save with the four in the team:
+  - **Explosive Arrow:** 1636 on the front enemy and 471 and 421 on the two behind it, each as its
+    fragment arrived.
+  - **Full Arsenal:** 14 hits on six enemies across the three passes; enemies that fell after the
+    first or second pass weren't fired at again.
+  - **Pulse Overdrive:** the tiles and meters went up on all four heroes. The meters flared on
+    boosted hits (6 glints in one run: 4 from the boost going up, 2 from hits).
+  - **Elastic Wall:** the braces went up on all four heroes and flashed on 7 of the 8 hits that
+    landed on shielded heroes in the window. Enemy hits on the team were halved (a Brute's 41 and
+    43, against 95 and 96 earlier without it).
+
+### Conqueror, Flame Hero, Galaxy Lord and Green Imp ultimates redone (part of step 6, 2026-12-09)
+
+The fourth batch directed by Codex (`gpt-6.2-sol`, high). The brief is `build/codex-batch7-brief.md`
+and Codex's answer `build/codex-batch7.md`.
+
+- **Owner's list:** four Range heroes with no notes, so Codex designed each from the sheet. None
+  of them had a scene before (a generic flash on every hit).
+- **No rule changes.** Time Rift: 3x to every enemy on the screen, stunned 2 s. Fire Tornado: 6
+  hits of 1.8x along the line and round again. Twin Blasters: 6 hits of 1.8x on the front enemy.
+  Pumpkin Bombs: 6 hits of 2.1x on random enemies.
+- **Art that stays on the enemies:** Time Rift's frozen enemies get a stopped clock off the back
+  shoulder with a tick ring behind it (`FighterView.setStunned` with a ring). The ring ticks into
+  line as the stun starts; when it ends the ring turns a quarter on and both shrink away.
+- **Conqueror, Time Rift** (`TimeRift.luau`; word KRR-TICK!):
+  - Floating at home, his belt light swells and glints climb to his palms while a tick ring turns
+    and tightens at his forward palm.
+  - A cyan cursor with a violet echo leaves his palm, goes up over the team and passes over each
+    enemy front to back.
+  - Under each enemy a blue oval opens on the floor and two upright rift edges pull apart behind
+    it, then snap shut on its hit and stun, with a flash (the front one the biggest: the impact).
+  - The cursor runs on past the line and folds into a glint; the light sinks back into his belt.
+- **Flame Hero, Fire Tornado** (`FireTornado.luau`; word FWOORL!):
+  - He hops straight up with his arms flung up; sparks from his hands feed a spinning coil over
+    his head, which sails over the team and comes down on the first enemy as a small funnel.
+  - One tornado makes all six hits: its tip plants at each enemy's feet, squashing and springing
+    back, with a curl of fire at the shins, a flash on the ribs and a hot footprint.
+  - Going down the line it's towed along the floor; going back to the front it shrinks and lifts
+    over the line; on the same enemy twice it bounces up and plants again.
+  - The last hit opens the full tornado, its crown flaring, with a ring of fire (the impact); then
+    its tip pulls up as it squeezes away and three wisps peel off.
+- **Galaxy Lord, Twin Blasters** (`TwinBlasters.luau`; word KA-CHAK!):
+  - Blue and amber charge at his two barrels, then three pairs of shots, the pose kicking back
+    with each.
+  - The upper gun's blue bolt climbs over the team's heads and hooks down into the enemy's
+    shoulder with a blue splash; the lower gun's amber slug runs along the floor at the team's
+    boots and hooks up into its ribs, sparks kicking down and a blue ripple on the floor.
+  - The last slug is bigger, kicks harder and bursts in a plasma bloom (the impact). Smoke slips
+    back from the lower barrel.
+- **Green Imp, Pumpkin Bombs** (`PumpkinBombs.luau`; word KRA-KOOM!):
+  - On his glider he lifts off and rocks back, a green jet wash flickering under it.
+  - Two handfuls of three throws, the glider's nose dipping each time. Each pumpkin tumbles over
+    the team, rights itself and plants at its enemy's toes with a skid, blinks twice and blows up
+    in a yellow flash and an orange blast, smoke rolling away behind the enemy.
+  - The last is the big jagged blast (the impact). A second or third pumpkin on one enemy plants
+    beside the first.
+- **Pieces:** 38 new pieces, all chosen by Codex from the four sheets.
+- **Tested in Studio** on the test save with the four in the team:
+  - **Time Rift:** all five enemies on the screen were hit, including two still walking in; the one
+    that survived (a Brute) got the stopped clock, which went away when its stun ended 2 s later.
+  - **Fire Tornado:** six hits along three enemies and round again, the funnel planting on each.
+  - **Twin Blasters:** shots in both lanes seen. An enemy that has walked up to the team gets the
+    shots straight in, with no lanes to run.
+  - **Pumpkin Bombs:** six bombs on four enemies, two of them on the same Drone, planted side by
+    side.
+
+### Sharper heroes: the pixel grid grew from 360 to 1080 (2026-12-09)
+
+- **Why:** the owner found every hero blurry in game, Hellene most of all, though the sheets are
+  sharp. The 640×360 grid made a hero 60 pixels tall, so the cut kept only about a quarter of each
+  sheet's detail (Conqueror 18%); thin lines and faces averaged into mush. The owner chose a hero
+  180 pixels tall (screen 1080) over 90 (screen 540) after a side-by-side.
+- **What changed:**
+  - `pixelGrid` is now 1080/180, and every battle image was cut and uploaded again (550 images).
+  - Insect Man and Trunk King have poses too big for one 1024-pixel image, so a fighter's frames can
+    now spread over several images.
+  - The boss Demise has no source sheet any more, so its old cut was blown up 3x, pixel for pixel; it
+    looks blockier than the rest until a new sheet comes. The New York background is the same
+    640×360 picture as before.
+  - The hero cards bar is a sixth of the screen, as before, now written so it doesn't depend on the
+    grid.
+  - On screens under 1080 tall the battle images are smoothed instead of blocky, because they have
+    to shrink there.
+
+### Hellene, Laser Eye, Mind Professor and Professor Magnet ultimates redone (part of step 6, 2026-12-09)
+
+The fifth batch directed by Codex (`gpt-6.2-sol`, high). The brief is `build/codex-batch8-brief.md`
+and Codex's answer `build/codex-batch8.md`.
+
+- **Owner's list:** four Range heroes with no notes, so Codex designed each from the sheet. None
+  of them had a scene before (a generic flash on every hit). The owner also said Hellene's model
+  wasn't good: she was too small, because her tall headdress counted toward her height. She's
+  now drawn 1.3 times bigger (`displayScale` 1.3), so her body matches the other heroes and the
+  headdress stands above them.
+- **No rule changes.** Blade Field: 4x to every enemy on the screen. Optic Blast: 3x to every
+  enemy. Mind Lock: 1.5x to every enemy, stunned 3 s. Iron Sphere: 4x to the enemies at the front,
+  stunned 1.5 s.
+- **Art that stays on the enemies:** Mind Lock's stunned enemies get a glowing brain over their
+  heads, clear of the name and HP bar, breathing slowly; when the stun ends it narrows, lifts
+  and fades. Iron Sphere's get two steel plates pinned at their boots over a violet ring that
+  pulses; when it ends the ring pinches out and the plates spring away. `FighterView.setStunned`
+  now takes one stun-art table (a web, Web Barrage's binding, Time Rift's clock, the brain or the
+  weights) instead of separate arguments.
+- **Hellene, Blade Field** (`BladeField.luau`; word SHRRAANG!):
+  - She floats up with light in her palms while a fan of blades opens behind her headdress.
+  - The fan folds as her palm sends a green glint over the team; it becomes a black sword that
+    turns point-down and plants at the front of the enemy line.
+  - A dark seam runs under the line; under each enemy, front to back, a green ring lights and a
+    row of swords rises out of the floor (its hit), with a green flash at its shins. The last is
+    the tall row with the ring flared wide (the impact).
+  - The rows sink back to front, the sword folds into a glint and she comes down.
+- **Laser Eye, Optic Blast** (`OpticBlast.luau`; word VZIP-KRAK!):
+  - Hand at his visor, a glint runs to the lens, a red ring tightens onto it and the ruby light
+    squeezes to a slit.
+  - The slit fires one length of beam (a tail, a white core and an arrow head) that shears off the
+    visor, rocking him back, and drives through the line in a straight line.
+  - As its head passes each enemy (its hit) the beam pinches thin and opens again, ripples run
+    off, a hollow red ring opens and red light flicks across the floor. The last pops a white
+    star (the impact). The beam draws its tail in and pinches out; the slit closes into a glint.
+- **Mind Professor, Mind Lock** (`MindLock.luau`; word NNNG-KT!):
+  - Eyes shut, glints pulse at his fingertips and slide together over his eyes while an ellipse
+    behind his head tips upright.
+  - It opens into a violet wave of three arcs that spreads as it crosses to the enemies. As its
+    edge passes each forehead (its hit and stun) a jagged thought wave shows there and goes
+    flat, and the brain rises out of it. The first contact blooms violet (the impact).
+  - The arcs peel up and fade, and the glints go back into his fingertips.
+- **Professor Magnet, Iron Sphere** (`IronSphere.luau`; word KLANG-GNNK!):
+  - His palms light and pull scrap in from above and below his hands; it packs into a bundle, a
+    small ball and then the spinning scrap sphere.
+  - He hoists it over the team to hang over the front enemies, a violet field ring turning behind
+    it, then reverses its spin and it flattens into a disc that feeds two plates out over each
+    enemy, and pinches out.
+  - The plates drop onto each enemy's boots in turn (its hit and stun): a big violet flare on the
+    front one (the impact), a spark on the others.
+- **Pieces:** 41 new pieces, all chosen by Codex from the four sheets, and Hellene's body sheet and
+  attack effects cut again at her new size.
+- **Tested in Studio** on the test save with the four in the team:
+  - **Blade Field:** six enemies hit, the sword rows rising under each.
+  - **Optic Blast:** four to six enemies hit along one straight beam.
+  - **Mind Lock:** four enemies hit and three stunned for 3 s, each with the brain over its head.
+  - **Iron Sphere:** five enemies hit and the Brute stunned, with the plates and ring at its boots
+    until it died.
+
+### Red Skeleton, Rocket Vermin, Storm Mutant and Winged Hero ultimates redone (part of step 6, 2026-12-09)
+
+The sixth batch directed by Codex (`gpt-6.2-sol`, high). The brief is `build/codex-batch9-brief.md`
+and Codex's answer `build/codex-batch9.md`. Built on the new 1080-pixel grid, so the pieces are cut
+three times finer than the earlier batches' first cuts.
+
+- **Owner's list:** four Range heroes by name and ultimate (Cube Surge, Grenade Barrage, Thunder
+  Squall, Wing Storm), with no notes, so Codex designed each from the sheet. None of them had a
+  scene before (a generic flash on every hit). Codex kept the names.
+- **No rule changes.** Cube Surge: 4 hits of 3.5x, each on the enemy with the least HP left.
+  Grenade Barrage: 3x to the enemies near the front. Thunder Squall: 7 hits of 1.8x on random
+  enemies. Wing Storm: 2.8x to every enemy in reach.
+- **Red Skeleton, Cube Surge** (`CubeSurge.luau`; word KLIK-KRACK!):
+  - He holds the cube up while three glints rise from his open palm into it and a tilted ring
+    turns behind it and tightens.
+  - Four times, the cube sheds a copy that swings up over the team and flies above that hit's
+    enemy, leaving two echoes. It splits into four small cubes that jump out to a square's corners
+    and snap shut on the enemy (its hit), with a white-blue burst, glints kicking back out and a
+    blue lattice under its feet. The fourth is the wider square and the impact.
+  - The ring pinches into the cube and a last glint drops back into his palm.
+- **Rocket Vermin, Grenade Barrage** (`GrenadeBarrage.luau`; word CHUNK-BOOM!):
+  - The scope blinks and the launcher's four chambers light one by one. He fires one quad flash
+    and squashes down with the kick.
+  - One cluster round (a blue core in a spinning orange casing) climbs over the front enemy; the
+    casing breaks off in sprays of chips and lets go one grenade per enemy, which slides over the
+    line and dives for its enemy's ribs.
+  - Front to back each airbursts (its hit), with a flat blue pressure ring underneath and smoke
+    rolling off behind. The front one is the heavy airburst with two puffs (the impact). A puff
+    slips up from the launcher at the end.
+- **Storm Mutant, Thunder Squall** (`ThunderSquall.luau`; word SHHH-KRAK!):
+  - She rises with a wind curl spinning at each palm, gold glints passing between her hands and a
+    wind spiral opening under her.
+  - Seven gusts: each spinning curl, trailed by two wind streaks, arcs over the team (odd ones on a
+    low lane, even ones higher and turning the other way), bends down beside its enemy, near side
+    then far side, and a gold zigzag cracks sideways into it (its hit) with a star. The wind blows
+    on through and a spiral skates under its feet.
+  - The last gust is the broad curl with a forked bolt and a big white-gold burst (the impact).
+    Her palm curls unravel into streaks and she settles.
+- **Winged Hero, Wing Storm** (`WingStorm.luau`; word SKRREE!):
+  - He rises with glints running out along his wings and a blue ripple under him. Both pistols
+    flash and he dips with one wingbeat.
+  - Two white wakes peel off his wing tips and race along two tracks over the enemy line. As
+    their crests pass each enemy, two white cuts cross at its ribs (its hit), a gold feather fan
+    opens down behind it and a ripple spreads underfoot. The last enemy gets longer cuts, the
+    widest fan and a gold burst (the impact).
+  - The wakes curl on past the line and fade, and he settles onto a last ripple.
+- **Pieces:** 30 new pieces, all chosen by Codex from the four sheets; the old pieces they replace
+  are no longer used. Uploaded and recorded (`build/batch9-uploads.json`); the luau step had no
+  warnings.
+- **Tested in Studio** on the test save with the four in the team:
+  - **Cube Surge:** 4 hits on 3 enemies, the weakest finished first and one hit twice, a square
+    closing on each.
+  - **Grenade Barrage:** four enemies at the front hit, one grenade each. The capture was too
+    sparse to show the launch, so it was checked from the client while it played: the chambers,
+    the tilted quad flash, the spinning round, the chips and the grenades spreading all showed.
+  - **Thunder Squall:** 7 hits on 5 enemies, some twice, each with its own gust and bolt.
+  - **Wing Storm:** four enemies in reach hit front to back. The two wakes run 0.25 hero heights
+    apart (Codex's spacing), so they overlap and read as one layered crescent.
+  - No script errors.
+
 ### Step 3 results (2026-12-08)
 
 - **Saving:** each player's save is loaded with ProfileStore when they join and saved every few
@@ -1104,16 +1559,20 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 
 ## After the first release
 
-Updates in a suggested order; the order gets decided after seeing how players play the first release.
+The three boss modes come first: the owner wants them right after the first release. Their order
+among themselves, and the order of the rest, is a suggestion, decided after seeing how the first
+release is played.
 
-1. **Sidekicks:** rolled from capsules with gems, one equipped at a time, each with a team buff.
-2. **Crisis events:** limited banners with a timer and featured hero, paid for with gems earned in
+1. **Boss raids:** raid villains with difficulties from Normal up, played solo or in a party from the
+   start, with gear drops and medals. Needs the gear system and co-op battles. See "Game modes".
+2. **Boss rush:** 10 bosses in a row, gems pile up, give up to keep what you have. See "Game modes".
+3. **World boss:** one giant boss shared by every server, with a damage leaderboard and loot by
+   damage. See "Game modes".
+4. **Sidekicks:** rolled from capsules with gems, one equipped at a time, each with a team buff.
+5. **Crisis events:** limited banners with a timer and featured hero, paid for with gems earned in
    the game.
-3. **Secret bosses:** a villain mastermind appears on a set wave; a break bar that heavy hits and stuns fill.
-4. **Raids:** three raid villains, Normal and Nightmare, play solo or in a party, gear drops, medals.
-   Needs the gear system and co-op battles.
-5. **Boss rush:** 10 bosses in a row, gems pile up, give up to keep what you have.
-6. **Guilds, crests, awakening, VIP, daily rewards, codes.**
+6. **Secret bosses:** a villain mastermind appears on a set wave; a break bar that heavy hits and stuns fill.
+7. **Guilds, crests, awakening, VIP, daily rewards, codes.**
 
 ## Open questions
 
@@ -1123,7 +1582,11 @@ Decide these before the step that needs them:
 |---|---|
 | The heroes' rarities (they decide summon odds now; there are no Rare or Mythic heroes yet), and the next heroes (art, names, roles, ultimates) | Step 7 |
 | Henchmen art: Thug, Drone and Brute are still blocks | Step 6 |
-| The two first districts and their villains | Step 7 |
+| Story mode: how many chapters in the first release, their places, villains and bosses, how many stages each, the star rules, and whether Hard mode is in | Step 7 |
+| Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time) | Step 7 |
+| Gear: what it is, what it does and how it's upgraded (raids drop it) | Boss raids |
+| Parties: only players in the same server, or also friends in other servers of the private game? | Boss raids |
+| World boss: its HP for a small group of players, how long it stays, how soon the next comes, rewards | World boss |
 | Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |
 | The balance pass: hero levels, scroll income and the stand-in ×3.8 boost (owner: later, once more heroes and levelling are in) | Step 7 |
 | Rewards while offline (idle rewards)? | After the first release |

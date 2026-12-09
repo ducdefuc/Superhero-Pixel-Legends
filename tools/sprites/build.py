@@ -160,26 +160,82 @@ def save(array: np.ndarray, out: Path, name: str) -> dict:
     return {"file": name, "width": int(array.shape[1]), "height": int(array.shape[0])}
 
 
-def pack_sheet(frames: list[np.ndarray]) -> tuple[np.ndarray, dict]:
+def pack_sheet(frames: list[np.ndarray]) -> tuple[list[np.ndarray], dict]:
+    """Packs the frames into equal cells, left to right, then the next row. Frames that don't fit in
+    one MAX_IMAGE square go on to a second image (and a third...), laid out the same way."""
     anchors = [feet_x(frame) for frame in frames]
     half = max(max(anchor, frame.shape[1] - anchor) for anchor, frame in zip(anchors, frames))
     cell_w = 2 * half + 2
     cell_h = max(frame.shape[0] for frame in frames) + 1
+    if cell_w > MAX_IMAGE or cell_h > MAX_IMAGE:
+        raise ValueError(f"a frame doesn't fit in {MAX_IMAGE}x{MAX_IMAGE} (cell {cell_w}x{cell_h})")
     columns = max(1, min(len(frames), MAX_IMAGE // cell_w))
-    rows = math.ceil(len(frames) / columns)
-    if cell_w > MAX_IMAGE or rows * cell_h > MAX_IMAGE:
-        raise ValueError(f"frames don't fit in {MAX_IMAGE}x{MAX_IMAGE} (cell {cell_w}x{cell_h})")
+    per_sheet = columns * (MAX_IMAGE // cell_h)
 
-    sheet = np.zeros((rows * cell_h, columns * cell_w, 4), dtype=np.uint8)
-    for index, (frame, anchor) in enumerate(zip(frames, anchors)):
-        cell_x = (index % columns) * cell_w
-        cell_y = (index // columns) * cell_h
-        x = cell_x + cell_w // 2 - anchor
-        y = cell_y + cell_h - 1 - frame.shape[0]
-        region = sheet[y : y + frame.shape[0], x : x + frame.shape[1]]
-        solid = frame[:, :, 3] > 0
-        region[solid] = frame[solid]
-    return sheet, {"cellWidth": cell_w, "cellHeight": cell_h, "columns": columns}
+    placed = list(zip(frames, anchors))
+    sheets = []
+    for start in range(0, len(placed), per_sheet):
+        page = placed[start : start + per_sheet]
+        rows = math.ceil(len(page) / columns)
+        sheet = np.zeros((rows * cell_h, min(len(page), columns) * cell_w, 4), dtype=np.uint8)
+        for index, (frame, anchor) in enumerate(page):
+            cell_x = (index % columns) * cell_w
+            cell_y = (index // columns) * cell_h
+            x = cell_x + cell_w // 2 - anchor
+            y = cell_y + cell_h - 1 - frame.shape[0]
+            region = sheet[y : y + frame.shape[0], x : x + frame.shape[1]]
+            solid = frame[:, :, 3] > 0
+            region[solid] = frame[solid]
+        sheets.append(sheet)
+    return sheets, {"cellWidth": cell_w, "cellHeight": cell_h, "columns": columns, "perSheet": per_sheet}
+
+
+def save_sheets(sheets: list[np.ndarray], out: Path, fighter_id: str) -> dict:
+    """Saves a fighter's frame images: <id>.png, then <id>2.png and on when the frames need more."""
+    saved = [save(sheet, out, f"{fighter_id}{'' if index == 0 else index + 1}.png") for index, sheet in enumerate(sheets)]
+    return {"sheet": saved[0], "sheets": saved}
+
+
+def load_sheets(entry: dict, out: Path) -> list[np.ndarray]:
+    return [np.asarray(Image.open(out / sheet["file"]).convert("RGBA")) for sheet in entry.get("sheets", [entry["sheet"]])]
+
+
+def sheet_frames(sheets: list[np.ndarray], entry: dict) -> list[np.ndarray]:
+    """The cells of a fighter's frame images, in frame order."""
+    count = entry.get("frameCount", len(entry["idle"]) + 2)
+    per_sheet = entry.get("perSheet", count)
+    cells = []
+    for frame in range(count):
+        sheet, index = sheets[frame // per_sheet], frame % per_sheet
+        column, row = index % entry["columns"], index // entry["columns"]
+        x, y = column * entry["cellWidth"], row * entry["cellHeight"]
+        cells.append(sheet[y : y + entry["cellHeight"], x : x + entry["cellWidth"]])
+    return cells
+
+
+def grow(array: np.ndarray, ratio: int) -> np.ndarray:
+    return np.ascontiguousarray(array.repeat(ratio, axis=0).repeat(ratio, axis=1))
+
+
+def regrid_kept(fighter_id: str, entry: dict, ratio: int, out: Path) -> dict:
+    """A kept cut (its source sheet is gone) made `ratio` times bigger, every pixel copied as a
+    block, so it stays the same size on screen after pixelGrid grows."""
+    frames = [trim(cell) for cell in sheet_frames(load_sheets(entry, out), entry)]
+    sheets, layout = pack_sheet([grow(frame, ratio) for frame in frames])
+    grown = {**entry, **save_sheets(sheets, out, fighter_id), **layout, "frameCount": len(frames)}
+    grown["bodyHeight"] = entry["bodyHeight"] * ratio
+    grown["bodyWidth"] = entry["bodyWidth"] * ratio
+
+    def regrow(image: dict) -> dict:
+        return save(grow(np.asarray(Image.open(out / image["file"]).convert("RGBA")), ratio), out, image["file"])
+
+    grown["effect"] = regrow(entry["effect"])
+    if "hitEffect" in entry:
+        grown["hitEffect"] = regrow(entry["hitEffect"])
+    if entry.get("ultimateEffects"):
+        grown["ultimateEffects"] = {name: regrow(image) for name, image in entry["ultimateEffects"].items()}
+    print(f"{fighter_id}: kept cut redrawn {ratio}x bigger for the new pixel grid")
+    return grown
 
 
 def head_icon(picture: np.ndarray) -> np.ndarray:
@@ -206,7 +262,7 @@ def effect_scale(hero: dict, key: str, piece: np.ndarray, factor: float, body: i
     return hero.get(f"{key}Scale", 1.0)
 
 
-def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, np.ndarray, list[np.ndarray]]:
+def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, list[np.ndarray], list[np.ndarray]]:
     """Cuts one hero's or enemy's sheet. Enemies use the same fields as heroes."""
     rgba = load_rgba(str(ROOT / hero["source"]))
     labels, parts = label_parts(rgba, hero["alpha"], hero["dilate"])
@@ -251,10 +307,10 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     card = cut(rgba, labels, ids_of(hero["card"])) if "card" in hero else first_idle
     icon = cut(rgba, labels, ids_of(hero["icon"])) if "icon" in hero else head_icon(card)
 
-    sheet, layout = pack_sheet(frames)
+    sheets, layout = pack_sheet(frames)
     idle_count = len(hero["idle"])
     entry = {
-        "sheet": save(sheet, out, f"{hero_id}.png"),
+        **save_sheets(sheets, out, hero_id),
         **layout,
         "frameCount": len(frames),
         "idle": list(range(1, idle_count + 1)),
@@ -291,14 +347,16 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
         entry["ultimateEffects"][name] = save(image, out, f"{hero_id}Ult{name[0].upper()}{name[1:]}.png")
     print(
         f"{hero_id}: {len(frames)} frames, scaled x{factor:.2f}, body {entry['bodyWidth']}x{entry['bodyHeight']}, "
-        f"sheet {sheet.shape[1]}x{sheet.shape[0]}"
+        f"sheets {', '.join(f'{sheet.shape[1]}x{sheet.shape[0]}' for sheet in sheets)}"
     )
-    return entry, sheet, frames
+    return entry, sheets, frames
 
 
 def cut_background(source: str, grid: dict) -> np.ndarray:
-    """The background at exactly the grid's size: canvasHeight tall and 16:9, cropped to fit."""
-    height = grid["canvasHeight"]
+    """The background at the grid's size (canvasHeight tall and 16:9, cropped to fit), or at a whole
+    fraction of it when that would be wider than MAX_IMAGE, so each of its pixels covers a whole
+    number of grid pixels."""
+    height = next(grid["canvasHeight"] // n for n in range(1, 100) if round(grid["canvasHeight"] // n * 16 / 9) <= MAX_IMAGE)
     size = (round(height * 16 / 9), height)
     image = ImageOps.fit(Image.open(ROOT / source).convert("RGB"), size, method=Image.BOX)
     pixels = np.asarray(image).reshape(-1, 3)
@@ -312,7 +370,11 @@ def cut_all(config: dict, out: Path) -> None:
     manifest: dict = {"canvasPixels": grid["canvasHeight"], "heroes": {}, "enemies": {}, "backgrounds": {}}
     # A fighter or background whose source file is gone keeps its last cut (and its upload).
     previous = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
-    previews: list[tuple[str, np.ndarray, dict]] = []
+    previews: list[tuple[str, list[np.ndarray], dict]] = []
+    # A kept cut was made on the previous grid: when the grid grows, it's redrawn to match.
+    ratio = grid["canvasHeight"] / previous.get("canvasPixels", grid["canvasHeight"])
+    if ratio != 1 and (ratio < 1 or ratio != int(ratio)):
+        raise ValueError(f"pixelGrid can only grow by a whole number of times while cuts are kept (x{ratio:g})")
     first_frames: list[np.ndarray] = []
 
     def last_cut(group: str, item_id: str, source: str) -> dict:
@@ -325,14 +387,16 @@ def cut_all(config: dict, out: Path) -> None:
     for group in ("heroes", "enemies"):
         for fighter_id, fighter in config.get(group, {}).items():
             if (ROOT / fighter["source"]).exists():
-                entry, sheet, frames = cut_fighter(fighter_id, fighter, grid, out)
+                entry, sheets, frames = cut_fighter(fighter_id, fighter, grid, out)
                 first = frames[0]
             else:
                 entry = last_cut(group, fighter_id, fighter["source"])
-                sheet = np.asarray(Image.open(out / entry["sheet"]["file"]).convert("RGBA"))
-                first = trim(sheet[: entry["cellHeight"], : entry["cellWidth"]])
+                if ratio != 1:
+                    entry = regrid_kept(fighter_id, entry, int(ratio), out)
+                sheets = load_sheets(entry, out)
+                first = trim(sheet_frames(sheets, entry)[0])
             manifest[group][fighter_id] = entry
-            previews.append((fighter_id, sheet, entry))
+            previews.append((fighter_id, sheets, entry))
             first_frames.append(first)
 
     backgrounds: list[np.ndarray] = []
@@ -350,34 +414,33 @@ def cut_all(config: dict, out: Path) -> None:
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     write_preview(previews, out)
     if backgrounds:
-        write_scene(backgrounds[0], first_frames, out)
+        write_scene(backgrounds[0], first_frames, grid, out)
 
 
-def write_scene(background: np.ndarray, heroes: list[np.ndarray], out: Path) -> None:
-    """Every hero and enemy standing on the background, all on the shared grid, blown up 3x: how the
-    battle looks."""
+def write_scene(background: np.ndarray, heroes: list[np.ndarray], grid: dict, out: Path) -> None:
+    """Every hero and enemy standing on the background, all on the shared grid, at the size a 1080p
+    screen shows them: how the battle looks."""
     scene = Image.fromarray(background).convert("RGBA")
+    if scene.height != grid["canvasHeight"]:
+        scene = scene.resize((round(grid["canvasHeight"] * 16 / 9), grid["canvasHeight"]), Image.NEAREST)
     spacing = scene.width / (len(heroes) + 1)
     for index, hero in enumerate(heroes):
         x = round(spacing * (index + 1) - hero.shape[1] / 2)
         y = round(scene.height * 0.95) - hero.shape[0]
         scene.alpha_composite(Image.fromarray(hero), (x, y))
-    scene = scene.resize((scene.width * 3, scene.height * 3), Image.NEAREST)
+    blow_up = max(1, 1080 // grid["canvasHeight"])
+    scene = scene.resize((scene.width * blow_up, scene.height * blow_up), Image.NEAREST)
     scene.save(out / "scene.png")
     print(f"scene: {out / 'scene.png'}")
 
 
-def write_preview(previews: list[tuple[str, np.ndarray, dict]], out: Path) -> None:
+def write_preview(previews: list[tuple[str, list[np.ndarray], dict]], out: Path) -> None:
     """All heroes' frames in one picture, each cell outlined, with a line under the feet."""
-    scale = 2
+    scale = 1
     blocks = []
-    for hero_id, sheet, entry in previews:
-        cells = []
-        count = entry.get("frameCount", len(entry["idle"]) + 2)
-        for index in range(count):
-            column, row = index % entry["columns"], index // entry["columns"]
-            x, y = column * entry["cellWidth"], row * entry["cellHeight"]
-            cells.append(sheet[y : y + entry["cellHeight"], x : x + entry["cellWidth"]])
+    for hero_id, sheets, entry in previews:
+        cells = sheet_frames(sheets, entry)
+        count = len(cells)
         strip = np.concatenate(cells, axis=1)
         image = Image.new("RGBA", (strip.shape[1], strip.shape[0] + 14), (70, 70, 80, 255))
         image.alpha_composite(Image.fromarray(strip), (0, 14))
@@ -438,8 +501,10 @@ def write_luau() -> None:
         "export type Image = { image: string, size: Vector2 }",
         "",
         "export type FighterSprite = {",
-        "\t-- One image with every frame in equal cells, left to right, then the next row.",
-        "\timage: string,",
+        "\t-- The frames in equal cells, left to right, then the next row. They fill `images` in order,",
+        "\t-- `perImage` frames to an image (one image unless the frames are too big for it).",
+        "\timages: { string },",
+        "\tperImage: number,",
         "\tcellSize: Vector2,",
         "\tcolumns: number,",
         "\t-- Frame numbers, counting from 1.",
@@ -488,7 +553,10 @@ def write_luau() -> None:
         for hero_id, hero in manifest.get(group, {}).items():
             lines += [
                 f"\t\t{hero_id} = {{",
-                f'\t\t\timage = "{asset_id(ids, hero["sheet"], problems)}",',
+                "\t\t\timages = { "
+                + ", ".join(f'"{asset_id(ids, sheet, problems)}"' for sheet in hero.get("sheets", [hero["sheet"]]))
+                + " },",
+                f"\t\t\tperImage = {hero.get('perSheet', 99)},",
                 f"\t\t\tcellSize = Vector2.new({hero['cellWidth']}, {hero['cellHeight']}),",
                 f"\t\t\tcolumns = {hero['columns']},",
                 f"\t\t\tidle = {{ {', '.join(str(i) for i in hero['idle'])} }},",

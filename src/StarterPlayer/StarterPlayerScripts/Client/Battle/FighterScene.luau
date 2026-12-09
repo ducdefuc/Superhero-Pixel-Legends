@@ -140,7 +140,7 @@ function FighterScene.image(name: string, piece: Piece, zIndex: number, parent: 
 	label.Name = name
 	label.BackgroundTransparency = 1
 	label.Image = piece.image
-	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.ResampleMode = BattleLayout.resampleMode()
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Size = piece.size
 	label.ZIndex = zIndex
@@ -452,7 +452,7 @@ function FighterScene.flyer(layer: Instance, pose: Pose, feet: UDim2): Flyer
 	local picture = Instance.new("ImageLabel")
 	picture.Name = "Pose"
 	picture.BackgroundTransparency = 1
-	picture.ResampleMode = Enum.ResamplerMode.Pixelated
+	picture.ResampleMode = BattleLayout.resampleMode()
 	picture.Size = UDim2.fromScale(1, 1)
 	picture.ZIndex = 4
 	picture.Parent = frame

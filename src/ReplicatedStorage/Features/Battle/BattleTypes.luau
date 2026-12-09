@@ -56,6 +56,12 @@ export type Snapshot = {
 -- UltimateStart: a hero fires its ultimate; the fight stands still while the client shows the
 -- cut-in, then Ultimate comes, followed by what it does (Hit, TeamShield, Stun).
 -- TeamShield: Shield Wall started or ended. Stun: an enemy got stuck in a web, or got free.
+-- TeamDodge: Trickster's Mirage started or ended (enemy attacks may hit an illusion and miss).
+-- TeamHaste: Nicholas Furios's orders started or ended (the heroes attack faster).
+-- Miss: an enemy attack hit an illusion instead of the hero.
+-- Barrier: a hero's force bubble (Force Bubbles) went up, soaked damage, or popped: amount is what
+-- it can still soak (0 when it's gone), max what it started with. source is the attacker when a hit
+-- made the change; blocked says the bubble soaked all of it (there's no Hit event for it then).
 -- TeamChanged: the player changed the team (or levelled its heroes) and wave restarted with it; it
 -- comes after the Reset and WaveStart of that restart.
 -- Move: the fighter's new place on the battle line. A dash (and the way back from one) also says
@@ -71,6 +77,10 @@ export type BattleEvent =
 	| { kind: "Ultimate", id: number }
 	| { kind: "TeamShield", active: boolean }
 	| { kind: "TeamBoost", active: boolean }
+	| { kind: "TeamDodge", active: boolean }
+	| { kind: "TeamHaste", active: boolean }
+	| { kind: "Miss", source: number, target: number }
+	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean? }
 	| { kind: "Stun", id: number, active: boolean }
 	| { kind: "Heal", id: number, hp: number, revived: boolean, x: number }
 	| { kind: "WaveStart", wave: number }

@@ -78,6 +78,11 @@ type Fighter = {
 	energy: number,
 	-- Seconds left stuck in a web (Web Trap): no moving, no attacking.
 	stunTimer: number,
+	-- Heroes only: the damage their force bubble (Force Bubbles) can still soak, what it started
+	-- with, and the seconds it has left.
+	barrier: number,
+	barrierMax: number,
+	barrierTimer: number,
 	-- Heroes only: the hero's level (0 for enemies).
 	level: number,
 }
@@ -112,6 +117,12 @@ export type Battle = {
 	-- Seconds of Pulse Overdrive left, and what the heroes' damage is multiplied by meanwhile.
 	boostTimer: number,
 	boostDamage: number,
+	-- Seconds of Trickster's Mirage left, and the chance an enemy attack on a hero misses meanwhile.
+	dodgeTimer: number,
+	dodgeChance: number,
+	-- Seconds of the orders' haste left, and how much faster the heroes' attacks come meanwhile.
+	hasteTimer: number,
+	hasteRate: number,
 }
 
 local BattleSim = {}
@@ -180,6 +191,9 @@ local function addFighter(
 		alive = true,
 		energy = 0,
 		stunTimer = 0,
+		barrier = 0,
+		barrierMax = 0,
+		barrierTimer = 0,
 		level = 0,
 	}
 	fighter.cooldown = randomCooldown(battle, fighter)
@@ -324,11 +338,43 @@ local function dealDamage(
 	ultimate: boolean,
 	events: { BattleEvent }
 )
+	-- Trickster's Mirage: the attack may hit an illusion instead.
+	if
+		target.side == "Hero"
+		and not ultimate
+		and battle.dodgeTimer > 0
+		and battle.rng:NextNumber() < battle.dodgeChance
+	then
+		emit(events, { kind = "Miss", source = attacker.id, target = target.id })
+		return
+	end
 	if attacker.side == "Hero" and battle.boostTimer > 0 then
 		damage = math.max(1, math.round(damage * battle.boostDamage))
 	end
 	if target.side == "Hero" and battle.shieldTimer > 0 then
 		damage = math.max(1, math.round(damage * battle.shieldDamage))
+	end
+	-- Force Bubbles: the bubble soaks what it can, and pops when it's used up.
+	if target.barrier > 0 then
+		local soaked = math.min(target.barrier, damage)
+		target.barrier -= soaked
+		damage -= soaked
+		if target.barrier <= 0 then
+			target.barrier = 0
+			target.barrierTimer = 0
+		end
+		-- A hit it soaks whole has no Hit event (blocked), so this one says who attacked.
+		emit(events, {
+			kind = "Barrier",
+			id = target.id,
+			amount = target.barrier,
+			max = target.barrierMax,
+			source = attacker.id,
+			blocked = damage <= 0,
+		})
+		if damage <= 0 then
+			return
+		end
 	end
 	target.hp = math.max(target.hp - damage, 0)
 	emit(events, {
@@ -403,7 +449,9 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 
 	local opponent = nearestOpponent(battle, fighter)
 	if opponent then
-		fighter.cooldown = math.max(fighter.cooldown - dt, 0)
+		-- The orders' haste: the heroes' attack timers run faster.
+		local rate = if fighter.side == "Hero" and battle.hasteTimer > 0 then battle.hasteRate else 1
+		fighter.cooldown = math.max(fighter.cooldown - dt * rate, 0)
 	end
 	-- The attack's timer restarts as it begins, so a dash doesn't slow a fighter's rhythm down
 	-- (unless the trip takes longer than its attackInterval).
@@ -433,7 +481,7 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 	end
 end
 
--- Counts down Shield Wall, Pulse Overdrive and webs.
+-- Counts down Shield Wall, Pulse Overdrive, Trickster's Mirage, force bubbles and webs.
 local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 	if battle.shieldTimer > 0 then
 		battle.shieldTimer -= dt
@@ -447,6 +495,30 @@ local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 		if battle.boostTimer <= 0 then
 			battle.boostTimer = 0
 			emit(events, { kind = "TeamBoost", active = false })
+		end
+	end
+	if battle.dodgeTimer > 0 then
+		battle.dodgeTimer -= dt
+		if battle.dodgeTimer <= 0 then
+			battle.dodgeTimer = 0
+			emit(events, { kind = "TeamDodge", active = false })
+		end
+	end
+	if battle.hasteTimer > 0 then
+		battle.hasteTimer -= dt
+		if battle.hasteTimer <= 0 then
+			battle.hasteTimer = 0
+			emit(events, { kind = "TeamHaste", active = false })
+		end
+	end
+	for _, fighter in battle.fighters do
+		if fighter.barrierTimer > 0 then
+			fighter.barrierTimer -= dt
+			if fighter.barrierTimer <= 0 then
+				fighter.barrierTimer = 0
+				fighter.barrier = 0
+				emit(events, { kind = "Barrier", id = fighter.id, amount = 0, max = fighter.barrierMax })
+			end
 		end
 	end
 	for _, fighter in battle.fighters do
@@ -609,9 +681,24 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				end
 			end
 		end
-	elseif ultimate.kind == "WebTrap" or ultimate.kind == "ForceBubbles" then
+	elseif ultimate.kind == "WebTrap" then
 		for _, enemy in targets do
 			stun(enemy)
+		end
+	elseif ultimate.kind == "Mirage" then
+		if battle.dodgeTimer <= 0 then
+			emit(events, { kind = "TeamDodge", active = true })
+		end
+		battle.dodgeTimer = ultimate.seconds or 0
+		battle.dodgeChance = ultimate.dodge or 0
+	elseif ultimate.kind == "ForceBubbles" then
+		for _, fighter in battle.fighters do
+			if fighter.side == "Hero" and fighter.alive then
+				fighter.barrierMax = math.round(fighter.maxHp * (ultimate.absorb or 0))
+				fighter.barrier = fighter.barrierMax
+				fighter.barrierTimer = ultimate.seconds or 0
+				emit(events, { kind = "Barrier", id = fighter.id, amount = fighter.barrier, max = fighter.barrierMax })
+			end
 		end
 	elseif
 		ultimate.kind == "Unibeam"
@@ -686,12 +773,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		for _, enemy in targets do
 			hit(enemy)
 		end
-	elseif
-		ultimate.kind == "ShockChain"
-		or ultimate.kind == "WebBarrage"
-		or ultimate.kind == "Mirage"
-		or ultimate.kind == "MindLock"
-	then
+	elseif ultimate.kind == "ShockChain" or ultimate.kind == "WebBarrage" or ultimate.kind == "MindLock" then
 		for _, enemy in targets do
 			hit(enemy)
 			stun(enemy)
@@ -798,7 +880,6 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	elseif
 		ultimate.kind == "ArrowRain"
 		or ultimate.kind == "DaggerVolley"
-		or ultimate.kind == "OrbitalStrike"
 		or ultimate.kind == "PumpkinBombs"
 		or ultimate.kind == "ThunderSquall"
 	then
@@ -809,11 +890,15 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 			hit(line[battle.rng:NextInteger(1, #line)])
 		end
-		if ultimate.energy then
-			for _, fighter in battle.fighters do
-				if fighter ~= hero and fighter.side == "Hero" and fighter.alive then
-					gainEnergy(fighter, ultimate.energy, events)
-				end
+	elseif ultimate.kind == "FieldOrders" then
+		if battle.hasteTimer <= 0 then
+			emit(events, { kind = "TeamHaste", active = true })
+		end
+		battle.hasteTimer = ultimate.seconds or 0
+		battle.hasteRate = ultimate.attackSpeed or 1
+		for _, fighter in battle.fighters do
+			if fighter ~= hero and fighter.side == "Hero" and fighter.alive then
+				gainEnergy(fighter, ultimate.energy or 0, events)
 			end
 		end
 	end
@@ -856,6 +941,8 @@ local function restart(battle: Battle, wave: number, events: { BattleEvent })
 	battle.ultimateGap = 0
 	battle.shieldTimer = 0
 	battle.boostTimer = 0
+	battle.dodgeTimer = 0
+	battle.hasteTimer = 0
 	spawnTeam(battle)
 	battle.wave = wave
 	emit(events, { kind = "Reset", snapshot = BattleSim.snapshot(battle) })
@@ -880,6 +967,10 @@ function BattleSim.new(team: { TeamMember }, rng: Random, firstWave: number?): B
 		shieldDamage = 1,
 		boostTimer = 0,
 		boostDamage = 1,
+		dodgeTimer = 0,
+		dodgeChance = 0,
+		hasteTimer = 0,
+		hasteRate = 1,
 	}
 	spawnTeam(battle)
 	startWave(battle, firstWave or 1, {})
