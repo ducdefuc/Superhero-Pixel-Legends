@@ -1129,6 +1129,630 @@
           23
         ]
       }
+    },
+    "ArrowHero": {
+      "source": "src/assets/Range/arrow_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 15,
+      "ultimateEffects": {
+        "arrow": 40,
+        "explosion": 45,
+        "burst": 44,
+        "rings": [
+          46,
+          47,
+          48,
+          49
+        ],
+        "flash": 50,
+        "smoke": 69,
+        "trail": 19
+      }
+    },
+    "BattleMachine": {
+      "source": "src/assets/Range/battle_machine.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.8,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 9,
+      "ultimateEffects": {
+        "tracers": [
+          41,
+          42,
+          43
+        ],
+        "muzzle": 11,
+        "missile": 28,
+        "explosion": 45,
+        "burst": 44,
+        "flash": 40,
+        "smoke": 55
+      }
+    },
+    "Conqueror": {
+      "source": "src/assets/Range/Conqueror.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 2.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 19,
+      "ultimateEffects": {
+        "portal": 69,
+        "pillar": 53,
+        "burst": 75,
+        "clock": [
+          90,
+          91
+        ],
+        "star": 74,
+        "rings": [
+          71,
+          72,
+          73
+        ]
+      }
+    },
+    "DrDemice": {
+      "source": "src/assets/Range/dr_demice.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 31,
+      "ultimateEffects": {
+        "rune": 106,
+        "eruption": [
+          88,
+          90,
+          91,
+          129,
+          130,
+          131,
+          132,
+          133
+        ],
+        "ground": 93,
+        "flame": 128,
+        "orb": 317,
+        "burst": 266
+      }
+    },
+    "FlameHero": {
+      "source": "src/assets/Range/flame_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        2,
+        [
+          3,
+          8
+        ]
+      ],
+      "attack": 4,
+      "ultimate": [
+        5,
+        1,
+        9
+      ],
+      "hit": [
+        7,
+        6
+      ],
+      "death": [
+        11,
+        10,
+        12
+      ],
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 13,
+      "ultimateEffects": {
+        "tornado": 58,
+        "flame": 47,
+        "ring": 106,
+        "burst": 26,
+        "explosion": [
+          104,
+          79,
+          81
+        ],
+        "swirl": 50
+      }
+    },
+    "GalaxyLord": {
+      "source": "src/assets/Range/galaxy_lord.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.4,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 15,
+      "ultimateEffects": {
+        "blue": [
+          53,
+          45,
+          73
+        ],
+        "orange": 56,
+        "burst": 57,
+        "impact": 60,
+        "muzzle": 20,
+        "star": 25,
+        "smoke": 125
+      }
+    },
+    "GreenImp": {
+      "source": "src/assets/Range/green_imp.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        3,
+        4
+      ],
+      "attack": 5,
+      "ultimate": 6,
+      "hit": [
+        7,
+        1,
+        2
+      ],
+      "death": 9,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 11,
+      "ultimateEffects": {
+        "bomb": 80,
+        "explosion": [
+          48,
+          49,
+          67
+        ],
+        "fireball": 66,
+        "smoke": 50,
+        "flash": 68,
+        "trail": [
+          53,
+          37,
+          54
+        ]
+      }
+    },
+    "Hellene": {
+      "source": "src/assets/Range/Hellene.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 17,
+      "ultimateEffects": {
+        "spikes": 56,
+        "ring": 94,
+        "burst": 73,
+        "blade": 45,
+        "trident": 57,
+        "swirl": 139,
+        "fan": [
+          53,
+          54,
+          55
+        ]
+      }
+    },
+    "LaserEye": {
+      "source": "src/assets/Range/laser_eye.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 23,
+      "ultimateEffects": {
+        "beamStart": 44,
+        "beam": 45,
+        "beamHead": 46,
+        "burst": 72,
+        "ring": [
+          57,
+          58
+        ],
+        "flash": 51
+      }
+    },
+    "MadRobot": {
+      "source": "src/assets/Range/mad_robot.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 35,
+      "ultimateEffects": {
+        "beamStart": 82,
+        "beam": 84,
+        "beamHead": [
+          85,
+          81,
+          86,
+          87,
+          89
+        ],
+        "burst": 111,
+        "cracks": 110,
+        "star": 102,
+        "charge": 39
+      }
+    },
+    "MetalHero": {
+      "source": "src/assets/Range/metal_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": [
+        13,
+        14
+      ],
+      "ultimateEffects": {
+        "blast": 43,
+        "beam": 40,
+        "orb": 39,
+        "star": 18,
+        "rings": [
+          44,
+          45,
+          62
+        ],
+        "jet": 29
+      }
+    },
+    "MindProfessor": {
+      "source": "src/assets/Range/mind_proffessor.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 12,
+      "ultimateEffects": {
+        "brain": 53,
+        "burst": 44,
+        "rings": 45,
+        "wave": [
+          34,
+          35,
+          36,
+          37
+        ],
+        "aura": 85,
+        "star": 83,
+        "stuck": [
+          52
+        ]
+      }
+    },
+    "ProfessorMagnet": {
+      "source": "src/assets/Range/proffessor_magnet.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 18,
+      "ultimateEffects": {
+        "sphere": 43,
+        "shards": 41,
+        "ring": [
+          53,
+          51,
+          52
+        ],
+        "burst": 81,
+        "spark": [
+          20,
+          7
+        ],
+        "bolts": [
+          69,
+          70
+        ]
+      }
+    },
+    "RedSkeleton": {
+      "source": "src/assets/Range/red_skeleton.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        12,
+        13
+      ],
+      "attack": 14,
+      "ultimate": [
+        15,
+        1,
+        2,
+        3,
+        4,
+        7,
+        10,
+        18,
+        19,
+        20,
+        21,
+        23,
+        24
+      ],
+      "hit": [
+        16,
+        8,
+        9,
+        11,
+        17
+      ],
+      "death": 22,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 2.0,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 27,
+      "ultimateEffects": {
+        "cube": 59,
+        "bolt": 29,
+        "pillar": 67,
+        "burst": 71,
+        "star": 72,
+        "vortex": 93,
+        "ring": 79
+      }
+    },
+    "RedWitch": {
+      "source": "src/assets/Range/red_witch.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 20,
+      "ultimateEffects": {
+        "vortex": [
+          45,
+          46
+        ],
+        "blast": [
+          54,
+          55,
+          63,
+          65
+        ],
+        "star": 77,
+        "sigil": [
+          91,
+          92,
+          93,
+          94,
+          138,
+          139
+        ],
+        "bolt": 53,
+        "swirl": 52
+      }
+    },
+    "RocketVermin": {
+      "source": "src/assets/Range/rocket_vermin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 13,
+      "ultimateEffects": {
+        "grenade": 41,
+        "explosion": 52,
+        "flash": 62,
+        "smoke": 65,
+        "ring": [
+          35,
+          36,
+          56,
+          57,
+          58
+        ],
+        "fire": 51,
+        "muzzle": 23
+      }
+    },
+    "StormMutant": {
+      "source": "src/assets/Range/storm_mutant.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.6,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 10,
+      "ultimateEffects": {
+        "bolt": 43,
+        "forked": 44,
+        "cloud": 22,
+        "tornado": 37,
+        "burst": 12,
+        "ring": 47,
+        "swirl": 41
+      }
+    },
+    "WingedHero": {
+      "source": "src/assets/Range/winged_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effectScale": 0.9,
+      "ultimateEffectScale": 1.6,
+      "displayScale": 1.0,
+      "effectHeightScale": 1,
+      "effect": 12,
+      "ultimateEffects": {
+        "feathers": [
+          69,
+          70
+        ],
+        "fan": [
+          47,
+          48
+        ],
+        "burst": 51,
+        "crown": 52,
+        "ring": [
+          53,
+          54
+        ],
+        "muzzle": 49,
+        "smoke": 68
+      }
     }
   },
   "enemies": {

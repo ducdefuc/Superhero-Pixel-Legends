@@ -100,43 +100,63 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	if kind == "ShieldWall" or kind == "ReactorBarrier" or kind == "ElasticWall" then
 		local cut = math.round((1 - (ultimate.damageTaken or 1)) * 100)
 		return `The team takes {cut}% less damage for {seconds}s`
-	elseif kind == "RageSmash" then
+	elseif kind == "RageSmash" or kind == "GrenadeBarrage" then
 		return `{power}x attack to every enemy at the front`
-	elseif kind == "BoulderCrash" or kind == "ShieldCharge" or kind == "SeismicSlam" or kind == "RootSnare" then
+	elseif
+		kind == "BoulderCrash"
+		or kind == "ShieldCharge"
+		or kind == "SeismicSlam"
+		or kind == "RootSnare"
+		or kind == "IronSphere"
+	then
 		return `{power}x attack to the enemies at the front and stuns them for {seconds}s`
-	elseif kind == "TendrilEruption" then
+	elseif kind == "TendrilEruption" or kind == "TimeRift" then
 		return `{power}x attack to every enemy on the screen and stuns them for {seconds}s`
 	elseif kind == "QuantumQuake" then
 		return `Stuns every enemy on the screen for {seconds}s (no damage)`
 	elseif kind == "WebTrap" or kind == "ForceBubbles" then
 		return `Every enemy is stuck for {seconds}s`
-	elseif kind == "Unibeam" or kind == "FeralLunge" or kind == "TitaniumHaymaker" or kind == "MindBeam" then
+	elseif
+		kind == "Unibeam"
+		or kind == "FeralLunge"
+		or kind == "TitaniumHaymaker"
+		or kind == "MindBeam"
+		or kind == "AnnihilationRay"
+	then
 		return `{power}x attack to the enemy with the most HP`
-	elseif kind == "GemCataclysm" or kind == "BoundingFury" or kind == "ApeSpirit" or kind == "BinaryBeam" then
+	elseif
+		kind == "GemCataclysm"
+		or kind == "BoundingFury"
+		or kind == "ApeSpirit"
+		or kind == "BinaryBeam"
+		or kind == "EmeraldHex"
+		or kind == "OpticBlast"
+		or kind == "WingStorm"
+	then
 		return `{power}x attack to every enemy`
-	elseif kind == "ThunderStorm" then
+	elseif kind == "ThunderStorm" or kind == "BladeField" then
 		return `{power}x attack to every enemy on the screen`
-	elseif kind == "ShockChain" or kind == "WebBarrage" or kind == "Mirage" then
+	elseif kind == "ShockChain" or kind == "WebBarrage" or kind == "Mirage" or kind == "MindLock" then
 		return `{power}x attack to every enemy and stuns them for {seconds}s`
-	elseif kind == "MachBlitz" then
+	elseif kind == "MachBlitz" or kind == "FullArsenal" then
 		return `{power}x attack to every enemy, {hits} times`
 	elseif kind == "KatanaCyclone" then
 		return `{power}x attack to every enemy, then heals {percent(ultimate.heal)}% of his HP`
 	elseif kind == "KineticBurst" then
 		return `{power}x attack to the enemies at the front; the other heroes get {number(ultimate.energy or 0)} energy`
-	elseif kind == "ArmShockwave" then
+	elseif kind == "ArmShockwave" or kind == "ExplosiveArrow" then
 		return `{power}x attack to the enemy at the front, {number(ultimate.splash or 0)}x to the ones behind it`
-	elseif kind == "SpearStorm" then
+	elseif kind == "SpearStorm" or kind == "TwinBlasters" then
 		return `{hits} hits of {power}x attack on the enemy at the front`
-	elseif kind == "UnseenFrenzy" then
+	elseif kind == "UnseenFrenzy" or kind == "PulseBarrage" then
 		return `{hits} hits of {power}x attack on the enemy with the most HP`
-	elseif kind == "Reaping" then
+	elseif kind == "Reaping" or kind == "CubeSurge" then
 		return `{hits} hits of {power}x attack, each on the enemy with the least HP`
-	elseif kind == "Ricochet" or kind == "TenRings" then
+	elseif kind == "Ricochet" or kind == "TenRings" or kind == "FireTornado" then
 		return `{hits} hits of {power}x attack along the enemies' line`
-	elseif kind == "ThornLash" then
+	elseif kind == "ThornLash" or kind == "ChaosHex" then
 		return `{power}x attack to the enemy at the back and stuns it for {seconds}s`
-	elseif kind == "ArrowRain" or kind == "DaggerVolley" then
+	elseif kind == "ArrowRain" or kind == "DaggerVolley" or kind == "PumpkinBombs" or kind == "ThunderSquall" then
 		return `{number(ultimate.hits or 0)} hits of {power}x attack on random enemies`
 	elseif kind == "OrbitalStrike" then
 		return `{hits} hits of {power}x attack on random enemies; the other heroes get {number(ultimate.energy or 0)} energy`

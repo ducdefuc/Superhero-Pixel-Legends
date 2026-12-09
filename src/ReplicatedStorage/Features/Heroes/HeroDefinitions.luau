@@ -4,7 +4,7 @@
 --
 -- Heroes are being redrawn one class at a time (src/assets/<class>/). Rock Hero replaced the old
 -- Shield Hero block, the redrawn Shield Hero the Spider Hero block, and Symbiote Vigilante the Iron
--- Hero block, the last of the placeholder heroes. Every Tank, Fighter and Support sheet is in now. Players get
+-- Hero block, the last of the placeholder heroes. Every Tank, Fighter, Support and Range sheet is in now. Players get
 -- heroes from summons (a new player's first team is the best four of their free recruits).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -77,8 +77,24 @@ export type AttackEffect = "Projectile" | "Impact"
 -- EmpathicBloom: every living hero gets heal times their max HP back.
 -- TimeLoop: the same, and every fallen hero comes back to life in his place with that much HP.
 -- PulseOverdrive: the heroes deal damageDealt times the damage for seconds.
+-- The Range heroes' ultimates, shown the same way:
+-- ExplosiveArrow: the same as ArmShockwave (an arrow bursting on the front enemy).
+-- FullArsenal: the same as MachBlitz (bullets and missiles sweeping the line).
+-- TimeRift: the same as TendrilEruption (rifts opening under every enemy on the screen).
+-- EmeraldHex, OpticBlast and WingStorm: the same as GemCataclysm.
+-- FireTornado: the same as TenRings (a fire tornado sweeping the line).
+-- TwinBlasters: the same as SpearStorm.
+-- PumpkinBombs and ThunderSquall: the same as ArrowRain.
+-- BladeField: the same as ThunderStorm (blades bursting up under every enemy on the screen).
+-- AnnihilationRay: the same as Unibeam.
+-- PulseBarrage: the same as UnseenFrenzy.
+-- MindLock: the same as ShockChain (every enemy's mind held still).
+-- IronSphere: the same as BoulderCrash (a ball of scrap metal crushing the front enemies).
+-- CubeSurge: the same as Reaping.
+-- ChaosHex: the same as ThornLash (a hex on the enemy at the back).
+-- GrenadeBarrage: the same as RageSmash.
 -- Ultimates only touch enemies that have walked to their place in the line (see BattleConfig),
--- except TendrilEruption, QuantumQuake and ThunderStorm.
+-- except TendrilEruption, QuantumQuake, ThunderStorm, TimeRift and BladeField.
 export type UltimateKind =
 	"ShieldWall"
 	| "RageSmash"
@@ -116,6 +132,24 @@ export type UltimateKind =
 	| "EmpathicBloom"
 	| "TimeLoop"
 	| "PulseOverdrive"
+	| "ExplosiveArrow"
+	| "FullArsenal"
+	| "TimeRift"
+	| "EmeraldHex"
+	| "FireTornado"
+	| "TwinBlasters"
+	| "PumpkinBombs"
+	| "BladeField"
+	| "OpticBlast"
+	| "AnnihilationRay"
+	| "PulseBarrage"
+	| "MindLock"
+	| "IronSphere"
+	| "CubeSurge"
+	| "ChaosHex"
+	| "GrenadeBarrage"
+	| "ThunderSquall"
+	| "WingStorm"
 	| "WebTrap"
 	| "Unibeam"
 	| "ThunderStorm"
@@ -136,7 +170,7 @@ export type Ultimate = {
 	energy: number?,
 	-- PulseOverdrive: the heroes' damage is multiplied by this while it lasts.
 	damageDealt: number?,
-	-- ArmShockwave: damage to the enemies behind the front one, as a multiple of attack.
+	-- ArmShockwave, ExplosiveArrow: damage to the enemies behind the front one, as a multiple of attack.
 	splash: number?,
 }
 
@@ -789,6 +823,314 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			range = 6,
 			moveSpeed = 11,
 			critChance = 0.1,
+		},
+	},
+	-- The Range heroes (src/assets/Range/). They fire from far back. Their stats and rarities are
+	-- placeholders.
+	-- An arrow that bursts on the front enemy and rocks the rest of the line.
+	ArrowHero = {
+		name = "Arrow Hero",
+		rarity = "Rare",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Explosive Arrow", kind = "ExplosiveArrow", power = 6, splash = 1.5 },
+		color = Color3.fromRGB(140, 60, 200),
+		stats = {
+			maxHp = 760,
+			attack = 78,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.2,
+		},
+	},
+	-- Empties every gun and missile pod into the line.
+	BattleMachine = {
+		name = "Battle Machine",
+		rarity = "Epic",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Full Arsenal", kind = "FullArsenal", power = 1.3, hits = 3 },
+		color = Color3.fromRGB(110, 110, 120),
+		stats = {
+			maxHp = 900,
+			attack = 72,
+			attackInterval = 1.3,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Tears rifts in time under every enemy on the screen, freezing them.
+	Conqueror = {
+		name = "Conqueror",
+		rarity = "Legendary",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Time Rift", kind = "TimeRift", power = 3, seconds = 2 },
+		color = Color3.fromRGB(70, 90, 230),
+		stats = {
+			maxHp = 850,
+			attack = 84,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Green hexfire erupting under the whole line.
+	DrDemice = {
+		name = "Dr Demice",
+		rarity = "Legendary",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Emerald Hex", kind = "EmeraldHex", power = 4 },
+		color = Color3.fromRGB(60, 190, 70),
+		stats = {
+			maxHp = 880,
+			attack = 86,
+			attackInterval = 1.3,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- A fire tornado that sweeps the line again and again.
+	FlameHero = {
+		name = "Flame Hero",
+		rarity = "Epic",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Fire Tornado", kind = "FireTornado", power = 1.8, hits = 6 },
+		color = Color3.fromRGB(255, 130, 30),
+		stats = {
+			maxHp = 740,
+			attack = 80,
+			attackInterval = 1.1,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Both blasters, flat out, into the front enemy.
+	GalaxyLord = {
+		name = "Galaxy Lord",
+		rarity = "Rare",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Twin Blasters", kind = "TwinBlasters", power = 1.8, hits = 6 },
+		color = Color3.fromRGB(60, 150, 255),
+		stats = {
+			maxHp = 780,
+			attack = 74,
+			attackInterval = 1.1,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.2,
+		},
+	},
+	-- Flies over and drops pumpkin bombs at random.
+	GreenImp = {
+		name = "Green Imp",
+		rarity = "Epic",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Pumpkin Bombs", kind = "PumpkinBombs", power = 2.1, hits = 6 },
+		color = Color3.fromRGB(130, 170, 50),
+		stats = {
+			maxHp = 800,
+			attack = 76,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Black blades bursting up under every enemy on the screen.
+	Hellene = {
+		name = "Hellene",
+		rarity = "Legendary",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Blade Field", kind = "BladeField", power = 4 },
+		color = Color3.fromRGB(40, 150, 80),
+		stats = {
+			maxHp = 860,
+			attack = 88,
+			attackInterval = 1.3,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.2,
+		},
+	},
+	-- One wide beam from his visor down the whole line.
+	LaserEye = {
+		name = "Laser Eye",
+		rarity = "Rare",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Optic Blast", kind = "OpticBlast", power = 3 },
+		color = Color3.fromRGB(230, 40, 60),
+		stats = {
+			maxHp = 760,
+			attack = 76,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- One huge ray at the toughest enemy.
+	MadRobot = {
+		name = "Mad Robot",
+		rarity = "Legendary",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Annihilation Ray", kind = "AnnihilationRay", power = 8 },
+		color = Color3.fromRGB(230, 40, 40),
+		stats = {
+			maxHp = 900,
+			attack = 90,
+			attackInterval = 1.4,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Flies up and pounds the toughest enemy with repulsor blasts.
+	MetalHero = {
+		name = "Metal Hero",
+		rarity = "Legendary",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Pulse Barrage", kind = "PulseBarrage", power = 3, hits = 5 },
+		color = Color3.fromRGB(80, 220, 255),
+		stats = {
+			maxHp = 880,
+			attack = 86,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Holds every enemy's mind still.
+	MindProfessor = {
+		name = "Mind Professor",
+		rarity = "Epic",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Mind Lock", kind = "MindLock", power = 1.5, seconds = 3 },
+		color = Color3.fromRGB(170, 70, 240),
+		stats = {
+			maxHp = 720,
+			attack = 70,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Pulls scrap into a ball and crushes the front of the line with it.
+	ProfessorMagnet = {
+		name = "Professor Magnet",
+		rarity = "Legendary",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Iron Sphere", kind = "IronSphere", power = 4, reach = 20, seconds = 1.5 },
+		color = Color3.fromRGB(170, 60, 220),
+		stats = {
+			maxHp = 900,
+			attack = 84,
+			attackInterval = 1.3,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- A glowing cube that picks off the weakest enemies.
+	RedSkeleton = {
+		name = "Red Skeleton",
+		rarity = "Epic",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Cube Surge", kind = "CubeSurge", power = 3.5, hits = 4 },
+		color = Color3.fromRGB(60, 160, 255),
+		stats = {
+			maxHp = 780,
+			attack = 78,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.2,
+		},
+	},
+	-- A chaos hex on the enemy at the very back.
+	RedWitch = {
+		name = "Red Witch",
+		rarity = "Legendary",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Chaos Hex", kind = "ChaosHex", power = 6, seconds = 2.5 },
+		color = Color3.fromRGB(220, 30, 70),
+		stats = {
+			maxHp = 820,
+			attack = 88,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- A spray of grenades over the front of the line.
+	RocketVermin = {
+		name = "Rocket Vermin",
+		rarity = "Rare",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Grenade Barrage", kind = "GrenadeBarrage", power = 3, reach = 20 },
+		color = Color3.fromRGB(255, 140, 40),
+		stats = {
+			maxHp = 740,
+			attack = 74,
+			attackInterval = 1.1,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.2,
+		},
+	},
+	-- Calls down lightning on random enemies.
+	StormMutant = {
+		name = "Storm Mutant",
+		rarity = "Epic",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Thunder Squall", kind = "ThunderSquall", power = 1.8, hits = 7 },
+		color = Color3.fromRGB(200, 220, 255),
+		stats = {
+			maxHp = 800,
+			attack = 78,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- A storm of steel feathers over the whole line.
+	WingedHero = {
+		name = "Winged Hero",
+		rarity = "Rare",
+		role = "Range",
+		attackEffect = "Projectile",
+		ultimate = { name = "Wing Storm", kind = "WingStorm", power = 2.8 },
+		color = Color3.fromRGB(220, 60, 60),
+		stats = {
+			maxHp = 780,
+			attack = 74,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.2,
 		},
 	},
 }

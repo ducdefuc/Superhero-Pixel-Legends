@@ -606,6 +606,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		or ultimate.kind == "FeralLunge"
 		or ultimate.kind == "TitaniumHaymaker"
 		or ultimate.kind == "MindBeam"
+		or ultimate.kind == "AnnihilationRay"
 	then
 		local strongest: Fighter? = nil
 		for _, enemy in targets do
@@ -616,7 +617,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		if strongest then
 			hit(strongest)
 		end
-	elseif ultimate.kind == "RageSmash" then
+	elseif ultimate.kind == "RageSmash" or ultimate.kind == "GrenadeBarrage" then
 		for _, enemy in frontEnemies() do
 			hit(enemy)
 		end
@@ -625,13 +626,14 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		or ultimate.kind == "ShieldCharge"
 		or ultimate.kind == "SeismicSlam"
 		or ultimate.kind == "RootSnare"
+		or ultimate.kind == "IronSphere"
 	then
 		-- Each enemy's hit comes before its stun, so the client can show both when the hero lands.
 		for _, enemy in frontEnemies() do
 			hit(enemy)
 			stun(enemy)
 		end
-	elseif ultimate.kind == "TendrilEruption" then
+	elseif ultimate.kind == "TendrilEruption" or ultimate.kind == "TimeRift" then
 		-- The same, on every enemy on the screen: unlike other ultimates it also reaches the ones
 		-- still walking in to their places (a stunned one stops where it is).
 		for _, fighter in battle.fighters do
@@ -647,7 +649,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				stun(fighter)
 			end
 		end
-	elseif ultimate.kind == "ThunderStorm" then
+	elseif ultimate.kind == "ThunderStorm" or ultimate.kind == "BladeField" then
 		-- Every enemy on the screen, like Tendril Eruption, front to back, without the stun.
 		local struck = {}
 		for _, fighter in battle.fighters do
@@ -666,16 +668,24 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		or ultimate.kind == "BoundingFury"
 		or ultimate.kind == "ApeSpirit"
 		or ultimate.kind == "BinaryBeam"
+		or ultimate.kind == "EmeraldHex"
+		or ultimate.kind == "OpticBlast"
+		or ultimate.kind == "WingStorm"
 	then
 		for _, enemy in targets do
 			hit(enemy)
 		end
-	elseif ultimate.kind == "ShockChain" or ultimate.kind == "WebBarrage" or ultimate.kind == "Mirage" then
+	elseif
+		ultimate.kind == "ShockChain"
+		or ultimate.kind == "WebBarrage"
+		or ultimate.kind == "Mirage"
+		or ultimate.kind == "MindLock"
+	then
 		for _, enemy in targets do
 			hit(enemy)
 			stun(enemy)
 		end
-	elseif ultimate.kind == "MachBlitz" then
+	elseif ultimate.kind == "MachBlitz" or ultimate.kind == "FullArsenal" then
 		-- One run through the line per pass, hitting whoever is still standing.
 		for _ = 1, ultimate.hits or 1 do
 			for _, enemy in standing() do
@@ -699,17 +709,24 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				gainEnergy(fighter, ultimate.energy or 0, events)
 			end
 		end
-	elseif ultimate.kind == "ArmShockwave" then
+	elseif ultimate.kind == "ArmShockwave" or ultimate.kind == "ExplosiveArrow" then
 		-- The front enemy takes the punch, and the shockwave goes on through the rest of the line.
 		for index, enemy in targets do
 			hit(enemy, if index == 1 then ultimate.power else ultimate.splash or 0)
 		end
-	elseif ultimate.kind == "SpearStorm" or ultimate.kind == "UnseenFrenzy" or ultimate.kind == "Reaping" then
+	elseif
+		ultimate.kind == "SpearStorm"
+		or ultimate.kind == "UnseenFrenzy"
+		or ultimate.kind == "Reaping"
+		or ultimate.kind == "TwinBlasters"
+		or ultimate.kind == "PulseBarrage"
+		or ultimate.kind == "CubeSurge"
+	then
 		-- Every hit picks its enemy again, so one that falls hands the rest on to the next.
 		local function better(a: Fighter, b: Fighter): boolean
-			if ultimate.kind == "SpearStorm" then
+			if ultimate.kind == "SpearStorm" or ultimate.kind == "TwinBlasters" then
 				return a.homeX < b.homeX
-			elseif ultimate.kind == "UnseenFrenzy" then
+			elseif ultimate.kind == "UnseenFrenzy" or ultimate.kind == "PulseBarrage" then
 				return a.hp > b.hp
 			end
 			return a.hp < b.hp
@@ -721,10 +738,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 			hit(target)
 		end
-	elseif ultimate.kind == "Ricochet" or ultimate.kind == "TenRings" then
+	elseif ultimate.kind == "Ricochet" or ultimate.kind == "TenRings" or ultimate.kind == "FireTornado" then
 		-- Each hit goes to the next enemy standing along the line from the last one hit (by places),
-		-- so one that falls is simply skipped. Ten Rings goes front to back and starts over at the
-		-- front; Ricochet turns around at either end.
+		-- so one that falls is simply skipped. Ten Rings and Fire Tornado go front to back and start over
+		-- at the front; Ricochet turns around at either end.
 		local lastX = -math.huge
 		local forward = true
 		for _ = 1, ultimate.hits or 1 do
@@ -744,7 +761,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 			local target = nextAlong(forward)
 			if target == nil then
-				if ultimate.kind == "TenRings" then
+				if ultimate.kind ~= "Ricochet" then
 					target = line[1]
 				else
 					forward = not forward
@@ -755,7 +772,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			hit(target)
 			lastX = target.homeX
 		end
-	elseif ultimate.kind == "ThornLash" then
+	elseif ultimate.kind == "ThornLash" or ultimate.kind == "ChaosHex" then
 		-- The enemy furthest back in the line (by places, like frontEnemies), hit before it's stunned.
 		local back: Fighter? = nil
 		for _, enemy in targets do
@@ -767,7 +784,13 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			hit(back)
 			stun(back)
 		end
-	elseif ultimate.kind == "ArrowRain" or ultimate.kind == "DaggerVolley" or ultimate.kind == "OrbitalStrike" then
+	elseif
+		ultimate.kind == "ArrowRain"
+		or ultimate.kind == "DaggerVolley"
+		or ultimate.kind == "OrbitalStrike"
+		or ultimate.kind == "PumpkinBombs"
+		or ultimate.kind == "ThunderSquall"
+	then
 		for _ = 1, ultimate.hits or 1 do
 			local line = standing()
 			if #line == 0 then
