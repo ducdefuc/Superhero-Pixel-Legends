@@ -26,9 +26,11 @@ local GroundSmash = require(script.Parent.GroundSmash)
 local HeroLeap = require(script.Parent.HeroLeap)
 local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
+local QuantumQuake = require(script.Parent.QuantumQuake)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
+local TitaniumHaymaker = require(script.Parent.TitaniumHaymaker)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 
 type BattleEvent = BattleTypes.BattleEvent
@@ -37,8 +39,16 @@ type Snapshot = BattleTypes.Snapshot
 type FighterView = FighterView.FighterView
 type EffectArt = FighterView.EffectArt
 -- The ultimates whose hits wait for their animation: the hero going to the enemies they hit
--- (HeroLeap), or his tendrils racing to them along the ground (TendrilEruption).
-type LeapKind = "RageSmash" | "BoulderCrash" | "ShieldCharge" | "TendrilEruption" | "FeralLunge"
+-- (HeroLeap), his tendrils racing to them along the ground (TendrilEruption), or his shockwave
+-- rolling through them (QuantumQuake, which only stuns).
+type LeapKind =
+	"RageSmash"
+	| "BoulderCrash"
+	| "ShieldCharge"
+	| "TendrilEruption"
+	| "FeralLunge"
+	| "QuantumQuake"
+	| "TitaniumHaymaker"
 -- One of those ultimates, until it plays.
 type Leap = {
 	hero: FighterView,
@@ -61,7 +71,8 @@ local IMPACT_TIME = 0.3
 local ULTIMATE_EFFECT_SCALE = 2.5
 local ULTIMATE_IMPACT_TIME = 0.55
 local ULTIMATE_POSE_TIME = 0.6
--- Tendril Eruption: he holds his pose in his place while his tendrils come up under the enemies.
+-- Tendril Eruption and Quantum Quake: he holds his pose in his place while his tendrils come up
+-- under the enemies (or his shockwave rolls through them).
 local ERUPTION_POSE_TIME = 1.2
 -- The ultimate itself arrives a moment after the cut-in ends (the server's pause, then the trip
 -- here), so the pose shown during the cut-in holds this much longer: it doesn't drop for a frame
@@ -101,6 +112,8 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	ShieldCharge = "WHAM!",
 	TendrilEruption = "SHRAKK!",
 	FeralLunge = "SLASH!",
+	QuantumQuake = "KA-THOOM!",
+	TitaniumHaymaker = "KA-POW!",
 	Unibeam = "ZZZAP!",
 	WebTrap = "THWIP!",
 	ShieldWall = "CLANG!",
@@ -718,7 +731,8 @@ function BattleView.start()
 			return
 		end
 		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
-		FighterView.ultimatePose(hero, if kind == "TendrilEruption" then ERUPTION_POSE_TIME else ULTIMATE_POSE_TIME)
+		local inPlace = kind == "TendrilEruption" or kind == "QuantumQuake"
+		FighterView.ultimatePose(hero, if inPlace then ERUPTION_POSE_TIME else ULTIMATE_POSE_TIME)
 		if kind == "ShieldWall" then
 			-- It goes off on his own team.
 			ultimateImpact(hero, sideCenter("Hero"))
@@ -732,9 +746,11 @@ function BattleView.start()
 				or kind == "ShieldCharge"
 				or kind == "TendrilEruption"
 				or kind == "FeralLunge"
+				or kind == "QuantumQuake"
+				or kind == "TitaniumHaymaker"
 			) and hero.art ~= nil
 		then
-			-- The impact comes when he lands (or his tendrils reach the enemies).
+			-- The impact comes when he lands (or his tendrils or shockwave reach the enemies).
 			pendingLeap = { hero = hero, kind = kind :: LeapKind, targets = {}, hits = {} }
 			return
 		elseif kind == "Unibeam" then
@@ -748,7 +764,7 @@ function BattleView.start()
 	-- and stuns show as he lands, with his ground smash, boulder landing, shield impact or claw
 	-- marks. Rage Smash and Boulder Crash land in the middle of them; Shield Charge runs into the
 	-- front one; Feral Lunge jumps at the one it hits. Tendril Eruption stays home and sends his
-	-- tendrils instead.
+	-- tendrils instead, and Quantum Quake his shockwave.
 	local function playPendingLeap()
 		local leap = pendingLeap
 		pendingLeap = nil
@@ -759,6 +775,7 @@ function BattleView.start()
 		local pieces = FighterView.ultimatePieces(hero)
 		local charge = leap.kind == "ShieldCharge"
 		local lunge = leap.kind == "FeralLunge"
+		local haymaker = leap.kind == "TitaniumHaymaker"
 		-- Shield Charge: where the shield meets the front enemy, and how far its shockwave rolls.
 		-- Feral Lunge: the middle of the enemy he jumps at.
 		local contact: UDim2? = nil
@@ -789,6 +806,8 @@ function BattleView.start()
 					ShieldCharge.play(effectLayer, pieces, contact, ground, farX)
 				elseif lunge and contact then
 					FeralLunge.play(effectLayer, pieces, contact)
+				elseif haymaker and contact then
+					TitaniumHaymaker.play(effectLayer, pieces, contact, ground)
 				end
 			end
 			if charge then
@@ -799,6 +818,51 @@ function BattleView.start()
 				end
 			end
 			ultimateImpact(hero, contact or ground or sideCenter("Enemy"))
+		end
+		if leap.kind == "QuantumQuake" then
+			-- He stays in his place, giant, and stomps. The shockwave goes through every enemy on the
+			-- screen (one already stunned too, though its stun isn't new), and each new stun shows as
+			-- it gets there.
+			local reached = table.clone(leap.targets)
+			for _, view in fighters do
+				if
+					view.info.side == "Enemy"
+					and view.alive
+					and not table.find(reached, view)
+					and FighterView.feet(view).X.Scale <= 1
+				then
+					table.insert(reached, view)
+				end
+			end
+			local spots = {}
+			for _, target in reached do
+				table.insert(spots, FighterView.feet(target))
+			end
+			local impacted = false
+			local function impact()
+				if impacted or fighters[hero.info.id] ~= hero then
+					return
+				end
+				impacted = true
+				ultimateImpact(hero, sideCenter("Enemy"))
+			end
+			local feet = FighterView.feet(hero)
+			local stomp = UDim2.fromScale(FighterView.front(hero).X.Scale, feet.Y.Scale)
+			QuantumQuake.play(groundLayer, effectLayer, pieces, stomp, spots, function(index)
+				local target = reached[index]
+				local id = target.info.id
+				if stunsOnLanding[id] then
+					stunsOnLanding[id] = nil
+					if fighters[id] == target then
+						FighterView.setStunned(target, true, nil)
+					end
+				end
+				impact()
+			end)
+			if #spots == 0 then
+				impact()
+			end
+			return
 		end
 		local landPose = FighterView.poseImage(hero, "Ultimate")
 		if landPose == nil or #leap.targets == 0 then
@@ -837,8 +901,8 @@ function BattleView.start()
 			end)
 			return
 		end
-		if lunge then
-			-- He lands just in front of it, claws in it.
+		if lunge or haymaker then
+			-- He lands just in front of it, claws (or fist) in it.
 			local target = leap.targets[1]
 			local feet = FighterView.feet(target)
 			local gap = (hero.root.Size.X.Scale + target.root.Size.X.Scale) / 2 * LUNGE_OVERLAP
@@ -865,17 +929,19 @@ function BattleView.start()
 		-- him. Rage Smash: a leaping punch, landing fist first, and a hop back standing. Shield
 		-- Charge: low behind his shield the whole way there, with his trail behind him, and a hop
 		-- back standing. Feral Lunge: a leap with his claws out in front of him the whole way, and a hop
-		-- back standing.
+		-- back standing. Titanium Haymaker: a shoulder-first charge with his trail behind him, landing
+		-- on his punch, and a hop back standing.
 		local crash = leap.kind == "BoulderCrash"
-		local flyPose = if crash or charge or lunge then landPose else FighterView.poseImage(hero, "Attack")
+		local flyPose = if crash or charge or lunge or haymaker then landPose else FighterView.poseImage(hero, "Attack")
 		local returnPose = if crash then landPose else FighterView.poseImage(hero, "Idle")
+		local hitPose = if haymaker then FighterView.poseImage(hero, "Attack") else nil
 		FighterView.setHidden(hero, true)
 		HeroLeap.play(effectLayer, {
-			style = if crash then "Drop" elseif charge then "Charge" else "Jump",
+			style = if crash then "Drop" elseif charge or haymaker then "Charge" else "Jump",
 			flyPose = flyPose or landPose,
-			landPose = landPose,
+			landPose = hitPose or landPose,
 			returnPose = returnPose or landPose,
-			trail = if crash then pieces.streaks elseif charge then pieces.trail else nil,
+			trail = if crash then pieces.streaks elseif charge or haymaker then pieces.trail else nil,
 			from = FighterView.feet(hero),
 			landing = landing,
 			home = function()
@@ -930,6 +996,10 @@ function BattleView.start()
 			local view = fighters[event.id]
 			if view then
 				local leap = pendingLeap
+				if event.active and leap and leap.kind == "QuantumQuake" and not table.find(leap.targets, view) then
+					-- Quantum Quake does no damage, so its stuns say which enemies it reaches.
+					table.insert(leap.targets, view)
+				end
 				if event.active and leap and table.find(leap.targets, view) then
 					stunsOnLanding[event.id] = true
 				else

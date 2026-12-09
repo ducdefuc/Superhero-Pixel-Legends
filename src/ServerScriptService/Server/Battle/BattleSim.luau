@@ -536,7 +536,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		for _, enemy in targets do
 			stun(enemy)
 		end
-	elseif ultimate.kind == "Unibeam" or ultimate.kind == "FeralLunge" then
+	elseif ultimate.kind == "Unibeam" or ultimate.kind == "FeralLunge" or ultimate.kind == "TitaniumHaymaker" then
 		local strongest: Fighter? = nil
 		for _, enemy in targets do
 			if strongest == nil or enemy.hp > strongest.hp then
@@ -562,6 +562,13 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		for _, fighter in battle.fighters do
 			if fighter.side == "Enemy" and fighter.alive and fighter.x <= BattleConfig.ARENA_WIDTH then
 				hit(fighter)
+				stun(fighter)
+			end
+		end
+	elseif ultimate.kind == "QuantumQuake" then
+		-- Every enemy on the screen like Tendril Eruption, but only stunned: it does no damage.
+		for _, fighter in battle.fighters do
+			if fighter.side == "Enemy" and fighter.alive and fighter.x <= BattleConfig.ARENA_WIDTH then
 				stun(fighter)
 			end
 		end
