@@ -105,7 +105,7 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 		return `Stuns every enemy on the screen for {seconds}s (no damage)`
 	elseif kind == "WebTrap" then
 		return `Every enemy is stuck for {seconds}s`
-	elseif kind == "Unibeam" or kind == "FeralLunge" then
+	elseif kind == "Unibeam" or kind == "FeralLunge" or kind == "TitaniumHaymaker" then
 		return `{power}x attack to the enemy with the most HP`
 	elseif kind == "ThunderStorm" then
 		return `{power}x attack to every enemy`

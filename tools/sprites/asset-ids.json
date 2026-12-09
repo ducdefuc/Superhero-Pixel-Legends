@@ -195,6 +195,46 @@
     "assetId": "rbxassetid://105708408998720",
     "sha256": "35eb9aa5351fe842183868e97475fe8e672e5b501071115f98490abb6a9d0501"
   },
+  "SteelMutant.png": {
+    "assetId": "rbxassetid://101886259990571",
+    "sha256": "1a03979afae735884198a12f36b5728ef3a8e403725f3fe612ef3721dadd4334"
+  },
+  "SteelMutantCard.png": {
+    "assetId": "rbxassetid://111619447305798",
+    "sha256": "1dd9ac967b62828c2d473032675db2ce3d569b7a6012fdf9915640219ae4822d"
+  },
+  "SteelMutantEffect.png": {
+    "assetId": "rbxassetid://80936310170308",
+    "sha256": "5fec9b66fa8bb0dbc059dc879229e5550f80616cc1c5d8cb58689818888752e1"
+  },
+  "SteelMutantIcon.png": {
+    "assetId": "rbxassetid://112012019105145",
+    "sha256": "321ba72c595314e1b971d3ac9e12f6673c4ade7b1da5e98e6a678872a14b3ba4"
+  },
+  "SteelMutantUltBlast.png": {
+    "assetId": "rbxassetid://97804343787986",
+    "sha256": "98d9a6f54ee557f57910513923633632a365f685c4a56fcab21db5698b6fdc7b"
+  },
+  "SteelMutantUltBurst.png": {
+    "assetId": "rbxassetid://100258248279890",
+    "sha256": "67eaf3d45d0a2aa65f87f7b66ca6ec68d41ef36f1066d83f325834935da7c444"
+  },
+  "SteelMutantUltDust.png": {
+    "assetId": "rbxassetid://81333045828814",
+    "sha256": "82308bb9ac8ee0edc2615fd0591c80bde56e0ca6a4bc3adbc0e029c296d32390"
+  },
+  "SteelMutantUltShards.png": {
+    "assetId": "rbxassetid://126269304479533",
+    "sha256": "f21be04a7c881ad33f117e0c2a081c4c348b5923d5bace0acfa38b9c7853d400"
+  },
+  "SteelMutantUltTrail.png": {
+    "assetId": "rbxassetid://129006461134911",
+    "sha256": "8cbb76d9dc0f41adb6dcb13ff5f290adb2ee8f7c347435ad85eb95398d93c501"
+  },
+  "SteelMutantUltWave.png": {
+    "assetId": "rbxassetid://135236648741911",
+    "sha256": "a71a7c433a8c721d3680f5b6bd1d7cd0f2ccdaff6a1026e70e819272c992e8ac"
+  },
   "SymbioteVigilante.png": {
     "assetId": "rbxassetid://85204586664318",
     "sha256": "99ea429a6959ca401e9a9c31ddb83468cfe063f2f5627244883cf6ffe00cfadd"

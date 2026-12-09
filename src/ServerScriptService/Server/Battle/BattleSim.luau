@@ -536,7 +536,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		for _, enemy in targets do
 			stun(enemy)
 		end
-	elseif ultimate.kind == "Unibeam" or ultimate.kind == "FeralLunge" then
+	elseif ultimate.kind == "Unibeam" or ultimate.kind == "FeralLunge" or ultimate.kind == "TitaniumHaymaker" then
 		local strongest: Fighter? = nil
 		for _, enemy in targets do
 			if strongest == nil or enemy.hp > strongest.hp then

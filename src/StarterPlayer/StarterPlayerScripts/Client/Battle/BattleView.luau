@@ -28,6 +28,7 @@ local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local QuantumQuake = require(script.Parent.QuantumQuake)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
+local TitaniumHaymaker = require(script.Parent.TitaniumHaymaker)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 
 type BattleEvent = BattleTypes.BattleEvent
@@ -38,7 +39,14 @@ type EffectArt = FighterView.EffectArt
 -- The ultimates whose hits wait for their animation: the hero going to the enemies they hit
 -- (HeroLeap), his tendrils racing to them along the ground (TendrilEruption), or his shockwave
 -- rolling through them (QuantumQuake, which only stuns).
-type LeapKind = "RageSmash" | "BoulderCrash" | "ShieldCharge" | "TendrilEruption" | "FeralLunge" | "QuantumQuake"
+type LeapKind =
+	"RageSmash"
+	| "BoulderCrash"
+	| "ShieldCharge"
+	| "TendrilEruption"
+	| "FeralLunge"
+	| "QuantumQuake"
+	| "TitaniumHaymaker"
 -- One of those ultimates, until it plays.
 type Leap = {
 	hero: FighterView,
@@ -103,6 +111,7 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	TendrilEruption = "SHRAKK!",
 	FeralLunge = "SLASH!",
 	QuantumQuake = "KA-THOOM!",
+	TitaniumHaymaker = "KA-POW!",
 	Unibeam = "ZZZAP!",
 	WebTrap = "THWIP!",
 	ShieldWall = "CLANG!",
@@ -707,6 +716,7 @@ function BattleView.start()
 				or kind == "TendrilEruption"
 				or kind == "FeralLunge"
 				or kind == "QuantumQuake"
+				or kind == "TitaniumHaymaker"
 			) and hero.art ~= nil
 		then
 			-- The impact comes when he lands (or his tendrils or shockwave reach the enemies).
@@ -734,6 +744,7 @@ function BattleView.start()
 		local pieces = FighterView.ultimatePieces(hero)
 		local charge = leap.kind == "ShieldCharge"
 		local lunge = leap.kind == "FeralLunge"
+		local haymaker = leap.kind == "TitaniumHaymaker"
 		-- Shield Charge: where the shield meets the front enemy, and how far its shockwave rolls.
 		-- Feral Lunge: the middle of the enemy he jumps at.
 		local contact: UDim2? = nil
@@ -764,6 +775,8 @@ function BattleView.start()
 					ShieldCharge.play(effectLayer, pieces, contact, ground, farX)
 				elseif lunge and contact then
 					FeralLunge.play(effectLayer, pieces, contact)
+				elseif haymaker and contact then
+					TitaniumHaymaker.play(effectLayer, pieces, contact, ground)
 				end
 			end
 			if charge then
@@ -857,8 +870,8 @@ function BattleView.start()
 			end)
 			return
 		end
-		if lunge then
-			-- He lands just in front of it, claws in it.
+		if lunge or haymaker then
+			-- He lands just in front of it, claws (or fist) in it.
 			local target = leap.targets[1]
 			local feet = FighterView.feet(target)
 			local gap = (hero.root.Size.X.Scale + target.root.Size.X.Scale) / 2 * LUNGE_OVERLAP
@@ -885,17 +898,19 @@ function BattleView.start()
 		-- him. Rage Smash: a leaping punch, landing fist first, and a hop back standing. Shield
 		-- Charge: low behind his shield the whole way there, with his trail behind him, and a hop
 		-- back standing. Feral Lunge: a leap with his claws out in front of him the whole way, and a hop
-		-- back standing.
+		-- back standing. Titanium Haymaker: a shoulder-first charge with his trail behind him, landing
+		-- on his punch, and a hop back standing.
 		local crash = leap.kind == "BoulderCrash"
-		local flyPose = if crash or charge or lunge then landPose else FighterView.poseImage(hero, "Attack")
+		local flyPose = if crash or charge or lunge or haymaker then landPose else FighterView.poseImage(hero, "Attack")
 		local returnPose = if crash then landPose else FighterView.poseImage(hero, "Idle")
+		local hitPose = if haymaker then FighterView.poseImage(hero, "Attack") else nil
 		FighterView.setHidden(hero, true)
 		HeroLeap.play(effectLayer, {
-			style = if crash then "Drop" elseif charge then "Charge" else "Jump",
+			style = if crash then "Drop" elseif charge or haymaker then "Charge" else "Jump",
 			flyPose = flyPose or landPose,
-			landPose = landPose,
+			landPose = hitPose or landPose,
 			returnPose = returnPose or landPose,
-			trail = if crash then pieces.streaks elseif charge then pieces.trail else nil,
+			trail = if crash then pieces.streaks elseif charge or haymaker then pieces.trail else nil,
 			from = FighterView.feet(hero),
 			landing = landing,
 			home = function()

@@ -193,12 +193,13 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Symbiote Vigilante | Tank | Melee, black claw slash on the target | Tendril Eruption: from his place, sends spikes rippling along the ground, and tendrils burst up under every enemy on the screen, stunning them |
 | Claw Mutant | Tank | Melee, silver three-claw slash on the target | Feral Lunge: leaps at the enemy with the most HP and carves a giant X into it (not in the test team yet) |
 | Insect Man | Tank | Melee punch, yellow star burst on the target | Quantum Quake: grows giant and stomps, and a shockwave rolls through every enemy on the screen, stunning them without damage (not in the test team yet) |
+| Steel Mutant | Tank | Melee punch, silver burst on the target | Titanium Haymaker: charges shoulder-first at the enemy with the most HP and lands one huge punch (not in the test team yet) |
 
 - The team is the four redrawn Tanks. Rock Hero took the old Shield Hero block's slot, the redrawn
   Shield Hero the Spider Hero block's, and Symbiote Vigilante the Iron Hero block's, the last of the
   placeholder blocks. Claw Mutant, who came after the team was full, is in the hero list but not in
   the test team (owner's choice); he can be swapped in once the Heroes menu exists. The same goes
-  for Insect Man.
+  for Insect Man and Steel Mutant.
 - The sheets come in very different resolutions, so the cutting tool redraws every battle image onto
   one pixel grid: the screen is 360 grid pixels tall and a hero 60. New art at any resolution fits
   in; art much smaller than a 60-pixel hero has to be scaled up and shows less detail than the
@@ -236,7 +237,7 @@ Each step ends with something you can play in Studio.
 | 3 | Saving: gems, XP scrolls, player level, best wave, heroes, team | Progress survives leaving and rejoining | Done, tested in Studio 2026-12-08 |
 | 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team waits for summoning) |
 | 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Not started |
-| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, then Insect Man (2026-12-08) |
+| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), then Steel Mutant (2026-12-09) |
 | 7 | Content: 12+ heroes, 2 districts, enemy sets, balance pass | A new player can play for an hour without running out of things to do | Not started |
 | 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
 | 9 | First release: the birthday version | The player can join the private game and play | Not started |
@@ -577,6 +578,32 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   the file) for one playtest and his ultimate was fired and recorded twice: the cut-in with his
   card, the giant stomp, shockwave, cracks, rocks, dust and KA-THOOM!, and five enemies stunned
   (two still walking in at the edge of the screen) and held still. No script errors.
+
+### Steel Mutant (part of step 6, 2026-12-09)
+
+- **Steel Mutant** (Tank, 1900 HP, 58 attack, one attack every 1.5 seconds: the biggest and slowest
+  tank) is in the hero list but **not in the starting team** (owner's choice). He has two idle
+  poses, a punch with a silver burst on the target, his ultimate pose (charging shoulder-first), a
+  getting-hit pose and a death pose; his card and icon are made from his first idle pose. His stats
+  and rarity (Legendary) are placeholders. Sheet: `Tanks/steel_mutant.png`.
+- **The sheet had no 1/2 marks**, so the effects were picked here (owner: "you pick them"): the
+  silver punch burst is his attack effect; Titanium Haymaker uses the speed streaks (trail), the
+  big silver punch wave (wave), the giant gold burst (burst), the silver blast with gold rays
+  (blast), the steel shards (shards) and the big dust cloud (dust). `SteelMutant` in
+  `tools/sprites/heroes.json` has the part numbers.
+- **Titanium Haymaker** (new, picked by the owner): 15 times his attack on the enemy with the most
+  HP, a second boss killer like Claw Mutant's Feral Lunge. He charges at it shoulder-first along
+  the ground with his streaks behind him (HeroLeap's charge), lands in front of it on his punch,
+  the punch wave slams through it, the giant gold burst flares with the silver blast behind, shards
+  fly and dust puffs at its feet, the hit shows and KA-POW! slams in. Then he hops back. The client
+  code is `TitaniumHaymaker`. The Heroes menu describes it like Feral Lunge.
+- **No balance runs** (owner: balancing waits until more heroes and levelling are in).
+- **Tested in HeroLab:** a test battle run on its own (wave 10) aimed it at Demise, the enemy with
+  the most HP, for 3,161 damage. With the owner's OK he was put in the starting team of HeroLab's
+  in-Studio copy only (not the file) for one playtest, and his ultimate was fired and recorded: the
+  cut-in with his card, the charge, the hit for 3,380 that killed the enemy with the most HP, the
+  burst, blast, dust and KA-POW!, and the hop back. His card icon showed on the bar. No script
+  errors.
 
 ### Step 3 results (2026-12-08)
 

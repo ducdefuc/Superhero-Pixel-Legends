@@ -166,6 +166,28 @@ local SpriteSheets: SpriteSheets = {
 			icon = { image = "rbxassetid://128093953370307", size = Vector2.new(99, 99) },
 			card = { image = "rbxassetid://104428816912089", size = Vector2.new(121, 159) },
 		},
+		SteelMutant = {
+			image = "rbxassetid://101886259990571",
+			cellSize = Vector2.new(116, 73),
+			columns = 6,
+			idle = { 1, 2 },
+			attack = 3,
+			ultimate = 4,
+			hit = 5,
+			death = 6,
+			bodySize = Vector2.new(63, 72),
+			effect = { image = "rbxassetid://80936310170308", size = Vector2.new(34, 50) },
+			ultimateEffects = {
+				trail = { image = "rbxassetid://129006461134911", size = Vector2.new(90, 31) },
+				wave = { image = "rbxassetid://135236648741911", size = Vector2.new(69, 59) },
+				burst = { image = "rbxassetid://100258248279890", size = Vector2.new(64, 59) },
+				blast = { image = "rbxassetid://97804343787986", size = Vector2.new(73, 68) },
+				shards = { image = "rbxassetid://126269304479533", size = Vector2.new(51, 34) },
+				dust = { image = "rbxassetid://81333045828814", size = Vector2.new(55, 29) },
+			},
+			icon = { image = "rbxassetid://112012019105145", size = Vector2.new(146, 146) },
+			card = { image = "rbxassetid://111619447305798", size = Vector2.new(205, 235) },
+		},
 	},
 	enemies = {
 		Demise = {

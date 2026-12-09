@@ -5,7 +5,7 @@
 -- Heroes are being redrawn one class at a time (src/assets/<class>/). Rock Hero replaced the old
 -- Shield Hero block, the redrawn Shield Hero the Spider Hero block, and Symbiote Vigilante the Iron
 -- Hero block, the last of the placeholder heroes. Claw Mutant came after the team was full: he's
--- a hero here but not in the starting team (PlayerDataConfig.STARTER_TEAM), and so is Insect Man.
+-- a hero here but not in the starting team (PlayerDataConfig.STARTER_TEAM), and so are Insect Man and Steel Mutant.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,6 +34,8 @@ export type AttackEffect = "Projectile" | "Impact"
 -- Unibeam: one big hit on the enemy with the most HP.
 -- FeralLunge: the same as Unibeam (the client shows the hero leaping at that enemy and carving an X
 -- into it).
+-- TitaniumHaymaker: the same as Unibeam (the client shows the hero charging shoulder-first at that
+-- enemy and landing one huge punch).
 -- QuantumQuake: no damage; every enemy on the screen, even ones still walking in, is stunned for
 -- seconds (the client shows the hero growing giant and stomping, and a shockwave rolling along the
 -- ground through every enemy).
@@ -49,6 +51,7 @@ export type UltimateKind =
 	| "TendrilEruption"
 	| "FeralLunge"
 	| "QuantumQuake"
+	| "TitaniumHaymaker"
 	| "WebTrap"
 	| "Unibeam"
 	| "ThunderStorm"
@@ -181,6 +184,24 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			attackInterval = 1.1,
 			range = 6,
 			moveSpeed = 12,
+			critChance = 0.1,
+		},
+	},
+	-- The biggest and slowest of the tanks, with the most HP. His ultimate is a boss killer like
+	-- Claw Mutant's: one huge punch on the enemy with the most HP.
+	SteelMutant = {
+		name = "Steel Mutant",
+		rarity = "Legendary",
+		role = "Tank",
+		attackEffect = "Impact",
+		ultimate = { name = "Titanium Haymaker", kind = "TitaniumHaymaker", power = 15 },
+		color = Color3.fromRGB(150, 165, 190),
+		stats = {
+			maxHp = 1900,
+			attack = 58,
+			attackInterval = 1.5,
+			range = 6,
+			moveSpeed = 9,
 			critChance = 0.1,
 		},
 	},
