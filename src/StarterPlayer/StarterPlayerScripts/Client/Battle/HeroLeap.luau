@@ -33,6 +33,8 @@ export type Options = {
 	onImpact: () -> (),
 	-- When he's back: the hero shows again.
 	onDone: () -> (),
+	-- How long he stays where he landed (STAY_TIME if left out): longer for a flurry of hits.
+	stay: number?,
 }
 
 -- Drop: seconds going up off the screen, and coming down. The fall goes at one speed, so he and
@@ -180,12 +182,13 @@ function HeroLeap.play(effectLayer: Frame, options: Options)
 		options.onImpact()
 	end)
 
-	task.delay(impact + STAY_TIME, function()
+	local stay = options.stay or STAY_TIME
+	task.delay(impact + stay, function()
 		show(picture, options.returnPose)
 		hop(flyer, picture, options.home(), RETURN_TIME, RETURN_HEIGHT)
 	end)
 
-	task.delay(impact + STAY_TIME + RETURN_TIME, function()
+	task.delay(impact + stay + RETURN_TIME, function()
 		flyer:Destroy()
 		options.onDone()
 	end)

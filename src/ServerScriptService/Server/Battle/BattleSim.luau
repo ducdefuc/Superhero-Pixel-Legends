@@ -497,9 +497,33 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	emit(events, { kind = "Energy", id = hero.id, energy = 0 })
 	emit(events, { kind = "Ultimate", id = hero.id })
 
+	-- Front to back, by places in the line, so the client can show the hits in the order they land.
 	local targets = enemiesInReach(battle)
-	local function hit(target: Fighter)
-		dealDamage(battle, hero, target, rollDamage(battle, hero, ultimate.power), false, true, events)
+	table.sort(targets, function(a, b)
+		return a.homeX < b.homeX
+	end)
+	local function hit(target: Fighter, multiplier: number?)
+		dealDamage(battle, hero, target, rollDamage(battle, hero, multiplier or ultimate.power), false, true, events)
+	end
+	-- The targets still standing, front to back.
+	local function standing(): { Fighter }
+		local list = {}
+		for _, enemy in targets do
+			if enemy.alive then
+				table.insert(list, enemy)
+			end
+		end
+		return list
+	end
+	-- Of the targets still standing, the one `better` picks over all others.
+	local function pick(better: (Fighter, Fighter) -> boolean): Fighter?
+		local best: Fighter? = nil
+		for _, enemy in standing() do
+			if best == nil or better(enemy, best) then
+				best = enemy
+			end
+		end
+		return best
 	end
 	local function stun(enemy: Fighter)
 		if not enemy.alive then
@@ -550,7 +574,12 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		for _, enemy in frontEnemies() do
 			hit(enemy)
 		end
-	elseif ultimate.kind == "BoulderCrash" or ultimate.kind == "ShieldCharge" or ultimate.kind == "SeismicSlam" then
+	elseif
+		ultimate.kind == "BoulderCrash"
+		or ultimate.kind == "ShieldCharge"
+		or ultimate.kind == "SeismicSlam"
+		or ultimate.kind == "RootSnare"
+	then
 		-- Each enemy's hit comes before its stun, so the client can show both when the hero lands.
 		for _, enemy in frontEnemies() do
 			hit(enemy)
@@ -572,9 +601,113 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				stun(fighter)
 			end
 		end
-	elseif ultimate.kind == "ThunderStorm" or ultimate.kind == "GemCataclysm" then
+	elseif ultimate.kind == "ThunderStorm" then
+		-- Every enemy on the screen, like Tendril Eruption, front to back, without the stun.
+		local struck = {}
+		for _, fighter in battle.fighters do
+			if fighter.side == "Enemy" and fighter.alive and fighter.x <= BattleConfig.ARENA_WIDTH then
+				table.insert(struck, fighter)
+			end
+		end
+		table.sort(struck, function(a, b)
+			return a.x < b.x
+		end)
+		for _, enemy in struck do
+			hit(enemy)
+		end
+	elseif
+		ultimate.kind == "GemCataclysm"
+		or ultimate.kind == "BoundingFury"
+		or ultimate.kind == "ApeSpirit"
+		or ultimate.kind == "BinaryBeam"
+	then
 		for _, enemy in targets do
 			hit(enemy)
+		end
+	elseif ultimate.kind == "ShockChain" or ultimate.kind == "WebBarrage" then
+		for _, enemy in targets do
+			hit(enemy)
+			stun(enemy)
+		end
+	elseif ultimate.kind == "MachBlitz" then
+		-- One run through the line per pass, hitting whoever is still standing.
+		for _ = 1, ultimate.hits or 1 do
+			for _, enemy in standing() do
+				hit(enemy)
+			end
+		end
+	elseif ultimate.kind == "KatanaCyclone" then
+		for _, enemy in targets do
+			hit(enemy)
+		end
+		if hero.alive and hero.hp < hero.maxHp then
+			hero.hp = math.min(hero.maxHp, hero.hp + math.round(hero.maxHp * (ultimate.heal or 0)))
+			emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = false, x = hero.x })
+		end
+	elseif ultimate.kind == "KineticBurst" then
+		for _, enemy in frontEnemies() do
+			hit(enemy)
+		end
+		for _, fighter in battle.fighters do
+			if fighter ~= hero and fighter.side == "Hero" and fighter.alive then
+				gainEnergy(fighter, ultimate.energy or 0, events)
+			end
+		end
+	elseif ultimate.kind == "ArmShockwave" then
+		-- The front enemy takes the punch, and the shockwave goes on through the rest of the line.
+		for index, enemy in targets do
+			hit(enemy, if index == 1 then ultimate.power else ultimate.splash or 0)
+		end
+	elseif ultimate.kind == "SpearStorm" or ultimate.kind == "UnseenFrenzy" or ultimate.kind == "Reaping" then
+		-- Every hit picks its enemy again, so one that falls hands the rest on to the next.
+		local function better(a: Fighter, b: Fighter): boolean
+			if ultimate.kind == "SpearStorm" then
+				return a.homeX < b.homeX
+			elseif ultimate.kind == "UnseenFrenzy" then
+				return a.hp > b.hp
+			end
+			return a.hp < b.hp
+		end
+		for _ = 1, ultimate.hits or 1 do
+			local target = pick(better)
+			if target == nil then
+				break
+			end
+			hit(target)
+		end
+	elseif ultimate.kind == "Ricochet" or ultimate.kind == "TenRings" then
+		-- Each hit goes to the next enemy standing along the line from the last one hit (by places),
+		-- so one that falls is simply skipped. Ten Rings goes front to back and starts over at the
+		-- front; Ricochet turns around at either end.
+		local lastX = -math.huge
+		local forward = true
+		for _ = 1, ultimate.hits or 1 do
+			local line = standing()
+			if #line == 0 then
+				break
+			end
+			local function nextAlong(ahead: boolean): Fighter?
+				local found: Fighter? = nil
+				for _, enemy in line do
+					local beyond = if ahead then enemy.homeX > lastX else enemy.homeX < lastX
+					if beyond and (found == nil or math.abs(enemy.homeX - lastX) < math.abs(found.homeX - lastX)) then
+						found = enemy
+					end
+				end
+				return found
+			end
+			local target = nextAlong(forward)
+			if target == nil then
+				if ultimate.kind == "TenRings" then
+					target = line[1]
+				else
+					forward = not forward
+					-- With one enemy left it takes every bounce.
+					target = nextAlong(forward) or line[1]
+				end
+			end
+			hit(target)
+			lastX = target.homeX
 		end
 	elseif ultimate.kind == "ThornLash" then
 		-- The enemy furthest back in the line (by places, like frontEnemies), hit before it's stunned.
@@ -588,18 +721,13 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			hit(back)
 			stun(back)
 		end
-	elseif ultimate.kind == "ArrowRain" then
+	elseif ultimate.kind == "ArrowRain" or ultimate.kind == "DaggerVolley" then
 		for _ = 1, ultimate.hits or 1 do
-			local standing = {}
-			for _, enemy in targets do
-				if enemy.alive then
-					table.insert(standing, enemy)
-				end
-			end
-			if #standing == 0 then
+			local line = standing()
+			if #line == 0 then
 				break
 			end
-			hit(standing[battle.rng:NextInteger(1, #standing)])
+			hit(line[battle.rng:NextInteger(1, #line)])
 		end
 	end
 end

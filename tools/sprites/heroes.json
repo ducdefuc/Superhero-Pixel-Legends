@@ -385,6 +385,507 @@
       "ultimateEffectScale": 1.3,
       "displayScale": 1.15,
       "effectHeightScale": 2
+    },
+    "AgentHero": {
+      "source": "src/assets/Fighters/agent_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "orb": 50,
+        "bolt": 15,
+        "burst": 32,
+        "crackle": 12
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "Akoya": {
+      "source": "src/assets/Fighters/akoya.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 15,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "thrust": 48,
+        "thrust2": 51,
+        "thrust3": 26,
+        "finisher": 52,
+        "trail": [
+          16,
+          35
+        ],
+        "burst": 83,
+        "sparks": [
+          84,
+          85,
+          86
+        ]
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "Beasto": {
+      "source": "src/assets/Fighters/beasto.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 13,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "claw": 32,
+        "x": 34,
+        "burst": 15,
+        "splash": 47,
+        "dust": 48
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.1,
+      "effectHeightScale": 2
+    },
+    "ColdSoldier": {
+      "source": "src/assets/Fighters/cold_solider.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "blast": 27,
+        "rings": [
+          28,
+          29,
+          30,
+          31
+        ],
+        "burst": 33,
+        "crackle": 22,
+        "dust": 48,
+        "trail": 37
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "DareDemon": {
+      "source": "src/assets/Fighters/dare_demon.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "radar": [
+          67,
+          52,
+          48,
+          68,
+          69,
+          79,
+          80
+        ],
+        "baton": 58,
+        "slash": [
+          64,
+          51,
+          65
+        ],
+        "star": [
+          73,
+          84
+        ]
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "DeathMonger": {
+      "source": "src/assets/Fighters/death_monger.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "dagger": 77,
+        "spear": 79,
+        "trail": 40,
+        "burst": 38,
+        "ring": 47
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "Deathpool": {
+      "source": "src/assets/Fighters/deathpool.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        3,
+        4
+      ],
+      "attack": 5,
+      "ultimate": 6,
+      "hit": [
+        7,
+        1,
+        2,
+        8
+      ],
+      "death": 9,
+      "effect": 12,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "whirl": [
+          26,
+          48,
+          78,
+          79
+        ],
+        "x": 57,
+        "slash": 49,
+        "slash2": 59,
+        "heal": [
+          66,
+          38,
+          39
+        ],
+        "cross": 67,
+        "ring": [
+          70,
+          43
+        ]
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "GodKiller": {
+      "source": "src/assets/Fighters/god_killer.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectScale": 1.4,
+      "ultimateEffects": {
+        "sword": 112,
+        "star": 13,
+        "ring": 66,
+        "tendril": 57,
+        "smoke": 53
+      },
+      "ultimateEffectScale": 2.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "InvisibleWarrior": {
+      "source": "src/assets/Fighters/invisible-warrior.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 7,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "x": 25,
+        "cut": 23,
+        "cut2": 27,
+        "slashes": [
+          14,
+          20,
+          21
+        ],
+        "finisher": 48,
+        "burst": 33
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "Mpaku": {
+      "source": "src/assets/Fighters/mpaku.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "ape": [
+          33,
+          39
+        ],
+        "wave": 38,
+        "spikes": 37,
+        "dust": 50,
+        "cracks": 40
+      },
+      "ultimateEffectScale": 1.5,
+      "displayScale": 1.05,
+      "effectHeightScale": 2
+    },
+    "PantherHero": {
+      "source": "src/assets/Fighters/panther_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 15,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "ring": 62,
+        "spikyRing": 61,
+        "wave": [
+          35,
+          42
+        ],
+        "burst": 39,
+        "claws": 30,
+        "spark": 55
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "RingHero": {
+      "source": "src/assets/Fighters/ring_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "ring": 26,
+        "burst": 9,
+        "blast": 32,
+        "spark": 57
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "SpeedySilver": {
+      "source": "src/assets/Fighters/speedy_silver.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "runner": 75,
+        "afterimage": 76,
+        "streak": 47,
+        "burst": 49
+      },
+      "ultimateEffectScale": 1.5,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "SpiderHero": {
+      "source": "src/assets/Fighters/spider_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 13,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "shot": 31,
+        "splat": 35,
+        "web": 34,
+        "bigWeb": 29
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "StarHero": {
+      "source": "src/assets/Fighters/star_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        8,
+        17
+      ],
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "beam": [
+          27,
+          28,
+          42,
+          45
+        ],
+        "burst": 36,
+        "star": 33,
+        "rings": [
+          30,
+          31,
+          32
+        ]
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 1
+    },
+    "ThunderHero": {
+      "source": "src/assets/Fighters/thunder_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 7,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "skyBolt": 31,
+        "bolt": 32,
+        "bolt2": 33,
+        "bolt3": 34,
+        "bolt4": 35,
+        "cloud": 52,
+        "burst": 58,
+        "cracks": 44
+      },
+      "ultimateEffectScale": 1.2,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
+    },
+    "Trunk": {
+      "source": "src/assets/Fighters/trunk.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 14,
+      "effectScale": 0.9,
+      "ultimateEffects": {
+        "roots": 60,
+        "root": 37,
+        "root2": 39,
+        "root3": 41,
+        "leaves": [
+          9,
+          25,
+          17,
+          26
+        ],
+        "dust": 46
+      },
+      "ultimateEffectScale": 1.8,
+      "displayScale": 1.0,
+      "effectHeightScale": 2
     }
   },
   "enemies": {

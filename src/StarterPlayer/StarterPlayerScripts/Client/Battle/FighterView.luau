@@ -408,6 +408,16 @@ function FighterView.setHidden(view: FighterView, hidden: boolean)
 	view.body.Visible = not hidden
 end
 
+-- Fades the fighter's picture to `transparency` (1 is invisible) over `duration`, for an ultimate
+-- where the hero vanishes (Unseen Frenzy). Blocks don't fade.
+function FighterView.fade(view: FighterView, transparency: number, duration: number)
+	local sprite = view.sprite
+	if sprite == nil then
+		return
+	end
+	TweenService:Create(sprite, TweenInfo.new(duration), { ImageTransparency = transparency }):Play()
+end
+
 -- The fighter's attack effect image at `scale` times its normal size (1 if left out), or nil for
 -- fighters without one.
 function FighterView.effect(view: FighterView, scale: number?): EffectArt?
@@ -698,7 +708,11 @@ function FighterView.revive(view: FighterView, x: number, hp: number)
 	view.root.ZIndex = rowZIndex(view.info.slot)
 	view.root.Visible = true
 	view.body.Position = UDim2.fromScale(0, 0)
-	if view.sprite == nil then
+	view.body.Visible = true
+	local sprite = view.sprite
+	if sprite then
+		sprite.ImageTransparency = 0
+	else
 		view.body.BackgroundTransparency = 0
 	end
 	local face, outline = view.face, view.outline

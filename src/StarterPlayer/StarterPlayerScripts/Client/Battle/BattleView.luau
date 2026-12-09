@@ -20,6 +20,7 @@ local BattleLayout = require(script.Parent.BattleLayout)
 local BoulderCrash = require(script.Parent.BoulderCrash)
 local CutIn = require(script.Parent.CutIn)
 local Effects = require(script.Parent.Effects)
+local FighterScene = require(script.Parent.FighterScene)
 local FeralLunge = require(script.Parent.FeralLunge)
 local FighterView = require(script.Parent.FighterView)
 local GemCataclysm = require(script.Parent.GemCataclysm)
@@ -36,6 +37,27 @@ local TendrilEruption = require(script.Parent.TendrilEruption)
 local ThornLash = require(script.Parent.ThornLash)
 local TitaniumHaymaker = require(script.Parent.TitaniumHaymaker)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
+
+-- The Fighters' ultimates: each plays its hits itself (see FighterScene).
+local SCENES: { [string]: { play: (FighterScene.Scene) -> () } } = {
+	ShockChain = require(script.Parent.ShockChain),
+	SpearStorm = require(script.Parent.SpearStorm),
+	BoundingFury = require(script.Parent.BoundingFury),
+	ArmShockwave = require(script.Parent.ArmShockwave),
+	Ricochet = require(script.Parent.Ricochet),
+	DaggerVolley = require(script.Parent.DaggerVolley),
+	KatanaCyclone = require(script.Parent.KatanaCyclone),
+	Reaping = require(script.Parent.Reaping),
+	UnseenFrenzy = require(script.Parent.UnseenFrenzy),
+	ApeSpirit = require(script.Parent.ApeSpirit),
+	KineticBurst = require(script.Parent.KineticBurst),
+	TenRings = require(script.Parent.TenRings),
+	MachBlitz = require(script.Parent.MachBlitz),
+	WebBarrage = require(script.Parent.WebBarrage),
+	BinaryBeam = require(script.Parent.BinaryBeam),
+	ThunderStorm = require(script.Parent.ThunderStorm),
+	RootSnare = require(script.Parent.RootSnare),
+}
 
 type BattleEvent = BattleTypes.BattleEvent
 type FighterInfo = BattleTypes.FighterInfo
@@ -57,12 +79,18 @@ type LeapKind =
 	| "GemCataclysm"
 	| "SeismicSlam"
 	| "ThornLash"
--- One of those ultimates, until it plays.
+	| "Scene"
+-- One of those ultimates, until it plays. A Fighter's ultimate (kind "Scene", sceneKind its
+-- ultimate) also keeps each hit's target in hitTargets (a target can take several hits) and the
+-- hero's own heal in heals, which shows when the scene says so.
 type Leap = {
 	hero: FighterView,
 	kind: LeapKind,
+	sceneKind: string?,
 	targets: { FighterView },
 	hits: { () -> () },
+	hitTargets: { FighterView },
+	heals: { () -> () },
 }
 
 -- Seconds at 1x speed; faster speeds shorten them.
@@ -100,6 +128,9 @@ local THORN_FIST = Vector2.new(1.55, 0.5)
 -- Reactor Barrier: the reactor in his chest, in his heights up from his feet.
 local REACTOR_HEIGHT = 0.6
 local BEAM_TIME = 0.22
+-- A Fighter's ultimate (FighterScene) has this long to land its hits; whatever it hasn't landed by
+-- then lands anyway, and the hero shows again.
+local SCENE_TIMEOUT = 3
 -- Arrow Rain's arrows fall from above the screen, spread out over ARROW_SPREAD_TIME.
 local ARROW_SCALE = 1.5
 local ARROW_FALL_TIME = 0.3
@@ -134,6 +165,22 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	ReactorBarrier = "VWOOM!",
 	SeismicSlam = "KRUNCH!",
 	ThornLash = "THWAKK!",
+	ShockChain = "ZZZRAK!",
+	SpearStorm = "SHHK-SHHK!",
+	BoundingFury = "RRRAWR!",
+	ArmShockwave = "KRAKOOM!",
+	Ricochet = "WHAP-WHAP!",
+	DaggerVolley = "SHINK!",
+	KatanaCyclone = "SLICE 'N' DICE!",
+	Reaping = "SHHHNK!",
+	UnseenFrenzy = "SLASH-SLASH!",
+	ApeSpirit = "ROOOAR!",
+	KineticBurst = "VRRRMM!",
+	TenRings = "FWOOSH!",
+	MachBlitz = "ZWOOOSH!",
+	WebBarrage = "THWIP-THWIP!",
+	BinaryBeam = "FZZZAAAM!",
+	RootSnare = "KRRRAK!",
 	Unibeam = "ZZZAP!",
 	WebTrap = "THWIP!",
 	ShieldWall = "CLANG!",
@@ -616,7 +663,10 @@ function BattleView.start()
 			if leap and leap.hero == attacker then
 				-- Shows when the hero lands. Until then the target counts it as incoming, so if the
 				-- hit kills it, it falls when he lands.
-				table.insert(leap.targets, target)
+				if not table.find(leap.targets, target) then
+					table.insert(leap.targets, target)
+				end
+				table.insert(leap.hitTargets, target)
 				target.incoming += 1
 				table.insert(leap.hits, function()
 					target.incoming -= 1
@@ -754,6 +804,23 @@ function BattleView.start()
 			return
 		end
 		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
+		if SCENES[kind] and hero.art ~= nil then
+			-- Its hits show as its scene plays (playScene), once the batch is done.
+			FighterView.ultimatePose(hero, ULTIMATE_POSE_TIME)
+			if kind == "WebBarrage" then
+				webArt = FighterView.ultimatePieces(hero).web
+			end
+			pendingLeap = {
+				hero = hero,
+				kind = "Scene",
+				sceneKind = kind,
+				targets = {},
+				hits = {},
+				hitTargets = {},
+				heals = {},
+			}
+			return
+		end
 		local inPlace = kind == "TendrilEruption"
 			or kind == "QuantumQuake"
 			or kind == "GemCataclysm"
@@ -796,7 +863,7 @@ function BattleView.start()
 			) and hero.art ~= nil
 		then
 			-- The impact comes when he lands (or his tendrils or shockwave reach the enemies).
-			pendingLeap = { hero = hero, kind = kind :: LeapKind, targets = {}, hits = {} }
+			pendingLeap = { hero = hero, kind = kind :: LeapKind, targets = {}, hits = {}, hitTargets = {}, heals = {} }
 			return
 		elseif kind == "Unibeam" then
 			-- The impact comes when the beam lands.
@@ -810,10 +877,142 @@ function BattleView.start()
 	-- marks. Rage Smash and Boulder Crash land in the middle of them; Shield Charge runs into the
 	-- front one; Feral Lunge jumps at the one it hits. Tendril Eruption stays home and sends his
 	-- tendrils instead, and Quantum Quake his shockwave.
+	-- A fighter as a FighterScene spot, where it stands now.
+	local function spotOf(view: FighterView): FighterScene.Spot
+		return {
+			center = FighterView.center(view),
+			feet = FighterView.feet(view),
+			width = view.root.Size.X.Scale,
+			height = view.height,
+		}
+	end
+
+	-- Plays a Fighter's ultimate: hands its hits to its scene module, which lands each when its
+	-- animation gets there (with the target's stun, if the ultimate stuns).
+	local function playScene(leap: Leap)
+		local hero = leap.hero
+		local module = SCENES[leap.sceneKind or ""]
+		local impacted = false
+		local function impact(focus: UDim2)
+			if impacted or fighters[hero.info.id] ~= hero then
+				return
+			end
+			impacted = true
+			ultimateImpact(hero, focus)
+		end
+		local healed = false
+		local function heal()
+			if healed then
+				return
+			end
+			healed = true
+			for _, showHeal in leap.heals do
+				showHeal()
+			end
+		end
+		local idle = FighterView.poseImage(hero, "Idle")
+		local attack = FighterView.poseImage(hero, "Attack")
+		local ultimatePose = FighterView.poseImage(hero, "Ultimate")
+		if module == nil or #leap.hits == 0 or idle == nil or attack == nil or ultimatePose == nil then
+			for _, landHit in leap.hits do
+				landHit()
+			end
+			heal()
+			impact(sideCenter("Enemy"))
+			return
+		end
+		local targets: { FighterView } = {}
+		local spots: { FighterScene.Spot } = {}
+		local hits: { FighterScene.Hit } = {}
+		for index, landHit in leap.hits do
+			local view = leap.hitTargets[index]
+			local number = table.find(targets, view)
+			if number == nil then
+				table.insert(targets, view)
+				table.insert(spots, spotOf(view))
+				number = #targets
+			end
+			local landed = false
+			table.insert(hits, {
+				spot = spots[number],
+				target = number,
+				land = function()
+					if landed then
+						return
+					end
+					landed = true
+					landHit()
+					local id = view.info.id
+					if stunsOnLanding[id] then
+						stunsOnLanding[id] = nil
+						if fighters[id] == view then
+							FighterView.setStunned(view, true, webArt)
+						end
+					end
+				end,
+			})
+		end
+		local allies = {}
+		for _, view in fighters do
+			if view ~= hero and view.info.side == "Hero" and view.alive then
+				table.insert(allies, spotOf(view))
+			end
+		end
+		local scene: FighterScene.Scene = {
+			effectLayer = effectLayer,
+			groundLayer = groundLayer,
+			pieces = FighterView.ultimatePieces(hero),
+			color = hero.color,
+			hero = spotOf(hero),
+			heroFront = FighterView.front(hero),
+			onHero = function(at: Vector2): UDim2
+				local feet = FighterView.feet(hero)
+				return UDim2.fromScale(feet.X.Scale + hero.root.Size.X.Scale * at.X, feet.Y.Scale - hero.height * at.Y)
+			end,
+			poses = { idle = idle, attack = attack, ultimate = ultimatePose },
+			hits = hits,
+			targets = spots,
+			allies = allies,
+			home = function(): UDim2
+				return FighterView.feet(hero)
+			end,
+			setHidden = function(hidden: boolean)
+				FighterView.setHidden(hero, hidden)
+			end,
+			fade = function(transparency: number, duration: number)
+				FighterView.fade(hero, transparency, duration)
+			end,
+			holdPose = function(seconds: number)
+				FighterView.ultimatePose(hero, seconds)
+			end,
+			heal = heal,
+			impact = impact,
+		}
+		local ok, problem = pcall(module.play, scene)
+		if not ok then
+			warn(`{leap.sceneKind} failed: {problem}`)
+		end
+		task.delay(if ok then SCENE_TIMEOUT else 0, function()
+			for _, hit in hits do
+				hit.land()
+			end
+			heal()
+			impact(sideCenter("Enemy"))
+			if fighters[hero.info.id] == hero and hero.alive then
+				FighterView.setHidden(hero, false)
+				FighterView.fade(hero, 0, 0.1)
+			end
+		end)
+	end
+
 	local function playPendingLeap()
 		local leap = pendingLeap
 		pendingLeap = nil
 		if leap == nil then
+			return
+		end
+		if leap.kind == "Scene" then
+			playScene(leap)
 			return
 		end
 		local hero = leap.hero
@@ -1079,7 +1278,16 @@ function BattleView.start()
 		elseif event.kind == "Death" then
 			onDeath(event.id)
 		elseif event.kind == "Heal" then
-			onHeal(event.id, event.hp, event.revived, event.x)
+			local leap = pendingLeap
+			if leap and leap.kind == "Scene" and leap.hero.info.id == event.id and not event.revived then
+				-- The hero's own heal from his ultimate (Katana Cyclone) shows when his scene says.
+				local id, hp, x = event.id, event.hp, event.x
+				table.insert(leap.heals, function()
+					onHeal(id, hp, false, x)
+				end)
+			else
+				onHeal(event.id, event.hp, event.revived, event.x)
+			end
 		elseif event.kind == "Energy" then
 			BattleHud.setHeroEnergy(hud, event.id, event.energy)
 		elseif event.kind == "UltimateStart" then

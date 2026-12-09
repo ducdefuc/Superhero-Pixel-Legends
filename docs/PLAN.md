@@ -199,6 +199,23 @@ sheet, lines every frame up by the feet and writes the images and the Luau modul
 | Giant Buster | Tank | Melee punch, orange burst on the target | Reactor Barrier: his chest reactor flares and an energy dome covers every hero, who take half damage for 5 seconds |
 | Stone Giant | Tank | Ranged: shoots a blue bolt from his blaster | Seismic Slam: leaps onto the enemies at the front and slams the ground, an energy pillar erupting, stunning them |
 | Trunk King | Tank | Melee, brown crescent slash on the target | Thorn Lash: his vine arm lashes across the screen at the enemy at the back of the line, stunning it |
+| Agent Hero | Fighter | Melee | Shock Chain: an electric orb jolts the front enemy and bolts jump down the line, stunning every enemy |
+| Akoya | Fighter | Melee | Spear Storm: charges in and thrusts her spear six times, always at the enemy at the front |
+| Beasto | Fighter | Melee | Bounding Fury: bounds from enemy to enemy, clawing each one |
+| Cold Soldier | Fighter | Melee | Iron Arm Shockwave: charges in, punches the front enemy hard and a blast rolls on through the rest |
+| Dare Demon | Fighter | Melee | Billy Club Ricochet: his radar pulses, then his club bounces back and forth along the line six times |
+| Death Monger | Fighter | Melee | Vibranium Volley: throws eight daggers and spears at random enemies |
+| Deathpool | Fighter | Melee | Katana Cyclone: jumps into the middle of the enemies and spins with his katanas, then heals himself |
+| God Killer | Fighter | Melee | Necrosword Reaping: four shadow swords drop, each on the enemy with the least HP |
+| Invisible Warrior | Fighter | Melee | Unseen Frenzy: fades away and slashes the enemy with the most HP five times |
+| Mpaku | Fighter | Melee | Great Ape Spirit: a giant ape spirit rises over him and pounds every enemy |
+| Panther Hero | Fighter | Melee | Kinetic Burst: soaks up energy, then blasts the enemies at the front with it; the other heroes get energy |
+| Ring Hero | Fighter | Melee | Ten Rings: throws ten rings, front to back along the line and round again |
+| Speedy Silver | Fighter | Melee | Mach Blitz: vanishes and streaks through every enemy three times |
+| Spider Hero | Fighter | Melee | Web Barrage: webs every enemy, who stay stuck in their webs |
+| Star Hero | Fighter | Ranged | Binary Beam: a beam from her fist through the whole line |
+| Thunder Hero | Fighter | Melee | Thunder Storm: a storm cloud gathers and lightning strikes every enemy on the screen |
+| Trunk | Fighter | Melee | Root Snare: roots burst out of the ground under the enemies at the front, stunning them |
 
 - The team is the four redrawn Tanks. Rock Hero took the old Shield Hero block's slot, the redrawn
   Shield Hero the Spider Hero block's, and Symbiote Vigilante the Iron Hero block's, the last of the
@@ -242,7 +259,7 @@ Each step ends with something you can play in Studio.
 | 3 | Saving: gems, XP scrolls, player level, best wave, heroes, team | Progress survives leaving and rejoining | Done, tested in Studio 2026-12-08 |
 | 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team tested with step 5) |
 | 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Done, tested in Studio 2026-12-09 |
-| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), Steel Mutant, then Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (2026-12-09): every Tank is in |
+| 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), Steel Mutant, then Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (2026-12-09): every Tank is in; then all 17 Fighters (2026-12-09) |
 | 7 | Content: 12+ heroes, 2 districts, enemy sets, balance pass | A new player can play for an hour without running out of things to do | Not started |
 | 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
 | 9 | First release: the birthday version | The player can join the private game and play | Not started |
@@ -653,6 +670,65 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   (1,645 damage) and Seismic Slam's landing (598 damage, eruption and rings). No script errors. The
   only image that didn't load is Rock Hero's `rocks` piece from an earlier upload
   (`rbxassetid://135456268504291`), which needs uploading again.
+
+### The Fighters (part of step 6, 2026-12-09)
+
+- **All 17 sheets in `src/assets/Fighters/` are in:** Agent Hero, Akoya, Beasto, Cold Soldier
+  (`cold_solider.png`), Dare Demon, Death Monger, Deathpool, God Killer, Invisible Warrior
+  (`invisible-warrior.png`), Mpaku, Panther Hero, Ring Hero, Speedy Silver, Spider Hero, Star Hero,
+  Thunder Hero and Trunk. Each has its idle, attack, ultimate, hit and death poses and a card and
+  icon, like the tanks. Stats and rarities are placeholders, and none is in a starting team.
+- **Effects picked here** (no marks on the sheets); the part numbers are in `tools/sprites/heroes.json`.
+  Hit effects are drawn twice as tall (`effectHeightScale` 2) except Star Hero's, which is a shot.
+  God Killer's, Trunk's, Speedy Silver's and Mpaku's pieces were drawn small on their sheets and are
+  scaled up.
+
+  | Hero | Rarity | Ultimate | Rule |
+  |---|---|---|---|
+  | Agent Hero | Rare | Shock Chain | 2.5x to every enemy, stunned 1.5 s |
+  | Akoya | Epic | Spear Storm | 6 hits of 2.2x, each on the enemy at the front |
+  | Beasto | Epic | Bounding Fury | 3.5x to every enemy |
+  | Cold Soldier | Rare | Iron Arm Shockwave | 7x to the front enemy, 2x to the rest |
+  | Dare Demon | Rare | Billy Club Ricochet | 6 hits of 2x, bouncing back and forth along the line |
+  | Death Monger | Legendary | Vibranium Volley | 8 hits of 2x on random enemies (Arrow Rain's rule) |
+  | Deathpool | Legendary | Katana Cyclone | 3x to every enemy, then heals 30% of his HP |
+  | God Killer | Legendary | Necrosword Reaping | 4 hits of 4x, each on the enemy with the least HP |
+  | Invisible Warrior | Epic | Unseen Frenzy | 5 hits of 3x, each on the enemy with the most HP |
+  | Mpaku | Epic | Great Ape Spirit | 4x to every enemy |
+  | Panther Hero | Legendary | Kinetic Burst | 4.5x to the enemies at the front; the other heroes get 20 energy |
+  | Ring Hero | Rare | Ten Rings | 10 hits of 1.3x, front to back and round again |
+  | Speedy Silver | Legendary | Mach Blitz | 1.6x to every enemy, 3 times |
+  | Spider Hero | Rare | Web Barrage | 1.5x to every enemy, stunned 2.5 s in webs |
+  | Star Hero | Epic | Binary Beam | 4x to every enemy (she is ranged) |
+  | Thunder Hero | Legendary | Thunder Storm | 4x to every enemy on the screen |
+  | Trunk | Rare | Root Snare | 3x to the enemies at the front, stunned 2.5 s (Boulder Crash's rule) |
+
+- **Thunder Storm now hits every enemy on the screen**, not just the ones already fighting, so it
+  joins Tendril Eruption and Quantum Quake as the ultimates that reach enemies still walking in.
+- **Code:** each Fighter's ultimate is a scene module in `Client/Battle/` (`ShockChain`,
+  `SpearStorm`, ...) built on `FighterScene`. `BattleView` holds the ultimate's hits (and Deathpool's
+  heal) and hands them to the scene, which lands each one when its animation gets there; anything
+  it hasn't landed after 3 seconds lands anyway, so a broken scene can't hold up a battle.
+  Multi-hit ultimates re-pick their target on every hit on the server, so a target that falls is
+  skipped. `FighterView.fade` fades a hero out (Unseen Frenzy), and a revived hero is fully visible
+  again.
+- **Summon odds shift:** these are the first Rare heroes, so the Rare chance (80%) now goes to them
+  instead of passing on to the other rarities. Most summons will now give a Fighter.
+- **No balance runs** (owner's rule). Each Fighter in a team with Giant Buster, Angry Hero and Rock
+  Hero (level 1, AUTO) reached waves 22 to 24 in a server test with no defeats, and every ultimate
+  went off 10 or 11 times. A check of every ultimate hit found no target-choice mistakes: Spear
+  Storm always on the front enemy, Unseen Frenzy on the most HP, Reaping on the least, Iron Arm's
+  splash smaller than its punch. Deathpool healed himself, Panther Hero gave energy, and Shock Chain,
+  Web Barrage and Root Snare stunned.
+- **Tested in Studio** on the test data store (`HeroTest_20261209`), with the test team set in
+  Studio's copy of `BattleService` only (both undone after): every Fighter's images and card load,
+  each of the 17 ultimates was caught mid-animation on the screen, the Heroes menu counts 28 heroes,
+  and the longest description (Kinetic Burst) fits on two lines. No script errors from this work.
+  Rock Hero's `rocks` piece (`rbxassetid://135456268504291`) still doesn't load and needs
+  uploading again.
+- **Owner's sheet changes, left out:** `Tanks/stone_giant.png` was replaced with a new design (a
+  rock giant with a club) and `Range/storm_mutant.png` changed. The game still uses Stone Giant's
+  old cut and uploads; he needs cutting again from the new sheet, with new effect picks.
 
 ### Step 3 results (2026-12-08)
 

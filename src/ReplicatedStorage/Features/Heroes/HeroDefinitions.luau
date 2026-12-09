@@ -4,8 +4,8 @@
 --
 -- Heroes are being redrawn one class at a time (src/assets/<class>/). Rock Hero replaced the old
 -- Shield Hero block, the redrawn Shield Hero the Spider Hero block, and Symbiote Vigilante the Iron
--- Hero block, the last of the placeholder heroes. Every Tank sheet is in now. Players get heroes
--- from summons (a new player's first team is the best four of their free recruits).
+-- Hero block, the last of the placeholder heroes. Every Tank and Fighter sheet is in now. Players get
+-- heroes from summons (a new player's first team is the best four of their free recruits).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,8 +19,8 @@ export type Role = "Tank" | "Fighter" | "Range" | "Support"
 -- lands when it arrives; "Impact" bursts on the target when the hit lands.
 export type AttackEffect = "Projectile" | "Impact"
 
--- What an ultimate does when it hits (BattleSim carries it out). ShieldWall, WebTrap, Unibeam,
--- ThunderStorm and ArrowRain have no hero right now; they stay for new heroes to use.
+-- What an ultimate does when it hits (BattleSim carries it out). ShieldWall, WebTrap, Unibeam
+-- and ArrowRain have no hero right now; they stay for new heroes to use.
 -- ShieldWall: the whole team takes damageTaken times the damage for seconds.
 -- ReactorBarrier: the same as ShieldWall (the client shows the hero's reactor flaring and an energy
 -- dome popping up over every hero).
@@ -43,14 +43,32 @@ export type AttackEffect = "Projectile" | "Impact"
 -- QuantumQuake: no damage; every enemy on the screen, even ones still walking in, is stunned for
 -- seconds (the client shows the hero growing giant and stomping, and a shockwave rolling along the
 -- ground through every enemy).
--- ThunderStorm: hits every enemy.
+-- ThunderStorm: hits every enemy on the screen, even ones still walking in (the client shows a
+-- storm cloud rolling over them and lightning striking each).
 -- GemCataclysm: the same as ThunderStorm (the client shows six gems lighting up around the hero's
 -- raised fist, then a rainbow blast over the enemies).
 -- ThornLash: one big hit on the enemy furthest back in the line, and it's stunned for seconds (the
 -- client shows the hero's arm lashing out across the screen to it).
 -- ArrowRain: hits random enemies, hits times.
+-- The Fighters' ultimates. Each lists its enemies front to back, and the client shows its hits
+-- one by one as its animation reaches them (see Client/Battle/FighterScene):
+-- ShockChain: hits every enemy, and they're stunned for seconds (lightning jumping along the line).
+-- WebBarrage: the same as ShockChain (web shots, and each enemy is stuck under a web).
+-- SpearStorm: hits times on the enemy at the front; if it falls, the rest go to the next one.
+-- UnseenFrenzy: the same on the enemy with the most HP.
+-- Reaping: hits times, each on the enemy with the least HP left at that moment.
+-- BoundingFury, ApeSpirit and BinaryBeam: hit every enemy (the same as GemCataclysm).
+-- MachBlitz: hits every enemy, hits times over (one run through the line each time).
+-- KatanaCyclone: hits every enemy, then the hero gets heal times his max HP back.
+-- KineticBurst: hits every enemy within reach of the front enemy, and every other living hero gets
+-- energy.
+-- ArmShockwave: hits the front enemy, and every enemy behind it for splash times attack.
+-- Ricochet: hits times, along the line front to back and back again.
+-- TenRings: hits times, at each enemy in turn front to back, then from the front again.
+-- DaggerVolley: the same as ArrowRain.
+-- RootSnare: the same as BoulderCrash.
 -- Ultimates only touch enemies that have walked to their place in the line (see BattleConfig),
--- except TendrilEruption and QuantumQuake.
+-- except TendrilEruption, QuantumQuake and ThunderStorm.
 export type UltimateKind =
 	"ShieldWall"
 	| "RageSmash"
@@ -64,6 +82,22 @@ export type UltimateKind =
 	| "ReactorBarrier"
 	| "SeismicSlam"
 	| "ThornLash"
+	| "ShockChain"
+	| "SpearStorm"
+	| "BoundingFury"
+	| "ArmShockwave"
+	| "Ricochet"
+	| "DaggerVolley"
+	| "KatanaCyclone"
+	| "Reaping"
+	| "UnseenFrenzy"
+	| "ApeSpirit"
+	| "KineticBurst"
+	| "TenRings"
+	| "MachBlitz"
+	| "WebBarrage"
+	| "BinaryBeam"
+	| "RootSnare"
 	| "WebTrap"
 	| "Unibeam"
 	| "ThunderStorm"
@@ -78,6 +112,12 @@ export type Ultimate = {
 	damageTaken: number?,
 	reach: number?,
 	hits: number?,
+	-- KatanaCyclone: the share of his max HP the hero gets back.
+	heal: number?,
+	-- KineticBurst: energy every other living hero gets.
+	energy: number?,
+	-- ArmShockwave: damage to the enemies behind the front one, as a multiple of attack.
+	splash: number?,
 }
 
 export type HeroDefinition = {
@@ -286,6 +326,305 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 9,
+			critChance = 0.1,
+		},
+	},
+	-- Quick with her batons. Her ultimate is crowd control for the whole line: it hurts every enemy a
+	-- little and stuns them all.
+	AgentHero = {
+		name = "Agent Hero",
+		rarity = "Rare",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Shock Chain", kind = "ShockChain", power = 2.5, seconds = 1.5 },
+		color = Color3.fromRGB(40, 170, 255),
+		stats = {
+			maxHp = 1000,
+			attack = 60,
+			attackInterval = 0.9,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	-- Her ultimate is a flurry on the enemy at the front: six spear thrusts, moving on to the next
+	-- enemy if that one falls.
+	Akoya = {
+		name = "Akoya",
+		rarity = "Epic",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Spear Storm", kind = "SpearStorm", power = 2.2, hits = 6 },
+		color = Color3.fromRGB(240, 190, 60),
+		stats = {
+			maxHp = 1100,
+			attack = 70,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	-- The toughest Fighter. His ultimate claws every enemy in the line, bounding from one to the next.
+	Beasto = {
+		name = "Beasto",
+		rarity = "Epic",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Bounding Fury", kind = "BoundingFury", power = 3.5 },
+		color = Color3.fromRGB(40, 90, 230),
+		stats = {
+			maxHp = 1250,
+			attack = 70,
+			attackInterval = 1.1,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	-- His ultimate is one huge punch on the enemy at the front, and its shockwave hurts every enemy
+	-- behind it for less.
+	ColdSoldier = {
+		name = "Cold Soldier",
+		rarity = "Rare",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Iron Arm Shockwave", kind = "ArmShockwave", power = 7, splash = 2 },
+		color = Color3.fromRGB(170, 190, 210),
+		stats = {
+			maxHp = 1100,
+			attack = 62,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 11,
+			critChance = 0.15,
+		},
+	},
+	-- His ultimate throws his baton, which bounces back and forth along the enemies' line.
+	DareDemon = {
+		name = "Dare Demon",
+		rarity = "Rare",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Billy Club Ricochet", kind = "Ricochet", power = 2, hits = 6 },
+		color = Color3.fromRGB(200, 20, 40),
+		stats = {
+			maxHp = 1000,
+			attack = 60,
+			attackInterval = 0.9,
+			range = 6,
+			moveSpeed = 13,
+			critChance = 0.15,
+		},
+	},
+	-- His ultimate throws eight blades at random enemies.
+	DeathMonger = {
+		name = "Death Monger",
+		rarity = "Legendary",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Vibranium Volley", kind = "DaggerVolley", power = 2, hits = 8 },
+		color = Color3.fromRGB(240, 180, 40),
+		stats = {
+			maxHp = 1200,
+			attack = 78,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.2,
+		},
+	},
+	-- His ultimate spins through every enemy in the line, and then he heals himself: the only
+	-- ultimate that heals.
+	Deathpool = {
+		name = "Deathpool",
+		rarity = "Legendary",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Katana Cyclone", kind = "KatanaCyclone", power = 3, heal = 0.3 },
+		color = Color3.fromRGB(210, 30, 40),
+		stats = {
+			maxHp = 1250,
+			attack = 76,
+			attackInterval = 0.95,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.2,
+		},
+	},
+	-- Hits hardest of the Fighters. His ultimate finishes enemies off: four swords, each on the enemy
+	-- with the least HP left.
+	GodKiller = {
+		name = "God Killer",
+		rarity = "Legendary",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Necrosword Reaping", kind = "Reaping", power = 4, hits = 4 },
+		color = Color3.fromRGB(130, 90, 180),
+		stats = {
+			maxHp = 1150,
+			attack = 84,
+			attackInterval = 1.1,
+			range = 6,
+			moveSpeed = 11,
+			critChance = 0.2,
+		},
+	},
+	-- His ultimate goes for the enemy with the most HP: five slashes on it, out of nowhere, while he
+	-- fades out of sight.
+	InvisibleWarrior = {
+		name = "Invisible Warrior",
+		rarity = "Epic",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Unseen Frenzy", kind = "UnseenFrenzy", power = 3, hits = 5 },
+		color = Color3.fromRGB(220, 60, 40),
+		stats = {
+			maxHp = 1200,
+			attack = 74,
+			attackInterval = 1.1,
+			range = 6,
+			moveSpeed = 11,
+			critChance = 0.15,
+		},
+	},
+	-- Slow and heavy. His ultimate hits every enemy in the line.
+	Mpaku = {
+		name = "Mpaku",
+		rarity = "Epic",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Great Ape Spirit", kind = "ApeSpirit", power = 4 },
+		color = Color3.fromRGB(150, 190, 230),
+		stats = {
+			maxHp = 1250,
+			attack = 72,
+			attackInterval = 1.2,
+			range = 6,
+			moveSpeed = 10,
+			critChance = 0.1,
+		},
+	},
+	-- His ultimate hits the enemies at the front and gives every other hero some energy, so their
+	-- ultimates come sooner.
+	PantherHero = {
+		name = "Panther Hero",
+		rarity = "Legendary",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Kinetic Burst", kind = "KineticBurst", power = 4.5, reach = 20, energy = 20 },
+		color = Color3.fromRGB(150, 70, 255),
+		stats = {
+			maxHp = 1250,
+			attack = 78,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 13,
+			critChance = 0.2,
+		},
+	},
+	-- His ultimate fires ten rings, one at each enemy in turn from the front.
+	RingHero = {
+		name = "Ring Hero",
+		rarity = "Rare",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Ten Rings", kind = "TenRings", power = 1.3, hits = 10 },
+		color = Color3.fromRGB(255, 150, 30),
+		stats = {
+			maxHp = 1000,
+			attack = 64,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	-- The fastest hero: weak hits, but many of them. His ultimate runs through the whole line three
+	-- times, hitting every enemy each time.
+	SpeedySilver = {
+		name = "Speedy Silver",
+		rarity = "Legendary",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Mach Blitz", kind = "MachBlitz", power = 1.6, hits = 3 },
+		color = Color3.fromRGB(60, 170, 255),
+		stats = {
+			maxHp = 1100,
+			attack = 60,
+			attackInterval = 0.7,
+			range = 6,
+			moveSpeed = 16,
+			critChance = 0.2,
+		},
+	},
+	-- His ultimate webs every enemy: a little damage, and they're stuck for longer than any other
+	-- stun.
+	SpiderHero = {
+		name = "Spider Hero",
+		rarity = "Rare",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Web Barrage", kind = "WebBarrage", power = 1.5, seconds = 2.5 },
+		color = Color3.fromRGB(230, 40, 50),
+		stats = {
+			maxHp = 950,
+			attack = 58,
+			attackInterval = 0.9,
+			range = 6,
+			moveSpeed = 13,
+			critChance = 0.15,
+		},
+	},
+	-- The Fighter who shoots: photon blasts from her place. Her ultimate is a beam through every enemy
+	-- in the line.
+	StarHero = {
+		name = "Star Hero",
+		rarity = "Epic",
+		role = "Fighter",
+		attackEffect = "Projectile",
+		ultimate = { name = "Binary Beam", kind = "BinaryBeam", power = 4 },
+		color = Color3.fromRGB(255, 200, 40),
+		stats = {
+			maxHp = 1050,
+			attack = 70,
+			attackInterval = 1,
+			range = 30,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	-- The strongest Fighter. His storm strikes every enemy on the screen, even ones still walking in.
+	ThunderHero = {
+		name = "Thunder Hero",
+		rarity = "Legendary",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Thunder Storm", kind = "ThunderStorm", power = 4 },
+		color = Color3.fromRGB(70, 150, 255),
+		stats = {
+			maxHp = 1400,
+			attack = 82,
+			attackInterval = 1.2,
+			range = 6,
+			moveSpeed = 11,
+			critChance = 0.15,
+		},
+	},
+	-- His ultimate holds the enemies at the front in roots.
+	Trunk = {
+		name = "Trunk",
+		rarity = "Rare",
+		role = "Fighter",
+		attackEffect = "Impact",
+		ultimate = { name = "Root Snare", kind = "RootSnare", power = 3, reach = 20, seconds = 2.5 },
+		color = Color3.fromRGB(130, 160, 60),
+		stats = {
+			maxHp = 1150,
+			attack = 58,
+			attackInterval = 1.1,
+			range = 6,
+			moveSpeed = 10,
 			critChance = 0.1,
 		},
 	},
