@@ -10,6 +10,48 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 -- the pixel grid.
 local CARD_BAR_HEIGHT = (SpriteSheets.canvasPixels // 6) / SpriteSheets.canvasPixels
 
+export type HudLayout = {
+	viewH: number,
+	topY: number,
+	-- Top bar (Level/XP, Wave, Controls, BossBar, Gems)
+	levelX: number,
+	levelW: number,
+	levelH: number,
+	waveCenterX: number,
+	waveW: number,
+	waveH: number,
+	controlsCenterX: number,
+	controlsY: number,
+	controlsW: number,
+	controlsH: number,
+	bossCenterX: number,
+	bossY: number,
+	bossW: number,
+	bossH: number,
+	gemsRightX: number,
+	gemsW: number,
+	gemsH: number,
+	levelPopupX: number,
+	gemsPopupX: number,
+	-- Left navigation rail (PLAY, HEROES)
+	railX: number,
+	railY: number,
+	tileW: number,
+	tileH: number,
+	tileGap: number,
+	-- Bottom row (4 Hero Cards + Summon orb)
+	cardsLeftX: number,
+	cardW: number,
+	cardH: number,
+	cardGap: number,
+	summonCenterX: number,
+	summonW: number,
+	summonH: number,
+	-- Paused banner
+	pausedW: number,
+	pausedH: number,
+}
+
 local BattleLayout = {
 	-- The canvas is 16:9, so a width w is as long as a height w * ASPECT.
 	ASPECT = 16 / 9,
@@ -32,6 +74,123 @@ function BattleLayout.resampleMode(): Enum.ResamplerMode
 	local screen = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 	local canvas = math.min(screen.Y, screen.X / BattleLayout.ASPECT)
 	return if canvas >= SpriteSheets.canvasPixels then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
+end
+
+-- Computes a responsive, height-proportional HUD layout inside the full DeviceSafeInsets viewport:
+-- - Left rail (PLAY, HEROES) pins to the left safe edge below Roblox's topbar icon.
+-- - Gems and Summon pin to the right safe edge.
+-- - Level/XP sits immediately right of Roblox's topbar pill (compact on PC, shifted right on mobile).
+-- - Wave, Controls, and BossBar stay dead-center whenever they fit (PC), and nudge right only as
+--   much as needed to stay clear of Level/XP on narrower mobile viewports.
+function BattleLayout.adaptiveHudLayout(
+	viewW: number,
+	viewH: number,
+	topbarRightPx: number,
+	topbarBottomPx: number
+): HudLayout
+	local w = math.max(viewW, 320)
+	local h = math.max(viewH, 180)
+	local pad = math.max(6, math.round(h * 0.015))
+	local gap = math.max(6, math.round(h * 0.014))
+	local topY = math.max(4, math.round(h * 0.014))
+
+	-- Left navigation rail pinned to the left safe edge
+	local tileW = math.round(h * 0.118)
+	local tileH = math.round(h * 0.128)
+	local tileGap = math.max(6, math.round(h * 0.014))
+	local railY = math.max(math.round(h * 0.125), math.round(topbarBottomPx) + math.max(6, math.round(h * 0.016)))
+
+	-- Top bar elements sized proportional to screen height so they never stretch on wide screens
+	local levelW = math.round(h * 0.345)
+	local levelH = math.round(h * 0.072)
+	local waveW = math.round(h * 0.515)
+	local waveH = math.round(h * 0.118)
+	local gemsW = math.round(h * 0.295)
+	local gemsH = math.round(h * 0.072)
+
+	local fallbackTopbar = math.round(h * 0.175)
+	local leftStart = math.max(pad, (if topbarRightPx > 0 then math.round(topbarRightPx) else fallbackTopbar) + gap)
+	local rightEnd = w - pad
+	local avail = math.max(120, rightEnd - leftStart)
+	local totalDesired = levelW + waveW + gemsW
+	if totalDesired + gap * 2 > avail then
+		local shrink = math.max(0.45, (avail - gap * 2) / totalDesired)
+		levelW = math.round(levelW * shrink)
+		waveW = math.round(waveW * shrink)
+		gemsW = math.round(gemsW * shrink)
+	end
+
+	local levelX = leftStart
+	local gemsRightX = rightEnd
+	local gemsLeftX = gemsRightX - gemsW
+
+	local minWaveCenter = levelX + levelW + gap + waveW * 0.5
+	local maxWaveCenter = gemsLeftX - gap - waveW * 0.5
+	local waveCenterX = math.round(math.clamp(w * 0.5, minWaveCenter, math.max(minWaveCenter, maxWaveCenter)))
+
+	local controlsW = math.min(math.round(h * 0.62), math.round(waveW * 1.22), rightEnd - pad)
+	local controlsH = math.round(h * 0.056)
+	local controlsY = topY + waveH + math.max(4, math.round(h * 0.011))
+	local controlsCenterX = math.round(math.clamp(waveCenterX, pad + controlsW * 0.5, rightEnd - controlsW * 0.5))
+
+	local bossW = math.min(math.round(h * 0.74), rightEnd - pad)
+	local bossH = math.round(h * 0.072)
+	local bossY = controlsY + controlsH + math.max(4, math.round(h * 0.015))
+	local bossCenterX = math.round(math.clamp(waveCenterX, pad + bossW * 0.5, rightEnd - bossW * 0.5))
+
+	-- Bottom dock: 4 hero cards centered cleanly + Summon portal pinned to bottom-right safe corner
+	local summonW = math.round(h * 0.31)
+	local summonH = math.round(h * 0.184)
+	local summonCenterX = math.round(rightEnd - summonW * 0.5)
+
+	local cardGap = math.max(6, math.round(h * 0.016))
+	local cardH = math.round(h * 0.136)
+	local cardW = math.round(h * 0.332)
+	local cardsAreaRight = rightEnd - summonW - cardGap
+	local cardsAreaW = math.max(160, cardsAreaRight - pad)
+	if cardW * 4 + cardGap * 3 > cardsAreaW then
+		cardW = math.max(40, math.floor((cardsAreaW - cardGap * 3) / 4))
+	end
+	local totalCardsW = cardW * 4 + cardGap * 3
+	local cardsLeftX = pad + math.round((cardsAreaW - totalCardsW) * 0.5)
+
+	return {
+		viewH = h,
+		topY = topY,
+		levelX = levelX,
+		levelW = levelW,
+		levelH = levelH,
+		waveCenterX = waveCenterX,
+		waveW = waveW,
+		waveH = waveH,
+		controlsCenterX = controlsCenterX,
+		controlsY = controlsY,
+		controlsW = controlsW,
+		controlsH = controlsH,
+		bossCenterX = bossCenterX,
+		bossY = bossY,
+		bossW = bossW,
+		bossH = bossH,
+		gemsRightX = gemsRightX,
+		gemsW = gemsW,
+		gemsH = gemsH,
+		levelPopupX = math.round(levelX + levelW * 0.5),
+		gemsPopupX = math.round(gemsRightX - gemsW * 0.5),
+		railX = pad,
+		railY = railY,
+		tileW = tileW,
+		tileH = tileH,
+		tileGap = tileGap,
+		cardsLeftX = cardsLeftX,
+		cardW = cardW,
+		cardH = cardH,
+		cardGap = cardGap,
+		summonCenterX = summonCenterX,
+		summonW = summonW,
+		summonH = summonH,
+		pausedW = math.round(h * 0.46),
+		pausedH = math.round(h * 0.088),
+	}
 end
 
 return BattleLayout

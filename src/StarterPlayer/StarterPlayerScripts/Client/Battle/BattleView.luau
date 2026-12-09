@@ -272,16 +272,14 @@ local function makeFrame(name: string, color: Color3, position: UDim2, size: UDi
 end
 
 -- The New York picture, over a night city made of blocks that shows if the picture doesn't load.
--- Both are drawn higher than the canvas (SCENE_OFFSET_Y), so the walkway is above the card bar.
-local function buildBackground(world: Frame)
+-- Anchored at the walkway bottom (above the card bar) and scaled edge-to-edge across the full
+-- viewport so phones, windowed PC, and ultrawide screens show zero black side bars.
+local function buildBackground(world: Frame, canvas: Frame)
 	local layer = PixelCanvas.layer(world, "Background", 1)
-	local scene = makeFrame(
-		"Scene",
-		Color3.new(0, 0, 0),
-		UDim2.fromScale(0, BattleLayout.SCENE_OFFSET_Y),
-		UDim2.fromScale(1, 1),
-		layer
-	)
+	local walkwayBottomY = 1 - BattleLayout.CARD_BAR_HEIGHT
+	local scene =
+		makeFrame("Scene", Color3.new(0, 0, 0), UDim2.fromScale(0.5, walkwayBottomY), UDim2.fromScale(1, 1), layer)
+	scene.AnchorPoint = Vector2.new(0.5, 1)
 	scene.BackgroundTransparency = 1
 
 	local sky = makeFrame("Sky", Color3.new(1, 1, 1), UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), scene)
@@ -340,10 +338,11 @@ local function buildBackground(world: Frame)
 	local dock = makeFrame(
 		"StreetDock",
 		Color3.new(1, 1, 1),
-		UDim2.fromScale(0, 1 - BattleLayout.CARD_BAR_HEIGHT - 0.015),
+		UDim2.fromScale(0.5, walkwayBottomY - 0.015),
 		UDim2.fromScale(1, BattleLayout.CARD_BAR_HEIGHT + 0.015),
 		layer
 	)
+	dock.AnchorPoint = Vector2.new(0.5, 0)
 	dock.ZIndex = 3
 	local dockGradient = Instance.new("UIGradient")
 	dockGradient.Color = ColorSequence.new({
@@ -363,12 +362,22 @@ local function buildBackground(world: Frame)
 	local curbLine = makeFrame(
 		"StreetCurb",
 		Color3.fromRGB(98, 74, 92),
-		UDim2.fromScale(0, 1 - BattleLayout.CARD_BAR_HEIGHT),
+		UDim2.fromScale(0.5, walkwayBottomY),
 		UDim2.new(1, 0, 0, 2),
 		layer
 	)
+	curbLine.AnchorPoint = Vector2.new(0.5, 0)
 	curbLine.BackgroundTransparency = 0.45
 	curbLine.ZIndex = 4
+
+	PixelCanvas.onViewportScaleChanged(canvas, function(scaleX: number, scaleY: number)
+		local extraTop = (scaleY - 1) * 0.5
+		local cover = math.max(1, scaleX, walkwayBottomY + extraTop)
+		scene.Size = UDim2.fromScale(cover, cover)
+		local dockWidth = scaleX + 0.12
+		dock.Size = UDim2.fromScale(dockWidth, BattleLayout.CARD_BAR_HEIGHT + 0.015 + extraTop + 0.06)
+		curbLine.Size = UDim2.new(dockWidth, 0, 0, 2)
+	end)
 end
 
 -- Loads every battle image up front, so nothing pops in, and says in the output if one doesn't
@@ -427,19 +436,20 @@ function BattleView.start()
 	local summon = remotes:WaitForChild("Summon") :: RemoteEvent
 
 	local _, canvas = PixelCanvas.create("Battle", 0)
+	local _, hudLayer = PixelCanvas.createSafeHud("BattleHud", 1)
+	local _, overlayCanvas = PixelCanvas.createOverlay("BattleOverlay", 2)
 	-- Everything that shakes when an ultimate lands.
 	local world = PixelCanvas.layer(canvas, "World", 1)
-	buildBackground(world)
+	buildBackground(world, canvas)
 	-- Marks on the ground (Rage Smash's crater), under the fighters.
 	local groundLayer = PixelCanvas.layer(world, "Ground", 2)
 	local fighterLayer = PixelCanvas.layer(world, "Fighters", 3)
 	local effectLayer = PixelCanvas.layer(world, "Effects", 4)
 	-- The comic words, over the world (so they don't shake or zoom) and under the HUD.
 	local wordLayer = PixelCanvas.layer(canvas, "Words", 2)
-	local hudLayer = PixelCanvas.layer(canvas, "Hud", 5)
-	local cutInLayer = PixelCanvas.layer(canvas, "CutIn", 6)
-	local menuLayer = PixelCanvas.layer(canvas, "Menu", 7)
-	local revealLayer = PixelCanvas.layer(canvas, "Reveal", 8)
+	local cutInLayer = PixelCanvas.layer(overlayCanvas, "CutIn", 6)
+	local menuLayer = PixelCanvas.layer(overlayCanvas, "Menu", 7)
+	local revealLayer = PixelCanvas.layer(overlayCanvas, "Reveal", 8)
 
 	local fighters: { [number]: FighterView } = {}
 	local speed = 1

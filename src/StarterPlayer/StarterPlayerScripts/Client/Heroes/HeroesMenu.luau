@@ -1434,7 +1434,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		name = "Heroes",
 		title = "HEROES",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.90, 0.89),
+		size = UDim2.fromScale(0.90, 0.84),
 	})
 	local content = modal.content
 

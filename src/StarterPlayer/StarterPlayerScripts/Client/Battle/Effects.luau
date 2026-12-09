@@ -169,7 +169,9 @@ end
 function Effects.flash(layer: Frame, color: Color3, duration: number, transparency: number?)
 	local flash = Instance.new("Frame")
 	flash.Name = "Flash"
-	flash.Size = UDim2.fromScale(1, 1)
+	flash.AnchorPoint = CENTER
+	flash.Position = UDim2.fromScale(0.5, 0.5)
+	flash.Size = UDim2.fromScale(3, 3)
 	flash.BackgroundColor3 = color
 	flash.BackgroundTransparency = transparency or 0.35
 	flash.BorderSizePixel = 0
@@ -186,7 +188,9 @@ end
 function Effects.dim(layer: Frame, darkness: number, hold: number, fade: number)
 	local dim = Instance.new("Frame")
 	dim.Name = "Dim"
-	dim.Size = UDim2.fromScale(1, 1)
+	dim.AnchorPoint = CENTER
+	dim.Position = UDim2.fromScale(0.5, 0.5)
+	dim.Size = UDim2.fromScale(3, 3)
 	dim.BackgroundColor3 = Color3.new(0, 0, 0)
 	dim.BackgroundTransparency = 1 - darkness
 	dim.BorderSizePixel = 0

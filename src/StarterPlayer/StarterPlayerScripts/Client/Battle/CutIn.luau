@@ -77,11 +77,21 @@ function CutIn.play(layer: Frame, options: Options)
 	local root = Instance.new("Frame")
 	root.Name = "CutIn"
 	root.Size = UDim2.fromScale(1, 1)
-	root.BackgroundColor3 = Color3.new(0, 0, 0)
 	root.BackgroundTransparency = 1
 	root.Parent = layer
 	current = root
-	tween(root, duration * 0.12, { BackgroundTransparency = 0.45 })
+
+	local dim = Instance.new("Frame")
+	dim.Name = "Dim"
+	dim.AnchorPoint = Vector2.new(0.5, 0.5)
+	dim.Position = UDim2.fromScale(0.5, 0.5)
+	dim.Size = UDim2.fromScale(3, 3)
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = 1
+	dim.BorderSizePixel = 0
+	dim.ZIndex = 0
+	dim.Parent = root
+	tween(dim, duration * 0.12, { BackgroundTransparency = 0.45 })
 
 	local band = Instance.new("Frame")
 	band.Name = "Band"
@@ -210,7 +220,7 @@ function CutIn.play(layer: Frame, options: Options)
 			return
 		end
 		local closing = duration * 0.18
-		tween(root, closing, { BackgroundTransparency = 1 })
+		tween(dim, closing, { BackgroundTransparency = 1 })
 		tween(band, closing, { Size = UDim2.fromScale(BAND_WIDTH, 0) }, Enum.EasingStyle.Quad)
 		tween(title, closing, { TextTransparency = 1, TextStrokeTransparency = 1 })
 		tween(subtitle, closing, { TextTransparency = 1, TextStrokeTransparency = 1 })

@@ -886,10 +886,21 @@ local function buildWelcome(menuLayer: Frame): (TextButton, UIScale, SuperheroTh
 	shade.BackgroundColor3 = COLORS.Ink
 	shade.BackgroundTransparency = 0.26
 	shade.BorderSizePixel = 0
-	shade.Size = UDim2.fromScale(1, 1)
+	shade.AnchorPoint = Vector2.new(0.5, 0.5)
+	shade.Position = UDim2.fromScale(0.5, 0.5)
+	shade.Size = UDim2.fromScale(3, 3)
 	shade.Visible = false
 	shade.ZIndex = 10
 	shade.Parent = menuLayer
+
+	local stage = Instance.new("Frame")
+	stage.Name = "Stage"
+	stage.BackgroundTransparency = 1
+	stage.AnchorPoint = Vector2.new(0.5, 0.5)
+	stage.Position = UDim2.fromScale(0.5, 0.5)
+	stage.Size = UDim2.fromScale(1 / 3, 1 / 3)
+	stage.ZIndex = 11
+	stage.Parent = shade
 
 	local holder = Instance.new("Frame")
 	holder.Name = "Holder"
@@ -899,7 +910,7 @@ local function buildWelcome(menuLayer: Frame): (TextButton, UIScale, SuperheroTh
 	holder.Size = UDim2.fromScale(0.56, 0.68)
 	holder.Active = true
 	holder.ZIndex = 11
-	holder.Parent = shade
+	holder.Parent = stage
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
@@ -1075,7 +1086,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		name = "Summon",
 		title = "SUMMON VAULT",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.88, 0.87),
+		size = UDim2.fromScale(0.88, 0.84),
 	})
 	local content = modal.content
 

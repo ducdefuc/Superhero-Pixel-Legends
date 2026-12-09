@@ -67,6 +67,7 @@ export type Modal = {
 	panelScale: UIScale,
 	titleLabel: TextLabel,
 	closeButton: ArcadeButton,
+	backButton: ArcadeButton?,
 	content: Frame,
 }
 
@@ -834,13 +835,50 @@ function SuperheroTheme.meter(options: {
 	}
 end
 
--- Framed Comic-Tech modal window with extruded golden top-center title plaque
--- and corner-mounted chunky crimson 9-slice X close button.
+-- Mobile-first side-mounted 16-bit sky-blue "<" back tab button, mounted vertically centered
+-- on the left edge of a menu (clear of Roblox's top-left CoreGui controls and thumb-reachable).
+function SuperheroTheme.sideBackButton(options: {
+	name: string?,
+	position: UDim2?,
+	size: UDim2?,
+	anchor: Vector2?,
+	parent: Instance,
+	zIndex: number?,
+}): ArcadeButton
+	local button = SuperheroTheme.arcadeButton({
+		name = options.name or "BackButton",
+		text = "<",
+		position = options.position or UDim2.fromScale(0.004, 0.5),
+		size = options.size or UDim2.fromScale(0.046, 0.112),
+		anchor = options.anchor or Vector2.new(0, 0.5),
+		parent = options.parent,
+		palette = {
+			top = COLORS.CyanLight,
+			mid = COLORS.Cyan,
+			deep = COLORS.CyanDeep,
+			text = COLORS.White,
+			slice = SLICES.Buttons.Cyan,
+		},
+		zIndex = options.zIndex or 12,
+	})
+	button.face.SliceScale = 0.55
+	button.label.Position = UDim2.fromScale(0.12, 0.10)
+	button.label.Size = UDim2.fromScale(0.76, 0.66)
+	local stroke = button.label:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = 2.8
+	end
+	return button
+end
+
+-- Framed Comic-Tech modal window with extruded golden top-center title plaque,
+-- corner-mounted chunky crimson 9-slice X close button, and optional left-edge "<" back tab.
 function SuperheroTheme.modal(options: {
 	name: string,
 	title: string,
 	parent: Instance,
 	size: UDim2?,
+	showBack: boolean?,
 }): Modal
 	local shade = Instance.new("TextButton")
 	shade.Name = options.name
@@ -849,20 +887,31 @@ function SuperheroTheme.modal(options: {
 	shade.BackgroundColor3 = COLORS.Ink
 	shade.BackgroundTransparency = 0.36
 	shade.BorderSizePixel = 0
-	shade.Size = UDim2.fromScale(1, 1)
+	shade.AnchorPoint = Vector2.new(0.5, 0.5)
+	shade.Position = UDim2.fromScale(0.5, 0.5)
+	shade.Size = UDim2.fromScale(3, 3)
 	shade.Visible = false
 	shade.ZIndex = 1
 	shade.Parent = options.parent
+
+	local stage = Instance.new("Frame")
+	stage.Name = "Stage"
+	stage.BackgroundTransparency = 1
+	stage.AnchorPoint = Vector2.new(0.5, 0.5)
+	stage.Position = UDim2.fromScale(0.5, 0.5)
+	stage.Size = UDim2.fromScale(1 / 3, 1 / 3)
+	stage.ZIndex = 2
+	stage.Parent = shade
 
 	local holder = Instance.new("Frame")
 	holder.Name = "Holder"
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, 0.52)
-	holder.Size = options.size or UDim2.fromScale(0.86, 0.86)
+	holder.Position = UDim2.fromScale(0.5, 0.545)
+	holder.Size = options.size or UDim2.fromScale(0.86, 0.84)
 	holder.Active = true
 	holder.ZIndex = 2
-	holder.Parent = shade
+	holder.Parent = stage
 
 	local panelScale = Instance.new("UIScale")
 	panelScale.Parent = holder
@@ -930,6 +979,18 @@ function SuperheroTheme.modal(options: {
 	closeAspect.AspectRatio = 1
 	closeAspect.Parent = closeButton.root
 
+	local backButton: ArcadeButton? = nil
+	if options.showBack then
+		backButton = SuperheroTheme.sideBackButton({
+			name = "Back",
+			position = UDim2.fromScale(-0.008, 0.5),
+			size = UDim2.fromScale(0.052, 0.132),
+			anchor = Vector2.new(0.5, 0.5),
+			parent = holder,
+			zIndex = 12,
+		})
+	end
+
 	local content = Instance.new("Frame")
 	content.Name = "Content"
 	content.BackgroundTransparency = 1
@@ -944,6 +1005,7 @@ function SuperheroTheme.modal(options: {
 		panelScale = panelScale,
 		titleLabel = titleLabel,
 		closeButton = closeButton,
+		backButton = backButton,
 		content = content,
 	}
 end

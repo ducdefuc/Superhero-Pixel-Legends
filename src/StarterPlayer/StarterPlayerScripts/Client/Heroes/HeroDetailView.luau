@@ -17,6 +17,7 @@ local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -532,10 +533,10 @@ end
 function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailView
 	local root = Instance.new("Frame")
 	root.Name = "HeroDetailView"
-	root.BackgroundColor3 = Color3.fromRGB(10, 13, 24)
+	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.Size = UDim2.fromScale(1, 1)
-	root.ClipsDescendants = true
+	root.ClipsDescendants = false
 	root.Active = true
 	root.Visible = false
 	root.ZIndex = 20
@@ -544,15 +545,26 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
 
-	-- Subtle dark superhero radial/vertical slate backdrop
-	SuperheroTheme.gradient(root, Color3.fromRGB(16, 20, 38), Color3.fromRGB(8, 10, 20), 90)
+	-- Edge-to-edge dark superhero slate backdrop (fills wide phone & ultrawide screens seamlessly)
+	local backdropFill = Instance.new("TextButton")
+	backdropFill.Name = "BackdropFill"
+	backdropFill.Text = ""
+	backdropFill.AutoButtonColor = false
+	backdropFill.BackgroundColor3 = Color3.fromRGB(10, 13, 24)
+	backdropFill.BorderSizePixel = 0
+	backdropFill.AnchorPoint = Vector2.new(0.5, 0.5)
+	backdropFill.Position = UDim2.fromScale(0.5, 0.5)
+	backdropFill.Size = UDim2.fromScale(3, 3)
+	backdropFill.ZIndex = 0
+	backdropFill.Parent = root
+	SuperheroTheme.gradient(backdropFill, Color3.fromRGB(16, 20, 38), Color3.fromRGB(8, 10, 20), 90)
 
 	-- Iconic tilted comic Ult-style animated banner slab behind the center hero!
 	-- Mirrors CutIn.luau's comic halftone edges + streaming speed lines + rising energy sparks.
 	local slashSlab = Instance.new("Frame")
 	slashSlab.Name = "HeroSlash"
 	slashSlab.AnchorPoint = Vector2.new(0.5, 0.5)
-	slashSlab.Position = UDim2.fromScale(0.452, 0.5)
+	slashSlab.Position = UDim2.fromScale(0.476, 0.5)
 	slashSlab.Size = UDim2.fromScale(SLAB_WIDTH, 1.5)
 	slashSlab.Rotation = 11
 	slashSlab.BackgroundColor3 = COLORS.White
@@ -680,7 +692,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local slashAccent = Instance.new("Frame")
 	slashAccent.Name = "AccentLine"
 	slashAccent.AnchorPoint = Vector2.new(0.5, 0.5)
-	slashAccent.Position = UDim2.fromScale(0.600, 0.5)
+	slashAccent.Position = UDim2.fromScale(0.620, 0.5)
 	slashAccent.Size = UDim2.fromScale(0.010, 1.5)
 	slashAccent.Rotation = 11
 	slashAccent.BackgroundColor3 = COLORS.Gold
@@ -693,17 +705,17 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	SuperheroTheme.addHalftoneStrip(root, 26, false, 0.90)
 	SuperheroTheme.addHalftoneStrip(root, 26, true, 0.90)
 
-	-- === TOP BAR === (offset right of Roblox CoreGui topbar icons!)
-	local backButton = SuperheroTheme.arcadeButton({
+	-- Mobile-first left-edge "<" back tab button (replaces top-left button covered by Roblox topbar)
+	local backButton = SuperheroTheme.sideBackButton({
 		name = "ReturnButton",
-		text = "< HEROES",
-		position = UDim2.fromScale(0.104, 0.025),
-		size = UDim2.fromScale(0.145, 0.072),
+		position = UDim2.fromScale(0.004, 0.5),
+		size = UDim2.fromScale(0.046, 0.116),
+		anchor = Vector2.new(0, 0.5),
 		parent = root,
-		palette = PAL_BACK,
-		zIndex = 8,
+		zIndex = 12,
 	})
 
+	-- === TOP BAR === (placed on the right two-thirds, completely clear of Roblox mobile topbar)
 	-- Form switcher tabs: BASE FORM | ASCENDED
 	local baseTab = SuperheroTheme.arcadeButton({
 		name = "BaseFormTab",
@@ -798,8 +810,8 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local leftCol = Instance.new("Frame")
 	leftCol.Name = "LeftColumn"
 	leftCol.BackgroundTransparency = 1
-	leftCol.Position = UDim2.fromScale(0.025, 0.13)
-	leftCol.Size = UDim2.fromScale(0.275, 0.835)
+	leftCol.Position = UDim2.fromScale(0.060, 0.160)
+	leftCol.Size = UDim2.fromScale(0.264, 0.808)
 	leftCol.ZIndex = 6
 	leftCol.Parent = root
 
@@ -986,8 +998,8 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local stage = Instance.new("Frame")
 	stage.Name = "HeroSpotlight"
 	stage.BackgroundTransparency = 1
-	stage.Position = UDim2.fromScale(0.31, 0.12)
-	stage.Size = UDim2.fromScale(0.305, 0.84)
+	stage.Position = UDim2.fromScale(0.332, 0.12)
+	stage.Size = UDim2.fromScale(0.296, 0.84)
 	stage.ZIndex = 5
 	stage.Parent = root
 
@@ -1052,8 +1064,8 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local rightCol = Instance.new("Frame")
 	rightCol.Name = "RightColumn"
 	rightCol.BackgroundTransparency = 1
-	rightCol.Position = UDim2.fromScale(0.635, 0.13)
-	rightCol.Size = UDim2.fromScale(0.34, 0.835)
+	rightCol.Position = UDim2.fromScale(0.642, 0.13)
+	rightCol.Size = UDim2.fromScale(0.338, 0.835)
 	rightCol.ZIndex = 6
 	rightCol.Parent = root
 
@@ -1248,7 +1260,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		"Toast",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.46, 0.915),
+		UDim2.fromScale(0.48, 0.915),
 		UDim2.fromScale(0.32, 0.055),
 		root,
 		{ strokeThickness = 1.8, zIndex = 14 }
@@ -1348,6 +1360,25 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 			playBannerSlam(detail)
 		end
 		showToast(detail, "HERO ASCENSION (NEW FORM) COMING SOON!")
+	end)
+
+	PixelCanvas.onTopbarChanged(parent, function(safeLeftX: number, safeBottomY: number)
+		local leftStart = math.max(0.32, safeLeftX + 0.015)
+		local rightEnd = 0.98
+		local gap = 0.010
+		local avail = math.max(rightEnd - leftStart - gap * 2, 0.45)
+		local tabW = math.min(0.145, avail * 0.225)
+		local currencyW = math.min(0.34, avail - tabW * 2)
+		baseTab.root.Position = UDim2.fromScale(leftStart, 0.025)
+		baseTab.root.Size = UDim2.fromScale(tabW, 0.072)
+		ascendTab.root.Position = UDim2.fromScale(leftStart + tabW + gap, 0.025)
+		ascendTab.root.Size = UDim2.fromScale(tabW, 0.072)
+		currencyBar.Position = UDim2.fromScale(rightEnd, 0.025)
+		currencyBar.Size = UDim2.fromScale(currencyW, 0.072)
+
+		local colTop = math.max(0.160, safeBottomY + 0.016)
+		leftCol.Position = UDim2.fromScale(0.060, colTop)
+		leftCol.Size = UDim2.fromScale(0.264, 0.968 - colTop)
 	end)
 
 	return detail

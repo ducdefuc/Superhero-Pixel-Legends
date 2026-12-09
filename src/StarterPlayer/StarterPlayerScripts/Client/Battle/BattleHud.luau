@@ -22,6 +22,8 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
+local BattleLayout = require(script.Parent.BattleLayout)
+local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type FighterInfo = BattleTypes.FighterInfo
@@ -30,14 +32,9 @@ type PlayerView = PlayerDataTypes.PlayerView
 local COLORS = SuperheroTheme.COLORS
 local PALETTES = SuperheroTheme.PALETTES
 
--- Bottom row layout in 16:9 canvas fractions (4 floating hero cards + bottom-right SUMMON vault,
--- sized strictly inside the bottom dock below y = 0.833 so nothing overlaps fighters on the walkway).
-local CARD_LEFT = 0.018
-local CARD_WIDTH = 0.188
-local CARD_GAP = 0.010
+-- Bottom row vertical placement inside the safe HUD (below y = 0.833 so cards sit on the bottom dock).
 local CARD_Y = 0.850
 local CARD_READY_Y = 0.845
-local CARD_HEIGHT = 0.136
 
 local READY_PULSE_HZ = 2.2
 local MAX_STARS = 6
@@ -148,12 +145,13 @@ export type Hud = {
 local BattleHud = {}
 
 local function buildWavePanel(
-	hudLayer: Frame
+	hudLayer: Frame,
+	layout: BattleLayout.HudLayout
 ): (SuperheroTheme.Panel, TextLabel, TextLabel, ImageLabel, TextLabel, TextLabel)
 	local panel = SuperheroTheme.panel({
 		name = "WavePanel",
-		position = UDim2.fromScale(0.5, 0.014),
-		size = UDim2.fromScale(0.308, 0.118),
+		position = UDim2.fromOffset(layout.waveCenterX, layout.topY),
+		size = UDim2.fromOffset(layout.waveW, layout.waveH),
 		anchor = Vector2.new(0.5, 0),
 		parent = hudLayer,
 		rimLight = COLORS.GoldLight,
@@ -270,7 +268,11 @@ local function buildWavePanel(
 	return panel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel
 end
 
-local function buildControlStrip(hudLayer: Frame): (
+local function buildControlStrip(
+	hudLayer: Frame,
+	layout: BattleLayout.HudLayout
+): (
+	Frame,
 	SuperheroTheme.ArcadeButton,
 	SuperheroTheme.ArcadeButton,
 	SuperheroTheme.ArcadeButton,
@@ -280,8 +282,8 @@ local function buildControlStrip(hudLayer: Frame): (
 	strip.Name = "ControlStrip"
 	strip.BackgroundTransparency = 1
 	strip.AnchorPoint = Vector2.new(0.5, 0)
-	strip.Position = UDim2.fromScale(0.5, 0.143)
-	strip.Size = UDim2.fromScale(0.376, 0.056)
+	strip.Position = UDim2.fromOffset(layout.controlsCenterX, layout.controlsY)
+	strip.Size = UDim2.fromOffset(layout.controlsW, layout.controlsH)
 	strip.ZIndex = 4
 	strip.Parent = hudLayer
 
@@ -331,16 +333,16 @@ local function buildControlStrip(hudLayer: Frame): (
 	SuperheroTheme.corner(autoLed, 5)
 	SuperheroTheme.stroke(autoLed, COLORS.Ink, 1.5)
 
-	return pauseButton, speedButton, autoButton, autoLed
+	return strip, pauseButton, speedButton, autoButton, autoLed
 end
 
-local function buildPausedBanner(hudLayer: Frame, onResume: () -> ()): Frame
+local function buildPausedBanner(hudLayer: Frame, layout: BattleLayout.HudLayout, onResume: () -> ()): Frame
 	local banner = Instance.new("Frame")
 	banner.Name = "PausedBanner"
 	banner.BackgroundTransparency = 1
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
 	banner.Position = UDim2.fromScale(0.5, 0.37)
-	banner.Size = UDim2.fromScale(0.26, 0.088)
+	banner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
 	banner.Visible = false
 	banner.ZIndex = 7
 	banner.Parent = hudLayer
@@ -389,12 +391,13 @@ local function buildPausedBanner(hudLayer: Frame, onResume: () -> ()): Frame
 end
 
 local function buildBossBar(
-	hudLayer: Frame
+	hudLayer: Frame,
+	layout: BattleLayout.HudLayout
 ): (SuperheroTheme.Panel, ImageLabel, TextLabel, TextLabel, SuperheroTheme.Meter)
 	local panel = SuperheroTheme.panel({
 		name = "BossBar",
-		position = UDim2.fromScale(0.5, 0.214),
-		size = UDim2.fromScale(0.43, 0.072),
+		position = UDim2.fromOffset(layout.bossCenterX, layout.bossY),
+		size = UDim2.fromOffset(layout.bossW, layout.bossH),
 		anchor = Vector2.new(0.5, 0),
 		parent = hudLayer,
 		rimLight = COLORS.CrimsonLight,
@@ -472,13 +475,16 @@ local function buildBossBar(
 	return panel, portrait, nameLabel, hpText, hpMeter
 end
 
-local function buildLeftRail(hudLayer: Frame): (SuperheroTheme.SidebarTile, SuperheroTheme.SidebarTile)
+local function buildLeftRail(
+	hudLayer: Frame,
+	layout: BattleLayout.HudLayout
+): (SuperheroTheme.SidebarTile, SuperheroTheme.SidebarTile)
 	local playTile = SuperheroTheme.sidebarTile({
 		name = "PlayTile",
 		text = "PLAY",
 		icon = UiIcons.Play,
-		position = UDim2.fromScale(0.012, 0.138),
-		size = UDim2.fromScale(0.068, 0.128),
+		position = UDim2.fromOffset(layout.railX, layout.railY),
+		size = UDim2.fromOffset(layout.tileW, layout.tileH),
 		parent = hudLayer,
 		palette = PALETTES.PlayTile,
 		zIndex = 4,
@@ -489,8 +495,8 @@ local function buildLeftRail(hudLayer: Frame): (SuperheroTheme.SidebarTile, Supe
 		name = "HeroesTile",
 		text = "HEROES",
 		icon = UiIcons.Heroes,
-		position = UDim2.fromScale(0.012, 0.282),
-		size = UDim2.fromScale(0.068, 0.128),
+		position = UDim2.fromOffset(layout.railX, layout.railY + layout.tileH + layout.tileGap),
+		size = UDim2.fromOffset(layout.tileW, layout.tileH),
 		parent = hudLayer,
 		palette = PALETTES.HeroesTile,
 		zIndex = 4,
@@ -513,16 +519,16 @@ local function flashCard(plate: Frame, heroColor: Color3)
 	task.delay(0.3, flash.Destroy, flash)
 end
 
-local function buildCard(slot: number, hudLayer: Frame): Card
-	local baseX = CARD_LEFT + (slot - 1) * (CARD_WIDTH + CARD_GAP)
+local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.HudLayout): Card
+	local baseX = layout.cardsLeftX + (slot - 1) * (layout.cardW + layout.cardGap)
 
 	local root = Instance.new("TextButton")
 	root.Name = `HeroCard{slot}`
 	root.Text = ""
 	root.AutoButtonColor = false
 	root.BackgroundTransparency = 1
-	root.Position = UDim2.fromScale(baseX, CARD_Y)
-	root.Size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT)
+	root.Position = UDim2.new(0, baseX, CARD_Y, 0)
+	root.Size = UDim2.fromOffset(layout.cardW, layout.cardH)
 	root.Visible = false
 	root.ZIndex = 4
 	root.Parent = hudLayer
@@ -897,15 +903,15 @@ end
 -- distinct from the 4 framed battle hero cards. Features our organic transparent pixel star-galaxy
 -- nebula, hovering cosmic orb, 6 orbiting twinkling star sparks, floating SUMMON title,
 -- and crimson-red animated xN! comic burst when pulls are ready.
-local function buildSummonCard(hudLayer: Frame): SummonCard
+local function buildSummonCard(hudLayer: Frame, layout: BattleLayout.HudLayout): SummonCard
 	local root = Instance.new("TextButton")
 	root.Name = "SummonCard"
 	root.Text = ""
 	root.AutoButtonColor = false
 	root.BackgroundTransparency = 1
 	root.AnchorPoint = Vector2.new(0.5, 0)
-	root.Position = UDim2.fromScale(0.900, 0.812)
-	root.Size = UDim2.fromScale(0.188, 0.184)
+	root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
+	root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
 	root.Visible = false
 	root.ZIndex = 5
 	root.Parent = hudLayer
@@ -1076,12 +1082,13 @@ local function buildSummonCard(hudLayer: Frame): SummonCard
 end
 
 function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
-	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel = buildWavePanel(layer)
-	local pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer)
-	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter = buildBossBar(layer)
-	local playTile, heroesTile = buildLeftRail(layer)
-	local summonCard = buildSummonCard(layer)
-	local pausedBanner = buildPausedBanner(layer, callbacks.onPause)
+	local initial = BattleLayout.adaptiveHudLayout(PixelCanvas.hudMetrics(layer))
+	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel = buildWavePanel(layer, initial)
+	local controlStrip, pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer, initial)
+	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter = buildBossBar(layer, initial)
+	local playTile, heroesTile = buildLeftRail(layer, initial)
+	local summonCard = buildSummonCard(layer, initial)
+	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
 
 	local hud: Hud = {
 		callbacks = callbacks,
@@ -1112,7 +1119,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	}
 
 	for slot = 1, #BattleConfig.HERO_HOME_X do
-		local card = buildCard(slot, layer)
+		local card = buildCard(slot, layer, initial)
 		card.root.Activated:Connect(function()
 			if not hud.paused and card.alive and card.energy >= BattleConfig.ENERGY_MAX and not card.requested then
 				card.requested = true
@@ -1126,6 +1133,32 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		end)
 		table.insert(hud.cards, card)
 	end
+
+	PixelCanvas.onHudMetricsChanged(
+		layer,
+		function(viewW: number, viewH: number, topbarRightPx: number, topbarBottomPx: number)
+			local layout = BattleLayout.adaptiveHudLayout(viewW, viewH, topbarRightPx, topbarBottomPx)
+			wavePanel.root.Position = UDim2.fromOffset(layout.waveCenterX, layout.topY)
+			wavePanel.root.Size = UDim2.fromOffset(layout.waveW, layout.waveH)
+			controlStrip.Position = UDim2.fromOffset(layout.controlsCenterX, layout.controlsY)
+			controlStrip.Size = UDim2.fromOffset(layout.controlsW, layout.controlsH)
+			bossPanel.root.Position = UDim2.fromOffset(layout.bossCenterX, layout.bossY)
+			bossPanel.root.Size = UDim2.fromOffset(layout.bossW, layout.bossH)
+			playTile.root.Position = UDim2.fromOffset(layout.railX, layout.railY)
+			playTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+			heroesTile.root.Position = UDim2.fromOffset(layout.railX, layout.railY + layout.tileH + layout.tileGap)
+			heroesTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+			summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
+			summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
+			pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
+			for _, card in hud.cards do
+				card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
+				local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
+				card.root.Position = UDim2.new(0, card.baseX, if charged then CARD_READY_Y else CARD_Y, 0)
+				card.root.Size = UDim2.fromOffset(layout.cardW, layout.cardH)
+			end
+		end
+	)
 
 	pauseButton.root.Activated:Connect(callbacks.onPause)
 	speedButton.root.Activated:Connect(callbacks.onSpeed)
@@ -1252,7 +1285,7 @@ local function refreshCard(card: Card)
 	-- Lift the charged card proudly out of the lineup
 	local targetY = if charged then CARD_READY_Y else CARD_Y
 	TweenService:Create(card.root, TweenInfo.new(0.18, Enum.EasingStyle.Back), {
-		Position = UDim2.fromScale(card.baseX, targetY),
+		Position = UDim2.new(0, card.baseX, targetY, 0),
 	}):Play()
 
 	-- HP bar with dynamic thresholds + live numbers

@@ -347,7 +347,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		name = "PlayMenu",
 		title = "PLAY",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.88, 0.88),
+		size = UDim2.fromScale(0.88, 0.84),
 	})
 
 	local menu: PlayMenu

@@ -9,6 +9,8 @@ local TweenService = game:GetService("TweenService")
 
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local BattleLayout = require(script.Parent.BattleLayout)
+local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -28,16 +30,22 @@ export type PlayerHud = {
 	xpMeter: SuperheroTheme.Meter,
 	gemsPanel: SuperheroTheme.Panel,
 	gemsLabel: TextLabel,
+	levelPopupX: number,
+	gemsPopupX: number,
+	viewH: number,
 }
 
 local PlayerHud = {}
 
--- Top-left (offset right of Roblox CoreGui icons): LV crest + XP bar with exact numbers.
-local function buildLevelPanel(layer: Frame): (SuperheroTheme.Panel, TextLabel, SuperheroTheme.Meter)
+-- Top bar (dynamically positioned right of Roblox CoreGui icons on both PC and mobile).
+local function buildLevelPanel(
+	layer: Frame,
+	layout: BattleLayout.HudLayout
+): (SuperheroTheme.Panel, TextLabel, SuperheroTheme.Meter)
 	local panel = SuperheroTheme.panel({
 		name = "LevelPanel",
-		position = UDim2.fromScale(0.104, 0.018),
-		size = UDim2.fromScale(0.215, 0.072),
+		position = UDim2.fromOffset(layout.levelX, layout.topY + math.round(layout.viewH * 0.004)),
+		size = UDim2.fromOffset(layout.levelW, layout.levelH),
 		parent = layer,
 		rimLight = COLORS.GoldLight,
 		rimMid = COLORS.Gold,
@@ -97,12 +105,12 @@ local function buildLevelPanel(layer: Frame): (SuperheroTheme.Panel, TextLabel, 
 	return panel, levelLabel, xpMeter
 end
 
--- Top-right: Comic-Tech gem counter with pixel-art diamond crystal.
-local function buildGemsPanel(layer: Frame): (SuperheroTheme.Panel, TextLabel)
+-- Top-right: Comic-Tech gem counter pinned to the right safe edge.
+local function buildGemsPanel(layer: Frame, layout: BattleLayout.HudLayout): (SuperheroTheme.Panel, TextLabel)
 	local panel = SuperheroTheme.panel({
 		name = "GemsPanel",
-		position = UDim2.fromScale(0.986, 0.018),
-		size = UDim2.fromScale(0.188, 0.072),
+		position = UDim2.fromOffset(layout.gemsRightX, layout.topY + math.round(layout.viewH * 0.004)),
+		size = UDim2.fromOffset(layout.gemsW, layout.gemsH),
 		anchor = Vector2.new(1, 0),
 		parent = layer,
 		rimLight = COLORS.GoldLight,
@@ -154,16 +162,37 @@ local function buildGemsPanel(layer: Frame): (SuperheroTheme.Panel, TextLabel)
 end
 
 function PlayerHud.create(layer: Frame): PlayerHud
-	local levelPanel, levelLabel, xpMeter = buildLevelPanel(layer)
-	local gemsPanel, gemsLabel = buildGemsPanel(layer)
-	return {
+	local initial = BattleLayout.adaptiveHudLayout(PixelCanvas.hudMetrics(layer))
+	local levelPanel, levelLabel, xpMeter = buildLevelPanel(layer, initial)
+	local gemsPanel, gemsLabel = buildGemsPanel(layer, initial)
+	local hud: PlayerHud = {
 		layer = layer,
 		levelPanel = levelPanel,
 		levelLabel = levelLabel,
 		xpMeter = xpMeter,
 		gemsPanel = gemsPanel,
 		gemsLabel = gemsLabel,
+		levelPopupX = initial.levelPopupX,
+		gemsPopupX = initial.gemsPopupX,
+		viewH = initial.viewH,
 	}
+
+	PixelCanvas.onHudMetricsChanged(
+		layer,
+		function(viewW: number, viewH: number, topbarRightPx: number, topbarBottomPx: number)
+			local layout = BattleLayout.adaptiveHudLayout(viewW, viewH, topbarRightPx, topbarBottomPx)
+			local panelY = layout.topY + math.round(layout.viewH * 0.004)
+			levelPanel.root.Position = UDim2.fromOffset(layout.levelX, panelY)
+			levelPanel.root.Size = UDim2.fromOffset(layout.levelW, layout.levelH)
+			gemsPanel.root.Position = UDim2.fromOffset(layout.gemsRightX, panelY)
+			gemsPanel.root.Size = UDim2.fromOffset(layout.gemsW, layout.gemsH)
+			hud.levelPopupX = layout.levelPopupX
+			hud.gemsPopupX = layout.gemsPopupX
+			hud.viewH = layout.viewH
+		end
+	)
+
+	return hud
 end
 
 local function popUp(hud: PlayerHud, text: string, color: Color3, position: UDim2, size: UDim2, duration: number)
@@ -213,8 +242,8 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 			hud,
 			`+{SuperheroTheme.withCommas(rewards.gems)}`,
 			COLORS.CyanLight,
-			UDim2.fromScale(0.905, 0.098),
-			UDim2.fromScale(0.12, 0.042),
+			UDim2.new(0, hud.gemsPopupX, 0.098, 0),
+			UDim2.fromOffset(math.round(hud.viewH * 0.22), math.round(hud.viewH * 0.042)),
 			POPUP_TIME
 		)
 	end
@@ -223,8 +252,8 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 			hud,
 			"LEVEL UP!",
 			COLORS.GoldLight,
-			UDim2.fromScale(0.21, 0.098),
-			UDim2.fromScale(0.2, 0.052),
+			UDim2.new(0, hud.levelPopupX, 0.098, 0),
+			UDim2.fromOffset(math.round(hud.viewH * 0.34), math.round(hud.viewH * 0.052)),
 			LEVEL_UP_TIME
 		)
 	end

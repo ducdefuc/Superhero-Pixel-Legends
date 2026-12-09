@@ -474,13 +474,25 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	root.Name = "Reveal"
 	root.Text = ""
 	root.AutoButtonColor = false
-	root.BackgroundColor3 = COLORS.Ink
-	root.BackgroundTransparency = 0.06
+	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.Size = UDim2.fromScale(1, 1)
-	root.ClipsDescendants = true
+	root.ClipsDescendants = false
 	root.ZIndex = 1
 	root.Parent = layer
+
+	local backdropFill = Instance.new("TextButton")
+	backdropFill.Name = "BackdropFill"
+	backdropFill.Text = ""
+	backdropFill.AutoButtonColor = false
+	backdropFill.BackgroundColor3 = COLORS.Ink
+	backdropFill.BackgroundTransparency = 0.06
+	backdropFill.BorderSizePixel = 0
+	backdropFill.AnchorPoint = Vector2.new(0.5, 0.5)
+	backdropFill.Position = UDim2.fromScale(0.5, 0.5)
+	backdropFill.Size = UDim2.fromScale(3, 3)
+	backdropFill.ZIndex = 0
+	backdropFill.Parent = root
 
 	-- Shakeable stage holds the portal, hero, VFX & comic impact banners
 	local stage = Instance.new("Frame")
@@ -676,11 +688,13 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		skipped = true
 		tapped:Fire()
 	end)
-	root.Activated:Connect(function()
+	local function onTap()
 		if waitingForTap then
 			tapped:Fire()
 		end
-	end)
+	end
+	root.Activated:Connect(onTap)
+	backdropFill.Activated:Connect(onTap)
 
 	local finished = false
 	local function finish()
@@ -888,7 +902,9 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			flash.BackgroundColor3 = if big then COLORS.White else rarityColor:Lerp(COLORS.White, 0.55)
 			flash.BackgroundTransparency = if big then 0.04 else 0.25
 			flash.BorderSizePixel = 0
-			flash.Size = UDim2.fromScale(1, 1)
+			flash.AnchorPoint = Vector2.new(0.5, 0.5)
+			flash.Position = UDim2.fromScale(0.5, 0.5)
+			flash.Size = UDim2.fromScale(3, 3)
 			flash.ZIndex = 15
 			flash.Parent = root
 			TweenService:Create(flash, TweenInfo.new(if big then 0.52 else 0.34, Enum.EasingStyle.Quad), {
