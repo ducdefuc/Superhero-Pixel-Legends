@@ -13,7 +13,8 @@ to explain the why or the standard again.
 
 ## Why this is happening
 
-- A friend of the owner added 47 heroes on the branch `add-remaining-tanks`. Their ultimates are
+- A friend of the owner added 47 heroes (on the branch `add-remaining-tanks`, now merged into
+  `main`). Their ultimates are
   generic: small or faint effects, the hero doesn't act the move out, one flash for everything.
 - The owner wants every ultimate as thought-through as the first seven Tanks (Angry Hero, Rock Hero,
   Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man, Steel Mutant). In their words: "I want
