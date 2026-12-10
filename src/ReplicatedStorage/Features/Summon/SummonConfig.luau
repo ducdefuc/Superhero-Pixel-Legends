@@ -7,19 +7,25 @@ local SummonConfig = {
 	COST_TEN = 600,
 
 	-- The chance of each rarity on one summon. A rarity that has no heroes yet passes its chance on
-	-- to the rarities that do, in proportion to theirs (owner, 2026-12-09): see SummonOdds.
+	-- to the rarities that do, in proportion to theirs (owner, 2026-12-09): see SummonOdds. Secret
+	-- and Divine are in the banner, rarer than Mythic (owner, 2026-12-10); their starting chances
+	-- (1 in 20,000 and 1 in 100,000) came out of Rare's.
 	ODDS = {
-		Rare = 0.7998,
+		Rare = 0.79974,
 		Epic = 0.15,
 		Legendary = 0.05,
 		Mythic = 0.0002,
+		Secret = 0.00005,
+		Divine = 0.00001,
 	} :: { [string]: number },
 	-- Worst to best.
-	RARITY_ORDER = { "Rare", "Epic", "Legendary", "Mythic" },
+	RARITY_ORDER = { "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" },
 
-	-- Pity: every summon adds 1 (an x10 adds 10). The summon that fills it is a guaranteed Mythic
-	-- (the best rarity there is, while no hero is Mythic), and any Mythic empties it.
+	-- Pity: every summon adds 1 (an x10 adds 10). The summon that fills it is a guaranteed
+	-- PITY_RARITY (the best rarity below it that has heroes, if it has none), and any PITY_RARITY
+	-- empties it. Secret and Divine don't: pity stays a Mythic (owner, 2026-12-10).
 	PITY_SUMMONS = 5000,
+	PITY_RARITY = "Mythic",
 
 	-- A hero the player already owns adds a grade, up to MAX_GRADE; after that it's sold for
 	-- SOLD_GEMS.

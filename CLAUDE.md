@@ -9,6 +9,9 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   `docs/ULTIMATE_REWORK.md` first and follow it. It holds the why, the quality standard, when to
   ask, the steps, how to test in Studio and how to report. Codex (the `codex` command line) is the
   creative director: it writes each ultimate's concept, and Claude builds it.
+- **Pets:** for any pet work (eggs, hatching, the Pets menu, pets in battle, a batch of pet skills),
+  read `docs/PETS.md` first and follow it. Codex directs the pets too: each pet's unique passive and
+  skill, and their look.
 - **Git:** the owner handles it. Don't commit, stage, push or merge unless they say so. For now,
   all work happens on `main` in this folder: no worktrees and no other branches (owner, 2026-12-09).
 - **Questions:** ask when a request is really open rather than guessing, and mark ideas of your own

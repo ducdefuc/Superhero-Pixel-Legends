@@ -10,6 +10,8 @@ local UiIcons = {
 	Gem = "rbxassetid://122557780830148",
 	Power = "rbxassetid://76827765555711",
 	Star = "rbxassetid://98577914185478",
+	-- The Divine rarity's galaxy star, shown in place of Star.
+	DivineStar = "rbxassetid://86476985312211",
 	Speed = "rbxassetid://111011563186493",
 	Pause = "rbxassetid://94250055515642",
 	Resume = "rbxassetid://132058374175302",
@@ -32,6 +34,15 @@ local UiIcons = {
 		Range = "rbxassetid://111834798334897",
 		Support = "rbxassetid://122493465198650",
 	} :: { [string]: string },
+	-- One per origin (see Origins), from tools/ui/make_icons.py.
+	Origins = {
+		Tech = "rbxassetid://88308404899085",
+		Mutant = "rbxassetid://78904660947461",
+		Skill = "rbxassetid://140154094227814",
+		Science = "rbxassetid://111904953563763",
+		Mystic = "rbxassetid://128380372718781",
+		Cosmic = "rbxassetid://130051466507802",
+	} :: { [string]: string },
 	Banners = {
 		Story = "rbxassetid://134975302744386",
 		Raids = "rbxassetid://90985515011576",
@@ -51,6 +62,8 @@ local UiIcons = {
 		Tiles = {
 			Crimson = "rbxassetid://128046288510557",
 			Cobalt = "rbxassetid://136648155561855",
+			-- The PETS tile (tools/ui/make_ui_sprites.py).
+			Emerald = "rbxassetid://128452773295846",
 		},
 		Panels = {
 			Gold = "rbxassetid://82345784301240",

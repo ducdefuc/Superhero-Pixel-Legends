@@ -1,0 +1,70 @@
+--!strict
+-- Numbers for pets: grades, eggs, storage and selling. The owner settled that eggs only drop (from
+-- boss waves and first-time milestones) and that every pet rolls a grade from D to S when it
+-- hatches (2026-12-10). The numbers below are Claude's proposals in docs/PETS.md, starting values
+-- for the balance pass.
+
+-- Worst to best: D, C, B, A, S.
+export type Grade = "S" | "A" | "B" | "C" | "D"
+
+local PetConfig = {
+	-- A hatch rolls a quality from 0 to 1, each equally likely, and its grade is the band it lands
+	-- in, best first: the same bands as gear's tiers. So S comes 10% of the time, A 20%, B 25%, C 25%
+	-- and D 20%.
+	GRADES = {
+		{ grade = "S", from = 0.9 },
+		{ grade = "A", from = 0.7 },
+		{ grade = "B", from = 0.45 },
+		{ grade = "C", from = 0.2 },
+		{ grade = "D", from = 0 },
+	} :: { { grade: Grade, from: number } },
+	-- A pet's strength at quality 0, as a share of its numbers in PetDefinitions (which are at
+	-- quality 1). Strength grows evenly in between (PetStats.strength).
+	WORST_STRENGTH = 0.5,
+
+	-- The chance of each rarity when an egg hatches; then each pet of that rarity is equally likely.
+	-- Eggs are few, so these are kinder than the hero summon's. There's no pity.
+	EGG_ODDS = {
+		Rare = 0.55,
+		Epic = 0.28,
+		Legendary = 0.13,
+		Mythic = 0.035,
+		Secret = 0.004,
+		Divine = 0.001,
+	} :: { [string]: number },
+	-- Eggs for clearing a boss wave (every BattleConfig.BOSS_EVERY waves), every time.
+	BOSS_EGGS = 1,
+	-- Eggs for clearing these waves for the first time: the waves that give milestone gems
+	-- (PlayerDataConfig.MILESTONE_GEMS).
+	MILESTONE_EGGS = {
+		[10] = 1,
+		[25] = 1,
+		[50] = 1,
+		[100] = 1,
+	} :: { [number]: number },
+	-- HATCH 10 opens this many at once (or all the eggs, if there are fewer, or as many as storage
+	-- has room for).
+	HATCH_MANY = 10,
+	-- The pet log in the save keeps this many latest hatches and sales (an x10 is one entry).
+	LOG_LENGTH = 200,
+	-- Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE) starts with every pet at grade S and
+	-- this many eggs, so pets and hatching can be tried without playing for them.
+	TEST_SAVE_EGGS = 20,
+
+	-- How many pets a player can keep. Once it's full, eggs wait unhatched.
+	STORAGE = 100,
+	-- Gems for selling a pet, by rarity, whatever its grade. The equipped pet can't be sold.
+	SELL_GEMS = {
+		Rare = 10,
+		Epic = 20,
+		Legendary = 40,
+		Mythic = 100,
+		Secret = 250,
+		Divine = 500,
+	} :: { [string]: number },
+
+	-- In battle: a boss is stunned for this share of a pet's stun.
+	BOSS_STUN = 0.5,
+}
+
+return PetConfig

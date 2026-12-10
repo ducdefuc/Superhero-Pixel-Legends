@@ -379,6 +379,16 @@ TILE_PALETTES = {
         rgba(38, 70, 192),
         rgba(22, 42, 126),
     ),
+    # The left rail's PETS tile.
+    "slice_tile_emerald": (
+        rgba(178, 255, 206),
+        rgba(46, 200, 110),
+        rgba(14, 108, 54),
+        rgba(98, 236, 150),
+        rgba(42, 204, 108),
+        rgba(26, 160, 82),
+        rgba(12, 96, 48),
+    ),
 }
 
 PANEL_PALETTES = {

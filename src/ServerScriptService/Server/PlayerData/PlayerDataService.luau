@@ -116,7 +116,8 @@ function PlayerDataService.setTeam(player: Player, team: { string }): boolean
 	return true
 end
 
--- Tells the player's screen their numbers after a change made outside this module (a summon).
+-- Tells the player's screen their numbers after a change made outside this module (a summon, a
+-- hatch).
 function PlayerDataService.changed(player: Player)
 	push(player)
 end

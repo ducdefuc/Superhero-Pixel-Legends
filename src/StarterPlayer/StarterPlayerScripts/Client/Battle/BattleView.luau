@@ -13,6 +13,8 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
@@ -26,6 +28,10 @@ local FeralLunge = require(script.Parent.FeralLunge)
 local FighterView = require(script.Parent.FighterView)
 local GroundSmash = require(script.Parent.GroundSmash)
 local HeroLeap = require(script.Parent.HeroLeap)
+local PetMarkers = require(script.Parent.Pets.PetMarkers)
+local PetScene = require(script.Parent.Pets.PetScene)
+local PetView = require(script.Parent.Pets.PetView)
+local PetsMenu = require(script.Parent.Parent.Pets.PetsMenu)
 local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
@@ -35,6 +41,7 @@ local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
 local TitaniumHaymaker = require(script.Parent.TitaniumHaymaker)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
+local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 -- The Fighters' and Supports' ultimates, and the last four Tanks': each plays its hits itself (see
 -- FighterScene). One with noHits may have no enemy hits at all (a heal, a shield, a boost).
@@ -88,6 +95,16 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	ChaosPortal = require(script.Parent.ChaosPortal),
 }
 
+-- The pets' skills, by pet (PetDefinitions): each shows its skill and lands what it does when its
+-- animation gets there (see Pets/PetScene).
+local PET_SCENES: { [string]: PetScene.Module } = {
+	PizzaDog = require(script.Parent.Pets.SliceService),
+	AntTony = require(script.Parent.Pets.BuzzBrigade),
+	Lila = require(script.Parent.Pets.HeartSync),
+	Toofs = require(script.Parent.Pets.SpareWheels),
+	Ground = require(script.Parent.Pets.FeedbackBark),
+}
+
 type BattleEvent = BattleTypes.BattleEvent
 type FighterInfo = BattleTypes.FighterInfo
 type Snapshot = BattleTypes.Snapshot
@@ -120,6 +137,28 @@ type Leap = {
 	heals: { () -> () },
 	waveOver: boolean?,
 }
+
+-- One fighter a step of the pet's skill reached, and what the step does to it, held back until the
+-- skill's scene gets to it (see Pets/PetScene).
+type PetContact = {
+	view: FighterView,
+	-- Its hits, in order; each shows its damage.
+	hits: { () -> () },
+	stun: boolean,
+	-- Its heal: the HP the battle gave it, how much that was, and how many HP changes the battle had
+	-- sent for it by then (if more came since, they already count the heal).
+	heal: { hp: number, gain: number, revived: boolean, x: number, count: number }?,
+	energy: boolean,
+	shield: boolean,
+}
+type PetStep = {
+	index: number,
+	team: boolean,
+	contacts: { PetContact },
+	byId: { [number]: PetContact },
+}
+-- The pet's skill (or a step of it that lands later) from one batch of events.
+type PetBatch = { skill: boolean, steps: { PetStep } }
 
 -- Seconds at 1x speed; faster speeds shorten them.
 local PROJECTILE_TIME = 0.18
@@ -252,6 +291,14 @@ local DAMAGE_TO_ENEMY_COLOR = Color3.new(1, 1, 1)
 local DAMAGE_TO_HERO_COLOR = Color3.fromRGB(255, 120, 120)
 local CRIT_COLOR = Color3.fromRGB(255, 222, 70)
 local ULTIMATE_DAMAGE_COLOR = Color3.fromRGB(255, 160, 40)
+-- Hits whose origin beat the target's (STRONG!) or lost to it (WEAK), where origins count. The word
+-- rises just above the number.
+local STRONG_COLOR = Color3.fromRGB(255, 96, 64)
+local WEAK_COLOR = Color3.fromRGB(150, 160, 190)
+local MATCHUP_WORD_LIFT = 0.045
+-- A pet's hits on one enemy in one step show in a short column, each this much (canvas heights)
+-- over the one before, so quick stings don't print on top of each other.
+local PET_NUMBER_STEP = 0.035
 local HEAL_COLOR = Color3.fromRGB(110, 255, 140)
 -- An attack that hit Trickster's Mirage's decoy instead.
 local MISS_COLOR = Color3.fromRGB(170, 255, 170)
@@ -395,6 +442,13 @@ local function preloadArt()
 			table.insert(images, art.card.image)
 		end
 	end
+	for _, art in SpriteSheets.pets do
+		table.move(art.images, 1, #art.images, #images + 1, images)
+		for _, piece in art.skillEffects do
+			table.insert(images, piece.image)
+		end
+		table.insert(images, art.portrait.image)
+	end
 	for _, picture in SpriteSheets.backgrounds do
 		table.insert(images, picture.image)
 	end
@@ -434,6 +488,7 @@ function BattleView.start()
 	local battleRequest = remotes:WaitForChild("BattleRequest") :: RemoteEvent
 	local playerData = remotes:WaitForChild("PlayerData") :: RemoteEvent
 	local summon = remotes:WaitForChild("Summon") :: RemoteEvent
+	local petsRemote = remotes:WaitForChild("Pets") :: RemoteEvent
 
 	local _, canvas = PixelCanvas.create("Battle", 0)
 	local _, hudLayer = PixelCanvas.createSafeHud("BattleHud", 1)
@@ -452,6 +507,9 @@ function BattleView.start()
 	local revealLayer = PixelCanvas.layer(overlayCanvas, "Reveal", 8)
 
 	local fighters: { [number]: FighterView } = {}
+	-- Whether origins count in this battle (from its snapshot): fighters then show their origin by
+	-- their HP bar.
+	local originsCount = false
 	local speed = 1
 	local auto = false
 	local paused = false
@@ -496,10 +554,31 @@ function BattleView.start()
 	local pendingLeap: Leap? = nil
 	-- Enemies (by id) whose stun shows when the hero lands. A stun that ends first is dropped.
 	local stunsOnLanding: { [number]: boolean } = {}
+	-- The equipped pet on the screen, and its skill's scene.
+	local pet: PetView.PetView? = nil
+	local petModule: PetScene.Module? = nil
+	-- The pet's skill from this batch of events, waiting for the batch to end (playPetSkill), and the
+	-- step whose events are coming in now (routePetEvent).
+	local petBatch: PetBatch? = nil
+	local openStep: PetStep? = nil
+	-- What the battle last said about each fighter (by id): its HP and how many times that changed,
+	-- its energy, the pet's shield on it, and whether it's stunned. What the pet's skill holds back
+	-- shows these when it lands, so it never puts something older over something newer.
+	local latestHp: { [number]: number } = {}
+	local hpChanges: { [number]: number } = {}
+	local latestEnergy: { [number]: number } = {}
+	local petShieldLeft: { [number]: number } = {}
+	local stunned: { [number]: boolean } = {}
+	-- Heroes whose pet shield soaked part of the hit on its way, and what it has left after it.
+	local shieldOnHit: { [number]: number } = {}
+	-- An attack a force bubble stopped whole that the pet's shield soaked too (the PetShield right
+	-- after the Barrier): its landing runs `extra` as well, or runs it at once if it has landed.
+	local lastSoak: { id: number, source: number, landed: boolean, extra: { () -> () } }? = nil
 
 	local playMenu: PlayMenu.PlayMenu? = nil
 	local heroesMenu: HeroesMenu.HeroesMenu? = nil
 	local summonMenu: SummonMenu.SummonMenu? = nil
+	local petsMenu: PetsMenu.PetsMenu? = nil
 	local hud: BattleHud.Hud
 
 	hud = BattleHud.create(hudLayer, {
@@ -522,6 +601,9 @@ function BattleView.start()
 			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
 				HeroesMenu.close(heroesMenu)
 			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
 			if summonMenu and SummonMenu.isOpen(summonMenu) then
 				SummonMenu.close(summonMenu)
 			end
@@ -541,6 +623,9 @@ function BattleView.start()
 			if summonMenu and SummonMenu.isOpen(summonMenu) then
 				SummonMenu.close(summonMenu)
 			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
 			if heroesMenu then
 				if HeroesMenu.isOpen(heroesMenu) then
 					HeroesMenu.close(heroesMenu)
@@ -551,12 +636,35 @@ function BattleView.start()
 				end
 			end
 		end,
+		onPets = function()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if petsMenu then
+				if PetsMenu.isOpen(petsMenu) then
+					PetsMenu.close(petsMenu)
+					BattleHud.setActiveTab(hud, "Play")
+				else
+					PetsMenu.open(petsMenu)
+					BattleHud.setActiveTab(hud, "Pets")
+				end
+			end
+		end,
 		onSummon = function()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
 			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
 				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
 			end
 			if summonMenu then
 				if SummonMenu.isOpen(summonMenu) then
@@ -611,6 +719,35 @@ function BattleView.start()
 			battleRequest:FireServer("Ready")
 		end,
 	})
+	petsMenu = PetsMenu.create(menuLayer, revealLayer, {
+		onHatch = function(count: number)
+			petsRemote:FireServer("Hatch", count)
+		end,
+		-- The server starts the wave over with the newly equipped pet.
+		onEquip = function(id: number)
+			petsRemote:FireServer("Equip", id)
+		end,
+		onSell = function(ids: { number })
+			petsRemote:FireServer("Sell", ids)
+		end,
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+	})
+	petsRemote.OnClientEvent:Connect(function(kind: string, value: any)
+		if petsMenu == nil then
+			return
+		end
+		if kind == "Hatched" then
+			PetsMenu.showHatched(petsMenu, value)
+		elseif kind == "Equipped" then
+			PetsMenu.equipped(petsMenu)
+		elseif kind == "Sold" then
+			PetsMenu.sold(petsMenu, value)
+		elseif kind == "Refused" then
+			PetsMenu.refused(petsMenu)
+		end
+	end)
 	summon.OnClientEvent:Connect(function(kind: string, results: any)
 		if summonMenu == nil then
 			return
@@ -634,6 +771,12 @@ function BattleView.start()
 			end
 			if summonMenu then
 				SummonMenu.setData(summonMenu, view)
+			end
+			if petsMenu then
+				PetsMenu.setData(petsMenu, view)
+			end
+			if rewards and rewards.eggs > 0 then
+				BattleHud.eggsDropped(hud, rewards.eggs, rewards.milestoneEggs)
 			end
 		end
 	end)
@@ -740,10 +883,30 @@ function BattleView.start()
 		table.clear(popsOnHit)
 		pendingLeap = nil
 		table.clear(stunsOnLanding)
+		petBatch = nil
+		openStep = nil
+		lastSoak = nil
+		table.clear(latestHp)
+		table.clear(hpChanges)
+		table.clear(latestEnergy)
+		table.clear(petShieldLeft)
+		table.clear(stunned)
+		table.clear(shieldOnHit)
+		local shownPet = pet
+		if shownPet then
+			PetView.destroy(shownPet)
+		end
+		local petInfo = snapshot.pet
+		pet = if petInfo then PetView.create(petInfo.petId, fighterLayer) else nil
+		petModule = if petInfo then PET_SCENES[petInfo.petId] else nil
+		BattleHud.setPet(hud, petInfo)
+		originsCount = snapshot.origins
 		local heroes: { FighterInfo } = {}
 		local boss: FighterInfo? = nil
 		for _, info in snapshot.fighters do
-			fighters[info.id] = FighterView.create(info, fighterLayer)
+			fighters[info.id] = FighterView.create(info, fighterLayer, originsCount)
+			latestHp[info.id] = info.hp
+			latestEnergy[info.id] = info.energy
 			if info.side == "Hero" then
 				table.insert(heroes, info)
 			elseif FighterView.isBoss(info) and info.hp > 0 then
@@ -758,14 +921,32 @@ function BattleView.start()
 		end
 	end
 
-	local function showDamage(target: FighterView, damage: number, crit: boolean, ultimate: boolean)
+	local function showDamage(
+		target: FighterView,
+		damage: number,
+		crit: boolean,
+		ultimate: boolean,
+		matchup: Origins.Matchup?,
+		lift: number?
+	)
 		local color = if ultimate
 			then ULTIMATE_DAMAGE_COLOR
 			elseif crit then CRIT_COLOR
+			elseif matchup == "Weak" then WEAK_COLOR
 			elseif target.info.side == "Hero" then DAMAGE_TO_HERO_COLOR
 			else DAMAGE_TO_ENEMY_COLOR
 		local text = if crit or ultimate then `{damage}!` else tostring(damage)
-		Effects.number(effectLayer, FighterView.center(target), text, color, crit or ultimate, ultimate)
+		local at = FighterView.center(target) - UDim2.fromScale(0, lift or 0)
+		Effects.number(effectLayer, at, text, color, crit or ultimate or matchup == "Strong", ultimate)
+		if matchup == "Strong" or matchup == "Weak" then
+			Effects.number(
+				effectLayer,
+				at - UDim2.fromScale(0, MATCHUP_WORD_LIFT),
+				if matchup == "Strong" then "STRONG!" else "WEAK",
+				if matchup == "Strong" then STRONG_COLOR else WEAK_COLOR,
+				false
+			)
+		end
 	end
 
 	-- Sends something flying at target (an effect image, or a square in color) after `delay`
@@ -866,13 +1047,20 @@ function BattleView.start()
 		damage: number,
 		crit: boolean,
 		hpAfter: number,
-		ultimate: boolean
+		ultimate: boolean,
+		matchup: Origins.Matchup?
 	)
 		local target = fighters[targetId]
 		if target == nil then
 			return
 		end
+		-- The pet's shield on the hero soaked part of this hit (see onPetShield).
+		local shieldLeft = shieldOnHit[targetId]
+		shieldOnHit[targetId] = nil
 		local function landHit()
+			if shieldLeft then
+				PetMarkers.soak(target, shieldLeft <= 0)
+			end
 			if popsOnHit[targetId] then
 				-- The hit breaks the bubble on its way through.
 				popsOnHit[targetId] = nil
@@ -882,7 +1070,7 @@ function BattleView.start()
 				FighterView.pressBrace(target, braceGlint)
 			end
 			FighterView.takeHit(target, hpAfter)
-			showDamage(target, damage, crit, ultimate)
+			showDamage(target, damage, crit, ultimate, matchup)
 			if target.info.side == "Hero" then
 				BattleHud.setHeroHp(hud, target.info.id, target.info.hp)
 			elseif target.boss then
@@ -1586,7 +1774,11 @@ function BattleView.start()
 			return
 		end
 		local attacker = fighters[sourceId]
+		-- The pet's shield may have soaked it too (onPetShield adds to extra).
+		local soak = { id = id, source = sourceId, landed = false, extra = {} }
+		lastSoak = soak
 		local function land()
+			soak.landed = true
 			if fighters[id] ~= view then
 				return
 			end
@@ -1595,6 +1787,9 @@ function BattleView.start()
 			else
 				local direction = if attacker and FighterView.arenaX(attacker) < FighterView.arenaX(view) then -1 else 1
 				FighterView.squeezeBubble(view, direction)
+			end
+			for _, more in soak.extra do
+				more()
 			end
 		end
 		if attacker then
@@ -1613,9 +1808,377 @@ function BattleView.start()
 		end
 	end
 
+	-- The pet's skill pieces: the shield marker its scene keeps on heroes, sized as its module says.
+	local function showPetShield(view: FighterView)
+		local module, shown = petModule, pet
+		local marker = if module then module.shieldMarker else nil
+		if marker == nil or shown == nil or not view.alive or (petShieldLeft[view.info.id] or 0) <= 0 then
+			return
+		end
+		local piece = PetView.pieces(shown)[marker.piece]
+		local art =
+			PetScene.scaled(piece, if piece then marker.height * PetScene.HERO_HEIGHT / piece.size.Y.Scale else 1)
+		if art then
+			PetMarkers.setShield(view, art)
+		end
+	end
+
+	-- What floats over an enemy the pet's skill stunned (its module's stunMarker), hovering.
+	local function petStunArt(): FighterView.StunArt?
+		local module, shown = petModule, pet
+		local name = if module then module.stunMarker else nil
+		local piece = if name and shown then PetView.pieces(shown)[name] else nil
+		return if piece then { art = piece, hover = true } else nil
+	end
+
+	-- A heal from the pet's skill, as it lands: the HP the battle gave, unless newer HP came since
+	-- (which counts the heal already).
+	local function showPetHeal(
+		view: FighterView,
+		heal: { hp: number, gain: number, revived: boolean, x: number, count: number }
+	)
+		local id = view.info.id
+		if heal.revived then
+			onHeal(id, heal.hp, true, heal.x)
+			return
+		end
+		if not view.alive then
+			return
+		end
+		local hp = if hpChanges[id] == heal.count then heal.hp else latestHp[id] or heal.hp
+		FighterView.heal(view, hp)
+		BattleHud.setHeroHp(hud, id, hp)
+		if heal.gain > 0 then
+			Effects.number(effectLayer, FighterView.center(view), `+{heal.gain}`, HEAL_COLOR, false)
+		end
+	end
+
+	-- The fighter a step reaches, added to it the first time.
+	local function petContact(step: PetStep, id: number): PetContact?
+		local contact = step.byId[id]
+		if contact == nil then
+			local view = fighters[id]
+			if view == nil then
+				return nil
+			end
+			contact = { view = view, hits = {}, stun = false, heal = nil, energy = false, shield = false }
+			step.byId[id] = contact
+			table.insert(step.contacts, contact)
+		end
+		return contact
+	end
+
+	-- Holds back what the pet's skill does until its scene shows it: PetSkill and PetStep start it,
+	-- and the events after a PetStep are its work (its hits, stuns, heals, energy and shields) until
+	-- one that isn't. Returns whether the event was taken.
+	local function routePetEvent(event: BattleEvent): boolean
+		if event.kind == "PetSkill" then
+			local batch = petBatch or { skill = false, steps = {} }
+			batch.skill = true
+			petBatch = batch
+			openStep = nil
+			BattleHud.petFired(hud)
+			return true
+		elseif event.kind == "PetStep" then
+			local batch = petBatch or { skill = false, steps = {} }
+			petBatch = batch
+			local definition = PetDefinitions[event.pet]
+			local rule = if definition then definition.skill.steps[event.step] else nil
+			local step: PetStep = {
+				index = event.step,
+				team = rule ~= nil and rule.target == "Team",
+				contacts = {},
+				byId = {},
+			}
+			for _, id in event.targets do
+				petContact(step, id)
+			end
+			table.insert(batch.steps, step)
+			openStep = step
+			return true
+		end
+		local step = openStep
+		if step == nil then
+			return false
+		end
+		if event.kind == "Hit" and event.pet then
+			local contact = petContact(step, event.target)
+			if contact then
+				local view = contact.view
+				local damage, hpAfter = event.damage, event.hp
+				local lift = #contact.hits * PET_NUMBER_STEP
+				-- Until it lands, it's on its way: if it kills, the enemy falls when it lands.
+				view.incoming += 1
+				table.insert(contact.hits, function()
+					view.incoming -= 1
+					if fighters[view.info.id] ~= view then
+						return
+					end
+					FighterView.takeHit(view, hpAfter)
+					showDamage(view, damage, false, false, nil, lift)
+					if view.boss then
+						BattleHud.setBossHp(hud, view.info.id, view.info.hp, view.info.maxHp)
+					end
+					if view.dying and view.incoming == 0 then
+						FighterView.die(view)
+					end
+				end)
+			end
+			return true
+		elseif event.kind == "Death" then
+			-- An enemy the step killed: it falls when its last hit lands.
+			return false
+		end
+		local contact = if event.kind == "Stun"
+				or event.kind == "Heal"
+				or event.kind == "Energy"
+				or event.kind == "PetShield"
+			then step.byId[event.id]
+			else nil
+		if contact then
+			if event.kind == "Stun" and event.active then
+				contact.stun = true
+				return true
+			elseif event.kind == "Heal" then
+				local id = event.id
+				contact.heal = {
+					hp = event.hp,
+					gain = event.hp - (latestHp[id] or contact.view.info.hp),
+					revived = event.revived,
+					x = event.x,
+					count = (hpChanges[id] or 0) + 1,
+				}
+				return true
+			elseif event.kind == "Energy" then
+				contact.energy = true
+				return true
+			elseif event.kind == "PetShield" and event.source == nil then
+				contact.shield = true
+				return true
+			end
+		end
+		openStep = nil
+		return false
+	end
+
+	-- Keeps what the battle last said about each fighter (see latestHp).
+	local function track(event: BattleEvent)
+		if event.kind == "Hit" then
+			latestHp[event.target] = event.hp
+			hpChanges[event.target] = (hpChanges[event.target] or 0) + 1
+		elseif event.kind == "Heal" then
+			latestHp[event.id] = event.hp
+			hpChanges[event.id] = (hpChanges[event.id] or 0) + 1
+		elseif event.kind == "Spawn" then
+			latestHp[event.fighter.id] = event.fighter.hp
+			latestEnergy[event.fighter.id] = event.fighter.energy
+		elseif event.kind == "Energy" then
+			latestEnergy[event.id] = event.energy
+		elseif event.kind == "PetShield" then
+			petShieldLeft[event.id] = event.amount
+		elseif event.kind == "Stun" then
+			stunned[event.id] = event.active
+		end
+	end
+
+	-- The pet's scene for these steps.
+	local function petScene(view: PetView.PetView, steps: { PetScene.Step }): PetScene.Scene
+		local definition = PetDefinitions[view.petId]
+		local color = SuperheroTheme.COLORS.Rarity[definition.rarity] or GOLD
+		local worded = false
+		return {
+			effectLayer = effectLayer,
+			groundLayer = groundLayer,
+			pieces = PetView.pieces(view),
+			color = color,
+			pet = PetView.spot(view),
+			front = PetView.on(view, Vector2.new(0.5, 0.6)),
+			onPet = function(at: Vector2): UDim2
+				return PetView.on(view, at)
+			end,
+			act = function(seconds: number)
+				PetView.act(view, seconds)
+			end,
+			idlePose = function(index: number, seconds: number)
+				PetView.idlePose(view, index, seconds)
+			end,
+			pose = function(name: string, seconds: number)
+				PetView.pose(view, name, seconds)
+			end,
+			hop = function(height: number, duration: number)
+				PetView.hop(view, height, duration)
+			end,
+			word = function(at: UDim2)
+				if not worded then
+					worded = true
+					Effects.impactWord(wordLayer, definition.skill.word, color, at, true)
+				end
+			end,
+			steps = steps,
+		}
+	end
+
+	-- Plays the pet's skill from this batch: its scene lands each fighter's share as it gets there,
+	-- and whatever it hasn't landed by PetScene.TIMEOUT lands then.
+	local function playPetSkill()
+		local batch = petBatch
+		petBatch = nil
+		openStep = nil
+		if batch == nil then
+			return
+		end
+		local lands: { () -> () } = {}
+		local steps: { PetScene.Step } = {}
+		-- The battle doesn't stop for the pet: each spot follows its fighter while the skill plays.
+		local follows: { { spot: FighterScene.Spot, view: FighterView } } = {}
+		for _, build in batch.steps do
+			local contacts: { PetScene.Contact } = {}
+			for _, contact in build.contacts do
+				local view = contact.view
+				local queue = contact.hits
+				local count = #queue
+				local landed = false
+				local function hit()
+					local nextHit = table.remove(queue, 1)
+					if nextHit then
+						nextHit()
+					end
+				end
+				local function land()
+					if landed then
+						return
+					end
+					landed = true
+					while #queue > 0 do
+						hit()
+					end
+					local id = view.info.id
+					if fighters[id] ~= view then
+						return
+					end
+					if contact.stun and stunned[id] and view.alive then
+						FighterView.setStunned(view, true, petStunArt())
+					end
+					local heal = contact.heal
+					if heal then
+						showPetHeal(view, heal)
+					end
+					if contact.energy then
+						BattleHud.setHeroEnergy(hud, id, latestEnergy[id] or 0)
+					end
+					if contact.shield then
+						showPetShield(view)
+					end
+				end
+				local spot = spotOf(view)
+				table.insert(follows, { spot = spot, view = view })
+				table.insert(contacts, { spot = spot, hits = count, hit = hit, land = land })
+				table.insert(lands, land)
+			end
+			table.insert(steps, { index = build.index, team = build.team, contacts = contacts })
+		end
+		local function finish()
+			for _, land in lands do
+				land()
+			end
+		end
+		if #follows > 0 then
+			local stopAt = os.clock() + PetScene.TIMEOUT
+			local connection: RBXScriptConnection? = nil
+			connection = RunService.RenderStepped:Connect(function()
+				if os.clock() > stopAt then
+					if connection then
+						connection:Disconnect()
+					end
+					return
+				end
+				for _, follow in follows do
+					local view = follow.view
+					if fighters[view.info.id] == view then
+						local now = spotOf(view)
+						follow.spot.center = now.center
+						follow.spot.feet = now.feet
+						follow.spot.width = now.width
+						follow.spot.height = now.height
+					end
+				end
+			end)
+		end
+		local shown, module = pet, petModule
+		local play = if module == nil then nil elseif batch.skill then module.play else module.step
+		if shown == nil or play == nil then
+			finish()
+			return
+		end
+		local ok, problem = pcall(play, petScene(shown, steps))
+		if not ok then
+			warn(`[Battle] {shown.petId}'s skill failed: {problem}`)
+		end
+		task.delay(if ok then PetScene.TIMEOUT else 0, finish)
+	end
+
+	-- The pet's shield on a hero changed: it went up outside the skill's scene, soaked an attack
+	-- (stopping it whole, or with the rest coming through as a Hit), or ran out.
+	local function onPetShield(event: { id: number, amount: number, source: number?, blocked: boolean? })
+		local view = fighters[event.id]
+		if view == nil or view.info.side ~= "Hero" then
+			return
+		end
+		local id, amount = event.id, event.amount
+		local sourceId = event.source
+		if sourceId == nil then
+			if amount <= 0 then
+				PetMarkers.dropShield(view)
+			else
+				showPetShield(view)
+			end
+			return
+		end
+		if not event.blocked then
+			-- The rest of the hit comes through: its Hit event lands it (onHit).
+			shieldOnHit[id] = amount
+			return
+		end
+		local function land()
+			if fighters[id] ~= view then
+				return
+			end
+			if popsOnHit[id] then
+				-- The attack broke the force bubble, and the shield stopped the rest.
+				popsOnHit[id] = nil
+				FighterView.popBubble(view, shardArt)
+			end
+			PetMarkers.soak(view, amount <= 0)
+		end
+		local soak = lastSoak
+		if soak and soak.id == id and soak.source == sourceId then
+			if soak.landed then
+				land()
+			else
+				table.insert(soak.extra, land)
+			end
+			return
+		end
+		local attacker = fighters[sourceId]
+		if attacker then
+			showAttack(attacker, view, land, false)
+		else
+			land()
+		end
+	end
+
 	local function handle(event: BattleEvent)
+		-- A force bubble's soak only goes with the pet shield's soak right after it.
+		if event.kind ~= "PetShield" and event.kind ~= "Barrier" then
+			lastSoak = nil
+		end
+		local routed = routePetEvent(event)
+		track(event)
+		if routed then
+			return
+		end
 		if event.kind == "Spawn" then
-			fighters[event.fighter.id] = FighterView.create(event.fighter, fighterLayer)
+			fighters[event.fighter.id] = FighterView.create(event.fighter, fighterLayer, originsCount)
 			if FighterView.isBoss(event.fighter) then
 				BattleHud.showBoss(hud, event.fighter)
 			end
@@ -1627,7 +2190,7 @@ function BattleView.start()
 				FighterView.moveTo(view, event.x, tickTime(), towardId, toward, event.closeness)
 			end
 		elseif event.kind == "Hit" then
-			onHit(event.source, event.target, event.damage, event.crit, event.hp, event.ultimate)
+			onHit(event.source, event.target, event.damage, event.crit, event.hp, event.ultimate, event.matchup)
 		elseif event.kind == "Death" then
 			onDeath(event.id)
 		elseif event.kind == "Heal" then
@@ -1651,6 +2214,10 @@ function BattleView.start()
 			onMiss(event.source, event.target)
 		elseif event.kind == "Barrier" then
 			onBarrier(event)
+		elseif event.kind == "PetShield" then
+			onPetShield(event)
+		elseif event.kind == "PetTimer" then
+			BattleHud.setPetTimer(hud, event.timer, event.running)
 		elseif
 			event.kind == "TeamShield"
 			or event.kind == "TeamBoost"
@@ -1722,6 +2289,7 @@ function BattleView.start()
 				handle(event)
 			end
 			playPendingLeap()
+			playPetSkill()
 		elseif kind == "Speed" and typeof(payload) == "number" then
 			speed = payload
 			BattleHud.setSpeed(hud, speed)
@@ -1738,6 +2306,10 @@ function BattleView.start()
 		local now = os.clock()
 		for _, view in fighters do
 			FighterView.animate(view, now)
+		end
+		local shownPet = pet
+		if shownPet then
+			PetView.animate(shownPet, now)
 		end
 		BattleHud.animate(hud, now)
 	end)

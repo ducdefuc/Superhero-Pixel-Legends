@@ -14,6 +14,13 @@ sheet without a head icon or card picture gets them from its first idle frame. E
 right, since enemies face left. A fighter or background whose source file is gone keeps its last
 cut, so its uploaded images stay in the game.
 
+Pets ("pets" in heroes.json) are cut the same way, with their own poses: two idle poses, the action
+pose their skill uses and any extra poses it needs, by name (no attack or death pose). They're
+sized against the hero's height ("petSize"), and their menu pictures are a square portrait from the
+head end of the first idle pose and the second idle pose as drawn. The eggs ("eggs") are menu
+pictures: each rarity's egg and its hatch pieces as drawn, and the plain egg for the bag and drops
+(its own file).
+
 The sheets and the background were drawn at different resolutions, so shown at the same size their
 pixels came out different sizes. Every battle image is redrawn onto one shared pixel grid
 ("pixelGrid" in heroes.json): the screen is canvasHeight pixels tall and a hero (displayScale 1) is
@@ -54,6 +61,8 @@ SOLID_ALPHA = 128
 COLOR_WEIGHTS = np.array([3, 4, 2])
 # Poses after the idle frames on a fighter's sheet, in this order. attack and death are required.
 POSES = ("attack", "ultimate", "hit", "death")
+# Battle images of pets and their files start with this, so a pet can't share a hero's file names.
+PET_PREFIX = "Pet"
 
 
 def ids_of(value: int | list[int]) -> list[int]:
@@ -352,6 +361,125 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     return entry, sheets, frames
 
 
+def pet_factor(pet: dict, pieces: list[np.ndarray], grid: dict, size: dict) -> float:
+    """How much to scale a pet's sheet: its first idle pose becomes `height` hero heights tall (petSize's
+    `height` unless the pet has its own), shrunk further if an idle pose would come out wider than
+    petSize's `maxWidth` hero heights."""
+    hero = grid["heroHeight"]
+    factor = pet.get("height", size["height"]) * hero / pieces[0].shape[0]
+    widest = max(piece.shape[1] for piece in pieces[: len(pet["idle"])])
+    return min(factor, size["maxWidth"] * hero / widest)
+
+
+def pet_portrait(picture: np.ndarray) -> np.ndarray:
+    """A square from the top of a pet's picture at its right end, where the head is: pets face right."""
+    height, width = picture.shape[:2]
+    side = min(width, height)
+    return np.ascontiguousarray(picture[:side, width - side :])
+
+
+def cut_pet(pet_id: str, pet: dict, grid: dict, size: dict, out: Path) -> tuple[dict, list[np.ndarray], list[np.ndarray]]:
+    """Cuts one pet's sheet: its poses onto the shared grid, its skill's effect pieces, and its menu
+    pictures. Its images are named Pet<id>..."""
+    rgba = load_rgba(str(ROOT / pet["source"]))
+    labels, parts = label_parts(rgba, pet["alpha"], pet["dilate"])
+    known = {part.id for part in parts}
+    extra = pet.get("poses", {})
+    to_check = [("idle", value) for value in pet["idle"]] + [("action", pet["action"])]
+    to_check += [(f"poses.{name}", value) for name, value in extra.items()]
+    to_check += [(f"skillEffects.{name}", value) for name, value in pet.get("skillEffects", {}).items()]
+    to_check += [("picture", pet["picture"])] if "picture" in pet else []
+    for key, value in to_check:
+        missing = [i for i in ids_of(value) if i not in known]
+        if missing:
+            raise ValueError(f"{pet_id}: {key} uses part ids {missing}, which aren't on the sheet")
+    for key in ("skillEffectHeights", "skillEffectWidths"):
+        unknown = sorted(set(pet.get(key, {})) - set(pet.get("skillEffects", {})))
+        if unknown:
+            raise ValueError(f"{pet_id}: {key} sizes {unknown}, which aren't in skillEffects")
+
+    # Frames: the idle poses, the action pose, then the extra poses in the order heroes.json has them.
+    pieces = [cut(rgba, labels, ids_of(value)) for value in pet["idle"]]
+    pieces += [cut(rgba, labels, ids_of(value)) for value in [pet["action"], *extra.values()]]
+    factor = pet_factor(pet, pieces, grid, size)
+    palette = palette_of(solid_pixels(pieces), HERO_COLORS)
+    frames = [repixelate(piece, factor, palette) for piece in pieces]
+    sheets, layout = pack_sheet(frames)
+    file_id = f"{PET_PREFIX}{pet_id}"
+    idle_count = len(pet["idle"])
+    # Menu pictures keep the sheet's resolution: the second idle pose (the hatch reveal and the
+    # Pets menu) unless the pet names another, and a square portrait from the first.
+    picture_ids = ids_of(pet.get("picture", pet["idle"][1] if idle_count > 1 else pet["idle"][0]))
+    entry = {
+        **save_sheets(sheets, out, file_id),
+        **layout,
+        "frameCount": len(frames),
+        "idle": list(range(1, idle_count + 1)),
+        "action": idle_count + 1,
+        "poses": {name: idle_count + 2 + index for index, name in enumerate(extra)},
+        "bodyHeight": int(frames[0].shape[0]),
+        "bodyWidth": int(frames[0].shape[1]),
+        "flies": bool(pet.get("flies", False)),
+        "skillEffects": {},
+        "portrait": save(pet_portrait(pieces[0]), out, f"{file_id}Portrait.png"),
+        "picture": save(cut(rgba, labels, picture_ids), out, f"{file_id}Picture.png"),
+    }
+    # Skill pieces are sized in hero heights (skillEffectHeights, or skillEffectWidths for long
+    # pieces), the way Codex gives them; a piece without a size keeps the pet's own scale times
+    # skillEffectScale.
+    hero = grid["heroHeight"]
+    heights = pet.get("skillEffectHeights", {})
+    widths = pet.get("skillEffectWidths", {})
+    for name, value in pet.get("skillEffects", {}).items():
+        piece = cut(rgba, labels, ids_of(value))
+        piece_palette = palette_of(solid_pixels([piece]), EFFECT_COLORS)
+        if name in heights:
+            scale = heights[name] * hero / (piece.shape[0] * factor)
+        elif name in widths:
+            scale = widths[name] * hero / (piece.shape[1] * factor)
+        else:
+            scale = pet.get("skillEffectScale", 1.0)
+        image = repixelate(piece, factor * scale, piece_palette)
+        entry["skillEffects"][name] = save(image, out, f"{file_id}Skill{name[0].upper()}{name[1:]}.png")
+    print(
+        f"{pet_id}: {len(frames)} frames, scaled x{factor:.2f}, body {entry['bodyWidth']}x{entry['bodyHeight']}"
+        f"{' (flies)' if entry['flies'] else ''}, sheets {', '.join(f'{sheet.shape[1]}x{sheet.shape[0]}' for sheet in sheets)}"
+    )
+    return entry, sheets, frames
+
+
+def cut_eggs(eggs: dict, out: Path) -> dict:
+    """Cuts the eggs sheet (each rarity's egg and its hatch pieces) and the plain egg, all as drawn:
+    they're menu pictures. Files: Egg<Rarity>.png, Egg<Rarity><Piece>.png and EggPlain.png."""
+    rgba = load_rgba(str(ROOT / eggs["source"]))
+    labels, parts = label_parts(rgba, eggs["alpha"], eggs["dilate"])
+    known = {part.id for part in parts}
+    entry: dict = {"rarities": {}}
+    for rarity, spec in eggs["rarities"].items():
+        for key, value in [("egg", spec["egg"]), *((f"pieces.{name}", value) for name, value in spec.get("pieces", {}).items())]:
+            missing = [i for i in ids_of(value) if i not in known]
+            if missing:
+                raise ValueError(f"eggs.{rarity}: {key} uses part ids {missing}, which aren't on the sheet")
+        unknown = sorted(set(spec.get("pieceHeights", {})) - set(spec.get("pieces", {})))
+        if unknown:
+            raise ValueError(f"eggs.{rarity}: pieceHeights sizes {unknown}, which aren't in pieces")
+        item = {
+            "egg": save(cut(rgba, labels, ids_of(spec["egg"])), out, f"Egg{rarity}.png"),
+            "pieces": {},
+            "pieceHeights": spec.get("pieceHeights", {}),
+        }
+        for name, value in spec.get("pieces", {}).items():
+            item["pieces"][name] = save(cut(rgba, labels, ids_of(value)), out, f"Egg{rarity}{name[0].upper()}{name[1:]}.png")
+        entry["rarities"][rarity] = item
+    # The plain egg is its own picture (tools/sprites/plain_egg.py draws a stand-in), cropped to its
+    # pixels.
+    plain = np.asarray(Image.open(ROOT / eggs["plain"]).convert("RGBA"))
+    entry["plain"] = save(np.ascontiguousarray(trim(plain)), out, "EggPlain.png")
+    pieces = sum(len(item["pieces"]) for item in entry["rarities"].values())
+    print(f"eggs: {len(entry['rarities'])} eggs, {pieces} hatch pieces and the plain egg")
+    return entry
+
+
 def cut_background(source: str, grid: dict) -> np.ndarray:
     """The background at the grid's size (canvasHeight tall and 16:9, cropped to fit), or at a whole
     fraction of it when that would be wider than MAX_IMAGE, so each of its pixels covers a whole
@@ -367,7 +495,7 @@ def cut_background(source: str, grid: dict) -> np.ndarray:
 def cut_all(config: dict, out: Path) -> None:
     grid = config["pixelGrid"]
     out.mkdir(parents=True, exist_ok=True)
-    manifest: dict = {"canvasPixels": grid["canvasHeight"], "heroes": {}, "enemies": {}, "backgrounds": {}}
+    manifest: dict = {"canvasPixels": grid["canvasHeight"], "heroes": {}, "enemies": {}, "pets": {}, "backgrounds": {}}
     # A fighter or background whose source file is gone keeps its last cut (and its upload).
     previous = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
     previews: list[tuple[str, list[np.ndarray], dict]] = []
@@ -399,6 +527,33 @@ def cut_all(config: dict, out: Path) -> None:
             previews.append((fighter_id, sheets, entry))
             first_frames.append(first)
 
+    pet_previews: list[tuple[str, list[np.ndarray], dict]] = []
+    pet_frames: list[tuple[str, np.ndarray, bool]] = []
+    for pet_id, pet in config.get("pets", {}).items():
+        if (ROOT / pet["source"]).exists():
+            entry, sheets, frames = cut_pet(pet_id, pet, grid, config["petSize"], out)
+            first = frames[0]
+        else:
+            if ratio != 1:
+                raise ValueError(f"{pet_id}: {pet['source']} is gone, and a kept pet cut can't follow a new pixelGrid")
+            entry = last_cut("pets", pet_id, pet["source"])
+            sheets = load_sheets(entry, out)
+            first = trim(sheet_frames(sheets, entry)[0])
+        manifest["pets"][pet_id] = entry
+        pet_previews.append((pet_id, sheets, entry))
+        pet_frames.append((pet_id, first, entry["flies"]))
+
+    if "eggs" in config:
+        eggs = config["eggs"]
+        if (ROOT / eggs["source"]).exists() and (ROOT / eggs["plain"]).exists():
+            manifest["eggs"] = cut_eggs(eggs, out)
+        else:
+            missing = eggs["source"] if not (ROOT / eggs["source"]).exists() else eggs["plain"]
+            if "eggs" not in previous:
+                raise FileNotFoundError(f"eggs: {missing} doesn't exist and there's no earlier cut to keep")
+            print(f"WARNING: eggs: {missing} is gone, so the eggs' last cut (and upload) is kept")
+            manifest["eggs"] = previous["eggs"]
+
     backgrounds: list[np.ndarray] = []
     for background_id, background in config["backgrounds"].items():
         if (ROOT / background["source"]).exists():
@@ -413,8 +568,12 @@ def cut_all(config: dict, out: Path) -> None:
 
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     write_preview(previews, out)
+    if pet_previews:
+        write_preview(pet_previews, out, "pets-preview.png")
     if backgrounds:
         write_scene(backgrounds[0], first_frames, grid, out)
+        if pet_frames:
+            write_pet_lineup(backgrounds[0], first_frames[0], pet_frames, grid, out)
 
 
 def write_scene(background: np.ndarray, heroes: list[np.ndarray], grid: dict, out: Path) -> None:
@@ -434,8 +593,56 @@ def write_scene(background: np.ndarray, heroes: list[np.ndarray], grid: dict, ou
     print(f"scene: {out / 'scene.png'}")
 
 
-def write_preview(previews: list[tuple[str, list[np.ndarray], dict]], out: Path) -> None:
-    """All heroes' frames in one picture, each cell outlined, with a line under the feet."""
+# Where the pet and the back hero stand along the battle line (0 to 100 across the screen), and the
+# rows' feet as a share of the canvas's height, with the background drawn a sixth higher (see
+# BattleConfig and BattleLayout). The pet takes the formation's fifth spot, in the front row behind
+# the back hero; one too wide for it moves right until its left edge is PET_MARGIN from the screen's
+# (PetView does the same). Fliers hover this many hero heights over their shadow.
+PET_X, PET_MARGIN, BACK_HERO_X = 6, 0.5, 14
+FRONT_ROW_FEET, BACK_ROW_FEET = 0.97, 0.86
+FLIER_HOVER = 0.12
+
+
+def write_pet_lineup(background: np.ndarray, hero: np.ndarray, pets: list[tuple[str, np.ndarray, bool]], grid: dict, out: Path) -> None:
+    """Each pet at its place in the battle, in the formation's fifth spot with the back hero behind
+    it, at the size a 1080p screen shows them: for checking the pets' sizes. pets-lineup.png, five
+    to a row."""
+    canvas = grid["canvasHeight"]
+    scene = Image.fromarray(background).convert("RGBA").resize((round(canvas * 16 / 9), canvas), Image.NEAREST)
+    # On the background, which is drawn a sixth higher.
+    front = round((FRONT_ROW_FEET - 1 / 6) * canvas + canvas / 6)
+    back = round((BACK_ROW_FEET - 1 / 6) * canvas + canvas / 6)
+    hero_x = round(BACK_HERO_X / 100 * scene.width)
+    above = round(grid["heroHeight"] * 1.6)
+    cell_w, cell_h = hero_x + hero.shape[1] // 2 + 30, above + (front - back) + 12
+    columns = 5
+    rows = math.ceil(len(pets) / columns)
+    lineup = Image.new("RGBA", (cell_w * columns, cell_h * rows), (40, 40, 48, 255))
+    hover = round(FLIER_HOVER * grid["heroHeight"])
+    for index, (pet_id, frame, flies) in enumerate(pets):
+        cell = scene.crop((0, back - above, cell_w, back - above + cell_h))
+        hero_ground, ground = above, above + (front - back)
+        # The back hero first: the pet's row is drawn over his.
+        cell.alpha_composite(Image.fromarray(hero), (hero_x - feet_x(hero), hero_ground - hero.shape[0]))
+        draw = ImageDraw.Draw(cell)
+        pet_x = round(max(PET_X / 100 * scene.width, frame.shape[1] / 2 + PET_MARGIN / 100 * scene.width))
+        lift = 0
+        if flies:
+            half = frame.shape[1] * 0.3
+            draw.ellipse((pet_x - half, ground - 5, pet_x + half, ground + 3), fill=(0, 0, 0, 110))
+            lift = hover
+        # Every frame stands on its feet (pack_sheet), as in the game.
+        left = pet_x - feet_x(frame)
+        cell.alpha_composite(Image.fromarray(frame), (left, ground - lift - frame.shape[0]))
+        draw = ImageDraw.Draw(cell)
+        draw.text((4, 3), f"{pet_id} {frame.shape[1]}x{frame.shape[0]}", fill=(255, 255, 0, 255), stroke_width=2, stroke_fill=(0, 0, 0, 255))
+        lineup.alpha_composite(cell, ((index % columns) * cell_w, (index // columns) * cell_h))
+    lineup.save(out / "pets-lineup.png")
+    print(f"pets lineup: {out / 'pets-lineup.png'}")
+
+
+def write_preview(previews: list[tuple[str, list[np.ndarray], dict]], out: Path, name: str = "preview.png") -> None:
+    """All heroes' (or pets') frames in one picture, each cell outlined, with a line under the feet."""
     scale = 1
     blocks = []
     for hero_id, sheets, entry in previews:
@@ -459,8 +666,8 @@ def write_preview(previews: list[tuple[str, list[np.ndarray], dict]], out: Path)
         preview.alpha_composite(block, (0, y))
         y += block.height
     preview = preview.resize((preview.width * scale, preview.height * scale), Image.NEAREST)
-    preview.save(out / "preview.png")
-    print(f"preview: {out / 'preview.png'}")
+    preview.save(out / name)
+    print(f"preview: {out / name}")
 
 
 def sha256(path: Path) -> str:
@@ -527,6 +734,45 @@ def write_luau() -> None:
         "\tcard: Image,",
         "}",
         "",
+        "export type PetSprite = {",
+        "\t-- The frames in equal cells, like a fighter's.",
+        "\timages: { string },",
+        "\tperImage: number,",
+        "\tcellSize: Vector2,",
+        "\tcolumns: number,",
+        "\t-- Frame numbers, counting from 1: the two idle poses, the pose its skill uses, and any extra",
+        "\t-- poses its skill needs, by name (Jeffy's belly-slide).",
+        "\tidle: { number },",
+        "\taction: number,",
+        "\tposes: { [string]: number },",
+        "\t-- Size of the first idle frame in pixels.",
+        "\tbodySize: Vector2,",
+        "\t-- Fliers hover over a small shadow instead of standing on the ground.",
+        "\tflies: boolean,",
+        "\t-- The skill's effect pieces by name; the game knows what each skill does with them.",
+        "\tskillEffects: { [string]: Image },",
+        "\t-- Menu pictures, at the sheet's resolution: a square portrait from the head end of its first",
+        "\t-- idle pose (the HUD's pet tile, the Pets menu) and its second idle pose (the hatch reveal).",
+        "\tportrait: Image,",
+        "\tpicture: Image,",
+        "}",
+        "",
+        "export type EggArt = {",
+        "\tegg: Image,",
+        "\t-- The hatch reveal's pieces by name (glow, shards, ...), and how tall to show each one, as a",
+        "\t-- share of the egg's height.",
+        "\tpieces: { [string]: Image },",
+        "\tpieceHeights: { [string]: number },",
+        "}",
+        "",
+        "-- Eggs are menu pictures, at their sheet's resolution.",
+        "export type Eggs = {",
+        "\t-- The egg in the bag and the drop, before it's hatched.",
+        "\tplain: Image,",
+        "\t-- Each rarity's egg and its hatch pieces, by rarity (Rare to Divine).",
+        "\trarities: { [string]: EggArt },",
+        "}",
+        "",
         "export type SpriteSheets = {",
         "\t-- Every battle image is drawn on one pixel grid, and the screen is this many of its pixels",
         "\t-- tall: show an image `size.Y / canvasPixels` of the screen tall and its pixels match the",
@@ -535,6 +781,9 @@ def write_luau() -> None:
         "\theroes: { [string]: FighterSprite },",
         "\t-- Enemies with art, by enemy id; they face left.",
         "\tenemies: { [string]: FighterSprite },",
+        "\t-- Pets by pet id (PetDefinitions); they face right, like the heroes.",
+        "\tpets: { [string]: PetSprite },",
+        "\teggs: Eggs,",
         "\tbackgrounds: { [string]: Image },",
         "}",
         "",
@@ -580,6 +829,40 @@ def write_luau() -> None:
                 "\t\t},",
             ]
         lines.append("\t},")
+    lines.append("\tpets = {")
+    for pet_id, pet in manifest.get("pets", {}).items():
+        poses = ", ".join(f"{name} = {frame}" for name, frame in pet["poses"].items())
+        lines += [
+            f"\t\t{pet_id} = {{",
+            "\t\t\timages = { " + ", ".join(f'"{asset_id(ids, sheet, problems)}"' for sheet in pet["sheets"]) + " },",
+            f"\t\t\tperImage = {pet['perSheet']},",
+            f"\t\t\tcellSize = Vector2.new({pet['cellWidth']}, {pet['cellHeight']}),",
+            f"\t\t\tcolumns = {pet['columns']},",
+            f"\t\t\tidle = {{ {', '.join(str(i) for i in pet['idle'])} }},",
+            f"\t\t\taction = {pet['action']},",
+            f"\t\t\tposes = {{ {poses} }}," if poses else "\t\t\tposes = {},",
+            f"\t\t\tbodySize = Vector2.new({pet['bodyWidth']}, {pet['bodyHeight']}),",
+            f"\t\t\tflies = {'true' if pet['flies'] else 'false'},",
+        ]
+        if pet["skillEffects"]:
+            lines.append("\t\t\tskillEffects = {")
+            lines += [image_line(name, image, "\t\t\t\t") for name, image in pet["skillEffects"].items()]
+            lines.append("\t\t\t},")
+        else:
+            lines.append("\t\t\tskillEffects = {},")
+        lines += [image_line("portrait", pet["portrait"], "\t\t\t"), image_line("picture", pet["picture"], "\t\t\t"), "\t\t},"]
+    lines.append("\t},")
+    eggs = manifest.get("eggs")
+    if eggs:
+        lines += ["\teggs = {", image_line("plain", eggs["plain"], "\t\t"), "\t\trarities = {"]
+        for rarity, item in eggs["rarities"].items():
+            heights = ", ".join(f"{name} = {height:g}" for name, height in item["pieceHeights"].items())
+            lines += [f"\t\t\t{rarity} = {{", image_line("egg", item["egg"], "\t\t\t\t"), "\t\t\t\tpieces = {"]
+            lines += [image_line(name, image, "\t\t\t\t\t") for name, image in item["pieces"].items()]
+            lines += ["\t\t\t\t},", f"\t\t\t\tpieceHeights = {{ {heights} }}," if heights else "\t\t\t\tpieceHeights = {},", "\t\t\t},"]
+        lines += ["\t\t},", "\t},"]
+    else:
+        lines.append('\teggs = { plain = { image = "", size = Vector2.zero }, rarities = {} },')
     lines += ["\tbackgrounds = {"]
     for background_id, background in manifest["backgrounds"].items():
         lines.append(image_line(background_id, background["image"], "\t\t"))

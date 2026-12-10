@@ -2,8 +2,8 @@
 -- The Comic-Tech Arcade Battle HUD:
 -- - Top-center: Wave Command Banner (WAVE n + telemetry strip with BEST, BOSS IN n, and Team Power)
 --   with tactile PAUSE / SPEED / AUTO arcade buttons underneath, and the crimson Boss HP bar below.
--- - Left rail: PLAY (opens Mission Select menu) and HEROES (opens Heroes Roster menu, with smart
---   level-up notification pip).
+-- - Left rail: PLAY (opens Mission Select menu), HEROES (opens Heroes Roster menu, with smart
+--   level-up notification pip) and PETS (opens the Pets menu, with a pip while eggs wait).
 -- - Bottom row: Four floating rarity-framed Hero Cards with animated Hero-Color Ultimate Overcharge
 --   VFX (rotating energy border current, outer power halo, rising pixel sparks, diagonal card sheen,
 --   and tilted ULT! comic badge — no flat white box!) plus the animated Cosmic Portal SUMMON vault
@@ -17,16 +17,20 @@ local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local BattleLayout = require(script.Parent.BattleLayout)
+local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type FighterInfo = BattleTypes.FighterInfo
+type PetInfo = BattleTypes.PetView
 type PlayerView = PlayerDataTypes.PlayerView
 
 local COLORS = SuperheroTheme.COLORS
@@ -37,9 +41,15 @@ local CARD_Y = 0.850
 local CARD_READY_Y = 0.845
 
 local READY_PULSE_HZ = 2.2
-local MAX_STARS = 6
+-- A star's width in a card's star row, as a share of the row (narrower when more stars show).
+local STAR_WIDTH = 0.16
 local PORTRAIT_SPARKS = 4
 local SUMMON_SPARKS = 6
+-- The pet tile's grade letter colors, shared with the Pets menu.
+local GRADE_COLORS = MenuKit.GRADE_COLORS
+-- The pet tile's rim pulse when the skill fires: how big, and how long each way.
+local PET_PULSE = 1.12
+local PET_PULSE_TIME = 0.12
 
 export type Callbacks = {
 	onUltimate: (fighterId: number) -> (),
@@ -48,6 +58,7 @@ export type Callbacks = {
 	onPause: () -> (),
 	onPlay: () -> (),
 	onHeroes: () -> (),
+	onPets: () -> (),
 	onSummon: () -> (),
 }
 
@@ -74,6 +85,7 @@ type Card = {
 	ultBadgeScale: UIScale,
 	nameLabel: TextLabel,
 	roleIcon: ImageLabel,
+	originIcon: ImageLabel,
 	stars: { ImageLabel },
 	levelLabel: TextLabel,
 	hpMeter: SuperheroTheme.Meter,
@@ -89,6 +101,32 @@ type Card = {
 	requested: boolean,
 	wasCharged: boolean,
 	baseX: number,
+}
+
+-- The equipped pet's tile, left of the hero cards (Codex's pet HUD, docs/PETS.md "How pets look"):
+-- its portrait, grade and name, the rarity on its trim, and under the portrait a cooldown strip
+-- that fills, with the seconds left; at zero it says READY while the pet waits for something to
+-- do, and its rim pulses once when the skill fires. Only a readout: pets fire by themselves.
+type PetTile = {
+	root: Frame,
+	pulse: UIScale,
+	rimGradient: UIGradient,
+	plate: Frame,
+	portrait: ImageLabel,
+	gradeBadge: TextLabel,
+	nameLabel: TextLabel,
+	rarityLabel: TextLabel,
+	meter: SuperheroTheme.Meter,
+	readyScale: UIScale,
+	rarityColor: Color3,
+	-- The skill's cooldown; the seconds left when the battle last said, when (os.clock()) that was,
+	-- and whether it was counting down then.
+	cooldown: number,
+	timer: number,
+	timerAt: number,
+	running: boolean,
+	-- What the strip shows now ("12s" or "READY"), so it's only set when it changes.
+	shown: string,
 }
 
 type SummonCard = {
@@ -134,12 +172,20 @@ export type Hud = {
 	-- Left navigation rail
 	playTile: SuperheroTheme.SidebarTile,
 	heroesTile: SuperheroTheme.SidebarTile,
+	-- PETS: opens the Pets menu, with a red dot while eggs wait to hatch.
+	petsTile: SuperheroTheme.SidebarTile,
 	-- Bottom floating cards + Summon vault
 	cards: { Card },
 	summonCard: SummonCard,
+	petTile: PetTile,
 	-- Cached state
 	paused: boolean,
+	speed: number,
 	grades: { [string]: number },
+	-- Whether a pet is equipped (its tile shows and the cards make room for it), and lays the HUD
+	-- out again for the screen as it is.
+	withPet: boolean,
+	relayout: () -> (),
 }
 
 local BattleHud = {}
@@ -475,10 +521,15 @@ local function buildBossBar(
 	return panel, portrait, nameLabel, hpText, hpMeter
 end
 
+-- Where the left rail's tile number `index` (from 1, top first) goes.
+local function railTileY(layout: BattleLayout.HudLayout, index: number): number
+	return layout.railY + (index - 1) * (layout.tileH + layout.tileGap)
+end
+
 local function buildLeftRail(
 	hudLayer: Frame,
 	layout: BattleLayout.HudLayout
-): (SuperheroTheme.SidebarTile, SuperheroTheme.SidebarTile)
+): (SuperheroTheme.SidebarTile, SuperheroTheme.SidebarTile, SuperheroTheme.SidebarTile)
 	local playTile = SuperheroTheme.sidebarTile({
 		name = "PlayTile",
 		text = "PLAY",
@@ -495,14 +546,26 @@ local function buildLeftRail(
 		name = "HeroesTile",
 		text = "HEROES",
 		icon = UiIcons.Heroes,
-		position = UDim2.fromOffset(layout.railX, layout.railY + layout.tileH + layout.tileGap),
+		position = UDim2.fromOffset(layout.railX, railTileY(layout, 2)),
 		size = UDim2.fromOffset(layout.tileW, layout.tileH),
 		parent = hudLayer,
 		palette = PALETTES.HeroesTile,
 		zIndex = 4,
 	})
 
-	return playTile, heroesTile
+	-- The plain egg (the one eggs drop as) is the tile's emblem.
+	local petsTile = SuperheroTheme.sidebarTile({
+		name = "PetsTile",
+		text = "PETS",
+		icon = SpriteSheets.eggs.plain.image,
+		position = UDim2.fromOffset(layout.railX, railTileY(layout, 3)),
+		size = UDim2.fromOffset(layout.tileW, layout.tileH),
+		parent = hudLayer,
+		palette = PALETTES.PetsTile,
+		zIndex = 4,
+	})
+
+	return playTile, heroesTile, petsTile
 end
 
 -- Fires a brief bright comic flash across a card when the player triggers its ultimate.
@@ -782,11 +845,16 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 	roleIcon.AnchorPoint = Vector2.new(0, 0.5)
 	roleIcon.ZIndex = 5
 
+	local originIcon =
+		SuperheroTheme.icon("OriginIcon", "", UDim2.fromScale(0.15, 0.5), UDim2.fromScale(0.14, 0.92), metaRow, true)
+	originIcon.AnchorPoint = Vector2.new(0, 0.5)
+	originIcon.ZIndex = 5
+
 	local starsRow = Instance.new("Frame")
 	starsRow.Name = "Stars"
 	starsRow.BackgroundTransparency = 1
-	starsRow.Position = UDim2.fromScale(0.16, 0.08)
-	starsRow.Size = UDim2.fromScale(0.54, 0.84)
+	starsRow.Position = UDim2.fromScale(0.31, 0.08)
+	starsRow.Size = UDim2.fromScale(0.39, 0.84)
 	starsRow.ZIndex = 5
 	starsRow.Parent = metaRow
 
@@ -797,9 +865,15 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 	starsLayout.Parent = starsRow
 
 	local stars: { ImageLabel } = {}
-	for idx = 1, MAX_STARS do
-		local star =
-			SuperheroTheme.icon(`Star{idx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.16, 0.95), starsRow, true)
+	for idx = 1, HeroStats.MAX_STARS do
+		local star = SuperheroTheme.icon(
+			`Star{idx}`,
+			UiIcons.Star,
+			UDim2.new(),
+			UDim2.fromScale(STAR_WIDTH, 0.95),
+			starsRow,
+			true
+		)
 		star.Visible = false
 		star.ZIndex = 5
 		table.insert(stars, star)
@@ -880,6 +954,7 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		ultBadgeScale = ultBadgeScale,
 		nameLabel = nameLabel,
 		roleIcon = roleIcon,
+		originIcon = originIcon,
 		stars = stars,
 		levelLabel = levelLabel,
 		hpMeter = hpMeter,
@@ -895,6 +970,140 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		requested = false,
 		wasCharged = false,
 		baseX = baseX,
+	}
+end
+
+local function buildPetTile(hudLayer: Frame, layout: BattleLayout.HudLayout): PetTile
+	local root = Instance.new("Frame")
+	root.Name = "PetTile"
+	root.BackgroundTransparency = 1
+	root.Position = UDim2.new(0, layout.petX, CARD_Y, 0)
+	root.Size = UDim2.fromOffset(math.max(layout.petW, 1), layout.cardH)
+	root.Visible = false
+	root.ZIndex = 4
+	root.Parent = hudLayer
+
+	local pulse = Instance.new("UIScale")
+	pulse.Parent = root
+
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.BackgroundColor3 = COLORS.Ink
+	shadow.BackgroundTransparency = 0.28
+	shadow.BorderSizePixel = 0
+	shadow.Position = UDim2.fromOffset(3, 4)
+	shadow.Size = UDim2.fromScale(1, 1)
+	shadow.ZIndex = 1
+	shadow.Parent = root
+	SuperheroTheme.corner(shadow, 4)
+
+	-- The rim carries the rarity.
+	local rim = Instance.new("Frame")
+	rim.Name = "Rim"
+	rim.BackgroundColor3 = COLORS.White
+	rim.BorderSizePixel = 0
+	rim.Size = UDim2.fromScale(1, 1)
+	rim.ZIndex = 2
+	rim.Parent = root
+	SuperheroTheme.corner(rim, 4)
+	local rimGradient = SuperheroTheme.triGradient(rim, COLORS.SteelLight, COLORS.Steel, COLORS.SteelDeep)
+	SuperheroTheme.stroke(rim, COLORS.Ink, 2.5)
+
+	local plate = Instance.new("Frame")
+	plate.Name = "Plate"
+	plate.BackgroundColor3 = COLORS.White
+	plate.BorderSizePixel = 0
+	plate.Position = UDim2.fromOffset(4, 4)
+	plate.Size = UDim2.new(1, -8, 1, -8)
+	plate.ClipsDescendants = true
+	plate.ZIndex = 3
+	plate.Parent = rim
+	SuperheroTheme.corner(plate, 3)
+	SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.PlateBottom, 90)
+	SuperheroTheme.stroke(plate, COLORS.Ink, 1.5)
+
+	local nameLabel = SuperheroTheme.text(
+		"Name",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.04),
+		UDim2.fromScale(0.88, 0.18),
+		plate,
+		{ strokeThickness = 1.6, zIndex = 5 }
+	)
+
+	local well = Instance.new("Frame")
+	well.Name = "PortraitWell"
+	well.BackgroundColor3 = COLORS.Inset
+	well.BorderSizePixel = 0
+	well.Position = UDim2.fromScale(0.06, 0.25)
+	well.Size = UDim2.fromScale(0.5, 0.5)
+	well.ClipsDescendants = true
+	well.ZIndex = 5
+	well.Parent = plate
+	SuperheroTheme.corner(well, 3)
+	SuperheroTheme.stroke(well, COLORS.Ink, 2)
+	local square = Instance.new("UIAspectRatioConstraint")
+	square.AspectRatio = 1
+	square.Parent = well
+
+	local portrait =
+		SuperheroTheme.icon("Portrait", "", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.94, 0.94), well, true)
+	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
+	portrait.ZIndex = 6
+
+	local gradeBadge = SuperheroTheme.text(
+		"Grade",
+		"",
+		COLORS.Gold,
+		UDim2.fromScale(0.6, 0.24),
+		UDim2.fromScale(0.34, 0.33),
+		plate,
+		{ strokeThickness = 2.2, zIndex = 5 }
+	)
+	local rarityLabel = SuperheroTheme.text(
+		"Rarity",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.58, 0.58),
+		UDim2.fromScale(0.38, 0.14),
+		plate,
+		{ strokeThickness = 1.4, zIndex = 5 }
+	)
+
+	local meter = SuperheroTheme.meter({
+		name = "Cooldown",
+		position = UDim2.fromScale(0.06, 0.79),
+		size = UDim2.fromScale(0.88, 0.17),
+		parent = plate,
+		fillLight = COLORS.CyanLight,
+		fillMain = COLORS.Cyan,
+		text = "",
+		zIndex = 5,
+	})
+	local readyScale = Instance.new("UIScale")
+	readyScale.Name = "Pulse"
+	if meter.label then
+		readyScale.Parent = meter.label
+	end
+
+	return {
+		root = root,
+		pulse = pulse,
+		rimGradient = rimGradient,
+		plate = plate,
+		portrait = portrait,
+		gradeBadge = gradeBadge,
+		nameLabel = nameLabel,
+		rarityLabel = rarityLabel,
+		meter = meter,
+		readyScale = readyScale,
+		rarityColor = COLORS.Steel,
+		cooldown = 1,
+		timer = 0,
+		timerAt = 0,
+		running = false,
+		shown = "",
 	}
 end
 
@@ -1086,9 +1295,10 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel = buildWavePanel(layer, initial)
 	local controlStrip, pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer, initial)
 	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter = buildBossBar(layer, initial)
-	local playTile, heroesTile = buildLeftRail(layer, initial)
+	local playTile, heroesTile, petsTile = buildLeftRail(layer, initial)
 	local summonCard = buildSummonCard(layer, initial)
 	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
+	local petTile = buildPetTile(layer, initial)
 
 	local hud: Hud = {
 		callbacks = callbacks,
@@ -1112,10 +1322,15 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		bossId = nil,
 		playTile = playTile,
 		heroesTile = heroesTile,
+		petsTile = petsTile,
 		cards = {},
 		summonCard = summonCard,
+		petTile = petTile,
 		paused = false,
+		speed = 1,
 		grades = {},
+		withPet = false,
+		relayout = function() end,
 	}
 
 	for slot = 1, #BattleConfig.HERO_HOME_X do
@@ -1134,29 +1349,39 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		table.insert(hud.cards, card)
 	end
 
+	local metrics = { PixelCanvas.hudMetrics(layer) }
+	local function applyLayout()
+		local layout = BattleLayout.adaptiveHudLayout(metrics[1], metrics[2], metrics[3], metrics[4], hud.withPet)
+		wavePanel.root.Position = UDim2.fromOffset(layout.waveCenterX, layout.topY)
+		wavePanel.root.Size = UDim2.fromOffset(layout.waveW, layout.waveH)
+		controlStrip.Position = UDim2.fromOffset(layout.controlsCenterX, layout.controlsY)
+		controlStrip.Size = UDim2.fromOffset(layout.controlsW, layout.controlsH)
+		bossPanel.root.Position = UDim2.fromOffset(layout.bossCenterX, layout.bossY)
+		bossPanel.root.Size = UDim2.fromOffset(layout.bossW, layout.bossH)
+		playTile.root.Position = UDim2.fromOffset(layout.railX, layout.railY)
+		playTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+		heroesTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, 2))
+		heroesTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+		petsTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, 3))
+		petsTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+		summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
+		summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
+		pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
+		for _, card in hud.cards do
+			card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
+			local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
+			card.root.Position = UDim2.new(0, card.baseX, if charged then CARD_READY_Y else CARD_Y, 0)
+			card.root.Size = UDim2.fromOffset(layout.cardW, layout.cardH)
+		end
+		petTile.root.Position = UDim2.new(0, layout.petX, CARD_Y, 0)
+		petTile.root.Size = UDim2.fromOffset(math.max(layout.petW, 1), layout.cardH)
+	end
+	hud.relayout = applyLayout
 	PixelCanvas.onHudMetricsChanged(
 		layer,
 		function(viewW: number, viewH: number, topbarRightPx: number, topbarBottomPx: number)
-			local layout = BattleLayout.adaptiveHudLayout(viewW, viewH, topbarRightPx, topbarBottomPx)
-			wavePanel.root.Position = UDim2.fromOffset(layout.waveCenterX, layout.topY)
-			wavePanel.root.Size = UDim2.fromOffset(layout.waveW, layout.waveH)
-			controlStrip.Position = UDim2.fromOffset(layout.controlsCenterX, layout.controlsY)
-			controlStrip.Size = UDim2.fromOffset(layout.controlsW, layout.controlsH)
-			bossPanel.root.Position = UDim2.fromOffset(layout.bossCenterX, layout.bossY)
-			bossPanel.root.Size = UDim2.fromOffset(layout.bossW, layout.bossH)
-			playTile.root.Position = UDim2.fromOffset(layout.railX, layout.railY)
-			playTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
-			heroesTile.root.Position = UDim2.fromOffset(layout.railX, layout.railY + layout.tileH + layout.tileGap)
-			heroesTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
-			summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
-			summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
-			pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
-			for _, card in hud.cards do
-				card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
-				local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
-				card.root.Position = UDim2.new(0, card.baseX, if charged then CARD_READY_Y else CARD_Y, 0)
-				card.root.Size = UDim2.fromOffset(layout.cardW, layout.cardH)
-			end
+			metrics = { viewW, viewH, topbarRightPx, topbarBottomPx }
+			applyLayout()
 		end
 	)
 
@@ -1165,6 +1390,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	autoButton.root.Activated:Connect(callbacks.onAuto)
 	playTile.root.Activated:Connect(callbacks.onPlay)
 	heroesTile.root.Activated:Connect(callbacks.onHeroes)
+	petsTile.root.Activated:Connect(callbacks.onPets)
 	summonCard.root.Activated:Connect(callbacks.onSummon)
 
 	return hud
@@ -1359,12 +1585,10 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			card.icon.BackgroundColor3 = definition.color
 			card.nameLabel.Text = string.upper(definition.name)
 			card.roleIcon.Image = UiIcons.Roles[definition.role] or UiIcons.Roles.Tank
+			card.originIcon.Image = UiIcons.Origins[definition.origin]
 			card.levelLabel.Text = if info.level then `LV {info.level}` else ""
 
-			local starCount = HeroStats.STARS[definition.rarity] or 3
-			for idx, starImg in card.stars do
-				starImg.Visible = idx <= starCount
-			end
+			MenuKit.showStars(card.stars, definition.rarity, STAR_WIDTH)
 
 			card.root.Visible = true
 			refreshCard(card)
@@ -1400,6 +1624,7 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 		end
 	end
 	hud.heroesTile.setNotify(canUpgradeTeam)
+	hud.petsTile.setNotify(view.eggs > 0)
 
 	-- Update standalone Cosmic Galaxy Summon orb glow & affordable red xN! burst badge
 	local summon = hud.summonCard
@@ -1424,9 +1649,86 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	end
 end
 
-function BattleHud.setActiveTab(hud: Hud, tab: "Play" | "Heroes" | "Summon")
+-- Eggs dropped (a boss wave, a first-time milestone): Codex's drop (docs/PET_CONCEPTS.md, Part A).
+-- The plain egg pops up beside the WAVE CLEARED banner, hops once with "+1 EGG" (and a line for a
+-- milestone's), then flies into the PETS tile.
+function BattleHud.eggsDropped(hud: Hud, eggs: number, milestoneEggs: number)
+	local tile = hud.petsTile.root
+	local layer = tile.Parent
+	if eggs <= 0 or layer == nil then
+		return
+	end
+	local tileSize = tile.Size
+	local eggHeight = math.max(math.round(tileSize.Y.Offset * 0.9), 24)
+	local plain = SpriteSheets.eggs.plain
+	local start = UDim2.fromScale(0.84, 0.33)
+
+	local egg = Instance.new("ImageLabel")
+	egg.Name = "EggDrop"
+	egg.BackgroundTransparency = 1
+	egg.Image = plain.image
+	egg.ScaleType = Enum.ScaleType.Fit
+	egg.AnchorPoint = Vector2.new(0.5, 0.5)
+	egg.Position = start
+	egg.Size = UDim2.fromOffset(math.round(eggHeight * plain.size.X / plain.size.Y), eggHeight)
+	egg.ZIndex = 9
+	egg.Parent = layer
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0
+	scale.Parent = egg
+	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+
+	local lines = { `+{eggs} {if eggs == 1 then "EGG" else "EGGS"}` }
+	if milestoneEggs > 0 then
+		table.insert(lines, "MILESTONE BONUS!")
+	end
+	local label = SuperheroTheme.text(
+		"EggDropText",
+		table.concat(lines, "\n"),
+		COLORS.GoldLight,
+		UDim2.new(0.5, 0, 1, 4),
+		UDim2.fromScale(4, if milestoneEggs > 0 then 0.9 else 0.45),
+		egg,
+		{ strokeThickness = 2, zIndex = 10 }
+	)
+	label.AnchorPoint = Vector2.new(0.5, 0)
+
+	task.spawn(function()
+		task.wait(0.3)
+		-- One hop.
+		local up = start - UDim2.fromOffset(0, math.round(eggHeight * 0.45))
+		TweenService
+			:Create(egg, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = up })
+			:Play()
+		task.wait(0.16)
+		TweenService:Create(egg, TweenInfo.new(0.22, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), {
+			Position = start,
+		}):Play()
+		task.wait(1.1)
+		-- Into the PETS tile.
+		label.Visible = false
+		local target = tile.Position + UDim2.fromOffset(tileSize.X.Offset / 2, tileSize.Y.Offset / 2)
+		TweenService:Create(egg, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = target,
+		}):Play()
+		TweenService:Create(scale, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Scale = 0.35,
+		}):Play()
+		task.wait(0.45)
+		egg:Destroy()
+		-- The tile bumps as the egg lands (its own scale, the one its hover uses).
+		local tileScale = tile:FindFirstChildOfClass("UIScale")
+		if tileScale then
+			tileScale.Scale = 1.15
+			TweenService:Create(tileScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+	end)
+end
+
+function BattleHud.setActiveTab(hud: Hud, tab: "Play" | "Heroes" | "Pets" | "Summon")
 	hud.playTile.setActive(tab == "Play")
 	hud.heroesTile.setActive(tab == "Heroes")
+	hud.petsTile.setActive(tab == "Pets")
 end
 
 function BattleHud.setHeroHp(hud: Hud, fighterId: number, hp: number)
@@ -1479,12 +1781,113 @@ function BattleHud.setBossHp(hud: Hud, fighterId: number, hp: number, maxHp: num
 	hud.bossMeter.setValue(hp / math.max(maxHp, 1), 0.15)
 end
 
+-- Where the pet's timer is now, counting down from what the battle last said at the battle's speed.
+local function petTimeLeft(hud: Hud, now: number): number
+	local tile = hud.petTile
+	if not tile.running or hud.paused then
+		return tile.timer
+	end
+	return math.max(0, tile.timer - (now - tile.timerAt) * hud.speed)
+end
+
+-- Starts the countdown again from where it is now (the speed or pause changed).
+local function rebasePetTimer(hud: Hud)
+	local tile = hud.petTile
+	local now = os.clock()
+	tile.timer = petTimeLeft(hud, now)
+	tile.timerAt = now
+end
+
+-- The equipped pet (from the battle's snapshot), or nil to hide the tile.
+function BattleHud.setPet(hud: Hud, pet: PetInfo?)
+	local tile = hud.petTile
+	local had = hud.withPet
+	hud.withPet = pet ~= nil
+	tile.root.Visible = pet ~= nil
+	if pet then
+		local definition = PetDefinitions[pet.petId]
+		local art = SpriteSheets.pets[pet.petId]
+		local grade = PetStats.grade(pet.quality)
+		local rarity = if definition then definition.rarity else "Rare"
+		local rarityColor = COLORS.Rarity[rarity] or COLORS.Steel
+		tile.nameLabel.Text = if definition then string.upper(definition.name) else ""
+		tile.portrait.Image = if art then art.portrait.image else ""
+		tile.gradeBadge.Text = grade
+		tile.gradeBadge.TextColor3 = GRADE_COLORS[grade] or COLORS.White
+		tile.rarityLabel.Text = string.upper(rarity)
+		tile.rarityLabel.TextColor3 = rarityColor
+		tile.rarityColor = rarityColor
+		tile.rimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, rarityColor:Lerp(COLORS.White, 0.35)),
+			ColorSequenceKeypoint.new(0.45, rarityColor),
+			ColorSequenceKeypoint.new(1, rarityColor:Lerp(COLORS.Ink, 0.45)),
+		})
+		tile.cooldown = math.max(pet.cooldown, 0.1)
+		tile.timer = pet.timer
+		tile.timerAt = os.clock()
+		-- It counts down once the battle says so (PetTimer).
+		tile.running = false
+		tile.shown = ""
+	end
+	if had ~= hud.withPet then
+		hud.relayout()
+	end
+end
+
+-- The pet's timer as the battle last said: seconds left, and whether it's counting down.
+function BattleHud.setPetTimer(hud: Hud, timer: number, running: boolean)
+	local tile = hud.petTile
+	tile.timer = timer
+	tile.timerAt = os.clock()
+	tile.running = running
+end
+
+-- The pet fired its skill: its rim pulses once.
+function BattleHud.petFired(hud: Hud)
+	local tile = hud.petTile
+	if not tile.root.Visible then
+		return
+	end
+	local info = TweenInfo.new(PET_PULSE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
+	tile.pulse.Scale = 1
+	TweenService:Create(tile.pulse, info, { Scale = PET_PULSE }):Play()
+	flashCard(tile.plate, tile.rarityColor)
+end
+
+local function animatePetTile(hud: Hud, now: number, pulse: number)
+	local tile = hud.petTile
+	if not tile.root.Visible then
+		return
+	end
+	local left = petTimeLeft(hud, now)
+	local ready = left <= 0
+	local text = if ready then "READY" else `{math.ceil(left)}s`
+	if text ~= tile.shown then
+		tile.shown = text
+		if tile.meter.label then
+			tile.meter.label.Text = text
+		end
+		if ready then
+			tile.meter.setFillColor(COLORS.GoldLight, Color3.fromRGB(242, 126, 22))
+		else
+			tile.meter.setFillColor(COLORS.CyanLight, COLORS.Cyan)
+			tile.readyScale.Scale = 1
+		end
+	end
+	tile.meter.setValue(1 - left / tile.cooldown)
+	if ready then
+		tile.readyScale.Scale = pulse
+	end
+end
+
 function BattleHud.setAuto(hud: Hud, on: boolean)
 	hud.autoButton.setPalette(if on then PALETTES.AutoOn else PALETTES.AutoOff)
 	hud.autoLed.BackgroundColor3 = if on then COLORS.EmeraldLight else COLORS.SlateDeep
 end
 
 function BattleHud.setSpeed(hud: Hud, speed: number)
+	rebasePetTimer(hud)
+	hud.speed = speed
 	hud.speedButton.setText(`{speed}x`)
 	if speed >= 3 then
 		hud.speedButton.setPalette(PALETTES.SpeedMax)
@@ -1496,6 +1899,7 @@ function BattleHud.setSpeed(hud: Hud, speed: number)
 end
 
 function BattleHud.setPaused(hud: Hud, paused: boolean)
+	rebasePetTimer(hud)
 	hud.paused = paused
 	hud.pausedBanner.Visible = paused
 	if paused then
@@ -1515,6 +1919,7 @@ end
 function BattleHud.animate(hud: Hud, now: number)
 	local pulse = 1 + 0.07 * math.sin(now * READY_PULSE_HZ * math.pi * 2)
 	local breathe = 0.5 + 0.5 * math.sin(now * 3.4)
+	animatePetTile(hud, now, pulse)
 
 	for _, card in hud.cards do
 		if card.root.Visible and card.alive and card.energy >= BattleConfig.ENERGY_MAX then

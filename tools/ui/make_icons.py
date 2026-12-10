@@ -55,6 +55,10 @@ PALETTE: dict[str, tuple[int, int, int, int]] = {
     "E": (188, 255, 214, 255),
     "e": (58, 224, 124, 255),
     "f": (22, 148, 78, 255),
+    # Mystic Magenta (the Mystic origin)
+    "Q": (255, 170, 236, 255),
+    "q": (226, 64, 196, 255),
+    "u": (124, 22, 108, 255),
 }
 
 ICONS: dict[str, list[str]] = {
@@ -257,6 +261,23 @@ ICONS: dict[str, list[str]] = {
         ".kkk.....kkk.",
         ".............",
     ],
+    # The Divine rarity's star: icon_star's shape in cosmic violet, with a cyan and white galaxy
+    # band across it
+    "icon_star_divine": [
+        "......k......",
+        ".....kCk.....",
+        "....kCCpk....",
+        "....kCppk....",
+        "kkkkCppcpkkkk",
+        "kCCCppWcppvvk",
+        ".kCCpcWWpvvk.",
+        "..kCpcppvvk..",
+        "..kCppkVvvk..",
+        ".kCppk.kVvvk.",
+        ".kvvk...kvvk.",
+        ".kkk.....kkk.",
+        ".............",
+    ],
     # 16x16 SPEED icon: Crisp double fast-forward chevrons >>
     "icon_speed": [
         "................",
@@ -430,6 +451,141 @@ ICONS: dict[str, list[str]] = {
     ],
 }
 
+# 16x16 origin icons (see src/ReplicatedStorage/Features/Origins/Origins.luau), one per origin in
+# its color. They're drawn without their ink outline: render_icon adds it round every shape.
+ORIGIN_ICONS: dict[str, list[str]] = {
+    # TECH: a microchip with a glowing core
+    "icon_origin_tech": [
+        "................",
+        "....SS....SS....",
+        "....SS....SS....",
+        "...cccccccccc...",
+        ".SScbbbbbbbbBSS.",
+        ".SScbbbbbbbbBSS.",
+        "...cbddddddbB...",
+        "...cbdCCCCdbB...",
+        "...cbdCWWCdbB...",
+        "...cbdCWWCdbB...",
+        "...cbdCCCCdbB...",
+        ".SScbddddddbBSS.",
+        ".SScbbbbbbbbBSS.",
+        "...BBBBBBBBBB...",
+        "....SS....SS....",
+        "....SS....SS....",
+    ],
+    # MUTANT: a green double helix
+    "icon_origin_mutant": [
+        "................",
+        "....Eessssef....",
+        ".....Eessef.....",
+        "......Eeef......",
+        ".......ef.......",
+        "......efEe......",
+        ".....efssEe.....",
+        "....efssssEe....",
+        "....efssssEe....",
+        ".....efssEe.....",
+        "......efEe......",
+        ".......Ee.......",
+        "......Eeef......",
+        ".....Eessef.....",
+        "....Eessssef....",
+        "................",
+    ],
+    # SKILL: a steel throwing star round a red ring
+    "icon_origin_skill": [
+        "................",
+        ".......WW.......",
+        ".......WW.......",
+        "......WWss......",
+        "......Wsss......",
+        ".....WssssS.....",
+        "...WWsRRrrSSS...",
+        ".WWWssRmmrSSSdd.",
+        ".WWsssrmmrSSddd.",
+        "...sssrrrrSdd...",
+        ".....SSSSSd.....",
+        "......SSSd......",
+        "......SSdd......",
+        ".......dd.......",
+        ".......dd.......",
+        "................",
+    ],
+    # SCIENCE: a flask of bubbling amber liquid
+    "icon_origin_science": [
+        "................",
+        ".....SSSSSS.....",
+        "......Wsss......",
+        "......Wsss......",
+        "......WYss......",
+        "......Wsss......",
+        ".....Wsssss.....",
+        "....WsssYsss....",
+        "....Wsssssss....",
+        "...YYYYYYYYYY...",
+        "...yyyyyyYygg...",
+        "..yyyyWyyyyygg..",
+        "..yyyYyyyyYygg..",
+        "..yggggggggggg..",
+        "................",
+        "................",
+    ],
+    # MYSTIC: an all-seeing eye with a magenta iris
+    "icon_origin_mystic": [
+        "................",
+        ".......qq.......",
+        "...q...qq...q...",
+        "....q......q....",
+        ".....WWWWWW.....",
+        "...WWWWQQWWWW...",
+        "..WWWWQQqqWWWW..",
+        ".WWWWQWkkqqWWWW.",
+        ".ssssQqkkqqssss.",
+        ".ssssqquuqqssss.",
+        "..ssssqqqqssss..",
+        "...ssssqqssss...",
+        ".....ssssss.....",
+        "................",
+        "................",
+        "................",
+    ],
+    # COSMIC: a violet ringed planet and a little star
+    "icon_origin_cosmic": [
+        "................",
+        ".............Y..",
+        "............YWY.",
+        "......PPpp...Y..",
+        ".....PPppppp....",
+        "....PPpppppv....",
+        "..YYPpppppvvyy..",
+        ".Y..ppppppvv..y.",
+        ".Y..pppppvvV..y.",
+        "..YYYYYYyyyyyy..",
+        ".....vvvvvVV....",
+        "......vVVV......",
+        "................",
+        "..Y.............",
+        "................",
+        "................",
+    ],
+}
+
+
+def add_outline(rows: list[str]) -> list[str]:
+    """Inks every empty pixel next to (not diagonal from) a colored one."""
+    height, width = len(rows), len(rows[0])
+    out = [list(row) for row in rows]
+    for y in range(height):
+        for x in range(width):
+            if rows[y][x] != ".":
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < width and 0 <= ny < height and rows[ny][nx] not in ".k":
+                    out[y][x] = "k"
+                    break
+    return ["".join(row) for row in out]
+
 
 def render_icon(name: str, rows: list[str]) -> Image.Image:
     width = len(rows[0])
@@ -452,7 +608,9 @@ def main() -> None:
     PREVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     rendered: list[tuple[str, Image.Image]] = []
-    for name, rows in ICONS.items():
+    icons = dict(ICONS)
+    icons.update({name: add_outline(rows) for name, rows in ORIGIN_ICONS.items()})
+    for name, rows in icons.items():
         base = render_icon(name, rows)
         upscaled = base.resize(
             (base.width * UPLOAD_SCALE, base.height * UPLOAD_SCALE),

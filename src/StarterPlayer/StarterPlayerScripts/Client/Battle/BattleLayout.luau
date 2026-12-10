@@ -5,6 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 
+-- The pet tile's width, as a share of a hero card's (Codex: about two-thirds).
+local PET_TILE_SHARE = 2 / 3
+
 -- The hero cards bar along the bottom: a sixth of the canvas, a whole number of its grid pixels
 -- (canvasPixels is a multiple of 6), so the scene above it can be moved up by that much and stay on
 -- the pixel grid.
@@ -33,7 +36,7 @@ export type HudLayout = {
 	gemsH: number,
 	levelPopupX: number,
 	gemsPopupX: number,
-	-- Left navigation rail (PLAY, HEROES)
+	-- Left navigation rail (PLAY, HEROES, PETS)
 	railX: number,
 	railY: number,
 	tileW: number,
@@ -44,6 +47,9 @@ export type HudLayout = {
 	cardW: number,
 	cardH: number,
 	cardGap: number,
+	-- The pet tile left of the cards (when a pet is equipped; 0 wide otherwise).
+	petX: number,
+	petW: number,
 	summonCenterX: number,
 	summonW: number,
 	summonH: number,
@@ -77,16 +83,19 @@ function BattleLayout.resampleMode(): Enum.ResamplerMode
 end
 
 -- Computes a responsive, height-proportional HUD layout inside the full DeviceSafeInsets viewport:
--- - Left rail (PLAY, HEROES) pins to the left safe edge below Roblox's topbar icon.
+-- - Left rail (PLAY, HEROES, PETS) pins to the left safe edge below Roblox's topbar icon.
 -- - Gems and Summon pin to the right safe edge.
 -- - Level/XP sits immediately right of Roblox's topbar pill (compact on PC, shifted right on mobile).
 -- - Wave, Controls, and BossBar stay dead-center whenever they fit (PC), and nudge right only as
 --   much as needed to stay clear of Level/XP on narrower mobile viewports.
+-- - withPet: the equipped pet's tile goes just left of the hero cards, two-thirds of a card wide
+--   (Codex's pet HUD); the cards narrow if the row wouldn't fit otherwise.
 function BattleLayout.adaptiveHudLayout(
 	viewW: number,
 	viewH: number,
 	topbarRightPx: number,
-	topbarBottomPx: number
+	topbarBottomPx: number,
+	withPet: boolean?
 ): HudLayout
 	local w = math.max(viewW, 320)
 	local h = math.max(viewH, 180)
@@ -148,11 +157,17 @@ function BattleLayout.adaptiveHudLayout(
 	local cardW = math.round(h * 0.332)
 	local cardsAreaRight = rightEnd - summonW - cardGap
 	local cardsAreaW = math.max(160, cardsAreaRight - pad)
-	if cardW * 4 + cardGap * 3 > cardsAreaW then
-		cardW = math.max(40, math.floor((cardsAreaW - cardGap * 3) / 4))
+	-- The pet tile counts as PET_TILE_SHARE of a card, plus a gap.
+	local petCards = if withPet then PET_TILE_SHARE else 0
+	local gaps = if withPet then 4 else 3
+	if cardW * (4 + petCards) + cardGap * gaps > cardsAreaW then
+		cardW = math.max(40, math.floor((cardsAreaW - cardGap * gaps) / (4 + petCards)))
 	end
-	local totalCardsW = cardW * 4 + cardGap * 3
-	local cardsLeftX = pad + math.round((cardsAreaW - totalCardsW) * 0.5)
+	local petW = if withPet then math.round(cardW * PET_TILE_SHARE) else 0
+	local petSpace = if withPet then petW + cardGap else 0
+	local totalCardsW = petSpace + cardW * 4 + cardGap * 3
+	local petX = pad + math.round((cardsAreaW - totalCardsW) * 0.5)
+	local cardsLeftX = petX + petSpace
 
 	return {
 		viewH = h,
@@ -185,6 +200,8 @@ function BattleLayout.adaptiveHudLayout(
 		cardW = cardW,
 		cardH = cardH,
 		cardGap = cardGap,
+		petX = petX,
+		petW = petW,
 		summonCenterX = summonCenterX,
 		summonW = summonW,
 		summonH = summonH,

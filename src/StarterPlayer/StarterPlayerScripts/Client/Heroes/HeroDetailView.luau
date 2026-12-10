@@ -3,7 +3,8 @@
 -- Features:
 -- - Hero-colored diagonal comic spotlight slab behind large full-body pixelated hero artwork
 -- - BASE FORM / ASCENDED form switcher (Ascended previews the locked silhouette & +25% bonus)
--- - Left column: rarity badge, hero name, class/range/grade specs, ULTIMATE card, REMOVE/EQUIP
+-- - Left column: rarity badge, hero name, class/origin/range/grade specs (tapping the origin opens
+--   the origins ring), ULTIMATE card, REMOVE/EQUIP
 -- - Right column: LV & XP bar, STATS with green NEXT LEVEL +delta previews, 4 future GEAR slots,
 --   and chunky 9-slice LEVEL UP + ASCEND pixel buttons.
 
@@ -14,9 +15,11 @@ local TweenService = game:GetService("TweenService")
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
@@ -26,7 +29,8 @@ type HeroSave = PlayerDataTypes.HeroSave
 local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices.Buttons
 local TEAM_SIZE = #BattleConfig.HERO_HOME_X
-local MAX_STARS = 6
+-- A star's width in the star row, as a share of the row (narrower for Secret's and Divine's 7).
+local STAR_WIDTH = 0.14
 local ASCENDED_STAT_MULT = 1.25
 local GEAR_SLOT_NAMES = { "WEAPON", "ARMOR", "CORE", "EMBLEM" }
 local SLAB_WIDTH = 0.268
@@ -89,6 +93,8 @@ export type Callbacks = {
 	onEquipToggle: (heroId: string) -> (),
 	onLevelUp: (heroId: string) -> (),
 	onClose: () -> (),
+	-- The hero's origin was tapped: show the origins ring on it.
+	onShowOrigin: (origin: Origins.Origin) -> (),
 }
 
 type StatRow = {
@@ -138,6 +144,8 @@ export type HeroDetailView = {
 	nameLabel: TextLabel,
 	subLabel: TextLabel,
 	specClass: TextLabel,
+	specOrigin: TextLabel,
+	specOriginIcon: ImageLabel,
 	specRange: TextLabel,
 	specGrade: TextLabel,
 	ultName: TextLabel,
@@ -390,9 +398,8 @@ local function refresh(detail: HeroDetailView)
 	detail.gradeTag.Visible = isOwned and grade > 0
 	detail.gradeTag.Text = `+{grade}`
 
-	local starCount = HeroStats.STARS[def.rarity] or 3
-	for idx, star in detail.stars do
-		star.Visible = idx <= starCount
+	MenuKit.showStars(detail.stars, def.rarity, STAR_WIDTH)
+	for _, star in detail.stars do
 		star.ImageTransparency = if isOwned then 0 else 0.5
 	end
 
@@ -405,6 +412,9 @@ local function refresh(detail: HeroDetailView)
 	detail.subLabel.TextColor3 = if ascendedPreview then COLORS.PurpleLight else def.color:Lerp(COLORS.White, 0.35)
 
 	detail.specClass.Text = string.upper(def.role)
+	detail.specOrigin.Text = string.upper(def.origin)
+	detail.specOrigin.TextColor3 = Origins.COLORS[def.origin]
+	detail.specOriginIcon.Image = UiIcons.Origins[def.origin]
 	detail.specRange.Text = rangeText
 	detail.specGrade.Text = `+{grade} / +5`
 
@@ -855,9 +865,15 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	starsLayout.Padding = UDim.new(0, 2)
 	starsLayout.Parent = starsRow
 	local stars: { ImageLabel } = {}
-	for idx = 1, MAX_STARS do
-		local star =
-			SuperheroTheme.icon(`Star{idx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.14, 0.95), starsRow, true)
+	for idx = 1, HeroStats.MAX_STARS do
+		local star = SuperheroTheme.icon(
+			`Star{idx}`,
+			UiIcons.Star,
+			UDim2.new(),
+			UDim2.fromScale(STAR_WIDTH, 0.95),
+			starsRow,
+			true
+		)
 		star.Visible = false
 		star.ZIndex = 7
 		table.insert(stars, star)
@@ -895,14 +911,16 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	specBar.Parent = leftCol
 	SuperheroTheme.stroke(specBar, COLORS.Steel, 1.5)
 
+	local SPEC_COLUMNS = 4
+	local columnWidth = 1 / SPEC_COLUMNS
 	local function makeSpecCell(title: string, colIdx: number): TextLabel
-		local x = colIdx * 0.333
+		local x = colIdx * columnWidth
 		SuperheroTheme.text(
 			`{title}Tag`,
 			title,
 			COLORS.Muted,
-			UDim2.fromScale(x + 0.02, 0.10),
-			UDim2.fromScale(0.29, 0.32),
+			UDim2.fromScale(x + 0.015, 0.10),
+			UDim2.fromScale(columnWidth - 0.03, 0.32),
 			specBar,
 			{ align = Enum.TextXAlignment.Center, strokeThickness = 1.2, zIndex = 7 }
 		)
@@ -920,15 +938,38 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 			`{title}Val`,
 			"--",
 			COLORS.White,
-			UDim2.fromScale(x + 0.02, 0.48),
-			UDim2.fromScale(0.29, 0.42),
+			UDim2.fromScale(x + 0.015, 0.48),
+			UDim2.fromScale(columnWidth - 0.03, 0.42),
 			specBar,
 			{ align = Enum.TextXAlignment.Center, strokeThickness = 1.5, zIndex = 7 }
 		)
 	end
 	local specClass = makeSpecCell("CLASS", 0)
-	local specRange = makeSpecCell("RANGE", 1)
-	local specGrade = makeSpecCell("GRADE", 2)
+	local specOrigin = makeSpecCell("ORIGIN", 1)
+	local specRange = makeSpecCell("RANGE", 2)
+	local specGrade = makeSpecCell("GRADE", 3)
+	-- The origin's value is its icon and name, and tapping it opens the origins ring.
+	specOrigin.Position = UDim2.fromScale(columnWidth + 0.075, 0.48)
+	specOrigin.Size = UDim2.fromScale(columnWidth - 0.085, 0.42)
+	specOrigin.TextXAlignment = Enum.TextXAlignment.Left
+	local specOriginIcon = SuperheroTheme.icon(
+		"OriginIcon",
+		"",
+		UDim2.fromScale(columnWidth + 0.012, 0.69),
+		UDim2.fromScale(0.06, 0.5),
+		specBar,
+		true
+	)
+	specOriginIcon.AnchorPoint = Vector2.new(0, 0.5)
+	specOriginIcon.ZIndex = 7
+	local specOriginButton = Instance.new("TextButton")
+	specOriginButton.Name = "OriginButton"
+	specOriginButton.Text = ""
+	specOriginButton.BackgroundTransparency = 1
+	specOriginButton.Position = UDim2.fromScale(columnWidth, 0)
+	specOriginButton.Size = UDim2.fromScale(columnWidth, 1)
+	specOriginButton.ZIndex = 8
+	specOriginButton.Parent = specBar
 
 	-- ULTIMATE Ability Card (replaces Skills — just Ult!)
 	local ultHeader = Instance.new("Frame")
@@ -1294,6 +1335,8 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		nameLabel = nameLabel,
 		subLabel = subLabel,
 		specClass = specClass,
+		specOrigin = specOrigin,
+		specOriginIcon = specOriginIcon,
 		specRange = specRange,
 		specGrade = specGrade,
 		ultName = ultName,
@@ -1345,6 +1388,12 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	teamButton.root.Activated:Connect(function()
 		if detail.heroId then
 			callbacks.onEquipToggle(detail.heroId)
+		end
+	end)
+	specOriginButton.Activated:Connect(function()
+		local heroId = detail.heroId
+		if heroId then
+			callbacks.onShowOrigin(HeroDefinitions[heroId].origin)
 		end
 	end)
 	levelUpButton.root.Activated:Connect(function()

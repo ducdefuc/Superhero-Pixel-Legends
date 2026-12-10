@@ -7,7 +7,8 @@
 -- - INDEX: Separate full Hero Encyclopedia with collection progress bar, class & rarity filters,
 --   and owned/locked silhouette cards.
 -- Both TEAM and INDEX share the right-side Comic Hero Dossier inspector with stats, ultimate,
--- EQUIP/SWAP, and scroll-powered LEVEL UP.
+-- EQUIP/SWAP, and scroll-powered LEVEL UP. Hero cards show the class and origin icons; tapping the
+-- origin in the dossier (or in the hero's details) opens the origins ring (OriginRing).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -20,6 +21,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local HeroDetailView = require(script.Parent.HeroDetailView)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local OriginRing = require(script.Parent.Parent.UI.OriginRing)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -31,7 +33,7 @@ local TEAM_SIZE = #BattleConfig.HERO_HOME_X
 local SLOT_TAGS = { "FRONT 1", "BACK 1", "FRONT 2", "BACK 2" }
 local ROLE_FILTERS = { "ALL", "Tank", "Fighter", "Range", "Support" }
 local SORT_MODES = { "RAREST", "LEVEL", "POWER", "NAME" }
-local RARITY_FILTERS = { "ALL", "Mythic", "Legendary", "Epic", "Rare" }
+local RARITY_FILTERS = { "ALL", "Divine", "Secret", "Mythic", "Legendary", "Epic", "Rare" }
 local ROLE_ORDER: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 
 local SCROLL_COLORS: { [string]: Color3 } = {
@@ -44,7 +46,8 @@ local SCROLL_LETTERS: { [string]: string } = { small = "S", medium = "M", large 
 local GRID_COLUMNS = 6
 local GRID_GAP = 0.014
 local TILE_ASPECT = 0.78
-local MAX_STARS = 6
+-- A star's width in a star row, as a share of the row (narrower for Secret's and Divine's 7).
+local STAR_WIDTH = 0.15
 local LEVEL_UP_POP_TIME = 1.2
 
 local TAB_ACTIVE_PALETTE: SuperheroTheme.ButtonPalette = {
@@ -115,6 +118,7 @@ type TeamSlot = {
 	rimStroke: UIStroke,
 	glow: Frame,
 	roleIcon: ImageLabel,
+	originIcon: ImageLabel,
 	art: ImageLabel,
 	stars: { ImageLabel },
 	nameLabel: TextLabel,
@@ -130,6 +134,7 @@ type GridTile = {
 	glow: Frame,
 	art: ImageLabel,
 	roleIcon: ImageLabel,
+	originIcon: ImageLabel,
 	checkBadge: Frame,
 	slotText: TextLabel,
 	lockIcon: ImageLabel,
@@ -146,6 +151,8 @@ type Dossier = {
 	gradeBadge: TextLabel,
 	stageGlow: Frame,
 	picture: ImageLabel,
+	-- The hero's origin, in the picture's corner; tapping it opens the origins ring.
+	originButton: ImageButton,
 	stars: { ImageLabel },
 	levelLabel: TextLabel,
 	xpMeter: SuperheroTheme.Meter,
@@ -168,6 +175,7 @@ export type HeroesMenu = {
 	callbacks: Callbacks,
 	modal: SuperheroTheme.Modal,
 	detailView: HeroDetailView.HeroDetailView,
+	originRing: OriginRing.OriginRing,
 	tabs: { [TabName]: SuperheroTheme.ArcadeButton },
 	activeTab: TabName,
 	-- Left pages (TEAM / INDEX share the right-side Dossier; UPGRADE uses full width)
@@ -230,9 +238,11 @@ local function showCardArt(image: ImageLabel, heroId: string?, isOwned: boolean)
 end
 
 local function setStarRow(starImages: { ImageLabel }, heroId: string?, dim: boolean)
-	local count = if heroId then (HeroStats.STARS[HeroDefinitions[heroId].rarity] or 3) else 0
-	for idx, img in starImages do
-		img.Visible = idx <= count
+	if heroId then
+		MenuKit.showStars(starImages, HeroDefinitions[heroId].rarity, STAR_WIDTH)
+	end
+	for _, img in starImages do
+		img.Visible = heroId ~= nil and img.Visible
 		img.ImageTransparency = if dim then 0.55 else 0
 	end
 end
@@ -254,8 +264,9 @@ local function makeStarRow(parent: Instance, position: UDim2, size: UDim2, zInde
 	layout.Parent = row
 
 	local stars: { ImageLabel } = {}
-	for idx = 1, MAX_STARS do
-		local star = SuperheroTheme.icon(`Star{idx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.15, 0.95), row, true)
+	for idx = 1, HeroStats.MAX_STARS do
+		local star =
+			SuperheroTheme.icon(`Star{idx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(STAR_WIDTH, 0.95), row, true)
 		star.Visible = false
 		star.ZIndex = zIndex
 		table.insert(stars, star)
@@ -365,6 +376,11 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 	roleIcon.AnchorPoint = Vector2.new(1, 0)
 	roleIcon.ZIndex = 9
 
+	local originIcon =
+		SuperheroTheme.icon("OriginIcon", "", UDim2.fromScale(0.95, 0.21), UDim2.fromScale(0.22, 0.17), plate, true)
+	originIcon.AnchorPoint = Vector2.new(1, 0)
+	originIcon.ZIndex = 9
+
 	-- Full-body hero card artwork!
 	local art = SuperheroTheme.icon("Art", "", UDim2.fromScale(0.5, 0.45), UDim2.fromScale(0.84, 0.60), plate, false)
 	art.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -398,6 +414,7 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 		rimStroke = rimStroke,
 		glow = glow,
 		roleIcon = roleIcon,
+		originIcon = originIcon,
 		art = art,
 		stars = stars,
 		nameLabel = nameLabel,
@@ -460,6 +477,16 @@ local function buildGridTile(heroId: string, list: ScrollingFrame): GridTile
 		true
 	)
 	roleIcon.ZIndex = 9
+
+	local originIcon = SuperheroTheme.icon(
+		"OriginIcon",
+		UiIcons.Origins[HeroDefinitions[heroId].origin],
+		UDim2.fromScale(0.05, 0.23),
+		UDim2.fromScale(0.24, 0.18),
+		plate,
+		true
+	)
+	originIcon.ZIndex = 9
 
 	-- Top-right equipped badge (emerald checkmark + slot #)
 	local checkBadge = Instance.new("Frame")
@@ -534,6 +561,7 @@ local function buildGridTile(heroId: string, list: ScrollingFrame): GridTile
 		glow = glow,
 		art = art,
 		roleIcon = roleIcon,
+		originIcon = originIcon,
 		checkBadge = checkBadge,
 		slotText = slotText,
 		lockIcon = lockIcon,
@@ -701,6 +729,26 @@ local function buildDossier(content: Frame): Dossier
 	gradeBadge.Visible = false
 	SuperheroTheme.corner(gradeBadge, 2)
 	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.4)
+
+	local originButton = Instance.new("ImageButton")
+	originButton.Name = "Origin"
+	originButton.BackgroundColor3 = COLORS.Inset
+	originButton.BackgroundTransparency = 0.2
+	originButton.BorderSizePixel = 0
+	originButton.AutoButtonColor = true
+	originButton.ResampleMode = Enum.ResamplerMode.Pixelated
+	originButton.ScaleType = Enum.ScaleType.Fit
+	originButton.AnchorPoint = Vector2.new(1, 0)
+	originButton.Position = UDim2.fromScale(0.95, 0.04)
+	originButton.Size = UDim2.fromScale(0.24, 0.2)
+	originButton.ZIndex = 9
+	originButton.Parent = stage
+	local originAspect = Instance.new("UIAspectRatioConstraint")
+	originAspect.AspectRatio = 1
+	originAspect.Parent = originButton
+	SuperheroTheme.corner(originButton, 2)
+	local originStroke = SuperheroTheme.stroke(originButton, COLORS.Ink, 1.4)
+	originStroke.Name = "OriginStroke"
 
 	local stars = makeStarRow(stage, UDim2.fromScale(0.05, 0.84), UDim2.fromScale(0.90, 0.14), 8)
 
@@ -939,6 +987,7 @@ local function buildDossier(content: Frame): Dossier
 		gradeBadge = gradeBadge,
 		stageGlow = stageGlow,
 		picture = picture,
+		originButton = originButton,
 		stars = stars,
 		levelLabel = levelLabel,
 		xpMeter = xpMeter,
@@ -1026,6 +1075,7 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	showCardArt(tile.art, tile.heroId, isOwned)
 	tile.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	tile.roleIcon.ImageTransparency = if isOwned then 0 else 0.45
+	tile.originIcon.ImageTransparency = if isOwned then 0 else 0.45
 	tile.lockIcon.Visible = not isOwned
 	tile.checkBadge.Visible = slotIndex ~= nil
 	tile.slotText.Text = if slotIndex then tostring(slotIndex) else ""
@@ -1078,6 +1128,8 @@ local function refreshSlots(menu: HeroesMenu)
 			local rarityColor = COLORS.Rarity[def.rarity] or COLORS.Steel
 			slot.roleIcon.Visible = true
 			slot.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
+			slot.originIcon.Visible = true
+			slot.originIcon.Image = UiIcons.Origins[def.origin]
 			slot.glow.BackgroundColor3 = rarityColor
 			slot.nameLabel.Text = string.upper(def.name)
 			slot.nameLabel.TextColor3 = COLORS.White
@@ -1095,6 +1147,7 @@ local function refreshSlots(menu: HeroesMenu)
 			end
 		else
 			slot.roleIcon.Visible = false
+			slot.originIcon.Visible = false
 			slot.glow.BackgroundColor3 = COLORS.SlateDeep
 			slot.nameLabel.Text = "OPEN SLOT"
 			slot.nameLabel.TextColor3 = COLORS.Muted
@@ -1230,6 +1283,7 @@ local function refreshDossier(menu: HeroesMenu)
 	local rarityColor = COLORS.Rarity[def.rarity] or COLORS.Steel
 
 	d.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
+	d.originButton.Image = UiIcons.Origins[def.origin]
 	d.nameLabel.Text = string.upper(def.name)
 	d.rarityBadge.Text = string.upper(def.rarity)
 	d.rarityBadge.BackgroundColor3 = rarityColor
@@ -1407,6 +1461,7 @@ local function close(menu: HeroesMenu)
 		return
 	end
 	HeroDetailView.close(menu.detailView)
+	OriginRing.close(menu.originRing)
 	menu.modal.shade.Visible = false
 	menu.callbacks.onClose(table.clone(menu.draft))
 end
@@ -1759,12 +1814,18 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		onClose = function()
 			refresh(menu)
 		end,
+		onShowOrigin = function(origin)
+			OriginRing.open(menu.originRing, origin)
+		end,
 	})
+	-- Over the hero's details (which sit at ZIndex 20).
+	local originRing = OriginRing.create(menuLayer, 30)
 
 	menu = {
 		callbacks = callbacks,
 		modal = modal,
 		detailView = detailView,
+		originRing = originRing,
 		tabs = tabs,
 		activeTab = "Team",
 		teamLeft = teamLeft,
@@ -1864,6 +1925,12 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		end
 	end)
 
+	dossier.originButton.Activated:Connect(function()
+		local heroId = menu.selectedHero
+		if heroId then
+			OriginRing.open(originRing, HeroDefinitions[heroId].origin)
+		end
+	end)
 	dossier.detailsButton.root.Activated:Connect(function()
 		local heroId = menu.selectedHero
 		if heroId and menu.view then

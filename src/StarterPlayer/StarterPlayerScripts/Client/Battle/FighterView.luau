@@ -14,7 +14,9 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
 
 type FighterInfo = BattleTypes.FighterInfo
@@ -43,6 +45,10 @@ local HP_BAR_HEIGHT = 0.012
 local HP_BAR_GAP = 0.008
 local NAME_WIDTH = 0.16
 local NAME_HEIGHT = 0.024
+-- The origin icon left of the HP bar (where origins count): its height, and its gap from the bar,
+-- in canvas fractions.
+local ORIGIN_ICON_HEIGHT = 0.03
+local ORIGIN_ICON_GAP = 0.003
 -- Idle frames per second.
 local IDLE_FPS = 5
 -- Seconds a fighter shows its hit pose after a hit.
@@ -169,6 +175,13 @@ local function nameAndColor(info: FighterInfo): (string, Color3)
 	return definition.name, definition.color
 end
 
+local function originOf(info: FighterInfo): Origins.Origin?
+	if info.side == "Hero" then
+		return HeroDefinitions[info.defId].origin
+	end
+	return EnemyDefinitions[info.defId].origin
+end
+
 local function fighterArt(info: FighterInfo): FighterSprite?
 	local sheets = if info.side == "Hero" then SpriteSheets.heroes else SpriteSheets.enemies
 	local art = sheets[info.defId]
@@ -267,7 +280,8 @@ local function makeSprite(art: FighterSprite, body: Frame): ImageLabel
 	return sprite
 end
 
-function FighterView.create(info: FighterInfo, parent: Instance): FighterView
+-- showOrigin: origins count in this battle, so the fighter's origin shows left of its HP bar.
+function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boolean): FighterView
 	local name, color = nameAndColor(info)
 	local art = fighterArt(info)
 	local boss = FighterView.isBoss(info)
@@ -338,6 +352,21 @@ function FighterView.create(info: FighterInfo, parent: Instance): FighterView
 	hpFill.BackgroundColor3 = if info.side == "Hero" then HERO_HP_COLOR else ENEMY_HP_COLOR
 	hpFill.BorderSizePixel = 0
 	hpFill.Parent = hpBar
+
+	-- On the bar, so it moves and hides with it.
+	local origin = originOf(info)
+	if showOrigin and origin then
+		local originIcon = Instance.new("ImageLabel")
+		originIcon.Name = "Origin"
+		originIcon.BackgroundTransparency = 1
+		originIcon.Image = UiIcons.Origins[origin]
+		originIcon.ResampleMode = Enum.ResamplerMode.Pixelated
+		originIcon.AnchorPoint = Vector2.new(1, 0.5)
+		originIcon.Position = UDim2.fromScale(-ORIGIN_ICON_GAP / HP_BAR_WIDTH, 0.5)
+		originIcon.Size =
+			UDim2.fromScale(ORIGIN_ICON_HEIGHT / ASPECT / HP_BAR_WIDTH, ORIGIN_ICON_HEIGHT / HP_BAR_HEIGHT)
+		originIcon.Parent = hpBar
+	end
 
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Name = "NameLabel"

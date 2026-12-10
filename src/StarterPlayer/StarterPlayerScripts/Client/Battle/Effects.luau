@@ -20,6 +20,9 @@ local WORD_IN_TIME = 0.16
 local WORD_HOLD_TIME = 0.55
 local WORD_OUT_TIME = 0.25
 local WORD_COLOR = Color3.fromRGB(255, 232, 60)
+-- A pet's word: its size on the canvas, and how big it slams in from.
+local SMALL_WORD_SIZE = Vector2.new(0.2, 0.075)
+local SMALL_WORD_POP = 2.2
 -- Outline thickness, as a share of the canvas height.
 local WORD_OUTLINE = 0.012
 -- The shockwave ring: grows to RING_SIZE canvas widths across, thinning out as it goes.
@@ -241,14 +244,18 @@ end
 
 -- A huge, tilted comic-book word (SMASH!) that slams in over position, holds, then blows up and
 -- fades. Its shadow is in color. It stays on the screen however close to the edge position is.
-function Effects.impactWord(layer: Frame, text: string, color: Color3, position: UDim2)
-	local x = math.clamp(position.X.Scale, 0.28, 0.72)
-	local y = math.clamp(position.Y.Scale - 0.2, 0.2, 0.45)
+-- A `small` one (a pet's skill) is a third the size and shows right at position.
+function Effects.impactWord(layer: Frame, text: string, color: Color3, position: UDim2, small: boolean?)
+	local width, height = if small then SMALL_WORD_SIZE.X else 0.5, if small then SMALL_WORD_SIZE.Y else 0.22
+	local x = math.clamp(position.X.Scale, width / 2 + 0.03, 1 - width / 2 - 0.03)
+	local y = if small
+		then math.clamp(position.Y.Scale, height / 2 + 0.12, 0.7)
+		else math.clamp(position.Y.Scale - 0.2, 0.2, 0.45)
 	local holder = Instance.new("Frame")
 	holder.Name = "ImpactWord"
 	holder.AnchorPoint = CENTER
 	holder.Position = UDim2.fromScale(x, y)
-	holder.Size = UDim2.fromScale(0.5, 0.22)
+	holder.Size = UDim2.fromScale(width, height)
 	holder.BackgroundTransparency = 1
 	-- Tilted one way or the other, never flat.
 	local tilt = 8 + math.random() * 6
@@ -256,7 +263,7 @@ function Effects.impactWord(layer: Frame, text: string, color: Color3, position:
 	holder.ZIndex = 6
 	holder.Parent = layer
 
-	local outline = layer.AbsoluteSize.Y * WORD_OUTLINE
+	local outline = layer.AbsoluteSize.Y * WORD_OUTLINE * (if small then SMALL_WORD_SIZE.Y / 0.22 else 1)
 	local labels: { TextLabel } = {}
 	local strokes: { UIStroke } = {}
 	local function word(name: string, textColor: Color3, offset: UDim2, zIndex: number)
@@ -278,7 +285,7 @@ function Effects.impactWord(layer: Frame, text: string, color: Color3, position:
 	word("Word", WORD_COLOR, UDim2.fromScale(0, 0), 2)
 
 	local scale = Instance.new("UIScale")
-	scale.Scale = WORD_POP
+	scale.Scale = if small then SMALL_WORD_POP else WORD_POP
 	scale.Parent = holder
 	TweenService:Create(scale, TweenInfo.new(WORD_IN_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 

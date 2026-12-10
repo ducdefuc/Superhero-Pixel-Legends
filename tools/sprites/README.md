@@ -118,6 +118,34 @@ facing right gets `"flip": true`, which mirrors the battle frames. The effect is
 game turns effects toward their target and expects them to point right. Enemies without art stay
 colored blocks.
 
+## Pets and eggs
+
+The pets' sheets are in `src/assets/Pets` (the plan is `docs/PETS.md`). A pet goes under `pets` in
+`heroes.json`, by its id in `src/ReplicatedStorage/Features/Pets/PetDefinitions.luau`, and ends
+up in `SpriteSheets.pets`:
+
+- `idle` (two poses), `action` (the pose its skill uses) and `poses` (any extra poses its skill
+  needs, by name, like Jeffy's `bellySlide`). There's no attack, hit or death pose.
+- `height`: how tall its first idle pose is, in hero heights (`petSize.height`, 1, unless set). The
+  cut shrinks it further if an idle pose would come out wider than `petSize.maxWidth` (1.5).
+- `flies`: it hovers over a shadow instead of standing on the ground.
+- `skillEffects`: its skill's pieces by name, like `ultimateEffects`, sized by
+  `skillEffectHeights` or `skillEffectWidths` in hero heights (not the pet's).
+- Its menu pictures keep the sheet's resolution: `portrait` is a square from the top of its first
+  idle pose at the right end, where the head is (pets face right), and `picture` is its second
+  idle pose.
+
+A pet's images start with `Pet` (`PetJeffy.png`, `PetJeffyPortrait.png`) so they can't clash with a
+hero's. The cut also writes `pets-preview.png` (every frame) and `pets-lineup.png` (each pet at its
+place in the formation's fifth spot, with the back hero behind it, at 1080p size, for checking
+sizes).
+
+`eggs` cuts `src/assets/Pets/eggs.png`: each rarity's `egg` and its hatch `pieces` as drawn (menu
+pictures), with `pieceHeights` (how tall the hatch shows each piece, as a share of the egg's
+height), and the `plain` egg from its own file. They end up in `SpriteSheets.eggs`. The plain egg
+is a stand-in that `python tools/sprites/plain_egg.py` draws; a drawing saved over
+`src/assets/Pets/egg_plain.png` replaces it.
+
 New uploads wait in Roblox moderation for a few minutes before they show in the game.
 
 `asset-ids.json` keeps each uploaded file's id and a hash of the file, and the luau step warns when a

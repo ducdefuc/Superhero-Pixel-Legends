@@ -127,6 +127,8 @@ local COLORS = {
 		Epic = Color3.fromRGB(190, 96, 255),
 		Legendary = Color3.fromRGB(255, 190, 44),
 		Mythic = Color3.fromRGB(255, 68, 132),
+		Secret = Color3.fromRGB(70, 225, 90),
+		Divine = Color3.fromRGB(120, 236, 255),
 	} :: { [string]: Color3 },
 }
 
@@ -148,6 +150,13 @@ local PALETTES = {
 		deep = COLORS.CobaltDeep,
 		text = COLORS.White,
 		slice = SLICES.Tiles.Cobalt,
+	},
+	PetsTile = {
+		top = Color3.fromRGB(98, 236, 150),
+		mid = COLORS.Emerald,
+		deep = COLORS.EmeraldDeep,
+		text = COLORS.White,
+		slice = SLICES.Tiles.Emerald,
 	},
 	PauseIdle = {
 		top = Color3.fromRGB(118, 106, 224),

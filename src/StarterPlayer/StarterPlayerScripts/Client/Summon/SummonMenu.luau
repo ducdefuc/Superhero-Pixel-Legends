@@ -33,7 +33,14 @@ local BTN_SLICE_CENTER = Rect.new(21, 18, 51, 51)
 local ROW_HEIGHT = 0.088
 -- Number of top heroes showcased in V-formation on the vault banner.
 local FEATURED = 3
-local MAX_STARS = 6
+-- The banner's rate chips, one per rarity that has heroes: where the first sits, how far apart
+-- they are at most, the height they share, and how much of each step a chip fills.
+local CHIP_TOP = 0.43
+local CHIP_STEP = 0.13
+local CHIP_AREA = 0.53
+local CHIP_FILL = 0.83
+-- A star's width in a DROP RATES header, as a share of its star box.
+local STAR_WIDTH = 0.15
 
 local TAB_ACTIVE: SuperheroTheme.ButtonPalette = {
 	top = COLORS.GoldLight,
@@ -388,8 +395,16 @@ local function buildBannerPage(page: Frame): (
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
 	)
 
-	-- Color-coded rarity drop-rate chips (best rarity first)
+	-- Color-coded rarity drop-rate chips (best rarity first), closer together when there are more
+	-- than fit at the usual spacing
 	local odds = SummonOdds.rarityOdds()
+	local shown = 0
+	for _, rarity in SummonConfig.RARITY_ORDER do
+		if odds[rarity] > 0 then
+			shown += 1
+		end
+	end
+	local chipStep = math.min(CHIP_STEP, CHIP_AREA / math.max(shown, 1))
 	local rowIdx = 0
 	for index = #SummonConfig.RARITY_ORDER, 1, -1 do
 		local rarity = SummonConfig.RARITY_ORDER[index]
@@ -397,8 +412,8 @@ local function buildBannerPage(page: Frame): (
 			local rarityColor = COLORS.Rarity[rarity] or COLORS.White
 			local chip = Instance.new("Frame")
 			chip.Name = `Odds{rarity}`
-			chip.Position = UDim2.fromScale(0.025, 0.445 + rowIdx * 0.13)
-			chip.Size = UDim2.fromScale(0.34, 0.108)
+			chip.Position = UDim2.fromScale(0.025, CHIP_TOP + rowIdx * chipStep)
+			chip.Size = UDim2.fromScale(0.34, chipStep * CHIP_FILL)
 			chip.BackgroundColor3 = COLORS.Inset
 			chip.BackgroundTransparency = 0.22
 			chip.BorderSizePixel = 0
@@ -608,7 +623,7 @@ local function buildOddsList(page: Frame, panelScale: UIScale)
 		headerStripe.Parent = header
 
 		-- Crisp pixel stars instead of Unicode characters
-		local starCount = math.min(HeroStats.STARS[rarity] or 0, MAX_STARS)
+		local starCount = HeroStats.STARS[rarity] or 0
 		local starsBox = Instance.new("Frame")
 		starsBox.Name = "Stars"
 		starsBox.BackgroundTransparency = 1
@@ -626,9 +641,9 @@ local function buildOddsList(page: Frame, panelScale: UIScale)
 		for sIdx = 1, starCount do
 			local star = SuperheroTheme.icon(
 				`Star{sIdx}`,
-				UiIcons.Star,
+				MenuKit.starImage(rarity),
 				UDim2.new(),
-				UDim2.fromScale(0.15, 0.90),
+				UDim2.fromScale(MenuKit.starWidth(starCount, STAR_WIDTH), 0.90),
 				starsBox,
 				true
 			)
@@ -792,12 +807,12 @@ local function buildRules(page: Frame)
 		{ strokeThickness = 1.5, zIndex = 7 }
 	)
 
-	local best = SummonOdds.bestRarity() or "Mythic"
-	local pityDesc = if best == "Mythic"
-		then `Every summon counts. Go {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} summons without a Mythic and the final pull is guaranteed Mythic.`
+	local best = SummonOdds.pityRarity() or SummonConfig.PITY_RARITY
+	local pityDesc = if best == SummonConfig.PITY_RARITY
+		then `Every summon counts. Go {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} summons without a {best} and the final pull is guaranteed {best}.`
 		else `Every summon counts. Go {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} summons without a top-tier drop and the final pull is a guaranteed {string.upper(
 			best
-		)} (Mythic once Mythics arrive).`
+		)} ({SummonConfig.PITY_RARITY} once {SummonConfig.PITY_RARITY}s arrive).`
 
 	local cards = {
 		{
@@ -1030,7 +1045,7 @@ local function refresh(menu: SummonMenu)
 	end
 	menu.gems.Text = SuperheroTheme.withCommas(view.gems)
 
-	local best = SummonOdds.bestRarity() or "Mythic"
+	local best = SummonOdds.pityRarity() or SummonConfig.PITY_RARITY
 	local left = math.max(SummonConfig.PITY_SUMMONS - view.pity, 1)
 	local summonsWord = if left == 1 then "SUMMON" else "SUMMONS"
 	menu.pityText.Text = `{string.upper(best)} GUARANTEED IN {SuperheroTheme.withCommas(left)} {summonsWord}`

@@ -1,6 +1,10 @@
 --!strict
 -- Types shared by the server's battle and the client's battle screen.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+
 export type Side = "Hero" | "Enemy"
 
 export type FighterStats = {
@@ -42,16 +46,39 @@ export type TeamMember = {
 	grade: number,
 }
 
+-- The equipped pet a battle is fought with: which pet (PetDefinitions) and its quality (0 to 1).
+export type BattlePet = {
+	petId: string,
+	quality: number,
+}
+
+-- The pet in a Snapshot: its skill's cooldown and the seconds left until it's ready.
+export type PetView = {
+	petId: string,
+	quality: number,
+	cooldown: number,
+	timer: number,
+}
+
+-- A pet's team effects that last a while, each on its own timer, apart from the heroes' ultimates.
+export type PetEffect = "DamageTaken" | "Dodge" | "Haste"
+
 -- The whole battle at one moment: sent when the screen opens and after a defeat restarts the run.
 -- Fallen heroes are included with hp 0, so a later revive has something to show.
 export type Snapshot = {
 	wave: number,
 	fighters: { FighterInfo },
+	-- Whether origins count in this battle (they don't in Infinite).
+	origins: boolean,
+	-- The equipped pet, if there is one.
+	pet: PetView?,
 }
 
 -- What happened during one tick of the battle.
 -- Hit: ultimate is true for hits from an ultimate (the client shows the ultimate's effect instead of
--- the normal attack).
+-- the normal attack). matchup says the attacker's origin beat the target's (Strong) or lost to it
+-- (Weak), and is left out when neither or when origins don't count. pet is true for a hit from the
+-- pet's skill; its source is 0, as the pet isn't a fighter.
 -- Energy: a hero's energy changed (whole numbers only).
 -- UltimateStart: a hero fires its ultimate; the fight stands still while the client shows the
 -- cut-in, then Ultimate comes, followed by what it does (Hit, TeamShield, Stun).
@@ -64,13 +91,35 @@ export type Snapshot = {
 -- made the change; blocked says the bubble soaked all of it (there's no Hit event for it then).
 -- TeamChanged: the player changed the team (or levelled its heroes) and wave restarted with it; it
 -- comes after the Reset and WaveStart of that restart.
+-- PetSkill: the pet fired its skill (its timer starts over). PetStep: one of the skill's steps
+-- lands, and what follows it (Hit, Stun, Heal, Energy, PetShield, PetEffect) is that step's work.
+-- targets are the fighters it reached: the enemies it hit, or the heroes it helped. A step with a
+-- delay comes in a later tick.
+-- PetEffect: one of the pet's team effects started or ended (it can run at the same time as a
+-- hero's ultimate's).
+-- PetShield: the shield a pet gave a hero changed: it went up, soaked damage or ran out. amount is
+-- what it can still soak (0 when it's gone). source and blocked are as for Barrier. A force bubble
+-- soaks a hit before the pet's shield does.
+-- PetTimer: the seconds left until the pet's skill is ready, and whether it's counting down (it
+-- stops while no enemy is on the screen and while an ultimate plays). Sent when the whole seconds
+-- change or it stops or starts, so the screen counts down in between by itself.
 -- Move: the fighter's new place on the battle line. A dash (and the way back from one) also says
 -- which opponent it's aimed at (toward) and how far along it is (closeness: 0 at the fighter's own
 -- place, 1 where it strikes), so the client can move it over to the opponent's row.
 export type BattleEvent =
 	{ kind: "Spawn", fighter: FighterInfo }
 	| { kind: "Move", id: number, x: number, toward: number?, closeness: number? }
-	| { kind: "Hit", source: number, target: number, damage: number, crit: boolean, hp: number, ultimate: boolean }
+	| {
+		kind: "Hit",
+		source: number,
+		target: number,
+		damage: number,
+		crit: boolean,
+		hp: number,
+		ultimate: boolean,
+		matchup: Origins.Matchup?,
+		pet: boolean?,
+	}
 	| { kind: "Death", id: number }
 	| { kind: "Energy", id: number, energy: number }
 	| { kind: "UltimateStart", id: number }
@@ -83,6 +132,11 @@ export type BattleEvent =
 	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean? }
 	| { kind: "Stun", id: number, active: boolean }
 	| { kind: "Heal", id: number, hp: number, revived: boolean, x: number }
+	| { kind: "PetSkill", pet: string }
+	| { kind: "PetStep", pet: string, step: number, targets: { number } }
+	| { kind: "PetEffect", effect: PetEffect, active: boolean }
+	| { kind: "PetShield", id: number, amount: number, source: number?, blocked: boolean? }
+	| { kind: "PetTimer", timer: number, running: boolean }
 	| { kind: "WaveStart", wave: number }
 	| { kind: "WaveCleared", wave: number }
 	| { kind: "Defeat", wave: number, restartWave: number }

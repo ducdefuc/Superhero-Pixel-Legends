@@ -10,8 +10,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 
-export type Rarity = "Rare" | "Epic" | "Legendary" | "Mythic"
+-- Worst to best, as the owner sorted the heroes (2026-12-10). Secret and Divine are above Mythic.
+export type Rarity = "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret" | "Divine"
 -- The four classes, after the art folders. Supports stand behind the line and help the team with
 -- their ultimates (heals, shields, a damage boost, a revive), or hold the enemies up.
 export type Role = "Tank" | "Fighter" | "Range" | "Support"
@@ -189,6 +191,8 @@ export type HeroDefinition = {
 	name: string,
 	rarity: Rarity,
 	role: Role,
+	-- Who wins against whom in battle (see Origins), as the owner sorted the heroes.
+	origin: Origins.Origin,
 	stats: BattleTypes.FighterStats,
 	attackEffect: AttackEffect,
 	-- Fired from the hero's card when its energy is full.
@@ -200,8 +204,9 @@ export type HeroDefinition = {
 local HeroDefinitions: { [string]: HeroDefinition } = {
 	AngryHero = {
 		name = "Angry Hero",
-		rarity = "Legendary",
+		rarity = "Mythic",
 		role = "Tank",
+		origin = "Science",
 		attackEffect = "Impact",
 		ultimate = { name = "Rage Smash", kind = "RageSmash", power = 5, reach = 20 },
 		color = Color3.fromRGB(110, 200, 60),
@@ -218,8 +223,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- enemies at the front and holds them still for a moment.
 	RockHero = {
 		name = "Rock Hero",
-		rarity = "Epic",
+		rarity = "Legendary",
 		role = "Tank",
+		origin = "Science",
 		attackEffect = "Impact",
 		ultimate = { name = "Boulder Crash", kind = "BoulderCrash", power = 3, reach = 20, seconds = 2 },
 		color = Color3.fromRGB(235, 130, 40),
@@ -236,8 +242,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- less.
 	ShieldHero = {
 		name = "Shield Hero",
-		rarity = "Legendary",
+		rarity = "Epic",
 		role = "Tank",
+		origin = "Science",
 		attackEffect = "Impact",
 		ultimate = { name = "Shield Charge", kind = "ShieldCharge", power = 4, reach = 20, seconds = 1.5 },
 		color = Color3.fromRGB(40, 90, 200),
@@ -256,6 +263,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Symbiote Vigilante",
 		rarity = "Epic",
 		role = "Tank",
+		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = { name = "Tendril Eruption", kind = "TendrilEruption", power = 3.5, seconds = 2 },
 		color = Color3.fromRGB(90, 100, 170),
@@ -274,6 +282,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Claw Mutant",
 		rarity = "Legendary",
 		role = "Tank",
+		origin = "Mutant",
 		attackEffect = "Impact",
 		ultimate = { name = "Feral Lunge", kind = "FeralLunge", power = 15 },
 		color = Color3.fromRGB(245, 190, 30),
@@ -292,6 +301,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Insect Man",
 		rarity = "Epic",
 		role = "Tank",
+		origin = "Tech",
 		attackEffect = "Impact",
 		ultimate = { name = "Quantum Quake", kind = "QuantumQuake", power = 0, seconds = 2.5 },
 		color = Color3.fromRGB(200, 40, 50),
@@ -310,6 +320,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Steel Mutant",
 		rarity = "Legendary",
 		role = "Tank",
+		origin = "Mutant",
 		attackEffect = "Impact",
 		ultimate = { name = "Titanium Haymaker", kind = "TitaniumHaymaker", power = 15 },
 		color = Color3.fromRGB(150, 165, 190),
@@ -326,8 +337,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- but without a stun.
 	GauntletTitan = {
 		name = "Gauntlet Titan",
-		rarity = "Legendary",
+		rarity = "Divine",
 		role = "Tank",
+		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = { name = "Gem Cataclysm", kind = "GemCataclysm", power = 4 },
 		color = Color3.fromRGB(150, 80, 210),
@@ -346,6 +358,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Giant Buster",
 		rarity = "Legendary",
 		role = "Tank",
+		origin = "Tech",
 		attackEffect = "Impact",
 		ultimate = { name = "Reactor Barrier", kind = "ReactorBarrier", power = 0, seconds = 5, damageTaken = 0.5 },
 		color = Color3.fromRGB(220, 50, 40),
@@ -362,8 +375,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- tanks' (reach 30 against 20) but stuns for less.
 	StoneGiant = {
 		name = "Stone Giant",
-		rarity = "Epic",
+		rarity = "Legendary",
 		role = "Tank",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Seismic Slam", kind = "SeismicSlam", power = 3, reach = 30, seconds = 1.5 },
 		color = Color3.fromRGB(80, 170, 255),
@@ -380,8 +394,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- don't reach: one big hit on the enemy furthest back, which is stunned too.
 	TrunkKing = {
 		name = "Trunk King",
-		rarity = "Epic",
+		rarity = "Legendary",
 		role = "Tank",
+		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = { name = "Thorn Lash", kind = "ThornLash", power = 8, seconds = 2 },
 		color = Color3.fromRGB(160, 105, 50),
@@ -400,6 +415,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Agent Hero",
 		rarity = "Rare",
 		role = "Fighter",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Shock Chain", kind = "ShockChain", power = 2.5, seconds = 1.5 },
 		color = Color3.fromRGB(40, 170, 255),
@@ -416,8 +432,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- enemy if that one falls.
 	Akoya = {
 		name = "Akoya",
-		rarity = "Epic",
+		rarity = "Rare",
 		role = "Fighter",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Spear Storm", kind = "SpearStorm", power = 2.2, hits = 6 },
 		color = Color3.fromRGB(240, 190, 60),
@@ -433,8 +450,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- The toughest Fighter. His ultimate claws every enemy in the line, bounding from one to the next.
 	Beasto = {
 		name = "Beasto",
-		rarity = "Epic",
+		rarity = "Rare",
 		role = "Fighter",
+		origin = "Mutant",
 		attackEffect = "Impact",
 		ultimate = { name = "Bounding Fury", kind = "BoundingFury", power = 3.5 },
 		color = Color3.fromRGB(40, 90, 230),
@@ -451,8 +469,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- behind it for less.
 	ColdSoldier = {
 		name = "Cold Soldier",
-		rarity = "Rare",
+		rarity = "Epic",
 		role = "Fighter",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Iron Arm Shockwave", kind = "ArmShockwave", power = 7, splash = 2 },
 		color = Color3.fromRGB(170, 190, 210),
@@ -470,6 +489,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Dare Demon",
 		rarity = "Rare",
 		role = "Fighter",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Billy Club Ricochet", kind = "Ricochet", power = 2, hits = 6 },
 		color = Color3.fromRGB(200, 20, 40),
@@ -485,8 +505,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- His ultimate throws eight blades at random enemies.
 	DeathMonger = {
 		name = "Death Monger",
-		rarity = "Legendary",
+		rarity = "Epic",
 		role = "Fighter",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Blade Volley", kind = "DaggerVolley", power = 2, hits = 8 },
 		color = Color3.fromRGB(240, 180, 40),
@@ -503,8 +524,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- ultimate that heals.
 	Deathpool = {
 		name = "Deathpool",
-		rarity = "Legendary",
+		rarity = "Epic",
 		role = "Fighter",
+		origin = "Mutant",
 		attackEffect = "Impact",
 		ultimate = { name = "Katana Cyclone", kind = "KatanaCyclone", power = 3, heal = 0.3 },
 		color = Color3.fromRGB(210, 30, 40),
@@ -521,8 +543,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- with the least HP left.
 	GodKiller = {
 		name = "God Killer",
-		rarity = "Legendary",
+		rarity = "Secret",
 		role = "Fighter",
+		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = { name = "Necrosword Reaping", kind = "Reaping", power = 4, hits = 4 },
 		color = Color3.fromRGB(130, 90, 180),
@@ -539,8 +562,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- fades out of sight.
 	InvisibleWarrior = {
 		name = "Invisible Warrior",
-		rarity = "Epic",
+		rarity = "Rare",
 		role = "Fighter",
+		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = { name = "Unseen Frenzy", kind = "UnseenFrenzy", power = 3, hits = 5 },
 		color = Color3.fromRGB(220, 60, 40),
@@ -556,8 +580,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Slow and heavy. His ultimate hits every enemy in the line.
 	Mpaku = {
 		name = "Mpaku",
-		rarity = "Epic",
+		rarity = "Rare",
 		role = "Fighter",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Great Ape Spirit", kind = "ApeSpirit", power = 4 },
 		color = Color3.fromRGB(150, 190, 230),
@@ -576,6 +601,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Panther Hero",
 		rarity = "Legendary",
 		role = "Fighter",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Kinetic Burst", kind = "KineticBurst", power = 3.5, energy = 20 },
 		color = Color3.fromRGB(150, 70, 255),
@@ -591,8 +617,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- His ultimate fires ten rings, one at each enemy in turn from the front.
 	RingHero = {
 		name = "Ring Hero",
-		rarity = "Rare",
+		rarity = "Mythic",
 		role = "Fighter",
+		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = { name = "Ten Rings", kind = "TenRings", power = 1.3, hits = 10 },
 		color = Color3.fromRGB(255, 150, 30),
@@ -609,8 +636,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- times, hitting every enemy each time.
 	SpeedySilver = {
 		name = "Speedy Silver",
-		rarity = "Legendary",
+		rarity = "Epic",
 		role = "Fighter",
+		origin = "Science",
 		attackEffect = "Impact",
 		ultimate = { name = "Mach Blitz", kind = "MachBlitz", power = 1.6, hits = 3 },
 		color = Color3.fromRGB(60, 170, 255),
@@ -627,8 +655,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- stun.
 	SpiderHero = {
 		name = "Spider Hero",
-		rarity = "Rare",
+		rarity = "Legendary",
 		role = "Fighter",
+		origin = "Science",
 		attackEffect = "Impact",
 		ultimate = { name = "Web Barrage", kind = "WebBarrage", power = 1.5, seconds = 2.5 },
 		color = Color3.fromRGB(230, 40, 50),
@@ -645,8 +674,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- in the line.
 	StarHero = {
 		name = "Star Hero",
-		rarity = "Epic",
+		rarity = "Legendary",
 		role = "Fighter",
+		origin = "Cosmic",
 		attackEffect = "Projectile",
 		ultimate = { name = "Binary Beam", kind = "BinaryBeam", power = 4 },
 		color = Color3.fromRGB(255, 200, 40),
@@ -662,8 +692,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- The strongest Fighter. His storm strikes every enemy on the screen, even ones still walking in.
 	ThunderHero = {
 		name = "Thunder Hero",
-		rarity = "Legendary",
+		rarity = "Mythic",
 		role = "Fighter",
+		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = { name = "Thunder Storm", kind = "ThunderStorm", power = 4 },
 		color = Color3.fromRGB(70, 150, 255),
@@ -681,6 +712,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Trunk",
 		rarity = "Rare",
 		role = "Fighter",
+		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = { name = "Root Snare", kind = "RootSnare", power = 3, reach = 20, seconds = 2.5 },
 		color = Color3.fromRGB(130, 160, 60),
@@ -699,6 +731,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Deceptive God",
 		rarity = "Legendary",
 		role = "Support",
+		origin = "Mystic",
 		attackEffect = "Projectile",
 		ultimate = { name = "Trickster's Mirage", kind = "Mirage", power = 0, seconds = 5, dodge = 0.4 },
 		color = Color3.fromRGB(60, 170, 60),
@@ -714,8 +747,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- The team healer.
 	EmpathyAlien = {
 		name = "Empathy Alien",
-		rarity = "Rare",
+		rarity = "Epic",
 		role = "Support",
+		origin = "Skill",
 		attackEffect = "Projectile",
 		ultimate = { name = "Empathic Bloom", kind = "EmpathicBloom", power = 0, heal = 0.3 },
 		color = Color3.fromRGB(90, 200, 90),
@@ -731,8 +765,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Puts a force bubble around every hero.
 	InvisibleHero = {
 		name = "Invisible Hero",
-		rarity = "Epic",
+		rarity = "Mythic",
 		role = "Support",
+		origin = "Science",
 		attackEffect = "Projectile",
 		ultimate = { name = "Force Bubbles", kind = "ForceBubbles", power = 0, seconds = 6, absorb = 0.25 },
 		color = Color3.fromRGB(90, 170, 255),
@@ -748,8 +783,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- His orders speed up the team's attacks and charge up their ultimates.
 	NicholasFurios = {
 		name = "Nicholas Furios",
-		rarity = "Epic",
+		rarity = "Rare",
 		role = "Support",
+		origin = "Skill",
 		attackEffect = "Projectile",
 		ultimate = {
 			name = "Field Orders",
@@ -772,8 +808,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Makes the whole team stronger and tougher for a while.
 	Oracle = {
 		name = "Oracle",
-		rarity = "Legendary",
+		rarity = "Mythic",
 		role = "Support",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = {
 			name = "Radiant Aegis",
@@ -798,6 +835,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Shukri",
 		rarity = "Epic",
 		role = "Support",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = {
 			name = "Pulse Overdrive",
@@ -819,8 +857,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Heals the team and brings fallen heroes back.
 	SorcererHero = {
 		name = "Sorcerer Hero",
-		rarity = "Legendary",
+		rarity = "Mythic",
 		role = "Support",
+		origin = "Mystic",
 		attackEffect = "Projectile",
 		ultimate = { name = "Time Loop", kind = "TimeLoop", power = 0, heal = 0.25 },
 		color = Color3.fromRGB(255, 160, 40),
@@ -836,8 +875,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- The only melee Support: he punches with a stretched arm, and his ultimate shields the team.
 	StretchyHero = {
 		name = "Stretchy Hero",
-		rarity = "Rare",
+		rarity = "Legendary",
 		role = "Support",
+		origin = "Science",
 		attackEffect = "Impact",
 		ultimate = { name = "Elastic Wall", kind = "ElasticWall", power = 0, seconds = 5, damageTaken = 0.5 },
 		color = Color3.fromRGB(40, 100, 230),
@@ -857,6 +897,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Arrow Hero",
 		rarity = "Rare",
 		role = "Range",
+		origin = "Skill",
 		attackEffect = "Projectile",
 		ultimate = { name = "Explosive Arrow", kind = "ExplosiveArrow", power = 6, splash = 1.5 },
 		color = Color3.fromRGB(140, 60, 200),
@@ -874,6 +915,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Battle Machine",
 		rarity = "Epic",
 		role = "Range",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = { name = "Full Arsenal", kind = "FullArsenal", power = 1.3, hits = 3 },
 		color = Color3.fromRGB(110, 110, 120),
@@ -889,8 +931,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Tears rifts in time under every enemy on the screen, freezing them.
 	Conqueror = {
 		name = "Conqueror",
-		rarity = "Legendary",
+		rarity = "Mythic",
 		role = "Range",
+		origin = "Cosmic",
 		attackEffect = "Projectile",
 		ultimate = { name = "Time Rift", kind = "TimeRift", power = 3, seconds = 2 },
 		color = Color3.fromRGB(70, 90, 230),
@@ -906,8 +949,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Green hexfire erupting under the whole line.
 	DrDemice = {
 		name = "Dr Demice",
-		rarity = "Legendary",
+		rarity = "Secret",
 		role = "Range",
+		origin = "Mystic",
 		attackEffect = "Projectile",
 		ultimate = { name = "Emerald Hex", kind = "EmeraldHex", power = 4 },
 		color = Color3.fromRGB(60, 190, 70),
@@ -923,8 +967,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- A fire tornado that sweeps the line again and again.
 	FlameHero = {
 		name = "Flame Hero",
-		rarity = "Epic",
+		rarity = "Legendary",
 		role = "Range",
+		origin = "Science",
 		attackEffect = "Projectile",
 		ultimate = { name = "Fire Tornado", kind = "FireTornado", power = 1.8, hits = 6 },
 		color = Color3.fromRGB(255, 130, 30),
@@ -942,6 +987,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Galaxy Lord",
 		rarity = "Rare",
 		role = "Range",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = { name = "Twin Blasters", kind = "TwinBlasters", power = 1.8, hits = 6 },
 		color = Color3.fromRGB(60, 150, 255),
@@ -957,8 +1003,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Lobs pumpkin bombs from his glider at random enemies.
 	GreenImp = {
 		name = "Green Imp",
-		rarity = "Epic",
+		rarity = "Legendary",
 		role = "Range",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = { name = "Pumpkin Bombs", kind = "PumpkinBombs", power = 2.1, hits = 6 },
 		color = Color3.fromRGB(130, 170, 50),
@@ -974,8 +1021,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Black blades bursting up under every enemy on the screen.
 	Hellene = {
 		name = "Hellene",
-		rarity = "Legendary",
+		rarity = "Mythic",
 		role = "Range",
+		origin = "Cosmic",
 		attackEffect = "Projectile",
 		ultimate = { name = "Blade Field", kind = "BladeField", power = 4 },
 		color = Color3.fromRGB(40, 150, 80),
@@ -991,8 +1039,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Fires a length of beam from his visor that drives through the whole line.
 	LaserEye = {
 		name = "Laser Eye",
-		rarity = "Rare",
+		rarity = "Legendary",
 		role = "Range",
+		origin = "Mutant",
 		attackEffect = "Projectile",
 		ultimate = { name = "Optic Blast", kind = "OpticBlast", power = 3 },
 		color = Color3.fromRGB(230, 40, 60),
@@ -1008,8 +1057,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- One huge ray at the toughest enemy.
 	MadRobot = {
 		name = "Mad Robot",
-		rarity = "Legendary",
+		rarity = "Mythic",
 		role = "Range",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = { name = "Annihilation Ray", kind = "AnnihilationRay", power = 8 },
 		color = Color3.fromRGB(230, 40, 40),
@@ -1027,6 +1077,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Metal Hero",
 		rarity = "Legendary",
 		role = "Range",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = { name = "Pulse Barrage", kind = "PulseBarrage", power = 3, hits = 5 },
 		color = Color3.fromRGB(80, 220, 255),
@@ -1042,8 +1093,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Holds every enemy's mind still.
 	MindProfessor = {
 		name = "Mind Professor",
-		rarity = "Epic",
+		rarity = "Secret",
 		role = "Range",
+		origin = "Mutant",
 		attackEffect = "Projectile",
 		ultimate = { name = "Mind Lock", kind = "MindLock", power = 1.5, seconds = 3 },
 		color = Color3.fromRGB(170, 70, 240),
@@ -1059,8 +1111,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Pulls scrap into a ball over the front of the line and pins the enemies there with its plates.
 	ProfessorMagnet = {
 		name = "Professor Magnet",
-		rarity = "Legendary",
+		rarity = "Secret",
 		role = "Range",
+		origin = "Mutant",
 		attackEffect = "Projectile",
 		ultimate = { name = "Iron Sphere", kind = "IronSphere", power = 4, reach = 20, seconds = 1.5 },
 		color = Color3.fromRGB(170, 60, 220),
@@ -1076,8 +1129,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- A glowing cube that picks off the weakest enemies.
 	RedSkeleton = {
 		name = "Red Skeleton",
-		rarity = "Epic",
+		rarity = "Rare",
 		role = "Range",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = { name = "Cube Surge", kind = "CubeSurge", power = 3.5, hits = 4 },
 		color = Color3.fromRGB(60, 160, 255),
@@ -1093,8 +1147,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Tears a huge chaos portal open over the enemies, striking and stunning every one on the screen.
 	RedWitch = {
 		name = "Red Witch",
-		rarity = "Legendary",
+		rarity = "Secret",
 		role = "Range",
+		origin = "Mystic",
 		attackEffect = "Projectile",
 		ultimate = { name = "Chaos Portal", kind = "ChaosPortal", power = 3, seconds = 2 },
 		color = Color3.fromRGB(220, 30, 70),
@@ -1112,6 +1167,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		name = "Rocket Vermin",
 		rarity = "Rare",
 		role = "Range",
+		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = { name = "Grenade Barrage", kind = "GrenadeBarrage", power = 3, reach = 20 },
 		color = Color3.fromRGB(255, 140, 40),
@@ -1127,8 +1183,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Calls down lightning on random enemies.
 	StormMutant = {
 		name = "Storm Mutant",
-		rarity = "Epic",
+		rarity = "Mythic",
 		role = "Range",
+		origin = "Mutant",
 		attackEffect = "Projectile",
 		ultimate = { name = "Thunder Squall", kind = "ThunderSquall", power = 1.8, hits = 7 },
 		color = Color3.fromRGB(200, 220, 255),
@@ -1144,8 +1201,9 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- A storm of steel feathers over the whole line.
 	WingedHero = {
 		name = "Winged Hero",
-		rarity = "Rare",
+		rarity = "Epic",
 		role = "Range",
+		origin = "Skill",
 		attackEffect = "Projectile",
 		ultimate = { name = "Wing Storm", kind = "WingStorm", power = 2.8 },
 		color = Color3.fromRGB(220, 60, 60),

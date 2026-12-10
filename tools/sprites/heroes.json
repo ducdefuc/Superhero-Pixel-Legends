@@ -1,5 +1,5 @@
 {
-  "comment": "Which pictures on each sheet the game uses. Numbers are part ids from find_parts.py run with the same alpha and dilate; a list merges several parts into one picture. idle: the idle frames in order; attack: the basic attack pose; ultimate: the ultimate pose; hit: the getting-hit pose; death: the death pose; effect: the basic attack's effect; ultimateEffects: the ultimate's effect pieces by name (the game knows what each ultimate does with its pieces). icon and card (head icon and full-body picture for the hero cards and cut-ins) are made from the first idle frame when the sheet has none. effectScale and ultimateEffectScale: effect sizes compared with the hero art; effectHeightScale stretches the attack effect that many times taller on top of that (the owner wants hit effects tall). displayScale: hero size compared with the others. pixelGrid: every battle image is redrawn so the screen is canvasHeight pixels tall and a hero is heroHeight pixels tall, so pixels are the same size everywhere. Enemies use the same fields; flip: true mirrors the battle frames for art drawn facing right, since enemies face left (effects are turned toward their target in the game, so they aren't mirrored). A fighter or background whose source file is gone keeps its last cut.",
+  "comment": "Which pictures on each sheet the game uses. Numbers are part ids from find_parts.py run with the same alpha and dilate; a list merges several parts into one picture. idle: the idle frames in order; attack: the basic attack pose; ultimate: the ultimate pose; hit: the getting-hit pose; death: the death pose; effect: the basic attack's effect; ultimateEffects: the ultimate's effect pieces by name (the game knows what each ultimate does with its pieces). icon and card (head icon and full-body picture for the hero cards and cut-ins) are made from the first idle frame when the sheet has none. effectScale and ultimateEffectScale: effect sizes compared with the hero art; effectHeightScale stretches the attack effect that many times taller on top of that (the owner wants hit effects tall). displayScale: hero size compared with the others. pixelGrid: every battle image is redrawn so the screen is canvasHeight pixels tall and a hero is heroHeight pixels tall, so pixels are the same size everywhere. Enemies use the same fields; flip: true mirrors the battle frames for art drawn facing right, since enemies face left (effects are turned toward their target in the game, so they aren't mirrored). A fighter or background whose source file is gone keeps its last cut. Pets ('pets') face right like heroes and have their own poses: idle (two poses), action (the pose their skill uses) and poses (extra poses by name); height is the first idle pose's height in hero heights (petSize.height unless set), and no idle pose comes out wider than petSize.maxWidth hero heights; flies: true hovers over a shadow; skillEffects are the skill's pieces by name, sized in hero heights by skillEffectHeights or skillEffectWidths. eggs: each rarity's egg and its hatch pieces on the eggs sheet, and the plain egg's own file; they're menu pictures, cut as drawn; pieceHeights are how tall the hatch shows each piece, as a share of its egg's height.",
   "pixelGrid": {
     "canvasHeight": 1080,
     "heroHeight": 180
@@ -2332,6 +2332,521 @@
       "displayScale": 1.5,
       "flip": true
     }
+  },
+  "petSize": {
+    "height": 1.0,
+    "maxWidth": 1.5
+  },
+  "pets": {
+    "PizzaDog": {
+      "source": "src/assets/Pets/pizza_dog.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0,
+      "skillEffects": {
+        "wholePizza": 43,
+        "sliceA": 41,
+        "sliceB": 42,
+        "catchSpark": [
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "pawStamp": 87
+      },
+      "skillEffectHeights": {
+        "wholePizza": 0.55,
+        "sliceA": 0.35,
+        "sliceB": 0.35,
+        "catchSpark": 0.28,
+        "pawStamp": 0.26
+      }
+    },
+    "AntTony": {
+      "source": "src/assets/Pets/ant_tony.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0,
+      "skillEffects": {
+        "antA": 58,
+        "antB": 60,
+        "antC": 61,
+        "antD": 62,
+        "stingSpark": [
+          11,
+          12,
+          13,
+          43,
+          44
+        ],
+        "swarmOval": [
+          6,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          46,
+          47,
+          48,
+          49
+        ]
+      },
+      "skillEffectHeights": {
+        "antA": 0.38,
+        "antB": 0.36,
+        "antC": 0.33,
+        "antD": 0.3,
+        "stingSpark": 0.28
+      },
+      "skillEffectWidths": {
+        "swarmOval": 0.6
+      }
+    },
+    "Lila": {
+      "source": "src/assets/Pets/lila.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0,
+      "skillEffects": {
+        "wristDisk": [
+          4,
+          10,
+          11,
+          18,
+          28,
+          29
+        ],
+        "heartPacket": 42,
+        "syncOval": [
+          6,
+          12,
+          13,
+          19,
+          20,
+          21,
+          30,
+          31,
+          32
+        ]
+      },
+      "skillEffectHeights": {
+        "wristDisk": 0.4,
+        "heartPacket": 0.32
+      },
+      "skillEffectWidths": {
+        "syncOval": 0.65
+      }
+    },
+    "Toofs": {
+      "source": "src/assets/Pets/toofs.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0,
+      "skillEffects": {
+        "hubFlash": 63,
+        "wheelA": 55,
+        "wheelB": 56,
+        "wheelC": 57,
+        "shieldDisk": [
+          30,
+          36,
+          37,
+          38
+        ],
+        "brakeDust": [
+          24,
+          25,
+          26,
+          29
+        ]
+      },
+      "skillEffectHeights": {
+        "hubFlash": 0.28,
+        "wheelA": 0.48,
+        "wheelB": 0.48,
+        "wheelC": 0.48,
+        "shieldDisk": 0.52
+      },
+      "skillEffectWidths": {
+        "brakeDust": 0.55
+      }
+    },
+    "Ground": {
+      "source": "src/assets/Pets/ground.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0,
+      "skillEffects": {
+        "muzzleWave": 4,
+        "soundFront": 5,
+        "stunWave": 26,
+        "impactOval": 55
+      },
+      "skillEffectHeights": {
+        "soundFront": 0.7
+      },
+      "skillEffectWidths": {
+        "muzzleWave": 0.4,
+        "stunWave": 0.28,
+        "impactOval": 0.55
+      }
+    },
+    "Morris": {
+      "source": "src/assets/Pets/morris.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Batty": {
+      "source": "src/assets/Pets/batty.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "InvincibleDog": {
+      "source": "src/assets/Pets/invincible_dog.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Toothlasher": {
+      "source": "src/assets/Pets/toothlasher.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Toothhustler": {
+      "source": "src/assets/Pets/toothhustler.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Jeffy": {
+      "source": "src/assets/Pets/jeffy.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 4,
+      "poses": {
+        "bellySlide": 6
+      },
+      "height": 1.0
+    },
+    "Alliloki": {
+      "source": "src/assets/Pets/alliloki.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "BabyTrunk": {
+      "source": "src/assets/Pets/baby_trunk.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Locked": {
+      "source": "src/assets/Pets/locked.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Locky": {
+      "source": "src/assets/Pets/locky.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Cosmoze": {
+      "source": "src/assets/Pets/cosmoze.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Geese": {
+      "source": "src/assets/Pets/geese.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Throggy": {
+      "source": "src/assets/Pets/throggy.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Fenris": {
+      "source": "src/assets/Pets/fenris.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "HellDino": {
+      "source": "src/assets/Pets/hell_dino.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Behemoth": {
+      "source": "src/assets/Pets/behemoth.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0,
+      "flies": true
+    },
+    "GrandProtector": {
+      "source": "src/assets/Pets/grand_protector.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0,
+      "flies": true
+    },
+    "FonFongFan": {
+      "source": "src/assets/Pets/fon_fong_fan.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0
+    },
+    "Allyoth": {
+      "source": "src/assets/Pets/allyoth.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        2,
+        4
+      ],
+      "action": 5,
+      "height": 1.0,
+      "flies": true
+    },
+    "Phoenix": {
+      "source": "src/assets/Pets/phoenix.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "action": 3,
+      "height": 1.0,
+      "flies": true
+    }
+  },
+  "eggs": {
+    "source": "src/assets/Pets/eggs.png",
+    "alpha": 128,
+    "dilate": 1,
+    "rarities": {
+      "Rare": {
+        "egg": 2,
+        "pieces": {
+          "glow": 10,
+          "shards": [
+            32,
+            33,
+            34
+          ]
+        },
+        "pieceHeights": {
+          "glow": 0.18,
+          "shards": 0.19
+        }
+      },
+      "Epic": {
+        "egg": 3,
+        "pieces": {
+          "glow": 11,
+          "shards": [
+            35,
+            36,
+            37
+          ]
+        },
+        "pieceHeights": {
+          "glow": 0.17,
+          "shards": 0.16
+        }
+      },
+      "Legendary": {
+        "egg": 4,
+        "pieces": {
+          "glow": 12,
+          "flash": 38
+        },
+        "pieceHeights": {
+          "glow": 0.15,
+          "flash": 0.22
+        }
+      },
+      "Mythic": {
+        "egg": 5,
+        "pieces": {
+          "glow": 13,
+          "flame": 29
+        },
+        "pieceHeights": {
+          "glow": 0.17,
+          "flame": 0.28
+        }
+      },
+      "Secret": {
+        "egg": [
+          1,
+          6,
+          7
+        ],
+        "pieces": {
+          "glow": 14,
+          "orbit": 30,
+          "squares": [
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53
+          ]
+        },
+        "pieceHeights": {
+          "glow": 0.18,
+          "orbit": 0.27,
+          "squares": 0.23
+        }
+      },
+      "Divine": {
+        "egg": 8,
+        "pieces": {
+          "glow": 15,
+          "galaxy": 54,
+          "leftWing": 70,
+          "rightWing": 71
+        },
+        "pieceHeights": {
+          "glow": 0.13,
+          "galaxy": 0.32,
+          "leftWing": 0.22,
+          "rightWing": 0.22
+        }
+      }
+    },
+    "plain": "src/assets/Pets/egg_plain.png"
   },
   "backgrounds": {
     "NewYork": {

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 
 local MenuKit = {
 	PANEL_COLOR = Color3.fromRGB(28, 18, 50),
@@ -27,9 +28,58 @@ local MenuKit = {
 		Epic = Color3.fromRGB(190, 100, 255),
 		Legendary = Color3.fromRGB(255, 170, 40),
 		Mythic = Color3.fromRGB(255, 70, 110),
+		Secret = Color3.fromRGB(70, 225, 90),
+		Divine = Color3.fromRGB(120, 236, 255),
 	} :: { [string]: Color3 },
-	RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4 } :: { [string]: number },
+	RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 } :: { [string]: number },
+	-- A pet's grade letter, D to S (the HUD's pet tile, the Pets menu, the hatch reveal).
+	GRADE_COLORS = {
+		S = Color3.fromRGB(250, 198, 52),
+		A = Color3.fromRGB(255, 68, 132),
+		B = Color3.fromRGB(190, 96, 255),
+		C = Color3.fromRGB(68, 178, 255),
+		D = Color3.fromRGB(168, 192, 228),
+	} :: { [string]: Color3 },
+	-- A pet's role (PetDefinitions).
+	PET_ROLE_COLORS = {
+		Attack = Color3.fromRGB(255, 118, 124),
+		Defense = Color3.fromRGB(116, 158, 255),
+		Support = Color3.fromRGB(132, 255, 174),
+	} :: { [string]: Color3 },
+	-- What a rarity is stamped as when it shows (the summon and hatch reveals).
+	RARITY_STAMPS = {
+		Rare = "RARE",
+		Epic = "EPIC!",
+		Legendary = "LEGENDARY!!",
+		Mythic = "MYTHIC!!!",
+		Secret = "SECRET!!!",
+		Divine = "DIVINE!!!!",
+	} :: { [string]: string },
 }
+
+-- The star a rarity's stars are drawn with: Divine has its own galaxy star.
+function MenuKit.starImage(rarity: string): string
+	return if rarity == "Divine" then UiIcons.DivineStar else UiIcons.Star
+end
+
+-- How wide each star in a row of `count` may be, as a share of the row: `widest`, unless that
+-- many stars wouldn't fit (Secret's and Divine's 7).
+function MenuKit.starWidth(count: number, widest: number): number
+	return math.min(widest, 0.9 / math.max(count, 1))
+end
+
+-- Shows a rarity's stars on a row built with HeroStats.MAX_STARS star images: how many show, which
+-- star, and a width that fits them (`widest`: the width the row was built with).
+function MenuKit.showStars(stars: { ImageLabel }, rarity: string, widest: number)
+	local count = HeroStats.STARS[rarity] or 3
+	local width = MenuKit.starWidth(count, widest)
+	local image = MenuKit.starImage(rarity)
+	for index, star in stars do
+		star.Visible = index <= count
+		star.Image = image
+		star.Size = UDim2.fromScale(width, star.Size.Y.Scale)
+	end
+end
 
 function MenuKit.frame(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
 	local made = Instance.new("Frame")

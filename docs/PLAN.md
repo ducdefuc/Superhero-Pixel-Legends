@@ -37,7 +37,7 @@ boss shows up. The goal is to beat your best wave, collect every hero and build 
 | Wave battles, 4-hero team, best wave, boss every few waves | Same, against villain henchmen and villain bosses | First release |
 | Ultimates with a full-width cut-in banner | Same, styled as a comic panel (halftone background, "KA-POW" style text) | First release |
 | Summon: standard banner, x1/x10, odds page, pity, reveal animation | Same | First release |
-| Rarities: Rare 3★, Epic 4★, Legendary 5★, Mythic 6★ (rainbow) | Same | First release |
+| Rarities: Rare 3★, Epic 4★, Legendary 5★, Mythic 6★ (rainbow) | Same, plus Secret 7★ and Divine (7 galaxy stars) above Mythic (owner, 2026-12-10; see "Rarities") | First release |
 | Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same | First release |
 | Hero levels from XP scrolls, team power, player level | Same | First release |
 | 1x/2x/3x battle speed | Same, free | First release |
@@ -65,7 +65,7 @@ the World boss came later from the owner (see "Game modes").
 - Battle speed 1x, 2x, 3x.
 - Standard summon banner: x1 (60 gems), x10 (600 gems), odds page listing every hero, pity counter,
   reveal animation with a skip option.
-- 12 or more heroes across the four rarities, each with a role and an ultimate (6 have art so far).
+- 12 or more heroes across the six rarities, each with a role and an ultimate (6 have art so far).
 - Heroes menu: see owned heroes, pick the team of four, level heroes with XP scrolls, see grade (+1 to +5).
 - Currencies: gems (earned in game only), XP scrolls (small, medium, large).
 - Player level and XP bar (later used to unlock modes).
@@ -77,7 +77,8 @@ the World boss came later from the owner (see "Game modes").
 - Developer tools: give gems, jump to a wave, reset data (Studio and developers only).
 
 **Not in (later updates):** raids (with parties), boss rush, the World boss, sidekicks, limited
-banners, secret bosses, guilds, crests, awakening, gear, VIP, daily rewards, codes.
+banners, secret bosses, guilds, crests, awakening, gear, VIP, daily rewards, codes. "The owner's
+prototype" below says how each of these works there, and proposes moving some into this release.
 
 **Never in:** anything bought with Robux (the game is private).
 
@@ -162,6 +163,272 @@ only changes which enemies come, when the fight ends and what it rewards.
   leaderboard.
 - **Its HP:** with only a few players, it has to be tuned so it can actually fall (open question).
 
+## The owner's prototype (2026-12-09)
+
+On 2026-12-09 the owner sent two screen recordings of their own working prototype of the game and
+asked for everything it needs to go into this plan. The first recording opens every menu; the second
+reads the whole Help menu, which explains most of the systems. This section lists them system by
+system: what's already planned, what's new, and where the prototype goes against a decision already
+made. As with the modes, ours are built with our own heroes, villains, places and names. Numbers are
+the prototype's, as starting values to tune; ideas of mine are marked as proposals.
+
+### Where it goes against decisions already made (the owner decides)
+
+Until the owner says otherwise, the plan's decisions stand.
+
+| The prototype | This plan today | Proposal |
+|---|---|---|
+| A Robux shop: paid gems (4 packs from R$79 to R$999, double on the first buy), paid x10 summons (800 paid gems: 1% Mythic, 20% Legendary), gamepasses (VIP, 3x speed, a bigger gear bag, more pet storage, skip the summon animation, and two more), bundles, hero skins and recolors, pet capsules, and vouchers that turn a pass into an item to gift, trade or sell | Nothing bought with Robux, because the game is private ("First release") | Keep it out. What the passes give can be free or earned: 3x speed and skipping the reveal are free already, bag and pet storage can be bought with gems, skins can be rewards |
+| Systems that need other people in the server: the players list and its friend boost, duels and the arena, trading, the auction house, guilds, leaderboards, chat | Played mostly by one player | Build them only if others will play, last in the order below |
+| Five classes: Ranged, Tank, Fighter, Healer, Support | Four: Tank, Fighter, Range, Support (Healer became Support on 2026-12-08) | Keep four |
+| Hero levels up to 60, then 80 after awakening | Up to 100 | Take 60 and 80, with awakening |
+| Summons: x1 100 gems, x10 1,000, x50 5,000 | x1 60, x10 600 | Add x50; set prices in the balance pass |
+| Story stars: "3 stars = nobody falls" | Proposal: 1 for clearing, 1 if nobody falls, 1 within a time limit | My reading of the prototype: 3 stars if nobody falls, 2 if one falls, 1 for a clear |
+
+### Battle
+
+- **Origins (new; the owner's choice of 2026-12-09, in place of the prototype's elements).** Every
+  hero and villain has one of six origins: Cosmic, Tech, Mutant, Skill, Science or Mystic. The owner
+  sorted every sheet (table below).
+
+  Origins counter each other in one ring (owner, 2026-12-10):
+
+  ```
+  Tech ──► Mutant ──► Skill ──► Science ──► Mystic ──► Cosmic ──┐
+    ▲                                                           │
+    └───────────────────────────────────────────────────────────┘
+  ```
+
+  Tech beats Mutant, Mutant beats Skill, Skill beats Science, Science beats Mystic, Mystic beats
+  Cosmic and Cosmic beats Tech. So each origin beats one, loses to one, and is even with the other
+  four, its own included. The numbers are the prototype's, as starting values: the winner deals 2x
+  damage and takes half damage back, and origins count everywhere except Infinite (our endless wave
+  mode; owner, 2026-12-10). The origin shows as an icon on the hero card, over the HP bar and in the
+  hero's details, where tapping it opens the ring. Built and tested on 2026-12-10 (see "Origins"
+  under the build order).
+
+  | Origin | Heroes and villains (* = only a villain sheet so far, in `Bosses` or `Elites`) |
+  |---|---|
+  | Cosmic (15) | Conqueror, Corve Glaivus*, Cull Obsi*, Gauntlet Titan, God Killer, Hellene, Invisible Warrior, Metal Surfer*, Proxima Night*, Star Hero, Symbiote Father*, Symbiote Vigilante, Thunder Hero (sheet `thunder_god`), Trunk, Trunk King |
+  | Tech (18) | Battle Machine, Condor*, Dr Squid*, Enigma*, Galaxy Lord, Giant Buster, Green Imp, Hob Imp* (sheet `hob`), Infinity Mad Robot*, Insect Man, Mad Robot, Metal Hero, Oracle, Red Skeleton, Rocket Vermin, Senti Robot*, Shukri, Zapper* |
+  | Mutant (8) | Beasto, Claw Mutant, Deathpool, Laser Eye, Mind Professor, Professor Magnet, Steel Mutant, Storm Mutant |
+  | Skill (17) | Agent Hero, Akoya, Arrow Hero, Bosspin*, Cold Soldier, Cowseye*, Cross Skeleton*, Dare Demon, Death Monger, Empathy Alien, Jobmaster*, Mpaku, Nicholas Furios, Panther Hero, Ring Hero, Stone Giant, Winged Hero |
+  | Science (13) | Angry Hero, Electric*, Flame Hero, Gravelman*, Invisible Hero, Mister Positive*, Rino*, Rock Hero, Shield Hero, Speedy Silver, Spider Hero, Stinger*, Stretchy Hero |
+  | Mystic (5) | Deceptive God, Dr Demice, Ebony Mao*, Red Witch, Sorcerer Hero |
+
+  Every character sheet has an origin (checked against `src/assets` on 2026-12-10). The sheets in
+  `Ascended_Heroes` are awakened forms of heroes in the table, so they share their hero's origin.
+- **Status effects (new as one shared system).** Each effect shows as an icon over the fighter's HP
+  bar. Different effects stack. The same effect doesn't: a new one restarts its timer and keeps the
+  stronger of the two. Bosses shake off Freeze and Stun twice as fast. The numbers below are the
+  usual strength; some heroes and items hit harder.
+
+  | Debuff | What it does | Lasts |
+  |---|---|---|
+  | Burn | Takes 5% of the caster's attack as fire damage every second | 5 s |
+  | Poison | Loses 1% of its max HP every second (at most 60% of the caster's attack a tick) | 6 s |
+  | Bleed | Takes 8% of the caster's attack every second | 4 s |
+  | Freeze | Frozen solid, can't act | 1.5 s |
+  | Stun | Can't act | 1 s |
+  | Slow | Attacks 40% slower | 4 s |
+  | Weaken | Deals 25% less damage | 5 s |
+  | Armor break | Takes 20% more damage | 5 s |
+  | Blind | Misses 50% of its normal attacks | 4 s |
+  | Seal | Can't gain energy or use its special | 4 s |
+  | Despair | Deals 25% less damage and can't gain energy | 6 s |
+  | Moonless | Takes 20% more damage and can't be healed | 6 s |
+  | Flattened | Pressed flat into a drawing: takes 20% more damage and attacks 20% slower | 6 s |
+  | Time stop | Can't act and takes 20% more damage | 5 s |
+
+  | Buff | What it does | Lasts |
+  |---|---|---|
+  | Shield | A barrier soaks up damage before HP | 10 s |
+  | Regen | Heals 3% of max HP every second | 4 s |
+  | Haste | Attacks 30% faster | 5 s |
+  | Might | Deals 25% more damage | 5 s |
+  | Guard | Takes 30% less damage | 5 s |
+  | Taunt | Every enemy has to attack this fighter | 5 s |
+  | Undying | HP can't drop below 1 | 3 s |
+  | Reflect | Sends 30% of the damage it takes back at the attacker | 5 s |
+
+  Today `BattleSim` handles stuns, the team shield, damage boosts and the miss chance one ultimate
+  at a time. They would move onto this system, which passives, gear and pets use too.
+- **Passives (new).** Every hero has a passive as well as its special (our ultimate), shown in the
+  index and the hero's details. That's one passive to design per hero. Proposal: Codex writes the
+  concepts, as it does for ultimates.
+- **Heroes level by fighting (new).** Heroes in the team earn battle XP and level up during fights
+  ("ORANGE NINJA LEVEL 52!"), as well as from XP scrolls (a large scroll is 6,000 XP there). Ours
+  only level from scrolls.
+- **AUTO and MANUAL:** like our AUTO button. In MANUAL a charged hero card says TAP: ULT!, and a
+  Mythic gear piece's ability waits in a square above the card, showing its cooldown, until tapped.
+  The arena and duels always run on AUTO.
+- **Speed and pause:** 2x is free and 3x is a pass (ours are all free). PAUSE, as ours.
+- **Stats panel (new):** a STATS drop-down beside the battle with the team's damage dealt, taken
+  and healed, damage per second and its peak, and a bar for each hero and the pet. The DPS dummy can
+  use the same numbers.
+- **On the battle screen:** WAVE n CLEARED! with what it paid (+55 gems, +1 ore); a line for each
+  drop (+1 crest token "roll a crest in the Crests menu", food ingredients, scrolls); hero level-ups;
+  "BOSS WAVE 35 / (boss) APPEARS!"; the boss's name over its HP bar; the screen darkens for a
+  boss's special. The equipped pet stands with the team.
+
+### Heroes
+
+- **Team:** four slots named front left, front right, back left and back right; five saved teams
+  (1 to 4, and a PvP team for duels and the arena); drag a hero onto a slot; search, filter by
+  class and origin, sort by rarity; "owned 60/90".
+- **Hero details:** level and level cap, class, HP, attack, power, grade, stars, passive, special,
+  awakening, three gear slots and a crest; REMOVE, UPGRADE, AWAKEN and DETAILS buttons.
+- **Awakening (a later update in this plan; this is how it works):** at level 60 a hero can awaken:
+  HP and attack x1.2, 20 more levels (up to 80), a new special and a new name ("Phantom Knight
+  awakens into Thousand Blades Knight"). It costs gems (10,000 there) and, for a Mythic, its own
+  medal: standard-banner Mythics craft theirs with 650 ore, the others' medals drop from raid
+  bosses. The index counts awakened heroes. Awakened specials, and maybe art, are new content for
+  each hero (open question).
+- **Index:** a tab per class, each hero's special and passive, and collection rewards: own 8 heroes
+  for 500 gems, 16 for 1,500, 32 for 3,000 and an egg, 48 for 5,000 and 3 eggs, 56 for 8,000 and 5
+  eggs, and all of them for 15,000, 5 eggs and a special pet.
+- **Upgrade menu:** Crests, Awakening and the Kitchen.
+
+### Gear (answers most of the open question about gear)
+
+- **Slots:** three per hero.
+- **Drops:** each story map's enemies drop that map's own gear, each raid boss its own set, event
+  raid bosses limited pieces while their event runs, and the secret boss his own.
+- **Rarities:** Common pieces have stats only; Epic and Legendary pieces also a passive; Mythic
+  pieces also an ability (the square above the card). Limited and Secret pieces are kinds of their
+  own.
+- **Rolls:** every piece rolls its own stats, and its tier says how well: S is 90% of the best roll
+  or more, A 70%, B 45%, C 20%, D under 20%, and X a perfect roll.
+- **Blacksmith:** crafts a story map's pieces from that map's fragments, rerolls a piece's stats
+  ("reforge") and upgrades it up to +5, both with ore. Ore drops in story stages and Infinite waves,
+  and salvaging gear gives some back.
+- **Bag:** holds 100 pieces; once it's full, new drops are salvaged for gems. **Auto sell** is a
+  grid of rarity × tier: new gear in an unticked box is sold the moment it drops, for gems and ore.
+  Limited, secret, crafted and gifted pieces are never auto-sold, and a perfect piece is always
+  kept. SELL ITEMS sells many pieces at once (a whole rarity, for example).
+
+### Crests (a later update in this plan; this is how they work)
+
+- Each hero can wear one crest. Pick a hero and roll for 1 crest token; the first crest goes
+  straight on. A reroll replaces it, unless its rarity is ticked under AUTO SKIP, which keeps the
+  old crest. AUTO keeps rolling.
+- Odds: Common 88.9%, Epic 10%, Legendary 1%, Mythic 0.1%, Secret 0.001%; a Secret is guaranteed at
+  10,000 rolls.
+- Every enemy has a 20% chance to drop a crest token. ALL CRESTS lists them. What each crest does
+  isn't in the recording (open question).
+
+### Kitchen (new)
+
+- Cook a food, 1 hour each, up to 5 in a queue. Ingredients (scallions, soy glaze...) drop in
+  fights. What food does isn't shown (open question; proposal: a team buff for a while).
+
+### Pets (the plan's sidekicks)
+
+- **Eggs:** HATCH 1 or HATCH 10, opened at once. They come from Infinite waves, 3-star story maps,
+  offline loot, daily rewards, the guild and collection rewards.
+- **Buffs:** each pet rolls team buffs with a tier, like gear (a pet rolled A gives "+14.9% ATK,
+  +14.5% max HP, +7.6% crit for your whole team"). One pet is equipped, and it stands with the team
+  in battle.
+- **Stars and storage:** spare copies fuse into stars. Storage holds 100 pets (200 with a pass); SELL
+  PETS sells many at once.
+- The plan's sidekicks (robot drones, hero pets, mini-mechs) are the superhero version of these.
+- **Our pets:** the owner's 25 pets, each with a role (Attack, Defense or Support) that says which
+  buffs it rolls. See "Pets: the owner's 25" below.
+
+### Bag (inventory, new)
+
+- Tabs: all, eggs and bags, heroes, consumables, materials, gear; search; rarest first.
+- Each item shows its rarity, how many you have, what it does, where it's found, a button to where
+  it's used (OPEN MY TEAM for scrolls, OPEN BLACKSMITH for ore) and a TRADEABLE tag.
+
+### Modes (adds to "Game modes")
+
+- **Play menu:** the current wave with RETURN TO BATTLE, CONTINUE STORY, then Infinite, Raids, Boss
+  rush, Elemental rush, World boss and the DPS dummy, and "coming soon: more modes". Ours already
+  shows the first four, with Crisis Rush in place of Elemental rush.
+- **Story mode:** "3-1 Village Gate" is chapter 3, stage 1; 65 stages in all. Each map is 10 levels
+  harder than the last (10, 20 ... 90). MAP LOOT lists what a map drops; tapping a piece shows what
+  it can roll. Maps drop their own gear and fragments, and 3-star maps drop eggs.
+- **Elemental rush (new; Crisis Rush in our Play menu):** "extremely hard": five elemental bosses.
+  Proposal for ours: six bosses, one for each origin.
+- **Raids:** wins are counted. Bosses drop their own gear set and some Mythics' medals; event raid
+  bosses bring limited gear.
+- **World boss:** once it's gone, a timer counts down to the next.
+- **Secret boss (update 6 in this plan):** can show up at the start of any wave. FIGHT him for a
+  chance at his gear, or IGNORE him and carry on. He's very hard: losing to him in Infinite sends
+  you back to wave 1 (your best wave stays). The countdown pauses once while you read his MORE
+  INFO. The prototype doesn't mention a break bar.
+- **Arena (new):** player against player with the PvP team, always on AUTO. Only the Help names it.
+
+### Coming back every day (new)
+
+- **Offline loot:** the team keeps earning gems, ore, tokens and eggs while you're away, for up to
+  48 hours; the higher your best wave, the more (answers the open question on idle rewards).
+- **Rewards:** MORE > REWARDS, with a count of rewards waiting (daily rewards among them).
+- **Codes:** type a code for free gems; new codes come with updates.
+
+### Other players (only if others will play)
+
+- **Players list:** everyone in the server with their level and power. Friend boost: +5% gems for
+  each Roblox friend in the server, up to +20%, shown on the HUD. Tapping a player shows their level,
+  team power, best wave, raid wins, duels won, lost and drawn, playtime, their team (grade, level,
+  awakening, gear) and pet, with CHALLENGE and TRADE.
+- **Duels:** a challenge sends a request; the fight runs on AUTO with each player's PvP team.
+- **Trading:** from player level 25. Legendary and better gear, pets, eggs and guild loot bags can
+  be traded; heroes can't. Requests can be turned off in Settings.
+- **Auction house:** from player level 50. Bid gems, raising the top bid by 10%, 20% or 30%, or BUY
+  NOW. Your gems are held while you're on top and come back if someone outbids you. One auction at
+  a time, for 15 or 30 minutes or 1 or 2 hours, then a 15-minute wait. What you win and the gems
+  from a sale wait in a MAIL tab.
+- **Guilds:** founding one costs 3,000 gems: a name of 3 to 18 letters (through Roblox's text
+  filter, and it can't be changed), a banner colour, an emblem and its colour. Join one by its exact
+  name. The leader invites players, sets who can join and ranks members. The guild boss is fought by
+  everyone together, resets every day and changes every week; when it falls, every member claims a
+  guild loot bag. The guild chest takes 1,000,000 gems to fill and each member opens it once a day.
+  A guild loot bag gives one roll of the guild boss's drops, or can be traded unopened. The guild
+  has its own chat channel.
+- **Leaderboards:** top players and speedruns.
+- **Chat:** a button at the top left, next to Roblox's menu.
+
+### Summoning (adds to "Summoning")
+
+- **Limited banner:** a name, a timer ("ends in 2d 8h") and two featured Mythics with a team-up
+  bonus when both are in one team.
+- **Standard banner:** features one Mythic, which changes every 20 minutes and never twice in a row,
+  shows the next one, and shows what the hero awakens into.
+- **One pity for every banner:** a Mythic at 5,000 summons, shared by all banners, reset by any
+  Mythic (ours works the same with one banner).
+- **Also:** x50 summons; AUTO SUMMON repeats the last gem summon pressed; a FREE x10 button and a
+  LUCK setting (neither explained: open question). The ALL FIGHTERS tab has the same odds as ours.
+
+### HUD and menus
+
+- Menu buttons down the left: PLAY, HEROES, BAG, PETS, GUILD, MORE, SHOP, each with a red dot when
+  something waits; SUMMON with a LIMITED! tag at the bottom right. Ours has PLAY, HEROES and SUMMON.
+- The wave panel also shows team power, and the gem counter has a + that opens the shop.
+- Hero cards show the element (our origin) and class icons, the crest, stars, level, HP and TAP: ULT!.
+- **MORE:** Rewards, Codes, Settings (music, sound, speed, effects), Help, Leaderboards, Auction
+  house and Friends (coming soon).
+- **Help menu (new):** five tabs. START HERE: getting stronger, awakening medals, ore and fragments,
+  pets and eggs, offline loot, codes, chat. FIGHTING: AUTO and MANUAL, elements (our origins), gear abilities, the
+  secret boss. STATUS EFFECTS: the tables above. MODES: story, raids, guilds, loot bags. TRADING:
+  trading and duels, the auction house, gamepass vouchers, selling in bulk. Each topic is one line
+  with MORE INFO for a short page. Ours grows a topic at a time, as each system lands.
+
+### Proposed order (mine; the owner decides)
+
+This keeps the owner's choice of raids, boss rush and the World boss right after the first release.
+
+| When | What | Why |
+|---|---|---|
+| First release (step 7) | Origins, the status-effect system, heroes levelling by fighting with the cap at 60, the stats panel, the bag, daily rewards, codes, offline loot, the Help menu | Origins and status effects change every hero and every fight, so they're cheaper to add before the balance pass. The rest is small and gives a solo player reasons to come back |
+| Update 1, with raids | Gear (drops, rolls, bag, auto sell, blacksmith, abilities), awakening and medals, passives | Raids drop gear and medals; gear and passives both add power, so they're balanced together |
+| Update 4 (sidekicks) | Pets, crests, the kitchen | |
+| Update 5 (crisis events) | Limited banners with team-ups, the rotating featured Mythic, x50 and auto summon | |
+| Update 6 (secret bosses) | The secret boss, Crisis Rush (the prototype's Elemental rush), the arena | |
+| Only if others will play | Players list, duels, trading, auction house, guilds, leaderboards, chat | |
+| Only if the Robux rule changes | The shop | |
+
 ## The core loop
 
 ```
@@ -214,14 +481,18 @@ Team power is the sum of the four heroes' power, shown on the HUD. See "Step 4 r
 
 | Rarity | Stars | Odds (standard) |
 |---|---|---|
-| Rare | 3★ | 79.98% |
+| Rare | 3★ | 79.974% |
 | Epic | 4★ | 15% |
 | Legendary | 5★ | 5% |
 | Mythic | 6★ | 0.02% |
+| Secret | 7★ | 0.005% (1 in 20,000) |
+| Divine | 7 galaxy stars | 0.001% (1 in 100,000) |
 
 - The odds are for the whole rarity; each hero within a rarity is equally likely.
+- Secret and Divine come from summons too, rarer than Mythic, their share taken from Rare (owner,
+  2026-12-10; the numbers can change in the balance pass). See "Rarities".
 - Pity: a counter goes up with every summon and gives a guaranteed Mythic when it fills (the trailer
-  shows 5,000). It resets when it gives that Mythic.
+  shows 5,000). Any Mythic resets it; a Secret or Divine doesn't.
 - A new hero is added to the collection. A duplicate adds +1 grade up to +5; after that it's sold
   automatically for 20 gems.
 - All rolls happen on the server, and every summon is logged in the player's data so a support
@@ -252,7 +523,8 @@ Based on the trailer's layout:
 - **Heroes menu:** collection grid, team slots, hero detail (stats, ultimate, level up, grade).
 - **Summon menu:** banner, x1 and x10 buttons, pity counter, "All heroes" tab with odds and rules,
   auto-skip toggle.
-- **Summon reveal:** card flip per hero, light rays, a bigger animation for Legendary and Mythic.
+- **Summon reveal:** card flip per hero, light rays, a bigger animation for Legendary, Mythic, Secret
+  and Divine.
 - Menu buttons for systems that aren't built yet stay hidden.
 
 ## Art
@@ -1557,11 +1829,518 @@ three times finer than the earlier batches' first cuts.
 - **Shared menu pieces:** the colors, labels, buttons and hero pictures the menus are built from
   moved to `Client/UI/MenuKit.luau`, used by the Heroes menu, the Summon menu and the reveal.
 
+### Origins (a first-release system, built early on 2026-12-10)
+
+- **Built:** the ring from "Origins" above, with the owner's sorting.
+  - `src/ReplicatedStorage/Features/Origins/Origins.luau` holds the ring, who beats whom, the 2x and
+    half numbers (`STRONG_DAMAGE`, `WEAK_DAMAGE`) and each origin's color.
+  - Every one of the 54 heroes has its origin in `HeroDefinitions` (Tech 11, Mutant 8, Skill 13,
+    Science 8, Mystic 4, Cosmic 10).
+  - Enemies can have one (`origin` in `EnemyDefinitions`), but the Infinite henchmen and Demise have
+    none yet: they aren't on the owner's sheets, and origins don't count in Infinite anyway.
+    A fighter with no origin is even with everyone.
+- **In battle:** a hit whose origin beats the target's deals 2x, and one whose origin loses deals
+  half. This applies to every hit: attacks, ultimates and splash. It's worked out after the Mirage
+  miss and before the team boost, rounded, never below 1.
+  - Whether origins count is set per battle (`BattleSim.new`'s `origins`). BattleService makes
+    Infinite battles with it off (owner, 2026-12-10); the modes still to come turn it on.
+  - The snapshot tells the client (`origins`), and a Hit carries `matchup` ("Strong" or "Weak") when
+    it counted.
+- **On screen:**
+  - The origin icon is on the hero cards in battle (after the class icon), the team slots and hero
+    tiles in the Heroes menu (under the class icon), the dossier picture's corner, and a new ORIGIN
+    column in the hero's details (CLASS | ORIGIN | RANGE | GRADE).
+  - Tapping the dossier's or the details' origin opens the ring (`Client/UI/OriginRing.luau`). The
+    six icons sit around it with arrows. The picked origin is gold, with a green arrow to the one it
+    beats and a red one from the one that beats it, and the middle says BEATS and WEAK TO. The
+    footer gives the 2x and half rule and says origins don't count in Infinite. Tapping another
+    icon shows that one.
+  - Where origins count, each fighter's origin shows left of its HP bar. A Strong hit's number is
+    big with a red STRONG! above it; a Weak hit's is small and grey with WEAK.
+- **Proposals of mine (the owner decides):** the six icons (`tools/ui/make_icons.py`: chip, helix,
+  shuriken, flask, eye, ringed planet), the ring window, the STRONG!/WEAK numbers, and leaving the
+  Infinite enemies without origins.
+- **Tested in Studio** on the Studio test save:
+  - The ring matches the owner's list: each origin has 1 strong, 1 weak and 4 even matchups.
+  - The same battle (same seed) with origins on and off hit for the same damage where the matchup
+    was even, and 2x or half where it wasn't (658 to 1,316, 417 to 209, 30 to 15), with no
+    mismatches. With origins off, no hit had a matchup.
+  - Infinite in Play showed no origin icons over HP bars and no STRONG/WEAK.
+  - One playtest with origins on and the henchmen given test origins, both undone after (Brute
+    Tech, Demise Mutant, Drone Skill, Thug Science), showed the HP-bar icons, STRONG! 646 and a grey
+    WEAK 124.
+  - In the menus: the icons are on every card, the ring opens from the dossier and from the
+    details (over the details), switching and closing work. The side names first overlapped their
+    icons and now sit beside them.
+  - No script errors.
+
+### Rarities (the owner's sheet, built 2026-12-10)
+
+- **The owner's sheet** sorts every character by origin into six rarities, worst to best: Rare 3★,
+  Epic 4★, Legendary 5★, Mythic 6★, Secret 7★ and Divine (🌌). The heroes' rarities were placeholders
+  until now. The heroes, by their names in the game:
+
+  | Origin | Rare | Epic | Legendary | Mythic | Secret | Divine |
+  |---|---|---|---|---|---|---|
+  | Cosmic | Trunk, Invisible Warrior | Symbiote Vigilante | Star Hero, Trunk King | Conqueror, Hellene, Thunder Hero | God Killer | Gauntlet Titan |
+  | Tech | Rocket Vermin, Red Skeleton, Galaxy Lord | Insect Man, Shukri, Battle Machine | Green Imp, Metal Hero, Giant Buster | Oracle, Mad Robot | | |
+  | Mutant | Beasto | Deathpool | Claw Mutant, Steel Mutant, Laser Eye | Storm Mutant | Professor Magnet, Mind Professor | |
+  | Skill | Agent Hero, Akoya, Arrow Hero, Nicholas Furios, Dare Demon, Mpaku | Death Monger, Cold Soldier, Winged Hero, Empathy Alien | Panther Hero, Stone Giant | Ring Hero | | |
+  | Science | | Shield Hero, Speedy Silver | Spider Hero, Flame Hero, Stretchy Hero, Rock Hero | Angry Hero, Invisible Hero | | |
+  | Mystic | | | Deceptive God | Sorcerer Hero | Dr Demice, Red Witch | |
+
+  That's Rare 12, Epic 11, Legendary 15, Mythic 10, Secret 5 and Divine 1: all 54 heroes.
+- **Villain sheets on the owner's sheet:** it also rates 22 characters that aren't playable heroes.
+  They are written down here and not used in code; if one becomes a hero, it takes this rarity (see
+  the open question about the Bosses sheets).
+  - Cosmic: Corve Glavius, Cull Obsi, Proxima Night (Epic); Metal Surfer (Mythic); Symbiote Father
+    (Divine).
+  - Tech: Condor, Zapper (Rare); Enigma, Hob Imp (Epic); Dr Squid, Senti Robot (Legendary); Infinity
+    Mad Robot (Divine).
+  - Skill: Cowseye, Cross Skeleton (Rare); Jobmaster, Bosspin (Epic).
+  - Science: Stinger, Rino (Rare); Gravelman, Mister Positive (Epic); Electric (Legendary).
+  - Mystic: Ebony Mao (Legendary).
+- **Built:**
+  - `HeroDefinitions`: the `Rarity` type has Secret and Divine, and every hero has the sheet's
+    rarity. `HeroStats.STARS` gives Secret and Divine 7 stars (`MAX_STARS` 7).
+  - Summons (`SummonConfig`): Secret 0.005% and Divine 0.001%, taken from Rare's share, which is
+    79.974% now (owner: "rarer than Mythic"; the numbers can change in the balance pass). Every
+    rarity has heroes now, so the planned odds apply as they are and no rarity passes its odds on.
+  - Pity still gives a Mythic (owner). `SummonConfig.PITY_RARITY` says which rarity, and
+    `SummonOdds.pityRarity` (in place of the old best-rarity rule, which would have picked Divine)
+    falls back to the best rarity below it only if it has no heroes. Any Mythic empties the
+    counter; a Secret or Divine doesn't (my choice: they don't make a Mythic any closer).
+  - Rarity doesn't change stats: it only sets the stars and the summon odds. But with Rare and
+    Mythic heroes in, 80% of summons now give a Rare, including a new player's free recruits.
+- **On screen:**
+  - Star rows are built for 7. A 7-star row's stars are narrower so the row keeps its width; rows of
+    3 to 6 stars look as before (`MenuKit.showStars`, `MenuKit.starWidth`). Divine's stars are a
+    violet galaxy star (`UiIcons.DivineStar`, `icon_star_divine` in `tools/ui/make_icons.py`).
+    This covers the battle cards, the Heroes menu (tiles, team slots, dossier, details), the
+    banner, DROP RATES and the reveal.
+  - Colors: Secret green, Divine cyan (`MenuKit.RARITY_COLORS`, `SuperheroTheme.COLORS.Rarity`).
+  - The Heroes menu's rarity filter has DIVINE and SECRET; the index sorts them first.
+  - The banner's rate chips shrink to fit six. DROP RATES lists Divine and Secret first, with their
+    stars.
+  - The reveal gives Secret and Divine the big reveal (the shake, the glow and the silhouette), with
+    SECRET FILE UNSEALED!! or DIVINE LIGHT DESCENDS!! before the hero and SECRET!!! or DIVINE!!!!
+    over it.
+- **Proposals of mine (the owner decides):** the Secret and Divine colors, the galaxy star, the
+  reveal callouts, and pity not resetting on a Secret or Divine.
+- **Tested in Studio:**
+  - Logic on the server, on a made-up save (9 checks, all pass): the odds add up to 1 and are the
+    planned ones; 12/11/15/10/5/1 heroes per rarity; all 54 can be summoned; the 5,000th summon gave
+    a Mythic (Thunder Hero), marked as pity, and emptied the counter; every Mythic in 300,000 summons
+    emptied it, and the 8 Secrets and 5 Divines didn't.
+  - 3,000,000 rolls: Rare 2,399,171 (2,399,220 expected), Epic 449,973 (450,000), Legendary
+    150,068 (150,000), Mythic 580 (600), Secret 169 (150), Divine 39 (30). All are within 2
+    standard deviations.
+  - In Play: the index shows Gauntlet Titan first with 7 galaxy stars, then the Secrets with 7 gold
+    stars; the dossier shows the DIVINE badge and 7 galaxy stars. The banner shows six rate chips,
+    and DROP RATES shows Divine 0.001% and Secret 0.005% with Gauntlet Titan and the five Secrets
+    at 0.001% each.
+  - A reveal of Gauntlet Titan and God Killer, played on the screen only (no summon was sent and the
+    save didn't change): DIVINE!!!! with 7 galaxy stars and a cyan rift, SECRET!!! in green with 7
+    stars, and the results with both 7-star rows fitting. The callouts before each hero weren't
+    caught on a screenshot.
+  - Not checked on screen: the hero details and the battle cards with 7 stars (the playtest window
+    closed). They use the same star code as the dossier.
+  - No script errors.
+
+### Pets: the owner's 25 (2026-12-10)
+
+- **The pets:** the owner made 25 pet sheets (`src/assets/Pets/`), each with three poses and its
+  effects, and gave each a rarity. The owner left their roles to me: each is Attack, Defense or
+  Support, chosen from what the pet is and what its effects show.
+
+  | Rarity | Attack | Defense | Support |
+  |---|---|---|---|
+  | Rare | Ant Tony, Ground | Toofs | Pizza Dog, Lila |
+  | Epic | Morris, Toothlasher | Batty, Invincible Dog | Toothhustler |
+  | Legendary | Jeffy, Locked | Baby Trunk, Cosmoze | Alliloki, Locky |
+  | Mythic | Geese, Fenris, Hell Dino | Behemoth | Throggy |
+  | Secret | Fon Fong Fan | Grand Protector | |
+  | Divine | Allyoth | | Phoenix |
+
+  That's 11 Attack, 7 Defense and 7 Support. Every rarity from Rare to Mythic has all three, so any
+  egg can give any kind.
+- **What a role gives:** Attack pets make the team hit harder and their skills hit enemies; Defense
+  pets make it last longer and their skills shield it; Support pets heal it, charge its ultimates or
+  speed it up. Each pet's own passive and skill are in `docs/PETS.md` (owner and Codex, 2026-12-10).
+- **Built:** `Pets/PetDefinitions` lists every pet by id with its name, rarity, role and sheet, and
+  a line on why it has its role. Nothing reads it yet: eggs, equipping and buffs come with the pet
+  system (Update 4).
+- **The plan to build them:** `docs/PETS.md`, a playbook like the ultimates' (2026-12-10). The owner
+  decided: each pet has its own passive and its own skill, which fires by itself on a cooldown;
+  grades D to S rolled at hatching; eggs only drop (boss waves and first-time milestones). Codex
+  designed every pet's passive and skill and their look (`docs/PET_CONCEPTS.md`); Claude builds them
+  in batches. The owner added `src/assets/Pets/eggs.png`, an egg for each rarity with its effects.
+
+### Pets: step 1, data and rules (2026-12-10)
+
+- **What it is:** the first of the seven steps in `docs/PETS.md`. The owner said to start it after
+  reading the plan, which takes its proposals (grades, egg odds, copies, selling) as the starting
+  values.
+- **Built** (all in `src/ReplicatedStorage/Features/Pets/`; nothing in the game reads them yet):
+  - `PetDefinitions`: each of the 25 pets has its passive (team stats at grade S) and its skill: a
+    name, a comic word, a cooldown and one or more steps. A step either hits enemies (a target such
+    as every enemy in reach, the front one or the one with the most HP; damage times the team's
+    average attack; hits; a stun) or helps the team (heal, energy, shield, damage taken, dodge,
+    haste, for some seconds). Cosmoze's shared-out shield and Phoenix's revive have fields of their
+    own. Each skill has a sentence with a slot for each number, for the menus. All of it is Codex's
+    design, as summed up in "The 25 pets" in `docs/PETS.md`.
+  - `PetConfig`: the grade bands (S from 90% quality, A 70%, B 45%, C 20%, D below), a pet's
+    strength at the worst quality (half), the egg odds, an egg per boss wave and per first-time
+    milestone (10, 25, 50, 100), HATCH 10, storage 100, and the sell prices.
+  - `PetStats`: a pet's strength and grade from its quality, its passive and skill at that quality,
+    and the menu text for both ("+3% attack, +1% crit chance"; "3 stings of 0.5x the team's average
+    attack on every enemy").
+- **My choice:** a grade also scales stuns (Ground's 1.5 s stun is 0.75 s at the worst D), since a
+  stun's length is its strength. How long shields and buffs last doesn't scale.
+- **Tested in Studio** (in Edit, on the synced modules; no playtest, no save touched): 25 pets, 5
+  Rare, 5 Epic, 6 Legendary, 5 Mythic, 2 Secret, 2 Divine; 11 Attack, 7 Defense, 7 Support. Every
+  passive spends exactly its rarity's budget. Every skill step is complete (a target, something to
+  do, seconds for timed effects). The egg odds add up to 1. The grade bands fall where they should,
+  and 1,000,000 rolls gave S 100,284, A 199,394, B 249,633, C 250,680 and D 200,009 (10/20/25/25/20%
+  expected). The worst-quality numbers came out as planned (Invincible Dog 0.87x, Toothhustler
+  1.195x, Toofs 5% for 6 s, Phoenix's revive halved), and scaling leaves the definitions as they
+  are. All 50 skill texts (each pet at S and at D) read correctly, with every number filled in. The
+  skills' sums against the budget were checked by hand (Codex's sums, all 25 fit).
+- **Next:** step 2, the save, eggs and hatching on the server.
+
+### Pets: step 2, save, eggs and hatching (2026-12-10)
+
+- **What it is:** the second step in `docs/PETS.md`, all on the server. Nothing shows on screen
+  yet: the egg on WAVE CLEARED, the Pets menu and the hatch reveal are step 6.
+- **The save** (`PlayerDataTypes`, `Progress`): `eggs`, `pets` (each with its own number, which pet
+  it is and its quality from 0 to 1), `equippedPet` (0 for none), `nextPetId` and `petLog` (the
+  latest 200 hatches and sales, for support questions). Old saves get them empty when they load,
+  and an equipped pet the player doesn't own is taken off. The client is told the eggs, pets and
+  equipped pet with the rest of its numbers.
+- **Eggs** (`Progress.clearWave`): one for every boss wave cleared, and one more the first time
+  waves 10, 25, 50 and 100 are cleared (the milestone-gem waves). `WaveRewards` says how many, and
+  how many of them were the milestone's.
+- **Hatching, equipping, selling** (`Server/Pets/Hatching`, plain data like `Summoning`):
+  - Hatch 1 or 10, or as many as there are eggs or room in storage (100). Each egg rolls its rarity
+    by the egg odds, then one of that rarity's pets, each equally likely, then its quality. Refused
+    with no eggs or no room; eggs are never lost.
+  - The player's first pet is equipped straight away (my choice: a new player gets its help
+    without opening a menu).
+  - Equip any pet the player owns.
+  - Sell any number of pets at once for the rarity's gems. Refused, with nothing sold, if any of
+    them is the equipped pet, isn't owned or is listed twice. A pet's number is never reused.
+- **The remote** (`Server/Pets/PetService`, `Remotes/Pets`): "Hatch" (1 or 10), "Equip" (a pet's
+  number) and "Sell" (a list of numbers). It answers "Hatched" with the results (each pet's number,
+  id, quality, grade and whether it was equipped), "Equipped", "Sold" with the gems, or "Refused".
+  The server checks every value the client sends.
+- **Studio test save:** also owns all 25 pets at grade S and starts with 20 eggs.
+- **Tested in Studio** (in a playtest on the test save; nothing was kept):
+  - Logic on made-up saves (all pass): the new save fields; an equipped pet that isn't owned is
+    taken off, and new numbers never repeat an old one; a first run from wave 1 to 100 gives 14
+    eggs (2 at waves 10, 50 and 100, 1 at every other boss wave and at wave 25); replaying a boss
+    wave gives its egg but not the milestone's again; hatching with no eggs, a wrong count, 10 from
+    15 eggs, 10 from 5 eggs, into the last free slot, and with storage full (refused, eggs kept);
+    the first pet equipped and the next ones not; equipping a pet the player doesn't own refused;
+    selling the equipped pet, one twice, an unknown one or none refused with nothing changed; a
+    sale of three giving the right gems and logged; the test save's pets and eggs, given once.
+  - 1,000,000 eggs: Rare 550,255 (550,000 expected), Epic 279,700 (280,000), Legendary 130,240
+    (130,000), Mythic 34,896 (35,000), Secret 3,985 (4,000), Divine 924 (1,000), all within 3
+    standard deviations, and every pet as likely as the others of its rarity.
+  - Through the remote from the client: HATCH 10 gave 10 pets from 20 eggs (Alliloki C, equipped,
+    Batty A, Toofs B, Pizza Dog D, Ant Tony A, Locked D, Invincible Dog D, Lila S, Ground C, Lila
+    S), and the screen's numbers followed (10 eggs, 35 pets). Equip worked; selling Batty and Toofs
+    gave 30 gems. A hatch of 3, selling the equipped or an already-sold pet, equipping "abc" or 1.5,
+    selling `{"x"}` and an unknown action were all refused.
+  - No script errors. The output had a warning about asset 203785492 ("Asset type does not match"),
+    which nothing in the repo uses.
+- **Next:** step 3, pets in battle on the server (the passive and the skills in `BattleSim`).
+
+### Pets: step 3, pets in battle (2026-12-10)
+
+- **What it is:** the third step in `docs/PETS.md`, on the server. The equipped pet fights with the
+  team, but nothing of it shows yet apart from its hits' damage numbers: its look, its skills'
+  scenes and its HUD card come in steps 4 and 5. Only a player who hatched (no menu yet) or the
+  test save after an Equip has a pet equipped.
+- **Into the battle** (`BattleService`, `Progress.battlePet`): a battle starts with the equipped
+  pet and its quality. Equipping another pet restarts the wave being fought with it, like a team
+  change ("TEAM UPDATED"), and so does a player's first hatched pet, which is equipped by itself
+  (my choice, the same as for heroes). Equipping the same pet again changes nothing.
+- **The passive** (`BattleSim.spawnTeam`): the heroes' attack, max HP, attack speed, crit chance
+  and energy gain go up for the whole battle, and the damage they take goes down.
+  - Energy gain counts for the energy heroes charge by attacking and getting hit, not for energy
+    handed out by skills and ultimates, so a skill's "gets 22.5 energy" is exactly that. (My call.)
+  - Attack speed also charges ultimates faster, as the orders' haste already does: each attack
+    charges as much as before, and there are more of them. (My call.)
+- **The skill:**
+  - It starts each battle (and each restart) on a full cooldown. Its timer runs only while enemies
+    are on the screen and no ultimate is playing, and carries over from wave to wave.
+  - A ready skill waits until it has something to do. A skill that starts on enemies needs one it
+    can reach; a team skill fires as soon as an enemy is on the screen.
+  - Each skill works by the rules in `PetDefinitions`: targets (every enemy in reach or on the
+    screen, front, back, least HP, most HP, least HP of those hit), the team's average attack
+    before the passive, no crits, half stuns on bosses, heals, energy, shields, effects, a second
+    step after its delay, and Phoenix's revive once a wave.
+  - Two enemies at the same spot are taken front place first, then the one that came in first.
+- **The pet's effects and shields** have timers of their own, apart from the heroes' ultimates:
+  - Its damage taken multiplies with Shield Wall's.
+  - Its dodge and Trickster's Mirage are two chances to miss.
+  - Its haste multiplies with the orders'.
+  - A new effect from the pet starts over with the new number and time.
+  - Its shields stack on a hero, and the oldest is used first. A force bubble soaks a hit before
+    the pet's shields. (My call.)
+  - A second step still waiting lands even if the wave ends meanwhile. Behemoth's second plate
+    landed early in the next wave, 3.0 s after the first, as the break is 1.5 s.
+- **New events** (`BattleTypes`): `PetSkill`, `PetStep` (the step and its targets), `PetEffect`,
+  `PetShield`, and `Hit` with `pet = true` from source 0. The snapshot has the pet with its
+  cooldown and timer. The pet's effects have events of their own, so the client won't show Shield
+  Wall's look for Invincible Dog's skill.
+- **Tested in Studio** (in a playtest on the test save; nothing was kept):
+  - The passive for all 25 pets at S, D and halfway: every hero's stats against a battle without a
+    pet (Invincible Dog at S: front hero 4,750 to 5,035 max HP), enemies untouched, the team's
+    average attack.
+  - Every skill, at S and D, with AUTO off and on, 150 s from wave 9 (647 fires, 849 steps): each
+    hit's target and damage against the state just before it, stuns (bosses half), heals, energy,
+    shields (Cosmoze's share and cap), effects and their on events, second steps 3.0 s after the
+    first, and the timer every tick (it ran only when it should, and no two fires came closer than
+    the cooldown). All pass.
+  - The effects in the fight, 300 s each: damage taken during Invincible Dog's and Grand
+    Protector's effects and with a damage-cut passive (mean within 1% of the expected multiplier);
+    misses with Batty (26.6% against 26%) and Alliloki (18.6% against 17%), also on top of
+    Trickster's Mirage; attack timers with Toothhustler's and Throggy's haste, also on top of the
+    orders; energy per attack with energy gain; shields used oldest first, blocked hits with no hit
+    after them, a force bubble and a pet shield on one hit. All pass.
+  - Phoenix at S and D: the hero who fell last gets back up (17.6% of max HP with two standing at
+    S, 8.8% at D), the others get the revive's heal and energy, only once a wave, and again in the
+    next wave (capped with three standing). Real deaths count in order.
+  - A ready Toothlasher waited from tick 8 (enemies on screen) to tick 32 (first one in reach).
+    Restarts after a defeat or a team or pet change give the pet a full cooldown and drop its
+    effects and waiting steps. Taking the pet off puts the stats back.
+  - From the client: Equip Toothlasher answered "Equipped", the wave restarted with it (12/12 s),
+    the same Equip again restarted nothing, and its skill fired at 12.5 s and 26.5 s on today's
+    screen with no script errors.
+- **Seen in testing:** with AUTO on, the timer waits through so many ultimates that a 15 s skill
+  fired every 20 to 28 s (15 to 17 s with AUTO off, where only wave breaks pause it). A proposal if
+  that's too slow: keep the timer running while an ultimate's animation plays (the fight goes on
+  then) and only hold a ready skill until it's over.
+- **Next:** step 4, the pet art (cutting the 25 sheets and the eggs).
+- **Names:** the pets are named after their files, like the heroes. The owner renamed two files to
+  match their list (`baby_trunk.png`, `throggy.png`); Toothhustler is spelled as its file (the list's
+  "toothustler" was a typo). Baby Trunk's sheet was a WebP image under a .png name, and is a real
+  PNG now, with the same pixels.
+
+### Pets: step 4, the pet art (2026-12-10)
+
+- **What it is:** the fourth step in `docs/PETS.md`: the 25 pets' poses and the eggs, cut, checked
+  and uploaded, and in `SpriteSheets` for the client. Nothing shows in the game yet: the pet on the
+  battle screen and its HUD tile come in step 5, and the Pets menu and hatching in step 6.
+- **Codex's follow-up** (GPT-6.2-Sol, high; its answer is Part C of `docs/PET_CONCEPTS.md`) settled
+  what its Part A left open:
+  - **Sizes:** 0.45 hero heights (81 grid pixels), and 0.58 (104) for the bigger ones: Toofs,
+    both rams, Fenris, Hell Dino, Behemoth, Grand Protector, Fon Fong Fan and Allyoth.
+  - **Fliers:** Behemoth, Grand Protector, Allyoth and Phoenix hover over a shadow.
+  - **Poses:** idle 1 and 2 and action 3 on every sheet, except Allyoth (idle 2 and 4, action 5)
+    and Jeffy (action 4, plus his belly-slide, 6).
+  - **The eggs' hatch pieces:** each rarity's ground glow and one or two pieces of its own (Rare
+    and Epic shards, a Legendary flash, a Mythic flame, Secret's orbit and squares, Divine's
+    galaxy and wings), with how big the reveal shows each one.
+- **The tools** (`tools/sprites`):
+  - `heroes.json` has a `pets` group (`idle`, `action`, `poses`, `height`, `flies`, and later the
+    skills' pieces, `skillEffects`), `petSize` (0.45 hero heights, no idle pose wider than 1.05)
+    and `eggs`.
+  - `build.py` cuts pets onto the same pixel grid as the heroes. Their images start with `Pet`
+    (`PetJeffy.png`), so a pet can't share a hero's file name.
+  - The cut also writes two new check pictures:
+    - `pets-preview.png`: every frame.
+    - `pets-lineup.png`: each pet at x = 6.5 behind the back hero, at 1080p size.
+- **Menu pictures** (at the sheet's resolution, like the heroes' cards):
+  - Each pet gets a square portrait from the head end of its first idle pose, for the HUD tile and
+    the Pets menu. Pets face right, so that's the top right of the pose.
+  - It also gets its second idle pose as drawn, for the hatch reveal.
+  - The eggs are cut as drawn.
+- **`SpriteSheets`:**
+  - `pets`, by pet id: frames, `idle`, `action`, `poses`, `bodySize`, `flies`, `skillEffects`
+    (empty until step 5), `portrait` and `picture`.
+  - `eggs`: `plain`, and `rarities` with each rarity's `egg`, `pieces` and `pieceHeights`.
+- **The plain egg** (the one in the bag and the drops): the sheet has none, so I drew a stand-in to
+  Codex's look:
+  - the Rare egg's rounded shape in warm ivory with cream shading;
+  - the Rare egg's own paw, in taupe;
+  - a smooth shell with a bare base (no crystals).
+
+  It's `src/assets/Pets/egg_plain.png`, made by `tools/sprites/plain_egg.py`. A drawing saved over
+  that file replaces it at the next cut.
+- **Checked:**
+  - Every frame is whole, with its feet on the cell's bottom line (`pets-preview.png`).
+  - The sizes next to the back hero (`pets-lineup.png`):
+    - Behemoth and Grand Protector reach the 1.05 width cap (189 pixels), so they come out 89 and
+      92 pixels tall instead of 104. Allyoth, at 184 wide, just fits.
+    - Baby Trunk, the thinnest, is 52 pixels wide.
+  - Every portrait shows the pet's face.
+  - All 97 images (25 frame sheets, 25 portraits, 25 pictures, the 7 eggs and 15 hatch pieces)
+    uploaded and loaded in Studio. The luau step has 0 warnings, and no hero image changed.
+- **Next:** step 5, the pets' skills on screen, in batches. The first batch also builds the pet in
+  the battle (idling, hovering, acting) and its HUD tile, and adds the pets' images to the
+  battle's preload.
+
+### Pets: step 5, the Rare batch (2026-12-10)
+
+- **What it is:** the first batch of step 5 in `docs/PETS.md`: the five Rare pets' skills on the
+  battle screen, plus what every pet needs to show up there.
+- **For every pet** (`Client/Battle/Pets`, `BattleView`, `BattleHud`):
+  - `PetView`: the equipped pet stands at x = 6.5 behind the back hero, idles between its two poses,
+    hovers if it flies, and switches to its action pose for its skill.
+  - `PetScene`: what the skill scenes share. `BattleView` holds back the skill's work (hits, stuns,
+    heals, energy, shields) until the scene reaches each fighter, and lands anything left after a
+    timeout.
+  - `PetMarkers`: Toofs' shield disk at a hero's hip while the shield holds. It jolts on a soaked hit
+    and spins away when the shield is gone.
+  - The HUD's pet tile, left of the hero cards: portrait, name, grade, rarity, and a cooldown strip
+    with the seconds left.
+  - The pets' images are in the battle's preload.
+- **The five skills,** one module each, from Codex's concepts. The part numbers came from a short
+  Codex follow-up (`build/codex-pets-rare-brief.md`, `build/codex-pets-rare.md`). The pieces are
+  under each pet's `skillEffects` in `heroes.json` (uploads in `build/pets-skills-rare-uploads.json`):
+  - Pizza Dog, `SliceService`: a pizza flips from its muzzle and fans into slices that arc to each
+    hero, with a sparkle on each catch and a paw stamp as it lands. ORDER UP!
+  - Ant Tony, `BuzzBrigade`: four ants loop out to the enemies in reach, with a sting spark on each
+    sting and an amber oval under the swarm. BZZZ-ZIP!
+  - Lila, `HeartSync`: a disk glows at her wrist, then hearts fly to each hero, with an oval under
+    each catch. BEEP-BEAT!
+  - Toofs, `SpareWheels`: a hub flash, then wheels roll to each hero and lock into a shield disk,
+    with brake dust under him. HUB-LOCK!
+  - Ground, `FeedbackBark`: a waveform jitters at its muzzle, then a sound front arcs over the
+    heroes and through the enemies, with an oval under each one it hits and a small waveform over
+    each stunned enemy. KRRR-EEP!
+- **Checked** (Studio, test save, each pet equipped in turn):
+  - **Passives,** on `BattleSim` against no pet, at grade S and D: Pizza Dog +4%/+2% attack speed,
+    Ant Tony +3% attack and +1 crit chance (half at D), Lila +5%/+2.5% energy gain, Toofs +5%/+2.5%
+    max HP, Ground +5%/+2.5% attack. A (the pet's attack) is the team's average before the passive.
+  - **Skills,** headless, at S and D (D is half):
+    - Pizza Dog heals 12% and gives 7.5 energy; Lila heals 4% and gives 22.5.
+    - Toofs' shields are 10% of max HP, soak hits and end at 6 s.
+    - Ant Tony stings every enemy in reach three times at about 0.5A (±10% spread).
+    - Ground hits every enemy in reach for about 0.5A and stuns for 1.5 s; a boss for 0.75 s (also
+      seen live on Demise, wave 30).
+    - Pet hits never crit.
+  - **The timer:** the first fire 15 s in, then every 15 s while enemies are on screen. It waits
+    between waves and carries over. The fight kept going while each skill played.
+  - **The look,** recorded live: every beat shows, the word shows once at the strongest beat,
+    pieces reach every hero or enemy, and the pet stays behind the back hero without covering him.
+    Ground's muzzle wave and sound front are too quick for the video (about 10 frames a second),
+    so they were frozen on screen and looked at there.
+  - The HUD tile counts down and fills. In the video its seconds looked cut in half; a screenshot
+    shows them whole, so that's the video's scaling.
+  - No script errors. The asset 203785492 warning from step 2 is still there (nothing in the repo
+    uses it).
+- **Next:** the Epic batch (Morris, Batty, Invincible Dog, Toothlasher, Toothhustler).
+
+### Pets: step 6, the Pets menu and hatching (2026-12-10)
+
+- **What it is:** step 6 in `docs/PETS.md`, done before the rest of step 5 (owner, 2026-12-10), so
+  players can hatch, equip and sell their own pets.
+- **The PETS button** (`BattleHud`): a third tile on the left rail under HEROES, green
+  (`slice_tile_emerald`, added to `tools/ui/make_ui_sprites.py` and uploaded), with the plain egg as
+  its emblem and the red dot while eggs wait. PLAY, HEROES, PETS and SUMMON each close the others.
+- **The egg drop** (`BattleHud.eggsDropped`): when a wave's rewards have eggs, the plain egg pops up
+  beside the wave banner, hops once with "+1 EGG" ("MILESTONE BONUS!" under it for a milestone's),
+  then flies into the PETS tile, which bumps.
+- **The Pets menu** (`Client/Pets/PetsMenu`):
+  - The top bar: the eggs waiting, HATCH x1, HATCH x10 (it shows the real count when fewer eggs or
+    less room are left, and goes grey under 2), "PETS 25/100" (red when full), and the gems.
+  - The grid, five across: the equipped pet first, then by rarity, grade and name. A tile has the
+    portrait, the rarity on its rim and glow, the grade letter, the role (ATK, DEF, SUP) and a check
+    when equipped.
+  - The details: the pet's second idle pose hovering on a disc of its rarity's light, its grade,
+    name, rarity, role, its team passive and its skill (name, cooldown, what it does) with the
+    numbers at its grade (`PetStats`), then EQUIP (EQUIPPED for the equipped one) and SELL with the
+    gems it gives. SELL asks "SURE?" and sells on a second tap within 3 seconds. The equipped pet
+    can't be sold.
+  - The buttons wait for the server's answer. "+40 GEMS" and "EQUIPPED!" pop up when it comes.
+- **The hatch reveal** (`Client/Pets/PetHatchReveal`), in Codex's look:
+  - The rarity's egg drops onto a comic-halftone pedestal, and its glow lights the pedestal.
+  - It rocks twice. Big rarities (Legendary and up) shake the screen and tint the backdrop. Mythic's
+    flame grows behind the shell as the seams brighten; Secret's orbit spins round it.
+  - It cracks at the paw mark with a flash, a ring and sparks: Rare's chips burst, Epic's shards fan
+    upward, Legendary's flash flares, Mythic's flame flares out, Secret's orbit breaks into squares,
+    Divine's galaxy spins open and its wings swing out.
+  - The rarity is stamped at the crack (RARE to DIVINE!!!!) and moves up, and the pet pops up in its
+    second idle pose. Under the pedestal: its name with the grade beside it, its rarity and role,
+    and its team passive. EQUIPPED! shows for the first pet a player hatches.
+  - HATCH x10 plays the eggs faster, a tap for the next, with SKIP, then all ten as cards with
+    CONTINUE. Afterwards the menu selects the best pet hatched.
+- **Shared** (`MenuKit`): the grade colors (S gold, A pink, B purple, C blue, D steel, the HUD tile's
+  colors now), the role colors, and the rarity stamps.
+- **Proposals** (mine): the grade and role colors, the sort order, the two-tap SELL, HATCH x10's
+  real count, and the egg flying into the PETS tile (Codex's drop tucks into a reward row, which
+  the HUD doesn't have).
+- **Checked** (Studio, test save):
+  - Lint is clean.
+  - The PETS tile shows with its red dot (20 eggs), and the menu opens on it.
+  - The menu shows 20 eggs, 25/100 and the gems. The grid has all 25 at S in order, and the details
+    show the passive and skill at S (Jeffy: +9% attack, +1.5% crit chance; a bite of 5.1x, then
+    2.55x).
+  - The owner played the same playtest: a HATCH x10 went through. 10 pets joined (35/100), the
+    eggs went down, the first one hatched (Cosmoze, grade B) was equipped. It shows checked first in
+    the grid, on the HUD's pet tile, and standing with the team. The wave 10 boss and milestone eggs
+    arrived. A late-loading picture showed blank for a moment, then filled in.
+  - No script errors. The asset 203785492 warning from step 2 is still there.
+- **Not checked by Claude yet:** the reveal frame by frame for each rarity, SELL on screen, the
+  egg drop, a full storage and a mobile-sized screen. (EQUIP was checked on screen with the next
+  change.)
+- **Next:** the Epic batch (step 5).
+
+### Pets: hero-sized, in the fifth spot (2026-12-10)
+
+- **What it is:** the owner, from a playtest screenshot: the pets were too small, "they should be
+  same size as our characters", and the open spot behind the team is where a fifth unit belongs.
+- **The size** (`tools/sprites/heroes.json`): `petSize.height` 0.45 → 1 hero height for every pet.
+  Codex's bigger pets went to 1.25 first; the owner then asked for all at 1.0. The width cap went
+  1.05 → 1.5 hero heights (the widest heroes are 1.41), and the big fliers come out 0.7 to 0.85
+  tall under it. All 25 pets' battle sheets were cut again and uploaded. Their skill pieces didn't
+  change: they're sized in hero heights.
+- **The spot** (`PetView`): x = 6 in the front row, the next spot after the heroes' 38, 30, 22 and
+  14 (front and back rows in turn), drawn with the front row, so in front of the back hero. A pet
+  too wide for it moves right until its left edge is 0.5 from the screen's. On a 16:9 screen the
+  left rail ends above a pet's head, so it doesn't cover it. The cut's `pets-lineup.png` shows the
+  same spot.
+- **Proposals** (mine): the 1.5 width cap, and moving a wide pet right rather than shrinking it
+  more.
+- **Why the pets don't look pixelated** (the owner asked):
+  - At the game's pixel grid they're pixel art about as fine as the heroes'. Most sheets are drawn
+    big and shrink to fit; Pizza Dog, Lila, Ground, the Tooth twins, Fon Fong Fan, Phoenix and the
+    big fliers are drawn small and grow 1.4x to 2.25x.
+  - Their sheets are shaded softly, with many in-between tones and thinner outlines, where the
+    heroes use flat colours and thick dark outlines. Soft shading reads as an illustration.
+  - Below a 1080-pixel-tall window the game smooths all battle art as it shrinks it
+    (`BattleLayout.resampleMode`, so thin lines don't flicker). The owner's Studio window is about
+    755 tall, so every pixel there is blurred, the heroes' too. Switching the sprites to sharp
+    pixels in a playtest brought back Toofs' stair-steps.
+  - The cut grows art with Scale2x, which rounds the stair-steps on the pets that grow a little.
+    (The first version of this write-up said those pets' pixels came out chunkier: wrong.)
+  - Two looks were mocked up (`build/pet-pixel-options.png`): 16 colours with hard steps (loses
+    colour: Fon Fong Fan's purple shorts go grey) and 2x2 chunky pixels (clearly blocky, at twice
+    the heroes' pixel size). Nothing is changed until the owner picks.
+- **Checked** (Studio, test save, a 1615x753 window):
+  - Lint is clean. The lineup shows each pet at hero height in front of the back hero.
+  - Behemoth (the widest flier) hovers in the fifth spot with its shadow, about hero-sized, with
+    Death Monger behind it.
+  - Pizza Dog stands as tall as the heroes where the owner circled. Its skill still lines up: it
+    leaps, the pizza flips out of its muzzle, the slices reach the heroes and the heals land.
+  - Toofs fits the spot, at 1.25 first and then at hero height. At 1.25 his hub lit inside his
+    wheel, the spare wheels rolled off his axle at the size of the wheel drawn on him, and HUB-LOCK!
+    put the disks on the heroes.
+  - EQUIP in the Pets menu on screen: EQUIPPED! pops, the tile gets its check, the button greys,
+    SELL is disabled, and the wave restarts with the new pet.
+  - No script errors (the asset 203785492 warning from step 2 is still there).
+- **Not checked:** Lila's, Ant Tony's and Ground's skills at the new size, Jeffy's leap and belly
+  slide, and a phone-sized screen.
+- **Next:** the Epic batch (step 5).
+
 ## After the first release
 
 The three boss modes come first: the owner wants them right after the first release. Their order
 among themselves, and the order of the rest, is a suggestion, decided after seeing how the first
-release is played.
+release is played. "The owner's prototype" has a proposed order for the systems it adds.
 
 1. **Boss raids:** raid villains with difficulties from Normal up, played solo or in a party from the
    start, with gear drops and medals. Needs the gear system and co-op battles. See "Game modes".
@@ -1580,17 +2359,24 @@ Decide these before the step that needs them:
 
 | Question | Needed by |
 |---|---|
-| The heroes' rarities (they decide summon odds now; there are no Rare or Mythic heroes yet), and the next heroes (art, names, roles, ultimates) | Step 7 |
+| The next heroes (art, names, roles, ultimates). (The heroes' rarities are answered: the owner's sheet, 2026-12-10, in "Rarities".) | Step 7 |
 | Henchmen art: Thug, Drone and Brute are still blocks | Step 6 |
 | Story mode: how many chapters in the first release, their places, villains and bosses, how many stages each, the star rules, and whether Hard mode is in | Step 7 |
-| Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time) | Step 7 |
-| Gear: what it is, what it does and how it's upgraded (raids drop it) | Boss raids |
+| Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time). The rarity sheet gives 22 villain sheets a rarity (see "Rarities"): are some of them meant to be summonable heroes? | Step 7 |
+| Gear: the prototype answers most of it (see "Gear"); still open: what each of the three slots holds and which stats a piece can roll | Boss raids |
 | Parties: only players in the same server, or also friends in other servers of the private game? | Boss raids |
 | World boss: its HP for a small group of players, how long it stays, how soon the next comes, rewards | World boss |
 | Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |
 | The balance pass: hero levels, scroll income and the stand-in ×3.8 boost (owner: later, once more heroes and levelling are in) | Step 7 |
-| Rewards while offline (idle rewards)? | After the first release |
-| Hero "origins" (Tech, Mutant, Mystic, Cosmic) with team bonuses for matching origins? | After the first release |
+| Rewards while offline: the prototype has them (up to 48 hours); how much they give | The release they go in |
+| Origins: are the prototype's numbers right (2x damage, half taken back)? (They don't count in Infinite: owner, 2026-12-10.) And which origin does each Infinite henchman and Demise get, for the modes where origins count? | The balance pass |
+| The prototype's Robux shop: in or out? The plan says nothing is bought with Robux, because the game is private | Before step 7 |
+| The systems that need other players (players list, duels, trading, auction house, guilds, leaderboards, chat): build them? | After the first release |
+| The proposed order in "The owner's prototype": which systems go in the first release | Before step 7 |
+| Passives: one per hero; does Codex write the concepts, as for ultimates? | The release passives go in |
+| Awakening: a new special for every hero, and new art for the awakened form or the same art? `src/assets/Ascended_Heroes` already has awakened sheets for 9 heroes (Angry Hero, Arrow Hero, Deceptive God, Metal Hero, Shield Hero, Shukri, Storm Mutant, Thunder Hero, Winged Hero) | Update 1 |
+| Crests: what each crest does. Kitchen: what food does | Update 4 |
+| Summoning: what the prototype's FREE x10 button and LUCK setting do | Update 5 |
 
 ## Risks
 

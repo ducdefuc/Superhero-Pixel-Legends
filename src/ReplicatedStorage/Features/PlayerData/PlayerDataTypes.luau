@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 
 -- One owned hero. Levels come from XP scrolls (Heroes menu), grades from duplicates (summoning,
@@ -40,6 +41,16 @@ export type SaveData = {
 	pity: number,
 	-- The latest summons, oldest first (SummonConfig.LOG_LENGTH).
 	summonLog: { SummonTypes.SummonLogEntry },
+	-- Unhatched eggs (PetConfig: they drop from boss waves and first-time milestones).
+	eggs: number,
+	-- Owned pets, in the order they hatched (at most PetConfig.STORAGE).
+	pets: { PetTypes.PetSave },
+	-- The equipped pet's id (PetSave.id), or 0 for none.
+	equippedPet: number,
+	-- The id the next hatched pet gets.
+	nextPetId: number,
+	-- The latest hatches and sales, oldest first (PetConfig.LOG_LENGTH).
+	petLog: { PetTypes.PetLogEntry },
 }
 
 -- What one cleared wave gave.
@@ -50,6 +61,9 @@ export type WaveRewards = {
 	mediumScrolls: number,
 	-- The first-time bonus gems in `gems`, if this wave is a milestone cleared for the first time.
 	milestoneGems: number,
+	-- Eggs: one for a boss wave, and the first-time milestone eggs in `milestoneEggs`.
+	eggs: number,
+	milestoneEggs: number,
 	-- Player levels gained.
 	levelsGained: number,
 }
@@ -67,6 +81,10 @@ export type PlayerView = {
 	pity: number,
 	-- Whether the free recruits are waiting: a new player, before their first team.
 	freeRecruits: boolean,
+	eggs: number,
+	pets: { PetTypes.PetSave },
+	-- The equipped pet's id, or 0 for none.
+	equippedPet: number,
 }
 
 return {}

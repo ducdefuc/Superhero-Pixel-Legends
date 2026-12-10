@@ -6,7 +6,7 @@
 -- again after them.
 -- Every cleared wave's rewards go to their save (PlayerDataService). When the Heroes menu closes,
 -- the client sends the team it shows; a changed team, or one whose heroes levelled up, restarts the
--- wave being fought.
+-- wave being fought. So does equipping another pet (PetService calls refresh).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,6 +35,8 @@ type Running = {
 local BattleService = {}
 
 local running: { [Player]: Running } = {}
+-- The BattleEvents remote, once start has found it.
+local eventsRemote: RemoteEvent? = nil
 
 -- The hero ids a client sent as its team, if that's what they are: a list of strings, no longer
 -- than a full team. Whether the player can field them is up to PlayerDataService.setTeam.
@@ -73,7 +75,9 @@ local function getOrStart(player: Player): Running?
 		-- A new player, before their free recruits: their screen says Ready again after them.
 		return nil
 	end
-	local battle = BattleSim.new(team, Random.new(), save.checkpoint)
+	-- This is Infinite, where origins don't count (owner, 2026-12-10).
+	local countOrigins = false
+	local battle = BattleSim.new(team, Random.new(), save.checkpoint, countOrigins, Progress.battlePet(save))
 	battle.auto = save.settings.auto
 	local run: Running = {
 		battle = battle,
@@ -85,10 +89,26 @@ local function getOrStart(player: Player): Running?
 	return run
 end
 
+-- The player's team or equipped pet may have changed in their save: their battle takes them, which
+-- restarts the wave being fought if anything is different (BattleSim.changeTeam).
+function BattleService.refresh(player: Player)
+	local run = running[player]
+	local save = PlayerDataService.get(player)
+	local remote = eventsRemote
+	if run == nil or save == nil or remote == nil then
+		return
+	end
+	local events = BattleSim.changeTeam(run.battle, Progress.battleTeam(save), Progress.battlePet(save))
+	if #events > 0 then
+		remote:FireClient(player, "Events", events)
+	end
+end
+
 function BattleService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local battleEvents = remotes:WaitForChild("BattleEvents") :: RemoteEvent
 	local battleRequest = remotes:WaitForChild("BattleRequest") :: RemoteEvent
+	eventsRemote = battleEvents
 
 	battleRequest.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
 		if action == "Ready" then
@@ -131,11 +151,7 @@ function BattleService.start()
 		elseif action == "SetTeam" then
 			local team = readTeam(value)
 			if team and PlayerDataService.setTeam(player, team) then
-				local save = PlayerDataService.get(player)
-				local events = if save then BattleSim.changeTeam(run.battle, Progress.battleTeam(save)) else {}
-				if #events > 0 then
-					battleEvents:FireClient(player, "Events", events)
-				end
+				BattleService.refresh(player)
 			end
 		elseif action == "Ultimate" then
 			-- A tap on a hero card; the battle ignores it while paused or unless charged.

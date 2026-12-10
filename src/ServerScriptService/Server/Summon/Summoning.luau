@@ -31,19 +31,19 @@ local function give(data: SaveData, heroId: string, pity: boolean): SummonResult
 	return { heroId = heroId, outcome = "Sold", grade = hero.grade, pity = pity }
 end
 
--- One summon: counts it toward pity, rolls (the best rarity there is if pity is full) and gives
--- the hero. With `exclude`, never one of those heroes, unless nothing else is left.
+-- One summon: counts it toward pity, rolls (a Mythic if pity is full: SummonOdds.pityRarity) and
+-- gives the hero. With `exclude`, never one of those heroes, unless nothing else is left.
 local function summonOne(data: SaveData, rng: Random, exclude: { [string]: boolean }?): SummonResult?
 	data.pity += 1
 	local pity = data.pity >= SummonConfig.PITY_SUMMONS
-	local rarity = if pity then SummonOdds.bestRarity() else nil
+	local rarity = if pity then SummonOdds.pityRarity() else nil
 	local heroId = SummonOdds.roll(rng, rarity, exclude) or SummonOdds.roll(rng, rarity) or SummonOdds.roll(rng)
 	if heroId == nil then
 		-- No heroes in the game at all.
 		data.pity -= 1
 		return nil
 	end
-	if pity or HeroDefinitions[heroId].rarity == "Mythic" then
+	if pity or HeroDefinitions[heroId].rarity == SummonConfig.PITY_RARITY then
 		data.pity = 0
 	end
 	return give(data, heroId, pity)

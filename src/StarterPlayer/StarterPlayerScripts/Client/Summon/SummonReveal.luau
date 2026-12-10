@@ -27,13 +27,27 @@ type SummonResult = SummonTypes.SummonResult
 
 local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices
-local BIG_RARITIES: { [string]: boolean } = { Legendary = true, Mythic = true }
-local RARITY_TIER: { [string]: number } = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4 }
+local BIG_RARITIES: { [string]: boolean } = { Legendary = true, Mythic = true, Secret = true, Divine = true }
+local RARITY_TIER: { [string]: number } = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
+-- The alert over the rift before a big hero shows, and the stamp over the hero once it does.
+local INCOMING_ALERTS: { [string]: string } = {
+	Legendary = "LEGENDARY INCOMING!!",
+	Mythic = "MYTHIC RIFT DETECTED!!",
+	Secret = "SECRET FILE UNSEALED!!",
+	Divine = "DIVINE LIGHT DESCENDS!!",
+}
+local RARITY_STAMPS: { [string]: string } = {
+	Rare = "RARE",
+	Epic = "EPIC!",
+	Legendary = "LEGENDARY!!",
+	Mythic = "MYTHIC!!!",
+	Secret = "SECRET!!!",
+	Divine = "DIVINE!!!!",
+}
 
 local PORTAL_CENTER = Vector2.new(0.5, 0.455)
 local HERO_SIZE = Vector2.new(0.46, 0.46)
 local RESULT_COLUMNS = 5
-local MAX_STARS = 6
 local ORBIT_SPARKS = 10
 local CONVERGE_SHARDS = 14
 local BURST_SHARDS = 24
@@ -383,7 +397,7 @@ local function buildLineupSlot(
 		{ strokeThickness = 2.0, zIndex = 6 }
 	)
 
-	local starCount = math.min(HeroStats.STARS[definition.rarity] or 3, MAX_STARS)
+	local starCount = HeroStats.STARS[definition.rarity] or 3
 	local starsRow = Instance.new("Frame")
 	starsRow.Name = "Stars"
 	starsRow.BackgroundTransparency = 1
@@ -399,8 +413,14 @@ local function buildLineupSlot(
 	starsLayout.Padding = UDim.new(0, 1)
 	starsLayout.Parent = starsRow
 	for sIdx = 1, starCount do
-		local star =
-			SuperheroTheme.icon(`Star{sIdx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.16, 0.95), starsRow, true)
+		local star = SuperheroTheme.icon(
+			`Star{sIdx}`,
+			MenuKit.starImage(definition.rarity),
+			UDim2.new(),
+			UDim2.fromScale(MenuKit.starWidth(starCount, 0.16), 0.95),
+			starsRow,
+			true
+		)
 		star.ZIndex = 7
 	end
 
@@ -871,7 +891,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				-- Comic incoming alert banner!
 				local alert = SuperheroTheme.text(
 					"IncomingAlert",
-					if rarity == "Mythic" then "MYTHIC RIFT DETECTED!!" else "LEGENDARY INCOMING!!",
+					INCOMING_ALERTS[rarity] or INCOMING_ALERTS.Legendary,
 					rarityColor:Lerp(COLORS.White, 0.2),
 					UDim2.fromScale(0.5, 0.14),
 					UDim2.fromScale(0.68, 0.085),
@@ -985,11 +1005,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 			-- === PHASE 3: STAGGERED DOPAMINE CALLOUTS & PIXEL STAR CASCADE ===
 			-- Top Rarity Stamp (tilted comic punch!)
-			local rarityText = if rarity == "Mythic"
-				then "MYTHIC!!!"
-				elseif rarity == "Legendary" then "LEGENDARY!!"
-				elseif rarity == "Epic" then "EPIC!"
-				else "RARE"
+			local rarityText = RARITY_STAMPS[rarity] or RARITY_STAMPS.Rare
 			local rarityCallout = SuperheroTheme.text(
 				"RarityCallout",
 				rarityText,
@@ -1004,7 +1020,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			popScale(rarityCallout, 0.24, 0.04, 0.2, 1)
 
 			-- Crisp Pixel Stars cascading in ONE BY ONE right beneath the rarity callout!
-			local starCount = math.min(HeroStats.STARS[rarity] or 3, MAX_STARS)
+			local starCount = HeroStats.STARS[rarity] or 3
 			local starsRow = Instance.new("Frame")
 			starsRow.Name = "StarsRow"
 			starsRow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1024,9 +1040,9 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			for sIdx = 1, starCount do
 				local star = SuperheroTheme.icon(
 					`Star{sIdx}`,
-					UiIcons.Star,
+					MenuKit.starImage(rarity),
 					UDim2.new(),
-					UDim2.fromScale(0.14, 0.95),
+					UDim2.fromScale(MenuKit.starWidth(starCount, 0.14), 0.95),
 					starsRow,
 					true
 				)

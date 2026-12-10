@@ -6,10 +6,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 
 export type EnemyDefinition = {
 	name: string,
 	stats: BattleTypes.FighterStats,
+	-- Who wins against whom in battle (see Origins). The Infinite enemies below have none yet: the
+	-- owner sorted the villain sheets, not these, and origins don't count in Infinite anyway.
+	origin: Origins.Origin?,
 	color: Color3,
 	-- Bosses get the big HP bar at the top of the screen and a cut-in when they arrive.
 	boss: boolean?,

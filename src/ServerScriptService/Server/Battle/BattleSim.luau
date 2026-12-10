@@ -15,6 +15,15 @@
 -- Heroes fill their energy by attacking and by getting hit. A hero with full energy fires its
 -- ultimate when the player taps its card (requestUltimate) or when AUTO is on. The fight then
 -- stands still for ULTIMATE_PAUSE while the client shows the cut-in, and then the ultimate hits.
+--
+-- In a battle where origins count, every hit (attacks and ultimates, both ways) is worth more or
+-- less by the attacker's and target's origins (see Origins). They don't count in Infinite.
+--
+-- The equipped pet stands with the team but isn't a fighter: it can't be hit. Its passive raises the
+-- heroes' stats for the whole battle, and its skill fires by itself every cooldown without stopping
+-- the fight (PetDefinitions says what skills do). The skill's timer runs only while enemies are on
+-- the screen and no ultimate plays, and carries over from wave to wave. The pet's team effects and
+-- shields have timers of their own, apart from the heroes' ultimates.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,6 +32,10 @@ local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
+local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 
 type BattleEvent = BattleTypes.BattleEvent
@@ -31,6 +44,10 @@ type FighterStats = BattleTypes.FighterStats
 type Side = BattleTypes.Side
 type Snapshot = BattleTypes.Snapshot
 type TeamMember = BattleTypes.TeamMember
+type BattlePet = BattleTypes.BattlePet
+type PetEffect = BattleTypes.PetEffect
+type SkillStep = PetDefinitions.SkillStep
+type SkillTarget = PetDefinitions.SkillTarget
 
 -- Distances smaller than this count as "already there", so rounding never leaves a fighter
 -- stepping a tiny bit every tick instead of attacking.
@@ -41,6 +58,12 @@ local CLOSE_ENOUGH = 0.05
 -- its target ("Dashing"), hits it, stays by it for STRIKE_PAUSE ("Striking") and dashes back to
 -- its place ("Returning"). Ranged fighters never leave their place.
 type Action = "Entering" | "Home" | "Dashing" | "Striking" | "Returning"
+
+-- A shield a pet gave a hero: the damage it can still soak, and the seconds it has left.
+type Shield = {
+	amount: number,
+	timer: number,
+}
 
 type Fighter = {
 	id: number,
@@ -85,9 +108,56 @@ type Fighter = {
 	barrierTimer: number,
 	-- Heroes only: the hero's level (0 for enemies).
 	level: number,
+	-- From its definition; nil for enemies without one, which are even with everyone.
+	origin: Origins.Origin?,
+	-- Heroes only: what the pet's passive multiplies the energy they charge by (1 without one), and
+	-- their attack interval before the pet's attack speed. That interval sets the energy an attack
+	-- charges, so faster attacks charge ultimates faster, as with the orders' haste.
+	energyRate: number,
+	chargeInterval: number,
+	-- Heroes only: the shields pets gave them, oldest first (the oldest soaks damage first), and when
+	-- they fell (the battle's count of falls at the time, 0 if never), for Phoenix's revive.
+	shields: { Shield },
+	fellAt: number,
 }
 
 type Phase = "Fighting" | "WaveBreak" | "Defeated"
+
+-- A step of the pet's skill that lands later (its `delay`).
+type PendingStep = {
+	index: number,
+	timer: number,
+	-- The enemies the skill's earlier steps hit (LeastHpHit picks from them).
+	hit: { [Fighter]: boolean },
+}
+
+-- The equipped pet in a battle.
+type PetRun = {
+	petId: string,
+	quality: number,
+	-- Its passive and skill at its grade (PetStats).
+	passive: PetDefinitions.Passive,
+	skill: PetDefinitions.Skill,
+	-- Seconds until the skill is ready.
+	timer: number,
+	-- The team's average attack before the passive, counting heroes who have fallen. The skill's
+	-- damage multiplies it.
+	attack: number,
+	pending: { PendingStep },
+	-- The wave Phoenix's revive was last used in (0 if never).
+	revivedWave: number,
+	-- The pet's team effects: the seconds each has left, and its number meanwhile.
+	damageTakenTimer: number,
+	damageTaken: number,
+	dodgeTimer: number,
+	dodge: number,
+	hasteTimer: number,
+	haste: number,
+	-- What the screen was last told about the timer (PetTimer): its whole seconds left, and whether
+	-- it was counting down (nil before the first report).
+	shownSeconds: number,
+	shownRunning: boolean?,
+}
 
 -- An ultimate waiting for its cut-in to finish.
 type CutIn = {
@@ -98,6 +168,8 @@ type CutIn = {
 export type Battle = {
 	team: { TeamMember },
 	rng: Random,
+	-- Whether origins make hits worth more or less (see Origins). Not in Infinite.
+	origins: boolean,
 	wave: number,
 	phase: Phase,
 	-- Seconds left in the current wave break or defeat pause.
@@ -123,6 +195,11 @@ export type Battle = {
 	-- Seconds of the orders' haste left, and how much faster the heroes' attacks come meanwhile.
 	hasteTimer: number,
 	hasteRate: number,
+	-- The pet the battle is fought with, as chosen (changeTeam compares it), and the pet itself.
+	petChoice: BattlePet?,
+	pet: PetRun?,
+	-- How many heroes have fallen in this battle, to tell who fell last.
+	falls: number,
 }
 
 local BattleSim = {}
@@ -195,6 +272,11 @@ local function addFighter(
 		barrierMax = 0,
 		barrierTimer = 0,
 		level = 0,
+		origin = nil,
+		energyRate = 1,
+		chargeInterval = stats.attackInterval,
+		shields = {},
+		fellAt = 0,
 	}
 	fighter.cooldown = randomCooldown(battle, fighter)
 	battle.nextId += 1
@@ -203,14 +285,30 @@ local function addFighter(
 end
 
 local function spawnTeam(battle: Battle)
+	local pet = battle.pet
+	local passive = if pet then pet.passive else nil
+	local totalAttack = 0
 	for slot, member in battle.team do
 		assert(HeroDefinitions[member.id], `Unknown hero id "{member.id}" in the team`)
 		local stats = HeroStats.stats(member.id, member.level, member.grade)
 		-- The stand-in boost on top of the levels, until balancing (see BattleConfig).
 		local power = BattleConfig.TEST_TEAM_POWER
+		totalAttack += stats.attack * power
+		-- The pet's passive raises the team's stats for the whole battle.
+		local hpScale = power * (1 + (if passive then passive.maxHp or 0 else 0))
+		local attackScale = power * (1 + (if passive then passive.attack or 0 else 0))
 		local x = BattleConfig.HERO_HOME_X[slot]
-		local hero = addFighter(battle, "Hero", member.id, slot, x, x, stats, power, power)
+		local hero = addFighter(battle, "Hero", member.id, slot, x, x, stats, hpScale, attackScale)
 		hero.level = member.level
+		hero.origin = HeroDefinitions[member.id].origin
+		if passive then
+			hero.attackInterval = stats.attackInterval / (1 + (passive.attackSpeed or 0))
+			hero.critChance += passive.critChance or 0
+			hero.energyRate = 1 + (passive.energyGain or 0)
+		end
+	end
+	if pet then
+		pet.attack = if #battle.team > 0 then totalAttack / #battle.team else 0
 	end
 end
 
@@ -250,6 +348,7 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		local x = BattleConfig.ENEMY_SPAWN_X + (order - 1) * BattleConfig.ENEMY_SPAWN_SPACING
 		local homeX = enemyHomeX(order, #enemyIds)
 		local fighter = addFighter(battle, "Enemy", enemyId, order, x, homeX, definition.stats, hpScale, attackScale)
+		fighter.origin = definition.origin
 		emit(events, { kind = "Spawn", fighter = info(fighter) })
 	end
 end
@@ -329,6 +428,31 @@ local function rollDamage(battle: Battle, attacker: Fighter, multiplier: number)
 	return math.max(1, math.round(attacker.attack * spread * multiplier))
 end
 
+-- The damage the pet's shields on a fighter can still soak.
+local function shieldTotal(fighter: Fighter): number
+	local total = 0
+	for _, shield in fighter.shields do
+		total += shield.amount
+	end
+	return total
+end
+
+-- The pet's shields on the fighter soak up to `damage`, oldest first; a used-up shield is gone.
+-- Returns what they soaked.
+local function soakShields(fighter: Fighter, damage: number): number
+	local soaked = 0
+	while soaked < damage and #fighter.shields > 0 do
+		local shield = fighter.shields[1]
+		local taken = math.min(shield.amount, damage - soaked)
+		shield.amount -= taken
+		soaked += taken
+		if shield.amount <= 0 then
+			table.remove(fighter.shields, 1)
+		end
+	end
+	return soaked
+end
+
 local function dealDamage(
 	battle: Battle,
 	attacker: Fighter,
@@ -338,15 +462,21 @@ local function dealDamage(
 	ultimate: boolean,
 	events: { BattleEvent }
 )
-	-- Trickster's Mirage: the attack may hit an illusion instead.
-	if
-		target.side == "Hero"
-		and not ultimate
-		and battle.dodgeTimer > 0
-		and battle.rng:NextNumber() < battle.dodgeChance
-	then
-		emit(events, { kind = "Miss", source = attacker.id, target = target.id })
-		return
+	local pet = battle.pet
+	-- Trickster's Mirage and the pet's dodge: the attack may hit an illusion instead. Either can make
+	-- it miss.
+	if target.side == "Hero" and not ultimate then
+		local heroDodge = if battle.dodgeTimer > 0 then battle.dodgeChance else 0
+		local petDodge = if pet and pet.dodgeTimer > 0 then pet.dodge else 0
+		local missChance = 1 - (1 - heroDodge) * (1 - petDodge)
+		if missChance > 0 and battle.rng:NextNumber() < missChance then
+			emit(events, { kind = "Miss", source = attacker.id, target = target.id })
+			return
+		end
+	end
+	local matchup: Origins.Matchup = if battle.origins then Origins.matchup(attacker.origin, target.origin) else "Even"
+	if matchup ~= "Even" then
+		damage = math.max(1, math.round(damage * Origins.damageMultiplier(matchup)))
 	end
 	if attacker.side == "Hero" and battle.boostTimer > 0 then
 		damage = math.max(1, math.round(damage * battle.boostDamage))
@@ -354,16 +484,28 @@ local function dealDamage(
 	if target.side == "Hero" and battle.shieldTimer > 0 then
 		damage = math.max(1, math.round(damage * battle.shieldDamage))
 	end
-	-- Force Bubbles: the bubble soaks what it can, and pops when it's used up.
-	if target.barrier > 0 then
-		local soaked = math.min(target.barrier, damage)
-		target.barrier -= soaked
-		damage -= soaked
+	-- The pet: the damage taken while its effect lasts, and its passive's cut all the time. Apart
+	-- from Shield Wall's, so both count.
+	if target.side == "Hero" and pet then
+		local taken = if pet.damageTakenTimer > 0 then pet.damageTaken else 1
+		local cut = taken * (1 - (pet.passive.damageReduction or 0))
+		if cut ~= 1 then
+			damage = math.max(1, math.round(damage * cut))
+		end
+	end
+	-- Force Bubbles, then the pet's shields: each soaks what it can. The bubble pops when it's used up.
+	local bubbleSoak = math.min(target.barrier, damage)
+	if bubbleSoak > 0 then
+		target.barrier -= bubbleSoak
 		if target.barrier <= 0 then
 			target.barrier = 0
 			target.barrierTimer = 0
 		end
-		-- A hit it soaks whole has no Hit event (blocked), so this one says who attacked.
+	end
+	local shieldSoak = if #target.shields > 0 then soakShields(target, damage - bubbleSoak) else 0
+	damage -= bubbleSoak + shieldSoak
+	-- A hit they soak whole has no Hit event (blocked), so these say who attacked.
+	if bubbleSoak > 0 then
 		emit(events, {
 			kind = "Barrier",
 			id = target.id,
@@ -372,9 +514,18 @@ local function dealDamage(
 			source = attacker.id,
 			blocked = damage <= 0,
 		})
-		if damage <= 0 then
-			return
-		end
+	end
+	if shieldSoak > 0 then
+		emit(events, {
+			kind = "PetShield",
+			id = target.id,
+			amount = shieldTotal(target),
+			source = attacker.id,
+			blocked = damage <= 0,
+		})
+	end
+	if damage <= 0 then
+		return
 	end
 	target.hp = math.max(target.hp - damage, 0)
 	emit(events, {
@@ -385,13 +536,18 @@ local function dealDamage(
 		crit = crit,
 		hp = target.hp,
 		ultimate = ultimate,
+		matchup = if matchup ~= "Even" then matchup else nil,
 	})
 	if target.hp <= 0 then
 		target.alive = false
 		battle.requested[target.id] = nil
+		if target.side == "Hero" then
+			battle.falls += 1
+			target.fellAt = battle.falls
+		end
 		emit(events, { kind = "Death", id = target.id })
 	else
-		gainEnergy(target, damage / target.maxHp * BattleConfig.ENERGY_FROM_DAMAGE, events)
+		gainEnergy(target, damage / target.maxHp * BattleConfig.ENERGY_FROM_DAMAGE * target.energyRate, events)
 	end
 end
 
@@ -399,7 +555,10 @@ local function strike(battle: Battle, attacker: Fighter, target: Fighter, events
 	local crit = battle.rng:NextNumber() < attacker.critChance
 	local damage = rollDamage(battle, attacker, if crit then BattleConfig.CRIT_MULTIPLIER else 1)
 	dealDamage(battle, attacker, target, damage, crit, false, events)
-	local energyPerAttack = attacker.attackInterval / BattleConfig.ENERGY_FILL_SECONDS * BattleConfig.ENERGY_MAX
+	local energyPerAttack = attacker.chargeInterval
+		/ BattleConfig.ENERGY_FILL_SECONDS
+		* BattleConfig.ENERGY_MAX
+		* attacker.energyRate
 	gainEnergy(attacker, energyPerAttack, events)
 end
 
@@ -449,8 +608,17 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 
 	local opponent = nearestOpponent(battle, fighter)
 	if opponent then
-		-- The orders' haste: the heroes' attack timers run faster.
-		local rate = if fighter.side == "Hero" and battle.hasteTimer > 0 then battle.hasteRate else 1
+		-- The orders' haste and the pet's: the heroes' attack timers run faster.
+		local rate = 1
+		if fighter.side == "Hero" then
+			local pet = battle.pet
+			if battle.hasteTimer > 0 then
+				rate *= battle.hasteRate
+			end
+			if pet and pet.hasteTimer > 0 then
+				rate *= pet.haste
+			end
+		end
 		fighter.cooldown = math.max(fighter.cooldown - dt * rate, 0)
 	end
 	-- The attack's timer restarts as it begins, so a dash doesn't slow a fighter's rhythm down
@@ -481,7 +649,21 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 	end
 end
 
--- Counts down Shield Wall, Pulse Overdrive, Trickster's Mirage, force bubbles and webs.
+-- Counts down one of the pet's team effects. Returns its new timer.
+local function countDownPetEffect(timer: number, effect: PetEffect, dt: number, events: { BattleEvent }): number
+	if timer <= 0 then
+		return 0
+	end
+	timer -= dt
+	if timer <= 0 then
+		emit(events, { kind = "PetEffect", effect = effect, active = false })
+		return 0
+	end
+	return timer
+end
+
+-- Counts down Shield Wall, Pulse Overdrive, Trickster's Mirage, the orders, the pet's effects and
+-- shields, force bubbles and webs.
 local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 	if battle.shieldTimer > 0 then
 		battle.shieldTimer -= dt
@@ -509,6 +691,27 @@ local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 		if battle.hasteTimer <= 0 then
 			battle.hasteTimer = 0
 			emit(events, { kind = "TeamHaste", active = false })
+		end
+	end
+	local pet = battle.pet
+	if pet then
+		pet.damageTakenTimer = countDownPetEffect(pet.damageTakenTimer, "DamageTaken", dt, events)
+		pet.dodgeTimer = countDownPetEffect(pet.dodgeTimer, "Dodge", dt, events)
+		pet.hasteTimer = countDownPetEffect(pet.hasteTimer, "Haste", dt, events)
+	end
+	for _, fighter in battle.fighters do
+		if #fighter.shields > 0 then
+			local kept = {}
+			for _, shield in fighter.shields do
+				shield.timer -= dt
+				if shield.timer > 0 then
+					table.insert(kept, shield)
+				end
+			end
+			if #kept < #fighter.shields then
+				fighter.shields = kept
+				emit(events, { kind = "PetShield", id = fighter.id, amount = shieldTotal(fighter) })
+			end
 		end
 	end
 	for _, fighter in battle.fighters do
@@ -904,6 +1107,425 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	end
 end
 
+-- The equipped pet in a new battle, or nil if the pet isn't known. Like every battle, it starts on
+-- a full cooldown.
+local function newPetRun(choice: BattlePet): PetRun?
+	if PetDefinitions[choice.petId] == nil then
+		return nil
+	end
+	local skill = PetStats.skill(choice.petId, choice.quality)
+	return {
+		petId = choice.petId,
+		quality = choice.quality,
+		passive = PetStats.passive(choice.petId, choice.quality),
+		skill = skill,
+		timer = skill.cooldown,
+		attack = 0,
+		pending = {},
+		revivedWave = 0,
+		damageTakenTimer = 0,
+		damageTaken = 1,
+		dodgeTimer = 0,
+		dodge = 0,
+		hasteTimer = 0,
+		haste = 1,
+		shownSeconds = -1,
+		shownRunning = nil,
+	}
+end
+
+-- Every living hero, front slot first.
+local function livingHeroes(battle: Battle): { Fighter }
+	local heroes = {}
+	for _, fighter in battle.fighters do
+		if fighter.side == "Hero" and fighter.alive then
+			table.insert(heroes, fighter)
+		end
+	end
+	return heroes
+end
+
+-- Sorts enemies front to back by where they stand (`x`) or by their places in the line (`homeX`).
+-- Two at the same spot go by their places, then by the order they came in, so the order is always
+-- the same.
+local function sortFrontToBack(enemies: { Fighter }, by: "x" | "homeX")
+	table.sort(enemies, function(a, b)
+		local aAt, bAt = if by == "x" then a.x else a.homeX, if by == "x" then b.x else b.homeX
+		if aAt ~= bAt then
+			return aAt < bAt
+		elseif a.homeX ~= b.homeX then
+			return a.homeX < b.homeX
+		end
+		return a.id < b.id
+	end)
+end
+
+-- Living enemies on the screen, the ones still walking in too, front to back.
+local function enemiesOnScreen(battle: Battle): { Fighter }
+	local enemies = {}
+	for _, fighter in battle.fighters do
+		if fighter.side == "Enemy" and fighter.alive and fighter.x <= BattleConfig.ARENA_WIDTH then
+			table.insert(enemies, fighter)
+		end
+	end
+	sortFrontToBack(enemies, "x")
+	return enemies
+end
+
+-- The enemies a step of the pet's skill can pick from, front to back so that ties go to the front:
+-- the ones on the screen for AllVisible, the living ones an earlier step hit for LeastHpHit, and
+-- otherwise the ones in reach (by places in the line, so a dashing enemy doesn't move the front).
+local function petCandidates(battle: Battle, target: SkillTarget, hit: { [Fighter]: boolean }): { Fighter }
+	if target == "AllVisible" then
+		return enemiesOnScreen(battle)
+	end
+	local enemies = {}
+	if target == "LeastHpHit" then
+		for _, fighter in battle.fighters do
+			if fighter.alive and hit[fighter] then
+				table.insert(enemies, fighter)
+			end
+		end
+	else
+		enemies = enemiesInReach(battle)
+	end
+	sortFrontToBack(enemies, "homeX")
+	return enemies
+end
+
+-- Of the candidates (front to back), the one a single-target step goes for.
+local function pickTarget(target: SkillTarget, candidates: { Fighter }): Fighter
+	local best = candidates[1]
+	for index = 2, #candidates do
+		local enemy = candidates[index]
+		local better = if target == "Back"
+			then enemy.homeX > best.homeX
+			elseif target == "LeastHp" or target == "LeastHpHit" then enemy.hp < best.hp
+			elseif target == "MostHp" then enemy.hp > best.hp
+			else false
+		if better then
+			best = enemy
+		end
+	end
+	return best
+end
+
+-- One hit from the pet's skill. Pet hits never crit, and nothing cuts them (only heroes dodge or
+-- have shields).
+local function petHit(enemy: Fighter, damage: number, events: { BattleEvent })
+	enemy.hp = math.max(enemy.hp - damage, 0)
+	emit(events, {
+		kind = "Hit",
+		source = 0,
+		target = enemy.id,
+		damage = damage,
+		crit = false,
+		hp = enemy.hp,
+		ultimate = false,
+		pet = true,
+	})
+	if enemy.hp <= 0 then
+		enemy.alive = false
+		emit(events, { kind = "Death", id = enemy.id })
+	end
+end
+
+-- Stuns an enemy for `seconds`, or PetConfig.BOSS_STUN of that for a boss. A longer stun it's
+-- already in stays.
+local function petStun(enemy: Fighter, seconds: number, events: { BattleEvent })
+	if not enemy.alive or seconds <= 0 then
+		return
+	end
+	local definition = EnemyDefinitions[enemy.defId]
+	if definition and definition.boss then
+		seconds *= PetConfig.BOSS_STUN
+	end
+	if enemy.stunTimer <= 0 then
+		emit(events, { kind = "Stun", id = enemy.id, active = true })
+	end
+	enemy.stunTimer = math.max(enemy.stunTimer, seconds)
+end
+
+-- A step on enemies: `hits` times, each picking its target as it lands, so a hit after a kill goes
+-- to the next enemy. Each hit is `damage` times the team's average attack, give or take
+-- DAMAGE_SPREAD, then the stun.
+local function enemyStep(
+	battle: Battle,
+	pet: PetRun,
+	step: SkillStep,
+	hit: { [Fighter]: boolean },
+	events: { BattleEvent },
+	targets: { number }
+)
+	local function strikeOnce(enemy: Fighter)
+		hit[enemy] = true
+		if not table.find(targets, enemy.id) then
+			table.insert(targets, enemy.id)
+		end
+		if step.damage then
+			local spread = 1 + (battle.rng:NextNumber() * 2 - 1) * BattleConfig.DAMAGE_SPREAD
+			petHit(enemy, math.max(1, math.round(pet.attack * spread * step.damage)), events)
+		end
+		petStun(enemy, step.stun or 0, events)
+	end
+	for _ = 1, step.hits or 1 do
+		local candidates = petCandidates(battle, step.target, hit)
+		if #candidates == 0 then
+			break
+		end
+		if step.target == "AllInReach" or step.target == "AllVisible" then
+			for _, enemy in candidates do
+				strikeOnce(enemy)
+			end
+		else
+			strikeOnce(pickTarget(step.target, candidates))
+		end
+	end
+end
+
+-- Starts one of the pet's team effects, or starts it over with this step's number if it's going.
+local function startPetEffect(pet: PetRun, effect: PetEffect, value: number, seconds: number, events: { BattleEvent })
+	local going
+	if effect == "DamageTaken" then
+		going = pet.damageTakenTimer > 0
+		pet.damageTaken = value
+		pet.damageTakenTimer = seconds
+	elseif effect == "Dodge" then
+		going = pet.dodgeTimer > 0
+		pet.dodge = value
+		pet.dodgeTimer = seconds
+	else
+		going = pet.hasteTimer > 0
+		pet.haste = value
+		pet.hasteTimer = seconds
+	end
+	if not going and seconds > 0 then
+		emit(events, { kind = "PetEffect", effect = effect, active = true })
+	end
+end
+
+-- A step on the team: these heroes heal, get energy, get shields and get the timed effects.
+local function teamStep(pet: PetRun, step: SkillStep, heroes: { Fighter }, events: { BattleEvent }, targets: { number })
+	for _, hero in heroes do
+		table.insert(targets, hero.id)
+	end
+	local heal = step.heal
+	if heal then
+		for _, hero in heroes do
+			if hero.hp < hero.maxHp then
+				hero.hp = math.min(hero.maxHp, hero.hp + math.round(hero.maxHp * heal))
+				emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = false, x = hero.x })
+			end
+		end
+	end
+	local energy = step.energy
+	if energy then
+		for _, hero in heroes do
+			gainEnergy(hero, energy, events)
+		end
+	end
+	local seconds = step.seconds or 0
+	if (step.shield or step.shieldPool) and seconds > 0 then
+		local before: { [Fighter]: number } = {}
+		for _, hero in heroes do
+			before[hero] = shieldTotal(hero)
+		end
+		local function addShield(hero: Fighter, amount: number)
+			if amount >= 1 then
+				table.insert(hero.shields, { amount = amount, timer = seconds })
+			end
+		end
+		local shield = step.shield
+		if shield then
+			for _, hero in heroes do
+				addShield(hero, math.round(hero.maxHp * shield))
+			end
+		end
+		local shieldPool = step.shieldPool
+		if shieldPool then
+			-- Shared out to the heroes with the least HP left (as a share of their max HP) first,
+			-- until each has the cap in shields.
+			local pool = 0
+			for _, hero in heroes do
+				pool += hero.maxHp * shieldPool
+			end
+			pool = math.round(pool)
+			local order = table.clone(heroes)
+			table.sort(order, function(a, b)
+				local shareA, shareB = a.hp / a.maxHp, b.hp / b.maxHp
+				if shareA ~= shareB then
+					return shareA < shareB
+				end
+				return a.slot < b.slot
+			end)
+			for _, hero in order do
+				local room = math.round(hero.maxHp * (step.shieldCap or 1)) - shieldTotal(hero)
+				local given = math.min(room, pool)
+				if given >= 1 then
+					addShield(hero, given)
+					pool -= given
+				end
+			end
+		end
+		for _, hero in heroes do
+			local total = shieldTotal(hero)
+			if total ~= before[hero] then
+				emit(events, { kind = "PetShield", id = hero.id, amount = total })
+			end
+		end
+	end
+	if step.damageTaken then
+		startPetEffect(pet, "DamageTaken", step.damageTaken, seconds, events)
+	end
+	if step.dodge then
+		startPetEffect(pet, "Dodge", step.dodge, seconds, events)
+	end
+	if step.haste then
+		startPetEffect(pet, "Haste", step.haste, seconds, events)
+	end
+end
+
+-- One step of the pet's skill lands: a PetStep event, then what it does. `revive` is the hero
+-- Phoenix's revive brings back with this step, if any.
+local function runPetStep(
+	battle: Battle,
+	pet: PetRun,
+	index: number,
+	hit: { [Fighter]: boolean },
+	events: { BattleEvent },
+	revive: Fighter?
+)
+	local step = pet.skill.steps[index]
+	local targets: { number } = {}
+	emit(events, { kind = "PetStep", pet = pet.petId, step = index, targets = targets })
+	if step.target ~= "Team" then
+		enemyStep(battle, pet, step, hit, events, targets)
+		return
+	end
+	local heroes = livingHeroes(battle)
+	local rule = pet.skill.revive
+	if revive and rule then
+		-- The fallen hero gets back up in their place, with HP for each hero standing and no energy,
+		-- and the heroes standing get the revive's heal and energy in place of this step's.
+		local share = math.min(rule.hpPerHero * #heroes, rule.hpCap)
+		revive.alive = true
+		revive.hp = math.max(1, math.min(math.round(revive.maxHp * share), revive.maxHp))
+		revive.x = revive.homeX
+		revive.action = "Home"
+		revive.target = nil
+		revive.stunTimer = 0
+		revive.cooldown = revive.attackInterval
+		table.insert(targets, revive.id)
+		emit(events, { kind = "Heal", id = revive.id, hp = revive.hp, revived = true, x = revive.x })
+		if revive.energy > 0 then
+			revive.energy = 0
+			emit(events, { kind = "Energy", id = revive.id, energy = 0 })
+		end
+		step = { target = "Team", heal = rule.heal, energy = rule.energy }
+	end
+	teamStep(pet, step, heroes, events, targets)
+end
+
+-- The pet fires its skill: each step lands now, or after its delay.
+local function firePetSkill(battle: Battle, pet: PetRun, events: { BattleEvent })
+	emit(events, { kind = "PetSkill", pet = pet.petId })
+	-- Phoenix's revive, once a wave: the hero who fell last, if a hero is down.
+	local fallen: Fighter? = nil
+	if pet.skill.revive and pet.revivedWave ~= battle.wave then
+		for _, fighter in battle.fighters do
+			if fighter.side == "Hero" and not fighter.alive and (fallen == nil or fighter.fellAt > fallen.fellAt) then
+				fallen = fighter
+			end
+		end
+		if fallen then
+			pet.revivedWave = battle.wave
+		end
+	end
+	local hit: { [Fighter]: boolean } = {}
+	for index, step in pet.skill.steps do
+		local delay = step.delay or 0
+		if delay > 0 then
+			table.insert(pet.pending, { index = index, timer = delay, hit = hit })
+		else
+			runPetStep(battle, pet, index, hit, events, if index == 1 then fallen else nil)
+		end
+	end
+end
+
+-- Whether the pet's skill has something to do: one that starts on enemies needs an enemy it can
+-- reach. One for the team always has.
+local function petHasWork(battle: Battle, pet: PetRun): boolean
+	local first = pet.skill.steps[1]
+	if first == nil then
+		return false
+	elseif first.target == "Team" then
+		return #livingHeroes(battle) > 0
+	end
+	return #petCandidates(battle, first.target, {}) > 0
+end
+
+-- Rounding: a timer this close to 0 has run out.
+local TIMER_DONE = 1e-9
+
+-- The pet's skill timer. It runs only while enemies are on the screen and no ultimate is playing,
+-- and carries over from wave to wave. A ready skill waits until it has something to do.
+local function tickPetTimer(battle: Battle, dt: number, events: { BattleEvent })
+	local pet = battle.pet
+	if pet == nil or battle.cutIn ~= nil or battle.ultimateGap > 0 or #enemiesOnScreen(battle) == 0 then
+		return
+	end
+	pet.timer = math.max(0, pet.timer - dt)
+	if pet.timer <= TIMER_DONE and petHasWork(battle, pet) then
+		firePetSkill(battle, pet, events)
+		pet.timer = pet.skill.cooldown
+	end
+end
+
+-- The steps of the pet's skill that land later. They run before the statuses count down, so a step
+-- that takes over from an effect ending in the same tick (Grand Protector's) keeps it going.
+local function tickPetSteps(battle: Battle, dt: number, events: { BattleEvent })
+	local pet = battle.pet
+	if pet == nil or #pet.pending == 0 then
+		return
+	end
+	local due = {}
+	local waiting = {}
+	for _, pending in pet.pending do
+		pending.timer -= dt
+		table.insert(if pending.timer <= TIMER_DONE then due else waiting, pending)
+	end
+	pet.pending = waiting
+	for _, pending in due do
+		runPetStep(battle, pet, pending.index, pending.hit, events, nil)
+	end
+end
+
+-- Tells the screen about the pet's timer (PetTimer) when its whole seconds left change or it stops
+-- or starts counting down (the same rule as tickPetTimer: enemies on the screen and no ultimate
+-- playing). The screen counts down between reports by itself.
+local function reportPetTimer(battle: Battle, events: { BattleEvent })
+	local pet = battle.pet
+	if pet == nil then
+		return
+	end
+	local running = battle.phase == "Fighting" and battle.cutIn == nil and battle.ultimateGap <= 0
+	if running then
+		running = false
+		for _, fighter in battle.fighters do
+			if fighter.side == "Enemy" and fighter.alive and fighter.x <= BattleConfig.ARENA_WIDTH then
+				running = true
+				break
+			end
+		end
+	end
+	local seconds = math.ceil(pet.timer - TIMER_DONE)
+	if seconds ~= pet.shownSeconds or running ~= pet.shownRunning then
+		pet.shownSeconds = seconds
+		pet.shownRunning = running
+		emit(events, { kind = "PetTimer", timer = pet.timer, running = running })
+	end
+end
+
 local function clearWave(battle: Battle, events: { BattleEvent })
 	battle.phase = "WaveBreak"
 	battle.phaseTimer = BattleConfig.WAVE_BREAK
@@ -931,7 +1553,15 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 			table.insert(fighters, info(fighter))
 		end
 	end
-	return { wave = battle.wave, fighters = fighters }
+	local pet = battle.pet
+	return {
+		wave = battle.wave,
+		fighters = fighters,
+		origins = battle.origins,
+		pet = if pet
+			then { petId = pet.petId, quality = pet.quality, cooldown = pet.skill.cooldown, timer = pet.timer }
+			else nil,
+	}
 end
 
 local function restart(battle: Battle, wave: number, events: { BattleEvent })
@@ -943,17 +1573,28 @@ local function restart(battle: Battle, wave: number, events: { BattleEvent })
 	battle.boostTimer = 0
 	battle.dodgeTimer = 0
 	battle.hasteTimer = 0
+	-- Like a new battle, the pet starts on a full cooldown with no effects going.
+	battle.pet = if battle.petChoice then newPetRun(battle.petChoice) else nil
 	spawnTeam(battle)
 	battle.wave = wave
 	emit(events, { kind = "Reset", snapshot = BattleSim.snapshot(battle) })
 	startWave(battle, wave, events)
 end
 
--- A new battle for this team (slot 1 first), already on `firstWave` (1 if not given).
-function BattleSim.new(team: { TeamMember }, rng: Random, firstWave: number?): Battle
+-- A new battle for this team (slot 1 first), already on `firstWave` (1 if not given). `origins`
+-- says whether origins count in it (see Origins); they don't in Infinite. `pet` is the equipped pet,
+-- if there is one.
+function BattleSim.new(
+	team: { TeamMember },
+	rng: Random,
+	firstWave: number?,
+	origins: boolean?,
+	pet: BattlePet?
+): Battle
 	local battle: Battle = {
 		team = team,
 		rng = rng,
+		origins = origins == true,
 		wave = 0,
 		phase = "Fighting",
 		phaseTimer = 0,
@@ -971,6 +1612,9 @@ function BattleSim.new(team: { TeamMember }, rng: Random, firstWave: number?): B
 		dodgeChance = 0,
 		hasteTimer = 0,
 		hasteRate = 1,
+		petChoice = pet,
+		pet = if pet then newPetRun(pet) else nil,
+		falls = 0,
 	}
 	spawnTeam(battle)
 	startWave(battle, firstWave or 1, {})
@@ -990,15 +1634,24 @@ local function sameTeam(a: { TeamMember }, b: { TeamMember }): boolean
 	return true
 end
 
--- The player changed the team, or levelled up its heroes: the wave being fought starts over with
--- the new team (during the break after a cleared wave, the next wave; after a defeat, the
--- checkpoint, as it would anyway). Returns what happened: nothing if the team is the same.
-function BattleSim.changeTeam(battle: Battle, team: { TeamMember }): { BattleEvent }
+local function samePet(a: BattlePet?, b: BattlePet?): boolean
+	if a == nil or b == nil then
+		return a == b
+	end
+	return a.petId == b.petId and a.quality == b.quality
+end
+
+-- The player changed the team or the equipped pet, or levelled up its heroes: the wave being fought
+-- starts over with the new team (during the break after a cleared wave, the next wave; after a
+-- defeat, the checkpoint, as it would anyway). Returns what happened: nothing if the team and the
+-- pet are the same.
+function BattleSim.changeTeam(battle: Battle, team: { TeamMember }, pet: BattlePet?): { BattleEvent }
 	local events: { BattleEvent } = {}
-	if sameTeam(battle.team, team) then
+	if sameTeam(battle.team, team) and samePet(battle.petChoice, pet) then
 		return events
 	end
 	battle.team = team
+	battle.petChoice = pet
 	local wave = if battle.phase == "WaveBreak"
 		then battle.wave + 1
 		elseif battle.phase == "Defeated" then Waves.checkpointFor(battle.wave)
@@ -1075,9 +1728,11 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 				useUltimate(battle, cutIn.hero, events)
 			end
 		else
+			tickPetSteps(battle, dt, events)
 			tickStatuses(battle, dt, events)
 			startReadyUltimate(battle, events)
 			if battle.cutIn == nil then
+				tickPetTimer(battle, dt, events)
 				for _, fighter in battle.fighters do
 					if fighter.alive then
 						act(battle, fighter, dt, events, moved)
@@ -1093,6 +1748,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			emit(events, { kind = "Defeat", wave = battle.wave, restartWave = Waves.checkpointFor(battle.wave) })
 		end
 	elseif battle.phase == "WaveBreak" then
+		tickPetSteps(battle, dt, events)
 		tickStatuses(battle, dt, events)
 		-- Heroes that were out attacking dash back to their places while the next wave gets ready.
 		for _, fighter in battle.fighters do
@@ -1119,6 +1775,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			emit(events, moveEvent(fighter))
 		end
 	end
+	reportPetTimer(battle, events)
 	return events
 end
 

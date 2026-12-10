@@ -59,10 +59,12 @@ function SummonOdds.heroOdds(): { [string]: number }
 	return odds
 end
 
--- The best rarity that has heroes: what the pity counter gives.
-function SummonOdds.bestRarity(): string?
+-- What the pity counter gives: SummonConfig.PITY_RARITY, or the best rarity below it that has
+-- heroes if it has none.
+function SummonOdds.pityRarity(): string?
 	local byRarity = SummonOdds.heroesByRarity()
-	for index = #SummonConfig.RARITY_ORDER, 1, -1 do
+	local top = table.find(SummonConfig.RARITY_ORDER, SummonConfig.PITY_RARITY) or #SummonConfig.RARITY_ORDER
+	for index = top, 1, -1 do
 		local rarity = SummonConfig.RARITY_ORDER[index]
 		if #byRarity[rarity] > 0 then
 			return rarity

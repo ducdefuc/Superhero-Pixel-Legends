@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 
 local BattleService = require(script.Battle.BattleService)
+local PetService = require(script.Pets.PetService)
 local PlayerDataService = require(script.PlayerData.PlayerDataService)
 local SummonService = require(script.Summon.SummonService)
 
@@ -14,5 +15,6 @@ local SummonService = require(script.Summon.SummonService)
 PlayerDataService.start()
 BattleService.start()
 SummonService.start()
+PetService.start()
 
 print(`[{GameConfig.GAME_NAME}] server started`)

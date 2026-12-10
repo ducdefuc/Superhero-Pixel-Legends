@@ -1,0 +1,82 @@
+--!strict
+-- Takes pet requests from the Pets menu (Pets remote): "Hatch" with 1 or PetConfig.HATCH_MANY,
+-- "Equip" with a pet's id, and "Sell" with a list of pets' ids. The server does it (Hatching),
+-- tells the screen the new numbers (PlayerDataService), then answers: "Hatched" with the results
+-- for the reveal, "Equipped" with the id, or "Sold" with the gems. A request that can't be done
+-- gets "Refused", so the menu can be used again. A newly equipped pet (by Equip, or the first pet
+-- hatched) joins the battle: the wave being fought starts over with it (BattleService.refresh).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
+local BattleService = require(script.Parent.Parent.Battle.BattleService)
+local Hatching = require(script.Parent.Hatching)
+local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+
+local PetService = {}
+
+local function isId(value: unknown): boolean
+	return typeof(value) == "number" and value == value and value >= 1 and value % 1 == 0
+end
+
+-- The pet ids a client sent to sell, if that's what they are: a list of whole numbers, no longer
+-- than storage. Whether the player can sell them is up to Hatching.sell.
+local function readIds(value: unknown): { number }?
+	if typeof(value) ~= "table" then
+		return nil
+	end
+	local list = value :: { [unknown]: unknown }
+	local ids: { number } = {}
+	for index = 1, PetConfig.STORAGE + 1 do
+		local id = list[index]
+		if id == nil then
+			break
+		elseif not isId(id) then
+			return nil
+		end
+		table.insert(ids, id :: number)
+	end
+	return if #ids > 0 and #ids <= PetConfig.STORAGE then ids else nil
+end
+
+function PetService.start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local remote = remotes:WaitForChild("Pets") :: RemoteEvent
+	local rng = Random.new()
+
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+		local data = PlayerDataService.get(player)
+		if data == nil then
+			return
+		end
+		if action == "Hatch" and (value == 1 or value == PetConfig.HATCH_MANY) then
+			local results = Hatching.hatch(data, value :: number, rng)
+			if results then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "Hatched", results)
+				if results[1].equipped then
+					BattleService.refresh(player)
+				end
+				return
+			end
+		elseif action == "Equip" and isId(value) then
+			if Hatching.equip(data, value :: number) then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "Equipped", value)
+				BattleService.refresh(player)
+				return
+			end
+		elseif action == "Sell" then
+			local ids = readIds(value)
+			local gems = if ids then Hatching.sell(data, ids) else nil
+			if gems then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "Sold", gems)
+				return
+			end
+		end
+		remote:FireClient(player, "Refused")
+	end)
+end
+
+return PetService

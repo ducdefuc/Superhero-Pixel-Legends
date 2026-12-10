@@ -1,7 +1,7 @@
 --!strict
 -- Changes to a save's progress, worked out on plain data (no Roblox instances), so they can be
 -- tested on their own: what a cleared wave gives, levelling up (the player and their heroes), the
--- team. Summons are in Summon/Summoning.
+-- team. Summons are in Summon/Summoning, and hatching pets in Pets/Hatching.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,6 +9,8 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
+local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
@@ -37,6 +39,11 @@ function Progress.template(): SaveData
 		starterGiven = false,
 		pity = 0,
 		summonLog = {},
+		eggs = 0,
+		pets = {},
+		equippedPet = 0,
+		nextPetId = 1,
+		petLog = {},
 	}
 end
 
@@ -49,11 +56,22 @@ function Progress.normalize(data: SaveData)
 		loose.grade = if typeof(loose.grade) == "number" then loose.grade else 0
 		loose.level = if typeof(loose.level) == "number" then math.clamp(loose.level, 1, HeroStats.MAX_LEVEL) else 1
 	end
+	-- The equipped pet has to be one the player owns.
+	local equipped = false
+	for _, pet in data.pets do
+		equipped = equipped or pet.id == data.equippedPet
+		-- New pets never get an id that's already taken.
+		data.nextPetId = math.max(data.nextPetId, pet.id + 1)
+	end
+	if not equipped then
+		data.equippedPet = 0
+	end
 end
 
 -- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
 -- it doesn't own yet, at level 1 and +0, and the free recruits are skipped. A save with no team
--- gets the best team it can field, as the free recruits would give it.
+-- gets the best team it can field, as the free recruits would give it. It also gets every pet it
+-- doesn't have, at grade S (quality 1), and PetConfig.TEST_SAVE_EGGS eggs if it has none.
 function Progress.giveAllHeroes(data: SaveData)
 	for heroId in HeroDefinitions do
 		if data.heroes[heroId] == nil then
@@ -63,6 +81,24 @@ function Progress.giveAllHeroes(data: SaveData)
 	data.starterGiven = true
 	if #data.team == 0 then
 		data.team = Progress.bestTeam(data)
+	end
+	local owned: { [string]: boolean } = {}
+	for _, pet in data.pets do
+		owned[pet.petId] = true
+	end
+	local petIds: { string } = {}
+	for petId in PetDefinitions do
+		if not owned[petId] then
+			table.insert(petIds, petId)
+		end
+	end
+	table.sort(petIds)
+	for _, petId in petIds do
+		table.insert(data.pets, { id = data.nextPetId, petId = petId, quality = 1 })
+		data.nextPetId += 1
+	end
+	if data.eggs == 0 then
+		data.eggs = PetConfig.TEST_SAVE_EGGS
 	end
 end
 
@@ -81,16 +117,21 @@ end
 -- Gives what clearing `wave` is worth, and moves the best wave and the checkpoint on.
 function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	local boss = Waves.isBossWave(wave)
-	local milestone = if wave > data.bestWave then PlayerDataConfig.MILESTONE_GEMS[wave] or 0 else 0
+	local firstTime = wave > data.bestWave
+	local milestone = if firstTime then PlayerDataConfig.MILESTONE_GEMS[wave] or 0 else 0
+	local milestoneEggs = if firstTime then PetConfig.MILESTONE_EGGS[wave] or 0 else 0
 	local rewards: WaveRewards = {
 		gems = (if boss then PlayerDataConfig.BOSS_GEMS else PlayerDataConfig.WAVE_GEMS) + milestone,
 		xp = PlayerDataConfig.XP_PER_WAVE_NUMBER * wave,
 		smallScrolls = PlayerDataConfig.WAVE_SMALL_SCROLLS,
 		mediumScrolls = if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0,
 		milestoneGems = milestone,
+		eggs = (if boss then PetConfig.BOSS_EGGS else 0) + milestoneEggs,
+		milestoneEggs = milestoneEggs,
 		levelsGained = 0,
 	}
 	data.gems += rewards.gems
+	data.eggs += rewards.eggs
 	data.scrolls.small += rewards.smallScrolls
 	data.scrolls.medium += rewards.mediumScrolls
 	rewards.levelsGained = Progress.addXp(data, rewards.xp)
@@ -208,6 +249,19 @@ function Progress.battleTeam(data: SaveData): { TeamMember }
 	return team
 end
 
+-- The equipped pet, for the battle (BattleSim), or nil when none is.
+function Progress.battlePet(data: SaveData): BattleTypes.BattlePet?
+	if data.equippedPet == 0 then
+		return nil
+	end
+	for _, pet in data.pets do
+		if pet.id == data.equippedPet and PetDefinitions[pet.petId] then
+			return { petId = pet.petId, quality = pet.quality }
+		end
+	end
+	return nil
+end
+
 function Progress.view(data: SaveData): PlayerView
 	return {
 		gems = data.gems,
@@ -220,6 +274,9 @@ function Progress.view(data: SaveData): PlayerView
 		team = table.clone(data.team),
 		pity = data.pity,
 		freeRecruits = not data.starterGiven,
+		eggs = data.eggs,
+		pets = table.clone(data.pets),
+		equippedPet = data.equippedPet,
 	}
 end
 
