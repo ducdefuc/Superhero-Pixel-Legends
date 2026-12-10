@@ -1,0 +1,22 @@
+--!strict
+-- Who may use admin mode (AdminService) and what its throwaway save gets. Kept on the server: the
+-- client is only told whether its player may use it.
+
+local AdminConfig = {
+	-- Roblox user ids that get the ADMIN button in the live game (owner, 2026-12-10). In Studio
+	-- every player gets it, as Studio's playtests are only the developers'.
+	USER_IDS = {
+		[1357751905] = true,
+	} :: { [number]: boolean },
+
+	-- What admin mode's save holds, and what MAX ALL fills it back up to: enough to summon, hatch
+	-- and level as much as a test needs.
+	GEMS = 10000000,
+	EGGS = 10000,
+	SCROLLS = { small = 10000, medium = 10000, large = 10000 },
+
+	-- The highest wave the wave jump goes to.
+	MAX_WAVE = 9999,
+}
+
+return AdminConfig

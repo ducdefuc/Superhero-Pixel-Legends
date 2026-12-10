@@ -1,0 +1,127 @@
+--!strict
+-- Gear, worked out on plain save data (no Roblox instances) so it can be tested on its own: adding
+-- a piece to the bag, putting it on a hero and taking it off, selling pieces, and the gear log.
+-- Nothing drops gear yet: story mode will (owner, 2026-12-10), with `give` and `rollQuality`.
+-- Until then only Studio's test save has any (PlayerData/Progress.giveAllHeroes).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+
+type SaveData = PlayerDataTypes.SaveData
+type GearSave = GearTypes.GearSave
+
+local Armory = {}
+
+local function find(data: SaveData, id: number): (GearSave?, number?)
+	for index, piece in data.gear do
+		if piece.id == id then
+			return piece, index
+		end
+	end
+	return nil, nil
+end
+
+local function log(data: SaveData, kind: string, pieces: { GearSave }, gems: number)
+	local gearIds = {}
+	local grades = {}
+	for _, piece in pieces do
+		table.insert(gearIds, piece.gearId)
+		table.insert(grades, GearStats.grade(piece.quality))
+	end
+	table.insert(data.gearLog, { time = os.time(), kind = kind, gear = gearIds, grades = grades, gems = gems })
+	while #data.gearLog > GearConfig.LOG_LENGTH do
+		table.remove(data.gearLog, 1)
+	end
+end
+
+-- A new piece's quality: perfect (1, grade X) one time in 1 / GearConfig.PERFECT_CHANCE, otherwise
+-- anything from 0 to 1, each equally likely.
+function Armory.rollQuality(rng: Random): number
+	if rng:NextNumber() < GearConfig.PERFECT_CHANCE then
+		return 1
+	end
+	return rng:NextNumber()
+end
+
+-- Puts a new piece in the bag. Returns it, or nil (and nothing changes) if the piece isn't in the
+-- game or the bag is full.
+function Armory.give(data: SaveData, gearId: string, quality: number): GearSave?
+	if GearDefinitions[gearId] == nil or #data.gear >= GearConfig.BAG then
+		return nil
+	end
+	local piece: GearSave = { id = data.nextGearId, gearId = gearId, quality = math.clamp(quality, 0, 1), hero = "" }
+	data.nextGearId += 1
+	table.insert(data.gear, piece)
+	log(data, "Gain", { piece }, 0)
+	return piece
+end
+
+-- Puts the piece with this id on `heroId`. Whatever the hero wore in that slot goes back to the
+-- bag, and a piece another hero wore comes off them. False, and nothing changes, if the player
+-- doesn't own the piece or the hero, or the hero already wears it.
+function Armory.equip(data: SaveData, id: number, heroId: string): boolean
+	local piece = find(data, id)
+	local definition = if piece then GearDefinitions[piece.gearId] else nil
+	if piece == nil or definition == nil or piece.hero == heroId then
+		return false
+	end
+	if HeroDefinitions[heroId] == nil or data.heroes[heroId] == nil then
+		return false
+	end
+	for _, other in data.gear do
+		local otherDefinition = GearDefinitions[other.gearId]
+		if other.hero == heroId and otherDefinition and otherDefinition.slot == definition.slot then
+			other.hero = ""
+		end
+	end
+	piece.hero = heroId
+	return true
+end
+
+-- Takes the piece with this id off its hero, back to the bag. False if no hero wears it.
+function Armory.unequip(data: SaveData, id: number): boolean
+	local piece = find(data, id)
+	if piece == nil or piece.hero == "" then
+		return false
+	end
+	piece.hero = ""
+	return true
+end
+
+-- Sells the pieces with these ids for gems (GearConfig.SELL_GEMS, by rarity). Returns the gems.
+-- Nil, and nothing is sold, if any id isn't an owned piece, is listed twice or is worn by a hero.
+function Armory.sell(data: SaveData, ids: { number }): number?
+	if #ids == 0 or #ids > GearConfig.BAG then
+		return nil
+	end
+	local seen: { [number]: boolean } = {}
+	local selling: { GearSave } = {}
+	local gems = 0
+	for _, id in ids do
+		local piece = find(data, id)
+		if piece == nil or seen[id] or piece.hero ~= "" then
+			return nil
+		end
+		seen[id] = true
+		table.insert(selling, piece)
+		local definition = GearDefinitions[piece.gearId]
+		gems += if definition then GearConfig.SELL_GEMS[definition.rarity] or 0 else 0
+	end
+	for _, piece in selling do
+		local _, index = find(data, piece.id)
+		if index then
+			table.remove(data.gear, index)
+		end
+	end
+	data.gems += gems
+	log(data, "Sell", selling, gems)
+	return gems
+end
+
+return Armory

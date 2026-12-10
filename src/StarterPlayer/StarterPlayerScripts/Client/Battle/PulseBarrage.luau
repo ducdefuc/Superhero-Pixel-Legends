@@ -1,6 +1,6 @@
 --!strict
--- Metal Hero's Pulse Barrage: his jets lift him off the ground (his ultimate pose), thrust rings
--- dropping away under him. Light gathers in his chest, then a blue beam shoots from it into the
+-- Metal Hero's Pulse Barrage: his jets lift him off the ground (his ultimate pose), jet blasts
+-- flaring away under his boots. Light gathers in his chest, then a blue beam shoots from it into the
 -- toughest enemy and pulses: each pulse swells the beam and blasts the enemy (each a hit). The beam
 -- closes and he sets down again. Pieces: beam, core, muzzle, blast, thrust, spark, streaks.
 
@@ -20,8 +20,9 @@ local OPEN_TIME = 0.06
 local PULSE_SWELL = 1.9
 local PULSE_TIME = 0.16
 local LAND_TIME = 0.25
--- The glow at his chest in his ultimate pose, in his heights from his feet.
-local CHEST = Vector2.new(0.31, 0.6)
+-- The glow at his chest in his ultimate pose, in his heights from his feet (measured on the sheet
+-- that replaced the first one on 2026-12-10, where he stands with his arms spread).
+local CHEST = Vector2.new(-0.04, 0.53)
 
 local PulseBarrage = {}
 

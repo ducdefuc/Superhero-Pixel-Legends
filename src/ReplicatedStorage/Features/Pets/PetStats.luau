@@ -4,20 +4,22 @@
 --
 -- A pet hatches with a quality from 0 to 1 (PetConfig.GRADES). Its strength goes from
 -- PetConfig.WORST_STRENGTH at quality 0 to 1 at quality 1, and scales what its passive and skill
--- give: damage, stuns, heals, energy, shields, dodge, the damage cut and the speed-up. How long its
--- effects last, how many hits, the cap on a shield and the cooldown stay as they are (docs/PETS.md,
--- "Proposals").
+-- give: damage, stuns, heals, energy, shields, dodge, the damage cut, the speed-up and the strength
+-- of its status effects. How long its effects last, how many hits, the cap on a shield and the
+-- cooldown stay as they are (docs/PETS.md, "Proposals").
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 
 type Grade = PetConfig.Grade
 type Passive = PetDefinitions.Passive
 type Revive = PetDefinitions.Revive
 type Skill = PetDefinitions.Skill
 type SkillStep = PetDefinitions.SkillStep
+type PetStatus = PetDefinitions.PetStatus
 
 local PetStats = {}
 
@@ -52,6 +54,23 @@ function PetStats.passive(petId: string, quality: number): Passive
 		maxHp = scale(passive.maxHp, strength),
 		damageReduction = scale(passive.damageReduction, strength),
 		energyGain = scale(passive.energyGain, strength),
+		critDamage = scale(passive.critDamage, strength),
+		special = scale(passive.special, strength),
+		lifesteal = scale(passive.lifesteal, strength),
+		dodge = scale(passive.dodge, strength),
+	}
+end
+
+-- The step's status effect with its usual seconds and strength filled in, the strength scaled.
+local function scaleStatus(status: PetStatus?, strength: number): PetStatus?
+	if status == nil then
+		return nil
+	end
+	local definition = StatusEffects.DEFINITIONS[status.effect]
+	return {
+		effect = status.effect,
+		seconds = status.seconds or definition.seconds,
+		strength = (status.strength or definition.strength) * strength,
 	}
 end
 
@@ -73,6 +92,7 @@ local function scaleStep(step: SkillStep, strength: number): SkillStep
 		-- The speed-up scales the same way: 1.39x at half strength is 1.195x.
 		haste = if step.haste then 1 + (step.haste - 1) * strength else nil,
 		seconds = step.seconds,
+		status = scaleStatus(step.status, strength),
 	}
 end
 
@@ -118,6 +138,8 @@ local PERCENT_FIELDS = {
 	dodge = true,
 	hpPerHero = true,
 	hpCap = true,
+	-- A status effect's.
+	strength = true,
 }
 
 -- How one of a skill's numbers reads in its text.
@@ -133,13 +155,17 @@ local function formatField(field: string, value: number): string
 	return number(value, 2)
 end
 
--- Fills each {step.field} in a skill's text with its number. A token that doesn't name a number is
--- left as it is, braces and all, so a mistake shows.
+-- Fills each {step.field} (or {step.status.field}) in a skill's text with its number. A token that
+-- doesn't name a number is left as it is, braces and all, so a mistake shows.
 local function fillText(skill: Skill): string
 	return (
-		string.gsub(skill.text, "{(%w+)%.(%w+)}", function(source: string, field: string): string?
-			local values: any = if source == "revive" then skill.revive else skill.steps[tonumber(source) or 0]
-			local value = if values then values[field] else nil
+		string.gsub(skill.text, "{(%w+)%.([%w%.]+)}", function(source: string, path: string): string?
+			local value: any = if source == "revive" then skill.revive else skill.steps[tonumber(source) or 0]
+			local field = path
+			for part in string.gmatch(path, "[^%.]+") do
+				value = if typeof(value) == "table" then value[part] else nil
+				field = part
+			end
 			if typeof(value) ~= "number" then
 				return nil
 			end
@@ -169,6 +195,10 @@ function PetStats.describePassive(petId: string, quality: number): string
 	add(passive.maxHp, "+", "max HP")
 	add(passive.damageReduction, "-", "damage taken")
 	add(passive.energyGain, "+", "energy gain")
+	add(passive.critDamage, "+", "crit damage")
+	add(passive.special, "+", "special")
+	add(passive.lifesteal, "+", "lifesteal")
+	add(passive.dodge, "+", "dodge")
 	return table.concat(parts, ", ")
 end
 

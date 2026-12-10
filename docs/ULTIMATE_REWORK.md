@@ -214,7 +214,9 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
 
 ## Step by step
 
-1. **Read what's there now:** the hero's entry in `HeroDefinitions.luau` (class, ultimate, numbers),
+1. **Read what's there now:** the hero's entry in `HeroDefinitions.luau` (class, ultimate, numbers,
+   and its `statuses` and `hold`: keep them unless the owner says otherwise, see
+   `docs/STATUS_EFFECTS_REVIEW.md`),
    his block in `tools/sprites/heroes.json`, his current scene module if he has one, and his sheet
    in `src/assets/<Tanks|Fighters|Range|Support>/<snake_name>.png`. Look at the sheet image itself.
 2. **Number the sheet's parts:**
@@ -330,7 +332,16 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
     order, so a hero further back may never fire.
   - Fire a hero with `FireServer("Ultimate", <fighter id>)`.
   - Log the `Ultimate`, `Hit`, `Stun`, `Heal`, `TeamShield`, `TeamBoost`, `TeamDodge`, `TeamHaste`,
-    `Miss` and `Barrier` events to check the rule.
+    `Miss`, `Barrier` and `Status` events to check the rule. A `Status` event turns a status
+    effect's icon on or off (see "Status effects: the shared system" in `docs/PLAN.md`).
+  - To give a fighter a status effect by hand, use `ServerStorage.BattleTest` from the Server
+    datamodel (Studio only): `Invoke("Status", player, fighterId, effect, seconds?, strength?)`.
+  - Admin mode's tools work from the Client datamodel too, on the `Admin` remote (see "Admin mode,
+    for testing" in `docs/PLAN.md`): `FireServer("SetMode", true)` first, then for example
+    `("Wave", 50)`, `("Boss")`, `("Energy")`, `("ClearWave")`, `("Unkillable", true)` or
+    `("Status", "Burn", "Enemies")`.
+  - `user_mouse_input` takes its x and y below Roblox's top bar: take 58 off the y of a screenshot
+    (the `GuiService:GetGuiInset()` height) to click what the screenshot shows there.
 - **Wait for the enemies.** Line ultimates only reach enemies that have walked to their place
   (`BattleConfig.ENEMY_LINE_FRONT_X` 62, back 90, 8 apart). Fired right after `WaveStart`, they hit
   just the first one.

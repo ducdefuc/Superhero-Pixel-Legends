@@ -1,0 +1,66 @@
+--!strict
+-- Gear (the owner's items: weapons, armor and accessories) as the save keeps it and the server
+-- sends it, and what a hero's gear adds up to. The pieces themselves are in GearDefinitions.
+
+-- The three slots a hero wears gear in. (The hero details' fourth slot, EMBLEM, is for crests,
+-- a later update.)
+export type Slot = "Weapon" | "Armor" | "Accessory"
+
+-- The stats gear raises. All are shares (0.1 is +10%) except `critChance`, in points of crit
+-- chance (0.01 takes 15% to 16%). `damageReduction` cuts the damage the hero takes.
+-- `critDamage` adds to how hard crits hit (0.1 = +10%), `special` to the damage ultimates do,
+-- `lifesteal` heals the hero by that share of the damage it deals, and `dodge` is a chance that an
+-- enemy's attack misses it.
+export type Stat =
+	"attack"
+	| "maxHp"
+	| "attackSpeed"
+	| "critChance"
+	| "critDamage"
+	| "energyGain"
+	| "special"
+	| "lifesteal"
+	| "damageReduction"
+	| "dodge"
+
+-- What all of a hero's gear adds up to (GearStats.bonus). Zero for a stat no piece raises.
+export type Bonus = {
+	attack: number,
+	maxHp: number,
+	attackSpeed: number,
+	critChance: number,
+	energyGain: number,
+	damageReduction: number,
+	critDamage: number,
+	special: number,
+	lifesteal: number,
+	dodge: number,
+}
+
+-- One owned piece. Every piece is its own, so two copies of a piece can have different grades.
+export type GearSave = {
+	-- The piece's number in this save, never reused: equipping and selling go by it.
+	id: number,
+	-- Which piece it is: its id in GearDefinitions.
+	gearId: string,
+	-- 0 to 1, rolled when it dropped: its grade and strength (GearStats). 1 is a perfect roll (X).
+	quality: number,
+	-- The hero wearing it (a hero id), or "" while it's in the bag.
+	hero: string,
+}
+
+-- One gain or sale in the save's gear log, so a support question ("my sword is gone") can be
+-- checked.
+export type GearLogEntry = {
+	-- os.time() when it happened.
+	time: number,
+	-- "Gain" or "Sell".
+	kind: string,
+	-- The pieces' ids in GearDefinitions, and their grades in the same order.
+	gear: { string },
+	grades: { string },
+	-- Gems a sale gave (0 for a gain).
+	gems: number,
+}
+
+return {}

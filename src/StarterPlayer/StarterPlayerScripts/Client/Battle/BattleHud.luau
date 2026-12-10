@@ -3,7 +3,8 @@
 -- - Top-center: Wave Command Banner (WAVE n + telemetry strip with BEST, BOSS IN n, and Team Power)
 --   with tactile PAUSE / SPEED / AUTO arcade buttons underneath, and the crimson Boss HP bar below.
 -- - Left rail: PLAY (opens Mission Select menu), HEROES (opens Heroes Roster menu, with smart
---   level-up notification pip) and PETS (opens the Pets menu, with a pip while eggs wait).
+--   level-up notification pip) and PETS (opens the Pets menu, with a pip while eggs wait). Under
+--   them, a small ADMIN button for players admin mode allows (AdminService), hidden for everyone else.
 -- - Bottom row: Four floating rarity-framed Hero Cards with animated Hero-Color Ultimate Overcharge
 --   VFX (rotating energy border current, outer power halo, rising pixel sparks, diagonal card sheen,
 --   and tilted ULT! comic badge — no flat white box!) plus the animated Cosmic Portal SUMMON vault
@@ -15,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
@@ -60,6 +62,7 @@ export type Callbacks = {
 	onHeroes: () -> (),
 	onPets: () -> (),
 	onSummon: () -> (),
+	onAdmin: () -> (),
 }
 
 type Card = {
@@ -174,6 +177,8 @@ export type Hud = {
 	heroesTile: SuperheroTheme.SidebarTile,
 	-- PETS: opens the Pets menu, with a red dot while eggs wait to hatch.
 	petsTile: SuperheroTheme.SidebarTile,
+	-- ADMIN: opens the admin panel; only shown to players admin mode allows (showAdmin).
+	adminButton: SuperheroTheme.ArcadeButton,
 	-- Bottom floating cards + Summon vault
 	cards: { Card },
 	summonCard: SummonCard,
@@ -553,11 +558,11 @@ local function buildLeftRail(
 		zIndex = 4,
 	})
 
-	-- The plain egg (the one eggs drop as) is the tile's emblem.
+	-- Crisp 16-bit mystery paw-egg emblem on the PETS rail tile.
 	local petsTile = SuperheroTheme.sidebarTile({
 		name = "PetsTile",
 		text = "PETS",
-		icon = SpriteSheets.eggs.plain.image,
+		icon = UiIcons.Pets.EggIcon,
 		position = UDim2.fromOffset(layout.railX, railTileY(layout, 3)),
 		size = UDim2.fromOffset(layout.tileW, layout.tileH),
 		parent = hudLayer,
@@ -566,6 +571,37 @@ local function buildLeftRail(
 	})
 
 	return playTile, heroesTile, petsTile
+end
+
+-- The ADMIN button's place: under the PETS tile, as wide as it and ADMIN_BUTTON_SHARE as tall.
+local ADMIN_BUTTON_SHARE = 0.42
+-- Its colors while admin mode is off (gold while it's on).
+local ADMIN_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = COLORS.SlateLight,
+	mid = COLORS.Slate,
+	deep = COLORS.SlateDeep,
+	text = COLORS.GoldLight,
+	slice = UiIcons.Slices.Buttons.Slate,
+}
+
+local function placeAdminButton(button: SuperheroTheme.ArcadeButton, layout: BattleLayout.HudLayout)
+	button.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, 4))
+	button.root.Size = UDim2.fromOffset(layout.tileW, math.round(layout.tileH * ADMIN_BUTTON_SHARE))
+end
+
+local function buildAdminButton(hudLayer: Frame, layout: BattleLayout.HudLayout): SuperheroTheme.ArcadeButton
+	local button = SuperheroTheme.arcadeButton({
+		name = "AdminButton",
+		text = "ADMIN",
+		position = UDim2.fromOffset(0, 0),
+		size = UDim2.fromOffset(1, 1),
+		parent = hudLayer,
+		palette = ADMIN_PALETTE,
+		zIndex = 4,
+	})
+	button.root.Visible = false
+	placeAdminButton(button, layout)
+	return button
 end
 
 -- Fires a brief bright comic flash across a card when the player triggers its ultimate.
@@ -1296,6 +1332,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local controlStrip, pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer, initial)
 	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter = buildBossBar(layer, initial)
 	local playTile, heroesTile, petsTile = buildLeftRail(layer, initial)
+	local adminButton = buildAdminButton(layer, initial)
 	local summonCard = buildSummonCard(layer, initial)
 	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
 	local petTile = buildPetTile(layer, initial)
@@ -1323,6 +1360,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		playTile = playTile,
 		heroesTile = heroesTile,
 		petsTile = petsTile,
+		adminButton = adminButton,
 		cards = {},
 		summonCard = summonCard,
 		petTile = petTile,
@@ -1364,6 +1402,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		heroesTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
 		petsTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, 3))
 		petsTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+		placeAdminButton(adminButton, layout)
 		summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
 		summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
 		pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
@@ -1392,8 +1431,20 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	heroesTile.root.Activated:Connect(callbacks.onHeroes)
 	petsTile.root.Activated:Connect(callbacks.onPets)
 	summonCard.root.Activated:Connect(callbacks.onSummon)
+	adminButton.root.Activated:Connect(callbacks.onAdmin)
 
 	return hud
+end
+
+-- Shows or hides the ADMIN button (the server says whether this player may use admin mode).
+function BattleHud.showAdmin(hud: Hud, visible: boolean)
+	hud.adminButton.root.Visible = visible
+end
+
+-- Lights the ADMIN button gold while admin mode is on.
+function BattleHud.setAdminOn(hud: Hud, on: boolean)
+	hud.adminButton.setPalette(if on then PALETTES.Summon else ADMIN_PALETTE)
+	hud.adminButton.setText(if on then "ADMIN ON" else "ADMIN")
 end
 
 function BattleHud.setWave(hud: Hud, wave: number)
@@ -1599,7 +1650,8 @@ end
 
 function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	hud.bestLabel.Text = if view.bestWave > 0 then `BEST {view.bestWave}` else "BEST --"
-	hud.powerLabel.Text = SuperheroTheme.withCommas(HeroStats.teamPower(view.team, view.heroes))
+	hud.powerLabel.Text =
+		SuperheroTheme.withCommas(HeroStats.teamPower(view.team, view.heroes, GearStats.bonuses(view.gear)))
 
 	table.clear(hud.grades)
 	for heroId, save in view.heroes do

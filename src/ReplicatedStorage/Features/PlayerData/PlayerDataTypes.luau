@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 
@@ -51,6 +52,12 @@ export type SaveData = {
 	nextPetId: number,
 	-- The latest hatches and sales, oldest first (PetConfig.LOG_LENGTH).
 	petLog: { PetTypes.PetLogEntry },
+	-- Owned gear, worn or in the bag, in the order it came (at most GearConfig.BAG).
+	gear: { GearTypes.GearSave },
+	-- The id the next piece of gear gets.
+	nextGearId: number,
+	-- The latest gear gains and sales, oldest first (GearConfig.LOG_LENGTH).
+	gearLog: { GearTypes.GearLogEntry },
 }
 
 -- What one cleared wave gave.
@@ -85,6 +92,8 @@ export type PlayerView = {
 	pets: { PetTypes.PetSave },
 	-- The equipped pet's id, or 0 for none.
 	equippedPet: number,
+	-- Owned gear; each piece says which hero wears it ("" in the bag).
+	gear: { GearTypes.GearSave },
 }
 
 return {}

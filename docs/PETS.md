@@ -188,28 +188,28 @@ damage, shields, damage taken, dodge, haste, heals, revives and energy.
 | Pet | Rarity | Role | Passive (team) | Skill and word | What the skill does | Every |
 |---|---|---|---|---|---|---|
 | Pizza Dog | Rare | Support | +4% attack speed | Slice Service, ORDER UP! | Every hero heals 12% max HP and gets 7.5 energy | 15 s |
-| Ant Tony | Rare | Attack | +3% attack, +1 crit chance | Buzz Brigade, BZZZ-ZIP! | Three 0.5A stings on every enemy in reach | 15 s |
+| Ant Tony | Rare | Attack | +3% attack, +1 crit chance | Buzz Brigade, BZZZ-ZIP! | Three 0.4A stings on every enemy in reach, and Poison for 6 s | 15 s |
 | Lila | Rare | Support | +5% energy gain | Heart Sync, BEEP-BEAT! | Every hero heals 4% max HP and gets 22.5 energy | 15 s |
 | Toofs | Rare | Defense | +5% max HP | Spare Wheels, HUB-LOCK! | A shield of 10% max HP on every hero for 6 s | 15 s |
 | Ground | Rare | Attack | +5% attack | Feedback Bark, KRRR-EEP! | 0.5A and a 1.5 s stun on every enemy in reach | 15 s |
-| Morris | Epic | Attack | +4.8% attack speed, +1 crit chance | Quill Drop, FUFF-THUNK! | Three 1.95A quills on the back enemy in reach | 15 s |
-| Batty | Epic | Defense | -4.8% damage taken | Ghost Step, FOOOF! | The team dodges 26% of normal attacks for 6 s | 15 s |
+| Morris | Epic | Attack | +4.8% attack speed, +1 crit chance | Quill Drop, FUFF-THUNK! | Three 1.8A quills on the back enemy in reach, each with Bleed for 4 s | 15 s |
+| Batty | Epic | Defense | -4.8% damage taken | Ghost Step, FOOOF! | Blind 26% on every visible enemy for 6 s | 15 s |
 | Invincible Dog | Epic | Defense | +6% max HP, -1.2% damage taken | Hold the Line, STAY BACK! | The team takes 0.74x damage for 4 s | 10 s |
-| Toothlasher | Epic | Attack | +6% attack, +1 crit chance | Ram Check, KLOK! | 4.68A on the front enemy in reach | 12 s |
+| Toothlasher | Epic | Attack | +6% attack, +1 crit chance | Ram Check, KLOK! | 4.2A on the front enemy in reach, and Armor break 20% for 5 s | 12 s |
 | Toothhustler | Epic | Support | +4% energy gain, +3.2% attack speed | Rainbow Relay, GO-GO-GO! | The team attacks 1.39x as fast for 5 s | 15 s |
 | Jeffy | Legendary | Attack | +9% attack, +1.5 crit chance | Snack Attack, CHOMP-CHOMP! | A 5.1A bite on the enemy in reach with the least HP, then a 2.55A bite on the one with the least HP then | 15 s |
-| Alliloki | Legendary | Support | +9% energy gain, +2.4% attack speed | Look Over There, PSST! | Every hero gets 25.5 energy, and the team dodges 17% of normal attacks for 6 s (a decoy stands out front) | 15 s |
+| Alliloki | Legendary | Support | +9% energy gain, +2.4% attack speed | Look Over There, PSST! | Every hero gets 25.5 energy, and Blind 17% on every visible enemy for 6 s | 15 s |
 | Baby Trunk | Legendary | Defense | +12% max HP | Branch Brace, TWIG-LOCK! | A shield of 8.5% max HP on every hero, and the team takes 0.83x damage, for 6 s | 15 s |
-| Locked | Legendary | Attack | +8% attack, +3.2% attack speed | Bellows Breath, FUFF-FWOOSH! | Two breaths on every enemy in reach: 0.85A, then 1.7A | 15 s |
+| Locked | Legendary | Attack | +8% attack, +3.2% attack speed | Bellows Breath, FUFF-FWOOSH! | Two breaths on every enemy in reach: 0.75A, then 1.5A and Burn for 5 s | 15 s |
 | Locky | Legendary | Support | +12% energy gain | Pocket Outlet, PLUG IN! | Every hero gets 40.8 energy | 12 s |
 | Cosmoze | Legendary | Defense | +8% max HP, -2.4% damage taken | Orbit Reserve, PSI-CLICK! | A shield of 10% max HP on every hero for 6 s, and 7% of the team's max HP more, shared out to the most hurt first (at most 25% on one hero) | 15 s |
-| Geese | Mythic | Attack | +12% attack, +2 crit chance | Grab Bag, YOINK-SNAP! | 8.3A and a 0.6 s stun on the enemy in reach with the most HP | 15 s |
+| Geese | Mythic | Attack | +12% attack, +2 crit chance | Grab Bag, YOINK-SNAP! | 8.3A and Weaken 25% for 5 s on the enemy in reach with the most HP | 15 s |
 | Throggy | Mythic | Support | +13% energy gain, +2.4% attack speed | Hammer Battery, KA-CHARGE! | Every hero gets 12 energy, then 21 more, and the team attacks 1.33x as fast for 5 s | 15 s |
-| Fenris | Mythic | Attack | +14% attack, +1.6% attack speed | Two-Wolf Hunt, GRR-RAAH! | 4.95A on the front enemy in reach and 4.95A on the back one (one enemy alone takes both) | 15 s |
-| Hell Dino | Mythic | Attack | +16% attack | Furnace Roar, BRAAARR! | 2.64A on every visible enemy | 15 s |
+| Fenris | Mythic | Attack | +14% attack, +1.6% attack speed | Two-Wolf Hunt, GRR-RAAH! | 4.6A on the front enemy in reach and 4.6A on the back one (one enemy alone takes both), each with Bleed for 4 s | 15 s |
+| Hell Dino | Mythic | Attack | +16% attack | Furnace Roar, BRAAARR! | 2.4A on every visible enemy, and Burn for 5 s | 15 s |
 | Behemoth | Mythic | Defense | +10% max HP, -3.6% damage taken | Spare Plating, KLIK-KLANK! | A plate of 11% max HP on every hero for 6 s, and a second one 3 s later, each lasting 6 s | 15 s |
 | Grand Protector | Secret | Defense | +12% max HP, -4.8% damage taken | Breakwater, HUSH-WHOOM! | The team takes 0.52x damage for 3 s, then 0.7x for 6 s | 15 s |
-| Fon Fong Fan | Secret | Attack | +16% attack, +3.2% attack speed | Jade Lattice, KRAK-SPLIT! | 8.1A on the enemy in reach with the most HP, then 2.7A on every enemy in reach | 20 s |
+| Fon Fong Fan | Secret | Attack | +16% attack, +3.2% attack speed | Jade Lattice, KRAK-SPLIT! | 7.5A and Armor break 20% for 5 s on the enemy in reach with the most HP, then 2.7A on every enemy in reach | 20 s |
 | Allyoth | Divine | Attack | +20% attack, +2.5 crit chance | Stormmouth, GULP-BOOM! | 2.4A on every visible enemy, then a 5.85A gulp on the one it hit with the least HP left | 15 s |
 | Phoenix | Divine | Support | +20% energy gain, +4% attack speed | Second Sunrise, RISE UP! | Every hero heals 26.4% max HP and gets 49.5 energy. If a hero is down (once a wave): the fallen hero comes back with 8.8% max HP per hero still standing (up to 26.4%), and the others heal 17.6% and get 33 energy | 15 s |
 

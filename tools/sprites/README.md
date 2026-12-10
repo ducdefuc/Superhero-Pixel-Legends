@@ -146,6 +146,18 @@ height), and the `plain` egg from its own file. They end up in `SpriteSheets.egg
 is a stand-in that `python tools/sprites/plain_egg.py` draws; a drawing saved over
 `src/assets/Pets/egg_plain.png` replaces it.
 
+## Gear
+
+The item sheets are in `src/assets/Items`, one per act (Act 8's file is `Act_8.items.png`). Each is
+a 3x3 grid of pieces, row by row. `gear` in `heroes.json` lists each act's `source` and its nine
+`items`, in the sheet's order, by their ids in
+`src/ReplicatedStorage/Features/Gear/GearDefinitions.luau`. The cut makes one atlas per act
+(`Gear1.png` ... `Gear9.png`), each piece centered in its own `cell`-pixel square (shrunk to fit
+inside `padding`, or grown by whole pixels if it's small), so nine uploads cover all 81 pieces.
+They end up in `SpriteSheets.gear`, by gear id: the atlas and the piece's square on it, for
+`ImageRectOffset` and `ImageRectSize`. A piece is every part whose middle falls in its third of the
+sheet; specks under `minPixels` are left out.
+
 New uploads wait in Roblox moderation for a few minutes before they show in the game.
 
 `asset-ids.json` keeps each uploaded file's id and a hash of the file, and the luau step warns when a

@@ -28,6 +28,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 
 export type Role = "Attack" | "Defense" | "Support"
 
@@ -40,6 +41,10 @@ export type Passive = {
 	maxHp: number?,
 	damageReduction: number?,
 	energyGain: number?,
+	critDamage: number?,
+	special: number?,
+	lifesteal: number?,
+	dodge: number?,
 }
 
 -- Who a skill step reaches. "In reach" means enemies that have walked to their place; "Visible"
@@ -76,6 +81,16 @@ export type SkillStep = {
 	haste: number?,
 	-- How long `shield`, `damageTaken`, `dodge` and `haste` last.
 	seconds: number?,
+	-- A status effect (StatusEffects) on each fighter the step reaches: each enemy it strikes, or
+	-- each hero. `seconds` and `strength` are the effect's usual ones if left out; the grade scales
+	-- the strength. Burn, Poison and Bleed go by the team's average attack.
+	status: PetStatus?,
+}
+
+export type PetStatus = {
+	effect: StatusEffects.Effect,
+	seconds: number?,
+	strength: number?,
 }
 
 -- Phoenix's revive. Once a wave, if a hero is down when the skill fires, the hero who fell last comes
@@ -96,9 +111,9 @@ export type Skill = {
 	cooldown: number,
 	steps: { SkillStep },
 	revive: Revive?,
-	-- What the skill does, for the menus. PetStats fills in each {step.field} (such as {1.damage}
-	-- or {revive.heal}) with the pet's number at its grade: shares as percents, `damageTaken` as
-	-- the percent less damage taken.
+	-- What the skill does, for the menus. PetStats fills in each {step.field} (such as {1.damage},
+	-- {revive.heal} or {1.status.seconds}) with the pet's number at its grade: shares as percents,
+	-- `damageTaken` as the percent less damage taken.
 	text: string,
 }
 
@@ -142,8 +157,8 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			name = "Buzz Brigade",
 			word = "BZZZ-ZIP!",
 			cooldown = 15,
-			steps = { { target = "AllInReach", damage = 0.5, hits = 3 } },
-			text = "{1.hits} stings of {1.damage}x the team's average attack on every enemy",
+			steps = { { target = "AllInReach", damage = 0.4, hits = 3, status = { effect = "Poison" } } },
+			text = "{1.hits} stings of {1.damage}x the team's average attack on every enemy, and Poisons them for {1.status.seconds}s",
 		},
 	},
 	-- An otter with a tech arm, healing hearts and rings of light.
@@ -205,8 +220,8 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			name = "Quill Drop",
 			word = "FUFF-THUNK!",
 			cooldown = 15,
-			steps = { { target = "Back", damage = 1.95, hits = 3 } },
-			text = "{1.hits} quills of {1.damage}x the team's average attack, each on the enemy at the back",
+			steps = { { target = "Back", damage = 1.8, hits = 3, status = { effect = "Bleed" } } },
+			text = "{1.hits} quills of {1.damage}x the team's average attack, each on the enemy at the back, and each makes it Bleed for {1.status.seconds}s",
 		},
 	},
 	-- A ghost dog: hits pass through it, and its effects include a shield.
@@ -220,8 +235,8 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			name = "Ghost Step",
 			word = "FOOOF!",
 			cooldown = 15,
-			steps = { { target = "Team", dodge = 0.26, seconds = 6 } },
-			text = "For {1.seconds}s, enemy attacks on the team miss {1.dodge}% of the time",
+			steps = { { target = "AllVisible", status = { effect = "Blind", seconds = 6, strength = 0.26 } } },
+			text = "Blinds every enemy on the screen for {1.status.seconds}s: their attacks miss {1.status.strength}% of the time",
 		},
 	},
 	-- Invincible by name: it stands in front of the team.
@@ -250,8 +265,8 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			name = "Ram Check",
 			word = "KLOK!",
 			cooldown = 12,
-			steps = { { target = "Front", damage = 4.68 } },
-			text = "{1.damage}x the team's average attack to the enemy at the front",
+			steps = { { target = "Front", damage = 4.2, status = { effect = "ArmorBreak" } } },
+			text = "{1.damage}x the team's average attack to the enemy at the front, and breaks its armor: it takes {1.status.strength}% more damage for {1.status.seconds}s",
 		},
 	},
 	-- Toothlasher's dark partner, with a rainbow and lightning that speed the team up.
@@ -301,8 +316,11 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			name = "Look Over There",
 			word = "PSST!",
 			cooldown = 15,
-			steps = { { target = "Team", energy = 25.5, dodge = 0.17, seconds = 6 } },
-			text = "Every hero gets {1.energy} energy, and for {1.seconds}s enemy attacks on the team miss {1.dodge}% of the time",
+			steps = {
+				{ target = "Team", energy = 25.5 },
+				{ target = "AllVisible", status = { effect = "Blind", seconds = 6, strength = 0.17 } },
+			},
+			text = "Every hero gets {1.energy} energy, and every enemy on the screen is Blinded for {2.status.seconds}s: their attacks miss {2.status.strength}% of the time",
 		},
 	},
 	-- A baby tree whose branches grow into a wall in front of the team.
@@ -332,10 +350,10 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "FUFF-FWOOSH!",
 			cooldown = 15,
 			steps = {
-				{ target = "AllInReach", damage = 0.85 },
-				{ target = "AllInReach", damage = 1.7 },
+				{ target = "AllInReach", damage = 0.75 },
+				{ target = "AllInReach", damage = 1.5, status = { effect = "Burn" } },
 			},
-			text = "Two breaths on every enemy: {1.damage}x the team's average attack, then {2.damage}x",
+			text = "Two breaths on every enemy: {1.damage}x the team's average attack, then {2.damage}x that Burns them for {2.status.seconds}s",
 		},
 	},
 	-- A bulldog that opens portals: energy for the team's ultimates.
@@ -382,8 +400,8 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			name = "Grab Bag",
 			word = "YOINK-SNAP!",
 			cooldown = 15,
-			steps = { { target = "MostHp", damage = 8.3, stun = 0.6 } },
-			text = "{1.damage}x the team's average attack to the enemy with the most HP, and stuns it for {1.stun}s",
+			steps = { { target = "MostHp", damage = 8.3, status = { effect = "Weaken" } } },
+			text = "{1.damage}x the team's average attack to the enemy with the most HP, and Weakens it: it deals {1.status.strength}% less damage for {1.status.seconds}s",
 		},
 	},
 	-- A caped frog with a hammer whose lightning charges the team's ultimates.
@@ -416,10 +434,10 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "GRR-RAAH!",
 			cooldown = 15,
 			steps = {
-				{ target = "Front", damage = 4.95 },
-				{ target = "Back", damage = 4.95 },
+				{ target = "Front", damage = 4.6, status = { effect = "Bleed" } },
+				{ target = "Back", damage = 4.6, status = { effect = "Bleed" } },
 			},
-			text = "{1.damage}x the team's average attack to the enemy at the front, and {2.damage}x to the one at the back",
+			text = "{1.damage}x the team's average attack to the enemy at the front, and {2.damage}x to the one at the back; both Bleed for {1.status.seconds}s",
 		},
 	},
 	-- A red T-rex that roars fire.
@@ -433,8 +451,8 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			name = "Furnace Roar",
 			word = "BRAAARR!",
 			cooldown = 15,
-			steps = { { target = "AllVisible", damage = 2.64 } },
-			text = "{1.damage}x the team's average attack to every enemy on the screen",
+			steps = { { target = "AllVisible", damage = 2.4, status = { effect = "Burn" } } },
+			text = "{1.damage}x the team's average attack to every enemy on the screen, and Burns them for {1.status.seconds}s",
 		},
 	},
 	-- An armored beast covered in plates, with shields among its effects.
@@ -488,10 +506,10 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "KRAK-SPLIT!",
 			cooldown = 20,
 			steps = {
-				{ target = "MostHp", damage = 8.1 },
+				{ target = "MostHp", damage = 7.5, status = { effect = "ArmorBreak" } },
 				{ target = "AllInReach", damage = 2.7 },
 			},
-			text = "{1.damage}x the team's average attack to the enemy with the most HP, then {2.damage}x to every enemy",
+			text = "{1.damage}x the team's average attack to the enemy with the most HP, breaking its armor for {1.status.seconds}s, then {2.damage}x to every enemy",
 		},
 	},
 

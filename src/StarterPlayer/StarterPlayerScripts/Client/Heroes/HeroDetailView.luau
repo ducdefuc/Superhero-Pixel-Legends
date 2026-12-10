@@ -5,14 +5,19 @@
 -- - BASE FORM / ASCENDED form switcher (Ascended previews the locked silhouette & +25% bonus)
 -- - Left column: rarity badge, hero name, class/origin/range/grade specs (tapping the origin opens
 --   the origins ring), ULTIMATE card, REMOVE/EQUIP
--- - Right column: LV & XP bar, STATS with green NEXT LEVEL +delta previews, 4 future GEAR slots,
---   and chunky 9-slice LEVEL UP + ASCEND pixel buttons.
+-- - Right column: LV & XP bar, STATS (with the hero's gear) with green NEXT LEVEL +delta previews,
+--   the GEAR slots (weapon, armor and accessory open the gear picker, GearPicker; the emblem is
+--   locked), and chunky 9-slice LEVEL UP + ASCEND pixel buttons.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
+local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
@@ -22,6 +27,8 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local GearPicker = require(script.Parent.GearPicker)
+local StatsPanel = require(script.Parent.StatsPanel)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type HeroSave = PlayerDataTypes.HeroSave
@@ -32,7 +39,9 @@ local TEAM_SIZE = #BattleConfig.HERO_HOME_X
 -- A star's width in the star row, as a share of the row (narrower for Secret's and Divine's 7).
 local STAR_WIDTH = 0.14
 local ASCENDED_STAT_MULT = 1.25
-local GEAR_SLOT_NAMES = { "WEAPON", "ARMOR", "CORE", "EMBLEM" }
+local GEAR_SLOT_NAMES = { "WEAPON", "ARMOR", "ACCESSORY", "EMBLEM" }
+-- The gear slots that hold gear, in the same order (the fourth, the emblem, is for crests later).
+local GEAR_SLOTS: { GearTypes.Slot } = { "Weapon", "Armor", "Accessory" }
 local SLAB_WIDTH = 0.268
 local SLAB_SPEED_LINES = 10
 local SLAB_SPARKS = 10
@@ -95,6 +104,20 @@ export type Callbacks = {
 	onClose: () -> (),
 	-- The hero's origin was tapped: show the origins ring on it.
 	onShowOrigin: (origin: Origins.Origin) -> (),
+	-- The gear picker asks the server (GearService); gearAnswered passes its answer back.
+	onGearEquip: (id: number, heroId: string) -> (),
+	onGearUnequip: (id: number) -> (),
+	onGearSell: (ids: { number }) -> (),
+}
+
+-- One gear slot: the worn piece's picture and grade, or a + (empty) or a lock.
+type GearSlotView = {
+	accent: Frame,
+	lock: ImageLabel,
+	plus: TextLabel,
+	icon: ImageLabel,
+	gradeBadge: Frame,
+	gradeText: TextLabel,
 }
 
 type StatRow = {
@@ -165,6 +188,10 @@ export type HeroDetailView = {
 	statAttack: StatRow,
 	statSpeed: StatRow,
 	statCrit: StatRow,
+	gearMeta: TextLabel,
+	gearSlots: { GearSlotView },
+	gearPicker: GearPicker.GearPicker,
+	statsPanel: StatsPanel.StatsPanel,
 	levelUpButton: SuperheroTheme.ArcadeButton,
 	costLabel: TextLabel,
 	ascendButton: SuperheroTheme.ArcadeButton,
@@ -404,7 +431,17 @@ local function refresh(detail: HeroDetailView)
 	end
 
 	detail.nameLabel.Text = string.upper(def.name)
-	local stats = HeroStats.stats(heroId, level, grade)
+	-- What the hero wears and the equipped pet's passive count in its stats, as in battle (only a
+	-- recruited hero wears anything).
+	local gear = if isOwned then GearStats.bonus(view.gear, heroId) else nil
+	local petPassive = nil
+	for _, pet in view.pets do
+		if pet.id == view.equippedPet then
+			petPassive = PetStats.passive(pet.petId, pet.quality)
+		end
+	end
+	gear = HeroStats.addBonuses(gear :: any, petPassive :: any)
+	local stats = HeroStats.stats(heroId, level, grade, gear)
 	local rangeText = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
 	detail.subLabel.Text = if ascendedPreview
 		then `ASCENDED {string.upper(def.role)}  •  NEW FORM`
@@ -447,7 +484,7 @@ local function refresh(detail: HeroDetailView)
 	detail.xpMeter.setValue(if maxed then 1 elseif isOwned then xp / math.max(toNext, 1) else 0, 0.2)
 
 	-- Stats + NEXT LEVEL (or ASCENDED +25% preview!) green/violet deltas
-	local pwr = HeroStats.power(heroId, level, grade)
+	local pwr = HeroStats.power(heroId, level, grade, gear)
 	detail.statPower.value.Text = SuperheroTheme.withCommas(pwr)
 	detail.statHealth.value.Text = SuperheroTheme.withCommas(stats.maxHp)
 	detail.statAttack.value.Text = SuperheroTheme.withCommas(stats.attack)
@@ -469,8 +506,8 @@ local function refresh(detail: HeroDetailView)
 		detail.statSpeed.delta.TextColor3 = COLORS.GoldLight
 		detail.statCrit.delta.Text = ""
 	elseif not maxed then
-		local nextStats = HeroStats.stats(heroId, level + 1, grade)
-		local nextPwr = HeroStats.power(heroId, level + 1, grade)
+		local nextStats = HeroStats.stats(heroId, level + 1, grade, gear)
+		local nextPwr = HeroStats.power(heroId, level + 1, grade, gear)
 		detail.deltaHeader.Text = "NEXT LEVEL"
 		detail.deltaHeader.TextColor3 = COLORS.EmeraldLight
 		detail.statPower.delta.TextColor3 = COLORS.EmeraldLight
@@ -489,6 +526,44 @@ local function refresh(detail: HeroDetailView)
 		detail.statAttack.delta.Text = ""
 		detail.statSpeed.delta.Text = ""
 		detail.statCrit.delta.Text = ""
+	end
+
+	-- GEAR slots: the piece worn in each, its rarity on the accent bar and its grade.
+	local worn = GearStats.worn(view.gear, heroId)
+	local wornCount = 0
+	for index, slotView in detail.gearSlots do
+		local slot = GEAR_SLOTS[index]
+		local piece = if slot and isOwned then worn[slot] else nil
+		local gearDef = if piece then GearDefinitions[piece.gearId] else nil
+		if piece and gearDef then
+			wornCount += 1
+			local pieceGrade = GearStats.grade(piece.quality)
+			MenuKit.showGear(slotView.icon, piece.gearId)
+			slotView.accent.BackgroundColor3 = COLORS.Rarity[gearDef.rarity] or COLORS.Steel
+			slotView.gradeBadge.BackgroundColor3 = MenuKit.GRADE_COLORS[pieceGrade]
+			slotView.gradeText.Text = pieceGrade
+		else
+			slotView.accent.BackgroundColor3 = COLORS.Steel
+		end
+		slotView.icon.Visible = piece ~= nil
+		slotView.gradeBadge.Visible = piece ~= nil
+		-- The emblem, and every slot of a hero not recruited yet, stay locked.
+		slotView.lock.Visible = slot == nil or not isOwned
+		slotView.plus.Visible = slot ~= nil and isOwned and piece == nil
+	end
+	detail.gearMeta.Text = if isOwned then `{wornCount} / {#GEAR_SLOTS} EQUIPPED` else "RECRUIT TO EQUIP"
+	detail.gearMeta.TextColor3 = if wornCount > 0 then COLORS.EmeraldLight else COLORS.Muted
+	if GearPicker.isOpen(detail.gearPicker) then
+		GearPicker.setData(detail.gearPicker, view)
+	end
+	if StatsPanel.isOpen(detail.statsPanel) then
+		StatsPanel.show(
+			detail.statsPanel,
+			heroId,
+			HeroStats.sheet(heroId, level, grade, gear),
+			grade,
+			HeroStats.power(heroId, level, grade, gear)
+		)
 	end
 
 	-- REMOVE / EQUIP team button (no swapping!)
@@ -1173,7 +1248,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local statSpeed = makeStatRow(statsList, "SpeedRow", UiIcons.Speed, "ATK SPEED", 0.615)
 	local statCrit = makeStatRow(statsList, "CritRow", UiIcons.Spark, "CRIT RATE", 0.82)
 
-	-- GEAR section (4 future gear slots ready for upcoming Gear system!)
+	-- GEAR section: weapon, armor and accessory, and the emblem (crests, later).
 	local gearHeader = Instance.new("Frame")
 	gearHeader.Name = "GearHeader"
 	gearHeader.BackgroundTransparency = 1
@@ -1183,9 +1258,9 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	gearHeader.Parent = rightCol
 	makeSectionPill("GEAR", COLORS.Cobalt, gearHeader)
 
-	SuperheroTheme.text(
+	local gearMeta = SuperheroTheme.text(
 		"GearMeta",
-		"0 / 4  •  COMING SOON",
+		"0 / 3 EQUIPPED",
 		COLORS.Muted,
 		UDim2.fromScale(0.40, 0.14),
 		UDim2.fromScale(0.60, 0.72),
@@ -1205,6 +1280,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	SuperheroTheme.stroke(gearRow, COLORS.Steel, 1.5)
 
 	local detail: HeroDetailView
+	local gearSlots: { GearSlotView } = {}
 
 	for idx, slotName in GEAR_SLOT_NAMES do
 		local slotBtn = Instance.new("TextButton")
@@ -1241,6 +1317,56 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		lock.ImageTransparency = 0.35
 		lock.ZIndex = 8
 
+		-- An empty slot the hero can fill.
+		local plus = SuperheroTheme.text(
+			"Plus",
+			"+",
+			COLORS.Steel,
+			UDim2.fromScale(0.5, 0.40),
+			UDim2.fromScale(0.5, 0.5),
+			slotBtn,
+			{ strokeThickness = 1.6, zIndex = 8 }
+		)
+		plus.AnchorPoint = Vector2.new(0.5, 0.5)
+		plus.Visible = false
+
+		-- The worn piece and its grade.
+		local icon =
+			SuperheroTheme.icon("Gear", "", UDim2.fromScale(0.5, 0.39), UDim2.fromScale(0.7, 0.62), slotBtn, true)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Visible = false
+		icon.ZIndex = 8
+
+		local gradeBadge = Instance.new("Frame")
+		gradeBadge.Name = "Grade"
+		gradeBadge.Position = UDim2.fromScale(0.05, 0.05)
+		gradeBadge.Size = UDim2.fromScale(0.3, 0.28)
+		gradeBadge.BackgroundColor3 = MenuKit.GRADE_COLORS.S
+		gradeBadge.BorderSizePixel = 0
+		gradeBadge.Visible = false
+		gradeBadge.ZIndex = 9
+		gradeBadge.Parent = slotBtn
+		SuperheroTheme.corner(gradeBadge, 2)
+		SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.2)
+		local gradeText = SuperheroTheme.text(
+			"Letter",
+			"S",
+			COLORS.White,
+			UDim2.fromScale(0.05, 0.06),
+			UDim2.fromScale(0.9, 0.88),
+			gradeBadge,
+			{ strokeThickness = 1.2, zIndex = 10 }
+		)
+
+		table.insert(gearSlots, {
+			accent = accent,
+			lock = lock,
+			plus = plus,
+			icon = icon,
+			gradeBadge = gradeBadge,
+			gradeText = gradeText,
+		})
+
 		SuperheroTheme.text(
 			"SlotName",
 			slotName,
@@ -1252,7 +1378,16 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		)
 
 		slotBtn.Activated:Connect(function()
-			showToast(detail, "HERO GEAR SLOTS UNLOCK IN A FUTURE UPDATE!")
+			local slot = GEAR_SLOTS[idx]
+			local heroId = detail.heroId
+			local view = detail.view
+			if slot == nil then
+				showToast(detail, "EMBLEMS UNLOCK IN A FUTURE UPDATE!")
+			elseif heroId == nil or view == nil or view.heroes[heroId] == nil then
+				showToast(detail, "RECRUIT THIS HERO TO EQUIP GEAR!")
+			else
+				GearPicker.open(detail.gearPicker, heroId, slot, view)
+			end
 		end)
 	end
 
@@ -1312,6 +1447,36 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	toastLabel.Visible = false
 	SuperheroTheme.stroke(toastLabel, COLORS.Gold, 1.5)
 
+	-- The STATS panel (every stat, its cap and overcap), over everything else here.
+	local statsPanel = StatsPanel.create(root)
+	local allStatsButton = SuperheroTheme.arcadeButton({
+		name = "AllStatsButton",
+		text = "ALL STATS",
+		position = UDim2.fromScale(0.3, 0.1),
+		size = UDim2.fromScale(0.3, 0.8),
+		parent = statsHeader,
+		palette = {
+			top = COLORS.CyanLight,
+			mid = COLORS.Cyan,
+			deep = COLORS.Cobalt,
+			text = COLORS.White,
+		},
+		zIndex = 7,
+	})
+
+	-- The gear picker, over everything else here.
+	local gearPicker = GearPicker.create(root, {
+		onEquip = function(id: number, heroId: string)
+			callbacks.onGearEquip(id, heroId)
+		end,
+		onUnequip = function(id: number)
+			callbacks.onGearUnequip(id)
+		end,
+		onSell = function(ids: { number })
+			callbacks.onGearSell(ids)
+		end,
+	})
+
 	detail = {
 		callbacks = callbacks,
 		root = root,
@@ -1354,6 +1519,10 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		statAttack = statAttack,
 		statSpeed = statSpeed,
 		statCrit = statCrit,
+		gearMeta = gearMeta,
+		gearSlots = gearSlots,
+		gearPicker = gearPicker,
+		statsPanel = statsPanel,
 		levelUpButton = levelUpButton,
 		costLabel = costLabel,
 		ascendButton = ascendButton,
@@ -1366,8 +1535,19 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		canLevelUp = false,
 	}
 
+	allStatsButton.root.Activated:Connect(function()
+		local view = detail.view
+		local heroId = detail.heroId
+		if view == nil or heroId == nil then
+			return
+		end
+		StatsPanel.open(statsPanel)
+		refresh(detail)
+	end)
 	backButton.root.Activated:Connect(function()
 		stopBannerAnim(detail)
+		GearPicker.close(gearPicker, true)
+		StatsPanel.close(statsPanel)
 		root.Visible = false
 		callbacks.onClose()
 	end)
@@ -1455,6 +1635,8 @@ end
 
 function HeroDetailView.close(detail: HeroDetailView)
 	stopBannerAnim(detail)
+	GearPicker.close(detail.gearPicker, true)
+	StatsPanel.close(detail.statsPanel)
 	detail.root.Visible = false
 end
 
@@ -1468,6 +1650,12 @@ function HeroDetailView.sync(detail: HeroDetailView, view: PlayerView, draftTeam
 	if detail.root.Visible then
 		refresh(detail)
 	end
+end
+
+-- The server's answer to the gear picker (GearService): "Equipped", "Unequipped", "Sold" (with the
+-- gems) or "Refused".
+function HeroDetailView.gearAnswered(detail: HeroDetailView, kind: string, value: any)
+	GearPicker.answered(detail.gearPicker, kind, value)
 end
 
 return HeroDetailView

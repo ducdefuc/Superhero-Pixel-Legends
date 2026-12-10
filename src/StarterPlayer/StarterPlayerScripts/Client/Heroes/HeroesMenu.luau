@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -108,6 +109,10 @@ local DISABLED_PALETTE: SuperheroTheme.ButtonPalette = {
 export type Callbacks = {
 	onLevelUp: (heroId: string) -> (),
 	onClose: (team: { string }) -> (),
+	-- The hero details' gear picker (HeroDetailView); gearAnswered passes the server's answer back.
+	onGearEquip: (id: number, heroId: string) -> (),
+	onGearUnequip: (id: number) -> (),
+	onGearSell: (ids: { number }) -> (),
 }
 
 type TabName = "Team" | "Upgrade" | "Index"
@@ -1011,9 +1016,10 @@ end
 local function bestTeamFor(view: PlayerView): { string }
 	local ids: { string } = {}
 	local power: { [string]: number } = {}
+	local gear = GearStats.bonuses(view.gear)
 	for heroId, hero in view.heroes do
 		if HeroDefinitions[heroId] then
-			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade)
+			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, gear[heroId])
 			table.insert(ids, heroId)
 		end
 	end
@@ -1187,6 +1193,7 @@ local function refreshTeamGrid(menu: HeroesMenu)
 		end
 	end
 
+	local gear = GearStats.bonuses(view.gear)
 	table.sort(list, function(a: string, b: string): boolean
 		local ha, hb = view.heroes[a], view.heroes[b]
 		if sortMode == "LEVEL" then
@@ -1194,8 +1201,8 @@ local function refreshTeamGrid(menu: HeroesMenu)
 				return ha.level > hb.level
 			end
 		elseif sortMode == "POWER" then
-			local pa = HeroStats.power(a, ha.level, ha.grade)
-			local pb = HeroStats.power(b, hb.level, hb.grade)
+			local pa = HeroStats.power(a, ha.level, ha.grade, gear[a])
+			local pb = HeroStats.power(b, hb.level, hb.grade, gear[b])
 			if pa ~= pb then
 				return pa > pb
 			end
@@ -1218,7 +1225,7 @@ local function refreshTeamGrid(menu: HeroesMenu)
 	end
 	layoutScrollGrid(menu.teamGrid, menu.modal.panelScale, menu.teamTiles, list)
 
-	menu.teamPowerLabel.Text = SuperheroTheme.withCommas(HeroStats.teamPower(menu.draft, view.heroes))
+	menu.teamPowerLabel.Text = SuperheroTheme.withCommas(HeroStats.teamPower(menu.draft, view.heroes, gear))
 	if #menu.draft < TEAM_SIZE then
 		menu.teamHintLabel.Text = "OPEN SLOT READY — PICK A HERO AND TAP EQUIP"
 		menu.teamHintLabel.TextColor3 = COLORS.EmeraldLight
@@ -1299,7 +1306,8 @@ local function refreshDossier(menu: HeroesMenu)
 	local xp = if hero then hero.xp else 0
 	d.levelLabel.Text = `LV {level} / {HeroStats.MAX_LEVEL}`
 
-	local stats = HeroStats.stats(heroId, level, grade)
+	local gear = if isOwned then GearStats.bonus(view.gear, heroId) else nil
+	local stats = HeroStats.stats(heroId, level, grade, gear)
 	local rangeKind = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
 	d.combatTag.Text = rangeKind
 
@@ -1313,7 +1321,7 @@ local function refreshDossier(menu: HeroesMenu)
 
 	d.hpValue.Text = SuperheroTheme.withCommas(stats.maxHp)
 	d.atkValue.Text = SuperheroTheme.withCommas(stats.attack)
-	d.pwrValue.Text = SuperheroTheme.withCommas(HeroStats.power(heroId, level, grade))
+	d.pwrValue.Text = SuperheroTheme.withCommas(HeroStats.power(heroId, level, grade, gear))
 	d.extraStats.Text =
 		`SPD {string.format("%.2f", 1 / stats.attackInterval)}/S  •  CRIT {math.round(stats.critChance * 100)}%`
 
@@ -1817,6 +1825,9 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		onShowOrigin = function(origin)
 			OriginRing.open(menu.originRing, origin)
 		end,
+		onGearEquip = callbacks.onGearEquip,
+		onGearUnequip = callbacks.onGearUnequip,
+		onGearSell = callbacks.onGearSell,
 	})
 	-- Over the hero's details (which sit at ZIndex 20).
 	local originRing = OriginRing.create(menuLayer, 30)
@@ -2007,6 +2018,11 @@ function HeroesMenu.setData(menu: HeroesMenu, view: PlayerView)
 		end
 	end
 	refresh(menu)
+end
+
+-- The server's answer to the gear picker (GearService).
+function HeroesMenu.gearAnswered(menu: HeroesMenu, kind: string, value: any)
+	HeroDetailView.gearAnswered(menu.detailView, kind, value)
 end
 
 return HeroesMenu

@@ -7,6 +7,8 @@
 -- Every cleared wave's rewards go to their save (PlayerDataService). When the Heroes menu closes,
 -- the client sends the team it shows; a changed team, or one whose heroes levelled up, restarts the
 -- wave being fought. So does equipping another pet (PetService calls refresh).
+-- Admin mode (AdminService) swaps the save, which starts the battle over (restartFromSave), and
+-- uses the battle tools here (admin).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +16,8 @@ local RunService = game:GetService("RunService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local BattleSim = require(script.Parent.BattleSim)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
@@ -37,6 +41,8 @@ local BattleService = {}
 local running: { [Player]: Running } = {}
 -- The BattleEvents remote, once start has found it.
 local eventsRemote: RemoteEvent? = nil
+-- Players who turned on admin mode's UNKILLABLE: their heroes don't drop below 1 HP.
+local unkillable: { [Player]: boolean } = {}
 
 -- The hero ids a client sent as its team, if that's what they are: a list of strings, no longer
 -- than a full team. Whether the player can field them is up to PlayerDataService.setTeam.
@@ -79,6 +85,7 @@ local function getOrStart(player: Player): Running?
 	local countOrigins = false
 	local battle = BattleSim.new(team, Random.new(), save.checkpoint, countOrigins, Progress.battlePet(save))
 	battle.auto = save.settings.auto
+	battle.unkillable = unkillable[player] == true
 	local run: Running = {
 		battle = battle,
 		speed = if table.find(BattleConfig.SPEEDS, save.settings.speed) then save.settings.speed else 1,
@@ -104,11 +111,156 @@ function BattleService.refresh(player: Player)
 	end
 end
 
+-- Sends what the battle has waiting at once (the admin tools), so it shows even while paused.
+local function sendQueued(player: Player, run: Running)
+	local remote = eventsRemote
+	local events = run.battle.queued
+	if remote and #events > 0 then
+		run.battle.queued = {}
+		remote:FireClient(player, "Events", events)
+	end
+end
+
+-- The player's save was swapped (admin mode on or off): their battle starts over from it, on its
+-- checkpoint wave with its team, pet, speed and AUTO. A save without a team stops the battle.
+function BattleService.restartFromSave(player: Player)
+	local save = PlayerDataService.get(player)
+	local remote = eventsRemote
+	if save == nil or remote == nil then
+		return
+	end
+	local team = Progress.battleTeam(save)
+	if #team == 0 then
+		running[player] = nil
+		return
+	end
+	local run = running[player]
+	if run == nil then
+		local started = getOrStart(player)
+		if started then
+			remote:FireClient(
+				player,
+				"Snapshot",
+				BattleSim.snapshot(started.battle),
+				started.speed,
+				started.battle.auto,
+				started.paused
+			)
+		end
+		return
+	end
+	run.battle.auto = save.settings.auto
+	run.speed = if table.find(BattleConfig.SPEEDS, save.settings.speed) then save.settings.speed else 1
+	run.battle.unkillable = unkillable[player] == true
+	remote:FireClient(player, "Events", BattleSim.jumpTo(run.battle, save.checkpoint, team, Progress.battlePet(save)))
+	remote:FireClient(player, "Speed", run.speed)
+	remote:FireClient(player, "Auto", run.battle.auto)
+end
+
+-- Admin mode's battle tools; AdminService checks that the player may use them and what they sent.
+--   "Wave" (value: the wave) and "Boss" (the boss of the wave being fought) start it over there.
+--   "Energy" charges every hero's ultimate, "ClearWave" fells every enemy.
+--   "Unkillable" (value: on or off) keeps the heroes from falling, in this battle and the next.
+--   "Status" (value: an effect, target: "Heroes", "Enemies", "FrontEnemy" or a fighter id) gives
+--   that effect; "ClearStatuses" takes every effect off everyone.
+-- Returns whether it did it, and what to tell the player.
+function BattleService.admin(player: Player, command: string, value: any, target: any): (boolean, string)
+	if command == "Unkillable" then
+		local on = value == true
+		unkillable[player] = if on then true else nil
+		local run = running[player]
+		if run then
+			run.battle.unkillable = on
+		end
+		return true, if on then "HEROES CAN'T FALL" else "HEROES CAN FALL AGAIN"
+	end
+	local run = running[player]
+	local save = PlayerDataService.get(player)
+	local remote = eventsRemote
+	if run == nil or save == nil or remote == nil then
+		return false, "NO BATTLE RUNNING"
+	end
+	local battle = run.battle
+	if command == "Wave" or command == "Boss" then
+		local wave = if typeof(value) == "number" then value else battle.wave
+		if command == "Boss" then
+			-- Between waves, the boss of the next one.
+			local now = battle.wave + (if battle.phase == "WaveBreak" then 1 else 0)
+			wave = now + Waves.wavesToBoss(now)
+		end
+		remote:FireClient(
+			player,
+			"Events",
+			BattleSim.jumpTo(battle, wave, Progress.battleTeam(save), Progress.battlePet(save))
+		)
+		return true, `WAVE {wave}`
+	elseif command == "Energy" then
+		local count = BattleSim.fillEnergy(battle)
+		sendQueued(player, run)
+		return count > 0, if count > 0 then "ULTIMATES CHARGED" else "NO HERO STANDING"
+	elseif command == "ClearWave" then
+		local cleared = BattleSim.clearEnemies(battle)
+		sendQueued(player, run)
+		return cleared, if cleared then "WAVE CLEARED" else "NOT NOW: TRY AGAIN WHEN THE FIGHT IS ON"
+	elseif command == "Status" then
+		local count = BattleSim.testStatus(battle, value, target)
+		sendQueued(player, run)
+		local name = string.upper(StatusEffects.DEFINITIONS[value :: StatusEffects.Effect].name)
+		return count > 0, if count > 0 then `{name} ON {count}` else `NO ONE TOOK {name}`
+	elseif command == "ClearStatuses" then
+		local count = BattleSim.clearStatuses(battle)
+		sendQueued(player, run)
+		return true, `{count} EFFECTS TAKEN OFF`
+	end
+	return false, "UNKNOWN COMMAND"
+end
+
+-- In Studio only: ServerStorage.BattleTest, a BindableFunction for tests run from Studio (a test
+-- script gets its own copy of every module, so it can't reach the running battles any other way).
+--   Invoke("Fighters", player) -> { {id, side, defId, alive, hp, maxHp, statuses} }
+--   Invoke("Status", player, fighterId, effect, seconds?, strength?, sourceId?) -> whether it took
+-- The second gives a fighter a status effect (BattleSim.applyStatus), as nothing in the game gives
+-- most of them yet.
+local function makeStudioHook()
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "BattleTest"
+	hook.OnInvoke = function(command: string, player: Player, ...: any): any
+		local run = running[player]
+		if run == nil then
+			return nil
+		end
+		local battle = run.battle
+		if command == "Fighters" then
+			local list = {}
+			for _, info in BattleSim.snapshot(battle).fighters do
+				table.insert(list, {
+					id = info.id,
+					side = info.side,
+					defId = info.defId,
+					alive = info.hp > 0,
+					hp = info.hp,
+					maxHp = info.maxHp,
+					statuses = info.statuses,
+				})
+			end
+			return list
+		elseif command == "Status" then
+			local fighterId, effect, seconds, strength, sourceId = ...
+			return BattleSim.applyStatus(battle, fighterId, effect, seconds, strength, sourceId)
+		end
+		return nil
+	end
+	hook.Parent = game:GetService("ServerStorage")
+end
+
 function BattleService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local battleEvents = remotes:WaitForChild("BattleEvents") :: RemoteEvent
 	local battleRequest = remotes:WaitForChild("BattleRequest") :: RemoteEvent
 	eventsRemote = battleEvents
+	if RunService:IsStudio() then
+		makeStudioHook()
+	end
 
 	battleRequest.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
 		if action == "Ready" then
@@ -163,6 +315,7 @@ function BattleService.start()
 
 	Players.PlayerRemoving:Connect(function(player)
 		running[player] = nil
+		unkillable[player] = nil
 	end)
 
 	local tickLength = 1 / BattleConfig.TICK_RATE

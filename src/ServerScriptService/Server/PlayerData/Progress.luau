@@ -1,18 +1,23 @@
 --!strict
 -- Changes to a save's progress, worked out on plain data (no Roblox instances), so they can be
 -- tested on their own: what a cleared wave gives, levelling up (the player and their heroes), the
--- team. Summons are in Summon/Summoning, and hatching pets in Pets/Hatching.
+-- team. Summons are in Summon/Summoning, hatching pets in Pets/Hatching, and equipping and selling
+-- gear in Gear/Armory.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -44,6 +49,9 @@ function Progress.template(): SaveData
 		equippedPet = 0,
 		nextPetId = 1,
 		petLog = {},
+		gear = {},
+		nextGearId = 1,
+		gearLog = {},
 	}
 end
 
@@ -66,12 +74,32 @@ function Progress.normalize(data: SaveData)
 	if not equipped then
 		data.equippedPet = 0
 	end
+	-- Gear: a piece goes back to the bag if it isn't in the game (any more), its hero isn't owned,
+	-- or its hero already wears a piece in its slot (the first one stays).
+	local wearing: { [string]: boolean } = {}
+	for _, piece in data.gear do
+		local loose = piece :: any
+		loose.hero = if typeof(loose.hero) == "string" then loose.hero else ""
+		loose.quality = if typeof(loose.quality) == "number" then math.clamp(loose.quality, 0, 1) else 0
+		local definition = GearDefinitions[piece.gearId]
+		if piece.hero ~= "" then
+			local key = if definition then `{piece.hero}/{definition.slot}` else ""
+			if definition == nil or data.heroes[piece.hero] == nil or wearing[key] then
+				piece.hero = ""
+			else
+				wearing[key] = true
+			end
+		end
+		-- New pieces never get an id that's already taken.
+		data.nextGearId = math.max(data.nextGearId, piece.id + 1)
+	end
 end
 
 -- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
 -- it doesn't own yet, at level 1 and +0, and the free recruits are skipped. A save with no team
 -- gets the best team it can field, as the free recruits would give it. It also gets every pet it
--- doesn't have, at grade S (quality 1), and PetConfig.TEST_SAVE_EGGS eggs if it has none.
+-- doesn't have, at grade S (quality 1), PetConfig.TEST_SAVE_EGGS eggs if it has none, and every
+-- piece of gear it doesn't have, in the bag, with GearConfig.TEST_SAVE_QUALITIES in turn.
 function Progress.giveAllHeroes(data: SaveData)
 	for heroId in HeroDefinitions do
 		if data.heroes[heroId] == nil then
@@ -99,6 +127,44 @@ function Progress.giveAllHeroes(data: SaveData)
 	end
 	if data.eggs == 0 then
 		data.eggs = PetConfig.TEST_SAVE_EGGS
+	end
+	local ownedGear: { [string]: boolean } = {}
+	for _, piece in data.gear do
+		ownedGear[piece.gearId] = true
+	end
+	local gearIds: { string } = {}
+	for gearId in GearDefinitions do
+		if not ownedGear[gearId] then
+			table.insert(gearIds, gearId)
+		end
+	end
+	table.sort(gearIds)
+	local qualities = GearConfig.TEST_SAVE_QUALITIES
+	for index, gearId in gearIds do
+		if #data.gear >= GearConfig.BAG then
+			break
+		end
+		local quality = qualities[(index - 1) % #qualities + 1]
+		table.insert(data.gear, { id = data.nextGearId, gearId = gearId, quality = quality, hero = "" })
+		data.nextGearId += 1
+	end
+end
+
+-- For admin mode's save (AdminService): what giveAllHeroes gives, then every hero at MAX_LEVEL and
+-- the top grade (SummonConfig.MAX_GRADE), every pet at grade S and every piece of gear a perfect
+-- roll (X). The currencies are AdminService's.
+function Progress.maxEverything(data: SaveData)
+	Progress.giveAllHeroes(data)
+	for _, hero in data.heroes do
+		hero.level = HeroStats.MAX_LEVEL
+		hero.xp = 0
+		hero.grade = SummonConfig.MAX_GRADE
+	end
+	for _, pet in data.pets do
+		pet.quality = 1
+	end
+	for _, piece in data.gear do
+		piece.quality = 1
 	end
 end
 
@@ -198,14 +264,15 @@ end
 local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 
 -- The strongest team the player can field: their most powerful heroes (HeroStats.power, at their
--- level and grade), as many as a team holds, tanks in front and ranged heroes at the back. Empty
--- if they own no heroes.
+-- level and grade, with their gear), as many as a team holds, tanks in front and ranged heroes at
+-- the back. Empty if they own no heroes.
 function Progress.bestTeam(data: SaveData): { string }
 	local power: { [string]: number } = {}
 	local ids: { string } = {}
+	local bonuses = GearStats.bonuses(data.gear)
 	for heroId, hero in data.heroes do
 		if HeroDefinitions[heroId] then
-			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade)
+			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId])
 			table.insert(ids, heroId)
 		end
 	end
@@ -228,9 +295,9 @@ function Progress.bestTeam(data: SaveData): { string }
 	return team
 end
 
--- The team to fight with, with each hero's level and grade: the saved team without any hero that
--- isn't in the game (any more), or the best team the player can field if nothing is left. Empty
--- if they own no heroes yet (their free recruits come first).
+-- The team to fight with, with each hero's level, grade and what their gear adds up to: the saved
+-- team without any hero that isn't in the game (any more), or the best team the player can field
+-- if nothing is left. Empty if they own no heroes yet (their free recruits come first).
 function Progress.battleTeam(data: SaveData): { TeamMember }
 	local ids: { string } = {}
 	for _, heroId in data.team do
@@ -244,7 +311,10 @@ function Progress.battleTeam(data: SaveData): { TeamMember }
 	local team: { TeamMember } = {}
 	for _, heroId in ids do
 		local hero = data.heroes[heroId]
-		table.insert(team, { id = heroId, level = hero.level, grade = hero.grade })
+		table.insert(
+			team,
+			{ id = heroId, level = hero.level, grade = hero.grade, gear = GearStats.bonus(data.gear, heroId) }
+		)
 	end
 	return team
 end
@@ -277,6 +347,7 @@ function Progress.view(data: SaveData): PlayerView
 		eggs = data.eggs,
 		pets = table.clone(data.pets),
 		equippedPet = data.equippedPet,
+		gear = table.clone(data.gear),
 	}
 end
 

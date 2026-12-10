@@ -59,6 +59,9 @@ PALETTE: dict[str, tuple[int, int, int, int]] = {
     "Q": (255, 170, 236, 255),
     "q": (226, 64, 196, 255),
     "u": (124, 22, 108, 255),
+    # Status-effect badges: a debuff's and a buff's background
+    "x": (52, 18, 34, 255),
+    "z": (14, 48, 44, 255),
 }
 
 ICONS: dict[str, list[str]] = {
@@ -571,6 +574,367 @@ ORIGIN_ICONS: dict[str, list[str]] = {
 }
 
 
+# Status-effect icons (see src/ReplicatedStorage/Features/Battle/StatusEffects.luau), shown over a
+# fighter's HP bar. Each glyph is 12x12; status_badge puts it on a 16x16 badge with an ink edge, a
+# red rim for a debuff or a green one for a buff, and a dark background.
+STATUS_ICONS: dict[str, tuple[bool, list[str]]] = {
+    # BURN: a flame
+    "burn": (False, [
+        ".....r......",
+        ".....rr.....",
+        "....rgr.....",
+        "....rggr..r.",
+        "...rggyr.rr.",
+        "..rrgyygrgr.",
+        "..rgyyyygr..",
+        ".rgyyYYyygr.",
+        ".rgyYWWYygr.",
+        ".rgyYWWYygr.",
+        "..rgyYYygr..",
+        "...rrrrrr...",
+    ]),
+    # POISON: a green drop
+    "poison": (False, [
+        "......e.....",
+        ".....eE.....",
+        ".....eEe....",
+        "....eEEe..E.",
+        "...eEEeee...",
+        "...eEeeee...",
+        "..eEeeeeef..",
+        "..eEeeeeef..",
+        "..eeeeeeff..",
+        "...eeeefff..",
+        "....ffff....",
+        "............",
+    ]),
+    # BLEED: drops of blood
+    "bleed": (False, [
+        "..R.........",
+        "..r......R..",
+        ".rRr.....r..",
+        ".rrr....rRr.",
+        "rRrrm...rrrm",
+        "rrrrm....m..",
+        ".rmm........",
+        "............",
+        "....R.......",
+        "...rRr......",
+        "...rrm......",
+        "....m.......",
+    ]),
+    # FREEZE: a snowflake
+    "freeze": (False, [
+        ".....W......",
+        "...c.W.c....",
+        "....cWc.....",
+        ".c..cWc..c..",
+        "..ccCWCcc...",
+        "WWWWWWWWWWW.",
+        "..ccCWCcc...",
+        ".c..cWc..c..",
+        "....cWc.....",
+        "...c.W.c....",
+        ".....W......",
+        "............",
+    ]),
+    # STUN: stars circling over a ring
+    "stun": (False, [
+        "............",
+        ".y.......y..",
+        "yYy.....yYy.",
+        ".y...y...y..",
+        "....yYy.....",
+        ".....y......",
+        "............",
+        "..gggggggg..",
+        ".g........g.",
+        ".g........g.",
+        "..gggggggg..",
+        "............",
+    ]),
+    # TIME STOP: a clock
+    "timestop": (False, [
+        "...cccccc...",
+        "..cWWWWWWc..",
+        ".cWWWWbWWWc.",
+        "cWWWWWbWWWWc",
+        "cWWWWWbWWWWc",
+        "cWWWWWbWWWWc",
+        "cWWWWWbbbbWc",
+        "cWWWWWWWWWWc",
+        "cWWWWWWWWWWc",
+        ".cWWWWWWWWc.",
+        "..cWWWWWWc..",
+        "...cccccc...",
+    ]),
+    # SLOW: a snail
+    "slow": (False, [
+        "............",
+        "......pppp..",
+        ".....pPPPPp.",
+        "....pPpppPp.",
+        "S.S.pPpPpPp.",
+        "S.S.pPpPPPp.",
+        "SSS.pPppppp.",
+        "SSSSSpPPPPp.",
+        "SSSSSSpppp..",
+        ".SSSSSSSSSS.",
+        "............",
+        "............",
+    ]),
+    # WEAKEN: a sword and a red arrow down
+    "weaken": (False, [
+        "..s.........",
+        "..W.........",
+        "..W......r..",
+        "..W......r..",
+        "..W......r..",
+        "..W......r..",
+        "..W....rrrrr",
+        "yyyyy...rrr.",
+        "..o......r..",
+        "..o.........",
+        "..y.........",
+        "............",
+    ]),
+    # ARMOR BREAK: a cracked shield
+    "armorbreak": (False, [
+        ".SSSSSSSSSS.",
+        ".SsssksssdS.",
+        ".SssskssddS.",
+        ".SsssskdddS.",
+        ".SssskkdddS.",
+        "..SsskdddS..",
+        "..SssskddS..",
+        "...SskddS...",
+        "...SsskdS...",
+        "....SskS....",
+        ".....SS.....",
+        "............",
+    ]),
+    # BLIND: an eye struck through
+    "blind": (False, [
+        "...........r",
+        "..........r.",
+        "...WWWWWWr..",
+        "..WWskksrW..",
+        ".WWskkkrsWW.",
+        "WWsskkrkssWW",
+        ".WWskrkksWW.",
+        "..WWrkksW...",
+        "...rWWWW....",
+        "..r.........",
+        ".r..........",
+        "r...........",
+    ]),
+    # SEAL: a padlock
+    "seal": (False, [
+        "....SSSS....",
+        "...SS..SS...",
+        "...S....S...",
+        "...S....S...",
+        "..yyyyyyyy..",
+        "..yYYYYYYg..",
+        "..yYYkkYYg..",
+        "..yYYkkYgg..",
+        "..yYYkYggg..",
+        "..yggggggg..",
+        "..gggggggg..",
+        "............",
+    ]),
+    # DESPAIR: a storm cloud raining
+    "despair": (False, [
+        "............",
+        "....dddd....",
+        "..ddSSSSdd..",
+        ".dSSSSSSSSd.",
+        "dSSSSSSSSSSd",
+        "dddddddddddd",
+        "............",
+        "..c...c...c.",
+        ".c...c...c..",
+        "............",
+        "...c...c....",
+        "..c...c.....",
+    ]),
+    # MOONLESS: a dark moon with a thin rim of light
+    "moonless": (False, [
+        "....pppp....",
+        "..ppVVVVpp..",
+        ".pVVVVVVVVp.",
+        ".pVVVVVVVVP.",
+        "pVVVVVVVVVVP",
+        "pVVVVVVVVVVP",
+        "pVVVVVVVVVVP",
+        "pVVVVVVVVVVP",
+        ".pVVVVVVVVP.",
+        ".pVVVVVVVVP.",
+        "..ppVVVVPP..",
+        "....pppp....",
+    ]),
+    # FLATTENED: a press coming down on a flattened face
+    "flattened": (False, [
+        "..SSSSSSSS..",
+        "..SWWWWWWS..",
+        "..SddddddS..",
+        ".....dd.....",
+        ".....dd.....",
+        ".....dd.....",
+        ".YYY....YYY.",
+        "..Y......Y..",
+        ".hhhhhhhhhh.",
+        "hHkhhhhhhkHh",
+        ".HHHHHHHHHH.",
+        "............",
+    ]),
+    # SHIELD: a barrier bubble
+    "shield": (True, [
+        "....cccc....",
+        "..ccCCbbcc..",
+        ".cCWCbbbbbc.",
+        ".cWCbbbbbbc.",
+        "cCCbbbbbbbbc",
+        "cCbbbbbbbbbc",
+        "cbbbbbbbbbbc",
+        "cbbbbbbbbbBc",
+        ".cbbbbbbbBc.",
+        ".cbbbbbbBBc.",
+        "..ccbbBBcc..",
+        "....cccc....",
+    ]),
+    # REGEN: a green cross
+    "regen": (True, [
+        "............",
+        "....eEEe....",
+        "....eEEe....",
+        "....eEEe....",
+        ".eeeeEEeeee.",
+        ".EEEEEEEEEE.",
+        ".EEEEEEEEEE.",
+        ".ffffEEffff.",
+        "....eEEf....",
+        "....eEEf....",
+        "....ffff....",
+        "............",
+    ]),
+    # HASTE: two chevrons rushing forward
+    "haste": (True, [
+        "............",
+        ".CC...cc....",
+        "..CC...cc...",
+        "...CC...cc..",
+        "....CC...cc.",
+        ".....CC...cc",
+        ".....CC...cc",
+        "....CC...cc.",
+        "...CC...cc..",
+        "..CC...cc...",
+        ".CC...cc....",
+        "............",
+    ]),
+    # MIGHT: a sword and a gold arrow up
+    "might": (True, [
+        "..s......Y..",
+        "..W.....YYY.",
+        "..W....YYYYY",
+        "..W......Y..",
+        "..W......Y..",
+        "..W......Y..",
+        "..W......Y..",
+        "yyyyy....Y..",
+        "..o.........",
+        "..o.........",
+        "..y.........",
+        "............",
+    ]),
+    # GUARD: a steel shield with a gold crest
+    "guard": (True, [
+        ".SSSSSSSSSS.",
+        ".SWsssssddS.",
+        ".SWssyysddS.",
+        ".SWsyYYyddS.",
+        ".SWsyYYyddS.",
+        "..SssyyddS..",
+        "..SsssdddS..",
+        "...SssddS...",
+        "...SssddS...",
+        "....SsdS....",
+        ".....SS.....",
+        "............",
+    ]),
+    # TAUNT: a red target
+    "taunt": (True, [
+        "....rrrr....",
+        "..rrWWWWrr..",
+        ".rWWrrrrWWr.",
+        ".rWrrWWrrWr.",
+        "rWWrWWWWrWWr",
+        "rWrrWrrWrrWr",
+        "rWrrWrrWrrWr",
+        "rWWrWWWWrWWr",
+        ".rWrrWWrrWr.",
+        ".rWWrrrrWWr.",
+        "..rrWWWWrr..",
+        "....rrrr....",
+    ]),
+    # UNDYING: a heart under a halo
+    "undying": (True, [
+        "..yyyyyyyy..",
+        ".y........y.",
+        "..yyyyyyyy..",
+        "............",
+        "..rRr..rRr..",
+        ".rRRrrrRRrr.",
+        ".rRrrrrrrrr.",
+        ".rrrrrrrrrm.",
+        "..rrrrrrrm..",
+        "...rrrrrm...",
+        "....rrmm....",
+        ".....mm.....",
+    ]),
+    # REFLECT: an arrow bouncing off a mirror
+    "reflect": (True, [
+        ".pP.....y...",
+        ".pP....y....",
+        ".pP...y.....",
+        ".pP..y......",
+        ".pP.y.......",
+        ".pPW........",
+        ".pP.Y.......",
+        ".pP..Y......",
+        ".pP...Y.....",
+        ".pP....Y.Y..",
+        ".pP.....YY..",
+        ".pP....YYY..",
+    ]),
+}
+
+
+def status_badge(buff: bool, glyph: list[str]) -> list[str]:
+    """Puts a 12x12 glyph on a 16x16 badge: ink edge, rim (green for a buff, red for a debuff),
+    dark background."""
+    rim = "f" if buff else "m"
+    back = "z" if buff else "x"
+    rows = []
+    for y in range(16):
+        row = []
+        for x in range(16):
+            edge = x in (0, 15) or y in (0, 15)
+            corner = x in (0, 15) and y in (0, 15)
+            if corner:
+                row.append(".")
+            elif edge:
+                row.append("k")
+            elif x in (1, 14) or y in (1, 14):
+                row.append(rim)
+            else:
+                ch = glyph[y - 2][x - 2]
+                row.append(back if ch == "." else ch)
+        rows.append("".join(row))
+    return rows
+
+
 def add_outline(rows: list[str]) -> list[str]:
     """Inks every empty pixel next to (not diagonal from) a colored one."""
     height, width = len(rows), len(rows[0])
@@ -610,6 +974,10 @@ def main() -> None:
     rendered: list[tuple[str, Image.Image]] = []
     icons = dict(ICONS)
     icons.update({name: add_outline(rows) for name, rows in ORIGIN_ICONS.items()})
+    for name, (buff, glyph) in STATUS_ICONS.items():
+        if len(glyph) != 12 or any(len(row) != 12 for row in glyph):
+            raise ValueError(f"status icon {name} must be 12x12")
+        icons[f"icon_status_{name}"] = status_badge(buff, glyph)
     for name, rows in icons.items():
         base = render_icon(name, rows)
         upscaled = base.resize(

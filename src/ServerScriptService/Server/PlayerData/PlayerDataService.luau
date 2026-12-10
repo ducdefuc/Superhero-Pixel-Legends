@@ -3,7 +3,8 @@
 -- Saving is ProfileStore's (src/ServerScriptService/Vendor): it saves every few minutes, when the
 -- player leaves and when the server shuts down, and locks a save to one server at a time, so
 -- progress can't be copied by playing on two servers at once. The client is only told the numbers
--- it shows (PlayerData remote); every change is made here.
+-- it shows (PlayerData remote); every change is made here. Admin mode (AdminService) can swap in a
+-- throwaway save for a while (useAdminSave): the game then plays with it and the real save waits.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +28,10 @@ local testSave = RunService:IsStudio() and PlayerDataConfig.STUDIO_TEST_SAVE
 local profiles: { [Player]: Profile } = {}
 -- Players whose save is being loaded, so it's only loaded once.
 local loading: { [Player]: boolean } = {}
+-- Admin mode's throwaway save, for players who have it on (AdminService): while they do, it's the
+-- save the game plays with (get, waitFor and everything here) and their own save waits untouched.
+-- It's only kept in the server's memory.
+local adminSaves: { [Player]: SaveData } = {}
 local remote: RemoteEvent
 
 local PlayerDataService = {}
@@ -35,10 +40,20 @@ local function keyFor(player: Player): string
 	return `Player_{player.UserId}`
 end
 
-local function push(player: Player, rewards: WaveRewards?)
+-- The save the player plays with: admin mode's if they have it on, else their own (nil until it's
+-- loaded).
+local function dataOf(player: Player): SaveData?
 	local profile = profiles[player]
-	if profile then
-		remote:FireClient(player, "Data", Progress.view(profile.Data), rewards)
+	if profile == nil then
+		return nil
+	end
+	return adminSaves[player] or profile.Data
+end
+
+local function push(player: Player, rewards: WaveRewards?)
+	local data = dataOf(player)
+	if data then
+		remote:FireClient(player, "Data", Progress.view(data), rewards)
 	end
 end
 
@@ -95,21 +110,36 @@ function PlayerDataService.waitFor(player: Player): SaveData?
 	while profiles[player] == nil and player.Parent == Players do
 		task.wait()
 	end
-	local profile = profiles[player]
-	return if profile then profile.Data else nil
+	return dataOf(player)
 end
 
 -- The player's save if it's loaded, without waiting. Don't keep it across a yield (see waitFor).
 function PlayerDataService.get(player: Player): SaveData?
+	return dataOf(player)
+end
+
+-- The player's own save, even while admin mode is on (nil until it's loaded). Only admin mode
+-- reads it, to start its save from where the player is.
+function PlayerDataService.ownSave(player: Player): SaveData?
 	local profile = profiles[player]
 	return if profile then profile.Data else nil
+end
+
+-- Admin mode (AdminService): the game plays with `data` from now on, or with the player's own save
+-- again if nil. Tells their screen.
+function PlayerDataService.useAdminSave(player: Player, data: SaveData?)
+	if profiles[player] == nil then
+		return
+	end
+	adminSaves[player] = data
+	push(player)
 end
 
 -- Makes `team` the player's saved team if they can field it (Progress.setTeam), and tells their
 -- screen. Returns whether it did.
 function PlayerDataService.setTeam(player: Player, team: { string }): boolean
-	local profile = profiles[player]
-	if profile == nil or not Progress.setTeam(profile.Data, team) then
+	local data = dataOf(player)
+	if data == nil or not Progress.setTeam(data, team) then
 		return false
 	end
 	push(player)
@@ -124,20 +154,20 @@ end
 
 -- Gives the player what clearing `wave` is worth and tells their screen.
 function PlayerDataService.waveCleared(player: Player, wave: number)
-	local profile = profiles[player]
-	if profile == nil then
+	local data = dataOf(player)
+	if data == nil then
 		return
 	end
-	local rewards = Progress.clearWave(profile.Data, wave)
+	local rewards = Progress.clearWave(data, wave)
 	push(player, rewards)
 end
 
 -- Remembers the battle speed and AUTO for next time.
 function PlayerDataService.saveSettings(player: Player, speed: number, auto: boolean)
-	local profile = profiles[player]
-	if profile and table.find(BattleConfig.SPEEDS, speed) then
-		profile.Data.settings.speed = speed
-		profile.Data.settings.auto = auto
+	local data = dataOf(player)
+	if data and table.find(BattleConfig.SPEEDS, speed) then
+		data.settings.speed = speed
+		data.settings.auto = auto
 	end
 end
 
@@ -154,8 +184,8 @@ function PlayerDataService.start()
 		elseif action == "LevelUp" then
 			-- The Heroes menu's LEVEL UP button. The battle gets the new level when the menu closes
 			-- (BattleService's SetTeam).
-			local profile = profiles[player]
-			if profile and typeof(value) == "string" and Progress.levelUpHero(profile.Data, value) then
+			local data = dataOf(player)
+			if data and typeof(value) == "string" and Progress.levelUpHero(data, value) then
 				push(player)
 			end
 		end
@@ -169,6 +199,7 @@ function PlayerDataService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		local profile = profiles[player]
 		profiles[player] = nil
+		adminSaves[player] = nil
 		if profile then
 			profile:EndSession()
 		end

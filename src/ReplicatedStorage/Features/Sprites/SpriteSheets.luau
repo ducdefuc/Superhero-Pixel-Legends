@@ -70,6 +70,10 @@ export type Eggs = {
 	rarities: { [string]: EggArt },
 }
 
+-- A piece of gear's picture: a square of its act's atlas, at the sheet's resolution. Show it
+-- with ImageRectOffset = offset and ImageRectSize = size.
+export type GearIcon = { image: string, offset: Vector2, size: Vector2 }
+
 export type SpriteSheets = {
 	-- Every battle image is drawn on one pixel grid, and the screen is this many of its pixels
 	-- tall: show an image `size.Y / canvasPixels` of the screen tall and its pixels match the
@@ -81,6 +85,8 @@ export type SpriteSheets = {
 	-- Pets by pet id (PetDefinitions); they face right, like the heroes.
 	pets: { [string]: PetSprite },
 	eggs: Eggs,
+	-- Gear by gear id (GearDefinitions).
+	gear: { [string]: GearIcon },
 	backgrounds: { [string]: Image },
 }
 
@@ -1235,29 +1241,29 @@ local SpriteSheets: SpriteSheets = {
 			card = { image = "rbxassetid://111544377129136", size = Vector2.new(156, 299) },
 		},
 		MetalHero = {
-			images = { "rbxassetid://107143902328324" },
-			perImage = 16,
-			cellSize = Vector2.new(256, 219),
+			images = { "rbxassetid://72218053672165" },
+			perImage = 20,
+			cellSize = Vector2.new(230, 181),
 			columns = 4,
 			idle = { 1, 2 },
 			attack = 3,
 			ultimate = 4,
 			hit = 5,
 			death = 6,
-			bodySize = Vector2.new(109, 180),
-			effect = { image = "rbxassetid://97835916045347", size = Vector2.new(144, 40) },
-			hitEffect = { image = "rbxassetid://131291721840134", size = Vector2.new(163, 162) },
+			bodySize = Vector2.new(131, 180),
+			effect = { image = "rbxassetid://107978763687503", size = Vector2.new(144, 52) },
+			hitEffect = { image = "rbxassetid://99920408322294", size = Vector2.new(171, 162) },
 			ultimateEffects = {
-				beam = { image = "rbxassetid://138159815199994", size = Vector2.new(260, 72) },
-				core = { image = "rbxassetid://96520815494727", size = Vector2.new(90, 90) },
-				muzzle = { image = "rbxassetid://76004243479593", size = Vector2.new(145, 144) },
-				blast = { image = "rbxassetid://109805400029218", size = Vector2.new(239, 234) },
-				thrust = { image = "rbxassetid://134601896068745", size = Vector2.new(144, 34) },
-				spark = { image = "rbxassetid://134367391905854", size = Vector2.new(52, 45) },
-				streaks = { image = "rbxassetid://123286437689898", size = Vector2.new(162, 44) },
+				beam = { image = "rbxassetid://101552975564104", size = Vector2.new(418, 99) },
+				core = { image = "rbxassetid://78296887010098", size = Vector2.new(80, 90) },
+				muzzle = { image = "rbxassetid://89021658457596", size = Vector2.new(85, 99) },
+				blast = { image = "rbxassetid://95193616517443", size = Vector2.new(265, 180) },
+				thrust = { image = "rbxassetid://128649639913398", size = Vector2.new(82, 90) },
+				spark = { image = "rbxassetid://122698345016368", size = Vector2.new(70, 45) },
+				streaks = { image = "rbxassetid://123719460916195", size = Vector2.new(162, 66) },
 			},
-			icon = { image = "rbxassetid://136300542288353", size = Vector2.new(172, 172) },
-			card = { image = "rbxassetid://94841208064594", size = Vector2.new(172, 283) },
+			icon = { image = "rbxassetid://132565887772840", size = Vector2.new(127, 127) },
+			card = { image = "rbxassetid://77067239169314", size = Vector2.new(149, 205) },
 		},
 		MindProfessor = {
 			images = { "rbxassetid://96242081840424" },
@@ -1897,6 +1903,409 @@ local SpriteSheets: SpriteSheets = {
 				},
 				pieceHeights = { glow = 0.13, galaxy = 0.32, leftWing = 0.22, rightWing = 0.22 },
 			},
+		},
+	},
+	gear = {
+		BaseballBat = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(18, 15),
+			size = Vector2.new(283, 289),
+		},
+		BrassKnuckles = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(335, 46),
+			size = Vector2.new(289, 228),
+		},
+		StreetFighterJacket = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(648, 25),
+			size = Vector2.new(304, 269),
+		},
+		GangBandana = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(21, 345),
+			size = Vector2.new(277, 269),
+		},
+		ReinforcedCrowbar = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(336, 342),
+			size = Vector2.new(287, 275),
+		},
+		VigilanteVest = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(675, 341),
+			size = Vector2.new(249, 278),
+		},
+		CowseyesThrowingCards = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(8, 679),
+			size = Vector2.new(304, 242),
+		},
+		CowseyesMask = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(364, 649),
+			size = Vector2.new(231, 302),
+		},
+		CowseyesAdamantiumSai = {
+			image = "rbxassetid://108513026552136",
+			offset = Vector2.new(652, 648),
+			size = Vector2.new(296, 304),
+		},
+		TommyGun = { image = "rbxassetid://85852276003914", offset = Vector2.new(31, 26), size = Vector2.new(258, 267) },
+		MafiaSuit = {
+			image = "rbxassetid://85852276003914",
+			offset = Vector2.new(349, 37),
+			size = Vector2.new(261, 246),
+		},
+		GoldenWatch = {
+			image = "rbxassetid://85852276003914",
+			offset = Vector2.new(696, 35),
+			size = Vector2.new(207, 249),
+		},
+		BodyguardVest = {
+			image = "rbxassetid://85852276003914",
+			offset = Vector2.new(52, 357),
+			size = Vector2.new(216, 246),
+		},
+		EnforcersKnuckles = {
+			image = "rbxassetid://85852276003914",
+			offset = Vector2.new(351, 372),
+			size = Vector2.new(258, 216),
+		},
+		SyndicateSignetRing = {
+			image = "rbxassetid://85852276003914",
+			offset = Vector2.new(648, 330),
+			size = Vector2.new(304, 300),
+		},
+		BosspinsWhiteSuit = {
+			image = "rbxassetid://85852276003914",
+			offset = Vector2.new(20, 669),
+			size = Vector2.new(279, 261),
+		},
+		BosspinsDiamondRing = {
+			image = "rbxassetid://85852276003914",
+			offset = Vector2.new(373, 672),
+			size = Vector2.new(213, 255),
+		},
+		BosspinsEnergyCane = {
+			image = "rbxassetid://85852276003914",
+			offset = Vector2.new(671, 666),
+			size = Vector2.new(258, 267),
+		},
+		CombatKnife = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(28, 12),
+			size = Vector2.new(264, 296),
+		},
+		TacticalHelmet = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(338, 19),
+			size = Vector2.new(284, 282),
+		},
+		RiotShield = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(694, 10),
+			size = Vector2.new(212, 299),
+		},
+		CombatMedicPouch = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(30, 353),
+			size = Vector2.new(260, 253),
+		},
+		MercenaryAssaultRifle = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(328, 341),
+			size = Vector2.new(304, 277),
+		},
+		ReinforcedTacticalArmor = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(648, 343),
+			size = Vector2.new(304, 274),
+		},
+		CrossSkeletonsSkullMask = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(51, 653),
+			size = Vector2.new(218, 294),
+		},
+		CrossSkeletonsExoskeleton = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(328, 661),
+			size = Vector2.new(304, 278),
+		},
+		CrossSkeletonsPowerGauntlets = {
+			image = "rbxassetid://78173819291786",
+			offset = Vector2.new(652, 653),
+			size = Vector2.new(296, 294),
+		},
+		HydraRifle = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(11, 20),
+			size = Vector2.new(298, 280),
+		},
+		HydraCombatHelmet = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(352, 27),
+			size = Vector2.new(255, 266),
+		},
+		HydraBattleVest = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(663, 24),
+			size = Vector2.new(274, 271),
+		},
+		OfficersInsignia = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(23, 345),
+			size = Vector2.new(274, 269),
+		},
+		HydraHeavyCannon = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(328, 336),
+			size = Vector2.new(304, 287),
+		},
+		JobmastersSword = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(657, 336),
+			size = Vector2.new(286, 288),
+		},
+		JobmastersShield = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(15, 655),
+			size = Vector2.new(290, 289),
+		},
+		ColdSoldiersMask = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(340, 692),
+			size = Vector2.new(280, 215),
+		},
+		ColdSoldiersBionicArm = {
+			image = "rbxassetid://79400175836481",
+			offset = Vector2.new(648, 654),
+			size = Vector2.new(304, 292),
+		},
+		HydraEnergyPistol = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(26, 23),
+			size = Vector2.new(267, 273),
+		},
+		ScientistsGoggles = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(330, 49),
+			size = Vector2.new(299, 221),
+		},
+		ExperimentalCombatSuit = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(652, 20),
+			size = Vector2.new(295, 280),
+		},
+		EnergyCell = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(39, 341),
+			size = Vector2.new(242, 278),
+		},
+		TesseractPoweredRifle = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(328, 345),
+			size = Vector2.new(304, 269),
+		},
+		SuperSoldierArmor = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(648, 344),
+			size = Vector2.new(304, 271),
+		},
+		SuperSoldierSerum = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(33, 648),
+			size = Vector2.new(253, 304),
+		},
+		RedSkeletonsCommandCoat = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(358, 648),
+			size = Vector2.new(243, 304),
+		},
+		TesseractFragment = {
+			image = "rbxassetid://104669501988378",
+			offset = Vector2.new(666, 657),
+			size = Vector2.new(268, 286),
+		},
+		SteelSledgehammer = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(17, 9),
+			size = Vector2.new(286, 302),
+		},
+		IndustrialHelmet = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(337, 31),
+			size = Vector2.new(285, 257),
+		},
+		ReinforcedSteelVest = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(678, 21),
+			size = Vector2.new(244, 278),
+		},
+		HydraulicBracers = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(18, 344),
+			size = Vector2.new(284, 272),
+		},
+		SeismicHammer = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(333, 332),
+			size = Vector2.new(293, 295),
+		},
+		ZappersInsulatedSuit = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(650, 343),
+			size = Vector2.new(300, 274),
+		},
+		ZappersVibroGauntlets = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(12, 648),
+			size = Vector2.new(296, 304),
+		},
+		RinosHorn = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(349, 655),
+			size = Vector2.new(261, 289),
+		},
+		RinosArmoredExoskeleton = {
+			image = "rbxassetid://82971604516014",
+			offset = Vector2.new(648, 662),
+			size = Vector2.new(304, 276),
+		},
+		ShockBaton = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(19, 10),
+			size = Vector2.new(281, 300),
+		},
+		InsulatedArmor = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(328, 19),
+			size = Vector2.new(304, 281),
+		},
+		HighVoltageCapacitor = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(667, 15),
+			size = Vector2.new(265, 290),
+		},
+		ElectricalResistanceBoots = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(11, 343),
+			size = Vector2.new(297, 273),
+		},
+		CondorsFlightHelmet = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(341, 336),
+			size = Vector2.new(278, 288),
+		},
+		GravelmansSandstoneFist = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(648, 331),
+			size = Vector2.new(303, 298),
+		},
+		CondorsMechanicalWings = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(10, 664),
+			size = Vector2.new(299, 271),
+		},
+		GravelmansLivingSandCore = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(337, 655),
+			size = Vector2.new(285, 289),
+		},
+		ElectricsLightningCore = {
+			image = "rbxassetid://116841596213065",
+			offset = Vector2.new(648, 651),
+			size = Vector2.new(304, 297),
+		},
+		RoboticClaw = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(19, 19),
+			size = Vector2.new(282, 282),
+		},
+		TitaniumPlating = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(330, 20),
+			size = Vector2.new(300, 279),
+		},
+		TargetingVisor = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(654, 55),
+			size = Vector2.new(292, 209),
+		},
+		RepairModule = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(21, 381),
+			size = Vector2.new(278, 198),
+		},
+		StingersArmoredSuit = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(328, 348),
+			size = Vector2.new(304, 264),
+		},
+		EnigmasHolographicProjector = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(661, 345),
+			size = Vector2.new(277, 270),
+		},
+		StingersMechanicalTail = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(21, 651),
+			size = Vector2.new(277, 298),
+		},
+		EnigmasIllusionHelmet = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(350, 648),
+			size = Vector2.new(260, 304),
+		},
+		DrSquidsMechanicalArms = {
+			image = "rbxassetid://101130832003854",
+			offset = Vector2.new(650, 648),
+			size = Vector2.new(300, 304),
+		},
+		OscorpPlasmaRifle = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(8, 17),
+			size = Vector2.new(304, 285),
+		},
+		InnerDemonMask = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(363, 11),
+			size = Vector2.new(233, 298),
+		},
+		OscorpExperimentalArmor = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(650, 22),
+			size = Vector2.new(300, 275),
+		},
+		CorruptedEnergyCrystal = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(57, 330),
+			size = Vector2.new(205, 300),
+		},
+		HobsFlamingSword = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(329, 332),
+			size = Vector2.new(302, 296),
+		},
+		GreenImpsPumpkinBombs = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(648, 349),
+			size = Vector2.new(303, 261),
+		},
+		MisterPositivesDarkEnergyBlade = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(10, 649),
+			size = Vector2.new(300, 301),
+		},
+		GreenImpsGlider = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(328, 681),
+			size = Vector2.new(304, 237),
+		},
+		SymbiotesLivingArmor = {
+			image = "rbxassetid://126660508697791",
+			offset = Vector2.new(651, 653),
+			size = Vector2.new(297, 294),
 		},
 	},
 	backgrounds = {

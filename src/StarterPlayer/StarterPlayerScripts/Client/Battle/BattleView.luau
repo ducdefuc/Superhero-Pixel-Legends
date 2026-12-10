@@ -14,6 +14,7 @@ local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -35,6 +36,7 @@ local PetsMenu = require(script.Parent.Parent.Pets.PetsMenu)
 local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
+local AdminPanel = require(script.Parent.Parent.Admin.AdminPanel)
 local QuantumQuake = require(script.Parent.QuantumQuake)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
@@ -150,6 +152,8 @@ type PetContact = {
 	heal: { hp: number, gain: number, revived: boolean, x: number, count: number }?,
 	energy: boolean,
 	shield: boolean,
+	-- The status effects it gave it (Stun, Guard, Haste...), whose icons show as it lands.
+	statuses: { StatusEffects.Effect },
 }
 type PetStep = {
 	index: number,
@@ -302,6 +306,13 @@ local PET_NUMBER_STEP = 0.035
 local HEAL_COLOR = Color3.fromRGB(110, 255, 140)
 -- An attack that hit Trickster's Mirage's decoy instead.
 local MISS_COLOR = Color3.fromRGB(170, 255, 170)
+-- A hit a Shield effect soaked whole (BLOCKED).
+local BLOCKED_COLOR = Color3.fromRGB(90, 190, 255)
+-- A new debuff's name rises this far (canvas heights) over the fighter's middle.
+local STATUS_WORD_LIFT = 0.06
+-- An effect held back for an ultimate's hit (statusOnHit) shows after this many seconds at the
+-- latest, in case no hit comes.
+local STATUS_WAIT_LIMIT = 3
 local CENTER = Vector2.new(0.5, 0.5)
 local BOTTOM = Vector2.new(0.5, 1)
 
@@ -489,6 +500,8 @@ function BattleView.start()
 	local playerData = remotes:WaitForChild("PlayerData") :: RemoteEvent
 	local summon = remotes:WaitForChild("Summon") :: RemoteEvent
 	local petsRemote = remotes:WaitForChild("Pets") :: RemoteEvent
+	local gearRemote = remotes:WaitForChild("Gear") :: RemoteEvent
+	local adminRemote = remotes:WaitForChild("Admin") :: RemoteEvent
 
 	local _, canvas = PixelCanvas.create("Battle", 0)
 	local _, hudLayer = PixelCanvas.createSafeHud("BattleHud", 1)
@@ -554,6 +567,10 @@ function BattleView.start()
 	local pendingLeap: Leap? = nil
 	-- Enemies (by id) whose stun shows when the hero lands. A stun that ends first is dropped.
 	local stunsOnLanding: { [number]: boolean } = {}
+	-- The status effects the battle last said each fighter has (by id), and the ones on an
+	-- ultimate's targets whose icons wait for its hit to land (flushStatuses).
+	local statusNow: { [number]: { [StatusEffects.Effect]: boolean } } = {}
+	local statusOnHit: { [number]: { [StatusEffects.Effect]: boolean } } = {}
 	-- The equipped pet on the screen, and its skill's scene.
 	local pet: PetView.PetView? = nil
 	local petModule: PetScene.Module? = nil
@@ -579,7 +596,15 @@ function BattleView.start()
 	local heroesMenu: HeroesMenu.HeroesMenu? = nil
 	local summonMenu: SummonMenu.SummonMenu? = nil
 	local petsMenu: PetsMenu.PetsMenu? = nil
+	-- Only built for players admin mode allows (the server's "Allowed").
+	local adminPanel: AdminPanel.AdminPanel? = nil
 	local hud: BattleHud.Hud
+
+	local function closeAdmin()
+		if adminPanel and AdminPanel.isOpen(adminPanel) then
+			AdminPanel.close(adminPanel)
+		end
+	end
 
 	hud = BattleHud.create(hudLayer, {
 		onUltimate = function(fighterId: number)
@@ -598,6 +623,7 @@ function BattleView.start()
 			battleRequest:FireServer("SetPaused", not paused)
 		end,
 		onPlay = function()
+			closeAdmin()
 			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
 				HeroesMenu.close(heroesMenu)
 			end
@@ -617,6 +643,7 @@ function BattleView.start()
 			BattleHud.setActiveTab(hud, "Play")
 		end,
 		onHeroes = function()
+			closeAdmin()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -637,6 +664,7 @@ function BattleView.start()
 			end
 		end,
 		onPets = function()
+			closeAdmin()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -657,6 +685,7 @@ function BattleView.start()
 			end
 		end,
 		onSummon = function()
+			closeAdmin()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -676,6 +705,29 @@ function BattleView.start()
 				end
 			end
 		end,
+		onAdmin = function()
+			local panel = adminPanel
+			if panel == nil then
+				return
+			end
+			if AdminPanel.isOpen(panel) then
+				AdminPanel.close(panel)
+				return
+			end
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			AdminPanel.open(panel)
+		end,
 	})
 
 	local playerHud = PlayerHud.create(hudLayer)
@@ -694,12 +746,26 @@ function BattleView.start()
 		onLevelUp = function(heroId: string)
 			playerData:FireServer("LevelUp", heroId)
 		end,
-		-- The server restarts the wave if the team or its levels changed (TeamChanged).
+		-- The server restarts the wave if the team, its levels or its gear changed (TeamChanged).
 		onClose = function(team: { string })
 			BattleHud.setActiveTab(hud, "Play")
 			battleRequest:FireServer("SetTeam", team)
 		end,
+		onGearEquip = function(id: number, heroId: string)
+			gearRemote:FireServer("Equip", id, heroId)
+		end,
+		onGearUnequip = function(id: number)
+			gearRemote:FireServer("Unequip", id)
+		end,
+		onGearSell = function(ids: { number })
+			gearRemote:FireServer("Sell", ids)
+		end,
 	})
+	gearRemote.OnClientEvent:Connect(function(kind: string, value: any)
+		if heroesMenu then
+			HeroesMenu.gearAnswered(heroesMenu, kind, value)
+		end
+	end)
 	-- The saved team, as the server last said.
 	local savedTeam: { string } = {}
 	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
@@ -734,6 +800,36 @@ function BattleView.start()
 			BattleHud.setActiveTab(hud, "Play")
 		end,
 	})
+	-- The team the battle was last loaded with, for the admin panel's hero buttons.
+	local loadedHeroes: { FighterInfo } = {}
+	adminRemote.OnClientEvent:Connect(function(kind: string, value: any)
+		if kind == "Allowed" then
+			if value == true and adminPanel == nil then
+				local panel = AdminPanel.create(menuLayer, {
+					onCommand = function(action: string, commandValue: any?, target: any?)
+						adminRemote:FireServer(action, commandValue, target)
+					end,
+					onClose = function()
+						BattleHud.setActiveTab(hud, "Play")
+					end,
+				})
+				AdminPanel.setTeam(panel, loadedHeroes)
+				adminPanel = panel
+			end
+			BattleHud.showAdmin(hud, value == true)
+			return
+		end
+		local panel = adminPanel
+		if panel == nil then
+			return
+		end
+		if kind == "State" then
+			AdminPanel.setState(panel, value)
+			BattleHud.setAdminOn(hud, value.on == true)
+		elseif kind == "Done" or kind == "Refused" then
+			AdminPanel.message(panel, tostring(value), kind == "Done")
+		end
+	end)
 	petsRemote.OnClientEvent:Connect(function(kind: string, value: any)
 		if petsMenu == nil then
 			return
@@ -883,6 +979,8 @@ function BattleView.start()
 		table.clear(popsOnHit)
 		pendingLeap = nil
 		table.clear(stunsOnLanding)
+		table.clear(statusNow)
+		table.clear(statusOnHit)
 		petBatch = nil
 		openStep = nil
 		lastSoak = nil
@@ -905,6 +1003,11 @@ function BattleView.start()
 		local boss: FighterInfo? = nil
 		for _, info in snapshot.fighters do
 			fighters[info.id] = FighterView.create(info, fighterLayer, originsCount)
+			local now = {}
+			for _, effect in info.statuses or {} do
+				now[effect] = true
+			end
+			statusNow[info.id] = now
 			latestHp[info.id] = info.hp
 			latestEnergy[info.id] = info.energy
 			if info.side == "Hero" then
@@ -914,6 +1017,10 @@ function BattleView.start()
 			end
 		end
 		BattleHud.loadTeam(hud, heroes)
+		loadedHeroes = heroes
+		if adminPanel then
+			AdminPanel.setTeam(adminPanel, heroes)
+		end
 		BattleHud.showBoss(hud, boss)
 		BattleHud.setWave(hud, snapshot.wave)
 		if playMenu then
@@ -937,6 +1044,16 @@ function BattleView.start()
 			else DAMAGE_TO_ENEMY_COLOR
 		local text = if crit or ultimate then `{damage}!` else tostring(damage)
 		local at = FighterView.center(target) - UDim2.fromScale(0, lift or 0)
+		if damage <= 0 then
+			-- A shield soaked it all (BLOCKED), or Undying held the fighter at 1 HP (UNDYING).
+			local undying = target.statusIcons.Undying ~= nil and target.statusIcons.Shield == nil
+			if undying then
+				Effects.number(effectLayer, at, "UNDYING", StatusEffects.DEFINITIONS.Undying.color, false)
+			else
+				Effects.number(effectLayer, at, "BLOCKED", BLOCKED_COLOR, false)
+			end
+			return
+		end
 		Effects.number(effectLayer, at, text, color, crit or ultimate or matchup == "Strong", ultimate)
 		if matchup == "Strong" or matchup == "Weak" then
 			Effects.number(
@@ -946,6 +1063,40 @@ function BattleView.start()
 				if matchup == "Strong" then STRONG_COLOR else WEAK_COLOR,
 				false
 			)
+		end
+	end
+
+	-- Shows a status effect's icon on the fighter; a new debuff (but a stun, which has its own art)
+	-- also says its name.
+	local function showStatus(view: FighterView, effect: StatusEffects.Effect)
+		if view.statusIcons[effect] ~= nil or not view.alive then
+			return
+		end
+		FighterView.setStatus(view, effect, true)
+		local definition = StatusEffects.DEFINITIONS[effect]
+		if not definition.buff and effect ~= "Stun" then
+			local at = FighterView.center(view) - UDim2.fromScale(0, STATUS_WORD_LIFT)
+			Effects.number(effectLayer, at, string.upper(definition.name), definition.color, false)
+		end
+	end
+
+	-- Shows the effects held back for this fighter until an ultimate's hit landed, the ones it still
+	-- has.
+	local function flushStatuses(view: FighterView)
+		local id = view.info.id
+		local waiting = statusOnHit[id]
+		if waiting == nil then
+			return
+		end
+		statusOnHit[id] = nil
+		if fighters[id] ~= view then
+			return
+		end
+		local now = statusNow[id] or {}
+		for _, effect in StatusEffects.ORDER do
+			if waiting[effect] and now[effect] then
+				showStatus(view, effect)
+			end
 		end
 	end
 
@@ -1048,10 +1199,24 @@ function BattleView.start()
 		crit: boolean,
 		hpAfter: number,
 		ultimate: boolean,
-		matchup: Origins.Matchup?
+		matchup: Origins.Matchup?,
+		status: StatusEffects.Effect?
 	)
 		local target = fighters[targetId]
 		if target == nil then
+			return
+		end
+		if status then
+			-- A tick of Burn, Poison or Bleed, or damage Reflect sent back: no attack to show, just the
+			-- number in the effect's color.
+			FighterView.takeHit(target, hpAfter)
+			local color = StatusEffects.DEFINITIONS[status].color
+			Effects.number(effectLayer, FighterView.center(target), tostring(damage), color, false)
+			if target.info.side == "Hero" then
+				BattleHud.setHeroHp(hud, target.info.id, target.info.hp)
+			elseif target.boss then
+				BattleHud.setBossHp(hud, target.info.id, target.info.hp, target.info.maxHp)
+			end
 			return
 		end
 		-- The pet's shield on the hero soaked part of this hit (see onPetShield).
@@ -1076,6 +1241,7 @@ function BattleView.start()
 			elseif target.boss then
 				BattleHud.setBossHp(hud, target.info.id, target.info.hp, target.info.maxHp)
 			end
+			flushStatuses(target)
 		end
 
 		local attacker = fighters[sourceId]
@@ -1428,6 +1594,7 @@ function BattleView.start()
 							FighterView.setStunned(view, true, stunArt)
 						end
 					end
+					flushStatuses(view)
 				end,
 			})
 		end
@@ -1530,7 +1697,10 @@ function BattleView.start()
 						FighterView.setStunned(target, true)
 					end
 				end
+				flushStatuses(target)
 			end
+			-- And the hero's own (Rage Smash's Taunt, Shield Charge's Guard, Feral Lunge's Regen).
+			flushStatuses(hero)
 			if ground then
 				if leap.kind == "RageSmash" then
 					GroundSmash.play(groundLayer, effectLayer, pieces, ground)
@@ -1591,6 +1761,7 @@ function BattleView.start()
 						FighterView.setStunned(target, true)
 					end
 				end
+				flushStatuses(target)
 				impact()
 			end)
 			if #spots == 0 then
@@ -1717,7 +1888,8 @@ function BattleView.start()
 		end
 	end
 
-	-- An enemy attack hit a decoy: the attack plays, and the decoy takes it with a MISS.
+	-- An attack missed: the attack plays, and a decoy (Trickster's Mirage) takes it with a MISS, or
+	-- it's a plain MISS on a fighter without one.
 	local function onMiss(sourceId: number, targetId: number)
 		local target = fighters[targetId]
 		if target == nil then
@@ -1861,7 +2033,15 @@ function BattleView.start()
 			if view == nil then
 				return nil
 			end
-			contact = { view = view, hits = {}, stun = false, heal = nil, energy = false, shield = false }
+			contact = {
+				view = view,
+				hits = {},
+				stun = false,
+				heal = nil,
+				energy = false,
+				shield = false,
+				statuses = {},
+			}
 			step.byId[id] = contact
 			table.insert(step.contacts, contact)
 		end
@@ -1933,11 +2113,15 @@ function BattleView.start()
 				or event.kind == "Heal"
 				or event.kind == "Energy"
 				or event.kind == "PetShield"
+				or event.kind == "Status"
 			then step.byId[event.id]
 			else nil
 		if contact then
 			if event.kind == "Stun" and event.active then
 				contact.stun = true
+				return true
+			elseif event.kind == "Status" and event.active then
+				table.insert(contact.statuses, event.effect)
 				return true
 			elseif event.kind == "Heal" then
 				local id = event.id
@@ -1978,6 +2162,16 @@ function BattleView.start()
 			petShieldLeft[event.id] = event.amount
 		elseif event.kind == "Stun" then
 			stunned[event.id] = event.active
+		elseif event.kind == "Status" then
+			local now = statusNow[event.id]
+			if now == nil then
+				now = {}
+				statusNow[event.id] = now
+			end
+			now[event.effect] = if event.active then true else nil
+		elseif event.kind == "Death" then
+			statusNow[event.id] = nil
+			statusOnHit[event.id] = nil
 		end
 	end
 
@@ -2068,6 +2262,12 @@ function BattleView.start()
 					end
 					if contact.shield then
 						showPetShield(view)
+					end
+					local now = statusNow[id] or {}
+					for _, effect in contact.statuses do
+						if now[effect] then
+							showStatus(view, effect)
+						end
 					end
 				end
 				local spot = spotOf(view)
@@ -2167,6 +2367,80 @@ function BattleView.start()
 		end
 	end
 
+	-- A fighter got a status effect, had it started over, or lost it. On an ultimate's target, a new
+	-- one shows when the hit lands (flushStatuses); on a hero, when the ultimate's scene gives out its
+	-- heals and shields.
+	local function onStatus(id: number, effect: StatusEffects.Effect, active: boolean)
+		local view = fighters[id]
+		if view == nil then
+			return
+		end
+		if not active then
+			local waiting = statusOnHit[id]
+			if waiting then
+				waiting[effect] = nil
+			end
+			FighterView.setStatus(view, effect, false)
+			return
+		end
+		local leap = pendingLeap
+		if leap and not leap.waveOver and view.statusIcons[effect] == nil then
+			-- A fighter the ultimate hits gets its effects as the hit lands, and a hero who leaps gets
+			-- his own as he lands.
+			if table.find(leap.targets, view) or (view == leap.hero and leap.kind ~= "Scene") then
+				local waiting = statusOnHit[id]
+				if waiting == nil then
+					waiting = {}
+					statusOnHit[id] = waiting
+					task.delay(STATUS_WAIT_LIMIT, flushStatuses, view)
+				end
+				waiting[effect] = true
+				return
+			elseif leap.kind == "Scene" then
+				-- Anyone else's (the team's buffs, Mirage's Blind) show when the scene says.
+				table.insert(leap.heals, function()
+					local now = statusNow[id]
+					if fighters[id] == view and now and now[effect] then
+						showStatus(view, effect)
+					end
+				end)
+				return
+			end
+		end
+		showStatus(view, effect)
+	end
+
+	-- A Stun (or a Time stop) starts or ends: the ultimate's stun art on the fighter, shown as its hit
+	-- lands if the ultimate is still to play. It stays while the other one holds the fighter.
+	local function onHold(id: number, active: boolean)
+		local view = fighters[id]
+		if view == nil then
+			return
+		end
+		if not active then
+			local now = statusNow[id]
+			if stunned[id] or (now and now.TimeStop) then
+				return
+			end
+		end
+		local leap = pendingLeap
+		if active and leap and leap.kind == "QuantumQuake" and not table.find(leap.targets, view) then
+			-- Quantum Quake does no damage, so its stuns say which enemies it reaches.
+			table.insert(leap.targets, view)
+		elseif active and leap and leap.kind == "Scene" and not table.find(leap.targets, view) then
+			-- A stun without damage: a hit that only stuns, for the scene.
+			table.insert(leap.targets, view)
+			table.insert(leap.hitTargets, view)
+			table.insert(leap.hits, function() end)
+		end
+		if active and leap and table.find(leap.targets, view) then
+			stunsOnLanding[id] = true
+		else
+			stunsOnLanding[id] = nil
+			FighterView.setStunned(view, active, stunArt)
+		end
+	end
+
 	local function handle(event: BattleEvent)
 		-- A force bubble's soak only goes with the pet shield's soak right after it.
 		if event.kind ~= "PetShield" and event.kind ~= "Barrier" then
@@ -2190,7 +2464,16 @@ function BattleView.start()
 				FighterView.moveTo(view, event.x, tickTime(), towardId, toward, event.closeness)
 			end
 		elseif event.kind == "Hit" then
-			onHit(event.source, event.target, event.damage, event.crit, event.hp, event.ultimate, event.matchup)
+			onHit(
+				event.source,
+				event.target,
+				event.damage,
+				event.crit,
+				event.hp,
+				event.ultimate,
+				event.matchup,
+				event.status
+			)
 		elseif event.kind == "Death" then
 			onDeath(event.id)
 		elseif event.kind == "Heal" then
@@ -2212,6 +2495,12 @@ function BattleView.start()
 			onUltimate(event.id)
 		elseif event.kind == "Miss" then
 			onMiss(event.source, event.target)
+		elseif event.kind == "Status" then
+			if event.effect == "TimeStop" then
+				-- Time stop holds a fighter like a stun, with the same art (Time Rift's stopped clock).
+				onHold(event.id, event.active)
+			end
+			onStatus(event.id, event.effect, event.active)
 		elseif event.kind == "Barrier" then
 			onBarrier(event)
 		elseif event.kind == "PetShield" then
@@ -2239,25 +2528,7 @@ function BattleView.start()
 				set(event.active)
 			end
 		elseif event.kind == "Stun" then
-			local view = fighters[event.id]
-			if view then
-				local leap = pendingLeap
-				if event.active and leap and leap.kind == "QuantumQuake" and not table.find(leap.targets, view) then
-					-- Quantum Quake does no damage, so its stuns say which enemies it reaches.
-					table.insert(leap.targets, view)
-				elseif event.active and leap and leap.kind == "Scene" and not table.find(leap.targets, view) then
-					-- A stun without damage: a hit that only stuns, for the scene.
-					table.insert(leap.targets, view)
-					table.insert(leap.hitTargets, view)
-					table.insert(leap.hits, function() end)
-				end
-				if event.active and leap and table.find(leap.targets, view) then
-					stunsOnLanding[event.id] = true
-				else
-					stunsOnLanding[event.id] = nil
-					FighterView.setStunned(view, event.active, stunArt)
-				end
-			end
+			onHold(event.id, event.active)
 		elseif event.kind == "WaveStart" then
 			onWaveStart(event.wave)
 		elseif event.kind == "WaveCleared" then
@@ -2317,6 +2588,7 @@ function BattleView.start()
 	task.spawn(preloadArt)
 	battleRequest:FireServer("Ready")
 	playerData:FireServer("Get")
+	adminRemote:FireServer("Hello")
 end
 
 return BattleView

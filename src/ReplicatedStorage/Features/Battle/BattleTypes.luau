@@ -3,7 +3,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local StatusEffects = require(script.Parent.StatusEffects)
 
 export type Side = "Hero" | "Enemy"
 
@@ -37,13 +39,17 @@ export type FighterInfo = {
 	energy: number,
 	-- Heroes only: the hero's level.
 	level: number?,
+	-- The status effects it has (StatusEffects), if any.
+	statuses: { StatusEffects.Effect }?,
 }
 
--- One hero in the team a battle is fought with, front slot first.
+-- One hero in the team a battle is fought with, front slot first, with what its gear adds up to
+-- (GearStats.bonus; none if left out).
 export type TeamMember = {
 	id: string,
 	level: number,
 	grade: number,
+	gear: GearTypes.Bonus?,
 }
 
 -- The equipped pet a battle is fought with: which pet (PetDefinitions) and its quality (0 to 1).
@@ -78,14 +84,20 @@ export type Snapshot = {
 -- Hit: ultimate is true for hits from an ultimate (the client shows the ultimate's effect instead of
 -- the normal attack). matchup says the attacker's origin beat the target's (Strong) or lost to it
 -- (Weak), and is left out when neither or when origins don't count. pet is true for a hit from the
--- pet's skill; its source is 0, as the pet isn't a fighter.
+-- pet's skill; its source is 0, as the pet isn't a fighter. status is set for damage from a status
+-- effect: a tick of Burn, Poison or Bleed (source is who gave it, 0 if they're gone), or what
+-- Reflect sent back (source is the fighter that reflected it). There's no attack to show for those.
 -- Energy: a hero's energy changed (whole numbers only).
 -- UltimateStart: a hero fires its ultimate; the fight stands still while the client shows the
 -- cut-in, then Ultimate comes, followed by what it does (Hit, TeamShield, Stun).
--- TeamShield: Shield Wall started or ended. Stun: an enemy got stuck in a web, or got free.
+-- TeamShield: Shield Wall's art went up or came down; what it does is a Guard on each hero (a
+-- Status). TeamBoost and TeamHaste are the same for Pulse Overdrive (Might) and the orders (Haste).
+-- Stun: a fighter got stunned (a Stun status effect), or got free.
 -- TeamDodge: Trickster's Mirage started or ended (enemy attacks may hit an illusion and miss).
--- TeamHaste: Nicholas Furios's orders started or ended (the heroes attack faster).
--- Miss: an enemy attack hit an illusion instead of the hero.
+-- Miss: an enemy attack hit an illusion instead of the hero, or (blind) a blinded fighter missed.
+-- Status: a fighter got a status effect (StatusEffects), had it started over, or lost it. The
+-- effects' rules all run in the battle; this is for the icons over the HP bar. Stun also still comes
+-- as its own event, which the stun art goes by.
 -- Barrier: a hero's force bubble (Force Bubbles) went up, soaked damage, or popped: amount is what
 -- it can still soak (0 when it's gone), max what it started with. source is the attacker when a hit
 -- made the change; blocked says the bubble soaked all of it (there's no Hit event for it then).
@@ -119,6 +131,7 @@ export type BattleEvent =
 		ultimate: boolean,
 		matchup: Origins.Matchup?,
 		pet: boolean?,
+		status: StatusEffects.Effect?,
 	}
 	| { kind: "Death", id: number }
 	| { kind: "Energy", id: number, energy: number }
@@ -128,7 +141,8 @@ export type BattleEvent =
 	| { kind: "TeamBoost", active: boolean }
 	| { kind: "TeamDodge", active: boolean }
 	| { kind: "TeamHaste", active: boolean }
-	| { kind: "Miss", source: number, target: number }
+	| { kind: "Miss", source: number, target: number, blind: boolean? }
+	| { kind: "Status", id: number, effect: StatusEffects.Effect, active: boolean }
 	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean? }
 	| { kind: "Stun", id: number, active: boolean }
 	| { kind: "Heal", id: number, hp: number, revived: boolean, x: number }

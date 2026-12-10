@@ -251,8 +251,8 @@ Until the owner says otherwise, the plan's decisions stand.
   | Undying | HP can't drop below 1 | 3 s |
   | Reflect | Sends 30% of the damage it takes back at the attacker | 5 s |
 
-  Today `BattleSim` handles stuns, the team shield, damage boosts and the miss chance one ultimate
-  at a time. They would move onto this system, which passives, gear and pets use too.
+  Built on 2026-12-10 (see "Status effects: the shared system"). The ultimates' and pets' stuns,
+  damage cuts, boosts, haste and shields use it now. Passives, gear and pets will give the rest.
 - **Passives (new).** Every hero has a passive as well as its special (our ultimate), shown in the
   index and the hero's details. That's one passive to design per hero. Proposal: Codex writes the
   concepts, as it does for ultimates.
@@ -2336,6 +2336,349 @@ three times finer than the earlier batches' first cuts.
   slide, and a phone-sized screen.
 - **Next:** the Epic batch (step 5).
 
+### Gear: the item system (2026-12-10)
+
+- **What it is:** the owner's 81 items, nine for each of story mode's nine acts, as gear heroes
+  wear. How gear drops waits for story mode (owner), so for now only Studio's test save has any.
+- **The owner's answers (2026-12-10):**
+  - Every piece has stats, a passive, and (Mythic and up) an ability. This pass builds the stats.
+    The passives and abilities come later, designed by Codex.
+  - A piece's act doesn't make it stronger: only its rarity and grade do (the owner first said 5%
+    an act, then "no scale").
+  - Until story mode, only the test save gets gear.
+- **The pieces** (`Features/Gear/GearDefinitions`): name, slot (weapon, armor or accessory), rarity
+  (Rare to Mythic so far), act, and which stats it raises. The CORE slot is now ACCESSORY (owner).
+  Typos fixed in the names (proposals, easy to change back): Jacker → Jacket, Gauntles →
+  Gauntlets, Amor → Armor, "fight helmet" → Flight Helmet (a guess), crossskeleton's → Cross
+  Skeleton's, dr.squid's → Dr. Squid's.
+- **Stats** (`GearConfig`, `GearStats`; my proposals, starting values for the balance pass):
+  - A piece is worth points by rarity: Rare 10, Epic 15, Legendary 22, Mythic 30 (Secret 38,
+    Divine 46 for later).
+  - A weapon puts them into attack (weight 1) and one extra stat that fits it (0.3). Armor puts
+    them into health (1) and one extra (0.3). An accessory has two stats that fit it (0.65 each).
+  - A point is 1% attack, health or energy gain, 0.8% attack speed, 0.5% crit chance or 0.6% less
+    damage taken. So a perfect Rare weapon gives +10% attack, a perfect Mythic one +30%.
+  - **Grades:** a piece rolls a quality like a pet: S from 0.9, A 0.7, B 0.45, C 0.2, D below, and
+    X a perfect roll (1% of drops). Its stats are 50% of the best at quality 0 and 100% at 1.
+- **In battle** (`HeroStats`, `BattleSim`): a hero's gear adds up and raises its health, attack,
+  attack speed and crit chance (so the menus and power show them too), and its energy gain and the
+  damage it takes count in battle. The pet's passive multiplies on top. Attacks sped up by gear
+  charge as much energy each, so ultimates charge faster too. Power counts the damage cut as extra
+  health.
+- **Save and server** (`Progress`, `Gear/Armory`, `Gear/GearService`, the Gear remote):
+  - The save holds the gear (id, piece, quality, and which hero wears it; "" in the bag), the next
+    id and a log of gains and sales.
+  - A hero wears one piece per slot. Equipping takes the piece off another hero if needed, and
+    puts the hero's old piece back in the bag. Worn pieces can't be sold. Selling gives gems: Rare
+    10, Epic 20, Legendary 40, Mythic 100. The bag holds 100.
+  - Loading a save puts a piece back in the bag if it's gone from the game, its hero isn't owned,
+    or its hero already wears one in that slot.
+  - The test save gets every piece, with the grades X, S, A, B, C and D in turn.
+  - `Armory.give` and `Armory.rollQuality` are ready for story mode's drops.
+  - Like a level-up, new gear joins the battle when the Heroes menu closes (the wave restarts if a
+    hero's gear changed).
+- **Icons** (`tools/sprites`): each act's sheet is cut into one atlas of its nine pieces
+  (`Gear1.png` to `Gear9.png`), so nine uploads cover all 81. `SpriteSheets.gear` has each piece's
+  square on its atlas.
+- **The menus:**
+  - The hero's details: the GEAR row shows the piece worn in each slot (its picture, its grade, and
+    its rarity on the bar), a + for an empty slot, and "1 / 3 EQUIPPED". The stats and power
+    include gear. The EMBLEM slot stays locked (crests, later). A hero not recruited yet can't
+    wear gear.
+  - The gear picker (`Client/Heroes/GearPicker`), opened from a slot: the slot's pieces, the
+    hero's own first, then the bag, then other heroes' ("ON AKOYA"), by rarity and grade. The
+    details show the piece's picture on its rarity's light, its grade, rarity, act, stats at its
+    grade, "PASSIVE: COMING SOON" (and "ABILITY: COMING SOON" for Mythic), who wears it, EQUIP or
+    UNEQUIP, and SELL with a second tap.
+  - Grade X is mint green (`MenuKit.GRADE_COLORS`).
+- **Checked** (Studio, test save):
+  - Lint is clean. No script errors (the asset 203785492 warning is still there).
+  - The test save gets all 81 pieces, every one different, with grades spread evenly (X 14, S 14,
+    A 14, B 13, C 13, D 13).
+  - The rules, run on a copy of a save:
+    - Equipping a second weapon swaps the first back to the bag.
+    - A piece another hero wears moves over.
+    - Worn pieces and repeated ids can't be sold, and a Rare sells for 10.
+    - The log records the sale.
+    - Loading repairs a bad save (a duplicate slot, an unknown piece, a hero not owned, a quality
+      over 1, the next id).
+  - The remote: junk requests are refused; equip, unequip and sell answer and update the gems and
+    the bag.
+  - The battle: closing the Heroes menu with no gear change doesn't restart the wave; a gear change
+    does ("TEAM UPDATED"). Deathpool's HP went 4750 → 5677 with a grade C Symbiote's Living Armor
+    (+19.5%) and back to 4750 without it.
+  - The details show "2 / 3 EQUIPPED", the worn pieces with their grades, a + for the empty armor
+    slot, and attack 76 → 99 with an X Bionic Arm (+30%).
+  - The picker: the hero's weapon first with its check, then by rarity and grade.
+    - EQUIP swaps the weapon in, and "EQUIPPED!" pops.
+    - SELL asks "SURE?", and the second tap sells: "+100 GEMS", the bag goes 80 → 79.
+    - A worn piece's SELL shows WORN.
+  - The atlas pictures can show blank for a moment the first time they're used, while they load.
+- **Not checked:** the damage cut and energy gain measured in a fight, the EMBLEM and "recruit
+  first" toasts, a full bag, and a phone-sized screen.
+- **Not done:** drops (story mode), passives and abilities (Codex), the blacksmith, auto sell, and
+  SELL ITEMS for many pieces at once.
+
+### Status effects: the shared system (2026-12-10)
+
+- **Built:** the 22 effects from "Status effects" above, with the plan's numbers, as one system.
+  - `Features/Battle/StatusEffects.luau` holds each effect: its name, whether it's a buff, its usual
+    seconds and strength, its color and its line of text. It also holds the rules' numbers: a tick
+    every second, bosses shake off Freeze and Stun twice as fast, and Poison's cap.
+  - `BattleSim` keeps each fighter's effects. The same effect again starts its timer over (never
+    shorter than what's left) and keeps the stronger. Different effects stack:
+    - Might, Weaken and Despair multiply the damage dealt.
+    - Guard, Armor break, Moonless, Flattened and Time stop multiply the damage taken.
+    - Haste, Slow and Flattened multiply the attack speed.
+  - What the other effects do:
+    - Freeze, Stun and Time stop stop a fighter from acting.
+    - Seal and Despair stop energy, and Seal also stops the ultimate.
+    - Moonless stops every heal: Regen, lifesteal, and the ultimates' and pets' heals.
+    - Blind misses half the normal attacks.
+    - Taunt pulls the enemies' attacks (the nearest taunting fighter first).
+    - Undying holds HP at 1.
+    - Reflect sends 30% of the HP lost back at the attacker.
+    - Burn, Bleed and Poison deal damage every second, and Regen heals every second.
+    - Shield soaks damage before HP, after Force Bubbles and the pets' shields.
+- **Moved onto it:**
+  - Every ultimate stun (Spider Hero's webs and the others).
+  - Giant Buster's Reactor Barrier and Stretchy Hero's Elastic Wall give Guard.
+  - Shukri's Pulse Overdrive gives Might.
+  - Oracle's Radiant Aegis gives both Guard and Might.
+  - Nicholas Furios's Field Orders gives Haste.
+  - The pets' stuns, damage cuts (Guard) and haste. Their shields show the Shield icon.
+  - The old events (`TeamShield`, `TeamBoost`, `TeamHaste`, `Stun`, `PetShield` and the rest) still
+    come, for their art. A new `Status` event turns each icon on and off. A `Hit` from Burn, Poison,
+    Bleed or Reflect carries `status`, and a Blind miss carries `blind`.
+- **Changes in how things play** (the owner decides):
+  - A boss now shakes off an ultimate's stun twice as fast, as the plan says for every stun.
+  - Two damage cuts no longer multiply: Reactor Barrier and a pet's damage cut on the same hero
+    give the stronger one.
+  - A team buff reaches the heroes alive when it's given, not one revived later.
+  - Enemies' attacks speed up and slow down with effects too, and the pets' hits count the enemy's
+    damage-taken effects.
+- **On screen:**
+  - A row of icons over each fighter's HP bar, in a fixed order. For block enemies it's over the
+    name, and for a boss it's over the head. A new icon pops in.
+  - Each icon is a 16x16 pixel badge: a red rim for a debuff and a green one for a buff
+    (`tools/ui/make_icons.py`, `UiIcons.Status`).
+  - A new debuff says its name in its color over the fighter. Stun doesn't, because it has its art.
+  - A frozen fighter stands still, tinted icy blue. A time-stopped one is teal.
+  - Burn, Poison, Bleed and Reflect damage shows in the effect's color, with no attack.
+  - A hit a shield soaks whole says BLOCKED, and one that Undying holds says UNDYING.
+  - On an ultimate's targets, the icon shows when the hit lands. On heroes, it shows when the scene
+    gives out its heals and shields. A pet's effects show when its skill reaches the fighter.
+- **Proposals of mine** (the owner decides):
+  - Shield's usual size: 20% of max HP (the plan gives none).
+  - Burn, Poison and Bleed ignore dodge, shields and origins, but count the damage-taken effects.
+  - A cleared wave ends the heroes' debuffs. Their buffs run on.
+  - A fighter's effects end when it falls.
+  - A Blind miss still gives the attacker energy.
+  - Reflect damage isn't reflected back.
+  - The icons, the names popping up, and the tints.
+- **For tests:**
+  - `BattleSim.applyStatus` gives a fighter an effect.
+  - In Studio only, `ServerStorage.BattleTest` (a BindableFunction made by `BattleService`) reaches
+    the running battle. A test script can't reach it any other way, because it gets its own copy of
+    every module. The calls are `Invoke("Fighters", player)` and
+    `Invoke("Status", player, fighterId, effect, seconds?, strength?, sourceId?)`.
+- **Tested in Studio** (the test save):
+  - Lint is clean.
+  - The rules, on test battles in edit mode:
+    - Burn ticked 5 times and ended. A stronger Burn was kept over a weaker one.
+    - A boss's Stun and Freeze lasted half as long, and its Time stop didn't.
+    - Frozen and time-stopped enemies didn't move or attack.
+    - The same battle (same seed) with and without an effect: Might ×1.25, Weaken and Despair ×0.75,
+      Armor break and Moonless ×1.2, Guard ×0.7, Weaken with Armor break ×0.9 (to the point).
+    - In 12 s, 12 attacks plain, 15 with Haste, 7 with Slow and 10 with Flattened.
+    - Blind made 15 of 30 attacks miss.
+    - Seal and Despair kept energy still, and a sealed hero at full energy didn't fire.
+    - Regen healed 108 a second (3% of 3,610). Under Moonless it healed nothing.
+    - With Taunt on the back hero, 13 of 14 enemy attacks went to it.
+    - Undying held a hero at 1 HP through 4 hits, and it fell after.
+    - Reflect sent 8 of each 26 back.
+    - A small Shield blocked 5 hits whole (shown as hits for 0), then let damage through, and its
+      icon went off.
+    - Poison ticked 128 (capped at 60% of the caster's attack), and Bleed 17 (8% of 213).
+    - A cleared wave ended Weaken and kept Might. A fallen enemy's effects ended. The snapshot
+      carries the effects.
+    - Reactor Barrier, Pulse Overdrive, Field Orders, the Web stuns and the pets Invincible Dog,
+      Toothhustler, Ground and Toofs gave the right effects.
+  - In a playtest:
+    - All 22 icons came on over the right fighters, sharp and in order.
+    - The names popped up, the frozen hero was icy blue and the time-stopped one teal.
+    - BLOCKED was blue, UNDYING showed on enemies held at 1 HP, and a boss's five icons sat over
+      its head.
+    - Every `Status` event arrived. No script errors (the asset 203785492 warning is still there).
+  - Seen once and not reproduced: in one screenshot, a frozen hero's and a time-stopped hero's HP
+    bars were missing. A watcher on every HP bar through the same steps and a wave clear never saw a
+    hero's bar hide.
+- **Not checked:** an icon waiting for an ultimate's hit to land (no ultimate gives the new
+  effects yet), and a phone-sized screen.
+- **Not done:**
+  - Nothing in the game gives Burn, Poison, Bleed, Freeze, Slow, Weaken, Armor break, Blind, Seal,
+    Despair, Moonless, Flattened, Time stop, Regen, Taunt, Undying or Reflect yet. Who gives which
+    (passives, gear passives and abilities, pets, new ultimates) is still to design, probably by
+    Codex. (Done the same day for heroes, pets and enemies: next section.)
+  - Trickster's Mirage and the pets' dodge stay outside the system, because no effect matches them.
+    (Mirage and the two dodge pets give Blind now: next section.)
+
+### Status effects: who gives them (2026-12-10)
+
+The owner asked Claude, not Codex, to review every hero and pet for the status effects, then said
+"Build all of it". `docs/STATUS_EFFECTS_REVIEW.md` has every pick and why.
+
+- **Built:**
+  - **Ultimates:** an optional `statuses` list on each ultimate in `HeroDefinitions`
+    (`UltimateStatus`). Each entry has the effect, who gets it (`Hit`: each enemy hit; `FirstHit` /
+    `OtherHits`; `Self`; `Team`; `Screen`: every enemy on the screen), and its seconds and strength
+    if not the usual. `BattleSim.useUltimate` gives the `Hit` ones after each hit, the rest at the
+    end. 34 heroes changed.
+  - **Rule changes:**
+    - Rock Hero and Stone Giant have no `seconds`, so no stun. They give Flattened and Slow instead.
+    - Conqueror's Time Rift holds with Time stop (`hold = "TimeStop"`).
+    - Deceptive God's Mirage gives Blind 40% to every enemy on the screen. The decoys stay as art,
+      and the battle-wide `dodgeChance` is gone.
+    - Empathy Alien heals 18% and gives Regen.
+    - Stretchy Hero gives the team Guard 30% and Reflect 30%.
+    - Cold Soldier: Freeze on the front enemy, Slow on the rest.
+    - Symbiote: power 3, stun 1.5 s.
+    - Mind Professor: stun 2 s, and Despair.
+    - Stuns went from 13 ultimates to 10.
+  - **Pets:** a `status` on a skill step (`PetStatus`), given to each enemy the step strikes, or each
+    hero. The grade scales its strength. Ten pets changed.
+    - Batty's and Alliloki's dodge became Blind on every enemy on the screen: a step on
+      `AllVisible` with no damage. The pets' `dodge` field stays, but no pet uses it now.
+    - Geese weakens instead of stunning.
+    - Skill texts name the effect, with `{1.status.seconds}` and `{1.status.strength}`.
+  - **Enemies** (`EnemyDefinitions`):
+    - `attackStatus`: the Thug makes heroes Bleed on a quarter of its attacks, the Drone gives Blind
+      30% for 3 s on every 4th attack, and the Brute gives Armor break on every hit.
+    - A boss `special`: every 10 s, Demise gives Seal to the hero with the most energy and Despair
+      to the team for 4 s. A Sealed Demise holds its special until the Seal ends.
+    - The special sends an `Ultimate` event for the enemy, which the screen already shows as a
+      flash and a shake.
+    - These chances and numbers are Claude's proposals.
+  - **Menus:** `HeroStats.describeUltimate` adds a line per effect ("Each enemy hit gets Burn for 5s
+    (5% of attack a second)"), from the new `StatusEffects.brief`.
+  - **Screen:**
+    - Time stop shows the hold art the way a stun does (Time Rift's stopped clock).
+    - The frozen and time-stopped tints now show over a stun's.
+    - A blinded attack on a hero with a decoy hits the decoy.
+    - A leaping hero's own effects show as he lands. In a scene, everyone else's show when the scene
+      says.
+  - **Fixed:** `StatusEffects.describe` broke on the `%` in its text (it had no users yet).
+- **Changed in play:**
+  - Enemies now debuff the heroes.
+  - The boss is harder: Despair stops the team's energy for 4 of every 10 s.
+  - Mirage no longer covers enemies that walk in after it.
+- **Tested in Studio** (a playtest on the test save):
+  - Lint is clean.
+  - Each of the 34 changed heroes fired once in a test battle (wave 9, 4 enemies):
+    - Every effect landed on the right fighters.
+    - Rock Hero, Stone Giant and Conqueror sent no stuns.
+    - Conqueror's Time stop lasted 2 s, Symbiote's stun 1.5 s and Mind Professor's 2 s.
+    - Deceptive God's decoys came on.
+  - The ten pets at grade S:
+    - Each effect landed: Batty's Blind 26%, Alliloki's 17%, Geese's Weaken 25%, no stuns.
+    - The texts read right at grades S and D.
+  - The enemies over 40 s a wave:
+    - The Thug's Bleed came on about a quarter of its attacks, the Drone's Blind on every 4th, the
+      Brute's Armor break on every hit.
+    - Demise's special came every 10 s, with Seal on the hero with the most energy each time.
+    - A Sealed Demise waited until the Seal ended.
+  - The real battle (team Deathpool, Speedy Silver, Panther Hero, Death Monger):
+    - The enemies' Bleed, Armor break and Blind came on, and so did the boss's Seal and Despair.
+    - So did Speedy's Haste, Panther's Reflect, Deathpool's Undying and Death Monger's Bleed.
+    - Time stop's icon and teal tint came on and went off cleanly.
+    - No script errors.
+  - All 54 ultimate texts. The longest is Cold Soldier's, 160 characters.
+- **Not checked:**
+  - Time Rift's clock on screen (Conqueror isn't in the test team).
+  - A blinded attack hitting Mirage's decoy.
+  - The long ultimate texts on screen: the labels shrink text to fit, so they may read small.
+  - A phone-sized screen.
+- **Not done:**
+  - The balance pass.
+  - Seal comes only from Demise.
+  - The ten heroes still on the friend's look (the review lists them).
+  - The unused ultimate kinds (`WebTrap`, `Unibeam`, `ArrowRain`, `ShieldWall`) stay:
+    `HeroDefinitions` keeps them for new heroes.
+
+### Admin mode, for testing (2026-12-10)
+
+The owner asked for "an admin toggle ... where i get access to everything". Their picks: it works
+in Studio and in the live game for their account only, on a throwaway save; it covers everything
+maxed, endless currency, battle tools and a status effect tester; and it's an ADMIN button with a
+panel.
+
+- **Who gets it:**
+  - `AdminConfig.USER_IDS` (server only) lists the owner's Roblox user id, 1357751905: the account
+    logged in to Studio.
+  - In Studio every player gets it.
+  - The server checks every command, whatever a client sends.
+- **Built:**
+  - **ADMIN button:** under PETS on the battle screen, only for those players. It turns gold
+    ("ADMIN ON") while admin mode is on.
+  - **ADMIN MODE** (the panel's top row):
+    - On swaps in a throwaway save, and the battle starts over from it. The save has the player's
+      team, checkpoint, best wave and level, and on top of that:
+      - every hero at level 100 and +5
+      - every pet at grade S
+      - one of every gear piece at X
+      - 10,000,000 gems, 10,000 eggs and 10,000 scrolls of each size
+    - Off brings the player's own save back untouched, and the battle starts over from its
+      checkpoint.
+    - The throwaway save stays in the server's memory until the player leaves, so turning it on
+      again picks up where it was. It's never saved.
+    - MAX ALL maxes everything again and refills the gems, eggs and scrolls.
+  - **BATTLE:**
+    - A wave number and GO.
+    - BOSS: the boss of the wave being fought, or of the next one between waves.
+    - FULL ENERGY charges every hero's ultimate.
+    - CLEAR WAVE fells every enemy (not during an ultimate's cut-in).
+    - UNKILLABLE: heroes don't drop below 1 HP.
+  - **STATUS EFFECTS:**
+    - Pick who (all heroes, all enemies, the front enemy or one hero), then one of the 22 effects,
+      at its usual length and strength.
+    - Burn, Poison and Bleed go by the attack of a fighter on the other side.
+    - CLEAR ALL takes every effect off everyone.
+  - While admin mode is off, the battle and status tools are covered and the server refuses them,
+    so nothing they do reaches a real save.
+  - **Code:**
+    - Server: `Server/Admin/AdminService` and `AdminConfig`, and the `Admin` remote.
+    - Saves: `PlayerDataService.useAdminSave` and `ownSave`, and `Progress.maxEverything`.
+    - Battle: `BattleService.restartFromSave` and `admin`; `BattleSim.jumpTo`, `fillEnergy`,
+      `clearEnemies`, `testStatus`, `clearStatuses` and the battle's `unkillable` flag.
+    - Client: `Client/Admin/AdminPanel`, `BattleHud.showAdmin` and `setAdminOn`.
+- **Tested in Studio** (a playtest on the test save):
+  - Lint is clean.
+  - The ADMIN button showed, and the panel opened from it.
+  - Admin mode on: 10,000,000 gems, every hero at level 100 and +5, the same team, the battle on
+    the same checkpoint.
+  - All 22 effects landed from the tester (on 7 enemies or 4 heroes).
+  - The battle tools:
+    - Jumps to waves 21, 33 and 50 worked.
+    - BOSS during the break after wave 33 went to wave 40.
+    - CLEAR WAVE cleared wave 33.
+    - FULL ENERGY charged the four heroes.
+    - CLEAR ALL took the effects off.
+  - UNKILLABLE at wave 3000: the heroes went down to 1 HP and none fell in 12 s. With it off, all
+    four fell.
+  - Admin mode off:
+    - The test save came back as it was: level 1 heroes, its own gems and best wave.
+    - The battle went back to its checkpoint.
+    - The tools answered "TURN ADMIN MODE ON FIRST".
+  - No script errors.
+- **Not checked:**
+  - The live game: the button for the owner's user id hasn't been seen outside Studio.
+  - That other players don't get the button (Studio gives it to everyone).
+  - A phone-sized screen.
+- **Notes:**
+  - In Studio the throwaway save sits on top of Studio's test save, which is thrown away anyway.
+  - A save with no team yet (a new player before the free recruits) stops the battle when admin mode
+    turns off, and the screen keeps its last frame.
+
 ## After the first release
 
 The three boss modes come first: the owner wants them right after the first release. Their order
@@ -2363,7 +2706,7 @@ Decide these before the step that needs them:
 | Henchmen art: Thug, Drone and Brute are still blocks | Step 6 |
 | Story mode: how many chapters in the first release, their places, villains and bosses, how many stages each, the star rules, and whether Hard mode is in | Step 7 |
 | Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time). The rarity sheet gives 22 villain sheets a rarity (see "Rarities"): are some of them meant to be summonable heroes? | Step 7 |
-| Gear: the prototype answers most of it (see "Gear"); still open: what each of the three slots holds and which stats a piece can roll | Boss raids |
+| Gear: the slots and stats are answered (see "Gear: the item system"); still open: each piece's passive and the Mythic abilities (Codex), and how story mode drops gear | Story mode |
 | Parties: only players in the same server, or also friends in other servers of the private game? | Boss raids |
 | World boss: its HP for a small group of players, how long it stays, how soon the next comes, rewards | World boss |
 | Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |

@@ -1,0 +1,177 @@
+--!strict
+-- Admin mode, for testing (owner, 2026-12-10). Players it allows (AdminConfig.USER_IDS in the live
+-- game, everyone in Studio) get an ADMIN button on the battle screen that opens the admin panel
+-- (Client/Admin/AdminPanel).
+-- Turning admin mode on swaps their save for a throwaway one with everything maxed and plenty of
+-- gems, eggs and scrolls (PlayerDataService.useAdminSave), and their battle starts over from it.
+-- Their own save waits untouched and comes back when they turn it off or leave; the throwaway save
+-- is kept until then, so turning it on again picks up where it was. The battle tools and the status
+-- tester only work while it's on, so nothing they do reaches a real save.
+--
+-- Admin remote, client to server:
+--   "Hello": the screen is ready. Answered with "Allowed" (whether this player may use it) and,
+--     if they may, "State".
+--   "SetMode" (on): admin mode on or off. "MaxAll": max everything again and refill the gems,
+--     eggs and scrolls.
+--   "Wave" (wave), "Boss", "Energy", "ClearWave", "Unkillable" (on), "Status" (effect, target),
+--     "ClearStatuses": the battle tools (BattleService.admin).
+-- Server to client: "Allowed" (bool), "State" ({ on, unkillable }), and after a command "Done" or
+-- "Refused" with a line to show.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+local BattleService = require(script.Parent.Parent.Battle.BattleService)
+local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local Progress = require(script.Parent.Parent.PlayerData.Progress)
+local AdminConfig = require(script.Parent.AdminConfig)
+
+type SaveData = PlayerDataTypes.SaveData
+
+local AdminService = {}
+
+-- Each player's throwaway save, kept while they're here, and whether it's on.
+local saves: { [Player]: SaveData } = {}
+local on: { [Player]: boolean } = {}
+local unkillable: { [Player]: boolean } = {}
+
+-- Whether the player may use admin mode.
+function AdminService.isAdmin(player: Player): boolean
+	return RunService:IsStudio() or AdminConfig.USER_IDS[player.UserId] == true
+end
+
+-- Fills the save's gems, eggs and scrolls up to AdminConfig's (it never takes any away).
+local function refill(data: SaveData)
+	data.gems = math.max(data.gems, AdminConfig.GEMS)
+	data.eggs = math.max(data.eggs, AdminConfig.EGGS)
+	local scrolls = data.scrolls :: any
+	for kind, count in AdminConfig.SCROLLS do
+		scrolls[kind] = math.max(scrolls[kind], count)
+	end
+end
+
+-- A new throwaway save, starting from where the player's own save is (its team, checkpoint, best
+-- wave, level and battle settings) with everything maxed.
+local function newSave(own: SaveData): SaveData
+	local data = Progress.template()
+	data.checkpoint = own.checkpoint
+	data.bestWave = own.bestWave
+	data.level = own.level
+	data.settings = table.clone(own.settings)
+	-- The throwaway save owns every hero, so it can field the same team.
+	data.team = table.clone(own.team)
+	Progress.maxEverything(data)
+	refill(data)
+	return data
+end
+
+local function isWave(value: unknown): boolean
+	return typeof(value) == "number" and value == value and value >= 1 and value % 1 == 0
+end
+
+local function isTarget(value: unknown): boolean
+	return value == "Heroes" or value == "Enemies" or value == "FrontEnemy" or isWave(value)
+end
+
+function AdminService.start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local remote = remotes:WaitForChild("Admin") :: RemoteEvent
+
+	local function sendState(player: Player)
+		remote:FireClient(player, "State", { on = on[player] == true, unkillable = unkillable[player] == true })
+	end
+
+	local function answer(player: Player, ok: boolean, message: string)
+		remote:FireClient(player, if ok then "Done" else "Refused", message)
+	end
+
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, target: unknown)
+		local allowed = AdminService.isAdmin(player)
+		if action == "Hello" then
+			remote:FireClient(player, "Allowed", allowed)
+			if allowed then
+				sendState(player)
+			end
+			return
+		end
+		-- Everything else is only for admins, whatever a client sends.
+		if not allowed then
+			return
+		end
+		if action == "SetMode" then
+			local wanted = value == true
+			if wanted == (on[player] == true) then
+				sendState(player)
+				return
+			end
+			local own = PlayerDataService.ownSave(player)
+			if own == nil then
+				answer(player, false, "YOUR SAVE ISN'T LOADED YET")
+				return
+			end
+			if wanted then
+				local save = saves[player] or newSave(own)
+				saves[player] = save
+				on[player] = true
+				PlayerDataService.useAdminSave(player, save)
+			else
+				on[player] = nil
+				unkillable[player] = nil
+				BattleService.admin(player, "Unkillable", false)
+				PlayerDataService.useAdminSave(player, nil)
+			end
+			BattleService.restartFromSave(player)
+			sendState(player)
+			answer(
+				player,
+				true,
+				if wanted
+					then "ADMIN MODE ON: THROWAWAY SAVE, EVERYTHING MAXED"
+					else "ADMIN MODE OFF: BACK ON YOUR SAVE"
+			)
+			return
+		end
+		-- The tools only work on the throwaway save.
+		local save = saves[player]
+		if not on[player] or save == nil then
+			answer(player, false, "TURN ADMIN MODE ON FIRST")
+			return
+		end
+		if action == "MaxAll" then
+			Progress.maxEverything(save)
+			refill(save)
+			PlayerDataService.changed(player)
+			BattleService.refresh(player)
+			answer(player, true, "EVERYTHING MAXED, GEMS, EGGS AND SCROLLS REFILLED")
+		elseif action == "Wave" then
+			if not isWave(value) then
+				answer(player, false, "TYPE A WAVE NUMBER")
+				return
+			end
+			local wave = math.min(value :: number, AdminConfig.MAX_WAVE)
+			answer(player, BattleService.admin(player, "Wave", wave))
+		elseif action == "Boss" or action == "Energy" or action == "ClearWave" or action == "ClearStatuses" then
+			answer(player, BattleService.admin(player, action :: string))
+		elseif action == "Unkillable" then
+			unkillable[player] = if value == true then true else nil
+			answer(player, BattleService.admin(player, "Unkillable", value == true))
+			sendState(player)
+		elseif action == "Status" then
+			if not StatusEffects.isEffect(value) or not isTarget(target) then
+				return
+			end
+			answer(player, BattleService.admin(player, "Status", value, target))
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player)
+		saves[player] = nil
+		on[player] = nil
+		unkillable[player] = nil
+	end)
+end
+
+return AdminService

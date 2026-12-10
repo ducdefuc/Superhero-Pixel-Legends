@@ -1,16 +1,17 @@
 --!strict
--- The Pets menu, opened from the HUD's PETS tile (docs/PETS.md, step 6). The battle keeps running
--- behind it.
--- - The top bar: the eggs waiting, HATCH x1 and HATCH x10 (or as many as there are eggs and room
---   for), how full storage is (PetConfig.STORAGE) and the gems.
--- - Left: every pet the player owns, the equipped one first, then by rarity, grade and name. A tile
---   shows the pet's portrait, its rarity on the rim, its grade and its role.
--- - Right: the chosen pet's details: its picture, rarity, role and grade, its passive and skill with
---   the numbers at its grade (PetStats), and EQUIP and SELL (a second tap sells).
--- Hatching plays PetHatchReveal over everything. The server hatches, equips and sells (PetService);
--- the buttons wait for its answer before they work again.
+-- The Comic-Tech Arcade Pet Vault modal, opened from the HUD's PETS tile.
+-- The battle keeps running live behind it. Two focused tabs:
+-- - HATCHERY: Unique 3-column Superhero Bio-Incubator Lab:
+--   * Left: Embedded scrollable DROP RATES (all 6 rarity egg tiers + all 25 pets with exact %,
+--     owned checks, and click-to-preview either any egg or any pet live inside the incubator!)
+--   * Center: Bubbling Glass Bio-Incubator Core with interactive tap-to-wiggle Mystery Egg
+--   * Right: Grade Roll Odds Scanner (D..S) + HATCH x1 / HATCH x10 (OVERDRIVE!) / FAST HATCH
+-- - MY PETS: Role-filterable 5-column pet collection grid alongside a Comic-Tech Pet Dossier with a
+--   tilted rarity comic spotlight, spinning sunburst + bio-nest pad, structured TEAM PASSIVE &
+--   AUTO SKILL cards, and EQUIP / SELL.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
@@ -32,22 +33,52 @@ type ButtonPalette = SuperheroTheme.ButtonPalette
 
 local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices
+local PET_ICONS = UiIcons.Pets
+local BTN_SLICE_CENTER = Rect.new(21, 18, 51, 51)
 local GRADE_COLORS = MenuKit.GRADE_COLORS
 local ROLE_COLORS = MenuKit.PET_ROLE_COLORS
 
--- The pets grid: tiles across, the gap between them as a share of the list's width, and a tile's
--- width over its height.
+local RARITY_DESC = { "Divine", "Secret", "Mythic", "Legendary", "Epic", "Rare" }
+local GRADE_GRID_ODDS = {
+	{ grade = "A", pct = "20%" },
+	{ grade = "B", pct = "25%" },
+	{ grade = "C", pct = "25%" },
+	{ grade = "D", pct = "20%" },
+}
+local ROLE_FILTERS = { "All", "Attack", "Defense", "Support" }
+local ROLE_FILTER_LABELS: { [string]: string } = {
+	All = "ALL",
+	Attack = "ATTACK",
+	Defense = "DEFENSE",
+	Support = "SUPPORT",
+}
+
 local GRID_COLUMNS = 5
 local GRID_GAP = 0.018
-local TILE_ASPECT = 0.8
--- How long SELL waits for its second tap.
+local TILE_ASPECT = 0.80
+local RATES_ROW_RATIO = 0.116
 local SELL_CONFIRM_TIME = 3
--- How long the "+10" and "EQUIPPED!" pop-ups float.
 local POP_TIME = 1.1
 
 local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local ROLE_SHORT: { [string]: string } = { Attack = "ATK", Defense = "DEF", Support = "SUP" }
+local SILHOUETTE_COLOR = Color3.fromRGB(10, 12, 20)
+local UNOWNED_SLOT_BG = Color3.fromRGB(40, 56, 84)
 
+local TAB_ACTIVE: ButtonPalette = {
+	top = COLORS.GoldLight,
+	mid = COLORS.Gold,
+	deep = COLORS.GoldDeep,
+	text = COLORS.White,
+	slice = SLICES.Buttons.Gold,
+}
+local TAB_INACTIVE: ButtonPalette = {
+	top = COLORS.CobaltLight,
+	mid = COLORS.Cobalt,
+	deep = COLORS.CobaltDeep,
+	text = COLORS.OffWhite,
+	slice = SLICES.Buttons.Cobalt,
+}
 local EMERALD: ButtonPalette = {
 	top = COLORS.EmeraldLight,
 	mid = COLORS.Emerald,
@@ -76,6 +107,20 @@ local SLATE: ButtonPalette = {
 	text = COLORS.Muted,
 	slice = SLICES.Buttons.Slate,
 }
+local SKIP_OFF: ButtonPalette = {
+	top = COLORS.SlateLight,
+	mid = COLORS.Slate,
+	deep = COLORS.SlateDeep,
+	text = COLORS.OffWhite,
+	slice = SLICES.Buttons.Slate,
+}
+local FILTER_ACTIVE: ButtonPalette = {
+	top = COLORS.CyanLight,
+	mid = COLORS.Cyan,
+	deep = COLORS.CyanDeep,
+	text = COLORS.White,
+	slice = SLICES.Buttons.Cyan,
+}
 
 export type Callbacks = {
 	-- HATCH: 1 or PetConfig.HATCH_MANY (the server hatches as many as there are eggs and room for).
@@ -83,6 +128,15 @@ export type Callbacks = {
 	onEquip: (id: number) -> (),
 	onSell: (ids: { number }) -> (),
 	onClose: () -> (),
+}
+
+type HatchActionButton = {
+	root: TextButton,
+	face: ImageLabel,
+	title: TextLabel,
+	costLabel: TextLabel,
+	activeSlice: string,
+	enabled: boolean,
 }
 
 type PetTile = {
@@ -93,16 +147,37 @@ type PetTile = {
 	rarityColor: Color3,
 }
 
+type BioBubble = {
+	frame: Frame,
+	baseX: number,
+	speed: number,
+	phase: number,
+}
+
+type RateEntry = {
+	ownedCheck: ImageLabel,
+	icon: ImageLabel?,
+	iconSlot: Frame,
+	nameLabel: TextLabel,
+	rarityColor: Color3,
+	owned: boolean,
+}
+
 type Details = {
 	body: Frame,
 	filled: Frame,
 	empty: TextLabel,
-	glow: Frame,
+	slashGradient: UIGradient,
+	stageSunburst: ImageLabel,
+	stageNest: ImageLabel,
 	picture: ImageLabel,
 	gradeBadge: Frame,
 	gradeText: TextLabel,
+	rarityTag: TextLabel,
 	name: TextLabel,
-	info: TextLabel,
+	roleBadge: Frame,
+	roleText: TextLabel,
+	qualityText: TextLabel,
 	passive: TextLabel,
 	skillName: TextLabel,
 	skillCooldown: TextLabel,
@@ -115,26 +190,44 @@ export type PetsMenu = {
 	callbacks: Callbacks,
 	modal: SuperheroTheme.Modal,
 	revealLayer: Frame,
+	tabs: { [string]: ArcadeButton },
+	hatchNotify: ImageLabel,
+	pages: { [string]: Frame },
+	activeTab: string,
 	eggCount: TextLabel,
-	hatchOne: ArcadeButton,
-	hatchMany: ArcadeButton,
 	storage: TextLabel,
 	gems: TextLabel,
+	-- Hatchery Bio-Incubator Lab controls
+	centerEgg: ImageLabel,
+	centerEggScale: UIScale,
+	centerSunburst: ImageLabel,
+	centerSunburstScale: UIScale,
+	incubatorBubbles: { BioBubble },
+	hatchOne: HatchActionButton,
+	hatchMany: HatchActionButton,
+	hatchStatus: TextLabel,
+	skipToggle: ArcadeButton,
+	animConn: RBXScriptConnection?,
+	animTime: number,
+	-- My Pets tab controls
+	filterButtons: { [string]: ArcadeButton },
+	activeFilter: string,
 	list: ScrollingFrame,
 	listEmpty: TextLabel,
 	tiles: { [number]: PetTile },
-	-- The pets' ids in the order the grid shows them.
 	order: { number },
 	details: Details,
+	-- Embedded Hatchery Drop Rates entries & collected count
+	rateEntries: { [string]: RateEntry },
+	rateOwnedCount: TextLabel,
+	layoutRates: () -> (),
+	-- State
 	view: PlayerView?,
-	-- The chosen pet's id.
 	selected: number?,
-	-- The pet whose SELL was tapped once and waits for the second tap.
 	sellArmed: number?,
-	-- A hatch, equip or sale was asked for and the server hasn't answered, or the hatch is showing.
 	busy: boolean,
-	-- How many eggs HATCH x10 opens now.
 	manyCount: number,
+	skipReveal: boolean,
 }
 
 local PetsMenu = {}
@@ -151,10 +244,15 @@ local function findPet(view: PlayerView, id: number?): PetSave?
 	return nil
 end
 
--- The equipped pet first, then the rarest, the best grade, by name, and the best quality.
-local function sortedIds(view: PlayerView): { number }
-	local pets = table.clone(view.pets)
-	table.sort(pets, function(a: PetSave, b: PetSave): boolean
+local function sortedIds(view: PlayerView, roleFilter: string): { number }
+	local filtered = {}
+	for _, pet in view.pets do
+		local def = PetDefinitions[pet.petId]
+		if roleFilter == "All" or (def and def.role == roleFilter) then
+			table.insert(filtered, pet)
+		end
+	end
+	table.sort(filtered, function(a: PetSave, b: PetSave): boolean
 		local aEquipped = a.id == view.equippedPet
 		local bEquipped = b.id == view.equippedPet
 		if aEquipped ~= bEquipped then
@@ -183,7 +281,7 @@ local function sortedIds(view: PlayerView): { number }
 		return a.id < b.id
 	end)
 	local ids = {}
-	for _, pet in pets do
+	for _, pet in filtered do
 		table.insert(ids, pet.id)
 	end
 	return ids
@@ -192,10 +290,10 @@ end
 local function setButton(button: ArcadeButton, text: string, palette: ButtonPalette, enabled: boolean)
 	button.setText(text)
 	button.setPalette(if enabled then palette else SLATE)
-	button.face.ImageColor3 = if enabled then Color3.fromRGB(242, 242, 248) else Color3.fromRGB(190, 194, 208)
+	button.face.ImageColor3 = if enabled then Color3.fromRGB(242, 242, 248) else Color3.fromRGB(184, 188, 204)
 end
 
--- A small panel in the top bar, with an icon (or a word) on the left and a value on the right.
+-- Crisp resource pill in the top header (all icons strictly ResampleMode.Pixelated!).
 local function buildPill(
 	name: string,
 	icon: string?,
@@ -219,22 +317,21 @@ local function buildPill(
 		rivets = false,
 		zIndex = 6,
 	})
-	local valueX = 0.3
+	local valueX = 0.28
 	if icon then
-		local image =
-			SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.05, 0.5), UDim2.fromScale(0.24, 0.84), pill.body, true)
-		image.AnchorPoint = Vector2.new(0, 0.5)
-		image.ResampleMode = Enum.ResamplerMode.Default
-		image.ZIndex = 7
+		local img =
+			SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.05, 0.5), UDim2.fromScale(0.24, 0.82), pill.body, true)
+		img.AnchorPoint = Vector2.new(0, 0.5)
+		img.ZIndex = 7
 	elseif word then
 		SuperheroTheme.text(
 			"Word",
 			word,
 			rim[1],
 			UDim2.fromScale(0.06, 0.14),
-			UDim2.fromScale(0.34, 0.72),
+			UDim2.fromScale(0.36, 0.72),
 			pill.body,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 7 }
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
 		)
 		valueX = 0.42
 	end
@@ -249,6 +346,821 @@ local function buildPill(
 	)
 end
 
+-- Chunky 16-bit 9-slice HATCH x1 / HATCH x10 action button with recessed Egg Cost tray.
+local function buildHatchButton(
+	parent: Frame,
+	name: string,
+	titleText: string,
+	costText: string,
+	pos: UDim2,
+	size: UDim2,
+	activeSlice: string,
+	cornerTag: string?
+): HatchActionButton
+	local root = Instance.new("TextButton")
+	root.Name = name
+	root.Text = ""
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 1
+	root.Position = pos
+	root.Size = size
+	root.ZIndex = 7
+	root.Parent = parent
+
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.BackgroundColor3 = COLORS.Ink
+	shadow.BackgroundTransparency = 0.42
+	shadow.BorderSizePixel = 0
+	shadow.Position = UDim2.fromOffset(3, 4)
+	shadow.Size = UDim2.new(1, -2, 1, -2)
+	shadow.ZIndex = 1
+	shadow.Parent = root
+
+	local face = Instance.new("ImageLabel")
+	face.Name = "Face"
+	face.BackgroundTransparency = 1
+	face.Image = activeSlice
+	face.ResampleMode = Enum.ResamplerMode.Pixelated
+	face.ScaleType = Enum.ScaleType.Slice
+	face.SliceCenter = BTN_SLICE_CENTER
+	face.SliceScale = 0.65
+	face.Size = UDim2.fromScale(1, 1)
+	face.ZIndex = 2
+	face.Parent = root
+
+	local title = SuperheroTheme.text(
+		"Text",
+		titleText,
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.09),
+		UDim2.fromScale(0.88, 0.40),
+		face,
+		{ strokeThickness = 2.4, zIndex = 4 }
+	)
+
+	local costTray = Instance.new("Frame")
+	costTray.Name = "CostTray"
+	costTray.AnchorPoint = Vector2.new(0.5, 0)
+	costTray.Position = UDim2.fromScale(0.5, 0.51)
+	costTray.Size = UDim2.fromScale(0.62, 0.31)
+	costTray.BackgroundColor3 = COLORS.Ink
+	costTray.BackgroundTransparency = 0.34
+	costTray.BorderSizePixel = 0
+	costTray.ZIndex = 4
+	costTray.Parent = face
+	SuperheroTheme.corner(costTray, 3)
+
+	local eggIcon = SuperheroTheme.icon(
+		"Egg",
+		PET_ICONS.EggIcon,
+		UDim2.fromScale(0.15, 0.5),
+		UDim2.fromScale(0.24, 0.84),
+		costTray,
+		true
+	)
+	eggIcon.AnchorPoint = Vector2.new(0, 0.5)
+	eggIcon.ZIndex = 5
+
+	local costLabel = SuperheroTheme.text(
+		"Cost",
+		costText,
+		COLORS.White,
+		UDim2.fromScale(0.37, 0.08),
+		UDim2.fromScale(0.56, 0.84),
+		costTray,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 5 }
+	)
+
+	if cornerTag then
+		local badge = Instance.new("Frame")
+		badge.Name = "Badge"
+		badge.AnchorPoint = Vector2.new(1, 0.5)
+		badge.Position = UDim2.fromScale(1.01, -0.02)
+		badge.Size = UDim2.fromScale(0.36, 0.24)
+		badge.Rotation = -4
+		badge.BackgroundColor3 = COLORS.White
+		badge.BorderSizePixel = 0
+		badge.ZIndex = 10
+		badge.Parent = root
+		SuperheroTheme.corner(badge, 3)
+		SuperheroTheme.triGradient(badge, COLORS.CrimsonLight, COLORS.Crimson, COLORS.CrimsonDeep)
+		SuperheroTheme.stroke(badge, COLORS.Ink, 1.8)
+		SuperheroTheme.text(
+			"Label",
+			cornerTag,
+			COLORS.White,
+			UDim2.fromScale(0.05, 0.08),
+			UDim2.fromScale(0.90, 0.84),
+			badge,
+			{ strokeThickness = 1.4, zIndex = 11 }
+		)
+	end
+
+	local button: HatchActionButton = {
+		root = root,
+		face = face,
+		title = title,
+		costLabel = costLabel,
+		activeSlice = activeSlice,
+		enabled = false,
+	}
+
+	root.MouseEnter:Connect(function()
+		if button.enabled then
+			face.ImageColor3 = COLORS.White
+		end
+	end)
+	root.MouseLeave:Connect(function()
+		face.ImageColor3 = if button.enabled then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
+		face.Position = UDim2.fromOffset(0, 0)
+	end)
+	root.MouseButton1Down:Connect(function()
+		if button.enabled then
+			face.Position = UDim2.fromOffset(0, 2)
+		end
+	end)
+	root.MouseButton1Up:Connect(function()
+		face.Position = UDim2.fromOffset(0, 0)
+	end)
+
+	return button
+end
+
+-- === TAB 1: UNIQUE 3-COLUMN SUPERHERO BIO-INCUBATOR LAB ===
+-- Left: Embedded scrollable DROP RATES (all 6 rarity egg tiers + all 25 pets — click any egg OR pet to preview live in the incubator!)
+-- Center: Live Bubbling Glass Incubator Chamber (tappable Mystery Egg bursts cute paw sparks!)
+-- Right: Grade Roll Scanner + Stacked Overdrive Launch Deck + Fast Hatch toggle
+local function buildHatcheryPage(
+	page: Frame,
+	panelScale: UIScale
+): (
+	ImageLabel,
+	UIScale,
+	ImageLabel,
+	UIScale,
+	{ BioBubble },
+	HatchActionButton,
+	HatchActionButton,
+	TextLabel,
+	ArcadeButton,
+	{ [string]: RateEntry },
+	TextLabel,
+	() -> ()
+)
+	-- === COLUMN 1 (LEFT): EMBEDDED SCROLLABLE DROP RATES (EGGS + ALL 25 PETS!) ===
+	local ratesPanel = SuperheroTheme.panel({
+		name = "DropRatesPanel",
+		position = UDim2.fromScale(0.0, 0.0),
+		size = UDim2.fromScale(0.348, 1.0),
+		parent = page,
+		rimLight = COLORS.SteelLight,
+		rimMid = COLORS.Steel,
+		rimDeep = COLORS.SteelDeep,
+		bodyTop = Color3.fromRGB(16, 30, 48),
+		bodyBottom = Color3.fromRGB(10, 18, 30),
+		rimPixels = 3,
+		rivets = false,
+		zIndex = 5,
+	})
+	local ratesBody = ratesPanel.body
+
+	local ratesHeader = Instance.new("Frame")
+	ratesHeader.Name = "Header"
+	ratesHeader.Position = UDim2.fromScale(0.032, 0.022)
+	ratesHeader.Size = UDim2.fromScale(0.936, 0.080)
+	ratesHeader.BackgroundColor3 = COLORS.White
+	ratesHeader.BorderSizePixel = 0
+	ratesHeader.ZIndex = 7
+	ratesHeader.Parent = ratesBody
+	SuperheroTheme.corner(ratesHeader, 3)
+	SuperheroTheme.gradient(ratesHeader, COLORS.EmeraldLight, COLORS.EmeraldDeep, 90)
+	SuperheroTheme.stroke(ratesHeader, COLORS.Ink, 1.5)
+	SuperheroTheme.text(
+		"Title",
+		"DROP RATES",
+		COLORS.White,
+		UDim2.fromScale(0.05, 0.12),
+		UDim2.fromScale(0.62, 0.76),
+		ratesHeader,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
+	)
+	local rateOwnedCount = SuperheroTheme.text(
+		"OwnedCount",
+		"0/25",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.66, 0.12),
+		UDim2.fromScale(0.29, 0.76),
+		ratesHeader,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
+	)
+
+	local ratesList = Instance.new("ScrollingFrame")
+	ratesList.Name = "RatesList"
+	ratesList.BackgroundTransparency = 1
+	ratesList.BorderSizePixel = 0
+	ratesList.Position = UDim2.fromScale(0.025, 0.114)
+	ratesList.Size = UDim2.fromScale(0.955, 0.870)
+	ratesList.ScrollingDirection = Enum.ScrollingDirection.Y
+	ratesList.ScrollBarThickness = 6
+	ratesList.ScrollBarImageColor3 = COLORS.Gold
+	ratesList.ZIndex = 6
+	ratesList.Parent = ratesBody
+
+	-- === COLUMN 2 (CENTER): LIVE GLASS BIO-INCUBATOR CORE ===
+	local chamberPanel = SuperheroTheme.panel({
+		name = "IncubatorCore",
+		position = UDim2.fromScale(0.360, 0.0),
+		size = UDim2.fromScale(0.354, 1.0),
+		parent = page,
+		rimLight = COLORS.EmeraldLight,
+		rimMid = COLORS.Emerald,
+		rimDeep = COLORS.EmeraldDeep,
+		bodyTop = Color3.fromRGB(14, 34, 48),
+		bodyBottom = Color3.fromRGB(8, 16, 26),
+		rimPixels = 3,
+		rivets = true,
+		zIndex = 5,
+	})
+	local chamberBody = chamberPanel.body
+	chamberBody.ClipsDescendants = true
+
+	local chamberBg = Instance.new("ImageLabel")
+	chamberBg.Name = "ChamberBg"
+	chamberBg.BackgroundTransparency = 1
+	chamberBg.Image = PET_ICONS.ChamberBg
+	chamberBg.ResampleMode = Enum.ResamplerMode.Pixelated
+	chamberBg.ScaleType = Enum.ScaleType.Crop
+	chamberBg.Size = UDim2.fromScale(1, 1)
+	chamberBg.ZIndex = 2
+	chamberBg.Parent = chamberBody
+
+	-- Top chamber telemetry badge
+	local coreBadge = Instance.new("Frame")
+	coreBadge.Name = "CoreBadge"
+	coreBadge.AnchorPoint = Vector2.new(0.5, 0)
+	coreBadge.Position = UDim2.fromScale(0.5, 0.025)
+	coreBadge.Size = UDim2.fromScale(0.88, 0.075)
+	coreBadge.BackgroundColor3 = COLORS.Ink
+	coreBadge.BackgroundTransparency = 0.24
+	coreBadge.BorderSizePixel = 0
+	coreBadge.ZIndex = 10
+	coreBadge.Parent = chamberBody
+	SuperheroTheme.corner(coreBadge, 3)
+	SuperheroTheme.stroke(coreBadge, COLORS.EmeraldLight, 1.4)
+	local coreReadout = SuperheroTheme.text(
+		"Readout",
+		"BIO-INCUBATOR  •  25 PETS",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.05, 0.12),
+		UDim2.fromScale(0.90, 0.76),
+		coreBadge,
+		{ strokeThickness = 1.4, zIndex = 11 }
+	)
+
+	-- Soft spinning 16-bit Comic Sunburst radiating behind the egg inside the incubator!
+	local centerSunburst = Instance.new("ImageLabel")
+	centerSunburst.Name = "IncubatorSunburst"
+	centerSunburst.AnchorPoint = Vector2.new(0.5, 0.5)
+	centerSunburst.Position = UDim2.fromScale(0.5, 0.49)
+	centerSunburst.Size = UDim2.fromScale(0.82, 0.62)
+	centerSunburst.BackgroundTransparency = 1
+	centerSunburst.Image = PET_ICONS.Sunburst
+	centerSunburst.ImageColor3 = COLORS.EmeraldLight:Lerp(COLORS.White, 0.2)
+	centerSunburst.ImageTransparency = 0.42
+	centerSunburst.ResampleMode = Enum.ResamplerMode.Pixelated
+	centerSunburst.ScaleType = Enum.ScaleType.Fit
+	centerSunburst.ZIndex = 4
+	centerSunburst.Parent = chamberBody
+
+	local centerSunburstScale = Instance.new("UIScale")
+	centerSunburstScale.Parent = centerSunburst
+
+	-- 8 gentle rising bio-fluid bubbles inside the glass pod
+	local incubatorBubbles: { BioBubble } = {}
+	for bIdx = 1, 8 do
+		local bubble = Instance.new("Frame")
+		bubble.Name = `Bubble{bIdx}`
+		bubble.AnchorPoint = Vector2.new(0.5, 0.5)
+		local sz = if bIdx % 3 == 0 then 7 elseif bIdx % 2 == 0 then 5 else 4
+		bubble.Size = UDim2.fromOffset(sz, sz)
+		bubble.BackgroundColor3 = if bIdx % 2 == 0 then Color3.fromRGB(165, 255, 224) else COLORS.CyanLight
+		bubble.BackgroundTransparency = 0.35
+		bubble.BorderSizePixel = 0
+		bubble.ZIndex = 6
+		bubble.Parent = chamberBody
+		table.insert(incubatorBubbles, {
+			frame = bubble,
+			baseX = 0.32 + ((bIdx - 0.5) / 8) * 0.36,
+			speed = 0.24 + (bIdx % 4) * 0.08,
+			phase = (bIdx * 0.19) % 1,
+		})
+	end
+
+	-- Main hovering Mystery Egg (or previewed Pet / Rarity Egg) inside the glass cylinder!
+	local centerEgg = SuperheroTheme.icon(
+		"MysteryEgg",
+		SpriteSheets.eggs.plain.image,
+		UDim2.fromScale(0.5, 0.50),
+		UDim2.fromScale(0.46, 0.43),
+		chamberBody,
+		false
+	)
+	centerEgg.AnchorPoint = Vector2.new(0.5, 0.5)
+	centerEgg.ZIndex = 7
+
+	local centerEggScale = Instance.new("UIScale")
+	centerEggScale.Parent = centerEgg
+
+	-- Translucent Glass Bio-Incubator Pod frame layered RIGHT OVER the egg!
+	local podOverlay = Instance.new("ImageLabel")
+	podOverlay.Name = "GlassPod"
+	podOverlay.AnchorPoint = Vector2.new(0.5, 0.5)
+	podOverlay.Position = UDim2.fromScale(0.5, 0.50)
+	podOverlay.Size = UDim2.fromScale(0.88, 0.76)
+	podOverlay.BackgroundTransparency = 1
+	podOverlay.Image = PET_ICONS.IncubatorPod
+	podOverlay.ResampleMode = Enum.ResamplerMode.Pixelated
+	podOverlay.ScaleType = Enum.ScaleType.Fit
+	podOverlay.ZIndex = 8
+	podOverlay.Parent = chamberBody
+
+	-- Interactive invisible tap zone over the glass pod so players can poke/wiggle the egg!
+	local pokeButton = Instance.new("TextButton")
+	pokeButton.Name = "PokeEgg"
+	pokeButton.Text = ""
+	pokeButton.BackgroundTransparency = 1
+	pokeButton.AnchorPoint = Vector2.new(0.5, 0.5)
+	pokeButton.Position = UDim2.fromScale(0.5, 0.50)
+	pokeButton.Size = UDim2.fromScale(0.60, 0.62)
+	pokeButton.ZIndex = 12
+	pokeButton.Parent = chamberBody
+
+	local previewResetId = 0
+	local function spawnPawPops(color: Color3, count: number)
+		for pIdx = 1, count do
+			local paw = Instance.new("ImageLabel")
+			paw.Name = "PawPop"
+			paw.AnchorPoint = Vector2.new(0.5, 0.5)
+			paw.Position = UDim2.fromScale(0.5, 0.48)
+			paw.Size = UDim2.fromOffset(20, 20)
+			paw.BackgroundTransparency = 1
+			paw.Image = PET_ICONS.PawSpark
+			paw.ImageColor3 = color
+			paw.ResampleMode = Enum.ResamplerMode.Pixelated
+			paw.ScaleType = Enum.ScaleType.Fit
+			paw.Rotation = math.random(-28, 28)
+			paw.ZIndex = 11
+			paw.Parent = chamberBody
+			local ang = -math.pi * 0.85 + ((pIdx - 0.5) / count) * math.pi * 0.70 + (math.random() - 0.5) * 0.25
+			local dist = 0.24 + math.random() * 0.14
+			TweenService:Create(paw, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.fromScale(0.5 + math.cos(ang) * dist, 0.48 + math.sin(ang) * dist),
+				ImageTransparency = 1,
+				Rotation = paw.Rotation + math.random(-35, 35),
+			}):Play()
+			task.delay(0.48, paw.Destroy, paw)
+		end
+	end
+
+	local function previewInPod(imageId: string, labelText: string, accentColor: Color3, shadowed: boolean?)
+		previewResetId += 1
+		local ticket = previewResetId
+		centerEgg.Image = imageId
+		centerEgg.ImageColor3 = if shadowed then SILHOUETTE_COLOR else COLORS.White
+		centerSunburst.ImageColor3 = accentColor:Lerp(COLORS.White, 0.18)
+		coreReadout.Text = labelText
+		coreReadout.TextColor3 = accentColor:Lerp(COLORS.White, 0.20)
+		centerEggScale.Scale = 1.22
+		TweenService:Create(centerEggScale, TweenInfo.new(0.26, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		spawnPawPops(accentColor, 6)
+		task.delay(2.6, function()
+			if previewResetId == ticket then
+				centerEgg.Image = SpriteSheets.eggs.plain.image
+				centerEgg.ImageColor3 = COLORS.White
+				centerSunburst.ImageColor3 = COLORS.EmeraldLight:Lerp(COLORS.White, 0.2)
+				coreReadout.Text = "BIO-INCUBATOR  •  25 PETS"
+				coreReadout.TextColor3 = COLORS.EmeraldLight
+			end
+		end)
+	end
+
+	pokeButton.Activated:Connect(function()
+		centerEggScale.Scale = 1.18
+		TweenService:Create(centerEggScale, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		spawnPawPops(COLORS.GoldLight, 5)
+	end)
+
+	-- Bottom chamber interactive status readout
+	local hatchStatus = SuperheroTheme.text(
+		"StatusHint",
+		"TAP ANY PET OR EGG TO PREVIEW",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.04, 0.905),
+		UDim2.fromScale(0.92, 0.068),
+		chamberBody,
+		{ strokeThickness = 1.4, zIndex = 10 }
+	)
+
+	-- Populate the Embedded Drop Rates list (all 6 rarity egg headers + all 25 pets!)
+	local byRarity: { [string]: { string } } = {}
+	for _, rarity in RARITY_DESC do
+		byRarity[rarity] = {}
+	end
+	for petId, def in PetDefinitions do
+		if byRarity[def.rarity] then
+			table.insert(byRarity[def.rarity], petId)
+		end
+	end
+
+	local rateRows: { TextButton } = {}
+	local rateEntries: { [string]: RateEntry } = {}
+
+	for _, rarity in RARITY_DESC do
+		local color = COLORS.Rarity[rarity] or COLORS.White
+		local eggArt = SpriteSheets.eggs.rarities[rarity]
+		local pets = byRarity[rarity]
+		table.sort(pets, function(a: string, b: string): boolean
+			return PetDefinitions[a].name < PetDefinitions[b].name
+		end)
+		local rarityChance = PetConfig.EGG_ODDS[rarity] or 0
+		local eachChance = if #pets > 0 then rarityChance / #pets else 0
+
+		-- Rarity Egg Tier Header Row (click to preview that rarity egg in the incubator!)
+		local tierRow = Instance.new("TextButton")
+		tierRow.Name = `Tier_{rarity}`
+		tierRow.Text = ""
+		tierRow.AutoButtonColor = false
+		tierRow.BackgroundColor3 = COLORS.PlateTop
+		tierRow.BackgroundTransparency = 0.04
+		tierRow.BorderSizePixel = 0
+		tierRow.ZIndex = 7
+		tierRow.Parent = ratesList
+		SuperheroTheme.corner(tierRow, 3)
+		local tierStroke = SuperheroTheme.stroke(tierRow, color, 1.5)
+		table.insert(rateRows, tierRow)
+
+		local stripe = Instance.new("Frame")
+		stripe.BackgroundColor3 = color
+		stripe.BorderSizePixel = 0
+		stripe.Size = UDim2.new(0, 4, 1, 0)
+		stripe.ZIndex = 8
+		stripe.Parent = tierRow
+
+		if eggArt then
+			local eggThumb = SuperheroTheme.icon(
+				"Egg",
+				eggArt.egg.image,
+				UDim2.fromScale(0.095, 0.5),
+				UDim2.fromScale(0.13, 0.88),
+				tierRow,
+				false
+			)
+			eggThumb.AnchorPoint = Vector2.new(0.5, 0.5)
+			eggThumb.ZIndex = 8
+		end
+
+		SuperheroTheme.text(
+			"Rarity",
+			string.upper(rarity),
+			color,
+			UDim2.fromScale(0.18, 0.14),
+			UDim2.fromScale(0.50, 0.72),
+			tierRow,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+		)
+		SuperheroTheme.text(
+			"TierOdds",
+			MenuKit.percent(rarityChance),
+			color:Lerp(COLORS.White, 0.25),
+			UDim2.fromScale(0.68, 0.14),
+			UDim2.fromScale(0.28, 0.72),
+			tierRow,
+			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
+		)
+
+		tierRow.MouseEnter:Connect(function()
+			tierRow.BackgroundColor3 = color:Lerp(COLORS.PlateTop, 0.72)
+			tierStroke.Thickness = 2
+		end)
+		tierRow.MouseLeave:Connect(function()
+			tierRow.BackgroundColor3 = COLORS.PlateTop
+			tierStroke.Thickness = 1.5
+		end)
+		tierRow.Activated:Connect(function()
+			if eggArt then
+				previewInPod(
+					eggArt.egg.image,
+					`{string.upper(rarity)} EGG  •  {MenuKit.percent(rarityChance)}`,
+					color
+				)
+			end
+		end)
+
+		-- Individual Pet Drop Rows under this tier (click to preview that pet right in the incubator!)
+		for pIdx, petId in pets do
+			local def = PetDefinitions[petId]
+			local art = SpriteSheets.pets[petId]
+			local baseBg = if pIdx % 2 == 0 then COLORS.PlateBottom else COLORS.NavyBottom
+
+			local petRow = Instance.new("TextButton")
+			petRow.Name = `Drop_{petId}`
+			petRow.Text = ""
+			petRow.AutoButtonColor = false
+			petRow.BackgroundColor3 = baseBg
+			petRow.BackgroundTransparency = 0.14
+			petRow.BorderSizePixel = 0
+			petRow.ZIndex = 7
+			petRow.Parent = ratesList
+			SuperheroTheme.corner(petRow, 2)
+			table.insert(rateRows, petRow)
+
+			local accent = Instance.new("Frame")
+			accent.BackgroundColor3 = color
+			accent.BackgroundTransparency = 0.30
+			accent.BorderSizePixel = 0
+			accent.Size = UDim2.new(0, 3, 1, 0)
+			accent.ZIndex = 8
+			accent.Parent = petRow
+
+			local iconSlot = Instance.new("Frame")
+			iconSlot.Name = "IconSlot"
+			iconSlot.AnchorPoint = Vector2.new(0.5, 0.5)
+			iconSlot.Position = UDim2.fromScale(0.095, 0.5)
+			iconSlot.Size = UDim2.fromScale(0.135, 0.84)
+			iconSlot.BackgroundColor3 = UNOWNED_SLOT_BG
+			iconSlot.BackgroundTransparency = 0.22
+			iconSlot.BorderSizePixel = 0
+			iconSlot.ZIndex = 8
+			iconSlot.Parent = petRow
+			SuperheroTheme.corner(iconSlot, 3)
+
+			local thumb: ImageLabel? = nil
+			if art then
+				local made = SuperheroTheme.icon(
+					"Icon",
+					art.portrait.image,
+					UDim2.fromScale(0.5, 0.5),
+					UDim2.fromScale(0.92, 0.92),
+					iconSlot,
+					true
+				)
+				made.AnchorPoint = Vector2.new(0.5, 0.5)
+				made.ImageColor3 = SILHOUETTE_COLOR
+				made.ZIndex = 9
+				thumb = made
+			end
+
+			local nameLabel = SuperheroTheme.text(
+				"PetName",
+				string.upper(def.name),
+				COLORS.Muted,
+				UDim2.fromScale(0.185, 0.18),
+				UDim2.fromScale(0.465, 0.64),
+				petRow,
+				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 8 }
+			)
+
+			local ownedCheck = SuperheroTheme.icon(
+				"Owned",
+				UiIcons.Check,
+				UDim2.fromScale(0.675, 0.5),
+				UDim2.fromScale(0.065, 0.56),
+				petRow,
+				true
+			)
+			ownedCheck.AnchorPoint = Vector2.new(0.5, 0.5)
+			ownedCheck.Visible = false
+			ownedCheck.ZIndex = 8
+
+			local entry: RateEntry = {
+				ownedCheck = ownedCheck,
+				icon = thumb,
+				iconSlot = iconSlot,
+				nameLabel = nameLabel,
+				rarityColor = color,
+				owned = false,
+			}
+			rateEntries[petId] = entry
+
+			SuperheroTheme.text(
+				"Chance",
+				MenuKit.percent(eachChance),
+				COLORS.OffWhite,
+				UDim2.fromScale(0.72, 0.18),
+				UDim2.fromScale(0.24, 0.64),
+				petRow,
+				{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 8 }
+			)
+
+			petRow.MouseEnter:Connect(function()
+				petRow.BackgroundColor3 = color:Lerp(baseBg, 0.72)
+			end)
+			petRow.MouseLeave:Connect(function()
+				petRow.BackgroundColor3 = baseBg
+			end)
+			petRow.Activated:Connect(function()
+				if art then
+					previewInPod(
+						art.picture.image,
+						`{string.upper(def.name)}  •  {MenuKit.percent(eachChance)}`,
+						color,
+						not entry.owned
+					)
+				end
+			end)
+		end
+	end
+
+	local function layoutRates()
+		local scale = math.max(panelScale.Scale, 0.01)
+		local width = (ratesList.AbsoluteSize.X - ratesList.ScrollBarThickness - 4) / scale
+		if width <= 0 then
+			return
+		end
+		local height = math.max(28, math.floor(width * RATES_ROW_RATIO))
+		local gap = math.max(3, math.floor(height * 0.11))
+		for index, rowBtn in rateRows do
+			rowBtn.Position = UDim2.fromOffset(0, (index - 1) * (height + gap))
+			rowBtn.Size = UDim2.fromOffset(width, height)
+		end
+		ratesList.CanvasSize = UDim2.fromOffset(0, #rateRows * (height + gap))
+	end
+	ratesList:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutRates)
+	layoutRates()
+
+	-- === COLUMN 3 (RIGHT): GRADE ROLL SCANNER + STACKED LAUNCH DECK ===
+	local gradePanel = SuperheroTheme.panel({
+		name = "GradeScanner",
+		position = UDim2.fromScale(0.726, 0.0),
+		size = UDim2.fromScale(0.274, 0.392),
+		parent = page,
+		rimLight = COLORS.GoldLight,
+		rimMid = COLORS.Gold,
+		rimDeep = COLORS.GoldDeep,
+		bodyTop = Color3.fromRGB(24, 26, 52),
+		bodyBottom = Color3.fromRGB(12, 16, 34),
+		rimPixels = 3,
+		rivets = false,
+		zIndex = 5,
+	})
+	local gradeBody = gradePanel.body
+
+	SuperheroTheme.text(
+		"GradeHeading",
+		"GRADE ROLL ODDS",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.05),
+		UDim2.fromScale(0.90, 0.145),
+		gradeBody,
+		{ strokeThickness = 1.6, zIndex = 7 }
+	)
+	SuperheroTheme.text(
+		"GradeSub",
+		"BOOSTS PASSIVE & SKILL POWER",
+		COLORS.Muted,
+		UDim2.fromScale(0.05, 0.195),
+		UDim2.fromScale(0.90, 0.105),
+		gradeBody,
+		{ strokeThickness = 1.1, zIndex = 7 }
+	)
+
+	-- Featured Golden S-Grade Jackpot Banner Row!
+	local sCard = Instance.new("Frame")
+	sCard.Name = "Grade_S"
+	sCard.Position = UDim2.fromScale(0.05, 0.335)
+	sCard.Size = UDim2.fromScale(0.90, 0.205)
+	sCard.BackgroundColor3 = COLORS.GoldDeep:Lerp(COLORS.Ink, 0.45)
+	sCard.BorderSizePixel = 0
+	sCard.ZIndex = 7
+	sCard.Parent = gradeBody
+	SuperheroTheme.corner(sCard, 3)
+	SuperheroTheme.stroke(sCard, COLORS.GoldLight, 1.8)
+
+	local sBadge = Instance.new("Frame")
+	sBadge.Name = "Badge"
+	sBadge.BackgroundColor3 = GRADE_COLORS.S
+	sBadge.BorderSizePixel = 0
+	sBadge.Size = UDim2.fromScale(0.20, 1)
+	sBadge.ZIndex = 8
+	sBadge.Parent = sCard
+	SuperheroTheme.text(
+		"Letter",
+		"S",
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		sBadge,
+		{ strokeThickness = 1.6, zIndex = 9 }
+	)
+	SuperheroTheme.text(
+		"Label",
+		"MAX POWER!",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.24, 0.12),
+		UDim2.fromScale(0.46, 0.76),
+		sCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 8 }
+	)
+	SuperheroTheme.text(
+		"Pct",
+		"10%",
+		COLORS.White,
+		UDim2.fromScale(0.70, 0.12),
+		UDim2.fromScale(0.25, 0.76),
+		sCard,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
+	)
+
+	-- Clean 2x2 grid for Grades A, B, C, D
+	for idx, entry in GRADE_GRID_ODDS do
+		local gColor = GRADE_COLORS[entry.grade] or COLORS.White
+		local col = (idx - 1) % 2
+		local rowIdx = (idx - 1) // 2
+		local chip = Instance.new("Frame")
+		chip.Name = `Grade_{entry.grade}`
+		chip.Position = UDim2.fromScale(0.05 + col * 0.465, 0.575 + rowIdx * 0.20)
+		chip.Size = UDim2.fromScale(0.435, 0.175)
+		chip.BackgroundColor3 = COLORS.Inset
+		chip.BorderSizePixel = 0
+		chip.ZIndex = 7
+		chip.Parent = gradeBody
+		SuperheroTheme.corner(chip, 3)
+		SuperheroTheme.stroke(chip, gColor, 1.5)
+
+		local letterBox = Instance.new("Frame")
+		letterBox.Name = "Badge"
+		letterBox.BackgroundColor3 = gColor
+		letterBox.BorderSizePixel = 0
+		letterBox.Size = UDim2.fromScale(0.36, 1)
+		letterBox.ZIndex = 8
+		letterBox.Parent = chip
+		SuperheroTheme.text(
+			"Letter",
+			entry.grade,
+			COLORS.White,
+			UDim2.fromScale(0.06, 0.08),
+			UDim2.fromScale(0.88, 0.84),
+			letterBox,
+			{ strokeThickness = 1.4, zIndex = 9 }
+		)
+		SuperheroTheme.text(
+			"Pct",
+			entry.pct,
+			COLORS.OffWhite,
+			UDim2.fromScale(0.38, 0.12),
+			UDim2.fromScale(0.58, 0.76),
+			chip,
+			{ strokeThickness = 1.2, zIndex = 8 }
+		)
+	end
+
+	-- Stacked Launch Buttons right below Grade Scanner
+	local hatchOne = buildHatchButton(
+		page,
+		"HatchOne",
+		"HATCH x1",
+		"1 EGG",
+		UDim2.fromScale(0.726, 0.415),
+		UDim2.fromScale(0.274, 0.205),
+		SLICES.Buttons.Emerald,
+		nil
+	)
+	local hatchMany = buildHatchButton(
+		page,
+		"HatchMany",
+		`HATCH x{PetConfig.HATCH_MANY}`,
+		`{PetConfig.HATCH_MANY} EGGS`,
+		UDim2.fromScale(0.726, 0.642),
+		UDim2.fromScale(0.274, 0.215),
+		SLICES.Buttons.Gold,
+		"OVERDRIVE!"
+	)
+	local skipToggle = SuperheroTheme.arcadeButton({
+		name = "SkipReveal",
+		text = "FAST HATCH: OFF",
+		position = UDim2.fromScale(0.726, 0.878),
+		size = UDim2.fromScale(0.274, 0.120),
+		parent = page,
+		palette = SKIP_OFF,
+		zIndex = 7,
+	})
+
+	return centerEgg,
+		centerEggScale,
+		centerSunburst,
+		centerSunburstScale,
+		incubatorBubbles,
+		hatchOne,
+		hatchMany,
+		hatchStatus,
+		skipToggle,
+		rateEntries,
+		rateOwnedCount,
+		layoutRates
+end
+
+-- === TAB 2: POLISHED PET COLLECTION & COMIC SPOTLIGHT DOSSIER ===
 local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 	local definition = PetDefinitions[pet.petId]
 	local rarity = if definition then definition.rarity else "Rare"
@@ -282,7 +1194,6 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 	SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
 	SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
 
-	-- The rarity's light rising from the bottom of the tile.
 	local glow = Instance.new("Frame")
 	glow.Name = "Glow"
 	glow.BackgroundColor3 = rarityColor
@@ -293,8 +1204,8 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 	glow.Parent = plate
 	local glowFade = Instance.new("UIGradient")
 	glowFade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.95),
-		NumberSequenceKeypoint.new(1, 0.15),
+		NumberSequenceKeypoint.new(0, 0.94),
+		NumberSequenceKeypoint.new(1, 0.18),
 	})
 	glowFade.Rotation = 90
 	glowFade.Parent = glow
@@ -312,7 +1223,6 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 		portrait.ZIndex = 8
 	end
 
-	-- Top left: the grade.
 	local gradeBadge = Instance.new("Frame")
 	gradeBadge.Name = "Grade"
 	gradeBadge.Position = UDim2.fromScale(0.04, 0.03)
@@ -333,7 +1243,6 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 		{ strokeThickness = 1.4, zIndex = 11 }
 	)
 
-	-- Top right: a check while it's equipped.
 	local equippedBadge = Instance.new("Frame")
 	equippedBadge.Name = "Equipped"
 	equippedBadge.AnchorPoint = Vector2.new(1, 0)
@@ -399,7 +1308,6 @@ local function styleTile(tile: PetTile, equipped: boolean, selected: boolean)
 	end
 end
 
--- Places the tiles in the grid in `menu.order`, in the list's pixels before the menu's scale.
 local function layoutGrid(menu: PetsMenu)
 	local list = menu.list
 	local scale = math.max(menu.modal.panelScale.Scale, 0.01)
@@ -417,6 +1325,16 @@ local function layoutGrid(menu: PetsMenu)
 			local row = (index - 1) // GRID_COLUMNS
 			tile.button.Position = UDim2.fromOffset(gap + column * (tileW + gap), gap + row * (tileH + gap))
 			tile.button.Size = UDim2.fromOffset(tileW, tileH)
+			tile.button.Visible = true
+		end
+	end
+	local shown: { [number]: boolean } = {}
+	for _, id in menu.order do
+		shown[id] = true
+	end
+	for id, tile in menu.tiles do
+		if not shown[id] then
+			tile.button.Visible = false
 		end
 	end
 	local rows = math.ceil(#menu.order / GRID_COLUMNS)
@@ -426,14 +1344,14 @@ end
 local function buildDetails(parent: Frame): Details
 	local panel = SuperheroTheme.panel({
 		name = "Details",
-		position = UDim2.fromScale(0.6, 0.102),
-		size = UDim2.fromScale(0.4, 0.898),
+		position = UDim2.fromScale(0.60, 0),
+		size = UDim2.fromScale(0.40, 1),
 		parent = parent,
 		rimLight = COLORS.SteelLight,
 		rimMid = COLORS.Steel,
 		rimDeep = COLORS.SteelDeep,
-		bodyTop = COLORS.PlateTop,
-		bodyBottom = COLORS.Inset,
+		bodyTop = Color3.fromRGB(24, 34, 66),
+		bodyBottom = Color3.fromRGB(12, 18, 38),
 		rimPixels = 3,
 		rivets = true,
 		zIndex = 6,
@@ -444,8 +1362,8 @@ local function buildDetails(parent: Frame): Details
 		"Empty",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.08, 0.3),
-		UDim2.fromScale(0.84, 0.3),
+		UDim2.fromScale(0.08, 0.34),
+		UDim2.fromScale(0.84, 0.28),
 		body,
 		{ strokeThickness = 1.6, zIndex = 8 }
 	)
@@ -458,63 +1376,77 @@ local function buildDetails(parent: Frame): Details
 	filled.ZIndex = 7
 	filled.Parent = body
 
-	-- The picture on a comic backdrop lit in the pet's rarity.
+	-- Dramatic Comic Spotlight Stage with tilted diagonal rarity slash + cosmic galaxy halo!
 	local stage = Instance.new("Frame")
 	stage.Name = "Stage"
 	stage.BackgroundColor3 = COLORS.Track
 	stage.BorderSizePixel = 0
 	stage.Position = UDim2.fromScale(0.04, 0.025)
-	stage.Size = UDim2.fromScale(0.92, 0.37)
+	stage.Size = UDim2.fromScale(0.92, 0.355)
 	stage.ClipsDescendants = true
 	stage.ZIndex = 7
 	stage.Parent = filled
 	SuperheroTheme.corner(stage, 3)
-	SuperheroTheme.stroke(stage, COLORS.Ink, 1.8)
-	SuperheroTheme.addHalftoneStrip(stage, 14, true, 0.82)
+	SuperheroTheme.stroke(stage, COLORS.Ink, 2)
 
-	local glow = Instance.new("Frame")
-	glow.Name = "Glow"
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.5, 0.62)
-	glow.Size = UDim2.fromScale(0.9, 0.9)
-	glow.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	glow.BackgroundColor3 = COLORS.Rarity.Rare
-	glow.BackgroundTransparency = 0.45
-	glow.BorderSizePixel = 0
-	glow.ZIndex = 7
-	glow.Parent = stage
-	local glowCorner = Instance.new("UICorner")
-	glowCorner.CornerRadius = UDim.new(0.5, 0)
-	glowCorner.Parent = glow
-	local glowFade = Instance.new("UIGradient")
-	glowFade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.1),
-		NumberSequenceKeypoint.new(0.7, 0.75),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	-- A disc of the rarity's light behind the pet, brightest at its top.
-	glowFade.Rotation = 90
-	glowFade.Parent = glow
+	local slash = Instance.new("Frame")
+	slash.Name = "RaritySlash"
+	slash.AnchorPoint = Vector2.new(0.5, 0.5)
+	slash.Position = UDim2.fromScale(0.5, 0.5)
+	slash.Size = UDim2.fromScale(0.46, 1.8)
+	slash.Rotation = 12
+	slash.BackgroundColor3 = COLORS.White
+	slash.BorderSizePixel = 0
+	slash.ZIndex = 7
+	slash.Parent = stage
+	local slashGradient = SuperheroTheme.triGradient(slash, COLORS.SteelDeep, COLORS.Steel, COLORS.SteelDeep)
+	SuperheroTheme.stroke(slash, COLORS.Ink, 3)
+	SuperheroTheme.addHalftoneStrip(stage, 16, true, 0.84)
+
+	local stageSunburst = Instance.new("ImageLabel")
+	stageSunburst.Name = "StageSunburst"
+	stageSunburst.AnchorPoint = Vector2.new(0.5, 0.5)
+	stageSunburst.Position = UDim2.fromScale(0.5, 0.50)
+	stageSunburst.Size = UDim2.fromScale(0.78, 0.88)
+	stageSunburst.BackgroundTransparency = 1
+	stageSunburst.Image = PET_ICONS.Sunburst
+	stageSunburst.ImageTransparency = 0.42
+	stageSunburst.ResampleMode = Enum.ResamplerMode.Pixelated
+	stageSunburst.ScaleType = Enum.ScaleType.Fit
+	stageSunburst.ZIndex = 8
+	stageSunburst.Parent = stage
+
+	local stageNest = Instance.new("ImageLabel")
+	stageNest.Name = "StageNest"
+	stageNest.AnchorPoint = Vector2.new(0.5, 0.5)
+	stageNest.Position = UDim2.fromScale(0.5, 0.86)
+	stageNest.Size = UDim2.fromScale(0.54, 0.24)
+	stageNest.BackgroundTransparency = 1
+	stageNest.Image = PET_ICONS.NestPad
+	stageNest.ResampleMode = Enum.ResamplerMode.Pixelated
+	stageNest.ScaleType = Enum.ScaleType.Fit
+	stageNest.ZIndex = 8
+	stageNest.Parent = stage
 
 	local picture =
-		SuperheroTheme.icon("Picture", "", UDim2.fromScale(0.5, 0.54), UDim2.fromScale(0.86, 0.8), stage, false)
+		SuperheroTheme.icon("Picture", "", UDim2.fromScale(0.5, 0.50), UDim2.fromScale(0.80, 0.76), stage, false)
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
-	picture.ZIndex = 8
-	-- A slow hover while the menu is open.
+	picture.ZIndex = 9
 	TweenService:Create(
 		picture,
 		TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Position = UDim2.fromScale(0.5, 0.5) }
+		{ Position = UDim2.fromScale(0.5, 0.45) }
 	):Play()
 
 	local gradeBadge = Instance.new("Frame")
 	gradeBadge.Name = "Grade"
-	gradeBadge.Position = UDim2.fromScale(0.03, 0.05)
-	gradeBadge.Size = UDim2.fromScale(0.16, 0.24)
+	gradeBadge.AnchorPoint = Vector2.new(1, 0)
+	gradeBadge.Position = UDim2.fromScale(0.965, 0.06)
+	gradeBadge.Size = UDim2.fromScale(0.15, 0.24)
 	gradeBadge.BackgroundColor3 = GRADE_COLORS.S
 	gradeBadge.BorderSizePixel = 0
-	gradeBadge.Rotation = -6
-	gradeBadge.ZIndex = 9
+	gradeBadge.Rotation = 6
+	gradeBadge.ZIndex = 10
 	gradeBadge.Parent = stage
 	SuperheroTheme.corner(gradeBadge, 3)
 	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 2)
@@ -525,86 +1457,163 @@ local function buildDetails(parent: Frame): Details
 		UDim2.fromScale(0.06, 0.06),
 		UDim2.fromScale(0.88, 0.88),
 		gradeBadge,
-		{ strokeThickness = 2, zIndex = 10 }
+		{ strokeThickness = 2, zIndex = 11 }
 	)
 
+	local rarityTag = SuperheroTheme.text(
+		"RarityTag",
+		"RARE",
+		COLORS.White,
+		UDim2.fromScale(0.035, 0.06),
+		UDim2.fromScale(0.32, 0.165),
+		stage,
+		{ strokeThickness = 1.4, zIndex = 10 }
+	)
+	rarityTag.AnchorPoint = Vector2.new(0, 0)
+	rarityTag.BackgroundTransparency = 0
+	rarityTag.BackgroundColor3 = COLORS.Rarity.Rare
+	SuperheroTheme.corner(rarityTag, 3)
+	SuperheroTheme.stroke(rarityTag, COLORS.Ink, 1.6)
+
+	-- Pet Name + Role Pill + Quality %
 	local name = SuperheroTheme.text(
 		"Name",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.05, 0.41),
-		UDim2.fromScale(0.9, 0.065),
+		UDim2.fromScale(0.04, 0.395),
+		UDim2.fromScale(0.92, 0.068),
 		filled,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 2.2, zIndex = 8 }
 	)
-	local info = SuperheroTheme.text(
-		"Info",
-		"",
+
+	local roleBadge = Instance.new("Frame")
+	roleBadge.Name = "RoleBadge"
+	roleBadge.Position = UDim2.fromScale(0.04, 0.468)
+	roleBadge.Size = UDim2.fromScale(0.30, 0.048)
+	roleBadge.BackgroundColor3 = COLORS.Inset
+	roleBadge.BorderSizePixel = 0
+	roleBadge.ZIndex = 8
+	roleBadge.Parent = filled
+	SuperheroTheme.corner(roleBadge, 3)
+	SuperheroTheme.stroke(roleBadge, COLORS.Steel, 1.4)
+	local roleText = SuperheroTheme.text(
+		"Role",
+		"ATTACK",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.48),
-		UDim2.fromScale(0.9, 0.04),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+		UDim2.fromScale(0.06, 0.10),
+		UDim2.fromScale(0.88, 0.80),
+		roleBadge,
+		{ strokeThickness = 1.2, zIndex = 9 }
 	)
-	info.RichText = true
+
+	local qualityText = SuperheroTheme.text(
+		"Quality",
+		"QUALITY 100%",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.38, 0.47),
+		UDim2.fromScale(0.58, 0.044),
+		filled,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
+	)
+
+	-- Structured TEAM PASSIVE Comic Card
+	local passiveCard = Instance.new("Frame")
+	passiveCard.Name = "PassiveCard"
+	passiveCard.Position = UDim2.fromScale(0.04, 0.532)
+	passiveCard.Size = UDim2.fromScale(0.92, 0.105)
+	passiveCard.BackgroundColor3 = COLORS.Inset
+	passiveCard.BackgroundTransparency = 0.12
+	passiveCard.BorderSizePixel = 0
+	passiveCard.ZIndex = 8
+	passiveCard.Parent = filled
+	SuperheroTheme.corner(passiveCard, 3)
+	SuperheroTheme.stroke(passiveCard, COLORS.SteelDeep, 1.5)
+
+	local passiveAccent = Instance.new("Frame")
+	passiveAccent.BackgroundColor3 = COLORS.Emerald
+	passiveAccent.BorderSizePixel = 0
+	passiveAccent.Size = UDim2.new(0, 4, 1, 0)
+	passiveAccent.ZIndex = 9
+	passiveAccent.Parent = passiveCard
 
 	SuperheroTheme.text(
 		"PassiveHeader",
 		"TEAM PASSIVE",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.54),
-		UDim2.fromScale(0.6, 0.038),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
+		UDim2.fromScale(0.05, 0.08),
+		UDim2.fromScale(0.90, 0.34),
+		passiveCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
 	)
 	local passive = SuperheroTheme.text(
 		"Passive",
 		"",
 		COLORS.EmeraldLight,
-		UDim2.fromScale(0.05, 0.582),
-		UDim2.fromScale(0.9, 0.04),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+		UDim2.fromScale(0.05, 0.46),
+		UDim2.fromScale(0.91, 0.44),
+		passiveCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
 	)
+
+	-- Structured AUTO SKILL Comic Card
+	local skillCard = Instance.new("Frame")
+	skillCard.Name = "SkillCard"
+	skillCard.Position = UDim2.fromScale(0.04, 0.650)
+	skillCard.Size = UDim2.fromScale(0.92, 0.188)
+	skillCard.BackgroundColor3 = COLORS.Inset
+	skillCard.BackgroundTransparency = 0.12
+	skillCard.BorderSizePixel = 0
+	skillCard.ZIndex = 8
+	skillCard.Parent = filled
+	SuperheroTheme.corner(skillCard, 3)
+	SuperheroTheme.stroke(skillCard, COLORS.SteelDeep, 1.5)
+
+	local skillAccent = Instance.new("Frame")
+	skillAccent.BackgroundColor3 = COLORS.Gold
+	skillAccent.BorderSizePixel = 0
+	skillAccent.Size = UDim2.new(0, 4, 1, 0)
+	skillAccent.ZIndex = 9
+	skillAccent.Parent = skillCard
 
 	local skillName = SuperheroTheme.text(
 		"SkillName",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.64),
-		UDim2.fromScale(0.62, 0.038),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
+		UDim2.fromScale(0.05, 0.06),
+		UDim2.fromScale(0.62, 0.22),
+		skillCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 9 }
 	)
 	local skillCooldown = SuperheroTheme.text(
 		"SkillCooldown",
 		"",
 		COLORS.CyanLight,
-		UDim2.fromScale(0.62, 0.64),
-		UDim2.fromScale(0.33, 0.038),
-		filled,
-		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
+		UDim2.fromScale(0.66, 0.07),
+		UDim2.fromScale(0.30, 0.20),
+		skillCard,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 9 }
 	)
 	local skillText = SuperheroTheme.text(
 		"SkillText",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.685),
-		UDim2.fromScale(0.9, 0.15),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 8 }
+		UDim2.fromScale(0.05, 0.31),
+		UDim2.fromScale(0.91, 0.62),
+		skillCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 9 }
 	)
 	skillText.TextWrapped = true
 	skillText.TextYAlignment = Enum.TextYAlignment.Top
 	local skillTextSize = Instance.new("UITextSizeConstraint")
-	skillTextSize.MaxTextSize = 22
+	skillTextSize.MaxTextSize = 18
 	skillTextSize.Parent = skillText
 
+	-- Bottom Actions: EQUIP (Emerald) + SELL (Crimson / Gold confirm)
 	local equipButton = SuperheroTheme.arcadeButton({
 		name = "Equip",
 		text = "EQUIP",
-		position = UDim2.fromScale(0.04, 0.855),
-		size = UDim2.fromScale(0.5, 0.12),
+		position = UDim2.fromScale(0.04, 0.858),
+		size = UDim2.fromScale(0.50, 0.118),
 		parent = filled,
 		palette = EMERALD,
 		zIndex = 8,
@@ -612,8 +1621,8 @@ local function buildDetails(parent: Frame): Details
 	local sellButton = SuperheroTheme.arcadeButton({
 		name = "Sell",
 		text = "SELL",
-		position = UDim2.fromScale(0.56, 0.855),
-		size = UDim2.fromScale(0.4, 0.12),
+		position = UDim2.fromScale(0.56, 0.858),
+		size = UDim2.fromScale(0.40, 0.118),
 		parent = filled,
 		palette = CRIMSON,
 		icon = UiIcons.Gem,
@@ -624,12 +1633,17 @@ local function buildDetails(parent: Frame): Details
 		body = body,
 		filled = filled,
 		empty = empty,
-		glow = glow,
+		slashGradient = slashGradient,
+		stageSunburst = stageSunburst,
+		stageNest = stageNest,
 		picture = picture,
 		gradeBadge = gradeBadge,
 		gradeText = gradeText,
+		rarityTag = rarityTag,
 		name = name,
-		info = info,
+		roleBadge = roleBadge,
+		roleText = roleText,
+		qualityText = qualityText,
 		passive = passive,
 		skillName = skillName,
 		skillCooldown = skillCooldown,
@@ -637,6 +1651,61 @@ local function buildDetails(parent: Frame): Details
 		equipButton = equipButton,
 		sellButton = sellButton,
 	}
+end
+
+local function stopHatcheryAnim(menu: PetsMenu)
+	if menu.animConn then
+		menu.animConn:Disconnect()
+		menu.animConn = nil
+	end
+end
+
+local function startHatcheryAnim(menu: PetsMenu)
+	if menu.animConn then
+		return
+	end
+	menu.animConn = RunService.RenderStepped:Connect(function(dt: number)
+		if not menu.modal.shade.Visible then
+			stopHatcheryAnim(menu)
+			return
+		end
+		menu.animTime += dt
+		local t = menu.animTime
+		if menu.activeTab == "Hatchery" then
+			local hasEggs = menu.view ~= nil and menu.view.eggs > 0
+			local bobAmp = if hasEggs then 0.024 else 0.012
+			local rockAmp = if hasEggs then 6.5 else 2.5
+			menu.centerEgg.Position = UDim2.fromScale(0.5, 0.49 + math.sin(t * 2.9) * bobAmp)
+			menu.centerEgg.Rotation = math.sin(t * 2.1) * rockAmp
+			menu.centerSunburst.Rotation = (t * 22) % 360
+			menu.centerSunburstScale.Scale = 1.0 + 0.06 * math.sin(t * 2.6)
+			for idx, bubble in menu.incubatorBubbles do
+				local p = (t * bubble.speed + bubble.phase) % 1
+				local bx = bubble.baseX + math.sin(t * 3.0 + idx) * 0.025
+				bubble.frame.Position = UDim2.fromScale(bx, 0.72 - p * 0.48)
+				bubble.frame.BackgroundTransparency = if p < 0.15
+					then 1 - (p / 0.15) * 0.7
+					elseif p > 0.75 then 0.3 + ((p - 0.75) / 0.25) * 0.7
+					else 0.3
+			end
+		elseif menu.activeTab == "MyPets" then
+			menu.details.stageSunburst.Rotation = (t * 18) % 360
+		end
+	end)
+end
+
+local function setTab(menu: PetsMenu, name: string)
+	menu.activeTab = name
+	for tabName, tab in menu.tabs do
+		local selected = tabName == name
+		tab.setPalette(if selected then TAB_ACTIVE else TAB_INACTIVE)
+		menu.pages[tabName].Visible = selected
+	end
+	if name == "MyPets" then
+		layoutGrid(menu)
+	elseif name == "Hatchery" then
+		menu.layoutRates()
+	end
 end
 
 local function refreshDetails(menu: PetsMenu, view: PlayerView)
@@ -647,7 +1716,7 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 		details.filled.Visible = false
 		details.empty.Visible = true
 		details.empty.Text = if view.eggs > 0
-			then "HATCH AN EGG TO MEET YOUR FIRST PET!"
+			then "OPEN THE HATCHERY TAB TO HATCH YOUR FIRST PET!"
 			else "NO PETS YET. BEAT BOSS WAVES TO EARN EGGS!"
 		return
 	end
@@ -656,22 +1725,32 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 
 	local grade = PetStats.grade(pet.quality)
 	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.Steel
+	local roleColor = ROLE_COLORS[definition.role] or COLORS.OffWhite
 	local art = SpriteSheets.pets[pet.petId]
 	details.picture.Image = if art then art.picture.image else ""
-	details.glow.BackgroundColor3 = rarityColor
+	details.slashGradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, rarityColor:Lerp(COLORS.Ink, 0.55)),
+		ColorSequenceKeypoint.new(0.5, rarityColor:Lerp(COLORS.Ink, 0.14)),
+		ColorSequenceKeypoint.new(1, rarityColor:Lerp(COLORS.Ink, 0.55)),
+	})
+	details.stageSunburst.ImageColor3 = rarityColor:Lerp(COLORS.White, 0.25)
+	details.stageNest.ImageColor3 = rarityColor:Lerp(COLORS.White, 0.20)
 	details.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
 	details.gradeText.Text = grade
+	details.rarityTag.Text = string.upper(definition.rarity)
+	details.rarityTag.BackgroundColor3 = rarityColor
 	details.name.Text = string.upper(definition.name)
-	local roleColor = ROLE_COLORS[definition.role] or COLORS.OffWhite
-	details.info.Text = table.concat({
-		`<font color="#{rarityColor:ToHex()}">{string.upper(definition.rarity)}</font>`,
-		`<font color="#{roleColor:ToHex()}">{string.upper(definition.role)}</font>`,
-		`GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`,
-	}, "   ")
-	details.passive.Text = PetStats.describePassive(pet.petId, pet.quality)
-	details.skillName.Text = `SKILL: {string.upper(definition.skill.name)}`
+	details.roleText.Text = string.upper(definition.role)
+	details.roleText.TextColor3 = roleColor
+	local roleStroke = details.roleBadge:FindFirstChildOfClass("UIStroke")
+	if roleStroke then
+		roleStroke.Color = roleColor
+	end
+	details.qualityText.Text = `QUALITY {math.round(pet.quality * 100)}%`
+	details.passive.Text = string.upper(PetStats.describePassive(pet.petId, pet.quality))
+	details.skillName.Text = string.upper(definition.skill.name)
 	details.skillCooldown.Text = `EVERY {string.format("%g", definition.skill.cooldown)}S`
-	details.skillText.Text = PetStats.describeSkill(pet.petId, pet.quality)
+	details.skillText.Text = string.upper(PetStats.describeSkill(pet.petId, pet.quality))
 
 	local equipped = pet.id == view.equippedPet
 	if equipped then
@@ -689,33 +1768,66 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 	end
 end
 
+local function styleHatchButton(btn: HatchActionButton, titleText: string, costText: string, enabled: boolean)
+	btn.enabled = enabled
+	btn.title.Text = titleText
+	btn.costLabel.Text = costText
+	btn.face.Image = if enabled then btn.activeSlice else SLICES.Buttons.Slate
+	btn.face.ImageColor3 = if enabled then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
+	btn.costLabel.TextColor3 = if enabled then COLORS.White else COLORS.CrimsonLight
+end
+
 local function refresh(menu: PetsMenu)
 	local view = menu.view
 	if view == nil then
 		return
 	end
 
-	-- The top bar.
+	-- Top resource pills + Hatchery notification dot
 	local room = PetConfig.STORAGE - #view.pets
 	local canHatch = math.max(math.min(view.eggs, room), 0)
 	menu.manyCount = math.min(PetConfig.HATCH_MANY, canHatch)
 	menu.eggCount.Text = `x{SuperheroTheme.withCommas(view.eggs)}`
 	menu.eggCount.TextColor3 = if view.eggs > 0 then COLORS.GoldLight else COLORS.Muted
-	setButton(menu.hatchOne, "HATCH x1", EMERALD, canHatch >= 1 and not menu.busy)
-	setButton(
-		menu.hatchMany,
-		`HATCH x{if menu.manyCount >= 2 then menu.manyCount else PetConfig.HATCH_MANY}`,
-		GOLD,
-		menu.manyCount >= 2 and not menu.busy
-	)
+	menu.hatchNotify.Visible = canHatch >= 1
 	menu.storage.Text = `{#view.pets}/{PetConfig.STORAGE}`
 	menu.storage.TextColor3 = if room <= 0 then COLORS.CrimsonLight else COLORS.White
 	menu.gems.Text = SuperheroTheme.withCommas(view.gems)
 
-	-- The grid: a tile for every pet, made once per pet.
-	local owned: { [number]: PetSave } = {}
+	-- Hatchery action deck
+	styleHatchButton(menu.hatchOne, "HATCH x1", "1 EGG", canHatch >= 1 and not menu.busy)
+	local manyLabelCount = if menu.manyCount >= 2 then menu.manyCount else PetConfig.HATCH_MANY
+	styleHatchButton(
+		menu.hatchMany,
+		`HATCH x{manyLabelCount}`,
+		`{manyLabelCount} EGGS`,
+		menu.manyCount >= 2 and not menu.busy
+	)
+	menu.skipToggle.setText(if menu.skipReveal then "FAST HATCH: ON" else "FAST HATCH: OFF")
+	menu.skipToggle.setPalette(if menu.skipReveal then EMERALD else SKIP_OFF)
+
+	if room <= 0 then
+		menu.hatchStatus.Text = "STORAGE FULL — SELL PETS!"
+		menu.hatchStatus.TextColor3 = COLORS.CrimsonLight
+	elseif view.eggs <= 0 then
+		menu.hatchStatus.Text = "BEAT BOSSES TO EARN EGGS!"
+		menu.hatchStatus.TextColor3 = COLORS.AmberLight
+	else
+		menu.hatchStatus.Text = "TAP ANY PET OR EGG TO PREVIEW"
+		menu.hatchStatus.TextColor3 = COLORS.OffWhite
+	end
+
+	-- Role filter tabs
+	for role, btn in menu.filterButtons do
+		btn.setPalette(if role == menu.activeFilter then FILTER_ACTIVE else SKIP_OFF)
+	end
+
+	-- My Pets grid
+	local ownedById: { [number]: PetSave } = {}
+	local ownedKinds: { [string]: boolean } = {}
 	for _, pet in view.pets do
-		owned[pet.id] = pet
+		ownedById[pet.id] = pet
+		ownedKinds[pet.petId] = true
 		if menu.tiles[pet.id] == nil then
 			local tile = buildTile(pet, menu.list)
 			menu.tiles[pet.id] = tile
@@ -730,13 +1842,33 @@ local function refresh(menu: PetsMenu)
 		end
 	end
 	for id, tile in menu.tiles do
-		if owned[id] == nil then
+		if ownedById[id] == nil then
 			tile.button:Destroy()
 			menu.tiles[id] = nil
 		end
 	end
-	menu.order = sortedIds(view)
-	if menu.selected == nil or owned[menu.selected] == nil then
+
+	-- Embedded Drop Rates silhouette shadowing, owned checkmarks & collected count
+	local ownedTotal = 0
+	local totalKinds = 0
+	for petId, entry in menu.rateEntries do
+		totalKinds += 1
+		local hasIt = ownedKinds[petId] == true
+		entry.owned = hasIt
+		entry.ownedCheck.Visible = hasIt
+		entry.nameLabel.TextColor3 = if hasIt then COLORS.White else COLORS.Muted
+		entry.iconSlot.BackgroundColor3 = if hasIt then entry.rarityColor:Lerp(COLORS.Inset, 0.78) else UNOWNED_SLOT_BG
+		if entry.icon then
+			entry.icon.ImageColor3 = if hasIt then COLORS.White else SILHOUETTE_COLOR
+		end
+		if hasIt then
+			ownedTotal += 1
+		end
+	end
+	menu.rateOwnedCount.Text = `{ownedTotal}/{totalKinds}`
+
+	menu.order = sortedIds(view, menu.activeFilter)
+	if menu.selected == nil or ownedById[menu.selected] == nil then
 		menu.selected = menu.order[1]
 		menu.sellArmed = nil
 	end
@@ -744,12 +1876,12 @@ local function refresh(menu: PetsMenu)
 		styleTile(tile, id == view.equippedPet, id == menu.selected)
 	end
 	layoutGrid(menu)
-	menu.listEmpty.Visible = #view.pets == 0
+	menu.listEmpty.Visible = #menu.order == 0
+	menu.listEmpty.Text = if #view.pets == 0 then "HATCH EGGS TO COLLECT PETS!" else "NO PETS IN THIS ROLE"
 
 	refreshDetails(menu, view)
 end
 
--- Text that pops up over the details' picture and floats away.
 local function popUp(menu: PetsMenu, text: string, color: Color3)
 	local pop = SuperheroTheme.text(
 		"PopUp",
@@ -783,17 +1915,24 @@ local function open(menu: PetsMenu)
 		return
 	end
 	menu.sellArmed = nil
+	-- Smart tab default: land straight in HATCHERY when eggs are ready or no pets owned yet!
+	local preferHatchery = menu.view.eggs > 0 or #menu.view.pets == 0
+	setTab(menu, if preferHatchery then "Hatchery" else "MyPets")
 	refresh(menu)
 	menu.list.CanvasPosition = Vector2.zero
+	menu.modal.panelScale.Scale = 1
 	menu.modal.shade.Visible = true
+	menu.layoutRates()
 	menu.modal.panelScale.Scale = 0.92
 	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	startHatcheryAnim(menu)
 end
 
 local function close(menu: PetsMenu)
 	if not menu.modal.shade.Visible or menu.busy then
 		return
 	end
+	stopHatcheryAnim(menu)
 	menu.modal.shade.Visible = false
 	menu.callbacks.onClose()
 end
@@ -813,130 +1952,218 @@ local function hatch(menu: PetsMenu, count: number)
 	menu.callbacks.onHatch(count)
 end
 
--- Builds the Pets modal (hidden) on menuLayer; hatches play on revealLayer, over everything.
+-- Builds the Pet Vault modal (hidden) on menuLayer; hatches play on revealLayer, over everything.
 function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callbacks): PetsMenu
 	local modal = SuperheroTheme.modal({
 		name = "Pets",
-		title = "PETS",
+		title = "PET VAULT",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.88, 0.84),
+		size = UDim2.fromScale(0.90, 0.86),
 	})
 	local content = modal.content
 
-	-- The top bar: eggs, the two hatch buttons, storage and gems.
+	-- Top navigation tabs (focused 2-tab Pet Vault: HATCHERY with embedded Drop Rates + MY PETS)
+	local tabs: { [string]: ArcadeButton } = {
+		Hatchery = SuperheroTheme.arcadeButton({
+			name = "HatcheryTab",
+			text = "HATCHERY",
+			position = UDim2.fromScale(0.0, 0.0),
+			size = UDim2.fromScale(0.215, 0.082),
+			parent = content,
+			palette = TAB_ACTIVE,
+			zIndex = 6,
+		}),
+		MyPets = SuperheroTheme.arcadeButton({
+			name = "MyPetsTab",
+			text = "MY PETS",
+			position = UDim2.fromScale(0.228, 0.0),
+			size = UDim2.fromScale(0.205, 0.082),
+			parent = content,
+			palette = TAB_INACTIVE,
+			zIndex = 6,
+		}),
+	}
+
+	-- Crisp pixel notification pip on HATCHERY tab whenever eggs are waiting
+	local hatchNotify = SuperheroTheme.icon(
+		"NotifyDot",
+		UiIcons.NotifyBadge,
+		UDim2.new(1, -2, 0, 2),
+		UDim2.fromOffset(16, 16),
+		tabs.Hatchery.root,
+		true
+	)
+	hatchNotify.AnchorPoint = Vector2.new(0.5, 0.5)
+	hatchNotify.Visible = false
+	hatchNotify.ZIndex = 12
+
+	-- Top-right resource pills
 	local eggCount = buildPill(
 		"EggsBox",
-		SpriteSheets.eggs.plain.image,
+		PET_ICONS.EggIcon,
 		nil,
-		UDim2.fromScale(0, 0.002),
-		UDim2.fromScale(0.15, 0.078),
+		UDim2.fromScale(0.580, 0.002),
+		UDim2.fromScale(0.125, 0.078),
 		content,
 		{ COLORS.GoldLight, COLORS.Gold, COLORS.GoldDeep }
 	)
-	local plainEgg = SpriteSheets.eggs.plain.image
-	local hatchOne = SuperheroTheme.arcadeButton({
-		name = "HatchOne",
-		text = "HATCH x1",
-		position = UDim2.fromScale(0.165, 0),
-		size = UDim2.fromScale(0.205, 0.082),
-		parent = content,
-		palette = EMERALD,
-		icon = plainEgg,
-		zIndex = 6,
-	})
-	local hatchMany = SuperheroTheme.arcadeButton({
-		name = "HatchMany",
-		text = `HATCH x{PetConfig.HATCH_MANY}`,
-		position = UDim2.fromScale(0.385, 0),
-		size = UDim2.fromScale(0.205, 0.082),
-		parent = content,
-		palette = GOLD,
-		icon = plainEgg,
-		zIndex = 6,
-	})
-	for _, button in { hatchOne, hatchMany } do
-		local icon = button.icon
-		if icon then
-			icon.ResampleMode = Enum.ResamplerMode.Default
-		end
-	end
-
-	-- "PETS 37/100"
 	local storage = buildPill(
 		"StorageBox",
 		nil,
-		"PETS",
-		UDim2.fromScale(0.6, 0.002),
-		UDim2.fromScale(0.18, 0.078),
+		"BAG",
+		UDim2.fromScale(0.715, 0.002),
+		UDim2.fromScale(0.135, 0.078),
 		content,
 		{ COLORS.EmeraldLight, COLORS.Emerald, COLORS.EmeraldDeep }
 	)
-
 	local gems = buildPill(
 		"GemsBox",
 		UiIcons.Gem,
 		nil,
-		UDim2.fromScale(0.795, 0.002),
-		UDim2.fromScale(0.205, 0.078),
+		UDim2.fromScale(0.860, 0.002),
+		UDim2.fromScale(0.140, 0.078),
 		content,
 		{ COLORS.GoldLight, COLORS.Gold, COLORS.GoldDeep }
 	)
 
-	-- Left: the pets grid.
+	-- Tab pages container
+	local pages: { [string]: Frame } = {}
+	for name in tabs do
+		local page = Instance.new("Frame")
+		page.Name = `{name}Page`
+		page.BackgroundTransparency = 1
+		page.Position = UDim2.fromScale(0, 0.100)
+		page.Size = UDim2.fromScale(1, 0.900)
+		page.ZIndex = 5
+		page.Parent = content
+		pages[name] = page
+	end
+
+	-- Build Tab 1: Unique 3-Column Bio-Incubator Lab (with embedded interactive Drop Rates!)
+	local centerEgg, centerEggScale, centerSunburst, centerSunburstScale, incubatorBubbles, hatchOne, hatchMany, hatchStatus, skipToggle, rateEntries, rateOwnedCount, layoutRates =
+		buildHatcheryPage(pages.Hatchery, modal.panelScale)
+
+	-- Build Tab 2: My Pets (role filter bar + pet grid + dossier)
+	local filterButtons: { [string]: ArcadeButton } = {}
+	for idx, role in ROLE_FILTERS do
+		local btn = SuperheroTheme.arcadeButton({
+			name = `Filter_{role}`,
+			text = ROLE_FILTER_LABELS[role],
+			position = UDim2.fromScale((idx - 1) * 0.149, 0.0),
+			size = UDim2.fromScale(0.138, 0.078),
+			parent = pages.MyPets,
+			palette = if role == "All" then FILTER_ACTIVE else SKIP_OFF,
+			zIndex = 6,
+		})
+		filterButtons[role] = btn
+	end
+
+	local listPanel = SuperheroTheme.panel({
+		name = "PetListPanel",
+		position = UDim2.fromScale(0, 0.095),
+		size = UDim2.fromScale(0.585, 0.905),
+		parent = pages.MyPets,
+		rimLight = COLORS.SteelLight,
+		rimMid = COLORS.Steel,
+		rimDeep = COLORS.SteelDeep,
+		bodyTop = COLORS.Inset,
+		bodyBottom = COLORS.Track,
+		rimPixels = 3,
+		rivets = false,
+		zIndex = 5,
+	})
+
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "PetList"
-	list.BackgroundColor3 = COLORS.Track
-	list.BackgroundTransparency = 0.25
+	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	list.Position = UDim2.fromScale(0, 0.102)
-	list.Size = UDim2.fromScale(0.585, 0.898)
+	list.Position = UDim2.fromScale(0.008, 0.012)
+	list.Size = UDim2.fromScale(0.984, 0.976)
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.ScrollBarThickness = 8
+	list.ScrollBarThickness = 7
 	list.ScrollBarImageColor3 = COLORS.Gold
 	list.CanvasSize = UDim2.fromOffset(0, 0)
 	list.ZIndex = 6
-	list.Parent = content
-	SuperheroTheme.corner(list, 3)
-	SuperheroTheme.stroke(list, COLORS.Ink, 1.8)
+	list.Parent = listPanel.body
 
 	local listEmpty = SuperheroTheme.text(
 		"Empty",
-		"YOUR PETS SHOW HERE",
+		"HATCH EGGS TO COLLECT PETS!",
 		COLORS.Muted,
-		UDim2.fromScale(0.1, 0.42),
-		UDim2.fromScale(0.8, 0.08),
+		UDim2.fromScale(0.08, 0.42),
+		UDim2.fromScale(0.84, 0.08),
 		list,
 		{ strokeThickness = 1.4, zIndex = 7 }
 	)
 
-	local details = buildDetails(content)
+	local details = buildDetails(pages.MyPets)
 
 	local menu: PetsMenu = {
 		callbacks = callbacks,
 		modal = modal,
 		revealLayer = revealLayer,
+		tabs = tabs,
+		hatchNotify = hatchNotify,
+		pages = pages,
+		activeTab = "Hatchery",
 		eggCount = eggCount,
-		hatchOne = hatchOne,
-		hatchMany = hatchMany,
 		storage = storage,
 		gems = gems,
+		centerEgg = centerEgg,
+		centerEggScale = centerEggScale,
+		centerSunburst = centerSunburst,
+		centerSunburstScale = centerSunburstScale,
+		incubatorBubbles = incubatorBubbles,
+		hatchOne = hatchOne,
+		hatchMany = hatchMany,
+		hatchStatus = hatchStatus,
+		skipToggle = skipToggle,
+		animConn = nil,
+		animTime = 0,
+		filterButtons = filterButtons,
+		activeFilter = "All",
 		list = list,
 		listEmpty = listEmpty,
 		tiles = {},
 		order = {},
 		details = details,
+		rateEntries = rateEntries,
+		rateOwnedCount = rateOwnedCount,
+		layoutRates = layoutRates,
 		view = nil,
 		selected = nil,
 		sellArmed = nil,
 		busy = false,
 		manyCount = 0,
+		skipReveal = false,
 	}
+	setTab(menu, "Hatchery")
+
+	for name, tab in tabs do
+		tab.root.Activated:Connect(function()
+			setTab(menu, name)
+		end)
+	end
+
+	for role, btn in filterButtons do
+		btn.root.Activated:Connect(function()
+			if menu.activeFilter ~= role then
+				menu.activeFilter = role
+				menu.list.CanvasPosition = Vector2.zero
+				refresh(menu)
+			end
+		end)
+	end
 
 	hatchOne.root.Activated:Connect(function()
 		hatch(menu, 1)
 	end)
 	hatchMany.root.Activated:Connect(function()
 		hatch(menu, PetConfig.HATCH_MANY)
+	end)
+	skipToggle.root.Activated:Connect(function()
+		menu.skipReveal = not menu.skipReveal
+		refresh(menu)
 	end)
 
 	details.equipButton.root.Activated:Connect(function()
@@ -958,7 +2185,6 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 			return
 		end
 		if menu.sellArmed ~= pet.id then
-			-- The first tap asks; the second, within SELL_CONFIRM_TIME, sells.
 			local id = pet.id
 			menu.sellArmed = id
 			refresh(menu)
@@ -1001,13 +2227,12 @@ function PetsMenu.isOpen(menu: PetsMenu): boolean
 	return menu.modal.shade.Visible
 end
 
--- The player's latest data from the server.
 function PetsMenu.setData(menu: PetsMenu, view: PlayerView)
 	menu.view = view
 	refresh(menu)
 end
 
--- The server's hatch: plays the reveal, then shows the best pet it gave.
+-- Plays the high-dopamine hatch reveal, then selects the best pet hatched!
 function PetsMenu.showHatched(menu: PetsMenu, results: { HatchResult })
 	PetHatchReveal.play(menu.revealLayer, results, function()
 		local best: HatchResult? = nil
@@ -1025,16 +2250,9 @@ function PetsMenu.showHatched(menu: PetsMenu, results: { HatchResult })
 			menu.selected = best.id
 		end
 		refresh(menu)
-		-- Scroll the grid to the chosen pet.
-		local tile = if menu.selected then menu.tiles[menu.selected] else nil
-		if tile then
-			local top = tile.button.Position.Y.Offset - 8
-			menu.list.CanvasPosition = Vector2.new(0, math.max(top, 0))
-		end
-	end)
+	end, { skip = menu.skipReveal })
 end
 
--- The server equipped the pet: the battle starts the wave over with it.
 function PetsMenu.equipped(menu: PetsMenu)
 	menu.busy = false
 	refresh(menu)
@@ -1043,7 +2261,6 @@ function PetsMenu.equipped(menu: PetsMenu)
 	end
 end
 
--- The server sold the pet for `gems`.
 function PetsMenu.sold(menu: PetsMenu, gems: number)
 	menu.busy = false
 	refresh(menu)
@@ -1052,7 +2269,6 @@ function PetsMenu.sold(menu: PetsMenu, gems: number)
 	end
 end
 
--- The server turned the request down: the buttons work again.
 function PetsMenu.refused(menu: PetsMenu)
 	menu.busy = false
 	refresh(menu)

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 
 -- Worst to best, as the owner sorted the heroes (2026-12-10). Secret and Divine are above Mythic.
 export type Rarity = "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret" | "Divine"
@@ -28,11 +29,11 @@ export type AttackEffect = "Projectile" | "Impact"
 -- dome popping up over every hero).
 -- RageSmash: hits every enemy within reach of the front enemy.
 -- BoulderCrash: hits every enemy within reach of the front enemy, and they're stunned (can't move
--- or attack) for seconds.
+-- or attack) for seconds (Rock Hero's has none: it flattens them, in its statuses).
 -- ShieldCharge: the same as BoulderCrash (the client shows the hero charging into them and
 -- knocking them back).
 -- SeismicSlam: the same as BoulderCrash (the client shows the hero leaping onto them and slamming
--- the ground, an energy pillar erupting under him).
+-- the ground, an energy pillar erupting under him). Stone Giant's has no seconds: it slows them.
 -- TendrilEruption: hits every enemy on the screen, even ones still walking in, and they're stunned
 -- for seconds (the client shows spikes racing along the ground from the hero and tendrils bursting
 -- up under every enemy, while he stays in his place).
@@ -70,8 +71,8 @@ export type AttackEffect = "Projectile" | "Impact"
 -- DaggerVolley: the same as ArrowRain.
 -- RootSnare: the same as BoulderCrash.
 -- The Supports' ultimates, shown the same way:
--- Mirage: no damage; for seconds, each enemy attack on a hero hits an illusion instead and misses,
--- with dodge chance.
+-- Mirage: no damage; for seconds every hero has a decoy beside him, and an enemy attack that misses
+-- hits the decoy. What makes them miss is the Blind in its statuses.
 -- ForceBubbles: no damage; every living hero gets a force bubble that soaks up absorb times their
 -- max HP of damage, until it's used up or seconds run out.
 -- ElasticWall: the same as ShieldWall (the hero stretches into a wall; a brace in front of every hero).
@@ -86,7 +87,8 @@ export type AttackEffect = "Projectile" | "Impact"
 -- The Range heroes' ultimates, shown the same way:
 -- ExplosiveArrow: the same as ArmShockwave (an arrow bursting on the front enemy).
 -- FullArsenal: the same as MachBlitz (bullets and missiles sweeping the line).
--- TimeRift: the same as TendrilEruption (rifts opening under every enemy on the screen).
+-- TimeRift: the same as TendrilEruption (rifts opening under every enemy on the screen), with
+-- Time stop as its hold.
 -- EmeraldHex, OpticBlast and WingStorm: the same as GemCataclysm.
 -- FireTornado: the same as TenRings (a fire tornado sweeping the line).
 -- TwinBlasters: the same as SpearStorm.
@@ -162,6 +164,21 @@ export type UltimateKind =
 	| "ThunderStorm"
 	| "ArrowRain"
 
+-- A status effect an ultimate gives (see StatusEffects), on top of what its kind does. `to` says who
+-- gets it:
+--   "Hit": every enemy the ultimate hits, as each hit lands.
+--   "FirstHit": the first enemy it hits (the front one, for ArmShockwave); "OtherHits": the rest.
+--   "Self": the hero who fired it. "Team": every living hero.
+--   "Screen": every enemy on the screen, including the ones still walking in.
+-- `seconds` and `strength` are the effect's usual ones if left out. Burn, Poison and Bleed go by the
+-- hero's attack. (docs/STATUS_EFFECTS_REVIEW.md has why each hero has its own.)
+export type UltimateStatus = {
+	effect: StatusEffects.Effect,
+	to: "Hit" | "FirstHit" | "OtherHits" | "Self" | "Team" | "Screen",
+	seconds: number?,
+	strength: number?,
+}
+
 export type Ultimate = {
 	name: string,
 	kind: UltimateKind,
@@ -177,14 +194,17 @@ export type Ultimate = {
 	energy: number?,
 	-- PulseOverdrive, RadiantAegis: the heroes' damage is multiplied by this while it lasts.
 	damageDealt: number?,
-	-- Mirage: the chance that an enemy attack on a hero misses while it lasts.
-	dodge: number?,
 	-- ForceBubbles: how much damage each hero's bubble soaks, as a share of their max HP.
 	absorb: number?,
 	-- FieldOrders: how much faster the heroes attack while it lasts.
 	attackSpeed: number?,
 	-- ArmShockwave, ExplosiveArrow: damage to the enemies behind the front one, as a multiple of attack.
 	splash: number?,
+	-- The kinds that stun (BoulderCrash, ShockChain, TimeRift...): what holds the enemies they reach
+	-- for `seconds`. Stun if left out; Conqueror's Time Rift stops time instead. A stun kind with no
+	-- `seconds` doesn't hold anyone.
+	hold: StatusEffects.Effect?,
+	statuses: { UltimateStatus }?,
 }
 
 export type HeroDefinition = {
@@ -208,7 +228,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Rage Smash", kind = "RageSmash", power = 5, reach = 20 },
+		ultimate = {
+			name = "Rage Smash",
+			kind = "RageSmash",
+			power = 5,
+			reach = 20,
+			statuses = { { effect = "Taunt", to = "Self" } },
+		},
 		color = Color3.fromRGB(110, 200, 60),
 		stats = {
 			maxHp = 1600,
@@ -227,7 +253,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Boulder Crash", kind = "BoulderCrash", power = 3, reach = 20, seconds = 2 },
+		ultimate = {
+			name = "Boulder Crash",
+			kind = "BoulderCrash",
+			power = 3,
+			reach = 20,
+			statuses = { { effect = "Flattened", to = "Hit" } },
+		},
 		color = Color3.fromRGB(235, 130, 40),
 		stats = {
 			maxHp = 1800,
@@ -246,7 +278,14 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Shield Charge", kind = "ShieldCharge", power = 4, reach = 20, seconds = 1.5 },
+		ultimate = {
+			name = "Shield Charge",
+			kind = "ShieldCharge",
+			power = 4,
+			reach = 20,
+			seconds = 1.5,
+			statuses = { { effect = "Guard", to = "Self" } },
+		},
 		color = Color3.fromRGB(40, 90, 200),
 		stats = {
 			maxHp = 1700,
@@ -265,7 +304,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Tendril Eruption", kind = "TendrilEruption", power = 3.5, seconds = 2 },
+		ultimate = {
+			name = "Tendril Eruption",
+			kind = "TendrilEruption",
+			power = 3,
+			seconds = 1.5,
+			statuses = { { effect = "Poison", to = "Hit" } },
+		},
 		color = Color3.fromRGB(90, 100, 170),
 		stats = {
 			maxHp = 1750,
@@ -284,7 +329,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Mutant",
 		attackEffect = "Impact",
-		ultimate = { name = "Feral Lunge", kind = "FeralLunge", power = 15 },
+		ultimate = {
+			name = "Feral Lunge",
+			kind = "FeralLunge",
+			power = 15,
+			statuses = { { effect = "Bleed", to = "Hit", strength = 0.16 }, { effect = "Regen", to = "Self" } },
+		},
 		color = Color3.fromRGB(245, 190, 30),
 		stats = {
 			maxHp = 1500,
@@ -322,7 +372,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Mutant",
 		attackEffect = "Impact",
-		ultimate = { name = "Titanium Haymaker", kind = "TitaniumHaymaker", power = 15 },
+		ultimate = {
+			name = "Titanium Haymaker",
+			kind = "TitaniumHaymaker",
+			power = 15,
+			statuses = { { effect = "ArmorBreak", to = "Hit" } },
+		},
 		color = Color3.fromRGB(150, 165, 190),
 		stats = {
 			maxHp = 1900,
@@ -341,7 +396,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Gem Cataclysm", kind = "GemCataclysm", power = 4 },
+		ultimate = {
+			name = "Gem Cataclysm",
+			kind = "GemCataclysm",
+			power = 4,
+			statuses = { { effect = "Despair", to = "Hit" } },
+		},
 		color = Color3.fromRGB(150, 80, 210),
 		stats = {
 			maxHp = 1850,
@@ -360,7 +420,14 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Tech",
 		attackEffect = "Impact",
-		ultimate = { name = "Reactor Barrier", kind = "ReactorBarrier", power = 0, seconds = 5, damageTaken = 0.5 },
+		ultimate = {
+			name = "Reactor Barrier",
+			kind = "ReactorBarrier",
+			power = 0,
+			seconds = 5,
+			damageTaken = 0.5,
+			statuses = { { effect = "Taunt", to = "Self" } },
+		},
 		color = Color3.fromRGB(220, 50, 40),
 		stats = {
 			maxHp = 2000,
@@ -379,7 +446,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Seismic Slam", kind = "SeismicSlam", power = 3, reach = 30, seconds = 1.5 },
+		ultimate = {
+			name = "Seismic Slam",
+			kind = "SeismicSlam",
+			power = 3,
+			reach = 30,
+			statuses = { { effect = "Slow", to = "Hit" } },
+		},
 		color = Color3.fromRGB(80, 170, 255),
 		stats = {
 			maxHp = 1700,
@@ -436,7 +509,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Spear Storm", kind = "SpearStorm", power = 2.2, hits = 6 },
+		ultimate = {
+			name = "Spear Storm",
+			kind = "SpearStorm",
+			power = 2.2,
+			hits = 6,
+			statuses = { { effect = "ArmorBreak", to = "Hit" } },
+		},
 		color = Color3.fromRGB(240, 190, 60),
 		stats = {
 			maxHp = 1100,
@@ -454,7 +533,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Mutant",
 		attackEffect = "Impact",
-		ultimate = { name = "Bounding Fury", kind = "BoundingFury", power = 3.5 },
+		ultimate = {
+			name = "Bounding Fury",
+			kind = "BoundingFury",
+			power = 3.5,
+			statuses = { { effect = "Might", to = "Self" } },
+		},
 		color = Color3.fromRGB(40, 90, 230),
 		stats = {
 			maxHp = 1250,
@@ -473,7 +557,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Iron Arm Shockwave", kind = "ArmShockwave", power = 7, splash = 2 },
+		ultimate = {
+			name = "Iron Arm Shockwave",
+			kind = "ArmShockwave",
+			power = 7,
+			splash = 2,
+			statuses = { { effect = "Freeze", to = "FirstHit" }, { effect = "Slow", to = "OtherHits" } },
+		},
 		color = Color3.fromRGB(170, 190, 210),
 		stats = {
 			maxHp = 1100,
@@ -491,7 +581,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Billy Club Ricochet", kind = "Ricochet", power = 2, hits = 6 },
+		ultimate = {
+			name = "Billy Club Ricochet",
+			kind = "Ricochet",
+			power = 2,
+			hits = 6,
+			statuses = { { effect = "Blind", to = "Hit" } },
+		},
 		color = Color3.fromRGB(200, 20, 40),
 		stats = {
 			maxHp = 1000,
@@ -509,7 +605,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Blade Volley", kind = "DaggerVolley", power = 2, hits = 8 },
+		ultimate = {
+			name = "Blade Volley",
+			kind = "DaggerVolley",
+			power = 2,
+			hits = 8,
+			statuses = { { effect = "Bleed", to = "Hit" } },
+		},
 		color = Color3.fromRGB(240, 180, 40),
 		stats = {
 			maxHp = 1200,
@@ -528,7 +630,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Mutant",
 		attackEffect = "Impact",
-		ultimate = { name = "Katana Cyclone", kind = "KatanaCyclone", power = 3, heal = 0.3 },
+		ultimate = {
+			name = "Katana Cyclone",
+			kind = "KatanaCyclone",
+			power = 3,
+			heal = 0.3,
+			statuses = { { effect = "Undying", to = "Self" } },
+		},
 		color = Color3.fromRGB(210, 30, 40),
 		stats = {
 			maxHp = 1250,
@@ -547,7 +655,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Necrosword Reaping", kind = "Reaping", power = 4, hits = 4 },
+		ultimate = {
+			name = "Necrosword Reaping",
+			kind = "Reaping",
+			power = 4,
+			hits = 4,
+			statuses = { { effect = "Moonless", to = "Hit" } },
+		},
 		color = Color3.fromRGB(130, 90, 180),
 		stats = {
 			maxHp = 1150,
@@ -566,7 +680,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Unseen Frenzy", kind = "UnseenFrenzy", power = 3, hits = 5 },
+		ultimate = {
+			name = "Unseen Frenzy",
+			kind = "UnseenFrenzy",
+			power = 3,
+			hits = 5,
+			statuses = { { effect = "Blind", to = "Hit" } },
+		},
 		color = Color3.fromRGB(220, 60, 40),
 		stats = {
 			maxHp = 1200,
@@ -584,7 +704,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Great Ape Spirit", kind = "ApeSpirit", power = 4 },
+		ultimate = {
+			name = "Great Ape Spirit",
+			kind = "ApeSpirit",
+			power = 4,
+			statuses = { { effect = "Weaken", to = "Hit" } },
+		},
 		color = Color3.fromRGB(150, 190, 230),
 		stats = {
 			maxHp = 1250,
@@ -603,7 +728,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Kinetic Burst", kind = "KineticBurst", power = 3.5, energy = 20 },
+		ultimate = {
+			name = "Kinetic Burst",
+			kind = "KineticBurst",
+			power = 3.5,
+			energy = 20,
+			statuses = { { effect = "Reflect", to = "Self" } },
+		},
 		color = Color3.fromRGB(150, 70, 255),
 		stats = {
 			maxHp = 1250,
@@ -621,7 +752,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Ten Rings", kind = "TenRings", power = 1.3, hits = 10 },
+		ultimate = {
+			name = "Ten Rings",
+			kind = "TenRings",
+			power = 1.3,
+			hits = 10,
+			statuses = { { effect = "Slow", to = "Hit" } },
+		},
 		color = Color3.fromRGB(255, 150, 30),
 		stats = {
 			maxHp = 1000,
@@ -640,7 +777,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Mach Blitz", kind = "MachBlitz", power = 1.6, hits = 3 },
+		ultimate = {
+			name = "Mach Blitz",
+			kind = "MachBlitz",
+			power = 1.6,
+			hits = 3,
+			statuses = { { effect = "Haste", to = "Self" } },
+		},
 		color = Color3.fromRGB(60, 170, 255),
 		stats = {
 			maxHp = 1100,
@@ -678,7 +821,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Binary Beam", kind = "BinaryBeam", power = 4 },
+		ultimate = {
+			name = "Binary Beam",
+			kind = "BinaryBeam",
+			power = 4,
+			statuses = { { effect = "Burn", to = "Hit" } },
+		},
 		color = Color3.fromRGB(255, 200, 40),
 		stats = {
 			maxHp = 1050,
@@ -733,7 +881,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Trickster's Mirage", kind = "Mirage", power = 0, seconds = 5, dodge = 0.4 },
+		ultimate = {
+			name = "Trickster's Mirage",
+			kind = "Mirage",
+			power = 0,
+			seconds = 5,
+			statuses = { { effect = "Blind", to = "Screen", seconds = 5, strength = 0.4 } },
+		},
 		color = Color3.fromRGB(60, 170, 60),
 		stats = {
 			maxHp = 950,
@@ -751,7 +905,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Skill",
 		attackEffect = "Projectile",
-		ultimate = { name = "Empathic Bloom", kind = "EmpathicBloom", power = 0, heal = 0.3 },
+		ultimate = {
+			name = "Empathic Bloom",
+			kind = "EmpathicBloom",
+			power = 0,
+			heal = 0.18,
+			statuses = { { effect = "Regen", to = "Team" } },
+		},
 		color = Color3.fromRGB(90, 200, 90),
 		stats = {
 			maxHp = 850,
@@ -879,7 +1039,14 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Elastic Wall", kind = "ElasticWall", power = 0, seconds = 5, damageTaken = 0.5 },
+		ultimate = {
+			name = "Elastic Wall",
+			kind = "ElasticWall",
+			power = 0,
+			seconds = 5,
+			damageTaken = 0.7,
+			statuses = { { effect = "Reflect", to = "Team" } },
+		},
 		color = Color3.fromRGB(40, 100, 230),
 		stats = {
 			maxHp = 1100,
@@ -899,7 +1066,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Skill",
 		attackEffect = "Projectile",
-		ultimate = { name = "Explosive Arrow", kind = "ExplosiveArrow", power = 6, splash = 1.5 },
+		ultimate = {
+			name = "Explosive Arrow",
+			kind = "ExplosiveArrow",
+			power = 6,
+			splash = 1.5,
+			statuses = { { effect = "Burn", to = "Hit" } },
+		},
 		color = Color3.fromRGB(140, 60, 200),
 		stats = {
 			maxHp = 760,
@@ -917,7 +1090,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Full Arsenal", kind = "FullArsenal", power = 1.3, hits = 3 },
+		ultimate = {
+			name = "Full Arsenal",
+			kind = "FullArsenal",
+			power = 1.3,
+			hits = 3,
+			statuses = { { effect = "ArmorBreak", to = "Hit" } },
+		},
 		color = Color3.fromRGB(110, 110, 120),
 		stats = {
 			maxHp = 900,
@@ -935,7 +1114,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Cosmic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Time Rift", kind = "TimeRift", power = 3, seconds = 2 },
+		ultimate = { name = "Time Rift", kind = "TimeRift", power = 3, seconds = 2, hold = "TimeStop" },
 		color = Color3.fromRGB(70, 90, 230),
 		stats = {
 			maxHp = 850,
@@ -953,7 +1132,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Emerald Hex", kind = "EmeraldHex", power = 4 },
+		ultimate = {
+			name = "Emerald Hex",
+			kind = "EmeraldHex",
+			power = 4,
+			statuses = { { effect = "Weaken", to = "Hit" } },
+		},
 		color = Color3.fromRGB(60, 190, 70),
 		stats = {
 			maxHp = 880,
@@ -971,7 +1155,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Science",
 		attackEffect = "Projectile",
-		ultimate = { name = "Fire Tornado", kind = "FireTornado", power = 1.8, hits = 6 },
+		ultimate = {
+			name = "Fire Tornado",
+			kind = "FireTornado",
+			power = 1.8,
+			hits = 6,
+			statuses = { { effect = "Burn", to = "Hit" } },
+		},
 		color = Color3.fromRGB(255, 130, 30),
 		stats = {
 			maxHp = 740,
@@ -1007,7 +1197,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Pumpkin Bombs", kind = "PumpkinBombs", power = 2.1, hits = 6 },
+		ultimate = {
+			name = "Pumpkin Bombs",
+			kind = "PumpkinBombs",
+			power = 2.1,
+			hits = 6,
+			statuses = { { effect = "Poison", to = "Hit" } },
+		},
 		color = Color3.fromRGB(130, 170, 50),
 		stats = {
 			maxHp = 800,
@@ -1025,7 +1221,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Cosmic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Blade Field", kind = "BladeField", power = 4 },
+		ultimate = {
+			name = "Blade Field",
+			kind = "BladeField",
+			power = 4,
+			statuses = { { effect = "Bleed", to = "Hit" } },
+		},
 		color = Color3.fromRGB(40, 150, 80),
 		stats = {
 			maxHp = 860,
@@ -1097,7 +1298,13 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Mind Lock", kind = "MindLock", power = 1.5, seconds = 3 },
+		ultimate = {
+			name = "Mind Lock",
+			kind = "MindLock",
+			power = 1.5,
+			seconds = 2,
+			statuses = { { effect = "Despair", to = "Hit" } },
+		},
 		color = Color3.fromRGB(170, 70, 240),
 		stats = {
 			maxHp = 720,
@@ -1205,7 +1412,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Skill",
 		attackEffect = "Projectile",
-		ultimate = { name = "Wing Storm", kind = "WingStorm", power = 2.8 },
+		ultimate = {
+			name = "Wing Storm",
+			kind = "WingStorm",
+			power = 2.8,
+			statuses = { { effect = "Slow", to = "Hit" } },
+		},
 		color = Color3.fromRGB(220, 60, 60),
 		stats = {
 			maxHp = 780,

@@ -62,9 +62,7 @@ local PetConfig = {
 		Secret = 250,
 		Divine = 500,
 	} :: { [string]: number },
-
-	-- In battle: a boss is stunned for this share of a pet's stun.
-	BOSS_STUN = 0.5,
+	-- (A boss shakes off a pet's stun twice as fast, as every stun: StatusEffects.BOSS_SHAKE_OFF.)
 }
 
 return PetConfig

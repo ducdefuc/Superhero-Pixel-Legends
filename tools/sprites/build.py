@@ -19,7 +19,8 @@ pose their skill uses and any extra poses it needs, by name (no attack or death 
 sized against the hero's height ("petSize"), and their menu pictures are a square portrait from the
 head end of the first idle pose and the second idle pose as drawn. The eggs ("eggs") are menu
 pictures: each rarity's egg and its hatch pieces as drawn, and the plain egg for the bag and drops
-(its own file).
+(its own file). Gear ("gear") is menu pictures too: each act's item sheet is a 3x3 grid of its
+pieces, cut into one atlas per act with every piece in its own cell.
 
 The sheets and the background were drawn at different resolutions, so shown at the same size their
 pixels came out different sizes. Every battle image is redrawn onto one shared pixel grid
@@ -480,6 +481,55 @@ def cut_eggs(eggs: dict, out: Path) -> dict:
     return entry
 
 
+def cut_gear(gear: dict, out: Path) -> dict:
+    """Cuts each act's item sheet (a 3x3 grid of pieces, in the order of the act's `items`) into one
+    atlas per act, Gear<act>.png: each piece in its own `cell`-pixel square, centered, as drawn. A
+    piece is every part whose middle is in its third of the sheet across and down, so a piece drawn
+    in bits stays whole; specks under `minPixels` are dropped. Pieces too big for their cell are
+    shrunk; small ones are grown by whole pixels, so they stay crisp. Each piece's entry says where
+    it is on its act's atlas."""
+    cell = gear["cell"]
+    inner = cell - 2 * gear["padding"]
+    entry: dict = {"atlases": {}, "items": {}}
+    for act in gear["acts"]:
+        number = act["act"]
+        if len(act["items"]) != 9:
+            raise ValueError(f"gear act {number}: needs 9 items, has {len(act['items'])}")
+        rgba = load_rgba(str(ROOT / act["source"]))
+        labels, parts = label_parts(rgba, gear["alpha"], gear["dilate"])
+        height, width = rgba.shape[:2]
+        cells: list[list[int]] = [[] for _ in range(9)]
+        for part in parts:
+            if part.pixels < gear["minPixels"]:
+                continue
+            column = min(int((part.x0 + part.x1) / 2 / (width / 3)), 2)
+            row = min(int((part.y0 + part.y1) / 2 / (height / 3)), 2)
+            cells[row * 3 + column].append(part.id)
+        atlas = np.zeros((cell * 3, cell * 3, 4), dtype=np.uint8)
+        for index, item_id in enumerate(act["items"]):
+            if not cells[index]:
+                raise ValueError(f"gear act {number}: nothing drawn in cell {index + 1} ({item_id})")
+            piece = cut(rgba, labels, cells[index])
+            piece_height, piece_width = piece.shape[:2]
+            longest = max(piece_width, piece_height)
+            image = Image.fromarray(piece, "RGBA")
+            if longest > inner:
+                size = (max(1, round(piece_width * inner / longest)), max(1, round(piece_height * inner / longest)))
+                image = image.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+            elif longest * 2 <= inner:
+                grow_by = inner // longest
+                image = image.resize((piece_width * grow_by, piece_height * grow_by), Image.NEAREST)
+            art = np.asarray(image)
+            art_height, art_width = art.shape[:2]
+            x = (index % 3) * cell + (cell - art_width) // 2
+            y = (index // 3) * cell + (cell - art_height) // 2
+            atlas[y : y + art_height, x : x + art_width] = art
+            entry["items"][item_id] = {"act": number, "x": x, "y": y, "width": art_width, "height": art_height}
+        entry["atlases"][str(number)] = save(atlas, out, f"Gear{number}.png")
+    print(f"gear: {len(entry['items'])} pieces on {len(entry['atlases'])} atlases")
+    return entry
+
+
 def cut_background(source: str, grid: dict) -> np.ndarray:
     """The background at the grid's size (canvasHeight tall and 16:9, cropped to fit), or at a whole
     fraction of it when that would be wider than MAX_IMAGE, so each of its pixels covers a whole
@@ -553,6 +603,17 @@ def cut_all(config: dict, out: Path) -> None:
                 raise FileNotFoundError(f"eggs: {missing} doesn't exist and there's no earlier cut to keep")
             print(f"WARNING: eggs: {missing} is gone, so the eggs' last cut (and upload) is kept")
             manifest["eggs"] = previous["eggs"]
+
+    if "gear" in config:
+        gear = config["gear"]
+        missing = [act["source"] for act in gear["acts"] if not (ROOT / act["source"]).exists()]
+        if not missing:
+            manifest["gear"] = cut_gear(gear, out)
+        else:
+            if "gear" not in previous:
+                raise FileNotFoundError(f"gear: {missing[0]} doesn't exist and there's no earlier cut to keep")
+            print(f"WARNING: gear: {missing[0]} is gone, so the gear's last cut (and upload) is kept")
+            manifest["gear"] = previous["gear"]
 
     backgrounds: list[np.ndarray] = []
     for background_id, background in config["backgrounds"].items():
@@ -773,6 +834,10 @@ def write_luau() -> None:
         "\trarities: { [string]: EggArt },",
         "}",
         "",
+        "-- A piece of gear's picture: a square of its act's atlas, at the sheet's resolution. Show it",
+        "-- with ImageRectOffset = offset and ImageRectSize = size.",
+        "export type GearIcon = { image: string, offset: Vector2, size: Vector2 }",
+        "",
         "export type SpriteSheets = {",
         "\t-- Every battle image is drawn on one pixel grid, and the screen is this many of its pixels",
         "\t-- tall: show an image `size.Y / canvasPixels` of the screen tall and its pixels match the",
@@ -784,6 +849,8 @@ def write_luau() -> None:
         "\t-- Pets by pet id (PetDefinitions); they face right, like the heroes.",
         "\tpets: { [string]: PetSprite },",
         "\teggs: Eggs,",
+        "\t-- Gear by gear id (GearDefinitions).",
+        "\tgear: { [string]: GearIcon },",
         "\tbackgrounds: { [string]: Image },",
         "}",
         "",
@@ -863,6 +930,18 @@ def write_luau() -> None:
         lines += ["\t\t},", "\t},"]
     else:
         lines.append('\teggs = { plain = { image = "", size = Vector2.zero }, rarities = {} },')
+    gear = manifest.get("gear")
+    if gear:
+        atlas_ids = {act: asset_id(ids, atlas, problems) for act, atlas in gear["atlases"].items()}
+        lines.append("\tgear = {")
+        for item_id, item in gear["items"].items():
+            lines.append(
+                f'\t\t{item_id} = {{ image = "{atlas_ids[str(item["act"])]}", '
+                f'offset = Vector2.new({item["x"]}, {item["y"]}), size = Vector2.new({item["width"]}, {item["height"]}) }},'
+            )
+        lines.append("\t},")
+    else:
+        lines.append("\tgear = {},")
     lines += ["\tbackgrounds = {"]
     for background_id, background in manifest["backgrounds"].items():
         lines.append(image_line(background_id, background["image"], "\t\t"))

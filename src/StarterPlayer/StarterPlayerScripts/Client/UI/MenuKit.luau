@@ -32,8 +32,10 @@ local MenuKit = {
 		Divine = Color3.fromRGB(120, 236, 255),
 	} :: { [string]: Color3 },
 	RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 } :: { [string]: number },
-	-- A pet's grade letter, D to S (the HUD's pet tile, the Pets menu, the hatch reveal).
+	-- A pet's or a piece of gear's grade letter, D to S (the HUD's pet tile, the Pets menu, the hatch
+	-- reveal, the gear picker), and X, gear's perfect roll.
 	GRADE_COLORS = {
+		X = Color3.fromRGB(110, 255, 226),
 		S = Color3.fromRGB(250, 198, 52),
 		A = Color3.fromRGB(255, 68, 132),
 		B = Color3.fromRGB(190, 96, 255),
@@ -56,6 +58,18 @@ local MenuKit = {
 		Divine = "DIVINE!!!!",
 	} :: { [string]: string },
 }
+
+-- Shows a piece of gear's picture (SpriteSheets.gear) on `label`: its square of its act's atlas,
+-- fitted to the label. Nothing shows for a piece without art.
+function MenuKit.showGear(label: ImageLabel, gearId: string)
+	local icon = SpriteSheets.gear[gearId]
+	label.Image = if icon then icon.image else ""
+	label.ImageRectOffset = if icon then icon.offset else Vector2.zero
+	label.ImageRectSize = if icon then icon.size else Vector2.zero
+	label.ScaleType = Enum.ScaleType.Fit
+	-- The art is shrunk from the sheet's size, so it's smoothed rather than pixelated.
+	label.ResampleMode = Enum.ResamplerMode.Default
+end
 
 -- The star a rarity's stars are drawn with: Divine has its own galaxy star.
 function MenuKit.starImage(rarity: string): string

@@ -5,7 +5,8 @@
 -- hit (sheets without those two poses skip them), and the death pose when they fall. Fighters
 -- without art are colored blocks with a face on the side they look toward. The root frame stands
 -- at the fighter's feet and only moves along the battle line; the "body" inside it does the lunges
--- and falls.
+-- and falls. Its status effects (StatusEffects) show as a row of icons over its HP bar; a frozen or
+-- time-stopped fighter stands still, tinted.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -16,6 +17,7 @@ local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinit
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
 
@@ -49,6 +51,16 @@ local NAME_HEIGHT = 0.024
 -- in canvas fractions.
 local ORIGIN_ICON_HEIGHT = 0.03
 local ORIGIN_ICON_GAP = 0.003
+-- The status icons' row over the HP bar (over the name, for fighters that show one; over the head
+-- for a boss, whose HP is in the top bar): each icon's height, the gap between icons, the gap under
+-- the row, and how wide the row is (room for 8), in canvas fractions. A new icon pops in from this
+-- size over this long.
+local STATUS_ICON_HEIGHT = 0.026
+local STATUS_ICON_GAP = 0.002
+local STATUS_ROW_GAP = 0.004
+local STATUS_ROW_WIDTH = 0.13
+local STATUS_POP_SCALE = 1.6
+local STATUS_POP_TIME = 0.18
 -- Idle frames per second.
 local IDLE_FPS = 5
 -- Seconds a fighter shows its hit pose after a hit.
@@ -72,6 +84,9 @@ local SPRITE_COLOR = Color3.new(1, 1, 1)
 local SPRITE_FLASH_COLOR = Color3.fromRGB(255, 90, 90)
 local FALLEN_COLOR = Color3.fromRGB(150, 150, 165)
 local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
+-- A frozen fighter is icy blue, a time-stopped one teal.
+local FROZEN_COLOR = Color3.fromRGB(150, 215, 255)
+local TIME_STOP_COLOR = Color3.fromRGB(170, 235, 225)
 -- The glitch (FighterView.glitch): how many slices the body breaks into, how far they jump (body
 -- widths), how far the red and cyan ghosts split off (body widths), how much of it blinks out at
 -- worst, how see-through the ghosts are, and seconds between one jitter and the next.
@@ -144,6 +159,9 @@ export type FighterView = {
 	stunned: boolean,
 	-- Takes the stun art away; `again` when the fighter is stunned again straight after.
 	stunEnd: ((again: boolean) -> ())?,
+	-- Its status effects' icons (by effect), in the row over its HP bar.
+	statusRow: Frame,
+	statusIcons: { [string]: ImageLabel },
 	shield: GuiObject?,
 	-- The team boost's art under its feet: Radiant Aegis's glowing circle, or Pulse Overdrive's hex
 	-- tile, with Pulse Overdrive's power meter over its head.
@@ -368,6 +386,28 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 		originIcon.Parent = hpBar
 	end
 
+	-- Over the HP bar, or over the name when it shows, or over the head for a boss (no bar).
+	local showsName = art == nil and not boss
+	local overHead = if boss
+		then STATUS_ROW_GAP
+		elseif showsName then HP_BAR_GAP * 1.5 + HP_BAR_HEIGHT + NAME_HEIGHT + STATUS_ROW_GAP
+		else HP_BAR_GAP + HP_BAR_HEIGHT + STATUS_ROW_GAP
+	local statusRow = Instance.new("Frame")
+	statusRow.Name = "Statuses"
+	statusRow.AnchorPoint = Vector2.new(0.5, 1)
+	statusRow.Position = UDim2.fromScale(0.5, -overHead / height)
+	statusRow.Size = UDim2.fromScale(STATUS_ROW_WIDTH / width, STATUS_ICON_HEIGHT / height)
+	statusRow.BackgroundTransparency = 1
+	statusRow.ZIndex = 6
+	statusRow.Parent = root
+	local statusLayout = Instance.new("UIListLayout")
+	statusLayout.FillDirection = Enum.FillDirection.Horizontal
+	statusLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	statusLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	statusLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	statusLayout.Padding = UDim.new(STATUS_ICON_GAP / STATUS_ROW_WIDTH, 0)
+	statusLayout.Parent = statusRow
+
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Name = "NameLabel"
 	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
@@ -381,7 +421,7 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 	nameLabel.TextStrokeTransparency = 0
 	-- Fighters with art are recognizable without it, and names of fighters standing close together
 	-- overlap.
-	nameLabel.Visible = art == nil and not boss
+	nameLabel.Visible = showsName
 	nameLabel.Parent = root
 
 	root.Parent = parent
@@ -411,6 +451,8 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 		deathTweens = {},
 		stunned = false,
 		stunEnd = nil,
+		statusRow = statusRow,
+		statusIcons = {},
 		shield = nil,
 		boost = nil,
 		boostMeter = nil,
@@ -422,6 +464,9 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 		towardId = nil,
 		towardSlot = nil,
 	}
+	for _, effect in info.statuses or {} do
+		FighterView.setStatus(view, effect, true)
+	end
 	if view.alive then
 		FighterView.animate(view, os.clock())
 	elseif art and info.side == "Hero" then
@@ -436,7 +481,7 @@ end
 -- every frame; it does nothing for blocks, and a webbed fighter stays frozen.
 function FighterView.animate(view: FighterView, now: number)
 	local art = view.art
-	if art == nil or not view.alive or view.stunned then
+	if art == nil or not view.alive or view.stunned or FighterView.isHeld(view) then
 		return
 	end
 	local ultimate, hit = art.ultimate, art.hit
@@ -629,7 +674,13 @@ end
 local function restoreColor(view: FighterView)
 	local sprite = view.sprite
 	if sprite then
-		sprite.ImageColor3 = if not view.alive then FALLEN_COLOR elseif view.stunned then STUNNED_COLOR else SPRITE_COLOR
+		-- Frozen and time-stopped show over a stun (a Time stop shows the stun art too).
+		sprite.ImageColor3 = if not view.alive
+			then FALLEN_COLOR
+			elseif view.statusIcons.Freeze then FROZEN_COLOR
+			elseif view.statusIcons.TimeStop then TIME_STOP_COLOR
+			elseif view.stunned then STUNNED_COLOR
+			else SPRITE_COLOR
 	else
 		view.body.BackgroundColor3 = view.color
 	end
@@ -1565,6 +1616,52 @@ local function showWeights(view: FighterView, plate: EffectArt, bootRing: Effect
 end
 
 -- Stunned: the fighter is frozen and pale, with `stun`'s art on it while it lasts.
+-- Frozen or time-stopped: it stands still, tinted (a stun shows its own art: setStunned).
+function FighterView.isHeld(view: FighterView): boolean
+	return view.statusIcons.Freeze ~= nil or view.statusIcons.TimeStop ~= nil
+end
+
+-- Shows or takes away a status effect's icon (in StatusEffects.ORDER along the row). A new one pops
+-- in. A fallen fighter shows none.
+function FighterView.setStatus(view: FighterView, effect: StatusEffects.Effect, on: boolean)
+	local icon = view.statusIcons[effect]
+	if on and view.alive then
+		if icon then
+			return
+		end
+		local label = Instance.new("ImageLabel")
+		label.Name = effect
+		label.BackgroundTransparency = 1
+		label.Image = UiIcons.Status[effect] or ""
+		label.ResampleMode = Enum.ResamplerMode.Pixelated
+		label.LayoutOrder = table.find(StatusEffects.ORDER, effect) or 0
+		label.Size = UDim2.fromScale(STATUS_ICON_HEIGHT / ASPECT / STATUS_ROW_WIDTH, 1)
+		label.ZIndex = 6
+		local pop = Instance.new("UIScale")
+		pop.Scale = STATUS_POP_SCALE
+		pop.Parent = label
+		label.Parent = view.statusRow
+		TweenService:Create(pop, TweenInfo.new(STATUS_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		view.statusIcons[effect] = label
+	elseif not on and icon then
+		icon:Destroy()
+		view.statusIcons[effect] = nil
+	else
+		return
+	end
+	if effect == "Freeze" or effect == "TimeStop" then
+		restoreColor(view)
+	end
+end
+
+-- Takes every status icon away (the fighter fell).
+local function clearStatuses(view: FighterView)
+	for _, icon in view.statusIcons do
+		icon:Destroy()
+	end
+	table.clear(view.statusIcons)
+end
+
 function FighterView.setStunned(view: FighterView, on: boolean, stun: StunArt?)
 	view.stunned = on and view.alive
 	local ending = view.stunEnd
@@ -1597,6 +1694,7 @@ function FighterView.die(view: FighterView)
 	FighterView.popBubble(view, nil)
 	FighterView.setReceiver(view, false)
 	FighterView.setStunned(view, false)
+	clearStatuses(view)
 	restoreColor(view)
 
 	local art, sprite = view.art, view.sprite

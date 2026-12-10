@@ -1211,6 +1211,42 @@
     "assetId": "rbxassetid://87101212440897",
     "sha256": "8e2bf63e7b8aa62bc5e57c45f8919a2e086227612505fb4554ec2687f547f054"
   },
+  "Gear1.png": {
+    "assetId": "rbxassetid://108513026552136",
+    "sha256": "8be43c1870735c0c3cecfa197dfc4d26cac51db7bb848f3b874000eb8e93c85a"
+  },
+  "Gear2.png": {
+    "assetId": "rbxassetid://85852276003914",
+    "sha256": "49046b2348260d9441764d88c47c3e6263d3e4901fa45893645295b77ed6c7a1"
+  },
+  "Gear3.png": {
+    "assetId": "rbxassetid://78173819291786",
+    "sha256": "82e34da9684f35ecd47dbb0af6e3d7bc364d0f6888c9235028664a5c48fec893"
+  },
+  "Gear4.png": {
+    "assetId": "rbxassetid://79400175836481",
+    "sha256": "7714258cfd94f7eafaf8d98b181f1f0c5bba3784b3de7f52677e70ba5ca06886"
+  },
+  "Gear5.png": {
+    "assetId": "rbxassetid://104669501988378",
+    "sha256": "bf7131328f862a48c76f0f9c0ed36a521032cacf6a795c5a0a975ce2b79204e3"
+  },
+  "Gear6.png": {
+    "assetId": "rbxassetid://82971604516014",
+    "sha256": "b71564ebb235940caa970e12615737ab0a1c5547c9f626778f33e089e72e64a6"
+  },
+  "Gear7.png": {
+    "assetId": "rbxassetid://116841596213065",
+    "sha256": "16eeec6015005ddaecf782dad6793940deb60b042299990d76a3863769bdef56"
+  },
+  "Gear8.png": {
+    "assetId": "rbxassetid://101130832003854",
+    "sha256": "641e041d415dfd6c18f040fad0688464ab66d139ba92b0271537c389e248c5ec"
+  },
+  "Gear9.png": {
+    "assetId": "rbxassetid://126660508697791",
+    "sha256": "1c8586f43ddfce6bbc717894a6b70d91bdbf9a2890476f8ede815f9cbb801143"
+  },
   "GiantBuster.png": {
     "assetId": "rbxassetid://112908346657974",
     "sha256": "183e1ddd883ca3198bb59f0b88ddaff83149ab76ad9dcfcd1e8fe37b05b714f2"
@@ -1756,44 +1792,44 @@
     "sha256": "4348703df0a497a8ac79babf5113b1857abf566c4390332991d724fafed15c85"
   },
   "MetalHero.png": {
-    "assetId": "rbxassetid://107143902328324",
-    "sha256": "891ecf21767f1b5d8e4908440e1f57cb6ab4345a6ed00ddc1a1b01a45e176a81"
+    "assetId": "rbxassetid://72218053672165",
+    "sha256": "567e52eb0d04d96e23e429870ee5444e24d0a16b6ad19f09c6607239f1e661aa"
   },
   "MetalHeroCard.png": {
-    "assetId": "rbxassetid://94841208064594",
-    "sha256": "d743c2ab7f046698eb96a33bb76f98272aeb5ce9083f87d7a24781346dcfe84e"
+    "assetId": "rbxassetid://77067239169314",
+    "sha256": "595fcbade3e40f06e491eaebaebca2f1ed20376314aa2755f5312a8216d4c151"
   },
   "MetalHeroEffect.png": {
-    "assetId": "rbxassetid://97835916045347",
-    "sha256": "2f33541761e9bb5eb4cce7840c11c91eef282d5cfe95cf8e67a1df6c970f64d3"
+    "assetId": "rbxassetid://107978763687503",
+    "sha256": "3e517792de3ef646534044515066b8cc94eb35120238076ca6635c6394900967"
   },
   "MetalHeroHitEffect.png": {
-    "assetId": "rbxassetid://131291721840134",
-    "sha256": "d6bd9a25391cf813ee532bfb8f8513cb4955f64b1e2652a390cca131561de47b"
+    "assetId": "rbxassetid://99920408322294",
+    "sha256": "823f85de2453d3d0c59257e3be2068a6573b592ca282729e6e936fc97f63db90"
   },
   "MetalHeroIcon.png": {
-    "assetId": "rbxassetid://136300542288353",
-    "sha256": "2731130f003f11bc88aa06dd31299a983342ea1e718faa9cba7bcf94a9619d8b"
+    "assetId": "rbxassetid://132565887772840",
+    "sha256": "f613ded1c09fe64841832607d798cbc9847c40dff126a5c3b4d216af6495d786"
   },
   "MetalHeroUltBeam.png": {
-    "assetId": "rbxassetid://138159815199994",
-    "sha256": "38032578e70c4e1562e4714c286ab2ba91ee1d671183158229c612bbc63e6cd7"
+    "assetId": "rbxassetid://101552975564104",
+    "sha256": "1418dafffef8c43b436b2f39316a6e3a4a958f6928fe21642ef31f6c8fa71b6a"
   },
   "MetalHeroUltBlast.png": {
-    "assetId": "rbxassetid://109805400029218",
-    "sha256": "5d7207568910415676209cbffbf20d37758d7b0738142f64dae19956205521ea"
+    "assetId": "rbxassetid://95193616517443",
+    "sha256": "f7f1d78cb9513f40feb8763c0ca78838cb634c0448fb651e43f3db5e306f488f"
   },
   "MetalHeroUltCore.png": {
-    "assetId": "rbxassetid://96520815494727",
-    "sha256": "519d356f21afc5876c555ef1af291f4f42796e2e74241f3603cb8c277e628d8f"
+    "assetId": "rbxassetid://78296887010098",
+    "sha256": "8e7bcb3dc347776973bbbdf724090a5f6ceba3e348b044fe65a8b8e0b398b4c5"
   },
   "MetalHeroUltJet.png": {
     "assetId": "rbxassetid://137329635325615",
     "sha256": "340ff76abfc0767d391b8c705bb558ef71093ae7b615a1abaa40d45cae0d920a"
   },
   "MetalHeroUltMuzzle.png": {
-    "assetId": "rbxassetid://76004243479593",
-    "sha256": "c643dd73c9a72380e071f9d98cc60232987ac276fa3820ba8591b9229094f32d"
+    "assetId": "rbxassetid://89021658457596",
+    "sha256": "8ce51602c7fa7201684aa568d86277286a2dd17afde1e7c7c7a1729a04d86e6f"
   },
   "MetalHeroUltOrb.png": {
     "assetId": "rbxassetid://109798489952800",
@@ -1804,20 +1840,20 @@
     "sha256": "a8bd35ad9d63aee5726f7d09de05c7f1376cd1c8e485883ede1d0b29ff143ef8"
   },
   "MetalHeroUltSpark.png": {
-    "assetId": "rbxassetid://134367391905854",
-    "sha256": "b4999550906808765647cb779feb9fbaac419c25613e852ae22244fba4c0e62d"
+    "assetId": "rbxassetid://122698345016368",
+    "sha256": "b0daa4d3ef3360f9c78e633e761b5da5003f53c75a15114b9e493b3660b2ecac"
   },
   "MetalHeroUltStar.png": {
     "assetId": "rbxassetid://81626291024961",
     "sha256": "0c9d556274e155fdc2a80dd704feebd4d61b8d85a83712189942fac7b01466e3"
   },
   "MetalHeroUltStreaks.png": {
-    "assetId": "rbxassetid://123286437689898",
-    "sha256": "ceb527f1bb156b4d4678812777eb9b27d595e8fa002f59c7437f35fed9f8100d"
+    "assetId": "rbxassetid://123719460916195",
+    "sha256": "ed83841ab0974b208c1295b14670d4f54a7c5683a6e7ae13d2e6e135fd7f24a7"
   },
   "MetalHeroUltThrust.png": {
-    "assetId": "rbxassetid://134601896068745",
-    "sha256": "5c3712dbfb1caa84946b9c42ceffd87b7566ce3f5ffac6940d6235ec43e3f492"
+    "assetId": "rbxassetid://128649639913398",
+    "sha256": "aa9d939cdf673e295b6c60aed6ea7969a26d3d473839b78343c376dceca5a083"
   },
   "MindProfessor.png": {
     "assetId": "rbxassetid://96242081840424",
