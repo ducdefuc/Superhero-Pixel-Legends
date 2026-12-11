@@ -105,11 +105,12 @@ function BattleLayout.adaptiveHudLayout(
 	local gap = math.max(6, math.round(h * 0.014))
 	local topY = math.max(4, math.round(h * 0.014))
 
-	-- Left navigation rail pinned to the left safe edge
-	local tileW = math.round(h * 0.118)
-	local tileH = math.round(h * 0.128)
-	local tileGap = math.max(6, math.round(h * 0.014))
-	local railY = math.max(math.round(h * 0.125), math.round(topbarBottomPx) + math.max(6, math.round(h * 0.016)))
+	-- Left navigation rail pinned to the left safe edge (sized cleanly to fit up to 6 tiles:
+	-- PLAY, HEROES, BAG, PETS, MORE, SHOP above the bottom hero cards)
+	local tileW = math.round(h * 0.098)
+	local tileH = math.round(h * 0.104)
+	local tileGap = math.max(5, math.round(h * 0.010))
+	local railY = math.max(math.round(h * 0.115), math.round(topbarBottomPx) + math.max(5, math.round(h * 0.012)))
 
 	-- Top bar elements sized proportional to screen height so they never stretch on wide screens
 	local levelW = math.round(h * 0.345)

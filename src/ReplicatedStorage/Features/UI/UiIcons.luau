@@ -3,15 +3,17 @@
 -- Always displayed with Enum.ResamplerMode.Pixelated so every pixel stays razor sharp.
 
 local UiIcons = {
-	-- Upgraded high-detail 16-bit superhero emblems
-	Play = "rbxassetid://72457310473308",
-	Heroes = "rbxassetid://101579296459438",
+	-- Cohesive 20x20 16-bit superhero left-rail & HUD emblems (matching Summon's visual standard)
+	Play = "rbxassetid://100403531991279",
+	Heroes = "rbxassetid://77328347458580",
 	Summon = "rbxassetid://132831447229028",
 	Gem = "rbxassetid://122557780830148",
 	Power = "rbxassetid://76827765555711",
 	Star = "rbxassetid://98577914185478",
-	-- The Divine rarity's galaxy star, shown in place of Star.
-	DivineStar = "rbxassetid://86476985312211",
+	-- Secret rarity's black-and-purple void star (7 shown for Secret).
+	SecretStar = "rbxassetid://73839869472931",
+	-- Divine rarity's sweeping Challenger gold/blue spiral galaxy emblem (1 shown for Divine).
+	DivineStar = "rbxassetid://94413889422878",
 	Speed = "rbxassetid://111011563186493",
 	Pause = "rbxassetid://94250055515642",
 	Resume = "rbxassetid://132058374175302",
@@ -21,12 +23,19 @@ local UiIcons = {
 	Check = "rbxassetid://70506095586448",
 	Lock = "rbxassetid://110745078908457",
 	Spark = "rbxassetid://94185998439682",
-	-- A crimson crest shield with a gold star, drawn like Spark (tools/ui/make_icons.py): the EMBLEMS
-	-- card.
-	Emblem = "rbxassetid://89626619648331",
-	-- A crimson satchel, the left rail's BAG tile (tools/ui/make_icons.py): a stand-in until the
-	-- owner's art.
-	Bag = "rbxassetid://123850632270208",
+	-- Crimson precision crosshair for CRIT chance and blazing comic starburst for CRIT DMG (tools/ui/make_icons.py).
+	Crit = "rbxassetid://119113267177102",
+	CritDmg = "rbxassetid://79808746672308",
+	-- Round gold-rimmed crimson superhero medallion with a gold star (tools/ui/make_icons.py): EMBLEMS card & tokens.
+	Emblem = "rbxassetid://71603559289044",
+	-- Bonded cyan & crimson superhero duo with heart (tools/ui/make_icons.py): Hero Bond buttons.
+	Bond = "rbxassetid://123843389716908",
+	-- Cohesive 20x20 left-rail emblems: leather-brown loot pouch (BAG), ivory paw-print egg (PETS),
+	-- speech bubble (MORE), and faceted ruby-pink diamond (SHOP) (tools/ui/make_nav_icons.py).
+	Bag = "rbxassetid://115734656531194",
+	PetsNav = "rbxassetid://82296538280075",
+	More = "rbxassetid://98660556720752",
+	Shop = "rbxassetid://74730794227898",
 	NotifyBadge = "rbxassetid://96543870703132",
 	PortalBg = "rbxassetid://102128259362632",
 	PortalGate = "rbxassetid://134478431649345",
@@ -48,6 +57,12 @@ local UiIcons = {
 		PawSpark = "rbxassetid://87815066344227",
 		NestPad = "rbxassetid://140472660267179",
 	},
+	-- One per XP scroll size (HeroStats.SCROLL_ORDER), from tools/ui/make_icons.py.
+	Scrolls = {
+		small = "rbxassetid://106171625927503",
+		medium = "rbxassetid://127931248978101",
+		large = "rbxassetid://124807873105065",
+	} :: { [string]: string },
 	Roles = {
 		Tank = "rbxassetid://137319079147083",
 		Fighter = "rbxassetid://137502089156819",
@@ -112,6 +127,10 @@ local UiIcons = {
 			Emerald = "rbxassetid://128452773295846",
 			-- The BAG tile.
 			Amber = "rbxassetid://109008352996336",
+			-- The MORE tile.
+			Cyan = "rbxassetid://91600549334220",
+			-- The SHOP tile.
+			Magenta = "rbxassetid://124589535990029",
 		},
 		Panels = {
 			Gold = "rbxassetid://82345784301240",

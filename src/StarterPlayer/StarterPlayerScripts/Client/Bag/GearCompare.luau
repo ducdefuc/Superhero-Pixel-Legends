@@ -179,7 +179,9 @@ local function bonusOf(view: PlayerView, gear: { GearSave }, heroId: string): Bo
 			petPassive = PetStats.passive(pet.petId, pet.quality)
 		end
 	end
-	return HeroStats.addBonuses(EmblemStats.heroBonus(gear, view.emblems, heroId) :: any, petPassive :: any)
+	local hero = view.heroes[heroId]
+	local bondLevel = if hero then hero.bondLevel else nil
+	return HeroStats.addBonuses(EmblemStats.heroBonus(gear, view.emblems, heroId, bondLevel) :: any, petPassive :: any)
 end
 
 -- Everyone's gear once `piece` is on `heroId`: what the hero wore in that slot goes back in the bag.

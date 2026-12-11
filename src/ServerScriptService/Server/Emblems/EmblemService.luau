@@ -37,13 +37,16 @@ function EmblemService.start()
 	local remote = remotes:WaitForChild("Emblems") :: RemoteEvent
 	local random = Random.new()
 
-	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
 		local data = PlayerDataService.get(player)
 		if data == nil then
 			return
 		end
 		if action == "Roll" and typeof(value) == "string" then
-			local emblemId, kept = EmblemRolls.roll(data, value, random)
+			local minRarity = if typeof(extra) == "string" and table.find(EmblemConfig.RARITIES, extra) ~= nil
+				then extra
+				else nil
+			local emblemId, kept = EmblemRolls.roll(data, value, random, minRarity)
 			if emblemId then
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Rolled", value, emblemId, kept)

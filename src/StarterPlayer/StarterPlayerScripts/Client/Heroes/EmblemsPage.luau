@@ -1,8 +1,7 @@
 --!strict
--- Heroes > UPGRADE > EMBLEMS: pick a hero, then ROLL its emblem with an emblem token (the server
--- rolls: EmblemService). The hero's first emblem goes straight on; after that a roll replaces it
--- unless its rarity is ticked under AUTO SKIP. AUTO keeps rolling until a roll is kept, the tokens
--- run out or it's stopped. ALL EMBLEMS lists every emblem with its stats and its chance.
+-- Heroes > UPGRADE > EMBLEMS: pick a hero on the left, roll its emblem in the middle (with ROLL x1
+-- or AUTO, which opens the AUTO ROLL sub-screen for ROLL UNTIL / INSTANT CREST ROLL), and browse
+-- every emblem's art, rarity, drop rate and stats directly in the right-side showcase.
 -- The hero details' EMBLEM slot opens this page on its hero (HeroesMenu.openEmblems).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +13,8 @@ local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefin
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local EmblemEffects = require(script.Parent.EmblemEffects)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
@@ -22,7 +23,7 @@ type PlayerView = PlayerDataTypes.PlayerView
 local COLORS = SuperheroTheme.COLORS
 
 local BY_RARITY = EmblemStats.byRarity()
--- Every emblem, rarest first (ALL EMBLEMS, and the pictures a roll flickers through).
+-- Every emblem, rarest first (right-side showcase, and the pictures a roll flickers through).
 local ALL_EMBLEMS: { string } = {}
 for index = #EmblemConfig.RARITIES, 1, -1 do
 	for _, emblemId in BY_RARITY[EmblemConfig.RARITIES[index]] do
@@ -31,12 +32,11 @@ for index = #EmblemConfig.RARITIES, 1, -1 do
 end
 
 local HERO_COLUMNS = 4
-local ALL_COLUMNS = 4
 -- A roll flickers through emblems at least this long, so even a fast answer reads as a roll.
 local MIN_ROLL_TIME = 0.22
 local FLICKER_STEP = 0.05
 -- How long a skipped roll shows before the hero's own emblem comes back.
-local SKIPPED_HOLD = 0.7
+local SKIPPED_HOLD = 0.55
 
 local ROLL_PALETTE: SuperheroTheme.ButtonPalette = {
 	top = COLORS.GoldLight,
@@ -50,29 +50,16 @@ local DISABLED_PALETTE: SuperheroTheme.ButtonPalette = {
 	deep = COLORS.SlateDeep,
 	text = COLORS.Muted,
 }
-local ALL_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.PurpleLight,
-	mid = COLORS.Purple,
-	deep = COLORS.PurpleDeep,
-	text = COLORS.White,
-}
 
 export type Callbacks = {
-	onRoll: (heroId: string) -> (),
-	-- The full list of rarities ticked under AUTO SKIP.
-	onSkip: (rarities: { string }) -> (),
+	onRoll: (heroId: string, minRarity: string?) -> (),
+	onOpenAuto: (heroId: string) -> (),
 }
 
 type HeroTile = {
 	button: TextButton,
 	stroke: UIStroke,
 	emblem: ImageLabel,
-}
-
-type SkipRow = {
-	rarity: string,
-	tick: TextLabel,
-	box: Frame,
 }
 
 -- An emblem's stats, one per line: in two columns when there are more than three and `split` is
@@ -85,9 +72,12 @@ type StatsBlock = {
 	lines: number,
 }
 
-type AllCard = {
+type ShowcaseCard = {
 	emblemId: string,
-	worn: TextLabel,
+	rarity: string,
+	root: Frame,
+	rimStroke: UIStroke,
+	wornTag: TextLabel,
 }
 
 export type EmblemsPage = {
@@ -98,32 +88,30 @@ export type EmblemsPage = {
 	heroTiles: { [string]: HeroTile },
 	noHeroes: TextLabel,
 	heroName: TextLabel,
-	glow: Frame,
+	tokensLabel: TextLabel,
+	pityLabel: TextLabel,
+	effects: EmblemEffects.EmblemEffects,
 	art: ImageLabel,
 	artScale: UIScale,
 	noEmblem: TextLabel,
 	stamp: TextLabel,
 	emblemName: TextLabel,
-	rarityLabel: TextLabel,
+	rarityBadge: SuperheroTheme.RarityBadge,
 	stats: StatsBlock,
 	resultLabel: TextLabel,
 	rollButton: SuperheroTheme.ArcadeButton,
 	autoButton: SuperheroTheme.ArcadeButton,
-	tokensLabel: TextLabel,
-	skipRows: { SkipRow },
-	pityLabel: TextLabel,
-	allOverlay: Frame,
-	allCards: { AllCard },
+	showcaseCards: { ShowcaseCard },
 	-- State
 	view: PlayerView?,
 	order: { string },
 	selectedHero: string?,
-	skip: { string },
 	rolling: boolean,
 	rollStarted: number,
 	-- Bumped by every roll and every landing, so a delayed step can tell it's stale.
 	version: number,
 	auto: boolean,
+	autoTarget: string?,
 }
 
 local EmblemsPage = {}
@@ -148,7 +136,23 @@ local function ownedHeroes(page: EmblemsPage): { string }
 	return list
 end
 
-local function statsColumn(name: string, parent: Frame, zIndex: number): TextLabel
+local function rarityTextColor(rarity: string): Color3
+	if rarity == "Secret" then
+		return Color3.fromRGB(224, 130, 255)
+	elseif rarity == "Divine" then
+		return COLORS.GoldLight
+	end
+	return COLORS.Rarity[rarity] or COLORS.White
+end
+
+local function targetDisplay(target: string): string
+	if target == "Secret" then
+		return "SECRET"
+	end
+	return `{string.upper(target)}+`
+end
+
+local function statsColumn(name: string, parent: Frame, zIndex: number, align: Enum.TextXAlignment): TextLabel
 	local label = SuperheroTheme.text(
 		name,
 		"",
@@ -156,7 +160,7 @@ local function statsColumn(name: string, parent: Frame, zIndex: number): TextLab
 		UDim2.new(),
 		UDim2.fromScale(1, 1),
 		parent,
-		{ strokeThickness = 1.2, zIndex = zIndex }
+		{ align = align, strokeThickness = 1.2, zIndex = zIndex }
 	)
 	-- Sized by fitStats: Roblox's own scaling measures every line as one when wrapping is off.
 	label.TextScaled = false
@@ -191,7 +195,15 @@ local function fitStats(block: StatsBlock)
 	end
 end
 
-local function statsBlock(position: UDim2, size: UDim2, parent: Instance, zIndex: number, split: boolean): StatsBlock
+local function statsBlock(
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	zIndex: number,
+	split: boolean,
+	align: Enum.TextXAlignment?,
+	minLines: number?
+): StatsBlock
 	local frame = Instance.new("Frame")
 	frame.Name = "Stats"
 	frame.BackgroundTransparency = 1
@@ -199,13 +211,13 @@ local function statsBlock(position: UDim2, size: UDim2, parent: Instance, zIndex
 	frame.Size = size
 	frame.ZIndex = zIndex
 	frame.Parent = parent
+	local textAlign = align or Enum.TextXAlignment.Center
 	local block: StatsBlock = {
 		frame = frame,
-		left = statsColumn("Left", frame, zIndex),
-		right = statsColumn("Right", frame, zIndex),
+		left = statsColumn("Left", frame, zIndex, textAlign),
+		right = statsColumn("Right", frame, zIndex, textAlign),
 		split = split,
-		-- Three lines a column when split, four when not (six stats still fit, smaller).
-		lines = if split then 3 else 4,
+		lines = minLines or (if split then 3 else 4),
 	}
 	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		fitStats(block)
@@ -234,25 +246,22 @@ local function showStats(block: StatsBlock, emblemId: string?)
 	fitStats(block)
 end
 
--- Shows `emblemId` (or none) in the big picture, with its name, rarity and stats.
+-- Shows `emblemId` (or none) in the center spotlight, with its name, rarity badge and stats.
 local function showEmblem(page: EmblemsPage, emblemId: string?)
 	local definition = if emblemId then EmblemDefinitions[emblemId] else nil
 	MenuKit.showEmblem(page.art, if definition then emblemId else nil)
 	page.noEmblem.Visible = definition == nil
 	if definition and emblemId then
-		local color = COLORS.Rarity[definition.rarity] or COLORS.Steel
-		page.glow.BackgroundColor3 = color
-		page.glow.BackgroundTransparency = 0.72
+		EmblemEffects.setRarity(page.effects, definition.rarity)
 		page.emblemName.Text = definition.name
-		page.emblemName.TextColor3 = color
-		page.rarityLabel.Text = string.upper(definition.rarity)
-		page.rarityLabel.TextColor3 = color
+		page.emblemName.TextColor3 = rarityTextColor(definition.rarity)
+		page.rarityBadge.root.Visible = true
+		SuperheroTheme.setRarityBadge(page.rarityBadge, definition.rarity)
 		showStats(page.stats, emblemId)
 	else
-		page.glow.BackgroundColor3 = COLORS.Steel
-		page.glow.BackgroundTransparency = 0.88
+		EmblemEffects.setRarity(page.effects, nil)
 		page.emblemName.Text = ""
-		page.rarityLabel.Text = ""
+		page.rarityBadge.root.Visible = false
 		showStats(page.stats, nil)
 	end
 end
@@ -266,22 +275,17 @@ local function refreshButtons(page: EmblemsPage)
 	page.autoButton.setPalette(
 		if page.auto
 			then SuperheroTheme.PALETTES.AutoOn
-			elseif canRoll then SuperheroTheme.PALETTES.AutoOff
+			elseif page.selectedHero ~= nil then SuperheroTheme.PALETTES.AutoOff
 			else DISABLED_PALETTE
 	)
 	page.autoButton.setText(if page.auto then "STOP" else "AUTO")
 end
 
-local function refreshSide(page: EmblemsPage)
+local function refreshMeta(page: EmblemsPage)
 	local view = page.view
 	page.tokensLabel.Text = SuperheroTheme.withCommas(if view then view.emblemTokens else 0)
-	for _, row in page.skipRows do
-		local ticked = table.find(page.skip, row.rarity) ~= nil
-		row.tick.Visible = ticked
-		row.box.BackgroundColor3 = if ticked then COLORS.Rarity[row.rarity] or COLORS.Steel else COLORS.Track
-	end
 	local left = EmblemConfig.PITY_ROLLS - (if view then view.emblemPity else 0)
-	page.pityLabel.Text = `DIVINE GUARANTEED IN {SuperheroTheme.withCommas(math.max(left, 1))} ROLLS`
+	page.pityLabel.Text = `SECRET GUARANTEED IN {SuperheroTheme.withCommas(math.max(left, 1))} ROLLS`
 end
 
 local function refreshHeroes(page: EmblemsPage)
@@ -298,7 +302,7 @@ local function refreshHeroes(page: EmblemsPage)
 			local selected = page.selectedHero == heroId
 			tile.stroke.Color = if selected
 				then COLORS.GoldLight
-				elseif definition then COLORS.Rarity[definition.rarity] or COLORS.Steel
+				elseif definition then rarityTextColor(definition.rarity)
 				else COLORS.SteelDeep
 			tile.stroke.Thickness = if selected then 3 else 1.8
 		end
@@ -306,13 +310,26 @@ local function refreshHeroes(page: EmblemsPage)
 	page.noHeroes.Visible = #list == 0
 end
 
+local function refreshShowcase(page: EmblemsPage)
+	local view = page.view
+	local heroId = page.selectedHero
+	local wornId = if heroId and view then view.emblems[heroId] else nil
+	for _, card in page.showcaseCards do
+		local isWorn = wornId ~= nil and wornId == card.emblemId
+		card.wornTag.Visible = isWorn
+		card.rimStroke.Color = if isWorn then COLORS.GoldLight else COLORS.Ink
+		card.rimStroke.Thickness = if isWorn then 2.6 else 1.6
+	end
+end
+
 -- Everything but the big picture while a roll is flickering.
 local function refresh(page: EmblemsPage)
 	local view = page.view
 	local heroId = page.selectedHero
 	refreshHeroes(page)
-	refreshSide(page)
+	refreshMeta(page)
 	refreshButtons(page)
+	refreshShowcase(page)
 	if heroId and view then
 		local definition = HeroDefinitions[heroId]
 		page.heroName.Text = string.upper(definition.name)
@@ -325,9 +342,6 @@ local function refresh(page: EmblemsPage)
 		page.heroName.TextColor3 = COLORS.Muted
 		showEmblem(page, nil)
 	end
-	for _, card in page.allCards do
-		card.worn.Visible = heroId ~= nil and view ~= nil and view.emblems[heroId] == card.emblemId
-	end
 end
 
 local function setResult(page: EmblemsPage, text: string, color: Color3)
@@ -336,8 +350,9 @@ local function setResult(page: EmblemsPage, text: string, color: Color3)
 end
 
 local function stopAuto(page: EmblemsPage)
-	if page.auto then
+	if page.auto or page.autoTarget ~= nil then
 		page.auto = false
+		page.autoTarget = nil
 		refreshButtons(page)
 	end
 end
@@ -359,6 +374,7 @@ local function roll(page: EmblemsPage)
 	local mine = page.version
 	page.stamp.Visible = false
 	page.noEmblem.Visible = false
+	EmblemEffects.setRolling(page.effects, true)
 	task.spawn(function()
 		local step = 0
 		while page.rolling and page.version == mine do
@@ -367,19 +383,22 @@ local function roll(page: EmblemsPage)
 			task.wait(FLICKER_STEP)
 		end
 	end)
-	page.callbacks.onRoll(heroId)
+	page.callbacks.onRoll(heroId, if page.auto then page.autoTarget else nil)
 end
 
-local function pop(page: EmblemsPage, rarity: string)
-	page.artScale.Scale = 0.7
-	TweenService:Create(page.artScale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	-- A Legendary or better gets its stamp.
-	if (MenuKit.RARITY_RANK[rarity] or 0) >= MenuKit.RARITY_RANK.Legendary then
+local function pop(page: EmblemsPage, rarity: string, emblemId: string)
+	local big = (MenuKit.RARITY_RANK[rarity] or 0) >= MenuKit.RARITY_RANK.Legendary
+	page.artScale.Scale = if big then 0.55 else 0.72
+	TweenService:Create(page.artScale, TweenInfo.new(if big then 0.28 else 0.20, Enum.EasingStyle.Back), { Scale = 1 })
+		:Play()
+	EmblemEffects.playHit(page.effects, rarity, emblemId)
+	-- Legendary gets the inline comic stamp (Mythic & Secret launch full-modal cinematic banners).
+	if rarity == "Legendary" then
 		page.stamp.Text = MenuKit.RARITY_STAMPS[rarity] or ""
-		page.stamp.TextColor3 = COLORS.Rarity[rarity] or COLORS.GoldLight
+		page.stamp.TextColor3 = rarityTextColor(rarity)
 		page.stamp.Visible = true
 		local mine = page.version
-		task.delay(1.4, function()
+		task.delay(1.3, function()
 			if page.version == mine then
 				page.stamp.Visible = false
 			end
@@ -387,29 +406,43 @@ local function pop(page: EmblemsPage, rarity: string)
 	end
 end
 
--- The server's roll lands: show it, then go on (AUTO) or settle back on the hero's emblem.
+-- The server's roll lands: show it, then continue ROLL UNTIL or settle on the hero's emblem.
 local function land(page: EmblemsPage, heroId: string, emblemId: string, kept: boolean)
 	page.rolling = false
 	page.version += 1
 	local mine = page.version
+	EmblemEffects.setRolling(page.effects, false)
 	local definition = EmblemDefinitions[emblemId]
 	if heroId ~= page.selectedHero or definition == nil then
 		refresh(page)
 		return
 	end
 	showEmblem(page, emblemId)
-	pop(page, definition.rarity)
-	local color = COLORS.Rarity[definition.rarity] or COLORS.White
-	if kept then
-		setResult(page, `NEW EMBLEM: {definition.name}!`, color)
-		if page.auto then
+	pop(page, definition.rarity, emblemId)
+	local color = rarityTextColor(definition.rarity)
+	if page.auto and page.autoTarget then
+		local rolledRank = MenuKit.RARITY_RANK[definition.rarity] or 0
+		local targetRank = MenuKit.RARITY_RANK[page.autoTarget] or 0
+		if rolledRank >= targetRank then
 			page.auto = false
-			setResult(page, `AUTO KEPT: {definition.name}!`, color)
+			page.autoTarget = nil
+			setResult(page, `TARGET HIT: {definition.name}!`, color)
+		elseif kept then
+			setResult(page, `UPGRADED: {definition.name} • ROLLING FOR {targetDisplay(page.autoTarget)}`, color)
+		else
+			setResult(
+				page,
+				`{definition.name} ({string.upper(definition.rarity)}) • ROLLING FOR {targetDisplay(page.autoTarget)}`,
+				COLORS.Muted
+			)
 		end
+	elseif kept then
+		setResult(page, `NEW EMBLEM: {definition.name}!`, color)
 	else
 		setResult(page, `{definition.name} ({string.upper(definition.rarity)}): SKIPPED`, COLORS.Muted)
 	end
 	refreshButtons(page)
+	refreshShowcase(page)
 	if page.auto then
 		task.delay(EmblemConfig.AUTO_INTERVAL, function()
 			if page.auto and page.version == mine then
@@ -468,121 +501,189 @@ local function buildHeroTile(heroId: string, parent: ScrollingFrame): HeroTile
 	return { button = button, stroke = stroke, emblem = emblem }
 end
 
--- The ALL EMBLEMS list: a card for each emblem, as the reference sheet lays them out.
-local function buildAllOverlay(root: Frame): (Frame, ScrollingFrame, { AllCard }, TextButton)
-	local overlay = Instance.new("Frame")
-	overlay.Name = "AllEmblems"
-	overlay.BackgroundColor3 = COLORS.Ink
-	overlay.BackgroundTransparency = 0.15
-	overlay.BorderSizePixel = 0
-	overlay.Size = UDim2.fromScale(1, 1)
-	overlay.Visible = false
-	overlay.ZIndex = 20
-	overlay.Parent = root
-
-	local box = SuperheroTheme.panel({
-		name = "Box",
-		position = UDim2.fromScale(0.5, 0.5),
-		size = UDim2.fromScale(0.98, 0.98),
-		anchor = Vector2.new(0.5, 0.5),
-		parent = overlay,
-		rimLight = COLORS.PurpleLight,
-		rimMid = COLORS.Purple,
-		rimDeep = COLORS.PurpleDeep,
-		zIndex = 2,
-	}).body
-
+local function buildShowcase(right: Frame): { ShowcaseCard }
 	SuperheroTheme.text(
 		"Title",
-		"ALL EMBLEMS",
+		"EMBLEMS",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.02, 0.01),
-		UDim2.fromScale(0.5, 0.08),
-		box,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 3 }
+		UDim2.fromScale(0.04, 0.015),
+		UDim2.fromScale(0.56, 0.068),
+		right,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 3 }
 	)
-	local close = SuperheroTheme.arcadeButton({
-		name = "Close",
-		text = "BACK",
-		position = UDim2.fromScale(0.84, 0.01),
-		size = UDim2.fromScale(0.15, 0.08),
-		parent = box,
-		palette = { top = COLORS.CrimsonLight, mid = COLORS.Crimson, deep = COLORS.CrimsonDeep, text = COLORS.White },
-		zIndex = 3,
-	})
+	SuperheroTheme.text(
+		"Total",
+		`{#ALL_EMBLEMS} TOTAL`,
+		COLORS.Muted,
+		UDim2.fromScale(0.60, 0.025),
+		UDim2.fromScale(0.36, 0.050),
+		right,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 3 }
+	)
 
 	local list = Instance.new("ScrollingFrame")
-	list.Name = "List"
-	list.BackgroundTransparency = 1
+	list.Name = "ShowcaseList"
+	list.BackgroundColor3 = COLORS.Track
+	list.BackgroundTransparency = 0.25
 	list.BorderSizePixel = 0
-	list.Position = UDim2.fromScale(0.01, 0.11)
-	list.Size = UDim2.fromScale(0.98, 0.88)
+	list.Position = UDim2.fromScale(0.03, 0.095)
+	list.Size = UDim2.fromScale(0.94, 0.885)
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.ScrollBarThickness = 8
+	list.ScrollBarThickness = 6
 	list.ScrollBarImageColor3 = COLORS.Gold
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	list.ZIndex = 3
-	list.Parent = box
-	local grid = Instance.new("UIGridLayout")
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.CellPadding = UDim2.fromOffset(8, 8)
-	grid.Parent = list
-	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		local width = (list.AbsoluteSize.X - 12 - 8 * (ALL_COLUMNS - 1)) / ALL_COLUMNS
-		grid.CellSize = UDim2.fromOffset(width, width * 1.08)
-	end)
+	list.Parent = right
+	SuperheroTheme.stroke(list, COLORS.Ink, 1.6)
 
-	local cards: { AllCard } = {}
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 6)
+	pad.PaddingLeft = UDim.new(0, 6)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingBottom = UDim.new(0, 6)
+	pad.Parent = list
+
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = list
+
+	local cards: { ShowcaseCard } = {}
 	for index, emblemId in ALL_EMBLEMS do
 		local definition = EmblemDefinitions[emblemId]
-		local color = COLORS.Rarity[definition.rarity] or COLORS.Steel
-		local count = #BY_RARITY[definition.rarity]
+		local rarity = definition.rarity
+		local count = #BY_RARITY[rarity]
+		local odds = MenuKit.percent((EmblemConfig.ODDS[rarity] or 0) / math.max(count, 1))
+
 		local card = Instance.new("Frame")
 		card.Name = emblemId
 		card.LayoutOrder = index
-		card.BackgroundColor3 = COLORS.PlateTop
+		card.BackgroundColor3 = COLORS.White
 		card.BorderSizePixel = 0
+		card.Size = UDim2.new(1, 0, 0, 96)
+		card.ZIndex = 4
 		card.Parent = list
-		SuperheroTheme.corner(card, 3)
-		SuperheroTheme.stroke(card, color, 2.4)
+		SuperheroTheme.corner(card, 4)
+		local rimGradient = SuperheroTheme.gradient(card, COLORS.SteelLight, COLORS.SteelDeep, 90)
+		SuperheroTheme.styleRarityRim(rimGradient, rarity)
+		local rimStroke = SuperheroTheme.stroke(card, COLORS.Ink, 1.6)
 
-		local art = MenuKit.portrait("Art", UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.5, 0.42), card, true)
-		art.AnchorPoint = Vector2.new(0.5, 0)
+		local plate = Instance.new("Frame")
+		plate.Name = "Plate"
+		plate.BackgroundColor3 = COLORS.White
+		plate.BorderSizePixel = 0
+		plate.Position = UDim2.fromOffset(3, 3)
+		plate.Size = UDim2.new(1, -6, 1, -6)
+		plate.ClipsDescendants = true
+		plate.ZIndex = 5
+		plate.Parent = card
+		SuperheroTheme.corner(plate, 3)
+		local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+		SuperheroTheme.styleRarityPlate(plateGradient, rarity)
+
+		-- Left square icon well
+		local iconWell = Instance.new("Frame")
+		iconWell.Name = "IconWell"
+		iconWell.AnchorPoint = Vector2.new(0, 0.5)
+		iconWell.Position = UDim2.fromScale(0.025, 0.5)
+		iconWell.Size = UDim2.fromScale(0.24, 0.84)
+		iconWell.BackgroundColor3 = COLORS.Inset
+		iconWell.BackgroundTransparency = 0.15
+		iconWell.BorderSizePixel = 0
+		iconWell.ZIndex = 6
+		iconWell.Parent = plate
+		SuperheroTheme.corner(iconWell, 3)
+		SuperheroTheme.stroke(iconWell, rarityTextColor(rarity):Lerp(COLORS.Ink, 0.35), 1.4)
+		local iconAspect = Instance.new("UIAspectRatioConstraint")
+		iconAspect.AspectRatio = 1
+		iconAspect.Parent = iconWell
+
+		local art = MenuKit.portrait("Art", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.88, 0.88), iconWell, true)
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.ZIndex = 7
 		MenuKit.showEmblem(art, emblemId)
+
+		-- Right info column
+		local info = Instance.new("Frame")
+		info.Name = "Info"
+		info.BackgroundTransparency = 1
+		info.Position = UDim2.fromScale(0.275, 0.06)
+		info.Size = UDim2.fromScale(0.70, 0.88)
+		info.ZIndex = 6
+		info.Parent = plate
 
 		SuperheroTheme.text(
 			"Name",
 			definition.name,
-			color,
-			UDim2.fromScale(0.04, 0.46),
-			UDim2.fromScale(0.92, 0.09),
-			card,
-			{ strokeThickness = 1.4, zIndex = 2 }
+			rarityTextColor(rarity),
+			UDim2.fromScale(0, 0),
+			UDim2.fromScale(0.62, 0.30),
+			info,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 7 }
 		)
+
+		local badge = SuperheroTheme.rarityBadge({
+			name = "RarityBadge",
+			position = UDim2.fromScale(0.64, 0.02),
+			size = UDim2.fromScale(0.36, 0.26),
+			parent = info,
+			cornerPixels = 2,
+			strokeThickness = 1.2,
+			textStrokeThickness = 1.2,
+			zIndex = 7,
+		})
+		SuperheroTheme.setRarityBadge(badge, rarity)
+
 		SuperheroTheme.text(
-			"Rarity",
-			`{string.upper(definition.rarity)}  •  {MenuKit.percent(EmblemConfig.ODDS[definition.rarity] / count)}`,
-			COLORS.OffWhite,
-			UDim2.fromScale(0.1, 0.55),
-			UDim2.fromScale(0.8, 0.07),
-			card,
-			{ strokeThickness = 1, zIndex = 2 }
+			"Odds",
+			`CHANCE: {odds}`,
+			COLORS.Muted,
+			UDim2.fromScale(0, 0.31),
+			UDim2.fromScale(0.62, 0.19),
+			info,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.1, zIndex = 7 }
 		)
-		showStats(statsBlock(UDim2.fromScale(0.04, 0.63), UDim2.fromScale(0.92, 0.35), card, 2, false), emblemId)
-		local worn = SuperheroTheme.text(
+
+		local wornTag = SuperheroTheme.text(
 			"Worn",
-			"WORN",
+			"EQUIPPED",
 			COLORS.GoldLight,
-			UDim2.fromScale(0.03, 0.02),
-			UDim2.fromScale(0.3, 0.08),
-			card,
-			{ strokeThickness = 1.4, zIndex = 3 }
+			UDim2.fromScale(0.64, 0.31),
+			UDim2.fromScale(0.36, 0.19),
+			info,
+			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 7 }
 		)
-		worn.Visible = false
-		table.insert(cards, { emblemId = emblemId, worn = worn })
+		wornTag.Visible = false
+
+		showStats(
+			statsBlock(UDim2.fromScale(0, 0.52), UDim2.fromScale(1, 0.48), info, 7, true, Enum.TextXAlignment.Left, 2),
+			emblemId
+		)
+
+		table.insert(cards, {
+			emblemId = emblemId,
+			rarity = rarity,
+			root = card,
+			rimStroke = rimStroke,
+			wornTag = wornTag,
+		})
 	end
-	return overlay, list, cards, close.root
+
+	local function sizeCards()
+		local w = list.AbsoluteSize.X - 22
+		if w <= 0 then
+			return
+		end
+		local h = math.clamp(math.floor(w * 0.315), 82, 128)
+		for _, item in cards do
+			item.root.Size = UDim2.new(1, 0, 0, h)
+		end
+	end
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeCards)
+	sizeCards()
+
+	return cards
 end
 
 function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbacks): EmblemsPage
@@ -594,13 +695,13 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	root.Parent = parent
 
 	-- === LEFT: the heroes to pick from ===
-	local left = panel("Heroes", 0, 0.34, COLORS.CyanLight, root)
+	local left = panel("Heroes", 0, 0.305, COLORS.CyanLight, root)
 	SuperheroTheme.text(
 		"Title",
 		"PICK A HERO",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.04, 0.015),
-		UDim2.fromScale(0.92, 0.07),
+		UDim2.fromScale(0.92, 0.068),
 		left,
 		{ strokeThickness = 1.8, zIndex = 3 }
 	)
@@ -609,8 +710,8 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	heroList.BackgroundColor3 = COLORS.Track
 	heroList.BackgroundTransparency = 0.25
 	heroList.BorderSizePixel = 0
-	heroList.Position = UDim2.fromScale(0.03, 0.1)
-	heroList.Size = UDim2.fromScale(0.94, 0.88)
+	heroList.Position = UDim2.fromScale(0.03, 0.095)
+	heroList.Size = UDim2.fromScale(0.94, 0.885)
 	heroList.ScrollingDirection = Enum.ScrollingDirection.Y
 	heroList.ScrollBarThickness = 6
 	heroList.ScrollBarImageColor3 = COLORS.Gold
@@ -626,16 +727,16 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	padding.Parent = heroList
 	local heroGrid = Instance.new("UIGridLayout")
 	heroGrid.SortOrder = Enum.SortOrder.LayoutOrder
-	heroGrid.CellPadding = UDim2.fromOffset(6, 6)
+	heroGrid.CellPadding = UDim2.fromOffset(5, 5)
 	heroGrid.Parent = heroList
 	heroList:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		local width = (heroList.AbsoluteSize.X - 12 - heroList.ScrollBarThickness - 6 * (HERO_COLUMNS - 1))
+		local width = (heroList.AbsoluteSize.X - 12 - heroList.ScrollBarThickness - 5 * (HERO_COLUMNS - 1))
 			/ HERO_COLUMNS
 		heroGrid.CellSize = UDim2.fromOffset(width, width * 1.2)
 	end)
 	local noHeroes = SuperheroTheme.text(
 		"NoHeroes",
-		"RECRUIT HEROES IN SUMMON FIRST!",
+		"RECRUIT HEROES IN THE VAULT FIRST!",
 		COLORS.Muted,
 		UDim2.fromScale(0.08, 0.4),
 		UDim2.fromScale(0.84, 0.1),
@@ -644,78 +745,128 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	)
 	noHeroes.Visible = false
 
-	-- === MIDDLE: the hero's emblem and the roll ===
-	local middle = panel("Emblem", 0.355, 0.345, COLORS.GoldLight, root)
+	-- === MIDDLE: the hero's emblem spotlight, token chip, pity, and ROLL / AUTO ===
+	local middle = panel("Emblem", 0.318, 0.328, COLORS.GoldLight, root)
 	local heroName = SuperheroTheme.text(
 		"HeroName",
 		"PICK A HERO",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.015),
-		UDim2.fromScale(0.9, 0.07),
+		UDim2.fromScale(0.04, 0.015),
+		UDim2.fromScale(0.56, 0.068),
 		middle,
-		{ strokeThickness = 1.8, zIndex = 3 }
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 3 }
 	)
-	local glow = Instance.new("Frame")
-	glow.Name = "Glow"
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.5, 0.33)
-	glow.Size = UDim2.fromScale(0.5, 0.5)
-	glow.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	glow.BackgroundColor3 = COLORS.Steel
-	glow.BackgroundTransparency = 0.88
-	glow.BorderSizePixel = 0
-	glow.ZIndex = 2
-	glow.Parent = middle
-	SuperheroTheme.corner(glow, 999)
-	local art = MenuKit.portrait("Art", UDim2.fromScale(0.5, 0.33), UDim2.fromScale(0.5, 0.46), middle, true)
+
+	-- Compact Emblem Token chip in top-right of the roll panel
+	local tokenChip = Instance.new("Frame")
+	tokenChip.Name = "TokensChip"
+	tokenChip.BackgroundColor3 = COLORS.Inset
+	tokenChip.BorderSizePixel = 0
+	tokenChip.Position = UDim2.fromScale(0.62, 0.018)
+	tokenChip.Size = UDim2.fromScale(0.34, 0.064)
+	tokenChip.ZIndex = 3
+	tokenChip.Parent = middle
+	SuperheroTheme.corner(tokenChip, 3)
+	SuperheroTheme.stroke(tokenChip, COLORS.Gold, 1.5)
+
+	local tokenIcon = SuperheroTheme.icon(
+		"Icon",
+		UiIcons.Emblem,
+		UDim2.fromScale(0.06, 0.5),
+		UDim2.fromScale(0.26, 0.80),
+		tokenChip,
+		true
+	)
+	tokenIcon.AnchorPoint = Vector2.new(0, 0.5)
+	tokenIcon.ZIndex = 4
+
+	local tokensLabel = SuperheroTheme.text(
+		"Count",
+		"0",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.34, 0.10),
+		UDim2.fromScale(0.60, 0.80),
+		tokenChip,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 4 }
+	)
+
+	local pityLabel = SuperheroTheme.text(
+		"Pity",
+		"",
+		Color3.fromRGB(218, 136, 255),
+		UDim2.fromScale(0.04, 0.092),
+		UDim2.fromScale(0.92, 0.036),
+		middle,
+		{ strokeThickness = 1.2, zIndex = 3 }
+	)
+
+	-- Clipped comic-tech Energy Altar stage behind the emblem (replaces the flat circle)
+	local stage = Instance.new("Frame")
+	stage.Name = "EmblemStage"
+	stage.BackgroundTransparency = 1
+	stage.ClipsDescendants = true
+	stage.Position = UDim2.fromScale(0.03, 0.135)
+	stage.Size = UDim2.fromScale(0.94, 0.43)
+	stage.ZIndex = 2
+	stage.Parent = middle
+
+	local effects = EmblemEffects.create(stage, root, root)
+
+	local art = MenuKit.portrait("Art", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.76, 0.76), stage, true)
 	art.AnchorPoint = Vector2.new(0.5, 0.5)
-	art.ZIndex = 3
+	art.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	art.ZIndex = 5
 	local artScale = Instance.new("UIScale")
 	artScale.Parent = art
+
 	local noEmblem = SuperheroTheme.text(
 		"NoEmblem",
 		"NO EMBLEM YET\nROLL TO GET ONE!",
 		COLORS.Muted,
-		UDim2.fromScale(0.15, 0.27),
-		UDim2.fromScale(0.7, 0.12),
-		middle,
-		{ strokeThickness = 1.4, zIndex = 4 }
+		UDim2.fromScale(0.10, 0.34),
+		UDim2.fromScale(0.80, 0.32),
+		stage,
+		{ strokeThickness = 1.5, zIndex = 6 }
 	)
 	local stamp = SuperheroTheme.text(
 		"Stamp",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.47),
-		UDim2.fromScale(0.9, 0.09),
-		middle,
-		{ strokeThickness = 2.4, zIndex = 6 }
+		UDim2.fromScale(0.05, 0.74),
+		UDim2.fromScale(0.9, 0.22),
+		stage,
+		{ strokeThickness = 2.4, zIndex = 8 }
 	)
 	stamp.Rotation = -6
 	stamp.Visible = false
+
 	local emblemName = SuperheroTheme.text(
 		"EmblemName",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.04, 0.585),
-		UDim2.fromScale(0.92, 0.07),
+		UDim2.fromScale(0.04, 0.57),
+		UDim2.fromScale(0.92, 0.062),
 		middle,
 		{ strokeThickness = 1.8, zIndex = 3 }
 	)
-	local rarityLabel = SuperheroTheme.text(
-		"Rarity",
-		"",
-		COLORS.White,
-		UDim2.fromScale(0.25, 0.655),
-		UDim2.fromScale(0.5, 0.045),
-		middle,
-		{ strokeThickness = 1.2, zIndex = 3 }
-	)
-	local stats = statsBlock(UDim2.fromScale(0.04, 0.705), UDim2.fromScale(0.92, 0.12), middle, 3, true)
+	local rarityBadge = SuperheroTheme.rarityBadge({
+		name = "RarityBadge",
+		position = UDim2.fromScale(0.26, 0.638),
+		size = UDim2.fromScale(0.48, 0.048),
+		parent = middle,
+		cornerPixels = 3,
+		strokeThickness = 1.4,
+		textStrokeThickness = 1.4,
+		zIndex = 3,
+	})
+	rarityBadge.root.Visible = false
+
+	local stats = statsBlock(UDim2.fromScale(0.04, 0.696), UDim2.fromScale(0.92, 0.122), middle, 3, true)
 	local resultLabel = SuperheroTheme.text(
 		"Result",
 		"",
 		COLORS.Muted,
-		UDim2.fromScale(0.04, 0.83),
+		UDim2.fromScale(0.04, 0.824),
 		UDim2.fromScale(0.92, 0.045),
 		middle,
 		{ strokeThickness = 1.2, zIndex = 3 }
@@ -723,8 +874,8 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	local rollButton = SuperheroTheme.arcadeButton({
 		name = "Roll",
 		text = "ROLL  x1",
-		position = UDim2.fromScale(0.04, 0.885),
-		size = UDim2.fromScale(0.5, 0.1),
+		position = UDim2.fromScale(0.04, 0.878),
+		size = UDim2.fromScale(0.51, 0.105),
 		parent = middle,
 		palette = ROLL_PALETTE,
 		zIndex = 4,
@@ -732,160 +883,18 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	local autoButton = SuperheroTheme.arcadeButton({
 		name = "Auto",
 		text = "AUTO",
-		position = UDim2.fromScale(0.58, 0.885),
-		size = UDim2.fromScale(0.38, 0.1),
+		position = UDim2.fromScale(0.58, 0.878),
+		size = UDim2.fromScale(0.38, 0.105),
 		parent = middle,
 		palette = SuperheroTheme.PALETTES.AutoOff,
 		zIndex = 4,
 	})
 
-	-- === RIGHT: tokens, AUTO SKIP, the pity and ALL EMBLEMS ===
-	local right = panel("Rolls", 0.715, 0.285, COLORS.PurpleLight, root)
-	local tokenBox = Instance.new("Frame")
-	tokenBox.Name = "Tokens"
-	tokenBox.BackgroundColor3 = COLORS.Inset
-	tokenBox.BorderSizePixel = 0
-	tokenBox.Position = UDim2.fromScale(0.05, 0.02)
-	tokenBox.Size = UDim2.fromScale(0.9, 0.14)
-	tokenBox.ZIndex = 3
-	tokenBox.Parent = right
-	SuperheroTheme.corner(tokenBox, 3)
-	SuperheroTheme.stroke(tokenBox, COLORS.Gold, 1.8)
-	SuperheroTheme.text(
-		"Title",
-		"EMBLEM TOKENS",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.06),
-		UDim2.fromScale(0.9, 0.36),
-		tokenBox,
-		{ strokeThickness = 1.2, zIndex = 4 }
-	)
-	local tokensLabel = SuperheroTheme.text(
-		"Count",
-		"0",
-		COLORS.White,
-		UDim2.fromScale(0.05, 0.44),
-		UDim2.fromScale(0.9, 0.5),
-		tokenBox,
-		{ strokeThickness = 1.6, zIndex = 4 }
-	)
+	-- === RIGHT: direct showcase of all emblems (rarity, chance & stats) ===
+	local right = panel("Showcase", 0.659, 0.341, COLORS.PurpleLight, root)
+	local showcaseCards = buildShowcase(right)
 
-	SuperheroTheme.text(
-		"SkipTitle",
-		"AUTO SKIP",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.19),
-		UDim2.fromScale(0.9, 0.06),
-		right,
-		{ strokeThickness = 1.6, zIndex = 3 }
-	)
-	SuperheroTheme.text(
-		"SkipHint",
-		"TICKED RARITIES WON'T REPLACE YOUR EMBLEM",
-		COLORS.Muted,
-		UDim2.fromScale(0.05, 0.25),
-		UDim2.fromScale(0.9, 0.05),
-		right,
-		{ strokeThickness = 1, zIndex = 3 }
-	).TextWrapped =
-		true
-
-	local page: EmblemsPage
-	local skipRows: { SkipRow } = {}
-	for index, rarity in EmblemConfig.RARITIES do
-		local color = COLORS.Rarity[rarity] or COLORS.Steel
-		local row = Instance.new("TextButton")
-		row.Name = `Skip{rarity}`
-		row.Text = ""
-		row.AutoButtonColor = false
-		row.BackgroundColor3 = COLORS.Inset
-		row.BackgroundTransparency = 0.2
-		row.BorderSizePixel = 0
-		row.Position = UDim2.fromScale(0.05, 0.315 + (index - 1) * 0.082)
-		row.Size = UDim2.fromScale(0.9, 0.07)
-		row.ZIndex = 3
-		row.Parent = right
-		SuperheroTheme.corner(row, 3)
-		SuperheroTheme.stroke(row, COLORS.SteelDeep, 1.4)
-
-		local box = Instance.new("Frame")
-		box.Name = "Box"
-		box.AnchorPoint = Vector2.new(0, 0.5)
-		box.Position = UDim2.fromScale(0.03, 0.5)
-		box.Size = UDim2.fromScale(0.7, 0.7)
-		box.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		box.BackgroundColor3 = COLORS.Track
-		box.BorderSizePixel = 0
-		box.ZIndex = 4
-		box.Parent = row
-		SuperheroTheme.corner(box, 2)
-		SuperheroTheme.stroke(box, color, 1.6)
-		local tick = SuperheroTheme.text(
-			"Tick",
-			"X",
-			COLORS.White,
-			UDim2.fromScale(0.1, 0.1),
-			UDim2.fromScale(0.8, 0.8),
-			box,
-			{ strokeThickness = 1.2, zIndex = 5 }
-		)
-		tick.Visible = false
-
-		SuperheroTheme.text(
-			"Rarity",
-			string.upper(rarity),
-			color,
-			UDim2.fromScale(0.16, 0.15),
-			UDim2.fromScale(0.48, 0.7),
-			row,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 4 }
-		)
-		SuperheroTheme.text(
-			"Odds",
-			MenuKit.percent(EmblemConfig.ODDS[rarity]),
-			COLORS.OffWhite,
-			UDim2.fromScale(0.62, 0.15),
-			UDim2.fromScale(0.35, 0.7),
-			row,
-			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 4 }
-		)
-		table.insert(skipRows, { rarity = rarity, tick = tick, box = box })
-
-		row.Activated:Connect(function()
-			local at = table.find(page.skip, rarity)
-			if at then
-				table.remove(page.skip, at)
-			else
-				table.insert(page.skip, rarity)
-			end
-			refreshSide(page)
-			page.callbacks.onSkip(table.clone(page.skip))
-		end)
-	end
-
-	local pityLabel = SuperheroTheme.text(
-		"Pity",
-		"",
-		COLORS.CyanLight,
-		UDim2.fromScale(0.05, 0.74),
-		UDim2.fromScale(0.9, 0.06),
-		right,
-		{ strokeThickness = 1.2, zIndex = 3 }
-	)
-	pityLabel.TextWrapped = true
-	local allButton = SuperheroTheme.arcadeButton({
-		name = "AllEmblems",
-		text = "ALL EMBLEMS",
-		position = UDim2.fromScale(0.05, 0.86),
-		size = UDim2.fromScale(0.9, 0.12),
-		parent = right,
-		palette = ALL_PALETTE,
-		zIndex = 4,
-	})
-
-	local allOverlay, _allList, allCards, allClose = buildAllOverlay(root)
-
-	page = {
+	local page: EmblemsPage = {
 		callbacks = callbacks,
 		root = root,
 		heroList = heroList,
@@ -893,30 +902,28 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 		heroTiles = {},
 		noHeroes = noHeroes,
 		heroName = heroName,
-		glow = glow,
+		tokensLabel = tokensLabel,
+		pityLabel = pityLabel,
+		effects = effects,
 		art = art,
 		artScale = artScale,
 		noEmblem = noEmblem,
 		stamp = stamp,
 		emblemName = emblemName,
-		rarityLabel = rarityLabel,
+		rarityBadge = rarityBadge,
 		stats = stats,
 		resultLabel = resultLabel,
 		rollButton = rollButton,
 		autoButton = autoButton,
-		tokensLabel = tokensLabel,
-		skipRows = skipRows,
-		pityLabel = pityLabel,
-		allOverlay = allOverlay,
-		allCards = allCards,
+		showcaseCards = showcaseCards,
 		view = nil,
 		order = order,
 		selectedHero = nil,
-		skip = {},
 		rolling = false,
 		rollStarted = 0,
 		version = 0,
 		auto = false,
+		autoTarget = nil,
 	}
 
 	for _, heroId in order do
@@ -934,31 +941,36 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	autoButton.root.Activated:Connect(function()
 		if page.auto then
 			stopAuto(page)
+			setResult(page, "AUTO ROLL STOPPED", COLORS.Muted)
 			return
 		end
-		local view = page.view
-		if page.selectedHero == nil or view == nil or view.emblemTokens < 1 then
-			return
+		if page.selectedHero then
+			page.callbacks.onOpenAuto(page.selectedHero)
 		end
-		page.auto = true
-		refreshButtons(page)
-		roll(page)
-	end)
-	allButton.root.Activated:Connect(function()
-		refresh(page)
-		allOverlay.Visible = true
-	end)
-	allClose.Activated:Connect(function()
-		allOverlay.Visible = false
 	end)
 
 	return page
 end
 
+-- Starts ROLL UNTIL from the AUTO ROLL modal for `heroId` targeting `targetRarity` or better.
+function EmblemsPage.startAuto(page: EmblemsPage, heroId: string, targetRarity: string)
+	local view = page.view
+	if view == nil or view.heroes[heroId] == nil or view.emblemTokens < 1 then
+		return
+	end
+	if heroId ~= page.selectedHero then
+		EmblemsPage.select(page, heroId)
+	end
+	page.auto = true
+	page.autoTarget = targetRarity
+	setResult(page, `AUTO ROLLING FOR {targetDisplay(targetRarity)}...`, rarityTextColor(targetRarity))
+	refreshButtons(page)
+	roll(page)
+end
+
 -- New numbers from the server.
 function EmblemsPage.setData(page: EmblemsPage, view: PlayerView)
 	page.view = view
-	page.skip = table.clone(view.emblemSkip)
 	if page.selectedHero and view.heroes[page.selectedHero] == nil then
 		page.selectedHero = nil
 	end
@@ -976,16 +988,19 @@ function EmblemsPage.select(page: EmblemsPage, heroId: string?)
 		page.rolling = false
 		page.version += 1
 		page.stamp.Visible = false
+		EmblemEffects.setRolling(page.effects, false)
+		EmblemEffects.clearCinematic(page.effects)
 		setResult(page, "", COLORS.Muted)
 	end
 	page.selectedHero = heroId
 	refresh(page)
 end
 
--- Stops AUTO and closes ALL EMBLEMS (the page was hidden or the menu closed).
+-- Stops AUTO (the page was hidden or the menu closed).
 function EmblemsPage.stop(page: EmblemsPage)
 	stopAuto(page)
-	page.allOverlay.Visible = false
+	EmblemEffects.setRolling(page.effects, false)
+	EmblemEffects.clearCinematic(page.effects)
 end
 
 -- The server's answer to a roll (EmblemService): "Rolled" with the hero, the emblem and whether it
@@ -1007,6 +1022,7 @@ function EmblemsPage.answered(page: EmblemsPage, kind: string, heroId: any, embl
 	elseif kind == "Refused" then
 		page.rolling = false
 		page.version += 1
+		EmblemEffects.setRolling(page.effects, false)
 		stopAuto(page)
 		refresh(page)
 	end

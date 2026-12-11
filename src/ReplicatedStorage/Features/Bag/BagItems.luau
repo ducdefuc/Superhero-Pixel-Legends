@@ -56,7 +56,7 @@ local BagItems: { BagItem } = {
 		rarity = "Rare",
 		about = "Gives a hero 100 XP. USE gives it to the hero you pick; LEVEL UP in HEROES uses them too.",
 		found = "Every cleared wave.",
-		icon = nil,
+		icon = UiIcons.Scrolls.small,
 		letter = "S",
 		count = function(view: PlayerView): number
 			return view.scrolls.small
@@ -71,7 +71,7 @@ local BagItems: { BagItem } = {
 		rarity = "Epic",
 		about = "Gives a hero 1,000 XP. USE gives it to the hero you pick; LEVEL UP in HEROES uses them too.",
 		found = "Every boss wave.",
-		icon = nil,
+		icon = UiIcons.Scrolls.medium,
 		letter = "M",
 		count = function(view: PlayerView): number
 			return view.scrolls.medium
@@ -86,7 +86,7 @@ local BagItems: { BagItem } = {
 		rarity = "Legendary",
 		about = "Gives a hero 10,000 XP. USE gives it to the hero you pick; LEVEL UP in HEROES uses them too.",
 		found = "Nothing drops these yet.",
-		icon = nil,
+		icon = UiIcons.Scrolls.large,
 		letter = "L",
 		count = function(view: PlayerView): number
 			return view.scrolls.large

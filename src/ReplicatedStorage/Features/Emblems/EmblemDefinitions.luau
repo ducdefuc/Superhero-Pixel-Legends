@@ -11,7 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 
-export type Rarity = "Rare" | "Epic" | "Legendary" | "Mythic" | "Divine"
+export type Rarity = "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret"
 
 export type EmblemDefinition = {
 	name: string,
@@ -49,10 +49,10 @@ local EmblemDefinitions: { [string]: EmblemDefinition } = {
 		rarity = "Mythic",
 		stats = { maxHp = 0.45, damageReduction = 0.15, lifesteal = 0.05 },
 	},
-	-- Divine
+	-- Secret
 	XMen = {
 		name = "X-MEN",
-		rarity = "Divine",
+		rarity = "Secret",
 		stats = {
 			maxHp = 0.3,
 			attack = 0.25,
@@ -64,7 +64,7 @@ local EmblemDefinitions: { [string]: EmblemDefinition } = {
 	},
 	Avengers = {
 		name = "AVENGERS",
-		rarity = "Divine",
+		rarity = "Secret",
 		stats = {
 			maxHp = 0.4,
 			attack = 0.2,

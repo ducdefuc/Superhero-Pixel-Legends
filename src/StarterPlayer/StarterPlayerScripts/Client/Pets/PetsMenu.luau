@@ -144,6 +144,7 @@ type PetTile = {
 	rimGradient: UIGradient,
 	rimStroke: UIStroke,
 	equippedBadge: Frame,
+	rarity: string,
 	rarityColor: Color3,
 }
 
@@ -173,7 +174,7 @@ type Details = {
 	picture: ImageLabel,
 	gradeBadge: Frame,
 	gradeText: TextLabel,
-	rarityTag: TextLabel,
+	rarityTag: SuperheroTheme.RarityBadge,
 	name: TextLabel,
 	roleBadge: Frame,
 	roleText: TextLabel,
@@ -607,7 +608,10 @@ local function buildHatcheryPage(
 	coreBadge.ZIndex = 10
 	coreBadge.Parent = chamberBody
 	SuperheroTheme.corner(coreBadge, 3)
-	SuperheroTheme.stroke(coreBadge, COLORS.EmeraldLight, 1.4)
+	local coreBadgeGrad = Instance.new("UIGradient")
+	coreBadgeGrad.Enabled = false
+	coreBadgeGrad.Parent = coreBadge
+	local coreBadgeStroke = SuperheroTheme.stroke(coreBadge, COLORS.EmeraldLight, 1.4)
 	local coreReadout = SuperheroTheme.text(
 		"Readout",
 		"BIO-INCUBATOR  •  25 PETS",
@@ -697,7 +701,7 @@ local function buildHatcheryPage(
 	pokeButton.Parent = chamberBody
 
 	local previewResetId = 0
-	local function spawnPawPops(color: Color3, count: number)
+	local function spawnPawPops(color: Color3, count: number, secondary: Color3?)
 		for pIdx = 1, count do
 			local paw = Instance.new("ImageLabel")
 			paw.Name = "PawPop"
@@ -706,7 +710,7 @@ local function buildHatcheryPage(
 			paw.Size = UDim2.fromOffset(20, 20)
 			paw.BackgroundTransparency = 1
 			paw.Image = PET_ICONS.PawSpark
-			paw.ImageColor3 = color
+			paw.ImageColor3 = if secondary and pIdx % 2 == 0 then secondary else color
 			paw.ResampleMode = Enum.ResamplerMode.Pixelated
 			paw.ScaleType = Enum.ScaleType.Fit
 			paw.Rotation = math.random(-28, 28)
@@ -723,22 +727,68 @@ local function buildHatcheryPage(
 		end
 	end
 
-	local function previewInPod(imageId: string, labelText: string, accentColor: Color3, shadowed: boolean?)
+	local function previewInPod(
+		imageId: string,
+		labelText: string,
+		accentColor: Color3,
+		shadowed: boolean?,
+		rarity: string?
+	)
 		previewResetId += 1
 		local ticket = previewResetId
 		centerEgg.Image = imageId
 		centerEgg.ImageColor3 = if shadowed then SILHOUETTE_COLOR else COLORS.White
-		centerSunburst.ImageColor3 = accentColor:Lerp(COLORS.White, 0.18)
 		coreReadout.Text = labelText
-		coreReadout.TextColor3 = accentColor:Lerp(COLORS.White, 0.20)
+		if rarity == "Divine" then
+			coreBadge.BackgroundColor3 = COLORS.White
+			coreBadge.BackgroundTransparency = 0.04
+			coreBadgeGrad.Enabled = true
+			coreBadgeGrad.Rotation = 15
+			coreBadgeGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(224, 162, 22)),
+				ColorSequenceKeypoint.new(0.40, Color3.fromRGB(168, 118, 22)),
+				ColorSequenceKeypoint.new(0.60, Color3.fromRGB(26, 116, 232)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 206, 255)),
+			})
+			coreBadgeStroke.Color = Color3.fromRGB(255, 224, 88)
+			coreReadout.TextColor3 = Color3.fromRGB(255, 246, 186)
+			centerSunburst.ImageColor3 = Color3.fromRGB(255, 226, 98)
+			spawnPawPops(Color3.fromRGB(255, 224, 82), 6, Color3.fromRGB(64, 222, 255))
+		elseif rarity == "Secret" then
+			coreBadge.BackgroundColor3 = COLORS.White
+			coreBadge.BackgroundTransparency = 0.04
+			coreBadgeGrad.Enabled = true
+			coreBadgeGrad.Rotation = 15
+			coreBadgeGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 4, 14)),
+				ColorSequenceKeypoint.new(0.44, Color3.fromRGB(22, 8, 42)),
+				ColorSequenceKeypoint.new(0.78, Color3.fromRGB(142, 26, 224)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 56, 255)),
+			})
+			coreBadgeStroke.Color = Color3.fromRGB(212, 84, 255)
+			coreReadout.TextColor3 = Color3.fromRGB(242, 188, 255)
+			centerSunburst.ImageColor3 = Color3.fromRGB(204, 68, 255)
+			spawnPawPops(Color3.fromRGB(212, 68, 255), 6, Color3.fromRGB(68, 16, 128))
+		else
+			coreBadge.BackgroundColor3 = COLORS.Ink
+			coreBadge.BackgroundTransparency = 0.24
+			coreBadgeGrad.Enabled = false
+			coreBadgeStroke.Color = accentColor
+			coreReadout.TextColor3 = accentColor:Lerp(COLORS.White, 0.20)
+			centerSunburst.ImageColor3 = accentColor:Lerp(COLORS.White, 0.18)
+			spawnPawPops(accentColor, 6)
+		end
 		centerEggScale.Scale = 1.22
 		TweenService:Create(centerEggScale, TweenInfo.new(0.26, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		spawnPawPops(accentColor, 6)
 		task.delay(2.6, function()
 			if previewResetId == ticket then
 				centerEgg.Image = SpriteSheets.eggs.plain.image
 				centerEgg.ImageColor3 = COLORS.White
 				centerSunburst.ImageColor3 = COLORS.EmeraldLight:Lerp(COLORS.White, 0.2)
+				coreBadge.BackgroundColor3 = COLORS.Ink
+				coreBadge.BackgroundTransparency = 0.24
+				coreBadgeGrad.Enabled = false
+				coreBadgeStroke.Color = COLORS.EmeraldLight
 				coreReadout.Text = "BIO-INCUBATOR  •  25 PETS"
 				coreReadout.TextColor3 = COLORS.EmeraldLight
 			end
@@ -787,25 +837,61 @@ local function buildHatcheryPage(
 		local eachChance = if #pets > 0 then rarityChance / #pets else 0
 
 		-- Rarity Egg Tier Header Row (click to preview that rarity egg in the incubator!)
+		local isDual = rarity == "Secret" or rarity == "Divine"
+		local tierStrokeColor = if rarity == "Divine"
+			then Color3.fromRGB(255, 224, 88)
+			elseif rarity == "Secret" then Color3.fromRGB(212, 84, 255)
+			else color
+		local tierTextColor = if rarity == "Divine"
+			then Color3.fromRGB(255, 246, 186)
+			elseif rarity == "Secret" then Color3.fromRGB(242, 188, 255)
+			else color
+
 		local tierRow = Instance.new("TextButton")
 		tierRow.Name = `Tier_{rarity}`
 		tierRow.Text = ""
 		tierRow.AutoButtonColor = false
-		tierRow.BackgroundColor3 = COLORS.PlateTop
+		tierRow.BackgroundColor3 = if isDual then COLORS.White else COLORS.PlateTop
 		tierRow.BackgroundTransparency = 0.04
 		tierRow.BorderSizePixel = 0
 		tierRow.ZIndex = 7
 		tierRow.Parent = ratesList
 		SuperheroTheme.corner(tierRow, 3)
-		local tierStroke = SuperheroTheme.stroke(tierRow, color, 1.5)
+		local tierStroke = SuperheroTheme.stroke(tierRow, tierStrokeColor, if isDual then 1.8 else 1.5)
+		if rarity == "Secret" then
+			local tg = Instance.new("UIGradient")
+			tg.Rotation = 12
+			tg.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 5, 18)),
+				ColorSequenceKeypoint.new(0.44, Color3.fromRGB(28, 10, 54)),
+				ColorSequenceKeypoint.new(0.80, Color3.fromRGB(136, 26, 218)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(192, 56, 255)),
+			})
+			tg.Parent = tierRow
+		elseif rarity == "Divine" then
+			local tg = Instance.new("UIGradient")
+			tg.Rotation = 12
+			tg.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(220, 158, 22)),
+				ColorSequenceKeypoint.new(0.36, Color3.fromRGB(146, 100, 20)),
+				ColorSequenceKeypoint.new(0.58, Color3.fromRGB(24, 108, 224)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 206, 255)),
+			})
+			tg.Parent = tierRow
+		end
 		table.insert(rateRows, tierRow)
 
 		local stripe = Instance.new("Frame")
-		stripe.BackgroundColor3 = color
+		stripe.BackgroundColor3 = if isDual then COLORS.White else color
 		stripe.BorderSizePixel = 0
 		stripe.Size = UDim2.new(0, 4, 1, 0)
 		stripe.ZIndex = 8
 		stripe.Parent = tierRow
+		if rarity == "Secret" then
+			SuperheroTheme.gradient(stripe, Color3.fromRGB(224, 72, 255), Color3.fromRGB(8, 4, 14), 90)
+		elseif rarity == "Divine" then
+			SuperheroTheme.gradient(stripe, Color3.fromRGB(255, 228, 86), Color3.fromRGB(48, 208, 255), 90)
+		end
 
 		if eggArt then
 			local eggThumb = SuperheroTheme.icon(
@@ -823,36 +909,48 @@ local function buildHatcheryPage(
 		SuperheroTheme.text(
 			"Rarity",
 			string.upper(rarity),
-			color,
+			tierTextColor,
 			UDim2.fromScale(0.18, 0.14),
 			UDim2.fromScale(0.50, 0.72),
 			tierRow,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 8 }
 		)
 		SuperheroTheme.text(
 			"TierOdds",
 			MenuKit.percent(rarityChance),
-			color:Lerp(COLORS.White, 0.25),
+			if isDual then COLORS.White else color:Lerp(COLORS.White, 0.25),
 			UDim2.fromScale(0.68, 0.14),
 			UDim2.fromScale(0.28, 0.72),
 			tierRow,
-			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
+			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = 8 }
 		)
 
 		tierRow.MouseEnter:Connect(function()
-			tierRow.BackgroundColor3 = color:Lerp(COLORS.PlateTop, 0.72)
-			tierStroke.Thickness = 2
+			if isDual then
+				tierRow.BackgroundTransparency = 0
+				tierStroke.Thickness = 2.4
+			else
+				tierRow.BackgroundColor3 = color:Lerp(COLORS.PlateTop, 0.72)
+				tierStroke.Thickness = 2
+			end
 		end)
 		tierRow.MouseLeave:Connect(function()
-			tierRow.BackgroundColor3 = COLORS.PlateTop
-			tierStroke.Thickness = 1.5
+			if isDual then
+				tierRow.BackgroundTransparency = 0.04
+				tierStroke.Thickness = 1.8
+			else
+				tierRow.BackgroundColor3 = COLORS.PlateTop
+				tierStroke.Thickness = 1.5
+			end
 		end)
 		tierRow.Activated:Connect(function()
 			if eggArt then
 				previewInPod(
 					eggArt.egg.image,
 					`{string.upper(rarity)} EGG  •  {MenuKit.percent(rarityChance)}`,
-					color
+					color,
+					false,
+					rarity
 				)
 			end
 		end)
@@ -861,7 +959,12 @@ local function buildHatcheryPage(
 		for pIdx, petId in pets do
 			local def = PetDefinitions[petId]
 			local art = SpriteSheets.pets[petId]
-			local baseBg = if pIdx % 2 == 0 then COLORS.PlateBottom else COLORS.NavyBottom
+			local baseBg = if rarity == "Secret"
+				then (if pIdx % 2 == 0 then Color3.fromRGB(16, 7, 30) else Color3.fromRGB(10, 5, 20))
+				elseif rarity == "Divine" then (if pIdx % 2 == 0
+					then Color3.fromRGB(18, 34, 68)
+					else Color3.fromRGB(14, 24, 52))
+				else (if pIdx % 2 == 0 then COLORS.PlateBottom else COLORS.NavyBottom)
 
 			local petRow = Instance.new("TextButton")
 			petRow.Name = `Drop_{petId}`
@@ -876,12 +979,17 @@ local function buildHatcheryPage(
 			table.insert(rateRows, petRow)
 
 			local accent = Instance.new("Frame")
-			accent.BackgroundColor3 = color
-			accent.BackgroundTransparency = 0.30
+			accent.BackgroundColor3 = if isDual then COLORS.White else color
+			accent.BackgroundTransparency = if isDual then 0 else 0.30
 			accent.BorderSizePixel = 0
 			accent.Size = UDim2.new(0, 3, 1, 0)
 			accent.ZIndex = 8
 			accent.Parent = petRow
+			if rarity == "Secret" then
+				SuperheroTheme.gradient(accent, Color3.fromRGB(224, 72, 255), Color3.fromRGB(10, 5, 20), 90)
+			elseif rarity == "Divine" then
+				SuperheroTheme.gradient(accent, Color3.fromRGB(255, 224, 78), Color3.fromRGB(54, 212, 255), 90)
+			end
 
 			local iconSlot = Instance.new("Frame")
 			iconSlot.Name = "IconSlot"
@@ -965,7 +1073,8 @@ local function buildHatcheryPage(
 						art.picture.image,
 						`{string.upper(def.name)}  •  {MenuKit.percent(eachChance)}`,
 						color,
-						not entry.owned
+						not entry.owned,
+						rarity
 					)
 				end
 			end)
@@ -1191,7 +1300,8 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 	plate.ZIndex = 7
 	plate.Parent = button
 	SuperheroTheme.corner(plate, 3)
-	SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+	local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+	SuperheroTheme.styleRarityPlate(plateGradient, rarity)
 	SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
 
 	local glow = Instance.new("Frame")
@@ -1209,6 +1319,7 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 	})
 	glowFade.Rotation = 90
 	glowFade.Parent = glow
+	SuperheroTheme.styleRarityGlow(glow, rarity, true)
 
 	if art then
 		local portrait = SuperheroTheme.icon(
@@ -1290,6 +1401,7 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 		rimGradient = rimGradient,
 		rimStroke = rimStroke,
 		equippedBadge = equippedBadge,
+		rarity = rarity,
 		rarityColor = rarityColor,
 	}
 end
@@ -1297,12 +1409,13 @@ end
 local function styleTile(tile: PetTile, equipped: boolean, selected: boolean)
 	tile.equippedBadge.Visible = equipped
 	if selected then
+		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
+		tile.rimGradient.Rotation = 90
 		tile.rimGradient.Color = ColorSequence.new(COLORS.GoldLight, COLORS.Gold)
 		tile.rimStroke.Color = COLORS.GoldLight
 		tile.rimStroke.Thickness = 2.5
 	else
-		tile.rimGradient.Color =
-			ColorSequence.new(tile.rarityColor:Lerp(COLORS.White, 0.3), tile.rarityColor:Lerp(COLORS.Ink, 0.4))
+		SuperheroTheme.styleRarityRim(tile.rimGradient, tile.rarity)
 		tile.rimStroke.Color = COLORS.Ink
 		tile.rimStroke.Thickness = 2
 	end
@@ -1460,20 +1573,16 @@ local function buildDetails(parent: Frame): Details
 		{ strokeThickness = 2, zIndex = 11 }
 	)
 
-	local rarityTag = SuperheroTheme.text(
-		"RarityTag",
-		"RARE",
-		COLORS.White,
-		UDim2.fromScale(0.035, 0.06),
-		UDim2.fromScale(0.32, 0.165),
-		stage,
-		{ strokeThickness = 1.4, zIndex = 10 }
-	)
-	rarityTag.AnchorPoint = Vector2.new(0, 0)
-	rarityTag.BackgroundTransparency = 0
-	rarityTag.BackgroundColor3 = COLORS.Rarity.Rare
-	SuperheroTheme.corner(rarityTag, 3)
-	SuperheroTheme.stroke(rarityTag, COLORS.Ink, 1.6)
+	local rarityTag = SuperheroTheme.rarityBadge({
+		name = "RarityTag",
+		position = UDim2.fromScale(0.035, 0.06),
+		size = UDim2.fromScale(0.32, 0.165),
+		parent = stage,
+		cornerPixels = 3,
+		strokeThickness = 1.6,
+		textStrokeThickness = 1.6,
+		zIndex = 10,
+	})
 
 	-- Pet Name + Role Pill + Quality %
 	local name = SuperheroTheme.text(
@@ -1728,17 +1837,39 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 	local roleColor = ROLE_COLORS[definition.role] or COLORS.OffWhite
 	local art = SpriteSheets.pets[pet.petId]
 	details.picture.Image = if art then art.picture.image else ""
-	details.slashGradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, rarityColor:Lerp(COLORS.Ink, 0.55)),
-		ColorSequenceKeypoint.new(0.5, rarityColor:Lerp(COLORS.Ink, 0.14)),
-		ColorSequenceKeypoint.new(1, rarityColor:Lerp(COLORS.Ink, 0.55)),
-	})
-	details.stageSunburst.ImageColor3 = rarityColor:Lerp(COLORS.White, 0.25)
-	details.stageNest.ImageColor3 = rarityColor:Lerp(COLORS.White, 0.20)
+	if definition.rarity == "Secret" then
+		details.slashGradient.Rotation = 135
+		details.slashGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(6, 3, 12)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(20, 6, 38)),
+			ColorSequenceKeypoint.new(0.80, Color3.fromRGB(132, 24, 214)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 56, 255)),
+		})
+		details.stageSunburst.ImageColor3 = Color3.fromRGB(204, 68, 255)
+		details.stageNest.ImageColor3 = Color3.fromRGB(164, 48, 246)
+	elseif definition.rarity == "Divine" then
+		details.slashGradient.Rotation = 135
+		details.slashGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(224, 162, 22)),
+			ColorSequenceKeypoint.new(0.36, Color3.fromRGB(122, 82, 18)),
+			ColorSequenceKeypoint.new(0.62, Color3.fromRGB(22, 88, 198)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(64, 216, 255)),
+		})
+		details.stageSunburst.ImageColor3 = Color3.fromRGB(255, 224, 92)
+		details.stageNest.ImageColor3 = Color3.fromRGB(76, 218, 255)
+	else
+		details.slashGradient.Rotation = 90
+		details.slashGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, rarityColor:Lerp(COLORS.Ink, 0.55)),
+			ColorSequenceKeypoint.new(0.5, rarityColor:Lerp(COLORS.Ink, 0.14)),
+			ColorSequenceKeypoint.new(1, rarityColor:Lerp(COLORS.Ink, 0.55)),
+		})
+		details.stageSunburst.ImageColor3 = rarityColor:Lerp(COLORS.White, 0.25)
+		details.stageNest.ImageColor3 = rarityColor:Lerp(COLORS.White, 0.20)
+	end
 	details.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
 	details.gradeText.Text = grade
-	details.rarityTag.Text = string.upper(definition.rarity)
-	details.rarityTag.BackgroundColor3 = rarityColor
+	SuperheroTheme.setRarityBadge(details.rarityTag, definition.rarity)
 	details.name.Text = string.upper(definition.name)
 	details.roleText.Text = string.upper(definition.role)
 	details.roleText.TextColor3 = roleColor

@@ -28,8 +28,8 @@ local MenuKit = {
 		Epic = Color3.fromRGB(190, 100, 255),
 		Legendary = Color3.fromRGB(255, 170, 40),
 		Mythic = Color3.fromRGB(255, 70, 110),
-		Secret = Color3.fromRGB(70, 225, 90),
-		Divine = Color3.fromRGB(120, 236, 255),
+		Secret = Color3.fromRGB(168, 48, 255),
+		Divine = Color3.fromRGB(76, 218, 255),
 	} :: { [string]: Color3 },
 	RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 } :: { [string]: number },
 	-- A pet's or a piece of gear's grade letter, D to S (the HUD's pet tile, the Pets menu, the hatch
@@ -82,27 +82,52 @@ function MenuKit.showEmblem(label: ImageLabel, emblemId: string?)
 	label.ResampleMode = Enum.ResamplerMode.Default
 end
 
--- The star a rarity's stars are drawn with: Divine has its own galaxy star.
+-- The star emblem a rarity is drawn with: Secret uses its black/purple void star, Divine uses a
+-- single wide Challenger gold/blue spiral galaxy emblem.
+local DIVINE_GALAXY_ASPECT = 36 / 16
+
 function MenuKit.starImage(rarity: string): string
-	return if rarity == "Divine" then UiIcons.DivineStar else UiIcons.Star
+	if rarity == "Divine" then
+		return UiIcons.DivineStar
+	elseif rarity == "Secret" then
+		return UiIcons.SecretStar
+	end
+	return UiIcons.Star
 end
 
 -- How wide each star in a row of `count` may be, as a share of the row: `widest`, unless that
--- many stars wouldn't fit (Secret's and Divine's 7).
+-- many stars wouldn't fit (Secret's 7).
 function MenuKit.starWidth(count: number, widest: number): number
 	return math.min(widest, 0.9 / math.max(count, 1))
 end
 
+-- Configures one star/emblem ImageLabel for `rarity` (handles Divine's wide single galaxy aspect).
+function MenuKit.configureStar(star: ImageLabel, rarity: string, widest: number)
+	local count = HeroStats.STARS[rarity] or 3
+	star.Image = MenuKit.starImage(rarity)
+	local aspect = star:FindFirstChildOfClass("UIAspectRatioConstraint")
+	if rarity == "Divine" then
+		if aspect then
+			aspect.AspectRatio = DIVINE_GALAXY_ASPECT
+		end
+		star.Size = UDim2.fromScale(0.86, 1.24)
+	else
+		if aspect then
+			aspect.AspectRatio = 1
+		end
+		star.Size = UDim2.fromScale(MenuKit.starWidth(count, widest), 0.95)
+	end
+end
+
 -- Shows a rarity's stars on a row built with HeroStats.MAX_STARS star images: how many show, which
--- star, and a width that fits them (`widest`: the width the row was built with).
+-- star, and a width/aspect that fits them (`widest`: the width the row was built with).
 function MenuKit.showStars(stars: { ImageLabel }, rarity: string, widest: number)
 	local count = HeroStats.STARS[rarity] or 3
-	local width = MenuKit.starWidth(count, widest)
-	local image = MenuKit.starImage(rarity)
 	for index, star in stars do
 		star.Visible = index <= count
-		star.Image = image
-		star.Size = UDim2.fromScale(width, star.Size.Y.Scale)
+		if index <= count then
+			MenuKit.configureStar(star, rarity, widest)
+		end
 	end
 end
 

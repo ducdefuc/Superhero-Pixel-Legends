@@ -106,6 +106,7 @@ type Tile = {
 	rimStroke: UIStroke,
 	count: TextLabel,
 	wornBy: TextLabel,
+	rarity: string,
 	rarityColor: Color3,
 }
 
@@ -255,7 +256,8 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 	plate.ZIndex = 7
 	plate.Parent = button
 	SuperheroTheme.corner(plate, 3)
-	SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+	local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+	SuperheroTheme.styleRarityPlate(plateGradient, entry.rarity)
 	SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
 
 	-- The rarity's light rising from the bottom of the tile.
@@ -274,6 +276,7 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 	})
 	glowFade.Rotation = 90
 	glowFade.Parent = glow
+	SuperheroTheme.styleRarityGlow(glow, entry.rarity, true)
 
 	local picture = BagArt.buildPicture(plate, UDim2.fromScale(0.5, 0.37), UDim2.fromScale(0.68, 0.48), 8)
 	BagArt.showEntry(picture, entry)
@@ -338,6 +341,7 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 		rimStroke = rimStroke,
 		count = count,
 		wornBy = wornBy,
+		rarity = entry.rarity,
 		rarityColor = rarityColor,
 	}
 end
@@ -347,12 +351,13 @@ local function styleTile(tile: Tile, entry: Entry, selected: boolean)
 	tile.count.Text = if piece then "" else `x{MenuKit.withCommas(entry.count)}`
 	tile.wornBy.Text = if piece and piece.hero ~= "" then `ON {BagArt.heroName(piece.hero)}` else ""
 	if selected then
+		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
+		tile.rimGradient.Rotation = 90
 		tile.rimGradient.Color = ColorSequence.new(COLORS.GoldLight, COLORS.Gold)
 		tile.rimStroke.Color = COLORS.GoldLight
 		tile.rimStroke.Thickness = 2.5
 	else
-		tile.rimGradient.Color =
-			ColorSequence.new(tile.rarityColor:Lerp(COLORS.White, 0.3), tile.rarityColor:Lerp(COLORS.Ink, 0.4))
+		SuperheroTheme.styleRarityRim(tile.rimGradient, tile.rarity)
 		tile.rimStroke.Color = COLORS.Ink
 		tile.rimStroke.Thickness = 2
 	end

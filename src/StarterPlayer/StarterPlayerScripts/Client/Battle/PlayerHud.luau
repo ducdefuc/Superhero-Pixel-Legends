@@ -5,8 +5,11 @@
 -- Floating comic pop-ups fire when a cleared wave pays out gems or grants a level up.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
@@ -28,11 +31,13 @@ export type PlayerHud = {
 	levelPanel: SuperheroTheme.Panel,
 	levelLabel: TextLabel,
 	xpMeter: SuperheroTheme.Meter,
+	titleTag: TextLabel,
 	gemsPanel: SuperheroTheme.Panel,
 	gemsLabel: TextLabel,
 	levelPopupX: number,
 	gemsPopupX: number,
 	viewH: number,
+	movingBorder: boolean,
 }
 
 local PlayerHud = {}
@@ -165,17 +170,38 @@ function PlayerHud.create(layer: Frame): PlayerHud
 	local initial = BattleLayout.adaptiveHudLayout(PixelCanvas.hudMetrics(layer))
 	local levelPanel, levelLabel, xpMeter = buildLevelPanel(layer, initial)
 	local gemsPanel, gemsLabel = buildGemsPanel(layer, initial)
+
+	-- Equipped Bond Title pill tucked neatly below the top-left Player Level panel
+	local titleTag = SuperheroTheme.text(
+		"BondTitle",
+		"",
+		COLORS.GoldLight,
+		UDim2.new(0, 0, 1, 2),
+		UDim2.new(1, 0, 0, 16),
+		levelPanel.root,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 6 }
+	)
+	titleTag.Visible = false
+
 	local hud: PlayerHud = {
 		layer = layer,
 		levelPanel = levelPanel,
 		levelLabel = levelLabel,
 		xpMeter = xpMeter,
+		titleTag = titleTag,
 		gemsPanel = gemsPanel,
 		gemsLabel = gemsLabel,
 		levelPopupX = initial.levelPopupX,
 		gemsPopupX = initial.gemsPopupX,
 		viewH = initial.viewH,
+		movingBorder = false,
 	}
+
+	RunService.RenderStepped:Connect(function(dt: number)
+		if hud.movingBorder and levelPanel.root.Visible then
+			levelPanel.rimGradient.Rotation = (levelPanel.rimGradient.Rotation + 90 * dt) % 360
+		end
+	end)
 
 	PixelCanvas.onHudMetricsChanged(
 		layer,
@@ -234,6 +260,48 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 		hud.xpMeter.label.Text = `{SuperheroTheme.withCommas(view.xp)} / {SuperheroTheme.withCommas(xpToNext)} XP`
 	end
 
+	-- Apply equipped Bond Title & Bond Border (static Lv 7 or moving shimmer Lv 10) to the Player Level HUD
+	local titleText = ""
+	if view.equippedTitleHero ~= "" then
+		local tHero = view.heroes[view.equippedTitleHero]
+		if tHero then
+			titleText = BondConfig.unlockedTitle(view.equippedTitleHero, tHero.bondLevel) or ""
+		end
+	end
+	hud.titleTag.Text = titleText
+	hud.titleTag.Visible = titleText ~= ""
+
+	local borderHeroId = view.equippedBorderHero
+	local borderHero = if borderHeroId ~= "" then view.heroes[borderHeroId] else nil
+	local borderDef = if borderHeroId ~= "" then HeroDefinitions[borderHeroId] else nil
+	if borderHero and borderDef and borderHero.bondLevel >= BondConfig.BORDER_LEVEL then
+		local isMoving = borderHero.bondLevel >= BondConfig.MOVING_BORDER_LEVEL
+		hud.movingBorder = isMoving
+		local c = borderDef.color
+		if borderDef.rarity == "Secret" or borderDef.rarity == "Divine" then
+			SuperheroTheme.styleRarityRim(hud.levelPanel.rimGradient, borderDef.rarity)
+		else
+			SuperheroTheme.stopRarityShimmer(hud.levelPanel.rimGradient)
+			hud.levelPanel.rimGradient.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, c:Lerp(COLORS.White, 0.45)),
+				ColorSequenceKeypoint.new(0.5, c),
+				ColorSequenceKeypoint.new(1, c:Lerp(COLORS.GoldLight, 0.35)),
+			})
+			if not isMoving then
+				hud.levelPanel.rimGradient.Rotation = 90
+			end
+		end
+	else
+		hud.movingBorder = false
+		SuperheroTheme.stopRarityShimmer(hud.levelPanel.rimGradient)
+		hud.levelPanel.rimGradient.Rotation = 90
+		hud.levelPanel.rimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.GoldLight),
+			ColorSequenceKeypoint.new(0.5, COLORS.Gold),
+			ColorSequenceKeypoint.new(1, COLORS.GoldDeep),
+		})
+	end
+
 	if rewards == nil then
 		return
 	end
@@ -254,6 +322,16 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 			COLORS.GoldLight,
 			UDim2.new(0, hud.levelPopupX, 0.098, 0),
 			UDim2.fromOffset(math.round(hud.viewH * 0.34), math.round(hud.viewH * 0.052)),
+			LEVEL_UP_TIME
+		)
+	end
+	if rewards.bondLevelsGained and rewards.bondLevelsGained > 0 then
+		popUp(
+			hud,
+			"BOND LEVEL UP!",
+			Color3.fromRGB(255, 134, 192),
+			UDim2.new(0, hud.levelPopupX, 0.145, 0),
+			UDim2.fromOffset(math.round(hud.viewH * 0.36), math.round(hud.viewH * 0.048)),
 			LEVEL_UP_TIME
 		)
 	end

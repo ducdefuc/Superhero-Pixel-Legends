@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
@@ -65,6 +66,9 @@ function Progress.template(): SaveData
 		emblemSkip = {},
 		emblemPity = 0,
 		story = { Normal = {}, Hard = {}, Nightmare = {} },
+		bondingHero = "",
+		equippedTitleHero = "",
+		equippedBorderHero = "",
 	}
 end
 
@@ -76,6 +80,12 @@ function Progress.normalize(data: SaveData)
 		loose.xp = if typeof(loose.xp) == "number" then loose.xp else 0
 		loose.grade = if typeof(loose.grade) == "number" then loose.grade else 0
 		loose.level = if typeof(loose.level) == "number" then math.clamp(loose.level, 1, HeroStats.MAX_LEVEL) else 1
+		loose.bondLevel = if typeof(loose.bondLevel) == "number"
+			then math.clamp(math.floor(loose.bondLevel), 1, BondConfig.MAX_LEVEL)
+			else 1
+		loose.bondXp = if typeof(loose.bondXp) == "number" and loose.bondLevel < BondConfig.MAX_LEVEL
+			then math.max(math.floor(loose.bondXp), 0)
+			else 0
 	end
 	-- The equipped pet has to be one the player owns.
 	local equipped = false
@@ -137,6 +147,35 @@ function Progress.normalize(data: SaveData)
 		cleaned[difficulty] = stars
 	end
 	data.story = cleaned
+
+	-- Bonding: active hero and equipped cosmetics must belong to owned heroes meeting the level req.
+	local looseData = data :: any
+	local bondHero = if typeof(looseData.bondingHero) == "string" then looseData.bondingHero else ""
+	if bondHero ~= "" then
+		local h = data.heroes[bondHero]
+		if h == nil or HeroDefinitions[bondHero] == nil or h.bondLevel >= BondConfig.MAX_LEVEL then
+			bondHero = ""
+		end
+	end
+	data.bondingHero = bondHero
+
+	local titleHero = if typeof(looseData.equippedTitleHero) == "string" then looseData.equippedTitleHero else ""
+	if titleHero ~= "" then
+		local h = data.heroes[titleHero]
+		if h == nil or HeroDefinitions[titleHero] == nil or h.bondLevel < BondConfig.TITLE_LEVEL then
+			titleHero = ""
+		end
+	end
+	data.equippedTitleHero = titleHero
+
+	local borderHero = if typeof(looseData.equippedBorderHero) == "string" then looseData.equippedBorderHero else ""
+	if borderHero ~= "" then
+		local h = data.heroes[borderHero]
+		if h == nil or HeroDefinitions[borderHero] == nil or h.bondLevel < BondConfig.BORDER_LEVEL then
+			borderHero = ""
+		end
+	end
+	data.equippedBorderHero = borderHero
 end
 
 -- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
@@ -148,7 +187,7 @@ end
 function Progress.giveAllHeroes(data: SaveData)
 	for heroId in HeroDefinitions do
 		if data.heroes[heroId] == nil then
-			data.heroes[heroId] = { level = 1, xp = 0, grade = 0 }
+			data.heroes[heroId] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0 }
 		end
 	end
 	data.starterGiven = true
@@ -207,6 +246,8 @@ function Progress.maxEverything(data: SaveData)
 		hero.level = HeroStats.MAX_LEVEL
 		hero.xp = 0
 		hero.grade = SummonConfig.MAX_GRADE
+		hero.bondLevel = BondConfig.MAX_LEVEL
+		hero.bondXp = 0
 	end
 	for _, pet in data.pets do
 		pet.quality = 1
@@ -228,6 +269,77 @@ function Progress.addXp(data: SaveData, xp: number): number
 	return gained
 end
 
+-- Grants Bond XP to `heroId`, auto-awarding any crossed Lv 2..10 milestone rewards. Returns levels gained.
+function Progress.addBondXp(data: SaveData, heroId: string, xp: number): number
+	local hero: HeroSave? = data.heroes[heroId]
+	if hero == nil or HeroDefinitions[heroId] == nil or hero.bondLevel >= BondConfig.MAX_LEVEL or xp <= 0 then
+		return 0
+	end
+	hero.bondXp += xp
+	local gained = 0
+	while hero.bondLevel < BondConfig.MAX_LEVEL do
+		local need = BondConfig.xpToNext(hero.bondLevel)
+		if need <= 0 or hero.bondXp < need then
+			break
+		end
+		hero.bondXp -= need
+		hero.bondLevel += 1
+		gained += 1
+		local reward = BondConfig.milestone(hero.bondLevel)
+		if reward then
+			if reward.gems then
+				data.gems += reward.gems
+			end
+			if reward.emblemTokens then
+				data.emblemTokens += reward.emblemTokens
+			end
+			if reward.eggs then
+				data.eggs += reward.eggs
+			end
+			if reward.largeScrolls then
+				data.scrolls.large += reward.largeScrolls
+			end
+		end
+	end
+	if hero.bondLevel >= BondConfig.MAX_LEVEL then
+		hero.bondXp = 0
+		if data.bondingHero == heroId then
+			data.bondingHero = ""
+		end
+	end
+	return gained
+end
+
+-- Selects `heroId` as the active hero whose Bond grows when it fights on the team.
+function Progress.setBondingHero(data: SaveData, heroId: string): boolean
+	local hero = data.heroes[heroId]
+	if hero == nil or HeroDefinitions[heroId] == nil or hero.bondLevel >= BondConfig.MAX_LEVEL then
+		return false
+	end
+	data.bondingHero = heroId
+	return true
+end
+
+-- Equips or unequips `heroId`'s unlocked Bond Title (Lv 5 / Lv 10).
+function Progress.toggleBondTitle(data: SaveData, heroId: string): boolean
+	local hero = data.heroes[heroId]
+	if hero == nil or HeroDefinitions[heroId] == nil or hero.bondLevel < BondConfig.TITLE_LEVEL then
+		return false
+	end
+	data.equippedTitleHero = if data.equippedTitleHero == heroId then "" else heroId
+	return true
+end
+
+-- Equips or unequips `heroId`'s unlocked Bond Border (Lv 7 static / Lv 10 moving).
+function Progress.toggleBondBorder(data: SaveData, heroId: string): boolean
+	local hero = data.heroes[heroId]
+	if hero == nil or HeroDefinitions[heroId] == nil or hero.bondLevel < BondConfig.BORDER_LEVEL then
+		return false
+	end
+	data.equippedBorderHero = if data.equippedBorderHero == heroId then "" else heroId
+	return true
+end
+
 -- Gives what clearing `wave` is worth, and moves the best wave and the checkpoint on.
 function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	local boss = Waves.isBossWave(wave)
@@ -244,6 +356,9 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		milestoneEggs = milestoneEggs,
 		emblemTokens = 0,
 		levelsGained = 0,
+		bondHero = nil,
+		bondXp = 0,
+		bondLevelsGained = 0,
 	}
 	for _ in Waves.enemiesFor(wave) do
 		if random:NextNumber() < EmblemConfig.TOKEN_CHANCE then
@@ -256,6 +371,16 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	data.scrolls.small += rewards.smallScrolls
 	data.scrolls.medium += rewards.mediumScrolls
 	rewards.levelsGained = Progress.addXp(data, rewards.xp)
+	if data.bondingHero ~= "" and table.find(data.team, data.bondingHero) ~= nil then
+		local bondGain = if boss then BondConfig.BOSS_WAVE_XP else BondConfig.WAVE_XP
+		local heroId = data.bondingHero
+		local heroSave = data.heroes[heroId]
+		if heroSave and heroSave.bondLevel < BondConfig.MAX_LEVEL then
+			rewards.bondHero = heroId
+			rewards.bondXp = bondGain
+			rewards.bondLevelsGained = Progress.addBondXp(data, heroId, bondGain)
+		end
+	end
 	data.bestWave = math.max(data.bestWave, wave)
 	-- The wave a defeat (or coming back later) restarts from.
 	data.checkpoint = Waves.checkpointFor(wave + 1)
@@ -298,29 +423,36 @@ function Progress.levelUpHero(data: SaveData, heroId: string): boolean
 	return true
 end
 
--- Uses one of the player's `kind` scrolls ("small", "medium" or "large") on the hero: its XP goes
--- to the hero, who levels up as far as it reaches (the BAG's USE). Returns whether it was used (not
--- if the player doesn't own the hero, it's at MAX_LEVEL or there's no such scroll).
-function Progress.useScroll(data: SaveData, heroId: string, kind: string): boolean
+-- Uses up to `count` (default 1) of the player's `kind` scrolls ("small", "medium" or "large") on
+-- the hero, stopping as soon as the hero reaches MAX_LEVEL so no scroll is ever wasted. Returns
+-- whether at least one scroll was used.
+function Progress.useScroll(data: SaveData, heroId: string, kind: string, count: number?): boolean
 	local hero: HeroSave? = data.heroes[heroId]
 	local scrolls = data.scrolls :: any
 	local xp = HeroStats.SCROLL_XP[kind]
 	if hero == nil or HeroDefinitions[heroId] == nil or hero.level >= HeroStats.MAX_LEVEL then
 		return false
 	end
-	if xp == nil or (scrolls[kind] or 0) < 1 then
+	local owned = scrolls[kind] or 0
+	if xp == nil or owned < 1 then
 		return false
 	end
-	scrolls[kind] -= 1
-	hero.xp += xp
-	while hero.level < HeroStats.MAX_LEVEL and hero.xp >= HeroStats.xpToNext(hero.level) do
-		hero.xp -= HeroStats.xpToNext(hero.level)
-		hero.level += 1
+	local want = if count ~= nil and count == count then math.clamp(math.floor(count), 1, 100) else 1
+	local limit = math.min(want, owned)
+	local used = 0
+	while used < limit and hero.level < HeroStats.MAX_LEVEL do
+		scrolls[kind] -= 1
+		used += 1
+		hero.xp += xp
+		while hero.level < HeroStats.MAX_LEVEL and hero.xp >= HeroStats.xpToNext(hero.level) do
+			hero.xp -= HeroStats.xpToNext(hero.level)
+			hero.level += 1
+		end
 	end
 	if hero.level >= HeroStats.MAX_LEVEL then
 		hero.xp = 0
 	end
-	return true
+	return used > 0
 end
 
 -- Makes `team` the saved team, if it's a team the player can field: one entry per place, front
@@ -352,7 +484,7 @@ local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, R
 function Progress.bestTeam(data: SaveData): { string }
 	local power: { [string]: number } = {}
 	local ids: { string } = {}
-	local bonuses = EmblemStats.heroBonuses(data.gear, data.emblems)
+	local bonuses = EmblemStats.heroBonuses(data.gear, data.emblems, data.heroes)
 	for heroId, hero in data.heroes do
 		if HeroDefinitions[heroId] then
 			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId])
@@ -404,7 +536,7 @@ function Progress.battleTeam(data: SaveData): { TeamMember }
 				slot = slot,
 				level = hero.level,
 				grade = hero.grade,
-				gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId),
+				gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel),
 			})
 		end
 	end
@@ -449,6 +581,9 @@ function Progress.view(data: SaveData): PlayerView
 			Hard = table.clone(data.story.Hard),
 			Nightmare = table.clone(data.story.Nightmare),
 		},
+		bondingHero = data.bondingHero,
+		equippedTitleHero = data.equippedTitleHero,
+		equippedBorderHero = data.equippedBorderHero,
 	}
 end
 

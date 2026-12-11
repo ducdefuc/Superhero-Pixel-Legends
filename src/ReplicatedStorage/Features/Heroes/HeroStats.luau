@@ -38,8 +38,8 @@ local HeroStats = {
 	SCROLL_ORDER = { "small", "medium", "large" } :: { ScrollKind },
 	-- Hero XP from level n to n + 1: this many times n.
 	XP_PER_LEVEL = 100,
-	-- Stars shown for each rarity. Divine's 7 are its own galaxy star (UiIcons.DivineStar).
-	STARS = { Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Secret = 7, Divine = 7 } :: { [string]: number },
+	-- Stars shown for each rarity: Secret uses 7 black/purple void stars; Divine uses 1 galaxy emblem.
+	STARS = { Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Secret = 7, Divine = 1 } :: { [string]: number },
 	-- The most stars any rarity has: star rows are built with this many.
 	MAX_STARS = 7,
 	-- The most each stat can reach (owner's prototype, 2026-12-10; the speed, crit damage and energy

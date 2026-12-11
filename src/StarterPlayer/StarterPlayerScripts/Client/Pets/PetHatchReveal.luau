@@ -574,27 +574,18 @@ local function buildNurserySlot(
 		{ strokeThickness = 1.9, zIndex = 7 }
 	)
 
-	local rarityPill = Instance.new("Frame")
-	rarityPill.Name = "RarityPill"
-	rarityPill.AnchorPoint = Vector2.new(0.5, 0)
-	rarityPill.Position = UDim2.fromScale(0.5, 0.85)
-	rarityPill.Size = UDim2.fromScale(0.76, 0.13)
-	rarityPill.BackgroundColor3 = COLORS.Ink
-	rarityPill.BackgroundTransparency = 0.16
-	rarityPill.BorderSizePixel = 0
-	rarityPill.ZIndex = 6
-	rarityPill.Parent = slot
-	SuperheroTheme.corner(rarityPill, 3)
-	SuperheroTheme.stroke(rarityPill, color, 1.6)
-	SuperheroTheme.text(
-		"Rarity",
-		string.upper(rarity),
-		color:Lerp(COLORS.White, 0.22),
-		UDim2.fromScale(0.06, 0.10),
-		UDim2.fromScale(0.88, 0.80),
-		rarityPill,
-		{ strokeThickness = 1.4, zIndex = 7 }
-	)
+	local rarityBadge = SuperheroTheme.rarityBadge({
+		name = "RarityPill",
+		position = UDim2.fromScale(0.5, 0.85),
+		size = UDim2.fromScale(0.76, 0.13),
+		parent = slot,
+		cornerPixels = 3,
+		strokeThickness = 1.6,
+		textStrokeThickness = 1.4,
+		zIndex = 6,
+	})
+	rarityBadge.root.AnchorPoint = Vector2.new(0.5, 0)
+	SuperheroTheme.setRarityBadge(rarityBadge, rarity)
 
 	return slot
 end
@@ -1324,10 +1315,14 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 		end
 
 		-- === PHASE 4: COMIC RARITY RIBBON, CASCADING STARS, PAW-SEAL GRADE & BIO-SPEC CARD!! ===
+		local stampColor = if rarity == "Divine"
+			then Color3.fromRGB(255, 240, 148)
+			elseif rarity == "Secret" then Color3.fromRGB(234, 154, 255)
+			else finalColor:Lerp(COLORS.White, 0.20)
 		local stamp = SuperheroTheme.text(
 			"RarityStamp",
 			MenuKit.RARITY_STAMPS[rarity] or string.upper(rarity),
-			finalColor:Lerp(COLORS.White, 0.20),
+			stampColor,
 			UDim2.fromScale(0.5, 0.082),
 			UDim2.fromScale(0.56, if big then 0.100 else 0.080),
 			scene,

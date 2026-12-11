@@ -15,6 +15,9 @@ export type HeroSave = {
 	xp: number,
 	-- +0 to +5.
 	grade: number,
+	-- Hero Bond level (1..BondConfig.MAX_LEVEL) and Bond XP toward the next Bond level.
+	bondLevel: number,
+	bondXp: number,
 }
 
 -- Everything saved for a player. Only plain values (numbers, strings, booleans, tables of them):
@@ -64,11 +67,16 @@ export type SaveData = {
 	emblemTokens: number,
 	-- The rarities ticked under AUTO SKIP: a roll of one of these doesn't replace the hero's emblem.
 	emblemSkip: { string },
-	-- Rolls since the last Divine (EmblemConfig.PITY_ROLLS).
+	-- Rolls since the last Secret emblem (EmblemConfig.PITY_ROLLS).
 	emblemPity: number,
 	-- Story mode: the best stars (1 to 3) on every stage won, by difficulty ("Normal", "Hard",
 	-- "Nightmare") and stage key (StoryDefinitions.key, such as "1-1-3"). See StoryRules.
 	story: { [string]: { [string]: number } },
+	-- Hero Bonding: the hero currently growing Bond XP in battle ("" = none), plus the heroes whose
+	-- unlocked Bond Title (Lv 5/10) and Bond Border (Lv 7/10) are equipped on the player's card.
+	bondingHero: string,
+	equippedTitleHero: string,
+	equippedBorderHero: string,
 }
 
 -- What one cleared wave gave.
@@ -86,6 +94,10 @@ export type WaveRewards = {
 	emblemTokens: number,
 	-- Player levels gained.
 	levelsGained: number,
+	-- Bond XP gained for the active bonded hero if it fought on the team this wave.
+	bondHero: string?,
+	bondXp: number,
+	bondLevelsGained: number,
 }
 
 -- What the client is told: the numbers the HUD and the Heroes menu show.
@@ -115,6 +127,9 @@ export type PlayerView = {
 	emblemPity: number,
 	-- Story mode's best stars, as in the save.
 	story: { [string]: { [string]: number } },
+	bondingHero: string,
+	equippedTitleHero: string,
+	equippedBorderHero: string,
 }
 
 -- A gear piece a story win dropped.

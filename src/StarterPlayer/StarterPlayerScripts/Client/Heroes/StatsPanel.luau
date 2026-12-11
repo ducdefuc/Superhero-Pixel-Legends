@@ -38,8 +38,8 @@ local CELLS: { { key: string, name: string, icon: string } } = {
 	{ key = "hp", name = "HP", icon = UiIcons.Hp },
 	{ key = "attack", name = "ATK", icon = UiIcons.Atk },
 	{ key = "speed", name = "SPEED", icon = UiIcons.Speed },
-	{ key = "critChance", name = "CRIT", icon = UiIcons.Spark },
-	{ key = "critDamage", name = "CRIT DMG", icon = UiIcons.Spark },
+	{ key = "critChance", name = "CRIT", icon = UiIcons.Crit },
+	{ key = "critDamage", name = "CRIT DMG", icon = UiIcons.CritDmg },
 	{ key = "energyGain", name = "ENERGY", icon = UiIcons.Power },
 	{ key = "special", name = "SPECIAL", icon = UiIcons.Spark },
 	{ key = "lifesteal", name = "LIFESTEAL", icon = UiIcons.Hp },
@@ -73,7 +73,7 @@ local HELP: { { text: string, color: Color3 } } = {
 	{ text = "LIFESTEAL: THE SHARE OF THE DAMAGE IT DEALS THAT HEALS IT.", color = COLORS.White },
 	{ text = "DEFENSE: HOW MUCH LESS DAMAGE IT TAKES.", color = COLORS.White },
 	{ text = "DODGE: THE CHANCE AN ENEMY'S ATTACK MISSES IT.", color = COLORS.White },
-	{ text = "GRADE: +1 FOR EACH DUPLICATE SUMMONED, UP TO +5. EACH RAISES HP AND ATK.", color = COLORS.White },
+	{ text = "GRADE: +1 FOR EACH DUPLICATE RECRUITED, UP TO +5. EACH RAISES HP AND ATK.", color = COLORS.White },
 }
 
 type Cell = {
