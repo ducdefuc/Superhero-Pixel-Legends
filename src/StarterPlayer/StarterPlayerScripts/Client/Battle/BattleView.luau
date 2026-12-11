@@ -12,11 +12,16 @@ local TweenService = game:GetService("TweenService")
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
+local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local BattleHud = require(script.Parent.BattleHud)
@@ -39,6 +44,7 @@ local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local AdminPanel = require(script.Parent.Parent.Admin.AdminPanel)
 local QuantumQuake = require(script.Parent.QuantumQuake)
+local StoryMenu = require(script.Parent.Parent.Story.StoryMenu)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
@@ -280,6 +286,18 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	ArrowRain = "THWACK!",
 }
 local BOSS_CUT_IN_TIME = 1.6
+-- Story mode: how long an enemy's call for backup (the Lookout's buff) shows at each enemy's feet,
+-- how long a boss's thrown card (Cowseye's special) takes to fly at normal speed, and how long a
+-- finished stage's banner shows before its result.
+local ENEMY_BUFF_TIME = 0.9
+local ENEMY_CARD_TIME = 0.26
+local RESULT_DELAY = 1.4
+-- Gear an enemy drops pops out once the enemy falls on screen, or after LOOT_WAIT seconds at most;
+-- if the enemy can't be found, mid-field (LOOT_FALLBACK).
+local LOOT_WAIT = 1.5
+local LOOT_FALLBACK = UDim2.fromScale(0.7, 0.55)
+-- A piece a full bag sold says so under it, in the gems' color.
+local LOOT_SOLD_COLOR = SuperheroTheme.COLORS.CyanLight
 -- The boss bar stays a moment after the boss falls, so the empty bar is seen.
 local BOSS_BAR_LINGER = 1.2
 
@@ -333,7 +351,9 @@ end
 -- The New York picture, over a night city made of blocks that shows if the picture doesn't load.
 -- Anchored at the walkway bottom (above the card bar) and scaled edge-to-edge across the full
 -- viewport so phones, windowed PC, and ultrawide screens show zero black side bars.
-local function buildBackground(world: Frame, canvas: Frame)
+-- Returns a function that swaps the picture: a story chapter's map (SpriteSheets.backgrounds), or
+-- New York again for nil.
+local function buildBackground(world: Frame, canvas: Frame): (name: string?) -> ()
 	local layer = PixelCanvas.layer(world, "Background", 1)
 	local walkwayBottomY = 1 - BattleLayout.CARD_BAR_HEIGHT
 	local scene =
@@ -379,18 +399,20 @@ local function buildBackground(world: Frame, canvas: Frame)
 	makeFrame("Ground", GROUND_COLOR, UDim2.fromScale(0, GROUND_TOP), UDim2.fromScale(1, 1 - GROUND_TOP), scene)
 	makeFrame("Curb", CURB_COLOR, UDim2.fromScale(0, GROUND_TOP), UDim2.fromScale(1, 0.012), scene)
 
-	local picture = SpriteSheets.backgrounds.NewYork
-	if picture.image ~= "" then
-		local image = Instance.new("ImageLabel")
-		image.Name = "NewYork"
-		image.Size = UDim2.fromScale(1, 1)
-		image.BackgroundTransparency = 1
+	local image = Instance.new("ImageLabel")
+	image.Name = "Picture"
+	image.Size = UDim2.fromScale(1, 1)
+	image.BackgroundTransparency = 1
+	image.ScaleType = Enum.ScaleType.Crop
+	image.ResampleMode = Enum.ResamplerMode.Pixelated
+	image.ZIndex = 2
+	image.Parent = scene
+	local function setPicture(name: string?)
+		local picture = (if name then SpriteSheets.backgrounds[name] else nil) or SpriteSheets.backgrounds.NewYork
 		image.Image = picture.image
-		image.ScaleType = Enum.ScaleType.Crop
-		image.ResampleMode = Enum.ResamplerMode.Pixelated
-		image.ZIndex = 2
-		image.Parent = scene
+		image.Visible = picture.image ~= ""
 	end
+	setPicture(nil)
 
 	-- Twilight cobblestone continuation beneath the raised scene, so the floating hero cards
 	-- sit over a grounded New York street edge instead of a hard black cutoff.
@@ -437,6 +459,7 @@ local function buildBackground(world: Frame, canvas: Frame)
 		dock.Size = UDim2.fromScale(dockWidth, BattleLayout.CARD_BAR_HEIGHT + 0.015 + extraTop + 0.06)
 		curbLine.Size = UDim2.new(dockWidth, 0, 0, 2)
 	end)
+	return setPicture
 end
 
 -- Loads every battle image up front, so nothing pops in, and says in the output if one doesn't
@@ -510,7 +533,7 @@ function BattleView.start()
 	local _, overlayCanvas = PixelCanvas.createOverlay("BattleOverlay", 2)
 	-- Everything that shakes when an ultimate lands.
 	local world = PixelCanvas.layer(canvas, "World", 1)
-	buildBackground(world, canvas)
+	local setBackground = buildBackground(world, canvas)
 	-- Marks on the ground (Rage Smash's crater), under the fighters.
 	local groundLayer = PixelCanvas.layer(world, "Ground", 2)
 	local fighterLayer = PixelCanvas.layer(world, "Fighters", 3)
@@ -601,7 +624,14 @@ function BattleView.start()
 	local bagMenu: BagMenu.BagMenu? = nil
 	-- Only built for players admin mode allows (the server's "Allowed").
 	local adminPanel: AdminPanel.AdminPanel? = nil
+	local storyMenu: StoryMenu.StoryMenu? = nil
 	local hud: BattleHud.Hud
+	-- The story stage being fought (from the snapshot), nil in Infinite, and whether it has ended
+	-- (StageOver): it then stands still until the player picks what's next on its result.
+	local stage: BattleTypes.StageView? = nil
+	local stageDone = false
+	-- Counts loads, so a result waiting to show (RESULT_DELAY) is dropped if another battle loads.
+	local loadCount = 0
 
 	local function closeAdmin()
 		if adminPanel and AdminPanel.isOpen(adminPanel) then
@@ -611,6 +641,11 @@ function BattleView.start()
 	local function closeBag()
 		if bagMenu and BagMenu.isOpen(bagMenu) then
 			BagMenu.close(bagMenu)
+		end
+	end
+	local function closeStory()
+		if storyMenu and StoryMenu.isOpen(storyMenu) then
+			StoryMenu.close(storyMenu)
 		end
 	end
 
@@ -632,6 +667,7 @@ function BattleView.start()
 		end,
 		onPlay = function()
 			closeAdmin()
+			closeStory()
 			closeBag()
 			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
 				HeroesMenu.close(heroesMenu)
@@ -653,6 +689,7 @@ function BattleView.start()
 		end,
 		onHeroes = function()
 			closeAdmin()
+			closeStory()
 			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
@@ -675,6 +712,7 @@ function BattleView.start()
 		end,
 		onPets = function()
 			closeAdmin()
+			closeStory()
 			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
@@ -697,6 +735,7 @@ function BattleView.start()
 		end,
 		onBag = function()
 			closeAdmin()
+			closeStory()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -720,6 +759,7 @@ function BattleView.start()
 		end,
 		onSummon = function()
 			closeAdmin()
+			closeStory()
 			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
@@ -750,6 +790,7 @@ function BattleView.start()
 				return
 			end
 			closeBag()
+			closeStory()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -776,6 +817,42 @@ function BattleView.start()
 		end,
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
+		end,
+		onStory = function()
+			local menu = storyMenu
+			if menu == nil then
+				return
+			end
+			-- On the stage being fought, if there is one.
+			local current = stage
+			if current then
+				StoryMenu.open(menu, current.key, StoryRules.readDifficulty(current.difficulty))
+			else
+				StoryMenu.open(menu)
+			end
+		end,
+		onInfinite = function()
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("LeaveStage")
+		end,
+	})
+	storyMenu = StoryMenu.create(menuLayer, {
+		-- The server starts the stage (or says why not: StageRefused) and sends its snapshot.
+		onFight = function(key: string, difficulty: StoryConfig.Difficulty)
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("StartStage", key, difficulty)
+		end,
+		-- Closing the map after a stage ended goes back to the Infinite run; closing it mid-stage
+		-- goes back to the stage.
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+			if stage and stageDone then
+				battleRequest:FireServer("LeaveStage")
+			end
+		end,
+		onInfinite = function()
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("LeaveStage")
 		end,
 	})
 	heroesMenu = HeroesMenu.create(hudLayer, menuLayer, {
@@ -945,6 +1022,9 @@ function BattleView.start()
 			if playMenu then
 				PlayMenu.setData(playMenu, view)
 			end
+			if storyMenu then
+				StoryMenu.setData(storyMenu, view)
+			end
 			if heroesMenu then
 				HeroesMenu.setData(heroesMenu, view)
 			end
@@ -1111,9 +1191,37 @@ function BattleView.start()
 			AdminPanel.setTeam(adminPanel, heroes)
 		end
 		BattleHud.showBoss(hud, boss)
+		loadCount += 1
+		stage = snapshot.stage
+		stageDone = false
+		-- A new battle: a stage result still open belongs to the one before it.
+		local menu = storyMenu
+		if menu and StoryMenu.resultOpen(menu) then
+			StoryMenu.hideResult(menu)
+		end
+		local current = snapshot.stage
+		local background: string? = nil
+		local stageHud: BattleHud.StageHud? = nil
+		if current then
+			local _, foundChapter, found = StoryDefinitions.find(current.key)
+			local difficulty = StoryRules.readDifficulty(current.difficulty) or "Normal"
+			background = if foundChapter then StoryDefinitions.background(foundChapter, found) else nil
+			stageHud = {
+				label = StoryDefinitions.label(current.key),
+				difficulty = StoryConfig.RULES[difficulty].name,
+				difficultyColor = StoryMenu.difficultyColor(difficulty),
+				rounds = current.rounds,
+				bossLast = found ~= nil and found.kind == "Boss",
+			}
+		end
+		setBackground(background)
+		BattleHud.setStage(hud, stageHud)
 		BattleHud.setWave(hud, snapshot.wave)
 		if playMenu then
-			PlayMenu.setWave(playMenu, snapshot.wave)
+			PlayMenu.setStage(playMenu, if current then StoryDefinitions.label(current.key) else nil)
+			if current == nil then
+				PlayMenu.setWave(playMenu, snapshot.wave)
+			end
 		end
 	end
 
@@ -1338,6 +1446,44 @@ function BattleView.start()
 			landHit()
 			return
 		end
+		if ultimate and attacker.info.side ~= "Hero" then
+			-- An enemy's special. A slam (Bosspin's stomp, Electric's bolt) comes down at each hero's
+			-- feet; any other (Cowseye's card throw) flies a card at each hero. Either bursts on it.
+			local pieces = FighterView.ultimatePieces(attacker)
+			local burst = FighterView.hitEffect(attacker)
+			local slam = pieces.slam
+			if slam then
+				Effects.impact(
+					effectLayer,
+					slam.image,
+					slam.size,
+					FighterView.feet(target),
+					BOTTOM,
+					ULTIMATE_IMPACT_TIME / speed
+				)
+				landHit()
+				if burst then
+					Effects.impact(
+						effectLayer,
+						burst.image,
+						burst.size,
+						FighterView.center(target),
+						CENTER,
+						IMPACT_TIME / speed
+					)
+				end
+				return
+			end
+			local card = pieces.card or FighterView.effect(attacker)
+			local from, to = FighterView.front(attacker), FighterView.center(target)
+			fire(target, from, to, ENEMY_CARD_TIME / speed, card, attacker.color, math.random() * 0.12, function()
+				landHit()
+				if burst then
+					Effects.impact(effectLayer, burst.image, burst.size, to, CENTER, IMPACT_TIME / speed)
+				end
+			end)
+			return
+		end
 		if ultimate then
 			local leap = pendingLeap
 			if leap and leap.hero == attacker then
@@ -1453,6 +1599,42 @@ function BattleView.start()
 		end
 	end
 
+	-- A story stage's round starts: its number, the stage's name on the first, and the boss's
+	-- cut-in on a boss stage's last.
+	local function onRoundStart(current: BattleTypes.StageView, round: number)
+		local _, _, found = StoryDefinitions.find(current.key)
+		if found == nil then
+			return
+		end
+		local last = round >= current.rounds
+		local enemies = found.rounds[round]
+		if last and found.kind == "Boss" and enemies and enemies[1] then
+			local bossId = enemies[1]
+			local boss = EnemyDefinitions[bossId]
+			local art = SpriteSheets.enemies[bossId]
+			CutIn.play(cutInLayer, {
+				title = boss.name,
+				subtitle = `STAGE {StoryDefinitions.label(current.key)} BOSS`,
+				color = boss.color,
+				duration = BOSS_CUT_IN_TIME,
+				picture = if art then art.card.image else nil,
+				pictureSize = if art then art.card.size else nil,
+				fromRight = true,
+			})
+		elseif round == 1 then
+			Effects.banner(effectLayer, "ROUND 1", GOLD, `{StoryDefinitions.label(current.key)}  {found.name}`)
+		elseif last then
+			Effects.banner(
+				effectLayer,
+				"FINAL ROUND",
+				GOLD,
+				if found.kind == "Elite" then "THE ELITE IS HERE!" else nil
+			)
+		else
+			Effects.banner(effectLayer, `ROUND {round}`, GOLD)
+		end
+	end
+
 	local function onWaveStart(wave: number)
 		-- Enemies that fell last wave are gone for good.
 		for id, view in fighters do
@@ -1461,6 +1643,11 @@ function BattleView.start()
 			end
 		end
 		BattleHud.setWave(hud, wave)
+		local current = stage
+		if current then
+			onRoundStart(current, wave)
+			return
+		end
 		if playMenu then
 			PlayMenu.setWave(playMenu, wave)
 		end
@@ -1482,6 +1669,11 @@ function BattleView.start()
 	end
 
 	local function onWaveCleared(wave: number)
+		local current = stage
+		if current then
+			Effects.banner(effectLayer, "ROUND CLEARED", HEAL_COLOR, `ROUND {wave + 1}/{current.rounds} NEXT`)
+			return
+		end
 		if Waves.isBossWave(wave) then
 			Effects.banner(effectLayer, "BOSS DEFEATED!", GOLD, `CHECKPOINT: WAVE {wave + 1}`)
 		else
@@ -1507,11 +1699,37 @@ function BattleView.start()
 		})
 	end
 
+	-- An enemy's special (EnemyDefinitions). A call for backup (the Lookout's) shows its buff at every
+	-- standing enemy's feet; any other flashes and shakes the screen, with the enemy's fan of cards
+	-- (Cowseye's) if its sheet has one. Its hits come as their own Hit events (onHit), which show
+	-- its card or slam.
+	local function onEnemySpecial(view: FighterView)
+		FighterView.ultimatePose(view, ULTIMATE_POSE_TIME)
+		local pieces = FighterView.ultimatePieces(view)
+		local buff = pieces.buff
+		if buff then
+			for _, ally in fighters do
+				if ally.info.side == "Enemy" and ally.alive then
+					Effects.impact(effectLayer, buff.image, buff.size, FighterView.feet(ally), BOTTOM, ENEMY_BUFF_TIME)
+				end
+			end
+			return
+		end
+		Effects.flash(effectLayer, Color3.new(1, 1, 1), FLASH_TIME)
+		shake()
+		local fan = pieces.fan
+		if fan then
+			Effects.impact(effectLayer, fan.image, fan.size, FighterView.front(view), CENTER, ULTIMATE_IMPACT_TIME)
+		end
+	end
+
 	local function onUltimate(id: number)
 		local hero = fighters[id]
-		if hero == nil or hero.info.side ~= "Hero" then
-			Effects.flash(effectLayer, Color3.new(1, 1, 1), FLASH_TIME)
-			shake()
+		if hero == nil then
+			return
+		end
+		if hero.info.side ~= "Hero" then
+			onEnemySpecial(hero)
 			return
 		end
 		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
@@ -2626,13 +2844,72 @@ function BattleView.start()
 				leap.waveOver = true
 			end
 			onWaveCleared(event.wave)
+		elseif event.kind == "StageOver" then
+			local leap = pendingLeap
+			if leap then
+				leap.waveOver = true
+			end
+			stageDone = true
+			if event.won then
+				Effects.banner(effectLayer, "STAGE CLEAR!", GOLD)
+			else
+				Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "YOUR TEAM FELL")
+			end
 		elseif event.kind == "Defeat" then
 			Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, `BACK TO WAVE {event.restartWave}`)
 		elseif event.kind == "Reset" then
 			load(event.snapshot)
 		elseif event.kind == "TeamChanged" then
-			Effects.banner(effectLayer, "TEAM UPDATED", GOLD, "RESTARTING THE WAVE")
+			Effects.banner(
+				effectLayer,
+				"TEAM UPDATED",
+				GOLD,
+				if stage then "RESTARTING THE STAGE" else "RESTARTING THE WAVE"
+			)
 		end
+	end
+
+	-- The middle of the HUD's BAG tile in the effect layer's scale, where dropped gear jumps to; nil
+	-- if it isn't on screen.
+	local function bagSpot(): UDim2?
+		local tile = hud.bagTile.root
+		local origin, size = effectLayer.AbsolutePosition, effectLayer.AbsoluteSize
+		if not tile.Visible or size.X <= 0 or size.Y <= 0 then
+			return nil
+		end
+		local center = tile.AbsolutePosition + tile.AbsoluteSize / 2
+		return UDim2.fromScale((center.X - origin.X) / size.X, (center.Y - origin.Y) / size.Y)
+	end
+
+	-- Gear an enemy dropped as it fell in a story stage (BattleService's "GearDrop"): it pops out of
+	-- the enemy once the enemy falls on screen (its last hit may still be on the way), or after
+	-- LOOT_WAIT, then jumps into the BAG tile, which bumps (owner, 2026-12-11). `soldGems` is what a
+	-- full bag sold it for (0 if it went in the bag): a sold piece says so and fades where it is.
+	local function showLoot(id: number, gearId: string, soldGems: number)
+		local definition = GearDefinitions[gearId]
+		if definition == nil then
+			return
+		end
+		local color = SuperheroTheme.COLORS.Rarity[definition.rarity] or GOLD
+		local view = fighters[id]
+		task.spawn(function()
+			local waited = 0
+			while view and view.alive and waited < LOOT_WAIT do
+				waited += task.wait()
+			end
+			local position = if view then FighterView.center(view) else LOOT_FALLBACK
+			local sold = soldGems > 0
+			Effects.loot(effectLayer, position, {
+				icon = SpriteSheets.gear[gearId],
+				color = color,
+				note = if sold then `SOLD +{soldGems}` else nil,
+				noteColor = LOOT_SOLD_COLOR,
+				target = if sold then nil else bagSpot,
+				onArrive = function()
+					BattleHud.bumpBag(hud)
+				end,
+			})
+		end)
 	end
 
 	battleEvents.OnClientEvent:Connect(function(kind: string, payload: any, extra: any, extra2: any, extra3: any)
@@ -2644,6 +2921,12 @@ function BattleView.start()
 			BattleHud.setAuto(hud, auto)
 			BattleHud.setPaused(hud, paused)
 			load(payload :: Snapshot)
+			-- A story stage starts with a snapshot rather than a WaveStart, so its first round's
+			-- banner shows here (also after a restart or a rejoin, on the round it's on).
+			local current = stage
+			if current then
+				onRoundStart(current, (payload :: Snapshot).wave)
+			end
 		elseif kind == "Events" then
 			for _, event in payload :: { BattleEvent } do
 				handle(event)
@@ -2659,6 +2942,21 @@ function BattleView.start()
 		elseif kind == "Paused" and typeof(payload) == "boolean" then
 			paused = payload
 			BattleHud.setPaused(hud, paused)
+		elseif kind == "StageResult" and typeof(payload) == "table" then
+			-- After the stage's banner (StageOver).
+			local result = payload :: PlayerDataTypes.StoryResult
+			local loaded = loadCount
+			task.delay(RESULT_DELAY, function()
+				if loaded == loadCount and storyMenu then
+					StoryMenu.showResult(storyMenu, result)
+				end
+			end)
+		elseif kind == "GearDrop" and typeof(payload) == "number" and typeof(extra) == "string" then
+			showLoot(payload, extra, if typeof(extra2) == "number" then extra2 else 0)
+		elseif kind == "StageRefused" and typeof(payload) == "string" then
+			if storyMenu then
+				StoryMenu.refused(storyMenu, payload)
+			end
 		end
 	end)
 

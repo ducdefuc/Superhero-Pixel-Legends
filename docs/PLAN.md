@@ -121,6 +121,8 @@ only changes which enemies come, when the fight ends and what it rewards.
 - **Hard mode:** proposal: each chapter gets a Hard version with stronger enemies and better rewards,
   unlocked by clearing its Normal version. It could come after the first release if time is short.
 - **Saved:** cleared stages, stars per stage, the chapters unlocked.
+- **Built:** all of Act 1, its nine chapters playable, with three difficulties (owner, 2026-12-11):
+  see "Story mode: Chapter 1" and "Story mode: chapters 2 to 9" under the build order.
 
 ### DPS dummy (first release)
 
@@ -626,7 +628,7 @@ Each step ends with something you can play in Studio.
 | 4 | Heroes menu: collection, team picker, level up with scrolls, grades, team power | You can change and level your team | Done, tested in Studio 2026-12-08 (swapping in a hero from outside the team tested with step 5) |
 | 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Done, tested in Studio 2026-12-09 |
 | 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), Steel Mutant, then Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (2026-12-09): every Tank is in; then all 17 Fighters, then the 8 Supports (2026-12-09) |
-| 7 | Content: Story mode (the first chapters with their stages, villains and bosses), the DPS dummy, a Play menu, 12+ heroes, enemy sets, balance pass | A new player can play for an hour without running out of things to do, and can clear the first story chapters | Not started |
+| 7 | Content: Story mode (the first chapters with their stages, villains and bosses), the DPS dummy, a Play menu, 12+ heroes, enemy sets, balance pass | A new player can play for an hour without running out of things to do, and can clear the first story chapters | Started: Story mode's Act 1, all nine chapters (2026-12-11) |
 | 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
 | 9 | First release: the birthday version | The player can join the private game and play | Not started |
 
@@ -751,8 +753,9 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   shoots from its place, at any distance. Enemies join the fight once they've reached their place:
   only then do they attack, can heroes hit them and can ultimates reach them. Rage Smash measures
   "the front" by the enemies' places, so a dashing enemy doesn't shift it. Numbers are in
-  `BattleConfig` (`ENEMY_LINE_FRONT_X`, `ENEMY_LINE_BACK_X`, `ENEMY_HOME_SPACING`,
-  `DASH_SPEED_MULTIPLIER`, `STRIKE_PAUSE`); `HERO_MAX_X` and `ON_SCREEN_X` are gone.
+  `BattleConfig` (`ENEMY_HOME_X`, `DASH_SPEED_MULTIPLIER`, `STRIKE_PAUSE`); `HERO_MAX_X` and
+  `ON_SCREEN_X` are gone. (Both teams' places changed on 2026-12-11: see "The battle line from
+  the owner's prototype".)
 - **Tested:** the battle without graphics: over 90 seconds of waves (walk-ins included), no
   fighter is out of its line 55% of the time, one or two are 37% of the time, and never more than
   four; every fighter waiting in its line stands exactly in its place. 10 runs with AUTO all get
@@ -2298,7 +2301,8 @@ three times finer than the earlier batches' first cuts.
   1.05 → 1.5 hero heights (the widest heroes are 1.41), and the big fliers come out 0.7 to 0.85
   tall under it. All 25 pets' battle sheets were cut again and uploaded. Their skill pieces didn't
   change: they're sized in hero heights.
-- **The spot** (`PetView`): x = 6 in the front row, the next spot after the heroes' 38, 30, 22 and
+- **The spot** (`PetView`; moved to 17.5, then to the front at 43.5 on 2026-12-11, see "The battle line from the owner's
+  prototype"): x = 6 in the front row, the next spot after the heroes' 38, 30, 22 and
   14 (front and back rows in turn), drawn with the front row, so in front of the back hero. A pet
   too wide for it moves right until its left edge is 0.5 from the screen's. On a 16:9 screen the
   left rail ends above a pet's head, so it doesn't cover it. The cut's `pets-lineup.png` shows the
@@ -2913,6 +2917,297 @@ panel.
   - A save with no team yet (a new player before the free recruits) stops the battle when admin mode
     turns off, and the screen keeps its last frame.
 
+### Story mode: Chapter 1 (2026-12-11)
+
+The owner's plan: Act 1, STREET LEGENDS, has nine chapters (1 STREET JUSTICE, 2 CRIMINAL EMPIRE,
+3 WAR FOR HIRE, 4 HYDRA RISING, 5 HYDRA SUPREMACY, 6 HEAVY HITTERS, 7 HIGH VOLTAGE, 8 MECHANICAL
+MADNESS, 9 OSCORP NIGHTMARES). Each chapter's stages follow the owner's sketch, read as a path left
+to right: chapters 1 to 3 goons, goons, boss; 4 to 6 goons, goons, elite, goons, boss; 7 and 8
+goons, elite, goons, elite, goons, boss; 9 goons, elite, goons, boss, elite, elite, boss (43
+stages). Every stage has 3 rounds:
+
+- a goon stage has 3 to 5 goons a round, fewer early on;
+- an elite stage has 3 to 5 goons in rounds 1 and 2, then 2 goons and the elite;
+- a boss stage has 3 to 5 goons in rounds 1 and 2, then the boss alone.
+
+The whole act has three difficulties, Normal, Hard and Nightmare: the same stages, tougher, with more
+loot and better drops. Chapter 1 came first (owner: get one chapter right first); chapters 2 to 9
+followed once the owner added their art ("Story mode: chapters 2 to 9"). A chapter that isn't
+playable shows on the map, locked, as COMING SOON.
+
+- **Where:** `src/ReplicatedStorage/Features/Story/`. StoryDefinitions has the acts, chapters,
+  stages, rounds and map spots. StoryConfig has every number. StoryRules works out unlocking, stars,
+  pay and gear, and `problems()` checks every stage against the owner's rules (it finds none).
+  `src/ServerScriptService/Server/Story/StoryProgress.luau` pays a finished stage into the save
+  (`story`: best stars by difficulty and stage key, such as `"1-1-3"`).
+- **Chapter 1:**
+  - The background is Hell's Kitchen (`src/assets/Story_Mode/Act_1/Chapter_1/chapter1_map.png`).
+  - The goons: Street Punk (may bleed you), Bruiser (armor break every 3rd hit), and Lookout
+    (ranged; 1 s after taking his spot, then every 8 s, gives every enemy Might).
+  - The boss is Cowseye, drawn from `chapter1_boss.png` (the owner's new name for
+    `chapter1_elite.webp`; the cut is the same). He bleeds with every 3rd attack, and
+    4 s in, then every 9 s, throws cards at every hero (1.2 times a hit, and Bleed).
+  - An enemy's special can come early (`first` in EnemyDefinitions; the rest wait their
+    `cooldown`). An enemy's timer only runs once it has walked in, which takes about 3 s. On
+    Normal a Lookout lives a second or two after that and Cowseye about 6 s, so with only the
+    cooldown neither ever used his special.
+  - The stages: 1-1 KITCHEN MARKET (level 1), 1-2 WEST 47TH (level 3), 1-3 DEAD-EYE DEAL (level 5,
+    the boss).
+- **The fight:**
+  - A stage is fought in the player's battle in place of Infinite (BattleSim with a StagePlan), and
+    Infinite's wave rewards stop meanwhile.
+  - Between rounds there's the usual wave break: the heroes heal 30%, and fallen heroes come back.
+  - Clearing round 3 wins. If every hero falls, the stage is lost; there's no checkpoint.
+  - Origins count. Leaving goes back to Infinite at its checkpoint.
+- **Stars:** 1 for the win, 1 if no hero fell, and 1 for winning within the time limit (45 s for
+  goons, 55 for an elite, 60 for a boss, in battle seconds). A stage keeps its best.
+- **Unlocking:**
+  - A stage needs the one before it won. A chapter's first stage on Normal needs the chapter before
+    it cleared.
+  - Hard opens chapter by chapter once its Normal boss is beaten, and Nightmare once its Hard boss
+    is.
+- **Pay:**
+  - Every win pays gems (15 for goons, 25 elite, 40 boss), XP (20 plus 10 a level) and 2 small
+    scrolls; a boss also pays 1 medium scroll. All of it is doubled on Hard and tripled on Nightmare.
+  - The first win of a stage adds 50, 80 or 150 gems (times the same).
+  - The first 3 stars on a stage give an egg, and so does the first boss win on each difficulty.
+  - Emblem tokens drop from the enemies, as in Infinite.
+  - Gear drops from the enemies as they fall, any of the chapter's nine pieces on any of its stages
+    (the pieces whose `act` is the chapter), and goes straight to the bag. Changed on 2026-12-11:
+    see "Story mode: gear drops from the enemies" below for the chances. (At first a win dropped a
+    piece 10, 20 or 30% of the time, and goon and elite stages only Rare and Epic ones.)
+- **Levels:** a stage's level goes up by 20 on Hard and 40 on Nightmare. Enemies grow like waves do:
+  HP times 1.08 and attack times 1.05 a level.
+- **Screens:**
+  - The PLAY menu's story banner shows the next stage and the stars so far. PLAY STORY opens the
+    STORY menu, laid out like the owner's first reference:
+    - the chapters down the left;
+    - the chapter's map, with its path, nodes, ELITE and BOSS tags, NEXT, locks and stars;
+    - NORMAL, HARD and NIGHTMARE;
+    - the stage: your power against the recommended power, the enemies, the pay, the first-clear
+      bonus, the gear chance and pieces, the star rules, the best stars and FIGHT.
+  - In the battle, the wave panel shows STAGE 1-3, ROUND n/3 and the difficulty. Each round has a
+    banner, and the boss has his cut-in.
+  - The result panel shows the stars as they're earned, which of the three were met, what it gave,
+    and NEXT, REPLAY, MAP and INFINITE.
+- **Balance (headless fights):**
+  - A fresh team (4 Rare heroes at level 1, power 985) gets 3 stars on every Chapter 1 stage on
+    Normal (15 to 25 s) and on Hard (24 to 47 s), and loses on Nightmare.
+  - The boss stage is won up to about enemy level 30 at power 985, 40 at 1,870, 50 at 2,855 and 55
+    at 3,840.
+  - The recommended power is fitted to that: 240 at level 1, times 1.056 a level.
+- **Tested in Studio (2026-12-11):**
+  - `problems()` finds nothing, and the headless fights above.
+  - Played on screen with the main place's test team (power 1,189):
+    - PLAY menu banner, then the STORY menu, then FIGHT 1-1, NEXT to 1-2 and NEXT to 1-3:
+      3 stars each on Normal (15, 18 and 23 s).
+    - The result panels paid as above: the first-clear gems, an egg for the first 3 stars,
+      2 eggs and a medium scroll for the boss, emblem tokens and LEVEL UP. NEXT was hidden
+      after the boss.
+    - The map turned gold with 9/9 stars, and Hard opened while Nightmare stayed locked. Hard
+      1-1 was won in 25 s.
+    - INFINITE went back to New York at the checkpoint.
+    - Round banners, ROUND CLEARED, Cowseye's cut-in, BOSS ROUND! and his HP bar all showed.
+    - No errors in the console.
+  - Fixed while testing:
+    - The ROUND 1 banner never showed, because a stage starts with a snapshot.
+    - The Lookout and Cowseye fell before their specials; with `first` both now use them.
+    - A stage result stayed open over a new fight started some other way.
+  - After the fix, headless fights on Normal: the Lookout calls once or twice a stage and
+    Cowseye throws once, with the same times and stars. Hard 1-3 now takes about 58 s for a
+    level-1 team against the 60 s star, and one in three runs lost a hero.
+- **Claude's proposals (the owner decides):**
+  - The stage names and levels, the goons' names, the enemies and their stats.
+  - 4 and then 5 goons in the first two rounds of elite and boss stages.
+  - Cowseye drawn from `chapter1_elite.webp`.
+  - The difficulties' +20 and +40 levels and their pay (times 2 and times 3), and every reward and
+    drop rate. XP grows with the stage's level, so Hard 1-1 pays 460 XP against Normal's 30:
+    maybe too much.
+  - Origins counting in story mode, and fallen heroes coming back between rounds.
+  - Hard and Nightmare opening chapter by chapter.
+- **Villains for chapters 2 to 9:** in the game now ("Story mode: chapters 2 to 9").
+
+### Story mode: chapters 2 to 9 (2026-12-11)
+
+The owner added the art for the rest of Act 1: in `src/assets/Story_Mode/Act_1/Chapter_2` to
+`Chapter_9`, each chapter's map, goons, elites, bosses and item sheet (the item sheets moved there
+from `src/assets/Items`). All nine chapters can be played now, 43 stages.
+
+- **The chapters** (goons: the tank, the damage dealer, the support; levels on Normal):
+
+  | Chapter | Map | Goons | Stages |
+  |---|---|---|---|
+  | 2 CRIMINAL EMPIRE | Midtown | Bodyguard, Mob Gunman, Mob Doctor | PLAZA STEPS (6), VELVET ROPE (7), THE PENTHOUSE (9, boss Bosspin) |
+  | 3 WAR FOR HIRE | Docks | Riot Trooper, Grenadier, Field Medic | CONTAINER YARD (10), PIER 9 (11), CROSSFIRE (13, boss Cross Skeleton) |
+  | 4 HYDRA RISING | Hydra base | Hydra Heavy, Hydra Trooper, Hydra Officer | OUTER GATE (14), BARRACKS (15), TRAINING HALL (16, elite Jobmaster), ARMORY (17), COLD STORAGE (19, boss Cold Soldier) |
+  | 5 HYDRA SUPREMACY | Hydra lab | Hydra Brute, Hydra Gunner, Hydra Scientist | CLEAN ROOM (20), SERUM VATS (21), TEST SUBJECT (22, elite Super Soldier), CONTAINMENT (23), CUBE CHAMBER (25, boss Red Skeleton) |
+  | 6 HEAVY HITTERS | Foundry | Steel Brute, Baton Thug, Engineer | LOADING DOCK (26), SMELTER (27), SHOCKWAVE (28, elite Zapper), PRESS LINE (29), STAMPEDE (31, boss Rino) |
+  | 7 HIGH VOLTAGE | Power station | Volt Heavy, Volt Trooper, Shock Drone | SUBSTATION (32), HIGH WIRE (33, elite Condor), TRANSFORMER ROW (34), SANDSTORM (35, elite Gravelman), COOLING TOWERS (36), OVERLOAD (38, boss Electric) |
+  | 8 MECHANICAL MADNESS | Robotics lab | War Mech, Servo Bot, Repair Bot | ASSEMBLY LINE (39), STING OPERATION (40, elite Stinger), SERVO BAY (41), SMOKE AND MIRRORS (42, elite Enigma), REACTOR HALL (43), EIGHT ARMS (45, boss Dr. Squid) |
+  | 9 OSCORP NIGHTMARES | Chinatown, then Oscorp's lab | Demon Brute, Demon Blade, Demon Adept; in the lab Oscorp Mutant, Oscorp Trooper, Oscorp Scientist | DRAGON GATE (46), INNER DEMONS (47, elite Mister Positive), LANTERN STREET (48), BLACK TIDE (50, boss Symbiote), SPECIMEN WING (51, elite Gecko), GLIDER HANGAR (52, elite Hob), PUMPKIN NIGHT (54, boss Green Imp) |
+
+- **Levels:** one more a stage, two more before a boss, on from chapter 1's 5. Act 1 ends at 54
+  (74 on Hard, 94 on Nightmare).
+- **Rounds:** the owner's rules, as in chapter 1 (`problems()` finds nothing). A chapter's goon
+  stages grow from 3, 4 and 5 goons to tougher mixes with two tanks or two supports. The elite's
+  round is the elite, the damage dealer and the support; a ranged elite (Enigma, Hob) stands behind
+  a tank and the damage dealer instead.
+- **Specials:** every elite and boss has one (EnemyDefinitions says what each does), and each
+  chapter's support buffs its crew (Regen, a Shield, Haste and Guard, Might and Regen ...); the
+  Shock Drone blinds instead. The battle shows them with the sheets' pieces: a buff at every
+  enemy's feet, a card that flies at each hero, a fan in front of the enemy, and the new `slam`,
+  which comes down at each hero's feet (`tools/sprites/README.md`, "Enemies").
+- **Maps:** each chapter's map is its battle background and its map in the story menu. Chapter 9's
+  last three stages are in Oscorp's lab (a stage's own `background`); choosing one switches the map.
+- **Gear:** each chapter drops the nine pieces of its own item sheet (since 2026-12-11 from the
+  enemies as they fall, all nine on every stage: see the next section).
+- **Sprites:** 46 enemies and 9 maps cut, 242 images uploaded. Cold Soldier, Red Skeleton and Green
+  Imp are playable heroes too, so as bosses their ids are `ColdSoldierBoss`, `RedSkeletonBoss` and
+  `GreenImpBoss` (an enemy with a hero's id would overwrite the hero's images).
+- **Balance (headless fights on Normal, at each stage's recommended power, with three teams: four
+  Rare fighters; two Rare fighters with a support and a ranged hero; an Epic tank, fighter, support
+  and ranged hero):**
+  - At first the late elites and bosses were too strong (9-5 and 9-7 were lost): their stats grew
+    chapter by chapter on top of the level growth. Now the bosses are about as strong as Cowseye (the
+    Symbiote a little more), the elites like chapters 4 to 7's, the goons like chapter 1's by role,
+    the supports with two buffs a little weaker, and Green Imp's volley only Burns.
+  - Now all three teams win every stage. Goon stages give 3 stars through chapter 8, and 2 or 3 after
+    that. Elite stages give 2 or 3 stars through chapter 8, and 1 or 2 in chapter 9. Boss stages
+    give 3 stars through chapter 7, then 1 or 2: they take 75 to 115 s, and one or two heroes may
+    fall.
+  - The recommended power grows slower than the enemies past about level 40: even chapter 1's own
+    boss stage, moved to level 54, takes 66 to 88 s at it. And on Hard and Nightmare from chapter 5
+    on, the recommended power is more than four level-100 Rare or Epic heroes without gear have.
+- **Tested in Studio (2026-12-11):**
+  - `problems()` finds nothing; 43 stages; all 261 new images load.
+  - The STORY menu lists the nine chapters (129 stars). Chapter 9's map shows its ELITE and BOSS
+    tags, and choosing 9-7 switches to Oscorp's lab with its enemies.
+  - Played 1-1 to 2-3 at 3x on auto, 3 stars each: NEXT after chapter 1's boss goes on to 2-1, on
+    the Midtown map. Bosspin's HP bar shows, and his stomp lands at each hero's feet.
+  - No script errors (the old asset 203785492 warning is still there).
+- **Claude's proposals (the owner decides):**
+  - Every name that isn't on the sheets: the stage names, the goons' names, and Gecko for the
+    lizard elite.
+  - Which villain is an elite and which a boss, and where. (Chapter 9's two bosses were the other
+    way round at first; the owner swapped them, see the next section.)
+  - The levels, every stat and special, and the round mixes.
+  - Whether the recommended power should grow faster, and whether Hard and Nightmare in the later
+    chapters are meant as endgame.
+
+### Story mode: gear drops from the enemies, and chapter 9's bosses swapped (2026-12-11)
+
+- **The owner**, with a screenshot of 1-3's details (5 pieces of gear shown) and a recording of
+  their prototype: "So for all items that are within a chapter, those are possible drops. Right now
+  there seems to be only 5." Also: "on act 9 the green_imp and symbiote_vigilante should be swapped
+  around", and "look at the video snippets on how items are getting dropped". A sentence that
+  starts "Also make items" was cut off: asked the owner what it meant.
+- **Why only 5:** the stage details had room for 5 pictures, and goon and elite stages only dropped
+  their chapter's Rare and Epic pieces. On Normal a Mythic couldn't drop at all (weight 0).
+- **What the prototype shows:** when an enemy falls, a piece of gear pops out of it in a square
+  framed in its rarity's color, with a puff of dust, and hangs above it; the STAGE CLEAR panel lists
+  what dropped. Its Commons are sold on the spot ("AUTO SOLD"); our gear has no Commons, so nothing
+  is sold here.
+- **Built:**
+  - Any of the chapter's nine pieces can drop on any of its stages (`StoryRules.chapterGear`).
+  - Each enemy that falls may drop one (`StoryRules.dropChances`, `StoryProgress.rollDrop`), by
+    the owner's table from their prototype (sent the same day, replacing Claude's first numbers):
+
+    | | Boss | Elite | Goon |
+    |---|---|---|---|
+    | Normal | Mythic 0.1%, Legendary 5%, Epic 5% | Legendary 5%, Epic 5% | Epic 5%, Rare 30% |
+    | Hard | Mythic 0.2%, Legendary 15%, Epic 10% | Mythic 0.05%, Legendary 10%, Epic 10% | Legendary 1%, Epic 10%, Rare 25% |
+    | Nightmare | Mythic 0.3%, Legendary 25%, Epic 15% | Mythic 0.2%, Legendary 15%, Epic 15% | Mythic 0.01%, Legendary 3%, Epic 15% |
+
+    - The prototype's table says Common where this says Rare: its lowest rarity is Common and ours
+      (on the item sheets) is Rare (Claude's reading).
+    - One roll an enemy, so at most one piece: on Normal a boss drops something 10.1% of the time.
+      A piece of that rarity from the chapter, or of the best rarity below it the chapter has.
+    - The prototype's "every win also drops fragments and ore" isn't in: we have neither.
+  - The piece goes to the bag the moment it drops (`PlayerDataService.storyDrop`), so it's kept
+    even if the stage is lost or left. A full bag sells it on the spot for what the bag's SELL would
+    give (10, 20, 40 or 100 gems by rarity), logged as a sale (`Armory.sellDrop`), as the
+    prototype's AUTO SOLD does (the owner chose it over losing the piece, 2026-12-11).
+  - The battle shows it: the server sends "GearDrop" (the enemy, the piece, the gems it was sold
+    for, 0 if kept); once the enemy falls on screen the piece pops up out of it in a small square
+    framed in its rarity's color, with a puff of dust, hangs a moment, then jumps in an arc into the
+    HUD's BAG tile, whose icon bumps (`Effects.loot`, `BattleHud.bumpBag`). The owner asked for
+    smaller icons that jump into the bag (2026-12-11): the square went from 9% to 5.5% of the
+    screen's height. A sold one doesn't go to the bag: it says "SOLD +10" under it in the gems'
+    color and fades where it is.
+  - The result panel lists the stage's drops in a row of their own under what the win paid, win or
+    lose, the rarest first (eight at most, then "+N MORE"); a loss with drops says the gear is kept.
+    The panel is a little taller for the row. Pieces a full bag sold are in the note ("BAG FULL:
+    3 PIECES SOLD FOR +30 GEMS"), not the row.
+  - The stage details show all nine pieces in two rows, the rarest first, and the chances in two
+    lines: the stage's boss or elite, then its goons, each rarity's letter and chance in its color
+    ("BOSS: M 0.1% L 5% E 5%", "GOONS: E 5% R 30%").
+  - Chapter 9: the Symbiote is now the first boss (9-4 BLACK TIDE, level 50, in Chinatown) and
+    Green Imp the last (9-7 PUMPKIN NIGHT, level 54, in Oscorp's lab, after Hob's GLIDER HANGAR).
+    Their stats didn't change.
+- **Tested in Studio:**
+  - `problems()` finds nothing; every chapter's pool has 9 pieces. A million rolls for each
+    difficulty and boss, elite and goon on 9-4 match the owner's table (Normal boss: Mythic 0.098%,
+    Legendary 5.02%, Epic 5.05%), and every piece of the rolled rarities drops.
+  - Headless fights at the recommended power, three teams, four seeds each: 9-4 (Symbiote) won in
+    76 to 107 s, 0 or 1 hero falling; 9-7 (Green Imp) won in 76 to 115 s, 0 to 2 falling. About the
+    same as before the swap, the last boss still the hardest.
+  - On screen: 1-1's details show its nine pieces and "GOONS: E 5% R 30%"; 9-4 shows BLACK TIDE
+    with the Symbiote and 9-7 PUMPKIN NIGHT with Green Imp on the lab map. Nightmare's longest
+    lines fit. Playing 1-1 at the owner's rates, goons dropped 4 and 7 pieces in two runs (4.2 on
+    average), each popping out of its goon; the result panel listed all 7 in their row.
+  - The full bag: replayed 1-1 at 3x from the test save's 81 pieces until the bag held 100. In that
+    run 2 pieces went in, the next ones popped out with "SOLD +10", the gems went up, and the
+    result said "BAG FULL: 3 PIECES SOLD FOR +30 GEMS". No script errors.
+  - The jump: followed a goon's drop on screen: it popped up to 37 px, hung half a second, arced up
+    and across and landed on the BAG tile, whose icon bumped (scale 1.3). A sold one (sent by hand)
+    stayed put with "SOLD +10" and faded. No script errors.
+  - Not seen on screen: a loss with drops, and "+N MORE".
+- **To watch:** at these rates a chapter 1 stage on Normal drops about 4 pieces, so the bag (100)
+  fills in about 25 stages; from then on drops are sold until the player makes room.
+- **Claude's proposals (the owner decides):** reading Common as Rare, one roll an enemy, keeping
+  drops on a loss, and the eight-piece limit on the result panel.
+
+### The battle line from the owner's prototype (2026-12-11)
+
+- **The owner:**
+  - First: the enemy positions "should be exactly like our heroes but basically mirrored".
+  - Then, with a recording of their prototype: "everything is like fixed, pay attention to the
+    spacing as well. thats how i want it".
+- **The prototype** (measured from a still of its recording, on our 0 to 100 line):
+  - Each team is a tight group in fixed places, and the middle between the teams is empty.
+  - The heroes and pet stand at 17.4, 23.6, 30.1, 36.7 and 43.8, about 6.5 apart, taking turns on
+    the lower and upper rows.
+  - Five enemies stand at 69.9, 75.6, 80.8, 86.1 and 91.4, about 5.5 apart, the front one on the
+    upper row.
+  - Melee fighters still run in to hit and come back. The heights of the rows match ours.
+- **Before:**
+  - The heroes stood at 38, 30, 22 and 14 (8 apart), with the pet behind at 6.
+  - The enemies stood at 62, 70, 78 and 86, the first on the lower row; a fifth went to 90.
+- **Now:**
+  - **Pet to the front** (the owner's, later on 2026-12-11): the back looked empty with no pet, so
+    the pet moved in front of the heroes, and the owner then sent a still of the prototype as the
+    look they want. The places and rows below match it exactly. (In between, the teams were moved
+    10 left and 4.5 right from circles on a screenshot; the still replaced that.)
+  - **Heroes** (`BattleConfig.HERO_HOME_X`): places 1 to 4 at 37, 30.5, 24 and 17.5. Places 1 and
+    3 on the upper row, 2 and 4 on the lower one (`FighterView`'s `rowOf`), so the line takes
+    turns from the pet. Each spot's row is the same as before; place 1 (FRONT RIGHT) moved from the
+    lower row to the upper one.
+  - **The pet** (`PetView`'s `PET_X`, and `tools/sprites/build.py`'s line-up): at 43.5, in
+    front of the heroes (6.5 ahead of place 1), on the lower row, as in the prototype. The owner
+    first kept it behind the heroes, then moved it to the front because the back looked empty with
+    no pet (2026-12-11).
+  - **Enemies** (`BattleConfig.ENEMY_HOME_X`): the nth of a wave takes the nth place, at 70, 75.5,
+    81, 86 and 91.5. The first is on the upper row, then they take turns (`FighterView`'s `rowOf`).
+  - **Bigger waves:** Infinite has 6 from wave 16 and 8 from wave 26. They keep 70 and 91.5 and
+    spread out evenly between them. That's Claude's proposal: the prototype's recording shows five.
+- **Checked:**
+  - Every wave size from 1 to 8 worked out with the game's rules matches the prototype's places to
+    within half a unit.
+  - Lint is clean.
+  - On screen, not yet: the owner's playtest was still running.
+- **Not changed:** enemies still walk in from off the right edge (about 3 s). The prototype's run
+  in within about half a second.
+
 ## After the first release
 
 The three boss modes come first: the owner wants them right after the first release. Their order
@@ -2938,9 +3233,9 @@ Decide these before the step that needs them:
 |---|---|
 | The next heroes (art, names, roles, ultimates). (The heroes' rarities are answered: the owner's sheet, 2026-12-10, in "Rarities".) | Step 7 |
 | Henchmen art: Thug, Drone and Brute are still blocks | Step 6 |
-| Story mode: how many chapters in the first release, their places, villains and bosses, how many stages each, the star rules, and whether Hard mode is in | Step 7 |
+| Story mode: the shape is answered (Act 1, nine chapters, the owner's stage layouts and round rules, Normal, Hard and Nightmare: "Story mode: Chapter 1"). Chapters 2 to 9 are in (Claude's proposals for their names, stats and levels are in "Story mode: chapters 2 to 9"). Still open: whether Hard should be harder for a new team (a fresh team clears Chapter 1 on Hard with 3 stars; +30 and +60 levels would make Hard need some levelling), and whether the recommended power should grow faster past level 40 | Before the release |
 | Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time). The rarity sheet gives 22 villain sheets a rarity (see "Rarities"): are some of them meant to be summonable heroes? | Step 7 |
-| Gear: the slots and stats are answered (see "Gear: the item system"); still open: each piece's passive and the Mythic abilities (Codex), and how story mode drops gear | Story mode |
+| Gear: the slots and stats are answered (see "Gear: the item system"), and story stages drop it (proposal in "Story mode: Chapter 1"); still open: each piece's passive and the Mythic abilities (Codex) | The release passives go in |
 | Parties: only players in the same server, or also friends in other servers of the private game? | Boss raids |
 | World boss: its HP for a small group of players, how long it stays, how soon the next comes, rewards | World boss |
 | Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |

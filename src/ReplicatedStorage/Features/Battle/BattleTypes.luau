@@ -71,15 +71,37 @@ export type PetView = {
 -- A pet's team effects that last a while, each on its own timer, apart from the heroes' ultimates.
 export type PetEffect = "DamageTaken" | "Dodge" | "Haste"
 
+-- A story stage a battle is fought on (BattleService builds it from StoryDefinitions): its key and
+-- difficulty, the enemies of each round (front first), and how many times their base HP and attack
+-- they have at the stage's level (StoryRules.statScale).
+export type StagePlan = {
+	key: string,
+	difficulty: string,
+	rounds: { { string } },
+	hpScale: number,
+	attackScale: number,
+}
+
+-- The story stage in a Snapshot: which stage on which difficulty, and how many rounds it has (the
+-- snapshot's wave is the round).
+export type StageView = {
+	key: string,
+	difficulty: string,
+	rounds: number,
+}
+
 -- The whole battle at one moment: sent when the screen opens and after a defeat restarts the run.
 -- Fallen heroes are included with hp 0, so a later revive has something to show.
 export type Snapshot = {
+	-- The wave, or in a story stage the round.
 	wave: number,
 	fighters: { FighterInfo },
 	-- Whether origins count in this battle (they don't in Infinite).
 	origins: boolean,
 	-- The equipped pet, if there is one.
 	pet: PetView?,
+	-- The story stage, in story mode (nil in Infinite).
+	stage: StageView?,
 }
 
 -- What happened during one tick of the battle.
@@ -117,6 +139,10 @@ export type Snapshot = {
 -- PetTimer: the seconds left until the pet's skill is ready, and whether it's counting down (it
 -- stops while no enemy is on the screen and while an ultimate plays). Sent when the whole seconds
 -- change or it stops or starts, so the screen counts down in between by itself.
+-- StageOver: a story stage ended, won (its last round cleared) or lost (every hero down), after
+-- `seconds` of battle (wave breaks and ultimate cut-ins don't count) with `falls` heroes fallen. In
+-- a story stage, WaveStart and WaveCleared are its rounds, and the last round's clear is StageOver
+-- instead; there's no Defeat.
 -- Move: the fighter's new place on the battle line. A dash (and the way back from one) also says
 -- which opponent it's aimed at (toward) and how far along it is (closeness: 0 at the fighter's own
 -- place, 1 where it strikes), so the client can move it over to the opponent's row.
@@ -158,5 +184,6 @@ export type BattleEvent =
 	| { kind: "Defeat", wave: number, restartWave: number }
 	| { kind: "Reset", snapshot: Snapshot }
 	| { kind: "TeamChanged", wave: number }
+	| { kind: "StageOver", won: boolean, seconds: number, falls: number }
 
 return {}

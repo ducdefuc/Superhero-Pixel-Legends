@@ -19,6 +19,8 @@ local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
@@ -62,6 +64,7 @@ function Progress.template(): SaveData
 		emblemTokens = 0,
 		emblemSkip = {},
 		emblemPity = 0,
+		story = { Normal = {}, Hard = {}, Nightmare = {} },
 	}
 end
 
@@ -118,6 +121,22 @@ function Progress.normalize(data: SaveData)
 	data.emblemSkip = skip
 	data.emblemTokens = math.max(math.floor(data.emblemTokens), 0)
 	data.emblemPity = math.clamp(math.floor(data.emblemPity), 0, EmblemConfig.PITY_ROLLS)
+	-- Story stars: a table for every difficulty, and only stages that are in the game, with 1 to 3.
+	local story = (if typeof(data.story) == "table" then data.story else {}) :: { [string]: any }
+	local cleaned: { [string]: { [string]: number } } = {}
+	for _, difficulty in StoryConfig.DIFFICULTIES do
+		local stars: { [string]: number } = {}
+		local saved = story[difficulty]
+		if typeof(saved) == "table" then
+			for key, value in saved do
+				if typeof(key) == "string" and typeof(value) == "number" and StoryDefinitions.find(key) then
+					stars[key] = math.clamp(math.floor(value), 1, 3)
+				end
+			end
+		end
+		cleaned[difficulty] = stars
+	end
+	data.story = cleaned
 end
 
 -- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
@@ -425,6 +444,11 @@ function Progress.view(data: SaveData): PlayerView
 		emblemTokens = data.emblemTokens,
 		emblemSkip = table.clone(data.emblemSkip),
 		emblemPity = data.emblemPity,
+		story = {
+			Normal = table.clone(data.story.Normal),
+			Hard = table.clone(data.story.Hard),
+			Nightmare = table.clone(data.story.Nightmare),
+		},
 	}
 end
 

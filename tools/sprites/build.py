@@ -713,18 +713,18 @@ def write_scene(background: np.ndarray, heroes: list[np.ndarray], grid: dict, ou
     print(f"scene: {out / 'scene.png'}")
 
 
-# Where the pet and the back hero stand along the battle line (0 to 100 across the screen), and the
+# Where the pet and the front hero stand along the battle line (0 to 100 across the screen), and the
 # rows' feet as a share of the canvas's height, with the background drawn a sixth higher (see
-# BattleConfig and BattleLayout). The pet takes the formation's fifth spot, in the front row behind
-# the back hero; one too wide for it moves right until its left edge is PET_MARGIN from the screen's
-# (PetView does the same). Fliers hover this many hero heights over their shadow.
-PET_X, PET_MARGIN, BACK_HERO_X = 6, 0.5, 14
+# BattleConfig and BattleLayout). The pet stands in front of the heroes, on the lower row, ahead of
+# the front hero on the upper one (PetView does the same). Fliers hover this many hero heights over
+# their shadow.
+PET_X, FRONT_HERO_X = 43.5, 37
 FRONT_ROW_FEET, BACK_ROW_FEET = 0.97, 0.86
 FLIER_HOVER = 0.12
 
 
 def write_pet_lineup(background: np.ndarray, hero: np.ndarray, pets: list[tuple[str, np.ndarray, bool]], grid: dict, out: Path) -> None:
-    """Each pet at its place in the battle, in the formation's fifth spot with the back hero behind
+    """Each pet at its place in the battle, in front of the formation with the front hero behind
     it, at the size a 1080p screen shows them: for checking the pets' sizes. pets-lineup.png, five
     to a row."""
     canvas = grid["canvasHeight"]
@@ -732,28 +732,31 @@ def write_pet_lineup(background: np.ndarray, hero: np.ndarray, pets: list[tuple[
     # On the background, which is drawn a sixth higher.
     front = round((FRONT_ROW_FEET - 1 / 6) * canvas + canvas / 6)
     back = round((BACK_ROW_FEET - 1 / 6) * canvas + canvas / 6)
-    hero_x = round(BACK_HERO_X / 100 * scene.width)
+    hero_x = round(FRONT_HERO_X / 100 * scene.width)
+    pet_x = round(PET_X / 100 * scene.width)
     above = round(grid["heroHeight"] * 1.6)
-    cell_w, cell_h = hero_x + hero.shape[1] // 2 + 30, above + (front - back) + 12
+    # Each cell runs from just left of the hero to just right of the widest pet.
+    widest = max(frame.shape[1] for _, frame, _ in pets)
+    left = hero_x - hero.shape[1] // 2 - 30
+    cell_w, cell_h = pet_x + widest // 2 + 30 - left, above + (front - back) + 12
     columns = 5
     rows = math.ceil(len(pets) / columns)
     lineup = Image.new("RGBA", (cell_w * columns, cell_h * rows), (40, 40, 48, 255))
     hover = round(FLIER_HOVER * grid["heroHeight"])
     for index, (pet_id, frame, flies) in enumerate(pets):
-        cell = scene.crop((0, back - above, cell_w, back - above + cell_h))
+        cell = scene.crop((left, back - above, left + cell_w, back - above + cell_h))
         hero_ground, ground = above, above + (front - back)
-        # The back hero first: the pet's row is drawn over his.
-        cell.alpha_composite(Image.fromarray(hero), (hero_x - feet_x(hero), hero_ground - hero.shape[0]))
+        # The front hero first: the pet's row is drawn over his.
+        cell.alpha_composite(Image.fromarray(hero), (hero_x - left - feet_x(hero), hero_ground - hero.shape[0]))
         draw = ImageDraw.Draw(cell)
-        pet_x = round(max(PET_X / 100 * scene.width, frame.shape[1] / 2 + PET_MARGIN / 100 * scene.width))
+        at = pet_x - left
         lift = 0
         if flies:
             half = frame.shape[1] * 0.3
-            draw.ellipse((pet_x - half, ground - 5, pet_x + half, ground + 3), fill=(0, 0, 0, 110))
+            draw.ellipse((at - half, ground - 5, at + half, ground + 3), fill=(0, 0, 0, 110))
             lift = hover
         # Every frame stands on its feet (pack_sheet), as in the game.
-        left = pet_x - feet_x(frame)
-        cell.alpha_composite(Image.fromarray(frame), (left, ground - lift - frame.shape[0]))
+        cell.alpha_composite(Image.fromarray(frame), (at - feet_x(frame), ground - lift - frame.shape[0]))
         draw = ImageDraw.Draw(cell)
         draw.text((4, 3), f"{pet_id} {frame.shape[1]}x{frame.shape[0]}", fill=(255, 255, 0, 255), stroke_width=2, stroke_fill=(0, 0, 0, 255))
         lineup.alpha_composite(cell, ((index % columns) * cell_w, (index // columns) * cell_h))

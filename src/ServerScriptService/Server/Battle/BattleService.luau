@@ -9,6 +9,16 @@
 -- wave being fought. So does equipping another pet (PetService calls refresh).
 -- Admin mode (AdminService) swaps the save, which starts the battle over (restartFromSave), and
 -- uses the battle tools here (admin).
+--
+-- Story mode: the client asks for a stage ("StartStage", key, difficulty). If the player has it
+-- open (StoryRules.unlocked), their battle becomes that stage (BattleSim with a StagePlan), in place
+-- of their Infinite run, whose rewards stop meanwhile. When the stage ends, its result
+-- (PlayerDataService.stageOver: stars, rewards) goes to the client as "StageResult", and the battle
+-- waits for the next stage or for "LeaveStage", which starts their Infinite run again from its
+-- checkpoint (as coming back to the game does). Each enemy that falls in a stage may drop gear
+-- (PlayerDataService.storyDrop): it goes to the bag at once (a full bag sells it), and the client is
+-- told ("GearDrop", the enemy's id, the gear id and the gems it was sold for, 0 if it went in the
+-- bag) so it pops out of the enemy.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,11 +26,17 @@ local RunService = game:GetService("RunService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
+local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
+local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local BattleSim = require(script.Parent.BattleSim)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
+
+type StagePlan = BattleTypes.StagePlan
 
 -- When the server falls behind, a battle catches up at most this many ticks in one frame and
 -- skips the rest, instead of piling up work.
@@ -34,6 +50,15 @@ type Running = {
 	owed: number,
 	-- Whether the player paused the battle from the HUD.
 	paused: boolean,
+	-- The story stage being fought, nil in Infinite, with the gear its enemies have dropped so far
+	-- (already in the bag), and the pieces a full bag sold and their gems.
+	story: {
+		key: string,
+		difficulty: StoryConfig.Difficulty,
+		drops: { PlayerDataTypes.StoryDrop },
+		sold: number,
+		soldGems: number,
+	}?,
 }
 
 local BattleService = {}
@@ -66,6 +91,35 @@ local function readTeam(value: unknown): { string }?
 	return team
 end
 
+-- A new battle for the player from their save: their Infinite run from its checkpoint, or a story
+-- stage. Nil if they have no team yet.
+local function newRun(player: Player, save: PlayerDataTypes.SaveData, story: StagePlan?): Running?
+	local team = Progress.battleTeam(save)
+	if #team == 0 then
+		return nil
+	end
+	-- Origins don't count in Infinite (owner, 2026-12-10); in story mode they do (proposal).
+	local countOrigins = story ~= nil
+	local battle = BattleSim.new(team, Random.new(), save.checkpoint, countOrigins, Progress.battlePet(save), story)
+	battle.auto = save.settings.auto
+	battle.unkillable = unkillable[player] == true
+	return {
+		battle = battle,
+		speed = if table.find(BattleConfig.SPEEDS, save.settings.speed) then save.settings.speed else 1,
+		owed = 0,
+		paused = false,
+		story = if story
+			then {
+				key = story.key,
+				difficulty = StoryRules.readDifficulty(story.difficulty) or "Normal",
+				drops = {},
+				sold = 0,
+				soldGems = 0,
+			}
+			else nil,
+	}
+end
+
 -- The player's battle, started from their save the first time. Waits for the save to load; nil if
 -- it can't be loaded.
 local function getOrStart(player: Player): Running?
@@ -77,24 +131,129 @@ local function getOrStart(player: Player): Running?
 	if existing then
 		return existing
 	end
-	local team = Progress.battleTeam(save)
-	if #team == 0 then
-		-- A new player, before their free recruits: their screen says Ready again after them.
-		return nil
-	end
-	-- This is Infinite, where origins don't count (owner, 2026-12-10).
-	local countOrigins = false
-	local battle = BattleSim.new(team, Random.new(), save.checkpoint, countOrigins, Progress.battlePet(save))
-	battle.auto = save.settings.auto
-	battle.unkillable = unkillable[player] == true
-	local run: Running = {
-		battle = battle,
-		speed = if table.find(BattleConfig.SPEEDS, save.settings.speed) then save.settings.speed else 1,
-		owed = 0,
-		paused = false,
-	}
+	-- A new player, before their free recruits, has no team: their screen says Ready again after them.
+	local run = newRun(player, save, nil)
 	running[player] = run
 	return run
+end
+
+-- Sends the player's screen their whole battle as it is now.
+local function sendSnapshot(player: Player, run: Running)
+	local remote = eventsRemote
+	if remote then
+		remote:FireClient(player, "Snapshot", BattleSim.snapshot(run.battle), run.speed, run.battle.auto, run.paused)
+	end
+end
+
+-- The story stage's plan for a battle: its rounds, at its level on the difficulty.
+local function stagePlan(key: string, difficulty: StoryConfig.Difficulty): StagePlan?
+	local _, _, stage = StoryDefinitions.find(key)
+	if stage == nil then
+		return nil
+	end
+	local hpScale, attackScale = StoryRules.statScale(StoryDefinitions.level(stage, difficulty))
+	return { key = key, difficulty = difficulty, rounds = stage.rounds, hpScale = hpScale, attackScale = attackScale }
+end
+
+-- Starts the story stage `key` on `difficulty` for the player, in place of whatever they're
+-- fighting, if they have it open. Returns whether it did, and why not.
+function BattleService.startStage(player: Player, key: unknown, difficulty: unknown): (boolean, string)
+	local save = PlayerDataService.get(player)
+	if save == nil then
+		return false, "YOUR SAVE ISN'T LOADED YET"
+	end
+	local level = StoryRules.readDifficulty(difficulty)
+	if typeof(key) ~= "string" or level == nil then
+		return false, "NO SUCH STAGE"
+	end
+	if not StoryRules.unlocked(save.story, level, key) then
+		return false, "THAT STAGE IS LOCKED"
+	end
+	local plan = stagePlan(key, level)
+	if plan == nil then
+		return false, "NO SUCH STAGE"
+	end
+	local before = running[player]
+	local run = newRun(player, save, plan)
+	if run == nil then
+		return false, "RECRUIT YOUR TEAM FIRST"
+	end
+	if before then
+		-- The speed button carries over.
+		run.speed = before.speed
+	end
+	running[player] = run
+	sendSnapshot(player, run)
+	return true, ""
+end
+
+-- The player leaves story mode: their Infinite run starts again from its checkpoint.
+function BattleService.leaveStage(player: Player)
+	local run = running[player]
+	if run == nil or run.story == nil then
+		return
+	end
+	local save = PlayerDataService.get(player)
+	if save == nil then
+		return
+	end
+	local infinite = newRun(player, save, nil)
+	running[player] = infinite
+	if infinite then
+		infinite.speed = run.speed
+		sendSnapshot(player, infinite)
+	end
+end
+
+-- A story stage ended: its result goes to the save and to the player's screen.
+local function stageOver(player: Player, run: Running, won: boolean, seconds: number, falls: number)
+	local story = run.story
+	local remote = eventsRemote
+	if story == nil or remote == nil then
+		return
+	end
+	local result = PlayerDataService.stageOver(
+		player,
+		story.key,
+		story.difficulty,
+		won,
+		falls,
+		seconds,
+		story.drops,
+		story.sold,
+		story.soldGems
+	)
+	if result then
+		remote:FireClient(player, "StageResult", result)
+	end
+end
+
+-- An enemy (fighter `id`) fell in the story stage the player is fighting: it may drop gear, which
+-- the client shows popping out of it.
+local function enemyFell(player: Player, run: Running, id: number)
+	local story = run.story
+	local remote = eventsRemote
+	if story == nil or remote == nil then
+		return
+	end
+	for _, fighter in run.battle.fighters do
+		if fighter.id == id then
+			if fighter.side ~= "Enemy" then
+				return
+			end
+			local drop, soldGems = PlayerDataService.storyDrop(player, story.key, story.difficulty, fighter.defId)
+			if drop then
+				if soldGems > 0 then
+					story.sold += 1
+					story.soldGems += soldGems
+				else
+					table.insert(story.drops, drop)
+				end
+				remote:FireClient(player, "GearDrop", id, drop.gearId, soldGems)
+			end
+			return
+		end
+	end
 end
 
 -- The player's team or equipped pet may have changed in their save: their battle takes them, which
@@ -136,17 +295,15 @@ function BattleService.restartFromSave(player: Player)
 		return
 	end
 	local run = running[player]
+	if run and run.story then
+		-- A story stage stops: the new save's Infinite run starts.
+		running[player] = nil
+		run = nil
+	end
 	if run == nil then
 		local started = getOrStart(player)
 		if started then
-			remote:FireClient(
-				player,
-				"Snapshot",
-				BattleSim.snapshot(started.battle),
-				started.speed,
-				started.battle.auto,
-				started.paused
-			)
+			sendSnapshot(player, started)
 		end
 		return
 	end
@@ -182,6 +339,9 @@ function BattleService.admin(player: Player, command: string, value: any, target
 		return false, "NO BATTLE RUNNING"
 	end
 	local battle = run.battle
+	if (command == "Wave" or command == "Boss") and run.story then
+		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
+	end
 	if command == "Wave" or command == "Boss" then
 		local wave = if typeof(value) == "number" then value else battle.wave
 		if command == "Boss" then
@@ -263,21 +423,23 @@ function BattleService.start()
 		makeStudioHook()
 	end
 
-	battleRequest.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+	battleRequest.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
 		if action == "Ready" then
 			-- Also covers a client that reopens its screen: it gets the battle as it is now.
 			local run = getOrStart(player)
 			if run == nil then
 				return
 			end
-			battleEvents:FireClient(
-				player,
-				"Snapshot",
-				BattleSim.snapshot(run.battle),
-				run.speed,
-				run.battle.auto,
-				run.paused
-			)
+			sendSnapshot(player, run)
+			return
+		elseif action == "StartStage" then
+			local started, reason = BattleService.startStage(player, value, extra)
+			if not started then
+				battleEvents:FireClient(player, "StageRefused", reason)
+			end
+			return
+		elseif action == "LeaveStage" then
+			BattleService.leaveStage(player)
 			return
 		end
 		local run = running[player]
@@ -341,10 +503,15 @@ function BattleService.start()
 			if #events > 0 then
 				battleEvents:FireClient(player, "Events", events)
 			end
-			-- Rewards after the events, so the screen shows the wave cleared first.
+			-- Rewards after the events, so the screen shows the wave cleared first. A story stage's
+			-- rounds pay nothing; the stage pays when it's won. Its enemies drop gear as they fall.
 			for _, event in events do
-				if event.kind == "WaveCleared" then
+				if event.kind == "WaveCleared" and run.story == nil then
 					PlayerDataService.waveCleared(player, event.wave)
+				elseif event.kind == "Death" and run.story then
+					enemyFell(player, run, event.id)
+				elseif event.kind == "StageOver" then
+					stageOver(player, run, event.won, event.seconds, event.falls)
 				end
 			end
 		end

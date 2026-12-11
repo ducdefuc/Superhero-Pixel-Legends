@@ -43,6 +43,9 @@ local CARD_Y = 0.850
 local CARD_READY_Y = 0.845
 
 local READY_PULSE_HZ = 2.2
+-- A piece of gear landing in the bag makes the BAG tile's icon this much bigger for a moment.
+local BAG_BUMP = 1.3
+local BAG_BUMP_TIME = 0.3
 -- A star's width in a card's star row, as a share of the row (narrower when more stars show).
 local STAR_WIDTH = 0.16
 local PORTRAIT_SPARKS = 4
@@ -150,6 +153,16 @@ type SummonCard = {
 	affordable: boolean,
 }
 
+-- A story stage, as the wave panel shows it in place of the wave: its label ("1-3"), its
+-- difficulty's name and color, how many rounds it has, and whether its last round is a boss.
+export type StageHud = {
+	label: string,
+	difficulty: string,
+	difficultyColor: Color3,
+	rounds: number,
+	bossLast: boolean,
+}
+
 export type Hud = {
 	callbacks: Callbacks,
 	-- Top-center wave command panel
@@ -160,6 +173,9 @@ export type Hud = {
 	bossLine: TextLabel,
 	powerLabel: TextLabel,
 	isBossWave: boolean,
+	-- The story stage being fought (nil in Infinite), and the player's best wave in Infinite.
+	stage: StageHud?,
+	bestWave: number,
 	-- Control buttons beneath wave panel
 	pauseButton: SuperheroTheme.ArcadeButton,
 	speedButton: SuperheroTheme.ArcadeButton,
@@ -1369,6 +1385,8 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		bossLine = bossLine,
 		powerLabel = powerLabel,
 		isBossWave = false,
+		stage = nil,
+		bestWave = 0,
 		pauseButton = pauseButton,
 		speedButton = speedButton,
 		autoButton = autoButton,
@@ -1474,12 +1492,39 @@ function BattleHud.setAdminOn(hud: Hud, on: boolean)
 	hud.adminButton.setText(if on then "ADMIN ON" else "ADMIN")
 end
 
+local function showBest(hud: Hud)
+	local stage = hud.stage
+	if stage then
+		hud.bestLabel.Text = stage.difficulty
+		hud.bestLabel.TextColor3 = stage.difficultyColor
+	else
+		hud.bestLabel.Text = if hud.bestWave > 0 then `BEST {hud.bestWave}` else "BEST --"
+		hud.bestLabel.TextColor3 = COLORS.OffWhite
+	end
+end
+
+-- The story stage being fought, or nil for Infinite: the wave panel shows the stage and its round
+-- (setWave) and the difficulty in place of the best wave.
+function BattleHud.setStage(hud: Hud, stage: StageHud?)
+	hud.stage = stage
+	showBest(hud)
+end
+
+-- The wave being fought, or in a story stage the round.
 function BattleHud.setWave(hud: Hud, wave: number)
-	hud.waveLabel.Text = `WAVE {wave}`
-	local toBoss = Waves.wavesToBoss(wave)
-	local isBoss = toBoss == 0
+	local isBoss
+	local stage = hud.stage
+	if stage then
+		hud.waveLabel.Text = `STAGE {stage.label}`
+		isBoss = stage.bossLast and wave >= stage.rounds
+		hud.bossLine.Text = if isBoss then "BOSS ROUND!" else `ROUND {wave}/{stage.rounds}`
+	else
+		hud.waveLabel.Text = `WAVE {wave}`
+		local toBoss = Waves.wavesToBoss(wave)
+		isBoss = toBoss == 0
+		hud.bossLine.Text = if isBoss then "BOSS WAVE!" else `BOSS IN {toBoss}`
+	end
 	hud.isBossWave = isBoss
-	hud.bossLine.Text = if isBoss then "BOSS WAVE!" else `BOSS IN {toBoss}`
 	hud.bossLine.TextColor3 = if isBoss then COLORS.CrimsonLight else COLORS.AmberLight
 
 	if isBoss then
@@ -1681,7 +1726,8 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 end
 
 function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
-	hud.bestLabel.Text = if view.bestWave > 0 then `BEST {view.bestWave}` else "BEST --"
+	hud.bestWave = view.bestWave
+	showBest(hud)
 	hud.powerLabel.Text = SuperheroTheme.withCommas(
 		HeroStats.teamPower(view.team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems))
 	)
@@ -1991,6 +2037,23 @@ local function animatePetTile(hud: Hud, now: number, pulse: number)
 	tile.meter.setValue(1 - left / tile.cooldown)
 	if ready then
 		tile.readyScale.Scale = pulse
+	end
+end
+
+-- The BAG tile's icon bumps: a piece of gear just jumped into the bag (story drops).
+function BattleHud.bumpBag(hud: Hud)
+	local tile = hud.bagTile
+	for _, image in { tile.icon, tile.iconShadow } do
+		local scale = image:FindFirstChild("Bump")
+		if not (scale and scale:IsA("UIScale")) then
+			local made = Instance.new("UIScale")
+			made.Name = "Bump"
+			made.Parent = image
+			scale = made
+		end
+		local bump = scale :: UIScale
+		bump.Scale = BAG_BUMP
+		TweenService:Create(bump, TweenInfo.new(BAG_BUMP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	end
 end
 

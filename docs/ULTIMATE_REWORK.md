@@ -343,7 +343,7 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
   - `user_mouse_input` takes its x and y below Roblox's top bar: take 58 off the y of a screenshot
     (the `GuiService:GetGuiInset()` height) to click what the screenshot shows there.
 - **Wait for the enemies.** Line ultimates only reach enemies that have walked to their place
-  (`BattleConfig.ENEMY_LINE_FRONT_X` 62, back 90, 8 apart). Fired right after `WaveStart`, they hit
+  (`BattleConfig.ENEMY_HOME_X`: 70, 75.5, 81, 86 and 91.5, the owner's prototype's). Fired right after `WaveStart`, they hit
   just the first one.
   - To see a dash through the whole line, run a client script that tracks each `Spawn`, works out its
     place, and counts it as arrived when a `Move` without `toward` reaches that place. Fire once 3 or

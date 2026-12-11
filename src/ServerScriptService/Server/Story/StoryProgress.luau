@@ -1,0 +1,156 @@
+--!strict
+-- What a finished story stage does to a save, worked out on plain data (no Roblox instances) so it
+-- can be tested on its own: the stars, what the win pays (StoryRules.winPay and the first-clear
+-- bonus), eggs for the first 3 stars and the first boss win, and emblem tokens from its enemies
+-- (the same chance as in Infinite). A loss gives nothing and changes nothing.
+-- Gear doesn't wait for the end: each enemy that falls may drop a piece of the chapter's gear
+-- (rollDrop, StoryConfig), which goes straight to the bag, or is sold if the bag is full
+-- (PlayerDataService.storyDrop). The result lists what dropped, won or lost.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
+local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
+local Progress = require(script.Parent.Parent.PlayerData.Progress)
+
+type SaveData = PlayerDataTypes.SaveData
+type StoryResult = PlayerDataTypes.StoryResult
+type Difficulty = StoryConfig.Difficulty
+
+local StoryProgress = {}
+
+-- Rarities a piece can drop as, worst first.
+local DROP_RARITIES = { "Rare", "Epic", "Legendary", "Mythic" }
+
+-- One roll against the chances of each rarity (StoryConfig.drops), the rarest first: the rarity
+-- that dropped, or nil.
+local function rollRarity(rng: Random, chances: { [string]: number }): string?
+	local roll = rng:NextNumber()
+	for rank = #DROP_RARITIES, 1, -1 do
+		local chance = chances[DROP_RARITIES[rank]] or 0
+		if roll < chance then
+			return DROP_RARITIES[rank]
+		end
+		roll -= chance
+	end
+	return nil
+end
+
+-- What the enemy `enemyId` drops as it falls in the stage `key` on `difficulty`, if anything: a
+-- piece of the chapter's gear of the rolled rarity, or of the best rarity below it the chapter has.
+function StoryProgress.rollDrop(rng: Random, key: string, enemyId: string, difficulty: Difficulty): string?
+	local act, chapter = StoryDefinitions.find(key)
+	if act == nil or chapter == nil or StoryConfig.RULES[difficulty] == nil then
+		return nil
+	end
+	local rarity = rollRarity(rng, StoryRules.dropChances(enemyId, difficulty))
+	if rarity == nil then
+		return nil
+	end
+	local pool = StoryRules.chapterGear(act.number, chapter.number)
+	if #pool == 0 then
+		return nil
+	end
+	local wanted = table.find(DROP_RARITIES, rarity) or 1
+	for rank = wanted, 1, -1 do
+		local matching = {}
+		for _, gearId in pool do
+			if GearDefinitions[gearId].rarity == DROP_RARITIES[rank] then
+				table.insert(matching, gearId)
+			end
+		end
+		if #matching > 0 then
+			return matching[rng:NextInteger(1, #matching)]
+		end
+	end
+	return pool[1]
+end
+
+-- The stage `key` on `difficulty` ended: won or lost, with `falls` heroes fallen in `seconds` of
+-- battle. Gives what it's worth and keeps the best stars. `drops` is the gear its enemies dropped
+-- (already in the bag), and `sold` and `soldGems` the pieces a full bag sold and their gems (already
+-- given); the result shows them. Nil if there's no such stage.
+function StoryProgress.finish(
+	data: SaveData,
+	key: string,
+	difficulty: Difficulty,
+	won: boolean,
+	falls: number,
+	seconds: number,
+	rng: Random,
+	drops: { PlayerDataTypes.StoryDrop },
+	sold: number,
+	soldGems: number
+): StoryResult?
+	local act, chapter, stage = StoryDefinitions.find(key)
+	if act == nil or chapter == nil or stage == nil or StoryConfig.RULES[difficulty] == nil then
+		return nil
+	end
+	local stars = data.story[difficulty]
+	local previous = stars[key] or 0
+	local result: StoryResult = {
+		key = key,
+		difficulty = difficulty,
+		won = won,
+		stars = 0,
+		best = previous,
+		improved = false,
+		seconds = seconds,
+		falls = falls,
+		firstClear = false,
+		gems = 0,
+		firstClearGems = 0,
+		xp = 0,
+		smallScrolls = 0,
+		mediumScrolls = 0,
+		eggs = 0,
+		emblemTokens = 0,
+		gear = table.clone(drops),
+		gearSold = sold,
+		gearSoldGems = soldGems,
+		levelsGained = 0,
+	}
+	if not won then
+		return result
+	end
+
+	local earned = StoryRules.stars(stage, falls, seconds)
+	result.stars = earned
+	result.best = math.max(previous, earned)
+	result.improved = earned > previous
+	result.firstClear = previous == 0
+	stars[key] = result.best
+
+	local pay = StoryRules.winPay(stage, difficulty)
+	result.firstClearGems = if result.firstClear then StoryRules.firstClearGems(stage, difficulty) else 0
+	result.gems = pay.gems + result.firstClearGems
+	result.xp = pay.xp
+	result.smallScrolls = pay.smallScrolls
+	result.mediumScrolls = pay.mediumScrolls
+	if earned == 3 and previous < 3 then
+		result.eggs += StoryConfig.THREE_STAR_EGGS
+	end
+	if result.firstClear and stage.kind == "Boss" then
+		result.eggs += StoryConfig.FIRST_BOSS_EGGS
+	end
+	for _, round in stage.rounds do
+		for _ in round do
+			if rng:NextNumber() < EmblemConfig.TOKEN_CHANCE then
+				result.emblemTokens += 1
+			end
+		end
+	end
+	data.gems += result.gems
+	data.eggs += result.eggs
+	data.emblemTokens += result.emblemTokens
+	data.scrolls.small += result.smallScrolls
+	data.scrolls.medium += result.mediumScrolls
+	result.levelsGained = Progress.addXp(data, result.xp)
+	return result
+end
+
+return StoryProgress

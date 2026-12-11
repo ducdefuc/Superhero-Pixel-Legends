@@ -1,0 +1,338 @@
+--!strict
+-- Story mode's rules, worked out on plain data so the server and the menu agree: which stages are
+-- open, the stars a win earns, what a win pays, which gear a chapter drops, and a check that every
+-- stage follows the owner's round rules (problems).
+--
+-- A player's story progress is their best stars on each stage they've won, by difficulty and stage
+-- key (StoryDefinitions.key): { Normal = { ["1-1-1"] = 3 }, Hard = {}, Nightmare = {} }. A stage
+-- with stars is cleared.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local StoryConfig = require(script.Parent.StoryConfig)
+local StoryDefinitions = require(script.Parent.StoryDefinitions)
+
+type Difficulty = StoryConfig.Difficulty
+type Stage = StoryDefinitions.Stage
+type Chapter = StoryDefinitions.Chapter
+
+export type Progress = { [string]: { [string]: number } }
+
+-- What a win pays before drops: gems, player XP and XP scrolls.
+export type WinPay = {
+	gems: number,
+	xp: number,
+	smallScrolls: number,
+	mediumScrolls: number,
+}
+
+local StoryRules = {}
+
+-- The rarities gear comes in, worst first.
+local RARITY_ORDER = { "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" }
+
+-- A difficulty a client sent, or nil if it isn't one.
+function StoryRules.readDifficulty(value: unknown): Difficulty?
+	if value == "Normal" or value == "Hard" or value == "Nightmare" then
+		return value
+	end
+	return nil
+end
+
+-- The best stars the player has on a stage (0 if they haven't won it).
+function StoryRules.best(progress: Progress, difficulty: Difficulty, key: string): number
+	local stars = progress[difficulty]
+	return if stars then stars[key] or 0 else 0
+end
+
+function StoryRules.cleared(progress: Progress, difficulty: Difficulty, key: string): boolean
+	return StoryRules.best(progress, difficulty, key) > 0
+end
+
+-- Whether the chapter's last stage (its boss) has been won on this difficulty.
+function StoryRules.chapterCleared(progress: Progress, difficulty: Difficulty, act: number, chapter: number): boolean
+	local definition = StoryDefinitions.ACTS[act]
+	local found = if definition then definition.chapters[chapter] else nil
+	if found == nil then
+		return false
+	end
+	return StoryRules.cleared(progress, difficulty, StoryDefinitions.key(act, chapter, #found.stages))
+end
+
+-- Whether the chapter can be played on this difficulty at all: it has to be playable, Hard needs
+-- its Normal boss beaten and Nightmare its Hard boss (proposal: per chapter).
+function StoryRules.difficultyOpen(progress: Progress, difficulty: Difficulty, act: number, chapter: number): boolean
+	local definition = StoryDefinitions.ACTS[act]
+	local found = if definition then definition.chapters[chapter] else nil
+	if found == nil or not found.playable then
+		return false
+	end
+	if difficulty == "Hard" then
+		return StoryRules.chapterCleared(progress, "Normal", act, chapter)
+	elseif difficulty == "Nightmare" then
+		return StoryRules.chapterCleared(progress, "Hard", act, chapter)
+	end
+	return true
+end
+
+-- Whether the player can fight this stage: its chapter is open on the difficulty, and the stage
+-- before it is won. A chapter's first stage on Normal needs the chapter before it won; on Hard and
+-- Nightmare the chapter being open is enough.
+function StoryRules.unlocked(progress: Progress, difficulty: Difficulty, key: string): boolean
+	local act, chapter, stage = StoryDefinitions.find(key)
+	if act == nil or chapter == nil or stage == nil then
+		return false
+	end
+	if not StoryRules.difficultyOpen(progress, difficulty, act.number, chapter.number) then
+		return false
+	end
+	local _, _, index = StoryDefinitions.numbers(key)
+	if index > 1 then
+		return StoryRules.cleared(progress, difficulty, StoryDefinitions.key(act.number, chapter.number, index - 1))
+	end
+	if difficulty == "Normal" and chapter.number > 1 then
+		return StoryRules.chapterCleared(progress, "Normal", act.number, chapter.number - 1)
+	end
+	return true
+end
+
+-- The stage after this one in its act (the next chapter's first after a boss), or nil after the
+-- last. It may not be playable or open yet.
+function StoryRules.following(key: string): string?
+	local act, chapter = StoryDefinitions.find(key)
+	if act == nil or chapter == nil then
+		return nil
+	end
+	local _, _, index = StoryDefinitions.numbers(key)
+	if index < #chapter.stages then
+		return StoryDefinitions.key(act.number, chapter.number, index + 1)
+	end
+	if act.chapters[chapter.number + 1] then
+		return StoryDefinitions.key(act.number, chapter.number + 1, 1)
+	end
+	return nil
+end
+
+-- "Continue story": the first stage on Normal that's open and not won yet, or nil when every
+-- playable stage is won.
+function StoryRules.nextStage(progress: Progress): string?
+	for _, key in StoryDefinitions.playableKeys() do
+		if not StoryRules.cleared(progress, "Normal", key) and StoryRules.unlocked(progress, "Normal", key) then
+			return key
+		end
+	end
+	return nil
+end
+
+-- Stars the player has in the chapter on a difficulty, and the most it can have.
+function StoryRules.chapterStars(
+	progress: Progress,
+	difficulty: Difficulty,
+	act: number,
+	chapter: Chapter
+): (number, number)
+	local total = 0
+	for index in chapter.stages do
+		total += StoryRules.best(progress, difficulty, StoryDefinitions.key(act, chapter.number, index))
+	end
+	return total, #chapter.stages * 3
+end
+
+-- The stage's time limit for the third star, in battle seconds.
+function StoryRules.timeLimit(stage: Stage): number
+	return StoryConfig.TIME_LIMIT[stage.kind]
+end
+
+-- Stars for a win: 1, one more if no hero fell, one more within the time limit.
+function StoryRules.stars(stage: Stage, falls: number, seconds: number): number
+	local stars = 1
+	if falls == 0 then
+		stars += 1
+	end
+	if seconds <= StoryRules.timeLimit(stage) then
+		stars += 1
+	end
+	return stars
+end
+
+-- How many times their base HP and attack the enemies have at this level.
+function StoryRules.statScale(level: number): (number, number)
+	local steps = math.max(level - 1, 0)
+	return StoryConfig.LEVEL_HP_GROWTH ^ steps, StoryConfig.LEVEL_ATTACK_GROWTH ^ steps
+end
+
+-- The team power the menu recommends for a level.
+function StoryRules.recommendedPower(level: number): number
+	local power = StoryConfig.RECOMMENDED_POWER * StoryConfig.POWER_GROWTH ^ math.max(level - 1, 0)
+	-- Rounded to a hundred, so it reads as a guide and not a promise.
+	return math.round(power / 100) * 100
+end
+
+-- What every win of the stage pays on the difficulty, before drops.
+function StoryRules.winPay(stage: Stage, difficulty: Difficulty): WinPay
+	local scale = StoryConfig.RULES[difficulty].rewardScale
+	local level = StoryDefinitions.level(stage, difficulty)
+	local boss = stage.kind == "Boss"
+	return {
+		gems = StoryConfig.WIN_GEMS[stage.kind] * scale,
+		xp = (StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * level) * scale,
+		smallScrolls = StoryConfig.WIN_SMALL_SCROLLS * scale,
+		mediumScrolls = if boss then StoryConfig.BOSS_MEDIUM_SCROLLS * scale else 0,
+	}
+end
+
+-- Extra gems for the first win of the stage on the difficulty.
+function StoryRules.firstClearGems(stage: Stage, difficulty: Difficulty): number
+	return StoryConfig.FIRST_CLEAR_GEMS[stage.kind] * StoryConfig.RULES[difficulty].rewardScale
+end
+
+-- What the enemy `enemyId` is, for its drops: a boss, an elite or a goon.
+function StoryRules.enemyRank(enemyId: string): StoryConfig.EnemyRank
+	local enemy = EnemyDefinitions[enemyId]
+	if enemy and enemy.boss then
+		return "Boss"
+	elseif enemy and enemy.elite then
+		return "Elite"
+	end
+	return "Goon"
+end
+
+-- The chance the enemy `enemyId` drops a piece of its chapter's gear of each rarity when it falls
+-- in a story stage on the difficulty (StoryConfig: one roll, at most one piece).
+function StoryRules.dropChances(enemyId: string, difficulty: Difficulty): { [string]: number }
+	return StoryConfig.RULES[difficulty].drops[StoryRules.enemyRank(enemyId)]
+end
+
+-- The gear the chapter drops, worst rarity first: GearDefinitions' pieces whose `act` is the
+-- chapter's number (the owner's nine item sheets are Act 1's nine chapters). Every one of them can
+-- drop on every stage of the chapter (owner, 2026-12-11).
+function StoryRules.chapterGear(act: number, chapter: number): { string }
+	local ids = {}
+	if act ~= 1 then
+		return ids
+	end
+	for gearId, definition in GearDefinitions do
+		if definition.act == chapter then
+			table.insert(ids, gearId)
+		end
+	end
+	table.sort(ids, function(a: string, b: string): boolean
+		local rankA = table.find(RARITY_ORDER, GearDefinitions[a].rarity) or 0
+		local rankB = table.find(RARITY_ORDER, GearDefinitions[b].rarity) or 0
+		if rankA ~= rankB then
+			return rankA < rankB
+		end
+		return a < b
+	end)
+	return ids
+end
+
+-- The enemy ids in a stage, each once, in the order they first come.
+function StoryRules.enemiesIn(stage: Stage): { string }
+	local seen: { [string]: boolean } = {}
+	local list = {}
+	for _, round in stage.rounds do
+		for _, enemyId in round do
+			if not seen[enemyId] then
+				seen[enemyId] = true
+				table.insert(list, enemyId)
+			end
+		end
+	end
+	return list
+end
+
+-- What a chapter's stages should be, by its number (the owner's sketch).
+local function layoutFor(chapter: number): string
+	if chapter <= 3 then
+		return "Short"
+	elseif chapter <= 6 then
+		return "Medium"
+	elseif chapter <= 8 then
+		return "Long"
+	end
+	return "Finale"
+end
+
+-- Everything in StoryDefinitions that breaks the owner's rules, as sentences (none if it's right):
+-- each chapter's stages in its sketch's order, and in every playable stage StoryConfig.ROUNDS
+-- rounds of known enemies, goon rounds of StoryConfig's sizes with the chapter's own goons, an
+-- elite stage's last round its goons and one elite, and a boss stage's last round the boss alone.
+function StoryRules.problems(): { string }
+	local problems = {}
+	local function report(text: string)
+		table.insert(problems, text)
+	end
+	local function kindOf(enemyId: string): string
+		local definition = EnemyDefinitions[enemyId]
+		if definition == nil then
+			return "Unknown"
+		end
+		return if definition.boss then "Boss" elseif definition.elite then "Elite" else "Goon"
+	end
+	for actIndex, act in StoryDefinitions.ACTS do
+		if act.number ~= actIndex then
+			report(`act {actIndex} says it's number {act.number}`)
+		end
+		for chapterIndex, chapter in act.chapters do
+			local where = `chapter {act.number}-{chapterIndex}`
+			if chapter.number ~= chapterIndex then
+				report(`{where} says it's number {chapter.number}`)
+			end
+			local layout = StoryDefinitions.LAYOUTS[layoutFor(chapterIndex)]
+			if #layout.nodes ~= #layout.kinds then
+				report(`{where}'s layout has {#layout.kinds} stages but {#layout.nodes} map spots`)
+			end
+			if #chapter.stages ~= #layout.kinds then
+				report(`{where} has {#chapter.stages} stages, the sketch {#layout.kinds}`)
+			end
+			for index, stage in chapter.stages do
+				local label = `stage {act.number}-{chapterIndex}-{index}`
+				if stage.kind ~= layout.kinds[index] then
+					report(`{label} is {stage.kind}, the sketch has {layout.kinds[index]}`)
+				end
+				if not chapter.playable then
+					continue
+				end
+				if #stage.rounds ~= StoryConfig.ROUNDS then
+					report(`{label} has {#stage.rounds} rounds, not {StoryConfig.ROUNDS}`)
+					continue
+				end
+				for roundIndex, round in stage.rounds do
+					local counts: { [string]: number } = { Goon = 0, Elite = 0, Boss = 0, Unknown = 0 }
+					for _, enemyId in round do
+						local kind = kindOf(enemyId)
+						counts[kind] += 1
+						if kind == "Unknown" then
+							report(`{label} round {roundIndex}: no enemy "{enemyId}"`)
+						elseif kind == "Goon" and not table.find(chapter.goons, enemyId) then
+							report(`{label} round {roundIndex}: {enemyId} isn't one of the chapter's goons`)
+						end
+					end
+					local last = roundIndex == StoryConfig.ROUNDS
+					local want: { [string]: number } = { Goon = 0, Elite = 0, Boss = 0 }
+					if stage.kind == "Goons" then
+						want.Goon = StoryConfig.GOON_ROUND_SIZES[roundIndex]
+					elseif not last then
+						want.Goon = StoryConfig.BIG_STAGE_ROUND_SIZES[roundIndex]
+					elseif stage.kind == "Elite" then
+						want.Goon = StoryConfig.ELITE_ROUND_GOONS
+						want.Elite = 1
+					else
+						want.Boss = 1
+					end
+					for _, kind in { "Goon", "Elite", "Boss" } do
+						if counts[kind] ~= want[kind] then
+							report(`{label} round {roundIndex}: {counts[kind]} {kind}, should be {want[kind]}`)
+						end
+					end
+				end
+			end
+		end
+	end
+	return problems
+end
+
+return StoryRules

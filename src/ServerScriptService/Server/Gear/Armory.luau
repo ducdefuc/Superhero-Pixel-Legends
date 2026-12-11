@@ -1,8 +1,9 @@
 --!strict
 -- Gear, worked out on plain save data (no Roblox instances) so it can be tested on its own: adding
 -- a piece to the bag, putting it on a hero and taking it off, selling pieces, and the gear log.
--- Nothing drops gear yet: story mode will (owner, 2026-12-10), with `give` and `rollQuality`.
--- Until then only Studio's test save has any (PlayerData/Progress.giveAllHeroes).
+-- Story stages drop gear (Story/StoryProgress, 2026-12-11), with `give` and `rollQuality`, and sell
+-- what drops into a full bag (`sellDrop`). Studio's
+-- test save also starts with pieces (PlayerData/Progress.giveAllHeroes).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -60,6 +61,20 @@ function Armory.give(data: SaveData, gearId: string, quality: number): GearSave?
 	table.insert(data.gear, piece)
 	log(data, "Gain", { piece }, 0)
 	return piece
+end
+
+-- A piece that dropped while the bag was full (GearConfig.BAG) is sold on the spot, as the owner's
+-- prototype does (owner, 2026-12-11): its gems (GearConfig.SELL_GEMS, by rarity) go to the save and
+-- the sale goes in the gear log. Returns the gems.
+function Armory.sellDrop(data: SaveData, gearId: string, quality: number): number
+	local definition = GearDefinitions[gearId]
+	if definition == nil then
+		return 0
+	end
+	local gems = GearConfig.SELL_GEMS[definition.rarity] or 0
+	data.gems += gems
+	log(data, "Sell", { { id = 0, gearId = gearId, quality = math.clamp(quality, 0, 1), hero = "" } }, gems)
+	return gems
 end
 
 -- Puts the piece with this id on `heroId`. Whatever the hero wore in that slot goes back to the

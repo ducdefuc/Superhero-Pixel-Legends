@@ -111,12 +111,28 @@ background). Put the file back to cut it again.
 
 ## Enemies
 
-Enemies with art (so far the boss, Demise) go under `enemies` in `heroes.json`, with the same
-fields as heroes, and end up in `SpriteSheets.enemies`; the id must match the one in
+Enemies with art (the boss Demise, and story mode's Act 1 from
+`src/assets/Story_Mode/Act_1/Chapter_1/` to `Chapter_9/`: each chapter's three goons on its
+`*_enemies.png`, its elites and bosses on sheets of their own) go under `enemies` in `heroes.json`,
+with the same fields as heroes, and end up in `SpriteSheets.enemies`; the id must match the one in
 `src/ReplicatedStorage/Features/Enemies/EnemyDefinitions.luau`. Enemies face left, so a sheet drawn
 facing right gets `"flip": true`, which mirrors the battle frames. The effect isn't mirrored: the
 game turns effects toward their target and expects them to point right. Enemies without art stay
 colored blocks.
+
+An enemy's id can't be a hero's id: the cut images share one folder (`{id}.png`, `{id}Effect.png`
+...), so the enemy's would overwrite the hero's. Cold Soldier, Red Skeleton and Green Imp are
+playable heroes too, so as bosses they're `ColdSoldierBoss`, `RedSkeletonBoss` and `GreenImpBoss`
+(their names in the game are the same).
+
+An enemy's special (EnemyDefinitions) shows with the `ultimateEffects` pieces the battle knows by
+name: `buff` is drawn at every enemy's feet (a call for backup, the Lookout's), `fan` bursts in
+front of the enemy as it fires (Cowseye's), `card` is what flies at each hero its special hits, and
+`slam` comes down at the feet of each hero it hits instead (Bosspin's stomp, Electric's bolt). After
+a card or a slam, the enemy's `hitEffect` bursts on the hero if it has one.
+A story chapter's map is a background (`backgrounds` in `heroes.json`, such as `HellsKitchen`): the
+battle's background in its stages and the map in the story menu. A stage can have its own
+(`background` on the stage in StoryDefinitions): chapter 9's Oscorp stages use `OscorpLab`.
 
 ## Pets and eggs
 
@@ -148,8 +164,10 @@ is a stand-in that `python tools/sprites/plain_egg.py` draws; a drawing saved ov
 
 ## Gear
 
-The item sheets are in `src/assets/Items`, one per act (Act 8's file is `Act_8.items.png`). Each is
-a 3x3 grid of pieces, row by row. `gear` in `heroes.json` lists each act's `source` and its nine
+The item sheets are in story mode's chapter folders, one per chapter:
+`src/assets/Story_Mode/Act_1/Chapter_N/`, the file with `items` in its name (the names differ a
+little, such as `Chapter_1_items.png` and `chapter_2_items.png`). Each is a 3x3 grid of pieces, row
+by row. `gear` in `heroes.json` lists each act's `source` and its nine
 `items`, in the sheet's order, by their ids in
 `src/ReplicatedStorage/Features/Gear/GearDefinitions.luau`. The cut makes one atlas per act
 (`Gear1.png` ... `Gear9.png`), each piece centered in its own `cell`-pixel square (shrunk to fit

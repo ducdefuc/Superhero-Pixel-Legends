@@ -12,14 +12,16 @@ local BattleConfig = {
 	-- Both teams stand in a line, each fighter in its own place, and only leave it to attack: a
 	-- melee fighter dashes to its target when its attack is ready, hits it, and dashes back to its
 	-- place. Ranged fighters shoot from their place. So at any moment most fighters stand still.
-	-- Each team slot's place, slot 1 in front.
-	HERO_HOME_X = { 38, 30, 22, 14 },
-	-- The enemies' places mirror the heroes': the first enemy at ENEMY_LINE_FRONT_X, the others
-	-- ENEMY_HOME_SPACING apart behind it, closer together when a big wave wouldn't fit before
-	-- ENEMY_LINE_BACK_X.
-	ENEMY_LINE_FRONT_X = 62,
-	ENEMY_LINE_BACK_X = 90,
-	ENEMY_HOME_SPACING = 8,
+	-- The places are the owner's prototype's (measured from their recording, 2026-12-11): each
+	-- team a tight group in fixed places, with a wide empty middle between them.
+	-- Each team slot's place, slot 1 in front: 6.5 apart, with the pet in front of them at 43.5
+	-- (PetView's PET_X), exactly as in the prototype (the owner's reference still, 2026-12-11).
+	HERO_HOME_X = { 37, 30.5, 24, 17.5 },
+	-- The enemies' places, the first in front: 5.5 apart, closer than the heroes, as in the
+	-- prototype. The nth enemy of a wave takes the nth place, the first on the upper row and then
+	-- taking turns (FighterView's rowOf). A wave of more (Infinite has 6 from wave 16, up to
+	-- WAVE_MAX_ENEMIES) keeps the first and last places and spreads out evenly between them.
+	ENEMY_HOME_X = { 70, 75.5, 81, 86, 91.5 },
 	-- Enemies appear just past the right edge and walk to their places. They join the fight once
 	-- they're there: only then do they attack, can heroes attack them and can ultimates reach them.
 	-- A charged ultimate waits until an enemy has taken its place.

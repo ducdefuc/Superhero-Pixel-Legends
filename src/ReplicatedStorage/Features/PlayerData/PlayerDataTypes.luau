@@ -66,6 +66,9 @@ export type SaveData = {
 	emblemSkip: { string },
 	-- Rolls since the last Divine (EmblemConfig.PITY_ROLLS).
 	emblemPity: number,
+	-- Story mode: the best stars (1 to 3) on every stage won, by difficulty ("Normal", "Hard",
+	-- "Nightmare") and stage key (StoryDefinitions.key, such as "1-1-3"). See StoryRules.
+	story: { [string]: { [string]: number } },
 }
 
 -- What one cleared wave gave.
@@ -110,6 +113,44 @@ export type PlayerView = {
 	emblemTokens: number,
 	emblemSkip: { string },
 	emblemPity: number,
+	-- Story mode's best stars, as in the save.
+	story: { [string]: { [string]: number } },
+}
+
+-- A gear piece a story win dropped.
+export type StoryDrop = {
+	gearId: string,
+	quality: number,
+}
+
+-- How a story stage ended and what it gave (BattleService sends it to the screen).
+export type StoryResult = {
+	key: string,
+	difficulty: string,
+	won: boolean,
+	-- This fight's stars (0 for a loss), the stage's best after it, and whether that went up.
+	stars: number,
+	best: number,
+	improved: boolean,
+	-- Battle seconds the fight took, and how many times a hero fell.
+	seconds: number,
+	falls: number,
+	-- Whether this was the stage's first win on this difficulty.
+	firstClear: boolean,
+	-- What it gave. `gems` has the first-clear bonus in it (firstClearGems).
+	gems: number,
+	firstClearGems: number,
+	xp: number,
+	smallScrolls: number,
+	mediumScrolls: number,
+	eggs: number,
+	emblemTokens: number,
+	gear: { StoryDrop },
+	-- Gear that dropped while the bag was full (GearConfig.BAG), and so was sold on the spot: how
+	-- many pieces, and the gems they made (not in `gems`).
+	gearSold: number,
+	gearSoldGems: number,
+	levelsGained: number,
 }
 
 return {}

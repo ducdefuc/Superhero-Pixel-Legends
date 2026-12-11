@@ -9,6 +9,12 @@
 -- rhythm. A wave is cleared when every enemy is down; the run restarts from the last checkpoint
 -- when every hero is down. Every BOSS_EVERY waves the boss comes (see Waves).
 --
+-- A story stage (BattleService gives it a StagePlan) is a fixed list of rounds instead: each round
+-- is a wave with the plan's enemies at the plan's strength, and the stage ends after its last round
+-- is cleared (won) or when every hero is down (lost), with a StageOver event; there's no restart.
+-- It keeps the battle seconds it took (not counting wave breaks and ultimate cut-ins) and how many
+-- times a hero fell, for its stars (StoryRules.stars).
+--
 -- The heroes' HP and attack come from their level and grade (HeroStats), and their gear raises
 -- their stats (GearStats): HP, attack, attack speed and crit chance, and the energy they charge and
 -- a cut in the damage they take. When the player changes the team, levels its heroes or changes
@@ -168,7 +174,7 @@ type Fighter = {
 	specialTimer: number,
 }
 
-type Phase = "Fighting" | "WaveBreak" | "Defeated"
+type Phase = "Fighting" | "WaveBreak" | "Defeated" | "Over"
 
 -- A step of the pet's skill that lands later (its `delay`).
 type PendingStep = {
@@ -247,6 +253,9 @@ export type Battle = {
 	queued: { BattleEvent },
 	-- Admin mode's UNKILLABLE (BattleService): heroes don't drop below 1 HP.
 	unkillable: boolean,
+	-- The story stage being fought (nil in Infinite), and the battle seconds it has taken so far.
+	plan: BattleTypes.StagePlan?,
+	elapsed: number,
 }
 
 local BattleSim = {}
@@ -550,14 +559,16 @@ local function spawnTeam(battle: Battle)
 	end
 end
 
--- The place in the enemies' line of the enemy that arrives `order`th, out of `count`.
+-- The place in the enemies' line of the enemy that arrives `order`th, out of `count`
+-- (BattleConfig.ENEMY_HOME_X), evenly squeezed between its first and last when there are more
+-- enemies than places.
 local function enemyHomeX(order: number, count: number): number
-	local spacing = BattleConfig.ENEMY_HOME_SPACING
-	if count > 1 then
-		local room = BattleConfig.ENEMY_LINE_BACK_X - BattleConfig.ENEMY_LINE_FRONT_X
-		spacing = math.min(spacing, room / (count - 1))
+	local homes = BattleConfig.ENEMY_HOME_X
+	if count <= #homes then
+		return homes[order]
 	end
-	return BattleConfig.ENEMY_LINE_FRONT_X + (order - 1) * spacing
+	local front, back = homes[1], homes[#homes]
+	return front + (order - 1) * (back - front) / (count - 1)
 end
 
 local function startWave(battle: Battle, wave: number, events: { BattleEvent })
@@ -578,8 +589,13 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		fighter.cooldown = randomCooldown(battle, fighter)
 	end
 
+	local plan = battle.plan
 	local hpScale, attackScale = Waves.statScale(wave)
 	local enemyIds = Waves.enemiesFor(wave)
+	if plan then
+		hpScale, attackScale = plan.hpScale, plan.attackScale
+		enemyIds = plan.rounds[wave] or {}
+	end
 	for order, enemyId in enemyIds do
 		local definition = EnemyDefinitions[enemyId]
 		assert(definition, `Unknown enemy id "{enemyId}" in wave {wave}`)
@@ -587,8 +603,9 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		local homeX = enemyHomeX(order, #enemyIds)
 		local fighter = addFighter(battle, "Enemy", enemyId, order, x, homeX, definition.stats, hpScale, attackScale)
 		fighter.origin = definition.origin
-		if definition.special then
-			fighter.specialTimer = definition.special.cooldown
+		local special = definition.special
+		if special then
+			fighter.specialTimer = special.first or special.cooldown
 		end
 		emit(events, { kind = "Spawn", fighter = info(fighter) })
 	end
@@ -956,9 +973,27 @@ local function useSpecial(battle: Battle, fighter: Fighter, dt: number, events: 
 		return
 	end
 	emit(events, { kind = "Ultimate", id = fighter.id })
+	local hit = move.hit
+	if hit then
+		-- Like an ultimate's hit: it can't miss, and each hero gets its own roll.
+		for _, hero in heroes do
+			local crit = battle.rng:NextNumber() < fighter.critChance
+			local damage = rollDamage(battle, fighter, (if crit then fighter.critDamage else 1) * hit)
+			dealDamage(battle, fighter, hero, damage, crit, true, events)
+		end
+		heroes = livingHeroes(battle)
+	end
 	for _, given in move.statuses do
 		local options = { seconds = given.seconds, strength = given.strength, source = fighter }
-		if given.to == "MostEnergy" then
+		if given.to == "Allies" then
+			for _, ally in battle.fighters do
+				if ally.side == "Enemy" and ally.alive then
+					applyStatus(ally, given.effect, events, options)
+				end
+			end
+		elseif #heroes == 0 then
+			continue
+		elseif given.to == "MostEnergy" then
 			-- The front one of those with the most.
 			local most = heroes[1]
 			for _, hero in heroes do
@@ -1993,6 +2028,18 @@ local function clearWave(battle: Battle, events: { BattleEvent })
 	end
 end
 
+-- A story stage ends: won or lost, it stands still from now on.
+local function finishStage(battle: Battle, won: boolean, events: { BattleEvent })
+	battle.phase = "Over"
+	battle.requested = {}
+	emit(events, {
+		kind = "StageOver",
+		won = won,
+		seconds = math.round(battle.elapsed * 10) / 10,
+		falls = battle.falls,
+	})
+end
+
 function BattleSim.snapshot(battle: Battle): Snapshot
 	local fighters = {}
 	for _, fighter in battle.fighters do
@@ -2001,6 +2048,7 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 		end
 	end
 	local pet = battle.pet
+	local plan = battle.plan
 	return {
 		wave = battle.wave,
 		fighters = fighters,
@@ -2008,6 +2056,7 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 		pet = if pet
 			then { petId = pet.petId, quality = pet.quality, cooldown = pet.skill.cooldown, timer = pet.timer }
 			else nil,
+		stage = if plan then { key = plan.key, difficulty = plan.difficulty, rounds = #plan.rounds } else nil,
 	}
 end
 
@@ -2022,6 +2071,11 @@ local function restart(battle: Battle, wave: number, events: { BattleEvent })
 	battle.hasteTimer = 0
 	-- Like a new battle, the pet starts on a full cooldown with no effects going.
 	battle.pet = if battle.petChoice then newPetRun(battle.petChoice) else nil
+	if battle.plan and wave == 1 then
+		-- A story stage starting over counts its time and falls from nothing again.
+		battle.elapsed = 0
+		battle.falls = 0
+	end
 	spawnTeam(battle)
 	battle.wave = wave
 	emit(events, { kind = "Reset", snapshot = BattleSim.snapshot(battle) })
@@ -2030,13 +2084,14 @@ end
 
 -- A new battle for this team (slot 1 first), already on `firstWave` (1 if not given). `origins`
 -- says whether origins count in it (see Origins); they don't in Infinite. `pet` is the equipped pet,
--- if there is one.
+-- if there is one. With a `plan` it's that story stage, from its first round.
 function BattleSim.new(
 	team: { TeamMember },
 	rng: Random,
 	firstWave: number?,
 	origins: boolean?,
-	pet: BattlePet?
+	pet: BattlePet?,
+	plan: BattleTypes.StagePlan?
 ): Battle
 	local battle: Battle = {
 		team = team,
@@ -2060,9 +2115,11 @@ function BattleSim.new(
 		falls = 0,
 		queued = {},
 		unkillable = false,
+		plan = plan,
+		elapsed = 0,
 	}
 	spawnTeam(battle)
-	startWave(battle, firstWave or 1, {})
+	startWave(battle, if plan then 1 else firstWave or 1, {})
 	return battle
 end
 
@@ -2108,8 +2165,9 @@ end
 
 -- The player changed the team or the equipped pet, or levelled up its heroes: the wave being fought
 -- starts over with the new team (during the break after a cleared wave, the next wave; after a
--- defeat, the checkpoint, as it would anyway). Returns what happened: nothing if the team and the
--- pet are the same.
+-- defeat, the checkpoint, as it would anyway). A story stage starts over from its first round
+-- instead, so its stars count the new team's whole fight; a finished one just keeps the team for
+-- later. Returns what happened: nothing if the team and the pet are the same.
 function BattleSim.changeTeam(battle: Battle, team: { TeamMember }, pet: BattlePet?): { BattleEvent }
 	local events: { BattleEvent } = {}
 	if sameTeam(battle.team, team) and samePet(battle.petChoice, pet) then
@@ -2117,8 +2175,13 @@ function BattleSim.changeTeam(battle: Battle, team: { TeamMember }, pet: BattleP
 	end
 	battle.team = team
 	battle.petChoice = pet
-	local wave = if battle.phase == "WaveBreak"
-		then battle.wave + 1
+	if battle.phase == "Over" then
+		-- A finished story stage: the next one starts with them.
+		return events
+	end
+	local wave = if battle.plan
+		then 1
+		elseif battle.phase == "WaveBreak" then battle.wave + 1
 		elseif battle.phase == "Defeated" then Waves.checkpointFor(battle.wave)
 		else battle.wave
 	restart(battle, wave, events)
@@ -2316,6 +2379,9 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 
 	if battle.phase == "Fighting" then
 		local cutIn = battle.cutIn
+		if cutIn == nil then
+			battle.elapsed += dt
+		end
 		if cutIn then
 			cutIn.timer -= dt
 			if cutIn.timer <= 0 then
@@ -2335,12 +2401,21 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 				end
 			end
 		end
+		local plan = battle.plan
 		if not anyAlive(battle, "Enemy") then
-			clearWave(battle, events)
+			if plan and battle.wave >= #plan.rounds then
+				finishStage(battle, true, events)
+			else
+				clearWave(battle, events)
+			end
 		elseif not anyAlive(battle, "Hero") then
-			battle.phase = "Defeated"
-			battle.phaseTimer = BattleConfig.DEFEAT_PAUSE
-			emit(events, { kind = "Defeat", wave = battle.wave, restartWave = Waves.checkpointFor(battle.wave) })
+			if plan then
+				finishStage(battle, false, events)
+			else
+				battle.phase = "Defeated"
+				battle.phaseTimer = BattleConfig.DEFEAT_PAUSE
+				emit(events, { kind = "Defeat", wave = battle.wave, restartWave = Waves.checkpointFor(battle.wave) })
+			end
 		end
 	elseif battle.phase == "WaveBreak" then
 		tickPetSteps(battle, dt, events)
@@ -2358,7 +2433,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		if battle.phaseTimer <= 0 then
 			startWave(battle, battle.wave + 1, events)
 		end
-	else
+	elseif battle.phase == "Defeated" then
 		battle.phaseTimer -= dt
 		if battle.phaseTimer <= 0 then
 			restart(battle, Waves.checkpointFor(battle.wave), events)

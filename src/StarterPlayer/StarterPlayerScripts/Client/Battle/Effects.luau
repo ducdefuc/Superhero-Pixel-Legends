@@ -29,6 +29,23 @@ local WORD_OUTLINE = 0.012
 local RING_SIZE = 1.5
 local RING_TIME = 0.5
 local RING_THICKNESS = 0.035
+-- Dropped gear (loot): a LOOT_SIZE square (canvas heights) that pops up LOOT_RISE out of the
+-- enemy over LOOT_POP_TIME and hangs there LOOT_HOLD_TIME. Then it jumps into the bag: an arc
+-- LOOT_ARC above the higher end, over LOOT_JUMP_TIME, shrinking to LOOT_JUMP_SCALE. One that can't
+-- go to the bag (sold) hangs LOOT_SOLD_HOLD_TIME instead, then drifts up and fades over
+-- LOOT_FADE_TIME. The dust puff grows to LOOT_DUST_SIZE.
+local LOOT_SIZE = 0.055
+local LOOT_RISE = 0.07
+local LOOT_POP_TIME = 0.3
+local LOOT_HOLD_TIME = 0.45
+local LOOT_SOLD_HOLD_TIME = 1.1
+local LOOT_FADE_TIME = 0.4
+local LOOT_ARC = 0.18
+local LOOT_JUMP_TIME = 0.55
+local LOOT_JUMP_SCALE = 0.45
+local LOOT_DUST_SIZE = 0.09
+local LOOT_DUST_TIME = 0.4
+local LOOT_BACKGROUND = Color3.fromRGB(26, 28, 44)
 
 local Effects = {}
 
@@ -164,6 +181,161 @@ function Effects.impact(layer: Frame, image: string, size: UDim2, position: UDim
 	TweenService:Create(burst, fadeInfo, { ImageTransparency = 1 }):Play()
 	task.delay(duration, function()
 		burst:Destroy()
+	end)
+end
+
+export type LootOptions = {
+	-- The piece's picture (a part of an atlas), and its rarity's color for the frame.
+	icon: { image: string, offset: Vector2, size: Vector2 }?,
+	color: Color3,
+	-- Shown under the piece in `noteColor` (SOLD +10 when a full bag sold it).
+	note: string?,
+	noteColor: Color3?,
+	-- Where the piece jumps once it has hung there (the BAG tile, in the layer's scale), asked when
+	-- it leaves. Nil, or no `target`, and it fades where it is.
+	target: (() -> UDim2?)?,
+	-- Runs when the piece lands in the bag.
+	onArrive: (() -> ())?,
+}
+
+-- Gear an enemy dropped as it fell (story mode, as in the owner's prototype): a puff of dust, and
+-- the piece in a small square framed in its rarity's color pops up out of the enemy at `position`,
+-- hangs there a moment, then jumps in an arc into the bag (options.target) and is gone. A piece
+-- with nowhere to go (sold) fades where it is instead.
+function Effects.loot(layer: Frame, position: UDim2, options: LootOptions)
+	local dust = Instance.new("Frame")
+	dust.Name = "LootDust"
+	dust.AnchorPoint = CENTER
+	dust.BackgroundColor3 = Color3.fromRGB(200, 200, 210)
+	dust.BackgroundTransparency = 0.35
+	dust.BorderSizePixel = 0
+	dust.Position = position
+	dust.Size = UDim2.fromScale(LOOT_DUST_SIZE * 0.3 / ASPECT, LOOT_DUST_SIZE * 0.3)
+	dust.ZIndex = 3
+	dust.Parent = layer
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = dust
+	TweenService:Create(dust, TweenInfo.new(LOOT_DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.fromScale(LOOT_DUST_SIZE / ASPECT, LOOT_DUST_SIZE),
+		BackgroundTransparency = 1,
+	}):Play()
+	task.delay(LOOT_DUST_TIME, function()
+		dust:Destroy()
+	end)
+
+	local box = Instance.new("Frame")
+	box.Name = "Loot"
+	box.AnchorPoint = CENTER
+	box.BackgroundColor3 = LOOT_BACKGROUND
+	box.BorderSizePixel = 0
+	box.Position = position
+	box.Size = UDim2.fromScale(LOOT_SIZE / ASPECT, LOOT_SIZE)
+	box.ZIndex = 4
+	box.Parent = layer
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = options.color
+	stroke.Thickness = 2
+	stroke.Parent = box
+	local picture = Instance.new("ImageLabel")
+	picture.Name = "Picture"
+	picture.AnchorPoint = CENTER
+	picture.BackgroundTransparency = 1
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.Size = UDim2.fromScale(0.84, 0.84)
+	picture.ScaleType = Enum.ScaleType.Fit
+	-- Gear art is shrunk from the sheet's size, so it's smoothed (as in the menus).
+	picture.ResampleMode = Enum.ResamplerMode.Default
+	picture.ZIndex = 5
+	local icon = options.icon
+	if icon then
+		picture.Image = icon.image
+		picture.ImageRectOffset = icon.offset
+		picture.ImageRectSize = icon.size
+	end
+	picture.Parent = box
+	local label: TextLabel? = nil
+	if options.note then
+		local noteLabel = pixelText("Note", options.note, options.noteColor or Color3.new(1, 1, 1))
+		noteLabel.AnchorPoint = Vector2.new(0.5, 0)
+		noteLabel.Position = UDim2.fromScale(0.5, 1.15)
+		noteLabel.Size = UDim2.fromScale(3, 0.5)
+		noteLabel.ZIndex = 5
+		noteLabel.Parent = box
+		label = noteLabel
+	end
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.3
+	scale.Parent = box
+	TweenService:Create(scale, TweenInfo.new(LOOT_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local hover = position - UDim2.fromScale(0, LOOT_RISE)
+	TweenService:Create(box, TweenInfo.new(LOOT_POP_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = hover,
+	}):Play()
+
+	-- Drifts up and fades where it is.
+	local function fadeOut()
+		local fade = TweenInfo.new(LOOT_FADE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(box, fade, {
+			Position = hover - UDim2.fromScale(0, LOOT_RISE * 0.4),
+			BackgroundTransparency = 1,
+		}):Play()
+		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+		TweenService:Create(picture, fade, { ImageTransparency = 1 }):Play()
+		if label then
+			TweenService:Create(label, fade, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+		task.delay(LOOT_FADE_TIME, function()
+			box:Destroy()
+		end)
+	end
+
+	-- Jumps in an arc to `to` (a curve through a point LOOT_ARC above the higher end), shrinking.
+	local function jump(to: UDim2)
+		local from = box.Position
+		local fromX, fromY = from.X.Scale, from.Y.Scale
+		local toX, toY = to.X.Scale, to.Y.Scale
+		local peakX, peakY = (fromX + toX) / 2, math.min(fromY, toY) - LOOT_ARC
+		local progress = Instance.new("NumberValue")
+		progress.Changed:Connect(function(t: number)
+			if box.Parent == nil then
+				return
+			end
+			local a, b, c = (1 - t) ^ 2, 2 * (1 - t) * t, t ^ 2
+			box.Position = UDim2.fromScale(a * fromX + b * peakX + c * toX, a * fromY + b * peakY + c * toY)
+			scale.Scale = 1 + (LOOT_JUMP_SCALE - 1) * t
+		end)
+		local flight = TweenService:Create(
+			progress,
+			TweenInfo.new(LOOT_JUMP_TIME, Enum.EasingStyle.Sine, Enum.EasingDirection.In),
+			{ Value = 1 }
+		)
+		flight.Completed:Connect(function(state)
+			progress:Destroy()
+			if box.Parent == nil then
+				return
+			end
+			box:Destroy()
+			if state == Enum.PlaybackState.Completed and options.onArrive then
+				options.onArrive()
+			end
+		end)
+		flight:Play()
+	end
+
+	local target = options.target
+	task.delay(LOOT_POP_TIME + (if target then LOOT_HOLD_TIME else LOOT_SOLD_HOLD_TIME), function()
+		if box.Parent == nil then
+			return
+		end
+		local to = if target then target() else nil
+		if to then
+			jump(to)
+		else
+			fadeOut()
+		end
 	end)
 end
 

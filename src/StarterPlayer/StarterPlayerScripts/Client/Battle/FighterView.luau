@@ -176,10 +176,10 @@ export type FighterView = {
 	-- Field Orders' receiver at its shoulder, and until when (os.clock()) an attack's sweep shows on it.
 	receiver: Frame?,
 	receiverPingUntil: number,
-	-- The opponent the fighter last dashed at, and that opponent's team slot (for its row): a dash
+	-- The opponent the fighter last dashed at, and that opponent's row (rowOf): a dash
 	-- takes the fighter over to the opponent's row, and the way back brings it home to its own.
 	towardId: number?,
-	towardSlot: number?,
+	towardRow: number?,
 }
 
 local FighterView = {}
@@ -249,13 +249,21 @@ function FighterView.ultimatePieces(view: FighterView): { [string]: EffectArt }
 	return pieces
 end
 
-local function rowFeetY(slot: number): number
-	return ROW_FEET_Y[(slot - 1) % #ROW_FEET_Y + 1]
+-- A fighter's row (ROW_FEET_Y: 1 is the lower one, nearer the camera). Both teams' places take
+-- turns from the upper row, their first on it, as in the owner's prototype (2026-12-11): the heroes'
+-- pet stands in front of place 1 on the lower row (PetView), so the heroes' line takes turns from
+-- the pet on.
+local function rowOf(info: FighterInfo): number
+	return info.slot % #ROW_FEET_Y + 1
+end
+
+local function rowFeetY(row: number): number
+	return ROW_FEET_Y[row]
 end
 
 -- The front row draws over the back row.
-local function rowZIndex(slot: number): number
-	return #ROW_FEET_Y + 1 - ((slot - 1) % #ROW_FEET_Y + 1)
+local function rowZIndex(row: number): number
+	return #ROW_FEET_Y + 1 - row
 end
 
 local function hpShare(hp: number, maxHp: number): number
@@ -317,9 +325,9 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 	root.Name = `Fighter{info.id}`
 	root.AnchorPoint = Vector2.new(0.5, 1)
 	root.Size = UDim2.fromScale(width, height)
-	root.Position = UDim2.fromScale(info.x / BattleConfig.ARENA_WIDTH, rowFeetY(info.slot))
+	root.Position = UDim2.fromScale(info.x / BattleConfig.ARENA_WIDTH, rowFeetY(rowOf(info)))
 	root.BackgroundTransparency = 1
-	root.ZIndex = rowZIndex(info.slot)
+	root.ZIndex = rowZIndex(rowOf(info))
 
 	local body = Instance.new("Frame")
 	body.Name = "Body"
@@ -462,7 +470,7 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 		receiver = nil,
 		receiverPingUntil = 0,
 		towardId = nil,
-		towardSlot = nil,
+		towardRow = nil,
 	}
 	for _, effect in info.statuses or {} do
 		FighterView.setStatus(view, effect, true)
@@ -609,22 +617,22 @@ function FighterView.moveTo(
 		return
 	end
 	view.info.x = x
-	local slot = view.info.slot
-	local y = rowFeetY(slot)
-	local zIndex = rowZIndex(slot)
+	local row = rowOf(view.info)
+	local y = rowFeetY(row)
+	local zIndex = rowZIndex(row)
 	if towardId and closeness then
 		if toward then
-			view.towardSlot = toward.info.slot
+			view.towardRow = rowOf(toward.info)
 		elseif view.towardId ~= towardId then
 			-- An opponent that's gone from the screen and wasn't known yet: stay in the own row.
-			view.towardSlot = nil
+			view.towardRow = nil
 		end
 		view.towardId = towardId
-		local towardSlot = view.towardSlot
-		if towardSlot then
-			y += (rowFeetY(towardSlot) - y) * closeness
+		local towardRow = view.towardRow
+		if towardRow then
+			y += (rowFeetY(towardRow) - y) * closeness
 			if closeness > 0.5 then
-				zIndex = rowZIndex(towardSlot)
+				zIndex = rowZIndex(towardRow)
 			end
 		end
 	end
@@ -1757,8 +1765,8 @@ function FighterView.revive(view: FighterView, x: number, hp: number)
 	view.alive = true
 	view.dying = false
 	view.info.x = x
-	view.root.Position = UDim2.fromScale(x / BattleConfig.ARENA_WIDTH, rowFeetY(view.info.slot))
-	view.root.ZIndex = rowZIndex(view.info.slot)
+	view.root.Position = UDim2.fromScale(x / BattleConfig.ARENA_WIDTH, rowFeetY(rowOf(view.info)))
+	view.root.ZIndex = rowZIndex(rowOf(view.info))
 	view.root.Visible = true
 	view.body.Position = UDim2.fromScale(0, 0)
 	view.body.Visible = true

@@ -1,7 +1,9 @@
 --!strict
--- Every piece of gear in the game, by id: the owner's 81 items, nine for each act of story mode
--- (2026-12-10). Their art is on the owner's sheets in src/assets/Items, one per act, in the same
--- order as the lists below (tools/sprites cuts them; SpriteSheets.gear).
+-- Every piece of gear in the game, by id: the owner's 81 items, nine for each of their nine item
+-- sheets (2026-12-10). Story mode's Act 1 has nine chapters (owner, 2026-12-11), and a piece's `act`
+-- is the chapter that drops it (StoryRules.chapterGear; Claude's reading of the sheets). Their art
+-- is on the owner's item sheets, one per chapter in src/assets/Story_Mode/Act_1/Chapter_N, in the
+-- same order as the lists below (tools/sprites cuts them; SpriteSheets.gear).
 --
 -- A hero wears one piece in each slot: a weapon, armor and an accessory. Every piece has stats
 -- (below); passives (every piece) and abilities (Mythic and above) come later, designed by Codex
@@ -23,7 +25,8 @@ export type GearDefinition = {
 	slot: GearTypes.Slot,
 	-- The same rarities as heroes and pets (only Rare to Mythic have pieces so far).
 	rarity: HeroDefinitions.Rarity,
-	-- The story act whose stages drop it (1 to 9). It doesn't change the piece's strength.
+	-- The story chapter (of Act 1) whose stages drop it, 1 to 9. It doesn't change the piece's
+	-- strength.
 	act: number,
 	-- Each stat's weight (see above).
 	stats: { [GearTypes.Stat]: number },

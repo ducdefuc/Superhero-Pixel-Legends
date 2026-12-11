@@ -1,14 +1,17 @@
 --!strict
 -- The PLAY Mission Select menu, opened from the left-rail PLAY tile.
--- Displays the active Infinite wave strip with RETURN TO BATTLE, the wide City Campaign
--- preview banner, and four superhero mode cards (INFINITE live now, plus RAIDS, BOSS RUSH,
--- and CRISIS RUSH previews). Built on SuperheroTheme's Comic-Tech Arcade modal system.
+-- Displays the active battle strip (the Infinite wave, or the story stage) with RETURN TO BATTLE,
+-- the wide Story banner (its next stage and stars; PLAY STORY opens the story menu), and four
+-- superhero mode cards (INFINITE live now, plus RAIDS, BOSS RUSH, and CRISIS RUSH previews). Built
+-- on SuperheroTheme's Comic-Tech Arcade modal system.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
+local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
@@ -19,6 +22,10 @@ local COLORS = SuperheroTheme.COLORS
 export type Callbacks = {
 	onReturnToBattle: () -> (),
 	onClose: () -> (),
+	-- PLAY STORY: the story menu opens.
+	onStory: () -> (),
+	-- PLAY INFINITE while a story stage is on: back to the Infinite run.
+	onInfinite: () -> (),
 }
 
 export type PlayMenu = {
@@ -26,10 +33,14 @@ export type PlayMenu = {
 	modal: SuperheroTheme.Modal,
 	activeWaveLabel: TextLabel,
 	infiniteMetaLabel: TextLabel,
+	storyStageLabel: TextLabel,
+	storyMetaLabel: TextLabel,
 	footerLabel: TextLabel,
 	toastVersion: number,
 	currentWave: number,
 	bestWave: number,
+	-- The story stage being fought ("1-3"), nil in Infinite.
+	stage: string?,
 }
 
 type ModeCardSpec = {
@@ -64,9 +75,12 @@ local function showToast(menu: PlayMenu, message: string)
 end
 
 local function refreshLabels(menu: PlayMenu)
-	menu.activeWaveLabel.Text = `WAVE {menu.currentWave}  —  ACTIVE NOW`
+	local stage = menu.stage
+	menu.activeWaveLabel.Text = if stage
+		then `STORY STAGE {stage}  —  ACTIVE NOW`
+		else `WAVE {menu.currentWave}  —  ACTIVE NOW`
 	local bestText = if menu.bestWave > 0 then `BEST WAVE {menu.bestWave}` else "BEST WAVE --"
-	menu.infiniteMetaLabel.Text = `{bestText}  •  PLAYING NOW`
+	menu.infiniteMetaLabel.Text = if stage then `{bestText}  •  PAUSED` else `{bestText}  •  PLAYING NOW`
 end
 
 local function returnButtonPalette(): SuperheroTheme.ButtonPalette
@@ -129,7 +143,7 @@ local function buildActiveStrip(content: Frame, onReturn: () -> ()): TextLabel
 	return activeLabel
 end
 
-local function buildStoryBanner(content: Frame, onComingSoon: () -> ())
+local function buildStoryBanner(content: Frame, onStory: () -> ()): (TextLabel, TextLabel)
 	local card = Instance.new("Frame")
 	card.Name = "StoryCampaign"
 	card.BackgroundColor3 = COLORS.White
@@ -183,25 +197,25 @@ local function buildStoryBanner(content: Frame, onComingSoon: () -> ())
 	-- Right-side story details (clean margin away from action button)
 	SuperheroTheme.text(
 		"Title",
-		"STORY CAMPAIGN",
+		"STORY: STREET LEGENDS",
 		COLORS.White,
 		UDim2.fromScale(0.482, 0.14),
 		UDim2.fromScale(0.27, 0.24),
 		card,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 6 }
 	)
-	SuperheroTheme.text(
+	local stageLabel = SuperheroTheme.text(
 		"Chapter",
-		"1-1  MIDTOWN ROOFTOPS",
+		"1-1",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.482, 0.43),
 		UDim2.fromScale(0.27, 0.17),
 		card,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 6 }
 	)
-	SuperheroTheme.text(
+	local metaLabel = SuperheroTheme.text(
 		"Meta",
-		"DEFEND NEW YORK DISTRICTS",
+		"0 STARS",
 		COLORS.Muted,
 		UDim2.fromScale(0.482, 0.64),
 		UDim2.fromScale(0.27, 0.16),
@@ -211,21 +225,21 @@ local function buildStoryBanner(content: Frame, onComingSoon: () -> ())
 
 	local actionButton = SuperheroTheme.arcadeButton({
 		name = "StoryButton",
-		text = "COMING SOON",
+		text = "PLAY STORY",
 		position = UDim2.fromScale(0.985, 0.5),
 		size = UDim2.fromScale(0.215, 0.40),
 		anchor = Vector2.new(1, 0.5),
 		parent = card,
 		palette = {
-			top = COLORS.SlateLight,
-			mid = COLORS.Slate,
-			deep = COLORS.SlateDeep,
-			text = COLORS.OffWhite,
+			top = Color3.fromRGB(255, 110, 116),
+			mid = COLORS.Crimson,
+			deep = COLORS.CrimsonDeep,
+			text = COLORS.White,
 		},
-		icon = UiIcons.Lock,
 		zIndex = 6,
 	})
-	actionButton.root.Activated:Connect(onComingSoon)
+	actionButton.root.Activated:Connect(onStory)
+	return stageLabel, metaLabel
 end
 
 local function buildModeCard(spec: ModeCardSpec, index: number, container: Frame, onSelect: () -> ()): TextLabel
@@ -366,8 +380,9 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 
 	local activeWaveLabel = buildActiveStrip(modal.content, returnToBattle)
 
-	buildStoryBanner(modal.content, function()
-		showToast(menu, "STORY CAMPAIGN DISTRICTS UNLOCK IN A FUTURE UPDATE!")
+	local storyStageLabel, storyMetaLabel = buildStoryBanner(modal.content, function()
+		modal.shade.Visible = false
+		callbacks.onStory()
 	end)
 
 	local modesRow = Instance.new("Frame")
@@ -456,7 +471,13 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	for idx, spec in modeSpecs do
 		local meta = buildModeCard(spec, idx, modesRow, function()
 			if spec.live then
-				returnToBattle()
+				if menu.stage then
+					-- Leaves the story stage for the Infinite run.
+					modal.shade.Visible = false
+					callbacks.onInfinite()
+				else
+					returnToBattle()
+				end
 			elseif spec.toastMessage then
 				showToast(menu, spec.toastMessage)
 			end
@@ -481,10 +502,13 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		modal = modal,
 		activeWaveLabel = activeWaveLabel,
 		infiniteMetaLabel = infiniteMetaLabel,
+		storyStageLabel = storyStageLabel,
+		storyMetaLabel = storyMetaLabel,
 		footerLabel = footerLabel,
 		toastVersion = 0,
 		currentWave = 1,
 		bestWave = 0,
+		stage = nil,
 	}
 
 	modal.closeButton.root.Activated:Connect(closeMenu)
@@ -517,9 +541,35 @@ function PlayMenu.setWave(menu: PlayMenu, wave: number)
 	refreshLabels(menu)
 end
 
+-- The story stage being fought ("1-3"), or nil when it's the Infinite run.
+function PlayMenu.setStage(menu: PlayMenu, stage: string?)
+	menu.stage = stage
+	refreshLabels(menu)
+end
+
 function PlayMenu.setData(menu: PlayMenu, view: PlayerView)
 	menu.bestWave = view.bestWave
 	refreshLabels(menu)
+
+	-- The story banner: the next stage to play, and the stars so far on Normal.
+	local nextKey = StoryRules.nextStage(view.story)
+	local _, _, stage = StoryDefinitions.find(nextKey or "")
+	if nextKey and stage then
+		menu.storyStageLabel.Text = `NEXT: {StoryDefinitions.label(nextKey)}  {stage.name}`
+	else
+		menu.storyStageLabel.Text = "ALL STAGES CLEARED!"
+	end
+	local have, most = 0, 0
+	for _, act in StoryDefinitions.ACTS do
+		for _, chapter in act.chapters do
+			if chapter.playable then
+				local stars, max = StoryRules.chapterStars(view.story, "Normal", act.number, chapter)
+				have += stars
+				most += max
+			end
+		end
+	end
+	menu.storyMetaLabel.Text = `{have}/{most} STARS ON NORMAL`
 end
 
 return PlayMenu

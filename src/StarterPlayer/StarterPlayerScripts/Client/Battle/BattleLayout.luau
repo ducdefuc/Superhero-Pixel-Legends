@@ -65,10 +65,11 @@ local BattleLayout = {
 	-- The background is drawn this much higher than the canvas, so its walkway is above the bar.
 	SCENE_OFFSET_Y = -CARD_BAR_HEIGHT,
 	-- Where fighters' feet are, on the background's walkway: the lower row (nearer the camera) first.
-	-- Team slots take turns: slots 1 and 3 on the lower row, 2 and 4 on the upper one. The two
-	-- front slots (the ones nearest the enemies, often both melee, so at the same spot along the
-	-- battle line) then stand apart, and each row's second hero waits further back. Enemies take
-	-- turns the same way. (These rows aren't the team's FRONT and BACK: TeamSlots.)
+	-- Each team's line takes turns between the rows, from the front, as in the owner's prototype:
+	-- the heroes' pet on the lower row (PetView), then slots 1 and 3 on the upper row and 2 and 4
+	-- on the lower one; the enemies' first on the upper row, and so on (FighterView's rowOf). The
+	-- two front slots (often both melee, so at the same spot along the battle line when they dash)
+	-- then stand apart. (These rows aren't the team's FRONT and BACK: TeamSlots.)
 	ROW_FEET_Y = { 0.97 - CARD_BAR_HEIGHT, 0.86 - CARD_BAR_HEIGHT },
 }
 

@@ -1,7 +1,7 @@
 --!strict
 -- The equipped pet on the battle screen, in Codex's look (docs/PET_CONCEPTS.md, Part A): it faces
--- right in the formation's fifth spot (the owner's, 2026-12-10), at PET_X in the front row with
--- the back hero behind it, as tall as a hero, and switches between its two idle poses on a loop of
+-- right at the front of the formation (the owner's, 2026-12-11), at PET_X on the lower row ahead
+-- of the front hero, as tall as a hero, and switches between its two idle poses on a loop of
 -- about 2 seconds, holding the first longer. Fliers hover
 -- over a small shadow. Its skill's scene (a module in this folder) shows its action pose, another
 -- of its poses, or makes it hop.
@@ -19,12 +19,12 @@ type Spot = FighterScene.Spot
 type Piece = FighterScene.Piece
 
 local ASPECT = BattleLayout.ASPECT
--- Where the pet stands on the battle line (0 to ARENA_WIDTH): the fifth spot after the heroes'
--- (BattleConfig.HERO_HOME_X), in the front row, which slot 5 would take. One too wide for it moves
--- right until its left edge is PET_MARGIN from the screen's (tools/sprites/build.py's lineup does
--- the same).
-local PET_X = 6
-local PET_MARGIN = 0.5
+-- Where the pet stands on the battle line (0 to ARENA_WIDTH): in front of the heroes, the heroes'
+-- spacing (6.5) ahead of place 1 (BattleConfig.HERO_HOME_X), as in the owner's prototype, so the
+-- back of the team isn't empty when no pet is equipped (the owner's, 2026-12-11; it used to stand
+-- behind the back hero). On the lower row, and the rows take turns from it: place 1 up, place 2
+-- down and so on (FighterView's rowOf). tools/sprites/build.py's lineup does the same.
+local PET_X = 43.5
 local PET_ROW = 1
 -- A hero's height on the canvas (pixelGrid.heroHeight in tools/sprites/heroes.json over the canvas
 -- height): the H that pets' sizes are given in.
@@ -103,11 +103,10 @@ function PetView.create(petId: string, parent: Instance): PetView?
 	root.Name = "Pet"
 	root.AnchorPoint = Vector2.new(0.5, 1)
 	root.Size = UDim2.fromScale(size.X, size.Y)
-	local x = math.max(PET_X, size.X * BattleConfig.ARENA_WIDTH / 2 + PET_MARGIN)
-	root.Position = UDim2.fromScale(x / BattleConfig.ARENA_WIDTH, BattleLayout.ROW_FEET_Y[PET_ROW])
+	root.Position = UDim2.fromScale(PET_X / BattleConfig.ARENA_WIDTH, BattleLayout.ROW_FEET_Y[PET_ROW])
 	root.BackgroundTransparency = 1
-	-- With the front row's fighters (FighterView: the front row is 2, the back row 1), over the
-	-- back hero.
+	-- With the lower row's fighters (FighterView's rowZIndex: the lower row is 2, the upper 1), so
+	-- it draws over the front hero on the upper row.
 	root.ZIndex = 2
 
 	local shadow: Frame? = nil

@@ -19,8 +19,9 @@ TeamSlots.OPEN = ""
 
 -- The places' names. Front is the enemies' side (owner, 2026-12-11): they come from the right, and
 -- whoever stands closest to them gets hit first, so place 1 (the furthest right, BattleConfig) is
--- the front, then place 2. Right and left go the same way on the screen, and the heroes face the
--- enemies with places 1 and 3 on the lower row, at their right hand (BattleLayout.ROW_FEET_Y).
+-- the front, then place 2. Right and left go the same way on the screen: place 1 is the furthest
+-- right. (Rows: places 1 and 3 stand on the upper row, 2 and 4 on the lower one;
+-- BattleLayout.ROW_FEET_Y, FighterView's rowOf.)
 TeamSlots.NAMES = { "FRONT RIGHT", "FRONT LEFT", "BACK RIGHT", "BACK LEFT" }
 -- Short forms, for small badges.
 TeamSlots.SHORT = { "FR", "FL", "BR", "BL" }
