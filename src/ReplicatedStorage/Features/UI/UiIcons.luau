@@ -28,8 +28,8 @@ local UiIcons = {
 	CritDmg = "rbxassetid://79808746672308",
 	-- Round gold-rimmed crimson superhero medallion with a gold star (tools/ui/make_icons.py): EMBLEMS card & tokens.
 	Emblem = "rbxassetid://71603559289044",
-	-- Bonded cyan & crimson superhero duo with heart (tools/ui/make_icons.py): Hero Bond buttons.
-	Bond = "rbxassetid://123843389716908",
+	-- The owner's dap-up, copied pixel for pixel (tools/ui/make_icons.py): Hero Bond buttons.
+	Bond = "rbxassetid://101542324141659",
 	-- Cohesive 20x20 left-rail emblems: leather-brown loot pouch (BAG), ivory paw-print egg (PETS),
 	-- speech bubble (MORE), and faceted ruby-pink diamond (SHOP) (tools/ui/make_nav_icons.py).
 	Bag = "rbxassetid://115734656531194",

@@ -543,25 +543,71 @@ ICONS: dict[str, list[str]] = {
         ".......kmk.......",
         ".......kkk.......",
     ],
-    # 17x17 BOND icon: Two bonded superhero figures (cyan & crimson) with a vibrant heart above them
+    # 62x62 BOND icon: a dap-up, copied pixel for pixel from the owner's reference picture
+    # (2026-12-11), re-pixeled on an even grid. Its colours are its own (ICON_PALETTES below).
     "icon_bond": [
-        ".....kk...kk.....",
-        "....kRRk.kRRk....",
-        "....kRrrkrrmk....",
-        ".....krrrrmk.....",
-        "......krmk.......",
-        "..kkk..kk...kkk..",
-        ".kCCCk.....kRRRk.",
-        ".kCcck.....kRrrk.",
-        ".kCcbk.....kRrmk.",
-        "..kkk.......kkk..",
-        ".kCCck.....kRRrk.",
-        "kCCcbk.....kRrrmk",
-        "kCcbBk.....kRrmmk",
-        "kcbBBk.....krmmmk",
-        "kBBBBk.....kmmmmk",
-        ".kkkk.......kkkk.",
-        ".................",
+        "..............................................................",
+        "..............................................................",
+        "..............................................................",
+        "..............................................................",
+        "..............................................................",
+        "..............................................................",
+        "...............................kkk............................",
+        ".........................kkkk.kkkkkk..........................",
+        "........................kkkkkkkhhhhkk.........................",
+        "....................kkkkkjjjkkhhhhhhkk........................",
+        "...................kkkkkkjjkhhhhhhhhhkkkk.....................",
+        "..................kkjjjjjkhhhhhHHhhhhhhkkkk...................",
+        "..................kJjjjjjkkhhHHHHhhhhhhkhhkk..................",
+        ".................kkJJjjjjjkkkkkkHHhhhhhkhhhk..................",
+        "................kkkkJJJjjjjjjjjjkHHHHHkhhhhk..................",
+        "...............kkjjjkkJJjjjjjjjjjkkkkkkhhhHk..................",
+        "...............kjjjjjjkkJJjjjjjjjjjkhhhhhHkk..................",
+        "...............kJjjjjjjjkkJjjjjjjjkhhhhhHHkhkk................",
+        "...............kJJjjjjjjjjjJJjjjjkkhhhHHkkhhhk................",
+        "..............kkkkJJjjjjjjjjjjjjjkkHHkkkkhhhHk................",
+        ".............kkjjjkkJjjjjjjjjjjjjjkkkkkhhhhhHk................",
+        ".............kJjjjjjkJJjjJJjjjjjjjjkhhhhhhHHkk................",
+        ".............kJjjjjjjkJJjjJJjjjjjjkhhhhhHHHkkk................",
+        ".............kkJJjjjjjjjjjjJJjjjjjkhhhhHHkkhhhk...............",
+        "..............kkJJjjjjjjjjjjjJjjjjkkHHkkkhhhhHk...............",
+        "............kkkkkkJjjjjjjjjjjjJjjjjkkkkhhhhhhHk...............",
+        "............kjjjkkkJJjjjjJjjjjjjjjjjkhhhhhhHHkk...............",
+        "............kJjjjjkkJjjjjjJjjjjjjjjjkkhhhHHHkkk...............",
+        "............kkJjjjjjkJjjjjJJjjjjjjjjkkHhHkkkhhHk..............",
+        ".............kkJJjjjjjjjjjjjJJjjjjjjjkkkkkhhhhHk..............",
+        "..............kkJjjjjjjjjjjjjJJjjjjjjjjJkhhhhHHk..............",
+        "..............kkkJJjjjjjJJjjjjjJJjjjjjjjkHhhkkk...............",
+        "...........kkkhhHkkJJjjjjJJjjjjjJJjjjjjjjkkkkkkk..............",
+        ".........kkkWkhhhHkJJjjjjjJJJjjjjjjjjjjjjjjjkWWkkkk...........",
+        "........kkWWWWkhhhHkJJJjjjjJJJJjjjjjjjjjjjjkWWWWkRkkk.........",
+        ".......kkkkWWWWkhhhHkkJJjjjJJJJJJjjjjjjjjjkWWWWkkRRRkk........",
+        "......kkcckkWWWWkhhhHkkJJJJJJJJJJJJjjjjjjkWWWWkkRRRRRkk.......",
+        ".....kkcccckWWWWkkhhhHHkJJJJJJJJJJJJJjjjkWWWWkRRRRRRRRkkk.....",
+        "....kkcccccbkWWWWWkhhhHkkJJJJJJJJJJJJjjkkWWWkkRRRRRRRRRkk.....",
+        "...kkcccccbbbkWWWWkkhhHHJkkJJJJJJJJJJJkkWWWWkRRRRRRRRRRRkk....",
+        "..kkcccccbbbbbkkWWWkkHHHHkkkkkkkJJJJJJkWWWWkRRRRRRRRRRRRRkkk..",
+        ".kkkccccbbbbbbbkkWWWkkHkkk.....kkkJJJkWWWWWkRRRRRRRRRRRRRRkkk.",
+        ".kccccbbbbbbbbbbkkWWSkkk.........kkJJkSWWWkRRRRRRRRRRRRRRRRkk.",
+        ".kcccbbbbbbbbbbbBkkSSSk...........kkkSSSWkmmRRRRRRRRRRRRRRRRk.",
+        ".kcccbbbbbbbbbbBBBkkSSk.............kSSSSkmmmRRRRRRRRRRRRRRRk.",
+        ".kccbbbbbbbbbbBBBBBkSkk.............kSSkkmmmmmRRRRRRRRRRRRRRk.",
+        ".kkkbbbbbbbbbBBBBBBkkk..............kkkSkmmmmmmmRRRRRRRRRRkkk.",
+        ".kkkbbbbbbbBBBBBBBBkk................kkkkmmmmmmmmRRRRRRRRRkkk.",
+        "..kkkbbbbbBBBBBBBkkk...................kkkmmmmmmmmRRRRRRRkkk..",
+        "....kkbbbBBBBBBBkkk......................kkmmmmmmmmRRRRRkk....",
+        ".....kkbBBBBBBBkkk.......................kkkmmmmmmmmRRRkk.....",
+        ".....kkkBBBBBBBkk.........................kkkmmmmmmmmRkkk.....",
+        "......kkkBBBBBkk............................kkmmmmmmmkkk......",
+        "........kkBBkkk..............................kkkmmmkkk........",
+        ".........kkkkk................................kkkkkkk.........",
+        ".........kkkk..................................kkkkkk.........",
+        "..............................................................",
+        "..............................................................",
+        "..............................................................",
+        "..............................................................",
+        "..............................................................",
+        "..............................................................",
     ],
     # 21x21 EMBLEM icon: Round ornate gold-rimmed crimson superhero medallion with centered gold star
     "icon_emblem": [
@@ -1118,6 +1164,24 @@ STATUS_ICONS: dict[str, tuple[bool, list[str]]] = {
 }
 
 
+# Colours one icon uses in place of the shared palette's (keyed by icon, then by palette key).
+ICON_PALETTES: dict[str, dict[str, tuple[int, int, int, int]]] = {
+    # The owner's dap-up: royal-blue and red sleeves, white cuffs with grey shade, light and brown hands.
+    "icon_bond": {
+        "S": (206, 206, 206, 255),
+        "c": (1, 76, 252, 255),
+        "b": (0, 45, 205, 255),
+        "B": (0, 21, 137, 255),
+        "R": (238, 16, 25, 255),
+        "m": (169, 2, 7, 255),
+        "h": (253, 194, 141, 255),
+        "H": (229, 129, 69, 255),
+        "j": (155, 72, 36, 255),
+        "J": (82, 29, 11, 255),
+    },
+}
+
+
 def status_badge(buff: bool, glyph: list[str]) -> list[str]:
     """Puts a 12x12 glyph on a 16x16 badge: ink edge, rim (green for a buff, red for a debuff),
     dark background."""
@@ -1164,13 +1228,14 @@ def render_icon(name: str, rows: list[str]) -> Image.Image:
         if len(row) != width:
             raise ValueError(f"{name} row {idx} has width {len(row)}, expected {width}")
     height = len(rows)
+    palette = {**PALETTE, **ICON_PALETTES.get(name, {})}
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     px = img.load()
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
-            if ch not in PALETTE:
+            if ch not in palette:
                 raise ValueError(f"{name}: unknown palette key {ch!r} at ({x}, {y})")
-            px[x, y] = PALETTE[ch]
+            px[x, y] = palette[ch]
     return img
 
 
