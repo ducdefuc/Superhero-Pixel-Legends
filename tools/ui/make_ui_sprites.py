@@ -399,6 +399,26 @@ TILE_PALETTES = {
         rgba(202, 114, 22),
         rgba(126, 64, 8),
     ),
+    # The left rail's MORE tile (sky cyan, distinct from HEROES cobalt).
+    "slice_tile_cyan": (
+        rgba(186, 248, 255),
+        rgba(56, 188, 244),
+        rgba(18, 96, 168),
+        rgba(104, 224, 255),
+        rgba(42, 174, 238),
+        rgba(26, 134, 204),
+        rgba(14, 78, 144),
+    ),
+    # The left rail's SHOP tile (deep berry magenta-purple so the hot-pink diamond pops).
+    "slice_tile_magenta": (
+        rgba(255, 178, 238),
+        rgba(196, 54, 158),
+        rgba(106, 18, 96),
+        rgba(226, 78, 184),
+        rgba(166, 36, 138),
+        rgba(128, 22, 112),
+        rgba(84, 12, 78),
+    ),
 }
 
 PANEL_PALETTES = {

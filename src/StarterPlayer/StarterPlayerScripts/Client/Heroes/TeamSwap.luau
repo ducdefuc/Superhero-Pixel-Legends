@@ -80,11 +80,11 @@ export type TeamSwap = {
 }
 
 local function heroPower(view: PlayerView, heroId: string): number
-	return HeroStats.teamPower({ heroId }, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems))
+	return HeroStats.teamPower({ heroId }, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes))
 end
 
 local function teamPower(view: PlayerView, team: { string }): number
-	return HeroStats.teamPower(team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems))
+	return HeroStats.teamPower(team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes))
 end
 
 local function buildCard(index: number, parent: Frame): Card

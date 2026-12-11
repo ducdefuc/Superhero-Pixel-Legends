@@ -174,7 +174,7 @@ local function buildSummonButton(
 
 	SuperheroTheme.text(
 		"Text",
-		`SUMMON x{count}`,
+		`RECRUIT x{count}`,
 		COLORS.White,
 		UDim2.fromScale(0.06, 0.10),
 		UDim2.fromScale(0.88, 0.40),
@@ -410,34 +410,68 @@ local function buildBannerPage(page: Frame): (
 		local rarity = SummonConfig.RARITY_ORDER[index]
 		if odds[rarity] > 0 then
 			local rarityColor = COLORS.Rarity[rarity] or COLORS.White
+			local chipStroke = if rarity == "Divine"
+				then Color3.fromRGB(255, 224, 88)
+				elseif rarity == "Secret" then Color3.fromRGB(212, 84, 255)
+				else rarityColor
+			local chipLabelColor = if rarity == "Secret"
+				then Color3.fromRGB(238, 176, 255)
+				elseif rarity == "Divine" then Color3.fromRGB(255, 244, 176)
+				else rarityColor
 			local chip = Instance.new("Frame")
 			chip.Name = `Odds{rarity}`
 			chip.Position = UDim2.fromScale(0.025, CHIP_TOP + rowIdx * chipStep)
 			chip.Size = UDim2.fromScale(0.34, chipStep * CHIP_FILL)
-			chip.BackgroundColor3 = COLORS.Inset
-			chip.BackgroundTransparency = 0.22
+			chip.BackgroundColor3 = if rarity == "Secret" or rarity == "Divine" then COLORS.White else COLORS.Inset
+			chip.BackgroundTransparency = if rarity == "Secret" or rarity == "Divine" then 0.04 else 0.22
 			chip.BorderSizePixel = 0
 			chip.ZIndex = 7
 			chip.Parent = bannerBody
 			SuperheroTheme.corner(chip, 3)
-			SuperheroTheme.stroke(chip, rarityColor, 1.4)
+			SuperheroTheme.stroke(chip, chipStroke, if rarity == "Secret" or rarity == "Divine" then 1.8 else 1.4)
+			if rarity == "Secret" then
+				local chipGrad = Instance.new("UIGradient")
+				chipGrad.Rotation = 15
+				chipGrad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 4, 14)),
+					ColorSequenceKeypoint.new(0.45, Color3.fromRGB(22, 8, 42)),
+					ColorSequenceKeypoint.new(0.78, Color3.fromRGB(142, 26, 224)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 56, 255)),
+				})
+				chipGrad.Parent = chip
+			elseif rarity == "Divine" then
+				local chipGrad = Instance.new("UIGradient")
+				chipGrad.Rotation = 15
+				chipGrad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(224, 162, 22)),
+					ColorSequenceKeypoint.new(0.36, Color3.fromRGB(168, 118, 22)),
+					ColorSequenceKeypoint.new(0.56, Color3.fromRGB(26, 116, 232)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 206, 255)),
+				})
+				chipGrad.Parent = chip
+			end
 
 			local bar = Instance.new("Frame")
 			bar.Name = "Accent"
-			bar.BackgroundColor3 = rarityColor
+			bar.BackgroundColor3 = if rarity == "Secret" or rarity == "Divine" then COLORS.White else chipStroke
 			bar.BorderSizePixel = 0
 			bar.Size = UDim2.new(0, 4, 1, 0)
 			bar.ZIndex = 8
 			bar.Parent = chip
+			if rarity == "Secret" then
+				SuperheroTheme.gradient(bar, Color3.fromRGB(224, 72, 255), Color3.fromRGB(8, 4, 14), 90)
+			elseif rarity == "Divine" then
+				SuperheroTheme.gradient(bar, Color3.fromRGB(255, 228, 86), Color3.fromRGB(48, 208, 255), 90)
+			end
 
 			SuperheroTheme.text(
 				"Rarity",
 				string.upper(rarity),
-				rarityColor,
+				chipLabelColor,
 				UDim2.fromScale(0.06, 0.12),
 				UDim2.fromScale(0.54, 0.76),
 				chip,
-				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 8 }
 			)
 
 			SuperheroTheme.text(
@@ -611,12 +645,43 @@ local function buildOddsList(page: Frame, panelScale: UIScale)
 	for index = #SummonConfig.RARITY_ORDER, 1, -1 do
 		local rarity = SummonConfig.RARITY_ORDER[index]
 		local color = COLORS.Rarity[rarity] or COLORS.White
-		local header = makeRow(rarity, COLORS.PlateTop, 0.05)
-		SuperheroTheme.stroke(header, color, 1.5)
+		local isDual = rarity == "Secret" or rarity == "Divine"
+		local headerAccent = if rarity == "Divine"
+			then Color3.fromRGB(255, 224, 88)
+			elseif rarity == "Secret" then Color3.fromRGB(212, 84, 255)
+			else color
+		local header = makeRow(rarity, if isDual then COLORS.White else COLORS.PlateTop, 0.05)
+		SuperheroTheme.stroke(header, headerAccent, if isDual then 1.8 else 1.5)
+		if rarity == "Secret" then
+			local hg = Instance.new("UIGradient")
+			hg.Rotation = 10
+			hg.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 5, 18)),
+				ColorSequenceKeypoint.new(0.45, Color3.fromRGB(28, 10, 52)),
+				ColorSequenceKeypoint.new(0.82, Color3.fromRGB(132, 26, 212)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(186, 54, 255)),
+			})
+			hg.Parent = header
+		elseif rarity == "Divine" then
+			local hg = Instance.new("UIGradient")
+			hg.Rotation = 10
+			hg.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(218, 158, 22)),
+				ColorSequenceKeypoint.new(0.36, Color3.fromRGB(142, 98, 20)),
+				ColorSequenceKeypoint.new(0.60, Color3.fromRGB(24, 108, 224)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(52, 204, 255)),
+			})
+			hg.Parent = header
+		end
 
 		local headerStripe = Instance.new("Frame")
 		headerStripe.Name = "Stripe"
-		headerStripe.BackgroundColor3 = color
+		headerStripe.BackgroundColor3 = if isDual then COLORS.White else headerAccent
+		if rarity == "Secret" then
+			SuperheroTheme.gradient(headerStripe, Color3.fromRGB(224, 72, 255), Color3.fromRGB(8, 4, 14), 90)
+		elseif rarity == "Divine" then
+			SuperheroTheme.gradient(headerStripe, Color3.fromRGB(255, 228, 86), Color3.fromRGB(48, 208, 255), 90)
+		end
 		headerStripe.BorderSizePixel = 0
 		headerStripe.Size = UDim2.new(0, 4, 1, 0)
 		headerStripe.ZIndex = 8
@@ -641,19 +706,25 @@ local function buildOddsList(page: Frame, panelScale: UIScale)
 		for sIdx = 1, starCount do
 			local star = SuperheroTheme.icon(
 				`Star{sIdx}`,
-				MenuKit.starImage(rarity),
+				UiIcons.Star,
 				UDim2.new(),
-				UDim2.fromScale(MenuKit.starWidth(starCount, STAR_WIDTH), 0.90),
+				UDim2.fromScale(STAR_WIDTH, 0.90),
 				starsBox,
 				true
 			)
+			MenuKit.configureStar(star, rarity, STAR_WIDTH)
 			star.ZIndex = 9
 		end
+
+		local headerTextColor = if rarity == "Divine"
+			then Color3.fromRGB(255, 246, 186)
+			elseif rarity == "Secret" then Color3.fromRGB(242, 188, 255)
+			else color
 
 		SuperheroTheme.text(
 			"Rarity",
 			string.upper(rarity),
-			color,
+			headerTextColor,
 			UDim2.fromScale(0.27, 0.14),
 			UDim2.fromScale(0.42, 0.72),
 			header,
@@ -663,7 +734,7 @@ local function buildOddsList(page: Frame, panelScale: UIScale)
 		SuperheroTheme.text(
 			"Chance",
 			MenuKit.percent(rarityOdds[rarity]),
-			color,
+			headerTextColor,
 			UDim2.fromScale(0.70, 0.14),
 			UDim2.fromScale(0.27, 0.72),
 			header,
@@ -809,8 +880,8 @@ local function buildRules(page: Frame)
 
 	local best = SummonOdds.pityRarity() or SummonConfig.PITY_RARITY
 	local pityDesc = if best == SummonConfig.PITY_RARITY
-		then `Every summon counts. Go {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} summons without a {best} and the final pull is guaranteed {best}.`
-		else `Every summon counts. Go {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} summons without a top-tier drop and the final pull is a guaranteed {string.upper(
+		then `Every recruit counts. Go {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} recruits without a {best} and the final pull is guaranteed {best}.`
+		else `Every recruit counts. Go {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} recruits without a top-tier drop and the final pull is a guaranteed {string.upper(
 			best
 		)} ({SummonConfig.PITY_RARITY} once {SummonConfig.PITY_RARITY}s arrive).`
 
@@ -818,7 +889,7 @@ local function buildRules(page: Frame)
 		{
 			title = "EQUAL HERO ODDS",
 			color = COLORS.CyanLight,
-			body = "Each summon grants 1 hero. Every hero inside a rarity tier has equal odds; empty tiers pass their odds proportionally to active tiers.",
+			body = "Each recruit grants 1 hero. Every hero inside a rarity tier has equal odds; empty tiers pass their odds proportionally to active tiers.",
 		},
 		{
 			title = "PITY GUARANTEE",
@@ -831,7 +902,7 @@ local function buildRules(page: Frame)
 			body = `Duplicate heroes add +1 Grade (+5% HP & ATK each), up to +{SummonConfig.MAX_GRADE}. Duplicates past max grade convert to {SummonConfig.SOLD_GEMS} Gems.`,
 		},
 		{
-			title = "SUMMON PRICES",
+			title = "RECRUIT PRICES",
 			color = COLORS.GoldLight,
 			body = `Single Pull (x1): {SummonConfig.COST_ONE} Gems\n10-Hero Vault (x10): {SuperheroTheme.withCommas(
 				SummonConfig.COST_TEN
@@ -1047,8 +1118,8 @@ local function refresh(menu: SummonMenu)
 
 	local best = SummonOdds.pityRarity() or SummonConfig.PITY_RARITY
 	local left = math.max(SummonConfig.PITY_SUMMONS - view.pity, 1)
-	local summonsWord = if left == 1 then "SUMMON" else "SUMMONS"
-	menu.pityText.Text = `{string.upper(best)} GUARANTEED IN {SuperheroTheme.withCommas(left)} {summonsWord}`
+	local recruitsWord = if left == 1 then "RECRUIT" else "RECRUITS"
+	menu.pityText.Text = `{string.upper(best)} GUARANTEED IN {SuperheroTheme.withCommas(left)} {recruitsWord}`
 	menu.pityCounter.Text =
 		`{SuperheroTheme.withCommas(view.pity)} / {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)}`
 	menu.pityMeter.setValue(math.clamp(view.pity / SummonConfig.PITY_SUMMONS, 0, 1), 0.3)
@@ -1099,7 +1170,7 @@ end
 function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Frame, callbacks: Callbacks): SummonMenu
 	local modal = SuperheroTheme.modal({
 		name = "Summon",
-		title = "SUMMON VAULT",
+		title = "RECRUIT VAULT",
 		parent = menuLayer,
 		size = UDim2.fromScale(0.88, 0.84),
 	})
@@ -1270,7 +1341,7 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 	local view = menu.view
 	SummonReveal.play(menu.revealLayer, results, {
 		skip = menu.skipReveal,
-		title = if recruiting then "YOUR FIRST RECRUITS" else "SUMMON RESULTS",
+		title = if recruiting then "YOUR FIRST RECRUITS" else "RECRUIT RESULTS",
 		team = if recruiting and view then view.team else nil,
 	}, function()
 		menu.busy = false

@@ -175,33 +175,51 @@ function PlayerDataService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	remote = remotes:WaitForChild("PlayerData") :: RemoteEvent
 
-	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
-		if action == "Get" then
-			-- The screen asks once it's ready to show the numbers.
-			if PlayerDataService.waitFor(player) then
-				push(player)
-			end
-		elseif action == "LevelUp" then
-			-- The Heroes menu's LEVEL UP button. The battle gets the new level when the menu closes
-			-- (BattleService's SetTeam).
-			local data = dataOf(player)
-			if data and typeof(value) == "string" and Progress.levelUpHero(data, value) then
-				push(player)
-			end
-		elseif action == "UseScroll" then
-			-- The BAG's USE on a scroll: the hero (`value`) gets one `extra` scroll's XP. Like LEVEL
-			-- UP, the battle gets the new level when the BAG closes.
-			local data = dataOf(player)
-			if
-				data
-				and typeof(value) == "string"
-				and typeof(extra) == "string"
-				and Progress.useScroll(data, value, extra)
-			then
-				push(player)
+	remote.OnServerEvent:Connect(
+		function(player: Player, action: unknown, value: unknown, extra: unknown, amount: unknown)
+			if action == "Get" then
+				-- The screen asks once it's ready to show the numbers.
+				if PlayerDataService.waitFor(player) then
+					push(player)
+				end
+			elseif action == "LevelUp" then
+				-- Legacy single-level shortcut. The battle gets the new level when the menu closes
+				-- (BattleService's SetTeam).
+				local data = dataOf(player)
+				if data and typeof(value) == "string" and Progress.levelUpHero(data, value) then
+					push(player)
+				end
+			elseif action == "UseScroll" then
+				-- Uses 1 or more (`amount`, default 1) `extra` scrolls on hero `value` (from the Level
+				-- Up popup or the BAG), stopping at MAX_LEVEL so no scrolls are wasted.
+				local data = dataOf(player)
+				local count = if typeof(amount) == "number" then amount else 1
+				if
+					data
+					and typeof(value) == "string"
+					and typeof(extra) == "string"
+					and Progress.useScroll(data, value, extra, count)
+				then
+					push(player)
+				end
+			elseif action == "SetBondHero" then
+				local data = dataOf(player)
+				if data and typeof(value) == "string" and Progress.setBondingHero(data, value) then
+					push(player)
+				end
+			elseif action == "ToggleBondTitle" then
+				local data = dataOf(player)
+				if data and typeof(value) == "string" and Progress.toggleBondTitle(data, value) then
+					push(player)
+				end
+			elseif action == "ToggleBondBorder" then
+				local data = dataOf(player)
+				if data and typeof(value) == "string" and Progress.toggleBondBorder(data, value) then
+					push(player)
+				end
 			end
 		end
-	end)
+	)
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	-- Players who joined before this ran (in Studio the player can be first).

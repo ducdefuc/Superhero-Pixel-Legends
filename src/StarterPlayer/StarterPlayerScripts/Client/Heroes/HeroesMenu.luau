@@ -23,6 +23,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
@@ -30,8 +31,11 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local BondModal = require(script.Parent.BondModal)
+local EmblemAutoModal = require(script.Parent.EmblemAutoModal)
 local EmblemsPage = require(script.Parent.EmblemsPage)
 local HeroDetailView = require(script.Parent.HeroDetailView)
+local LevelUpModal = require(script.Parent.LevelUpModal)
 local TeamSwap = require(script.Parent.TeamSwap)
 local UpgradeHub = require(script.Parent.UpgradeHub)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -49,16 +53,9 @@ local SORT_MODES = { "RAREST", "LEVEL", "POWER", "NAME" }
 local RARITY_FILTERS = { "ALL", "Divine", "Secret", "Mythic", "Legendary", "Epic", "Rare" }
 local ROLE_ORDER: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 
-local SCROLL_COLORS: { [string]: Color3 } = {
-	small = COLORS.Emerald,
-	medium = COLORS.Cyan,
-	large = COLORS.Purple,
-}
-local SCROLL_LETTERS: { [string]: string } = { small = "S", medium = "M", large = "L" }
-
 local GRID_COLUMNS = 6
 local GRID_GAP = 0.014
-local TILE_ASPECT = 0.78
+local TILE_ASPECT = 0.82
 -- A star's width in a star row, as a share of the row (narrower for Secret's and Divine's 7).
 local STAR_WIDTH = 0.15
 local LEVEL_UP_POP_TIME = 1.2
@@ -131,15 +128,18 @@ local SWAP_PALETTE: SuperheroTheme.ButtonPalette = {
 }
 
 export type Callbacks = {
-	onLevelUp: (heroId: string) -> (),
+	onUseScroll: (heroId: string, kind: string, count: number) -> (),
 	onClose: (team: { string }) -> (),
 	-- The hero details' gear picker (HeroDetailView); gearAnswered passes the server's answer back.
 	onGearEquip: (id: number, heroId: string) -> (),
 	onGearUnequip: (id: number) -> (),
 	onGearSell: (ids: { number }) -> (),
 	-- Emblems (EmblemsPage); emblemAnswered passes the server's answer back.
-	onEmblemRoll: (heroId: string) -> (),
-	onEmblemSkip: (rarities: { string }) -> (),
+	onEmblemRoll: (heroId: string, minRarity: string?) -> (),
+	-- Hero Bonding (BondModal).
+	onSetBondHero: (heroId: string) -> (),
+	onToggleBondTitle: (heroId: string) -> (),
+	onToggleBondBorder: (heroId: string) -> (),
 }
 
 type TabName = "Team" | "Upgrade" | "Index"
@@ -151,6 +151,7 @@ type TeamSlot = {
 	button: TextButton,
 	rimGradient: UIGradient,
 	rimStroke: UIStroke,
+	plateGradient: UIGradient,
 	glow: Frame,
 	roleIcon: ImageLabel,
 	originIcon: ImageLabel,
@@ -191,17 +192,20 @@ type GridTile = {
 	lockIcon: ImageLabel,
 	stars: { ImageLabel },
 	levelLabel: TextLabel,
-	nameLabel: TextLabel,
+	nameLabel: TextLabel?,
 }
 
 type Dossier = {
 	root: Frame,
 	roleIcon: ImageLabel,
 	nameLabel: TextLabel,
-	rarityBadge: TextLabel,
+	rarityBadge: SuperheroTheme.RarityBadge,
 	gradeBadge: TextLabel,
 	stageGlow: Frame,
 	picture: ImageLabel,
+	-- Small Bond icon in the picture's top-left corner; tapping it opens the BOND sub-screen.
+	bondButton: ImageButton,
+	bondStroke: UIStroke,
 	-- The hero's origin, in the picture's corner; tapping it opens the origins ring.
 	originButton: ImageButton,
 	stars: { ImageLabel },
@@ -218,14 +222,14 @@ type Dossier = {
 	detailsButton: SuperheroTheme.ArcadeButton,
 	ultimateName: TextLabel,
 	ultimateText: TextLabel,
-	costLabel: TextLabel,
-	scrollCounts: { [string]: TextLabel },
 }
 
 export type HeroesMenu = {
 	callbacks: Callbacks,
 	modal: SuperheroTheme.Modal,
 	detailView: HeroDetailView.HeroDetailView,
+	levelUpModal: LevelUpModal.LevelUpModal,
+	bondModal: BondModal.BondModal,
 	originRing: OriginRing.OriginRing,
 	tabs: { [TabName]: SuperheroTheme.ArcadeButton },
 	activeTab: TabName,
@@ -235,6 +239,7 @@ export type HeroesMenu = {
 	-- The UPGRADE screen and the EMBLEMS screen, and the one showing (nil when the menu is closed).
 	upgradeHub: UpgradeHub.UpgradeHub,
 	emblemsModal: SuperheroTheme.Modal,
+	emblemAutoModal: EmblemAutoModal.EmblemAutoModal,
 	teamSwap: TeamSwap.TeamSwap,
 	emblemsPage: EmblemsPage.EmblemsPage,
 	screen: Screen?,
@@ -398,7 +403,7 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 	plate.ZIndex = 7
 	plate.Parent = button
 	SuperheroTheme.corner(plate, 3)
-	SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+	local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
 	SuperheroTheme.stroke(plate, COLORS.Ink, 1.4)
 
 	local glow = Instance.new("Frame")
@@ -477,6 +482,7 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 		button = button,
 		rimGradient = rimGradient,
 		rimStroke = rimStroke,
+		plateGradient = plateGradient,
 		glow = glow,
 		roleIcon = roleIcon,
 		originIcon = originIcon,
@@ -487,7 +493,7 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 	}
 end
 
-local function buildGridTile(heroId: string, list: ScrollingFrame): GridTile
+local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boolean): GridTile
 	local button = Instance.new("TextButton")
 	button.Name = heroId
 	button.Text = ""
@@ -529,7 +535,14 @@ local function buildGridTile(heroId: string, list: ScrollingFrame): GridTile
 	glowGrad.Rotation = 90
 	glowGrad.Parent = glow
 
-	local art = SuperheroTheme.icon("Art", "", UDim2.fromScale(0.5, 0.44), UDim2.fromScale(0.86, 0.62), plate, false)
+	local art = SuperheroTheme.icon(
+		"Art",
+		"",
+		if showName then UDim2.fromScale(0.5, 0.44) else UDim2.fromScale(0.5, 0.43),
+		if showName then UDim2.fromScale(0.86, 0.62) else UDim2.fromScale(0.90, 0.70),
+		plate,
+		false
+	)
 	art.AnchorPoint = Vector2.new(0.5, 0.5)
 	art.ZIndex = 8
 
@@ -599,23 +612,31 @@ local function buildGridTile(heroId: string, list: ScrollingFrame): GridTile
 		"Level",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.46, 0.62),
-		UDim2.fromScale(0.50, 0.12),
+		if showName then UDim2.fromScale(0.46, 0.62) else UDim2.fromScale(0.42, 0.69),
+		if showName then UDim2.fromScale(0.50, 0.12) else UDim2.fromScale(0.54, 0.135),
 		plate,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.3, zIndex = 9 }
 	)
 
-	local stars = makeStarRow(plate, UDim2.fromScale(0.05, 0.74), UDim2.fromScale(0.90, 0.11), 9)
-
-	local nameLabel = SuperheroTheme.text(
-		"Name",
-		string.upper(HeroDefinitions[heroId].name),
-		COLORS.White,
-		UDim2.fromScale(0.04, 0.855),
-		UDim2.fromScale(0.92, 0.125),
+	local stars = makeStarRow(
 		plate,
-		{ strokeThickness = 1.3, zIndex = 9 }
+		if showName then UDim2.fromScale(0.05, 0.74) else UDim2.fromScale(0.05, 0.835),
+		if showName then UDim2.fromScale(0.90, 0.11) else UDim2.fromScale(0.90, 0.13),
+		9
 	)
+
+	local nameLabel: TextLabel? = nil
+	if showName then
+		nameLabel = SuperheroTheme.text(
+			"Name",
+			string.upper(HeroDefinitions[heroId].name),
+			COLORS.White,
+			UDim2.fromScale(0.04, 0.855),
+			UDim2.fromScale(0.92, 0.125),
+			plate,
+			{ strokeThickness = 1.3, zIndex = 9 }
+		)
+	end
 
 	return {
 		heroId = heroId,
@@ -685,8 +706,8 @@ end
 local function buildDossier(content: Frame): Dossier
 	local panel = SuperheroTheme.panel({
 		name = "HeroDossier",
-		position = UDim2.fromScale(0.652, 0.102),
-		size = UDim2.fromScale(0.348, 0.896),
+		position = UDim2.fromScale(0.652, 0.082),
+		size = UDim2.fromScale(0.348, 0.918),
 		parent = content,
 		rimLight = COLORS.SteelLight,
 		rimMid = COLORS.Steel,
@@ -732,19 +753,16 @@ local function buildDossier(content: Frame): Dossier
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 7 }
 	)
 
-	local rarityBadge = SuperheroTheme.text(
-		"Rarity",
-		"RARE",
-		COLORS.White,
-		UDim2.fromScale(0.69, 0.18),
-		UDim2.fromScale(0.28, 0.64),
-		header,
-		{ strokeThickness = 1.3, zIndex = 7 }
-	)
-	rarityBadge.BackgroundTransparency = 0
-	rarityBadge.BackgroundColor3 = COLORS.Cobalt
-	SuperheroTheme.corner(rarityBadge, 2)
-	SuperheroTheme.stroke(rarityBadge, COLORS.Ink, 1.3)
+	local rarityBadge = SuperheroTheme.rarityBadge({
+		name = "Rarity",
+		position = UDim2.fromScale(0.69, 0.16),
+		size = UDim2.fromScale(0.28, 0.68),
+		parent = header,
+		cornerPixels = 3,
+		strokeThickness = 1.6,
+		textStrokeThickness = 1.6,
+		zIndex = 7,
+	})
 
 	-- Upper Split: Left Comic Stage (portrait + stars) & Right Stat Sheet
 	local stage = Instance.new("Frame")
@@ -780,12 +798,33 @@ local function buildDossier(content: Frame): Dossier
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	picture.ZIndex = 7
 
+	-- Small Bond icon button in top-left of portrait stage (mirrors Origin icon on top-right)
+	local bondButton = Instance.new("ImageButton")
+	bondButton.Name = "Bond"
+	bondButton.BackgroundColor3 = COLORS.Inset
+	bondButton.BackgroundTransparency = 0.2
+	bondButton.BorderSizePixel = 0
+	bondButton.AutoButtonColor = true
+	bondButton.Image = UiIcons.Bond
+	bondButton.ResampleMode = Enum.ResamplerMode.Pixelated
+	bondButton.ScaleType = Enum.ScaleType.Fit
+	bondButton.Position = UDim2.fromScale(0.05, 0.04)
+	bondButton.Size = UDim2.fromScale(0.24, 0.2)
+	bondButton.ZIndex = 9
+	bondButton.Parent = stage
+	local bondAspect = Instance.new("UIAspectRatioConstraint")
+	bondAspect.AspectRatio = 1
+	bondAspect.Parent = bondButton
+	SuperheroTheme.corner(bondButton, 2)
+	local bondStroke = SuperheroTheme.stroke(bondButton, Color3.fromRGB(218, 76, 146), 1.5)
+	bondStroke.Name = "BondStroke"
+
 	local gradeBadge = SuperheroTheme.text(
 		"Grade",
 		"",
 		COLORS.Ink,
-		UDim2.fromScale(0.05, 0.04),
-		UDim2.fromScale(0.32, 0.16),
+		UDim2.fromScale(0.05, 0.27),
+		UDim2.fromScale(0.32, 0.15),
 		stage,
 		{ strokeThickness = 0, zIndex = 9 }
 	)
@@ -899,7 +938,7 @@ local function buildDossier(content: Frame): Dossier
 	ultBox.BackgroundTransparency = 0.18
 	ultBox.BorderSizePixel = 0
 	ultBox.Position = UDim2.fromScale(0.03, 0.585)
-	ultBox.Size = UDim2.fromScale(0.94, 0.215)
+	ultBox.Size = UDim2.fromScale(0.94, 0.275)
 	ultBox.ZIndex = 6
 	ultBox.Parent = box
 	SuperheroTheme.stroke(ultBox, COLORS.Steel, 1.5)
@@ -915,8 +954,8 @@ local function buildDossier(content: Frame): Dossier
 	local ultBolt = SuperheroTheme.icon(
 		"Bolt",
 		UiIcons.Power,
-		UDim2.fromScale(0.04, 0.08),
-		UDim2.fromScale(0.10, 0.25),
+		UDim2.fromScale(0.04, 0.07),
+		UDim2.fromScale(0.10, 0.22),
 		ultBox,
 		true
 	)
@@ -926,8 +965,8 @@ local function buildDossier(content: Frame): Dossier
 		"UltName",
 		"ULTIMATE",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.14, 0.07),
-		UDim2.fromScale(0.83, 0.25),
+		UDim2.fromScale(0.14, 0.06),
+		UDim2.fromScale(0.83, 0.22),
 		ultBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
 	)
@@ -936,30 +975,20 @@ local function buildDossier(content: Frame): Dossier
 		"UltDesc",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.35),
-		UDim2.fromScale(0.91, 0.40),
+		UDim2.fromScale(0.05, 0.32),
+		UDim2.fromScale(0.91, 0.60),
 		ultBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 7 }
 	)
 	ultimateText.TextWrapped = true
 	ultimateText.TextYAlignment = Enum.TextYAlignment.Top
 
-	local costLabel = SuperheroTheme.text(
-		"Cost",
-		"",
-		COLORS.Muted,
-		UDim2.fromScale(0.05, 0.77),
-		UDim2.fromScale(0.91, 0.19),
-		ultBox,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 7 }
-	)
-
 	-- Side-by-side ASCEND (opens Ascended preview) + DETAILS (opens Base Form detail view)
 	local ascendButton = SuperheroTheme.arcadeButton({
 		name = "AscendButton",
 		text = "ASCEND",
-		position = UDim2.fromScale(0.03, 0.812),
-		size = UDim2.fromScale(0.45, 0.082),
+		position = UDim2.fromScale(0.03, 0.878),
+		size = UDim2.fromScale(0.45, 0.104),
 		parent = box,
 		palette = ASCEND_PALETTE,
 		icon = UiIcons.Lock,
@@ -969,80 +998,12 @@ local function buildDossier(content: Frame): Dossier
 	local detailsButton = SuperheroTheme.arcadeButton({
 		name = "DetailsButton",
 		text = "DETAILS",
-		position = UDim2.fromScale(0.51, 0.812),
-		size = UDim2.fromScale(0.46, 0.082),
+		position = UDim2.fromScale(0.51, 0.878),
+		size = UDim2.fromScale(0.46, 0.104),
 		parent = box,
 		palette = DETAILS_PALETTE,
 		zIndex = 7,
 	})
-
-	-- XP Scrolls Inventory Strip at bottom of Dossier
-	local scrollsBar = Instance.new("Frame")
-	scrollsBar.Name = "ScrollsBar"
-	scrollsBar.BackgroundColor3 = COLORS.Inset
-	scrollsBar.BackgroundTransparency = 0.25
-	scrollsBar.BorderSizePixel = 0
-	scrollsBar.Position = UDim2.fromScale(0.03, 0.905)
-	scrollsBar.Size = UDim2.fromScale(0.94, 0.082)
-	scrollsBar.ZIndex = 6
-	scrollsBar.Parent = box
-	SuperheroTheme.stroke(scrollsBar, COLORS.Ink, 1.4)
-
-	SuperheroTheme.text(
-		"Tag",
-		"SCROLLS",
-		COLORS.Muted,
-		UDim2.fromScale(0.025, 0.18),
-		UDim2.fromScale(0.24, 0.64),
-		scrollsBar,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 7 }
-	)
-
-	local scrollCounts: { [string]: TextLabel } = {}
-	for idx, kind in HeroStats.SCROLL_ORDER do
-		local chip = Instance.new("Frame")
-		chip.Name = `Scroll_{kind}`
-		chip.BackgroundTransparency = 1
-		chip.Position = UDim2.fromScale(0.28 + (idx - 1) * 0.235, 0.12)
-		chip.Size = UDim2.fromScale(0.225, 0.76)
-		chip.ZIndex = 7
-		chip.Parent = scrollsBar
-
-		local badge = Instance.new("Frame")
-		badge.Name = "Mark"
-		badge.AnchorPoint = Vector2.new(0, 0.5)
-		badge.Position = UDim2.fromScale(0, 0.5)
-		badge.Size = UDim2.fromScale(0.36, 0.88)
-		badge.BackgroundColor3 = SCROLL_COLORS[kind]
-		badge.BorderSizePixel = 0
-		badge.ZIndex = 8
-		badge.Parent = chip
-		SuperheroTheme.corner(badge, 2)
-		SuperheroTheme.stroke(badge, COLORS.Ink, 1.3)
-		local aspect = Instance.new("UIAspectRatioConstraint")
-		aspect.AspectRatio = 1
-		aspect.Parent = badge
-
-		SuperheroTheme.text(
-			"Letter",
-			SCROLL_LETTERS[kind],
-			COLORS.Ink,
-			UDim2.fromScale(0.1, 0.08),
-			UDim2.fromScale(0.8, 0.84),
-			badge,
-			{ strokeThickness = 0, zIndex = 9 }
-		)
-
-		scrollCounts[kind] = SuperheroTheme.text(
-			"Count",
-			"0",
-			COLORS.White,
-			UDim2.fromScale(0.40, 0.10),
-			UDim2.fromScale(0.58, 0.80),
-			chip,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
-		)
-	end
 
 	return {
 		root = panel.root,
@@ -1052,6 +1013,8 @@ local function buildDossier(content: Frame): Dossier
 		gradeBadge = gradeBadge,
 		stageGlow = stageGlow,
 		picture = picture,
+		bondButton = bondButton,
+		bondStroke = bondStroke,
 		originButton = originButton,
 		stars = stars,
 		levelLabel = levelLabel,
@@ -1067,8 +1030,6 @@ local function buildDossier(content: Frame): Dossier
 		detailsButton = detailsButton,
 		ultimateName = ultimateName,
 		ultimateText = ultimateText,
-		costLabel = costLabel,
-		scrollCounts = scrollCounts,
 	}
 end
 
@@ -1076,7 +1037,7 @@ end
 local function bestTeamFor(view: PlayerView): { string }
 	local ids: { string } = {}
 	local power: { [string]: number } = {}
-	local gear = EmblemStats.heroBonuses(view.gear, view.emblems)
+	local gear = EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes)
 	for heroId, hero in view.heroes do
 		if HeroDefinitions[heroId] then
 			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, gear[heroId])
@@ -1135,7 +1096,6 @@ end
 
 local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number?, selected: boolean)
 	local def = HeroDefinitions[tile.heroId]
-	local rarityColor = COLORS.Rarity[def.rarity] or COLORS.Steel
 	local isOwned = hero ~= nil
 
 	showCardArt(tile.art, tile.heroId, isOwned)
@@ -1146,27 +1106,34 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	tile.checkBadge.Visible = slotIndex ~= nil
 	tile.slotText.Text = if slotIndex then TeamSlots.SHORT[slotIndex] or tostring(slotIndex) else ""
 
-	tile.glow.BackgroundColor3 = if isOwned then rarityColor else COLORS.SlateDeep
-	tile.glow.BackgroundTransparency = if isOwned then 0.62 else 0.85
-	tile.plateGradient.Color = if isOwned
-		then ColorSequence.new(COLORS.PlateTop, COLORS.Inset)
-		else ColorSequence.new(COLORS.DownPlateTop, COLORS.Track)
+	SuperheroTheme.styleRarityGlow(tile.glow, def.rarity, isOwned)
+	if isOwned then
+		SuperheroTheme.styleRarityPlate(tile.plateGradient, def.rarity)
+	else
+		tile.plateGradient.Rotation = 90
+		tile.plateGradient.Color = ColorSequence.new(COLORS.DownPlateTop, COLORS.Track)
+	end
 
 	tile.levelLabel.Text = if hero then `LV {hero.level}` else "LOCKED"
 	tile.levelLabel.TextColor3 = if isOwned then COLORS.GoldLight else COLORS.Muted
-	tile.nameLabel.TextColor3 = if isOwned then COLORS.White else COLORS.Muted
+	if tile.nameLabel then
+		tile.nameLabel.TextColor3 = if isOwned then COLORS.White else COLORS.Muted
+	end
 	setStarRow(tile.stars, tile.heroId, not isOwned)
 
 	if selected then
+		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
+		tile.rimGradient.Rotation = 90
 		tile.rimGradient.Color = ColorSequence.new(COLORS.GoldLight, COLORS.Gold)
 		tile.rimStroke.Color = COLORS.GoldLight
 		tile.rimStroke.Thickness = 2.5
 	elseif isOwned then
-		tile.rimGradient.Color =
-			ColorSequence.new(rarityColor:Lerp(COLORS.White, 0.3), rarityColor:Lerp(COLORS.Ink, 0.4))
+		SuperheroTheme.styleRarityRim(tile.rimGradient, def.rarity)
 		tile.rimStroke.Color = COLORS.Ink
 		tile.rimStroke.Thickness = 2
 	else
+		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
+		tile.rimGradient.Rotation = 90
 		tile.rimGradient.Color = ColorSequence.new(COLORS.Slate, COLORS.SlateDeep)
 		tile.rimStroke.Color = COLORS.Ink
 		tile.rimStroke.Thickness = 1.6
@@ -1195,34 +1162,39 @@ local function refreshSlots(menu: HeroesMenu)
 		showCardArt(slot.art, heroId, true)
 		if heroId then
 			local def = HeroDefinitions[heroId]
-			local rarityColor = COLORS.Rarity[def.rarity] or COLORS.Steel
 			slot.roleIcon.Visible = true
 			slot.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 			slot.originIcon.Visible = true
 			slot.originIcon.Image = UiIcons.Origins[def.origin]
-			slot.glow.BackgroundColor3 = rarityColor
+			SuperheroTheme.styleRarityGlow(slot.glow, def.rarity, true)
+			SuperheroTheme.styleRarityPlate(slot.plateGradient, def.rarity)
 			slot.nameLabel.Text = string.upper(def.name)
 			slot.nameLabel.TextColor3 = COLORS.White
 			slot.levelLabel.Text = if hero then `LV {hero.level}` else ""
 			setStarRow(slot.stars, heroId, false)
 			if selected then
+				SuperheroTheme.stopRarityShimmer(slot.rimGradient)
+				slot.rimGradient.Rotation = 90
 				slot.rimGradient.Color = ColorSequence.new(COLORS.GoldLight, COLORS.Gold)
 				slot.rimStroke.Color = COLORS.GoldLight
 				slot.rimStroke.Thickness = 3
 			else
-				slot.rimGradient.Color =
-					ColorSequence.new(rarityColor:Lerp(COLORS.White, 0.32), rarityColor:Lerp(COLORS.Ink, 0.35))
+				SuperheroTheme.styleRarityRim(slot.rimGradient, def.rarity)
 				slot.rimStroke.Color = COLORS.Ink
 				slot.rimStroke.Thickness = 2.2
 			end
 		else
 			slot.roleIcon.Visible = false
 			slot.originIcon.Visible = false
-			slot.glow.BackgroundColor3 = COLORS.SlateDeep
+			SuperheroTheme.styleRarityGlow(slot.glow, "Rare", false)
+			slot.plateGradient.Rotation = 90
+			slot.plateGradient.Color = ColorSequence.new(COLORS.PlateTop, COLORS.Inset)
 			slot.nameLabel.Text = "OPEN SLOT"
 			slot.nameLabel.TextColor3 = COLORS.Muted
 			slot.levelLabel.Text = ""
 			setStarRow(slot.stars, nil, true)
+			SuperheroTheme.stopRarityShimmer(slot.rimGradient)
+			slot.rimGradient.Rotation = 90
 			slot.rimGradient.Color = ColorSequence.new(COLORS.Slate, COLORS.SlateDeep)
 			slot.rimStroke.Color = COLORS.Ink
 			slot.rimStroke.Thickness = 2
@@ -1233,6 +1205,8 @@ local function refreshSlots(menu: HeroesMenu)
 	local target = if drag and drag.started then drag.target else nil
 	if target then
 		local slot = menu.slots[target]
+		SuperheroTheme.stopRarityShimmer(slot.rimGradient)
+		slot.rimGradient.Rotation = 90
 		slot.rimGradient.Color = ColorSequence.new(COLORS.GoldLight, COLORS.Gold)
 		slot.rimStroke.Color = COLORS.GoldLight
 		slot.rimStroke.Thickness = 4
@@ -1266,7 +1240,7 @@ local function refreshTeamGrid(menu: HeroesMenu)
 		end
 	end
 
-	local gear = EmblemStats.heroBonuses(view.gear, view.emblems)
+	local gear = EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes)
 	table.sort(list, function(a: string, b: string): boolean
 		local ha, hb = view.heroes[a], view.heroes[b]
 		if sortMode == "LEVEL" then
@@ -1375,26 +1349,41 @@ local function refreshDossier(menu: HeroesMenu)
 	local isOwned = hero ~= nil
 	local level = if hero then hero.level else 1
 	local grade = if hero then hero.grade else 0
-	local rarityColor = COLORS.Rarity[def.rarity] or COLORS.Steel
 
 	d.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	d.originButton.Image = UiIcons.Origins[def.origin]
 	d.nameLabel.Text = string.upper(def.name)
-	d.rarityBadge.Text = string.upper(def.rarity)
-	d.rarityBadge.BackgroundColor3 = rarityColor
-	d.stageGlow.BackgroundColor3 = if isOwned then rarityColor else COLORS.SlateDeep
+	SuperheroTheme.setRarityBadge(d.rarityBadge, def.rarity)
+	SuperheroTheme.styleRarityGlow(d.stageGlow, def.rarity, isOwned)
 	showCardArt(d.picture, heroId, isOwned)
 	setStarRow(d.stars, heroId, not isOwned)
 
 	d.gradeBadge.Visible = isOwned and grade > 0
 	d.gradeBadge.Text = `+{grade}`
 
+	-- Bond icon button in top-left corner of portrait stage
+	d.bondButton.Visible = isOwned
+	if isOwned and hero then
+		local bLv = hero.bondLevel or 1
+		if bLv >= BondConfig.MAX_LEVEL then
+			d.bondStroke.Color = COLORS.GoldLight
+			d.bondStroke.Thickness = 2
+		elseif view.bondingHero == heroId then
+			d.bondStroke.Color = COLORS.EmeraldLight
+			d.bondStroke.Thickness = 2
+		else
+			d.bondStroke.Color = Color3.fromRGB(218, 76, 146)
+			d.bondStroke.Thickness = 1.5
+		end
+	end
+
 	local maxed = level >= HeroStats.MAX_LEVEL
 	local toNext = HeroStats.xpToNext(level)
 	local xp = if hero then hero.xp else 0
 	d.levelLabel.Text = `LV {level} / {HeroStats.MAX_LEVEL}`
 
-	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId) else nil
+	local bondLevel = if hero then hero.bondLevel or 1 else 1
+	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel) else nil
 	local stats = HeroStats.stats(heroId, level, grade, gear)
 	local rangeKind = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
 	d.combatTag.Text = rangeKind
@@ -1415,14 +1404,6 @@ local function refreshDossier(menu: HeroesMenu)
 
 	d.ultimateName.Text = `ULT: {string.upper(def.ultimate.name)}`
 	d.ultimateText.Text = string.upper(HeroStats.describeUltimate(def.ultimate))
-
-	local scrolls = view.scrolls :: any
-	local available = 0
-	for _, kind in HeroStats.SCROLL_ORDER do
-		local qty = scrolls[kind] or 0
-		available += qty * HeroStats.SCROLL_XP[kind]
-		d.scrollCounts[kind].Text = SuperheroTheme.withCommas(qty)
-	end
 
 	-- REMOVE / EQUIP / SWAP button state
 	local slotIndex = table.find(menu.draft, heroId)
@@ -1447,29 +1428,17 @@ local function refreshDossier(menu: HeroesMenu)
 		end
 	end
 
-	-- Level Up button state
-	local needed = toNext - xp
-	menu.canLevelUp = isOwned and not maxed and available >= needed
+	-- Level Up button state (opens the Level Up scroll sub-screen)
+	menu.canLevelUp = isOwned and not maxed
 	if not isOwned then
 		d.levelUpButton.setText("LOCKED")
 		d.levelUpButton.setPalette(DISABLED_PALETTE)
-		d.costLabel.Text = "SUMMON HEROES IN THE PORTAL TO RECRUIT"
-		d.costLabel.TextColor3 = COLORS.Muted
 	elseif maxed then
 		d.levelUpButton.setText("MAX LV")
 		d.levelUpButton.setPalette(DISABLED_PALETTE)
-		d.costLabel.Text = "MAXIMUM HERO LEVEL REACHED"
-		d.costLabel.TextColor3 = COLORS.GoldLight
-	elseif menu.canLevelUp then
-		d.levelUpButton.setText("LEVEL UP")
-		d.levelUpButton.setPalette(UPGRADE_READY_PALETTE)
-		d.costLabel.Text = `USES {SuperheroTheme.withCommas(needed)} XP OF SCROLLS`
-		d.costLabel.TextColor3 = COLORS.EmeraldLight
 	else
 		d.levelUpButton.setText("LEVEL UP")
-		d.levelUpButton.setPalette(DISABLED_PALETTE)
-		d.costLabel.Text = `NEEDS {SuperheroTheme.withCommas(needed)} XP (MORE SCROLLS)`
-		d.costLabel.TextColor3 = COLORS.CrimsonLight
+		d.levelUpButton.setPalette(UPGRADE_READY_PALETTE)
 	end
 end
 
@@ -1746,6 +1715,7 @@ end
 local function showScreen(menu: HeroesMenu, screen: Screen?)
 	if screen ~= "Emblems" then
 		EmblemsPage.stop(menu.emblemsPage)
+		EmblemAutoModal.close(menu.emblemAutoModal)
 	end
 	if screen ~= "Heroes" then
 		HeroDetailView.close(menu.detailView)
@@ -1776,6 +1746,8 @@ local function open(menu: HeroesMenu)
 	menu.selectedHero = TeamSlots.members(menu.draft)[1] or menu.order[1]
 	menu.activeTab = "Team"
 	HeroDetailView.close(menu.detailView)
+	LevelUpModal.close(menu.levelUpModal)
+	BondModal.close(menu.bondModal)
 	refresh(menu)
 	showScreen(menu, "Heroes")
 end
@@ -1787,6 +1759,9 @@ local function close(menu: HeroesMenu)
 	showScreen(menu, nil)
 	cancelDrag(menu)
 	TeamSwap.close(menu.teamSwap)
+	LevelUpModal.close(menu.levelUpModal)
+	BondModal.close(menu.bondModal)
+	EmblemAutoModal.close(menu.emblemAutoModal)
 	menu.emblemsBack = nil
 	menu.callbacks.onClose(table.clone(menu.draft))
 end
@@ -1831,8 +1806,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	local tabBar = Instance.new("Frame")
 	tabBar.Name = "TabBar"
 	tabBar.BackgroundTransparency = 1
-	tabBar.Position = UDim2.fromScale(0, 0.004)
-	tabBar.Size = UDim2.fromScale(1, 0.082)
+	tabBar.Position = UDim2.fromScale(0, 0.002)
+	tabBar.Size = UDim2.fromScale(1, 0.068)
 	tabBar.ZIndex = 6
 	tabBar.Parent = content
 
@@ -1858,8 +1833,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	local teamLeft = Instance.new("Frame")
 	teamLeft.Name = "TeamLeft"
 	teamLeft.BackgroundTransparency = 1
-	teamLeft.Position = UDim2.fromScale(0, 0.102)
-	teamLeft.Size = UDim2.fromScale(0.638, 0.896)
+	teamLeft.Position = UDim2.fromScale(0, 0.082)
+	teamLeft.Size = UDim2.fromScale(0.638, 0.918)
 	teamLeft.ZIndex = 5
 	teamLeft.Parent = content
 
@@ -1870,7 +1845,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	teamBox.BackgroundTransparency = 0.25
 	teamBox.BorderSizePixel = 0
 	teamBox.Position = UDim2.fromScale(0, 0)
-	teamBox.Size = UDim2.fromScale(1, 0.425)
+	teamBox.Size = UDim2.fromScale(1, 0.312)
 	teamBox.ZIndex = 5
 	teamBox.Parent = teamLeft
 	SuperheroTheme.corner(teamBox, 4)
@@ -1881,7 +1856,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		"EQUIPPED TEAM",
 		COLORS.OffWhite,
 		UDim2.fromScale(0.02, 0.03),
-		UDim2.fromScale(0.29, 0.14),
+		UDim2.fromScale(0.29, 0.16),
 		teamBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 6 }
 	)
@@ -1890,7 +1865,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		name = "AutoBest",
 		text = "AUTO BEST",
 		position = UDim2.fromScale(0.33, 0.025),
-		size = UDim2.fromScale(0.22, 0.155),
+		size = UDim2.fromScale(0.22, 0.175),
 		parent = teamBox,
 		palette = FILTER_PALETTE,
 		zIndex = 7,
@@ -1899,8 +1874,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	local pwrIcon = SuperheroTheme.icon(
 		"TeamPowerIcon",
 		UiIcons.Power,
-		UDim2.fromScale(0.58, 0.10),
-		UDim2.fromScale(0.06, 0.13),
+		UDim2.fromScale(0.58, 0.11),
+		UDim2.fromScale(0.06, 0.15),
 		teamBox,
 		true
 	)
@@ -1911,8 +1886,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		"PowerTag",
 		"TEAM POWER",
 		COLORS.Muted,
-		UDim2.fromScale(0.635, 0.038),
-		UDim2.fromScale(0.185, 0.12),
+		UDim2.fromScale(0.635, 0.04),
+		UDim2.fromScale(0.185, 0.14),
 		teamBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 6 }
 	)
@@ -1922,7 +1897,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		"0",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.81, 0.025),
-		UDim2.fromScale(0.17, 0.15),
+		UDim2.fromScale(0.17, 0.17),
 		teamBox,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.8, zIndex = 6 }
 	)
@@ -1930,8 +1905,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	local slotsRow = Instance.new("Frame")
 	slotsRow.Name = "SlotsRow"
 	slotsRow.BackgroundTransparency = 1
-	slotsRow.Position = UDim2.fromScale(0.015, 0.20)
-	slotsRow.Size = UDim2.fromScale(0.97, 0.76)
+	slotsRow.Position = UDim2.fromScale(0.015, 0.215)
+	slotsRow.Size = UDim2.fromScale(0.97, 0.755)
 	slotsRow.ZIndex = 6
 	slotsRow.Parent = teamBox
 
@@ -1941,12 +1916,12 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	end
 
 	-- Filter bar: Search + Class filter + Sort filter
-	local teamSearch = makeSearchBox(teamLeft, UDim2.fromScale(0, 0.442), UDim2.fromScale(0.34, 0.078))
+	local teamSearch = makeSearchBox(teamLeft, UDim2.fromScale(0, 0.323), UDim2.fromScale(0.34, 0.062))
 	local teamClassButton = SuperheroTheme.arcadeButton({
 		name = "ClassFilter",
 		text = "CLASS: ALL",
-		position = UDim2.fromScale(0.355, 0.442),
-		size = UDim2.fromScale(0.315, 0.078),
+		position = UDim2.fromScale(0.355, 0.323),
+		size = UDim2.fromScale(0.315, 0.062),
 		parent = teamLeft,
 		palette = FILTER_PALETTE,
 		zIndex = 6,
@@ -1954,8 +1929,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	local teamSortButton = SuperheroTheme.arcadeButton({
 		name = "SortFilter",
 		text = "SORT: RAREST",
-		position = UDim2.fromScale(0.685, 0.442),
-		size = UDim2.fromScale(0.315, 0.078),
+		position = UDim2.fromScale(0.685, 0.323),
+		size = UDim2.fromScale(0.315, 0.062),
 		parent = teamLeft,
 		palette = FILTER_PALETTE,
 		zIndex = 6,
@@ -1965,8 +1940,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		"Hint",
 		"DRAG HEROES ONTO THE TEAM, OR TAP ONE TO INSPECT",
 		COLORS.Muted,
-		UDim2.fromScale(0.005, 0.530),
-		UDim2.fromScale(0.58, 0.038),
+		UDim2.fromScale(0.005, 0.391),
+		UDim2.fromScale(0.58, 0.030),
 		teamLeft,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 6 }
 	)
@@ -1974,20 +1949,20 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		"Count",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.59, 0.530),
-		UDim2.fromScale(0.405, 0.038),
+		UDim2.fromScale(0.59, 0.391),
+		UDim2.fromScale(0.405, 0.030),
 		teamLeft,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 6 }
 	)
 
-	local teamGrid = buildScrollingList("OwnedRoster", UDim2.fromScale(0, 0.576), UDim2.fromScale(1, 0.424), teamLeft)
+	local teamGrid = buildScrollingList("OwnedRoster", UDim2.fromScale(0, 0.426), UDim2.fromScale(1, 0.574), teamLeft)
 
 	-- === LEFT COLUMN: SEPARATE INDEX TAB ===
 	local indexLeft = Instance.new("Frame")
 	indexLeft.Name = "IndexLeft"
 	indexLeft.BackgroundTransparency = 1
-	indexLeft.Position = UDim2.fromScale(0, 0.102)
-	indexLeft.Size = UDim2.fromScale(0.638, 0.896)
+	indexLeft.Position = UDim2.fromScale(0, 0.082)
+	indexLeft.Size = UDim2.fromScale(0.638, 0.918)
 	indexLeft.Visible = false
 	indexLeft.ZIndex = 5
 	indexLeft.Parent = content
@@ -1997,7 +1972,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	indexHeader.BackgroundColor3 = COLORS.Inset
 	indexHeader.BackgroundTransparency = 0.25
 	indexHeader.BorderSizePixel = 0
-	indexHeader.Size = UDim2.fromScale(1, 0.115)
+	indexHeader.Size = UDim2.fromScale(1, 0.105)
 	indexHeader.ZIndex = 5
 	indexHeader.Parent = indexLeft
 	SuperheroTheme.corner(indexHeader, 4)
@@ -2022,12 +1997,12 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		zIndex = 6,
 	})
 
-	local indexSearch = makeSearchBox(indexLeft, UDim2.fromScale(0, 0.132), UDim2.fromScale(0.34, 0.078))
+	local indexSearch = makeSearchBox(indexLeft, UDim2.fromScale(0, 0.118), UDim2.fromScale(0.34, 0.062))
 	local indexClassButton = SuperheroTheme.arcadeButton({
 		name = "IndexClassFilter",
 		text = "CLASS: ALL",
-		position = UDim2.fromScale(0.355, 0.132),
-		size = UDim2.fromScale(0.315, 0.078),
+		position = UDim2.fromScale(0.355, 0.118),
+		size = UDim2.fromScale(0.315, 0.062),
 		parent = indexLeft,
 		palette = FILTER_PALETTE,
 		zIndex = 6,
@@ -2035,14 +2010,14 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	local indexRarityButton = SuperheroTheme.arcadeButton({
 		name = "IndexRarityFilter",
 		text = "RARITY: ALL",
-		position = UDim2.fromScale(0.685, 0.132),
-		size = UDim2.fromScale(0.315, 0.078),
+		position = UDim2.fromScale(0.685, 0.118),
+		size = UDim2.fromScale(0.315, 0.062),
 		parent = indexLeft,
 		palette = FILTER_PALETTE,
 		zIndex = 6,
 	})
 
-	local indexGrid = buildScrollingList("IndexGrid", UDim2.fromScale(0, 0.228), UDim2.fromScale(1, 0.772), indexLeft)
+	local indexGrid = buildScrollingList("IndexGrid", UDim2.fromScale(0, 0.194), UDim2.fromScale(1, 0.806), indexLeft)
 
 	-- === THE UPGRADE AND EMBLEMS SCREENS ===
 	local upgradeHub = UpgradeHub.create(menuLayer)
@@ -2053,22 +2028,34 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		size = UDim2.fromScale(0.9, 0.84),
 		showBack = true,
 	})
+	local menu: HeroesMenu
 	local order = MenuKit.heroOrder()
 	local emblemsPage = EmblemsPage.create(emblemsModal.content, order, {
 		onRoll = callbacks.onEmblemRoll,
-		onSkip = callbacks.onEmblemSkip,
+		onOpenAuto = function(heroId: string)
+			if menu.view then
+				EmblemAutoModal.open(menu.emblemAutoModal, heroId, menu.view)
+			end
+		end,
+	})
+	-- AUTO ROLL sub-screen (ROLL UNTIL / INSTANT CREST ROLL), over EMBLEMS.
+	local emblemAutoModal = EmblemAutoModal.create(menuLayer, {
+		onStartRollUntil = function(heroId: string, targetRarity: string)
+			EmblemsPage.startAuto(menu.emblemsPage, heroId, targetRarity)
+		end,
 	})
 
 	-- === RIGHT COLUMN: SHARED HERO DOSSIER ===
 	local dossier = buildDossier(content)
 
-	local menu: HeroesMenu
 	local detailView = HeroDetailView.create(menuLayer, {
 		onEquipToggle = function(heroId: string)
 			toggleTeamMember(menu, heroId)
 		end,
 		onLevelUp = function(heroId: string)
-			callbacks.onLevelUp(heroId)
+			if menu.view then
+				LevelUpModal.open(menu.levelUpModal, heroId, menu.view)
+			end
 		end,
 		onClose = function()
 			refresh(menu)
@@ -2082,6 +2069,11 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		onOpenEmblems = function(heroId: string)
 			HeroesMenu.openEmblems(menu, heroId)
 		end,
+		onOpenBond = function(heroId: string)
+			if menu.view then
+				BondModal.open(menu.bondModal, heroId, menu.view)
+			end
+		end,
 	})
 	-- Over the hero's details (which sit at ZIndex 20).
 	local originRing = OriginRing.create(menuLayer, 30)
@@ -2091,11 +2083,23 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			swapInto(menu, heroId, index)
 		end,
 	})
+	-- LEVEL UP scroll sub-screen, over Heroes and Hero Details.
+	local levelUpModal = LevelUpModal.create(menuLayer, {
+		onUseScroll = callbacks.onUseScroll,
+	})
+	-- BOND sub-screen, over Heroes and Hero Details.
+	local bondModal = BondModal.create(menuLayer, {
+		onSetBondHero = callbacks.onSetBondHero,
+		onToggleTitle = callbacks.onToggleBondTitle,
+		onToggleBorder = callbacks.onToggleBondBorder,
+	})
 
 	menu = {
 		callbacks = callbacks,
 		modal = modal,
 		detailView = detailView,
+		levelUpModal = levelUpModal,
+		bondModal = bondModal,
 		originRing = originRing,
 		teamSwap = teamSwap,
 		tabs = tabs,
@@ -2104,6 +2108,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		indexLeft = indexLeft,
 		upgradeHub = upgradeHub,
 		emblemsModal = emblemsModal,
+		emblemAutoModal = emblemAutoModal,
 		emblemsPage = emblemsPage,
 		screen = nil,
 		emblemsFrom = nil,
@@ -2138,9 +2143,9 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		droppedAt = 0,
 	}
 
-	-- Populate both grids (Team shows owned; Index shows every hero)
+	-- Populate both grids (Team shows owned without names; Index shows every hero with names)
 	for _, heroId in order do
-		local teamTile = buildGridTile(heroId, teamGrid)
+		local teamTile = buildGridTile(heroId, teamGrid, false)
 		menu.teamTiles[heroId] = teamTile
 		teamTile.button.Activated:Connect(function()
 			if os.clock() - menu.droppedAt < DROP_GRACE then
@@ -2153,7 +2158,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			pressHero(menu, heroId, nil, input)
 		end)
 
-		local indexTile = buildGridTile(heroId, indexGrid)
+		local indexTile = buildGridTile(heroId, indexGrid, true)
 		menu.indexTiles[heroId] = indexTile
 		indexTile.button.Activated:Connect(function()
 			menu.selectedHero = heroId
@@ -2248,8 +2253,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 
 	dossier.levelUpButton.root.Activated:Connect(function()
 		local heroId = menu.selectedHero
-		if heroId and menu.canLevelUp then
-			callbacks.onLevelUp(heroId)
+		if heroId and menu.canLevelUp and menu.view then
+			LevelUpModal.open(menu.levelUpModal, heroId, menu.view)
 		end
 	end)
 
@@ -2260,6 +2265,12 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		end
 	end)
 
+	dossier.bondButton.Activated:Connect(function()
+		local heroId = menu.selectedHero
+		if heroId and menu.view and menu.view.heroes[heroId] then
+			BondModal.open(menu.bondModal, heroId, menu.view)
+		end
+	end)
 	dossier.originButton.Activated:Connect(function()
 		local heroId = menu.selectedHero
 		if heroId then
@@ -2331,13 +2342,16 @@ function HeroesMenu.setData(menu: HeroesMenu, view: PlayerView)
 	local before = menu.view
 	menu.view = view
 	EmblemsPage.setData(menu.emblemsPage, view)
+	EmblemAutoModal.setData(menu.emblemAutoModal, view)
 	UpgradeHub.setData(menu.upgradeHub, view)
 	TeamSwap.setData(menu.teamSwap, view)
+	LevelUpModal.setData(menu.levelUpModal, view)
+	BondModal.setData(menu.bondModal, view)
 	if menu.screen == nil then
 		return
 	end
 	local heroId = menu.selectedHero
-	if before and heroId then
+	if before and heroId and not LevelUpModal.isOpen(menu.levelUpModal) then
 		local was = before.heroes[heroId]
 		local now = view.heroes[heroId]
 		if was and now and now.level > was.level then

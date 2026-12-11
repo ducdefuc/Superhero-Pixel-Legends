@@ -95,6 +95,7 @@ type Tile = {
 	rimStroke: UIStroke,
 	wornBadge: Frame,
 	wornBy: TextLabel,
+	rarity: string,
 	rarityColor: Color3,
 }
 
@@ -304,7 +305,8 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 	plate.ZIndex = 7
 	plate.Parent = button
 	SuperheroTheme.corner(plate, 3)
-	SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+	local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+	SuperheroTheme.styleRarityPlate(plateGradient, definition.rarity)
 	SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
 
 	-- The rarity's light rising from the bottom of the tile.
@@ -323,6 +325,7 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 	})
 	glowFade.Rotation = 90
 	glowFade.Parent = glow
+	SuperheroTheme.styleRarityGlow(glow, definition.rarity, true)
 
 	local icon = SuperheroTheme.icon("Icon", "", UDim2.fromScale(0.5, 0.42), UDim2.fromScale(0.74, 0.56), plate, true)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -400,6 +403,7 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 		rimStroke = rimStroke,
 		wornBadge = wornBadge,
 		wornBy = wornBy,
+		rarity = definition.rarity,
 		rarityColor = rarityColor,
 	}
 end
@@ -408,12 +412,13 @@ local function styleTile(tile: Tile, piece: GearSave, heroId: string, selected: 
 	tile.wornBadge.Visible = piece.hero == heroId
 	tile.wornBy.Text = if piece.hero ~= "" and piece.hero ~= heroId then `ON {heroName(piece.hero)}` else ""
 	if selected then
+		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
+		tile.rimGradient.Rotation = 90
 		tile.rimGradient.Color = ColorSequence.new(COLORS.GoldLight, COLORS.Gold)
 		tile.rimStroke.Color = COLORS.GoldLight
 		tile.rimStroke.Thickness = 2.5
 	else
-		tile.rimGradient.Color =
-			ColorSequence.new(tile.rarityColor:Lerp(COLORS.White, 0.3), tile.rarityColor:Lerp(COLORS.Ink, 0.4))
+		SuperheroTheme.styleRarityRim(tile.rimGradient, tile.rarity)
 		tile.rimStroke.Color = COLORS.Ink
 		tile.rimStroke.Thickness = 2
 	end

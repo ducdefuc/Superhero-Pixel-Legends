@@ -413,14 +413,9 @@ local function buildLineupSlot(
 	starsLayout.Padding = UDim.new(0, 1)
 	starsLayout.Parent = starsRow
 	for sIdx = 1, starCount do
-		local star = SuperheroTheme.icon(
-			`Star{sIdx}`,
-			MenuKit.starImage(definition.rarity),
-			UDim2.new(),
-			UDim2.fromScale(MenuKit.starWidth(starCount, 0.16), 0.95),
-			starsRow,
-			true
-		)
+		local star =
+			SuperheroTheme.icon(`Star{sIdx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.16, 0.95), starsRow, true)
+		MenuKit.configureStar(star, definition.rarity, 0.16)
 		star.ZIndex = 7
 	end
 
@@ -1040,12 +1035,13 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			for sIdx = 1, starCount do
 				local star = SuperheroTheme.icon(
 					`Star{sIdx}`,
-					MenuKit.starImage(rarity),
+					UiIcons.Star,
 					UDim2.new(),
-					UDim2.fromScale(MenuKit.starWidth(starCount, 0.14), 0.95),
+					UDim2.fromScale(0.14, 0.95),
 					starsRow,
 					true
 				)
+				MenuKit.configureStar(star, rarity, 0.14)
 				star.ZIndex = 11
 				popScale(star, 0.22, 0.08 + (sIdx - 1) * 0.065, 0, 1)
 			end

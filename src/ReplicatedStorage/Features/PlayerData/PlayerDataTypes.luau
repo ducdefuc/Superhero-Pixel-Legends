@@ -15,6 +15,9 @@ export type HeroSave = {
 	xp: number,
 	-- +0 to +5.
 	grade: number,
+	-- Hero Bond level (1..BondConfig.MAX_LEVEL) and Bond XP toward the next Bond level.
+	bondLevel: number,
+	bondXp: number,
 }
 
 -- Everything saved for a player. Only plain values (numbers, strings, booleans, tables of them):
@@ -64,8 +67,13 @@ export type SaveData = {
 	emblemTokens: number,
 	-- The rarities ticked under AUTO SKIP: a roll of one of these doesn't replace the hero's emblem.
 	emblemSkip: { string },
-	-- Rolls since the last Divine (EmblemConfig.PITY_ROLLS).
+	-- Rolls since the last Secret emblem (EmblemConfig.PITY_ROLLS).
 	emblemPity: number,
+	-- Hero Bonding: the hero currently growing Bond XP in battle ("" = none), plus the heroes whose
+	-- unlocked Bond Title (Lv 5/10) and Bond Border (Lv 7/10) are equipped on the player's card.
+	bondingHero: string,
+	equippedTitleHero: string,
+	equippedBorderHero: string,
 }
 
 -- What one cleared wave gave.
@@ -83,6 +91,10 @@ export type WaveRewards = {
 	emblemTokens: number,
 	-- Player levels gained.
 	levelsGained: number,
+	-- Bond XP gained for the active bonded hero if it fought on the team this wave.
+	bondHero: string?,
+	bondXp: number,
+	bondLevelsGained: number,
 }
 
 -- What the client is told: the numbers the HUD and the Heroes menu show.
@@ -110,6 +122,9 @@ export type PlayerView = {
 	emblemTokens: number,
 	emblemSkip: { string },
 	emblemPity: number,
+	bondingHero: string,
+	equippedTitleHero: string,
+	equippedBorderHero: string,
 }
 
 return {}

@@ -22,7 +22,7 @@ local Summoning = {}
 local function give(data: SaveData, heroId: string, pity: boolean): SummonResult
 	local hero = data.heroes[heroId]
 	if hero == nil then
-		data.heroes[heroId] = { level = 1, xp = 0, grade = 0 }
+		data.heroes[heroId] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0 }
 		return { heroId = heroId, outcome = "New", grade = 0, pity = pity }
 	elseif hero.grade < SummonConfig.MAX_GRADE then
 		hero.grade += 1

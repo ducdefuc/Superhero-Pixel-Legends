@@ -1,0 +1,561 @@
+--!strict
+-- The AUTO ROLL sub-screen popped up from the EMBLEMS screen when tapping AUTO.
+-- Two sub-menus matching the Superhero Pixel Legends comic-arcade theme:
+-- - ROLL UNTIL: pick a target rarity (Epic+, Legendary+, Mythic+, Secret) and start auto-rolling.
+-- - INSTANT CREST ROLL: preview of the batch instant-roll gamepass (labeled COMING SOON).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+
+type PlayerView = PlayerDataTypes.PlayerView
+type ArcadeButton = SuperheroTheme.ArcadeButton
+
+local COLORS = SuperheroTheme.COLORS
+local SLICES = UiIcons.Slices
+
+-- Above EMBLEMS modal, HeroDetailView (20), OriginRing (30), and TeamSwap (40).
+local MODAL_Z = 45
+
+type TabKey = "RollUntil" | "Instant"
+
+type TargetDef = {
+	rarity: string,
+	label: string,
+	textColor: Color3,
+	activeTop: Color3,
+	activeBottom: Color3,
+}
+
+local TARGETS: { TargetDef } = {
+	{
+		rarity = "Epic",
+		label = "EPIC OR BETTER",
+		textColor = Color3.fromRGB(206, 128, 255),
+		activeTop = COLORS.PurpleLight,
+		activeBottom = COLORS.PurpleDeep,
+	},
+	{
+		rarity = "Legendary",
+		label = "LEGENDARY OR BETTER",
+		textColor = COLORS.GoldLight,
+		activeTop = COLORS.GoldLight,
+		activeBottom = COLORS.AmberDeep,
+	},
+	{
+		rarity = "Mythic",
+		label = "MYTHIC OR BETTER",
+		textColor = Color3.fromRGB(255, 118, 152),
+		activeTop = Color3.fromRGB(255, 84, 122),
+		activeBottom = Color3.fromRGB(168, 28, 66),
+	},
+	{
+		rarity = "Secret",
+		label = "SECRET",
+		textColor = Color3.fromRGB(224, 130, 255),
+		activeTop = Color3.fromRGB(196, 56, 255),
+		activeBottom = Color3.fromRGB(16, 4, 28),
+	},
+}
+
+type PresetDef = {
+	label: string,
+	count: number?,
+}
+
+local PRESETS: { PresetDef } = {
+	{ label = "10", count = 10 },
+	{ label = "100", count = 100 },
+	{ label = "500", count = 500 },
+	{ label = "MAX", count = nil },
+}
+
+local TAB_GOLD_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = COLORS.GoldLight,
+	mid = COLORS.Gold,
+	deep = COLORS.AmberDeep,
+	text = COLORS.White,
+	slice = SLICES.Buttons.Gold,
+}
+local TAB_PURPLE_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = COLORS.PurpleLight,
+	mid = COLORS.Purple,
+	deep = COLORS.PurpleDeep,
+	text = COLORS.White,
+	slice = SLICES.Buttons.Purple,
+}
+local TAB_IDLE_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = COLORS.SlateLight,
+	mid = COLORS.Slate,
+	deep = COLORS.SlateDeep,
+	text = COLORS.Muted,
+	slice = SLICES.Buttons.Slate,
+}
+local PRESET_IDLE_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = Color3.fromRGB(78, 154, 242),
+	mid = COLORS.Cobalt,
+	deep = COLORS.CobaltDeep,
+	text = COLORS.White,
+	slice = SLICES.Buttons.Cobalt,
+}
+local PRESET_ACTIVE_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = COLORS.CyanLight,
+	mid = COLORS.Cyan,
+	deep = COLORS.CyanDeep,
+	text = COLORS.White,
+	slice = SLICES.Buttons.Cyan,
+}
+local DISABLED_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = COLORS.SlateLight,
+	mid = COLORS.Slate,
+	deep = COLORS.SlateDeep,
+	text = COLORS.Muted,
+	slice = SLICES.Buttons.Slate,
+}
+
+type TargetButton = {
+	def: TargetDef,
+	button: TextButton,
+	rimGradient: UIGradient,
+	rimStroke: UIStroke,
+	plateGradient: UIGradient,
+	label: TextLabel,
+}
+
+type PresetButton = {
+	def: PresetDef,
+	button: ArcadeButton,
+}
+
+export type Callbacks = {
+	onStartRollUntil: (heroId: string, targetRarity: string) -> (),
+}
+
+export type EmblemAutoModal = {
+	modal: SuperheroTheme.Modal,
+	callbacks: Callbacks,
+	rollUntilTab: ArcadeButton,
+	instantTab: ArcadeButton,
+	rollUntilPage: Frame,
+	instantPage: Frame,
+	rollPrompt: TextLabel,
+	targetButtons: { TargetButton },
+	tokensHaveLabel: TextLabel,
+	startButton: ArcadeButton,
+	instantPrompt: TextLabel,
+	countLabel: TextLabel,
+	presetButtons: { PresetButton },
+	instantCostLabel: TextLabel,
+	comingSoonNotice: TextLabel,
+	comingSoonButton: ArcadeButton,
+	-- State
+	activeTab: TabKey,
+	selectedTarget: string,
+	selectedPresetIdx: number,
+	heroId: string?,
+	view: PlayerView?,
+}
+
+local EmblemAutoModal = {}
+
+local function heroDisplayName(heroId: string?): string
+	local def = if heroId then HeroDefinitions[heroId] else nil
+	return if def then string.upper(def.name) else "HERO"
+end
+
+local function styleTargetButton(item: TargetButton, selected: boolean)
+	local def = item.def
+	if selected then
+		if def.rarity == "Secret" then
+			SuperheroTheme.styleRarityRim(item.rimGradient, "Secret")
+			SuperheroTheme.styleRarityPlate(item.plateGradient, "Secret")
+			item.rimStroke.Color = Color3.fromRGB(224, 118, 255)
+			item.rimStroke.Thickness = 2.6
+		else
+			SuperheroTheme.stopRarityShimmer(item.rimGradient)
+			SuperheroTheme.stopRarityShimmer(item.plateGradient)
+			item.rimGradient.Rotation = 90
+			item.rimGradient.Color = ColorSequence.new(COLORS.White, def.activeTop)
+			item.plateGradient.Rotation = 90
+			item.plateGradient.Color = ColorSequence.new(def.activeTop, def.activeBottom)
+			item.rimStroke.Color = COLORS.White
+			item.rimStroke.Thickness = 2.4
+		end
+		item.label.TextColor3 = COLORS.White
+	else
+		SuperheroTheme.stopRarityShimmer(item.plateGradient)
+		item.plateGradient.Rotation = 90
+		item.plateGradient.Color = ColorSequence.new(COLORS.PlateBottom, COLORS.Inset)
+		if def.rarity == "Secret" then
+			SuperheroTheme.styleRarityRim(item.rimGradient, "Secret")
+		else
+			SuperheroTheme.stopRarityShimmer(item.rimGradient)
+			item.rimGradient.Rotation = 90
+			local c = COLORS.Rarity[def.rarity] or COLORS.Steel
+			item.rimGradient.Color = ColorSequence.new(c:Lerp(COLORS.Steel, 0.35), c:Lerp(COLORS.Ink, 0.45))
+		end
+		item.rimStroke.Color = COLORS.Ink
+		item.rimStroke.Thickness = 1.8
+		item.label.TextColor3 = def.textColor
+	end
+end
+
+local function refresh(popup: EmblemAutoModal)
+	local view = popup.view
+	local tokens = if view then view.emblemTokens else 0
+	local heroName = heroDisplayName(popup.heroId)
+
+	-- Tabs
+	local isRollUntil = popup.activeTab == "RollUntil"
+	popup.rollUntilPage.Visible = isRollUntil
+	popup.instantPage.Visible = not isRollUntil
+	popup.rollUntilTab.setPalette(if isRollUntil then TAB_GOLD_PALETTE else TAB_IDLE_PALETTE)
+	popup.instantTab.setPalette(if not isRollUntil then TAB_PURPLE_PALETTE else TAB_IDLE_PALETTE)
+
+	-- Roll Until sub-menu
+	popup.rollPrompt.Text = `ROLL {heroName}'S EMBLEM UNTIL YOU GET:`
+	for _, item in popup.targetButtons do
+		styleTargetButton(item, item.def.rarity == popup.selectedTarget)
+	end
+	popup.tokensHaveLabel.Text = `YOU HAVE {SuperheroTheme.withCommas(tokens)} EMBLEM TOKENS`
+	local canStart = popup.heroId ~= nil and tokens > 0
+	popup.startButton.setPalette(if canStart then TAB_GOLD_PALETTE else DISABLED_PALETTE)
+	popup.startButton.setText(if canStart then "START" else "NO TOKENS")
+
+	-- Instant Crest Roll sub-menu (Coming Soon preview)
+	popup.instantPrompt.Text = `ROLL {heroName}'S EMBLEM THIS MANY TIMES:`
+	local preset = PRESETS[popup.selectedPresetIdx] or PRESETS[2]
+	local desired = if preset.count then preset.count else math.max(tokens, 1)
+	popup.countLabel.Text = SuperheroTheme.withCommas(desired)
+	for idx, item in popup.presetButtons do
+		item.button.setPalette(if idx == popup.selectedPresetIdx then PRESET_ACTIVE_PALETTE else PRESET_IDLE_PALETTE)
+	end
+	popup.instantCostLabel.Text =
+		`COSTS {SuperheroTheme.withCommas(desired)} TOKENS  •  YOU HAVE {SuperheroTheme.withCommas(tokens)}`
+end
+
+function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAutoModal
+	local modal = SuperheroTheme.modal({
+		name = "EmblemAutoModal",
+		title = "AUTO ROLL",
+		parent = parent,
+		size = UDim2.fromScale(0.66, 0.76),
+	})
+	modal.shade.ZIndex = MODAL_Z
+	local content = modal.content
+
+	-- Top 2 sub-menu tabs: ROLL UNTIL | INSTANT CREST ROLL
+	local rollUntilTab = SuperheroTheme.arcadeButton({
+		name = "RollUntilTab",
+		text = "ROLL UNTIL",
+		position = UDim2.fromScale(0, 0.008),
+		size = UDim2.fromScale(0.488, 0.12),
+		parent = content,
+		palette = TAB_GOLD_PALETTE,
+		zIndex = 7,
+	})
+	local instantTab = SuperheroTheme.arcadeButton({
+		name = "InstantRollTab",
+		text = "INSTANT CREST ROLL",
+		position = UDim2.fromScale(0.512, 0.008),
+		size = UDim2.fromScale(0.488, 0.12),
+		parent = content,
+		palette = TAB_IDLE_PALETTE,
+		icon = UiIcons.Lock,
+		zIndex = 7,
+	})
+
+	-- === SUB-MENU 1: ROLL UNTIL ===
+	local rollUntilPage = Instance.new("Frame")
+	rollUntilPage.Name = "RollUntilPage"
+	rollUntilPage.BackgroundTransparency = 1
+	rollUntilPage.Position = UDim2.fromScale(0, 0.145)
+	rollUntilPage.Size = UDim2.fromScale(1, 0.855)
+	rollUntilPage.ZIndex = 6
+	rollUntilPage.Parent = content
+
+	local rollPrompt = SuperheroTheme.text(
+		"Prompt",
+		"ROLL HERO'S EMBLEM UNTIL YOU GET:",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.02, 0.015),
+		UDim2.fromScale(0.96, 0.085),
+		rollUntilPage,
+		{ strokeThickness = 1.6, zIndex = 7 }
+	)
+
+	local popup: EmblemAutoModal
+	local targetButtons: { TargetButton } = {}
+	for idx, def in TARGETS do
+		local col = (idx - 1) % 2
+		local row = (idx - 1) // 2
+		local x = if col == 0 then 0 else 0.515
+		local y = 0.13 + row * 0.235
+
+		local button = Instance.new("TextButton")
+		button.Name = `Target_{def.rarity}`
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.BackgroundColor3 = COLORS.White
+		button.BorderSizePixel = 0
+		button.Position = UDim2.fromScale(x, y)
+		button.Size = UDim2.fromScale(0.485, 0.205)
+		button.ZIndex = 7
+		button.Parent = rollUntilPage
+		SuperheroTheme.corner(button, 4)
+		local rimGradient = SuperheroTheme.gradient(button, COLORS.SteelLight, COLORS.SteelDeep, 90)
+		local rimStroke = SuperheroTheme.stroke(button, COLORS.Ink, 2)
+
+		local plate = Instance.new("Frame")
+		plate.Name = "Plate"
+		plate.BackgroundColor3 = COLORS.White
+		plate.BorderSizePixel = 0
+		plate.Position = UDim2.fromOffset(3, 3)
+		plate.Size = UDim2.new(1, -6, 1, -6)
+		plate.ZIndex = 8
+		plate.Parent = button
+		SuperheroTheme.corner(plate, 3)
+		local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateBottom, COLORS.Inset, 90)
+
+		local label = SuperheroTheme.text(
+			"Label",
+			def.label,
+			def.textColor,
+			UDim2.fromScale(0.06, 0.18),
+			UDim2.fromScale(0.88, 0.64),
+			plate,
+			{ strokeThickness = 1.8, zIndex = 9 }
+		)
+
+		table.insert(targetButtons, {
+			def = def,
+			button = button,
+			rimGradient = rimGradient,
+			rimStroke = rimStroke,
+			plateGradient = plateGradient,
+			label = label,
+		})
+
+		button.Activated:Connect(function()
+			popup.selectedTarget = def.rarity
+			refresh(popup)
+		end)
+	end
+
+	SuperheroTheme.text(
+		"TokenCost",
+		"1 TOKEN A ROLL",
+		COLORS.CrimsonLight,
+		UDim2.fromScale(0.05, 0.62),
+		UDim2.fromScale(0.90, 0.065),
+		rollUntilPage,
+		{ strokeThickness = 1.4, zIndex = 7 }
+	)
+	local tokensHaveLabel = SuperheroTheme.text(
+		"TokensHave",
+		"YOU HAVE 0 EMBLEM TOKENS",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.695),
+		UDim2.fromScale(0.90, 0.070),
+		rollUntilPage,
+		{ strokeThickness = 1.5, zIndex = 7 }
+	)
+
+	local startButton = SuperheroTheme.arcadeButton({
+		name = "StartAutoRoll",
+		text = "START",
+		position = UDim2.fromScale(0.22, 0.795),
+		size = UDim2.fromScale(0.56, 0.185),
+		parent = rollUntilPage,
+		palette = TAB_GOLD_PALETTE,
+		zIndex = 7,
+	})
+
+	-- === SUB-MENU 2: INSTANT CREST ROLL (COMING SOON) ===
+	local instantPage = Instance.new("Frame")
+	instantPage.Name = "InstantRollPage"
+	instantPage.BackgroundTransparency = 1
+	instantPage.Position = UDim2.fromScale(0, 0.145)
+	instantPage.Size = UDim2.fromScale(1, 0.855)
+	instantPage.Visible = false
+	instantPage.ZIndex = 6
+	instantPage.Parent = content
+
+	local instantPrompt = SuperheroTheme.text(
+		"Prompt",
+		"ROLL HERO'S EMBLEM THIS MANY TIMES:",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.02, 0.015),
+		UDim2.fromScale(0.96, 0.085),
+		instantPage,
+		{ strokeThickness = 1.6, zIndex = 7 }
+	)
+
+	local countBox = Instance.new("Frame")
+	countBox.Name = "CountBox"
+	countBox.BackgroundColor3 = COLORS.Inset
+	countBox.BorderSizePixel = 0
+	countBox.Position = UDim2.fromScale(0, 0.145)
+	countBox.Size = UDim2.fromScale(0.41, 0.21)
+	countBox.ZIndex = 7
+	countBox.Parent = instantPage
+	SuperheroTheme.corner(countBox, 4)
+	SuperheroTheme.stroke(countBox, COLORS.Steel, 1.8)
+
+	local countLabel = SuperheroTheme.text(
+		"Count",
+		"100",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.08, 0.16),
+		UDim2.fromScale(0.84, 0.68),
+		countBox,
+		{ strokeThickness = 2.0, zIndex = 8 }
+	)
+
+	local presetButtons: { PresetButton } = {}
+	for idx, def in PRESETS do
+		local btn = SuperheroTheme.arcadeButton({
+			name = `Preset_{def.label}`,
+			text = def.label,
+			position = UDim2.fromScale(0.435 + (idx - 1) * 0.145, 0.145),
+			size = UDim2.fromScale(0.13, 0.21),
+			parent = instantPage,
+			palette = if idx == 2 then PRESET_ACTIVE_PALETTE else PRESET_IDLE_PALETTE,
+			zIndex = 7,
+		})
+		table.insert(presetButtons, { def = def, button = btn })
+		btn.root.Activated:Connect(function()
+			popup.selectedPresetIdx = idx
+			refresh(popup)
+		end)
+	end
+
+	local instantCostLabel = SuperheroTheme.text(
+		"Cost",
+		"COSTS 100 TOKENS  •  YOU HAVE 0",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.04, 0.425),
+		UDim2.fromScale(0.92, 0.072),
+		instantPage,
+		{ strokeThickness = 1.4, zIndex = 7 }
+	)
+	SuperheroTheme.text(
+		"InstantHint",
+		"EVERY ROLL HAPPENS AT ONCE  •  THE BEST EMBLEM IS KEPT",
+		COLORS.CyanLight,
+		UDim2.fromScale(0.04, 0.515),
+		UDim2.fromScale(0.92, 0.072),
+		instantPage,
+		{ strokeThickness = 1.4, zIndex = 7 }
+	)
+
+	local comingSoonNotice = SuperheroTheme.text(
+		"ComingSoonNotice",
+		"COMING SOON  •  NEEDS THE INSTANT CREST ROLL GAMEPASS",
+		COLORS.Amber,
+		UDim2.fromScale(0.04, 0.665),
+		UDim2.fromScale(0.92, 0.082),
+		instantPage,
+		{ strokeThickness = 1.5, zIndex = 7 }
+	)
+
+	local comingSoonButton = SuperheroTheme.arcadeButton({
+		name = "InstantComingSoon",
+		text = "COMING SOON",
+		position = UDim2.fromScale(0.18, 0.785),
+		size = UDim2.fromScale(0.64, 0.195),
+		parent = instantPage,
+		palette = TAB_PURPLE_PALETTE,
+		icon = UiIcons.Lock,
+		zIndex = 7,
+	})
+
+	popup = {
+		modal = modal,
+		callbacks = callbacks,
+		rollUntilTab = rollUntilTab,
+		instantTab = instantTab,
+		rollUntilPage = rollUntilPage,
+		instantPage = instantPage,
+		rollPrompt = rollPrompt,
+		targetButtons = targetButtons,
+		tokensHaveLabel = tokensHaveLabel,
+		startButton = startButton,
+		instantPrompt = instantPrompt,
+		countLabel = countLabel,
+		presetButtons = presetButtons,
+		instantCostLabel = instantCostLabel,
+		comingSoonNotice = comingSoonNotice,
+		comingSoonButton = comingSoonButton,
+		activeTab = "RollUntil",
+		selectedTarget = "Mythic",
+		selectedPresetIdx = 2,
+		heroId = nil,
+		view = nil,
+	}
+
+	rollUntilTab.root.Activated:Connect(function()
+		popup.activeTab = "RollUntil"
+		refresh(popup)
+	end)
+	instantTab.root.Activated:Connect(function()
+		popup.activeTab = "Instant"
+		popup.comingSoonNotice.Text = "COMING SOON  •  NEEDS THE INSTANT CREST ROLL GAMEPASS"
+		popup.comingSoonNotice.TextColor3 = COLORS.Amber
+		refresh(popup)
+	end)
+	startButton.root.Activated:Connect(function()
+		local heroId = popup.heroId
+		local view = popup.view
+		if heroId and view and view.emblemTokens > 0 then
+			local target = popup.selectedTarget
+			EmblemAutoModal.close(popup)
+			callbacks.onStartRollUntil(heroId, target)
+		end
+	end)
+	comingSoonButton.root.Activated:Connect(function()
+		popup.comingSoonNotice.Text = "INSTANT CREST ROLL IS COMING SOON!"
+		popup.comingSoonNotice.TextColor3 = COLORS.GoldLight
+	end)
+
+	local function closePopup()
+		EmblemAutoModal.close(popup)
+	end
+	modal.closeButton.root.Activated:Connect(closePopup)
+	modal.shade.Activated:Connect(closePopup)
+
+	return popup
+end
+
+function EmblemAutoModal.open(popup: EmblemAutoModal, heroId: string, view: PlayerView)
+	popup.heroId = heroId
+	popup.view = view
+	popup.activeTab = "RollUntil"
+	popup.comingSoonNotice.Text = "COMING SOON  •  NEEDS THE INSTANT CREST ROLL GAMEPASS"
+	popup.comingSoonNotice.TextColor3 = COLORS.Amber
+	refresh(popup)
+	popup.modal.shade.Visible = true
+	popup.modal.panelScale.Scale = 0.92
+	TweenService:Create(popup.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+
+function EmblemAutoModal.close(popup: EmblemAutoModal)
+	popup.modal.shade.Visible = false
+end
+
+function EmblemAutoModal.isOpen(popup: EmblemAutoModal): boolean
+	return popup.modal.shade.Visible
+end
+
+function EmblemAutoModal.setData(popup: EmblemAutoModal, view: PlayerView)
+	popup.view = view
+	if popup.modal.shade.Visible then
+		refresh(popup)
+	end
+end
+
+return EmblemAutoModal

@@ -718,6 +718,12 @@ function BattleView.start()
 				end
 			end
 		end,
+		onMore = function()
+			BattleHud.comingSoon(hud, "More")
+		end,
+		onShop = function()
+			BattleHud.comingSoon(hud, "Shop")
+		end,
 		onSummon = function()
 			closeAdmin()
 			closeBag()
@@ -779,8 +785,8 @@ function BattleView.start()
 		end,
 	})
 	heroesMenu = HeroesMenu.create(hudLayer, menuLayer, {
-		onLevelUp = function(heroId: string)
-			playerData:FireServer("LevelUp", heroId)
+		onUseScroll = function(heroId: string, kind: string, count: number)
+			playerData:FireServer("UseScroll", heroId, kind, count)
 		end,
 		-- The server restarts the wave if the team, its levels, its gear or its emblems changed
 		-- (TeamChanged).
@@ -797,11 +803,17 @@ function BattleView.start()
 		onGearSell = function(ids: { number })
 			gearRemote:FireServer("Sell", ids)
 		end,
-		onEmblemRoll = function(heroId: string)
-			emblemsRemote:FireServer("Roll", heroId)
+		onEmblemRoll = function(heroId: string, minRarity: string?)
+			emblemsRemote:FireServer("Roll", heroId, minRarity)
 		end,
-		onEmblemSkip = function(rarities: { string })
-			emblemsRemote:FireServer("Skip", rarities)
+		onSetBondHero = function(heroId: string)
+			playerData:FireServer("SetBondHero", heroId)
+		end,
+		onToggleBondTitle = function(heroId: string)
+			playerData:FireServer("ToggleBondTitle", heroId)
+		end,
+		onToggleBondBorder = function(heroId: string)
+			playerData:FireServer("ToggleBondBorder", heroId)
 		end,
 	})
 	emblemsRemote.OnClientEvent:Connect(function(kind: string, heroId: any, emblemId: any, kept: any)

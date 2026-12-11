@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
@@ -50,13 +51,6 @@ local SLAB_SPEED_LINES = 10
 local SLAB_SPARKS = 10
 local HALFTONE_COLS = 3
 local HALFTONE_ROWS = 26
-
-local SCROLL_COLORS: { [string]: Color3 } = {
-	small = COLORS.Emerald,
-	medium = COLORS.Cyan,
-	large = COLORS.Purple,
-}
-local SCROLL_LETTERS: { [string]: string } = { small = "S", medium = "M", large = "L" }
 
 local PAL_BACK: SuperheroTheme.ButtonPalette = {
 	top = COLORS.SlateLight,
@@ -119,6 +113,8 @@ export type Callbacks = {
 	onGearSell: (ids: { number }) -> (),
 	-- The EMBLEM slot was tapped on a recruited hero: open Heroes > UPGRADE > EMBLEMS on it.
 	onOpenEmblems: (heroId: string) -> (),
+	-- The BOND button was tapped on a recruited hero: open the BOND sub-screen on it.
+	onOpenBond: (heroId: string) -> (),
 }
 
 -- One gear slot: the worn piece's picture and grade, or a + (empty) or a lock.
@@ -172,7 +168,7 @@ export type HeroDetailView = {
 	gemsLabel: TextLabel,
 	scrollCounts: { [string]: TextLabel },
 	-- Left identity + Ultimate
-	rarityTag: TextLabel,
+	rarityTag: SuperheroTheme.RarityBadge,
 	gradeTag: TextLabel,
 	stars: { ImageLabel },
 	nameLabel: TextLabel,
@@ -184,6 +180,10 @@ export type HeroDetailView = {
 	specGrade: TextLabel,
 	ultName: TextLabel,
 	ultDesc: TextLabel,
+	bondButton: TextButton,
+	bondStroke: UIStroke,
+	bondLabel: TextLabel,
+	bondBarFill: Frame,
 	teamButton: SuperheroTheme.ArcadeButton,
 	-- Center spotlight
 	heroImage: ImageLabel,
@@ -390,7 +390,6 @@ local function refresh(detail: HeroDetailView)
 	local isOwned = hero ~= nil
 	local level = if hero then hero.level else 1
 	local grade = if hero then hero.grade else 0
-	local rarityColor = COLORS.Rarity[def.rarity] or COLORS.Gold
 	local ascendedPreview = detail.form == "Ascended"
 
 	-- Form toggle tab visuals
@@ -423,16 +422,13 @@ local function refresh(detail: HeroDetailView)
 	-- Currencies
 	detail.gemsLabel.Text = SuperheroTheme.withCommas(view.gems)
 	local scrolls = view.scrolls :: any
-	local scrollXp = 0
 	for _, kind in HeroStats.SCROLL_ORDER do
 		local qty = scrolls[kind] or 0
-		scrollXp += qty * HeroStats.SCROLL_XP[kind]
 		detail.scrollCounts[kind].Text = SuperheroTheme.withCommas(qty)
 	end
 
 	-- Left identity block
-	detail.rarityTag.Text = string.upper(def.rarity)
-	detail.rarityTag.BackgroundColor3 = rarityColor
+	SuperheroTheme.setRarityBadge(detail.rarityTag, def.rarity)
 	detail.gradeTag.Visible = isOwned and grade > 0
 	detail.gradeTag.Text = `+{grade}`
 
@@ -442,9 +438,10 @@ local function refresh(detail: HeroDetailView)
 	end
 
 	detail.nameLabel.Text = string.upper(def.name)
-	-- What the hero wears and the equipped pet's passive count in its stats, as in battle (only a
-	-- recruited hero wears anything).
-	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId) else nil
+	-- What the hero wears, its Bond passive, and the equipped pet's passive count in its stats, as in
+	-- battle (only a recruited hero wears anything).
+	local bondLevel = if hero then hero.bondLevel or 1 else 1
+	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel) else nil
 	local petPassive = nil
 	for _, pet in view.pets do
 		if pet.id == view.equippedPet then
@@ -469,6 +466,34 @@ local function refresh(detail: HeroDetailView)
 	-- Ultimate ability box (no extra Skills section — just Ult!)
 	detail.ultName.Text = string.upper(def.ultimate.name)
 	detail.ultDesc.Text = string.upper(HeroStats.describeUltimate(def.ultimate))
+
+	-- Bond progress widget beside the ULTIMATE pill
+	detail.bondButton.Visible = isOwned
+	if isOwned and hero then
+		local bLv = hero.bondLevel or 1
+		local bXp = hero.bondXp or 0
+		local bMax = bLv >= BondConfig.MAX_LEVEL
+		local isBonding = view.bondingHero == heroId
+		local need = BondConfig.xpToNext(bLv)
+		local frac = if bMax then 1 else math.clamp(bXp / math.max(need, 1), 0, 1)
+		detail.bondBarFill.Size = UDim2.fromScale(frac, 1)
+		if bMax then
+			detail.bondLabel.Text = "BOND MAX"
+			detail.bondLabel.TextColor3 = COLORS.GoldLight
+			detail.bondBarFill.BackgroundColor3 = COLORS.Gold
+			detail.bondStroke.Color = COLORS.Gold
+		elseif isBonding then
+			detail.bondLabel.Text = `BONDING • LV {bLv}`
+			detail.bondLabel.TextColor3 = COLORS.EmeraldLight
+			detail.bondBarFill.BackgroundColor3 = COLORS.Emerald
+			detail.bondStroke.Color = COLORS.Emerald
+		else
+			detail.bondLabel.Text = `BOND LV {bLv}`
+			detail.bondLabel.TextColor3 = Color3.fromRGB(255, 166, 208)
+			detail.bondBarFill.BackgroundColor3 = Color3.fromRGB(238, 92, 162)
+			detail.bondStroke.Color = Color3.fromRGB(218, 76, 146)
+		end
+	end
 
 	-- Center Hero Spotlight
 	local art = SpriteSheets.heroes[heroId]
@@ -615,29 +640,24 @@ local function refresh(detail: HeroDetailView)
 		end
 	end
 
-	-- LEVEL UP button
-	local needed = toNext - xp
-	detail.canLevelUp = isOwned and not maxed and scrollXp >= needed
+	-- LEVEL UP button (opens the Level Up scroll sub-screen)
+	local needed = math.max(toNext - xp, 0)
+	detail.canLevelUp = isOwned and not maxed
 	if not isOwned then
 		detail.levelUpButton.setText("LOCKED")
 		detail.levelUpButton.setPalette(PAL_DISABLED)
-		detail.costLabel.Text = "SUMMON TO RECRUIT"
+		detail.costLabel.Text = "RECRUIT IN THE VAULT"
 		detail.costLabel.TextColor3 = COLORS.Muted
 	elseif maxed then
 		detail.levelUpButton.setText("MAX LEVEL")
 		detail.levelUpButton.setPalette(PAL_DISABLED)
 		detail.costLabel.Text = "MAX LEVEL REACHED"
 		detail.costLabel.TextColor3 = COLORS.GoldLight
-	elseif detail.canLevelUp then
-		detail.levelUpButton.setText("LEVEL UP")
-		detail.levelUpButton.setPalette(PAL_FORM_ACTIVE)
-		detail.costLabel.Text = `COSTS {SuperheroTheme.withCommas(needed)} SCROLL XP`
-		detail.costLabel.TextColor3 = COLORS.EmeraldLight
 	else
 		detail.levelUpButton.setText("LEVEL UP")
-		detail.levelUpButton.setPalette(PAL_DISABLED)
-		detail.costLabel.Text = `NEEDS {SuperheroTheme.withCommas(needed)} SCROLL XP`
-		detail.costLabel.TextColor3 = COLORS.CrimsonLight
+		detail.levelUpButton.setPalette(PAL_FORM_ACTIVE)
+		detail.costLabel.Text = `NEXT LV: {SuperheroTheme.withCommas(needed)} XP`
+		detail.costLabel.TextColor3 = COLORS.EmeraldLight
 	end
 end
 
@@ -884,28 +904,16 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local scrollCounts: { [string]: TextLabel } = {}
 	for idx, kind in HeroStats.SCROLL_ORDER do
 		local x = 0.36 + (idx - 1) * 0.21
-		local mark = Instance.new("Frame")
-		mark.Name = `Scroll_{kind}`
-		mark.AnchorPoint = Vector2.new(0, 0.5)
-		mark.Position = UDim2.fromScale(x, 0.5)
-		mark.Size = UDim2.fromScale(0.08, 0.66)
-		mark.BackgroundColor3 = SCROLL_COLORS[kind]
-		mark.BorderSizePixel = 0
-		mark.ZIndex = 9
-		mark.Parent = currencyBar
-		SuperheroTheme.stroke(mark, COLORS.Ink, 1.3)
-		local sq = Instance.new("UIAspectRatioConstraint")
-		sq.AspectRatio = 1
-		sq.Parent = mark
-		SuperheroTheme.text(
-			"Letter",
-			SCROLL_LETTERS[kind],
-			COLORS.Ink,
-			UDim2.fromScale(0.1, 0.08),
-			UDim2.fromScale(0.8, 0.84),
-			mark,
-			{ strokeThickness = 0, zIndex = 10 }
+		local scrollIcon = SuperheroTheme.icon(
+			`Scroll_{kind}`,
+			UiIcons.Scrolls[kind] or "",
+			UDim2.fromScale(x, 0.5),
+			UDim2.fromScale(0.08, 0.78),
+			currencyBar,
+			true
 		)
+		scrollIcon.AnchorPoint = Vector2.new(0, 0.5)
+		scrollIcon.ZIndex = 9
 		scrollCounts[kind] = SuperheroTheme.text(
 			"Count",
 			"0",
@@ -926,18 +934,16 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	leftCol.ZIndex = 6
 	leftCol.Parent = root
 
-	local rarityTag = SuperheroTheme.text(
-		"RarityTag",
-		"LEGENDARY",
-		COLORS.White,
-		UDim2.fromScale(0, 0.0),
-		UDim2.fromScale(0.46, 0.062),
-		leftCol,
-		{ strokeThickness = 1.6, zIndex = 7 }
-	)
-	rarityTag.BackgroundTransparency = 0
-	rarityTag.BackgroundColor3 = COLORS.Gold
-	SuperheroTheme.stroke(rarityTag, COLORS.Ink, 2)
+	local rarityTag = SuperheroTheme.rarityBadge({
+		name = "RarityTag",
+		position = UDim2.fromScale(0, 0.0),
+		size = UDim2.fromScale(0.46, 0.062),
+		parent = leftCol,
+		cornerPixels = 3,
+		strokeThickness = 2,
+		textStrokeThickness = 1.6,
+		zIndex = 7,
+	})
 
 	local gradeTag = SuperheroTheme.text(
 		"GradeTag",
@@ -1072,22 +1078,77 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	specOriginButton.ZIndex = 8
 	specOriginButton.Parent = specBar
 
-	-- ULTIMATE Ability Card (replaces Skills — just Ult!)
+	-- ULTIMATE Ability Card + sleek BOND widget button right beside it!
 	local ultHeader = Instance.new("Frame")
 	ultHeader.Name = "UltHeader"
 	ultHeader.BackgroundTransparency = 1
-	ultHeader.Position = UDim2.fromScale(0, 0.495)
-	ultHeader.Size = UDim2.fromScale(1, 0.058)
+	ultHeader.Position = UDim2.fromScale(0, 0.488)
+	ultHeader.Size = UDim2.fromScale(1, 0.068)
 	ultHeader.ZIndex = 6
 	ultHeader.Parent = leftCol
 	makeSectionPill("ULTIMATE", COLORS.Crimson, ultHeader)
+
+	local bondButton = Instance.new("TextButton")
+	bondButton.Name = "BondButton"
+	bondButton.Text = ""
+	bondButton.AutoButtonColor = true
+	bondButton.BackgroundColor3 = COLORS.Inset
+	bondButton.BackgroundTransparency = 0.12
+	bondButton.BorderSizePixel = 0
+	bondButton.Position = UDim2.fromScale(0.36, 0.02)
+	bondButton.Size = UDim2.fromScale(0.64, 0.96)
+	bondButton.ZIndex = 7
+	bondButton.Parent = ultHeader
+	SuperheroTheme.corner(bondButton, 3)
+	local bondStroke = SuperheroTheme.stroke(bondButton, Color3.fromRGB(218, 76, 146), 1.6)
+
+	local bondIcon = SuperheroTheme.icon(
+		"Icon",
+		UiIcons.Bond,
+		UDim2.fromScale(0.04, 0.5),
+		UDim2.fromScale(0.18, 0.80),
+		bondButton,
+		true
+	)
+	bondIcon.AnchorPoint = Vector2.new(0, 0.5)
+	bondIcon.ZIndex = 8
+
+	local bondLabel = SuperheroTheme.text(
+		"Label",
+		"BOND LV 1",
+		Color3.fromRGB(255, 166, 208),
+		UDim2.fromScale(0.24, 0.08),
+		UDim2.fromScale(0.72, 0.50),
+		bondButton,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 8 }
+	)
+
+	local bondTrack = Instance.new("Frame")
+	bondTrack.Name = "Track"
+	bondTrack.BackgroundColor3 = COLORS.Track
+	bondTrack.BorderSizePixel = 0
+	bondTrack.Position = UDim2.fromScale(0.24, 0.66)
+	bondTrack.Size = UDim2.fromScale(0.71, 0.22)
+	bondTrack.ZIndex = 8
+	bondTrack.Parent = bondButton
+	SuperheroTheme.corner(bondTrack, 2)
+	SuperheroTheme.stroke(bondTrack, COLORS.Ink, 1.1)
+
+	local bondBarFill = Instance.new("Frame")
+	bondBarFill.Name = "Fill"
+	bondBarFill.BackgroundColor3 = Color3.fromRGB(238, 92, 162)
+	bondBarFill.BorderSizePixel = 0
+	bondBarFill.Size = UDim2.fromScale(0, 1)
+	bondBarFill.ZIndex = 9
+	bondBarFill.Parent = bondTrack
+	SuperheroTheme.corner(bondBarFill, 2)
 
 	local ultCard = Instance.new("Frame")
 	ultCard.Name = "UltCard"
 	ultCard.BackgroundColor3 = COLORS.Inset
 	ultCard.BackgroundTransparency = 0.15
 	ultCard.BorderSizePixel = 0
-	ultCard.Position = UDim2.fromScale(0, 0.565)
+	ultCard.Position = UDim2.fromScale(0, 0.568)
 	ultCard.Size = UDim2.fromScale(1, 0.275)
 	ultCard.ZIndex = 6
 	ultCard.Parent = leftCol
@@ -1254,8 +1315,8 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		"DeltaHeader",
 		"NEXT LEVEL",
 		COLORS.EmeraldLight,
-		UDim2.fromScale(0.48, 0.12),
-		UDim2.fromScale(0.52, 0.76),
+		UDim2.fromScale(0.675, 0.12),
+		UDim2.fromScale(0.325, 0.76),
 		statsHeader,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.5, zIndex = 7 }
 	)
@@ -1272,7 +1333,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local statHealth = makeStatRow(statsList, "HealthRow", UiIcons.Hp, "HEALTH", 0.205)
 	local statAttack = makeStatRow(statsList, "AttackRow", UiIcons.Atk, "ATTACK", 0.41)
 	local statSpeed = makeStatRow(statsList, "SpeedRow", UiIcons.Speed, "ATK SPEED", 0.615)
-	local statCrit = makeStatRow(statsList, "CritRow", UiIcons.Spark, "CRIT RATE", 0.82)
+	local statCrit = makeStatRow(statsList, "CritRow", UiIcons.Crit, "CRIT RATE", 0.82)
 
 	-- GEAR section: weapon, armor and accessory, and the emblem.
 	local gearHeader = Instance.new("Frame")
@@ -1481,8 +1542,8 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local allStatsButton = SuperheroTheme.arcadeButton({
 		name = "AllStatsButton",
 		text = "ALL STATS",
-		position = UDim2.fromScale(0.3, 0.1),
-		size = UDim2.fromScale(0.3, 0.8),
+		position = UDim2.fromScale(0.355, 0.02),
+		size = UDim2.fromScale(0.295, 0.96),
 		parent = statsHeader,
 		palette = {
 			top = COLORS.CyanLight,
@@ -1535,6 +1596,10 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		specGrade = specGrade,
 		ultName = ultName,
 		ultDesc = ultDesc,
+		bondButton = bondButton,
+		bondStroke = bondStroke,
+		bondLabel = bondLabel,
+		bondBarFill = bondBarFill,
 		teamButton = teamButton,
 		heroImage = heroImage,
 		heroScale = heroScale,
@@ -1603,6 +1668,12 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		local heroId = detail.heroId
 		if heroId then
 			callbacks.onShowOrigin(HeroDefinitions[heroId].origin)
+		end
+	end)
+	bondButton.Activated:Connect(function()
+		local heroId = detail.heroId
+		if heroId and detail.view and detail.view.heroes[heroId] then
+			callbacks.onOpenBond(heroId)
 		end
 	end)
 	levelUpButton.root.Activated:Connect(function()

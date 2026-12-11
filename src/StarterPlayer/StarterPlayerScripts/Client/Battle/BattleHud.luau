@@ -62,6 +62,8 @@ export type Callbacks = {
 	onHeroes: () -> (),
 	onBag: () -> (),
 	onPets: () -> (),
+	onMore: () -> (),
+	onShop: () -> (),
 	onSummon: () -> (),
 	onAdmin: () -> (),
 }
@@ -96,6 +98,7 @@ type Card = {
 	energyMeter: SuperheroTheme.Meter,
 	energySweep: Frame,
 	readyScale: UIScale,
+	rarity: string,
 	rarityColor: Color3,
 	heroColor: Color3,
 	hp: number,
@@ -180,7 +183,9 @@ export type Hud = {
 	bagTile: SuperheroTheme.SidebarTile,
 	-- PETS: opens the Pets menu, with a red dot while eggs wait to hatch.
 	petsTile: SuperheroTheme.SidebarTile,
-	-- ADMIN: opens the admin panel; only shown to players admin mode allows (showAdmin).
+	moreTile: SuperheroTheme.SidebarTile,
+	shopTile: SuperheroTheme.SidebarTile,
+	-- ADMIN: opens the admin panel (pinned top-right below Gems); only shown when admin mode allows.
 	adminButton: SuperheroTheme.ArcadeButton,
 	-- Bottom floating cards + Summon vault
 	cards: { Card },
@@ -534,14 +539,18 @@ local function railTileY(layout: BattleLayout.HudLayout, index: number): number
 	return layout.railY + (index - 1) * (layout.tileH + layout.tileGap)
 end
 
--- The left rail's tiles, top first: PLAY, HEROES, BAG, PETS (the plan's order).
+-- The left rail's tiles, top first: PLAY, HEROES, BAG, PETS, MORE, SHOP.
 local RAIL_BAG = 3
 local RAIL_PETS = 4
+local RAIL_MORE = 5
+local RAIL_SHOP = 6
 
 local function buildLeftRail(
 	hudLayer: Frame,
 	layout: BattleLayout.HudLayout
 ): (
+	SuperheroTheme.SidebarTile,
+	SuperheroTheme.SidebarTile,
 	SuperheroTheme.SidebarTile,
 	SuperheroTheme.SidebarTile,
 	SuperheroTheme.SidebarTile,
@@ -581,11 +590,11 @@ local function buildLeftRail(
 		zIndex = 4,
 	})
 
-	-- Crisp 16-bit mystery paw-egg emblem on the PETS rail tile.
+	-- Crisp 16-bit paw-egg emblem on the PETS rail tile.
 	local petsTile = SuperheroTheme.sidebarTile({
 		name = "PetsTile",
 		text = "PETS",
-		icon = UiIcons.Pets.EggIcon,
+		icon = UiIcons.PetsNav,
 		position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_PETS)),
 		size = UDim2.fromOffset(layout.tileW, layout.tileH),
 		parent = hudLayer,
@@ -593,11 +602,31 @@ local function buildLeftRail(
 		zIndex = 4,
 	})
 
-	return playTile, heroesTile, bagTile, petsTile
+	local moreTile = SuperheroTheme.sidebarTile({
+		name = "MoreTile",
+		text = "MORE",
+		icon = UiIcons.More,
+		position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_MORE)),
+		size = UDim2.fromOffset(layout.tileW, layout.tileH),
+		parent = hudLayer,
+		palette = PALETTES.MoreTile,
+		zIndex = 4,
+	})
+
+	local shopTile = SuperheroTheme.sidebarTile({
+		name = "ShopTile",
+		text = "SHOP",
+		icon = UiIcons.Shop,
+		position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_SHOP)),
+		size = UDim2.fromOffset(layout.tileW, layout.tileH),
+		parent = hudLayer,
+		palette = PALETTES.ShopTile,
+		zIndex = 4,
+	})
+
+	return playTile, heroesTile, bagTile, petsTile, moreTile, shopTile
 end
 
--- The ADMIN button's place: under the PETS tile (the rail's last), as wide as it and ADMIN_BUTTON_SHARE as tall.
-local ADMIN_BUTTON_SHARE = 0.42
 -- Its colors while admin mode is off (gold while it's on).
 local ADMIN_PALETTE: SuperheroTheme.ButtonPalette = {
 	top = COLORS.SlateLight,
@@ -607,9 +636,14 @@ local ADMIN_PALETTE: SuperheroTheme.ButtonPalette = {
 	slice = UiIcons.Slices.Buttons.Slate,
 }
 
+-- Pinned at top-right directly beneath the Gems counter panel.
 local function placeAdminButton(button: SuperheroTheme.ArcadeButton, layout: BattleLayout.HudLayout)
-	button.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_PETS + 1))
-	button.root.Size = UDim2.fromOffset(layout.tileW, math.round(layout.tileH * ADMIN_BUTTON_SHARE))
+	local width = math.min(layout.gemsW, math.round(layout.viewH * 0.135))
+	local height = math.round(layout.viewH * 0.048)
+	local gemsY = layout.topY + math.round(layout.viewH * 0.004)
+	local gapY = math.max(5, math.round(layout.viewH * 0.011))
+	button.root.Position = UDim2.fromOffset(layout.gemsRightX - width, gemsY + layout.gemsH + gapY)
+	button.root.Size = UDim2.fromOffset(width, height)
 end
 
 local function buildAdminButton(hudLayer: Frame, layout: BattleLayout.HudLayout): SuperheroTheme.ArcadeButton
@@ -1020,6 +1054,7 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		energyMeter = energyMeter,
 		energySweep = energySweep,
 		readyScale = readyScale,
+		rarity = "Rare",
 		rarityColor = COLORS.Steel,
 		heroColor = COLORS.Gold,
 		hp = 0,
@@ -1262,7 +1297,7 @@ local function buildSummonCard(hudLayer: Frame, layout: BattleLayout.HudLayout):
 	-- Clean floating comic SUMMON label underneath the galaxy orb (glows gold when ready!)
 	local titleLabel = SuperheroTheme.text(
 		"SummonTitle",
-		"SUMMON",
+		"RECRUIT",
 		COLORS.OffWhite,
 		UDim2.fromScale(0.5, 0.855),
 		UDim2.fromScale(0.76, 0.21),
@@ -1354,7 +1389,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel = buildWavePanel(layer, initial)
 	local controlStrip, pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer, initial)
 	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter = buildBossBar(layer, initial)
-	local playTile, heroesTile, bagTile, petsTile = buildLeftRail(layer, initial)
+	local playTile, heroesTile, bagTile, petsTile, moreTile, shopTile = buildLeftRail(layer, initial)
 	local adminButton = buildAdminButton(layer, initial)
 	local summonCard = buildSummonCard(layer, initial)
 	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
@@ -1384,6 +1419,8 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		heroesTile = heroesTile,
 		bagTile = bagTile,
 		petsTile = petsTile,
+		moreTile = moreTile,
+		shopTile = shopTile,
 		adminButton = adminButton,
 		cards = {},
 		summonCard = summonCard,
@@ -1428,6 +1465,10 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		bagTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
 		petsTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_PETS))
 		petsTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+		moreTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_MORE))
+		moreTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+		shopTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_SHOP))
+		shopTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
 		placeAdminButton(adminButton, layout)
 		summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
 		summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
@@ -1457,6 +1498,8 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	heroesTile.root.Activated:Connect(callbacks.onHeroes)
 	bagTile.root.Activated:Connect(callbacks.onBag)
 	petsTile.root.Activated:Connect(callbacks.onPets)
+	moreTile.root.Activated:Connect(callbacks.onMore)
+	shopTile.root.Activated:Connect(callbacks.onShop)
 	summonCard.root.Activated:Connect(callbacks.onSummon)
 	adminButton.root.Activated:Connect(callbacks.onAdmin)
 
@@ -1542,6 +1585,7 @@ local function refreshCard(card: Card)
 	end
 
 	if charged then
+		SuperheroTheme.stopRarityShimmer(card.rimGradient)
 		card.auraOuter.BackgroundColor3 = card.heroColor
 		card.auraInner.BackgroundColor3 = card.heroColor:Lerp(COLORS.GoldLight, 0.5)
 		card.portraitGlow.BackgroundColor3 = card.heroColor
@@ -1564,21 +1608,16 @@ local function refreshCard(card: Card)
 			TweenService:Create(card.ultBadgeScale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end
 	elseif card.alive then
-		card.portraitGlow.BackgroundColor3 = card.rarityColor
-		card.portraitGlow.BackgroundTransparency = 0.62
-		card.rimGradient.Rotation = 90
-		local top = card.rarityColor:Lerp(COLORS.White, 0.35)
-		local deep = card.rarityColor:Lerp(COLORS.Ink, 0.45)
-		card.rimGradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, top),
-			ColorSequenceKeypoint.new(0.45, card.rarityColor),
-			ColorSequenceKeypoint.new(1, deep),
-		})
+		SuperheroTheme.styleRarityGlow(card.portraitGlow, card.rarity, true)
+		SuperheroTheme.styleRarityRim(card.rimGradient, card.rarity)
+		SuperheroTheme.styleRarityPlate(card.plateGradient, card.rarity)
 		card.rimStroke.Color = COLORS.Ink
 		card.rimStroke.Thickness = 2.5
 	else
-		card.portraitGlow.BackgroundColor3 = COLORS.SlateDeep
-		card.portraitGlow.BackgroundTransparency = 0.75
+		SuperheroTheme.stopRarityShimmer(card.rimGradient)
+		SuperheroTheme.styleRarityGlow(card.portraitGlow, "Rare", false)
+		card.plateGradient.Rotation = 90
+		card.plateGradient.Color = ColorSequence.new(COLORS.DownPlateTop, COLORS.DownPlateBottom)
 		card.rimGradient.Rotation = 90
 		card.rimGradient.Color = ColorSequence.new(COLORS.Slate, COLORS.SlateDeep)
 		card.rimStroke.Color = COLORS.Ink
@@ -1654,6 +1693,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 
 			card.fighterId = info.id
 			card.defId = info.defId
+			card.rarity = definition.rarity
 			card.rarityColor = rarityColor
 			card.heroColor = definition.color
 			card.hp = info.hp
@@ -1683,7 +1723,7 @@ end
 function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	hud.bestLabel.Text = if view.bestWave > 0 then `BEST {view.bestWave}` else "BEST --"
 	hud.powerLabel.Text = SuperheroTheme.withCommas(
-		HeroStats.teamPower(view.team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems))
+		HeroStats.teamPower(view.team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes))
 	)
 
 	table.clear(hud.grades)
@@ -1838,11 +1878,45 @@ function BattleHud.eggsDropped(hud: Hud, eggs: number, milestoneEggs: number)
 	end)
 end
 
-function BattleHud.setActiveTab(hud: Hud, tab: "Play" | "Heroes" | "Bag" | "Pets" | "Summon")
+-- Brief floating toast beside MORE or SHOP until those menus are implemented.
+function BattleHud.comingSoon(hud: Hud, which: "More" | "Shop")
+	local tile = if which == "More" then hud.moreTile.root else hud.shopTile.root
+	local existing = tile:FindFirstChild("ComingSoonToast")
+	if existing then
+		existing:Destroy()
+	end
+	local label = SuperheroTheme.text(
+		"ComingSoonToast",
+		"COMING SOON!",
+		COLORS.GoldLight,
+		UDim2.new(1, 8, 0.5, 0),
+		UDim2.fromScale(2.2, 0.34),
+		tile,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 10 }
+	)
+	label.AnchorPoint = Vector2.new(0, 0.5)
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	local rise = TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(label, rise, { Position = UDim2.new(1, 8, 0.15, 0) }):Play()
+	local fade = TweenInfo.new(0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.8)
+	TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
+	if stroke then
+		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+	end
+	task.delay(1.25, function()
+		if label.Parent then
+			label:Destroy()
+		end
+	end)
+end
+
+function BattleHud.setActiveTab(hud: Hud, tab: "Play" | "Heroes" | "Bag" | "Pets" | "More" | "Shop" | "Summon")
 	hud.playTile.setActive(tab == "Play")
 	hud.heroesTile.setActive(tab == "Heroes")
 	hud.bagTile.setActive(tab == "Bag")
 	hud.petsTile.setActive(tab == "Pets")
+	hud.moreTile.setActive(tab == "More")
+	hud.shopTile.setActive(tab == "Shop")
 end
 
 function BattleHud.setHeroHp(hud: Hud, fighterId: number, hp: number)
@@ -1931,11 +2005,7 @@ function BattleHud.setPet(hud: Hud, pet: PetInfo?)
 		tile.rarityLabel.Text = string.upper(rarity)
 		tile.rarityLabel.TextColor3 = rarityColor
 		tile.rarityColor = rarityColor
-		tile.rimGradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, rarityColor:Lerp(COLORS.White, 0.35)),
-			ColorSequenceKeypoint.new(0.45, rarityColor),
-			ColorSequenceKeypoint.new(1, rarityColor:Lerp(COLORS.Ink, 0.45)),
-		})
+		SuperheroTheme.styleRarityRim(tile.rimGradient, rarity)
 		tile.cooldown = math.max(pet.cooldown, 0.1)
 		tile.timer = pet.timer
 		tile.timerAt = os.clock()

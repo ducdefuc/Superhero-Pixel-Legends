@@ -5,6 +5,7 @@
 -- pixel corners, crisp 1px dark comic ink outlines, and chunky 3D pixel arcade bevels.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -71,6 +72,13 @@ export type Modal = {
 	content: Frame,
 }
 
+export type RarityBadge = {
+	root: Frame,
+	gradient: UIGradient,
+	stroke: UIStroke,
+	label: TextLabel,
+}
+
 local COLORS = {
 	Ink = Color3.fromRGB(10, 13, 22),
 	NavyTop = Color3.fromRGB(27, 39, 72),
@@ -127,8 +135,8 @@ local COLORS = {
 		Epic = Color3.fromRGB(190, 96, 255),
 		Legendary = Color3.fromRGB(255, 190, 44),
 		Mythic = Color3.fromRGB(255, 68, 132),
-		Secret = Color3.fromRGB(70, 225, 90),
-		Divine = Color3.fromRGB(120, 236, 255),
+		Secret = Color3.fromRGB(168, 48, 255),
+		Divine = Color3.fromRGB(76, 218, 255),
 	} :: { [string]: Color3 },
 }
 
@@ -164,6 +172,20 @@ local PALETTES = {
 		deep = COLORS.AmberDeep,
 		text = COLORS.White,
 		slice = SLICES.Tiles.Amber,
+	},
+	MoreTile = {
+		top = Color3.fromRGB(104, 224, 255),
+		mid = COLORS.Cyan,
+		deep = COLORS.CyanDeep,
+		text = COLORS.White,
+		slice = SLICES.Tiles.Cyan,
+	},
+	ShopTile = {
+		top = Color3.fromRGB(226, 78, 184),
+		mid = Color3.fromRGB(166, 36, 138),
+		deep = Color3.fromRGB(106, 18, 96),
+		text = COLORS.White,
+		slice = SLICES.Tiles.Magenta,
 	},
 	PauseIdle = {
 		top = Color3.fromRGB(118, 106, 224),
@@ -276,6 +298,261 @@ function SuperheroTheme.triGradient(parent: Instance, top: Color3, mid: Color3, 
 	grad.Rotation = 90
 	grad.Parent = parent
 	return grad
+end
+
+-- Lightweight holographic shimmer registry for Secret (black/purple) & Divine (Challenger gold/blue)
+-- multi-color rims, so top-tier borders feel alive without per-card RenderStepped connections.
+local shimmerGradients: { [UIGradient]: { base: number, speed: number } } = {}
+local shimmerConn: RBXScriptConnection? = nil
+
+local function ensureShimmerLoop()
+	if shimmerConn ~= nil then
+		return
+	end
+	shimmerConn = RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		local anyLeft = false
+		for grad, spec in shimmerGradients do
+			if grad.Parent == nil then
+				shimmerGradients[grad] = nil
+			else
+				anyLeft = true
+				grad.Rotation = (spec.base + now * spec.speed) % 360
+			end
+		end
+		if not anyLeft and shimmerConn then
+			shimmerConn:Disconnect()
+			shimmerConn = nil
+		end
+	end)
+end
+
+-- Stops holographic rotation on a rim gradient (e.g. when a card switches to a selected/locked state).
+function SuperheroTheme.stopRarityShimmer(gradient: UIGradient)
+	shimmerGradients[gradient] = nil
+end
+
+-- Applies a rarity's card rim gradient: high-contrast animated Pitch Black <-> Neon Purple for
+-- Secret, Challenger Gold <-> Starlight <-> Electric Blue for Divine, smooth bevel for others.
+function SuperheroTheme.styleRarityRim(gradient: UIGradient, rarity: string)
+	if rarity == "Secret" then
+		gradient.Rotation = 45
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(224, 68, 255)),
+			ColorSequenceKeypoint.new(0.22, Color3.fromRGB(146, 26, 255)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(8, 4, 14)),
+			ColorSequenceKeypoint.new(0.66, Color3.fromRGB(16, 6, 30)),
+			ColorSequenceKeypoint.new(0.84, Color3.fromRGB(204, 48, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 4, 14)),
+		})
+		shimmerGradients[gradient] = { base = 45, speed = 42 }
+		ensureShimmerLoop()
+	elseif rarity == "Divine" then
+		gradient.Rotation = 45
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 238, 112)),
+			ColorSequenceKeypoint.new(0.28, Color3.fromRGB(252, 184, 24)),
+			ColorSequenceKeypoint.new(0.46, Color3.fromRGB(242, 252, 255)),
+			ColorSequenceKeypoint.new(0.62, Color3.fromRGB(54, 220, 255)),
+			ColorSequenceKeypoint.new(0.84, Color3.fromRGB(24, 116, 248)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 220, 72)),
+		})
+		shimmerGradients[gradient] = { base = 45, speed = 52 }
+		ensureShimmerLoop()
+	else
+		shimmerGradients[gradient] = nil
+		local color = COLORS.Rarity[rarity] or COLORS.Steel
+		gradient.Rotation = 90
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, color:Lerp(COLORS.White, 0.32)),
+			ColorSequenceKeypoint.new(0.5, color),
+			ColorSequenceKeypoint.new(1, color:Lerp(COLORS.Ink, 0.4)),
+		})
+	end
+end
+
+-- Applies a bold dual-tone inner card plate backdrop: Pitch Black <-> Blazing Electric Purple for
+-- Secret, Radiant Challenger Gold <-> Celestial Sapphire Blue for Divine, standard plate for others.
+function SuperheroTheme.styleRarityPlate(gradient: UIGradient, rarity: string)
+	if rarity == "Secret" then
+		gradient.Rotation = 135
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(6, 3, 12)),
+			ColorSequenceKeypoint.new(0.46, Color3.fromRGB(16, 6, 30)),
+			ColorSequenceKeypoint.new(0.78, Color3.fromRGB(78, 16, 148)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(164, 34, 246)),
+		})
+	elseif rarity == "Divine" then
+		gradient.Rotation = 135
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(218, 158, 26)),
+			ColorSequenceKeypoint.new(0.30, Color3.fromRGB(116, 78, 18)),
+			ColorSequenceKeypoint.new(0.56, Color3.fromRGB(22, 66, 164)),
+			ColorSequenceKeypoint.new(0.84, Color3.fromRGB(30, 132, 244)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(68, 218, 255)),
+		})
+	else
+		gradient.Rotation = 90
+		gradient.Color = ColorSequence.new(COLORS.PlateTop, COLORS.Inset)
+	end
+end
+
+-- Kept for call sites that only read a ColorSequence directly.
+function SuperheroTheme.rarityPlateSequence(rarity: string): ColorSequence
+	if rarity == "Secret" then
+		return ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(6, 3, 12)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(20, 6, 36)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(156, 32, 242)),
+		})
+	elseif rarity == "Divine" then
+		return ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(218, 158, 26)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(24, 72, 174)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(68, 218, 255)),
+		})
+	end
+	return ColorSequence.new(COLORS.PlateTop, COLORS.Inset)
+end
+
+-- Styles a card/stage inner rarity glow Frame with true dual-tone gradients for Secret & Divine so
+-- the glow reinforces BOTH colors instead of washing the card in a single flat tint.
+function SuperheroTheme.styleRarityGlow(glow: Frame, rarity: string, owned: boolean?)
+	local grad = glow:FindFirstChildOfClass("UIGradient")
+	if grad == nil then
+		grad = Instance.new("UIGradient")
+		grad.Parent = glow
+	end
+	if owned == false then
+		glow.BackgroundColor3 = COLORS.SlateDeep
+		glow.BackgroundTransparency = 0.85
+		grad.Rotation = 90
+		grad.Color = ColorSequence.new(COLORS.White)
+		grad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.92),
+			NumberSequenceKeypoint.new(0.75, 0.4),
+			NumberSequenceKeypoint.new(1, 0.12),
+		})
+		return
+	end
+	if rarity == "Secret" then
+		glow.BackgroundColor3 = COLORS.White
+		glow.BackgroundTransparency = 0.36
+		grad.Rotation = 135
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(6, 2, 12)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(22, 6, 40)),
+			ColorSequenceKeypoint.new(0.78, Color3.fromRGB(186, 40, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(234, 118, 255)),
+		})
+		grad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.38),
+			NumberSequenceKeypoint.new(0.48, 0.72),
+			NumberSequenceKeypoint.new(1, 0.16),
+		})
+	elseif rarity == "Divine" then
+		glow.BackgroundColor3 = COLORS.White
+		glow.BackgroundTransparency = 0.34
+		grad.Rotation = 135
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 224, 68)),
+			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(246, 174, 24)),
+			ColorSequenceKeypoint.new(0.65, Color3.fromRGB(48, 212, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(36, 134, 255)),
+		})
+		grad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.22),
+			NumberSequenceKeypoint.new(0.5, 0.76),
+			NumberSequenceKeypoint.new(1, 0.18),
+		})
+	else
+		glow.BackgroundColor3 = COLORS.Rarity[rarity] or COLORS.Steel
+		glow.BackgroundTransparency = 0.62
+		grad.Rotation = 90
+		grad.Color = ColorSequence.new(COLORS.White)
+		grad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.92),
+			NumberSequenceKeypoint.new(0.75, 0.4),
+			NumberSequenceKeypoint.new(1, 0.12),
+		})
+	end
+end
+
+-- Builds a proper layered RarityBadge (gradient-filled Frame behind crisp white ink-stroked text)
+-- so Secret (black/purple) and Divine (Challenger gold/blue) display true multi-color pills.
+function SuperheroTheme.rarityBadge(options: {
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	cornerPixels: number?,
+	strokeThickness: number?,
+	textStrokeThickness: number?,
+	zIndex: number?,
+}): RarityBadge
+	local z = options.zIndex or 7
+	local root = Instance.new("Frame")
+	root.Name = options.name
+	root.BackgroundColor3 = COLORS.White
+	root.BorderSizePixel = 0
+	root.Position = options.position
+	root.Size = options.size
+	root.ZIndex = z
+	root.Parent = options.parent
+	SuperheroTheme.corner(root, options.cornerPixels or 3)
+	local gradient = SuperheroTheme.gradient(root, COLORS.Cobalt, COLORS.CobaltDeep, 90)
+	local stroke = SuperheroTheme.stroke(root, COLORS.Ink, options.strokeThickness or 1.6)
+
+	local label = SuperheroTheme.text(
+		"Label",
+		"RARE",
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		root,
+		{ strokeThickness = options.textStrokeThickness or 1.8, zIndex = z + 1 }
+	)
+
+	return {
+		root = root,
+		gradient = gradient,
+		stroke = stroke,
+		label = label,
+	}
+end
+
+-- Updates a layered RarityBadge for `rarity` (true bold two-tone gradient for Secret & Divine).
+function SuperheroTheme.setRarityBadge(badge: RarityBadge, rarity: string)
+	badge.label.Text = string.upper(rarity)
+	if rarity == "Secret" then
+		badge.gradient.Rotation = 25
+		badge.gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 4, 14)),
+			ColorSequenceKeypoint.new(0.36, Color3.fromRGB(22, 8, 40)),
+			ColorSequenceKeypoint.new(0.58, Color3.fromRGB(168, 36, 248)),
+			ColorSequenceKeypoint.new(0.84, Color3.fromRGB(218, 78, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 6, 28)),
+		})
+		badge.stroke.Color = Color3.fromRGB(212, 88, 255)
+		badge.label.TextColor3 = COLORS.White
+	elseif rarity == "Divine" then
+		badge.gradient.Rotation = 25
+		badge.gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 224, 68)),
+			ColorSequenceKeypoint.new(0.34, Color3.fromRGB(246, 174, 22)),
+			ColorSequenceKeypoint.new(0.50, Color3.fromRGB(238, 252, 255)),
+			ColorSequenceKeypoint.new(0.64, Color3.fromRGB(48, 214, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 108, 246)),
+		})
+		badge.stroke.Color = Color3.fromRGB(255, 226, 92)
+		badge.label.TextColor3 = COLORS.White
+	else
+		local color = COLORS.Rarity[rarity] or COLORS.Steel
+		badge.gradient.Rotation = 90
+		badge.gradient.Color = ColorSequence.new(color:Lerp(COLORS.White, 0.16), color:Lerp(COLORS.Ink, 0.22))
+		badge.stroke.Color = COLORS.Ink
+		badge.label.TextColor3 = COLORS.White
+	end
 end
 
 function SuperheroTheme.stroke(
@@ -643,18 +920,18 @@ function SuperheroTheme.sidebarTile(options: {
 	root.ZIndex = options.zIndex or 4
 	root.Parent = options.parent
 
-	-- Offset pixel drop shadow
+	-- Compact offset pixel drop shadow
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Shadow"
 	shadow.BackgroundColor3 = COLORS.Ink
-	shadow.BackgroundTransparency = 0.42
+	shadow.BackgroundTransparency = 0.48
 	shadow.BorderSizePixel = 0
-	shadow.Position = UDim2.fromOffset(3, 4)
-	shadow.Size = UDim2.new(1, -2, 1, -2)
+	shadow.Position = UDim2.fromOffset(2, 2)
+	shadow.Size = UDim2.new(1, -1, 1, -1)
 	shadow.ZIndex = 1
 	shadow.Parent = root
 
-	-- Hand-pixelled 9-slice sidebar tile housing
+	-- Hand-pixelled 9-slice sidebar tile housing (slimmer border so the motive fills more of the tile)
 	local face = Instance.new("ImageLabel")
 	face.Name = "Face"
 	face.BackgroundTransparency = 1
@@ -662,57 +939,58 @@ function SuperheroTheme.sidebarTile(options: {
 	face.ResampleMode = Enum.ResamplerMode.Pixelated
 	face.ScaleType = Enum.ScaleType.Slice
 	face.SliceCenter = TILE_SLICE_CENTER
-	face.SliceScale = 0.72
+	face.SliceScale = 0.50
 	face.Size = UDim2.fromScale(1, 1)
 	face.ZIndex = 2
 	face.Parent = root
 
-	-- Crisp dark ink label band neatly inset inside the pixel tile frame
+	-- Compact dark ink label bar tucked low near the bottom edge so the motive utilizes the full upper face
 	local ribbon = Instance.new("Frame")
 	ribbon.Name = "Ribbon"
 	ribbon.BackgroundColor3 = COLORS.Ink
-	ribbon.BackgroundTransparency = 0.30
+	ribbon.BackgroundTransparency = 0.28
 	ribbon.BorderSizePixel = 0
-	ribbon.Position = UDim2.fromScale(0.08, 0.65)
-	ribbon.Size = UDim2.fromScale(0.84, 0.21)
+	ribbon.Position = UDim2.fromScale(0.07, 0.73)
+	ribbon.Size = UDim2.fromScale(0.86, 0.16)
 	ribbon.ZIndex = 4
 	ribbon.Parent = face
 
-	-- High-detail 16-bit emblem centered in the upper art window
+	-- High-detail 16-bit emblem filling the full upper window above the dark label bar
 	local iconShadow = SuperheroTheme.icon(
 		"IconShadow",
 		options.icon,
-		UDim2.new(0.5, 2, 0.37, 2),
-		UDim2.fromScale(0.76, 0.58),
+		UDim2.new(0.5, 1, 0.39, 2),
+		UDim2.fromScale(0.88, 0.66),
 		face,
 		true
 	)
 	iconShadow.AnchorPoint = Vector2.new(0.5, 0.5)
 	iconShadow.ImageColor3 = COLORS.Ink
-	iconShadow.ImageTransparency = 0.55
+	iconShadow.ImageTransparency = 0.50
 	iconShadow.ZIndex = 5
 
 	local icon =
-		SuperheroTheme.icon("Icon", options.icon, UDim2.fromScale(0.5, 0.37), UDim2.fromScale(0.76, 0.58), face, true)
+		SuperheroTheme.icon("Icon", options.icon, UDim2.fromScale(0.5, 0.39), UDim2.fromScale(0.88, 0.66), face, true)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.ZIndex = 6
 
+	-- Compact stroked label centered inside the dark bottom ribbon
 	local label = SuperheroTheme.text(
 		"Label",
 		options.text,
 		options.palette.text or COLORS.White,
-		UDim2.fromScale(0.04, 0.06),
-		UDim2.fromScale(0.92, 0.88),
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
 		ribbon,
-		{ strokeThickness = 1.8, zIndex = 7 }
+		{ strokeThickness = 1.4, zIndex = 7 }
 	)
 
 	-- True pixel-art red notification sphere (zero UICorner artifacts!)
 	local notifyDot = SuperheroTheme.icon(
 		"NotifyDot",
 		UiIcons.NotifyBadge,
-		UDim2.new(1, -2, 0, 2),
-		UDim2.fromOffset(18, 18),
+		UDim2.new(1, -1, 0, 1),
+		UDim2.fromOffset(15, 15),
 		root,
 		true
 	)

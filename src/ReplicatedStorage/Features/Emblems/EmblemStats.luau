@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
@@ -26,15 +27,25 @@ local function addEmblem(bonus: Bonus, emblemId: string?)
 	end
 end
 
--- What `heroId`'s gear and emblem add up to.
-function EmblemStats.heroBonus(gear: { GearSave }, emblems: { [string]: string }, heroId: string): Bonus
+-- What `heroId`'s gear, emblem, and optional Bond level add up to.
+function EmblemStats.heroBonus(
+	gear: { GearSave },
+	emblems: { [string]: string },
+	heroId: string,
+	bondLevel: number?
+): Bonus
 	local bonus = GearStats.bonus(gear, heroId)
 	addEmblem(bonus, emblems[heroId])
+	BondConfig.addBonus(bonus, bondLevel)
 	return bonus
 end
 
--- Every hero's gear and emblem bonus, by hero id (only heroes wearing something).
-function EmblemStats.heroBonuses(gear: { GearSave }, emblems: { [string]: string }): { [string]: Bonus }
+-- Every hero's gear, emblem, and optional Bond bonus, by hero id.
+function EmblemStats.heroBonuses(
+	gear: { GearSave },
+	emblems: { [string]: string },
+	heroes: { [string]: { bondLevel: number? } }?
+): { [string]: Bonus }
 	local bonuses = GearStats.bonuses(gear)
 	for heroId, emblemId in emblems do
 		local bonus = bonuses[heroId]
@@ -43,6 +54,18 @@ function EmblemStats.heroBonuses(gear: { GearSave }, emblems: { [string]: string
 			bonuses[heroId] = bonus
 		end
 		addEmblem(bonus, emblemId)
+	end
+	if heroes then
+		for heroId, hero in heroes do
+			if hero.bondLevel and hero.bondLevel >= BondConfig.TITLE_LEVEL then
+				local bonus = bonuses[heroId]
+				if bonus == nil then
+					bonus = GearStats.emptyBonus()
+					bonuses[heroId] = bonus
+				end
+				BondConfig.addBonus(bonus, hero.bondLevel)
+			end
+		end
 	end
 	return bonuses
 end
