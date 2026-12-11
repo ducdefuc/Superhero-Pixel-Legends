@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local StoryConfig = require(script.Parent.StoryConfig)
 local StoryDefinitions = require(script.Parent.StoryDefinitions)
 
@@ -26,6 +27,9 @@ export type WinPay = {
 	xp: number,
 	smallScrolls: number,
 	mediumScrolls: number,
+	-- Ore, and how much of the chapter's crafting material (GearMaterials.forChapter).
+	ore: number,
+	materials: number,
 }
 
 local StoryRules = {}
@@ -170,16 +174,56 @@ function StoryRules.recommendedPower(level: number): number
 	return math.round(power / 100) * 100
 end
 
--- What every win of the stage pays on the difficulty, before drops.
-function StoryRules.winPay(stage: Stage, difficulty: Difficulty): WinPay
+-- Where the stage sits on the pay steps (StoryConfig.WIN_ORE and WIN_MATERIALS): a boss takes the
+-- last step, any other stage the step of its place in its chapter, short of the last.
+function StoryRules.payStep(key: string): number
+	local _, chapter, stage = StoryDefinitions.find(key)
+	local steps = #StoryConfig.WIN_ORE
+	if chapter == nil or stage == nil then
+		return 1
+	end
+	if stage.kind == "Boss" then
+		return steps
+	end
+	local _, _, index = StoryDefinitions.numbers(key)
+	local count = #chapter.stages
+	local step = if count > 1 then 1 + math.round((index - 1) / (count - 1) * (steps - 1)) else 1
+	return math.clamp(step, 1, steps - 1)
+end
+
+-- The chapter's place in the whole story, counting every chapter of the acts before it: 1 for act
+-- 1's first chapter.
+function StoryRules.chapterIndex(act: number, chapter: number): number
+	local before = 0
+	for number = 1, act - 1 do
+		local earlier = StoryDefinitions.ACTS[number]
+		before += if earlier then #earlier.chapters else 0
+	end
+	return before + chapter
+end
+
+-- What every win of the stage `key` pays on the difficulty, before drops. `firstClear` is whether
+-- it's the stage's first win there (a boss's pays more material).
+function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: boolean): WinPay
+	local _, _, stage = StoryDefinitions.find(key)
+	assert(stage, `no stage {key}`)
 	local scale = StoryConfig.RULES[difficulty].rewardScale
 	local level = StoryDefinitions.level(stage, difficulty)
 	local boss = stage.kind == "Boss"
+	local step = StoryRules.payStep(key)
+	local act, chapter = StoryDefinitions.numbers(key)
+	local oreBonus = (StoryRules.chapterIndex(act, chapter) - 1) // StoryConfig.ORE_CHAPTERS_PER_STEP
+	local materials = StoryConfig.WIN_MATERIALS[step] * scale
+	if boss and firstClear then
+		materials *= StoryConfig.BOSS_FIRST_CLEAR_MATERIALS
+	end
 	return {
 		gems = StoryConfig.WIN_GEMS[stage.kind] * scale,
 		xp = (StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * level) * scale,
 		smallScrolls = StoryConfig.WIN_SMALL_SCROLLS * scale,
 		mediumScrolls = if boss then StoryConfig.BOSS_MEDIUM_SCROLLS * scale else 0,
+		ore = (StoryConfig.WIN_ORE[step] + oreBonus) * scale,
+		materials = materials,
 	}
 end
 
@@ -210,11 +254,9 @@ end
 -- drop on every stage of the chapter (owner, 2026-12-11).
 function StoryRules.chapterGear(act: number, chapter: number): { string }
 	local ids = {}
-	if act ~= 1 then
-		return ids
-	end
-	for gearId, definition in GearDefinitions do
-		if definition.act == chapter then
+	for gearId in GearDefinitions do
+		local gearAct, gearChapter = GearMaterials.gearChapter(gearId)
+		if gearAct == act and gearChapter == chapter then
 			table.insert(ids, gearId)
 		end
 	end

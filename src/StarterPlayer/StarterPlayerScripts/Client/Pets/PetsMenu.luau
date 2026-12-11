@@ -24,6 +24,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local PetHatchReveal = require(script.Parent.PetHatchReveal)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PetSave = PetTypes.PetSave
 type HatchResult = PetTypes.HatchResult
@@ -796,6 +797,7 @@ local function buildHatcheryPage(
 	end
 
 	pokeButton.Activated:Connect(function()
+		SoundPlayer.play("hatch_egg_poke")
 		centerEggScale.Scale = 1.18
 		TweenService:Create(centerEggScale, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		spawnPawPops(COLORS.GoldLight, 5)
@@ -945,6 +947,7 @@ local function buildHatcheryPage(
 		end)
 		tierRow.Activated:Connect(function()
 			if eggArt then
+				SoundPlayer.play("hatch_egg_poke")
 				previewInPod(
 					eggArt.egg.image,
 					`{string.upper(rarity)} EGG  •  {MenuKit.percent(rarityChance)}`,
@@ -1069,6 +1072,7 @@ local function buildHatcheryPage(
 			end)
 			petRow.Activated:Connect(function()
 				if art then
+					SoundPlayer.play("hatch_egg_poke", { pitch = 1.08 })
 					previewInPod(
 						art.picture.image,
 						`{string.upper(def.name)}  •  {MenuKit.percent(eachChance)}`,
@@ -1965,6 +1969,7 @@ local function refresh(menu: PetsMenu)
 			local id = pet.id
 			tile.button.Activated:Connect(function()
 				if menu.selected ~= id then
+					SoundPlayer.play("ui_click")
 					menu.selected = id
 					menu.sellArmed = nil
 					refresh(menu)
@@ -2056,6 +2061,7 @@ local function open(menu: PetsMenu)
 	menu.layoutRates()
 	menu.modal.panelScale.Scale = 0.92
 	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 	startHatcheryAnim(menu)
 end
 
@@ -2065,6 +2071,7 @@ local function close(menu: PetsMenu)
 	end
 	stopHatcheryAnim(menu)
 	menu.modal.shade.Visible = false
+	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
 end
 
@@ -2075,8 +2082,10 @@ local function hatch(menu: PetsMenu, count: number)
 	end
 	local canHatch = math.min(view.eggs, PetConfig.STORAGE - #view.pets)
 	if canHatch < (if count == 1 then 1 else 2) then
+		SoundPlayer.play("ui_error")
 		return
 	end
+	SoundPlayer.play("ui_click")
 	menu.busy = true
 	menu.sellArmed = nil
 	refresh(menu)
@@ -2272,13 +2281,17 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 
 	for name, tab in tabs do
 		tab.root.Activated:Connect(function()
-			setTab(menu, name)
+			if menu.activeTab ~= name then
+				SoundPlayer.play("ui_tab")
+				setTab(menu, name)
+			end
 		end)
 	end
 
 	for role, btn in filterButtons do
 		btn.root.Activated:Connect(function()
 			if menu.activeFilter ~= role then
+				SoundPlayer.play("ui_filter")
 				menu.activeFilter = role
 				menu.list.CanvasPosition = Vector2.zero
 				refresh(menu)
@@ -2294,13 +2307,18 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 	end)
 	skipToggle.root.Activated:Connect(function()
 		menu.skipReveal = not menu.skipReveal
+		SoundPlayer.play(if menu.skipReveal then "ui_toggle_on" else "ui_toggle_off")
 		refresh(menu)
 	end)
 
 	details.equipButton.root.Activated:Connect(function()
 		local view = menu.view
 		local pet = if view then findPet(view, menu.selected) else nil
-		if view == nil or pet == nil or menu.busy or pet.id == view.equippedPet then
+		if view == nil or pet == nil or menu.busy then
+			return
+		end
+		if pet.id == view.equippedPet then
+			SoundPlayer.play("ui_error")
 			return
 		end
 		menu.busy = true
@@ -2312,12 +2330,17 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 	details.sellButton.root.Activated:Connect(function()
 		local view = menu.view
 		local pet = if view then findPet(view, menu.selected) else nil
-		if view == nil or pet == nil or menu.busy or pet.id == view.equippedPet then
+		if view == nil or pet == nil or menu.busy then
+			return
+		end
+		if pet.id == view.equippedPet then
+			SoundPlayer.play("ui_error")
 			return
 		end
 		if menu.sellArmed ~= pet.id then
 			local id = pet.id
 			menu.sellArmed = id
+			SoundPlayer.play("ui_arm_sell")
 			refresh(menu)
 			task.delay(SELL_CONFIRM_TIME, function()
 				if menu.sellArmed == id then
@@ -2387,6 +2410,7 @@ end
 function PetsMenu.equipped(menu: PetsMenu)
 	menu.busy = false
 	refresh(menu)
+	SoundPlayer.play("prog_equip")
 	if menu.modal.shade.Visible then
 		popUp(menu, "EQUIPPED!", COLORS.EmeraldLight)
 	end
@@ -2395,12 +2419,14 @@ end
 function PetsMenu.sold(menu: PetsMenu, gems: number)
 	menu.busy = false
 	refresh(menu)
+	SoundPlayer.play("prog_gems_clink")
 	if menu.modal.shade.Visible then
 		popUp(menu, `+{SuperheroTheme.withCommas(gems)} GEMS`, COLORS.CyanLight)
 	end
 end
 
 function PetsMenu.refused(menu: PetsMenu)
+	SoundPlayer.play("ui_error")
 	menu.busy = false
 	refresh(menu)
 end

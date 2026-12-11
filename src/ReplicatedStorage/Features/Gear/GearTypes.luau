@@ -43,10 +43,13 @@ export type GearSave = {
 	id: number,
 	-- Which piece it is: its id in GearDefinitions.
 	gearId: string,
-	-- 0 to 1, rolled when it dropped: its grade and strength (GearStats). 1 is a perfect roll (X).
+	-- 0 to 1, rolled when it dropped (or reforged): its grade and strength (GearStats). 1 is a
+	-- perfect roll (X).
 	quality: number,
 	-- The hero wearing it (a hero id), or "" while it's in the bag.
 	hero: string,
+	-- Its power-up level, +0 to GearConfig.MAX_LEVEL: each adds GearConfig.LEVEL_GAIN of its stats.
+	level: number,
 }
 
 -- One gain or sale in the save's gear log, so a support question ("my sword is gone") can be
@@ -54,7 +57,7 @@ export type GearSave = {
 export type GearLogEntry = {
 	-- os.time() when it happened.
 	time: number,
-	-- "Gain" or "Sell".
+	-- "Gain", "Sell", "Craft" (a crafted piece) or "LimitBreak" (a copy used up by a limit break).
 	kind: string,
 	-- The pieces' ids in GearDefinitions, and their grades in the same order.
 	gear: { string },

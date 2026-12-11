@@ -267,6 +267,49 @@ def make_panel_frame(
     return img
 
 
+def make_forge_plate() -> Image.Image:
+    """A 32x32 forged-iron plate for the GEAR screen: a 4px bevelled iron rim with hammer dents,
+    a brass rivet in each corner, and a flat soot-dark middle (the 9-slice centre).
+    SliceCenter = Rect.new(30, 30, 66, 66) at 3x (10px border)."""
+    w, h = 32, 32
+    img = Image.new("RGBA", (w, h), CLEAR)
+    px = img.load()
+    iron_hi, iron, iron_lo, iron_dk = rgba(150, 142, 136), rgba(104, 96, 92), rgba(70, 64, 62), rgba(44, 40, 40)
+    soot_top, soot = rgba(40, 32, 30), rgba(28, 22, 20)
+    brass_hi, brass, brass_lo = rgba(255, 236, 170), rgba(214, 160, 70), rgba(120, 78, 26)
+    for y in range(h):
+        for x in range(w):
+            corner = (x in (0, w - 1) and y in (0, h - 1))
+            if corner:
+                continue
+            edge = x in (0, w - 1) or y in (0, h - 1)
+            if edge:
+                px[x, y] = INK
+                continue
+            ring = min(x, y, w - 1 - x, h - 1 - y)
+            if ring <= 4:
+                # Lit from the top left: top and left lighter, bottom and right darker.
+                if ring == 1:
+                    c = iron_hi if (y == 1 or x == 1) else iron_dk
+                elif ring == 4:
+                    c = INK
+                else:
+                    c = iron if (y < h // 2 and x < w - 6) or x < 6 else iron_lo
+                px[x, y] = c
+            else:
+                px[x, y] = soot_top if y <= 6 else soot
+    # Hammer dents in the rim (the 9-slice keeps the corners; the edges stretch evenly).
+    for dx, dy in ((2, 9), (9, 2), (w - 3, 20), (20, h - 3), (2, 22), (22, 2)):
+        px[dx, dy] = iron_lo
+    # Brass rivets, 2x2 with a glint, in the four corners of the rim.
+    for rx, ry in ((2, 2), (w - 4, 2), (2, h - 4), (w - 4, h - 4)):
+        px[rx, ry] = brass_hi
+        px[rx + 1, ry] = brass
+        px[rx, ry + 1] = brass
+        px[rx + 1, ry + 1] = brass_lo
+    return img
+
+
 # ---------------------------------------------------------------------------
 # 4. Crisp 12x12 Pixel Notification Badge (zero UICorner black-box artifacts!)
 # ---------------------------------------------------------------------------
@@ -357,6 +400,31 @@ BUTTON_PALETTES = {
         rgba(40, 50, 74),
         rgba(28, 36, 56),
         rgba(18, 24, 38),
+    ),
+    # The GEAR screen's blacksmith look (owner, 2026-12-11): glowing hot metal, forged iron, brass.
+    "slice_btn_ember": (
+        rgba(255, 238, 176),
+        rgba(255, 168, 64),
+        rgba(240, 110, 30),
+        rgba(188, 66, 18),
+        rgba(136, 40, 12),
+        rgba(86, 22, 8),
+    ),
+    "slice_btn_iron": (
+        rgba(170, 162, 156),
+        rgba(112, 104, 100),
+        rgba(80, 74, 72),
+        rgba(58, 52, 52),
+        rgba(42, 38, 38),
+        rgba(26, 22, 24),
+    ),
+    "slice_btn_brass": (
+        rgba(255, 240, 184),
+        rgba(232, 194, 104),
+        rgba(198, 150, 62),
+        rgba(158, 110, 40),
+        rgba(118, 78, 26),
+        rgba(78, 50, 16),
     ),
 }
 
@@ -472,6 +540,11 @@ def main() -> None:
         up = base.resize((base.width * SCALE, base.height * SCALE), Image.Resampling.NEAREST)
         up.save(OUT_DIR / f"{name}.png")
         rendered.append((name, up))
+
+    plate = make_forge_plate()
+    plate_up = plate.resize((plate.width * SCALE, plate.height * SCALE), Image.Resampling.NEAREST)
+    plate_up.save(OUT_DIR / "slice_panel_forge.png")
+    rendered.append(("slice_panel_forge", plate_up))
 
     badge = make_notify_badge()
     badge_up = badge.resize((badge.width * 4, badge.height * 4), Image.Resampling.NEAREST)

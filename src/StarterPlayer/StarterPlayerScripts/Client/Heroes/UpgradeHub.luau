@@ -1,8 +1,10 @@
 --!strict
 -- Heroes > UPGRADE: the screen between the Heroes menu and its upgrade systems, a card for each, as
 -- in the owner's recording (2026-12-10): ASCENSIONS (coming soon) and EMBLEMS, with the token count
--- and a red dot while a team hero has no emblem and there's a token to roll it with. Its back arrow
--- goes back to the Heroes menu. HeroesMenu switches between the screens.
+-- and a red dot while a team hero has no emblem and there's a token to roll it with, and GEAR (power
+-- up, reforge, craft and auto sell, owner 2026-12-11), with the ore count and a red dot while a
+-- reforge waits for its choice. Its back arrow goes back to the Heroes menu. HeroesMenu switches
+-- between the screens.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -10,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
@@ -17,29 +20,36 @@ local COLORS = SuperheroTheme.COLORS
 
 -- The window's size, and the size of the Heroes window, whose title plaque, X and back arrow this
 -- one's match (theirs are sized by the window).
-local SIZE = Vector2.new(0.56, 0.5)
+local SIZE = Vector2.new(0.78, 0.5)
+-- Each card's width, and the gap around them.
+local CARD_WIDTH = 0.29
+local CARD_GAP = (1 - 3 * CARD_WIDTH) / 4
 local HEROES_SIZE = Vector2.new(0.9, 0.84)
 
 export type UpgradeHub = {
 	modal: SuperheroTheme.Modal,
 	emblemsCard: TextButton,
 	ascensionsCard: TextButton,
+	gearCard: TextButton,
 	tokensLabel: TextLabel,
+	oreLabel: TextLabel,
 	emblemsDot: ImageLabel,
+	gearDot: ImageLabel,
 	soonVersion: number,
 }
 
 local UpgradeHub = {}
 
-local function card(name: string, x: number, rim: Color3, top: Color3, bottom: Color3, parent: Frame): TextButton
+-- The card in place `index` (1 to 3, left to right).
+local function card(name: string, index: number, rim: Color3, top: Color3, bottom: Color3, parent: Frame): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.Text = ""
 	button.AutoButtonColor = false
 	button.BackgroundColor3 = COLORS.White
 	button.BorderSizePixel = 0
-	button.Position = UDim2.fromScale(x, 0.1)
-	button.Size = UDim2.fromScale(0.44, 0.8)
+	button.Position = UDim2.fromScale(CARD_GAP + (index - 1) * (CARD_WIDTH + CARD_GAP), 0.1)
+	button.Size = UDim2.fromScale(CARD_WIDTH, 0.8)
 	button.ZIndex = 6
 	button.Parent = parent
 	SuperheroTheme.gradient(button, top, bottom)
@@ -77,6 +87,23 @@ local function cardIcon(image: string, tint: Color3, parent: TextButton)
 	icon.ZIndex = 7
 end
 
+-- The red dot in a card's corner, shown while there's something to do there.
+local function notifyDot(parent: TextButton): ImageLabel
+	local dot = Instance.new("ImageLabel")
+	dot.Name = "Notify"
+	dot.BackgroundTransparency = 1
+	dot.Image = UiIcons.NotifyBadge
+	dot.ResampleMode = Enum.ResamplerMode.Pixelated
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.03, 0.03)
+	dot.Size = UDim2.fromScale(0.16, 0.16)
+	dot.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	dot.Visible = false
+	dot.ZIndex = 9
+	dot.Parent = parent
+	return dot
+end
+
 function UpgradeHub.create(parent: Frame): UpgradeHub
 	local modal = SuperheroTheme.modal({
 		name = "Upgrade",
@@ -97,7 +124,7 @@ function UpgradeHub.create(parent: Frame): UpgradeHub
 
 	-- ASCENSIONS: not built yet.
 	local ascensionsCard =
-		card("Ascensions", 0.04, COLORS.SteelDeep, Color3.fromRGB(58, 44, 50), Color3.fromRGB(34, 26, 32), content)
+		card("Ascensions", 1, COLORS.SteelDeep, Color3.fromRGB(58, 44, 50), Color3.fromRGB(34, 26, 32), content)
 	-- A yellow star.
 	cardIcon(UiIcons.Spark, COLORS.GoldLight, ascensionsCard)
 	cardText("Title", "ASCENSIONS", COLORS.White, 0.56, 0.14, ascensionsCard)
@@ -105,36 +132,33 @@ function UpgradeHub.create(parent: Frame): UpgradeHub
 
 	-- EMBLEMS
 	local emblemsCard =
-		card("Emblems", 0.52, COLORS.PurpleLight, Color3.fromRGB(72, 50, 150), Color3.fromRGB(40, 26, 92), content)
+		card("Emblems", 2, COLORS.PurpleLight, Color3.fromRGB(72, 50, 150), Color3.fromRGB(40, 26, 92), content)
 	-- A crimson crest with a gold star, in its own colors.
 	cardIcon(UiIcons.Emblem, COLORS.White, emblemsCard)
 	cardText("Title", "EMBLEMS", COLORS.White, 0.56, 0.14, emblemsCard)
 	local tokensLabel = cardText("Info", "TOKENS 0", COLORS.OffWhite, 0.74, 0.09, emblemsCard)
 
-	local dot = Instance.new("ImageLabel")
-	dot.Name = "Notify"
-	dot.BackgroundTransparency = 1
-	dot.Image = UiIcons.NotifyBadge
-	dot.ResampleMode = Enum.ResamplerMode.Pixelated
-	dot.AnchorPoint = Vector2.new(0.5, 0.5)
-	dot.Position = UDim2.fromScale(0.03, 0.03)
-	dot.Size = UDim2.fromScale(0.16, 0.16)
-	dot.SizeConstraint = Enum.SizeConstraint.RelativeXX
-	dot.Visible = false
-	dot.ZIndex = 9
-	dot.Parent = emblemsCard
+	-- GEAR: an anvil and hammer, in its own colors.
+	local gearCard = card("Gear", 3, COLORS.Amber, Color3.fromRGB(150, 76, 26), Color3.fromRGB(84, 38, 16), content)
+	cardIcon(UiIcons.Forge, COLORS.White, gearCard)
+	cardText("Title", "GEAR", COLORS.White, 0.56, 0.14, gearCard)
+	local oreLabel = cardText("Info", "ORE 0", COLORS.OffWhite, 0.74, 0.09, gearCard)
 
 	local hub: UpgradeHub = {
 		modal = modal,
 		emblemsCard = emblemsCard,
 		ascensionsCard = ascensionsCard,
+		gearCard = gearCard,
 		tokensLabel = tokensLabel,
-		emblemsDot = dot,
+		oreLabel = oreLabel,
+		emblemsDot = notifyDot(emblemsCard),
+		gearDot = notifyDot(gearCard),
 		soonVersion = 0,
 	}
 
 	-- A tap on ASCENSIONS says it's coming.
 	ascensionsCard.Activated:Connect(function()
+		SoundPlayer.play("ui_error")
 		hub.soonVersion += 1
 		local mine = hub.soonVersion
 		local old = ascensionsCard:FindFirstChild("Soon")
@@ -168,6 +192,8 @@ function UpgradeHub.setData(hub: UpgradeHub, view: PlayerView)
 		end
 	end
 	hub.emblemsDot.Visible = bare and view.emblemTokens > 0
+	hub.oreLabel.Text = `ORE {SuperheroTheme.withCommas(view.ore)}`
+	hub.gearDot.Visible = view.reforge ~= nil
 end
 
 return UpgradeHub

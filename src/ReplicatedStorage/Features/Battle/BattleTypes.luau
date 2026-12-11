@@ -17,8 +17,8 @@ export type FighterStats = {
 	-- In arena units. Up to BattleConfig.MELEE_RANGE is melee: the fighter dashes until its target is
 	-- this close. Above it is ranged: the fighter shoots from its place at any distance.
 	range: number,
-	-- Walking speed in arena units per second (enemies walking in). Dashes are
-	-- BattleConfig.DASH_SPEED_MULTIPLIER times faster.
+	-- Walking speed in arena units per second. Not used in battle since 2026-12-11: enemies run in
+	-- in BattleConfig.ENEMY_ENTER_TIME and dashes go at BattleConfig.DASH_SPEED.
 	moveSpeed: number,
 	-- Chance of a critical hit, 0 to 1.
 	critChance: number,

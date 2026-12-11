@@ -1,6 +1,7 @@
 --!strict
 -- Gear, worked out on plain save data (no Roblox instances) so it can be tested on its own: adding
 -- a piece to the bag, putting it on a hero and taking it off, selling pieces, and the gear log.
+-- Powering up, reforging and crafting are in Forge.
 -- Story stages drop gear (Story/StoryProgress, 2026-12-11), with `give` and `rollQuality`, and sell
 -- what drops into a full bag (`sellDrop`). Studio's
 -- test save also starts with pieces (PlayerData/Progress.giveAllHeroes).
@@ -28,7 +29,8 @@ local function find(data: SaveData, id: number): (GearSave?, number?)
 	return nil, nil
 end
 
-local function log(data: SaveData, kind: string, pieces: { GearSave }, gems: number)
+-- Adds a line to the save's gear log: `kind` is "Gain", "Sell", "Craft" or "LimitBreak".
+function Armory.log(data: SaveData, kind: string, pieces: { GearSave }, gems: number)
 	local gearIds = {}
 	local grades = {}
 	for _, piece in pieces do
@@ -56,10 +58,11 @@ function Armory.give(data: SaveData, gearId: string, quality: number): GearSave?
 	if GearDefinitions[gearId] == nil or #data.gear >= GearConfig.BAG then
 		return nil
 	end
-	local piece: GearSave = { id = data.nextGearId, gearId = gearId, quality = math.clamp(quality, 0, 1), hero = "" }
+	local piece: GearSave =
+		{ id = data.nextGearId, gearId = gearId, quality = math.clamp(quality, 0, 1), hero = "", level = 0 }
 	data.nextGearId += 1
 	table.insert(data.gear, piece)
-	log(data, "Gain", { piece }, 0)
+	Armory.log(data, "Gain", { piece }, 0)
 	return piece
 end
 
@@ -73,7 +76,12 @@ function Armory.sellDrop(data: SaveData, gearId: string, quality: number): numbe
 	end
 	local gems = GearConfig.SELL_GEMS[definition.rarity] or 0
 	data.gems += gems
-	log(data, "Sell", { { id = 0, gearId = gearId, quality = math.clamp(quality, 0, 1), hero = "" } }, gems)
+	Armory.log(
+		data,
+		"Sell",
+		{ { id = 0, gearId = gearId, quality = math.clamp(quality, 0, 1), hero = "", level = 0 } },
+		gems
+	)
 	return gems
 end
 
@@ -135,7 +143,7 @@ function Armory.sell(data: SaveData, ids: { number }): number?
 		end
 	end
 	data.gems += gems
-	log(data, "Sell", selling, gems)
+	Armory.log(data, "Sell", selling, gems)
 	return gems
 end
 

@@ -3,8 +3,9 @@
 -- quality, its grade's letter, what a hero's gear adds up to, and the words the menus show.
 --
 -- A piece is worth GearConfig.RARITY_POINTS for its rarity (its act doesn't change it), times its
--- strength: from GearConfig.WORST_STRENGTH at quality 0 to 1 at quality 1. Its stats share those
--- points out by their weights (GearDefinitions), and each point buys GearConfig.POINT of its stat.
+-- strength: from GearConfig.WORST_STRENGTH at quality 0 to 1 at quality 1, times its power-up
+-- level's scale (GearConfig.LEVEL_GAIN a level). Its stats share those points out by their weights
+-- (GearDefinitions), and each point buys GearConfig.POINT of its stat.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -66,14 +67,21 @@ function GearStats.grade(quality: number): Grade
 	return "D"
 end
 
--- The piece's stats at this quality (only the stats it raises).
-function GearStats.stats(gearId: string, quality: number): { [Stat]: number }
+-- What a power-up level multiplies a piece's stats by: 1 at +0, 2 at +10.
+function GearStats.levelScale(level: number?): number
+	return 1 + GearConfig.LEVEL_GAIN * math.clamp(level or 0, 0, GearConfig.MAX_LEVEL)
+end
+
+-- The piece's stats at this quality and power-up level (+0 if not given; only the stats it raises).
+function GearStats.stats(gearId: string, quality: number, level: number?): { [Stat]: number }
 	local definition = GearDefinitions[gearId]
 	local stats: { [Stat]: number } = {}
 	if definition == nil then
 		return stats
 	end
-	local points = (GearConfig.RARITY_POINTS[definition.rarity] or 0) * GearStats.strength(quality)
+	local points = (GearConfig.RARITY_POINTS[definition.rarity] or 0)
+		* GearStats.strength(quality)
+		* GearStats.levelScale(level)
 	for stat, weight in definition.stats do
 		stats[stat] = points * weight * (GearConfig.POINT[stat] or 0)
 	end
@@ -99,7 +107,7 @@ end
 -- Adds the piece's stats to `bonus`.
 local function addPiece(bonus: Bonus, piece: GearSave)
 	local total = bonus :: any
-	for stat, value in GearStats.stats(piece.gearId, piece.quality) do
+	for stat, value in GearStats.stats(piece.gearId, piece.quality, piece.level) do
 		total[stat] += value
 	end
 end
@@ -153,9 +161,9 @@ function GearStats.describeStat(stat: Stat, value: number): string
 	return `+{number(value * 100)}% {GearStats.STAT_NAMES[stat]}`
 end
 
--- The piece's stats at this quality, one line each, in STAT_ORDER.
-function GearStats.describe(gearId: string, quality: number): { string }
-	local stats = GearStats.stats(gearId, quality)
+-- The piece's stats at this quality and power-up level, one line each, in STAT_ORDER.
+function GearStats.describe(gearId: string, quality: number, level: number?): { string }
+	local stats = GearStats.stats(gearId, quality, level)
 	local lines = {}
 	for _, stat in GearStats.STAT_ORDER do
 		local value = stats[stat]
@@ -164,6 +172,18 @@ function GearStats.describe(gearId: string, quality: number): { string }
 		end
 	end
 	return lines
+end
+
+-- An owned piece's stats, one line each: its quality and its power-up level.
+function GearStats.describePiece(piece: GearSave): { string }
+	return GearStats.describe(piece.gearId, piece.quality, piece.level)
+end
+
+-- A piece's name as the menus show it, with its power-up level once it has one: "BASEBALL BAT +3".
+function GearStats.title(piece: GearSave): string
+	local definition = GearDefinitions[piece.gearId]
+	local name = string.upper(if definition then definition.name else piece.gearId)
+	return if (piece.level or 0) > 0 then `{name} +{piece.level}` else name
 end
 
 return GearStats

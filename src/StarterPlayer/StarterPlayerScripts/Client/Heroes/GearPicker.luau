@@ -23,6 +23,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type GearSave = GearTypes.GearSave
@@ -95,6 +96,10 @@ type Tile = {
 	rimStroke: UIStroke,
 	wornBadge: Frame,
 	wornBy: TextLabel,
+	-- The grade and power-up level (HEROES > UPGRADE > GEAR can change them).
+	gradeBadge: Frame,
+	gradeLetter: TextLabel,
+	level: TextLabel,
 	rarity: string,
 	rarityColor: Color3,
 }
@@ -343,7 +348,7 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 	gradeBadge.Parent = plate
 	SuperheroTheme.corner(gradeBadge, 2)
 	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.4)
-	SuperheroTheme.text(
+	local gradeLetter = SuperheroTheme.text(
 		"Letter",
 		grade,
 		COLORS.White,
@@ -351,6 +356,16 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 		UDim2.fromScale(0.9, 0.88),
 		gradeBadge,
 		{ strokeThickness = 1.4, zIndex = 11 }
+	)
+	-- Under the grade: the power-up level, once it has one.
+	local level = SuperheroTheme.text(
+		"Level",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.04, 0.23),
+		UDim2.fromScale(0.3, 0.13),
+		plate,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 10 }
 	)
 
 	-- Top right: a check while this hero wears it.
@@ -403,6 +418,9 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 		rimStroke = rimStroke,
 		wornBadge = wornBadge,
 		wornBy = wornBy,
+		gradeBadge = gradeBadge,
+		gradeLetter = gradeLetter,
+		level = level,
 		rarity = definition.rarity,
 		rarityColor = rarityColor,
 	}
@@ -411,6 +429,10 @@ end
 local function styleTile(tile: Tile, piece: GearSave, heroId: string, selected: boolean)
 	tile.wornBadge.Visible = piece.hero == heroId
 	tile.wornBy.Text = if piece.hero ~= "" and piece.hero ~= heroId then `ON {heroName(piece.hero)}` else ""
+	local grade = GearStats.grade(piece.quality)
+	tile.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
+	tile.gradeLetter.Text = grade
+	tile.level.Text = if piece.level > 0 then `+{piece.level}` else ""
 	if selected then
 		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
 		tile.rimGradient.Rotation = 90
@@ -691,13 +713,13 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	details.glow.BackgroundColor3 = rarityColor
 	details.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
 	details.gradeText.Text = grade
-	details.name.Text = string.upper(definition.name)
+	details.name.Text = GearStats.title(piece)
 	details.info.Text = table.concat({
 		`<font color="#{rarityColor:ToHex()}">{string.upper(definition.rarity)}</font>`,
 		`ACT {definition.act}`,
 		`GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`,
 	}, "   ")
-	local lines = GearStats.describe(piece.gearId, piece.quality)
+	local lines = GearStats.describePiece(piece)
 	for index, label in details.stats do
 		label.Text = lines[index] or ""
 	end
@@ -752,6 +774,7 @@ local function refresh(picker: GearPicker)
 				local id = piece.id
 				tile.button.Activated:Connect(function()
 					if picker.selected ~= id then
+						SoundPlayer.play("ui_click")
 						picker.selected = id
 						picker.sellArmed = nil
 						refresh(picker)
@@ -932,13 +955,18 @@ function GearPicker.create(parent: GuiObject, callbacks: Callbacks): GearPicker
 	details.sellButton.root.Activated:Connect(function()
 		local view = picker.view
 		local piece = if view then findPiece(view, picker.selected) else nil
-		if piece == nil or picker.busy or piece.hero ~= "" then
+		if piece == nil or picker.busy then
+			return
+		end
+		if piece.hero ~= "" then
+			SoundPlayer.play("ui_error")
 			return
 		end
 		if picker.sellArmed ~= piece.id then
 			-- The first tap asks; the second, within SELL_CONFIRM_TIME, sells.
 			local id = piece.id
 			picker.sellArmed = id
+			SoundPlayer.play("ui_arm_sell")
 			refresh(picker)
 			task.delay(SELL_CONFIRM_TIME, function()
 				if picker.sellArmed == id then
@@ -979,12 +1007,16 @@ function GearPicker.open(picker: GearPicker, heroId: string, slot: Slot, view: P
 	picker.modal.shade.Visible = true
 	picker.modal.panelScale.Scale = 0.92
 	TweenService:Create(picker.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 -- Closes the picker, unless it waits for the server (or `force`, when the hero's details close).
 function GearPicker.close(picker: GearPicker, force: boolean?)
 	if picker.busy and not force then
 		return
+	end
+	if picker.modal.shade.Visible and not force then
+		SoundPlayer.play("ui_modal_close")
 	end
 	picker.modal.shade.Visible = false
 end
@@ -1010,11 +1042,16 @@ function GearPicker.answered(picker: GearPicker, kind: string, value: any)
 		return
 	end
 	if kind == "Equipped" then
+		SoundPlayer.play("prog_equip")
 		popUp(picker, "EQUIPPED!", COLORS.EmeraldLight)
 	elseif kind == "Unequipped" then
+		SoundPlayer.play("prog_unequip")
 		popUp(picker, "UNEQUIPPED", COLORS.GoldLight)
 	elseif kind == "Sold" and typeof(value) == "number" then
+		SoundPlayer.play("prog_gems_clink")
 		popUp(picker, `+{SuperheroTheme.withCommas(value)} GEMS`, COLORS.CyanLight)
+	elseif kind == "Refused" then
+		SoundPlayer.play("ui_error")
 	end
 end
 

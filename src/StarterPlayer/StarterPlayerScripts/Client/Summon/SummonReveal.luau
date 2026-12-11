@@ -22,6 +22,7 @@ local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type SummonResult = SummonTypes.SummonResult
 
@@ -700,11 +701,13 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	})
 	skipButton.root.Visible = not skipped and #results > 1
 	skipButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_tab")
 		skipped = true
 		tapped:Fire()
 	end)
 	local function onTap()
 		if waitingForTap then
+			SoundPlayer.play("ui_click")
 			tapped:Fire()
 		end
 	end
@@ -767,13 +770,21 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			)
 			local delay = (index - 1) * 0.055
 			popScale(slot, 0.24, delay, 0, 1)
-
 			local rarity = HeroDefinitions[result.heroId].rarity
+			task.delay(delay, function()
+				if stage.Parent then
+					SoundPlayer.play("reveal_summary_pop", {
+						pitch = 0.94 + (index - 1) * 0.03,
+						volume = if BIG_RARITIES[rarity] then 1.15 else 0.9,
+					})
+				end
+			end)
 			if BIG_RARITIES[rarity] then
 				local rarityColor = COLORS.Rarity[rarity] or COLORS.Gold
 				task.delay(delay + 0.05, function()
 					if stage.Parent then
 						spawnShockwave(stage, Vector2.new(x, y - 0.03), rarityColor, 0.05, 0.32, 0.42, 0, 7)
+						SoundPlayer.play("reveal_star_pop", { pitch = 1.15 })
 					end
 				end)
 			end
@@ -796,7 +807,10 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			zIndex = 14,
 		})
 		popScale(ok.root, 0.22, math.min(count * 0.05, 0.45), 0.7, 1)
-		ok.root.Activated:Connect(finish)
+		ok.root.Activated:Connect(function()
+			SoundPlayer.play("reveal_collect")
+			finish()
+		end)
 	end
 
 	-- Full-screen character-by-character cosmic portal detonation reveal!
@@ -837,6 +851,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			popScale(orb, 0.18, 0, 0.2, 1)
 
 			-- Tier 1: Rare Cyan Rift pull-in
+			SoundPlayer.play("summon_charge_rare", { force = true })
 			setPortalMood(COLORS.Rarity.Rare, false, 0.92)
 			spawnConvergence(beat, PORTAL_CENTER, COLORS.Rarity.Rare, 0.30, 5)
 			TweenService:Create(orb, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
@@ -846,6 +861,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 			-- Tier 2+: Escalate to Electric Violet (Epic) with shockwave snap!
 			if tier >= 2 and not skipped then
+				SoundPlayer.play("summon_charge_epic", { force = true })
 				setPortalMood(COLORS.Rarity.Epic, true, 1.06)
 				triggerShake(6, 0.24)
 				spawnShockwave(beat, PORTAL_CENTER, COLORS.Rarity.Epic, 0.10, 0.72, 0.32, 12, 7)
@@ -858,6 +874,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 			-- Tier 3+: LEGENDARY / MYTHIC FAKE-OUT SURGE + DARK SILHOUETTE TEASER!!
 			if big and not skipped then
+				SoundPlayer.play("summon_charge_big", { force = true })
+				SoundPlayer.play("summon_incoming_alert", { force = true })
 				setPortalMood(rarityColor, true, 1.24)
 				triggerShake(15, 0.58)
 				spawnShockwave(beat, PORTAL_CENTER, rarityColor, 0.12, 1.05, 0.36, -15, 7)
@@ -908,6 +926,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 			-- === PHASE 2: PORTAL DETONATION & FULL-BODY HERO LANDING (NO CARD!) ===
 			orb:Destroy()
+			SoundPlayer.playSummonBurst(rarity)
 			setPortalMood(rarityColor, big, if big then 1.16 else 1.02)
 			triggerShake(if big then 20 else 9, if big then 0.42 else 0.24)
 
@@ -1043,7 +1062,13 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				)
 				MenuKit.configureStar(star, rarity, 0.14)
 				star.ZIndex = 11
-				popScale(star, 0.22, 0.08 + (sIdx - 1) * 0.065, 0, 1)
+				local starDelay = 0.08 + (sIdx - 1) * 0.065
+				popScale(star, 0.22, starDelay, 0, 1)
+				task.delay(starDelay, function()
+					if beat.Parent then
+						SoundPlayer.playStar(sIdx, false)
+					end
+				end)
 			end
 
 			-- Massive Superhero Name below the hero's feet
@@ -1145,6 +1170,17 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				)
 			end
 			popScale(outcomeBadge, 0.24, 0.18, 0.2, 1)
+			task.delay(0.18, function()
+				if beat.Parent then
+					if result.outcome == "New" then
+						SoundPlayer.play("reveal_outcome_new")
+					elseif result.outcome == "Grade" then
+						SoundPlayer.play("reveal_outcome_grade")
+					else
+						SoundPlayer.play("prog_gems_clink")
+					end
+				end
+			end)
 
 			-- Optional Pity Guaranteed Stamp beside the hero!
 			if result.pity then
@@ -1171,6 +1207,11 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 					{ strokeThickness = 1.6, zIndex = 12 }
 				)
 				popScale(pityBadge, 0.22, 0.20, 0.2, 1)
+				task.delay(0.20, function()
+					if beat.Parent then
+						SoundPlayer.play("reveal_pity_stamp")
+					end
+				end)
 			end
 
 			task.wait(0.28)

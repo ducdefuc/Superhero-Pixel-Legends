@@ -17,6 +17,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type FighterInfo = BattleTypes.FighterInfo
 type ArcadeButton = SuperheroTheme.ArcadeButton
@@ -331,11 +332,14 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 			if typeof(target) == "number" then
 				local id = panel.heroIds[target]
 				if id == nil then
+					SoundPlayer.play("ui_error")
 					showMessage(panel, "THAT HERO ISN'T IN THE BATTLE", false)
 					return
 				end
+				SoundPlayer.play("ui_click")
 				callbacks.onCommand("Status", effect, id)
 			else
+				SoundPlayer.play("ui_click")
 				callbacks.onCommand("Status", effect, target)
 			end
 		end)
@@ -408,17 +412,21 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 	showTarget(panel)
 
 	modeButton.root.Activated:Connect(function()
+		SoundPlayer.play(if panel.on then "ui_toggle_off" else "ui_toggle_on")
 		callbacks.onCommand("SetMode", not panel.on)
 	end)
 	maxButton.root.Activated:Connect(function()
+		SoundPlayer.play("prog_level_up")
 		callbacks.onCommand("MaxAll")
 	end)
 	local function goToWave()
 		local wave = tonumber(waveBox.Text)
 		if wave == nil or wave < 1 then
+			SoundPlayer.play("ui_error")
 			showMessage(panel, "TYPE A WAVE NUMBER FIRST", false)
 			return
 		end
+		SoundPlayer.play("ui_click")
 		callbacks.onCommand("Wave", wave)
 	end
 	goButton.root.Activated:Connect(goToWave)
@@ -428,30 +436,37 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 		end
 	end)
 	bossButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
 		callbacks.onCommand("Boss")
 	end)
 	energyButton.root.Activated:Connect(function()
+		SoundPlayer.play("battle_ult_ready")
 		callbacks.onCommand("Energy")
 	end)
 	clearButton.root.Activated:Connect(function()
+		SoundPlayer.play("battle_wave_clear")
 		callbacks.onCommand("ClearWave")
 	end)
 	unkillableButton.root.Activated:Connect(function()
+		SoundPlayer.play(if panel.unkillable then "ui_toggle_off" else "ui_toggle_on")
 		callbacks.onCommand("Unkillable", not panel.unkillable)
 	end)
 	for key, button in panel.targetButtons do
 		button.root.Activated:Connect(function()
+			SoundPlayer.play("ui_filter")
 			panel.target = key :: Target
 			showTarget(panel)
 		end)
 	end
 	for slot, button in panel.heroButtons do
 		button.root.Activated:Connect(function()
+			SoundPlayer.play("ui_filter")
 			panel.target = slot
 			showTarget(panel)
 		end)
 	end
 	targetButtons[8].root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
 		callbacks.onCommand("ClearStatuses")
 	end)
 
@@ -468,6 +483,7 @@ function AdminPanel.open(panel: AdminPanel)
 	panel.modal.shade.Visible = true
 	panel.modal.panelScale.Scale = 0.92
 	TweenService:Create(panel.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function AdminPanel.close(panel: AdminPanel)
@@ -475,6 +491,7 @@ function AdminPanel.close(panel: AdminPanel)
 		return
 	end
 	panel.modal.shade.Visible = false
+	SoundPlayer.play("ui_modal_close")
 	panel.callbacks.onClose()
 end
 
@@ -518,6 +535,9 @@ end
 
 -- The server's answer to a command.
 function AdminPanel.message(panel: AdminPanel, text: string, ok: boolean)
+	if not ok then
+		SoundPlayer.play("ui_error")
+	end
 	showMessage(panel, text, ok)
 end
 

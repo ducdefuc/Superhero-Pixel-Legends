@@ -28,6 +28,24 @@ local UiIcons = {
 	CritDmg = "rbxassetid://79808746672308",
 	-- Round gold-rimmed crimson superhero medallion with a gold star (tools/ui/make_icons.py): EMBLEMS card & tokens.
 	Emblem = "rbxassetid://71603559289044",
+	-- Heroes > UPGRADE > GEAR (tools/ui/make_icons.py): the GEAR card's anvil and hammer, ore (REFORGE)
+	-- and each story chapter's crafting material (CRAFT), by GearMaterials id.
+	Forge = "rbxassetid://71015066585273",
+	Ore = "rbxassetid://119743384971968",
+	-- The GEAR screen's tabs: POWER UP's hammer, REFORGE's flame.
+	Hammer = "rbxassetid://138424880162198",
+	Flame = "rbxassetid://110439061155540",
+	Materials = {
+		StreetScrap = "rbxassetid://106696971180162",
+		MobCoin = "rbxassetid://89253022834361",
+		ShellCasing = "rbxassetid://120759735817152",
+		HydraInsignia = "rbxassetid://89506280083985",
+		SerumVial = "rbxassetid://125818287488377",
+		SlagIron = "rbxassetid://125223410739679",
+		LiveWire = "rbxassetid://75974550407453",
+		ServoCore = "rbxassetid://95500699242827",
+		OscorpIsotope = "rbxassetid://76379284013859",
+	} :: { [string]: string },
 	-- The owner's dap-up, copied pixel for pixel (tools/ui/make_icons.py): Hero Bond buttons.
 	Bond = "rbxassetid://101542324141659",
 	-- Cohesive 20x20 left-rail emblems: leather-brown loot pouch (BAG), ivory paw-print egg (PETS),
@@ -119,6 +137,10 @@ local UiIcons = {
 			Cyan = "rbxassetid://135110069916169",
 			Purple = "rbxassetid://107549375220801",
 			Slate = "rbxassetid://95112016715669",
+			-- The GEAR screen's blacksmith look (owner, 2026-12-11): hot metal, forged iron, brass.
+			Ember = "rbxassetid://76234501545539",
+			Iron = "rbxassetid://111348661958268",
+			Brass = "rbxassetid://129989816656684",
 		},
 		Tiles = {
 			Crimson = "rbxassetid://128046288510557",
@@ -136,6 +158,8 @@ local UiIcons = {
 			Gold = "rbxassetid://82345784301240",
 			Steel = "rbxassetid://123514269510237",
 			Crimson = "rbxassetid://135333532769858",
+			-- The GEAR screen's riveted iron plate (SliceCenter 30, 30, 66, 66).
+			Forge = "rbxassetid://115267839623710",
 		},
 	},
 }

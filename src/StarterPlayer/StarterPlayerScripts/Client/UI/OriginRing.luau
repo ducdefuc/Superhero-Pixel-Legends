@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type Origin = Origins.Origin
 
@@ -221,6 +222,7 @@ function OriginRing.create(parent: Frame, zIndex: number): OriginRing
 
 		nodes[origin] = { plate = plate, plateStroke = plateStroke, icon = icon, name = name }
 		plate.Activated:Connect(function()
+			SoundPlayer.play("ui_filter")
 			show(ring, origin)
 		end)
 	end
@@ -279,9 +281,13 @@ function OriginRing.open(ring: OriginRing, origin: Origin)
 	ring.modal.shade.Visible = true
 	ring.modal.panelScale.Scale = 0.92
 	TweenService:Create(ring.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function OriginRing.close(ring: OriginRing)
+	if ring.modal.shade.Visible then
+		SoundPlayer.play("ui_modal_close")
+	end
 	ring.modal.shade.Visible = false
 end
 

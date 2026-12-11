@@ -13,6 +13,7 @@ local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefin
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 local COLORS = SuperheroTheme.COLORS
 
@@ -873,6 +874,7 @@ local function playSecretVoidEvent(fx: EmblemEffects, emblemId: string, myVersio
 		if fx.cinematicVersion ~= myVersion then
 			return
 		end
+		SoundPlayer.play("emblem_secret_detonate", { force = true })
 
 		-- Blinding white -> blazing neon-purple detonation flash!
 		local flash = Instance.new("Frame")

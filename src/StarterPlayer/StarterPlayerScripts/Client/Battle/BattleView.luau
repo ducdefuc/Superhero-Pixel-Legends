@@ -51,6 +51,7 @@ local TendrilEruption = require(script.Parent.TendrilEruption)
 local TitaniumHaymaker = require(script.Parent.TitaniumHaymaker)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 -- The Fighters' and Supports' ultimates, and the last four Tanks': each plays its hits itself (see
 -- FighterScene). One with noHits may have no enemy hits at all (a heal, a shield, a boost).
@@ -173,9 +174,16 @@ type PetBatch = { skill: boolean, steps: { PetStep } }
 
 -- Seconds at 1x speed; faster speeds shorten them.
 local PROJECTILE_TIME = 0.18
-local LUNGE_TIME = 0.12
+-- A melee lunge: out to the target (the hit lands as it gets there), then back.
+local LUNGE_OUT_TIME = 0.07
+local LUNGE_BACK_TIME = 0.12
 local ATTACK_POSE_TIME = 0.25
 local IMPACT_TIME = 0.3
+-- As a normal attack's hit lands, the attacker and the target stop for a moment (the target
+-- shaking): longer on a crit, never shorter than MIN_HIT_STOP however fast the battle goes.
+local HIT_STOP_TIME = 0.07
+local CRIT_STOP_TIME = 0.11
+local MIN_HIT_STOP = 0.035
 
 -- Ultimates (real seconds: the cut-in pause is the same at every speed). Rage Smash, Boulder Crash
 -- and Shield Charge take the hero to the enemies they hit (HeroLeap) when the sheet has the art, and
@@ -525,6 +533,7 @@ function BattleView.start()
 	local summon = remotes:WaitForChild("Summon") :: RemoteEvent
 	local petsRemote = remotes:WaitForChild("Pets") :: RemoteEvent
 	local gearRemote = remotes:WaitForChild("Gear") :: RemoteEvent
+	local forgeRemote = remotes:WaitForChild("Forge") :: RemoteEvent
 	local emblemsRemote = remotes:WaitForChild("Emblems") :: RemoteEvent
 	local adminRemote = remotes:WaitForChild("Admin") :: RemoteEvent
 
@@ -648,6 +657,8 @@ function BattleView.start()
 			StoryMenu.close(storyMenu)
 		end
 	end
+
+	SoundPlayer.preload()
 
 	hud = BattleHud.create(hudLayer, {
 		onUltimate = function(fighterId: number)
@@ -892,6 +903,25 @@ function BattleView.start()
 		onToggleBondBorder = function(heroId: string)
 			playerData:FireServer("ToggleBondBorder", heroId)
 		end,
+		-- The GEAR screen (ForgeService). A level or grade change on a team hero's gear restarts the
+		-- wave when the menu closes (SetTeam).
+		onForge = {
+			onPowerUp = function(id: number)
+				forgeRemote:FireServer("PowerUp", id)
+			end,
+			onReforge = function(id: number)
+				forgeRemote:FireServer("Reforge", id)
+			end,
+			onAutoReforge = function(id: number)
+				forgeRemote:FireServer("AutoReforge", id)
+			end,
+			onChoose = function(takeNew: boolean)
+				forgeRemote:FireServer("Choose", if takeNew then "New" else "Old")
+			end,
+			onCraft = function(gearId: string)
+				forgeRemote:FireServer("Craft", gearId)
+			end,
+		},
 	})
 	emblemsRemote.OnClientEvent:Connect(function(kind: string, heroId: any, emblemId: any, kept: any)
 		if heroesMenu then
@@ -904,6 +934,16 @@ function BattleView.start()
 		end
 		if bagMenu then
 			BagMenu.gearAnswered(bagMenu, kind)
+		end
+	end)
+	forgeRemote.OnClientEvent:Connect(function(kind: string, first: any, second: any, third: any)
+		-- AUTO SELL is in the BAG; the rest is the GEAR screen's.
+		if kind == "AutoSellSet" or (kind == "Refused" and first == "AutoSell") then
+			if bagMenu then
+				BagMenu.autoSellAnswered(bagMenu)
+			end
+		elseif heroesMenu then
+			HeroesMenu.forgeAnswered(heroesMenu, kind, first, second, third)
 		end
 	end)
 	-- The saved team, as the server last said.
@@ -967,6 +1007,24 @@ function BattleView.start()
 				BattleHud.setActiveTab(hud, "Bag")
 			end)
 			BattleHud.setActiveTab(hud, "Heroes")
+		end,
+		-- Ore and the crafting materials: GEAR opens on REFORGE or on CRAFT (on the material's act
+		-- and chapter), and its back arrow comes back to the BAG.
+		onGear = function(tab: "Reforge" | "Craft", act: number?, chapter: number?)
+			local bag = bagMenu
+			if bag == nil or heroesMenu == nil then
+				return
+			end
+			BagMenu.hide(bag)
+			HeroesMenu.openGearFrom(heroesMenu, tab, act, chapter, function()
+				BagMenu.resume(bag)
+				BattleHud.setActiveTab(hud, "Bag")
+			end)
+			BattleHud.setActiveTab(hud, "Heroes")
+		end,
+		-- The GEAR tab's AUTO SELL boxes (ForgeService), answered by BagMenu.autoSellAnswered.
+		onAutoSell = function(keys: { string })
+			forgeRemote:FireServer("AutoSell", keys)
 		end,
 	})
 	-- The team the battle was last loaded with, for the admin panel's hero buttons.
@@ -1062,6 +1120,15 @@ function BattleView.start()
 		return 1 / (BattleConfig.TICK_RATE * speed)
 	end
 
+	-- How long a normal attack's hit stops the attacker and the target, in real seconds.
+	local function hitStopTime(crit: boolean?): number
+		return math.max((if crit then CRIT_STOP_TIME else HIT_STOP_TIME) / speed, MIN_HIT_STOP)
+	end
+
+	-- Real seconds between the battle's steps in the batch of events being handled (the server
+	-- says, as an ultimate's animation plays at 1x whatever the speed): each Move glides over one.
+	local stepTime = tickTime()
+
 	-- The world zooms in around worldFocus (a point on the canvas, which stays put) and shakes by
 	-- shakeOffset.
 	local worldScale = Instance.new("UIScale")
@@ -1143,6 +1210,7 @@ function BattleView.start()
 		Effects.shockwave(effectLayer, focus, Color3.new(1, 1, 1), 0)
 		Effects.shockwave(effectLayer, focus, color, SECOND_RING_DELAY)
 		Effects.impactWord(wordLayer, ULTIMATE_WORDS[kind] or "POW!", color, focus)
+		SoundPlayer.playUltimateImpact(kind)
 	end
 
 	local function load(snapshot: Snapshot)
@@ -1257,14 +1325,20 @@ function BattleView.start()
 			-- A shield soaked it all (BLOCKED), or Undying held the fighter at 1 HP (UNDYING).
 			local undying = target.statusIcons.Undying ~= nil and target.statusIcons.Shield == nil
 			if undying then
+				SoundPlayer.play("hit_undying")
 				Effects.number(effectLayer, at, "UNDYING", StatusEffects.DEFINITIONS.Undying.color, false)
 			else
+				SoundPlayer.play("hit_blocked")
 				Effects.number(effectLayer, at, "BLOCKED", BLOCKED_COLOR, false)
 			end
 			return
 		end
+		if crit then
+			SoundPlayer.play("hit_crit")
+		end
 		Effects.number(effectLayer, at, text, color, crit or ultimate or matchup == "Strong", ultimate)
 		if matchup == "Strong" or matchup == "Weak" then
+			SoundPlayer.play(if matchup == "Strong" then "hit_strong" else "hit_weak")
 			Effects.number(
 				effectLayer,
 				at - UDim2.fromScale(0, MATCHUP_WORD_LIFT),
@@ -1275,6 +1349,16 @@ function BattleView.start()
 		end
 	end
 
+	local function playDeathSound(view: FighterView)
+		if view.info.side == "Hero" then
+			SoundPlayer.play("death_hero")
+		elseif view.boss then
+			SoundPlayer.play("death_boss", { force = true })
+		else
+			SoundPlayer.play("death_enemy")
+		end
+	end
+
 	-- Shows a status effect's icon on the fighter; a new debuff (but a stun, which has its own art)
 	-- also says its name.
 	local function showStatus(view: FighterView, effect: StatusEffects.Effect)
@@ -1282,6 +1366,7 @@ function BattleView.start()
 			return
 		end
 		FighterView.setStatus(view, effect, true)
+		SoundPlayer.playStatus(effect)
 		local definition = StatusEffects.DEFINITIONS[effect]
 		if not definition.buff and effect ~= "Stun" then
 			local at = FighterView.center(view) - UDim2.fromScale(0, STATUS_WORD_LIFT)
@@ -1330,6 +1415,7 @@ function BattleView.start()
 			end
 			landHit()
 			if target.dying and target.incoming == 0 then
+				playDeathSound(target)
 				FighterView.die(target)
 			end
 		end
@@ -1399,7 +1485,7 @@ function BattleView.start()
 	end
 
 	-- Set after onHit, which uses it.
-	local showAttack: (attacker: FighterView, target: FighterView, land: () -> (), burst: boolean) -> ()
+	local showAttack: (attacker: FighterView, target: FighterView, land: () -> (), burst: boolean, crit: boolean?) -> ()
 
 	local function onHit(
 		sourceId: number,
@@ -1418,6 +1504,7 @@ function BattleView.start()
 		if status then
 			-- A tick of Burn, Poison or Bleed, or damage Reflect sent back: no attack to show, just the
 			-- number in the effect's color.
+			SoundPlayer.play("status_dot_tick")
 			FighterView.takeHit(target, hpAfter)
 			local color = StatusEffects.DEFINITIONS[status].color
 			Effects.number(effectLayer, FighterView.center(target), tostring(damage), color, false)
@@ -1433,14 +1520,17 @@ function BattleView.start()
 		shieldOnHit[targetId] = nil
 		local function landHit()
 			if shieldLeft then
+				SoundPlayer.play(if shieldLeft <= 0 then "bubble_pop" else "hit_blocked")
 				PetMarkers.soak(target, shieldLeft <= 0)
 			end
 			if popsOnHit[targetId] then
 				-- The hit breaks the bubble on its way through.
 				popsOnHit[targetId] = nil
+				SoundPlayer.play("bubble_pop")
 				FighterView.popBubble(target, shardArt)
 			end
 			if teamShield and target.info.side == "Hero" then
+				SoundPlayer.play("hit_blocked", { volume = 0.72 })
 				FighterView.pressBrace(target, braceGlint)
 			end
 			FighterView.takeHit(target, hpAfter)
@@ -1473,6 +1563,7 @@ function BattleView.start()
 					BOTTOM,
 					ULTIMATE_IMPACT_TIME / speed
 				)
+				SoundPlayer.play("hit_normal", { pitch = 0.84, volume = 1.15 })
 				landHit()
 				if burst then
 					Effects.impact(
@@ -1489,6 +1580,7 @@ function BattleView.start()
 			local card = pieces.card or FighterView.effect(attacker)
 			local from, to = FighterView.front(attacker), FighterView.center(target)
 			fire(target, from, to, ENEMY_CARD_TIME / speed, card, attacker.color, math.random() * 0.12, function()
+				SoundPlayer.play("hit_normal", { pitch = 0.92 })
 				landHit()
 				if burst then
 					Effects.impact(effectLayer, burst.image, burst.size, to, CENTER, IMPACT_TIME / speed)
@@ -1513,6 +1605,7 @@ function BattleView.start()
 					end
 					landHit()
 					if target.dying and target.incoming == 0 then
+						playDeathSound(target)
 						FighterView.die(target)
 					end
 				end)
@@ -1521,12 +1614,12 @@ function BattleView.start()
 			end
 			return
 		end
-		showAttack(attacker, target, landHit, true)
+		showAttack(attacker, target, landHit, true, crit)
 	end
 
-	-- The attacker's own attack on target: its pose, its lunge or shot, and (if `burst`) its hit
-	-- effect; land runs as the attack reaches the target.
-	showAttack = function(attacker: FighterView, target: FighterView, land: () -> (), burst: boolean)
+	-- The attacker's own attack on target: its pose, its lunge or shot, and (if `burst`, a hit that
+	-- does damage) its hit effect and the stop as it lands; land runs as the attack reaches the target.
+	showAttack = function(attacker: FighterView, target: FighterView, land: () -> (), burst: boolean, crit: boolean?)
 		FighterView.attack(attacker, ATTACK_POSE_TIME / speed)
 		if teamHaste and attacker.info.side == "Hero" then
 			FighterView.pingReceiver(attacker)
@@ -1542,30 +1635,76 @@ function BattleView.start()
 
 		-- Heroes say how their attack shows; enemies shoot if they're ranged.
 		local style = attacker.attackEffect or (if attacker.info.ranged then "Projectile" else "Impact")
+		if attacker.info.side == "Hero" then
+			SoundPlayer.playBasicAttack(attacker.info.defId, style == "Projectile", speed)
+		else
+			SoundPlayer.playEnemyAttack(attacker.info.defId, style == "Projectile", speed)
+		end
 		local effect = FighterView.effect(attacker)
 		if style == "Projectile" then
 			local from, to = FighterView.front(attacker), FighterView.center(target)
 			local hit = FighterView.hitEffect(attacker)
 			fire(target, from, to, PROJECTILE_TIME / speed, effect, attacker.color, 0, function()
 				land()
+				if burst then
+					FighterView.hitStop(target, hitStopTime(crit), true)
+				end
 				if hit and burst then
+					SoundPlayer.play("hit_normal", { volume = if speed >= 3 then 0.65 else 0.85 })
 					-- The shot bursts on the target, like a melee hit does.
 					local center = FighterView.center(target)
-					Effects.impact(effectLayer, hit.image, hit.size, center, CENTER, IMPACT_TIME / speed)
+					local direction = if attacker.info.side == "Hero" then 1 else -1
+					Effects.strike(effectLayer, hit.image, hit.size, center, direction, IMPACT_TIME / speed)
 				end
 			end)
 			return
 		end
-		if not attacker.info.ranged then
-			FighterView.lunge(attacker, FighterView.arenaX(target), LUNGE_TIME / speed)
+		if attacker.info.ranged then
+			-- A ranged hit without a shot (lightning) strikes down onto the target's feet.
+			land()
+			if burst then
+				FighterView.hitStop(target, hitStopTime(crit), true)
+				if effect then
+					local feet = FighterView.feet(target)
+					Effects.impact(effectLayer, effect.image, effect.size, feet, BOTTOM, IMPACT_TIME / speed)
+				end
+			end
+			return
 		end
-		land()
-		if effect and burst then
-			-- A melee impact bursts on the target; a ranged one (lightning) strikes down onto its feet.
-			local position = if attacker.info.ranged then FighterView.feet(target) else FighterView.center(target)
-			local anchor = if attacker.info.ranged then BOTTOM else CENTER
-			Effects.impact(effectLayer, effect.image, effect.size, position, anchor, IMPACT_TIME / speed)
-		end
+		-- A melee attacker lunges as its dash lands by the target, and the hit lands as the lunge
+		-- reaches it, where both stop for a moment. Until then the target counts it as incoming, so if
+		-- the hit kills it, it falls when it lands.
+		local stop = if burst then hitStopTime(crit) else 0
+		local outTime = LUNGE_OUT_TIME / speed
+		local arrive = FighterView.arrivesIn(attacker)
+		-- The attack pose holds from the landing through the lunge.
+		FighterView.attack(attacker, arrive + ATTACK_POSE_TIME / speed)
+		target.incoming += 1
+		task.delay(arrive, function()
+			if attacker.alive then
+				FighterView.lunge(attacker, FighterView.arenaX(target), outTime, stop, LUNGE_BACK_TIME / speed)
+			end
+			task.delay(outTime, function()
+				target.incoming -= 1
+				if fighters[target.info.id] ~= target then
+					return
+				end
+				land()
+				if burst then
+					FighterView.hitStop(attacker, stop, false)
+					FighterView.hitStop(target, stop, true)
+					if effect then
+						local direction = if attacker.info.side == "Hero" then 1 else -1
+						local center = FighterView.center(target)
+						Effects.strike(effectLayer, effect.image, effect.size, center, direction, IMPACT_TIME / speed)
+					end
+				end
+				if target.dying and target.incoming == 0 then
+					playDeathSound(target)
+					FighterView.die(target)
+				end
+			end)
+		end)
 	end
 
 	local function onDeath(id: number)
@@ -1576,6 +1715,7 @@ function BattleView.start()
 		if view.incoming > 0 then
 			view.dying = true
 		else
+			playDeathSound(view)
 			FighterView.die(view)
 		end
 		if view.info.side == "Hero" then
@@ -1596,7 +1736,9 @@ function BattleView.start()
 		end
 		local before = if revived then 0 else view.info.hp
 		if revived then
+			SoundPlayer.play("combat_revive")
 			FighterView.revive(view, x, hp)
+			FighterView.setEnergy(view, latestEnergy[id] or view.info.energy)
 			BattleHud.setHeroAlive(hud, id, true)
 			FighterView.setShield(view, teamShield, shieldArt, shieldTransparency, shieldBrace)
 			FighterView.setBoost(view, teamBoost, boostArt, boostMeter)
@@ -1607,6 +1749,9 @@ function BattleView.start()
 		end
 		BattleHud.setHeroHp(hud, id, hp)
 		if hp > before then
+			if not revived then
+				SoundPlayer.play("combat_heal")
+			end
 			Effects.number(effectLayer, FighterView.center(view), `+{hp - before}`, HEAL_COLOR, false)
 		end
 	end
@@ -1624,6 +1769,7 @@ function BattleView.start()
 			local bossId = enemies[1]
 			local boss = EnemyDefinitions[bossId]
 			local art = SpriteSheets.enemies[bossId]
+			SoundPlayer.play("battle_boss_cutin", { force = true })
 			CutIn.play(cutInLayer, {
 				title = boss.name,
 				subtitle = `STAGE {StoryDefinitions.label(current.key)} BOSS`,
@@ -1634,8 +1780,10 @@ function BattleView.start()
 				fromRight = true,
 			})
 		elseif round == 1 then
+			SoundPlayer.play("battle_wave_start")
 			Effects.banner(effectLayer, "ROUND 1", GOLD, `{StoryDefinitions.label(current.key)}  {found.name}`)
 		elseif last then
+			SoundPlayer.play("battle_wave_start", { pitch = 1.08 })
 			Effects.banner(
 				effectLayer,
 				"FINAL ROUND",
@@ -1643,6 +1791,7 @@ function BattleView.start()
 				if found.kind == "Elite" then "THE ELITE IS HERE!" else nil
 			)
 		else
+			SoundPlayer.play("battle_wave_start")
 			Effects.banner(effectLayer, `ROUND {round}`, GOLD)
 		end
 	end
@@ -1666,6 +1815,7 @@ function BattleView.start()
 		if Waves.isBossWave(wave) then
 			local boss = EnemyDefinitions[BattleConfig.BOSS_ID]
 			local art = SpriteSheets.enemies[BattleConfig.BOSS_ID]
+			SoundPlayer.play("battle_boss_cutin", { force = true })
 			CutIn.play(cutInLayer, {
 				title = boss.name,
 				subtitle = `BOSS WAVE {wave}`,
@@ -1676,6 +1826,7 @@ function BattleView.start()
 				fromRight = true,
 			})
 		else
+			SoundPlayer.play("battle_wave_start")
 			Effects.banner(effectLayer, `WAVE {wave}`, GOLD)
 		end
 	end
@@ -1683,12 +1834,15 @@ function BattleView.start()
 	local function onWaveCleared(wave: number)
 		local current = stage
 		if current then
+			SoundPlayer.play("battle_wave_clear")
 			Effects.banner(effectLayer, "ROUND CLEARED", HEAL_COLOR, `ROUND {wave + 1}/{current.rounds} NEXT`)
 			return
 		end
 		if Waves.isBossWave(wave) then
+			SoundPlayer.play("battle_boss_defeat", { force = true })
 			Effects.banner(effectLayer, "BOSS DEFEATED!", GOLD, `CHECKPOINT: WAVE {wave + 1}`)
 		else
+			SoundPlayer.play("battle_wave_clear")
 			Effects.banner(effectLayer, "WAVE CLEARED", HEAL_COLOR)
 		end
 	end
@@ -1701,6 +1855,7 @@ function BattleView.start()
 		local definition = HeroDefinitions[hero.info.defId]
 		local art = SpriteSheets.heroes[hero.info.defId]
 		FighterView.ultimatePose(hero, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
+		SoundPlayer.play("battle_ult_cutin", { force = true })
 		CutIn.play(cutInLayer, {
 			title = definition.ultimate.name,
 			subtitle = definition.name,
@@ -1716,6 +1871,7 @@ function BattleView.start()
 	-- (Cowseye's) if its sheet has one. Its hits come as their own Hit events (onHit), which show
 	-- its card or slam.
 	local function onEnemySpecial(view: FighterView)
+		SoundPlayer.playEnemySpecial(view.info.defId)
 		FighterView.ultimatePose(view, ULTIMATE_POSE_TIME)
 		local pieces = FighterView.ultimatePieces(view)
 		local buff = pieces.buff
@@ -1854,7 +2010,8 @@ function BattleView.start()
 	-- animation gets there (with the target's stun, if the ultimate stuns).
 	local function playScene(leap: Leap)
 		local hero = leap.hero
-		local module = SCENES[leap.sceneKind or ""]
+		local sceneKind = leap.sceneKind or ""
+		local module = SCENES[sceneKind]
 		local impacted = false
 		local function impact(focus: UDim2)
 			if impacted or fighters[hero.info.id] ~= hero then
@@ -1869,6 +2026,7 @@ function BattleView.start()
 				return
 			end
 			healed = true
+			SoundPlayer.playUltimateHeal(sceneKind)
 			for _, showHeal in leap.heals do
 				showHeal()
 			end
@@ -1905,6 +2063,7 @@ function BattleView.start()
 						return
 					end
 					landed = true
+					SoundPlayer.playUltimateHit(sceneKind, index)
 					landHit()
 					local id = view.info.id
 					if stunsOnLanding[id] then
@@ -1960,10 +2119,12 @@ function BattleView.start()
 			glitch = function(index: number, duration: number)
 				local view = targets[index]
 				if view and fighters[view.info.id] == view then
+					SoundPlayer.play("ult_glitch_erase")
 					FighterView.glitch(view, duration)
 				end
 			end,
 		}
+		SoundPlayer.playUltimateCast(sceneKind)
 		local ok, problem = pcall(module.play, scene)
 		if not ok then
 			warn(`{leap.sceneKind} failed: {problem}`)
@@ -2071,7 +2232,9 @@ function BattleView.start()
 			end
 			local feet = FighterView.feet(hero)
 			local stomp = UDim2.fromScale(FighterView.front(hero).X.Scale, feet.Y.Scale)
+			SoundPlayer.playUltimateCast("QuantumQuake")
 			QuantumQuake.play(groundLayer, effectLayer, pieces, stomp, spots, function(index)
+				SoundPlayer.playUltimateHit("QuantumQuake", index)
 				local target = reached[index]
 				local id = target.info.id
 				if stunsOnLanding[id] then
@@ -2112,6 +2275,7 @@ function BattleView.start()
 			end
 			local feet = FighterView.feet(hero)
 			local start = UDim2.fromScale(FighterView.front(hero).X.Scale, feet.Y.Scale)
+			SoundPlayer.playUltimateCast("TendrilEruption")
 			TendrilEruption.play(effectLayer, pieces, start, FighterView.feet(front), function()
 				local spots = {}
 				for _, target in leap.targets do
@@ -2160,6 +2324,7 @@ function BattleView.start()
 		local returnPose = if crash then landPose else FighterView.poseImage(hero, "Idle")
 		local hitPose = if haymaker then FighterView.poseImage(hero, "Attack") else nil
 		FighterView.setHidden(hero, true)
+		SoundPlayer.playUltimateCast(leap.kind)
 		HeroLeap.play(effectLayer, {
 			style = if crash then "Drop" elseif charge or haymaker then "Charge" else "Jump",
 			flyPose = flyPose or landPose,
@@ -2220,7 +2385,9 @@ function BattleView.start()
 			end
 			local attacker = fighters[sourceId]
 			local direction = if attacker and FighterView.arenaX(attacker) < FighterView.arenaX(target) then -1 else 1
-			local at = FighterView.decoyMiss(target, direction, winkArt) or FighterView.center(target)
+			local decoyAt = FighterView.decoyMiss(target, direction, winkArt)
+			SoundPlayer.play(if decoyAt then "hit_mirage_dodge" else "hit_miss")
+			local at = decoyAt or FighterView.center(target)
 			Effects.number(effectLayer, at, "MISS", MISS_COLOR, false)
 		end
 		local attacker = fighters[sourceId]
@@ -2243,6 +2410,7 @@ function BattleView.start()
 		local sourceId = event.source
 		if sourceId == nil then
 			if amount <= 0 then
+				SoundPlayer.play("bubble_pop")
 				FighterView.popBubble(view, shardArt)
 				return
 			end
@@ -2274,8 +2442,10 @@ function BattleView.start()
 				return
 			end
 			if amount <= 0 then
+				SoundPlayer.play("bubble_pop")
 				FighterView.popBubble(view, shardArt)
 			else
+				SoundPlayer.play("hit_blocked")
 				local direction = if attacker and FighterView.arenaX(attacker) < FighterView.arenaX(view) then -1 else 1
 				FighterView.squeezeBubble(view, direction)
 			end
@@ -2340,6 +2510,7 @@ function BattleView.start()
 		FighterView.heal(view, hp)
 		BattleHud.setHeroHp(hud, id, hp)
 		if heal.gain > 0 then
+			SoundPlayer.play("combat_heal")
 			Effects.number(effectLayer, FighterView.center(view), `+{heal.gain}`, HEAL_COLOR, false)
 		end
 	end
@@ -2377,6 +2548,7 @@ function BattleView.start()
 			petBatch = batch
 			openStep = nil
 			BattleHud.petFired(hud)
+			SoundPlayer.playPetSkill(event.pet)
 			return true
 		elseif event.kind == "PetStep" then
 			local batch = petBatch or { skill = false, steps = {} }
@@ -2419,6 +2591,7 @@ function BattleView.start()
 						BattleHud.setBossHp(hud, view.info.id, view.info.hp, view.info.maxHp)
 					end
 					if view.dying and view.incoming == 0 then
+						playDeathSound(view)
 						FighterView.die(view)
 					end
 				end)
@@ -2577,7 +2750,9 @@ function BattleView.start()
 						showPetHeal(view, heal)
 					end
 					if contact.energy then
-						BattleHud.setHeroEnergy(hud, id, latestEnergy[id] or 0)
+						local energy = latestEnergy[id] or 0
+						BattleHud.setHeroEnergy(hud, id, energy)
+						FighterView.setEnergy(view, energy)
 					end
 					if contact.shield then
 						showPetShield(view)
@@ -2647,6 +2822,7 @@ function BattleView.start()
 		local sourceId = event.source
 		if sourceId == nil then
 			if amount <= 0 then
+				SoundPlayer.play("bubble_pop", { volume = 0.72 })
 				PetMarkers.dropShield(view)
 			else
 				showPetShield(view)
@@ -2665,8 +2841,10 @@ function BattleView.start()
 			if popsOnHit[id] then
 				-- The attack broke the force bubble, and the shield stopped the rest.
 				popsOnHit[id] = nil
+				SoundPlayer.play("bubble_pop")
 				FighterView.popBubble(view, shardArt)
 			end
+			SoundPlayer.play(if amount <= 0 then "bubble_pop" else "hit_blocked")
 			PetMarkers.soak(view, amount <= 0)
 		end
 		local soak = lastSoak
@@ -2780,7 +2958,7 @@ function BattleView.start()
 			if view then
 				local towardId = event.toward
 				local toward = if towardId then fighters[towardId] else nil
-				FighterView.moveTo(view, event.x, tickTime(), towardId, toward, event.closeness)
+				FighterView.moveTo(view, event.x, stepTime, towardId, toward, event.closeness)
 			end
 		elseif event.kind == "Hit" then
 			onHit(
@@ -2808,6 +2986,10 @@ function BattleView.start()
 			end
 		elseif event.kind == "Energy" then
 			BattleHud.setHeroEnergy(hud, event.id, event.energy)
+			local fighter = fighters[event.id]
+			if fighter then
+				FighterView.setEnergy(fighter, event.energy)
+			end
 		elseif event.kind == "UltimateStart" then
 			onUltimateStart(event.id)
 		elseif event.kind == "Ultimate" then
@@ -2863,15 +3045,19 @@ function BattleView.start()
 			end
 			stageDone = true
 			if event.won then
+				SoundPlayer.play("battle_stage_clear", { force = true })
 				Effects.banner(effectLayer, "STAGE CLEAR!", GOLD)
 			else
+				SoundPlayer.play("battle_defeat", { force = true })
 				Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "YOUR TEAM FELL")
 			end
 		elseif event.kind == "Defeat" then
+			SoundPlayer.play("battle_defeat", { force = true })
 			Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, `BACK TO WAVE {event.restartWave}`)
 		elseif event.kind == "Reset" then
 			load(event.snapshot)
 		elseif event.kind == "TeamChanged" then
+			SoundPlayer.play("prog_auto_best")
 			Effects.banner(
 				effectLayer,
 				"TEAM UPDATED",
@@ -2911,6 +3097,10 @@ function BattleView.start()
 			end
 			local position = if view then FighterView.center(view) else LOOT_FALLBACK
 			local sold = soldGems > 0
+			SoundPlayer.play("battle_loot_pop")
+			if sold then
+				SoundPlayer.play("prog_gems_clink")
+			end
 			Effects.loot(effectLayer, position, {
 				icon = SpriteSheets.gear[gearId],
 				color = color,
@@ -2940,6 +3130,7 @@ function BattleView.start()
 				onRoundStart(current, (payload :: Snapshot).wave)
 			end
 		elseif kind == "Events" then
+			stepTime = if typeof(extra) == "number" and extra > 0 then extra else tickTime()
 			for _, event in payload :: { BattleEvent } do
 				handle(event)
 			end

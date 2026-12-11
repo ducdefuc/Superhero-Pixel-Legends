@@ -19,6 +19,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local BagArt = require(script.Parent.BagArt)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type Entry = BagArt.Entry
@@ -349,12 +350,17 @@ local function refresh(chooser: HeroChooser)
 				local hero = if current then current.heroes[id] else nil
 				if chooser.mode == "Scroll" then
 					if hero and hero.level >= HeroStats.MAX_LEVEL then
+						SoundPlayer.play("ui_error")
 						BagArt.popUp(chooser.modal.content, "MAX LEVEL", COLORS.GoldLight, 0.8)
 						return
+					end
+					if chooser.selected ~= id then
+						SoundPlayer.play("ui_click")
 					end
 					chooser.selected = id
 					refresh(chooser)
 				else
+					SoundPlayer.play("ui_click")
 					chooser.callbacks.onPick(id)
 				end
 			end)
@@ -550,12 +556,15 @@ function HeroChooser.create(menuLayer: Frame, callbacks: Callbacks): HeroChooser
 		local heroId = chooser.selected
 		local entry = chooser.entry
 		if view == nil or heroId == nil or entry == nil or entry.count <= 0 then
+			SoundPlayer.play("ui_error")
 			return
 		end
 		local hero = view.heroes[heroId]
 		if hero == nil or hero.level >= HeroStats.MAX_LEVEL then
+			SoundPlayer.play("ui_error")
 			return
 		end
+		SoundPlayer.play("prog_scroll_use")
 		callbacks.onUse(heroId)
 		BagArt.popUp(content, `+{MenuKit.withCommas(scrollXp(entry))} XP`, COLORS.CyanLight, 0.8)
 	end)
@@ -602,6 +611,7 @@ function HeroChooser.setData(chooser: HeroChooser, view: PlayerView, entry: Entr
 	local now = if heroId then view.heroes[heroId] else nil
 	if chooser.modal.shade.Visible and was and now and now.level > was.level then
 		local gained = now.level - was.level
+		SoundPlayer.play("prog_level_up")
 		BagArt.popUp(
 			chooser.modal.content,
 			if gained > 1 then `+{gained} LEVELS!` else "LEVEL UP!",

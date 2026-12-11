@@ -4,9 +4,11 @@
 -- tabs ALL, EGGS, SCROLLS, GEAR and MISC, and will send art for the scrolls and emblem tokens.
 -- Until then `icon` is nil (the BAG draws a lettered stand-in) or a stand-in icon. The items'
 -- rarities are Claude's proposals. Each has a USE that does it right there (owner, 2026-12-10).
+-- Ore and the chapter crafting materials (owner, 2026-12-11) open GEAR instead.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 
@@ -14,8 +16,9 @@ type PlayerView = PlayerDataTypes.PlayerView
 
 export type Tab = "Eggs" | "Scrolls" | "Gear" | "Misc"
 -- What USE does: Hatch hatches one (the PETS hatch reveal); Scroll gives a chosen hero the scroll's
--- XP (`scroll` is its kind in the save); Emblem opens EMBLEMS on a chosen hero.
-export type Use = "Hatch" | "Scroll" | "Emblem"
+-- XP (`scroll` is its kind in the save); Emblem opens EMBLEMS on a chosen hero; Gear opens Heroes >
+-- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces.
+export type Use = "Hatch" | "Scroll" | "Emblem" | "Gear"
 
 export type BagItem = {
 	id: string,
@@ -32,7 +35,15 @@ export type BagItem = {
 	count: (view: PlayerView) -> number,
 	use: Use,
 	scroll: string?,
+	gearTab: ("Reforge" | "Craft")?,
+	act: number?,
+	chapter: number?,
 }
+
+-- An icon id, or nil (the lettered stand-in) until it's uploaded.
+local function uploaded(icon: string?): string?
+	return if icon and icon ~= "" then icon else nil
+end
 
 local BagItems: { BagItem } = {
 	{
@@ -109,6 +120,43 @@ local BagItems: { BagItem } = {
 		end,
 		use = "Emblem",
 	},
+	{
+		id = "Ore",
+		name = "Ore",
+		tab = "Misc",
+		rarity = "Rare",
+		about = "Rerolls a gear piece's grade, D to S. OPEN goes to GEAR > REFORGE.",
+		found = "Every story win.",
+		icon = uploaded(UiIcons.Ore),
+		letter = "O",
+		count = function(view: PlayerView): number
+			return view.ore
+		end,
+		use = "Gear",
+		gearTab = "Reforge",
+	},
 }
+
+-- One for each chapter's crafting material.
+for _, material in GearMaterials.LIST do
+	local id = material.id
+	table.insert(BagItems, {
+		id = id,
+		name = material.name,
+		tab = "Misc",
+		rarity = "Epic",
+		about = `{material.about} Crafts chapter {material.act}-{material.chapter}'s gear. OPEN goes to GEAR > CRAFT.`,
+		found = `Every win in story chapter {material.act}-{material.chapter}.`,
+		icon = uploaded(UiIcons.Materials[id]),
+		letter = string.sub(material.name, 1, 1),
+		count = function(view: PlayerView): number
+			return view.materials[id] or 0
+		end,
+		use = "Gear",
+		gearTab = "Craft",
+		act = material.act,
+		chapter = material.chapter,
+	})
+end
 
 return BagItems

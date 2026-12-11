@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 export type ButtonPalette = {
 	top: Color3,
@@ -860,6 +861,7 @@ function SuperheroTheme.arcadeButton(options: {
 
 	root.MouseEnter:Connect(function()
 		face.ImageColor3 = hoverTint
+		SoundPlayer.play("ui_hover")
 	end)
 	root.MouseLeave:Connect(function()
 		face.ImageColor3 = restTint
@@ -1016,6 +1018,7 @@ function SuperheroTheme.sidebarTile(options: {
 	root.MouseEnter:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.06 }):Play()
 		applyTint(true)
+		SoundPlayer.play("ui_hover")
 	end)
 	root.MouseLeave:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = 1 }):Play()

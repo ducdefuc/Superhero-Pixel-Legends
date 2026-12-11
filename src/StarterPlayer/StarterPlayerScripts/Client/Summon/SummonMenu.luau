@@ -21,6 +21,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SummonReveal = require(script.Parent.SummonReveal)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type SummonResult = SummonTypes.SummonResult
@@ -1155,6 +1156,7 @@ local function open(menu: SummonMenu)
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
 	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 local function close(menu: SummonMenu)
@@ -1162,6 +1164,7 @@ local function close(menu: SummonMenu)
 		return
 	end
 	menu.modal.shade.Visible = false
+	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
 end
 
@@ -1275,6 +1278,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 
 	for name, tab in tabs do
 		tab.root.Activated:Connect(function()
+			SoundPlayer.play("ui_tab")
 			setTab(menu, name)
 		end)
 	end
@@ -1283,9 +1287,14 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		local count = if index == 1 then 1 else 10
 		summon.root.Activated:Connect(function()
 			local view = menu.view
-			if view == nil or menu.busy or view.gems < summon.cost then
+			if view == nil or menu.busy then
 				return
 			end
+			if view.gems < summon.cost then
+				SoundPlayer.play("ui_error")
+				return
+			end
+			SoundPlayer.play("summon_open")
 			menu.busy = true
 			refresh(menu)
 			callbacks.onSummon(count)
@@ -1294,6 +1303,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 
 	skipToggle.root.Activated:Connect(function()
 		menu.skipReveal = not menu.skipReveal
+		SoundPlayer.play(if menu.skipReveal then "ui_toggle_on" else "ui_toggle_off")
 		refresh(menu)
 	end)
 
@@ -1301,6 +1311,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		if menu.busy then
 			return
 		end
+		SoundPlayer.play("summon_open")
 		menu.busy = true
 		menu.recruiting = true
 		welcome.Visible = false
@@ -1355,6 +1366,7 @@ end
 
 -- The server turned the summon down (not enough gems, say): the buttons work again.
 function SummonMenu.refused(menu: SummonMenu)
+	SoundPlayer.play("ui_error")
 	menu.busy = false
 	if menu.recruiting then
 		menu.recruiting = false

@@ -8,6 +8,13 @@ local BattleLayout = require(script.Parent.BattleLayout)
 -- The canvas is 16:9: a width w is as long as a height w * ASPECT.
 local ASPECT = 16 / 9
 local CENTER = Vector2.new(0.5, 0.5)
+-- A normal attack's hit (Effects.strike): it swings in from STRIKE_SWING degrees to STRIKE_SETTLE
+-- past level as it grows to STRIKE_GROW times its size, drifting STRIKE_DRIFT canvas widths on in
+-- the hit's direction.
+local STRIKE_SWING = 35
+local STRIKE_SETTLE = 8
+local STRIKE_GROW = 1.1
+local STRIKE_DRIFT = 0.012
 local NUMBER_TIME = 0.65
 local NUMBER_RISE = 0.07
 -- Ultimate damage numbers stay longer and start out this many times bigger.
@@ -176,6 +183,33 @@ function Effects.impact(layer: Frame, image: string, size: UDim2, position: UDim
 	scale.Scale = 0.6
 	scale.Parent = burst
 	TweenService:Create(scale, TweenInfo.new(duration * 0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local fadeInfo =
+		TweenInfo.new(duration * 0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.5)
+	TweenService:Create(burst, fadeInfo, { ImageTransparency = 1 }):Play()
+	task.delay(duration, function()
+		burst:Destroy()
+	end)
+end
+
+-- A normal attack's hit effect on the target at `position` (its middle): it swings into place as it
+-- grows, like a slash sweeping through, drifts on in the hit's direction and fades. `direction` is 1
+-- for a hit going right, -1 for one going left.
+function Effects.strike(layer: Frame, image: string, size: UDim2, position: UDim2, direction: number, duration: number)
+	local burst = effectImage("Strike", image, size)
+	burst.AnchorPoint = CENTER
+	burst.Position = position
+	burst.Rotation = -STRIKE_SWING * direction
+	burst.Parent = layer
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.5
+	scale.Parent = burst
+	local grow = TweenInfo.new(duration * 0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	TweenService:Create(scale, grow, { Scale = STRIKE_GROW }):Play()
+	local swing = TweenInfo.new(duration * 0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	TweenService:Create(burst, swing, { Rotation = STRIKE_SETTLE * direction }):Play()
+	local drift = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(burst, drift, { Position = position + UDim2.fromScale(STRIKE_DRIFT * direction, 0) }):Play()
 	local fadeInfo =
 		TweenInfo.new(duration * 0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.5)
 	TweenService:Create(burst, fadeInfo, { ImageTransparency = 1 }):Play()

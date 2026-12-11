@@ -61,6 +61,18 @@ export type SaveData = {
 	nextGearId: number,
 	-- The latest gear gains and sales, oldest first (GearConfig.LOG_LENGTH).
 	gearLog: { GearTypes.GearLogEntry },
+	-- Ore: story wins give it, and a gear REFORGE spends it (GearConfig.REFORGE_ORE).
+	ore: number,
+	-- Crafting materials by GearMaterials id: each story chapter's wins give its own, and CRAFT
+	-- spends it on that chapter's gear (GearConfig.CRAFT_MATERIALS).
+	materials: { [string]: number },
+	-- AUTO SELL's ticked boxes ("Rare/D", GearUpgrade.autoSellKey): a story drop in one is sold
+	-- the moment it drops.
+	gearAutoSell: { string },
+	-- A reforge waiting for the player to keep the old roll or take the new one: the piece's id (0
+	-- for none) and the new roll's quality.
+	reforgeId: number,
+	reforgeQuality: number,
 	-- Each hero's emblem (an EmblemDefinitions id), by hero id; heroes without one aren't listed.
 	emblems: { [string]: string },
 	-- Emblem tokens: one buys one roll (EmblemConfig).
@@ -119,6 +131,12 @@ export type PlayerView = {
 	equippedPet: number,
 	-- Owned gear; each piece says which hero wears it ("" in the bag).
 	gear: { GearTypes.GearSave },
+	-- Ore, crafting materials and AUTO SELL's ticked boxes, as in the save, and the reforge waiting
+	-- for a choice (nil for none): the piece's id and the new roll's quality.
+	ore: number,
+	materials: { [string]: number },
+	gearAutoSell: { string },
+	reforge: { id: number, quality: number }?,
 	-- Each hero's emblem by hero id, the tokens, AUTO SKIP's rarities and the rolls since the last
 	-- Divine.
 	emblems: { [string]: string },
@@ -160,11 +178,19 @@ export type StoryResult = {
 	mediumScrolls: number,
 	eggs: number,
 	emblemTokens: number,
+	-- Ore, and the chapter's crafting material (its GearMaterials id, "" for none) and how much.
+	ore: number,
+	material: string,
+	materials: number,
 	gear: { StoryDrop },
 	-- Gear that dropped while the bag was full (GearConfig.BAG), and so was sold on the spot: how
 	-- many pieces, and the gems they made (not in `gems`).
 	gearSold: number,
 	gearSoldGems: number,
+	-- Gear AUTO SELL sold the moment it dropped (its rarity and grade were ticked): how many pieces,
+	-- and the gems they made (not in `gems`).
+	gearAutoSold: number,
+	gearAutoSoldGems: number,
 	levelsGained: number,
 }
 

@@ -13,6 +13,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type Sheet = HeroStats.Sheet
 type StatLine = HeroStats.StatLine
@@ -290,6 +291,7 @@ function StatsPanel.create(parent: GuiObject): StatsPanel
 	}
 
 	helpButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_tab")
 		setHelp(panel, not panel.showingHelp)
 	end)
 	modal.closeButton.root.Activated:Connect(function()
@@ -344,9 +346,13 @@ function StatsPanel.open(panel: StatsPanel)
 	panel.modal.shade.Visible = true
 	panel.modal.panelScale.Scale = 0.92
 	TweenService:Create(panel.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function StatsPanel.close(panel: StatsPanel)
+	if panel.modal.shade.Visible then
+		SoundPlayer.play("ui_modal_close")
+	end
 	panel.modal.shade.Visible = false
 end
 

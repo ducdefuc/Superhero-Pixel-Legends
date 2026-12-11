@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
@@ -25,6 +26,7 @@ local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type StoryResult = PlayerDataTypes.StoryResult
@@ -77,8 +79,11 @@ type Details = {
 	firstClear: TextLabel,
 	-- The drop chances: the stage's boss or elite, then its goons (one line each).
 	dropLines: { TextLabel },
+	-- The chapter's gear, then what every win pays toward HEROES > UPGRADE > GEAR: its material and
+	-- ore, with their counts (shown only on those two).
 	gearFrames: { Frame },
 	gearIcons: { ImageLabel },
+	gearCounts: { TextLabel },
 	rules: { TextLabel },
 	best: { ImageLabel },
 	fight: SuperheroTheme.ArcadeButton,
@@ -155,11 +160,14 @@ local RARITY_LETTERS = { Mythic = "M", Legendary = "L", Epic = "E", Rare = "R" }
 -- How many enemy and gear pictures the stage details have room for: every piece a chapter can drop
 -- (nine, with room for ten), in rows of GEAR_ROW.
 local ENEMY_SLOTS = 5
-local GEAR_SLOTS = 10
-local GEAR_ROW = 5
+-- A chapter's 9 pieces, its material and ore.
+local GEAR_SLOTS = 12
+local GEAR_ROW = 6
 -- The result panel's row of dropped gear shows at most this many pieces, the rarest first, and
 -- "+N MORE" for the rest.
 local RESULT_GEAR = 8
+-- The gap between the result's chips in a row, as a share of the row.
+local REWARD_GAP = 0.012
 local RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
 -- Dots along the path between two stages on the map.
 local PATH_DOTS = 7
@@ -532,18 +540,29 @@ local function buildDetails(content: Frame, onFight: () -> ()): Details
 		line.RichText = true
 		table.insert(dropLines, line)
 	end
-	local gearFrames, gearIcons = {}, {}
+	local gearFrames, gearIcons, gearCounts = {}, {}, {}
 	for index = 1, GEAR_SLOTS do
 		local column, row = (index - 1) % GEAR_ROW, (index - 1) // GEAR_ROW
 		local holder, icon = slotFrame(
 			`Gear{index}`,
-			UDim2.fromScale(0.45 + column * 0.054, 0.56 + row * 0.205),
-			UDim2.fromScale(0.048, 0.185),
+			UDim2.fromScale(0.45 + column * 0.0485, 0.56 + row * 0.205),
+			UDim2.fromScale(0.044, 0.185),
 			box
 		)
 		icon.ResampleMode = Enum.ResamplerMode.Default
+		local count = SuperheroTheme.text(
+			"Count",
+			"",
+			COLORS.OffWhite,
+			UDim2.fromScale(0, 0.62),
+			UDim2.fromScale(1, 0.38),
+			holder,
+			{ strokeThickness = 1.5, zIndex = 9 }
+		)
+		count.Visible = false
 		table.insert(gearFrames, holder)
 		table.insert(gearIcons, icon)
+		table.insert(gearCounts, count)
 	end
 
 	-- Right: the stars and FIGHT.
@@ -597,6 +616,7 @@ local function buildDetails(content: Frame, onFight: () -> ()): Details
 		dropLines = dropLines,
 		gearFrames = gearFrames,
 		gearIcons = gearIcons,
+		gearCounts = gearCounts,
 		rules = rules,
 		best = best,
 		fight = fight,
@@ -733,7 +753,7 @@ local function buildResult(menuLayer: Frame): Result
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		list.VerticalAlignment = Enum.VerticalAlignment.Center
 		list.SortOrder = Enum.SortOrder.LayoutOrder
-		list.Padding = UDim.new(0.012, 0)
+		list.Padding = UDim.new(REWARD_GAP, 0)
 		list.Parent = strip
 		return strip
 	end
@@ -1054,13 +1074,14 @@ local function refreshDetails(menu: StoryMenu)
 		end
 	end
 
-	local pay = StoryRules.winPay(stage, difficulty)
+	local cleared = StoryRules.cleared(progress, difficulty, key)
+	local pay = StoryRules.winPay(key, difficulty, not cleared)
 	details.gems.Text = `+{pay.gems}`
 	details.xp.Text = `+{pay.xp} XP`
-	details.scrolls.Text = if pay.mediumScrolls > 0
+	local scrollWords = if pay.mediumScrolls > 0
 		then `+{pay.smallScrolls} SMALL  +{pay.mediumScrolls} MEDIUM SCROLLS`
 		else `+{pay.smallScrolls} SMALL SCROLLS`
-	local cleared = StoryRules.cleared(progress, difficulty, key)
+	details.scrolls.Text = scrollWords
 	details.firstClear.Text = if cleared
 		then "FIRST CLEAR BONUS TAKEN"
 		else `FIRST CLEAR: +{StoryRules.firstClearGems(stage, difficulty)} GEMS`
@@ -1084,15 +1105,40 @@ local function refreshDetails(menu: StoryMenu)
 	for index = #gear, 1, -1 do
 		table.insert(shown, gear[index])
 	end
+	-- After the gear: the chapter's crafting material and ore a win pays, for HEROES > UPGRADE > GEAR.
+	local material = GearMaterials.forChapter(menu.act, chapter.number)
+	local paid = {}
+	if material and pay.materials > 0 then
+		table.insert(
+			paid,
+			{ image = UiIcons.Materials[material.id] or "", count = pay.materials, color = COLORS.GoldLight }
+		)
+	end
+	if pay.ore > 0 then
+		table.insert(paid, { image = UiIcons.Ore, count = pay.ore, color = COLORS.OffWhite })
+	end
 	for index, holder in details.gearFrames do
 		local gearId = shown[index]
-		holder.Visible = gearId ~= nil
+		local reward = paid[index - #shown]
+		local icon, count = details.gearIcons[index], details.gearCounts[index]
+		holder.Visible = gearId ~= nil or reward ~= nil
+		count.Visible = reward ~= nil
+		local stroke = holder:FindFirstChildOfClass("UIStroke")
 		if gearId then
-			MenuKit.showGear(details.gearIcons[index], gearId)
-			local stroke = holder:FindFirstChildOfClass("UIStroke")
+			MenuKit.showGear(icon, gearId)
 			if stroke then
 				stroke.Color = COLORS.Rarity[GearDefinitions[gearId].rarity] or COLORS.Steel
 				stroke.Thickness = 2
+			end
+		elseif reward then
+			icon.Image = reward.image
+			icon.ImageRectOffset = Vector2.zero
+			icon.ImageRectSize = Vector2.zero
+			icon.ResampleMode = Enum.ResamplerMode.Pixelated
+			count.Text = `+{reward.count}`
+			if stroke then
+				stroke.Color = reward.color
+				stroke.Thickness = 2.5
 			end
 		end
 	end
@@ -1119,6 +1165,9 @@ local function refresh(menu: StoryMenu)
 	refreshDifficulty(menu)
 	refreshChapters(menu)
 	refreshMap(menu, function(key: string)
+		if menu.selected ~= key then
+			SoundPlayer.play("ui_click")
+		end
 		menu.selected = key
 		refresh(menu)
 	end)
@@ -1174,6 +1223,9 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 			zIndex = 7,
 		})
 		button.root.Activated:Connect(function()
+			if menu.difficulty ~= difficulty then
+				SoundPlayer.play("ui_tab")
+			end
 			menu.difficulty = difficulty
 			menu.selected = defaultStage(menu, chapterOf(menu, menu.chapter))
 			refresh(menu)
@@ -1193,6 +1245,9 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		table.insert(
 			chapterCards,
 			buildChapterCard(index, column, function()
+				if menu.chapter ~= index then
+					SoundPlayer.play("ui_filter")
+				end
 				menu.chapter = index
 				menu.selected = defaultStage(menu, chapterOf(menu, index))
 				refresh(menu)
@@ -1204,9 +1259,11 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 	local details = buildDetails(content, function()
 		local reason = lockedReason(menu)
 		if reason then
+			SoundPlayer.play("ui_error")
 			showToast(menu, reason, COLORS.CrimsonLight)
 			return
 		end
+		SoundPlayer.play("ui_click")
 		modal.shade.Visible = false
 		callbacks.onFight(menu.selected, menu.difficulty)
 	end)
@@ -1249,11 +1306,13 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 	modal.shade.Activated:Connect(closeMenu)
 
 	result.infinite.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
 		StoryMenu.hideResult(menu)
 		callbacks.onInfinite()
 	end)
 	result.map.root.Activated:Connect(function()
 		local shown = result.shown
+		SoundPlayer.play("ui_click")
 		StoryMenu.hideResult(menu)
 		if shown then
 			StoryMenu.open(menu, shown.key, StoryRules.readDifficulty(shown.difficulty))
@@ -1262,6 +1321,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 	result.replay.root.Activated:Connect(function()
 		local shown = result.shown
 		local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
+		SoundPlayer.play("ui_click")
 		StoryMenu.hideResult(menu)
 		if shown and difficulty then
 			callbacks.onFight(shown.key, difficulty)
@@ -1271,6 +1331,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		local shown = result.shown
 		local nextKey = result.nextKey
 		local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
+		SoundPlayer.play("ui_click")
 		StoryMenu.hideResult(menu)
 		if nextKey and difficulty then
 			callbacks.onFight(nextKey, difficulty)
@@ -1303,6 +1364,7 @@ function StoryMenu.open(menu: StoryMenu, key: string?, difficulty: Difficulty?)
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
 	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function StoryMenu.close(menu: StoryMenu)
@@ -1310,6 +1372,7 @@ function StoryMenu.close(menu: StoryMenu)
 		return
 	end
 	menu.modal.shade.Visible = false
+	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
 end
 
@@ -1329,6 +1392,7 @@ function StoryMenu.refused(menu: StoryMenu, reason: string)
 	if not menu.modal.shade.Visible then
 		StoryMenu.open(menu, menu.selected, menu.difficulty)
 	end
+	SoundPlayer.play("ui_error")
 	showToast(menu, reason, COLORS.CrimsonLight)
 end
 
@@ -1462,6 +1526,13 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		if shown.emblemTokens > 0 then
 			add(UiIcons.Emblem, `+{shown.emblemTokens}`, COLORS.PurpleLight, 0.12)
 		end
+		if shown.ore > 0 then
+			add(UiIcons.Ore, `+{shown.ore}`, COLORS.OffWhite, 0.12)
+		end
+		local material = GearMaterials.byId[shown.material]
+		if material and shown.materials > 0 then
+			add(UiIcons.Materials[material.id], `+{shown.materials}`, material.color, 0.12)
+		end
 		if shown.firstClear then
 			table.insert(notes, `FIRST CLEAR: +{shown.firstClearGems} GEMS`)
 		end
@@ -1492,6 +1563,26 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		local pieces = if shown.gearSold == 1 then "1 PIECE" else `{shown.gearSold} PIECES`
 		table.insert(notes, `BAG FULL: {pieces} SOLD FOR +{shown.gearSoldGems} GEMS`)
 	end
+	local autoSold = shown.gearAutoSold or 0
+	if autoSold > 0 then
+		local pieces = if autoSold == 1 then "1 PIECE" else `{autoSold} PIECES`
+		table.insert(notes, `AUTO SOLD: {pieces} FOR +{shown.gearAutoSoldGems or 0} GEMS`)
+	end
+	-- The chips share the row: if a big win's don't fit, they all get narrower.
+	local chips: { Frame } = {}
+	local wanted = 0
+	for _, child in result.rewards:GetChildren() do
+		if child:IsA("Frame") then
+			table.insert(chips, child)
+			wanted += child.Size.X.Scale
+		end
+	end
+	local room = 1 - REWARD_GAP * math.max(#chips - 1, 0)
+	if wanted > room then
+		for _, chip in chips do
+			chip.Size = UDim2.fromScale(chip.Size.X.Scale * room / wanted, 1)
+		end
+	end
 	result.note.Text = table.concat(notes, "  •  ")
 	result.note.TextColor3 = COLORS.GoldLight
 
@@ -1513,11 +1604,13 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	result.shade.Visible = true
 	result.scale.Scale = 0.9
 	TweenService:Create(result.scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 	for index = 1, shown.stars do
 		task.delay(0.25 + index * 0.25, function()
 			if result.version ~= version or not result.shade.Visible then
 				return
 			end
+			SoundPlayer.playStar(index, true)
 			local star = result.stars[index]
 			lightStars({ star }, 1)
 			local grow = Instance.new("UIScale")

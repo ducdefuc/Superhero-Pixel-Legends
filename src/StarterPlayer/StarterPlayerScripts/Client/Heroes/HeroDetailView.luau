@@ -33,6 +33,7 @@ local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local GearPicker = require(script.Parent.GearPicker)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local StatsPanel = require(script.Parent.StatsPanel)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -305,6 +306,7 @@ end
 -- Plays a punchy comic Ult Cut-in slam & flash on the tilted banner behind the hero
 -- whenever opening Hero Detail or switching between BASE FORM and ASCENDED.
 local function playBannerSlam(detail: HeroDetailView)
+	SoundPlayer.play("prog_banner_slam")
 	detail.slashSlab.Size = UDim2.fromScale(0.06, 1.5)
 	TweenService:Create(
 		detail.slashSlab,
@@ -1469,6 +1471,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 			local heroId = detail.heroId
 			local view = detail.view
 			if heroId == nil or view == nil or view.heroes[heroId] == nil then
+				SoundPlayer.play("ui_error")
 				showToast(
 					detail,
 					if slot == nil then "RECRUIT THIS HERO TO ROLL EMBLEMS!" else "RECRUIT THIS HERO TO EQUIP GEAR!"
@@ -1639,6 +1642,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		refresh(detail)
 	end)
 	backButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_modal_close")
 		stopBannerAnim(detail)
 		GearPicker.close(gearPicker, true)
 		StatsPanel.close(statsPanel)
@@ -1647,6 +1651,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	end)
 	baseTab.root.Activated:Connect(function()
 		if detail.form ~= "Base" then
+			SoundPlayer.play("ui_tab")
 			detail.form = "Base"
 			refresh(detail)
 			playBannerSlam(detail)
@@ -1654,6 +1659,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	end)
 	ascendTab.root.Activated:Connect(function()
 		if detail.form ~= "Ascended" then
+			SoundPlayer.play("ui_tab")
 			detail.form = "Ascended"
 			refresh(detail)
 			playBannerSlam(detail)
@@ -1679,6 +1685,8 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	levelUpButton.root.Activated:Connect(function()
 		if detail.heroId and detail.canLevelUp then
 			callbacks.onLevelUp(detail.heroId)
+		else
+			SoundPlayer.play("ui_error")
 		end
 	end)
 	ascendButton.root.Activated:Connect(function()
@@ -1688,6 +1696,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		if switched then
 			playBannerSlam(detail)
 		end
+		SoundPlayer.play("ui_error")
 		showToast(detail, "HERO ASCENSION (NEW FORM) COMING SOON!")
 	end)
 

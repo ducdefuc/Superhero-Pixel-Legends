@@ -15,6 +15,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type WaveRewards = PlayerDataTypes.WaveRewards
@@ -306,6 +307,10 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 		return
 	end
 	if rewards.gems > 0 then
+		SoundPlayer.play("prog_gems_clink")
+		if rewards.milestoneGems and rewards.milestoneGems > 0 then
+			SoundPlayer.play("battle_drop_special")
+		end
 		popUp(
 			hud,
 			`+{SuperheroTheme.withCommas(rewards.gems)}`,
@@ -316,6 +321,7 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 		)
 	end
 	if rewards.levelsGained > 0 then
+		SoundPlayer.play("prog_level_up")
 		popUp(
 			hud,
 			"LEVEL UP!",
@@ -326,6 +332,7 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 		)
 	end
 	if rewards.bondLevelsGained and rewards.bondLevelsGained > 0 then
+		SoundPlayer.play("prog_bond_level_up")
 		popUp(
 			hud,
 			"BOND LEVEL UP!",

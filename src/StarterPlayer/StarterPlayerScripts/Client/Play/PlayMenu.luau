@@ -14,6 +14,7 @@ local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitio
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
@@ -370,11 +371,13 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			return
 		end
 		modal.shade.Visible = false
+		SoundPlayer.play("ui_modal_close")
 		callbacks.onClose()
 	end
 
 	local function returnToBattle()
 		modal.shade.Visible = false
+		SoundPlayer.play("ui_click")
 		callbacks.onReturnToBattle()
 	end
 
@@ -382,6 +385,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 
 	local storyStageLabel, storyMetaLabel = buildStoryBanner(modal.content, function()
 		modal.shade.Visible = false
+		SoundPlayer.play("ui_click")
 		callbacks.onStory()
 	end)
 
@@ -474,11 +478,13 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				if menu.stage then
 					-- Leaves the story stage for the Infinite run.
 					modal.shade.Visible = false
+					SoundPlayer.play("ui_click")
 					callbacks.onInfinite()
 				else
 					returnToBattle()
 				end
 			elseif spec.toastMessage then
+				SoundPlayer.play("ui_error")
 				showToast(menu, spec.toastMessage)
 			end
 		end)
@@ -522,6 +528,7 @@ function PlayMenu.open(menu: PlayMenu)
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
 	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function PlayMenu.close(menu: PlayMenu)
@@ -529,6 +536,7 @@ function PlayMenu.close(menu: PlayMenu)
 		return
 	end
 	menu.modal.shade.Visible = false
+	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
 end
 

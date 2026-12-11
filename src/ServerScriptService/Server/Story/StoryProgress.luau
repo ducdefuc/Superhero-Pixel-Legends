@@ -1,8 +1,9 @@
 --!strict
 -- What a finished story stage does to a save, worked out on plain data (no Roblox instances) so it
 -- can be tested on its own: the stars, what the win pays (StoryRules.winPay and the first-clear
--- bonus), eggs for the first 3 stars and the first boss win, and emblem tokens from its enemies
--- (the same chance as in Infinite). A loss gives nothing and changes nothing.
+-- bonus: gems, XP, scrolls, ore and the chapter's crafting material), eggs for the first 3 stars and
+-- the first boss win, and emblem tokens from its enemies (the same chance as in Infinite). A loss
+-- gives nothing and changes nothing.
 -- Gear doesn't wait for the end: each enemy that falls may drop a piece of the chapter's gear
 -- (rollDrop, StoryConfig), which goes straight to the bag, or is sold if the bag is full
 -- (PlayerDataService.storyDrop). The result lists what dropped, won or lost.
@@ -11,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
@@ -109,9 +111,14 @@ function StoryProgress.finish(
 		mediumScrolls = 0,
 		eggs = 0,
 		emblemTokens = 0,
+		ore = 0,
+		material = "",
+		materials = 0,
 		gear = table.clone(drops),
 		gearSold = sold,
 		gearSoldGems = soldGems,
+		gearAutoSold = 0,
+		gearAutoSoldGems = 0,
 		levelsGained = 0,
 	}
 	if not won then
@@ -125,12 +132,18 @@ function StoryProgress.finish(
 	result.firstClear = previous == 0
 	stars[key] = result.best
 
-	local pay = StoryRules.winPay(stage, difficulty)
+	local pay = StoryRules.winPay(key, difficulty, result.firstClear)
 	result.firstClearGems = if result.firstClear then StoryRules.firstClearGems(stage, difficulty) else 0
 	result.gems = pay.gems + result.firstClearGems
 	result.xp = pay.xp
 	result.smallScrolls = pay.smallScrolls
 	result.mediumScrolls = pay.mediumScrolls
+	result.ore = pay.ore
+	local material = GearMaterials.forChapter(act.number, chapter.number)
+	if material and pay.materials > 0 then
+		result.material = material.id
+		result.materials = pay.materials
+	end
 	if earned == 3 and previous < 3 then
 		result.eggs += StoryConfig.THREE_STAR_EGGS
 	end
@@ -149,6 +162,10 @@ function StoryProgress.finish(
 	data.emblemTokens += result.emblemTokens
 	data.scrolls.small += result.smallScrolls
 	data.scrolls.medium += result.mediumScrolls
+	data.ore += result.ore
+	if result.material ~= "" then
+		data.materials[result.material] = (data.materials[result.material] or 0) + result.materials
+	end
 	result.levelsGained = Progress.addXp(data, result.xp)
 	return result
 end

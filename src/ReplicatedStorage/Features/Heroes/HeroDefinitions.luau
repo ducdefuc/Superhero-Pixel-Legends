@@ -215,6 +215,9 @@ export type HeroDefinition = {
 	origin: Origins.Origin,
 	stats: BattleTypes.FighterStats,
 	attackEffect: AttackEffect,
+	-- A speedster leaves a trail of afterimages when it dashes. The owner says which heroes are
+	-- speedsters (Speedy Silver, 2026-12-11).
+	speedster: boolean?,
 	-- Fired from the hero's card when its energy is full.
 	ultimate: Ultimate,
 	-- The ultimate cut-in's color; for a hero without art yet also the block's and its projectile's.
@@ -777,6 +780,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
+		speedster = true,
 		ultimate = {
 			name = "Mach Blitz",
 			kind = "MachBlitz",

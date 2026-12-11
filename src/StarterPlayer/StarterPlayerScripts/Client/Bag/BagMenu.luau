@@ -10,7 +10,11 @@
 --   - USE on an egg hatches one (the PETS hatch reveal);
 --   - USE on a scroll or an emblem token, and EQUIP on gear, open CHOOSE HERO (HeroChooser): a
 --     scroll's XP goes to the hero picked there, an emblem token opens EMBLEMS on it, and gear goes
---     on to the compare screen (GearCompare), whose EQUIP puts it on.
+--     on to the compare screen (GearCompare), whose EQUIP puts it on;
+--   - OPEN on ore or a chapter's crafting material opens Heroes > UPGRADE > GEAR on REFORGE, or on
+--     CRAFT with that chapter's pieces (owner, 2026-12-11).
+-- - The GEAR tab's AUTO SELL opens the AUTO SELL screen: the rarity-by-grade grid (AutoSellGrid) of
+--   story drops sold the moment they drop (owner, 2026-12-11: "auto sell should ... be in bag").
 -- Back arrows go one screen back; X closes the BAG. Items without art yet show a letter on their
 -- rarity's color.
 
@@ -26,6 +30,8 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local AutoSellGrid = require(script.Parent.Parent.Gear.AutoSellGrid)
 local BagArt = require(script.Parent.BagArt)
 local GearCompare = require(script.Parent.GearCompare)
 local HeroChooser = require(script.Parent.HeroChooser)
@@ -35,8 +41,8 @@ type Tab = BagItems.Tab
 type TabName = "All" | Tab
 type Entry = BagArt.Entry
 type Picture = BagArt.Picture
--- The BAG's screens: the BAG itself, CHOOSE HERO and the gear compare. One shows at a time.
-type Screen = "Bag" | "Choose" | "Compare"
+-- The BAG's screens: the BAG itself, CHOOSE HERO, the gear compare and AUTO SELL. One shows at a time.
+type Screen = "Bag" | "Choose" | "Compare" | "AutoSell"
 
 local COLORS = SuperheroTheme.COLORS
 local GRADE_COLORS = MenuKit.GRADE_COLORS
@@ -98,6 +104,11 @@ export type Callbacks = {
 	onEquip: (pieceId: number, heroId: string) -> (),
 	-- USE on an emblem token, then a hero: open EMBLEMS on it (the BAG hides; resume shows it again).
 	onEmblems: (heroId: string) -> (),
+	-- OPEN on ore or a crafting material: open GEAR on `tab` (and `act`'s `chapter`'s pieces) (the BAG
+	-- hides; resume shows it again).
+	onGear: (tab: "Reforge" | "Craft", act: number?, chapter: number?) -> (),
+	-- AUTO SELL's ticked boxes changed: every ticked box. autoSellAnswered passes the answer back.
+	onAutoSell: (keys: { string }) -> (),
 }
 
 type Tile = {
@@ -108,6 +119,9 @@ type Tile = {
 	wornBy: TextLabel,
 	rarity: string,
 	rarityColor: Color3,
+	-- A piece's grade badge and letter (a reforge can change them).
+	gradeBadge: Frame?,
+	gradeLetter: TextLabel?,
 }
 
 type Details = {
@@ -142,6 +156,13 @@ export type BagMenu = {
 	details: Details,
 	chooser: HeroChooser.HeroChooser,
 	compare: GearCompare.GearCompare,
+	-- AUTO SELL: the GEAR tab's button, its screen and grid, and the changes sent and not answered
+	-- yet (the grid waits for them all, so quick taps don't flicker back).
+	sortLabel: TextLabel,
+	autoSellButton: SuperheroTheme.ArcadeButton,
+	autoSellModal: SuperheroTheme.Modal,
+	autoSell: AutoSellGrid.AutoSellGrid,
+	autoSellPending: number,
 	view: PlayerView?,
 	-- The chosen tile's key.
 	selected: string?,
@@ -204,6 +225,12 @@ local function entries(view: PlayerView): { Entry }
 		end
 		if grade(a) ~= grade(b) then
 			return grade(a) > grade(b)
+		end
+		-- Crafting materials in story order.
+		local aChapter = if a.item then a.item.chapter else nil
+		local bChapter = if b.item then b.item.chapter else nil
+		if aChapter and bChapter and aChapter ~= bChapter then
+			return aChapter < bChapter
 		end
 		if a.name ~= b.name then
 			return a.name < b.name
@@ -283,9 +310,12 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 
 	-- Top left: a piece's grade.
 	local piece = entry.piece
+	local tileGrade: Frame? = nil
+	local tileLetter: TextLabel? = nil
 	if piece then
 		local grade = GearStats.grade(piece.quality)
 		local gradeBadge = Instance.new("Frame")
+		tileGrade = gradeBadge
 		gradeBadge.Name = "Grade"
 		gradeBadge.Position = UDim2.fromScale(0.04, 0.03)
 		gradeBadge.Size = UDim2.fromScale(0.26, 0.19)
@@ -295,7 +325,7 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 		gradeBadge.Parent = plate
 		SuperheroTheme.corner(gradeBadge, 2)
 		SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.4)
-		SuperheroTheme.text(
+		tileLetter = SuperheroTheme.text(
 			"Letter",
 			grade,
 			COLORS.White,
@@ -343,12 +373,25 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 		wornBy = wornBy,
 		rarity = entry.rarity,
 		rarityColor = rarityColor,
+		gradeBadge = tileGrade,
+		gradeLetter = tileLetter,
 	}
 end
 
 local function styleTile(tile: Tile, entry: Entry, selected: boolean)
 	local piece = entry.piece
-	tile.count.Text = if piece then "" else `x{MenuKit.withCommas(entry.count)}`
+	-- A piece shows its power-up level (+0 shows nothing); a stack, how many.
+	tile.count.Text = if piece
+		then (if piece.level > 0 then `+{piece.level}` else "")
+		else `x{MenuKit.withCommas(entry.count)}`
+	tile.count.TextColor3 = if piece then COLORS.GoldLight else COLORS.White
+	local gradeBadge = tile.gradeBadge
+	local gradeLetter = tile.gradeLetter
+	if piece and gradeBadge and gradeLetter then
+		local grade = GearStats.grade(piece.quality)
+		gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
+		gradeLetter.Text = grade
+	end
 	tile.wornBy.Text = if piece and piece.hero ~= "" then `ON {BagArt.heroName(piece.hero)}` else ""
 	if selected then
 		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
@@ -594,7 +637,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 	local rarityWord = `<font color="#{rarityColor:ToHex()}">{string.upper(entry.rarity)}</font>`
 	BagArt.showEntry(details.picture, entry)
 	details.glow.BackgroundColor3 = rarityColor
-	details.name.Text = string.upper(entry.name)
+	details.name.Text = if entry.piece then GearStats.title(entry.piece) else string.upper(entry.name)
 
 	local piece = entry.piece
 	local item = entry.item
@@ -610,8 +653,9 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 			`GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`,
 		}, "   ")
 		details.aboutTitle.Text = "STATS"
-		details.about.Text = table.concat(GearStats.describe(piece.gearId, piece.quality), "\n")
-		details.found.Text = `Act {definition.act}'s story maps, once story mode is out.`
+		details.about.Text = table.concat(GearStats.describePiece(piece), "\n")
+		details.found.Text =
+			`Story chapter {definition.act}'s enemies. POWER UP, REFORGE and CRAFT it in HEROES > UPGRADE > GEAR.`
 		details.owned.Text = if piece.hero ~= "" then `WORN BY {BagArt.heroName(piece.hero)}` else "IN THE BAG"
 		details.action.setText("EQUIP")
 		details.action.setPalette(ACTION)
@@ -623,7 +667,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.found.Text = item.found
 		details.owned.Text = `YOU HAVE {MenuKit.withCommas(entry.count)}`
 		local waiting = item.use == "Hatch" and menu.hatching
-		details.action.setText(if waiting then "..." else "USE")
+		details.action.setText(if waiting then "..." elseif item.use == "Gear" then "OPEN" else "USE")
 		details.action.setPalette(if waiting then ACTION_OFF else ACTION)
 	end
 end
@@ -644,12 +688,14 @@ local function showScreen(menu: BagMenu, screen: Screen?)
 		Bag = menu.modal,
 		Choose = menu.chooser.modal,
 		Compare = menu.compare.modal,
+		AutoSell = menu.autoSellModal,
 	}
 	for name, modal in modals do
 		local isShown = name == screen
 		if isShown and not modal.shade.Visible then
 			modal.panelScale.Scale = 0.92
 			TweenService:Create(modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			SoundPlayer.play("ui_modal_open")
 		end
 		modal.shade.Visible = isShown
 	end
@@ -660,6 +706,10 @@ local function refresh(menu: BagMenu)
 	for key, btn in menu.tabs do
 		btn.setPalette(if key == menu.tab then TAB_ACTIVE else TAB_IDLE)
 	end
+	-- The GEAR tab has AUTO SELL where the others say how they're sorted.
+	local gearTab = menu.tab == "Gear"
+	menu.autoSellButton.root.Visible = gearTab
+	menu.sortLabel.Visible = not gearTab
 	local view = menu.view
 	if view == nil then
 		return
@@ -676,6 +726,9 @@ local function refresh(menu: BagMenu)
 			local tile = buildTile(entry, menu.list)
 			local key = entry.key
 			tile.button.Activated:Connect(function()
+				if menu.selected ~= key then
+					SoundPlayer.play("ui_click")
+				end
 				menu.selected = key
 				refresh(menu)
 			end)
@@ -793,7 +846,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 	search.ZIndex = 7
 	search.Parent = searchWrap
 
-	SuperheroTheme.text(
+	local sortLabel = SuperheroTheme.text(
 		"Sort",
 		"RAREST FIRST",
 		COLORS.Muted,
@@ -802,6 +855,23 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		left,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 6 }
 	)
+	local autoSellButton = SuperheroTheme.arcadeButton({
+		name = "AutoSell",
+		text = "AUTO SELL",
+		position = UDim2.fromScale(0.44, 0),
+		size = UDim2.fromScale(0.27, 0.075),
+		parent = left,
+		palette = {
+			top = COLORS.CrimsonLight,
+			mid = COLORS.Crimson,
+			deep = COLORS.CrimsonDeep,
+			text = COLORS.White,
+			slice = UiIcons.Slices.Buttons.Crimson,
+		},
+		icon = UiIcons.Gem,
+		zIndex = 6,
+	})
+	autoSellButton.root.Visible = false
 	local countLabel = SuperheroTheme.text(
 		"Count",
 		"",
@@ -901,6 +971,24 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		end,
 	})
 
+	-- AUTO SELL: its own screen, with a back arrow to the BAG.
+	local autoSellModal = SuperheroTheme.modal({
+		name = "BagAutoSell",
+		title = "AUTO SELL",
+		parent = menuLayer,
+		size = UDim2.fromScale(0.8, 0.74),
+		showBack = true,
+	})
+	local autoSell = AutoSellGrid.create(autoSellModal.content, function(keys: { string })
+		menu.autoSellPending += 1
+		callbacks.onAutoSell(keys)
+	end)
+	-- The window's plaque already says AUTO SELL.
+	local gridTitle = autoSell.root:FindFirstChild("Title")
+	if gridTitle and gridTitle:IsA("GuiObject") then
+		gridTitle.Visible = false
+	end
+
 	menu = {
 		callbacks = callbacks,
 		modal = modal,
@@ -915,6 +1003,11 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		details = details,
 		chooser = chooser,
 		compare = compare,
+		sortLabel = sortLabel,
+		autoSellButton = autoSellButton,
+		autoSellModal = autoSellModal,
+		autoSell = autoSell,
+		autoSellPending = 0,
 		view = nil,
 		selected = nil,
 		screen = nil,
@@ -926,6 +1019,9 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 
 	for key, btn in tabs do
 		btn.root.Activated:Connect(function()
+			if menu.tab ~= key then
+				SoundPlayer.play("ui_tab")
+			end
 			menu.tab = key
 			menu.list.CanvasPosition = Vector2.zero
 			refresh(menu)
@@ -952,12 +1048,18 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 				return
 			end
 			if #view.pets >= PetConfig.STORAGE then
+				SoundPlayer.play("ui_error")
 				BagArt.popUp(details.body, "PET STORAGE FULL", COLORS.CrimsonLight, 0.8)
 				return
 			end
+			SoundPlayer.play("ui_click")
 			menu.hatching = true
 			refreshDetails(menu, entry)
 			callbacks.onHatch()
+			return
+		end
+		if item and item.use == "Gear" then
+			callbacks.onGear(item.gearTab or "Reforge", item.act, item.chapter)
 			return
 		end
 		local mode: HeroChooser.Mode = if entry.piece
@@ -970,6 +1072,23 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 	end)
 	modal.closeButton.root.Activated:Connect(close)
 	modal.shade.Activated:Connect(close)
+
+	autoSellButton.root.Activated:Connect(function()
+		local view = menu.view
+		if view == nil then
+			return
+		end
+		SoundPlayer.play("ui_click")
+		if menu.autoSellPending == 0 then
+			AutoSellGrid.setData(autoSell, view.gearAutoSell)
+		end
+		showScreen(menu, "AutoSell")
+	end)
+	if autoSellModal.backButton then
+		autoSellModal.backButton.root.Activated:Connect(backToBag)
+	end
+	autoSellModal.closeButton.root.Activated:Connect(close)
+	autoSellModal.shade.Activated:Connect(close)
 
 	return menu
 end
@@ -985,6 +1104,7 @@ function BagMenu.close(menu: BagMenu)
 	if menu.screen == nil then
 		return
 	end
+	SoundPlayer.play("ui_modal_close")
 	showScreen(menu, nil)
 	menu.equipping = false
 	menu.callbacks.onClose()
@@ -1026,6 +1146,18 @@ function BagMenu.setData(menu: BagMenu, view: PlayerView)
 		HeroChooser.setData(menu.chooser, view, entry)
 	elseif menu.screen == "Compare" then
 		GearCompare.setData(menu.compare, view, if entry then entry.piece else nil)
+	elseif menu.screen == "AutoSell" and menu.autoSellPending == 0 then
+		AutoSellGrid.setData(menu.autoSell, view.gearAutoSell)
+	end
+end
+
+-- The server's answer to an AUTO SELL change ("AutoSellSet" or "Refused"): once every change is in,
+-- the grid shows the save's boxes.
+function BagMenu.autoSellAnswered(menu: BagMenu)
+	menu.autoSellPending = math.max(menu.autoSellPending - 1, 0)
+	local view = menu.view
+	if menu.screen == "AutoSell" and menu.autoSellPending == 0 and view then
+		AutoSellGrid.setData(menu.autoSell, view.gearAutoSell)
 	end
 end
 
@@ -1038,6 +1170,7 @@ function BagMenu.petsAnswered(menu: BagMenu, kind: string)
 	if menu.screen == "Bag" then
 		refresh(menu)
 		if kind == "Refused" then
+			SoundPlayer.play("ui_error")
 			BagArt.popUp(menu.details.body, "CAN'T HATCH NOW", COLORS.CrimsonLight, 0.8)
 		end
 	end
@@ -1051,11 +1184,13 @@ function BagMenu.gearAnswered(menu: BagMenu, kind: string)
 	menu.equipping = false
 	if kind == "Equipped" then
 		if menu.screen ~= nil then
+			SoundPlayer.play("prog_equip")
 			showScreen(menu, "Bag")
 			refresh(menu)
 			BagArt.popUp(menu.details.body, "EQUIPPED!", COLORS.EmeraldLight, 0.8)
 		end
 	else
+		SoundPlayer.play("ui_error")
 		GearCompare.refused(menu.compare)
 	end
 end

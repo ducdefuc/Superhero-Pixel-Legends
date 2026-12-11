@@ -34,6 +34,36 @@ local BOSS_BLOCK_SCALE = 1.5
 local ROW_FEET_Y = BattleLayout.ROW_FEET_Y
 -- How far a melee attack pushes the body toward its target, as a share of its width.
 local LUNGE_DISTANCE = 0.35
+-- The server sends a fighter's place once a step (BattleConfig.TICK_RATE). The fighter glides there
+-- over that step, MOVE_BUFFER seconds behind, so a step that comes a little late doesn't stop it.
+local MOVE_BUFFER = 0.04
+-- A fighter more than MOVE_BUFFER behind (several steps came at once, or a hit stopped it) plays its
+-- next steps faster, each in at least this share of a step, until it has caught up.
+local MOVE_CATCH_UP_SHARE = 0.6
+-- A dash (the server covers it in one step) is drawn with a fast start and a soft landing: this
+-- easing's power (4: a quarter of the way through the step it's two thirds of the way there).
+local DASH_EASE_POWER = 4
+-- A dashing speedster (HeroDefinitions) leaves an afterimage every AFTERIMAGE_SPACING of its heights
+-- along its way, so even a blink leaves a trail. They're tinted this much toward its color and fade out over
+-- AFTERIMAGE_TIME (real seconds), the ones further back fainter (down to AFTERIMAGE_TAIL more
+-- see-through, AFTERIMAGE_TAIL_LENGTH heights back). At most AFTERIMAGE_MAX in one frame.
+local AFTERIMAGE_SPACING = 0.4
+local AFTERIMAGE_TIME = 0.22
+local AFTERIMAGE_TRANSPARENCY = 0.4
+local AFTERIMAGE_TAIL = 0.45
+local AFTERIMAGE_TAIL_LENGTH = 4
+local AFTERIMAGE_TINT = 0.5
+local AFTERIMAGE_MAX = 6
+-- The dust a dash kicks up behind the fighter's feet: how wide the puff grows (in fighter
+-- heights), its color, and how long it takes to settle. Real seconds.
+local DUST_WIDTH = 0.9
+local DUST_COLOR = Color3.fromRGB(222, 212, 196)
+local DUST_TIME = 0.4
+-- A dash kicks up dust only when the fighter has stood still at least this long (not when a late
+-- step of a dash under way catches it standing for a moment).
+local DUST_REST = 0.15
+-- How far a hit fighter's picture shakes while the hit stops it, as a share of its width.
+local SHAKE_SHARE = 0.05
 -- Shield Charge's knockback: how far the fighter is thrown back (a share of its width), how long
 -- that takes, how long it stays there, and how long it takes to get back to its place. Real seconds,
 -- about as long as the stun that comes with it.
@@ -41,26 +71,27 @@ local KNOCKBACK_DISTANCE = 0.9
 local KNOCKBACK_TIME = 0.15
 local KNOCKBACK_HOLD = 0.55
 local KNOCKBACK_RETURN_TIME = 0.4
--- HP bar and name sizes, in canvas fractions, so they're the same for every fighter.
-local HP_BAR_WIDTH = 0.065
-local HP_BAR_HEIGHT = 0.012
-local HP_BAR_GAP = 0.008
+-- Overhead combat unit plate (forged Origin medallion + metallic beveled HP bar with live numbers
+-- + hero Special/Energy bar + status badges), in canvas fractions so every fighter shares crisp
+-- proportions regardless of sprite size.
+local BAR_WIDTH = 0.074
+local HP_BAR_HEIGHT = 0.0195
+local ENERGY_BAR_HEIGHT = 0.0085
+local OVERHEAD_GAP = 0.003
 local NAME_WIDTH = 0.16
-local NAME_HEIGHT = 0.024
--- The origin icon left of the HP bar (where origins count): its height, and its gap from the bar,
--- in canvas fractions.
-local ORIGIN_ICON_HEIGHT = 0.03
-local ORIGIN_ICON_GAP = 0.003
--- The status icons' row over the HP bar (over the name, for fighters that show one; over the head
--- for a boss, whose HP is in the top bar): each icon's height, the gap between icons, the gap under
--- the row, and how wide the row is (room for 8), in canvas fractions. A new icon pops in from this
--- size over this long.
-local STATUS_ICON_HEIGHT = 0.026
-local STATUS_ICON_GAP = 0.002
-local STATUS_ROW_GAP = 0.004
-local STATUS_ROW_WIDTH = 0.13
-local STATUS_POP_SCALE = 1.6
+local NAME_HEIGHT = 0.023
+-- Origin medallion socket bolted onto the left end of the combat plate (heroes & origin enemies).
+local ORIGIN_SIZE_HERO = 0.033
+local ORIGIN_SIZE_ENEMY = 0.025
+-- Horizontal offset nudging the combined Origin+Bar unit optically centered over the fighter's head.
+local ORIGIN_CENTER_SHIFT = 0.0075
+-- The status icons' row over the HP bar (over the name for block enemies; over the head for bosses).
+local STATUS_ICON_HEIGHT = 0.030
+local STATUS_ROW_GAP = 0.006
+local STATUS_ROW_WIDTH = 0.18
+local STATUS_POP_SCALE = 1.65
 local STATUS_POP_TIME = 0.18
+local STATUS_FADE_TIME = 0.12
 -- Idle frames per second.
 local IDLE_FPS = 5
 -- Seconds a fighter shows its hit pose after a hit.
@@ -74,8 +105,37 @@ local DOME_TRANSPARENCY = 0.5
 -- Pulse Overdrive's circle, in fighter widths across.
 local BOOST_WIDTH = 1.6
 
-local HERO_HP_COLOR = Color3.fromRGB(80, 220, 100)
-local ENEMY_HP_COLOR = Color3.fromRGB(230, 70, 70)
+local BAR_INK = Color3.fromRGB(10, 13, 22)
+local BAR_TRACK = Color3.fromRGB(10, 14, 28)
+local ENERGY_TRACK = Color3.fromRGB(7, 10, 22)
+local HP_TRAIL_COLOR = Color3.fromRGB(255, 232, 126)
+local HERO_RIM_LIGHT = Color3.fromRGB(172, 198, 240)
+local HERO_RIM_MID = Color3.fromRGB(88, 114, 166)
+local HERO_RIM_DEEP = Color3.fromRGB(42, 58, 96)
+local ENEMY_RIM_LIGHT = Color3.fromRGB(196, 86, 104)
+local ENEMY_RIM_MID = Color3.fromRGB(112, 38, 56)
+local ENEMY_RIM_DEEP = Color3.fromRGB(52, 18, 32)
+local HERO_HP_TOP = Color3.fromRGB(142, 255, 174)
+local HERO_HP_MID = Color3.fromRGB(44, 214, 110)
+local HERO_HP_BOT = Color3.fromRGB(20, 148, 70)
+local HERO_HP_MID_TOP = Color3.fromRGB(255, 236, 128)
+local HERO_HP_MID_MID = Color3.fromRGB(246, 168, 28)
+local HERO_HP_MID_BOT = Color3.fromRGB(184, 96, 12)
+local HERO_HP_LOW_TOP = Color3.fromRGB(255, 136, 144)
+local HERO_HP_LOW_MID = Color3.fromRGB(228, 44, 64)
+local HERO_HP_LOW_BOT = Color3.fromRGB(152, 16, 36)
+local ENEMY_HP_TOP = Color3.fromRGB(255, 132, 138)
+local ENEMY_HP_MID = Color3.fromRGB(224, 42, 62)
+local ENEMY_HP_BOT = Color3.fromRGB(144, 16, 34)
+local ENERGY_TOP = Color3.fromRGB(184, 252, 255)
+local ENERGY_MID = Color3.fromRGB(44, 198, 255)
+local ENERGY_BOT = Color3.fromRGB(18, 108, 212)
+local ENERGY_READY_TOP = Color3.fromRGB(255, 250, 184)
+local ENERGY_READY_MID = Color3.fromRGB(252, 186, 32)
+local ENERGY_READY_BOT = Color3.fromRGB(214, 108, 14)
+local READY_GOLD_LIGHT = Color3.fromRGB(255, 240, 146)
+local READY_GOLD = Color3.fromRGB(250, 198, 52)
+local HEAL_FLASH_COLOR = Color3.fromRGB(140, 255, 176)
 local FACE_COLOR = Color3.fromRGB(255, 236, 205)
 local BLOCK_FLASH_COLOR = Color3.new(1, 1, 1)
 -- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them red, a fallen hero is dimmed
@@ -109,6 +169,10 @@ local ENEMY_FADE_TIME = 0.5
 -- An effect image and how big it shows on the canvas.
 export type EffectArt = { image: string, size: UDim2 }
 
+-- A place a moving fighter passes (FighterView.moveTo): where its feet are (canvas scale), its
+-- ZIndex there, when (os.clock()) it gets there, and whether it dashes on the way.
+type Waypoint = { t: number, x: number, y: number, z: number, dash: boolean }
+
 -- What a stunned fighter shows while it can't act (FighterView.setStunned). On its own, `art` is a
 -- web drawn over the fighter.
 export type StunArt = {
@@ -133,6 +197,8 @@ export type FighterView = {
 	boss: boolean,
 	-- Heroes only: how their attack effect shows (see HeroDefinitions).
 	attackEffect: HeroDefinitions.AttackEffect?,
+	-- A speedster hero: it leaves afterimages when it dashes.
+	speedster: boolean,
 	root: Frame,
 	body: Frame,
 	-- Blocks only.
@@ -147,8 +213,23 @@ export type FighterView = {
 	attackUntil: number,
 	ultimateUntil: number,
 	hitUntil: number,
+	overhead: Frame,
+	barShadow: Frame,
+	readyAura: Frame?,
 	hpBar: Frame,
+	barRimGradient: UIGradient,
+	barStroke: UIStroke,
+	hpTrail: Frame,
 	hpFill: Frame,
+	hpGradient: UIGradient,
+	hpFlash: Frame,
+	hpLabel: TextLabel,
+	energyFill: Frame?,
+	energyGradient: UIGradient?,
+	energyTip: Frame?,
+	energySweep: Frame?,
+	readyBolt: ImageLabel?,
+	energyReady: boolean,
 	nameLabel: TextLabel,
 	alive: boolean,
 	-- Projectiles still flying at this fighter. If it dies meanwhile, it falls when the last one lands.
@@ -161,7 +242,7 @@ export type FighterView = {
 	stunEnd: ((again: boolean) -> ())?,
 	-- Its status effects' icons (by effect), in the row over its HP bar.
 	statusRow: Frame,
-	statusIcons: { [string]: ImageLabel },
+	statusIcons: { [string]: GuiObject },
 	shield: GuiObject?,
 	-- The team boost's art under its feet: Radiant Aegis's glowing circle, or Pulse Overdrive's hex
 	-- tile, with Pulse Overdrive's power meter over its head.
@@ -180,6 +261,17 @@ export type FighterView = {
 	-- takes the fighter over to the opponent's row, and the way back brings it home to its own.
 	towardId: number?,
 	towardRow: number?,
+	-- Where it's going: the places it passes, the first one where it set off from. Empty while it
+	-- stands still.
+	path: { Waypoint },
+	-- Where (canvas scale) a speedster's last afterimage is while it dashes, and when (os.clock()) it
+	-- was last drawn dashing.
+	trailX: number?,
+	trailY: number?,
+	dashedAt: number,
+	-- Until when (os.clock()) its picture shakes from a hit, and whether it's still off center.
+	shakeUntil: number,
+	shaken: boolean,
 }
 
 local FighterView = {}
@@ -267,7 +359,69 @@ local function rowZIndex(row: number): number
 end
 
 local function hpShare(hp: number, maxHp: number): number
-	return math.clamp(hp / maxHp, 0, 1)
+	return math.clamp(hp / math.max(maxHp, 1), 0, 1)
+end
+
+local function energyShare(energy: number): number
+	return math.clamp(energy / BattleConfig.ENERGY_MAX, 0, 1)
+end
+
+local function formatHp(hp: number): string
+	local value = math.max(math.floor(hp + 0.5), 0)
+	if value >= 1000000 then
+		local text = string.format("%.2f", value / 1000000):gsub("%.?0+$", "")
+		return `{text}M`
+	elseif value >= 100000 then
+		local text = string.format("%.1f", value / 1000):gsub("%.?0+$", "")
+		return `{text}K`
+	end
+	local digits = tostring(value)
+	local formatted = digits:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (formatted:gsub("^,", ""))
+end
+
+local function triSequence(top: Color3, mid: Color3, bot: Color3): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, top),
+		ColorSequenceKeypoint.new(0.42, mid),
+		ColorSequenceKeypoint.new(1, bot),
+	})
+end
+
+local function hpGradientColor(side: BattleTypes.Side, share: number): ColorSequence
+	if side == "Hero" then
+		if share <= 0.25 then
+			return triSequence(HERO_HP_LOW_TOP, HERO_HP_LOW_MID, HERO_HP_LOW_BOT)
+		elseif share <= 0.5 then
+			return triSequence(HERO_HP_MID_TOP, HERO_HP_MID_MID, HERO_HP_MID_BOT)
+		end
+		return triSequence(HERO_HP_TOP, HERO_HP_MID, HERO_HP_BOT)
+	end
+	return triSequence(ENEMY_HP_TOP, ENEMY_HP_MID, ENEMY_HP_BOT)
+end
+
+local function readyRimSequence(heroColor: Color3): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, heroColor),
+		ColorSequenceKeypoint.new(0.32, READY_GOLD),
+		ColorSequenceKeypoint.new(0.5, READY_GOLD_LIGHT),
+		ColorSequenceKeypoint.new(0.68, READY_GOLD),
+		ColorSequenceKeypoint.new(1, heroColor),
+	})
+end
+
+local function addQuarterTicks(parent: Instance, heightScale: number, alpha: number)
+	for _, frac in { 0.25, 0.5, 0.75 } do
+		local tick = Instance.new("Frame")
+		tick.Name = "Tick"
+		tick.BackgroundColor3 = BAR_INK
+		tick.BackgroundTransparency = alpha
+		tick.BorderSizePixel = 0
+		tick.Position = UDim2.fromScale(frac, 0)
+		tick.Size = UDim2.new(0, 1, heightScale, 0)
+		tick.ZIndex = 5
+		tick.Parent = parent
+	end
 end
 
 -- Which image frame number `frame` (counting from 1) is on, and where in it.
@@ -306,8 +460,10 @@ local function makeSprite(art: FighterSprite, body: Frame): ImageLabel
 	return sprite
 end
 
--- showOrigin: origins count in this battle, so the fighter's origin shows left of its HP bar.
-function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boolean): FighterView
+-- Unified Comic-Tech overhead unit plate (forged Origin medallion + metallic beveled HP bar with
+-- live HP numbers + hero Special/Energy bar + glowing status badges). `_showOrigin` is kept for
+-- call-site compatibility; fighters with an origin now always show their medallion left of the bars.
+function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: boolean): FighterView
 	local name, color = nameAndColor(info)
 	local art = fighterArt(info)
 	local boss = FighterView.isBoss(info)
@@ -361,76 +517,448 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 		face = faceFrame
 	end
 
+	-- Unified Comic-Tech overhead container (Origin medallion + metallic beveled HP/Special bars
+	-- + name + status row) so knockback moves the entire combat unit plate together.
+	local hasEnergy = info.side == "Hero" and not boss
+	local barHeight = if hasEnergy then HP_BAR_HEIGHT + ENERGY_BAR_HEIGHT else HP_BAR_HEIGHT
+	local initialHp = hpShare(info.hp, info.maxHp)
+	local initialEnergy = energyShare(info.energy)
+	local initialReady = hasEnergy and info.energy >= BattleConfig.ENERGY_MAX
+	local origin = originOf(info)
+	local showMedallion = not boss and origin ~= nil
+	local centerX = if showMedallion then 0.5 + ORIGIN_CENTER_SHIFT / width else 0.5
+
+	local overhead = Instance.new("Frame")
+	overhead.Name = "Overhead"
+	overhead.AnchorPoint = Vector2.new(0.5, 1)
+	overhead.Position = UDim2.fromScale(centerX, -OVERHEAD_GAP / height)
+	overhead.Size = UDim2.fromScale(BAR_WIDTH / width, barHeight / height)
+	overhead.BackgroundTransparency = 1
+	overhead.ZIndex = 6
+	overhead.Parent = root
+
+	local readyAura: Frame? = nil
+	if hasEnergy then
+		local aura = Instance.new("Frame")
+		aura.Name = "ReadyAura"
+		aura.AnchorPoint = Vector2.new(0.5, 0.5)
+		aura.Position = UDim2.fromScale(0.5, 0.5)
+		aura.Size = UDim2.new(1, 7, 1, 7)
+		aura.BackgroundColor3 = READY_GOLD
+		aura.BackgroundTransparency = 0.62
+		aura.BorderSizePixel = 0
+		aura.Visible = initialReady
+		aura.ZIndex = 0
+		aura.Parent = overhead
+		local auraCorner = Instance.new("UICorner")
+		auraCorner.CornerRadius = UDim.new(0, 4)
+		auraCorner.Parent = aura
+		local auraGrad = Instance.new("UIGradient")
+		auraGrad.Color = ColorSequence.new(color:Lerp(READY_GOLD_LIGHT, 0.55), READY_GOLD)
+		auraGrad.Parent = aura
+		readyAura = aura
+	end
+
+	local barShadow = Instance.new("Frame")
+	barShadow.Name = "BarShadow"
+	barShadow.BackgroundColor3 = BAR_INK
+	barShadow.BackgroundTransparency = 0.30
+	barShadow.BorderSizePixel = 0
+	barShadow.Position = UDim2.fromOffset(2, 3)
+	barShadow.Size = UDim2.fromScale(1, 1)
+	barShadow.Visible = not boss
+	barShadow.ZIndex = 1
+	barShadow.Parent = overhead
+
+	-- Metallic beveled outer rim frame wrapping the HP & Special tracks
 	local hpBar = Instance.new("Frame")
 	hpBar.Name = "HpBar"
-	hpBar.AnchorPoint = Vector2.new(0.5, 1)
-	hpBar.Position = UDim2.fromScale(0.5, -HP_BAR_GAP / height)
-	hpBar.Size = UDim2.fromScale(HP_BAR_WIDTH / width, HP_BAR_HEIGHT / height)
-	hpBar.BackgroundColor3 = Color3.fromRGB(30, 20, 40)
+	hpBar.Size = UDim2.fromScale(1, 1)
+	hpBar.BackgroundColor3 = Color3.new(1, 1, 1)
 	hpBar.BorderSizePixel = 0
 	-- A boss's HP shows in the big bar at the top of the screen.
 	hpBar.Visible = not boss
-	hpBar.Parent = root
+	hpBar.ZIndex = 2
+	hpBar.Parent = overhead
+
+	local barRimGradient = Instance.new("UIGradient")
+	barRimGradient.Rotation = if initialReady then 45 else 90
+	barRimGradient.Color = if initialReady
+		then readyRimSequence(color)
+		elseif info.side == "Hero" then triSequence(HERO_RIM_LIGHT, HERO_RIM_MID, HERO_RIM_DEEP)
+		else triSequence(ENEMY_RIM_LIGHT, ENEMY_RIM_MID, ENEMY_RIM_DEEP)
+	barRimGradient.Parent = hpBar
+
+	local barStroke = Instance.new("UIStroke")
+	barStroke.Color = BAR_INK
+	barStroke.Thickness = 2
+	barStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	barStroke.LineJoinMode = Enum.LineJoinMode.Miter
+	barStroke.Parent = hpBar
+
+	-- Crisp top rim highlight + subtle right-corner rivets on the metallic bezel
+	local rimTopHi = Instance.new("Frame")
+	rimTopHi.Name = "RimTopHi"
+	rimTopHi.BackgroundColor3 = Color3.new(1, 1, 1)
+	rimTopHi.BackgroundTransparency = 0.48
+	rimTopHi.BorderSizePixel = 0
+	rimTopHi.Size = UDim2.new(1, 0, 0, 1)
+	rimTopHi.ZIndex = 3
+	rimTopHi.Parent = hpBar
+
+	local rimBotLo = Instance.new("Frame")
+	rimBotLo.Name = "RimBotLo"
+	rimBotLo.BackgroundColor3 = BAR_INK
+	rimBotLo.BackgroundTransparency = 0.45
+	rimBotLo.BorderSizePixel = 0
+	rimBotLo.Position = UDim2.new(0, 0, 1, -1)
+	rimBotLo.Size = UDim2.new(1, 0, 0, 1)
+	rimBotLo.ZIndex = 3
+	rimBotLo.Parent = hpBar
+
+	-- Inner recessed well inset 2px inside the metallic rim
+	local barWell = Instance.new("Frame")
+	barWell.Name = "Well"
+	barWell.Position = UDim2.fromOffset(2, 2)
+	barWell.Size = UDim2.new(1, -4, 1, -4)
+	barWell.BackgroundColor3 = BAR_INK
+	barWell.BorderSizePixel = 0
+	barWell.ZIndex = 3
+	barWell.Parent = hpBar
+	local wellStroke = Instance.new("UIStroke")
+	wellStroke.Color = BAR_INK
+	wellStroke.Thickness = 1.2
+	wellStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	wellStroke.LineJoinMode = Enum.LineJoinMode.Miter
+	wellStroke.Parent = barWell
+
+	-- Top HP track inside the recessed well
+	local hpTrack = Instance.new("Frame")
+	hpTrack.Name = "HpTrack"
+	hpTrack.Size = UDim2.fromScale(1, if hasEnergy then HP_BAR_HEIGHT / barHeight else 1)
+	hpTrack.BackgroundColor3 = BAR_TRACK
+	hpTrack.BorderSizePixel = 0
+	hpTrack.ClipsDescendants = true
+	hpTrack.ZIndex = 3
+	hpTrack.Parent = barWell
+
+	local hpInnerShade = Instance.new("Frame")
+	hpInnerShade.Name = "InnerShade"
+	hpInnerShade.BackgroundColor3 = BAR_INK
+	hpInnerShade.BackgroundTransparency = 0.42
+	hpInnerShade.BorderSizePixel = 0
+	hpInnerShade.Size = UDim2.new(1, 0, 0, 2)
+	hpInnerShade.ZIndex = 5
+	hpInnerShade.Parent = hpTrack
+
+	local hpTrail = Instance.new("Frame")
+	hpTrail.Name = "Trail"
+	hpTrail.Size = UDim2.fromScale(initialHp, 1)
+	hpTrail.BackgroundColor3 = HP_TRAIL_COLOR
+	hpTrail.BorderSizePixel = 0
+	hpTrail.ZIndex = 2
+	hpTrail.Parent = hpTrack
 
 	local hpFill = Instance.new("Frame")
 	hpFill.Name = "Fill"
-	hpFill.Size = UDim2.fromScale(hpShare(info.hp, info.maxHp), 1)
-	hpFill.BackgroundColor3 = if info.side == "Hero" then HERO_HP_COLOR else ENEMY_HP_COLOR
+	hpFill.Size = UDim2.fromScale(initialHp, 1)
+	hpFill.BackgroundColor3 = Color3.new(1, 1, 1)
 	hpFill.BorderSizePixel = 0
-	hpFill.Parent = hpBar
+	hpFill.ZIndex = 3
+	hpFill.Parent = hpTrack
 
-	-- On the bar, so it moves and hides with it.
-	local origin = originOf(info)
-	if showOrigin and origin then
+	local hpGradient = Instance.new("UIGradient")
+	hpGradient.Color = hpGradientColor(info.side, initialHp)
+	hpGradient.Rotation = 90
+	hpGradient.Parent = hpFill
+
+	local hpGleam = Instance.new("Frame")
+	hpGleam.Name = "Gleam"
+	hpGleam.BackgroundColor3 = Color3.new(1, 1, 1)
+	hpGleam.BackgroundTransparency = 0.44
+	hpGleam.BorderSizePixel = 0
+	hpGleam.Size = UDim2.new(1, 0, 0, 2)
+	hpGleam.ZIndex = 4
+	hpGleam.Parent = hpFill
+
+	local hpShade = Instance.new("Frame")
+	hpShade.Name = "Shade"
+	hpShade.BackgroundColor3 = BAR_INK
+	hpShade.BackgroundTransparency = 0.44
+	hpShade.BorderSizePixel = 0
+	hpShade.Position = UDim2.new(0, 0, 1, -2)
+	hpShade.Size = UDim2.new(1, 0, 0, 2)
+	hpShade.ZIndex = 4
+	hpShade.Parent = hpFill
+
+	addQuarterTicks(hpTrack, 0.36, 0.56)
+
+	local hpFlash = Instance.new("Frame")
+	hpFlash.Name = "HitFlash"
+	hpFlash.BackgroundColor3 = Color3.new(1, 1, 1)
+	hpFlash.BackgroundTransparency = 1
+	hpFlash.BorderSizePixel = 0
+	hpFlash.Size = UDim2.fromScale(1, 1)
+	hpFlash.ZIndex = 6
+	hpFlash.Parent = hpTrack
+
+	local hpLabel = Instance.new("TextLabel")
+	hpLabel.Name = "HpText"
+	hpLabel.BackgroundTransparency = 1
+	hpLabel.Font = Enum.Font.Arcade
+	hpLabel.Text = formatHp(info.hp)
+	hpLabel.TextScaled = true
+	hpLabel.TextColor3 = Color3.new(1, 1, 1)
+	hpLabel.TextXAlignment = Enum.TextXAlignment.Center
+	hpLabel.TextYAlignment = Enum.TextYAlignment.Center
+	hpLabel.Position = UDim2.fromScale(0.05, 0)
+	hpLabel.Size = UDim2.fromScale(0.90, if hasEnergy then HP_BAR_HEIGHT / barHeight else 1)
+	hpLabel.ZIndex = 7
+	hpLabel.Parent = hpBar
+	local hpLabelStroke = Instance.new("UIStroke")
+	hpLabelStroke.Color = BAR_INK
+	hpLabelStroke.Thickness = 1.8
+	hpLabelStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	hpLabelStroke.LineJoinMode = Enum.LineJoinMode.Round
+	hpLabelStroke.Parent = hpLabel
+
+	-- Bottom Special / Energy track tucked seamlessly under HP inside the metallic bezel (Heroes)
+	local energyFill: Frame? = nil
+	local energyGradient: UIGradient? = nil
+	local energyTip: Frame? = nil
+	local energySweep: Frame? = nil
+	local readyBolt: ImageLabel? = nil
+	if hasEnergy then
+		local energyTrack = Instance.new("Frame")
+		energyTrack.Name = "EnergyTrack"
+		energyTrack.Position = UDim2.fromScale(0, HP_BAR_HEIGHT / barHeight)
+		energyTrack.Size = UDim2.fromScale(1, ENERGY_BAR_HEIGHT / barHeight)
+		energyTrack.BackgroundColor3 = ENERGY_TRACK
+		energyTrack.BorderSizePixel = 0
+		energyTrack.ClipsDescendants = true
+		energyTrack.ZIndex = 3
+		energyTrack.Parent = barWell
+
+		local divider = Instance.new("Frame")
+		divider.Name = "Divider"
+		divider.BackgroundColor3 = BAR_INK
+		divider.BorderSizePixel = 0
+		divider.Size = UDim2.new(1, 0, 0, 1)
+		divider.ZIndex = 6
+		divider.Parent = energyTrack
+
+		local eFill = Instance.new("Frame")
+		eFill.Name = "Fill"
+		eFill.Position = UDim2.fromOffset(0, 1)
+		eFill.Size = UDim2.new(initialEnergy, 0, 1, -1)
+		eFill.BackgroundColor3 = Color3.new(1, 1, 1)
+		eFill.BorderSizePixel = 0
+		eFill.ZIndex = 3
+		eFill.Parent = energyTrack
+
+		local eGrad = Instance.new("UIGradient")
+		eGrad.Color = if initialReady
+			then triSequence(ENERGY_READY_TOP, ENERGY_READY_MID, ENERGY_READY_BOT)
+			else triSequence(ENERGY_TOP, ENERGY_MID, ENERGY_BOT)
+		eGrad.Rotation = 90
+		eGrad.Parent = eFill
+
+		local eGleam = Instance.new("Frame")
+		eGleam.Name = "Gleam"
+		eGleam.BackgroundColor3 = Color3.new(1, 1, 1)
+		eGleam.BackgroundTransparency = 0.42
+		eGleam.BorderSizePixel = 0
+		eGleam.Size = UDim2.new(1, 0, 0, 1)
+		eGleam.ZIndex = 4
+		eGleam.Parent = eFill
+
+		-- Bright plasma leading edge spark riding the tip of the charging energy bar
+		local tip = Instance.new("Frame")
+		tip.Name = "LeadingSpark"
+		tip.AnchorPoint = Vector2.new(1, 0)
+		tip.Position = UDim2.fromScale(1, 0)
+		tip.Size = UDim2.new(0, 3, 1, 0)
+		tip.BackgroundColor3 = Color3.fromRGB(225, 255, 255)
+		tip.BackgroundTransparency = 0.15
+		tip.BorderSizePixel = 0
+		tip.Visible = initialEnergy > 0.02 and not initialReady
+		tip.ZIndex = 5
+		tip.Parent = eFill
+
+		addQuarterTicks(energyTrack, 1, 0.65)
+
+		-- Sweeping diagonal gleam across the Special bar when 100% READY
+		local sweep = Instance.new("Frame")
+		sweep.Name = "ReadySweep"
+		sweep.AnchorPoint = Vector2.new(0.5, 0.5)
+		sweep.Position = UDim2.fromScale(-0.3, 0.5)
+		sweep.Size = UDim2.fromScale(0.24, 2.4)
+		sweep.Rotation = 24
+		sweep.BackgroundColor3 = Color3.new(1, 1, 1)
+		sweep.BackgroundTransparency = 0.32
+		sweep.BorderSizePixel = 0
+		sweep.Visible = initialReady
+		sweep.ZIndex = 5
+		sweep.Parent = energyTrack
+
+		-- Crisp glowing lightning spark perched on the right edge of the bar when ULT is READY
+		local bolt = Instance.new("ImageLabel")
+		bolt.Name = "ReadyBolt"
+		bolt.BackgroundTransparency = 1
+		bolt.Image = UiIcons.Power
+		bolt.ResampleMode = Enum.ResamplerMode.Pixelated
+		bolt.ScaleType = Enum.ScaleType.Fit
+		bolt.AnchorPoint = Vector2.new(0.35, 0.5)
+		bolt.Position = UDim2.fromScale(1, 0.5)
+		bolt.Size = UDim2.fromScale(0.26, 0.92)
+		bolt.Visible = initialReady
+		bolt.ZIndex = 8
+		bolt.Parent = hpBar
+		local boltAspect = Instance.new("UIAspectRatioConstraint")
+		boltAspect.AspectRatio = 1
+		boltAspect.Parent = bolt
+
+		energyFill = eFill
+		energyGradient = eGrad
+		energyTip = tip
+		energySweep = sweep
+		readyBolt = bolt
+	end
+
+	-- Forged metallic Origin Medallion Socket bolted onto the left edge of the combat plate.
+	-- Shown for every fighter that has an origin (both Infinite and Story modes).
+	if showMedallion and origin then
+		local originColor = Origins.COLORS[origin] or HERO_RIM_MID
+		local originSize = if hasEnergy then ORIGIN_SIZE_HERO else ORIGIN_SIZE_ENEMY
+
+		local medallionWrap = Instance.new("Frame")
+		medallionWrap.Name = "Origin"
+		medallionWrap.BackgroundTransparency = 1
+		medallionWrap.AnchorPoint = Vector2.new(1, 0.5)
+		medallionWrap.Position = UDim2.new(0, 2, 0.5, 0)
+		medallionWrap.Size = UDim2.fromScale(originSize / ASPECT / BAR_WIDTH, originSize / barHeight)
+		medallionWrap.ZIndex = 6
+		medallionWrap.Parent = hpBar
+		local medAspect = Instance.new("UIAspectRatioConstraint")
+		medAspect.AspectRatio = 1
+		medAspect.Parent = medallionWrap
+
+		local medShadow = Instance.new("Frame")
+		medShadow.Name = "Shadow"
+		medShadow.BackgroundColor3 = BAR_INK
+		medShadow.BackgroundTransparency = 0.30
+		medShadow.BorderSizePixel = 0
+		medShadow.Position = UDim2.fromOffset(1, 2)
+		medShadow.Size = UDim2.fromScale(1, 1)
+		medShadow.ZIndex = 1
+		medShadow.Parent = medallionWrap
+
+		local medRim = Instance.new("Frame")
+		medRim.Name = "Rim"
+		medRim.BackgroundColor3 = Color3.new(1, 1, 1)
+		medRim.BorderSizePixel = 0
+		medRim.Size = UDim2.fromScale(1, 1)
+		medRim.ZIndex = 2
+		medRim.Parent = medallionWrap
+		local medGrad = Instance.new("UIGradient")
+		medGrad.Color =
+			triSequence(originColor:Lerp(Color3.new(1, 1, 1), 0.45), originColor, originColor:Lerp(BAR_INK, 0.52))
+		medGrad.Rotation = 90
+		medGrad.Parent = medRim
+		local medStroke = Instance.new("UIStroke")
+		medStroke.Color = BAR_INK
+		medStroke.Thickness = 2
+		medStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		medStroke.LineJoinMode = Enum.LineJoinMode.Miter
+		medStroke.Parent = medRim
+
+		local medWell = Instance.new("Frame")
+		medWell.Name = "Well"
+		medWell.Position = UDim2.fromOffset(2, 2)
+		medWell.Size = UDim2.new(1, -4, 1, -4)
+		medWell.BackgroundColor3 = BAR_TRACK
+		medWell.BorderSizePixel = 0
+		medWell.ClipsDescendants = true
+		medWell.ZIndex = 3
+		medWell.Parent = medRim
+		local medWellStroke = Instance.new("UIStroke")
+		medWellStroke.Color = BAR_INK
+		medWellStroke.Thickness = 1.2
+		medWellStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		medWellStroke.Parent = medWell
+
+		local medGlow = Instance.new("Frame")
+		medGlow.Name = "Glow"
+		medGlow.BackgroundColor3 = originColor
+		medGlow.BackgroundTransparency = 0.55
+		medGlow.BorderSizePixel = 0
+		medGlow.Size = UDim2.fromScale(1, 1)
+		medGlow.ZIndex = 3
+		medGlow.Parent = medWell
+		local medGlowFade = Instance.new("UIGradient")
+		medGlowFade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.92),
+			NumberSequenceKeypoint.new(1, 0.25),
+		})
+		medGlowFade.Rotation = 90
+		medGlowFade.Parent = medGlow
+
 		local originIcon = Instance.new("ImageLabel")
-		originIcon.Name = "Origin"
+		originIcon.Name = "Icon"
 		originIcon.BackgroundTransparency = 1
 		originIcon.Image = UiIcons.Origins[origin]
 		originIcon.ResampleMode = Enum.ResamplerMode.Pixelated
-		originIcon.AnchorPoint = Vector2.new(1, 0.5)
-		originIcon.Position = UDim2.fromScale(-ORIGIN_ICON_GAP / HP_BAR_WIDTH, 0.5)
-		originIcon.Size =
-			UDim2.fromScale(ORIGIN_ICON_HEIGHT / ASPECT / HP_BAR_WIDTH, ORIGIN_ICON_HEIGHT / HP_BAR_HEIGHT)
-		originIcon.Parent = hpBar
+		originIcon.ScaleType = Enum.ScaleType.Fit
+		originIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		originIcon.Position = UDim2.fromScale(0.5, 0.5)
+		originIcon.Size = UDim2.fromScale(0.86, 0.86)
+		originIcon.ZIndex = 4
+		originIcon.Parent = medWell
 	end
 
-	-- Over the HP bar, or over the name when it shows, or over the head for a boss (no bar).
+	-- Name (block enemies without art only), sitting cleanly above the HP bar.
 	local showsName = art == nil and not boss
-	local overHead = if boss
-		then STATUS_ROW_GAP
-		elseif showsName then HP_BAR_GAP * 1.5 + HP_BAR_HEIGHT + NAME_HEIGHT + STATUS_ROW_GAP
-		else HP_BAR_GAP + HP_BAR_HEIGHT + STATUS_ROW_GAP
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "NameLabel"
+	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
+	nameLabel.Position = UDim2.fromScale(0.5, -0.004 / barHeight)
+	nameLabel.Size = UDim2.fromScale(NAME_WIDTH / BAR_WIDTH, NAME_HEIGHT / barHeight)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Font = Enum.Font.Arcade
+	nameLabel.Text = string.upper(name)
+	nameLabel.TextScaled = true
+	nameLabel.TextColor3 = Color3.fromRGB(244, 246, 255)
+	nameLabel.ZIndex = 5
+	-- Fighters with art are recognizable without it, and names of fighters standing close together
+	-- overlap.
+	nameLabel.Visible = showsName
+	nameLabel.Parent = overhead
+	local nameStroke = Instance.new("UIStroke")
+	nameStroke.Color = BAR_INK
+	nameStroke.Thickness = 2
+	nameStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	nameStroke.Parent = nameLabel
+
+	-- Status effects row over the HP bar (over the name for block enemies; over the head for bosses).
+	local statusBottomY = if boss
+		then 1
+		elseif showsName then -(0.004 + NAME_HEIGHT + STATUS_ROW_GAP) / barHeight
+		else -STATUS_ROW_GAP / barHeight
 	local statusRow = Instance.new("Frame")
 	statusRow.Name = "Statuses"
 	statusRow.AnchorPoint = Vector2.new(0.5, 1)
-	statusRow.Position = UDim2.fromScale(0.5, -overHead / height)
-	statusRow.Size = UDim2.fromScale(STATUS_ROW_WIDTH / width, STATUS_ICON_HEIGHT / height)
+	statusRow.Position = UDim2.fromScale(0.5, statusBottomY)
+	statusRow.Size = UDim2.fromScale(STATUS_ROW_WIDTH / BAR_WIDTH, STATUS_ICON_HEIGHT / barHeight)
 	statusRow.BackgroundTransparency = 1
-	statusRow.ZIndex = 6
-	statusRow.Parent = root
+	statusRow.ZIndex = 7
+	statusRow.Parent = overhead
 	local statusLayout = Instance.new("UIListLayout")
 	statusLayout.FillDirection = Enum.FillDirection.Horizontal
 	statusLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	statusLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	statusLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	statusLayout.Padding = UDim.new(STATUS_ICON_GAP / STATUS_ROW_WIDTH, 0)
+	statusLayout.Padding = UDim.new(0, 3)
 	statusLayout.Parent = statusRow
-
-	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Name = "NameLabel"
-	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
-	nameLabel.Position = UDim2.fromScale(0.5, -(HP_BAR_GAP * 1.5 + HP_BAR_HEIGHT) / height)
-	nameLabel.Size = UDim2.fromScale(NAME_WIDTH / width, NAME_HEIGHT / height)
-	nameLabel.BackgroundTransparency = 1
-	nameLabel.Font = Enum.Font.Arcade
-	nameLabel.Text = string.upper(name)
-	nameLabel.TextScaled = true
-	nameLabel.TextColor3 = Color3.new(1, 1, 1)
-	nameLabel.TextStrokeTransparency = 0
-	-- Fighters with art are recognizable without it, and names of fighters standing close together
-	-- overlap.
-	nameLabel.Visible = showsName
-	nameLabel.Parent = root
 
 	root.Parent = parent
 
@@ -440,6 +968,7 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 		height = height,
 		boss = boss,
 		attackEffect = if info.side == "Hero" then HeroDefinitions[info.defId].attackEffect else nil,
+		speedster = info.side == "Hero" and HeroDefinitions[info.defId].speedster == true,
 		root = root,
 		body = body,
 		face = face,
@@ -450,8 +979,23 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 		attackUntil = 0,
 		ultimateUntil = 0,
 		hitUntil = 0,
+		overhead = overhead,
+		barShadow = barShadow,
+		readyAura = readyAura,
 		hpBar = hpBar,
+		barRimGradient = barRimGradient,
+		barStroke = barStroke,
+		hpTrail = hpTrail,
 		hpFill = hpFill,
+		hpGradient = hpGradient,
+		hpFlash = hpFlash,
+		hpLabel = hpLabel,
+		energyFill = energyFill,
+		energyGradient = energyGradient,
+		energyTip = energyTip,
+		energySweep = energySweep,
+		readyBolt = readyBolt,
+		energyReady = initialReady,
 		nameLabel = nameLabel,
 		alive = info.hp > 0,
 		incoming = 0,
@@ -471,6 +1015,12 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 		receiverPingUntil = 0,
 		towardId = nil,
 		towardRow = nil,
+		path = {},
+		trailX = nil,
+		trailY = nil,
+		dashedAt = 0,
+		shakeUntil = 0,
+		shaken = false,
 	}
 	for _, effect in info.statuses or {} do
 		FighterView.setStatus(view, effect, true)
@@ -485,9 +1035,186 @@ function FighterView.create(info: FighterInfo, parent: Instance, showOrigin: boo
 	return view
 end
 
--- Shows the right sprite frame for the moment `now` (os.clock()). The battle screen calls this
--- every frame; it does nothing for blocks, and a webbed fighter stays frozen.
+-- Leaves a fading copy of the fighter's picture with its feet at (x, y) (canvas scale), `behind`
+-- of its heights back from where it is now. Afterimages go behind every fighter.
+local function afterimage(view: FighterView, x: number, y: number, behind: number)
+	local sprite = view.sprite
+	local layer = view.root.Parent
+	if sprite == nil or layer == nil then
+		return
+	end
+	local root = view.root
+	local ghost = Instance.new("Frame")
+	ghost.Name = "Afterimage"
+	ghost.AnchorPoint = root.AnchorPoint
+	ghost.Position = UDim2.fromScale(x, y)
+	ghost.Size = root.Size
+	ghost.BackgroundTransparency = 1
+	ghost.ZIndex = 0
+	local copy = sprite:Clone()
+	copy.Position = UDim2.fromScale(0.5, 1)
+	copy.ImageColor3 = SPRITE_COLOR:Lerp(view.color, AFTERIMAGE_TINT)
+	local tail = math.clamp(behind / AFTERIMAGE_TAIL_LENGTH, 0, 1) * AFTERIMAGE_TAIL
+	copy.ImageTransparency = math.max(sprite.ImageTransparency, AFTERIMAGE_TRANSPARENCY + tail)
+	copy.Parent = ghost
+	ghost.Parent = layer
+	local fade = TweenInfo.new(AFTERIMAGE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(copy, fade, { ImageTransparency = 1 }):Play()
+	task.delay(AFTERIMAGE_TIME, function()
+		ghost:Destroy()
+	end)
+end
+
+-- A puff of dust behind the fighter's feet as it sets off on a dash; `direction` is 1 if it dashes
+-- right, -1 left. Dust goes behind every fighter.
+local function kickDust(view: FighterView, direction: number)
+	local layer = view.root.Parent
+	if layer == nil then
+		return
+	end
+	local feet = view.root.Position
+	local width = view.height * DUST_WIDTH
+	local back = -direction
+	local puffs = {
+		-- At the back heel, then two smaller ones further back and up.
+		{ shift = 0.25, rise = 0, size = 1 },
+		{ shift = 0.65, rise = 0.12, size = 0.7 },
+		{ shift = 1, rise = 0.04, size = 0.5 },
+	}
+	for _, puff in puffs do
+		local dust = Instance.new("Frame")
+		dust.Name = "Dust"
+		dust.AnchorPoint = Vector2.new(0.5, 1)
+		dust.BackgroundColor3 = DUST_COLOR
+		dust.BackgroundTransparency = 0.1
+		dust.BorderSizePixel = 0
+		local start = UDim2.fromScale(feet.X.Scale + back * width * puff.shift * 0.6 / ASPECT, feet.Y.Scale)
+		dust.Position = start
+		dust.Size = UDim2.fromScale(width * puff.size * 0.3 / ASPECT, width * puff.size * 0.12)
+		dust.ZIndex = 0
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = dust
+		dust.Parent = layer
+		-- It billows out fast and thins out slowly, so it shows while it grows.
+		local billow = TweenInfo.new(DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(dust, billow, {
+			Position = start + UDim2.fromScale(back * width * (0.3 + puff.shift) / ASPECT, -width * puff.rise),
+			Size = UDim2.fromScale(width * puff.size / ASPECT, width * puff.size * 0.32),
+		}):Play()
+		local thin = TweenInfo.new(DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(dust, thin, { BackgroundTransparency = 1 }):Play()
+		task.delay(DUST_TIME, function()
+			dust:Destroy()
+		end)
+	end
+end
+
+-- Lays afterimages along the way a dashing fighter came since its last one, up to (x, y).
+local function trail(view: FighterView, x: number, y: number)
+	local fromX, fromY = view.trailX, view.trailY
+	if fromX == nil or fromY == nil then
+		return
+	end
+	-- Distances in canvas heights (a canvas width is ASPECT heights).
+	local spacing = AFTERIMAGE_SPACING * view.height
+	local dx, dy = (x - fromX) * ASPECT, y - fromY
+	local length = math.sqrt(dx * dx + dy * dy)
+	local count = math.min(math.floor(length / spacing), AFTERIMAGE_MAX)
+	if count <= 0 then
+		return
+	end
+	for step = 1, count do
+		local share = step * spacing / length
+		local ghostX, ghostY = fromX + (x - fromX) * share, fromY + (y - fromY) * share
+		afterimage(view, ghostX, ghostY, (length - step * spacing) / view.height)
+	end
+	local share = count * spacing / length
+	view.trailX, view.trailY = fromX + (x - fromX) * share, fromY + (y - fromY) * share
+end
+
+-- Draws the fighter where its path has it at `now`; a speedster leaves a trail of afterimages while
+-- it dashes.
+local function glide(view: FighterView, now: number)
+	local path = view.path
+	while #path >= 2 and path[2].t <= now do
+		table.remove(path, 1)
+	end
+	local from = path[1]
+	if from == nil then
+		view.trailX, view.trailY = nil, nil
+		return
+	end
+	local to = path[2]
+	local x, y, z = from.x, from.y, from.z
+	local dashing = false
+	if to and now > from.t and to.t > from.t then
+		local alpha = (now - from.t) / (to.t - from.t)
+		if to.dash then
+			-- Fast start, soft landing.
+			alpha = 1 - (1 - alpha) ^ DASH_EASE_POWER
+			dashing = true
+		end
+		x += (to.x - x) * alpha
+		y += (to.y - y) * alpha
+		if alpha >= 0.5 then
+			z = to.z
+		end
+	end
+	if dashing then
+		view.dashedAt = now
+	end
+	if dashing and view.speedster then
+		if view.trailX == nil then
+			view.trailX, view.trailY = from.x, from.y
+		end
+		trail(view, x, y)
+	else
+		view.trailX, view.trailY = nil, nil
+	end
+	view.root.Position = UDim2.fromScale(x, y)
+	view.root.ZIndex = z
+	if to == nil then
+		-- Arrived: it stands here until the next move.
+		table.clear(path)
+	end
+end
+
+-- Shakes a hit fighter's picture from side to side until its shake runs out.
+local function shake(view: FighterView, now: number)
+	local sprite = view.sprite
+	if sprite == nil then
+		return
+	end
+	if now < view.shakeUntil then
+		local side = if math.floor(now * 40) % 2 == 0 then 1 else -1
+		sprite.Position = UDim2.fromScale(0.5 + side * SHAKE_SHARE, 1)
+		view.shaken = true
+	elseif view.shaken then
+		view.shaken = false
+		sprite.Position = UDim2.fromScale(0.5, 1)
+	end
+end
+
+-- Moves the fighter along its path, shows the right sprite frame for the moment `now`
+-- (os.clock()) and animates a charged hero's overhead overcharge VFX (rotating rim current, pulsing
+-- halo, sweeping bar shine).
 function FighterView.animate(view: FighterView, now: number)
+	glide(view, now)
+	shake(view, now)
+	if view.alive and view.energyReady then
+		local t = 0.5 + 0.5 * math.sin(now * 7.5)
+		view.barRimGradient.Rotation = (now * 140 + view.info.id * 55) % 360
+		local aura = view.readyAura
+		if aura then
+			aura.BackgroundTransparency = 0.58 + 0.22 * (1 - t)
+		end
+		local sweep = view.energySweep
+		if sweep then
+			local phase = (now * 0.95 + view.info.id * 0.23) % 1.35
+			sweep.Position = UDim2.fromScale(-0.25 + phase * 1.15, 0.5)
+		end
+	end
 	local art = view.art
 	if art == nil or not view.alive or view.stunned or FighterView.isHeld(view) then
 		return
@@ -636,31 +1363,101 @@ function FighterView.moveTo(
 			end
 		end
 	end
-	view.root.ZIndex = zIndex
-	local goal = { Position = UDim2.fromScale(x / BattleConfig.ARENA_WIDTH, y) }
-	TweenService:Create(view.root, TweenInfo.new(duration, Enum.EasingStyle.Linear), goal):Play()
+	-- It glides there (see glide) over `duration`: right after the places it's already on its way
+	-- to, or, standing, from where it stands, MOVE_BUFFER later.
+	local now = os.clock()
+	local path = view.path
+	local last = path[#path]
+	local dash = towardId ~= nil and closeness ~= nil
+	local goalX = x / BattleConfig.ARENA_WIDTH
+	local at: number
+	if last == nil or last.t <= now then
+		local here = view.root.Position
+		path = { { t = now, x = here.X.Scale, y = here.Y.Scale, z = view.root.ZIndex, dash = false } }
+		view.path = path
+		at = now + duration + MOVE_BUFFER
+		if dash and goalX ~= here.X.Scale and now - view.dashedAt > DUST_REST then
+			kickDust(view, if goalX > here.X.Scale then 1 else -1)
+		end
+	else
+		at = last.t + duration
+		local soonest = now + duration + MOVE_BUFFER
+		if at > soonest then
+			at = math.max(soonest, last.t + duration * MOVE_CATCH_UP_SHARE)
+		end
+	end
+	table.insert(path, { t = at, x = goalX, y = y, z = zIndex, dash = dash })
 end
 
--- A quick push toward the target and back, for melee attacks.
-function FighterView.lunge(view: FighterView, towardX: number, duration: number)
+-- Seconds until the fighter gets where it's going (0 if it's standing still).
+function FighterView.arrivesIn(view: FighterView): number
+	local last = view.path[#view.path]
+	return if last then math.max(last.t - os.clock(), 0) else 0
+end
+
+-- The moment a hit lands: the fighter stops where it is for `seconds` (the rest of its way waits)
+-- and holds its pose, and if `shaken` its picture shakes meanwhile.
+function FighterView.hitStop(view: FighterView, seconds: number, shaken: boolean)
+	local now = os.clock()
+	local path = view.path
+	if #path >= 2 then
+		glide(view, now)
+	end
+	-- Still on its way (glide empties the path once it has arrived).
+	if #path >= 2 then
+		local here = view.root.Position
+		local stop = { t = now, x = here.X.Scale, y = here.Y.Scale, z = view.root.ZIndex, dash = false }
+		local held = table.clone(stop)
+		held.t = now + seconds
+		local waiting = { stop, held }
+		-- glide left path[1] behind it and the rest ahead.
+		for index = 2, #path do
+			local place = path[index]
+			place.t += seconds
+			table.insert(waiting, place)
+		end
+		view.path = waiting
+	end
+	if view.attackUntil > now then
+		view.attackUntil += seconds
+	end
+	if view.hitUntil > now then
+		view.hitUntil += seconds
+	end
+	if shaken then
+		view.shakeUntil = math.max(view.shakeUntil, now + seconds)
+	end
+end
+
+-- A quick push toward the target and back, for melee attacks: out in `outTime`, held there for
+-- `hold` seconds (the hit's stop), then back in `backTime`.
+function FighterView.lunge(view: FighterView, towardX: number, outTime: number, hold: number, backTime: number)
 	local direction = if towardX >= FighterView.arenaX(view) then 1 else -1
-	local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
-	TweenService:Create(view.body, tweenInfo, { Position = UDim2.fromScale(LUNGE_DISTANCE * direction, 0) }):Play()
+	local out = TweenInfo.new(outTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(view.body, out, { Position = UDim2.fromScale(LUNGE_DISTANCE * direction, 0) }):Play()
+	task.delay(outTime + hold, function()
+		-- A fallen block's body is falling (FighterView.die).
+		if not view.alive and view.art == nil then
+			return
+		end
+		local back = TweenInfo.new(backTime, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+		TweenService:Create(view.body, back, { Position = UDim2.fromScale(0, 0) }):Play()
+	end)
 end
 
--- Shield Charge: the fighter (its body and HP bar) is thrown back, away from the hit, stays there a
--- moment and slides back to its place. Only the picture moves: the battle keeps the fighter in its
--- place, stunned meanwhile. `direction` is 1 to throw it right, -1 left.
+-- Shield Charge: the fighter (its body and overhead gauge/statuses) is thrown back, away from the
+-- hit, stays there a moment and slides back to its place. Only the picture moves: the battle keeps
+-- the fighter in its place, stunned meanwhile. `direction` is 1 to throw it right, -1 left.
 function FighterView.knockBack(view: FighterView, direction: number)
 	if not view.alive then
 		return
 	end
 	local away = KNOCKBACK_DISTANCE * direction
-	local hpBar = view.hpBar
-	local barHome = UDim2.fromScale(0.5, hpBar.Position.Y.Scale)
+	local overhead = view.overhead
+	local barHome = UDim2.fromScale(overhead.Position.X.Scale, overhead.Position.Y.Scale)
 	local out = TweenInfo.new(KNOCKBACK_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(view.body, out, { Position = UDim2.fromScale(away, 0) }):Play()
-	TweenService:Create(hpBar, out, { Position = barHome + UDim2.fromScale(away, 0) }):Play()
+	TweenService:Create(overhead, out, { Position = barHome + UDim2.fromScale(away, 0) }):Play()
 	task.delay(KNOCKBACK_TIME + KNOCKBACK_HOLD, function()
 		-- A fighter that fell meanwhile falls where it is.
 		if not view.alive then
@@ -668,14 +1465,82 @@ function FighterView.knockBack(view: FighterView, direction: number)
 		end
 		local back = TweenInfo.new(KNOCKBACK_RETURN_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 		TweenService:Create(view.body, back, { Position = UDim2.fromScale(0, 0) }):Play()
-		TweenService:Create(hpBar, back, { Position = barHome }):Play()
+		TweenService:Create(overhead, back, { Position = barHome }):Play()
 	end)
 end
 
-local function setHp(view: FighterView, hp: number)
+local function setHp(view: FighterView, hp: number, instant: boolean?)
+	local previous = view.info.hp
 	view.info.hp = hp
-	local goal = { Size = UDim2.fromScale(hpShare(hp, view.info.maxHp), 1) }
-	TweenService:Create(view.hpFill, TweenInfo.new(0.12), goal):Play()
+	local share = hpShare(hp, view.info.maxHp)
+	view.hpGradient.Color = hpGradientColor(view.info.side, share)
+	view.hpLabel.Text = formatHp(hp)
+	local goal = { Size = UDim2.fromScale(share, 1) }
+	if instant then
+		view.hpFill.Size = goal.Size
+		view.hpTrail.Size = goal.Size
+		return
+	end
+	TweenService:Create(view.hpFill, TweenInfo.new(0.10, Enum.EasingStyle.Quad), goal):Play()
+	if hp < previous then
+		-- Punchy white flash on impact + delayed golden damage catch-up trail
+		view.hpFlash.BackgroundColor3 = Color3.new(1, 1, 1)
+		view.hpFlash.BackgroundTransparency = 0.35
+		TweenService:Create(view.hpFlash, TweenInfo.new(0.11, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+			:Play()
+		TweenService:Create(
+			view.hpTrail,
+			TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.08),
+			goal
+		):Play()
+	else
+		if hp > previous then
+			view.hpFlash.BackgroundColor3 = HEAL_FLASH_COLOR
+			view.hpFlash.BackgroundTransparency = 0.42
+			TweenService
+				:Create(view.hpFlash, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+				:Play()
+		end
+		TweenService:Create(view.hpTrail, TweenInfo.new(0.12, Enum.EasingStyle.Quad), goal):Play()
+	end
+end
+
+-- Updates a hero's floating Special / Energy bar (charging electric cyan with leading plasma spark
+-- -> blazing solar gold with animated rotating rim, aura, sweep & bolt icon when 100% READY).
+function FighterView.setEnergy(view: FighterView, energy: number)
+	view.info.energy = energy
+	local fill = view.energyFill
+	local grad = view.energyGradient
+	if fill == nil or grad == nil then
+		return
+	end
+	local share = energyShare(energy)
+	local ready = view.alive and energy >= BattleConfig.ENERGY_MAX
+	view.energyReady = ready
+	grad.Color = if ready
+		then triSequence(ENERGY_READY_TOP, ENERGY_READY_MID, ENERGY_READY_BOT)
+		else triSequence(ENERGY_TOP, ENERGY_MID, ENERGY_BOT)
+	if ready then
+		view.barRimGradient.Color = readyRimSequence(view.color)
+	else
+		view.barRimGradient.Rotation = 90
+		view.barRimGradient.Color = triSequence(HERO_RIM_LIGHT, HERO_RIM_MID, HERO_RIM_DEEP)
+	end
+	if view.readyAura then
+		view.readyAura.Visible = ready
+	end
+	if view.energySweep then
+		view.energySweep.Visible = ready
+	end
+	if view.readyBolt then
+		view.readyBolt.Visible = ready
+	end
+	if view.energyTip then
+		view.energyTip.Visible = share > 0.02 and not ready
+	end
+	TweenService:Create(fill, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+		Size = UDim2.new(share, 0, 1, -1),
+	}):Play()
 end
 
 -- The fighter's normal color, after a flash.
@@ -1629,31 +2494,95 @@ function FighterView.isHeld(view: FighterView): boolean
 	return view.statusIcons.Freeze ~= nil or view.statusIcons.TimeStop ~= nil
 end
 
--- Shows or takes away a status effect's icon (in StatusEffects.ORDER along the row). A new one pops
--- in. A fallen fighter shows none.
+-- Shows or takes away a status effect's badge (in StatusEffects.ORDER along the row). A new one
+-- pops in with an effect-colored glow halo, crisp drop shadow and flash; expiring badges shrink out.
 function FighterView.setStatus(view: FighterView, effect: StatusEffects.Effect, on: boolean)
 	local icon = view.statusIcons[effect]
 	if on and view.alive then
 		if icon then
 			return
 		end
+		local def = StatusEffects.DEFINITIONS[effect]
+		local accent = if def then def.color else READY_GOLD
+
+		local chip = Instance.new("Frame")
+		chip.Name = effect
+		chip.BackgroundTransparency = 1
+		chip.BorderSizePixel = 0
+		chip.LayoutOrder = table.find(StatusEffects.ORDER, effect) or 0
+		chip.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		chip.Size = UDim2.fromScale(1, 1)
+		chip.ZIndex = 7
+
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 1
+		aspect.Parent = chip
+
+		local shadow = Instance.new("Frame")
+		shadow.Name = "Shadow"
+		shadow.BackgroundColor3 = BAR_INK
+		shadow.BackgroundTransparency = 0.24
+		shadow.BorderSizePixel = 0
+		shadow.Position = UDim2.fromOffset(1, 2)
+		shadow.Size = UDim2.fromScale(1, 1)
+		shadow.ZIndex = 1
+		shadow.Parent = chip
+
+		-- Soft rounded effect-colored outer halo behind the 16x16 pixel badge
+		local glow = Instance.new("Frame")
+		glow.Name = "Glow"
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		glow.Position = UDim2.fromScale(0.5, 0.5)
+		glow.Size = UDim2.new(1, 4, 1, 4)
+		glow.BackgroundColor3 = accent
+		glow.BackgroundTransparency = 0.50
+		glow.BorderSizePixel = 0
+		glow.ZIndex = 2
+		glow.Parent = chip
+		local glowCorner = Instance.new("UICorner")
+		glowCorner.CornerRadius = UDim.new(0, 4)
+		glowCorner.Parent = glow
+
 		local label = Instance.new("ImageLabel")
-		label.Name = effect
+		label.Name = "Icon"
 		label.BackgroundTransparency = 1
 		label.Image = UiIcons.Status[effect] or ""
 		label.ResampleMode = Enum.ResamplerMode.Pixelated
-		label.LayoutOrder = table.find(StatusEffects.ORDER, effect) or 0
-		label.Size = UDim2.fromScale(STATUS_ICON_HEIGHT / ASPECT / STATUS_ROW_WIDTH, 1)
-		label.ZIndex = 6
+		label.ScaleType = Enum.ScaleType.Fit
+		label.Size = UDim2.fromScale(1, 1)
+		label.ZIndex = 3
+		label.Parent = chip
+
+		-- Quick application gleam flash
+		local flash = Instance.new("Frame")
+		flash.Name = "PopFlash"
+		flash.BackgroundColor3 = Color3.new(1, 1, 1)
+		flash.BackgroundTransparency = 0.25
+		flash.BorderSizePixel = 0
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.ZIndex = 4
+		flash.Parent = chip
+		TweenService:Create(flash, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+		task.delay(0.16, flash.Destroy, flash)
+
 		local pop = Instance.new("UIScale")
+		pop.Name = "Pop"
 		pop.Scale = STATUS_POP_SCALE
-		pop.Parent = label
-		label.Parent = view.statusRow
+		pop.Parent = chip
+		chip.Parent = view.statusRow
 		TweenService:Create(pop, TweenInfo.new(STATUS_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		view.statusIcons[effect] = label
+		view.statusIcons[effect] = chip
 	elseif not on and icon then
-		icon:Destroy()
 		view.statusIcons[effect] = nil
+		local pop = icon:FindFirstChild("Pop")
+		if pop and pop:IsA("UIScale") then
+			TweenService:Create(pop, TweenInfo.new(STATUS_FADE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Scale = 0.01,
+			}):Play()
+			task.delay(STATUS_FADE_TIME, icon.Destroy, icon)
+		else
+			icon:Destroy()
+		end
 	else
 		return
 	end
@@ -1694,6 +2623,22 @@ end
 function FighterView.die(view: FighterView)
 	view.alive = false
 	view.dying = false
+	view.energyReady = false
+	if view.readyAura then
+		view.readyAura.Visible = false
+	end
+	if view.energySweep then
+		view.energySweep.Visible = false
+	end
+	if view.readyBolt then
+		view.readyBolt.Visible = false
+	end
+	view.barRimGradient.Rotation = 90
+	view.barRimGradient.Color = if view.info.side == "Hero"
+		then triSequence(HERO_RIM_LIGHT, HERO_RIM_MID, HERO_RIM_DEEP)
+		else triSequence(ENEMY_RIM_LIGHT, ENEMY_RIM_MID, ENEMY_RIM_DEEP)
+	view.overhead.Visible = false
+	view.barShadow.Visible = false
 	view.hpBar.Visible = false
 	view.nameLabel.Visible = false
 	FighterView.setShield(view, false)
@@ -1765,6 +2710,7 @@ function FighterView.revive(view: FighterView, x: number, hp: number)
 	view.alive = true
 	view.dying = false
 	view.info.x = x
+	table.clear(view.path)
 	view.root.Position = UDim2.fromScale(x / BattleConfig.ARENA_WIDTH, rowFeetY(rowOf(view.info)))
 	view.root.ZIndex = rowZIndex(rowOf(view.info))
 	view.root.Visible = true
@@ -1784,9 +2730,12 @@ function FighterView.revive(view: FighterView, x: number, hp: number)
 		outline.Transparency = 0
 	end
 	restoreColor(view)
+	view.overhead.Visible = true
+	view.barShadow.Visible = not view.boss
 	view.hpBar.Visible = not view.boss
 	view.nameLabel.Visible = view.art == nil and not view.boss
-	setHp(view, hp)
+	setHp(view, hp, true)
+	FighterView.setEnergy(view, view.info.energy)
 end
 
 return FighterView

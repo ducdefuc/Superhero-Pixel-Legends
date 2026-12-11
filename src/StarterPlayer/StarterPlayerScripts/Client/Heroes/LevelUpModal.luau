@@ -14,6 +14,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type HeroSave = PlayerDataTypes.HeroSave
@@ -497,11 +498,15 @@ function LevelUpModal.create(parent: Frame, callbacks: Callbacks): LevelUpModal
 		useOne.root.Activated:Connect(function()
 			if popup.heroId and row.canOne then
 				callbacks.onUseScroll(popup.heroId, row.kind, 1)
+			else
+				SoundPlayer.play("ui_error")
 			end
 		end)
 		useTen.root.Activated:Connect(function()
 			if popup.heroId and row.canTen then
 				callbacks.onUseScroll(popup.heroId, row.kind, 10)
+			else
+				SoundPlayer.play("ui_error")
 			end
 		end)
 	end
@@ -566,9 +571,13 @@ function LevelUpModal.open(popup: LevelUpModal, heroId: string, view: PlayerView
 	popup.modal.shade.Visible = true
 	popup.modal.panelScale.Scale = 0.92
 	TweenService:Create(popup.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function LevelUpModal.close(popup: LevelUpModal)
+	if popup.modal.shade.Visible then
+		SoundPlayer.play("ui_modal_close")
+	end
 	popup.modal.shade.Visible = false
 	popup.heroId = nil
 end
@@ -590,8 +599,10 @@ function LevelUpModal.setData(popup: LevelUpModal, view: PlayerView)
 		if was and now then
 			if now.level > was.level then
 				local gain = now.level - was.level
+				SoundPlayer.play("prog_level_up")
 				popFeedback(popup.portrait, if gain > 1 then `+{gain} LEVELS!` else "LEVEL UP!", COLORS.GoldLight)
 			elseif now.xp > was.xp then
+				SoundPlayer.play("prog_scroll_use")
 				popFeedback(popup.portrait, `+{SuperheroTheme.withCommas(now.xp - was.xp)} XP`, COLORS.EmeraldLight)
 			end
 		end

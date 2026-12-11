@@ -14,6 +14,8 @@ local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefin
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
+local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
@@ -61,6 +63,11 @@ function Progress.template(): SaveData
 		gear = {},
 		nextGearId = 1,
 		gearLog = {},
+		ore = 0,
+		materials = {},
+		gearAutoSell = {},
+		reforgeId = 0,
+		reforgeQuality = 0,
 		emblems = {},
 		emblemTokens = 0,
 		emblemSkip = {},
@@ -104,6 +111,10 @@ function Progress.normalize(data: SaveData)
 		local loose = piece :: any
 		loose.hero = if typeof(loose.hero) == "string" then loose.hero else ""
 		loose.quality = if typeof(loose.quality) == "number" then math.clamp(loose.quality, 0, 1) else 0
+		-- Pieces from before POWER UP are +0.
+		loose.level = if typeof(loose.level) == "number"
+			then math.clamp(math.floor(loose.level), 0, GearConfig.MAX_LEVEL)
+			else 0
 		local definition = GearDefinitions[piece.gearId]
 		if piece.hero ~= "" then
 			local key = if definition then `{piece.hero}/{definition.slot}` else ""
@@ -115,6 +126,34 @@ function Progress.normalize(data: SaveData)
 		end
 		-- New pieces never get an id that's already taken.
 		data.nextGearId = math.max(data.nextGearId, piece.id + 1)
+	end
+	-- Ore and materials: whole numbers, never below 0, and only materials in the game.
+	data.ore = math.max(math.floor(data.ore), 0)
+	local materials: { [string]: number } = {}
+	for materialId, count in data.materials do
+		if GearMaterials.byId[materialId] and typeof(count) == "number" and count >= 1 then
+			materials[materialId] = math.floor(count)
+		end
+	end
+	data.materials = materials
+	-- AUTO SELL: only boxes that can be ticked, once each.
+	local autoSell: { string } = {}
+	for _, key in data.gearAutoSell do
+		if typeof(key) == "string" and GearUpgrade.isAutoSellKey(key) and not table.find(autoSell, key) then
+			table.insert(autoSell, key)
+		end
+	end
+	data.gearAutoSell = autoSell
+	-- A reforge choice waits only on a piece the player still has, with a roll below perfect.
+	local waiting = false
+	for _, piece in data.gear do
+		waiting = waiting or piece.id == data.reforgeId
+	end
+	if not waiting or typeof(data.reforgeQuality) ~= "number" then
+		data.reforgeId = 0
+		data.reforgeQuality = 0
+	else
+		data.reforgeQuality = math.clamp(data.reforgeQuality, 0, 0.999999)
 	end
 	-- Emblems: only owned heroes wear one, and only emblems in the game (any more).
 	for heroId, emblemId in data.emblems do
@@ -182,8 +221,9 @@ end
 -- it doesn't own yet, at level 1 and +0, and the free recruits are skipped. A save with no team
 -- gets the best team it can field, as the free recruits would give it. It also gets every pet it
 -- doesn't have, at grade S (quality 1), PetConfig.TEST_SAVE_EGGS eggs if it has none, and every
--- piece of gear it doesn't have, in the bag, with GearConfig.TEST_SAVE_QUALITIES in turn, and
--- EmblemConfig.TEST_SAVE_TOKENS emblem tokens if it has none.
+-- piece of gear it doesn't have, in the bag, with GearConfig.TEST_SAVE_QUALITIES in turn,
+-- EmblemConfig.TEST_SAVE_TOKENS emblem tokens if it has none, and GearConfig's test ore and
+-- materials if it has none.
 function Progress.giveAllHeroes(data: SaveData)
 	for heroId in HeroDefinitions do
 		if data.heroes[heroId] == nil then
@@ -229,11 +269,20 @@ function Progress.giveAllHeroes(data: SaveData)
 			break
 		end
 		local quality = qualities[(index - 1) % #qualities + 1]
-		table.insert(data.gear, { id = data.nextGearId, gearId = gearId, quality = quality, hero = "" })
+		table.insert(data.gear, { id = data.nextGearId, gearId = gearId, quality = quality, hero = "", level = 0 })
 		data.nextGearId += 1
 	end
 	if data.emblemTokens == 0 then
 		data.emblemTokens = EmblemConfig.TEST_SAVE_TOKENS
+	end
+	-- Enough ore and material to try every part of Heroes > UPGRADE > GEAR.
+	if data.ore == 0 then
+		data.ore = GearConfig.TEST_SAVE_ORE
+	end
+	for _, material in GearMaterials.LIST do
+		if (data.materials[material.id] or 0) == 0 then
+			data.materials[material.id] = GearConfig.TEST_SAVE_MATERIALS
+		end
 	end
 end
 
@@ -572,6 +621,10 @@ function Progress.view(data: SaveData): PlayerView
 		pets = table.clone(data.pets),
 		equippedPet = data.equippedPet,
 		gear = table.clone(data.gear),
+		ore = data.ore,
+		materials = table.clone(data.materials),
+		gearAutoSell = table.clone(data.gearAutoSell),
+		reforge = if data.reforgeId ~= 0 then { id = data.reforgeId, quality = data.reforgeQuality } else nil,
 		emblems = table.clone(data.emblems),
 		emblemTokens = data.emblemTokens,
 		emblemSkip = table.clone(data.emblemSkip),

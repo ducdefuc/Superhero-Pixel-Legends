@@ -76,7 +76,7 @@ local CLOSE_ENOUGH = 0.05
 -- Rounding: a timer this close to 0 has run out.
 local TIMER_DONE = 1e-9
 
--- What a fighter is doing. Enemies start out walking to their place ("Entering"); after that a
+-- What a fighter is doing. Enemies start out running in to their place ("Entering"); after that a
 -- fighter waits in its place ("Home") until its attack is ready. A melee fighter then dashes to
 -- its target ("Dashing"), hits it, stays by it for STRIKE_PAUSE ("Striking") and dashes back to
 -- its place ("Returning"). Ranged fighters never leave their place.
@@ -115,8 +115,6 @@ type Fighter = {
 	attackInterval: number,
 	range: number,
 	ranged: boolean,
-	moveSpeed: number,
-	dashSpeed: number,
 	critChance: number,
 	-- Seconds until the next attack is ready. It only counts down while there's an opponent to
 	-- attack, so every fighter starts a wave at a different moment of its rhythm.
@@ -132,6 +130,9 @@ type Fighter = {
 	leaveCloseness: number,
 	-- Seconds of STRIKE_PAUSE left.
 	strikeTimer: number,
+	-- An entering enemy: where it appeared, and how many seconds it has been running in.
+	enterX: number,
+	enterTime: number,
 	alive: boolean,
 	-- Heroes only: ultimate energy, 0 to ENERGY_MAX.
 	energy: number,
@@ -298,7 +299,7 @@ local function randomCooldown(battle: Battle, fighter: Fighter): number
 end
 
 -- Adds a fighter at x whose place in the line is homeX. A fighter that isn't in its place yet
--- walks there first.
+-- runs in to it first.
 local function addFighter(
 	battle: Battle,
 	side: Side,
@@ -324,13 +325,13 @@ local function addFighter(
 		attackInterval = stats.attackInterval,
 		range = stats.range,
 		ranged = stats.range > BattleConfig.MELEE_RANGE,
-		moveSpeed = stats.moveSpeed,
-		dashSpeed = stats.moveSpeed * BattleConfig.DASH_SPEED_MULTIPLIER,
 		critChance = stats.critChance,
 		cooldown = 0,
 		action = if math.abs(x - homeX) <= CLOSE_ENOUGH then "Home" else "Entering",
 		target = nil,
 		strikeTimer = 0,
+		enterX = x,
+		enterTime = 0,
 		towardId = nil,
 		leaveX = x,
 		leaveCloseness = 0,
@@ -599,8 +600,8 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	for order, enemyId in enemyIds do
 		local definition = EnemyDefinitions[enemyId]
 		assert(definition, `Unknown enemy id "{enemyId}" in wave {wave}`)
-		local x = BattleConfig.ENEMY_SPAWN_X + (order - 1) * BattleConfig.ENEMY_SPAWN_SPACING
 		local homeX = enemyHomeX(order, #enemyIds)
+		local x = homeX + BattleConfig.ENEMY_ENTER_DISTANCE
 		local fighter = addFighter(battle, "Enemy", enemyId, order, x, homeX, definition.stats, hpScale, attackScale)
 		fighter.origin = definition.origin
 		local special = definition.special
@@ -620,7 +621,7 @@ local function anyAlive(battle: Battle, side: Side): boolean
 	return false
 end
 
--- Whether the fighter is in the fight: heroes always are, enemies once they've walked to their
+-- Whether the fighter is in the fight: heroes always are, enemies once they've run in to their
 -- place. Only fighters in the fight attack and can be attacked.
 local function inFight(fighter: Fighter): boolean
 	return fighter.alive and fighter.action ~= "Entering"
@@ -952,7 +953,7 @@ local function dash(battle: Battle, fighter: Fighter, dt: number, events: { Batt
 	end
 	-- Heroes come at their target from the left, enemies from the right.
 	local side = if fighter.side == "Hero" then -1 else 1
-	travel(fighter, target.x + side * fighter.range, fighter.dashSpeed, dt, moved)
+	travel(fighter, target.x + side * fighter.range, BattleConfig.DASH_SPEED, dt, moved)
 end
 
 -- Counts down an enemy's special while it fights (EnemyDefinitions), not while it's Sealed, and
@@ -1015,8 +1016,20 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 		return
 	end
 	if fighter.action == "Entering" then
-		travel(fighter, fighter.homeX, fighter.moveSpeed, dt, moved)
-		if isAt(fighter, fighter.homeX) then
+		-- Fast at first, slowing as it gets there.
+		fighter.enterTime += dt
+		local share = fighter.enterTime / BattleConfig.ENEMY_ENTER_TIME
+		if share >= 1 - TIMER_DONE then
+			share = 1
+		end
+		local eased = 1 - (1 - share) ^ 2
+		local x = fighter.enterX + (fighter.homeX - fighter.enterX) * eased
+		if x ~= fighter.x then
+			fighter.x = x
+			table.insert(moved, fighter)
+		end
+		if share >= 1 then
+			fighter.x = fighter.homeX
 			fighter.action = "Home"
 		end
 		return
@@ -1049,7 +1062,7 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 		end
 	end
 	if fighter.action == "Returning" then
-		travel(fighter, fighter.homeX, fighter.dashSpeed, dt, moved)
+		travel(fighter, fighter.homeX, BattleConfig.DASH_SPEED, dt, moved)
 		if isAt(fighter, fighter.homeX) then
 			fighter.action = "Home"
 		end
@@ -2423,7 +2436,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		-- Heroes that were out attacking dash back to their places while the next wave gets ready.
 		for _, fighter in battle.fighters do
 			if fighter.alive and fighter.side == "Hero" and fighter.action == "Returning" then
-				travel(fighter, fighter.homeX, fighter.dashSpeed, dt, moved)
+				travel(fighter, fighter.homeX, BattleConfig.DASH_SPEED, dt, moved)
 				if isAt(fighter, fighter.homeX) then
 					fighter.action = "Home"
 				end

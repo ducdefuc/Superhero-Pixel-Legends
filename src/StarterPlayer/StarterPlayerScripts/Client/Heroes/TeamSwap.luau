@@ -19,6 +19,7 @@ local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type ArcadeButton = SuperheroTheme.ArcadeButton
@@ -402,6 +403,7 @@ function TeamSwap.create(parent: Instance, callbacks: Callbacks): TeamSwap
 		card.button.Activated:Connect(function()
 			local memberId = swap.team[index]
 			if memberId and memberId ~= TeamSlots.OPEN then
+				SoundPlayer.play("ui_click")
 				swap.picked = index
 				refresh(swap)
 			end
@@ -410,8 +412,12 @@ function TeamSwap.create(parent: Instance, callbacks: Callbacks): TeamSwap
 	swapButton.root.Activated:Connect(function()
 		local heroId, picked = swap.heroId, swap.picked
 		if heroId and picked then
-			TeamSwap.close(swap)
+			swap.modal.shade.Visible = false
+			swap.heroId = nil
+			swap.picked = nil
 			callbacks.onSwap(heroId, picked)
+		else
+			SoundPlayer.play("ui_error")
 		end
 	end)
 	modal.closeButton.root.Activated:Connect(function()
@@ -434,9 +440,13 @@ function TeamSwap.open(swap: TeamSwap, heroId: string, team: { string }, view: P
 	swap.modal.shade.Visible = true
 	swap.modal.panelScale.Scale = 0.92
 	TweenService:Create(swap.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function TeamSwap.close(swap: TeamSwap)
+	if swap.modal.shade.Visible then
+		SoundPlayer.play("ui_modal_close")
+	end
 	swap.modal.shade.Visible = false
 	swap.heroId = nil
 	swap.picked = nil

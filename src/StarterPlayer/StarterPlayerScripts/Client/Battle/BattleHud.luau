@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
+local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
@@ -28,6 +29,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local BattleLayout = require(script.Parent.BattleLayout)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
@@ -87,6 +89,9 @@ type Card = {
 	portraitGlow: Frame,
 	portraitSparks: { Frame },
 	icon: ImageLabel,
+	emblemIcon: ImageLabel,
+	emblemShadow: ImageLabel,
+	syncEmblem: () -> (),
 	koBadge: TextLabel,
 	gradeBadge: TextLabel,
 	ultBadge: Frame,
@@ -211,6 +216,7 @@ export type Hud = {
 	paused: boolean,
 	speed: number,
 	grades: { [string]: number },
+	emblems: { [string]: string },
 	-- Whether a pet is equipped (its tile shows and the cards make room for it), and lays the HUD
 	-- out again for the screen as it is.
 	withPet: boolean,
@@ -441,7 +447,10 @@ local function buildPausedBanner(hudLayer: Frame, layout: BattleLayout.HudLayout
 	click.Size = UDim2.fromScale(1, 1)
 	click.ZIndex = 9
 	click.Parent = panel.body
-	click.Activated:Connect(onResume)
+	click.Activated:Connect(function()
+		SoundPlayer.play("ui_resume")
+		onResume()
+	end)
 
 	SuperheroTheme.text(
 		"Title",
@@ -916,12 +925,50 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		{ align = Enum.TextXAlignment.Center, strokeThickness = 1.8, zIndex = 11 }
 	)
 
+	-- Equipped Emblem crest straddling the top-right corner of the portrait well (unclipped above
+	-- the card rim so it stands out like a medallion, sized cleanly clear of the hero name).
+	local emblemShadow = Instance.new("ImageLabel")
+	emblemShadow.Name = "EmblemShadow"
+	emblemShadow.BackgroundTransparency = 1
+	emblemShadow.AnchorPoint = Vector2.new(0.5, 0.5)
+	emblemShadow.ImageColor3 = COLORS.Ink
+	emblemShadow.ImageTransparency = 0.42
+	emblemShadow.Visible = false
+	emblemShadow.ZIndex = 8
+	emblemShadow.Parent = root
+
+	local emblemIcon = Instance.new("ImageLabel")
+	emblemIcon.Name = "EmblemIcon"
+	emblemIcon.BackgroundTransparency = 1
+	emblemIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	emblemIcon.Visible = false
+	emblemIcon.ZIndex = 9
+	emblemIcon.Parent = root
+
+	local function syncEmblem()
+		local cardW = root.Size.X.Offset
+		local cardH = root.Size.Y.Offset
+		local plateW = math.max(cardW - 8, 1)
+		local plateH = math.max(cardH - 8, 1)
+		local wellSize = math.min(plateW * 0.32, plateH * 0.84)
+		local wellRight = 4 + plateW * 0.032 + wellSize
+		local wellTop = 4 + (plateH - wellSize) * 0.5
+		local sizePx = math.max(18, math.min(math.round(cardH * 0.44), math.round(wellSize * 0.62)))
+		local cx = math.round(wellRight - sizePx * 0.24)
+		local cy = math.round(wellTop + sizePx * 0.10)
+		emblemIcon.Size = UDim2.fromOffset(sizePx, sizePx)
+		emblemIcon.Position = UDim2.fromOffset(cx, cy)
+		emblemShadow.Size = UDim2.fromOffset(sizePx, sizePx)
+		emblemShadow.Position = UDim2.fromOffset(cx + 1, cy + 2)
+	end
+	syncEmblem()
+
 	-- Right column info container
 	local info = Instance.new("Frame")
 	info.Name = "Info"
 	info.BackgroundTransparency = 1
-	info.Position = UDim2.fromScale(0.37, 0.05)
-	info.Size = UDim2.fromScale(0.598, 0.90)
+	info.Position = UDim2.fromScale(0.395, 0.05)
+	info.Size = UDim2.fromScale(0.573, 0.90)
 	info.ZIndex = 5
 	info.Parent = plate
 
@@ -1056,6 +1103,9 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		portraitGlow = portraitGlow,
 		portraitSparks = portraitSparks,
 		icon = icon,
+		emblemIcon = emblemIcon,
+		emblemShadow = emblemShadow,
+		syncEmblem = syncEmblem,
 		koBadge = koBadge,
 		gradeBadge = gradeBadge,
 		ultBadge = ultBadge,
@@ -1446,6 +1496,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		paused = false,
 		speed = 1,
 		grades = {},
+		emblems = {},
 		withPet = false,
 		relayout = function() end,
 	}
@@ -1460,6 +1511,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 				end
 				card.ultBadgeLabel.Text = "GO!"
 				flashCard(card.plate, card.heroColor)
+				SoundPlayer.play("battle_ult_tap")
 				callbacks.onUltimate(card.fighterId)
 			end
 		end)
@@ -1496,6 +1548,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 			local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
 			card.root.Position = UDim2.new(0, card.baseX, if charged then CARD_READY_Y else CARD_Y, 0)
 			card.root.Size = UDim2.fromOffset(layout.cardW, layout.cardH)
+			card.syncEmblem()
 		end
 		petTile.root.Position = UDim2.new(0, layout.petX, CARD_Y, 0)
 		petTile.root.Size = UDim2.fromOffset(math.max(layout.petW, 1), layout.cardH)
@@ -1509,16 +1562,30 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		end
 	)
 
-	pauseButton.root.Activated:Connect(callbacks.onPause)
-	speedButton.root.Activated:Connect(callbacks.onSpeed)
-	autoButton.root.Activated:Connect(callbacks.onAuto)
+	pauseButton.root.Activated:Connect(function()
+		SoundPlayer.play(if hud.paused then "ui_resume" else "ui_pause")
+		callbacks.onPause()
+	end)
+	speedButton.root.Activated:Connect(function()
+		local nextSpeed = if hud.speed >= 3 then 1 else hud.speed + 1
+		SoundPlayer.playSpeed(nextSpeed)
+		callbacks.onSpeed()
+	end)
+	autoButton.root.Activated:Connect(function()
+		local isOn = hud.autoLed.BackgroundColor3 == COLORS.EmeraldLight
+		SoundPlayer.play(if isOn then "ui_toggle_off" else "ui_toggle_on")
+		callbacks.onAuto()
+	end)
 	playTile.root.Activated:Connect(callbacks.onPlay)
 	heroesTile.root.Activated:Connect(callbacks.onHeroes)
 	bagTile.root.Activated:Connect(callbacks.onBag)
 	petsTile.root.Activated:Connect(callbacks.onPets)
 	moreTile.root.Activated:Connect(callbacks.onMore)
 	shopTile.root.Activated:Connect(callbacks.onShop)
-	summonCard.root.Activated:Connect(callbacks.onSummon)
+	summonCard.root.Activated:Connect(function()
+		SoundPlayer.play("summon_open")
+		callbacks.onSummon()
+	end)
 	adminButton.root.Activated:Connect(callbacks.onAdmin)
 
 	return hud
@@ -1617,6 +1684,7 @@ local function refreshCard(card: Card)
 	end
 
 	card.icon.ImageColor3 = if card.alive then COLORS.White else Color3.fromRGB(95, 95, 110)
+	card.emblemIcon.ImageColor3 = if card.alive then COLORS.White else Color3.fromRGB(115, 115, 130)
 	card.koBadge.Visible = not card.alive
 
 	-- Hero-color overcharge VFX (NO flat white box!)
@@ -1651,6 +1719,7 @@ local function refreshCard(card: Card)
 			-- Punchy entrance pop on the ULT! badge when energy first hits 100%
 			card.ultBadgeScale.Scale = 0.35
 			TweenService:Create(card.ultBadgeScale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			SoundPlayer.play("battle_ult_ready")
 		end
 	elseif card.alive then
 		SuperheroTheme.styleRarityGlow(card.portraitGlow, card.rarity, true)
@@ -1720,6 +1789,22 @@ local function refreshGradeBadges(hud: Hud)
 	end
 end
 
+local function refreshEmblemBadges(hud: Hud)
+	for _, card in hud.cards do
+		if card.defId ~= "" then
+			local emblemId = hud.emblems[card.defId]
+			local hasEmblem = emblemId ~= nil and EmblemDefinitions[emblemId] ~= nil
+			card.emblemIcon.Visible = hasEmblem
+			card.emblemShadow.Visible = hasEmblem
+			MenuKit.showEmblem(card.emblemIcon, if hasEmblem then emblemId else nil)
+			MenuKit.showEmblem(card.emblemShadow, if hasEmblem then emblemId else nil)
+		else
+			card.emblemIcon.Visible = false
+			card.emblemShadow.Visible = false
+		end
+	end
+end
+
 function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 	for _, card in hud.cards do
 		card.root.Visible = false
@@ -1763,6 +1848,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 		end
 	end
 	refreshGradeBadges(hud)
+	refreshEmblemBadges(hud)
 end
 
 function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
@@ -1777,6 +1863,12 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 		hud.grades[heroId] = save.grade
 	end
 	refreshGradeBadges(hud)
+
+	table.clear(hud.emblems)
+	for heroId, emblemId in view.emblems do
+		hud.emblems[heroId] = emblemId
+	end
+	refreshEmblemBadges(hud)
 
 	local scrolls = view.scrolls :: any
 	local scrollXp = 0
@@ -1827,6 +1919,7 @@ function BattleHud.emblemTokensDropped(hud: Hud, tokens: number)
 	if tokens <= 0 then
 		return
 	end
+	SoundPlayer.play("battle_drop_special", { volume = 0.85, pitch = 1.12 })
 	local label = SuperheroTheme.text(
 		"EmblemTokenDrop",
 		`+{tokens} EMBLEM {if tokens == 1 then "TOKEN" else "TOKENS"}`,
@@ -1876,6 +1969,7 @@ function BattleHud.eggsDropped(hud: Hud, eggs: number, milestoneEggs: number)
 	scale.Scale = 0
 	scale.Parent = egg
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("battle_drop_special", { pitch = if milestoneEggs > 0 then 1.08 else 1.0 })
 
 	local lines = { `+{eggs} {if eggs == 1 then "EGG" else "EGGS"}` }
 	if milestoneEggs > 0 then
@@ -1895,6 +1989,7 @@ function BattleHud.eggsDropped(hud: Hud, eggs: number, milestoneEggs: number)
 	task.spawn(function()
 		task.wait(0.3)
 		-- One hop.
+		SoundPlayer.play("hatch_egg_hop", { volume = 0.72, pitch = 1.05 })
 		local up = start - UDim2.fromOffset(0, math.round(eggHeight * 0.45))
 		TweenService
 			:Create(egg, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = up })
@@ -1915,6 +2010,7 @@ function BattleHud.eggsDropped(hud: Hud, eggs: number, milestoneEggs: number)
 		}):Play()
 		task.wait(0.45)
 		egg:Destroy()
+		SoundPlayer.play("battle_bag_bump")
 		-- The tile bumps as the egg lands (its own scale, the one its hover uses).
 		local tileScale = tile:FindFirstChildOfClass("UIScale")
 		if tileScale then
@@ -1926,6 +2022,7 @@ end
 
 -- Brief floating toast beside MORE or SHOP until those menus are implemented.
 function BattleHud.comingSoon(hud: Hud, which: "More" | "Shop")
+	SoundPlayer.play("ui_error")
 	local tile = if which == "More" then hud.moreTile.root else hud.shopTile.root
 	local existing = tile:FindFirstChild("ComingSoonToast")
 	if existing then
@@ -2093,12 +2190,16 @@ local function animatePetTile(hud: Hud, now: number, pulse: number)
 	local ready = left <= 0
 	local text = if ready then "READY" else `{math.ceil(left)}s`
 	if text ~= tile.shown then
+		local prevShown = tile.shown
 		tile.shown = text
 		if tile.meter.label then
 			tile.meter.label.Text = text
 		end
 		if ready then
 			tile.meter.setFillColor(COLORS.GoldLight, Color3.fromRGB(242, 126, 22))
+			if prevShown ~= "" then
+				SoundPlayer.play("battle_ult_ready", { volume = 0.65, pitch = 1.16 })
+			end
 		else
 			tile.meter.setFillColor(COLORS.CyanLight, COLORS.Cyan)
 			tile.readyScale.Scale = 1
@@ -2112,6 +2213,7 @@ end
 
 -- The BAG tile's icon bumps: a piece of gear just jumped into the bag (story drops).
 function BattleHud.bumpBag(hud: Hud)
+	SoundPlayer.play("battle_bag_bump")
 	local tile = hud.bagTile
 	for _, image in { tile.icon, tile.iconShadow } do
 		local scale = image:FindFirstChild("Bump")

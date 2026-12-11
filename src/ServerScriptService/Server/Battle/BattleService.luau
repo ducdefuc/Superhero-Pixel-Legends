@@ -51,13 +51,16 @@ type Running = {
 	-- Whether the player paused the battle from the HUD.
 	paused: boolean,
 	-- The story stage being fought, nil in Infinite, with the gear its enemies have dropped so far
-	-- (already in the bag), and the pieces a full bag sold and their gems.
+	-- (already in the bag), the pieces a full bag sold and their gems, and the pieces AUTO SELL
+	-- sold and their gems.
 	story: {
 		key: string,
 		difficulty: StoryConfig.Difficulty,
 		drops: { PlayerDataTypes.StoryDrop },
 		sold: number,
 		soldGems: number,
+		autoSold: number,
+		autoSoldGems: number,
 	}?,
 }
 
@@ -115,6 +118,8 @@ local function newRun(player: Player, save: PlayerDataTypes.SaveData, story: Sta
 				drops = {},
 				sold = 0,
 				soldGems = 0,
+				autoSold = 0,
+				autoSoldGems = 0,
 			}
 			else nil,
 	}
@@ -221,7 +226,9 @@ local function stageOver(player: Player, run: Running, won: boolean, seconds: nu
 		seconds,
 		story.drops,
 		story.sold,
-		story.soldGems
+		story.soldGems,
+		story.autoSold,
+		story.autoSoldGems
 	)
 	if result then
 		remote:FireClient(player, "StageResult", result)
@@ -241,9 +248,13 @@ local function enemyFell(player: Player, run: Running, id: number)
 			if fighter.side ~= "Enemy" then
 				return
 			end
-			local drop, soldGems = PlayerDataService.storyDrop(player, story.key, story.difficulty, fighter.defId)
+			local drop, soldGems, autoSold =
+				PlayerDataService.storyDrop(player, story.key, story.difficulty, fighter.defId)
 			if drop then
-				if soldGems > 0 then
+				if autoSold then
+					story.autoSold += 1
+					story.autoSoldGems += soldGems
+				elseif soldGems > 0 then
 					story.sold += 1
 					story.soldGems += soldGems
 				else
@@ -488,7 +499,8 @@ function BattleService.start()
 				continue
 			end
 			-- An ultimate (its cut-in pause, then its animation) lasts the same real time at every speed.
-			run.owed += deltaTime * (if BattleSim.ultimatePlaying(run.battle) then 1 else run.speed)
+			local rate = if BattleSim.ultimatePlaying(run.battle) then 1 else run.speed
+			run.owed += deltaTime * rate
 			local events: { BattleTypes.BattleEvent } = {}
 			local ticks = 0
 			while run.owed >= tickLength and ticks < MAX_TICKS_PER_FRAME do
@@ -501,7 +513,8 @@ function BattleService.start()
 				run.owed = 0
 			end
 			if #events > 0 then
-				battleEvents:FireClient(player, "Events", events)
+				-- With the real seconds between steps, which the client glides moves over.
+				battleEvents:FireClient(player, "Events", events, tickLength / rate)
 			end
 			-- Rewards after the events, so the screen shows the wave cleared first. A story stage's
 			-- rounds pay nothing; the stage pays when it's won. Its enemies drop gear as they fall.

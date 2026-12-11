@@ -11,6 +11,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type ArcadeButton = SuperheroTheme.ArcadeButton
@@ -341,6 +342,9 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		})
 
 		button.Activated:Connect(function()
+			if popup.selectedTarget ~= def.rarity then
+				SoundPlayer.play("ui_filter")
+			end
 			popup.selectedTarget = def.rarity
 			refresh(popup)
 		end)
@@ -429,6 +433,9 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		})
 		table.insert(presetButtons, { def = def, button = btn })
 		btn.root.Activated:Connect(function()
+			if popup.selectedPresetIdx ~= idx then
+				SoundPlayer.play("ui_filter")
+			end
 			popup.selectedPresetIdx = idx
 			refresh(popup)
 		end)
@@ -499,10 +506,16 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 	}
 
 	rollUntilTab.root.Activated:Connect(function()
+		if popup.activeTab ~= "RollUntil" then
+			SoundPlayer.play("ui_tab")
+		end
 		popup.activeTab = "RollUntil"
 		refresh(popup)
 	end)
 	instantTab.root.Activated:Connect(function()
+		if popup.activeTab ~= "Instant" then
+			SoundPlayer.play("ui_tab")
+		end
 		popup.activeTab = "Instant"
 		popup.comingSoonNotice.Text = "COMING SOON  •  NEEDS THE INSTANT CREST ROLL GAMEPASS"
 		popup.comingSoonNotice.TextColor3 = COLORS.Amber
@@ -513,11 +526,14 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		local view = popup.view
 		if heroId and view and view.emblemTokens > 0 then
 			local target = popup.selectedTarget
-			EmblemAutoModal.close(popup)
+			popup.modal.shade.Visible = false
 			callbacks.onStartRollUntil(heroId, target)
+		else
+			SoundPlayer.play("ui_error")
 		end
 	end)
 	comingSoonButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_error")
 		popup.comingSoonNotice.Text = "INSTANT CREST ROLL IS COMING SOON!"
 		popup.comingSoonNotice.TextColor3 = COLORS.GoldLight
 	end)
@@ -541,9 +557,13 @@ function EmblemAutoModal.open(popup: EmblemAutoModal, heroId: string, view: Play
 	popup.modal.shade.Visible = true
 	popup.modal.panelScale.Scale = 0.92
 	TweenService:Create(popup.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function EmblemAutoModal.close(popup: EmblemAutoModal)
+	if popup.modal.shade.Visible then
+		SoundPlayer.play("ui_modal_close")
+	end
 	popup.modal.shade.Visible = false
 end
 

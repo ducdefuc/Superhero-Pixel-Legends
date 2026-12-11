@@ -22,16 +22,22 @@ local BattleConfig = {
 	-- taking turns (FighterView's rowOf). A wave of more (Infinite has 6 from wave 16, up to
 	-- WAVE_MAX_ENEMIES) keeps the first and last places and spreads out evenly between them.
 	ENEMY_HOME_X = { 70, 75.5, 81, 86, 91.5 },
-	-- Enemies appear just past the right edge and walk to their places. They join the fight once
-	-- they're there: only then do they attack, can heroes attack them and can ultimates reach them.
-	-- A charged ultimate waits until an enemy has taken its place.
-	ENEMY_SPAWN_X = 106,
-	ENEMY_SPAWN_SPACING = 7,
+	-- Enemies appear ENEMY_ENTER_DISTANCE right of their places (the wave's line comes in together,
+	-- from the right edge) and run in, in ENEMY_ENTER_TIME seconds, fast at first and slowing as they
+	-- get there, as in the owner's reference game (2026-12-11; they used to walk in at their walking
+	-- speed, from x 106 on, 7 apart: 3 to 8 seconds). They join the fight once they're there: only
+	-- then do they attack, can heroes attack them and can ultimates reach them. A charged ultimate
+	-- waits until an enemy has taken its place.
+	ENEMY_ENTER_DISTANCE = 32,
+	ENEMY_ENTER_TIME = 0.4,
 	-- A range above this counts as ranged: the fighter shoots from its place (the client fires a
 	-- projectile) instead of dashing to its target.
 	MELEE_RANGE = 10,
-	-- Dashes are this many times faster than a fighter's walking speed (moveSpeed).
-	DASH_SPEED_MULTIPLIER = 8,
+	-- How fast a melee fighter dashes to its target and back, in arena units per second: fast enough
+	-- to cover any distance on the battle line in one step, so a dash is a blink, as in the owner's
+	-- reference game (2026-12-11). The client draws that step with a fast start and a soft landing.
+	-- (It was 8 times a fighter's walking speed, about half a second each way.)
+	DASH_SPEED = 2000,
 	-- Seconds a melee fighter stays by its target after the hit, before it dashes back.
 	STRIKE_PAUSE = 0.3,
 

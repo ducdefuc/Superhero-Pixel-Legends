@@ -12,6 +12,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type HeroSave = PlayerDataTypes.HeroSave
@@ -549,20 +550,29 @@ function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
 		if heroId and popup.canPickBond then
 			local def = HeroDefinitions[heroId]
 			local name = if def then string.upper(def.name) else "HERO"
+			SoundPlayer.play("prog_bond_select")
 			setFeedback(popup, `YOUR BOND NOW GROWS WITH {name}!`, BOND_PINK_LIGHT)
 			callbacks.onSetBondHero(heroId)
+		else
+			SoundPlayer.play("ui_error")
 		end
 	end)
 	titleButton.root.Activated:Connect(function()
 		local heroId = popup.heroId
 		if heroId and popup.canToggleTitle then
+			SoundPlayer.play("prog_bond_select", { pitch = 1.08 })
 			callbacks.onToggleTitle(heroId)
+		else
+			SoundPlayer.play("ui_error")
 		end
 	end)
 	borderButton.root.Activated:Connect(function()
 		local heroId = popup.heroId
 		if heroId and popup.canToggleBorder then
+			SoundPlayer.play("prog_bond_select", { pitch = 1.12 })
 			callbacks.onToggleBorder(heroId)
+		else
+			SoundPlayer.play("ui_error")
 		end
 	end)
 
@@ -583,9 +593,13 @@ function BondModal.open(popup: BondModal, heroId: string, view: PlayerView)
 	popup.modal.shade.Visible = true
 	popup.modal.panelScale.Scale = 0.92
 	TweenService:Create(popup.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
 end
 
 function BondModal.close(popup: BondModal)
+	if popup.modal.shade.Visible then
+		SoundPlayer.play("ui_modal_close")
+	end
 	popup.modal.shade.Visible = false
 	popup.heroId = nil
 end

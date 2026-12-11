@@ -18,6 +18,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local BagArt = require(script.Parent.BagArt)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type GearSave = GearTypes.GearSave
@@ -320,10 +321,10 @@ local function showCard(card: Card, piece: GearSave?)
 	card.glow.BackgroundColor3 = rarityColor
 	card.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
 	card.gradeText.Text = grade
-	card.name.Text = string.upper(definition.name)
+	card.name.Text = GearStats.title(piece)
 	card.info.Text =
 		`<font color="#{rarityColor:ToHex()}">{string.upper(definition.rarity)}</font>   GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`
-	card.stats.Text = table.concat(GearStats.describe(piece.gearId, piece.quality), "\n")
+	card.stats.Text = table.concat(GearStats.describePiece(piece), "\n")
 end
 
 -- "1,200 > 1,260 (+60)", the new number green when it's more and red when it's less; just the
@@ -571,9 +572,14 @@ function GearCompare.create(menuLayer: Frame, callbacks: Callbacks): GearCompare
 		local view = compare.view
 		local piece = compare.piece
 		local heroId = compare.heroId
-		if compare.busy or view == nil or piece == nil or heroId == nil or piece.hero == heroId then
+		if compare.busy or view == nil or piece == nil or heroId == nil then
 			return
 		end
+		if piece.hero == heroId then
+			SoundPlayer.play("ui_error")
+			return
+		end
+		SoundPlayer.play("ui_click")
 		compare.busy = true
 		refresh(compare)
 		callbacks.onEquip(piece.id, heroId)

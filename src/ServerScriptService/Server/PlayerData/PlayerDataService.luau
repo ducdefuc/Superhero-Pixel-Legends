@@ -17,6 +17,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local ProfileStore = require(ServerScriptService.Vendor.ProfileStore)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local Armory = require(script.Parent.Parent.Gear.Armory)
+local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local Progress = require(script.Parent.Progress)
 local StoryProgress = require(script.Parent.Parent.Story.StoryProgress)
 
@@ -171,38 +172,45 @@ end
 
 -- An enemy (`enemyId`) fell in the story stage `key` the player is fighting on `difficulty`
 -- (BattleService): it may drop a piece of the chapter's gear (StoryProgress.rollDrop), which goes
--- straight into the bag, and the player's screen is told. A full bag sells it on the spot
--- (Armory.sellDrop). Returns the piece that dropped (nil if none did) and the gems it was sold for
--- (0 if it went in the bag).
+-- straight into the bag, and the player's screen is told. It's sold on the spot (Armory.sellDrop)
+-- if AUTO SELL has its rarity and grade ticked (GearUpgrade.autoSells), or if the bag is full.
+-- Returns the piece that dropped (nil if none did), the gems it was sold for (0 if it went in the
+-- bag), and whether AUTO SELL sold it.
 function PlayerDataService.storyDrop(
 	player: Player,
 	key: string,
 	difficulty: StoryConfig.Difficulty,
 	enemyId: string
-): (StoryDrop?, number)
+): (StoryDrop?, number, boolean)
 	local data = dataOf(player)
 	if data == nil then
-		return nil, 0
+		return nil, 0, false
 	end
 	local gearId = StoryProgress.rollDrop(storyRandom, key, enemyId, difficulty)
 	if gearId == nil then
-		return nil, 0
+		return nil, 0, false
 	end
 	local quality = Armory.rollQuality(storyRandom)
+	if GearUpgrade.autoSells(data.gearAutoSell, gearId, quality) then
+		local gems = Armory.sellDrop(data, gearId, quality)
+		push(player)
+		return { gearId = gearId, quality = quality }, gems, true
+	end
 	local piece = Armory.give(data, gearId, quality)
 	if piece == nil then
 		local gems = Armory.sellDrop(data, gearId, quality)
 		push(player)
-		return { gearId = gearId, quality = quality }, gems
+		return { gearId = gearId, quality = quality }, gems, false
 	end
 	push(player)
-	return { gearId = piece.gearId, quality = piece.quality }, 0
+	return { gearId = piece.gearId, quality = piece.quality }, 0, false
 end
 
 -- A story stage ended (BattleService): gives what it's worth (StoryProgress), keeps its best stars
 -- and tells the player's screen. `drops` is the gear its enemies dropped into the bag on the way
--- (storyDrop), and `sold` and `soldGems` the pieces a full bag sold and their gems. Returns what it
--- gave, or nil if the save isn't loaded or there's no such stage.
+-- (storyDrop), `sold` and `soldGems` the pieces a full bag sold and their gems, and `autoSold` and
+-- `autoSoldGems` the pieces AUTO SELL sold. Returns what it gave, or nil if the save isn't loaded or
+-- there's no such stage.
 function PlayerDataService.stageOver(
 	player: Player,
 	key: string,
@@ -212,13 +220,19 @@ function PlayerDataService.stageOver(
 	seconds: number,
 	drops: { StoryDrop },
 	sold: number,
-	soldGems: number
+	soldGems: number,
+	autoSold: number,
+	autoSoldGems: number
 ): StoryResult?
 	local data = dataOf(player)
 	if data == nil then
 		return nil
 	end
 	local result = StoryProgress.finish(data, key, difficulty, won, falls, seconds, storyRandom, drops, sold, soldGems)
+	if result then
+		result.gearAutoSold = autoSold
+		result.gearAutoSoldGems = autoSoldGems
+	end
 	if result and won then
 		push(player)
 	end

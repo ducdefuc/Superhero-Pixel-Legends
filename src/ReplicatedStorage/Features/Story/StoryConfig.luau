@@ -101,6 +101,19 @@ local StoryConfig = {
 	WIN_SMALL_SCROLLS = 2,
 	-- A boss win also pays medium scrolls.
 	BOSS_MEDIUM_SCROLLS = 1,
+	-- What every win pays toward Heroes > UPGRADE > GEAR on Normal (times the difficulty's
+	-- rewardScale): the chapter's own crafting material (GearMaterials) for CRAFT, and ore for
+	-- REFORGE. Read from the owner's video of the rates (2026-12-11), where a chapter has 5
+	-- stages: goons, goons, elite, elite, boss. Each of our stages takes the step of its place in its
+	-- chapter (StoryRules.payStep), and a boss always takes the last.
+	-- The material by step, the same in every chapter.
+	WIN_MATERIALS = { 3, 4, 5, 6, 10 } :: { number },
+	-- Ore by step, plus 1 more for every ORE_CHAPTERS_PER_STEP chapters before this one, counted
+	-- through every act (StoryRules.chapterIndex), so later acts keep growing.
+	WIN_ORE = { 2, 3, 4, 5, 6 } :: { number },
+	ORE_CHAPTERS_PER_STEP = 2,
+	-- A boss's first win on a difficulty pays this many times its material.
+	BOSS_FIRST_CLEAR_MATERIALS = 2,
 	-- Extra gems the first time a stage is won on a difficulty (times its rewardScale).
 	FIRST_CLEAR_GEMS = { Goons = 50, Elite = 80, Boss = 150 } :: { [string]: number },
 	-- Eggs the first time a stage gets 3 stars on a difficulty (the plan: 3-star maps drop eggs),

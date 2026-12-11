@@ -29,6 +29,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type HatchResult = PetTypes.HatchResult
 
@@ -734,11 +735,13 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 	})
 	skipButton.root.Visible = not skipped and many
 	skipButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_tab")
 		skipped = true
 		tapped:Fire()
 	end)
 	root.Activated:Connect(function()
 		if waitingForTap then
+			SoundPlayer.play("ui_click")
 			tapped:Fire()
 		end
 	end)
@@ -906,6 +909,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 		end
 
 		-- Hiss of bio-steam + glass cylinder lifts rapidly skyward!
+		SoundPlayer.play("hatch_incubator_unlock", { force = true })
 		shake(6, 0.14)
 		spawnSteamPuff(scene, Vector2.new(0.5, NEST_FLOOR_Y - 0.02), COLORS.EmeraldLight, 14, 9)
 		spawnPadPulse(scene, Vector2.new(0.5, NEST_FLOOR_Y), COLORS.EmeraldLight, 0.65, 0.22, 0.36, 4)
@@ -956,6 +960,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 			end
 
 			-- Leap upward!
+			SoundPlayer.playEggHop(step)
 			tween(egg, 0.12 * pace, {
 				Position = UDim2.fromScale(0.5, NEST_FLOOR_Y - hopHeight),
 				Size = UDim2.fromScale(stepEggH * aspect * 0.88, stepEggH * 1.14),
@@ -964,6 +969,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 
 			-- On any mutation above Rare, BOTH side lab coils zap jagged lightning arcs into the egg!
 			if isUpgrade then
+				SoundPlayer.play("hatch_coil_zap", { pitch = 0.94 + (step - 2) * 0.08, force = true })
 				spawnCoilArc(scene, Vector2.new(0.07, 0.38), Vector2.new(0.5, eggCenter.Y - hopHeight), stepColor, 10)
 				spawnCoilArc(scene, Vector2.new(0.93, 0.38), Vector2.new(0.5, eggCenter.Y - hopHeight), stepColor, 10)
 				labText.Text = SURGE_ALERTS[stepRarity] or `{string.upper(stepRarity)} SURGE!!`
@@ -1045,6 +1051,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 					orbit:Destroy()
 					orbit = nil
 				end
+				SoundPlayer.play("hatch_coil_zap", { pitch = 1.32, force = true })
 				spawnCoilArc(scene, Vector2.new(0.07, 0.22), eggCenter, COLORS.GoldLight, 10)
 				spawnCoilArc(scene, Vector2.new(0.93, 0.22), eggCenter, COLORS.Rarity.Divine, 10)
 			end
@@ -1070,6 +1077,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 		crackLight.Parent = scene
 
 		-- Egg squashes down tightly ready to POP while glowing god-rays blast through the crack!
+		SoundPlayer.play("hatch_crack_rumble", { force = true })
 		tween(egg, 0.24 * pace, {
 			Size = UDim2.fromScale(egg.Size.X.Scale * 1.24, egg.Size.Y.Scale * 0.78),
 			Rotation = -5,
@@ -1084,6 +1092,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 		end
 
 		-- === PHASE 3: PHYSICAL SPLIT-EGGSHELL EXPLOSION & JOYFUL PET LEAP!! ===
+		SoundPlayer.playHatchPop(rarity)
 		labBanner:Destroy()
 		if crownPreview and crownPreview.Parent then
 			crownPreview:Destroy()
@@ -1367,7 +1376,13 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 		for sIdx = 1, starCount do
 			local star = starList[sIdx]
 			if star then
-				popScale(star, 0.20, 0, 1, 0.08 + (sIdx - 1) * 0.055)
+				local starDelay = 0.08 + (sIdx - 1) * 0.055
+				popScale(star, 0.20, 0, 1, starDelay)
+				task.delay(starDelay, function()
+					if scene.Parent then
+						SoundPlayer.playStar(sIdx, false)
+					end
+				end)
 			end
 		end
 
@@ -1445,11 +1460,17 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 			{ strokeThickness = 2.4, zIndex = 14 }
 		)
 		popScale(gradeChip, 0.26, 2.8, 1, 0.18)
+		task.delay(0.18, function()
+			if scene.Parent then
+				SoundPlayer.play("hatch_grade_slam", { pitch = if grade == "S" then 1.15 else 1.0 })
+			end
+		end)
 
 		-- BONUS S-GRADE GOLDEN PAW-BURST CELEBRATION!!
 		if grade == "S" then
 			task.delay(0.20, function()
 				if scene.Parent then
+					SoundPlayer.play("hatch_s_grade", { force = true })
 					shake(8, 0.20)
 					spawnPawConfetti(
 						scene,
@@ -1510,6 +1531,11 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 				{ strokeThickness = 1.6, zIndex = 14 }
 			)
 			popScale(eqTag, 0.24, 0.2, 1, 0.20)
+			task.delay(0.20, function()
+				if scene.Parent then
+					SoundPlayer.play("prog_equip")
+				end
+			end)
 		end
 
 		-- Sleek Bio-Lab Spec Readout sliding up below NameRow!
@@ -1634,13 +1660,23 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 
 			local definition = PetDefinitions[result.petId]
 			local rarity = if definition then definition.rarity else "Rare"
-			if BIG_RARITIES[rarity] or PetStats.grade(result.quality) == "S" then
+			local isSpecial = BIG_RARITIES[rarity] or PetStats.grade(result.quality) == "S"
+			task.delay(popDelay, function()
+				if stage.Parent then
+					SoundPlayer.play("reveal_summary_pop", {
+						pitch = 0.94 + (index - 1) * 0.035,
+						volume = if isSpecial then 1.15 else 0.9,
+					})
+				end
+			end)
+			if isSpecial then
 				local burstColor = if BIG_RARITIES[rarity]
 					then (COLORS.Rarity[rarity] or COLORS.Gold)
 					else COLORS.GoldLight
 				task.delay(popDelay + 0.06, function()
 					if stage.Parent then
 						spawnPadPulse(stage, Vector2.new(x, y + 0.06), burstColor, 0.32, 0.11, 0.40, 7)
+						SoundPlayer.play("reveal_star_pop", { pitch = 1.18 })
 					end
 				end)
 			end
@@ -1663,7 +1699,10 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 			zIndex = 14,
 		})
 		popScale(ok.root, 0.22, 0.7, 1, math.min(count * 0.055, 0.48))
-		ok.root.Activated:Connect(finish)
+		ok.root.Activated:Connect(function()
+			SoundPlayer.play("reveal_collect")
+			finish()
+		end)
 	end
 
 	task.spawn(function()

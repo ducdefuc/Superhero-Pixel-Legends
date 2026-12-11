@@ -1,0 +1,22 @@
+{
+  "SfxCombat.ogg": {
+    "assetId": "rbxassetid://101995182710285",
+    "sha256": "62e5ab09bdd3734f9f68f84fa9c067f5eb7f907c06d3f3482f943a043ea6432f"
+  },
+  "SfxProgress.ogg": {
+    "assetId": "rbxassetid://109795251633931",
+    "sha256": "48971efa7f6f038ced6618fb6c0b1be74d0adf9b3d34acaa1c4ebaf59e13aea4"
+  },
+  "SfxReveal.ogg": {
+    "assetId": "rbxassetid://78072249752982",
+    "sha256": "14d1c9567ea5f8511dc40ac1c843041d0ee8ec32f0f7399cc59fce0cda01ccf3"
+  },
+  "SfxUi.ogg": {
+    "assetId": "rbxassetid://108533705172609",
+    "sha256": "ae2a51a6dd39d553dfb602be58a244755962814ccbfd442d3103beab7470650e"
+  },
+  "SfxUltimates.ogg": {
+    "assetId": "rbxassetid://78879074659817",
+    "sha256": "6f2bd5e9ef2c410ce1d675b3f52e290fc9649ddd8e1321b49791ff9a85486466"
+  }
+}

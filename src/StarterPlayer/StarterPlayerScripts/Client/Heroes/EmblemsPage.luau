@@ -17,6 +17,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local EmblemEffects = require(script.Parent.EmblemEffects)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
@@ -365,6 +366,7 @@ local function roll(page: EmblemsPage)
 	end
 	if view.emblemTokens < 1 then
 		stopAuto(page)
+		SoundPlayer.play("ui_error")
 		setResult(page, "OUT OF TOKENS: DEFEATED ENEMIES DROP THEM", COLORS.CrimsonLight)
 		return
 	end
@@ -380,6 +382,7 @@ local function roll(page: EmblemsPage)
 		while page.rolling and page.version == mine do
 			step += 1
 			MenuKit.showEmblem(page.art, ALL_EMBLEMS[(step * 5) % #ALL_EMBLEMS + 1])
+			SoundPlayer.play("emblem_roll_tick")
 			task.wait(FLICKER_STEP)
 		end
 	end)
@@ -426,10 +429,13 @@ local function land(page: EmblemsPage, heroId: string, emblemId: string, kept: b
 		if rolledRank >= targetRank then
 			page.auto = false
 			page.autoTarget = nil
+			SoundPlayer.playEmblemHit(definition.rarity)
 			setResult(page, `TARGET HIT: {definition.name}!`, color)
 		elseif kept then
+			SoundPlayer.playEmblemHit(definition.rarity)
 			setResult(page, `UPGRADED: {definition.name} • ROLLING FOR {targetDisplay(page.autoTarget)}`, color)
 		else
+			SoundPlayer.play("emblem_skip")
 			setResult(
 				page,
 				`{definition.name} ({string.upper(definition.rarity)}) • ROLLING FOR {targetDisplay(page.autoTarget)}`,
@@ -437,8 +443,10 @@ local function land(page: EmblemsPage, heroId: string, emblemId: string, kept: b
 			)
 		end
 	elseif kept then
+		SoundPlayer.playEmblemHit(definition.rarity)
 		setResult(page, `NEW EMBLEM: {definition.name}!`, color)
 	else
+		SoundPlayer.play("emblem_skip")
 		setResult(page, `{definition.name} ({string.upper(definition.rarity)}): SKIPPED`, COLORS.Muted)
 	end
 	refreshButtons(page)
@@ -930,6 +938,9 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 		local tile = buildHeroTile(heroId, heroList)
 		page.heroTiles[heroId] = tile
 		tile.button.Activated:Connect(function()
+			if page.selectedHero ~= heroId then
+				SoundPlayer.play("ui_click")
+			end
 			EmblemsPage.select(page, heroId)
 		end)
 	end
@@ -941,6 +952,7 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 	autoButton.root.Activated:Connect(function()
 		if page.auto then
 			stopAuto(page)
+			SoundPlayer.play("ui_toggle_off")
 			setResult(page, "AUTO ROLL STOPPED", COLORS.Muted)
 			return
 		end
@@ -963,6 +975,7 @@ function EmblemsPage.startAuto(page: EmblemsPage, heroId: string, targetRarity: 
 	end
 	page.auto = true
 	page.autoTarget = targetRarity
+	SoundPlayer.play("ui_toggle_on")
 	setResult(page, `AUTO ROLLING FOR {targetDisplay(targetRarity)}...`, rarityTextColor(targetRarity))
 	refreshButtons(page)
 	roll(page)
@@ -1020,6 +1033,7 @@ function EmblemsPage.answered(page: EmblemsPage, kind: string, heroId: any, embl
 			go()
 		end
 	elseif kind == "Refused" then
+		SoundPlayer.play("ui_error")
 		page.rolling = false
 		page.version += 1
 		EmblemEffects.setRolling(page.effects, false)

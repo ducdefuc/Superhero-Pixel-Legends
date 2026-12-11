@@ -753,7 +753,8 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   shoots from its place, at any distance. Enemies join the fight once they've reached their place:
   only then do they attack, can heroes hit them and can ultimates reach them. Rage Smash measures
   "the front" by the enemies' places, so a dashing enemy doesn't shift it. Numbers are in
-  `BattleConfig` (`ENEMY_HOME_X`, `DASH_SPEED_MULTIPLIER`, `STRIKE_PAUSE`); `HERO_MAX_X` and
+  `BattleConfig` (`ENEMY_HOME_X`, `DASH_SPEED_MULTIPLIER`, since 2026-12-11 `DASH_SPEED`: see
+  "Smoother, snappier fights", `STRIKE_PAUSE`); `HERO_MAX_X` and
   `ON_SCREEN_X` are gone. (Both teams' places changed on 2026-12-11: see "The battle line from
   the owner's prototype".)
 - **Tested:** the battle without graphics: over 90 seconds of waves (walk-ins included), no
@@ -3122,7 +3123,9 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
       (on the item sheets) is Rare (Claude's reading).
     - One roll an enemy, so at most one piece: on Normal a boss drops something 10.1% of the time.
       A piece of that rarity from the chapter, or of the best rarity below it the chapter has.
-    - The prototype's "every win also drops fragments and ore" isn't in: we have neither.
+    - The prototype's "every win also drops fragments and ore" isn't in: we have neither. (Ore
+      came later, with each chapter's crafting material: see "Gear: power up, reforge, craft and
+      auto sell".)
   - The piece goes to the bag the moment it drops (`PlayerDataService.storyDrop`), so it's kept
     even if the stage is lost or left. A full bag sells it on the spot for what the bag's SELL would
     give (10, 20, 40 or 100 gems by rarity), logged as a sale (`Armory.sellDrop`), as the
@@ -3207,6 +3210,209 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   - On screen, not yet: the owner's playtest was still running.
 - **Not changed:** enemies still walk in from off the right edge (about 3 s). The prototype's run
   in within about half a second.
+
+### Gear: power up, reforge, craft and auto sell (2026-12-11)
+
+- **The owner:** "In UPGRADES add a gear tab. Gear tab should have: power up, reforge, craft".
+  - Power up to level 5 with diamonds; after that, limit break +1 with a copy of the same gear;
+    max level 10.
+  - Reforge with ore, a new currency from story mode, to roll the grade (D to S).
+  - Craft: each chapter has its own crafting material from story mode, which works as a pity: pieces
+    can be crafted up to Legendary, Mythic and up can't.
+  - Auto sell for gear.
+- **Asked, and the owner's answers** (each was Claude's recommended option):
+  - Reforge: each reforge shows the new grade next to the old one, and the player keeps the one
+    they pick. The ore is spent either way.
+  - Craft: the player picks the exact piece. Its cost is fixed by rarity, and its grade is rolled as
+    a drop's is.
+  - Auto sell: tick boxes for each rarity and grade. X is never sold, and Mythic can't be ticked.
+  - A level gives +10% of the piece's stats, so a +10 piece has double its stats.
+  - "Diamonds" read as gems, the game's only currency, whose icon is a diamond (Claude's reading).
+- **Built** (the second pass below changed the costs, moved AUTO SELL to the BAG, added AUTO
+  REFORGE and act tabs, and gave GEAR a blacksmith look):
+  - **Where:** Heroes > UPGRADE has a third card, GEAR (an anvil), with the ore count and a red
+    dot while a reforge waits for its choice. GEAR (`GearPage`) has four tabs: POWER UP, REFORGE,
+    CRAFT and AUTO SELL, the gems and ore at the top, a grid of pieces on the left (`GearTile`)
+    and the picked piece's details on the right. In the BAG, ore and the nine materials are under
+    MISC; their OPEN goes to GEAR on REFORGE, or on CRAFT on the material's chapter, and GEAR's
+    back arrow comes back to the BAG.
+  - **Levels:** a piece has a level, 0 to 10 (`GearSave.level`), shown as "+N" on its picture
+    and after its name everywhere gear is shown (BAG, gear picker, compare screen). Stats are
+    times 1 + 10% a level (`GearStats.levelScale`). A level changes the team's gear, so the wave
+    restarts when the menu closes, as for any gear change.
+  - **Power up** (`Forge.powerUp`): levels 1 to 5 cost gems, the rarity's price times the level
+    being bought (`GearConfig.POWER_UP_GEMS`): a Rare's five levels cost 10, 20, 30, 40 and 50
+    (150 in all). Levels 6 to 10 are limit breaks: each uses up one spare copy, the same piece,
+    not worn and not waiting on a reforge, the lowest level and worst grade first
+    (`GearUpgrade.spareCopy`), shown before the tap. No gems. It goes in the gear log as
+    "LimitBreak".
+  - **Reforge** (`Forge.reforge`, `Forge.choose`): costs ore by rarity (`GearConfig.REFORGE_ORE`).
+    The new grade is a fresh roll, D 20%, C 25%, B 25%, A 20%, S 10%, never X. The screen shows
+    NOW and NEW ROLL side by side (the new grade flickers, then lands), and KEEP OLD or TAKE NEW
+    decides. The waiting choice is in the save, so it survives leaving the game; no other reforge
+    can start until it's made.
+  - **Craft** (`Forge.craft`): nine materials, one for each Act 1 chapter, which only that
+    chapter's wins give (`GearMaterials`). A chapter strip picks the chapter; its nine pieces show
+    their costs, Rare 20, Epic 60, Legendary 150 (`GearConfig.CRAFT_MATERIALS`). Mythics say DROP
+    ONLY. A crafted piece goes to the bag ("Craft" in the gear log); a full bag can't craft.
+  - **Auto sell** (`AutoSellGrid`, `Forge.setAutoSell`): rows Rare, Epic and Legendary, columns D
+    to S; tapping a row's name or a column's letter ticks the whole row or column. A ticked drop is
+    sold the moment it drops, for the bag's SELL price (`GearUpgrade.autoSells`, in
+    `PlayerDataService.storyDrop`, before the bag-full check). The battle's drop says "SOLD +N",
+    and the result panel says "AUTO SOLD: N PIECES FOR +X GEMS".
+  - **Story wins** pay ore and the chapter's material (`StoryConfig.WIN_ORE`, `WIN_MATERIALS`,
+    times the difficulty's reward scale): ore 3, 5 or 10 and material 2, 4 or 8 for goons, elite
+    and boss stages on Normal. The stage details and the result panel show both.
+  - **Server:** `ForgeService` on the `Forge` remote ("PowerUp", "Reforge", "Choose", "Craft",
+    "AutoSell"), the rules in `Forge` and `GearUpgrade`. The save gained `ore`, `materials`,
+    `gearAutoSell` and the waiting reforge; `Progress.normalize` clamps levels and drops unknown
+    materials, boxes and stale reforges. The test save and the admin refill give ore and every
+    material.
+  - **Icons** (`tools/ui/make_icons.py`, uploaded): the GEAR card's anvil, ore (a rock with amber
+    crystals) and one for each material.
+- **Tested in Studio:**
+  - Rules, on a fresh test save: power up 1 to 5 cost 10, 20, 30, 40 and 50 gems; at 5 the next
+    step needs a copy, refused without one; with one, +6 used the copy and no gems; with no copy
+    left it's refused, and at 10 it's MAX. Too few gems is refused. Stats at +6 are 1.6 times
+    +0. Reforge spent the ore and was refused while a choice waited; KEEP OLD kept the grade, TAKE
+    NEW took the roll. A Mythic can't be crafted; a Rare cost 20 material. Bad auto sell boxes
+    (Mythic, X) are refused; Rare D is sold, Rare X and S kept. `normalize` clamped a level of 99
+    to 10 and cleared a stale reforge.
+  - Story wins: 1-1, 1-6 and 1-9 goon stages paid 3 ore and 2 of their own chapter's material on
+    Normal, 9 and 6 on Nightmare; a loss paid nothing.
+  - On screen: UPGRADE's three cards; GEAR's four tabs; a power up (the badge, pip and tile went
+    to +1, the button greyed when gems ran short); a reforge from D (NEW ROLL S, then TAKE NEW);
+    a Legendary crafted (the material went 500 to 350, the bag 81 to 82); auto sell boxes ticked
+    and kept after the server's answer. BAG > MISC lists ore and the materials in chapter order;
+    ore's OPEN went to REFORGE, Mob Coin's to CRAFT on chapter 2, and the back arrow came back to
+    the BAG. No script errors.
+  - Not tested on screen: an auto-sold drop in a real story run, and the result panel's ore and
+    material chips.
+- **Claude's proposals (the owner decides):**
+  - The numbers: gems to power up, ore to reforge, material to craft, and what wins pay. On
+    Normal a win pays about 5 ore and 4 material on average, so a Legendary takes about 39 wins of
+    its chapter (13 on Nightmare) and a Rare about 5.
+  - The materials' names, looks and colors (one for each chapter's place and villains). A Codex
+    naming pass, or the owner's art, could replace them.
+  - A limit break takes no gems, only the copy. Selling still gives gems only, no ore.
+  - The reforge odds are the drop odds (uniform), and REFORGE can't roll X.
+
+### Gear, second pass: costs, auto reforge, acts, auto sell in the BAG, the forge look (2026-12-11)
+
+- **The owner:**
+  - "make upgrade 160 -> 320 -> 480 -> 640 -> 800": power up's gem levels, the same for every
+    rarity. Claude read the trailing arrow as nothing more: levels 6 to 10 stay limit breaks.
+  - "reforge 50 ore", with "a auto spin option (make it the same way we have made for emblems)".
+  - Craft "works, but keep in mind that we need to able to scale it when we add more acts".
+  - "auto sell should not be here, it should be in bag somewhere".
+  - "change the ui a bit, so its not just our classic boring ui. maybe have a blacksmith theme".
+- **Built:**
+  - **Costs** (`GearConfig`): `POWER_UP_GEMS` is now the list 160, 320, 480, 640, 800 (2,400 from
+    +0 to +5), and `REFORGE_ORE` is 50, for any rarity.
+  - **AUTO REFORGE** (`ReforgeAutoModal`, like `EmblemAutoModal`): REFORGE has AUTO beside its
+    button. It opens AUTO REFORGE: GRADE C OR BETTER, B OR BETTER, A OR BETTER or GRADE S (grades
+    the piece already has are dimmed), "50 ORE A ROLL", the ore the player has, and START. The
+    GEAR screen then rolls every 0.35 seconds (`GearConfig.AUTO_REFORGE_INTERVAL`); AUTO turns into
+    STOP, and the cost row counts the rolls. Each roll is one request ("AutoReforge",
+    `Forge.autoReforge`): it costs 50 ore and keeps the roll only if it's better, so the piece never
+    gets worse and no KEEP OLD / TAKE NEW waits. It stops at the grade, when the ore runs out, on
+    STOP, on a tab change, when the GEAR screen closes, or if the server refuses. Picking another
+    piece while it runs says STOP AUTO FIRST. The emblems' second tab (an instant roll for a
+    gamepass) isn't copied.
+  - **Acts** (`GearMaterials.gearChapter`, `acts`, `forAct`): which act and chapter a piece belongs
+    to is answered in one place (Act 1's pieces only store their chapter), and
+    `StoryRules.chapterGear` uses it. CRAFT now has a row of act tabs over the chapter strip, both
+    built from the materials, so a new act's materials bring their tab and chapters. The BAG's
+    materials open CRAFT on their act and chapter.
+  - **AUTO SELL in the BAG:** GEAR lost its AUTO SELL tab. The BAG's GEAR tab has an AUTO SELL
+    button where the other tabs say RAREST FIRST; it opens an AUTO SELL screen with the same grid,
+    whose back arrow returns to the BAG.
+  - **The forge look** (`ForgeTheme`, Claude's design): the GEAR window and AUTO REFORGE have an
+    iron frame with brass rivets and a brass title plaque, soot inside, a glow breathing along the
+    bottom and a few embers drifting up. The panels are riveted iron plates. The buttons are hot
+    metal (orange) when they can be used and cold iron when they can't; AUTO, KEEP OLD and the act
+    tabs are brass. The tabs have icons: a hammer (POWER UP), a flame (REFORGE) and the anvil
+    (CRAFT). A power up or craft swings a hammer onto the piece's picture, with sparks and a jolt;
+    a reforge throws sparks; an auto roll that improves the grade throws more.
+  - **Art** (uploaded): `tools/ui/make_ui_sprites.py` draws three button slices (ember, iron,
+    brass) and the iron plate (`UiIcons.Slices.Buttons.Ember/Iron/Brass`, `Panels.Forge`);
+    `make_icons.py` draws the hammer and the flame (`UiIcons.Hammer`, `Flame`).
+- **Checked:** selene (no errors or warnings) and stylua. **Not tested in Studio yet:** both Studio
+  windows were in a playtest Claude didn't start, so nothing above has been run.
+- **Claude's proposals (the owner decides):**
+  - The forge look as a whole, its colors and effects. It is only on GEAR and AUTO REFORGE.
+  - AUTO REFORGE keeps only better rolls (rather than asking each time), and stops at S: X can't be
+    rolled.
+  - An instant reforge (a number of rolls at once, for a gamepass) like the emblems' second tab.
+
+### Gear, third pass: reforge odds, story ore and material (2026-12-11)
+
+- **The owner:** "Change the reforge rates S: 0.2% A: 4.8% B:15% C 30% D 50%", and "wire in so each
+  chapter material + ore is dropped from subsequent story mode", with a video of the rates in a
+  game whose chapters have five stages (goons, goons, elite, elite, boss).
+- **Built:**
+  - **Reforge odds** (`GearConfig.REFORGE_ODDS`, `GearUpgrade.reforgeQuality`): a reforge, and each
+    AUTO REFORGE roll, first picks a grade by those odds, then a quality anywhere inside that grade's
+    band. It never rolls X. Drops keep the old odds (the plain bands). REFORGE shows the new odds.
+  - **Story ore and material** (`StoryConfig.WIN_MATERIALS`, `WIN_ORE`, `ORE_CHAPTERS_PER_STEP`,
+    `BOSS_FIRST_CLEAR_MATERIALS`, `StoryRules.winPay`). Read from the video, on Normal:
+    - Material by stage: 3, 4, 5, 6, then 10 for the boss, the same in every chapter.
+    - Ore by stage: 2, 3, 4, 5, 6, plus 1 for every two chapters before this one.
+    - Hard doubles both, Nightmare triples them (each difficulty's `rewardScale`).
+    - A boss's first win on a difficulty pays double material.
+    All 25 stages readable in the video match this. The chapters are counted through every act
+    (`StoryRules.chapterIndex`), so a new act keeps raising the ore.
+  - **Our chapters** have 3, 5, 6 or 7 stages, not 5. Each stage takes the step of its place in its
+    chapter (`StoryRules.payStep`), and a boss always takes the boss step (chapter 9 has two).
+  - **On screen:** the stage details' loot grid is now two rows of six. After the chapter's nine
+    pieces come the chapter's material and ore, each with its count, as in the video. The result
+    panel already showed both.
+- **Checked:**
+  - selene (no errors or warnings) and stylua.
+  - The reforge roll's source run in Studio for a million rolls: S 0.20%, A 4.80%, B 14.99%,
+    C 29.90%, D 50.11%, never X.
+  - The pay formula against the video's numbers.
+  - **Not tested in a playtest yet:** the main place was in the owner's playtest.
+- **Claude's choice (the owner decides):** the mapping of our 3, 6 and 7 stage chapters onto the
+  video's five steps.
+
+### Smoother, snappier fights (2026-12-11)
+
+- **The owner:** "why do i feel like our fighting isnt as smooth as theirs", with recordings of
+  another pixel auto battler at 1x. Their characters have about as few poses as ours: the smoothness
+  is in how they move and in the effects. Their dashes are near blinks (half the screen in one or two
+  frames) with trails; hits stop for a moment; slashes sweep.
+- **Built:**
+  - **Gliding** (`FighterView.moveTo`, `glide`): the server sends a fighter's place once a step
+    (10 a second). Each fighter now glides along the places it gets, MOVE_BUFFER (0.04 s) behind,
+    drawn every frame. Before, each place started its own 0.1 s tween, so a late step stopped the
+    fighter and steps that came together made it jump. The server sends the real seconds per step
+    with each batch (`BattleService`), as an ultimate's animation runs at 1x at any speed.
+  - **Hit stop** (`FighterView.hitStop`, `BattleView` HIT_STOP_TIME, CRIT_STOP_TIME): a normal hit
+    freezes the attacker and the target for 0.07 s (0.11 s on a crit, never under 0.035 s), and the
+    target shakes. A melee hit lands as the lunge reaches the target (LUNGE_OUT_TIME), which starts
+    as the dash lands.
+  - **Blink dashes** (`BattleConfig.DASH_SPEED`, the owner's choice): melee fighters cover any
+    distance in one step, both ways, instead of going at 8 times their walking speed (about half a
+    second each way). The client draws the step with a fast start and a soft landing
+    (DASH_EASE_POWER). This changes balance: a melee fighter's trip (dash, hit, STRIKE_PAUSE, dash
+    back) now takes about 0.5 s, so its attackInterval sets its rhythm again; before, the trip of a
+    back-row melee hero took longer than its interval.
+  - **Dash dust and afterimages** (`kickDust`, `trail`): a puff of dust as a dash sets off. Speedsters
+    also leave a trail of fading afterimages tinted with their color, laid by distance so a blink
+    still leaves one. The owner found them too much on everyone and kept them for speedsters only:
+    `speedster = true` in `HeroDefinitions` (Speedy Silver so far; the owner says when a new hero is
+    one).
+  - **Sweeping hits** (`Effects.strike`): a normal hit's effect swings in as it grows and drifts on in
+    the hit's direction, instead of only growing in place. Ultimates are unchanged.
+  - **Enemies run in** (`BattleConfig.ENEMY_ENTER_DISTANCE`, `ENEMY_ENTER_TIME`; the owner: "the
+    enemy walk up to their positions are way to slow, it should be pretty much instant", with a
+    recording at 1x and 2x): each enemy appears 32 right of its place, so the wave's line comes in
+    together from the right edge, and runs in in 0.4 battle seconds, fast at first and slowing as it
+    gets there. They used to walk in at their walking speed from x 106 on, 7 apart: 3 to 8 seconds,
+    in which neither side could attack. `moveSpeed` is no longer used in battle.
+- **Checked:** selene and stylua. In a playtest (before blink dashes): no script errors; over 8
+  seconds the effects all fired, and fighters' places sampled every frame showed no stops mid-move.
 
 ## After the first release
 
