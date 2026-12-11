@@ -21,6 +21,12 @@ local UiIcons = {
 	Check = "rbxassetid://70506095586448",
 	Lock = "rbxassetid://110745078908457",
 	Spark = "rbxassetid://94185998439682",
+	-- A crimson crest shield with a gold star, drawn like Spark (tools/ui/make_icons.py): the EMBLEMS
+	-- card.
+	Emblem = "rbxassetid://89626619648331",
+	-- A crimson satchel, the left rail's BAG tile (tools/ui/make_icons.py): a stand-in until the
+	-- owner's art.
+	Bag = "rbxassetid://123850632270208",
 	NotifyBadge = "rbxassetid://96543870703132",
 	PortalBg = "rbxassetid://102128259362632",
 	PortalGate = "rbxassetid://134478431649345",
@@ -104,6 +110,8 @@ local UiIcons = {
 			Cobalt = "rbxassetid://136648155561855",
 			-- The PETS tile (tools/ui/make_ui_sprites.py).
 			Emerald = "rbxassetid://128452773295846",
+			-- The BAG tile.
+			Amber = "rbxassetid://109008352996336",
 		},
 		Panels = {
 			Gold = "rbxassetid://82345784301240",

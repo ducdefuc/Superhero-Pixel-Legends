@@ -20,7 +20,8 @@ sized against the hero's height ("petSize"), and their menu pictures are a squar
 head end of the first idle pose and the second idle pose as drawn. The eggs ("eggs") are menu
 pictures: each rarity's egg and its hatch pieces as drawn, and the plain egg for the bag and drops
 (its own file). Gear ("gear") is menu pictures too: each act's item sheet is a 3x3 grid of its
-pieces, cut into one atlas per act with every piece in its own cell.
+pieces, cut into one atlas per act with every piece in its own cell. The emblems ("emblems") are
+cut the same way, into one atlas.
 
 The sheets and the background were drawn at different resolutions, so shown at the same size their
 pixels came out different sizes. Every battle image is redrawn onto one shared pixel grid
@@ -530,6 +531,54 @@ def cut_gear(gear: dict, out: Path) -> dict:
     return entry
 
 
+def cut_emblems(emblems: dict, out: Path) -> dict:
+    """Cuts the emblem sheet (a grid of `columns` x `rows` emblems, row by row, in the order of
+    `items`) into one atlas, Emblems.png: each emblem in its own `cell`-pixel square, centered, as
+    drawn (shrunk only if it's bigger than its cell less `padding`). An emblem is every part whose
+    middle is in its square of the sheet; specks under `minPixels` are dropped."""
+    columns, rows = emblems["columns"], emblems["rows"]
+    cell = emblems["cell"]
+    inner = cell - 2 * emblems["padding"]
+    items = emblems["items"]
+    if len(items) > columns * rows:
+        raise ValueError(f"emblems: {len(items)} items don't fit a {columns}x{rows} sheet")
+    rgba = load_rgba(str(ROOT / emblems["source"]))
+    labels, parts = label_parts(rgba, emblems["alpha"], emblems["dilate"])
+    height, width = rgba.shape[:2]
+    cells: list[list[int]] = [[] for _ in range(columns * rows)]
+    for part in parts:
+        if part.pixels < emblems["minPixels"]:
+            continue
+        column = min(int((part.x0 + part.x1) / 2 / (width / columns)), columns - 1)
+        row = min(int((part.y0 + part.y1) / 2 / (height / rows)), rows - 1)
+        cells[row * columns + column].append(part.id)
+    atlas_columns = math.ceil(math.sqrt(len(items)))
+    atlas_rows = math.ceil(len(items) / atlas_columns)
+    if atlas_columns * cell > MAX_IMAGE or atlas_rows * cell > MAX_IMAGE:
+        raise ValueError(f"emblems: a {atlas_columns}x{atlas_rows} atlas of {cell}-pixel cells is over {MAX_IMAGE}")
+    atlas = np.zeros((cell * atlas_rows, cell * atlas_columns, 4), dtype=np.uint8)
+    entry: dict = {"items": {}}
+    for index, item_id in enumerate(items):
+        if not cells[index]:
+            raise ValueError(f"emblems: nothing drawn in cell {index + 1} ({item_id})")
+        piece = cut(rgba, labels, cells[index])
+        piece_height, piece_width = piece.shape[:2]
+        longest = max(piece_width, piece_height)
+        image = Image.fromarray(piece, "RGBA")
+        if longest > inner:
+            size = (max(1, round(piece_width * inner / longest)), max(1, round(piece_height * inner / longest)))
+            image = image.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+        art = np.asarray(image)
+        art_height, art_width = art.shape[:2]
+        x = (index % atlas_columns) * cell + (cell - art_width) // 2
+        y = (index // atlas_columns) * cell + (cell - art_height) // 2
+        atlas[y : y + art_height, x : x + art_width] = art
+        entry["items"][item_id] = {"x": x, "y": y, "width": art_width, "height": art_height}
+    entry["atlas"] = save(atlas, out, "Emblems.png")
+    print(f"emblems: {len(items)} emblems on one {atlas.shape[1]}x{atlas.shape[0]} atlas")
+    return entry
+
+
 def cut_background(source: str, grid: dict) -> np.ndarray:
     """The background at the grid's size (canvasHeight tall and 16:9, cropped to fit), or at a whole
     fraction of it when that would be wider than MAX_IMAGE, so each of its pixels covers a whole
@@ -614,6 +663,16 @@ def cut_all(config: dict, out: Path) -> None:
                 raise FileNotFoundError(f"gear: {missing[0]} doesn't exist and there's no earlier cut to keep")
             print(f"WARNING: gear: {missing[0]} is gone, so the gear's last cut (and upload) is kept")
             manifest["gear"] = previous["gear"]
+
+    if "emblems" in config:
+        emblems = config["emblems"]
+        if (ROOT / emblems["source"]).exists():
+            manifest["emblems"] = cut_emblems(emblems, out)
+        else:
+            if "emblems" not in previous:
+                raise FileNotFoundError(f"emblems: {emblems['source']} doesn't exist and there's no earlier cut to keep")
+            print(f"WARNING: emblems: {emblems['source']} is gone, so the emblems' last cut (and upload) is kept")
+            manifest["emblems"] = previous["emblems"]
 
     backgrounds: list[np.ndarray] = []
     for background_id, background in config["backgrounds"].items():
@@ -851,6 +910,8 @@ def write_luau() -> None:
         "\teggs: Eggs,",
         "\t-- Gear by gear id (GearDefinitions).",
         "\tgear: { [string]: GearIcon },",
+        "\t-- Emblems by emblem id (EmblemDefinitions): squares of one atlas, like gear.",
+        "\temblems: { [string]: GearIcon },",
         "\tbackgrounds: { [string]: Image },",
         "}",
         "",
@@ -942,6 +1003,18 @@ def write_luau() -> None:
         lines.append("\t},")
     else:
         lines.append("\tgear = {},")
+    emblems = manifest.get("emblems")
+    if emblems:
+        atlas_id = asset_id(ids, emblems["atlas"], problems)
+        lines.append("\temblems = {")
+        for item_id, item in emblems["items"].items():
+            lines.append(
+                f'\t\t{item_id} = {{ image = "{atlas_id}", '
+                f'offset = Vector2.new({item["x"]}, {item["y"]}), size = Vector2.new({item["width"]}, {item["height"]}) }},'
+            )
+        lines.append("\t},")
+    else:
+        lines.append("\temblems = {},")
     lines += ["\tbackgrounds = {"]
     for background_id, background in manifest["backgrounds"].items():
         lines.append(image_line(background_id, background["image"], "\t\t"))

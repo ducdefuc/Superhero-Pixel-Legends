@@ -13,6 +13,7 @@ local AdminConfig = {
 	-- and level as much as a test needs.
 	GEMS = 10000000,
 	EGGS = 10000,
+	EMBLEM_TOKENS = 100000,
 	SCROLLS = { small = 10000, medium = 10000, large = 10000 },
 
 	-- The highest wave the wave jump goes to.

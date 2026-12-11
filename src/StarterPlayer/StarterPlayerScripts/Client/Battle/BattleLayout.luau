@@ -36,7 +36,7 @@ export type HudLayout = {
 	gemsH: number,
 	levelPopupX: number,
 	gemsPopupX: number,
-	-- Left navigation rail (PLAY, HEROES, PETS)
+	-- Left navigation rail (PLAY, HEROES, BAG, PETS)
 	railX: number,
 	railY: number,
 	tileW: number,
@@ -64,10 +64,11 @@ local BattleLayout = {
 	CARD_BAR_HEIGHT = CARD_BAR_HEIGHT,
 	-- The background is drawn this much higher than the canvas, so its walkway is above the bar.
 	SCENE_OFFSET_Y = -CARD_BAR_HEIGHT,
-	-- Where fighters' feet are, front row first, on the background's walkway. Team slots take turns:
-	-- slots 1 and 3 in front, 2 and 4 behind. The two front slots (often both melee, so at the same
-	-- spot along the battle line) then stand apart, and each row's second hero waits further back.
-	-- Enemies take turns the same way.
+	-- Where fighters' feet are, on the background's walkway: the lower row (nearer the camera) first.
+	-- Team slots take turns: slots 1 and 3 on the lower row, 2 and 4 on the upper one. The two
+	-- front slots (the ones nearest the enemies, often both melee, so at the same spot along the
+	-- battle line) then stand apart, and each row's second hero waits further back. Enemies take
+	-- turns the same way. (These rows aren't the team's FRONT and BACK: TeamSlots.)
 	ROW_FEET_Y = { 0.97 - CARD_BAR_HEIGHT, 0.86 - CARD_BAR_HEIGHT },
 }
 
@@ -83,7 +84,7 @@ function BattleLayout.resampleMode(): Enum.ResamplerMode
 end
 
 -- Computes a responsive, height-proportional HUD layout inside the full DeviceSafeInsets viewport:
--- - Left rail (PLAY, HEROES, PETS) pins to the left safe edge below Roblox's topbar icon.
+-- - Left rail (PLAY, HEROES, BAG, PETS) pins to the left safe edge below Roblox's topbar icon.
 -- - Gems and Summon pin to the right safe edge.
 -- - Level/XP sits immediately right of Roblox's topbar pill (compact on PC, shifted right on mobile).
 -- - Wave, Controls, and BossBar stay dead-center whenever they fit (PC), and nudge right only as

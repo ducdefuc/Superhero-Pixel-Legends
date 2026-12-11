@@ -389,6 +389,16 @@ TILE_PALETTES = {
         rgba(26, 160, 82),
         rgba(12, 96, 48),
     ),
+    # The left rail's BAG tile.
+    "slice_tile_amber": (
+        rgba(255, 228, 164),
+        rgba(236, 148, 32),
+        rgba(136, 72, 10),
+        rgba(255, 192, 84),
+        rgba(240, 152, 36),
+        rgba(202, 114, 22),
+        rgba(126, 64, 8),
+    ),
 }
 
 PANEL_PALETTES = {

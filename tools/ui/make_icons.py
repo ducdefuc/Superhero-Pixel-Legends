@@ -452,6 +452,50 @@ ICONS: dict[str, list[str]] = {
         "......kYYk......",
         ".......kk.......",
     ],
+    # 20x20 BAG icon: a crimson satchel with a gold buckle and a front pocket stripe, for the left rail's BAG
+    # tile. A stand-in until the owner's own art.
+    "icon_bag": [
+        "....................",
+        "......kkkkkkkk......",
+        ".....krrrrrrrrk.....",
+        ".....krk....krk.....",
+        "..kkkkrkkkkkkrkkkk..",
+        ".kRRRRRRRRRRRRRRRRk.",
+        ".kRrrrrrrrrrrrrrrrk.",
+        ".krrrrrrkkkkrrrrrrk.",
+        ".kkkkkkkkYWkkkkkkkk.",
+        ".krrrrrrkyykrrrrrrk.",
+        ".krrrrrrkkkkrrrrrrk.",
+        ".krrrrrrrrrrrrrrrmk.",
+        ".krrrrrrrrrrrrrrrmk.",
+        ".krrkkkkkkkkkkkkrmk.",
+        ".krrkyyyyyyyyyykrmk.",
+        ".krrkrrrrrrrrrrkrmk.",
+        ".krrkkkkkkkkkkkkrmk.",
+        ".kmmmmmmmmmmmmmmmmk.",
+        "..kkkkkkkkkkkkkkkk..",
+        "....................",
+    ],
+    # 16x16 EMBLEM icon: a crimson crest shield with a gold star, drawn like SPARK (two tones, ink
+    # edge) to sit beside it on the UPGRADE screen's cards. Shown in its own colors, untinted.
+    "icon_emblem": [
+        "kkkkkkkkkkkkkkkk",
+        "kmrrrrrrrrrrrrmk",
+        "kmrrrrrkkrrrrrmk",
+        "kmrrrrkyykrrrrmk",
+        "kmrrkkyyyykkrrmk",
+        "kmrkyyyyyyyykrmk",
+        "kmrrkyyyyyykrrmk",
+        "kmrrrkyyyykrrrmk",
+        "kmrrkyykkyykrrmk",
+        ".kmrkykrrkykrmk.",
+        "..kmrkrrrrkrmk..",
+        "...kmrrrrrrmk...",
+        "....kmrrrrmk....",
+        ".....kmrrmk.....",
+        "......kmmk......",
+        ".......kk.......",
+    ],
 }
 
 # 16x16 origin icons (see src/ReplicatedStorage/Features/Origins/Origins.luau), one per origin in

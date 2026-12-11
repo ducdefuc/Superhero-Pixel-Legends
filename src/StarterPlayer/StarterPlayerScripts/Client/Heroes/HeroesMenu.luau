@@ -3,24 +3,37 @@
 -- Organized into three top tabs (Gear skipped for now):
 -- - TEAM: Four full-body Equipped Team slots (FRONT 1 / BACK 1 / FRONT 2 / BACK 2),
 --   AUTO BEST button, Team Power, live search / class / sort filters, and the owned heroes grid.
--- - UPGRADE: Upgrade Lab staging panel (ready for upcoming upgrade systems, showing scroll counts).
+-- - UPGRADE: opens the UPGRADE screen (UpgradeHub), a card for each upgrade system: ASCENSIONS
+--   (coming soon) and EMBLEMS, which opens the EMBLEMS screen (EmblemsPage). Each has a back arrow
+--   to the screen before. The hero details' EMBLEM slot opens EMBLEMS on its hero.
 -- - INDEX: Separate full Hero Encyclopedia with collection progress bar, class & rarity filters,
 --   and owned/locked silhouette cards.
 -- Both TEAM and INDEX share the right-side Comic Hero Dossier inspector with stats, ultimate,
--- EQUIP/SWAP, and scroll-powered LEVEL UP. Hero cards show the class and origin icons; tapping the
+-- EQUIP/REMOVE/SWAP, and scroll-powered LEVEL UP.
+-- The team (owner, 2026-12-10 and 2026-12-11): each hero has its own place in the battle line
+-- (TeamSlots: FRONT RIGHT, FRONT LEFT, BACK RIGHT, BACK LEFT, front being the enemies' side), and
+-- keeps it: taking a hero off leaves its place open. Drag a hero from the grid onto a place to put
+-- it there (the hero there goes back to the roster), drag between places to swap them, and drag a
+-- place's hero onto the grid to take it off the team. When the team is full, EQUIP becomes SWAP,
+-- which opens the SWAP screen (TeamSwap) to pick the hero to swap out. Hero cards show the class and origin icons; tapping the
 -- origin in the dossier (or in the hero's details) opens the origins ring (OriginRing).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
-local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local EmblemsPage = require(script.Parent.EmblemsPage)
 local HeroDetailView = require(script.Parent.HeroDetailView)
+local TeamSwap = require(script.Parent.TeamSwap)
+local UpgradeHub = require(script.Parent.UpgradeHub)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local OriginRing = require(script.Parent.Parent.UI.OriginRing)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -30,8 +43,7 @@ type HeroSave = PlayerDataTypes.HeroSave
 
 local COLORS = SuperheroTheme.COLORS
 
-local TEAM_SIZE = #BattleConfig.HERO_HOME_X
-local SLOT_TAGS = { "FRONT 1", "BACK 1", "FRONT 2", "BACK 2" }
+local TEAM_SIZE = TeamSlots.SIZE
 local ROLE_FILTERS = { "ALL", "Tank", "Fighter", "Range", "Support" }
 local SORT_MODES = { "RAREST", "LEVEL", "POWER", "NAME" }
 local RARITY_FILTERS = { "ALL", "Divine", "Secret", "Mythic", "Legendary", "Epic", "Rare" }
@@ -50,6 +62,12 @@ local TILE_ASPECT = 0.78
 -- A star's width in a star row, as a share of the row (narrower for Secret's and Divine's 7).
 local STAR_WIDTH = 0.15
 local LEVEL_UP_POP_TIME = 1.2
+-- Dragging a hero: how far (pixels) the mouse moves before it's a drag, and how long a finger holds
+-- a grid hero before it lifts (a finger that moves sooner scrolls the grid instead).
+local DRAG_DISTANCE = 8
+local HOLD_TIME = 0.25
+-- A tap right after a drop is the drop's own release, not a tap.
+local DROP_GRACE = 0.2
 
 local TAB_ACTIVE_PALETTE: SuperheroTheme.ButtonPalette = {
 	top = COLORS.GoldLight,
@@ -105,6 +123,12 @@ local DISABLED_PALETTE: SuperheroTheme.ButtonPalette = {
 	deep = COLORS.SlateDeep,
 	text = COLORS.Muted,
 }
+local SWAP_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = Color3.fromRGB(255, 192, 84),
+	mid = COLORS.Amber,
+	deep = COLORS.AmberDeep,
+	text = COLORS.White,
+}
 
 export type Callbacks = {
 	onLevelUp: (heroId: string) -> (),
@@ -113,9 +137,15 @@ export type Callbacks = {
 	onGearEquip: (id: number, heroId: string) -> (),
 	onGearUnequip: (id: number) -> (),
 	onGearSell: (ids: { number }) -> (),
+	-- Emblems (EmblemsPage); emblemAnswered passes the server's answer back.
+	onEmblemRoll: (heroId: string) -> (),
+	onEmblemSkip: (rarities: { string }) -> (),
 }
 
 type TabName = "Team" | "Upgrade" | "Index"
+-- The menu's screens: the Heroes window, the UPGRADE screen between it and the upgrade systems, and
+-- EMBLEMS. One shows at a time.
+type Screen = "Heroes" | "Upgrade" | "Emblems"
 
 type TeamSlot = {
 	button: TextButton,
@@ -128,6 +158,22 @@ type TeamSlot = {
 	stars: { ImageLabel },
 	nameLabel: TextLabel,
 	levelLabel: TextLabel,
+}
+
+-- A hero being dragged (or pressed, until it moves far enough or a finger has held it long enough).
+type Drag = {
+	heroId: string,
+	-- The slot it was lifted from (nil: from the grid).
+	fromSlot: number?,
+	input: InputObject,
+	start: Vector2,
+	-- A finger on the grid has held long enough to lift the hero (the mouse and slots don't wait).
+	held: boolean,
+	started: boolean,
+	ghost: Frame?,
+	-- Where it would land: a slot, or the grid (to take it off the team).
+	target: number?,
+	overGrid: boolean,
 }
 
 type GridTile = {
@@ -183,10 +229,20 @@ export type HeroesMenu = {
 	originRing: OriginRing.OriginRing,
 	tabs: { [TabName]: SuperheroTheme.ArcadeButton },
 	activeTab: TabName,
-	-- Left pages (TEAM / INDEX share the right-side Dossier; UPGRADE uses full width)
+	-- Left pages (TEAM / INDEX share the right-side Dossier)
 	teamLeft: Frame,
 	indexLeft: Frame,
-	upgradePage: Frame,
+	-- The UPGRADE screen and the EMBLEMS screen, and the one showing (nil when the menu is closed).
+	upgradeHub: UpgradeHub.UpgradeHub,
+	emblemsModal: SuperheroTheme.Modal,
+	teamSwap: TeamSwap.TeamSwap,
+	emblemsPage: EmblemsPage.EmblemsPage,
+	screen: Screen?,
+	-- The hero details EMBLEMS was opened from, which its back arrow goes back to (else UPGRADE).
+	emblemsFrom: { heroId: string, form: "Base" | "Ascended" }?,
+	-- Set when EMBLEMS was opened from outside the menu (the BAG's emblem token): its back arrow
+	-- closes the menu and calls this.
+	emblemsBack: (() -> ())?,
 	-- TEAM widgets
 	teamPowerLabel: TextLabel,
 	slots: { TeamSlot },
@@ -205,15 +261,17 @@ export type HeroesMenu = {
 	indexRarityButton: SuperheroTheme.ArcadeButton,
 	indexGrid: ScrollingFrame,
 	indexTiles: { [string]: GridTile },
-	-- UPGRADE tab scroll counts
-	upgradeScrolls: { [string]: TextLabel },
 	-- Shared right-side inspector
 	dossier: Dossier,
 	-- State
 	order: { string },
 	view: PlayerView?,
+	-- The team being put together: one entry per place (TeamSlots), TeamSlots.OPEN where it's open.
 	draft: { string },
 	selectedHero: string?,
+	drag: Drag?,
+	-- When the last drag was dropped (os.clock).
+	droppedAt: number,
 	canLevelUp: boolean,
 	teamRoleIdx: number,
 	teamSortIdx: number,
@@ -312,7 +370,9 @@ end
 local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 	local width = 0.238
 	local gap = 0.016
-	local x = (index - 1) * (width + gap)
+	-- Laid out as the battle shows the line (owner, 2026-12-11): the front, nearest the enemies, on
+	-- the right, so place 1 (FRONT RIGHT) is the rightmost card and BACK LEFT the leftmost.
+	local x = (TEAM_SIZE - index) * (width + gap)
 
 	local button = Instance.new("TextButton")
 	button.Name = `TeamSlot{index}`
@@ -361,10 +421,10 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 	-- Position tag (FRONT 1 / BACK 1 / FRONT 2 / BACK 2)
 	local tag = SuperheroTheme.text(
 		"PosTag",
-		SLOT_TAGS[index] or `SLOT {index}`,
-		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.03),
-		UDim2.fromScale(0.56, 0.13),
+		TeamSlots.NAMES[index] or `SLOT {index}`,
+		if index <= 2 then COLORS.GoldLight else COLORS.OffWhite,
+		UDim2.fromScale(0.04, 0.02),
+		UDim2.fromScale(0.68, 0.15),
 		plate,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
 	)
@@ -1016,7 +1076,7 @@ end
 local function bestTeamFor(view: PlayerView): { string }
 	local ids: { string } = {}
 	local power: { [string]: number } = {}
-	local gear = GearStats.bonuses(view.gear)
+	local gear = EmblemStats.heroBonuses(view.gear, view.emblems)
 	for heroId, hero in view.heroes do
 		if HeroDefinitions[heroId] then
 			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, gear[heroId])
@@ -1084,7 +1144,7 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	tile.originIcon.ImageTransparency = if isOwned then 0 else 0.45
 	tile.lockIcon.Visible = not isOwned
 	tile.checkBadge.Visible = slotIndex ~= nil
-	tile.slotText.Text = if slotIndex then tostring(slotIndex) else ""
+	tile.slotText.Text = if slotIndex then TeamSlots.SHORT[slotIndex] or tostring(slotIndex) else ""
 
 	tile.glow.BackgroundColor3 = if isOwned then rarityColor else COLORS.SlateDeep
 	tile.glow.BackgroundTransparency = if isOwned then 0.62 else 0.85
@@ -1119,13 +1179,17 @@ local function refreshTabs(menu: HeroesMenu)
 	end
 	menu.teamLeft.Visible = menu.activeTab == "Team"
 	menu.indexLeft.Visible = menu.activeTab == "Index"
-	menu.upgradePage.Visible = menu.activeTab == "Upgrade"
-	menu.dossier.root.Visible = menu.activeTab ~= "Upgrade"
+end
+
+-- The hero in team place `index`, or nil when it's open.
+local function heroAt(menu: HeroesMenu, index: number): string?
+	local heroId = menu.draft[index]
+	return if heroId and heroId ~= TeamSlots.OPEN then heroId else nil
 end
 
 local function refreshSlots(menu: HeroesMenu)
 	for index, slot in menu.slots do
-		local heroId = menu.draft[index]
+		local heroId = heroAt(menu, index)
 		local hero = if heroId then owned(menu, heroId) else nil
 		local selected = heroId ~= nil and menu.selectedHero == heroId
 		showCardArt(slot.art, heroId, true)
@@ -1164,6 +1228,15 @@ local function refreshSlots(menu: HeroesMenu)
 			slot.rimStroke.Thickness = 2
 		end
 	end
+	-- Where a dragged hero would land.
+	local drag = menu.drag
+	local target = if drag and drag.started then drag.target else nil
+	if target then
+		local slot = menu.slots[target]
+		slot.rimGradient.Color = ColorSequence.new(COLORS.GoldLight, COLORS.Gold)
+		slot.rimStroke.Color = COLORS.GoldLight
+		slot.rimStroke.Thickness = 4
+	end
 end
 
 local function refreshTeamGrid(menu: HeroesMenu)
@@ -1193,7 +1266,7 @@ local function refreshTeamGrid(menu: HeroesMenu)
 		end
 	end
 
-	local gear = GearStats.bonuses(view.gear)
+	local gear = EmblemStats.heroBonuses(view.gear, view.emblems)
 	table.sort(list, function(a: string, b: string): boolean
 		local ha, hb = view.heroes[a], view.heroes[b]
 		if sortMode == "LEVEL" then
@@ -1226,14 +1299,29 @@ local function refreshTeamGrid(menu: HeroesMenu)
 	layoutScrollGrid(menu.teamGrid, menu.modal.panelScale, menu.teamTiles, list)
 
 	menu.teamPowerLabel.Text = SuperheroTheme.withCommas(HeroStats.teamPower(menu.draft, view.heroes, gear))
-	if #menu.draft < TEAM_SIZE then
-		menu.teamHintLabel.Text = "OPEN SLOT READY — PICK A HERO AND TAP EQUIP"
+	local drag = menu.drag
+	local members = TeamSlots.count(menu.draft)
+	if drag and drag.started then
+		if drag.target then
+			menu.teamHintLabel.Text = `LET GO TO PUT THEM IN {TeamSlots.NAMES[drag.target]}`
+			menu.teamHintLabel.TextColor3 = COLORS.GoldLight
+		elseif drag.fromSlot and drag.overGrid then
+			menu.teamHintLabel.Text = if members > 1
+				then "LET GO TO TAKE THEM OFF THE TEAM"
+				else "YOUR LAST HERO STAYS ON THE TEAM"
+			menu.teamHintLabel.TextColor3 = COLORS.CrimsonLight
+		else
+			menu.teamHintLabel.Text = "DROP ON A TEAM SLOT"
+			menu.teamHintLabel.TextColor3 = COLORS.OffWhite
+		end
+	elseif members < TEAM_SIZE then
+		menu.teamHintLabel.Text = "OPEN SLOT: DRAG A HERO IN, OR PICK ONE AND TAP EQUIP"
 		menu.teamHintLabel.TextColor3 = COLORS.EmeraldLight
 	else
-		menu.teamHintLabel.Text = "TAP A HERO TO INSPECT, REMOVE, OR VIEW DETAILS"
+		menu.teamHintLabel.Text = "DRAG HEROES ONTO THE TEAM, OR TAP ONE TO INSPECT"
 		menu.teamHintLabel.TextColor3 = COLORS.Muted
 	end
-	menu.teamCountLabel.Text = `TEAM {#menu.draft}/{TEAM_SIZE}  •  OWNED {ownedCount}/{#menu.order}`
+	menu.teamCountLabel.Text = `TEAM {members}/{TEAM_SIZE}  •  OWNED {ownedCount}/{#menu.order}`
 end
 
 local function refreshIndexGrid(menu: HeroesMenu)
@@ -1306,7 +1394,7 @@ local function refreshDossier(menu: HeroesMenu)
 	local xp = if hero then hero.xp else 0
 	d.levelLabel.Text = `LV {level} / {HeroStats.MAX_LEVEL}`
 
-	local gear = if isOwned then GearStats.bonus(view.gear, heroId) else nil
+	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId) else nil
 	local stats = HeroStats.stats(heroId, level, grade, gear)
 	local rangeKind = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
 	d.combatTag.Text = rangeKind
@@ -1334,16 +1422,15 @@ local function refreshDossier(menu: HeroesMenu)
 		local qty = scrolls[kind] or 0
 		available += qty * HeroStats.SCROLL_XP[kind]
 		d.scrollCounts[kind].Text = SuperheroTheme.withCommas(qty)
-		menu.upgradeScrolls[kind].Text = SuperheroTheme.withCommas(qty)
 	end
 
-	-- REMOVE / EQUIP button state (no swapping!)
+	-- REMOVE / EQUIP / SWAP button state
 	local slotIndex = table.find(menu.draft, heroId)
 	if not isOwned then
 		d.equipButton.setText("LOCKED")
 		d.equipButton.setPalette(DISABLED_PALETTE)
 	elseif slotIndex then
-		if #menu.draft <= 1 then
+		if TeamSlots.count(menu.draft) <= 1 then
 			d.equipButton.setText("LAST HERO")
 			d.equipButton.setPalette(DISABLED_PALETTE)
 		else
@@ -1351,9 +1438,9 @@ local function refreshDossier(menu: HeroesMenu)
 			d.equipButton.setPalette(REMOVE_PALETTE)
 		end
 	else
-		if #menu.draft >= TEAM_SIZE then
-			d.equipButton.setText("TEAM FULL")
-			d.equipButton.setPalette(DISABLED_PALETTE)
+		if TeamSlots.firstOpen(menu.draft) == nil then
+			d.equipButton.setText("SWAP")
+			d.equipButton.setPalette(SWAP_PALETTE)
 		else
 			d.equipButton.setText("EQUIP")
 			d.equipButton.setPalette(EQUIP_PALETTE)
@@ -1397,19 +1484,24 @@ local function refresh(menu: HeroesMenu)
 	end
 end
 
--- Pure REMOVE / EQUIP team toggle (no swapping): removes an equipped hero (down to 1)
--- or equips an unequipped owned hero into the first open slot (up to TEAM_SIZE).
+-- The REMOVE / EQUIP / SWAP button: takes a hero off the team (down to 1; its place stays open),
+-- puts an owned hero in the first open place, or, when the team is full, opens the SWAP screen.
 local function toggleTeamMember(menu: HeroesMenu, heroId: string)
-	if not owned(menu, heroId) then
+	local view = menu.view
+	if view == nil or not owned(menu, heroId) then
 		return
 	end
 	local existing = table.find(menu.draft, heroId)
+	local open = TeamSlots.firstOpen(menu.draft)
 	if existing then
-		if #menu.draft > 1 then
-			table.remove(menu.draft, existing)
+		if TeamSlots.count(menu.draft) > 1 then
+			menu.draft[existing] = TeamSlots.OPEN
 		end
-	elseif #menu.draft < TEAM_SIZE then
-		table.insert(menu.draft, heroId)
+	elseif open then
+		menu.draft[open] = heroId
+	else
+		TeamSwap.open(menu.teamSwap, heroId, menu.draft, view)
+		return
 	end
 	refresh(menu)
 end
@@ -1449,29 +1541,263 @@ local function popUp(menu: HeroesMenu, text: string)
 	task.delay(LEVEL_UP_POP_TIME, pop.Destroy, pop)
 end
 
+-- The SWAP screen's SWAP: `heroId` takes team place `index`, and the hero there goes back to the
+-- roster. From the hero details, they close, to show the team.
+local function swapInto(menu: HeroesMenu, heroId: string, index: number)
+	if heroAt(menu, index) == nil or table.find(menu.draft, heroId) or not owned(menu, heroId) then
+		return
+	end
+	menu.draft[index] = heroId
+	menu.selectedHero = heroId
+	menu.activeTab = "Team"
+	HeroDetailView.close(menu.detailView)
+	refresh(menu)
+	popUp(menu, "SWAPPED IN!")
+end
+
+-- How much the UI is scaled on the way down to `instance` (the canvas's and the window's UIScales).
+local function scaleAbove(instance: Instance): number
+	local scale = 1
+	local node: Instance? = instance
+	while node do
+		local uiScale = node:FindFirstChildOfClass("UIScale")
+		if uiScale then
+			scale *= uiScale.Scale
+		end
+		node = node.Parent
+	end
+	return math.max(scale, 0.01)
+end
+
+local function pointIn(gui: GuiObject, point: Vector2): boolean
+	local corner, size = gui.AbsolutePosition, gui.AbsoluteSize
+	return point.X >= corner.X and point.X <= corner.X + size.X and point.Y >= corner.Y and point.Y <= corner.Y + size.Y
+end
+
+-- Lifts the pressed hero: a picture of it follows the pointer.
+local function liftDrag(menu: HeroesMenu, drag: Drag)
+	drag.started = true
+	menu.teamGrid.ScrollingEnabled = false
+	local content = menu.modal.content
+	local scale = scaleAbove(content)
+	local slotSize = menu.slots[1].button.AbsoluteSize / scale
+
+	local ghost = Instance.new("Frame")
+	ghost.Name = "DragGhost"
+	ghost.AnchorPoint = Vector2.new(0.5, 0.5)
+	ghost.Size = UDim2.fromOffset(slotSize.X * 0.8, slotSize.Y * 0.8)
+	ghost.BackgroundColor3 = COLORS.White
+	ghost.BackgroundTransparency = 0.15
+	ghost.BorderSizePixel = 0
+	ghost.ZIndex = 60
+	ghost.Parent = content
+	SuperheroTheme.corner(ghost, 4)
+	SuperheroTheme.gradient(ghost, COLORS.PlateTop, COLORS.Inset, 90)
+	SuperheroTheme.stroke(ghost, COLORS.GoldLight, 3)
+	local art = Instance.new("ImageLabel")
+	art.Name = "Art"
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.48)
+	art.Size = UDim2.fromScale(0.9, 0.86)
+	art.BackgroundTransparency = 1
+	art.ScaleType = Enum.ScaleType.Fit
+	art.ResampleMode = Enum.ResamplerMode.Pixelated
+	art.ZIndex = 61
+	art.Parent = ghost
+	showCardArt(art, drag.heroId, true)
+	drag.ghost = ghost
+	-- The hint says to drop it on a place.
+	refreshSlots(menu)
+	refreshTeamGrid(menu)
+end
+
+-- The pointer moved: the picture follows it, and the slot under it lights up.
+local function moveDrag(menu: HeroesMenu, drag: Drag, point: Vector2)
+	local ghost = drag.ghost
+	if ghost then
+		local content = menu.modal.content
+		local at = (point - content.AbsolutePosition) / scaleAbove(content)
+		ghost.Position = UDim2.fromOffset(at.X, at.Y)
+	end
+	local target: number? = nil
+	for index, slot in menu.slots do
+		if pointIn(slot.button, point) then
+			target = index
+		end
+	end
+	local overGrid = target == nil and pointIn(menu.teamGrid, point)
+	-- The slots and the hint only change when where it would land does.
+	if target ~= drag.target or overGrid ~= drag.overGrid then
+		drag.target = target
+		drag.overGrid = overGrid
+		refreshSlots(menu)
+		refreshTeamGrid(menu)
+	end
+end
+
+local function cancelDrag(menu: HeroesMenu)
+	local drag = menu.drag
+	menu.drag = nil
+	menu.teamGrid.ScrollingEnabled = true
+	if drag and drag.ghost then
+		drag.ghost:Destroy()
+	end
+end
+
+-- Let go: the hero goes where it was dropped.
+-- - On a place: it stands there. From the grid, the hero there (if any) goes back to the roster;
+--   from another place, the two swap (or it moves, if the place was open).
+-- - A place's hero dropped on the grid comes off the team, and its place stays open (the last
+--   hero stays).
+local function dropDrag(menu: HeroesMenu, drag: Drag)
+	cancelDrag(menu)
+	menu.droppedAt = os.clock()
+	local draft = menu.draft
+	local heroId = drag.heroId
+	local at = table.find(draft, heroId)
+	local target = drag.target
+	if target then
+		if at then
+			draft[at] = draft[target] or TeamSlots.OPEN
+		end
+		draft[target] = heroId
+		menu.selectedHero = heroId
+	elseif drag.fromSlot and drag.overGrid and at and TeamSlots.count(draft) > 1 then
+		draft[at] = TeamSlots.OPEN
+	end
+	refresh(menu)
+end
+
+-- A press on a grid hero or a team slot's hero: it may become a drag.
+local function pressHero(menu: HeroesMenu, heroId: string, fromSlot: number?, input: InputObject)
+	local kind = input.UserInputType
+	if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+		return
+	end
+	if menu.drag or not owned(menu, heroId) then
+		return
+	end
+	local drag: Drag = {
+		heroId = heroId,
+		fromSlot = fromSlot,
+		input = input,
+		start = Vector2.new(input.Position.X, input.Position.Y),
+		held = kind ~= Enum.UserInputType.Touch or fromSlot ~= nil,
+		started = false,
+		ghost = nil,
+		target = nil,
+		overGrid = false,
+	}
+	menu.drag = drag
+	if not drag.held then
+		-- A finger on the grid lifts the hero once it has held it still for a moment.
+		task.delay(HOLD_TIME, function()
+			if menu.drag == drag and not drag.started then
+				drag.held = true
+				liftDrag(menu, drag)
+				moveDrag(menu, drag, drag.start)
+			end
+		end)
+	end
+end
+
+-- Follows the pointer for the hero being pressed or dragged (connected once, in create).
+local function watchDrags(menu: HeroesMenu)
+	local function isDragInput(drag: Drag, input: InputObject, moving: boolean): boolean
+		if drag.input.UserInputType == Enum.UserInputType.MouseButton1 then
+			return input.UserInputType
+				== (if moving then Enum.UserInputType.MouseMovement else Enum.UserInputType.MouseButton1)
+		end
+		return input == drag.input
+	end
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		local drag = menu.drag
+		if drag == nil or not isDragInput(drag, input, true) then
+			return
+		end
+		local point = Vector2.new(input.Position.X, input.Position.Y)
+		if not drag.started then
+			if (point - drag.start).Magnitude < DRAG_DISTANCE then
+				return
+			end
+			if not drag.held then
+				-- The finger moved before the hold: it's scrolling the grid.
+				menu.drag = nil
+				return
+			end
+			liftDrag(menu, drag)
+		end
+		moveDrag(menu, drag, point)
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		local drag = menu.drag
+		if drag == nil or not isDragInput(drag, input, false) then
+			return
+		end
+		if drag.started then
+			dropDrag(menu, drag)
+		else
+			menu.drag = nil
+		end
+	end)
+end
+
+-- Shows one of the menu's screens and hides the others (nil hides them all).
+local function showScreen(menu: HeroesMenu, screen: Screen?)
+	if screen ~= "Emblems" then
+		EmblemsPage.stop(menu.emblemsPage)
+	end
+	if screen ~= "Heroes" then
+		HeroDetailView.close(menu.detailView)
+		OriginRing.close(menu.originRing)
+	end
+	local modals: { [Screen]: SuperheroTheme.Modal } = {
+		Heroes = menu.modal,
+		Upgrade = menu.upgradeHub.modal,
+		Emblems = menu.emblemsModal,
+	}
+	for name, modal in modals do
+		local shown = name == screen
+		if shown and not modal.shade.Visible then
+			modal.panelScale.Scale = 0.92
+			TweenService:Create(modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+		modal.shade.Visible = shown
+	end
+	menu.screen = screen
+end
+
 local function open(menu: HeroesMenu)
 	local view = menu.view
 	if view == nil then
 		return
 	end
-	menu.draft = table.clone(view.team)
-	menu.selectedHero = menu.draft[1] or menu.order[1]
+	menu.draft = TeamSlots.padded(view.team)
+	menu.selectedHero = TeamSlots.members(menu.draft)[1] or menu.order[1]
 	menu.activeTab = "Team"
 	HeroDetailView.close(menu.detailView)
 	refresh(menu)
-	menu.modal.shade.Visible = true
-	menu.modal.panelScale.Scale = 0.92
-	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	showScreen(menu, "Heroes")
 end
 
 local function close(menu: HeroesMenu)
-	if not menu.modal.shade.Visible then
+	if menu.screen == nil then
 		return
 	end
-	HeroDetailView.close(menu.detailView)
-	OriginRing.close(menu.originRing)
-	menu.modal.shade.Visible = false
+	showScreen(menu, nil)
+	cancelDrag(menu)
+	TeamSwap.close(menu.teamSwap)
+	menu.emblemsBack = nil
 	menu.callbacks.onClose(table.clone(menu.draft))
+end
+
+-- The EMBLEMS screen, on `heroId` (or the hero picked in the Heroes window).
+local function openEmblems(menu: HeroesMenu, heroId: string?)
+	local detail = menu.detailView
+	menu.emblemsFrom = if heroId and HeroDetailView.isOpen(detail) then { heroId = heroId, form = detail.form } else nil
+	menu.emblemsBack = nil
+	EmblemsPage.select(menu.emblemsPage, heroId or menu.selectedHero)
+	showScreen(menu, "Emblems")
 end
 
 local function buildScrollingList(name: string, position: UDim2, size: UDim2, parent: Frame): ScrollingFrame
@@ -1637,7 +1963,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 
 	local teamHintLabel = SuperheroTheme.text(
 		"Hint",
-		"TAP A SLOT, THEN A HERO, TO SWAP YOUR TEAM",
+		"DRAG HEROES ONTO THE TEAM, OR TAP ONE TO INSPECT",
 		COLORS.Muted,
 		UDim2.fromScale(0.005, 0.530),
 		UDim2.fromScale(0.58, 0.038),
@@ -1718,98 +2044,23 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 
 	local indexGrid = buildScrollingList("IndexGrid", UDim2.fromScale(0, 0.228), UDim2.fromScale(1, 0.772), indexLeft)
 
-	-- === FULL-WIDTH UPGRADE TAB (Ready for upcoming Upgrade systems!) ===
-	local upgradePage = Instance.new("Frame")
-	upgradePage.Name = "UpgradePage"
-	upgradePage.BackgroundTransparency = 1
-	upgradePage.Position = UDim2.fromScale(0, 0.102)
-	upgradePage.Size = UDim2.fromScale(1, 0.896)
-	upgradePage.Visible = false
-	upgradePage.ZIndex = 5
-	upgradePage.Parent = content
-
-	local upgradeBox = SuperheroTheme.panel({
-		name = "UpgradeLabPanel",
-		position = UDim2.fromScale(0.5, 0.48),
-		size = UDim2.fromScale(0.66, 0.62),
-		anchor = Vector2.new(0.5, 0.5),
-		parent = upgradePage,
-		rimLight = COLORS.CyanLight,
-		rimMid = COLORS.Cobalt,
-		rimDeep = COLORS.CobaltDeep,
-		rivets = true,
-		halftone = true,
-		zIndex = 6,
+	-- === THE UPGRADE AND EMBLEMS SCREENS ===
+	local upgradeHub = UpgradeHub.create(menuLayer)
+	local emblemsModal = SuperheroTheme.modal({
+		name = "Emblems",
+		title = "EMBLEMS",
+		parent = menuLayer,
+		size = UDim2.fromScale(0.9, 0.84),
+		showBack = true,
 	})
-
-	local labIcon = SuperheroTheme.icon(
-		"Spark",
-		UiIcons.Spark,
-		UDim2.fromScale(0.5, 0.18),
-		UDim2.fromScale(0.18, 0.22),
-		upgradeBox.body,
-		true
-	)
-	labIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	labIcon.ZIndex = 7
-
-	SuperheroTheme.text(
-		"Title",
-		"HERO UPGRADE LAB",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.08, 0.30),
-		UDim2.fromScale(0.84, 0.16),
-		upgradeBox.body,
-		{ strokeThickness = 2.2, zIndex = 7 }
-	)
-	SuperheroTheme.text(
-		"Sub",
-		"UPGRADE SYSTEMS COMING SOON — USE LEVEL UP IN THE TEAM TAB FOR NOW!",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.10, 0.48),
-		UDim2.fromScale(0.80, 0.16),
-		upgradeBox.body,
-		{ strokeThickness = 1.4, zIndex = 7 }
-	).TextWrapped =
-		true
-
-	-- Live scroll inventory preview inside Upgrade Lab
-	local upgradeScrolls: { [string]: TextLabel } = {}
-	for idx, kind in HeroStats.SCROLL_ORDER do
-		local chip = Instance.new("Frame")
-		chip.Name = `LabScroll_{kind}`
-		chip.BackgroundColor3 = COLORS.Inset
-		chip.BorderSizePixel = 0
-		chip.Position = UDim2.fromScale(0.12 + (idx - 1) * 0.265, 0.72)
-		chip.Size = UDim2.fromScale(0.23, 0.18)
-		chip.ZIndex = 7
-		chip.Parent = upgradeBox.body
-		SuperheroTheme.corner(chip, 3)
-		SuperheroTheme.stroke(chip, SCROLL_COLORS[kind], 1.8)
-
-		SuperheroTheme.text(
-			"Kind",
-			`{SCROLL_LETTERS[kind]} SCROLLS`,
-			SCROLL_COLORS[kind],
-			UDim2.fromScale(0.08, 0.08),
-			UDim2.fromScale(0.84, 0.36),
-			chip,
-			{ strokeThickness = 1.2, zIndex = 8 }
-		)
-		upgradeScrolls[kind] = SuperheroTheme.text(
-			"Count",
-			"0",
-			COLORS.White,
-			UDim2.fromScale(0.08, 0.44),
-			UDim2.fromScale(0.84, 0.48),
-			chip,
-			{ strokeThickness = 1.6, zIndex = 8 }
-		)
-	end
+	local order = MenuKit.heroOrder()
+	local emblemsPage = EmblemsPage.create(emblemsModal.content, order, {
+		onRoll = callbacks.onEmblemRoll,
+		onSkip = callbacks.onEmblemSkip,
+	})
 
 	-- === RIGHT COLUMN: SHARED HERO DOSSIER ===
 	local dossier = buildDossier(content)
-	local order = MenuKit.heroOrder()
 
 	local menu: HeroesMenu
 	local detailView = HeroDetailView.create(menuLayer, {
@@ -1828,20 +2079,35 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		onGearEquip = callbacks.onGearEquip,
 		onGearUnequip = callbacks.onGearUnequip,
 		onGearSell = callbacks.onGearSell,
+		onOpenEmblems = function(heroId: string)
+			HeroesMenu.openEmblems(menu, heroId)
+		end,
 	})
 	-- Over the hero's details (which sit at ZIndex 20).
 	local originRing = OriginRing.create(menuLayer, 30)
+	-- SWAP, over all of those.
+	local teamSwap = TeamSwap.create(menuLayer, {
+		onSwap = function(heroId: string, index: number)
+			swapInto(menu, heroId, index)
+		end,
+	})
 
 	menu = {
 		callbacks = callbacks,
 		modal = modal,
 		detailView = detailView,
 		originRing = originRing,
+		teamSwap = teamSwap,
 		tabs = tabs,
 		activeTab = "Team",
 		teamLeft = teamLeft,
 		indexLeft = indexLeft,
-		upgradePage = upgradePage,
+		upgradeHub = upgradeHub,
+		emblemsModal = emblemsModal,
+		emblemsPage = emblemsPage,
+		screen = nil,
+		emblemsFrom = nil,
+		emblemsBack = nil,
 		teamPowerLabel = teamPowerLabel,
 		slots = slots,
 		teamSearch = teamSearch,
@@ -1858,7 +2124,6 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		indexRarityButton = indexRarityButton,
 		indexGrid = indexGrid,
 		indexTiles = {},
-		upgradeScrolls = upgradeScrolls,
 		dossier = dossier,
 		order = order,
 		view = nil,
@@ -1869,6 +2134,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		teamSortIdx = 1,
 		indexRoleIdx = 1,
 		indexRarityIdx = 1,
+		drag = nil,
+		droppedAt = 0,
 	}
 
 	-- Populate both grids (Team shows owned; Index shows every hero)
@@ -1876,8 +2143,14 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		local teamTile = buildGridTile(heroId, teamGrid)
 		menu.teamTiles[heroId] = teamTile
 		teamTile.button.Activated:Connect(function()
+			if os.clock() - menu.droppedAt < DROP_GRACE then
+				return
+			end
 			menu.selectedHero = heroId
 			refresh(menu)
+		end)
+		teamTile.button.InputBegan:Connect(function(input: InputObject)
+			pressHero(menu, heroId, nil, input)
 		end)
 
 		local indexTile = buildGridTile(heroId, indexGrid)
@@ -1891,25 +2164,76 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	-- Wire tabs
 	for tabName, btn in tabs do
 		btn.root.Activated:Connect(function()
+			if tabName == "Upgrade" then
+				-- UPGRADE is a screen of its own, not a page of the Heroes window.
+				showScreen(menu, "Upgrade")
+				return
+			end
 			menu.activeTab = tabName
 			refresh(menu)
 		end)
 	end
+	watchDrags(menu)
 
-	-- Wire team slots (tap to inspect the hero in that slot — no swap mode)
+	-- The UPGRADE and EMBLEMS screens: back goes to the screen before, X and the shade close the menu.
+	local hubBack = upgradeHub.modal.backButton
+	if hubBack then
+		hubBack.root.Activated:Connect(function()
+			showScreen(menu, "Heroes")
+		end)
+	end
+	local emblemsBack = emblemsModal.backButton
+	if emblemsBack then
+		emblemsBack.root.Activated:Connect(function()
+			local from = menu.emblemsFrom
+			local view = menu.view
+			local back = menu.emblemsBack
+			if back then
+				close(menu)
+				back()
+			elseif from and view then
+				showScreen(menu, "Heroes")
+				HeroDetailView.open(menu.detailView, from.heroId, view, menu.draft, from.form)
+			else
+				showScreen(menu, "Upgrade")
+			end
+		end)
+	end
+	upgradeHub.emblemsCard.Activated:Connect(function()
+		openEmblems(menu, nil)
+	end)
+	for _, screenModal in { upgradeHub.modal, emblemsModal } do
+		screenModal.closeButton.root.Activated:Connect(function()
+			close(menu)
+		end)
+		screenModal.shade.Activated:Connect(function()
+			close(menu)
+		end)
+	end
+
+	-- Wire team places: tap to inspect the hero there; press and drag to move it.
 	for index, slot in slots do
 		slot.button.Activated:Connect(function()
-			local heroId = menu.draft[index]
+			if os.clock() - menu.droppedAt < DROP_GRACE then
+				return
+			end
+			local heroId = heroAt(menu, index)
 			if heroId then
 				menu.selectedHero = heroId
 				refresh(menu)
+			end
+		end)
+		slot.button.InputBegan:Connect(function(input: InputObject)
+			local heroId = heroAt(menu, index)
+			if heroId then
+				pressHero(menu, heroId, index, input)
 			end
 		end)
 	end
 
 	autoBestButton.root.Activated:Connect(function()
 		if menu.view then
-			menu.draft = bestTeamFor(menu.view)
+			menu.draft = TeamSlots.padded(bestTeamFor(menu.view))
 			refresh(menu)
 		end
 	end)
@@ -2000,13 +2324,16 @@ function HeroesMenu.close(menu: HeroesMenu)
 end
 
 function HeroesMenu.isOpen(menu: HeroesMenu): boolean
-	return menu.modal.shade.Visible
+	return menu.screen ~= nil
 end
 
 function HeroesMenu.setData(menu: HeroesMenu, view: PlayerView)
 	local before = menu.view
 	menu.view = view
-	if not menu.modal.shade.Visible then
+	EmblemsPage.setData(menu.emblemsPage, view)
+	UpgradeHub.setData(menu.upgradeHub, view)
+	TeamSwap.setData(menu.teamSwap, view)
+	if menu.screen == nil then
 		return
 	end
 	local heroId = menu.selectedHero
@@ -2018,6 +2345,36 @@ function HeroesMenu.setData(menu: HeroesMenu, view: PlayerView)
 		end
 	end
 	refresh(menu)
+end
+
+-- Opens the EMBLEMS screen on `heroId` (the hero details' EMBLEM slot); its back arrow goes back to
+-- the details.
+function HeroesMenu.openEmblems(menu: HeroesMenu, heroId: string)
+	menu.selectedHero = heroId
+	openEmblems(menu, heroId)
+end
+
+-- Opens the menu on EMBLEMS for `heroId` from outside it (the BAG's emblem token). Its back arrow
+-- closes the menu and calls `onBack`; X closes it as usual.
+function HeroesMenu.openEmblemsFrom(menu: HeroesMenu, heroId: string, onBack: () -> ())
+	local view = menu.view
+	if view == nil then
+		return
+	end
+	menu.selectedHero = heroId
+	if menu.screen == nil then
+		menu.draft = TeamSlots.padded(view.team)
+		menu.activeTab = "Team"
+		HeroDetailView.close(menu.detailView)
+		refresh(menu)
+	end
+	openEmblems(menu, heroId)
+	menu.emblemsBack = onBack
+end
+
+-- The server's answer to a roll (EmblemService).
+function HeroesMenu.emblemAnswered(menu: HeroesMenu, kind: string, heroId: any, emblemId: any, kept: any)
+	EmblemsPage.answered(menu.emblemsPage, kind, heroId, emblemId, kept)
 end
 
 -- The server's answer to the gear picker (GearService).

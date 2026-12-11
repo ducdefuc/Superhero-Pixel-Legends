@@ -158,6 +158,14 @@ They end up in `SpriteSheets.gear`, by gear id: the atlas and the piece's square
 `ImageRectOffset` and `ImageRectSize`. A piece is every part whose middle falls in its third of the
 sheet; specks under `minPixels` are left out.
 
+## Emblems
+
+`emblems` in `heroes.json` cuts the emblem sheet in `src/assets/Emblems` (a `columns` x `rows`
+grid, row by row, in the order of its `items`, by their ids in
+`src/ReplicatedStorage/Features/Emblems/EmblemDefinitions.luau`) into one atlas, `Emblems.png`,
+each emblem centered in its own `cell`-pixel square. They end up in `SpriteSheets.emblems`, like
+gear. The first sheet's emblems touch each other, so it's cut with `dilate` 0.
+
 New uploads wait in Roblox moderation for a few minutes before they show in the game.
 
 `asset-ids.json` keeps each uploaded file's id and a hash of the file, and the luau step warns when a

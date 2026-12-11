@@ -2996,6 +2996,32 @@
       }
     ]
   },
+  "emblems": {
+    "source": "src/assets/Emblems/Emblems_batch_1.png",
+    "columns": 4,
+    "rows": 4,
+    "alpha": 128,
+    "dilate": 0,
+    "minPixels": 60,
+    "cell": 256,
+    "padding": 4,
+    "items": [
+      "SpiderMan",
+      "CaptainAmerica",
+      "IronMan",
+      "Thor",
+      "Shield",
+      "Hydra",
+      "FantasticFour",
+      "Thanos",
+      "Thunderbolts",
+      "Guardians",
+      "DoomsTeam",
+      "Brotherhood",
+      "XMen",
+      "Avengers"
+    ]
+  },
   "backgrounds": {
     "NewYork": {
       "source": "src/assets/new-york.png"

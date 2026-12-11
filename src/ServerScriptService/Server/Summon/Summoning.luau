@@ -10,6 +10,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -110,7 +111,7 @@ function Summoning.freeRecruits(data: SaveData, rng: Random): { SummonResult }?
 			table.insert(results, result)
 		end
 	end
-	if #data.team == 0 then
+	if TeamSlots.count(data.team) == 0 then
 		data.team = Progress.bestTeam(data)
 	end
 	log(data, "Free", 0, results)

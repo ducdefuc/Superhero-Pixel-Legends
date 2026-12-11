@@ -158,6 +158,13 @@ local PALETTES = {
 		text = COLORS.White,
 		slice = SLICES.Tiles.Emerald,
 	},
+	BagTile = {
+		top = Color3.fromRGB(255, 192, 84),
+		mid = COLORS.Amber,
+		deep = COLORS.AmberDeep,
+		text = COLORS.White,
+		slice = SLICES.Tiles.Amber,
+	},
 	PauseIdle = {
 		top = Color3.fromRGB(118, 106, 224),
 		mid = Color3.fromRGB(82, 70, 186),
@@ -924,6 +931,18 @@ function SuperheroTheme.modal(options: {
 
 	local panelScale = Instance.new("UIScale")
 	panelScale.Parent = holder
+
+	-- Catches taps on the window's empty spots, which would otherwise fall through to the shade
+	-- behind it and close the menu (frames don't stop taps; only buttons do). Under everything else
+	-- in the window, so its own buttons still get their taps.
+	local catcher = Instance.new("TextButton")
+	catcher.Name = "TapCatcher"
+	catcher.Text = ""
+	catcher.AutoButtonColor = false
+	catcher.BackgroundTransparency = 1
+	catcher.Size = UDim2.fromScale(1, 1)
+	catcher.ZIndex = 1
+	catcher.Parent = holder
 
 	local panel = SuperheroTheme.panel({
 		name = "Panel",

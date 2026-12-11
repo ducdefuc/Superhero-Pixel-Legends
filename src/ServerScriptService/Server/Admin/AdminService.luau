@@ -43,10 +43,12 @@ function AdminService.isAdmin(player: Player): boolean
 	return RunService:IsStudio() or AdminConfig.USER_IDS[player.UserId] == true
 end
 
--- Fills the save's gems, eggs and scrolls up to AdminConfig's (it never takes any away).
+-- Fills the save's gems, eggs, emblem tokens and scrolls up to AdminConfig's (it never takes any
+-- away).
 local function refill(data: SaveData)
 	data.gems = math.max(data.gems, AdminConfig.GEMS)
 	data.eggs = math.max(data.eggs, AdminConfig.EGGS)
+	data.emblemTokens = math.max(data.emblemTokens, AdminConfig.EMBLEM_TOKENS)
 	local scrolls = data.scrolls :: any
 	for kind, count in AdminConfig.SCROLLS do
 		scrolls[kind] = math.max(scrolls[kind], count)

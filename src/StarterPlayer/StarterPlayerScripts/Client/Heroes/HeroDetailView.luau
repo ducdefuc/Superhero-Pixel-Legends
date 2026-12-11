@@ -5,15 +5,18 @@
 -- - BASE FORM / ASCENDED form switcher (Ascended previews the locked silhouette & +25% bonus)
 -- - Left column: rarity badge, hero name, class/origin/range/grade specs (tapping the origin opens
 --   the origins ring), ULTIMATE card, REMOVE/EQUIP
--- - Right column: LV & XP bar, STATS (with the hero's gear) with green NEXT LEVEL +delta previews,
---   the GEAR slots (weapon, armor and accessory open the gear picker, GearPicker; the emblem is
---   locked), and chunky 9-slice LEVEL UP + ASCEND pixel buttons.
+-- - Right column: LV & XP bar, STATS (with the hero's gear and emblem) with green NEXT LEVEL +delta
+--   previews, the GEAR slots (weapon, armor and accessory open the gear picker, GearPicker; the
+--   EMBLEM slot shows the hero's emblem and opens Heroes > UPGRADE > EMBLEMS on it), and chunky
+--   9-slice LEVEL UP + ASCEND pixel buttons.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
+local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
@@ -23,6 +26,7 @@ local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
@@ -35,12 +39,11 @@ type HeroSave = PlayerDataTypes.HeroSave
 
 local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices.Buttons
-local TEAM_SIZE = #BattleConfig.HERO_HOME_X
 -- A star's width in the star row, as a share of the row (narrower for Secret's and Divine's 7).
 local STAR_WIDTH = 0.14
 local ASCENDED_STAT_MULT = 1.25
 local GEAR_SLOT_NAMES = { "WEAPON", "ARMOR", "ACCESSORY", "EMBLEM" }
--- The gear slots that hold gear, in the same order (the fourth, the emblem, is for crests later).
+-- The gear slots that hold gear, in the same order (the fourth is the hero's emblem).
 local GEAR_SLOTS: { GearTypes.Slot } = { "Weapon", "Armor", "Accessory" }
 local SLAB_WIDTH = 0.268
 local SLAB_SPEED_LINES = 10
@@ -90,6 +93,12 @@ local PAL_REMOVE: SuperheroTheme.ButtonPalette = {
 	text = COLORS.White,
 	slice = SLICES.Crimson,
 }
+local PAL_SWAP: SuperheroTheme.ButtonPalette = {
+	top = Color3.fromRGB(255, 192, 84),
+	mid = COLORS.Amber,
+	deep = COLORS.AmberDeep,
+	text = COLORS.White,
+}
 local PAL_DISABLED: SuperheroTheme.ButtonPalette = {
 	top = COLORS.SlateLight,
 	mid = COLORS.Slate,
@@ -108,6 +117,8 @@ export type Callbacks = {
 	onGearEquip: (id: number, heroId: string) -> (),
 	onGearUnequip: (id: number) -> (),
 	onGearSell: (ids: { number }) -> (),
+	-- The EMBLEM slot was tapped on a recruited hero: open Heroes > UPGRADE > EMBLEMS on it.
+	onOpenEmblems: (heroId: string) -> (),
 }
 
 -- One gear slot: the worn piece's picture and grade, or a + (empty) or a lock.
@@ -433,7 +444,7 @@ local function refresh(detail: HeroDetailView)
 	detail.nameLabel.Text = string.upper(def.name)
 	-- What the hero wears and the equipped pet's passive count in its stats, as in battle (only a
 	-- recruited hero wears anything).
-	local gear = if isOwned then GearStats.bonus(view.gear, heroId) else nil
+	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId) else nil
 	local petPassive = nil
 	for _, pet in view.pets do
 		if pet.id == view.equippedPet then
@@ -528,11 +539,25 @@ local function refresh(detail: HeroDetailView)
 		detail.statCrit.delta.Text = ""
 	end
 
-	-- GEAR slots: the piece worn in each, its rarity on the accent bar and its grade.
+	-- GEAR slots: the piece worn in each, its rarity on the accent bar and its grade; the last is the
+	-- hero's emblem.
 	local worn = GearStats.worn(view.gear, heroId)
 	local wornCount = 0
 	for index, slotView in detail.gearSlots do
 		local slot = GEAR_SLOTS[index]
+		if slot == nil then
+			local emblemId = if isOwned then view.emblems[heroId] else nil
+			local emblemDef = if emblemId then EmblemDefinitions[emblemId] else nil
+			MenuKit.showEmblem(slotView.icon, if emblemDef then emblemId else nil)
+			slotView.accent.BackgroundColor3 = if emblemDef
+				then COLORS.Rarity[emblemDef.rarity] or COLORS.Steel
+				else COLORS.Steel
+			slotView.icon.Visible = emblemDef ~= nil
+			slotView.gradeBadge.Visible = false
+			slotView.lock.Visible = not isOwned
+			slotView.plus.Visible = isOwned and emblemDef == nil
+			continue
+		end
 		local piece = if slot and isOwned then worn[slot] else nil
 		local gearDef = if piece then GearDefinitions[piece.gearId] else nil
 		if piece and gearDef then
@@ -547,9 +572,9 @@ local function refresh(detail: HeroDetailView)
 		end
 		slotView.icon.Visible = piece ~= nil
 		slotView.gradeBadge.Visible = piece ~= nil
-		-- The emblem, and every slot of a hero not recruited yet, stay locked.
-		slotView.lock.Visible = slot == nil or not isOwned
-		slotView.plus.Visible = slot ~= nil and isOwned and piece == nil
+		-- Every slot of a hero not recruited yet stays locked.
+		slotView.lock.Visible = not isOwned
+		slotView.plus.Visible = isOwned and piece == nil
 	end
 	detail.gearMeta.Text = if isOwned then `{wornCount} / {#GEAR_SLOTS} EQUIPPED` else "RECRUIT TO EQUIP"
 	detail.gearMeta.TextColor3 = if wornCount > 0 then COLORS.EmeraldLight else COLORS.Muted
@@ -566,13 +591,14 @@ local function refresh(detail: HeroDetailView)
 		)
 	end
 
-	-- REMOVE / EQUIP team button (no swapping!)
+	-- REMOVE / EQUIP / SWAP team button (SWAP opens the SWAP screen over the details). The team has
+	-- one entry per place (TeamSlots).
 	local inTeam = table.find(detail.draftTeam, heroId) ~= nil
 	if not isOwned then
 		detail.teamButton.setText("LOCKED")
 		detail.teamButton.setPalette(PAL_DISABLED)
 	elseif inTeam then
-		if #detail.draftTeam <= 1 then
+		if TeamSlots.count(detail.draftTeam) <= 1 then
 			detail.teamButton.setText("LAST HERO")
 			detail.teamButton.setPalette(PAL_DISABLED)
 		else
@@ -580,9 +606,9 @@ local function refresh(detail: HeroDetailView)
 			detail.teamButton.setPalette(PAL_REMOVE)
 		end
 	else
-		if #detail.draftTeam >= TEAM_SIZE then
-			detail.teamButton.setText("TEAM FULL (4/4)")
-			detail.teamButton.setPalette(PAL_DISABLED)
+		if TeamSlots.firstOpen(detail.draftTeam) == nil then
+			detail.teamButton.setText("SWAP INTO TEAM")
+			detail.teamButton.setPalette(PAL_SWAP)
 		else
 			detail.teamButton.setText("EQUIP TO TEAM")
 			detail.teamButton.setPalette(PAL_EQUIP)
@@ -1248,7 +1274,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local statSpeed = makeStatRow(statsList, "SpeedRow", UiIcons.Speed, "ATK SPEED", 0.615)
 	local statCrit = makeStatRow(statsList, "CritRow", UiIcons.Spark, "CRIT RATE", 0.82)
 
-	-- GEAR section: weapon, armor and accessory, and the emblem (crests, later).
+	-- GEAR section: weapon, armor and accessory, and the emblem.
 	local gearHeader = Instance.new("Frame")
 	gearHeader.Name = "GearHeader"
 	gearHeader.BackgroundTransparency = 1
@@ -1381,10 +1407,13 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 			local slot = GEAR_SLOTS[idx]
 			local heroId = detail.heroId
 			local view = detail.view
-			if slot == nil then
-				showToast(detail, "EMBLEMS UNLOCK IN A FUTURE UPDATE!")
-			elseif heroId == nil or view == nil or view.heroes[heroId] == nil then
-				showToast(detail, "RECRUIT THIS HERO TO EQUIP GEAR!")
+			if heroId == nil or view == nil or view.heroes[heroId] == nil then
+				showToast(
+					detail,
+					if slot == nil then "RECRUIT THIS HERO TO ROLL EMBLEMS!" else "RECRUIT THIS HERO TO EQUIP GEAR!"
+				)
+			elseif slot == nil then
+				detail.callbacks.onOpenEmblems(heroId)
 			else
 				GearPicker.open(detail.gearPicker, heroId, slot, view)
 			end

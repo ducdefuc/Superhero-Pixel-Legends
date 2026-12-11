@@ -16,7 +16,7 @@ local TweenService = game:GetService("TweenService")
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
-local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
@@ -60,6 +60,7 @@ export type Callbacks = {
 	onPause: () -> (),
 	onPlay: () -> (),
 	onHeroes: () -> (),
+	onBag: () -> (),
 	onPets: () -> (),
 	onSummon: () -> (),
 	onAdmin: () -> (),
@@ -175,6 +176,8 @@ export type Hud = {
 	-- Left navigation rail
 	playTile: SuperheroTheme.SidebarTile,
 	heroesTile: SuperheroTheme.SidebarTile,
+	-- BAG: opens the bag (BagMenu).
+	bagTile: SuperheroTheme.SidebarTile,
 	-- PETS: opens the Pets menu, with a red dot while eggs wait to hatch.
 	petsTile: SuperheroTheme.SidebarTile,
 	-- ADMIN: opens the admin panel; only shown to players admin mode allows (showAdmin).
@@ -531,10 +534,19 @@ local function railTileY(layout: BattleLayout.HudLayout, index: number): number
 	return layout.railY + (index - 1) * (layout.tileH + layout.tileGap)
 end
 
+-- The left rail's tiles, top first: PLAY, HEROES, BAG, PETS (the plan's order).
+local RAIL_BAG = 3
+local RAIL_PETS = 4
+
 local function buildLeftRail(
 	hudLayer: Frame,
 	layout: BattleLayout.HudLayout
-): (SuperheroTheme.SidebarTile, SuperheroTheme.SidebarTile, SuperheroTheme.SidebarTile)
+): (
+	SuperheroTheme.SidebarTile,
+	SuperheroTheme.SidebarTile,
+	SuperheroTheme.SidebarTile,
+	SuperheroTheme.SidebarTile
+)
 	local playTile = SuperheroTheme.sidebarTile({
 		name = "PlayTile",
 		text = "PLAY",
@@ -558,22 +570,33 @@ local function buildLeftRail(
 		zIndex = 4,
 	})
 
+	local bagTile = SuperheroTheme.sidebarTile({
+		name = "BagTile",
+		text = "BAG",
+		icon = UiIcons.Bag,
+		position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_BAG)),
+		size = UDim2.fromOffset(layout.tileW, layout.tileH),
+		parent = hudLayer,
+		palette = PALETTES.BagTile,
+		zIndex = 4,
+	})
+
 	-- Crisp 16-bit mystery paw-egg emblem on the PETS rail tile.
 	local petsTile = SuperheroTheme.sidebarTile({
 		name = "PetsTile",
 		text = "PETS",
 		icon = UiIcons.Pets.EggIcon,
-		position = UDim2.fromOffset(layout.railX, railTileY(layout, 3)),
+		position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_PETS)),
 		size = UDim2.fromOffset(layout.tileW, layout.tileH),
 		parent = hudLayer,
 		palette = PALETTES.PetsTile,
 		zIndex = 4,
 	})
 
-	return playTile, heroesTile, petsTile
+	return playTile, heroesTile, bagTile, petsTile
 end
 
--- The ADMIN button's place: under the PETS tile, as wide as it and ADMIN_BUTTON_SHARE as tall.
+-- The ADMIN button's place: under the PETS tile (the rail's last), as wide as it and ADMIN_BUTTON_SHARE as tall.
 local ADMIN_BUTTON_SHARE = 0.42
 -- Its colors while admin mode is off (gold while it's on).
 local ADMIN_PALETTE: SuperheroTheme.ButtonPalette = {
@@ -585,7 +608,7 @@ local ADMIN_PALETTE: SuperheroTheme.ButtonPalette = {
 }
 
 local function placeAdminButton(button: SuperheroTheme.ArcadeButton, layout: BattleLayout.HudLayout)
-	button.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, 4))
+	button.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_PETS + 1))
 	button.root.Size = UDim2.fromOffset(layout.tileW, math.round(layout.tileH * ADMIN_BUTTON_SHARE))
 end
 
@@ -1331,7 +1354,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel = buildWavePanel(layer, initial)
 	local controlStrip, pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer, initial)
 	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter = buildBossBar(layer, initial)
-	local playTile, heroesTile, petsTile = buildLeftRail(layer, initial)
+	local playTile, heroesTile, bagTile, petsTile = buildLeftRail(layer, initial)
 	local adminButton = buildAdminButton(layer, initial)
 	local summonCard = buildSummonCard(layer, initial)
 	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
@@ -1359,6 +1382,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		bossId = nil,
 		playTile = playTile,
 		heroesTile = heroesTile,
+		bagTile = bagTile,
 		petsTile = petsTile,
 		adminButton = adminButton,
 		cards = {},
@@ -1400,7 +1424,9 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		playTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
 		heroesTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, 2))
 		heroesTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
-		petsTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, 3))
+		bagTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_BAG))
+		bagTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
+		petsTile.root.Position = UDim2.fromOffset(layout.railX, railTileY(layout, RAIL_PETS))
 		petsTile.root.Size = UDim2.fromOffset(layout.tileW, layout.tileH)
 		placeAdminButton(adminButton, layout)
 		summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
@@ -1429,6 +1455,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	autoButton.root.Activated:Connect(callbacks.onAuto)
 	playTile.root.Activated:Connect(callbacks.onPlay)
 	heroesTile.root.Activated:Connect(callbacks.onHeroes)
+	bagTile.root.Activated:Connect(callbacks.onBag)
 	petsTile.root.Activated:Connect(callbacks.onPets)
 	summonCard.root.Activated:Connect(callbacks.onSummon)
 	adminButton.root.Activated:Connect(callbacks.onAdmin)
@@ -1613,8 +1640,13 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 	for _, card in hud.cards do
 		card.root.Visible = false
 	end
-	for _, info in heroes do
-		local card = hud.cards[info.slot]
+	-- The cards go left to right in the heroes' place order, with no gap for an open place.
+	local order = table.clone(heroes)
+	table.sort(order, function(a: FighterInfo, b: FighterInfo): boolean
+		return a.slot < b.slot
+	end)
+	for index, info in order do
+		local card = hud.cards[index]
 		if card then
 			local definition = HeroDefinitions[info.defId]
 			local art = SpriteSheets.heroes[info.defId]
@@ -1650,8 +1682,9 @@ end
 
 function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	hud.bestLabel.Text = if view.bestWave > 0 then `BEST {view.bestWave}` else "BEST --"
-	hud.powerLabel.Text =
-		SuperheroTheme.withCommas(HeroStats.teamPower(view.team, view.heroes, GearStats.bonuses(view.gear)))
+	hud.powerLabel.Text = SuperheroTheme.withCommas(
+		HeroStats.teamPower(view.team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems))
+	)
 
 	table.clear(hud.grades)
 	for heroId, save in view.heroes do
@@ -1699,6 +1732,34 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 		summon.galaxy.ImageColor3 = Color3.fromRGB(205, 195, 238)
 		summon.galaxy.ImageTransparency = 0.14
 	end
+end
+
+-- Emblem tokens the wave's enemies dropped: "+2 EMBLEM TOKENS" rises beside the HEROES tile (the
+-- tokens are spent in Heroes > UPGRADE > EMBLEMS) and fades.
+function BattleHud.emblemTokensDropped(hud: Hud, tokens: number)
+	local tile = hud.heroesTile.root
+	if tokens <= 0 then
+		return
+	end
+	local label = SuperheroTheme.text(
+		"EmblemTokenDrop",
+		`+{tokens} EMBLEM {if tokens == 1 then "TOKEN" else "TOKENS"}`,
+		COLORS.PurpleLight,
+		UDim2.new(1, 8, 0.5, 0),
+		UDim2.fromScale(2.6, 0.32),
+		tile,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 10 }
+	)
+	label.AnchorPoint = Vector2.new(0, 0.5)
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	local rise = TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(label, rise, { Position = UDim2.new(1, 8, 0.1, 0) }):Play()
+	local fade = TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 1.1)
+	TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
+	if stroke then
+		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+	end
+	task.delay(1.7, label.Destroy, label)
 end
 
 -- Eggs dropped (a boss wave, a first-time milestone): Codex's drop (docs/PET_CONCEPTS.md, Part A).
@@ -1777,9 +1838,10 @@ function BattleHud.eggsDropped(hud: Hud, eggs: number, milestoneEggs: number)
 	end)
 end
 
-function BattleHud.setActiveTab(hud: Hud, tab: "Play" | "Heroes" | "Pets" | "Summon")
+function BattleHud.setActiveTab(hud: Hud, tab: "Play" | "Heroes" | "Bag" | "Pets" | "Summon")
 	hud.playTile.setActive(tab == "Play")
 	hud.heroesTile.setActive(tab == "Heroes")
+	hud.bagTile.setActive(tab == "Bag")
 	hud.petsTile.setActive(tab == "Pets")
 end
 

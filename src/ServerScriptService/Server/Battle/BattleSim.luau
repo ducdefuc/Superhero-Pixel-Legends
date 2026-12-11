@@ -518,8 +518,10 @@ local function spawnTeam(battle: Battle)
 	local pet = battle.pet
 	local passive = if pet then pet.passive else nil
 	local totalAttack = 0
-	for slot, member in battle.team do
+	for _, member in battle.team do
 		assert(HeroDefinitions[member.id], `Unknown hero id "{member.id}" in the team`)
+		-- Each hero stands in its own place; an open place stays empty (TeamSlots).
+		local slot = member.slot
 		-- The hero's stat sheet: its gear and the pet's passive add to every stat, each capped, and
 		-- what's past a cap gives some ATK or HP (HeroStats.sheet, the STATS panel).
 		local gear = member.gear
@@ -2082,7 +2084,12 @@ local function sameTeam(a: { TeamMember }, b: { TeamMember }): boolean
 	end
 	for index, member in a do
 		local other = b[index]
-		if other.id ~= member.id or other.level ~= member.level or other.grade ~= member.grade then
+		if
+			other.id ~= member.id
+			or other.slot ~= member.slot
+			or other.level ~= member.level
+			or other.grade ~= member.grade
+		then
 			return false
 		end
 		if not sameGear(member.gear, other.gear) then

@@ -175,7 +175,7 @@ function PlayerDataService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	remote = remotes:WaitForChild("PlayerData") :: RemoteEvent
 
-	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
 		if action == "Get" then
 			-- The screen asks once it's ready to show the numbers.
 			if PlayerDataService.waitFor(player) then
@@ -186,6 +186,18 @@ function PlayerDataService.start()
 			-- (BattleService's SetTeam).
 			local data = dataOf(player)
 			if data and typeof(value) == "string" and Progress.levelUpHero(data, value) then
+				push(player)
+			end
+		elseif action == "UseScroll" then
+			-- The BAG's USE on a scroll: the hero (`value`) gets one `extra` scroll's XP. Like LEVEL
+			-- UP, the battle gets the new level when the BAG closes.
+			local data = dataOf(player)
+			if
+				data
+				and typeof(value) == "string"
+				and typeof(extra) == "string"
+				and Progress.useScroll(data, value, extra)
+			then
 				push(player)
 			end
 		end

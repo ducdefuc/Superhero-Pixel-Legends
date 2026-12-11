@@ -210,8 +210,8 @@ function HeroStats.power(heroId: string, level: number, grade: number, bonus: Ge
 	local toughness = 1 / ((1 - sheet.defense.value) * (1 - sheet.dodge.value)) * (1 + sheet.lifesteal.value)
 	return math.round(sheet.maxHp * toughness / 10 + damagePerSecond * 2)
 end
-
--- The team's power: the sum of its heroes' power, each with its gear in `gear` (by hero id, from
+-- The team's power: the sum of its heroes' power, each with its gear and emblem in `gear` (by hero id,
+-- from EmblemStats.heroBonuses) if given. Heroes without an entry in `heroes` count at level 1.
 -- GearStats.bonuses) if given. Heroes without an entry in `heroes` count at level 1.
 function HeroStats.teamPower(team: { string }, heroes: { [string]: Progress }, gear: { [string]: GearBonus }?): number
 	local total = 0

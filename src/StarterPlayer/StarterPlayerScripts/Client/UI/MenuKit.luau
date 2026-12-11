@@ -71,6 +71,17 @@ function MenuKit.showGear(label: ImageLabel, gearId: string)
 	label.ResampleMode = Enum.ResamplerMode.Default
 end
 
+-- Shows an emblem's picture (SpriteSheets.emblems) on `label`, fitted to it, or nothing for nil or
+-- an emblem without art.
+function MenuKit.showEmblem(label: ImageLabel, emblemId: string?)
+	local icon = if emblemId then SpriteSheets.emblems[emblemId] else nil
+	label.Image = if icon then icon.image else ""
+	label.ImageRectOffset = if icon then icon.offset else Vector2.zero
+	label.ImageRectSize = if icon then icon.size else Vector2.zero
+	label.ScaleType = Enum.ScaleType.Fit
+	label.ResampleMode = Enum.ResamplerMode.Default
+end
+
 -- The star a rarity's stars are drawn with: Divine has its own galaxy star.
 function MenuKit.starImage(rarity: string): string
 	return if rarity == "Divine" then UiIcons.DivineStar else UiIcons.Star

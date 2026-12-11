@@ -87,6 +87,8 @@ export type SpriteSheets = {
 	eggs: Eggs,
 	-- Gear by gear id (GearDefinitions).
 	gear: { [string]: GearIcon },
+	-- Emblems by emblem id (EmblemDefinitions): squares of one atlas, like gear.
+	emblems: { [string]: GearIcon },
 	backgrounds: { [string]: Image },
 }
 
@@ -2306,6 +2308,58 @@ local SpriteSheets: SpriteSheets = {
 			image = "rbxassetid://126660508697791",
 			offset = Vector2.new(651, 653),
 			size = Vector2.new(297, 294),
+		},
+	},
+	emblems = {
+		SpiderMan = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(19, 9),
+			size = Vector2.new(218, 238),
+		},
+		CaptainAmerica = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(274, 9),
+			size = Vector2.new(219, 237),
+		},
+		IronMan = { image = "rbxassetid://131679845113373", offset = Vector2.new(531, 9), size = Vector2.new(218, 238) },
+		Thor = { image = "rbxassetid://131679845113373", offset = Vector2.new(788, 9), size = Vector2.new(216, 238) },
+		Shield = { image = "rbxassetid://131679845113373", offset = Vector2.new(19, 265), size = Vector2.new(218, 237) },
+		Hydra = { image = "rbxassetid://131679845113373", offset = Vector2.new(276, 265), size = Vector2.new(216, 238) },
+		FantasticFour = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(525, 265),
+			size = Vector2.new(229, 237),
+		},
+		Thanos = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(781, 265),
+			size = Vector2.new(230, 237),
+		},
+		Thunderbolts = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(13, 521),
+			size = Vector2.new(230, 238),
+		},
+		Guardians = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(269, 521),
+			size = Vector2.new(230, 238),
+		},
+		DoomsTeam = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(525, 521),
+			size = Vector2.new(230, 238),
+		},
+		Brotherhood = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(781, 521),
+			size = Vector2.new(229, 238),
+		},
+		XMen = { image = "rbxassetid://131679845113373", offset = Vector2.new(11, 776), size = Vector2.new(233, 239) },
+		Avengers = {
+			image = "rbxassetid://131679845113373",
+			offset = Vector2.new(267, 776),
+			size = Vector2.new(233, 239),
 		},
 	},
 	backgrounds = {

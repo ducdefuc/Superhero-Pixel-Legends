@@ -58,6 +58,14 @@ export type SaveData = {
 	nextGearId: number,
 	-- The latest gear gains and sales, oldest first (GearConfig.LOG_LENGTH).
 	gearLog: { GearTypes.GearLogEntry },
+	-- Each hero's emblem (an EmblemDefinitions id), by hero id; heroes without one aren't listed.
+	emblems: { [string]: string },
+	-- Emblem tokens: one buys one roll (EmblemConfig).
+	emblemTokens: number,
+	-- The rarities ticked under AUTO SKIP: a roll of one of these doesn't replace the hero's emblem.
+	emblemSkip: { string },
+	-- Rolls since the last Divine (EmblemConfig.PITY_ROLLS).
+	emblemPity: number,
 }
 
 -- What one cleared wave gave.
@@ -71,6 +79,8 @@ export type WaveRewards = {
 	-- Eggs: one for a boss wave, and the first-time milestone eggs in `milestoneEggs`.
 	eggs: number,
 	milestoneEggs: number,
+	-- Emblem tokens the wave's enemies dropped (EmblemConfig.TOKEN_CHANCE).
+	emblemTokens: number,
 	-- Player levels gained.
 	levelsGained: number,
 }
@@ -94,6 +104,12 @@ export type PlayerView = {
 	equippedPet: number,
 	-- Owned gear; each piece says which hero wears it ("" in the bag).
 	gear: { GearTypes.GearSave },
+	-- Each hero's emblem by hero id, the tokens, AUTO SKIP's rarities and the rolls since the last
+	-- Divine.
+	emblems: { [string]: string },
+	emblemTokens: number,
+	emblemSkip: { string },
+	emblemPity: number,
 }
 
 return {}

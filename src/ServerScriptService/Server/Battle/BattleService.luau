@@ -44,8 +44,9 @@ local eventsRemote: RemoteEvent? = nil
 -- Players who turned on admin mode's UNKILLABLE: their heroes don't drop below 1 HP.
 local unkillable: { [Player]: boolean } = {}
 
--- The hero ids a client sent as its team, if that's what they are: a list of strings, no longer
--- than a full team. Whether the player can field them is up to PlayerDataService.setTeam.
+-- The hero ids a client sent as its team, if that's what they are: a list of strings (one per place,
+-- "" for an open one: TeamSlots), no longer than a full team. Whether the player can field them is
+-- up to PlayerDataService.setTeam.
 local function readTeam(value: unknown): { string }?
 	if typeof(value) ~= "table" then
 		return nil

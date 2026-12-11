@@ -2,15 +2,17 @@
 -- Changes to a save's progress, worked out on plain data (no Roblox instances), so they can be
 -- tested on their own: what a cleared wave gives, levelling up (the player and their heroes), the
 -- team. Summons are in Summon/Summoning, hatching pets in Pets/Hatching, and equipping and selling
--- gear in Gear/Armory.
+-- gear in Gear/Armory, and rolling emblems in Emblems/EmblemRolls.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
+local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
+local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
-local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
@@ -18,6 +20,7 @@ local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -27,6 +30,9 @@ type WaveRewards = PlayerDataTypes.WaveRewards
 type PlayerView = PlayerDataTypes.PlayerView
 
 local Progress = {}
+
+-- Rolls the emblem tokens a wave's enemies drop.
+local random = Random.new()
 
 -- An empty save. New saves start as a copy of this; saves made before a field existed get that
 -- field from here when they load.
@@ -52,6 +58,10 @@ function Progress.template(): SaveData
 		gear = {},
 		nextGearId = 1,
 		gearLog = {},
+		emblems = {},
+		emblemTokens = 0,
+		emblemSkip = {},
+		emblemPity = 0,
 	}
 end
 
@@ -93,13 +103,29 @@ function Progress.normalize(data: SaveData)
 		-- New pieces never get an id that's already taken.
 		data.nextGearId = math.max(data.nextGearId, piece.id + 1)
 	end
+	-- Emblems: only owned heroes wear one, and only emblems in the game (any more).
+	for heroId, emblemId in data.emblems do
+		if data.heroes[heroId] == nil or typeof(emblemId) ~= "string" or EmblemDefinitions[emblemId] == nil then
+			data.emblems[heroId] = nil
+		end
+	end
+	local skip: { string } = {}
+	for _, rarity in data.emblemSkip do
+		if table.find(EmblemConfig.RARITIES, rarity) and not table.find(skip, rarity) then
+			table.insert(skip, rarity)
+		end
+	end
+	data.emblemSkip = skip
+	data.emblemTokens = math.max(math.floor(data.emblemTokens), 0)
+	data.emblemPity = math.clamp(math.floor(data.emblemPity), 0, EmblemConfig.PITY_ROLLS)
 end
 
 -- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
 -- it doesn't own yet, at level 1 and +0, and the free recruits are skipped. A save with no team
 -- gets the best team it can field, as the free recruits would give it. It also gets every pet it
 -- doesn't have, at grade S (quality 1), PetConfig.TEST_SAVE_EGGS eggs if it has none, and every
--- piece of gear it doesn't have, in the bag, with GearConfig.TEST_SAVE_QUALITIES in turn.
+-- piece of gear it doesn't have, in the bag, with GearConfig.TEST_SAVE_QUALITIES in turn, and
+-- EmblemConfig.TEST_SAVE_TOKENS emblem tokens if it has none.
 function Progress.giveAllHeroes(data: SaveData)
 	for heroId in HeroDefinitions do
 		if data.heroes[heroId] == nil then
@@ -107,7 +133,7 @@ function Progress.giveAllHeroes(data: SaveData)
 		end
 	end
 	data.starterGiven = true
-	if #data.team == 0 then
+	if TeamSlots.count(data.team) == 0 then
 		data.team = Progress.bestTeam(data)
 	end
 	local owned: { [string]: boolean } = {}
@@ -147,6 +173,9 @@ function Progress.giveAllHeroes(data: SaveData)
 		local quality = qualities[(index - 1) % #qualities + 1]
 		table.insert(data.gear, { id = data.nextGearId, gearId = gearId, quality = quality, hero = "" })
 		data.nextGearId += 1
+	end
+	if data.emblemTokens == 0 then
+		data.emblemTokens = EmblemConfig.TEST_SAVE_TOKENS
 	end
 end
 
@@ -194,8 +223,15 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		milestoneGems = milestone,
 		eggs = (if boss then PetConfig.BOSS_EGGS else 0) + milestoneEggs,
 		milestoneEggs = milestoneEggs,
+		emblemTokens = 0,
 		levelsGained = 0,
 	}
+	for _ in Waves.enemiesFor(wave) do
+		if random:NextNumber() < EmblemConfig.TOKEN_CHANCE then
+			rewards.emblemTokens += 1
+		end
+	end
+	data.emblemTokens += rewards.emblemTokens
 	data.gems += rewards.gems
 	data.eggs += rewards.eggs
 	data.scrolls.small += rewards.smallScrolls
@@ -243,20 +279,48 @@ function Progress.levelUpHero(data: SaveData, heroId: string): boolean
 	return true
 end
 
--- Makes `team` (hero ids, front slot first) the saved team, if it's a team the player can field:
--- 1 to 4 unique heroes they own (players can remove heroes down to 1 and equip into open slots).
+-- Uses one of the player's `kind` scrolls ("small", "medium" or "large") on the hero: its XP goes
+-- to the hero, who levels up as far as it reaches (the BAG's USE). Returns whether it was used (not
+-- if the player doesn't own the hero, it's at MAX_LEVEL or there's no such scroll).
+function Progress.useScroll(data: SaveData, heroId: string, kind: string): boolean
+	local hero: HeroSave? = data.heroes[heroId]
+	local scrolls = data.scrolls :: any
+	local xp = HeroStats.SCROLL_XP[kind]
+	if hero == nil or HeroDefinitions[heroId] == nil or hero.level >= HeroStats.MAX_LEVEL then
+		return false
+	end
+	if xp == nil or (scrolls[kind] or 0) < 1 then
+		return false
+	end
+	scrolls[kind] -= 1
+	hero.xp += xp
+	while hero.level < HeroStats.MAX_LEVEL and hero.xp >= HeroStats.xpToNext(hero.level) do
+		hero.xp -= HeroStats.xpToNext(hero.level)
+		hero.level += 1
+	end
+	if hero.level >= HeroStats.MAX_LEVEL then
+		hero.xp = 0
+	end
+	return true
+end
+
+-- Makes `team` the saved team, if it's a team the player can field: one entry per place, front
+-- first (TeamSlots), with 1 to 4 unique heroes they own and TeamSlots.OPEN in the other places.
+-- Players can take heroes off down to 1, and the others keep their places.
 function Progress.setTeam(data: SaveData, team: { string }): boolean
-	if #team == 0 or #team > #BattleConfig.HERO_HOME_X then
+	if #team > TeamSlots.SIZE or TeamSlots.count(team) == 0 then
 		return false
 	end
 	local seen = {}
 	for _, heroId in team do
-		if HeroDefinitions[heroId] == nil or data.heroes[heroId] == nil or seen[heroId] then
-			return false
+		if heroId ~= TeamSlots.OPEN then
+			if HeroDefinitions[heroId] == nil or data.heroes[heroId] == nil or seen[heroId] then
+				return false
+			end
+			seen[heroId] = true
 		end
-		seen[heroId] = true
 	end
-	data.team = table.clone(team)
+	data.team = TeamSlots.padded(team)
 	return true
 end
 
@@ -264,12 +328,12 @@ end
 local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 
 -- The strongest team the player can field: their most powerful heroes (HeroStats.power, at their
--- level and grade, with their gear), as many as a team holds, tanks in front and ranged heroes at
+-- level and grade, with their gear and emblem), as many as a team holds, tanks in front and ranged heroes at
 -- the back. Empty if they own no heroes.
 function Progress.bestTeam(data: SaveData): { string }
 	local power: { [string]: number } = {}
 	local ids: { string } = {}
-	local bonuses = GearStats.bonuses(data.gear)
+	local bonuses = EmblemStats.heroBonuses(data.gear, data.emblems)
 	for heroId, hero in data.heroes do
 		if HeroDefinitions[heroId] then
 			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId])
@@ -295,26 +359,35 @@ function Progress.bestTeam(data: SaveData): { string }
 	return team
 end
 
--- The team to fight with, with each hero's level, grade and what their gear adds up to: the saved
--- team without any hero that isn't in the game (any more), or the best team the player can field
--- if nothing is left. Empty if they own no heroes yet (their free recruits come first).
+-- The team to fight with, each hero in its place (TeamSlots), with its level, grade and what its gear
+-- and emblem add up to: the saved team without any hero that isn't in the game (any more), whose
+-- place stays open, or the best team the player can field if nothing is left. Empty if they own no
+-- heroes yet (their free recruits come first).
 function Progress.battleTeam(data: SaveData): { TeamMember }
-	local ids: { string } = {}
-	for _, heroId in data.team do
+	local places = TeamSlots.padded(data.team)
+	local fielded = false
+	for index, heroId in places do
 		if HeroDefinitions[heroId] and data.heroes[heroId] then
-			table.insert(ids, heroId)
+			fielded = true
+		else
+			places[index] = TeamSlots.OPEN
 		end
 	end
-	if #ids == 0 then
-		ids = Progress.bestTeam(data)
+	if not fielded then
+		places = TeamSlots.padded(Progress.bestTeam(data))
 	end
 	local team: { TeamMember } = {}
-	for _, heroId in ids do
+	for slot, heroId in places do
 		local hero = data.heroes[heroId]
-		table.insert(
-			team,
-			{ id = heroId, level = hero.level, grade = hero.grade, gear = GearStats.bonus(data.gear, heroId) }
-		)
+		if hero then
+			table.insert(team, {
+				id = heroId,
+				slot = slot,
+				level = hero.level,
+				grade = hero.grade,
+				gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId),
+			})
+		end
 	end
 	return team
 end
@@ -348,6 +421,10 @@ function Progress.view(data: SaveData): PlayerView
 		pets = table.clone(data.pets),
 		equippedPet = data.equippedPet,
 		gear = table.clone(data.gear),
+		emblems = table.clone(data.emblems),
+		emblemTokens = data.emblemTokens,
+		emblemSkip = table.clone(data.emblemSkip),
+		emblemPity = data.emblemPity,
 	}
 end
 

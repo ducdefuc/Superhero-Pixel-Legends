@@ -33,6 +33,7 @@ local PetMarkers = require(script.Parent.Pets.PetMarkers)
 local PetScene = require(script.Parent.Pets.PetScene)
 local PetView = require(script.Parent.Pets.PetView)
 local PetsMenu = require(script.Parent.Parent.Pets.PetsMenu)
+local BagMenu = require(script.Parent.Parent.Bag.BagMenu)
 local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
@@ -501,6 +502,7 @@ function BattleView.start()
 	local summon = remotes:WaitForChild("Summon") :: RemoteEvent
 	local petsRemote = remotes:WaitForChild("Pets") :: RemoteEvent
 	local gearRemote = remotes:WaitForChild("Gear") :: RemoteEvent
+	local emblemsRemote = remotes:WaitForChild("Emblems") :: RemoteEvent
 	local adminRemote = remotes:WaitForChild("Admin") :: RemoteEvent
 
 	local _, canvas = PixelCanvas.create("Battle", 0)
@@ -596,6 +598,7 @@ function BattleView.start()
 	local heroesMenu: HeroesMenu.HeroesMenu? = nil
 	local summonMenu: SummonMenu.SummonMenu? = nil
 	local petsMenu: PetsMenu.PetsMenu? = nil
+	local bagMenu: BagMenu.BagMenu? = nil
 	-- Only built for players admin mode allows (the server's "Allowed").
 	local adminPanel: AdminPanel.AdminPanel? = nil
 	local hud: BattleHud.Hud
@@ -603,6 +606,11 @@ function BattleView.start()
 	local function closeAdmin()
 		if adminPanel and AdminPanel.isOpen(adminPanel) then
 			AdminPanel.close(adminPanel)
+		end
+	end
+	local function closeBag()
+		if bagMenu and BagMenu.isOpen(bagMenu) then
+			BagMenu.close(bagMenu)
 		end
 	end
 
@@ -624,6 +632,7 @@ function BattleView.start()
 		end,
 		onPlay = function()
 			closeAdmin()
+			closeBag()
 			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
 				HeroesMenu.close(heroesMenu)
 			end
@@ -644,6 +653,7 @@ function BattleView.start()
 		end,
 		onHeroes = function()
 			closeAdmin()
+			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -665,6 +675,7 @@ function BattleView.start()
 		end,
 		onPets = function()
 			closeAdmin()
+			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -684,8 +695,32 @@ function BattleView.start()
 				end
 			end
 		end,
+		onBag = function()
+			closeAdmin()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if bagMenu then
+				if BagMenu.isOpen(bagMenu) then
+					BagMenu.close(bagMenu)
+				else
+					BagMenu.open(bagMenu)
+					BattleHud.setActiveTab(hud, "Bag")
+				end
+			end
+		end,
 		onSummon = function()
 			closeAdmin()
+			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -714,6 +749,7 @@ function BattleView.start()
 				AdminPanel.close(panel)
 				return
 			end
+			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -746,7 +782,8 @@ function BattleView.start()
 		onLevelUp = function(heroId: string)
 			playerData:FireServer("LevelUp", heroId)
 		end,
-		-- The server restarts the wave if the team, its levels or its gear changed (TeamChanged).
+		-- The server restarts the wave if the team, its levels, its gear or its emblems changed
+		-- (TeamChanged).
 		onClose = function(team: { string })
 			BattleHud.setActiveTab(hud, "Play")
 			battleRequest:FireServer("SetTeam", team)
@@ -760,10 +797,24 @@ function BattleView.start()
 		onGearSell = function(ids: { number })
 			gearRemote:FireServer("Sell", ids)
 		end,
+		onEmblemRoll = function(heroId: string)
+			emblemsRemote:FireServer("Roll", heroId)
+		end,
+		onEmblemSkip = function(rarities: { string })
+			emblemsRemote:FireServer("Skip", rarities)
+		end,
 	})
+	emblemsRemote.OnClientEvent:Connect(function(kind: string, heroId: any, emblemId: any, kept: any)
+		if heroesMenu then
+			HeroesMenu.emblemAnswered(heroesMenu, kind, heroId, emblemId, kept)
+		end
+	end)
 	gearRemote.OnClientEvent:Connect(function(kind: string, value: any)
 		if heroesMenu then
 			HeroesMenu.gearAnswered(heroesMenu, kind, value)
+		end
+		if bagMenu then
+			BagMenu.gearAnswered(bagMenu, kind)
 		end
 	end)
 	-- The saved team, as the server last said.
@@ -800,6 +851,35 @@ function BattleView.start()
 			BattleHud.setActiveTab(hud, "Play")
 		end,
 	})
+	bagMenu = BagMenu.create(menuLayer, {
+		-- Scrolls and gear may have changed team heroes: the server restarts the wave with them if so.
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("SetTeam", savedTeam)
+		end,
+		onHatch = function()
+			petsRemote:FireServer("Hatch", 1)
+		end,
+		onUseScroll = function(heroId: string, kind: string)
+			playerData:FireServer("UseScroll", heroId, kind)
+		end,
+		onEquip = function(pieceId: number, heroId: string)
+			gearRemote:FireServer("Equip", pieceId, heroId)
+		end,
+		-- An emblem token's hero: EMBLEMS opens on it, and its back arrow comes back to the BAG.
+		onEmblems = function(heroId: string)
+			local bag = bagMenu
+			if bag == nil or heroesMenu == nil then
+				return
+			end
+			BagMenu.hide(bag)
+			HeroesMenu.openEmblemsFrom(heroesMenu, heroId, function()
+				BagMenu.resume(bag)
+				BattleHud.setActiveTab(hud, "Bag")
+			end)
+			BattleHud.setActiveTab(hud, "Heroes")
+		end,
+	})
 	-- The team the battle was last loaded with, for the admin panel's hero buttons.
 	local loadedHeroes: { FighterInfo } = {}
 	adminRemote.OnClientEvent:Connect(function(kind: string, value: any)
@@ -833,6 +913,9 @@ function BattleView.start()
 	petsRemote.OnClientEvent:Connect(function(kind: string, value: any)
 		if petsMenu == nil then
 			return
+		end
+		if bagMenu then
+			BagMenu.petsAnswered(bagMenu, kind)
 		end
 		if kind == "Hatched" then
 			PetsMenu.showHatched(petsMenu, value)
@@ -871,8 +954,14 @@ function BattleView.start()
 			if petsMenu then
 				PetsMenu.setData(petsMenu, view)
 			end
+			if bagMenu then
+				BagMenu.setData(bagMenu, view)
+			end
 			if rewards and rewards.eggs > 0 then
 				BattleHud.eggsDropped(hud, rewards.eggs, rewards.milestoneEggs)
+			end
+			if rewards and rewards.emblemTokens > 0 then
+				BattleHud.emblemTokensDropped(hud, rewards.emblemTokens)
 			end
 		end
 	end)

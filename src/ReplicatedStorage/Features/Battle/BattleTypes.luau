@@ -44,9 +44,11 @@ export type FighterInfo = {
 }
 
 -- One hero in the team a battle is fought with, front slot first, with what its gear adds up to
--- (GearStats.bonus; none if left out).
+-- and emblem (EmblemStats.heroBonus; none if left out).
 export type TeamMember = {
 	id: string,
+	-- Its place in the line (BattleConfig.HERO_HOME_X, TeamSlots): 1 is the front.
+	slot: number,
 	level: number,
 	grade: number,
 	gear: GearTypes.Bonus?,

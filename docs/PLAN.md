@@ -307,7 +307,7 @@ Until the owner says otherwise, the plan's decisions stand.
   Limited, secret, crafted and gifted pieces are never auto-sold, and a perfect piece is always
   kept. SELL ITEMS sells many pieces at once (a whole rarity, for example).
 
-### Crests (a later update in this plan; this is how they work)
+### Crests (built as emblems, 2026-12-10: "Emblems: rolling for each hero" below)
 
 - Each hero can wear one crest. Pick a hero and roll for 1 crest token; the first crest goes
   straight on. A reroll replaces it, unless its rarity is ticked under AUTO SKIP, which keeps the
@@ -335,7 +335,7 @@ Until the owner says otherwise, the plan's decisions stand.
 - **Our pets:** the owner's 25 pets, each with a role (Attack, Defense or Support) that says which
   buffs it rolls. See "Pets: the owner's 25" below.
 
-### Bag (inventory, new)
+### Bag (inventory, new; the layout built 2026-12-10: "Bag: the layout" below)
 
 - Tabs: all, eggs and bags, heroes, consumables, materials, gear; search; rarest first.
 - Each item shows its rarity, how many you have, what it does, where it's found, a button to where
@@ -404,7 +404,7 @@ Until the owner says otherwise, the plan's decisions stand.
 ### HUD and menus
 
 - Menu buttons down the left: PLAY, HEROES, BAG, PETS, GUILD, MORE, SHOP, each with a red dot when
-  something waits; SUMMON with a LIMITED! tag at the bottom right. Ours has PLAY, HEROES and SUMMON.
+  something waits; SUMMON with a LIMITED! tag at the bottom right. Ours has PLAY, HEROES, BAG, PETS and SUMMON.
 - The wave panel also shows team power, and the gem counter has a + that opens the shop.
 - Hero cards show the element (our origin) and class icons, the crest, stars, level, HP and TAP: ULT!.
 - **MORE:** Rewards, Codes, Settings (music, sound, speed, effects), Help, Leaderboards, Auction
@@ -2383,7 +2383,7 @@ three times finer than the earlier batches' first cuts.
 - **The menus:**
   - The hero's details: the GEAR row shows the piece worn in each slot (its picture, its grade, and
     its rarity on the bar), a + for an empty slot, and "1 / 3 EQUIPPED". The stats and power
-    include gear. The EMBLEM slot stays locked (crests, later). A hero not recruited yet can't
+    include gear. The EMBLEM slot stays locked (crests, later; built since as emblems). A hero not recruited yet can't
     wear gear.
   - The gear picker (`Client/Heroes/GearPicker`), opened from a slot: the slot's pieces, the
     hero's own first, then the bag, then other heroes' ("ON AKOYA"), by rarity and grade. The
@@ -2605,6 +2605,240 @@ The owner asked Claude, not Codex, to review every hero and pet for the status e
   - The unused ultimate kinds (`WebTrap`, `Unibeam`, `ArrowRain`, `ShieldWall`) stay:
     `HeroDefinitions` keeps them for new heroes.
 
+### Emblems: rolling for each hero (2026-12-10)
+
+The owner added 14 emblems (`src/assets/Emblems/Emblems_batch_1.png`) with a reference sheet of
+stats, and asked for them in Heroes > UPGRADE, which now holds ASCENSIONS and EMBLEMS, and from
+the hero details' EMBLEM slot. Their picks: emblems work as the plan's crests (roll per hero with
+tokens), and ASCENSIONS stays a placeholder for now. Then, from a recording of how they wanted it,
+UPGRADE became a screen of its own between the Heroes menu and the systems (see Built).
+
+- **Built:**
+  - `Features/Emblems`: `EmblemDefinitions` (the 14, by rarity: Spider-Man, Captain America and Iron
+    Man Rare; Thor, S.H.I.E.L.D. and HYDRA Epic; Fantastic Four, Thanos and Thunderbolts Legendary;
+    Guardians of the Galaxy, Doom's Team and Brotherhood Mythic; X-Men and Avengers Divine),
+    `EmblemConfig` (the odds and numbers) and `EmblemStats` (what an emblem adds, and a hero's gear
+    and emblem together).
+  - The stats are the reference sheet's, each emblem given the reference emblem of its rarity
+    whose stats fit its theme (Captain America is Will of Fire's +15% HP, the Avengers Celestial
+    Sovereign's six stats). Speed is ATK SPEED, defense DEFENSE and special SPECIAL. They're fixed
+    (no grade), and stronger than gear: a Mythic emblem is about three perfect Mythic pieces.
+  - Rolling (`Server/Emblems`, Emblems remote): one token a roll, the plan's crest odds with
+    Secret's going to Divine (Rare 88.899%, Epic 10%, Legendary 1%, Mythic 0.1%, Divine 0.001%,
+    even within a rarity), and a Divine guaranteed after 10,000 rolls without one. The first emblem
+    goes straight on; after that a roll replaces it unless its rarity is ticked under AUTO SKIP.
+    AUTO rolls every 0.3 s until a roll is kept, the tokens run out or it's stopped.
+  - Tokens: each enemy in a cleared wave drops one with a 20% chance (the plan's), shown as
+    "+n EMBLEM TOKENS" by the HEROES tile. Studio's test save gets 1,000, admin mode 100,000.
+  - The save keeps each hero's emblem, the tokens, AUTO SKIP's ticks and the rolls since the last
+    Divine; loading drops an emblem whose hero isn't owned or that's gone from the game.
+  - The emblem counts in the battle, power, team power and every stat sheet, and a new one
+    restarts the wave when the Heroes menu closes, as gear does.
+  - The EMBLEMS page (`Client/Heroes/EmblemsPage`): PICK A HERO (team first, each tile with its
+    emblem), the hero's emblem with its stats, ROLL and AUTO, the tokens, AUTO SKIP with each
+    rarity's odds, the pity count and ALL EMBLEMS (a card per emblem with its chance and stats, and
+    WORN on the hero's). Legendary and better rolls get their rarity stamp.
+  - The hero details' EMBLEM slot shows the hero's emblem on its rarity's bar (+ when it has none)
+    and opens EMBLEMS on that hero.
+  - The screens: Heroes > UPGRADE opens the UPGRADE window (`Client/Heroes/UpgradeHub`), a card for
+    each system: ASCENSIONS (COMING SOON, and a COMING SOON! pop when tapped) and EMBLEMS (the token
+    count, and a red dot while a team hero has no emblem and there's a token). Each card has a flat
+    pixel icon in its own colors, at the owner's ask: Spark tinted yellow, like a star, for
+    ASCENSIONS, and for EMBLEMS a crimson crest shield with a gold star drawn in Spark's style
+    (`icon_emblem` in `tools/ui/make_icons.py`, `UiIcons.Emblem`). EMBLEMS opens the
+    EMBLEMS window. Each window's back arrow goes to the screen before: EMBLEMS to UPGRADE (or to
+    the hero details, when it came from the EMBLEM slot) and UPGRADE to the Heroes menu. Every X
+    and the shade close the whole menu. `HeroesMenu` shows one screen at a time.
+  - Art: `tools/sprites` cuts the sheet into one atlas (`Emblems.png`, `SpriteSheets.emblems`).
+- **Checked** (Studio, test save):
+  - Lint and format are clean. No script errors (the asset 203785492 warning is still there).
+  - The rules on a test save: no roll without tokens or for a hero not owned; the first roll goes
+    on; with every rarity ticked 50 rolls change nothing; 100,000 rolls gave Rare 89,045, Epic
+    9,849, Legendary 1,009, Mythic 85, Divine 12 (ten from the pity); the pity roll is a Divine and
+    resets the count; loading drops bad emblems and unknown ticks; wave 12 drops 1.16 tokens on
+    average; the battle team carries the emblem's stats.
+  - On screen: ROLL gave Captain America (+15% HEALTH); with RARE ticked, AUTO rolled until it kept
+    S.H.I.E.L.D.; ALL EMBLEMS shows all 14; the EMBLEM slot opens the page on its hero; with Iron
+    Man, Deathpool's attack went 76 → 84 and power 301 → 319, and team power 1,189 → 1,207.
+  - A new upload shows blank until Roblox's moderation passes it (a few minutes).
+  - The screens: HEROES > UPGRADE > EMBLEMS and back > back to the Heroes menu; the ASCENSIONS pop;
+    the token count updating with the window open; DETAILS > EMBLEM slot > ROLL > back landed on the
+    details with the new emblem (Spider-Man, ATK SPEED 1.05 → 1.14/s, power 301 → 315); X on
+    UPGRADE and on EMBLEMS close the menu and HEROES opens it again; the "+1 EMBLEM TOKEN" pop.
+- **Not checked:** a Mythic or Divine roll on screen (their stamp), and a phone-sized screen.
+- **Not done:** ascending (the ASCENSIONS card says COMING SOON).
+
+### Bag: the layout (2026-12-10)
+
+The owner asked for "a bag system". Their picks: the tabs ALL, EGGS, SCROLLS, GEAR and MISC; the
+layout first, with what you can do with an item (sell, use, go to where it's used) planned later;
+and they'll send art for the scrolls and emblem tokens.
+
+- **Built:**
+  - A BAG tile on the left rail, in the plan's order: PLAY, HEROES, BAG, PETS (ADMIN under them).
+    Its satchel icon (`icon_bag` in `tools/ui/make_icons.py`) and amber skin (`slice_tile_amber` in
+    `tools/ui/make_ui_sprites.py`) are Claude's stand-ins.
+  - The BAG window (`Client/Bag/BagMenu`): the five tabs, a search box, RAREST FIRST, and a count
+    (GEAR n / 100 on ALL and GEAR, the total on the others). Left, a grid: an item that stacks is one
+    tile with how many you have (shown only when you have some); gear is one tile a piece, with its
+    grade and the hero wearing it. Right, the chosen tile's details: picture, name, rarity and
+    kind (a piece's slot and grade), ABOUT (a piece's STATS), FOUND IN, and YOU HAVE n (a piece's
+    WORN BY or IN THE BAG), and the button that "Bag: USE and EQUIP" below added.
+  - The items (`Features/Bag/BagItems`): Egg (EGGS); Small, Medium and Large Scroll (SCROLLS);
+    Emblem Token (MISC). Each has its words, where it's found, and how many you have. Their
+    rarities are Claude's proposals: Egg, Small Scroll Rare; Medium Scroll, Emblem Token Epic;
+    Large Scroll Legendary. Sorting is rarest first, then eggs, scrolls, gear, the rest, then
+    grade and name.
+  - Art: the egg uses the PETS tile's egg. The scrolls show their letter (S, M, L) on their
+    rarity's color, and the emblem token the EMBLEMS card's crest, until the owner's art comes.
+    Setting an item's `icon` in `BagItems` swaps the stand-in out.
+- **Checked** (Studio, test save): the BAG tile opens it; ALL showed the 81 test pieces rarest
+  first (Cold Soldier's Bionic Arm, Mythic X, first) with its stats and IN THE BAG; EGGS showed 20
+  eggs, SCROLLS 3 small scrolls (the S stand-in), MISC 1,004 emblem tokens; searching "arm" left 9
+  pieces; X closes it and HEROES opens after; opening any menu closes the BAG. No script errors.
+- **Not checked:** a phone-sized screen, and the medium and large scroll stand-ins on screen (the
+  test save had none of either).
+- **Not done:** selling from the BAG, and the owner's art.
+
+### Bag: USE and EQUIP (2026-12-10)
+
+The owner asked for USE on items, and for gear "EQUIP -> CHOOSE HERO (new screen) -> (new screen)
+for what replaces or what is equipped". For what USE does, they picked doing it right there.
+
+- **Built:**
+  - The details' button under YOU HAVE: USE on items, EQUIP on gear (worn pieces too).
+  - **Egg:** USE hatches one (the server's "Hatch" with 1) and the PETS hatch reveal plays over the
+    BAG, which is still there after. A full pet storage pops PET STORAGE FULL instead.
+  - **CHOOSE HERO** (`Client/Bag/HeroChooser`), for scrolls, emblem tokens and gear. It shows what's
+    being used and how many are left, then the player's heroes, the team first (TEAM tag), each with
+    its level. Its back arrow goes to the BAG.
+    - **Scroll:** tap a hero to pick it, then USE (as often as you like) at the bottom bar, which
+      shows its XP and what one scroll adds. Each USE is the new PlayerData "UseScroll" (hero, kind):
+      `Progress.useScroll` gives one scroll's XP to that hero, levelling it as far as it reaches. It
+      pops +XP and LEVEL UP!. Heroes at the top level show MAX.
+    - **Emblem token:** the corner shows each hero's emblem. Tapping a hero opens EMBLEMS on it
+      (`HeroesMenu.openEmblemsFrom`); EMBLEMS' back arrow then comes back to CHOOSE HERO, and its X
+      closes everything.
+    - **Gear:** the corner shows what each hero wears in the piece's slot. Tapping a hero opens the
+      compare screen.
+  - **The compare screen** (`Client/Bag/GearCompare`): the hero and its POWER before > after, NOW
+    WEARING (or NOTHING IN THIS SLOT) next to the NEW piece, each with its grade, rarity and stats,
+    and the hero's HEALTH, ATTACK, ATK SPEED and CRIT RATE (and any other stat that changes) before >
+    after in green or red. The stats count gear, the emblem and the equipped pet, as the hero details
+    do. Notes say when the old piece goes back in the bag or the piece comes off another hero. The
+    button says EQUIP, REPLACE, or WORN when the hero has it on already. It sends the Gear remote's
+    "Equip"; once the server says Equipped, the BAG shows again on the piece with EQUIPPED!.
+  - Closing the BAG sends SetTeam, so the battle picks up new levels and gear, as closing HEROES
+    does. The shared pieces (pictures, pop-ups, the comic stage) moved to `Client/Bag/BagArt`.
+  - The items' ABOUT texts now say what USE does.
+- **Checked** (Studio, test save):
+  - A small scroll on Deathpool took it from LV 1 to LV 2 (0 / 200 XP after), and the count dropped
+    by one.
+  - EQUIP of Cold Soldier's Bionic Arm on Deathpool (nothing in the slot): power 331 > 407, ATTACK
+    83 > 108. EQUIPPED! showed, and the tile said ON DEATHPOOL.
+  - Then Cowseye's Adamantium Sai on Deathpool: the arm under NOW WEARING, REPLACE, power 407 > 405;
+    after it, only the Sai was worn and the arm was back in the bag.
+  - An egg's USE played the hatch reveal (a Pizza Dog, equipped as the first pet) and came back to
+    the BAG.
+  - An emblem token on Speedy Silver opened EMBLEMS on it. After a roll, its back arrow came back to
+    CHOOSE HERO with the new emblem in Speedy Silver's corner.
+  - Back arrows on each screen, and X on the compare screen, which closes all of it. No script
+    errors.
+- **Not checked:** a medium or large scroll (none on the test save), a hero at MAX, pet storage
+  full, gear that comes off another hero, and a phone-sized screen.
+
+### Heroes: drag and drop, SWAP, and stray taps (2026-12-10)
+
+The owner asked for drag and drop on the team, for "swap -> choose hero to swap out", and for menus
+to stop closing when a tap misses a button.
+
+- **Built:**
+  - **Stray taps** (`SuperheroTheme.modal`, so every menu): a see-through catcher behind each
+    window's contents takes taps on its empty spots, which used to fall through to the shade behind
+    the window and close the menu. A tap outside the window still closes it.
+  - **Drag and drop** (HEROES, TEAM page):
+    - A grid hero dropped on a team slot takes that slot, and the hero there goes back to the roster.
+      Dropped on an open slot, it joined at the end, since the team had no gaps (changed the next
+      day: heroes keep their places, below).
+    - A slot's hero dropped on another slot swaps places with it.
+    - A slot's hero dropped on the grid comes off the team. The last hero stays.
+    - While dragging, a picture of the hero follows the pointer, the slot it would land in lights up
+      gold, and the hint line says what letting go does.
+    - The mouse drags after 8 pixels of movement. A finger lifts a grid hero after holding it still
+      for 0.25 s; a finger that moves sooner scrolls the grid instead. A finger drags a slot's hero
+      straight away. A plain tap still just picks the hero.
+  - **SWAP:** when the team is full, the dossier's EQUIP button is SWAP (amber) and the hero
+    details' button is SWAP INTO TEAM, where they used to say TEAM FULL. It went to the team, where
+    every slot showed SWAP OUT and a tap swapped (replaced the next day by the SWAP screen, below).
+  - The old hint "TAP A SLOT, THEN A HERO, TO SWAP YOUR TEAM" (which never worked) is gone.
+- **Checked** (Studio, test save, with the mouse):
+  - A tap between the team and the dossier no longer closes HEROES. Three taps on empty spots of the
+    BAG left it open. A tap outside the window still closed HEROES.
+  - Gauntlet Titan dragged from the grid onto BACK 1 took Speedy Silver's place.
+  - Deathpool dragged from FRONT 1 onto BACK 2 swapped with Death Monger.
+  - Panther Hero dragged from FRONT 2 onto the grid came off (3 / 4), and God Killer dragged onto
+    the open slot filled it.
+  - SWAP on Dr Demice, then a tap on Death Monger: Dr Demice in FRONT 1. SWAP INTO TEAM on Mind
+    Professor's details came back to the team with every slot on SWAP OUT; CANCEL left the team as
+    it was.
+  - The console showed no errors.
+- **Not checked:** touch (the hold to lift, and scrolling the grid with a finger) has not been
+  tried on a phone or the device emulator.
+
+### Heroes: fixed places, their names, and the SWAP screen (2026-12-11)
+
+The owner: SWAP should "pop up a new screen"; heroes got pushed along when one came off the team,
+and "they should be" fixed to their positions; the places should be FRONT RIGHT, FRONT LEFT, BACK
+RIGHT, BACK LEFT, "not 1 and 2"; and front is "based on the enemies", the heroes hit first, "not
+front of the screen".
+
+- **Built:**
+  - **Places** (`Features/Heroes/TeamSlots`): the team is now one entry per place, with "" for an
+    open place. Taking a hero off leaves its place open, and the others stay where they are.
+    - **Server:** `Progress.setTeam` takes teams with open places (1 to 4 heroes) and saves them
+      padded to 4. `Progress.battleTeam` gives each hero its place (`TeamMember.slot`), and the
+      battle stands it there (`BattleSim.spawnTeam`), so an open place is an empty spot in the line.
+      Old saves (lists with no gaps) read as before.
+    - **Battle screen:** the cards along the bottom fill from the left in place order, with no gap.
+  - **Names:** the enemies reach whoever stands closest first (`nearestOpponent`), and place 1 is
+    the closest (x 38), then 2 (x 30), 3 and 4. So place 1 is FRONT RIGHT, 2 FRONT LEFT, 3 BACK
+    RIGHT and 4 BACK LEFT. Place 1 is further right on the screen and on the lower row, which is
+    the heroes' right side as they face the enemies. The old FRONT 1 / BACK 1 / FRONT 2 / BACK 2
+    came from the screen's two rows. The team cards in HEROES show the names (the front two in
+    gold), the roster's team badges show FR, FL, BR, BL, and the drag hint names the place.
+  - **HEROES:** EQUIP puts a hero in the first open place. A hero dragged onto an open place goes
+    exactly there, and a team hero dragged onto an open place moves there.
+  - **The SWAP screen** (`Client/Heroes/TeamSwap`): SWAP, or SWAP INTO TEAM in the hero details,
+    opens it over HEROES:
+    - the hero going in (SWAP IN, level, rarity, class, power);
+    - the team, place by place, each with its level and power;
+    - tap one to mark it SWAP OUT, which shows TEAM POWER before > after; SWAP does it.
+    - The new hero takes that place, the screen closes onto the team (the details too, if it came
+      from there), and SWAPPED IN! pops. X, or a tap outside the pop-up, closes only the pop-up.
+  - The in-place SWAP mode (SWAP OUT tags on the team, CANCEL) is gone.
+- **Checked** (Studio, test save, with the mouse):
+  - REMOVE on Speedy Silver (FRONT LEFT) left FRONT LEFT open, and the others didn't move. In the
+    battle, the three heroes stood at x 38, 22 and 14, with nobody at 30, and the bottom bar showed
+    three cards side by side.
+  - EQUIP then put Gauntlet Titan in FRONT LEFT.
+  - SWAP on Dr Demice opened the screen. Picking Panther Hero (BACK RIGHT) showed 1,168 > 1,101
+    (-67). SWAP put Dr Demice in BACK RIGHT, and TEAM POWER read 1,101.
+  - SWAP INTO TEAM in Mind Professor's details opened the screen over them. X closed only the pop-up
+    and the team was unchanged. A second time, Mind Professor swapped in for Deathpool in FRONT
+    RIGHT, and the details closed onto the team.
+  - Dragging Gauntlet Titan off left FRONT LEFT open. Death Monger dragged there from BACK LEFT
+    moved, leaving BACK LEFT open. God Killer dragged onto BACK LEFT landed there.
+  - A tap outside the pop-up closed only the pop-up. No script errors.
+- **Not checked:** touch, a phone-sized screen, and loading an old save made before the change
+  (the test save is new every playtest).
+- **Flipped** (the owner said yes, same day): the team cards in HEROES and on the SWAP screen are
+  laid out as the battle shows the line, left to right BACK LEFT, BACK RIGHT, FRONT LEFT, FRONT
+  RIGHT, the front nearest the enemies on the right. Checked: a hero dragged onto the leftmost card
+  went into BACK LEFT, swapping out the rightmost card replaced the FRONT RIGHT hero, and the battle
+  stood the four heroes at x 38, 30, 22 and 14 as before. The battle's cards along the bottom still
+  go FRONT RIGHT first, from the left.
+- **Proposal:** the badges FR / FL / BR / BL are mine.
+
 ### Admin mode, for testing (2026-12-10)
 
 The owner asked for "an admin toggle ... where i get access to everything". Their picks: it works
@@ -2718,7 +2952,7 @@ Decide these before the step that needs them:
 | The proposed order in "The owner's prototype": which systems go in the first release | Before step 7 |
 | Passives: one per hero; does Codex write the concepts, as for ultimates? | The release passives go in |
 | Awakening: a new special for every hero, and new art for the awakened form or the same art? `src/assets/Ascended_Heroes` already has awakened sheets for 9 heroes (Angry Hero, Arrow Hero, Deceptive God, Metal Hero, Shield Hero, Shukri, Storm Mutant, Thunder Hero, Winged Hero) | Update 1 |
-| Crests: what each crest does. Kitchen: what food does | Update 4 |
+| Kitchen: what food does (crests are built as emblems, with the owner's stats) | Update 4 |
 | Summoning: what the prototype's FREE x10 button and LUCK setting do | Update 5 |
 
 ## Risks
