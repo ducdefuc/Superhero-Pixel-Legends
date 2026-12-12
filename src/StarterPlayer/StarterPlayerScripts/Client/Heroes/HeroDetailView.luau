@@ -185,6 +185,7 @@ export type HeroDetailView = {
 	-- Flips the card between the ultimate and the passive.
 	abilitySwitch: AbilitySwitch.Switch,
 	bondButton: TextButton,
+	bondFaceGrad: UIGradient,
 	bondStroke: UIStroke,
 	bondLabel: TextLabel,
 	bondBarFill: Frame,
@@ -471,7 +472,7 @@ local function refresh(detail: HeroDetailView)
 	-- The ultimate (or, with its switch, the passive: the ascended one in the ascended preview).
 	AbilitySwitch.show(detail.abilitySwitch, def, ascendedPreview)
 
-	-- Bond progress widget beside the ULTIMATE pill
+	-- Tactile 3D Bond arcade button beside the [ULTIMATE | PASSIVE] switcher
 	detail.bondButton.Visible = isOwned
 	if isOwned and hero then
 		local bLv = hero.bondLevel or 1
@@ -483,19 +484,22 @@ local function refresh(detail: HeroDetailView)
 		detail.bondBarFill.Size = UDim2.fromScale(frac, 1)
 		if bMax then
 			detail.bondLabel.Text = "BOND MAX"
-			detail.bondLabel.TextColor3 = COLORS.GoldLight
-			detail.bondBarFill.BackgroundColor3 = COLORS.Gold
-			detail.bondStroke.Color = COLORS.Gold
+			detail.bondLabel.TextColor3 = COLORS.White
+			detail.bondFaceGrad.Color = ColorSequence.new(COLORS.Gold, COLORS.AmberDeep)
+			detail.bondBarFill.BackgroundColor3 = COLORS.GoldLight
+			detail.bondStroke.Color = COLORS.GoldLight
 		elseif isBonding then
-			detail.bondLabel.Text = `BONDING • LV {bLv}`
-			detail.bondLabel.TextColor3 = COLORS.EmeraldLight
-			detail.bondBarFill.BackgroundColor3 = COLORS.Emerald
-			detail.bondStroke.Color = COLORS.Emerald
+			detail.bondLabel.Text = `BONDING LV {bLv}`
+			detail.bondLabel.TextColor3 = COLORS.White
+			detail.bondFaceGrad.Color = ColorSequence.new(COLORS.Emerald, COLORS.EmeraldDeep)
+			detail.bondBarFill.BackgroundColor3 = COLORS.EmeraldLight
+			detail.bondStroke.Color = COLORS.EmeraldLight
 		else
 			detail.bondLabel.Text = `BOND LV {bLv}`
-			detail.bondLabel.TextColor3 = Color3.fromRGB(255, 166, 208)
-			detail.bondBarFill.BackgroundColor3 = Color3.fromRGB(238, 92, 162)
-			detail.bondStroke.Color = Color3.fromRGB(218, 76, 146)
+			detail.bondLabel.TextColor3 = COLORS.White
+			detail.bondFaceGrad.Color = ColorSequence.new(Color3.fromRGB(224, 62, 138), Color3.fromRGB(118, 22, 74))
+			detail.bondBarFill.BackgroundColor3 = Color3.fromRGB(255, 146, 204)
+			detail.bondStroke.Color = Color3.fromRGB(255, 132, 194)
 		end
 	end
 
@@ -1082,49 +1086,81 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	specOriginButton.ZIndex = 8
 	specOriginButton.Parent = specBar
 
-	-- ULTIMATE Ability Card + sleek BOND widget button right beside it!
+	-- Tactile [ULTIMATE | PASSIVE] tab bar + chunky 3D BOND arcade button right beside it!
 	local ultHeader = Instance.new("Frame")
 	ultHeader.Name = "UltHeader"
 	ultHeader.BackgroundTransparency = 1
-	ultHeader.Position = UDim2.fromScale(0, 0.488)
-	ultHeader.Size = UDim2.fromScale(1, 0.068)
+	ultHeader.Position = UDim2.fromScale(0, 0.484)
+	ultHeader.Size = UDim2.fromScale(1, 0.074)
 	ultHeader.ZIndex = 6
 	ultHeader.Parent = leftCol
-	makeSectionPill("ULTIMATE", COLORS.Crimson, ultHeader)
 
 	local bondButton = Instance.new("TextButton")
 	bondButton.Name = "BondButton"
 	bondButton.Text = ""
-	bondButton.AutoButtonColor = true
-	bondButton.BackgroundColor3 = COLORS.Inset
-	bondButton.BackgroundTransparency = 0.12
-	bondButton.BorderSizePixel = 0
-	bondButton.Position = UDim2.fromScale(0.36, 0.02)
-	bondButton.Size = UDim2.fromScale(0.64, 0.96)
+	bondButton.AutoButtonColor = false
+	bondButton.BackgroundTransparency = 1
+	bondButton.AnchorPoint = Vector2.new(0.5, 0.5)
+	bondButton.Position = UDim2.fromScale(0.77, 0.5)
+	bondButton.Size = UDim2.fromScale(0.46, 0.96)
 	bondButton.ZIndex = 7
 	bondButton.Parent = ultHeader
-	SuperheroTheme.corner(bondButton, 3)
-	local bondStroke = SuperheroTheme.stroke(bondButton, Color3.fromRGB(218, 76, 146), 1.6)
+
+	local bondScale = Instance.new("UIScale")
+	bondScale.Parent = bondButton
+
+	local bondShadow = Instance.new("Frame")
+	bondShadow.Name = "Shadow"
+	bondShadow.BackgroundColor3 = COLORS.Ink
+	bondShadow.BackgroundTransparency = 0.35
+	bondShadow.BorderSizePixel = 0
+	bondShadow.Position = UDim2.fromOffset(2, 3)
+	bondShadow.Size = UDim2.fromScale(1, 1)
+	bondShadow.ZIndex = 7
+	bondShadow.Parent = bondButton
+	SuperheroTheme.corner(bondShadow, 4)
+
+	local bondFace = Instance.new("Frame")
+	bondFace.Name = "Face"
+	bondFace.BackgroundColor3 = COLORS.White
+	bondFace.BorderSizePixel = 0
+	bondFace.Size = UDim2.fromScale(1, 1)
+	bondFace.ClipsDescendants = true
+	bondFace.ZIndex = 8
+	bondFace.Parent = bondButton
+	SuperheroTheme.corner(bondFace, 4)
+	local bondFaceGrad =
+		SuperheroTheme.gradient(bondFace, Color3.fromRGB(224, 62, 138), Color3.fromRGB(118, 22, 74), 90)
+	local bondStroke = SuperheroTheme.stroke(bondFace, Color3.fromRGB(255, 132, 194), 1.8)
+
+	local bondGleam = Instance.new("Frame")
+	bondGleam.Name = "Gleam"
+	bondGleam.BackgroundColor3 = COLORS.White
+	bondGleam.BackgroundTransparency = 0.7
+	bondGleam.BorderSizePixel = 0
+	bondGleam.Size = UDim2.new(1, 0, 0, 2)
+	bondGleam.ZIndex = 9
+	bondGleam.Parent = bondFace
 
 	local bondIcon = SuperheroTheme.icon(
 		"Icon",
 		UiIcons.Bond,
-		UDim2.fromScale(0.04, 0.5),
-		UDim2.fromScale(0.18, 0.80),
-		bondButton,
+		UDim2.fromScale(0.035, 0.5),
+		UDim2.fromScale(0.20, 0.78),
+		bondFace,
 		true
 	)
 	bondIcon.AnchorPoint = Vector2.new(0, 0.5)
-	bondIcon.ZIndex = 8
+	bondIcon.ZIndex = 9
 
 	local bondLabel = SuperheroTheme.text(
 		"Label",
 		"BOND LV 1",
-		Color3.fromRGB(255, 166, 208),
+		COLORS.White,
 		UDim2.fromScale(0.24, 0.08),
-		UDim2.fromScale(0.72, 0.50),
-		bondButton,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 8 }
+		UDim2.fromScale(0.60, 0.50),
+		bondFace,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 9 }
 	)
 
 	local bondTrack = Instance.new("Frame")
@@ -1132,37 +1168,66 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	bondTrack.BackgroundColor3 = COLORS.Track
 	bondTrack.BorderSizePixel = 0
 	bondTrack.Position = UDim2.fromScale(0.24, 0.66)
-	bondTrack.Size = UDim2.fromScale(0.71, 0.22)
-	bondTrack.ZIndex = 8
-	bondTrack.Parent = bondButton
+	bondTrack.Size = UDim2.fromScale(0.58, 0.22)
+	bondTrack.ZIndex = 9
+	bondTrack.Parent = bondFace
 	SuperheroTheme.corner(bondTrack, 2)
 	SuperheroTheme.stroke(bondTrack, COLORS.Ink, 1.1)
 
 	local bondBarFill = Instance.new("Frame")
 	bondBarFill.Name = "Fill"
-	bondBarFill.BackgroundColor3 = Color3.fromRGB(238, 92, 162)
+	bondBarFill.BackgroundColor3 = Color3.fromRGB(255, 146, 204)
 	bondBarFill.BorderSizePixel = 0
 	bondBarFill.Size = UDim2.fromScale(0, 1)
-	bondBarFill.ZIndex = 9
+	bondBarFill.ZIndex = 10
 	bondBarFill.Parent = bondTrack
 	SuperheroTheme.corner(bondBarFill, 2)
+
+	-- Clear ">" chevron affordance on right edge of Bond button
+	SuperheroTheme.text(
+		"Arrow",
+		">",
+		COLORS.White,
+		UDim2.fromScale(0.84, 0.14),
+		UDim2.fromScale(0.13, 0.72),
+		bondFace,
+		{ strokeThickness = 1.8, zIndex = 9 }
+	)
+
+	bondButton.MouseEnter:Connect(function()
+		SoundPlayer.play("ui_hover")
+		TweenService:Create(bondScale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.04 }):Play()
+		bondFace.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	end)
+	bondButton.MouseLeave:Connect(function()
+		TweenService:Create(bondScale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		bondFace.Position = UDim2.fromOffset(0, 0)
+		bondFace.BackgroundColor3 = Color3.fromRGB(244, 244, 250)
+	end)
+	bondButton.MouseButton1Down:Connect(function()
+		bondFace.Position = UDim2.fromOffset(0, 2)
+	end)
+	bondButton.MouseButton1Up:Connect(function()
+		bondFace.Position = UDim2.fromOffset(0, 0)
+	end)
+	bondFace.BackgroundColor3 = Color3.fromRGB(244, 244, 250)
 
 	local ultCard = Instance.new("Frame")
 	ultCard.Name = "UltCard"
 	ultCard.BackgroundColor3 = COLORS.Inset
 	ultCard.BackgroundTransparency = 0.15
 	ultCard.BorderSizePixel = 0
-	ultCard.Position = UDim2.fromScale(0, 0.568)
-	ultCard.Size = UDim2.fromScale(1, 0.275)
+	ultCard.Position = UDim2.fromScale(0, 0.570)
+	ultCard.Size = UDim2.fromScale(1, 0.273)
 	ultCard.ZIndex = 6
 	ultCard.Parent = leftCol
-	SuperheroTheme.stroke(ultCard, COLORS.Gold, 1.8)
+	local ultCardStroke = SuperheroTheme.stroke(ultCard, COLORS.Gold, 1.8)
 
 	local ultBolt = SuperheroTheme.icon(
 		"Bolt",
 		UiIcons.Power,
 		UDim2.fromScale(0.04, 0.10),
-		UDim2.fromScale(0.14, 0.28),
+		UDim2.fromScale(0.14, 0.26),
 		ultCard,
 		true
 	)
@@ -1173,7 +1238,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		"",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.18, 0.09),
-		UDim2.fromScale(0.52, 0.28),
+		UDim2.fromScale(0.78, 0.26),
 		ultCard,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 7 }
 	)
@@ -1182,20 +1247,26 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		"UltDesc",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.42),
-		UDim2.fromScale(0.90, 0.52),
+		UDim2.fromScale(0.05, 0.40),
+		UDim2.fromScale(0.90, 0.54),
 		ultCard,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 7 }
 	)
 	ultDesc.TextWrapped = true
 	ultDesc.TextYAlignment = Enum.TextYAlignment.Top
 	local abilitySwitch = AbilitySwitch.new({
-		card = ultCard,
+		card = ultHeader,
 		nameLabel = ultName,
 		descLabel = ultDesc,
-		position = UDim2.fromScale(0.72, 0.08),
-		size = UDim2.fromScale(0.25, 0.27),
+		position = UDim2.fromScale(0, 0.02),
+		size = UDim2.fromScale(0.52, 0.96),
 		zIndex = 8,
+		ultimateLabel = "ULT",
+		passiveLabel = "PASSIVE",
+		onChange = function(showingPassive: boolean)
+			ultCardStroke.Color = if showingPassive then COLORS.PurpleLight else COLORS.Gold
+			ultBolt.Image = if showingPassive then UiIcons.Spark else UiIcons.Power
+		end,
 	})
 
 	-- Bottom-left REMOVE / EQUIP button
@@ -1611,6 +1682,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		ultDesc = ultDesc,
 		abilitySwitch = abilitySwitch,
 		bondButton = bondButton,
+		bondFaceGrad = bondFaceGrad,
 		bondStroke = bondStroke,
 		bondLabel = bondLabel,
 		bondBarFill = bondBarFill,

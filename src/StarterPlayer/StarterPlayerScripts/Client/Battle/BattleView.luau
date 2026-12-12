@@ -364,18 +364,20 @@ local function makeFrame(name: string, color: Color3, position: UDim2, size: UDi
 	return frame
 end
 
--- The New York picture, over a night city made of blocks that shows if the picture doesn't load.
--- Anchored at the walkway bottom (above the card bar) and scaled edge-to-edge across the full
--- viewport so phones, windowed PC, and ultrawide screens show zero black side bars.
+-- The battle stage background, locked vertically to the 16:9 gameplay canvas (0..1) so the sky,
+-- arena floor, and fighter-to-floor alignment never shift or zoom when the screen resizes, while
+-- filling the full viewport width edge-to-edge with zero sidebars or seams on wide screens.
 -- Returns a function that swaps the picture: a story chapter's map (SpriteSheets.backgrounds), or
--- New York again for nil.
+-- the Infinite mode cosmic arena for nil.
 local function buildBackground(world: Frame, canvas: Frame): (name: string?) -> ()
 	local layer = PixelCanvas.layer(world, "Background", 1)
-	local walkwayBottomY = 1 - BattleLayout.CARD_BAR_HEIGHT
-	local scene =
-		makeFrame("Scene", Color3.new(0, 0, 0), UDim2.fromScale(0.5, walkwayBottomY), UDim2.fromScale(1, 1), layer)
-	scene.AnchorPoint = Vector2.new(0.5, 1)
+
+	-- Stage container locked vertically to 0..1 of the 16:9 gameplay canvas so fighter footing and
+	-- top-to-bottom framing stay identical on every screen; width spans the full viewport (`scaleX`).
+	local scene = makeFrame("Scene", Color3.new(0, 0, 0), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), layer)
+	scene.AnchorPoint = Vector2.new(0.5, 0.5)
 	scene.BackgroundTransparency = 1
+	scene.ZIndex = 2
 
 	local sky = makeFrame("Sky", Color3.new(1, 1, 1), UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), scene)
 	local gradient = Instance.new("UIGradient")
@@ -419,61 +421,64 @@ local function buildBackground(world: Frame, canvas: Frame): (name: string?) -> 
 	image.Name = "Picture"
 	image.Size = UDim2.fromScale(1, 1)
 	image.BackgroundTransparency = 1
-	image.ScaleType = Enum.ScaleType.Crop
-	image.ResampleMode = Enum.ResamplerMode.Pixelated
+	image.ScaleType = Enum.ScaleType.Stretch
+	image.ResampleMode = BattleLayout.resampleMode()
 	image.ZIndex = 2
 	image.Parent = scene
+
+	-- Seamless sky/floor edge extensions shown only on screens taller than 16:9 (e.g. 4:3 tablets)
+	-- so there are zero dark letterbox bars while the 16:9 battle stage and fighter footing stay locked.
+	local function makeEdgeBleed(name: string, anchorY: number, posY: number): ImageLabel
+		local bleed = Instance.new("ImageLabel")
+		bleed.Name = name
+		bleed.AnchorPoint = Vector2.new(0.5, anchorY)
+		bleed.Position = UDim2.fromScale(0.5, posY)
+		bleed.Size = UDim2.fromScale(1, 0)
+		bleed.BackgroundTransparency = 1
+		bleed.ScaleType = Enum.ScaleType.Stretch
+		bleed.ResampleMode = BattleLayout.resampleMode()
+		bleed.Visible = false
+		bleed.ZIndex = 1
+		bleed.Parent = layer
+		return bleed
+	end
+	local topBleed = makeEdgeBleed("TopBleed", 1, 0)
+	local bottomBleed = makeEdgeBleed("BottomBleed", 0, 1)
+	local currentPicture = SpriteSheets.backgrounds.Infinite
+	local lastScaleX, lastScaleY = 1, 1
+
+	local function syncBleeds()
+		local hasImg = currentPicture.image ~= ""
+		local tall = lastScaleY > 1.001
+		local extraY = math.max(0, (lastScaleY - 1) * 0.5 + 0.004)
+		local stripH = math.max(1, math.floor(currentPicture.size.Y * 0.14))
+
+		topBleed.Image = currentPicture.image
+		topBleed.ImageRectOffset = Vector2.new(0, stripH)
+		topBleed.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
+		topBleed.Size = UDim2.fromScale(lastScaleX, extraY)
+		topBleed.Visible = hasImg and tall
+
+		bottomBleed.Image = currentPicture.image
+		bottomBleed.ImageRectOffset = Vector2.new(0, currentPicture.size.Y)
+		bottomBleed.ImageRectSize = Vector2.new(currentPicture.size.X, -stripH)
+		bottomBleed.Size = UDim2.fromScale(lastScaleX, extraY)
+		bottomBleed.Visible = hasImg and tall
+	end
+
 	local function setPicture(name: string?)
-		local picture = (if name then SpriteSheets.backgrounds[name] else nil) or SpriteSheets.backgrounds.NewYork
+		local picture = (if name then SpriteSheets.backgrounds[name] else nil) or SpriteSheets.backgrounds.Infinite
+		currentPicture = picture
 		image.Image = picture.image
 		image.Visible = picture.image ~= ""
+		syncBleeds()
 	end
 	setPicture(nil)
 
-	-- Twilight cobblestone continuation beneath the raised scene, so the floating hero cards
-	-- sit over a grounded New York street edge instead of a hard black cutoff.
-	local dock = makeFrame(
-		"StreetDock",
-		Color3.new(1, 1, 1),
-		UDim2.fromScale(0.5, walkwayBottomY - 0.015),
-		UDim2.fromScale(1, BattleLayout.CARD_BAR_HEIGHT + 0.015),
-		layer
-	)
-	dock.AnchorPoint = Vector2.new(0.5, 0)
-	dock.ZIndex = 3
-	local dockGradient = Instance.new("UIGradient")
-	dockGradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(48, 30, 44)),
-		ColorSequenceKeypoint.new(0.22, Color3.fromRGB(24, 22, 40)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 13, 24)),
-	})
-	dockGradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.18, 0.05),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	dockGradient.Rotation = 90
-	dockGradient.Parent = dock
-
-	-- Subtle warm-steel curb rim right below the walkway line.
-	local curbLine = makeFrame(
-		"StreetCurb",
-		Color3.fromRGB(98, 74, 92),
-		UDim2.fromScale(0.5, walkwayBottomY),
-		UDim2.new(1, 0, 0, 2),
-		layer
-	)
-	curbLine.AnchorPoint = Vector2.new(0.5, 0)
-	curbLine.BackgroundTransparency = 0.45
-	curbLine.ZIndex = 4
-
 	PixelCanvas.onViewportScaleChanged(canvas, function(scaleX: number, scaleY: number)
-		local extraTop = (scaleY - 1) * 0.5
-		local cover = math.max(1, scaleX, walkwayBottomY + extraTop)
-		scene.Size = UDim2.fromScale(cover, cover)
-		local dockWidth = scaleX + 0.12
-		dock.Size = UDim2.fromScale(dockWidth, BattleLayout.CARD_BAR_HEIGHT + 0.015 + extraTop + 0.06)
-		curbLine.Size = UDim2.new(dockWidth, 0, 0, 2)
+		lastScaleX, lastScaleY = scaleX, scaleY
+		scene.Size = UDim2.fromScale(scaleX, 1)
+		syncBleeds()
 	end)
 	return setPicture
 end

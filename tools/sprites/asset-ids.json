@@ -500,8 +500,8 @@
     "sha256": "9098b16e62c62fe84d3d6923ac27979faa5e6948fc2663f218335dbc631530bd"
   },
   "Chinatown.png": {
-    "assetId": "rbxassetid://72811225856966",
-    "sha256": "0cc336b3c9a789bee84455d2aaea47da692afe454a64d8d817906d332d1cd1a1"
+    "assetId": "rbxassetid://73964402882192",
+    "sha256": "2dceaea21c30efd87928deccc25782ac9846b39ff0a2446f680a4958a165392b"
   },
   "ClawMutant.png": {
     "assetId": "rbxassetid://131696829978379",
@@ -2192,8 +2192,8 @@
     "sha256": "1b252bf0256611a230217d8392686447a507989f845e4b69f4e0dc20bce39d2a"
   },
   "HellsKitchen.png": {
-    "assetId": "rbxassetid://107739737946577",
-    "sha256": "629f3118cd514f6b49f722d1b5e17be47bc34695ce16e5a53acb7dd0a896e3d0"
+    "assetId": "rbxassetid://133165749536041",
+    "sha256": "42e1a632457a4be9999bf94ac9c22482d2795ed24b5ffea7756c6b13d6123d77"
   },
   "Hob.png": {
     "assetId": "rbxassetid://88743123619091",
@@ -2220,8 +2220,8 @@
     "sha256": "48befdf70c25d3cabc41724c98989f13a636fc769e3caf59c1e9f14fc506c761"
   },
   "HydraBase.png": {
-    "assetId": "rbxassetid://71781914907131",
-    "sha256": "164fe6a0ea104beba4201e8ddab5eabc23aafd3ee99b2eb731852da9e262356b"
+    "assetId": "rbxassetid://135817706476178",
+    "sha256": "d6784e05843a4b6beadff4169ed0edfc6cdb0c0f9d6befa290fa629aa498d284"
   },
   "HydraBrute.png": {
     "assetId": "rbxassetid://128517330790931",
@@ -2272,8 +2272,8 @@
     "sha256": "7f14bc7dd548993a34b1eb4f32e19d569776dabef98da58f499fc4e2658daafc"
   },
   "HydraLab.png": {
-    "assetId": "rbxassetid://123051900116505",
-    "sha256": "412d1e0e95fc90ce907afaab0ddf0a2039005737f1112e0054e8a2cdd017b0ef"
+    "assetId": "rbxassetid://119760325023893",
+    "sha256": "d59248439f814ff758ece179aa4879b3f5c5af98bda1769380431525a2f7ef9e"
   },
   "HydraOfficer.png": {
     "assetId": "rbxassetid://101719678681945",
@@ -2330,6 +2330,10 @@
   "HydraTrooperIcon.png": {
     "assetId": "rbxassetid://87930793542556",
     "sha256": "ef9760ab02952d76c89d1285566a23e8286c94aad1415fd165853cd140a83ece"
+  },
+  "Infinite.png": {
+    "assetId": "rbxassetid://110296312040588",
+    "sha256": "49753ff7f310f8aa6c5e70c6ccdbaca548d06b50608a5255a026583d60d1269a"
   },
   "InfinityMadRobot.png": {
     "assetId": "rbxassetid://86624391051735",
@@ -2856,8 +2860,8 @@
     "sha256": "e3b6e3039c0fc1cc787cbf76237d263e791fc97c847e1659e7f3b814ee68c8d9"
   },
   "Midtown.png": {
-    "assetId": "rbxassetid://133433118228947",
-    "sha256": "94e62a4011e6b589883b62ff9f64590d51d49deadf3119b632bed9e8cbc21105"
+    "assetId": "rbxassetid://99362614034548",
+    "sha256": "211311dbf49ce0d05e217eaf713b11412a78b2d78f6efbe62dc34b41d314ee18"
   },
   "MindProfessor.png": {
     "assetId": "rbxassetid://113326908307081",
@@ -3196,8 +3200,8 @@
     "sha256": "bb447da543d401b7b9c76f2f448a0b18b66a07bb8f74a95f3ac28ba6156afbd6"
   },
   "OscorpLab.png": {
-    "assetId": "rbxassetid://129034737978598",
-    "sha256": "df94595340b55dc7ad01db60648846c9fb6f3dd244058e5c81dcde072ce1271b"
+    "assetId": "rbxassetid://111198237700163",
+    "sha256": "61f42f8216573ab581ea1f0a8c98fc36ff17c6a8fe9f385338f38f83170f4ae6"
   },
   "OscorpMutant.png": {
     "assetId": "rbxassetid://123848080512832",
@@ -3708,8 +3712,8 @@
     "sha256": "50ba97c5b233fcbdd0d395f72d595efba8965e4f2941a27ad9dc9bcf5533fe70"
   },
   "PowerStation.png": {
-    "assetId": "rbxassetid://134285304045930",
-    "sha256": "4a1641dcf779d5df0f60e758b4a8b9a208535221e516da5fd3c459def4586a70"
+    "assetId": "rbxassetid://102172832402593",
+    "sha256": "50a0ae900666550f27cf875818b1875225ff7891f6379c955eb8830e7f0b38dc"
   },
   "ProfessorMagnet.png": {
     "assetId": "rbxassetid://97154616771091",
@@ -4104,8 +4108,8 @@
     "sha256": "1aeb801aaf5eb0e38d99160ad3522849b295ec5d5c55f470a7ce7b089764899b"
   },
   "RoboticsLab.png": {
-    "assetId": "rbxassetid://129921878271692",
-    "sha256": "2e88c480afd5b72b8486f9643dd52901776c436eceed9fd95cbd38bcd93ef0ed"
+    "assetId": "rbxassetid://90640708285669",
+    "sha256": "9ac455122e6058890d632a218ead14940b2093adb4c9032e826aafc8b63a6577"
   },
   "RockHero.png": {
     "assetId": "rbxassetid://131785206004133",

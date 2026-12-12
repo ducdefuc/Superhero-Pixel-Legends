@@ -67,6 +67,12 @@ for _, origin in Origins.RING do
 	table.insert(ORIGIN_FILTERS, origin)
 end
 local ROLE_ORDER: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
+local ROLE_COLORS: { [string]: Color3 } = {
+	Tank = Color3.fromRGB(130, 192, 255),
+	Fighter = COLORS.CrimsonLight,
+	Range = COLORS.CyanLight,
+	Support = COLORS.EmeraldLight,
+}
 
 -- The TEAM roster: 5 cards a row (owner, 2026-12-11).
 local GRID_COLUMNS = 5
@@ -77,15 +83,14 @@ local TILE_ASPECT = 0.82
 local INDEX_GRID_COLUMNS = 4
 local INDEX_TILE_ASPECT = 1.5
 -- The INDEX card's info column, as a share of the card's plate.
-local INDEX_INFO_X = 0.44
-local INDEX_INFO_WIDTH = 0.54
--- The INDEX card's art column: the hero stands on the card's floor (`INDEX_ART_BOTTOM`), at most
--- `INDEX_ART_HEIGHT` tall. INDEX cards show no badges: only whether the hero is owned (owner,
--- 2026-12-11).
-local INDEX_ART_X = 0.22
-local INDEX_ART_WIDTH = 0.40
-local INDEX_ART_BOTTOM = 0.965
-local INDEX_ART_HEIGHT = 0.9
+local INDEX_INFO_X = 0.46
+local INDEX_INFO_WIDTH = 0.52
+-- The INDEX card's art column: square-ish bounding box (~0.96 aspect, matching TEAM cards) so tall
+-- and wide heroes stand at a uniform height instead of wide sprites shrinking to fit a narrow strip.
+local INDEX_ART_X = 0.23
+local INDEX_ART_WIDTH = 0.45
+local INDEX_ART_BOTTOM = 0.895
+local INDEX_ART_HEIGHT = 0.70
 -- A star's width in a star row, as a share of the row (narrower for Secret's and Divine's 7).
 local STAR_WIDTH = 0.15
 local LEVEL_UP_POP_TIME = 1.2
@@ -228,7 +233,7 @@ type GridTile = {
 	-- INDEX cards only.
 	nameLabel: TextLabel?,
 	roleText: TextLabel?,
-	ultLabel: TextLabel?,
+	originText: TextLabel?,
 }
 
 type Dossier = {
@@ -239,8 +244,6 @@ type Dossier = {
 	gradeBadge: TextLabel,
 	stageGlow: Frame,
 	picture: ImageLabel,
-	-- Small Bond icon in the picture's top-left corner; tapping it opens the BOND sub-screen.
-	bondButton: ImageButton,
 	-- The hero's origin, in the picture's corner; tapping it opens the origins ring.
 	originButton: ImageButton,
 	emblemIcon: ImageLabel,
@@ -615,28 +618,90 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 		shape.Parent = art
 	end
 
-	local roleIcon = SuperheroTheme.icon(
-		"RoleIcon",
-		UiIcons.Roles.Tank,
-		if showName then UDim2.fromScale(INDEX_INFO_X, 0.45) else UDim2.fromScale(0.05, 0.04),
-		if showName then UDim2.fromScale(0.09, 0.13) else UDim2.fromScale(0.24, 0.18),
-		plate,
-		true
-	)
-	roleIcon.ZIndex = 9
+	local roleIcon: ImageLabel
+	local originIcon: ImageLabel
+	local nameLabel: TextLabel? = nil
+	local roleText: TextLabel? = nil
+	local originText: TextLabel? = nil
 
-	local originIcon = SuperheroTheme.icon(
-		"OriginIcon",
-		UiIcons.Origins[HeroDefinitions[heroId].origin],
-		if showName then UDim2.fromScale(0.97, 0.45) else UDim2.fromScale(0.05, 0.23),
-		if showName then UDim2.fromScale(0.09, 0.13) else UDim2.fromScale(0.24, 0.18),
-		plate,
-		true
-	)
 	if showName then
-		originIcon.AnchorPoint = Vector2.new(1, 0)
+		local def = HeroDefinitions[heroId]
+		local roleColor = ROLE_COLORS[def.role] or COLORS.OffWhite
+		local originColor = Origins.COLORS[def.origin] or COLORS.OffWhite
+
+		roleIcon = SuperheroTheme.icon(
+			"RoleIcon",
+			UiIcons.Roles[def.role] or UiIcons.Roles.Tank,
+			UDim2.fromScale(INDEX_INFO_X, 0.455),
+			UDim2.fromScale(0.078, 0.118),
+			plate,
+			true
+		)
+		roleIcon.ZIndex = 9
+
+		originIcon = SuperheroTheme.icon(
+			"OriginIcon",
+			UiIcons.Origins[def.origin],
+			UDim2.fromScale(INDEX_INFO_X, 0.610),
+			UDim2.fromScale(0.078, 0.118),
+			plate,
+			true
+		)
+		originIcon.ZIndex = 9
+
+		local function infoText(name: string, text: string, color: Color3, y: number, x: number, w: number, h: number)
+			local label = SuperheroTheme.text(
+				name,
+				text,
+				color,
+				UDim2.fromScale(x, y),
+				UDim2.fromScale(w, h),
+				plate,
+				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 9 }
+			)
+			label.TextScaled = false
+			label.TextWrapped = true
+			return label
+		end
+		roleText = infoText(
+			"Role",
+			string.upper(def.role),
+			roleColor,
+			0.460,
+			INDEX_INFO_X + 0.09,
+			INDEX_INFO_WIDTH - 0.09,
+			0.108
+		)
+		originText = infoText(
+			"Origin",
+			string.upper(def.origin),
+			originColor,
+			0.615,
+			INDEX_INFO_X + 0.09,
+			INDEX_INFO_WIDTH - 0.09,
+			0.108
+		)
+	else
+		roleIcon = SuperheroTheme.icon(
+			"RoleIcon",
+			UiIcons.Roles.Tank,
+			UDim2.fromScale(0.05, 0.04),
+			UDim2.fromScale(0.24, 0.18),
+			plate,
+			true
+		)
+		roleIcon.ZIndex = 9
+
+		originIcon = SuperheroTheme.icon(
+			"OriginIcon",
+			UiIcons.Origins[HeroDefinitions[heroId].origin],
+			UDim2.fromScale(0.05, 0.23),
+			UDim2.fromScale(0.24, 0.18),
+			plate,
+			true
+		)
+		originIcon.ZIndex = 9
 	end
-	originIcon.ZIndex = 9
 
 	-- The emblem badge, under the origin (owner, 2026-12-11). TEAM cards only: INDEX shows no status
 	-- but whether the hero is owned.
@@ -694,8 +759,8 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 		"Level",
 		"",
 		COLORS.GoldLight,
-		if showName then UDim2.fromScale(INDEX_INFO_X, 0.83) else UDim2.fromScale(0.42, 0.69),
-		if showName then UDim2.fromScale(INDEX_INFO_WIDTH, 0.12) else UDim2.fromScale(0.54, 0.135),
+		if showName then UDim2.fromScale(INDEX_INFO_X, 0.825) else UDim2.fromScale(0.42, 0.69),
+		if showName then UDim2.fromScale(INDEX_INFO_WIDTH, 0.108) else UDim2.fromScale(0.54, 0.135),
 		plate,
 		{
 			align = if showName then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
@@ -706,47 +771,29 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 
 	local stars = makeStarRow(
 		plate,
-		if showName then UDim2.fromScale(INDEX_INFO_X, 0.31) else UDim2.fromScale(0.05, 0.835),
-		if showName then UDim2.fromScale(INDEX_INFO_WIDTH * 0.75, 0.11) else UDim2.fromScale(0.90, 0.13),
+		if showName then UDim2.fromScale(INDEX_INFO_X, 0.305) else UDim2.fromScale(0.05, 0.835),
+		if showName then UDim2.fromScale(INDEX_INFO_WIDTH * 0.78, 0.11) else UDim2.fromScale(0.90, 0.13),
 		9
 	)
 
-	local nameLabel: TextLabel? = nil
-	local roleText: TextLabel? = nil
-	local ultLabel: TextLabel? = nil
 	if showName then
 		local def = HeroDefinitions[heroId]
 		local starLayout = (stars[1].Parent :: Instance):FindFirstChildOfClass("UIListLayout")
 		if starLayout then
 			starLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 		end
-		local function infoText(name: string, text: string, color: Color3, y: number, x: number, w: number, h: number)
-			local label = SuperheroTheme.text(
-				name,
-				text,
-				color,
-				UDim2.fromScale(x, y),
-				UDim2.fromScale(w, h),
-				plate,
-				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 9 }
-			)
-			-- Every card's label of a kind shares one text size, set by fitIndexCards, so long text
-			-- doesn't shrink on its own; it wraps onto a second line instead.
-			label.TextScaled = false
-			label.TextWrapped = true
-			return label
-		end
-		nameLabel = infoText("Name", string.upper(def.name), COLORS.White, 0.05, INDEX_INFO_X, INDEX_INFO_WIDTH, 0.25)
-		roleText = infoText("Role", string.upper(def.role), COLORS.White, 0.45, INDEX_INFO_X + 0.1, 0.32, 0.13)
-		ultLabel = infoText(
-			"Ultimate",
-			`ULT: {string.upper(def.ultimate.name)}`,
-			COLORS.GoldLight,
-			0.61,
-			INDEX_INFO_X,
-			INDEX_INFO_WIDTH,
-			0.2
+		local label = SuperheroTheme.text(
+			"Name",
+			string.upper(def.name),
+			COLORS.White,
+			UDim2.fromScale(INDEX_INFO_X, 0.035),
+			UDim2.fromScale(INDEX_INFO_WIDTH, 0.265),
+			plate,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.9, zIndex = 9 }
 		)
+		label.TextScaled = false
+		label.TextWrapped = true
+		nameLabel = label
 		levelLabel.TextScaled = false
 		levelLabel.TextWrapped = true
 	end
@@ -768,7 +815,7 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 		levelLabel = levelLabel,
 		nameLabel = nameLabel,
 		roleText = roleText,
-		ultLabel = ultLabel,
+		originText = originText,
 	}
 end
 
@@ -835,7 +882,7 @@ local function buildDossier(content: Frame): Dossier
 	})
 	local box = panel.body
 
-	-- Header bar: Role icon + Hero Name + Rarity pill + optional Grade pill
+	-- Header bar: Hero Name + Rarity pill
 	local header = Instance.new("Frame")
 	header.Name = "Header"
 	header.BackgroundColor3 = COLORS.Inset
@@ -847,23 +894,12 @@ local function buildDossier(content: Frame): Dossier
 	header.Parent = box
 	SuperheroTheme.corner(header, 3)
 
-	local roleIcon = SuperheroTheme.icon(
-		"RoleIcon",
-		UiIcons.Roles.Tank,
-		UDim2.fromScale(0.025, 0.5),
-		UDim2.fromScale(0.11, 0.78),
-		header,
-		true
-	)
-	roleIcon.AnchorPoint = Vector2.new(0, 0.5)
-	roleIcon.ZIndex = 7
-
 	local nameLabel = SuperheroTheme.text(
 		"Name",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.14, 0.10),
-		UDim2.fromScale(0.54, 0.80),
+		UDim2.fromScale(0.04, 0.10),
+		UDim2.fromScale(0.63, 0.80),
 		header,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 7 }
 	)
@@ -913,23 +949,20 @@ local function buildDossier(content: Frame): Dossier
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	picture.ZIndex = 7
 
-	-- Small Bond icon button in top-left of portrait stage (mirrors Origin icon on top-right). Both
-	-- are the bare icon, with no square behind it (owner, 2026-12-11).
-	local bondButton = Instance.new("ImageButton")
-	bondButton.Name = "Bond"
-	bondButton.BackgroundTransparency = 1
-	bondButton.BorderSizePixel = 0
-	bondButton.AutoButtonColor = true
-	bondButton.Image = UiIcons.Bond
-	bondButton.ResampleMode = Enum.ResamplerMode.Pixelated
-	bondButton.ScaleType = Enum.ScaleType.Fit
-	bondButton.Position = UDim2.fromScale(0.05, 0.04)
-	bondButton.Size = UDim2.fromScale(0.24, 0.2)
-	bondButton.ZIndex = 9
-	bondButton.Parent = stage
-	local bondAspect = Instance.new("UIAspectRatioConstraint")
-	bondAspect.AspectRatio = 1
-	bondAspect.Parent = bondButton
+	-- Class icon in top-left of portrait stage, symmetrical with Origin icon on the top-right.
+	local roleIcon = SuperheroTheme.icon(
+		"RoleIcon",
+		UiIcons.Roles.Tank,
+		UDim2.fromScale(0.05, 0.04),
+		UDim2.fromScale(0.24, 0.2),
+		stage,
+		true
+	)
+	roleIcon.AnchorPoint = Vector2.new(0, 0)
+	roleIcon.ZIndex = 9
+	local roleAspect = Instance.new("UIAspectRatioConstraint")
+	roleAspect.AspectRatio = 1
+	roleAspect.Parent = roleIcon
 
 	local gradeBadge = SuperheroTheme.text(
 		"Grade",
@@ -1068,8 +1101,8 @@ local function buildDossier(content: Frame): Dossier
 	local ultBolt = SuperheroTheme.icon(
 		"Bolt",
 		UiIcons.Power,
-		UDim2.fromScale(0.04, 0.07),
-		UDim2.fromScale(0.10, 0.22),
+		UDim2.fromScale(0.04, 0.30),
+		UDim2.fromScale(0.10, 0.19),
 		ultBox,
 		true
 	)
@@ -1079,8 +1112,8 @@ local function buildDossier(content: Frame): Dossier
 		"UltName",
 		"ULTIMATE",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.14, 0.06),
-		UDim2.fromScale(0.58, 0.22),
+		UDim2.fromScale(0.14, 0.29),
+		UDim2.fromScale(0.82, 0.20),
 		ultBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
 	)
@@ -1089,8 +1122,8 @@ local function buildDossier(content: Frame): Dossier
 		"UltDesc",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.32),
-		UDim2.fromScale(0.91, 0.60),
+		UDim2.fromScale(0.05, 0.51),
+		UDim2.fromScale(0.91, 0.44),
 		ultBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 7 }
 	)
@@ -1100,10 +1133,13 @@ local function buildDossier(content: Frame): Dossier
 		card = ultBox,
 		nameLabel = ultimateName,
 		descLabel = ultimateText,
-		position = UDim2.fromScale(0.74, 0.05),
-		size = UDim2.fromScale(0.23, 0.23),
+		position = UDim2.fromScale(0.04, 0.05),
+		size = UDim2.fromScale(0.92, 0.21),
 		zIndex = 8,
-		ultimatePrefix = "ULT: ",
+		onChange = function(showingPassive: boolean)
+			ultAccent.BackgroundColor3 = if showingPassive then COLORS.Purple else COLORS.Gold
+			ultBolt.Image = if showingPassive then UiIcons.Spark else UiIcons.Power
+		end,
 	})
 
 	-- Side-by-side ASCEND (opens Ascended preview) + DETAILS (opens Base Form detail view)
@@ -1136,7 +1172,6 @@ local function buildDossier(content: Frame): Dossier
 		gradeBadge = gradeBadge,
 		stageGlow = stageGlow,
 		picture = picture,
-		bondButton = bondButton,
 		originButton = originButton,
 		emblemIcon = emblemIcon,
 		stars = stars,
@@ -1220,27 +1255,31 @@ local function fitSharedText(labels: { TextLabel }, plateW: number, plateH: numb
 	end
 end
 
--- The INDEX cards' text: names and ultimates in up to two lines, class and owned lines in one.
+-- The INDEX cards' text: names in up to two lines; class, origin, and owned lines in one compact size.
 local function fitIndexCards(tiles: { [string]: GridTile }, tileW: number, tileH: number)
-	local names, ults, roles, owns = {}, {}, {}, {}
+	local names, roles, origins, owns = {}, {}, {}, {}
 	for _, tile in tiles do
-		if tile.nameLabel and tile.ultLabel and tile.roleText then
+		if tile.nameLabel and tile.roleText and tile.originText then
 			table.insert(names, tile.nameLabel)
-			table.insert(ults, tile.ultLabel)
 			table.insert(roles, tile.roleText)
+			table.insert(origins, tile.originText)
 			table.insert(owns, tile.levelLabel)
 		end
 	end
 	-- The plate is inset 3px on each side.
 	local plateW, plateH = tileW - 6, tileH - 6
 	fitSharedText(names, plateW, plateH, 2)
-	fitSharedText(ults, plateW, plateH, 2)
 	fitSharedText(roles, plateW, plateH, 1)
+	fitSharedText(origins, plateW, plateH, 1)
 	fitSharedText(owns, plateW, plateH, 1)
-	-- The class and owned lines are the small print: one size for both.
-	if roles[1] and owns[1] then
-		local small = math.min(roles[1].TextSize, owns[1].TextSize)
+	-- Class, origin, and owned lines all share a smaller compact size below the hero's name.
+	if names[1] and roles[1] and origins[1] and owns[1] then
+		local maxSub = math.max(math.floor(names[1].TextSize * 0.78), 8)
+		local small = math.min(roles[1].TextSize, origins[1].TextSize, owns[1].TextSize, maxSub)
 		for _, label in roles do
+			label.TextSize = small
+		end
+		for _, label in origins do
 			label.TextSize = small
 		end
 		for _, label in owns do
@@ -1305,10 +1344,11 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	end
 
 	if tile.roleText then
-		-- An INDEX card: its owned line, and the class name next to its icon.
+		-- An INDEX card: owned status + class & origin rows.
+		local roleColor = ROLE_COLORS[def.role] or COLORS.OffWhite
 		tile.levelLabel.Text = if hero then "OWNED" else "NOT RECRUITED"
 		tile.levelLabel.TextColor3 = if isOwned then COLORS.EmeraldLight else COLORS.Muted
-		tile.roleText.TextColor3 = if isOwned then COLORS.White else COLORS.Muted
+		tile.roleText.TextColor3 = if isOwned then roleColor else COLORS.Muted
 	else
 		tile.levelLabel.Text = if hero then `LV {hero.level}` else "LOCKED"
 		tile.levelLabel.TextColor3 = if isOwned then COLORS.GoldLight else COLORS.Muted
@@ -1316,8 +1356,9 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	if tile.nameLabel then
 		tile.nameLabel.TextColor3 = if isOwned then COLORS.White else COLORS.Muted
 	end
-	if tile.ultLabel then
-		tile.ultLabel.TextColor3 = if isOwned then COLORS.GoldLight else COLORS.Muted
+	if tile.originText then
+		local originColor = Origins.COLORS[def.origin] or COLORS.OffWhite
+		tile.originText.TextColor3 = if isOwned then originColor else COLORS.Muted
 	end
 	setStarRow(tile.stars, tile.heroId, not isOwned)
 
@@ -1586,9 +1627,6 @@ local function refreshDossier(menu: HeroesMenu)
 	d.gradeBadge.Visible = isOwned and grade > 0
 	d.gradeBadge.Text = `+{grade}`
 	showEmblemBadge(d.emblemIcon, if isOwned then view.emblems[heroId] else nil)
-
-	-- Bond icon button in top-left corner of portrait stage
-	d.bondButton.Visible = isOwned
 
 	local maxed = level >= HeroStats.MAX_LEVEL
 	local toNext = HeroStats.xpToNext(level)
@@ -2558,12 +2596,6 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		end
 	end)
 
-	dossier.bondButton.Activated:Connect(function()
-		local heroId = menu.selectedHero
-		if heroId and menu.view and menu.view.heroes[heroId] then
-			BondModal.open(menu.bondModal, heroId, menu.view)
-		end
-	end)
 	dossier.originButton.Activated:Connect(function()
 		local heroId = menu.selectedHero
 		if heroId then

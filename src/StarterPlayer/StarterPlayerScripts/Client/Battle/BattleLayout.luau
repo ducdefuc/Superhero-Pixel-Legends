@@ -62,8 +62,9 @@ local BattleLayout = {
 	-- The canvas is 16:9, so a width w is as long as a height w * ASPECT.
 	ASPECT = 16 / 9,
 	CARD_BAR_HEIGHT = CARD_BAR_HEIGHT,
-	-- The background is drawn this much higher than the canvas, so its walkway is above the bar.
-	SCENE_OFFSET_Y = -CARD_BAR_HEIGHT,
+	-- The background fills the exact 16:9 canvas (0..1) on every screen so stage framing and
+	-- fighter-to-floor alignment never shift with screen size or aspect ratio.
+	SCENE_OFFSET_Y = 0,
 	-- Where fighters' feet are, on the background's walkway: the lower row (nearer the camera) first.
 	-- Each team's line takes turns between the rows, from the front, as in the owner's prototype:
 	-- the heroes' pet on the lower row (PetView), then slots 1 and 3 on the upper row and 2 and 4

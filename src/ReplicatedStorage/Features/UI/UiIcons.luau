@@ -23,6 +23,8 @@ local UiIcons = {
 	Check = "rbxassetid://70506095586448",
 	Lock = "rbxassetid://110745078908457",
 	Spark = "rbxassetid://94185998439682",
+	-- 4-frame 16-bit pixel-art dash dust burst (96x64 per frame, 384x64 strip; src/assets/UI/vfx_dash_dust.png).
+	DashDust = "rbxassetid://94642901397649",
 	-- Crimson precision crosshair for CRIT chance and blazing comic starburst for CRIT DMG (tools/ui/make_icons.py).
 	Crit = "rbxassetid://119113267177102",
 	CritDmg = "rbxassetid://79808746672308",
@@ -87,14 +89,14 @@ local UiIcons = {
 		Range = "rbxassetid://111834798334897",
 		Support = "rbxassetid://122493465198650",
 	} :: { [string]: string },
-	-- One per origin (see Origins), from tools/ui/make_icons.py.
+	-- One per origin (see Origins), custom 16-bit origin emblems (src/assets/UI/icon_origin_*.png).
 	Origins = {
-		Tech = "rbxassetid://88308404899085",
-		Mutant = "rbxassetid://78904660947461",
-		Skill = "rbxassetid://140154094227814",
-		Science = "rbxassetid://111904953563763",
-		Mystic = "rbxassetid://128380372718781",
-		Cosmic = "rbxassetid://130051466507802",
+		Tech = "rbxassetid://81037901425235",
+		Mutant = "rbxassetid://111237626788123",
+		Skill = "rbxassetid://106586718510971",
+		Science = "rbxassetid://107924166114409",
+		Mystic = "rbxassetid://107570124230322",
+		Cosmic = "rbxassetid://78559067392017",
 	} :: { [string]: string },
 	-- One per status effect (see StatusEffects), from tools/ui/make_icons.py: a 16x16 badge, red
 	-- rimmed for a debuff and green for a buff.
