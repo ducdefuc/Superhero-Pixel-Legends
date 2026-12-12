@@ -46,6 +46,16 @@ TEAM = {"Might": 6.5, "Guard": 6.5, "Haste": 9.3, "Reflect": 2.0, "Regen": 50.0}
 # A buff on the caster alone, as a share of the team price.
 SELF_SHARE = {"Tank": {"Might": 0.15, "Guard": 0.45, "Haste": 0.15, "Reflect": 0.45, "Regen": 0.4},
               "Other": {"Might": 0.27, "Guard": 0.15, "Haste": 0.27, "Reflect": 0.15, "Regen": 0.2}}
+# The other parts, a second (Taunt, Undying) or a share of max HP (a Shield and a heal on each hero; a
+# heal on the hero alone), and energy a point to each of the 3 other heroes.
+TAUNT = 0.4
+UNDYING = 1.5
+UNDYING_SELF = 0.7
+SHIELD = 60.0
+SHIELD_SELF = 0.3
+HEAL = 50.0
+SELF_HEAL = {"Tank": 25.0, "Other": 12.0}
+ENERGY = 0.15
 
 BUDGET = {"Rare": 12, "Epic": 14, "Legendary": 16.5, "Mythic": 21, "Secret": 24.5, "Divine": 28}
 ASCENDED_BUDGET = {"Rare": 14, "Epic": 16.5, "Legendary": 18.5, "Mythic": 24.5}
@@ -85,12 +95,12 @@ def enemy_effect(effect, enemies, seconds=None, strength=None, focus=False):
 def buff(effect, seconds=None, strength=None, cls="Other", self_only=False):
     s = seconds if seconds is not None else SECONDS.get(effect, 0)
     if effect == "Taunt":
-        return 0.4 * s
+        return TAUNT * s
     if effect == "Undying":
-        return (0.7 if self_only else 1.5) * s
+        return (UNDYING_SELF if self_only else UNDYING) * s
     if effect == "Shield":
         st = strength if strength is not None else 0.2
-        return 60.0 * st * (0.3 if self_only else 1)
+        return SHIELD * st * (SHIELD_SELF if self_only else 1)
     st = strength if strength is not None else STRENGTH.get(effect, 0)
     v = TEAM[effect] * st * s
     if self_only:
@@ -122,7 +132,7 @@ def targets(shape, hits=1):
 
 
 def price(u, cls="Other"):
-    """u: shape, power, hits, splash, hold (seconds), hold_to ('hit'|'first'|'screen'),
+    """u: shape, power, hits, splash, hold (seconds), hold_to ('hit'|'first'|'others'|'screen'),
     enemy [(effect, to, seconds, strength)] with to = hit|first|others|screen,
     team [(effect, seconds, strength)], self [(effect, seconds, strength)],
     heal, shield, self_heal (shares of max HP), energy (to each other hero), extra [(bp, note)].
@@ -139,7 +149,7 @@ def price(u, cls="Other"):
     if dmg:
         parts.append(("damage", dmg))
     if u.get("hold"):
-        hn = {"first": 1, "screen": SCREEN}.get(u.get("hold_to", "hit"), n)
+        hn = {"first": 1, "others": max(n - 1, 0), "screen": SCREEN}.get(u.get("hold_to", "hit"), n)
         parts.append(("hold", enemy_effect("Hold", hn, u["hold"])))
     for eff, to, sec, st in u.get("enemy", []):
         en = {"hit": n, "first": 1, "others": max(n - 1, 0), "screen": SCREEN}[to]
@@ -149,13 +159,13 @@ def price(u, cls="Other"):
     for eff, sec, st in u.get("self", []):
         parts.append(("self " + eff, buff(eff, sec, st, cls, True)))
     if u.get("heal"):
-        parts.append(("heal", 50.0 * u["heal"]))
+        parts.append(("heal", HEAL * u["heal"]))
     if u.get("shield"):
-        parts.append(("shields", 60.0 * u["shield"]))
+        parts.append(("shields", SHIELD * u["shield"]))
     if u.get("self_heal"):
-        parts.append(("self heal", (25.0 if cls == "Tank" else 12.0) * u["self_heal"]))
+        parts.append(("self heal", SELF_HEAL["Tank" if cls == "Tank" else "Other"] * u["self_heal"]))
     if u.get("energy"):
-        parts.append(("energy", 0.15 * u["energy"] * 3))
+        parts.append(("energy", ENERGY * u["energy"] * 3))
     for bp, note in u.get("extra", []):
         parts.append((note, bp))
     return sum(p for _, p in parts), parts
@@ -233,55 +243,64 @@ def read_heroes(path=DEFINITIONS):
     return table()
 
 
-SHAPE = {
-    "Unibeam": "single", "FeralLunge": "single", "TitaniumHaymaker": "single", "AnnihilationRay": "single",
-    "RageSmash": "front", "GrenadeBarrage": "front", "BoulderCrash": "front", "ShieldCharge": "front",
-    "SeismicSlam": "front", "RootSnare": "front", "IronSphere": "front", "TendrilEruption": "screen",
-    "TimeRift": "screen", "ChaosPortal": "screen", "ThunderStorm": "screen", "BladeField": "screen",
-    "GemCataclysm": "all", "BoundingFury": "all", "ApeSpirit": "all", "BinaryBeam": "all",
-    "EmeraldHex": "all", "OpticBlast": "all", "WingStorm": "all", "ShockChain": "all", "WebBarrage": "all",
-    "MindLock": "all", "MachBlitz": "passes", "FullArsenal": "passes", "KatanaCyclone": "all",
-    "KineticBurst": "all", "ArmShockwave": "single", "ExplosiveArrow": "single", "SpearStorm": "hits_single",
-    "TwinBlasters": "hits_single", "UnseenFrenzy": "hits_single", "PulseBarrage": "hits_single",
-    "Reaping": "hits_least", "CubeSurge": "hits_least", "Ricochet": "sweep", "TenRings": "sweep",
-    "FireTornado": "sweep", "ThornLash": "back", "ArrowRain": "random", "DaggerVolley": "random",
-    "PumpkinBombs": "random", "ThunderSquall": "random",
-}
-HOLDS = {"BoulderCrash", "ShieldCharge", "SeismicSlam", "RootSnare", "IronSphere", "TendrilEruption", "TimeRift",
-         "ChaosPortal", "ShockChain", "WebBarrage", "MindLock", "ThornLash", "QuantumQuake", "WebTrap"}
-SCREEN_HOLDS = {"QuantumQuake", "TimeRift", "ChaosPortal", "TendrilEruption", "WebTrap"}
+# The game's ultimate shapes (HeroDefinitions.UltimateShape) as the price list's.
+SHAPE = {"None": "none", "One": "single", "Front": "front", "InPlace": "all", "Screen": "screen",
+         "Focus": "hits_single", "Weakest": "hits_least", "Random": "random", "Sweep": "sweep",
+         "Passes": "passes"}
 TO = {"Hit": "hit", "FirstHit": "first", "OtherHits": "others", "Screen": "screen"}
 
 
 def current_spec(defn):
     """The game's ultimate now, as a price() spec."""
-    u, k = defn["ultimate"], defn["ultimate"]["kind"]
-    spec = {"shape": SHAPE.get(k, "none"), "power": u.get("power", 0), "hits": u.get("hits", 1)}
-    if k in ("ArmShockwave", "ExplosiveArrow"):
-        spec["splash"] = u.get("splash", 0)
-    if k in HOLDS and u.get("seconds"):
-        if u.get("hold") == "TimeStop":
-            spec.setdefault("enemy", []).append(("TimeStop", "screen", u["seconds"], None))
+    u = defn["ultimate"]
+    shape = u["shape"]
+    spec = {"shape": SHAPE[shape], "power": u.get("power", 0), "hits": u.get("hits", 1)}
+    if shape == "One" and u.get("pick") == "Back":
+        spec["shape"] = "back"
+    if u.get("splash") is not None:
+        spec["splash"] = u["splash"]
+    # One more hit on the back enemy (Jugg Titan's charge): its damage on one enemy.
+    if u.get("backHit"):
+        spec.setdefault("extra", []).append((u["backHit"], f"{u['backHit']:g}x more to the back enemy"))
+    if u.get("hold") and u.get("seconds"):
+        to = "screen" if shape == "Screen" else "hit"
+        if u.get("holdTo") in ("FirstHit", "OtherHits"):
+            to = TO[u["holdTo"]]
+        if u["hold"] == "TimeStop":
+            spec.setdefault("enemy", []).append(("TimeStop", to, u["seconds"], None))
         else:
             spec["hold"] = u["seconds"]
-            if k in SCREEN_HOLDS:
-                spec["hold_to"] = "screen"
-    if k in ("ShieldWall", "ReactorBarrier", "ElasticWall", "RadiantAegis"):
-        spec.setdefault("team", []).append(("Guard", u.get("seconds", 5), 1 - u.get("damageTaken", 1)))
-    if k in ("PulseOverdrive", "RadiantAegis"):
-        spec.setdefault("team", []).append(("Might", u.get("seconds", 5), u.get("damageDealt", 1) - 1))
-    if k == "FieldOrders":
-        spec.setdefault("team", []).append(("Haste", u.get("seconds", 5), u.get("attackSpeed", 1) - 1))
-    if k in ("FieldOrders", "KineticBurst"):
-        spec["energy"] = u.get("energy", 0)
-    if k in ("EmpathicBloom", "TimeLoop"):
-        spec["heal"] = u.get("heal", 0)
-    if k == "TimeLoop":
+            spec["hold_to"] = to
+    if u.get("damageTaken") is not None:
+        spec.setdefault("team", []).append(("Guard", u.get("seconds", 5), 1 - u["damageTaken"]))
+    if u.get("damageDealt") is not None:
+        spec.setdefault("team", []).append(("Might", u.get("seconds", 5), u["damageDealt"] - 1))
+    if u.get("attackSpeed") is not None:
+        spec.setdefault("team", []).append(("Haste", u.get("seconds", 5), u["attackSpeed"] - 1))
+    if u.get("energy") is not None:
+        spec["energy"] = u["energy"]
+    if u.get("heal") is not None:
+        spec["heal"] = u["heal"]
+    if u.get("revive"):
         spec.setdefault("extra", []).append((4.0, "revive"))
-    if k == "ForceBubbles":
-        spec["shield"] = u.get("absorb", 0)
-    if k == "KatanaCyclone":
-        spec["self_heal"] = u.get("heal", 0)
+    if u.get("absorb") is not None:
+        spec["shield"] = u["absorb"]
+    if u.get("selfHeal") is not None:
+        spec["self_heal"] = u["selfHeal"]
+    # The hero's own stat buffs (selfBuffs), priced as the status effect worth the same on him: a
+    # dodge as a Guard 1.5 times as strong (a point is 0.4% dodge against 0.6% defense), a crit
+    # chance as a Might of half its size (a crit deals about 1.5x).
+    for b in u.get("selfBuffs", []):
+        stat, value, secs = b["stat"], b["value"], b["seconds"]
+        row = {"dodge": ("Guard", secs, 1.5 * value), "damageTaken": ("Guard", secs, -value),
+               "damage": ("Might", secs, value), "attackSpeed": ("Haste", secs, value),
+               "critChance": ("Might", secs, 0.5 * value)}[stat]
+        spec.setdefault("self", []).append(row)
+    # A giant form (Gravelman's Sand Giant): each attack in its seconds also hits the other enemies in
+    # place, its attacks' worth again on each (the attacks it makes in that time, at its interval).
+    if u.get("giant"):
+        attacks = u["giant"] / defn["stats"]["attackInterval"]
+        spec.setdefault("extra", []).append((attacks * (IN_PLACE - 1), f"{u['giant']:g} s of attacks on every enemy"))
     for st in u.get("statuses", []):
         row = (st["effect"], st.get("seconds"), st.get("strength"))
         if st["to"] == "Self":

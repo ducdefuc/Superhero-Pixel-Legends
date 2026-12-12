@@ -257,99 +257,155 @@ local function describeStatus(given: UltimateStatus): string
 	return `{STATUS_WHO[given.to]} {verb} {definition.name} for {seconds}s ({brief})`
 end
 
--- What the ultimate's kind does, in a few words (describeUltimate adds its status effects).
-local function describeKind(ultimate: Ultimate): string
-	local kind = ultimate.kind
+-- Which enemy a "One" or "Focus" ultimate picks (UltimatePick), in its text.
+local PICK_TEXT: { [string]: string } = {
+	Front = "the enemy at the front",
+	Back = "the enemy at the back",
+	MostHp = "the enemy with the most HP",
+	LeastHp = "the enemy with the least HP",
+}
+
+-- The enemies a shape that reaches several at once reaches, in its text.
+local REACH_TEXT: { [string]: string } = {
+	Front = "the enemies at the front",
+	InPlace = "every enemy",
+	Screen = "every enemy on the screen",
+}
+
+-- What the ultimate does to the enemies its shape reaches, in a few words ("" if it reaches none).
+local function describeShape(ultimate: Ultimate): string
+	local shape = ultimate.shape
+	if shape == "None" then
+		return ""
+	end
 	local power = number(ultimate.power)
 	local seconds = number(ultimate.seconds or 0)
 	local hits = number(ultimate.hits or 0)
-	-- What the stun kinds do to the enemies they reach: stun them, or Conqueror's Time stop.
-	local holdEffect = ultimate.hold or "Stun"
-	local hold = if holdEffect == "Stun"
-		then "stuns"
+	local pick = ultimate.pick or "Front"
+	-- What its hold does to the enemies: stun them, or Conqueror's Time stop.
+	local holdEffect = ultimate.hold
+	local hold = if holdEffect == nil
+		then nil
+		elseif holdEffect == "Stun" then "stuns"
 		else `puts {StatusEffects.DEFINITIONS[holdEffect].name} ({StatusEffects.brief(holdEffect)}) on`
-	if kind == "ShieldWall" or kind == "ReactorBarrier" or kind == "ElasticWall" then
-		local cut = math.round((1 - (ultimate.damageTaken or 1)) * 100)
-		return `The team takes {cut}% less damage for {seconds}s`
-	elseif kind == "RageSmash" or kind == "GrenadeBarrage" then
-		return `{power}x attack to every enemy at the front`
-	elseif
-		kind == "BoulderCrash"
-		or kind == "ShieldCharge"
-		or kind == "SeismicSlam"
-		or kind == "RootSnare"
-		or kind == "IronSphere"
-	then
-		if ultimate.seconds == nil then
-			return `{power}x attack to the enemies at the front`
+	local whom: string? = if shape == "One" then PICK_TEXT[pick] else REACH_TEXT[shape]
+	-- Who the hold goes to (holdTo): every enemy hit, or only the first one or the others.
+	local holdTo = ultimate.holdTo or "Hit"
+	local held = if holdTo == "FirstHit"
+		then "the front one"
+		elseif holdTo == "OtherHits" then "the others"
+		elseif shape == "One" then "it"
+		else "them"
+	if ultimate.power <= 0 then
+		-- It only holds the enemies it reaches.
+		if hold == nil or whom == nil then
+			return ""
 		end
-		return `{power}x attack to the enemies at the front and {hold} them for {seconds}s`
-	elseif kind == "TendrilEruption" or kind == "TimeRift" or kind == "ChaosPortal" then
-		return `{power}x attack to every enemy on the screen and {hold} them for {seconds}s`
-	elseif kind == "QuantumQuake" then
-		return `Stuns every enemy on the screen for {seconds}s (no damage)`
-	elseif kind == "WebTrap" then
-		return `Every enemy is stuck for {seconds}s`
-	elseif kind == "ForceBubbles" then
-		return `Every hero gets a bubble that soaks up {percent(ultimate.absorb)}% of their max HP in damage, for up to {seconds}s`
-	elseif kind == "Mirage" then
-		return `Every hero gets a decoy for {seconds}s`
-	elseif kind == "Unibeam" or kind == "FeralLunge" or kind == "TitaniumHaymaker" or kind == "AnnihilationRay" then
-		return `{power}x attack to the enemy with the most HP`
-	elseif
-		kind == "GemCataclysm"
-		or kind == "BoundingFury"
-		or kind == "ApeSpirit"
-		or kind == "BinaryBeam"
-		or kind == "EmeraldHex"
-		or kind == "OpticBlast"
-		or kind == "WingStorm"
-	then
-		return `{power}x attack to every enemy`
-	elseif kind == "ThunderStorm" or kind == "BladeField" then
-		return `{power}x attack to every enemy on the screen`
-	elseif kind == "ShockChain" or kind == "WebBarrage" or kind == "MindLock" then
-		return `{power}x attack to every enemy and {hold} them for {seconds}s`
-	elseif kind == "MachBlitz" or kind == "FullArsenal" then
-		return `{power}x attack to every enemy, {hits} times`
-	elseif kind == "KatanaCyclone" then
-		return `{power}x attack to every enemy, then heals {percent(ultimate.heal)}% of his HP`
-	elseif kind == "KineticBurst" then
-		return `{power}x attack to every enemy; the other heroes get {number(ultimate.energy or 0)} energy`
-	elseif kind == "ArmShockwave" or kind == "ExplosiveArrow" then
-		return `{power}x attack to the enemy at the front, {number(ultimate.splash or 0)}x to the ones behind it`
-	elseif kind == "SpearStorm" or kind == "TwinBlasters" then
-		return `{hits} hits of {power}x attack on the enemy at the front`
-	elseif kind == "UnseenFrenzy" or kind == "PulseBarrage" then
-		return `{hits} hits of {power}x attack on the enemy with the most HP`
-	elseif kind == "Reaping" or kind == "CubeSurge" then
-		return `{hits} hits of {power}x attack, each on the enemy with the least HP`
-	elseif kind == "Ricochet" or kind == "TenRings" or kind == "FireTornado" then
-		return `{hits} hits of {power}x attack along the enemies' line`
-	elseif kind == "ThornLash" then
-		return `{power}x attack to the enemy at the back and stuns it for {seconds}s`
-	elseif kind == "ArrowRain" or kind == "DaggerVolley" or kind == "PumpkinBombs" or kind == "ThunderSquall" then
-		return `{number(ultimate.hits or 0)} hits of {power}x attack on random enemies`
-	elseif kind == "FieldOrders" then
-		return `The team attacks {number(ultimate.attackSpeed or 1)}x as fast for {seconds}s; the other heroes get {number(
-			ultimate.energy or 0
-		)} energy`
-	elseif kind == "EmpathicBloom" then
-		return `Heals every hero {percent(ultimate.heal)}% of their max HP`
-	elseif kind == "TimeLoop" then
-		return `Heals every hero {percent(ultimate.heal)}% of their max HP and brings back the fallen`
-	elseif kind == "PulseOverdrive" then
-		return `The team deals {number(ultimate.damageDealt or 1)}x damage for {seconds}s`
-	elseif kind == "RadiantAegis" then
-		local cut = math.round((1 - (ultimate.damageTaken or 1)) * 100)
-		return `The team deals {number(ultimate.damageDealt or 1)}x damage and takes {cut}% less for {seconds}s`
+		local heldWhom = if holdTo == "Hit" then whom else `{held} of {whom}`
+		return `{string.upper(string.sub(hold, 1, 1))}{string.sub(hold, 2)} {heldWhom} for {seconds}s (no damage)`
 	end
-	return ""
+	local text
+	if whom then
+		text = `{power}x attack to {whom}`
+		if shape == "One" and ultimate.splash then
+			local others = if pick == "Front" then "the ones behind it" else "every other enemy"
+			text ..= `, {number(ultimate.splash)}x to {others}`
+		end
+		if ultimate.backHit then
+			text ..= ` and {number(ultimate.backHit)}x more to the one at the back`
+		end
+	elseif shape == "Passes" then
+		text = `{power}x attack to every enemy, {hits} times`
+	elseif shape == "Focus" then
+		text = `{hits} hits of {power}x attack on {PICK_TEXT[pick]}`
+	elseif shape == "Weakest" then
+		text = `{hits} hits of {power}x attack, each on the enemy with the least HP`
+	elseif shape == "Random" then
+		text = `{hits} hits of {power}x attack on random enemies`
+	else
+		text = `{hits} hits of {power}x attack along the enemies' line`
+	end
+	if hold then
+		text ..= ` and {hold} {held} for {seconds}s`
+	end
+	return text
+end
+
+-- One of the hero's own stat buffs from its ultimate (Ultimate.selfBuffs), as its text says it.
+local function describeBuff(buff: HeroDefinitions.UltimateBuff): string
+	local amount = percent(math.abs(buff.value))
+	local seconds = number(buff.seconds)
+	local stat = buff.stat
+	local what = if stat == "dodge"
+		then `dodges {amount}% of attacks`
+		elseif stat == "critChance" then `has {amount}% more crit chance`
+		elseif stat == "damage" then `deals {amount}% more damage`
+		elseif stat == "damageTaken" then `takes {amount}% {if buff.value < 0 then "less" else "more"} damage`
+		else `attacks {amount}% faster`
+	return `The hero {what} for {seconds}s`
+end
+
+-- What the ultimate does, from its shape and numbers, in a few words (describeUltimate adds its
+-- status effects).
+local function describeEffects(ultimate: Ultimate): string
+	local parts = {}
+	local seconds = number(ultimate.seconds or 0)
+	local main = describeShape(ultimate)
+	local selfHeal = ultimate.selfHeal
+	if selfHeal then
+		main = if main == ""
+			then `Heals {percent(selfHeal)}% of his HP`
+			else `{main}, then heals {percent(selfHeal)}% of his HP`
+	end
+	if main ~= "" then
+		table.insert(parts, main)
+	end
+	local dealt, taken = ultimate.damageDealt, ultimate.damageTaken
+	local cut = if taken then math.round((1 - taken) * 100) else 0
+	if dealt and taken then
+		table.insert(parts, `The team deals {number(dealt)}x damage and takes {cut}% less for {seconds}s`)
+	elseif dealt then
+		table.insert(parts, `The team deals {number(dealt)}x damage for {seconds}s`)
+	elseif taken then
+		table.insert(parts, `The team takes {cut}% less damage for {seconds}s`)
+	end
+	if ultimate.attackSpeed then
+		table.insert(parts, `The team attacks {number(ultimate.attackSpeed)}x as fast for {seconds}s`)
+	end
+	if ultimate.decoys then
+		table.insert(parts, `Every hero gets a decoy for {seconds}s`)
+	end
+	if ultimate.absorb then
+		table.insert(
+			parts,
+			`Every hero gets a bubble that soaks up {percent(ultimate.absorb)}% of their max HP in damage, for up to {seconds}s`
+		)
+	end
+	if ultimate.heal then
+		local back = if ultimate.revive then " and brings back the fallen" else ""
+		table.insert(parts, `Heals every hero {percent(ultimate.heal)}% of their max HP{back}`)
+	end
+	local giant = ultimate.giant
+	if giant then
+		table.insert(parts, `The hero grows into a giant for {number(giant)}s: his attacks hit every enemy`)
+	end
+	for _, buff in ultimate.selfBuffs or {} do
+		table.insert(parts, describeBuff(buff))
+	end
+	local energy = ultimate.energy
+	if energy then
+		if #parts > 0 then
+			parts[#parts] ..= `; the other heroes get {number(energy)} energy`
+		else
+			table.insert(parts, `The other heroes get {number(energy)} energy`)
+		end
+	end
+	return table.concat(parts, ". ")
 end
 
 -- What the ultimate does, in a few words, for the Heroes menu.
 function HeroStats.describeUltimate(ultimate: Ultimate): string
-	local lines = { describeKind(ultimate) }
+	local lines = { describeEffects(ultimate) }
 	for _, given in ultimate.statuses or {} do
 		table.insert(lines, describeStatus(given))
 	end

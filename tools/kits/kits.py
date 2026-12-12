@@ -3,6 +3,8 @@ versions, each priced against its rarity's budget (price.py).
 
     python tools/kits/kits.py check     every kit's price against its budget, and the misses
     python tools/kits/kits.py doc       rewrites the generated part of docs/KIT_PLAN.md
+    python tools/kits/kits.py stats     writes every hero's planned stats (ladder x build) into
+                                        HeroDefinitions.luau, and the kit lab's KitLabData.luau
 
 The kits themselves are in kits_rare_epic.py, kits_legendary_mythic.py and kits_secret_divine.py.
 """
@@ -68,6 +70,50 @@ def stats(cls, rarity, build):
     }
 
 
+# The fields of a hero's `stats` in HeroDefinitions.luau that come from the plan, and how each is
+# written. moveSpeed isn't planned (battles don't use it) and stays as it is.
+STAT_FIELDS = (
+    ("maxHp", "hp", lambda v: str(int(v))),
+    ("attack", "atk", lambda v: str(int(v))),
+    ("attackInterval", "interval", lambda v: f"{v:g}"),
+    ("critChance", "crit", lambda v: f"{v:g}"),
+    ("range", "range", lambda v: str(int(v))),
+)
+
+
+def game_stats_match(defn, s):
+    g = defn["stats"]
+    return all(abs(g[field] - s[key]) < 1e-9 for field, key, _ in STAT_FIELDS)
+
+
+def write_stats(heroes):
+    """Sets every hero's stats in HeroDefinitions.luau to its planned ones. Returns the ids it changed."""
+    path = price.DEFINITIONS
+    text = open(path, encoding="utf-8").read()
+    entry = re.compile(r"^\t([A-Za-z_][A-Za-z0-9_]*) = \{\n", re.M)
+    changed = []
+    for hid, d in heroes.items():
+        s = stats(d["role"], d["rarity"], KITS[hid]["build"])
+        m = re.search(r"^\t" + re.escape(hid) + r" = \{\n", text, flags=re.M)
+        if not m:
+            raise ValueError(f"{hid}: no entry in HeroDefinitions.luau")
+        start = text.index("\n\t\tstats = {\n", m.end())
+        following = entry.search(text, m.end())
+        if following and following.start() < start:
+            raise ValueError(f"{hid}: its entry has no stats block")
+        end = text.index("\n\t\t},", start)
+        block = text[start:end]
+        for field, key, fmt in STAT_FIELDS:
+            block, n = re.subn(r"(\n\t\t\t" + field + r" = )[^,\n]+,", lambda mm: mm.group(1) + fmt(s[key]) + ",", block)
+            if n != 1:
+                raise ValueError(f"{hid}: {field} appears {n} times in its stats")
+        if block != text[start:end]:
+            changed.append(hid)
+            text = text[:start] + block + text[end:]
+    open(path, "w", encoding="utf-8", newline="\n").write(text)
+    return changed
+
+
 from kitlib import KITS  # noqa: E402
 import kits_rare_epic  # noqa: E402,F401
 import kits_legendary_mythic  # noqa: E402,F401
@@ -83,8 +129,8 @@ def now_text(defn):
     bits = []
     if u.get("power"):
         bits.append(f"{u['power']:g}x" + (f" x{u['hits']:g} hits" if u.get("hits") else ""))
-    for key, label in (("seconds", " s"), ("reach", " reach"), ("heal", " heal"), ("energy", " energy"),
-                       ("splash", "x splash"), ("absorb", " absorb")):
+    for key, label in (("seconds", " s"), ("reach", " reach"), ("heal", " heal"), ("selfHeal", " heal"),
+                       ("energy", " energy"), ("splash", "x splash"), ("absorb", " absorb")):
         if u.get(key) and key != "reach":
             bits.append(f"{u[key]:g}{label}")
     if u.get("damageTaken"):
@@ -117,6 +163,8 @@ def check(heroes):
         for what, got, budget in rows:
             if abs(got / budget - 1) > 0.15:
                 misses.append(f"{hid} {what}: {got:.1f} of {budget:g} ({got / budget:.2f})")
+        if not game_stats_match(d, stats(cls, r, k["build"])):
+            misses.append(f"{hid}: its stats in the game aren't the plan's (python tools/kits/kits.py stats)")
     for hid in KITS:
         if hid not in heroes:
             misses.append(f"{hid}: kit for a hero not in the game")
@@ -128,6 +176,9 @@ def hero_block(hid, d):
     s = stats(cls, r, k["build"])
     now_total = price.price(price.current_spec(d), cls)[0]
     ult_total = price.price(k["ult"].spec, cls)[0]
+    g = d["stats"]
+    now_stats = ("in the game" if game_stats_match(d, s) else
+                 f"now {round(g['maxHp'])} HP, {round(g['attack'])} attack, every {g['attackInterval']:g} s")
     lines = [
         f"#### {d['name']} (`{hid}`): {r} {cls}, {d['origin']}",
         "",
@@ -135,8 +186,7 @@ def hero_block(hid, d):
         f"- **Now:** {now_text(d)}, worth {ratio_text(now_total, price.BUDGET[r])}.",
         f"- **Stats** ({k['build']}: {BUILD_TEXT[k['build']]}): {s['hp']} HP, {s['atk']} attack, "
         f"an attack every {s['interval']:g} s, {round(s['crit'] * 100)}% crit, range {s['range']} "
-        f"(now {round(d['stats']['maxHp'])} HP, {round(d['stats']['attack'])} attack, "
-        f"every {d['stats']['attackInterval']:g} s).",
+        f"({now_stats}).",
         f"- **Ultimate: {k['ult'].name}** ({ratio_text(ult_total, price.BUDGET[r])}). {k['ult'].text}",
         f"- **Look:** {k['look']}",
         f"- **Passive: {k['passive'].name}** ({ratio_text(k['passive'].points, price.passive_budget(r, cls))}). "
@@ -221,6 +271,89 @@ def ladder():
     return out
 
 
+# ---------------------------------------------------------------------------------------------------
+# What the kit lab (Server/Battle/KitLab.luau) checks heroes against, written as a Luau module so the
+# lab and the plan can't drift apart.
+
+LAB_DATA = os.path.join(price.ROOT, "src", "ServerScriptService", "Server", "Battle", "KitLabData.luau")
+
+
+def luau(value, indent=1):
+    """A Python value as a Luau literal (dicts with string keys, numbers, strings)."""
+    if isinstance(value, dict):
+        tabs = "\t" * indent
+        lines = ["{"]
+        for k, v in value.items():
+            key = k if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k) else f'["{k}"]'
+            lines.append(f"{tabs}{key} = {luau(v, indent + 1)},")
+        lines.append("\t" * (indent - 1) + "}")
+        return "\n".join(lines)
+    if isinstance(value, str):
+        return f'"{value}"'
+    if isinstance(value, float):
+        return f"{round(value, 6):g}"
+    return str(value)
+
+
+def lab_data(heroes):
+    base = damage_index("Rare")
+    data = {
+        "TEMPLATE": {cls: {"maxHp": t["hp"], "attack": t["atk"], "attackInterval": t["interval"],
+                           "critChance": t["crit"], "range": t["range"]} for cls, t in TEMPLATE.items()},
+        "STEP": {r: float(LADDER[r]) for r in price.RARITIES},
+        "TARGET": {r: damage_index(r) / base for r in price.RARITIES},
+        "PASSIVE": {r: float(price.PASSIVE[r]) for r in price.RARITIES},
+        "SUPPORT_PASSIVE": price.SUPPORT_PASSIVE,
+        "POINTS_PER_BP": POINTS_PER_BP,
+        "ENEMY": {k: float(v) for k, v in price.ENEMY.items()},
+        "TEAM": {k: float(v) for k, v in price.TEAM.items()},
+        "SELF_SHARE": price.SELF_SHARE,
+        "TAUNT": price.TAUNT,
+        "UNDYING": price.UNDYING,
+        "UNDYING_SELF": price.UNDYING_SELF,
+        "SHIELD": price.SHIELD,
+        "SHIELD_SELF": price.SHIELD_SELF,
+        "HEAL": price.HEAL,
+        "SELF_HEAL": price.SELF_HEAL,
+        "BUILD": {hid: KITS[hid]["build"] for hid in sorted(heroes)},
+    }
+    notes = {
+        "TEMPLATE": "Each class's Rare stats (KIT_PLAN.md, \"Base stats\"): the lab's stand-ins.",
+        "STEP": "Each rarity's stat step.",
+        "TARGET": "Each rarity's damage a round, a Rare's being 1 (KIT_PLAN.md, \"The power ladder\").",
+        "PASSIVE": "Each rarity's passive budget in points (a Support's is SUPPORT_PASSIVE times it); "
+                   "POINTS_PER_BP points are worth 1 BP a round.",
+        "ENEMY": "The price list (KIT_PLAN.md, \"How a kit is priced\"): an effect on one enemy for one "
+                 "second at strength 1, in BP; on the team (TEAM) or the hero alone (SELF_SHARE of TEAM); "
+                 "the other parts.",
+        "BUILD": "Each hero's build.",
+    }
+    lines = ["--!strict",
+             "-- Generated by `python tools/kits/kits.py stats` (and `doc`) from tools/kits/kits.py and price.py:",
+             "-- don't edit. What the kit lab (KitLab) checks the heroes against.", "",
+             "return {"]
+    for k, v in data.items():
+        if k in notes:
+            words, line = notes[k].split(), "\t--"
+            for w in words:
+                if len(line) + 1 + len(w) > 100:
+                    lines.append(line)
+                    line = "\t--"
+                line += " " + w
+            lines.append(line)
+        lines.append(f"\t{k} = {luau(v, 2)},")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def write_lab_data(heroes):
+    open(LAB_DATA, "w", encoding="utf-8", newline="\n").write(lab_data(heroes))
+
+
+def lab_data_current(heroes):
+    return os.path.exists(LAB_DATA) and open(LAB_DATA, encoding="utf-8").read() == lab_data(heroes)
+
+
 def write_doc(heroes):
     path = os.path.join(price.ROOT, "docs", "KIT_PLAN.md")
     text = open(path, encoding="utf-8").read()
@@ -233,9 +366,18 @@ def write_doc(heroes):
 
 if __name__ == "__main__":
     heroes = price.read_heroes()
-    if len(sys.argv) > 1 and sys.argv[1] == "doc":
+    command = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if command == "stats":
+        changed = write_stats(heroes)
+        print(f"stats written: {len(changed)} heroes changed in HeroDefinitions.luau")
+        heroes = price.read_heroes()
+    if command in ("stats", "doc"):
+        write_lab_data(heroes)
+    if command == "doc":
         write_doc(heroes)
     misses = check(heroes)
+    if not lab_data_current(heroes):
+        misses.append("KitLabData.luau isn't the plan's (python tools/kits/kits.py stats)")
     print(f"{len(KITS)} kits; {len(misses)} off their budget by more than 15%")
     for m in misses:
         print("  " + m)

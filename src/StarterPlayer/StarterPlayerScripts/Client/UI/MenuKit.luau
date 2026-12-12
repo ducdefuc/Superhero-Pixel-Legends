@@ -33,9 +33,8 @@ local MenuKit = {
 	} :: { [string]: Color3 },
 	RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 } :: { [string]: number },
 	-- A pet's or a piece of gear's grade letter, D to S (the HUD's pet tile, the Pets menu, the hatch
-	-- reveal, the gear picker), and X, gear's perfect roll.
+	-- reveal, the gear picker).
 	GRADE_COLORS = {
-		X = Color3.fromRGB(110, 255, 226),
 		S = Color3.fromRGB(250, 198, 52),
 		A = Color3.fromRGB(255, 68, 132),
 		B = Color3.fromRGB(190, 96, 255),

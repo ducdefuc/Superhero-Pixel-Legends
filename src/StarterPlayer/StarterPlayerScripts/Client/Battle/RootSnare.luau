@@ -2,7 +2,9 @@
 -- Trunk's Root Snare: he drives his hands into the ground and roots spread out under it toward the
 -- enemies at the front; twisting roots burst up around each of them (each a hit, and they're held
 -- there: stunned), leaves flutter and dust puffs up. He stays in his place. Pieces: roots, root,
--- root2, root3, leaves, dust.
+-- root2, root3, leaves, dust (the redrawn sheet has none, so it's skipped), from his redrawn sheet
+-- since T1 (2026-12-12); its root cage (`stuck`) holds each stunned enemy while the stun lasts
+-- (BattleView's stun art).
 
 local FighterScene = require(script.Parent.FighterScene)
 

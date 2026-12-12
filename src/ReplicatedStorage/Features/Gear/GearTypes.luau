@@ -43,8 +43,8 @@ export type GearSave = {
 	id: number,
 	-- Which piece it is: its id in GearDefinitions.
 	gearId: string,
-	-- 0 to 1, rolled when it dropped (or reforged): its grade and strength (GearStats). 1 is a
-	-- perfect roll (X).
+	-- 0 to 1, rolled when it dropped (or reforged): its grade and strength (GearStats). 1 is the
+	-- best roll, the top of S.
 	quality: number,
 	-- The hero wearing it (a hero id), or "" while it's in the bag.
 	hero: string,

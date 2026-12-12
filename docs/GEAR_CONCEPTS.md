@@ -2,6 +2,10 @@
 
 # Gear passives and Mythic abilities
 
+> **Replaced (2026-12-12).** The owner gave the gear design to Claude. `docs/GEAR_PLAN.md` is the
+> plan now: every stat on the pieces, passives at half a piece's points, one ability square per
+> Mythic or rarer piece. This page is Codex's earlier design, kept for the record.
+
 Every gear piece's passive, and each Mythic piece's ability, as **Codex** designed them (2026-12-10),
 for the owner to review before anything is built. The owner decided that every piece gets a passive
 and Mythic pieces (Secret and Divine later) an ability, designed by Codex, the project's creative

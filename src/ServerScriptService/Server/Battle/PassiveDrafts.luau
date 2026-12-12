@@ -19,64 +19,7 @@ local CURSES = {
 }
 
 local drafts: { [string]: Passive } = {
-	-- Rare
-	Beasto = {
-		name = "Bounce Back",
-		blocks = {
-			{
-				on = "HpBelow",
-				share = 0.5,
-				effects = {
-					{ kind = "Heal", to = "Self", share = 0.15 },
-					{ kind = "Buff", stat = "dodge", value = 0.25, seconds = 3 },
-				},
-			},
-		},
-	},
-	InvisibleWarrior = {
-		name = "Grudge",
-		blocks = {
-			{ on = "Hit", cooldown = 1, effects = { { kind = "Strike", to = "Attacker", power = 0.3 } } },
-		},
-	},
-	Mpaku = {
-		name = "Jabari Slam",
-		blocks = {
-			{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "Near", power = 0.7 } } },
-		},
-	},
-	Reptile = {
-		name = "Regrowth",
-		blocks = {
-			{ on = "Always", when = { selfBelow = 0.5 }, effects = { { kind = "Regen", share = 0.03 } } },
-		},
-	},
-	RinoHero = {
-		name = "Battering Ram",
-		blocks = {
-			{
-				on = "Attack",
-				first = true,
-				effects = {
-					{ kind = "Mod", stat = "damage", value = 1 },
-					{ kind = "Status", effect = "Stun", to = "Target", seconds = 1.5 },
-				},
-			},
-		},
-	},
-	Trunk = {
-		name = "Bark Shield",
-		blocks = {
-			{
-				on = "AllyBelow",
-				others = true,
-				share = 0.3,
-				effects = {
-					{ kind = "Status", effect = "Shield", to = "Ally", strength = 0.15, seconds = 10 },
-				},
-			},
-		},
-	},
+	-- Rare (the Rare Tanks are in HeroDefinitions since T1)
 	AgentHero = {
 		name = "Widow's Bite",
 		blocks = {
@@ -210,42 +153,7 @@ local drafts: { [string]: Passive } = {
 			},
 		},
 	},
-	-- Epic
-	BosspinHero = { name = "Heavyweight", blocks = {
-		{ on = "Hit", every = 5, effects = { { kind = "Halve" } } },
-	} },
-	CullObsi = {
-		name = "Obsidian Hide",
-		blocks = {
-			{
-				on = "Timer",
-				seconds = 8,
-				effects = { { kind = "Status", effect = "Guard", to = "Self", strength = 0.25, seconds = 3 } },
-			},
-		},
-	},
-	GravelmanHero = {
-		name = "Sand Body",
-		blocks = {
-			{
-				on = "Always",
-				when = { attackerRanged = true },
-				effects = { { kind = "Mod", stat = "damageTaken", value = -0.25 } },
-			},
-		},
-	},
-	InsectMan = {
-		name = "Shrink",
-		blocks = {
-			{ on = "Always", when = { selfBelow = 0.5 }, effects = { { kind = "Mod", stat = "dodge", value = 0.2 } } },
-		},
-	},
-	ShieldHero = {
-		name = "Shield Bounce",
-		blocks = {
-			{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.5 } } },
-		},
-	},
+	-- Epic (the Epic Tanks are in HeroDefinitions since T2)
 	AmericaMaria = {
 		name = "Portal Opener",
 		blocks = {
@@ -292,9 +200,9 @@ local drafts: { [string]: Passive } = {
 	Deathpool = {
 		name = "Healing Factor",
 		blocks = {
-			{ on = "Always", when = { selfBelow = 0.5 }, effects = { { kind = "Regen", share = 0.02 } } },
 			{ on = "Always", effects = { { kind = "Stat", stat = "critDamage", value = 0.15 } } },
-			{ on = "Fall", once = "Battle", effects = { { kind = "Revive", seconds = 3, share = 0.4 } } },
+			{ on = "Crit", effects = { { kind = "Heal", to = "Self", share = 0.04 } } },
+			{ on = "Fall", uses = 2, effects = { { kind = "Revive", seconds = 5, share = 0.2 } } },
 		},
 	},
 	JobMasterHero = {
@@ -307,12 +215,13 @@ local drafts: { [string]: Passive } = {
 		name = "Two Faces",
 		blocks = {
 			{
+				on = "Crit",
+				effects = { { kind = "Status", effect = "Despair", to = "Target", strength = 0.15, seconds = 2 } },
+			},
+			{
 				on = "Always",
-				when = { selfBelow = 0.5 },
-				effects = {
-					{ kind = "Mod", stat = "damage", value = 0.3 },
-					{ kind = "Mod", stat = "attackSpeed", value = 0.15 },
-				},
+				when = { targetHas = { "Despair", "Weaken" } },
+				effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
 			},
 		},
 	},
@@ -378,8 +287,9 @@ local drafts: { [string]: Passive } = {
 				},
 			},
 			{
-				on = "Attack",
-				effects = { { kind = "Status", effect = "Weaken", to = "Target", strength = 0.1, seconds = 2 } },
+				on = "Timer",
+				seconds = 10,
+				effects = { { kind = "Status", effect = "Stun", to = "MostHp", seconds = 1 } },
 			},
 		},
 	},
@@ -405,75 +315,7 @@ local drafts: { [string]: Passive } = {
 			{ on = "Always", effects = { { kind = "Aura", stat = "special", value = 0.05 } } },
 		},
 	},
-	-- Legendary
-	GiantBuster = {
-		name = "Modular Armor",
-		blocks = {
-			{
-				on = "HpBelow",
-				share = 0.5,
-				effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.3, seconds = 10 } },
-			},
-			{ on = "Always", effects = { { kind = "Mod", stat = "damageTaken", value = -0.05 } } },
-		},
-	},
-	JuggTitan = {
-		name = "Unstoppable",
-		blocks = {
-			{
-				on = "Always",
-				effects = {
-					{ kind = "Immune", list = { "Stun", "Freeze", "Slow", "TimeStop" } },
-					{ kind = "Stat", stat = "maxHp", value = 0.08 },
-					{ kind = "Mod", stat = "damageTaken", value = -0.04 },
-				},
-			},
-		},
-	},
-	RockHero = {
-		name = "Rock Skin",
-		blocks = {
-			{
-				on = "Always",
-				effects = {
-					{ kind = "Mod", stat = "damageTaken", value = -0.06 },
-					{ kind = "Mod", stat = "damage", value = 0.3, when = { targetHas = { "Flattened" } } },
-				},
-			},
-		},
-	},
-	SteelMutant = {
-		name = "Organic Steel",
-		blocks = {
-			{
-				on = "Hit",
-				once = "Wave",
-				effects = {
-					{ kind = "Status", effect = "Guard", to = "Self", strength = 0.4, seconds = 4 },
-					{ kind = "Status", effect = "Might", to = "Self", strength = 0.2, seconds = 4 },
-				},
-			},
-		},
-	},
-	StoneGiant = {
-		name = "Mountain's Weight",
-		blocks = {
-			{
-				on = "Attack",
-				effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.15, seconds = 2 } },
-			},
-		},
-	},
-	SymbioteVigilante = {
-		name = "We Are Venom",
-		blocks = {
-			{
-				on = "Attack",
-				effects = { { kind = "Status", effect = "Poison", to = "Target", strength = 0.01, seconds = 3 } },
-			},
-			{ on = "Kill", by = "Hit", effects = { { kind = "Heal", to = "Self", share = 0.08 } } },
-		},
-	},
+	-- Legendary (the Legendary Tanks are in HeroDefinitions since T3)
 	ClawMutant = {
 		name = "Berserker",
 		blocks = {
@@ -491,8 +333,11 @@ local drafts: { [string]: Passive } = {
 	DrSquidHero = {
 		name = "Eight Limbs",
 		blocks = {
-			{ on = "Hit", cooldown = 4, effects = { { kind = "Halve" } } },
-			{ on = "Attack", effects = { { kind = "Strike", to = "RandomOther", power = 0.2 } } },
+			{
+				on = "Hit",
+				cooldown = 4,
+				effects = { { kind = "Halve" }, { kind = "Strike", to = "Attacker", power = 0.8 } },
+			},
 		},
 	},
 	Magika = {
@@ -592,7 +437,13 @@ local drafts: { [string]: Passive } = {
 	GreenImp = {
 		name = "Goblin Formula",
 		blocks = {
-			{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "AllInPlace", power = 0.5 } } },
+			{
+				on = "AnyKill",
+				when = { fallenHad = "Poison" },
+				effects = {
+					{ kind = "Status", effect = "Poison", to = "AllInPlace", strength = 0.015, seconds = 4 },
+				},
+			},
 			{
 				on = "Always",
 				when = { targetHas = { "Poison" } },
@@ -603,8 +454,11 @@ local drafts: { [string]: Passive } = {
 	LaserEye = {
 		name = "Field Leader",
 		blocks = {
-			{ on = "Always", effects = { { kind = "Aura", stat = "damage", value = 0.03 } } },
-			{ on = "Attack", effects = { { kind = "Strike", to = "Second", power = 0.2 } } },
+			{ on = "Always", effects = { { kind = "Aura", stat = "damage", value = 0.02 } } },
+			{
+				on = "OwnUltimate",
+				effects = { { kind = "Status", effect = "Might", to = "Team", strength = 0.08, seconds = 4 } },
+			},
 		},
 	},
 	MetalHero = {
@@ -633,13 +487,15 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	StretchyHero = {
-		name = "Prepared",
+		name = "Rubber Body",
 		blocks = {
 			{
-				on = "WaveStart",
-				effects = { { kind = "Status", effect = "Shield", to = "Team", strength = 0.1, seconds = 30 } },
+				on = "Always",
+				effects = {
+					{ kind = "Aura", stat = "reflect", value = 0.15 },
+					{ kind = "HoldTime", value = 0.5, list = { "Stun", "Freeze", "Slow" } },
+				},
 			},
-			{ on = "Always", effects = { { kind = "HoldTime", value = 0.5, list = { "Stun", "Freeze", "Slow" } } } },
 		},
 	},
 	-- Mythic
@@ -687,11 +543,12 @@ local drafts: { [string]: Passive } = {
 	Hellene = {
 		name = "Goddess of Death",
 		blocks = {
-			{ on = "AnyKill", effects = { { kind = "Strike", to = "LeastHp", power = 1.5 } } },
 			{
-				on = "Always",
-				when = { targetHas = { "Bleed" } },
-				effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
+				on = "AnyKill",
+				effects = {
+					{ kind = "Strike", to = "LeastHp", power = 1.5 },
+					{ kind = "Status", effect = "Moonless", to = "Struck", strength = 0.08, seconds = 2 },
+				},
 			},
 		},
 	},
@@ -700,16 +557,18 @@ local drafts: { [string]: Passive } = {
 		blocks = {
 			{
 				on = "OwnUltimate",
-				effects = { { kind = "Stack", stat = "damage", value = 0.06, max = 0.3, scope = "Battle" } },
+				effects = {
+					{ kind = "Stack", stat = "damage", value = 0.06, max = 0.3, scope = "Battle" },
+					{ kind = "Stack", stat = "energy", value = 0.02, max = 0.1, scope = "Battle" },
+				},
 			},
-			{ on = "Attack", effects = { { kind = "Strike", to = "Behind", power = 0.2 } } },
 		},
 	},
 	MetalSurfer = {
 		name = "Herald",
 		blocks = {
 			{ on = "Kill", effects = { { kind = "Stack", stat = "damage", value = 0.05, max = 0.3, scope = "Wave" } } },
-			{ on = "Attack", effects = { { kind = "Strike", to = "Second", power = 0.3 } } },
+			{ on = "AnyKill", effects = { { kind = "Energy", to = "Self", amount = 6 } } },
 		},
 	},
 	MindProfessor = {
@@ -722,11 +581,13 @@ local drafts: { [string]: Passive } = {
 		name = "Target Lock",
 		blocks = {
 			{
-				on = "Always",
-				when = { targetTough = true },
-				effects = { { kind = "Mod", stat = "damage", value = 0.3 } },
+				on = "Attack",
+				every = 4,
+				effects = {
+					{ kind = "Strike", to = "AllInPlace", power = 0.5 },
+					{ kind = "Status", effect = "Seal", to = "MostHp", seconds = 2 },
+				},
 			},
-			{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.6 } } },
 		},
 	},
 	SkullRider = {
@@ -889,28 +750,68 @@ local drafts: { [string]: Passive } = {
 	Athena = {
 		name = "Aegis of Wisdom",
 		blocks = {
-			{ on = "Always", effects = { { kind = "Aura", stat = "damageTaken", value = -0.05 } } },
-			{ on = "Attack", effects = { { kind = "Strike", to = "Random", power = 0.3 } } },
+			{ on = "Always", effects = { { kind = "Aura", stat = "damageTaken", value = -0.025 } } },
+			{ on = "AnyUltimate", others = true, effects = { { kind = "Strike", to = "Back", power = 1.1 } } },
 		},
 	},
 	AzureMarvel = {
 		name = "Photon Orbs",
 		blocks = {
 			{ on = "Timer", seconds = 2, effects = { { kind = "Strike", to = "Random", power = 0.8 } } },
-			{
-				on = "Always",
-				effects = {
-					{ kind = "Immune", list = { "Stun", "Freeze", "Slow", "TimeStop" } },
-					{ kind = "Stat", stat = "maxHp", value = 0.08 },
-				},
-			},
+			{ on = "Always", label = "Annihilate", effects = { { kind = "Execute", share = 0.12 } } },
 		},
 	},
 	InfinityMadRobot = {
 		name = "Gem Wheel",
 		blocks = {
-			{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "AllInPlace", power = 1 } } },
-			{ on = "Always", effects = { { kind = "Regen", share = 0.01 } } },
+			{
+				on = "Attack",
+				every = 6,
+				offset = 1,
+				label = "Power",
+				loud = false,
+				effects = { { kind = "Mod", stat = "damage", value = 0.5 } },
+			},
+			{
+				on = "Attack",
+				every = 6,
+				offset = 2,
+				label = "Space",
+				loud = false,
+				effects = { { kind = "Strike", to = "OthersInPlace", power = 0.4 } },
+			},
+			{
+				on = "Attack",
+				every = 6,
+				offset = 3,
+				label = "Reality",
+				loud = false,
+				effects = { { kind = "Status", effect = "Blind", to = "Target", strength = 0.15, seconds = 2 } },
+			},
+			{
+				on = "Attack",
+				every = 6,
+				offset = 4,
+				label = "Soul",
+				loud = false,
+				effects = { { kind = "Heal", to = "Self", share = 0.03 } },
+			},
+			{
+				on = "Attack",
+				every = 6,
+				offset = 5,
+				label = "Time",
+				loud = false,
+				effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.15, seconds = 2 } },
+			},
+			{
+				on = "Attack",
+				every = 6,
+				offset = 6,
+				label = "Mind",
+				loud = false,
+				effects = { { kind = "Energy", to = "Self", amount = 5 } },
+			},
 		},
 	},
 	SymbioteFather = {
@@ -947,10 +848,7 @@ local drafts: { [string]: Passive } = {
 		blocks = {
 			{
 				on = "Always",
-				effects = {
-					{ kind = "Aura", stat = "enemyDamage", value = -0.07 },
-					{ kind = "Stat", stat = "special", value = 0.08 },
-				},
+				effects = { { kind = "DespairStops" }, { kind = "Stat", stat = "special", value = 0.08 } },
 			},
 		},
 	},

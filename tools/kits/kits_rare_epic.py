@@ -1,5 +1,6 @@
 """The Rare and Epic heroes' kits (docs/KIT_PLAN.md). See kits.py."""
 
+import price
 from kitlib import H, P, U
 
 # ------------------------------------------------------------------------------------------- Rare
@@ -7,14 +8,16 @@ from kitlib import H, P, U
 H("Beasto", "Bruiser", "Retune",
   "Bounding from enemy to enemy is still right for Beast (Beasto), but it was a Fighter's move (damage, and Might "
   "on himself) and he's a Tank now: less damage, and he draws the enemies onto himself.",
-  U("Bounding Fury", "Bounds from enemy to enemy: 2.5x attack to every enemy in place. Then he Taunts for 4 s and "
-    "takes 30% less damage (Guard) for 4 s.",
-    shape="all", power=2.5, self=[("Taunt", 4, None), ("Guard", 4, 0.3)]),
+  U("Bounding Fury", "Bounds from enemy to enemy: 2.5x attack to every enemy in place. Then he Taunts for 4 s and, "
+    "agile as ever, dodges 20% of attacks for 4 s.",
+    shape="all", power=2.5, self=[("Taunt", 4, None)],
+    extra=[(price.buff("Guard", 4, 0.3, "Tank", True), "dodge 20% for 4 s (worth Guard 30% on a Tank)")]),
   "Kept: the bounding scene he has now.",
   P("Bounce Back", "The first time each wave his HP drops below 50%, he springs back: he heals 15% of his max HP "
     "and dodges 25% of attacks for 3 s.", 11.6),
   U("Bounding Fury: Unleashed", "As Bounding Fury, and he heals 3% of his max HP for each enemy he hits.",
-    shape="all", power=2.5, self=[("Taunt", 4, None), ("Guard", 4, 0.3)], self_heal=0.09),
+    shape="all", power=2.5, self=[("Taunt", 4, None)], self_heal=0.09,
+    extra=[(price.buff("Guard", 4, 0.3, "Tank", True), "dodge 20% for 4 s (worth Guard 30% on a Tank)")]),
   P("Bounce Back, ascended", "He heals 25% instead of 15%.", 16))
 
 H("InvisibleWarrior", "Bruiser", "Replace",
@@ -39,11 +42,11 @@ H("Mpaku", "Standard", "Replace",
     "(Weaken) for 4 s, and he Taunts for 3 s.",
     shape="front", power=2, enemy=[("Weaken", "hit", 4, 0.2)], self=[("Taunt", 3, None)]),
   "New: the club and slam poses of the redrawn sheet; a crack in the ground under the front enemies.",
-  P("Jabari Slam", "Every 5th attack is a ground slam: every other enemy within reach of his target takes 70% of "
-    "the hit.", 11.6),
+  P("Gorilla Grip", "When an enemy hits him, 15% of the time he grabs it: it's Stunned for 1 s (on a boss, its "
+    "special is pushed back).", 10.8),
   U("Great Ape Slam: Chieftain", "2.5x attack to the front enemies, Weaken 25% for 4 s, and he Taunts for 4 s.",
     shape="front", power=2.5, enemy=[("Weaken", "hit", 4, 0.25)], self=[("Taunt", 4, None)]),
-  P("Jabari Slam, ascended", "Every 4th attack is a slam.", 14.5))
+  P("Gorilla Grip, ascended", "20% of the time.", 14.4))
 
 H("Reptile", "Standard", "New",
   "New hero (stand-in: Hold the Line). The Lizard: claws, a tail and limbs that grow back, so a Tank that lasts by "
@@ -88,13 +91,14 @@ H("Trunk", "Wall", "Retune",
 H("AgentHero", "Duelist", "Retune",
   "Shock Chain fits Black Widow (Agent Hero), but a 1.5 s stun on every enemy plus 2.5x was 1.4 times a Rare's "
   "budget.",
-  U("Shock Chain", "Lightning jumps along the line: 2.2x attack to every enemy in place, each stunned for 1 s.",
-    shape="all", power=2.2, hold=1),
-  "Kept.",
+  U("Widow's Line", "Swings on her grapple line to the enemy at the back: 5x attack, and it's stunned for 1.5 s; "
+    "her batons shock every enemy in place on the way for 1.5x.",
+    shape="all", power=1.5, hold=1.5, hold_to="first", extra=[(5, "grapple strike on the back enemy")]),
+  "New: her grapple line from the sheet, a swing over the line to the back, and the baton sparks.",
   P("Widow's Bite", "Every 4th attack is a shock baton strike: 80% more damage, 160% more against a Stunned, "
     "Frozen or Slowed enemy.", 13),
-  U("Shock Chain: Red Room", "2.2x attack to every enemy in place, each stunned for 1.3 s.",
-    shape="all", power=2.2, hold=1.3),
+  U("Widow's Line: Red Room", "5.5x to the back enemy, stunned for 1.8 s; the batons deal 1.8x.",
+    shape="all", power=1.8, hold=1.8, hold_to="first", extra=[(5.5, "grapple strike on the back enemy")]),
   P("Widow's Bite, ascended", "Baton strikes deal 100% more, 200% more against a Stunned, Frozen or Slowed "
     "enemy.", 16.25))
 
@@ -122,15 +126,14 @@ H("CondorHero", "Assassin", "New",
 
 H("CrossSkeletonHero", "Brawler", "New",
   "New hero (stand-in: Finishing Blow). Crossbones: explosive punches and a short temper.",
-  U("Detonator Punch", "Punches the front enemy for 5x attack; the blast hits every enemy behind it for 2x and "
-    "they all Burn (5% of attack a second, 5 s). He deals 25% more damage (Might) for 4 s.",
-    shape="single", power=5, splash=2, enemy=[("Burn", "hit", 5, 0.05)], self=[("Might", 4, 0.25)]),
-  "New: his sheet's explosive punch and slam; a blast cloud along the line.",
+  U("Detonator Punch", "Punches a charge onto the front enemy: 4x attack. 2 s later it blows: 2.5x attack to every "
+    "enemy in place (it blows even if that enemy has fallen).",
+    shape="all", power=2.5, extra=[(4, "the punch")]),
+  "New: his sheet's explosive punch; a blinking charge on the enemy, then a blast cloud along the line.",
   P("Short Fuse", "The first time each wave his HP drops below 50%, he blows up: 150% of his attack to every "
     "enemy in place, and Might 30% for 5 s.", 13.7),
-  U("Detonator Punch: Payload", "6x to the front enemy, 2.5x to the ones behind it, Burn 8% for 5 s, and Might "
-    "25% for 4 s.",
-    shape="single", power=6, splash=2.5, enemy=[("Burn", "hit", 5, 0.08)], self=[("Might", 4, 0.25)]),
+  U("Detonator Punch: Payload", "A 5x punch, and the blast deals 3x.",
+    shape="all", power=3, extra=[(5, "the punch")]),
   P("Short Fuse, ascended", "The blast deals 200%.", 16.6))
 
 H("DareDemon", "Duelist", "Retune",
@@ -193,12 +196,13 @@ H("GalaxyLord", "Gunner", "Retune",
 
 H("RedSkeleton", "Standard", "Retune",
   "The cube's beams on the weakest enemies fit Red Skull (Red Skeleton); a little over budget.",
-  U("Cube Surge", "Four tesseract beams of 3.2x attack, each at the enemy with the least HP at that moment.",
-    shape="hits_least", hits=4, power=3.2),
-  "Kept, with the redrawn sheet's cube beams.",
+  U("Cube Surge", "Three tesseract beams of 2x attack at the enemy with the most HP, and he gives the order: every "
+    "hero deals 20% more damage (Might) for 4 s.",
+    shape="hits_single", hits=3, power=2, team=[("Might", 4, 0.2)]),
+  "The redrawn sheet's cube beams, now on the strongest enemy, and a red command glow over the team.",
   P("Cube Hunger", "Every enemy he finishes gives him 20 energy, and he deals 15% more damage to enemies below 50% "
     "HP.", 12.9),
-  U("Cube Surge: Cosmic Cube", "Five beams of 3x.", shape="hits_least", hits=5, power=3),
+  U("Cube Surge: Cosmic Cube", "Four beams.", shape="hits_single", hits=4, power=2, team=[("Might", 4, 0.2)]),
   P("Cube Hunger, ascended", "25 energy a kill, and 20% more damage below 50% HP.", 16.5))
 
 H("RocketVermin", "Gunner", "Retune",
@@ -250,13 +254,13 @@ H("Wung", "Standard", "New",
 
 H("BosspinHero", "Wall", "New",
   "New hero (stand-in: Hold the Line). Kingpin: a heavyweight who shrugs off hits and crushes the front.",
-  U("Kingpin's Crush", "Slams the ground: 3x attack to the front enemies, Weaken 20% for 3 s, and he Taunts for "
-    "4 s.",
-    shape="front", power=3, enemy=[("Weaken", "hit", 3, 0.2)], self=[("Taunt", 4, None)]),
-  "New: his sheet's brawler punches and ground slam.",
+  U("Kingpin's Crush", "Grabs the front enemy and hurls it through the line: 4x attack to it, and it lands Stunned "
+    "for 1.5 s (on a boss, its special is pushed back); every enemy behind it takes 2.5x. He Taunts for 4 s.",
+    shape="single", power=4, splash=2.5, hold=1.5, hold_to="first", self=[("Taunt", 4, None)]),
+  "New: his sheet's brawler grab; the thrown enemy tumbles through the line and lands dazed.",
   P("Heavyweight", "Every 5th hit he takes deals half damage.", 16.7),
-  U("Kingpin's Crush: Kingpin of Crime", "3.5x attack, Weaken 20% for 4 s, Taunt 4 s.",
-    shape="front", power=3.5, enemy=[("Weaken", "hit", 4, 0.2)], self=[("Taunt", 4, None)]),
+  U("Kingpin's Crush: Kingpin of Crime", "5x to the thrown enemy, Stunned for 2 s; 3x to the ones behind it.",
+    shape="single", power=5, splash=3, hold=2, hold_to="first", self=[("Taunt", 4, None)]),
   P("Heavyweight, ascended", "While he Taunts, every 4th hit is halved instead.", 18))
 
 H("CullObsi", "Bruiser", "New",
@@ -294,15 +298,15 @@ H("InsectMan", "Bruiser", "Retune",
 
 H("ShieldHero", "Standard", "Retune",
   "The shield charge is Captain America's (Shield Hero), but 4x, a 1.5 s stun on every front enemy and Guard on "
-  "himself was 1.8 times an Epic's budget. Now it guards the team: he's the leader.",
-  U("Shield Charge", "Charges the front enemies with his shield: 2x attack, the front one stunned for 1 s; every "
-    "hero takes 20% less damage (Guard) for 4 s.",
-    shape="front", power=2, hold=1, hold_to="first", team=[("Guard", 4, 0.2)]),
+  "himself was 1.8 times an Epic's budget. Now he leads the charge: the team speeds up behind him.",
+  U("Shield Charge", "Charges the front enemies with his shield: 2x attack, the front one stunned for 1 s; he "
+    "signals the advance: every hero attacks 15% faster (Haste) for 4 s.",
+    shape="front", power=2, hold=1, hold_to="first", team=[("Haste", 4, 0.15)]),
   "Kept.",
   P("Shield Bounce", "Every 4th attack throws his shield: it bounces through every enemy in place for 50% of his "
     "attack.", 15.6),
-  U("Avengers Assemble", "2.5x attack, the front one stunned for 1 s, and Guard 25% for 4 s on the team.",
-    shape="front", power=2.5, hold=1, hold_to="first", team=[("Guard", 4, 0.25)]),
+  U("Avengers Assemble", "2.5x attack, the front one stunned for 1 s, and Haste 18% for 4 s on the team.",
+    shape="front", power=2.5, hold=1, hold_to="first", team=[("Haste", 4, 0.18)]),
   P("Shield Bounce, ascended", "60%.", 18.7))
 
 H("AmericaMaria", "Brawler", "New",
@@ -361,11 +365,11 @@ H("Deathpool", "Brawler", "Keep",
     "drop below 1 HP (Undying) for 3 s.",
     shape="all", power=3, self_heal=0.3, self=[("Undying", 3, None)]),
   "Kept.",
-  P("Healing Factor", "He regenerates 2% of his max HP a second while below 50% HP, his crits deal 15% more, and "
-    "once a battle, when he falls, he gets back up 3 s later with 40% HP.", 15.4),
+  P("Healing Factor", "His crits deal 15% more and heal him 4% of his max HP. And he can't stay down: twice a "
+    "battle, when he falls, he gets back up 5 s later with 20% HP.", 15.4),
   U("Katana Cyclone: Maximum Effort", "3.5x attack, with the same heal and Undying.",
     shape="all", power=3.5, self_heal=0.3, self=[("Undying", 3, None)]),
-  P("Healing Factor, ascended", "3% a second.", 18.3))
+  P("Healing Factor, ascended", "His crits heal 6%.", 17.3))
 
 H("JobMasterHero", "Duelist", "New",
   "New hero (stand-in: Finishing Blow). Taskmaster: he copies every fighting style he sees, with a sword and a "
@@ -385,11 +389,11 @@ H("MisterPositiveHero", "Standard", "New",
     "for 4 s (they deal 20% less damage, and their specials charge at half speed).",
     shape="all", power=2.8, enemy=[("Despair", "hit", 4, 0.2)]),
   "New: his sheet's dark sword and darkforce.",
-  P("Two Faces", "While his HP is below 50% he turns into his dark side: 30% more damage and 15% faster attacks.",
-    14.6),
+  P("Two Faces", "His crits make their target Despair 15% for 2 s, and he deals 15% more damage to enemies in "
+    "Despair or Weakened.", 15.2),
   U("Darkforce Slash: Inner Demon", "3x attack, Despair 20% for 5 s.",
     shape="all", power=3, enemy=[("Despair", "hit", 5, 0.2)]),
-  P("Two Faces, ascended", "He turns below 60% HP.", 19.5))
+  P("Two Faces, ascended", "20% more damage.", 17.7))
 
 H("ProximaNight", "Assassin", "New",
   "New hero (stand-in: Finishing Blow). Proxima Midnight: a spear thrower who hunts the weak.",
@@ -427,14 +431,16 @@ H("BattleMachine", "Standard", "Retune",
 
 H("Gamble", "Standard", "New",
   "New hero (stand-in: Barrage). Gambit: kinetically charged cards.",
-  U("Royal Flush", "Six charged cards of 2.4x attack at random enemies, each Burning its target (5% of attack a "
-    "second, 5 s).",
-    shape="random", hits=6, power=2.4, enemy=[("Burn", "hit", 5, 0.05)]),
-  "New: his sheet's charged cards.",
+  U("Royal Flush", "Five charged cards of 2x attack at random enemies, each a random suit: hearts heal the hero "
+    "with the least HP 4% of its max HP, diamonds break armor (Armor break 15%, 3 s), clubs Burn (5% of attack a "
+    "second, 5 s), spades deal double.",
+    shape="random", hits=5, power=2, extra=[(5 * (0.5 + 0.9675 + 0.25 + 1.8) / 4, "a random suit on each card")]),
+  "New: his sheet's charged cards, each showing its suit (a red heart, a blue diamond, a green club, a black "
+  "spade) as it lands.",
   P("Kinetic Charge", "Each card he throws is charged more than the last: 7% more damage, up to 35% more, until the "
     "wave ends.", 15.4),
-  U("Royal Flush: Ace in the Hole", "Seven cards.",
-    shape="random", hits=7, power=2.4, enemy=[("Burn", "hit", 5, 0.05)]),
+  U("Royal Flush: Ace in the Hole", "Six cards.",
+    shape="random", hits=6, power=2, extra=[(6 * (0.5 + 0.9675 + 0.25 + 1.8) / 4, "a random suit on each card")]),
   P("Kinetic Charge, ascended", "8% a card, up to 40%.", 17.6))
 
 H("WingedHero", "Gunner", "Retune",
@@ -454,10 +460,11 @@ H("EmpathyAlien", "Standard", "Keep",
     heal=0.18, team=[("Regen", 4, 0.03)]),
   "Kept.",
   P("Soothe", "When a hero drops below 40% HP, she soothes it: Regen 3% a second for 3 s (once every 10 s for each "
-    "hero). Her attacks calm their target: Weaken 10% for 2 s.", 19.2),
+    "hero). And every 10 s she lulls the enemy with the most HP to sleep for 1 s (a hold: on a boss, its special is "
+    "pushed back).", 18.3),
   U("Empathic Bloom: Full Bloom", "Heal 20%, and Regen 3% a second for 5 s.",
     heal=0.2, team=[("Regen", 5, 0.03)]),
-  P("Soothe, ascended", "The Regen lasts 4 s.", 21.7))
+  P("Soothe, ascended", "She lulls every 8 s.", 21))
 
 H("EnigmaHero", "Standard", "New",
   "New hero (stand-in: Guardian Field). Mysterio: drones, green smoke and illusions.",

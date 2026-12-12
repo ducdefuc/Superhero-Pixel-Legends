@@ -65,8 +65,15 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	DaggerVolley = require(script.Parent.DaggerVolley),
 	KatanaCyclone = require(script.Parent.KatanaCyclone),
 	Reaping = require(script.Parent.Reaping),
-	UnseenFrenzy = require(script.Parent.UnseenFrenzy),
-	ApeSpirit = require(script.Parent.ApeSpirit),
+	DestroyersSpin = require(script.Parent.DestroyersSpin),
+	GreatApeSlam = require(script.Parent.GreatApeSlam),
+	TailSweep = require(script.Parent.TailSweep),
+	RhinoCharge = require(script.Parent.RhinoCharge),
+	KingpinsCrush = require(script.Parent.KingpinsCrush),
+	ChainHammer = require(script.Parent.ChainHammer),
+	SandGiant = require(script.Parent.SandGiant),
+	BusterBarrier = require(script.Parent.BusterBarrier),
+	UnstoppableCharge = require(script.Parent.UnstoppableCharge),
 	KineticBurst = require(script.Parent.KineticBurst),
 	TenRings = require(script.Parent.TenRings),
 	MachBlitz = require(script.Parent.MachBlitz),
@@ -260,8 +267,15 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	DaggerVolley = "SHINK!",
 	KatanaCyclone = "SLICE 'N' DICE!",
 	Reaping = "SHHHNK!",
-	UnseenFrenzy = "SLASH-SLASH!",
-	ApeSpirit = "ROOOAR!",
+	DestroyersSpin = "SHRRK-SHRRK!",
+	GreatApeSlam = "BOOM-KRAKK!",
+	TailSweep = "WHUMMP!",
+	RhinoCharge = "KA-RAMMM!",
+	KingpinsCrush = "KRUSHH!",
+	ChainHammer = "KLANG-KRAKK!",
+	SandGiant = "GRRRAAAH!",
+	BusterBarrier = "KA-THOOM!",
+	UnstoppableCharge = "KRAAASH!",
 	KineticBurst = "VRRRMM!",
 	TenRings = "FWOOSH!",
 	MachBlitz = "ZWOOOSH!",
@@ -577,6 +591,8 @@ function BattleView.start()
 	-- Elastic Wall: the dome art is his crescent, drawn as a brace in front of each hero, and the
 	-- glint it gives when it takes a hit.
 	local shieldBrace = false
+	-- The team shield is a rock wall in front of each hero (Buster Barrier).
+	local shieldWall = false
 	local braceGlint: EffectArt? = nil
 	-- What stunned enemies show (FighterView.setStunned): the effect of the hero whose Web Trap
 	-- stuck them, or the web, clock, brain or weights of the ultimate that stunned them. Each hero
@@ -1595,6 +1611,22 @@ function BattleView.start()
 			return
 		end
 		if passive then
+			-- A giant's attack landing on the others too (Ultimate.giant): its `fist` piece bursts up
+			-- out of the ground under each (Gravelman's sand fists).
+			local fist = if FighterView.isGiant(attacker) then FighterView.ultimatePieces(attacker).fist else nil
+			if fist then
+				Effects.impact(
+					effectLayer,
+					fist.image,
+					fist.size,
+					FighterView.feet(target),
+					BOTTOM,
+					IMPACT_TIME / speed
+				)
+				SoundPlayer.play("hit_normal", { volume = 0.6, pitch = 0.85 })
+				landHit()
+				return
+			end
 			-- A passive's extra hit: no attack to show, just the hero's hit effect bursting on the target.
 			local burst = FighterView.hitEffect(attacker)
 			if burst then
@@ -1804,7 +1836,7 @@ function BattleView.start()
 			FighterView.revive(view, x, hp)
 			FighterView.setEnergy(view, latestEnergy[id] or view.info.energy)
 			BattleHud.setHeroAlive(hud, id, true)
-			FighterView.setShield(view, teamShield, shieldArt, shieldTransparency, shieldBrace)
+			FighterView.setShield(view, teamShield, shieldArt, shieldTransparency, shieldBrace, shieldWall)
 			FighterView.setBoost(view, teamBoost, boostArt, boostMeter)
 			FighterView.setDecoy(view, teamDodge)
 			FighterView.setReceiver(view, teamHaste, receiverArt)
@@ -1986,11 +2018,18 @@ function BattleView.start()
 				shieldArt = pieces.rim
 				shieldTransparency = nil
 				shieldBrace = true
+				shieldWall = false
 				braceGlint = pieces.glint
+			elseif kind == "BusterBarrier" then
+				shieldArt = pieces.wall
+				shieldTransparency = nil
+				shieldBrace = false
+				shieldWall = true
 			elseif kind == "ReactorBarrier" then
 				shieldArt = pieces.dome
 				shieldTransparency = nil
 				shieldBrace = false
+				shieldWall = false
 			elseif kind == "PulseOverdrive" then
 				boostArt = pieces.tile
 				boostMeter = pieces.meter
@@ -2009,6 +2048,7 @@ function BattleView.start()
 				shieldArt = pieces.dome
 				shieldTransparency = RADIANT_DOME_TRANSPARENCY
 				shieldBrace = false
+				shieldWall = false
 				boostArt = pieces.glyph
 				boostMeter = nil
 			end
@@ -2029,6 +2069,7 @@ function BattleView.start()
 			-- It goes off on his own team.
 			shieldArt = nil
 			shieldBrace = false
+			shieldWall = false
 			ultimateImpact(hero, sideCenter("Hero"))
 			return
 		elseif kind == "WebTrap" then
@@ -2072,9 +2113,14 @@ function BattleView.start()
 
 	-- Plays a Fighter's ultimate: hands its hits to its scene module, which lands each when its
 	-- animation gets there (with the target's stun, if the ultimate stuns).
+	-- Each hero's newest scene: an older scene's timeout must not show the hero again in the middle
+	-- of a newer one (the TEST LAB can fire twice within SCENE_TIMEOUT).
+	local latestScene: { [FighterView]: {} } = {}
 	local function playScene(leap: Leap)
 		local hero = leap.hero
 		local sceneKind = leap.sceneKind or ""
+		local sceneToken = {}
+		latestScene[hero] = sceneToken
 		local module = SCENES[sceneKind]
 		local impacted = false
 		local function impact(focus: UDim2)
@@ -2187,6 +2233,12 @@ function BattleView.start()
 					FighterView.glitch(view, duration)
 				end
 			end,
+			knockBack = function(index: number, distance: number?)
+				local view = targets[index]
+				if view and fighters[view.info.id] == view then
+					FighterView.knockBack(view, 1, distance)
+				end
+			end,
 		}
 		SoundPlayer.playUltimateCast(sceneKind)
 		local ok, problem = pcall(module.play, scene)
@@ -2199,7 +2251,8 @@ function BattleView.start()
 			end
 			heal()
 			impact(sideCenter("Enemy"))
-			if fighters[hero.info.id] == hero and hero.alive then
+			if fighters[hero.info.id] == hero and hero.alive and latestScene[hero] == sceneToken then
+				latestScene[hero] = nil
 				FighterView.setHidden(hero, false)
 				FighterView.fade(hero, 0, 0.1)
 			end
@@ -2528,7 +2581,7 @@ function BattleView.start()
 		teamShield = active
 		for _, view in fighters do
 			if view.info.side == "Hero" then
-				FighterView.setShield(view, active, shieldArt, shieldTransparency, shieldBrace)
+				FighterView.setShield(view, active, shieldArt, shieldTransparency, shieldBrace, shieldWall)
 			end
 		end
 	end
@@ -2979,8 +3032,9 @@ function BattleView.start()
 		showStatus(view, effect)
 	end
 
-	-- When each hero last said its passive's name (os.clock), so a quick one doesn't print over itself.
-	local passiveSaid: { [number]: number } = {}
+	-- When each hero last said each passive's name (os.clock, by "id name"), so a quick one doesn't
+	-- print over itself. A hero's gear passives say their own names.
+	local passiveSaid: { [string]: number } = {}
 
 	-- A hero's passive fired: its name (or `text`, an Infinity Stone's) rises over the hero.
 	local function onPassive(id: number, text: string?)
@@ -2988,17 +3042,18 @@ function BattleView.start()
 		if view == nil or not view.alive then
 			return
 		end
-		local now = os.clock()
-		if text == nil and now - (passiveSaid[id] or -math.huge) < PASSIVE_WORD_GAP / speed then
-			return
-		end
-		passiveSaid[id] = now
 		local definition = HeroDefinitions[view.info.defId]
 		local passive = if definition then definition.passive else nil
 		local words = text or (if passive then passive.name else nil)
 		if words == nil then
 			return
 		end
+		local now = os.clock()
+		local key = `{id} {words}`
+		if now - (passiveSaid[key] or -math.huge) < PASSIVE_WORD_GAP / speed then
+			return
+		end
+		passiveSaid[key] = now
 		local at = FighterView.center(view) - UDim2.fromScale(0, STATUS_WORD_LIFT * 1.6)
 		Effects.number(effectLayer, at, string.upper(words), PASSIVE_COLOR, false)
 	end
@@ -3156,6 +3211,19 @@ function BattleView.start()
 			end
 		elseif event.kind == "Stun" then
 			onHold(event.id, event.active)
+		elseif event.kind == "Giant" then
+			local view = fighters[event.id]
+			local leap = pendingLeap
+			if view and event.active and leap and leap.kind == "Scene" and leap.hero == view and not leap.waveOver then
+				-- He becomes the giant when his ultimate's scene says (scene.heal).
+				table.insert(leap.heals, function()
+					if fighters[view.info.id] == view and view.alive then
+						FighterView.setGiant(view, true)
+					end
+				end)
+			elseif view then
+				FighterView.setGiant(view, event.active)
+			end
 		elseif event.kind == "Resist" then
 			onResist(event.id)
 		elseif event.kind == "Passive" then

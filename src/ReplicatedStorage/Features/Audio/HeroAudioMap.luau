@@ -1,5 +1,5 @@
 --!strict
--- Maps the playable heroes, 49 enemies, 58 ultimate kinds, 25 pets, and 22 status effects
+-- Maps the playable heroes, 49 enemies, 65 ultimate kinds, 25 pets, and 22 status effects
 -- to their 8-bit SFX cues in SoundCatalog.
 
 export type UltimateAudio = {
@@ -10,8 +10,8 @@ export type UltimateAudio = {
 }
 
 local HeroAudioMap = {
-	-- The playable heroes' basic attack SFX archetypes. The 35 heroes added on 2026-12-12 aren't
-	-- here yet: they get the ranged or melee default (SoundPlayer).
+	-- The playable heroes' basic attack SFX archetypes. Of the 35 heroes added on 2026-12-12, each
+	-- gets its entry with its kit batch; until then it gets the ranged or melee default (SoundPlayer).
 	BASIC_ATTACK = {
 		-- Tanks (11)
 		AngryHero = "atk_heavy_punch",
@@ -52,6 +52,13 @@ local HeroAudioMap = {
 		Shukri = "atk_sonic_pulse",
 		SorcererHero = "atk_mystic_cast",
 		StretchyHero = "atk_elastic_whip",
+		-- The new Rare Tanks (T1, 2026-12-12)
+		Reptile = "atk_claw_rake",
+		RinoHero = "atk_heavy_punch",
+		BosspinHero = "atk_heavy_punch",
+		CullObsi = "atk_club_whack",
+		GravelmanHero = "atk_heavy_punch",
+		JuggTitan = "atk_heavy_punch",
 		-- Range (18)
 		ArrowHero = "atk_arrow_shot",
 		BattleMachine = "atk_gun_shot",
@@ -106,7 +113,7 @@ local HeroAudioMap = {
 		Symbiote = "atk_claw_rake",
 	} :: { [string]: string },
 
-	-- All 54 active + 4 legacy UltimateKinds mapped to cast / per-hit / climax impact / heal cues.
+	-- All 56 active + 4 legacy UltimateKinds mapped to cast / per-hit / climax impact / heal cues.
 	ULTIMATE = {
 		-- Seismic Ground Smash / Earth Slam
 		RageSmash = { cast = "atk_agile_strike", impact = "ult_seismic_slam" },
@@ -136,7 +143,7 @@ local HeroAudioMap = {
 			heal = "combat_heal",
 		},
 		Reaping = { cast = "ult_portal_rip", hit = "ult_blade_flurry", impact = "ult_blade_flurry" },
-		UnseenFrenzy = { cast = "hit_mirage_dodge", hit = "atk_blade_slash", impact = "ult_blade_flurry" },
+		DestroyersSpin = { cast = "atk_blade_slash", hit = "atk_blade_slash", impact = "ult_blade_flurry" },
 		BladeField = { cast = "atk_blade_slash", hit = "ult_blade_flurry", impact = "ult_blade_flurry" },
 		-- Web / Organic Vine / Symbiote / Root
 		WebBarrage = { cast = "ult_web_thwip", hit = "ult_web_thwip", impact = "ult_web_thwip" },
@@ -168,12 +175,24 @@ local HeroAudioMap = {
 		TimeRift = { cast = "ult_time_tick", hit = "ult_time_tick", impact = "ult_time_tick" },
 		CubeSurge = { cast = "atk_blaster_pew", hit = "ult_portal_rip", impact = "ult_portal_rip" },
 		MindLock = { cast = "atk_mystic_cast", hit = "ult_psychic_wave", impact = "ult_psychic_wave" },
-		-- Ricochet / Rings / Speedster / Magnet / Ape Spirit
+		-- Ricochet / Rings / Speedster / Magnet / Ape Slam / Tail / Charge
 		Ricochet = { cast = "ult_radio_orders", hit = "ult_ricochet_bounce", impact = "ult_ricochet_bounce" },
 		TenRings = { cast = "atk_agile_strike", hit = "ult_ricochet_bounce", impact = "ult_explosion_big" },
 		MachBlitz = { cast = "ult_mach_blitz", hit = "ult_mach_blitz", impact = "ult_mach_blitz" },
 		IronSphere = { cast = "atk_throw_heavy", hit = "ult_magnet_clang", impact = "ult_magnet_clang" },
-		ApeSpirit = { cast = "ult_ape_roar", hit = "hit_normal", impact = "ult_seismic_slam" },
+		GreatApeSlam = { cast = "ult_ape_roar", hit = "atk_club_whack", impact = "ult_seismic_slam" },
+		TailSweep = { cast = "atk_claw_rake", hit = "atk_elastic_whip", impact = "ult_seismic_slam" },
+		RhinoCharge = { cast = "ult_metal_charge", hit = "atk_heavy_punch", impact = "ult_metal_charge" },
+		KingpinsCrush = { cast = "atk_throw_heavy", hit = "atk_heavy_punch", impact = "ult_seismic_slam" },
+		ChainHammer = { cast = "ult_magnet_clang", hit = "atk_club_whack", impact = "ult_seismic_slam" },
+		SandGiant = { cast = "ult_ape_roar", impact = "ult_seismic_slam", heal = "status_buff" },
+		BusterBarrier = {
+			cast = "ult_arm_lock",
+			hit = "atk_heavy_punch",
+			impact = "ult_seismic_slam",
+			heal = "status_buff",
+		},
+		UnstoppableCharge = { cast = "ult_metal_charge", hit = "atk_heavy_punch", impact = "ult_seismic_slam" },
 		-- Support Ultimates
 		EmpathicBloom = { cast = "atk_mystic_cast", impact = "ult_radiant_heal", heal = "combat_heal" },
 		TimeLoop = { cast = "ult_time_tick", impact = "ult_time_rewind", heal = "combat_revive" },

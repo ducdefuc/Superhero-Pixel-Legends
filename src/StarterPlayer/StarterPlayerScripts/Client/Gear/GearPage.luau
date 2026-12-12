@@ -5,7 +5,7 @@
 --   break levels), its stats now and at the next level, and what the next level takes: gems up to
 --   +5 (160, 320, 480, 640, 800), then a spare copy of the same piece (LIMIT BREAK) up to +10
 --   (GearUpgrade).
--- - REFORGE: pick a piece; ore rolls its grade again (D to S, never X). The new roll waits next to
+-- - REFORGE: pick a piece; ore rolls its grade again (D to S). The new roll waits next to
 --   the old one until the player keeps one (KEEP OLD or TAKE NEW). While a choice waits, REFORGE
 --   shows it. AUTO (ReforgeAutoModal, like the emblems' AUTO ROLL) rolls again and again until a
 --   chosen grade, keeping only better rolls; STOP ends it.
@@ -67,7 +67,7 @@ local LINES = 6
 local BUSY_TIMEOUT = 5
 -- How long a reforge's new grade flickers before it lands.
 local REFORGE_FLICKER = 0.45
-local GRADE_RANK: { [string]: number } = { X = 6, S = 5, A = 4, B = 3, C = 2, D = 1 }
+local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
 
 local EMBER = ForgeTheme.EMBER
@@ -1039,9 +1039,6 @@ local function showReforge(page: GearPage, view: PlayerView, piece: GearSave)
 	for _, line in statLines(piece.gearId, piece.quality, piece.level, nil) do
 		table.insert(texts, line)
 	end
-	if grade == "X" then
-		table.insert(texts, colored("A PERFECT ROLL! A REFORGE CAN'T ROLL X", COLORS.Muted))
-	end
 	setLines(page, texts)
 	local cost = GearUpgrade.reforgeCost(piece.gearId)
 	local enough = view.ore >= cost
@@ -1062,7 +1059,7 @@ local function showReforge(page: GearPage, view: PlayerView, piece: GearSave)
 		.. `   {colored(`YOU HAVE {MenuKit.withCommas(view.ore)}`, COLORS.Muted)}`
 	local ready = enough and not busy and waiting == nil
 	setButton(details.mainButton, if busy then "..." else "REFORGE", EMBER, ready)
-	-- AUTO rolls until a grade better than the piece's, so not once it's S (or X).
+	-- AUTO rolls until a grade better than the piece's, so not once it's S.
 	setButton(details.autoButton, "AUTO", BRASS, ready and GRADE_RANK[grade] < GRADE_RANK.S)
 end
 
@@ -1078,7 +1075,7 @@ local function showCraft(page: GearPage, view: PlayerView, gearId: string)
 	end
 	local texts = {
 		`YOU OWN {colored(tostring(owned), COLORS.GoldLight)}`,
-		colored("STATS, GRADE D TO X", COLORS.GoldLight),
+		colored("STATS, GRADE D TO S", COLORS.GoldLight),
 	}
 	local worst = GearStats.stats(gearId, 0)
 	local best = GearStats.stats(gearId, 1)

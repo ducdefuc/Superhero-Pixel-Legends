@@ -1,0 +1,136 @@
+# Build plan: the batches
+
+Claude's proposal (2026-12-12), for the owner to approve. It puts everything still to build for the
+heroes, the gear and the pets into batches: one batch per session, each built, tested and reported
+before the next starts. The plans themselves stay where they are: the kits in `docs/KIT_PLAN.md`,
+how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in `docs/PETS.md` and
+`docs/PET_PLAN.md`. This file only says what gets built when.
+
+## Where it stands
+
+- **Done:** the boss rule and Despair; the passive system (`Passives`, `PassiveRunner`) and its menu
+  switch; all 88 passives drafted (`PassiveDrafts.luau`); the variety pass's passive mechanics
+  (`docs/VARIETY_AUDIT.md`, "Status"); the gear passives; the pets' rules, menus and their Rare
+  batch's scenes; the stats (0a), ultimates by shape (0b) and the kit lab (0c), 2026-12-12.
+- **Left:** 88 hero kits (every passive and ultimate), the ultimates' new engine parts, the ten
+  gear abilities, 20 pet scenes, then ascension and the balance pass.
+
+## How each hero batch runs
+
+One batch is one session (the owner's usage is limited). In order:
+
+1. **Engine parts first.** The parts the batch's heroes need (the tables below say which), each
+   tested headless in a playtest's server before a hero uses it.
+2. **Each hero:**
+   - its passive moves from `PassiveDrafts.luau` into `HeroDefinitions`, with the ascended blocks;
+   - its ultimate's rule and numbers, and the menu text checked against `KIT_PLAN.md`;
+   - a redrawn hero's parts numbered again in `tools/sprites/heroes.json`;
+   - a new hero's `HeroAudioMap` entry and `BondConfig` titles (the 35 new heroes have neither yet);
+   - its look. **Kept:** the scene it has, with the new rule. **New:** a new scene from its sheet.
+     **Big:** a battlefield-sized set piece (Secrets and Divines, `KIT_PLAN.md` "Big ultimates").
+3. **Tests:**
+   - the kit lab: each hero's damage a round within 15% of its rarity's ladder;
+   - the TEST LAB on screen, against 1, 3 and 5 dummies and a boss;
+   - real fights headless, since the dummies never attack or fall (revives, kills, taunts, holds);
+   - the everything-on check with the drafts still waiting: 22 battles, no errors;
+   - Selene and StyLua clean.
+4. **Report** to the owner, and a status line in `HERO_KITS.md`. Nothing is committed: the owner
+   handles git.
+
+The ascended passives go in with each batch (they're data). The ascended ultimates and their looks
+wait for ascension (the last phase).
+
+## Phase 0: foundations (2 sessions)
+
+| # | What | Why first |
+|---|---|---|
+| 0a | **The stats:** `kits.py stats` writes all 88 heroes' stats (ladder x build) into `HeroDefinitions` in one change, as `KIT_PLAN.md` plans. | Every batch's kit lab numbers depend on them. |
+| 0b | **Ultimates by shape** (proposal): the server picks an ultimate's targets from a `shape` field, the price list's own shapes (every enemy in place, the front ones, one enemy with a splash, the screen, the back one, random hits, passes, sweeps, hits on one enemy, hits on the weakest), with which enemy a one-enemy shape picks (the front one, the back one, the most or the least HP), instead of from lists of kind names. The kind only picks the scene. | Then most of a batch's ultimate is numbers, not new server code. Tested by running the 53 ultimates in the game before and after on the same seeds: the same events. |
+| 0c | **The kit lab** (`HERO_KITS.md` step 2, piece 6): a headless run that puts each hero in a standard team against standard waves and reports its damage a round against the ladder. | Every batch reports with it. |
+
+## Phase 1: Tanks (4 batches, 20 heroes)
+
+| Batch | Heroes | Looks | New engine parts |
+|---|---|---|---|
+| T1, Rare | Beasto, Trunk, Mpaku, Invisible Warrior, Reptile, Rino | 2 kept, 4 new | a dodge buff from an ultimate (Beasto) |
+| T2, Epic | Bosspin, Cull Obsi, Gravelman, Insect Man, Shield Hero | 2 kept, 3 new | a giant form whose attacks hit every enemy for 5 s (Gravelman) |
+| T3, Legendary | Giant Buster, Jugg Titan, Rock Hero, Steel Mutant, Stone Giant, Symbiote Vigilante | 4 kept, 2 new | an extra hit on the back enemy (Jugg Titan; Agent Hero uses it later) |
+| T4, Mythic to Divine | Angry Hero, Crisis, Gauntlet Titan | 1 kept, 2 big | losing a share of HP (Gauntlet Titan's Snap) |
+
+## Phase 2: Fighters (7 batches, 30 heroes)
+
+| Batch | Heroes | Looks | New engine parts |
+|---|---|---|---|
+| F1, Rare | Agent Hero, Akoya, Condor, Cross Skeleton, Dare Demon, Stinger | 2 kept, 4 new | hits that land later, on fighting time (Cross Skeleton's charge); energy back on a kill (Condor) |
+| F2, Epic, kept scenes | Cold Soldier, Death Monger, Deathpool, Speedy Silver, Mister Positive | 4 kept, 1 new | none |
+| F3, Epic, new | America Maria, Corve Glavius, Job Master, Proxima Night | 4 new | a returning glaive (Corve Glavius); a burst after the hits (America Maria) |
+| F4, Legendary | Claw Mutant, Spider Hero, Star Hero, Panther Hero, Rowg | 3 kept, 2 new | none |
+| F5, Legendary and Mythic | Dr Squid, Magika, Ring Hero, Thunder Hero | 2 kept, 2 new | a second strike (Dr Squid); Limbo, a hold and then F1's later hit (Magika) |
+| F6, Secret | God Killer, Saber, Symbiote Father | 3 big | none |
+| F7, Divine | Athena, Azure Marvel, Infinity Mad Robot | 3 big | more volleys (Athena); a random stone's effect (Infinity Mad Robot) |
+
+## Phase 3: Range (7 batches, 27 heroes)
+
+| Batch | Heroes | Looks | New engine parts |
+|---|---|---|---|
+| R1, Rare | Arrow Hero, Galaxy Lord, Rocket Vermin, Red Skeleton, Cowseye, Zapper | 3 kept, 3 new | double damage below 30% HP (Cowseye) |
+| R2, Epic and kept Legendaries | Battle Machine, Winged Hero, Laser Eye, Metal Hero, Gamble | 4 kept, 1 new | a random suit on each hit, rolled by the server (Gamble) |
+| R3, Legendary, new | Ebony Mao, Electric, Flame Hero, Green Imp | 4 new | a gas cloud on every enemy in place after one hit (Green Imp) |
+| R4, Mythic, kept scenes | Conqueror, Hellene, Mad Robot, Storm Mutant, Metal Surfer | 4 kept, 1 new | none |
+| R5, Mythic, new | Senti Robot, Skull Rider, Mind Professor | 3 new | a chain from one enemy to the others (Skull Rider); taking over enemies (Mind Professor's Charm, the part that touches the most code: targeting, dashes and specials) |
+| R6, Secret | Professor Magnet, Red Witch | 2 big | a random curse on each enemy (Red Witch, on R2's suits) |
+| R7, Divine | Dr Demice, Onslay | 2 big | more waves (Onslay, on F7's volleys) |
+
+## Phase 4: Supports (3 batches, 11 heroes)
+
+| Batch | Heroes | Looks | New engine parts |
+|---|---|---|---|
+| S1, Rare and Epic | Nicholas Furios, Empathy Alien, Shukri, Wung, Enigma | 3 kept, 2 new | ending the team's debuffs (Wung) |
+| S2, Legendary and Mythic | Deceptive God, Stretchy Hero, Sorcerer Hero, Jean Gravy | 3 kept, 1 new | a revive from an ultimate (Jean Gravy, on the one revive path); each hero's HP 5 s ago (Sorcerer Hero's Time Loop) |
+| S3, Secret | Invisible Hero, Oracle | 2 big | none |
+
+`PassiveDrafts.luau` is empty after S3 and goes.
+
+## Side tracks: gear abilities and pet scenes (7 sessions)
+
+They don't depend on the heroes, so they can go between the classes.
+
+| Batch | What |
+|---|---|
+| G1 | **Gear abilities on the server and the HUD** (`GEAR_PLAN.md` build step 3): each worn Mythic piece's cooldown and its square above the hero's card, tapping it, AUTO, and the ten abilities' rules, tested headless. |
+| G2, G3 | **The ten ability scenes,** five at a time (`GEAR_PLAN.md` build step 4). |
+| P1 to P4 | **The other 20 pet skill scenes** (`PETS.md` step 5): Epic (5), Legendary (6), Mythic (5), Secret and Divine (4). |
+
+## The order (proposal)
+
+1. Phase 0 (0a to 0c).
+2. Tanks (T1 to T4), then G1: the abilities reuse the ultimates' parts, and by then those are in.
+3. Fighters (F1 to F7), then P1 and P2.
+4. Range (R1 to R7), then G2 and G3.
+5. Supports (S1 to S3), then P3 and P4.
+6. **The balance pass** (`HERO_KITS.md` step 7): heroes, gear, pets and passives together, and the
+   story re-check with a Rare team (`KIT_PLAN.md` build step 6).
+7. **Ascension,** when the owner settles it: the ASCENSIONS screen, the ascended ultimates and their
+   looks.
+
+About 30 sessions before the balance pass: 2 foundations, 21 hero batches, 3 gear, 4 pets. After
+each class, the owner plays it before the next class starts (proposal).
+
+## Status
+
+| Batch | Status |
+|---|---|
+| 0a | done 2026-12-12: all 88 heroes' planned stats in `HeroDefinitions` (`kits.py stats`), tested in Studio |
+| 0b | done 2026-12-12: every ultimate's targets come from its `shape` (and a `pick`), what it does from its numbers, and its kind only picks the scene (`HeroDefinitions`, `BattleSim.useUltimate`); all 88 heroes give the same events as before on 1,320 seeded fights, tested in Studio (`HERO_KITS.md`, "Status") |
+| 0c | done 2026-12-12: the kit lab (`KitLab.luau`, how to run it in `HERO_KITS.md` step 2, piece 6), tested in Studio; its first readings (energy and Haste priced too high, for the balance pass; the attack timer a tick slow, fixed the same day) are in `KIT_PLAN.md`, "Build order and testing" |
+| T1 | done 2026-12-12: the six Rare Tanks' kits (Beasto, Trunk, Mpaku, Invisible Warrior, Reptile, Rino) in `HeroDefinitions`, with two new ultimate fields any ultimate can use, `holdTo` (hold only the first enemy hit, or only the others) and `selfBuffs` (a dodge, crit, damage, damage-taken or attack-speed buff on the hero); Beasto's and Trunk's scenes kept, four new scenes from the redrawn sheets; tested in Studio (`HERO_KITS.md`, "Status") |
+| T2 | done 2026-12-12: the five Epic Tanks' kits (Bosspin, Cull Obsi, Gravelman, Insect Man, Shield Hero) in `HeroDefinitions`, with a new ultimate field any ultimate can use, `giant` (for its seconds the hero's attacks also hit every other enemy), and two new passive conditions, `selfHas` and `selfLacks`; Shield Charge and Quantum Quake kept, three new scenes from the sheets (Kingpin's Crush, Chain Hammer, Sand Giant); tested in Studio (`HERO_KITS.md`, "Status") |
+| T3 | done 2026-12-12: the six Legendary Tanks' kits (Giant Buster, Jugg Titan, Rock Hero, Steel Mutant, Stone Giant, Symbiote Vigilante) in `HeroDefinitions`, with a new ultimate field any ultimate can use, `backHit` (an extra hit on the enemy furthest back among those hit); Boulder Crash, Titanium Haymaker, Seismic Slam (on Stone Giant's redrawn pieces) and Tendril Eruption kept, two new scenes from the sheets (Buster Barrier, with a rock wall in front of each hero while the team's shield lasts, and Unstoppable Charge); tested in Studio (`HERO_KITS.md`, "Status") |
+| T4 | not started |
+| G1 | not started |
+| F1 to F7 | not started |
+| P1, P2 | not started |
+| R1 to R7 | not started |
+| G2, G3 | not started |
+| S1 to S3 | not started |
+| P3, P4 | not started |

@@ -92,9 +92,10 @@ local BattleConfig = {
 	-- through wave 30 in about 8 minutes at 1x (boss fights of about 14, 29 and 55 seconds), and
 	-- none of 10 runs lost a fight on the way. Without ultimates the team stops at wave 27.
 	-- (Measured with Rock Hero in slot 2 and fighters dashing in and out of their line; before the
-	-- dashing, 1 run of 10 lost once to the wave 30 boss, and at 3.7 half the runs did.) Balancing
-	-- is left for later (owner, 2026-12-08), so this stays until then, and levels make the team
-	-- stronger on top of it.
+	-- dashing, 1 run of 10 lost once to the wave 30 boss, and at 3.7 half the runs did.) All of it
+	-- before the attack timer fix (2026-12-12), when every attack, heroes' and enemies', came a tick
+	-- late. Balancing is left for later (owner, 2026-12-08), so this stays until then, and levels make
+	-- the team stronger on top of it.
 	TEST_TEAM_POWER = 3.8,
 }
 

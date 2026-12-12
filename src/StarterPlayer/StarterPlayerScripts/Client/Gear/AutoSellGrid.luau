@@ -1,8 +1,8 @@
 --!strict
 -- BAG > GEAR > AUTO SELL (owner, 2026-12-11; first in GEAR, moved to the BAG): a grid of rarity by grade. New gear in a
 -- ticked box is sold the moment it drops in a story stage, for its gems (GearConfig.SELL_GEMS). A
--- rarity's name ticks or unticks its whole row, a grade's letter its whole column. A perfect roll
--- (X) is always kept, and Mythic can't be ticked. Each change goes to the server at once
+-- rarity's name ticks or unticks its whole row, a grade's letter its whole column. Mythic can't be
+-- ticked. Each change goes to the server at once
 -- (`onChange` with every ticked box); the boxes follow the save when it comes back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -117,7 +117,7 @@ function AutoSellGrid.create(parent: Frame, onChange: (keys: { string }) -> ()):
 	about.TextWrapped = true
 	label(
 		"Rules",
-		"PERFECT (X) PIECES ARE ALWAYS KEPT. MYTHIC GEAR CAN'T BE AUTO SOLD. TAP A RARITY OR GRADE TO TICK ITS WHOLE ROW.",
+		"MYTHIC GEAR CAN'T BE AUTO SOLD. TAP A RARITY OR GRADE TO TICK ITS WHOLE ROW.",
 		COLORS.Muted,
 		UDim2.fromScale(0.06, 0.18),
 		UDim2.fromScale(0.88, 0.045),

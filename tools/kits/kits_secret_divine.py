@@ -84,12 +84,13 @@ H("Oracle", "Standard", "Keep",
 H("GauntletTitan", "Standard", "Retune",
   "Gem Cataclysm fits Thanos (Gauntlet Titan) but was 0.78 of a Divine's budget, and he's a Tank now: the snap "
   "reaches the whole screen, and the gauntlet's light guards the team.",
-  U("Snap", "Snaps his fingers: 4x attack to every enemy on the screen, which Despairs 20% for 5 s (deals 20% "
-    "less damage, and its special charges at half speed); every hero takes 25% less damage (Guard) for 5 s.",
-    shape="screen", power=4, enemy=[("Despair", "hit", 5, 0.2)], team=[("Guard", 5, 0.25)]),
+  U("Snap", "Snaps his fingers: half the enemies on the screen (rounded up, the ones with the most HP first) lose "
+    "half their HP; an Elite loses a quarter and a Boss a tenth. Every hero takes 30% less damage (Guard) for 5 s.",
+    team=[("Guard", 5, 0.3)],
+    extra=[(15, "half the enemies lose half their HP (a guess: two enemies of 15x attack)")]),
   "Big (Divine): the redrawn sheet's gauntlet. He raises it and the six gems flare; the screen freezes for a beat, "
-  "and at the snap a gold and purple wave of gem light washes across the whole screen, the enemies flaking as it "
-  "passes.",
+  "and at the snap a gold and purple wave of gem light washes across the screen; half the enemies flake half "
+  "away as it passes.",
   P("Infinity Stones", "At the start of each wave one stone glows, in turn, and its effect lasts the wave: Power "
     "(every hero deals 9% more damage), Space (every hero takes 9% less damage), Reality (every enemy is Blinded "
     "15%), Soul (every hero regenerates 0.5% of its max HP a second), Time (every hero attacks 9% faster), Mind "
@@ -103,18 +104,18 @@ H("Athena", "Standard", "New",
     shape="screen", power=2.5, team=[("Might", 5, 0.2)], extra=[(2 * 2.5 * 3.3, "two more volleys")]),
   "Big (Divine): golden swords from her sheet. A golden sun ringed with swords rises over the battlefield and "
   "empties in three volleys over every enemy, the screen glowing gold.",
-  P("Aegis of Wisdom", "Every hero takes 5% less damage, and each of her attacks also sends a golden sword at a "
-    "random enemy for 30%.", 32.2))
+  P("Aegis of Wisdom", "Every hero takes 2.5% less damage, and when another hero uses its ultimate, a golden sword "
+    "strikes the enemy at the back for 110% of her attack.", 31.5))
 
 H("AzureMarvel", "Brawler", "New",
-  "New hero (stand-in: Finishing Blow). A cosmic powerhouse: one huge antimatter burst, photon orbs, and nothing "
-  "holds them.",
+  "New hero (stand-in: Finishing Blow). A cosmic powerhouse: one huge antimatter burst, photon orbs, and what "
+  "they leave standing, they wipe out.",
   U("Antimatter Burst", "An antimatter burst through every enemy in place: 7x attack, Armor break 20% for 5 s.",
     shape="all", power=7, enemy=[("ArmorBreak", "hit", 5, 0.2)]),
   "Big (Divine): a blue antimatter burst from the sheet's pose. An antimatter star swells over the battlefield "
   "until it fills the sky, then collapses and bursts through every enemy in a blue-white flash.",
-  P("Photon Orbs", "Every 2 s a photon orb flies at a random enemy for 80% of attack. Can't be Stunned, Frozen, "
-    "Slowed or Time stopped. +8% max HP.", 32.6))
+  P("Photon Orbs", "Every 2 s a photon orb flies at a random enemy for 80% of attack. Annihilate: an enemy he or "
+    "his orbs hit below 12% of its HP is wiped out (not a Boss).", 34.6))
 
 H("InfinityMadRobot", "Standard", "New",
   "New hero (stand-in: Finishing Blow). Ultron with the stones (Infinity Mad Robot): every stone's power at once.",
@@ -124,15 +125,16 @@ H("InfinityMadRobot", "Standard", "New",
     extra=[(6, "spear thrust"), (3, "a random stone's effect")]),
   "Big (Divine): his sheet's gem wheel and spear. The gem wheel grows behind him until it fills the sky, six "
   "beams in the gems' colors fire from it across the screen, then the spear thrust cuts the line in a flash.",
-  P("Gem Wheel", "Every 5th attack the gem wheel fires: 100% of his attack to every enemy in place. He regenerates "
-    "1% of his max HP a second.", 32.4))
+  P("Gem Wheel", "His attacks turn the gem wheel, one gem each, in turn: Power (50% more damage), Space (40% of his "
+    "attack to every other enemy in place), Reality (Blind 15% for 2 s), Soul (he heals 3% of his max HP), Time "
+    "(Slow 15% for 2 s), Mind (5 energy).", 33.4))
 
 H("SymbioteFather", "Brawler", "New",
   "New hero (stand-in: Finishing Blow). Knull (Symbiote Father): the god of the symbiotes, and every fall feeds "
   "the hive.",
-  U("King in Black", "Darkness swallows every enemy on the screen: 5x attack, Despair 30% for 5 s, and they Bleed "
-    "(8% of attack a second, 4 s).",
-    shape="screen", power=5, enemy=[("Despair", "hit", 5, 0.3), ("Bleed", "hit", None, None)]),
+  U("King in Black", "Darkness swallows every enemy on the screen: 5x attack, they're Blinded 35% for 5 s, and "
+    "they Bleed (8% of attack a second, 4 s).",
+    shape="screen", power=5, enemy=[("Blind", "hit", 5, 0.35), ("Bleed", "hit", None, None)]),
   "Big (Divine): his sheet's black symbiote tendrils. Darkness creeps in from the edges and swallows the whole "
   "screen; giant tendrils rise out of it over every enemy, only their outlines and his eyes showing, before it "
   "lifts.",
@@ -157,4 +159,5 @@ H("Onslay", "Sniper", "New",
     shape="screen", power=2.2, enemy=[("Despair", "hit", 5, 0.2)], extra=[(2 * 2.2 * 3.3, "two more waves")]),
   "Big (Divine): his sheet's psionic waves. The sky turns red and violet and the screen ripples; three psionic "
   "waves, each as tall as the screen, sweep across the whole battlefield.",
-  P("Psionic Dread", "Every enemy deals 7% less damage, and his ultimate deals 8% more.", 32.5))
+  P("Psionic Dread", "While he stands, an enemy in Despair can't charge its special at all (Despair alone halves "
+    "it), and his ultimate deals 8% more.", 28.3))

@@ -43,12 +43,8 @@ function Armory.log(data: SaveData, kind: string, pieces: { GearSave }, gems: nu
 	end
 end
 
--- A new piece's quality: perfect (1, grade X) one time in 1 / GearConfig.PERFECT_CHANCE, otherwise
--- anything from 0 to 1, each equally likely.
+-- A new piece's quality: anything from 0 to 1, each equally likely.
 function Armory.rollQuality(rng: Random): number
-	if rng:NextNumber() < GearConfig.PERFECT_CHANCE then
-		return 1
-	end
 	return rng:NextNumber()
 end
 

@@ -273,6 +273,20 @@ export type FighterView = {
 	-- Until when (os.clock()) its picture shakes from a hit, and whether it's still off center.
 	shakeUntil: number,
 	shaken: boolean,
+	-- A hero's giant form from its ultimate (Ultimate.giant; FighterView.setGiant), while it lasts.
+	giant: Giant?,
+}
+
+-- A giant form on screen. With its sheet's `giant` piece (Gravelman's sand giant) that picture
+-- stands in for the sprite, and its `slam` piece is the attack pose; without one, the sprite
+-- just shows bigger (`grow`).
+type Giant = {
+	label: ImageLabel?,
+	idle: EffectArt?,
+	slam: EffectArt?,
+	grow: UIScale?,
+	-- The HP bar's place before it rose over the giant's head.
+	barHome: UDim2,
 }
 
 local FighterView = {}
@@ -1026,6 +1040,7 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 		dashedAt = 0,
 		shakeUntil = 0,
 		shaken = false,
+		giant = nil,
 	}
 	for _, effect in info.statuses or {} do
 		FighterView.setStatus(view, effect, true)
@@ -1220,6 +1235,21 @@ function FighterView.animate(view: FighterView, now: number)
 			sweep.Position = UDim2.fromScale(-0.25 + phase * 1.15, 0.5)
 		end
 	end
+	local giant = view.giant
+	local giantLabel = if giant then giant.label else nil
+	if giant and giantLabel then
+		-- The giant's own pictures: the slam as it attacks, else the giant standing.
+		local slam = giant.slam
+		local shown = if slam and now < view.attackUntil then slam else giant.idle
+		if shown and giantLabel.Image ~= shown.image then
+			giantLabel.Image = shown.image
+			giantLabel.Size = UDim2.fromScale(
+				shown.size.X.Scale / view.root.Size.X.Scale,
+				shown.size.Y.Scale / view.root.Size.Y.Scale
+			)
+		end
+		return
+	end
 	local art = view.art
 	if art == nil or not view.alive or view.stunned or FighterView.isHeld(view) then
 		return
@@ -1272,6 +1302,119 @@ function FighterView.poseImage(
 		rectSize = cell,
 		size = UDim2.fromScale(size.X, size.Y),
 	}
+end
+
+-- How much bigger a giant shows without giant pieces of its own, and how long growing and shrinking
+-- take (real seconds).
+local GIANT_SCALE = 1.6
+local GIANT_GROW_TIME = 0.35
+local GIANT_SHRINK_TIME = 0.45
+
+-- A hero's giant form from its ultimate (Ultimate.giant) starts or ends. With its sheet's `giant`
+-- piece that picture stands where the hero does (its `slam` piece as it attacks) and the hero's
+-- sprite hides; without one, the sprite grows. The HP bar rises over the giant's head. Off, its
+-- `sink` piece crumbles into its `pile` where it stood (sand pouring back down), and the hero is
+-- himself again.
+function FighterView.setGiant(view: FighterView, on: boolean)
+	local giant = view.giant
+	local overhead = view.overhead
+	if on then
+		if giant or view.art == nil then
+			return
+		end
+		local pieces = FighterView.ultimatePieces(view)
+		local idle = pieces.giant
+		local tall = GIANT_SCALE
+		local state: Giant = {
+			label = nil,
+			idle = idle,
+			slam = pieces.slam,
+			grow = nil,
+			barHome = overhead.Position,
+		}
+		if idle then
+			local label = Instance.new("ImageLabel")
+			label.Name = "Giant"
+			label.BackgroundTransparency = 1
+			label.Image = idle.image
+			label.ResampleMode = BattleLayout.resampleMode()
+			label.AnchorPoint = Vector2.new(0.5, 1)
+			label.Position = UDim2.fromScale(0.5, 1)
+			label.Size =
+				UDim2.fromScale(idle.size.X.Scale / view.root.Size.X.Scale, idle.size.Y.Scale / view.root.Size.Y.Scale)
+			label.ZIndex = 2
+			label.Parent = view.body
+			local scale = Instance.new("UIScale")
+			scale.Scale = 0.6
+			scale.Parent = label
+			TweenService:Create(scale, TweenInfo.new(GIANT_GROW_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			state.label = label
+			tall = idle.size.Y.Scale / view.root.Size.Y.Scale
+			local sprite = view.sprite
+			if sprite then
+				sprite.Visible = false
+			end
+		else
+			local sprite = view.sprite
+			if sprite then
+				local scale = Instance.new("UIScale")
+				scale.Scale = 1
+				scale.Parent = sprite
+				TweenService
+					:Create(scale, TweenInfo.new(GIANT_GROW_TIME, Enum.EasingStyle.Back), { Scale = GIANT_SCALE })
+					:Play()
+				state.grow = scale
+			end
+		end
+		view.giant = state
+		TweenService:Create(overhead, TweenInfo.new(GIANT_GROW_TIME), {
+			Position = state.barHome - UDim2.fromScale(0, tall - 1),
+		}):Play()
+		return
+	end
+	if giant == nil then
+		return
+	end
+	view.giant = nil
+	TweenService:Create(overhead, TweenInfo.new(GIANT_SHRINK_TIME), { Position = giant.barHome }):Play()
+	local grow = giant.grow
+	if grow then
+		TweenService:Create(grow, TweenInfo.new(GIANT_SHRINK_TIME, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		task.delay(GIANT_SHRINK_TIME, grow.Destroy, grow)
+	end
+	local label = giant.label
+	if label then
+		local pieces = FighterView.ultimatePieces(view)
+		local sink, pile = pieces.sink, pieces.pile
+		local function show(piece: EffectArt)
+			label.Image = piece.image
+			label.Size = UDim2.fromScale(
+				piece.size.X.Scale / view.root.Size.X.Scale,
+				piece.size.Y.Scale / view.root.Size.Y.Scale
+			)
+		end
+		-- It crumbles where he stood: out of the body, so a falling or lunging hero leaves it behind.
+		label.Parent = view.root
+		if sink then
+			show(sink)
+		end
+		task.delay(GIANT_SHRINK_TIME * 0.5, function()
+			if pile and label.Parent then
+				show(pile)
+			end
+			TweenService:Create(label, TweenInfo.new(GIANT_SHRINK_TIME), { ImageTransparency = 1 }):Play()
+		end)
+		task.delay(GIANT_SHRINK_TIME * 1.6, label.Destroy, label)
+		local sprite = view.sprite
+		if sprite then
+			sprite.Visible = true
+		end
+	end
+end
+
+-- Whether the hero is in a giant form now.
+function FighterView.isGiant(view: FighterView): boolean
+	return view.giant ~= nil
 end
 
 -- Hides the fighter's body (its HP bar stays), for an ultimate that flies a copy of it to the
@@ -1452,12 +1595,14 @@ end
 
 -- Shield Charge: the fighter (its body and overhead gauge/statuses) is thrown back, away from the
 -- hit, stays there a moment and slides back to its place. Only the picture moves: the battle keeps
--- the fighter in its place, stunned meanwhile. `direction` is 1 to throw it right, -1 left.
-function FighterView.knockBack(view: FighterView, direction: number)
+-- the fighter in its place, stunned meanwhile. `direction` is 1 to throw it right, -1 left;
+-- `distance` is how far, in its widths (KNOCKBACK_DISTANCE if left out; Kingpin's Crush throws
+-- the front enemy farther).
+function FighterView.knockBack(view: FighterView, direction: number, distance: number?)
 	if not view.alive then
 		return
 	end
-	local away = KNOCKBACK_DISTANCE * direction
+	local away = (distance or KNOCKBACK_DISTANCE) * direction
 	local overhead = view.overhead
 	local barHome = UDim2.fromScale(overhead.Position.X.Scale, overhead.Position.Y.Scale)
 	local out = TweenInfo.new(KNOCKBACK_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -1610,6 +1755,11 @@ local BRACE_FLEX = 2
 -- A blocked hit presses it this far back toward the fighter, and the glint at the contact is this tall.
 local BRACE_PRESS = 0.12
 local BRACE_GLINT = 0.24
+-- Giant Buster's rock wall (T3): a solid slab of rock standing on the ground in front of the
+-- fighter, this tall (the fighter's heights), as wide as the art's own shape makes it. It rises out of
+-- the ground and sinks back when it ends; a blocked hit jolts it back this far.
+local WALL_HEIGHT = 0.62
+local WALL_JOLT = 0.05
 
 -- Pulse Overdrive's tile (`tile`) and meter (`meter`) on the fighter while `on`.
 local function setOverdrive(view: FighterView, on: boolean, tile: EffectArt?, meter: EffectArt?)
@@ -1739,9 +1889,50 @@ local function setBrace(view: FighterView, on: boolean, rim: EffectArt?)
 	end
 end
 
+-- Giant Buster's rock wall (`rock`, the hero's art) in front of the fighter while `on`: it rises out
+-- of the ground, and sinks back into it when it ends.
+local function setWall(view: FighterView, on: boolean, rock: EffectArt?)
+	local shield = view.shield
+	if on and shield == nil and view.alive and rock then
+		local label = Instance.new("ImageLabel")
+		label.Name = "Shield"
+		label.BackgroundTransparency = 1
+		label.Image = rock.image
+		label.ResampleMode = BattleLayout.resampleMode()
+		label.AnchorPoint = Vector2.new(0.5, 1)
+		label.Position = UDim2.fromScale(0.5 + across(view, BRACE_FORWARD), 1)
+		local scale = view.height * WALL_HEIGHT / rock.size.Y.Scale
+		local full = UDim2.fromScale(rock.size.X.Scale * scale / view.root.Size.X.Scale, WALL_HEIGHT)
+		label.Size = UDim2.fromScale(full.X.Scale, 0.02)
+		label.ZIndex = 3
+		label:SetAttribute("Wall", true)
+		label:SetAttribute("WallX", label.Position.X.Scale)
+		label.Parent = view.root
+		view.shield = label
+		TweenService:Create(label, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = full }):Play()
+	elseif not on and shield then
+		view.shield = nil
+		TweenService:Create(shield, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = UDim2.fromScale(shield.Size.X.Scale, 0),
+			ImageTransparency = 0.5,
+		}):Play()
+		task.delay(0.25, shield.Destroy, shield)
+	end
+end
+
 -- The brace takes a hit: it presses back toward the fighter, flashes (`glint`, the hero's art) at
--- the contact and springs back.
+-- the contact and springs back. A rock wall just jolts back and settles.
 function FighterView.pressBrace(view: FighterView, glint: EffectArt?)
+	local wall = view.shield
+	if wall and wall:GetAttribute("Wall") then
+		local x = wall:GetAttribute("WallX")
+		if typeof(x) == "number" then
+			wall.Position = UDim2.fromScale(x - across(view, WALL_JOLT), 1)
+			TweenService:Create(wall, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.fromScale(x, 1) })
+				:Play()
+		end
+		return
+	end
 	local brace = view.shield
 	if brace == nil or not brace:GetAttribute("Brace") or not brace:IsA("ImageLabel") then
 		return
@@ -1781,10 +1972,20 @@ end
 -- Shield Wall: a see-through bubble around the fighter while it lasts. With `dome` (Reactor
 -- Barrier's art) the fighter stands under that dome instead, `transparency` see-through
 -- (DOME_TRANSPARENCY if left out; a pale dome needs more, or it hides the fighter). With `brace`,
--- `dome` is Elastic Wall's crescent, drawn as a brace in front of the fighter (setBrace).
-function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?, transparency: number?, brace: boolean?)
+-- `dome` is Elastic Wall's crescent, drawn as a brace in front of the fighter (setBrace). With
+-- `wall`, `dome` is Giant Buster's rock, a wall standing in front of the fighter (setWall).
+function FighterView.setShield(
+	view: FighterView,
+	on: boolean,
+	dome: EffectArt?,
+	transparency: number?,
+	brace: boolean?,
+	wall: boolean?
+)
 	local shield = view.shield
-	if brace or (not on and shield and shield:GetAttribute("Brace")) then
+	if wall or (not on and shield and shield:GetAttribute("Wall")) then
+		setWall(view, on, dome)
+	elseif brace or (not on and shield and shield:GetAttribute("Brace")) then
 		setBrace(view, on, dome)
 	elseif on and shield == nil and view.alive and dome then
 		local cover = Instance.new("ImageLabel")
@@ -2652,6 +2853,7 @@ function FighterView.die(view: FighterView)
 	FighterView.popBubble(view, nil)
 	FighterView.setReceiver(view, false)
 	FighterView.setStunned(view, false)
+	FighterView.setGiant(view, false)
 	clearStatuses(view)
 	restoreColor(view)
 

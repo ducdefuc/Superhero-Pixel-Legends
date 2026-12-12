@@ -1,13 +1,15 @@
 --!strict
--- Runs the heroes' passives (HeroDefinitions' passive; what a passive is made of is in
--- Features/Heroes/Passives) inside a battle. BattleSim calls it at the moments that matter: a hero
+-- Runs the heroes' passives (HeroDefinitions' passive, and the passives of the gear pieces each wears,
+-- GearDefinitions; what a passive is made of is in Features/Heroes/Passives) inside a battle. BattleSim calls it at the moments that matter: a hero
 -- joining a battle (setup), a wave starting, an attack (before and after it lands), a hit landing
 -- on a hero, a dodge, a hero hurt, a hero about to fall, anyone falling, an ultimate, and each
 -- tick. It asks it for what passives change: damage, attack speed, energy, dodge, targets, which
 -- effects a hero shrugs off.
 --
--- Each hero keeps its passive's state on its fighter (`passive`): its counters (attacks, hits
--- taken), the blocks that fired this wave or battle, timers, stacks, buffs and charges. It gives
+-- Each hero keeps its passives' state on its fighter (`passive`): its own blocks and its pieces' (at
+-- their grades) in one list, each block with its own state, and the hero's counters (attacks, hits
+-- taken: "every 4th attack" counts the hero's attacks, whichever passive the block is from), timers,
+-- stacks, buffs and charges. It gives
 -- effects through the battle's own status effects (BattleSim binds its functions: bind). A passive
 -- that fires says so on the screen (a Passive event) when its trigger is a rare one (loud).
 --
@@ -17,6 +19,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
@@ -55,6 +59,8 @@ type BlockState = {
 	fired: boolean,
 	-- Seconds until it may fire again (a cooldown).
 	cooldown: number,
+	-- Fall: the revives it has given this battle.
+	used: number,
 	-- Timer blocks: seconds until the next firing.
 	timer: number,
 	-- AllyBelow: for each hero (by id), when it may fire for it again (battle seconds), or true once
@@ -68,6 +74,9 @@ type Empower = { attacks: number, value: number }
 type State = {
 	blocks: { Block },
 	per: { BlockState },
+	-- For a gear piece's block, the piece's passive's name (the screen says it when it fires); nil for
+	-- the hero's own.
+	names: { [number]: string },
 	-- Normal attacks: in the battle, and in this wave.
 	attacks: number,
 	waveAttacks: number,
@@ -102,6 +111,14 @@ type State = {
 	ultimateCrits: boolean,
 	pick: ("LeastHp" | "MostHp")?,
 	untargetable: boolean,
+	-- Execute: the HP share below which an enemy it hits falls (0 for none), and the name the screen
+	-- says when it does.
+	execute: number,
+	executeName: string?,
+	-- DespairStops: while it stands, Despair stops enemy specials.
+	despairStops: boolean,
+	-- Whether the block running now is a gear piece's (its strikes don't execute).
+	gearFiring: boolean,
 }
 
 -- What a block or effect is about when it fires.
@@ -192,6 +209,25 @@ local function holds(battle: Battle, owner: Fighter, state: State, when: Conditi
 	end
 	if when.selfBelow and hpShare(owner) >= when.selfBelow then
 		return false
+	end
+	if when.selfHas then
+		local found = false
+		for _, effect in when.selfHas do
+			if owner.statuses[effect] then
+				found = true
+				break
+			end
+		end
+		if not found then
+			return false
+		end
+	end
+	if when.selfLacks then
+		for _, effect in when.selfLacks do
+			if owner.statuses[effect] then
+				return false
+			end
+		end
 	end
 	if when.attackerRanged and not (context.attacker and context.attacker.ranged) then
 		return false
@@ -303,8 +339,21 @@ local function strikeTargets(battle: Battle, to: Passives.Who, context: Context)
 			return if to == "LeastHp" then a.hp < b.hp else a.hp > b.hp
 		end)
 		return if chosen then { chosen } else {}
+	elseif to == "Front" then
+		return if #enemies > 0 then { enemies[1] } else {}
 	elseif to == "Back" then
 		return if #enemies > 0 then { enemies[#enemies] } else {}
+	elseif to == "AllBehind" then
+		if target == nil then
+			return {}
+		end
+		local list = {}
+		for _, enemy in enemies do
+			if enemy ~= target and enemy.homeX > target.homeX then
+				table.insert(list, enemy)
+			end
+		end
+		return list
 	elseif to == "Attacker" then
 		local attacker = context.attacker
 		return if attacker and attacker.alive then { attacker } else {}
@@ -351,7 +400,8 @@ local function receivers(battle: Battle, owner: Fighter, to: Passives.Who, conte
 		end
 		return list
 	end
-	return {}
+	-- The Strike's enemies (the one with the most HP, every enemy in place...).
+	return strikeTargets(battle, to, context)
 end
 
 local function heal(fighter: Fighter, amount: number, events: Events)
@@ -392,20 +442,33 @@ end
 -- Carries out effects (the ones that act now: Mods and the always-on kinds are read by the queries
 -- below instead).
 local function run(battle: Battle, owner: Fighter, state: State, effects: { Effect }, context: Context, events: Events)
+	-- The enemies the last Strike hit ("Struck": Hellene's wound goes on the enemy her blade hit,
+	-- even if the blade changed which enemy has the least HP).
+	local struck: { Fighter } = {}
 	for _, effect in effects do
 		if not holds(battle, owner, state, effect.when, context) then
 			continue
 		end
 		local kind = effect.kind
 		if kind == "Strike" then
+			struck = {}
 			for _, enemy in strikeTargets(battle, effect.to or "Target", context) do
 				if owner.alive then
 					api.strike(battle, owner, enemy, effect.power or 0, events)
+					table.insert(struck, enemy)
 				end
 			end
 		elseif kind == "Status" then
 			local status = effect.effect :: StatusEffect
-			for _, fighter in receivers(battle, owner, effect.to or "Target", context) do
+			local list = if effect.to == "Struck" then {} else receivers(battle, owner, effect.to or "Target", context)
+			if effect.to == "Struck" then
+				for _, enemy in struck do
+					if enemy.alive then
+						table.insert(list, enemy)
+					end
+				end
+			end
+			for _, fighter in list do
 				api.applyStatus(
 					fighter,
 					status,
@@ -422,7 +485,12 @@ local function run(battle: Battle, owner: Fighter, state: State, effects: { Effe
 				api.gainEnergy(fighter, effect.amount or 0, events)
 			end
 		elseif kind == "Stack" then
-			state.stacks[effect] = math.min(effect.max or math.huge, (state.stacks[effect] or 0) + (effect.value or 0))
+			local value = effect.value or 0
+			local total = (state.stacks[effect] or 0) + value
+			-- A negative stack (less damage taken) runs down to its max.
+			state.stacks[effect] = if value < 0
+				then math.max(effect.max or -math.huge, total)
+				else math.min(effect.max or math.huge, total)
 		elseif kind == "Buff" then
 			table.insert(
 				state.buffs,
@@ -434,7 +502,8 @@ local function run(battle: Battle, owner: Fighter, state: State, effects: { Effe
 			table.insert(state.charges, effect.effects or {})
 		elseif kind == "Curse" then
 			local pool = effect.pool or {}
-			local target = context.target
+			-- A Dodge's context has no target: its curse goes on the attacker.
+			local target = if effect.to == "Attacker" then context.attacker else context.target
 			if #pool > 0 and target and target.alive then
 				local option = pool[battle.rng:NextInteger(1, #pool)]
 				api.applyStatus(
@@ -461,12 +530,22 @@ local function run(battle: Battle, owner: Fighter, state: State, effects: { Effe
 	end
 end
 
+-- The name the screen says for a block: a gear piece's passive's, or nil for the hero's own.
+local function blockName(state: State, block: Block): string?
+	local index = table.find(state.blocks, block)
+	return if index then state.names[index] else nil
+end
+
 -- A block fires: its effects, and its name on the screen if it's loud.
 local function fire(battle: Battle, owner: Fighter, state: State, block: Block, context: Context, events: Events)
+	local name = blockName(state, block)
 	if isLoud(block) then
-		announce(owner, events)
+		announce(owner, events, block.label or name)
 	end
+	local before = state.gearFiring
+	state.gearFiring = name ~= nil
 	run(battle, owner, state, block.effects, context, events)
+	state.gearFiring = before
 end
 
 -- The value of a Mod (scaling with seconds unhit or HP missing, up to its max).
@@ -588,17 +667,16 @@ local function auraChange(battle: Battle, stat: Passives.Stat, subject: Fighter,
 	return total
 end
 
--- Sets up the hero's passive as it joins a battle, with its stats from "Always" blocks.
-function PassiveRunner.setup(hero: Fighter)
-	local definition = HeroDefinitions[hero.defId]
-	local passive = if definition then definition.passive else nil
-	if passive == nil then
-		hero.passive = nil
-		return
-	end
+-- A gear piece the hero wears, for its passive: which piece, and its quality (its grade).
+export type Piece = { gearId: string, quality: number }
+
+-- A hero's passive state with these blocks (and for each block from a gear piece, its passive's
+-- name), with every counter at its start.
+local function newState(blocks: { Block }, names: { [number]: string }): State
 	local state: State = {
-		blocks = passive.blocks,
+		blocks = blocks,
 		per = {},
+		names = names,
 		attacks = 0,
 		waveAttacks = 0,
 		hits = 0,
@@ -622,9 +700,43 @@ function PassiveRunner.setup(hero: Fighter)
 		ultimateCrits = false,
 		pick = nil,
 		untargetable = false,
+		execute = 0,
+		executeName = nil,
+		despairStops = false,
+		gearFiring = false,
 	}
-	for index, block in passive.blocks do
-		state.per[index] = { fired = false, cooldown = 0, timer = block.seconds or 0, allies = {} }
+	for index, block in blocks do
+		state.per[index] = { fired = false, cooldown = 0, used = 0, timer = block.seconds or 0, allies = {} }
+	end
+	return state
+end
+
+-- Sets up the hero's passives as it joins a battle: its own, then each worn piece's at the piece's
+-- grade, with the stats their "Always" blocks give.
+function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?)
+	local definition = HeroDefinitions[hero.defId]
+	local blocks: { Block } = {}
+	local names: { [number]: string } = {}
+	local own = if definition then definition.passive else nil
+	if own then
+		table.move(own.blocks, 1, #own.blocks, 1, blocks)
+	end
+	for _, piece in pieces or {} do
+		local gear = GearDefinitions[piece.gearId]
+		local passive = if gear then gear.passive else nil
+		if passive then
+			for _, block in Passives.scaled(passive, GearStats.strength(piece.quality)).blocks do
+				table.insert(blocks, block)
+				names[#blocks] = passive.name
+			end
+		end
+	end
+	if #blocks == 0 then
+		hero.passive = nil
+		return
+	end
+	local state = newState(blocks, names)
+	for index, block in blocks do
 		if block.on ~= "Always" or block.when ~= nil then
 			continue
 		end
@@ -672,6 +784,11 @@ function PassiveRunner.setup(hero: Fighter)
 				state.pick = effect.pick
 			elseif kind == "Untargetable" then
 				state.untargetable = true
+			elseif kind == "Execute" and names[index] == nil and (effect.share or 0) > state.execute then
+				state.execute = effect.share or 0
+				state.executeName = block.label
+			elseif kind == "DespairStops" then
+				state.despairStops = true
 			end
 		end
 	end
@@ -852,8 +969,14 @@ function PassiveRunner.afterAttack(
 		end
 	end
 	if crit then
-		for _, block in state.blocks do
-			if block.on == "Crit" and holds(battle, attacker, state, block.when, context) then
+		for index, block in state.blocks do
+			local per = state.per[index]
+			if
+				block.on == "Crit"
+				and not (block.once and per.fired)
+				and holds(battle, attacker, state, block.when, context)
+			then
+				per.fired = true
 				fire(battle, attacker, state, block, context, events)
 			end
 		end
@@ -898,12 +1021,23 @@ function PassiveRunner.speedScale(battle: Battle, fighter: Fighter): number
 	return math.max(0.1, 1 + ownOf(battle, fighter, "attackSpeed", {}) + auraChange(battle, "attackSpeed", fighter, {}))
 end
 
--- What the energy the hero charges (attacks and hits) is multiplied by, from auras.
+-- What the energy the hero charges (attacks and hits) is multiplied by, from its own Stacks and
+-- Buffs and the auras.
 function PassiveRunner.energyScale(battle: Battle, fighter: Fighter): number
 	if fighter.side ~= "Hero" then
 		return 1
 	end
-	return 1 + auraChange(battle, "energy", fighter, {})
+	return 1 + ownOf(battle, fighter, "energy", {}) + auraChange(battle, "energy", fighter, {})
+end
+
+-- The crit chance the hero's passives add to its attack on `target` right now (Mods while a condition
+-- holds, Buffs).
+function PassiveRunner.critChance(battle: Battle, fighter: Fighter, target: Fighter): number
+	local state = stateOf(fighter)
+	if state == nil then
+		return 0
+	end
+	return ownChange(battle, fighter, state, "critChance", { target = target })
 end
 
 -- The hero's dodge chance from passives right now (Mods while a condition holds, Buffs).
@@ -1051,7 +1185,7 @@ function PassiveRunner.wouldFall(battle: Battle, fighter: Fighter, events: Event
 				continue
 			end
 			per.fired = true
-			announce(hero, events)
+			announce(hero, events, state.names[index])
 			for _, effect in block.effects do
 				if effect.kind == "Restore" then
 					return math.max(1, math.round(fighter.maxHp * (effect.share or 0)))
@@ -1102,7 +1236,7 @@ function PassiveRunner.fell(
 	end
 	for index, block in state.blocks do
 		local per = state.per[index]
-		if block.on ~= "Fall" or per.fired then
+		if block.on ~= "Fall" or per.used >= (block.uses or 1) then
 			continue
 		end
 		for _, effect in block.effects do
@@ -1136,8 +1270,28 @@ function PassiveRunner.ultimate(battle: Battle, caster: Fighter, events: Events)
 	end
 end
 
--- Brings a fallen hero back in its place with `share` of its max HP and no energy.
+-- Gives the hero a stat buff for `seconds` of fighting time, the same as a passive's Buff (an
+-- ultimate's selfBuffs: Beasto's dodge). A hero without a passive gets an empty one to hold it.
+function PassiveRunner.buff(hero: Fighter, stat: Passives.Stat, value: number, seconds: number)
+	if hero.side ~= "Hero" then
+		return
+	end
+	local state = stateOf(hero)
+	if state == nil then
+		state = newState({}, {})
+		hero.passive = state
+	end
+	table.insert((state :: State).buffs, { stat = stat, value = value, timer = seconds })
+end
+
+-- Brings a fallen hero back in its place with `share` of its max HP and no energy: the one place a
+-- hero gets back up (its passive's Revive, Phoenix's skill). A revive its passive had under way is
+-- dropped (it isn't used up).
 local function revive(hero: Fighter, share: number, events: Events)
+	local state = stateOf(hero)
+	if state then
+		state.revive = nil
+	end
 	hero.alive = true
 	hero.hp = math.max(1, math.min(math.round(hero.maxHp * share), hero.maxHp))
 	hero.x = hero.homeX
@@ -1166,8 +1320,8 @@ function PassiveRunner.tick(battle: Battle, dt: number, events: Events)
 			if pending.timer <= 0 then
 				state.revive = nil
 				if not hero.alive then
-					state.per[pending.block].fired = true
-					announce(hero, events)
+					state.per[pending.block].used += 1
+					announce(hero, events, state.names[pending.block])
 					revive(hero, pending.share, events)
 				end
 			end
@@ -1277,6 +1431,50 @@ function PassiveRunner.hidden(battle: Battle, hero: Fighter): boolean
 	end
 	for _, other in battle.fighters do
 		if other ~= hero and other.side == "Hero" and other.alive then
+			return true
+		end
+	end
+	return false
+end
+
+-- Brings a fallen hero back (Phoenix's skill): see revive.
+function PassiveRunner.reviveHero(hero: Fighter, share: number, events: Events)
+	revive(hero, share, events)
+end
+
+-- The share of the damage an enemy deals the hero that goes back at it from the heroes' reflect auras
+-- (Stretchy Hero's Rubber Body).
+function PassiveRunner.reflect(battle: Battle, hero: Fighter): number
+	if hero.side ~= "Hero" then
+		return 0
+	end
+	return math.max(0, auraChange(battle, "reflect", hero, {}))
+end
+
+-- The hero's hit left `target` low enough for its Execute (Azure Marvel's Annihilate): says so on the
+-- screen and returns true; BattleSim fells it. Not a boss, nor a gear piece's strike.
+function PassiveRunner.executes(attacker: Fighter, target: Fighter, events: Events): boolean
+	local state = stateOf(attacker)
+	if
+		state == nil
+		or state.execute <= 0
+		or state.gearFiring
+		or target.side ~= "Enemy"
+		or not target.alive
+		or api.isBoss(target)
+		or hpShare(target) >= state.execute
+	then
+		return false
+	end
+	announce(attacker, events, state.executeName)
+	return true
+end
+
+-- Whether a standing hero's passive stops enemy specials in Despair (Onslay's Psionic Dread).
+function PassiveRunner.despairStops(battle: Battle): boolean
+	for _, hero in api.livingHeroes(battle) do
+		local state = stateOf(hero)
+		if state and state.despairStops then
 			return true
 		end
 	end

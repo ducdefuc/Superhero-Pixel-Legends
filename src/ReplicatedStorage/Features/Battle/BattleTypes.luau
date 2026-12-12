@@ -43,8 +43,16 @@ export type FighterInfo = {
 	statuses: { StatusEffects.Effect }?,
 }
 
+-- A gear piece a hero wears into battle, for its passive: which piece (GearDefinitions) and its
+-- quality (its grade).
+export type WornPiece = {
+	gearId: string,
+	quality: number,
+}
+
 -- One hero in the team a battle is fought with, front slot first, with what its gear adds up to
--- and emblem (EmblemStats.heroBonus; none if left out).
+-- and emblem (EmblemStats.heroBonus; none if left out), and the pieces it wears, weapon first (for
+-- their passives; none if left out).
 export type TeamMember = {
 	id: string,
 	-- Its place in the line (BattleConfig.HERO_HOME_X, TeamSlots): 1 is the front.
@@ -52,6 +60,7 @@ export type TeamMember = {
 	level: number,
 	grade: number,
 	gear: GearTypes.Bonus?,
+	pieces: { WornPiece }?,
 }
 
 -- The equipped pet a battle is fought with: which pet (PetDefinitions) and its quality (0 to 1).
@@ -175,6 +184,9 @@ export type BattleEvent =
 	| { kind: "Status", id: number, effect: StatusEffects.Effect, active: boolean }
 	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean? }
 	| { kind: "Stun", id: number, active: boolean }
+	-- A hero's giant form from its ultimate (Ultimate.giant) began or ended: the screen shows him
+	-- bigger while it lasts.
+	| { kind: "Giant", id: number, active: boolean }
 	-- A boss resisted a hold (Freeze, Stun, Time stop), or a hero's passive shrugged off an effect:
 	-- the screen shows RESIST.
 	| { kind: "Resist", id: number }

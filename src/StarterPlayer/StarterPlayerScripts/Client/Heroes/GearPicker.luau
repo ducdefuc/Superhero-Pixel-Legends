@@ -49,10 +49,10 @@ local SELL_CONFIRM_TIME = 3
 local POP_TIME = 1.1
 -- A piece of this rarity or rarer gets an ability (later).
 local ABILITY_RANK = MenuKit.RARITY_RANK.Mythic
--- How many stat lines the details have room for (every piece has two so far).
-local STAT_LINES = 3
+-- How many stat lines the details have room for (every piece has two).
+local STAT_LINES = 2
 
-local GRADE_RANK: { [string]: number } = { X = 6, S = 5, A = 4, B = 3, C = 2, D = 1 }
+local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_TITLES: { [string]: string } = { Weapon = "WEAPONS", Armor = "ARMOR", Accessory = "ACCESSORIES" }
 
 local EMERALD: ButtonPalette = {
@@ -116,6 +116,7 @@ type Details = {
 	info: TextLabel,
 	stats: { TextLabel },
 	passive: TextLabel,
+	passiveText: TextLabel,
 	ability: TextLabel,
 	worn: TextLabel,
 	equipButton: ArcadeButton,
@@ -627,21 +628,36 @@ local function buildDetails(parent: Frame): Details
 		)
 	end
 
+	-- The passive at the piece's grade: its name, then what it does (wrapped, up to three lines).
 	local passive = SuperheroTheme.text(
 		"Passive",
-		"PASSIVE: COMING SOON",
-		COLORS.Muted,
-		UDim2.fromScale(0.05, 0.66),
+		"PASSIVE",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.615),
 		UDim2.fromScale(0.9, 0.034),
 		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 8 }
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
 	)
+	local passiveText = SuperheroTheme.text(
+		"PassiveText",
+		"",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.05, 0.65),
+		UDim2.fromScale(0.9, 0.088),
+		filled,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
+	)
+	passiveText.TextWrapped = true
+	passiveText.TextYAlignment = Enum.TextYAlignment.Top
+	local passiveSize = Instance.new("UITextSizeConstraint")
+	passiveSize.MaxTextSize = 16
+	passiveSize.Parent = passiveText
 	local ability = SuperheroTheme.text(
 		"Ability",
 		"ABILITY: COMING SOON",
 		COLORS.PurpleLight,
-		UDim2.fromScale(0.05, 0.70),
-		UDim2.fromScale(0.9, 0.034),
+		UDim2.fromScale(0.05, 0.743),
+		UDim2.fromScale(0.9, 0.032),
 		filled,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 8 }
 	)
@@ -649,8 +665,8 @@ local function buildDetails(parent: Frame): Details
 		"Worn",
 		"",
 		COLORS.CyanLight,
-		UDim2.fromScale(0.05, 0.765),
-		UDim2.fromScale(0.9, 0.04),
+		UDim2.fromScale(0.05, 0.785),
+		UDim2.fromScale(0.9, 0.036),
 		filled,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
 	)
@@ -687,6 +703,7 @@ local function buildDetails(parent: Frame): Details
 		info = info,
 		stats = stats,
 		passive = passive,
+		passiveText = passiveText,
 		ability = ability,
 		worn = worn,
 		equipButton = equipButton,
@@ -723,6 +740,9 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	for index, label in details.stats do
 		label.Text = lines[index] or ""
 	end
+	local passiveName, passiveText = GearStats.describePassive(piece.gearId, piece.quality)
+	details.passive.Text = if passiveName then `PASSIVE: {string.upper(passiveName)}` else "PASSIVE"
+	details.passiveText.Text = string.upper(passiveText or "")
 	details.ability.Visible = (MenuKit.RARITY_RANK[definition.rarity] or 0) >= ABILITY_RANK
 
 	local wornHere = piece.hero == heroId

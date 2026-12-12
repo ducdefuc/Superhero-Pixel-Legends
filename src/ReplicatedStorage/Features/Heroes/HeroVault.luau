@@ -24,7 +24,15 @@ local HeroVault: { [string]: HeroDefinitions.HeroDefinition } = {
 		role = "Tank",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Thorn Lash", kind = "ThornLash", power = 8, seconds = 2 },
+		ultimate = {
+			name = "Thorn Lash",
+			kind = "ThornLash",
+			shape = "One",
+			pick = "Back",
+			power = 8,
+			seconds = 2,
+			hold = "Stun",
+		},
 		color = Color3.fromRGB(160, 105, 50),
 		stats = {
 			maxHp = 1800,

@@ -83,6 +83,13 @@ local BondConfig = {
 		GiantBuster = { lv5 = "HEAVY ARMOR", lv10 = "TITAN BREAKER" },
 		StoneGiant = { lv5 = "GLADIATOR'S ROCK", lv10 = "REVOLUTION CHAMPION" },
 		TrunkKing = { lv5 = "ANCIENT ROOTS", lv10 = "MONARCH OF THE GROVE" },
+		-- The new heroes get theirs with their kit batch (Claude's proposals, for the owner to change).
+		Reptile = { lv5 = "COLD-BLOODED", lv10 = "REGROWN AND RISEN" },
+		RinoHero = { lv5 = "HORN FIRST", lv10 = "UNSTOPPABLE STAMPEDE" },
+		BosspinHero = { lv5 = "HEAVYWEIGHT", lv10 = "KINGPIN OF CRIME" },
+		CullObsi = { lv5 = "OBSIDIAN HIDE", lv10 = "HAMMER OF THE BLACK ORDER" },
+		GravelmanHero = { lv5 = "MAN OF SAND", lv10 = "THE SANDSTORM" },
+		JuggTitan = { lv5 = "NOTHING STOPS HIM", lv10 = "CRIMSON GEM BEARER" },
 		AgentHero = { lv5 = "SHADOW OPERATIVE", lv10 = "GHOST OF THE RED ROOM" },
 		Akoya = { lv5 = "ROYAL SPEAR", lv10 = "GENERAL OF THE GUARD" },
 		Beasto = { lv5 = "BRILLIANT BEAST", lv10 = "SAVAGE GENIUS" },

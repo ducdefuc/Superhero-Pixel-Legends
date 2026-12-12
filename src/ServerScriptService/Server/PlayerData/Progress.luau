@@ -15,6 +15,8 @@ local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
@@ -293,8 +295,8 @@ function Progress.giveAllHeroes(data: SaveData)
 end
 
 -- For admin mode's save (AdminService): what giveAllHeroes gives, then every hero at MAX_LEVEL and
--- the top grade (SummonConfig.MAX_GRADE), every pet at grade S and every piece of gear a perfect
--- roll (X). The currencies are AdminService's.
+-- the top grade (SummonConfig.MAX_GRADE), every pet at grade S and every piece of gear at the
+-- best S roll. The currencies are AdminService's.
 function Progress.maxEverything(data: SaveData)
 	Progress.giveAllHeroes(data)
 	for _, hero in data.heroes do
@@ -599,12 +601,21 @@ function Progress.battleMember(data: SaveData, heroId: string, slot: number): Te
 	if hero == nil or HeroDefinitions[heroId] == nil then
 		return nil
 	end
+	local pieces = {}
+	local worn = GearStats.worn(data.gear, heroId)
+	for _, slotName in { "Weapon", "Armor", "Accessory" } do
+		local piece = worn[slotName :: GearTypes.Slot]
+		if piece then
+			table.insert(pieces, { gearId = piece.gearId, quality = piece.quality })
+		end
+	end
 	return {
 		id = heroId,
 		slot = slot,
 		level = hero.level,
 		grade = hero.grade,
 		gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel),
+		pieces = pieces,
 	}
 end
 

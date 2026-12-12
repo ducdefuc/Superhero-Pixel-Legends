@@ -23,88 +23,46 @@ export type Role = "Tank" | "Fighter" | "Range" | "Support"
 -- lands when it arrives; "Impact" bursts on the target when the hit lands.
 export type AttackEffect = "Projectile" | "Impact"
 
--- What an ultimate does when it hits (BattleSim carries it out). ShieldWall, WebTrap, Unibeam
--- and ArrowRain have no hero right now; they stay for new heroes to use.
--- ShieldWall: the whole team takes damageTaken times the damage for seconds.
--- ReactorBarrier: the same as ShieldWall (the client shows the hero's reactor flaring and an energy
--- dome popping up over every hero).
--- RageSmash: hits every enemy within reach of the front enemy.
--- BoulderCrash: hits every enemy within reach of the front enemy, and they're stunned (can't move
--- or attack) for seconds (Rock Hero's has none: it flattens them, in its statuses).
--- ShieldCharge: the same as BoulderCrash (the client shows the hero charging into them and
--- knocking them back).
--- SeismicSlam: the same as BoulderCrash (the client shows the hero leaping onto them and slamming
--- the ground, an energy pillar erupting under him). Stone Giant's has no seconds: it slows them.
--- TendrilEruption: hits every enemy on the screen, even ones still walking in, and they're stunned
--- for seconds (the client shows spikes racing along the ground from the hero and tendrils bursting
--- up under every enemy, while he stays in his place).
--- WebTrap: every enemy is stuck (can't move or attack) for seconds.
--- Unibeam: one big hit on the enemy with the most HP.
--- FeralLunge: the same as Unibeam (the client shows the hero leaping at that enemy and carving an X
--- into it).
--- TitaniumHaymaker: the same as Unibeam (the client shows the hero charging shoulder-first at that
--- enemy and landing one huge punch).
--- QuantumQuake: no damage; every enemy on the screen, even ones still walking in, is stunned for
--- seconds (the client shows the hero growing giant and stomping, and a shockwave rolling along the
--- ground through every enemy).
--- ThunderStorm: hits every enemy on the screen, even ones still walking in (the client shows a
--- storm cloud rolling over them and lightning striking each).
--- GemCataclysm: the same as ThunderStorm (the client shows six gems lighting up around the hero's
--- raised fist, then a rainbow blast over the enemies).
--- ThornLash: one big hit on the enemy furthest back in the line, and it's stunned for seconds (the
--- client shows the hero's arm lashing out across the screen to it).
--- ArrowRain: hits random enemies, hits times.
--- The Fighters' ultimates. Each lists its enemies front to back, and the client shows its hits
--- one by one as its animation reaches them (see Client/Battle/FighterScene):
--- ShockChain: hits every enemy, and they're stunned for seconds (lightning jumping along the line).
--- WebBarrage: the same as ShockChain (web shots, and each enemy is stuck under a web).
--- SpearStorm: hits times on the enemy at the front; if it falls, the rest go to the next one.
--- UnseenFrenzy: the same on the enemy with the most HP.
--- Reaping: hits times, each on the enemy with the least HP left at that moment.
--- BoundingFury, ApeSpirit and BinaryBeam: hit every enemy (the same as GemCataclysm).
--- MachBlitz: hits every enemy, hits times over (one run through the line each time).
--- KatanaCyclone: hits every enemy, then the hero gets heal times his max HP back.
--- KineticBurst: hits every enemy, and every other living hero gets energy (the hero dashes up to
--- each enemy in turn and claws it).
--- ArmShockwave: hits the front enemy, and every enemy behind it for splash times attack.
--- Ricochet: hits times, along the line front to back and back again.
--- TenRings: hits times, at each enemy in turn front to back, then from the front again.
--- DaggerVolley: the same as ArrowRain.
--- RootSnare: the same as BoulderCrash.
--- The Supports' ultimates, shown the same way:
--- Mirage: no damage; for seconds every hero has a decoy beside him, and an enemy attack that misses
--- hits the decoy. What makes them miss is the Blind in its statuses.
--- ForceBubbles: no damage; every living hero gets a force bubble that soaks up absorb times their
--- max HP of damage, until it's used up or seconds run out.
--- ElasticWall: the same as ShieldWall (the hero stretches into a wall; a brace in front of every hero).
--- FieldOrders: no damage; for seconds the heroes attack attackSpeed times as fast, and every other
--- living hero gets energy.
--- EmpathicBloom: every living hero gets heal times their max HP back.
--- TimeLoop: the same, and every fallen hero comes back to life in his place with that much HP.
--- PulseOverdrive: the heroes deal damageDealt times the damage for seconds.
--- RadiantAegis: PulseOverdrive and ShieldWall at once: for seconds the heroes deal damageDealt
--- times the damage and take damageTaken times the damage (a halo in the sky shines light down on
--- every hero).
--- The Range heroes' ultimates, shown the same way:
--- ExplosiveArrow: the same as ArmShockwave (an arrow bursting on the front enemy).
--- FullArsenal: the same as MachBlitz (bullets and missiles sweeping the line).
--- TimeRift: the same as TendrilEruption (rifts opening under every enemy on the screen), with
--- Time stop as its hold.
--- EmeraldHex, OpticBlast and WingStorm: the same as GemCataclysm.
--- FireTornado: the same as TenRings (a fire tornado sweeping the line).
--- TwinBlasters: the same as SpearStorm.
--- PumpkinBombs and ThunderSquall: the same as ArrowRain.
--- BladeField: the same as ThunderStorm (blades bursting up under every enemy on the screen).
--- AnnihilationRay: the same as Unibeam.
--- PulseBarrage: the same as UnseenFrenzy.
--- MindLock: the same as ShockChain (every enemy's mind held still).
--- IronSphere: the same as BoulderCrash (a ball of scrap metal crushing the front enemies).
--- CubeSurge: the same as Reaping.
--- ChaosPortal: the same as TendrilEruption (a huge portal tears open over the enemies and strikes
--- every one on the screen).
--- GrenadeBarrage: the same as RageSmash.
--- Ultimates only touch enemies that have walked to their place in the line (see BattleConfig),
--- except TendrilEruption, QuantumQuake, ThunderStorm, TimeRift, ChaosPortal and BladeField.
+-- Which scene the client shows for an ultimate (Client/Battle: BattleView, FighterScene and a module
+-- per scene) and its sounds (HeroAudioMap). What the ultimate does is in its other fields: `shape`
+-- says which enemies it reaches (BattleSim picks its targets by it) and the numbers what it does to
+-- them and to the team. A scene shows the hits the server sends, one by one as its animation
+-- reaches them, so a kind can go with another shape whose look still fits it (check it in the TEST
+-- LAB). ShieldWall, ReactorBarrier, WebTrap, Unibeam and ArrowRain have no hero right now; they stay
+-- for new heroes to use. The scenes, by the shape each was made for:
+-- None: ShieldWall (a shield over every hero); ReactorBarrier (the hero's reactor flares and an
+--   energy dome pops up over every hero); ElasticWall (he stretches into a wall; a brace in front
+--   of every hero); PulseOverdrive; RadiantAegis (a halo in the sky shines light down on every
+--   hero); FieldOrders; EmpathicBloom; TimeLoop; Mirage (a decoy beside every hero, which an enemy
+--   attack that misses hits); ForceBubbles (a bubble on every hero); SandGiant (he rises out of the
+--   sand as a giant, who stays for his `giant` seconds).
+-- One: Unibeam; FeralLunge (he leaps at the enemy and carves an X into it); TitaniumHaymaker (he
+--   charges shoulder-first at it and lands one huge punch); AnnihilationRay; ThornLash (his arm
+--   lashes out across the screen to the enemy at the back). With a splash: ArmShockwave;
+--   ExplosiveArrow (an arrow bursting on the front enemy); KingpinsCrush (he grabs the front enemy
+--   and hurls it back through the line).
+-- Front: RageSmash; GrenadeBarrage; BoulderCrash; ShieldCharge (he charges into them and knocks
+--   them back); BusterBarrier (he slams the ground, and a rock wall rises in front of every hero);
+--   RootSnare; IronSphere (a ball of scrap metal crushing them); GreatApeSlam (he leaps
+--   and slams his club, the ground cracking under them); TailSweep (his tail sweeps through them).
+-- InPlace: GemCataclysm (six gems light up around his raised fist, then a rainbow blast over the
+--   enemies); SeismicSlam (he leaps onto them and slams the ground, an energy pillar erupting under
+--   him); UnstoppableCharge (he charges through the whole line, a heavy impact on the back one); BoundingFury; DestroyersSpin (he spins through them with both knives, an X cut on
+--   each); RhinoCharge (he charges horn first through the line, the front one stunned); ChainHammer
+--   (his hammer swings out on its chain through the line, then crashes down on the front one); BinaryBeam;
+--   EmeraldHex; OpticBlast; WingStorm; KatanaCyclone; KineticBurst (he dashes up to each enemy in
+--   turn and claws it); ShockChain (lightning jumping along the line); WebBarrage (web shots, and
+--   each enemy stuck under a web); MindLock (every enemy's mind held still); WebTrap.
+-- Screen: TendrilEruption (spikes race along the ground from the hero and tendrils burst up under
+--   every enemy, while he stays in his place); TimeRift (rifts opening under every enemy);
+--   ChaosPortal (a huge portal tears open over the enemies and strikes every one); QuantumQuake (he
+--   grows giant and stomps, and a shockwave rolls along the ground through every enemy);
+--   ThunderStorm (a storm cloud rolls over them and lightning strikes each); BladeField (blades
+--   burst up under every enemy).
+-- Focus: SpearStorm; TwinBlasters; PulseBarrage. Weakest: Reaping; CubeSurge.
+-- Passes: MachBlitz (a run through the line each pass); FullArsenal (bullets and missiles sweeping
+--   the line). Sweep: Ricochet; TenRings; FireTornado (a fire tornado sweeping the line).
+-- Random: ArrowRain; DaggerVolley; PumpkinBombs; ThunderSquall.
 export type UltimateKind =
 	"ShieldWall"
 	| "RageSmash"
@@ -126,8 +84,15 @@ export type UltimateKind =
 	| "DaggerVolley"
 	| "KatanaCyclone"
 	| "Reaping"
-	| "UnseenFrenzy"
-	| "ApeSpirit"
+	| "DestroyersSpin"
+	| "GreatApeSlam"
+	| "TailSweep"
+	| "RhinoCharge"
+	| "KingpinsCrush"
+	| "ChainHammer"
+	| "SandGiant"
+	| "BusterBarrier"
+	| "UnstoppableCharge"
 	| "KineticBurst"
 	| "TenRings"
 	| "MachBlitz"
@@ -180,32 +145,115 @@ export type UltimateStatus = {
 	strength: number?,
 }
 
+-- A stat buff an ultimate gives the hero himself (Ultimate.selfBuffs): `stat` by `value` for
+-- `seconds`, as a passive's Buff does: dodge (0.2 is 20% of attacks dodged), critChance (added),
+-- damage (deals more), damageTaken (takes more; negative for less) or attackSpeed.
+export type UltimateBuff = {
+	stat: "dodge" | "critChance" | "damage" | "damageTaken" | "attackSpeed",
+	value: number,
+	seconds: number,
+}
+
+-- Which enemies an ultimate reaches: the price list's shapes (docs/KIT_PLAN.md, "How a kit is
+-- priced"). BattleSim picks its targets by it, front to back by places in the line. Only enemies
+-- that have walked to their place in the line count (see BattleConfig), except on "Screen". With
+-- no power it deals no damage, but its hold and the statuses that go to the enemies it hits still
+-- land on each enemy it reaches.
+--   "None": no enemy; what it does is for the team (its numbers) or in its statuses.
+--   "One": one enemy, the one `pick` picks. With `splash`, every other enemy in place takes splash
+--     times attack too (the ones behind it, when it picks the front one).
+--   "Front": every enemy within `reach` of the front enemy.
+--   "InPlace": every enemy in place.
+--   "Screen": every enemy on the screen, even ones still walking in (with `byPosition`, front to
+--     back by where they stand right now instead).
+--   "Focus": `hits` hits, each on the enemy `pick` picks at that moment. The front or back one stays
+--     it until it falls, and then the rest go to the next; the one with the most HP can change as
+--     the hits land.
+--   "Weakest": `hits` hits, each on the enemy with the least HP left at that moment.
+--   "Random": `hits` hits, each on a random enemy still standing.
+--   "Sweep": `hits` hits, each on the next enemy standing along the line from the last one hit. At
+--     the back it starts over at the front, or with `bounce` turns around (and at the front again).
+--   "Passes": `hits` runs through the line, each hitting every enemy still standing.
+export type UltimateShape =
+	"None"
+	| "One"
+	| "Front"
+	| "InPlace"
+	| "Screen"
+	| "Focus"
+	| "Weakest"
+	| "Random"
+	| "Sweep"
+	| "Passes"
+
+-- Which enemy a "One" or "Focus" ultimate picks of the ones still standing: the front one, the back
+-- one, or the one with the most or the least HP left (the front one of those on a tie).
+export type UltimatePick = "Front" | "Back" | "MostHp" | "LeastHp"
+
 export type Ultimate = {
 	name: string,
+	-- The scene the client shows (UltimateKind). What the ultimate does is in the fields below.
 	kind: UltimateKind,
-	-- Damage of each hit, as a multiple of the hero's attack. 0 for ultimates that don't hit.
+	-- Which enemies it reaches (UltimateShape).
+	shape: UltimateShape,
+	-- "One" and "Focus": which enemy (UltimatePick). The front one if left out.
+	pick: UltimatePick?,
+	-- Damage of each hit, as a multiple of the hero's attack. 0 for ultimates that deal no damage.
 	power: number,
+	-- How long its hold, the team's buffs, the decoys and the bubbles last.
 	seconds: number?,
-	damageTaken: number?,
+	-- "Front": how far behind the front enemy's place it reaches.
 	reach: number?,
+	-- "Focus", "Weakest", "Random" and "Sweep": how many hits. "Passes": how many runs.
 	hits: number?,
-	-- KatanaCyclone, EmpathicBloom, TimeLoop: the share of their max HP the heroes get back.
-	heal: number?,
-	-- KineticBurst, FieldOrders: energy every other living hero gets.
-	energy: number?,
-	-- PulseOverdrive, RadiantAegis: the heroes' damage is multiplied by this while it lasts.
-	damageDealt: number?,
-	-- ForceBubbles: how much damage each hero's bubble soaks, as a share of their max HP.
-	absorb: number?,
-	-- FieldOrders: how much faster the heroes attack while it lasts.
-	attackSpeed: number?,
-	-- ArmShockwave, ExplosiveArrow: damage to the enemies behind the front one, as a multiple of attack.
+	-- "Sweep": turns around at either end of the line instead of starting over at the front.
+	bounce: boolean?,
+	-- "Screen": hits the enemies front to back by where they stand right now, not by their places
+	-- in the line (they differ only when one walking in or dashing has passed another). Thunder
+	-- Storm and Blade Field always hit that way; the owner kept both orders (2026-12-12).
+	byPosition: boolean?,
+	-- "One": damage to every other enemy in place, as a multiple of attack.
 	splash: number?,
-	-- The kinds that stun (BoulderCrash, ShockChain, TimeRift...): what holds the enemies they reach
-	-- for `seconds`. Stun if left out; Conqueror's Time Rift stops time instead. A stun kind with no
-	-- `seconds` doesn't hold anyone.
+	-- Any shape: one more hit, of backHit times attack, on the back one of the enemies it reached
+	-- that's still standing after its hits (Jugg Titan's charge ends on it). Its own crit; no hold or
+	-- status comes with it.
+	backHit: number?,
+	-- What holds each enemy it hits for `seconds`, after the hit: a Stun, or Conqueror's Time stop.
+	-- None if left out.
 	hold: StatusEffects.Effect?,
+	-- Which of the enemies it hits the hold goes to, as a status's `to` (UltimateStatus): "Hit" (each,
+	-- the default), "FirstHit" (the first one it hits: Rhino Charge stuns only the front enemy) or
+	-- "OtherHits" (the rest).
+	holdTo: ("Hit" | "FirstHit" | "OtherHits")?,
+	-- What it does for the team, after its hits, in this order:
+	-- The heroes deal damageDealt times the damage while it lasts (a Might; Pulse Overdrive's art).
+	damageDealt: number?,
+	-- The heroes take damageTaken times the damage while it lasts (a Guard; Shield Wall's art).
+	damageTaken: number?,
+	-- The heroes attack attackSpeed times as fast while it lasts (a Haste; the orders' art).
+	attackSpeed: number?,
+	-- Every hero has a decoy beside him while it lasts (Mirage's art; what makes the enemies miss and
+	-- hit the decoys is the Blind in its statuses).
+	decoys: boolean?,
+	-- Every living hero gets a force bubble that soaks up absorb times their max HP of damage, until
+	-- it's used up or seconds run out.
+	absorb: number?,
+	-- Every living hero gets heal times their max HP back.
+	heal: number?,
+	-- With heal: every fallen hero comes back to life in his place with that much HP.
+	revive: boolean?,
+	-- The hero himself gets selfHeal times his max HP back.
+	selfHeal: number?,
+	-- Energy every other living hero gets.
+	energy: number?,
 	statuses: { UltimateStatus }?,
+	-- Stat buffs the hero himself gets after its hits, each for its seconds of fighting time: what a
+	-- passive's Buff gives (Passives), for the stats no status effect covers (Beasto's dodge).
+	selfBuffs: { UltimateBuff }?,
+	-- The hero grows into a giant for this many seconds of fighting time: each of his attacks lands
+	-- on every other enemy in place too, for the same damage (Gravelman's Sand Giant). The screen
+	-- shows him bigger meanwhile. Firing it again while he's a giant starts the seconds over.
+	giant: number?,
 }
 
 export type HeroDefinition = {
@@ -214,6 +262,8 @@ export type HeroDefinition = {
 	role: Role,
 	-- Who wins against whom in battle (see Origins), as the owner sorted the heroes.
 	origin: Origins.Origin,
+	-- Its class's Rare stats, times its rarity's step, times its build (docs/KIT_PLAN.md, "Base stats"),
+	-- written by `python tools/kits/kits.py stats`: change a hero's build in tools/kits, not here.
 	stats: BattleTypes.FighterStats,
 	attackEffect: AttackEffect,
 	-- A speedster leaves a trail of afterimages when it dashes. The owner says which heroes are
@@ -238,22 +288,23 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Rage Smash",
 			kind = "RageSmash",
+			shape = "Front",
 			power = 5,
 			reach = 20,
 			statuses = { { effect = "Taunt", to = "Self" } },
 		},
 		color = Color3.fromRGB(110, 200, 60),
 		stats = {
-			maxHp = 1600,
-			attack = 60,
-			attackInterval = 1.3,
+			maxHp = 1820,
+			attack = 69,
+			attackInterval = 1.15,
 			range = 6,
 			moveSpeed = 10,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
-	-- Tougher and slower than Angry Hero. His ultimate is the team's crowd control: it hurts the
-	-- enemies at the front and holds them still for a moment.
+	-- His kit (T3, 2026-12-12): he clobbers the enemies at the front and flattens them (Flattened: they
+	-- take more damage and attack slower), and his rock skin hits flattened enemies harder.
 	RockHero = {
 		name = "Rock Hero",
 		rarity = "Legendary",
@@ -263,22 +314,45 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Boulder Crash",
 			kind = "BoulderCrash",
-			power = 3,
+			shape = "Front",
+			power = 2.5,
 			reach = 20,
-			statuses = { { effect = "Flattened", to = "Hit" } },
+			statuses = { { effect = "Flattened", to = "Hit", seconds = 4 } },
+		},
+		passive = {
+			name = "Rock Skin",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Mod", stat = "damageTaken", value = -0.06 },
+						{ kind = "Mod", stat = "damage", value = 0.3, when = { targetHas = { "Flattened" } } },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Mod", stat = "damageTaken", value = -0.08 },
+						{ kind = "Mod", stat = "damage", value = 0.3, when = { targetHas = { "Flattened" } } },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(235, 130, 40),
 		stats = {
-			maxHp = 1800,
-			attack = 50,
-			attackInterval = 1.4,
+			maxHp = 1930,
+			attack = 55,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 9,
-			critChance = 0.05,
+			critChance = 0.08,
 		},
 	},
-	-- Quicker than the other two tanks. His ultimate hits harder than Boulder Crash but stuns for
-	-- less.
+	-- His kit (T2, 2026-12-12): he leads the charge. His shield slams into the enemies at the front,
+	-- stunning the front one, and the team speeds up behind him (Haste); his passive throws his shield
+	-- through the whole line every 4th attack.
 	ShieldHero = {
 		name = "Shield Hero",
 		rarity = "Epic",
@@ -288,23 +362,35 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Shield Charge",
 			kind = "ShieldCharge",
-			power = 4,
+			shape = "Front",
+			power = 2,
 			reach = 20,
-			seconds = 1.5,
-			statuses = { { effect = "Guard", to = "Self" } },
+			seconds = 1,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			statuses = { { effect = "Haste", to = "Team", seconds = 4, strength = 0.15 } },
+		},
+		passive = {
+			name = "Shield Bounce",
+			blocks = {
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.5 } } },
+			},
+			ascended = {
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.6 } } },
+			},
 		},
 		color = Color3.fromRGB(40, 90, 200),
 		stats = {
-			maxHp = 1700,
-			attack = 50,
-			attackInterval = 1.2,
+			maxHp = 1620,
+			attack = 56,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
-	-- Stays in his place for his ultimate, which reaches every enemy on the screen (the other
-	-- tanks' ultimates only hit the enemies at the front).
+	-- His kit (T3, 2026-12-12): tendrils burst up under every enemy on the screen, holding each for a
+	-- moment and Poisoning it; his attacks Poison too, and an enemy he hit falling heals him.
 	SymbioteVigilante = {
 		name = "Symbiote Vigilante",
 		rarity = "Legendary",
@@ -314,23 +400,42 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Tendril Eruption",
 			kind = "TendrilEruption",
-			power = 3,
-			seconds = 1.5,
-			statuses = { { effect = "Poison", to = "Hit" } },
+			shape = "Screen",
+			power = 2,
+			seconds = 1,
+			hold = "Stun",
+			statuses = { { effect = "Poison", to = "Hit", seconds = 6, strength = 0.01 } },
+		},
+		passive = {
+			name = "We Are Venom",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Poison", to = "Target", strength = 0.01, seconds = 3 } },
+				},
+				{ on = "Kill", by = "Hit", effects = { { kind = "Heal", to = "Self", share = 0.08 } } },
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Poison", to = "Target", strength = 0.01, seconds = 3 } },
+				},
+				{ on = "Kill", by = "Hit", effects = { { kind = "Heal", to = "Self", share = 0.12 } } },
+			},
 		},
 		color = Color3.fromRGB(90, 100, 170),
 		stats = {
-			maxHp = 1750,
-			attack = 55,
-			attackInterval = 1.3,
+			maxHp = 1610,
+			attack = 61,
+			attackInterval = 1.15,
 			range = 6,
 			moveSpeed = 10,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
-	-- A Fighter since 2026-12-12 (owner); his stats are still a tank's (the fastest attacker of the
-	-- tanks, with less HP) until the heroes' kits are redone. His ultimate is the team's boss killer: one
-	-- huge hit on the enemy with the most HP, like the old Iron Hero's Unibeam.
+	-- A Fighter since 2026-12-12 (owner), a Brawler (more HP, a little less attack). His ultimate is
+	-- the team's boss killer: one huge hit on the enemy with the most HP, like the old Iron Hero's
+	-- Unibeam.
 	ClawMutant = {
 		name = "Claw Mutant",
 		rarity = "Legendary",
@@ -340,40 +445,68 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Feral Lunge",
 			kind = "FeralLunge",
+			shape = "One",
+			pick = "MostHp",
 			power = 15,
 			statuses = { { effect = "Bleed", to = "Hit", strength = 0.16 }, { effect = "Regen", to = "Self" } },
 		},
 		color = Color3.fromRGB(245, 190, 30),
 		stats = {
-			maxHp = 1500,
-			attack = 60,
-			attackInterval = 1.0,
+			maxHp = 1410,
+			attack = 71,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
 			critChance = 0.15,
 		},
 	},
-	-- Small and quick for a tank. His ultimate does no damage: it's crowd control for the whole
-	-- screen, holding every enemy still for longer than the other tanks' stuns.
+	-- A Bruiser (less HP, quicker attacks). His kit (T2, 2026-12-12): he grows giant and stomps, a
+	-- shockwave hurting and stunning every enemy on the screen; his passive shrinks him when he's hurt
+	-- badly, so attacks miss him.
 	InsectMan = {
 		name = "Insect Man",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Tech",
 		attackEffect = "Impact",
-		ultimate = { name = "Quantum Quake", kind = "QuantumQuake", power = 0, seconds = 2.5 },
+		ultimate = {
+			name = "Quantum Quake",
+			kind = "QuantumQuake",
+			shape = "Screen",
+			power = 1.5,
+			seconds = 1.5,
+			hold = "Stun",
+		},
+		passive = {
+			name = "Shrink",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "dodge", value = 0.2 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "dodge", value = 0.25 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(200, 40, 50),
 		stats = {
-			maxHp = 1650,
-			attack = 55,
-			attackInterval = 1.1,
+			maxHp = 1490,
+			attack = 56,
+			attackInterval = 1.15,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
-	-- The biggest and slowest of the tanks, with the most HP. His ultimate is a boss killer like
-	-- Claw Mutant's: one huge punch on the enemy with the most HP.
+	-- His kit (T3, 2026-12-12): one huge punch on the enemy with the most HP (Armor break), and he draws
+	-- the enemies onto himself (Taunt); the first hit he takes each wave turns him to steel (Guard and
+	-- Might).
 	SteelMutant = {
 		name = "Steel Mutant",
 		rarity = "Legendary",
@@ -383,21 +516,48 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Titanium Haymaker",
 			kind = "TitaniumHaymaker",
-			power = 15,
-			statuses = { { effect = "ArmorBreak", to = "Hit" } },
+			shape = "One",
+			pick = "MostHp",
+			power = 12,
+			statuses = {
+				{ effect = "ArmorBreak", to = "Hit", seconds = 5, strength = 0.2 },
+				{ effect = "Taunt", to = "Self", seconds = 4 },
+			},
+		},
+		passive = {
+			name = "Organic Steel",
+			blocks = {
+				{
+					on = "Hit",
+					once = "Wave",
+					effects = {
+						{ kind = "Status", effect = "Guard", to = "Self", strength = 0.4, seconds = 4 },
+						{ kind = "Status", effect = "Might", to = "Self", strength = 0.2, seconds = 4 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Hit",
+					once = "Wave",
+					effects = {
+						{ kind = "Status", effect = "Guard", to = "Self", strength = 0.4, seconds = 5 },
+						{ kind = "Status", effect = "Might", to = "Self", strength = 0.2, seconds = 5 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(150, 165, 190),
 		stats = {
-			maxHp = 1900,
-			attack = 58,
-			attackInterval = 1.5,
+			maxHp = 1760,
+			attack = 61,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 9,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
-	-- Hits hard and slowly. His ultimate hits every enemy in the line, harder than Tendril Eruption
-	-- but without a stun.
+	-- His ultimate hits every enemy in the line, harder than Tendril Eruption but without a stun.
 	GauntletTitan = {
 		name = "Gauntlet Titan",
 		rarity = "Divine",
@@ -407,21 +567,23 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Gem Cataclysm",
 			kind = "GemCataclysm",
+			shape = "InPlace",
 			power = 4,
 			statuses = { { effect = "Despair", to = "Hit" } },
 		},
 		color = Color3.fromRGB(150, 80, 210),
 		stats = {
-			maxHp = 1850,
-			attack = 62,
-			attackInterval = 1.4,
+			maxHp = 2400,
+			attack = 83,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 9,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
-	-- The toughest and slowest tank. His ultimate is the only one that protects the team: every hero
-	-- takes half damage for a while.
+	-- His kit (T3, 2026-12-12): the team's wall. He slams the ground, hurting the enemies at the front,
+	-- and rock walls rise in front of every hero (the team's Guard) while he Taunts; when he drops below
+	-- half HP a fresh layer of armor deploys (a Shield), once a wave.
 	GiantBuster = {
 		name = "Giant Buster",
 		rarity = "Legendary",
@@ -429,25 +591,49 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Tech",
 		attackEffect = "Impact",
 		ultimate = {
-			name = "Reactor Barrier",
-			kind = "ReactorBarrier",
-			power = 0,
+			name = "Buster Barrier",
+			kind = "BusterBarrier",
+			shape = "Front",
+			power = 1.5,
+			reach = 20,
 			seconds = 5,
-			damageTaken = 0.5,
-			statuses = { { effect = "Taunt", to = "Self" } },
+			damageTaken = 0.65,
+			statuses = { { effect = "Taunt", to = "Self", seconds = 5 } },
+		},
+		passive = {
+			name = "Modular Armor",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.3, seconds = 10 } },
+				},
+				{ on = "Always", effects = { { kind = "Mod", stat = "damageTaken", value = -0.05 } } },
+			},
+			ascended = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = {
+						{ kind = "Status", effect = "Shield", to = "Self", strength = 0.3, seconds = 10 },
+						{ kind = "Status", effect = "Taunt", to = "Self", seconds = 3 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Mod", stat = "damageTaken", value = -0.05 } } },
+			},
 		},
 		color = Color3.fromRGB(220, 50, 40),
 		stats = {
-			maxHp = 2000,
-			attack = 50,
-			attackInterval = 1.5,
+			maxHp = 1930,
+			attack = 55,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 8,
-			critChance = 0.05,
+			critChance = 0.08,
 		},
 	},
-	-- A rock giant with a club. His ultimate reaches further back than the other front-smashing
-	-- tanks' (reach 30 against 20) but stuns for less.
+	-- His kit (T3, 2026-12-12): he leaps and slams the ground, rock spikes rising under every enemy in
+	-- place (Slow), and Taunts; his club Slows whatever it hits.
 	StoneGiant = {
 		name = "Stone Giant",
 		rarity = "Legendary",
@@ -457,21 +643,39 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Seismic Slam",
 			kind = "SeismicSlam",
+			shape = "InPlace",
 			power = 3,
-			reach = 30,
-			statuses = { { effect = "Slow", to = "Hit" } },
+			statuses = {
+				{ effect = "Slow", to = "Hit", seconds = 3, strength = 0.3 },
+				{ effect = "Taunt", to = "Self", seconds = 4 },
+			},
+		},
+		passive = {
+			name = "Mountain's Weight",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.15, seconds = 2 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.2, seconds = 2 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(80, 170, 255),
 		stats = {
-			maxHp = 1700,
-			attack = 52,
-			attackInterval = 1.3,
+			maxHp = 1610,
+			attack = 61,
+			attackInterval = 1.15,
 			range = 6,
 			moveSpeed = 9,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
-	-- Quick with her batons. Her ultimate is crowd control for the whole line: it hurts every enemy a
+	-- A Duelist (more crits). Her ultimate is crowd control for the whole line: it hurts every enemy a
 	-- little and stuns them all.
 	AgentHero = {
 		name = "Agent Hero",
@@ -479,15 +683,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Shock Chain", kind = "ShockChain", power = 2.5, seconds = 1.5 },
+		ultimate = {
+			name = "Shock Chain",
+			kind = "ShockChain",
+			shape = "InPlace",
+			power = 2.5,
+			seconds = 1.5,
+			hold = "Stun",
+		},
 		color = Color3.fromRGB(40, 170, 255),
 		stats = {
-			maxHp = 1000,
-			attack = 60,
-			attackInterval = 0.9,
+			maxHp = 1050,
+			attack = 61,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.15,
+			critChance = 0.22,
 		},
 	},
 	-- Her ultimate is a flurry on the enemy at the front: six spear thrusts, moving on to the next
@@ -501,22 +712,25 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Spear Storm",
 			kind = "SpearStorm",
+			shape = "Focus",
+			pick = "Front",
 			power = 2.2,
 			hits = 6,
 			statuses = { { effect = "ArmorBreak", to = "Hit" } },
 		},
 		color = Color3.fromRGB(240, 190, 60),
 		stats = {
-			maxHp = 1100,
-			attack = 70,
+			maxHp = 1050,
+			attack = 64,
 			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
 			critChance = 0.15,
 		},
 	},
-	-- A Tank since 2026-12-12 (owner); his stats and ultimate are still the toughest Fighter's until the
-	-- heroes' kits are redone. His ultimate claws every enemy in the line, bounding from one to the next.
+	-- A Tank since 2026-12-12 (owner), a Bruiser (less HP, quicker attacks). His kit (T1, 2026-12-12):
+	-- he bounds from enemy to enemy clawing each, then draws them onto himself (Taunt) and, agile as
+	-- ever, dodges some of their attacks; his passive springs him back the first time he's hurt badly.
 	Beasto = {
 		name = "Beasto",
 		rarity = "Rare",
@@ -526,17 +740,42 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Bounding Fury",
 			kind = "BoundingFury",
-			power = 3.5,
-			statuses = { { effect = "Might", to = "Self" } },
+			shape = "InPlace",
+			power = 2.5,
+			statuses = { { effect = "Taunt", to = "Self", seconds = 4 } },
+			selfBuffs = { { stat = "dodge", value = 0.2, seconds = 4 } },
+		},
+		passive = {
+			name = "Bounce Back",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = {
+						{ kind = "Heal", to = "Self", share = 0.15 },
+						{ kind = "Buff", stat = "dodge", value = 0.25, seconds = 3 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = {
+						{ kind = "Heal", to = "Self", share = 0.25 },
+						{ kind = "Buff", stat = "dodge", value = 0.25, seconds = 3 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(40, 90, 230),
 		stats = {
-			maxHp = 1250,
-			attack = 70,
-			attackInterval = 1.1,
+			maxHp = 1380,
+			attack = 52,
+			attackInterval = 1.15,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.15,
+			critChance = 0.08,
 		},
 	},
 	-- His ultimate is one huge punch on the enemy at the front, and its shockwave hurts every enemy
@@ -550,14 +789,16 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Iron Arm Shockwave",
 			kind = "ArmShockwave",
+			shape = "One",
+			pick = "Front",
 			power = 7,
 			splash = 2,
 			statuses = { { effect = "Freeze", to = "FirstHit" }, { effect = "Slow", to = "OtherHits" } },
 		},
 		color = Color3.fromRGB(170, 190, 210),
 		stats = {
-			maxHp = 1100,
-			attack = 62,
+			maxHp = 1130,
+			attack = 69,
 			attackInterval = 1,
 			range = 6,
 			moveSpeed = 11,
@@ -574,18 +815,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Billy Club Ricochet",
 			kind = "Ricochet",
+			shape = "Sweep",
 			power = 2,
 			hits = 6,
+			bounce = true,
 			statuses = { { effect = "Blind", to = "Hit" } },
 		},
 		color = Color3.fromRGB(200, 20, 40),
 		stats = {
-			maxHp = 1000,
-			attack = 60,
-			attackInterval = 0.9,
+			maxHp = 1050,
+			attack = 61,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 13,
-			critChance = 0.15,
+			critChance = 0.22,
 		},
 	},
 	-- His ultimate throws eight blades at random enemies.
@@ -598,18 +841,19 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Blade Volley",
 			kind = "DaggerVolley",
+			shape = "Random",
 			power = 2,
 			hits = 8,
 			statuses = { { effect = "Bleed", to = "Hit" } },
 		},
 		color = Color3.fromRGB(240, 180, 40),
 		stats = {
-			maxHp = 1200,
-			attack = 78,
+			maxHp = 1130,
+			attack = 66,
 			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.2,
+			critChance = 0.22,
 		},
 	},
 	-- His ultimate spins through every enemy in the line, and then he heals himself: the only
@@ -623,21 +867,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Katana Cyclone",
 			kind = "KatanaCyclone",
+			shape = "InPlace",
 			power = 3,
-			heal = 0.3,
+			selfHeal = 0.3,
 			statuses = { { effect = "Undying", to = "Self" } },
 		},
 		color = Color3.fromRGB(210, 30, 40),
 		stats = {
-			maxHp = 1250,
-			attack = 76,
-			attackInterval = 0.95,
+			maxHp = 1300,
+			attack = 66,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
-	-- Hits hardest of the Fighters. His ultimate finishes enemies off: four swords, each on the enemy
+	-- An Assassin (less HP, more attack and crits). His ultimate finishes enemies off: four swords, each on the enemy
 	-- with the least HP left.
 	GodKiller = {
 		name = "God Killer",
@@ -648,23 +893,24 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Necrosword Reaping",
 			kind = "Reaping",
+			shape = "Weakest",
 			power = 4,
 			hits = 4,
 			statuses = { { effect = "Moonless", to = "Hit" } },
 		},
 		color = Color3.fromRGB(130, 90, 180),
 		stats = {
-			maxHp = 1150,
-			attack = 84,
-			attackInterval = 1.1,
+			maxHp = 1340,
+			attack = 102,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 11,
 			critChance = 0.2,
 		},
 	},
-	-- A Tank since 2026-12-12 (owner), with a Fighter's stats and ultimate until the heroes' kits are
-	-- redone. His ultimate goes for the enemy with the most HP: five slashes on it, out of nowhere, while he
-	-- fades out of sight.
+	-- A Tank since 2026-12-12 (owner), a Bruiser. His kit (T1, 2026-12-12): a spin with both knives
+	-- through every enemy that makes them Bleed, then he holds their attention (Taunt) and sends back
+	-- some of what they deal him (Reflect); his passive hits back whoever hits him.
 	InvisibleWarrior = {
 		name = "Invisible Warrior",
 		rarity = "Rare",
@@ -672,24 +918,45 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = {
-			name = "Unseen Frenzy",
-			kind = "UnseenFrenzy",
-			power = 3,
-			hits = 5,
-			statuses = { { effect = "Blind", to = "Hit" } },
+			name = "Destroyer's Spin",
+			kind = "DestroyersSpin",
+			shape = "InPlace",
+			power = 2.5,
+			statuses = {
+				{ effect = "Bleed", to = "Hit", seconds = 4, strength = 0.08 },
+				{ effect = "Taunt", to = "Self", seconds = 5 },
+				{ effect = "Reflect", to = "Self", seconds = 5, strength = 0.3 },
+			},
+		},
+		passive = {
+			name = "Grudge",
+			blocks = {
+				{ on = "Hit", cooldown = 1, effects = { { kind = "Strike", to = "Attacker", power = 0.3 } } },
+			},
+			ascended = {
+				{
+					on = "Hit",
+					cooldown = 1,
+					effects = {
+						{ kind = "Strike", to = "Attacker", power = 0.3 },
+						{ kind = "Status", effect = "Bleed", to = "Attacker", seconds = 4, strength = 0.08 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(220, 60, 40),
 		stats = {
-			maxHp = 1200,
-			attack = 74,
-			attackInterval = 1.1,
+			maxHp = 1380,
+			attack = 52,
+			attackInterval = 1.15,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.15,
+			critChance = 0.08,
 		},
 	},
-	-- Slow and heavy. A Tank since 2026-12-12 (owner), with a Fighter's stats and ultimate until the
-	-- heroes' kits are redone. His ultimate hits every enemy in the line.
+	-- A Tank since 2026-12-12 (owner). His kit (T1, 2026-12-12): he leaps and slams his club into the
+	-- enemies at the front, which then hit softer (Weaken), and draws them onto himself (Taunt); his
+	-- passive sometimes grabs an enemy that hits him and holds it (a Stun).
 	Mpaku = {
 		name = "Mpaku",
 		rarity = "Rare",
@@ -697,19 +964,41 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = {
-			name = "Great Ape Spirit",
-			kind = "ApeSpirit",
-			power = 4,
-			statuses = { { effect = "Weaken", to = "Hit" } },
+			name = "Great Ape Slam",
+			kind = "GreatApeSlam",
+			shape = "Front",
+			power = 2,
+			reach = 20,
+			statuses = {
+				{ effect = "Weaken", to = "Hit", seconds = 4, strength = 0.2 },
+				{ effect = "Taunt", to = "Self", seconds = 3 },
+			},
+		},
+		passive = {
+			name = "Gorilla Grip",
+			blocks = {
+				{
+					on = "Hit",
+					when = { chance = 0.15 },
+					effects = { { kind = "Status", effect = "Stun", to = "Attacker", seconds = 1 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Hit",
+					when = { chance = 0.2 },
+					effects = { { kind = "Status", effect = "Stun", to = "Attacker", seconds = 1 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(150, 190, 230),
 		stats = {
-			maxHp = 1250,
-			attack = 72,
-			attackInterval = 1.2,
+			maxHp = 1500,
+			attack = 52,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 10,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
 	-- His ultimate claws every enemy, one after another, and gives every other hero some energy, so
@@ -723,18 +1012,19 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Kinetic Burst",
 			kind = "KineticBurst",
+			shape = "InPlace",
 			power = 3.5,
 			energy = 20,
 			statuses = { { effect = "Reflect", to = "Self" } },
 		},
 		color = Color3.fromRGB(150, 70, 255),
 		stats = {
-			maxHp = 1250,
-			attack = 78,
+			maxHp = 1230,
+			attack = 71,
 			attackInterval = 1,
 			range = 6,
 			moveSpeed = 13,
-			critChance = 0.2,
+			critChance = 0.22,
 		},
 	},
 	-- His ultimate fires ten rings, one at each enemy in turn from the front.
@@ -747,18 +1037,19 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Ten Rings",
 			kind = "TenRings",
+			shape = "Sweep",
 			power = 1.3,
 			hits = 10,
 			statuses = { { effect = "Slow", to = "Hit" } },
 		},
 		color = Color3.fromRGB(255, 150, 30),
 		stats = {
-			maxHp = 1000,
-			attack = 64,
+			maxHp = 1390,
+			attack = 80,
 			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.15,
+			critChance = 0.22,
 		},
 	},
 	-- The fastest hero: weak hits, but many of them. His ultimate runs through the whole line three
@@ -773,18 +1064,19 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Mach Blitz",
 			kind = "MachBlitz",
+			shape = "Passes",
 			power = 1.6,
 			hits = 3,
 			statuses = { { effect = "Haste", to = "Self" } },
 		},
 		color = Color3.fromRGB(60, 170, 255),
 		stats = {
-			maxHp = 1100,
-			attack = 60,
-			attackInterval = 0.7,
+			maxHp = 1080,
+			attack = 51,
+			attackInterval = 0.72,
 			range = 6,
 			moveSpeed = 16,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	-- His ultimate webs every enemy: a little damage, and they're stuck for longer than any other
@@ -795,15 +1087,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Web Barrage", kind = "WebBarrage", power = 1.5, seconds = 2.5 },
+		ultimate = {
+			name = "Web Barrage",
+			kind = "WebBarrage",
+			shape = "InPlace",
+			power = 1.5,
+			seconds = 2.5,
+			hold = "Stun",
+		},
 		color = Color3.fromRGB(230, 40, 50),
 		stats = {
-			maxHp = 950,
-			attack = 58,
-			attackInterval = 0.9,
+			maxHp = 1230,
+			attack = 71,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 13,
-			critChance = 0.15,
+			critChance = 0.22,
 		},
 	},
 	-- The Fighter who shoots: photon blasts from her place. Her ultimate is a beam through every enemy
@@ -817,57 +1116,97 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Binary Beam",
 			kind = "BinaryBeam",
+			shape = "InPlace",
 			power = 4,
 			statuses = { { effect = "Burn", to = "Hit" } },
 		},
 		color = Color3.fromRGB(255, 200, 40),
 		stats = {
-			maxHp = 1050,
-			attack = 70,
+			maxHp = 1110,
+			attack = 75,
 			attackInterval = 1,
 			range = 30,
 			moveSpeed = 12,
 			critChance = 0.15,
 		},
 	},
-	-- The strongest Fighter. His storm strikes every enemy on the screen, even ones still walking in.
+	-- His storm strikes every enemy on the screen, even ones still walking in.
 	ThunderHero = {
 		name = "Thunder Hero",
 		rarity = "Mythic",
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Thunder Storm", kind = "ThunderStorm", power = 4 },
+		ultimate = {
+			name = "Thunder Storm",
+			kind = "ThunderStorm",
+			shape = "Screen",
+			byPosition = true,
+			power = 4,
+		},
 		color = Color3.fromRGB(70, 150, 255),
 		stats = {
-			maxHp = 1400,
-			attack = 82,
-			attackInterval = 1.2,
+			maxHp = 1590,
+			attack = 80,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 11,
 			critChance = 0.15,
 		},
 	},
-	-- A Tank since 2026-12-12 (owner), with a Fighter's stats until the heroes' kits are redone. His
-	-- ultimate holds the enemies at the front in roots.
+	-- A Tank since 2026-12-12 (owner), a Wall (more HP, less attack). His kit (T1, 2026-12-12): roots
+	-- burst up under the enemies at the front and hold them a moment, and bark covers him (a Shield);
+	-- his passive wraps a hero who's hurt badly in bark.
 	Trunk = {
 		name = "Trunk",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Root Snare", kind = "RootSnare", power = 3, reach = 20, seconds = 2.5 },
+		ultimate = {
+			name = "Root Snare",
+			kind = "RootSnare",
+			shape = "Front",
+			power = 1.5,
+			reach = 20,
+			seconds = 1,
+			hold = "Stun",
+			statuses = { { effect = "Shield", to = "Self", strength = 0.15 } },
+		},
+		passive = {
+			name = "Bark Shield",
+			blocks = {
+				{
+					on = "AllyBelow",
+					others = true,
+					share = 0.3,
+					effects = {
+						{ kind = "Status", effect = "Shield", to = "Ally", strength = 0.15, seconds = 10 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "AllyBelow",
+					others = true,
+					share = 0.3,
+					effects = {
+						{ kind = "Status", effect = "Shield", to = "Ally", strength = 0.2, seconds = 10 },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(130, 160, 60),
 		stats = {
-			maxHp = 1150,
-			attack = 58,
-			attackInterval = 1.1,
+			maxHp = 1650,
+			attack = 47,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 10,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
-	-- The Supports (src/assets/Support/). Their stats and rarities are placeholders.
+	-- The Supports (src/assets/Support/).
 	-- Conjures illusions of the team that enemy attacks hit instead.
 	DeceptiveGod = {
 		name = "Deceptive God",
@@ -878,18 +1217,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Trickster's Mirage",
 			kind = "Mirage",
+			shape = "None",
 			power = 0,
 			seconds = 5,
+			decoys = true,
 			statuses = { { effect = "Blind", to = "Screen", seconds = 5, strength = 0.4 } },
 		},
 		color = Color3.fromRGB(60, 170, 60),
 		stats = {
-			maxHp = 950,
-			attack = 62,
+			maxHp = 1110,
+			attack = 63,
 			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 11,
-			critChance = 0.15,
+			critChance = 0.1,
 		},
 	},
 	-- The team healer.
@@ -902,14 +1243,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Empathic Bloom",
 			kind = "EmpathicBloom",
+			shape = "None",
 			power = 0,
 			heal = 0.18,
 			statuses = { { effect = "Regen", to = "Team" } },
 		},
 		color = Color3.fromRGB(90, 200, 90),
 		stats = {
-			maxHp = 850,
-			attack = 48,
+			maxHp = 1030,
+			attack = 58,
 			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 11,
@@ -923,11 +1265,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Science",
 		attackEffect = "Projectile",
-		ultimate = { name = "Force Bubbles", kind = "ForceBubbles", power = 0, seconds = 6, absorb = 0.25 },
+		ultimate = {
+			name = "Force Bubbles",
+			kind = "ForceBubbles",
+			shape = "None",
+			power = 0,
+			seconds = 6,
+			absorb = 0.25,
+		},
 		color = Color3.fromRGB(90, 170, 255),
 		stats = {
-			maxHp = 950,
-			attack = 52,
+			maxHp = 1380,
+			attack = 78,
 			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 11,
@@ -944,6 +1293,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Field Orders",
 			kind = "FieldOrders",
+			shape = "None",
 			power = 0,
 			seconds = 6,
 			attackSpeed = 1.5,
@@ -951,12 +1301,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		},
 		color = Color3.fromRGB(200, 40, 40),
 		stats = {
-			maxHp = 1000,
-			attack = 58,
-			attackInterval = 1.0,
+			maxHp = 950,
+			attack = 54,
+			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 11,
-			critChance = 0.15,
+			critChance = 0.1,
 		},
 	},
 	-- Makes the whole team stronger and tougher for a while.
@@ -969,6 +1319,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Radiant Aegis",
 			kind = "RadiantAegis",
+			shape = "None",
 			power = 0,
 			seconds = 6,
 			damageDealt = 1.3,
@@ -976,12 +1327,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		},
 		color = Color3.fromRGB(255, 200, 40),
 		stats = {
-			maxHp = 1000,
-			attack = 66,
-			attackInterval = 1.2,
+			maxHp = 1380,
+			attack = 78,
+			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 10,
-			critChance = 0.15,
+			critChance = 0.1,
 		},
 	},
 	-- Boosts the whole team's damage for a while.
@@ -994,18 +1345,19 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Pulse Overdrive",
 			kind = "PulseOverdrive",
+			shape = "None",
 			power = 0,
 			seconds = 6,
 			damageDealt = 1.5,
 		},
 		color = Color3.fromRGB(160, 80, 240),
 		stats = {
-			maxHp = 900,
-			attack = 56,
-			attackInterval = 1.0,
+			maxHp = 1030,
+			attack = 58,
+			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 12,
-			critChance = 0.15,
+			critChance = 0.1,
 		},
 	},
 	-- Heals the team and brings fallen heroes back.
@@ -1015,15 +1367,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Time Loop", kind = "TimeLoop", power = 0, heal = 0.25 },
+		ultimate = { name = "Time Loop", kind = "TimeLoop", shape = "None", power = 0, heal = 0.25, revive = true },
 		color = Color3.fromRGB(255, 160, 40),
 		stats = {
-			maxHp = 950,
-			attack = 60,
+			maxHp = 1250,
+			attack = 71,
 			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 11,
-			critChance = 0.15,
+			critChance = 0.1,
 		},
 	},
 	-- The only melee Support: he punches with a stretched arm, and his ultimate shields the team.
@@ -1036,6 +1388,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Elastic Wall",
 			kind = "ElasticWall",
+			shape = "None",
 			power = 0,
 			seconds = 5,
 			damageTaken = 0.7,
@@ -1043,16 +1396,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		},
 		color = Color3.fromRGB(40, 100, 230),
 		stats = {
-			maxHp = 1100,
-			attack = 50,
+			maxHp = 1440,
+			attack = 57,
 			attackInterval = 1.1,
 			range = 6,
 			moveSpeed = 11,
 			critChance = 0.1,
 		},
 	},
-	-- The Range heroes (src/assets/Range/). They fire from far back. Their stats and rarities are
-	-- placeholders.
+	-- The Range heroes (src/assets/Range/). They fire from far back.
 	-- An arrow that bursts on the front enemy and rocks the rest of the line.
 	ArrowHero = {
 		name = "Arrow Hero",
@@ -1063,6 +1415,8 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Explosive Arrow",
 			kind = "ExplosiveArrow",
+			shape = "One",
+			pick = "Front",
 			power = 6,
 			splash = 1.5,
 			statuses = { { effect = "Burn", to = "Hit" } },
@@ -1070,11 +1424,11 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		color = Color3.fromRGB(140, 60, 200),
 		stats = {
 			maxHp = 760,
-			attack = 78,
+			attack = 76,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	-- Empties every gun and missile pod into the line.
@@ -1087,15 +1441,16 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Full Arsenal",
 			kind = "FullArsenal",
+			shape = "Passes",
 			power = 1.3,
 			hits = 3,
 			statuses = { { effect = "ArmorBreak", to = "Hit" } },
 		},
 		color = Color3.fromRGB(110, 110, 120),
 		stats = {
-			maxHp = 900,
-			attack = 72,
-			attackInterval = 1.3,
+			maxHp = 820,
+			attack = 82,
+			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1108,11 +1463,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Cosmic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Time Rift", kind = "TimeRift", power = 3, seconds = 2, hold = "TimeStop" },
+		ultimate = {
+			name = "Time Rift",
+			kind = "TimeRift",
+			shape = "Screen",
+			power = 3,
+			seconds = 2,
+			hold = "TimeStop",
+		},
 		color = Color3.fromRGB(70, 90, 230),
 		stats = {
-			maxHp = 850,
-			attack = 84,
+			maxHp = 1080,
+			attack = 95,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
@@ -1129,14 +1491,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Emerald Hex",
 			kind = "EmeraldHex",
+			shape = "InPlace",
 			power = 4,
 			statuses = { { effect = "Weaken", to = "Hit" } },
 		},
 		color = Color3.fromRGB(60, 190, 70),
 		stats = {
-			maxHp = 880,
-			attack = 86,
-			attackInterval = 1.3,
+			maxHp = 1310,
+			attack = 116,
+			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1152,15 +1515,16 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Fire Tornado",
 			kind = "FireTornado",
+			shape = "Sweep",
 			power = 1.8,
 			hits = 6,
 			statuses = { { effect = "Burn", to = "Hit" } },
 		},
 		color = Color3.fromRGB(255, 130, 30),
 		stats = {
-			maxHp = 740,
-			attack = 80,
-			attackInterval = 1.1,
+			maxHp = 890,
+			attack = 71,
+			attackInterval = 0.95,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1173,15 +1537,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Twin Blasters", kind = "TwinBlasters", power = 1.8, hits = 6 },
+		ultimate = {
+			name = "Twin Blasters",
+			kind = "TwinBlasters",
+			shape = "Focus",
+			pick = "Front",
+			power = 1.8,
+			hits = 6,
+		},
 		color = Color3.fromRGB(60, 150, 255),
 		stats = {
-			maxHp = 780,
-			attack = 74,
-			attackInterval = 1.1,
+			maxHp = 760,
+			attack = 61,
+			attackInterval = 0.95,
 			range = 32,
 			moveSpeed = 10,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	-- Lobs pumpkin bombs from his glider at random enemies.
@@ -1194,14 +1565,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Pumpkin Bombs",
 			kind = "PumpkinBombs",
+			shape = "Random",
 			power = 2.1,
 			hits = 6,
 			statuses = { { effect = "Poison", to = "Hit" } },
 		},
 		color = Color3.fromRGB(130, 170, 50),
 		stats = {
-			maxHp = 800,
-			attack = 76,
+			maxHp = 890,
+			attack = 89,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
@@ -1218,14 +1590,16 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Blade Field",
 			kind = "BladeField",
+			shape = "Screen",
+			byPosition = true,
 			power = 4,
 			statuses = { { effect = "Bleed", to = "Hit" } },
 		},
 		color = Color3.fromRGB(40, 150, 80),
 		stats = {
-			maxHp = 860,
-			attack = 88,
-			attackInterval = 1.3,
+			maxHp = 1000,
+			attack = 121,
+			attackInterval = 1.45,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.2,
@@ -1238,11 +1612,11 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Optic Blast", kind = "OpticBlast", power = 3 },
+		ultimate = { name = "Optic Blast", kind = "OpticBlast", shape = "InPlace", power = 3 },
 		color = Color3.fromRGB(230, 40, 60),
 		stats = {
-			maxHp = 760,
-			attack = 76,
+			maxHp = 890,
+			attack = 89,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
@@ -1256,15 +1630,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Annihilation Ray", kind = "AnnihilationRay", power = 8 },
+		ultimate = { name = "Annihilation Ray", kind = "AnnihilationRay", shape = "One", pick = "MostHp", power = 8 },
 		color = Color3.fromRGB(230, 40, 40),
 		stats = {
-			maxHp = 900,
-			attack = 90,
-			attackInterval = 1.4,
+			maxHp = 1000,
+			attack = 121,
+			attackInterval = 1.45,
 			range = 32,
 			moveSpeed = 10,
-			critChance = 0.15,
+			critChance = 0.2,
 		},
 	},
 	-- Flies up and pounds the toughest enemy with repulsor blasts.
@@ -1274,11 +1648,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Pulse Barrage", kind = "PulseBarrage", power = 3, hits = 5 },
+		ultimate = {
+			name = "Pulse Barrage",
+			kind = "PulseBarrage",
+			shape = "Focus",
+			pick = "MostHp",
+			power = 3,
+			hits = 5,
+		},
 		color = Color3.fromRGB(80, 220, 255),
 		stats = {
-			maxHp = 880,
-			attack = 86,
+			maxHp = 960,
+			attack = 84,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
@@ -1295,14 +1676,16 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Mind Lock",
 			kind = "MindLock",
+			shape = "InPlace",
 			power = 1.5,
 			seconds = 2,
+			hold = "Stun",
 			statuses = { { effect = "Despair", to = "Hit" } },
 		},
 		color = Color3.fromRGB(170, 70, 240),
 		stats = {
-			maxHp = 720,
-			attack = 70,
+			maxHp = 1080,
+			attack = 95,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
@@ -1316,12 +1699,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Iron Sphere", kind = "IronSphere", power = 4, reach = 20, seconds = 1.5 },
+		ultimate = {
+			name = "Iron Sphere",
+			kind = "IronSphere",
+			shape = "Front",
+			power = 4,
+			reach = 20,
+			seconds = 1.5,
+			hold = "Stun",
+		},
 		color = Color3.fromRGB(170, 60, 220),
 		stats = {
-			maxHp = 900,
-			attack = 84,
-			attackInterval = 1.3,
+			maxHp = 1190,
+			attack = 105,
+			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1334,15 +1725,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Cube Surge", kind = "CubeSurge", power = 3.5, hits = 4 },
+		ultimate = { name = "Cube Surge", kind = "CubeSurge", shape = "Weakest", power = 3.5, hits = 4 },
 		color = Color3.fromRGB(60, 160, 255),
 		stats = {
-			maxHp = 780,
-			attack = 78,
+			maxHp = 760,
+			attack = 76,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	-- Tears a huge chaos portal open over the enemies, striking and stunning every one on the screen.
@@ -1352,11 +1743,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Chaos Portal", kind = "ChaosPortal", power = 3, seconds = 2 },
+		ultimate = {
+			name = "Chaos Portal",
+			kind = "ChaosPortal",
+			shape = "Screen",
+			power = 3,
+			seconds = 2,
+			hold = "Stun",
+		},
 		color = Color3.fromRGB(220, 30, 70),
 		stats = {
-			maxHp = 820,
-			attack = 88,
+			maxHp = 1100,
+			attack = 110,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
@@ -1370,15 +1768,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Grenade Barrage", kind = "GrenadeBarrage", power = 3, reach = 20 },
+		ultimate = { name = "Grenade Barrage", kind = "GrenadeBarrage", shape = "Front", power = 3, reach = 20 },
 		color = Color3.fromRGB(255, 140, 40),
 		stats = {
-			maxHp = 740,
-			attack = 74,
-			attackInterval = 1.1,
+			maxHp = 760,
+			attack = 61,
+			attackInterval = 0.95,
 			range = 32,
 			moveSpeed = 10,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	-- Calls down lightning on random enemies.
@@ -1388,12 +1786,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Thunder Squall", kind = "ThunderSquall", power = 1.8, hits = 7 },
+		ultimate = { name = "Thunder Squall", kind = "ThunderSquall", shape = "Random", power = 1.8, hits = 7 },
 		color = Color3.fromRGB(200, 220, 255),
 		stats = {
-			maxHp = 800,
-			attack = 78,
-			attackInterval = 1.2,
+			maxHp = 1000,
+			attack = 80,
+			attackInterval = 0.95,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1409,37 +1807,38 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		ultimate = {
 			name = "Wing Storm",
 			kind = "WingStorm",
+			shape = "InPlace",
 			power = 2.8,
 			statuses = { { effect = "Slow", to = "Hit" } },
 		},
 		color = Color3.fromRGB(220, 60, 60),
 		stats = {
-			maxHp = 780,
-			attack = 74,
-			attackInterval = 1.2,
+			maxHp = 820,
+			attack = 66,
+			attackInterval = 0.95,
 			range = 32,
 			moveSpeed = 10,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	-- The 35 heroes added with the owner's final roster (2026-12-12). Their ultimates are stand-ins of the
-	-- generic kinds (ShieldWall for tanks and supports, Unibeam for fighters, ArrowRain for ranged) and
-	-- their stats are their class's average at their rarity, until their kits are made (docs/HERO_KITS.md).
+	-- generic kinds (ShieldWall for tanks and supports, Unibeam for fighters, ArrowRain for ranged),
+	-- until their kits are made (docs/HERO_KITS.md).
 	AmericaMaria = {
 		name = "America Maria",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Mystic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 12 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
 		color = Color3.fromRGB(70, 150, 230),
 		stats = {
-			maxHp = 1150,
-			attack = 69,
-			attackInterval = 0.95,
+			maxHp = 1300,
+			attack = 66,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	Athena = {
@@ -1448,15 +1847,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 20 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 20 },
 		color = Color3.fromRGB(235, 200, 90),
 		stats = {
-			maxHp = 1300,
-			attack = 88,
-			attackInterval = 1.1,
+			maxHp = 1680,
+			attack = 102,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	AzureMarvel = {
@@ -1465,32 +1864,56 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 20 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 20 },
 		color = Color3.fromRGB(60, 140, 255),
 		stats = {
-			maxHp = 1300,
-			attack = 88,
-			attackInterval = 1.1,
+			maxHp = 1930,
+			attack = 97,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
+	-- A Wall. His kit (T2, 2026-12-12): a heavyweight who crushes the front. He grabs the front enemy
+	-- and hurls it through the line (it lands stunned, and every enemy behind it is hit), then draws
+	-- the enemies onto himself (Taunt); his passive halves every 5th hit he takes.
 	BosspinHero = {
 		name = "Bosspin",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Hold the Line", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.7 },
+		ultimate = {
+			name = "Kingpin's Crush",
+			kind = "KingpinsCrush",
+			shape = "One",
+			pick = "Front",
+			power = 4,
+			splash = 2.5,
+			seconds = 1.5,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			statuses = { { effect = "Taunt", to = "Self", seconds = 4 } },
+		},
+		passive = {
+			name = "Heavyweight",
+			blocks = {
+				{ on = "Hit", every = 5, effects = { { kind = "Halve" } } },
+			},
+			ascended = {
+				{ on = "Hit", every = 5, when = { selfLacks = { "Taunt" } }, effects = { { kind = "Halve" } } },
+				{ on = "Hit", every = 4, when = { selfHas = { "Taunt" } }, effects = { { kind = "Halve" } } },
+			},
+		},
 		color = Color3.fromRGB(235, 230, 215),
 		stats = {
-			maxHp = 1700,
-			attack = 53,
-			attackInterval = 1.2,
+			maxHp = 1780,
+			attack = 51,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
 	CondorHero = {
@@ -1499,15 +1922,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Tech",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 10 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 10 },
 		color = Color3.fromRGB(110, 130, 90),
 		stats = {
-			maxHp = 1050,
-			attack = 63,
-			attackInterval = 0.95,
+			maxHp = 920,
+			attack = 70,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.15,
+			critChance = 0.2,
 		},
 	},
 	CorveGlavius = {
@@ -1516,12 +1939,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 12 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
 		color = Color3.fromRGB(200, 160, 70),
 		stats = {
-			maxHp = 1150,
-			attack = 69,
-			attackInterval = 0.95,
+			maxHp = 1000,
+			attack = 76,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
 			critChance = 0.2,
@@ -1533,12 +1956,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Skill",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 1.6, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 1.6, hits = 6 },
 		color = Color3.fromRGB(60, 60, 90),
 		stats = {
-			maxHp = 770,
-			attack = 76,
-			attackInterval = 1.15,
+			maxHp = 760,
+			attack = 92,
+			attackInterval = 1.45,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.2,
@@ -1550,15 +1973,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Tank",
 		origin = "Mutant",
 		attackEffect = "Impact",
-		ultimate = { name = "Hold the Line", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.55 },
+		ultimate = {
+			name = "Hold the Line",
+			kind = "ShieldWall",
+			shape = "None",
+			power = 0,
+			seconds = 5,
+			damageTaken = 0.55,
+		},
 		color = Color3.fromRGB(60, 90, 220),
 		stats = {
-			maxHp = 1800,
-			attack = 62,
+			maxHp = 2180,
+			attack = 75,
 			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 10,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
 	CrossSkeletonHero = {
@@ -1567,32 +1997,61 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 10 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 10 },
 		color = Color3.fromRGB(120, 120, 110),
 		stats = {
-			maxHp = 1050,
-			attack = 63,
-			attackInterval = 0.95,
+			maxHp = 1210,
+			attack = 61,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
 			critChance = 0.15,
 		},
 	},
+	-- A Bruiser. His kit (T2, 2026-12-12): a chain hammer and a hide like rock. The hammer swings on its
+	-- chain through the whole line, cracking their armor (Armor break), and crashes down on the front
+	-- enemy, stunning it; his passive hardens his hide every 8 s (Guard).
 	CullObsi = {
 		name = "Cull Obsi",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Hold the Line", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.7 },
+		ultimate = {
+			name = "Chain Hammer",
+			kind = "ChainHammer",
+			shape = "InPlace",
+			power = 2.5,
+			seconds = 1.5,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			statuses = { { effect = "ArmorBreak", to = "Hit", seconds = 4, strength = 0.15 } },
+		},
+		passive = {
+			name = "Obsidian Hide",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = { { kind = "Status", effect = "Guard", to = "Self", strength = 0.25, seconds = 3 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = { { kind = "Status", effect = "Guard", to = "Self", strength = 0.3, seconds = 3 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(150, 130, 70),
 		stats = {
-			maxHp = 1700,
-			attack = 53,
-			attackInterval = 1.2,
+			maxHp = 1490,
+			attack = 56,
+			attackInterval = 1.15,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
 	DrSquidHero = {
@@ -1601,11 +2060,11 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Tech",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 14 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 14 },
 		color = Color3.fromRGB(120, 140, 80),
 		stats = {
-			maxHp = 1200,
-			attack = 68,
+			maxHp = 1410,
+			attack = 71,
 			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
@@ -1618,11 +2077,11 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 2.1, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.1, hits = 6 },
 		color = Color3.fromRGB(190, 190, 200),
 		stats = {
-			maxHp = 800,
-			attack = 80,
+			maxHp = 960,
+			attack = 84,
 			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
@@ -1635,12 +2094,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Science",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 2.1, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.1, hits = 6 },
 		color = Color3.fromRGB(250, 220, 60),
 		stats = {
-			maxHp = 800,
-			attack = 80,
-			attackInterval = 1.2,
+			maxHp = 890,
+			attack = 71,
+			attackInterval = 0.95,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1652,15 +2111,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Guardian Field", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.7 },
+		ultimate = {
+			name = "Guardian Field",
+			kind = "ShieldWall",
+			shape = "None",
+			power = 0,
+			seconds = 5,
+			damageTaken = 0.7,
+		},
 		color = Color3.fromRGB(90, 170, 90),
 		stats = {
-			maxHp = 880,
-			attack = 52,
-			attackInterval = 1.05,
+			maxHp = 1030,
+			attack = 58,
+			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 11,
-			critChance = 0.12,
+			critChance = 0.1,
 		},
 	},
 	Gamble = {
@@ -1669,32 +2135,62 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 1.9, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 1.9, hits = 6 },
 		color = Color3.fromRGB(230, 70, 200),
 		stats = {
-			maxHp = 840,
-			attack = 73,
-			attackInterval = 1.25,
+			maxHp = 820,
+			attack = 82,
+			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
 		},
 	},
+	-- His kit (T2, 2026-12-12): a man of sand. He grows into a giant of sand for 5 s, whose fists come
+	-- down on every enemy at once (`giant`), taking less damage (Guard) and drawing the enemies onto
+	-- himself (Taunt); his passive lets shots pass through him.
 	GravelmanHero = {
 		name = "Gravelman",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Hold the Line", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.7 },
+		ultimate = {
+			name = "Sand Giant",
+			kind = "SandGiant",
+			shape = "None",
+			power = 0,
+			giant = 5,
+			statuses = {
+				{ effect = "Guard", to = "Self", seconds = 5, strength = 0.35 },
+				{ effect = "Taunt", to = "Self", seconds = 5 },
+			},
+		},
+		passive = {
+			name = "Sand Body",
+			blocks = {
+				{
+					on = "Always",
+					when = { attackerRanged = true },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.25 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					when = { attackerRanged = true },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.3 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(210, 180, 110),
 		stats = {
-			maxHp = 1700,
-			attack = 53,
-			attackInterval = 1.2,
+			maxHp = 1620,
+			attack = 56,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.1,
+			critChance = 0.08,
 		},
 	},
 	InfinityMadRobot = {
@@ -1703,15 +2199,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Tech",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 20 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 20 },
 		color = Color3.fromRGB(220, 60, 70),
 		stats = {
-			maxHp = 1300,
-			attack = 88,
-			attackInterval = 1.1,
+			maxHp = 1680,
+			attack = 102,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	JeanGravy = {
@@ -1720,15 +2216,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Guardian Field", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.6 },
+		ultimate = {
+			name = "Guardian Field",
+			kind = "ShieldWall",
+			shape = "None",
+			power = 0,
+			seconds = 5,
+			damageTaken = 0.6,
+		},
 		color = Color3.fromRGB(240, 90, 180),
 		stats = {
-			maxHp = 970,
-			attack = 60,
+			maxHp = 1250,
+			attack = 71,
 			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 11,
-			critChance = 0.12,
+			critChance = 0.1,
 		},
 	},
 	JobMasterHero = {
@@ -1737,29 +2240,62 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 12 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
 		color = Color3.fromRGB(235, 235, 240),
 		stats = {
-			maxHp = 1150,
-			attack = 69,
-			attackInterval = 0.95,
+			maxHp = 1130,
+			attack = 66,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.2,
+			critChance = 0.22,
 		},
 	},
+	-- His kit (T3, 2026-12-12): nothing stops him. He charges through the whole line to the back,
+	-- hitting every enemy in place and the back one hardest (backHit), and takes less damage after
+	-- (Guard); his passive makes him immune to every hold and Slow.
 	JuggTitan = {
 		name = "Jugg Titan",
 		rarity = "Legendary",
 		role = "Tank",
 		origin = "Mystic",
 		attackEffect = "Impact",
-		ultimate = { name = "Hold the Line", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.65 },
+		ultimate = {
+			name = "Unstoppable Charge",
+			kind = "UnstoppableCharge",
+			shape = "InPlace",
+			power = 2,
+			backHit = 4,
+			statuses = { { effect = "Guard", to = "Self", seconds = 5, strength = 0.4 } },
+		},
+		passive = {
+			name = "Unstoppable",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Immune", list = { "Stun", "Freeze", "Slow", "TimeStop" } },
+						{ kind = "Stat", stat = "maxHp", value = 0.08 },
+						{ kind = "Mod", stat = "damageTaken", value = -0.04 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Immune", list = { "Stun", "Freeze", "Slow", "TimeStop" } },
+						{ kind = "Stat", stat = "maxHp", value = 0.1 },
+						{ kind = "Mod", stat = "damageTaken", value = -0.04 },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(170, 50, 40),
 		stats = {
-			maxHp = 1850,
-			attack = 53,
-			attackInterval = 1.4,
+			maxHp = 1930,
+			attack = 55,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 9,
 			critChance = 0.08,
@@ -1771,15 +2307,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Mystic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 14 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 14 },
 		color = Color3.fromRGB(80, 200, 255),
 		stats = {
-			maxHp = 1200,
-			attack = 68,
+			maxHp = 1080,
+			attack = 82,
 			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.15,
+			critChance = 0.2,
 		},
 	},
 	MetalSurfer = {
@@ -1788,12 +2324,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Cosmic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 2.4, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.4, hits = 6 },
 		color = Color3.fromRGB(200, 215, 235),
 		stats = {
-			maxHp = 850,
-			attack = 85,
-			attackInterval = 1.3,
+			maxHp = 1000,
+			attack = 100,
+			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1805,15 +2341,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 12 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
 		color = Color3.fromRGB(240, 240, 240),
 		stats = {
-			maxHp = 1150,
+			maxHp = 1130,
 			attack = 69,
-			attackInterval = 0.95,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	Onslay = {
@@ -1822,15 +2358,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 3.0, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 3.0, hits = 6 },
 		color = Color3.fromRGB(210, 60, 200),
 		stats = {
-			maxHp = 900,
-			attack = 92,
-			attackInterval = 1.3,
+			maxHp = 1220,
+			attack = 147,
+			attackInterval = 1.45,
 			range = 32,
 			moveSpeed = 10,
-			critChance = 0.15,
+			critChance = 0.2,
 		},
 	},
 	ProximaNight = {
@@ -1839,49 +2375,106 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 12 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
 		color = Color3.fromRGB(80, 150, 255),
 		stats = {
-			maxHp = 1150,
-			attack = 69,
-			attackInterval = 0.95,
+			maxHp = 1000,
+			attack = 76,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
 			critChance = 0.2,
 		},
 	},
+	-- His kit (T1, 2026-12-12): a Tank that lasts by healing himself. His tail sweeps the enemies at
+	-- the front and slows them, and he regenerates for a while (Regen); his passive regenerates him
+	-- while he's below half HP.
 	Reptile = {
 		name = "Reptile",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Hold the Line", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.75 },
+		ultimate = {
+			name = "Tail Sweep",
+			kind = "TailSweep",
+			shape = "Front",
+			power = 2,
+			reach = 20,
+			statuses = {
+				{ effect = "Slow", to = "Hit", seconds = 3, strength = 0.25 },
+				{ effect = "Regen", to = "Self", seconds = 4, strength = 0.03 },
+			},
+		},
+		passive = {
+			name = "Regrowth",
+			blocks = {
+				{ on = "Always", when = { selfBelow = 0.5 }, effects = { { kind = "Regen", share = 0.03 } } },
+			},
+			ascended = {
+				{ on = "Always", when = { selfBelow = 0.6 }, effects = { { kind = "Regen", share = 0.03 } } },
+			},
+		},
 		color = Color3.fromRGB(70, 160, 60),
 		stats = {
-			maxHp = 1200,
-			attack = 68,
-			attackInterval = 1.1,
+			maxHp = 1500,
+			attack = 52,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.12,
+			critChance = 0.08,
 		},
 	},
+	-- A Wall. His kit (T1, 2026-12-12): armor and a charge. He charges through the line, stunning the
+	-- front enemy, and his armor takes less damage for a while (Guard); his passive makes his first
+	-- attack each wave a charge that stuns.
 	RinoHero = {
 		name = "Rino",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Hold the Line", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.75 },
+		ultimate = {
+			name = "Rhino Charge",
+			kind = "RhinoCharge",
+			shape = "InPlace",
+			power = 2.5,
+			seconds = 1.5,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			statuses = { { effect = "Guard", to = "Self", seconds = 3, strength = 0.3 } },
+		},
+		passive = {
+			name = "Battering Ram",
+			blocks = {
+				{
+					on = "Attack",
+					first = true,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 1 },
+						{ kind = "Status", effect = "Stun", to = "Target", seconds = 1.5 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					first = true,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 2 },
+						{ kind = "Status", effect = "Stun", to = "Target", seconds = 1.5 },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(130, 130, 140),
 		stats = {
-			maxHp = 1200,
-			attack = 68,
-			attackInterval = 1.1,
+			maxHp = 1650,
+			attack = 47,
+			attackInterval = 1.3,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.12,
+			critChance = 0.08,
 		},
 	},
 	Rowg = {
@@ -1890,11 +2483,11 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Mutant",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 14 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 14 },
 		color = Color3.fromRGB(90, 210, 70),
 		stats = {
-			maxHp = 1200,
-			attack = 68,
+			maxHp = 1410,
+			attack = 71,
 			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
@@ -1907,15 +2500,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 18 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 18 },
 		color = Color3.fromRGB(210, 40, 50),
 		stats = {
-			maxHp = 1200,
-			attack = 84,
-			attackInterval = 1.1,
+			maxHp = 1520,
+			attack = 88,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.2,
+			critChance = 0.22,
 		},
 	},
 	SentiRobot = {
@@ -1924,12 +2517,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 2.4, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.4, hits = 6 },
 		color = Color3.fromRGB(220, 80, 180),
 		stats = {
-			maxHp = 850,
-			attack = 85,
-			attackInterval = 1.3,
+			maxHp = 1080,
+			attack = 95,
+			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1941,12 +2534,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 2.4, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.4, hits = 6 },
 		color = Color3.fromRGB(255, 140, 40),
 		stats = {
-			maxHp = 850,
-			attack = 85,
-			attackInterval = 1.3,
+			maxHp = 1000,
+			attack = 100,
+			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
@@ -1958,12 +2551,12 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 10 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 10 },
 		color = Color3.fromRGB(60, 190, 80),
 		stats = {
 			maxHp = 1050,
-			attack = 63,
-			attackInterval = 0.95,
+			attack = 64,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 12,
 			critChance = 0.15,
@@ -1975,15 +2568,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", power = 20 },
+		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 20 },
 		color = Color3.fromRGB(170, 30, 50),
 		stats = {
-			maxHp = 1300,
-			attack = 88,
-			attackInterval = 1.1,
+			maxHp = 1930,
+			attack = 97,
+			attackInterval = 1,
 			range = 6,
 			moveSpeed = 11,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 	Wung = {
@@ -1992,15 +2585,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Guardian Field", kind = "ShieldWall", power = 0, seconds = 5, damageTaken = 0.75 },
+		ultimate = {
+			name = "Guardian Field",
+			kind = "ShieldWall",
+			shape = "None",
+			power = 0,
+			seconds = 5,
+			damageTaken = 0.75,
+		},
 		color = Color3.fromRGB(250, 170, 50),
 		stats = {
-			maxHp = 1000,
-			attack = 58,
-			attackInterval = 1.0,
+			maxHp = 950,
+			attack = 54,
+			attackInterval = 1.1,
 			range = 30,
 			moveSpeed = 11,
-			critChance = 0.15,
+			critChance = 0.1,
 		},
 	},
 	ZapperHero = {
@@ -2009,15 +2609,15 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", power = 1.6, hits = 6 },
+		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 1.6, hits = 6 },
 		color = Color3.fromRGB(240, 190, 40),
 		stats = {
-			maxHp = 770,
+			maxHp = 760,
 			attack = 76,
-			attackInterval = 1.15,
+			attackInterval = 1.2,
 			range = 32,
 			moveSpeed = 10,
-			critChance = 0.2,
+			critChance = 0.15,
 		},
 	},
 }

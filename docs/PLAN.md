@@ -301,14 +301,14 @@ Until the owner says otherwise, the plan's decisions stand.
   pieces also an ability (the square above the card). Limited and Secret pieces are kinds of their
   own.
 - **Rolls:** every piece rolls its own stats, and its tier says how well: S is 90% of the best roll
-  or more, A 70%, B 45%, C 20%, D under 20%, and X a perfect roll.
+  or more, A 70%, B 45%, C 20%, D under 20% (owner, 2026-12-12: no X grade above S).
 - **Blacksmith:** crafts a story map's pieces from that map's fragments, rerolls a piece's stats
   ("reforge") and upgrades it up to +5, both with ore. Ore drops in story stages and Infinite waves,
   and salvaging gear gives some back.
 - **Bag:** holds 100 pieces; once it's full, new drops are salvaged for gems. **Auto sell** is a
   grid of rarity × tier: new gear in an unticked box is sold the moment it drops, for gems and ore.
-  Limited, secret, crafted and gifted pieces are never auto-sold, and a perfect piece is always
-  kept. SELL ITEMS sells many pieces at once (a whole rarity, for example).
+  Limited, secret, crafted and gifted pieces are never auto-sold. SELL ITEMS sells many pieces at
+  once (a whole rarity, for example).
 
 ### Crests (built as emblems, 2026-12-10: "Emblems: rolling for each hero" below)
 
@@ -2363,9 +2363,10 @@ three times finer than the earlier batches' first cuts.
   - A weapon puts them into attack (weight 1) and one extra stat that fits it (0.3). Armor puts
     them into health (1) and one extra (0.3). An accessory has two stats that fit it (0.65 each).
   - A point is 1% attack, health or energy gain, 0.8% attack speed, 0.5% crit chance or 0.6% less
-    damage taken. So a perfect Rare weapon gives +10% attack, a perfect Mythic one +30%.
-  - **Grades:** a piece rolls a quality like a pet: S from 0.9, A 0.7, B 0.45, C 0.2, D below, and
-    X a perfect roll (1% of drops). Its stats are 50% of the best at quality 0 and 100% at 1.
+    damage taken. So a Rare weapon at its best roll gives +10% attack, a Mythic one +30%.
+  - **Grades:** a piece rolls a quality like a pet: S from 0.9, A 0.7, B 0.45, C 0.2, D below.
+    There's no X grade (owner, 2026-12-12; it was a perfect roll, 1% of drops). Its stats are 50% of
+    the best at quality 0 and 100% at 1.
 - **In battle** (`HeroStats`, `BattleSim`): a hero's gear adds up and raises its health, attack,
   attack speed and crit chance (so the menus and power show them too), and its energy gain and the
   damage it takes count in battle. The pet's passive multiplies on top. Attacks sped up by gear

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 
 type Bonus = GearTypes.Bonus
 type GearSave = GearTypes.GearSave
@@ -54,11 +55,8 @@ function GearStats.strength(quality: number): number
 	return worst + (1 - worst) * math.clamp(quality, 0, 1)
 end
 
--- The grade a quality falls in: X for a perfect roll, then S to D.
+-- The grade a quality falls in, S to D.
 function GearStats.grade(quality: number): Grade
-	if quality >= 1 then
-		return "X"
-	end
 	for _, band in GearConfig.GRADES do
 		if quality >= band.from then
 			return band.grade
@@ -177,6 +175,24 @@ end
 -- An owned piece's stats, one line each: its quality and its power-up level.
 function GearStats.describePiece(piece: GearSave): { string }
 	return GearStats.describe(piece.gearId, piece.quality, piece.level)
+end
+
+-- The piece's passive at this quality (its grade scales it; its power-up level doesn't), nil for a
+-- piece without one.
+function GearStats.passive(gearId: string, quality: number): Passives.Passive?
+	local definition = GearDefinitions[gearId]
+	local passive = if definition then definition.passive else nil
+	return if passive then Passives.scaled(passive, GearStats.strength(quality)) else nil
+end
+
+-- The piece's passive at this quality as the menus say it: its name and what it does (nil for a piece
+-- without one).
+function GearStats.describePassive(gearId: string, quality: number): (string?, string?)
+	local passive = GearStats.passive(gearId, quality)
+	if passive == nil then
+		return nil, nil
+	end
+	return passive.name, Passives.describe(passive)
 end
 
 -- A piece's name as the menus show it, with its power-up level once it has one: "BASEBALL BAT +3".

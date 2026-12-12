@@ -61,6 +61,9 @@ export type Scene = {
 	-- Glitches target number `index` for `duration` seconds, as if it's being erased, and brings it
 	-- back whole at the end (FighterView.glitch).
 	glitch: (index: number, duration: number) -> (),
+	-- Throws target number `index`'s picture back along the line, `distance` of its widths (Shield
+	-- Charge's knockback if left out), and slides it back to its place (FighterView.knockBack).
+	knockBack: (index: number, distance: number?) -> (),
 }
 
 export type Flyer = { frame: Frame, picture: ImageLabel }

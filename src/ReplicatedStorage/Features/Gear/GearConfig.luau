@@ -1,17 +1,17 @@
 --!strict
 -- Numbers for gear: grades, strength by rarity, the bag and selling. The owner settled
 -- (2026-12-10) that every piece has stats and rolls a grade like pets; that a piece's act doesn't
--- make it stronger (only its rarity and grade do); that passives and Mythic abilities come later,
--- designed by Codex; and that until story mode drops gear only Studio's test save has any. The
--- other numbers are Claude's proposals, starting values for the balance pass (docs/PLAN.md, "Gear:
--- the item system").
+-- make it stronger (only its rarity and grade do); that passives and Mythic abilities come later
+-- (planned in docs/GEAR_PLAN.md); and that until story mode drops gear only Studio's test save has
+-- any. The other numbers are Claude's proposals, starting values for the balance pass
+-- (docs/PLAN.md, "Gear: the item system").
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 
--- Worst to best: D, C, B, A, S, and X for a perfect roll.
-export type Grade = "X" | "S" | "A" | "B" | "C" | "D"
+-- Worst to best: D, C, B, A, S, as pets' grades (owner, 2026-12-12: no X grade).
+export type Grade = "S" | "A" | "B" | "C" | "D"
 
 local GearConfig = {
 	-- The slots, in the order the hero details show them.
@@ -19,7 +19,7 @@ local GearConfig = {
 
 	-- A piece rolls a quality from 0 to 1, each equally likely, and its grade is the band it lands
 	-- in, best first: the plan's gear tiers, the same bands as pets. So S comes 10% of the time, A
-	-- 20%, B 25%, C 25% and D 20%. A perfect roll (quality 1) is X.
+	-- 20%, B 25%, C 25% and D 20%. A roll of 1 is the best S.
 	GRADES = {
 		{ grade = "S", from = 0.9 },
 		{ grade = "A", from = 0.7 },
@@ -27,8 +27,6 @@ local GearConfig = {
 		{ grade = "C", from = 0.2 },
 		{ grade = "D", from = 0 },
 	} :: { { grade: Grade, from: number } },
-	-- The chance a piece rolls perfect (X, quality 1) instead.
-	PERFECT_CHANCE = 0.01,
 	-- A piece's strength at quality 0, as a share of its strength at quality 1. Strength grows
 	-- evenly in between (GearStats.strength), as a pet's does.
 	WORST_STRENGTH = 0.5,
@@ -86,7 +84,7 @@ local GearConfig = {
 	-- Gems for the power up to each gem level, +1 to +GEM_LEVELS, any rarity (owner, 2026-12-11:
 	-- "160 -> 320 -> 480 -> 640 -> 800"). +0 to +5 costs 2,400.
 	POWER_UP_GEMS = { 160, 320, 480, 640, 800 } :: { number },
-	-- REFORGE (owner): ore rolls a piece's quality again, anywhere from D to S (never a perfect X),
+	-- REFORGE (owner): ore rolls a piece's quality again, anywhere from D to S,
 	-- and the player keeps the old roll or takes the new one. Ore a reforge costs, any rarity
 	-- (owner, 2026-12-11: "reforge 50 ore").
 	REFORGE_ORE = 50,
@@ -113,16 +111,15 @@ local GearConfig = {
 		Legendary = 150,
 	} :: { [string]: number },
 	-- AUTO SELL (owner: a grid of rarity and grade): a story drop whose box is ticked is sold the
-	-- moment it drops, for its gems (SELL_GEMS). A perfect roll (X) is always kept, and Mythic and
-	-- rarer can't be ticked.
+	-- moment it drops, for its gems (SELL_GEMS). Mythic and rarer can't be ticked.
 	AUTO_SELL_RARITIES = { "Rare", "Epic", "Legendary" } :: { string },
 	AUTO_SELL_GRADES = { "D", "C", "B", "A", "S" } :: { Grade },
 	-- Studio's test save gets this much ore, and this much of each material, if it has none.
 	TEST_SAVE_ORE = 5000,
 	TEST_SAVE_MATERIALS = 500,
 	-- Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE) owns one of every piece, with these
-	-- qualities in turn (X, S, A, B, C, D), so every grade can be seen in the menus.
-	TEST_SAVE_QUALITIES = { 1, 0.95, 0.8, 0.6, 0.3, 0.1 } :: { number },
+	-- qualities in turn (the best S, A, B, C, D), so every grade can be seen in the menus.
+	TEST_SAVE_QUALITIES = { 1, 0.8, 0.6, 0.3, 0.1 } :: { number },
 }
 
 return GearConfig

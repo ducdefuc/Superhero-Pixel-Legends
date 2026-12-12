@@ -1,5 +1,6 @@
 """The Legendary and Mythic heroes' kits (docs/KIT_PLAN.md). See kits.py."""
 
+import price
 from kitlib import H, P, U
 
 # -------------------------------------------------------------------------------------- Legendary
@@ -19,14 +20,14 @@ H("GiantBuster", "Wall", "Rework",
 
 H("JuggTitan", "Wall", "New",
   "New hero (stand-in: Hold the Line). Juggernaut: nothing stops him.",
-  U("Unstoppable Charge", "Charges through the whole line: 2.5x attack to every enemy in place, each stunned for "
-    "1 s; he takes 30% less damage (Guard) for 4 s.",
-    shape="all", power=2.5, hold=1, self=[("Guard", 4, 0.3)]),
-  "New: his sheet's charge.",
+  U("Unstoppable Charge", "Charges through the whole line to the back: 2x attack to every enemy in place and 4x "
+    "more to the one at the back; he takes 40% less damage (Guard) for 5 s. Nothing stops him, and he stops no one.",
+    shape="all", power=2, self=[("Guard", 5, 0.4)], extra=[(4, "the back enemy")]),
+  "New: his sheet's charge, straight through the line, and a heavy impact on the back enemy.",
   P("Unstoppable", "Nothing holds him: he can't be Stunned, Frozen, Slowed or Time stopped. +8% max HP, and he "
     "takes 4% less damage.", 18.7),
-  U("Unstoppable Charge: Crimson Gem", "3x attack.",
-    shape="all", power=3, hold=1, self=[("Guard", 4, 0.3)]),
+  U("Unstoppable Charge: Crimson Gem", "2.5x attack.",
+    shape="all", power=2.5, self=[("Guard", 5, 0.4)], extra=[(4, "the back enemy")]),
   P("Unstoppable, ascended", "+10% max HP.", 20.7))
 
 H("RockHero", "Wall", "Retune",
@@ -98,22 +99,24 @@ H("DrSquidHero", "Brawler", "New",
     shape="screen", power=1.6, hold=1.5, hold_to="first", enemy=[("ArmorBreak", "hit", 4, 0.15)],
     extra=[(1.6 * 3.3, "the second strike")]),
   "New: his sheet's tentacles bursting from the ground.",
-  P("Eight Limbs", "A tentacle blocks the first hit he takes every 4 s (half damage), and each of his attacks also "
-    "strikes another random enemy for 20%.", 19.2),
+  P("Eight Limbs", "A tentacle catches the first hit he takes every 4 s: half damage, and it lashes the attacker "
+    "for 80% of his attack.", 19.2),
   U("Tentacle Rampage: Superior", "1.8x each time.",
     shape="screen", power=1.8, hold=1.5, hold_to="first", enemy=[("ArmorBreak", "hit", 4, 0.15)],
     extra=[(1.8 * 3.3, "the second strike")]),
-  P("Eight Limbs, ascended", "The strike deals 25%.", 21.9))
+  P("Eight Limbs, ascended", "The lash deals 100%.", 21.9))
 
 H("Magika", "Assassin", "New",
   "New hero (stand-in: Finishing Blow). Magik: the Soulsword and stepping discs.",
-  U("Limbo Step", "Steps through a disc behind each enemy and cuts it with the Soulsword: 3.5x attack to every "
-    "enemy in place, Armor break 20% for 4 s, and Sealed for 3 s (no specials).",
-    shape="all", power=3.5, enemy=[("ArmorBreak", "hit", 4, 0.2), ("Seal", "hit", 3, None)]),
-  "New: her sheet's Soulsword and golden teleport discs.",
+  U("Limbo Step", "Drops the enemy with the most HP through a disc into Limbo: it's held for 2 s, then the "
+    "Soulsword cuts it as it falls out: 8x attack, and it's Sealed for 4 s (no specials). A boss resists Limbo's hold "
+    "but still takes the cut. The Soulsword cuts the other enemies in place for 2x.",
+    shape="single", power=8, splash=2, hold=2, hold_to="first", enemy=[("Seal", "first", 4, None)]),
+  "New: her sheet's Soulsword and golden teleport discs; the enemy drops through a disc and falls back out of "
+  "another into the cut.",
   P("Stepping Discs", "Every 5th attack she steps through a disc and cuts the enemy at the back for 160%.", 17.3),
-  U("Limbo Step: Darkchylde", "Armor break 25%, Sealed for 4 s.",
-    shape="all", power=3.5, enemy=[("ArmorBreak", "hit", 4, 0.25), ("Seal", "hit", 4, None)]),
+  U("Limbo Step: Darkchylde", "A 9x cut, Sealed for 5 s, and 2.5x to the others.",
+    shape="single", power=9, splash=2.5, hold=2, hold_to="first", enemy=[("Seal", "first", 5, None)]),
   P("Stepping Discs, ascended", "200%.", 21.6))
 
 H("PantherHero", "Duelist", "Rework",
@@ -201,15 +204,15 @@ H("FlameHero", "Gunner", "Replace",
 
 H("GreenImp", "Standard", "Retune",
   "Pumpkin bombs that Poison are Green Goblin (Green Imp); a little under budget.",
-  U("Pumpkin Bombs", "Seven pumpkin bombs of 2.1x attack at random enemies, each Poisoning its target (1.5% of max "
-    "HP a second, 6 s).",
-    shape="random", hits=7, power=2.1, enemy=[("Poison", "hit", 6, 0.015)]),
-  "Kept, with the redrawn sheet's pumpkin bombs.",
-  P("Goblin Formula", "Every 5th shot is a pumpkin bomb: 50% of his attack to every enemy in place. He deals 15% "
-    "more to Poisoned enemies.", 19.5),
-  U("Pumpkin Bombs: Goblin King", "Eight bombs.",
-    shape="random", hits=8, power=2.1, enemy=[("Poison", "hit", 6, 0.015)]),
-  P("Goblin Formula, ascended", "The bomb deals 60%.", 22.2))
+  U("Pumpkin Bomb", "One big pumpkin bomb on the enemy at the back: 10x attack, and its gas cloud Poisons every "
+    "enemy in place (2% of max HP a second, 6 s).",
+    shape="back", power=10, extra=[(price.enemy_effect("Poison", 3, 6, 0.02), "the gas cloud on every enemy in place")]),
+  "The redrawn sheet's pumpkin bomb, thrown big from the glider, and a green gas cloud over the line.",
+  P("Goblin Formula", "When a Poisoned enemy falls, its gas spreads: every enemy in place is Poisoned (1.5% of max "
+    "HP a second, 4 s). He deals 15% more to Poisoned enemies.", 18.2),
+  U("Pumpkin Bomb: Goblin King", "11x attack, and the cloud Poisons 2.5% a second.",
+    shape="back", power=11, extra=[(price.enemy_effect("Poison", 3, 6, 0.025), "the gas cloud on every enemy in place")]),
+  P("Goblin Formula, ascended", "The spreading gas Poisons 2% a second.", 22.2))
 
 H("LaserEye", "Standard", "Retune",
   "Optic Blast was the weakest Legendary ultimate (0.55 of its budget). Full power now, and the blast knocks the "
@@ -218,9 +221,10 @@ H("LaserEye", "Standard", "Retune",
     "for 1 s.",
     shape="all", power=5, hold=1, hold_to="first"),
   "Kept.",
-  P("Field Leader", "Every hero deals 3% more damage, and his beams bounce to a second enemy for 20%.", 19.5),
+  P("Field Leader", "Every hero deals 2% more damage, and when he uses Optic Blast every hero deals 8% more (Might) "
+    "for 4 s.", 17.4),
   U("Optic Blast: Full Visor", "5.5x attack.", shape="all", power=5.5, hold=1, hold_to="first"),
-  P("Field Leader, ascended", "4% more damage.", 23))
+  P("Field Leader, ascended", "3% more damage.", 21.4))
 
 H("MetalHero", "Caster", "Retune",
   "Repulsor blasts on the biggest enemy fit Iron Man (Metal Hero); one more blast brings it to budget.",
@@ -251,11 +255,11 @@ H("StretchyHero", "Melee", "Retune",
     "30% back (Reflect) for 5 s, and heals 5% of its max HP.",
     team=[("Guard", 5, 0.35), ("Reflect", 5, 0.3)], heal=0.05),
   "Kept, with the redrawn sheet's body wall.",
-  P("Prepared", "At the start of each wave every hero gets a Shield of 10% of its max HP. Stuns, Freezes and Slows "
-    "on him last half as long.", 22.3),
+  P("Rubber Body", "Every hero sends 15% of the damage it takes back at its attacker (Reflect). Stuns, Freezes and "
+    "Slows on him last half as long.", 22.2),
   U("Elastic Wall: Fantastic", "For 6 s.",
     team=[("Guard", 6, 0.35), ("Reflect", 6, 0.3)], heal=0.05),
-  P("Prepared, ascended", "Shields of 12%.", 26))
+  P("Rubber Body, ascended", "18% back.", 25.4))
 
 # ----------------------------------------------------------------------------------------- Mythic
 
@@ -317,10 +321,10 @@ H("Hellene", "Sniper", "Retune",
     shape="screen", power=4.5, enemy=[("Bleed", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
   "Kept, with the redrawn sheet's sword rain.",
   P("Goddess of Death", "When an enemy falls, a blade erupts under the enemy with the least HP for 150% of her "
-    "attack. She deals 15% more to Bleeding enemies.", 22.9),
+    "attack, and its wound can't heal: Moonless 8% for 2 s.", 25.2),
   U("Blade Field: Queen of the Dead", "5x attack.",
     shape="screen", power=5, enemy=[("Bleed", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
-  P("Goddess of Death, ascended", "The blade deals 200%.", 28.5))
+  P("Goddess of Death, ascended", "The blade deals 175%.", 28.2))
 
 H("MadRobot", "Sniper", "Retune",
   "Annihilation Ray was 0.38 of a Mythic's budget, the weakest ultimate in the game for its rarity. Now it's a "
@@ -328,11 +332,11 @@ H("MadRobot", "Sniper", "Retune",
   U("Annihilation Ray", "A red ray at the enemy with the most HP: 18x attack, Armor break 25% for 5 s.",
     shape="single", power=18, enemy=[("ArmorBreak", "hit", 5, 0.25)]),
   "Kept, with the redrawn sheet's red lasers.",
-  P("Self-Upgrade", "Each time he uses his ultimate he upgrades: 6% more attack, up to 5 times, until the battle "
-    "ends. His lasers pierce: the enemy behind his target takes 20%.", 26.5),
+  P("Self-Upgrade", "Each time he uses his ultimate he upgrades, until the battle ends: 6% more damage and 2% "
+    "faster energy, up to 5 times.", 25.3),
   U("Annihilation Ray: Omega", "20x attack.",
     shape="single", power=20, enemy=[("ArmorBreak", "hit", 5, 0.25)]),
-  P("Self-Upgrade, ascended", "7% a time.", 29.6))
+  P("Self-Upgrade, ascended", "7% more damage a time.", 28.5))
 
 H("MetalSurfer", "Standard", "New",
   "New hero (stand-in: Barrage). Silver Surfer: the Power Cosmic, and a herald who grows stronger with every enemy "
@@ -340,22 +344,26 @@ H("MetalSurfer", "Standard", "New",
   U("Power Cosmic", "Surfs across the screen and blasts every enemy on it: 4x attack, Slow 30% for 4 s.",
     shape="screen", power=4, enemy=[("Slow", "hit", 4, 0.3)]),
   "New: his sheet's cosmic blasts and board.",
-  P("Herald", "Every enemy he finishes gives him 5% more attack until the wave ends (up to 30% more), and his "
-    "blasts also hit a second enemy for 30%.", 23.5),
+  P("Herald", "Every enemy he finishes gives him 5% more attack until the wave ends (up to 30% more), and every "
+    "enemy that falls gives him 6 energy.", 22.2),
   U("Power Cosmic: Sentinel of the Spaceways", "4.5x attack.",
     shape="screen", power=4.5, enemy=[("Slow", "hit", 4, 0.3)]),
-  P("Herald, ascended", "The second blast deals 40%.", 27.6))
+  P("Herald, ascended", "8 energy a fall.", 26.2))
 
 H("MindProfessor", "Caster", "Retune",
   "Holding minds still with Despair is Professor X (Mind Professor), but with a 2 s hold it was 1.25 times a "
   "Mythic's budget.",
-  U("Mind Lock", "1.5x attack to every enemy in place; their minds are held for 1.5 s, and they Despair 25% for "
-    "5 s.",
-    shape="all", power=1.5, hold=1.5, enemy=[("Despair", "hit", 5, 0.25)]),
-  "Kept.",
+  U("Mind Lock", "Takes over the minds of the two enemies with the most HP: for 3 s they attack their own side (on "
+    "a boss it's a hold: its special is pushed back). Every enemy in place Despairs 20% for 4 s.",
+    shape="all", power=0, enemy=[("Despair", "hit", 4, 0.2)],
+    extra=[(price.enemy_effect("Hold", 2, 3), "two enemies taken over for 3 s"),
+           (2, "their hits on their own side (a guess)")]),
+  "New: a violet psychic link from his temples to the two enemies; they turn around, eyes glowing violet.",
   P("Cerebro", "Every hero charges energy 6% faster.", 24),
-  U("Mind Lock: Cerebro Amplified", "2x attack, Despair 30%.",
-    shape="all", power=2, hold=1.5, enemy=[("Despair", "hit", 5, 0.3)]),
+  U("Mind Lock: Cerebro Amplified", "Taken over for 3.5 s; Despair 25% for 5 s.",
+    shape="all", power=0, enemy=[("Despair", "hit", 5, 0.25)],
+    extra=[(price.enemy_effect("Hold", 2, 3.5), "two enemies taken over for 3.5 s"),
+           (2, "their hits on their own side (a guess)")]),
   P("Cerebro, ascended", "7% faster.", 28))
 
 H("SentiRobot", "Caster", "New",
@@ -364,11 +372,11 @@ H("SentiRobot", "Caster", "New",
     "4 s, and their powers shut down: Sealed for 3 s (no specials).",
     shape="all", power=5, enemy=[("ArmorBreak", "hit", 4, 0.2), ("Seal", "hit", 3, None)]),
   "New: his sheet's chest beam.",
-  P("Target Lock", "He deals 30% more damage to Elites and Bosses, and every 4th shot is a chest beam through every "
-    "enemy in place for 60%.", 26),
+  P("Target Lock", "Every 4th shot is a chest beam through every enemy in place for 50% of his attack; it locks "
+    "onto the enemy with the most HP and Seals it for 2 s (no specials).", 23.6),
   U("Sentinel Beam: Mark II", "6x attack, Armor break 25%.",
     shape="all", power=6, enemy=[("ArmorBreak", "hit", 4, 0.25)]),
-  P("Target Lock, ascended", "The beam deals 75%.", 31))
+  P("Target Lock, ascended", "The beam deals 60%.", 27))
 
 H("SkullRider", "Standard", "New",
   "New hero (stand-in: Barrage). Ghost Rider: the penance stare and a hellfire chain.",
@@ -412,12 +420,12 @@ H("JeanGravy", "Standard", "New",
 H("SorcererHero", "Standard", "Retune",
   "Time Loop (a team heal that brings back the fallen) is Doctor Strange (Sorcerer Hero) and the team's safety "
   "net, but under budget: it heals more and charges the team.",
-  U("Time Loop", "Every hero heals 25% of its max HP, every fallen hero comes back with 30% HP, and every other "
-    "hero gets 10 energy.",
-    heal=0.25, energy=10, extra=[(4.8, "revives")]),
-  "Kept.",
+  U("Time Loop", "Time turns back 5 s for the heroes: each one's HP goes back to what it was then (if that was "
+    "more), the heroes who fell in those 5 s are back, and every other hero gets 10 energy.",
+    energy=10, extra=[(12.5, "HP back to 5 s ago (a guess)"), (4.8, "the fallen of those 5 s back")]),
+  "Kept: the Time Loop scene, now played backwards: the heroes' bars run back as the green rings turn.",
   P("Eye of Agamotto", "Once a wave, when a hero would fall, time turns back for it: it's left at 1 HP and can't "
     "drop below it (Undying) for 2 s. Every hero takes 3% less damage.", 27.7),
-  U("Time Loop: Sorcerer Supreme", "Heal 30%, back with 35% HP, 12 energy.",
-    heal=0.3, energy=12, extra=[(5.6, "revives")]),
+  U("Time Loop: Sorcerer Supreme", "16 energy.",
+    energy=16, extra=[(12.5, "HP back to 5 s ago (a guess)"), (4.8, "the fallen of those 5 s back")]),
   P("Eye of Agamotto, ascended", "4% less damage.", 34.6))

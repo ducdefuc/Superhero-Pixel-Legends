@@ -78,6 +78,7 @@ local function scaleStep(step: SkillStep, strength: number): SkillStep
 	return {
 		target = step.target,
 		delay = step.delay,
+		count = step.count,
 		damage = scale(step.damage, strength),
 		hits = step.hits,
 		stun = scale(step.stun, strength),

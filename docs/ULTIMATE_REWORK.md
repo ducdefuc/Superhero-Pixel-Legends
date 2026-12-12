@@ -170,12 +170,16 @@ Every reworked ultimate meets all of these points:
      an X on the last enemy.
 6. **It fits the role.**
 
-   | Role | What its ultimate does |
+   | Role | How its ultimate is staged |
    |---|---|
-   | Tank | Shields, stuns and control, with heavy ground impacts |
+   | Tank | Heavy ground impacts |
    | Fighter | Up close: he goes to the enemies |
    | Range | Shots or beams from a body point |
-   | Support | Team buffs, heals and shields |
+   | Support | From its place, out to the team or the enemies |
+
+   The role sets the staging, not the effect: what the ultimate does is free, as long as it fits
+   the character (owner, 2026-12-12: no class restrictions, reward variety). An owner's role fix
+   ("he's a support, give team buffs") still wins for that hero.
 
    Effects on teammates are always friendly: light, stars, glows, halos, sparkles, domes. Never fire,
    burns, blood or anything that looks like damage.
@@ -204,20 +208,32 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
     2 s stun on all of them.
   - Support buffs match the ones already in the game. Oracle gives 1.3x damage dealt and 0.7x damage
     taken for 6 s; Shukri's boost is 1.5x.
-- **Which enemies it reaches:**
-  - Most ultimates reach only enemies that have walked to their place: the `targets` list in
-    `BattleSim`, front to back.
-  - The "whole screen" kinds also reach enemies still walking in: `TendrilEruption`, `QuantumQuake`,
-    `ThunderStorm`, `TimeRift`, `ChaosPortal`, `BladeField`. These check
-    `fighter.x <= BattleConfig.ARENA_WIDTH`.
+- **Which enemies it reaches** is the ultimate's `shape` (since 2026-12-12, `BUILD_PLAN.md` 0b;
+  the shapes and their fields are documented above the `Ultimate` type in `HeroDefinitions`):
+  - Most shapes reach only enemies that have walked to their place: `One`, `Front`, `InPlace`,
+    `Focus`, `Weakest`, `Random`, `Sweep`, `Passes`. `None` reaches no enemy (team buffs only).
+  - `shape = "Screen"` also reaches enemies still walking in (`fighter.x <=
+    BattleConfig.ARENA_WIDTH`). It hits them by their places in the line, or with
+    `byPosition = true` (Thunder Storm, Blade Field) by where they stand right now.
+  - `One` and `Focus` aim at the enemy their `pick` says: `Front` (the default), `Back`, `MostHp`
+    or `LeastHp`.
   - Pick whichever matches the note.
+- **What it does** is its numbers, not its kind: `power`, `hold` (with `seconds`, and `holdTo`:
+  every enemy hit, only the first one, or only the others), `splash`, `hits`, `damageDealt`,
+  `damageTaken`, `attackSpeed`, `decoys`, `absorb`, `heal`, `revive`, `selfHeal`, `selfBuffs`
+  (dodge, crit chance, damage, damage taken or attack speed on the hero for some seconds), `energy`
+  and `statuses`. The kind only picks the scene the client shows.
 - **Files to change for a rule change:**
-  - `src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau`: the hero's `ultimate` entry, the
-    `UltimateKind` type, the comment block above it that says what each kind does, and the
-    walking-in list.
-  - `src/ServerScriptService/Server/Battle/BattleSim.luau`: the ultimate's branch. Join an existing
-    branch when the rule is the same (`ChaosPortal` joined `TendrilEruption`/`TimeRift`).
-  - `src/ReplicatedStorage/Features/Heroes/HeroStats.luau`: the description in the Heroes menu.
+  - `src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau`: the hero's `ultimate` entry (its
+    `shape`, `pick` and numbers), and for a new scene the `UltimateKind` type and the scenes list
+    above it.
+  - `src/ServerScriptService/Server/Battle/BattleSim.luau`: only when the note needs something no
+    shape or number does yet. Add it as a new shape or field that any ultimate can use, not as a
+    branch for one kind.
+  - `src/ReplicatedStorage/Features/Heroes/HeroStats.luau`: the Heroes menu text comes from the
+    shape and the numbers; check it reads right, and add words for any new shape or field.
+  - `tools/kits/price.py` reads the shape and numbers too (`current_spec`): run it to see the new
+    price.
   - `src/StarterPlayer/StarterPlayerScripts/Client/Battle/BattleView.luau`: `SCENES`,
     `ULTIMATE_WORDS`, and the shield, boost and stun art.
   - If a kind is replaced (`MindBeam` became `RadiantAegis`, `ChaosHex` became `ChaosPortal`),

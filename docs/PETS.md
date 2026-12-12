@@ -1,8 +1,13 @@
 # Pets playbook
 
-How the 25 pets get built, from the save to the battle, with Codex as the creative director, the
-same way as the hero ultimates (`docs/ULTIMATE_REWORK.md`). When the owner asks for pet work, follow
+How the 25 pets get built, from the save to the battle. When the owner asks for pet work, follow
 this file. The owner shouldn't have to explain the why or the standard again.
+
+> **Changed 2026-12-12:** the owner took the pets off Codex. Claude designs every pet's passive and
+> skill, in `docs/PET_PLAN.md` (numbers in `tools/pets/pet_plan.py`), priced with the same list as the
+> hero kits and the gear. It's built (2026-12-12), so it replaces "The strength budget" and the
+> numbers in "The 25 pets" below. Codex's looks (`docs/PET_CONCEPTS.md`) stay the look for the skill scenes, and
+> Claude decides anything they leave open. Don't brief Codex for pets.
 
 ## What the owner decided (2026-12-10)
 
@@ -51,13 +56,14 @@ These fill in what the owner's answers left open. They're starting values for th
 - **Do ask** when the owner's message changes a rule but leaves the details open (a different
   cooldown, a pet that should work another way). One AskUserQuestion, one question per pet (at most
   four), 2 to 4 concrete options with the numbers, recommendation first and marked "(Recommended)".
-- **Don't ask the owner** about the look. Codex decides it.
+- **Don't ask the owner** about the look. Codex's looks settle it, and Claude decides what they leave open.
 - Mark any idea beyond the owner's words as a proposal in the report. Codex names the skills; say
   the owner can rename them.
 
-## Codex is the creative director
+## Codex was the creative director (until 2026-12-12)
 
-As for the ultimates (owner, 2026-12-09; for pets, 2026-12-10): **Codex designs, Claude builds.**
+Kept for the record: Claude designs the pets now (see the note at the top). As for the ultimates
+(owner, 2026-12-09; for pets, 2026-12-10): **Codex designed, Claude built.**
 Codex is read-only and never edits files. There's no approval step and no review round. The
 briefing, the command (always GPT-6.2-Sol on high reasoning) and the resume command are in
 `docs/ULTIMATE_REWORK.md`, "Codex is the creative director".
@@ -79,6 +85,10 @@ numbers (step 5), in the same Codex session if it's still there (`codex exec res
 new one pointed at `docs/PET_CONCEPTS.md`.
 
 ## The strength budget
+
+Replaced by `docs/PET_PLAN.md`, "The rules" (2026-12-12): skills are priced with the kit plan's price
+list, and passives can give every stat. What follows is the old budget, kept for the record: the
+game runs the plan's numbers since 2026-12-12.
 
 Every pet's numbers are given at grade S and checked against its rarity.
 
@@ -180,7 +190,8 @@ becomes 0.87x, and Toothhustler's 1.39x speed 1.195x.
 
 ## The 25 pets
 
-Codex's concepts at grade S (2026-12-10). Every pet's sums were checked against the budget; all 25
+Codex's concepts at grade S (2026-12-10), kept for the record. `docs/PET_PLAN.md` replaced their
+passives and skills (built 2026-12-12). Every pet's sums were checked against the old budget; all 25
 fit. Each pet's look (beats, timings, sheet pieces, sizes) is in `docs/PET_CONCEPTS.md`, Part B.
 No pet needs a status effect from the planned system: Ground and Geese use stuns, the rest use
 damage, shields, damage taken, dodge, haste, heals, revives and energy.

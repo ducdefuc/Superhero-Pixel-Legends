@@ -69,8 +69,7 @@ function GearUpgrade.reforgeCost(gearId: string): number
 end
 
 -- A reforge's new quality from two rolls (each 0 to below 1): `pick` chooses the grade by
--- GearConfig.REFORGE_ODDS, `within` the quality inside that grade's band (GearConfig.GRADES). Never 1
--- (X).
+-- GearConfig.REFORGE_ODDS, `within` the quality inside that grade's band (GearConfig.GRADES). Never 1.
 function GearUpgrade.reforgeQuality(pick: number, within: number): number
 	local grade = GearConfig.REFORGE_ODDS[1].grade
 	local sum = 0
@@ -121,18 +120,13 @@ function GearUpgrade.isAutoSellKey(key: string): boolean
 	return false
 end
 
--- Whether AUTO SELL (its ticked boxes, `ticked`) sells a piece that just dropped. A perfect roll
--- (X) never is.
+-- Whether AUTO SELL (its ticked boxes, `ticked`) sells a piece that just dropped.
 function GearUpgrade.autoSells(ticked: { string }, gearId: string, quality: number): boolean
 	local definition = GearDefinitions[gearId]
 	if definition == nil then
 		return false
 	end
-	local grade = GearStats.grade(quality)
-	if grade == "X" then
-		return false
-	end
-	return table.find(ticked, GearUpgrade.autoSellKey(definition.rarity, grade)) ~= nil
+	return table.find(ticked, GearUpgrade.autoSellKey(definition.rarity, GearStats.grade(quality))) ~= nil
 end
 
 return GearUpgrade

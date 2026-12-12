@@ -12,9 +12,16 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Hero kits:** for hero passives, ultimates, ascensions, the new characters or wiring a redrawn
   hero's sheet, read `docs/HERO_KITS.md` first and follow it; every hero's planned kit is in
   `docs/KIT_PLAN.md`. Claude plans the kits itself: the owner took Codex off them (2026-12-12).
+- **Gear:** for gear passives, Mythic (and rarer) abilities or gear stats, read `docs/GEAR_PLAN.md`
+  first; its numbers are in `tools/gear/gear_plan.py`. Claude designs the gear too: the owner took it
+  off Codex (2026-12-12). `docs/GEAR_CONCEPTS.md` is Codex's earlier design, kept for the record.
 - **Pets:** for any pet work (eggs, hatching, the Pets menu, pets in battle, a batch of pet skills),
-  read `docs/PETS.md` first and follow it. Codex directs the pets too: each pet's unique passive and
-  skill, and their look.
+  read `docs/PETS.md` first and follow it. Claude designs the pets' passives and skills now (owner,
+  2026-12-12): the plan is `docs/PET_PLAN.md`, its numbers in `tools/pets/pet_plan.py`. Codex's looks
+  in `docs/PET_CONCEPTS.md` stay the look for the skill scenes.
+- **Building in batches:** the order of the build (hero kits, gear abilities, pet scenes), one batch
+  per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
+  batch.
 - **Git:** the owner handles it. Don't commit, stage, push or merge unless they say so. For now,
   all work happens on `main` in this folder: no worktrees and no other branches (owner, 2026-12-09).
 - **Questions:** ask when a request is really open rather than guessing, and mark ideas of your own

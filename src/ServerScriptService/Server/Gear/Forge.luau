@@ -3,7 +3,7 @@
 -- so it can be tested on its own:
 -- - POWER UP: +0 to +5 with gems, then LIMIT BREAK to +10, each level using up a copy of the same
 --   piece (GearUpgrade.nextStep, spareCopy).
--- - REFORGE: ore rolls a piece's quality again (D to S, never a perfect X); the new roll waits in
+-- - REFORGE: ore rolls a piece's quality again (D to S); the new roll waits in
 --   the save until the player keeps the old one or takes the new one.
 -- - CRAFT: a chapter's material makes the piece of its gear the player picks, Rare to Legendary,
 --   with its grade rolled as a drop's is.
@@ -82,7 +82,7 @@ function Forge.powerUp(data: SaveData, id: number): number?
 end
 
 -- Spends the ore to roll the piece's quality again: a grade from D to S by the reforge odds
--- (GearConfig.REFORGE_ODDS), never a perfect X. The roll waits in the save (reforgeId, reforgeQuality) for `choose`.
+-- (GearConfig.REFORGE_ODDS). The roll waits in the save (reforgeId, reforgeQuality) for `choose`.
 -- Returns the new quality, or nil (and nothing changes) if the player doesn't own the piece, can't
 -- pay, or a choice is already waiting.
 function Forge.reforge(data: SaveData, id: number, rng: Random): number?

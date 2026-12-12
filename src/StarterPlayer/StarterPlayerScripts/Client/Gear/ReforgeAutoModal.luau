@@ -32,7 +32,7 @@ local GRADE_COLORS = MenuKit.GRADE_COLORS
 local MODAL_Z = 45
 
 -- How good a grade is, worst first.
-local GRADE_RANK: { [string]: number } = { D = 1, C = 2, B = 3, A = 4, S = 5, X = 6 }
+local GRADE_RANK: { [string]: number } = { D = 1, C = 2, B = 3, A = 4, S = 5 }
 
 type TargetButton = {
 	grade: string,

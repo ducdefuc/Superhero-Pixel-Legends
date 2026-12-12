@@ -63,7 +63,7 @@ local TABS: { { key: TabName, title: string } } = {
 }
 -- Within a rarity, the ALL tab lists the tabs' things in this order.
 local TAB_ORDER: { [string]: number } = { Eggs = 1, Scrolls = 2, Gear = 3, Misc = 4 }
-local GRADE_RANK: { [string]: number } = { X = 6, S = 5, A = 4, B = 3, C = 2, D = 1 }
+local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
 
 local TAB_ACTIVE: SuperheroTheme.ButtonPalette = {
