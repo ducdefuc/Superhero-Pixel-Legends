@@ -27,12 +27,12 @@ local Origins = {
 	WEAK_DAMAGE = 0.5,
 	-- Each origin's color: its icon's, its name's, and its place on the ring.
 	COLORS = {
-		Tech = Color3.fromRGB(44, 200, 255),
-		Mutant = Color3.fromRGB(58, 224, 124),
-		Skill = Color3.fromRGB(235, 52, 68),
-		Science = Color3.fromRGB(246, 162, 30),
-		Mystic = Color3.fromRGB(226, 64, 196),
-		Cosmic = Color3.fromRGB(148, 78, 238),
+		Tech = Color3.fromRGB(48, 156, 255),
+		Mutant = Color3.fromRGB(255, 202, 42),
+		Skill = Color3.fromRGB(238, 52, 68),
+		Science = Color3.fromRGB(108, 236, 48),
+		Mystic = Color3.fromRGB(214, 78, 255),
+		Cosmic = Color3.fromRGB(54, 228, 255),
 	} :: { [Origin]: Color3 },
 }
 

@@ -6133,6 +6133,9 @@
     "NewYork": {
       "source": "src/assets/new-york.png"
     },
+    "Infinite": {
+      "source": "src/assets/Maps/infinite_map.png"
+    },
     "HellsKitchen": {
       "source": "src/assets/Story_Mode/Act_1/Chapter_1/chapter1_map.png"
     },

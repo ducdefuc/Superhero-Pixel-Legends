@@ -1,8 +1,8 @@
 --!strict
--- A small switch in the corner of a hero's ultimate card (the hero details and the Heroes menu): it
--- flips the card between the hero's ultimate and its passive (Features/Heroes/Passives). A hero
--- without a passive yet says so. The card keeps showing the side last picked as the player moves
--- from hero to hero.
+-- A tactile 2-tab Comic-Tech segmented switch (`ULTIMATE` | `PASSIVE`) for a hero's ability card
+-- (used in both HeroDetailView and the Heroes menu dossier). Makes it immediately obvious that both
+-- Ultimate and Passive can be viewed by clicking either tab, with 3D beveled active styling, hover
+-- highlights, press feedback, and tab sound.
 --
 -- The description sits in a scroll box: its text is as big as fits (as TextScaled would make it),
 -- but never smaller than a readable size; a longer text (Gauntlet Titan's six stones) scrolls.
@@ -14,31 +14,37 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 local COLORS = SuperheroTheme.COLORS
--- The scroll bar's width, in pixels.
 local SCROLL_BAR = 4
--- The description's biggest and smallest text, as lines that fill the box's height: it never
--- grows past 2.2 lines' worth, and scrolls rather than shrink past 4.4.
 local MOST_LINES_BIG = 2.2
 local FEWEST_LINES_SMALL = 4.4
--- Never smaller than this, in pixels (small phone screens).
 local SMALLEST_TEXT = 9
 
-export type Switch = {
+type TabVisual = {
 	button: TextButton,
+	face: Frame,
+	grad: UIGradient,
+	stroke: UIStroke,
+	gleam: Frame,
 	label: TextLabel,
+	hovered: boolean,
+}
+
+export type Switch = {
+	root: Frame,
+	ultTab: TabVisual,
+	passiveTab: TabVisual,
 	nameLabel: TextLabel,
 	descLabel: TextLabel,
-	-- The scroll box the description sits in.
 	scroll: ScrollingFrame,
-	-- How the ultimate's name starts on this card ("ULT: " in the Heroes menu).
 	ultimatePrefix: string,
 	showingPassive: boolean,
-	-- The hero the card shows, and whether as its ascended form.
 	definition: HeroDefinitions.HeroDefinition?,
 	ascended: boolean,
+	onChange: ((showingPassive: boolean) -> ())?,
 }
 
 local AbilitySwitch = {}
@@ -66,12 +72,9 @@ local function fit(switch: Switch)
 	end
 	desc.TextSize = chosen
 	if fits then
-		-- No scrolling (and no scroll bar) for a text that fits.
 		desc.Size = UDim2.new(1, -(SCROLL_BAR + 2), 1, 0)
 		scroll.CanvasSize = UDim2.new()
 	else
-		-- Sized by hand: the label's AutomaticSize didn't grow inside the scroll box (it stopped
-		-- at four lines in Studio, 2026-12-12).
 		local tall = math.ceil(height(chosen)) + 2
 		desc.Size = UDim2.new(1, -(SCROLL_BAR + 2), 0, tall)
 		scroll.CanvasSize = UDim2.fromOffset(0, tall)
@@ -101,29 +104,124 @@ local function makeScroll(desc: TextLabel): ScrollingFrame
 	return scroll
 end
 
--- Fills the card with the side the switch is on.
+local function styleTab(tab: TabVisual, active: boolean, topColor: Color3, bottomColor: Color3)
+	if active then
+		tab.grad.Color = ColorSequence.new(topColor, bottomColor)
+		tab.stroke.Color = COLORS.Ink
+		tab.stroke.Thickness = 1.8
+		tab.gleam.Visible = true
+		tab.label.TextColor3 = COLORS.White
+		tab.face.BackgroundTransparency = 0
+	elseif tab.hovered then
+		tab.grad.Color = ColorSequence.new(Color3.fromRGB(68, 84, 122), Color3.fromRGB(36, 46, 74))
+		tab.stroke.Color = COLORS.SteelLight
+		tab.stroke.Thickness = 1.5
+		tab.gleam.Visible = false
+		tab.label.TextColor3 = COLORS.White
+		tab.face.BackgroundTransparency = 0
+	else
+		tab.grad.Color = ColorSequence.new(Color3.fromRGB(38, 48, 74), Color3.fromRGB(20, 26, 46))
+		tab.stroke.Color = COLORS.Ink
+		tab.stroke.Thickness = 1.4
+		tab.gleam.Visible = false
+		tab.label.TextColor3 = COLORS.Muted
+		tab.face.BackgroundTransparency = 0
+	end
+end
+
+local function refreshTabs(switch: Switch)
+	local onPassive = switch.showingPassive
+	styleTab(switch.ultTab, not onPassive, Color3.fromRGB(255, 96, 108), COLORS.CrimsonDeep)
+	styleTab(switch.passiveTab, onPassive, COLORS.PurpleLight, COLORS.PurpleDeep)
+	if switch.onChange then
+		switch.onChange(onPassive)
+	end
+end
+
+-- Fills the card with the active tab (Ultimate or Passive).
 local function fill(switch: Switch)
+	refreshTabs(switch)
 	local definition = switch.definition
 	if definition == nil then
 		return
 	end
 	if switch.showingPassive then
 		local passive = definition.passive
-		switch.nameLabel.Text = if passive then `PASSIVE: {string.upper(passive.name)}` else "PASSIVE"
+		switch.nameLabel.Text = if passive then string.upper(passive.name) else "PASSIVE"
+		switch.nameLabel.TextColor3 = COLORS.PurpleLight
 		switch.descLabel.Text = if passive
 			then string.upper(Passives.describe(passive, switch.ascended))
 			else "THIS HERO'S PASSIVE IS COMING SOON."
 	else
 		switch.nameLabel.Text = switch.ultimatePrefix .. string.upper(definition.ultimate.name)
+		switch.nameLabel.TextColor3 = COLORS.GoldLight
 		switch.descLabel.Text = string.upper(HeroStats.describeUltimate(definition.ultimate))
 	end
-	switch.label.Text = if switch.showingPassive then "ULTIMATE" else "PASSIVE"
-	switch.button.BackgroundColor3 = if switch.showingPassive then COLORS.CrimsonDeep else COLORS.PurpleDeep
 	fit(switch)
 end
 
--- Makes the switch on `card`, at `position` and `size` (scale, inside the card), for its name and
--- description labels.
+local function makeTab(
+	name: string,
+	text: string,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	zIndex: number
+): TabVisual
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.BackgroundTransparency = 1
+	button.Position = position
+	button.Size = size
+	button.ZIndex = zIndex
+	button.Parent = parent
+
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.BackgroundColor3 = COLORS.White
+	face.BorderSizePixel = 0
+	face.Size = UDim2.fromScale(1, 1)
+	face.ClipsDescendants = true
+	face.ZIndex = zIndex
+	face.Parent = button
+	SuperheroTheme.corner(face, 3)
+	local grad = SuperheroTheme.gradient(face, COLORS.Slate, COLORS.SlateDeep, 90)
+	local stroke = SuperheroTheme.stroke(face, COLORS.SteelDeep, 1.2)
+
+	local gleam = Instance.new("Frame")
+	gleam.Name = "Gleam"
+	gleam.BackgroundColor3 = COLORS.White
+	gleam.BackgroundTransparency = 0.68
+	gleam.BorderSizePixel = 0
+	gleam.Size = UDim2.new(1, 0, 0, 2)
+	gleam.ZIndex = zIndex + 1
+	gleam.Parent = face
+
+	local label = SuperheroTheme.text(
+		"Label",
+		text,
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.12),
+		UDim2.fromScale(0.88, 0.76),
+		face,
+		{ strokeThickness = 1.4, zIndex = zIndex + 2 }
+	)
+
+	return {
+		button = button,
+		face = face,
+		grad = grad,
+		stroke = stroke,
+		gleam = gleam,
+		label = label,
+		hovered = false,
+	}
+end
+
+-- Builds the 2-tab `[ ULTIMATE | PASSIVE ]` segmented switcher inside `options.card` (or any header
+-- container) at `position` and `size`, wired to `nameLabel` and `descLabel`.
 function AbilitySwitch.new(options: {
 	card: GuiObject,
 	nameLabel: TextLabel,
@@ -132,31 +230,40 @@ function AbilitySwitch.new(options: {
 	size: UDim2,
 	zIndex: number,
 	ultimatePrefix: string?,
+	ultimateLabel: string?,
+	passiveLabel: string?,
+	onChange: ((showingPassive: boolean) -> ())?,
 }): Switch
-	local button = Instance.new("TextButton")
-	button.Name = "AbilitySwitch"
-	button.Text = ""
-	button.AutoButtonColor = true
-	button.BackgroundColor3 = COLORS.PurpleDeep
-	button.BorderSizePixel = 0
-	button.Position = options.position
-	button.Size = options.size
-	button.ZIndex = options.zIndex
-	button.Parent = options.card
-	SuperheroTheme.corner(button, 3)
-	SuperheroTheme.stroke(button, COLORS.GoldLight, 1.4)
-	local label = SuperheroTheme.text(
-		"Label",
-		"PASSIVE",
-		COLORS.White,
-		UDim2.fromScale(0.08, 0.14),
-		UDim2.fromScale(0.84, 0.72),
-		button,
-		{ strokeThickness = 1.2, zIndex = options.zIndex + 1 }
+	local root = Instance.new("Frame")
+	root.Name = "AbilitySwitch"
+	root.BackgroundTransparency = 1
+	root.BorderSizePixel = 0
+	root.Position = options.position
+	root.Size = options.size
+	root.ZIndex = options.zIndex
+	root.Parent = options.card
+
+	local ultTab = makeTab(
+		"UltTab",
+		options.ultimateLabel or "ULTIMATE",
+		UDim2.fromScale(0, 0),
+		UDim2.fromScale(0.485, 1),
+		root,
+		options.zIndex + 1
 	)
+	local passiveTab = makeTab(
+		"PassiveTab",
+		options.passiveLabel or "PASSIVE",
+		UDim2.fromScale(0.515, 0),
+		UDim2.fromScale(0.485, 1),
+		root,
+		options.zIndex + 1
+	)
+
 	local switch: Switch = {
-		button = button,
-		label = label,
+		root = root,
+		ultTab = ultTab,
+		passiveTab = passiveTab,
 		nameLabel = options.nameLabel,
 		descLabel = options.descLabel,
 		scroll = makeScroll(options.descLabel),
@@ -164,15 +271,44 @@ function AbilitySwitch.new(options: {
 		showingPassive = false,
 		definition = nil,
 		ascended = false,
+		onChange = options.onChange,
 	}
-	button.Activated:Connect(function()
-		switch.showingPassive = not switch.showingPassive
-		fill(switch)
-	end)
-	-- The screen's size changed (or the card first showed): size the text again.
+
+	local function wireTab(tab: TabVisual, targetPassive: boolean)
+		tab.button.MouseEnter:Connect(function()
+			tab.hovered = true
+			if switch.showingPassive ~= targetPassive then
+				SoundPlayer.play("ui_hover")
+			end
+			refreshTabs(switch)
+		end)
+		tab.button.MouseLeave:Connect(function()
+			tab.hovered = false
+			tab.face.Position = UDim2.fromOffset(0, 0)
+			refreshTabs(switch)
+		end)
+		tab.button.MouseButton1Down:Connect(function()
+			tab.face.Position = UDim2.fromOffset(0, 1)
+		end)
+		tab.button.MouseButton1Up:Connect(function()
+			tab.face.Position = UDim2.fromOffset(0, 0)
+		end)
+		tab.button.Activated:Connect(function()
+			if switch.showingPassive ~= targetPassive then
+				SoundPlayer.play("ui_tab")
+				switch.showingPassive = targetPassive
+				fill(switch)
+			end
+		end)
+	end
+
+	wireTab(ultTab, false)
+	wireTab(passiveTab, true)
+
 	switch.scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		fit(switch)
 	end)
+	refreshTabs(switch)
 	return switch
 end
 

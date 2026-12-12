@@ -1,14 +1,16 @@
 --!strict
 -- The STORY menu, opened from the PLAY menu's story banner (and from a finished stage's result).
--- Laid out like the owner's reference (2026-12-11): the act's chapters down the left, the chosen
--- chapter's map on the right with its stages along a path (ELITE and BOSS marked, NEXT over the
--- stage to play), and under the map the chosen stage: its enemies, what a win pays, its stars and
--- FIGHT. NORMAL, HARD and NIGHTMARE switch the difficulty; a chapter's Hard opens once its Normal
--- boss is beaten, and its Nightmare once its Hard boss is (StoryRules).
--- Also the panel a finished stage shows (showResult): its stars, what it gave, and what's next:
--- NEXT STAGE, REPLAY, the MAP or back to INFINITE.
--- All of act 1 can be played (2026-12-11). A chapter that isn't playable yet shows on the map as
--- COMING SOON. A stage with its own map (chapter 9's Oscorp stages) switches the map when chosen.
+-- Comic-Tech Arcade campaign map:
+--   • Top-left Act dossier with overall star progress bar; top-right Difficulty switcher (NORMAL,
+--     HARD, NIGHTMARE) paired with a live difficulty reward/level modifier pill.
+--   • Left chapter rail with numbered accent tabs, lock/star status pills, and per-chapter progress.
+--   • Right campaign map with vibrant stage backdrop, top/bottom cinematic scrim, glowing routed
+--     connectors, villain-portrait Boss & Elite medallions, crisp corner lock badges, and dark-ink
+--     star pills under every stage.
+--   • Bottom 3-zone Stage Briefing Deck: Mission Intel & Enemies (left), Guaranteed Win Rewards +
+--     Chapter Gear Drops with pixel icons (middle), and Star Objectives + FIGHT CTA (right).
+--   • Celebratory Victory / Defeat Result modal with dynamic mood framing, star pop-ins, pixel
+--     reward chips, loot tray, and auto-centered action buttons.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -48,61 +50,95 @@ export type Callbacks = {
 
 type ChapterCard = {
 	root: TextButton,
+	grad: UIGradient,
 	stroke: UIStroke,
-	number: TextLabel,
+	accentBar: Frame,
+	badge: Frame,
+	badgeGrad: UIGradient,
+	badgeText: TextLabel,
 	name: TextLabel,
-	stars: TextLabel,
+	starPill: Frame,
+	starPillStroke: UIStroke,
 	starIcon: ImageLabel,
+	stars: TextLabel,
 	lock: ImageLabel,
+	progressTrack: Frame,
+	progressFill: Frame,
 }
 
 type Map = {
+	box: Frame,
 	image: ImageLabel,
 	dim: Frame,
+	chapterBadge: TextLabel,
 	title: TextLabel,
+	zonePill: Frame,
+	zoneText: TextLabel,
 	stars: TextLabel,
+	starFill: Frame,
 	-- The path, nodes and markers of the chapter shown; rebuilt when it changes.
 	pieces: Frame,
 	soon: Frame,
 }
 
+type EnemySlot = {
+	holder: Frame,
+	stroke: UIStroke,
+	icon: ImageLabel,
+	originBadge: Frame,
+	originIcon: ImageLabel,
+	rankTag: TextLabel,
+}
+
 type Details = {
+	stageCode: Frame,
+	stageCodeText: TextLabel,
 	title: TextLabel,
-	meta: TextLabel,
+	kindBadge: Frame,
+	kindText: TextLabel,
+	levelText: TextLabel,
+	powerBox: Frame,
+	powerStroke: UIStroke,
 	power: TextLabel,
-	enemyFrames: { Frame },
-	enemyIcons: { ImageLabel },
+	powerStatus: TextLabel,
+	enemySlots: { EnemySlot },
 	enemiesUnknown: TextLabel,
-	gems: TextLabel,
-	xp: TextLabel,
-	scrolls: TextLabel,
-	firstClear: TextLabel,
-	-- The drop chances: the stage's boss or elite, then its goons (one line each).
+	-- Middle: guaranteed win rewards row + first clear tag, then chapter gear drops.
+	firstClearBadge: Frame,
+	firstClearText: TextLabel,
+	winRewardsRow: Frame,
 	dropLines: { TextLabel },
-	-- The chapter's gear, then what every win pays toward HEROES > UPGRADE > GEAR: its material and
-	-- ore, with their counts (shown only on those two).
 	gearFrames: { Frame },
 	gearIcons: { ImageLabel },
-	gearCounts: { TextLabel },
+	-- Right: star objectives, best stars, 3-star egg hint, and FIGHT CTA.
 	rules: { TextLabel },
+	ruleStars: { ImageLabel },
 	best: { ImageLabel },
+	eggHint: Frame,
 	fight: SuperheroTheme.ArcadeButton,
 }
 
 type Result = {
 	shade: TextButton,
 	scale: UIScale,
+	panel: SuperheroTheme.Panel,
+	banner: Frame,
+	bannerGrad: UIGradient,
 	title: TextLabel,
+	subtitlePill: Frame,
+	subtitleStroke: UIStroke,
 	subtitle: TextLabel,
 	stars: { ImageLabel },
-	newBest: TextLabel,
+	newBest: Frame,
 	checks: { ImageLabel },
-	crosses: { TextLabel },
+	crosses: { Frame },
 	lines: { TextLabel },
+	rewardsLabel: TextLabel,
 	rewards: Frame,
-	-- The gear the stage's enemies dropped, in a row of its own.
+	dropsSection: Frame,
 	drops: Frame,
 	note: TextLabel,
+	buttonRow: Frame,
 	infinite: SuperheroTheme.ArcadeButton,
 	map: SuperheroTheme.ArcadeButton,
 	replay: SuperheroTheme.ArcadeButton,
@@ -123,6 +159,11 @@ export type StoryMenu = {
 	selected: string,
 	actTitle: TextLabel,
 	actStars: TextLabel,
+	actFill: Frame,
+	actFillGrad: UIGradient,
+	diffPill: Frame,
+	diffPillStroke: UIStroke,
+	diffPillText: TextLabel,
 	difficultyButtons: { [Difficulty]: SuperheroTheme.ArcadeButton },
 	chapterCards: { ChapterCard },
 	map: Map,
@@ -134,8 +175,7 @@ export type StoryMenu = {
 
 local StoryMenu = {}
 
-local DEFAULT_FOOTER = "BEAT A CHAPTER'S BOSS TO OPEN ITS NEXT DIFFICULTY"
-local STAGE_KIND_NAMES = { Goons = "GOON STAGE", Elite = "ELITE STAGE", Boss = "BOSS STAGE" } :: { [string]: string }
+local DEFAULT_FOOTER = "BEAT A CHAPTER'S BOSS TO UNLOCK HARD & NIGHTMARE DIFFICULTY"
 
 local DIFFICULTY_PALETTES: { [Difficulty]: ButtonPalette } = {
 	Normal = { top = COLORS.EmeraldLight, mid = COLORS.Emerald, deep = COLORS.EmeraldDeep, text = COLORS.White },
@@ -153,24 +193,20 @@ local MAP_PALETTE: ButtonPalette =
 local REPLAY_PALETTE: ButtonPalette =
 	{ top = COLORS.GoldLight, mid = COLORS.Gold, deep = COLORS.AmberDeep, text = COLORS.White }
 
--- The rarities the stage details give drop chances for, the rarest first, and their letters.
+-- Background zone display names (used for multi-zone chapters like Chapter 9: Chinatown -> Oscorp Lab).
+local ZONE_NAMES: { [string]: string } = {
+	Chinatown = "CHINATOWN",
+	OscorpLab = "OSCORP LAB",
+}
+
 local DROP_ORDER = { "Mythic", "Legendary", "Epic", "Rare" }
 local RARITY_LETTERS = { Mythic = "M", Legendary = "L", Epic = "E", Rare = "R" }
-
--- How many enemy and gear pictures the stage details have room for: every piece a chapter can drop
--- (nine, with room for ten), in rows of GEAR_ROW.
-local ENEMY_SLOTS = 5
--- A chapter's 9 pieces, its material and ore.
-local GEAR_SLOTS = 12
-local GEAR_ROW = 6
--- The result panel's row of dropped gear shows at most this many pieces, the rarest first, and
--- "+N MORE" for the rest.
-local RESULT_GEAR = 8
--- The gap between the result's chips in a row, as a share of the row.
-local REWARD_GAP = 0.012
 local RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
--- Dots along the path between two stages on the map.
-local PATH_DOTS = 7
+
+local ENEMY_SLOTS = 5
+local GEAR_SLOTS = 9
+local RESULT_GEAR = 8
+local REWARD_GAP = 0.014
 
 -- The color a difficulty is written in (the menu, the battle HUD's wave panel).
 function StoryMenu.difficultyColor(difficulty: string): Color3
@@ -187,6 +223,16 @@ local function progressOf(menu: StoryMenu): StoryRules.Progress
 	return if view then view.story else {}
 end
 
+-- Whether the player has ever defeated this stage on any difficulty (reveals Boss/Elite portraits).
+local function stageEverCleared(progress: StoryRules.Progress, key: string): boolean
+	for _, difficulty in StoryConfig.DIFFICULTIES do
+		if StoryRules.cleared(progress, difficulty, key) then
+			return true
+		end
+	end
+	return false
+end
+
 local function chapterOf(menu: StoryMenu, number: number): Chapter
 	return StoryDefinitions.ACTS[menu.act].chapters[number]
 end
@@ -197,10 +243,21 @@ local function frame(name: string, color: Color3, position: UDim2, size: UDim2, 
 	return made
 end
 
-local function round(parent: Instance)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = parent
+-- Centers an ArcadeButton's label cleanly when its optional icon is hidden, and leaves room when shown.
+local function setButtonIconVisible(button: SuperheroTheme.ArcadeButton, visible: boolean)
+	local icon = button.icon
+	if icon then
+		icon.Visible = visible
+		if visible then
+			icon.Position = UDim2.fromScale(0.09, 0.45)
+			icon.Size = UDim2.fromScale(0.20, 0.54)
+			button.label.Position = UDim2.fromScale(0.31, 0.12)
+			button.label.Size = UDim2.fromScale(0.62, 0.64)
+		else
+			button.label.Position = UDim2.fromScale(0.08, 0.12)
+			button.label.Size = UDim2.fromScale(0.84, 0.64)
+		end
+	end
 end
 
 local function showToast(menu: StoryMenu, message: string, color: Color3?)
@@ -216,8 +273,8 @@ local function showToast(menu: StoryMenu, message: string, color: Color3?)
 	end)
 end
 
--- A row of `count` star pictures in `parent`, centered, `size` wide each.
-local function starRow(name: string, parent: Instance, count: number, zIndex: number): { ImageLabel }
+-- A row of `count` star pictures in `parent`, centered.
+local function starRow(name: string, parent: Instance, count: number, zIndex: number, padding: number?): { ImageLabel }
 	local row = Instance.new("Frame")
 	row.Name = name
 	row.BackgroundTransparency = 1
@@ -229,10 +286,12 @@ local function starRow(name: string, parent: Instance, count: number, zIndex: nu
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(padding or 0.04, 0)
 	list.Parent = row
 	local stars = {}
+	local share = (1 - (padding or 0.04) * math.max(count - 1, 0)) / count
 	for index = 1, count do
-		local star = SuperheroTheme.icon(`Star{index}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(1 / count, 1), row)
+		local star = SuperheroTheme.icon(`Star{index}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(share, 1), row)
 		star.LayoutOrder = index
 		star.ZIndex = zIndex
 		table.insert(stars, star)
@@ -240,9 +299,15 @@ local function starRow(name: string, parent: Instance, count: number, zIndex: nu
 	return stars
 end
 
--- Lights the first `lit` stars of a row, the rest dark.
--- An enemy's drop chances (StoryConfig.drops) as RichText, the rarest first: each rarity's letter
--- and chance in its color, the color of the gear's frames below them.
+local function lightStars(stars: { ImageLabel }, lit: number)
+	for index, star in stars do
+		local on = index <= lit
+		star.ImageColor3 = if on then COLORS.White else Color3.fromRGB(54, 62, 88)
+		star.ImageTransparency = if on then 0 else 0.18
+	end
+end
+
+-- An enemy's drop chances (StoryConfig.drops) as RichText, the rarest first.
 local function dropText(chances: { [string]: number }): string
 	local parts = {}
 	for _, rarity in DROP_ORDER do
@@ -252,15 +317,47 @@ local function dropText(chances: { [string]: number }): string
 			table.insert(parts, `<font color="#{color}">{RARITY_LETTERS[rarity]} {MenuKit.percent(chance)}</font>`)
 		end
 	end
-	return table.concat(parts, " ")
+	return table.concat(parts, "  ")
 end
 
-local function lightStars(stars: { ImageLabel }, lit: number)
-	for index, star in stars do
-		local on = index <= lit
-		star.ImageColor3 = if on then COLORS.White else Color3.fromRGB(40, 44, 64)
-		star.ImageTransparency = if on then 0 else 0.25
+-- Finds the featured villain id (Boss or Elite) in a stage, for its map medallion portrait.
+local function featuredVillain(stage: Stage): string?
+	local lastRound = stage.rounds[#stage.rounds]
+	if lastRound == nil then
+		return nil
 	end
+	for _, enemyId in lastRound do
+		local def = EnemyDefinitions[enemyId]
+		if def and ((stage.kind == "Boss" and def.boss) or (stage.kind == "Elite" and def.elite)) then
+			return enemyId
+		end
+	end
+	return nil
+end
+
+-- Maps a stage's raw layout Vector2 into a cleanly balanced safe zone inside the map's stage area
+-- so 3-stage, 5-stage, 6-stage, and 7-stage chapters all sit centered with generous headroom for
+-- BOSS/ELITE/NEXT tags and bottom star pills.
+local function mapNodePosition(chapter: Chapter, index: number): Vector2
+	local raw = chapter.stages[index].node
+	local minX, maxX = math.huge, -math.huge
+	for _, stage in chapter.stages do
+		if stage.node.X < minX then
+			minX = stage.node.X
+		end
+		if stage.node.X > maxX then
+			maxX = stage.node.X
+		end
+	end
+	local count = #chapter.stages
+	local padX = if count <= 3 then 0.19 elseif count <= 5 then 0.12 else 0.085
+	local tX = if maxX > minX then (raw.X - minX) / (maxX - minX) else 0.5
+	local x = padX + tX * (1 - padX * 2)
+	-- Raw Y sits around 0.36 (upper) and 0.66..0.72 (lower). Remap to 0.38..0.73 so upper tags
+	-- stay clear of the chapter header bar and lower star pills stay clear of the bottom rim.
+	local tY = math.clamp((raw.Y - 0.36) / (0.72 - 0.36), 0, 1)
+	local y = 0.38 + tY * 0.35
+	return Vector2.new(x, y)
 end
 
 -- The stage to show when a chapter opens: the first open one not won yet, else the last open one,
@@ -284,46 +381,89 @@ end
 -- Building
 ------------------------------------------------------------------------------------------------
 
-local function buildHeader(content: Frame): (TextLabel, TextLabel, Frame)
+local function buildHeader(content: Frame): (TextLabel, TextLabel, Frame, UIGradient, Frame, Frame, UIStroke, TextLabel)
+	-- Top-left Act Dossier card
+	local actBox = frame("ActDossier", COLORS.White, UDim2.fromScale(0, 0), UDim2.fromScale(0.268, 0.095), content, 6)
+	SuperheroTheme.corner(actBox, 4)
+	SuperheroTheme.gradient(actBox, Color3.fromRGB(34, 48, 90), Color3.fromRGB(16, 23, 46), 90)
+	SuperheroTheme.stroke(actBox, COLORS.Gold, 1.8)
+
+	local actAccent = frame("Accent", COLORS.Gold, UDim2.fromScale(0, 0), UDim2.fromOffset(4, 0), actBox, 7)
+	actAccent.Size = UDim2.new(0, 4, 1, 0)
+
 	local actTitle = SuperheroTheme.text(
 		"ActTitle",
 		"ACT 1: STREET LEGENDS",
 		COLORS.GoldLight,
-		UDim2.fromScale(0, 0.005),
-		UDim2.fromScale(0.27, 0.05),
-		content,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 7 }
+		UDim2.fromScale(0.055, 0.08),
+		UDim2.fromScale(0.91, 0.44),
+		actBox,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 8 }
 	)
-	local actStars = SuperheroTheme.text(
-		"ActStars",
-		"0/0",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.055),
-		UDim2.fromScale(0.2, 0.035),
-		content,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
-	)
+
 	local starIcon = SuperheroTheme.icon(
 		"ActStarIcon",
 		UiIcons.Star,
-		UDim2.fromScale(0, 0.052),
-		UDim2.fromScale(0.04, 0.042),
-		content
+		UDim2.fromScale(0.055, 0.56),
+		UDim2.fromScale(0.10, 0.34),
+		actBox
 	)
-	starIcon.ZIndex = 7
+	starIcon.ZIndex = 8
 
+	local actStars = SuperheroTheme.text(
+		"ActStars",
+		"0/129",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.16, 0.56),
+		UDim2.fromScale(0.38, 0.34),
+		actBox,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+	)
+
+	local actTrack = frame(
+		"ProgressTrack",
+		Color3.fromRGB(6, 9, 18),
+		UDim2.fromScale(0.55, 0.63),
+		UDim2.fromScale(0.41, 0.22),
+		actBox,
+		7
+	)
+	actTrack.ClipsDescendants = true
+	SuperheroTheme.corner(actTrack, 2)
+	SuperheroTheme.stroke(actTrack, COLORS.SteelDeep, 1.3)
+	local actFill = frame("Fill", COLORS.White, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), actTrack, 8)
+	local actFillGrad = SuperheroTheme.gradient(actFill, COLORS.EmeraldLight, COLORS.Emerald, 0)
+
+	-- Top-right Difficulty bar + modifier pill
 	local switch = Instance.new("Frame")
 	switch.Name = "Difficulty"
 	switch.BackgroundTransparency = 1
-	switch.Position = UDim2.fromScale(0.285, 0)
-	switch.Size = UDim2.fromScale(0.715, 0.088)
+	switch.Position = UDim2.fromScale(0.28, 0)
+	switch.Size = UDim2.fromScale(0.72, 0.095)
 	switch.ZIndex = 6
 	switch.Parent = content
-	return actTitle, actStars, switch
+
+	local diffPill =
+		frame("DifficultyInfo", COLORS.Inset, UDim2.fromScale(0.675, 0.08), UDim2.fromScale(0.325, 0.84), switch, 6)
+	SuperheroTheme.corner(diffPill, 4)
+	SuperheroTheme.gradient(diffPill, Color3.fromRGB(22, 32, 62), Color3.fromRGB(11, 16, 34), 90)
+	local diffPillStroke = SuperheroTheme.stroke(diffPill, COLORS.Emerald, 1.8)
+	local diffPillText = SuperheroTheme.text(
+		"Text",
+		"1X LOOT  •  BASE LV",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.05, 0.14),
+		UDim2.fromScale(0.90, 0.72),
+		diffPill,
+		{ strokeThickness = 1.5, zIndex = 7 }
+	)
+
+	return actTitle, actStars, actFill, actFillGrad, switch, diffPill, diffPillStroke, diffPillText
 end
 
 local function buildChapterCard(index: number, column: Frame, onSelect: () -> ()): ChapterCard
-	local step = 1 / 9
+	local count = #StoryDefinitions.ACTS[1].chapters
+	local step = 1 / count
 	local root = Instance.new("TextButton")
 	root.Name = `Chapter{index}`
 	root.Text = ""
@@ -331,63 +471,106 @@ local function buildChapterCard(index: number, column: Frame, onSelect: () -> ()
 	root.BackgroundColor3 = COLORS.White
 	root.BorderSizePixel = 0
 	root.Position = UDim2.fromScale(0, (index - 1) * step)
-	root.Size = UDim2.fromScale(1, step - 0.01)
+	root.Size = UDim2.fromScale(1, step - 0.009)
+	root.ClipsDescendants = true
 	root.ZIndex = 6
 	root.Parent = column
-	SuperheroTheme.corner(root, 3)
-	SuperheroTheme.gradient(root, Color3.fromRGB(38, 52, 96), Color3.fromRGB(18, 26, 52), 90)
+	SuperheroTheme.corner(root, 4)
+	local grad = SuperheroTheme.gradient(root, Color3.fromRGB(36, 50, 92), Color3.fromRGB(17, 25, 50), 90)
 	local stroke = SuperheroTheme.stroke(root, COLORS.Ink, 2)
-	root.Activated:Connect(onSelect)
 
-	local number = SuperheroTheme.text(
-		"Number",
-		`CHAPTER {index}`,
-		COLORS.Muted,
-		UDim2.fromScale(0.05, 0.08),
-		UDim2.fromScale(0.6, 0.36),
-		root,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 7 }
+	-- Left vertical glow accent bar (bright gold when selected)
+	local accentBar = frame("AccentBar", COLORS.Steel, UDim2.fromScale(0, 0), UDim2.new(0, 4, 1, 0), root, 7)
+
+	-- Numbered chapter badge ("01".."09")
+	local badge = frame("Badge", COLORS.White, UDim2.fromScale(0.032, 0.14), UDim2.fromScale(0.145, 0.64), root, 7)
+	SuperheroTheme.corner(badge, 3)
+	local badgeGrad = SuperheroTheme.gradient(badge, COLORS.CobaltLight, COLORS.CobaltDeep, 90)
+	SuperheroTheme.stroke(badge, COLORS.Ink, 1.4)
+	local badgeText = SuperheroTheme.text(
+		"Num",
+		string.format("%02d", index),
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.1),
+		UDim2.fromScale(0.88, 0.8),
+		badge,
+		{ strokeThickness = 1.6, zIndex = 8 }
 	)
+
+	-- Chapter title
 	local name = SuperheroTheme.text(
 		"Name",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.05, 0.46),
-		UDim2.fromScale(0.68, 0.46),
+		UDim2.fromScale(0.20, 0.14),
+		UDim2.fromScale(0.51, 0.62),
 		root,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 7 }
 	)
+
+	-- Right status pill: star count when unlocked, lock icon when locked
+	local starPill = frame("StarPill", COLORS.Inset, UDim2.fromScale(0.725, 0.16), UDim2.fromScale(0.25, 0.60), root, 7)
+	SuperheroTheme.corner(starPill, 3)
+	local starPillStroke = SuperheroTheme.stroke(starPill, COLORS.SteelDeep, 1.3)
+
 	local starIcon =
-		SuperheroTheme.icon("StarIcon", UiIcons.Star, UDim2.fromScale(0.74, 0.5), UDim2.fromScale(0.1, 0.5), root)
+		SuperheroTheme.icon("StarIcon", UiIcons.Star, UDim2.fromScale(0.08, 0.5), UDim2.fromScale(0.28, 0.68), starPill)
 	starIcon.AnchorPoint = Vector2.new(0, 0.5)
-	starIcon.ZIndex = 7
+	starIcon.ZIndex = 8
 	local stars = SuperheroTheme.text(
 		"Stars",
 		"0/9",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.83, 0.28),
-		UDim2.fromScale(0.15, 0.44),
-		root,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 7 }
+		UDim2.fromScale(0.36, 0.12),
+		UDim2.fromScale(0.58, 0.76),
+		starPill,
+		{ align = Enum.TextXAlignment.Center, strokeThickness = 1.2, zIndex = 8 }
 	)
-	local lock = SuperheroTheme.icon("Lock", UiIcons.Lock, UDim2.fromScale(0.82, 0.5), UDim2.fromScale(0.14, 0.6), root)
-	lock.AnchorPoint = Vector2.new(0, 0.5)
-	lock.ZIndex = 7
+	local lock =
+		SuperheroTheme.icon("Lock", UiIcons.Lock, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.45, 0.72), starPill)
+	lock.AnchorPoint = Vector2.new(0.5, 0.5)
+	lock.ZIndex = 8
+	lock.Visible = false
+
+	-- Thin completion bar along bottom of card
+	local progressTrack =
+		frame("ProgressTrack", COLORS.Track, UDim2.fromScale(0.032, 0.86), UDim2.fromScale(0.943, 0.08), root, 7)
+	progressTrack.ClipsDescendants = true
+	local progressFill = frame("Fill", COLORS.Gold, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), progressTrack, 8)
+
+	root.MouseEnter:Connect(function()
+		SoundPlayer.play("ui_hover")
+		root.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	end)
+	root.MouseLeave:Connect(function()
+		root.BackgroundColor3 = Color3.fromRGB(238, 240, 248)
+	end)
+	root.BackgroundColor3 = Color3.fromRGB(238, 240, 248)
+	root.Activated:Connect(onSelect)
+
 	return {
 		root = root,
+		grad = grad,
 		stroke = stroke,
-		number = number,
+		accentBar = accentBar,
+		badge = badge,
+		badgeGrad = badgeGrad,
+		badgeText = badgeText,
 		name = name,
-		stars = stars,
+		starPill = starPill,
+		starPillStroke = starPillStroke,
 		starIcon = starIcon,
+		stars = stars,
 		lock = lock,
+		progressTrack = progressTrack,
+		progressFill = progressFill,
 	}
 end
 
 local function buildMap(content: Frame): Map
-	local box = frame("Map", COLORS.Ink, UDim2.fromScale(0.285, 0.1), UDim2.fromScale(0.715, 0.5), content, 6)
+	local box = frame("Map", COLORS.Ink, UDim2.fromScale(0.28, 0.108), UDim2.fromScale(0.72, 0.49), content, 6)
 	box.ClipsDescendants = true
-	SuperheroTheme.corner(box, 4)
+	SuperheroTheme.corner(box, 5)
 	SuperheroTheme.stroke(box, COLORS.Gold, 2.5)
 
 	local image = Instance.new("ImageLabel")
@@ -399,50 +582,112 @@ local function buildMap(content: Frame): Map
 	image.ZIndex = 6
 	image.Parent = box
 
+	-- Soft cinematic scrim: darker at top/bottom edges, clearer in the center so pixel art shines.
 	local dim = frame("Dim", COLORS.Ink, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), box, 7)
-	dim.BackgroundTransparency = 0.5
+	dim.BackgroundTransparency = 0
+	local dimGrad = Instance.new("UIGradient")
+	dimGrad.Rotation = 90
+	dimGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.25),
+		NumberSequenceKeypoint.new(0.22, 0.62),
+		NumberSequenceKeypoint.new(0.72, 0.62),
+		NumberSequenceKeypoint.new(1, 0.22),
+	})
+	dimGrad.Parent = dim
 
-	local titleBar = frame("TitleBar", COLORS.Ink, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.13), box, 8)
-	titleBar.BackgroundTransparency = 0.3
+	-- Sleek Comic-Tech Header Bar across top of map
+	local titleBar = frame("TitleBar", COLORS.Ink, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.145), box, 9)
+	titleBar.BackgroundTransparency = 0.22
+	local barLine = frame("BottomLine", COLORS.Gold, UDim2.new(0, 0, 1, -2), UDim2.new(1, 0, 0, 2), titleBar, 10)
+	barLine.BackgroundTransparency = 0.45
+
+	local chapterBadgeFrame =
+		frame("ChapterBadge", COLORS.White, UDim2.fromScale(0.015, 0.16), UDim2.fromScale(0.095, 0.68), titleBar, 10)
+	SuperheroTheme.corner(chapterBadgeFrame, 3)
+	SuperheroTheme.gradient(chapterBadgeFrame, COLORS.GoldLight, COLORS.Amber, 90)
+	SuperheroTheme.stroke(chapterBadgeFrame, COLORS.Ink, 1.5)
+	local chapterBadge = SuperheroTheme.text(
+		"Text",
+		"CH 01",
+		COLORS.Ink,
+		UDim2.fromScale(0.06, 0.1),
+		UDim2.fromScale(0.88, 0.8),
+		chapterBadgeFrame,
+		{ strokeThickness = 0, zIndex = 11 }
+	)
+
 	local title = SuperheroTheme.text(
 		"Title",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.02, 0.12),
-		UDim2.fromScale(0.7, 0.76),
+		UDim2.fromScale(0.125, 0.14),
+		UDim2.fromScale(0.47, 0.72),
 		titleBar,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 9 }
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 10 }
 	)
-	local starIcon =
-		SuperheroTheme.icon("StarIcon", UiIcons.Star, UDim2.fromScale(0.83, 0.5), UDim2.fromScale(0.06, 0.7), titleBar)
+
+	-- Optional zone tag (for chapters with multiple arenas like Chinatown -> Oscorp Lab)
+	local zonePill =
+		frame("ZonePill", COLORS.Inset, UDim2.fromScale(0.605, 0.18), UDim2.fromScale(0.165, 0.64), titleBar, 10)
+	SuperheroTheme.corner(zonePill, 3)
+	SuperheroTheme.stroke(zonePill, COLORS.Cyan, 1.4)
+	zonePill.Visible = false
+	local zoneText = SuperheroTheme.text(
+		"Text",
+		"",
+		COLORS.CyanLight,
+		UDim2.fromScale(0.06, 0.12),
+		UDim2.fromScale(0.88, 0.76),
+		zonePill,
+		{ strokeThickness = 1.2, zIndex = 11 }
+	)
+
+	-- Right chapter stars pill + miniature fill bar
+	local starPill =
+		frame("MapStarPill", COLORS.Inset, UDim2.fromScale(0.785, 0.14), UDim2.fromScale(0.20, 0.72), titleBar, 10)
+	SuperheroTheme.corner(starPill, 3)
+	SuperheroTheme.stroke(starPill, COLORS.Gold, 1.5)
+	local starIcon = SuperheroTheme.icon(
+		"StarIcon",
+		UiIcons.Star,
+		UDim2.fromScale(0.06, 0.44),
+		UDim2.fromScale(0.19, 0.64),
+		starPill
+	)
 	starIcon.AnchorPoint = Vector2.new(0, 0.5)
-	starIcon.ZIndex = 9
+	starIcon.ZIndex = 11
 	local stars = SuperheroTheme.text(
 		"Stars",
-		"",
+		"0/9",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.88, 0.15),
-		UDim2.fromScale(0.11, 0.7),
-		titleBar,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 9 }
+		UDim2.fromScale(0.26, 0.08),
+		UDim2.fromScale(0.36, 0.66),
+		starPill,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 11 }
 	)
+	local starTrack =
+		frame("Track", Color3.fromRGB(6, 9, 18), UDim2.fromScale(0.62, 0.30), UDim2.fromScale(0.32, 0.40), starPill, 11)
+	starTrack.ClipsDescendants = true
+	SuperheroTheme.corner(starTrack, 2)
+	SuperheroTheme.stroke(starTrack, COLORS.SteelDeep, 1.3)
+	local starFill = frame("Fill", COLORS.Gold, UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), starTrack, 12)
 
 	local pieces = Instance.new("Frame")
 	pieces.Name = "Pieces"
 	pieces.BackgroundTransparency = 1
-	pieces.Position = UDim2.fromScale(0, 0.1)
-	pieces.Size = UDim2.fromScale(1, 0.9)
+	pieces.Position = UDim2.fromScale(0, 0.145)
+	pieces.Size = UDim2.fromScale(1, 0.855)
 	pieces.ZIndex = 8
 	pieces.Parent = box
 
-	local soon = frame("ComingSoon", COLORS.Ink, UDim2.fromScale(0.5, 0.56), UDim2.fromScale(0.42, 0.24), box, 14)
+	local soon = frame("ComingSoon", COLORS.Ink, UDim2.fromScale(0.5, 0.56), UDim2.fromScale(0.42, 0.24), box, 16)
 	soon.AnchorPoint = Vector2.new(0.5, 0.5)
-	soon.BackgroundTransparency = 0.15
+	soon.BackgroundTransparency = 0.12
 	SuperheroTheme.corner(soon, 4)
 	SuperheroTheme.stroke(soon, COLORS.Gold, 2)
 	local lock = SuperheroTheme.icon("Lock", UiIcons.Lock, UDim2.fromScale(0.05, 0.5), UDim2.fromScale(0.2, 0.7), soon)
 	lock.AnchorPoint = Vector2.new(0, 0.5)
-	lock.ZIndex = 15
+	lock.ZIndex = 17
 	SuperheroTheme.text(
 		"Text",
 		"COMING SOON",
@@ -450,175 +695,479 @@ local function buildMap(content: Frame): Map
 		UDim2.fromScale(0.27, 0.18),
 		UDim2.fromScale(0.68, 0.64),
 		soon,
-		{ strokeThickness = 2, zIndex = 15 }
+		{ strokeThickness = 2, zIndex = 17 }
 	)
 
-	return { image = image, dim = dim, title = title, stars = stars, pieces = pieces, soon = soon }
+	return {
+		box = box,
+		image = image,
+		dim = dim,
+		chapterBadge = chapterBadge,
+		title = title,
+		zonePill = zonePill,
+		zoneText = zoneText,
+		stars = stars,
+		starFill = starFill,
+		pieces = pieces,
+		soon = soon,
+	}
 end
 
-local function slotFrame(name: string, position: UDim2, size: UDim2, parent: Instance): (Frame, ImageLabel)
-	local holder = frame(name, COLORS.Inset, position, size, parent, 7)
-	SuperheroTheme.corner(holder, 3)
-	SuperheroTheme.stroke(holder, COLORS.Steel, 1.5)
+local function makeSubCard(name: string, x: number, w: number, parent: Instance): Frame
+	local card = frame(name, COLORS.White, UDim2.fromScale(x, 0), UDim2.fromScale(w, 1), parent, 6)
+	SuperheroTheme.corner(card, 4)
+	SuperheroTheme.gradient(card, Color3.fromRGB(28, 40, 76), Color3.fromRGB(13, 19, 40), 90)
+	SuperheroTheme.stroke(card, COLORS.Steel, 1.8)
+	return card
+end
+
+local function buildEnemySlot(index: number, parent: Instance): EnemySlot
+	local holder = frame(`Enemy{index}`, COLORS.Inset, UDim2.fromScale(0, 0), UDim2.fromScale(0.185, 0.96), parent, 7)
+	holder.LayoutOrder = index
+	holder.ClipsDescendants = false
+	SuperheroTheme.corner(holder, 4)
+	local stroke = SuperheroTheme.stroke(holder, COLORS.Steel, 1.8)
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.Parent = holder
+
 	local icon = Instance.new("ImageLabel")
 	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1
-	icon.Position = UDim2.fromScale(0.08, 0.08)
-	icon.Size = UDim2.fromScale(0.84, 0.84)
+	icon.Position = UDim2.fromScale(0.06, 0.06)
+	icon.Size = UDim2.fromScale(0.88, 0.88)
 	icon.ScaleType = Enum.ScaleType.Fit
 	icon.ResampleMode = Enum.ResamplerMode.Pixelated
 	icon.ZIndex = 8
 	icon.Parent = holder
-	return holder, icon
+
+	-- Small top-left origin emblem badge (tucked flush inside corner)
+	local originBadge =
+		frame("OriginBadge", COLORS.Ink, UDim2.fromScale(0.03, 0.03), UDim2.fromScale(0.31, 0.31), holder, 9)
+	SuperheroTheme.corner(originBadge, 2)
+	SuperheroTheme.stroke(originBadge, COLORS.Steel, 1.1)
+	originBadge.Visible = false
+	local originIcon =
+		SuperheroTheme.icon("Icon", "", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), originBadge)
+	originIcon.ZIndex = 10
+
+	-- Micro rank ribbon along bottom for Boss / Elite enemies
+	local rankTag = SuperheroTheme.text(
+		"RankTag",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.04, 0.72),
+		UDim2.fromScale(0.92, 0.26),
+		holder,
+		{ strokeThickness = 1.2, zIndex = 10 }
+	)
+	rankTag.BackgroundTransparency = 0.05
+	rankTag.BackgroundColor3 = COLORS.Crimson
+	rankTag.Visible = false
+	SuperheroTheme.corner(rankTag, 2)
+
+	return {
+		holder = holder,
+		stroke = stroke,
+		icon = icon,
+		originBadge = originBadge,
+		originIcon = originIcon,
+		rankTag = rankTag,
+	}
 end
 
 local function buildDetails(content: Frame, onFight: () -> ()): Details
-	local box = frame("Stage", COLORS.White, UDim2.fromScale(0.285, 0.615), UDim2.fromScale(0.715, 0.335), content, 6)
-	SuperheroTheme.corner(box, 4)
-	SuperheroTheme.gradient(box, Color3.fromRGB(30, 42, 80), Color3.fromRGB(14, 20, 42), 90)
-	SuperheroTheme.stroke(box, COLORS.Steel, 2)
+	local deck = Instance.new("Frame")
+	deck.Name = "Stage"
+	deck.BackgroundTransparency = 1
+	deck.Position = UDim2.fromScale(0.28, 0.612)
+	deck.Size = UDim2.fromScale(0.72, 0.342)
+	deck.ZIndex = 6
+	deck.Parent = content
 
-	local function text(
-		name: string,
-		color: Color3,
-		x: number,
-		y: number,
-		w: number,
-		h: number,
-		stroke: number?
-	): TextLabel
-		return SuperheroTheme.text(
-			name,
-			"",
-			color,
-			UDim2.fromScale(x, y),
-			UDim2.fromScale(w, h),
-			box,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = stroke or 1.5, zIndex = 7 }
-		)
-	end
+	--------------------------------------------------------------------------------------------
+	-- Zone 1 (Left): Mission Intel & Enemies
+	--------------------------------------------------------------------------------------------
+	local intelCard = makeSubCard("IntelCard", 0, 0.345, deck)
 
-	-- Left: the stage, its power check and its enemies.
-	local title = text("Title", COLORS.GoldLight, 0.02, 0.05, 0.4, 0.16, 2)
-	local meta = text("Meta", COLORS.OffWhite, 0.02, 0.23, 0.4, 0.11)
-	local powerIcon =
-		SuperheroTheme.icon("PowerIcon", UiIcons.Power, UDim2.fromScale(0.02, 0.36), UDim2.fromScale(0.04, 0.13), box)
-	powerIcon.ZIndex = 7
-	local power = text("Power", COLORS.OffWhite, 0.055, 0.365, 0.37, 0.11)
-	text("EnemiesTitle", COLORS.Muted, 0.02, 0.52, 0.2, 0.09, 1.2).Text = "ENEMIES"
-	local enemyFrames, enemyIcons = {}, {}
+	local stageCode =
+		frame("StageCode", COLORS.White, UDim2.fromScale(0.03, 0.05), UDim2.fromScale(0.21, 0.17), intelCard, 7)
+	SuperheroTheme.corner(stageCode, 3)
+	SuperheroTheme.gradient(stageCode, COLORS.GoldLight, COLORS.Amber, 90)
+	SuperheroTheme.stroke(stageCode, COLORS.Ink, 1.4)
+	local stageCodeText = SuperheroTheme.text(
+		"Text",
+		"1-1",
+		COLORS.Ink,
+		UDim2.fromScale(0.06, 0.1),
+		UDim2.fromScale(0.88, 0.8),
+		stageCode,
+		{ strokeThickness = 0, zIndex = 8 }
+	)
+
+	local title = SuperheroTheme.text(
+		"Title",
+		"KITCHEN MARKET",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.265, 0.045),
+		UDim2.fromScale(0.71, 0.18),
+		intelCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 7 }
+	)
+
+	-- Stage Kind pill + Level tag
+	local kindBadge =
+		frame("KindBadge", COLORS.Cobalt, UDim2.fromScale(0.03, 0.255), UDim2.fromScale(0.32, 0.125), intelCard, 7)
+	SuperheroTheme.corner(kindBadge, 3)
+	SuperheroTheme.stroke(kindBadge, COLORS.Ink, 1.2)
+	local kindText = SuperheroTheme.text(
+		"Text",
+		"GOON STAGE",
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.1),
+		UDim2.fromScale(0.88, 0.8),
+		kindBadge,
+		{ strokeThickness = 1.2, zIndex = 8 }
+	)
+
+	local levelText = SuperheroTheme.text(
+		"Level",
+		"LV 1  •  NORMAL",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.38, 0.255),
+		UDim2.fromScale(0.59, 0.125),
+		intelCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 7 }
+	)
+
+	-- Power check recessed bar
+	local powerBox =
+		frame("PowerBox", COLORS.Inset, UDim2.fromScale(0.03, 0.41), UDim2.fromScale(0.94, 0.155), intelCard, 7)
+	SuperheroTheme.corner(powerBox, 3)
+	local powerStroke = SuperheroTheme.stroke(powerBox, COLORS.Emerald, 1.4)
+	local powerIcon = SuperheroTheme.icon(
+		"PowerIcon",
+		UiIcons.Power,
+		UDim2.fromScale(0.025, 0.5),
+		UDim2.fromScale(0.09, 0.78),
+		powerBox
+	)
+	powerIcon.AnchorPoint = Vector2.new(0, 0.5)
+	powerIcon.ZIndex = 8
+	local power = SuperheroTheme.text(
+		"Power",
+		"1,224 / 200",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.115, 0.14),
+		UDim2.fromScale(0.575, 0.72),
+		powerBox,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+	)
+	local statusPill = frame(
+		"StatusPill",
+		Color3.fromRGB(14, 20, 40),
+		UDim2.fromScale(0.71, 0.14),
+		UDim2.fromScale(0.265, 0.72),
+		powerBox,
+		8
+	)
+	SuperheroTheme.corner(statusPill, 3)
+	SuperheroTheme.stroke(statusPill, COLORS.SteelDeep, 1.1)
+	local powerStatus = SuperheroTheme.text(
+		"Status",
+		"READY",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		statusPill,
+		{ align = Enum.TextXAlignment.Center, strokeThickness = 1.2, zIndex = 9 }
+	)
+
+	-- Enemies row
+	SuperheroTheme.text(
+		"EnemiesTitle",
+		"ENEMIES",
+		COLORS.Muted,
+		UDim2.fromScale(0.03, 0.595),
+		UDim2.fromScale(0.4, 0.085),
+		intelCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 7 }
+	)
+	local enemyRow = Instance.new("Frame")
+	enemyRow.Name = "EnemyRow"
+	enemyRow.BackgroundTransparency = 1
+	enemyRow.Position = UDim2.fromScale(0.03, 0.695)
+	enemyRow.Size = UDim2.fromScale(0.94, 0.265)
+	enemyRow.ZIndex = 7
+	enemyRow.Parent = intelCard
+	local enemyList = Instance.new("UIListLayout")
+	enemyList.FillDirection = Enum.FillDirection.Horizontal
+	enemyList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	enemyList.VerticalAlignment = Enum.VerticalAlignment.Center
+	enemyList.SortOrder = Enum.SortOrder.LayoutOrder
+	enemyList.Padding = UDim.new(0.025, 0)
+	enemyList.Parent = enemyRow
+
+	local enemySlots: { EnemySlot } = {}
 	for index = 1, ENEMY_SLOTS do
-		local holder, icon = slotFrame(
-			`Enemy{index}`,
-			UDim2.fromScale(0.02 + (index - 1) * 0.078, 0.63),
-			UDim2.fromScale(0.07, 0.32),
-			box
-		)
-		table.insert(enemyFrames, holder)
-		table.insert(enemyIcons, icon)
+		table.insert(enemySlots, buildEnemySlot(index, enemyRow))
 	end
-	local enemiesUnknown = text("EnemiesUnknown", COLORS.Muted, 0.02, 0.68, 0.38, 0.14)
-	enemiesUnknown.Text = "??? (COMING SOON)"
+	local enemiesUnknown = SuperheroTheme.text(
+		"EnemiesUnknown",
+		"???  (COMING SOON)",
+		COLORS.Muted,
+		UDim2.fromScale(0.03, 0.72),
+		UDim2.fromScale(0.94, 0.18),
+		intelCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+	)
 
-	-- Middle: what a win pays, and the gear it can drop.
-	local divider = frame("Divider", COLORS.Steel, UDim2.fromScale(0.43, 0.08), UDim2.new(0, 1, 0.84, 0), box, 7)
-	divider.BackgroundTransparency = 0.4
-	text("PaysTitle", COLORS.Muted, 0.45, 0.03, 0.3, 0.07, 1.2).Text = "A WIN PAYS"
-	local gemIcon =
-		SuperheroTheme.icon("GemIcon", UiIcons.Gem, UDim2.fromScale(0.45, 0.1), UDim2.fromScale(0.035, 0.1), box)
-	gemIcon.ZIndex = 7
-	local gems = text("Gems", COLORS.CyanLight, 0.49, 0.105, 0.1, 0.085)
-	local xp = text("Xp", COLORS.EmeraldLight, 0.59, 0.105, 0.14, 0.085)
-	local scrolls = text("Scrolls", COLORS.OffWhite, 0.45, 0.2, 0.29, 0.075)
-	local firstClear = text("FirstClear", COLORS.GoldLight, 0.45, 0.285, 0.29, 0.075)
-	local dropLines = {}
+	--------------------------------------------------------------------------------------------
+	-- Zone 2 (Middle): Guaranteed Win Rewards + Chapter Gear Drops
+	--------------------------------------------------------------------------------------------
+	local lootCard = makeSubCard("LootCard", 0.355, 0.395, deck)
+
+	-- Upper recessed tray: Guaranteed Win Rewards (with actual pixel icons!)
+	local rewardsTray =
+		frame("RewardsTray", COLORS.Inset, UDim2.fromScale(0.025, 0.045), UDim2.fromScale(0.95, 0.42), lootCard, 7)
+	SuperheroTheme.corner(rewardsTray, 4)
+	SuperheroTheme.stroke(rewardsTray, COLORS.SteelDeep, 1.4)
+
+	SuperheroTheme.text(
+		"Title",
+		"WIN REWARDS",
+		COLORS.Muted,
+		UDim2.fromScale(0.028, 0.07),
+		UDim2.fromScale(0.36, 0.24),
+		rewardsTray,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
+	)
+
+	local firstClearBadge =
+		frame("FirstClear", COLORS.Gold, UDim2.fromScale(0.975, 0.06), UDim2.fromScale(0.54, 0.26), rewardsTray, 8)
+	firstClearBadge.AnchorPoint = Vector2.new(1, 0)
+	SuperheroTheme.corner(firstClearBadge, 3)
+	SuperheroTheme.stroke(firstClearBadge, COLORS.Ink, 1.2)
+	local firstClearText = SuperheroTheme.text(
+		"Text",
+		"1ST CLEAR +50 GEMS",
+		COLORS.Ink,
+		UDim2.fromScale(0.04, 0.08),
+		UDim2.fromScale(0.92, 0.84),
+		firstClearBadge,
+		{ strokeThickness = 0, zIndex = 9 }
+	)
+
+	local winRewardsRow = Instance.new("Frame")
+	winRewardsRow.Name = "WinRewardsRow"
+	winRewardsRow.BackgroundTransparency = 1
+	winRewardsRow.Position = UDim2.fromScale(0.025, 0.38)
+	winRewardsRow.Size = UDim2.fromScale(0.95, 0.54)
+	winRewardsRow.ZIndex = 8
+	winRewardsRow.Parent = rewardsTray
+	local rewardList = Instance.new("UIListLayout")
+	rewardList.FillDirection = Enum.FillDirection.Horizontal
+	rewardList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	rewardList.VerticalAlignment = Enum.VerticalAlignment.Center
+	rewardList.SortOrder = Enum.SortOrder.LayoutOrder
+	rewardList.Padding = UDim.new(0.018, 0)
+	rewardList.Parent = winRewardsRow
+
+	-- Lower recessed tray: Chapter Gear Drops (only the 9 chapter gear pieces + clean drop odds!)
+	local gearTray =
+		frame("GearTray", COLORS.Inset, UDim2.fromScale(0.025, 0.495), UDim2.fromScale(0.95, 0.46), lootCard, 7)
+	SuperheroTheme.corner(gearTray, 4)
+	SuperheroTheme.stroke(gearTray, COLORS.SteelDeep, 1.4)
+
+	SuperheroTheme.text(
+		"Title",
+		"GEAR DROPS",
+		COLORS.Muted,
+		UDim2.fromScale(0.028, 0.05),
+		UDim2.fromScale(0.28, 0.22),
+		gearTray,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
+	)
+
+	local dropLines: { TextLabel } = {}
 	for index = 1, 2 do
-		local line = text(`Drops{index}`, COLORS.OffWhite, 0.45, 0.37 + (index - 1) * 0.085, 0.29, 0.08, 1.2)
+		local line = SuperheroTheme.text(
+			`Drops{index}`,
+			"",
+			COLORS.OffWhite,
+			UDim2.fromScale(0.32, 0.04 + (index - 1) * 0.21),
+			UDim2.fromScale(0.655, 0.20),
+			gearTray,
+			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 8 }
+		)
 		line.RichText = true
 		table.insert(dropLines, line)
 	end
-	local gearFrames, gearIcons, gearCounts = {}, {}, {}
+
+	local gearRow = Instance.new("Frame")
+	gearRow.Name = "GearRow"
+	gearRow.BackgroundTransparency = 1
+	gearRow.Position = UDim2.fromScale(0.02, 0.47)
+	gearRow.Size = UDim2.fromScale(0.96, 0.47)
+	gearRow.ZIndex = 8
+	gearRow.Parent = gearTray
+	local gearList = Instance.new("UIListLayout")
+	gearList.FillDirection = Enum.FillDirection.Horizontal
+	gearList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	gearList.VerticalAlignment = Enum.VerticalAlignment.Center
+	gearList.SortOrder = Enum.SortOrder.LayoutOrder
+	gearList.Padding = UDim.new(0.012, 0)
+	gearList.Parent = gearRow
+
+	local gearFrames: { Frame } = {}
+	local gearIcons: { ImageLabel } = {}
 	for index = 1, GEAR_SLOTS do
-		local column, row = (index - 1) % GEAR_ROW, (index - 1) // GEAR_ROW
-		local holder, icon = slotFrame(
-			`Gear{index}`,
-			UDim2.fromScale(0.45 + column * 0.0485, 0.56 + row * 0.205),
-			UDim2.fromScale(0.044, 0.185),
-			box
-		)
+		local holder =
+			frame(`Gear{index}`, Color3.fromRGB(16, 22, 44), UDim2.new(), UDim2.fromScale(0.10, 0.94), gearRow, 8)
+		holder.LayoutOrder = index
+		SuperheroTheme.corner(holder, 3)
+		SuperheroTheme.stroke(holder, COLORS.Steel, 1.8)
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 1
+		aspect.Parent = holder
+
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "Icon"
+		icon.BackgroundTransparency = 1
+		icon.Position = UDim2.fromScale(0.07, 0.07)
+		icon.Size = UDim2.fromScale(0.86, 0.86)
+		icon.ScaleType = Enum.ScaleType.Fit
 		icon.ResampleMode = Enum.ResamplerMode.Default
-		local count = SuperheroTheme.text(
-			"Count",
-			"",
-			COLORS.OffWhite,
-			UDim2.fromScale(0, 0.62),
-			UDim2.fromScale(1, 0.38),
-			holder,
-			{ strokeThickness = 1.5, zIndex = 9 }
-		)
-		count.Visible = false
+		icon.ZIndex = 9
+		icon.Parent = holder
+
 		table.insert(gearFrames, holder)
 		table.insert(gearIcons, icon)
-		table.insert(gearCounts, count)
 	end
 
-	-- Right: the stars and FIGHT.
-	local divider2 = frame("Divider2", COLORS.Steel, UDim2.fromScale(0.75, 0.08), UDim2.new(0, 1, 0.84, 0), box, 7)
-	divider2.BackgroundTransparency = 0.4
-	local rules = {}
-	for index = 1, 3 do
-		local y = 0.05 + (index - 1) * 0.12
-		local star = SuperheroTheme.icon(
-			`RuleStar{index}`,
-			UiIcons.Star,
-			UDim2.fromScale(0.765, y),
-			UDim2.fromScale(0.03, 0.1),
-			box
-		)
-		star.ZIndex = 7
-		table.insert(rules, text(`Rule{index}`, COLORS.OffWhite, 0.8, y, 0.19, 0.1, 1.2))
-	end
-	text("BestTitle", COLORS.Muted, 0.765, 0.42, 0.08, 0.09, 1.2).Text = "BEST"
+	--------------------------------------------------------------------------------------------
+	-- Zone 3 (Right): Star Objectives & Deploy Button
+	--------------------------------------------------------------------------------------------
+	local actionCard = makeSubCard("ActionCard", 0.76, 0.24, deck)
+
+	local goalsBox =
+		frame("GoalsBox", COLORS.Inset, UDim2.fromScale(0.04, 0.045), UDim2.fromScale(0.92, 0.56), actionCard, 7)
+	SuperheroTheme.corner(goalsBox, 4)
+	SuperheroTheme.stroke(goalsBox, COLORS.SteelDeep, 1.4)
+
+	-- Best stars header strip
+	SuperheroTheme.text(
+		"BestTitle",
+		"BEST",
+		COLORS.Muted,
+		UDim2.fromScale(0.05, 0.05),
+		UDim2.fromScale(0.30, 0.19),
+		goalsBox,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
+	)
 	local bestRow = Instance.new("Frame")
 	bestRow.Name = "Best"
 	bestRow.BackgroundTransparency = 1
-	bestRow.Position = UDim2.fromScale(0.85, 0.4)
-	bestRow.Size = UDim2.fromScale(0.13, 0.13)
-	bestRow.ZIndex = 7
-	bestRow.Parent = box
-	local best = starRow("Stars", bestRow, 3, 7)
+	bestRow.Position = UDim2.fromScale(0.42, 0.04)
+	bestRow.Size = UDim2.fromScale(0.54, 0.22)
+	bestRow.ZIndex = 8
+	bestRow.Parent = goalsBox
+	local best = starRow("Stars", bestRow, 3, 8, 0.06)
+
+	local goalLine = frame("Line", COLORS.SteelDeep, UDim2.fromScale(0.04, 0.28), UDim2.new(0.92, 0, 0, 1), goalsBox, 8)
+	goalLine.BackgroundTransparency = 0.2
+
+	local rules: { TextLabel } = {}
+	local ruleStars: { ImageLabel } = {}
+	for index = 1, 3 do
+		local y = 0.32 + (index - 1) * 0.175
+		local star = SuperheroTheme.icon(
+			`RuleStar{index}`,
+			UiIcons.Star,
+			UDim2.fromScale(0.05, y),
+			UDim2.fromScale(0.11, 0.145),
+			goalsBox
+		)
+		star.ZIndex = 8
+		table.insert(ruleStars, star)
+		local rule = SuperheroTheme.text(
+			`Rule{index}`,
+			"",
+			COLORS.OffWhite,
+			UDim2.fromScale(0.18, y),
+			UDim2.fromScale(0.78, 0.15),
+			goalsBox,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
+		)
+		table.insert(rules, rule)
+	end
+
+	-- 3-star Egg bonus micro-banner along bottom of GoalsBox (shown until 3-starred)
+	local eggHint = frame(
+		"EggHint",
+		Color3.fromRGB(48, 36, 12),
+		UDim2.fromScale(0.04, 0.84),
+		UDim2.fromScale(0.92, 0.13),
+		goalsBox,
+		8
+	)
+	SuperheroTheme.corner(eggHint, 2)
+	SuperheroTheme.stroke(eggHint, COLORS.Gold, 1)
+	local eggIcon = SuperheroTheme.icon(
+		"Egg",
+		UiIcons.Pets.EggIcon,
+		UDim2.fromScale(0.04, 0.5),
+		UDim2.fromScale(0.14, 0.9),
+		eggHint
+	)
+	eggIcon.AnchorPoint = Vector2.new(0, 0.5)
+	eggIcon.ZIndex = 9
+	SuperheroTheme.text(
+		"Text",
+		"3-STAR BONUS: +1 EGG",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.18, 0.05),
+		UDim2.fromScale(0.79, 0.90),
+		eggHint,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1, zIndex = 9 }
+	)
 
 	local fight = SuperheroTheme.arcadeButton({
 		name = "Fight",
 		text = "FIGHT!",
-		position = UDim2.fromScale(0.765, 0.58),
-		size = UDim2.fromScale(0.22, 0.36),
-		parent = box,
+		position = UDim2.fromScale(0.04, 0.64),
+		size = UDim2.fromScale(0.92, 0.315),
+		parent = actionCard,
 		palette = FIGHT_PALETTE,
+		icon = UiIcons.Lock,
 		zIndex = 8,
 	})
+	setButtonIconVisible(fight, false)
 	fight.root.Activated:Connect(onFight)
 
 	return {
+		stageCode = stageCode,
+		stageCodeText = stageCodeText,
 		title = title,
-		meta = meta,
+		kindBadge = kindBadge,
+		kindText = kindText,
+		levelText = levelText,
+		powerBox = powerBox,
+		powerStroke = powerStroke,
 		power = power,
-		enemyFrames = enemyFrames,
-		enemyIcons = enemyIcons,
+		powerStatus = powerStatus,
+		enemySlots = enemySlots,
 		enemiesUnknown = enemiesUnknown,
-		gems = gems,
-		xp = xp,
-		scrolls = scrolls,
-		firstClear = firstClear,
+		firstClearBadge = firstClearBadge,
+		firstClearText = firstClearText,
+		winRewardsRow = winRewardsRow,
 		dropLines = dropLines,
 		gearFrames = gearFrames,
 		gearIcons = gearIcons,
-		gearCounts = gearCounts,
 		rules = rules,
+		ruleStars = ruleStars,
 		best = best,
+		eggHint = eggHint,
 		fight = fight,
 	}
 end
@@ -629,7 +1178,7 @@ local function buildResult(menuLayer: Frame): Result
 	shade.Text = ""
 	shade.AutoButtonColor = false
 	shade.BackgroundColor3 = COLORS.Ink
-	shade.BackgroundTransparency = 0.4
+	shade.BackgroundTransparency = 0.38
 	shade.BorderSizePixel = 0
 	shade.AnchorPoint = Vector2.new(0.5, 0.5)
 	shade.Position = UDim2.fromScale(0.5, 0.5)
@@ -643,8 +1192,7 @@ local function buildResult(menuLayer: Frame): Result
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Position = UDim2.fromScale(0.5, 0.5)
-	-- Taller than the others for the row of dropped gear (2026-12-11).
-	holder.Size = UDim2.fromScale(0.56 / 3, 0.74 / 3)
+	holder.Size = UDim2.fromScale(0.58 / 3, 0.78 / 3)
 	holder.ZIndex = 21
 	holder.Parent = shade
 	local scale = Instance.new("UIScale")
@@ -658,8 +1206,8 @@ local function buildResult(menuLayer: Frame): Result
 		rimLight = COLORS.GoldLight,
 		rimMid = COLORS.Gold,
 		rimDeep = COLORS.GoldDeep,
-		bodyTop = Color3.fromRGB(24, 34, 66),
-		bodyBottom = Color3.fromRGB(12, 18, 38),
+		bodyTop = Color3.fromRGB(24, 34, 68),
+		bodyBottom = Color3.fromRGB(11, 17, 36),
 		rimPixels = 4,
 		rivets = true,
 		halftone = true,
@@ -667,87 +1215,137 @@ local function buildResult(menuLayer: Frame): Result
 	})
 	local body = panel.body
 
-	local function text(name: string, color: Color3, y: number, h: number, stroke: number?): TextLabel
-		return SuperheroTheme.text(
-			name,
-			"",
-			color,
-			UDim2.fromScale(0.05, y),
-			UDim2.fromScale(0.9, h),
-			body,
-			{ strokeThickness = stroke or 1.6, zIndex = 24 }
-		)
-	end
+	-- Top Victory / Defeat header banner
+	local banner = frame("Banner", COLORS.White, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.165), body, 23)
+	local bannerGrad = SuperheroTheme.gradient(banner, Color3.fromRGB(48, 66, 126), Color3.fromRGB(20, 30, 62), 90)
+	local bannerLine = frame("BannerLine", COLORS.Gold, UDim2.new(0, 0, 1, -2), UDim2.new(1, 0, 0, 2), banner, 24)
+	bannerLine.BackgroundTransparency = 0.25
 
-	local title = text("Title", COLORS.GoldLight, 0.027, 0.107, 3)
-	local subtitle = text("Subtitle", COLORS.OffWhite, 0.134, 0.054)
+	local title = SuperheroTheme.text(
+		"Title",
+		"STAGE CLEAR!",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.08),
+		UDim2.fromScale(0.9, 0.58),
+		banner,
+		{ strokeThickness = 3, zIndex = 25 }
+	)
 
+	local subtitlePill =
+		frame("SubtitlePill", COLORS.Inset, UDim2.fromScale(0.5, 0.70), UDim2.fromScale(0.56, 0.24), banner, 24)
+	subtitlePill.AnchorPoint = Vector2.new(0.5, 0)
+	SuperheroTheme.corner(subtitlePill, 3)
+	local subtitleStroke = SuperheroTheme.stroke(subtitlePill, COLORS.Emerald, 1.3)
+	local subtitle = SuperheroTheme.text(
+		"Subtitle",
+		"",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.04, 0.08),
+		UDim2.fromScale(0.92, 0.84),
+		subtitlePill,
+		{ strokeThickness = 1.4, zIndex = 25 }
+	)
+
+	-- Stars showcase strip
 	local starHolder = Instance.new("Frame")
 	starHolder.Name = "Stars"
 	starHolder.BackgroundTransparency = 1
-	starHolder.Position = UDim2.fromScale(0.3, 0.196)
-	starHolder.Size = UDim2.fromScale(0.4, 0.134)
+	starHolder.Position = UDim2.fromScale(0.28, 0.185)
+	starHolder.Size = UDim2.fromScale(0.44, 0.135)
 	starHolder.ZIndex = 24
 	starHolder.Parent = body
-	local stars = starRow("Row", starHolder, 3, 24)
+	local stars = starRow("Row", starHolder, 3, 24, 0.06)
 
-	local newBest = SuperheroTheme.text(
-		"NewBest",
+	local newBest = frame("NewBest", COLORS.White, UDim2.fromScale(0.74, 0.22), UDim2.fromScale(0.21, 0.068), body, 25)
+	SuperheroTheme.corner(newBest, 3)
+	SuperheroTheme.gradient(newBest, COLORS.GoldLight, COLORS.Amber, 90)
+	SuperheroTheme.stroke(newBest, COLORS.Ink, 1.6)
+	SuperheroTheme.text(
+		"Text",
 		"NEW BEST!",
 		COLORS.Ink,
-		UDim2.fromScale(0.73, 0.223),
-		UDim2.fromScale(0.2, 0.071),
-		body,
-		{ strokeThickness = 0, zIndex = 25 }
+		UDim2.fromScale(0.06, 0.1),
+		UDim2.fromScale(0.88, 0.8),
+		newBest,
+		{ strokeThickness = 0, zIndex = 26 }
 	)
-	newBest.BackgroundTransparency = 0
-	newBest.BackgroundColor3 = COLORS.Gold
-	newBest.Rotation = 8
-	SuperheroTheme.corner(newBest, 3)
 
-	local checks, crosses, lines = {}, {}, {}
+	-- Recessed Star Checklist Card
+	local checklist =
+		frame("Checklist", COLORS.Inset, UDim2.fromScale(0.08, 0.335), UDim2.fromScale(0.84, 0.18), body, 23)
+	SuperheroTheme.corner(checklist, 4)
+	SuperheroTheme.stroke(checklist, COLORS.SteelDeep, 1.5)
+
+	local checks: { ImageLabel } = {}
+	local crosses: { Frame } = {}
+	local lines: { TextLabel } = {}
 	for index = 1, 3 do
-		local y = 0.348 + (index - 1) * 0.067
+		local y = 0.08 + (index - 1) * 0.30
 		local check = SuperheroTheme.icon(
 			`Check{index}`,
 			UiIcons.Check,
-			UDim2.fromScale(0.22, y),
-			UDim2.fromScale(0.05, 0.058),
-			body
+			UDim2.fromScale(0.06, y),
+			UDim2.fromScale(0.075, 0.24),
+			checklist
 		)
-		check.ZIndex = 24
-		local cross = SuperheroTheme.text(
+		check.ZIndex = 25
+
+		local crossBox = frame(
 			`Cross{index}`,
+			COLORS.CrimsonDeep,
+			UDim2.fromScale(0.06, y + 0.01),
+			UDim2.fromScale(0.055, 0.22),
+			checklist,
+			25
+		)
+		SuperheroTheme.corner(crossBox, 3)
+		SuperheroTheme.stroke(crossBox, COLORS.CrimsonLight, 1.2)
+		local crossAspect = Instance.new("UIAspectRatioConstraint")
+		crossAspect.AspectRatio = 1
+		crossAspect.Parent = crossBox
+		SuperheroTheme.text(
+			"X",
 			"X",
 			COLORS.CrimsonLight,
-			UDim2.fromScale(0.22, y),
-			UDim2.fromScale(0.05, 0.058),
-			body,
-			{ strokeThickness = 1.5, zIndex = 24 }
+			UDim2.fromScale(0.1, 0.08),
+			UDim2.fromScale(0.8, 0.84),
+			crossBox,
+			{ strokeThickness = 1.2, zIndex = 26 }
 		)
+
 		local line = SuperheroTheme.text(
 			`Line{index}`,
 			"",
 			COLORS.OffWhite,
-			UDim2.fromScale(0.29, y),
-			UDim2.fromScale(0.5, 0.058),
-			body,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 24 }
+			UDim2.fromScale(0.15, y),
+			UDim2.fromScale(0.80, 0.24),
+			checklist,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 25 }
 		)
 		table.insert(checks, check)
-		table.insert(crosses, cross)
+		table.insert(crosses, crossBox)
 		table.insert(lines, line)
 	end
 
-	-- What the win paid, then a row of the gear that dropped.
-	local function row(name: string, y: number): Frame
+	-- Rewards section
+	local rewardsLabel = SuperheroTheme.text(
+		"RewardsTitle",
+		"REWARDS EARNED",
+		COLORS.Muted,
+		UDim2.fromScale(0.05, 0.525),
+		UDim2.fromScale(0.9, 0.036),
+		body,
+		{ strokeThickness = 1.2, zIndex = 24 }
+	)
+
+	local function chipRow(name: string, y: number, h: number, parent: Instance): Frame
 		local strip = Instance.new("Frame")
 		strip.Name = name
 		strip.BackgroundTransparency = 1
 		strip.Position = UDim2.fromScale(0.04, y)
-		strip.Size = UDim2.fromScale(0.92, 0.107)
+		strip.Size = UDim2.fromScale(0.92, h)
 		strip.ZIndex = 24
-		strip.Parent = body
+		strip.Parent = parent
 		local list = Instance.new("UIListLayout")
 		list.FillDirection = Enum.FillDirection.Horizontal
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -757,41 +1355,109 @@ local function buildResult(menuLayer: Frame): Result
 		list.Parent = strip
 		return strip
 	end
-	local rewards = row("Rewards", 0.553)
-	local drops = row("Drops", 0.672)
 
-	local note = text("Note", COLORS.Muted, 0.79, 0.054, 1.3)
+	local rewards = chipRow("Rewards", 0.57, 0.095, body)
 
-	local function button(name: string, label: string, x: number, palette: ButtonPalette): SuperheroTheme.ArcadeButton
-		return SuperheroTheme.arcadeButton({
+	-- Gear Drops section (framed tray)
+	local dropsSection =
+		frame("DropsSection", COLORS.Inset, UDim2.fromScale(0.05, 0.68), UDim2.fromScale(0.90, 0.115), body, 23)
+	SuperheroTheme.corner(dropsSection, 4)
+	SuperheroTheme.stroke(dropsSection, COLORS.SteelDeep, 1.4)
+	SuperheroTheme.text(
+		"DropsLabel",
+		"GEAR DROPPED",
+		COLORS.Muted,
+		UDim2.fromScale(0.025, 0.06),
+		UDim2.fromScale(0.24, 0.88),
+		dropsSection,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 24 }
+	)
+	local drops = Instance.new("Frame")
+	drops.Name = "Drops"
+	drops.BackgroundTransparency = 1
+	drops.Position = UDim2.fromScale(0.26, 0.08)
+	drops.Size = UDim2.fromScale(0.72, 0.84)
+	drops.ZIndex = 24
+	drops.Parent = dropsSection
+	local dropsList = Instance.new("UIListLayout")
+	dropsList.FillDirection = Enum.FillDirection.Horizontal
+	dropsList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	dropsList.VerticalAlignment = Enum.VerticalAlignment.Center
+	dropsList.SortOrder = Enum.SortOrder.LayoutOrder
+	dropsList.Padding = UDim.new(0.015, 0)
+	dropsList.Parent = drops
+
+	local note = SuperheroTheme.text(
+		"Note",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.805),
+		UDim2.fromScale(0.90, 0.045),
+		body,
+		{ strokeThickness = 1.3, zIndex = 24 }
+	)
+
+	-- Auto-centered Action Footer Bar (handles 3 or 4 buttons symmetrically!)
+	local buttonRow = Instance.new("Frame")
+	buttonRow.Name = "Actions"
+	buttonRow.BackgroundTransparency = 1
+	buttonRow.Position = UDim2.fromScale(0.035, 0.862)
+	buttonRow.Size = UDim2.fromScale(0.93, 0.115)
+	buttonRow.ZIndex = 25
+	buttonRow.Parent = body
+	local buttonList = Instance.new("UIListLayout")
+	buttonList.FillDirection = Enum.FillDirection.Horizontal
+	buttonList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	buttonList.VerticalAlignment = Enum.VerticalAlignment.Center
+	buttonList.SortOrder = Enum.SortOrder.LayoutOrder
+	buttonList.Padding = UDim.new(0.022, 0)
+	buttonList.Parent = buttonRow
+
+	local function actionBtn(
+		name: string,
+		label: string,
+		order: number,
+		palette: ButtonPalette
+	): SuperheroTheme.ArcadeButton
+		local made = SuperheroTheme.arcadeButton({
 			name = name,
 			text = label,
-			position = UDim2.fromScale(x, 0.858),
-			size = UDim2.fromScale(0.215, 0.116),
-			parent = body,
+			position = UDim2.new(),
+			size = UDim2.fromScale(0.23, 1),
+			parent = buttonRow,
 			palette = palette,
 			zIndex = 25,
 		})
+		made.root.LayoutOrder = order
+		return made
 	end
-	local infinite = button("Infinite", "INFINITE", 0.03, SLATE)
+	local infinite = actionBtn("Infinite", "INFINITE", 1, SLATE)
 	infinite.label.TextColor3 = COLORS.OffWhite
-	local map = button("Map", "MAP", 0.268, MAP_PALETTE)
-	local replay = button("Replay", "REPLAY", 0.506, REPLAY_PALETTE)
-	local nextStage = button("Next", "NEXT", 0.744, NEXT_PALETTE)
+	local map = actionBtn("Map", "MAP", 2, MAP_PALETTE)
+	local replay = actionBtn("Replay", "REPLAY", 3, REPLAY_PALETTE)
+	local nextStage = actionBtn("Next", "NEXT STAGE", 4, NEXT_PALETTE)
 
 	return {
 		shade = shade,
 		scale = scale,
+		panel = panel,
+		banner = banner,
+		bannerGrad = bannerGrad,
 		title = title,
+		subtitlePill = subtitlePill,
+		subtitleStroke = subtitleStroke,
 		subtitle = subtitle,
 		stars = stars,
 		newBest = newBest,
 		checks = checks,
 		crosses = crosses,
 		lines = lines,
+		rewardsLabel = rewardsLabel,
 		rewards = rewards,
+		dropsSection = dropsSection,
 		drops = drops,
 		note = note,
+		buttonRow = buttonRow,
 		infinite = infinite,
 		map = map,
 		replay = replay,
@@ -803,7 +1469,7 @@ local function buildResult(menuLayer: Frame): Result
 end
 
 ------------------------------------------------------------------------------------------------
--- Showing
+-- Showing / Refreshing
 ------------------------------------------------------------------------------------------------
 
 local function refreshDifficulty(menu: StoryMenu)
@@ -814,11 +1480,15 @@ local function refreshDifficulty(menu: StoryMenu)
 		local chosen = difficulty == menu.difficulty
 		button.setPalette(if chosen then DIFFICULTY_PALETTES[difficulty] else SLATE)
 		button.label.TextColor3 = if chosen then COLORS.White elseif open then COLORS.OffWhite else COLORS.Muted
-		local icon = button.icon
-		if icon then
-			icon.Visible = not open
-		end
+		setButtonIconVisible(button, not open)
 	end
+
+	local rules = StoryConfig.RULES[menu.difficulty]
+	local color = StoryMenu.difficultyColor(menu.difficulty)
+	local lvTag = if rules.levelBonus > 0 then `LV +{rules.levelBonus}` else "BASE LV"
+	menu.diffPillText.Text = `{rules.rewardScale}X REWARDS  •  {lvTag}`
+	menu.diffPillText.TextColor3 = color
+	menu.diffPillStroke.Color = color
 end
 
 local function refreshChapters(menu: StoryMenu)
@@ -828,34 +1498,100 @@ local function refreshChapters(menu: StoryMenu)
 	for index, card in menu.chapterCards do
 		local chapter = act.chapters[index]
 		local have, max = StoryRules.chapterStars(progress, menu.difficulty, menu.act, chapter)
-		local open = chapter.playable
+		local playable = chapter.playable
+		local firstKey = StoryDefinitions.key(menu.act, chapter.number, 1)
+		local chapterUnlocked = playable and StoryRules.unlocked(progress, menu.difficulty, firstKey)
+		local chapterDone = playable and StoryRules.chapterCleared(progress, menu.difficulty, menu.act, chapter.number)
+		local selected = index == menu.chapter
 		total += have
 		most += max
-		card.name.Text = if open then chapter.name else "???"
-		card.name.TextColor3 = if index == menu.chapter
+
+		card.name.Text = if playable then chapter.name else "???"
+		card.name.TextColor3 = if selected
 			then COLORS.GoldLight
-			elseif open then COLORS.White
+			elseif chapterUnlocked then COLORS.White
 			else COLORS.Muted
+
 		card.stars.Text = `{have}/{max}`
-		card.stars.Visible = open
-		card.starIcon.Visible = open
-		card.lock.Visible = not open
-		card.stroke.Color = if index == menu.chapter then COLORS.Gold else COLORS.Ink
-		card.stroke.Thickness = if index == menu.chapter then 3 else 2
-		card.root.BackgroundTransparency = if open then 0 else 0.35
+		card.stars.TextColor3 = if have >= max and max > 0 then COLORS.GoldLight else COLORS.OffWhite
+		card.stars.Visible = chapterUnlocked
+		card.starIcon.Visible = chapterUnlocked
+		card.lock.Visible = not chapterUnlocked
+		card.starPillStroke.Color = if have >= max and max > 0
+			then COLORS.Gold
+			elseif selected then COLORS.GoldDeep
+			else COLORS.SteelDeep
+
+		-- Left number badge & card gradient reflect state: Selected, Cleared, Open, Locked
+		if selected then
+			card.grad.Color = ColorSequence.new(Color3.fromRGB(54, 72, 132), Color3.fromRGB(24, 34, 72))
+			card.stroke.Color = COLORS.GoldLight
+			card.stroke.Thickness = 2.5
+			card.accentBar.BackgroundColor3 = COLORS.Gold
+			card.badgeGrad.Color = ColorSequence.new(COLORS.Gold, COLORS.AmberDeep)
+			card.badgeText.TextColor3 = COLORS.White
+		elseif chapterDone then
+			card.grad.Color = ColorSequence.new(Color3.fromRGB(28, 62, 74), Color3.fromRGB(15, 32, 46))
+			card.stroke.Color = COLORS.EmeraldDeep
+			card.stroke.Thickness = 1.6
+			card.accentBar.BackgroundColor3 = COLORS.Emerald
+			card.badgeGrad.Color = ColorSequence.new(COLORS.EmeraldLight, COLORS.EmeraldDeep)
+			card.badgeText.TextColor3 = COLORS.White
+		elseif chapterUnlocked then
+			card.grad.Color = ColorSequence.new(Color3.fromRGB(36, 50, 92), Color3.fromRGB(17, 25, 50))
+			card.stroke.Color = COLORS.SteelDeep
+			card.stroke.Thickness = 1.6
+			card.accentBar.BackgroundColor3 = COLORS.Cobalt
+			card.badgeGrad.Color = ColorSequence.new(COLORS.CobaltLight, COLORS.CobaltDeep)
+			card.badgeText.TextColor3 = COLORS.White
+		else
+			card.grad.Color = ColorSequence.new(Color3.fromRGB(24, 30, 52), Color3.fromRGB(14, 18, 34))
+			card.stroke.Color = COLORS.Ink
+			card.stroke.Thickness = 1.5
+			card.accentBar.BackgroundColor3 = COLORS.SlateDeep
+			card.badgeGrad.Color = ColorSequence.new(COLORS.Slate, COLORS.SlateDeep)
+			card.badgeText.TextColor3 = COLORS.Muted
+		end
+
+		local ratio = if max > 0 then math.clamp(have / max, 0, 1) else 0
+		card.progressFill.Size = UDim2.fromScale(ratio, 1)
+		card.progressFill.BackgroundColor3 = if ratio >= 1 then COLORS.GoldLight else COLORS.Emerald
+		card.progressTrack.Visible = chapterUnlocked
 	end
+
 	menu.actTitle.Text = `ACT {act.number}: {act.name}`
-	menu.actStars.Text = `{total}/{most}  {StoryConfig.RULES[menu.difficulty].name}`
-	menu.actStars.TextColor3 = StoryMenu.difficultyColor(menu.difficulty)
+	menu.actStars.Text = `{total}/{most}`
+	local diffColor = StoryMenu.difficultyColor(menu.difficulty)
+	menu.actStars.TextColor3 = diffColor
+	local actRatio = if most > 0 then math.clamp(total / most, 0, 1) else 0
+	menu.actFill.Size = UDim2.fromScale(actRatio, 1)
+	menu.actFillGrad.Color = ColorSequence.new(diffColor, diffColor:Lerp(COLORS.Ink, 0.35))
 end
 
-local function nodeColors(cleared: boolean, open: boolean): (Color3, Color3)
-	if cleared then
-		return COLORS.GoldLight, COLORS.GoldDeep
-	elseif open then
-		return COLORS.CyanLight, COLORS.CyanDeep
+-- Draws a clean comic-styled route connector between two normalized stage positions using
+-- evenly-spaced oriented energy dashes (dark ink casing + bright inner core).
+local function buildRouteConnector(parent: Frame, from: Vector2, to: Vector2, walked: boolean)
+	local count = 6
+	local diff = to - from
+	-- Approximate aspect ratio of the map stage area (~2.15 wide : 1 tall) so dash rotation aligns cleanly.
+	local angle = math.deg(math.atan2(diff.Y, diff.X * 2.15))
+	for step = 1, count do
+		local t = step / (count + 1)
+		local at = from:Lerp(to, t)
+		local dash = frame(
+			"RouteDash",
+			if walked then COLORS.GoldLight else COLORS.SteelLight,
+			UDim2.fromScale(at.X, at.Y),
+			UDim2.fromOffset(if walked then 12 else 9, if walked then 5 else 4),
+			parent,
+			8
+		)
+		dash.AnchorPoint = Vector2.new(0.5, 0.5)
+		dash.Rotation = angle
+		dash.BackgroundTransparency = if walked then 0 else 0.25
+		SuperheroTheme.corner(dash, 2)
+		SuperheroTheme.stroke(dash, COLORS.Ink, 1.5)
 	end
-	return COLORS.SlateLight, COLORS.SlateDeep
 end
 
 -- Shows a chapter on the map (`pick` picks a stage on it).
@@ -863,17 +1599,23 @@ local function refreshMap(menu: StoryMenu, pick: (key: string) -> ())
 	local map = menu.map
 	local chapter = chapterOf(menu, menu.chapter)
 	local progress = progressOf(menu)
-	-- The chosen stage's map, if it has its own (chapter 9's Oscorp stages).
 	local _, selectedChapter, selectedStage = StoryDefinitions.find(menu.selected)
 	local background = StoryDefinitions.background(chapter, if selectedChapter == chapter then selectedStage else nil)
 	local picture = if background then SpriteSheets.backgrounds[background] else nil
 	map.image.Image = (picture or SpriteSheets.backgrounds.NewYork).image
-	map.dim.BackgroundTransparency = if chapter.playable then 0.55 else 0.25
-	map.title.Text = if chapter.playable
-		then `CHAPTER {chapter.number}: {chapter.name}`
-		else `CHAPTER {chapter.number}: ???`
+	map.chapterBadge.Text = string.format("CH %02d", chapter.number)
+	map.title.Text = if chapter.playable then chapter.name else "???"
+
+	-- Show zone pill when a chapter switches arenas (e.g., Chapter 9: Chinatown vs Oscorp Lab).
+	local zoneName = if background then ZONE_NAMES[background] else nil
+	map.zonePill.Visible = zoneName ~= nil
+	if zoneName then
+		map.zoneText.Text = zoneName
+	end
+
 	local have, max = StoryRules.chapterStars(progress, menu.difficulty, menu.act, chapter)
 	map.stars.Text = `{have}/{max}`
+	map.starFill.Size = UDim2.fromScale(if max > 0 then math.clamp(have / max, 0, 1) else 0, 1)
 	map.soon.Visible = not chapter.playable
 	map.pieces:ClearAllChildren()
 
@@ -891,141 +1633,366 @@ local function refreshMap(menu: StoryMenu, pick: (key: string) -> ())
 		end
 	end
 
-	-- The path: dots from each stage to the next, lit up to the furthest one won.
-	for index = 1, #chapter.stages - 1 do
-		local from, to = chapter.stages[index].node, chapter.stages[index + 1].node
-		local key = StoryDefinitions.key(menu.act, chapter.number, index)
-		local walked = StoryRules.cleared(progress, menu.difficulty, key)
-		for dot = 1, PATH_DOTS do
-			local at = from:Lerp(to, dot / (PATH_DOTS + 1))
-			local piece = frame(
-				"PathDot",
-				if walked then COLORS.GoldLight else COLORS.SteelLight,
-				UDim2.fromScale(at.X, at.Y),
-				UDim2.fromScale(0.012, 0.025),
-				map.pieces,
-				8
-			)
-			piece.AnchorPoint = Vector2.new(0.5, 0.5)
-			piece.BackgroundTransparency = if walked then 0 else 0.35
-			SuperheroTheme.stroke(piece, COLORS.Ink, 1)
-		end
+	local positions: { Vector2 } = {}
+	for index in chapter.stages do
+		positions[index] = mapNodePosition(chapter, index)
 	end
 
+	-- Route connectors between stages
+	for index = 1, #chapter.stages - 1 do
+		local key = StoryDefinitions.key(menu.act, chapter.number, index)
+		local walked = StoryRules.cleared(progress, menu.difficulty, key)
+		buildRouteConnector(map.pieces, positions[index], positions[index + 1], walked)
+	end
+
+	local dense = #chapter.stages >= 6
 	for index, stage in chapter.stages do
 		local key = StoryDefinitions.key(menu.act, chapter.number, index)
 		local open = chapter.playable and StoryRules.unlocked(progress, menu.difficulty, key)
 		local best = StoryRules.best(progress, menu.difficulty, key)
-		local big = stage.kind == "Boss"
-		local size = if big then 0.24 else 0.19
-		local light, deep = nodeColors(best > 0, open)
+		local cleared = best > 0
+		local isBoss = stage.kind == "Boss"
+		local isElite = stage.kind == "Elite"
+		local selected = key == menu.selected
+		local pos = positions[index]
 
+		local nodeSize = if isBoss
+			then (if dense then 0.25 else 0.28)
+			elseif isElite then (if dense then 0.22 else 0.24)
+			else (if dense then 0.19 else 0.21)
+
+		-- Outer clickable node container (using crisp chamfered square comic medallion — NO UICorner 0.5 stroke artifacts!)
 		local node = Instance.new("TextButton")
 		node.Name = `Stage{index}`
 		node.Text = ""
 		node.AutoButtonColor = false
 		node.AnchorPoint = Vector2.new(0.5, 0.5)
-		node.Position = UDim2.fromScale(stage.node.X, stage.node.Y)
-		node.Size = UDim2.fromScale(size, size)
-		node.BackgroundColor3 = COLORS.White
-		node.BorderSizePixel = 0
-		node.ZIndex = 10
+		node.Position = UDim2.fromScale(pos.X, pos.Y)
+		node.Size = UDim2.fromScale(nodeSize, nodeSize)
+		node.BackgroundTransparency = 1
+		node.ZIndex = if selected then 12 else 10
 		node.Parent = map.pieces
 		local aspect = Instance.new("UIAspectRatioConstraint")
 		aspect.AspectRatio = 1
 		aspect.Parent = node
-		round(node)
-		SuperheroTheme.gradient(node, light, deep, 90)
-		local rim = if stage.kind == "Boss"
-			then COLORS.Crimson
-			elseif stage.kind == "Elite" then COLORS.Purple
-			else COLORS.Ink
-		local selected = key == menu.selected
-		SuperheroTheme.stroke(node, if selected then COLORS.White else rim, if selected then 4 else 3)
-		node.Activated:Connect(function()
-			pick(key)
-		end)
 
-		if big then
+		local nodeScale = Instance.new("UIScale")
+		nodeScale.Scale = if selected then 1.08 else 1
+		nodeScale.Parent = node
+
+		-- Drop shadow under medallion
+		local shadow = frame("Shadow", COLORS.Ink, UDim2.fromOffset(3, 4), UDim2.fromScale(1, 1), node, 1)
+		shadow.BackgroundTransparency = 0.35
+		SuperheroTheme.corner(shadow, 6)
+
+		-- Selected glowing outer ring (hollow outline so the medallion stays sharp)
+		if selected then
+			local halo =
+				frame("SelectedHalo", COLORS.GoldLight, UDim2.fromOffset(-4, -4), UDim2.new(1, 8, 1, 8), node, 1)
+			halo.BackgroundTransparency = 1
+			SuperheroTheme.corner(halo, 7)
+			local haloStroke = SuperheroTheme.stroke(halo, COLORS.GoldLight, 3)
+			local pulse = TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+			TweenService:Create(haloStroke, pulse, { Transparency = 0.6 }):Play()
+		end
+
+		-- Metallic outer bevel rim
+		local rimTop: Color3, rimBottom: Color3
+		if selected then
+			rimTop, rimBottom = COLORS.GoldLight, COLORS.Amber
+		elseif isBoss then
+			rimTop, rimBottom = COLORS.CrimsonLight, COLORS.CrimsonDeep
+		elseif isElite then
+			rimTop, rimBottom = COLORS.PurpleLight, COLORS.PurpleDeep
+		elseif cleared then
+			rimTop, rimBottom = COLORS.GoldLight, COLORS.GoldDeep
+		elseif open then
+			rimTop, rimBottom = COLORS.CyanLight, COLORS.CyanDeep
+		else
+			rimTop, rimBottom = COLORS.SlateLight, COLORS.SlateDeep
+		end
+
+		local rim = frame("Rim", COLORS.White, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), node, 2)
+		SuperheroTheme.corner(rim, 6)
+		SuperheroTheme.gradient(rim, rimTop, rimBottom, 90)
+		SuperheroTheme.stroke(rim, COLORS.Ink, 2)
+
+		local villainRevealed = stageEverCleared(progress, key)
+
+		-- Inner recessed plate (richer crimson/violet backdrop behind undefeated black silhouettes so they pop)
+		local plateTop: Color3, plateBottom: Color3
+		if isBoss then
+			if villainRevealed then
+				plateTop, plateBottom = Color3.fromRGB(92, 22, 36), Color3.fromRGB(24, 10, 18)
+			else
+				plateTop, plateBottom = Color3.fromRGB(132, 32, 50), Color3.fromRGB(58, 14, 26)
+			end
+		elseif isElite then
+			if villainRevealed then
+				plateTop, plateBottom = Color3.fromRGB(68, 30, 118), Color3.fromRGB(20, 12, 36)
+			else
+				plateTop, plateBottom = Color3.fromRGB(102, 46, 168), Color3.fromRGB(46, 20, 82)
+			end
+		elseif cleared then
+			plateTop, plateBottom = Color3.fromRGB(64, 54, 22), Color3.fromRGB(28, 22, 10)
+		elseif open then
+			plateTop, plateBottom = Color3.fromRGB(22, 68, 118), Color3.fromRGB(12, 32, 64)
+		else
+			plateTop, plateBottom = Color3.fromRGB(32, 38, 56), Color3.fromRGB(16, 20, 32)
+		end
+
+		local plate = frame("Plate", COLORS.White, UDim2.fromOffset(3, 3), UDim2.new(1, -6, 1, -6), rim, 3)
+		plate.ClipsDescendants = true
+		SuperheroTheme.corner(plate, 4)
+		SuperheroTheme.gradient(plate, plateTop, plateBottom, 90)
+		SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
+
+		-- Top pixel gleam
+		local gleam = frame("Gleam", COLORS.White, UDim2.fromScale(0, 0), UDim2.new(1, 0, 0, 2), plate, 4)
+		gleam.BackgroundTransparency = 0.78
+
+		local villainId = if isBoss or isElite then featuredVillain(stage) else nil
+		local villainArt = if villainId then SpriteSheets.enemies[villainId] else nil
+
+		if villainArt then
+			-- Show the featured Boss/Elite portrait in full color once beaten, or as a black silhouette before!
+			local portrait = Instance.new("ImageLabel")
+			portrait.Name = "Portrait"
+			portrait.BackgroundTransparency = 1
+			portrait.Image = villainArt.icon.image
+			portrait.ScaleType = Enum.ScaleType.Fit
+			portrait.ResampleMode = Enum.ResamplerMode.Pixelated
+			portrait.Position = UDim2.fromScale(0.08, 0.04)
+			portrait.Size = UDim2.fromScale(0.84, 0.66)
+			portrait.ImageColor3 = if villainRevealed then COLORS.White else Color3.new(0, 0, 0)
+			portrait.ZIndex = 5
+			portrait.Parent = plate
+
+			-- Clean dark bottom strip for stage number ("1-3", "9-7") — never overlapped!
+			local strip = frame("NumStrip", COLORS.Ink, UDim2.fromScale(0, 0.68), UDim2.fromScale(1, 0.32), plate, 6)
+			strip.BackgroundTransparency = 0.12
+			SuperheroTheme.text(
+				"Label",
+				StoryDefinitions.label(key),
+				if open then COLORS.White else COLORS.Muted,
+				UDim2.fromScale(0.06, 0.06),
+				UDim2.fromScale(0.88, 0.88),
+				strip,
+				{ strokeThickness = 1.5, zIndex = 7 }
+			)
+		elseif isBoss then
 			local skull = SuperheroTheme.icon(
 				"BossIcon",
 				UiIcons.Boss,
 				UDim2.fromScale(0.5, 0.36),
-				UDim2.fromScale(0.42, 0.42),
-				node
+				UDim2.fromScale(0.46, 0.46),
+				plate
 			)
 			skull.AnchorPoint = Vector2.new(0.5, 0.5)
-			skull.ZIndex = 11
+			skull.ZIndex = 5
+			local strip = frame("NumStrip", COLORS.Ink, UDim2.fromScale(0, 0.66), UDim2.fromScale(1, 0.34), plate, 6)
+			strip.BackgroundTransparency = 0.15
+			SuperheroTheme.text(
+				"Label",
+				StoryDefinitions.label(key),
+				if open then COLORS.White else COLORS.Muted,
+				UDim2.fromScale(0.06, 0.06),
+				UDim2.fromScale(0.88, 0.88),
+				strip,
+				{ strokeThickness = 1.5, zIndex = 7 }
+			)
+		else
+			-- Goon stage: clean bold centered stage code
+			SuperheroTheme.text(
+				"Label",
+				StoryDefinitions.label(key),
+				if cleared then COLORS.GoldLight elseif open then COLORS.White else COLORS.Muted,
+				UDim2.fromScale(0.08, 0.18),
+				UDim2.fromScale(0.84, 0.64),
+				plate,
+				{ strokeThickness = 2.2, zIndex = 6 }
+			)
 		end
-		SuperheroTheme.text(
-			"Label",
-			StoryDefinitions.label(key),
-			if open then COLORS.White else COLORS.Muted,
-			UDim2.fromScale(0.1, if big then 0.56 else 0.24),
-			UDim2.fromScale(0.8, if big then 0.32 else 0.5),
-			node,
-			{ strokeThickness = 2, zIndex = 11 }
-		)
+
+		-- Corner Lock badge (tucked neatly at top-right corner so stage number & portrait stay readable!)
 		if not open then
-			local lock = SuperheroTheme.icon(
+			local lockBadge =
+				frame("LockBadge", COLORS.Ink, UDim2.fromScale(0.72, -0.10), UDim2.fromScale(0.40, 0.40), node, 13)
+			SuperheroTheme.corner(lockBadge, 4)
+			SuperheroTheme.stroke(lockBadge, COLORS.SlateLight, 1.4)
+			local lockIcon = SuperheroTheme.icon(
 				"Lock",
 				UiIcons.Lock,
+				UDim2.fromScale(0.5, 0.5),
+				UDim2.fromScale(0.76, 0.76),
+				lockBadge
+			)
+			lockIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+			lockIcon.ZIndex = 14
+		elseif cleared then
+			-- Crisp green checkmark corner pip for cleared stages
+			local checkBadge = frame(
+				"ClearPip",
+				COLORS.EmeraldDeep,
+				UDim2.fromScale(0.74, -0.10),
+				UDim2.fromScale(0.36, 0.36),
+				node,
+				13
+			)
+			SuperheroTheme.corner(checkBadge, 4)
+			SuperheroTheme.stroke(checkBadge, COLORS.EmeraldLight, 1.4)
+			local checkIcon = SuperheroTheme.icon(
+				"Check",
+				UiIcons.Check,
+				UDim2.fromScale(0.5, 0.5),
 				UDim2.fromScale(0.78, 0.78),
-				UDim2.fromScale(0.42, 0.42),
-				node
+				checkBadge
 			)
-			lock.AnchorPoint = Vector2.new(0.5, 0.5)
-			lock.ZIndex = 12
+			checkIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+			checkIcon.ZIndex = 14
 		end
 
-		-- Its best stars under it.
-		local starHolder = Instance.new("Frame")
-		starHolder.Name = `Stars{index}`
-		starHolder.BackgroundTransparency = 1
-		starHolder.AnchorPoint = Vector2.new(0.5, 0)
-		starHolder.Position = UDim2.fromScale(stage.node.X, stage.node.Y + size / 2 + 0.01)
-		starHolder.Size = UDim2.fromScale(0.12, 0.08)
-		starHolder.ZIndex = 10
-		starHolder.Parent = map.pieces
-		lightStars(starRow("Row", starHolder, 3, 10), best)
+		node.MouseEnter:Connect(function()
+			SoundPlayer.play("ui_hover")
+			TweenService
+				:Create(
+					nodeScale,
+					TweenInfo.new(0.1, Enum.EasingStyle.Quad),
+					{ Scale = if selected then 1.13 else 1.07 }
+				)
+				:Play()
+		end)
+		node.MouseLeave:Connect(function()
+			TweenService
+				:Create(nodeScale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = if selected then 1.08 else 1 })
+				:Play()
+		end)
+		node.Activated:Connect(function()
+			pick(key)
+		end)
 
-		-- ELITE and BOSS tags, and NEXT over the stage to play.
-		local tagY = stage.node.Y - size / 2 - 0.02
-		if stage.kind ~= "Goons" then
-			local tag = SuperheroTheme.text(
-				"Tag",
-				if big then "BOSS" else "ELITE",
+		-- Dark-ink 3-star pill directly below node (high contrast on every map!)
+		local starPillW = if dense then 0.095 else 0.115
+		local starPill = frame(
+			`Stars{index}`,
+			COLORS.Ink,
+			UDim2.fromScale(pos.X, pos.Y + nodeSize / 2 + 0.025),
+			UDim2.fromScale(starPillW, 0.088),
+			map.pieces,
+			11
+		)
+		starPill.AnchorPoint = Vector2.new(0.5, 0)
+		starPill.BackgroundTransparency = 0.18
+		SuperheroTheme.corner(starPill, 3)
+		SuperheroTheme.stroke(starPill, if best == 3 then COLORS.Gold else COLORS.SteelDeep, 1.2)
+		local starInner = Instance.new("Frame")
+		starInner.Name = "Inner"
+		starInner.BackgroundTransparency = 1
+		starInner.Position = UDim2.fromScale(0.08, 0.1)
+		starInner.Size = UDim2.fromScale(0.84, 0.8)
+		starInner.ZIndex = 12
+		starInner.Parent = starPill
+		lightStars(starRow("Row", starInner, 3, 12, 0.05), best)
+
+		-- BOSS / ELITE and NEXT tags cleanly above the node
+		local tagY = pos.Y - nodeSize / 2 - 0.025
+		if isBoss or isElite then
+			local tagBox = frame(
+				"KindTag",
 				COLORS.White,
-				UDim2.fromScale(stage.node.X, tagY),
-				UDim2.fromScale(0.1, 0.075),
+				UDim2.fromScale(pos.X, tagY),
+				UDim2.fromScale(if dense then 0.092 else 0.105, 0.078),
 				map.pieces,
-				{ strokeThickness = 1.5, zIndex = 12 }
+				13
 			)
-			tag.AnchorPoint = Vector2.new(0.5, 1)
-			tag.BackgroundTransparency = 0
-			tag.BackgroundColor3 = if big then COLORS.Crimson else COLORS.Purple
-			SuperheroTheme.corner(tag, 3)
-			SuperheroTheme.stroke(tag, COLORS.Ink, 1.5)
-			tagY -= 0.085
+			tagBox.AnchorPoint = Vector2.new(0.5, 1)
+			SuperheroTheme.corner(tagBox, 3)
+			SuperheroTheme.gradient(
+				tagBox,
+				if isBoss then COLORS.CrimsonLight else COLORS.PurpleLight,
+				if isBoss then COLORS.CrimsonDeep else COLORS.PurpleDeep,
+				90
+			)
+			SuperheroTheme.stroke(tagBox, COLORS.Ink, 1.5)
+			SuperheroTheme.text(
+				"Text",
+				if isBoss then "BOSS" else "ELITE",
+				COLORS.White,
+				UDim2.fromScale(0.06, 0.08),
+				UDim2.fromScale(0.88, 0.84),
+				tagBox,
+				{ strokeThickness = 1.4, zIndex = 14 }
+			)
+			tagY -= 0.088
 		end
+
 		if key == nextKey then
-			local marker = SuperheroTheme.text(
+			local marker = frame(
 				"Next",
-				"NEXT",
-				COLORS.Ink,
-				UDim2.fromScale(stage.node.X, tagY),
-				UDim2.fromScale(0.1, 0.08),
+				COLORS.White,
+				UDim2.fromScale(pos.X, tagY),
+				UDim2.fromScale(if dense then 0.092 else 0.105, 0.082),
 				map.pieces,
-				{ strokeThickness = 0, zIndex = 13 }
+				14
 			)
 			marker.AnchorPoint = Vector2.new(0.5, 1)
-			marker.BackgroundTransparency = 0
-			marker.BackgroundColor3 = COLORS.Gold
 			SuperheroTheme.corner(marker, 3)
-			SuperheroTheme.stroke(marker, COLORS.Ink, 1.5)
-			local bob = TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-			TweenService:Create(marker, bob, { Position = UDim2.fromScale(stage.node.X, tagY - 0.03) }):Play()
+			SuperheroTheme.gradient(marker, COLORS.GoldLight, COLORS.Amber, 90)
+			SuperheroTheme.stroke(marker, COLORS.Ink, 1.6)
+			SuperheroTheme.text(
+				"Text",
+				"NEXT",
+				COLORS.Ink,
+				UDim2.fromScale(0.06, 0.1),
+				UDim2.fromScale(0.88, 0.8),
+				marker,
+				{ strokeThickness = 0, zIndex = 15 }
+			)
+			local bob = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+			TweenService:Create(marker, bob, { Position = UDim2.fromScale(pos.X, tagY - 0.032) }):Play()
 		end
+	end
+end
+
+-- Creates one compact icon + count reward pill inside the Stage Briefing's WIN REWARDS row.
+local function addWinRewardChip(
+	parent: Frame,
+	order: number,
+	icon: string?,
+	text: string,
+	textColor: Color3,
+	rimColor: Color3,
+	widthShare: number
+)
+	local chip =
+		frame(`WinReward{order}`, Color3.fromRGB(16, 24, 48), UDim2.new(), UDim2.fromScale(widthShare, 0.92), parent, 8)
+	chip.LayoutOrder = order
+	SuperheroTheme.corner(chip, 3)
+	SuperheroTheme.stroke(chip, rimColor, 1.5)
+
+	if icon then
+		local img = SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.06, 0.5), UDim2.fromScale(0.38, 0.78), chip)
+		img.AnchorPoint = Vector2.new(0, 0.5)
+		img.ZIndex = 9
+		SuperheroTheme.text(
+			"Text",
+			text,
+			textColor,
+			UDim2.fromScale(0.42, 0.12),
+			UDim2.fromScale(0.54, 0.76),
+			chip,
+			{ align = Enum.TextXAlignment.Center, strokeThickness = 1.3, zIndex = 9 }
+		)
+	else
+		SuperheroTheme.text(
+			"Text",
+			text,
+			textColor,
+			UDim2.fromScale(0.06, 0.12),
+			UDim2.fromScale(0.88, 0.76),
+			chip,
+			{ align = Enum.TextXAlignment.Center, strokeThickness = 1.3, zIndex = 9 }
+		)
 	end
 end
 
@@ -1040,54 +2007,172 @@ local function refreshDetails(menu: StoryMenu)
 	local difficulty = menu.difficulty
 	local level = StoryDefinitions.level(stage, difficulty)
 	local label = StoryDefinitions.label(key)
-	details.title.Text = if chapter.playable then `{label}  {stage.name}` else `{label}  ???`
-	details.meta.Text = `{STAGE_KIND_NAMES[stage.kind]}  •  LV {level}  •  {StoryConfig.RULES[difficulty].name}`
+
+	details.stageCodeText.Text = label
+	details.title.Text = if chapter.playable then stage.name else "???"
+
+	if stage.kind == "Boss" then
+		details.kindBadge.BackgroundColor3 = COLORS.Crimson
+		details.kindText.Text = "BOSS STAGE"
+	elseif stage.kind == "Elite" then
+		details.kindBadge.BackgroundColor3 = COLORS.Purple
+		details.kindText.Text = "ELITE STAGE"
+	else
+		details.kindBadge.BackgroundColor3 = COLORS.Cobalt
+		details.kindText.Text = "GOON STAGE"
+	end
+	details.levelText.Text = `LV {level}  •  {StoryConfig.RULES[difficulty].name}`
+	details.levelText.TextColor3 = StoryMenu.difficultyColor(difficulty)
 
 	local view = menu.view
 	local recommended = StoryRules.recommendedPower(level)
 	local yours = if view
 		then HeroStats.teamPower(view.team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems))
 		else 0
-	details.power.Text = `POWER {SuperheroTheme.withCommas(yours)} / {SuperheroTheme.withCommas(recommended)}`
-	details.power.TextColor3 = if yours >= recommended
-		then COLORS.EmeraldLight
-		elseif yours >= recommended * 0.75 then COLORS.AmberLight
-		else COLORS.CrimsonLight
+	details.power.Text = `{SuperheroTheme.withCommas(yours)} / {SuperheroTheme.withCommas(recommended)}`
+	local powerColor: Color3, statusLabel: string
+	if yours >= recommended then
+		powerColor, statusLabel = COLORS.EmeraldLight, "READY"
+	elseif yours >= recommended * 0.75 then
+		powerColor, statusLabel = COLORS.AmberLight, "RISKY"
+	else
+		powerColor, statusLabel = COLORS.CrimsonLight, "DANGER"
+	end
+	details.power.TextColor3 = powerColor
+	details.powerStatus.Text = statusLabel
+	details.powerStatus.TextColor3 = powerColor
+	details.powerStroke.Color = powerColor
 
+	-- Enemies row with origin badges & Boss/Elite rank tags (black silhouette for undefeated Boss/Elite)
 	local enemies = if chapter.playable then StoryRules.enemiesIn(stage) else {}
+	local stageBeaten = stageEverCleared(progress, key)
 	details.enemiesUnknown.Visible = not chapter.playable
-	for index, holder in details.enemyFrames do
+	for index, slot in details.enemySlots do
 		local enemyId = enemies[index]
-		holder.Visible = enemyId ~= nil
+		slot.holder.Visible = enemyId ~= nil
 		if enemyId then
 			local art = SpriteSheets.enemies[enemyId]
-			details.enemyIcons[index].Image = if art then art.icon.image else ""
+			slot.icon.Image = if art then art.icon.image else ""
 			local definition = EnemyDefinitions[enemyId]
-			local stroke = holder:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				stroke.Color = if definition.boss
-					then COLORS.Crimson
-					elseif definition.elite then COLORS.Purple
-					else COLORS.Steel
-				stroke.Thickness = if definition.boss or definition.elite then 2.5 else 1.5
+			local hiddenVillain = definition ~= nil and (definition.boss or definition.elite) and not stageBeaten
+			slot.icon.ImageColor3 = if hiddenVillain then Color3.new(0, 0, 0) else COLORS.White
+			if definition and definition.boss then
+				slot.holder.BackgroundColor3 = if hiddenVillain then Color3.fromRGB(110, 28, 44) else COLORS.Inset
+				slot.stroke.Color = COLORS.CrimsonLight
+				slot.stroke.Thickness = 2.4
+				slot.rankTag.Visible = true
+				slot.rankTag.Text = "BOSS"
+				slot.rankTag.BackgroundColor3 = COLORS.Crimson
+			elseif definition and definition.elite then
+				slot.holder.BackgroundColor3 = if hiddenVillain then Color3.fromRGB(84, 38, 140) else COLORS.Inset
+				slot.stroke.Color = COLORS.PurpleLight
+				slot.stroke.Thickness = 2.2
+				slot.rankTag.Visible = true
+				slot.rankTag.Text = "ELITE"
+				slot.rankTag.BackgroundColor3 = COLORS.Purple
+			else
+				slot.holder.BackgroundColor3 = COLORS.Inset
+				slot.stroke.Color = COLORS.Steel
+				slot.stroke.Thickness = 1.6
+				slot.rankTag.Visible = false
+			end
+			local originImg = if definition and definition.origin then UiIcons.Origins[definition.origin] else nil
+			slot.originBadge.Visible = originImg ~= nil
+			if originImg then
+				slot.originIcon.Image = originImg
 			end
 		end
 	end
 
+	-- Guaranteed Win Rewards tray (using actual pixel-art icons!)
 	local cleared = StoryRules.cleared(progress, difficulty, key)
 	local pay = StoryRules.winPay(key, difficulty, not cleared)
-	details.gems.Text = `+{pay.gems}`
-	details.xp.Text = `+{pay.xp} XP`
-	local scrollWords = if pay.mediumScrolls > 0
-		then `+{pay.smallScrolls} SMALL  +{pay.mediumScrolls} MEDIUM SCROLLS`
-		else `+{pay.smallScrolls} SMALL SCROLLS`
-	details.scrolls.Text = scrollWords
-	details.firstClear.Text = if cleared
-		then "FIRST CLEAR BONUS TAKEN"
-		else `FIRST CLEAR: +{StoryRules.firstClearGems(stage, difficulty)} GEMS`
-	details.firstClear.TextColor3 = if cleared then COLORS.Muted else COLORS.GoldLight
-	-- Every enemy that falls may drop one of the chapter's pieces (StoryConfig.drops): the chance of
-	-- each rarity for the stage's boss or elite, then for its goons.
+	if cleared then
+		details.firstClearBadge.BackgroundColor3 = COLORS.SlateDeep
+		details.firstClearText.Text = "1ST CLEAR CLAIMED"
+		details.firstClearText.TextColor3 = COLORS.Muted
+	else
+		details.firstClearBadge.BackgroundColor3 = COLORS.Gold
+		details.firstClearText.Text = `1ST CLEAR +{StoryRules.firstClearGems(stage, difficulty)} GEMS`
+		details.firstClearText.TextColor3 = COLORS.Ink
+	end
+
+	for _, child in details.winRewardsRow:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	local rewardSpecs: { { icon: string?, text: string, textColor: Color3, rimColor: Color3, weight: number } } = {
+		{
+			icon = UiIcons.Gem,
+			text = `+{pay.gems}`,
+			textColor = COLORS.CyanLight,
+			rimColor = COLORS.CyanDeep,
+			weight = 1.05,
+		},
+		{
+			icon = nil,
+			text = `+{pay.xp}\u{00A0}XP`,
+			textColor = COLORS.EmeraldLight,
+			rimColor = COLORS.EmeraldDeep,
+			weight = 1.45,
+		},
+	}
+	if pay.smallScrolls > 0 then
+		table.insert(rewardSpecs, {
+			icon = UiIcons.Scrolls.small,
+			text = `+{pay.smallScrolls}`,
+			textColor = COLORS.OffWhite,
+			rimColor = COLORS.Steel,
+			weight = 0.9,
+		})
+	end
+	if pay.mediumScrolls > 0 then
+		table.insert(rewardSpecs, {
+			icon = UiIcons.Scrolls.medium,
+			text = `+{pay.mediumScrolls}`,
+			textColor = COLORS.CobaltLight,
+			rimColor = COLORS.Cobalt,
+			weight = 0.9,
+		})
+	end
+	local material = GearMaterials.forChapter(menu.act, chapter.number)
+	if material and pay.materials > 0 then
+		table.insert(rewardSpecs, {
+			icon = UiIcons.Materials[material.id],
+			text = `+{pay.materials}`,
+			textColor = material.color,
+			rimColor = material.color,
+			weight = 0.95,
+		})
+	end
+	if pay.ore > 0 then
+		table.insert(rewardSpecs, {
+			icon = UiIcons.Ore,
+			text = `+{pay.ore}`,
+			textColor = COLORS.OffWhite,
+			rimColor = COLORS.SteelLight,
+			weight = 0.9,
+		})
+	end
+	local totalWeight = 0
+	for _, spec in rewardSpecs do
+		totalWeight += spec.weight
+	end
+	local available = 1 - 0.018 * math.max(#rewardSpecs - 1, 0)
+	for order, spec in rewardSpecs do
+		addWinRewardChip(
+			details.winRewardsRow,
+			order,
+			spec.icon,
+			spec.text,
+			spec.textColor,
+			spec.rimColor,
+			available * (spec.weight / totalWeight)
+		)
+	end
+
+	-- Chapter Gear Drops tray (drop rates + pure 9-piece gear strip, rarest first)
 	local drops = StoryConfig.RULES[difficulty].drops
 	local lines = {}
 	if stage.kind == "Boss" then
@@ -1099,65 +2184,52 @@ local function refreshDetails(menu: StoryMenu)
 	for index, line in details.dropLines do
 		line.Text = lines[index] or ""
 	end
+
 	local gear = StoryRules.chapterGear(menu.act, chapter.number)
-	-- The rarest first, as those are the ones worth having.
 	local shown = {}
 	for index = #gear, 1, -1 do
 		table.insert(shown, gear[index])
 	end
-	-- After the gear: the chapter's crafting material and ore a win pays, for HEROES > UPGRADE > GEAR.
-	local material = GearMaterials.forChapter(menu.act, chapter.number)
-	local paid = {}
-	if material and pay.materials > 0 then
-		table.insert(
-			paid,
-			{ image = UiIcons.Materials[material.id] or "", count = pay.materials, color = COLORS.GoldLight }
-		)
-	end
-	if pay.ore > 0 then
-		table.insert(paid, { image = UiIcons.Ore, count = pay.ore, color = COLORS.OffWhite })
-	end
 	for index, holder in details.gearFrames do
 		local gearId = shown[index]
-		local reward = paid[index - #shown]
-		local icon, count = details.gearIcons[index], details.gearCounts[index]
-		holder.Visible = gearId ~= nil or reward ~= nil
-		count.Visible = reward ~= nil
-		local stroke = holder:FindFirstChildOfClass("UIStroke")
+		holder.Visible = gearId ~= nil
 		if gearId then
-			MenuKit.showGear(icon, gearId)
+			MenuKit.showGear(details.gearIcons[index], gearId)
+			local stroke = holder:FindFirstChildOfClass("UIStroke")
 			if stroke then
 				stroke.Color = COLORS.Rarity[GearDefinitions[gearId].rarity] or COLORS.Steel
 				stroke.Thickness = 2
 			end
-		elseif reward then
-			icon.Image = reward.image
-			icon.ImageRectOffset = Vector2.zero
-			icon.ImageRectSize = Vector2.zero
-			icon.ResampleMode = Enum.ResamplerMode.Pixelated
-			count.Text = `+{reward.count}`
-			if stroke then
-				stroke.Color = reward.color
-				stroke.Thickness = 2.5
-			end
 		end
 	end
 
-	details.rules[1].Text = "WIN"
-	details.rules[2].Text = "NOBODY FALLS"
+	-- Star goals, best stars, and 3-star Egg bonus hint
+	local bestStars = StoryRules.best(progress, difficulty, key)
+	details.rules[1].Text = "WIN STAGE"
+	details.rules[2].Text = "0 HEROES FALL"
 	details.rules[3].Text = `UNDER {StoryRules.timeLimit(stage)}S`
-	lightStars(details.best, StoryRules.best(progress, difficulty, key))
+	lightStars(details.best, bestStars)
+	for index, star in details.ruleStars do
+		local lit = bestStars >= index
+		star.ImageColor3 = if lit then COLORS.White else Color3.fromRGB(165, 178, 208)
+		star.ImageTransparency = if lit then 0 else 0.35
+	end
+	details.eggHint.Visible = bestStars < 3
 
+	-- FIGHT / REPLAY / LOCKED button
 	local fight = details.fight
 	if not chapter.playable then
 		fight.setPalette(SLATE)
 		fight.setText("SOON")
+		setButtonIconVisible(fight, true)
 	elseif not StoryRules.unlocked(progress, difficulty, key) then
 		fight.setPalette(SLATE)
 		fight.setText("LOCKED")
+		setButtonIconVisible(fight, true)
 	else
-		fight.setPalette(FIGHT_PALETTE)
+		fight.setPalette(if cleared then REPLAY_PALETTE else FIGHT_PALETTE)
 		fight.setText(if cleared then "REPLAY" else "FIGHT!")
+		setButtonIconVisible(fight, false)
 	end
 end
 
@@ -1204,19 +2276,20 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		name = "StoryMenu",
 		title = "STORY",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.92, 0.86),
+		size = UDim2.fromScale(0.93, 0.87),
 	})
 	local content = modal.content
 	local menu: StoryMenu
 
-	local actTitle, actStars, switch = buildHeader(content)
+	local actTitle, actStars, actFill, actFillGrad, switch, diffPill, diffPillStroke, diffPillText =
+		buildHeader(content)
 	local difficultyButtons: { [Difficulty]: SuperheroTheme.ArcadeButton } = {} :: any
 	for index, difficulty in StoryConfig.DIFFICULTIES do
 		local button = SuperheroTheme.arcadeButton({
 			name = difficulty,
 			text = StoryConfig.RULES[difficulty].name,
-			position = UDim2.fromScale((index - 1) * 0.25, 0.05),
-			size = UDim2.fromScale(0.24, 0.9),
+			position = UDim2.fromScale((index - 1) * 0.223, 0.04),
+			size = UDim2.fromScale(0.212, 0.92),
 			parent = switch,
 			palette = SLATE,
 			icon = UiIcons.Lock,
@@ -1236,8 +2309,8 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 	local column = Instance.new("Frame")
 	column.Name = "Chapters"
 	column.BackgroundTransparency = 1
-	column.Position = UDim2.fromScale(0, 0.1)
-	column.Size = UDim2.fromScale(0.27, 0.85)
+	column.Position = UDim2.fromScale(0, 0.108)
+	column.Size = UDim2.fromScale(0.268, 0.846)
 	column.ZIndex = 6
 	column.Parent = content
 	local chapterCards = {}
@@ -1272,8 +2345,8 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		"Footer",
 		DEFAULT_FOOTER,
 		COLORS.Muted,
-		UDim2.fromScale(0, 0.958),
-		UDim2.fromScale(1, 0.04),
+		UDim2.fromScale(0, 0.962),
+		UDim2.fromScale(1, 0.036),
 		content,
 		{ strokeThickness = 1.4, zIndex = 7 }
 	)
@@ -1290,6 +2363,11 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		selected = StoryDefinitions.key(1, 1, 1),
 		actTitle = actTitle,
 		actStars = actStars,
+		actFill = actFill,
+		actFillGrad = actFillGrad,
+		diffPill = diffPill,
+		diffPillStroke = diffPillStroke,
+		diffPillText = diffPillText,
 		difficultyButtons = difficultyButtons,
 		chapterCards = chapterCards,
 		map = map,
@@ -1403,32 +2481,33 @@ local function rewardChip(
 	icon: string?,
 	text: string,
 	color: Color3,
+	rimColor: Color3,
 	width: number
 ): Frame
 	local chip = Instance.new("Frame")
 	chip.Name = `Reward{order}`
 	chip.BackgroundColor3 = COLORS.Inset
-	chip.BackgroundTransparency = 0.15
+	chip.BackgroundTransparency = 0.08
 	chip.BorderSizePixel = 0
 	chip.LayoutOrder = order
 	chip.Size = UDim2.fromScale(width, 1)
 	chip.ZIndex = 24
 	chip.Parent = parent
-	SuperheroTheme.corner(chip, 3)
-	SuperheroTheme.stroke(chip, COLORS.Steel, 1.5)
+	SuperheroTheme.corner(chip, 4)
+	SuperheroTheme.stroke(chip, rimColor, 1.6)
 	local textX = 0.06
 	if icon then
-		local image = SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.05, 0.5), UDim2.fromScale(0.35, 0.78), chip)
+		local image = SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.06, 0.5), UDim2.fromScale(0.36, 0.78), chip)
 		image.AnchorPoint = Vector2.new(0, 0.5)
 		image.ZIndex = 25
-		textX = 0.36
+		textX = 0.40
 	end
 	SuperheroTheme.text(
 		"Text",
 		text,
 		color,
-		UDim2.fromScale(textX, 0.15),
-		UDim2.fromScale(0.96 - textX, 0.7),
+		UDim2.fromScale(textX, 0.14),
+		UDim2.fromScale(0.95 - textX, 0.72),
 		chip,
 		{ strokeThickness = 1.4, zIndex = 25 }
 	)
@@ -1439,17 +2518,17 @@ end
 local function gearChip(parent: Frame, order: number, gearId: string): Frame
 	local chip = Instance.new("Frame")
 	chip.Name = `Gear{order}`
-	chip.BackgroundColor3 = COLORS.Inset
+	chip.BackgroundColor3 = Color3.fromRGB(16, 22, 44)
 	chip.BorderSizePixel = 0
 	chip.LayoutOrder = order
-	chip.Size = UDim2.fromScale(0.09, 1)
+	chip.Size = UDim2.fromScale(0.11, 0.94)
 	chip.ZIndex = 24
 	chip.Parent = parent
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.Parent = chip
 	SuperheroTheme.corner(chip, 3)
-	SuperheroTheme.stroke(chip, COLORS.Rarity[GearDefinitions[gearId].rarity] or COLORS.Steel, 2.5)
+	SuperheroTheme.stroke(chip, COLORS.Rarity[GearDefinitions[gearId].rarity] or COLORS.Steel, 2.2)
 	local icon = Instance.new("ImageLabel")
 	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1
@@ -1461,8 +2540,7 @@ local function gearChip(parent: Frame, order: number, gearId: string): Frame
 	return chip
 end
 
--- A finished stage's result: its stars (each pops in), what it gave and what's next. The save has
--- already been updated by the time it comes (the server sends the new data first).
+-- A finished stage's result: its stars (each pops in), what it gave and what's next.
 function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	local result = menu.result
 	local _, chapter, stage = StoryDefinitions.find(shown.key)
@@ -1477,21 +2555,42 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		menu.modal.shade.Visible = false
 	end
 
-	result.title.Text = if shown.won then "STAGE CLEAR!" else "DEFEATED"
-	result.title.TextColor3 = if shown.won then COLORS.GoldLight else COLORS.CrimsonLight
+	-- Dynamic Victory vs Defeat mood on panel rim & header banner
+	if shown.won then
+		result.panel.rimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.GoldLight),
+			ColorSequenceKeypoint.new(0.45, COLORS.Gold),
+			ColorSequenceKeypoint.new(1, COLORS.GoldDeep),
+		})
+		result.bannerGrad.Color = ColorSequence.new(Color3.fromRGB(48, 72, 134), Color3.fromRGB(18, 28, 60))
+		result.title.Text = "STAGE CLEAR!"
+		result.title.TextColor3 = COLORS.GoldLight
+	else
+		result.panel.rimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.CrimsonLight),
+			ColorSequenceKeypoint.new(0.45, COLORS.Crimson),
+			ColorSequenceKeypoint.new(1, COLORS.CrimsonDeep),
+		})
+		result.bannerGrad.Color = ColorSequence.new(Color3.fromRGB(92, 24, 38), Color3.fromRGB(32, 12, 22))
+		result.title.Text = "DEFEATED"
+		result.title.TextColor3 = COLORS.CrimsonLight
+	end
+
+	local diffColor = StoryMenu.difficultyColor(difficulty)
 	result.subtitle.Text =
 		`{StoryDefinitions.label(shown.key)}  {stage.name}  •  {StoryConfig.RULES[difficulty].name}`
-	result.subtitle.TextColor3 = StoryMenu.difficultyColor(difficulty)
+	result.subtitle.TextColor3 = diffColor
+	result.subtitleStroke.Color = diffColor
 	result.newBest.Visible = shown.won and shown.improved
 
 	local limit = StoryRules.timeLimit(stage)
 	local met = { shown.won, shown.won and shown.falls == 0, shown.won and shown.seconds <= limit }
-	result.lines[1].Text = if shown.won then "WIN" else "YOUR TEAM FELL"
+	result.lines[1].Text = if shown.won then "WIN STAGE" else "YOUR TEAM FELL"
 	result.lines[2].Text = if shown.falls == 0
-		then "NOBODY FELL"
+		then "0 HEROES FELL"
 		elseif shown.falls == 1 then "1 HERO FELL"
 		else `{shown.falls} HEROES FELL`
-	result.lines[3].Text = `{string.format("%.1f", shown.seconds)}S OF {limit}S`
+	result.lines[3].Text = `{string.format("%.1f", shown.seconds)}S / {limit}S TIME LIMIT`
 	for index = 1, 3 do
 		result.checks[index].Visible = met[index]
 		result.crosses[index].Visible = not met[index]
@@ -1506,55 +2605,56 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		end
 	end
 	local order = 0
-	local function add(icon: string?, text: string, color: Color3, width: number)
+	local function add(icon: string?, text: string, color: Color3, rimColor: Color3, width: number)
 		order += 1
-		rewardChip(result.rewards, order, icon, text, color, width)
+		rewardChip(result.rewards, order, icon, text, color, rimColor, width)
 	end
 	local notes = {}
+	result.rewardsLabel.Visible = shown.won
 	if shown.won then
-		add(UiIcons.Gem, `+{shown.gems}`, COLORS.CyanLight, 0.15)
-		add(nil, `+{shown.xp} XP`, COLORS.EmeraldLight, 0.15)
+		add(UiIcons.Gem, `+{shown.gems}`, COLORS.CyanLight, COLORS.CyanDeep, 0.145)
+		add(nil, `+{shown.xp}\u{00A0}XP`, COLORS.EmeraldLight, COLORS.EmeraldDeep, 0.175)
 		if shown.smallScrolls > 0 then
-			add(nil, `+{shown.smallScrolls} SMALL SCROLLS`, COLORS.OffWhite, 0.25)
+			add(UiIcons.Scrolls.small, `+{shown.smallScrolls}`, COLORS.OffWhite, COLORS.Steel, 0.125)
 		end
 		if shown.mediumScrolls > 0 then
-			add(nil, `+{shown.mediumScrolls} MEDIUM`, COLORS.CobaltLight, 0.17)
+			add(UiIcons.Scrolls.medium, `+{shown.mediumScrolls}`, COLORS.CobaltLight, COLORS.Cobalt, 0.125)
 		end
 		if shown.eggs > 0 then
-			add(UiIcons.Pets.EggIcon, `+{shown.eggs}`, COLORS.GoldLight, 0.12)
+			add(UiIcons.Pets.EggIcon, `+{shown.eggs}`, COLORS.GoldLight, COLORS.Gold, 0.125)
 		end
 		if shown.emblemTokens > 0 then
-			add(UiIcons.Emblem, `+{shown.emblemTokens}`, COLORS.PurpleLight, 0.12)
+			add(UiIcons.Emblem, `+{shown.emblemTokens}`, COLORS.PurpleLight, COLORS.Purple, 0.125)
 		end
 		if shown.ore > 0 then
-			add(UiIcons.Ore, `+{shown.ore}`, COLORS.OffWhite, 0.12)
+			add(UiIcons.Ore, `+{shown.ore}`, COLORS.OffWhite, COLORS.SteelLight, 0.125)
 		end
 		local material = GearMaterials.byId[shown.material]
 		if material and shown.materials > 0 then
-			add(UiIcons.Materials[material.id], `+{shown.materials}`, material.color, 0.12)
+			add(UiIcons.Materials[material.id], `+{shown.materials}`, material.color, material.color, 0.13)
 		end
 		if shown.firstClear then
-			table.insert(notes, `FIRST CLEAR: +{shown.firstClearGems} GEMS`)
+			table.insert(notes, `FIRST CLEAR BONUS: +{shown.firstClearGems} GEMS`)
 		end
 		if shown.levelsGained > 0 then
-			table.insert(notes, "LEVEL UP!")
+			table.insert(notes, "PLAYER LEVEL UP!")
 		end
 	elseif #shown.gear > 0 then
-		table.insert(notes, "NO REWARDS, BUT THE GEAR THAT DROPPED IS YOURS. LEVEL UP AND TRY AGAIN!")
+		table.insert(notes, "YOU KEPT ALL DROPPED GEAR — UPGRADE YOUR TEAM AND RETRY!")
 	else
-		table.insert(notes, "NO REWARDS. LEVEL UP YOUR HEROES OR TRY ANOTHER TEAM!")
+		table.insert(notes, "LEVEL UP YOUR HEROES OR ADJUST YOUR TEAM AND TRY AGAIN!")
 	end
-	-- The gear the stage's enemies dropped went to the bag as they fell, so it's kept win or lose:
-	-- the rarest first.
+
 	local drops = table.clone(shown.gear)
 	table.sort(drops, function(a, b)
 		local rankA = RARITY_RANK[GearDefinitions[a.gearId].rarity] or 0
 		local rankB = RARITY_RANK[GearDefinitions[b.gearId].rarity] or 0
 		return rankA > rankB
 	end)
+	result.dropsSection.Visible = #drops > 0
 	for index, drop in drops do
 		if index > RESULT_GEAR then
-			rewardChip(result.drops, index, nil, `+{#drops - RESULT_GEAR} MORE`, COLORS.PurpleLight, 0.13)
+			rewardChip(result.drops, index, nil, `+{#drops - RESULT_GEAR}`, COLORS.PurpleLight, COLORS.Purple, 0.12)
 			break
 		end
 		gearChip(result.drops, index, drop.gearId)
@@ -1568,7 +2668,8 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		local pieces = if autoSold == 1 then "1 PIECE" else `{autoSold} PIECES`
 		table.insert(notes, `AUTO SOLD: {pieces} FOR +{shown.gearAutoSoldGems or 0} GEMS`)
 	end
-	-- The chips share the row: if a big win's don't fit, they all get narrower.
+
+	-- Auto-fit reward chips if a big boss/first-clear win produces many chips
 	local chips: { Frame } = {}
 	local wanted = 0
 	for _, child in result.rewards:GetChildren() do
@@ -1584,9 +2685,8 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		end
 	end
 	result.note.Text = table.concat(notes, "  •  ")
-	result.note.TextColor3 = COLORS.GoldLight
+	result.note.TextColor3 = if shown.won then COLORS.GoldLight else COLORS.Muted
 
-	-- NEXT STAGE: the one after it, if the win opened it and it can be played.
 	local progress = progressOf(menu)
 	local following = StoryRules.following(shown.key)
 	local nextKey: string? = nil
@@ -1599,6 +2699,13 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	result.nextKey = nextKey
 	result.nextStage.root.Visible = nextKey ~= nil
 	result.replay.setText(if shown.won then "REPLAY" else "RETRY")
+
+	-- Symmetrical button widths (3 buttons vs 4 buttons)
+	local btnWidth = if nextKey ~= nil then 0.232 else 0.30
+	result.infinite.root.Size = UDim2.fromScale(btnWidth, 1)
+	result.map.root.Size = UDim2.fromScale(btnWidth, 1)
+	result.replay.root.Size = UDim2.fromScale(btnWidth, 1)
+	result.nextStage.root.Size = UDim2.fromScale(btnWidth, 1)
 
 	lightStars(result.stars, 0)
 	result.shade.Visible = true

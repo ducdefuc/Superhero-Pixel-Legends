@@ -55,11 +55,14 @@ local AFTERIMAGE_TAIL = 0.45
 local AFTERIMAGE_TAIL_LENGTH = 4
 local AFTERIMAGE_TINT = 0.5
 local AFTERIMAGE_MAX = 6
--- The dust a dash kicks up behind the fighter's feet: how wide the puff grows (in fighter
--- heights), its color, and how long it takes to settle. Real seconds.
-local DUST_WIDTH = 0.9
-local DUST_COLOR = Color3.fromRGB(222, 212, 196)
-local DUST_TIME = 0.4
+-- The 4-frame 16-bit pixel-art dust puff kicked up behind a fighter's heel when dashing:
+-- height in fighter heights, total play time (real seconds), and gentle backward drift.
+local DUST_HEIGHT = 0.28
+local DUST_FRAME_W = 96
+local DUST_FRAME_H = 64
+local DUST_FRAMES = 4
+local DUST_TIME = 0.28
+local DUST_DRIFT = 0.14
 -- A dash kicks up dust only when the fighter has stood still at least this long (not when a late
 -- step of a dash under way catches it standing for a moment).
 local DUST_REST = 0.15
@@ -1085,49 +1088,57 @@ local function afterimage(view: FighterView, x: number, y: number, behind: numbe
 	end)
 end
 
--- A puff of dust behind the fighter's feet as it sets off on a dash; `direction` is 1 if it dashes
--- right, -1 left. Dust goes behind every fighter.
+-- A crisp 4-frame 16-bit pixel-art dust puff behind the fighter's back heel as it sets off on a
+-- dash; `direction` is 1 if it dashes right, -1 left. Dust goes behind every fighter.
 local function kickDust(view: FighterView, direction: number)
 	local layer = view.root.Parent
 	if layer == nil then
 		return
 	end
 	local feet = view.root.Position
-	local width = view.height * DUST_WIDTH
+	local height = view.height * DUST_HEIGHT
+	local width = height * (DUST_FRAME_W / DUST_FRAME_H)
 	local back = -direction
-	local puffs = {
-		-- At the back heel, then two smaller ones further back and up.
-		{ shift = 0.25, rise = 0, size = 1 },
-		{ shift = 0.65, rise = 0.12, size = 0.7 },
-		{ shift = 1, rise = 0.04, size = 0.5 },
-	}
-	for _, puff in puffs do
-		local dust = Instance.new("Frame")
-		dust.Name = "Dust"
-		dust.AnchorPoint = Vector2.new(0.5, 1)
-		dust.BackgroundColor3 = DUST_COLOR
-		dust.BackgroundTransparency = 0.1
-		dust.BorderSizePixel = 0
-		local start = UDim2.fromScale(feet.X.Scale + back * width * puff.shift * 0.6 / ASPECT, feet.Y.Scale)
-		dust.Position = start
-		dust.Size = UDim2.fromScale(width * puff.size * 0.3 / ASPECT, width * puff.size * 0.12)
-		dust.ZIndex = 0
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = dust
-		dust.Parent = layer
-		-- It billows out fast and thins out slowly, so it shows while it grows.
-		local billow = TweenInfo.new(DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		TweenService:Create(dust, billow, {
-			Position = start + UDim2.fromScale(back * width * (0.3 + puff.shift) / ASPECT, -width * puff.rise),
-			Size = UDim2.fromScale(width * puff.size / ASPECT, width * puff.size * 0.32),
-		}):Play()
-		local thin = TweenInfo.new(DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		TweenService:Create(dust, thin, { BackgroundTransparency = 1 }):Play()
-		task.delay(DUST_TIME, function()
-			dust:Destroy()
+	local flip = direction < 0
+
+	local dust = Instance.new("ImageLabel")
+	dust.Name = "DashDust"
+	dust.BackgroundTransparency = 1
+	dust.BorderSizePixel = 0
+	dust.Image = UiIcons.DashDust
+	dust.ImageTransparency = 0.18
+	dust.ResampleMode = Enum.ResamplerMode.Pixelated
+	dust.ScaleType = Enum.ScaleType.Stretch
+	dust.ImageRectSize = Vector2.new(if flip then -DUST_FRAME_W else DUST_FRAME_W, DUST_FRAME_H)
+	dust.ImageRectOffset = Vector2.new(if flip then DUST_FRAME_W else 0, 0)
+	dust.AnchorPoint = Vector2.new(if flip then 0 else 1, 1)
+	local start = UDim2.fromScale(feet.X.Scale + back * view.height * 0.06 / ASPECT, feet.Y.Scale + view.height * 0.015)
+	dust.Position = start
+	dust.Size = UDim2.fromScale(width / ASPECT, height)
+	dust.ZIndex = 0
+	dust.Parent = layer
+
+	local drift = TweenInfo.new(DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(dust, drift, {
+		Position = start + UDim2.fromScale(back * view.height * DUST_DRIFT / ASPECT, -view.height * 0.025),
+	}):Play()
+	local fade =
+		TweenInfo.new(DUST_TIME * 0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, DUST_TIME * 0.35)
+	TweenService:Create(dust, fade, { ImageTransparency = 1 }):Play()
+
+	local frameTime = DUST_TIME / DUST_FRAMES
+	for frame = 2, DUST_FRAMES do
+		task.delay(frameTime * (frame - 1), function()
+			if dust.Parent == nil then
+				return
+			end
+			local offsetX = if flip then frame * DUST_FRAME_W else (frame - 1) * DUST_FRAME_W
+			dust.ImageRectOffset = Vector2.new(offsetX, 0)
 		end)
 	end
+	task.delay(DUST_TIME, function()
+		dust:Destroy()
+	end)
 end
 
 -- Lays afterimages along the way a dashing fighter came since its last one, up to (x, y).

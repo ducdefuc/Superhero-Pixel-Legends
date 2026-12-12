@@ -401,7 +401,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		{
 			name = "InfiniteCard",
 			title = "INFINITE",
-			banner = SpriteSheets.backgrounds.NewYork.image,
+			banner = SpriteSheets.backgrounds.Infinite.image,
 			subtitle = "BEST WAVE --  •  PLAYING NOW",
 			buttonText = "PLAY INFINITE",
 			accentTop = Color3.fromRGB(58, 86, 178),
