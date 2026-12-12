@@ -1,5 +1,5 @@
 --!strict
--- Maps all 54 playable heroes, 49 enemies, 58 ultimate kinds, 25 pets, and 22 status effects
+-- Maps the playable heroes, 49 enemies, 58 ultimate kinds, 25 pets, and 22 status effects
 -- to their 8-bit SFX cues in SoundCatalog.
 
 export type UltimateAudio = {
@@ -10,7 +10,8 @@ export type UltimateAudio = {
 }
 
 local HeroAudioMap = {
-	-- All 54 playable heroes mapped to their basic attack SFX archetype.
+	-- The playable heroes' basic attack SFX archetypes. The 35 heroes added on 2026-12-12 aren't
+	-- here yet: they get the ranged or melee default (SoundPlayer).
 	BASIC_ATTACK = {
 		-- Tanks (11)
 		AngryHero = "atk_heavy_punch",

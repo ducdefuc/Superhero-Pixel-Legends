@@ -332,3 +332,10 @@ playing first, make sure Rojo synced, use the test save, record and look at the 
 - **2026-12-10, hero-sized pets (owner):** every pet is as tall as a hero (a 1.5 width cap) and
   stands in the formation's fifth spot, x = 6 in the front row. All 25 battle sheets cut again and
   uploaded. Write-up: "Pets: hero-sized, in the fifth spot" in `docs/PLAN.md`.
+- **2026-12-11, redrawn bodies (owner):** 18 pets redrawn in one style ("the style was not
+  consistent"); their poses come from the new sheets, and their skill pieces still from the old
+  ones, kept in `src/assets/Pets/old_effects/` (`effectsSheet` in `heroes.json`). So the part
+  numbers in Codex's concepts (`docs/PET_CONCEPTS.md`) and the Rare batch still point at the old
+  sheets: number a batch's pieces on its `old_effects` sheet. Alliloki, Batty, Cosmoze, Geese, Jeffy,
+  Locky and Throggy keep their sheets. Admin mode's TEST LAB shows any pet's skill against dummies.
+  Write-up: "Pets: the owner's redrawn bodies, with the old skill pieces" in `docs/PLAN.md`.

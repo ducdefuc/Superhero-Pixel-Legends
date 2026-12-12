@@ -7,8 +7,11 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Ultimate reworks:** when the owner sends a list of heroes whose ultimates need reworking (for
   example "needs ultimate rework: Oracle is a support (give team buffs instead) ..."), read
   `docs/ULTIMATE_REWORK.md` first and follow it. It holds the why, the quality standard, when to
-  ask, the steps, how to test in Studio and how to report. Codex (the `codex` command line) is the
-  creative director: it writes each ultimate's concept, and Claude builds it.
+  ask, the steps, how to test in Studio and how to report. Hero ultimates are now planned by Claude
+  in `docs/KIT_PLAN.md` (next item), not by Codex.
+- **Hero kits:** for hero passives, ultimates, ascensions, the new characters or wiring a redrawn
+  hero's sheet, read `docs/HERO_KITS.md` first and follow it; every hero's planned kit is in
+  `docs/KIT_PLAN.md`. Claude plans the kits itself: the owner took Codex off them (2026-12-12).
 - **Pets:** for any pet work (eggs, hatching, the Pets menu, pets in battle, a batch of pet skills),
   read `docs/PETS.md` first and follow it. Codex directs the pets too: each pet's unique passive and
   skill, and their look.

@@ -104,8 +104,9 @@ function Progress.normalize(data: SaveData)
 	if not equipped then
 		data.equippedPet = 0
 	end
-	-- Gear: a piece goes back to the bag if it isn't in the game (any more), its hero isn't owned,
-	-- or its hero already wears a piece in its slot (the first one stays).
+	-- Gear: a piece goes back to the bag if it isn't in the game (any more), its hero isn't owned or
+	-- isn't in the game (any more: Heroes/HeroVault), or its hero already wears a piece in its slot
+	-- (the first one stays).
 	local wearing: { [string]: boolean } = {}
 	for _, piece in data.gear do
 		local loose = piece :: any
@@ -118,7 +119,12 @@ function Progress.normalize(data: SaveData)
 		local definition = GearDefinitions[piece.gearId]
 		if piece.hero ~= "" then
 			local key = if definition then `{piece.hero}/{definition.slot}` else ""
-			if definition == nil or data.heroes[piece.hero] == nil or wearing[key] then
+			if
+				definition == nil
+				or data.heroes[piece.hero] == nil
+				or HeroDefinitions[piece.hero] == nil
+				or wearing[key]
+			then
 				piece.hero = ""
 			else
 				wearing[key] = true
@@ -578,18 +584,28 @@ function Progress.battleTeam(data: SaveData): { TeamMember }
 	end
 	local team: { TeamMember } = {}
 	for slot, heroId in places do
-		local hero = data.heroes[heroId]
-		if hero then
-			table.insert(team, {
-				id = heroId,
-				slot = slot,
-				level = hero.level,
-				grade = hero.grade,
-				gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel),
-			})
+		local member = Progress.battleMember(data, heroId, slot)
+		if member then
+			table.insert(team, member)
 		end
 	end
 	return team
+end
+
+-- One owned hero for the battle (BattleSim), in team place `slot`: its level, grade and what its gear
+-- and emblem add. Nil if the save doesn't own it.
+function Progress.battleMember(data: SaveData, heroId: string, slot: number): TeamMember?
+	local hero = data.heroes[heroId]
+	if hero == nil or HeroDefinitions[heroId] == nil then
+		return nil
+	end
+	return {
+		id = heroId,
+		slot = slot,
+		level = hero.level,
+		grade = hero.grade,
+		gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel),
+	}
 end
 
 -- The equipped pet, for the battle (BattleSim), or nil when none is.

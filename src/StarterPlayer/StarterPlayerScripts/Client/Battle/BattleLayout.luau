@@ -71,13 +71,22 @@ local BattleLayout = {
 	-- two front slots (often both melee, so at the same spot along the battle line when they dash)
 	-- then stand apart. (These rows aren't the team's FRONT and BACK: TeamSlots.)
 	ROW_FEET_Y = { 0.97 - CARD_BAR_HEIGHT, 0.86 - CARD_BAR_HEIGHT },
+	-- How big fighters on each row are drawn, for depth (owner, 2026-12-12: "Yes, add depth"): the
+	-- upper row is farther from the camera, so its fighters are a little smaller. Same order as
+	-- ROW_FEET_Y. Everything sized from the fighter (its effects, shields, auras) follows; the HP
+	-- plate keeps its size.
+	ROW_SCALE = { 1, 0.92 },
 }
 
--- How to scale the battle's grid images. On a screen with at least one screen pixel per grid pixel
--- (the canvas 1080 or more tall) they're blocky, so every grid pixel stays a sharp square. On a
--- smaller screen they have to shrink, and blocky shrinking drops whole rows and columns of pixels
--- (thin lines vanish and flicker as things move), so they're smoothed instead.
+-- How to scale the battle's grid images. Without the pixel filter (the owner turned it off on
+-- 2026-12-12) they're always smoothed, like the art itself. With it, on a screen with at least one
+-- screen pixel per grid pixel (the canvas 1080 or more tall) they're blocky, so every grid pixel
+-- stays a sharp square; on a smaller screen they have to shrink, and blocky shrinking drops whole
+-- rows and columns of pixels (thin lines vanish and flicker as things move), so they're smoothed.
 function BattleLayout.resampleMode(): Enum.ResamplerMode
+	if not SpriteSheets.pixelFilter then
+		return Enum.ResamplerMode.Default
+	end
 	local camera = workspace.CurrentCamera
 	local screen = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 	local canvas = math.min(screen.Y, screen.X / BattleLayout.ASPECT)

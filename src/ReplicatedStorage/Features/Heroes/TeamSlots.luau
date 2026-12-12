@@ -19,12 +19,13 @@ TeamSlots.OPEN = ""
 
 -- The places' names. Front is the enemies' side (owner, 2026-12-11): they come from the right, and
 -- whoever stands closest to them gets hit first, so place 1 (the furthest right, BattleConfig) is
--- the front, then place 2. Right and left go the same way on the screen: place 1 is the furthest
--- right. (Rows: places 1 and 3 stand on the upper row, 2 and 4 on the lower one;
--- BattleLayout.ROW_FEET_Y, FighterView's rowOf.)
-TeamSlots.NAMES = { "FRONT RIGHT", "FRONT LEFT", "BACK RIGHT", "BACK LEFT" }
+-- the front, then place 2. Left and right were the screen's at first; the owner swapped them
+-- (2026-12-12: "our FL, FR, and FL are reversed, same for the back"), so place 1, the furthest right
+-- on the screen and on the upper row, is FRONT LEFT. (Rows: places 1 and 3 stand on the upper row, 2
+-- and 4 on the lower one; BattleLayout.ROW_FEET_Y, FighterView's rowOf.)
+TeamSlots.NAMES = { "FRONT LEFT", "FRONT RIGHT", "BACK LEFT", "BACK RIGHT" }
 -- Short forms, for small badges.
-TeamSlots.SHORT = { "FR", "FL", "BR", "BL" }
+TeamSlots.SHORT = { "FL", "FR", "BL", "BR" }
 
 -- The team with exactly one entry per place (OPEN where nobody stands).
 function TeamSlots.padded(team: { string }): { string }

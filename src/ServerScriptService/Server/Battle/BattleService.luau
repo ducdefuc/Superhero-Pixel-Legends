@@ -9,6 +9,8 @@
 -- wave being fought. So does equipping another pet (PetService calls refresh).
 -- Admin mode (AdminService) swaps the save, which starts the battle over (restartFromSave), and
 -- uses the battle tools here (admin).
+-- Its TEST LAB (lab) puts one hero or pet against dummies that never attack or fall, to look at
+-- its ultimate or skill; the save's team and AUTO come back when it ends.
 --
 -- Story mode: the client asks for a stage ("StartStage", key, difficulty). If the player has it
 -- open (StoryRules.unlocked), their battle becomes that stage (BattleSim with a StagePlan), in place
@@ -26,6 +28,8 @@ local RunService = game:GetService("RunService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
@@ -276,6 +280,10 @@ function BattleService.refresh(player: Player)
 	if run == nil or save == nil or remote == nil then
 		return
 	end
+	if run.battle.lab then
+		-- The TEST LAB picks its own team; the save's comes back when it ends.
+		return
+	end
 	local events = BattleSim.changeTeam(run.battle, Progress.battleTeam(save), Progress.battlePet(save))
 	if #events > 0 then
 		remote:FireClient(player, "Events", events)
@@ -354,6 +362,11 @@ function BattleService.admin(player: Player, command: string, value: any, target
 		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
 	end
 	if command == "Wave" or command == "Boss" then
+		if battle.lab then
+			-- The TEST LAB ends (jumpTo): AUTO comes back.
+			battle.auto = save.settings.auto
+			remote:FireClient(player, "Auto", battle.auto)
+		end
 		local wave = if typeof(value) == "number" then value else battle.wave
 		if command == "Boss" then
 			-- Between waves, the boss of the next one.
@@ -371,6 +384,9 @@ function BattleService.admin(player: Player, command: string, value: any, target
 		sendQueued(player, run)
 		return count > 0, if count > 0 then "ULTIMATES CHARGED" else "NO HERO STANDING"
 	elseif command == "ClearWave" then
+		if battle.lab then
+			return false, "NOT IN THE TEST LAB: ITS DUMMIES STAY UP"
+		end
 		local cleared = BattleSim.clearEnemies(battle)
 		sendQueued(player, run)
 		return cleared, if cleared then "WAVE CLEARED" else "NOT NOW: TRY AGAIN WHEN THE FIGHT IS ON"
@@ -385,6 +401,97 @@ function BattleService.admin(player: Player, command: string, value: any, target
 		return true, `{count} EFFECTS TAKEN OFF`
 	end
 	return false, "UNKNOWN COMMAND"
+end
+
+-- What the TEST LAB tests, as AdminService checked it: a hero or pet by id, against 1 to 5 dummies,
+-- the hero with or without the save's team behind it, and whether it fires again by itself.
+export type LabSpec = {
+	kind: "Hero" | "Pet",
+	id: string,
+	dummies: number,
+	allies: boolean,
+	repeats: boolean,
+}
+
+-- Admin mode's TEST LAB (BattleSim.startLab), on the admin save:
+--   "Start" (value: a LabSpec) starts it over with that hero or pet. A hero stands in the front place
+--   at its level on the save, with the save's team in the places behind it if `allies`; a pet comes
+--   with the save's team, at grade S. AUTO goes off for it, so only the subject fires.
+--   "Fire" fires the subject now, "Repeat" (value: on or off) fires it again and again.
+--   "Exit" ends it: the battle starts over on the save's checkpoint, with its team, pet and AUTO.
+-- Returns whether it did it, and what to tell the player.
+function BattleService.lab(player: Player, command: string, value: any): (boolean, string)
+	local run = running[player]
+	local save = PlayerDataService.get(player)
+	local remote = eventsRemote
+	if run == nil or save == nil or remote == nil then
+		return false, "NO BATTLE RUNNING"
+	end
+	local battle = run.battle
+	if run.story then
+		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
+	end
+	if command == "Start" then
+		local spec = value :: LabSpec
+		local team: { BattleTypes.TeamMember } = {}
+		local pet: BattleTypes.BattlePet? = nil
+		local name
+		if spec.kind == "Hero" then
+			local subject = Progress.battleMember(save, spec.id, 1)
+			if subject == nil then
+				return false, "THE SAVE DOESN'T OWN THAT HERO"
+			end
+			table.insert(team, subject)
+			if spec.allies then
+				for _, member in Progress.battleTeam(save) do
+					if member.id ~= spec.id and #team < #BattleConfig.HERO_HOME_X then
+						member.slot = #team + 1
+						table.insert(team, member)
+					end
+				end
+			end
+			name = HeroDefinitions[spec.id].name
+		else
+			team = Progress.battleTeam(save)
+			if #team == 0 then
+				return false, "THE SAVE HAS NO TEAM"
+			end
+			pet = { petId = spec.id, quality = 1 }
+			name = PetDefinitions[spec.id].name
+		end
+		battle.auto = false
+		local lab: BattleSim.Lab = { kind = spec.kind, id = spec.id, dummies = spec.dummies, repeats = spec.repeats }
+		remote:FireClient(player, "Events", BattleSim.startLab(battle, lab, team, pet))
+		remote:FireClient(player, "Auto", false)
+		return true, `TEST LAB: {string.upper(name)}`
+	end
+	if battle.lab == nil then
+		return false, "THE TEST LAB ISN'T RUNNING"
+	end
+	if command == "Fire" then
+		local fired = BattleSim.labFire(battle)
+		sendQueued(player, run)
+		return fired, if fired then "FIRE!" else "NOTHING TO FIRE"
+	elseif command == "Repeat" then
+		BattleSim.setLabRepeat(battle, value == true)
+		return true, if value == true then "REPEAT ON" else "REPEAT OFF"
+	elseif command == "Exit" then
+		battle.auto = save.settings.auto
+		remote:FireClient(
+			player,
+			"Events",
+			BattleSim.jumpTo(battle, save.checkpoint, Progress.battleTeam(save), Progress.battlePet(save))
+		)
+		remote:FireClient(player, "Auto", battle.auto)
+		return true, "TEST LAB CLOSED"
+	end
+	return false, "UNKNOWN COMMAND"
+end
+
+-- Whether the player's battle is a TEST LAB.
+function BattleService.labRunning(player: Player): boolean
+	local run = running[player]
+	return run ~= nil and run.battle.lab ~= nil
 end
 
 -- In Studio only: ServerStorage.BattleTest, a BindableFunction for tests run from Studio (a test

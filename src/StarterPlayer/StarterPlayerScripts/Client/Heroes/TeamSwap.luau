@@ -2,8 +2,8 @@
 -- The SWAP screen (owner, 2026-12-11): a pop-up over HEROES, opened by SWAP (or SWAP INTO TEAM in
 -- the hero details) when the team is full.
 -- - Top: the hero going in, with its level and power.
--- - The team, place by place, laid out as the battle shows the line: BACK LEFT, BACK RIGHT, FRONT
---   LEFT, FRONT RIGHT from left to right (TeamSlots). Tap the hero to swap out. The new hero takes
+-- - The team, place by place, laid out as the battle shows the line: BACK RIGHT, BACK LEFT, FRONT
+--   RIGHT, FRONT LEFT from left to right (TeamSlots). Tap the hero to swap out. The new hero takes
 --   that hero's place.
 -- - Bottom: the team's power before > after, and SWAP, which does it.
 -- X, or a tap outside the window, closes it and changes nothing.

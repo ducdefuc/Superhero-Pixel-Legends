@@ -43,6 +43,7 @@ local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local AdminPanel = require(script.Parent.Parent.Admin.AdminPanel)
+local TestLab = require(script.Parent.Parent.Admin.TestLab)
 local QuantumQuake = require(script.Parent.QuantumQuake)
 local StoryMenu = require(script.Parent.Parent.Story.StoryMenu)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
@@ -155,6 +156,8 @@ type PetContact = {
 	-- Its hits, in order; each shows its damage.
 	hits: { () -> () },
 	stun: boolean,
+	-- A boss that resisted the step's stun (RESIST).
+	resist: boolean,
 	-- Its heal: the HP the battle gave it, how much that was, and how many HP changes the battle had
 	-- sent for it by then (if more came since, they already count the heal).
 	heal: { hp: number, gain: number, revived: boolean, x: number, count: number }?,
@@ -335,6 +338,11 @@ local HEAL_COLOR = Color3.fromRGB(110, 255, 140)
 local MISS_COLOR = Color3.fromRGB(170, 255, 170)
 -- A hit a Shield effect soaked whole (BLOCKED).
 local BLOCKED_COLOR = Color3.fromRGB(90, 190, 255)
+-- A boss that resisted a hold (RESIST): its special comes later instead.
+local RESIST_COLOR = Color3.fromRGB(255, 190, 80)
+-- A hero's passive firing: its name over the hero, at most once in this many seconds for each hero.
+local PASSIVE_COLOR = Color3.fromRGB(255, 225, 120)
+local PASSIVE_WORD_GAP = 0.8
 -- A new debuff's name rises this far (canvas heights) over the fighter's middle.
 local STATUS_WORD_LIFT = 0.06
 -- An effect held back for an ultimate's hit (statusOnHit) shows after this many seconds at the
@@ -605,6 +613,8 @@ function BattleView.start()
 	-- ultimate's targets whose icons wait for its hit to land (flushStatuses).
 	local statusNow: { [number]: { [StatusEffects.Effect]: boolean } } = {}
 	local statusOnHit: { [number]: { [StatusEffects.Effect]: boolean } } = {}
+	-- Bosses (by id) whose RESIST waits for an ultimate's hit to land, as statusOnHit.
+	local resistOnHit: { [number]: boolean } = {}
 	-- The equipped pet on the screen, and its skill's scene.
 	local pet: PetView.PetView? = nil
 	local petModule: PetScene.Module? = nil
@@ -631,8 +641,9 @@ function BattleView.start()
 	local summonMenu: SummonMenu.SummonMenu? = nil
 	local petsMenu: PetsMenu.PetsMenu? = nil
 	local bagMenu: BagMenu.BagMenu? = nil
-	-- Only built for players admin mode allows (the server's "Allowed").
+	-- Only built for players admin mode allows (the server's "Allowed"), with its TEST LAB bar.
 	local adminPanel: AdminPanel.AdminPanel? = nil
+	local testLab: TestLab.TestLab? = nil
 	local storyMenu: StoryMenu.StoryMenu? = nil
 	local hud: BattleHud.Hud
 	-- The story stage being fought (from the snapshot), nil in Infinite, and whether it has ended
@@ -1032,12 +1043,21 @@ function BattleView.start()
 	adminRemote.OnClientEvent:Connect(function(kind: string, value: any)
 		if kind == "Allowed" then
 			if value == true and adminPanel == nil then
+				local lab = TestLab.create(menuLayer, {
+					onCommand = function(command: string, commandValue: any?)
+						adminRemote:FireServer("Lab", command, commandValue)
+					end,
+				})
+				testLab = lab
 				local panel = AdminPanel.create(menuLayer, {
 					onCommand = function(action: string, commandValue: any?, target: any?)
 						adminRemote:FireServer(action, commandValue, target)
 					end,
 					onClose = function()
 						BattleHud.setActiveTab(hud, "Play")
+					end,
+					onTestLab = function()
+						TestLab.open(lab)
 					end,
 				})
 				AdminPanel.setTeam(panel, loadedHeroes)
@@ -1050,11 +1070,19 @@ function BattleView.start()
 		if panel == nil then
 			return
 		end
+		local lab = testLab
 		if kind == "State" then
 			AdminPanel.setState(panel, value)
 			BattleHud.setAdminOn(hud, value.on == true)
+			-- The TEST LAB ended on the server (admin mode off, or a jump to a wave): its bar goes.
+			if lab and value.lab ~= true and TestLab.isOpen(lab) then
+				TestLab.close(lab)
+			end
 		elseif kind == "Done" or kind == "Refused" then
 			AdminPanel.message(panel, tostring(value), kind == "Done")
+			if lab and TestLab.isOpen(lab) then
+				TestLab.message(lab, tostring(value), kind == "Done")
+			end
 		end
 	end)
 	petsRemote.OnClientEvent:Connect(function(kind: string, value: any)
@@ -1230,6 +1258,7 @@ function BattleView.start()
 		table.clear(stunsOnLanding)
 		table.clear(statusNow)
 		table.clear(statusOnHit)
+		table.clear(resistOnHit)
 		petBatch = nil
 		openStep = nil
 		lastSoak = nil
@@ -1374,10 +1403,26 @@ function BattleView.start()
 		end
 	end
 
+	-- A boss resisted a hold: RESIST over it.
+	local function showResist(view: FighterView)
+		if not view.alive then
+			return
+		end
+		SoundPlayer.play("hit_miss")
+		local at = FighterView.center(view) - UDim2.fromScale(0, STATUS_WORD_LIFT)
+		Effects.number(effectLayer, at, "RESIST", RESIST_COLOR, false)
+	end
+
 	-- Shows the effects held back for this fighter until an ultimate's hit landed, the ones it still
-	-- has.
+	-- has, and a boss's RESIST.
 	local function flushStatuses(view: FighterView)
 		local id = view.info.id
+		if resistOnHit[id] then
+			resistOnHit[id] = nil
+			if fighters[id] == view then
+				showResist(view)
+			end
+		end
 		local waiting = statusOnHit[id]
 		if waiting == nil then
 			return
@@ -1495,7 +1540,8 @@ function BattleView.start()
 		hpAfter: number,
 		ultimate: boolean,
 		matchup: Origins.Matchup?,
-		status: StatusEffects.Effect?
+		status: StatusEffects.Effect?,
+		passive: boolean?
 	)
 		local target = fighters[targetId]
 		if target == nil then
@@ -1545,6 +1591,24 @@ function BattleView.start()
 
 		local attacker = fighters[sourceId]
 		if attacker == nil then
+			landHit()
+			return
+		end
+		if passive then
+			-- A passive's extra hit: no attack to show, just the hero's hit effect bursting on the target.
+			local burst = FighterView.hitEffect(attacker)
+			if burst then
+				local direction = if attacker.info.side == "Hero" then 1 else -1
+				Effects.strike(
+					effectLayer,
+					burst.image,
+					burst.size,
+					FighterView.center(target),
+					direction,
+					IMPACT_TIME / speed
+				)
+			end
+			SoundPlayer.play("hit_normal", { volume = 0.6 })
 			landHit()
 			return
 		end
@@ -2527,6 +2591,7 @@ function BattleView.start()
 				view = view,
 				hits = {},
 				stun = false,
+				resist = false,
 				heal = nil,
 				energy = false,
 				shield = false,
@@ -2602,6 +2667,7 @@ function BattleView.start()
 			return false
 		end
 		local contact = if event.kind == "Stun"
+				or event.kind == "Resist"
 				or event.kind == "Heal"
 				or event.kind == "Energy"
 				or event.kind == "PetShield"
@@ -2611,6 +2677,9 @@ function BattleView.start()
 		if contact then
 			if event.kind == "Stun" and event.active then
 				contact.stun = true
+				return true
+			elseif event.kind == "Resist" then
+				contact.resist = true
 				return true
 			elseif event.kind == "Status" and event.active then
 				table.insert(contact.statuses, event.effect)
@@ -2744,6 +2813,9 @@ function BattleView.start()
 					end
 					if contact.stun and stunned[id] and view.alive then
 						FighterView.setStunned(view, true, petStunArt())
+					end
+					if contact.resist then
+						showResist(view)
 					end
 					local heal = contact.heal
 					if heal then
@@ -2907,6 +2979,57 @@ function BattleView.start()
 		showStatus(view, effect)
 	end
 
+	-- When each hero last said its passive's name (os.clock), so a quick one doesn't print over itself.
+	local passiveSaid: { [number]: number } = {}
+
+	-- A hero's passive fired: its name (or `text`, an Infinity Stone's) rises over the hero.
+	local function onPassive(id: number, text: string?)
+		local view = fighters[id]
+		if view == nil or not view.alive then
+			return
+		end
+		local now = os.clock()
+		if text == nil and now - (passiveSaid[id] or -math.huge) < PASSIVE_WORD_GAP / speed then
+			return
+		end
+		passiveSaid[id] = now
+		local definition = HeroDefinitions[view.info.defId]
+		local passive = if definition then definition.passive else nil
+		local words = text or (if passive then passive.name else nil)
+		if words == nil then
+			return
+		end
+		local at = FighterView.center(view) - UDim2.fromScale(0, STATUS_WORD_LIFT * 1.6)
+		Effects.number(effectLayer, at, string.upper(words), PASSIVE_COLOR, false)
+	end
+
+	-- A boss resisted a hold: RESIST as the ultimate's hit lands on it (or when its scene says), or
+	-- now.
+	local function onResist(id: number)
+		local view = fighters[id]
+		if view == nil then
+			return
+		end
+		local leap = pendingLeap
+		if leap and not leap.waveOver then
+			if table.find(leap.targets, view) then
+				if not resistOnHit[id] then
+					resistOnHit[id] = true
+					task.delay(STATUS_WAIT_LIMIT, flushStatuses, view)
+				end
+				return
+			elseif leap.kind == "Scene" then
+				table.insert(leap.heals, function()
+					if fighters[id] == view then
+						showResist(view)
+					end
+				end)
+				return
+			end
+		end
+		showResist(view)
+	end
+
 	-- A Stun (or a Time stop) starts or ends: the ultimate's stun art on the fighter, shown as its hit
 	-- lands if the ultimate is still to play. It stays while the other one holds the fighter.
 	local function onHold(id: number, active: boolean)
@@ -2969,7 +3092,8 @@ function BattleView.start()
 				event.hp,
 				event.ultimate,
 				event.matchup,
-				event.status
+				event.status,
+				event.passive
 			)
 		elseif event.kind == "Death" then
 			onDeath(event.id)
@@ -2997,8 +3121,10 @@ function BattleView.start()
 		elseif event.kind == "Miss" then
 			onMiss(event.source, event.target)
 		elseif event.kind == "Status" then
-			if event.effect == "TimeStop" then
+			local stopped = fighters[event.id]
+			if event.effect == "TimeStop" and not (stopped and stopped.boss) then
 				-- Time stop holds a fighter like a stun, with the same art (Time Rift's stopped clock).
+				-- A boss isn't held (it shows RESIST), but keeps the icon: it still takes more damage.
 				onHold(event.id, event.active)
 			end
 			onStatus(event.id, event.effect, event.active)
@@ -3030,6 +3156,10 @@ function BattleView.start()
 			end
 		elseif event.kind == "Stun" then
 			onHold(event.id, event.active)
+		elseif event.kind == "Resist" then
+			onResist(event.id)
+		elseif event.kind == "Passive" then
+			onPassive(event.id, event.text)
 		elseif event.kind == "WaveStart" then
 			onWaveStart(event.wave)
 		elseif event.kind == "WaveCleared" then

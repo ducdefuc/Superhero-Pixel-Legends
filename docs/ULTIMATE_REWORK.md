@@ -11,6 +11,11 @@ How to rework a batch of hero ultimates the way the owner wants them, from a sho
 When a message like that comes in, follow this file from start to finish. The owner shouldn't have
 to explain the why or the standard again.
 
+**Since 2026-12-12, Claude plans hero ultimates, not Codex** (owner: "I actually dont wanna delegate
+to codex anymore"). Every hero's ultimate is planned in `docs/KIT_PLAN.md`; where this file says
+Codex writes a concept or names an ultimate, take it from that plan (or plan it there) instead. The
+quality standard, the steps, testing and reporting here still apply.
+
 ## Why this is happening
 
 - A friend of the owner added 47 heroes (on the branch `add-remaining-tanks`, now merged into
@@ -150,6 +155,12 @@ Every reworked ultimate meets all of these points:
 
    - If something reads small in the test, cut it bigger and upload it again. Red Witch's portal
      went from 3.0 to 3.8.
+   - **Secret, Divine and ascended ultimates go further** (owner, 2026-12-12): a set piece at the
+     battlefield's scale, as Emerald Hex is: one main piece filling the sky or spanning the enemy
+     line (3.5 heights or more), the screen tinted or darkened, a wind-up, the hit and an aftermath
+     over about 2.5 to 3 s. The rule is `docs/KIT_PLAN.md`'s "Big ultimates"; each Secret and Divine
+     hero's look there says its big moment. BattleView's `SCENE_TIMEOUT` (3 s) lands any hit a
+     scene hasn't by then, so a scene that long lands its last hits before it.
 5. **Plenty is going on, and it's layered.**
    - Draw on `scene.effectLayer` (over the fighters) and `scene.groundLayer` (under them). The
      ground layer is for rings, marks, sigils, glows and sky backdrops like a portal.
@@ -340,6 +351,12 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
     for testing" in `docs/PLAN.md`): `FireServer("SetMode", true)` first, then for example
     `("Wave", 50)`, `("Boss")`, `("Energy")`, `("ClearWave")`, `("Unkillable", true)` or
     `("Status", "Burn", "Enemies")`.
+  - The TEST LAB (admin mode, 2026-12-11) needs no team swap: `FireServer("Lab", "Start", { kind =
+    "Hero", id = <hero id>, dummies = 5, allies = false, repeats = false })` puts that hero alone
+    against dummies already standing in all five places (no wait for them to walk in), and its
+    ultimate fires 1 s later; `("Lab", "Fire")` fires it again, `("Lab", "Exit")` ends it. The
+    dummies never attack or fall, so it can't show a revive. See "Admin mode: the TEST LAB" in
+    `docs/PLAN.md`.
   - `user_mouse_input` takes its x and y below Roblox's top bar: take 58 off the y of a screenshot
     (the `GuiService:GetGuiInset()` height) to click what the screenshot shows there.
 - **Wait for the enemies.** Line ultimates only reach enemies that have walked to their place

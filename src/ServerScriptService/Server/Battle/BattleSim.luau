@@ -40,6 +40,10 @@
 -- the fight (PetDefinitions says what skills do). The skill's timer runs only while enemies are on
 -- the screen and no ultimate plays, and carries over from wave to wave. The pet's team effects and
 -- shields have timers of their own, apart from the heroes' ultimates.
+--
+-- Admin mode's TEST LAB (startLab) is a battle for looking at one hero's ultimate or one pet's skill:
+-- dummies that never attack or fall stand in their places, and the subject fires when the lab says
+-- (labFire, or again and again with REPEAT). jumpTo ends it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -51,6 +55,7 @@ local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local PassiveRunner = require(script.Parent.PassiveRunner)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
@@ -75,6 +80,28 @@ type Effect = StatusEffects.Effect
 local CLOSE_ENOUGH = 0.05
 -- Rounding: a timer this close to 0 has run out.
 local TIMER_DONE = 1e-9
+
+-- Admin mode's TEST LAB (startLab): one hero or pet against dummies, to look at its ultimate or
+-- skill. The dummies are this enemy (it has art), standing in their places from the start. They
+-- never attack and never fall: a hit that would fell one fills it up again. Each has this many times
+-- the heroes' average attack in HP, so a hit shows on its bar.
+local LAB_DUMMY = "StreetPunk"
+local LAB_DUMMY_HITS = 60
+-- The subject fires this many seconds after the lab loads, and with REPEAT on it fires again after
+-- this many seconds with nothing playing (no cut-in, ultimate or pet skill under way).
+local LAB_FIRST_FIRE = 1
+local LAB_REPEAT_GAP = 2.5
+
+-- What the TEST LAB is testing: a hero (alone in the front place, or with the team behind it) or a
+-- pet (with the team), against 1 to 5 dummies. `fireIn` counts down to its next firing (nil: none
+-- coming); it only runs while nothing plays.
+export type Lab = {
+	kind: "Hero" | "Pet",
+	id: string,
+	dummies: number,
+	repeats: boolean,
+	fireIn: number?,
+}
 
 -- What a fighter is doing. Enemies start out running in to their place ("Entering"); after that a
 -- fighter waits in its place ("Home") until its attack is ready. A melee fighter then dashes to
@@ -173,6 +200,8 @@ type Fighter = {
 	-- attacks), and the seconds until its special, if it has one (EnemyDefinitions).
 	attacks: number,
 	specialTimer: number,
+	-- Heroes with a passive: its state (PassiveRunner).
+	passive: any?,
 }
 
 type Phase = "Fighting" | "WaveBreak" | "Defeated" | "Over"
@@ -257,6 +286,8 @@ export type Battle = {
 	-- The story stage being fought (nil in Infinite), and the battle seconds it has taken so far.
 	plan: BattleTypes.StagePlan?,
 	elapsed: number,
+	-- Admin mode's TEST LAB, while it runs (startLab); nil otherwise.
+	lab: Lab?,
 }
 
 local BattleSim = {}
@@ -355,6 +386,7 @@ local function addFighter(
 		fellAt = 0,
 		attacks = 0,
 		specialTimer = 0,
+		passive = nil,
 	}
 	fighter.cooldown = randomCooldown(battle, fighter)
 	battle.nextId += 1
@@ -377,8 +409,12 @@ local function strengthOf(fighter: Fighter, effect: Effect): number
 	return if status then status.value else 0
 end
 
--- Freeze, Stun and Time stop: no moving, no attacking, no ultimate.
+-- Freeze, Stun and Time stop: no moving, no attacking, no ultimate. Nothing holds a boss
+-- (applyStatus).
 local function canAct(fighter: Fighter): boolean
+	if isBoss(fighter) then
+		return true
+	end
 	for effect in StatusEffects.HOLDS do
 		if fighter.statuses[effect] then
 			return false
@@ -415,11 +451,12 @@ local function damageTakenScale(fighter: Fighter): number
 		* (1 - fighter.damageCut)
 end
 
--- How fast the fighter's attack timer runs: Haste, Slow and Flattened.
-local function attackRate(fighter: Fighter): number
+-- How fast the fighter's attack timer runs: Haste, Slow and Flattened, and a hero's passives.
+local function attackRate(battle: Battle, fighter: Fighter): number
 	return (1 + strengthOf(fighter, "Haste"))
 		* math.max(0, 1 - strengthOf(fighter, "Slow"))
 		* math.max(0, 1 - strengthOf(fighter, "Flattened"))
+		* PassiveRunner.speedScale(battle, fighter)
 end
 
 -- Tells the screen whether the fighter has a Shield (the effect, a force bubble or a pet's shield),
@@ -453,15 +490,34 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 	end
 	local definition = StatusEffects.DEFINITIONS[effect]
 	local given: StatusOptions = options or {}
-	local seconds = given.seconds or definition.seconds
-	if StatusEffects.SHAKEN_OFF[effect] and isBoss(target) then
-		seconds *= StatusEffects.BOSS_SHAKE_OFF
+	if PassiveRunner.immune(target, effect) then
+		-- A hero's passive shrugs it off (Jugg Titan can't be held, Dr Demice takes no debuffs).
+		emit(events, { kind = "Resist", id = target.id })
+		return false
 	end
+	local seconds = (given.seconds or definition.seconds) * PassiveRunner.holdScale(target, effect)
 	if seconds <= 0 then
 		return false
 	end
+	if StatusEffects.HOLDS[effect] and isBoss(target) then
+		-- A boss resists a hold: its special comes that much later (never more than one full
+		-- cooldown away). Time stop's extra damage taken still lands; Freeze and Stun do nothing else.
+		local enemy = EnemyDefinitions[target.defId]
+		local special = if enemy then enemy.special else nil
+		if special then
+			target.specialTimer = math.min(target.specialTimer + seconds, special.cooldown)
+		end
+		emit(events, { kind = "Resist", id = target.id })
+		if effect ~= "TimeStop" then
+			return false
+		end
+	end
 	local strength = given.strength or definition.strength
 	local source = given.source
+	if effect == "Shield" then
+		-- A passive can make the Shields a hero gives stronger (Invisible Hero's).
+		strength *= 1 + PassiveRunner.shieldPower(source)
+	end
 	local attack = given.attack or (if source then source.attack else 0)
 	local value = strength
 	if effect == "Burn" or effect == "Bleed" then
@@ -554,10 +610,13 @@ local function spawnTeam(battle: Battle)
 		hero.special = sheet.special.value
 		hero.lifesteal = sheet.lifesteal.value
 		hero.dodge = sheet.dodge.value
+		-- Its passive, and the stats its "Always" blocks give.
+		PassiveRunner.setup(hero)
 	end
 	if pet then
 		pet.attack = if #battle.team > 0 then totalAttack / #battle.team else 0
 	end
+	PassiveRunner.battleStart(battle)
 end
 
 -- The place in the enemies' line of the enemy that arrives `order`th, out of `count`
@@ -590,6 +649,27 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		fighter.cooldown = randomCooldown(battle, fighter)
 	end
 
+	local lab = battle.lab
+	if lab then
+		-- The TEST LAB's dummies, already in their places, with HP by the heroes' attack.
+		local definition = EnemyDefinitions[LAB_DUMMY]
+		local attack = 0
+		local heroes = livingHeroes(battle)
+		for _, hero in heroes do
+			attack += hero.attack
+		end
+		attack = if #heroes > 0 then attack / #heroes else 1
+		local hpScale = math.max(1, attack * LAB_DUMMY_HITS) / definition.stats.maxHp
+		for order = 1, lab.dummies do
+			local homeX = enemyHomeX(order, lab.dummies)
+			local fighter = addFighter(battle, "Enemy", LAB_DUMMY, order, homeX, homeX, definition.stats, hpScale, 0)
+			fighter.origin = definition.origin
+			emit(events, { kind = "Spawn", fighter = info(fighter) })
+		end
+		PassiveRunner.waveStart(battle, events)
+		return
+	end
+
 	local plan = battle.plan
 	local hpScale, attackScale = Waves.statScale(wave)
 	local enemyIds = Waves.enemiesFor(wave)
@@ -610,6 +690,7 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		end
 		emit(events, { kind = "Spawn", fighter = info(fighter) })
 	end
+	PassiveRunner.waveStart(battle, events)
 end
 
 local function anyAlive(battle: Battle, side: Side): boolean
@@ -629,12 +710,26 @@ end
 
 -- The opponent in the fight closest to the fighter. That's usually the front of the other line,
 -- or an opponent that has just dashed in. An opponent with Taunt comes first: the closest of those.
+-- A hero's passive can pick another (the enemy with the least or most HP), and can keep enemies off
+-- a hero while another stands (PassiveRunner).
 local function nearestOpponent(battle: Battle, fighter: Fighter): Fighter?
+	if fighter.side == "Hero" and fighter.passive then
+		local candidates = {}
+		for _, other in battle.fighters do
+			if other.side ~= fighter.side and inFight(other) then
+				table.insert(candidates, other)
+			end
+		end
+		local picked = PassiveRunner.pickTarget(fighter, candidates)
+		if picked then
+			return picked
+		end
+	end
 	local nearest: Fighter? = nil
 	local nearestGap = math.huge
 	local nearestTaunts = false
 	for _, other in battle.fighters do
-		if other.side ~= fighter.side and inFight(other) then
+		if other.side ~= fighter.side and inFight(other) and not PassiveRunner.hidden(battle, other) then
 			local gap = math.abs(other.x - fighter.x)
 			local taunts = other.statuses.Taunt ~= nil
 			if (taunts and not nearestTaunts) or (taunts == nearestTaunts and gap < nearestGap) then
@@ -731,7 +826,8 @@ end
 
 -- The target loses `damage` HP, all that changes it already counted: a Hit event, then its fall or
 -- the energy the damage charges. Undying keeps it at 1 HP, and so does admin mode's UNKILLABLE for
--- heroes. Returns the HP it lost.
+-- heroes; a hero's passive may save it from falling (PassiveRunner.wouldFall). `passive` marks a
+-- passive's hit, for the screen. Returns the HP it lost.
 local function loseHp(
 	battle: Battle,
 	target: Fighter,
@@ -742,12 +838,35 @@ local function loseHp(
 	ultimate: boolean,
 	matchup: Origins.Matchup?,
 	pet: boolean?,
-	status: Effect?
+	status: Effect?,
+	passive: boolean?
 ): number
+	if battle.lab and target.side == "Enemy" then
+		-- A TEST LAB dummy takes the whole hit, and a hit that would fell it fills it up again.
+		local left = target.hp - damage
+		target.hp = if left <= 0 then target.maxHp else left
+		emit(events, {
+			kind = "Hit",
+			source = sourceId,
+			target = target.id,
+			damage = damage,
+			crit = crit,
+			hp = target.hp,
+			ultimate = ultimate,
+			matchup = matchup,
+			pet = pet,
+			status = status,
+			passive = passive,
+		})
+		return damage
+	end
 	local holds = target.statuses.Undying ~= nil or (battle.unkillable and target.side == "Hero")
 	local floor = if holds then math.min(1, target.hp) else 0
 	local hp = math.max(target.hp - damage, floor)
-	local lost = target.hp - hp
+	if hp <= 0 then
+		hp = PassiveRunner.wouldFall(battle, target, events) or 0
+	end
+	local lost = math.max(0, target.hp - hp)
 	target.hp = hp
 	emit(events, {
 		kind = "Hit",
@@ -760,15 +879,23 @@ local function loseHp(
 		matchup = matchup,
 		pet = pet,
 		status = status,
+		passive = passive,
 	})
 	if hp <= 0 then
+		-- What it had as it fell (Skull Rider's hellfire goes off for a Burning enemy).
+		local had = table.clone(target.statuses)
 		fall(battle, target, events)
+		PassiveRunner.fell(battle, target, sourceId, had, events)
 	elseif lost > 0 then
-		gainEnergy(target, lost / target.maxHp * BattleConfig.ENERGY_FROM_DAMAGE * target.energyRate, events)
+		local rate = target.energyRate * PassiveRunner.energyScale(battle, target)
+		gainEnergy(target, lost / target.maxHp * BattleConfig.ENERGY_FROM_DAMAGE * rate, events)
+		PassiveRunner.hurt(battle, target, events)
 	end
 	return lost
 end
 
+-- One hit from the attacker on the target (an attack, an ultimate's hit, or with `passive` a
+-- passive's hit). Returns whether it landed (a miss doesn't).
 local function dealDamage(
 	battle: Battle,
 	attacker: Fighter,
@@ -776,11 +903,12 @@ local function dealDamage(
 	damage: number,
 	crit: boolean,
 	ultimate: boolean,
-	events: { BattleEvent }
+	events: { BattleEvent },
+	passive: boolean?
 ): boolean
 	local pet = battle.pet
 	-- Blind: a blinded fighter misses some of its normal attacks.
-	if not ultimate then
+	if not ultimate and not passive then
 		local blind = strengthOf(attacker, "Blind")
 		if blind > 0 and battle.rng:NextNumber() < blind then
 			emit(events, { kind = "Miss", source = attacker.id, target = target.id, blind = true })
@@ -791,11 +919,18 @@ local function dealDamage(
 	-- it miss.
 	if target.side == "Hero" and not ultimate then
 		local petDodge = if pet and pet.dodgeTimer > 0 then pet.dodge else 0
-		local missChance = 1 - (1 - petDodge) * (1 - target.dodge)
+		local missChance = 1 - (1 - petDodge) * (1 - target.dodge) * (1 - PassiveRunner.dodge(battle, target))
 		if missChance > 0 and battle.rng:NextNumber() < missChance then
 			emit(events, { kind = "Miss", source = attacker.id, target = target.id })
+			PassiveRunner.dodged(battle, target, attacker, events)
 			return false
 		end
+	end
+	-- An enemy's attack or special landing on a hero counts for its passive (Bosspin halves every
+	-- 5th hit).
+	local enemyHit = attacker.side == "Enemy" and target.side == "Hero"
+	if enemyHit then
+		damage = math.max(1, math.round(damage * PassiveRunner.beforeHit(battle, target, attacker)))
 	end
 	local matchup: Origins.Matchup = if battle.origins then Origins.matchup(attacker.origin, target.origin) else "Even"
 	if matchup ~= "Even" then
@@ -805,8 +940,17 @@ local function dealDamage(
 	if ultimate and attacker.side == "Hero" and attacker.special ~= 1 then
 		damage = math.max(1, math.round(damage * attacker.special))
 	end
-	-- Status effects on both (Might, Weaken, Guard, Armor break...) and the target's defense.
-	damage = math.max(1, math.round(damage * damageDealtScale(attacker) * damageTakenScale(target)))
+	-- Status effects on both (Might, Weaken, Guard, Armor break...), the target's defense, and the
+	-- heroes' passives (their own damage changes and their auras).
+	damage = math.max(
+		1,
+		math.round(
+			damage
+				* damageDealtScale(attacker)
+				* damageTakenScale(target)
+				* PassiveRunner.damageScale(battle, attacker, target, ultimate)
+		)
+	)
 	-- Force Bubbles, then the pet's shields, then a Shield effect: each soaks what it can. The bubble
 	-- pops when it's used up.
 	local bubbleSoak = math.min(target.barrier, damage)
@@ -854,12 +998,18 @@ local function dealDamage(
 	if damage <= 0 then
 		if bubbleSoak + shieldSoak == 0 then
 			-- Only the Shield effect soaked it: a Hit for 0, so the attack still shows (BLOCKED).
-			loseHp(battle, target, 0, events, attacker.id, crit, ultimate, nil, nil, nil)
+			loseHp(battle, target, 0, events, attacker.id, crit, ultimate, nil, nil, nil, passive)
+		end
+		PassiveRunner.dealt(attacker, target)
+		if enemyHit then
+			PassiveRunner.afterHit(battle, target, attacker, events)
 		end
 		return true
 	end
 	-- Reflect sends a share of what the target takes back at the attacker (even if this fells it).
 	local reflect = target.statuses.Reflect
+	-- Noted before the hit, so "when an enemy it hit falls" counts the hit that fells it.
+	PassiveRunner.dealt(attacker, target)
 	local lost = loseHp(
 		battle,
 		target,
@@ -870,7 +1020,8 @@ local function dealDamage(
 		ultimate,
 		if matchup ~= "Even" then matchup else nil,
 		nil,
-		nil
+		nil,
+		passive
 	)
 	-- Lifesteal: the hero heals by its share of the damage it dealt.
 	if
@@ -888,8 +1039,33 @@ local function dealDamage(
 		local back = math.max(1, math.round(lost * reflect.value * damageTakenScale(attacker)))
 		loseHp(battle, attacker, back, events, target.id, false, false, nil, nil, "Reflect")
 	end
+	if enemyHit then
+		PassiveRunner.afterHit(battle, target, attacker, events)
+	end
 	return true
 end
+
+-- A passive's hit (PassiveRunner): `power` times the hero's attack on the target. It can't miss or
+-- crit.
+local function passiveStrike(battle: Battle, hero: Fighter, target: Fighter, power: number, events: { BattleEvent })
+	if not target.alive or power <= 0 then
+		return
+	end
+	dealDamage(battle, hero, target, rollDamage(battle, hero, power), false, false, events, true)
+end
+
+-- What the passives act with (PassiveRunner).
+PassiveRunner.bind({
+	emit = emit,
+	applyStatus = applyStatus,
+	endStatus = endStatus,
+	strike = passiveStrike,
+	gainEnergy = gainEnergy,
+	canHeal = canHeal,
+	enemiesInReach = enemiesInReach,
+	livingHeroes = livingHeroes,
+	isBoss = isBoss,
+})
 
 -- An enemy's attack that lands may give the hero its effect (EnemyDefinitions' attackStatus).
 local function attackStatus(battle: Battle, attacker: Fighter, target: Fighter, events: { BattleEvent })
@@ -912,16 +1088,22 @@ end
 
 local function strike(battle: Battle, attacker: Fighter, target: Fighter, events: { BattleEvent })
 	local crit = battle.rng:NextNumber() < attacker.critChance
-	local damage = rollDamage(battle, attacker, if crit then attacker.critDamage else 1)
+	-- A hero's passive can change this attack (every 5th deals more, a sure crit...).
+	local scale, sureCrit = PassiveRunner.beforeAttack(battle, attacker, target)
+	crit = crit or sureCrit
+	local damage = rollDamage(battle, attacker, (if crit then attacker.critDamage else 1) * scale)
 	attacker.attacks += 1
-	if dealDamage(battle, attacker, target, damage, crit, false, events) and attacker.side == "Enemy" then
+	local landed = dealDamage(battle, attacker, target, damage, crit, false, events)
+	if landed and attacker.side == "Enemy" then
 		attackStatus(battle, attacker, target, events)
 	end
 	local energyPerAttack = attacker.chargeInterval
 		/ BattleConfig.ENERGY_FILL_SECONDS
 		* BattleConfig.ENERGY_MAX
 		* attacker.energyRate
+		* PassiveRunner.energyScale(battle, attacker)
 	gainEnergy(attacker, energyPerAttack, events)
+	PassiveRunner.afterAttack(battle, attacker, target, crit, landed, events)
 end
 
 -- Moves the fighter toward x at `speed` and notes it for a Move event if it moved.
@@ -956,15 +1138,16 @@ local function dash(battle: Battle, fighter: Fighter, dt: number, events: { Batt
 	travel(fighter, target.x + side * fighter.range, BattleConfig.DASH_SPEED, dt, moved)
 end
 
--- Counts down an enemy's special while it fights (EnemyDefinitions), not while it's Sealed, and
--- uses it when it's ready: an Ultimate event (the screen flashes and shakes), then its effects.
+-- Counts down an enemy's special while it fights (EnemyDefinitions), not while it's Sealed and at
+-- half speed in Despair, and uses it when it's ready: an Ultimate event (the screen flashes and shakes), then its effects.
 local function useSpecial(battle: Battle, fighter: Fighter, dt: number, events: { BattleEvent })
 	local definition = if fighter.side == "Enemy" then EnemyDefinitions[fighter.defId] else nil
 	local move = if definition then definition.special else nil
 	if move == nil or fighter.statuses.Seal then
 		return
 	end
-	fighter.specialTimer -= dt
+	-- Despair: an enemy has no energy, so its special charges slower instead.
+	fighter.specialTimer -= dt * (if fighter.statuses.Despair then StatusEffects.DESPAIR_SPECIAL_RATE else 1)
 	if fighter.specialTimer > 0 then
 		return
 	end
@@ -1034,11 +1217,15 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 		end
 		return
 	end
+	if battle.lab and fighter.side == "Enemy" then
+		-- TEST LAB dummies just stand there.
+		return
+	end
 
 	local opponent = nearestOpponent(battle, fighter)
 	if opponent then
 		-- Haste, Slow and Flattened change how fast the attack timer runs.
-		fighter.cooldown = math.max(fighter.cooldown - dt * attackRate(fighter), 0)
+		fighter.cooldown = math.max(fighter.cooldown - dt * attackRate(battle, fighter), 0)
 		useSpecial(battle, fighter, dt, events)
 	end
 	-- The attack's timer restarts as it begins, so a dash doesn't slow a fighter's rhythm down
@@ -1243,6 +1430,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	battle.ultimateGap = BattleConfig.ULTIMATE_GAP
 	emit(events, { kind = "Energy", id = hero.id, energy = 0 })
 	emit(events, { kind = "Ultimate", id = hero.id })
+	-- Passives that fire on an ultimate, before its hits (Oracle's Might counts for them).
+	PassiveRunner.ultimate(battle, hero, events)
+	-- Ultimates never crit, unless the hero's passive says its can (Saber's).
+	local canCrit = PassiveRunner.ultimateCrits(hero)
 
 	-- Front to back, by places in the line, so the client can show the hits in the order they land.
 	local targets = enemiesInReach(battle)
@@ -1267,7 +1458,9 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	-- Each hit, then the effects of the enemy it hit (before a stun, so the client shows both when
 	-- the hit lands).
 	local function hit(target: Fighter, multiplier: number?)
-		dealDamage(battle, hero, target, rollDamage(battle, hero, multiplier or ultimate.power), false, true, events)
+		local crit = canCrit and battle.rng:NextNumber() < hero.critChance
+		local power = (multiplier or ultimate.power) * (if crit then hero.critDamage else 1)
+		dealDamage(battle, hero, target, rollDamage(battle, hero, power), crit, true, events)
 		hits += 1
 		give(target, "Hit")
 		give(target, if hits == 1 then "FirstHit" else "OtherHits")
@@ -1703,7 +1896,7 @@ local function petHit(battle: Battle, enemy: Fighter, damage: number, events: { 
 	loseHp(battle, enemy, damage, events, 0, false, false, nil, true, nil)
 end
 
--- Stuns an enemy for `seconds` (a boss shakes it off twice as fast: StatusEffects).
+-- Stuns an enemy for `seconds` (a boss resists: its special comes later instead, StatusEffects).
 local function petStun(enemy: Fighter, seconds: number, events: { BattleEvent })
 	if seconds > 0 then
 		applyStatus(enemy, "Stun", events, { seconds = seconds })
@@ -1963,7 +2156,10 @@ local function tickPetTimer(battle: Battle, dt: number, events: { BattleEvent })
 	if pet == nil or battle.cutIn ~= nil or battle.ultimateGap > 0 or #enemiesOnScreen(battle) == 0 then
 		return
 	end
-	pet.timer = math.max(0, pet.timer - dt)
+	-- In the TEST LAB the timer only runs out when the lab fires the skill (fireLab).
+	if battle.lab == nil then
+		pet.timer = math.max(0, pet.timer - dt)
+	end
 	if pet.timer <= TIMER_DONE and petHasWork(battle, pet) then
 		firePetSkill(battle, pet, events)
 		pet.timer = pet.skill.cooldown
@@ -2013,6 +2209,58 @@ local function reportPetTimer(battle: Battle, events: { BattleEvent })
 		pet.shownRunning = running
 		emit(events, { kind = "PetTimer", timer = pet.timer, running = running })
 	end
+end
+
+-- The TEST LAB fires its subject: a hero's ultimate gets charged and asked for (it starts once
+-- nothing else plays), a pet's skill fires on the next tick. Returns whether there was one to fire.
+local function fireLab(battle: Battle, events: { BattleEvent }): boolean
+	local lab = battle.lab
+	if lab == nil or battle.phase ~= "Fighting" then
+		return false
+	end
+	if lab.kind == "Pet" then
+		local pet = battle.pet
+		if pet == nil then
+			return false
+		end
+		pet.timer = 0
+		return true
+	end
+	for _, fighter in battle.fighters do
+		if fighter.side == "Hero" and fighter.alive and fighter.defId == lab.id then
+			fighter.energy = BattleConfig.ENERGY_MAX
+			emit(events, { kind = "Energy", id = fighter.id, energy = BattleConfig.ENERGY_MAX })
+			battle.requested[fighter.id] = true
+			return true
+		end
+	end
+	return false
+end
+
+-- Whether nothing plays in the TEST LAB: no ultimate asked for, in its cut-in or playing, and no pet
+-- skill waiting to fire or with steps still to land.
+local function labQuiet(battle: Battle): boolean
+	if battle.cutIn ~= nil or battle.ultimateGap > 0 or next(battle.requested) ~= nil then
+		return false
+	end
+	local pet = battle.pet
+	return pet == nil or (#pet.pending == 0 and pet.timer > TIMER_DONE)
+end
+
+-- The TEST LAB's own timer: the first firing after it loads, and with REPEAT on the next one after
+-- a quiet gap.
+local function tickLab(battle: Battle, dt: number, events: { BattleEvent })
+	local lab = battle.lab
+	if lab == nil or lab.fireIn == nil or not labQuiet(battle) then
+		return
+	end
+	local left = (lab.fireIn :: number) - dt
+	if left > TIMER_DONE then
+		lab.fireIn = left
+		return
+	end
+	fireLab(battle, events)
+	lab.fireIn = if lab.repeats then LAB_REPEAT_GAP else nil
 end
 
 local function clearWave(battle: Battle, events: { BattleEvent })
@@ -2130,6 +2378,7 @@ function BattleSim.new(
 		unkillable = false,
 		plan = plan,
 		elapsed = 0,
+		lab = nil,
 	}
 	spawnTeam(battle)
 	startWave(battle, if plan then 1 else firstWave or 1, {})
@@ -2257,10 +2506,51 @@ function BattleSim.jumpTo(battle: Battle, wave: number, team: { TeamMember }, pe
 	local events: { BattleEvent } = {}
 	battle.team = team
 	battle.petChoice = pet
-	-- What was waiting is about fighters that are gone now.
+	-- What was waiting is about fighters that are gone now. A TEST LAB ends.
 	battle.queued = {}
+	battle.lab = nil
 	restart(battle, wave, events)
 	return events
+end
+
+-- Starts admin mode's TEST LAB: the battle starts over on wave 1 with this team and pet against
+-- the lab's dummies, which never attack or fall. Nothing fires by itself (AUTO is BattleService's
+-- to turn off): the subject fires once after LAB_FIRST_FIRE, and again every LAB_REPEAT_GAP with
+-- REPEAT on, or when labFire asks. jumpTo ends it.
+function BattleSim.startLab(battle: Battle, lab: Lab, team: { TeamMember }, pet: BattlePet?): { BattleEvent }
+	local events: { BattleEvent } = {}
+	battle.team = team
+	battle.petChoice = pet
+	battle.queued = {}
+	battle.lab = lab
+	lab.fireIn = LAB_FIRST_FIRE
+	restart(battle, 1, events)
+	return events
+end
+
+-- Fires the TEST LAB's subject now (its events go out with the next step). With REPEAT on, the next
+-- one comes a quiet LAB_REPEAT_GAP after it. Returns whether there was one to fire.
+function BattleSim.labFire(battle: Battle): boolean
+	local lab = battle.lab
+	if lab == nil then
+		return false
+	end
+	lab.fireIn = if lab.repeats then LAB_REPEAT_GAP else nil
+	return fireLab(battle, battle.queued)
+end
+
+-- Turns the TEST LAB's REPEAT on or off without starting it over.
+function BattleSim.setLabRepeat(battle: Battle, on: boolean)
+	local lab = battle.lab
+	if lab == nil then
+		return
+	end
+	lab.repeats = on
+	if on and lab.fireIn == nil then
+		lab.fireIn = LAB_REPEAT_GAP
+	elseif not on then
+		lab.fireIn = nil
+	end
 end
 
 -- Charges every living hero's ultimate. Returns how many heroes it charged.
@@ -2404,6 +2694,8 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		else
 			tickPetSteps(battle, dt, events)
 			tickStatuses(battle, dt, events)
+			PassiveRunner.tick(battle, dt, events)
+			tickLab(battle, dt, events)
 			startReadyUltimate(battle, events)
 			if battle.cutIn == nil then
 				tickPetTimer(battle, dt, events)
@@ -2421,7 +2713,8 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			else
 				clearWave(battle, events)
 			end
-		elseif not anyAlive(battle, "Hero") then
+		elseif not anyAlive(battle, "Hero") and not PassiveRunner.reviving(battle) then
+			-- (A hero about to get back up from its passive holds the defeat off.)
 			if plan then
 				finishStage(battle, false, events)
 			else

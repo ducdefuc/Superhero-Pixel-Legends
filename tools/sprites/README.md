@@ -36,6 +36,13 @@ On screens under 1080 pixels tall the game has to shrink the battle images, so t
 them instead of keeping them blocky (`BattleLayout.resampleMode`); blocky shrinking would drop whole
 rows of pixels.
 
+**The pixel filter is off** (owner, 2026-12-12: "no filter at all"; `"filter": false` in
+`pixelGrid`). Fighters', pets' and effects' battle images are only resized to their size on the grid,
+smoothly (Lanczos, with premultiplied alpha), keeping their soft edges and every color. Backgrounds and
+menu pictures are cut as before. Fighters whose sheet is gone keep their last (filtered) cut until
+their new sheet is wired. With `"filter": true` (or no `filter`), the cut works as the rest of this
+section says:
+
 Art that has to shrink is averaged down; art that has to grow is first doubled with Scale2x, which
 rounds off diagonal edges. Afterwards every pixel is made fully solid or fully
 clear and snapped to the image's own palette, so the result stays crisp. The game shows every image
@@ -73,6 +80,11 @@ pictures are for menus and keep their full resolution.
      (Rage Smash: `burst`, `crater`, `rocks`, `debris`, `dust`).
    - `icon` and `card`: only if the sheet has its own; otherwise they're made from the first idle
      pose.
+   - `effectsSheet` (a redrawn hero whose ultimate still uses its old pieces, 2026-12-12):
+     `{"source", "alpha", "dilate", "body"}`. The poses come from `source`, while `effect`,
+     `hitEffect` and `ultimateEffects` are part numbers on this other sheet (the old one, kept in
+     `src/assets/Heroes_old_effects/`). `body` is the old sheet's first idle pose: the pieces are
+     sized against it, so they come out as big as before next to the new body.
 
    **The attack effect's size (the standard since 2026-12-09):** set it as a multiple of the hero's
    height in the battle, so it comes out the same whatever size the sheet draws it:
@@ -88,7 +100,7 @@ pictures are for menus and keep their full resolution.
    `effectScale`. An ultimate's pieces can each get their own size instead:
    `"ultimateEffectHeights": {"<piece>": 0.9}` makes that piece 0.9 times the hero's height, and
    `"ultimateEffectWidths"` does the same by width (for wide, flat pieces like cracks or a beam).
-   Pieces without one keep `ultimateEffectScale`. Gauntlet Titan is a full example. `displayScale` sizes the hero against the others. In `heroes.json`, Akoya is a full
+   Pieces without one keep `ultimateEffectScale`. Gauntlet Titan is a full example. `displayScale` sizes the hero against the others (the owner's rule since 2026-12-12: the top of the head, without horns, crowns, tails or flames, is `heroHeight` above the feet; a hero whose first idle frame is taller than its head gets the scale that brings its head up to that line; heroes the owner calls naturally bigger get 1.1 or 1.2 on top). In `heroes.json`, Akoya is a full
    example of a melee hero and Oracle of a ranged one.
 3. **Cut:** `python tools/sprites/build.py cut`. Check `build/sprites/preview.png`: every frame should
    be whole, with the feet on the bottom line of its cell. Check `build/sprites/scene.png` for size.
@@ -147,6 +159,10 @@ up in `SpriteSheets.pets`:
 - `flies`: it hovers over a shadow instead of standing on the ground.
 - `skillEffects`: its skill's pieces by name, like `ultimateEffects`, sized by
   `skillEffectHeights` or `skillEffectWidths` in hero heights (not the pet's).
+- `effectsSheet` (`source`, `alpha`, `dilate`): cut the skill's pieces from this sheet instead of
+  `source`, with its own part numbers. The 18 pets the owner redrew on 2026-12-11 keep their old
+  sheets' pieces this way (`src/assets/Pets/old_effects/`). Every piece from it needs a height or
+  width.
 - Its menu pictures keep the sheet's resolution: `portrait` is a square from the top of its first
   idle pose at the right end, where the head is (pets face right), and `picture` is its second
   idle pose.

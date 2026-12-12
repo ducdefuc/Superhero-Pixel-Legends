@@ -32,6 +32,7 @@ local BLOCK_HEIGHT = BLOCK_WIDTH * ASPECT
 -- A boss without art is a bigger block.
 local BOSS_BLOCK_SCALE = 1.5
 local ROW_FEET_Y = BattleLayout.ROW_FEET_Y
+local ROW_SCALE = BattleLayout.ROW_SCALE
 -- How far a melee attack pushes the body toward its target, as a share of its width.
 local LUNGE_DISTANCE = 0.35
 -- The server sends a fighter's place once a step (BattleConfig.TICK_RATE). The fighter glides there
@@ -476,6 +477,10 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 	elseif boss then
 		width, height = width * BOSS_BLOCK_SCALE, height * BOSS_BLOCK_SCALE
 	end
+	-- Fighters on the farther row are drawn smaller, for depth (ROW_SCALE). A dash to the other row
+	-- keeps its own row's size.
+	local depth = ROW_SCALE[rowOf(info)]
+	width, height = width * depth, height * depth
 
 	local root = Instance.new("Frame")
 	root.Name = `Fighter{info.id}`

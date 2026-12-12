@@ -4,7 +4,8 @@
 -- remote (callbacks.onCommand) and shows what the server answers.
 -- - Top: the ADMIN MODE switch (a throwaway save with everything maxed; the player's own save waits)
 --   and MAX ALL (max everything again, refill the gems, eggs and scrolls).
--- - BATTLE: jump to a wave or the boss, charge every ultimate, clear the wave, UNKILLABLE heroes.
+-- - BATTLE: jump to a wave or the boss, charge every ultimate, clear the wave, UNKILLABLE heroes,
+--   and TEST LAB (Client/Admin/TestLab: every hero and pet in turn against dummies).
 -- - STATUS EFFECTS: pick who (all heroes, all enemies, the front enemy or one hero), then an effect
 --   to give them at its usual length and strength; CLEAR ALL takes every effect off everyone.
 -- The battle and status tools are covered while admin mode is off.
@@ -49,6 +50,8 @@ export type Callbacks = {
 	-- A command for the server's admin mode (AdminService): action, then its value and target.
 	onCommand: (action: string, value: any?, target: any?) -> (),
 	onClose: () -> (),
+	-- TEST LAB: the panel closes and the lab's bar opens.
+	onTestLab: () -> (),
 }
 
 -- Who the status tester gives effects to: everyone on a side, the front enemy, or a team slot.
@@ -279,11 +282,12 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 	sectionTitle("BATTLE", 0, tools)
 	local waveBox = buildWaveBox(tools, UDim2.fromScale(0, 0.065), UDim2.fromScale(0.11, 0.13))
 	local battleRow = {
-		{ name = "Go", text = "GO", width = 0.09, palette = PALETTES.SpeedNormal },
-		{ name = "Boss", text = "BOSS", width = 0.12, palette = CRIMSON },
-		{ name = "Energy", text = "FULL ENERGY", width = 0.19, palette = PALETTES.AutoOn },
-		{ name = "ClearWave", text = "CLEAR WAVE", width = 0.19, palette = PALETTES.PauseIdle },
-		{ name = "Unkillable", text = "UNKILLABLE: OFF", width = 0.252 },
+		{ name = "Go", text = "GO", width = 0.08, palette = PALETTES.SpeedNormal },
+		{ name = "Boss", text = "BOSS", width = 0.1, palette = CRIMSON },
+		{ name = "Energy", text = "FULL ENERGY", width = 0.16, palette = PALETTES.AutoOn },
+		{ name = "ClearWave", text = "CLEAR WAVE", width = 0.16, palette = PALETTES.PauseIdle },
+		{ name = "Unkillable", text = "UNKILLABLE: OFF", width = 0.19 },
+		{ name = "TestLab", text = "TEST LAB", width = 0.15, palette = PALETTES.Summon },
 	}
 	local battleHolder = Instance.new("Frame")
 	battleHolder.Name = "BattleRow"
@@ -298,8 +302,8 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 		spec.width /= holderShare
 	end
 	local battleButtons = buttonRow(battleHolder, 0, 1, battleRow)
-	local goButton, bossButton, energyButton, clearButton, unkillableButton =
-		battleButtons[1], battleButtons[2], battleButtons[3], battleButtons[4], battleButtons[5]
+	local goButton, bossButton, energyButton, clearButton, unkillableButton, labButton =
+		battleButtons[1], battleButtons[2], battleButtons[3], battleButtons[4], battleButtons[5], battleButtons[6]
 
 	sectionTitle("STATUS EFFECTS: PICK WHO, THEN AN EFFECT", 0.24, tools)
 	local targetWidth = (1 - 7 * GAP) / 8
@@ -450,6 +454,11 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 	unkillableButton.root.Activated:Connect(function()
 		SoundPlayer.play(if panel.unkillable then "ui_toggle_off" else "ui_toggle_on")
 		callbacks.onCommand("Unkillable", not panel.unkillable)
+	end)
+	labButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		AdminPanel.close(panel)
+		callbacks.onTestLab()
 	end)
 	for key, button in panel.targetButtons do
 		button.root.Activated:Connect(function()

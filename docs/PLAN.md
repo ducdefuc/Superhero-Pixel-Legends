@@ -222,7 +222,8 @@ Until the owner says otherwise, the plan's decisions stand.
   `Ascended_Heroes` are awakened forms of heroes in the table, so they share their hero's origin.
 - **Status effects (new as one shared system).** Each effect shows as an icon over the fighter's HP
   bar. Different effects stack. The same effect doesn't: a new one restarts its timer and keeps the
-  stronger of the two. Bosses shake off Freeze and Stun twice as fast. The numbers below are the
+  stronger of the two. Bosses can't be held: a Freeze, Stun or Time stop pushes a boss's special
+  back instead (RESIST; `docs/KIT_PLAN.md`), and Despair slows an enemy's special. The numbers below are the
   usual strength; some heroes and items hit harder.
 
   | Debuff | What it does | Lasts |
@@ -2653,7 +2654,9 @@ UPGRADE became a screen of its own between the Heroes menu and the systems (see 
     (`icon_emblem` in `tools/ui/make_icons.py`, `UiIcons.Emblem`). EMBLEMS opens the
     EMBLEMS window. Each window's back arrow goes to the screen before: EMBLEMS to UPGRADE (or to
     the hero details, when it came from the EMBLEM slot) and UPGRADE to the Heroes menu. Every X
-    and the shade close the whole menu. `HeroesMenu` shows one screen at a time.
+    and the shade close the whole menu. `HeroesMenu` shows one screen at a time. (Since changed:
+    UPGRADE is a pop-up over the Heroes window; see "Heroes: the UPGRADE pop-up, INDEX badges and
+    the COLLECTED bar".)
   - Art: `tools/sprites` cuts the sheet into one atlas (`Emblems.png`, `SpriteSheets.emblems`).
 - **Checked** (Studio, test save):
   - Lint and format are clean. No script errors (the asset 203785492 warning is still there).
@@ -3414,7 +3417,214 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 - **Checked:** selene and stylua. In a playtest (before blink dashes): no script errors; over 8
   seconds the effects all fired, and fighters' places sampled every frame showed no stops mid-move.
 
-## After the first release
+### Heroes: the UPGRADE pop-up, INDEX badges and the COLLECTED bar (2026-12-11)
+
+- **The owner:** "For upgrade menu make the popup menu not be a standlalone menu, it should still be
+  a popup menu but it should keep heroes tab open", "For index menu fix the placement of badges",
+  "For index menu, make COLLECTED bar cooler".
+- **Built:**
+  - **UPGRADE is a pop-up** (`UpgradeHub`, `HeroesMenu.showScreen`): the UPGRADE tab opens it over
+    the Heroes window, which stays open behind it on the page it was on. X, or a tap outside it,
+    closes just the pop-up; it has no back arrow now. EMBLEMS and GEAR are still screens of their
+    own, and their back arrows go back to the Heroes window with the pop-up over it. This replaces
+    "UPGRADE became a screen of its own" above.
+  - **INDEX badges** (`buildGridTile`): the team badge (✓ FR and so on) sat on the heroes' heads and
+    the emblem on their bodies. Now each hero stands on the card's floor (the art's box takes the
+    art's own shape, from `SpriteSheets`), at most 0.72 of the card tall, and the badges sit in a row
+    in the corner above its head: the team badge, then the emblem. The TEAM grid's cards are
+    unchanged.
+  - **The COLLECTED bar** (`Client/Heroes/CollectionBar`, Claude's design): a gold star on a turning
+    sunburst, COLLECTED and the count, then a bar of one cell per hero. Owned heroes light the cells
+    from the left, the commonest first and the rarest last, each in its rarity's color (Secret's and
+    Divine's shimmer like their card rims), with a shine running over the lit part; the percent at
+    the end. Opening INDEX fills it from empty, the cells popping in as the count climbs. A full
+    collection says COMPLETE! and turns the rim gold.
+- **Checked:** selene and stylua. In a playtest on the test save: the pop-up over TEAM, a tap outside
+  and X close only it, EMBLEMS' back arrow returns to it; INDEX's fill animation and its full state
+  (54/54, COMPLETE!); the badges end above the art on every team hero's card. The final badge row
+  (team badge and emblem side by side) was measured, not seen with an emblem on screen, because the
+  owner was using the playtest by then.
+- **Second pass, the same day.** The owner, on the TEAM roster's cards: "change the BR,BL,FL,FR to
+  just be a checkmark now and move it to top right corner. This is to big and covers to much", "for
+  emblems, can you move it just under the origin", "change so its 5 hereoes instead of 6"; and on
+  INDEX: "We honestly dont need any status of what we have at all (only that we own it)".
+  - TEAM roster: 5 cards a row (`GRID_COLUMNS`). A hero on the team gets a small square emerald
+    checkmark in the card's top right corner; the place's name (FR and so on) is gone from it. The
+    emblem sits under the origin icon, in the column of role and origin icons.
+  - INDEX cards: no team badge, no emblem and no level. The owned line says OWNED or NOT RECRUITED.
+    The badge row above the art is gone, and the art may be 0.9 of the card tall again (still
+    standing on the card's floor).
+  - Checked in a playtest: 5 a row; checkmarks on Deathpool and Death Monger; Deathpool's emblem
+    under its origin; their INDEX cards say OWNED with no badges.
+
+### Pets: the owner's redrawn bodies, with the old skill pieces (2026-12-11)
+
+- **The owner:** redrew 18 of the 25 pet sheets "because the style was not consistent" (thick ink
+  outlines, flat shading, the same 1229x819 sheet with three poses on top and a few effects under
+  them). The other seven (Alliloki, Batty, Cosmoze, Geese, Jeffy, Locky, Throggy) stay as they are.
+  `goliath.png` and `toothlaser.png` were typos for Behemoth and Toothlasher (the owner renamed
+  them back). "Replace the models and keep the effects the same", and the owner reviews each pet
+  by hand for any that need redoing.
+- **Built:**
+  - The 18 pets' poses come from the new sheets: parts 1 and 2 idle, 3 the action pose. Pizza Dog's
+    second idle pose takes its tail-wag lines along (`[5, 1, 2, 4]`, action 6).
+  - Their skill pieces still come from the old sheets, kept in `src/assets/Pets/old_effects/` and
+    named in each pet's `effectsSheet` in `heroes.json` (its source, alpha and dilate). `build.py`
+    numbers that sheet's parts on their own, so the Rare batch's part numbers and Codex's concepts
+    for the other batches (which name pieces on the old sheets) still hold. A piece cut from an
+    `effectsSheet` must have a height or width, or the cut stops (otherwise it would follow the new
+    body's scale).
+  - Cut and uploaded: 54 images (each pet's battle sheet, portrait and picture). The 24 skill pieces
+    of the Rare batch came out byte for byte the same, so they kept their uploads.
+- **Checked:** `pets-preview.png` (every frame whole, Pizza Dog's wag lines with its second pose)
+  and `pets-lineup.png` (every pet sized against a hero). The luau step gave no warnings.
+- **For the owner's review:** Grand Protector is now drawn standing coiled but still `flies`
+  (hovers over a shadow). The skill pieces are in the old style, and Codex's looks for the unbuilt
+  batches were written for the old bodies.
+
+### Admin mode: the TEST LAB (2026-12-11)
+
+- **The owner:** "Can you create me fast way so i can test with a dummy/multiple dummies for all
+  pets and characters 1 by 1". The design is Claude's (proposal).
+- **Built:**
+  - A TEST LAB button in the admin panel's BATTLE row (covered while admin mode is off). It closes
+    the panel and opens the lab's bar over the battle, under the PAUSE row
+    (`Client/Admin/TestLab`).
+  - The bar: < and > step through every hero (Tanks, Fighters, Ranges, Supports, each by name) or
+    every pet (Rare to Divine, each by name), with the portrait, name, place in the list and the
+    ultimate or skill. Below: HEROES or PETS, 1, 3 or 5 dummies, ALLIES (heroes only), REPEAT,
+    FIRE! and EXIT. Keys: left and right step, up and down switch heroes and pets, space fires, R
+    is REPEAT, and 1, 3 and 5 set the dummies. Steps sent within 0.2 s go as one.
+  - The lab battle (`BattleSim.startLab`, `BattleService.lab`, the `Lab` command on the `Admin`
+    remote): wave 1 against Street Punk dummies, standing in their places from the start so every
+    ultimate reaches all of them. They never attack and never fall: a hit that would fell one fills
+    it up again, and each has 60 times the heroes' average attack in HP, so hits show on the bars.
+    A hero stands in the front place at its admin-save level, alone or with the save's team behind
+    it (ALLIES); a pet comes at grade S with the save's team. AUTO goes off, and the pet's timer
+    doesn't run by itself, so only the subject fires: 1 s after it loads, again on FIRE! (the hero
+    is charged and asked for, the pet's timer set to 0), and with REPEAT every time 2.5 s pass with
+    nothing playing.
+  - EXIT, a jump to a wave or the boss, or turning admin mode off ends the lab: the battle starts
+    over on the save's checkpoint with its team, pet and AUTO, and the bar goes (`State` says
+    whether the lab runs). Changing the team or pet meanwhile waits for it to end. CLEAR WAVE is
+    refused while it runs, so a lab pays nothing: no wave is ever cleared.
+- **Checked in a playtest:** Angry Hero against 5 dummies with REPEAT fired its ultimate 3 times in
+  12 s; Pizza Dog with the team fired once by itself and once for each FIRE!; no dummy fell or hit
+  back, and a dummy at 1 HP filled up again. The keys switched to PETS, stepped to Pizza Dog and
+  set 1 dummy. EXIT and turning admin mode off each closed the bar and started the save's
+  checkpoint again with its AUTO. CLEAR WAVE was refused in the lab, and an unknown hero or 9
+  dummies were ignored.
+- **Not covered:** revives (Phoenix's, a Support's) need a hero down, and dummies never hit back.
+
+### Heroes: the final roster's art, class changes and the vault (2026-12-12)
+
+- **The owner:** the characters in `src/assets/Heroes/<class>/` are the official ones, Secrets and
+  Divines aside ("we're going to change their models"); many were redrawn "so we can get
+  consistency". Answers, 2026-12-12: `panther.png` is Panther Hero's new look; heroes left out get
+  vaulted, not deleted; a hero in another class's folder has changed class; `engima` is Enigma, and
+  `invisible_guy` is Invisible Warrior.
+- **What the folder holds** (70 sheets, all PNG):
+  - 28 heroes' sheets, byte for byte the same as before. `heroes.json` points at their new paths.
+  - 19 heroes redrawn on the 1229x819 layout of the redrawn pets: Claw Mutant, Giant Buster, Death
+    Monger, Akoya, Mpaku, Trunk, Battle Machine, Flame Hero, Green Imp, Hellene, Mad Robot, Storm
+    Mutant, Arrow Hero, Red Skeleton, Rocket Vermin, Deceptive God, Stretchy Hero, Invisible Hero,
+    Invisible Warrior, and Panther Hero's new look. Some are new designs (Death Monger and Panther
+    Hero carry spears, Flame Hero is a blue suit with fire, Claw Mutant a tank top and jeans), and
+    their effect pieces are new too: some ultimates' pieces are gone (Giant Buster's beam, Flame
+    Hero's tornadoes, Mpaku's gorilla spirit). They aren't wired yet: each ultimate names pieces of
+    its old sheet, so they wait for the heroes' kits to be redone. The game keeps their last cut.
+  - 22 characters that aren't heroes yet: 14 new (Condor, Cross Skeleton, Dr Squid, Job Master, Mr
+    Positive, Stinger, Cowseye, Electric, Zapper, Enigma, Bosspin, Gravelman, Reptile, Rino) and 8
+    older sheets (America Maria, Magika, Rowg, Gamble, Skull Rider, Wung, and Jean Gravy and Jugg
+    Titan redrawn).
+  - Mind Professor (a Secret) is in it, unchanged; the other Secrets and Divines aren't.
+- **Built:**
+  - Renamed `invisible_guy.png` to `invisible_warrior.png` and `engima.png` to `enigma.png`.
+  - Classes: Claw Mutant is a Fighter; Beasto, Mpaku, Trunk and Invisible Warrior are Tanks. Only
+    the class changed: their stats and ultimates are still their old class's until their kits are
+    redone (a note above each in `HeroDefinitions`).
+  - The vault: `Features/Heroes/HeroVault.luau` holds Trunk King's definition, moved out of
+    `HeroDefinitions`, so the game treats it as gone (no summons, not in the INDEX, TEAM list, test
+    save or TEST LAB; a saved team fights without it). Its art, ultimate kind and scene, sounds and
+    bond titles stay, and so does a save's level, grade, bond and emblem for it. Gear a vaulted hero
+    wore goes back to the bag (`Progress.normalize`). To bring one back, move its entry back.
+- **Checked in a playtest:** 53 heroes, Trunk King in no summon pool and not on the test save; a
+  built save that owned Trunk King at level 40, in front, wearing a piece, kept the level, got the
+  piece back in the bag and fielded the other three with the front place open; the best team left
+  it out. The INDEX showed 53 / 53 and its CLASS filter follows the new classes.
+- **Next:** the heroes' kits, class by class (owner, 2026-12-12): every hero gets a passive and its
+  ultimate is reviewed against the status effects and stats. The plan is `docs/HERO_KITS.md`.
+
+### Heroes: all 88 in the game, without the pixel filter (2026-12-12)
+
+- **The owner:** "replace all character models and add all our new ones (vault those who doesnt
+  exist anymore. Also no filter when doing cutout. Ignore abilities for now". Before that: "Then
+  lets do no filter at all", after comparing the art with no filter, the filter and a stronger one.
+  The final list is 88 characters in `src/assets/Heroes/<class>/<rarity>/` (Rare 20, Epic 20,
+  Legendary 21, Mythic 13, Secret 7, Divine 7), Secrets and Divines included.
+- **No pixel filter:** `"filter": false` in `pixelGrid` (`tools/sprites/heroes.json`). Battle images
+  (fighters, pets, effects) are only resized, smoothly; `SpriteSheets.pixelFilter` is false, so
+  `BattleLayout.resampleMode` draws them smoothly on every screen. Backgrounds, menu pictures and
+  kept cuts (Trunk King, Demise) are as before. 936 images changed and were uploaded.
+- **The roster:**
+  - 27 heroes kept their art (new paths only). 26 got their redrawn poses from the new sheets
+    (Gauntlet Titan's ultimate pose is the snap). Their attack, hit and ultimate effect pieces still
+    come from their old sheets, kept in `src/assets/Heroes_old_effects/` and named by
+    `effectsSheet` (sized against the old sheet's body), so every ultimate looks as before. Their
+    head icon and card now come from the new first idle pose.
+  - 35 new heroes, with the owner's names, rarities, classes and origins. The ones drawn on a story
+    enemy's sheet reuse that enemy's part numbers. Until their kits are made they have stand-in
+    ultimates of the generic kinds (Tanks and Supports ShieldWall, Fighters Unibeam, Range
+    ArrowRain, stronger with rarity) and their class's average stats at their rarity; sounds and
+    bond titles use the defaults.
+  - Rarities moved to the owner's list: Symbiote Vigilante Legendary, Invisible Hero Secret, Oracle
+    Secret, Dr Demice Divine, Mind Professor Mythic. Classes and origins already matched.
+  - Nothing more to vault: every current hero is in the final list (Trunk King stays vaulted).
+- **One height for everyone** (owner, 2026-12-12: "Lets do everyone the same, i will later hand
+  pick which ones need to be larger after i do manual review"): the 13 heroes with a `displayScale`
+  (Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man, Steel Mutant,
+  Gauntlet Titan, Giant Buster, Stone Giant, Beasto, Mpaku, Hellene; 1.05x to 1.3x) lost it, so
+  every hero's body is 180 grid pixels tall and its effects shrank with it. 114 images re-uploaded.
+  The lineup is `build/sizing/lineup.png`. Story enemies and bosses keep their sizes.
+- **The owner's size review** (2026-12-12): "these characters are slightly small and needs to get
+  slightly bigger to match others", then, with a line drawn at Wung's head: "make the top of their
+  heads this big (when no accessories are included)". The rule: the top of the head, leaving out
+  horns, crowns, tails, tentacles, flames and antennae, is 180 grid pixels above the feet, like a
+  hero at 1x. `displayScale`: Hellene 1.304, Dr Squid 1.24, Deceptive God 1.247, Skull Rider 1.239,
+  Stinger 1.216, Proxima Night 1.17, Shukri 1.152 (to the top of her head, not her piled-up
+  braids), Empathy Alien 1.145, Magika 1.083, Metal Surfer 1.135 (owner: "Dont include his surfboard
+  in that measure": 180 from where his front foot stands on the board, which adds 24 below). The check is `build/sizing/headline.png`. Head tops were read by eye, so they
+  are within a couple of pixels.
+- **Naturally bigger heroes** (owner, 2026-12-12, "some characters that are naturally bigger"):
+  `displayScale` 1.2 for Rino, Reptile, Bosspin, Cull Obsi, Rock Hero, Steel Mutant, Symbiote
+  Vigilante, Senti Robot, Giant Buster, Jugg Titan, Angry Hero, Crisis, Onslay and Gauntlet Titan;
+  1.1 for Mpaku, Invisible Warrior, Beasto, Gravelman, Mad Robot, Conqueror and Infinity Mad Robot.
+  122 images re-uploaded; the check is `build/sizing/big21.png`.
+  Then (owner): Onslay 1.15, Rino 1.1, Infinity Mad Robot stays 1.1, and Metal Surfer down to 1.07.
+  Then: Symbiote Father, God Killer, Oracle, Professor Magnet and Red Witch 1.1; Hellene 1.05x
+  smaller (1.304 to 1.242).
+- **Depth** (owner, 2026-12-12, asked why heroes looked bigger in some places, then "Yes, add
+  depth"): the battle never sized fighters by place; the difference was the heroes' own sizes. Now
+  fighters on the upper row (farther from the camera) are drawn at 0.92 of their size
+  (`BattleLayout.ROW_SCALE`), for heroes and enemies alike, with everything sized from the fighter
+  (effects, shields, auras); HP plates keep their size, the pet stays on the lower row at full
+  size, and a dash to the other row keeps its own row's size. Checked in a playtest: the upper
+  row's boxes are exactly 0.92 of the lower row's.
+- **More sizes** (owner): Reptile 1.05x smaller (1.143), Rino 1.05x bigger (1.155), Hellene 1.05x
+  smaller (1.183), Proxima Night 1.05x smaller (1.114), Rocket Vermin 1.15x smaller (0.87).
+- **Stone Giant redrawn** (owner, 2026-12-12: "I also changed the stone giant model"): new sheet
+  at `src/assets/Heroes/Tanks/Legendary/stone_giant.png` (1229x819; poses 1-2 idle, 3 attack, 4 the
+  club slam as the ultimate pose, 5 hit, 6 death). Like the other redrawn heroes his effects stay
+  the old sheet's (`src/assets/Heroes_old_effects/StoneGiant.png`, from git's
+  `src/assets/Tanks/stone_giant.png`); the new sheet's own orange effect pieces wait for his kit.
+  Then (owner): Stone Giant 1.45x.
+- **Place names swapped** (owner, 2026-12-12: "our FL, FR, and FL are reversed, same for the
+  back"): `TeamSlots.NAMES` is now FRONT LEFT, FRONT RIGHT, BACK LEFT, BACK RIGHT for places 1-4
+  (short FL, FR, BL, BR). Only the names changed: the places, their spots in the battle and the
+  card order in HEROES and SWAP are the same, so place 1 (the rightmost card, furthest right in
+  the battle) is now called FRONT LEFT. The notes above that say place 1 is FRONT RIGHT are older.
+- **Next:** the kits (`docs/HERO_KITS.md`), whose rules wait for the owner's approval.
+
 
 The three boss modes come first: the owner wants them right after the first release. Their order
 among themselves, and the order of the rest, is a suggestion, decided after seeing how the first

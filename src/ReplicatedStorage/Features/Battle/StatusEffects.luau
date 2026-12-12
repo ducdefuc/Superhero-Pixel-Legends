@@ -5,7 +5,11 @@
 --
 -- - Different effects stack. The same effect doesn't: a new one starts its timer over (never
 --   shorter than what's left) and keeps the stronger of the two.
--- - Bosses shake off Freeze and Stun twice as fast (BOSS_SHAKE_OFF).
+-- - Bosses can't be held (docs/KIT_PLAN.md, "Bosses can't be held"): a Freeze, Stun or Time stop on
+--   one pushes its special back by as long instead (never past one full cooldown), and the screen
+--   shows RESIST. Time stop's extra damage taken still lands. Elites can be held.
+-- - Despair on an enemy (enemies have no energy) makes its special charge at half speed
+--   (DESPAIR_SPECIAL_RATE).
 -- - Burn, Poison, Bleed and Regen work once a second (TICK), the first time a second after they
 --   start. Nothing dodges, soaks or doubles that damage, but what changes the damage a fighter
 --   takes (Guard, Armor break, defense...) counts.
@@ -57,8 +61,8 @@ export type Definition = {
 local StatusEffects = {
 	-- Seconds between two ticks of Burn, Poison, Bleed and Regen.
 	TICK = 1,
-	-- Bosses are frozen and stunned for this share of the time.
-	BOSS_SHAKE_OFF = 0.5,
+	-- How fast an enemy's special charges while it's in Despair.
+	DESPAIR_SPECIAL_RATE = 0.5,
 	-- Poison loses at most this many times the caster's attack in one tick.
 	POISON_CAP = 0.6,
 	-- The order icons show in over the HP bar (debuffs first) and the Help menu lists them in.
@@ -119,7 +123,7 @@ local StatusEffects = {
 			buff = false,
 			seconds = 1.5,
 			strength = 0,
-			text = "Frozen solid, can't act",
+			text = "Frozen solid, can't act. A boss resists: its special comes later instead",
 			brief = "can't act",
 			color = Color3.fromRGB(140, 220, 255),
 		},
@@ -128,7 +132,7 @@ local StatusEffects = {
 			buff = false,
 			seconds = 1,
 			strength = 0,
-			text = "Can't act",
+			text = "Can't act. A boss resists: its special comes later instead",
 			brief = "can't act",
 			color = Color3.fromRGB(255, 220, 60),
 		},
@@ -182,7 +186,7 @@ local StatusEffects = {
 			buff = false,
 			seconds = 6,
 			strength = 0.25,
-			text = "Deals {strength} less damage and can't gain energy",
+			text = "Deals {strength} less damage and can't gain energy (an enemy's special charges at half speed)",
 			brief = "{strength} less damage, no energy",
 			color = Color3.fromRGB(110, 120, 200),
 		},
@@ -209,7 +213,7 @@ local StatusEffects = {
 			buff = false,
 			seconds = 5,
 			strength = 0.2,
-			text = "Can't act and takes {strength} more damage",
+			text = "Can't act and takes {strength} more damage. A boss still takes the damage, and its special comes later",
 			brief = "can't act, {strength} more damage taken",
 			color = Color3.fromRGB(110, 230, 220),
 		},
@@ -288,8 +292,6 @@ local StatusEffects = {
 	} :: { [Effect]: Definition },
 	-- Effects the fighter can't act under (no moving, no attacking, no ultimate).
 	HOLDS = { Freeze = true, Stun = true, TimeStop = true } :: { [Effect]: boolean },
-	-- Effects bosses shake off twice as fast.
-	SHAKEN_OFF = { Freeze = true, Stun = true } :: { [Effect]: boolean },
 }
 
 -- Whether `name` is one of the effects.

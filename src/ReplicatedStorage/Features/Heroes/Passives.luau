@@ -1,0 +1,738 @@
+--!strict
+-- What a hero's passive is made of, and the text the menus show for it. Every hero's planned passive
+-- is in docs/KIT_PLAN.md; a hero gets its `passive` in HeroDefinitions with its kit batch
+-- (docs/HERO_KITS.md). The server runs them (Server/Battle/PassiveRunner).
+--
+-- A passive is a list of blocks. Each block is a trigger (`on`), what the trigger needs (every Nth,
+-- an HP share, seconds, once a wave...), an optional condition (`when`) and its effects. The text
+-- comes from the numbers (describe), as an ultimate's does, so the text can't drift from the rule.
+--
+-- Passives are fixed: their numbers don't change with level or grade (owner, 2026-12-12). A share of
+-- attack grows only because attack does. Only ascension changes a passive, and `ascended` holds the
+-- blocks it has then (one line added or one number raised). Nothing ascends yet.
+--
+-- Example (Arrow Hero, Trick Arrows): every 5th shot deals 60% more and 30% of attack to every
+-- other enemy in place:
+--   { on = "Attack", every = 5, effects = {
+--       { kind = "Mod", stat = "damage", value = 0.6 },
+--       { kind = "Strike", to = "OthersInPlace", power = 0.3 } } }
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+
+type StatusEffect = StatusEffects.Effect
+
+-- When a block fires:
+--   "Always": all the time (stats at the start of the battle, and modifiers while `when` holds).
+--   "Attack": each normal attack, or `every` Nth (from the battle's first attack; `offset` says which
+--     of the N: every 2 with offset 1 is the 1st, 3rd, 5th...), or with `first` the first attack each
+--     wave. Its Mods change that attack's damage.
+--   "Crit": a normal attack crits. "Dodge": the hero dodges an enemy's attack.
+--   "Kill": an enemy falls to the hero's damage (`by` "Blow", the default) or one it hit this wave
+--     (`by` "Hit"). "AnyKill": any enemy falls.
+--   "Hit": an enemy's attack or special lands on the hero: each, every Nth (`every`), at most once a
+--     `cooldown`, or the first each wave (`once` "Wave"). A Halve effect halves that hit.
+--   "HpBelow": the first time each wave the hero's HP drops below `share`.
+--   "AllyBelow": a hero (`others`: another hero) drops below `share`, once per hero each wave (`once`
+--     "Wave") or at most once a `cooldown` for each hero.
+--   "WaveStart", "BattleStart": the start of each wave, of a battle (BattleStart gives only energy).
+--   "Timer": every `seconds`, while enemies are in place (it starts over each wave).
+--   "OwnUltimate": the hero uses its ultimate. "AnyUltimate": any hero does (`others`: another hero).
+--     Both fire before the ultimate's hits land.
+--   "WouldFall": the hero (`anyHero`: any hero) would fall; `once` a wave or a battle.
+--   "Fall": the hero falls (a Revive), `once` a battle.
+export type Trigger =
+	"Always"
+	| "Attack"
+	| "Crit"
+	| "Dodge"
+	| "Kill"
+	| "AnyKill"
+	| "Hit"
+	| "HpBelow"
+	| "AllyBelow"
+	| "WaveStart"
+	| "BattleStart"
+	| "Timer"
+	| "OwnUltimate"
+	| "AnyUltimate"
+	| "WouldFall"
+	| "Fall"
+
+-- What must hold for a block (or one effect) to work. All that are given must hold.
+export type Condition = {
+	-- The target (the enemy attacked or hit) has any of these effects.
+	targetHas: { StatusEffect }?,
+	-- The target has at least this many debuffs.
+	targetDebuffs: number?,
+	-- The target's HP is below this share.
+	targetBelow: number?,
+	-- The target is an elite or a boss.
+	targetTough: boolean?,
+	-- The target has more max HP than the hero.
+	targetBigger: boolean?,
+	-- The hero hasn't hit this target yet this wave.
+	firstHit: boolean?,
+	-- The hero's HP is below this share.
+	selfBelow: number?,
+	-- The enemy attacking is ranged (for damage the hero or the team takes).
+	attackerRanged: boolean?,
+	-- AnyKill: the enemy that fell had this effect.
+	fallenHad: StatusEffect?,
+	-- Within this many seconds after the hero's own ultimate.
+	afterUltimate: number?,
+	-- Within the first this many seconds of each wave.
+	waveTime: number?,
+	-- A roll (not for "Always" blocks).
+	chance: number?,
+}
+
+-- The stats a Stat (at the start of the battle) or a Mod, Buff, Stack or Aura changes:
+--   maxHp, attack, critChance (added), critDamage (crits deal this much more), lifesteal (added),
+--   dodge, energy (charges energy faster), special (ultimate damage), attackSpeed;
+--   damage (deals more), damageTaken (takes more; negative for less);
+--   for auras also enemyDamage (enemies deal more; negative for less), enemyDamageTaken (enemies
+--   take more) and regen (a share of max HP healed each second).
+export type Stat =
+	"maxHp"
+	| "attack"
+	| "critChance"
+	| "critDamage"
+	| "lifesteal"
+	| "dodge"
+	| "energy"
+	| "special"
+	| "attackSpeed"
+	| "damage"
+	| "damageTaken"
+	| "enemyDamage"
+	| "enemyDamageTaken"
+	| "regen"
+
+-- Who an effect goes to.
+--   Strike: "Target", "Behind" (the enemy behind the target), "Second" (the enemy nearest the
+--     target), "Near" (the other enemies close to the target), "AllInPlace", "OthersInPlace",
+--     "Random", "RandomOther", "LeastHp", "MostHp", "Back" (the enemy at the back), "Attacker".
+--   Status, Heal, Energy, Cleanse: "Target", "Self", "Team", "Others" (every other hero),
+--     "LeastHpHero", "Ally" (AllyBelow's hero), "Attacker", "Caster" (the hero using its ultimate),
+--     "NotCaster", "RandomEnemy", "AllEnemies".
+--   Aura: "Team" (the default), "LeastHpHero" (the hero with the least HP) or "Below" (every hero
+--     below `share`).
+export type Who =
+	"Target"
+	| "Behind"
+	| "Second"
+	| "Near"
+	| "AllInPlace"
+	| "OthersInPlace"
+	| "Random"
+	| "RandomOther"
+	| "LeastHp"
+	| "MostHp"
+	| "Back"
+	| "Attacker"
+	| "Self"
+	| "Team"
+	| "Others"
+	| "LeastHpHero"
+	| "Ally"
+	| "Caster"
+	| "NotCaster"
+	| "RandomEnemy"
+	| "AllEnemies"
+	| "Below"
+
+-- What a block does:
+--   "Stat": `stat` raised by `value` from the start of the battle ("Always" blocks without `when`).
+--   "Mod": `stat` (damage, damageTaken, attackSpeed or dodge) changed by `value` while the block
+--     holds; on an "Attack" block, for that attack. `scaling` "Unhit": `value` for each second the
+--     hero isn't hit; "MissingHp": `value` for each share of HP missing (0.5 is 1% per 2% missing).
+--     Up to `max`.
+--   "Strike": `power` times attack to `to` (it can't miss or crit).
+--   "Status": `effect` on `to`, for `seconds` at `strength` (the effect's usual ones if left out).
+--   "Heal": `share` of max HP to `to`. "Regen": the hero heals `share` of its max HP a second
+--     ("Always" blocks; for the team use a regen Aura).
+--   "Energy": `amount` to `to`.
+--   "Stack": `stat` (damage or attackSpeed) up by `value` each time, up to `max`, until the wave
+--     ends (`scope` "Wave"), the battle ends ("Battle") or the hero attacks a new target
+--     ("Target"). With `team`, every hero gets it.
+--   "Buff": `stat` (dodge, damage, damageTaken or attackSpeed) by `value` for `seconds`.
+--   "Empower": the next `attacks` attacks deal `value` more.
+--   "Charge": the hero's next attack that lands also does `effects`.
+--   "Crit": the attack is a crit. "Halve": the hit deals half damage.
+--   "Undying": the hero is left at 1 HP and gets Undying for `seconds`. "Restore": it's left at
+--     `share` of its max HP instead.
+--   "Revive": the hero gets back up after `seconds` with `share` of its max HP.
+--   "Curse": a random effect from `pool` on the target for `seconds`.
+--   "Cleanse": ends `count` debuffs on `to`.
+--   "Aura": `stat` by `value` for `to` while the hero stands.
+--   "Immune": effects in `list` (or with `debuffs`, every debuff) don't touch the hero.
+--   "HoldTime": effects in `list` last `value` times as long on the hero.
+--   "Target": the hero always attacks the enemy with the least HP (`pick` "LeastHp") or the most
+--     ("MostHp").
+--   "Untargetable": enemies can't attack the hero while another hero stands.
+--   "UltimateCrits": the hero's ultimate can crit.
+--   "ShieldPower": the Shields the hero gives are `value` stronger.
+--   "Stones": at each WaveStart the next of `stones` glows, in turn, and its effects (Auras and
+--     Statuses) last the wave.
+export type EffectKind =
+	"Stat"
+	| "Mod"
+	| "Strike"
+	| "Status"
+	| "Heal"
+	| "Regen"
+	| "Energy"
+	| "Stack"
+	| "Buff"
+	| "Empower"
+	| "Charge"
+	| "Crit"
+	| "Halve"
+	| "Undying"
+	| "Restore"
+	| "Revive"
+	| "Curse"
+	| "Cleanse"
+	| "Aura"
+	| "Immune"
+	| "HoldTime"
+	| "Target"
+	| "Untargetable"
+	| "UltimateCrits"
+	| "ShieldPower"
+	| "Stones"
+
+export type CurseOption = {
+	effect: StatusEffect,
+	strength: number?,
+}
+
+export type Stone = {
+	name: string,
+	effects: { Effect },
+}
+
+export type Effect = {
+	kind: EffectKind,
+	stat: Stat?,
+	value: number?,
+	max: number?,
+	scaling: ("Unhit" | "MissingHp")?,
+	to: Who?,
+	power: number?,
+	effect: StatusEffect?,
+	seconds: number?,
+	strength: number?,
+	share: number?,
+	amount: number?,
+	attacks: number?,
+	count: number?,
+	scope: ("Wave" | "Battle" | "Target")?,
+	team: boolean?,
+	effects: { Effect }?,
+	pool: { CurseOption }?,
+	list: { StatusEffect }?,
+	debuffs: boolean?,
+	pick: ("LeastHp" | "MostHp")?,
+	stones: { Stone }?,
+	when: Condition?,
+}
+
+export type Block = {
+	on: Trigger,
+	every: number?,
+	offset: number?,
+	first: boolean?,
+	seconds: number?,
+	share: number?,
+	cooldown: number?,
+	once: ("Wave" | "Battle")?,
+	anyHero: boolean?,
+	others: boolean?,
+	by: ("Blow" | "Hit")?,
+	-- Whether the screen says the passive's name over the hero when it fires (the default goes by
+	-- the trigger: see PassiveRunner).
+	loud: boolean?,
+	when: Condition?,
+	effects: { Effect },
+}
+
+export type Passive = {
+	name: string,
+	blocks: { Block },
+	-- The blocks once the hero ascends (nothing ascends yet).
+	ascended: { Block }?,
+}
+
+local Passives = {}
+
+local function number(value: number): string
+	return string.format("%g", value)
+end
+
+-- A share as a percent: 0.015 is "1.5".
+local function percent(share: number?): string
+	return number(math.round((share or 0) * 1000) / 10)
+end
+
+local function ordinal(n: number): string
+	local tens = n % 100
+	local suffix = "th"
+	if tens < 11 or tens > 13 then
+		local last = n % 10
+		suffix = if last == 1 then "st" elseif last == 2 then "nd" elseif last == 3 then "rd" else "th"
+	end
+	return `{n}{suffix}`
+end
+
+-- "a, b or c".
+local function either(words: { string }, joiner: string): string
+	if #words <= 1 then
+		return words[1] or ""
+	end
+	return table.concat(words, ", ", 1, #words - 1) .. ` {joiner} ` .. words[#words]
+end
+
+-- How an enemy with the effect is called ("Burning enemies").
+local ADJECTIVE: { [string]: string } = {
+	Burn = "Burning",
+	Poison = "Poisoned",
+	Bleed = "Bleeding",
+	Freeze = "Frozen",
+	Stun = "Stunned",
+	TimeStop = "Time stopped",
+	Slow = "Slowed",
+	Weaken = "Weakened",
+	ArmorBreak = "armor-broken",
+	Blind = "Blinded",
+	Seal = "Sealed",
+	Despair = "despairing",
+	Moonless = "Moonless",
+	Flattened = "Flattened",
+}
+
+local function adjective(effect: StatusEffect): string
+	return ADJECTIVE[effect] or StatusEffects.DEFINITIONS[effect].name
+end
+
+local function effectNames(list: { StatusEffect }, joiner: string): string
+	local names = {}
+	for _, effect in list do
+		table.insert(names, StatusEffects.DEFINITIONS[effect].name)
+	end
+	return either(names, joiner)
+end
+
+-- What a condition adds to the end of a sentence (" against Burning enemies").
+local function describeCondition(when: Condition?): string
+	if when == nil then
+		return ""
+	end
+	local parts = {}
+	if when.targetHas then
+		local words = {}
+		for _, effect in when.targetHas do
+			table.insert(words, adjective(effect))
+		end
+		table.insert(parts, `against {either(words, "or")} enemies`)
+	end
+	if when.targetDebuffs then
+		table.insert(parts, `against enemies with {when.targetDebuffs} or more debuffs`)
+	end
+	if when.targetBelow then
+		table.insert(parts, `against enemies below {percent(when.targetBelow)}% HP`)
+	end
+	if when.targetTough then
+		table.insert(parts, "against Elites and Bosses")
+	end
+	if when.targetBigger then
+		table.insert(parts, "against enemies with more max HP")
+	end
+	if when.firstHit then
+		table.insert(parts, "on the first hit on each enemy")
+	end
+	if when.selfBelow then
+		table.insert(parts, `while below {percent(when.selfBelow)}% HP`)
+	end
+	if when.attackerRanged then
+		table.insert(parts, "from ranged enemies")
+	end
+	if when.afterUltimate then
+		table.insert(parts, `for {number(when.afterUltimate)}s after its ultimate`)
+	end
+	if when.waveTime then
+		table.insert(parts, `in the first {number(when.waveTime)}s of each wave`)
+	end
+	if #parts == 0 then
+		return ""
+	end
+	return " " .. table.concat(parts, " ")
+end
+
+local STRIKE_WHO: { [string]: string } = {
+	Target = "the target",
+	Behind = "the enemy behind the target",
+	Second = "a second enemy",
+	Near = "every other enemy near the target",
+	AllInPlace = "every enemy in place",
+	OthersInPlace = "every other enemy in place",
+	Random = "a random enemy",
+	RandomOther = "another random enemy",
+	LeastHp = "the enemy with the least HP",
+	MostHp = "the enemy with the most HP",
+	Back = "the enemy at the back",
+	Attacker = "the attacker",
+}
+
+local WHO: { [string]: string } = {
+	Target = "the target",
+	Self = "this hero",
+	Team = "every hero",
+	Others = "every other hero",
+	LeastHpHero = "the hero with the least HP",
+	Ally = "that hero",
+	Attacker = "the attacker",
+	Caster = "that hero",
+	NotCaster = "every other hero",
+	RandomEnemy = "a random enemy",
+	AllEnemies = "every enemy",
+}
+
+local function who(to: Who?, default: Who): string
+	return WHO[to or default] or WHO[default]
+end
+
+-- "+30% damage", "takes 25% less damage" and so on.
+local function describeStat(stat: Stat?, value: number): string
+	local amount = percent(math.abs(value))
+	local more = value >= 0
+	if stat == "maxHp" then
+		return `{if more then "+" else "-"}{amount}% max HP`
+	elseif stat == "attack" then
+		return `{if more then "+" else "-"}{amount}% attack`
+	elseif stat == "critChance" then
+		return `+{amount}% crit chance`
+	elseif stat == "critDamage" then
+		return `crits deal {amount}% more`
+	elseif stat == "lifesteal" then
+		return `heals {amount}% of the damage it deals`
+	elseif stat == "dodge" then
+		return `dodges {amount}% of attacks`
+	elseif stat == "energy" then
+		return `charges energy {amount}% faster`
+	elseif stat == "special" then
+		return `its ultimate deals {amount}% more`
+	elseif stat == "attackSpeed" then
+		return `attacks {amount}% {if more then "faster" else "slower"}`
+	elseif stat == "damage" then
+		return `deals {amount}% {if more then "more" else "less"} damage`
+	elseif stat == "damageTaken" then
+		return `takes {amount}% {if more then "more" else "less"} damage`
+	elseif stat == "regen" then
+		return `regenerates {amount}% of max HP a second`
+	end
+	return ""
+end
+
+-- What an aura gives, with who gets it ("every hero deals 3% more damage").
+local function describeAura(effect: Effect): string
+	local value = effect.value or 0
+	local amount = percent(math.abs(value))
+	local more = value >= 0
+	local stat = effect.stat
+	if stat == "enemyDamage" then
+		local whom = if effect.when and effect.when.attackerRanged then "ranged enemies deal" else "every enemy deals"
+		return `{whom} {amount}% {if more then "more" else "less"} damage to the heroes`
+	elseif stat == "enemyDamageTaken" then
+		local whom = if effect.when and effect.when.targetDebuffs
+			then `enemies with {effect.when.targetDebuffs} or more debuffs`
+			else "every enemy"
+		return `{whom} take {amount}% {if more then "more" else "less"} damage from every hero`
+	end
+	local to = effect.to or "Team"
+	local whom = if to == "LeastHpHero"
+		then "the hero with the least HP"
+		elseif to == "Below" then `every hero below {percent(effect.share)}% HP`
+		else "every hero"
+	if stat == "special" then
+		return `{whom}'s ultimate deals {amount}% more`
+	end
+	local verb = describeStat(stat, value)
+	-- "the hero with the least HP takes 20% less damage": the verb as it is, after the subject.
+	return `{whom} {verb}`
+end
+
+local describeEffects: (effects: { Effect }) -> string
+local describeEffect: (effect: Effect) -> string
+
+-- A stone's effect in a few words ("heroes +9% damage", "enemies Blinded (misses 15% of attacks)").
+local BRIEF_STAT: { [string]: string } = {
+	damage = "damage",
+	damageTaken = "damage taken",
+	attackSpeed = "attack speed",
+	energy = "energy charge",
+	special = "ultimate damage",
+}
+local function briefStoneEffect(effect: Effect): string
+	local value = effect.value or 0
+	if effect.kind == "Aura" and (effect.to or "Team") == "Team" then
+		if effect.stat == "regen" then
+			return `heroes heal {percent(value)}% of max HP a second`
+		end
+		local stat = BRIEF_STAT[effect.stat or ""]
+		if stat then
+			return `heroes {if value >= 0 then "+" else "-"}{percent(math.abs(value))}% {stat}`
+		end
+	elseif effect.kind == "Status" and effect.to == "AllEnemies" and effect.effect then
+		local status = effect.effect :: StatusEffect
+		return `enemies {adjective(status)} ({StatusEffects.brief(status, effect.strength)})`
+	end
+	return describeEffect(effect)
+end
+
+function describeEffect(effect: Effect): string
+	local kind = effect.kind
+	local text = ""
+	if kind == "Stat" or kind == "Mod" then
+		local scaling = effect.scaling
+		if scaling == "Unhit" then
+			text =
+				`deals {percent(effect.value)}% more damage for each second it isn't hit (up to {percent(effect.max)}%)`
+		elseif scaling == "MissingHp" then
+			text = `deals {percent((effect.value or 0) * 0.02)}% more damage for every 2% of HP missing (up to {percent(
+				effect.max
+			)}%)`
+		else
+			text = describeStat(effect.stat, effect.value or 0)
+		end
+	elseif kind == "Strike" then
+		text = `{percent(effect.power)}% of attack to {STRIKE_WHO[effect.to or "Target"]}`
+	elseif kind == "Status" then
+		local status = effect.effect :: StatusEffect
+		local definition = StatusEffects.DEFINITIONS[status]
+		local seconds = effect.seconds or definition.seconds
+		local self = (effect.to or "Target") == "Self"
+		-- "on every hero", or nothing for the hero itself ("gains Might ...").
+		local on = if self then "" else ` on {who(effect.to, "Target")}`
+		local gains = if self then "gains " else ""
+		if status == "Shield" then
+			text = `{gains}a Shield of {percent(effect.strength or definition.strength)}% of max HP{on}`
+		elseif status == "Taunt" or status == "Seal" or status == "Moonless" then
+			text = `{if self then "Taunts" else definition.name .. on} for {number(seconds)}s`
+		else
+			local brief = StatusEffects.brief(status, effect.strength)
+			local long = seconds >= 60
+			text = `{gains}{definition.name} ({brief}){on}{if long then "" else ` for {number(seconds)}s`}`
+		end
+	elseif kind == "Heal" then
+		local to = effect.to or "Self"
+		text = if to == "Self"
+			then `heals {percent(effect.share)}% of its max HP`
+			else `heals {who(to, "Self")} {percent(effect.share)}% of max HP`
+	elseif kind == "Regen" then
+		text = `regenerates {percent(effect.share)}% of max HP a second`
+	elseif kind == "Energy" then
+		local to = effect.to or "Self"
+		text = if to == "Self"
+			then `+{number(effect.amount or 0)} energy`
+			else `{who(to, "Self")} gets {number(effect.amount or 0)} energy`
+	elseif kind == "Stack" then
+		local stat = if effect.stat == "attackSpeed" then "attack speed" else "damage"
+		local whom = if effect.team then "every hero gets " else ""
+		local scope = effect.scope or "Wave"
+		local up = `up to {percent(effect.max)}%`
+		local lasting = if scope == "Battle"
+			then ` ({up}) until the battle ends`
+			elseif scope == "Target" then ` on the same enemy ({up}; a new target starts over)`
+			else ` ({up}) until the wave ends`
+		text = `{whom}+{percent(effect.value)}% {stat}{lasting}`
+	elseif kind == "Buff" then
+		text = `{describeStat(effect.stat, effect.value or 0)} for {number(effect.seconds or 0)}s`
+	elseif kind == "Empower" then
+		local attacks = effect.attacks or 1
+		text =
+			`its next {if attacks == 1 then "attack deals" else `{attacks} attacks deal`} {percent(effect.value)}% more`
+	elseif kind == "Charge" then
+		text = `on its next attack, {describeEffects(effect.effects or {})}`
+	elseif kind == "Crit" then
+		text = "it's a crit"
+	elseif kind == "Halve" then
+		text = "that hit deals half damage"
+	elseif kind == "Undying" then
+		text = `it's left at 1 HP and can't drop below it for {number(effect.seconds or 0)}s (Undying)`
+	elseif kind == "Restore" then
+		text = `it's left at {percent(effect.share)}% HP instead`
+	elseif kind == "Revive" then
+		text = `it gets back up {number(effect.seconds or 0)}s later with {percent(effect.share)}% HP`
+	elseif kind == "Curse" then
+		local list = {}
+		for _, option in effect.pool or {} do
+			table.insert(list, option.effect)
+		end
+		text = `a random curse on the target for {number(effect.seconds or 0)}s ({effectNames(list, "or")})`
+	elseif kind == "Cleanse" then
+		local count = effect.count or 1
+		text = `ends {if count == 1 then "a debuff" else `{count} debuffs`} on {who(effect.to, "Self")}`
+	elseif kind == "Aura" then
+		text = describeAura(effect)
+	elseif kind == "Immune" then
+		if effect.debuffs then
+			text = "debuffs can't touch it"
+		else
+			local words = {}
+			for _, status in effect.list or {} do
+				table.insert(words, adjective(status))
+			end
+			text = `it can't be {either(words, "or")}`
+		end
+	elseif kind == "HoldTime" then
+		local long = if effect.value == 0.5 then "half" else `{percent(effect.value)}% as`
+		text = `{effectNames(effect.list or {}, "and")} on it last {long} as long`
+	elseif kind == "Target" then
+		text = `it always attacks the enemy with the {if effect.pick == "MostHp" then "most" else "least"} HP`
+	elseif kind == "Untargetable" then
+		text = "enemies can't target it while another hero stands"
+	elseif kind == "UltimateCrits" then
+		text = "its ultimate can crit"
+	elseif kind == "ShieldPower" then
+		text = `the Shields it gives are {percent(effect.value)}% stronger`
+	elseif kind == "Stones" then
+		local names = {}
+		for _, stone in effect.stones or {} do
+			local parts = {}
+			for _, inside in stone.effects do
+				table.insert(parts, briefStoneEffect(inside))
+			end
+			-- "Power: heroes +9% damage" (Gauntlet Titan's six stones fit the ultimate card).
+			local short = string.gsub(stone.name, " Stone$", "")
+			table.insert(names, `{short}: {table.concat(parts, ", ")}`)
+		end
+		text = `the next stone glows, in turn, for the wave. {table.concat(names, ". ")}`
+	end
+	-- An effect's own condition (Agent Hero's extra damage against held enemies).
+	if kind ~= "Aura" then
+		text ..= describeCondition(effect.when)
+	end
+	return text
+end
+
+describeEffects = function(effects: { Effect }): string
+	local parts = {}
+	for index, effect in effects do
+		local before = effects[index - 1]
+		local text = if before
+				and effect.kind == "Mod"
+				and before.kind == "Mod"
+				and effect.stat == before.stat
+				and effect.when
+				and not before.when
+			-- Agent Hero: "deals 80% more damage, and another 80% against Stunned... enemies".
+			then `another {percent(effect.value)}%{describeCondition(effect.when)}`
+			else describeEffect(effect)
+		if text ~= "" then
+			table.insert(parts, text)
+		end
+	end
+	return either(parts, "and")
+end
+
+-- How a block starts its sentence ("Every 5th attack"), nil for "Always".
+local function describeTrigger(block: Block): string?
+	local on = block.on
+	local every = block.every or 1
+	if on == "Attack" then
+		if block.first then
+			return "Its first attack each wave"
+		elseif every == 2 and block.offset == 1 then
+			return "Every other attack, from the first"
+		elseif every == 2 and block.offset ~= nil then
+			return "Every other attack, from the second"
+		elseif every <= 1 then
+			return "Each attack"
+		end
+		return `Every {ordinal(every)} attack`
+	elseif on == "Crit" then
+		return "Each crit"
+	elseif on == "Dodge" then
+		return "After it dodges"
+	elseif on == "Kill" then
+		return if block.by == "Hit" then "When an enemy it hit falls" else "Each enemy it finishes"
+	elseif on == "AnyKill" then
+		local had = block.when and block.when.fallenHad
+		return if had then `When a {adjective(had)} enemy falls` else "When any enemy falls"
+	elseif on == "Hit" then
+		if every > 1 then
+			return `Every {ordinal(every)} hit it takes`
+		elseif block.once == "Wave" then
+			return "The first time it's hit each wave"
+		elseif block.cooldown then
+			local gap = if block.cooldown == 1 then "a second" else `every {number(block.cooldown)}s`
+			return `When it's hit (at most once {gap})`
+		end
+		return "When it's hit"
+	elseif on == "HpBelow" then
+		return `The first time each wave its HP drops below {percent(block.share)}%`
+	elseif on == "AllyBelow" then
+		local whom = if block.others then "another hero" else "a hero"
+		local limit = if block.cooldown
+			then ` (once every {number(block.cooldown)}s for each hero)`
+			else " (once per hero each wave)"
+		return `When {whom} drops below {percent(block.share)}% HP{limit}`
+	elseif on == "WaveStart" then
+		return "At the start of each wave"
+	elseif on == "BattleStart" then
+		return "At the start of a battle"
+	elseif on == "Timer" then
+		return `Every {number(block.seconds or 0)}s`
+	elseif on == "OwnUltimate" then
+		return "Each time it uses its ultimate"
+	elseif on == "AnyUltimate" then
+		return if block.others then "When another hero uses its ultimate" else "When any hero uses its ultimate"
+	elseif on == "WouldFall" then
+		local once = if block.once == "Battle" then "Once a battle" else "Once a wave"
+		return `{once}, when {if block.anyHero then "a hero" else "it"} would fall`
+	elseif on == "Fall" then
+		return "Once a battle, when it falls"
+	end
+	return nil
+end
+
+local function capitalize(text: string): string
+	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
+end
+
+-- One block as a sentence.
+function Passives.describeBlock(block: Block): string
+	local lead = describeTrigger(block)
+	local when = block.when
+	local condition = ""
+	if when then
+		-- AnyKill's fallenHad is in the lead already; a chance goes after the lead.
+		local rest = table.clone(when)
+		rest.fallenHad = nil
+		rest.chance = nil
+		condition = describeCondition(rest)
+		if when.chance and lead then
+			lead ..= ` ({percent(when.chance)}% chance)`
+		end
+	end
+	local effects = describeEffects(block.effects)
+	if lead then
+		return `{lead}{condition}: {effects}`
+	end
+	return capitalize(effects .. condition)
+end
+
+-- The whole passive as the menus show it, its ascended blocks if `ascended`.
+function Passives.describe(passive: Passive, ascended: boolean?): string
+	local blocks = if ascended and passive.ascended then passive.ascended else passive.blocks
+	local sentences = {}
+	for _, block in blocks do
+		table.insert(sentences, Passives.describeBlock(block))
+	end
+	return table.concat(sentences, ". ") .. "."
+end
+
+return Passives

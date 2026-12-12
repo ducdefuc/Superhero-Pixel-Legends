@@ -15,14 +15,18 @@
 --     eggs and scrolls.
 --   "Wave" (wave), "Boss", "Energy", "ClearWave", "Unkillable" (on), "Status" (effect, target),
 --     "ClearStatuses": the battle tools (BattleService.admin).
--- Server to client: "Allowed" (bool), "State" ({ on, unkillable }), and after a command "Done" or
--- "Refused" with a line to show.
+--   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
+--     id, dummies = 1 to 5, allies, repeats }, "Fire", "Repeat" (on) and "Exit".
+-- Server to client: "Allowed" (bool), "State" ({ on, unkillable, lab }: lab says whether the TEST
+-- LAB runs), and after a command "Done" or "Refused" with a line to show.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local BattleService = require(script.Parent.Parent.Battle.BattleService)
@@ -83,12 +87,36 @@ local function isTarget(value: unknown): boolean
 	return value == "Heroes" or value == "Enemies" or value == "FrontEnemy" or isWave(value)
 end
 
+-- The TEST LAB's "Start" value, if it's one: a hero or pet that exists, 1 to 5 dummies, and the two
+-- switches.
+local function readLabSpec(value: unknown): BattleService.LabSpec?
+	if typeof(value) ~= "table" then
+		return nil
+	end
+	local spec = value :: { [any]: any }
+	local kind, id, dummies = spec.kind, spec.id, spec.dummies
+	if typeof(id) ~= "string" or typeof(dummies) ~= "number" or dummies ~= dummies then
+		return nil
+	end
+	if not ((kind == "Hero" and HeroDefinitions[id]) or (kind == "Pet" and PetDefinitions[id])) then
+		return nil
+	end
+	if dummies < 1 or dummies > 5 or dummies % 1 ~= 0 then
+		return nil
+	end
+	return { kind = kind, id = id, dummies = dummies, allies = spec.allies == true, repeats = spec.repeats == true }
+end
+
 function AdminService.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local remote = remotes:WaitForChild("Admin") :: RemoteEvent
 
 	local function sendState(player: Player)
-		remote:FireClient(player, "State", { on = on[player] == true, unkillable = unkillable[player] == true })
+		remote:FireClient(player, "State", {
+			on = on[player] == true,
+			unkillable = unkillable[player] == true,
+			lab = BattleService.labRunning(player),
+		})
 	end
 
 	local function answer(player: Player, ok: boolean, message: string)
@@ -160,7 +188,12 @@ function AdminService.start()
 			end
 			local wave = math.min(value :: number, AdminConfig.MAX_WAVE)
 			answer(player, BattleService.admin(player, "Wave", wave))
-		elseif action == "Boss" or action == "Energy" or action == "ClearWave" or action == "ClearStatuses" then
+			-- A TEST LAB that was running has ended.
+			sendState(player)
+		elseif action == "Boss" then
+			answer(player, BattleService.admin(player, "Boss"))
+			sendState(player)
+		elseif action == "Energy" or action == "ClearWave" or action == "ClearStatuses" then
 			answer(player, BattleService.admin(player, action :: string))
 		elseif action == "Unkillable" then
 			unkillable[player] = if value == true then true else nil
@@ -171,6 +204,21 @@ function AdminService.start()
 				return
 			end
 			answer(player, BattleService.admin(player, "Status", value, target))
+		elseif action == "Lab" then
+			if value == "Start" then
+				local spec = readLabSpec(target)
+				if spec == nil then
+					return
+				end
+				answer(player, BattleService.lab(player, "Start", spec))
+			elseif value == "Fire" or value == "Exit" then
+				answer(player, BattleService.lab(player, value :: string))
+			elseif value == "Repeat" then
+				answer(player, BattleService.lab(player, "Repeat", target == true))
+			else
+				return
+			end
+			sendState(player)
 		end
 	end)
 

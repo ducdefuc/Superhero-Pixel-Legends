@@ -3,17 +3,18 @@
 -- Organized into three top tabs (Gear skipped for now):
 -- - TEAM: Four full-body Equipped Team slots (FRONT 1 / BACK 1 / FRONT 2 / BACK 2),
 --   AUTO BEST button, Team Power, live search / class / sort filters, and the owned heroes grid.
--- - UPGRADE: opens the UPGRADE screen (UpgradeHub), a card for each upgrade system: ASCENSIONS
---   (coming soon), EMBLEMS, which opens the EMBLEMS screen (EmblemsPage), and GEAR, which opens the
---   GEAR screen (GearPage: power up, reforge and craft, in a forge look). Each has a back arrow to the
---   screen before. The hero details' EMBLEM slot opens EMBLEMS on its hero.
+-- - UPGRADE: opens the UPGRADE pop-up (UpgradeHub) over the Heroes window, which stays open behind
+--   it (owner, 2026-12-11), a card for each upgrade system: ASCENSIONS (coming soon), EMBLEMS, which
+--   opens the EMBLEMS screen (EmblemsPage), and GEAR, which opens the GEAR screen (GearPage: power
+--   up, reforge and craft, in a forge look). Those two have a back arrow to the Heroes window with
+--   the UPGRADE pop-up. The hero details' EMBLEM slot opens EMBLEMS on its hero.
 -- - INDEX: Separate full Hero Encyclopedia with collection progress bar, class & rarity filters,
 --   and owned/locked silhouette cards, across the full width. Tapping a card opens that hero's
 --   details (HeroDetailView) (owner, 2026-12-11).
 -- TEAM has the right-side Comic Hero Dossier inspector with stats, ultimate,
 -- EQUIP/REMOVE/SWAP, and scroll-powered LEVEL UP.
 -- The team (owner, 2026-12-10 and 2026-12-11): each hero has its own place in the battle line
--- (TeamSlots: FRONT RIGHT, FRONT LEFT, BACK RIGHT, BACK LEFT, front being the enemies' side), and
+-- (TeamSlots: FRONT LEFT, FRONT RIGHT, BACK LEFT, BACK RIGHT, front being the enemies' side), and
 -- keeps it: taking a hero off leaves its place open. Drag a hero from the grid onto a place to put
 -- it there (the hero there goes back to the roster), drag between places to swap them, and drag a
 -- place's hero onto the grid to take it off the team. When the team is full, EQUIP becomes SWAP,
@@ -37,6 +38,7 @@ local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BondModal = require(script.Parent.BondModal)
+local CollectionBar = require(script.Parent.CollectionBar)
 local EmblemAutoModal = require(script.Parent.EmblemAutoModal)
 local EmblemsPage = require(script.Parent.EmblemsPage)
 local HeroDetailView = require(script.Parent.HeroDetailView)
@@ -48,6 +50,7 @@ local GearPage = require(script.Parent.Parent.Gear.GearPage)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local OriginRing = require(script.Parent.Parent.UI.OriginRing)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local AbilitySwitch = require(script.Parent.AbilitySwitch)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type HeroSave = PlayerDataTypes.HeroSave
@@ -65,7 +68,8 @@ for _, origin in Origins.RING do
 end
 local ROLE_ORDER: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 
-local GRID_COLUMNS = 6
+-- The TEAM roster: 5 cards a row (owner, 2026-12-11).
+local GRID_COLUMNS = 5
 local GRID_GAP = 0.014
 local TILE_ASPECT = 0.82
 -- The INDEX grid (owner, 2026-12-11) fills the whole width (INDEX has no dossier), 4 wide info
@@ -75,6 +79,13 @@ local INDEX_TILE_ASPECT = 1.5
 -- The INDEX card's info column, as a share of the card's plate.
 local INDEX_INFO_X = 0.44
 local INDEX_INFO_WIDTH = 0.54
+-- The INDEX card's art column: the hero stands on the card's floor (`INDEX_ART_BOTTOM`), at most
+-- `INDEX_ART_HEIGHT` tall. INDEX cards show no badges: only whether the hero is owned (owner,
+-- 2026-12-11).
+local INDEX_ART_X = 0.22
+local INDEX_ART_WIDTH = 0.40
+local INDEX_ART_BOTTOM = 0.965
+local INDEX_ART_HEIGHT = 0.9
 -- A star's width in a star row, as a share of the row (narrower for Secret's and Divine's 7).
 local STAR_WIDTH = 0.15
 local LEVEL_UP_POP_TIME = 1.2
@@ -164,7 +175,7 @@ export type Callbacks = {
 }
 
 type TabName = "Team" | "Upgrade" | "Index"
--- The menu's screens: the Heroes window, the UPGRADE screen between it and the upgrade systems,
+-- The menu's screens: the Heroes window, the Heroes window with the UPGRADE pop-up over it,
 -- EMBLEMS and GEAR. One shows at a time.
 type Screen = "Heroes" | "Upgrade" | "Emblems" | "Gear"
 
@@ -211,7 +222,6 @@ type GridTile = {
 	originIcon: ImageLabel,
 	emblemIcon: ImageLabel,
 	checkBadge: Frame,
-	slotText: TextLabel,
 	lockIcon: ImageLabel,
 	stars: { ImageLabel },
 	levelLabel: TextLabel,
@@ -248,6 +258,8 @@ type Dossier = {
 	detailsButton: SuperheroTheme.ArcadeButton,
 	ultimateName: TextLabel,
 	ultimateText: TextLabel,
+	-- Flips the card between the ultimate and the passive.
+	abilitySwitch: AbilitySwitch.Switch,
 }
 
 export type HeroesMenu = {
@@ -291,8 +303,7 @@ export type HeroesMenu = {
 	teamGrid: ScrollingFrame,
 	teamTiles: { [string]: GridTile },
 	-- INDEX widgets
-	indexCollectedLabel: TextLabel,
-	indexProgressMeter: SuperheroTheme.Meter,
+	collectionBar: CollectionBar.CollectionBar,
 	indexSearch: TextBox,
 	indexClassButton: SuperheroTheme.ArcadeButton,
 	indexRarityButton: SuperheroTheme.ArcadeButton,
@@ -417,7 +428,7 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 	local width = 0.238
 	local gap = 0.016
 	-- Laid out as the battle shows the line (owner, 2026-12-11): the front, nearest the enemies, on
-	-- the right, so place 1 (FRONT RIGHT) is the rightmost card and BACK LEFT the leftmost.
+	-- the right, so place 1 (FRONT LEFT) is the rightmost card and place 4 (BACK RIGHT) the leftmost.
 	local x = (TEAM_SIZE - index) * (width + gap)
 
 	local button = Instance.new("TextButton")
@@ -588,13 +599,21 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 	local art = SuperheroTheme.icon(
 		"Art",
 		"",
-		if showName then UDim2.fromScale(0.22, 0.52) else UDim2.fromScale(0.5, 0.43),
-		if showName then UDim2.fromScale(0.40, 0.92) else UDim2.fromScale(0.90, 0.70),
+		if showName then UDim2.fromScale(INDEX_ART_X, INDEX_ART_BOTTOM) else UDim2.fromScale(0.5, 0.43),
+		if showName then UDim2.fromScale(INDEX_ART_WIDTH, INDEX_ART_HEIGHT) else UDim2.fromScale(0.90, 0.70),
 		plate,
 		false
 	)
-	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.AnchorPoint = if showName then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5)
 	art.ZIndex = 8
+	local sheet = SpriteSheets.heroes[heroId]
+	if showName and sheet then
+		-- The box takes the art's own shape, so the hero's feet sit on the floor instead of the art
+		-- floating in the middle of a taller box.
+		local shape = Instance.new("UIAspectRatioConstraint")
+		shape.AspectRatio = sheet.card.size.X / sheet.card.size.Y
+		shape.Parent = art
+	end
 
 	local roleIcon = SuperheroTheme.icon(
 		"RoleIcon",
@@ -619,22 +638,20 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 	end
 	originIcon.ZIndex = 9
 
-	local emblemIcon = MenuKit.portrait(
-		"EmblemIcon",
-		if showName then UDim2.fromScale(0.05, 0.49) else UDim2.fromScale(0.05, 0.56),
-		UDim2.fromScale(0.32, 0.24),
-		plate,
-		true
-	)
+	-- The emblem badge, under the origin (owner, 2026-12-11). TEAM cards only: INDEX shows no status
+	-- but whether the hero is owned.
+	local emblemIcon =
+		MenuKit.portrait("EmblemIcon", UDim2.fromScale(0.05, 0.42), UDim2.fromScale(0.24, 0.18), plate, true)
 	emblemIcon.Visible = false
 	emblemIcon.ZIndex = 9
 
-	-- Equipped badge (emerald checkmark + slot #): top right, or on the art's top left on INDEX.
+	-- On the team: a small emerald checkmark in the top right corner (owner, 2026-12-11: the place's
+	-- name in it was too big and covered too much). TEAM cards only.
 	local checkBadge = Instance.new("Frame")
 	checkBadge.Name = "EquippedBadge"
-	checkBadge.AnchorPoint = if showName then Vector2.new(0, 0) else Vector2.new(1, 0)
-	checkBadge.Position = if showName then UDim2.fromScale(0.025, 0.04) else UDim2.fromScale(0.96, 0.04)
-	checkBadge.Size = if showName then UDim2.fromScale(0.2, 0.17) else UDim2.fromScale(0.34, 0.19)
+	checkBadge.AnchorPoint = Vector2.new(1, 0)
+	checkBadge.Position = UDim2.fromScale(0.95, 0.04)
+	checkBadge.Size = UDim2.fromScale(0.2, 0.2)
 	checkBadge.BackgroundColor3 = COLORS.Emerald
 	checkBadge.BorderSizePixel = 0
 	checkBadge.Visible = false
@@ -642,33 +659,28 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 	checkBadge.Parent = plate
 	SuperheroTheme.corner(checkBadge, 2)
 	SuperheroTheme.stroke(checkBadge, COLORS.Ink, 1.2)
+	local checkSquare = Instance.new("UIAspectRatioConstraint")
+	checkSquare.AspectRatio = 1
+	checkSquare.Parent = checkBadge
 
 	local checkImg = SuperheroTheme.icon(
 		"Check",
 		UiIcons.Check,
-		UDim2.fromScale(0.06, 0.5),
-		UDim2.fromScale(0.45, 0.8),
+		UDim2.fromScale(0.5, 0.5),
+		UDim2.fromScale(0.78, 0.78),
 		checkBadge,
 		true
 	)
-	checkImg.AnchorPoint = Vector2.new(0, 0.5)
+	checkImg.AnchorPoint = Vector2.new(0.5, 0.5)
 	checkImg.ZIndex = 11
 
-	local slotText = SuperheroTheme.text(
-		"Slot",
-		"1",
-		COLORS.White,
-		UDim2.fromScale(0.48, 0.05),
-		UDim2.fromScale(0.48, 0.9),
-		checkBadge,
-		{ strokeThickness = 1.2, zIndex = 11 }
-	)
-
-	-- Center padlock overlay when unowned in INDEX
+	-- Center padlock overlay when unowned in INDEX (on the hero's body there)
 	local lockIcon = SuperheroTheme.icon(
 		"Lock",
 		UiIcons.Lock,
-		if showName then UDim2.fromScale(0.22, 0.52) else UDim2.fromScale(0.5, 0.44),
+		if showName
+			then UDim2.fromScale(INDEX_ART_X, INDEX_ART_BOTTOM - INDEX_ART_HEIGHT * 0.45)
+			else UDim2.fromScale(0.5, 0.44),
 		if showName then UDim2.fromScale(0.2, 0.3) else UDim2.fromScale(0.36, 0.28),
 		plate,
 		true
@@ -677,7 +689,7 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 	lockIcon.Visible = false
 	lockIcon.ZIndex = 10
 
-	-- On INDEX this is the owned line ("OWNED • LV 12" or "NOT RECRUITED").
+	-- On INDEX this is the owned line ("OWNED" or "NOT RECRUITED").
 	local levelLabel = SuperheroTheme.text(
 		"Level",
 		"",
@@ -751,7 +763,6 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 		originIcon = originIcon,
 		emblemIcon = emblemIcon,
 		checkBadge = checkBadge,
-		slotText = slotText,
 		lockIcon = lockIcon,
 		stars = stars,
 		levelLabel = levelLabel,
@@ -1069,7 +1080,7 @@ local function buildDossier(content: Frame): Dossier
 		"ULTIMATE",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.14, 0.06),
-		UDim2.fromScale(0.83, 0.22),
+		UDim2.fromScale(0.58, 0.22),
 		ultBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
 	)
@@ -1085,6 +1096,15 @@ local function buildDossier(content: Frame): Dossier
 	)
 	ultimateText.TextWrapped = true
 	ultimateText.TextYAlignment = Enum.TextYAlignment.Top
+	local abilitySwitch = AbilitySwitch.new({
+		card = ultBox,
+		nameLabel = ultimateName,
+		descLabel = ultimateText,
+		position = UDim2.fromScale(0.74, 0.05),
+		size = UDim2.fromScale(0.23, 0.23),
+		zIndex = 8,
+		ultimatePrefix = "ULT: ",
+	})
 
 	-- Side-by-side ASCEND (opens Ascended preview) + DETAILS (opens Base Form detail view)
 	local ascendButton = SuperheroTheme.arcadeButton({
@@ -1133,6 +1153,7 @@ local function buildDossier(content: Frame): Dossier
 		detailsButton = detailsButton,
 		ultimateName = ultimateName,
 		ultimateText = ultimateText,
+		abilitySwitch = abilitySwitch,
 	}
 end
 
@@ -1274,7 +1295,6 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	showEmblemBadge(tile.emblemIcon, if isOwned then emblemId else nil)
 	tile.lockIcon.Visible = not isOwned
 	tile.checkBadge.Visible = slotIndex ~= nil
-	tile.slotText.Text = if slotIndex then TeamSlots.SHORT[slotIndex] or tostring(slotIndex) else ""
 
 	SuperheroTheme.styleRarityGlow(tile.glow, def.rarity, isOwned)
 	if isOwned then
@@ -1286,7 +1306,7 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 
 	if tile.roleText then
 		-- An INDEX card: its owned line, and the class name next to its icon.
-		tile.levelLabel.Text = if hero then `OWNED  •  LV {hero.level}` else "NOT RECRUITED"
+		tile.levelLabel.Text = if hero then "OWNED" else "NOT RECRUITED"
 		tile.levelLabel.TextColor3 = if isOwned then COLORS.EmeraldLight else COLORS.Muted
 		tile.roleText.TextColor3 = if isOwned then COLORS.White else COLORS.Muted
 	else
@@ -1506,13 +1526,13 @@ local function refreshIndexGrid(menu: HeroesMenu)
 	menu.indexRarityButton.setText(`RARITY: {string.upper(rarityFilter)}`)
 	menu.indexOriginButton.setText(`ORIGIN: {string.upper(originFilter)}`)
 
-	local ownedCount = 0
+	local ownedRarities: { string } = {}
 	local visible: { string } = {}
 	for _, heroId in menu.order do
-		if view.heroes[heroId] then
-			ownedCount += 1
-		end
 		local def = HeroDefinitions[heroId]
+		if view.heroes[heroId] then
+			table.insert(ownedRarities, def.rarity)
+		end
 		local matchesRole = roleFilter == "ALL" or def.role == roleFilter
 		local matchesRarity = rarityFilter == "ALL" or def.rarity == rarityFilter
 		local matchesOrigin = originFilter == "ALL" or def.origin == originFilter
@@ -1522,14 +1542,14 @@ local function refreshIndexGrid(menu: HeroesMenu)
 		end
 	end
 
-	menu.indexCollectedLabel.Text = `COLLECTED {ownedCount} / {#menu.order}`
-	menu.indexProgressMeter.setValue(ownedCount / math.max(#menu.order, 1), 0.25)
+	CollectionBar.set(menu.collectionBar, ownedRarities)
 
 	for _, heroId in visible do
 		local tile = menu.indexTiles[heroId]
 		if tile then
-			-- No selected look: INDEX has no dossier, a tap opens the hero's details instead.
-			applyTileStyle(tile, view.heroes[heroId], table.find(menu.draft, heroId), false, view.emblems[heroId])
+			-- No selected look: INDEX has no dossier, a tap opens the hero's details instead. And no
+			-- team or emblem badge: INDEX only says whether the hero is owned.
+			applyTileStyle(tile, view.heroes[heroId], nil, false, nil)
 		end
 	end
 	layoutScrollGrid(
@@ -1595,8 +1615,7 @@ local function refreshDossier(menu: HeroesMenu)
 	d.extraStats.Text =
 		`SPD {string.format("%.2f", 1 / stats.attackInterval)}/S  •  CRIT {math.round(stats.critChance * 100)}%`
 
-	d.ultimateName.Text = `ULT: {string.upper(def.ultimate.name)}`
-	d.ultimateText.Text = string.upper(HeroStats.describeUltimate(def.ultimate))
+	AbilitySwitch.show(d.abilitySwitch, def)
 
 	-- REMOVE / EQUIP / SWAP button state
 	local slotIndex = table.find(menu.draft, heroId)
@@ -1934,20 +1953,27 @@ local function showScreen(menu: HeroesMenu, screen: Screen?)
 	if screen ~= "Gear" then
 		GearPage.hide(menu.gearPage)
 	end
-	local modals: { [Screen]: SuperheroTheme.Modal } = {
-		Heroes = menu.modal,
-		Upgrade = menu.upgradeHub.modal,
-		Emblems = menu.emblemsModal,
-		Gear = menu.gearModal,
+	-- The UPGRADE pop-up shows over the Heroes window, which stays open behind it.
+	local shownModals: { [SuperheroTheme.Modal]: boolean } = {
+		[menu.modal] = screen == "Heroes" or screen == "Upgrade",
+		[menu.upgradeHub.modal] = screen == "Upgrade",
+		[menu.emblemsModal] = screen == "Emblems",
+		[menu.gearModal] = screen == "Gear",
 	}
-	for name, modal in modals do
-		local shown = name == screen
+	local opened = false
+	for modal, shown in shownModals do
 		if shown and not modal.shade.Visible then
 			modal.panelScale.Scale = 0.92
 			TweenService:Create(modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-			SoundPlayer.play("ui_modal_open")
+			opened = true
 		end
 		modal.shade.Visible = shown
+	end
+	if opened then
+		SoundPlayer.play("ui_modal_open")
+	elseif menu.screen == "Upgrade" and screen == "Heroes" then
+		-- Just the pop-up closed.
+		SoundPlayer.play("ui_modal_close")
 	end
 	menu.screen = screen
 end
@@ -2202,35 +2228,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	indexLeft.ZIndex = 5
 	indexLeft.Parent = content
 
-	local indexHeader = Instance.new("Frame")
-	indexHeader.Name = "IndexHeader"
-	indexHeader.BackgroundColor3 = COLORS.Inset
-	indexHeader.BackgroundTransparency = 0.25
-	indexHeader.BorderSizePixel = 0
-	indexHeader.Size = UDim2.fromScale(1, 0.105)
-	indexHeader.ZIndex = 5
-	indexHeader.Parent = indexLeft
-	SuperheroTheme.corner(indexHeader, 4)
-	SuperheroTheme.stroke(indexHeader, COLORS.Steel, 1.8)
-
-	local indexCollectedLabel = SuperheroTheme.text(
-		"Collected",
-		"COLLECTED 0 / 0",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.025, 0.16),
-		UDim2.fromScale(0.42, 0.68),
-		indexHeader,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 6 }
-	)
-	local indexProgressMeter = SuperheroTheme.meter({
-		name = "CollectionProgress",
-		position = UDim2.fromScale(0.46, 0.24),
-		size = UDim2.fromScale(0.515, 0.52),
-		parent = indexHeader,
-		fillLight = COLORS.GoldLight,
-		fillMain = COLORS.Amber,
-		zIndex = 6,
-	})
+	local order = MenuKit.heroOrder()
+	local collectionBar = CollectionBar.create(indexLeft, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.105), #order)
 
 	local indexSearch = makeSearchBox(indexLeft, UDim2.fromScale(0, 0.118), UDim2.fromScale(0.25, 0.062))
 	local indexClassButton = SuperheroTheme.arcadeButton({
@@ -2282,7 +2281,6 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		showBack = true,
 	})
 	local menu: HeroesMenu
-	local order = MenuKit.heroOrder()
 	local emblemsPage = EmblemsPage.create(emblemsModal.content, order, {
 		onRoll = callbacks.onEmblemRoll,
 		onOpenAuto = function(heroId: string)
@@ -2379,8 +2377,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		teamCountLabel = teamCountLabel,
 		teamGrid = teamGrid,
 		teamTiles = {},
-		indexCollectedLabel = indexCollectedLabel,
-		indexProgressMeter = indexProgressMeter,
+		collectionBar = collectionBar,
 		indexSearch = indexSearch,
 		indexClassButton = indexClassButton,
 		indexRarityButton = indexRarityButton,
@@ -2436,26 +2433,32 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	for tabName, btn in tabs do
 		btn.root.Activated:Connect(function()
 			if tabName == "Upgrade" then
-				-- UPGRADE is a screen of its own, not a page of the Heroes window.
+				-- UPGRADE is a pop-up over the Heroes window, not a page of it: the page under it stays.
 				showScreen(menu, "Upgrade")
 				return
 			end
-			if menu.activeTab ~= tabName then
+			local switched = menu.activeTab ~= tabName
+			if switched then
 				SoundPlayer.play("ui_tab")
 			end
 			menu.activeTab = tabName
 			refresh(menu)
+			if switched and tabName == "Index" then
+				-- The COLLECTED bar fills up from empty each time INDEX opens.
+				CollectionBar.play(menu.collectionBar)
+			end
 		end)
 	end
 	watchDrags(menu)
 
-	-- The UPGRADE and EMBLEMS screens: back goes to the screen before, X and the shade close the menu.
-	local hubBack = upgradeHub.modal.backButton
-	if hubBack then
-		hubBack.root.Activated:Connect(function()
-			showScreen(menu, "Heroes")
-		end)
-	end
+	-- The UPGRADE pop-up: X, or a tap outside it, closes just the pop-up.
+	upgradeHub.modal.closeButton.root.Activated:Connect(function()
+		showScreen(menu, "Heroes")
+	end)
+	upgradeHub.modal.shade.Activated:Connect(function()
+		showScreen(menu, "Heroes")
+	end)
+	-- The EMBLEMS and GEAR screens: back goes to the screen before, X and the shade close the menu.
 	local emblemsBack = emblemsModal.backButton
 	if emblemsBack then
 		emblemsBack.root.Activated:Connect(function()
@@ -2491,7 +2494,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	upgradeHub.gearCard.Activated:Connect(function()
 		openGear(menu, "PowerUp", nil, nil)
 	end)
-	for _, screenModal in { upgradeHub.modal, emblemsModal, gearModal } do
+	for _, screenModal in { emblemsModal, gearModal } do
 		screenModal.closeButton.root.Activated:Connect(function()
 			close(menu)
 		end)

@@ -1,10 +1,10 @@
 --!strict
--- Heroes > UPGRADE: the screen between the Heroes menu and its upgrade systems, a card for each, as
--- in the owner's recording (2026-12-10): ASCENSIONS (coming soon) and EMBLEMS, with the token count
--- and a red dot while a team hero has no emblem and there's a token to roll it with, and GEAR (power
--- up, reforge, craft and auto sell, owner 2026-12-11), with the ore count and a red dot while a
--- reforge waits for its choice. Its back arrow goes back to the Heroes menu. HeroesMenu switches
--- between the screens.
+-- Heroes > UPGRADE: a pop-up over the Heroes window (which stays open behind it, owner 2026-12-11)
+-- with a card for each upgrade system, as in the owner's recording (2026-12-10): ASCENSIONS (coming
+-- soon) and EMBLEMS, with the token count and a red dot while a team hero has no emblem and there's
+-- a token to roll it with, and GEAR (power up, reforge, craft and auto sell, owner 2026-12-11), with
+-- the ore count and a red dot while a reforge waits for its choice. X, or a tap outside it, closes it
+-- and leaves the Heroes window as it was. HeroesMenu opens and closes it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -18,9 +18,11 @@ type PlayerView = PlayerDataTypes.PlayerView
 
 local COLORS = SuperheroTheme.COLORS
 
--- The window's size, and the size of the Heroes window, whose title plaque, X and back arrow this
--- one's match (theirs are sized by the window).
+-- The window's size, and the size of the Heroes window, whose title plaque and X this one's match
+-- (theirs are sized by the window).
 local SIZE = Vector2.new(0.78, 0.5)
+-- Over the Heroes window, under its pop-ups (the hero details sit at 20).
+local POPUP_Z = 15
 -- Each card's width, and the gap around them.
 local CARD_WIDTH = 0.29
 local CARD_GAP = (1 - 3 * CARD_WIDTH) / 4
@@ -110,14 +112,11 @@ function UpgradeHub.create(parent: Frame): UpgradeHub
 		title = "UPGRADE",
 		parent = parent,
 		size = UDim2.fromScale(SIZE.X, SIZE.Y),
-		showBack = true,
 	})
+	modal.shade.ZIndex = POPUP_Z
 	local content = modal.content
 	local grow = HEROES_SIZE / SIZE
 	local chrome: { GuiObject } = { modal.titleLabel.Parent :: GuiObject, modal.closeButton.root }
-	if modal.backButton then
-		table.insert(chrome, modal.backButton.root)
-	end
 	for _, piece in chrome do
 		piece.Size = UDim2.fromScale(piece.Size.X.Scale * grow.X, piece.Size.Y.Scale * grow.Y)
 	end

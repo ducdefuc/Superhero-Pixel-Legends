@@ -160,6 +160,8 @@ export type BattleEvent =
 		matchup: Origins.Matchup?,
 		pet: boolean?,
 		status: StatusEffects.Effect?,
+		-- A hero's passive dealt it (an extra hit), not an attack: no attack to show.
+		passive: boolean?,
 	}
 	| { kind: "Death", id: number }
 	| { kind: "Energy", id: number, energy: number }
@@ -173,6 +175,12 @@ export type BattleEvent =
 	| { kind: "Status", id: number, effect: StatusEffects.Effect, active: boolean }
 	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean? }
 	| { kind: "Stun", id: number, active: boolean }
+	-- A boss resisted a hold (Freeze, Stun, Time stop), or a hero's passive shrugged off an effect:
+	-- the screen shows RESIST.
+	| { kind: "Resist", id: number }
+	-- A hero's passive fired: the screen says its name over the hero (or `text`, such as the
+	-- Infinity Stone that glows this wave).
+	| { kind: "Passive", id: number, text: string? }
 	| { kind: "Heal", id: number, hp: number, revived: boolean, x: number }
 	| { kind: "PetSkill", pet: string }
 	| { kind: "PetStep", pet: string, step: number, targets: { number } }

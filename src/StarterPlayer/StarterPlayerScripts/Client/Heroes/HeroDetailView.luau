@@ -32,6 +32,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local AbilitySwitch = require(script.Parent.AbilitySwitch)
 local GearPicker = require(script.Parent.GearPicker)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local StatsPanel = require(script.Parent.StatsPanel)
@@ -181,6 +182,8 @@ export type HeroDetailView = {
 	specGrade: TextLabel,
 	ultName: TextLabel,
 	ultDesc: TextLabel,
+	-- Flips the card between the ultimate and the passive.
+	abilitySwitch: AbilitySwitch.Switch,
 	bondButton: TextButton,
 	bondStroke: UIStroke,
 	bondLabel: TextLabel,
@@ -465,9 +468,8 @@ local function refresh(detail: HeroDetailView)
 	detail.specRange.Text = rangeText
 	detail.specGrade.Text = `+{grade} / +5`
 
-	-- Ultimate ability box (no extra Skills section — just Ult!)
-	detail.ultName.Text = string.upper(def.ultimate.name)
-	detail.ultDesc.Text = string.upper(HeroStats.describeUltimate(def.ultimate))
+	-- The ultimate (or, with its switch, the passive: the ascended one in the ascended preview).
+	AbilitySwitch.show(detail.abilitySwitch, def, ascendedPreview)
 
 	-- Bond progress widget beside the ULTIMATE pill
 	detail.bondButton.Visible = isOwned
@@ -1171,7 +1173,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		"",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.18, 0.09),
-		UDim2.fromScale(0.78, 0.28),
+		UDim2.fromScale(0.52, 0.28),
 		ultCard,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 7 }
 	)
@@ -1187,6 +1189,14 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	)
 	ultDesc.TextWrapped = true
 	ultDesc.TextYAlignment = Enum.TextYAlignment.Top
+	local abilitySwitch = AbilitySwitch.new({
+		card = ultCard,
+		nameLabel = ultName,
+		descLabel = ultDesc,
+		position = UDim2.fromScale(0.72, 0.08),
+		size = UDim2.fromScale(0.25, 0.27),
+		zIndex = 8,
+	})
 
 	-- Bottom-left REMOVE / EQUIP button
 	local teamButton = SuperheroTheme.arcadeButton({
@@ -1599,6 +1609,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		specGrade = specGrade,
 		ultName = ultName,
 		ultDesc = ultDesc,
+		abilitySwitch = abilitySwitch,
 		bondButton = bondButton,
 		bondStroke = bondStroke,
 		bondLabel = bondLabel,

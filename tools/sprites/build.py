@@ -59,6 +59,11 @@ EFFECT_COLORS = 32
 BACKGROUND_COLORS = 96
 # Pixels with less alpha than this become fully transparent, the rest fully solid.
 SOLID_ALPHA = 128
+# Whether the fighters', pets' and effects' battle images go through the pixel filter (hard edges,
+# each image's own palette, Scale2x when growing). Set from "filter" in pixelGrid (on if left out);
+# the owner turned it off on 2026-12-12 ("no filter at all"), so images are only resized, smoothly.
+# Backgrounds and menu pictures don't change with it.
+PIXEL_FILTER = True
 # Color distance weights (red, green, blue): the eye is most sensitive to green.
 COLOR_WEIGHTS = np.array([3, 4, 2])
 # Poses after the idle frames on a fighter's sheet, in this order. attack and death are required.
@@ -133,12 +138,26 @@ def trim(art: np.ndarray) -> np.ndarray:
     return art[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
 
 
+def resize_smooth(piece: np.ndarray, factor: float, height_scale: float = 1.0) -> np.ndarray:
+    """The piece at `factor` times its size (and `height_scale` times taller), smoothly resized: soft
+    edges and every color kept, no pixel filter."""
+    height, width = piece.shape[:2]
+    size = (max(1, round(width * factor)), max(1, round(height * height_scale * factor)))
+    if size == (width, height):
+        return trim(piece)
+    # Premultiplied alpha ("RGBa"), so clear pixels don't darken the edges.
+    resized = Image.fromarray(piece, "RGBA").convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+    return trim(np.asarray(resized))
+
+
 def repixelate(piece: np.ndarray, factor: float, palette: np.ndarray, height_scale: float = 1.0) -> np.ndarray:
     """Redraws a piece of pixel art at `factor` times its size. Art that has to grow is doubled with
     Scale2x until it's big enough; then it's shrunk by averaging, and cleaned back to hard edges and
     the palette's colors so it stays crisp instead of blurry. `height_scale` also stretches it that
     many times taller (at the source's resolution, before the redraw, so the grid pixels stay
-    square)."""
+    square). With the pixel filter off ("filter": false in pixelGrid), it's only resized smoothly."""
+    if not PIXEL_FILTER:
+        return resize_smooth(piece, factor, height_scale)
     art = clean(piece, palette)
     if abs(height_scale - 1) > 0.0001:
         height, width = art.shape[:2]
@@ -274,17 +293,32 @@ def effect_scale(hero: dict, key: str, piece: np.ndarray, factor: float, body: i
 
 
 def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, list[np.ndarray], list[np.ndarray]]:
-    """Cuts one hero's or enemy's sheet. Enemies use the same fields as heroes."""
+    """Cuts one hero's or enemy's sheet. Enemies use the same fields as heroes.
+
+    A redrawn hero whose abilities aren't redone yet keeps its effects from its old sheet
+    (`effectsSheet`: that sheet's source, alpha and dilate, and `body`, the part id of its first idle
+    frame there). The attack effect, hit effect and ultimate pieces are cut from it at the old sheet's
+    scale, so they come out the size they were and their part numbers still hold."""
     rgba = load_rgba(str(ROOT / hero["source"]))
     labels, parts = label_parts(rgba, hero["alpha"], hero["dilate"])
     known = {part.id for part in parts}
-    to_check = [("idle", value) for value in hero["idle"]]
-    to_check += [(key, hero[key]) for key in ("attack", "ultimate", "hit", "death", "effect", "hitEffect", "icon", "card") if key in hero]
-    to_check += [(f"ultimateEffects.{name}", value) for name, value in hero.get("ultimateEffects", {}).items()]
-    for key, value in to_check:
-        missing = [i for i in ids_of(value) if i not in known]
+    effects_sheet = hero.get("effectsSheet")
+    if effects_sheet:
+        fx_rgba = load_rgba(str(ROOT / effects_sheet["source"]))
+        fx_labels, fx_parts = label_parts(fx_rgba, effects_sheet["alpha"], effects_sheet["dilate"])
+        fx_known = {part.id for part in fx_parts}
+    else:
+        fx_rgba, fx_labels, fx_known = rgba, labels, known
+    to_check = [("idle", value, known) for value in hero["idle"]]
+    to_check += [(key, hero[key], known) for key in ("attack", "ultimate", "hit", "death", "icon", "card") if key in hero]
+    to_check += [(key, hero[key], fx_known) for key in ("effect", "hitEffect") if key in hero]
+    to_check += [(f"ultimateEffects.{name}", value, fx_known) for name, value in hero.get("ultimateEffects", {}).items()]
+    if effects_sheet:
+        to_check.append(("effectsSheet.body", effects_sheet["body"], fx_known))
+    for key, value, ids in to_check:
+        missing = [i for i in ids_of(value) if i not in ids]
         if missing:
-            raise ValueError(f"{hero_id}: {key} uses part ids {missing}, which aren't on the sheet")
+            raise ValueError(f"{hero_id}: {key} uses part ids {missing}, which aren't on its sheet")
     for key in ("ultimateEffectHeights", "ultimateEffectWidths"):
         unknown = sorted(set(hero.get(key, {})) - set(hero.get("ultimateEffects", {})))
         if unknown:
@@ -299,18 +333,23 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
         # Art drawn facing right, for a fighter that faces left. The effects aren't mirrored: the
         # game turns them toward the target, and it expects effects to point right.
         pieces = [np.ascontiguousarray(piece[:, ::-1]) for piece in pieces]
-    effect = cut(rgba, labels, ids_of(hero["effect"]))
+    effect = cut(fx_rgba, fx_labels, ids_of(hero["effect"]))
 
     # Scale that makes the first idle frame heroHeight pixels tall (times the hero's displayScale).
     display_scale = hero.get("displayScale", 1.0)
     factor = grid["heroHeight"] * display_scale / pieces[0].shape[0]
+    # The effects' scale: the same, or the old sheet's when they come from it.
+    fx_factor = factor
+    if effects_sheet:
+        old_body = cut(fx_rgba, fx_labels, ids_of(effects_sheet["body"]))
+        fx_factor = grid["heroHeight"] * display_scale / old_body.shape[0]
     palette = palette_of(solid_pixels(pieces), HERO_COLORS)
     frames = [repixelate(piece, factor, palette) for piece in pieces]
     body = int(frames[0].shape[0])
     effect_palette = palette_of(solid_pixels([effect]), EFFECT_COLORS)
     height_scale = hero.get("effectHeightScale", 1.0)
-    scale = effect_scale(hero, "effect", effect, factor, body, height_scale)
-    effect = repixelate(effect, factor * scale, effect_palette, height_scale)
+    scale = effect_scale(hero, "effect", effect, fx_factor, body, height_scale)
+    effect = repixelate(effect, fx_factor * scale, effect_palette, height_scale)
 
     # Menu pictures keep their full resolution. Without a card picture on the sheet, the first idle
     # frame (as drawn, not mirrored) is the card, and its top is the icon.
@@ -336,25 +375,25 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     }
     if "hitEffect" in hero:
         # A ranged hero's burst on the target when the shot lands.
-        hit = cut(rgba, labels, ids_of(hero["hitEffect"]))
+        hit = cut(fx_rgba, fx_labels, ids_of(hero["hitEffect"]))
         hit_palette = palette_of(solid_pixels([hit]), EFFECT_COLORS)
-        hit = repixelate(hit, factor * effect_scale(hero, "hitEffect", hit, factor, body, 1.0), hit_palette)
+        hit = repixelate(hit, fx_factor * effect_scale(hero, "hitEffect", hit, fx_factor, body, 1.0), hit_palette)
         entry["hitEffect"] = save(hit, out, f"{hero_id}HitEffect.png")
     heights = hero.get("ultimateEffectHeights", {})
     widths = hero.get("ultimateEffectWidths", {})
     for name, value in hero.get("ultimateEffects", {}).items():
-        piece = cut(rgba, labels, ids_of(value))
+        piece = cut(fx_rgba, fx_labels, ids_of(value))
         piece_palette = palette_of(solid_pixels([piece]), EFFECT_COLORS)
         # A piece listed in ultimateEffectHeights (or ultimateEffectWidths) is drawn that many times
         # the hero's height tall (or wide) in the battle, however big the sheet draws it; the rest
         # are scaled by ultimateEffectScale against the hero.
         if name in heights:
-            scale = heights[name] * body / (piece.shape[0] * factor)
+            scale = heights[name] * body / (piece.shape[0] * fx_factor)
         elif name in widths:
-            scale = widths[name] * body / (piece.shape[1] * factor)
+            scale = widths[name] * body / (piece.shape[1] * fx_factor)
         else:
             scale = hero.get("ultimateEffectScale", 1.0)
-        image = repixelate(piece, factor * scale, piece_palette)
+        image = repixelate(piece, fx_factor * scale, piece_palette)
         entry["ultimateEffects"][name] = save(image, out, f"{hero_id}Ult{name[0].upper()}{name[1:]}.png")
     print(
         f"{hero_id}: {len(frames)} frames, scaled x{factor:.2f}, body {entry['bodyWidth']}x{entry['bodyHeight']}, "
@@ -386,19 +425,39 @@ def cut_pet(pet_id: str, pet: dict, grid: dict, size: dict, out: Path) -> tuple[
     rgba = load_rgba(str(ROOT / pet["source"]))
     labels, parts = label_parts(rgba, pet["alpha"], pet["dilate"])
     known = {part.id for part in parts}
+    # A pet whose body was redrawn can keep its skill's pieces from its earlier sheet
+    # (`effectsSheet`: that sheet's source, alpha and dilate), so the pieces and their part numbers
+    # stay as they were (owner, 2026-12-11).
+    effects_sheet = pet.get("effectsSheet")
+    if effects_sheet:
+        effect_rgba = load_rgba(str(ROOT / effects_sheet["source"]))
+        effect_labels, effect_parts = label_parts(effect_rgba, effects_sheet["alpha"], effects_sheet["dilate"])
+        effect_known = {part.id for part in effect_parts}
+    else:
+        effect_rgba, effect_labels, effect_known = rgba, labels, known
     extra = pet.get("poses", {})
     to_check = [("idle", value) for value in pet["idle"]] + [("action", pet["action"])]
     to_check += [(f"poses.{name}", value) for name, value in extra.items()]
-    to_check += [(f"skillEffects.{name}", value) for name, value in pet.get("skillEffects", {}).items()]
     to_check += [("picture", pet["picture"])] if "picture" in pet else []
     for key, value in to_check:
         missing = [i for i in ids_of(value) if i not in known]
         if missing:
             raise ValueError(f"{pet_id}: {key} uses part ids {missing}, which aren't on the sheet")
+    for name, value in pet.get("skillEffects", {}).items():
+        missing = [i for i in ids_of(value) if i not in effect_known]
+        if missing:
+            raise ValueError(f"{pet_id}: skillEffects.{name} uses part ids {missing}, which aren't on its sheet")
     for key in ("skillEffectHeights", "skillEffectWidths"):
         unknown = sorted(set(pet.get(key, {})) - set(pet.get("skillEffects", {})))
         if unknown:
             raise ValueError(f"{pet_id}: {key} sizes {unknown}, which aren't in skillEffects")
+    if effects_sheet:
+        # A piece without its own size would follow the new body's scale, not the sheet it's cut from.
+        unsized = sorted(
+            set(pet.get("skillEffects", {})) - set(pet.get("skillEffectHeights", {})) - set(pet.get("skillEffectWidths", {}))
+        )
+        if unsized:
+            raise ValueError(f"{pet_id}: skillEffects {unsized} come from effectsSheet and need a height or width")
 
     # Frames: the idle poses, the action pose, then the extra poses in the order heroes.json has them.
     pieces = [cut(rgba, labels, ids_of(value)) for value in pet["idle"]]
@@ -433,7 +492,7 @@ def cut_pet(pet_id: str, pet: dict, grid: dict, size: dict, out: Path) -> tuple[
     heights = pet.get("skillEffectHeights", {})
     widths = pet.get("skillEffectWidths", {})
     for name, value in pet.get("skillEffects", {}).items():
-        piece = cut(rgba, labels, ids_of(value))
+        piece = cut(effect_rgba, effect_labels, ids_of(value))
         piece_palette = palette_of(solid_pixels([piece]), EFFECT_COLORS)
         if name in heights:
             scale = heights[name] * hero / (piece.shape[0] * factor)
@@ -592,9 +651,18 @@ def cut_background(source: str, grid: dict) -> np.ndarray:
 
 
 def cut_all(config: dict, out: Path) -> None:
+    global PIXEL_FILTER
     grid = config["pixelGrid"]
+    PIXEL_FILTER = grid.get("filter", True)
     out.mkdir(parents=True, exist_ok=True)
-    manifest: dict = {"canvasPixels": grid["canvasHeight"], "heroes": {}, "enemies": {}, "pets": {}, "backgrounds": {}}
+    manifest: dict = {
+        "canvasPixels": grid["canvasHeight"],
+        "pixelFilter": PIXEL_FILTER,
+        "heroes": {},
+        "enemies": {},
+        "pets": {},
+        "backgrounds": {},
+    }
     # A fighter or background whose source file is gone keeps its last cut (and its upload).
     previous = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
     previews: list[tuple[str, list[np.ndarray], dict]] = []
@@ -905,6 +973,9 @@ def write_luau() -> None:
         "\t-- tall: show an image `size.Y / canvasPixels` of the screen tall and its pixels match the",
         "\t-- others'.",
         "\tcanvasPixels: number,",
+        "\t-- Whether the battle images went through the pixel filter (pixelGrid's \"filter\"). Filtered",
+        "\t-- images are drawn blocky on a big enough screen; unfiltered ones always smoothly.",
+        "\tpixelFilter: boolean,",
         "\theroes: { [string]: FighterSprite },",
         "\t-- Enemies with art, by enemy id; they face left.",
         "\tenemies: { [string]: FighterSprite },",
@@ -920,6 +991,7 @@ def write_luau() -> None:
         "",
         "local SpriteSheets: SpriteSheets = {",
         f"\tcanvasPixels = {manifest['canvasPixels']},",
+        f"\tpixelFilter = {'true' if manifest.get('pixelFilter', True) else 'false'},",
     ]
 
     def image_line(key: str, image: dict, indent: str) -> str:

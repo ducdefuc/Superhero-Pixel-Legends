@@ -62,7 +62,7 @@ local PetConfig = {
 		Secret = 250,
 		Divine = 500,
 	} :: { [string]: number },
-	-- (A boss shakes off a pet's stun twice as fast, as every stun: StatusEffects.BOSS_SHAKE_OFF.)
+	-- (A boss resists a pet's stun, as every hold: its special comes later instead. StatusEffects.)
 }
 
 return PetConfig
