@@ -22,6 +22,12 @@ local PetConfig = {
 	-- quality 1). Strength grows evenly in between (PetStats.strength).
 	WORST_STRENGTH = 0.5,
 
+	-- Starring up by fusing duplicates: up to MAX_STARS (0 to 5). Each star adds +10% to both the
+	-- pet's team passive and its auto skill (up to +50% at 5 stars). Fusing a duplicate also
+	-- inherits the higher quality/grade of the two pets.
+	MAX_STARS = 5,
+	STAR_BONUS = 0.1,
+
 	-- The chance of each rarity when an egg hatches; then each pet of that rarity is equally likely.
 	-- Eggs are few, so these are kinder than the hero summon's. There's no pity.
 	EGG_ODDS = {

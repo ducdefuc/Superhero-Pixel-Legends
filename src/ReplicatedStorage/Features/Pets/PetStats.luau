@@ -23,10 +23,17 @@ type PetStatus = PetDefinitions.PetStatus
 
 local PetStats = {}
 
--- How strong a pet of this quality is, as a share of its numbers in PetDefinitions.
-function PetStats.strength(quality: number): number
+-- Multiplier from a pet's star level (0 to MAX_STARS): +10% per star, up to 1.5x at 5 stars.
+function PetStats.starMultiplier(stars: number?): number
+	local clamped = math.clamp(math.floor(stars or 0), 0, PetConfig.MAX_STARS)
+	return 1 + clamped * PetConfig.STAR_BONUS
+end
+
+-- How strong a pet of this quality and star level is, as a share of its numbers in PetDefinitions.
+function PetStats.strength(quality: number, stars: number?): number
 	local worst = PetConfig.WORST_STRENGTH
-	return worst + (1 - worst) * math.clamp(quality, 0, 1)
+	local base = worst + (1 - worst) * math.clamp(quality, 0, 1)
+	return base * PetStats.starMultiplier(stars)
 end
 
 -- The grade a quality falls in.
@@ -43,27 +50,29 @@ local function scale(value: number?, strength: number): number?
 	return if value then value * strength else nil
 end
 
--- The pet's passive at this quality.
-function PetStats.passive(petId: string, quality: number): Passive
+-- The pet's passive at this quality and star level.
+function PetStats.passive(petId: string, quality: number, stars: number?): Passive
 	local passive = PetDefinitions[petId].passive
-	local strength = PetStats.strength(quality)
+	local strength = PetStats.strength(quality, stars)
+	local dmgRed = scale(passive.damageReduction, strength)
+	local dodge = scale(passive.dodge, strength)
 	return {
 		attack = scale(passive.attack, strength),
 		attackSpeed = scale(passive.attackSpeed, strength),
 		critChance = scale(passive.critChance, strength),
 		maxHp = scale(passive.maxHp, strength),
-		damageReduction = scale(passive.damageReduction, strength),
+		damageReduction = if dmgRed then math.min(dmgRed, 0.9) else nil,
 		energyGain = scale(passive.energyGain, strength),
 		critDamage = scale(passive.critDamage, strength),
 		special = scale(passive.special, strength),
 		lifesteal = scale(passive.lifesteal, strength),
-		dodge = scale(passive.dodge, strength),
+		dodge = if dodge then math.min(dodge, 0.9) else nil,
 	}
 end
 
 -- The equipped pet's passive (`equippedPet` is its number in the save; 0 for none), or nil.
 function PetStats.equippedPassive(
-	pets: { { id: number, petId: string, quality: number } },
+	pets: { { id: number, petId: string, quality: number, stars: number? } },
 	equippedPet: number
 ): Passive?
 	if equippedPet == 0 then
@@ -71,7 +80,7 @@ function PetStats.equippedPassive(
 	end
 	for _, pet in pets do
 		if pet.id == equippedPet and PetDefinitions[pet.petId] then
-			return PetStats.passive(pet.petId, pet.quality)
+			return PetStats.passive(pet.petId, pet.quality, pet.stars)
 		end
 	end
 	return nil
@@ -104,7 +113,7 @@ local function scaleStep(step: SkillStep, strength: number): SkillStep
 		shieldPool = scale(step.shieldPool, strength),
 		shieldCap = step.shieldCap,
 		-- The damage it cuts scales: 0.74x (26% less) at half strength is 0.87x (13% less).
-		damageTaken = if step.damageTaken then 1 - (1 - step.damageTaken) * strength else nil,
+		damageTaken = if step.damageTaken then math.max(0.1, 1 - (1 - step.damageTaken) * strength) else nil,
 		dodge = scale(step.dodge, strength),
 		-- The speed-up scales the same way: 1.39x at half strength is 1.195x.
 		haste = if step.haste then 1 + (step.haste - 1) * strength else nil,
@@ -113,10 +122,10 @@ local function scaleStep(step: SkillStep, strength: number): SkillStep
 	}
 end
 
--- The pet's skill at this quality.
-function PetStats.skill(petId: string, quality: number): Skill
+-- The pet's skill at this quality and star level.
+function PetStats.skill(petId: string, quality: number, stars: number?): Skill
 	local skill = PetDefinitions[petId].skill
-	local strength = PetStats.strength(quality)
+	local strength = PetStats.strength(quality, stars)
 	local steps = {}
 	for _, step in skill.steps do
 		table.insert(steps, scaleStep(step, strength))
@@ -191,15 +200,15 @@ local function fillText(skill: Skill): string
 	)
 end
 
--- What the pet's skill does at this quality, for the menus.
-function PetStats.describeSkill(petId: string, quality: number): string
-	return fillText(PetStats.skill(petId, quality))
+-- What the pet's skill does at this quality and star level, for the menus.
+function PetStats.describeSkill(petId: string, quality: number, stars: number?): string
+	return fillText(PetStats.skill(petId, quality, stars))
 end
 
--- What the pet's passive gives the team at this quality, for the menus ("+3% attack, +1% crit
+-- What the pet's passive gives the team at this quality and star level, for the menus ("+3% attack, +1% crit
 -- chance").
-function PetStats.describePassive(petId: string, quality: number): string
-	local passive = PetStats.passive(petId, quality)
+function PetStats.describePassive(petId: string, quality: number, stars: number?): string
+	local passive = PetStats.passive(petId, quality, stars)
 	local parts = {}
 	local function add(value: number?, before: string, after: string)
 		if value then

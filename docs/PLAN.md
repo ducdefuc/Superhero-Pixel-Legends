@@ -152,6 +152,14 @@ only changes which enemies come, when the fight ends and what it rewards.
   - Surviving heroes get part of their HP back between bosses.
 - Gems pile up as you go, and you can give up to keep what you have. The best run is saved, the
   first full clear gives a big reward, and there's a bonus reward once per hour.
+- **Built (2026-12-13) as Celestial Rush:** `src/ReplicatedStorage/Features/BossRush` (the ten
+  Celestials, the rules' numbers, the drops), the run in `BattleSim`/`BattleService`, the pay in
+  `Server/BossRush/BossRushProgress`, the menu in `Client/BossRush/BossRushMenu` (PLAY > BOSS RUSH).
+  Owner's second pass (2026-12-13): recommended power 350,000 to 450,000; four pieces per boss
+  (three Secret, one Divine) that a win only rarely drops; each win adds gems, ore and emblem
+  tokens to the run's pile (QUIT & BANK keeps it, a defeat half); a full clear always gives a
+  CELESTIAL SEED, and seeds craft a boss's Divine (`docs/GEAR_PLAN.md`, "Boss Rush"). The run is
+  fought on the owner's Celestial arena (`src/assets/Boss_Rush/boss_rush_map.png`).
 
 ### World boss (right after the first release)
 

@@ -12,6 +12,7 @@ local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local Hatching = require(script.Parent.Hatching)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
 local PetService = {}
 
@@ -44,7 +45,7 @@ function PetService.start()
 	local remote = remotes:WaitForChild("Pets") :: RemoteEvent
 	local rng = Random.new()
 
-	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
 		local data = PlayerDataService.get(player)
 		if data == nil then
 			return
@@ -52,6 +53,7 @@ function PetService.start()
 		if action == "Hatch" and (value == 1 or value == PetConfig.HATCH_MANY) then
 			local results = Hatching.hatch(data, value :: number, rng)
 			if results then
+				RewardsProgress.track(data, "hatches", #results)
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Hatched", results)
 				if results[1].equipped then
@@ -64,6 +66,16 @@ function PetService.start()
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Equipped", value)
 				BattleService.refresh(player)
+				return
+			end
+		elseif action == "Fuse" and isId(value) and isId(extra) then
+			local fused = Hatching.fuse(data, value :: number, extra :: number)
+			if fused then
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "Fused", fused.id, fused.stars, fused.quality)
+				if fused.id == data.equippedPet then
+					BattleService.refresh(player)
+				end
 				return
 			end
 		elseif action == "Sell" then

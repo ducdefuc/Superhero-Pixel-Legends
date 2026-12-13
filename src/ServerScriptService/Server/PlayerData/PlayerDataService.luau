@@ -18,13 +18,19 @@ local ProfileStore = require(ServerScriptService.Vendor.ProfileStore)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local Armory = require(script.Parent.Parent.Gear.Armory)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
+local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local Progress = require(script.Parent.Progress)
 local StoryProgress = require(script.Parent.Parent.Story.StoryProgress)
+local BossRushProgress = require(script.Parent.Parent.BossRush.BossRushProgress)
+local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
+local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
+local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 
 type SaveData = PlayerDataTypes.SaveData
 type WaveRewards = PlayerDataTypes.WaveRewards
 type StoryResult = PlayerDataTypes.StoryResult
 type StoryDrop = PlayerDataTypes.StoryDrop
+type BossRushResult = PlayerDataTypes.BossRushResult
 type Profile = ProfileStore.Profile<SaveData>
 
 local store = ProfileStore.New(PlayerDataConfig.STORE_NAME, Progress.template())
@@ -41,6 +47,8 @@ local adminSaves: { [Player]: SaveData } = {}
 local remote: RemoteEvent
 -- Rolls story drops (StoryProgress).
 local storyRandom = Random.new()
+-- Rolls Boss Rush drops (BossRushProgress).
+local rushRandom = Random.new()
 
 local PlayerDataService = {}
 
@@ -187,6 +195,12 @@ function PlayerDataService.waveCleared(player: Player, wave: number)
 		return
 	end
 	local rewards = Progress.clearWave(data, wave)
+	-- MORE > REWARDS' quests and achievements (RewardsProgress.track).
+	RewardsProgress.track(data, "waves", 1)
+	RewardsProgress.track(data, "enemies", Waves.enemyCount(wave))
+	if Waves.isBossWave(wave) then
+		RewardsProgress.track(data, "bossWaves", 1)
+	end
 	push(player, rewards)
 end
 
@@ -206,6 +220,7 @@ function PlayerDataService.storyDrop(
 	if data == nil then
 		return nil, 0, false
 	end
+	RewardsProgress.track(data, "enemies", 1)
 	local gearId = StoryProgress.rollDrop(storyRandom, key, enemyId, difficulty)
 	if gearId == nil then
 		return nil, 0, false
@@ -254,9 +269,62 @@ function PlayerDataService.stageOver(
 		result.gearAutoSoldGems = autoSoldGems
 	end
 	if result and won then
+		RewardsProgress.track(data, "storyWins", 1)
 		push(player)
 	end
 	return result
+end
+
+-- Boss Rush's boss `number` fell (BattleService): it may drop one of its pieces (BossRushProgress.drop).
+-- Returns the drop (nil for none, or if the save isn't loaded), the gems it was sold for (0 if it
+-- went in the bag) and whether AUTO SELL sold it.
+function PlayerDataService.bossRushDrop(player: Player, number: number): (StoryDrop?, number, boolean)
+	local data = dataOf(player)
+	if data == nil then
+		return nil, 0, false
+	end
+	RewardsProgress.track(data, "enemies", 1)
+	RewardsProgress.track(data, "rushBosses", 1)
+	local drop, soldGems, autoSold = BossRushProgress.drop(data, number, rushRandom)
+	if drop then
+		push(player)
+	end
+	return drop, soldGems, autoSold
+end
+
+-- A Boss Rush run ended (BattleService): pays it into the save (BossRushProgress.finish) and returns
+-- what it gave, nil if the save isn't loaded.
+function PlayerDataService.bossRushOver(
+	player: Player,
+	ending: BossRushProgress.Ending,
+	beaten: number,
+	drops: { StoryDrop },
+	sold: number,
+	soldGems: number,
+	seconds: number,
+	falls: number
+): BossRushResult?
+	local data = dataOf(player)
+	if data == nil then
+		return nil
+	end
+	local result = BossRushProgress.finish(data, ending, beaten, drops, sold, soldGems, seconds, falls)
+	push(player)
+	return result
+end
+
+-- BOSS RUSH > CRAFT: spends CELESTIAL SEEDS on boss `number`'s Divine piece (BossRushProgress.craft).
+-- Returns the piece, or nil and why.
+function PlayerDataService.bossRushCraft(player: Player, number: number): (GearTypes.GearSave?, string)
+	local data = dataOf(player)
+	if data == nil then
+		return nil, "YOUR SAVE ISN'T LOADED YET"
+	end
+	local piece, reason = BossRushProgress.craft(data, math.floor(number), rushRandom)
+	if piece then
+		push(player)
+	end
+	return piece, reason
 end
 
 -- Remembers the battle speed and AUTO for next time.
@@ -266,6 +334,13 @@ function PlayerDataService.saveSettings(player: Player, speed: number, auto: boo
 		data.settings.speed = speed
 		data.settings.auto = auto
 	end
+end
+
+-- MORE > SETTINGS: keeps one GAME switch or AUDIO volume (SettingsConfig.set) for next time.
+-- Returns whether it did.
+function PlayerDataService.saveSetting(player: Player, key: unknown, value: unknown): boolean
+	local data = dataOf(player)
+	return data ~= nil and SettingsConfig.set(data.settings, key, value)
 end
 
 function PlayerDataService.start()

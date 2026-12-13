@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local Forge = require(script.Parent.Forge)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
 local ForgeService = {}
 
@@ -59,6 +60,7 @@ function ForgeService.start()
 		if action == "PowerUp" and isId(value) then
 			local level = Forge.powerUp(data, value :: number)
 			if level then
+				RewardsProgress.track(data, "powerUps", 1)
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "PoweredUp", value, level)
 				return
@@ -66,6 +68,7 @@ function ForgeService.start()
 		elseif action == "Reforge" and isId(value) then
 			local quality = Forge.reforge(data, value :: number, random)
 			if quality then
+				RewardsProgress.track(data, "reforges", 1)
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Reforged", value, quality)
 				return
@@ -73,6 +76,7 @@ function ForgeService.start()
 		elseif action == "AutoReforge" and isId(value) then
 			local quality, kept = Forge.autoReforge(data, value :: number, random)
 			if quality then
+				RewardsProgress.track(data, "reforges", 1)
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "AutoReforged", value, quality, kept)
 				return
@@ -87,6 +91,7 @@ function ForgeService.start()
 		elseif action == "Craft" and typeof(value) == "string" and #value <= 64 then
 			local piece = Forge.craft(data, value, random)
 			if piece then
+				RewardsProgress.track(data, "crafts", 1)
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Crafted", piece.id, piece.quality)
 				return

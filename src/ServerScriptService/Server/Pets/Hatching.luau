@@ -96,7 +96,8 @@ function Hatching.hatch(data: SaveData, count: number, rng: Random): { HatchResu
 	local results: { HatchResult } = {}
 	local hatched: { PetSave } = {}
 	for _ = 1, hatching do
-		local pet: PetSave = { id = data.nextPetId, petId = Hatching.rollPet(rng), quality = rng:NextNumber() }
+		local pet: PetSave =
+			{ id = data.nextPetId, petId = Hatching.rollPet(rng), quality = rng:NextNumber(), stars = 0 }
 		data.nextPetId += 1
 		data.eggs -= 1
 		table.insert(data.pets, pet)
@@ -154,6 +155,34 @@ function Hatching.sell(data: SaveData, ids: { number }): number?
 	data.gems += gems
 	log(data, "Sell", selling, gems)
 	return gems
+end
+
+-- Fuses duplicate `fodderId` into `targetId`: raises `targetId`'s stars by 1 (plus any stars on
+-- `fodderId`, capped at PetConfig.MAX_STARS), keeps the higher quality/grade of the two, and
+-- removes `fodderId`. Nil, and nothing changes, if either pet isn't owned, they aren't the same
+-- pet, `fodderId` is equipped, or `targetId` is already at MAX_STARS.
+function Hatching.fuse(data: SaveData, targetId: number, fodderId: number): PetSave?
+	if targetId == fodderId or fodderId == data.equippedPet then
+		return nil
+	end
+	local target = find(data, targetId)
+	local fodder, fodderIndex = find(data, fodderId)
+	if target == nil or fodder == nil or fodderIndex == nil then
+		return nil
+	end
+	if target.petId ~= fodder.petId then
+		return nil
+	end
+	local currentStars = target.stars or 0
+	if currentStars >= PetConfig.MAX_STARS then
+		return nil
+	end
+	local gain = 1 + (fodder.stars or 0)
+	target.stars = math.min(PetConfig.MAX_STARS, currentStars + gain)
+	target.quality = math.max(target.quality, fodder.quality)
+	table.remove(data.pets, fodderIndex)
+	log(data, "Fuse", { target, fodder }, 0)
+	return target
 end
 
 return Hatching

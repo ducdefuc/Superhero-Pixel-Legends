@@ -8,12 +8,14 @@ local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 
 -- One owned pet. Each hatch is a pet of its own, so two copies of a pet can have different grades.
 export type PetSave = {
-	-- The pet's number in this save, never reused: equipping and selling go by it.
+	-- The pet's number in this save, never reused: equipping, fusing and selling go by it.
 	id: number,
 	-- Which pet it is: its id in PetDefinitions.
 	petId: string,
 	-- 0 to 1, rolled when it hatched: its grade and strength (PetStats).
 	quality: number,
+	-- 0 to PetConfig.MAX_STARS (5), earned by fusing duplicate copies of the same pet.
+	stars: number,
 }
 
 -- One pet an egg gave.

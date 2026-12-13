@@ -2,12 +2,13 @@
 -- The PLAY Mission Select menu, opened from the left-rail PLAY tile.
 -- Displays the active battle strip (the Infinite wave, or the story stage) with RETURN TO BATTLE,
 -- the wide Story banner (its next stage and stars; PLAY STORY opens the story menu), and four
--- superhero mode cards (INFINITE live now, plus RAIDS, BOSS RUSH, and CRISIS RUSH previews). Built
+-- superhero mode cards (INFINITE and BOSS RUSH live, plus RAIDS and CRISIS RUSH previews). Built
 -- on SuperheroTheme's Comic-Tech Arcade modal system.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
@@ -27,6 +28,8 @@ export type Callbacks = {
 	onStory: () -> (),
 	-- PLAY INFINITE while a story stage is on: back to the Infinite run.
 	onInfinite: () -> (),
+	-- PLAY BOSS RUSH: the Boss Rush menu opens.
+	onBossRush: () -> (),
 }
 
 export type PlayMenu = {
@@ -34,6 +37,7 @@ export type PlayMenu = {
 	modal: SuperheroTheme.Modal,
 	activeWaveLabel: TextLabel,
 	infiniteMetaLabel: TextLabel,
+	bossRushMetaLabel: TextLabel,
 	storyStageLabel: TextLabel,
 	storyMetaLabel: TextLabel,
 	footerLabel: TextLabel,
@@ -55,6 +59,8 @@ type ModeCardSpec = {
 	accentDeep: Color3,
 	buttonPalette: SuperheroTheme.ButtonPalette,
 	live: boolean,
+	-- What a live card's button does.
+	action: ("Infinite" | "BossRush")?,
 	toastMessage: string?,
 }
 
@@ -77,8 +83,9 @@ end
 
 local function refreshLabels(menu: PlayMenu)
 	local stage = menu.stage
-	menu.activeWaveLabel.Text = if stage
-		then `STORY STAGE {stage}  —  ACTIVE NOW`
+	menu.activeWaveLabel.Text = if stage == "BOSS RUSH"
+		then "BOSS RUSH  —  ACTIVE NOW"
+		elseif stage then `STORY STAGE {stage}  —  ACTIVE NOW`
 		else `WAVE {menu.currentWave}  —  ACTIVE NOW`
 	local bestText = if menu.bestWave > 0 then `BEST WAVE {menu.bestWave}` else "BEST WAVE --"
 	menu.infiniteMetaLabel.Text = if stage then `{bestText}  •  PAUSED` else `{bestText}  •  PLAYING NOW`
@@ -404,6 +411,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			banner = SpriteSheets.backgrounds.Infinite.image,
 			subtitle = "BEST WAVE --  •  PLAYING NOW",
 			buttonText = "PLAY INFINITE",
+			action = "Infinite",
 			accentTop = Color3.fromRGB(58, 86, 178),
 			accentMid = Color3.fromRGB(34, 52, 118),
 			accentDeep = Color3.fromRGB(18, 28, 68),
@@ -437,8 +445,9 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			name = "BossRushCard",
 			title = "BOSS RUSH",
 			banner = UiIcons.Banners.BossRush,
-			subtitle = "10 BOSSES IN A ROW  •  GEM PILE",
-			buttonText = "COMING SOON",
+			subtitle = "BEST RUN 0 / 10",
+			buttonText = "PLAY BOSS RUSH",
+			action = "BossRush",
 			accentTop = Color3.fromRGB(110, 44, 146),
 			accentMid = Color3.fromRGB(66, 26, 94),
 			accentDeep = Color3.fromRGB(34, 14, 54),
@@ -448,8 +457,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				deep = Color3.fromRGB(64, 26, 126),
 				text = COLORS.White,
 			},
-			live = false,
-			toastMessage = "BOSS RUSH (10 VILLAIN MASTERMINDS) — COMING IN A FUTURE UPDATE!",
+			live = true,
 		},
 		{
 			name = "CrisisRushCard",
@@ -472,9 +480,14 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	}
 
 	local infiniteMetaLabel: TextLabel
+	local bossRushMetaLabel: TextLabel
 	for idx, spec in modeSpecs do
 		local meta = buildModeCard(spec, idx, modesRow, function()
-			if spec.live then
+			if spec.action == "BossRush" then
+				modal.shade.Visible = false
+				SoundPlayer.play("ui_click")
+				callbacks.onBossRush()
+			elseif spec.live then
 				if menu.stage then
 					-- Leaves the story stage for the Infinite run.
 					modal.shade.Visible = false
@@ -488,8 +501,10 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				showToast(menu, spec.toastMessage)
 			end
 		end)
-		if spec.live then
+		if spec.action == "Infinite" then
 			infiniteMetaLabel = meta
+		elseif spec.action == "BossRush" then
+			bossRushMetaLabel = meta
 		end
 	end
 
@@ -508,6 +523,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		modal = modal,
 		activeWaveLabel = activeWaveLabel,
 		infiniteMetaLabel = infiniteMetaLabel,
+		bossRushMetaLabel = bossRushMetaLabel,
 		storyStageLabel = storyStageLabel,
 		storyMetaLabel = storyMetaLabel,
 		footerLabel = footerLabel,
@@ -549,7 +565,8 @@ function PlayMenu.setWave(menu: PlayMenu, wave: number)
 	refreshLabels(menu)
 end
 
--- The story stage being fought ("1-3"), or nil when it's the Infinite run.
+-- The story stage being fought ("1-3", or "BOSS RUSH" in a Boss Rush run), or nil when it's the
+-- Infinite run.
 function PlayMenu.setStage(menu: PlayMenu, stage: string?)
 	menu.stage = stage
 	refreshLabels(menu)
@@ -578,6 +595,7 @@ function PlayMenu.setData(menu: PlayMenu, view: PlayerView)
 		end
 	end
 	menu.storyMetaLabel.Text = `{have}/{most} STARS ON NORMAL`
+	menu.bossRushMetaLabel.Text = `BEST RUN {view.bossRush.best} / {#BossRushDefinitions.BOSSES}`
 end
 
 return PlayMenu

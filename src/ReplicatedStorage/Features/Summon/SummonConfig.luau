@@ -55,6 +55,28 @@ local SummonConfig = {
 		},
 	},
 	BANNER_ORDER = { "Standard", "Gold", "Diamond" },
+	-- The recruit menu's three summon tabs (Event, Featured, Standard). Each uses any of the
+	-- Normal / Gold / Diamond tiers in BANNERS above and shares the same 5,000 Mythic pity.
+	POOL_ORDER = { "Event", "Featured", "Standard" },
+	-- Rotating Featured Mythic banner: a new Mythic every 20 minutes (never twice in a row), with
+	-- a 50/50 split between the featured Mythic and another eligible Mythic whenever Mythic hits.
+	FEATURED = {
+		INTERVAL = 20 * 60,
+		RATE_UP_CHANCE = 0.5,
+	},
+	-- Limited 2-week dual-Mythic Event banner: 50/50 between the two featured Mythics whenever
+	-- Mythic hits. While active, these heroes are excluded from Standard, Featured and Free pulls;
+	-- once the 2 weeks end, they automatically join the normal Mythic pool and Featured rotation.
+	-- Change `startTime` to the exact UTC launch timestamp when releasing.
+	EVENT_BANNER = {
+		id = "AsgardianRivals",
+		title = "ASGARDIAN RIVALS",
+		subtitle = "LIMITED 2-WEEK EVENT — 50/50 MYTHIC SPLIT",
+		heroes = { "ThunderHero", "Hellene" },
+		startTime = DateTime.fromUniversalTime(2026, 12, 13, 0, 0, 0).UnixTimestamp,
+		duration = 14 * 24 * 60 * 60,
+		exclusive = true,
+	},
 	-- The pulls a summon can be (1, 10 or 50).
 	COUNTS = { 1, 10, 50 },
 

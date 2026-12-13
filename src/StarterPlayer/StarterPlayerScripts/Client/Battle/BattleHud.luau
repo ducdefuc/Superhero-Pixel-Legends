@@ -75,6 +75,8 @@ export type Callbacks = {
 	onShop: () -> (),
 	onSummon: () -> (),
 	onAdmin: () -> (),
+	-- Boss Rush's QUIT & BANK, between bosses.
+	onBank: (() -> ())?,
 }
 
 type Card = {
@@ -143,6 +145,8 @@ type PetTile = {
 	plate: Frame,
 	portrait: ImageLabel,
 	gradeBadge: TextLabel,
+	starStrip: Frame,
+	starIcons: { ImageLabel },
 	nameLabel: TextLabel,
 	rarityLabel: TextLabel,
 	meter: SuperheroTheme.Meter,
@@ -176,13 +180,15 @@ type SummonCard = {
 }
 
 -- A story stage, as the wave panel shows it in place of the wave: its label ("1-3"), its
--- difficulty's name and color, how many rounds it has, and whether its last round is a boss.
+-- difficulty's name and color, how many rounds it has, and whether its last round is a boss. A
+-- Boss Rush run (`rush`) shows BOSS n/10 and its pile (setRushPile) instead.
 export type StageHud = {
 	label: string,
 	difficulty: string,
 	difficultyColor: Color3,
 	rounds: number,
 	bossLast: boolean,
+	rush: boolean?,
 }
 
 export type Hud = {
@@ -195,6 +201,11 @@ export type Hud = {
 	bossLine: TextLabel,
 	powerLabel: TextLabel,
 	isBossWave: boolean,
+	-- Boss Rush: the run's gem pile so far, and the QUIT & BANK panel shown between bosses.
+	-- Boss Rush: the wave panel's line for the run's pile (setRushPile).
+	rushPile: string,
+	bankPanel: Frame,
+	bankLabel: TextLabel,
 	-- The story stage being fought (nil in Infinite), and the player's best wave in Infinite.
 	stage: StageHud?,
 	bestWave: number,
@@ -433,6 +444,48 @@ local function buildControlStrip(
 	SuperheroTheme.stroke(autoLed, COLORS.Ink, 1.5)
 
 	return strip, pauseButton, speedButton, autoButton, autoLed
+end
+
+-- Boss Rush's QUIT & BANK, shown between bosses: a button, and a line with the next boss's countdown
+-- and the pile.
+local function buildBankPanel(hudLayer: Frame, layout: BattleLayout.HudLayout, onBank: () -> ()): (Frame, TextLabel)
+	local holder = Instance.new("Frame")
+	holder.Name = "BankPanel"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.3)
+	holder.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
+	holder.Visible = false
+	holder.ZIndex = 7
+	holder.Parent = hudLayer
+	local label = SuperheroTheme.text(
+		"Line",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0, 0),
+		UDim2.fromScale(1, 0.34),
+		holder,
+		{ strokeThickness = 2, zIndex = 8 }
+	)
+	local button = SuperheroTheme.arcadeButton({
+		name = "Bank",
+		text = "QUIT & BANK",
+		position = UDim2.fromScale(0.1, 0.4),
+		size = UDim2.fromScale(0.8, 0.6),
+		parent = holder,
+		palette = {
+			top = COLORS.EmeraldLight,
+			mid = COLORS.Emerald,
+			deep = COLORS.EmeraldDeep,
+			text = COLORS.White,
+		},
+		zIndex = 8,
+	})
+	button.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		onBank()
+	end)
+	return holder, label
 end
 
 local function buildPausedBanner(hudLayer: Frame, layout: BattleLayout.HudLayout, onResume: () -> ()): Frame
@@ -1249,6 +1302,35 @@ local function buildPetTile(hudLayer: Frame, layout: BattleLayout.HudLayout): Pe
 	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
 	portrait.ZIndex = 6
 
+	-- Gold star pips along the bottom of the portrait well when the equipped pet has been starred up.
+	local starStrip = Instance.new("Frame")
+	starStrip.Name = "Stars"
+	starStrip.Position = UDim2.fromScale(0.04, 0.74)
+	starStrip.Size = UDim2.fromScale(0.92, 0.24)
+	starStrip.BackgroundColor3 = COLORS.Ink
+	starStrip.BackgroundTransparency = 0.30
+	starStrip.BorderSizePixel = 0
+	starStrip.Visible = false
+	starStrip.ZIndex = 7
+	starStrip.Parent = well
+	SuperheroTheme.corner(starStrip, 2)
+
+	local starLayout = Instance.new("UIListLayout")
+	starLayout.FillDirection = Enum.FillDirection.Horizontal
+	starLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	starLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	starLayout.Padding = UDim.new(0, 1)
+	starLayout.Parent = starStrip
+
+	local starIcons: { ImageLabel } = {}
+	for idx = 1, 5 do
+		local star =
+			SuperheroTheme.icon(`Star{idx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.18, 0.88), starStrip, true)
+		star.Visible = false
+		star.ZIndex = 8
+		table.insert(starIcons, star)
+	end
+
 	local gradeBadge = SuperheroTheme.text(
 		"Grade",
 		"",
@@ -1291,6 +1373,8 @@ local function buildPetTile(hudLayer: Frame, layout: BattleLayout.HudLayout): Pe
 		plate = plate,
 		portrait = portrait,
 		gradeBadge = gradeBadge,
+		starStrip = starStrip,
+		starIcons = starIcons,
 		nameLabel = nameLabel,
 		rarityLabel = rarityLabel,
 		meter = meter,
@@ -1497,6 +1581,12 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local summonCard = buildSummonCard(layer, initial)
 	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
 	local petTile = buildPetTile(layer, initial)
+	local bankPanel, bankLabel = buildBankPanel(layer, initial, function()
+		local onBank = callbacks.onBank
+		if onBank then
+			onBank()
+		end
+	end)
 
 	local hud: Hud = {
 		callbacks = callbacks,
@@ -1507,6 +1597,9 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		bossLine = bossLine,
 		powerLabel = powerLabel,
 		isBossWave = false,
+		rushPile = "",
+		bankPanel = bankPanel,
+		bankLabel = bankLabel,
 		stage = nil,
 		bestWave = 0,
 		pauseButton = pauseButton,
@@ -1582,6 +1675,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
 		summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
 		pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
+		bankPanel.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
 		for _, card in hud.cards do
 			card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
 			local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
@@ -1630,6 +1724,26 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	return hud
 end
 
+-- Boss Rush: the run's pile so far (gems, ore and emblem tokens), on the wave panel in place of
+-- the boss line.
+function BattleHud.setRushPile(hud: Hud, pile: PlayerDataTypes.BossRushPile)
+	hud.rushPile =
+		`PILE {SuperheroTheme.withCommas(pile.gems)} GEMS • {pile.ore} ORE • {pile.emblemTokens} {if pile.emblemTokens
+				== 1
+			then "TOKEN"
+			else "TOKENS"}`
+	local stage = hud.stage
+	if stage and stage.rush then
+		hud.bossLine.Text = hud.rushPile
+	end
+end
+
+-- Boss Rush's QUIT & BANK between bosses: shown with `line` (the next boss's countdown), or hidden.
+function BattleHud.showBank(hud: Hud, visible: boolean, line: string?)
+	hud.bankPanel.Visible = visible
+	hud.bankLabel.Text = line or ""
+end
+
 -- Shows or hides the ADMIN button (the server says whether this player may use admin mode).
 function BattleHud.showAdmin(hud: Hud, visible: boolean)
 	hud.adminButton.root.Visible = visible
@@ -1663,7 +1777,11 @@ end
 function BattleHud.setWave(hud: Hud, wave: number)
 	local isBoss
 	local stage = hud.stage
-	if stage then
+	if stage and stage.rush then
+		hud.waveLabel.Text = `BOSS {wave}/{stage.rounds}`
+		isBoss = true
+		hud.bossLine.Text = hud.rushPile
+	elseif stage then
 		hud.waveLabel.Text = `STAGE {stage.label}`
 		isBoss = stage.bossLast and wave >= stage.rounds
 		hud.bossLine.Text = if isBoss then "BOSS ROUND!" else `ROUND {wave}/{stage.rounds}`
@@ -1674,7 +1792,10 @@ function BattleHud.setWave(hud: Hud, wave: number)
 		hud.bossLine.Text = if isBoss then "BOSS WAVE!" else `BOSS IN {toBoss}`
 	end
 	hud.isBossWave = isBoss
-	hud.bossLine.TextColor3 = if isBoss then COLORS.CrimsonLight else COLORS.AmberLight
+	hud.bossLine.TextColor3 = if stage and stage.rush
+		then COLORS.GoldLight
+		elseif isBoss then COLORS.CrimsonLight
+		else COLORS.AmberLight
 
 	if isBoss then
 		hud.wavePanel.rimGradient.Color = ColorSequence.new({
@@ -2274,6 +2395,11 @@ function BattleHud.setPet(hud: Hud, pet: PetInfo?)
 		tile.portrait.Image = if art then art.portrait.image else ""
 		tile.gradeBadge.Text = grade
 		tile.gradeBadge.TextColor3 = GRADE_COLORS[grade] or COLORS.White
+		local stars = pet.stars or 0
+		tile.starStrip.Visible = stars > 0
+		for idx, star in tile.starIcons do
+			star.Visible = idx <= stars
+		end
 		tile.rarityLabel.Text = string.upper(rarity)
 		tile.rarityLabel.TextColor3 = rarityColor
 		tile.rarityColor = rarityColor

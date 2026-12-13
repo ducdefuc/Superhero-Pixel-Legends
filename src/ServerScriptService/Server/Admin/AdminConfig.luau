@@ -18,6 +18,8 @@ local AdminConfig = {
 	ORE = 1000000,
 	MATERIALS = 100000,
 	SCROLLS = { small = 10000, medium = 10000, large = 10000 },
+	-- Boss Rush's CELESTIAL SEEDS, to test crafting the Divine pieces.
+	SEEDS = 50,
 
 	-- The highest wave the wave jump goes to.
 	MAX_WAVE = 9999,

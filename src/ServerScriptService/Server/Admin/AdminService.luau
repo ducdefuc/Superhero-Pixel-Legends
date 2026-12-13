@@ -48,13 +48,14 @@ function AdminService.isAdmin(player: Player): boolean
 	return RunService:IsStudio() or AdminConfig.USER_IDS[player.UserId] == true
 end
 
--- Fills the save's gems, eggs, emblem tokens, ore, crafting materials and scrolls up to
+-- Fills the save's gems, eggs, emblem tokens, ore, crafting materials, Boss Rush seeds and scrolls up to
 -- AdminConfig's (it never takes any away).
 local function refill(data: SaveData)
 	data.gems = math.max(data.gems, AdminConfig.GEMS)
 	data.eggs = math.max(data.eggs, AdminConfig.EGGS)
 	data.emblemTokens = math.max(data.emblemTokens, AdminConfig.EMBLEM_TOKENS)
 	data.ore = math.max(data.ore, AdminConfig.ORE)
+	data.bossRush.seeds = math.max(data.bossRush.seeds, AdminConfig.SEEDS)
 	for _, material in GearMaterials.LIST do
 		data.materials[material.id] = math.max(data.materials[material.id] or 0, AdminConfig.MATERIALS)
 	end

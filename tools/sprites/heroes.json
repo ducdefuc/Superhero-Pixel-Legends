@@ -6117,6 +6117,266 @@
       },
       "displayScale": 1.45,
       "flip": true
+    },
+    "Teflan": {
+      "source": "src/assets/Boss_Rush/teflan.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 15,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 37,
+        "fan": 9
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Hargender": {
+      "source": "src/assets/Boss_Rush/hargender.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 16,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 45,
+        "fan": 55
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Gameon": {
+      "source": "src/assets/Boss_Rush/gameon.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 11,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 60,
+        "fan": 61
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Ezzon": {
+      "source": "src/assets/Boss_Rush/ezzon.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 19,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 60,
+        "fan": 61
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Nezzran": {
+      "source": "src/assets/Boss_Rush/nezzran.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 47,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 44,
+        "fan": 45
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Onege": {
+      "source": "src/assets/Boss_Rush/onege.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 9,
+      "effect": 19,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 37,
+        "fan": 38
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Zyraan": {
+      "source": "src/assets/Boss_Rush/zyraan.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 20,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 49,
+        "fan": 117
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Tiamout": {
+      "source": "src/assets/Boss_Rush/tiamout.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 38,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 32,
+        "fan": 40
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Scataan": {
+      "source": "src/assets/Boss_Rush/scataan.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 57,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 49,
+        "fan": 167
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Arish": {
+      "source": "src/assets/Boss_Rush/arish.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 17,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slam": 63,
+        "fan": 64
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
     }
   },
   "petSize": {
@@ -7251,6 +7511,164 @@
           "MisterPositivesDarkEnergyBlade",
           "GreenImpsGlider",
           "SymbiotesLivingArmor"
+        ],
+        "extras": [
+          {
+            "source": "src/assets/Story_Mode/Act_1/Chapter_9/chapter9_item_scaly_plate.webp",
+            "item": "ReptilesScalyPlate"
+          }
+        ]
+      }
+    ],
+    "sheets": [
+      {
+        "atlas": "BossRushTeflan",
+        "source": "src/assets/Boss_Rush/teflan_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "GeodesicSurveyBlade",
+          "PlanetaryScannerHelm",
+          "OrbitalCalibrationBracer",
+          "MeridianRiftLance",
+          "ContinentalAtlasCarapace",
+          "WorldlineSeveranceCannon",
+          "AbsoluteCosmosAstrolabe"
+        ]
+      },
+      {
+        "atlas": "BossRushHargender",
+        "source": "src/assets/Boss_Rush/hargender_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "MeridianMeasuringStaff",
+          "SurveyorsCircuitCuirass",
+          "CelestialMeridianCompass",
+          "AstralAxisHalberd",
+          "WorldMetricAegis",
+          "InfiniteCoordinateEngine",
+          "AbsoluteMeasureOfCreation"
+        ]
+      },
+      {
+        "atlas": "BossRushGameon",
+        "source": "src/assets/Boss_Rush/gameon_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "GatherersStellarScepter",
+          "CelestialHarvestPlate",
+          "StellarContainmentSphere",
+          "WorldHarvesterGlaive",
+          "GalacticAssimilationAegis",
+          "SingularityCrucible",
+          "GenesisOfTheCollectedCosmos"
+        ]
+      },
+      {
+        "atlas": "BossRushEzzon",
+        "source": "src/assets/Boss_Rush/ezzon_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "SearchersOctagonalStaff",
+          "CelestialSurveyorPlate",
+          "WorldscannerLens",
+          "PlanetaryInquiryHalberd",
+          "OmniscannerAegis",
+          "EyeOfInfiniteWorlds",
+          "GenesisHorizonScepter"
+        ]
+      },
+      {
+        "atlas": "BossRushNezzran",
+        "source": "src/assets/Boss_Rush/nezzran_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "AxiomBlade",
+          "CalculatorsChestplate",
+          "OrbitalLogicCore",
+          "DimensionalEquationScepter",
+          "InfiniteMatrixAegis",
+          "ParadoxEngine",
+          "TheFinalEquation"
+        ]
+      },
+      {
+        "atlas": "BossRushOnege",
+        "source": "src/assets/Boss_Rush/onege_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "CelestialSamplingRod",
+          "ProbersSensorCuirass",
+          "MolecularIndexCube",
+          "GenomeFractureLance",
+          "PlanetaryExaminationAegis",
+          "SingularitySpecimenVault",
+          "GenesisProbeOfInfiniteWorlds"
+        ]
+      },
+      {
+        "atlas": "BossRushZyraan",
+        "source": "src/assets/Boss_Rush/zyraan_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "CelestialTestblade",
+          "JudgmentHarness",
+          "OrbitalGauntlet",
+          "StaffOfCosmicTrials",
+          "SingularityAegis",
+          "ZiransNullHalo",
+          "SpearOfCosmicPerfection"
+        ]
+      },
+      {
+        "atlas": "BossRushTiamout",
+        "source": "src/assets/Boss_Rush/tiamout_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "CrescentSignalblade",
+          "CommunicatorsAegis",
+          "AstralResonancePendant",
+          "HeraldOfTheInfinite",
+          "ArmorOfTheSilentCosmos",
+          "NexusOfAllVoices",
+          "TheFirstVoiceOfCreation"
+        ]
+      },
+      {
+        "atlas": "BossRushScataan",
+        "source": "src/assets/Boss_Rush/scataan_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "ApproversCircuitGauntlet",
+          "CelestialVerdictCuirass",
+          "SealOfApproval",
+          "ScepterOfCelestialConsensus",
+          "ArmorOfAbsoluteConsensus",
+          "OmniversalApprovalEngine",
+          "AbsoluteVerdictScepter"
+        ]
+      },
+      {
+        "atlas": "BossRushArish",
+        "source": "src/assets/Boss_Rush/arish_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "JudgesVerdictBlade",
+          "CelestialTribunalCuirass",
+          "SealOfJudgment",
+          "PlanetbreakerScepter",
+          "ArmorOfTheFinalVerdict",
+          "WorldSentenceCore",
+          "FinalJudgment"
         ]
       }
     ]
@@ -7317,6 +7735,9 @@
     },
     "OscorpLab": {
       "source": "src/assets/Story_Mode/Act_1/Chapter_9/chapter9_map_2 (2).png"
+    },
+    "BossRush": {
+      "source": "src/assets/Boss_Rush/boss_rush_map.png"
     }
   }
 }

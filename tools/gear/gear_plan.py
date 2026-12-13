@@ -1,4 +1,4 @@
-"""Claude's plan for the 81 gear pieces: their stats, their passives and the Mythic pieces' abilities
+"""Claude's plan for the gear pieces (81 story pieces, Reptile's Scaly Plate and the 40 Boss Rush pieces): their stats, their passives and the Mythic pieces' abilities
 (docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
 
     python tools/gear/gear_plan.py          checks every piece against its budget
@@ -118,13 +118,16 @@ class Ability:
 ITEMS = []
 
 
-def G(act, gear_id, stats, passive, ability=None):
-    ITEMS.append({"act": act, "id": gear_id, "stats": stats, "passive": passive, "ability": ability})
+def G(act, gear_id, stats, passive, ability=None, boss=None):
+    """`act` 0 is Boss Rush: `boss` says which of its bosses drops the piece."""
+    ITEMS.append({"act": act, "id": gear_id, "stats": stats, "passive": passive, "ability": ability, "boss": boss})
 
 
 ACTS = {1: "Cowseye", 2: "Bosspin", 3: "Cross Skeleton", 4: "Jobmaster, Cold Soldier", 5: "Red Skeleton",
         6: "Zapper, Rino", 7: "Condor, Gravelman, Electric", 8: "Stinger, Enigma, Dr. Squid",
         9: "Hob, Green Imp, Mister Positive, the Symbiote"}
+# Boss Rush (act 0, owner 2026-12-13): its ten bosses in order, four pieces each (three Secret, one Divine).
+BOSS_RUSH = ["Teflan", "Hargender", "Gameon", "Ezzon", "Nezzran", "Onege", "Zyraan", "Tiamout", "Scataan", "Arish"]
 
 # Weapons: attack (weight 1) and one stat that fits (0.3). Armor: max HP (1) and one (0.3). Accessories: two
 # stats (0.65 each). Every piece is worth 1.3 times its points, as now.
@@ -380,7 +383,226 @@ G(9, "SymbiotesLivingArmor", A("lifesteal"),
   Ability("Black Graft", "Tendrils lash every enemy in place for 1.5x attack, then wrap the wearer: it heals 10% of "
           "its max HP and gets a Shield of 7%.", 20, hit(1.5, 3) + heal(0.1) + shield(0.07),
           "Black tendrils burst out of the armor, whip across the enemies and pull back around the wearer."))
+# Added after the sheet (owner, 2026-12-13: an Epic armor for the last chapter, its own picture).
+G(9, "ReptilesScalyPlate", A("damageReduction"),
+  Passive("Shed Skin", "The first time each wave it drops below 50% HP, it sheds its outer scales: it ends one debuff "
+          "on itself and gets a Shield of 3% of its max HP and Guard 10% for 3 s.",
+          bp=CLEANSE + shield(0.03) + buff("Guard", 3, 0.1)))
 
+
+# ---------------------------------------------------------------- Boss Rush (act 0)
+# The owner's 40 Boss Rush pieces (2026-12-13), three Secret and one Divine per boss; Claude's passives
+# and abilities (which piece is Divine is Claude's pick).
+# Teflan
+G(0, "MeridianRiftLance", W("special"),
+  Passive("Rift Line", 'Every 4th attack pierces the line: 0.9x attack to every enemy behind its target. It also gives +4% attack.', bp=ATTACKS / 4 * hit(0.9, 1.5), points=stat("attack", 0.04)),
+  Ability("Meridian Cut", "The lance tears a rift through the line: 1.4x attack to every enemy in place, and they're Armor broken 15% for 4 s.", 18,
+          hit(1.4, 3) + debuff("ArmorBreak", 4, 0.15, enemies=3),
+          'A pink meridian line splits the ground under the enemies and bursts up along its length.'), boss="Teflan")
+G(0, "ContinentalAtlasCarapace", A("damageReduction"),
+  Passive("Plate Tectonics", 'Each hit it takes: 2% less damage taken until the wave ends (up to 12%), and every 8th hit gives it a Shield of 3% of its max HP. It also gives +2% max HP.', points=stat("maxHp", 0.02) + stat("damageReduction", 0.085), bp=HITS / 8 * shield(0.03)),
+  Ability("Continental Shelf", 'The carapace spreads its map over the team: every hero gets a Shield of 8% of its max HP and Guard 15% for 4 s.', 19,
+          60 * 0.08 + team("Guard", 4, 0.15),
+          'Glowing continents slide off the carapace and settle over each hero as plates.'), boss="Teflan")
+G(0, "WorldlineSeveranceCannon", W("critDamage"),
+  Passive("Severed Worldline", 'Its crits fire a severance beam: 0.9x attack to every enemy in place.', bp=CRITS * hit(0.9, 3)),
+  Ability("Worldline Severance", 'The cannon charges and fires across the screen: every enemy on it takes 1.9x attack and is Weakened 20% for 4 s.', 26,
+          hit(1.9, price.SCREEN) + debuff("Weaken", 4, 0.2, enemies=price.SCREEN),
+          'The barrel glows white-pink and a beam cuts the whole screen in two.'), boss="Teflan")
+G(0, "AbsoluteCosmosAstrolabe", C("critChance", "special"),
+  Passive("Star Chart", 'At the start of each wave it charts the stars: every hero gets Might 8% for 6 s, and the enemy with the most HP is Armor broken 12% for 5 s.', bp=team("Might", 6, 0.08) + debuff("ArmorBreak", 5, 0.12, focus=True)),
+  Ability("Absolute Cosmos", 'The astrolabe turns the cosmos: every enemy on the screen takes 2.2x attack, and every hero gets 5 energy and Haste 15% for 5 s.', 32,
+          hit(2.2, price.SCREEN) + energy(5, 4) + team("Haste", 5, 0.15),
+          'The rings of the astrolabe spin out over the field; stars rain on the enemies and orbit the heroes.'), boss="Teflan")
+# Hargender
+G(0, "AstralAxisHalberd", W("critDamage"),
+  Passive("Axis Sweep", 'Each attack has a 15% chance to sweep every enemy in place for 0.7x attack. It also gives +5% attack.', bp=ATTACKS * 0.15 * hit(0.7, 3), points=stat("attack", 0.05)),
+  Ability("Polar Alignment", 'The halberd aligns the poles: 2.4x attack to the front enemy and 2.4x to the back one, both Slowed 20% for 3 s.', 16,
+          hit(4.8) + debuff("Slow", 3, 0.2, enemies=2),
+          'The halberd spins on its axis; a gold pole of light slams down on the front enemy, then the back one.'), boss="Hargender")
+G(0, "WorldMetricAegis", A("damageReduction"),
+  Passive("Measured Guard", "When it's hit (at most once every 5 s), that hit is halved and it gets Guard 15% for 2 s. It also gives +3% max HP.", bp=12 / 5 * (heal(HIT_SIZE / 2) + buff("Guard", 2, 0.15)), points=stat("maxHp", 0.03)),
+  Ability("World Metric", 'It measures the whole battlefield: every hero gets a Shield of 10% of its max HP, and every enemy in place is Weakened 15% for 4 s.', 22,
+          60 * 0.1 + debuff("Weaken", 4, 0.15, enemies=3),
+          'A grid of gold lines unrolls over the field; it hardens around the heroes and weighs on the enemies.'), boss="Hargender")
+G(0, "InfiniteCoordinateEngine", C("attackSpeed", "special"),
+  Passive("Coordinate Lock", 'Every 6 s it locks coordinates: the enemy with the most HP takes 1.2x attack and is Armor broken 12% for 3 s.', bp=12 / 6 * (hit(1.2) + debuff("ArmorBreak", 3, 0.12, focus=True))),
+  Ability("Infinite Grid", 'A grid of light drops over the screen: every enemy on it takes 1.8x attack and is Slowed 15% for 3 s.', 20,
+          hit(1.8, price.SCREEN) + debuff("Slow", 3, 0.15, enemies=price.SCREEN),
+          'Crosshairs blink over every enemy, then a gold grid falls and locks them in its squares.'), boss="Hargender")
+G(0, "AbsoluteMeasureOfCreation", W("attackSpeed"),
+  Passive("Measure of All", 'Each attack: +3% damage until the wave ends (up to 24%), and every 5th attack also strikes the enemy behind its target for 0.5x attack.', points=stat("attack", 0.2), bp=ATTACKS / 5 * hit(0.5), note="about +20% on average over a wave"),
+  Ability("Measure of Creation", 'It measures out creation: every enemy on the screen takes 2.5x attack, the one with the most HP 2.5x more, and the wearer gets Might 30% for 6 s.', 26,
+          hit(2.5, price.SCREEN) + hit(2.5) + buff("Might", 6, 0.3),
+          'A ruler of light the width of the screen comes down on the enemies, then marks the biggest twice.'), boss="Hargender")
+# Gameon
+G(0, "WorldHarvesterGlaive", W("lifesteal"),
+  Passive("Reaping Arc", 'Its attacks on enemies below 40% HP deal 35% more damage and heal it 2% of its max HP. It also gives +3% attack.', points=stat("attack", 0.03) + stat("attack", 0.35, LOW_TARGETS), bp=ATTACKS * LOW_TARGETS * heal(0.02)),
+  Ability("Planet Harvest", 'The glaive reaps the line: 1.5x attack to every enemy in place, then it heals 12% of its max HP.', 16,
+          hit(1.5, 3) + heal(0.12),
+          'The glaive swings a burning crescent across the line, and golden motes drift back into the wearer.'), boss="Gameon")
+G(0, "SingularityCrucible", C("special", "energyGain"),
+  Passive("Crucible Melt", 'When any enemy falls, the crucible flares: the enemy with the most HP Burns (35% of attack a second, 4 s).', bp=TEAM_KILLS * debuff("Burn", 4, 0.35)),
+  Ability("Singularity Forge", 'The crucible collapses on the enemy with the most HP: 5x attack, then it bursts over every enemy in place: they Burn (40% of attack a second, 4 s).', 21,
+          hit(5) + debuff("Burn", 4, 0.4, enemies=3),
+          'A tiny sun drops onto the strongest enemy, then bursts into fire across the line.'), boss="Gameon")
+G(0, "GenesisOfTheCollectedCosmos", W("special"),
+  Passive("Collected Light", 'When an enemy it hit falls, it collects its light: every hero gets 3 energy, and it gets +3% damage until the battle ends (up to 15%).', bp=HIT_KILLS * energy(3, 4), points=stat("attack", 0.08), note="about +8% on average over a battle"),
+  Ability("Genesis", 'A new cosmos bursts from the weapon: every enemy on the screen takes 3x attack and Burns (25% of attack a second, 4 s), and every hero heals 10% of its max HP.', 40,
+          hit(3, price.SCREEN) + debuff("Burn", 4, 0.25, enemies=price.SCREEN) + 50 * 0.1,
+          'The orb at the tip blooms into a galaxy that sweeps the screen in fire and gold.'), boss="Gameon")
+G(0, "GalacticAssimilationAegis", A("energyGain"),
+  Passive("Assimilate", 'Every 4th hit it takes is absorbed: it deals half damage and gives it 6 energy. It also gives +9% max HP.', bp=HITS / 4 * (heal(HIT_SIZE / 2) + energy(6)), points=stat("maxHp", 0.09)),
+  Ability("Galactic Assimilation", "It drinks in the enemies' strength: every enemy in place is Weakened 15% for 4 s, and the wearer gets a Shield of 12% of its max HP and Guard 20% for 5 s.", 17,
+          debuff("Weaken", 4, 0.15, enemies=3) + shield(0.12) + buff("Guard", 5, 0.2),
+          'Red streams pull out of the enemies into the aegis, which swells and glows behind the wearer.'), boss="Gameon")
+# Ezzon
+G(0, "PlanetaryInquiryHalberd", W("critChance"),
+  Passive("Inquiry", 'Its attacks deal 30% more damage to enemies with a debuff, and its first attack each wave Weakens its target 20% for 4 s. It also gives +3% attack.', points=stat("attack", 0.03) + 0.3 * 0.5 * 0.55 * 100, bp=debuff("Weaken", 4, 0.2)),
+  Ability("Planetary Inquiry", "It interrogates the enemy with the most HP: 3x attack, and it's Armor broken 20% and Blinded 20% for 4 s.", 16,
+          hit(3) + debuff("ArmorBreak", 4, 0.2, focus=True) + debuff("Blind", 4, 0.2),
+          'A green octagon of light locks around the strongest enemy and the halberd drives through it.'), boss="Ezzon")
+G(0, "OmniscannerAegis", A("damageReduction"),
+  Passive("Omniscan", 'It takes 8% less damage from ranged enemies, and every 5th hit it takes Blinds the attacker 20% for 3 s. It also gives +4% max HP.', points=stat("maxHp", 0.04) + stat("damageReduction", 0.08, RANGED_HITS), bp=HITS / 5 * debuff("Blind", 3, 0.2)),
+  Ability("Omniscan Pulse", 'A scanning pulse: every enemy on the screen is Blinded 15% for 4 s, and the wearer Taunts and gets Guard 20% for 4 s.', 18,
+          debuff("Blind", 4, 0.15, enemies=price.SCREEN) + price.buff("Taunt", 4) + buff("Guard", 4, 0.2),
+          'A green ring sweeps out from the aegis across the screen, and the enemies turn toward the wearer.'), boss="Ezzon")
+G(0, "GenesisHorizonScepter", W("special"),
+  Passive("Event Horizon", 'When any hero uses its ultimate, the horizon flares: every enemy in place takes 0.35x attack.', bp=(OTHER_ULTS + 1) * hit(0.35, 3)),
+  Ability("Genesis Horizon", 'It opens a horizon behind the enemies: every enemy on the screen takes 2.6x attack and is Slowed 15% for 3 s, and every hero gets 6 energy.', 34,
+          hit(2.6, price.SCREEN) + debuff("Slow", 3, 0.15, enemies=price.SCREEN) + energy(6, 4),
+          'A green dawn line opens behind the enemies and drags at them as it flares.'), boss="Ezzon")
+G(0, "EyeOfInfiniteWorlds", C("critChance", "dodge"),
+  Passive("All-Seeing", '+6% crit chance, and its first attack on each enemy is a crit. It also gives +3% crit chance.', points=stat("critChance", 0.03) + stat("critChance", 0.06), bp=NEW_ENEMIES * 0.85 * hit(0.5)),
+  Ability("Infinite Worlds", "The eye opens on every world: every enemy on the screen takes 1.8x attack and is Armor broken 15% for 4 s, and the wearer's next 3 attacks deal 60% more damage.", 22,
+          hit(1.8, price.SCREEN) + debuff("ArmorBreak", 4, 0.15, enemies=price.SCREEN) + hit(3 * 0.6),
+          'The eye opens wide; a green gaze sweeps every enemy and leaves a glowing mark on each.'), boss="Ezzon")
+# Nezzran
+G(0, "DimensionalEquationScepter", W("special"),
+  Passive("Solve for X", 'Every 5th attack solves its target: it takes 0.8x attack more and is Armor broken 10% for 3 s. It also gives +3% attack.', bp=ATTACKS / 5 * (hit(0.8) + debuff("ArmorBreak", 3, 0.1, focus=True)), points=stat("attack", 0.03)),
+  Ability("Dimensional Equation", 'It writes the equation across the line: 1.2x attack to every enemy in place, twice.', 16,
+          hit(2.4, 3),
+          'Blue symbols scroll over the enemies and explode in two waves of light.'), boss="Nezzran")
+G(0, "InfiniteMatrixAegis", A("damageReduction"),
+  Passive("Matrix Lattice", 'Every 5th hit it takes is halved, and the attacker is Slowed 20% for 3 s. It also gives +5% max HP.', bp=HITS / 5 * (heal(HIT_SIZE / 2) + debuff("Slow", 3, 0.2)), points=stat("maxHp", 0.05)),
+  Ability("Infinite Matrix", 'A lattice of light locks the line: every enemy in place is Slowed 20% for 4 s, and every hero gets Guard 15% for 4 s.', 20,
+          debuff("Slow", 4, 0.2, enemies=3) + team("Guard", 4, 0.15),
+          'A blue cube lattice snaps shut over the enemies while blue panels light up on the heroes.'), boss="Nezzran")
+G(0, "ParadoxEngine", C("attackSpeed", "energyGain"),
+  Passive("Paradox Loop", 'Every 7 s, the enemy with the most HP is caught in a loop: Slowed 25% and Weakened 12% for 3 s.', bp=12 / 7 * (debuff("Slow", 3, 0.25) + debuff("Weaken", 3, 0.12))),
+  Ability("Folded Second", 'Time folds back: every hero heals 6% of its max HP and gets 8 energy, and the enemy with the most HP is Stunned for 1.2 s.', 22,
+          50 * 0.06 + energy(8, 4) + debuff("Stun", 1.2),
+          "The engine's cube turns inside out; a blue ripple rewinds over the heroes and freezes the strongest enemy."), boss="Nezzran")
+G(0, "TheFinalEquation", W("critChance"),
+  Passive("Q.E.D.", 'Its crits also strike every enemy in place for 0.9x attack and give it 4 energy.', bp=CRITS * (hit(0.9, 3) + energy(4))),
+  Ability("Proof Complete", 'It solves the battle: every enemy on the screen is Armor broken 20% for 4 s and takes 2x attack, then the enemy with the least HP takes 5x attack.', 32,
+          debuff("ArmorBreak", 4, 0.2, enemies=price.SCREEN) + hit(2, price.SCREEN) + hit(5),
+          'An equation writes itself across the sky, lines strike every enemy, and the answer lands on the weakest.'), boss="Nezzran")
+# Onege
+G(0, "GenomeFractureLance", W("critChance"),
+  Passive("Fracture", 'Its attacks deal 25% more damage to Poisoned enemies, and its crits Poison their target (1.5% of its max HP a second, 4 s). It also gives +3% attack.', points=stat("attack", 0.03) + stat("attack", 0.25, POISONED), bp=CRITS * debuff("Poison", 4, 0.015)),
+  Ability("Genome Fracture", "The lance splits the enemy with the most HP: 3.5x attack, and it's Poisoned (2% of its max HP a second, 5 s) and Weakened 20% for 4 s.", 15,
+          hit(3.5) + debuff("Poison", 5, 0.02) + debuff("Weaken", 4, 0.2),
+          'The lance strikes in a double helix of purple light that cracks open on the strongest enemy.'), boss="Onege")
+G(0, "PlanetaryExaminationAegis", A("dodge"),
+  Passive("Examined", "When it's hit, 30% of the time it Weakens the attacker 15% for 3 s and heals 2% of its max HP. It also gives +3% max HP.", bp=HITS * 0.3 * (debuff("Weaken", 3, 0.15) + heal(0.02)), points=stat("maxHp", 0.03)),
+  Ability("Planetary Examination", 'It examines every enemy in place: each is Poisoned (1.5% of its max HP a second, 4 s) and Armor broken 15% for 4 s, and the wearer heals 8% of its max HP.', 19,
+          debuff("Poison", 4, 0.015, enemies=3) + debuff("ArmorBreak", 4, 0.15, enemies=3) + heal(0.08),
+          'Probe lights sweep over the enemies, leaving purple samples glowing on each.'), boss="Onege")
+G(0, "GenesisProbeOfInfiniteWorlds", W("special"),
+  Passive("Infinite Probe", 'Every 4th attack probes its target: a random curse for 4 s, Weaken 20%, Armor break 15%, Slow 25% or Moonless 15%.', bp=ATTACKS / 4 * curse([("Weaken", 0.2), ("ArmorBreak", 0.15), ("Slow", 0.25), ("Moonless", 0.15)], 4)),
+  Ability("Probe of Infinite Worlds", 'Probes rain over the screen: every enemy on it takes 2x attack and is Moonless 15% and Weakened 15% for 4 s.', 33,
+          hit(2, price.SCREEN) + debuff("Moonless", 4, 0.15, enemies=price.SCREEN) + debuff("Weaken", 4, 0.15, enemies=price.SCREEN),
+          'Dozens of tiny purple probes streak down onto the enemies and pin glowing tags on each.'), boss="Onege")
+G(0, "SingularitySpecimenVault", C("maxHp", "special"),
+  Passive("Specimen Jar", 'When an enemy it hit falls, it bottles a sample: the enemy with the most HP is Poisoned (2% of its max HP a second, 4 s) and every hero heals 3% of its max HP. It also gives +5% max HP.', bp=HIT_KILLS * (debuff("Poison", 4, 0.02) + 50 * 0.03), points=stat("maxHp", 0.05)),
+  Ability("Singularity Vault", 'The vault opens: every enemy on the screen is Poisoned (1.5% of its max HP a second, 5 s) and Weakened 20% for 5 s.', 20,
+          debuff("Poison", 5, 0.015, enemies=price.SCREEN) + debuff("Weaken", 5, 0.2, enemies=price.SCREEN),
+          "The vault's lid spirals open and purple vapor pours over every enemy."), boss="Onege")
+# Zyraan
+G(0, "StaffOfCosmicTrials", W("special"),
+  Passive("Cosmic Trial", 'Its first attack each wave Stuns its target for 1.5 s, and its attacks on Stunned enemies deal 30% more damage. It also gives +2% attack.', bp=debuff("Stun", 1.5), points=stat("attack", 0.02) + stat("attack", 0.3, 0.1), note="a guess: about a tenth of its damage goes to Stunned enemies"),
+  Ability("Trial by Cosmos", "It puts every enemy in place on trial: 1.5x attack each, and they're Stunned for 0.8 s.", 20,
+          hit(1.5, 3) + debuff("Stun", 0.8, enemies=3),
+          'Magenta rings drop around each enemy and clamp shut with a crack.'), boss="Zyraan")
+G(0, "SingularityAegis", A("damageReduction"),
+  Passive("Event Shell", "Once a wave, when it would fall, it's left at 15% HP instead, and the first time each wave it drops below 30% HP it gets Guard 20% for 3 s. It also gives +4% max HP.", bp=FALL_SAVE + buff("Guard", 3, 0.2), points=stat("maxHp", 0.04), note="a guess: how often it saves the hero"),
+  Ability("Singularity Bulwark", 'It becomes the center of gravity: it Taunts for 5 s and gets a Shield of 15% of its max HP, and every enemy in place is Slowed 20% for 3 s.', 19,
+          price.buff("Taunt", 5) + shield(0.15) + debuff("Slow", 3, 0.2, enemies=3),
+          'The aegis folds into a dark magenta point that pulls the enemies in and wraps the wearer in a shell.'), boss="Zyraan")
+G(0, "ZiransNullHalo", C("dodge", "damageReduction"),
+  Passive("Null Field", "It can't be Stunned or Sealed, and after it dodges every hero gets Guard 12% for 3 s. It also gives +0.5% dodge.", bp=1.1 + 0.4 + DODGES * team("Guard", 3, 0.12), points=stat("dodge", 0.005), note="a guess: the stuns and Seals it avoids"),
+  Ability("Null Halo", 'The halo nulls the field: every hero ends 2 debuffs and gets a Shield of 10% of its max HP, and every enemy in place is Sealed for 4 s.', 25,
+          4 * 2 * CLEANSE + 60 * 0.1 + debuff("Seal", 4, enemies=3),
+          'The halo spreads into a ring over the field, wiping the heroes clean and silencing the enemies.'), boss="Zyraan")
+G(0, "SpearOfCosmicPerfection", W("critChance"),
+  Passive("Perfect Form", 'Every 5th attack is perfect: a crit that deals 100% more damage and Stuns its target for 0.5 s.', bp=ATTACKS / 5 * (0.85 * hit(0.5) + hit(1.0 * 1.5) + debuff("Stun", 0.5))),
+  Ability("Cosmic Perfection", "A perfect thrust: 4x attack to the front enemy, then 2.5x to every enemy in place, and they're Stunned for 1 s.", 32,
+          hit(4) + hit(2.5, 3) + debuff("Stun", 1, enemies=3),
+          'The spear flashes white and drives through the whole line in one magenta streak.'), boss="Zyraan")
+# Tiamout
+G(0, "HeraldOfTheInfinite", W("special"),
+  Passive("Herald's Call", 'When it uses its ultimate, every other hero gets 5 energy and Might 8% for 4 s. It also gives +2% attack.', bp=energy(5, 3) + 0.75 * team("Might", 4, 0.08), points=stat("attack", 0.02)),
+  Ability("Herald's Fanfare", 'It heralds the charge: every hero gets 6 energy and Haste 15% for 3 s.', 17,
+          energy(6, 4) + team("Haste", 3, 0.15),
+          'A crescent of teal light rings out from the blade and passes through every hero.'), boss="Tiamout")
+G(0, "NexusOfAllVoices", C("energyGain", "maxHp"),
+  Passive("Chorus", 'Every 8 s, every hero gets 3 energy and heals 1.5% of its max HP. It also gives +2% max HP.', bp=12 / 8 * (energy(3, 4) + 50 * 0.015), points=stat("maxHp", 0.02)),
+  Ability("All Voices Answer", 'Every voice answers: every hero gets 10 energy, heals 8% of its max HP and ends a debuff.', 24,
+          energy(10, 4) + 50 * 0.08 + 4 * CLEANSE,
+          'Rings of gold and teal pulse out of the nexus and chime on every hero.'), boss="Tiamout")
+G(0, "TheFirstVoiceOfCreation", W("attackSpeed"),
+  Passive("First Word", 'At the start of each wave, every hero gets 4 energy and Haste 5% for 4 s.', bp=energy(4, 4) + team("Haste", 4, 0.05)),
+  Ability("Voice of Creation", 'The first voice speaks: every enemy on the screen takes 2.5x attack and is Stunned for 0.8 s, and every hero gets Might 15% for 5 s.', 40,
+          hit(2.5, price.SCREEN) + debuff("Stun", 0.8, enemies=price.SCREEN) + team("Might", 5, 0.15),
+          'A golden word rings out from the scepter; the enemies reel and the heroes glow.'), boss="Tiamout")
+G(0, "ArmorOfTheSilentCosmos", A("damageReduction"),
+  Passive("Silence", 'Every 5th hit it takes Seals the attacker for 3 s (no specials) and gives it Guard 15% for 3 s. It also gives +7% max HP.', bp=HITS / 5 * (debuff("Seal", 3) + buff("Guard", 3, 0.15)), points=stat("maxHp", 0.07)),
+  Ability("Silent Cosmos", 'Silence falls: every enemy on the screen is Sealed for 4 s and Weakened 15% for 4 s.', 15,
+          debuff("Seal", 4, enemies=price.SCREEN) + debuff("Weaken", 4, 0.15, enemies=price.SCREEN),
+          "The armor's gem dims, and a teal hush rolls over the screen, muting every enemy."), boss="Tiamout")
+# Scataan
+G(0, "ScepterOfCelestialConsensus", W("special"),
+  Passive("Consensus", 'When any hero uses its ultimate, every hero heals 1.5% of its max HP. It also gives +6% attack.', bp=(OTHER_ULTS + 1) * 50 * 0.015, points=stat("attack", 0.06)),
+  Ability("Celestial Consensus", 'The council agrees: every hero heals 10% of its max HP and gets Regen 1.5% a second for 4 s.', 17,
+          50 * 0.1 + team("Regen", 4, 0.015),
+          'A green-gold check mark lights over each hero and rains soft light.'), boss="Scataan")
+G(0, "OmniversalApprovalEngine", C("maxHp", "special"),
+  Passive("Approval Engine", 'Every 10 s, the hero with the least HP heals 8% of its max HP and gets a Shield of 6%. It also gives +2% max HP.', bp=12 / 10 * (heal(0.08) + shield(0.06)), points=stat("maxHp", 0.02)),
+  Ability("Omniversal Approval", 'It approves every hero: each heals 12% of its max HP and gets Might 12% for 5 s.', 22,
+          50 * 0.12 + team("Might", 5, 0.12),
+          "The engine's check mark spins and stamps a glowing seal over every hero."), boss="Scataan")
+G(0, "AbsoluteVerdictScepter", W("special"),
+  Passive("One Above All", 'When any hero uses its ultimate, every hero gets a Shield of 2% of its max HP.', bp=(OTHER_ULTS + 1) * 60 * 0.02),
+  Ability("Verdict of the One", 'The verdict is absolute: every enemy on the screen takes 3x attack, and every hero heals 10% of its max HP and gets a Shield of 6%.', 40,
+          hit(3, price.SCREEN) + 50 * 0.1 + 60 * 0.06,
+          'A towering green-gold scepter of light comes down on the enemies and its glow settles on the heroes.'), boss="Scataan")
+G(0, "ArmorOfAbsoluteConsensus", A("damageReduction"),
+  Passive("Shared Load", 'When another hero drops below 50% HP (once per hero each wave), it shares the load: that hero gets a Shield of 15% of its max HP and Guard 15% for 3 s. It also gives +8% max HP.', bp=0.3 * 60 * 0.15 + ALLY_LOW * buff("Guard", 3, 0.15), points=stat("maxHp", 0.08)),
+  Ability("Unanimous Ward", 'Every hero gets a Shield of 10% of its max HP and Guard 15% for 4 s.', 18,
+          60 * 0.1 + team("Guard", 4, 0.15),
+          'Green plates fold out of the armor and fly to each hero, locking on with a stamp.'), boss="Scataan")
+# Arish
+G(0, "PlanetbreakerScepter", W("critDamage"),
+  Passive("Crust Cracker", 'It deals 35% more damage to Elites and Bosses, and every 5th attack quakes every enemy in place for 0.3x attack. It also gives +2% attack.', points=stat("attack", 0.02) + stat("attack", 0.35, TOUGH), bp=ATTACKS / 5 * hit(0.3, 3)),
+  Ability("Planetbreak", 'It brings the scepter down on the enemy with the most HP: 5.5x attack, and every enemy in place is Armor broken 10% for 3 s.', 16,
+          hit(5.5) + debuff("ArmorBreak", 3, 0.1, enemies=3),
+          "The scepter's red orb swells and slams down; the ground cracks open under the line."), boss="Arish")
+G(0, "ArmorOfTheFinalVerdict", A("attack"),
+  Passive("Final Appeal", "Once a wave, when it would fall, it's left at 15% HP instead, and the first time each wave it drops below 30% HP it strikes every enemy in place for 0.5x attack. It also gives +5% max HP.", bp=FALL_SAVE + hit(0.5, 3), points=stat("maxHp", 0.05), note="a guess: how often it saves the hero"),
+  Ability("Final Verdict", 'The armor passes the final verdict: every enemy in place takes 2x attack and is in Despair 15% for 3 s (weaker, and its special charges slower).', 22,
+          hit(2, 3) + debuff("Despair", 3, 0.15, enemies=3),
+          "Red bars of light fall over the enemies like a cage, and the armor's crest flares."), boss="Arish")
+G(0, "WorldSentenceCore", C("attack", "critChance"),
+  Passive("Sentenced", 'Every 6 s, the enemy with the least HP takes 2x attack. It also gives +1% attack.', bp=12 / 6 * hit(2), points=stat("attack", 0.01)),
+  Ability("World Sentence", 'The core sentences the world: every enemy on the screen takes 2.2x attack, and the enemy with the least HP takes 4x more.', 25,
+          hit(2.2, price.SCREEN) + hit(4),
+          'The core splits into four red points that strike every enemy, then converge on the weakest.'), boss="Arish")
+G(0, "FinalJudgment", W("critChance"),
+  Passive("Judgment Day", 'It deals 50% more damage to enemies below 40% HP, and when an enemy it hit falls every hero gets 2 energy.', points=stat("attack", 0.5, LOW_TARGETS), bp=HIT_KILLS * energy(2, 4)),
+  Ability("Judgment Falls", 'Judgment falls on the screen: every enemy on it takes 3x attack and is in Despair 15% for 4 s.', 30,
+          hit(3, price.SCREEN) + debuff("Despair", 4, 0.15, enemies=price.SCREEN),
+          "The trident's prongs blaze red and a column of judgment slams down on every enemy."), boss="Arish")
 
 # ---------------------------------------------------------------- checks and the doc
 def read_gear():
@@ -445,10 +667,13 @@ def check(gear):
 
 def doc_items(gear):
     out = []
-    for act, title in ACTS.items():
-        out += [f"### Act {act} · {title}", "",
+    groups = [(f"Act {act} · {title}", lambda i, act=act: i["act"] == act) for act, title in ACTS.items()]
+    groups += [(f"Boss Rush {n} · {b}", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
+               for n, b in enumerate(BOSS_RUSH, 1)]
+    for heading, belongs in groups:
+        out += [f"### {heading}", "",
                 "| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |", "|---|---|---|---|---|---|"]
-        for i in (i for i in ITEMS if i["act"] == act):
+        for i in (i for i in ITEMS if belongs(i)):
             g, p = gear[i["id"]], i["passive"]
             budget = RARITY_POINTS[g["rarity"]] * PASSIVE_SHARE
             name = g["name"] + (" ★" if i["ability"] else "")

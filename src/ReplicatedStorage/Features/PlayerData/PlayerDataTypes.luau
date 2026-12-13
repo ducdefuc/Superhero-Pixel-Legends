@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
+local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 
 -- One owned hero. Levels come from XP scrolls (Heroes menu), grades from duplicates (summoning,
@@ -18,6 +19,59 @@ export type HeroSave = {
 	-- Hero Bond level (1..BondConfig.MAX_LEVEL) and Bond XP toward the next Bond level.
 	bondLevel: number,
 	bondXp: number,
+}
+
+-- Boss Rush's part of the save (BossRushRules): the most bosses beaten in one run (0 to 10),
+-- whether all ten were beaten in one run (its first-clear bonus was paid), and the CELESTIAL SEEDS
+-- the player has (a full clear gives one; they craft a boss's Divine piece).
+export type BossRushSave = {
+	best: number,
+	firstCleared: boolean,
+	seeds: number,
+}
+
+-- What a Boss Rush run's pile holds, or what was kept of it (BossRushRules.pile).
+export type BossRushPile = {
+	gems: number,
+	ore: number,
+	emblemTokens: number,
+}
+
+-- MORE > REWARDS' part of the save (Server/Rewards/RewardsProgress, RewardsConfig).
+export type RewardsSave = {
+	-- The login calendar: the day (1 to 7) the next claim pays, and the day number
+	-- (RewardsConfig.dayOf) of the last claim, 0 for never.
+	dailyNext: number,
+	dailyLast: number,
+	-- The daily quests: the day they're for, each quest's progress that day by quest id, the ids
+	-- claimed that day, and whether the all-done bonus was claimed.
+	questDay: number,
+	questProgress: { [string]: number },
+	questClaimed: { string },
+	questBonus: boolean,
+	-- Lifetime counters by RewardsConfig.STATS name.
+	stats: { [string]: number },
+	-- Achievement ids claimed.
+	achievements: { string },
+	-- Codes redeemed (upper case).
+	codes: { string },
+}
+
+-- What the menu is told about MORE > REWARDS (RewardsProgress.view).
+export type RewardsView = {
+	-- Today's day number (RewardsConfig.dayOf).
+	day: number,
+	dailyNext: number,
+	-- Whether today's calendar day was claimed.
+	dailyClaimed: boolean,
+	-- Today's quests in order, with their progress (capped at the goal) and whether they're claimed.
+	quests: { { id: string, progress: number, claimed: boolean } },
+	questBonus: boolean,
+	-- Each achievement's progress (capped at its goal) by id, and the ids claimed.
+	achievements: { [string]: number },
+	achievementsClaimed: { string },
+	-- How many things can be claimed right now (the MORE tile's red dot).
+	claimable: number,
 }
 
 -- Everything saved for a player. Only plain values (numbers, strings, booleans, tables of them):
@@ -36,8 +90,8 @@ export type SaveData = {
 	bestWave: number,
 	-- The wave the run starts from when the player comes back: the wave after the last boss beaten.
 	checkpoint: number,
-	-- The battle speed button and AUTO.
-	settings: { speed: number, auto: boolean },
+	-- The battle speed button and AUTO, and MORE > SETTINGS (SettingsConfig).
+	settings: SettingsConfig.Settings,
 	-- Whether the free recruits were given (once, to a new save). Saves from before summoning
 	-- got the four stand-in starting heroes instead and have this set.
 	starterGiven: boolean,
@@ -91,6 +145,10 @@ export type SaveData = {
 	equippedBorderHero: string,
 	-- When the player was last here (os.time), for offline rewards; 0 for a new save.
 	lastSeen: number,
+	-- Boss Rush's best run, first clear and CELESTIAL SEEDS.
+	bossRush: BossRushSave,
+	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
+	rewards: RewardsSave,
 }
 
 -- What one cleared wave gave.
@@ -150,6 +208,11 @@ export type PlayerView = {
 	bondingHero: string,
 	equippedTitleHero: string,
 	equippedBorderHero: string,
+	-- Boss Rush, as in the save.
+	bossRush: BossRushSave,
+	-- MORE > REWARDS and MORE > SETTINGS.
+	rewards: RewardsView,
+	settings: SettingsConfig.Settings,
 }
 
 -- A gear piece a story win dropped.
@@ -194,6 +257,37 @@ export type StoryResult = {
 	gearAutoSold: number,
 	gearAutoSoldGems: number,
 	levelsGained: number,
+}
+
+-- How a Boss Rush run ended and what it gave (BattleService sends it to the screen as
+-- "BossRushResult"). A boss's rare drop went to the bag as it fell (or was sold: `gearSold`).
+export type BossRushResult = {
+	-- How it ended: all ten beaten ("Cleared"), cashed out after a win ("Banked") or every hero down
+	-- ("Defeated").
+	ending: string,
+	-- Bosses beaten in this run, the best before it, and whether this run beat it.
+	beaten: number,
+	best: number,
+	improved: boolean,
+	-- The run's pile, and what was kept of it (all of it, or half after a defeat; the first-clear
+	-- bonus isn't in it).
+	pile: BossRushPile,
+	kept: BossRushPile,
+	-- The first-clear bonus, if this run was the first to beat all ten (0s otherwise).
+	firstClear: boolean,
+	firstClearGems: number,
+	firstClearTokens: number,
+	firstClearOre: number,
+	-- CELESTIAL SEEDS this run gave (a full clear), and how many the player has now.
+	seeds: number,
+	seedsOwned: number,
+	-- The pieces the run's wins dropped, first boss first (most wins drop none), and those a full
+	-- bag or AUTO SELL sold and their gems (not in `kept`).
+	gear: { StoryDrop },
+	gearSold: number,
+	gearSoldGems: number,
+	seconds: number,
+	falls: number,
 }
 
 return {}

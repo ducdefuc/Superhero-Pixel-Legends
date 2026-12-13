@@ -1,7 +1,7 @@
 # Gear plan: stats, passives and abilities
 
-Claude's plan for the 81 gear pieces (2026-12-12). It covers each piece's stats, its passive, and the
-Mythic pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
+Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, and 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below). It covers each piece's stats, its passive, and the
+Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
 
 **Built so far** (2026-12-13): the stats, the passives and the abilities in battle, build steps 1 to
@@ -98,7 +98,7 @@ The numbers are in `tools/gear/gear_plan.py`:
   - An ability is worth 4.5 BP every 12 s round for a Mythic piece (Secret 5.5, Divine 6.5), Claude's
     proposal. That's about a fifth of a Mythic hero's ultimate (21 BP), so three Mythic pieces add
     about two thirds of an ultimate a round. One use is worth that times its cooldown over 12 s.
-  - Each may be up to 15% off its budget either way. All 81 passives and all ten abilities are within
+  - Each may be up to 15% off its budget either way. All 82 passives and all ten abilities are within
     it.
 - **Priced with the kit plan's price list** (`docs/KIT_PLAN.md`, "How a kit is priced"): BP is
   damage in multiples of the wearer's attack, and 4.5 points are 1 BP a round.
@@ -326,6 +326,33 @@ Claude:
   - what ending a debuff is worth (Reactive Lining, Wrong Silhouettes);
   - how many Slows Armor Plated avoids.
 
+## Boss Rush
+
+Boss Rush (Celestial Rush, owner 2026-12-13) has ten bosses, and each drops four pieces of its own,
+the last four drawn on `src/assets/Boss_Rush/<boss>_items.png`: three Secret and one Divine, 40 in
+all (the owner's second pass cut the three Legendary pieces drawn first on each sheet). The owner
+named them and asked for at least three Divine weapons, armors and accessories; which piece is each
+boss's Divine is Claude's pick (4 weapons, 3 armors, 3 accessories). Their stats, passives and
+abilities are Claude's proposals, priced like every other piece (`G(0, ..., boss=...)` in
+`tools/gear/gear_plan.py`):
+
+- `act = 0` in `GearDefinitions`: no story chapter drops them and no chapter material crafts them
+  (`GearMaterials.gearChapter` gives nil), but POWER UP and REFORGE work as for any piece.
+- A boss win only rarely drops one: each Secret 0.5% and the Divine 0.1% (`BossRushConfig.DROP_ODDS`,
+  "very low" is the owner's, the numbers Claude's). Most wins drop gems, ore and emblem tokens on
+  the run's pile instead.
+- Every run that beats all ten gives a CELESTIAL SEED (owner), and 5 seeds (proposal,
+  `BossRushConfig.CRAFT_SEEDS`) craft the Divine of the boss the player picks, from its piece in
+  the BOSS RUSH menu.
+- Secret and Divine pieces exist only here. Their passives use the Secret (19) and Divine (23)
+  budgets and their abilities 5.5 and 6.5 BP a round. The pieces that moved up a rarity in the
+  second pass got a flat stat on their passive (weapons attack, armors max HP, accessories their
+  first stat) and shorter ability cooldowns; the five Divine weapons that became Secret got longer
+  cooldowns, and three of their passives were trimmed (Event Horizon 0.35x, Infinite Probe every
+  4th attack, First Word 4 energy and Haste for 4 s).
+- Their tables are under "Every piece" (Boss Rush 1 to 10) and their abilities at the end of "The
+  Mythic abilities".
+
 ## Stat counts
 
 How many pieces give each stat, against before.
@@ -334,16 +361,16 @@ How many pieces give each stat, against before.
 
 | Stat | Weapons | Armor | Accessories | Pieces | Before |
 |---|---|---|---|---|---|
-| HP | 0 | 28 | 5 | 33 | 34 |
-| ATK | 30 | 2 | 5 | 37 | 41 |
-| SPEED | 7 | 1 | 4 | 12 | 20 |
-| CRIT | 8 | 2 | 6 | 16 | 24 |
-| CRIT DMG | 5 | 0 | 4 | 9 | 0 |
-| ENERGY | 3 | 3 | 8 | 14 | 23 |
-| SPECIAL | 5 | 0 | 5 | 10 | 0 |
-| LIFESTEAL | 2 | 2 | 2 | 6 | 0 |
-| DEFENSE | 0 | 14 | 3 | 17 | 20 |
-| DODGE | 0 | 4 | 4 | 8 | 0 |
+| HP | 0 | 39 | 8 | 47 | 34 |
+| ATK | 50 | 3 | 6 | 59 | 41 |
+| SPEED | 9 | 1 | 6 | 16 | 20 |
+| CRIT | 13 | 2 | 9 | 24 | 24 |
+| CRIT DMG | 8 | 0 | 4 | 12 | 0 |
+| ENERGY | 3 | 4 | 11 | 18 | 23 |
+| SPECIAL | 14 | 0 | 10 | 24 | 0 |
+| LIFESTEAL | 3 | 2 | 2 | 7 | 0 |
+| DEFENSE | 0 | 22 | 4 | 26 | 20 |
+| DODGE | 0 | 5 | 6 | 11 | 0 |
 
 <!-- COVERAGE END -->
 
@@ -479,6 +506,97 @@ against the passive's budget.
 | Mister Positive's Dark Energy Blade | Weapon | Legendary | +22% ATK, +2% LIFESTEAL | **Negative Edge.** Its first attack on each enemy Weakens it 15% for 3 s. | 10.9 of 11 |
 | Green Imp's Glider ★ | Accessory | Mythic | +15.6% SPEED, +7.8% DODGE | **Pedal Down.** At the start of each wave: Haste 20% for 4 s and 8 energy. | 14.4 of 15 |
 | Symbiote's Living Armor ★ | Armor | Mythic | +30% HP, +2.7% LIFESTEAL | **Feed and Cling.** It heals 4.5% of the damage it deals (lifesteal), and once a wave, when it would fall, it's left at 10% HP instead. | 15.5 of 15 (a guess: how often it saves the hero) |
+| Reptile's Scaly Plate | Armor | Epic | +15% HP, +2.7% DEFENSE | **Shed Skin.** The first time each wave it drops below 50% HP, it sheds its outer scales: it ends one debuff on itself and gets a Shield of 3% of its max HP and Guard 10% for 3 s. | 7.5 of 7.5 |
+
+### Boss Rush 1 · Teflan
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Meridian Rift Lance ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **Rift Line.** Every 4th attack pierces the line: 0.9x attack to every enemy behind its target. It also gives +4% attack. | 19.2 of 19 |
+| Continental Atlas Carapace ★ | Armor | Secret | +38% HP, +6.8% DEFENSE | **Plate Tectonics.** Each hit it takes: 2% less damage taken until the wave ends (up to 12%), and every 8th hit gives it a Shield of 3% of its max HP. It also gives +2% max HP. | 18.6 of 19 |
+| Worldline Severance Cannon ★ | Weapon | Secret | +38% ATK, +22.8% CRIT DMG | **Severed Worldline.** Its crits fire a severance beam: 0.9x attack to every enemy in place. | 18.2 of 19 |
+| Absolute Cosmos Astrolabe ★ | Accessory | Divine | +15% CRIT, +29.9% SPECIAL | **Star Chart.** At the start of each wave it charts the stars: every hero gets Might 8% for 6 s, and the enemy with the most HP is Armor broken 12% for 5 s. | 22.7 of 23 |
+
+### Boss Rush 2 · Hargender
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Astral Axis Halberd ★ | Weapon | Secret | +38% ATK, +22.8% CRIT DMG | **Axis Sweep.** Each attack has a 15% chance to sweep every enemy in place for 0.7x attack. It also gives +5% attack. | 19.2 of 19 |
+| World Metric Aegis ★ | Armor | Secret | +38% HP, +6.8% DEFENSE | **Measured Guard.** When it's hit (at most once every 5 s), that hit is halved and it gets Guard 15% for 2 s. It also gives +3% max HP. | 19.2 of 19 |
+| Infinite Coordinate Engine ★ | Accessory | Secret | +19.8% SPEED, +24.7% SPECIAL | **Coordinate Lock.** Every 6 s it locks coordinates: the enemy with the most HP takes 1.2x attack and is Armor broken 12% for 3 s. | 21.2 of 19 |
+| Absolute Measure of Creation ★ | Weapon | Divine | +46% ATK, +11% SPEED | **Measure of All.** Each attack: +3% damage until the wave ends (up to 24%), and every 5th attack also strikes the enemy behind its target for 0.5x attack. | 24.5 of 23 (about +20% on average over a wave) |
+
+### Boss Rush 3 · Gameon
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| World Harvester Glaive ★ | Weapon | Secret | +38% ATK, +3.4% LIFESTEAL | **Reaping Arc.** Its attacks on enemies below 40% HP deal 35% more damage and heal it 2% of its max HP. It also gives +3% attack. | 19.1 of 19 |
+| Singularity Crucible ★ | Accessory | Secret | +24.7% ENERGY, +24.7% SPECIAL | **Crucible Melt.** When any enemy falls, the crucible flares: the enemy with the most HP Burns (35% of attack a second, 4 s). | 18.9 of 19 |
+| Genesis of the Collected Cosmos ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **Collected Light.** When an enemy it hit falls, it collects its light: every hero gets 3 energy, and it gets +3% damage until the battle ends (up to 15%). | 20.1 of 19 (about +8% on average over a battle) |
+| Galactic Assimilation Aegis ★ | Armor | Divine | +46% HP, +13.8% ENERGY | **Assimilate.** Every 4th hit it takes is absorbed: it deals half damage and gives it 6 energy. It also gives +9% max HP. | 22.7 of 23 |
+
+### Boss Rush 4 · Ezzon
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Planetary Inquiry Halberd ★ | Weapon | Secret | +38% ATK, +5.7% CRIT | **Inquiry.** Its attacks deal 30% more damage to enemies with a debuff, and its first attack each wave Weakens its target 20% for 4 s. It also gives +3% attack. | 19.0 of 19 |
+| Omniscanner Aegis ★ | Armor | Secret | +38% HP, +6.8% DEFENSE | **Omniscan.** It takes 8% less damage from ranged enemies, and every 5th hit it takes Blinds the attacker 20% for 3 s. It also gives +4% max HP. | 18.7 of 19 |
+| Genesis Horizon Scepter ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **Event Horizon.** When any hero uses its ultimate, the horizon flares: every enemy in place takes 0.35x attack. | 18.9 of 19 |
+| Eye of Infinite Worlds ★ | Accessory | Divine | +15% CRIT, +12% DODGE | **All-Seeing.** +6% crit chance, and its first attack on each enemy is a crit. It also gives +3% crit chance. | 22.8 of 23 |
+
+### Boss Rush 5 · Nezzran
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Dimensional Equation Scepter ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **Solve for X.** Every 5th attack solves its target: it takes 0.8x attack more and is Armor broken 10% for 3 s. It also gives +3% attack. | 18.9 of 19 |
+| Infinite Matrix Aegis ★ | Armor | Secret | +38% HP, +6.8% DEFENSE | **Matrix Lattice.** Every 5th hit it takes is halved, and the attacker is Slowed 20% for 3 s. It also gives +5% max HP. | 18.9 of 19 |
+| Paradox Engine ★ | Accessory | Secret | +19.8% SPEED, +24.7% ENERGY | **Paradox Loop.** Every 7 s, the enemy with the most HP is caught in a loop: Slowed 25% and Weakened 12% for 3 s. | 18.6 of 19 |
+| The Final Equation ★ | Weapon | Divine | +46% ATK, +6.9% CRIT | **Q.E.D..** Its crits also strike every enemy in place for 0.9x attack and give it 4 energy. | 22.3 of 23 |
+
+### Boss Rush 6 · Onege
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Genome Fracture Lance ★ | Weapon | Secret | +38% ATK, +5.7% CRIT | **Fracture.** Its attacks deal 25% more damage to Poisoned enemies, and its crits Poison their target (1.5% of its max HP a second, 4 s). It also gives +3% attack. | 19.1 of 19 |
+| Planetary Examination Aegis ★ | Armor | Secret | +38% HP, +4.6% DODGE | **Examined.** When it's hit, 30% of the time it Weakens the attacker 15% for 3 s and heals 2% of its max HP. It also gives +3% max HP. | 18.9 of 19 |
+| Genesis Probe of Infinite Worlds ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **Infinite Probe.** Every 4th attack probes its target: a random curse for 4 s, Weaken 20%, Armor break 15%, Slow 25% or Moonless 15%. | 18.4 of 19 |
+| Singularity Specimen Vault ★ | Accessory | Divine | +29.9% HP, +29.9% SPECIAL | **Specimen Jar.** When an enemy it hit falls, it bottles a sample: the enemy with the most HP is Poisoned (2% of its max HP a second, 4 s) and every hero heals 3% of its max HP. It also gives +5% max HP. | 23.2 of 23 |
+
+### Boss Rush 7 · Zyraan
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Staff of Cosmic Trials ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **Cosmic Trial.** Its first attack each wave Stuns its target for 1.5 s, and its attacks on Stunned enemies deal 30% more damage. It also gives +2% attack. | 18.5 of 19 (a guess: about a tenth of its damage goes to Stunned enemies) |
+| Singularity Aegis ★ | Armor | Secret | +38% HP, +6.8% DEFENSE | **Event Shell.** Once a wave, when it would fall, it's left at 15% HP instead, and the first time each wave it drops below 30% HP it gets Guard 20% for 3 s. It also gives +4% max HP. | 19.1 of 19 (a guess: how often it saves the hero) |
+| Ziran's Null Halo ★ | Accessory | Secret | +14.8% DEFENSE, +9.9% DODGE | **Null Field.** It can't be Stunned or Sealed, and after it dodges every hero gets Guard 12% for 3 s. It also gives +0.5% dodge. | 18.5 of 19 (a guess: the stuns and Seals it avoids) |
+| Spear of Cosmic Perfection ★ | Weapon | Divine | +46% ATK, +6.9% CRIT | **Perfect Form.** Every 5th attack is perfect: a crit that deals 100% more damage and Stuns its target for 0.5 s. | 26.3 of 23 |
+
+### Boss Rush 8 · Tiamout
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Herald of the Infinite ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **Herald's Call.** When it uses its ultimate, every other hero gets 5 energy and Might 8% for 4 s. It also gives +2% attack. | 19.1 of 19 |
+| Nexus of All Voices ★ | Accessory | Secret | +24.7% HP, +24.7% ENERGY | **Chorus.** Every 8 s, every hero gets 3 energy and heals 1.5% of its max HP. It also gives +2% max HP. | 19.2 of 19 |
+| The First Voice of Creation ★ | Weapon | Secret | +38% ATK, +9.1% SPEED | **First Word.** At the start of each wave, every hero gets 4 energy and Haste 5% for 4 s. | 19.2 of 19 |
+| Armor of the Silent Cosmos ★ | Armor | Divine | +46% HP, +8.3% DEFENSE | **Silence.** Every 5th hit it takes Seals the attacker for 3 s (no specials) and gives it Guard 15% for 3 s. It also gives +7% max HP. | 23.0 of 23 |
+
+### Boss Rush 9 · Scataan
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Scepter of Celestial Consensus ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **Consensus.** When any hero uses its ultimate, every hero heals 1.5% of its max HP. It also gives +6% attack. | 19.5 of 19 |
+| Omniversal Approval Engine ★ | Accessory | Secret | +24.7% HP, +24.7% SPECIAL | **Approval Engine.** Every 10 s, the hero with the least HP heals 8% of its max HP and gets a Shield of 6%. It also gives +2% max HP. | 18.6 of 19 |
+| Absolute Verdict: Scepter of the One Above All ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **One Above All.** When any hero uses its ultimate, every hero gets a Shield of 2% of its max HP. | 21.6 of 19 |
+| Armor of Absolute Consensus ★ | Armor | Divine | +46% HP, +8.3% DEFENSE | **Shared Load.** When another hero drops below 50% HP (once per hero each wave), it shares the load: that hero gets a Shield of 15% of its max HP and Guard 15% for 3 s. It also gives +8% max HP. | 22.5 of 23 |
+
+### Boss Rush 10 · Arish
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Planetbreaker Scepter ★ | Weapon | Secret | +38% ATK, +22.8% CRIT DMG | **Crust Cracker.** It deals 35% more damage to Elites and Bosses, and every 5th attack quakes every enemy in place for 0.3x attack. It also gives +2% attack. | 18.9 of 19 |
+| Armor of the Final Verdict ★ | Armor | Secret | +38% HP, +11.4% ATK | **Final Appeal.** Once a wave, when it would fall, it's left at 15% HP instead, and the first time each wave it drops below 30% HP it strikes every enemy in place for 0.5x attack. It also gives +5% max HP. | 19.0 of 19 (a guess: how often it saves the hero) |
+| World Sentence Core ★ | Accessory | Secret | +24.7% ATK, +12.3% CRIT | **Sentenced.** Every 6 s, the enemy with the least HP takes 2x attack. It also gives +1% attack. | 19.0 of 19 |
+| Final Judgment ★ | Weapon | Divine | +46% ATK, +6.9% CRIT | **Judgment Day.** It deals 50% more damage to enemies below 40% HP, and when an enemy it hit falls every hero gets 2 energy. | 22.1 of 23 |
 
 <!-- ITEMS END -->
 
@@ -545,5 +663,245 @@ against the passive's budget.
 - **What it does at best S:** Tendrils lash every enemy in place for 1.5x attack, then wrap the wearer: it heals 10% of its max HP and gets a Shield of 7%. Cooldown 20 s.
 - **Price:** 8.3 BP of 7.5 (4.5 BP a round over its cooldown).
 - **Look:** Black tendrils burst out of the armor, whip across the enemies and pull back around the wearer.
+
+#### Meridian Rift Lance: Meridian Cut
+
+- **What it does at best S:** The lance tears a rift through the line: 1.4x attack to every enemy in place, and they're Armor broken 15% for 4 s. Cooldown 18 s.
+- **Price:** 8.1 BP of 8.2 (5.5 BP a round over its cooldown).
+- **Look:** A pink meridian line splits the ground under the enemies and bursts up along its length.
+
+#### Continental Atlas Carapace: Continental Shelf
+
+- **What it does at best S:** The carapace spreads its map over the team: every hero gets a Shield of 8% of its max HP and Guard 15% for 4 s. Cooldown 19 s.
+- **Price:** 8.7 BP of 8.7 (5.5 BP a round over its cooldown).
+- **Look:** Glowing continents slide off the carapace and settle over each hero as plates.
+
+#### Worldline Severance Cannon: Worldline Severance
+
+- **What it does at best S:** The cannon charges and fires across the screen: every enemy on it takes 1.9x attack and is Weakened 20% for 4 s. Cooldown 26 s.
+- **Price:** 12.0 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** The barrel glows white-pink and a beam cuts the whole screen in two.
+
+#### Absolute Cosmos Astrolabe: Absolute Cosmos
+
+- **What it does at best S:** The astrolabe turns the cosmos: every enemy on the screen takes 2.2x attack, and every hero gets 5 energy and Haste 15% for 5 s. Cooldown 32 s.
+- **Price:** 17.2 BP of 17.3 (6.5 BP a round over its cooldown).
+- **Look:** The rings of the astrolabe spin out over the field; stars rain on the enemies and orbit the heroes.
+
+#### Astral Axis Halberd: Polar Alignment
+
+- **What it does at best S:** The halberd aligns the poles: 2.4x attack to the front enemy and 2.4x to the back one, both Slowed 20% for 3 s. Cooldown 16 s.
+- **Price:** 7.4 BP of 7.3 (5.5 BP a round over its cooldown).
+- **Look:** The halberd spins on its axis; a gold pole of light slams down on the front enemy, then the back one.
+
+#### World Metric Aegis: World Metric
+
+- **What it does at best S:** It measures the whole battlefield: every hero gets a Shield of 10% of its max HP, and every enemy in place is Weakened 15% for 4 s. Cooldown 22 s.
+- **Price:** 9.9 BP of 10.1 (5.5 BP a round over its cooldown).
+- **Look:** A grid of gold lines unrolls over the field; it hardens around the heroes and weighs on the enemies.
+
+#### Infinite Coordinate Engine: Infinite Grid
+
+- **What it does at best S:** A grid of light drops over the screen: every enemy on it takes 1.8x attack and is Slowed 15% for 3 s. Cooldown 20 s.
+- **Price:** 9.2 BP of 9.2 (5.5 BP a round over its cooldown).
+- **Look:** Crosshairs blink over every enemy, then a gold grid falls and locks them in its squares.
+
+#### Absolute Measure of Creation: Measure of Creation
+
+- **What it does at best S:** It measures out creation: every enemy on the screen takes 2.5x attack, the one with the most HP 2.5x more, and the wearer gets Might 30% for 6 s. Cooldown 26 s.
+- **Price:** 13.9 BP of 14.1 (6.5 BP a round over its cooldown).
+- **Look:** A ruler of light the width of the screen comes down on the enemies, then marks the biggest twice.
+
+#### World Harvester Glaive: Planet Harvest
+
+- **What it does at best S:** The glaive reaps the line: 1.5x attack to every enemy in place, then it heals 12% of its max HP. Cooldown 16 s.
+- **Price:** 7.5 BP of 7.3 (5.5 BP a round over its cooldown).
+- **Look:** The glaive swings a burning crescent across the line, and golden motes drift back into the wearer.
+
+#### Singularity Crucible: Singularity Forge
+
+- **What it does at best S:** The crucible collapses on the enemy with the most HP: 5x attack, then it bursts over every enemy in place: they Burn (40% of attack a second, 4 s). Cooldown 21 s.
+- **Price:** 9.8 BP of 9.6 (5.5 BP a round over its cooldown).
+- **Look:** A tiny sun drops onto the strongest enemy, then bursts into fire across the line.
+
+#### Genesis of the Collected Cosmos: Genesis
+
+- **What it does at best S:** A new cosmos bursts from the weapon: every enemy on the screen takes 3x attack and Burns (25% of attack a second, 4 s), and every hero heals 10% of its max HP. Cooldown 40 s.
+- **Price:** 18.2 BP of 18.3 (5.5 BP a round over its cooldown).
+- **Look:** The orb at the tip blooms into a galaxy that sweeps the screen in fire and gold.
+
+#### Galactic Assimilation Aegis: Galactic Assimilation
+
+- **What it does at best S:** It drinks in the enemies' strength: every enemy in place is Weakened 15% for 4 s, and the wearer gets a Shield of 12% of its max HP and Guard 20% for 5 s. Cooldown 17 s.
+- **Price:** 9.0 BP of 9.2 (6.5 BP a round over its cooldown).
+- **Look:** Red streams pull out of the enemies into the aegis, which swells and glows behind the wearer.
+
+#### Planetary Inquiry Halberd: Planetary Inquiry
+
+- **What it does at best S:** It interrogates the enemy with the most HP: 3x attack, and it's Armor broken 20% and Blinded 20% for 4 s. Cooldown 16 s.
+- **Price:** 7.3 BP of 7.3 (5.5 BP a round over its cooldown).
+- **Look:** A green octagon of light locks around the strongest enemy and the halberd drives through it.
+
+#### Omniscanner Aegis: Omniscan Pulse
+
+- **What it does at best S:** A scanning pulse: every enemy on the screen is Blinded 15% for 4 s, and the wearer Taunts and gets Guard 20% for 4 s. Cooldown 18 s.
+- **Price:** 8.2 BP of 8.2 (5.5 BP a round over its cooldown).
+- **Look:** A green ring sweeps out from the aegis across the screen, and the enemies turn toward the wearer.
+
+#### Genesis Horizon Scepter: Genesis Horizon
+
+- **What it does at best S:** It opens a horizon behind the enemies: every enemy on the screen takes 2.6x attack and is Slowed 15% for 3 s, and every hero gets 6 energy. Cooldown 34 s.
+- **Price:** 15.4 BP of 15.6 (5.5 BP a round over its cooldown).
+- **Look:** A green dawn line opens behind the enemies and drags at them as it flares.
+
+#### Eye of Infinite Worlds: Infinite Worlds
+
+- **What it does at best S:** The eye opens on every world: every enemy on the screen takes 1.8x attack and is Armor broken 15% for 4 s, and the wearer's next 3 attacks deal 60% more damage. Cooldown 22 s.
+- **Price:** 12.0 BP of 11.9 (6.5 BP a round over its cooldown).
+- **Look:** The eye opens wide; a green gaze sweeps every enemy and leaves a glowing mark on each.
+
+#### Dimensional Equation Scepter: Dimensional Equation
+
+- **What it does at best S:** It writes the equation across the line: 1.2x attack to every enemy in place, twice. Cooldown 16 s.
+- **Price:** 7.2 BP of 7.3 (5.5 BP a round over its cooldown).
+- **Look:** Blue symbols scroll over the enemies and explode in two waves of light.
+
+#### Infinite Matrix Aegis: Infinite Matrix
+
+- **What it does at best S:** A lattice of light locks the line: every enemy in place is Slowed 20% for 4 s, and every hero gets Guard 15% for 4 s. Cooldown 20 s.
+- **Price:** 9.1 BP of 9.2 (5.5 BP a round over its cooldown).
+- **Look:** A blue cube lattice snaps shut over the enemies while blue panels light up on the heroes.
+
+#### Paradox Engine: Folded Second
+
+- **What it does at best S:** Time folds back: every hero heals 6% of its max HP and gets 8 energy, and the enemy with the most HP is Stunned for 1.2 s. Cooldown 22 s.
+- **Price:** 10.2 BP of 10.1 (5.5 BP a round over its cooldown).
+- **Look:** The engine's cube turns inside out; a blue ripple rewinds over the heroes and freezes the strongest enemy.
+
+#### The Final Equation: Proof Complete
+
+- **What it does at best S:** It solves the battle: every enemy on the screen is Armor broken 20% for 4 s and takes 2x attack, then the enemy with the least HP takes 5x attack. Cooldown 32 s.
+- **Price:** 17.3 BP of 17.3 (6.5 BP a round over its cooldown).
+- **Look:** An equation writes itself across the sky, lines strike every enemy, and the answer lands on the weakest.
+
+#### Genome Fracture Lance: Genome Fracture
+
+- **What it does at best S:** The lance splits the enemy with the most HP: 3.5x attack, and it's Poisoned (2% of its max HP a second, 5 s) and Weakened 20% for 4 s. Cooldown 15 s.
+- **Price:** 6.7 BP of 6.9 (5.5 BP a round over its cooldown).
+- **Look:** The lance strikes in a double helix of purple light that cracks open on the strongest enemy.
+
+#### Planetary Examination Aegis: Planetary Examination
+
+- **What it does at best S:** It examines every enemy in place: each is Poisoned (1.5% of its max HP a second, 4 s) and Armor broken 15% for 4 s, and the wearer heals 8% of its max HP. Cooldown 19 s.
+- **Price:** 8.6 BP of 8.7 (5.5 BP a round over its cooldown).
+- **Look:** Probe lights sweep over the enemies, leaving purple samples glowing on each.
+
+#### Genesis Probe of Infinite Worlds: Probe of Infinite Worlds
+
+- **What it does at best S:** Probes rain over the screen: every enemy on it takes 2x attack and is Moonless 15% and Weakened 15% for 4 s. Cooldown 33 s.
+- **Price:** 15.3 BP of 15.1 (5.5 BP a round over its cooldown).
+- **Look:** Dozens of tiny purple probes streak down onto the enemies and pin glowing tags on each.
+
+#### Singularity Specimen Vault: Singularity Vault
+
+- **What it does at best S:** The vault opens: every enemy on the screen is Poisoned (1.5% of its max HP a second, 5 s) and Weakened 20% for 5 s. Cooldown 20 s.
+- **Price:** 10.8 BP of 10.8 (6.5 BP a round over its cooldown).
+- **Look:** The vault's lid spirals open and purple vapor pours over every enemy.
+
+#### Staff of Cosmic Trials: Trial by Cosmos
+
+- **What it does at best S:** It puts every enemy in place on trial: 1.5x attack each, and they're Stunned for 0.8 s. Cooldown 20 s.
+- **Price:** 9.3 BP of 9.2 (5.5 BP a round over its cooldown).
+- **Look:** Magenta rings drop around each enemy and clamp shut with a crack.
+
+#### Singularity Aegis: Singularity Bulwark
+
+- **What it does at best S:** It becomes the center of gravity: it Taunts for 5 s and gets a Shield of 15% of its max HP, and every enemy in place is Slowed 20% for 3 s. Cooldown 19 s.
+- **Price:** 8.6 BP of 8.7 (5.5 BP a round over its cooldown).
+- **Look:** The aegis folds into a dark magenta point that pulls the enemies in and wraps the wearer in a shell.
+
+#### Ziran's Null Halo: Null Halo
+
+- **What it does at best S:** The halo nulls the field: every hero ends 2 debuffs and gets a Shield of 10% of its max HP, and every enemy in place is Sealed for 4 s. Cooldown 25 s.
+- **Price:** 11.6 BP of 11.5 (5.5 BP a round over its cooldown).
+- **Look:** The halo spreads into a ring over the field, wiping the heroes clean and silencing the enemies.
+
+#### Spear of Cosmic Perfection: Cosmic Perfection
+
+- **What it does at best S:** A perfect thrust: 4x attack to the front enemy, then 2.5x to every enemy in place, and they're Stunned for 1 s. Cooldown 32 s.
+- **Price:** 17.5 BP of 17.3 (6.5 BP a round over its cooldown).
+- **Look:** The spear flashes white and drives through the whole line in one magenta streak.
+
+#### Herald of the Infinite: Herald's Fanfare
+
+- **What it does at best S:** It heralds the charge: every hero gets 6 energy and Haste 15% for 3 s. Cooldown 17 s.
+- **Price:** 7.8 BP of 7.8 (5.5 BP a round over its cooldown).
+- **Look:** A crescent of teal light rings out from the blade and passes through every hero.
+
+#### Nexus of All Voices: All Voices Answer
+
+- **What it does at best S:** Every voice answers: every hero gets 10 energy, heals 8% of its max HP and ends a debuff. Cooldown 24 s.
+- **Price:** 11.0 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** Rings of gold and teal pulse out of the nexus and chime on every hero.
+
+#### The First Voice of Creation: Voice of Creation
+
+- **What it does at best S:** The first voice speaks: every enemy on the screen takes 2.5x attack and is Stunned for 0.8 s, and every hero gets Might 15% for 5 s. Cooldown 40 s.
+- **Price:** 18.4 BP of 18.3 (5.5 BP a round over its cooldown).
+- **Look:** A golden word rings out from the scepter; the enemies reel and the heroes glow.
+
+#### Armor of the Silent Cosmos: Silent Cosmos
+
+- **What it does at best S:** Silence falls: every enemy on the screen is Sealed for 4 s and Weakened 15% for 4 s. Cooldown 15 s.
+- **Price:** 8.2 BP of 8.1 (6.5 BP a round over its cooldown).
+- **Look:** The armor's gem dims, and a teal hush rolls over the screen, muting every enemy.
+
+#### Scepter of Celestial Consensus: Celestial Consensus
+
+- **What it does at best S:** The council agrees: every hero heals 10% of its max HP and gets Regen 1.5% a second for 4 s. Cooldown 17 s.
+- **Price:** 8.0 BP of 7.8 (5.5 BP a round over its cooldown).
+- **Look:** A green-gold check mark lights over each hero and rains soft light.
+
+#### Omniversal Approval Engine: Omniversal Approval
+
+- **What it does at best S:** It approves every hero: each heals 12% of its max HP and gets Might 12% for 5 s. Cooldown 22 s.
+- **Price:** 9.9 BP of 10.1 (5.5 BP a round over its cooldown).
+- **Look:** The engine's check mark spins and stamps a glowing seal over every hero.
+
+#### Absolute Verdict: Scepter of the One Above All: Verdict of the One
+
+- **What it does at best S:** The verdict is absolute: every enemy on the screen takes 3x attack, and every hero heals 10% of its max HP and gets a Shield of 6%. Cooldown 40 s.
+- **Price:** 18.5 BP of 18.3 (5.5 BP a round over its cooldown).
+- **Look:** A towering green-gold scepter of light comes down on the enemies and its glow settles on the heroes.
+
+#### Armor of Absolute Consensus: Unanimous Ward
+
+- **What it does at best S:** Every hero gets a Shield of 10% of its max HP and Guard 15% for 4 s. Cooldown 18 s.
+- **Price:** 9.9 BP of 9.8 (6.5 BP a round over its cooldown).
+- **Look:** Green plates fold out of the armor and fly to each hero, locking on with a stamp.
+
+#### Planetbreaker Scepter: Planetbreak
+
+- **What it does at best S:** It brings the scepter down on the enemy with the most HP: 5.5x attack, and every enemy in place is Armor broken 10% for 3 s. Cooldown 16 s.
+- **Price:** 7.4 BP of 7.3 (5.5 BP a round over its cooldown).
+- **Look:** The scepter's red orb swells and slams down; the ground cracks open under the line.
+
+#### Armor of the Final Verdict: Final Verdict
+
+- **What it does at best S:** The armor passes the final verdict: every enemy in place takes 2x attack and is in Despair 15% for 3 s (weaker, and its special charges slower). Cooldown 22 s.
+- **Price:** 10.3 BP of 10.1 (5.5 BP a round over its cooldown).
+- **Look:** Red bars of light fall over the enemies like a cage, and the armor's crest flares.
+
+#### World Sentence Core: World Sentence
+
+- **What it does at best S:** The core sentences the world: every enemy on the screen takes 2.2x attack, and the enemy with the least HP takes 4x more. Cooldown 25 s.
+- **Price:** 11.3 BP of 11.5 (5.5 BP a round over its cooldown).
+- **Look:** The core splits into four red points that strike every enemy, then converge on the weakest.
+
+#### Final Judgment: Judgment Falls
+
+- **What it does at best S:** Judgment falls on the screen: every enemy on it takes 3x attack and is in Despair 15% for 4 s. Cooldown 30 s.
+- **Price:** 16.2 BP of 16.2 (6.5 BP a round over its cooldown).
+- **Look:** The trident's prongs blaze red and a column of judgment slams down on every enemy.
 
 <!-- ABILITIES END -->

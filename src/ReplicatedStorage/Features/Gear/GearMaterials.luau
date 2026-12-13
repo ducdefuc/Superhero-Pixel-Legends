@@ -122,10 +122,11 @@ end
 
 -- The story act and chapter a gear piece belongs to (its drops and its craft), or nil. The one place
 -- that says so: Act 1's gear keeps only its chapter (GearDefinitions' `act`), so this is where a
--- later act's gear gets its act (owner, 2026-12-11: CRAFT must scale as acts are added).
+-- later act's gear gets its act (owner, 2026-12-11: CRAFT must scale as acts are added). Boss Rush
+-- pieces (`act` 0) belong to no chapter: no story stage drops them and no material crafts them.
 function GearMaterials.gearChapter(gearId: string): (number?, number?)
 	local definition = GearDefinitions[gearId]
-	if definition == nil then
+	if definition == nil or definition.act < 1 then
 		return nil, nil
 	end
 	return 1, definition.act

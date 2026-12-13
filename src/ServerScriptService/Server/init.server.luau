@@ -13,6 +13,7 @@ local ForgeService = require(script.Gear.ForgeService)
 local GearService = require(script.Gear.GearService)
 local PetService = require(script.Pets.PetService)
 local PlayerDataService = require(script.PlayerData.PlayerDataService)
+local RewardsService = require(script.Rewards.RewardsService)
 local SummonService = require(script.Summon.SummonService)
 
 -- Saves first: a battle starts from the player's save.
@@ -23,6 +24,7 @@ PetService.start()
 GearService.start()
 ForgeService.start()
 EmblemService.start()
+RewardsService.start()
 AdminService.start()
 
 print(`[{GameConfig.GAME_NAME}] server started`)

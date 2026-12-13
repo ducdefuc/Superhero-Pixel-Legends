@@ -654,8 +654,9 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		}, "   ")
 		details.aboutTitle.Text = "STATS"
 		details.about.Text = table.concat(GearStats.describePiece(piece), "\n")
-		details.found.Text =
-			`Story chapter {definition.act}'s enemies. POWER UP, REFORGE and CRAFT it in HEROES > UPGRADE > GEAR.`
+		details.found.Text = if definition.act < 1
+			then "Boss Rush's Celestials. POWER UP and REFORGE it in HEROES > UPGRADE > GEAR."
+			else `Story chapter {definition.act}'s enemies. POWER UP, REFORGE and CRAFT it in HEROES > UPGRADE > GEAR.`
 		details.owned.Text = if piece.hero ~= "" then `WORN BY {BagArt.heroName(piece.hero)}` else "IN THE BAG"
 		details.action.setText("EQUIP")
 		details.action.setPalette(ACTION)

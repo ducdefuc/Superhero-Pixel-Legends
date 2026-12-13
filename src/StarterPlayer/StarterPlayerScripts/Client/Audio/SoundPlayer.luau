@@ -32,6 +32,17 @@ local POOL_SIZES: { [string]: number } = {
 	SfxUltimates = 6,
 }
 
+-- MORE > SETTINGS > AUDIO's groups (SettingsConfig.VOLUMES): which atlas is a battle sound and
+-- which a menu sound. Each group's volume (0 to 1) scales its cues on top of the master volume.
+local ATLAS_GROUPS: { [string]: string } = {
+	SfxCombat = "battle",
+	SfxUltimates = "battle",
+	SfxUi = "menu",
+	SfxProgress = "menu",
+	SfxReveal = "menu",
+}
+local groupVolumes: { [string]: number } = { battle = 1, menu = 1 }
+
 -- Pentatonic/major pitch ladder for star cascades (1..7)
 local STAR_PITCHES = { 1.00, 1.07, 1.15, 1.23, 1.32, 1.42, 1.52 }
 
@@ -150,6 +161,16 @@ function SoundPlayer.setVolume(volume: number)
 	end
 end
 
+-- MORE > SETTINGS > MASTER VOLUME: `share` (0 to 1) of the usual master volume.
+function SoundPlayer.setMasterShare(share: number)
+	SoundPlayer.setVolume(DEFAULT_MASTER_VOLUME * math.clamp(share, 0, 1))
+end
+
+-- MORE > SETTINGS > BATTLE SOUNDS or MENU SOUNDS ("battle" or "menu"): that group's volume, 0 to 1.
+function SoundPlayer.setGroupVolume(group: string, volume: number)
+	groupVolumes[group] = math.clamp(volume, 0, 1)
+end
+
 function SoundPlayer.getVolume(): number
 	return masterVolume
 end
@@ -186,7 +207,12 @@ function SoundPlayer.play(cueId: string, options: PlayOptions?)
 	end
 	lastPlayedAt[cueId] = now
 
-	local volMult = if options and options.volume then options.volume else 1
+	local group = ATLAS_GROUPS[cue.atlas]
+	local groupVolume = if group then groupVolumes[group] or 1 else 1
+	if groupVolume <= 0 or masterVolume <= 0 then
+		return
+	end
+	local volMult = (if options and options.volume then options.volume else 1) * groupVolume
 	local basePitch = if options and options.pitch then options.pitch else 1
 	local jitter = if cue.jitter > 0 then rng:NextNumber(-cue.jitter, cue.jitter) else 0
 	local finalPitch = math.clamp(basePitch * (1 + jitter), 0.5, 2.2)

@@ -32,17 +32,24 @@ local function give(data: SaveData, heroId: string, pity: boolean): SummonResult
 	return { heroId = heroId, outcome = "Sold", grade = hero.grade, pity = pity }
 end
 
--- One summon on `banner` (the standard one if nil): counts it toward pity (the banner's pity per
--- pull), rolls (a Mythic if pity is full: SummonOdds.pityRarity) and gives the hero. With
--- `exclude`, never one of those heroes, unless nothing else is left.
-local function summonOne(data: SaveData, rng: Random, exclude: { [string]: boolean }?, banner: string?): SummonResult?
+-- One summon on tier `banner` and pool `pool` (Standard/Standard if nil): counts it toward the
+-- shared pity (the tier's pity per pull), rolls (a Mythic if pity is full: SummonOdds.pityRarity)
+-- and gives the hero. With `exclude`, never one of those heroes, unless nothing else is left.
+local function summonOne(
+	data: SaveData,
+	rng: Random,
+	exclude: { [string]: boolean }?,
+	banner: string?,
+	pool: string?,
+	now: number?
+): SummonResult?
 	local step = if banner and SummonConfig.BANNERS[banner] then SummonConfig.BANNERS[banner].pity else 1
 	data.pity += step
 	local pity = data.pity >= SummonConfig.PITY_SUMMONS
-	local rarity = if pity then SummonOdds.pityRarity() else nil
-	local heroId = SummonOdds.roll(rng, rarity, exclude, banner)
-		or SummonOdds.roll(rng, rarity, nil, banner)
-		or SummonOdds.roll(rng)
+	local rarity = if pity then SummonOdds.pityRarity(pool, now) else nil
+	local heroId = SummonOdds.roll(rng, rarity, exclude, banner, pool, now)
+		or SummonOdds.roll(rng, rarity, nil, banner, pool, now)
+		or SummonOdds.roll(rng, nil, nil, banner, pool, now)
 	if heroId == nil then
 		-- No heroes in the game at all.
 		data.pity -= step
@@ -67,13 +74,30 @@ local function log(data: SaveData, kind: string, gems: number, results: { Summon
 	end
 end
 
--- Summons `count` heroes (SummonConfig.COUNTS: 1, 10 or 50) on `banner` (SummonConfig.BANNERS;
--- Standard if nil) for gems. Nil, and nothing changes, if the player can't pay or hasn't taken
+-- Summons `count` heroes (SummonConfig.COUNTS: 1, 10 or 50) on tier `banner` (SummonConfig.BANNERS;
+-- Standard if nil) and pool `pool` (SummonConfig.POOL_ORDER; Standard if nil) for gems. Nil, and
+-- nothing changes, if the player can't pay, the Event banner isn't active, or they haven't taken
 -- their free recruits yet.
-function Summoning.summon(data: SaveData, count: number, rng: Random, banner: string?): { SummonResult }?
-	local name = banner or "Standard"
-	local entry = SummonConfig.BANNERS[name]
-	if entry == nil or not table.find(SummonConfig.COUNTS, count) then
+function Summoning.summon(
+	data: SaveData,
+	count: number,
+	rng: Random,
+	banner: string?,
+	pool: string?,
+	now: number?
+): { SummonResult }?
+	local tierName = banner or "Standard"
+	local poolName = pool or "Standard"
+	local entry = SummonConfig.BANNERS[tierName]
+	if
+		entry == nil
+		or not table.find(SummonConfig.POOL_ORDER, poolName)
+		or not table.find(SummonConfig.COUNTS, count)
+	then
+		return nil
+	end
+	local t = now or SummonOdds.now()
+	if poolName == "Event" and not SummonOdds.eventState(t).active then
 		return nil
 	end
 	local cost = entry.cost * count
@@ -83,22 +107,31 @@ function Summoning.summon(data: SaveData, count: number, rng: Random, banner: st
 	data.gems -= cost
 	local results = {}
 	for _ = 1, count do
-		local result = summonOne(data, rng, nil, name)
+		local result = summonOne(data, rng, nil, tierName, poolName, t)
 		if result then
 			table.insert(results, result)
 		end
 	end
-	log(data, if name == "Standard" then `x{count}` else `{name} x{count}`, cost, results)
+	local labelParts = {}
+	if poolName ~= "Standard" then
+		table.insert(labelParts, poolName)
+	end
+	if tierName ~= "Standard" then
+		table.insert(labelParts, tierName)
+	end
+	table.insert(labelParts, `x{count}`)
+	log(data, table.concat(labelParts, " "), cost, results)
 	return results
 end
 
 -- A new player's free recruits: FREE_RECRUITS summons, at least FREE_RECRUITS_DIFFERENT of them
 -- different heroes (when a summon is needed for that, it skips heroes they already got), and the
 -- best of them become the team. Once per save; nil after that.
-function Summoning.freeRecruits(data: SaveData, rng: Random): { SummonResult }?
+function Summoning.freeRecruits(data: SaveData, rng: Random, now: number?): { SummonResult }?
 	if data.starterGiven then
 		return nil
 	end
+	local t = now or SummonOdds.now()
 	data.starterGiven = true
 	local results = {}
 	for index = 1, SummonConfig.FREE_RECRUITS do
@@ -116,7 +149,7 @@ function Summoning.freeRecruits(data: SaveData, rng: Random): { SummonResult }?
 			end
 			exclude = owned
 		end
-		local result = summonOne(data, rng, exclude)
+		local result = summonOne(data, rng, exclude, "Standard", "Standard", t)
 		if result then
 			table.insert(results, result)
 		end

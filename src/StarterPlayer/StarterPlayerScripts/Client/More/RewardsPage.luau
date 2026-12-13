@@ -1,0 +1,437 @@
+--!strict
+-- MORE > REWARDS: three tabs. DAILY is the 7-day login calendar, QUESTS today's quests and their
+-- all-done bonus, ACHIEVEMENTS the achievements by category. Claims go to the server (`claim`); the
+-- page shows what the player's data says (setData) and counts down to the next day (tick).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local MoreKit = require(script.Parent.MoreKit)
+
+type RewardsView = PlayerDataTypes.RewardsView
+
+local COLORS = SuperheroTheme.COLORS
+
+-- Asks the server to claim: ("ClaimDaily"), ("ClaimQuest", id or nil for all), ("ClaimAchievement",
+-- id or nil for all).
+export type Claim = (action: string, id: string?) -> ()
+
+type DayCard = {
+	root: Frame,
+	stroke: UIStroke,
+	tag: TextLabel,
+	check: ImageLabel,
+}
+
+export type RewardsPage = {
+	root: Frame,
+	tabs: MoreKit.TabBar,
+	pages: { Frame },
+	view: RewardsView?,
+	-- DAILY.
+	dayCards: { DayCard },
+	dailyTitle: TextLabel,
+	dailyClaim: SuperheroTheme.ArcadeButton,
+	dailyStatus: TextLabel,
+	-- QUESTS: rebuilt when the day's quests change (questKey).
+	questList: MoreKit.List,
+	questRows: { [string]: MoreKit.ProgressRow },
+	bonusRow: MoreKit.ProgressRow?,
+	questKey: string,
+	questTimer: TextLabel,
+	questClaimAll: SuperheroTheme.ArcadeButton,
+	-- ACHIEVEMENTS.
+	achievementRows: { [string]: MoreKit.ProgressRow },
+	categoryCounts: { [string]: TextLabel },
+	achievementFooter: TextLabel,
+	achievementClaimAll: SuperheroTheme.ArcadeButton,
+	claim: Claim,
+	scale: UIScale,
+}
+
+local RewardsPage = {}
+
+local function buildDaily(page: RewardsPage, parent: Frame)
+	page.dailyTitle = SuperheroTheme.text(
+		"Title",
+		"LOGIN CALENDAR",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.02),
+		UDim2.fromScale(0.9, 0.1),
+		parent,
+		{ strokeThickness = 2, zIndex = 7 }
+	)
+	SuperheroTheme.text(
+		"Rule",
+		"ONE CLAIM A DAY. MISS A DAY AND NOTHING IS LOST: THE CALENDAR WAITS FOR YOU.",
+		COLORS.Muted,
+		UDim2.fromScale(0.05, 0.13),
+		UDim2.fromScale(0.9, 0.06),
+		parent,
+		{ strokeThickness = 1.2, zIndex = 7 }
+	)
+	local row = MoreKit.frame("Days", UDim2.fromScale(0.01, 0.23), UDim2.fromScale(0.98, 0.46), parent, 6)
+	local count = #RewardsConfig.DAILY
+	local gap = 0.012
+	local width = (1 - gap * (count - 1)) / count
+	for day, reward in RewardsConfig.DAILY do
+		local card, stroke =
+			MoreKit.plate(`Day{day}`, UDim2.fromScale((day - 1) * (width + gap), 0), UDim2.fromScale(width, 1), row, 7)
+		SuperheroTheme.text(
+			"Day",
+			`DAY {day}`,
+			COLORS.White,
+			UDim2.fromScale(0.08, 0.04),
+			UDim2.fromScale(0.84, 0.15),
+			card,
+			{ strokeThickness = 1.6, zIndex = 8 }
+		)
+		local parts = MoreKit.rewardParts(reward)
+		local first = parts[1]
+		if first then
+			local icon =
+				SuperheroTheme.icon("Icon", first.icon, UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.62, 0.32), card)
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.ZIndex = 8
+		end
+		for index = 1, math.min(#parts, 2) do
+			local part = parts[index]
+			SuperheroTheme.text(
+				`Line{index}`,
+				`{part.amount} {if part.name == "GEMS" or part.name == "ORE" then part.name else ""}`,
+				if index == 1 then COLORS.GoldLight else COLORS.CyanLight,
+				UDim2.fromScale(0.06, 0.6 + (index - 1) * 0.12),
+				UDim2.fromScale(0.88, 0.11),
+				card,
+				{ strokeThickness = 1.3, zIndex = 8 }
+			)
+		end
+		local tag = SuperheroTheme.text(
+			"Tag",
+			"",
+			COLORS.EmeraldLight,
+			UDim2.fromScale(0.04, 0.86),
+			UDim2.fromScale(0.92, 0.11),
+			card,
+			{ strokeThickness = 1.3, zIndex = 8 }
+		)
+		local check =
+			SuperheroTheme.icon("Check", UiIcons.Check, UDim2.fromScale(0.5, 0.42), UDim2.fromScale(0.7, 0.4), card)
+		check.AnchorPoint = Vector2.new(0.5, 0.5)
+		check.ZIndex = 9
+		check.Visible = false
+		table.insert(page.dayCards, { root = card, stroke = stroke, tag = tag, check = check })
+	end
+	page.dailyClaim = MoreKit.button(
+		"Claim",
+		"CLAIM TODAY'S REWARD",
+		UDim2.fromScale(0.3, 0.74),
+		UDim2.fromScale(0.4, 0.14),
+		parent,
+		"Green",
+		8
+	)
+	page.dailyClaim.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		page.claim("ClaimDaily", nil)
+	end)
+	page.dailyStatus = SuperheroTheme.text(
+		"Status",
+		"",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.1, 0.9),
+		UDim2.fromScale(0.8, 0.08),
+		parent,
+		{ strokeThickness = 1.6, zIndex = 7 }
+	)
+end
+
+local function buildQuests(page: RewardsPage, parent: Frame)
+	page.questList = MoreKit.list(parent, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.85), page.scale, 0.085, 38, 74)
+	page.questTimer = SuperheroTheme.text(
+		"Timer",
+		"",
+		COLORS.Muted,
+		UDim2.fromScale(0.01, 0.9),
+		UDim2.fromScale(0.6, 0.07),
+		parent,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 7 }
+	)
+	page.questClaimAll = MoreKit.button(
+		"ClaimAll",
+		"CLAIM ALL",
+		UDim2.fromScale(0.76, 0.87),
+		UDim2.fromScale(0.24, 0.13),
+		parent,
+		"Gold",
+		8
+	)
+	page.questClaimAll.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		page.claim("ClaimQuest", nil)
+	end)
+end
+
+local function buildAchievements(page: RewardsPage, parent: Frame)
+	local list = MoreKit.list(parent, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.85), page.scale, 0.085, 38, 74)
+	local order = 0
+	for _, category in RewardsConfig.CATEGORIES do
+		order += 1
+		page.categoryCounts[category] = MoreKit.header(list, category, order)
+		for _, entry in RewardsConfig.ACHIEVEMENTS do
+			if entry.category == category then
+				order += 1
+				local id = entry.id
+				page.achievementRows[id] = MoreKit.progressRow(
+					list,
+					order,
+					MoreKit.MEASURE_ICONS[entry.measure] or UiIcons.Star,
+					entry.text,
+					entry.reward,
+					function()
+						SoundPlayer.play("ui_click")
+						page.claim("ClaimAchievement", id)
+					end
+				)
+			end
+		end
+	end
+	list.layout()
+	page.achievementFooter = SuperheroTheme.text(
+		"Footer",
+		"",
+		COLORS.Muted,
+		UDim2.fromScale(0.01, 0.9),
+		UDim2.fromScale(0.6, 0.07),
+		parent,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 7 }
+	)
+	page.achievementClaimAll = MoreKit.button(
+		"ClaimAll",
+		"CLAIM ALL",
+		UDim2.fromScale(0.76, 0.87),
+		UDim2.fromScale(0.24, 0.13),
+		parent,
+		"Gold",
+		8
+	)
+	page.achievementClaimAll.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		page.claim("ClaimAchievement", nil)
+	end)
+end
+
+function RewardsPage.create(parent: Frame, scale: UIScale, claim: Claim): RewardsPage
+	local root = MoreKit.frame("Rewards", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), parent, 6)
+	local page: RewardsPage
+	local pages: { Frame } = {}
+	local tabs = MoreKit.tabBar(
+		root,
+		{ "DAILY", "QUESTS", "ACHIEVEMENTS" },
+		UDim2.fromScale(0, 0.005),
+		UDim2.fromScale(1, 0.1),
+		function(index)
+			SoundPlayer.play("ui_tab")
+			for other, frame in pages do
+				frame.Visible = other == index
+			end
+		end
+	)
+	for index = 1, 3 do
+		local frame = MoreKit.frame(`Page{index}`, UDim2.fromScale(0, 0.13), UDim2.fromScale(1, 0.87), root, 6)
+		frame.Visible = index == 1
+		pages[index] = frame
+	end
+	page = {
+		root = root,
+		tabs = tabs,
+		pages = pages,
+		view = nil,
+		dayCards = {},
+		dailyTitle = nil :: any,
+		dailyClaim = nil :: any,
+		dailyStatus = nil :: any,
+		questList = nil :: any,
+		questRows = {},
+		bonusRow = nil,
+		questKey = "",
+		questTimer = nil :: any,
+		questClaimAll = nil :: any,
+		achievementRows = {},
+		categoryCounts = {},
+		achievementFooter = nil :: any,
+		achievementClaimAll = nil :: any,
+		claim = claim,
+		scale = scale,
+	}
+	buildDaily(page, pages[1])
+	buildQuests(page, pages[2])
+	buildAchievements(page, pages[3])
+	tabs.select(1)
+	return page
+end
+
+-- Shows tab `index` (1 DAILY, 2 QUESTS, 3 ACHIEVEMENTS).
+function RewardsPage.showTab(page: RewardsPage, index: number)
+	page.tabs.select(index)
+	for other, frame in page.pages do
+		frame.Visible = other == index
+	end
+end
+
+-- The tab with something to claim first (DAILY if nothing is), for opening the page.
+function RewardsPage.bestTab(page: RewardsPage): number
+	local view = page.view
+	if view == nil or not view.dailyClaimed then
+		return 1
+	end
+	for _, quest in view.quests do
+		local entry = RewardsConfig.questById[quest.id]
+		if entry and not quest.claimed and quest.progress >= entry.goal then
+			return 2
+		end
+	end
+	if view.claimable > 0 then
+		return 3
+	end
+	return 1
+end
+
+local function rebuildQuests(page: RewardsPage, view: RewardsView)
+	for _, row in page.questRows do
+		row.root:Destroy()
+	end
+	table.clear(page.questRows)
+	if page.bonusRow then
+		page.bonusRow.root:Destroy()
+	end
+	for order, quest in view.quests do
+		local entry = RewardsConfig.questById[quest.id]
+		if entry then
+			local id = quest.id
+			page.questRows[id] = MoreKit.progressRow(
+				page.questList,
+				order,
+				MoreKit.MEASURE_ICONS[entry.stat] or UiIcons.Star,
+				entry.text,
+				entry.reward,
+				function()
+					SoundPlayer.play("ui_click")
+					page.claim("ClaimQuest", id)
+				end
+			)
+		end
+	end
+	page.bonusRow = MoreKit.progressRow(
+		page.questList,
+		#view.quests + 1,
+		UiIcons.Spark,
+		"BONUS: CLAIM EVERY QUEST",
+		RewardsConfig.QUEST_BONUS,
+		function()
+			SoundPlayer.play("ui_click")
+			page.claim("ClaimQuest", nil)
+		end
+	)
+	page.questList.layout()
+end
+
+function RewardsPage.setData(page: RewardsPage, view: RewardsView)
+	page.view = view
+
+	-- DAILY: days before dailyNext are claimed this time round; if today's was claimed, dailyNext is
+	-- tomorrow's.
+	page.dailyTitle.Text = if view.dailyClaimed
+		then `LOGIN CALENDAR  -  DAY {(view.dailyNext - 2) % #RewardsConfig.DAILY + 1} OF {#RewardsConfig.DAILY} CLAIMED`
+		else `LOGIN CALENDAR  -  DAY {view.dailyNext} OF {#RewardsConfig.DAILY}`
+	for day, card in page.dayCards do
+		local claimed = day < view.dailyNext and not (view.dailyNext == 1 and not view.dailyClaimed)
+		if view.dailyNext == 1 and view.dailyClaimed then
+			-- Day 7 was claimed today: the whole week shows claimed until tomorrow.
+			claimed = true
+		end
+		local isToday = day == view.dailyNext and not view.dailyClaimed
+		local isTomorrow = day == view.dailyNext and view.dailyClaimed
+		claimed = claimed and not isTomorrow
+		card.check.Visible = claimed
+		card.root.BackgroundTransparency = if claimed then 0.45 else 0
+		card.stroke.Color = if isToday then COLORS.Gold elseif isTomorrow then COLORS.Cyan else COLORS.Steel
+		card.stroke.Thickness = if isToday then 3 else 2
+		card.tag.Text = if isToday then "TODAY!" elseif isTomorrow then "TOMORROW" elseif claimed then "CLAIMED" else ""
+		card.tag.TextColor3 = if isToday then COLORS.GoldLight else COLORS.EmeraldLight
+	end
+	page.dailyClaim.root.Visible = not view.dailyClaimed
+
+	-- QUESTS: rebuilt when the day's quests change.
+	local ids = {}
+	for _, quest in view.quests do
+		table.insert(ids, quest.id)
+	end
+	local key = `{view.day}:{table.concat(ids, ",")}`
+	if key ~= page.questKey then
+		page.questKey = key
+		rebuildQuests(page, view)
+	end
+	local claimedCount, ready = 0, 0
+	for _, quest in view.quests do
+		local entry = RewardsConfig.questById[quest.id]
+		local row = page.questRows[quest.id]
+		if entry and row then
+			row.set(quest.progress, entry.goal, quest.claimed)
+			if quest.claimed then
+				claimedCount += 1
+			elseif quest.progress >= entry.goal then
+				ready += 1
+			end
+		end
+	end
+	if page.bonusRow then
+		page.bonusRow.set(claimedCount, #view.quests, view.questBonus)
+		-- The bonus is paid with the last quest's claim, so it has no button of its own.
+		page.bonusRow.claim.root.Visible = false
+	end
+	page.questClaimAll.root.Visible = ready > 0
+
+	-- ACHIEVEMENTS.
+	local claimedTotal, readyTotal = 0, 0
+	local perCategory: { [string]: { number } } = {}
+	for _, entry in RewardsConfig.ACHIEVEMENTS do
+		local progress = view.achievements[entry.id] or 0
+		local claimed = table.find(view.achievementsClaimed, entry.id) ~= nil
+		local row = page.achievementRows[entry.id]
+		if row then
+			row.set(progress, entry.goal, claimed)
+		end
+		local counts = perCategory[entry.category] or { 0, 0 }
+		perCategory[entry.category] = counts
+		counts[2] += 1
+		if claimed then
+			claimedTotal += 1
+			counts[1] += 1
+		elseif progress >= entry.goal then
+			readyTotal += 1
+		end
+	end
+	for category, label in page.categoryCounts do
+		local counts = perCategory[category] or { 0, 0 }
+		label.Text = `{counts[1]} / {counts[2]}`
+	end
+	page.achievementFooter.Text = `ACHIEVEMENTS CLAIMED {claimedTotal} / {#RewardsConfig.ACHIEVEMENTS}`
+	page.achievementClaimAll.root.Visible = readyTotal > 0
+end
+
+-- Updates the countdowns to the next day (`now`: the server's time).
+function RewardsPage.tick(page: RewardsPage, now: number)
+	local left = MoreKit.duration(RewardsConfig.secondsToNextDay(now))
+	local view = page.view
+	page.dailyStatus.Text = if view and view.dailyClaimed
+		then `CLAIMED! NEXT REWARD IN {left}`
+		else "YOUR DAILY REWARD IS READY!"
+	page.questTimer.Text = `NEW QUESTS IN {left}`
+end
+
+return RewardsPage

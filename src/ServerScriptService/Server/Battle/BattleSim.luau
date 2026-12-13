@@ -59,6 +59,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local BossRushConfig = require(ReplicatedStorage.Features.BossRush.BossRushConfig)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
@@ -246,6 +247,10 @@ type Fighter = {
 	-- (ABILITY_SCENE).
 	abilities: { AbilityRun },
 	abilityGap: number,
+	-- A Boss Rush boss's Celestial mode and Fury (tickRush): what its damage and its attack speed
+	-- are multiplied by (1 for everyone else).
+	rushDamage: number,
+	rushSpeed: number,
 }
 
 type Phase = "Fighting" | "WaveBreak" | "Defeated" | "Over"
@@ -262,7 +267,8 @@ type PendingStep = {
 type PetRun = {
 	petId: string,
 	quality: number,
-	-- Its passive and skill at its grade (PetStats).
+	stars: number,
+	-- Its passive and skill at its grade and stars (PetStats).
 	passive: PetDefinitions.Passive,
 	skill: PetDefinitions.Skill,
 	-- Seconds until the skill is ready.
@@ -335,6 +341,9 @@ export type Battle = {
 	elapsed: number,
 	-- Admin mode's TEST LAB, while it runs (startLab); nil otherwise.
 	lab: Lab?,
+	-- A Boss Rush run's boss being fought (nil otherwise): whether it turned Celestial, its Fury
+	-- level (0 before it) and the battle seconds it has been fought (BossRushConfig).
+	rush: BattleTypes.RushView?,
 }
 
 local BattleSim = {}
@@ -455,6 +464,8 @@ local function addFighter(
 		passive = nil,
 		abilities = {},
 		abilityGap = 0,
+		rushDamage = 1,
+		rushSpeed = 1,
 	}
 	fighter.cooldown = randomCooldown(battle, fighter)
 	battle.nextId += 1
@@ -501,9 +512,11 @@ local function canGainEnergy(fighter: Fighter): boolean
 	return fighter.statuses.Seal == nil and fighter.statuses.Despair == nil
 end
 
--- What the damage the fighter deals is multiplied by: Might, Weaken and Despair.
+-- What the damage the fighter deals is multiplied by: Might, Weaken and Despair, and a Boss Rush
+-- boss's Celestial mode and Fury.
 local function damageDealtScale(fighter: Fighter): number
-	return (1 + strengthOf(fighter, "Might"))
+	return fighter.rushDamage
+		* (1 + strengthOf(fighter, "Might"))
 		* (1 - strengthOf(fighter, "Weaken"))
 		* (1 - strengthOf(fighter, "Despair"))
 end
@@ -519,9 +532,11 @@ local function damageTakenScale(fighter: Fighter): number
 		* (1 - fighter.damageCut)
 end
 
--- How fast the fighter's attack timer runs: Haste, Slow and Flattened, and a hero's passives.
+-- How fast the fighter's attack timer runs: Haste, Slow and Flattened, a hero's passives, and a
+-- Boss Rush boss's Celestial mode and Fury.
 local function attackRate(battle: Battle, fighter: Fighter): number
-	return (1 + strengthOf(fighter, "Haste"))
+	return fighter.rushSpeed
+		* (1 + strengthOf(fighter, "Haste"))
 		* math.max(0, 1 - strengthOf(fighter, "Slow"))
 		* math.max(0, 1 - strengthOf(fighter, "Flattened"))
 		* PassiveRunner.speedScale(battle, fighter)
@@ -849,7 +864,14 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	local hpScale, attackScale = Waves.statScale(wave)
 	if plan then
 		hpScale, attackScale = plan.hpScale, plan.attackScale
+		-- A Boss Rush boss has its own (BossRushRules.plan).
+		local roundScale = if plan.roundScales then plan.roundScales[wave] else nil
+		if roundScale then
+			hpScale, attackScale = roundScale.hp, roundScale.attack
+		end
 	end
+	-- A Boss Rush boss starts plain: no Celestial mode or Fury yet.
+	battle.rush = if plan and plan.rush then { celestial = false, fury = 0, seconds = 0 } else nil
 	for order, enemyId in enemyIds do
 		local definition = EnemyDefinitions[enemyId]
 		assert(definition, `Unknown enemy id "{enemyId}" in wave {wave}`)
@@ -2277,11 +2299,13 @@ local function newPetRun(choice: BattlePet): PetRun?
 	if PetDefinitions[choice.petId] == nil then
 		return nil
 	end
-	local skill = PetStats.skill(choice.petId, choice.quality)
+	local stars = choice.stars or 0
+	local skill = PetStats.skill(choice.petId, choice.quality, stars)
 	return {
 		petId = choice.petId,
 		quality = choice.quality,
-		passive = PetStats.passive(choice.petId, choice.quality),
+		stars = stars,
+		passive = PetStats.passive(choice.petId, choice.quality, stars),
 		skill = skill,
 		timer = skill.cooldown,
 		attack = 0,
@@ -2847,9 +2871,12 @@ local function tickLab(battle: Battle, dt: number, events: { BattleEvent })
 end
 
 local function clearWave(battle: Battle, events: { BattleEvent })
+	local rush = battle.plan ~= nil and battle.plan.rush == true
 	battle.phase = "WaveBreak"
-	battle.phaseTimer = BattleConfig.WAVE_BREAK
+	battle.phaseTimer = if rush then BossRushConfig.BREAK else BattleConfig.WAVE_BREAK
 	emit(events, { kind = "WaveCleared", wave = battle.wave })
+	-- Boss Rush: the heroes still standing heal SURVIVOR_HEAL, and the fallen stay down.
+	local heal = if rush then BossRushConfig.SURVIVOR_HEAL else BattleConfig.HEAL_ON_WAVE_CLEAR
 	for _, fighter in battle.fighters do
 		if fighter.side == "Hero" then
 			-- A cleared wave ends the heroes' debuffs; their buffs run on.
@@ -2859,10 +2886,11 @@ local function clearWave(battle: Battle, events: { BattleEvent })
 				end
 			end
 			if not fighter.alive then
-				PassiveRunner.reviveHero(fighter, BattleConfig.HEAL_ON_WAVE_CLEAR, events, true)
+				if not rush then
+					PassiveRunner.reviveHero(fighter, heal, events, true)
+				end
 			else
-				fighter.hp =
-					math.min(fighter.hp + math.round(fighter.maxHp * BattleConfig.HEAL_ON_WAVE_CLEAR), fighter.maxHp)
+				fighter.hp = math.min(fighter.hp + math.round(fighter.maxHp * heal), fighter.maxHp)
 				fighter.target = nil
 				fighter.action = if isAt(fighter, fighter.homeX) then "Home" else "Returning"
 				emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
@@ -2871,8 +2899,9 @@ local function clearWave(battle: Battle, events: { BattleEvent })
 	end
 end
 
--- A story stage ends: won or lost, it stands still from now on.
-local function finishStage(battle: Battle, won: boolean, events: { BattleEvent })
+-- A story stage ends: won or lost, it stands still from now on. `banked`: a Boss Rush run the
+-- player quit after a win (BattleSim.bank).
+local function finishStage(battle: Battle, won: boolean, events: { BattleEvent }, banked: boolean?)
 	battle.phase = "Over"
 	battle.requested = {}
 	emit(events, {
@@ -2880,7 +2909,47 @@ local function finishStage(battle: Battle, won: boolean, events: { BattleEvent }
 		won = won,
 		seconds = math.round(battle.elapsed * 10) / 10,
 		falls = battle.falls,
+		banked = banked,
 	})
+end
+
+-- A Boss Rush boss's Celestial mode and Fury (BossRushConfig): it turns Celestial once at half HP,
+-- and flies into a Fury after FURY_AFTER battle seconds, stronger every FURY_STEP after that. What
+-- they add goes on its rushDamage and rushSpeed.
+local function tickRush(battle: Battle, dt: number, events: { BattleEvent })
+	local rush = battle.rush
+	if rush == nil then
+		return
+	end
+	rush.seconds += dt
+	for _, fighter in battle.fighters do
+		if fighter.side ~= "Enemy" or not fighter.alive or not isBoss(fighter) then
+			continue
+		end
+		if not rush.celestial and fighter.hp <= fighter.maxHp * BossRushConfig.CELESTIAL_AT then
+			rush.celestial = true
+			emit(events, { kind = "Celestial", id = fighter.id })
+		end
+		local fury = 0
+		if rush.seconds >= BossRushConfig.FURY_AFTER then
+			fury = 1 + math.floor((rush.seconds - BossRushConfig.FURY_AFTER) / BossRushConfig.FURY_STEP)
+		end
+		if fury > rush.fury then
+			rush.fury = fury
+			emit(events, { kind = "Fury", id = fighter.id, level = fury })
+		end
+		local damage, speed = 1, 1
+		if rush.celestial then
+			damage *= 1 + BossRushConfig.CELESTIAL_ATTACK
+			speed *= 1 + BossRushConfig.CELESTIAL_SPEED
+		end
+		if rush.fury > 0 then
+			damage *= 1 + BossRushConfig.FURY_ATTACK + (rush.fury - 1) * BossRushConfig.FURY_STEP_ATTACK
+			speed *= 1 + BossRushConfig.FURY_SPEED
+		end
+		fighter.rushDamage = damage
+		fighter.rushSpeed = speed
+	end
 end
 
 function BattleSim.snapshot(battle: Battle): Snapshot
@@ -2897,9 +2966,22 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 		fighters = fighters,
 		origins = battle.origins,
 		pet = if pet
-			then { petId = pet.petId, quality = pet.quality, cooldown = pet.skill.cooldown, timer = pet.timer }
+			then {
+				petId = pet.petId,
+				quality = pet.quality,
+				stars = pet.stars,
+				cooldown = pet.skill.cooldown,
+				timer = pet.timer,
+			}
 			else nil,
-		stage = if plan then { key = plan.key, difficulty = plan.difficulty, rounds = #plan.rounds } else nil,
+		stage = if plan
+			then {
+				key = plan.key,
+				difficulty = plan.difficulty,
+				rounds = #plan.rounds,
+				rush = if battle.rush then table.clone(battle.rush) else nil,
+			}
+			else nil,
 	}
 end
 
@@ -2962,6 +3044,7 @@ function BattleSim.new(
 		plan = plan,
 		elapsed = 0,
 		lab = nil,
+		rush = nil,
 	}
 	spawnTeam(battle)
 	startWave(battle, if plan then 1 else firstWave or 1, {})
@@ -3019,7 +3102,7 @@ local function samePet(a: BattlePet?, b: BattlePet?): boolean
 	if a == nil or b == nil then
 		return a == b
 	end
-	return a.petId == b.petId and a.quality == b.quality
+	return a.petId == b.petId and a.quality == b.quality and (a.stars or 0) == (b.stars or 0)
 end
 
 -- The player changed the team or the equipped pet, or levelled up its heroes: the wave being fought
@@ -3034,8 +3117,9 @@ function BattleSim.changeTeam(battle: Battle, team: { TeamMember }, pet: BattleP
 	end
 	battle.team = team
 	battle.petChoice = pet
-	if battle.phase == "Over" then
-		-- A finished story stage: the next one starts with them.
+	if battle.phase == "Over" or (battle.plan and battle.plan.rush) then
+		-- A finished story stage, or a Boss Rush run (it can't start over): the next one starts with
+		-- them.
 		return events
 	end
 	local wave = if battle.plan
@@ -3285,6 +3369,17 @@ local function moveEvent(fighter: Fighter): BattleEvent
 	return { kind = "Move", id = fighter.id, x = x }
 end
 
+-- QUIT & BANK in a Boss Rush run: after a boss's fall, before the next one comes (its WaveBreak),
+-- the run ends there, banked. Returns whether it did; its StageOver comes with the next step.
+function BattleSim.bank(battle: Battle): boolean
+	local plan = battle.plan
+	if plan == nil or not plan.rush or battle.phase ~= "WaveBreak" then
+		return false
+	end
+	finishStage(battle, false, battle.queued, true)
+	return true
+end
+
 -- Advances the battle by dt seconds and returns what happened, in order.
 function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 	local events: { BattleEvent } = battle.queued
@@ -3315,6 +3410,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			PassiveRunner.tick(battle, dt, events)
 			tickGiants(battle, dt, events)
 			tickLab(battle, dt, events)
+			tickRush(battle, dt, events)
 			startReadyUltimate(battle, events)
 			if battle.cutIn == nil then
 				tickPetTimer(battle, dt, events)

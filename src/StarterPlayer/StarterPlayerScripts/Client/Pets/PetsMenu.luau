@@ -23,6 +23,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local PetFuseModal = require(script.Parent.PetFuseModal)
 local PetHatchReveal = require(script.Parent.PetHatchReveal)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -128,6 +129,7 @@ export type Callbacks = {
 	onHatch: (count: number) -> (),
 	onEquip: (id: number) -> (),
 	onSell: (ids: { number }) -> (),
+	onFuse: (targetId: number, fodderId: number) -> (),
 	onClose: () -> (),
 }
 
@@ -145,6 +147,10 @@ type PetTile = {
 	rimGradient: UIGradient,
 	rimStroke: UIStroke,
 	equippedBadge: Frame,
+	gradeBadge: Frame,
+	gradeLabel: TextLabel,
+	starStrip: Frame,
+	starIcons: { ImageLabel },
 	rarity: string,
 	rarityColor: Color3,
 }
@@ -173,10 +179,13 @@ type Details = {
 	stageSunburst: ImageLabel,
 	stageNest: ImageLabel,
 	picture: ImageLabel,
+	pictureScale: UIScale,
 	gradeBadge: Frame,
 	gradeText: TextLabel,
 	rarityTag: SuperheroTheme.RarityBadge,
 	name: TextLabel,
+	stars: { ImageLabel },
+	starBoostText: TextLabel,
 	roleBadge: Frame,
 	roleText: TextLabel,
 	qualityText: TextLabel,
@@ -185,6 +194,7 @@ type Details = {
 	skillCooldown: TextLabel,
 	skillText: TextLabel,
 	equipButton: ArcadeButton,
+	fuseButton: ArcadeButton,
 	sellButton: ArcadeButton,
 }
 
@@ -219,6 +229,7 @@ export type PetsMenu = {
 	tiles: { [number]: PetTile },
 	order: { number },
 	details: Details,
+	fuseModal: PetFuseModal.PetFuseModal,
 	-- Embedded Hatchery Drop Rates entries & collected count
 	rateEntries: { [string]: RateEntry },
 	rateOwnedCount: TextLabel,
@@ -266,6 +277,11 @@ local function sortedIds(view: PlayerView, roleFilter: string): { number }
 		local bRarity = if bDef then MenuKit.RARITY_RANK[bDef.rarity] or 0 else 0
 		if aRarity ~= bRarity then
 			return aRarity > bRarity
+		end
+		local aStars = a.stars or 0
+		local bStars = b.stars or 0
+		if aStars ~= bStars then
+			return aStars > bStars
 		end
 		local aGrade = GRADE_RANK[PetStats.grade(a.quality)]
 		local bGrade = GRADE_RANK[PetStats.grade(b.quality)]
@@ -1348,7 +1364,7 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 	gradeBadge.Parent = plate
 	SuperheroTheme.corner(gradeBadge, 2)
 	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.4)
-	SuperheroTheme.text(
+	local gradeLabel = SuperheroTheme.text(
 		"Letter",
 		grade,
 		COLORS.White,
@@ -1357,6 +1373,31 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 		gradeBadge,
 		{ strokeThickness = 1.4, zIndex = 11 }
 	)
+
+	-- Gold star pips tucked along the lower-left opposite the role tag when starred up.
+	local starStrip = Instance.new("Frame")
+	starStrip.Name = "Stars"
+	starStrip.Position = UDim2.fromScale(0.04, 0.655)
+	starStrip.Size = UDim2.fromScale(0.62, 0.13)
+	starStrip.BackgroundTransparency = 1
+	starStrip.Visible = false
+	starStrip.ZIndex = 10
+	starStrip.Parent = plate
+
+	local starLayout = Instance.new("UIListLayout")
+	starLayout.FillDirection = Enum.FillDirection.Horizontal
+	starLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	starLayout.Padding = UDim.new(0, 1)
+	starLayout.Parent = starStrip
+
+	local starIcons: { ImageLabel } = {}
+	for idx = 1, PetConfig.MAX_STARS do
+		local star =
+			SuperheroTheme.icon(`Star{idx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.18, 0.92), starStrip, true)
+		star.Visible = false
+		star.ZIndex = 11
+		table.insert(starIcons, star)
+	end
 
 	local equippedBadge = Instance.new("Frame")
 	equippedBadge.Name = "Equipped"
@@ -1405,9 +1446,34 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 		rimGradient = rimGradient,
 		rimStroke = rimStroke,
 		equippedBadge = equippedBadge,
+		gradeBadge = gradeBadge,
+		gradeLabel = gradeLabel,
+		starStrip = starStrip,
+		starIcons = starIcons,
 		rarity = rarity,
 		rarityColor = rarityColor,
 	}
+end
+
+local function updateTile(tile: PetTile, pet: PetSave)
+	local grade = PetStats.grade(pet.quality)
+	tile.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
+	tile.gradeLabel.Text = grade
+	local stars = pet.stars or 0
+	tile.starStrip.Visible = stars > 0
+	for idx, star in tile.starIcons do
+		star.Visible = idx <= stars
+	end
+end
+
+local function eligibleDuplicates(view: PlayerView, target: PetSave): { PetSave }
+	local list: { PetSave } = {}
+	for _, other in view.pets do
+		if other.id ~= target.id and other.id ~= view.equippedPet and other.petId == target.petId then
+			table.insert(list, other)
+		end
+	end
+	return list
 end
 
 local function styleTile(tile: PetTile, equipped: boolean, selected: boolean)
@@ -1549,6 +1615,8 @@ local function buildDetails(parent: Frame): Details
 		SuperheroTheme.icon("Picture", "", UDim2.fromScale(0.5, 0.50), UDim2.fromScale(0.80, 0.76), stage, false)
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	picture.ZIndex = 9
+	local pictureScale = Instance.new("UIScale")
+	pictureScale.Parent = picture
 	TweenService:Create(
 		picture,
 		TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
@@ -1588,21 +1656,53 @@ local function buildDetails(parent: Frame): Details
 		zIndex = 10,
 	})
 
-	-- Pet Name + Role Pill + Quality %
+	-- Pet Name + 5-Star Row + Role Pill + Quality %
 	local name = SuperheroTheme.text(
 		"Name",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.04, 0.395),
-		UDim2.fromScale(0.92, 0.068),
+		UDim2.fromScale(0.04, 0.390),
+		UDim2.fromScale(0.92, 0.062),
 		filled,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 2.2, zIndex = 8 }
 	)
 
+	local starRow = Instance.new("Frame")
+	starRow.Name = "StarRow"
+	starRow.Position = UDim2.fromScale(0.04, 0.456)
+	starRow.Size = UDim2.fromScale(0.48, 0.042)
+	starRow.BackgroundTransparency = 1
+	starRow.ZIndex = 8
+	starRow.Parent = filled
+
+	local starRowLayout = Instance.new("UIListLayout")
+	starRowLayout.FillDirection = Enum.FillDirection.Horizontal
+	starRowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	starRowLayout.Padding = UDim.new(0, 3)
+	starRowLayout.Parent = starRow
+
+	local stars: { ImageLabel } = {}
+	for idx = 1, PetConfig.MAX_STARS do
+		local star =
+			SuperheroTheme.icon(`Star{idx}`, UiIcons.Star, UDim2.new(), UDim2.fromScale(0.16, 0.95), starRow, true)
+		star.ZIndex = 9
+		table.insert(stars, star)
+	end
+
+	local starBoostText = SuperheroTheme.text(
+		"StarBoost",
+		"0/5 ★",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.52, 0.458),
+		UDim2.fromScale(0.44, 0.038),
+		filled,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
+	)
+
 	local roleBadge = Instance.new("Frame")
 	roleBadge.Name = "RoleBadge"
-	roleBadge.Position = UDim2.fromScale(0.04, 0.468)
-	roleBadge.Size = UDim2.fromScale(0.30, 0.048)
+	roleBadge.Position = UDim2.fromScale(0.04, 0.506)
+	roleBadge.Size = UDim2.fromScale(0.30, 0.044)
 	roleBadge.BackgroundColor3 = COLORS.Inset
 	roleBadge.BorderSizePixel = 0
 	roleBadge.ZIndex = 8
@@ -1623,8 +1723,8 @@ local function buildDetails(parent: Frame): Details
 		"Quality",
 		"QUALITY 100%",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.38, 0.47),
-		UDim2.fromScale(0.58, 0.044),
+		UDim2.fromScale(0.38, 0.508),
+		UDim2.fromScale(0.58, 0.040),
 		filled,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
 	)
@@ -1632,8 +1732,8 @@ local function buildDetails(parent: Frame): Details
 	-- Structured TEAM PASSIVE Comic Card
 	local passiveCard = Instance.new("Frame")
 	passiveCard.Name = "PassiveCard"
-	passiveCard.Position = UDim2.fromScale(0.04, 0.532)
-	passiveCard.Size = UDim2.fromScale(0.92, 0.105)
+	passiveCard.Position = UDim2.fromScale(0.04, 0.562)
+	passiveCard.Size = UDim2.fromScale(0.92, 0.102)
 	passiveCard.BackgroundColor3 = COLORS.Inset
 	passiveCard.BackgroundTransparency = 0.12
 	passiveCard.BorderSizePixel = 0
@@ -1671,8 +1771,8 @@ local function buildDetails(parent: Frame): Details
 	-- Structured AUTO SKILL Comic Card
 	local skillCard = Instance.new("Frame")
 	skillCard.Name = "SkillCard"
-	skillCard.Position = UDim2.fromScale(0.04, 0.650)
-	skillCard.Size = UDim2.fromScale(0.92, 0.188)
+	skillCard.Position = UDim2.fromScale(0.04, 0.674)
+	skillCard.Size = UDim2.fromScale(0.92, 0.174)
 	skillCard.BackgroundColor3 = COLORS.Inset
 	skillCard.BackgroundTransparency = 0.12
 	skillCard.BorderSizePixel = 0
@@ -1721,21 +1821,30 @@ local function buildDetails(parent: Frame): Details
 	skillTextSize.MaxTextSize = 18
 	skillTextSize.Parent = skillText
 
-	-- Bottom Actions: EQUIP (Emerald) + SELL (Crimson / Gold confirm)
+	-- Bottom Actions: EQUIP (Emerald) + FUSE ★ (Gold) + SELL (Crimson / Gold confirm)
 	local equipButton = SuperheroTheme.arcadeButton({
 		name = "Equip",
 		text = "EQUIP",
-		position = UDim2.fromScale(0.04, 0.858),
-		size = UDim2.fromScale(0.50, 0.118),
+		position = UDim2.fromScale(0.04, 0.862),
+		size = UDim2.fromScale(0.30, 0.114),
 		parent = filled,
 		palette = EMERALD,
+		zIndex = 8,
+	})
+	local fuseButton = SuperheroTheme.arcadeButton({
+		name = "Fuse",
+		text = "FUSE ★",
+		position = UDim2.fromScale(0.355, 0.862),
+		size = UDim2.fromScale(0.355, 0.114),
+		parent = filled,
+		palette = GOLD,
 		zIndex = 8,
 	})
 	local sellButton = SuperheroTheme.arcadeButton({
 		name = "Sell",
 		text = "SELL",
-		position = UDim2.fromScale(0.56, 0.858),
-		size = UDim2.fromScale(0.40, 0.118),
+		position = UDim2.fromScale(0.725, 0.862),
+		size = UDim2.fromScale(0.235, 0.114),
 		parent = filled,
 		palette = CRIMSON,
 		icon = UiIcons.Gem,
@@ -1750,10 +1859,13 @@ local function buildDetails(parent: Frame): Details
 		stageSunburst = stageSunburst,
 		stageNest = stageNest,
 		picture = picture,
+		pictureScale = pictureScale,
 		gradeBadge = gradeBadge,
 		gradeText = gradeText,
 		rarityTag = rarityTag,
 		name = name,
+		stars = stars,
+		starBoostText = starBoostText,
 		roleBadge = roleBadge,
 		roleText = roleText,
 		qualityText = qualityText,
@@ -1762,6 +1874,7 @@ local function buildDetails(parent: Frame): Details
 		skillCooldown = skillCooldown,
 		skillText = skillText,
 		equipButton = equipButton,
+		fuseButton = fuseButton,
 		sellButton = sellButton,
 	}
 end
@@ -1875,6 +1988,27 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 	details.gradeText.Text = grade
 	SuperheroTheme.setRarityBadge(details.rarityTag, definition.rarity)
 	details.name.Text = string.upper(definition.name)
+	local petStars = pet.stars or 0
+	for idx, star in details.stars do
+		if idx <= petStars then
+			star.ImageColor3 = COLORS.White
+			star.ImageTransparency = 0
+		else
+			star.ImageColor3 = COLORS.Slate
+			star.ImageTransparency = 0.58
+		end
+	end
+	if petStars >= PetConfig.MAX_STARS then
+		details.starBoostText.Text = `MAX (+{math.round(petStars * PetConfig.STAR_BONUS * 100)}%)`
+		details.starBoostText.TextColor3 = COLORS.EmeraldLight
+	elseif petStars > 0 then
+		details.starBoostText.Text =
+			`{petStars}/{PetConfig.MAX_STARS} ★ (+{math.round(petStars * PetConfig.STAR_BONUS * 100)}%)`
+		details.starBoostText.TextColor3 = COLORS.GoldLight
+	else
+		details.starBoostText.Text = `0/{PetConfig.MAX_STARS} ★`
+		details.starBoostText.TextColor3 = COLORS.Muted
+	end
 	details.roleText.Text = string.upper(definition.role)
 	details.roleText.TextColor3 = roleColor
 	local roleStroke = details.roleBadge:FindFirstChildOfClass("UIStroke")
@@ -1882,16 +2016,24 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 		roleStroke.Color = roleColor
 	end
 	details.qualityText.Text = `QUALITY {math.round(pet.quality * 100)}%`
-	details.passive.Text = string.upper(PetStats.describePassive(pet.petId, pet.quality))
+	details.passive.Text = string.upper(PetStats.describePassive(pet.petId, pet.quality, petStars))
 	details.skillName.Text = string.upper(definition.skill.name)
 	details.skillCooldown.Text = `EVERY {string.format("%g", definition.skill.cooldown)}S`
-	details.skillText.Text = string.upper(PetStats.describeSkill(pet.petId, pet.quality))
+	details.skillText.Text = string.upper(PetStats.describeSkill(pet.petId, pet.quality, petStars))
 
 	local equipped = pet.id == view.equippedPet
 	if equipped then
 		setButton(details.equipButton, "EQUIPPED", EMERALD, false)
 	else
 		setButton(details.equipButton, "EQUIP", EMERALD, not menu.busy)
+	end
+	local dupes = eligibleDuplicates(view, pet)
+	if petStars >= PetConfig.MAX_STARS then
+		setButton(details.fuseButton, "MAX ★", EMERALD, false)
+	elseif #dupes > 0 then
+		setButton(details.fuseButton, `FUSE ★ ({#dupes})`, GOLD, not menu.busy)
+	else
+		setButton(details.fuseButton, "FUSE ★", GOLD, false)
 	end
 	local gems = PetConfig.SELL_GEMS[definition.rarity] or 0
 	if equipped then
@@ -1976,6 +2118,7 @@ local function refresh(menu: PetsMenu)
 				end
 			end)
 		end
+		updateTile(menu.tiles[pet.id], pet)
 	end
 	for id, tile in menu.tiles do
 		if ownedById[id] == nil then
@@ -2069,6 +2212,7 @@ local function close(menu: PetsMenu)
 	if not menu.modal.shade.Visible or menu.busy then
 		return
 	end
+	PetFuseModal.close(menu.fuseModal)
 	stopHatcheryAnim(menu)
 	menu.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
@@ -2237,8 +2381,19 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 	)
 
 	local details = buildDetails(pages.MyPets)
+	local menu: PetsMenu
+	local fuseModal = PetFuseModal.create(menuLayer, function(targetId: number, fodderId: number)
+		if menu == nil or menu.busy then
+			return
+		end
+		menu.busy = true
+		menu.sellArmed = nil
+		PetFuseModal.close(menu.fuseModal)
+		refresh(menu)
+		callbacks.onFuse(targetId, fodderId)
+	end)
 
-	local menu: PetsMenu = {
+	menu = {
 		callbacks = callbacks,
 		modal = modal,
 		revealLayer = revealLayer,
@@ -2267,6 +2422,7 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		tiles = {},
 		order = {},
 		details = details,
+		fuseModal = fuseModal,
 		rateEntries = rateEntries,
 		rateOwnedCount = rateOwnedCount,
 		layoutRates = layoutRates,
@@ -2325,6 +2481,26 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		menu.sellArmed = nil
 		refresh(menu)
 		callbacks.onEquip(pet.id)
+	end)
+
+	details.fuseButton.root.Activated:Connect(function()
+		local view = menu.view
+		local pet = if view then findPet(view, menu.selected) else nil
+		if view == nil or pet == nil or menu.busy then
+			return
+		end
+		if (pet.stars or 0) >= PetConfig.MAX_STARS then
+			SoundPlayer.play("ui_error")
+			return
+		end
+		local dupes = eligibleDuplicates(view, pet)
+		if #dupes == 0 then
+			SoundPlayer.play("ui_error")
+			popUp(menu, "NEED DUPLICATE PET!", COLORS.CrimsonLight)
+			return
+		end
+		menu.sellArmed = nil
+		PetFuseModal.open(menu.fuseModal, pet, dupes)
 	end)
 
 	details.sellButton.root.Activated:Connect(function()
@@ -2425,9 +2601,31 @@ function PetsMenu.sold(menu: PetsMenu, gems: number)
 	end
 end
 
+function PetsMenu.fused(menu: PetsMenu, petId: number?, newStars: number?, _newQuality: number?)
+	menu.busy = false
+	PetFuseModal.close(menu.fuseModal)
+	if petId then
+		menu.selected = petId
+	end
+	refresh(menu)
+	SoundPlayer.play("reveal_star_pop")
+	if menu.modal.shade.Visible then
+		menu.details.pictureScale.Scale = 1.24
+		TweenService:Create(
+			menu.details.pictureScale,
+			TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = 1 }
+		):Play()
+		local stars = newStars or 0
+		local msg = if stars >= PetConfig.MAX_STARS then `★ MAX {stars}★!` else `★ STAR UP! ({stars}★)`
+		popUp(menu, msg, COLORS.GoldLight)
+	end
+end
+
 function PetsMenu.refused(menu: PetsMenu)
 	SoundPlayer.play("ui_error")
 	menu.busy = false
+	PetFuseModal.close(menu.fuseModal)
 	refresh(menu)
 end
 

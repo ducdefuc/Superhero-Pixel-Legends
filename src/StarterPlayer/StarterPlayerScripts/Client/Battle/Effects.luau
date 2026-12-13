@@ -4,6 +4,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
 
 -- The canvas is 16:9: a width w is as long as a height w * ASPECT.
 local ASPECT = 16 / 9
@@ -74,6 +75,10 @@ end
 -- A number (or short text) that pops up at position and floats away. Big ones are for crits; huge
 -- ones, bigger still and slower, for ultimates.
 function Effects.number(layer: Frame, position: UDim2, text: string, color: Color3, big: boolean, huge: boolean?)
+	-- MORE > SETTINGS > DAMAGE NUMBERS.
+	if not ClientSettings.on("damageNumbers") then
+		return
+	end
 	local label = pixelText("Number", text, color)
 	label.AnchorPoint = Vector2.new(0.5, 1)
 	-- A little sideways jitter so numbers landing together don't cover each other.
@@ -376,6 +381,10 @@ end
 -- The whole screen flashes color and fades back, for an ultimate landing. transparency is how
 -- see-through it starts (0.35 if not given).
 function Effects.flash(layer: Frame, color: Color3, duration: number, transparency: number?)
+	-- MORE > SETTINGS > FLASHING LIGHTS.
+	if not ClientSettings.on("flashes") then
+		return
+	end
 	local flash = Instance.new("Frame")
 	flash.Name = "Flash"
 	flash.AnchorPoint = CENTER
@@ -452,6 +461,10 @@ end
 -- fades. Its shadow is in color. It stays on the screen however close to the edge position is.
 -- A `small` one (a pet's skill) is a third the size and shows right at position.
 function Effects.impactWord(layer: Frame, text: string, color: Color3, position: UDim2, small: boolean?)
+	-- MORE > SETTINGS > COMIC WORDS.
+	if not ClientSettings.on("comicWords") then
+		return
+	end
 	local width, height = if small then SMALL_WORD_SIZE.X else 0.5, if small then SMALL_WORD_SIZE.Y else 0.22
 	local x = math.clamp(position.X.Scale, width / 2 + 0.03, 1 - width / 2 - 0.03)
 	local y = if small

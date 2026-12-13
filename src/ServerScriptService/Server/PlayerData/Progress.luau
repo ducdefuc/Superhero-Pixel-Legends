@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
+local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
@@ -27,9 +29,11 @@ local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDat
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
+local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
+local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
 type SaveData = PlayerDataTypes.SaveData
 type HeroSave = PlayerDataTypes.HeroSave
@@ -54,7 +58,7 @@ function Progress.template(): SaveData
 		team = {},
 		bestWave = 0,
 		checkpoint = 1,
-		settings = { speed = 1, auto = false },
+		settings = SettingsConfig.defaults(),
 		starterGiven = false,
 		pity = 0,
 		summonLog = {},
@@ -80,6 +84,8 @@ function Progress.template(): SaveData
 		equippedTitleHero = "",
 		equippedBorderHero = "",
 		lastSeen = 0,
+		bossRush = BossRushRules.newSave(),
+		rewards = RewardsProgress.newSave(),
 	}
 end
 
@@ -101,6 +107,11 @@ function Progress.normalize(data: SaveData)
 	-- The equipped pet has to be one the player owns.
 	local equipped = false
 	for _, pet in data.pets do
+		local loose = pet :: any
+		loose.quality = if typeof(loose.quality) == "number" then math.clamp(loose.quality, 0, 1) else 0
+		loose.stars = if typeof(loose.stars) == "number"
+			then math.clamp(math.floor(loose.stars), 0, PetConfig.MAX_STARS)
+			else 0
 		equipped = equipped or pet.id == data.equippedPet
 		-- New pets never get an id that's already taken.
 		data.nextPetId = math.max(data.nextPetId, pet.id + 1)
@@ -196,6 +207,19 @@ function Progress.normalize(data: SaveData)
 		cleaned[difficulty] = stars
 	end
 	data.story = cleaned
+	-- Boss Rush: a best of 0 to the number of bosses, and a whole number of seeds, 0 or more (a save
+	-- from before the seeds had a last egg time instead, which is dropped).
+	local savedRush = (data :: any).bossRush
+	local rush = (if typeof(savedRush) == "table" then savedRush else {}) :: { [string]: any }
+	data.bossRush = {
+		best = if typeof(rush.best) == "number"
+			then math.clamp(math.floor(rush.best), 0, #BossRushDefinitions.BOSSES)
+			else 0,
+		firstCleared = rush.firstCleared == true,
+		seeds = if typeof(rush.seeds) == "number" and rush.seeds == rush.seeds
+			then math.max(math.floor(rush.seeds), 0)
+			else 0,
+	}
 
 	-- Bonding: active hero and equipped cosmetics must belong to owned heroes meeting the level req.
 	local looseData = data :: any
@@ -225,6 +249,32 @@ function Progress.normalize(data: SaveData)
 		end
 	end
 	data.equippedBorderHero = borderHero
+
+	-- MORE: settings from before a setting existed get its default, and the rewards' tables are
+	-- filled in (SettingsConfig, RewardsProgress).
+	data.settings = SettingsConfig.normalize((data :: any).settings)
+	RewardsProgress.normalize(data)
+
+	-- The team: a hero that isn't in the game any more (Heroes/HeroVault), isn't owned or is on it
+	-- twice leaves its place open, and the others keep theirs. The Heroes menu reads every hero on the
+	-- team from HeroDefinitions, so a vaulted one kept it from opening, and the server turned down
+	-- every team the menu sent back with it. A team left with nobody gets the best the player can
+	-- field (empty if they own no heroes yet).
+	local places = TeamSlots.padded(if typeof(data.team) == "table" then data.team else {})
+	local onTeam: { [string]: boolean } = {}
+	for index, heroId in places do
+		if
+			typeof(heroId) ~= "string"
+			or HeroDefinitions[heroId] == nil
+			or data.heroes[heroId] == nil
+			or onTeam[heroId]
+		then
+			places[index] = TeamSlots.OPEN
+		else
+			onTeam[heroId] = true
+		end
+	end
+	data.team = if TeamSlots.count(places) > 0 then places else Progress.bestTeam(data)
 end
 
 -- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
@@ -256,7 +306,7 @@ function Progress.giveAllHeroes(data: SaveData)
 	end
 	table.sort(petIds)
 	for _, petId in petIds do
-		table.insert(data.pets, { id = data.nextPetId, petId = petId, quality = 1 })
+		table.insert(data.pets, { id = data.nextPetId, petId = petId, quality = 1, stars = 0 })
 		data.nextPetId += 1
 	end
 	if data.eggs == 0 then
@@ -641,7 +691,7 @@ function Progress.battlePet(data: SaveData): BattleTypes.BattlePet?
 	end
 	for _, pet in data.pets do
 		if pet.id == data.equippedPet and PetDefinitions[pet.petId] then
-			return { petId = pet.petId, quality = pet.quality }
+			return { petId = pet.petId, quality = pet.quality, stars = pet.stars or 0 }
 		end
 	end
 	return nil
@@ -679,6 +729,9 @@ function Progress.view(data: SaveData): PlayerView
 		bondingHero = data.bondingHero,
 		equippedTitleHero = data.equippedTitleHero,
 		equippedBorderHero = data.equippedBorderHero,
+		bossRush = table.clone(data.bossRush),
+		rewards = RewardsProgress.view(data, os.time()),
+		settings = table.clone(data.settings),
 	}
 end
 

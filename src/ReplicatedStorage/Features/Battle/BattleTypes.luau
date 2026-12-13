@@ -74,16 +74,19 @@ export type TeamMember = {
 	pieces: { WornPiece }?,
 }
 
--- The equipped pet a battle is fought with: which pet (PetDefinitions) and its quality (0 to 1).
+-- The equipped pet a battle is fought with: which pet (PetDefinitions), its quality (0 to 1)
+-- and its star level (0 to PetConfig.MAX_STARS).
 export type BattlePet = {
 	petId: string,
 	quality: number,
+	stars: number?,
 }
 
 -- The pet in a Snapshot: its skill's cooldown and the seconds left until it's ready.
 export type PetView = {
 	petId: string,
 	quality: number,
+	stars: number?,
 	cooldown: number,
 	timer: number,
 }
@@ -94,20 +97,35 @@ export type PetEffect = "DamageTaken" | "Dodge" | "Haste"
 -- A story stage a battle is fought on (BattleService builds it from StoryDefinitions): its key and
 -- difficulty, the enemies of each round (front first), and how many times their base HP and attack
 -- they have at the stage's level (StoryRules.statScale).
+-- A Boss Rush run (BossRushRules.plan) is one too, with `rush` set: a round per boss, each with its
+-- own scales (`roundScales`, by round), and its rules (BossRushConfig): Celestial mode, Fury, the
+-- survivors' heal between bosses and no revive.
 export type StagePlan = {
 	key: string,
 	difficulty: string,
 	rounds: { { string } },
 	hpScale: number,
 	attackScale: number,
+	roundScales: { { hp: number, attack: number } }?,
+	rush: boolean?,
 }
 
 -- The story stage in a Snapshot: which stage on which difficulty, and how many rounds it has (the
--- snapshot's wave is the round).
+-- snapshot's wave is the round). In a Boss Rush run, `rush` is set, with the state of its rules
+-- for the boss being fought (RushView).
 export type StageView = {
 	key: string,
 	difficulty: string,
 	rounds: number,
+	rush: RushView?,
+}
+
+-- A Boss Rush run in a Snapshot: whether the boss being fought is Celestial, its Fury level (0
+-- before its Fury), and the seconds it has been fought.
+export type RushView = {
+	celestial: boolean,
+	fury: number,
+	seconds: number,
 }
 
 -- The whole battle at one moment: sent when the screen opens and after a defeat restarts the run.
@@ -174,7 +192,8 @@ export type Snapshot = {
 -- StageOver: a story stage ended, won (its last round cleared) or lost (every hero down), after
 -- `seconds` of battle (wave breaks and ultimate cut-ins don't count) with `falls` heroes fallen. In
 -- a story stage, WaveStart and WaveCleared are its rounds, and the last round's clear is StageOver
--- instead; there's no Defeat.
+-- instead; there's no Defeat. A Boss Rush run ends the same way (won: all ten bosses beaten), or
+-- with `banked` when the player quit after a win (QUIT & BANK).
 -- Move: the fighter's new place on the battle line. A dash (and the way back from one) also says
 -- which opponent it's aimed at (toward) and how far along it is (closeness: 0 at the fighter's own
 -- place, 1 where it strikes), so the client can move it over to the opponent's row.
@@ -239,6 +258,10 @@ export type BattleEvent =
 	| { kind: "Defeat", wave: number, restartWave: number }
 	| { kind: "Reset", snapshot: Snapshot }
 	| { kind: "TeamChanged", wave: number }
-	| { kind: "StageOver", won: boolean, seconds: number, falls: number }
+	| { kind: "StageOver", won: boolean, seconds: number, falls: number, banked: boolean? }
+	-- Boss Rush: the boss (fighter `id`) turned Celestial at half HP, or flew into its Fury (or a
+	-- stronger one: `level` 1 first, BossRushConfig).
+	| { kind: "Celestial", id: number }
+	| { kind: "Fury", id: number, level: number }
 
 return {}

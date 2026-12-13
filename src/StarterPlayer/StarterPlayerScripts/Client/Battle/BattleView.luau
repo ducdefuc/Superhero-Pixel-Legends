@@ -11,6 +11,9 @@ local TweenService = game:GetService("TweenService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local BossRushConfig = require(ReplicatedStorage.Features.BossRush.BossRushConfig)
+local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
+local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
@@ -45,10 +48,13 @@ local BagMenu = require(script.Parent.Parent.Bag.BagMenu)
 local PlayerHud = require(script.Parent.PlayerHud)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
+local MoreMenu = require(script.Parent.Parent.More.MoreMenu)
+local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
 local AdminPanel = require(script.Parent.Parent.Admin.AdminPanel)
 local TestLab = require(script.Parent.Parent.Admin.TestLab)
 local QuantumQuake = require(script.Parent.QuantumQuake)
 local StoryMenu = require(script.Parent.Parent.Story.StoryMenu)
+local BossRushMenu = require(script.Parent.Parent.BossRush.BossRushMenu)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
@@ -425,6 +431,8 @@ local WINDOW_COLOR = Color3.fromRGB(255, 210, 110)
 local GROUND_COLOR = Color3.fromRGB(44, 40, 64)
 local CURB_COLOR = Color3.fromRGB(92, 86, 124)
 local GOLD = Color3.fromRGB(240, 196, 70)
+-- Boss Rush's Celestial violet (its banners and the wave panel's CELESTIAL RUSH).
+local RUSH_COLOR = Color3.fromRGB(196, 140, 255)
 
 local DAMAGE_TO_ENEMY_COLOR = Color3.new(1, 1, 1)
 local DAMAGE_TO_HERO_COLOR = Color3.fromRGB(255, 120, 120)
@@ -762,6 +770,13 @@ function BattleView.start()
 	local adminPanel: AdminPanel.AdminPanel? = nil
 	local testLab: TestLab.TestLab? = nil
 	local storyMenu: StoryMenu.StoryMenu? = nil
+	local bossRushMenu: BossRushMenu.BossRushMenu? = nil
+	-- The MORE menu (rewards, codes, settings), from the left rail's MORE tile.
+	local moreMenu: MoreMenu.MoreMenu? = nil
+	-- Whether the last stage asked for was a Boss Rush run (a StageRefused goes to its menu).
+	local rushAsked = false
+	-- Counts Boss Rush breaks, so an old break's QUIT & BANK countdown stops when the next starts.
+	local bankCount = 0
 	local hud: BattleHud.Hud
 	-- The squares above the hero cards for their gear's abilities; a tap asks the battle to fire one.
 	local abilitySquares = AbilitySquares.new(function(fighterId: number, slot: string)
@@ -776,6 +791,11 @@ function BattleView.start()
 	-- Counts loads, so a result waiting to show (RESULT_DELAY) is dropped if another battle loads.
 	local loadCount = 0
 
+	local function closeMore()
+		if moreMenu and MoreMenu.isOpen(moreMenu) then
+			MoreMenu.close(moreMenu)
+		end
+	end
 	local function closeAdmin()
 		if adminPanel and AdminPanel.isOpen(adminPanel) then
 			AdminPanel.close(adminPanel)
@@ -786,9 +806,13 @@ function BattleView.start()
 			BagMenu.close(bagMenu)
 		end
 	end
+	-- Closes the story menu, and the Boss Rush menu too.
 	local function closeStory()
 		if storyMenu and StoryMenu.isOpen(storyMenu) then
 			StoryMenu.close(storyMenu)
+		end
+		if bossRushMenu and BossRushMenu.isOpen(bossRushMenu) then
+			BossRushMenu.close(bossRushMenu)
 		end
 	end
 
@@ -812,6 +836,7 @@ function BattleView.start()
 		end,
 		onPlay = function()
 			closeAdmin()
+			closeMore()
 			closeStory()
 			closeBag()
 			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
@@ -834,6 +859,7 @@ function BattleView.start()
 		end,
 		onHeroes = function()
 			closeAdmin()
+			closeMore()
 			closeStory()
 			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
@@ -857,6 +883,7 @@ function BattleView.start()
 		end,
 		onPets = function()
 			closeAdmin()
+			closeMore()
 			closeStory()
 			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
@@ -880,6 +907,7 @@ function BattleView.start()
 		end,
 		onBag = function()
 			closeAdmin()
+			closeMore()
 			closeStory()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
@@ -903,13 +931,36 @@ function BattleView.start()
 			end
 		end,
 		onMore = function()
-			BattleHud.comingSoon(hud, "More")
+			closeAdmin()
+			closeStory()
+			closeBag()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if moreMenu then
+				if MoreMenu.isOpen(moreMenu) then
+					MoreMenu.close(moreMenu)
+				else
+					MoreMenu.open(moreMenu)
+					BattleHud.setActiveTab(hud, "More")
+				end
+			end
 		end,
 		onShop = function()
 			BattleHud.comingSoon(hud, "Shop")
 		end,
 		onSummon = function()
 			closeAdmin()
+			closeMore()
 			closeStory()
 			closeBag()
 			if playMenu and PlayMenu.isOpen(playMenu) then
@@ -942,6 +993,7 @@ function BattleView.start()
 			end
 			closeBag()
 			closeStory()
+			closeMore()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -956,9 +1008,19 @@ function BattleView.start()
 			end
 			AdminPanel.open(panel)
 		end,
+		onBank = function()
+			bankCount += 1
+			BattleHud.showBank(hud, false)
+			battleRequest:FireServer("BankBossRush")
+		end,
 	})
 
 	local playerHud = PlayerHud.create(hudLayer)
+	moreMenu = MoreMenu.create(menuLayer, {
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+	})
 	playMenu = PlayMenu.create(menuLayer, {
 		onReturnToBattle = function()
 			BattleHud.setActiveTab(hud, "Play")
@@ -986,11 +1048,45 @@ function BattleView.start()
 			BattleHud.setActiveTab(hud, "Play")
 			battleRequest:FireServer("LeaveStage")
 		end,
+		onBossRush = function()
+			if bossRushMenu then
+				BossRushMenu.open(bossRushMenu)
+			end
+		end,
+	})
+	bossRushMenu = BossRushMenu.create(menuLayer, {
+		-- START RUSH: the server starts the run (or says why not: StageRefused) and sends its
+		-- snapshot. With a run on, it just goes back to it.
+		onStart = function()
+			BattleHud.setActiveTab(hud, "Play")
+			local current = stage
+			if current and current.rush and not stageDone then
+				if paused then
+					battleRequest:FireServer("SetPaused", false)
+				end
+				return
+			end
+			rushAsked = true
+			battleRequest:FireServer("StartBossRush")
+		end,
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		-- The result's LEAVE: back to the Infinite run.
+		onLeave = function()
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("LeaveStage")
+		end,
+		-- CRAFT on a boss's Divine piece: the server answers BossRushCrafted or BossRushCraftRefused.
+		onCraft = function(number: number)
+			battleRequest:FireServer("CraftDivine", number)
+		end,
 	})
 	storyMenu = StoryMenu.create(menuLayer, {
 		-- The server starts the stage (or says why not: StageRefused) and sends its snapshot.
 		onFight = function(key: string, difficulty: StoryConfig.Difficulty)
 			BattleHud.setActiveTab(hud, "Play")
+			rushAsked = false
 			battleRequest:FireServer("StartStage", key, difficulty)
 		end,
 		-- Closing the map after a stage ended goes back to the Infinite run; closing it mid-stage
@@ -1083,8 +1179,8 @@ function BattleView.start()
 	-- The saved team, as the server last said.
 	local savedTeam: { string } = {}
 	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
-		onSummon = function(count: number, banner: string)
-			summon:FireServer("Summon", count, banner)
+		onSummon = function(count: number, banner: string, pool: string)
+			summon:FireServer("Summon", count, banner, pool)
 		end,
 		onFreeRecruits = function()
 			summon:FireServer("Free")
@@ -1109,6 +1205,9 @@ function BattleView.start()
 		end,
 		onSell = function(ids: { number })
 			petsRemote:FireServer("Sell", ids)
+		end,
+		onFuse = function(targetId: number, fodderId: number)
+			petsRemote:FireServer("Fuse", targetId, fodderId)
 		end,
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
@@ -1208,7 +1307,7 @@ function BattleView.start()
 			end
 		end
 	end)
-	petsRemote.OnClientEvent:Connect(function(kind: string, value: any)
+	petsRemote.OnClientEvent:Connect(function(kind: string, value: any, second: any, third: any)
 		if petsMenu == nil then
 			return
 		end
@@ -1219,6 +1318,8 @@ function BattleView.start()
 			PetsMenu.showHatched(petsMenu, value)
 		elseif kind == "Equipped" then
 			PetsMenu.equipped(petsMenu)
+		elseif kind == "Fused" then
+			PetsMenu.fused(petsMenu, value, second, third)
 		elseif kind == "Sold" then
 			PetsMenu.sold(petsMenu, value)
 		elseif kind == "Refused" then
@@ -1240,11 +1341,19 @@ function BattleView.start()
 			savedTeam = view.team
 			PlayerHud.show(playerHud, view, rewards)
 			BattleHud.setPlayerData(hud, view)
+			if moreMenu then
+				MoreMenu.setData(moreMenu, view)
+				-- The MORE tile's red dot: something in MORE > REWARDS can be claimed.
+				hud.moreTile.setNotify(view.rewards ~= nil and view.rewards.claimable > 0)
+			end
 			if playMenu then
 				PlayMenu.setData(playMenu, view)
 			end
 			if storyMenu then
 				StoryMenu.setData(storyMenu, view)
+			end
+			if bossRushMenu then
+				BossRushMenu.setData(bossRushMenu, view)
 			end
 			if heroesMenu then
 				HeroesMenu.setData(heroesMenu, view)
@@ -1295,6 +1404,10 @@ function BattleView.start()
 
 	local shakeCount = 0
 	local function shake()
+		-- MORE > SETTINGS > SCREEN SHAKE.
+		if not ClientSettings.on("screenShake") then
+			return
+		end
 		shakeCount += 1
 		local mine = shakeCount
 		task.spawn(function()
@@ -1443,10 +1556,31 @@ function BattleView.start()
 		if menu and StoryMenu.resultOpen(menu) then
 			StoryMenu.hideResult(menu)
 		end
+		local rushMenu = bossRushMenu
+		if rushMenu and BossRushMenu.resultOpen(rushMenu) then
+			BossRushMenu.hideResult(rushMenu)
+		end
 		local current = snapshot.stage
 		local background: string? = nil
 		local stageHud: BattleHud.StageHud? = nil
-		if current then
+		bankCount += 1
+		BattleHud.showBank(hud, false)
+		if rushMenu then
+			BossRushMenu.setRunning(rushMenu, current ~= nil and current.rush ~= nil)
+		end
+		if current and current.rush then
+			-- A Boss Rush run: BOSS n/10 and its pile so far on the wave panel, in the Celestial arena.
+			background = BossRushConfig.BACKGROUND
+			stageHud = {
+				label = "BOSS RUSH",
+				difficulty = "CELESTIAL RUSH",
+				difficultyColor = RUSH_COLOR,
+				rounds = current.rounds,
+				bossLast = true,
+				rush = true,
+			}
+			BattleHud.setRushPile(hud, BossRushRules.pile(snapshot.wave - 1))
+		elseif current then
 			local _, foundChapter, found = StoryDefinitions.find(current.key)
 			local difficulty = StoryRules.readDifficulty(current.difficulty) or "Normal"
 			background = if foundChapter then StoryDefinitions.background(foundChapter, found) else nil
@@ -1462,7 +1596,13 @@ function BattleView.start()
 		BattleHud.setStage(hud, stageHud)
 		BattleHud.setWave(hud, snapshot.wave)
 		if playMenu then
-			PlayMenu.setStage(playMenu, if current then StoryDefinitions.label(current.key) else nil)
+			PlayMenu.setStage(
+				playMenu,
+				if current and current.rush
+					then "BOSS RUSH"
+					elseif current then StoryDefinitions.label(current.key)
+					else nil
+			)
 			if current == nil then
 				PlayMenu.setWave(playMenu, snapshot.wave)
 			end
@@ -2070,6 +2210,25 @@ function BattleView.start()
 	-- A story stage's round starts: its number, the stage's name on the first, and the boss's
 	-- cut-in on a boss stage's last.
 	local function onRoundStart(current: BattleTypes.StageView, round: number)
+		if current.rush then
+			-- Boss Rush: each boss's cut-in as it arrives.
+			local rushBoss = BossRushDefinitions.get(round)
+			local enemy = if rushBoss then EnemyDefinitions[rushBoss.id] else nil
+			if rushBoss and enemy then
+				local art = SpriteSheets.enemies[rushBoss.id]
+				SoundPlayer.play("battle_boss_cutin", { force = true })
+				CutIn.play(cutInLayer, {
+					title = rushBoss.name,
+					subtitle = `CELESTIAL {round}/{current.rounds}  •  {rushBoss.title}`,
+					color = enemy.color,
+					duration = BOSS_CUT_IN_TIME,
+					picture = if art then art.card.image else nil,
+					pictureSize = if art then art.card.size else nil,
+					fromRight = true,
+				})
+			end
+			return
+		end
 		local _, _, found = StoryDefinitions.find(current.key)
 		if found == nil then
 			return
@@ -2146,6 +2305,42 @@ function BattleView.start()
 
 	local function onWaveCleared(wave: number)
 		local current = stage
+		if current and current.rush then
+			-- Boss Rush: the boss's gems, ore and tokens go on the pile, and QUIT & BANK shows until
+			-- the next boss comes (BossRushConfig.BREAK battle seconds).
+			BattleHud.setRushPile(hud, BossRushRules.pile(wave))
+			local added = BossRushRules.bossPile(wave)
+			SoundPlayer.play("battle_boss_defeat", { force = true })
+			Effects.banner(
+				effectLayer,
+				"CELESTIAL DOWN!",
+				GOLD,
+				`+{SuperheroTheme.withCommas(added.gems)} GEMS  +{added.ore} ORE  +{added.emblemTokens} {if added.emblemTokens
+						== 1
+					then "TOKEN"
+					else "TOKENS"} ON THE PILE`
+			)
+			bankCount += 1
+			local count = bankCount
+			local left = BossRushConfig.BREAK
+			task.spawn(function()
+				while count == bankCount and left > 0 do
+					BattleHud.showBank(
+						hud,
+						true,
+						`NEXT: {(BossRushDefinitions.get(wave + 1) or { name = "" }).name} IN {math.ceil(left)}S`
+					)
+					local waited = task.wait(0.2)
+					if not paused then
+						left -= waited * speed
+					end
+				end
+				if count == bankCount then
+					BattleHud.showBank(hud, false)
+				end
+			end)
+			return
+		end
 		if current then
 			SoundPlayer.play("battle_wave_clear")
 			Effects.banner(effectLayer, "ROUND CLEARED", HEAL_COLOR, `ROUND {wave + 1}/{current.rounds} NEXT`)
@@ -3834,13 +4029,46 @@ function BattleView.start()
 				leap.waveOver = true
 			end
 			stageDone = true
-			if event.won then
+			bankCount += 1
+			BattleHud.showBank(hud, false)
+			local current = stage
+			if current and current.rush then
+				if event.won then
+					BattleHud.setRushPile(hud, BossRushRules.pile(#BossRushDefinitions.BOSSES))
+					SoundPlayer.play("battle_stage_clear", { force = true })
+					Effects.banner(effectLayer, "ALL CELESTIALS DOWN!", GOLD, "THE PILE IS YOURS")
+				elseif event.banked then
+					SoundPlayer.play("prog_gems_clink", { force = true })
+					Effects.banner(effectLayer, "BANKED!", HEAL_COLOR, "THE WHOLE PILE IS YOURS")
+				else
+					SoundPlayer.play("battle_defeat", { force = true })
+					Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "HALF THE PILE IS KEPT")
+				end
+			elseif event.won then
 				SoundPlayer.play("battle_stage_clear", { force = true })
 				Effects.banner(effectLayer, "STAGE CLEAR!", GOLD)
 			else
 				SoundPlayer.play("battle_defeat", { force = true })
 				Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "YOUR TEAM FELL")
 			end
+		elseif event.kind == "Celestial" then
+			SoundPlayer.play("battle_boss_cutin", { force = true })
+			Effects.banner(
+				effectLayer,
+				"CELESTIAL MODE!",
+				RUSH_COLOR,
+				`+{math.round(BossRushConfig.CELESTIAL_ATTACK * 100)}% DAMAGE  •  +{math.round(
+					BossRushConfig.CELESTIAL_SPEED * 100
+				)}% SPEED`
+			)
+		elseif event.kind == "Fury" then
+			SoundPlayer.play("battle_boss_cutin", { force = true })
+			Effects.banner(
+				effectLayer,
+				if event.level > 1 then `FURY x{event.level}` else "FURY!",
+				DAMAGE_TO_HERO_COLOR,
+				"FINISH IT FAST!"
+			)
 		elseif event.kind == "Defeat" then
 			SoundPlayer.play("battle_defeat", { force = true })
 			Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, `BACK TO WAVE {event.restartWave}`)
@@ -3949,10 +4177,29 @@ function BattleView.start()
 					StoryMenu.showResult(storyMenu, result)
 				end
 			end)
+		elseif kind == "BossRushResult" and typeof(payload) == "table" then
+			-- After the run's banner (StageOver).
+			local result = payload :: PlayerDataTypes.BossRushResult
+			local loaded = loadCount
+			task.delay(RESULT_DELAY, function()
+				if loaded == loadCount and bossRushMenu then
+					BossRushMenu.showResult(bossRushMenu, result)
+				end
+			end)
 		elseif kind == "GearDrop" and typeof(payload) == "number" and typeof(extra) == "string" then
 			showLoot(payload, extra, if typeof(extra2) == "number" then extra2 else 0)
+		elseif kind == "BossRushCrafted" and typeof(payload) == "string" and typeof(extra) == "number" then
+			if bossRushMenu then
+				BossRushMenu.crafted(bossRushMenu, payload, extra)
+			end
+		elseif kind == "BossRushCraftRefused" and typeof(payload) == "string" then
+			if bossRushMenu then
+				BossRushMenu.craftRefused(bossRushMenu, payload)
+			end
 		elseif kind == "StageRefused" and typeof(payload) == "string" then
-			if storyMenu then
+			if rushAsked and bossRushMenu then
+				BossRushMenu.refused(bossRushMenu, payload)
+			elseif storyMenu then
 				StoryMenu.refused(storyMenu, payload)
 			end
 		end

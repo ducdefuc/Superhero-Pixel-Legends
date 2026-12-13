@@ -198,7 +198,10 @@ by row. `gear` in `heroes.json` lists each act's `source` and its nine
 `items`, in the sheet's order, by their ids in
 `src/ReplicatedStorage/Features/Gear/GearDefinitions.luau`. The cut makes one atlas per act
 (`Gear1.png` ... `Gear9.png`), each piece centered in its own `cell`-pixel square (shrunk to fit
-inside `padding`, or grown by whole pixels if it's small), so nine uploads cover all 81 pieces.
+inside `padding`, or grown by whole pixels if it's small), so nine uploads cover the sheets' 81
+pieces. A piece drawn later on a picture of its own goes in its act's `extras`
+(`{"source", "item"}`): the cut takes the whole picture as the piece and puts it in its own
+`cell`-pixel square, `Gear_<id>.png` (Reptile's Scaly Plate, chapter 9, 2026-12-13).
 They end up in `SpriteSheets.gear`, by gear id: the atlas and the piece's square on it, for
 `ImageRectOffset` and `ImageRectSize`. A piece is every part whose middle falls in its third of the
 sheet; specks under `minPixels` are left out.

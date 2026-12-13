@@ -205,7 +205,12 @@ local RARITY_LETTERS = { Mythic = "M", Legendary = "L", Epic = "E", Rare = "R" }
 local RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
 
 local ENEMY_SLOTS = 5
-local GEAR_SLOTS = 9
+-- The most pieces a chapter drops: nine from its item sheet, and chapter 9 has a tenth (Reptile's
+-- Scaly Plate, owner 2026-12-13). Chapters with fewer hide the rest.
+local GEAR_SLOTS = 10
+-- Each gear square's share of the strip's width, so GEAR_SLOTS of them and their gaps fit.
+local GEAR_GAP = 0.012
+local GEAR_WIDTH = (1 - GEAR_GAP * (GEAR_SLOTS - 1)) / GEAR_SLOTS
 local RESULT_GEAR = 8
 local REWARD_GAP = 0.014
 
@@ -1017,14 +1022,14 @@ local function buildDetails(content: Frame, onFight: () -> ()): Details
 	gearList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	gearList.VerticalAlignment = Enum.VerticalAlignment.Center
 	gearList.SortOrder = Enum.SortOrder.LayoutOrder
-	gearList.Padding = UDim.new(0.012, 0)
+	gearList.Padding = UDim.new(GEAR_GAP, 0)
 	gearList.Parent = gearRow
 
 	local gearFrames: { Frame } = {}
 	local gearIcons: { ImageLabel } = {}
 	for index = 1, GEAR_SLOTS do
 		local holder =
-			frame(`Gear{index}`, Color3.fromRGB(16, 22, 44), UDim2.new(), UDim2.fromScale(0.10, 0.94), gearRow, 8)
+			frame(`Gear{index}`, Color3.fromRGB(16, 22, 44), UDim2.new(), UDim2.fromScale(GEAR_WIDTH, 0.94), gearRow, 8)
 		holder.LayoutOrder = index
 		SuperheroTheme.corner(holder, 3)
 		SuperheroTheme.stroke(holder, COLORS.Steel, 1.8)
@@ -2182,7 +2187,7 @@ local function refreshDetails(menu: StoryMenu)
 		)
 	end
 
-	-- Chapter Gear Drops tray (drop rates + pure 9-piece gear strip, rarest first)
+	-- Chapter Gear Drops tray (drop rates + pure gear strip of up to GEAR_SLOTS pieces, rarest first)
 	local drops = StoryConfig.RULES[difficulty].drops
 	local lines = {}
 	if stage.kind == "Boss" then

@@ -595,6 +595,20 @@ def cut_gear(gear: dict, out: Path) -> dict:
     cell = gear["cell"]
     inner = cell - 2 * gear["padding"]
     entry: dict = {"atlases": {}, "items": {}}
+
+    def fit(piece: np.ndarray) -> np.ndarray:
+        """The piece sized for its cell: shrunk if too big, grown by whole pixels if small."""
+        piece_height, piece_width = piece.shape[:2]
+        longest = max(piece_width, piece_height)
+        image = Image.fromarray(piece, "RGBA")
+        if longest > inner:
+            size = (max(1, round(piece_width * inner / longest)), max(1, round(piece_height * inner / longest)))
+            image = image.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+        elif longest * 2 <= inner:
+            grow_by = inner // longest
+            image = image.resize((piece_width * grow_by, piece_height * grow_by), Image.NEAREST)
+        return np.asarray(image)
+
     for act in gear["acts"]:
         number = act["act"]
         if len(act["items"]) != 9:
@@ -613,23 +627,81 @@ def cut_gear(gear: dict, out: Path) -> dict:
         for index, item_id in enumerate(act["items"]):
             if not cells[index]:
                 raise ValueError(f"gear act {number}: nothing drawn in cell {index + 1} ({item_id})")
-            piece = cut(rgba, labels, cells[index])
-            piece_height, piece_width = piece.shape[:2]
-            longest = max(piece_width, piece_height)
-            image = Image.fromarray(piece, "RGBA")
-            if longest > inner:
-                size = (max(1, round(piece_width * inner / longest)), max(1, round(piece_height * inner / longest)))
-                image = image.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
-            elif longest * 2 <= inner:
-                grow_by = inner // longest
-                image = image.resize((piece_width * grow_by, piece_height * grow_by), Image.NEAREST)
-            art = np.asarray(image)
+            art = fit(cut(rgba, labels, cells[index]))
             art_height, art_width = art.shape[:2]
             x = (index % 3) * cell + (cell - art_width) // 2
             y = (index // 3) * cell + (cell - art_height) // 2
             atlas[y : y + art_height, x : x + art_width] = art
-            entry["items"][item_id] = {"act": number, "x": x, "y": y, "width": art_width, "height": art_height}
+            entry["items"][item_id] = {
+                "act": number,
+                "atlas": str(number),
+                "x": x,
+                "y": y,
+                "width": art_width,
+                "height": art_height,
+            }
         entry["atlases"][str(number)] = save(atlas, out, f"Gear{number}.png")
+        # Pieces added after the sheet (the owner's single drawings): each on its own picture, cut
+        # whole into its own `cell` square, Gear_<id>.png.
+        for extra in act.get("extras", []):
+            item_id = extra["item"]
+            extra_rgba = load_rgba(str(ROOT / extra["source"]))
+            extra_labels, extra_parts = label_parts(extra_rgba, gear["alpha"], gear["dilate"])
+            ids = [part.id for part in extra_parts if part.pixels >= gear["minPixels"]]
+            if not ids:
+                raise ValueError(f"gear act {number}: nothing drawn in {extra['source']} ({item_id})")
+            art = fit(cut(extra_rgba, extra_labels, ids))
+            art_height, art_width = art.shape[:2]
+            single = np.zeros((cell, cell, 4), dtype=np.uint8)
+            x, y = (cell - art_width) // 2, (cell - art_height) // 2
+            single[y : y + art_height, x : x + art_width] = art
+            entry["atlases"][item_id] = save(single, out, f"Gear_{item_id}.png")
+            entry["items"][item_id] = {
+                "act": number,
+                "atlas": item_id,
+                "x": x,
+                "y": y,
+                "width": art_width,
+                "height": art_height,
+            }
+    # Additional non-act item sheets (e.g. Boss Rush 5x2 7-item sheets): cut into 3x3 atlases
+    # (960x960 at 320px cells) under Gear_<atlas>.png.
+    for sheet in gear.get("sheets", []):
+        atlas_name = sheet["atlas"]
+        columns, rows = sheet["columns"], sheet["rows"]
+        items = sheet["items"]
+        if len(items) > columns * rows:
+            raise ValueError(f"gear sheet {atlas_name}: {len(items)} items don't fit {columns}x{rows}")
+        rgba = load_rgba(str(ROOT / sheet["source"]))
+        labels, parts = label_parts(rgba, gear["alpha"], gear["dilate"])
+        height, width = rgba.shape[:2]
+        cells = [[] for _ in range(columns * rows)]
+        for part in parts:
+            if part.pixels < gear["minPixels"]:
+                continue
+            column = min(int((part.x0 + part.x1) / 2 / (width / columns)), columns - 1)
+            row = min(int((part.y0 + part.y1) / 2 / (height / rows)), rows - 1)
+            cells[row * columns + column].append(part.id)
+        atlas_cols = math.ceil(math.sqrt(len(items)))
+        atlas_rows = math.ceil(len(items) / atlas_cols)
+        atlas = np.zeros((cell * atlas_rows, cell * atlas_cols, 4), dtype=np.uint8)
+        for index, item_id in enumerate(items):
+            if not cells[index]:
+                raise ValueError(f"gear sheet {atlas_name}: nothing drawn in cell {index + 1} ({item_id})")
+            art = fit(cut(rgba, labels, cells[index]))
+            art_height, art_width = art.shape[:2]
+            x = (index % atlas_cols) * cell + (cell - art_width) // 2
+            y = (index // atlas_cols) * cell + (cell - art_height) // 2
+            atlas[y : y + art_height, x : x + art_width] = art
+            entry["items"][item_id] = {
+                "act": 0,
+                "atlas": atlas_name,
+                "x": x,
+                "y": y,
+                "width": art_width,
+                "height": art_height,
+            }
+        entry["atlases"][atlas_name] = save(atlas, out, f"Gear_{atlas_name}.png")
     print(f"gear: {len(entry['items'])} pieces on {len(entry['atlases'])} atlases")
     return entry
 
@@ -1116,7 +1188,7 @@ def write_luau() -> None:
         lines.append("\tgear = {")
         for item_id, item in gear["items"].items():
             lines.append(
-                f'\t\t{item_id} = {{ image = "{atlas_ids[str(item["act"])]}", '
+                f'\t\t{item_id} = {{ image = "{atlas_ids[item.get("atlas", str(item["act"]))]}", '
                 f'offset = Vector2.new({item["x"]}, {item["y"]}), size = Vector2.new({item["width"]}, {item["height"]}) }},'
             )
         lines.append("\t},")

@@ -1,9 +1,11 @@
 --!strict
 -- Every piece of gear in the game, by id: the owner's 81 items, nine for each of their nine item
--- sheets (2026-12-10). Story mode's Act 1 has nine chapters (owner, 2026-12-11), and a piece's `act`
--- is the chapter that drops it (StoryRules.chapterGear; Claude's reading of the sheets). Their art
--- is on the owner's item sheets, one per chapter in src/assets/Story_Mode/Act_1/Chapter_N, in the
--- same order as the lists below (tools/sprites cuts them; SpriteSheets.gear).
+-- sheets (2026-12-10), and Reptile's Scaly Plate, a tenth for chapter 9 drawn on its own
+-- (2026-12-13). Story mode's Act 1 has nine chapters (owner, 2026-12-11), and a piece's `act` is the
+-- chapter that drops it (StoryRules.chapterGear; Claude's reading of the sheets). Their art is on
+-- the owner's item sheets, one per chapter in src/assets/Story_Mode/Act_1/Chapter_N, in the same
+-- order as the lists below, or for a piece added later its own picture there (tools/sprites cuts
+-- them; SpriteSheets.gear).
 --
 -- A hero wears one piece in each slot: a weapon, armor and an accessory. Every piece has stats and a
 -- passive; Mythic and rarer pieces also have an ability (Ability). Claude plans them all in docs/GEAR_PLAN.md
@@ -41,10 +43,10 @@ export type Ability = {
 export type GearDefinition = {
 	name: string,
 	slot: GearTypes.Slot,
-	-- The same rarities as heroes and pets (only Rare to Mythic have pieces so far).
+	-- The same rarities as heroes and pets (Secret and Divine pieces only drop in Boss Rush).
 	rarity: HeroDefinitions.Rarity,
-	-- The story chapter (of Act 1) whose stages drop it, 1 to 9. It doesn't change the piece's
-	-- strength.
+	-- The story chapter (of Act 1) whose stages drop it, 1 to 9, or 0 for a Boss Rush piece
+	-- (BossRushDefinitions: only its boss drops it). It doesn't change the piece's strength.
 	act: number,
 	-- Each stat's weight (see above).
 	stats: { [GearTypes.Stat]: number },
@@ -1519,6 +1521,1146 @@ local GearDefinitions: { [string]: GearDefinition } = {
 				{ kind = "Strike", to = "AllInPlace", power = 1.5 },
 				{ kind = "Heal", to = "Self", share = 0.1 },
 				{ kind = "Status", effect = "Shield", to = "Self", strength = 0.07 },
+			},
+		},
+	},
+	-- Added after the sheet (owner, 2026-12-13: an armor for the last chapter, Epic; first asked as a
+	-- Legendary, then "make it epic instead"); its art is its own picture,
+	-- chapter9_item_scaly_plate.webp. The owner named it.
+	ReptilesScalyPlate = {
+		name = "Reptile's Scaly Plate",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 9,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Shed Skin",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = {
+						{ kind = "Cleanse", to = "Self", count = 1 },
+						{ kind = "Status", effect = "Shield", to = "Self", strength = 0.03 },
+						{ kind = "Status", effect = "Guard", to = "Self", seconds = 3, strength = 0.1 },
+					},
+				},
+			},
+		},
+	},
+	-- Boss Rush (Celestial Rush, owner 2026-12-13): four pieces for each of its ten bosses, the last
+	-- four drawn on src/assets/Boss_Rush/<boss>_items.png: three Secret and one Divine, with at least
+	-- three Divine weapons, armors and accessories. `act` 0 is Boss Rush: a boss win only rarely
+	-- drops one (BossRushConfig.DROP_ODDS), and the Divine can also be crafted with Celestial Seeds
+	-- (BossRushConfig.CRAFT_SEEDS). The owner named them; their passives and abilities are Claude's
+	-- (docs/GEAR_PLAN.md, "Boss Rush").
+	-- Teflan.
+	MeridianRiftLance = {
+		name = "Meridian Rift Lance",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Rift Line",
+			blocks = {
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllBehind", power = 0.9 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.04 } } },
+			},
+		},
+		ability = {
+			name = "Meridian Cut",
+			cooldown = 18,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.15, seconds = 4 },
+			},
+		},
+	},
+	ContinentalAtlasCarapace = {
+		name = "Continental Atlas Carapace",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Plate Tectonics",
+			blocks = {
+				{
+					on = "Hit",
+					effects = { { kind = "Stack", stat = "damageTaken", value = -0.02, max = -0.12, scope = "Wave" } },
+				},
+				{
+					on = "Hit",
+					every = 8,
+					effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.03 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.02 } } },
+			},
+		},
+		ability = {
+			name = "Continental Shelf",
+			cooldown = 19,
+			effects = {
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.08 },
+				{ kind = "Status", effect = "Guard", to = "Team", strength = 0.15, seconds = 4 },
+			},
+		},
+	},
+	WorldlineSeveranceCannon = {
+		name = "Worldline Severance Cannon",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Severed Worldline",
+			blocks = { { on = "Crit", effects = { { kind = "Strike", to = "AllInPlace", power = 0.9 } } } },
+		},
+		ability = {
+			name = "Worldline Severance",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.9 },
+				{ kind = "Status", effect = "Weaken", to = "Struck", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	AbsoluteCosmosAstrolabe = {
+		name = "Absolute Cosmos Astrolabe",
+		slot = "Accessory",
+		rarity = "Divine",
+		act = 0,
+		stats = { critChance = 0.65, special = 0.65 },
+		passive = {
+			name = "Star Chart",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = {
+						{ kind = "Status", effect = "Might", to = "Team", strength = 0.08, seconds = 6 },
+						{ kind = "Status", effect = "ArmorBreak", to = "MostHp", strength = 0.12, seconds = 5 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Absolute Cosmos",
+			cooldown = 32,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.2 },
+				{ kind = "Energy", to = "Team", amount = 5 },
+				{ kind = "Status", effect = "Haste", to = "Team", strength = 0.15, seconds = 5 },
+			},
+		},
+	},
+	-- Hargender.
+	AstralAxisHalberd = {
+		name = "Astral Axis Halberd",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Axis Sweep",
+			blocks = {
+				{
+					on = "Attack",
+					when = { chance = 0.15 },
+					effects = { { kind = "Strike", to = "AllInPlace", power = 0.7 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.05 } } },
+			},
+		},
+		ability = {
+			name = "Polar Alignment",
+			cooldown = 16,
+			effects = {
+				{ kind = "Strike", to = "Front", power = 2.4 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.2, seconds = 3 },
+				{ kind = "Strike", to = "Back", power = 2.4 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.2, seconds = 3 },
+			},
+		},
+	},
+	WorldMetricAegis = {
+		name = "World Metric Aegis",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Measured Guard",
+			blocks = {
+				{
+					on = "Hit",
+					cooldown = 5,
+					effects = {
+						{ kind = "Halve" },
+						{ kind = "Status", effect = "Guard", to = "Self", strength = 0.15, seconds = 2 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.03 } } },
+			},
+		},
+		ability = {
+			name = "World Metric",
+			cooldown = 22,
+			effects = {
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.1 },
+				{ kind = "Status", effect = "Weaken", to = "AllInPlace", strength = 0.15, seconds = 4 },
+			},
+		},
+	},
+	InfiniteCoordinateEngine = {
+		name = "Infinite Coordinate Engine",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { attackSpeed = 0.65, special = 0.65 },
+		passive = {
+			name = "Coordinate Lock",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 6,
+					effects = {
+						{ kind = "Strike", to = "MostHp", power = 1.2 },
+						{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.12, seconds = 3 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Infinite Grid",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.8 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.15, seconds = 3 },
+			},
+		},
+	},
+	AbsoluteMeasureOfCreation = {
+		name = "Absolute Measure of Creation",
+		slot = "Weapon",
+		rarity = "Divine",
+		act = 0,
+		stats = { attack = 1, attackSpeed = 0.3 },
+		passive = {
+			name = "Measure of All",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Stack", stat = "damage", value = 0.03, max = 0.24, scope = "Wave" } },
+				},
+				{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "Behind", power = 0.5 } } },
+			},
+		},
+		ability = {
+			name = "Measure of Creation",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.5 },
+				{ kind = "Strike", to = "MostHp", power = 2.5 },
+				{ kind = "Status", effect = "Might", to = "Self", strength = 0.3, seconds = 6 },
+			},
+		},
+	},
+	-- Gameon.
+	WorldHarvesterGlaive = {
+		name = "World Harvester Glaive",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, lifesteal = 0.3 },
+		passive = {
+			name = "Reaping Arc",
+			blocks = {
+				{
+					on = "Attack",
+					when = { targetBelow = 0.4 },
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.35 },
+						{ kind = "Heal", to = "Self", share = 0.02 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.03 } } },
+			},
+		},
+		ability = {
+			name = "Planet Harvest",
+			cooldown = 16,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.5 },
+				{ kind = "Heal", to = "Self", share = 0.12 },
+			},
+		},
+	},
+	SingularityCrucible = {
+		name = "Singularity Crucible",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { special = 0.65, energyGain = 0.65 },
+		passive = {
+			name = "Crucible Melt",
+			blocks = {
+				{
+					on = "AnyKill",
+					effects = { { kind = "Status", effect = "Burn", to = "MostHp", strength = 0.35, seconds = 4 } },
+				},
+			},
+		},
+		ability = {
+			name = "Singularity Forge",
+			cooldown = 21,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 5 },
+				{ kind = "Status", effect = "Burn", to = "AllInPlace", strength = 0.4, seconds = 4 },
+			},
+		},
+	},
+	GenesisOfTheCollectedCosmos = {
+		name = "Genesis of the Collected Cosmos",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Collected Light",
+			blocks = {
+				{
+					on = "Kill",
+					by = "Hit",
+					effects = {
+						{ kind = "Energy", to = "Team", amount = 3 },
+						{ kind = "Stack", stat = "damage", value = 0.03, max = 0.15, scope = "Battle" },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Genesis",
+			cooldown = 40,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 3 },
+				{ kind = "Status", effect = "Burn", to = "Struck", strength = 0.25, seconds = 4 },
+				{ kind = "Heal", to = "Team", share = 0.1 },
+			},
+		},
+	},
+	GalacticAssimilationAegis = {
+		name = "Galactic Assimilation Aegis",
+		slot = "Armor",
+		rarity = "Divine",
+		act = 0,
+		stats = { maxHp = 1, energyGain = 0.3 },
+		passive = {
+			name = "Assimilate",
+			blocks = {
+				{
+					on = "Hit",
+					every = 4,
+					effects = { { kind = "Halve" }, { kind = "Energy", to = "Self", amount = 6 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.09 } } },
+			},
+		},
+		ability = {
+			name = "Galactic Assimilation",
+			cooldown = 17,
+			effects = {
+				{ kind = "Status", effect = "Weaken", to = "AllInPlace", strength = 0.15, seconds = 4 },
+				{ kind = "Status", effect = "Shield", to = "Self", strength = 0.12 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.2, seconds = 5 },
+			},
+		},
+	},
+	-- Ezzon.
+	PlanetaryInquiryHalberd = {
+		name = "Planetary Inquiry Halberd",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Inquiry",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.3, when = { targetDebuffs = 1 } } },
+				},
+				{
+					on = "Attack",
+					first = true,
+					effects = { { kind = "Status", effect = "Weaken", to = "Target", strength = 0.2, seconds = 4 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.03 } } },
+			},
+		},
+		ability = {
+			name = "Planetary Inquiry",
+			cooldown = 16,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 3 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.2, seconds = 4 },
+				{ kind = "Status", effect = "Blind", to = "Struck", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	OmniscannerAegis = {
+		name = "Omniscanner Aegis",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Omniscan",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Mod", stat = "damageTaken", value = -0.08, when = { attackerRanged = true } },
+					},
+				},
+				{
+					on = "Hit",
+					every = 5,
+					effects = { { kind = "Status", effect = "Blind", to = "Attacker", strength = 0.2, seconds = 3 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.04 } } },
+			},
+		},
+		ability = {
+			name = "Omniscan Pulse",
+			cooldown = 18,
+			effects = {
+				{ kind = "Status", effect = "Blind", to = "AllEnemies", strength = 0.15, seconds = 4 },
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 4 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	GenesisHorizonScepter = {
+		name = "Genesis Horizon Scepter",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Event Horizon",
+			blocks = { { on = "AnyUltimate", effects = { { kind = "Strike", to = "AllInPlace", power = 0.35 } } } },
+		},
+		ability = {
+			name = "Genesis Horizon",
+			cooldown = 34,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.6 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.15, seconds = 3 },
+				{ kind = "Energy", to = "Team", amount = 6 },
+			},
+		},
+	},
+	EyeOfInfiniteWorlds = {
+		name = "Eye of Infinite Worlds",
+		slot = "Accessory",
+		rarity = "Divine",
+		act = 0,
+		stats = { critChance = 0.65, dodge = 0.65 },
+		passive = {
+			name = "All-Seeing",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.06 } } },
+				{ on = "Attack", when = { firstHit = true }, effects = { { kind = "Crit" } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.03 } } },
+			},
+		},
+		ability = {
+			name = "Infinite Worlds",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.8 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.15, seconds = 4 },
+				{ kind = "Empower", attacks = 3, value = 0.6 },
+			},
+		},
+	},
+	-- Nezzran.
+	DimensionalEquationScepter = {
+		name = "Dimensional Equation Scepter",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Solve for X",
+			blocks = {
+				{
+					on = "Attack",
+					every = 5,
+					effects = {
+						{ kind = "Strike", to = "Target", power = 0.8 },
+						{ kind = "Status", effect = "ArmorBreak", to = "Target", strength = 0.1, seconds = 3 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.03 } } },
+			},
+		},
+		ability = {
+			name = "Dimensional Equation",
+			cooldown = 16,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.2 },
+				{ kind = "Strike", to = "AllInPlace", power = 1.2 },
+			},
+		},
+	},
+	InfiniteMatrixAegis = {
+		name = "Infinite Matrix Aegis",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Matrix Lattice",
+			blocks = {
+				{
+					on = "Hit",
+					every = 5,
+					effects = {
+						{ kind = "Halve" },
+						{ kind = "Status", effect = "Slow", to = "Attacker", strength = 0.2, seconds = 3 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.05 } } },
+			},
+		},
+		ability = {
+			name = "Infinite Matrix",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Slow", to = "AllInPlace", strength = 0.2, seconds = 4 },
+				{ kind = "Status", effect = "Guard", to = "Team", strength = 0.15, seconds = 4 },
+			},
+		},
+	},
+	ParadoxEngine = {
+		name = "Paradox Engine",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { attackSpeed = 0.65, energyGain = 0.65 },
+		passive = {
+			name = "Paradox Loop",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 7,
+					effects = {
+						{ kind = "Status", effect = "Slow", to = "MostHp", strength = 0.25, seconds = 3 },
+						{ kind = "Status", effect = "Weaken", to = "MostHp", strength = 0.12, seconds = 3 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Folded Second",
+			cooldown = 22,
+			effects = {
+				{ kind = "Heal", to = "Team", share = 0.06 },
+				{ kind = "Energy", to = "Team", amount = 8 },
+				{ kind = "Status", effect = "Stun", to = "MostHp", seconds = 1.2 },
+			},
+		},
+	},
+	TheFinalEquation = {
+		name = "The Final Equation",
+		slot = "Weapon",
+		rarity = "Divine",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Q.E.D.",
+			blocks = {
+				{
+					on = "Crit",
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 0.9 },
+						{ kind = "Energy", to = "Self", amount = 4 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Proof Complete",
+			cooldown = 32,
+			effects = {
+				{ kind = "Status", effect = "ArmorBreak", to = "AllEnemies", strength = 0.2, seconds = 4 },
+				{ kind = "Strike", to = "AllEnemies", power = 2 },
+				{ kind = "Strike", to = "LeastHp", power = 5 },
+			},
+		},
+	},
+	-- Onege.
+	GenomeFractureLance = {
+		name = "Genome Fracture Lance",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Fracture",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.25, when = { targetHas = { "Poison" } } } },
+				},
+				{
+					on = "Crit",
+					effects = { { kind = "Status", effect = "Poison", to = "Target", strength = 0.015, seconds = 4 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.03 } } },
+			},
+		},
+		ability = {
+			name = "Genome Fracture",
+			cooldown = 15,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 3.5 },
+				{ kind = "Status", effect = "Poison", to = "Struck", strength = 0.02, seconds = 5 },
+				{ kind = "Status", effect = "Weaken", to = "Struck", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	PlanetaryExaminationAegis = {
+		name = "Planetary Examination Aegis",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 1, dodge = 0.3 },
+		passive = {
+			name = "Examined",
+			blocks = {
+				{
+					on = "Hit",
+					when = { chance = 0.3 },
+					effects = {
+						{ kind = "Status", effect = "Weaken", to = "Attacker", strength = 0.15, seconds = 3 },
+						{ kind = "Heal", to = "Self", share = 0.02 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.03 } } },
+			},
+		},
+		ability = {
+			name = "Planetary Examination",
+			cooldown = 19,
+			effects = {
+				{ kind = "Status", effect = "Poison", to = "AllInPlace", strength = 0.015, seconds = 4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "AllInPlace", strength = 0.15, seconds = 4 },
+				{ kind = "Heal", to = "Self", share = 0.08 },
+			},
+		},
+	},
+	GenesisProbeOfInfiniteWorlds = {
+		name = "Genesis Probe of Infinite Worlds",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Infinite Probe",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{
+							kind = "Curse",
+							seconds = 4,
+							pool = {
+								{ effect = "Weaken", strength = 0.2 },
+								{ effect = "ArmorBreak", strength = 0.15 },
+								{ effect = "Slow", strength = 0.25 },
+								{ effect = "Moonless", strength = 0.15 },
+							},
+						},
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Probe of Infinite Worlds",
+			cooldown = 33,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2 },
+				{ kind = "Status", effect = "Moonless", to = "Struck", strength = 0.15, seconds = 4 },
+				{ kind = "Status", effect = "Weaken", to = "Struck", strength = 0.15, seconds = 4 },
+			},
+		},
+	},
+	SingularitySpecimenVault = {
+		name = "Singularity Specimen Vault",
+		slot = "Accessory",
+		rarity = "Divine",
+		act = 0,
+		stats = { maxHp = 0.65, special = 0.65 },
+		passive = {
+			name = "Specimen Jar",
+			blocks = {
+				{
+					on = "Kill",
+					by = "Hit",
+					effects = {
+						{ kind = "Status", effect = "Poison", to = "MostHp", strength = 0.02, seconds = 4 },
+						{ kind = "Heal", to = "Team", share = 0.03 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.05 } } },
+			},
+		},
+		ability = {
+			name = "Singularity Vault",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Poison", to = "AllEnemies", strength = 0.015, seconds = 5 },
+				{ kind = "Status", effect = "Weaken", to = "AllEnemies", strength = 0.2, seconds = 5 },
+			},
+		},
+	},
+	-- Zyraan.
+	StaffOfCosmicTrials = {
+		name = "Staff of Cosmic Trials",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Cosmic Trial",
+			blocks = {
+				{
+					on = "Attack",
+					first = true,
+					effects = { { kind = "Status", effect = "Stun", to = "Target", seconds = 1.5 } },
+				},
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.3, when = { targetHas = { "Stun" } } } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.02 } } },
+			},
+		},
+		ability = {
+			name = "Trial by Cosmos",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.5 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.8 },
+			},
+		},
+	},
+	SingularityAegis = {
+		name = "Singularity Aegis",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Event Shell",
+			blocks = {
+				{ on = "WouldFall", once = "Wave", effects = { { kind = "Restore", share = 0.15 } } },
+				{
+					on = "HpBelow",
+					share = 0.3,
+					effects = { { kind = "Status", effect = "Guard", to = "Self", strength = 0.2, seconds = 3 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.04 } } },
+			},
+		},
+		ability = {
+			name = "Singularity Bulwark",
+			cooldown = 19,
+			effects = {
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 5 },
+				{ kind = "Status", effect = "Shield", to = "Self", strength = 0.15 },
+				{ kind = "Status", effect = "Slow", to = "AllInPlace", strength = 0.2, seconds = 3 },
+			},
+		},
+	},
+	ZiransNullHalo = {
+		name = "Ziran's Null Halo",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { dodge = 0.65, damageReduction = 0.65 },
+		passive = {
+			name = "Null Field",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Immune", list = { "Stun", "Seal" } } } },
+				{
+					on = "Dodge",
+					effects = { { kind = "Status", effect = "Guard", to = "Team", strength = 0.12, seconds = 3 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.005 } } },
+			},
+		},
+		ability = {
+			name = "Null Halo",
+			cooldown = 25,
+			effects = {
+				{ kind = "Cleanse", to = "Team", count = 2 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.1 },
+				{ kind = "Status", effect = "Seal", to = "AllInPlace", seconds = 4 },
+			},
+		},
+	},
+	SpearOfCosmicPerfection = {
+		name = "Spear of Cosmic Perfection",
+		slot = "Weapon",
+		rarity = "Divine",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Perfect Form",
+			blocks = {
+				{
+					on = "Attack",
+					every = 5,
+					effects = {
+						{ kind = "Crit" },
+						{ kind = "Mod", stat = "damage", value = 1 },
+						{ kind = "Status", effect = "Stun", to = "Target", seconds = 0.5 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Cosmic Perfection",
+			cooldown = 32,
+			effects = {
+				{ kind = "Strike", to = "Front", power = 4 },
+				{ kind = "Strike", to = "AllInPlace", power = 2.5 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 1 },
+			},
+		},
+	},
+	-- Tiamout.
+	HeraldOfTheInfinite = {
+		name = "Herald of the Infinite",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Herald's Call",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = {
+						{ kind = "Energy", to = "Others", amount = 5 },
+						{ kind = "Status", effect = "Might", to = "Others", strength = 0.08, seconds = 4 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.02 } } },
+			},
+		},
+		ability = {
+			name = "Herald's Fanfare",
+			cooldown = 17,
+			effects = {
+				{ kind = "Energy", to = "Team", amount = 6 },
+				{ kind = "Status", effect = "Haste", to = "Team", strength = 0.15, seconds = 3 },
+			},
+		},
+	},
+	NexusOfAllVoices = {
+		name = "Nexus of All Voices",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { energyGain = 0.65, maxHp = 0.65 },
+		passive = {
+			name = "Chorus",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{ kind = "Energy", to = "Team", amount = 3 },
+						{ kind = "Heal", to = "Team", share = 0.015 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.02 } } },
+			},
+		},
+		ability = {
+			name = "All Voices Answer",
+			cooldown = 24,
+			effects = {
+				{ kind = "Energy", to = "Team", amount = 10 },
+				{ kind = "Heal", to = "Team", share = 0.08 },
+				{ kind = "Cleanse", to = "Team", count = 1 },
+			},
+		},
+	},
+	TheFirstVoiceOfCreation = {
+		name = "The First Voice of Creation",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, attackSpeed = 0.3 },
+		passive = {
+			name = "First Word",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = {
+						{ kind = "Energy", to = "Team", amount = 4 },
+						{ kind = "Status", effect = "Haste", to = "Team", strength = 0.05, seconds = 4 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Voice of Creation",
+			cooldown = 40,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.5 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.8 },
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.15, seconds = 5 },
+			},
+		},
+	},
+	ArmorOfTheSilentCosmos = {
+		name = "Armor of the Silent Cosmos",
+		slot = "Armor",
+		rarity = "Divine",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Silence",
+			blocks = {
+				{
+					on = "Hit",
+					every = 5,
+					effects = {
+						{ kind = "Status", effect = "Seal", to = "Attacker", seconds = 3 },
+						{ kind = "Status", effect = "Guard", to = "Self", strength = 0.15, seconds = 3 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.07 } } },
+			},
+		},
+		ability = {
+			name = "Silent Cosmos",
+			cooldown = 15,
+			effects = {
+				{ kind = "Status", effect = "Seal", to = "AllEnemies", seconds = 4 },
+				{ kind = "Status", effect = "Weaken", to = "AllEnemies", strength = 0.15, seconds = 4 },
+			},
+		},
+	},
+	-- Scataan.
+	ScepterOfCelestialConsensus = {
+		name = "Scepter of Celestial Consensus",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Consensus",
+			blocks = {
+				{ on = "AnyUltimate", effects = { { kind = "Heal", to = "Team", share = 0.015 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.06 } } },
+			},
+		},
+		ability = {
+			name = "Celestial Consensus",
+			cooldown = 17,
+			effects = {
+				{ kind = "Heal", to = "Team", share = 0.1 },
+				{ kind = "Status", effect = "Regen", to = "Team", strength = 0.015, seconds = 4 },
+			},
+		},
+	},
+	OmniversalApprovalEngine = {
+		name = "Omniversal Approval Engine",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 0.65, special = 0.65 },
+		passive = {
+			name = "Approval Engine",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 10,
+					effects = {
+						{ kind = "Heal", to = "LeastHpHero", share = 0.08 },
+						{ kind = "Status", effect = "Shield", to = "LeastHpHero", strength = 0.06 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.02 } } },
+			},
+		},
+		ability = {
+			name = "Omniversal Approval",
+			cooldown = 22,
+			effects = {
+				{ kind = "Heal", to = "Team", share = 0.12 },
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.12, seconds = 5 },
+			},
+		},
+	},
+	AbsoluteVerdictScepter = {
+		name = "Absolute Verdict: Scepter of the One Above All",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "One Above All",
+			blocks = {
+				{
+					on = "AnyUltimate",
+					effects = { { kind = "Status", effect = "Shield", to = "Team", strength = 0.02 } },
+				},
+			},
+		},
+		ability = {
+			name = "Verdict of the One",
+			cooldown = 40,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 3 },
+				{ kind = "Heal", to = "Team", share = 0.1 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.06 },
+			},
+		},
+	},
+	ArmorOfAbsoluteConsensus = {
+		name = "Armor of Absolute Consensus",
+		slot = "Armor",
+		rarity = "Divine",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Shared Load",
+			blocks = {
+				{
+					on = "AllyBelow",
+					share = 0.5,
+					others = true,
+					effects = {
+						{ kind = "Status", effect = "Shield", to = "Ally", strength = 0.15 },
+						{ kind = "Status", effect = "Guard", to = "Ally", strength = 0.15, seconds = 3 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.08 } } },
+			},
+		},
+		ability = {
+			name = "Unanimous Ward",
+			cooldown = 18,
+			effects = {
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.1 },
+				{ kind = "Status", effect = "Guard", to = "Team", strength = 0.15, seconds = 4 },
+			},
+		},
+	},
+	-- Arish.
+	PlanetbreakerScepter = {
+		name = "Planetbreaker Scepter",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Crust Cracker",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.35, when = { targetTough = true } } },
+				},
+				{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "AllInPlace", power = 0.3 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.02 } } },
+			},
+		},
+		ability = {
+			name = "Planetbreak",
+			cooldown = 16,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 5.5 },
+				{ kind = "Status", effect = "ArmorBreak", to = "AllInPlace", strength = 0.1, seconds = 3 },
+			},
+		},
+	},
+	ArmorOfTheFinalVerdict = {
+		name = "Armor of the Final Verdict",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 1, attack = 0.3 },
+		passive = {
+			name = "Final Appeal",
+			blocks = {
+				{ on = "WouldFall", once = "Wave", effects = { { kind = "Restore", share = 0.15 } } },
+				{ on = "HpBelow", share = 0.3, effects = { { kind = "Strike", to = "AllInPlace", power = 0.5 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.05 } } },
+			},
+		},
+		ability = {
+			name = "Final Verdict",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 2 },
+				{ kind = "Status", effect = "Despair", to = "Struck", strength = 0.15, seconds = 3 },
+			},
+		},
+	},
+	WorldSentenceCore = {
+		name = "World Sentence Core",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 0.65, critChance = 0.65 },
+		passive = {
+			name = "Sentenced",
+			blocks = {
+				{ on = "Timer", seconds = 6, effects = { { kind = "Strike", to = "LeastHp", power = 2 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "attack", value = 0.01 } } },
+			},
+		},
+		ability = {
+			name = "World Sentence",
+			cooldown = 25,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.2 },
+				{ kind = "Strike", to = "LeastHp", power = 4 },
+			},
+		},
+	},
+	FinalJudgment = {
+		name = "Final Judgment",
+		slot = "Weapon",
+		rarity = "Divine",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Judgment Day",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.5, when = { targetBelow = 0.4 } } },
+				},
+				{ on = "Kill", by = "Hit", effects = { { kind = "Energy", to = "Team", amount = 2 } } },
+			},
+		},
+		ability = {
+			name = "Judgment Falls",
+			cooldown = 30,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 3 },
+				{ kind = "Status", effect = "Despair", to = "Struck", strength = 0.15, seconds = 4 },
 			},
 		},
 	},

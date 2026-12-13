@@ -733,7 +733,7 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	details.name.Text = GearStats.title(piece)
 	details.info.Text = table.concat({
 		`<font color="#{rarityColor:ToHex()}">{string.upper(definition.rarity)}</font>`,
-		`ACT {definition.act}`,
+		if definition.act < 1 then "BOSS RUSH" else `ACT {definition.act}`,
 		`GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`,
 	}, "   ")
 	local lines = GearStats.describePiece(piece)

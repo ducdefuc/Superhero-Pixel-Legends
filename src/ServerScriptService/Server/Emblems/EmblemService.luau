@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemRolls = require(script.Parent.EmblemRolls)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
 local EmblemService = {}
 
@@ -48,6 +49,7 @@ function EmblemService.start()
 				else nil
 			local emblemId, kept = EmblemRolls.roll(data, value, random, minRarity)
 			if emblemId then
+				RewardsProgress.track(data, "emblemRolls", 1)
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Rolled", value, emblemId, kept)
 				return
