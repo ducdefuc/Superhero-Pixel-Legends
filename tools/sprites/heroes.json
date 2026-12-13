@@ -3971,7 +3971,27 @@
       "effect": 51,
       "effectWidth": 0.45,
       "effectHeightScale": 1,
-      "displayScale": 1.15
+      "displayScale": 1.15,
+      "ultimateEffects": {
+        "wave": 64,
+        "eye": 69,
+        "core": 92,
+        "ring": 87,
+        "crush": 50,
+        "burst": 53,
+        "nova": 88,
+        "shard": 100
+      },
+      "ultimateEffectHeights": {
+        "wave": 3.6,
+        "eye": 2.8,
+        "core": 0.6,
+        "ring": 1.4,
+        "crush": 1.1,
+        "burst": 1.0,
+        "nova": 1.2,
+        "shard": 0.4
+      }
     },
     "ProximaNight": {
       "source": "src/assets/Heroes/Fighters/Epic/proxima_night.png",

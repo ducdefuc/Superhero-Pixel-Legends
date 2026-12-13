@@ -149,6 +149,7 @@ local BondConfig = {
 		MetalHero = { lv5 = "ARMORED GENIUS", lv10 = "INVINCIBLE IRON" },
 		MetalSurfer = { lv5 = "HERALD", lv10 = "SENTINEL OF THE SPACEWAYS" },
 		MindProfessor = { lv5 = "TELEPATHIC MENTOR", lv10 = "MIND OF THE WORLD" },
+		Onslay = { lv5 = "PSIONIC STORM", lv10 = "THE ONSLAUGHT" },
 		ProfessorMagnet = { lv5 = "MASTER OF MAGNETISM", lv10 = "SOVEREIGN OF METAL" },
 		RedSkeleton = { lv5 = "CRIMSON COMMANDER", lv10 = "KEEPER OF THE CUBE" },
 		RedWitch = { lv5 = "HEX WEAVER", lv10 = "SCARLET REALITY" },

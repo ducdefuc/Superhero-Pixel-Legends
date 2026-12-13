@@ -410,7 +410,7 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Stone Giant | Legendary | Tank | Retune | Seismic Slam 1.00 | Seismic Slam 1.00 | Seismic Slam: Mountain Breaker 1.00 |
 | Symbiote Vigilante | Legendary | Tank | Retune | Tendril Eruption 0.98 | Tendril Eruption 0.98 | Tendril Eruption: Lethal Protector 1.04 |
 | Claw Mutant | Legendary | Fighter | Keep | Feral Lunge 1.02 | Feral Lunge 1.02 | Feral Lunge: Weapon X 1.02 |
-| Dr Squid | Legendary | Fighter | New | Tentacle Rampage 0.76 | Tentacle Rampage 1.08 | Tentacle Rampage: Superior 1.03 |
+| Dr Squid | Legendary | Fighter | New | Tentacle Rampage 1.08 | Tentacle Rampage 1.08 | Tentacle Rampage: Superior 1.03 |
 | Magika | Legendary | Fighter | New | Limbo Step 0.73 | Limbo Step 1.04 | Limbo Step: Darkchylde 1.05 |
 | Panther Hero | Legendary | Fighter | Rework | Kinetic Burst 0.98 | Kinetic Burst 0.98 | Kinetic Burst: King of Wakanda 1.03 |
 | Rowg | Legendary | Fighter | New | Power Drain 0.98 | Power Drain 0.98 | Power Drain: Total Absorption 0.99 |
@@ -439,18 +439,18 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Sorcerer Hero | Mythic | Support | Retune | Time Loop 0.79 | Time Loop 1.04 | Time Loop: Sorcerer Supreme 1.00 |
 | Crisis | Secret | Tank | New | Survival of the Fittest 1.07 | Survival of the Fittest 1.07 | none |
 | God Killer | Secret | Fighter | Keep | Necrosword Reaping 0.95 | Necrosword Reaping 0.95 | none |
-| Saber | Secret | Fighter | New | Finishing Blow 0.73 | Daywalker Cross 1.00 | none |
+| Saber | Secret | Fighter | New | Daywalker Cross 1.00 | Daywalker Cross 1.00 | none |
 | Professor Magnet | Secret | Range | Retune | Iron Sphere 0.86 | Iron Sphere 1.06 | none |
 | Red Witch | Secret | Range | Retune | Chaos Portal 0.94 | Chaos Hex 1.04 | none |
 | Invisible Hero | Secret | Support | Retune | Force Bubbles 0.61 | Force Fields 1.03 | none |
 | Oracle | Secret | Support | Keep | Radiant Aegis 0.96 | Radiant Aegis 0.96 | none |
 | Gauntlet Titan | Divine | Tank | Retune | Snap 0.35 | Snap 0.88 | none |
-| Athena | Divine | Fighter | New | Finishing Blow 0.71 | Sword Sun 1.12 | none |
-| Azure Marvel | Divine | Fighter | New | Finishing Blow 0.71 | Antimatter Burst 0.98 | none |
-| Infinity Mad Robot | Divine | Fighter | New | Finishing Blow 0.71 | Infinity Annihilation 0.98 | none |
-| Symbiote Father | Divine | Fighter | New | Finishing Blow 0.71 | King in Black 1.07 | none |
-| Dr Demice | Divine | Range | Retune | Emerald Hex 0.72 | Doom's Judgement 1.11 | none |
-| Onslay | Divine | Range | New | Barrage 0.58 | Psionic Cataclysm 1.12 | none |
+| Athena | Divine | Fighter | New | Sword Sun 1.12 | Sword Sun 1.12 | none |
+| Azure Marvel | Divine | Fighter | New | Antimatter Burst 0.98 | Antimatter Burst 0.98 | none |
+| Infinity Mad Robot | Divine | Fighter | New | Infinity Annihilation 0.65 | Infinity Annihilation 0.98 | none |
+| Symbiote Father | Divine | Fighter | New | King in Black 1.07 | King in Black 1.07 | none |
+| Dr Demice | Divine | Range | Retune | Doom's Judgement 1.11 | Doom's Judgement 1.11 | none |
+| Onslay | Divine | Range | New | Psionic Cataclysm 1.12 | Psionic Cataclysm 1.12 | none |
 
 <!-- SUMMARY END -->
 
@@ -993,7 +993,7 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 #### Dr Squid (`DrSquidHero`): Legendary Fighter, Tech
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). Doctor Octopus: tentacles bursting up from the ground.
-- **Now:** Tentacle Rampage (TentacleRampage: 1.6x x2 hits, 1.5 s, Armor break to hit), worth 12.5 of 16.5.
+- **Now:** Tentacle Rampage (TentacleRampage: 1.6x x2 hits, 1.5 s, Armor break to hit), worth 17.8 of 16.5.
 - **Stats** (Brawler: +15% HP, -5% attack): 1410 HP, 71 attack, an attack every 1 s, 15% crit, range 6 (in the game).
 - **Ultimate: Tentacle Rampage** (17.8 of 16.5). Tentacles burst up under every enemy on the screen and strike twice, 1.6x attack each time; one seizes the front enemy (held 1.5 s), and every one hit is Armor broken 15% for 4 s.
 - **Look:** New: his sheet's tentacles bursting from the ground.
@@ -1316,7 +1316,7 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 #### Saber (`Saber`): Secret Fighter, Skill
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). Blade (Saber): a sword, and the only hero whose ultimate can crit.
-- **Now:** Finishing Blow (Unibeam: 18x), worth 18.0 of 24.5.
+- **Now:** Daywalker Cross (DaywalkerCross: 3.5x x2 hits, 0.15 heal, Bleed to hit), worth 24.6 of 24.5.
 - **Stats** (Duelist: -5% attack, 22% crit): 1520 HP, 88 attack, an attack every 1 s, 22% crit, range 6 (in the game).
 - **Ultimate: Daywalker Cross** (24.6 of 24.5). Two sword cuts in a cross through every enemy in place, 3.5x attack each, and they Bleed (15% of attack a second, 4 s). He heals 15% of his max HP.
 - **Look:** Big (Secret): his sheet's sword. The screen flashes dark red; two blood-red slashes as wide as the screen cut the battlefield in an X, glow for a beat, and the enemies bleed.
@@ -1374,7 +1374,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 #### Athena (`Athena`): Divine Fighter, Skill
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). A goddess of war and wisdom: golden swords, and a team that fights better beside her.
-- **Now:** Finishing Blow (Unibeam: 20x), worth 20.0 of 28.
+- **Now:** Sword Sun (SwordSun: 2.5x x3 hits, Might to team), worth 31.2 of 28.
 - **Stats** (Standard: the class's usual stats): 1680 HP, 102 attack, an attack every 1 s, 15% crit, range 6 (in the game).
 - **Ultimate: Sword Sun** (31.2 of 28). Three volleys of golden swords rain on every enemy on the screen, 2.5x attack each volley; every hero deals 20% more damage (Might) for 5 s.
 - **Look:** Big (Divine): golden swords from her sheet. A golden sun ringed with swords rises over the battlefield and empties in three volleys over every enemy, the screen glowing gold.
@@ -1383,7 +1383,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 #### Azure Marvel (`AzureMarvel`): Divine Fighter, Science
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). A cosmic powerhouse: one huge antimatter burst, photon orbs, and what they leave standing, they wipe out.
-- **Now:** Finishing Blow (Unibeam: 20x), worth 20.0 of 28.
+- **Now:** Antimatter Burst (AntimatterBurst: 7x, Armor break to hit), worth 27.4 of 28.
 - **Stats** (Brawler: +15% HP, -5% attack): 1930 HP, 97 attack, an attack every 1 s, 15% crit, range 6 (in the game).
 - **Ultimate: Antimatter Burst** (27.4 of 28). An antimatter burst through every enemy in place: 7x attack, Armor break 20% for 5 s.
 - **Look:** Big (Divine): a blue antimatter burst from the sheet's pose. An antimatter star swells over the battlefield until it fills the sky, then collapses and bursts through every enemy in a blue-white flash.
@@ -1392,7 +1392,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 #### Infinity Mad Robot (`InfinityMadRobot`): Divine Fighter, Tech
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). Ultron with the stones (Infinity Mad Robot): every stone's power at once.
-- **Now:** Finishing Blow (Unibeam: 20x), worth 20.0 of 28.
+- **Now:** Infinity Annihilation (InfinityAnnihilation: 3x x6 hits, Might to self), worth 18.3 of 28.
 - **Stats** (Standard: the class's usual stats): 1680 HP, 102 attack, an attack every 1 s, 15% crit, range 6 (in the game).
 - **Ultimate: Infinity Annihilation** (27.3 of 28). Six gem beams of 3x attack at random enemies, then a spear thrust of 6x at the front one; a random stone adds its effect (as Infinity Stones), and he deals 20% more damage (Might) for 6 s.
 - **Look:** Big (Divine): his sheet's gem wheel and spear. The gem wheel grows behind him until it fills the sky, six beams in the gems' colors fire from it across the screen, then the spear thrust cuts the line in a flash.
@@ -1401,7 +1401,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 #### Symbiote Father (`SymbioteFather`): Divine Fighter, Cosmic
 
 - **Verdict: New.** New hero (stand-in: Finishing Blow). Knull (Symbiote Father): the god of the symbiotes, and every fall feeds the hive.
-- **Now:** Finishing Blow (Unibeam: 20x), worth 20.0 of 28.
+- **Now:** King in Black (KingInBlack: 5x, Blind to hit, Bleed to hit), worth 30.0 of 28.
 - **Stats** (Brawler: +15% HP, -5% attack): 1930 HP, 97 attack, an attack every 1 s, 15% crit, range 6 (in the game).
 - **Ultimate: King in Black** (30.0 of 28). Darkness swallows every enemy on the screen: 5x attack, they're Blinded 35% for 5 s, and they Bleed (8% of attack a second, 4 s).
 - **Look:** Big (Divine): his sheet's black symbiote tendrils. Darkness creeps in from the edges and swallows the whole screen; giant tendrils rise out of it over every enemy, only their outlines and his eyes showing, before it lifts.
@@ -1410,7 +1410,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 #### Dr Demice (`DrDemice`): Divine Range, Mystic
 
 - **Verdict: Retune.** Emerald Hex (4x to every enemy in place, Weaken) is Doctor Doom (Dr Demice), but 0.72 of a Divine's budget. It reaches the whole screen now and stops their specials.
-- **Now:** Emerald Hex (EmeraldHex: 4x, Weaken to hit), worth 20.1 of 28.
+- **Now:** Doom's Judgement (EmeraldHex: 5x, Weaken to hit, Seal to hit), worth 31.2 of 28.
 - **Stats** (Caster: +8% HP, -5% attack): 1310 HP, 116 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Doom's Judgement** (31.2 of 28). Emerald sorcery strikes every enemy on the screen: 5x attack, Weaken 30% for 5 s, and Sealed for 4 s (no specials).
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already, so no Big rework): Emerald Hex's rune circle in the sky, the giant meteor and the ground eruption.
@@ -1419,7 +1419,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 #### Onslay (`Onslay`): Divine Range, Mutant
 
 - **Verdict: New.** New hero (stand-in: Barrage). Onslaught (Onslay): psionic waves that crush the enemies' will.
-- **Now:** Barrage (ArrowRain: 3x x6 hits), worth 16.2 of 28.
+- **Now:** Psionic Cataclysm (PsionicCataclysm: 2.2x x3 hits, Despair to hit), worth 31.4 of 28.
 - **Stats** (Sniper: +21% attack, attacks every 1.45 s, 20% crit): 1220 HP, 147 attack, an attack every 1.45 s, 20% crit, range 32 (in the game).
 - **Ultimate: Psionic Cataclysm** (31.4 of 28). Three psionic waves sweep the whole screen, 2.2x attack each, and every enemy Despairs 20% for 5 s.
 - **Look:** Big (Divine) (the owner's review, 2026-12-13: needs a look of its own): his sheet's psionic waves. The sky turns red and violet and the screen ripples; three psionic waves, each as tall as the screen, sweep across the whole battlefield.

@@ -3837,6 +3837,30 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   - Blue Room fired in a real fight with the Tesseract worn;
   - one video per scene was checked frame by frame.
 
+### Gear: ability scenes, the other five (2026-12-13)
+
+- **What it is:** batch G3 in `docs/BUILD_PLAN.md`, the second half of `docs/GEAR_PLAN.md` build
+  step 4: scenes for Spiked Plates, Circuit Breaker, Four-Point Lock, Buzzsaw Flyby and Black Graft.
+  With G2's five, every Mythic ability has its scene. Built by Claude.
+- **The art:** the piece's own icon, and the rest borrowed from heroes' and pets' sheets (Behemoth,
+  Rino Hero, Electric Hero, Sorcerer Hero, Dr Squid Hero, Toofs, Green Imp, Corve Glavius, Symbiote
+  Vigilante, Empathy Alien), so nothing new was uploaded. `GEAR_PLAN.md` build step 4 lists each
+  scene's pieces.
+- **The words:** Codex's from `GEAR_CONCEPTS.md` for Four-Point Lock, Buzzsaw Flyby and Black Graft.
+  His words for Rino's and Electric's earlier abilities (GRR-CLANK!, ZIKKA-ZAK!) go on Spiked Plates
+  and Circuit Breaker (a proposal).
+- **The code:** five new modules in `Client/Battle/Gear/`, listed in `AbilityScenes.luau`. No
+  server or engine change: they land their steps through G2's `AbilityStep` hold.
+- **Checked** (Studio, test save, admin mode, waves 15 to 37):
+  - the five pieces worn on Azure Marvel and Symbiote Father; each fired from a tap in MANUAL in a
+    real fight and played with no errors, landing every step;
+  - one video per scene, checked frame by frame with an on-screen clock. Three pieces were fixed
+    and checked again: Spiked Plates' spikes (moved off the HP bars onto the shoulders), Circuit
+    Breaker's strike, seal and sparks (larger, with a flash on each hero), and Black Graft's
+    tendrils (off the ground layer, where enemy sprites hid them, and wider around the wearer).
+  - The TEST LAB can't show them: it holds the ability timers on purpose (it's for ultimates and
+    pets).
+
 
 The three boss modes come first: the owner wants them right after the first release. Their order
 among themselves, and the order of the rest, is a suggestion, decided after seeing how the first

@@ -268,6 +268,11 @@ def current_spec(defn):
     if u.get("suits"):
         cards = u.get("hits", 1)
         spec.setdefault("extra", []).append((cards * (0.5 + 0.9675 + 0.25 + 1.8) / 4, "a random suit on each card"))
+    # More passes over the whole screen (Athena's volleys, Onslay's waves): each one more is the screen's
+    # damage again.
+    if shape == "Screen" and u.get("hits", 1) > 1:
+        more = int(u["hits"]) - 1
+        spec.setdefault("extra", []).append((more * spec["power"] * SCREEN, f"{more} more passes over the screen"))
     # One more hit on the back enemy (Jugg Titan's charge): its damage on one enemy.
     if u.get("backHit"):
         spec.setdefault("extra", []).append((u["backHit"], f"{u['backHit']:g}x more to the back enemy"))

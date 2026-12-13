@@ -251,6 +251,9 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
 
 ## Status
 
+**Current progress on main** is tracked in [the build plan](BUILD_PLAN.md#where-it-stands).
+The counts below reflect the branch used for each batch at the time of testing.
+
 - 2026-12-12: plan written; nothing built. Next: step 1, the kit rules with Codex.
 - 2026-12-12: step 1's Codex call done (GPT-6.2-Sol, high). Brief `build/codex-kits-rules-brief.md`,
   answer `build/codex-kits-rules.md`: class identities, budgets by rarity (passive points, ultimate
@@ -633,8 +636,8 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
     Dummies never fall, so Hive Mind cannot stack there. Kept the approved values
     for the combined balance pass.
 
-- **2026-12-13, F7** completes all 30 Fighters. With 20 Tanks, 50 of the 88 kits
-  are in place and 38 drafts remain. Added three Divine scenes, their passives,
+- **2026-12-13, F7** completes all 30 Fighters. Before the merge with R1–R4, the
+  hero branch had 50 kits and 38 drafts. Added three Divine scenes, their passives,
   audio, bond titles and 15 verified effects from the supplied sheets.
   - **Athena** casts Sword Sun. Three volleys of 2.5x hit every enemy on screen,
     including those walking in. Each survivor gets a sword per volley. The team
@@ -850,3 +853,56 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
     plan's price counted as one blade a fall. They keep the planned numbers for the combined
     balance pass, as in F1 to F5 and R1 to R3; Hellene's chain is the one to look at first there
     (a proposal: a short cooldown on the blade, or no blade from a fall the blade caused).
+
+- **2026-12-13, R7** covers the two Divine Range heroes (Claude, on main): Dr Demice and Onslay.
+  Codex was building R5 in its own worktree at the same time, so R7 went first; with it main has
+  72 kits and 16 drafts. Divines don't ascend, so neither has ascended blocks.
+  - **Dr Demice, kept look, new rule:** Emerald Hex becomes Doom's Judgement. Its scene is unchanged
+    (the owner's review: good already, no Big rework). It now uses `shape = "Screen"`, so it also
+    reaches enemies still walking in. Each enemy takes 5x, Weaken 30% for 5 s and Seal for 4 s (no
+    specials). His passive is Sorcery and Science: debuffs can't touch him, +3% crit chance, and
+    his attacks alternate between Weaken 15% for 2 s on the target and 50% more damage.
+  - **Onslay, new (Big):** Psionic Cataclysm (`PsionicCataclysm`, comic word VWHUMMMM-KRSSSH!)
+    replaces the stand-in Barrage. He holds his ultimate pose while the screen washes red and
+    violet. A spiked ring closes on the gem in his chest, and psionic shards stream into it while
+    it swells. A huge psionic eye opens in the sky over the battlefield. Three psionic waves, each
+    nearly as tall as the screen with a faint echo behind, leave his chest one after another. They
+    sweep to the right edge while the wash pulses darker. As a wave reaches an enemy, a crushing
+    crescent and a burst break over it (that pass's hit). The third wave is the impact. Then a nova
+    flares over each enemy, the eye narrows shut and the wash lifts (about 2.9 s). The rule is
+    `shape = "Screen"`, `hits = 3`, 2.2x a pass and Despair 20% for 5 s on each enemy hit. Psionic
+    Dread (`DespairStops`, built in the variety pass) means an enemy in Despair can't charge its
+    special at all while he stands, and his ultimate deals 8% more.
+  - **"More waves"** needed no new engine code. F7's `Screen` shape already repeats its pass
+    `hits` times over the same screen snapshot. `price.py` didn't count the extra passes, so it
+    read Onslay at 0.60 and Athena's Sword Sun at 0.53. It counts them now: Onslay 1.12, Athena
+    1.12, Dr Demice 1.11. `kits.py doc` also refreshed the plan's stale "Now" lines for Dr Squid,
+    Saber and the four Divine Fighters.
+  - **Sounds and titles:** Onslay's basic attack is `atk_sonic_pulse`. Psionic Cataclysm uses
+    `summon_charge_big` / `ult_psychic_wave` / `ult_explosion_big`. His bond titles are proposals:
+    PSIONIC STORM / THE ONSLAUGHT.
+  - **Art:** 8 pieces from his own sheet: wave (part 64), eye (69), core (92), ring (87), crush (50),
+    burst (53), nova (88), shard (100). The first take had the waves at 4.6 heights, which cut
+    their tops off at the screen's edge. It also had a large flash where the eye opens, which hid
+    the eye. The wave is now 3.6 heights, with its bottom just below the feet, and the eye is 2.8.
+    Both were uploaded again. The flashes are smaller.
+  - **Verification:** the menu text for both ultimates and passives reads right. The TEST LAB ran
+    both heroes against 1, 3 and 5 dummies with no errors (Dr Demice 1 hit per dummy, Onslay 3).
+    There are two videos of Psionic Cataclysm, reviewed frame by frame. Headless fights ran from
+    wave 39 with Demise on 40, each hero alone, unkillable, on 3 seeds. Every enemy still standing
+    after a Doom's Judgement had Weaken and Seal, including the boss in all 4 of its casts. Enemies
+    walking in were hit too. Every enemy hit by Psionic Cataclysm took 3 passes and had Despair. In
+    Despair, with Onslay up, no special timer moved over 444 enemy steps. Over 4 seeds Dr Demice
+    took no debuffs at all, while Onslay and Mind Professor took Blind, Bleed, Armor break, Seal and
+    Despair from the same waves. The everything-on check ran 22 battles: random teams of four with
+    the 16 remaining drafts, pets and origins, R7 in 15 of them, 600 ultimates and specials, no
+    errors. Selene and StyLua passed. Not on screen: a boss fight (the TEST LAB has no boss, and the
+    test save's team doesn't include R7).
+  - **Balance** from the kit lab at level 1, three dummies / waves from wave 10: Dr Demice
+    0.93 / 0.72, Onslay 0.99 / 0.62. From wave 25: Dr Demice 0.71, Onslay 0.50, with Athena 0.78
+    and Symbiote Father 0.98 alongside. Both are below the 15% band in waves. The worth of their
+    Weaken, Seal and Despair depends on the enemy living through them. Waves kill fast, so most of
+    it goes unused. The lab doesn't price Psionic Dread's stopped specials at all. They keep the
+    planned numbers for the combined balance pass, as in F1 to F5 and R1 to R4. Onslay is the one
+    to look at first there. A proposal: move some of Despair's budget into damage, for example
+    2.6x a pass.

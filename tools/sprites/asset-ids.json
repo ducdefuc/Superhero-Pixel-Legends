@@ -3855,6 +3855,38 @@
     "assetId": "rbxassetid://75569752379105",
     "sha256": "84eff16177541e3b88bf92028fc5894954de122bd8c46842659c5b39d96b36dd"
   },
+  "OnslayUltBurst.png": {
+    "assetId": "rbxassetid://119720235261931",
+    "sha256": "63d7c9b86d71f835360ba455fcaeead5770ef26524e3e1e2c89cdb7baae1a9fc"
+  },
+  "OnslayUltCore.png": {
+    "assetId": "rbxassetid://84287813158047",
+    "sha256": "4e8b1b0f9bb0fbf03d997f61806281b7858c4d008c812d5757e051ee4c925667"
+  },
+  "OnslayUltCrush.png": {
+    "assetId": "rbxassetid://107685637759502",
+    "sha256": "b85dabd92647007c1aafc292cfacd15691e4e5fd9aba161098077214b8d14110"
+  },
+  "OnslayUltEye.png": {
+    "assetId": "rbxassetid://93938259605860",
+    "sha256": "665249eede7ec9ff4ac320e79d90d987210230dc167c9db4286e10c46ab5c34e"
+  },
+  "OnslayUltNova.png": {
+    "assetId": "rbxassetid://86139847468825",
+    "sha256": "62a87fe9ba33c109fc94c195368a52c7e9da0d192da38d9d257187cbf637894a"
+  },
+  "OnslayUltRing.png": {
+    "assetId": "rbxassetid://73456556855135",
+    "sha256": "c899f66d77997a7d96b8a9cf8983718547a998b87edb8974ca9d37f40e3bb4e3"
+  },
+  "OnslayUltShard.png": {
+    "assetId": "rbxassetid://139409802318306",
+    "sha256": "f9e4b6a1bcb260e73910a28b533f5c21db4081f8a5b890bc41cc0d812fddefe7"
+  },
+  "OnslayUltWave.png": {
+    "assetId": "rbxassetid://102845089665759",
+    "sha256": "358893a8caea046599457af55a962ee605d5dd91e963d9b63246951038f97f82"
+  },
   "Oracle.png": {
     "assetId": "rbxassetid://87685714372517",
     "sha256": "715501ab8db18396a7cfe3a9a64955a47081cda3d123dd0ef3b78861f44f4019"

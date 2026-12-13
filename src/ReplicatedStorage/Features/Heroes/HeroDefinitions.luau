@@ -49,7 +49,7 @@ export type AttackEffect = "Projectile" | "Impact"
 --   him); UnstoppableCharge (he charges through the whole line, a heavy impact on the back one); BoundingFury; DestroyersSpin (he spins through them with both knives, an X cut on
 --   each); RhinoCharge (he charges horn first through the line, the front one stunned); ChainHammer
 --   (his hammer swings out on its chain through the line, then crashes down on the front one); BinaryBeam;
---   EmeraldHex; OpticBlast; WingStorm; KatanaCyclone; KineticBurst (shield pulse);
+--   OpticBlast; WingStorm; KatanaCyclone; KineticBurst (shield pulse);
 --   ShockChain (Widow's Line), TalonDive; WebBarrage (web shots, and
 --   each enemy stuck under a web); MindLock (every enemy's mind held still); WebTrap; VibroShockwave
 --   (Zapper's vibro-blast rolls through the line, shaking every enemy).
@@ -60,7 +60,9 @@ export type AttackEffect = "Projectile" | "Impact"
 --   grows giant and stomps, and a shockwave rolls along the ground through every enemy);
 --   ThunderStorm (a storm cloud rolls over them and lightning strikes each); BladeField (blades
 --   burst up under every enemy); PowerCosmic (he surfs low across the screen on his board, blasting
---   every enemy he passes).
+--   every enemy he passes); EmeraldHex (a meteor out of a rune circle in the sky, the ground
+--   erupting under every enemy); PsionicCataclysm (the sky turns red and violet and three
+--   screen-tall psionic waves sweep the battlefield, a pass each).
 -- Focus: SpearStorm; TwinBlasters; PulseBarrage; CubeSurge. Weakest: Reaping; ArrowRain (Cowseye's
 --   Bullseye keeps the stand-in's falling knives).
 -- Passes: MachBlitz (a run through the line each pass); FullArsenal (bullets and missiles sweeping
@@ -152,6 +154,7 @@ export type UltimateKind =
 	| "DebrisStorm"
 	| "ChainLightning"
 	| "PowerCosmic"
+	| "PsionicCataclysm"
 	| "WebTrap"
 	| "Unibeam"
 	| "ThunderStorm"
@@ -1983,11 +1986,35 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Mystic",
 		attackEffect = "Projectile",
 		ultimate = {
-			name = "Emerald Hex",
+			name = "Doom's Judgement",
 			kind = "EmeraldHex",
-			shape = "InPlace",
-			power = 4,
-			statuses = { { effect = "Weaken", to = "Hit" } },
+			shape = "Screen",
+			power = 5,
+			statuses = {
+				{ effect = "Weaken", to = "Hit", strength = 0.3, seconds = 5 },
+				{ effect = "Seal", to = "Hit", seconds = 4 },
+			},
+		},
+		passive = {
+			name = "Sorcery and Science",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Immune", debuffs = true },
+						{ kind = "Stat", stat = "critChance", value = 0.03 },
+					},
+				},
+				{
+					on = "Attack",
+					every = 2,
+					offset = 1,
+					effects = {
+						{ kind = "Status", effect = "Weaken", to = "Target", strength = 0.15, seconds = 2 },
+					},
+				},
+				{ on = "Attack", every = 2, offset = 2, effects = { { kind = "Mod", stat = "damage", value = 0.5 } } },
+			},
 		},
 		color = Color3.fromRGB(60, 190, 70),
 		stats = {
@@ -3515,7 +3542,23 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 3.0, hits = 6 },
+		ultimate = {
+			name = "Psionic Cataclysm",
+			kind = "PsionicCataclysm",
+			shape = "Screen",
+			power = 2.2,
+			hits = 3,
+			statuses = { { effect = "Despair", to = "Hit", strength = 0.2, seconds = 5 } },
+		},
+		passive = {
+			name = "Psionic Dread",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "DespairStops" }, { kind = "Stat", stat = "special", value = 0.08 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(210, 60, 200),
 		stats = {
 			maxHp = 1220,

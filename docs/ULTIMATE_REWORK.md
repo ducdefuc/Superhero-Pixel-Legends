@@ -476,6 +476,14 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
   - Conqueror (`TimeRift`), Hellene (`BladeField`), Mad Robot (`AnnihilationRay`) and Storm
     Mutant (`ThunderSquall`): looks kept (the owner: good already).
   Details and tests: `HERO_KITS.md`, "Status", R4.
+- **2026-12-13, R7 (Claude),** the two Divine Range heroes:
+  - Onslay (`PsionicCataclysm`, new and Big; he had Barrage as a stand-in): the screen washes red
+    and violet, a ring closes on the gem in his chest, a psionic eye opens in the sky, and three
+    psionic waves almost as tall as the screen sweep the battlefield, a crushing crescent on each
+    enemy they reach.
+  - Dr Demice (`EmeraldHex`): look kept as it is (the owner: good already, no Big rework); it now
+    reaches the whole screen.
+  Details and tests: `HERO_KITS.md`, "Status", R7.
 
 Every other hero still has the friend's version and is waiting for its batch. From the fourth batch
 on, Codex directs the look (see "Codex is the creative director").

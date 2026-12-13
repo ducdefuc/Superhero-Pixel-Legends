@@ -94,6 +94,7 @@ local HeroAudioMap = {
 		MetalHero = "atk_blaster_pew",
 		MetalSurfer = "atk_sonic_pulse",
 		MindProfessor = "atk_mystic_cast",
+		Onslay = "atk_sonic_pulse",
 		ProfessorMagnet = "atk_throw_heavy",
 		RedSkeleton = "atk_blaster_pew",
 		RedWitch = "atk_mystic_cast",
@@ -245,6 +246,7 @@ local HeroAudioMap = {
 		PowerCosmic = { cast = "ult_mach_blitz", hit = "ult_energy_beam", impact = "ult_explosion_big" },
 		CubeSurge = { cast = "atk_blaster_pew", hit = "ult_portal_rip", impact = "ult_portal_rip" },
 		MindLock = { cast = "atk_mystic_cast", hit = "ult_psychic_wave", impact = "ult_psychic_wave" },
+		PsionicCataclysm = { cast = "summon_charge_big", hit = "ult_psychic_wave", impact = "ult_explosion_big" },
 		-- Ricochet / Rings / Speedster / Magnet / Ape Slam / Tail / Charge
 		Ricochet = { cast = "ult_radio_orders", hit = "ult_ricochet_bounce", impact = "ult_ricochet_bounce" },
 		TenRings = { cast = "atk_agile_strike", hit = "ult_ricochet_bounce", impact = "ult_explosion_big" },

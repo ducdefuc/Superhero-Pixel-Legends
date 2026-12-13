@@ -5,9 +5,7 @@ Mythic pieces' abilities. The owner took the gear design off Codex and gave it t
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
 
 **Built so far** (2026-12-13): the stats, the passives and the abilities in battle, build steps 1 to
-3 (see "Build order"), and half of step 4: the first five abilities' scenes (batch G2). The other
-five (G3) have no scene yet: for now those abilities only say their name over the hero when they
-fire.
+3 (see "Build order"), and step 4: the ten abilities' scenes (batches G2 and G3).
 
 The numbers are in `tools/gear/gear_plan.py`:
 - `python tools/gear/gear_plan.py` checks every piece against its budget.
@@ -202,7 +200,7 @@ Claude:
    - AUTO firing;
    - the ten abilities' rules, written with the passives' effects (`GearDefinitions`, `ability`),
      with one new target, every enemy on the screen (Blue Room);
-   - their scenes (build step 4; the first five built 2026-12-13, batch G2).
+   - their scenes (build step 4; built 2026-12-13, batches G2 and G3).
 5. **The gear picker:** the PASSIVE line at the piece's grade is built. Its text comes from the
    numbers (`Passives.describe`), as the heroes' passives do, so its wording differs a little from
    this plan's. The ABILITY line (built 2026-12-13) gives the ability's name and cooldown; its full
@@ -284,6 +282,35 @@ Claude:
    played again paused with seven enemies, with each landing timed: every hit and status landed when
    its animation reached that fighter, the word showed once, no borrowed piece was missing, and there
    were no errors. Blue Room fired in a real fight with the Tesseract worn.
+
+   **The other five** (built 2026-12-13, batch G3). The same way: the piece's own icon and pieces
+   borrowed from heroes' and pets' sheets, nothing new uploaded. The words for the last three are
+   Codex's from `GEAR_CONCEPTS.md`; for the first two, his words for Rino's and Electric's earlier
+   abilities:
+   - **Spiked Plates** (GRR-CLANK!): the exoskeleton shows over the wearer and two of Behemoth's
+     plates slam shut on it from both sides, with Rino Hero's burst, Behemoth's hex over it (the
+     Guard) and three of his chevrons rising over its head (the Taunt); then Behemoth's spikes
+     bristle up off every hero's shoulders, nearest first, each with his glint (the Reflect).
+   - **Circuit Breaker** (ZIKKA-ZAK!): the core crackles at the chest in Electric Hero's ring and
+     arcs, then his bolt, stretched thick, joins it to the enemy with the most HP; his strike and
+     burst land on it (the hit) and Sorcerer Hero's sigil stamps over it (the Seal). His sparks jump
+     back from it to every other hero and flash on each (the energy).
+   - **Four-Point Lock** (CLACK-CLACK!): the arms show on the wearer's back and lash out four times,
+     front and back in turn: Dr Squid Hero's clamp shoots out low at the front enemy, his slam comes
+     down on the back one, each with his burst (the hits); the last blow at each drags with his dust
+     (the Slow). The word goes on the third.
+   - **Buzzsaw Flyby** (VRRREEE!): the glider shows under the wearer's feet, then screams off low
+     across the enemies with Toofs' wheel spinning on its nose as the saw and Green Imp's jet behind;
+     Corve Glavius's crescent cuts each enemy as it passes (the hit). Past the last one it climbs and
+     swings back, and Empathy Alien's sparkle shows on the wearer (the Haste).
+   - **Black Graft** (SHLORP!): the armor shows at the chest with Symbiote Vigilante's splatter, a
+     blob of it flies to each enemy in place, nearest first, and his tendrils whip up in front of it
+     with his burst (the hit); then two of his tall tendrils rise on either side of the wearer (the
+     Shield) with Empathy Alien's sparkle (the heal).
+
+   **Tested in Studio:** all five fired in a real fight from taps in MANUAL, on two heroes wearing
+   them, with no errors. One video per scene was checked frame by frame, with each piece's place
+   and size fixed where it was hidden or too small.
 
 ## Notes for the balance pass
 
