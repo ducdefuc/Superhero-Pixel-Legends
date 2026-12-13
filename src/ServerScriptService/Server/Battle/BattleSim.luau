@@ -1914,7 +1914,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	if finish then
 		local better = PICKS[finish.pick]
 		local target: Fighter? = nil
-		local candidates = if shape == "Sweep" then targets else struck
+		local candidates = if shape == "Sweep" or shape == "Random" then targets else struck
 		for _, enemy in candidates do
 			if enemy.alive and (target == nil or better(enemy, target)) then
 				target = enemy
@@ -1933,6 +1933,12 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				applyStatus(target, "Stun", events, { seconds = finish.stun, source = hero })
 			end
 		end
+	end
+
+	-- Draw after the finish so neither the beams nor the spear get the new aura.
+	local stones = ultimate.randomStones
+	if stones and #stones > 0 then
+		PassiveRunner.activateStone(battle, hero, stones[battle.rng:NextInteger(1, #stones)], events)
 	end
 
 	-- What it does for the team, after its hits.

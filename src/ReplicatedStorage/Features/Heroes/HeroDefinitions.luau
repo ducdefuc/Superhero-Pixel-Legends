@@ -106,6 +106,11 @@ export type UltimateKind =
 	| "PowerDrain"
 	| "TentacleRampage"
 	| "LimboStep"
+	| "DaywalkerCross"
+	| "KingInBlack"
+	| "SwordSun"
+	| "AntimatterBurst"
+	| "InfinityAnnihilation"
 	| "TenRings"
 	| "MachBlitz"
 	| "WebBarrage"
@@ -230,7 +235,9 @@ export type Ultimate = {
 	-- return runs back to front and gives Return statuses. The burst runs front to back.
 	returnPower: number?,
 	burstPower: number?,
-	-- One last hit. A sweep can finish on the new front even if its bounces missed it.
+	-- Pick one stone after the hits. It lasts this wave or until the next roll.
+	randomStones: { Passives.Stone }?,
+	-- Sweep and Random can finish on the front survivor even if earlier hits missed it.
 	-- Only this hit can earn the refund or apply Finisher statuses.
 	finisher: { pick: UltimatePick, power: number, stun: number?, energyOnKill: number? }?,
 	-- Resolve the enemies in place again after this many seconds of fighting in this wave.
@@ -301,6 +308,36 @@ export type HeroDefinition = {
 	passive: Passives.Passive?,
 	-- The ultimate cut-in's color; for a hero without art yet also the block's and its projectile's.
 	color: Color3,
+}
+
+-- The Titan cycles through these by wave. The Robot draws one per ultimate.
+local INFINITY_STONES: { Passives.Stone } = {
+	{
+		name = "Power Stone",
+		effects = { { kind = "Aura", stat = "damage", value = 0.09 } },
+	},
+	{
+		name = "Space Stone",
+		effects = { { kind = "Aura", stat = "damageTaken", value = -0.09 } },
+	},
+	{
+		name = "Reality Stone",
+		effects = {
+			{
+				kind = "Status",
+				effect = "Blind",
+				to = "AllEnemies",
+				strength = 0.15,
+				seconds = 600,
+			},
+		},
+	},
+	{ name = "Soul Stone", effects = { { kind = "Aura", stat = "regen", value = 0.005 } } },
+	{
+		name = "Time Stone",
+		effects = { { kind = "Aura", stat = "attackSpeed", value = 0.09 } },
+	},
+	{ name = "Mind Stone", effects = { { kind = "Aura", stat = "energy", value = 0.12 } } },
 }
 
 local HeroDefinitions: { [string]: HeroDefinition } = {
@@ -664,34 +701,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 					effects = {
 						{
 							kind = "Stones",
-							stones = {
-								{
-									name = "Power Stone",
-									effects = { { kind = "Aura", stat = "damage", value = 0.09 } },
-								},
-								{
-									name = "Space Stone",
-									effects = { { kind = "Aura", stat = "damageTaken", value = -0.09 } },
-								},
-								{
-									name = "Reality Stone",
-									effects = {
-										{
-											kind = "Status",
-											effect = "Blind",
-											to = "AllEnemies",
-											strength = 0.15,
-											seconds = 600,
-										},
-									},
-								},
-								{ name = "Soul Stone", effects = { { kind = "Aura", stat = "regen", value = 0.005 } } },
-								{
-									name = "Time Stone",
-									effects = { { kind = "Aura", stat = "attackSpeed", value = 0.09 } },
-								},
-								{ name = "Mind Stone", effects = { { kind = "Aura", stat = "energy", value = 0.12 } } },
-							},
+							stones = INFINITY_STONES,
 						},
 					},
 				},
@@ -1154,6 +1164,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			power = 4,
 			hits = 4,
 			statuses = { { effect = "Moonless", to = "Hit" } },
+		},
+		passive = {
+			name = "Butcher of Gods",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.05 } } },
+				{
+					on = "Always",
+					when = { targetTough = true },
+					effects = { { kind = "Mod", stat = "damage", value = 0.4 } },
+				},
+				{ on = "Kill", by = "Hit", effects = { { kind = "Strike", to = "LeastHp", power = 1 } } },
+			},
 		},
 		color = Color3.fromRGB(130, 90, 180),
 		stats = {
@@ -2268,7 +2290,21 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 20 },
+		ultimate = {
+			name = "Sword Sun",
+			kind = "SwordSun",
+			shape = "Screen",
+			hits = 3,
+			power = 2.5,
+			statuses = { { effect = "Might", to = "Team", strength = 0.2, seconds = 5 } },
+		},
+		passive = {
+			name = "Aegis of Wisdom",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Aura", stat = "damageTaken", value = -0.025 } } },
+				{ on = "AnyUltimate", others = true, effects = { { kind = "Strike", to = "Back", power = 1.1 } } },
+			},
+		},
 		color = Color3.fromRGB(235, 200, 90),
 		stats = {
 			maxHp = 1680,
@@ -2285,7 +2321,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 20 },
+		ultimate = {
+			name = "Antimatter Burst",
+			kind = "AntimatterBurst",
+			shape = "InPlace",
+			power = 7,
+			statuses = { { effect = "ArmorBreak", to = "Hit", strength = 0.2, seconds = 5 } },
+		},
+		passive = {
+			name = "Photon Orbs",
+			blocks = {
+				{ on = "Timer", seconds = 2, effects = { { kind = "Strike", to = "Random", power = 0.8 } } },
+				{ on = "Always", label = "Annihilate", effects = { { kind = "Execute", share = 0.12 } } },
+			},
+		},
 		color = Color3.fromRGB(60, 140, 255),
 		stats = {
 			maxHp = 1930,
@@ -2730,7 +2779,69 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Tech",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 20 },
+		ultimate = {
+			name = "Infinity Annihilation",
+			kind = "InfinityAnnihilation",
+			shape = "Random",
+			hits = 6,
+			power = 3,
+			finisher = { pick = "Front", power = 6 },
+			randomStones = INFINITY_STONES,
+			statuses = { { effect = "Might", to = "Self", strength = 0.2, seconds = 6 } },
+		},
+		passive = {
+			name = "Gem Wheel",
+			blocks = {
+				{
+					on = "Attack",
+					every = 6,
+					offset = 1,
+					label = "Power",
+					loud = false,
+					effects = { { kind = "Mod", stat = "damage", value = 0.5 } },
+				},
+				{
+					on = "Attack",
+					every = 6,
+					offset = 2,
+					label = "Space",
+					loud = false,
+					effects = { { kind = "Strike", to = "OthersInPlace", power = 0.4 } },
+				},
+				{
+					on = "Attack",
+					every = 6,
+					offset = 3,
+					label = "Reality",
+					loud = false,
+					effects = { { kind = "Status", effect = "Blind", to = "Target", strength = 0.15, seconds = 2 } },
+				},
+				{
+					on = "Attack",
+					every = 6,
+					offset = 4,
+					label = "Soul",
+					loud = false,
+					effects = { { kind = "Heal", to = "Self", share = 0.03 } },
+				},
+				{
+					on = "Attack",
+					every = 6,
+					offset = 5,
+					label = "Time",
+					loud = false,
+					effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.15, seconds = 2 } },
+				},
+				{
+					on = "Attack",
+					every = 6,
+					offset = 6,
+					label = "Mind",
+					loud = false,
+					effects = { { kind = "Energy", to = "Self", amount = 5 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(220, 60, 70),
 		stats = {
 			maxHp = 1680,
@@ -3153,7 +3264,28 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 18 },
+		ultimate = {
+			name = "Daywalker Cross",
+			kind = "DaywalkerCross",
+			shape = "Passes",
+			hits = 2,
+			power = 3.5,
+			selfHeal = 0.15,
+			statuses = { { effect = "Bleed", to = "Hit", strength = 0.15, seconds = 4 } },
+		},
+		passive = {
+			name = "Daywalker",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "UltimateCrits" },
+						{ kind = "Stat", stat = "critDamage", value = 0.25 },
+						{ kind = "Stat", stat = "lifesteal", value = 0.15 },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(210, 40, 50),
 		stats = {
 			maxHp = 1520,
@@ -3248,7 +3380,27 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 20 },
+		ultimate = {
+			name = "King in Black",
+			kind = "KingInBlack",
+			shape = "Screen",
+			power = 5,
+			statuses = {
+				{ effect = "Blind", to = "Hit", strength = 0.35, seconds = 5 },
+				{ effect = "Bleed", to = "Hit", strength = 0.08, seconds = 4 },
+			},
+		},
+		passive = {
+			name = "Hive Mind",
+			blocks = {
+				{
+					on = "AnyKill",
+					effects = {
+						{ kind = "Stack", stat = "damage", value = 0.03, max = 0.15, scope = "Battle", team = true },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(170, 30, 50),
 		stats = {
 			maxHp = 1930,

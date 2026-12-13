@@ -1,60 +1,73 @@
 --!strict
--- God Killer's Necrosword Reaping: he raises his hand, and dark swords plunge from above one after
--- another, each onto the enemy with the least HP at that moment (each a hit): dark light bursts
--- from it, a ring of spikes opens on the ground and a shadow tendril rises. He stays in his place.
--- Pieces: sword, star, ring, tendril, smoke.
-
-local FighterScene = require(script.Parent.FighterScene)
-
-type Scene = FighterScene.Scene
-
-local FIRST_DELAY = 0.1
-local SWORD_GAP = 0.22
-local FALL_TIME = 0.12
--- How far above the enemy's middle each sword appears, in canvas heights.
-local FALL_HEIGHT = 0.25
-local POSE_TIME = 1.5
-
+-- The sky splits above the enemy line. Each blade tracks the server's next weakest
+-- target, so even if a shadow finishes someone off there is no phantom fifth sword.
+local FX = require(script.Parent.FighterScene)
 local Reaping = {}
 
-function Reaping.play(scene: Scene)
-	local pieces = scene.pieces
-	local holder = FighterScene.holder(scene.effectLayer, "Reaping", 3)
-	local ground = FighterScene.holder(scene.groundLayer, "Reaping", 3)
-	scene.holdPose(POSE_TIME)
-	for index, hit in scene.hits do
-		local delay = FIRST_DELAY + (index - 1) * SWORD_GAP
-		local center, feet = hit.spot.center, hit.spot.feet
-		local sword = pieces.sword
-		if sword then
-			FighterScene.after(holder, delay, function()
-				local blade = FighterScene.image("Sword", sword, 3, holder)
-				blade.AnchorPoint = Vector2.new(0.5, 1)
-				local tip = center + UDim2.fromScale(0, sword.size.Y.Scale * 0.3)
-				blade.Position = tip - UDim2.fromScale(0, FALL_HEIGHT)
-				FighterScene.tween(blade, FALL_TIME, { Position = tip }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-				FighterScene.fade(blade, 0.2, FALL_TIME + 0.15)
-			end)
-		end
-		local at = delay + FALL_TIME
-		task.delay(at, function()
-			if index == 1 then
+function Reaping.play(scene: FX.Scene)
+	local p = scene.pieces
+	local ground = FX.holder(scene.groundLayer, "ReapingSky", 2.9)
+	local front = FX.holder(scene.effectLayer, "Reaping", 2.9)
+	local shade = FX.shade(ground, Color3.fromRGB(15, 3, 33))
+	FX.tween(shade, 0.4, { BackgroundTransparency = 0.13 })
+	scene.holdPose(2.35)
+	local rift = FX.image("Rift", p.rift, 2, ground)
+	rift.Position = UDim2.fromScale(0.58, 0.235)
+	rift.Rotation = 9
+	rift.Size = UDim2.fromScale(0.06, 0.018)
+	FX.tween(rift, 0.54, { Size = UDim2.fromScale(1.05, 0.34) }, Enum.EasingStyle.Quart)
+	for i = 1, 13 do
+		local x = 0.16 + 0.063 * i
+		FX.pop(
+			ground,
+			"RiftSpark",
+			p.spark,
+			UDim2.fromScale(x, 0.21 + 0.038 * math.sin(4 * i)),
+			0.19 + i * 0.019,
+			{ time = 0.51, from = 0.1, to = 0.35 + (i % 3) * 0.28, zIndex = 3 }
+		)
+	end
+	for i, hit in scene.hits do
+		local start = 0.52 + (i - 1) * 0.39
+		local at = start + 0.23
+		local feet = hit.spot.feet
+		local center = hit.spot.center
+		local origin = UDim2.fromScale(math.clamp(feet.X.Scale + (if i % 2 == 1 then -0.11 else 0.06), 0.24, 0.9), 0.21)
+		FX.after(front, start, function()
+			-- Orient the sheet's horizontal blade from the tear to the ground. Keep
+			-- its tip pinned to the target regardless of canvas aspect ratio.
+			local direction = feet - origin
+			local half = p.blade.size.X.Scale / (2 * math.max(0.001, FX.length(front, origin, feet)))
+			local offset = UDim2.fromScale(direction.X.Scale * half, direction.Y.Scale * half)
+			local blade = FX.image("Necrosword", p.blade, 3, front)
+			blade.Rotation = FX.angle(front, origin, feet)
+			blade.Position = origin - offset
+			local glint = FX.image("BladeTip", p.spark, 4, front)
+			glint.Position = origin
+			FX.tween(glint, 0.23, { Position = feet }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			FX.fade(glint, 0.19, 0.23)
+			FX.tween(blade, 0.23, { Position = feet - offset }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			FX.fade(blade, 0.25, 0.35)
+		end)
+		FX.pop(ground, "Tear", p.spark, origin, start, { time = 0.48, zIndex = 3 })
+		FX.pop(ground, "Spikes", p.spikes, feet, at, { anchor = Vector2.new(0.5, 0.91), time = 0.65, zIndex = 3 })
+		FX.pop(
+			front,
+			"Burst",
+			p.burst,
+			center,
+			at,
+			{ to = if i == #scene.hits then 1.65 else 1, time = 0.46, zIndex = 4 }
+		)
+		FX.after(front, at, function()
+			if i == #scene.hits then
 				scene.impact(center)
 			end
 			hit.land()
 		end)
-		FighterScene.pop(holder, "Star", pieces.star, center, at, { from = 0.3, to = 1.2, time = 0.4, zIndex = 4 })
-		FighterScene.pop(ground, "Ring", pieces.ring, feet, at, { from = 0.4, to = 1, time = 0.6 })
-		FighterScene.pop(
-			holder,
-			"Tendril",
-			pieces.tendril,
-			feet,
-			at,
-			{ anchor = Vector2.new(0.5, 1), from = 0.2, time = 0.6 }
-		)
-		FighterScene.pop(holder, "Smoke", pieces.smoke, feet, at, { time = 0.6, zIndex = 1 })
 	end
+	FX.tweenLater(2.08, rift, 0.41, { Size = UDim2.fromScale(1, 0.001) })
+	FX.tweenLater(2.15, shade, 0.54, { BackgroundTransparency = 1 })
 end
 
 return Reaping

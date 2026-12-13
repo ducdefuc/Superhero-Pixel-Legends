@@ -877,24 +877,26 @@
       "ultimate": 4,
       "hit": 5,
       "death": 6,
-      "effectsSheet": {
-        "source": "src/assets/Heroes_old_effects/GodKiller.png",
-        "alpha": 128,
-        "dilate": 1,
-        "body": 1
-      },
-      "effect": 10,
-      "effectHeight": 1.0,
-      "effectHeightScale": 2,
+      "effect": 14,
+      "effectHeight": 0.7,
+      "effectHeightScale": 1,
       "ultimateEffects": {
-        "sword": 112,
-        "star": 13,
-        "ring": 66,
-        "tendril": 57,
-        "smoke": 53
+        "blade": 31,
+        "rift": 24,
+        "burst": 57,
+        "spikes": 34,
+        "spark": 41
       },
-      "ultimateEffectScale": 2.2,
-      "displayScale": 1.1
+      "displayScale": 1.1,
+      "ultimateEffectWidths": {
+        "blade": 3.5
+      },
+      "ultimateEffectHeights": {
+        "rift": 1.1,
+        "burst": 0.89,
+        "spikes": 0.84,
+        "spark": 0.45
+      }
     },
     "InvisibleWarrior": {
       "source": "src/assets/Heroes/Tanks/Rare/invisible_warrior.png",
@@ -2898,7 +2900,21 @@
       "death": 65,
       "effect": 77,
       "effectHeight": 0.7,
-      "effectHeightScale": 1
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "sun": 94,
+        "sword": 92,
+        "strike": 132,
+        "spark": 79,
+        "crest": 129
+      },
+      "ultimateEffectHeights": {
+        "sun": 1.48,
+        "sword": 0.93,
+        "strike": 0.95,
+        "spark": 0.52,
+        "crest": 0.73
+      }
     },
     "AzureMarvel": {
       "source": "src/assets/Heroes/Fighters/Divine/azure_marvel.png",
@@ -2932,7 +2948,21 @@
       "death": 16,
       "effect": 38,
       "effectHeight": 0.7,
-      "effectHeightScale": 1
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "orb": 55,
+        "star": 83,
+        "core": 56,
+        "ring": 86,
+        "pulse": 58
+      },
+      "ultimateEffectHeights": {
+        "orb": 0.48,
+        "star": 3.65,
+        "core": 2.05,
+        "ring": 2.54,
+        "pulse": 1.17
+      }
     },
     "BosspinHero": {
       "source": "src/assets/Heroes/Tanks/Epic/bosspin.png",
@@ -3508,7 +3538,21 @@
       "effect": 92,
       "effectHeight": 0.7,
       "effectHeightScale": 1,
-      "displayScale": 1.1
+      "displayScale": 1.1,
+      "ultimateEffects": {
+        "wheel": 103,
+        "thrust": 90,
+        "prism": 107,
+        "burst": 112,
+        "gem": 101
+      },
+      "ultimateEffectHeights": {
+        "wheel": 3.56,
+        "thrust": 0.46,
+        "prism": 0.8,
+        "burst": 1.32,
+        "gem": 0.46
+      }
     },
     "JeanGravy": {
       "source": "src/assets/Heroes/Support/Mythic/jean_gravy.png",
@@ -4015,7 +4059,21 @@
       "death": 38,
       "effect": 56,
       "effectHeight": 0.7,
-      "effectHeightScale": 1
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "sword": 64,
+        "cross": 84,
+        "burst": 85,
+        "arc": 55,
+        "spark": 89
+      },
+      "ultimateEffectHeights": {
+        "sword": 0.26,
+        "cross": 1.15,
+        "burst": 0.8,
+        "arc": 1.48,
+        "spark": 0.18
+      }
     },
     "SentiRobot": {
       "source": "src/assets/Heroes/Range/Mythic/senti_robot.png",
@@ -4128,7 +4186,21 @@
       "effect": 21,
       "effectHeight": 0.7,
       "effectHeightScale": 1,
-      "displayScale": 1.1
+      "displayScale": 1.1,
+      "ultimateEffects": {
+        "tendril": 26,
+        "whorl": 28,
+        "pool": 44,
+        "wisp": 45,
+        "burst": 21
+      },
+      "ultimateEffectHeights": {
+        "tendril": 1.72,
+        "whorl": 3.55,
+        "pool": 0.73,
+        "wisp": 0.87,
+        "burst": 0.78
+      }
     },
     "Wung": {
       "source": "src/assets/Heroes/Support/Rare/wung.png",
