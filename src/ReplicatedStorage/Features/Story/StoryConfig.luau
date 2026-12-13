@@ -75,15 +75,17 @@ local StoryConfig = {
 	ELITE_ROUND_GOONS = 2,
 
 	-- Enemies' HP and attack at level n: their EnemyDefinitions stats times these to the power of
-	-- n - 1, the same growth as a wave (BattleConfig.WAVE_HP_GROWTH and WAVE_ATTACK_GROWTH), so a
+	-- n - 1, the same growth as an early wave (BattleConfig.WAVE_GROWTH's first band), so a
 	-- level n stage is about as tough as wave n with the same enemies.
 	LEVEL_HP_GROWTH = 1.08,
 	LEVEL_ATTACK_GROWTH = 1.05,
 
-	-- The recommended team power shown for a stage: this at level 1, growing by POWER_GROWTH a
-	-- level. Only a hint on the screen; it changes nothing in the fight. Fitted to headless fights of
-	-- 1-3 (2026-12-11): four Rare heroes win it up to about level 30 at power 985, 40 at 1,870,
-	-- 50 at 2,855 and 55 at 3,840; this is the power that wins with a few levels to spare.
+	-- The recommended team power shown for a stage: a team strength (HeroStats.strength, summed) of
+	-- this at level 1, growing by POWER_GROWTH a level, shown as the power of four even heroes that
+	-- strong (StoryRules.recommendedPower). Only a hint on the screen; it changes nothing in the
+	-- fight. Fitted to headless fights of 1-3 (2026-12-11): four Rare heroes win it up to about
+	-- level 30 at strength 985, 40 at 1,870, 50 at 2,855 and 55 at 3,840; this is the strength that
+	-- wins with a few levels to spare.
 	RECOMMENDED_POWER = 240,
 	POWER_GROWTH = 1.056,
 

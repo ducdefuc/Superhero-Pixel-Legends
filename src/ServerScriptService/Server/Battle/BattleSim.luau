@@ -236,6 +236,10 @@ type Fighter = {
 	-- attacks), and the seconds until its special, if it has one (EnemyDefinitions).
 	attacks: number,
 	specialTimer: number,
+	-- Bosses only: what the screen was last told of its special's charge (BossCharge), its whole
+	-- seconds left and how fast it charges (-1 before the first report).
+	chargeShown: number,
+	chargePace: number,
 	-- Heroes with a passive: its state (PassiveRunner).
 	passive: any?,
 	-- Heroes only: its worn pieces' abilities, weapon first, and the seconds until the next may fire
@@ -281,9 +285,9 @@ type PetRun = {
 	shownRunning: boolean?,
 }
 
--- An ultimate waiting for its cut-in to finish.
+-- An ultimate waiting for its cut-in to finish: a hero's, or a boss's special (useSpecial).
 type CutIn = {
-	hero: Fighter,
+	fighter: Fighter,
 	timer: number,
 }
 
@@ -446,6 +450,8 @@ local function addFighter(
 		fellAt = 0,
 		attacks = 0,
 		specialTimer = 0,
+		chargeShown = -1,
+		chargePace = -1,
 		passive = nil,
 		abilities = {},
 		abilityGap = 0,
@@ -804,14 +810,22 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	end
 	battle.wave = wave
 	battle.phase = "Fighting"
-	emit(events, { kind = "WaveStart", wave = wave })
+	-- Infinite's enemies are picked now, so the boss wave's cut-in can name its boss.
+	local plan, lab = battle.plan, battle.lab
+	local enemyIds: { string } = {}
+	local bossId: string? = nil
+	if plan then
+		enemyIds = plan.rounds[wave] or {}
+	elseif lab == nil then
+		enemyIds, bossId = Waves.enemiesFor(wave, battle.rng)
+	end
+	emit(events, { kind = "WaveStart", wave = wave, boss = bossId })
 
 	-- A fresh start for every hero's rhythm, so they don't all go at the first enemy together.
 	for _, fighter in battle.fighters do
 		fighter.cooldown = randomCooldown(battle, fighter)
 	end
 
-	local lab = battle.lab
 	if lab then
 		-- The TEST LAB's dummies, already in their places, with HP by the heroes' attack.
 		local definition = EnemyDefinitions[LAB_DUMMY]
@@ -832,12 +846,9 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		return
 	end
 
-	local plan = battle.plan
 	local hpScale, attackScale = Waves.statScale(wave)
-	local enemyIds = Waves.enemiesFor(wave)
 	if plan then
 		hpScale, attackScale = plan.hpScale, plan.attackScale
-		enemyIds = plan.rounds[wave] or {}
 	end
 	for order, enemyId in enemyIds do
 		local definition = EnemyDefinitions[enemyId]
@@ -1337,28 +1348,33 @@ local function dash(battle: Battle, fighter: Fighter, dt: number, events: { Batt
 	travel(fighter, target.x + side * fighter.range, BattleConfig.DASH_SPEED, dt, moved)
 end
 
--- Counts down an enemy's special while it fights (EnemyDefinitions), not while it's Sealed and at
--- half speed in Despair (not at all while Onslay stands), and uses it when it's ready: an Ultimate event (the screen flashes and shakes), then its effects.
-local function useSpecial(battle: Battle, fighter: Fighter, dt: number, events: { BattleEvent })
-	local definition = if fighter.side == "Enemy" then EnemyDefinitions[fighter.defId] else nil
-	local move = if definition then definition.special else nil
-	if move == nil or fighter.statuses.Seal then
-		return
+-- How fast an enemy's special charges now. Despair: an enemy has no energy, so its special charges
+-- slower instead (or not at all while a hero's passive says so: Onslay's Psionic Dread).
+local function specialPace(battle: Battle, fighter: Fighter): number
+	if fighter.statuses.Seal then
+		return 0
 	end
-	-- Despair: an enemy has no energy, so its special charges slower instead (or not at all while a
-	-- hero's passive says so: Onslay's Psionic Dread).
-	local rate = 1
 	if fighter.statuses.Despair then
-		rate = if PassiveRunner.despairStops(battle) then 0 else StatusEffects.DESPAIR_SPECIAL_RATE
+		return if PassiveRunner.despairStops(battle) then 0 else StatusEffects.DESPAIR_SPECIAL_RATE
 	end
-	fighter.specialTimer -= dt * rate
-	if fighter.specialTimer > 0 then
+	return 1
+end
+
+-- An enemy's special goes off: its hit on every hero, then its effects. Its timer starts over.
+local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEvent })
+	local definition = EnemyDefinitions[fighter.defId]
+	local move = if definition then definition.special else nil
+	if move == nil or not fighter.alive then
 		return
 	end
 	fighter.specialTimer = move.cooldown
 	local heroes = livingHeroes(battle)
 	if #heroes == 0 then
 		return
+	end
+	if isBoss(fighter) then
+		-- Like a hero's ultimate, it plays out before the next cut-in.
+		battle.ultimateGap = BattleConfig.ULTIMATE_GAP
 	end
 	emit(events, { kind = "Ultimate", id = fighter.id })
 	local hit = move.hit
@@ -1400,6 +1416,49 @@ local function useSpecial(battle: Battle, fighter: Fighter, dt: number, events: 
 	end
 end
 
+-- Whether the fighter is a boss whose special is charged and could start its cut-in now, but for
+-- another ultimate (useSpecial).
+local function bossCharged(battle: Battle, fighter: Fighter): boolean
+	if not (fighter.alive and isBoss(fighter)) or battle.lab then
+		return false
+	end
+	local special = EnemyDefinitions[fighter.defId].special
+	return special ~= nil
+		and fighter.specialTimer <= TIMER_DONE
+		and fighter.action == "Home"
+		and fighter.statuses.Seal == nil
+		and nearestOpponent(battle, fighter) ~= nil
+end
+
+-- Counts down an enemy's special while it fights (EnemyDefinitions), not while it's Sealed and
+-- slower in Despair (specialPace), and uses it when it's ready (fireSpecial): an Ultimate event, then
+-- its effects. A boss's waits for its cut-in first.
+local function useSpecial(battle: Battle, fighter: Fighter, dt: number, events: { BattleEvent })
+	local definition = if fighter.side == "Enemy" then EnemyDefinitions[fighter.defId] else nil
+	local move = if definition then definition.special else nil
+	if move == nil or fighter.statuses.Seal then
+		return
+	end
+	fighter.specialTimer -= dt * specialPace(battle, fighter)
+	if fighter.specialTimer > 0 then
+		return
+	end
+	if not isBoss(fighter) then
+		fireSpecial(battle, fighter, events)
+		return
+	end
+	-- A boss's special is its ultimate: the fight stands still for its cut-in (UltimateStart), as for
+	-- a hero's, and then it goes off (BattleSim.step). It waits, charged, while another ultimate
+	-- plays, while it's on its way to attack or back, and while there's no hero to hit; the heroes'
+	-- ultimates wait for it meanwhile (startReadyUltimate).
+	fighter.specialTimer = 0
+	if battle.cutIn or battle.ultimateGap > 0 or not bossCharged(battle, fighter) then
+		return
+	end
+	battle.cutIn = { fighter = fighter, timer = BattleConfig.ULTIMATE_PAUSE }
+	emit(events, { kind = "UltimateStart", id = fighter.id })
+end
+
 local function act(battle: Battle, fighter: Fighter, dt: number, events: { BattleEvent }, moved: { Fighter })
 	if not canAct(fighter) then
 		return
@@ -1437,6 +1496,10 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 		local step = dt * attackRate(battle, fighter)
 		fighter.cooldown = math.max(fighter.cooldown - step, -step)
 		useSpecial(battle, fighter, dt, events)
+		if battle.cutIn then
+			-- A boss started its ultimate's cut-in: the fight stands still from here.
+			return
+		end
 	end
 	-- The attack's timer restarts as it begins, so a dash doesn't slow a fighter's rhythm down
 	-- (unless the trip takes longer than its attackInterval).
@@ -1617,6 +1680,12 @@ local function startReadyUltimate(battle: Battle, events: { BattleEvent })
 	if battle.ultimateGap > 0 or #enemiesInReach(battle) == 0 then
 		return
 	end
+	for _, fighter in battle.fighters do
+		if bossCharged(battle, fighter) then
+			-- A charged boss goes first (useSpecial), so a team that keeps charging can't hold it off.
+			return
+		end
+	end
 	local chosen: Fighter? = nil
 	for _, fighter in battle.fighters do
 		if isCharged(fighter) and battle.requested[fighter.id] then
@@ -1634,7 +1703,7 @@ local function startReadyUltimate(battle: Battle, events: { BattleEvent })
 	end
 	if chosen then
 		battle.requested[chosen.id] = nil
-		battle.cutIn = { hero = chosen, timer = BattleConfig.ULTIMATE_PAUSE }
+		battle.cutIn = { fighter = chosen, timer = BattleConfig.ULTIMATE_PAUSE }
 		emit(events, { kind = "UltimateStart", id = chosen.id })
 	end
 end
@@ -2688,6 +2757,43 @@ local function reportPetTimer(battle: Battle, events: { BattleEvent })
 	end
 end
 
+-- Tells the screen how each boss's special charges (BossCharge), for the meter on its bar: when its
+-- whole seconds left change, or it stops, starts or changes pace, as reportPetTimer does the pet's.
+local function reportBossCharges(battle: Battle, events: { BattleEvent })
+	for _, fighter in battle.fighters do
+		if not (fighter.alive and isBoss(fighter)) then
+			continue
+		end
+		local special = EnemyDefinitions[fighter.defId].special
+		if special == nil then
+			continue
+		end
+		-- The same rules as useSpecial's (act calls it while the boss has a hero to fight).
+		local pace = 0
+		if
+			battle.phase == "Fighting"
+			and battle.cutIn == nil
+			and battle.lab == nil
+			and fighter.action ~= "Entering"
+			and nearestOpponent(battle, fighter) ~= nil
+		then
+			pace = specialPace(battle, fighter)
+		end
+		local seconds = math.max(0, math.ceil(fighter.specialTimer - TIMER_DONE))
+		if seconds ~= fighter.chargeShown or pace ~= fighter.chargePace then
+			fighter.chargeShown = seconds
+			fighter.chargePace = pace
+			emit(events, {
+				kind = "BossCharge",
+				id = fighter.id,
+				timer = math.max(fighter.specialTimer, 0),
+				cooldown = special.cooldown,
+				pace = pace,
+			})
+		end
+	end
+end
+
 -- The TEST LAB fires its subject: a hero's ultimate gets charged and asked for (it starts once
 -- nothing else plays), a pet's skill fires on the next tick. Returns whether there was one to fire.
 local function fireLab(battle: Battle, events: { BattleEvent }): boolean
@@ -3196,7 +3302,11 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			cutIn.timer -= dt
 			if cutIn.timer <= 0 then
 				battle.cutIn = nil
-				useUltimate(battle, cutIn.hero, events)
+				if cutIn.fighter.side == "Enemy" then
+					fireSpecial(battle, cutIn.fighter, events)
+				else
+					useUltimate(battle, cutIn.fighter, events)
+				end
 			end
 		else
 			tickBlasts(battle, dt, events)
@@ -3210,6 +3320,10 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 				tickPetTimer(battle, dt, events)
 				tickAbilities(battle, dt, events)
 				for _, fighter in battle.fighters do
+					if battle.cutIn then
+						-- A boss started its cut-in: the fight stands still from there.
+						break
+					end
 					if fighter.alive then
 						act(battle, fighter, dt, events, moved)
 					end
@@ -3266,6 +3380,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 	end
 	reportPetTimer(battle, events)
 	reportAbilityTimers(battle, events)
+	reportBossCharges(battle, events)
 	return events
 end
 

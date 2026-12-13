@@ -57,6 +57,10 @@ local GRADE_COLORS = MenuKit.GRADE_COLORS
 -- The pet tile's rim pulse when the skill fires: how big, and how long each way.
 local PET_PULSE = 1.12
 local PET_PULSE_TIME = 0.12
+-- The boss's charge meter: violet while its ultimate charges, hot orange when it's ready.
+local BOSS_CHARGE_LIGHT = Color3.fromRGB(214, 160, 255)
+local BOSS_CHARGE_MAIN = Color3.fromRGB(140, 64, 222)
+local BOSS_CHARGE_READY = Color3.fromRGB(242, 126, 22)
 
 export type Callbacks = {
 	onUltimate: (fighterId: number) -> (),
@@ -122,6 +126,16 @@ type Card = {
 -- its portrait, grade and name, the rarity on its trim, and under the portrait a cooldown strip
 -- that fills, with the seconds left; at zero it says READY while the pet waits for something to
 -- do, and its rim pulses once when the skill fires. Only a readout: pets fire by themselves.
+-- A boss's special charging, as the battle last said (BossCharge): the seconds left of its cooldown
+-- then (os.clock), and how fast they count down at 1x. ready: what the meter shows now.
+type BossCharge = {
+	timer: number,
+	at: number,
+	cooldown: number,
+	pace: number,
+	ready: boolean?,
+}
+
 type PetTile = {
 	root: Frame,
 	pulse: UIScale,
@@ -196,6 +210,10 @@ export type Hud = {
 	bossName: TextLabel,
 	bossHpText: TextLabel,
 	bossMeter: SuperheroTheme.Meter,
+	-- The boss's ultimate charging: the meter under its HP, and what the battle last said of it
+	-- (BossCharge), nil until it says.
+	bossCharge: SuperheroTheme.Meter,
+	bossChargeState: BossCharge?,
 	bossId: number?,
 	-- Left navigation rail
 	playTile: SuperheroTheme.SidebarTile,
@@ -477,7 +495,14 @@ end
 local function buildBossBar(
 	hudLayer: Frame,
 	layout: BattleLayout.HudLayout
-): (SuperheroTheme.Panel, ImageLabel, TextLabel, TextLabel, SuperheroTheme.Meter)
+): (
+	SuperheroTheme.Panel,
+	ImageLabel,
+	TextLabel,
+	TextLabel,
+	SuperheroTheme.Meter,
+	SuperheroTheme.Meter
+)
 	local panel = SuperheroTheme.panel({
 		name = "BossBar",
 		position = UDim2.fromOffset(layout.bossCenterX, layout.bossY),
@@ -548,15 +573,27 @@ local function buildBossBar(
 
 	local hpMeter = SuperheroTheme.meter({
 		name = "Hp",
-		position = UDim2.fromScale(0.125, 0.52),
-		size = UDim2.fromScale(0.85, 0.36),
+		position = UDim2.fromScale(0.125, 0.47),
+		size = UDim2.fromScale(0.85, 0.27),
 		parent = panel.body,
 		fillLight = COLORS.CrimsonLight,
 		fillMain = COLORS.Crimson,
 		zIndex = 5,
 	})
 
-	return panel, portrait, nameLabel, hpText, hpMeter
+	-- Its ultimate (its special) charging, under the HP.
+	local chargeMeter = SuperheroTheme.meter({
+		name = "Charge",
+		position = UDim2.fromScale(0.125, 0.79),
+		size = UDim2.fromScale(0.85, 0.12),
+		parent = panel.body,
+		fillLight = BOSS_CHARGE_LIGHT,
+		fillMain = BOSS_CHARGE_MAIN,
+		zIndex = 5,
+	})
+	chargeMeter.track.Visible = false
+
+	return panel, portrait, nameLabel, hpText, hpMeter, chargeMeter
 end
 
 -- Where the left rail's tile number `index` (from 1, top first) goes.
@@ -1454,7 +1491,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local initial = BattleLayout.adaptiveHudLayout(PixelCanvas.hudMetrics(layer))
 	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel = buildWavePanel(layer, initial)
 	local controlStrip, pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer, initial)
-	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter = buildBossBar(layer, initial)
+	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter, bossCharge = buildBossBar(layer, initial)
 	local playTile, heroesTile, bagTile, petsTile, moreTile, shopTile = buildLeftRail(layer, initial)
 	local adminButton = buildAdminButton(layer, initial)
 	local summonCard = buildSummonCard(layer, initial)
@@ -1482,6 +1519,8 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		bossName = bossName,
 		bossHpText = bossHpText,
 		bossMeter = bossMeter,
+		bossCharge = bossCharge,
+		bossChargeState = nil,
 		bossId = nil,
 		playTile = playTile,
 		heroesTile = heroesTile,
@@ -1861,7 +1900,16 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	hud.bestWave = view.bestWave
 	showBest(hud)
 	hud.powerLabel.Text = SuperheroTheme.withCommas(
-		HeroStats.teamPower(view.team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes))
+		HeroStats.teamPower(
+			view.team,
+			view.heroes,
+			EmblemStats.heroBonuses(
+				view.gear,
+				view.emblems,
+				view.heroes,
+				PetStats.equippedPassive(view.pets, view.equippedPet)
+			)
+		)
 	)
 
 	table.clear(hud.grades)
@@ -1945,6 +1993,33 @@ function BattleHud.emblemTokensDropped(hud: Hud, tokens: number)
 		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
 	end
 	task.delay(1.7, label.Destroy, label)
+end
+
+-- Offline rewards on joining: "WELCOME BACK!" and the gems earned while away, over the battle for
+-- a few seconds (PlayerDataConfig.offlineGems).
+function BattleHud.offlineGems(hud: Hud, gems: number, seconds: number)
+	local hours = seconds // 3600
+	local minutes = (seconds % 3600) // 60
+	local away = if hours > 0 then `{hours}h {minutes}m` else `{minutes}m`
+	SoundPlayer.play("battle_drop_special", { volume = 0.9, pitch = 0.9 })
+	local layer: Instance = hud.heroesTile.root:FindFirstAncestorWhichIsA("ScreenGui") or hud.heroesTile.root
+	local label = SuperheroTheme.text(
+		"OfflineGems",
+		`WELCOME BACK! AWAY {away}\n+{SuperheroTheme.withCommas(gems)} GEMS`,
+		COLORS.GoldLight,
+		UDim2.fromScale(0.5, 0.3),
+		UDim2.fromScale(0.6, 0.14),
+		layer,
+		{ strokeThickness = 3, zIndex = 50 }
+	)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	local fade = TweenInfo.new(0.8, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 4)
+	TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
+	if stroke then
+		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+	end
+	task.delay(5, label.Destroy, label)
 end
 
 -- Eggs dropped (a boss wave, a first-time milestone): Codex's drop (docs/PET_CONCEPTS.md, Part A).
@@ -2096,14 +2171,19 @@ function BattleHud.setHeroAlive(hud: Hud, fighterId: number, alive: boolean)
 end
 
 function BattleHud.showBoss(hud: Hud, info: FighterInfo?)
+	-- Its charge meter shows once the battle says how its special charges (setBossCharge).
+	hud.bossChargeState = nil
+	hud.bossCharge.track.Visible = false
 	if info == nil then
 		hud.bossId = nil
 		hud.bossPanel.root.Visible = false
 		return
 	end
-	local art = SpriteSheets.enemies[info.defId]
+	-- A hero fighting as a boss (Infinite) has its hero's portrait.
+	local definition = EnemyDefinitions[info.defId]
+	local art = if definition.hero then SpriteSheets.heroes[definition.hero] else SpriteSheets.enemies[info.defId]
 	hud.bossId = info.id
-	hud.bossName.Text = string.upper(EnemyDefinitions[info.defId].name)
+	hud.bossName.Text = string.upper(definition.name)
 	hud.bossPortrait.Image = if art then art.icon.image else ""
 	hud.bossHpText.Text = `{SuperheroTheme.withCommas(math.max(info.hp, 0))} / {SuperheroTheme.withCommas(info.maxHp)}`
 	hud.bossMeter.setValue(info.hp / math.max(info.maxHp, 1), 0)
@@ -2118,6 +2198,43 @@ function BattleHud.setBossHp(hud: Hud, fighterId: number, hp: number, maxHp: num
 	hud.bossMeter.setValue(hp / math.max(maxHp, 1), 0.15)
 end
 
+-- How a boss's special charges, as the battle last said (BossCharge): seconds left of its cooldown,
+-- and how fast they count down now (0 while stopped). The meter counts down between reports by itself.
+function BattleHud.setBossCharge(hud: Hud, fighterId: number, timer: number, cooldown: number, pace: number)
+	if hud.bossId ~= fighterId then
+		return
+	end
+	hud.bossChargeState = { timer = timer, at = os.clock(), cooldown = math.max(cooldown, 0.1), pace = pace }
+	hud.bossCharge.track.Visible = true
+end
+
+local function bossChargeLeft(hud: Hud, charge: BossCharge, now: number): number
+	if hud.paused or charge.pace <= 0 then
+		return charge.timer
+	end
+	return math.max(0, charge.timer - (now - charge.at) * hud.speed * charge.pace)
+end
+
+-- The meter fills as the special charges, and turns hot when it's ready (the boss fires it as soon
+-- as nothing else plays).
+local function animateBossCharge(hud: Hud, now: number)
+	local charge = hud.bossChargeState
+	if charge == nil or not hud.bossPanel.root.Visible then
+		return
+	end
+	local left = bossChargeLeft(hud, charge, now)
+	local ready = left <= 0
+	if ready ~= charge.ready then
+		charge.ready = ready
+		if ready then
+			hud.bossCharge.setFillColor(COLORS.GoldLight, BOSS_CHARGE_READY)
+		else
+			hud.bossCharge.setFillColor(BOSS_CHARGE_LIGHT, BOSS_CHARGE_MAIN)
+		end
+	end
+	hud.bossCharge.setValue(1 - left / charge.cooldown)
+end
+
 -- Where the pet's timer is now, counting down from what the battle last said at the battle's speed.
 local function petTimeLeft(hud: Hud, now: number): number
 	local tile = hud.petTile
@@ -2127,12 +2244,18 @@ local function petTimeLeft(hud: Hud, now: number): number
 	return math.max(0, tile.timer - (now - tile.timerAt) * hud.speed)
 end
 
--- Starts the countdown again from where it is now (the speed or pause changed).
+-- Starts the countdowns again from where they are now (the speed or pause changed): the pet's
+-- timer and the boss's charge.
 local function rebasePetTimer(hud: Hud)
 	local tile = hud.petTile
 	local now = os.clock()
 	tile.timer = petTimeLeft(hud, now)
 	tile.timerAt = now
+	local charge = hud.bossChargeState
+	if charge then
+		charge.timer = bossChargeLeft(hud, charge, now)
+		charge.at = now
+	end
 end
 
 -- The equipped pet (from the battle's snapshot), or nil to hide the tile.
@@ -2275,6 +2398,7 @@ function BattleHud.animate(hud: Hud, now: number)
 	local pulse = 1 + 0.07 * math.sin(now * READY_PULSE_HZ * math.pi * 2)
 	local breathe = 0.5 + 0.5 * math.sin(now * 3.4)
 	animatePetTile(hud, now, pulse)
+	animateBossCharge(hud, now)
 
 	for _, card in hud.cards do
 		if card.root.Visible and card.alive and card.energy >= BattleConfig.ENERGY_MAX then

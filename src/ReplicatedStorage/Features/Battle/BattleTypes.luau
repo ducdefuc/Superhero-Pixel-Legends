@@ -133,7 +133,12 @@ export type Snapshot = {
 -- Reflect sent back (source is the fighter that reflected it). There's no attack to show for those.
 -- Energy: a hero's energy changed (whole numbers only).
 -- UltimateStart: a hero fires its ultimate; the fight stands still while the client shows the
--- cut-in, then Ultimate comes, followed by what it does (Hit, TeamShield, Stun).
+-- cut-in, then Ultimate comes, followed by what it does (Hit, TeamShield, Stun). A boss's special is
+-- its ultimate: it has the same cut-in, and its Ultimate is followed by its Hit on each hero and its
+-- Status effects. Another enemy's special has no cut-in, just its Ultimate.
+-- BossCharge: the seconds left until a boss's special is ready (of its cooldown), and how fast that
+-- counts down now (0 while it's stopped, less than 1 in Despair). Sent as PetTimer is, for the meter
+-- on the boss's bar.
 -- TeamShield: Shield Wall's art went up or came down; what it does is a Guard on each hero (a
 -- Status). TeamBoost and TeamHaste are the same for Pulse Overdrive (Might) and the orders (Haste).
 -- Stun: a fighter got stunned (a Stun status effect), or got free.
@@ -223,11 +228,13 @@ export type BattleEvent =
 	| { kind: "PetEffect", effect: PetEffect, active: boolean }
 	| { kind: "PetShield", id: number, amount: number, source: number?, blocked: boolean? }
 	| { kind: "PetTimer", timer: number, running: boolean }
+	| { kind: "BossCharge", id: number, timer: number, cooldown: number, pace: number }
 	| { kind: "GearAbility", id: number, slot: GearTypes.Slot, gearId: string }
 	| { kind: "AbilityStep", id: number, step: number }
 	| { kind: "AbilityEnd", id: number }
 	| { kind: "AbilityTimer", id: number, slot: GearTypes.Slot, timer: number, running: boolean }
-	| { kind: "WaveStart", wave: number }
+	-- `boss`: on an Infinite boss wave, the boss's enemy id (its cut-in names it).
+	| { kind: "WaveStart", wave: number, boss: string? }
 	| { kind: "WaveCleared", wave: number }
 	| { kind: "Defeat", wave: number, restartWave: number }
 	| { kind: "Reset", snapshot: Snapshot }

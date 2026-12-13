@@ -201,6 +201,8 @@ export type FighterView = {
 	outline: UIStroke?,
 	-- Fighters with art only.
 	art: FighterSprite?,
+	-- Drawn from a sheet that faces the other way (a hero fighting as an enemy), flipped.
+	mirrored: boolean,
 	sprite: ImageLabel?,
 	shownFrame: number,
 	-- Until when (os.clock()) each pose shows. The ultimate pose wins over the attack pose, and both
@@ -302,13 +304,41 @@ local function originOf(info: FighterInfo): Origins.Origin?
 	return EnemyDefinitions[info.defId].origin
 end
 
-local function fighterArt(info: FighterInfo): FighterSprite?
-	local sheets = if info.side == "Hero" then SpriteSheets.heroes else SpriteSheets.enemies
-	local art = sheets[info.defId]
+local function uploaded(art: FighterSprite?): FighterSprite?
 	if art == nil or art.images[1] == "" then
 		return nil
 	end
 	return art
+end
+
+-- The sheet an enemy is drawn from: its own, which faces left, or for a hero fighting as an enemy
+-- (Infinite; EnemyDefinitions' `hero`) its hero's, which faces right and has to be mirrored. The
+-- second result says whether to mirror it. Nil for an enemy without art.
+function FighterView.enemyArt(defId: string): (FighterSprite?, boolean)
+	local definition = EnemyDefinitions[defId]
+	local hero = if definition then definition.hero else nil
+	if hero then
+		local art = uploaded(SpriteSheets.heroes[hero])
+		return art, art ~= nil
+	end
+	return uploaded(SpriteSheets.enemies[defId]), false
+end
+
+local function fighterArt(info: FighterInfo): (FighterSprite?, boolean)
+	if info.side == "Hero" then
+		return uploaded(SpriteSheets.heroes[info.defId]), false
+	end
+	return FighterView.enemyArt(info.defId)
+end
+
+-- How a fighter's attack shows: a hero's (or a hero fighting as an enemy) as its definition says;
+-- other enemies' by their range (BattleView).
+local function attackEffectOf(info: FighterInfo): HeroDefinitions.AttackEffect?
+	if info.side == "Hero" then
+		return HeroDefinitions[info.defId].attackEffect
+	end
+	local hero = EnemyDefinitions[info.defId].hero
+	return if hero then HeroDefinitions[hero].attackEffect else nil
 end
 
 -- Whether this fighter is a boss (big HP bar at the top of the screen instead of its own).
@@ -442,7 +472,8 @@ local function frameRect(art: FighterSprite, frame: number): (string, Vector2)
 		Vector2.new(index % art.columns * cell.X, index // art.columns * cell.Y)
 end
 
--- Shows frame number `frame` (counting from 1) of a sprite fighter's sheet.
+-- Shows frame number `frame` (counting from 1) of a sprite fighter's sheet. A mirrored sheet's cell
+-- is read from its right edge with a negative width, which flips it.
 local function showFrame(view: FighterView, frame: number)
 	local sprite, art = view.sprite, view.art
 	if sprite == nil or art == nil or view.shownFrame == frame then
@@ -451,15 +482,16 @@ local function showFrame(view: FighterView, frame: number)
 	view.shownFrame = frame
 	local image, offset = frameRect(art, frame)
 	sprite.Image = image
-	sprite.ImageRectOffset = offset
+	sprite.ImageRectOffset = if view.mirrored then offset + Vector2.new(art.cellSize.X, 0) else offset
 end
 
-local function makeSprite(art: FighterSprite, body: Frame): ImageLabel
+local function makeSprite(art: FighterSprite, body: Frame, mirrored: boolean): ImageLabel
 	local sprite = Instance.new("ImageLabel")
 	sprite.Name = "Sprite"
 	sprite.BackgroundTransparency = 1
 	sprite.Image = art.images[1]
-	sprite.ImageRectSize = art.cellSize
+	sprite.ImageRectSize = if mirrored then Vector2.new(-art.cellSize.X, art.cellSize.Y) else art.cellSize
+	sprite.ImageRectOffset = if mirrored then Vector2.new(art.cellSize.X, 0) else Vector2.zero
 	sprite.ResampleMode = BattleLayout.resampleMode()
 	-- Every cell has the feet at its bottom middle, and the body box is the first idle frame, so
 	-- sizing the cell against the body box keeps every frame at the same scale and spot.
@@ -475,7 +507,7 @@ end
 -- call-site compatibility; fighters with an origin now always show their medallion left of the bars.
 function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: boolean): FighterView
 	local name, color = nameAndColor(info)
-	local art = fighterArt(info)
+	local art, mirrored = fighterArt(info)
 	local boss = FighterView.isBoss(info)
 	local facesRight = info.side == "Hero"
 
@@ -510,7 +542,7 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 	local sprite: ImageLabel? = nil
 	if art then
 		body.BackgroundTransparency = 1
-		sprite = makeSprite(art, body)
+		sprite = makeSprite(art, body, mirrored)
 	else
 		body.BackgroundColor3 = color
 
@@ -981,13 +1013,14 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 		color = color,
 		height = height,
 		boss = boss,
-		attackEffect = if info.side == "Hero" then HeroDefinitions[info.defId].attackEffect else nil,
+		attackEffect = attackEffectOf(info),
 		speedster = info.side == "Hero" and HeroDefinitions[info.defId].speedster == true,
 		root = root,
 		body = body,
 		face = face,
 		outline = outline,
 		art = art,
+		mirrored = mirrored,
 		sprite = sprite,
 		shownFrame = 0,
 		attackUntil = 0,
@@ -1299,10 +1332,11 @@ function FighterView.poseImage(
 	local cell = art.cellSize
 	local size = onCanvas(cell)
 	local image, offset = frameRect(art, frame)
+	local mirrored = view.mirrored
 	return {
 		image = image,
-		rectOffset = offset,
-		rectSize = cell,
+		rectOffset = if mirrored then offset + Vector2.new(cell.X, 0) else offset,
+		rectSize = if mirrored then Vector2.new(-cell.X, cell.Y) else cell,
 		size = UDim2.fromScale(size.X, size.Y),
 	}
 end

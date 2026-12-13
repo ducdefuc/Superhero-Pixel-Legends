@@ -5,7 +5,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 
@@ -55,10 +57,15 @@ export type EnemyDefinition = {
 	-- proposals, for the balance pass to tune.
 	attackStatus: AttackStatus?,
 	special: Special?,
+	-- A hero fighting as an enemy (Infinite): the hero's id. It's drawn from that hero's sheet,
+	-- mirrored to face left (FighterView), and has its rarity.
+	hero: string?,
 }
 
 local EnemyDefinitions: { [string]: EnemyDefinition } = {
-	-- The boss of every 10th wave (BattleConfig.BOSS_EVERY). Shoots green energy blasts from far away.
+	-- Infinite's boss of every 10th wave until 2026-12-13, when random heroes' boss forms took over
+	-- (below). He, the Thug, the Drone and the Brute are in no wave now. Shoots green energy blasts
+	-- from far away.
 	Demise = {
 		name = "Demise",
 		color = Color3.fromRGB(60, 140, 70),
@@ -791,5 +798,113 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		stats = { maxHp = 5600, attack = 52, attackInterval = 1.5, range = 8, moveSpeed = 8, critChance = 0.15 },
 	},
 }
+
+-- Every hero fights in Infinite as an enemy too (owner, 2026-12-13): a plain foe in any wave, and a
+-- boss on the boss waves. Both are built here from HeroDefinitions, so a new hero gets them by
+-- itself. (The numbers and the special's rules are Claude's proposals; BattleConfig.)
+
+-- Ultimate shapes that pick one enemy: their effects go to the hero with the most energy, the
+-- others' to every hero.
+local SINGLE_SHAPES = { One = true, Focus = true, Weakest = true }
+-- Who a status from an ultimate goes to: the enemies it hits (now the heroes) or the hero's own
+-- side (now the boss's).
+local AT_TARGETS = { Hit = true, FirstHit = true, OtherHits = true, Screen = true, Return = true, Finisher = true }
+local AT_OWN_SIDE = { Self = true, Team = true }
+-- A boss's hold lasts at most this long on every hero, or on the one with the most energy.
+local HOLD_ON_TEAM = 1
+local HOLD_ON_ONE = 1.5
+-- No status from a special lasts longer than this, and a special gives at most this many.
+local MAX_SECONDS = 6
+local MAX_STATUSES = 3
+
+type Target = "MostEnergy" | "Team" | "Allies"
+
+-- The boss form's special: its ultimate turned against the heroes. It hits every hero if the
+-- ultimate deals damage; a hold or a debuff from it goes to the heroes, and what it gave the hero's
+-- own team (buffs, a heal, a shield) goes to the enemies.
+local function bossSpecial(hero: HeroDefinitions.HeroDefinition): Special
+	local ultimate = hero.ultimate
+	local single = SINGLE_SHAPES[ultimate.shape] == true
+	local onHeroes: Target = if single then "MostEnergy" else "Team"
+	local statuses: { { effect: StatusEffects.Effect, to: Target, seconds: number?, strength: number? } } = {}
+	local seen: { [string]: boolean } = {}
+	local function give(effect: StatusEffects.Effect, to: Target, seconds: number?, strength: number?)
+		if seen[effect] or #statuses >= MAX_STATUSES or effect == "Taunt" then
+			return
+		end
+		seen[effect] = true
+		local lasts = math.min(seconds or StatusEffects.DEFINITIONS[effect].seconds, MAX_SECONDS)
+		if StatusEffects.HOLDS[effect] then
+			lasts = math.min(lasts, if to == "Team" then HOLD_ON_TEAM else HOLD_ON_ONE)
+		end
+		table.insert(statuses, { effect = effect, to = to, seconds = lasts, strength = strength })
+	end
+	local hold = ultimate.hold
+	if hold then
+		give(hold, onHeroes, ultimate.seconds, nil)
+	end
+	for _, status in ultimate.statuses or {} do
+		local buff = StatusEffects.DEFINITIONS[status.effect].buff
+		if AT_TARGETS[status.to] and not buff then
+			give(status.effect, onHeroes, status.seconds, status.strength)
+		elseif AT_OWN_SIDE[status.to] and buff then
+			give(status.effect, "Allies", status.seconds, status.strength)
+		end
+	end
+	local seconds = ultimate.seconds
+	local damageDealt, damageTaken, attackSpeed = ultimate.damageDealt, ultimate.damageTaken, ultimate.attackSpeed
+	if damageDealt and damageDealt > 1 then
+		give("Might", "Allies", seconds, damageDealt - 1)
+	end
+	if damageTaken and damageTaken < 1 then
+		give("Guard", "Allies", seconds, 1 - damageTaken)
+	end
+	if attackSpeed and attackSpeed > 1 then
+		give("Haste", "Allies", seconds, attackSpeed - 1)
+	end
+	local absorb = ultimate.absorb
+	if absorb then
+		give("Shield", "Allies", 8, absorb)
+	end
+	local heal = (ultimate.heal or 0) + (ultimate.selfHeal or 0)
+	if heal > 0 then
+		-- Its heal, given over 4 s.
+		give("Regen", "Allies", 4, heal / 4)
+	end
+	local damages = ultimate.power > 0 or ultimate.hpLoss ~= nil or ultimate.giant ~= nil
+	return {
+		cooldown = BattleConfig.HERO_BOSS_COOLDOWN,
+		first = BattleConfig.HERO_BOSS_FIRST,
+		-- A support's ultimate that deals no damage only helps the enemies, unless it gave them nothing.
+		hit = if damages or #statuses == 0 then BattleConfig.HERO_BOSS_HIT[hero.rarity] else nil,
+		statuses = statuses,
+	}
+end
+
+local function scaled(stats: BattleTypes.FighterStats, hp: number, attack: number): BattleTypes.FighterStats
+	local copy = table.clone(stats)
+	copy.maxHp = math.round(stats.maxHp * hp)
+	copy.attack = math.round(stats.attack * attack * 10) / 10
+	return copy
+end
+
+for heroId, hero in HeroDefinitions do
+	EnemyDefinitions[BattleConfig.HERO_FOE_PREFIX .. heroId] = {
+		name = hero.name,
+		stats = scaled(hero.stats, BattleConfig.HERO_FOE_HP, BattleConfig.HERO_FOE_ATTACK),
+		origin = hero.origin,
+		color = hero.color,
+		hero = heroId,
+	}
+	EnemyDefinitions[BattleConfig.HERO_BOSS_PREFIX .. heroId] = {
+		name = hero.name,
+		stats = scaled(hero.stats, BattleConfig.HERO_BOSS_HP, BattleConfig.HERO_BOSS_ATTACK),
+		origin = hero.origin,
+		color = hero.color,
+		boss = true,
+		special = bossSpecial(hero),
+		hero = heroId,
+	}
+end
 
 return EnemyDefinitions

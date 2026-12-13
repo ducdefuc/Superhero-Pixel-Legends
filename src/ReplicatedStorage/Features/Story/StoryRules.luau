@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local StoryConfig = require(script.Parent.StoryConfig)
 local StoryDefinitions = require(script.Parent.StoryDefinitions)
 
@@ -167,11 +168,14 @@ function StoryRules.statScale(level: number): (number, number)
 	return StoryConfig.LEVEL_HP_GROWTH ^ steps, StoryConfig.LEVEL_ATTACK_GROWTH ^ steps
 end
 
--- The team power the menu recommends for a level.
+-- The team power the menu recommends for a level: four heroes sharing the recommended strength,
+-- on the power number's scale (HeroStats.powerOf).
 function StoryRules.recommendedPower(level: number): number
-	local power = StoryConfig.RECOMMENDED_POWER * StoryConfig.POWER_GROWTH ^ math.max(level - 1, 0)
-	-- Rounded to a hundred, so it reads as a guide and not a promise.
-	return math.round(power / 100) * 100
+	local strength = StoryConfig.RECOMMENDED_POWER * StoryConfig.POWER_GROWTH ^ math.max(level - 1, 0)
+	local power = 4 * HeroStats.powerOf(strength / 4)
+	-- Rounded (to a hundred, or a thousand from 10,000), so it reads as a guide and not a promise.
+	local step = if power >= 10000 then 1000 else 100
+	return math.round(power / step) * step
 end
 
 -- Where the stage sits on the pay steps (StoryConfig.WIN_ORE and WIN_MATERIALS): a boss takes the

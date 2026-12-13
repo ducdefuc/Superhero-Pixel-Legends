@@ -32,16 +32,20 @@ local function give(data: SaveData, heroId: string, pity: boolean): SummonResult
 	return { heroId = heroId, outcome = "Sold", grade = hero.grade, pity = pity }
 end
 
--- One summon: counts it toward pity, rolls (a Mythic if pity is full: SummonOdds.pityRarity) and
--- gives the hero. With `exclude`, never one of those heroes, unless nothing else is left.
-local function summonOne(data: SaveData, rng: Random, exclude: { [string]: boolean }?): SummonResult?
-	data.pity += 1
+-- One summon on `banner` (the standard one if nil): counts it toward pity (the banner's pity per
+-- pull), rolls (a Mythic if pity is full: SummonOdds.pityRarity) and gives the hero. With
+-- `exclude`, never one of those heroes, unless nothing else is left.
+local function summonOne(data: SaveData, rng: Random, exclude: { [string]: boolean }?, banner: string?): SummonResult?
+	local step = if banner and SummonConfig.BANNERS[banner] then SummonConfig.BANNERS[banner].pity else 1
+	data.pity += step
 	local pity = data.pity >= SummonConfig.PITY_SUMMONS
 	local rarity = if pity then SummonOdds.pityRarity() else nil
-	local heroId = SummonOdds.roll(rng, rarity, exclude) or SummonOdds.roll(rng, rarity) or SummonOdds.roll(rng)
+	local heroId = SummonOdds.roll(rng, rarity, exclude, banner)
+		or SummonOdds.roll(rng, rarity, nil, banner)
+		or SummonOdds.roll(rng)
 	if heroId == nil then
 		-- No heroes in the game at all.
-		data.pity -= 1
+		data.pity -= step
 		return nil
 	end
 	if pity or HeroDefinitions[heroId].rarity == SummonConfig.PITY_RARITY then
@@ -63,22 +67,28 @@ local function log(data: SaveData, kind: string, gems: number, results: { Summon
 	end
 end
 
--- Summons `count` heroes (1 or 10) for gems. Nil, and nothing changes, if the player can't pay or
--- hasn't taken their free recruits yet.
-function Summoning.summon(data: SaveData, count: number, rng: Random): { SummonResult }?
-	local cost = if count == 1 then SummonConfig.COST_ONE elseif count == 10 then SummonConfig.COST_TEN else nil
-	if cost == nil or data.gems < cost or not data.starterGiven then
+-- Summons `count` heroes (SummonConfig.COUNTS: 1, 10 or 50) on `banner` (SummonConfig.BANNERS;
+-- Standard if nil) for gems. Nil, and nothing changes, if the player can't pay or hasn't taken
+-- their free recruits yet.
+function Summoning.summon(data: SaveData, count: number, rng: Random, banner: string?): { SummonResult }?
+	local name = banner or "Standard"
+	local entry = SummonConfig.BANNERS[name]
+	if entry == nil or not table.find(SummonConfig.COUNTS, count) then
+		return nil
+	end
+	local cost = entry.cost * count
+	if data.gems < cost or not data.starterGiven then
 		return nil
 	end
 	data.gems -= cost
 	local results = {}
 	for _ = 1, count do
-		local result = summonOne(data, rng, nil)
+		local result = summonOne(data, rng, nil, name)
 		if result then
 			table.insert(results, result)
 		end
 	end
-	log(data, `x{count}`, cost, results)
+	log(data, if name == "Standard" then `x{count}` else `{name} x{count}`, cost, results)
 	return results
 end
 

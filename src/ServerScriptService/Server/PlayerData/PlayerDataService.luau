@@ -109,7 +109,19 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	profiles[player] = profile
+	-- Offline rewards for the time since they were last here (PlayerDataConfig.offlineGems).
+	local data = profile.Data
+	local now = os.time()
+	local away = if data.lastSeen > 0 then now - data.lastSeen else 0
+	local offline = PlayerDataConfig.offlineGems(data.bestWave, away)
+	data.lastSeen = now
+	if offline > 0 then
+		data.gems += offline
+	end
 	push(player)
+	if offline > 0 then
+		remote:FireClient(player, "Offline", offline, math.min(away, PlayerDataConfig.OFFLINE_MAX_HOURS * 3600))
+	end
 end
 
 -- The player's save, waiting for it to load. Nil if they leave first or it can't be loaded. Don't
@@ -161,6 +173,14 @@ function PlayerDataService.changed(player: Player)
 end
 
 -- Gives the player what clearing `wave` is worth and tells their screen.
+-- The player's Infinite run was lost on `wave` (BattleService): the save's run starts over.
+function PlayerDataService.runLost(player: Player, wave: number)
+	local data = dataOf(player)
+	if data then
+		Progress.runLost(data, wave)
+	end
+end
+
 function PlayerDataService.waveCleared(player: Player, wave: number)
 	local data = dataOf(player)
 	if data == nil then
@@ -308,6 +328,7 @@ function PlayerDataService.start()
 		profiles[player] = nil
 		adminSaves[player] = nil
 		if profile then
+			profile.Data.lastSeen = os.time()
 			profile:EndSession()
 		end
 	end)

@@ -13,9 +13,23 @@ local PlayerDataConfig = {
 	-- free recruits. The live game never uses it.
 	STUDIO_TEST_SAVE = true,
 
-	-- Gems for clearing a wave. A boss wave gives BOSS_GEMS instead.
-	WAVE_GEMS = 5,
-	BOSS_GEMS = 50,
+	-- Gems for clearing a wave (PlayerDataConfig.waveGems): WAVE_GEMS plus WAVE_GEMS_PER_WAVE times
+	-- the wave number, and a boss wave BOSS_GEMS_TIMES as many. Matched to the owner's recordings of
+	-- the reference game (2026-12-13), which pays in a straight line: about 13 gems on wave 4, 21 on
+	-- 9, 155 on 95, 190 on 117 and 196 on 121, and a boss about twice a wave (29 on wave 5, 46 on 10,
+	-- 390 on 120), bosses every 5 waves as here. So here: 8 on wave 1, 158 on 95, 200 on 121, the
+	-- wave 10 boss 44 and the wave 120 boss 396. (Its 4,248 gems
+	-- an hour is the offline rate; while playing at 2x it earns tens of thousands.)
+	WAVE_GEMS = 6,
+	WAVE_GEMS_PER_WAVE = 1.6,
+	BOSS_GEMS_TIMES = 2,
+	-- Offline rewards (PlayerDataConfig.offlineGems): while away, a player earns OFFLINE_WAVES_PER_HOUR
+	-- normal waves' gems an hour at their best wave, for up to OFFLINE_MAX_HOURS, paid when they come
+	-- back after at least OFFLINE_MIN_MINUTES. The reference game's offline rate is 4,248 an hour at
+	-- best wave 124 (owner's recording, 2026-12-13), about 21 of its waves' gems.
+	OFFLINE_WAVES_PER_HOUR = 21,
+	OFFLINE_MAX_HOURS = 48,
+	OFFLINE_MIN_MINUTES = 5,
 	-- Extra gems the first time each of these waves is cleared (wave = gems).
 	MILESTONE_GEMS = {
 		[10] = 100,
@@ -37,6 +51,26 @@ local PlayerDataConfig = {
 	-- A new save starts with no heroes: its free recruits (SummonConfig.FREE_RECRUITS) are its
 	-- first heroes, and the best of them its team.
 }
+
+-- Gems for clearing `wave` (a boss wave if `boss`).
+function PlayerDataConfig.waveGems(wave: number, boss: boolean): number
+	local gems = math.round(PlayerDataConfig.WAVE_GEMS + PlayerDataConfig.WAVE_GEMS_PER_WAVE * wave)
+	return if boss then gems * PlayerDataConfig.BOSS_GEMS_TIMES else gems
+end
+
+-- Gems an hour while offline, for a best wave of `bestWave`.
+function PlayerDataConfig.offlineRate(bestWave: number): number
+	return PlayerDataConfig.waveGems(math.max(bestWave, 1), false) * PlayerDataConfig.OFFLINE_WAVES_PER_HOUR
+end
+
+-- Gems for `seconds` away (0 if under OFFLINE_MIN_MINUTES), capped at OFFLINE_MAX_HOURS.
+function PlayerDataConfig.offlineGems(bestWave: number, seconds: number): number
+	if seconds < PlayerDataConfig.OFFLINE_MIN_MINUTES * 60 then
+		return 0
+	end
+	local hours = math.min(seconds / 3600, PlayerDataConfig.OFFLINE_MAX_HOURS)
+	return math.floor(PlayerDataConfig.offlineRate(bestWave) * hours)
+end
 
 -- XP it takes to go from `level` to the next level.
 function PlayerDataConfig.xpToNext(level: number): number

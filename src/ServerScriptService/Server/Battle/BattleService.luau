@@ -634,6 +634,8 @@ function BattleService.start()
 			for _, event in events do
 				if event.kind == "WaveCleared" and run.story == nil then
 					PlayerDataService.waveCleared(player, event.wave)
+				elseif event.kind == "Defeat" and run.story == nil then
+					PlayerDataService.runLost(player, event.wave)
 				elseif event.kind == "Death" and run.story then
 					enemyFell(player, run, event.id)
 				elseif event.kind == "StageOver" then

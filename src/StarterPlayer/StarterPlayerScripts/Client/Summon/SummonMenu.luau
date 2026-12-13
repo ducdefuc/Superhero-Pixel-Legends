@@ -76,7 +76,7 @@ local SKIP_OFF: SuperheroTheme.ButtonPalette = {
 }
 
 export type Callbacks = {
-	onSummon: (count: number) -> (),
+	onSummon: (count: number, banner: string) -> (),
 	onFreeRecruits: () -> (),
 	-- The menu closed. Heroes it gave may have new grades, which the battle should get.
 	onClose: () -> (),
@@ -88,6 +88,7 @@ type SummonActionButton = {
 	root: TextButton,
 	face: ImageLabel,
 	price: TextLabel,
+	count: number,
 	cost: number,
 	activeSlice: string,
 	affordable: boolean,
@@ -99,6 +100,9 @@ export type SummonMenu = {
 	gems: TextLabel,
 	tabs: { [string]: SuperheroTheme.ArcadeButton },
 	pages: { [string]: Frame },
+	-- The banner summons go to (SummonConfig.BANNERS) and its picker buttons.
+	banner: string,
+	bannerButtons: { [string]: SuperheroTheme.ArcadeButton },
 	pityText: TextLabel,
 	pityCounter: TextLabel,
 	pityMeter: SuperheroTheme.Meter,
@@ -248,6 +252,7 @@ local function buildSummonButton(
 		root = root,
 		face = face,
 		price = price,
+		count = count,
 		cost = cost,
 		activeSlice = activeSlice,
 		affordable = false,
@@ -547,7 +552,7 @@ local function buildBannerPage(page: Frame): (
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 7 }
 	)
 
-	-- 3. Bottom Summon Action Deck (SUMMON x1, SUMMON x10, SKIP REVEAL toggle)
+	-- 3. Bottom Summon Action Deck (SUMMON x1, x10 and x50, SKIP REVEAL toggle)
 	local buttons: { SummonActionButton } = {}
 	table.insert(
 		buttons,
@@ -556,7 +561,7 @@ local function buildBannerPage(page: Frame): (
 			1,
 			SummonConfig.COST_ONE,
 			UDim2.fromScale(0.0, 0.752),
-			UDim2.fromScale(0.34, 0.238),
+			UDim2.fromScale(0.23, 0.238),
 			SLICES.Buttons.Cyan,
 			nil
 		)
@@ -567,10 +572,22 @@ local function buildBannerPage(page: Frame): (
 			page,
 			10,
 			SummonConfig.COST_TEN,
-			UDim2.fromScale(0.358, 0.752),
-			UDim2.fromScale(0.365, 0.238),
+			UDim2.fromScale(0.243, 0.752),
+			UDim2.fromScale(0.235, 0.238),
 			SLICES.Buttons.Gold,
 			"10 PULLS!"
+		)
+	)
+	table.insert(
+		buttons,
+		buildSummonButton(
+			page,
+			50,
+			SummonConfig.COST_FIFTY,
+			UDim2.fromScale(0.491, 0.752),
+			UDim2.fromScale(0.235, 0.238),
+			SLICES.Buttons.Gold,
+			"50 PULLS!"
 		)
 	)
 
@@ -907,7 +924,7 @@ local function buildRules(page: Frame)
 			color = COLORS.GoldLight,
 			body = `Single Pull (x1): {SummonConfig.COST_ONE} Gems\n10-Hero Vault (x10): {SuperheroTheme.withCommas(
 				SummonConfig.COST_TEN
-			)} Gems\nEarn Gems by clearing waves & bosses!`,
+			)} Gems\nBig Vault (x50): {SuperheroTheme.withCommas(SummonConfig.COST_FIFTY)} Gems\nEarn Gems by clearing waves & bosses!`,
 		},
 	}
 
@@ -1117,15 +1134,22 @@ local function refresh(menu: SummonMenu)
 	end
 	menu.gems.Text = SuperheroTheme.withCommas(view.gems)
 
+	local banner = SummonConfig.BANNERS[menu.banner]
 	local best = SummonOdds.pityRarity() or SummonConfig.PITY_RARITY
-	local left = math.max(SummonConfig.PITY_SUMMONS - view.pity, 1)
+	local left = math.max(math.ceil((SummonConfig.PITY_SUMMONS - view.pity) / banner.pity), 1)
 	local recruitsWord = if left == 1 then "RECRUIT" else "RECRUITS"
 	menu.pityText.Text = `{string.upper(best)} GUARANTEED IN {SuperheroTheme.withCommas(left)} {recruitsWord}`
+		.. if banner.pity > 1 then ` (PITY +{banner.pity} PER PULL)` else ""
+	for name, button in menu.bannerButtons do
+		button.setPalette(if name == menu.banner then TAB_ACTIVE else TAB_INACTIVE)
+	end
 	menu.pityCounter.Text =
 		`{SuperheroTheme.withCommas(view.pity)} / {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)}`
 	menu.pityMeter.setValue(math.clamp(view.pity / SummonConfig.PITY_SUMMONS, 0, 1), 0.3)
 
 	for _, summon in menu.summonButtons do
+		summon.cost = banner.cost * summon.count
+		summon.price.Text = SuperheroTheme.withCommas(summon.cost)
 		local hasGems = view.gems >= summon.cost
 		local affordable = hasGems and not menu.busy
 		summon.affordable = affordable
@@ -1201,6 +1225,20 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		}),
 	}
 
+	-- The banner picker: NORMAL, GOLD, DIAMOND (SummonConfig.BANNERS).
+	local bannerButtons: { [string]: SuperheroTheme.ArcadeButton } = {}
+	for index, name in SummonConfig.BANNER_ORDER do
+		bannerButtons[name] = SuperheroTheme.arcadeButton({
+			name = `{name}Banner`,
+			text = SummonConfig.BANNERS[name].label,
+			position = UDim2.fromScale(0.49 + (index - 1) * 0.082, 0.0),
+			size = UDim2.fromScale(0.078, 0.082),
+			parent = content,
+			palette = if name == "Standard" then TAB_ACTIVE else TAB_INACTIVE,
+			zIndex = 6,
+		})
+	end
+
 	local gemsPanel = SuperheroTheme.panel({
 		name = "GemsBox",
 		position = UDim2.fromScale(0.74, 0.002),
@@ -1261,6 +1299,8 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		gems = gems,
 		tabs = tabs,
 		pages = pages,
+		banner = "Standard",
+		bannerButtons = bannerButtons,
 		pityText = pityText,
 		pityCounter = pityCounter,
 		pityMeter = pityMeter,
@@ -1283,8 +1323,15 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		end)
 	end
 
-	for index, summon in summonButtons do
-		local count = if index == 1 then 1 else 10
+	for name, button in bannerButtons do
+		button.root.Activated:Connect(function()
+			SoundPlayer.play("ui_tab")
+			menu.banner = name
+			refresh(menu)
+		end)
+	end
+
+	for _, summon in summonButtons do
 		summon.root.Activated:Connect(function()
 			local view = menu.view
 			if view == nil or menu.busy then
@@ -1297,7 +1344,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 			SoundPlayer.play("summon_open")
 			menu.busy = true
 			refresh(menu)
-			callbacks.onSummon(count)
+			callbacks.onSummon(summon.count, menu.banner)
 		end)
 	end
 

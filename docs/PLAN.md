@@ -63,7 +63,7 @@ the World boss came later from the owner (see "Game modes").
 - Endless wave mode with a 4-hero team, a villain boss every 10 waves, and the player's best wave saved.
 - Ultimates: energy fills while a hero fights; tap the card at the bottom to fire it.
 - Battle speed 1x, 2x, 3x.
-- Standard summon banner: x1 (60 gems), x10 (600 gems), odds page listing every hero, pity counter,
+- Standard summon banner: x1 (100 gems), x10 (1,000 gems), x50 (5,000 gems; 2026-12-13), odds page listing every hero, pity counter,
   reveal animation with a skip option.
 - 12 or more heroes across the six rarities, each with a role and an ultimate (6 have art so far).
 - Heroes menu: see owned heroes, pick the team of four, level heroes with XP scrolls, see grade (+1 to +5).
@@ -184,7 +184,7 @@ Until the owner says otherwise, the plan's decisions stand.
 | Systems that need other people in the server: the players list and its friend boost, duels and the arena, trading, the auction house, guilds, leaderboards, chat | Played mostly by one player | Build them only if others will play, last in the order below |
 | Five classes: Ranged, Tank, Fighter, Healer, Support | Four: Tank, Fighter, Range, Support (Healer became Support on 2026-12-08) | Keep four |
 | Hero levels up to 60, then 80 after awakening | Up to 100 | Take 60 and 80, with awakening |
-| Summons: x1 100 gems, x10 1,000, x50 5,000 | x1 60, x10 600 | Add x50; set prices in the balance pass |
+| Summons: x1 100 gems, x10 1,000, x50 5,000 | Same (2026-12-13), plus Gold and Diamond banners | Done |
 | Story stars: "3 stars = nobody falls" | Proposal: 1 for clearing, 1 if nobody falls, 1 within a time limit | My reading of the prototype: 3 stars if nobody falls, 2 if one falls, 1 for a clear |
 
 ### Battle
@@ -3889,6 +3889,177 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   Fixed after the videos: the landing flashes were softened (both had filled the screen) and the
   sphere's top was kept off the canvas edge.
 
+### Infinite: random waves, heroes as enemies and bosses, and the scaling (2026-12-13)
+
+- **What it is:** the owner asked to fix Infinite and scale it properly: random enemies, the wave
+  sizes below, a random boss every 10th wave up to Mythic, and Secret and Divine bosses from wave
+  120. The owner's answers: the bosses can be any of the 88 heroes; the normal enemies are fully
+  mixed, heroes and goons ("This mode just wants variety"); the scale should match the prototype,
+  where a proper squad at 134k power gets to wave 124 and earns 4,248 gems an hour. Built by
+  Claude. This replaces the old waves (Demise behind henchmen; 6 enemies from wave 16 and 8 from
+  wave 26, in "The battle line from the owner's prototype").
+- **Wave sizes** (`BattleConfig.WAVE_SIZES`): 2 enemies at waves 1 and 2, 3 at waves 3 and 4, 4 at
+  waves 5 to 7 and 5 from wave 8. A boss wave is 4 enemies and the boss.
+- **Who comes** (`Waves.enemiesFor`, rolled with the battle's own random, so every run differs):
+  - Each normal place is a hero fighting as an enemy half the time (`HERO_FOE_SHARE`, Claude's
+    proposal), otherwise one of 30 story goons (`INFINITE_GOONS`). No hero comes twice in a wave.
+  - Heroes come up to Mythic before wave 120 and at any rarity from then on
+    (`TOP_RARITIES_FROM_WAVE`). The cap covers the heroes that aren't the boss too (proposal: the
+    owner said it for bosses).
+  - The melee enemies stand in front (sorted by range) and the boss at the back.
+  - Demise, Thug, Drone and Brute aren't in any wave now; their definitions stay.
+- **Heroes as enemies** (`EnemyDefinitions` makes `Foe_<id>` and `Boss_<id>` from
+  `HeroDefinitions` when it loads; the numbers are proposals):
+  - A hero foe has the hero's stats at ×0.4 HP and ×0.5 attack, its origin and attack effect,
+    and its sheet mirrored to face the heroes.
+  - A hero boss has ×4 HP and ×0.8 attack, and a special made from its ultimate every 10 s (the
+    first at 4 s), fired as its ultimate with a cut-in ("Bosses' ultimates"). The ultimate's hold and debuffs go on the heroes (one hero for single-target
+    shapes, the team otherwise; holds of 1 to 1.5 s; up to 3 statuses, none past 6 s). Its buffs go
+    to the enemies (more damage: Might, less taken: Guard, attack speed: Haste, a shield: Shield,
+    healing: Regen). A damaging ultimate also hits every hero for 1.2 (Rare) to 1.7 (Divine) times
+    the boss's attack.
+  - The boss cut-in and the boss bar show the hero's name and picture, mirrored.
+- **Scaling** (`BattleConfig.WAVE_GROWTH`; story stages keep theirs): fitted to the reference
+  game's leaderboard after power moved onto its scale (next entry): 134.8k team power gets to wave
+  124, 370.6k to 134, 618.5k to 149, 654.2k to 156, 939.5k to 159 and 992.7k to 164 (the owner's
+  recording, 2026-12-13). Enemy HP and attack grow by 1.073 and 1.0455 a wave up to wave 39 (as
+  before), 1.06 and 1.0375 from wave 40, and 1.105 and 1.065 from wave 115. Headless walls of the
+  proper squad (Gauntlet Titan, Athena, Dr Demice, Oracle), from wave 1 with two retries at a
+  checkpoint, over two to four seeds:
+
+  | Team | Power | Wall |
+  |---|---|---|
+  | Four Rare heroes, level 1 | 1,806 | 29 to 38 |
+  | The squad, level 1 | 3,051 | 49 |
+  | Level 25, grade 1 | 15,956 | 77 to 79 |
+  | Level 50, grade 2 | 34,705 | 89 |
+  | Level 50, grade 2, Legendary gear +5 | 68,743 | 108 to 109 |
+  | Level 100, grade 5, no gear | 91,015 | 107 to 108 |
+  | Level 75, grade 3, Legendary gear +5 | 115,285 | 118 to 119 |
+  | Level 100, grade 5, Mythic gear +5 | 206,160 | 129 to 132 |
+  | Level 100, grade 5, Mythic gear +10 | 260,003 | 134 to 135 |
+  | Maxed: that, a Secret emblem, Bond 10 and the best pet | 501,186 | 145 to 147 |
+  | Four Divine heroes maxed the same way (two fighters, no support) | 589,952 | 146 |
+
+  So 134.8k gets to about wave 122. Teams with little gear for their level fall a little short of
+  their power (gear's energy and special count for more in a fight than in the power number).
+- **Gems** (`PlayerDataConfig.waveGems`, replaces `BOSS_GEMS`; retuned the same day from the
+  owner's recordings of the reference game): 6 + 1.6 × the wave for a wave, ×2 for a boss wave.
+  The reference game pays in a straight line (13 on wave 4, 21 on 9, about 155 on 95, 190 on 117,
+  196 on 121; bosses about twice: 29 on wave 5, 46 on 10, 390 on 120). Ours: 8 on wave 1, 20 on 9,
+  the wave 10 boss 44, 158 on 95, the wave 120 boss 396, 200 on 121. The first-time milestones are
+  unchanged. Its 4,248 an hour is the offline rate (see Offline rewards); while playing at 2x its
+  waves take about 9 s, so its 134.8k team earned about 65,000 to 80,000 an hour on waves 94 to 97.
+  At that pace, gems an hour by the wave farmed: wave 10 about 9,000, 50 about 34,000, 95 about
+  63,000, 124 about 82,000. Our waves near a team's wall take 30 to 40 s, so ours earn about a
+  quarter of that there (headless, at 2x: 10,600 for four Rare heroes at level 1, about 20,000 for
+  115k to 206k, 8,600 for the maxed squad, whose waves are the slowest).
+- **Bosses every 5 waves** (`BattleConfig.BOSS_EVERY`, owner, 2026-12-13; was 10), as in the
+  reference game. The checkpoints follow (1, 6, 11...), and a pet egg comes from every boss, so
+  twice as many eggs from bosses. Walls with it (headless, seeds 303/404, 2 retries a checkpoint; before, with
+  bosses every 10): four Rare heroes at level 1 (1,806) 29/34 (37/29); level 50 (34,705) 84/84
+  (89); level 75, Legendary +5 (115,285) 118/114 (118); level 100, Mythic +5 (206,160) 129/129
+  (132/129); maxed (501,186) 144/139 (147/145); four Divine heroes maxed (589,952) 144/139 (146).
+  So about the same, a few waves lower at the top: twice as many boss waves to get past. The
+  134.8k team still lands around wave 120 (the reference game: 124).
+- **Faster waves** (`BattleConfig.WAVE_HP_TIMES` 0.25 and `WAVE_ATTACK_TIMES` 2.5, 2026-12-13):
+  every Infinite enemy has a quarter of the HP and 2.5 times the attack, so waves end 3 to 4 times
+  sooner for about the same wall. The last 10 waves before the wall, at 1x, before -> now: four Rare
+  heroes at level 1 19 s -> 10 s (wall 29/34 -> 39/34); level 50 30 s -> 14 s (84 -> 93/89);
+  115,285 power 54 s -> 19 s (118/114 -> 114/114); 206,160 74 s -> 18 s (129 -> 124); maxed
+  100 s -> 32 s (144/139 -> 134/139). At 2x that's about 10 s a wave around 115k, near the
+  reference game's 9 s, so about 60,000 gems an hour there instead of 20,000. A x4 attack lost the
+  top teams 5 to 10 waves; 0.3 HP with x2 attack kept them but was half as fast.
+- **No checkpoints** (`BattleConfig.CHECKPOINTS` false, owner, 2026-12-13, as in the reference
+  game): a defeat sends the run back to wave 1. Coming back to the game or leaving story mode
+  resumes the run at its next wave (owner): the save keeps it, and a defeat puts it back to 1. One run from wave 1, three seeds: 34/34/34, level 50 84/89/84, 115k 114, 206k
+  124/123/124, maxed 134: the same walls as with checkpoints.
+- **Offline rewards** (`PlayerDataConfig.offlineGems`): when a player comes back after at least 5
+  minutes, they get 21 normal waves' gems an hour at their best wave, for up to 48 hours (4,284 an
+  hour at best wave 124; the reference game 4,248). The save keeps `lastSeen`; "WELCOME BACK!" and
+  the gems show over the battle.
+- **Summons** (`SummonConfig`), the reference game's prices and odds:
+  - Normal: 100 a pull (x1 100, x10 1,000, x50 5,000), Secret 0.002%, Divine 0.0001%.
+  - Gold: 1,500 a pull, Mythic 0.15%, Secret 0.015%, Legendary 9.85% (the owner checked), Rare
+    59.98% (what makes 100%), pity +15 a pull.
+  - Diamond: 7,500 a pull, Mythic 0.5%, Secret 0.05%, Legendary 19.5%, pity +75 a pull.
+  - The banner picker (NORMAL, GOLD, DIAMOND) is beside the tabs; the price on x1, x10 and x50 and
+    the pity line follow it. The odds chips on the banner art still show the Normal odds.
+  - A 2,000-pull test of each: 0, 7 and 33 Mythics.
+- **Emblem tokens:** the rolls per wave follow its size (`Progress.clearWave`).
+- **Checked** (main place, synced and hash-checked against disk): StyLua and Selene; wave sizes;
+  the rarity cap (no Secret or Divine before wave 120; 290 of 2,000 rolled bosses at wave 120);
+  all 88 boss forms fought headless, each special fired, no errors; a playtest with admin mode at
+  waves 120 and 130: the boss cut-in (Green Imp, mirrored), the boss bar with the hero's picture,
+  mirrored hero foes among the goons, and the loss at wave 130 sending the team back to 121. No
+  script errors.
+
+### Power on the reference game's scale (2026-12-13)
+
+- **What it is:** the owner's reference game shows about 2,000 power for a new team and about
+  1,000,000 for one fully maxed, gear and pets still to come here included; ours showed about 1,000
+  and topped out near 74,000. The owner chose to rescale the number and keep the fights as they are,
+  with about 600,000 for a team maxed on what's in the game today. Built by Claude.
+- **The curve** (`HeroStats.POWER_SCALE` 0.38, `POWER_CURVE` 1.3): a hero's power is 0.38 ×
+  (its strength)^1.3, its strength being the old power number (`HeroStats.strength`: a tenth of its
+  HP plus twice its damage a second). A team's power is still the sum of its heroes'. Now:
+
+  | Team | Strength (the old power) | Power |
+  |---|---|---|
+  | A new team (best 4 of the free recruits, level 1), on average | 998 | about 2,000 |
+  | Four Rare heroes, level 1 | 927 | 1,806 |
+  | The proper squad, level 100, grade 5, Mythic gear +10 | 42,338 | 260,003 |
+  | That, with a Secret emblem, Bond 10 and the best pet | 70,109 | 501,186 |
+  | Four Divine heroes maxed the same way | 79,659 | 589,952 |
+
+  1,000,000 then needs about half as much strength again as today's maxed team: room for Secret and
+  Divine gear and stronger pets (proposal; their numbers aren't planned yet).
+- **The pet counts:** the equipped pet's passive is in every power number now (the battle HUD, the
+  Heroes menu and its team, the SWAP screen, the story menu and the best-team pick), as it already
+  was in the hero detail and the gear compare (`EmblemStats.heroBonuses` takes it). The story
+  menu's own number now counts Bond too.
+- **Story:** the recommended power converts with the curve (`StoryRules.recommendedPower`: four even
+  heroes sharing the old recommendation): 300 at level 1, 1,200 at 20, 4,900 at 40, 20,000 at 60
+  and 84,000 at 80. Story fights are unchanged.
+- **Infinite** was re-fitted to the new scale: "Infinite: random waves", Scaling and Gems.
+- **Checked** (main place, synced and hash-checked): StyLua and Selene on all of `src`; the wave
+  bands and gems worked out by hand matched the game's; the walls above with the game's own code;
+  the battle HUD showed the new number (3,604 for four Divine heroes at level 1); no script errors.
+
+### Bosses' ultimates (2026-12-13)
+
+- **What it is:** the owner asked for bosses to ult. Every boss's special is now its ultimate: the
+  Infinite hero bosses' (made from the hero's ultimate, "Infinite: random waves") and the story
+  bosses'. The owner chose a cut-in and a boss blast for every boss now, over each boss playing its
+  hero's own scene mirrored (the scenes are drawn left to right; each would need reworking). Built
+  by Claude; the wait rules, the colors and the bigger shot are Claude's proposals.
+- **In the battle** (`BattleSim`'s useSpecial and fireSpecial): a charged boss waits for its turn
+  (no other ultimate playing, back in its place, a hero to hit). Then the fight stands still for its
+  cut-in (`ULTIMATE_PAUSE`, 1 s), as for a hero's ultimate, and it goes off; its blast plays out
+  before the next cut-in (`ULTIMATE_GAP`). The heroes' ultimates wait while a boss is charged, so a
+  team that keeps charging can't hold it off (headless: 0.17 s of waiting on average, 2.7 s at
+  most). What a special does and how often are unchanged. Other enemies' specials (the Lookout's
+  call for backup) have no cut-in.
+- **On screen:**
+  - The cut-in comes from the right like the boss's arrival: the name of its hero's ultimate over
+    the boss's name, its card mirrored (BOSS ULTIMATE for a story boss). The boss holds its
+    ultimate pose.
+  - Its shots fly at every hero (a hero boss's attack shot at 1.6 times its size; story bosses keep
+    their cards and slams). As they land, an ultimate's impact goes off on the heroes: the zoom,
+    shake, flashes, rings and the comic word of the hero's ultimate (POW! for a story boss). A
+    support hero's boss form, whose ultimate only helps its own side, has the impact there.
+  - A hero boss no longer borrows its sheet's `card`, `fan` or `slam` pieces (Gamble's, Hellene's,
+    Giant Buster's and others were made for their own scenes).
+  - The boss bar has a meter under the HP (`BossCharge` events): violet while the ultimate charges,
+    orange when it's ready. It starts at 60% (the first comes at 4 s of a 10 s cooldown), and a
+    hold that pushes the special back shows on it.
+- **Checked** (main place, synced and hash-checked): StyLua and Selene; all 99 bosses (88 hero
+  forms and the 11 story bosses) fought headless for a minute each: every ultimate had its 1 s
+  cut-in, nothing hit during it, 3 or 4 a minute, and the heroes still fired 9 to 12; Infinite boss
+  waves 10, 50, 120 and 150; the boss bar's meter built off-screen and run through a charge. Not
+  yet seen in a playtest: Studio was in use.
+
+## After the first release
 
 The three boss modes come first: the owner wants them right after the first release. Their order
 among themselves, and the order of the rest, is a suggestion, decided after seeing how the first
@@ -3912,7 +4083,7 @@ Decide these before the step that needs them:
 | Question | Needed by |
 |---|---|
 | The next heroes (art, names, roles, ultimates). (The heroes' rarities are answered: the owner's sheet, 2026-12-10, in "Rarities".) | Step 7 |
-| Henchmen art: Thug, Drone and Brute are still blocks | Step 6 |
+| Henchmen art: Thug, Drone and Brute are still blocks (no wave uses them since 2026-12-13: "Infinite: random waves") | Step 6 |
 | Story mode: the shape is answered (Act 1, nine chapters, the owner's stage layouts and round rules, Normal, Hard and Nightmare: "Story mode: Chapter 1"). Chapters 2 to 9 are in (Claude's proposals for their names, stats and levels are in "Story mode: chapters 2 to 9"). Still open: whether Hard should be harder for a new team (a fresh team clears Chapter 1 on Hard with 3 stars; +30 and +60 levels would make Hard need some levelling), and whether the recommended power should grow faster past level 40 | Before the release |
 | Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time). The rarity sheet gives 22 villain sheets a rarity (see "Rarities"): are some of them meant to be summonable heroes? | Step 7 |
 | Gear: the slots and stats are answered (see "Gear: the item system"), and story stages drop it (proposal in "Story mode: Chapter 1"); still open: each piece's passive and the Mythic abilities (Codex) | The release passives go in |

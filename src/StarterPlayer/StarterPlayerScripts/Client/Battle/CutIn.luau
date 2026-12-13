@@ -29,6 +29,8 @@ export type Options = {
 	pictureSize: Vector2?,
 	-- The picture comes in from the right and the text from the left (for bosses, who face left).
 	fromRight: boolean?,
+	-- Flip the picture (a hero's card for a hero fighting as a boss, so it faces left too).
+	mirrored: boolean?,
 }
 
 local CutIn = {}
@@ -172,6 +174,10 @@ function CutIn.play(layer: Frame, options: Options)
 		label.Name = "Picture"
 		label.BackgroundTransparency = 1
 		label.Image = picture
+		if options.mirrored then
+			label.ImageRectOffset = Vector2.new(pictureSize.X, 0)
+			label.ImageRectSize = Vector2.new(-pictureSize.X, pictureSize.Y)
+		end
 		label.ResampleMode = Enum.ResamplerMode.Pixelated
 		label.AnchorPoint = Vector2.new(0.5, 0.5)
 		-- Its height in band shares, and its width to match the picture's shape on screen.

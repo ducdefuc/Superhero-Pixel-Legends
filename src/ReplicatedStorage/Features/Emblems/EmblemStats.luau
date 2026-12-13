@@ -40,11 +40,14 @@ function EmblemStats.heroBonus(
 	return bonus
 end
 
--- Every hero's gear, emblem, and optional Bond bonus, by hero id.
+-- Every hero's gear, emblem, and optional Bond bonus, by hero id. With `petPassive` (the equipped
+-- pet's, PetStats.equippedPassive) every hero in `heroes` gets it too, as in battle, so the power
+-- numbers count the pet (owner, 2026-12-13: a maxed pet is part of a maxed team's power).
 function EmblemStats.heroBonuses(
 	gear: { GearSave },
 	emblems: { [string]: string },
-	heroes: { [string]: { bondLevel: number? } }?
+	heroes: { [string]: { bondLevel: number? } }?,
+	petPassive: { [string]: any }?
 ): { [string]: Bonus }
 	local bonuses = GearStats.bonuses(gear)
 	for heroId, emblemId in emblems do
@@ -57,13 +60,21 @@ function EmblemStats.heroBonuses(
 	end
 	if heroes then
 		for heroId, hero in heroes do
-			if hero.bondLevel and hero.bondLevel >= BondConfig.TITLE_LEVEL then
-				local bonus = bonuses[heroId]
-				if bonus == nil then
-					bonus = GearStats.emptyBonus()
-					bonuses[heroId] = bonus
-				end
+			local bonus = bonuses[heroId]
+			if bonus == nil and (petPassive or (hero.bondLevel and hero.bondLevel >= BondConfig.TITLE_LEVEL)) then
+				bonus = GearStats.emptyBonus()
+				bonuses[heroId] = bonus
+			end
+			if bonus and hero.bondLevel and hero.bondLevel >= BondConfig.TITLE_LEVEL then
 				BondConfig.addBonus(bonus, hero.bondLevel)
+			end
+			if bonus and petPassive then
+				local total = bonus :: any
+				for stat, value in petPassive do
+					if typeof(value) == "number" and typeof(total[stat]) == "number" then
+						total[stat] += value
+					end
+				end
 			end
 		end
 	end

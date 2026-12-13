@@ -29,27 +29,34 @@ function SummonOdds.heroesByRarity(): { [string]: { string } }
 	return byRarity
 end
 
--- The chance of each rarity on one summon, with the chances of rarities that have no heroes passed
--- on to the others. Rarities with no heroes get 0.
-function SummonOdds.rarityOdds(): { [string]: number }
+-- A banner's odds (SummonConfig.BANNERS; the standard banner's if `banner` is nil or unknown).
+local function bannerOdds(banner: string?): { [string]: number }
+	local entry = if banner then SummonConfig.BANNERS[banner] else nil
+	return if entry then entry.odds else SummonConfig.ODDS
+end
+
+-- The chance of each rarity on one summon of `banner`, with the chances of rarities that have no
+-- heroes passed on to the others. Rarities with no heroes get 0.
+function SummonOdds.rarityOdds(banner: string?): { [string]: number }
+	local base = bannerOdds(banner)
 	local byRarity = SummonOdds.heroesByRarity()
 	local filled = 0
 	for _, rarity in SummonConfig.RARITY_ORDER do
 		if #byRarity[rarity] > 0 then
-			filled += SummonConfig.ODDS[rarity]
+			filled += base[rarity]
 		end
 	end
 	local odds: { [string]: number } = {}
 	for _, rarity in SummonConfig.RARITY_ORDER do
-		odds[rarity] = if #byRarity[rarity] > 0 and filled > 0 then SummonConfig.ODDS[rarity] / filled else 0
+		odds[rarity] = if #byRarity[rarity] > 0 and filled > 0 then base[rarity] / filled else 0
 	end
 	return odds
 end
 
--- The chance of each hero on one summon.
-function SummonOdds.heroOdds(): { [string]: number }
+-- The chance of each hero on one summon of `banner`.
+function SummonOdds.heroOdds(banner: string?): { [string]: number }
 	local byRarity = SummonOdds.heroesByRarity()
-	local rarityOdds = SummonOdds.rarityOdds()
+	local rarityOdds = SummonOdds.rarityOdds(banner)
 	local odds: { [string]: number } = {}
 	for rarity, list in byRarity do
 		for _, heroId in list do
@@ -73,17 +80,18 @@ function SummonOdds.pityRarity(): string?
 	return nil
 end
 
--- Every hero that can be summoned, sorted by id, and its chance; worked out once (the heroes don't
--- change while the game runs).
-local rollTable: { { heroId: string, chance: number } }? = nil
+-- Every hero that can be summoned on a banner, sorted by id, and its chance; worked out once per
+-- banner (the heroes don't change while the game runs).
+local rollTables: { [string]: { { heroId: string, chance: number } } } = {}
 
-local function getRollTable(): { { heroId: string, chance: number } }
-	local cached = rollTable
+local function getRollTable(banner: string?): { { heroId: string, chance: number } }
+	local key = if banner and SummonConfig.BANNERS[banner] then banner else "Standard"
+	local cached = rollTables[key]
 	if cached then
 		return cached
 	end
 	local made = {}
-	for heroId, chance in SummonOdds.heroOdds() do
+	for heroId, chance in SummonOdds.heroOdds(key) do
 		if chance > 0 then
 			table.insert(made, { heroId = heroId, chance = chance })
 		end
@@ -91,14 +99,15 @@ local function getRollTable(): { { heroId: string, chance: number } }
 	table.sort(made, function(a, b)
 		return a.heroId < b.heroId
 	end)
-	rollTable = made
+	rollTables[key] = made
 	return made
 end
 
--- One hero, by the odds. With `rarity`, a hero of that rarity. With `exclude`, never one of those
--- heroes (their chances are shared out among the rest); nil if nothing is left.
-function SummonOdds.roll(rng: Random, rarity: string?, exclude: { [string]: boolean }?): string?
-	local entries = getRollTable()
+-- One hero, by `banner`'s odds (the standard banner's if nil). With `rarity`, a hero of that
+-- rarity. With `exclude`, never one of those heroes (their chances are shared out among the rest);
+-- nil if nothing is left.
+function SummonOdds.roll(rng: Random, rarity: string?, exclude: { [string]: boolean }?, banner: string?): string?
+	local entries = getRollTable(banner)
 	if rarity == nil and exclude == nil then
 		local pick = rng:NextNumber()
 		for _, entry in entries do

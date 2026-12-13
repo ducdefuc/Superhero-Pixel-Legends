@@ -737,19 +737,22 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		setPortalMood(Color3.fromRGB(205, 180, 255), false, 0.95)
 
 		local count = #results
-		local columns = math.min(count, RESULT_COLUMNS)
-		local rows = math.ceil(count / RESULT_COLUMNS)
-		local slotW = 0.175
-		local slotH = 0.365
-		local colGap = 0.014
-		local rowGap = 0.032
+		-- An x50 gets a grid of 10 a row with smaller slots, to fit the screen.
+		local perRow = if count > 10 then 10 else RESULT_COLUMNS
+		local columns = math.min(count, perRow)
+		local rows = math.ceil(count / perRow)
+		local small = count > 10
+		local slotW = if small then 0.088 else 0.175
+		local slotH = if small then 0.142 else 0.365
+		local colGap = if small then 0.006 else 0.014
+		local rowGap = if small then 0.012 else 0.032
 		local top = 0.485 - (rows * slotH + (rows - 1) * rowGap) / 2
 		local marked: { [string]: boolean } = {}
 
 		for index, result in results do
-			local column = (index - 1) % RESULT_COLUMNS
-			local row = (index - 1) // RESULT_COLUMNS
-			local inRow = math.min(columns, count - row * RESULT_COLUMNS)
+			local column = (index - 1) % perRow
+			local row = (index - 1) // perRow
+			local inRow = math.min(columns, count - row * perRow)
 			local rowWidth = inRow * slotW + (inRow - 1) * colGap
 			local x = 0.5 - rowWidth / 2 + column * (slotW + colGap) + slotW / 2
 			local y = top + row * (slotH + rowGap) + slotH / 2
@@ -768,7 +771,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				markTeam,
 				spotlightRings
 			)
-			local delay = (index - 1) * 0.055
+			local delay = (index - 1) * (if small then 0.02 else 0.055)
 			popScale(slot, 0.24, delay, 0, 1)
 			local rarity = HeroDefinitions[result.heroId].rarity
 			task.delay(delay, function()

@@ -20,6 +20,7 @@ local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinit
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
@@ -2027,7 +2028,16 @@ local function refreshDetails(menu: StoryMenu)
 	local view = menu.view
 	local recommended = StoryRules.recommendedPower(level)
 	local yours = if view
-		then HeroStats.teamPower(view.team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems))
+		then HeroStats.teamPower(
+			view.team,
+			view.heroes,
+			EmblemStats.heroBonuses(
+				view.gear,
+				view.emblems,
+				view.heroes,
+				PetStats.equippedPassive(view.pets, view.equippedPet)
+			)
+		)
 		else 0
 	details.power.Text = `{SuperheroTheme.withCommas(yours)} / {SuperheroTheme.withCommas(recommended)}`
 	local powerColor: Color3, statusLabel: string

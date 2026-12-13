@@ -22,6 +22,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
@@ -78,6 +79,7 @@ function Progress.template(): SaveData
 		bondingHero = "",
 		equippedTitleHero = "",
 		equippedBorderHero = "",
+		lastSeen = 0,
 	}
 end
 
@@ -397,6 +399,12 @@ function Progress.toggleBondBorder(data: SaveData, heroId: string): boolean
 	return true
 end
 
+-- The Infinite run was lost on `wave`: it starts again from its checkpoint (wave 1 without
+-- checkpoints).
+function Progress.runLost(data: SaveData, wave: number)
+	data.checkpoint = Waves.checkpointFor(wave)
+end
+
 -- Gives what clearing `wave` is worth, and moves the best wave and the checkpoint on.
 function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	local boss = Waves.isBossWave(wave)
@@ -404,7 +412,7 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	local milestone = if firstTime then PlayerDataConfig.MILESTONE_GEMS[wave] or 0 else 0
 	local milestoneEggs = if firstTime then PetConfig.MILESTONE_EGGS[wave] or 0 else 0
 	local rewards: WaveRewards = {
-		gems = (if boss then PlayerDataConfig.BOSS_GEMS else PlayerDataConfig.WAVE_GEMS) + milestone,
+		gems = PlayerDataConfig.waveGems(wave, boss) + milestone,
 		xp = PlayerDataConfig.XP_PER_WAVE_NUMBER * wave,
 		smallScrolls = PlayerDataConfig.WAVE_SMALL_SCROLLS,
 		mediumScrolls = if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0,
@@ -417,7 +425,7 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		bondXp = 0,
 		bondLevelsGained = 0,
 	}
-	for _ in Waves.enemiesFor(wave) do
+	for _ = 1, Waves.enemyCount(wave) do
 		if random:NextNumber() < EmblemConfig.TOKEN_CHANCE then
 			rewards.emblemTokens += 1
 		end
@@ -440,7 +448,9 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	end
 	data.bestWave = math.max(data.bestWave, wave)
 	-- The wave a defeat (or coming back later) restarts from.
-	data.checkpoint = Waves.checkpointFor(wave + 1)
+	-- Without checkpoints (BattleConfig.CHECKPOINTS) the save keeps the run's next wave, so coming
+	-- back or leaving story mode resumes it; a defeat puts it back to 1 (Progress.runLost).
+	data.checkpoint = if BattleConfig.CHECKPOINTS then Waves.checkpointFor(wave + 1) else wave + 1
 	return rewards
 end
 
@@ -536,12 +546,17 @@ end
 local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 
 -- The strongest team the player can field: their most powerful heroes (HeroStats.power, at their
--- level and grade, with their gear and emblem), as many as a team holds, tanks in front and ranged heroes at
+-- level and grade, with their gear, emblem and pet), as many as a team holds, tanks in front and ranged heroes at
 -- the back. Empty if they own no heroes.
 function Progress.bestTeam(data: SaveData): { string }
 	local power: { [string]: number } = {}
 	local ids: { string } = {}
-	local bonuses = EmblemStats.heroBonuses(data.gear, data.emblems, data.heroes)
+	local bonuses = EmblemStats.heroBonuses(
+		data.gear,
+		data.emblems,
+		data.heroes,
+		PetStats.equippedPassive(data.pets, data.equippedPet)
+	)
 	for heroId, hero in data.heroes do
 		if HeroDefinitions[heroId] then
 			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId])

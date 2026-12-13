@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -81,11 +82,29 @@ export type TeamSwap = {
 }
 
 local function heroPower(view: PlayerView, heroId: string): number
-	return HeroStats.teamPower({ heroId }, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes))
+	return HeroStats.teamPower(
+		{ heroId },
+		view.heroes,
+		EmblemStats.heroBonuses(
+			view.gear,
+			view.emblems,
+			view.heroes,
+			PetStats.equippedPassive(view.pets, view.equippedPet)
+		)
+	)
 end
 
 local function teamPower(view: PlayerView, team: { string }): number
-	return HeroStats.teamPower(team, view.heroes, EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes))
+	return HeroStats.teamPower(
+		team,
+		view.heroes,
+		EmblemStats.heroBonuses(
+			view.gear,
+			view.emblems,
+			view.heroes,
+			PetStats.equippedPassive(view.pets, view.equippedPet)
+		)
+	)
 end
 
 local function buildCard(index: number, parent: Frame): Card

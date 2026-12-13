@@ -19,8 +19,8 @@ local BattleConfig = {
 	HERO_HOME_X = { 37, 30.5, 24, 17.5 },
 	-- The enemies' places, the first in front: 5.5 apart, closer than the heroes, as in the
 	-- prototype. The nth enemy of a wave takes the nth place, the first on the upper row and then
-	-- taking turns (FighterView's rowOf). A wave of more (Infinite has 6 from wave 16, up to
-	-- WAVE_MAX_ENEMIES) keeps the first and last places and spreads out evenly between them.
+	-- taking turns (FighterView's rowOf). A wave of more (none has more since Infinite stops at 5,
+	-- WAVE_SIZES) would keep the first and last places and spread out evenly between them.
 	ENEMY_HOME_X = { 70, 75.5, 81, 86, 91.5 },
 	-- Enemies appear ENEMY_ENTER_DISTANCE right of their places (the wave's line comes in together,
 	-- from the right edge) and run in, in ENEMY_ENTER_TIME seconds, fast at first and slowing as they
@@ -48,12 +48,15 @@ local BattleConfig = {
 	-- Seconds the "defeated" message shows before the run restarts.
 	DEFEAT_PAUSE = 2.5,
 
-	-- Every this many waves (10, 20, 30...) is a boss wave: BOSS_ID arrives behind BOSS_HENCHMEN.
-	-- Beating a boss is a checkpoint: after a defeat the run restarts at the wave after the last boss
-	-- beaten (1, 11, 21...).
-	BOSS_EVERY = 10,
-	BOSS_ID = "Demise",
-	BOSS_HENCHMEN = { "Brute", "Drone" },
+	-- Every this many waves (5, 10, 15...) is a boss wave: a random hero's boss form (EnemyDefinitions,
+	-- HERO_BOSS_PREFIX) arrives behind the wave's other enemies. Beating a boss is a checkpoint: after a
+	-- defeat the run restarts at the wave after the last boss beaten (1, 6, 11...). Every 5, as in the
+	-- owner's reference game (owner, 2026-12-13; was 10).
+	BOSS_EVERY = 5,
+	-- Whether beating a boss is a checkpoint. Off (owner, 2026-12-13, as in the reference game): a
+	-- defeat sends the run back to wave 1. Coming back to the game or leaving story mode resumes the
+	-- run where it was (owner).
+	CHECKPOINTS = false,
 
 	-- Heroes fill their energy to ENERGY_MAX in about ENERGY_FILL_SECONDS of attacking (each attack
 	-- gives its share of that, so fast and slow attackers fill equally fast). Getting hit adds energy
@@ -74,23 +77,123 @@ local BattleConfig = {
 	-- Every hit does between 90% and 110% of the attacker's attack.
 	DAMAGE_SPREAD = 0.1,
 
-	-- Enemies per wave: WAVE_BASE_ENEMIES on wave 1, one more every WAVE_EXTRA_ENEMY_EVERY waves,
-	-- never more than WAVE_MAX_ENEMIES.
-	WAVE_BASE_ENEMIES = 3,
-	WAVE_EXTRA_ENEMY_EVERY = 5,
-	WAVE_MAX_ENEMIES = 8,
-	-- Enemy HP and attack are multiplied by these once per wave after wave 1.
-	-- See TEST_TEAM_POWER for how far the test team gets.
-	WAVE_HP_GROWTH = 1.08,
-	WAVE_ATTACK_GROWTH = 1.05,
-	-- Brutes start showing up on this wave.
-	BRUTES_FROM_WAVE = 8,
+	-- Infinite's waves (owner, 2026-12-13): random enemies, `count` of them from wave `from` on: 2 on
+	-- waves 1-2, 3 on 3-4, 4 on 5-7 and 5 from wave 8. A boss wave's boss is one of its 5.
+	WAVE_SIZES = {
+		{ from = 1, count = 2 },
+		{ from = 3, count = 3 },
+		{ from = 5, count = 4 },
+		{ from = 8, count = 5 },
+	},
+	-- A wave's other enemies are a mix of the story's goons (INFINITE_GOONS) and heroes fighting as
+	-- enemies (EnemyDefinitions, HERO_FOE_PREFIX), "for variety" (owner, 2026-12-13): each place is a
+	-- hero with this chance (Claude's proposal), else a goon.
+	HERO_FOE_SHARE = 0.5,
+	-- Bosses, and heroes fighting as enemies, are any of the heroes (owner, 2026-12-13) up to Mythic;
+	-- from this wave on Secret and Divine ones too.
+	TOP_RARITIES_FROM_WAVE = 120,
+	TOP_RARITIES = { Secret = true, Divine = true } :: { [string]: boolean },
+	-- The story's goons (EnemyDefinitions; every one with art, no bosses or elites) Infinite picks from.
+	INFINITE_GOONS = {
+		"StreetPunk",
+		"Bruiser",
+		"Lookout",
+		"MobGunman",
+		"Bodyguard",
+		"MobDoctor",
+		"Grenadier",
+		"RiotTrooper",
+		"FieldMedic",
+		"HydraTrooper",
+		"HydraHeavy",
+		"HydraOfficer",
+		"HydraGunner",
+		"HydraBrute",
+		"HydraScientist",
+		"BatonThug",
+		"SteelBrute",
+		"Engineer",
+		"VoltTrooper",
+		"VoltHeavy",
+		"ShockDrone",
+		"ServoBot",
+		"WarMech",
+		"RepairBot",
+		"OscorpTrooper",
+		"OscorpMutant",
+		"OscorpScientist",
+		"DemonBlade",
+		"DemonBrute",
+		"DemonAdept",
+	},
+	-- Every hero has two enemy forms (EnemyDefinitions builds them from HeroDefinitions), with these
+	-- ids: the hero's id after the prefix. Each is drawn from the hero's own sheet, facing left.
+	HERO_FOE_PREFIX = "Foe_",
+	HERO_BOSS_PREFIX = "Boss_",
+	-- A hero fighting as an enemy has its base HP and attack times these (so it's about as strong as
+	-- a goon, a little more for the rarer ones), and the rest of its stats as they are. It has no
+	-- ultimate or passive: it just attacks. (Claude's proposal.)
+	HERO_FOE_HP = 0.4,
+	HERO_FOE_ATTACK = 0.5,
+	-- A hero's boss form: its base HP and attack times these (a Rare Tank boss has 6,000 HP, about
+	-- the story bosses'). Its special is its ultimate turned against the heroes (EnemyDefinitions'
+	-- bossSpecial): a hit on every hero of HERO_BOSS_HIT times its attack (by rarity) if the ultimate
+	-- deals damage, and the ultimate's effects. (Claude's proposal.)
+	HERO_BOSS_HP = 4,
+	HERO_BOSS_ATTACK = 0.8,
+	HERO_BOSS_HIT = {
+		Rare = 1.2,
+		Epic = 1.3,
+		Legendary = 1.4,
+		Mythic = 1.5,
+		Secret = 1.6,
+		Divine = 1.7,
+	} :: { [string]: number },
+	HERO_BOSS_COOLDOWN = 10,
+	HERO_BOSS_FIRST = 4,
+	-- Every Infinite enemy's HP times WAVE_HP_TIMES and attack times WAVE_ATTACK_TIMES, on top of
+	-- WAVE_GROWTH (Waves.statScale). Less HP and more attack makes each wave end sooner either way,
+	-- for about the same wall. Set 2026-12-13 so waves near a team's wall go about as fast as the
+	-- owner's reference game (about 9 s a wave at 2x). Headless (seeds 303/404, 2 retries a
+	-- checkpoint), the walls and the last 10 waves' length at 1x, before -> now:
+	--   4 Rare heroes at level 1 (1,806): 29/34, 19 s -> 39/34, 10 s
+	--   the squad at level 50 (34,705): 84/84, 30 s -> 93/89, 14 s
+	--   level 75, Legendary gear +5 (115,285): 118/114, 54 s -> 114/114, 19 s
+	--   level 100, Mythic gear +5 (206,160): 129/129, 74 s -> 124/124, 18 s
+	--   maxed (501,186): 144/139, 100 s -> 134/139, 32 s
+	-- (×4 attack lost the top teams 5 to 10 waves; 0.3 HP and ×2 attack kept them but were slower.)
+	WAVE_HP_TIMES = 0.25,
+	WAVE_ATTACK_TIMES = 2.5,
+	-- How much enemy HP and attack grow on each wave after wave 1 (Waves.statScale): each wave uses
+	-- the last band that starts at or before it. Fitted on 2026-12-13 to the owner's reference game's
+	-- leaderboard, on its power scale (HeroStats.POWER_SCALE): 134.8k team power gets to wave 124,
+	-- 370.6k to 134, 618.5k to 149, 654.2k to 156, 939.5k to 159 and 992.7k to 164. The bands keep
+	-- the start (waves 1 to 39) as before, ease the middle and steepen from wave 115. Headless runs
+	-- from wave 1, AUTO on, two retries per checkpoint, of the proper squad (Gauntlet Titan, Athena,
+	-- Dr Demice, Oracle), the wave it got stuck at:
+	--   4 Rare heroes at level 1 (1,806 power): 35-38
+	--   the squad at level 1 (3,051): 49
+	--   level 25, grade 1 (15,956): 77-79
+	--   level 50, grade 2 (34,705): 89
+	--   level 50, grade 2, Legendary gear +5 (68,743): 108-109
+	--   level 75, grade 3, Legendary gear +5 (115,285): 119
+	--   level 100, grade 5, no gear (91,015): 107-108
+	--   level 100, grade 5, Mythic gear +5 (206,160): 129-131
+	--   level 100, grade 5, Mythic gear +10 (260,003): 134-135
+	--   that, plus a Secret emblem, Bond 10 and the best pet (501,186): 145-146
+	-- (1.073 and 1.0455 everywhere before; 1.08 and 1.05 before that.)
+	WAVE_GROWTH = {
+		{ from = 1, hp = 1.073, attack = 1.0455 },
+		{ from = 40, hp = 1.06, attack = 1.0375 },
+		{ from = 115, hp = 1.105, attack = 1.065 },
+	} :: { { from: number, hp: number, attack: number } },
 
 	-- (Each player's team comes from their save; a new save's is the best of its free recruits.)
 	-- HP and attack multiplier for every hero, on top of what their level and grade give
-	-- (HeroStats). Measured before heroes could level up: at 3.8 a level 1 team with AUTO on gets
+	-- (HeroStats). How far teams get with it now is at WAVE_GROWTH. Measured before heroes could
+	-- level up (and before Infinite's random waves): at 3.8 a level 1 team with AUTO on got
 	-- through wave 30 in about 8 minutes at 1x (boss fights of about 14, 29 and 55 seconds), and
-	-- none of 10 runs lost a fight on the way. Without ultimates the team stops at wave 27.
+	-- none of 10 runs lost a fight on the way. Without ultimates the team stopped at wave 27.
 	-- (Measured with Rock Hero in slot 2 and fighters dashing in and out of their line; before the
 	-- dashing, 1 run of 10 lost once to the wave 30 boss, and at 3.7 half the runs did.) All of it
 	-- before the attack timer fix (2026-12-12), when every attack, heroes' and enemies', came a tick

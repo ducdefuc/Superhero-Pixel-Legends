@@ -89,6 +89,8 @@ export type SaveData = {
 	bondingHero: string,
 	equippedTitleHero: string,
 	equippedBorderHero: string,
+	-- When the player was last here (os.time), for offline rewards; 0 for a new save.
+	lastSeen: number,
 }
 
 -- What one cleared wave gave.

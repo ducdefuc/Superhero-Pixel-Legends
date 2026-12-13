@@ -1,5 +1,6 @@
 --!strict
--- Takes summon requests from the Summon menu (Summon remote): "Summon" with 1 or 10, paid in gems,
+-- Takes summon requests from the Summon menu (Summon remote): "Summon" with 1, 10 or 50 and a
+-- banner (SummonConfig.BANNERS), paid in gems,
 -- and "Free", a new player's free recruits. The server rolls (Summoning), saves the heroes, tells
 -- the screen the new numbers (PlayerDataService), then sends the results for the reveal. A request
 -- that can't be done gets "Refused", so the menu can be used again.
@@ -16,14 +17,14 @@ function SummonService.start()
 	local remote = remotes:WaitForChild("Summon") :: RemoteEvent
 	local rng = Random.new()
 
-	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, banner: unknown)
 		local data = PlayerDataService.get(player)
 		if data == nil then
 			return
 		end
 		local results = nil
-		if action == "Summon" and (value == 1 or value == 10) then
-			results = Summoning.summon(data, value :: number, rng)
+		if action == "Summon" and typeof(value) == "number" and (banner == nil or typeof(banner) == "string") then
+			results = Summoning.summon(data, value, rng, banner :: string?)
 		elseif action == "Free" then
 			results = Summoning.freeRecruits(data, rng)
 		end

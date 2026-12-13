@@ -32,6 +32,7 @@ local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
@@ -1196,7 +1197,12 @@ end
 local function bestTeamFor(view: PlayerView): { string }
 	local ids: { string } = {}
 	local power: { [string]: number } = {}
-	local gear = EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes)
+	local gear = EmblemStats.heroBonuses(
+		view.gear,
+		view.emblems,
+		view.heroes,
+		PetStats.equippedPassive(view.pets, view.equippedPet)
+	)
 	for heroId, hero in view.heroes do
 		if HeroDefinitions[heroId] then
 			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, gear[heroId])
@@ -1489,7 +1495,12 @@ local function refreshTeamGrid(menu: HeroesMenu)
 		end
 	end
 
-	local gear = EmblemStats.heroBonuses(view.gear, view.emblems, view.heroes)
+	local gear = EmblemStats.heroBonuses(
+		view.gear,
+		view.emblems,
+		view.heroes,
+		PetStats.equippedPassive(view.pets, view.equippedPet)
+	)
 	table.sort(list, function(a: string, b: string): boolean
 		local ha, hb = view.heroes[a], view.heroes[b]
 		if sortMode == "LEVEL" then
@@ -1634,7 +1645,9 @@ local function refreshDossier(menu: HeroesMenu)
 	d.levelLabel.Text = `LV {level} / {HeroStats.MAX_LEVEL}`
 
 	local bondLevel = if hero then hero.bondLevel or 1 else 1
+	-- Its gear, emblem, Bond and the equipped pet count, as in battle and in the team's power.
 	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel) else nil
+	gear = HeroStats.addBonuses(gear :: any, PetStats.equippedPassive(view.pets, view.equippedPet) :: any)
 	local stats = HeroStats.stats(heroId, level, grade, gear)
 	local rangeKind = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
 	d.combatTag.Text = rangeKind

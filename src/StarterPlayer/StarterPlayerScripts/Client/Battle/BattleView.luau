@@ -404,6 +404,9 @@ local BOSS_CUT_IN_TIME = 1.6
 -- finished stage's banner shows before its result.
 local ENEMY_BUFF_TIME = 0.9
 local ENEMY_CARD_TIME = 0.26
+-- A boss's special flies its attack's shot this much bigger (a hero fighting as a boss: the special
+-- is its ultimate).
+local BOSS_SHOT_SCALE = 1.6
 local RESULT_DELAY = 1.4
 -- Gear an enemy drops pops out once the enemy falls on screen, or after LOOT_WAIT seconds at most;
 -- if the enemy can't be found, mid-field (LOOT_FALLBACK).
@@ -1080,8 +1083,8 @@ function BattleView.start()
 	-- The saved team, as the server last said.
 	local savedTeam: { string } = {}
 	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
-		onSummon = function(count: number)
-			summon:FireServer("Summon", count)
+		onSummon = function(count: number, banner: string)
+			summon:FireServer("Summon", count, banner)
 		end,
 		onFreeRecruits = function()
 			summon:FireServer("Free")
@@ -1261,6 +1264,8 @@ function BattleView.start()
 			if rewards and rewards.emblemTokens > 0 then
 				BattleHud.emblemTokensDropped(hud, rewards.emblemTokens)
 			end
+		elseif kind == "Offline" then
+			BattleHud.offlineGems(hud, view :: number, rewards :: number)
 		end
 	end)
 
@@ -1345,9 +1350,9 @@ function BattleView.start()
 	end
 
 	-- Everything an ultimate does to the screen when it lands at focus.
-	local function ultimateImpact(hero: FighterView, focus: UDim2)
-		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
-		local color = hero.color
+	-- An ultimate landing at `focus`: the zoom, the shake, a white then a colored flash, the dim,
+	-- shockwave rings and the comic word of the ultimate's kind (POW! without one).
+	local function bigImpact(focus: UDim2, color: Color3, kind: HeroDefinitions.UltimateKind?)
 		zoomPunch(focus)
 		shake()
 		Effects.flash(effectLayer, Color3.new(1, 1, 1), WHITE_FLASH_TIME, 0)
@@ -1357,8 +1362,12 @@ function BattleView.start()
 		Effects.dim(effectLayer, DIM_DARKNESS, DIM_HOLD_TIME, DIM_FADE_TIME)
 		Effects.shockwave(effectLayer, focus, Color3.new(1, 1, 1), 0)
 		Effects.shockwave(effectLayer, focus, color, SECOND_RING_DELAY)
-		Effects.impactWord(wordLayer, ULTIMATE_WORDS[kind] or "POW!", color, focus)
-		SoundPlayer.playUltimateImpact(kind)
+		Effects.impactWord(wordLayer, if kind then ULTIMATE_WORDS[kind] or "POW!" else "POW!", color, focus)
+		SoundPlayer.playUltimateImpact(kind or "")
+	end
+
+	local function ultimateImpact(hero: FighterView, focus: UDim2)
+		bigImpact(focus, hero.color, HeroDefinitions[hero.info.defId].ultimate.kind)
 	end
 
 	local function load(snapshot: Snapshot)
@@ -1658,6 +1667,16 @@ function BattleView.start()
 	-- Set after onHit, which uses it.
 	local showAttack: (attacker: FighterView, target: FighterView, land: () -> (), burst: boolean, crit: boolean?) -> ()
 
+	-- An enemy's ultimate pieces for its special (onEnemySpecial, onHit): none for a hero fighting as
+	-- an enemy, whose pieces are for its own ultimate's scene.
+	local function enemyPieces(view: FighterView): { [string]: EffectArt }
+		local definition = EnemyDefinitions[view.info.defId]
+		if definition and definition.hero then
+			return {}
+		end
+		return FighterView.ultimatePieces(view)
+	end
+
 	local function onHit(
 		sourceId: number,
 		targetId: number,
@@ -1831,8 +1850,9 @@ function BattleView.start()
 		end
 		if ultimate and attacker.info.side ~= "Hero" then
 			-- An enemy's special. A slam (Bosspin's stomp, Electric's bolt) comes down at each hero's
-			-- feet; any other (Cowseye's card throw) flies a card at each hero. Either bursts on it.
-			local pieces = FighterView.ultimatePieces(attacker)
+			-- feet; any other (Cowseye's card throw) flies a card at each hero, or its attack's shot
+			-- (bigger from a boss). Either bursts on it.
+			local pieces = enemyPieces(attacker)
 			local burst = FighterView.hitEffect(attacker)
 			local slam = pieces.slam
 			if slam then
@@ -1858,7 +1878,7 @@ function BattleView.start()
 				end
 				return
 			end
-			local card = pieces.card or FighterView.effect(attacker)
+			local card = pieces.card or FighterView.effect(attacker, if attacker.boss then BOSS_SHOT_SCALE else nil)
 			local from, to = FighterView.front(attacker), FighterView.center(target)
 			fire(target, from, to, ENEMY_CARD_TIME / speed, card, attacker.color, math.random() * 0.12, function()
 				SoundPlayer.play("hit_normal", { pitch = 0.92 })
@@ -2087,7 +2107,7 @@ function BattleView.start()
 		end
 	end
 
-	local function onWaveStart(wave: number)
+	local function onWaveStart(wave: number, bossId: string?)
 		-- Enemies that fell last wave are gone for good.
 		for id, view in fighters do
 			if view.info.side == "Enemy" and not view.alive and not view.dying then
@@ -2103,9 +2123,10 @@ function BattleView.start()
 		if playMenu then
 			PlayMenu.setWave(playMenu, wave)
 		end
-		if Waves.isBossWave(wave) then
-			local boss = EnemyDefinitions[BattleConfig.BOSS_ID]
-			local art = SpriteSheets.enemies[BattleConfig.BOSS_ID]
+		local boss = if bossId then EnemyDefinitions[bossId] else nil
+		if Waves.isBossWave(wave) and bossId and boss then
+			-- The wave's random boss: a hero's boss form, its card mirrored to face left.
+			local art, mirrored = FighterView.enemyArt(bossId)
 			SoundPlayer.play("battle_boss_cutin", { force = true })
 			CutIn.play(cutInLayer, {
 				title = boss.name,
@@ -2115,6 +2136,7 @@ function BattleView.start()
 				picture = if art then art.card.image else nil,
 				pictureSize = if art then art.card.size else nil,
 				fromRight = true,
+				mirrored = mirrored,
 			})
 		else
 			SoundPlayer.play("battle_wave_start")
@@ -2138,9 +2160,35 @@ function BattleView.start()
 		end
 	end
 
+	-- A boss's cut-in before its special, which is its ultimate (BattleSim's useSpecial). It comes in
+	-- from the right like its arrival's: the name of its hero's ultimate for a hero fighting as a boss,
+	-- or BOSS ULTIMATE.
+	local function onBossUltimateStart(view: FighterView)
+		local definition = EnemyDefinitions[view.info.defId]
+		local heroId = if definition then definition.hero else nil
+		local ultimate = if heroId then HeroDefinitions[heroId].ultimate else nil
+		local art, mirrored = FighterView.enemyArt(view.info.defId)
+		FighterView.ultimatePose(view, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
+		SoundPlayer.play("battle_ult_cutin", { force = true })
+		CutIn.play(cutInLayer, {
+			title = if ultimate then ultimate.name else "BOSS ULTIMATE",
+			subtitle = if definition then definition.name else "",
+			color = view.color,
+			duration = BattleConfig.ULTIMATE_PAUSE,
+			picture = if art then art.card.image else nil,
+			pictureSize = if art then art.card.size else nil,
+			fromRight = true,
+			mirrored = mirrored,
+		})
+	end
+
 	local function onUltimateStart(id: number)
 		local hero = fighters[id]
 		if hero == nil then
+			return
+		end
+		if hero.info.side ~= "Hero" then
+			onBossUltimateStart(hero)
 			return
 		end
 		local definition = HeroDefinitions[hero.info.defId]
@@ -2160,11 +2208,13 @@ function BattleView.start()
 	-- An enemy's special (EnemyDefinitions). A call for backup (the Lookout's) shows its buff at every
 	-- standing enemy's feet; any other flashes and shakes the screen, with the enemy's fan of cards
 	-- (Cowseye's) if its sheet has one. Its hits come as their own Hit events (onHit), which show
-	-- its card or slam.
+	-- its card or slam. A boss's special is its ultimate (after its cut-in, onBossUltimateStart): as
+	-- its shots land, an ultimate's impact goes off on the heroes (on its own side when it only helps
+	-- that), with the comic word of the hero's ultimate for a hero fighting as a boss.
 	local function onEnemySpecial(view: FighterView)
 		SoundPlayer.playEnemySpecial(view.info.defId)
 		FighterView.ultimatePose(view, ULTIMATE_POSE_TIME)
-		local pieces = FighterView.ultimatePieces(view)
+		local pieces = enemyPieces(view)
 		local buff = pieces.buff
 		if buff then
 			for _, ally in fighters do
@@ -2174,12 +2224,32 @@ function BattleView.start()
 			end
 			return
 		end
-		Effects.flash(effectLayer, Color3.new(1, 1, 1), FLASH_TIME)
-		shake()
 		local fan = pieces.fan
 		if fan then
 			Effects.impact(effectLayer, fan.image, fan.size, FighterView.front(view), CENTER, ULTIMATE_IMPACT_TIME)
 		end
+		if not view.boss then
+			Effects.flash(effectLayer, Color3.new(1, 1, 1), FLASH_TIME)
+			shake()
+			return
+		end
+		local definition = EnemyDefinitions[view.info.defId]
+		local heroId = if definition then definition.hero else nil
+		local kind = if heroId then HeroDefinitions[heroId].ultimate.kind else nil
+		-- It lands on the heroes, unless all it does is help its own side (a support hero's boss form).
+		local special = if definition then definition.special else nil
+		local onHeroes = special == nil or special.hit ~= nil
+		for _, given in if special then special.statuses else {} do
+			if given.to ~= "Allies" then
+				onHeroes = true
+			end
+		end
+		-- When its shots land (onHit flies them for ENEMY_CARD_TIME).
+		task.delay(ENEMY_CARD_TIME / speed, function()
+			if fighters[view.info.id] == view then
+				bigImpact(sideCenter(if onHeroes then "Hero" else "Enemy"), view.color, kind)
+			end
+		end)
 	end
 
 	local function onUltimate(id: number, cutting: boolean?)
@@ -3654,6 +3724,8 @@ function BattleView.start()
 			end
 		elseif event.kind == "UltimateStart" then
 			onUltimateStart(event.id)
+		elseif event.kind == "BossCharge" then
+			BattleHud.setBossCharge(hud, event.id, event.timer, event.cooldown, event.pace)
 		elseif event.kind == "Limbo" then
 			local hero, target = fighters[event.source], fighters[event.target]
 			if hero and target then
@@ -3749,7 +3821,7 @@ function BattleView.start()
 		elseif event.kind == "Passive" then
 			onPassive(event.id, event.text)
 		elseif event.kind == "WaveStart" then
-			onWaveStart(event.wave)
+			onWaveStart(event.wave, event.boss)
 		elseif event.kind == "WaveCleared" then
 			local leap = pendingLeap
 			if leap then

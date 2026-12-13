@@ -61,6 +61,22 @@ function PetStats.passive(petId: string, quality: number): Passive
 	}
 end
 
+-- The equipped pet's passive (`equippedPet` is its number in the save; 0 for none), or nil.
+function PetStats.equippedPassive(
+	pets: { { id: number, petId: string, quality: number } },
+	equippedPet: number
+): Passive?
+	if equippedPet == 0 then
+		return nil
+	end
+	for _, pet in pets do
+		if pet.id == equippedPet and PetDefinitions[pet.petId] then
+			return PetStats.passive(pet.petId, pet.quality)
+		end
+	end
+	return nil
+end
+
 -- The step's status effect with its usual seconds and strength filled in, the strength scaled.
 local function scaleStatus(status: PetStatus?, strength: number): PetStatus?
 	if status == nil then

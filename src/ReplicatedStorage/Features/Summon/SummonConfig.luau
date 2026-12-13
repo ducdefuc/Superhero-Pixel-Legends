@@ -3,21 +3,61 @@
 -- what duplicates turn into and the free recruits a new player starts with.
 
 local SummonConfig = {
-	COST_ONE = 60,
-	COST_TEN = 600,
+	-- The reference game's standard banner (owner's recording, 2026-12-13; was 60 and 600).
+	COST_ONE = 100,
+	COST_TEN = 1000,
+	COST_FIFTY = 5000,
 
 	-- The chance of each rarity on one summon. A rarity that has no heroes yet passes its chance on
 	-- to the rarities that do, in proportion to theirs (owner, 2026-12-09): see SummonOdds. Secret
 	-- and Divine are in the banner, rarer than Mythic (owner, 2026-12-10); their starting chances
-	-- (1 in 20,000 and 1 in 100,000) came out of Rare's.
+	-- (1 in 20,000 and 1 in 100,000) came out of Rare's. Now the reference game's standard banner
+	-- (owner's recording, 2026-12-13): Secret 0.002% and its top rarity 0.0001%.
 	ODDS = {
-		Rare = 0.79974,
+		Rare = 0.799779,
 		Epic = 0.15,
 		Legendary = 0.05,
 		Mythic = 0.0002,
-		Secret = 0.00005,
-		Divine = 0.00001,
+		Secret = 0.00002,
+		Divine = 0.000001,
 	} :: { [string]: number },
+	-- The banners, from the reference game's Summon menu (owner's recording, 2026-12-13): the price of
+	-- one pull (an x10 or x50 costs 10 or 50 times it), the odds and how much one pull adds to pity.
+	-- Standard is the one above (COST_ONE, ODDS). Gold's Legendary is 9.85% (owner); its Rare is what's
+	-- left to make 100% (read as 59.955% from a blurry frame).
+	BANNERS = {
+		Standard = { label = "NORMAL", cost = 100, pity = 1, odds = (nil :: any) :: { [string]: number } },
+		Gold = {
+			label = "GOLD",
+			cost = 1500,
+			pity = 15,
+			odds = {
+				Rare = 0.599848,
+				Epic = 0.30,
+				Legendary = 0.0985,
+				Mythic = 0.0015,
+				Secret = 0.00015,
+				Divine = 0.000002,
+			},
+		},
+		Diamond = {
+			label = "DIAMOND",
+			cost = 7500,
+			pity = 75,
+			odds = {
+				Rare = 0.449495,
+				Epic = 0.35,
+				Legendary = 0.195,
+				Mythic = 0.005,
+				Secret = 0.0005,
+				Divine = 0.000005,
+			},
+		},
+	},
+	BANNER_ORDER = { "Standard", "Gold", "Diamond" },
+	-- The pulls a summon can be (1, 10 or 50).
+	COUNTS = { 1, 10, 50 },
+
 	-- Worst to best.
 	RARITY_ORDER = { "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" },
 
@@ -41,5 +81,6 @@ local SummonConfig = {
 	-- one entry).
 	LOG_LENGTH = 200,
 }
+SummonConfig.BANNERS.Standard.odds = SummonConfig.ODDS
 
 return SummonConfig

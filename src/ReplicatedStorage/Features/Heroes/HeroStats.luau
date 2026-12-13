@@ -60,6 +60,14 @@ local HeroStats = {
 	OVERCAP_STEP = 0.1,
 	OVERCAP_GAIN = 0.01,
 	OVERCAP_MAX = 0.1,
+	-- The power number is on the owner's reference game's scale (owner, 2026-12-13): a new team
+	-- (the best 4 of the free recruits, level 1) shows about 2,000, a team maxed on what's in the
+	-- game today (4 Divine heroes at level 100 and grade 5, Mythic gear +10, a Secret emblem, Bond
+	-- 10 and the best pet) about 600,000, and 1,000,000 is left for gear and pets still to come.
+	-- So a hero's power is POWER_SCALE x (its strength)^POWER_CURVE, its strength being a tenth of
+	-- its HP and twice its damage a second (HeroStats.strength). Fights don't use it.
+	POWER_SCALE = 0.38,
+	POWER_CURVE = 1.3,
 }
 
 -- Hero XP it takes to go from `level` to the next level.
@@ -201,19 +209,29 @@ function HeroStats.stats(heroId: string, level: number, grade: number, bonus: Ge
 	}
 end
 
--- One number for how strong the hero is: a tenth of its HP (more with defense, dodge and
--- lifesteal) plus twice its damage per second (crits counted in, and a little for special).
-function HeroStats.power(heroId: string, level: number, grade: number, bonus: GearBonus?): number
+-- How strong the hero is: a tenth of its HP (more with defense, dodge and lifesteal) plus twice its
+-- damage per second (crits counted in, and a little for special). Twice as strong is twice this.
+function HeroStats.strength(heroId: string, level: number, grade: number, bonus: GearBonus?): number
 	local sheet = HeroStats.sheet(heroId, level, grade, bonus)
 	local critBonus = 1 + sheet.critChance.value * (sheet.critDamage.value - 1)
 	local damagePerSecond = sheet.attack * critBonus / sheet.attackInterval
 	damagePerSecond *= 1 + (sheet.special.value - 1) * 0.3
 	local toughness = 1 / ((1 - sheet.defense.value) * (1 - sheet.dodge.value)) * (1 + sheet.lifesteal.value)
-	return math.round(sheet.maxHp * toughness / 10 + damagePerSecond * 2)
+	return sheet.maxHp * toughness / 10 + damagePerSecond * 2
 end
--- The team's power: the sum of its heroes' power, each with its gear and emblem in `gear` (by hero id,
--- from EmblemStats.heroBonuses) if given. Heroes without an entry in `heroes` count at level 1.
--- GearStats.bonuses) if given. Heroes without an entry in `heroes` count at level 1.
+
+-- The power number for a strength (HeroStats.strength), on the reference game's scale.
+function HeroStats.powerOf(strength: number): number
+	return math.round(HeroStats.POWER_SCALE * math.max(strength, 0) ^ HeroStats.POWER_CURVE)
+end
+
+-- The hero's power number (POWER_SCALE, POWER_CURVE).
+function HeroStats.power(heroId: string, level: number, grade: number, bonus: GearBonus?): number
+	return HeroStats.powerOf(HeroStats.strength(heroId, level, grade, bonus))
+end
+-- The team's power: the sum of its heroes' power, each with its gear, emblem, Bond and pet in `gear`
+-- (by hero id, from EmblemStats.heroBonuses) if given. Heroes without an entry in `heroes` count at
+-- level 1.
 function HeroStats.teamPower(team: { string }, heroes: { [string]: Progress }, gear: { [string]: GearBonus }?): number
 	local total = 0
 	for _, heroId in team do
