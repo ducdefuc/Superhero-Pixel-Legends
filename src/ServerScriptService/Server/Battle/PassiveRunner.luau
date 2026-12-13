@@ -357,6 +357,18 @@ local function strikeTargets(battle: Battle, to: Passives.Who, context: Context)
 	elseif to == "Attacker" then
 		local attacker = context.attacker
 		return if attacker and attacker.alive then { attacker } else {}
+	elseif to == "AllEnemies" then
+		-- Every enemy on the screen, also those still walking in, front to back by place.
+		local list = {}
+		for _, fighter in battle.fighters do
+			if fighter.side == "Enemy" and fighter.alive and fighter.x <= BattleConfig.ARENA_WIDTH then
+				table.insert(list, fighter)
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.homeX < b.homeX
+		end)
+		return list
 	end
 	return {}
 end
@@ -440,14 +452,26 @@ local function isLoud(block: Block): boolean
 end
 
 -- Carries out effects (the ones that act now: Mods and the always-on kinds are read by the queries
--- below instead).
-local function run(battle: Battle, owner: Fighter, state: State, effects: { Effect }, context: Context, events: Events)
+-- below instead). `onEffect`, if given, runs before each effect that acts, with its number in the
+-- list (a gear ability marks its steps with it for its scene).
+local function run(
+	battle: Battle,
+	owner: Fighter,
+	state: State,
+	effects: { Effect },
+	context: Context,
+	events: Events,
+	onEffect: ((index: number) -> ())?
+)
 	-- The enemies the last Strike hit ("Struck": Hellene's wound goes on the enemy her blade hit,
 	-- even if the blade changed which enemy has the least HP).
 	local struck: { Fighter } = {}
-	for _, effect in effects do
+	for index, effect in effects do
 		if not holds(battle, owner, state, effect.when, context) then
 			continue
+		end
+		if onEffect then
+			onEffect(index)
 		end
 		local kind = effect.kind
 		if kind == "Strike" then
@@ -709,6 +733,22 @@ local function newState(blocks: { Block }, names: { [number]: string }): State
 		state.per[index] = { fired = false, cooldown = 0, used = 0, timer = block.seconds or 0, allies = {} }
 	end
 	return state
+end
+
+-- A worn piece's ability fires (BattleSim: GearDefinitions.Ability): its effects, already at the
+-- piece's grade, as the gear's own (its strikes don't execute). It has no target: its Strikes pick
+-- theirs (the front enemy, every enemy in place...), and "Struck" is the enemies the Strike before
+-- it hit.
+function PassiveRunner.ability(battle: Battle, hero: Fighter, effects: { Effect }, events: Events)
+	local state = stateOf(hero) or newState({}, {})
+	local before = state.gearFiring
+	state.gearFiring = true
+	-- Each effect's events come after an AbilityStep with its number, so the ability's scene can
+	-- show each part where it lands.
+	run(battle, hero, state, effects, {}, events, function(index: number)
+		api.emit(events, { kind = "AbilityStep", id = hero.id, step = index })
+	end)
+	state.gearFiring = before
 end
 
 -- Sets up the hero's passives as it joins a battle: its own, then each worn piece's at the piece's

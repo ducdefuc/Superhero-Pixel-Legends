@@ -195,6 +195,18 @@ function GearStats.describePassive(gearId: string, quality: number): (string?, s
 	return passive.name, Passives.describe(passive)
 end
 
+-- The piece's ability at this quality as the menus say it: its name, what it does and its cooldown
+-- (nil for a piece without one). The grade scales its strengths, not its cooldown.
+function GearStats.describeAbility(gearId: string, quality: number): (string?, string?, number?)
+	local definition = GearDefinitions[gearId]
+	local ability = if definition then definition.ability else nil
+	if ability == nil then
+		return nil, nil, nil
+	end
+	local effects = Passives.scaledEffects(ability.effects, GearStats.strength(quality))
+	return ability.name, Passives.describeEffects(effects), ability.cooldown
+end
+
 -- A piece's name as the menus show it, with its power-up level once it has one: "BASEBALL BAT +3".
 function GearStats.title(piece: GearSave): string
 	local definition = GearDefinitions[piece.gearId]

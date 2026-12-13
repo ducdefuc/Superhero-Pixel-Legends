@@ -5580,7 +5580,31 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "quill": 22,
+        "quillBlue": 43,
+        "mark": [
+          39,
+          55,
+          56,
+          57,
+          63
+        ],
+        "glint": 44,
+        "feather": 47,
+        "dust": 83
+      },
+      "skillEffectHeights": {
+        "quill": 0.38,
+        "quillBlue": 0.38,
+        "glint": 0.42,
+        "feather": 0.24
+      },
+      "skillEffectWidths": {
+        "mark": 0.55,
+        "dust": 0.6
+      }
     },
     "Batty": {
       "source": "src/assets/Pets/batty.png",
@@ -5591,7 +5615,25 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "mist": 78,
+        "puff": 77,
+        "ghost": 51,
+        "wisp": 82,
+        "trail": 11,
+        "twinkle": 50
+      },
+      "skillEffectHeights": {
+        "ghost": 0.36,
+        "wisp": 0.5,
+        "twinkle": 0.2
+      },
+      "skillEffectWidths": {
+        "mist": 0.65,
+        "puff": 0.45,
+        "trail": 0.7
+      }
     },
     "InvincibleDog": {
       "source": "src/assets/Pets/invincible_dog.png",
@@ -5607,7 +5649,27 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "landing": 88,
+        "bark": [
+          64,
+          65,
+          66
+        ],
+        "glint": 10,
+        "mark": 45,
+        "puff": 21
+      },
+      "skillEffectHeights": {
+        "bark": 0.7,
+        "glint": 0.3
+      },
+      "skillEffectWidths": {
+        "landing": 0.8,
+        "mark": 0.5,
+        "puff": 0.5
+      }
     },
     "Toothlasher": {
       "source": "src/assets/Pets/toothlasher.png",
@@ -5623,7 +5685,23 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "scrape": 81,
+        "burst": 8,
+        "crescent": 30,
+        "ring": 12,
+        "puff": 80
+      },
+      "skillEffectHeights": {
+        "burst": 0.73,
+        "crescent": 0.45
+      },
+      "skillEffectWidths": {
+        "scrape": 0.52,
+        "ring": 0.8,
+        "puff": 0.5
+      }
     },
     "Toothhustler": {
       "source": "src/assets/Pets/toothhustler.png",
@@ -5639,7 +5717,25 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "star": 13,
+        "rainbow": 5,
+        "oval": 63,
+        "fan": 20,
+        "dust": 72,
+        "sparkle": 8
+      },
+      "skillEffectHeights": {
+        "star": 0.34,
+        "fan": 0.45,
+        "sparkle": 0.2
+      },
+      "skillEffectWidths": {
+        "rainbow": 1.65,
+        "oval": 0.6,
+        "dust": 0.55
+      }
     },
     "Jeffy": {
       "source": "src/assets/Pets/jeffy.png",
@@ -5653,7 +5749,25 @@
       "poses": {
         "bellySlide": 6
       },
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "splash": 53,
+        "splashSmall": 137,
+        "oval": 55,
+        "plus": 92,
+        "sparkle": 98,
+        "ring": 93
+      },
+      "skillEffectHeights": {
+        "splash": 0.78,
+        "splashSmall": 0.53,
+        "plus": 0.2,
+        "sparkle": 0.16
+      },
+      "skillEffectWidths": {
+        "oval": 0.55,
+        "ring": 0.6
+      }
     },
     "Alliloki": {
       "source": "src/assets/Pets/alliloki.png",
@@ -5664,7 +5778,25 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "decoy": 56,
+        "oval": 24,
+        "star": 60,
+        "smoke": 31,
+        "spark": 19,
+        "dust": 99
+      },
+      "skillEffectHeights": {
+        "decoy": 0.6,
+        "star": 0.3,
+        "smoke": 0.4,
+        "spark": 0.24
+      },
+      "skillEffectWidths": {
+        "oval": 0.7,
+        "dust": 0.5
+      }
     },
     "BabyTrunk": {
       "source": "src/assets/Pets/baby_trunk.png",
@@ -5680,7 +5812,29 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "roots": 53,
+        "rootFan": 33,
+        "wrap": 51,
+        "leaves": 38,
+        "leaf": 59,
+        "glow": 13,
+        "ring": 24,
+        "dirt": 78
+      },
+      "skillEffectHeights": {
+        "roots": 0.55,
+        "wrap": 0.42,
+        "leaves": 0.3,
+        "leaf": 0.14,
+        "glow": 0.28,
+        "dirt": 0.35
+      },
+      "skillEffectWidths": {
+        "rootFan": 0.55,
+        "ring": 0.65
+      }
     },
     "Locked": {
       "source": "src/assets/Pets/locked.png",
@@ -5696,7 +5850,25 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "streak": 19,
+        "flame": 15,
+        "oval": 36,
+        "crescent": 91,
+        "burst": 11,
+        "spark": 29
+      },
+      "skillEffectHeights": {
+        "crescent": 0.5,
+        "burst": 0.55,
+        "spark": 0.3
+      },
+      "skillEffectWidths": {
+        "streak": 0.75,
+        "flame": 1.45,
+        "oval": 0.6
+      }
     },
     "Locky": {
       "source": "src/assets/Pets/locky.png",
@@ -5707,7 +5879,23 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "portal": 9,
+        "oval": 26,
+        "star": 11,
+        "spark": 67,
+        "fountain": 23
+      },
+      "skillEffectHeights": {
+        "portal": 0.52,
+        "star": 0.34,
+        "spark": 0.2,
+        "fountain": 0.55
+      },
+      "skillEffectWidths": {
+        "oval": 0.62
+      }
     },
     "Cosmoze": {
       "source": "src/assets/Pets/cosmoze.png",
@@ -5718,7 +5906,27 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "orb": 14,
+        "lift": 19,
+        "beam": 49,
+        "ripple": 81,
+        "wave": 48,
+        "sparkle": 21,
+        "pebble": 39
+      },
+      "skillEffectHeights": {
+        "orb": 0.3,
+        "beam": 0.7,
+        "sparkle": 0.24,
+        "pebble": 0.13
+      },
+      "skillEffectWidths": {
+        "lift": 0.6,
+        "ripple": 1.0,
+        "wave": 0.7
+      }
     },
     "Geese": {
       "source": "src/assets/Pets/geese.png",
@@ -5729,7 +5937,23 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "tentacle": 4,
+        "tip": 43,
+        "star": 23,
+        "ring": 35,
+        "bundle": 30
+      },
+      "skillEffectHeights": {
+        "tentacle": 0.15,
+        "tip": 0.45,
+        "star": 0.44,
+        "bundle": 0.3
+      },
+      "skillEffectWidths": {
+        "ring": 0.7
+      }
     },
     "Throggy": {
       "source": "src/assets/Pets/throggy.png",
@@ -5740,7 +5964,27 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "hammer": 49,
+        "bolt": 5,
+        "strike": 74,
+        "flash": 13,
+        "oval": 76,
+        "star": 24,
+        "streak": 95
+      },
+      "skillEffectHeights": {
+        "hammer": 0.43,
+        "bolt": 0.95,
+        "strike": 0.45,
+        "flash": 0.55,
+        "star": 0.3
+      },
+      "skillEffectWidths": {
+        "oval": 0.62,
+        "streak": 0.45
+      }
     },
     "Fenris": {
       "source": "src/assets/Pets/fenris.png",
@@ -5756,7 +6000,28 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "spirit": 44,
+        "head": 45,
+        "oval": [
+          17,
+          18
+        ],
+        "burst": 24,
+        "slash": 8,
+        "dust": 84
+      },
+      "skillEffectHeights": {
+        "spirit": 0.72,
+        "head": 0.8,
+        "burst": 0.5,
+        "slash": 0.5,
+        "dust": 0.3
+      },
+      "skillEffectWidths": {
+        "oval": 0.6
+      }
     },
     "HellDino": {
       "source": "src/assets/Pets/hell_dino.png",
@@ -5772,7 +6037,30 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "roar": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "front": 14,
+        "star": 16,
+        "rubble": 40,
+        "ring": 23,
+        "fan": 30
+      },
+      "skillEffectHeights": {
+        "roar": 1.05,
+        "front": 1.05,
+        "star": 0.36,
+        "rubble": 0.3
+      },
+      "skillEffectWidths": {
+        "ring": 0.7,
+        "fan": 0.9
+      }
     },
     "Behemoth": {
       "source": "src/assets/Pets/behemoth.png",
@@ -5789,7 +6077,27 @@
       ],
       "action": 3,
       "height": 1.0,
-      "flies": true
+      "flies": true,
+      "skillEffects": {
+        "plate": 92,
+        "spikes": 97,
+        "shards": 42,
+        "hex": 48,
+        "oval": 69,
+        "chevron": 49,
+        "glint": 43
+      },
+      "skillEffectHeights": {
+        "plate": 0.3,
+        "spikes": 0.32,
+        "shards": 0.28,
+        "hex": 0.62,
+        "chevron": 0.25,
+        "glint": 0.22
+      },
+      "skillEffectWidths": {
+        "oval": 0.55
+      }
     },
     "GrandProtector": {
       "source": "src/assets/Pets/grand_protector.png",
@@ -5806,7 +6114,25 @@
       ],
       "action": 3,
       "height": 1.0,
-      "flies": true
+      "flies": true,
+      "skillEffects": {
+        "spiral": 15,
+        "waves": 29,
+        "dome": 28,
+        "ripple": 22,
+        "splash": 47,
+        "drop": 56
+      },
+      "skillEffectHeights": {
+        "spiral": 0.45,
+        "dome": 0.95,
+        "splash": 0.35,
+        "drop": 0.18
+      },
+      "skillEffectWidths": {
+        "waves": 0.9,
+        "ripple": 0.6
+      }
     },
     "FonFongFan": {
       "source": "src/assets/Pets/fon_fong_fan.png",
@@ -5822,7 +6148,27 @@
         2
       ],
       "action": 3,
-      "height": 1.0
+      "height": 1.0,
+      "skillEffects": {
+        "orb": 53,
+        "shot": 7,
+        "lattice": 54,
+        "crescent": 9,
+        "oval": 17,
+        "burst": 61,
+        "spark": 52
+      },
+      "skillEffectHeights": {
+        "orb": 0.4,
+        "lattice": 0.65,
+        "crescent": 0.42,
+        "spark": 0.3
+      },
+      "skillEffectWidths": {
+        "shot": 1.0,
+        "oval": 0.6,
+        "burst": 0.6
+      }
     },
     "Allyoth": {
       "source": "src/assets/Pets/allyoth.png",
@@ -5839,7 +6185,23 @@
       ],
       "action": 3,
       "height": 1.0,
-      "flies": true
+      "flies": true,
+      "skillEffects": {
+        "storm": 10,
+        "ellipse": 13,
+        "star": 14,
+        "bolt": 29,
+        "gulp": 8
+      },
+      "skillEffectHeights": {
+        "star": 0.55,
+        "bolt": 0.45,
+        "gulp": 0.6
+      },
+      "skillEffectWidths": {
+        "storm": 1.3,
+        "ellipse": 0.65
+      }
     },
     "Phoenix": {
       "source": "src/assets/Pets/phoenix.png",
@@ -5856,7 +6218,27 @@
       ],
       "action": 3,
       "height": 1.0,
-      "flies": true
+      "flies": true,
+      "skillEffects": {
+        "star": 12,
+        "oval": 18,
+        "emblem": 97,
+        "pillar": 55,
+        "spark": 102,
+        "ring": 82,
+        "feather": 99
+      },
+      "skillEffectHeights": {
+        "star": 0.42,
+        "emblem": 0.75,
+        "pillar": 0.8,
+        "spark": 0.24,
+        "feather": 0.3
+      },
+      "skillEffectWidths": {
+        "oval": 0.85,
+        "ring": 0.55
+      }
     }
   },
   "eggs": {

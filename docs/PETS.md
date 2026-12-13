@@ -350,3 +350,18 @@ playing first, make sure Rojo synced, use the test save, record and look at the 
   sheets: number a batch's pieces on its `old_effects` sheet. Alliloki, Batty, Cosmoze, Geese, Jeffy,
   Locky and Throggy keep their sheets. Admin mode's TEST LAB shows any pet's skill against dummies.
   Write-up: "Pets: the owner's redrawn bodies, with the old skill pieces" in `docs/PLAN.md`.
+- **2026-12-13, step 5, Epic batch (P1, Claude):** Morris (`QuillDrop`), Batty (`GhostStep`),
+  Invincible Dog (`HoldTheLine`), Toothlasher (`RamCheck`) and Toothhustler (`RainbowRelay`), plus
+  `PetView.move` (a pet can cross the field and come back). Write-up: "Pets: step 5, the Epic
+  batch" in `docs/PLAN.md`.
+- **2026-12-13, step 5, Legendary batch (P2, Claude):** Jeffy (`SnackAttack`), Alliloki
+  (`LookOverThere`), Baby Trunk (`RootWall`), Locked (`BellowsBreath`), Locky (`PocketOutlet`) and
+  Cosmoze (`PsiPush`). Write-up: "Pets: step 5, the Legendary batch" in `docs/PLAN.md`.
+- **2026-12-13, step 5, Mythic batch (P3, Claude):** Geese (`GrabBag`), Throggy (`ThunderCroak`),
+  Fenris (`TwoWolfHunt`), Hell Dino (`FurnaceRoar`) and Behemoth (`SpikedPlating`, with a `step`
+  for its delayed spikes). Write-up: "Pets: step 5, the Mythic batch" in `docs/PLAN.md`.
+- **2026-12-13, step 5, Secret and Divine batch (P4, Claude):** Grand Protector (`Breakwater`, with
+  a `step` for its delayed Guard), Fon Fong Fan (`JadeLattice`), Allyoth (`Stormmouth`) and Phoenix
+  (`SecondSunrise`). A scene's contacts now say which hero a step brought back (`revived`). Every
+  pet's skill has its scene: step 5 is done. Write-up: "Pets: step 5, the Secret and Divine batch"
+  in `docs/PLAN.md`.

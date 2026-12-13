@@ -34,6 +34,10 @@ export type Contact = {
 	hit: () -> (),
 	-- Lands all it has left: the hits not in yet, then its stun, heal, energy and shield. Once.
 	land: () -> (),
+	-- A fallen hero the step brings back (Phoenix's revive).
+	revived: boolean?,
+	-- The fighter's id, to find it in another step (the gear abilities' scenes use it).
+	id: number?,
 }
 
 export type Step = {
@@ -64,6 +68,12 @@ export type Scene = {
 	pose: (name: string, seconds: number) -> (),
 	-- Makes it hop `height` hero heights, landing `duration` seconds from now.
 	hop: (height: number, duration: number) -> (),
+	-- Sends it across the field: its feet at canvas X `x` `duration` seconds from now (with a hop of
+	-- the same duration, it leaps there). `home` is where its feet are in its place.
+	moveTo: (x: number, duration: number, style: Enum.EasingStyle?) -> (),
+	home: UDim2,
+	-- Where its feet are now, wherever a move has it.
+	feetNow: () -> UDim2,
 	-- Shows the skill's comic word at `at`; only the first call does.
 	word: (at: UDim2) -> (),
 	-- The steps landing now: with the skill, every step without a delay; later, a delayed step on

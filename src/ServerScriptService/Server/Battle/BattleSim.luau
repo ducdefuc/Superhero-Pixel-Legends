@@ -44,6 +44,13 @@
 -- the screen and no ultimate plays, and carries over from wave to wave. The pet's team effects and
 -- shields have timers of their own, apart from the heroes' ultimates.
 --
+-- A worn Mythic (or rarer) piece's ability (GearDefinitions.Ability) is a hero's own on its own
+-- cooldown, one for each such piece: it fires its effects when the player taps its square (requestAbility)
+-- or by itself with AUTO, without stopping the fight (docs/GEAR_PLAN.md, "Abilities in battle"). Its
+-- timer starts full each battle, runs only while enemies are on the screen, no ultimate cut-in shows
+-- and the wearer stands, and carries over from wave to wave. A hero fires one at a time, weapon first, and
+-- only from its place.
+--
 -- Admin mode's TEST LAB (startLab) is a battle for looking at one hero's ultimate or one pet's skill:
 -- dummies that never attack or fall stand in their places, and the subject fires when the lab says
 -- (labFire, or again and again with REPEAT). jumpTo ends it.
@@ -53,11 +60,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local PassiveRunner = require(script.Parent.PassiveRunner)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
@@ -83,6 +92,11 @@ type Effect = StatusEffects.Effect
 local CLOSE_ENOUGH = 0.05
 -- Rounding: a timer this close to 0 has run out.
 local TIMER_DONE = 1e-9
+
+-- After one of a hero's abilities fires, its next waits this many seconds (the scene it plays).
+local ABILITY_SCENE = 1.5
+-- The order a hero's ready abilities fire in.
+local SLOT_ORDER: { [GearTypes.Slot]: number } = { Weapon = 1, Armor = 2, Accessory = 3 }
 
 -- Admin mode's TEST LAB (startLab): one hero or pet against dummies, to look at its ultimate or
 -- skill. The dummies are this enemy (it has art), standing in their places from the start. They
@@ -116,6 +130,22 @@ type Action = "Entering" | "Home" | "Dashing" | "Striking" | "Returning"
 type Shield = {
 	amount: number,
 	timer: number,
+}
+
+-- A worn piece's ability in a battle (GearDefinitions.Ability).
+type AbilityRun = {
+	slot: GearTypes.Slot,
+	gearId: string,
+	cooldown: number,
+	-- Its effects at the piece's grade (Passives.scaledEffects).
+	effects: { Passives.Effect },
+	-- Seconds until it's ready.
+	timer: number,
+	-- Its square was tapped while it was ready: it fires as soon as it can.
+	requested: boolean,
+	-- What the screen was last told about the timer (AbilityTimer), as for the pet's.
+	shownSeconds: number,
+	shownRunning: boolean?,
 }
 
 -- One status effect on a fighter (see StatusEffects).
@@ -208,6 +238,10 @@ type Fighter = {
 	specialTimer: number,
 	-- Heroes with a passive: its state (PassiveRunner).
 	passive: any?,
+	-- Heroes only: its worn pieces' abilities, weapon first, and the seconds until the next may fire
+	-- (ABILITY_SCENE).
+	abilities: { AbilityRun },
+	abilityGap: number,
 }
 
 type Phase = "Fighting" | "WaveBreak" | "Defeated" | "Over"
@@ -314,6 +348,21 @@ local function statusList(fighter: Fighter): { Effect }?
 	return if #list > 0 then list else nil
 end
 
+-- The hero's abilities as the screen shows them (nil for none).
+local function abilityViews(fighter: Fighter): { BattleTypes.AbilityView }?
+	if #fighter.abilities == 0 then
+		return nil
+	end
+	local list = {}
+	for _, ability in fighter.abilities do
+		table.insert(
+			list,
+			{ slot = ability.slot, gearId = ability.gearId, cooldown = ability.cooldown, timer = ability.timer }
+		)
+	end
+	return list
+end
+
 local function info(fighter: Fighter): FighterInfo
 	return {
 		id = fighter.id,
@@ -327,6 +376,7 @@ local function info(fighter: Fighter): FighterInfo
 		energy = math.floor(fighter.energy),
 		level = if fighter.side == "Hero" then fighter.level else nil,
 		statuses = statusList(fighter),
+		abilities = abilityViews(fighter),
 	}
 end
 
@@ -394,6 +444,8 @@ local function addFighter(
 		attacks = 0,
 		specialTimer = 0,
 		passive = nil,
+		abilities = {},
+		abilityGap = 0,
 	}
 	fighter.cooldown = randomCooldown(battle, fighter)
 	battle.nextId += 1
@@ -619,6 +671,26 @@ local function spawnTeam(battle: Battle)
 		hero.dodge = sheet.dodge.value
 		-- Its passive and its gear's, and the stats their "Always" blocks give.
 		PassiveRunner.setup(hero, member.pieces)
+		-- Its pieces' abilities, each on a full cooldown, weapon first.
+		for _, piece in member.pieces or {} do
+			local definition = GearDefinitions[piece.gearId]
+			local ability = if definition then definition.ability else nil
+			if definition and ability then
+				table.insert(hero.abilities, {
+					slot = definition.slot,
+					gearId = piece.gearId,
+					cooldown = ability.cooldown,
+					effects = Passives.scaledEffects(ability.effects, GearStats.strength(piece.quality)),
+					timer = ability.cooldown,
+					requested = false,
+					shownSeconds = -1,
+					shownRunning = nil,
+				})
+			end
+		end
+		table.sort(hero.abilities, function(a, b)
+			return SLOT_ORDER[a.slot] < SLOT_ORDER[b.slot]
+		end)
 	end
 	if pet then
 		pet.attack = if #battle.team > 0 then totalAttack / #battle.team else 0
@@ -2210,6 +2282,76 @@ local function tickPetTimer(battle: Battle, dt: number, events: { BattleEvent })
 	end
 end
 
+-- Whether the heroes' ability timers run now (a fallen wearer's waits, too): enemies on the screen,
+-- no ultimate cut-in (the fight stands still then; while the ultimate plays out it goes on, and so do
+-- the timers), and not in the TEST LAB (it's for ultimates and pets).
+local function abilityClockRuns(battle: Battle): boolean
+	return battle.phase == "Fighting" and battle.cutIn == nil and battle.lab == nil and #enemiesOnScreen(battle) > 0
+end
+
+-- The worn pieces' abilities: their timers count down, and a ready one fires when its square was
+-- tapped (or with AUTO) once the wearer can: standing in its place, free to act and not Sealed, with
+-- an enemy in reach, no ultimate still playing out, and not still playing its own last one.
+local function tickAbilities(battle: Battle, dt: number, events: { BattleEvent })
+	local runs = abilityClockRuns(battle)
+	local inReach = #enemiesInReach(battle) > 0
+	for _, hero in battle.fighters do
+		if hero.side ~= "Hero" or #hero.abilities == 0 or not hero.alive then
+			continue
+		end
+		hero.abilityGap = math.max(0, hero.abilityGap - dt)
+		if runs then
+			for _, ability in hero.abilities do
+				ability.timer = math.max(0, ability.timer - dt)
+			end
+		end
+		local free = runs
+			and inReach
+			and battle.ultimateGap <= 0
+			and hero.abilityGap <= 0
+			and hero.action == "Home"
+			and canAct(hero)
+			and hero.statuses.Seal == nil
+		if not free then
+			continue
+		end
+		for _, ability in hero.abilities do
+			if ability.timer <= TIMER_DONE and (ability.requested or battle.auto) then
+				ability.requested = false
+				ability.timer = ability.cooldown
+				hero.abilityGap = ABILITY_SCENE
+				emit(events, { kind = "GearAbility", id = hero.id, slot = ability.slot, gearId = ability.gearId })
+				PassiveRunner.ability(battle, hero, ability.effects, events)
+				emit(events, { kind = "AbilityEnd", id = hero.id })
+				break
+			end
+		end
+	end
+end
+
+-- Tells the screen about each ability's timer (AbilityTimer) when its whole seconds left change or it
+-- stops or starts counting down, as reportPetTimer does the pet's.
+local function reportAbilityTimers(battle: Battle, events: { BattleEvent })
+	local runs = abilityClockRuns(battle)
+	for _, hero in battle.fighters do
+		for _, ability in hero.abilities do
+			local running = runs and hero.alive
+			local seconds = math.ceil(ability.timer - TIMER_DONE)
+			if seconds ~= ability.shownSeconds or running ~= ability.shownRunning then
+				ability.shownSeconds = seconds
+				ability.shownRunning = running
+				emit(events, {
+					kind = "AbilityTimer",
+					id = hero.id,
+					slot = ability.slot,
+					timer = ability.timer,
+					running = running,
+				})
+			end
+		end
+	end
+end
+
 -- The steps of the pet's skill that land later. They run before the statuses count down, so a step
 -- that takes over from an effect ending in the same tick (Grand Protector's) keeps it going.
 local function tickPetSteps(battle: Battle, dt: number, events: { BattleEvent })
@@ -2521,6 +2663,22 @@ function BattleSim.requestUltimate(battle: Battle, fighterId: number): boolean
 	return false
 end
 
+-- The player tapped one of a hero's ability squares (the piece in `slot`). If it's ready, it fires as
+-- soon as the hero can (tickAbilities). Returns whether the tap counted.
+function BattleSim.requestAbility(battle: Battle, fighterId: number, slot: string): boolean
+	for _, fighter in battle.fighters do
+		if fighter.id == fighterId and fighter.alive then
+			for _, ability in fighter.abilities do
+				if ability.slot == slot and ability.timer <= TIMER_DONE then
+					ability.requested = true
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 -- True while an ultimate plays: during its cut-in the fight stands still, and while its animation
 -- plays (ULTIMATE_GAP) the fight goes on. BattleService runs these ticks at 1x speed, so an
 -- ultimate takes the same real time at every battle speed and the battle goes the same way.
@@ -2758,6 +2916,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			startReadyUltimate(battle, events)
 			if battle.cutIn == nil then
 				tickPetTimer(battle, dt, events)
+				tickAbilities(battle, dt, events)
 				for _, fighter in battle.fighters do
 					if fighter.alive then
 						act(battle, fighter, dt, events, moved)
@@ -2811,6 +2970,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		end
 	end
 	reportPetTimer(battle, events)
+	reportAbilityTimers(battle, events)
 	return events
 end
 

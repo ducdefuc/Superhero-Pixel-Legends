@@ -591,6 +591,12 @@ function BattleService.start()
 			if not run.paused and typeof(value) == "number" then
 				BattleSim.requestUltimate(run.battle, value)
 			end
+		elseif action == "Ability" then
+			-- A tap on one of a hero's ability squares (its fighter id and the piece's slot); the battle
+			-- ignores it while paused or unless that ability is ready.
+			if not run.paused and typeof(value) == "number" and typeof(extra) == "string" then
+				BattleSim.requestAbility(run.battle, value, extra)
+			end
 		end
 	end)
 

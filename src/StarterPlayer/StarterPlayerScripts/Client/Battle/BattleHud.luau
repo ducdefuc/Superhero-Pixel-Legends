@@ -1667,6 +1667,12 @@ local function cardFor(hud: Hud, fighterId: number): Card?
 	return nil
 end
 
+-- The hero's card (its root), for what sits on it (AbilitySquares), or nil if it has none showing.
+function BattleHud.cardRoot(hud: Hud, fighterId: number): GuiObject?
+	local card = cardFor(hud, fighterId)
+	return if card then card.root else nil
+end
+
 local function refreshCard(card: Card)
 	local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
 	if not charged then

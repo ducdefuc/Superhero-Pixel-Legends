@@ -3571,6 +3571,30 @@
     "assetId": "rbxassetid://96999460733775",
     "sha256": "d43d706bdbe3173cfa8adc57558854fc37d83e180c2f4ef68b8ecf3c259e75b7"
   },
+  "PetAllilokiSkillDecoy.png": {
+    "assetId": "rbxassetid://134920064532154",
+    "sha256": "970bdf1859f2ae458bb37832a705118a3430e8d730771dc8f8716cf445efb140"
+  },
+  "PetAllilokiSkillDust.png": {
+    "assetId": "rbxassetid://138910412736073",
+    "sha256": "d1b3218492f3a1bfb83f10f83df75acfc32dfe5889515902d05bf423bac4e9cf"
+  },
+  "PetAllilokiSkillOval.png": {
+    "assetId": "rbxassetid://93371600011397",
+    "sha256": "96c407b1459803670c69b1b10a12644dbb32caece4337af6e01fcedd9992831a"
+  },
+  "PetAllilokiSkillSmoke.png": {
+    "assetId": "rbxassetid://99934306466849",
+    "sha256": "251036055fb4f1755150659e5a0865d67361d6e798785d44e1c74c5a61b07f0c"
+  },
+  "PetAllilokiSkillSpark.png": {
+    "assetId": "rbxassetid://86263007132534",
+    "sha256": "925bbcf47b3b8a24fb9ab50d07e7cb8bd2299e2d4e0864056532e16bb54c396f"
+  },
+  "PetAllilokiSkillStar.png": {
+    "assetId": "rbxassetid://88004699128927",
+    "sha256": "929b2d54fb1e9d8e725b851094b0bb37520602b606cefc7366485fb6043e3245"
+  },
   "PetAllyoth.png": {
     "assetId": "rbxassetid://73365148400438",
     "sha256": "c88c3c710d6d995afccd2d3b0a076c4beb0ede70ac1fb415410d534a5fb4fd90"
@@ -3582,6 +3606,26 @@
   "PetAllyothPortrait.png": {
     "assetId": "rbxassetid://106984105171562",
     "sha256": "4f8bddab4fc2345ad2c2d03050eebbe7054028e392f6100b6f88452db8b90cea"
+  },
+  "PetAllyothSkillBolt.png": {
+    "assetId": "rbxassetid://73466008337210",
+    "sha256": "a80be5a8e81e07f14c1fbad3b68720e4c85e77ec035e5d8e69a40fe05b4cf643"
+  },
+  "PetAllyothSkillEllipse.png": {
+    "assetId": "rbxassetid://100406669420085",
+    "sha256": "cf8e11d7badd3b1794125d5175b8f020dacaaf9d3e4c141350115abdcfe0febd"
+  },
+  "PetAllyothSkillGulp.png": {
+    "assetId": "rbxassetid://120032471577872",
+    "sha256": "a07047c15e26bf2efb1badd70f838680b8ef98ba770c8cc55f11ea62dceeae6a"
+  },
+  "PetAllyothSkillStar.png": {
+    "assetId": "rbxassetid://123876406003020",
+    "sha256": "0823a4bf3cbb8c0916ac6d1f1e072b168936685121432899bd896cecfbd3ead0"
+  },
+  "PetAllyothSkillStorm.png": {
+    "assetId": "rbxassetid://81676671876956",
+    "sha256": "b1f1139708db91befd89f3008d64b5bc1b4c43537f83edacc229f04d7d2bf814"
   },
   "PetAntTony.png": {
     "assetId": "rbxassetid://93053399505996",
@@ -3631,6 +3675,38 @@
     "assetId": "rbxassetid://111437035866854",
     "sha256": "7d404ae5ae2667ee6b87f048a45a56ac1d1a1dd468952e964cbe60e5c19828c3"
   },
+  "PetBabyTrunkSkillDirt.png": {
+    "assetId": "rbxassetid://96173199650529",
+    "sha256": "e3ac215142d8d7d9a159afb9c9716effb299796f76082493036a0462ef16e8bb"
+  },
+  "PetBabyTrunkSkillGlow.png": {
+    "assetId": "rbxassetid://82154807825585",
+    "sha256": "0532b50c8eac19fed51b4b4fd5da4f9da02d9ca512ba5f71632d1c934336cd13"
+  },
+  "PetBabyTrunkSkillLeaf.png": {
+    "assetId": "rbxassetid://128393403347151",
+    "sha256": "e915cf4fcde359ec0feefe29a88818df987beaa4b83bd7e5191868a4d8c7d29c"
+  },
+  "PetBabyTrunkSkillLeaves.png": {
+    "assetId": "rbxassetid://122579914460045",
+    "sha256": "1dd5eea2c6e422bc033365b61ad2d0525d2add1e5c990aedbf2fca42c9a8671e"
+  },
+  "PetBabyTrunkSkillRing.png": {
+    "assetId": "rbxassetid://107580913012884",
+    "sha256": "11a1cc977f025edaa16d586ce82a2b0eb30344c2e7e622fbc6fe970008caef1b"
+  },
+  "PetBabyTrunkSkillRootFan.png": {
+    "assetId": "rbxassetid://78271069018876",
+    "sha256": "d633d8968444c6bccbc7d54cf779303753457ec8c892dfedf594646094cdffe2"
+  },
+  "PetBabyTrunkSkillRoots.png": {
+    "assetId": "rbxassetid://114227487778110",
+    "sha256": "e09d386a5a58ac2846ae9962a62b78dec98f092e56e7aeda3bd7e85a31fad9a4"
+  },
+  "PetBabyTrunkSkillWrap.png": {
+    "assetId": "rbxassetid://83906515610215",
+    "sha256": "1fe2732ff7a48a609dcb5eb4a1e2e69b17e945e000bb796442d8522820519814"
+  },
   "PetBatty.png": {
     "assetId": "rbxassetid://123143774510194",
     "sha256": "ad278e8a19e3d3ef3b36f25eada8df174d7cf607687dc4a9267ac7ac14754b48"
@@ -3642,6 +3718,30 @@
   "PetBattyPortrait.png": {
     "assetId": "rbxassetid://91197106981783",
     "sha256": "603d8cf2446f45210781c7459be402aa80751bd3222cf47333d5dac322385a14"
+  },
+  "PetBattySkillGhost.png": {
+    "assetId": "rbxassetid://76331633626958",
+    "sha256": "118b71d5b555916c05f39a9b61b78fb1d5220379cc28e4f88cab58511b9540ce"
+  },
+  "PetBattySkillMist.png": {
+    "assetId": "rbxassetid://134152503565194",
+    "sha256": "e5f62346652fc1d88161b2af9c2d26f04313337678404c73648484603c8a0cdb"
+  },
+  "PetBattySkillPuff.png": {
+    "assetId": "rbxassetid://136248142115145",
+    "sha256": "eebe4bbb8aa88468c92789038724c18f77859a83aa857dd85c96eb70099d340c"
+  },
+  "PetBattySkillTrail.png": {
+    "assetId": "rbxassetid://72962948854430",
+    "sha256": "ab2f76857fcb0e2c4d6ddb13e92a4c3e1975de4de4dfa5a9a9fb8c03618574c6"
+  },
+  "PetBattySkillTwinkle.png": {
+    "assetId": "rbxassetid://126697195259231",
+    "sha256": "625eb0df6fa0526f6d29cd67a0dd403bed2aa1a7645d22852b609f72f7bb681f"
+  },
+  "PetBattySkillWisp.png": {
+    "assetId": "rbxassetid://94589450961812",
+    "sha256": "44c227a8cb70f4ae65132003a6ce9e9b22e93173007186ec83687dc84b250505"
   },
   "PetBehemoth.png": {
     "assetId": "rbxassetid://96320663618610",
@@ -3655,6 +3755,34 @@
     "assetId": "rbxassetid://116345092937571",
     "sha256": "10861f11cd11dcbdf8c32426dbada7ddd4299adcf4bf60d6717ad361db9f4b92"
   },
+  "PetBehemothSkillChevron.png": {
+    "assetId": "rbxassetid://93244418856575",
+    "sha256": "1ba04617e5d5edcdf7c96438ae1d2301fa009168d9b9157fac1283dbca3ce646"
+  },
+  "PetBehemothSkillGlint.png": {
+    "assetId": "rbxassetid://136924331802628",
+    "sha256": "42dab3c3f2745df60edbca83d3ccb2ee926410b99929f9dfb4ee765fec56db58"
+  },
+  "PetBehemothSkillHex.png": {
+    "assetId": "rbxassetid://96312638120330",
+    "sha256": "d033e8822c2e4a8387ca47c0de8a42bdb982b437bad2e788b4105be92747f6c1"
+  },
+  "PetBehemothSkillOval.png": {
+    "assetId": "rbxassetid://102127579053974",
+    "sha256": "489c671ea820101d69367d41cf32df95ba5133036bd57ef57dc661b95e2305d1"
+  },
+  "PetBehemothSkillPlate.png": {
+    "assetId": "rbxassetid://102704293703451",
+    "sha256": "9dd7a4a7e188443501b9d83d224ca5a5695fe0509fb0840185af62e708277abd"
+  },
+  "PetBehemothSkillShards.png": {
+    "assetId": "rbxassetid://137894551430419",
+    "sha256": "ef358c1704cc961d86d2a6b302f386d99e13021af7c9454720174db462b82f71"
+  },
+  "PetBehemothSkillSpikes.png": {
+    "assetId": "rbxassetid://125020015319633",
+    "sha256": "fe4fdf798581d02c9232a47fa1db7fb57f95cb9c637986091be0239af533804a"
+  },
   "PetCosmoze.png": {
     "assetId": "rbxassetid://95084687898151",
     "sha256": "330dc3972112b03141b6a520906afd1ee9aa57f6d1d39be2d39bddceff792df8"
@@ -3666,6 +3794,34 @@
   "PetCosmozePortrait.png": {
     "assetId": "rbxassetid://107319212929083",
     "sha256": "e4e372b0ec912988b0d8d39df9aaa8f3c652f9afb981770eed89238699b860aa"
+  },
+  "PetCosmozeSkillBeam.png": {
+    "assetId": "rbxassetid://139067562584525",
+    "sha256": "65359961144bb5cce5bd9ba07754f0830ea3889d3efdb4a3bfab8565d4acecce"
+  },
+  "PetCosmozeSkillLift.png": {
+    "assetId": "rbxassetid://79040022650275",
+    "sha256": "6fd87b454aa5dd7eac2d0c9caa39004525cbb307bfcff89cbdc4ab7cba7699c0"
+  },
+  "PetCosmozeSkillOrb.png": {
+    "assetId": "rbxassetid://103277019090700",
+    "sha256": "caef6f8913ded9c6d31328402987ee44062db8225bf47f004e4b13c240ff9681"
+  },
+  "PetCosmozeSkillPebble.png": {
+    "assetId": "rbxassetid://137201956141069",
+    "sha256": "117a5a9350a28da0fa36a7d36532a1a49293116362f9f8d6f5fbd8d8c75db1c9"
+  },
+  "PetCosmozeSkillRipple.png": {
+    "assetId": "rbxassetid://79666574445312",
+    "sha256": "6b1690e8ec297bc7465e4cab13e110b9d3fe1a35c70868dd4626bacc8507e868"
+  },
+  "PetCosmozeSkillSparkle.png": {
+    "assetId": "rbxassetid://127654705048317",
+    "sha256": "bafeb55d4593dc7b84587487d868a47d6ec94cef8b010e0e19f6f8bfb8883749"
+  },
+  "PetCosmozeSkillWave.png": {
+    "assetId": "rbxassetid://136698418723153",
+    "sha256": "9db94b22f7b1bd8e9ae7df81a6bf24666a45e71cb109665294d8b63793461c59"
   },
   "PetFenris.png": {
     "assetId": "rbxassetid://74076335635194",
@@ -3679,6 +3835,30 @@
     "assetId": "rbxassetid://119733787164297",
     "sha256": "a485f6c3dd9caf68e58d7c1a0d450e29c95afd66121e55a8c768f7a5a9276755"
   },
+  "PetFenrisSkillBurst.png": {
+    "assetId": "rbxassetid://127540532127504",
+    "sha256": "7efff66de7133a07f961ca503e56c6a52198bfd88fec044f50be8042c89478ac"
+  },
+  "PetFenrisSkillDust.png": {
+    "assetId": "rbxassetid://123316056823980",
+    "sha256": "c4868d735ea669cff6389feb78409eb51b8774fe5884b8acc6824067796a1458"
+  },
+  "PetFenrisSkillHead.png": {
+    "assetId": "rbxassetid://77951104957132",
+    "sha256": "8ee4de2e8a9e71694648e1dd9b87325592a434ab269ea4f387ab58898f285a7d"
+  },
+  "PetFenrisSkillOval.png": {
+    "assetId": "rbxassetid://101388846350560",
+    "sha256": "8477af4a3ad7e555e813de4c56f92dd6b0ef2e7a610ac033dc51d405acddb1f0"
+  },
+  "PetFenrisSkillSlash.png": {
+    "assetId": "rbxassetid://135806354905861",
+    "sha256": "224a525dbd8a82b6dcb974d28f2f6fc0b86acd875fbab61b2d3576b7a891334c"
+  },
+  "PetFenrisSkillSpirit.png": {
+    "assetId": "rbxassetid://125719157412611",
+    "sha256": "66a466293fd86fe2f0e1c9fc685392dd7098f8a240ea06088676569a158dadc6"
+  },
   "PetFonFongFan.png": {
     "assetId": "rbxassetid://137628783756881",
     "sha256": "faf758777921fc2dd19674451e90accd49baf1ee8950a00093c0d7b95a4103d6"
@@ -3690,6 +3870,34 @@
   "PetFonFongFanPortrait.png": {
     "assetId": "rbxassetid://79958005398788",
     "sha256": "a0f251b16c1cfaa620de64a541e510c963a51387cb477ca24f6e6e816cda1478"
+  },
+  "PetFonFongFanSkillBurst.png": {
+    "assetId": "rbxassetid://81380915192192",
+    "sha256": "63a8fa5d9169bedbca529300085414b09882e6b1603df5d087418667c4ba92e3"
+  },
+  "PetFonFongFanSkillCrescent.png": {
+    "assetId": "rbxassetid://94278459126867",
+    "sha256": "e4179eff837fa9d9d328bbc773ff531f97e66ffb3f538f53d6767cf2cc88b4e0"
+  },
+  "PetFonFongFanSkillLattice.png": {
+    "assetId": "rbxassetid://73064401236640",
+    "sha256": "ac7368d4634d9b5d8f00ce5e52ef30d073c65a0a1d57cf0af57993791063af98"
+  },
+  "PetFonFongFanSkillOrb.png": {
+    "assetId": "rbxassetid://123432625134313",
+    "sha256": "2adc23ca24597aef0dfad5ee5a6de33c7474a35ab260c99f1a7f78fc4d512c15"
+  },
+  "PetFonFongFanSkillOval.png": {
+    "assetId": "rbxassetid://88888139140541",
+    "sha256": "e6fc36b36ae07be2fd12cde88ac49cbde058960d6e08cd4f247b03810f65bfdd"
+  },
+  "PetFonFongFanSkillShot.png": {
+    "assetId": "rbxassetid://86752271075949",
+    "sha256": "3ee4343ad62e2281b934f9fcf3ea4df2f0af850a52c7d9d65968ff400325eae5"
+  },
+  "PetFonFongFanSkillSpark.png": {
+    "assetId": "rbxassetid://101542283786436",
+    "sha256": "2a2a3a2cb8d352907948c787cd3c1e8096156b0ffbfa8500f5ab7bb83774e4bf"
   },
   "PetGeese.png": {
     "assetId": "rbxassetid://102910004682579",
@@ -3703,6 +3911,26 @@
     "assetId": "rbxassetid://109351652235385",
     "sha256": "83f541f854f8b65b1fa7409315f52ee35f3001f35506624050b840ffdadb77b2"
   },
+  "PetGeeseSkillBundle.png": {
+    "assetId": "rbxassetid://89712944778277",
+    "sha256": "0da62fbcec309b7f3f1393f54ec4e1f38de89688419a4755756202978ca9a501"
+  },
+  "PetGeeseSkillRing.png": {
+    "assetId": "rbxassetid://134134171086728",
+    "sha256": "1ab7173294ecc1a2bcd935cc676f0104f8119041b066d90b451d93c6f1586b60"
+  },
+  "PetGeeseSkillStar.png": {
+    "assetId": "rbxassetid://90926432774969",
+    "sha256": "76e289c2b18c76987e30735fce63a2c42d4f5f0be80ed7aaad018a9a5967d0b5"
+  },
+  "PetGeeseSkillTentacle.png": {
+    "assetId": "rbxassetid://75566576449066",
+    "sha256": "22869724ba6268b9933f3ea9818c5002cda4192352217f798a60311a85c7495c"
+  },
+  "PetGeeseSkillTip.png": {
+    "assetId": "rbxassetid://92342190946972",
+    "sha256": "064ee06d9846011104061432d3ed5b30e4fff6a57aef93d2803a7c9a8a4a8bbd"
+  },
   "PetGrandProtector.png": {
     "assetId": "rbxassetid://107100047785859",
     "sha256": "7f034803cb71deab8287428156fc4b6629132ce1f62f24efcf378cc32fed073c"
@@ -3714,6 +3942,30 @@
   "PetGrandProtectorPortrait.png": {
     "assetId": "rbxassetid://94182897000592",
     "sha256": "0234e0f661c756de5e97b342f8b78f6a072028a0e03e027bcaae90ae45b4a17e"
+  },
+  "PetGrandProtectorSkillDome.png": {
+    "assetId": "rbxassetid://113286368922829",
+    "sha256": "38f6a67d8f8d62ab50ca66f9ba31e19570700e7816f60fbb2dd1dcad346549cb"
+  },
+  "PetGrandProtectorSkillDrop.png": {
+    "assetId": "rbxassetid://129561856758685",
+    "sha256": "eb6ab125b6fbb03ddbed219cb572459514af33eb4eb122defb1c5f5b2409b184"
+  },
+  "PetGrandProtectorSkillRipple.png": {
+    "assetId": "rbxassetid://104081882102716",
+    "sha256": "a8f1990c6ec1f75bcd291082ef5e8f36b194b57efc636ce85da8e20ab996e298"
+  },
+  "PetGrandProtectorSkillSpiral.png": {
+    "assetId": "rbxassetid://104759747434676",
+    "sha256": "24cbb973ef52dbd68bf9dfe8d6d1a339b2dd3eee3a6946bb3483d12a61148f19"
+  },
+  "PetGrandProtectorSkillSplash.png": {
+    "assetId": "rbxassetid://114912948493426",
+    "sha256": "f9dd01a5fa304cb184288650bedec2724fcfacc885461c1e96dcf8b43d7769f2"
+  },
+  "PetGrandProtectorSkillWaves.png": {
+    "assetId": "rbxassetid://70812591502661",
+    "sha256": "0e4d32cff0c52ec969166af14d23251257b87aca5eb11d1aa9a1cf0bb5efebe2"
   },
   "PetGround.png": {
     "assetId": "rbxassetid://78361212304113",
@@ -3755,6 +4007,30 @@
     "assetId": "rbxassetid://77868329575815",
     "sha256": "3f6118943814dbd86d4fa34928683bacc85b7fb1bc2c3fbe57afb7c87a1dbc40"
   },
+  "PetHellDinoSkillFan.png": {
+    "assetId": "rbxassetid://78134118108809",
+    "sha256": "7edd78aafb73af2a4a2d5253f6d8fa433610159e907cccc89a45eb7412ea3ca2"
+  },
+  "PetHellDinoSkillFront.png": {
+    "assetId": "rbxassetid://84281611900647",
+    "sha256": "2534f3ddd0e5e4514befb007149cb6efe9241c35e979d77d1ebada7a5e0a9803"
+  },
+  "PetHellDinoSkillRing.png": {
+    "assetId": "rbxassetid://89485717676854",
+    "sha256": "12058c610ed8d15c011af7ac50d50edfb09ec4042a148345dbc16e528135efa7"
+  },
+  "PetHellDinoSkillRoar.png": {
+    "assetId": "rbxassetid://131786016455026",
+    "sha256": "c7aceb3360adb19eaa8f0df6c9f4b9017b4ef721b1ae0a35532f4d8e0efcfd59"
+  },
+  "PetHellDinoSkillRubble.png": {
+    "assetId": "rbxassetid://83732972147769",
+    "sha256": "79407c20e0867333fe5872e9ed58f9cc46a98b03bf6c414091fa4114529ed624"
+  },
+  "PetHellDinoSkillStar.png": {
+    "assetId": "rbxassetid://107142440587720",
+    "sha256": "eb0ffb90002af88f764426c1f47c8b39ed4b5f1ebf65100ddfc95212a1c20419"
+  },
   "PetInvincibleDog.png": {
     "assetId": "rbxassetid://139150214919600",
     "sha256": "60bbae09c85755ed97d97003030d6a2337137f7e3b11f96f4a62a5b0ee4ffa5f"
@@ -3767,6 +4043,26 @@
     "assetId": "rbxassetid://109024050422890",
     "sha256": "3b8223c8619db5189c30b50b12e6bad8607e6bb0136c99b5cbf05a253e5ab8e3"
   },
+  "PetInvincibleDogSkillBark.png": {
+    "assetId": "rbxassetid://86389835604721",
+    "sha256": "4fea8c123f859dd66ae59b6a3dcc9c421cc293599fd4ce2fd1ed55d5e79af6c6"
+  },
+  "PetInvincibleDogSkillGlint.png": {
+    "assetId": "rbxassetid://127301893458127",
+    "sha256": "ed0e7da3cabb708d86345fdde16d43082a0af84674f00fc0dec3264ba9bc00f3"
+  },
+  "PetInvincibleDogSkillLanding.png": {
+    "assetId": "rbxassetid://113051223792327",
+    "sha256": "f9ab769a1fc5137f97b2b3bfdd56d798240ce8cebff0bc45cfa7a199541c2ced"
+  },
+  "PetInvincibleDogSkillMark.png": {
+    "assetId": "rbxassetid://100946918967782",
+    "sha256": "52eac7b1b68f8c24b851e07c3a83bec5979e664560a17dbe462904206727f075"
+  },
+  "PetInvincibleDogSkillPuff.png": {
+    "assetId": "rbxassetid://133155411820940",
+    "sha256": "23b33b121fa80bb7000f9b7eb4f44b6b21924c2087ff4f86f68c86e74c7bcaaf"
+  },
   "PetJeffy.png": {
     "assetId": "rbxassetid://129634649253359",
     "sha256": "c25bcf971e1f55d0f5f15b326da493a210373c68c157dd1bae71f05019173435"
@@ -3778,6 +4074,30 @@
   "PetJeffyPortrait.png": {
     "assetId": "rbxassetid://90664697354972",
     "sha256": "8cac5d3edda971df71bbefd21d199bca87f4a97a0b13656655f26717535de667"
+  },
+  "PetJeffySkillOval.png": {
+    "assetId": "rbxassetid://86564776832281",
+    "sha256": "ac87b68579984532efbc2e0ed950aac492c35b296f7a6b55b43c4c57f7800c5c"
+  },
+  "PetJeffySkillPlus.png": {
+    "assetId": "rbxassetid://131363779733446",
+    "sha256": "f72dad955f327bd5007c5b1405f8f13b57a92438fd1f772668b970677b97ebd7"
+  },
+  "PetJeffySkillRing.png": {
+    "assetId": "rbxassetid://120696384743806",
+    "sha256": "51f93a046600fc34bb79b9d29ff460269d15c181c775cee5d448e51b8de0db3e"
+  },
+  "PetJeffySkillSparkle.png": {
+    "assetId": "rbxassetid://118875744900153",
+    "sha256": "023fae22e8064443c36c9dea7dd35597f3059e13305d24ed590760e46ff59181"
+  },
+  "PetJeffySkillSplash.png": {
+    "assetId": "rbxassetid://131356940183747",
+    "sha256": "cddab100b7d14c46e2c99637a228a99afd7dce0bd00d54fe0371b69dd0a16966"
+  },
+  "PetJeffySkillSplashSmall.png": {
+    "assetId": "rbxassetid://126631461171078",
+    "sha256": "2c9c23983dc1577b592268a21e0446bee6fa3afa37361562802dd3b567f290dd"
   },
   "PetLila.png": {
     "assetId": "rbxassetid://127323384844714",
@@ -3815,6 +4135,30 @@
     "assetId": "rbxassetid://140310419159109",
     "sha256": "9259914a363422f33cfc1cd99fc81d2424b26fc60ac24531f5374150f489abd3"
   },
+  "PetLockedSkillBurst.png": {
+    "assetId": "rbxassetid://120374163677188",
+    "sha256": "46289d00ca285790ecca51e74e96bc89432780f69e69fdfd03a9bf5db39c8063"
+  },
+  "PetLockedSkillCrescent.png": {
+    "assetId": "rbxassetid://100203777645104",
+    "sha256": "d11292be330b7e0a741bcf58cc507377c947506ac6886bbd8454ee6991db4e8f"
+  },
+  "PetLockedSkillFlame.png": {
+    "assetId": "rbxassetid://138764069483106",
+    "sha256": "c9c2063bba48e3a0ce4cf630cf54850631509d9d38f9adfcb6708dfc7654c61d"
+  },
+  "PetLockedSkillOval.png": {
+    "assetId": "rbxassetid://116992649310598",
+    "sha256": "2a3d6cabfd3faa5ff236f6745e052a795f271b51b4ab75dd44491412cbaf9ad4"
+  },
+  "PetLockedSkillSpark.png": {
+    "assetId": "rbxassetid://82718975524260",
+    "sha256": "9843dc53223d3052b5055eaf5f656647c91b1f1025bd1d97af8badc4d721988b"
+  },
+  "PetLockedSkillStreak.png": {
+    "assetId": "rbxassetid://97709103818409",
+    "sha256": "b4f708af52fa29d598c8bf51795aa224e423542539531be6e36c3913eb126a94"
+  },
   "PetLocky.png": {
     "assetId": "rbxassetid://129032668176971",
     "sha256": "00f792b2129012830ece0a8669dbc7ed4519332bc0e9f1cf12a660ffabd5f90b"
@@ -3826,6 +4170,26 @@
   "PetLockyPortrait.png": {
     "assetId": "rbxassetid://130559565226283",
     "sha256": "91f96ec1738af9e3aeb5a8ed514d6560aa16daf2ca4b46bc04a048813d529a40"
+  },
+  "PetLockySkillFountain.png": {
+    "assetId": "rbxassetid://86795406516520",
+    "sha256": "9b14f4b4e7c2d919a4812a8cba4f7607a978f7c07450e8c4443ca07deb1038ba"
+  },
+  "PetLockySkillOval.png": {
+    "assetId": "rbxassetid://114687470648584",
+    "sha256": "56faf897d6e3fc1a0796618da2ac7bb51c56de8cfd5fcc6e6069af48ece7c6c6"
+  },
+  "PetLockySkillPortal.png": {
+    "assetId": "rbxassetid://90101279867083",
+    "sha256": "ab5e63a285418b529050abffbb55426040717d75bd08cc8d2d2bdb655948d9c0"
+  },
+  "PetLockySkillSpark.png": {
+    "assetId": "rbxassetid://106914761426234",
+    "sha256": "8dbf11f2ff617fd390a336646a3f64f155c5f321bde5414dbbbf1f2841bcb84d"
+  },
+  "PetLockySkillStar.png": {
+    "assetId": "rbxassetid://113131680014938",
+    "sha256": "6a3d89b5b13d5bc2329c590a7d75000aef535e07f68396e4c0b00d8290048fb5"
   },
   "PetMorris.png": {
     "assetId": "rbxassetid://126946586949327",
@@ -3839,6 +4203,30 @@
     "assetId": "rbxassetid://87125660074398",
     "sha256": "7ca8b0b0cb0e493727ab77aa5e6d41e3cc388cc8cc0097e1804a9c5fae30bd6d"
   },
+  "PetMorrisSkillDust.png": {
+    "assetId": "rbxassetid://124841051414371",
+    "sha256": "39f0e9a841f75b083dfaaef0f7efee36cee8c9989d0e8f6b372e849f83e02ff9"
+  },
+  "PetMorrisSkillFeather.png": {
+    "assetId": "rbxassetid://106384324896654",
+    "sha256": "ca7a37d2fa0606b6a4c180a542ff428557a7caaf949539dbc816cbab5ecc53e6"
+  },
+  "PetMorrisSkillGlint.png": {
+    "assetId": "rbxassetid://79760483486574",
+    "sha256": "ef13dd42543ae30dfc52cb5169d955018b0abc0dbce91d9bdbc0cbb9de1b0450"
+  },
+  "PetMorrisSkillMark.png": {
+    "assetId": "rbxassetid://105910480521375",
+    "sha256": "30c5a74277f9cb15d8d0a28178beb3b1c494aa0a7306480c88bf919c4653a80a"
+  },
+  "PetMorrisSkillQuill.png": {
+    "assetId": "rbxassetid://87485638043230",
+    "sha256": "bcd49b7e78b54fb85ebda67c399bb2d0140a53fd321e3cbd667d5a13fddb199b"
+  },
+  "PetMorrisSkillQuillBlue.png": {
+    "assetId": "rbxassetid://119264710768209",
+    "sha256": "cfae25b6bb9590ab9bb5de4c3eb9a2be86f68af30a80463b994df62eb8b1c49c"
+  },
   "PetPhoenix.png": {
     "assetId": "rbxassetid://133057142454828",
     "sha256": "9ac9d83b987bfe6efeb5ef1bd2e0e902cc8879f97c60fd2982b3b93ce3266f5b"
@@ -3850,6 +4238,34 @@
   "PetPhoenixPortrait.png": {
     "assetId": "rbxassetid://126374023278005",
     "sha256": "b42455248a440db012fb331db9cd82d1b63af3f9446c3f60614a93c67fde1b11"
+  },
+  "PetPhoenixSkillEmblem.png": {
+    "assetId": "rbxassetid://135338727292655",
+    "sha256": "a3abfb393144e3473737124c4d14816be462bac2e635fc4f1ecfd1470499e0cf"
+  },
+  "PetPhoenixSkillFeather.png": {
+    "assetId": "rbxassetid://93739238837072",
+    "sha256": "5604f608fff50631b53a98784b1fc7c30f2e1a2d5851cf7be03123ece33e9b08"
+  },
+  "PetPhoenixSkillOval.png": {
+    "assetId": "rbxassetid://94460607956853",
+    "sha256": "5bb3e0d6e8d535bb9cc480774973d37f142425809aac55a053eb6509ce64c1a5"
+  },
+  "PetPhoenixSkillPillar.png": {
+    "assetId": "rbxassetid://139543032609818",
+    "sha256": "ff46345f83dad3ada6835fade0fe34c805f59de5a63a1efde7c232050459ed4e"
+  },
+  "PetPhoenixSkillRing.png": {
+    "assetId": "rbxassetid://95761333906647",
+    "sha256": "128a924c99e2092ba84293f637e87f93a11126bf1354061fd60c6e1d699a48b5"
+  },
+  "PetPhoenixSkillSpark.png": {
+    "assetId": "rbxassetid://81170988720026",
+    "sha256": "7c4b4221e9c2f392deccb21274a5c671df756c1d9bd7485c3c745a1084228796"
+  },
+  "PetPhoenixSkillStar.png": {
+    "assetId": "rbxassetid://112006538016574",
+    "sha256": "086c97df76e400dbfdc7b62a395605a638a7ae4533e23d603f86e7f91de135b4"
   },
   "PetPizzaDog.png": {
     "assetId": "rbxassetid://139090213782364",
@@ -3894,6 +4310,34 @@
   "PetThroggyPortrait.png": {
     "assetId": "rbxassetid://123712515114946",
     "sha256": "63a709a9dad68366d7a5ac95a382f3a557d94cb43215da42e8b756c256b820e3"
+  },
+  "PetThroggySkillBolt.png": {
+    "assetId": "rbxassetid://138484873358131",
+    "sha256": "5701c8f5a477571eee851b2c0e66aaad258a1bbe000006dfa001147df0fa08a8"
+  },
+  "PetThroggySkillFlash.png": {
+    "assetId": "rbxassetid://138694337423409",
+    "sha256": "8dbfecbd484ac5f315753b39a0ea0edb4bcf0da91236e9b76b2d2b5014da8e66"
+  },
+  "PetThroggySkillHammer.png": {
+    "assetId": "rbxassetid://115617131659395",
+    "sha256": "055144513d3e789050e0c8f012b72536d056aaad952c2af1aeb049f29d3d5130"
+  },
+  "PetThroggySkillOval.png": {
+    "assetId": "rbxassetid://118229537966520",
+    "sha256": "26826c42985233fa6b8b2dd81da08e1917f45a118ae8ba4436aa765faeebc1c7"
+  },
+  "PetThroggySkillStar.png": {
+    "assetId": "rbxassetid://126661153949490",
+    "sha256": "b1a55f1bd20a6a2292cd8c52ee70a7d91e1ae3bf337cd28b18834fe777daa57a"
+  },
+  "PetThroggySkillStreak.png": {
+    "assetId": "rbxassetid://101092592913709",
+    "sha256": "9042114887994db194780da51e5151ca33214b39c6b1791a885eaaf733e2b233"
+  },
+  "PetThroggySkillStrike.png": {
+    "assetId": "rbxassetid://89437968395840",
+    "sha256": "2f7c4a7a7076b4e2e2d99f1d865d5b403b0044dc9c098976e0f618de677e7648"
   },
   "PetToofs.png": {
     "assetId": "rbxassetid://117171429745704",
@@ -3943,6 +4387,30 @@
     "assetId": "rbxassetid://134055972488151",
     "sha256": "566c14aa9b74481413248c60a64619381f2c519986141b3c69f24f8c76ef83aa"
   },
+  "PetToothhustlerSkillDust.png": {
+    "assetId": "rbxassetid://72076607280432",
+    "sha256": "d64716ffb4471a15903af8a90c5f625874ed89d5aff39ba0cc292b057cab2255"
+  },
+  "PetToothhustlerSkillFan.png": {
+    "assetId": "rbxassetid://99582218233504",
+    "sha256": "c3fcf4140feece88b2489226aefcb4f65d673c2ecfbc9288a4b07d0de9def0b9"
+  },
+  "PetToothhustlerSkillOval.png": {
+    "assetId": "rbxassetid://137896018736032",
+    "sha256": "3eaa51603ae194cda25134d2d5acee7238a63e3da9e456c41637318015c0a371"
+  },
+  "PetToothhustlerSkillRainbow.png": {
+    "assetId": "rbxassetid://109364246201441",
+    "sha256": "cfa5abcecc59b73a01d771979f3cff744c0f806a33380646796647a49dd2d981"
+  },
+  "PetToothhustlerSkillSparkle.png": {
+    "assetId": "rbxassetid://133801534169460",
+    "sha256": "4826d4617bddf137cdeb8bf230c7868deae22f3b7559abdec544da02f829bebe"
+  },
+  "PetToothhustlerSkillStar.png": {
+    "assetId": "rbxassetid://73441595539007",
+    "sha256": "53581563c577a9fe12f865f566637277d40b48aeecbf3f80fb837875217600f9"
+  },
   "PetToothlasher.png": {
     "assetId": "rbxassetid://103196074853017",
     "sha256": "009fd3509034a5aaa08fa009e30d47ecfd0e417004e6566b0b74c803b9bd4e77"
@@ -3954,6 +4422,26 @@
   "PetToothlasherPortrait.png": {
     "assetId": "rbxassetid://126006437820574",
     "sha256": "50ba97c5b233fcbdd0d395f72d595efba8965e4f2941a27ad9dc9bcf5533fe70"
+  },
+  "PetToothlasherSkillBurst.png": {
+    "assetId": "rbxassetid://108283875303861",
+    "sha256": "c85f77af50d899cae7779c30f216775798adbd788720ddcd5137740e375e7073"
+  },
+  "PetToothlasherSkillCrescent.png": {
+    "assetId": "rbxassetid://132234348354028",
+    "sha256": "6f14cdf2fee0cdc845d08ad5a23a8bdd0b614e9ac244f970978ba4ced5208d8a"
+  },
+  "PetToothlasherSkillPuff.png": {
+    "assetId": "rbxassetid://96633817458409",
+    "sha256": "553729693f2abb5a8c7d90c5c05b5ef6fd096b9adcca2c903cca625617eaa96d"
+  },
+  "PetToothlasherSkillRing.png": {
+    "assetId": "rbxassetid://93422052747988",
+    "sha256": "c5a93c127c953cb874a38615cf0f2fcac51542d5a0108264cba629935803a21e"
+  },
+  "PetToothlasherSkillScrape.png": {
+    "assetId": "rbxassetid://138832027800587",
+    "sha256": "dd6d60608afee470bd4a598f6e4f0b7962902a97782e8d784fdc2581704bed17"
   },
   "PowerStation.png": {
     "assetId": "rbxassetid://102172832402593",

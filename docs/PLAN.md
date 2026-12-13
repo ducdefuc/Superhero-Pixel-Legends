@@ -3626,6 +3626,217 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   the battle) is now called FRONT LEFT. The notes above that say place 1 is FRONT RIGHT are older.
 - **Next:** the kits (`docs/HERO_KITS.md`), whose rules wait for the owner's approval.
 
+### Pets: step 5, the Epic batch (2026-12-13)
+
+- **What it is:** batch P1 in `docs/BUILD_PLAN.md`: the five Epic pets' skill scenes, built by
+  Claude in Codex's looks (`docs/PET_CONCEPTS.md`, Part B); the skills' numbers are Claude's plan
+  (`docs/PET_PLAN.md`), already in `PetDefinitions`.
+- **For every pet:** `PetView.move` sends the pet across the field and back (a tweened `Shift`,
+  its flier shadow goes too); with a hop of the same length it leaps. Scenes get `moveTo`, `home`
+  and `feetNow`. The pet still faces right on the way back.
+- **The pieces:** numbered on each pet's `old_effects` sheet (Batty's own sheet), under
+  `skillEffects` in `heroes.json`; 28 images, uploads in `build/p1_uploads.json`.
+- **The five scenes** (`Client/Battle/Pets`, registered in `BattleView`'s `PET_SCENES`):
+  - Morris, `QuillDrop`: wings open and a hop; three quills (tan, blue, tan) loft over the back
+    enemy and hang tip down over a gold oval, then drop one after another, a gold glint on each hit;
+    a loose feather and dust as it lands. FUFF-THUNK!
+  - Batty, `GhostStep`: Codex's look was a team dodge; the plan's skill Blinds the enemies, so
+    Batty swims through the enemy line in its stretched pose with a ghost trail, pale mist at each
+    enemy's feet and a little ghost in each face as it passes, then floats home. FOOOF!
+  - Invincible Dog, `HoldTheLine`: a crouch, a vault ahead of the team into a burst of dust with a
+    red ring flat on the ground for the Guard's length, a bark (gold sound brackets), a white glint
+    on each hero, nearest first, then a spring home. STAY BACK!
+  - Toothlasher, `RamCheck`: a hoof scrape, a low leap at the front enemy, a blue-white starburst,
+    a ring on the ground and a silver crescent skidding off the contact, then a hop home. KLOK!
+  - Toothhustler, `RainbowRelay`: a rainbow star between its horns, a leap, and a rainbow pulled
+    from its horns back over the team, touching down on each hero in turn with a blue oval and a
+    rainbow fan. GO-GO-GO!
+- **Checked** (Studio, TEST LAB): each pet against 1, 3 and 5 dummies, each fired; no client or
+  server errors. One video per scene: every beat shows, the word once, the statuses' markers
+  (Bleed and Moonless, Blind, Guard, Armor Break, Haste) on the right fighters, the pet home at the
+  end, and the heroes kept fighting while the scenes played.
+- **Next:** the Legendary batch, P2 (Jeffy, Alliloki, Baby Trunk, Locked, Locky, Cosmoze).
+
+### Pets: step 5, the Legendary batch (2026-12-13)
+
+- **What it is:** batch P2 in `docs/BUILD_PLAN.md`: the six Legendary pets' skill scenes, built by
+  Claude. Jeffy's, Locked's and Locky's looks are Codex's (`docs/PET_CONCEPTS.md`, Part B);
+  Alliloki's is Codex's turned to the reworked skill; Baby Trunk's and Cosmoze's skills were
+  reworked with a "New" look in `docs/PET_PLAN.md`, drawn by Claude.
+- **The pieces:** numbered on Baby Trunk's and Locked's `old_effects` sheets and the other four's
+  own sheets, under `skillEffects` in `heroes.json`; 38 images, uploads in `build/p2_uploads.json`.
+- **The six scenes** (`Client/Battle/Pets`, registered in `BattleView`'s `PET_SCENES`). These
+  skills have two or three steps, and each scene lands each step's contacts on its own beat:
+  - Jeffy, `SnackAttack`: a crouch, a leap at the weakest enemy with a big blue splash and an oval,
+    a short second hop for a smaller splash on the next weakest, a belly slide home, and green
+    crumbs falling on every hero with a green ring as they heal. CHOMP-CHOMP!
+  - Alliloki, `LookOverThere`: a leap forward that shakes out a see-through green decoy, which
+    stands out front on a green oval and winks; green wisps fly from it to each enemy and its smoke
+    hangs on them (Despair), while gold-green stars fly back to the heroes (energy). PSST!
+  - Baby Trunk, `RootWall`: a stamp in a fan of roots and dirt; roots burst up in front of each
+    enemy in reach, nearest first, and an arched root wraps its legs for the hold; leaves float
+    back to every hero with a green glow and ring (Regen). TWIG-LOCK!
+  - Locked, `BellowsBreath`: an inhale, a flap up and forward, a narrow streak across the enemies in
+    reach for the first breath, a recoil, then a broad flame for the second with a burst on each
+    (Burn), and a glide home with a violet crescent. FUFF-FWOOSH!
+  - Locky, `PocketOutlet`: the clasp lights and a blue portal turns in front of Locky; a floor
+    outlet opens under each hero, nearest first, and sends a star and a spray of light up into it,
+    then zips shut. PLUG IN!
+  - Cosmoze, `PsiPush`: a violet orb at its helmet; a violet beam on a violet disk holds the back
+    enemy for the stun's 2 s with pebbles drifting up around it; then a psychic ring ripples out
+    across the screen with a wave and sparkle on each enemy (Weaken). PSI-CLICK!
+- **Checked** (Studio, TEST LAB): each pet against 1, 3 and 5 dummies, each fired; no client or
+  server errors. One video per scene; two fixes after the first videos: Baby Trunk's roots were
+  hidden behind the enemies (now drawn in front of their legs), and Alliloki's decoy overlapped it
+  (now further out front). Every beat shows, the word once, the status markers on the right
+  fighters, the pet home at the end, and the fight kept going.
+- **Next:** the Mythic batch, P3 (Geese, Throggy, Fenris, Hell Dino, Behemoth).
+
+### Pets: step 5, the Mythic batch (2026-12-13)
+
+- **What it is:** batch P3 in `docs/BUILD_PLAN.md`: the five Mythic pets' skill scenes, built by
+  Claude. Geese's, Fenris's and Hell Dino's looks are Codex's (`docs/PET_CONCEPTS.md`, Part B);
+  Throggy's is Codex's hammer charge turned to the reworked storm; Behemoth's skill was reworked
+  with a "New" look in `docs/PET_PLAN.md`, drawn by Claude.
+- **The pieces:** numbered on Geese's and Throggy's own sheets and on Fenris's, Hell Dino's and
+  Behemoth's `old_effects` sheets, under `skillEffects` in `heroes.json`; 31 images, uploads in
+  `build/p3_uploads.json`.
+- **The five scenes** (`Client/Battle/Pets`, registered in `BattleView`'s `PET_SCENES`):
+  - Geese, `GrabBag`: the cat sits, bounds forward in its tentacle pose, and a pink tentacle
+    unspools from its mouth to the enemy with the most HP, a hooked tip on the end (stretched and
+    turned each frame, so it follows the enemy). It cinches with a pink star over a dark swirl (the
+    hit and Weaken), then reels back with a glowing bundle on the tip, the stolen special (Seal).
+    YOINK-SNAP!
+  - Throggy, `ThunderCroak`: a crouch and a jump with the hammer crackling; the croak sends a flash
+    up, and a bolt comes down on every enemy on the screen, nearest first, bursting at its feet;
+    then a cyan ring, a star and a speed streak on each hero (Haste). KA-CHARGE!
+  - Fenris, `TwoWolfHunt`: a green spirit wolf rises out of its shoulders; the black wolf leaps at
+    the front enemy (a slash, a burst and a green ring) while the spirit's head arcs to the back one
+    for a second burst (Bleed and Slow on both); a hop home in dust. GRR-RAAH!
+  - Hell Dino, `FurnaceRoar`: a duck, then the roar: nested crescents burst from its jaws over a
+    hot glow, and their front edge rolls across the screen; each enemy it passes gets a gold star,
+    rubble and an orange ring (Armor break). BRAAARR!
+  - Behemoth, `SpikedPlating`: it bunches and lunges, plates peel off its back and fly to the
+    heroes, nearest first, and snap shut in front of each under a blue hex shell with a ring
+    underfoot (Guard); a gold chevron hangs over it while they hold. Its second step, two seconds
+    later, is the module's `step`: the plates flip open into spikes with a spray of shards
+    (Reflect). KLIK-KLANK!
+- **Checked** (Studio, TEST LAB): each pet against 1, 3 and 5 dummies, each fired twice; no client
+  or server errors. One video per scene: every beat shows, the word once, the status markers on the
+  right fighters (Weaken, Haste, Bleed, Slow, Armor Break, Guard, Reflect; Geese's Seal lands, but
+  its marker wasn't clear in the video's frames), the pet home at the end, and the fight kept going.
+- **Next:** the Secret and Divine batch, P4 (Grand Protector, Fon Fong Fan, Allyoth, Phoenix).
+
+### Pets: step 5, the Secret and Divine batch (2026-12-13)
+
+- **What it is:** batch P4 in `docs/BUILD_PLAN.md`: the Secret and Divine pets' skill scenes,
+  built by Claude in Codex's looks (`docs/PET_CONCEPTS.md`, Part B). With it every pet's skill has
+  its own scene, and step 5 of the pets is done.
+- **The pieces:** numbered on the four pets' own sheets, under `skillEffects` in `heroes.json`
+  (with their heights and widths); 25 images, uploads in `build/p4_uploads.json`.
+- **Revives:** `BattleView` now marks a contact whose Heal brought a fallen hero back
+  (`revived = true` on `PetScene`'s Contact), so a scene can tell the revived hero from the others.
+- **The four scenes** (`Client/Battle/Pets`, registered in `BattleView`'s `PET_SCENES`):
+  - Grand Protector, `Breakwater`: a water spiral at the dragon's mouth, then a wave rises under
+    each hero, nearest first, and folds into a clear hex dome over them with a ripple underfoot
+    (Guard). HUSH-WHOOM! Its second step is the module's `step`: the domes sink into a splash and
+    a drop on each hero (the delayed Guard).
+  - Fon Fong Fan, `JadeLattice`: a jade orb gathers at the jaws, then a hop and a green shot to the
+    focus, where a lattice cracks over it with a spark (Armor break). KRAK-SPLIT! Jade crescents
+    fly from it to the others, each bursting in green with a ring underfoot (Slow).
+  - Allyoth, `Stormmouth`: a dark storm bank spreads from its mouth across the enemies, a purple
+    bolt and ring on each as it passes (Despair); then it surges to the gulp target, a swirl closes
+    on it with a star, and it drifts home. GULP-BOOM! With no enemy left for the gulp, the word
+    goes on the first one the storm hit.
+  - Phoenix, `SecondSunrise`: a rear and a dive, a star arcs to the fallen hero; a golden oval
+    opens under them, a fire pillar rises and the emblem spreads, and they stand back up. RISE UP!
+    Sparks arc to the heroes still standing with a ring under each (the heal and energy), a feather
+    falls, and Phoenix rises home. With nobody down, the same scene plays on Phoenix's own spot
+    without the pillar.
+- **Checked** (Studio): each pet in the TEST LAB against 1, 3 and 5 dummies, each fired twice; no
+  client or server errors. One video per scene: every beat shows, the word once, the status
+  markers on the right fighters (Guard, Armor Break, Slow, Despair), the domes' step about three
+  seconds later, the pet home at the end, and the fight kept going. The TEST LAB's dummies don't
+  attack, so Phoenix's revive was checked in a real fight instead (admin mode, UNKILLABLE off,
+  wave 97): a hero went down, Phoenix brought them back with RISE UP!, the pillar and the sparks.
+
+### Gear: the Mythic abilities in battle (2026-12-13)
+
+- **What it is:** batch G1 in `docs/BUILD_PLAN.md`, build step 3 of `docs/GEAR_PLAN.md`: the ten
+  Mythic pieces' abilities work in battle, with a square for each above its wearer's card. Their
+  scenes are G2 and G3; until then an ability says its name over the hero when it fires. Built by
+  Claude before T4 (the plan had it after; Codex is doing T4), and it doesn't touch the Tanks' kits.
+- **The abilities:** each Mythic piece has an `ability` in `GearDefinitions` (its name, cooldown
+  and effects, written with the passives' effects, as `GEAR_PLAN.md` describes them).
+  `PassiveRunner.ability` carries them out. The piece's grade scales them as it scales its
+  passive. One new strike target, `AllEnemies` (every enemy on the screen), for Blue Room.
+- **In battle** (`BattleSim`):
+  - each worn ability's timer starts full each battle, runs while enemies are on the screen and no
+    ultimate cut-in shows, waits while its wearer is down, and carries over from wave to wave;
+  - a ready one fires when its square was tapped, or by itself with AUTO, once its wearer is free:
+    standing in its place, able to act, not Sealed, with an enemy in reach, no ultimate still playing
+    out, and 1.5 s after its own last ability;
+  - with several ready, weapon first, then armor, then accessory;
+  - its effects land at once and the wearer keeps fighting;
+  - new events `GearAbility` (it fired) and `AbilityTimer` (sent as `PetTimer` is), and the
+    snapshot gives each hero's abilities.
+- **Tapping:** a new `BattleRequest`, `"Ability"` with the hero's id and the piece's slot
+  (`BattleSim.requestAbility`). It counts only when that ability is ready, and not while paused.
+- **On screen** (`Client/Battle/AbilitySquares.luau`): above each hero's card a row of squares,
+  one per worn Mythic piece. Each square has the piece's art, a shade that drains with the seconds
+  left and the seconds, and a gold rim and glow when it's ready. A tap on a ready square fires it.
+  `BattleHud` only gained `cardRoot`, since the owner's UI worktree works on it.
+- **The gear picker:** the ABILITY line now gives the ability's name and cooldown
+  (`GearStats.describeAbility` also gives its full text at the piece's grade). Effects on the
+  enemies a many-enemy strike hit now read "on each enemy hit" instead of "on that enemy".
+- **`gear_plan.py`** also checks that each piece's ability name and cooldown match the plan.
+- **A fix found in testing:** the timers first stopped for as long as any ultimate played out, not
+  only its cut-in. In a 40 s fight at wave 39 they ran about half the time, and Blue Room (30 s)
+  didn't fire in 70 s. Now they stop only for the cut-in, as the plan says, and an ability waits for
+  an ultimate to end before it fires.
+- **Checked** (Studio), headless fights at wave 39:
+  - with AUTO, all ten fired, and again about one cooldown later;
+  - each firing's hits, statuses (Bleed, Seal, Stun, Armor break, Slow, Taunt, Guard, Reflect,
+    Shield, Haste), heal and energy matched its effects;
+  - in MANUAL nothing fired by itself; a tap before the ability was ready, or on another slot, was
+    refused, and a tap when it was ready fired it on the next tick;
+  - grade D halved the strengths and the Seal's length and kept the cooldowns;
+  - a fallen wearer's timer waited, and the TEST LAB ran none.
+
+  On screen, with six Mythic pieces on three heroes (test save, admin mode): the squares counted
+  down and glowed when ready. A click on one fired that ability only, and AUTO fired the others
+  weapon first. No client or server errors.
+
+### Gear: ability scenes, the first five (2026-12-13)
+
+- **What it is:** batch G2 in `docs/BUILD_PLAN.md`, the first half of `docs/GEAR_PLAN.md` build
+  step 4: scenes for Snap Decision, Protection Racket, Bunker Buster, Dead-Stop Piston and Blue Room
+  (the first five in the plan's order; G3 has the other five). Built by Claude.
+- **The art:** each scene shows the piece itself (its gear icon) and borrows the rest from heroes'
+  sheets (Deathpool, Bosspin Hero, Oracle, Sorcerer Hero, Insect Man, Jugg Titan, Cold Soldier, Red
+  Skeleton), so nothing new was uploaded. The comic words are Codex's from `GEAR_CONCEPTS.md`.
+  `GEAR_PLAN.md` build step 4 lists each scene's pieces.
+- **The hits wait for the scene:** the server still applies the effects at once. It now sends an
+  `AbilityStep` event before each effect and an `AbilityEnd` after the last
+  (`PassiveRunner.run` gained an `onEffect` callback for this). `BattleView` holds an ability's
+  hits, statuses, heals and shields back, step by step, as it holds a pet's skill, and the scene lands
+  each one when its animation reaches that fighter; whatever isn't landed after 3 s lands then. The
+  pets' hold code became shared (`holdInStep`, `heldSteps`), and the pets play as before.
+- **The code:** `Client/Battle/Gear/`: `GearScene.luau` (the scene type, the borrowed pieces, the
+  piece's icon popped, thrown or flown, and finding a step's contacts), `AbilityScenes.luau` (which
+  piece plays which scene) and one module per scene. An ability without a scene shows its effects
+  at once, as before.
+- **A proposal:** the ability's name still shows over the hero when it fires, with the comic word
+  on the enemies, so you can tell which ability it was.
+- **Checked** (Studio, test save, admin mode, wave 21 and up):
+  - in a real fight with the four weapons worn and AUTO on, each fired and played with no errors,
+    and the wave went on normally after it; taps in MANUAL fired Bunker Buster and Snap Decision;
+  - each scene played again with the battle paused and seven enemies on screen, timing each
+    landing: every hit and status landed when its animation reached that fighter (the nearest enemy
+    first where the scene sweeps), the word showed once, and no borrowed piece was missing;
+  - Blue Room fired in a real fight with the Tesseract worn;
+  - one video per scene was checked frame by frame.
+
 
 The three boss modes come first: the owner wants them right after the first release. Their order
 among themselves, and the order of the rest, is a suggestion, decided after seeing how the first

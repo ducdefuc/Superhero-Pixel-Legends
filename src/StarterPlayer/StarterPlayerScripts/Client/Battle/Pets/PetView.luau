@@ -4,7 +4,7 @@
 -- of the front hero, as tall as a hero, and switches between its two idle poses on a loop of
 -- about 2 seconds, holding the first longer. Fliers hover
 -- over a small shadow. Its skill's scene (a module in this folder) shows its action pose, another
--- of its poses, or makes it hop.
+-- of its poses, makes it hop, or sends it across the field and back (move).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -59,6 +59,8 @@ export type PetView = {
 	poseUntil: number,
 	-- How high a hop has it now, in canvas heights (tweened).
 	lift: NumberValue,
+	-- How far a skill has sent it from its place, in canvas widths (tweened; its shadow goes too).
+	shift: NumberValue,
 	-- Offsets the idle loop so it doesn't start on the same beat as the heroes'.
 	start: number,
 }
@@ -153,6 +155,10 @@ function PetView.create(petId: string, parent: Instance): PetView?
 	lift.Name = "Lift"
 	lift.Value = 0
 	lift.Parent = root
+	local shift = Instance.new("NumberValue")
+	shift.Name = "Shift"
+	shift.Value = 0
+	shift.Parent = root
 
 	root.Parent = parent
 	local view: PetView = {
@@ -168,6 +174,7 @@ function PetView.create(petId: string, parent: Instance): PetView?
 		pose = 0,
 		poseUntil = 0,
 		lift = lift,
+		shift = shift,
 		start = os.clock() + 0.4,
 	}
 	PetView.animate(view, os.clock())
@@ -197,9 +204,11 @@ function PetView.animate(view: PetView, now: number)
 		local beat = (now - view.start) % (IDLE_FIRST + IDLE_SECOND)
 		showFrame(view, art.idle[if beat < IDLE_FIRST or #art.idle < 2 then 1 else 2])
 	end
-	view.body.Position = UDim2.fromScale(0.5, 1 - raised(view, now) / view.height)
+	local across = 0.5 + view.shift.Value / view.width
+	view.body.Position = UDim2.fromScale(across, 1 - raised(view, now) / view.height)
 	local shadow = view.shadow
 	if shadow then
+		shadow.Position = UDim2.fromScale(across, 1)
 		-- The shadow shrinks a little as the pet bobs up.
 		local up = raised(view, now) / HERO_HEIGHT
 		shadow.Size =
@@ -249,7 +258,17 @@ function PetView.hop(view: PetView, height: number, duration: number)
 	end)
 end
 
--- Where its feet are on the walkway, in canvas scale (a flier's shadow).
+-- Sends it across the field, so its feet are at canvas X `x` `duration` seconds from now (its place
+-- is PetView.feet). With a hop of the same duration it leaps there. It still faces right.
+function PetView.move(view: PetView, x: number, duration: number, style: Enum.EasingStyle?)
+	TweenService
+		:Create(view.shift, TweenInfo.new(duration, style or Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+			Value = x - view.root.Position.X.Scale,
+		})
+		:Play()
+end
+
+-- Where its feet are on the walkway when it's in its place, in canvas scale (a flier's shadow).
 function PetView.feet(view: PetView): UDim2
 	return view.root.Position
 end
@@ -259,7 +278,7 @@ end
 function PetView.on(view: PetView, at: Vector2): UDim2
 	local feet = view.root.Position
 	return UDim2.fromScale(
-		feet.X.Scale + view.width * at.X,
+		feet.X.Scale + view.shift.Value + view.width * at.X,
 		feet.Y.Scale - raised(view, os.clock()) - view.height * at.Y
 	)
 end

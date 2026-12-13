@@ -41,6 +41,17 @@ export type FighterInfo = {
 	level: number?,
 	-- The status effects it has (StatusEffects), if any.
 	statuses: { StatusEffects.Effect }?,
+	-- Heroes only: its worn pieces' abilities (GearDefinitions.Ability), weapon first, if any.
+	abilities: { AbilityView }?,
+}
+
+-- One of a hero's abilities, for its square above the hero's card: the piece's slot and id, its
+-- cooldown, and the seconds left until it's ready.
+export type AbilityView = {
+	slot: GearTypes.Slot,
+	gearId: string,
+	cooldown: number,
+	timer: number,
 }
 
 -- A gear piece a hero wears into battle, for its passive: which piece (GearDefinitions) and its
@@ -148,6 +159,13 @@ export type Snapshot = {
 -- PetTimer: the seconds left until the pet's skill is ready, and whether it's counting down (it
 -- stops while no enemy is on the screen and while an ultimate plays). Sent when the whole seconds
 -- change or it stops or starts, so the screen counts down in between by itself.
+-- GearAbility: one of a hero's worn pieces fired its ability (GearDefinitions.Ability); what follows
+-- until its AbilityEnd is its work. Each of its effects starts with an AbilityStep (the effect's
+-- number in the ability), then that effect's Hit, Status, Heal and Energy events, so its scene can
+-- show each part where it lands. Its timer starts over.
+-- AbilityTimer: the seconds left until one of a hero's abilities is ready, and whether it's counting
+-- down (it stops while no enemy is on the screen, during an ultimate's cut-in and while the hero is
+-- down). Sent as PetTimer is.
 -- StageOver: a story stage ended, won (its last round cleared) or lost (every hero down), after
 -- `seconds` of battle (wave breaks and ultimate cut-ins don't count) with `falls` heroes fallen. In
 -- a story stage, WaveStart and WaveCleared are its rounds, and the last round's clear is StageOver
@@ -199,6 +217,10 @@ export type BattleEvent =
 	| { kind: "PetEffect", effect: PetEffect, active: boolean }
 	| { kind: "PetShield", id: number, amount: number, source: number?, blocked: boolean? }
 	| { kind: "PetTimer", timer: number, running: boolean }
+	| { kind: "GearAbility", id: number, slot: GearTypes.Slot, gearId: string }
+	| { kind: "AbilityStep", id: number, step: number }
+	| { kind: "AbilityEnd", id: number }
+	| { kind: "AbilityTimer", id: number, slot: GearTypes.Slot, timer: number, running: boolean }
 	| { kind: "WaveStart", wave: number }
 	| { kind: "WaveCleared", wave: number }
 	| { kind: "Defeat", wave: number, restartWave: number }

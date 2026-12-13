@@ -391,7 +391,12 @@ def read_gear():
                          r'\t\tact = (\d),\n\t\tstats = \{([^}]*)\},\n(?:\t\tpassive = \{\n\t\t\tname = "([^"]+)")?', text):
         stats = {k: float(v) for k, v in re.findall(r"(\w+) = ([0-9.]+)", m.group(6))}
         out[m.group(1)] = {"name": m.group(2), "slot": m.group(3), "rarity": m.group(4), "act": int(m.group(5)),
-                           "stats": stats, "passive": m.group(7)}
+                           "stats": stats, "passive": m.group(7), "ability": None}
+    # Each piece's ability (its name and cooldown), inside the piece's entry.
+    for m in re.finditer(r'\n\t(\w+) = \{\n(.*?)\n\t\},', text, re.S):
+        a = re.search(r'\t\tability = \{\n\t\t\tname = "([^"]+)",\n\t\t\tcooldown = ([0-9.]+),', m.group(2))
+        if a and m.group(1) in out:
+            out[m.group(1)]["ability"] = (a.group(1), float(a.group(2)))
     return out
 
 
@@ -430,6 +435,8 @@ def check(gear):
             problems.append(f"{i['id']}: a {g['rarity']} piece {'needs' if i['ability'] is None else 'has'} an ability")
         if i["ability"]:
             a = i["ability"]
+            if g["ability"] != (a.name, float(a.cooldown)):
+                problems.append(f"{i['id']}: ability {g['ability']!r} in the game, {(a.name, a.cooldown)!r} in the plan")
             ra = a.bp / (ABILITY_BP[g["rarity"]] * a.cooldown / 12)
             if abs(ra - 1) > TOLERANCE:
                 problems.append(f"{i['id']}: ability {ra:.2f} of its budget")

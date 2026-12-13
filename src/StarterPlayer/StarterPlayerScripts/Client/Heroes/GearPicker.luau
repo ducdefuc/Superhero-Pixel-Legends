@@ -6,8 +6,8 @@
 --   pieces other heroes wear; by rarity, grade and name within each. A tile shows the piece, its
 --   rarity, its grade and who wears it.
 -- - Right: the chosen piece's details: its picture, rarity, act and grade, its stats at its grade
---   (GearStats), its passive and (Mythic and up) its ability, both still to come (designed by Codex
---   later, owner 2026-12-10), who wears it, and EQUIP or UNEQUIP and SELL (a second tap sells; a
+--   (GearStats), its passive and (Mythic and up) its ability's name and cooldown (docs/GEAR_PLAN.md),
+--   who wears it, and EQUIP or UNEQUIP and SELL (a second tap sells; a
 --   worn piece can't be sold).
 -- The server equips and sells (GearService); the buttons wait for its answer before they work
 -- again. New gear joins the battle when the Heroes menu closes, like a level-up.
@@ -47,7 +47,7 @@ local TILE_ASPECT = 0.82
 local SELL_CONFIRM_TIME = 3
 -- How long the "EQUIPPED!" and "+10 GEMS" pop-ups float.
 local POP_TIME = 1.1
--- A piece of this rarity or rarer gets an ability (later).
+-- A piece of this rarity or rarer has an ability.
 local ABILITY_RANK = MenuKit.RARITY_RANK.Mythic
 -- How many stat lines the details have room for (every piece has two).
 local STAT_LINES = 2
@@ -744,6 +744,10 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	details.passive.Text = if passiveName then `PASSIVE: {string.upper(passiveName)}` else "PASSIVE"
 	details.passiveText.Text = string.upper(passiveText or "")
 	details.ability.Visible = (MenuKit.RARITY_RANK[definition.rarity] or 0) >= ABILITY_RANK
+	local abilityName, _, cooldown = GearStats.describeAbility(piece.gearId, piece.quality)
+	details.ability.Text = if abilityName
+		then `ABILITY: {string.upper(abilityName)} ({cooldown}S COOLDOWN)`
+		else "ABILITY: COMING SOON"
 
 	local wornHere = piece.hero == heroId
 	if wornHere then

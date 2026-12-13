@@ -6,7 +6,7 @@
 -- same order as the lists below (tools/sprites cuts them; SpriteSheets.gear).
 --
 -- A hero wears one piece in each slot: a weapon, armor and an accessory. Every piece has stats and a
--- passive; Mythic and rarer pieces get an ability later. Claude plans them all in docs/GEAR_PLAN.md
+-- passive; Mythic and rarer pieces also have an ability (Ability). Claude plans them all in docs/GEAR_PLAN.md
 -- (numbers in tools/gear/gear_plan.py; the owner gave the gear design to Claude, 2026-12-12).
 --
 -- `stats` share the piece's points (GearConfig.RARITY_POINTS by rarity; the act doesn't change
@@ -26,6 +26,18 @@ local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 
+-- A Mythic (or rarer) piece's ability (docs/GEAR_PLAN.md, "The Mythic abilities"), one per piece
+-- (owner, 2026-12-12). In battle it has its own square above the wearer's card and fires its
+-- `effects` (made like a passive's, Features/Heroes/Passives, run by PassiveRunner.ability) once its
+-- `cooldown` has run, when the square is tapped or by itself with AUTO. Its numbers are at the best
+-- roll: the piece's grade scales its strengths as it does the passive's (Passives.scaledEffects),
+-- not its cooldown. Its scene on the screen comes with build step 4 (G2, G3).
+export type Ability = {
+	name: string,
+	cooldown: number,
+	effects: { Passives.Effect },
+}
+
 export type GearDefinition = {
 	name: string,
 	slot: GearTypes.Slot,
@@ -38,6 +50,8 @@ export type GearDefinition = {
 	stats: { [GearTypes.Stat]: number },
 	-- What it does in battle for the hero wearing it, at the best roll (see above).
 	passive: Passives.Passive?,
+	-- Mythic and rarer pieces: its ability (see Ability).
+	ability: Ability?,
 }
 
 local GearDefinitions: { [string]: GearDefinition } = {
@@ -188,6 +202,18 @@ local GearDefinitions: { [string]: GearDefinition } = {
 				},
 			},
 		},
+		ability = {
+			name = "Snap Decision",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "Front", power = 1.8 },
+				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
+				{ kind = "Strike", to = "LeastHp", power = 2.2 },
+				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
+				{ kind = "Strike", to = "Back", power = 2.6 },
+				{ kind = "Status", effect = "Bleed", to = "Struck", strength = 0.08, seconds = 4 },
+			},
+		},
 	},
 
 	-- Act 2 (Bosspin).
@@ -328,6 +354,14 @@ local GearDefinitions: { [string]: GearDefinition } = {
 						{ kind = "Strike", to = "MostHp", power = 1.2 },
 					},
 				},
+			},
+		},
+		ability = {
+			name = "Protection Racket",
+			cooldown = 22,
+			effects = {
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.08 },
+				{ kind = "Status", effect = "Seal", to = "AllInPlace", seconds = 4 },
 			},
 		},
 	},
@@ -479,6 +513,15 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		passive = {
 			name = "Redline",
 			blocks = { { on = "WaveStart", effects = { { kind = "Empower", attacks = 3, value = 1.1 } } } },
+		},
+		ability = {
+			name = "Bunker Buster",
+			cooldown = 25,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 0.8 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.75 },
+				{ kind = "Strike", to = "MostHp", power = 3 },
+			},
 		},
 	},
 
@@ -646,6 +689,15 @@ local GearDefinitions: { [string]: GearDefinition } = {
 				},
 			},
 		},
+		ability = {
+			name = "Dead-Stop Piston",
+			cooldown = 18,
+			effects = {
+				{ kind = "Status", effect = "Shield", to = "Self", strength = 0.1 },
+				{ kind = "Strike", to = "Front", power = 3 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.2, seconds = 3 },
+			},
+		},
 	},
 
 	-- Act 5 (Red Skeleton).
@@ -786,6 +838,14 @@ local GearDefinitions: { [string]: GearDefinition } = {
 					on = "Attack",
 					effects = { { kind = "Stack", stat = "damage", value = 0.05, max = 0.2, scope = "Wave" } },
 				},
+			},
+		},
+		ability = {
+			name = "Blue Room",
+			cooldown = 30,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.5 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.15, seconds = 3 },
 			},
 		},
 	},
@@ -939,6 +999,15 @@ local GearDefinitions: { [string]: GearDefinition } = {
 				},
 			},
 		},
+		ability = {
+			name = "Spiked Plates",
+			cooldown = 25,
+			effects = {
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 5 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.3, seconds = 5 },
+				{ kind = "Status", effect = "Reflect", to = "Team", strength = 0.4, seconds = 5 },
+			},
+		},
 	},
 
 	-- Act 7 (Condor, Gravelman, Electric).
@@ -1083,6 +1152,15 @@ local GearDefinitions: { [string]: GearDefinition } = {
 						{ kind = "Strike", to = "Random", power = 0.3 },
 					},
 				},
+			},
+		},
+		ability = {
+			name = "Circuit Breaker",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 3.5 },
+				{ kind = "Status", effect = "Seal", to = "Struck", seconds = 4 },
+				{ kind = "Energy", to = "Others", amount = 8 },
 			},
 		},
 	},
@@ -1254,6 +1332,18 @@ local GearDefinitions: { [string]: GearDefinition } = {
 				},
 			},
 		},
+		ability = {
+			name = "Four-Point Lock",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "Front", power = 1.6 },
+				{ kind = "Strike", to = "Back", power = 1.6 },
+				{ kind = "Strike", to = "Front", power = 1.6 },
+				{ kind = "Strike", to = "Back", power = 1.6 },
+				{ kind = "Status", effect = "Slow", to = "Front", strength = 0.15, seconds = 4 },
+				{ kind = "Status", effect = "Slow", to = "Back", strength = 0.15, seconds = 4 },
+			},
+		},
 	},
 
 	-- Act 9 (Hob, Green Imp, Mister Positive, the Symbiote).
@@ -1400,6 +1490,14 @@ local GearDefinitions: { [string]: GearDefinition } = {
 				},
 			},
 		},
+		ability = {
+			name = "Buzzsaw Flyby",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 2 },
+				{ kind = "Status", effect = "Haste", to = "Self", strength = 0.2, seconds = 3 },
+			},
+		},
 	},
 	SymbiotesLivingArmor = {
 		name = "Symbiote's Living Armor",
@@ -1412,6 +1510,15 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			blocks = {
 				{ on = "Always", effects = { { kind = "Stat", stat = "lifesteal", value = 0.045 } } },
 				{ on = "WouldFall", once = "Wave", effects = { { kind = "Restore", share = 0.1 } } },
+			},
+		},
+		ability = {
+			name = "Black Graft",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.5 },
+				{ kind = "Heal", to = "Self", share = 0.1 },
+				{ kind = "Status", effect = "Shield", to = "Self", strength = 0.07 },
 			},
 		},
 	},

@@ -4,8 +4,10 @@ Claude's plan for the 81 gear pieces (2026-12-12). It covers each piece's stats,
 Mythic pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
 
-**Built so far** (2026-12-12): the stats and the passives, build steps 1 and 2 (see "Build order").
-The abilities aren't built: the gear picker still says "ABILITY: COMING SOON".
+**Built so far** (2026-12-13): the stats, the passives and the abilities in battle, build steps 1 to
+3 (see "Build order"), and half of step 4: the first five abilities' scenes (batch G2). The other
+five (G3) have no scene yet: for now those abilities only say their name over the hero when they
+fire.
 
 The numbers are in `tools/gear/gear_plan.py`:
 - `python tools/gear/gear_plan.py` checks every piece against its budget.
@@ -131,6 +133,15 @@ The numbers are in `tools/gear/gear_plan.py`:
     - it waits while the wearer is down.
   - In AUTO, a hero with more than one ready ability fires them in order: weapon, armor, then
     accessory.
+  - **How it was built** (2026-12-13, Claude's proposals where the rules above didn't say):
+    - A ready ability fires once its wearer is free: standing in its place (not mid-dash), able to
+      act, not Sealed, with an enemy in reach, no ultimate still playing out, and 1.5 s after its
+      own last ability (`ABILITY_SCENE`, the room for G2's scenes).
+    - The server applies its effects at once and the wearer keeps fighting. The screen holds back
+      each hit and status until the scene reaches that fighter, as it does for a pet's skill (G2); an
+      ability with no scene yet shows them at once.
+    - A tap counts only on a ready square, then fires as soon as the wearer is free.
+    - The TEST LAB doesn't run abilities (it's for ultimates and pets).
 
 ## Gear and hero stats
 
@@ -185,14 +196,18 @@ Claude:
    The rest worked already (the hero passives use them): dodges, other heroes' ultimates, any enemy
    falling, chances, hits halved, debuffs ended, saves from falling, a charge on the next attack,
    stacks on the same target, the first seconds of a wave and the seconds after an ultimate.
-4. **Abilities:**
+4. **Abilities** (built 2026-12-13, with five of the ten scenes):
    - a cooldown for each worn Mythic piece, and its square above the hero's card;
    - tapping a square (a new request to the server);
    - AUTO firing;
-   - the ten abilities' rules and their scenes.
+   - the ten abilities' rules, written with the passives' effects (`GearDefinitions`, `ability`),
+     with one new target, every enemy on the screen (Blue Room);
+   - their scenes (build step 4; the first five built 2026-12-13, batch G2).
 5. **The gear picker:** the PASSIVE line at the piece's grade is built. Its text comes from the
    numbers (`Passives.describe`), as the heroes' passives do, so its wording differs a little from
-   this plan's. The ABILITY line waits for the abilities.
+   this plan's. The ABILITY line (built 2026-12-13) gives the ability's name and cooldown; its full
+   text at the piece's grade comes from `GearStats.describeAbility`, but there's no room for it in
+   the picker yet.
 6. **The stats** (built): the new weights in `GearDefinitions`.
 
 ## Build order
@@ -223,10 +238,52 @@ Claude:
    88 hero passive drafts on), no errors; and each changed passive does its effect against the same
    fight without it (Parry Weakens, Bullet Catch throws shots back, Tremor hits every enemy in place,
    Arc Relay zaps, Extra Hands Taunts and Regens). The menu text of the changed pieces was read back too.
-3. **Abilities on the server and the HUD:** cooldowns, squares, tapping, AUTO and the ten rules,
-   tested headless.
+3. **Abilities on the server and the HUD** (built 2026-12-13, batch G1): cooldowns, squares,
+   tapping, AUTO and the ten rules. `gear_plan.py` checks the abilities' names and cooldowns against
+   this plan. **Tested in Studio** with headless fights:
+   - in AUTO all ten fire, and again about one cooldown later;
+   - each one's hits, statuses, heals, shields and energy match its effects;
+   - in MANUAL nothing fires by itself, a tap on a square that isn't ready is refused, and a tap on
+     a ready one fires it;
+   - grade D halves the strengths and Seal's length but not the cooldowns;
+   - a fallen wearer's timer waits, and the TEST LAB runs none.
+
+   On screen: six Mythic pieces on three heroes; the squares count down and glow when ready, a click
+   fires that ability only, and AUTO fires the rest in order, with no errors.
 4. **Ability scenes,** five at a time. The item sheets only have the pieces themselves, so effect art
    comes from heroes' and pets' sheets, or Claude draws simple stand-ins.
+
+   **The first five** (built 2026-12-13, batch G2, in this plan's order). Each scene shows the piece
+   itself (its gear icon) and borrows the rest from heroes' sheets, so nothing new was uploaded. The
+   comic words are Codex's, from `GEAR_CONCEPTS.md`:
+   - **Snap Decision** (SHIK-SHIK-SHANK!): the sai shows at the hand, then three spinning throws,
+     each landing with Deathpool's slash, slash2 or x on its enemy (the hit and its Bleed).
+   - **Protection Racket** (TAP-THOOM!): the cane drops and stands planted, with Bosspin Hero's star
+     at its tip; Oracle's dome closes over each hero (the Shield); at THOOM, Bosspin Hero's ground
+     blast and Oracle's glyph as a ring, then Sorcerer Hero's sigil on each enemy in place (the Seal).
+   - **Bunker Buster** (KRAK-KOOM!): the gauntlets shake at the fists, then punch the ground: Insect
+     Man's crack and wave run out, and Jugg Titan's crack and burst2 land on each enemy in place, the
+     nearest first (the hit and the Stun); then the gauntlets fly at the enemy with the most HP and
+     land with Jugg Titan's boom.
+   - **Dead-Stop Piston** (CHNK-BAM!): the arm shows, Cold Soldier's rear and middle bands close on it
+     and its latch locks (the Shield); then Cold Soldier's punch shape flies at the front enemy and
+     lands with his punch flash and Insect Man's rings (the hit and the Armor break).
+   - **Blue Room** (VZZZ-KLAK!): the fragment rises over the wearer with Red Skeleton's glint and
+     flies over the enemies; Red Skeleton's cube grows to hold them all, a lattice flickers on each
+     enemy, and it shuts with a burst on each and a ring (the hits and the Slow).
+
+   **How it plays:** the server sends an `AbilityStep` event before each of the ability's effects
+   and an `AbilityEnd` after the last, so the screen knows which hits and statuses belong to which
+   effect. `BattleView` holds them back the way it holds a pet's skill (the shared code is
+   `holdInStep` and `heldSteps`; the pets play as before), and the scene (`Client/Battle/Gear/`, one
+   module per ability, listed in `AbilityScenes.luau`) lands each one when its animation reaches that
+   fighter. Whatever it hasn't landed after 3 s lands then. The ability's name still shows over the
+   hero too, with the comic word on the enemies (a proposal: the name says which ability fired).
+
+   **Tested in Studio:** each of the five fired in a real fight (AUTO, and taps in MANUAL), and each
+   played again paused with seven enemies, with each landing timed: every hit and status landed when
+   its animation reached that fighter, the word showed once, no borrowed piece was missing, and there
+   were no errors. Blue Room fired in a real fight with the Tesseract worn.
 
 ## Notes for the balance pass
 

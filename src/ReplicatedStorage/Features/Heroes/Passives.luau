@@ -124,7 +124,8 @@ export type Stat =
 --   Strike: "Target", "Behind" (the enemy behind the target), "AllBehind" (every enemy behind it),
 --     "Second" (the enemy nearest the target), "Near" (the other enemies close to the target),
 --     "AllInPlace", "OthersInPlace", "Random", "RandomOther", "LeastHp", "MostHp", "Front" (the enemy
---     at the front), "Back" (the enemy at the back), "Attacker".
+--     at the front), "Back" (the enemy at the back), "Attacker", "AllEnemies" (every enemy on the
+--     screen, also those still walking in: Tesseract Fragment's Blue Room).
 --   Status, Heal, Energy, Cleanse: "Target", "Self", "Team", "Others" (every other hero),
 --     "LeastHpHero", "Ally" (AllyBelow's hero), "Attacker", "Caster" (the hero using its ultimate),
 --     "NotCaster", "RandomEnemy", "AllEnemies", and for a Status any of the Strike's enemies, or
@@ -430,6 +431,7 @@ local STRIKE_WHO: { [string]: string } = {
 	Front = "the enemy at the front",
 	Back = "the enemy at the back",
 	Attacker = "the attacker",
+	AllEnemies = "every enemy on the screen",
 }
 
 local WHO: { [string]: string } = {
@@ -693,10 +695,23 @@ local function sameStrike(a: Effect?, b: Effect?): boolean
 		and b.when == nil
 end
 
+-- Strikes that reach more than one enemy: an effect on the enemies they "Struck" goes on each one hit.
+local MANY_STRUCK: { [string]: boolean } = {
+	AllInPlace = true,
+	OthersInPlace = true,
+	AllBehind = true,
+	Near = true,
+	AllEnemies = true,
+}
+
 describeEffects = function(effects: { Effect }): string
 	local parts = {}
 	local repeats = 0
+	local lastStrike: Effect? = nil
 	for index, effect in effects do
+		if effect.kind == "Strike" then
+			lastStrike = effect
+		end
 		if sameStrike(effect, effects[index + 1]) then
 			repeats += 1
 			continue
@@ -716,6 +731,9 @@ describeEffects = function(effects: { Effect }): string
 			-- Agent Hero: "deals 80% more damage, and another 80% against Stunned... enemies".
 			then `another {percent(effect.value)}%{describeCondition(effect.when)}`
 			else describeEffect(effect)
+		if effect.kind == "Status" and effect.to == "Struck" and lastStrike and MANY_STRUCK[lastStrike.to or ""] then
+			text = string.gsub(text, " on that enemy", " on each enemy hit")
+		end
 		if text ~= "" then
 			table.insert(parts, text)
 		end
@@ -896,6 +914,18 @@ function Passives.scaled(passive: Passive, strength: number): Passive
 		table.insert(blocks, copy)
 	end
 	return { name = passive.name, blocks = blocks }
+end
+
+-- A gear piece's ability's effects at its grade (GearDefinitions.Ability), as `scaled` does a
+-- passive's. A new list; the one given is untouched.
+function Passives.scaledEffects(effects: { Effect }, strength: number): { Effect }
+	return scaledEffects(effects, strength)
+end
+
+-- A gear piece's ability's effects as the menus show them ("180% of attack to the enemy at the front,
+-- ...").
+function Passives.describeEffects(effects: { Effect }): string
+	return capitalize(describeEffects(effects)) .. "."
 end
 
 -- The whole passive as the menus show it, its ascended blocks if `ascended`.
