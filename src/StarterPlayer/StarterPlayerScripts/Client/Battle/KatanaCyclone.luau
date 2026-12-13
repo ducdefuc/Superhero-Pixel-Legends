@@ -56,10 +56,10 @@ function KatanaCyclone.play(scene: Scene)
 	end)
 	local slashes = { pieces.slash, pieces.crescent, pieces.slash2, pieces.xWhite }
 
-	scene.setHidden(true)
 	poof(holder, scene, home, 0)
 	local flyer = FighterScene.flyer(holder, scene.poses.attack, home)
 	flyer.frame.Visible = false
+	scene.setHidden(true, flyer)
 
 	local from = home
 	for step, index in order do

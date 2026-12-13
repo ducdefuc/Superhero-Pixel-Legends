@@ -314,7 +314,10 @@ function StatusEffects.describe(effect: Effect, strength: number?): string
 end
 
 -- What it does in a few words ("20% more damage taken"), with this strength or its usual one.
-function StatusEffects.brief(effect: Effect, strength: number?): string
+function StatusEffects.brief(effect: Effect, strength: number?, onEnemy: boolean?): string
+	if onEnemy and effect == "Despair" then
+		return fill("{strength} less damage, specials charge at half speed", effect, strength)
+	end
 	return fill(StatusEffects.DEFINITIONS[effect].brief, effect, strength)
 end
 

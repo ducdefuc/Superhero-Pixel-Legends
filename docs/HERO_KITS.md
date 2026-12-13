@@ -31,10 +31,8 @@ holds how they're built and tested.
 ## Who decides what
 
 - **The owner:** approves the rules and the kits (`docs/KIT_PLAN.md`), names, rarities.
-- **Claude:** plans every kit (passive, ultimate, their ascended versions, the look), builds,
-  uploads, tests in the TEST LAB and reports. The owner (2026-12-12): "I actually dont wanna
-  delegate to codex anymore. I want you to replan EVERYTHING every ultimate and every passive."
-  Codex no longer directs hero kits; don't brief it for them.
+- Claude wrote the approved kit plan. From T4 onward, Codex implements and tests the hero
+  batches against that plan. Claude handles the pet batches separately.
 - **The owner's usage is limited:** keep batches to about 4 to 6 heroes, and do one step per
   session if needed. This file says where things stand (Status, at the end).
 
@@ -432,3 +430,173 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
     clean.
   - **For the balance pass:** Poison's price against the lab (above).
   - **Next:** T4.
+
+- **2026-12-13, T4** completes the 20 Tanks. Codex tested this batch in the local T4 Studio
+  file on Rojo port 34873, separate from Claude's pet session.
+  - Angry Hero keeps Rage Smash. He now Taunts and takes 40% less damage for five seconds.
+    The Madder He Gets raises his damage as HP falls and protects him below 30% HP. The
+    ascended passive is in the data. The ascended ultimate waits for ascension.
+  - Crisis uses Survival of the Fittest. The ground splits under the enemy line for 3x attack
+    and a one-second stun. Golden rings follow the heroes as Guard starts. The Strong Survive
+    raises max HP by 10%, reduces damage to allies below half HP by 15% and saves Crisis at
+    half HP once per battle. His bond titles are The First Mutant and Last One Standing.
+  - Gauntlet Titan's Snap replaces Gem Cataclysm, retaining its scene key. The server takes
+    one snapshot and selects the highest current HP on screen, breaking ties front to back.
+    Round the target count and loss up. Normal enemies lose 50%, Elites 25% and Bosses 10%.
+    Shields absorb the loss before HP and the target keeps at least 1 HP. Only those selected
+    break into strips as the wave reaches them. Infinity Stones rotates through all six effects.
+    Both Crisis and Titan give the living team 30% Guard for five seconds.
+  - **Verification** covered all three against 1, 3 and 5 TEST LAB dummies, video review,
+    real fights on waves 39 and 40, and wave 40 replays on screen. Demise resisted Crisis's
+    stun and lost 8,449 of 84,484 HP to Snap. Also checked shields, ties, offscreen exclusion,
+    the HP floor, Angry Hero's thresholds, Crisis's aura and once-only rescue, and the stone
+    cycle. All 22 battles with 20 kits, 68 drafts and pets ran without errors. Rojo built,
+    Selene and StyLua passed. The sprite generator reproduced the checked module after
+    formatting. Nine background PNG hashes differ from the upload registry. Their asset IDs
+    and source files were left unchanged.
+  - **Balance pass** (eight 90-second runs at level 1). Standard three-dummy ratios were
+    Angry Hero 0.95, Crisis 0.88 and Gauntlet Titan 1.37. The wave cross-check from wave 10
+    gave 0.81, 0.83 and 0.72 respectively. Snap scales with current HP, and the dummies
+    refill on lethal hits. Keep the approved numbers pending the combined balance pass.
+
+- **2026-12-13, F1** covers the six Rare Fighters. All six have their base ultimates,
+  passives and ascended passive data. The local T4 Studio file used Rojo port 34873.
+  - Agent Hero swings over the line and stuns only the rear target with her finisher.
+    Akoya uses the redrawn spear for six armor-breaking thrusts. Dare Demon's six
+    bounces Blind the enemies they hit, and Radar Sense protects him from Blind.
+  - Condor earns 30 energy only on a dive kill. Cross Skeleton's charge fires after
+    two seconds of fighting even if the original target falls. Cut-ins pause the timer
+    and a wave change clears it. Stinger's three strikes stay on the highest-HP enemy
+    chosen at the start until it falls. Neurotoxin uses the existing Poison cap.
+  - **Verification** covered 1, 3 and 5 TEST LAB dummies, wave 40 boss replays on screen,
+    real waves 39 and 40, all six passives, kill refunds, delayed damage and wave cleanup.
+    All 22 battles with 26 kits, 62 drafts and pets passed. Rojo built and Selene and
+    StyLua passed. The sprite registry includes 32 new pieces from the supplied sheets.
+  - **Balance** over eight 90-second runs at level 1. The three-dummy ratios and the
+    cross-check starting at wave 10 were Agent Hero 0.97 / 0.98, Akoya 1.13 / 1.06,
+    Condor 1.04 / 1.21, Cross Skeleton 0.82 / 0.73, Dare Demon 0.96 / 0.96 and
+    Stinger 1.19 / 1.07. Dummies never trigger Short Fuse or give Condor kill refunds.
+    Poison contributed 9.1 attack multiples per round against dummies and 2.3 on waves.
+    Keep the planned values pending the combined balance pass.
+
+- **2026-12-13, F2** covers Cold Soldier, Death Monger, Deathpool, Speedy Silver and
+  Mister Positive. All five have their base ultimates, passives and ascended passive data.
+  - Cold Soldier freezes the front enemy and slows the rest. Death Monger uses nine
+    updated effects from his redrawn sheet. Deathpool keeps Katana Cyclone and can
+    revive twice per battle. Speedy Silver hits the line three times at 1.3x per pass.
+  - Mister Positive uses six pieces from his sheet for Darkforce Slash. The crescent
+    applies Despair as it passes each enemy. His titles are Silver Lining and Inner Demon.
+    Enemy Despair now describes half-speed special charging in both hero menus.
+  - All five scenes use Stinger's overhead tracking. The plate moves with the fighter
+    and hides between blinks and speed runs. Tested in the isolated local Studio on
+    port 34873 against 1, 3 and 5 dummies, on waves 39 and 40 and in wave 40 replays.
+    Demise's special timer ran at half speed under Despair. Deathpool returned twice at
+    20% HP in a solo wave 40 fight. All 15 uploaded images loaded. All 22 regression
+    battles ran with 31 kits, 57 drafts and pets. Rojo, Selene and StyLua passed.
+  - **Balance** over eight 90-second runs at level 1. Three-dummy ratios and wave
+    ratios starting at wave 10 were Cold Soldier 0.98 / 0.96, Death Monger 1.06 / 1.06,
+    Deathpool 0.88 / 0.96, Speedy Silver 0.78 / 1.04 and Mister Positive 0.98 / 0.86.
+    First to Move resets with each wave. Flag Speedy Silver for the combined balance
+    pass and keep the planned numbers.
+
+- **2026-12-13, F3** covers four Epic Fighters. Each has a new scene, a base ultimate,
+  passive and ascended passive data. The four scenes use 24 new pieces from the supplied
+  sheets and track the moving fighter's HP bar.
+  - Star Portal Barrage follows America Maria's four random punches with a burst on
+    each survivor. Portal Opener applies only to the first hit on each enemy.
+  - Glaive Crescent returns through survivors in reverse order. Bleed starts on
+    the return. Corve Glavius builds damage on a repeated target and gets two seconds
+    of Undying at 1 HP once per wave.
+  - Copycat Combo follows Job Master's four shield bounces with a sword strike on the
+    current front enemy. Only that strike applies Armor Break. Another hero's ultimate
+    empowers his next two attacks.
+  - Proxima Night's Starlight Spears make three passes. Hunter's Spear picks the lowest
+    HP for basic attacks and increases damage below half HP.
+  - **Verification** in the isolated local Studio on port 34873 covered 1, 3 and 5 dummies,
+    wave 40 boss replays, headless waves 39 and 40, all four passives, hit order, targets
+    falling mid-combo and status timing. All 22 regression battles with 35 kits, 53 drafts
+    and pets passed. Rojo, Selene and StyLua passed.
+  - **Balance** over eight 90-second runs at level 1. Three-dummy ratios and wave ratios
+    starting at wave 10 were America Maria 0.89 / 1.21, Corve Glavius 1.24 / 1.06,
+    Job Master 0.98 / 1.06 and Proxima Night 1.13 / 1.07. Waves give Portal Opener fresh
+    targets, while static dummies let Black Order Zeal stay at its cap. Keep the planned
+    numbers and review America Maria and Corve Glavius in the combined balance pass.
+
+- **2026-12-13, F4** covers five Legendary Fighters. All five have their base
+  ultimates, passives and ascended passive data. The updated effects use 22 pieces
+  from the supplied Claw Mutant, Panther Hero and Rowg sheets.
+  - Claw Mutant keeps Feral Lunge with the new claws. A streak bridges the gap when
+    another enemy blocks the landing. Berserker regenerates HP and
+    raises damage and attack speed below half HP. Spider Hero's Web Barrage holds
+    for two seconds. After a dodge, Spider-Sense slows the next target. Both heroes'
+    overheads follow their moving poses.
+  - Star Hero's Binary Beam hits for 4.5x with Burn, then grants Haste for four seconds.
+    Binary Afterglow adds splash damage to her attacks for five seconds.
+  - Panther Hero sweeps his spear and releases a purple pulse from his shield.
+    Kinetic Burst grants the other heroes 15 energy each and gives him 30% Reflect.
+    Kinetic Release charges on hit twelve and releases on his next attack.
+  - Rowg uses Power Drain on the highest-HP enemy. Leech Touch heals her separately
+    from the 10% team heal. Her bond titles are Power Surge and Total Absorption.
+  - **Verification** in the isolated local Studio on port 34873 covered all 15 casts
+    with 1, 3 and 5 dummies, all five passives, ally energy, lifesteal, team healing,
+    waves 39 and 40 and wave 40 replays. Demise resisted Web Barrage while both
+    regular enemies were stunned. All 22 regression battles with 40 kits, 48 drafts
+    and pets passed. All 22 uploaded images loaded. Rojo, Selene and StyLua passed.
+  - **Balance** over eight 90-second runs at level 1. Three-dummy ratios and wave
+    ratios from wave 10 were Claw Mutant 0.84 / 0.94, Spider Hero 0.83 / 0.73,
+    Star Hero 1.00 / 0.96, Panther Hero 0.64 / 0.83 and Rowg 0.94 / 0.95. Dummies
+    never attack, so they cannot trigger dodges, Kinetic Release or Reflect. Keep
+    the planned numbers and review Claw Mutant, Spider Hero and Panther Hero at
+    the combined balance pass.
+
+- **2026-12-13, F5** covers Dr Squid, Magika, Ring Hero and Thunder Hero. Codex built
+  and tested it in the T4 worktree and its Studio on port 34873, then ran out of usage
+  before it reported. Claude wrote this entry from Codex's session log. All four have
+  their base ultimates, passives and ascended passive data. The 16 new pieces from the
+  Dr Squid and Magika sheets are uploaded and all load.
+  - Dr Squid's Tentacle Rampage is a new scene from his sheet. Tentacles strike every
+    enemy on the screen twice for 1.6x (the batch's second strike, as `hits` on a screen
+    ultimate), hold the front enemy for 1.5 seconds and Armor break every enemy hit. The
+    second strike skips enemies that fell to the first. Eight Limbs halves the first hit
+    he takes every four seconds and lashes the attacker for 80%. His bond titles are
+    Extra Hands and Eight Limbs.
+  - Magika's Limbo Step is a new scene from her sheet, with a new ultimate field any
+    ultimate can use, `limbo`: hold the picked enemy, then cut it later on fighting time
+    and Seal it. The enemy with the most HP drops through a disc for two seconds, the
+    Soulsword cuts it for 8x and Seals it for four seconds, and the others in place take
+    2x. The cut stays on the first enemy even if another gains more HP, waits out
+    cut-ins, clears with the wave and still lands on a boss that resists the hold. If
+    the enemy falls in Limbo, the others still take their 2x. Stepping Discs cuts the
+    back enemy for 160% every 5th attack. Her bond titles are Disc Walker and Soulsword.
+  - Ring Hero keeps Ten Rings, which now Slows 40% for four seconds. The Ten Rings
+    recalls the rings every 10th attack for 100% to every enemy in place, and he dodges
+    4% of attacks.
+  - Thunder Hero's Thunder Storm is retuned and keeps its scene: 5x to every enemy on
+    the screen, a half-second stun, then Might (25%) for five seconds. The bolts fall
+    closer together on a crowded screen, so the last lands inside the stun. Mjolnir
+    throws the hammer every 5th attack for 60% to every enemy in place and 60% to his
+    target again, and he can't be Stunned.
+  - The menu text for a screen ultimate with several hits reads "2 hits of 1.6x attack
+    to each enemy on the screen".
+  - **Verification:** one cast each against 5 TEST LAB dummies on screen, with the
+    expected hits (Dr Squid 10, Magika 5, Ring Hero 10, Thunder Hero 5) and the HP bars
+    following the moving poses, recorded on video; the Limbo frames (disc entry, return,
+    HP bars) reviewed. Headless: the edge cases above, and solo fights on waves 39 and
+    40. On wave 40, Demise resisted Limbo's hold, took the 2,544 cut two seconds later
+    and was Sealed, while the Drone and Brute took 706 and 687. All 22 regression battles
+    with 44 kits, 44 drafts and pets ran without errors. Rojo, Selene and StyLua passed.
+  - **The last pass** fixed Eight Limbs coming ready one tick late at 30 ticks a second
+    (`PassiveRunner` now uses `BattleSim`'s `TIMER_DONE`), kept the Limbo cut off the
+    screen once Magika has fallen, and added a pulsing glint on the occupied disc. After
+    it, the passive tests, the 5-dummy run, the 22 battles, the images, Rojo, Selene and
+    StyLua passed again.
+  - **Not checked:** the session ended before anyone watched the new bolt spacing and
+    Limbo's glint on screen, and before Eight Limbs' four-second boundary was measured
+    again after the fix. Magika's solo wave 39 run counted no ultimate hits. The test
+    stops counting when the hero falls, so she probably fell during the two-second hold,
+    but nobody looked.
+  - **Balance** from the kit lab at level 1. Three-dummy ratios and wave ratios from
+    wave 10 were Dr Squid 0.86 / 0.71, Magika 1.06 / 1.13, Ring Hero 0.93 / 0.96 and
+    Thunder Hero 0.89 / 0.84. Dr Squid's and Thunder Hero's wave ratios are below the
+    15% band. They keep the planned numbers for the combined balance pass, as in F1 to
+    F4.

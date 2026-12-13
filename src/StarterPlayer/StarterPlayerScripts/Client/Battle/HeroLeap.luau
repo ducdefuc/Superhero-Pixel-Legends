@@ -19,6 +19,8 @@ export type Style = "Drop" | "Jump" | "Charge"
 
 export type Options = {
 	style: Style,
+	-- A jumping fighter may attach its live overhead to the leap.
+	onFlyer: ((Frame, ImageLabel) -> ())?,
 	-- The frames he shows on the way there, when he lands (until he sets off back) and on the way
 	-- back. All from one sheet, so they're the same size.
 	flyPose: Pose,
@@ -137,6 +139,9 @@ function HeroLeap.play(effectLayer: Frame, options: Options)
 	picture.ZIndex = 2
 	picture.Parent = flyer
 	show(picture, options.flyPose)
+	if options.onFlyer then
+		options.onFlyer(flyer, picture)
+	end
 
 	local from, landing = options.from, options.landing
 	local impact = HeroLeap.impactTime(options.style)

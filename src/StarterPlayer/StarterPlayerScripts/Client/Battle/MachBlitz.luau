@@ -18,7 +18,6 @@ local MachBlitz = {}
 function MachBlitz.play(scene: Scene)
 	local pieces = scene.pieces
 	local holder = FighterScene.holder(scene.effectLayer, "MachBlitz", 3.5)
-	scene.setHidden(true)
 	FighterScene.pop(holder, "Afterimage", pieces.afterimage, scene.hero.center, 0, { from = 1, to = 1, time = 0.5 })
 	-- The hits in runs: the battle hits the line front to back once per pass.
 	local runs: { { FighterScene.Hit } } = {}
@@ -39,17 +38,27 @@ function MachBlitz.play(scene: Scene)
 	startX -= RUN_MARGIN
 	endX += RUN_MARGIN
 	y /= #scene.targets
+	-- One moving copy for all passes so the plate disappears with him between runs.
+	local runner = pieces.runner
+	local startAt = UDim2.fromScale(startX, y)
+	local scale = scene.hero.height * 0.8 / runner.size.Y.Scale
+	local flyer = FighterScene.flyer(holder, {
+		image = runner.image,
+		rectOffset = Vector2.zero,
+		rectSize = Vector2.zero,
+		size = UDim2.fromScale(runner.size.X.Scale * scale, runner.size.Y.Scale * scale),
+	}, startAt)
+	flyer.frame.Visible = false
+	scene.setHidden(true, flyer)
 	for number, run in runs do
 		local start = (number - 1) * (RUN_TIME + RUN_GAP)
 		FighterScene.after(holder, start, function()
-			local runner = pieces.runner
-			if runner then
-				local blur = FighterScene.image("Runner", runner, 4, holder)
-				blur.AnchorPoint = Vector2.new(0.5, 1)
-				blur.Position = UDim2.fromScale(startX, y)
-				FighterScene.tween(blur, RUN_TIME, { Position = UDim2.fromScale(endX, y) }, Enum.EasingStyle.Linear)
-				task.delay(RUN_TIME, blur.Destroy, blur)
-			end
+			flyer.frame.Position = startAt
+			flyer.frame.Visible = true
+			FighterScene.tween(flyer.frame, RUN_TIME, { Position = UDim2.fromScale(endX, y) }, Enum.EasingStyle.Linear)
+			FighterScene.after(holder, RUN_TIME, function()
+				flyer.frame.Visible = false
+			end)
 			local streak = pieces.streak
 			if streak then
 				local trail = FighterScene.image("Streak", streak, 3, holder)
@@ -77,6 +86,7 @@ function MachBlitz.play(scene: Scene)
 		end
 	end
 	task.delay(#runs * (RUN_TIME + RUN_GAP), function()
+		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
 end

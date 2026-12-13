@@ -194,6 +194,10 @@ export type BattleEvent =
 	| { kind: "Energy", id: number, energy: number }
 	| { kind: "UltimateStart", id: number }
 	| { kind: "Ultimate", id: number }
+	-- The target list is resolved when the delayed hit lands, even if its carrier fell.
+	| { kind: "Limbo", source: number, target: number, held: boolean }
+	| { kind: "LimboCut", source: number, target: number }
+	| { kind: "DelayedBlast", source: number, targets: { number } }
 	| { kind: "TeamShield", active: boolean }
 	| { kind: "TeamBoost", active: boolean }
 	| { kind: "TeamDodge", active: boolean }

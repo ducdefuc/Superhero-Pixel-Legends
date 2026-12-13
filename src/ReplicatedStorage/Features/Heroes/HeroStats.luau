@@ -2,7 +2,7 @@
 -- What a hero's level and grade do, for the server's battle and the Heroes menu alike: the hero's
 -- stats and power, and the XP scrolls that levelling takes. The base stats are in HeroDefinitions;
 -- at level L with grade G a hero's HP and attack are
---   base × (1 + LEVEL_GROWTH × (L - 1)) × (1 + GRADE_BONUS × G)
+--   base Ãƒâ€” (1 + LEVEL_GROWTH Ãƒâ€” (L - 1)) Ãƒâ€” (1 + GRADE_BONUS Ãƒâ€” G)
 -- and its attack speed, range and crit chance stay as they are. Starting values: balancing is
 -- left for later (owner, 2026-12-08). Gear and the pet add to every stat, each stat has a cap,
 -- and a stat past its cap gives some ATK or HP instead (HeroStats.sheet, the STATS panel).
@@ -241,6 +241,8 @@ end
 local STATUS_WHO = {
 	Hit = "Each enemy hit",
 	FirstHit = "The front enemy",
+	Return = "Each enemy hit on the return",
+	Finisher = "The final target",
 	OtherHits = "The others",
 	Self = "The hero",
 	Team = "Every hero",
@@ -252,7 +254,7 @@ local STATUS_WHO = {
 local function describeStatus(given: UltimateStatus): string
 	local definition = StatusEffects.DEFINITIONS[given.effect]
 	local seconds = number(given.seconds or definition.seconds)
-	local brief = StatusEffects.brief(given.effect, given.strength)
+	local brief = StatusEffects.brief(given.effect, given.strength, given.to ~= "Self" and given.to ~= "Team")
 	local verb = if given.to == "OtherHits" then "get" else "gets"
 	return `{STATUS_WHO[given.to]} {verb} {definition.name} for {seconds}s ({brief})`
 end
@@ -296,6 +298,20 @@ local function describeShape(ultimate: Ultimate): string
 		elseif holdTo == "OtherHits" then "the others"
 		elseif shape == "One" then "it"
 		else "them"
+	local limbo = ultimate.limbo
+	if limbo then
+		return `Holds {PICK_TEXT[pick]} for {number(limbo.seconds)}s, then cuts it for {power}x attack and Seals it for {number(
+			limbo.seal
+		)}s (no specials). Bosses resist the hold but still take the cut. Other enemies in place take {number(
+			ultimate.splash or 0
+		)}x attack`
+	end
+	local loss = ultimate.hpLoss
+	if loss then
+		return `Half the enemies on screen (rounded up, highest HP first) lose {percent(loss.normal)}% of current HP ({percent(
+			loss.elite
+		)}% for Elites, {percent(loss.boss)}% for Bosses). Leaves at least 1 HP`
+	end
 	if ultimate.power <= 0 then
 		-- It only holds the enemies it reaches.
 		if hold == nil or whom == nil then
@@ -307,12 +323,16 @@ local function describeShape(ultimate: Ultimate): string
 	local text
 	if whom then
 		text = `{power}x attack to {whom}`
+		if shape == "Screen" and ultimate.hits then
+			text = `{hits} hits of {power}x attack to each enemy on the screen`
+		end
 		if shape == "One" and ultimate.splash then
 			local others = if pick == "Front" then "the ones behind it" else "every other enemy"
 			text ..= `, {number(ultimate.splash)}x to {others}`
 		end
-		if ultimate.backHit then
-			text ..= ` and {number(ultimate.backHit)}x more to the one at the back`
+		local blast = ultimate.delayedBlast
+		if blast then
+			text ..= `. After {number(blast.seconds)}s the charge deals {number(blast.power)}x attack to every enemy in place, even if the target fell`
 		end
 	elseif shape == "Passes" then
 		text = `{power}x attack to every enemy, {hits} times`
@@ -324,6 +344,22 @@ local function describeShape(ultimate: Ultimate): string
 		text = `{hits} hits of {power}x attack on random enemies`
 	else
 		text = `{hits} hits of {power}x attack along the enemies' line`
+	end
+	if ultimate.returnPower then
+		text ..= `, then {number(ultimate.returnPower)}x on the way back`
+	end
+	if ultimate.burstPower then
+		text ..= `, then a burst of {number(ultimate.burstPower)}x attack on every enemy in place`
+	end
+	local finish = ultimate.finisher
+	if finish then
+		text ..= `, then {number(finish.power)}x to {PICK_TEXT[finish.pick]}`
+		if finish.stun then
+			text ..= ` and stuns it for {number(finish.stun)}s`
+		end
+		if finish.energyOnKill then
+			text ..= `. If that hit defeats it, the hero gets {number(finish.energyOnKill)} energy back`
+		end
 	end
 	if hold then
 		text ..= ` and {hold} {held} for {seconds}s`

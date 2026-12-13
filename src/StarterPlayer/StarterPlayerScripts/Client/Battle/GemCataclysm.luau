@@ -1,13 +1,6 @@
 --!strict
--- Gauntlet Titan's Gem Cataclysm, the Snap: he raises his gauntlet (his ultimate pose) and its six
--- gems light up one after another and circle his fist, faster and faster, glowing brighter, then
--- pull into it. He snaps: a rainbow nova bursts from his fist, gold and purple rings tear out
--- across the whole screen, the screen flickers through the six gem colors and glitch bars rip
--- across it. Then every enemy glitches as if being erased (FighterView.glitch), purple dust
--- drifting off it, and its hit lands as it pulls back together (or it falls). He stays in his
--- place. Pieces: gemPurple, gemBlue, gemRed, gemGreen, gemOrange, gemYellow, glow, flare, nova,
--- ring, purpleRing, spark, dust.
-
+-- Snap. The stones collapse into the raised gauntlet and hang for a beat.
+-- Only the targets selected by the server flake apart as the wave reaches them.
 local RunService = game:GetService("RunService")
 
 local FighterScene = require(script.Parent.FighterScene)
@@ -17,100 +10,56 @@ type Scene = FighterScene.Scene
 
 local ASPECT = BattleLayout.ASPECT
 local GEM_NAMES = { "gemPurple", "gemBlue", "gemRed", "gemGreen", "gemOrange", "gemYellow" }
-local GEM_COLORS = {
-	Color3.fromRGB(170, 60, 255),
-	Color3.fromRGB(40, 110, 255),
-	Color3.fromRGB(255, 40, 60),
-	Color3.fromRGB(40, 220, 80),
-	Color3.fromRGB(255, 140, 20),
-	Color3.fromRGB(255, 230, 40),
-}
--- His raised fist in his ultimate pose, from his feet, in his widths across and his heights up.
-local FIST = Vector2.new(0.3, 1.0)
--- Seconds between one gem lighting up and the next.
-local GEM_STEP = 0.07
--- The gems circle the fist this far out (his heights), turning this many times a second at first
--- and twice as fast at the end, until they pull in.
-local ORBIT_RADIUS = 0.5
-local ORBIT_TURNS = 1.2
-local PULL_START = 0.45
-local PULL_TIME = 0.12
--- The snap.
-local SNAP_TIME = PULL_START + PULL_TIME
-local NOVA_TIME = 0.45
-local RING_TIME = 0.65
--- The screen flickers through the gem colors, one each this many seconds, and the glitch bars rip
--- across it for BARS_TIME, jumping every BARS_STEP.
-local FLICKER_STEP = 0.045
-local FLICKER_TRANSPARENCY = 0.72
-local BARS = 14
-local BARS_TIME = 0.6
-local BARS_STEP = 0.04
--- Each enemy glitches for this long, the next one this much after the one before.
-local GLITCH_START = SNAP_TIME + 0.3
-local GLITCH_TIME = 1
-local GLITCH_GAP = 0.06
--- Purple dust drifting off each glitching enemy.
-local DUST_PIECES = 4
-local DUST_TIME = 0.75
-local POSE_TIME = 2
-
+local FIST = Vector2.new(0.39, 0.68)
+local GEM_STEP = 0.105
+local ORBIT_RADIUS = 0.66
+local ORBIT_TURNS = 0.64
+local PULL_START = 0.78
+local PULL_TIME = 0.22
+local FREEZE = PULL_START + PULL_TIME
+local SNAP_TIME = FREEZE + 0.24
+local CROSSING = 0.66
+local DUST_TIME = 0.65
 local GemCataclysm = {}
 
--- The screen's glitch on the snap: a flicker through the gem colors and bars ripping across it.
-local function glitchScreen(holder: Frame)
-	for index, color in GEM_COLORS do
-		FighterScene.after(holder, (index - 1) * FLICKER_STEP, function()
-			local tint = Instance.new("Frame")
-			tint.Name = "Flicker"
-			tint.BackgroundColor3 = color
-			tint.BackgroundTransparency = FLICKER_TRANSPARENCY
-			tint.BorderSizePixel = 0
-			tint.Size = UDim2.fromScale(1, 1)
-			tint.ZIndex = 6
-			tint.Parent = holder
-			task.delay(FLICKER_STEP * 1.5, tint.Destroy, tint)
-		end)
-	end
-	local random = Random.new()
-	local bars: { Frame } = {}
-	for _ = 1, BARS do
-		local bar = Instance.new("Frame")
-		bar.Name = "GlitchBar"
-		bar.BorderSizePixel = 0
-		bar.ZIndex = 7
-		bar.Parent = holder
-		table.insert(bars, bar)
-	end
-	local started = os.clock()
-	task.spawn(function()
-		while holder.Parent and os.clock() - started < BARS_TIME do
-			local left = 1 - (os.clock() - started) / BARS_TIME
-			for _, bar in bars do
-				local shown = random:NextNumber() < 0.35 + 0.5 * left
-				bar.Visible = shown
-				if shown then
-					local width = random:NextNumber(0.08, 0.6)
-					bar.Position = UDim2.fromScale(random:NextNumber(-0.1, 1), random:NextNumber(0, 1))
-					bar.Size = UDim2.fromScale(width, random:NextNumber(0.004, 0.03))
-					bar.BackgroundColor3 = if random:NextNumber() < 0.3
-						then Color3.new(1, 1, 1)
-						else GEM_COLORS[random:NextInteger(1, #GEM_COLORS)]
-					bar.BackgroundTransparency = random:NextNumber(0.1, 0.5)
-				end
-			end
-			task.wait(BARS_STEP)
-		end
-		for _, bar in bars do
-			bar:Destroy()
-		end
-	end)
+local function wash(holder: Frame, origin: UDim2, right: boolean)
+	local light = Instance.new("Frame")
+	light.Name = "GemLight"
+	light.AnchorPoint = Vector2.new(0.5, 0.5)
+	light.Size = UDim2.fromScale(0.38, 1)
+	light.Position = UDim2.fromScale(origin.X.Scale, 0.5)
+	light.BorderSizePixel = 0
+	light.BackgroundColor3 = Color3.new(1, 1, 1)
+	light.BackgroundTransparency = 0.33
+	light.ZIndex = 3
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new(Color3.fromRGB(120, 39, 211), Color3.fromRGB(255, 215, 95))
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.55, 0.52),
+		NumberSequenceKeypoint.new(0.83, 0.2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	gradient.Rotation = if right then 0 else 180
+	gradient.Parent = light
+	light.Parent = holder
+	local edge = if right then 1.21 else -0.21
+	FighterScene.tween(
+		light,
+		math.abs(edge - origin.X.Scale) * CROSSING,
+		{ Position = UDim2.fromScale(edge, 0.5) },
+		Enum.EasingStyle.Linear
+	)
 end
 
 function GemCataclysm.play(scene: Scene)
 	local pieces = scene.pieces
 	local holder = FighterScene.holder(scene.effectLayer, "GemCataclysm", 3)
-	scene.holdPose(POSE_TIME)
+	scene.holdPose(2.16)
+	local sky = FighterScene.holder(scene.groundLayer, "Dusk", 2.95)
+	local shade = FighterScene.shade(sky, Color3.fromRGB(31, 9, 64))
+	FighterScene.tween(shade, FREEZE, { BackgroundTransparency = 0.2 })
+	FighterScene.tweenLater(SNAP_TIME, shade, 1.35, { BackgroundTransparency = 1 })
 	local fist = scene.onHero(FIST)
 
 	-- The gauntlet charges: a glow swelling at the fist.
@@ -142,7 +91,7 @@ function GemCataclysm.play(scene: Scene)
 	local orbit: RBXScriptConnection? = nil
 	orbit = RunService.Heartbeat:Connect(function()
 		local time = os.clock() - started
-		if holder.Parent == nil or time >= SNAP_TIME then
+		if holder.Parent == nil or time >= FREEZE then
 			if orbit then
 				orbit:Disconnect()
 			end
@@ -152,7 +101,7 @@ function GemCataclysm.play(scene: Scene)
 			return
 		end
 		-- Faster as it goes; the circle shrinks to nothing as they pull in.
-		local turn = time * ORBIT_TURNS * (1 + time / SNAP_TIME)
+		local turn = time * ORBIT_TURNS * (1 + time / FREEZE)
 		local pull = math.clamp((time - PULL_START) / PULL_TIME, 0, 1)
 		local reach = radius * (1 - pull * pull)
 		for index, gem in gems do
@@ -160,68 +109,67 @@ function GemCataclysm.play(scene: Scene)
 			gem.Position = fist + UDim2.fromScale(math.cos(angle) * reach / ASPECT, math.sin(angle) * reach * 0.8)
 		end
 	end)
-	FighterScene.pop(holder, "Flare", pieces.flare, fist, SNAP_TIME - 0.06, { from = 0.3, to = 1.3, time = 0.35 })
+	FighterScene.after(holder, FREEZE, function()
+		local flare = FighterScene.image("Flare", pieces.flare, 4, holder)
+		flare.Position = fist
+		FighterScene.fade(flare, 0.12, SNAP_TIME - FREEZE)
+	end)
 
 	-- The snap.
 	FighterScene.after(holder, SNAP_TIME, function()
 		scene.impact(fist)
-		glitchScreen(holder)
+		wash(holder, fist, true)
+		wash(holder, fist, false)
+		scene.heal()
 		local nova = pieces.nova
 		if nova then
-			local bloom = FighterScene.image("Nova", nova, 4, holder)
+			local bloom = FighterScene.image("Nova", nova, 4, sky)
 			bloom.Position = fist
-			FighterScene.grow(bloom, 0.2, 0.95, 0.2, Enum.EasingStyle.Back)
-			FighterScene.tween(bloom, NOVA_TIME, { Rotation = 90 })
-			FighterScene.fade(bloom, NOVA_TIME * 0.5, NOVA_TIME * 0.5)
+			FighterScene.grow(bloom, 0.2, 0.87, 0.2, Enum.EasingStyle.Back)
+			FighterScene.tween(bloom, 0.56, { Rotation = 90 })
+			FighterScene.fade(bloom, 0.28, 0.28)
 		end
 		local ring = pieces.ring
 		if ring then
-			local wave = FighterScene.image("Ring", ring, 2, holder)
+			local wave = FighterScene.image("Ring", ring, 2, sky)
 			wave.Position = fist
-			FighterScene.grow(wave, 0.15, 2.4, RING_TIME, Enum.EasingStyle.Quad)
-			FighterScene.fade(wave, RING_TIME * 0.6, RING_TIME * 0.4)
+			FighterScene.grow(wave, 0.15, 2.4, CROSSING, Enum.EasingStyle.Quad)
+			FighterScene.fade(wave, CROSSING * 0.6, CROSSING * 0.4)
 		end
-		FighterScene.after(holder, 0.08, function()
+		FighterScene.after(sky, 0.08, function()
 			local purple = pieces.purpleRing
 			if purple then
-				local wave = FighterScene.image("PurpleRing", purple, 2, holder)
+				local wave = FighterScene.image("PurpleRing", purple, 2, sky)
 				wave.Position = fist
-				FighterScene.grow(wave, 0.15, 2.8, RING_TIME, Enum.EasingStyle.Quad)
-				FighterScene.fade(wave, RING_TIME * 0.6, RING_TIME * 0.4)
+				FighterScene.grow(wave, 0.15, 2.8, CROSSING, Enum.EasingStyle.Quad)
+				FighterScene.fade(wave, CROSSING * 0.6, CROSSING * 0.4)
 			end
 		end)
 	end)
 
-	-- Every enemy glitches out, dust drifting off it, and takes its hit as it pulls back together.
+	-- Hit order is by HP, while the light travels in screen order.
 	local random = Random.new()
 	for index, spot in scene.targets do
-		local start = GLITCH_START + (index - 1) * GLITCH_GAP
-		FighterScene.pop(holder, "Spark", pieces.spark, spot.center, start, { from = 0.3, to = 1.4, time = 0.3 })
-		FighterScene.after(holder, start, function()
-			scene.glitch(index, GLITCH_TIME)
-		end)
-		local dust = pieces.dust
-		if dust then
-			for piece = 1, DUST_PIECES do
-				local delay = start + (piece - 1) * GLITCH_TIME / (DUST_PIECES + 1)
-				FighterScene.after(holder, delay, function()
-					local from =
-						FighterScene.on(spot, Vector2.new(random:NextNumber(-0.4, 0.4), random:NextNumber(0.2, 0.9)))
-					local drift = UDim2.fromScale(random:NextNumber(0.04, 0.09), -random:NextNumber(0.06, 0.12))
-					local mote = FighterScene.image("Dust", dust, 5, holder)
-					mote.Position = from
-					mote.Rotation = random:NextNumber(0, 360)
-					FighterScene.tween(mote, DUST_TIME, { Position = from + drift, Rotation = mote.Rotation + 90 })
-					FighterScene.grow(mote, 1, 0.4, DUST_TIME)
-					FighterScene.fade(mote, DUST_TIME * 0.6, DUST_TIME * 0.4)
-				end)
-			end
-		end
-		FighterScene.after(holder, start + GLITCH_TIME, function()
+		local at = SNAP_TIME + math.abs(spot.center.X.Scale - fist.X.Scale) * CROSSING
+		FighterScene.pop(holder, "Spark", pieces.spark, spot.center, at, { from = 0.3, to = 1.6, time = 0.35 })
+		FighterScene.after(holder, at, function()
 			for _, hit in FighterScene.hitsOn(scene, index) do
 				hit.land()
 			end
+			scene.glitch(index, 0.84)
 		end)
+		for i = 1, 7 do
+			local from = FighterScene.on(spot, Vector2.new(random:NextNumber(0, 0.39), i / 8))
+			local drift = UDim2.fromScale(random:NextNumber(0.03, 0.09), -random:NextNumber(0.05, 0.17))
+			FighterScene.after(holder, at + i * 0.036, function()
+				local mote = FighterScene.image("Dust", pieces.dust, 5, holder)
+				mote.Position = from
+				mote.Rotation = random:NextNumber(-30, 30)
+				FighterScene.tween(mote, DUST_TIME, { Position = from + drift, Rotation = mote.Rotation + 65 })
+				FighterScene.grow(mote, 1, 0.34, DUST_TIME)
+				FighterScene.fade(mote, 0.35, 0.3)
+			end)
+		end
 	end
 end
 

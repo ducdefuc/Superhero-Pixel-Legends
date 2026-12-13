@@ -538,7 +538,7 @@ local function briefStoneEffect(effect: Effect): string
 		end
 	elseif effect.kind == "Status" and effect.to == "AllEnemies" and effect.effect then
 		local status = effect.effect :: StatusEffect
-		return `enemies {adjective(status)} ({StatusEffects.brief(status, effect.strength)})`
+		return `enemies {adjective(status)} ({StatusEffects.brief(status, effect.strength, true)})`
 	end
 	return describeEffect(effect)
 end
@@ -573,7 +573,13 @@ function describeEffect(effect: Effect): string
 		elseif status == "Taunt" or status == "Seal" then
 			text = `{if self then "Taunts" else definition.name .. on} for {number(seconds)}s`
 		else
-			local brief = StatusEffects.brief(status, effect.strength)
+			local enemy = effect.to == nil
+				or effect.to == "Target"
+				or effect.to == "Attacker"
+				or effect.to == "AllEnemies"
+				or effect.to == "RandomEnemy"
+				or effect.to == "Struck"
+			local brief = StatusEffects.brief(status, effect.strength, enemy)
 			local long = seconds >= 60
 			text = `{gains}{definition.name} ({brief}){on}{if long then "" else ` for {number(seconds)}s`}`
 		end

@@ -1,230 +1,121 @@
 --!strict
--- Panther Hero's Kinetic Burst: he drops into a crouch (his ultimate pose) as his suit soaks up
--- energy, a purple ring closing in on him and arrows flashing at his feet. Then he sprints from
--- enemy to enemy, front to back, leaving purple afterimages and speed streaks behind, and claws
--- each one as he reaches it (each a hit): a different claw mark on each, a big X on the last. He
--- springs back to his place, and the energy his suit stored bursts out of him: a spiked ring flares
--- and purple sparks shoot to every other living hero (the energy they get). Pieces: ring, chevrons,
--- wave, streak, claws, claws2, claws3, x, burst, spark, spikyRing.
-
-local FighterScene = require(script.Parent.FighterScene)
-
-type Scene = FighterScene.Scene
-type Spot = FighterScene.Spot
-type Flyer = FighterScene.Flyer
-
-local CHARGE_TIME = 0.3
--- Each dash takes DASH_TIME, then he stays STAY_TIME clawing; fewer seconds each when the line is
--- long, so the whole run takes no more than RUN_TIME.
-local DASH_TIME = 0.1
-local STAY_TIME = 0.16
-local RUN_TIME = 2.0
--- He stops this share of the way from touching each enemy to standing on it.
-local OVERLAP = 0.3
--- Afterimages left along each dash.
-local GHOSTS = 3
-local GHOST_TIME = 0.22
-local GHOST_TINT = Color3.fromRGB(200, 150, 255)
-local HOME_TIME = 0.3
-local HOME_HOP = 0.08
-local SPARK_TIME = 0.25
--- His chest, in his heights from his feet.
-local CHEST = Vector2.new(0.05, 0.5)
-
+-- A spear sweep feeds the raised shield. Its concentric pulses reach the
+-- enemy line and the smaller violet sparks travel back to the other heroes.
+local FX = require(script.Parent.FighterScene)
+local Layout = require(script.Parent.BattleLayout)
 local KineticBurst = {}
 
--- A fading purple copy of his pose at `feet`.
-local function ghost(holder: Frame, flyer: Flyer, feet: UDim2, transparency: number)
-	local copy = flyer.picture:Clone()
-	copy.Name = "Afterimage"
-	copy.AnchorPoint = Vector2.new(0.5, 1)
-	copy.Position = feet
-	copy.Size = flyer.frame.Size
-	copy.ImageColor3 = GHOST_TINT
-	copy.ImageTransparency = transparency
-	copy.ZIndex = 3
-	copy.Parent = holder
-	FighterScene.tween(copy, GHOST_TIME, { ImageTransparency = 1 }, Enum.EasingStyle.Linear)
-	task.delay(GHOST_TIME, copy.Destroy, copy)
+local VIOLET = Color3.fromRGB(173, 75, 255)
+local LIGHT = Color3.fromRGB(235, 188, 255)
+
+-- The radius is in canvas widths, like FX.length.
+local function ring(layer: Frame, center: UDim2, from: number, to: number, time: number, color: Color3, width: number)
+	local function size(radius: number): UDim2
+		return UDim2.fromScale(2 * radius, 2 * radius * Layout.ASPECT)
+	end
+	local circle = Instance.new("Frame")
+	circle.Name = "KineticRing"
+	circle.BackgroundTransparency = 1
+	circle.AnchorPoint = Vector2.new(0.5, 0.5)
+	circle.Position = center
+	circle.Size = size(from)
+	circle.ZIndex = 2
+	local curve = Instance.new("UICorner")
+	curve.CornerRadius = UDim.new(0.5, 0)
+	curve.Parent = circle
+	local edge = Instance.new("UIStroke")
+	edge.Color = color
+	edge.Thickness = math.max(1, layer.AbsoluteSize.Y * width)
+	edge.Parent = circle
+	circle.Parent = layer
+	FX.tween(circle, time, { Size = size(to) }, Enum.EasingStyle.Linear)
+	FX.tween(edge, time * 0.42, { Transparency = 1 }, Enum.EasingStyle.Linear, Enum.EasingDirection.In, time * 0.58)
+	FX.after(layer, time, function()
+		circle:Destroy()
+	end)
 end
 
-function KineticBurst.play(scene: Scene)
-	local pieces = scene.pieces
-	local holder = FighterScene.holder(scene.effectLayer, "KineticBurst", 4.5)
-	local home = scene.home()
-	local height = scene.hero.height
-	local random = Random.new()
-	local chest = function(feet: UDim2): UDim2
-		return FighterScene.fromFeet(feet, height, CHEST)
-	end
-
-	-- Front to back.
-	local order: { number } = {}
-	for index in scene.targets do
-		table.insert(order, index)
-	end
-	table.sort(order, function(a: number, b: number)
-		return scene.targets[a].feet.X.Scale < scene.targets[b].feet.X.Scale
+function KineticBurst.play(scene: FX.Scene)
+	local p = scene.pieces
+	local layer = FX.holder(scene.effectLayer, "KineticBurst", 2.85)
+	local ground = FX.holder(scene.groundLayer, "KineticGround", 2.85)
+	local h = scene.hero.height
+	local flyer = FX.flyer(layer, scene.poses.idle, scene.home())
+	scene.setHidden(true, flyer)
+	local feet = FX.fromFeet(FX.strikeFeet(scene, scene.targets[1], 0), h, Vector2.new(-0.51, 0))
+	local core = FX.fromFeet(feet, h, Vector2.new(0.4, 0.53))
+	local unit = h / Layout.ASPECT
+	FX.hop(flyer, feet, 0.35, h * 0.42)
+	FX.after(layer, 0.25, function()
+		FX.showPose(flyer, scene.poses.attack)
+		FX.pop(layer, "SpearSweep", p.sweep, core, 0, { time = 0.36, rotation = -15, zIndex = 5 })
 	end)
-	local step = math.min(DASH_TIME + STAY_TIME, RUN_TIME / math.max(#order, 1))
-	local dash = step * DASH_TIME / (DASH_TIME + STAY_TIME)
-	local claws = { pieces.claws, pieces.claws2, pieces.claws3 }
-
-	-- The charge, in his place.
-	scene.holdPose(CHARGE_TIME + 0.1)
-	FighterScene.pop(holder, "Ring", pieces.ring, chest(home), 0, { from = 2.2, to = 0.4, time = CHARGE_TIME * 1.2 })
-	for arrow = 0, 1 do
-		FighterScene.pop(
-			holder,
-			"Chevrons",
-			pieces.chevrons,
-			FighterScene.fromFeet(home, height, Vector2.new(0.35 + arrow * 0.3, 0.1)),
-			0.05 + arrow * 0.08,
-			{ from = 0.4, to = 1.1, time = 0.3 }
-		)
-	end
-
-	-- The run: he's a copy that sprints along the line.
-	local flyer = FighterScene.flyer(holder, scene.poses.ultimate, home)
-	flyer.frame.Visible = false
-	FighterScene.after(holder, CHARGE_TIME, function()
-		scene.setHidden(true)
-		flyer.frame.Visible = true
+	FX.pop(ground, "Dust", p.dust, feet, 0.34, { time = 0.52, anchor = Vector2.new(0.5, 1) })
+	FX.after(layer, 0.49, function()
+		FX.showPose(flyer, scene.poses.ultimate)
+		ring(layer, core, unit * 1.15, unit * 0.23, 0.36, VIOLET, 0.009)
+		ring(layer, core, unit * 0.87, unit * 0.25, 0.36, LIGHT, 0.004)
 	end)
-
-	local from = home
-	for number, index in order do
-		local spot: Spot = scene.targets[index]
-		local start = CHARGE_TIME + step * (number - 1)
-		local arrive = start + dash
-		local feet = FighterScene.strikeFeet(scene, spot, OVERLAP)
-		local previous = from
-		from = feet
-		local last = number == #order
-
-		-- The dash: streaks, the rush of energy around him and afterimages behind.
-		FighterScene.after(holder, start, function()
-			FighterScene.showPose(flyer, scene.poses.ultimate)
-			flyer.frame.Position = previous
-			FighterScene.tween(flyer.frame, dash, { Position = feet }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			local streak = pieces.streak
-			if streak then
-				local line = FighterScene.stretch(holder, "Streak", streak, chest(previous), chest(feet), 0.8, 2)
-				FighterScene.fade(line, 0.15, dash)
-			end
-			for copy = 1, GHOSTS do
-				local share = copy / (GHOSTS + 1)
-				task.delay(dash * share, function()
-					if holder.Parent then
-						ghost(holder, flyer, FighterScene.lerp(previous, feet, share), 0.2 + 0.15 * (GHOSTS - copy))
-					end
-				end)
-			end
+	for i = 1, 8 do
+		local theta = i * math.pi / 4
+		local start = core + UDim2.fromScale(math.cos(theta) * unit * 0.96, math.sin(theta) * h * 0.96)
+		FX.after(layer, 0.47 + i * 0.018, function()
+			local spark = FX.image("Charge", p.spark, 5, layer)
+			spark.ImageColor3 = LIGHT
+			spark.Position = start
+			spark.Rotation = FX.angle(layer, start, core)
+			FX.tween(spark, 0.24, { Position = core }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			FX.fade(spark, 0.08, 0.21)
 		end)
-		FighterScene.pop(
-			holder,
-			"Wave",
-			pieces.wave,
-			chest(feet),
-			start + dash * 0.5,
-			{ from = 0.6, to = 1, time = dash + 0.08, zIndex = 2 }
-		)
-
-		-- The claws.
-		FighterScene.after(holder, arrive, function()
-			FighterScene.showPose(flyer, scene.poses.attack)
-			if number == 1 then
-				scene.impact(spot.center)
-			end
-			for _, hit in FighterScene.hitsOn(scene, index) do
-				hit.land()
-			end
+	end
+	local radius = unit
+	for _, hit in scene.hits do
+		radius = math.max(radius, FX.length(layer, core, hit.spot.center))
+	end
+	radius += unit * 0.27
+	local release = 0.86
+	local duration = 0.71
+	FX.after(layer, release, function()
+		scene.impact(core)
+		scene.heal()
+		FX.pop(layer, "Shield", p.guard, core, 0, { time = 0.29, from = 0.97, to = 1.13, zIndex = 6 })
+		ring(layer, core, 0, radius, duration, VIOLET, 0.017)
+		ring(layer, core, 0, radius, duration, LIGHT, 0.005)
+		FX.after(layer, 0.1, function()
+			ring(layer, core, 0, radius, duration, VIOLET, 0.007)
 		end)
-		FighterScene.pop(
-			holder,
-			"Claws",
-			if last then pieces.x else claws[(number - 1) % #claws + 1],
-			spot.center,
-			arrive,
-			{
-				from = 0.5,
-				to = if last then 1.2 else 1.05,
-				time = 0.35,
-				rotation = if last then 0 else random:NextNumber(-20, 20),
-				zIndex = 5,
-			}
-		)
-		FighterScene.pop(
-			holder,
-			"Burst",
-			pieces.burst,
-			spot.center,
-			arrive + 0.02,
-			{ from = 0.3, to = if last then 1.3 else 0.8, time = 0.3, zIndex = 4 }
-		)
-		FighterScene.pop(
-			holder,
-			"Spark",
-			pieces.spark,
-			FighterScene.on(spot, Vector2.new(random:NextNumber(-0.3, 0.3), random:NextNumber(0.6, 0.9))),
-			arrive + 0.05,
-			{ from = 0.4, to = 1.2, time = 0.25, zIndex = 5 }
-		)
-		if last then
-			FighterScene.pop(
-				holder,
-				"SpikyRing",
-				pieces.spikyRing,
-				spot.center,
-				arrive,
-				{ from = 0.3, to = 1.4, time = 0.4 }
-			)
+		local arc = FX.image("KineticFront", p.wave, 3, layer)
+		arc.ImageColor3 = VIOLET
+		arc.Position = core
+		arc.AnchorPoint = Vector2.new(0.96, 0.5)
+		FX.tween(arc, duration, { Position = core + UDim2.fromScale(radius, 0) }, Enum.EasingStyle.Linear)
+		FX.fade(arc, 0.22, duration - 0.22)
+		for _, ally in scene.allies do
+			local spark = FX.image("Energy", p.spark, 4, layer)
+			spark.ImageColor3 = LIGHT
+			spark.Position = core
+			spark.Rotation = FX.angle(layer, core, ally.center)
+			FX.tween(spark, 0.39, { Position = ally.center })
+			FX.fade(spark, 0.09, 0.34)
+			FX.after(layer, 0.39, function()
+				ring(layer, ally.center, 0, unit * 0.65, 0.32, LIGHT, 0.005)
+			end)
 		end
-	end
-
-	-- He springs home and the stored energy bursts out of him to the team.
-	local back = CHARGE_TIME + step * #order
-	FighterScene.after(holder, back, function()
-		FighterScene.showPose(flyer, scene.poses.ultimate)
-		FighterScene.hop(flyer, home, HOME_TIME, HOME_HOP)
 	end)
-	FighterScene.after(holder, back + HOME_TIME, function()
+	for _, hit in scene.hits do
+		local at = release + duration * FX.length(layer, core, hit.spot.center) / radius
+		FX.after(layer, at, function()
+			hit.land()
+			FX.pop(layer, "PulseHit", p.burst, hit.spot.center, 0, { time = 0.36, zIndex = 5 })
+		end)
+	end
+	FX.after(layer, 1.69, function()
+		FX.showPose(flyer, scene.poses.idle)
+		FX.hop(flyer, scene.home(), 0.39, h * 0.42)
+	end)
+	FX.after(layer, 2.11, function()
 		flyer.frame:Destroy()
 		scene.setHidden(false)
-		scene.holdPose(0.5)
-		local core = chest(home)
-		FighterScene.pop(holder, "Release", pieces.spikyRing, core, 0, { from = 0.3, to = 1.3, time = 0.45 })
-		FighterScene.pop(holder, "ReleaseRing", pieces.ring, core, 0.05, { from = 0.3, to = 1.6, time = 0.4 })
-		for number, ally in scene.allies do
-			local delay = (number - 1) * 0.05
-			FighterScene.throw(holder, "Energy", pieces.spark, core, ally.center, SPARK_TIME, delay, function()
-				if holder.Parent then
-					FighterScene.pop(
-						holder,
-						"Charged",
-						pieces.ring,
-						ally.center,
-						0,
-						{ from = 0.2, to = 0.8, time = 0.35 }
-					)
-					FighterScene.pop(
-						holder,
-						"ChargedSpark",
-						pieces.spark,
-						ally.center,
-						0,
-						{ from = 0.4, to = 1.3, time = 0.3 }
-					)
-				end
-			end, 360)
-		end
-	end)
-	-- If the scene is cut short, he still shows again.
-	task.delay(back + HOME_TIME + 0.05, function()
-		if holder.Parent == nil then
-			scene.setHidden(false)
-		end
 	end)
 end
-
 return KineticBurst

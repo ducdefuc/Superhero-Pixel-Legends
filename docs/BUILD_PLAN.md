@@ -12,8 +12,12 @@ how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in 
   switch; all 88 passives drafted (`PassiveDrafts.luau`); the variety pass's passive mechanics
   (`docs/VARIETY_AUDIT.md`, "Status"); the gear passives; the pets' rules, menus and their Rare
   batch's scenes; the stats (0a), ultimates by shape (0b) and the kit lab (0c), 2026-12-12.
-- **Left:** 88 hero kits (every passive and ultimate), the ultimates' new engine parts, the ten
-  gear abilities, 20 pet scenes, then ascension and the balance pass.
+- All 20 Tanks have their kits (T1 through T4).
+- Twenty-four Fighters have their kits (F1 through F5).
+- The gear abilities work in battle, with five of their ten scenes (G1, G2). Every pet's skill
+  scene is done (P1 to P4).
+- **Left:** 44 hero kits, the remaining engine work, the other five gear ability scenes (G3), then
+  ascension and the balance pass.
 
 ## How each hero batch runs
 
@@ -126,9 +130,14 @@ each class, the owner plays it before the next class starts (proposal).
 | T1 | done 2026-12-12: the six Rare Tanks' kits (Beasto, Trunk, Mpaku, Invisible Warrior, Reptile, Rino) in `HeroDefinitions`, with two new ultimate fields any ultimate can use, `holdTo` (hold only the first enemy hit, or only the others) and `selfBuffs` (a dodge, crit, damage, damage-taken or attack-speed buff on the hero); Beasto's and Trunk's scenes kept, four new scenes from the redrawn sheets; tested in Studio (`HERO_KITS.md`, "Status") |
 | T2 | done 2026-12-12: the five Epic Tanks' kits (Bosspin, Cull Obsi, Gravelman, Insect Man, Shield Hero) in `HeroDefinitions`, with a new ultimate field any ultimate can use, `giant` (for its seconds the hero's attacks also hit every other enemy), and two new passive conditions, `selfHas` and `selfLacks`; Shield Charge and Quantum Quake kept, three new scenes from the sheets (Kingpin's Crush, Chain Hammer, Sand Giant); tested in Studio (`HERO_KITS.md`, "Status") |
 | T3 | done 2026-12-12: the six Legendary Tanks' kits (Giant Buster, Jugg Titan, Rock Hero, Steel Mutant, Stone Giant, Symbiote Vigilante) in `HeroDefinitions`, with a new ultimate field any ultimate can use, `backHit` (an extra hit on the enemy furthest back among those hit); Boulder Crash, Titanium Haymaker, Seismic Slam (on Stone Giant's redrawn pieces) and Tendril Eruption kept, two new scenes from the sheets (Buster Barrier, with a rock wall in front of each hero while the team's shield lasts, and Unstoppable Charge); tested in Studio (`HERO_KITS.md`, "Status") |
-| T4 | not started |
+| T4 | Implemented and tested 2026-12-13. Angry Hero, Crisis and Gauntlet Titan complete the 20 Tanks. See the T4 entry in `HERO_KITS.md` for Snap’s balance exception. |
 | G1 | done 2026-12-13: the Mythic pieces' abilities in battle: the ten abilities as effects on their pieces (`GearDefinitions`, `ability`), a cooldown for each worn one in `BattleSim`, a square above each hero's card that fires it when tapped (`AbilitySquares.luau`, the `Ability` request), AUTO, and the gear picker's ABILITY line; built before T4 (Codex's), which it doesn't touch; tested in Studio, headless and on screen (`PLAN.md`, "Gear: the Mythic abilities in battle") |
-| F1 to F7 | not started |
+| F1 | Implemented and tested 2026-12-13. See the F1 entry in `HERO_KITS.md` for the balance results for Cross Skeleton, Stinger and Condor. |
+| F2 | Implemented and tested 2026-12-13. Five Epic Fighters. See the F2 entry in `HERO_KITS.md` for Speedy Silver’s dummy and wave results. |
+| F3 | Implemented and tested 2026-12-13. Four Epic Fighters. See the F3 entry in `HERO_KITS.md` for the balance results for America Maria and Corve Glavius. |
+| F4 | Implemented and tested 2026-12-13. Five Legendary Fighters. See the F4 entry in `HERO_KITS.md` for the balance results. |
+| F5 | Implemented and tested 2026-12-13. Dr Squid, Magika, Ring Hero and Thunder Hero, with Limbo (`limbo`) and the two-hit screen strike. Written from Codex's session log after its usage ran out. See the F5 entry in `HERO_KITS.md` for what wasn't re-checked on screen and the two low wave ratios. |
+| F6, F7 | not started |
 | P1 | done 2026-12-13: the five Epic pets' skill scenes (Morris, Batty, Invincible Dog, Toothlasher, Toothhustler) in Codex's looks, with `PetView.move` for pets that cross the field; tested in Studio (`PLAN.md`, "Pets: step 5, the Epic batch") |
 | P2 | done 2026-12-13: the six Legendary pets' skill scenes (Jeffy, Alliloki, Baby Trunk, Locked, Locky, Cosmoze), in Codex's looks where the skill kept its idea and in Claude's for the reworked Baby Trunk and Cosmoze; tested in Studio (`PLAN.md`, "Pets: step 5, the Legendary batch") |
 | R1 to R7 | not started |

@@ -46,9 +46,11 @@ function ThunderStorm.play(scene: Scene)
 		FighterScene.tween(storm, CLOUD_TIME, { Position = spot, ImageTransparency = 0 })
 		FighterScene.tweenLater(CLOUD_STAY, storm, 0.3, { ImageTransparency = 1 })
 	end
+	-- Keep even the last bolt within the half-second hold on a crowded screen.
+	local gap = math.min(STRIKE_GAP, 0.14 / math.max(1, #scene.targets - 1))
 	local bolts = { pieces.bolt, pieces.bolt2, pieces.bolt3, pieces.bolt4 }
 	for index, spot in scene.targets do
-		local at = FIRST_STRIKE + (index - 1) * STRIKE_GAP
+		local at = FIRST_STRIKE + (index - 1) * gap
 		FighterScene.pop(holder, "Bolt", bolts[(index - 1) % #bolts + 1], spot.feet, at, {
 			anchor = Vector2.new(0.5, 1),
 			from = BOLT_SCALE,
@@ -64,6 +66,9 @@ function ThunderStorm.play(scene: Scene)
 			end
 			for _, hit in FighterScene.hitsOn(scene, index) do
 				hit.land()
+			end
+			if index == #scene.targets then
+				scene.heal()
 			end
 		end)
 	end
