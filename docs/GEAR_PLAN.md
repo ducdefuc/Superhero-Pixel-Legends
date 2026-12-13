@@ -120,7 +120,8 @@ The numbers are in `tools/gear/gear_plan.py`:
 - **Every passive works for any wearer.** One that triggers on hits taken works best on a Tank or a
   Fighter in front, since enemies attack the nearest hero.
 - **Abilities in battle** (Codex's rules, kept):
-  - Each Mythic or rarer piece a hero wears has its own square above the hero's card.
+  - Each Mythic or rarer piece a hero wears has its own small slot on the top edge of the hero's
+    card, from its left corner (the owner's sketch, 2026-12-13; a hero without one shows none).
   - **MANUAL:** the ability waits there until tapped. **AUTO:** it fires by itself when it's ready
     and has something to do.
   - It doesn't pause the fight: the wearer plays a 1 to 2 s scene while the battle goes on.

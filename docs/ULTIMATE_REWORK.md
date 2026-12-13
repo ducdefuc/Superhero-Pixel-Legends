@@ -274,8 +274,8 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
      heights only in the brief.
    - Piece names are free. The scene reads them as `scene.pieces.<name>`.
    - Remove pieces the new scene no longer uses.
-   - heroes.json has CRLF line endings. Write it back with
-     `json.dumps(data, indent=2, ensure_ascii=False).replace("\n", "\r\n") + "\r\n"`.
+   - heroes.json has LF line endings (since 2026-12-13). Write it back with
+     `json.dumps(data, indent=2, ensure_ascii=False) + "\n"`.
 6. **Cut and check:** `python tools/sprites/build.py cut`, then look at the new images in
    `build/sprites/` (`<HeroId>Ult<Piece>.png`).
 7. **Upload** (see `tools/sprites/README.md`):
@@ -484,6 +484,16 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
   - Dr Demice (`EmeraldHex`): look kept as it is (the owner: good already, no Big rework); it now
     reaches the whole screen.
   Details and tests: `HERO_KITS.md`, "Status", R7.
+- **2026-12-13, Big set pieces (Claude),** the owner's later request for the two heroes kept as
+  they were:
+  - Dr Demice (`EmeraldHex`, Doom's Judgement): now Big. A green veil, the redrawn sheet's rune
+    circle in the sky, the meteor falling out of it, a crown of fire and a ring of runes on the
+    ground, and a pillar of green fire under every enemy on the screen.
+  - Professor Magnet (`IronSphere`): now Big. A violet veil, magnetic waves across the screen,
+    scrap pulled in from every edge into a giant sphere over the front enemies, which slams down
+    and bursts.
+  Rules and numbers unchanged. Details and tests: `PLAN.md`, "Heroes: Big set pieces for Dr Demice
+  and Professor Magnet".
 
 Every other hero still has the friend's version and is waiting for its batch. From the fourth batch
 on, Codex directs the look (see "Codex is the creative director").

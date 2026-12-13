@@ -3786,6 +3786,10 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   one per worn Mythic piece. Each square has the piece's art, a shade that drains with the seconds
   left and the seconds, and a gold rim and glow when it's ready. A tap on a ready square fires it.
   `BattleHud` only gained `cardRoot`, since the owner's UI worktree works on it.
+  - 2026-12-13, the owner's sketch: the squares were too big (0.3 of the card's width, centered
+    above it). They're now small slots (0.11 of the card's width, about the ULT! badge's height) on
+    the card's top edge from its left corner, 3 px over the edge; still one per worn ability piece and
+    nothing for a hero without one.
 - **The gear picker:** the ABILITY line now gives the ability's name and cooldown
   (`GearStats.describeAbility` also gives its full text at the piece's grade). Effects on the
   enemies a many-enemy strike hit now read "on each enemy hit" instead of "on that enemy".
@@ -3860,6 +3864,30 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     tendrils (off the ground layer, where enemy sprites hid them, and wider around the wearer).
   - The TEST LAB can't show them: it holds the ability timers on purpose (it's for ultimates and
     pets).
+
+### Heroes: Big set pieces for Dr Demice and Professor Magnet (2026-12-13)
+
+- **What it is:** the owner first kept both heroes' old scenes (good already), then asked for the
+  Big set pieces their kit plans had (`KIT_PLAN.md`, their "Look" lines). Rules and numbers are
+  unchanged; each scene keeps its kind (`EmeraldHex`, `IronSphere`), so nothing else was rewired.
+  Built by Claude.
+- **Doom's Judgement** (`EmeraldHex.luau`, about 2.5 s): a dark green veil; green fire and sigils
+  on his hands; the redrawn sheet's rune circle (3.8 of his heights) opens in the sky with an inner
+  ring turning against it and lightning round its rim; the old sheet's meteor falls out of its
+  middle; on landing a crown of emerald fire, a flash, a ring of runes across the ground and flying
+  rock; a pillar of green fire under every enemy on the screen as the blast reaches it (its hit);
+  the circle spins shut and embers drift down. New word: KRA-THOOOM!
+- **Iron Sphere** (`IronSphere.luau`, about 2.4 s): a violet veil; three magnetic waves ripple out
+  from his hands; scrap (girders, plates, bent pieces) flies in from every edge to a knot, then the
+  redrawn sheet's sphere (3.6 of his heights) over the front enemies, kept wholly on the screen; it
+  lifts, slams down and bursts apart, each struck enemy's hit front to back. The plates at the
+  boots (BattleView's stun art) are unchanged.
+- **The art:** 34 new pieces (18 Dr Demice, mostly from his redrawn sheet through `extraEffects`;
+  16 Professor Magnet from his redrawn sheet), uploaded through the main place.
+- **Checked** (main place, synced): StyLua and Selene; the TEST LAB fired both against 1, 3 and 5
+  dummies with the team behind, no errors or warnings; one video each, checked frame by frame.
+  Fixed after the videos: the landing flashes were softened (both had filled the screen) and the
+  sphere's top was kept off the canvas edge.
 
 
 The three boss modes come first: the owner wants them right after the first release. Their order

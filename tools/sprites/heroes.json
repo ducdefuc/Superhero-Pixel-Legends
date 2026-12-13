@@ -1898,13 +1898,8 @@
       "ultimateEffects": {
         "meteor": 34,
         "core": 317,
-        "rune": 106,
-        "handRune": 101,
         "flame": 128,
-        "eruption": 129,
-        "wave": 88,
         "ground": 93,
-        "circle": 218,
         "splash": 221,
         "star": 25,
         "sparkle": 266,
@@ -1912,22 +1907,56 @@
         "chunk2": 159
       },
       "ultimateEffectHeights": {
-        "core": 1.9,
-        "rune": 2.3,
-        "handRune": 0.55,
+        "core": 2.6,
         "flame": 0.6,
-        "eruption": 2.2,
-        "circle": 2.4,
         "splash": 0.9,
         "star": 0.5,
         "sparkle": 0.6,
-        "chunk": 0.25,
-        "chunk2": 0.25
+        "chunk": 0.3,
+        "chunk2": 0.3
       },
       "ultimateEffectWidths": {
-        "meteor": 4.2,
-        "wave": 3.0,
+        "meteor": 5.6,
         "ground": 2.0
+      },
+      "extraEffects": {
+        "source": "src/assets/Heroes/Range/Divine/dr_demise.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "skyRune": 46,
+          "innerRune": 31,
+          "crown": 45,
+          "pillarA": 36,
+          "pillarB": 37,
+          "pillarC": 38,
+          "quake": 34,
+          "fireRing": 35,
+          "boltA": 24,
+          "boltB": 26,
+          "nova": 47,
+          "burst": 27,
+          "handSigil": 32,
+          "ember": 22
+        },
+        "ultimateEffectHeights": {
+          "skyRune": 3.8,
+          "innerRune": 2.0,
+          "crown": 3.0,
+          "pillarA": 1.7,
+          "pillarB": 1.7,
+          "pillarC": 1.7,
+          "nova": 1.8,
+          "burst": 1.1,
+          "handSigil": 0.5,
+          "ember": 0.3
+        },
+        "ultimateEffectWidths": {
+          "quake": 5.0,
+          "fireRing": 2.6,
+          "boltA": 2.2,
+          "boltB": 2.0
+        }
       }
     },
     "FlameHero": {
@@ -2431,14 +2460,6 @@
         "body": 1,
         "ultimateEffects": {
           "spark": 19,
-          "flatScrap": 11,
-          "uprightScrap": 13,
-          "bundle": 41,
-          "smallSphere": 42,
-          "sphereA": 43,
-          "sphereB": 44,
-          "sphereC": 45,
-          "sphereD": 46,
           "fieldRing": 125,
           "weight": 57,
           "bootRing": 47,
@@ -2447,18 +2468,10 @@
         "ultimateEffectScale": 1.2,
         "ultimateEffectHeights": {
           "spark": 0.28,
-          "uprightScrap": 0.26,
-          "flare": 1.08
+          "flare": 1.6
         },
         "ultimateEffectWidths": {
-          "flatScrap": 0.25,
-          "bundle": 0.64,
-          "smallSphere": 0.84,
-          "sphereA": 1.26,
-          "sphereB": 1.26,
-          "sphereC": 1.26,
-          "sphereD": 1.26,
-          "fieldRing": 1.55,
+          "fieldRing": 3.2,
           "weight": 0.36,
           "bootRing": 0.78
         }
@@ -2472,10 +2485,40 @@
           172,
           173,
           174
-        ]
+        ],
+        "sphere": 132,
+        "cluster": 162,
+        "girder": 90,
+        "bent": 91,
+        "pile": 92,
+        "shatter": 190,
+        "scrapA": 108,
+        "scrapB": 117,
+        "scrapC": 126,
+        "scrapD": 153,
+        "scrapE": 199,
+        "scrapF": 112,
+        "scrapG": 103,
+        "scrapH": 194
       },
       "ultimateEffectWidths": {
-        "shards": 1.05
+        "shards": 1.05,
+        "girder": 1.3,
+        "scrapF": 0.75,
+        "scrapG": 0.65
+      },
+      "ultimateEffectHeights": {
+        "sphere": 3.6,
+        "cluster": 1.5,
+        "bent": 1.0,
+        "pile": 1.0,
+        "shatter": 1.4,
+        "scrapA": 0.55,
+        "scrapB": 0.6,
+        "scrapC": 0.55,
+        "scrapD": 0.6,
+        "scrapE": 0.75,
+        "scrapH": 0.75
       }
     },
     "RedSkeleton": {

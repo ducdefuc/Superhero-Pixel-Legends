@@ -1101,3 +1101,7 @@ The counts below reflect the branch used for each batch at the time of testing.
     against three dummies with the team behind: 88 of 88, no errors or warnings on the client.
     StyLua, Selene and a Rojo build passed. The gear and pet scenes weren't played on screen again:
     Codex's batches didn't touch their code (only an optional field in `FighterScene`).
+- **2026-12-13, Big set pieces** for Dr Demice (Doom's Judgement) and Professor Magnet (Iron
+  Sphere), at the owner's request after their looks were first kept. Scenes only: kits, numbers and
+  scene kinds unchanged. 34 new pieces; TEST LAB against 1, 3 and 5 dummies with no errors, one
+  video each. Details: `PLAN.md`, "Heroes: Big set pieces for Dr Demice and Professor Magnet".

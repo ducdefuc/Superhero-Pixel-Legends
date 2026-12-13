@@ -317,7 +317,7 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	SeismicSlam = "KRUNCH!",
 	ThornLash = "THWAKK!",
 	PulseBarrage = "ZZZAP!",
-	EmeraldHex = "KA-BOOOM!",
+	EmeraldHex = "KRA-THOOOM!",
 	AnnihilationRay = "VRAAAAM!",
 	ChaosPortal = "RRRIIIP!",
 	ShockChain = "KZZ-TAK!",
@@ -684,8 +684,9 @@ function BattleView.start()
 	-- Elastic Wall: the dome art is his crescent, drawn as a brace in front of each hero, and the
 	-- glint it gives when it takes a hit.
 	local shieldBrace = false
-	-- The team shield is a rock wall in front of each hero (Buster Barrier).
-	local shieldWall = false
+	-- The team shield draws nothing over the heroes, only its status icon (Buster Barrier: the owner
+	-- took out its rock walls, 2026-12-13).
+	local shieldHidden = false
 	local braceGlint: EffectArt? = nil
 	-- What stunned enemies show (FighterView.setStunned): the effect of the hero whose Web Trap
 	-- stuck them, or the web, clock, brain or weights of the ultimate that stunned them. Each hero
@@ -2030,7 +2031,7 @@ function BattleView.start()
 			FighterView.setEnergy(view, latestEnergy[id] or view.info.energy)
 			BattleHud.setHeroAlive(hud, id, true)
 			AbilitySquares.setAlive(abilitySquares, id, true)
-			FighterView.setShield(view, teamShield, shieldArt, shieldTransparency, shieldBrace, shieldWall)
+			FighterView.setShield(view, teamShield and not shieldHidden, shieldArt, shieldTransparency, shieldBrace)
 			FighterView.setBoost(view, teamBoost, boostArt, boostMeter)
 			FighterView.setDecoy(view, teamDodge)
 			FighterView.setReceiver(view, teamHaste, receiverArt)
@@ -2218,18 +2219,18 @@ function BattleView.start()
 				shieldArt = pieces.rim
 				shieldTransparency = nil
 				shieldBrace = true
-				shieldWall = false
+				shieldHidden = false
 				braceGlint = pieces.glint
 			elseif kind == "BusterBarrier" then
-				shieldArt = pieces.wall
+				shieldArt = nil
 				shieldTransparency = nil
 				shieldBrace = false
-				shieldWall = true
+				shieldHidden = true
 			elseif kind == "ReactorBarrier" or kind == "ShieldOfTheSeraphim" then
 				shieldArt = pieces.dome
 				shieldTransparency = if kind == "ShieldOfTheSeraphim" then 0.67 else nil
 				shieldBrace = false
-				shieldWall = false
+				shieldHidden = false
 			elseif kind == "PulseOverdrive" then
 				boostArt = pieces.tile
 				boostMeter = pieces.meter
@@ -2248,7 +2249,7 @@ function BattleView.start()
 				shieldArt = pieces.dome
 				shieldTransparency = RADIANT_DOME_TRANSPARENCY
 				shieldBrace = false
-				shieldWall = false
+				shieldHidden = false
 				boostArt = pieces.glyph
 				boostMeter = nil
 			end
@@ -2270,7 +2271,7 @@ function BattleView.start()
 			-- It goes off on his own team.
 			shieldArt = nil
 			shieldBrace = false
-			shieldWall = false
+			shieldHidden = false
 			ultimateImpact(hero, sideCenter("Hero"))
 			return
 		elseif kind == "WebTrap" then
@@ -2853,7 +2854,7 @@ function BattleView.start()
 		teamShield = active
 		for _, view in fighters do
 			if view.info.side == "Hero" then
-				FighterView.setShield(view, active, shieldArt, shieldTransparency, shieldBrace, shieldWall)
+				FighterView.setShield(view, active and not shieldHidden, shieldArt, shieldTransparency, shieldBrace)
 			end
 		end
 	end

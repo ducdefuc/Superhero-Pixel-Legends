@@ -1,229 +1,329 @@
 --!strict
--- Dr Demice's Emerald Hex: he raises his hands (his ultimate pose), green fire and runes burning on
--- them, and a huge rune circle opens in the sky. A giant green meteor bursts out of it and comes
--- down on the middle of the enemies, sparks streaming behind. It hits the ground in a pillar of
--- green fire: the ground erupts, a shockwave ring sweeps out, chunks of rock fly and green fire
--- bursts under every enemy as the blast reaches it (each a hit). He stays in his place. Pieces:
--- meteor, core, rune, handRune, flame, eruption, wave, ground, circle, splash, star, sparkle,
--- chunk, chunk2.
+-- Dr Demice's Doom's Judgement (a Big Divine set piece, 2026-12-13; the kind keeps Emerald Hex's
+-- name): he raises his hands (his ultimate pose), green fire and small sigils burning on them, and
+-- the screen sinks into a dark green veil while embers stream up from his hands. A huge rune circle
+-- opens in the sky over the battlefield, an inner ring turning against it, emerald lightning
+-- crackling round its rim. A giant green meteor bursts out of its middle and comes down on the
+-- enemies, sparks streaming behind. It hits the ground in a crown of emerald fire: the veil flashes,
+-- a ring of runes sweeps out across the whole ground, chunks of rock fly, and as the blast reaches
+-- each enemy on the screen a pillar of green fire erupts under it (its hit). Then the circle in the
+-- sky spins shut into a point of light, embers drift down and the veil lifts. He stays in his
+-- place. Pieces: from his old sheet meteor, core, flame, ground, splash, star, sparkle, chunk,
+-- chunk2; from his redrawn sheet skyRune, innerRune, crown, pillarA to pillarC, quake, fireRing,
+-- boltA, boltB, nova, burst, handSigil, ember.
 
 local BattleLayout = require(script.Parent.BattleLayout)
-local FighterScene = require(script.Parent.FighterScene)
+local FX = require(script.Parent.FighterScene)
 
-type Scene = FighterScene.Scene
+type Scene = FX.Scene
+type Piece = FX.Piece
 
 local ASPECT = BattleLayout.ASPECT
+local LIFETIME = 2.95
+local POSE_TIME = 2.5
 -- His raised hands in his ultimate pose, in his heights from his feet.
 local HANDS = { Vector2.new(-0.44, 0.76), Vector2.new(0.3, 0.78) }
--- Where the meteor comes from: this far (canvas widths) back from where it lands, at this height
--- on the canvas (or at least this high): below the top bar, so it's seen the whole way down.
-local SKY_BACK = 0.3
-local SKY_Y = 0.3
-local RUNE_TIME = 0.15
-local EMERGE_TIME = 0.5
-local FALL_TIME = 0.6
-local TRAIL_SPARKS = 7
--- The blast reaches an enemy this long after it lands, per canvas width away.
-local BLAST_SPEED = 1.4
-local CHUNKS = 8
-local POSE_TIME = 1.8
+-- The veil: its color, how dark it settles, and the flash when the meteor lands.
+local VEIL = Color3.fromRGB(4, 34, 14)
+local VEIL_TRANSPARENCY = 0.42
+local FLASH = Color3.fromRGB(150, 255, 170)
+local FLASH_TRANSPARENCY = 0.68
+-- The rune circle in the sky: centered over the enemies' middle, a little behind the line, its
+-- middle this high on the canvas (no lower).
+local RUNE_OPEN = 0.12
+local RUNE_GROW = 0.35
+local RUNE_Y = 0.27
+local RUNE_BACK = 0.04
+-- Lightning round its rim while it's open.
+local BOLTS = 6
+local BOLT_FROM = 0.3
+local BOLT_TO = 1.0
+-- The meteor leaves the circle's middle at EMERGE and lands at LANDED.
+local EMERGE = 0.55
+local LANDED = 1.1
+-- The blast reaches an enemy this long after it lands, per canvas width away, and no later than
+-- LAST_HIT (so every hit is in long before BattleView's timeout).
+local BLAST_SPEED = 1.6
+local LAST_HIT = 1.75
+local CHUNKS = 10
+-- The aftermath.
+local CLOSE_AT = 2.0
+local CLOSE_TIME = 0.35
+local LIFT_AT = 2.25
+local EMBERS = 14
 
 local EmeraldHex = {}
 
 function EmeraldHex.play(scene: Scene)
 	local pieces = scene.pieces
-	local holder = FighterScene.holder(scene.effectLayer, "EmeraldHex", 3)
-	local ground = FighterScene.holder(scene.groundLayer, "EmeraldHexGround", 3)
+	local sky = FX.holder(scene.groundLayer, "EmeraldHexSky", LIFETIME)
+	local front = FX.holder(scene.effectLayer, "EmeraldHex", LIFETIME)
 	local height = scene.hero.height
 	local random = Random.new()
 	scene.holdPose(POSE_TIME)
 
-	local impact = FighterScene.middleFeet(scene)
-	local sky = UDim2.fromScale(impact.X.Scale - SKY_BACK, math.min(SKY_Y, impact.Y.Scale - 0.4))
-	local landed = EMERGE_TIME + FALL_TIME
+	local impact = FX.middleFeet(scene)
+	local runeAt = UDim2.fromScale(impact.X.Scale + RUNE_BACK, RUNE_Y)
 
-	-- Green fire and runes on his hands.
-	for _, at in HANDS do
-		local hand = FighterScene.fromFeet(scene.hero.feet, height, at)
+	-- The veil, and the flash when it lands.
+	local veil = FX.shade(sky, VEIL)
+	FX.tween(veil, 0.35, { BackgroundTransparency = VEIL_TRANSPARENCY })
+	FX.tweenLater(LIFT_AT, veil, 0.5, { BackgroundTransparency = 1 })
+	local flash = FX.shade(sky, FLASH)
+	FX.tweenLater(LANDED, flash, 0.05, { BackgroundTransparency = FLASH_TRANSPARENCY })
+	FX.tweenLater(LANDED + 0.08, flash, 0.35, { BackgroundTransparency = 1 })
+
+	-- Green fire and sigils on his hands, embers streaming up from them into the sky.
+	for side, at in HANDS do
+		local hand = FX.fromFeet(scene.hero.feet, height, at)
 		local flame = pieces.flame
 		if flame then
-			local fire = FighterScene.image("Flame", flame, 4, holder)
+			local fire = FX.image("Flame", flame, 4, front)
 			fire.AnchorPoint = Vector2.new(0.5, 1)
 			fire.Position = hand + UDim2.fromScale(0, height * 0.05)
-			FighterScene.grow(fire, 0.3, 1, 0.2, Enum.EasingStyle.Back)
-			FighterScene.fade(fire, 0.2, landed - 0.1)
+			FX.grow(fire, 0.3, 1, 0.2, Enum.EasingStyle.Back)
+			FX.fade(fire, 0.25, LANDED)
 		end
-		local handRune = pieces.handRune
-		if handRune then
-			local circle = FighterScene.image("HandRune", handRune, 3, holder)
-			circle.Position = hand
-			FighterScene.grow(circle, 0.2, 1, 0.2)
-			FighterScene.tween(circle, landed, { Rotation = 360 }, Enum.EasingStyle.Linear)
-			FighterScene.fade(circle, 0.2, landed - 0.1)
+		local sigil = pieces.handSigil
+		if sigil then
+			local mark = FX.image("HandSigil", sigil, 5, front)
+			mark.Position = hand
+			FX.grow(mark, 0.2, 1, 0.2, Enum.EasingStyle.Back)
+			FX.tween(mark, LANDED, { Rotation = if side == 1 then -270 else 270 }, Enum.EasingStyle.Linear)
+			FX.fade(mark, 0.2, LANDED - 0.1)
+		end
+		local ember = pieces.ember
+		if ember then
+			for k = 1, 4 do
+				local delay = 0.05 + 0.1 * k + side * 0.04
+				FX.after(front, delay, function()
+					local spark = FX.image("Rising", ember, 4, front)
+					spark.Position = hand
+					local to = FX.lerp(hand, runeAt, 0.55)
+						+ UDim2.fromScale(random:NextNumber(-0.04, 0.04), random:NextNumber(-0.05, 0.05))
+					FX.tween(spark, 0.5, { Position = to }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+					FX.fade(spark, 0.2, 0.3)
+				end)
+			end
 		end
 	end
 
-	-- The rune circle in the sky.
-	local rune = pieces.rune
-	if rune then
-		FighterScene.after(holder, RUNE_TIME, function()
-			local circle = FighterScene.image("Rune", rune, 2, holder)
-			circle.Position = sky
-			FighterScene.grow(circle, 0.1, 1, 0.3, Enum.EasingStyle.Back)
-			FighterScene.tween(circle, landed, { Rotation = -240 }, Enum.EasingStyle.Linear)
-			FighterScene.fade(circle, 0.3, EMERGE_TIME - RUNE_TIME + 0.25)
-		end)
+	-- The rune circle opens in the sky, the inner ring turning against it, and closes at the end.
+	for _, ring in { { piece = pieces.skyRune, turn = -140, z = 2 }, { piece = pieces.innerRune, turn = 220, z = 3 } } do
+		local piece: Piece? = ring.piece
+		if piece then
+			FX.after(sky, RUNE_OPEN, function()
+				local circle = FX.image("SkyRune", piece, ring.z, sky)
+				circle.Position = runeAt
+				circle.ImageTransparency = 0.05
+				local scale = FX.grow(circle, 0.1, 1, RUNE_GROW, Enum.EasingStyle.Back)
+				FX.tween(circle, CLOSE_AT - RUNE_OPEN, { Rotation = ring.turn }, Enum.EasingStyle.Linear)
+				FX.tweenLater(CLOSE_AT - RUNE_OPEN, circle, CLOSE_TIME, { Rotation = ring.turn * 3 })
+				FX.tweenLater(
+					CLOSE_AT - RUNE_OPEN,
+					scale,
+					CLOSE_TIME,
+					{ Scale = 0 },
+					Enum.EasingStyle.Back,
+					Enum.EasingDirection.In
+				)
+			end)
+		end
 	end
-	FighterScene.pop(
-		holder,
-		"Sparkle",
-		pieces.sparkle,
+	FX.pop(sky, "Opening", pieces.nova, runeAt, RUNE_OPEN + 0.05, { from = 0.3, to = 1.2, time = 0.45, zIndex = 4 })
+	FX.pop(
 		sky,
-		EMERGE_TIME - 0.05,
-		{ from = 0.5, to = 2, time = 0.3, zIndex = 5 }
+		"Shut",
+		pieces.burst,
+		runeAt,
+		CLOSE_AT + CLOSE_TIME - 0.05,
+		{ from = 0.4, to = 1.3, time = 0.4, zIndex = 4 }
 	)
+	-- Lightning crackles round its rim.
+	local skyRune = pieces.skyRune
+	local rim = if skyRune then skyRune.size.Y.Scale * 0.42 else height * 1.5
+	for k = 1, BOLTS do
+		local bolt = if k % 2 == 0 then pieces.boltA else pieces.boltB
+		local angle = random:NextNumber(0, 2 * math.pi)
+		local at = runeAt + UDim2.fromScale(math.cos(angle) * rim / ASPECT, math.sin(angle) * rim * 0.8)
+		local delay = BOLT_FROM + (BOLT_TO - BOLT_FROM) * (k - 1) / (BOLTS - 1)
+		FX.pop(sky, "Crackle", bolt, at, delay, {
+			from = 0.8,
+			to = 1.1,
+			time = 0.22,
+			zIndex = 4,
+			rotation = math.deg(angle) + random:NextNumber(-30, 30),
+		})
+	end
 
-	-- The meteor: everything on a frame the size of the canvas that falls from the sky to the
-	-- ground, the core at the head and the tail streaming back from it.
-	local dx = (impact.X.Scale - sky.X.Scale) * ASPECT
-	local dy = impact.Y.Scale - sky.Y.Scale
+	-- The meteor: the core at its head and the tail streaming back, falling from the circle's middle.
+	local dx = (impact.X.Scale - runeAt.X.Scale) * ASPECT
+	local dy = impact.Y.Scale - runeAt.Y.Scale
 	local distance = math.max(math.sqrt(dx * dx + dy * dy), 0.001)
-	local angle = FighterScene.angle(holder, sky, impact)
-	FighterScene.after(holder, EMERGE_TIME, function()
+	local angle = FX.angle(front, runeAt, impact)
+	local fall = LANDED - EMERGE
+	FX.after(front, EMERGE, function()
 		local falling = Instance.new("Frame")
 		falling.Name = "Meteor"
 		falling.BackgroundTransparency = 1
 		falling.Size = UDim2.fromScale(1, 1)
 		falling.ZIndex = 4
-		falling.Parent = holder
+		falling.Parent = front
 		local meteor = pieces.meteor
 		if meteor then
 			local back = meteor.size.X.Scale * ASPECT * 0.3
-			local tail = FighterScene.image("Tail", meteor, 4, falling)
-			tail.Position = sky - UDim2.fromScale(dx / distance * back / ASPECT, dy / distance * back)
+			local tail = FX.image("Tail", meteor, 4, falling)
+			tail.Position = runeAt - UDim2.fromScale(dx / distance * back / ASPECT, dy / distance * back)
 			tail.Rotation = angle
-			FighterScene.grow(tail, 0.6, 1, FALL_TIME)
+			FX.grow(tail, 0.4, 1, fall)
 		end
 		local core = pieces.core
 		if core then
-			local head = FighterScene.image("Core", core, 5, falling)
-			head.Position = sky
-			FighterScene.grow(head, 0.6, 1, FALL_TIME)
-			FighterScene.tween(head, FALL_TIME, { Rotation = 200 }, Enum.EasingStyle.Linear)
+			local head = FX.image("Core", core, 5, falling)
+			head.Position = runeAt
+			FX.grow(head, 0.3, 1, fall)
+			FX.tween(head, fall, { Rotation = 240 }, Enum.EasingStyle.Linear)
 		end
-		FighterScene.tween(
+		FX.tween(
 			falling,
-			FALL_TIME,
-			{ Position = UDim2.fromScale(impact.X.Scale - sky.X.Scale, impact.Y.Scale - sky.Y.Scale) },
+			fall,
+			{ Position = UDim2.fromScale(impact.X.Scale - runeAt.X.Scale, impact.Y.Scale - runeAt.Y.Scale) },
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
-		task.delay(FALL_TIME, falling.Destroy, falling)
+		task.delay(fall, falling.Destroy, falling)
 	end)
-	-- Where it will land glows green on the ground as it comes down.
+	FX.pop(front, "Burst", pieces.burst, runeAt, EMERGE, { from = 0.5, to = 1.5, time = 0.35, zIndex = 5 })
+	-- The mark on the ground where it will land, glowing brighter as it comes down.
 	local glow = pieces.ground
 	if glow then
-		FighterScene.after(ground, EMERGE_TIME, function()
-			local mark = FighterScene.image("Mark", glow, 1, ground)
+		FX.after(sky, EMERGE, function()
+			local mark = FX.image("Mark", glow, 5, sky)
 			mark.Position = impact
 			mark.ImageTransparency = 0.6
-			FighterScene.grow(mark, 0.3, 1, FALL_TIME)
-			FighterScene.tween(
-				mark,
-				FALL_TIME,
-				{ ImageTransparency = 0.1 },
-				Enum.EasingStyle.Quad,
-				Enum.EasingDirection.In
-			)
-			task.delay(FALL_TIME, mark.Destroy, mark)
+			FX.grow(mark, 0.3, 1.2, fall)
+			FX.tween(mark, fall, { ImageTransparency = 0.1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			task.delay(fall, mark.Destroy, mark)
 		end)
 	end
-	-- Sparks left behind along its path.
-	for spark = 1, TRAIL_SPARKS do
-		local share = spark / (TRAIL_SPARKS + 1)
-		local at = EMERGE_TIME + FALL_TIME * math.sqrt(share)
-		local spot = FighterScene.lerp(sky, impact, share)
+	-- Sparks left along its path.
+	for spark = 1, 8 do
+		local share = spark / 9
+		local spot = FX.lerp(runeAt, impact, share)
 			+ UDim2.fromScale(random:NextNumber(-0.015, 0.015), random:NextNumber(-0.03, 0.03))
-		FighterScene.pop(
-			holder,
-			"Spark",
+		FX.pop(
+			front,
+			"Trail",
 			if spark % 2 == 0 then pieces.star else pieces.sparkle,
 			spot,
-			at,
-			{ from = 0.8, to = 0.2, time = 0.35, zIndex = 3 }
+			EMERGE + fall * math.sqrt(share),
+			{
+				from = 0.8,
+				to = 0.2,
+				time = 0.35,
+				zIndex = 3,
+			}
 		)
 	end
 
-	-- It lands.
-	FighterScene.after(holder, landed, function()
-		scene.impact(impact - UDim2.fromScale(0, height * 0.6))
-		local eruption = pieces.eruption
-		if eruption then
-			local pillar = FighterScene.image("Eruption", eruption, 3, holder)
-			pillar.AnchorPoint = Vector2.new(0.5, 1)
-			pillar.Position = impact + UDim2.fromScale(0, height * 0.15)
-			FighterScene.grow(pillar, 0.3, 1.1, 0.25, Enum.EasingStyle.Back)
-			FighterScene.fade(pillar, 0.5, 0.35)
-		end
-		local wave = pieces.wave
-		if wave then
-			local swell = FighterScene.image("Wave", wave, 2, ground)
-			swell.AnchorPoint = Vector2.new(0.5, 1)
-			swell.Position = impact + UDim2.fromScale(0, height * 0.1)
-			FighterScene.grow(swell, 0.3, 1.2, 0.35)
-			FighterScene.fade(swell, 0.4, 0.4)
-		end
-		FighterScene.pop(ground, "Ground", pieces.ground, impact, 0, { from = 0.2, to = 1.4, time = 0.6, zIndex = 1 })
-		local circle = pieces.circle
-		if circle then
-			local shock = FighterScene.image("Shockwave", circle, 2, holder)
-			shock.Position = impact - UDim2.fromScale(0, height * 0.4)
-			FighterScene.grow(shock, 0.1, 1.2, 0.45, Enum.EasingStyle.Quad)
-			FighterScene.fade(shock, 0.3, 0.15)
-		end
-		FighterScene.pop(
-			holder,
-			"Flash",
-			pieces.sparkle,
-			impact - UDim2.fromScale(0, height * 0.3),
-			0,
-			{ from = 1, to = 3, time = 0.3, zIndex = 5 }
-		)
+	-- It lands: the crown of fire, the ring of runes sweeping out over the ground, rock flying.
+	FX.after(front, LANDED, function()
+		scene.impact(impact - UDim2.fromScale(0, height * 0.7))
 		for chunk = 1, CHUNKS do
 			local side = if chunk % 2 == 0 then 1 else -1
-			local away = UDim2.fromScale(side * random:NextNumber(0.05, 0.2), random:NextNumber(-0.01, 0.02))
-			FighterScene.arc(
-				holder,
+			local away = UDim2.fromScale(side * random:NextNumber(0.06, 0.26), random:NextNumber(-0.01, 0.03))
+			FX.arc(
+				front,
 				"Chunk",
 				if chunk % 3 == 0 then pieces.chunk2 else pieces.chunk,
 				impact - UDim2.fromScale(0, 0.02),
 				impact + away,
-				random:NextNumber(0.1, 0.22),
-				random:NextNumber(0.45, 0.65),
+				random:NextNumber(0.12, 0.26),
+				random:NextNumber(0.45, 0.7),
 				chunk * 0.015,
 				random:NextNumber(-360, 360)
 			)
 		end
 	end)
+	FX.rise(front, "Crown", pieces.crown, impact + UDim2.fromScale(0, height * 0.12), LANDED, {
+		rise = 0.2,
+		hold = 0.35,
+		sink = 0.3,
+	}, 3)
+	FX.pop(front, "Nova", pieces.nova, impact - UDim2.fromScale(0, height * 0.6), LANDED, {
+		from = 0.5,
+		to = 1.3,
+		time = 0.4,
+		zIndex = 5,
+	})
+	local quake = pieces.quake
+	if quake then
+		FX.after(sky, LANDED, function()
+			local ring = FX.image("Quake", quake, 6, sky)
+			ring.Position = impact
+			FX.grow(ring, 0.15, 1.35, 0.55, Enum.EasingStyle.Quad)
+			FX.fade(ring, 0.35, 0.3)
+		end)
+	end
+	FX.pop(sky, "FireRing", pieces.fireRing, impact - UDim2.fromScale(0, height * 0.2), LANDED + 0.03, {
+		from = 0.3,
+		to = 1.1,
+		time = 0.7,
+		zIndex = 6,
+	})
 
-	-- The blast reaches each enemy.
+	-- The blast reaches each enemy: a pillar of green fire erupts under it.
+	local pillars = { pieces.pillarA, pieces.pillarB, pieces.pillarC }
 	for index, spot in scene.targets do
-		local at = landed + math.abs(spot.feet.X.Scale - impact.X.Scale) / BLAST_SPEED
-		FighterScene.pop(
-			holder,
-			"Splash",
-			pieces.splash,
-			spot.feet,
+		local at = math.min(LANDED + math.abs(spot.feet.X.Scale - impact.X.Scale) / BLAST_SPEED, LAST_HIT)
+		FX.rise(
+			front,
+			"Pillar",
+			pillars[(index - 1) % #pillars + 1],
+			spot.feet + UDim2.fromScale(0, spot.height * 0.08),
 			at,
-			{ from = 0.4, to = 1.2, time = 0.45, anchor = Vector2.new(0.5, 1), zIndex = 5 }
+			{
+				rise = 0.12,
+				hold = 0.25,
+				sink = 0.25,
+			},
+			4
 		)
-		FighterScene.pop(holder, "Star", pieces.star, spot.center, at, { from = 0.5, to = 1.4, time = 0.3, zIndex = 5 })
-		FighterScene.after(holder, at, function()
-			for _, hit in FighterScene.hitsOn(scene, index) do
+		FX.pop(front, "Splash", pieces.splash, spot.feet, at, {
+			from = 0.4,
+			to = 1.3,
+			time = 0.45,
+			anchor = Vector2.new(0.5, 1),
+			zIndex = 5,
+		})
+		FX.pop(front, "Star", pieces.star, spot.center, at + 0.03, { from = 0.5, to = 1.4, time = 0.3, zIndex = 5 })
+		FX.after(front, at, function()
+			for _, hit in FX.hitsOn(scene, index) do
 				hit.land()
 			end
 		end)
 	end
+
+	-- Embers drift down over the battlefield as the circle closes.
+	local ember = pieces.ember
+	if ember then
+		for _ = 1, EMBERS do
+			local x = random:NextNumber(0.1, 1)
+			local delay = LANDED + 0.3 + random:NextNumber(0, 0.9)
+			FX.after(front, delay, function()
+				local mote = FX.image("Ember", ember, 3, front)
+				mote.Position = UDim2.fromScale(x, random:NextNumber(0.15, 0.4))
+				FX.tween(mote, 0.9, {
+					Position = UDim2.fromScale(x + random:NextNumber(-0.03, 0.03), random:NextNumber(0.6, 0.85)),
+					Rotation = random:NextNumber(-180, 180),
+				}, Enum.EasingStyle.Sine)
+				FX.fade(mote, 0.4, 0.5)
+			end)
+		end
+	end
+	FX.after(front, LAST_HIT + 0.05, function()
+		FX.landAll(scene)
+	end)
 end
 
 return EmeraldHex

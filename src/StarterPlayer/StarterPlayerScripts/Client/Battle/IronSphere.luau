@@ -1,72 +1,82 @@
 --!strict
--- Professor Magnet's Iron Sphere (designed by Codex, batch 8): his palms light and pull loose scrap
--- in from above and below his hands; it packs into a loose bundle, a small ball and then the full
--- scrap sphere, spinning, in front of him. He hoists it over the team and over the front of the
--- enemy line, a violet field ring turning behind it. Then he reverses its spin and it flattens into
--- a disc that feeds two steel plates out over each enemy there, and the disc pinches out. The
--- plates drop onto each enemy's boots in turn, front to back: that enemy's hit and stun. The front
--- pair lands with a big violet flare (the impact), the others with a spark. The plates stay
--- pinned at the enemy's boots over a violet ring while it's stunned (FighterView.setStunned).
--- Pieces: spark, flatScrap, uprightScrap, bundle, smallSphere, sphereA to sphereD, fieldRing,
--- weight, bootRing, flare (the plates and ring left on a stunned enemy are drawn by BattleView).
+-- Professor Magnet's Iron Sphere (a Big Secret set piece, 2026-12-13): he raises his hands (his
+-- ultimate pose), his palms flare and the screen sinks into a violet veil. Magnetic waves ripple out
+-- from his hands across the whole screen, and scrap metal is torn loose from every side: girders,
+-- plates and twisted pieces fly in off the edges of the screen, spinning, to a point high over the
+-- front enemies. They pack into a knot of scrap and then into the giant sphere (about 3.6 of his
+-- heights), turning slowly as it gathers the last pieces. It rises a little, then slams down onto
+-- the front enemies: the veil flashes, a violet flare and a flattened field ring burst on the
+-- ground, every struck enemy takes its hit front to back, and the sphere bursts apart, scrap
+-- flying out in arcs. The plates stay pinned at each struck enemy's boots over a violet ring while
+-- it's held (BattleView's stun art). Then the veil lifts and his palms go dark. He stays in his
+-- place. Pieces: from his redrawn sheet sphere, cluster, girder, bent, pile, shatter, scrapA to
+-- scrapH; from his old sheet spark, fieldRing, flare, weight and bootRing (the stun art).
 
 local BattleLayout = require(script.Parent.BattleLayout)
-local FighterScene = require(script.Parent.FighterScene)
+local FX = require(script.Parent.FighterScene)
 
-type Scene = FighterScene.Scene
-type Spot = FighterScene.Spot
-type Piece = FighterScene.Piece
+type Scene = FX.Scene
+type Spot = FX.Spot
+type Piece = FX.Piece
 
 local ASPECT = BattleLayout.ASPECT
-
+local LIFETIME = 2.9
+local POSE_TIME = 2.4
 -- His hands in his ultimate pose (his widths across, heights up).
 local HIGH_HAND = Vector2.new(0.42, 0.78)
 local LOW_HAND = Vector2.new(0.42, 0.56)
--- The sphere forms this far ahead of his hands (hero heights).
-local FORM_AHEAD = 0.4
--- When the scrap meets as a bundle, packs into a small ball, becomes the sphere and starts its
--- hoist; it hangs over the enemies at HOVER_AT and flattens into the disc at DISC_AT.
-local BUNDLE_AT = 0.2
-local PACK_AT = 0.29
-local SPHERE_AT = 0.36
-local HOVER_AT = 0.78
-local SPREAD_AT = 0.87
-local PINCH_AT = 0.94
--- The sphere's frames turn every SPIN seconds.
-local SPIN = 0.06
--- It clears the team's heads by this much on the way (its lower edge) and hangs this far over the
--- highest enemy crown (its middle), hero heights.
-local OVER_TEAM = 0.18
-local OVER_ENEMIES = 0.8
--- The disc against the sphere's own size, and the flat field ring against its own.
-local DISC = Vector2.new(1.38 / 1.26, 0.24 / 1.26)
-local FLAT_RING = 0.3 / 1.55
--- The plates: they wait this high over an enemy's feet, then drop DROP_TIME before its hit to sit
--- this far out either side of its feet and up (its heights, matching FighterView's stun weights).
-local WAIT_UP = 0.48
-local SEAT_OUT = 0.26
-local SEAT_UP = 0.14
-local DROP_TIME = 0.07
--- The hits: the first when the disc pinches out, then HIT_GAP apart.
-local HIT_GAP = 0.07
-local LATER_SPARK = 0.46 / 0.28
+-- The veil, how dark it settles, and the flash on the slam.
+local VEIL = Color3.fromRGB(34, 6, 44)
+local VEIL_TRANSPARENCY = 0.42
+local FLASH = Color3.fromRGB(235, 200, 255)
+local FLASH_TRANSPARENCY = 0.72
+-- The magnetic waves: when each leaves his hands, how long it takes to cross the screen, and how
+-- big the ring grows (times its own size).
+local WAVES = { 0, 0.16, 0.32 }
+local WAVE_TIME = 0.7
+local WAVE_GROW = 2.4
+-- The scrap: how many pieces fly in, from how far off (canvas widths), and when.
+local SCRAPS = 16
+local SCRAP_FROM = 0.75
+local GATHER_FROM = 0.18
+local GATHER_TO = 0.95
+-- The knot of scrap forms at KNOT_AT, the sphere at SPHERE_AT, fully grown by GROWN_AT.
+local KNOT_AT = 0.45
+local SPHERE_AT = 0.7
+local GROWN_AT = 1.0
+-- Where it gathers: its lower edge this far (his heights) over the highest struck enemy's crown,
+-- but its top (lifted) no closer to the canvas's top edge than TOP_MARGIN.
+local OVER_ENEMIES = 0.15
+local TOP_MARGIN = 0.04
+-- It lifts this much (his heights) from LIFT_AT, then slams down by SLAM_AT, ending with its middle
+-- this far up from the enemies' feet (its own heights).
+local LIFT_AT = 1.05
+local LIFT = 0.2
+local DROP_AT = 1.22
+local SLAM_AT = 1.42
+local SLAM_UP = 0.32
+-- After the front enemy's hit, each next one's comes this much later.
+local HIT_GAP = 0.04
+-- The scrap flying out when it bursts.
+local BURST_SCRAPS = 12
+local LIFT_VEIL = 2.05
 
 local IronSphere = {}
 
 local function onSpot(spot: Spot, at: Vector2): UDim2
-	return FighterScene.fromFeet(spot.feet, spot.height, at)
-end
-
-local function sized(piece: Piece, x: number, y: number): UDim2
-	return UDim2.fromScale(piece.size.X.Scale * x, piece.size.Y.Scale * y)
+	return FX.fromFeet(spot.feet, spot.height, at)
 end
 
 function IronSphere.play(scene: Scene)
 	local pieces = scene.pieces
 	local height = scene.hero.height
+	local random = Random.new()
+	local sky = FX.holder(scene.groundLayer, "IronSphereSky", LIFETIME)
+	local front = FX.holder(scene.effectLayer, "IronSphere", LIFETIME)
+	scene.holdPose(POSE_TIME)
 	local high = scene.onHero(HIGH_HAND)
 	local low = scene.onHero(LOW_HAND)
-	local form = FighterScene.lerp(high, low, 0.5) + UDim2.fromScale(FORM_AHEAD * height / ASPECT, 0)
+	local palms = FX.lerp(high, low, 0.5)
 
 	local order = {}
 	for index in scene.targets do
@@ -75,213 +85,197 @@ function IronSphere.play(scene: Scene)
 	table.sort(order, function(a, b)
 		return scene.targets[a].feet.X.Scale < scene.targets[b].feet.X.Scale
 	end)
-	local count = #order
-	local lastHit = PINCH_AT + math.max(0, count - 1) * HIT_GAP
-	local dimAt = math.max(1.38, lastHit + 0.1)
-	local doneTime = dimAt + 0.46
-	local holder = FighterScene.holder(scene.effectLayer, "IronSphere", doneTime + 0.3)
-	local ground = FighterScene.holder(scene.groundLayer, "IronSphereField", doneTime + 0.3)
-	scene.holdPose(doneTime)
 
-	-- His palms light, and three plates apiece fly in from short arcs above and below his hands.
+	-- The veil, and the flash on the slam.
+	local veil = FX.shade(sky, VEIL)
+	FX.tween(veil, 0.3, { BackgroundTransparency = VEIL_TRANSPARENCY })
+	FX.tweenLater(LIFT_VEIL, veil, 0.5, { BackgroundTransparency = 1 })
+	local flash = FX.shade(sky, FLASH)
+	FX.tweenLater(SLAM_AT, flash, 0.04, { BackgroundTransparency = FLASH_TRANSPARENCY })
+	FX.tweenLater(SLAM_AT + 0.06, flash, 0.3, { BackgroundTransparency = 1 })
+
+	-- His palms flare.
 	for _, hand in { high, low } do
-		FighterScene.pop(holder, "Palm", pieces.spark, hand, 0, { from = 0.4, to = 1, time = 0.36, zIndex = 5 })
+		FX.pop(front, "Palm", pieces.spark, hand, 0, { from = 0.4, to = 1.4, time = 0.5, zIndex = 5 })
+		FX.pop(front, "Palm", pieces.spark, hand, SPHERE_AT, { from = 0.6, to = 1.4, time = 0.3, zIndex = 5 })
 	end
-	for k = 1, 6 do
-		local fromHigh = k <= 3
-		local hand = if fromHigh then high else low
-		local spread = ((k - 1) % 3 - 1) * 0.22
-		local start = hand
-			+ UDim2.fromScale(
-				spread * height / ASPECT,
-				(if fromHigh then -0.24 else 0.2) * height - math.abs(spread) * 0.2 * height
-			)
-		local piece = if k % 2 == 0 then pieces.uprightScrap else pieces.flatScrap
-		if piece then
-			FighterScene.after(holder, 0.02 * k, function()
-				local label = FighterScene.image("Scrap", piece, 4, holder)
-				label.Position = start
-				label.Rotation = 40 * k
-				local time = BUNDLE_AT - 0.02 * k
-				FighterScene.tween(
-					label,
-					time,
-					{ Position = form, Rotation = 40 * k + 180 },
-					Enum.EasingStyle.Quad,
-					Enum.EasingDirection.In
-				)
-				task.delay(time, label.Destroy, label)
+
+	-- The magnetic waves ripple out across the screen.
+	local field = pieces.fieldRing
+	if field then
+		for _, start in WAVES do
+			FX.after(sky, start, function()
+				local ring = FX.image("Wave", field, 3, sky)
+				ring.Position = palms
+				ring.ImageTransparency = 0.15
+				FX.grow(ring, 0.15, WAVE_GROW, WAVE_TIME, Enum.EasingStyle.Quad)
+				FX.tween(ring, WAVE_TIME, { ImageTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			end)
 		end
 	end
-	-- It packs: the loose bundle, the small ball, then the sphere.
-	for _, step in { { pieces.bundle, BUNDLE_AT, PACK_AT }, { pieces.smallSphere, PACK_AT, SPHERE_AT } } do
-		local piece: Piece?, from: number, to: number = step[1], step[2], step[3]
-		if piece then
-			FighterScene.after(holder, from, function()
-				local label = FighterScene.image("Pack", piece, 4, holder)
-				label.Position = form
-				label.Size = sized(piece, 0.8, 0.8)
-				FighterScene.tween(label, to - from, { Size = piece.size, Rotation = 60 }, Enum.EasingStyle.Back)
-				task.delay(to - from, label.Destroy, label)
-			end)
-		end
-	end
-	local frames = {}
-	for _, name in { "sphereA", "sphereB", "sphereC", "sphereD" } do
-		local piece = pieces[name]
-		if piece then
-			table.insert(frames, piece)
-		end
-	end
-	if count == 0 or #frames == 0 then
+
+	if #order == 0 then
 		return
 	end
-	local sphere = frames[1]
 
-	-- Where it hangs: over the middle of the struck enemies, OVER_ENEMIES over the highest crown,
-	-- on its way clearing the team's heads.
-	local left, right, crown = math.huge, -math.huge, math.huge
+	-- Where the sphere gathers: high over the struck enemies.
+	local left, right, crown, feetY = math.huge, -math.huge, math.huge, -math.huge
 	for _, index in order do
 		local spot = scene.targets[index]
 		left = math.min(left, spot.feet.X.Scale)
 		right = math.max(right, spot.feet.X.Scale)
 		crown = math.min(crown, spot.feet.Y.Scale - spot.height)
+		feetY = math.max(feetY, spot.feet.Y.Scale)
 	end
-	local hover = UDim2.fromScale((left + right) / 2, crown - OVER_ENEMIES * height)
-	local top = form.Y.Scale
-	for _, spot in scene.team do
-		top = math.min(top, spot.feet.Y.Scale - spot.height)
-	end
-	local radius = sphere.size.Y.Scale / 2
-	local apex =
-		UDim2.fromScale((form.X.Scale + hover.X.Scale) / 2, math.min(top - OVER_TEAM * height - radius, hover.Y.Scale))
-	local hoistHalf = (HOVER_AT - SPHERE_AT) / 2
+	local sphere = pieces.sphere
+	local half = if sphere then sphere.size.Y.Scale / 2 else height
+	local middleX = (left + right) / 2
+	local gather =
+		UDim2.fromScale(middleX, math.max(TOP_MARGIN + half + LIFT * height, crown - OVER_ENEMIES * height - half))
+	local lifted = gather - UDim2.fromScale(0, LIFT * height)
+	local slammed = UDim2.fromScale(middleX, feetY - SLAM_UP * (if sphere then sphere.size.Y.Scale else height))
+	local ground = UDim2.fromScale(middleX, feetY)
 
-	-- The sphere: spinning frames, hoisted over to hang there, then flattened into the disc,
-	-- spinning the other way, that pinches out.
-	FighterScene.pop(holder, "Hoist", pieces.spark, high, SPHERE_AT, { from = 0.6, to = 1.4, time = 0.25, zIndex = 5 })
-	FighterScene.pop(holder, "Reverse", pieces.spark, low, HOVER_AT, { from = 0.6, to = 1.4, time = 0.25, zIndex = 5 })
-	FighterScene.after(holder, SPHERE_AT, function()
-		local label = FighterScene.image("Sphere", sphere, 4, holder)
-		label.Position = form
-		label.Size = sized(sphere, 0.9, 0.9)
-		FighterScene.tween(label, 0.08, { Size = sphere.size }, Enum.EasingStyle.Back)
-		FighterScene.tween(label, hoistHalf, { Position = apex }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-		FighterScene.tweenLater(
-			hoistHalf,
-			label,
-			hoistHalf,
-			{ Position = hover },
-			Enum.EasingStyle.Sine,
-			Enum.EasingDirection.InOut
-		)
-		FighterScene.tweenLater(HOVER_AT - SPHERE_AT, label, 0.06, { Size = sized(sphere, DISC.X, DISC.Y) })
-		FighterScene.tweenLater(SPREAD_AT - SPHERE_AT, label, PINCH_AT - SPREAD_AT, {
-			Size = UDim2.fromScale(0, sphere.size.Y.Scale * DISC.Y),
-		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.spawn(function()
-			local step = 0
-			while label.Parent do
-				step += 1
-				local reversed = SPHERE_AT + step * SPIN >= HOVER_AT
-				label.Image = frames[((if reversed then -step else step) % #frames) + 1].image
-				task.wait(SPIN)
-			end
+	-- Scrap torn loose from every side flies in, spinning.
+	local scraps = {
+		pieces.scrapA,
+		pieces.scrapB,
+		pieces.scrapC,
+		pieces.scrapD,
+		pieces.scrapE,
+		pieces.scrapF,
+		pieces.scrapG,
+		pieces.scrapH,
+		pieces.girder,
+		pieces.bent,
+		pieces.pile,
+	}
+	for k = 1, SCRAPS do
+		local piece: Piece? = scraps[(k - 1) % #scraps + 1]
+		if piece == nil then
+			continue
+		end
+		local angle = (k / SCRAPS) * 2 * math.pi + random:NextNumber(-0.25, 0.25)
+		local from = gather + UDim2.fromScale(math.cos(angle) * SCRAP_FROM, math.sin(angle) * SCRAP_FROM * ASPECT * 0.6)
+		local delay = GATHER_FROM + (GATHER_TO - GATHER_FROM - 0.3) * (k - 1) / (SCRAPS - 1)
+		FX.after(front, delay, function()
+			local bit = FX.image("Scrap", piece, 4, front)
+			bit.Position = from
+			bit.Rotation = random:NextNumber(0, 360)
+			local time = random:NextNumber(0.25, 0.35)
+			FX.tween(bit, time, {
+				Position = gather,
+				Rotation = bit.Rotation + random:NextNumber(300, 540) * (if k % 2 == 0 then 1 else -1),
+			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			FX.tweenLater(time - 0.06, bit, 0.06, { ImageTransparency = 1 })
+			task.delay(time, bit.Destroy, bit)
 		end)
-		task.delay(PINCH_AT - SPHERE_AT, label.Destroy, label)
-	end)
-	local field = pieces.fieldRing
-	if field then
-		FighterScene.after(ground, SPHERE_AT, function()
-			local label = FighterScene.image("Field", field, 2, ground)
-			label.Position = form
-			label.ImageTransparency = 0.25
-			label.Size = sized(field, 0.6, 0.6)
-			FighterScene.tween(label, 0.12, { Size = field.size }, Enum.EasingStyle.Back)
-			FighterScene.tween(label, hoistHalf, { Position = apex }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-			FighterScene.tweenLater(
-				hoistHalf,
-				label,
-				hoistHalf,
-				{ Position = hover },
-				Enum.EasingStyle.Sine,
-				Enum.EasingDirection.InOut
+	end
+
+	-- The knot of scrap, then the sphere, turning as it grows; it lifts, then slams down.
+	local cluster = pieces.cluster
+	if cluster then
+		FX.after(front, KNOT_AT, function()
+			local knot = FX.image("Knot", cluster, 4, front)
+			knot.Position = gather
+			FX.grow(knot, 0.3, 1.2, SPHERE_AT - KNOT_AT, Enum.EasingStyle.Back)
+			FX.tween(knot, 0.5, { Rotation = -160 }, Enum.EasingStyle.Linear)
+			FX.fade(knot, 0.15, SPHERE_AT - KNOT_AT)
+		end)
+	end
+	if sphere then
+		FX.after(front, SPHERE_AT, function()
+			local ball = FX.image("Sphere", sphere, 4, front)
+			ball.Position = gather
+			local scale = FX.grow(ball, 0.35, 1, GROWN_AT - SPHERE_AT, Enum.EasingStyle.Back)
+			FX.tween(ball, SLAM_AT - SPHERE_AT, { Rotation = -120 }, Enum.EasingStyle.Linear)
+			FX.tweenLater(LIFT_AT - SPHERE_AT, ball, DROP_AT - LIFT_AT, { Position = lifted }, Enum.EasingStyle.Sine)
+			FX.tweenLater(
+				DROP_AT - SPHERE_AT,
+				ball,
+				SLAM_AT - DROP_AT,
+				{ Position = slammed },
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.In
 			)
-			FighterScene.tween(label, HOVER_AT - SPHERE_AT, { Rotation = 180 }, Enum.EasingStyle.Linear)
-			FighterScene.tweenLater(HOVER_AT - SPHERE_AT, label, 0.08, {
-				Size = sized(field, 1, FLAT_RING),
-				Rotation = 0,
+			-- It squashes on the ground and bursts.
+			FX.tweenLater(SLAM_AT - SPHERE_AT, ball, 0.08, {
+				Size = UDim2.fromScale(sphere.size.X.Scale * 1.15, sphere.size.Y.Scale * 0.8),
+				Position = slammed + UDim2.fromScale(0, sphere.size.Y.Scale * 0.1),
 			})
-			FighterScene.tweenLater(dimAt - SPHERE_AT, label, 0.4, { ImageTransparency = 1 })
-			task.delay(dimAt - SPHERE_AT + 0.4, label.Destroy, label)
+			FX.tweenLater(SLAM_AT - SPHERE_AT + 0.08, scale, 0.2, { Scale = 1.15 })
+			FX.tweenLater(SLAM_AT - SPHERE_AT + 0.08, ball, 0.2, { ImageTransparency = 1 })
+			task.delay(SLAM_AT - SPHERE_AT + 0.3, ball.Destroy, ball)
+		end)
+	end
+	-- A ring of field round it while it gathers.
+	if field then
+		FX.after(sky, SPHERE_AT, function()
+			local ring = FX.image("Field", field, 4, sky)
+			ring.Position = gather
+			ring.ImageTransparency = 0.3
+			FX.grow(ring, 0.4, 0.75, GROWN_AT - SPHERE_AT, Enum.EasingStyle.Back)
+			FX.tween(ring, DROP_AT - SPHERE_AT, { Rotation = 200 }, Enum.EasingStyle.Linear)
+			FX.fade(ring, 0.12, DROP_AT - SPHERE_AT)
 		end)
 	end
 
-	-- Two plates per enemy: fed out of the disc, they wait over it and drop onto its boots on its hit.
-	local weight = pieces.weight
+	-- The slam: the flare and a flattened field ring on the ground, the scrap bursting out.
+	FX.after(front, SLAM_AT, function()
+		scene.impact(ground - UDim2.fromScale(0, height * 0.6))
+		if field then
+			local ring = FX.image("Shock", field, 6, sky)
+			ring.Position = ground
+			ring.Size = UDim2.fromScale(field.size.X.Scale, field.size.Y.Scale * 0.28)
+			FX.grow(ring, 0.3, 1.5, 0.45, Enum.EasingStyle.Quad)
+			FX.fade(ring, 0.3, 0.2)
+		end
+		for k = 1, BURST_SCRAPS do
+			local side = if k % 2 == 0 then 1 else -1
+			FX.arc(
+				front,
+				"Debris",
+				scraps[(k - 1) % 8 + 1],
+				slammed,
+				ground + UDim2.fromScale(side * random:NextNumber(0.08, 0.3), random:NextNumber(-0.01, 0.03)),
+				random:NextNumber(0.15, 0.32),
+				random:NextNumber(0.5, 0.75),
+				k * 0.012,
+				random:NextNumber(-540, 540)
+			)
+		end
+	end)
+	FX.pop(front, "Flare", pieces.flare, ground - UDim2.fromScale(0, height * 0.4), SLAM_AT, {
+		from = 0.5,
+		to = 1.4,
+		time = 0.45,
+		zIndex = 5,
+	})
+	FX.pop(front, "Shatter", pieces.shatter, slammed, SLAM_AT + 0.05, { from = 0.6, to = 1.8, time = 0.45, zIndex = 5 })
+
+	-- Each struck enemy's hit, front to back.
 	for rank, index in order do
 		local spot = scene.targets[index]
-		local hitAt = PINCH_AT + (rank - 1) * HIT_GAP
-		if weight then
-			for _, side in { -1, 1 } do
-				FighterScene.after(holder, HOVER_AT, function()
-					local label = FighterScene.image("Weight", weight, 4, holder)
-					label.Position = hover
-					label.Size = sized(weight, 0.4, 0.4)
-					label.Rotation = if side < 0 then 90 else -90
-					FighterScene.tween(label, SPREAD_AT - HOVER_AT, {
-						Position = onSpot(spot, Vector2.new(side * SEAT_OUT * 1.3, WAIT_UP)),
-						Size = weight.size,
-						Rotation = if side < 0 then 0 else 180,
-					}, Enum.EasingStyle.Back)
-					FighterScene.tweenLater(hitAt - DROP_TIME - HOVER_AT, label, DROP_TIME, {
-						Position = onSpot(spot, Vector2.new(side * SEAT_OUT, SEAT_UP)),
-					}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-					task.delay(hitAt - HOVER_AT, label.Destroy, label)
-				end)
-			end
-		end
-		FighterScene.after(holder, hitAt, function()
-			for _, hit in FighterScene.hitsOn(scene, index) do
+		local at = SLAM_AT + (rank - 1) * HIT_GAP
+		FX.pop(front, "Clank", pieces.spark, onSpot(spot, Vector2.new(0, 0.15)), at, {
+			from = 0.6,
+			to = 1.8,
+			time = 0.3,
+			zIndex = 5,
+		})
+		FX.after(front, at, function()
+			for _, hit in FX.hitsOn(scene, index) do
 				hit.land()
 			end
-			if rank == 1 then
-				scene.impact(onSpot(spot, Vector2.new(0, 0.25)))
-			end
-			if rank == count then
-				FighterScene.landAll(scene)
-			end
 		end)
-		if rank == 1 then
-			FighterScene.pop(holder, "Press", pieces.flare, onSpot(spot, Vector2.new(0, 0.2)), hitAt, {
-				from = 0.4,
-				to = 1,
-				time = 0.4,
-				zIndex = 5,
-			})
-		else
-			FighterScene.pop(holder, "Clank", pieces.spark, onSpot(spot, Vector2.new(0, 0.12)), hitAt, {
-				from = 0.5,
-				to = LATER_SPARK,
-				time = 0.25,
-				zIndex = 5,
-			})
-		end
 	end
+	FX.after(front, SLAM_AT + #order * HIT_GAP + 0.05, function()
+		FX.landAll(scene)
+	end)
 
-	-- His upper palm dims first; a last glint drops to his lower palm and both go dark.
-	FighterScene.pop(holder, "Dim", pieces.spark, high, dimAt, { from = 1, to = 0.3, time = 0.2, zIndex = 5 })
-	local spark = pieces.spark
-	if spark then
-		FighterScene.after(holder, dimAt + 0.12, function()
-			local label = FighterScene.image("Drop", spark, 5, holder)
-			label.Position = high
-			label.Size = sized(spark, 0.6, 0.6)
-			FighterScene.tween(label, 0.16, { Position = low }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			FighterScene.tweenLater(0.16, label, 0.14, { Size = UDim2.fromScale(0, 0) })
-			task.delay(0.3, label.Destroy, label)
-		end)
+	-- His palms go dark.
+	for _, hand in { high, low } do
+		FX.pop(front, "Dim", pieces.spark, hand, LIFT_VEIL, { from = 1, to = 0.3, time = 0.25, zIndex = 5 })
 	end
 end
 

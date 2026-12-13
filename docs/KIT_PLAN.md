@@ -918,7 +918,7 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Verdict: Rework.** A barrier for the team with a Taunt is right for the Hulkbuster (Giant Buster), but the reactor beam it showed isn't on the redrawn sheet. The same idea shown with his slam and rocks, with a little damage.
 - **Now:** Buster Barrier (BusterBarrier: 1.5x, 5 s, -35% damage taken, Taunt to self), worth 17.9 of 16.5.
 - **Stats** (Wall: +10% HP, -10% attack): 1930 HP, 55 attack, an attack every 1.3 s, 8% crit, range 6 (in the game).
-- **Ultimate: Buster Barrier** (17.9 of 16.5). Slams the ground: 1.5x attack to the front enemies, and rock walls rise in front of the team: every hero takes 35% less damage (Guard) for 5 s. He Taunts for 5 s.
+- **Ultimate: Buster Barrier** (17.9 of 16.5). Slams the ground: 1.5x attack to the front enemies, and every hero takes 35% less damage (Guard) for 5 s (shown by its status icon; the rock walls in front of the team were taken out, owner, 2026-12-13). He Taunts for 5 s.
 - **Look:** New look: the redrawn sheet's slam and rocks (the reactor beam is gone); a rock wall in front of each hero.
 - **Passive: Modular Armor** (18.8 of 18). The first time each wave his HP drops below 50%, a fresh layer of armor deploys: a Shield of 30% of his max HP. He always takes 5% less damage.
 - **Ascended ultimate: Buster Barrier: Veronica** (19.5 of 18.5). Guard 40%.
@@ -1328,7 +1328,7 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 - **Now:** Iron Sphere (IronSphere: 3.5x, 1.5 s, Armor break to hit), worth 25.9 of 24.5.
 - **Stats** (Caster: +8% HP, -5% attack): 1190 HP, 105 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Iron Sphere** (25.9 of 24.5). Crushes the front enemies in a sphere of scrap metal: 3.5x attack, held for 1.5 s, and Armor broken 20% for 5 s.
-- **Look:** Kept as it is (the owner's review, 2026-12-13: good already, so no Big set piece): Iron Sphere's scrap sphere over the front enemies.
+- **Look:** Big (Secret), built 2026-12-13 after all (the owner first kept the old scene, then asked for the set piece): the redrawn sheet's metal sphere. Magnetic waves ripple across the screen and pull scrap from every side into a giant sphere (3.6 of his heights) over the front enemies, which slams down and bursts apart.
 - **Passive: Master of Magnetism** (30.4 of 28). Ranged enemies deal 15% less damage to every hero. Every 4th attack sends metal shards through every enemy in place for 30%.
 
 #### Red Witch (`RedWitch`): Secret Range, Mystic
@@ -1413,7 +1413,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 - **Now:** Doom's Judgement (EmeraldHex: 5x, Weaken to hit, Seal to hit), worth 31.2 of 28.
 - **Stats** (Caster: +8% HP, -5% attack): 1310 HP, 116 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Doom's Judgement** (31.2 of 28). Emerald sorcery strikes every enemy on the screen: 5x attack, Weaken 30% for 5 s, and Sealed for 4 s (no specials).
-- **Look:** Kept as it is (the owner's review, 2026-12-13: good already, so no Big rework): Emerald Hex's rune circle in the sky, the giant meteor and the ground eruption.
+- **Look:** Big (Divine), built 2026-12-13 after all (the owner first kept the old scene, then asked for the set piece): Emerald Hex's rune circle in the sky (now the redrawn sheet's, 3.8 of his heights), the giant meteor and the ground eruption, with the redrawn sheet's emerald magic (a crown of fire, a ring of runes across the ground, a pillar under each enemy) and a green veil over the screen.
 - **Passive: Sorcery and Science** (32.8 of 32). Debuffs can't touch him. His attacks alternate between sorcery (Weaken the target 15% for 2 s) and science (50% more damage). +3% crit chance.
 
 #### Onslay (`Onslay`): Divine Range, Mutant
@@ -1555,8 +1555,8 @@ sorted them. The kits above carry it (each one's "Look", and three rules); the b
   Hellene, Laser Eye, Mad Robot, Mind Professor, Professor Magnet, Storm Mutant.
   - Cowseye keeps the stand-in Barrage's falling knives (its `ArrowRain` drawing), now on the enemy
     with the least HP.
-  - Dr Demice and Professor Magnet keep their scenes as they are, so they don't get the Big set
-    pieces this plan gave Secrets and Divines.
+  - Dr Demice and Professor Magnet first kept their scenes as they were; later the same day the
+    owner asked for their Big set pieces after all, and both were built.
   - Three kits had planned a different move, and the owner kept today's (asked 2026-12-13, each the
     recommended option): Flame Hero keeps Fire Tornado (six touches of 2.4x, Burn 15% for 5 s,
     instead of the Supernova Ring), Green Imp keeps six Pumpkin Bombs (2.1x each, Poison 2% for 6 s,

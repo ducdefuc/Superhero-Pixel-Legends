@@ -1799,11 +1799,6 @@ local BRACE_FLEX = 2
 -- A blocked hit presses it this far back toward the fighter, and the glint at the contact is this tall.
 local BRACE_PRESS = 0.12
 local BRACE_GLINT = 0.24
--- Giant Buster's rock wall (T3): a solid slab of rock standing on the ground in front of the
--- fighter, this tall (the fighter's heights), as wide as the art's own shape makes it. It rises out of
--- the ground and sinks back when it ends; a blocked hit jolts it back this far.
-local WALL_HEIGHT = 0.62
-local WALL_JOLT = 0.05
 
 -- Pulse Overdrive's tile (`tile`) and meter (`meter`) on the fighter while `on`.
 local function setOverdrive(view: FighterView, on: boolean, tile: EffectArt?, meter: EffectArt?)
@@ -1933,50 +1928,9 @@ local function setBrace(view: FighterView, on: boolean, rim: EffectArt?)
 	end
 end
 
--- Giant Buster's rock wall (`rock`, the hero's art) in front of the fighter while `on`: it rises out
--- of the ground, and sinks back into it when it ends.
-local function setWall(view: FighterView, on: boolean, rock: EffectArt?)
-	local shield = view.shield
-	if on and shield == nil and view.alive and rock then
-		local label = Instance.new("ImageLabel")
-		label.Name = "Shield"
-		label.BackgroundTransparency = 1
-		label.Image = rock.image
-		label.ResampleMode = BattleLayout.resampleMode()
-		label.AnchorPoint = Vector2.new(0.5, 1)
-		label.Position = UDim2.fromScale(0.5 + across(view, BRACE_FORWARD), 1)
-		local scale = view.height * WALL_HEIGHT / rock.size.Y.Scale
-		local full = UDim2.fromScale(rock.size.X.Scale * scale / view.root.Size.X.Scale, WALL_HEIGHT)
-		label.Size = UDim2.fromScale(full.X.Scale, 0.02)
-		label.ZIndex = 3
-		label:SetAttribute("Wall", true)
-		label:SetAttribute("WallX", label.Position.X.Scale)
-		label.Parent = view.root
-		view.shield = label
-		TweenService:Create(label, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = full }):Play()
-	elseif not on and shield then
-		view.shield = nil
-		TweenService:Create(shield, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Size = UDim2.fromScale(shield.Size.X.Scale, 0),
-			ImageTransparency = 0.5,
-		}):Play()
-		task.delay(0.25, shield.Destroy, shield)
-	end
-end
-
 -- The brace takes a hit: it presses back toward the fighter, flashes (`glint`, the hero's art) at
--- the contact and springs back. A rock wall just jolts back and settles.
+-- the contact and springs back.
 function FighterView.pressBrace(view: FighterView, glint: EffectArt?)
-	local wall = view.shield
-	if wall and wall:GetAttribute("Wall") then
-		local x = wall:GetAttribute("WallX")
-		if typeof(x) == "number" then
-			wall.Position = UDim2.fromScale(x - across(view, WALL_JOLT), 1)
-			TweenService:Create(wall, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.fromScale(x, 1) })
-				:Play()
-		end
-		return
-	end
 	local brace = view.shield
 	if brace == nil or not brace:GetAttribute("Brace") or not brace:IsA("ImageLabel") then
 		return
@@ -2016,20 +1970,10 @@ end
 -- Shield Wall: a see-through bubble around the fighter while it lasts. With `dome` (Reactor
 -- Barrier's art) the fighter stands under that dome instead, `transparency` see-through
 -- (DOME_TRANSPARENCY if left out; a pale dome needs more, or it hides the fighter). With `brace`,
--- `dome` is Elastic Wall's crescent, drawn as a brace in front of the fighter (setBrace). With
--- `wall`, `dome` is Giant Buster's rock, a wall standing in front of the fighter (setWall).
-function FighterView.setShield(
-	view: FighterView,
-	on: boolean,
-	dome: EffectArt?,
-	transparency: number?,
-	brace: boolean?,
-	wall: boolean?
-)
+-- `dome` is Elastic Wall's crescent, drawn as a brace in front of the fighter (setBrace).
+function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?, transparency: number?, brace: boolean?)
 	local shield = view.shield
-	if wall or (not on and shield and shield:GetAttribute("Wall")) then
-		setWall(view, on, dome)
-	elseif brace or (not on and shield and shield:GetAttribute("Brace")) then
+	if brace or (not on and shield and shield:GetAttribute("Brace")) then
 		setBrace(view, on, dome)
 	elseif on and shield == nil and view.alive and dome then
 		local cover = Instance.new("ImageLabel")

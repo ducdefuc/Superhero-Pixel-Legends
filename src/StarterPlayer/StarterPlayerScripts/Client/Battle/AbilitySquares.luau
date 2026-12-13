@@ -1,5 +1,6 @@
 --!strict
--- The squares above the hero cards, one for each Mythic (or rarer) piece a hero wears: its ability
+-- The small slots on the top edge of the hero cards, one for each Mythic (or rarer) piece a hero
+-- wears (none, and nothing showing, for a hero without one): its ability
 -- (GearDefinitions.Ability; docs/GEAR_PLAN.md, "Abilities in battle"). Each shows the piece's picture
 -- under a shade that drains as its cooldown runs, with the seconds left. Ready, it glows and can be
 -- tapped (with AUTO the battle fires it by itself). The battle says where each timer is
@@ -18,11 +19,13 @@ type FighterInfo = BattleTypes.FighterInfo
 
 local COLORS = SuperheroTheme.COLORS
 
--- A square's side as a share of the card's width, and the gaps between squares and above the card
--- (pixels).
-local SQUARE_SIZE = 0.3
-local SQUARE_GAP = 4
-local ROW_LIFT = 6
+-- A slot's side as a share of the card's width (about the ULT! badge's height). The row sits on the
+-- card's top edge from its left corner (the ULT! badge is on the right), this far in and this far
+-- down over the edge (pixels), with this gap between slots (the owner's sketch, 2026-12-13).
+local SQUARE_SIZE = 0.11
+local ROW_INSET = 6
+local ROW_OVERLAP = 3
+local SQUARE_GAP = 3
 -- The pulse when an ability fires: how big, and how long each way.
 local FIRE_PULSE = 1.25
 local FIRE_PULSE_TIME = 0.12
@@ -101,13 +104,13 @@ local function buildSquare(
 	button.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	button.ZIndex = 6
 	button.Parent = row
-	SuperheroTheme.corner(button, 4)
+	SuperheroTheme.corner(button, 3)
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Color = rarityColor
-	stroke.Thickness = 2
+	stroke.Thickness = 1.5
 	stroke.Parent = button
 
 	local icon = Instance.new("ImageLabel")
@@ -131,16 +134,16 @@ local function buildSquare(
 	shade.BorderSizePixel = 0
 	shade.ZIndex = 8
 	shade.Parent = button
-	SuperheroTheme.corner(shade, 4)
+	SuperheroTheme.corner(shade, 3)
 
 	local seconds = SuperheroTheme.text(
 		"Seconds",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0, 0.2),
-		UDim2.fromScale(1, 0.6),
+		UDim2.fromScale(0, 0.1),
+		UDim2.fromScale(1, 0.8),
 		button,
-		{ strokeThickness = 1.5, zIndex = 9 }
+		{ strokeThickness = 1, zIndex = 9 }
 	)
 
 	local square: Square = {
@@ -168,7 +171,7 @@ local function buildSquare(
 	table.insert(squares.squares, square)
 end
 
--- The team from a snapshot: a row of squares over each card that has abilities. `cardRoot` finds a
+-- The team from a snapshot: a row of slots on each card that has abilities. `cardRoot` finds a
 -- hero's card.
 function AbilitySquares.load(squares: Squares, heroes: { FighterInfo }, cardRoot: (fighterId: number) -> GuiObject?)
 	for _, row in squares.rows do
@@ -185,15 +188,15 @@ function AbilitySquares.load(squares: Squares, heroes: { FighterInfo }, cardRoot
 		local row = Instance.new("Frame")
 		row.Name = "AbilityRow"
 		row.BackgroundTransparency = 1
-		row.AnchorPoint = Vector2.new(0.5, 1)
-		row.Position = UDim2.new(0.5, 0, 0, -ROW_LIFT)
+		row.AnchorPoint = Vector2.new(0, 1)
+		row.Position = UDim2.fromOffset(ROW_INSET, ROW_OVERLAP)
 		row.Size = UDim2.fromScale(1, SQUARE_SIZE)
 		row.SizeConstraint = Enum.SizeConstraint.RelativeXX
 		row.ZIndex = 6
 		row.Parent = card
 		local list = Instance.new("UIListLayout")
 		list.FillDirection = Enum.FillDirection.Horizontal
-		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		list.HorizontalAlignment = Enum.HorizontalAlignment.Left
 		list.SortOrder = Enum.SortOrder.LayoutOrder
 		list.Padding = UDim.new(0, SQUARE_GAP)
 		list.Parent = row
@@ -270,10 +273,10 @@ function AbilitySquares.animate(squares: Squares, now: number)
 		end
 		if ready then
 			square.stroke.Color = COLORS.GoldLight
-			square.stroke.Thickness = 2 + glow * 1.5
+			square.stroke.Thickness = 1.5 + glow
 		else
 			square.stroke.Color = square.color
-			square.stroke.Thickness = 2
+			square.stroke.Thickness = 1.5
 		end
 	end
 end

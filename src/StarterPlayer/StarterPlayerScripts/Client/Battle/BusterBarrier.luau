@@ -1,11 +1,11 @@
 --!strict
 -- Giant Buster's Buster Barrier (T3, 2026-12-12): he drops into a crouch and drives both fists into
 -- the ground (his ultimate pose): a burst of fire erupts at his fists, a ring flashes out, rocks fly
--- and dust rolls. The rock walls rise in front of every hero then (BattleView draws them while the
--- team's Guard lasts, FighterView's rock wall). A line of fire races along the ground to the enemies
--- at the front and bursts under each (the hits; the front one is the impact). He Taunts after (its
--- status icon). He stays in his place. Pieces: wall (the walls themselves), slam, line, ring, burst,
--- rock, pebble, dust.
+-- and dust rolls, and the team's Guard goes up (its status icon; the rock walls that stood in front of
+-- each hero while it lasted were taken out at the owner's request, 2026-12-13). A line of fire races
+-- along the ground to the enemies at the front and bursts under each (the hits; the front one is the
+-- impact). He Taunts after (its status icon). He stays in his place. Pieces: slam, line, ring,
+-- burst, rock, pebble, dust.
 
 local FighterScene = require(script.Parent.FighterScene)
 
@@ -22,7 +22,7 @@ local MIN_LINE = 0.2
 local ROCK_THROWS = { { -0.05, 0.12, 0.45 }, { 0.04, 0.16, 0.5 }, { 0.08, 0.1, 0.4 } }
 
 local BusterBarrier = {}
--- The walls go up even with no enemy in reach.
+-- The Guard goes up even with no enemy in reach.
 BusterBarrier.noHits = true
 
 function BusterBarrier.play(scene: Scene)
@@ -56,7 +56,7 @@ function BusterBarrier.play(scene: Scene)
 		FighterScene.arc(holder, "Rock", piece, from, to, throw[2], throw[3], CROUCH_TIME, 220 * (number % 2 * 2 - 1))
 	end
 
-	-- The walls rise in front of the team.
+	-- The team's Guard goes up.
 	FighterScene.after(holder, CROUCH_TIME + 0.08, function()
 		scene.heal()
 	end)

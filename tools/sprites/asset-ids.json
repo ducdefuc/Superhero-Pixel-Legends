@@ -1443,29 +1443,49 @@
     "assetId": "rbxassetid://106864760052306",
     "sha256": "83c43aa17745a8a3a8e5e0403afb53e0b4c244ca2ad40d2fe0e94759cf615d2f"
   },
+  "DrDemiceUltBoltA.png": {
+    "assetId": "rbxassetid://92191085352714",
+    "sha256": "3d608dd5be2d4f7fd25d530ec78feeee754e98ad7dcdb60c29ef5854c6578d6e"
+  },
+  "DrDemiceUltBoltB.png": {
+    "assetId": "rbxassetid://110448435911051",
+    "sha256": "c8ac7d1d50151bfab3d8626e9432aff69c9bb3b3512081d7719a53b1aa17048d"
+  },
   "DrDemiceUltBurst.png": {
-    "assetId": "rbxassetid://94835437184857",
-    "sha256": "2f2df7730751cb8f175535482bacac70267fbd29221c99cffbf519c15727618d"
+    "assetId": "rbxassetid://85059259335780",
+    "sha256": "ab6ea4ac55501faaad22ed72a5107da4114840d67eb3657b234346f4ee588f49"
   },
   "DrDemiceUltChunk.png": {
-    "assetId": "rbxassetid://117143818420198",
-    "sha256": "0d0a1f6e6d8dbb0365d74ac18168524e47f7af56c9052c0a5c8b85861c276d4c"
+    "assetId": "rbxassetid://101144778729858",
+    "sha256": "28b54002fbd2072ce25044a3591fe10958d652244ce65730ac4c732e3906d387"
   },
   "DrDemiceUltChunk2.png": {
-    "assetId": "rbxassetid://124325837228322",
-    "sha256": "ee807624663fa7c961329b89a88d5e2e141c21a18ea6297641d7b7ac497bab4c"
+    "assetId": "rbxassetid://80028122180719",
+    "sha256": "221440f80b7b454719622e8452584bb5be174ccc0b526ab5c637e768468c4d71"
   },
   "DrDemiceUltCircle.png": {
     "assetId": "rbxassetid://139954318252135",
     "sha256": "1300fb4a5a9660b0f748bccff8603c7b3cdd90e88aa8c7fa701da07709a0d4f7"
   },
   "DrDemiceUltCore.png": {
-    "assetId": "rbxassetid://103834466604910",
-    "sha256": "17d9e2e0677762e202a2dc9adc6959f2e3678b43a387d85cc26652919142e435"
+    "assetId": "rbxassetid://119703248641044",
+    "sha256": "885d9baa25c3a5837b06b4524db2c0d30c5b2636d2235ce356b5463c8b7ee760"
+  },
+  "DrDemiceUltCrown.png": {
+    "assetId": "rbxassetid://93827455707533",
+    "sha256": "5325211eb0b03e7b0b3f947ac0759b2bb538793ccca4b57549fa2210e4fca647"
+  },
+  "DrDemiceUltEmber.png": {
+    "assetId": "rbxassetid://121815538055590",
+    "sha256": "33c3b073d0a24952275d8df66d25bad365ea5c5d51eda0869ebc70cf54771aaf"
   },
   "DrDemiceUltEruption.png": {
     "assetId": "rbxassetid://125079232975441",
     "sha256": "c55d88f6693dc2be52dcc00c1b08f4b939c1e179595ae8ba0f626bc841a6f3a0"
+  },
+  "DrDemiceUltFireRing.png": {
+    "assetId": "rbxassetid://96819802020273",
+    "sha256": "37c89b116d70999b3c5de4abffc7ccdad408d93160ef5b14b12d0d335050e7ce"
   },
   "DrDemiceUltFlame.png": {
     "assetId": "rbxassetid://72587434971684",
@@ -1479,17 +1499,49 @@
     "assetId": "rbxassetid://132847090364703",
     "sha256": "a0bfcec14c00d2b70a6e0f528f821be6d71a89b377aa32a4b530965e3277e769"
   },
+  "DrDemiceUltHandSigil.png": {
+    "assetId": "rbxassetid://80673650518798",
+    "sha256": "2e6cc534a9f58ac39e72229a1e53ec646b5d6f097e47a27d8316f49f1372adc3"
+  },
+  "DrDemiceUltInnerRune.png": {
+    "assetId": "rbxassetid://108057998056175",
+    "sha256": "f86e002bc728236e14c8dd85fdec378e0a978f0cc9b6a7de8958ea50df98447c"
+  },
   "DrDemiceUltMeteor.png": {
-    "assetId": "rbxassetid://121148297943677",
-    "sha256": "70ceac7d540da7d0c546968a42fa463813d2875a33d2694d658682b56bcfe3b1"
+    "assetId": "rbxassetid://84320281216013",
+    "sha256": "66fd17db3d6b7e9f5413523e219f8a47f2f7ecd65849ec04a2bd52ecf86c3fc8"
+  },
+  "DrDemiceUltNova.png": {
+    "assetId": "rbxassetid://133279660968517",
+    "sha256": "7dba6189d4de2fc7e6dc4ada87ae24a81a79e48dbe2b787792080ac37766e0b9"
   },
   "DrDemiceUltOrb.png": {
     "assetId": "rbxassetid://103531339726559",
     "sha256": "bee3195fbcdac97aa41b8a71a4d636c91256462e3259353533734658d909ca1a"
   },
+  "DrDemiceUltPillarA.png": {
+    "assetId": "rbxassetid://128955940419351",
+    "sha256": "0f870d3b5390e6369846cb1b33334247e65966e5f449e314658e248a1fa9c49f"
+  },
+  "DrDemiceUltPillarB.png": {
+    "assetId": "rbxassetid://127870698797560",
+    "sha256": "3eb50fef713e94d46ea7d79db98563c8b843266d58cd039cf2255a0e6ece0b7c"
+  },
+  "DrDemiceUltPillarC.png": {
+    "assetId": "rbxassetid://119505397457947",
+    "sha256": "fbd29af76fe20c1f4e9565924cc0c6cb95c5919e3b487759f0595d1d91efbd98"
+  },
+  "DrDemiceUltQuake.png": {
+    "assetId": "rbxassetid://81924813546285",
+    "sha256": "725baf2f62341e2a4029e1315ea32c578f57c0b643a85611b9ff56ae182c2a52"
+  },
   "DrDemiceUltRune.png": {
     "assetId": "rbxassetid://130246663776533",
     "sha256": "2e2ef032cadaf66096f45bde9829419b5fb58b8bbf128ebdfb69a9fee638752b"
+  },
+  "DrDemiceUltSkyRune.png": {
+    "assetId": "rbxassetid://84056976063837",
+    "sha256": "dee6af16fecdf6d7a00eaa0f42dd6ed8093a00e0a4bc5a8d2cd72f8434ef39bf"
   },
   "DrDemiceUltSparkle.png": {
     "assetId": "rbxassetid://96071860193802",
@@ -5063,6 +5115,10 @@
     "assetId": "rbxassetid://137871592335491",
     "sha256": "e2401df060152f998b93dcf840ed599101c07787f00c37353c66b2e54e1af77e"
   },
+  "ProfessorMagnetUltBent.png": {
+    "assetId": "rbxassetid://140432548605204",
+    "sha256": "60549a064e8675c86a82de54aea0795cc48e7e450174a686fe26afdf19829e73"
+  },
   "ProfessorMagnetUltBolts.png": {
     "assetId": "rbxassetid://100884682854851",
     "sha256": "d9fa96d450633e19834ed7c44277b424a6128b0d5c99dfd91b5ef94a33a87510"
@@ -5079,25 +5135,73 @@
     "assetId": "rbxassetid://138944094664104",
     "sha256": "19e8fb8bea30a210d9dfbf12fca88055ebf440d5f99d54b6958cbbb47e18cd25"
   },
+  "ProfessorMagnetUltCluster.png": {
+    "assetId": "rbxassetid://135293908998135",
+    "sha256": "c90c966c1a07fd304091d2ddc87e7915ae7fcc5846e10ec7b5dafb680a45cd3d"
+  },
   "ProfessorMagnetUltFieldRing.png": {
-    "assetId": "rbxassetid://127459813208827",
-    "sha256": "cae644a67285bbaa52e01dc7433fb02b7c697e8bfe7200ea0730c3fa61bd3cf6"
+    "assetId": "rbxassetid://119618740844911",
+    "sha256": "ed74a5afe7b5c01f5599602362dd857b107533f7f7438f8480bdb4e13f77086e"
   },
   "ProfessorMagnetUltFlare.png": {
-    "assetId": "rbxassetid://76321174315814",
-    "sha256": "4561a9075a085c1a3b8c1a41b8f195838895e13f26ca43093f9aa710d4fd3c97"
+    "assetId": "rbxassetid://120958600610040",
+    "sha256": "e826748a1d06c28d487105b9fe00a8965b95ecf48de8a9f6ce40a64744da9a6e"
   },
   "ProfessorMagnetUltFlatScrap.png": {
     "assetId": "rbxassetid://73849034365704",
     "sha256": "eda320528c2b5e00b2d288f2d4a6874faf48831f6f6f66ed48cb5fc6bb0524a4"
   },
+  "ProfessorMagnetUltGirder.png": {
+    "assetId": "rbxassetid://116858664640084",
+    "sha256": "e806e8f46f146384c65a44de5d1885daae7bcaca619c7933b85087fdabe8dc9b"
+  },
+  "ProfessorMagnetUltPile.png": {
+    "assetId": "rbxassetid://98809950150209",
+    "sha256": "c704b4e3b4e236cf21ce8185187cadf0b7fad7cf2a4cdf242b0e8755a2272149"
+  },
   "ProfessorMagnetUltRing.png": {
     "assetId": "rbxassetid://108400621149485",
     "sha256": "c6f896593850e47aa75b0bcafd8299204299dfe38e9a6faa2e001f0a653394e3"
   },
+  "ProfessorMagnetUltScrapA.png": {
+    "assetId": "rbxassetid://127016217825588",
+    "sha256": "8fe846c15401851b8ea67780db18ad90a0ddc371f71242bf78777b83b55107fb"
+  },
+  "ProfessorMagnetUltScrapB.png": {
+    "assetId": "rbxassetid://112963861436093",
+    "sha256": "3d148036be3aac8cebe87001d717547608c00c147f8830b68c7ed88b702c86fd"
+  },
+  "ProfessorMagnetUltScrapC.png": {
+    "assetId": "rbxassetid://126038183037180",
+    "sha256": "a1041a9717b97643d11d78b172857391a40ef54c3294cbcb97b7b468e050ef47"
+  },
+  "ProfessorMagnetUltScrapD.png": {
+    "assetId": "rbxassetid://117321330679535",
+    "sha256": "38a76fac55a924d1829ef691857a573533e120a2b6fc6a38f3a9558548c7cc62"
+  },
+  "ProfessorMagnetUltScrapE.png": {
+    "assetId": "rbxassetid://74837648637715",
+    "sha256": "cf85d2367853c8f97d084508beeeeecea233833922e8cea4dbb265d88031bf05"
+  },
+  "ProfessorMagnetUltScrapF.png": {
+    "assetId": "rbxassetid://100609594311619",
+    "sha256": "029a9a6b3a7000fc5f9fab15fa718c05b738db41f28cc328023976949328240e"
+  },
+  "ProfessorMagnetUltScrapG.png": {
+    "assetId": "rbxassetid://105060482435360",
+    "sha256": "6159a89e098d9a6adbd796574428ffd0a9439373f0e8abe17f45b4b2102d09b1"
+  },
+  "ProfessorMagnetUltScrapH.png": {
+    "assetId": "rbxassetid://113801831400256",
+    "sha256": "1be609be5424763f4c00e8267dea41e2ba88da52c28b8c4116b20ed03db5d2f1"
+  },
   "ProfessorMagnetUltShards.png": {
     "assetId": "rbxassetid://112664342194019",
     "sha256": "ca806ae91c52829414c881dd4d4b3821a6d6fdec494e9519d1af252194f346b2"
+  },
+  "ProfessorMagnetUltShatter.png": {
+    "assetId": "rbxassetid://111920818618407",
+    "sha256": "ae0472e85c2615702b6e96c9537eb59957e0836d618f6d1006a2e2a1bacc4278"
   },
   "ProfessorMagnetUltSmallSphere.png": {
     "assetId": "rbxassetid://73906701752814",
@@ -5108,8 +5212,8 @@
     "sha256": "3fa18a3ba29ecc8417db26946549e779d6b08036dead4da940b51f7533dd8587"
   },
   "ProfessorMagnetUltSphere.png": {
-    "assetId": "rbxassetid://134631362442046",
-    "sha256": "c72e494f47f8745dc1dd7a78329e885a96dfd6a5a399eab1457a6c4d2ce026a2"
+    "assetId": "rbxassetid://125984817160653",
+    "sha256": "dea603f8494dad3f24e720458248c0518aa2c273e1a5b0cb5370cdc01532ed51"
   },
   "ProfessorMagnetUltSphereA.png": {
     "assetId": "rbxassetid://80503473055632",
