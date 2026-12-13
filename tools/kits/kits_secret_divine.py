@@ -42,8 +42,7 @@ H("ProfessorMagnet", "Caster", "Retune",
   U("Iron Sphere", "Crushes the front enemies in a sphere of scrap metal: 3.5x attack, held for 1.5 s, and Armor "
     "broken 20% for 5 s.",
     shape="front", power=3.5, hold=1.5, enemy=[("ArmorBreak", "hit", 5, 0.2)]),
-  "Big (Secret): the redrawn sheet's metal sphere. Magnetic waves ripple across the screen and pull scrap from "
-  "every side into a giant sphere (about 3.5 of his heights) over the front enemies, which slams down.",
+  "Kept as it is (the owner's review, 2026-12-13: good already, so no Big set piece): Iron Sphere's scrap sphere over the front enemies.",
   P("Master of Magnetism", "Ranged enemies deal 15% less damage to every hero. Every 4th attack sends metal shards "
     "through every enemy in place for 30%.", 30.4))
 
@@ -147,8 +146,8 @@ H("DrDemice", "Caster", "Retune",
   U("Doom's Judgement", "Emerald sorcery strikes every enemy on the screen: 5x attack, Weaken 30% for 5 s, and "
     "Sealed for 4 s (no specials).",
     shape="screen", power=5, enemy=[("Weaken", "hit", 5, 0.3), ("Seal", "hit", 4, None)]),
-  "Big (Divine): kept, Emerald Hex's rune circle in the sky, the giant meteor and the ground eruption, with the "
-  "redrawn sheet's emerald magic and a green veil over the screen.",
+  "Kept as it is (the owner's review, 2026-12-13: good already, so no Big rework): Emerald Hex's rune circle in the sky, the giant "
+  "meteor and the ground eruption.",
   P("Sorcery and Science", "Debuffs can't touch him. His attacks alternate between sorcery (Weaken the target 15% "
     "for 2 s) and science (50% more damage). +3% crit chance.", 32.75))
 
@@ -157,7 +156,7 @@ H("Onslay", "Sniper", "New",
   U("Psionic Cataclysm", "Three psionic waves sweep the whole screen, 2.2x attack each, and every enemy Despairs "
     "20% for 5 s.",
     shape="screen", power=2.2, enemy=[("Despair", "hit", 5, 0.2)], extra=[(2 * 2.2 * 3.3, "two more waves")]),
-  "Big (Divine): his sheet's psionic waves. The sky turns red and violet and the screen ripples; three psionic "
+  "Big (Divine) (the owner's review, 2026-12-13: needs a look of its own): his sheet's psionic waves. The sky turns red and violet and the screen ripples; three psionic "
   "waves, each as tall as the screen, sweep across the whole battlefield.",
   P("Psionic Dread", "While he stands, an enemy in Despair can't charge its special at all (Despair alone halves "
     "it), and his ultimate deals 8% more.", 28.3))

@@ -1,6 +1,5 @@
 """The Legendary and Mythic heroes' kits (docs/KIT_PLAN.md). See kits.py."""
 
-import price
 from kitlib import H, P, U
 
 # -------------------------------------------------------------------------------------- Legendary
@@ -170,10 +169,10 @@ H("StarHero", "Blaster", "Retune",
 H("EbonyMao", "Caster", "New",
   "New hero (stand-in: Barrage). Ebony Maw: telekinetic debris and a silver tongue.",
   U("Debris Storm", "Hurls seven pieces of debris at random enemies (2x attack each) while he whispers to them: "
-    "every enemy in place Despairs 20% for 3 s (deals 20% less damage, and its special charges at half "
+    "every enemy hit Despairs 20% for 3 s (deals 20% less damage, and its special charges at half "
     "speed).",
     shape="random", hits=7, power=2, enemy=[("Despair", "hit", 3, 0.2)]),
-  "New: his sheet's telekinetic debris.",
+  "New (the owner's review, 2026-12-13: needs a look of its own): his sheet's telekinetic debris.",
   P("Silver Tongue", "Every 4th attack whispers to its target: Despair 20% for 3 s.", 19.6),
   U("Debris Storm: Black Order", "Eight pieces, Despair 25%.",
     shape="random", hits=8, power=2, enemy=[("Despair", "hit", 3, 0.25)]),
@@ -184,34 +183,36 @@ H("ElectricHero", "Gunner", "New",
   U("Chain Lightning", "Lightning jumps eight times along the line, 2x attack each, and the first enemy hit is "
     "stunned for 0.5 s.",
     shape="sweep", hits=8, power=2, hold=0.5, hold_to="first"),
-  "New: his sheet's chain lightning.",
+  "New (the owner's review, 2026-12-13: needs a look of its own): his sheet's chain lightning.",
   P("Static Charge", "Each time any hero uses its ultimate, he attacks 5% faster until the wave ends (up to 25% "
     "faster).", 18.75),
   U("Chain Lightning: Overload", "Nine jumps.", shape="sweep", hits=9, power=2, hold=0.5, hold_to="first"),
   P("Static Charge, ascended", "Up to 30% faster.", 22.5))
 
-H("FlameHero", "Gunner", "Replace",
-  "Fire Tornado needs the tornadoes the redrawn sheet doesn't have, and it was 0.7 of a Legendary's budget. "
-  "Replaced with a ring of fire, and he becomes the team's Burn hero.",
-  U("Supernova Ring", "A ring of fire erupts under every enemy on the screen: 4x attack, Burn 15% for 5 s.",
-    shape="screen", power=4, enemy=[("Burn", "hit", 5, 0.15)]),
-  "New: the redrawn sheet's fire ring and fireballs.",
+H("FlameHero", "Gunner", "Retune",
+  "A fire tornado running down the line is Flame Hero's, and the owner kept it (2026-12-13; the plan had replaced "
+  "it with a ring of fire). It was 0.7 of a Legendary's budget: hotter now, and he becomes the team's Burn hero.",
+  U("Fire Tornado", "A fire tornado runs down the line and touches down six times, 2.4x attack each, and every "
+    "enemy it touches Burns (15% of attack a second, 5 s).",
+    shape="sweep", hits=6, power=2.4, enemy=[("Burn", "hit", 5, 0.15)]),
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Flame On", "His attacks Burn their target (5% of attack a second, 4 s), and he deals 15% more damage to "
     "Burning enemies.", 17),
-  U("Supernova Ring: Nova", "4.5x attack, Burn 20%.",
-    shape="screen", power=4.5, enemy=[("Burn", "hit", 5, 0.2)]),
+  U("Fire Tornado: Nova", "2.6x attack, Burn 20%.",
+    shape="sweep", hits=6, power=2.6, enemy=[("Burn", "hit", 5, 0.2)]),
   P("Flame On, ascended", "20% more to Burning enemies.", 21.7))
 
 H("GreenImp", "Standard", "Retune",
-  "Pumpkin bombs that Poison are Green Goblin (Green Imp); a little under budget.",
-  U("Pumpkin Bomb", "One big pumpkin bomb on the enemy at the back: 10x attack, and its gas cloud Poisons every "
-    "enemy in place (2% of max HP a second, 6 s).",
-    shape="back", power=10, extra=[(price.enemy_effect("Poison", 3, 6, 0.02), "the gas cloud on every enemy in place")]),
-  "The redrawn sheet's pumpkin bomb, thrown big from the glider, and a green gas cloud over the line.",
+  "Pumpkin bombs that Poison are Green Goblin (Green Imp), and the owner kept the six bombs (2026-12-13; the plan "
+  "had one big bomb). A little under budget: a stronger Poison now.",
+  U("Pumpkin Bombs", "Six pumpkin bombs at random enemies, 2.1x attack each, and every enemy hit is Poisoned (2% "
+    "of max HP a second, 6 s).",
+    shape="random", hits=6, power=2.1, enemy=[("Poison", "hit", 6, 0.02)]),
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Goblin Formula", "When a Poisoned enemy falls, its gas spreads: every enemy in place is Poisoned (1.5% of max "
     "HP a second, 4 s). He deals 15% more to Poisoned enemies.", 18.2),
-  U("Pumpkin Bomb: Goblin King", "11x attack, and the cloud Poisons 2.5% a second.",
-    shape="back", power=11, extra=[(price.enemy_effect("Poison", 3, 6, 0.025), "the gas cloud on every enemy in place")]),
+  U("Pumpkin Bombs: Goblin King", "Seven bombs.",
+    shape="random", hits=7, power=2.1, enemy=[("Poison", "hit", 6, 0.02)]),
   P("Goblin Formula, ascended", "The spreading gas Poisons 2% a second.", 22.2))
 
 H("LaserEye", "Standard", "Retune",
@@ -220,7 +221,7 @@ H("LaserEye", "Standard", "Retune",
   U("Optic Blast", "A full-power beam through the line: 5x attack to every enemy in place, the front one stunned "
     "for 1 s.",
     shape="all", power=5, hold=1, hold_to="first"),
-  "Kept.",
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Field Leader", "Every hero deals 2% more damage, and when he uses Optic Blast every hero deals 8% more (Might) "
     "for 4 s.", 17.4),
   U("Optic Blast: Full Visor", "5.5x attack.", shape="all", power=5.5, hold=1, hold_to="first"),
@@ -230,7 +231,7 @@ H("MetalHero", "Caster", "Retune",
   "Repulsor blasts on the biggest enemy fit Iron Man (Metal Hero); one more blast brings it to budget.",
   U("Pulse Barrage", "Six repulsor blasts of 2.8x attack at the enemy with the most HP.",
     shape="hits_single", hits=6, power=2.8),
-  "Kept.",
+  "Changed (the owner's review, 2026-12-13): he stays on the ground (no jet lift), and every blast goes into the one enemy.",
   P("Arc Reactor", "He charges energy 10% faster and his ultimate deals 8% more; his shots always go to the enemy "
     "with the most HP.", 18),
   U("Pulse Barrage: Unibeam Finale", "Seven blasts.", shape="hits_single", hits=7, power=2.8),
@@ -307,7 +308,7 @@ H("Conqueror", "Caster", "Retune",
   U("Time Rift", "Rifts open under every enemy on the screen: 3x attack, and time stops for them for 1.5 s (they "
     "take 20% more damage while stopped).",
     shape="screen", power=3, enemy=[("TimeStop", "screen", 1.5, 0.2)]),
-  "Kept.",
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Temporal Acceleration", "Whenever a hero uses its ultimate, every other hero gets 3 energy.", 24.3),
   U("Time Rift: Master of Time", "3.5x attack.",
     shape="screen", power=3.5, enemy=[("TimeStop", "screen", 1.5, 0.2)]),
@@ -319,7 +320,7 @@ H("Hellene", "Sniper", "Retune",
   U("Blade Field", "Swords burst up under every enemy on the screen: 4.5x attack, Bleed 12% for 5 s, and Moonless "
     "for 4 s (20% more damage taken, no healing).",
     shape="screen", power=4.5, enemy=[("Bleed", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
-  "Kept, with the redrawn sheet's sword rain.",
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Goddess of Death", "When an enemy falls, a blade erupts under the enemy with the least HP for 150% of her "
     "attack, and its wound can't heal: Moonless 8% for 2 s.", 25.2),
   U("Blade Field: Queen of the Dead", "5x attack.",
@@ -331,7 +332,7 @@ H("MadRobot", "Sniper", "Retune",
   "real boss killer.",
   U("Annihilation Ray", "A red ray at the enemy with the most HP: 18x attack, Armor break 25% for 5 s.",
     shape="single", power=18, enemy=[("ArmorBreak", "hit", 5, 0.25)]),
-  "Kept, with the redrawn sheet's red lasers.",
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Self-Upgrade", "Each time he uses his ultimate he upgrades, until the battle ends: 6% more damage and 2% "
     "faster energy, up to 5 times.", 25.3),
   U("Annihilation Ray: Omega", "20x attack.",
@@ -343,7 +344,7 @@ H("MetalSurfer", "Standard", "New",
   "he finishes.",
   U("Power Cosmic", "Surfs across the screen and blasts every enemy on it: 4x attack, Slow 30% for 4 s.",
     shape="screen", power=4, enemy=[("Slow", "hit", 4, 0.3)]),
-  "New: his sheet's cosmic blasts and board.",
+  "New (the owner's review, 2026-12-13: needs a look of its own): his sheet's cosmic blasts and board.",
   P("Herald", "Every enemy he finishes gives him 5% more attack until the wave ends (up to 30% more), and every "
     "enemy that falls gives him 6 energy.", 22.2),
   U("Power Cosmic: Sentinel of the Spaceways", "4.5x attack.",
@@ -352,18 +353,14 @@ H("MetalSurfer", "Standard", "New",
 
 H("MindProfessor", "Caster", "Retune",
   "Holding minds still with Despair is Professor X (Mind Professor), but with a 2 s hold it was 1.25 times a "
-  "Mythic's budget.",
-  U("Mind Lock", "Takes over the minds of the two enemies with the most HP: for 3 s they attack their own side (on "
-    "a boss it's a hold: its special is pushed back). Every enemy in place Despairs 20% for 4 s.",
-    shape="all", power=0, enemy=[("Despair", "hit", 4, 0.2)],
-    extra=[(price.enemy_effect("Hold", 2, 3), "two enemies taken over for 3 s"),
-           (2, "their hits on their own side (a guess)")]),
-  "New: a violet psychic link from his temples to the two enemies; they turn around, eyes glowing violet.",
+  "Mythic's budget. The owner kept the move (2026-12-13; the plan had him take over two enemies): a shorter hold.",
+  U("Mind Lock", "A psychic wave locks the mind of every enemy in place: 1.5x attack, held for 1.5 s (on a boss, "
+    "its special is pushed back), and they Despair 20% for 4 s.",
+    shape="all", power=1.5, hold=1.5, enemy=[("Despair", "hit", 4, 0.2)]),
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Cerebro", "Every hero charges energy 6% faster.", 24),
-  U("Mind Lock: Cerebro Amplified", "Taken over for 3.5 s; Despair 25% for 5 s.",
-    shape="all", power=0, enemy=[("Despair", "hit", 5, 0.25)],
-    extra=[(price.enemy_effect("Hold", 2, 3.5), "two enemies taken over for 3.5 s"),
-           (2, "their hits on their own side (a guess)")]),
+  U("Mind Lock: Cerebro Amplified", "Despair 25% for 5 s.",
+    shape="all", power=1.5, hold=1.5, enemy=[("Despair", "hit", 5, 0.25)]),
   P("Cerebro, ascended", "7% faster.", 28))
 
 H("SentiRobot", "Caster", "New",
@@ -371,7 +368,7 @@ H("SentiRobot", "Caster", "New",
   U("Sentinel Beam", "The chest beam sweeps the line: 5x attack to every enemy in place, Armor break 20% for "
     "4 s, and their powers shut down: Sealed for 3 s (no specials).",
     shape="all", power=5, enemy=[("ArmorBreak", "hit", 4, 0.2), ("Seal", "hit", 3, None)]),
-  "New: his sheet's chest beam.",
+  "New (the owner's review, 2026-12-13: needs a look of its own): his sheet's chest beam.",
   P("Target Lock", "Every 4th shot is a chest beam through every enemy in place for 50% of his attack; it locks "
     "onto the enemy with the most HP and Seals it for 2 s (no specials).", 23.6),
   U("Sentinel Beam: Mark II", "6x attack, Armor break 25%.",
@@ -384,7 +381,7 @@ H("SkullRider", "Standard", "New",
     "and Despairs 25% for 5 s; the hellfire chain lashes every other enemy in place for 2x.",
     shape="single", power=14, enemy=[("Burn", "hit", 5, 0.2), ("Despair", "hit", 5, 0.25)],
     extra=[(4, "chain on the others")]),
-  "New: his sheet's penance eye, chain and hellfire.",
+  "New (the owner's review, 2026-12-13: needs a look of its own): his sheet's penance eye, chain and hellfire.",
   P("Hellfire", "His attacks Burn their target (8% of attack a second, 4 s); a Burning enemy that falls explodes in "
     "hellfire: 100% of his attack to every enemy in place.", 24.3),
   U("Penance Stare: Spirit of Vengeance", "16x attack.",
@@ -395,10 +392,9 @@ H("SkullRider", "Standard", "New",
 H("StormMutant", "Gunner", "Retune",
   "A lightning squall over random enemies is Storm (Storm Mutant), but it was 0.54 of a Mythic's budget. More "
   "bolts, and the winds Slow.",
-  U("Thunder Squall", "Nine bolts of 2.2x attack at random enemies, and the winds Slow every enemy in place 25% for "
-    "3 s.",
+  U("Thunder Squall", "Nine bolts of 2.2x attack at random enemies, and the winds Slow each enemy hit 25% for 3 s.",
     shape="random", hits=9, power=2.2, enemy=[("Slow", "hit", 3, 0.25)]),
-  "Kept, with the redrawn sheet's lightning, tornado and clouds.",
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Lightning Storm", "Every 3 s lightning strikes a random enemy for 120% of her attack.", 21.6),
   U("Thunder Squall: Goddess of the Storm", "Ten bolts, Slow 30%.",
     shape="random", hits=10, power=2.2, enemy=[("Slow", "hit", 3, 0.3)]),

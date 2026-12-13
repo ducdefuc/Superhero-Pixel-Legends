@@ -189,6 +189,8 @@ export type BattleEvent =
 		status: StatusEffects.Effect?,
 		-- A hero's passive dealt it (an extra hit), not an attack: no attack to show.
 		passive: boolean?,
+		-- The suit a `suits` ultimate's hit drew (Gamble's cards; HeroDefinitions.UltimateSuit).
+		suit: string?,
 	}
 	| { kind: "Death", id: number }
 	| { kind: "Energy", id: number, energy: number }

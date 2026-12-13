@@ -348,6 +348,20 @@ local function describeShape(ultimate: Ultimate): string
 	if ultimate.returnPower then
 		text ..= `, then {number(ultimate.returnPower)}x on the way back`
 	end
+	local lowHp = ultimate.lowHp
+	if lowHp then
+		local times = if lowHp.times == 2 then "double" else `{number(lowHp.times)}x`
+		text ..= `. A hit on an enemy below {percent(lowHp.below)}% HP deals {times}`
+	end
+	local suits = ultimate.suits
+	if suits then
+		local spades = if suits.spades == 2 then "double" else `{number(suits.spades)}x`
+		text ..= `. Each hit is a random suit: hearts heal the hero with the least HP {percent(suits.heal)}%` .. ` of its max HP, diamonds give Armor break for {number(
+			suits.diamonds.seconds
+		)}s` .. ` ({StatusEffects.brief("ArmorBreak", suits.diamonds.strength, true)}), clubs Burn for` .. ` {number(
+			suits.clubs.seconds
+		)}s ({StatusEffects.brief("Burn", suits.clubs.strength, true)}),` .. ` spades deal {spades}`
+	end
 	if ultimate.burstPower then
 		text ..= `, then a burst of {number(ultimate.burstPower)}x attack on every enemy in place`
 	end

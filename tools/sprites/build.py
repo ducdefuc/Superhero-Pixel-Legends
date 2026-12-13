@@ -298,7 +298,15 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     A redrawn hero whose abilities aren't redone yet keeps its effects from its old sheet
     (`effectsSheet`: that sheet's source, alpha and dilate, and `body`, the part id of its first idle
     frame there). The attack effect, hit effect and ultimate pieces are cut from it at the old sheet's
-    scale, so they come out the size they were and their part numbers still hold."""
+    scale, so they come out the size they were and their part numbers still hold.
+
+    A hero whose own effects moved to its redrawn sheet can keep a few old pieces that other scenes
+    borrow (`oldEffects`: the old sheet like `effectsSheet`, plus its own `ultimateEffects` and their
+    sizes). They join the hero's ultimate pieces, cut and sized as they were.
+
+    A hero can also take ultimate pieces from a picture drawn for its ultimate (`extraEffects`: that
+    picture's source, alpha and dilate, plus its own `ultimateEffects`, each sized in
+    `ultimateEffectHeights` or `ultimateEffectWidths`, since the picture has no body to scale by)."""
     rgba = load_rgba(str(ROOT / hero["source"]))
     labels, parts = label_parts(rgba, hero["alpha"], hero["dilate"])
     known = {part.id for part in parts}
@@ -379,22 +387,58 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
         hit_palette = palette_of(solid_pixels([hit]), EFFECT_COLORS)
         hit = repixelate(hit, fx_factor * effect_scale(hero, "hitEffect", hit, fx_factor, body, 1.0), hit_palette)
         entry["hitEffect"] = save(hit, out, f"{hero_id}HitEffect.png")
-    heights = hero.get("ultimateEffectHeights", {})
-    widths = hero.get("ultimateEffectWidths", {})
-    for name, value in hero.get("ultimateEffects", {}).items():
-        piece = cut(fx_rgba, fx_labels, ids_of(value))
-        piece_palette = palette_of(solid_pixels([piece]), EFFECT_COLORS)
-        # A piece listed in ultimateEffectHeights (or ultimateEffectWidths) is drawn that many times
-        # the hero's height tall (or wide) in the battle, however big the sheet draws it; the rest
-        # are scaled by ultimateEffectScale against the hero.
-        if name in heights:
-            scale = heights[name] * body / (piece.shape[0] * fx_factor)
-        elif name in widths:
-            scale = widths[name] * body / (piece.shape[1] * fx_factor)
-        else:
-            scale = hero.get("ultimateEffectScale", 1.0)
-        image = repixelate(piece, fx_factor * scale, piece_palette)
-        entry["ultimateEffects"][name] = save(image, out, f"{hero_id}Ult{name[0].upper()}{name[1:]}.png")
+    def cut_pieces(spec: dict, sheet_rgba: np.ndarray, sheet_labels: np.ndarray, sheet_factor: float) -> None:
+        heights = spec.get("ultimateEffectHeights", {})
+        widths = spec.get("ultimateEffectWidths", {})
+        for name, value in spec.get("ultimateEffects", {}).items():
+            piece = cut(sheet_rgba, sheet_labels, ids_of(value))
+            piece_palette = palette_of(solid_pixels([piece]), EFFECT_COLORS)
+            # A piece listed in ultimateEffectHeights (or ultimateEffectWidths) is drawn that many
+            # times the hero's height tall (or wide) in the battle, however big the sheet draws it;
+            # the rest are scaled by ultimateEffectScale against the hero.
+            if name in heights:
+                scale = heights[name] * body / (piece.shape[0] * sheet_factor)
+            elif name in widths:
+                scale = widths[name] * body / (piece.shape[1] * sheet_factor)
+            else:
+                scale = spec.get("ultimateEffectScale", 1.0)
+            image = repixelate(piece, sheet_factor * scale, piece_palette)
+            entry["ultimateEffects"][name] = save(image, out, f"{hero_id}Ult{name[0].upper()}{name[1:]}.png")
+
+    cut_pieces(hero, fx_rgba, fx_labels, fx_factor)
+    old_effects = hero.get("oldEffects")
+    if old_effects:
+        clash = sorted(set(old_effects.get("ultimateEffects", {})) & set(hero.get("ultimateEffects", {})))
+        if clash:
+            raise ValueError(f"{hero_id}: oldEffects pieces {clash} have the same names as its ultimateEffects")
+        old_rgba = load_rgba(str(ROOT / old_effects["source"]))
+        old_labels, old_parts = label_parts(old_rgba, old_effects["alpha"], old_effects["dilate"])
+        old_known = {part.id for part in old_parts}
+        for name, value in [("body", old_effects["body"]), *old_effects.get("ultimateEffects", {}).items()]:
+            missing = [i for i in ids_of(value) if i not in old_known]
+            if missing:
+                raise ValueError(f"{hero_id}: oldEffects {name} uses part ids {missing}, which aren't on its sheet")
+        old_body = cut(old_rgba, old_labels, ids_of(old_effects["body"]))
+        cut_pieces(old_effects, old_rgba, old_labels, grid["heroHeight"] * display_scale / old_body.shape[0])
+    extra_effects = hero.get("extraEffects")
+    if extra_effects:
+        taken = set(hero.get("ultimateEffects", {})) | set((old_effects or {}).get("ultimateEffects", {}))
+        clash = sorted(set(extra_effects.get("ultimateEffects", {})) & taken)
+        if clash:
+            raise ValueError(f"{hero_id}: extraEffects pieces {clash} have the same names as its other ultimate pieces")
+        sized = set(extra_effects.get("ultimateEffectHeights", {})) | set(extra_effects.get("ultimateEffectWidths", {}))
+        unsized = sorted(set(extra_effects.get("ultimateEffects", {})) - sized)
+        if unsized:
+            raise ValueError(f"{hero_id}: extraEffects pieces {unsized} need a size in ultimateEffectHeights or Widths")
+        extra_rgba = load_rgba(str(ROOT / extra_effects["source"]))
+        extra_labels, extra_parts = label_parts(extra_rgba, extra_effects["alpha"], extra_effects["dilate"])
+        extra_known = {part.id for part in extra_parts}
+        for name, value in extra_effects.get("ultimateEffects", {}).items():
+            missing = [i for i in ids_of(value) if i not in extra_known]
+            if missing:
+                raise ValueError(f"{hero_id}: extraEffects {name} uses part ids {missing}, which aren't on its picture")
+        # Every piece is sized by its height or width, so the picture's own scale drops out.
+        cut_pieces(extra_effects, extra_rgba, extra_labels, 1.0)
     print(
         f"{hero_id}: {len(frames)} frames, scaled x{factor:.2f}, body {entry['bodyWidth']}x{entry['bodyHeight']}, "
         f"sheets {', '.join(f'{sheet.shape[1]}x{sheet.shape[0]}' for sheet in sheets)}"

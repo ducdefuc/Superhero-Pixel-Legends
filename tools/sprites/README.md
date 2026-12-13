@@ -85,6 +85,17 @@ pictures are for menus and keep their full resolution.
      `hitEffect` and `ultimateEffects` are part numbers on this other sheet (the old one, kept in
      `src/assets/Heroes_old_effects/`). `body` is the old sheet's first idle pose: the pieces are
      sized against it, so they come out as big as before next to the new body.
+   - `oldEffects` (a hero whose own effects moved to its redrawn sheet, but whose old pieces another
+     scene still borrows, 2026-12-13): `{"source", "alpha", "dilate", "body"}` like `effectsSheet`,
+     plus that sheet's own `ultimateEffects`, `ultimateEffectScale`, `ultimateEffectHeights` and
+     `ultimateEffectWidths`. Those pieces join the hero's ultimate pieces, cut and sized as they
+     were, so their uploads still hold; their names mustn't repeat the hero's own. Red Skeleton keeps
+     the glint, cube, lattice, ring and `cubeBurst` that Blue Room (Tesseract Fragment) borrows.
+   - `extraEffects` (ultimate pieces drawn apart from the hero's sheet, 2026-12-13):
+     `{"source", "alpha", "dilate"}` plus that picture's `ultimateEffects`, each sized in its
+     `ultimateEffectHeights` or `ultimateEffectWidths` (it has no body to scale by). They join the
+     hero's ultimate pieces; their names mustn't repeat the others. Gamble's four suit icons
+     (`gamble_suits.png`, drawn by Claude for Royal Flush) are the example.
 
    **The attack effect's size (the standard since 2026-12-09):** set it as a multiple of the hero's
    height in the battle, so it comes out the same whatever size the sheet draws it:

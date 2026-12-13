@@ -75,15 +75,19 @@ wait for ascension (the last phase).
 
 ## Phase 3: Range (7 batches, 27 heroes)
 
+The looks follow the owner's review of every Range hero (2026-12-13, `KIT_PLAN.md`, "The owner's
+review of the Range heroes"): **kept** is a scene the owner found good as it is (its kit's rule,
+statuses and passive still go in); **tweaked** and **changed** are the owner's notes on a kept scene.
+
 | Batch | Heroes | Looks | New engine parts |
 |---|---|---|---|
-| R1, Rare | Arrow Hero, Galaxy Lord, Rocket Vermin, Red Skeleton, Cowseye, Zapper | 3 kept, 3 new | double damage below 30% HP (Cowseye) |
-| R2, Epic and kept Legendaries | Battle Machine, Winged Hero, Laser Eye, Metal Hero, Gamble | 4 kept, 1 new | a random suit on each hit, rolled by the server (Gamble) |
-| R3, Legendary, new | Ebony Mao, Electric, Flame Hero, Green Imp | 4 new | a gas cloud on every enemy in place after one hit (Green Imp) |
+| R1, Rare | Arrow Hero, Galaxy Lord, Rocket Vermin, Red Skeleton, Cowseye, Zapper | 3 kept (Cowseye on the stand-in's knives), 2 tweaked (Red Skeleton's gun beams, Rocket Vermin's scatter), 1 new | double damage below 30% HP (Cowseye) |
+| R2, Epic and Legendaries | Battle Machine, Winged Hero, Laser Eye, Metal Hero, Gamble | 2 kept, 2 changed (Winged Hero flies over the enemies, Metal Hero stays grounded on one enemy), 1 new | a random suit on each hit, rolled by the server (Gamble) |
+| R3, Legendary | Ebony Mao, Electric, Flame Hero, Green Imp | 2 kept (Fire Tornado, Pumpkin Bombs), 2 new | none (the gas cloud went with Green Imp's big bomb) |
 | R4, Mythic, kept scenes | Conqueror, Hellene, Mad Robot, Storm Mutant, Metal Surfer | 4 kept, 1 new | none |
-| R5, Mythic, new | Senti Robot, Skull Rider, Mind Professor | 3 new | a chain from one enemy to the others (Skull Rider); taking over enemies (Mind Professor's Charm, the part that touches the most code: targeting, dashes and specials) |
-| R6, Secret | Professor Magnet, Red Witch | 2 big | a random curse on each enemy (Red Witch, on R2's suits) |
-| R7, Divine | Dr Demice, Onslay | 2 big | more waves (Onslay, on F7's volleys) |
+| R5, Mythic | Senti Robot, Skull Rider, Mind Professor | 1 kept (Mind Lock), 2 new | a chain from one enemy to the others (Skull Rider); Charm is dropped |
+| R6, Secret | Professor Magnet, Red Witch | 1 kept (Iron Sphere, no Big set piece), 1 big | a random curse on each enemy (Red Witch, on R2's suits) |
+| R7, Divine | Dr Demice, Onslay | 1 kept (Emerald Hex, no Big rework), 1 big | more waves (Onslay, on F7's volleys) |
 
 ## Phase 4: Supports (3 batches, 11 heroes)
 
@@ -140,7 +144,11 @@ each class, the owner plays it before the next class starts (proposal).
 | F6, F7 | not started |
 | P1 | done 2026-12-13: the five Epic pets' skill scenes (Morris, Batty, Invincible Dog, Toothlasher, Toothhustler) in Codex's looks, with `PetView.move` for pets that cross the field; tested in Studio (`PLAN.md`, "Pets: step 5, the Epic batch") |
 | P2 | done 2026-12-13: the six Legendary pets' skill scenes (Jeffy, Alliloki, Baby Trunk, Locked, Locky, Cosmoze), in Codex's looks where the skill kept its idea and in Claude's for the reworked Baby Trunk and Cosmoze; tested in Studio (`PLAN.md`, "Pets: step 5, the Legendary batch") |
-| R1 to R7 | not started |
+| R1 | done 2026-12-13: the six Rare Range heroes' kits (Arrow Hero, Cowseye, Galaxy Lord, Red Skeleton, Rocket Vermin, Zapper) in `HeroDefinitions`, with a new ultimate field any ultimate can use, `lowHp` (more damage to an enemy below a share of its HP: Cowseye's double below 30%); Explosive Arrow, Twin Blasters and Cowseye's falling knives kept; Red Skeleton's gun beams and Rocket Vermin's scatter from the owner's notes; a new scene for Zapper (Vibro Shockwave); tested in Studio (`HERO_KITS.md`, "Status") |
+| R2 | done 2026-12-13: the Epic and Legendary Range heroes' kits (Battle Machine, Gamble, Winged Hero, Laser Eye, Metal Hero) in `HeroDefinitions`, with a new ultimate field, `suits` (a random suit on each hit, rolled by the server, sent on its Hit event); Full Arsenal and Optic Blast kept; Winged Hero now flies over the enemies and shoots, Metal Hero stays on the ground on one enemy (the owner's notes); a new scene for Gamble (Royal Flush), with suit icons drawn for it; tested in Studio (`HERO_KITS.md`, "Status") |
+| R3 | done 2026-12-13: the Legendary Range heroes' kits (Ebony Mao, Electric, Flame Hero, Green Imp) in `HeroDefinitions`, no new engine parts; Fire Tornado and Pumpkin Bombs kept with hotter Burn and stronger Poison; new scenes for Ebony Mao (Debris Storm) and Electric (Chain Lightning); tested in Studio (`HERO_KITS.md`, "Status") |
+| R4 | done 2026-12-13: the first five Mythic Range heroes' kits (Conqueror, Hellene, Mad Robot, Storm Mutant, Metal Surfer) in `HeroDefinitions`, no new engine parts; four looks kept with new numbers; a new scene for Metal Surfer (Power Cosmic); tested in Studio (`HERO_KITS.md`, "Status") |
+| R5 to R7 | not started |
 | G2 | done 2026-12-13: the first five ability scenes (Snap Decision, Protection Racket, Bunker Buster, Dead-Stop Piston, Blue Room), in this plan's order, on art borrowed from heroes' sheets with Codex's comic words; the screen now holds an ability's hits back until its scene lands them (new `AbilityStep` and `AbilityEnd` events), as it does a pet's skill; tested in Studio (`PLAN.md`, "Gear: ability scenes, the first five") |
 | G3 | not started: the other five ability scenes (Spiked Plates, Circuit Breaker, Four-Point Lock, Buzzsaw Flyby, Black Graft) |
 | S1 to S3 | not started |

@@ -25,8 +25,9 @@ export type Pose = HeroLeap.Pose
 -- A live root lets effects that last through a dash stay attached to the fighter.
 export type Spot = { center: UDim2, feet: UDim2, width: number, height: number, root: Frame? }
 -- One hit of the ultimate, in the order the battle dealt them. land shows it (damage number, HP,
--- stun) and does nothing the second time.
-export type Hit = { spot: Spot, target: number, land: () -> () }
+-- stun) and does nothing the second time. `suit`: the suit it drew, for an ultimate whose hits draw
+-- one (Gamble's cards: "Hearts", "Diamonds", "Clubs" or "Spades").
+export type Hit = { spot: Spot, target: number, suit: string?, land: () -> () }
 
 export type Flyer = { frame: Frame, picture: ImageLabel }
 

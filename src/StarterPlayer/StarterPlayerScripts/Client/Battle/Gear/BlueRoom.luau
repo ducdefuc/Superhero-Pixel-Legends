@@ -4,7 +4,8 @@
 -- blue cube unfolds big enough to hold them all. A lattice of blue light flickers on each enemy
 -- inside, then the cube folds shut in a flash (VZZZ-KLAK!) and each enemy bursts in blue (the hit,
 -- and the Slow). Pieces: the fragment's own picture; Red Skeleton's glint, cube, lattice, ring and
--- burst.
+-- burst, from his old sheet (heroes.json keeps them as his `oldEffects` since his ultimate moved to
+-- the redrawn sheet's gun beams, R1 2026-12-13).
 
 local FighterScene = require(script.Parent.Parent.FighterScene)
 local PetScene = require(script.Parent.Parent.Pets.PetScene)
@@ -34,7 +35,7 @@ local BlueRoom = {
 		cube = { hero = "RedSkeleton", piece = "cube" },
 		lattice = { hero = "RedSkeleton", piece = "lattice", scale = 0.55 },
 		ring = { hero = "RedSkeleton", piece = "ring" },
-		burst = { hero = "RedSkeleton", piece = "burst", scale = 0.55 },
+		burst = { hero = "RedSkeleton", piece = "cubeBurst", scale = 0.55 },
 	},
 	word = "VZZZ-KLAK!",
 	color = Color3.fromRGB(86, 176, 255),

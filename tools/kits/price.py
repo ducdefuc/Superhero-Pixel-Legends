@@ -247,7 +247,8 @@ def read_heroes(path=DEFINITIONS):
 SHAPE = {"None": "none", "One": "single", "Front": "front", "InPlace": "all", "Screen": "screen",
          "Focus": "hits_single", "Weakest": "hits_least", "Random": "random", "Sweep": "sweep",
          "Passes": "passes"}
-TO = {"Hit": "hit", "FirstHit": "first", "OtherHits": "others", "Screen": "screen"}
+# Return: every enemy the returning glaive hits (Corve Glavius); Finisher: the one enemy a finisher hits.
+TO = {"Hit": "hit", "FirstHit": "first", "OtherHits": "others", "Screen": "screen", "Return": "hit", "Finisher": "first"}
 
 
 def current_spec(defn):
@@ -259,6 +260,14 @@ def current_spec(defn):
         spec["shape"] = "back"
     if u.get("splash") is not None:
         spec["splash"] = u["splash"]
+    # A hit below a share of HP deals more (Cowseye's Bullseye, double below 30%): the plan's worth.
+    if u.get("lowHp"):
+        spec.setdefault("extra", []).append((1.6, "double below 30% HP"))
+    # A random suit on each hit (Gamble's Royal Flush): the plan's worth a card (hearts 0.5, diamonds
+    # 0.9675, clubs 0.25, spades 1.8 at its numbers), times the cards.
+    if u.get("suits"):
+        cards = u.get("hits", 1)
+        spec.setdefault("extra", []).append((cards * (0.5 + 0.9675 + 0.25 + 1.8) / 4, "a random suit on each card"))
     # One more hit on the back enemy (Jugg Titan's charge): its damage on one enemy.
     if u.get("backHit"):
         spec.setdefault("extra", []).append((u["backHit"], f"{u['backHit']:g}x more to the back enemy"))

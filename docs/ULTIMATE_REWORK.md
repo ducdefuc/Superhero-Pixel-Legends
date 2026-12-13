@@ -442,6 +442,40 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
   (`GrenadeBarrage`), Storm Mutant (`ThunderSquall`) and Winged Hero (`WingStorm`), Range heroes
   with no notes and no scene before; rules unchanged. The first batch cut on the 1080-pixel grid.
   Brief and answer: `build/codex-batch9-brief.md`, `build/codex-batch9.md`.
+- **2026-12-13, the owner's review of the Range heroes:** every Range hero's ultimate sorted into
+  kept, tweaked and changed or new (`KIT_PLAN.md`, "The owner's review of the Range heroes"). The
+  first kit batch built from it, R1 (Claude), with the rules from `KIT_PLAN.md`:
+  - Red Skeleton (`CubeSurge`): tweaked, he shoots beams from his gun instead of throwing his cube,
+    on his redrawn sheet.
+  - Rocket Vermin (`GrenadeBarrage`): tweaked, the grenades scatter from the launch instead of one
+    blast that splits.
+  - Zapper (`VibroShockwave`, new): a ground shockwave from his gauntlets through the line.
+  - Arrow Hero, Galaxy Lord and Cowseye (on the stand-in's `ArrowRain` knives): looks kept.
+  Details and tests: `HERO_KITS.md`, "Status", R1.
+- **2026-12-13, R2 (Claude),** the Epic and Legendary Range heroes from the same review:
+  - Winged Hero (`WingStorm`): changed, he flies out over the enemy line and shoots down into each
+    enemy as he passes, then swoops home (the wing-wake sweep is gone).
+  - Metal Hero (`PulseBarrage`): changed, no jet lift; he plants his feet and every pulse of the
+    beam goes into the one enemy with the most HP (the ultimate locks on).
+  - Gamble (`RoyalFlush`, new): a fan of charged cards, flicked one by one at random enemies, each
+    blast showing the suit the server drew. The suit icons are a small picture Claude drew
+    (`gamble_suits.png`), cut through a new `build.py` option, `extraEffects`.
+  - Battle Machine (`FullArsenal`) and Laser Eye (`OpticBlast`): looks kept.
+  Details and tests: `HERO_KITS.md`, "Status", R2.
+- **2026-12-13, R3 (Claude),** the Legendary Range heroes from the same review:
+  - Ebony Mao (`DebrisStorm`, new): rubble heaves up in front of him, its debris floats in an arc
+    over him, and he hurls it piece by piece at random enemies.
+  - Electric (`ChainLightning`, new): a crackling charge, a bolt from his hand into the front enemy
+    (stunned), then the bolt jumps along the line and back (`bounce`), a sky bolt on the last.
+  - Flame Hero (`FireTornado`) and Green Imp (`PumpkinBombs`): looks kept.
+  Details and tests: `HERO_KITS.md`, "Status", R3.
+- **2026-12-13, R4 (Claude),** the first five Mythic Range heroes from the same review:
+  - Metal Surfer (`PowerCosmic`, new; he had Barrage as a stand-in): the Power Cosmic gathers in
+    his hand as an orb, then he surfs low through the whole enemy line on a comet tail, a blast
+    from his palm into each enemy he passes, and banks back home.
+  - Conqueror (`TimeRift`), Hellene (`BladeField`), Mad Robot (`AnnihilationRay`) and Storm
+    Mutant (`ThunderSquall`): looks kept (the owner: good already).
+  Details and tests: `HERO_KITS.md`, "Status", R4.
 
 Every other hero still has the friend's version and is waiting for its batch. From the fourth batch
 on, Codex directs the look (see "Codex is the creative director").

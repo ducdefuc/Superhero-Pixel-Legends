@@ -149,13 +149,16 @@ batch, and which engine parts each batch builds, is in `docs/BUILD_PLAN.md` (Cla
 3. **Build:**
    - A redrawn hero: point `heroes.json` at its new sheet and number its parts again (poses and
      effects). Its ultimate uses the new effect pieces; where a piece it needs is gone (Giant
-     Buster's beam, Flame Hero's tornadoes, Mpaku's gorilla), the plan's new ultimate replaces it.
+     Buster's beam, Mpaku's gorilla), the plan's new ultimate replaces it.
    - A new hero: its `HeroDefinitions` entry (its stats are already the plan's, from `kits.py
      stats`), `heroes.json`, sprites, `HeroAudioMap`, `BondConfig` titles, its ultimate scene.
    - A hero whose ultimate still fits: keep its scene, change only the rule if the concept does.
    - A Secret or Divine hero: its ultimate is a battlefield-sized set piece (`KIT_PLAN.md`'s "Big
      ultimates", and its look line), even where its scene is kept: a kept scene that's small gets
-     scaled up.
+     scaled up. Not Dr Demice or Professor Magnet: the owner found their scenes good as they are
+     (2026-12-13).
+   - A Range hero: its look line follows the owner's review (`KIT_PLAN.md`, "The owner's review of
+     the Range heroes", 2026-12-13): a scene marked kept stays exactly as it is.
    - A class-changed hero (Claw Mutant to Fighter; Beasto, Mpaku, Trunk, Invisible Warrior to
      Tank): its new class's stats and an ultimate that fits it.
 4. **Test** in the kit lab (each hero within 15% of its rarity's damage a round, step 2, piece 6),
@@ -600,3 +603,190 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
     Thunder Hero 0.89 / 0.84. Dr Squid's and Thunder Hero's wave ratios are below the
     15% band. They keep the planned numbers for the combined balance pass, as in F1 to
     F4.
+
+- **2026-12-13, R1** covers the six Rare Range heroes (Claude, on main): Arrow Hero, Cowseye,
+  Galaxy Lord, Red Skeleton, Rocket Vermin and Zapper, each with its base ultimate, passive and
+  ascended passive data, after the owner's review of the Range heroes (`KIT_PLAN.md`, "The owner's
+  review of the Range heroes").
+  - **Kept looks, new rules:** Arrow Hero's Explosive Arrow (6x to the front, 2x splash, Burn 10%
+    for 5 s), Galaxy Lord's Twin Blasters (7 hits of 1.7x on the front enemy) and Cowseye's
+    Bullseye, which keeps the stand-in's falling knives (`ArrowRain`) for its new rule: 5 hits of
+    2.3x, each on the enemy with the least HP.
+  - **A new ultimate field any ultimate can use,** `lowHp` (`{ below, times }`): a hit on an enemy
+    below `below` of its max HP as it lands deals `times` the damage (Cowseye: double below 30%).
+    `BattleSim`'s `hit`, `HeroStats` ("A hit on an enemy below 30% HP deals double") and
+    `price.py` read it.
+  - **Tweaked (the owner's notes):** Red Skeleton no longer throws his cube. `CubeSurge` is redrawn
+    from his new sheet: the cube flashes in his hand, sparks run to his gun, and he fires three
+    beams into the enemy with the most HP, then gives the order (a star over each hero, and Might
+    20% for 4 s). His ultimate locks on (`lockTarget`), so all three beams go into the same enemy;
+    without it each hit picked whoever had the most HP left and the beams spread over three. Rocket
+    Vermin's grenades scatter from the start: four grenades leave the launcher one after another
+    and arc over, one onto each enemy in the front group (Armor break 15% for 4 s); the
+    one-blast-then-split cluster round is gone.
+  - **New:** Zapper's Vibro Shockwave (`VibroShockwave`): he crouches, his gauntlets pulse and
+    charge, he slams the floor and a ground wave of spikes runs through the line, each enemy taking
+    its hit (2x, Slow 30% for 3 s) as the wave reaches it. His basic attack sound is
+    `atk_sonic_pulse`; Cowseye's is `atk_throw_heavy`. Their bond titles are proposals: Cowseye
+    DEAD AIM / NEVER MISSES TWICE, Zapper VIBRO GAUNTLETS / SHOCKWAVE.
+  - **Art:** Red Skeleton's effects now all come from his redrawn sheet (his basic attack's shot and
+    hit too). Blue Room (Tesseract Fragment) still borrows his old glint, cube, lattice, ring and
+    burst: `heroes.json` keeps them as his `oldEffects` (a new `build.py` option, in
+    `tools/sprites/README.md`), cut exactly as before, so their uploads still hold; the burst is
+    `cubeBurst` now. 19 new pieces uploaded (Red Skeleton 6, Zapper 13); Rocket Vermin's casing and
+    chips are gone.
+  - **Verification:** the TEST LAB on screen for all six against 1, 3 and 5 dummies (each fired
+    once, with its statuses, no errors), and one video each of the three new or changed scenes,
+    reviewed frame by frame. Headless: each hero alone on waves 39 and 40 (no errors); Cowseye's
+    hits on the same enemy type below 30% did 1.95 times those above; Red Skeleton's kills gave
+    about 30 energy against Galaxy Lord's 8 (the passive's 20); Awesome Mix gave Haste on all 8 wave
+    starts; Red Skeleton's beams stayed on one enemy in all 8 casts on real waves. The everything-on
+    check (50 kits, 38 drafts, pets, 22 battles, no errors). The menu text for all six ultimates,
+    passives and ascended passives read right. Selene and StyLua passed.
+  - **Balance** from the kit lab at level 1, three dummies / waves from wave 10: Arrow Hero
+    0.97 / 0.93, Cowseye 1.30 / 1.13, Galaxy Lord 0.80 / 1.20, Red Skeleton 0.85 / 1.22, Rocket
+    Vermin 0.93 / 0.90, Zapper 0.96 / 0.87. Galaxy Lord's and Red Skeleton's swing the other way
+    in waves: a 90-second dummy fight has one wave start and no kills, so Awesome Mix and Cube
+    Hunger barely fire there. Cowseye reads high on dummies, which refill instead of falling, so
+    the low-HP double never wastes damage on overkill. They keep the planned numbers for the
+    combined balance pass, as in F1 to F5.
+
+- **2026-12-13, R2** covers the Epic and Legendary Range heroes (Claude, on main): Battle Machine,
+  Gamble, Winged Hero, Laser Eye and Metal Hero, each with its base ultimate, passive and ascended
+  passive data, after the owner's review of the Range heroes.
+  - **Kept looks, new rules:** Battle Machine's Full Arsenal (three passes of 1.1x over every
+    enemy, Armor break 15% for 4 s) and Laser Eye's Optic Blast (5x through the line, and the
+    front enemy stunned for 1 s, `holdTo = "FirstHit"`).
+  - **A new ultimate field any ultimate can use,** `suits` (`{ heal, diamonds, clubs, spades }`):
+    each hit draws a suit from the battle's random, each as likely. Hearts heal the living hero with
+    the least HP (as a share of its max) by `heal` of its max HP; diamonds give Armor break, clubs
+    Burn; spades deal `spades` times the damage. The suit rides on the hit's `Hit` event
+    (`BattleTypes`), and `BattleView` hands it to the scene as `hit.suit`. `HeroStats` and
+    `price.py` read it.
+  - **Changed (the owner's notes):** Winged Hero's Wing Storm is redone. He spreads his wings,
+    lifts off and flies out over the enemy line, front to back, with blue speed lines streaming off
+    him. Over each enemy both pistols flash and two tracers go down into it (its hit, Slow 25% for
+    3 s), then he climbs and swoops back home. Metal Hero's Pulse Barrage no longer lifts him on his
+    jets: he braces on the ground and the pulsing beam goes into the enemy with the most HP, every
+    pulse into that one (6 hits of 2.8x, `lockTarget`), each with a small recoil.
+  - **New:** Gamble's Royal Flush (`RoyalFlush`): he deals a fan of glowing cards above his hand,
+    one for each hit, then flicks them out one by one to the enemies the server drew. Each card
+    blows up in a pink burst, and the suit it drew pops up on the blast and floats away (a red
+    heart, a blue diamond, a green club, a black spade; spades blow up bigger). His sheet has no
+    suits, so Claude drew the four icons (`src/assets/Heroes/Range/Epic/gamble_suits.png`), and a
+    new `build.py` option, `extraEffects`, cuts ultimate pieces from a picture other than the
+    hero's sheet (`tools/sprites/README.md`). His basic attack sound is `atk_throw_heavy` and the
+    ultimate's are `ult_ricochet_bounce` / `ult_explosion_big`; his bond titles are proposals: ACE UP
+    THE SLEEVE / ROYAL FLUSH.
+  - **Art:** 14 new pieces uploaded (Gamble 10, Winged Hero 4); Metal Hero's jet thrust piece is
+    gone. Winged Hero's wakes, cuts and feather fans stay on his sheet but are no longer used.
+  - **Verification:** the TEST LAB on screen for all five against 1, 3 and 5 dummies (no errors),
+    and one video each of the three new or changed scenes, reviewed frame by frame. The first Royal
+    Flush video showed the suits too small and hidden under the damage numbers; they were made
+    bigger and set on the blast, and the second showed them clearly. Headless, on real waves: all
+    four suits came up about evenly (24 / 19 / 21 / 24 of 88), spades did 1.97 times the others'
+    damage, hearts healed, and diamonds and clubs gave Armor break and Burn. Laser Eye's team got
+    Might on every cast. Metal Hero's ultimate went into the enemy with the most HP in all 15
+    casts and never switched targets, and 131 of his 137 attacks did too. Battle Machine's attacks
+    gave Weaken. The everything-on check (all 88 heroes in random teams of four with pets and
+    origins, 22 battles, 123 ultimates, no errors). The menu text for all five ultimates read
+    right. Selene and StyLua passed.
+  - **Balance** from the kit lab at level 1, three dummies / waves from wave 10: Battle Machine
+    1.00 / 0.85, Gamble 1.15 / 0.94, Winged Hero 0.89 / 0.77, Laser Eye 1.03 / 1.00, Metal Hero
+    0.87 / 1.13. Winged Hero is below the 15% band in waves: his Gaining Altitude grows only while
+    he isn't hit, and in waves he is. Laser Eye's 5x beam nearly always kills the front enemy on
+    the waves tried (20 of 21 casts on waves 25 and 35), so its 1 s stun, priced in his budget,
+    rarely lands; when the front enemy lived, it was stunned every time. They keep the planned
+    numbers for the combined balance pass, as in F1 to F5 and R1.
+
+- **2026-12-13, R3** covers the Legendary Range heroes (Claude, on main): Ebony Mao, Electric,
+  Flame Hero and Green Imp, each with its base ultimate, passive and ascended passive data, after
+  the owner's review of the Range heroes. No new engine parts (Green Imp's gas cloud went with his
+  big bomb).
+  - **Kept looks, new rules:** Flame Hero's Fire Tornado (6 touches of 2.4x down the line, Burn 15%
+    for 5 s) and Green Imp's Pumpkin Bombs (6 bombs of 2.1x at random enemies, Poison 2% of max HP
+    for 6 s). Their passives: Flame On (attacks Burn 5% for 4 s, +15% damage to Burning enemies)
+    and Goblin Formula (a Poisoned enemy's fall spreads Poison 1.5% to every enemy in place, +15%
+    to Poisoned enemies).
+  - **New:** Ebony Mao's Debris Storm (`DebrisStorm`): a flash of power leaves his raised hands, a
+    mound of rubble heaves up out of the floor in front of him, and one piece of debris for each
+    hit (shards, rocks, bent rebar, a slab last) tears loose and floats up into an arc over him,
+    turning as his mind holds it. He hurls them one after another, speeding up and spinning, each
+    into its random enemy with a shattering burst and a puff of dust (2x, Despair 20% for 3 s on
+    each enemy hit). The plan's text said every enemy in place Despairs, but its priced data (and
+    now the game) gives Despair to each enemy hit; the text is fixed to match.
+  - **New:** Electric's Chain Lightning (`ChainLightning`): a ring of lightning crackles around him
+    and sparks stream into his chest, then a bolt leaps from his hand into the front enemy (stunned
+    0.5 s, a ring of lightning closing on it) and jumps from enemy to enemy along the line, each
+    jump flickering between two bolt shapes and lighting its enemy up (8 hits of 2x). The last
+    comes down as a bolt from the sky with a blast at its feet. The ultimate now has `bounce`, so
+    on a short line the chain turns around at the back instead of leaping to the front again (no
+    change to its numbers).
+  - **Sounds and titles:** Ebony Mao's basic attack is `atk_mystic_cast`, Electric's
+    `atk_electric_baton`; Debris Storm sounds `ult_psychic_wave` / `ult_seismic_slam` /
+    `ult_explosion_big`, Chain Lightning `atk_electric_baton` / `ult_electric_chain` /
+    `ult_thunder_bolt`. Their bond titles are proposals: Ebony Mao SILVER TONGUE / HERALD OF THE
+    BLACK ORDER, Electric LIVE WIRE / MASTER OF THE GRID.
+  - **Art:** 17 new pieces uploaded (Ebony Mao 9, Electric 8), all from their own sheets.
+  - **Verification:** the TEST LAB on screen for all four against 1, 3 and 5 dummies (no errors),
+    and videos of the two new scenes, reviewed frame by frame. The first Debris Storm video showed
+    the debris sitting on his HP bar and small: it floats higher now and is a third bigger. The
+    first Chain Lightning video showed no bolts: the new images were still loading (a held test
+    bolt drew fine), and with them loaded the bolts show; the jumps between enemies are drawn
+    thicker and held a little longer since. Headless, on real waves: Despair from the ultimate and
+    from Silver Tongue, Electric's stun on the first enemy in 9 of 12 casts, Burn from the tornado
+    and from Flame On, Poison from the bombs and from the spreading gas. The everything-on check
+    (all 88 heroes in random teams of four with pets and origins, 22 battles, 121 ultimates, no
+    errors). The menu text for all four ultimates read right. Selene and StyLua passed.
+  - **Balance** from the kit lab at level 1, three dummies / waves from wave 10: Ebony Mao
+    1.01 / 0.92, Electric 0.91 / 0.79, Flame Hero 0.88 / 0.95, Green Imp 1.08 / 0.90. Electric is
+    below the 15% band in waves. They keep the planned numbers for the combined balance pass, as in
+    F1 to F5, R1 and R2.
+
+- **2026-12-13, R4** covers the first five Mythic Range heroes (Claude, on main): Conqueror,
+  Hellene, Mad Robot, Storm Mutant and Metal Surfer, each with its base ultimate, passive and
+  ascended passive data, after the owner's review of the Range heroes. No new engine parts.
+  - **Kept looks, new rules:** Conqueror's Time Rift (3x to every enemy, Time stop for 1.5 s
+    instead of 2, so 20% more damage taken while stopped; Temporal Acceleration: every other hero
+    gets 3 energy when a hero uses its ultimate). Hellene's Blade Field (4.5x to every enemy, Bleed
+    12% for 5 s and Moonless 20% for 4 s; Goddess of Death: when an enemy falls a blade strikes the
+    enemy with the least HP for 150% and Moonless 8% for 2 s). Mad Robot's Annihilation Ray (18x at
+    the enemy with the most HP instead of 8x, Armor break 25% for 5 s; Self-Upgrade: each ultimate
+    gives 6% more damage and 2% faster energy for the battle, up to 5 times). Storm Mutant's
+    Thunder Squall (9 bolts of 2.2x instead of 7 of 1.8x, Slow 25% for 3 s on each enemy hit;
+    Lightning Storm: a strike on a random enemy for 120% every 3 s). The plan's text for Thunder
+    Squall said every enemy in place is Slowed, but its priced data (and now the game) Slows each
+    enemy hit; the text is fixed to match.
+  - **New:** Metal Surfer's Power Cosmic (`PowerCosmic`, replacing the stand-in Barrage): crouched
+    on his board he gathers the Power Cosmic, sparks streaming into his open hand where a cosmic
+    orb swells, crackling with violet arcs. He kicks off in a flash and surfs low through the whole
+    enemy line front to back, a comet tail growing off the back of his board and sparks dropping
+    from it. As he reaches each enemy a blast leaps from his palm into it, with a starburst and a
+    crescent of force rolling on past it (4x, Slow 30% for 4 s); the last gets a nova and the
+    impact. Past the line he banks up and drops home. Herald: each enemy he finishes gives 5% more
+    damage for the wave (up to 30%), and every enemy that falls gives him 6 energy.
+  - **Sounds and titles:** Metal Surfer's basic attack is `atk_sonic_pulse`, Power Cosmic sounds
+    `ult_mach_blitz` / `ult_energy_beam` / `ult_explosion_big`. His bond titles are proposals:
+    HERALD / SENTINEL OF THE SPACEWAYS. The other four keep theirs.
+  - **Art:** 7 new pieces for Metal Surfer from his own sheet (orb, spark, comet, blast, star,
+    crescent, nova).
+  - **Verification:** the TEST LAB on screen for all five against 1, 3 and 5 dummies (no errors),
+    and videos of Power Cosmic, reviewed frame by frame. The first takes showed the orb on his chest
+    (his pose's hand is further out than its box suggests: measured in Studio and moved) and a
+    comet tail that trailed behind the board and only appeared a third of a second into the surf
+    (its picture drew late): the tail now starts at the board's back and is made, hidden, during
+    the charge, so it shows from the kick-off. Headless, on real waves and against enemies made 50
+    times tougher: Time stop on every enemy, Temporal Acceleration's energy, Bleed and Moonless from
+    Blade Field and Goddess of Death's strikes, the ray on the enemy with the most HP in 19 of 19
+    casts with Armor break, and later rays about 6% stronger each (Self-Upgrade), Slow from Thunder
+    Squall and Power Cosmic, Lightning Storm every 3 s, and Herald's 6 energy on a fall. The
+    everything-on check (all 88 heroes in random teams of four with pets and origins, 25 battles,
+    150 ultimates, no errors). The menu text for all five ultimates read right. Selene and StyLua
+    passed.
+  - **Balance** from the kit lab at level 1, three dummies / waves from wave 10: Conqueror
+    0.86 / 0.81, Hellene 0.92 / 1.48, Mad Robot 1.14 / 1.01, Storm Mutant 0.95 / 1.02, Metal Surfer
+    0.81 / 1.04. Conqueror is low in waves, Metal Surfer low on dummies, and Hellene high in waves:
+    Goddess of Death chains (a blade that finishes an enemy sets off the next one), which the
+    plan's price counted as one blade a fall. They keep the planned numbers for the combined
+    balance pass, as in F1 to F5 and R1 to R3; Hellene's chain is the one to look at first there
+    (a proposal: a short cooldown on the blade, or no blade from a fall the blade caused).

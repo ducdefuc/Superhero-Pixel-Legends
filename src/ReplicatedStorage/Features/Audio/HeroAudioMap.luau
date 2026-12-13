@@ -71,18 +71,23 @@ local HeroAudioMap = {
 		GravelmanHero = "atk_heavy_punch",
 		JuggTitan = "atk_heavy_punch",
 		Crisis = "atk_heavy_punch",
-		-- Range (18)
+		-- Range (24)
 		ArrowHero = "atk_arrow_shot",
 		BattleMachine = "atk_gun_shot",
 		Conqueror = "atk_blaster_pew",
+		CowseyeHero = "atk_throw_heavy",
 		DrDemice = "atk_mystic_cast",
+		EbonyMao = "atk_mystic_cast",
+		ElectricHero = "atk_electric_baton",
 		FlameHero = "atk_elemental_cast",
 		GalaxyLord = "atk_blaster_pew",
+		Gamble = "atk_throw_heavy",
 		GreenImp = "atk_throw_heavy",
 		Hellene = "atk_throw_heavy",
 		LaserEye = "atk_laser_zip",
 		MadRobot = "atk_laser_zip",
 		MetalHero = "atk_blaster_pew",
+		MetalSurfer = "atk_sonic_pulse",
 		MindProfessor = "atk_mystic_cast",
 		ProfessorMagnet = "atk_throw_heavy",
 		RedSkeleton = "atk_blaster_pew",
@@ -90,6 +95,7 @@ local HeroAudioMap = {
 		RocketVermin = "atk_blaster_pew",
 		StormMutant = "atk_elemental_cast",
 		WingedHero = "atk_gun_shot",
+		ZapperHero = "atk_sonic_pulse",
 	} :: { [string]: string },
 
 	-- Signature enemy basic attack overrides (unlisted melee -> atk_heavy_punch, ranged -> atk_gun_shot).
@@ -196,6 +202,10 @@ local HeroAudioMap = {
 		TwinBlasters = { cast = "ult_arm_lock", hit = "atk_blaster_pew", impact = "ult_explosion_big" },
 		PumpkinBombs = { cast = "ult_bomb_beep", hit = "ult_explosion_big", impact = "ult_explosion_big" },
 		GrenadeBarrage = { cast = "ult_arm_lock", hit = "ult_explosion_big", impact = "ult_explosion_big" },
+		VibroShockwave = { cast = "atk_sonic_pulse", hit = "ult_psychic_wave", impact = "ult_seismic_slam" },
+		RoyalFlush = { cast = "ult_ricochet_bounce", hit = "ult_explosion_big", impact = "ult_explosion_big" },
+		DebrisStorm = { cast = "ult_psychic_wave", hit = "ult_seismic_slam", impact = "ult_explosion_big" },
+		ChainLightning = { cast = "atk_electric_baton", hit = "ult_electric_chain", impact = "ult_thunder_bolt" },
 		-- Cosmic / Mystic Portal / Reality & Time
 		SurvivalOfTheFittest = {
 			cast = "summon_charge_big",
@@ -207,6 +217,7 @@ local HeroAudioMap = {
 		ChaosPortal = { cast = "ult_portal_rip", hit = "ult_electric_chain", impact = "ult_portal_rip" },
 		EmeraldHex = { cast = "atk_mystic_cast", hit = "ult_explosion_big", impact = "ult_fire_tornado" },
 		TimeRift = { cast = "ult_time_tick", hit = "ult_time_tick", impact = "ult_time_tick" },
+		PowerCosmic = { cast = "ult_mach_blitz", hit = "ult_energy_beam", impact = "ult_explosion_big" },
 		CubeSurge = { cast = "atk_blaster_pew", hit = "ult_portal_rip", impact = "ult_portal_rip" },
 		MindLock = { cast = "atk_mystic_cast", hit = "ult_psychic_wave", impact = "ult_psychic_wave" },
 		-- Ricochet / Rings / Speedster / Magnet / Ape Slam / Tail / Charge

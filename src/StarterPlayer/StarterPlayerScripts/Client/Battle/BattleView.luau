@@ -119,6 +119,11 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	GrenadeBarrage = require(script.Parent.GrenadeBarrage),
 	ThunderSquall = require(script.Parent.ThunderSquall),
 	WingStorm = require(script.Parent.WingStorm),
+	VibroShockwave = require(script.Parent.VibroShockwave),
+	RoyalFlush = require(script.Parent.RoyalFlush),
+	DebrisStorm = require(script.Parent.DebrisStorm),
+	ChainLightning = require(script.Parent.ChainLightning),
+	PowerCosmic = require(script.Parent.PowerCosmic),
 	SurvivalOfTheFittest = require(script.Parent.SurvivalOfTheFittest),
 	GemCataclysm = require(script.Parent.GemCataclysm),
 	ReactorBarrier = require(script.Parent.ReactorBarrier),
@@ -189,6 +194,8 @@ type Leap = {
 	targets: { FighterView },
 	hits: { () -> () },
 	hitTargets: { FighterView },
+	-- The suit each hit drew, by its index in hitTargets (Gamble's cards; none for most).
+	hitSuits: { [number]: string },
 	heals: { () -> () },
 	waveOver: boolean?,
 }
@@ -357,6 +364,11 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	GrenadeBarrage = "CHUNK-BOOM!",
 	ThunderSquall = "SHHH-KRAK!",
 	WingStorm = "SKRREE!",
+	VibroShockwave = "KA-THRUMMM!",
+	RoyalFlush = "FWIP-KA-BOOM!",
+	DebrisStorm = "KRRUNCH!",
+	ChainLightning = "KZZZAK-AK-AK!",
+	PowerCosmic = "VWOOOSH-KRAKOOM!",
 	Unibeam = "ZZZAP!",
 	WebTrap = "THWIP!",
 	ShieldWall = "CLANG!",
@@ -1631,7 +1643,8 @@ function BattleView.start()
 		ultimate: boolean,
 		matchup: Origins.Matchup?,
 		status: StatusEffects.Effect?,
-		passive: boolean?
+		passive: boolean?,
+		suit: string?
 	)
 		local target = fighters[targetId]
 		if target == nil then
@@ -1767,6 +1780,7 @@ function BattleView.start()
 					table.insert(leap.targets, target)
 				end
 				table.insert(leap.hitTargets, target)
+				leap.hitSuits[#leap.hitTargets] = suit
 				target.incoming += 1
 				table.insert(leap.hits, function()
 					target.incoming -= 1
@@ -2148,6 +2162,7 @@ function BattleView.start()
 				targets = {},
 				hits = {},
 				hitTargets = {},
+				hitSuits = {},
 				heals = {},
 			}
 			return
@@ -2176,7 +2191,15 @@ function BattleView.start()
 			) and hero.art ~= nil
 		then
 			-- The impact comes when he lands (or his tendrils or shockwave reach the enemies).
-			pendingLeap = { hero = hero, kind = kind :: LeapKind, targets = {}, hits = {}, hitTargets = {}, heals = {} }
+			pendingLeap = {
+				hero = hero,
+				kind = kind :: LeapKind,
+				targets = {},
+				hits = {},
+				hitTargets = {},
+				hitSuits = {},
+				heals = {},
+			}
 			return
 		elseif kind == "Unibeam" then
 			-- The impact comes when the beam lands.
@@ -2258,6 +2281,7 @@ function BattleView.start()
 			table.insert(hits, {
 				spot = spots[number],
 				target = number,
+				suit = leap.hitSuits[index],
 				land = function()
 					if landed then
 						return
@@ -3479,7 +3503,8 @@ function BattleView.start()
 				event.ultimate,
 				event.matchup,
 				event.status,
-				event.passive
+				event.passive,
+				event.suit
 			)
 		elseif event.kind == "Death" then
 			onDeath(event.id)

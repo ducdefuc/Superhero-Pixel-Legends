@@ -51,18 +51,23 @@ export type AttackEffect = "Projectile" | "Impact"
 --   (his hammer swings out on its chain through the line, then crashes down on the front one); BinaryBeam;
 --   EmeraldHex; OpticBlast; WingStorm; KatanaCyclone; KineticBurst (shield pulse);
 --   ShockChain (Widow's Line), TalonDive; WebBarrage (web shots, and
---   each enemy stuck under a web); MindLock (every enemy's mind held still); WebTrap.
+--   each enemy stuck under a web); MindLock (every enemy's mind held still); WebTrap; VibroShockwave
+--   (Zapper's vibro-blast rolls through the line, shaking every enemy).
 -- Screen: SurvivalOfTheFittest (the ground splits beneath the enemy line), GemCataclysm (Snap),
 --   TendrilEruption (spikes race along the ground from the hero and tendrils burst up under
 --   every enemy, while he stays in his place); TimeRift (rifts opening under every enemy);
 --   ChaosPortal (a huge portal tears open over the enemies and strikes every one); QuantumQuake (he
 --   grows giant and stomps, and a shockwave rolls along the ground through every enemy);
 --   ThunderStorm (a storm cloud rolls over them and lightning strikes each); BladeField (blades
---   burst up under every enemy).
--- Focus: SpearStorm; TwinBlasters; PulseBarrage. Weakest: Reaping; CubeSurge.
+--   burst up under every enemy); PowerCosmic (he surfs low across the screen on his board, blasting
+--   every enemy he passes).
+-- Focus: SpearStorm; TwinBlasters; PulseBarrage; CubeSurge. Weakest: Reaping; ArrowRain (Cowseye's
+--   Bullseye keeps the stand-in's falling knives).
 -- Passes: MachBlitz (a run through the line each pass); FullArsenal (bullets and missiles sweeping
---   the line). Sweep: Ricochet; TenRings; FireTornado (a fire tornado sweeping the line).
--- Random: ArrowRain; DaggerVolley; PumpkinBombs; ThunderSquall.
+--   the line). Sweep: Ricochet; TenRings; FireTornado (a fire tornado sweeping the line);
+--   ChainLightning (a bolt jumping from enemy to enemy along the line).
+-- Random: ArrowRain; DaggerVolley; PumpkinBombs; ThunderSquall; RoyalFlush (charged cards, each
+--   showing the suit it drew); DebrisStorm (debris torn up and hurled with his mind).
 export type UltimateKind =
 	"ShieldWall"
 	| "RageSmash"
@@ -137,6 +142,11 @@ export type UltimateKind =
 	| "GrenadeBarrage"
 	| "ThunderSquall"
 	| "WingStorm"
+	| "VibroShockwave"
+	| "RoyalFlush"
+	| "DebrisStorm"
+	| "ChainLightning"
+	| "PowerCosmic"
 	| "WebTrap"
 	| "Unibeam"
 	| "ThunderStorm"
@@ -200,6 +210,9 @@ export type UltimateShape =
 
 -- Which enemy a "One" or "Focus" ultimate picks of the ones still standing: the front one, the back
 -- one, or the one with the most or the least HP left (the front one of those on a tie).
+-- The suit a hit of a `suits` ultimate drew (Ultimate.suits).
+export type UltimateSuit = "Hearts" | "Diamonds" | "Clubs" | "Spades"
+
 export type UltimatePick = "Front" | "Back" | "MostHp" | "LeastHp"
 
 export type Ultimate = {
@@ -240,6 +253,19 @@ export type Ultimate = {
 	limbo: { seconds: number, seal: number }?,
 	-- Focus keeps hitting the selected enemy until it falls, even if the HP ranking changes.
 	lockTarget: boolean?,
+	-- A hit on an enemy below `below` of its max HP (as the hit lands) deals `times` the damage
+	-- (Cowseye's Bullseye: double below 30%). Any ultimate's hits can use it.
+	lowHp: { below: number, times: number }?,
+	-- Each hit draws a random suit, rolled by the server and sent with the hit (Gamble's Royal
+	-- Flush, UltimateSuit): Hearts heals the living hero with the least HP (as a share) `heal` of its
+	-- max HP, Diamonds gives the enemy hit Armor break and Clubs Burn (each its strength and seconds),
+	-- Spades deals `spades` times the damage.
+	suits: {
+		heal: number,
+		diamonds: { strength: number, seconds: number },
+		clubs: { strength: number, seconds: number },
+		spades: number,
+	}?,
 	-- Screen: pick the half with the highest current HP, then remove this share of each
 	-- target's HP. Shields can absorb the loss and it cannot finish an enemy.
 	hpLoss: { normal: number, elite: number, boss: number }?,
@@ -1815,8 +1841,31 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "One",
 			pick = "Front",
 			power = 6,
-			splash = 1.5,
-			statuses = { { effect = "Burn", to = "Hit" } },
+			splash = 2,
+			statuses = { { effect = "Burn", to = "Hit", strength = 0.1, seconds = 5 } },
+		},
+		passive = {
+			name = "Trick Arrows",
+			blocks = {
+				{
+					on = "Attack",
+					every = 5,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.6 },
+						{ kind = "Strike", to = "OthersInPlace", power = 0.3 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.6 },
+						{ kind = "Strike", to = "OthersInPlace", power = 0.3 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(140, 60, 200),
 		stats = {
@@ -1839,9 +1888,26 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Full Arsenal",
 			kind = "FullArsenal",
 			shape = "Passes",
-			power = 1.3,
+			power = 1.1,
 			hits = 3,
-			statuses = { { effect = "ArmorBreak", to = "Hit" } },
+			statuses = { { effect = "ArmorBreak", to = "Hit", strength = 0.15, seconds = 4 } },
+		},
+		passive = {
+			name = "Suppressing Fire",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Weaken", to = "Target", strength = 0.1, seconds = 2 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attackSpeed", value = 0.03 } } },
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Weaken", to = "Target", strength = 0.12, seconds = 2 } },
+				},
+				{ on = "Always", effects = { { kind = "Stat", stat = "attackSpeed", value = 0.03 } } },
+			},
 		},
 		color = Color3.fromRGB(110, 110, 120),
 		stats = {
@@ -1853,7 +1919,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- Tears rifts in time under every enemy on the screen, freezing them.
+	-- Tears rifts in time under every enemy on the screen: time stops for them (20% more damage taken).
 	Conqueror = {
 		name = "Conqueror",
 		rarity = "Mythic",
@@ -1865,8 +1931,17 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "TimeRift",
 			shape = "Screen",
 			power = 3,
-			seconds = 2,
+			seconds = 1.5,
 			hold = "TimeStop",
+		},
+		passive = {
+			name = "Temporal Acceleration",
+			blocks = {
+				{ on = "AnyUltimate", effects = { { kind = "Energy", to = "NotCaster", amount = 3 } } },
+			},
+			ascended = {
+				{ on = "AnyUltimate", effects = { { kind = "Energy", to = "NotCaster", amount = 3.5 } } },
+			},
 		},
 		color = Color3.fromRGB(70, 90, 230),
 		stats = {
@@ -1902,7 +1977,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- A fire tornado that sweeps the line again and again.
+	-- A fire tornado that sweeps the line again and again, and every enemy it touches Burns.
 	FlameHero = {
 		name = "Flame Hero",
 		rarity = "Legendary",
@@ -1913,9 +1988,34 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Fire Tornado",
 			kind = "FireTornado",
 			shape = "Sweep",
-			power = 1.8,
+			power = 2.4,
 			hits = 6,
-			statuses = { { effect = "Burn", to = "Hit" } },
+			statuses = { { effect = "Burn", to = "Hit", strength = 0.15, seconds = 5 } },
+		},
+		passive = {
+			name = "Flame On",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.05, seconds = 4 } },
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Burn" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.05, seconds = 4 } },
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Burn" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.2 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(255, 130, 30),
 		stats = {
@@ -1939,8 +2039,26 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "TwinBlasters",
 			shape = "Focus",
 			pick = "Front",
-			power = 1.8,
-			hits = 6,
+			power = 1.7,
+			hits = 7,
+		},
+		passive = {
+			name = "Awesome Mix",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = { { kind = "Status", effect = "Haste", to = "Team", strength = 0.15, seconds = 3 } },
+				},
+			},
+			ascended = {
+				{
+					on = "WaveStart",
+					effects = {
+						{ kind = "Status", effect = "Haste", to = "Team", strength = 0.15, seconds = 3 },
+						{ kind = "Energy", to = "Self", amount = 8 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(60, 150, 255),
 		stats = {
@@ -1952,7 +2070,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- Lobs pumpkin bombs from his glider at random enemies.
+	-- Lobs pumpkin bombs from his glider at random enemies, Poisoning each one hit.
 	GreenImp = {
 		name = "Green Imp",
 		rarity = "Legendary",
@@ -1965,7 +2083,38 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "Random",
 			power = 2.1,
 			hits = 6,
-			statuses = { { effect = "Poison", to = "Hit" } },
+			statuses = { { effect = "Poison", to = "Hit", strength = 0.02, seconds = 6 } },
+		},
+		passive = {
+			name = "Goblin Formula",
+			blocks = {
+				{
+					on = "AnyKill",
+					when = { fallenHad = "Poison" },
+					effects = {
+						{ kind = "Status", effect = "Poison", to = "AllInPlace", strength = 0.015, seconds = 4 },
+					},
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Poison" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
+				},
+			},
+			ascended = {
+				{
+					on = "AnyKill",
+					when = { fallenHad = "Poison" },
+					effects = {
+						{ kind = "Status", effect = "Poison", to = "AllInPlace", strength = 0.02, seconds = 4 },
+					},
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Poison" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(130, 170, 50),
 		stats = {
@@ -1977,7 +2126,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- Black blades bursting up under every enemy on the screen.
+	-- Black blades bursting up under every enemy on the screen: Bleed, and wounds that don't heal (Moonless).
 	Hellene = {
 		name = "Hellene",
 		rarity = "Mythic",
@@ -1989,8 +2138,32 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "BladeField",
 			shape = "Screen",
 			byPosition = true,
-			power = 4,
-			statuses = { { effect = "Bleed", to = "Hit" } },
+			power = 4.5,
+			statuses = {
+				{ effect = "Bleed", to = "Hit", strength = 0.12, seconds = 5 },
+				{ effect = "Moonless", to = "Hit", strength = 0.2, seconds = 4 },
+			},
+		},
+		passive = {
+			name = "Goddess of Death",
+			blocks = {
+				{
+					on = "AnyKill",
+					effects = {
+						{ kind = "Strike", to = "LeastHp", power = 1.5 },
+						{ kind = "Status", effect = "Moonless", to = "Struck", strength = 0.08, seconds = 2 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "AnyKill",
+					effects = {
+						{ kind = "Strike", to = "LeastHp", power = 1.75 },
+						{ kind = "Status", effect = "Moonless", to = "Struck", strength = 0.08, seconds = 2 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(40, 150, 80),
 		stats = {
@@ -2009,7 +2182,33 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Optic Blast", kind = "OpticBlast", shape = "InPlace", power = 3 },
+		-- A full-power beam through the line that knocks the front enemy off its feet.
+		ultimate = {
+			name = "Optic Blast",
+			kind = "OpticBlast",
+			shape = "InPlace",
+			power = 5,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			seconds = 1,
+		},
+		passive = {
+			name = "Field Leader",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Aura", stat = "damage", value = 0.02 } } },
+				{
+					on = "OwnUltimate",
+					effects = { { kind = "Status", effect = "Might", to = "Team", strength = 0.08, seconds = 4 } },
+				},
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Aura", stat = "damage", value = 0.03 } } },
+				{
+					on = "OwnUltimate",
+					effects = { { kind = "Status", effect = "Might", to = "Team", strength = 0.08, seconds = 4 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(230, 40, 60),
 		stats = {
 			maxHp = 890,
@@ -2020,14 +2219,42 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- One huge ray at the toughest enemy.
+	-- One huge ray at the toughest enemy, breaking its armor: a boss killer.
 	MadRobot = {
 		name = "Mad Robot",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Annihilation Ray", kind = "AnnihilationRay", shape = "One", pick = "MostHp", power = 8 },
+		ultimate = {
+			name = "Annihilation Ray",
+			kind = "AnnihilationRay",
+			shape = "One",
+			pick = "MostHp",
+			power = 18,
+			statuses = { { effect = "ArmorBreak", to = "Hit", strength = 0.25, seconds = 5 } },
+		},
+		passive = {
+			name = "Self-Upgrade",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = {
+						{ kind = "Stack", stat = "damage", value = 0.06, max = 0.3, scope = "Battle" },
+						{ kind = "Stack", stat = "energy", value = 0.02, max = 0.1, scope = "Battle" },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "OwnUltimate",
+					effects = {
+						{ kind = "Stack", stat = "damage", value = 0.07, max = 0.35, scope = "Battle" },
+						{ kind = "Stack", stat = "energy", value = 0.02, max = 0.1, scope = "Battle" },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(230, 40, 40),
 		stats = {
 			maxHp = 1000,
@@ -2050,8 +2277,32 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "PulseBarrage",
 			shape = "Focus",
 			pick = "MostHp",
-			power = 3,
-			hits = 5,
+			lockTarget = true,
+			power = 2.8,
+			hits = 6,
+		},
+		passive = {
+			name = "Arc Reactor",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Stat", stat = "energy", value = 0.1 },
+						{ kind = "Stat", stat = "special", value = 0.08 },
+						{ kind = "Target", pick = "MostHp" },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Stat", stat = "energy", value = 0.12 },
+						{ kind = "Stat", stat = "special", value = 0.09 },
+						{ kind = "Target", pick = "MostHp" },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(80, 220, 255),
 		stats = {
@@ -2115,14 +2366,42 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- A glowing cube that picks off the weakest enemies.
+	-- Beams from his gun into the strongest enemy, and the order to attack.
 	RedSkeleton = {
 		name = "Red Skeleton",
 		rarity = "Rare",
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Cube Surge", kind = "CubeSurge", shape = "Weakest", power = 3.5, hits = 4 },
+		ultimate = {
+			name = "Cube Surge",
+			kind = "CubeSurge",
+			shape = "Focus",
+			pick = "MostHp",
+			lockTarget = true,
+			power = 2,
+			hits = 3,
+			statuses = { { effect = "Might", to = "Team", strength = 0.2, seconds = 4 } },
+		},
+		passive = {
+			name = "Cube Hunger",
+			blocks = {
+				{ on = "Kill", effects = { { kind = "Energy", to = "Self", amount = 20 } } },
+				{
+					on = "Always",
+					when = { targetBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
+				},
+			},
+			ascended = {
+				{ on = "Kill", effects = { { kind = "Energy", to = "Self", amount = 25 } } },
+				{
+					on = "Always",
+					when = { targetBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "damage", value = 0.2 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(60, 160, 255),
 		stats = {
 			maxHp = 760,
@@ -2165,7 +2444,23 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Grenade Barrage", kind = "GrenadeBarrage", shape = "Front", power = 3, reach = 20 },
+		ultimate = {
+			name = "Grenade Barrage",
+			kind = "GrenadeBarrage",
+			shape = "Front",
+			power = 3,
+			reach = 20,
+			statuses = { { effect = "ArmorBreak", to = "Hit", strength = 0.15, seconds = 4 } },
+		},
+		passive = {
+			name = "Big Guns",
+			blocks = {
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.35 } } },
+			},
+			ascended = {
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.45 } } },
+			},
+		},
 		color = Color3.fromRGB(255, 140, 40),
 		stats = {
 			maxHp = 760,
@@ -2176,14 +2471,30 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- Calls down lightning on random enemies.
+	-- Calls down lightning on random enemies, and the winds Slow each one hit.
 	StormMutant = {
 		name = "Storm Mutant",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Thunder Squall", kind = "ThunderSquall", shape = "Random", power = 1.8, hits = 7 },
+		ultimate = {
+			name = "Thunder Squall",
+			kind = "ThunderSquall",
+			shape = "Random",
+			power = 2.2,
+			hits = 9,
+			statuses = { { effect = "Slow", to = "Hit", strength = 0.25, seconds = 3 } },
+		},
+		passive = {
+			name = "Lightning Storm",
+			blocks = {
+				{ on = "Timer", seconds = 3, effects = { { kind = "Strike", to = "Random", power = 1.2 } } },
+			},
+			ascended = {
+				{ on = "Timer", seconds = 2.5, effects = { { kind = "Strike", to = "Random", power = 1.2 } } },
+			},
+		},
 		color = Color3.fromRGB(200, 220, 255),
 		stats = {
 			maxHp = 1000,
@@ -2206,7 +2517,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "WingStorm",
 			shape = "InPlace",
 			power = 2.8,
-			statuses = { { effect = "Slow", to = "Hit" } },
+			statuses = { { effect = "Slow", to = "Hit", strength = 0.25, seconds = 3 } },
+		},
+		passive = {
+			name = "Gaining Altitude",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.03, max = 0.18, scaling = "Unhit" } },
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.03, max = 0.24, scaling = "Unhit" } },
+				},
+			},
 		},
 		color = Color3.fromRGB(220, 60, 60),
 		stats = {
@@ -2416,7 +2742,27 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Skill",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 1.6, hits = 6 },
+		-- Bullseye keeps the stand-in Barrage's falling knives (ArrowRain): the owner found them good
+		-- (2026-12-13).
+		ultimate = {
+			name = "Bullseye",
+			kind = "ArrowRain",
+			shape = "Weakest",
+			power = 2.3,
+			hits = 5,
+			lowHp = { below = 0.3, times = 2 },
+		},
+		passive = {
+			name = "Ricochet Shot",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.02 } } },
+				{ on = "Crit", effects = { { kind = "Strike", to = "RandomOther", power = 1 } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.02 } } },
+				{ on = "Crit", effects = { { kind = "Strike", to = "RandomOther", power = 1.3 } } },
+			},
+		},
 		color = Color3.fromRGB(60, 60, 90),
 		stats = {
 			maxHp = 760,
@@ -2602,13 +2948,38 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
+	-- Hurls debris at random enemies with his mind while he whispers to them: Despair on each one hit.
 	EbonyMao = {
 		name = "Ebony Mao",
 		rarity = "Legendary",
 		role = "Range",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.1, hits = 6 },
+		ultimate = {
+			name = "Debris Storm",
+			kind = "DebrisStorm",
+			shape = "Random",
+			power = 2,
+			hits = 7,
+			statuses = { { effect = "Despair", to = "Hit", strength = 0.2, seconds = 3 } },
+		},
+		passive = {
+			name = "Silver Tongue",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = { { kind = "Status", effect = "Despair", to = "Target", strength = 0.2, seconds = 3 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = { { kind = "Status", effect = "Despair", to = "Target", strength = 0.25, seconds = 3 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(190, 190, 200),
 		stats = {
 			maxHp = 960,
@@ -2619,13 +2990,39 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
+	-- Lightning that jumps along the enemy line and back (`bounce`), stunning the first enemy it strikes.
 	ElectricHero = {
 		name = "Electric",
 		rarity = "Legendary",
 		role = "Range",
 		origin = "Science",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.1, hits = 6 },
+		ultimate = {
+			name = "Chain Lightning",
+			kind = "ChainLightning",
+			shape = "Sweep",
+			power = 2,
+			hits = 8,
+			bounce = true,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			seconds = 0.5,
+		},
+		passive = {
+			name = "Static Charge",
+			blocks = {
+				{
+					on = "AnyUltimate",
+					effects = { { kind = "Stack", stat = "attackSpeed", value = 0.05, max = 0.25, scope = "Wave" } },
+				},
+			},
+			ascended = {
+				{
+					on = "AnyUltimate",
+					effects = { { kind = "Stack", stat = "attackSpeed", value = 0.05, max = 0.3, scope = "Wave" } },
+				},
+			},
+		},
 		color = Color3.fromRGB(250, 220, 60),
 		stats = {
 			maxHp = 890,
@@ -2666,7 +3063,35 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mutant",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 1.9, hits = 6 },
+		-- Charged cards at random enemies, each a random suit the server draws.
+		ultimate = {
+			name = "Royal Flush",
+			kind = "RoyalFlush",
+			shape = "Random",
+			power = 2,
+			hits = 5,
+			suits = {
+				heal = 0.04,
+				diamonds = { strength = 0.15, seconds = 3 },
+				clubs = { strength = 0.05, seconds = 5 },
+				spades = 2,
+			},
+		},
+		passive = {
+			name = "Kinetic Charge",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Stack", stat = "damage", value = 0.07, max = 0.35, scope = "Wave" } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Stack", stat = "damage", value = 0.08, max = 0.4, scope = "Wave" } },
+				},
+			},
+		},
 		color = Color3.fromRGB(230, 70, 200),
 		stats = {
 			maxHp = 820,
@@ -2884,13 +3309,37 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.2,
 		},
 	},
+	-- Surfs low across the whole screen on his board, blasting every enemy he passes: Slow on each one.
 	MetalSurfer = {
 		name = "Metal Surfer",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Cosmic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.4, hits = 6 },
+		ultimate = {
+			name = "Power Cosmic",
+			kind = "PowerCosmic",
+			shape = "Screen",
+			power = 4,
+			statuses = { { effect = "Slow", to = "Hit", strength = 0.3, seconds = 4 } },
+		},
+		passive = {
+			name = "Herald",
+			blocks = {
+				{
+					on = "Kill",
+					effects = { { kind = "Stack", stat = "damage", value = 0.05, max = 0.3, scope = "Wave" } },
+				},
+				{ on = "AnyKill", effects = { { kind = "Energy", to = "Self", amount = 6 } } },
+			},
+			ascended = {
+				{
+					on = "Kill",
+					effects = { { kind = "Stack", stat = "damage", value = 0.05, max = 0.3, scope = "Wave" } },
+				},
+				{ on = "AnyKill", effects = { { kind = "Energy", to = "Self", amount = 8 } } },
+			},
+		},
 		color = Color3.fromRGB(200, 215, 235),
 		stats = {
 			maxHp = 1000,
@@ -3289,7 +3738,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 1.6, hits = 6 },
+		ultimate = {
+			name = "Vibro Shockwave",
+			kind = "VibroShockwave",
+			shape = "InPlace",
+			power = 2,
+			statuses = { { effect = "Slow", to = "Hit", strength = 0.3, seconds = 3 } },
+		},
+		passive = {
+			name = "Vibro Gauntlets",
+			blocks = {
+				{ on = "Attack", effects = { { kind = "Strike", to = "Behind", power = 0.25 } } },
+			},
+			ascended = {
+				{ on = "Attack", effects = { { kind = "Strike", to = "Behind", power = 0.35 } } },
+			},
+		},
 		color = Color3.fromRGB(240, 190, 40),
 		stats = {
 			maxHp = 760,

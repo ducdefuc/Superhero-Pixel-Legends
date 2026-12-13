@@ -166,7 +166,7 @@ H("ArrowHero", "Standard", "Retune",
   U("Explosive Arrow", "An arrow bursts on the front enemy: 6x attack, 2x to every enemy behind it, and they all "
     "Burn (10% of attack a second, 5 s).",
     shape="single", power=6, splash=2, enemy=[("Burn", "hit", 5, 0.1)]),
-  "Kept, with the redrawn sheet's explosive arrow.",
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Trick Arrows", "Every 5th shot is an explosive arrow: 60% more damage to its target, and 30% of his attack to "
     "every other enemy in place.", 10.8),
   U("Explosive Volley", "7x to the front enemy, 2.5x to every enemy behind it, Burn 10% for 5 s.",
@@ -178,7 +178,7 @@ H("CowseyeHero", "Sniper", "New",
   U("Bullseye", "Five knives of 2.3x attack, each at the enemy with the least HP at that moment; a knife at an "
     "enemy below 30% HP deals double.",
     shape="hits_least", hits=5, power=2.3, extra=[(1.6, "double below 30% HP")]),
-  "New: his sheet's knives and playing cards.",
+  "Kept (the owner's review, 2026-12-13: good already): the stand-in Barrage's falling knives, now on the enemy with the least HP.",
   P("Ricochet Shot", "+2% crit chance, and each crit bounces to another enemy for 100% of his attack.", 13),
   U("Bullseye: Never Miss", "Six knives.",
     shape="hits_least", hits=6, power=2.3, extra=[(1.6, "double below 30% HP")]),
@@ -189,7 +189,7 @@ H("GalaxyLord", "Gunner", "Retune",
   U("Twin Blasters", "Seven blaster shots of 1.7x attack at the front enemy (if it falls, the rest go to the next "
     "one).",
     shape="hits_single", hits=7, power=1.7),
-  "Kept.",
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Awesome Mix", "At the start of each wave, every hero attacks 15% faster (Haste) for 3 s.", 13.5),
   U("Twin Blasters: Legendary Outlaw", "Eight shots of 1.7x.", shape="hits_single", hits=8, power=1.7),
   P("Awesome Mix, ascended", "And he gets 8 energy at the start of each wave.", 16.6))
@@ -199,7 +199,8 @@ H("RedSkeleton", "Standard", "Retune",
   U("Cube Surge", "Three tesseract beams of 2x attack at the enemy with the most HP, and he gives the order: every "
     "hero deals 20% more damage (Might) for 4 s.",
     shape="hits_single", hits=3, power=2, team=[("Might", 4, 0.2)]),
-  "The redrawn sheet's cube beams, now on the strongest enemy, and a red command glow over the team.",
+  "Changed (the owner's review, 2026-12-13): he doesn't throw the cube any more; the beams shoot from his gun into the strongest enemy. "
+  "A red command glow over the team.",
   P("Cube Hunger", "Every enemy he finishes gives him 20 energy, and he deals 15% more damage to enemies below 50% "
     "HP.", 12.9),
   U("Cube Surge: Cosmic Cube", "Four beams.", shape="hits_single", hits=4, power=2, team=[("Might", 4, 0.2)]),
@@ -209,7 +210,8 @@ H("RocketVermin", "Gunner", "Retune",
   "Grenades on the front enemies fit Rocket; it was under budget, so they break armor now.",
   U("Grenade Barrage", "Grenades on the front enemies: 3x attack, Armor break 15% for 4 s.",
     shape="front", power=3, enemy=[("ArmorBreak", "hit", 4, 0.15)]),
-  "Kept, with the redrawn sheet's rockets.",
+  "Changed (the owner's review, 2026-12-13): the grenades scatter from the launcher at once, one to each enemy, instead of one cluster "
+  "round that splits over the line.",
   P("Big Guns", "Every 4th shot is a rocket: 35% of his attack to every enemy in place.", 11.8),
   U("Grenade Barrage: Heavy Payload", "3.5x attack, Armor break 15% for 4 s.",
     shape="front", power=3.5, enemy=[("ArmorBreak", "hit", 4, 0.15)]),
@@ -219,7 +221,7 @@ H("ZapperHero", "Standard", "New",
   "New hero (stand-in: Barrage). Shocker: vibro-blasts that shake the whole line.",
   U("Vibro Shockwave", "A shockwave rolls through the line: 2x attack to every enemy in place, Slow 30% for 3 s.",
     shape="all", power=2, enemy=[("Slow", "hit", 3, 0.3)]),
-  "New: his sheet's vibro waves and ground rings.",
+  "New (the owner's review, 2026-12-13: needs a look of its own): his sheet's vibro waves and ground rings.",
   P("Vibro Gauntlets", "Each shot also shakes the enemy behind its target: 25% of his attack.", 11),
   U("Vibro Shockwave: Aftershock", "2.3x to every enemy in place, Slow 30% for 3 s, and the front one is stunned "
     "for 0.5 s.",
@@ -422,7 +424,7 @@ H("BattleMachine", "Standard", "Retune",
   U("Full Arsenal", "Bullets and missiles sweep the line three times: 1.1x attack to every enemy in place each "
     "time, Armor break 15% for 4 s.",
     shape="passes", hits=3, power=1.1, enemy=[("ArmorBreak", "hit", 4, 0.15)]),
-  "Kept, with the redrawn sheet's bullets and missiles.",
+  "Kept as it is (the owner's review, 2026-12-13: good already).",
   P("Suppressing Fire", "The enemy he shoots deals 10% less damage for 2 s (Weaken), and he attacks 3% faster.",
     15.45),
   U("Full Arsenal: Iron Patriot", "Three sweeps of 1.2x, Armor break 20%.",
@@ -435,7 +437,7 @@ H("Gamble", "Standard", "New",
     "with the least HP 4% of its max HP, diamonds break armor (Armor break 15%, 3 s), clubs Burn (5% of attack a "
     "second, 5 s), spades deal double.",
     shape="random", hits=5, power=2, extra=[(5 * (0.5 + 0.9675 + 0.25 + 1.8) / 4, "a random suit on each card")]),
-  "New: his sheet's charged cards, each showing its suit (a red heart, a blue diamond, a green club, a black "
+  "New (the owner's review, 2026-12-13: needs a look of its own): his sheet's charged cards, each showing its suit (a red heart, a blue diamond, a green club, a black "
   "spade) as it lands.",
   P("Kinetic Charge", "Each card he throws is charged more than the last: 7% more damage, up to 35% more, until the "
     "wave ends.", 15.4),
@@ -447,7 +449,8 @@ H("WingedHero", "Gunner", "Retune",
   "Wing Storm is Falcon (Winged Hero); the 4 s Slow on every enemy made it 1.35 times an Epic's budget.",
   U("Wing Storm", "A storm from his wings: 2.8x attack to every enemy in place, Slow 25% for 3 s.",
     shape="all", power=2.8, enemy=[("Slow", "hit", 3, 0.25)]),
-  "Kept.",
+  "Changed (the owner's review, 2026-12-13): he flies out over the enemy line, shooting down at each enemy as he passes, then flies "
+  "home.",
   P("Gaining Altitude", "For each second he isn't hit he deals 3% more damage, up to 18% more; a hit starts it "
     "over.", 14),
   U("Wing Storm: Captain's Wings", "3.2x attack, Slow 30% for 3 s.",

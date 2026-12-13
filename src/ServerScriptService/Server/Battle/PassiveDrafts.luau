@@ -18,59 +18,7 @@ local CURSES = {
 }
 
 local drafts: { [string]: Passive } = {
-	-- Rare (Tanks and Fighters have their kits)
-	ArrowHero = {
-		name = "Trick Arrows",
-		blocks = {
-			{
-				on = "Attack",
-				every = 5,
-				effects = {
-					{ kind = "Mod", stat = "damage", value = 0.6 },
-					{ kind = "Strike", to = "OthersInPlace", power = 0.3 },
-				},
-			},
-		},
-	},
-	CowseyeHero = {
-		name = "Ricochet Shot",
-		blocks = {
-			{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.02 } } },
-			{ on = "Crit", effects = { { kind = "Strike", to = "RandomOther", power = 1 } } },
-		},
-	},
-	GalaxyLord = {
-		name = "Awesome Mix",
-		blocks = {
-			{
-				on = "WaveStart",
-				effects = { { kind = "Status", effect = "Haste", to = "Team", strength = 0.15, seconds = 3 } },
-			},
-		},
-	},
-	RedSkeleton = {
-		name = "Cube Hunger",
-		blocks = {
-			{ on = "Kill", effects = { { kind = "Energy", to = "Self", amount = 20 } } },
-			{
-				on = "Always",
-				when = { targetBelow = 0.5 },
-				effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
-			},
-		},
-	},
-	RocketVermin = {
-		name = "Big Guns",
-		blocks = {
-			{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.35 } } },
-		},
-	},
-	ZapperHero = {
-		name = "Vibro Gauntlets",
-		blocks = {
-			{ on = "Attack", effects = { { kind = "Strike", to = "Behind", power = 0.25 } } },
-		},
-	},
+	-- Rare (Tanks, Fighters and Range have their kits)
 	NicholasFurios = {
 		name = "Marked Target",
 		blocks = {
@@ -94,34 +42,6 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	-- Epic (the Epic Tanks are in HeroDefinitions since T2)
-	BattleMachine = {
-		name = "Suppressing Fire",
-		blocks = {
-			{
-				on = "Attack",
-				effects = { { kind = "Status", effect = "Weaken", to = "Target", strength = 0.1, seconds = 2 } },
-			},
-			{ on = "Always", effects = { { kind = "Stat", stat = "attackSpeed", value = 0.03 } } },
-		},
-	},
-	Gamble = {
-		name = "Kinetic Charge",
-		blocks = {
-			{
-				on = "Attack",
-				effects = { { kind = "Stack", stat = "damage", value = 0.07, max = 0.35, scope = "Wave" } },
-			},
-		},
-	},
-	WingedHero = {
-		name = "Gaining Altitude",
-		blocks = {
-			{
-				on = "Always",
-				effects = { { kind = "Mod", stat = "damage", value = 0.03, max = 0.18, scaling = "Unhit" } },
-			},
-		},
-	},
 	EmpathyAlien = {
 		name = "Soothe",
 		blocks = {
@@ -163,79 +83,6 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	-- Legendary (the Legendary Tanks are in HeroDefinitions since T3)
-	EbonyMao = {
-		name = "Silver Tongue",
-		blocks = {
-			{
-				on = "Attack",
-				every = 4,
-				effects = { { kind = "Status", effect = "Despair", to = "Target", strength = 0.2, seconds = 3 } },
-			},
-		},
-	},
-	ElectricHero = {
-		name = "Static Charge",
-		blocks = {
-			{
-				on = "AnyUltimate",
-				effects = { { kind = "Stack", stat = "attackSpeed", value = 0.05, max = 0.25, scope = "Wave" } },
-			},
-		},
-	},
-	FlameHero = {
-		name = "Flame On",
-		blocks = {
-			{
-				on = "Attack",
-				effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.05, seconds = 4 } },
-			},
-			{
-				on = "Always",
-				when = { targetHas = { "Burn" } },
-				effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
-			},
-		},
-	},
-	GreenImp = {
-		name = "Goblin Formula",
-		blocks = {
-			{
-				on = "AnyKill",
-				when = { fallenHad = "Poison" },
-				effects = {
-					{ kind = "Status", effect = "Poison", to = "AllInPlace", strength = 0.015, seconds = 4 },
-				},
-			},
-			{
-				on = "Always",
-				when = { targetHas = { "Poison" } },
-				effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
-			},
-		},
-	},
-	LaserEye = {
-		name = "Field Leader",
-		blocks = {
-			{ on = "Always", effects = { { kind = "Aura", stat = "damage", value = 0.02 } } },
-			{
-				on = "OwnUltimate",
-				effects = { { kind = "Status", effect = "Might", to = "Team", strength = 0.08, seconds = 4 } },
-			},
-		},
-	},
-	MetalHero = {
-		name = "Arc Reactor",
-		blocks = {
-			{
-				on = "Always",
-				effects = {
-					{ kind = "Stat", stat = "energy", value = 0.1 },
-					{ kind = "Stat", stat = "special", value = 0.08 },
-					{ kind = "Target", pick = "MostHp" },
-				},
-			},
-		},
-	},
 	DeceptiveGod = {
 		name = "Mischief",
 		blocks = {
@@ -261,43 +108,6 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	-- Mythic
-	Conqueror = {
-		name = "Temporal Acceleration",
-		blocks = {
-			{ on = "AnyUltimate", effects = { { kind = "Energy", to = "NotCaster", amount = 3 } } },
-		},
-	},
-	Hellene = {
-		name = "Goddess of Death",
-		blocks = {
-			{
-				on = "AnyKill",
-				effects = {
-					{ kind = "Strike", to = "LeastHp", power = 1.5 },
-					{ kind = "Status", effect = "Moonless", to = "Struck", strength = 0.08, seconds = 2 },
-				},
-			},
-		},
-	},
-	MadRobot = {
-		name = "Self-Upgrade",
-		blocks = {
-			{
-				on = "OwnUltimate",
-				effects = {
-					{ kind = "Stack", stat = "damage", value = 0.06, max = 0.3, scope = "Battle" },
-					{ kind = "Stack", stat = "energy", value = 0.02, max = 0.1, scope = "Battle" },
-				},
-			},
-		},
-	},
-	MetalSurfer = {
-		name = "Herald",
-		blocks = {
-			{ on = "Kill", effects = { { kind = "Stack", stat = "damage", value = 0.05, max = 0.3, scope = "Wave" } } },
-			{ on = "AnyKill", effects = { { kind = "Energy", to = "Self", amount = 6 } } },
-		},
-	},
 	MindProfessor = {
 		name = "Cerebro",
 		blocks = {
@@ -329,12 +139,6 @@ local drafts: { [string]: Passive } = {
 				when = { fallenHad = "Burn" },
 				effects = { { kind = "Strike", to = "AllInPlace", power = 1 } },
 			},
-		},
-	},
-	StormMutant = {
-		name = "Lightning Storm",
-		blocks = {
-			{ on = "Timer", seconds = 3, effects = { { kind = "Strike", to = "Random", power = 1.2 } } },
 		},
 	},
 	JeanGravy = {

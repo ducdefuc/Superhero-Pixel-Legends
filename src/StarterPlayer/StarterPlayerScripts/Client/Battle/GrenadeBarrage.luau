@@ -1,14 +1,14 @@
 --!strict
--- Rocket Vermin's Grenade Barrage (designed by Codex, batch 9): braced in his wide crouch, he blinks
--- the scope and lights the launcher's four chambers one by one. The launcher fires one quad flash
--- and the crouch squashes down with the kick. A single cluster round (a blue core in a spinning
--- orange casing) climbs up and forward and levels out just in front of the front enemy, over the
--- heads. There the casing breaks away in two sprays of chips and lets go one blue grenade per enemy;
--- each slides over the line to above its own enemy and dives for its ribs. Front to back, each one
--- airbursts at rib height (that enemy's hit), a flat blue pressure ring spreads under it and smoke
--- rolls away behind it. The front one is the heavy airburst with two puffs rolling apart, and the
--- impact. Then a small puff slips up from the launcher, the scope blinks and he eases up.
--- Pieces: chamber, quadFlash, core, casing, chips, airburst, heavyAirburst, pressureRing, smoke.
+-- Rocket Vermin's Grenade Barrage (designed by Codex, batch 9; the owner's tweak, 2026-12-13: the
+-- grenades scatter from the launcher at once): braced in his wide crouch, he blinks the scope and
+-- lights the launcher's four chambers one by one. The launcher fires one quad flash and the crouch
+-- squashes down with the kick, and the grenades fan out of it straight away, one blue grenade per
+-- enemy, each lobbed in its own spinning arc over the heads and down into its enemy's ribs. Front
+-- to back, each one airbursts at rib height (that enemy's hit), a flat blue pressure ring spreads
+-- under it and smoke rolls away behind it. The front one is the heavy airburst with two puffs
+-- rolling apart, and the impact. Then a small puff slips up from the launcher, the scope blinks and
+-- he eases up.
+-- Pieces: chamber, quadFlash, core (the grenade), airburst, heavyAirburst, pressureRing, smoke.
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
@@ -38,16 +38,15 @@ local SQUASH = 0.06
 local KICK_BACK = 0.58
 -- The face tilts up this many degrees in his pose.
 local FACE_TILT = -14
--- The round splits at SPLIT_TIME, SPLIT_AHEAD in front of the front enemy and clearing the highest
--- head by OVER_HEADS (hero heights).
-local SPLIT_TIME = 0.68
-local SPLIT_AHEAD = 0.3
-local OVER_HEADS = 0.2
--- The hits: the front enemy's at FIRST_HIT, then HIT_GAP apart; each grenade dives for DIVE_TIME
--- to a point RIBS up its enemy (hero heights).
-local FIRST_HIT = 0.9
+-- The grenades leave the launcher LAUNCH_GAP apart from FIRE_TIME, front enemy's first, and their
+-- arcs clear the highest head by OVER_HEADS (hero heights), turning SPIN degrees on the way.
+local LAUNCH_GAP = 0.04
+local OVER_HEADS = 0.3
+local SPIN = 540
+-- The hits: the front enemy's at FIRST_HIT, then HIT_GAP apart, as each grenade reaches a point
+-- RIBS up its enemy (hero heights).
+local FIRST_HIT = 0.8
 local HIT_GAP = 0.1
-local DIVE_TIME = 0.11
 local RIBS = 0.52
 -- Sizes against the pieces' own: a chamber (0.22), a released grenade (0.58), the airburst ring
 -- squashed flat (hero heights across and tall), smoke at the muzzle.
@@ -69,6 +68,43 @@ end
 -- `point` moved `across` and `up` hero heights (forward and up are plus).
 local function offset(point: UDim2, height: number, across: number, up: number): UDim2
 	return FighterScene.fromFeet(point, height, Vector2.new(across, up))
+end
+
+-- A grenade lobbed from `from` to `to` after `delay`, its picture rising `rise` canvas heights over
+-- the straight line by halfway (up fast, then down faster and faster) and spinning as it goes.
+local function lob(holder: Frame, piece: Piece?, from: UDim2, to: UDim2, rise: number, delay: number, duration: number)
+	if piece == nil then
+		return
+	end
+	FighterScene.after(holder, delay, function()
+		-- The frame moves across; the picture inside it goes up and down.
+		local frame = Instance.new("Frame")
+		frame.Name = "Grenade"
+		frame.BackgroundTransparency = 1
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Size = scaled(piece, GRENADE)
+		frame.Position = from
+		frame.ZIndex = 5
+		frame.Parent = holder
+		local art = FighterScene.image("Art", piece, 5, frame)
+		art.Position = UDim2.fromScale(0.5, 0.5)
+		art.Size = UDim2.fromScale(1, 1)
+		FighterScene.grow(art, 0.4, 1, 0.08)
+		FighterScene.tween(frame, duration, { Position = to }, Enum.EasingStyle.Linear)
+		local half = duration / 2
+		local up = UDim2.fromScale(0.5, 0.5 - rise / frame.Size.Y.Scale)
+		FighterScene.tween(art, half, { Position = up })
+		FighterScene.tweenLater(
+			half,
+			art,
+			half,
+			{ Position = UDim2.fromScale(0.5, 0.5) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		FighterScene.tween(art, duration, { Rotation = SPIN }, Enum.EasingStyle.Linear)
+		task.delay(duration, frame.Destroy, frame)
+	end)
 end
 
 -- A puff of smoke at `at` that swells, rolls `drift` hero heights across (and a little up) and fades.
@@ -170,89 +206,27 @@ function GrenadeBarrage.play(scene: Scene)
 		rotation = FACE_TILT,
 	})
 
-	-- Where the round splits: in front of the front enemy, over the highest head.
-	local front = if count > 0 then scene.targets[order[1]] else nil
+	-- The highest head on the screen, for the arcs to clear.
 	local top = home.Y.Scale - height
+	for _, spot in scene.team do
+		top = math.min(top, spot.feet.Y.Scale - spot.height)
+	end
 	for _, spot in scene.targets do
 		top = math.min(top, spot.feet.Y.Scale - spot.height)
 	end
-	local core, casing = pieces.core, pieces.casing
-	local coreHalf = if core then core.size.Y.Scale / 2 else 0.29 * height
-	local split = if front
-		then UDim2.fromScale(front.feet.X.Scale - SPLIT_AHEAD * height / ASPECT, top - OVER_HEADS * height - coreHalf)
-		else offset(face, height, 1.2, 0.4)
+	local apex = top - OVER_HEADS * height
 
-	-- The cluster round climbs up and forward, spinning half a turn, and levels out at the split.
-	local flight = SPLIT_TIME - FIRE_TIME
-	for _, part in { { name = "Casing", piece = casing, z = 4 }, { name = "Core", piece = core, z = 5 } } do
-		local piece = part.piece
-		if piece then
-			FighterScene.after(holder, FIRE_TIME, function()
-				local label = FighterScene.image(part.name, piece, part.z, holder)
-				label.Position = face
-				FighterScene.grow(label, 0.4, 1, 0.1)
-				FighterScene.tween(label, flight, { Position = split }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-				FighterScene.tween(label, flight, { Rotation = 180 }, Enum.EasingStyle.Linear)
-				if part.name == "Casing" then
-					-- The casing breaks away: it swells and fades as the chips fly.
-					FighterScene.tweenLater(
-						flight,
-						label,
-						0.14,
-						{ ImageTransparency = 1, Rotation = 260 },
-						Enum.EasingStyle.Linear
-					)
-					task.delay(flight + 0.14, label.Destroy, label)
-				else
-					task.delay(flight, label.Destroy, label)
-				end
-			end)
-		end
-	end
-	local chips = pieces.chips
-	if chips then
-		for _, way in { Vector2.new(-0.42, 0.3), Vector2.new(0.36, -0.22), Vector2.new(0.1, 0.42) } do
-			FighterScene.after(holder, SPLIT_TIME, function()
-				local label = FighterScene.image("Chips", chips, 5, holder)
-				label.Position = split
-				label.Rotation = math.deg(math.atan2(-way.Y, way.X))
-				FighterScene.tween(
-					label,
-					0.22,
-					{ Position = offset(split, height, way.X, way.Y), ImageTransparency = 1 },
-					Enum.EasingStyle.Quad
-				)
-				task.delay(0.22, label.Destroy, label)
-			end)
-		end
-	end
-
-	-- One grenade per enemy slides over to above it, then dives for its ribs and airbursts.
+	-- One grenade per enemy fans out of the launcher with the flash, lobbed over the heads into its
+	-- ribs, and airbursts there.
 	local ring = pieces.pressureRing
 	for rank, index in order do
 		local spot: Spot = scene.targets[index]
 		local first = rank == 1
 		local landAt = FIRST_HIT + (rank - 1) * HIT_GAP
+		local launch = FIRE_TIME + (rank - 1) * LAUNCH_GAP
 		local ribs = offset(spot.feet, height, 0, RIBS)
-		local over = UDim2.fromScale(ribs.X.Scale, split.Y.Scale)
-		if core then
-			FighterScene.after(holder, SPLIT_TIME, function()
-				local label = FighterScene.image("Grenade", core, 5, holder)
-				label.Position = split
-				label.Size = scaled(core, GRENADE)
-				local slide = landAt - DIVE_TIME - SPLIT_TIME
-				FighterScene.tween(label, slide, { Position = over }, Enum.EasingStyle.Sine)
-				FighterScene.tweenLater(
-					slide,
-					label,
-					DIVE_TIME,
-					{ Position = ribs },
-					Enum.EasingStyle.Quad,
-					Enum.EasingDirection.In
-				)
-				task.delay(landAt - SPLIT_TIME, label.Destroy, label)
-			end)
-		end
+		local midway = (face.Y.Scale + ribs.Y.Scale) / 2
+		lob(holder, pieces.core, face, ribs, math.max(0, midway - apex), launch, landAt - launch)
 		FighterScene.after(holder, landAt, function()
 			for _, hit in FighterScene.hitsOn(scene, index) do
 				hit.land()

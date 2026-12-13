@@ -1555,6 +1555,9 @@ local function startReadyUltimate(battle: Battle, events: { BattleEvent })
 	end
 end
 
+-- The suits a `suits` ultimate's hits draw from, each as likely (Ultimate.suits).
+local SUITS: { HeroDefinitions.UltimateSuit } = { "Hearts", "Diamonds", "Clubs", "Spades" }
+
 -- Which enemy a "One" or "Focus" ultimate picks (UltimatePick): whether a beats b. Of the enemies
 -- still standing, front to back, the first that no other beats (the front one of those on a tie).
 local PICKS: { [HeroDefinitions.UltimatePick]: (Fighter, Fighter) -> boolean } = {
@@ -1681,10 +1684,57 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	local function hit(target: Fighter, multiplier: number?)
 		table.insert(struck, target)
 		local power = multiplier or ultimate.power
+		local lowHp = ultimate.lowHp
+		if lowHp and target.hp < target.maxHp * lowHp.below then
+			power *= lowHp.times
+		end
+		local suits = ultimate.suits
+		local suit: HeroDefinitions.UltimateSuit? = nil
+		if suits then
+			suit = SUITS[battle.rng:NextInteger(1, #SUITS)]
+			if suit == "Spades" then
+				power *= suits.spades
+			end
+		end
+		local before = #events
 		if power > 0 then
 			local crit = canCrit and battle.rng:NextNumber() < hero.critChance
 			local damage = rollDamage(battle, hero, power * (if crit then hero.critDamage else 1))
 			dealDamage(battle, hero, target, damage, crit, true, events)
+		end
+		if suits and suit then
+			-- The suit goes with the hit's event, so the scene shows it on that card.
+			for index = before + 1, #events do
+				local event: any = events[index]
+				if event.kind == "Hit" and event.source == hero.id and event.target == target.id then
+					event.suit = suit
+					break
+				end
+			end
+			if suit == "Hearts" then
+				local lowest: Fighter? = nil
+				for _, fighter in livingHeroes(battle) do
+					if
+						fighter.hp < fighter.maxHp
+						and canHeal(fighter)
+						and (lowest == nil or fighter.hp / fighter.maxHp < lowest.hp / lowest.maxHp)
+					then
+						lowest = fighter
+					end
+				end
+				if lowest then
+					lowest.hp = math.min(lowest.maxHp, lowest.hp + math.round(lowest.maxHp * suits.heal))
+					emit(events, { kind = "Heal", id = lowest.id, hp = lowest.hp, revived = false, x = lowest.x })
+				end
+			elseif target.alive and (suit == "Diamonds" or suit == "Clubs") then
+				local given = if suit == "Diamonds" then suits.diamonds else suits.clubs
+				applyStatus(
+					target,
+					if suit == "Diamonds" then "ArmorBreak" else "Burn",
+					events,
+					{ seconds = given.seconds, strength = given.strength, source = hero }
+				)
+			end
 		end
 		hits += 1
 		give(target, "Hit")

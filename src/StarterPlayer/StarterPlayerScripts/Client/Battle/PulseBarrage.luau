@@ -1,17 +1,16 @@
 --!strict
--- Metal Hero's Pulse Barrage: his jets lift him off the ground (his ultimate pose), jet blasts
--- flaring away under his boots. Light gathers in his chest, then a blue beam shoots from it into the
--- toughest enemy and pulses: each pulse swells the beam and blasts the enemy (each a hit). The beam
--- closes and he sets down again. Pieces: beam, core, muzzle, blast, thrust, spark, streaks.
+-- Metal Hero's Pulse Barrage: he plants his feet (his ultimate pose, on the ground: the owner's
+-- review, 2026-12-13, took out the jet lift). Light gathers in his chest, then a blue beam shoots
+-- from it into the enemy with the most HP and pulses: each pulse swells the beam and blasts that
+-- enemy (each a hit; the ultimate locks on, so every blast goes into the one enemy). The beam closes
+-- and he stands down. Pieces: beam, core, muzzle, blast, spark, streaks.
 
 local FighterScene = require(script.Parent.FighterScene)
 
 type Scene = FighterScene.Scene
 
--- How high he rises (canvas heights), and how long it takes.
-local RISE = 0.07
-local RISE_TIME = 0.3
-local THRUST_GAP = 0.09
+-- When the charge starts (he braces first), and how long it takes.
+local BRACE_TIME = 0.15
 local CHARGE_TIME = 0.45
 local SPARKS = 6
 -- The beam: how long it stays, how long it takes to open, and how much a pulse swells it.
@@ -19,7 +18,8 @@ local BEAM_TIME = 0.95
 local OPEN_TIME = 0.06
 local PULSE_SWELL = 1.9
 local PULSE_TIME = 0.16
-local LAND_TIME = 0.25
+-- How far each blast's recoil pushes him back, in canvas widths.
+local RECOIL = 0.006
 -- The glow at his chest in his ultimate pose, in his heights from his feet (measured on the sheet
 -- that replaced the first one on 2026-12-10, where he stands with his arms spread).
 local CHEST = Vector2.new(-0.04, 0.53)
@@ -31,30 +31,14 @@ function PulseBarrage.play(scene: Scene)
 	local holder = FighterScene.holder(scene.effectLayer, "PulseBarrage", 3)
 	local height = scene.hero.height
 	local home = scene.home()
-	local up = home - UDim2.fromScale(0, RISE)
-	local chest = FighterScene.fromFeet(up, height, CHEST)
-	local fire = RISE_TIME + CHARGE_TIME
+	local chest = FighterScene.fromFeet(home, height, CHEST)
+	local fire = BRACE_TIME + CHARGE_TIME
 	local done = fire + BEAM_TIME
 	local random = Random.new()
 
-	-- Up on his jets.
+	-- He braces on the ground.
 	scene.setHidden(true)
 	local flyer = FighterScene.flyer(holder, scene.poses.ultimate, home)
-	FighterScene.tween(flyer.frame, RISE_TIME, { Position = up }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local thrust = pieces.thrust
-	if thrust then
-		local count = math.floor(done / THRUST_GAP)
-		for ring = 0, count do
-			FighterScene.after(holder, ring * THRUST_GAP, function()
-				local feet = FighterScene.lerp(home, up, math.min(ring * THRUST_GAP / RISE_TIME, 1))
-				local wave = FighterScene.image("Thrust", thrust, 2, holder)
-				wave.Position = feet
-				FighterScene.tween(wave, 0.3, { Position = feet + UDim2.fromScale(0, 0.04) }, Enum.EasingStyle.Linear)
-				FighterScene.grow(wave, 0.5, 1.3, 0.3)
-				FighterScene.fade(wave, 0.2, 0.1)
-			end)
-		end
-	end
 
 	-- The charge: sparks streaming into his chest, the glow swelling.
 	for spark = 1, SPARKS do
@@ -68,13 +52,13 @@ function PulseBarrage.play(scene: Scene)
 			from,
 			chest,
 			0.18,
-			RISE_TIME + (spark - 1) * (CHARGE_TIME - 0.18) / SPARKS,
+			BRACE_TIME + (spark - 1) * (CHARGE_TIME - 0.18) / SPARKS,
 			function() end
 		)
 	end
 	local core = pieces.core
 	if core then
-		FighterScene.after(holder, RISE_TIME, function()
+		FighterScene.after(holder, BRACE_TIME, function()
 			local glow = FighterScene.image("Core", core, 5, holder)
 			glow.Position = chest
 			FighterScene.grow(glow, 0.2, 1, CHARGE_TIME, Enum.EasingStyle.Quad)
@@ -121,6 +105,9 @@ function PulseBarrage.play(scene: Scene)
 			if hit then
 				hit.land()
 			end
+			-- The recoil: a small shove back, then he settles.
+			flyer.frame.Position = home - UDim2.fromScale(RECOIL, 0)
+			FighterScene.tween(flyer.frame, PULSE_TIME, { Position = home }, Enum.EasingStyle.Quad)
 		end)
 		FighterScene.pop(
 			holder,
@@ -133,11 +120,8 @@ function PulseBarrage.play(scene: Scene)
 		FighterScene.throw(holder, "Streaks", pieces.streaks, chest, target, 0.12, at - 0.06, function() end)
 	end
 
-	-- Down again.
+	-- He stands down.
 	FighterScene.after(holder, done, function()
-		FighterScene.tween(flyer.frame, LAND_TIME, { Position = home }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	end)
-	FighterScene.after(holder, done + LAND_TIME, function()
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
