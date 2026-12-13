@@ -1072,6 +1072,13 @@ function BattleView.start()
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
 		end,
+		onBack = function()
+			if playMenu then
+				PlayMenu.open(playMenu)
+			else
+				BattleHud.setActiveTab(hud, "Play")
+			end
+		end,
 		-- The result's LEAVE: back to the Infinite run.
 		onLeave = function()
 			BattleHud.setActiveTab(hud, "Play")

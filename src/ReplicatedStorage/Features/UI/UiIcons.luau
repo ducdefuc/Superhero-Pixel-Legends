@@ -162,8 +162,24 @@ local UiIcons = {
 			Crimson = "rbxassetid://135333532769858",
 			-- The GEAR screen's riveted iron plate (SliceCenter 30, 30, 66, 66).
 			Forge = "rbxassetid://115267839623710",
+			-- The CELESTIAL RUSH screen's gilded cosmic-steel plate (SliceCenter 30, 30, 66, 66).
+			Celestial = "rbxassetid://78437473211556",
 		},
 	},
+	-- Celestial Rush (owner, 2026-12-13): the Celestial Seed and each Celestial's custom galaxy icon.
+	CelestialSeed = "rbxassetid://127392374290968",
+	CelestialGalaxies = {
+		Teflan = "rbxassetid://89495421790961",
+		Hargender = "rbxassetid://101803255872239",
+		Gameon = "rbxassetid://139330037752728",
+		Ezzon = "rbxassetid://135274716203927",
+		Nezzran = "rbxassetid://120337400667573",
+		Onege = "rbxassetid://84928587932492",
+		Zyraan = "rbxassetid://137827578750991",
+		Tiamout = "rbxassetid://70593096875617",
+		Scataan = "rbxassetid://70792645692018",
+		Arish = "rbxassetid://136097184919102",
+	} :: { [string]: string },
 }
 
 return UiIcons

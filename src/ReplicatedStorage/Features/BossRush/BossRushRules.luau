@@ -129,9 +129,30 @@ function BossRushRules.divine(boss: Boss): string?
 	return nil
 end
 
+-- Remaining cooldown seconds after a full clear (0 when ready to enter).
+function BossRushRules.cooldownLeft(save: Save?, now: number?): number
+	if save == nil then
+		return 0
+	end
+	local untilTime = save.cooldownUntil or 0
+	return math.max(0, math.ceil(untilTime - (now or os.time())))
+end
+
+-- Formats remaining cooldown seconds as MM:SS (or H:MM:SS if >= 1 hour).
+function BossRushRules.formatCooldown(seconds: number): string
+	local s = math.max(0, math.floor(seconds))
+	local hours = s // 3600
+	local mins = (s % 3600) // 60
+	local secs = s % 60
+	if hours > 0 then
+		return string.format("%d:%02d:%02d", hours, mins, secs)
+	end
+	return string.format("%02d:%02d", mins, secs)
+end
+
 -- A fresh save's part.
 function BossRushRules.newSave(): Save
-	return { best = 0, firstCleared = false, seeds = 0 }
+	return { best = 0, firstCleared = false, seeds = 0, cooldownUntil = 0 }
 end
 
 return BossRushRules

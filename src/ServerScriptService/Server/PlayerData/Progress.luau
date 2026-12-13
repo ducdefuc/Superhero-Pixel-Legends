@@ -219,6 +219,9 @@ function Progress.normalize(data: SaveData)
 		seeds = if typeof(rush.seeds) == "number" and rush.seeds == rush.seeds
 			then math.max(math.floor(rush.seeds), 0)
 			else 0,
+		cooldownUntil = if typeof(rush.cooldownUntil) == "number" and rush.cooldownUntil == rush.cooldownUntil
+			then math.max(math.floor(rush.cooldownUntil), 0)
+			else 0,
 	}
 
 	-- Bonding: active hero and equipped cosmetics must belong to owned heroes meeting the level req.

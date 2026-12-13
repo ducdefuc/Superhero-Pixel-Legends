@@ -416,12 +416,16 @@ settleLeaving = function(player: Player, run: Running)
 	end
 end
 
--- Starts a Boss Rush run for the player, in place of whatever they're fighting. Playable at any
--- time (owner). Returns whether it did, and why not.
+-- Starts a Boss Rush run for the player, in place of whatever they're fighting. Subject to the
+-- post-clear hourly cooldown (BossRushConfig.CLEAR_COOLDOWN). Returns whether it did, and why not.
 function BattleService.startBossRush(player: Player): (boolean, string)
 	local save = PlayerDataService.get(player)
 	if save == nil then
 		return false, "YOUR SAVE ISN'T LOADED YET"
+	end
+	local waitSeconds = BossRushRules.cooldownLeft(save.bossRush)
+	if waitSeconds > 0 then
+		return false, `CELESTIAL RUSH LOCKED ({BossRushRules.formatCooldown(waitSeconds)})`
 	end
 	local before = running[player]
 	if before and before.rush then

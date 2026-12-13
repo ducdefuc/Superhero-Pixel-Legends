@@ -83,6 +83,9 @@ function BossRushProgress.finish(
 	end
 	local seeds = if cleared then BossRushConfig.SEEDS_PER_CLEAR else 0
 	rush.seeds += seeds
+	if cleared then
+		rush.cooldownUntil = os.time() + BossRushConfig.CLEAR_COOLDOWN
+	end
 	return {
 		ending = ending,
 		beaten = beaten,

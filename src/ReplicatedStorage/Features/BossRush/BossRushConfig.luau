@@ -55,6 +55,9 @@ local BossRushConfig = {
 	-- grade rolled as a drop's is.
 	SEEDS_PER_CLEAR = 1,
 	CRAFT_SEEDS = 5,
+	-- Cooldown (seconds) after beating Celestial Rush (clearing all ten Celestials, owner 2026-12-13):
+	-- playable once per hour after a clear.
+	CLEAR_COOLDOWN = 3600,
 
 	-- Each boss win may drop one of the boss's four pieces, with this chance for each piece by its
 	-- rarity (owner: "very low"; the numbers are a proposal): each Secret 0.5% (1.5% for one of the

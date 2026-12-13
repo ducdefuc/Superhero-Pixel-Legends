@@ -28,6 +28,8 @@ export type BossRushSave = {
 	best: number,
 	firstCleared: boolean,
 	seeds: number,
+	-- Unix timestamp (os.time) when Celestial Rush unlocks again after a full clear (0 when ready).
+	cooldownUntil: number,
 }
 
 -- What a Boss Rush run's pile holds, or what was kept of it (BossRushRules.pile).
