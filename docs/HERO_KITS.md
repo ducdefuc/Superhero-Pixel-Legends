@@ -1088,3 +1088,16 @@ The counts below reflect the branch used for each batch at the time of testing.
     were Invisible Hero 0.89 / 0.94 and Oracle 0.84 / 0.76. Oracle reads low:
     the lab's stand-ins get little from Might and a 6% ultimate bonus. Kept the
     plan's values for the combined balance pass.
+
+- **2026-12-13, merge.** Codex's worktree (R5, R6, S1 to S3) joined R7 and G3 on main: all 88
+  kits, no drafts left in `PassiveDrafts.luau`. The conflicts kept both sides. Every sheet was cut
+  again and `build.py luau` wrote the same `SpriteSheets.luau` as the merge. `kits.py doc`
+  refreshed the "Now" lines for Codex's batches; 88 kits, none off by more than 15%.
+  - **Regression in the main place** (all 237 scripts matched the files on disk): 22 headless
+    battles, all 88 heroes in teams of four from waves 10, 25 and 39, with pets, origins and the
+    ten gear abilities worn (auto, unkillable, 60 s each): no errors, every gear ability fired.
+    84 heroes cast in those fights; the other four (Rock Hero, Cold Soldier, Stinger Hero, Red
+    Witch) cast 6 or 7 times each when fought alone. The TEST LAB fired every hero's ultimate
+    against three dummies with the team behind: 88 of 88, no errors or warnings on the client.
+    StyLua, Selene and a Rojo build passed. The gear and pet scenes weren't played on screen again:
+    Codex's batches didn't touch their code (only an optional field in `FighterScene`).
