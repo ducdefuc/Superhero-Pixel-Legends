@@ -9,7 +9,6 @@ local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 
 type Passive = Passives.Passive
 
-local HELD = { "Stun", "Freeze", "Slow" }
 local CURSES = {
 	{ effect = "Weaken" },
 	{ effect = "Slow" },
@@ -19,66 +18,7 @@ local CURSES = {
 }
 
 local drafts: { [string]: Passive } = {
-	-- Rare (the Rare Tanks are in HeroDefinitions since T1)
-	AgentHero = {
-		name = "Widow's Bite",
-		blocks = {
-			{
-				on = "Attack",
-				every = 4,
-				effects = {
-					{ kind = "Mod", stat = "damage", value = 0.8 },
-					{ kind = "Mod", stat = "damage", value = 0.8, when = { targetHas = HELD } },
-				},
-			},
-		},
-	},
-	Akoya = {
-		name = "Spear Through",
-		blocks = {
-			{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "Behind", power = 1 } } },
-		},
-	},
-	CondorHero = {
-		name = "Circling",
-		blocks = {
-			{ on = "Timer", seconds = 6, effects = { { kind = "Strike", to = "LeastHp", power = 1.5 } } },
-		},
-	},
-	CrossSkeletonHero = {
-		name = "Short Fuse",
-		blocks = {
-			{
-				on = "HpBelow",
-				share = 0.5,
-				effects = {
-					{ kind = "Strike", to = "AllInPlace", power = 1.5 },
-					{ kind = "Status", effect = "Might", to = "Self", strength = 0.3, seconds = 5 },
-				},
-			},
-		},
-	},
-	DareDemon = {
-		name = "Radar Sense",
-		blocks = {
-			{
-				on = "Always",
-				effects = {
-					{ kind = "Immune", list = { "Blind" } },
-					{ kind = "Mod", stat = "damage", value = 0.4, when = { targetHas = { "Blind" } } },
-				},
-			},
-		},
-	},
-	StingerHero = {
-		name = "Neurotoxin",
-		blocks = {
-			{
-				on = "Attack",
-				effects = { { kind = "Status", effect = "Poison", to = "Target", strength = 0.015, seconds = 3 } },
-			},
-		},
-	},
+	-- Rare (Tanks and Fighters have their kits)
 	ArrowHero = {
 		name = "Trick Arrows",
 		blocks = {
@@ -154,99 +94,6 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	-- Epic (the Epic Tanks are in HeroDefinitions since T2)
-	AmericaMaria = {
-		name = "Portal Opener",
-		blocks = {
-			{ on = "Always", when = { firstHit = true }, effects = { { kind = "Mod", stat = "damage", value = 1.2 } } },
-		},
-	},
-	ColdSoldier = {
-		name = "Bionic Arm",
-		blocks = {
-			{
-				on = "Attack",
-				every = 4,
-				effects = {
-					{ kind = "Mod", stat = "damage", value = 1 },
-					{ kind = "Crit", when = { targetHas = { "Slow", "Freeze" } } },
-				},
-			},
-		},
-	},
-	CorveGlavius = {
-		name = "Black Order Zeal",
-		blocks = {
-			{
-				on = "Attack",
-				effects = { { kind = "Stack", stat = "damage", value = 0.08, max = 0.4, scope = "Target" } },
-			},
-			{ on = "WouldFall", once = "Wave", effects = { { kind = "Undying", seconds = 2 } } },
-		},
-	},
-	DeathMonger = {
-		name = "Bloodletter",
-		blocks = {
-			{
-				on = "Crit",
-				effects = { { kind = "Status", effect = "Bleed", to = "Target", strength = 0.08, seconds = 4 } },
-			},
-			{
-				on = "Always",
-				when = { targetHas = { "Bleed" } },
-				effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
-			},
-		},
-	},
-	Deathpool = {
-		name = "Healing Factor",
-		blocks = {
-			{ on = "Always", effects = { { kind = "Stat", stat = "critDamage", value = 0.15 } } },
-			{ on = "Crit", effects = { { kind = "Heal", to = "Self", share = 0.04 } } },
-			{ on = "Fall", uses = 2, effects = { { kind = "Revive", seconds = 5, share = 0.2 } } },
-		},
-	},
-	JobMasterHero = {
-		name = "Photographic Reflexes",
-		blocks = {
-			{ on = "AnyUltimate", others = true, effects = { { kind = "Empower", attacks = 2, value = 0.5 } } },
-		},
-	},
-	MisterPositiveHero = {
-		name = "Two Faces",
-		blocks = {
-			{
-				on = "Crit",
-				effects = { { kind = "Status", effect = "Despair", to = "Target", strength = 0.15, seconds = 2 } },
-			},
-			{
-				on = "Always",
-				when = { targetHas = { "Despair", "Weaken" } },
-				effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
-			},
-		},
-	},
-	ProximaNight = {
-		name = "Hunter's Spear",
-		blocks = {
-			{
-				on = "Always",
-				effects = {
-					{ kind = "Target", pick = "LeastHp" },
-					{ kind = "Mod", stat = "damage", value = 0.25, when = { targetBelow = 0.5 } },
-				},
-			},
-		},
-	},
-	SpeedySilver = {
-		name = "First to Move",
-		blocks = {
-			{
-				on = "Always",
-				when = { waveTime = 5 },
-				effects = { { kind = "Mod", stat = "attackSpeed", value = 0.4 } },
-			},
-		},
-	},
 	BattleMachine = {
 		name = "Suppressing Fire",
 		blocks = {
@@ -316,91 +163,6 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	-- Legendary (the Legendary Tanks are in HeroDefinitions since T3)
-	ClawMutant = {
-		name = "Berserker",
-		blocks = {
-			{ on = "Always", effects = { { kind = "Regen", share = 0.015 } } },
-			{
-				on = "Always",
-				when = { selfBelow = 0.5 },
-				effects = {
-					{ kind = "Mod", stat = "damage", value = 0.25 },
-					{ kind = "Mod", stat = "attackSpeed", value = 0.1 },
-				},
-			},
-		},
-	},
-	DrSquidHero = {
-		name = "Eight Limbs",
-		blocks = {
-			{
-				on = "Hit",
-				cooldown = 4,
-				effects = { { kind = "Halve" }, { kind = "Strike", to = "Attacker", power = 0.8 } },
-			},
-		},
-	},
-	Magika = {
-		name = "Stepping Discs",
-		blocks = {
-			{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "Back", power = 1.6 } } },
-		},
-	},
-	PantherHero = {
-		name = "Kinetic Release",
-		blocks = {
-			{
-				on = "Hit",
-				every = 12,
-				effects = {
-					{
-						kind = "Charge",
-						effects = {
-							{ kind = "Strike", to = "AllInPlace", power = 1 },
-							{ kind = "Energy", to = "Team", amount = 5 },
-						},
-					},
-				},
-			},
-		},
-	},
-	Rowg = {
-		name = "Leech Touch",
-		blocks = {
-			{
-				on = "Always",
-				effects = {
-					{ kind = "Stat", stat = "lifesteal", value = 0.2 },
-					{ kind = "Mod", stat = "damage", value = 0.2, when = { targetBigger = true } },
-				},
-			},
-		},
-	},
-	SpiderHero = {
-		name = "Spider-Sense",
-		blocks = {
-			{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.07 } } },
-			{
-				on = "Dodge",
-				effects = {
-					{
-						kind = "Charge",
-						effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.2, seconds = 2 } },
-					},
-				},
-			},
-		},
-	},
-	StarHero = {
-		name = "Binary Afterglow",
-		blocks = {
-			{
-				on = "Attack",
-				when = { afterUltimate = 5 },
-				effects = { { kind = "Strike", to = "OthersInPlace", power = 0.4 } },
-			},
-		},
-	},
 	EbonyMao = {
 		name = "Silver Tongue",
 		blocks = {
@@ -499,41 +261,6 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	-- Mythic
-	AngryHero = {
-		name = "The Madder He Gets",
-		blocks = {
-			{
-				on = "Always",
-				effects = { { kind = "Mod", stat = "damage", value = 0.5, max = 0.4, scaling = "MissingHp" } },
-			},
-			{
-				on = "Always",
-				when = { selfBelow = 0.3 },
-				effects = { { kind = "Mod", stat = "damageTaken", value = -0.2 } },
-			},
-		},
-	},
-	RingHero = {
-		name = "The Ten Rings",
-		blocks = {
-			{ on = "Attack", every = 10, effects = { { kind = "Strike", to = "AllInPlace", power = 1 } } },
-			{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.04 } } },
-		},
-	},
-	ThunderHero = {
-		name = "Mjolnir",
-		blocks = {
-			{
-				on = "Attack",
-				every = 5,
-				effects = {
-					{ kind = "Strike", to = "AllInPlace", power = 0.6 },
-					{ kind = "Strike", to = "Target", power = 0.6 },
-				},
-			},
-			{ on = "Always", effects = { { kind = "Immune", list = { "Stun" } } } },
-		},
-	},
 	Conqueror = {
 		name = "Temporal Acceleration",
 		blocks = {
@@ -626,19 +353,6 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	-- Secret
-	Crisis = {
-		name = "The Strong Survive",
-		blocks = {
-			{
-				on = "Always",
-				effects = {
-					{ kind = "Stat", stat = "maxHp", value = 0.1 },
-					{ kind = "Aura", stat = "damageTaken", value = -0.15, to = "Below", share = 0.5 },
-				},
-			},
-			{ on = "WouldFall", once = "Battle", effects = { { kind = "Restore", share = 0.5 } } },
-		},
-	},
 	GodKiller = {
 		name = "Butcher of Gods",
 		blocks = {
@@ -707,44 +421,6 @@ local drafts: { [string]: Passive } = {
 				effects = { { kind = "Status", effect = "Might", to = "Caster", strength = 0.1, seconds = 4 } },
 			},
 			{ on = "Always", effects = { { kind = "Aura", stat = "special", value = 0.06 } } },
-		},
-	},
-	GauntletTitan = {
-		name = "Infinity Stones",
-		blocks = {
-			{
-				on = "WaveStart",
-				effects = {
-					{
-						kind = "Stones",
-						stones = {
-							{ name = "Power Stone", effects = { { kind = "Aura", stat = "damage", value = 0.09 } } },
-							{
-								name = "Space Stone",
-								effects = { { kind = "Aura", stat = "damageTaken", value = -0.09 } },
-							},
-							{
-								name = "Reality Stone",
-								effects = {
-									{
-										kind = "Status",
-										effect = "Blind",
-										to = "AllEnemies",
-										strength = 0.15,
-										seconds = 600,
-									},
-								},
-							},
-							{ name = "Soul Stone", effects = { { kind = "Aura", stat = "regen", value = 0.005 } } },
-							{
-								name = "Time Stone",
-								effects = { { kind = "Aura", stat = "attackSpeed", value = 0.09 } },
-							},
-							{ name = "Mind Stone", effects = { { kind = "Aura", stat = "energy", value = 0.12 } } },
-						},
-					},
-				},
-			},
 		},
 	},
 	Athena = {

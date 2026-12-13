@@ -13,6 +13,7 @@
 -- has a delay. So a piece that changes the same property twice (fades in, then out; rises, then
 -- falls) starts the second tween with tweenLater, not with a delayed tween.
 
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
@@ -21,10 +22,13 @@ local HeroLeap = require(script.Parent.HeroLeap)
 export type Piece = { image: string, size: UDim2 }
 export type Pose = HeroLeap.Pose
 -- A fighter on the screen: its middle (where hits land), its feet, and its size, in canvas scale.
-export type Spot = { center: UDim2, feet: UDim2, width: number, height: number }
+-- A live root lets effects that last through a dash stay attached to the fighter.
+export type Spot = { center: UDim2, feet: UDim2, width: number, height: number, root: Frame? }
 -- One hit of the ultimate, in the order the battle dealt them. land shows it (damage number, HP,
 -- stun) and does nothing the second time.
 export type Hit = { spot: Spot, target: number, land: () -> () }
+
+export type Flyer = { frame: Frame, picture: ImageLabel }
 
 export type Scene = {
 	effectLayer: Frame,
@@ -42,6 +46,10 @@ export type Scene = {
 	-- The enemies the hits go to, each once, in the order of their first hit (Hit.target is the
 	-- index here).
 	targets: { Spot },
+	-- Left edge of the enemy formation, including enemies the ultimate skips.
+	enemyFront: number,
+	-- Hits before the burst or final strike of a combo.
+	openingHits: number,
 	-- The other living heroes.
 	allies: { Spot },
 	-- Every hero, the hero himself and fallen ones too, where each is now.
@@ -49,7 +57,8 @@ export type Scene = {
 	-- The hero's feet now (his place can change while the ultimate plays).
 	home: () -> UDim2,
 	-- Hides the hero (for an ultimate that flies a copy of him), or shows him again.
-	setHidden: (hidden: boolean) -> (),
+	-- Pass the moving copy to have the live overhead follow it.
+	setHidden: (hidden: boolean, flyer: Flyer?) -> (),
 	-- Fades the hero to `transparency` (1 is invisible) over `duration`.
 	fade: (transparency: number, duration: number) -> (),
 	-- Holds his ultimate pose for `seconds` from now.
@@ -65,8 +74,6 @@ export type Scene = {
 	-- Charge's knockback if left out), and slides it back to its place (FighterView.knockBack).
 	knockBack: (index: number, distance: number?) -> (),
 }
-
-export type Flyer = { frame: Frame, picture: ImageLabel }
 
 local FighterScene = {}
 
@@ -136,6 +143,19 @@ function FighterScene.holder(layer: Frame, name: string, lifetime: number): Fram
 	holder.Parent = layer
 	task.delay(lifetime, holder.Destroy, holder)
 	return holder
+end
+
+-- A wash behind the fighters, extending beyond the sides of the canvas on wide screens.
+function FighterScene.shade(holder: Frame, color: Color3): Frame
+	local shade = Instance.new("Frame")
+	shade.Name = "Shade"
+	shade.BackgroundColor3 = color
+	shade.BackgroundTransparency = 1
+	shade.BorderSizePixel = 0
+	shade.Size = UDim2.fromScale(2, 1)
+	shade.Position = UDim2.fromScale(-0.5, 0)
+	shade.Parent = holder
+	return shade
 end
 
 function FighterScene.image(name: string, piece: Piece, zIndex: number, parent: Instance): ImageLabel
@@ -438,6 +458,23 @@ function FighterScene.throw(
 			label:Destroy()
 			onArrive()
 		end)
+	end)
+end
+
+-- Drive a moving piece and its contacts from the same progress value. If a frame
+-- skips several contacts, the scene lands them in order before moving on.
+function FighterScene.travel(layer: Frame, duration: number, update: (number) -> ())
+	local start = os.clock()
+	update(0)
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function()
+		local t = math.min(1, (os.clock() - start) / duration)
+		if not layer.Parent or t >= 1 then
+			connection:Disconnect()
+		end
+		if layer.Parent then
+			update(t)
+		end
 	end)
 end
 

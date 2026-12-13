@@ -56,8 +56,18 @@ local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 -- The Fighters' and Supports' ultimates, and the last four Tanks': each plays its hits itself (see
 -- FighterScene). One with noHits may have no enemy hits at all (a heal, a shield, a boost).
+local DetonatorPunch = require(script.Parent.DetonatorPunch)
+local LimboStep = require(script.Parent.LimboStep)
 local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? } } = {
 	ShockChain = require(script.Parent.ShockChain),
+	TalonDive = require(script.Parent.TalonDive),
+	DetonatorPunch = DetonatorPunch,
+	VenomTail = require(script.Parent.VenomTail),
+	DarkforceSlash = require(script.Parent.DarkforceSlash),
+	StarPortalBarrage = require(script.Parent.StarPortalBarrage),
+	GlaiveCrescent = require(script.Parent.GlaiveCrescent),
+	CopycatCombo = require(script.Parent.CopycatCombo),
+	StarlightSpears = require(script.Parent.StarlightSpears),
 	SpearStorm = require(script.Parent.SpearStorm),
 	BoundingFury = require(script.Parent.BoundingFury),
 	ArmShockwave = require(script.Parent.ArmShockwave),
@@ -75,11 +85,14 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	BusterBarrier = require(script.Parent.BusterBarrier),
 	UnstoppableCharge = require(script.Parent.UnstoppableCharge),
 	KineticBurst = require(script.Parent.KineticBurst),
+	PowerDrain = require(script.Parent.PowerDrain),
 	TenRings = require(script.Parent.TenRings),
 	MachBlitz = require(script.Parent.MachBlitz),
 	WebBarrage = require(script.Parent.WebBarrage),
 	BinaryBeam = require(script.Parent.BinaryBeam),
 	ThunderStorm = require(script.Parent.ThunderStorm),
+	TentacleRampage = require(script.Parent.TentacleRampage),
+	LimboStep = LimboStep,
 	RootSnare = require(script.Parent.RootSnare),
 	Mirage = require(script.Parent.Mirage),
 	EmpathicBloom = require(script.Parent.EmpathicBloom),
@@ -103,6 +116,7 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	GrenadeBarrage = require(script.Parent.GrenadeBarrage),
 	ThunderSquall = require(script.Parent.ThunderSquall),
 	WingStorm = require(script.Parent.WingStorm),
+	SurvivalOfTheFittest = require(script.Parent.SurvivalOfTheFittest),
 	GemCataclysm = require(script.Parent.GemCataclysm),
 	ReactorBarrier = require(script.Parent.ReactorBarrier),
 	SeismicSlam = require(script.Parent.SeismicSlam),
@@ -213,8 +227,9 @@ local CUT_IN_POSE_EXTRA = 0.3
 -- Shield Charge stops this share of the way from touching the front enemy to standing on it, so
 -- his shield overlaps it a little.
 local CHARGE_OVERLAP = 0.7
--- Feral Lunge lands this share of the way from touching its target to standing on it.
-local LUNGE_OVERLAP = 0.5
+-- Titanium Haymaker closes half the gap. Feral Lunge leaves room for the outstretched claws.
+local HAYMAKER_GAP = 0.5
+local LUNGE_GAP = 0.92
 local BEAM_TIME = 0.22
 -- A Fighter's ultimate (FighterScene) has this long to land its hits; whatever it hasn't landed by
 -- then lands anyway, and the hero shows again.
@@ -252,6 +267,7 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	QuantumQuake = "KA-THOOM!",
 	TitaniumHaymaker = "KA-POW!",
 	GemCataclysm = "SNAP!",
+	SurvivalOfTheFittest = "RUPTURE!",
 	ReactorBarrier = "VWOOM!",
 	SeismicSlam = "KRUNCH!",
 	ThornLash = "THWAKK!",
@@ -260,6 +276,14 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	AnnihilationRay = "VRAAAAM!",
 	ChaosPortal = "RRRIIIP!",
 	ShockChain = "KZZ-TAK!",
+	TalonDive = "SKREE!",
+	DetonatorPunch = "CLICK!",
+	VenomTail = "SSST!",
+	DarkforceSlash = "SHRRAK!",
+	StarPortalBarrage = "KA-POW!",
+	GlaiveCrescent = "SHWING!",
+	CopycatCombo = "KLANG!",
+	StarlightSpears = "ZRAKK!",
 	SpearStorm = "SHHK-KLANG!",
 	BoundingFury = "RRRAWR!",
 	ArmShockwave = "KLANG-DOOM!",
@@ -277,6 +301,9 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	BusterBarrier = "KA-THOOM!",
 	UnstoppableCharge = "KRAAASH!",
 	KineticBurst = "VRRRMM!",
+	PowerDrain = "VWOOM!",
+	TentacleRampage = "KA-CHUNK!",
+	LimboStep = "SHIIING!",
 	TenRings = "FWOOSH!",
 	MachBlitz = "ZWOOOSH!",
 	WebBarrage = "THWIP-THWIP!",
@@ -1263,6 +1290,7 @@ function BattleView.start()
 	end
 
 	local function load(snapshot: Snapshot)
+		LimboStep.clear()
 		for _, view in fighters do
 			view.root:Destroy()
 		end
@@ -1711,7 +1739,13 @@ function BattleView.start()
 					end
 				end)
 			else
-				ultimateHit(attacker, target, landHit)
+				-- The delayed blast's art comes from the server cue, outside the punch scene.
+				local ultimateData = HeroDefinitions[attacker.info.defId].ultimate
+				if ultimateData.delayedBlast or ultimateData.limbo then
+					landHit()
+				else
+					ultimateHit(attacker, target, landHit)
+				end
 			end
 			return
 		end
@@ -1813,6 +1847,7 @@ function BattleView.start()
 		if view == nil then
 			return
 		end
+		LimboStep.cancel(view.root)
 		if view.incoming > 0 then
 			view.dying = true
 		else
@@ -1992,7 +2027,7 @@ function BattleView.start()
 		end
 	end
 
-	local function onUltimate(id: number)
+	local function onUltimate(id: number, cutting: boolean?)
 		local hero = fighters[id]
 		if hero == nil then
 			return
@@ -2003,6 +2038,12 @@ function BattleView.start()
 		end
 		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
 		stunArt = nil
+		if kind == "LimboStep" and not cutting then
+			-- The opening hold has no Hit. Its later cue starts the sword scene.
+			FighterView.ultimatePose(hero, 0.55)
+			SoundPlayer.playUltimateCast(kind)
+			return
+		end
 		if SCENES[kind] and hero.art ~= nil then
 			-- Its hits show as its scene plays (playScene), once the batch is done.
 			FighterView.ultimatePose(hero, ULTIMATE_POSE_TIME)
@@ -2111,6 +2152,7 @@ function BattleView.start()
 		return {
 			center = FighterView.center(view),
 			feet = FighterView.feet(view),
+			root = view.root,
 			width = view.root.Size.X.Scale,
 			height = view.height,
 		}
@@ -2181,7 +2223,7 @@ function BattleView.start()
 					SoundPlayer.playUltimateHit(sceneKind, index)
 					landHit()
 					local id = view.info.id
-					if stunsOnLanding[id] then
+					if stunsOnLanding[id] and (sceneKind ~= "ShockChain" or index == #leap.hits) then
 						stunsOnLanding[id] = nil
 						if fighters[id] == view then
 							FighterView.setStunned(view, true, stunArt)
@@ -2193,8 +2235,11 @@ function BattleView.start()
 		end
 		local allies = {}
 		local team = {}
+		local enemyFront = math.huge
 		for _, view in fighters do
-			if view.info.side == "Hero" then
+			if view.info.side == "Enemy" and view.alive then
+				enemyFront = math.min(enemyFront, view.root.Position.X.Scale - view.root.Size.X.Scale / 2)
+			elseif view.info.side == "Hero" then
 				table.insert(team, spotOf(view))
 				if view ~= hero and view.alive then
 					table.insert(allies, spotOf(view))
@@ -2215,13 +2260,17 @@ function BattleView.start()
 			poses = { idle = idle, attack = attack, ultimate = ultimatePose },
 			hits = hits,
 			targets = spots,
+			enemyFront = enemyFront,
+			openingHits = HeroDefinitions[hero.info.defId].ultimate.hits or 1,
 			allies = allies,
 			team = team,
 			home = function(): UDim2
 				return FighterView.feet(hero)
 			end,
-			setHidden = function(hidden: boolean)
-				FighterView.setHidden(hero, hidden)
+			setHidden = function(hidden: boolean, flyer: FighterScene.Flyer?)
+				if latestScene[hero] == sceneToken then
+					FighterView.setHidden(hero, hidden, flyer)
+				end
 			end,
 			fade = function(transparency: number, duration: number)
 				FighterView.fade(hero, transparency, duration)
@@ -2245,8 +2294,13 @@ function BattleView.start()
 				end
 			end,
 		}
-		SoundPlayer.playUltimateCast(sceneKind)
+		if sceneKind ~= "LimboStep" then
+			SoundPlayer.playUltimateCast(sceneKind)
+		end
 		local ok, problem = pcall(module.play, scene)
+		if leap.waveOver and sceneKind == "DetonatorPunch" then
+			DetonatorPunch.clear(effectLayer)
+		end
 		if not ok then
 			warn(`{leap.sceneKind} failed: {problem}`)
 		end
@@ -2282,6 +2336,7 @@ function BattleView.start()
 		-- Shield Charge: where the shield meets the front enemy, and how far its shockwave rolls.
 		-- Feral Lunge: the middle of the enemy he jumps at.
 		local contact: UDim2? = nil
+		local clawTip: UDim2? = nil
 		local farX = 0
 		local function land(ground: UDim2?)
 			for _, landHit in leap.hits do
@@ -2311,6 +2366,12 @@ function BattleView.start()
 				elseif charge and contact then
 					ShieldCharge.play(effectLayer, pieces, contact, ground, farX)
 				elseif lunge and contact then
+					local tip = clawTip
+					if tip and pieces.reach then
+						local trail = FighterScene.stretch(effectLayer, "ClawReach", pieces.reach, tip, contact, 1, 1)
+						FighterScene.fade(trail, 0.17, 0.05)
+						task.delay(0.23, trail.Destroy, trail)
+					end
 					FeralLunge.play(effectLayer, pieces, contact)
 				elseif haymaker and contact then
 					TitaniumHaymaker.play(effectLayer, pieces, contact, ground)
@@ -2415,8 +2476,30 @@ function BattleView.start()
 			-- He lands just in front of it, claws (or fist) in it.
 			local target = leap.targets[1]
 			local feet = FighterView.feet(target)
-			local gap = (hero.root.Size.X.Scale + target.root.Size.X.Scale) / 2 * LUNGE_OVERLAP
-			landing = UDim2.fromScale(feet.X.Scale - gap, feet.Y.Scale)
+			local gap = (hero.root.Size.X.Scale + target.root.Size.X.Scale)
+				/ 2
+				* (if lunge then LUNGE_GAP else HAYMAKER_GAP)
+			local landingX = feet.X.Scale - gap
+			if lunge then
+				-- The highest-HP target can be behind other enemies. Carry the
+				-- slash past them instead of planting the hero on their heads.
+				local clear = landingX
+				for _, other in fighters do
+					if other ~= target and other.info.side == "Enemy" and other.alive then
+						local left = FighterView.feet(other).X.Scale - other.root.Size.X.Scale / 2
+						clear = math.min(clear, left - hero.root.Size.X.Scale * 0.65)
+					end
+				end
+				if clear < landingX then
+					landingX = clear
+					clawTip = FighterScene.fromFeet(
+						UDim2.fromScale(landingX, feet.Y.Scale),
+						hero.height,
+						Vector2.new(0.55, 0.26)
+					)
+				end
+			end
+			landing = UDim2.fromScale(landingX, feet.Y.Scale)
 			contact = FighterView.center(target)
 		end
 		if charge then
@@ -2449,6 +2532,11 @@ function BattleView.start()
 		SoundPlayer.playUltimateCast(leap.kind)
 		HeroLeap.play(effectLayer, {
 			style = if crash then "Drop" elseif charge or haymaker then "Charge" else "Jump",
+			onFlyer = if lunge
+				then function(frame: Frame, picture: ImageLabel)
+					FighterView.setHidden(hero, true, { frame = frame, picture = picture })
+				end
+				else nil,
 			flyPose = flyPose or landPose,
 			landPose = hitPose or landPose,
 			returnPose = returnPose or landPose,
@@ -3015,6 +3103,24 @@ function BattleView.start()
 			-- A fighter the ultimate hits gets its effects as the hit lands, and a hero who leaps gets
 			-- his own as he lands.
 			if table.find(leap.targets, view) or (view == leap.hero and leap.kind ~= "Scene") then
+				-- A return or final strike can revisit an earlier target. Attach its
+				-- status to the hit just received so the opening hit cannot show it early.
+				local index = #leap.hits
+				if leap.kind == "Scene" and index > 0 and leap.hitTargets[index] == view then
+					local ultimate = HeroDefinitions[leap.hero.info.defId].ultimate
+					for _, given in ultimate.statuses or {} do
+						if given.effect == effect and (given.to == "Return" or given.to == "Finisher") then
+							local land = leap.hits[index]
+							leap.hits[index] = function()
+								land()
+								if fighters[id] == view and view.alive and (statusNow[id] or {})[effect] then
+									showStatus(view, effect)
+								end
+							end
+							return
+						end
+					end
+				end
 				local waiting = statusOnHit[id]
 				if waiting == nil then
 					waiting = {}
@@ -3122,6 +3228,10 @@ function BattleView.start()
 	end
 
 	local function handle(event: BattleEvent)
+		if event.kind == "WaveCleared" or event.kind == "Defeat" or event.kind == "StageOver" then
+			DetonatorPunch.clear(effectLayer)
+			LimboStep.clear()
+		end
 		-- A force bubble's soak only goes with the pet shield's soak right after it.
 		if event.kind ~= "PetShield" and event.kind ~= "Barrier" then
 			lastSoak = nil
@@ -3176,6 +3286,41 @@ function BattleView.start()
 			end
 		elseif event.kind == "UltimateStart" then
 			onUltimateStart(event.id)
+		elseif event.kind == "Limbo" then
+			local hero, target = fighters[event.source], fighters[event.target]
+			if hero and target then
+				LimboStep.open(
+					effectLayer,
+					FighterView.ultimatePieces(hero),
+					target.root,
+					target.body,
+					target.overhead,
+					event.held
+				)
+			end
+		elseif event.kind == "LimboCut" then
+			local target = fighters[event.target]
+			if target then
+				LimboStep.release(target.root)
+			end
+			local caster = fighters[event.source]
+			if caster and caster.alive then
+				onUltimate(event.source, true)
+			end
+		elseif event.kind == "DelayedBlast" then
+			local spots = {}
+			for _, id in event.targets do
+				local target = fighters[id]
+				if target then
+					table.insert(spots, spotOf(target))
+				end
+			end
+			local hero = fighters[event.source]
+			DetonatorPunch.detonate(effectLayer)
+			if hero and #spots > 0 then
+				SoundPlayer.play("ult_explosion_big")
+				DetonatorPunch.blast(effectLayer, FighterView.ultimatePieces(hero), spots)
+			end
 		elseif event.kind == "Ultimate" then
 			onUltimate(event.id)
 		elseif event.kind == "Miss" then

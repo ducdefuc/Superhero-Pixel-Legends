@@ -58,6 +58,8 @@ function BinaryBeam.play(scene: Scene)
 			end
 		end)
 	end
+	-- Show Haste as the beam reaches the far end.
+	FighterScene.after(holder, CHARGE_TIME + REACH_TIME, scene.heal)
 	FighterScene.pop(
 		holder,
 		"Star",

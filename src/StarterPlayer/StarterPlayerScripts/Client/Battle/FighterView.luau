@@ -151,17 +151,8 @@ local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
 -- A frozen fighter is icy blue, a time-stopped one teal.
 local FROZEN_COLOR = Color3.fromRGB(150, 215, 255)
 local TIME_STOP_COLOR = Color3.fromRGB(170, 235, 225)
--- The glitch (FighterView.glitch): how many slices the body breaks into, how far they jump (body
--- widths), how far the red and cyan ghosts split off (body widths), how much of it blinks out at
--- worst, how see-through the ghosts are, and seconds between one jitter and the next.
-local GLITCH_SLICES = 7
-local GLITCH_SHIFT = 0.35
-local GLITCH_SPLIT = 0.12
-local GLITCH_VANISH = 0.8
-local GLITCH_GHOST_TRANSPARENCY = 0.35
-local GLITCH_STEP = 0.04
-local GLITCH_RED = Color3.fromRGB(255, 50, 90)
-local GLITCH_CYAN = Color3.fromRGB(40, 240, 255)
+-- Snap splits the right half of the sprite into independently drifting strips.
+local GLITCH_SLICES = 10
 local SHIELD_COLOR = Color3.fromRGB(120, 200, 255)
 local SHIELD_EDGE_COLOR = Color3.fromRGB(200, 240, 255)
 local FLASH_TIME = 0.07
@@ -218,6 +209,7 @@ export type FighterView = {
 	ultimateUntil: number,
 	hitUntil: number,
 	overhead: Frame,
+	releasePlate: (() -> ())?,
 	barShadow: Frame,
 	readyAura: Frame?,
 	hpBar: Frame,
@@ -1428,9 +1420,46 @@ function FighterView.isGiant(view: FighterView): boolean
 	return view.giant ~= nil
 end
 
--- Hides the fighter's body (its HP bar stays), for an ultimate that flies a copy of it to the
--- enemies and back.
-function FighterView.setHidden(view: FighterView, hidden: boolean)
+-- A scene can take the live overhead along with its moving copy of the fighter.
+function FighterView.setHidden(view: FighterView, hidden: boolean, flyer: { frame: Frame, picture: ImageLabel }?)
+	local release = view.releasePlate
+	if release then
+		release()
+	end
+	if hidden and flyer then
+		local root, plate = view.root, view.overhead
+		local frame, picture = flyer.frame, flyer.picture
+		local home = plate.Position
+		-- Listen to the actual tween changes. Sampling before the tween step leaves
+		-- the plate one frame behind. The frame travels and the picture hops inside it.
+		local function follow()
+			local delta = frame.Position - root.Position
+			local rise = picture.Position.Y.Scale * frame.Size.Y.Scale
+			plate.Position = home
+				+ UDim2.fromScale(
+					delta.X.Scale / root.Size.X.Scale,
+					(delta.Y.Scale + rise + view.height - frame.Size.Y.Scale) / view.height
+				)
+		end
+		local function visible()
+			plate.Visible = frame.Visible and view.alive
+		end
+		local blink = frame:GetPropertyChangedSignal("Visible"):Connect(visible)
+		visible()
+		local travel = frame:GetPropertyChangedSignal("Position"):Connect(follow)
+		local hop = picture:GetPropertyChangedSignal("Position"):Connect(follow)
+		local glideHome = root:GetPropertyChangedSignal("Position"):Connect(follow)
+		view.releasePlate = function()
+			blink:Disconnect()
+			plate.Visible = view.alive
+			travel:Disconnect()
+			hop:Disconnect()
+			glideHome:Disconnect()
+			plate.Position = home
+			view.releasePlate = nil
+		end
+		follow()
+	end
 	view.body.Visible = not hidden
 end
 
@@ -2435,10 +2464,8 @@ function FighterView.pingReceiver(view: FighterView)
 	end
 end
 
--- Glitches the fighter for `duration` seconds, as if it's being erased (Gem Cataclysm's Snap): its
--- body breaks into slices that jump sideways, red and cyan ghosts of it shake around it, and more
--- and more of it blinks out, worst halfway, until it pulls back together whole at the end. Its HP
--- bar stays. Blocks glitch the same way.
+-- Keep the left half anchored. The strips of the right half scatter and reassemble
+-- without moving the real fighter, its status icons or its HP bar.
 function FighterView.glitch(view: FighterView, duration: number)
 	local root, body = view.root, view.body
 	if root.Parent == nil or not body.Visible or root:FindFirstChild("Glitch") then
@@ -2449,67 +2476,53 @@ function FighterView.glitch(view: FighterView, duration: number)
 	holder.BackgroundTransparency = 1
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = body.ZIndex
-
-	-- A copy of the body, tinted for a ghost.
-	local function copy(parent: Instance, tint: Color3?, transparency: number): GuiObject
-		local clone = body:Clone()
-		clone.Visible = true
-		for _, part in clone:GetDescendants() do
-			if part:IsA("ImageLabel") then
-				part.ImageColor3 = tint or part.ImageColor3
-				part.ImageTransparency = transparency
-			end
-		end
-		if tint and view.sprite == nil then
-			clone.BackgroundColor3 = tint
-			clone.BackgroundTransparency = transparency
-		end
-		clone.Parent = parent
-		return clone
-	end
-
-	local red = copy(holder, GLITCH_RED, GLITCH_GHOST_TRANSPARENCY)
-	local cyan = copy(holder, GLITCH_CYAN, GLITCH_GHOST_TRANSPARENCY)
-	local slices: { Frame } = {}
-	for index = 1, GLITCH_SLICES do
-		local slice = Instance.new("Frame")
-		slice.Name = "Slice"
-		slice.BackgroundTransparency = 1
-		slice.ClipsDescendants = true
-		slice.Position = UDim2.fromScale(0, (index - 1) / GLITCH_SLICES)
-		slice.Size = UDim2.fromScale(1, 1 / GLITCH_SLICES)
-		slice.Parent = holder
-		-- The whole body inside, shifted so this slice shows its own band of it.
-		local band = copy(slice, nil, 0)
-		band.Size = UDim2.fromScale(1, GLITCH_SLICES)
-		band.Position = UDim2.fromScale(0, -(index - 1))
-		table.insert(slices, slice)
-	end
-	body.Visible = false
 	holder.Parent = root
 
-	local random = Random.new()
-	local started = os.clock()
-	task.spawn(function()
-		while holder.Parent and os.clock() - started < duration do
-			-- 0 at the start and the end, 1 halfway: how badly it's glitching.
-			local strength = math.sin(math.min((os.clock() - started) / duration, 1) * math.pi)
-			for index, slice in slices do
-				local shift = if random:NextNumber() < 0.6
-					then random:NextNumber(-1, 1) * GLITCH_SHIFT * strength
-					else 0
-				slice.Position = UDim2.fromScale(shift, (index - 1) / GLITCH_SLICES)
-				slice.Visible = random:NextNumber() > strength * GLITCH_VANISH
+	local function strip(x: number, y: number, height: number): Frame
+		local slice = Instance.new("Frame")
+		slice.BackgroundTransparency = 1
+		slice.ClipsDescendants = true
+		slice.Position = UDim2.fromScale(x, y)
+		slice.Size = UDim2.fromScale(0.5, height)
+		slice.Parent = holder
+		local band = body:Clone()
+		band.Size = UDim2.fromScale(2, 1 / height)
+		band.Position = UDim2.fromScale(-2 * x, -y / height)
+		band.Parent = slice
+		return slice
+	end
+	strip(0, 0, 1)
+	for i = 1, GLITCH_SLICES do
+		local slice = strip(0.5, (i - 1) / GLITCH_SLICES, 1 / GLITCH_SLICES)
+		local home = slice.Position
+		local drift = UDim2.fromScale(0.14 + (i * 7 % 11) * 0.052, -0.05 - (i * 3 % 7) * 0.022)
+		local delay = i * duration * 0.018
+		task.delay(delay, function()
+			if not slice.Parent then
+				return
 			end
-			local split = GLITCH_SPLIT * (0.4 + strength)
-			red.Position = UDim2.fromScale(-split * random:NextNumber(0.5, 1), random:NextNumber(-0.03, 0.03))
-			cyan.Position = UDim2.fromScale(split * random:NextNumber(0.5, 1), random:NextNumber(-0.03, 0.03))
-			red.Visible = random:NextNumber() > 0.25
-			cyan.Visible = random:NextNumber() > 0.25
-			task.wait(GLITCH_STEP)
-		end
+			TweenService:Create(slice, TweenInfo.new(duration * 0.34), { Position = home + drift }):Play()
+			task.delay(duration * 0.34, function()
+				if not slice.Parent then
+					return
+				end
+				slice.Visible = false
+				task.delay(duration * 0.18, function()
+					if not slice.Parent then
+						return
+					end
+					slice.Visible = true
+					TweenService:Create(slice, TweenInfo.new(duration * 0.28), { Position = home }):Play()
+				end)
+			end)
+		end)
+	end
+	body.Visible = false
+	task.delay(duration, function()
 		holder:Destroy()
-		body.Visible = true
+		if body.Parent then
+			body.Visible = true
+		end
 	end)
 end
 

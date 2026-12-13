@@ -271,6 +271,7 @@ export type Battle = {
 	cutIn: CutIn?,
 	-- Seconds until the next cut-in may start, while the last ultimate's animation plays.
 	ultimateGap: number,
+	blasts: { { hero: Fighter, timer: number, power: number, cut: { target: Fighter, splash: number, seal: number }? } },
 	-- Seconds left of Shield Wall's art and of Pulse Overdrive's (their Guard and Might are status
 	-- effects on each hero).
 	shieldTimer: number,
@@ -639,6 +640,7 @@ local function enemyHomeX(order: number, count: number): number
 end
 
 local function startWave(battle: Battle, wave: number, events: { BattleEvent })
+	table.clear(battle.blasts)
 	-- Drop the enemies that fell in the last wave; fallen heroes stay until they're revived.
 	local kept = {}
 	for _, fighter in battle.fighters do
@@ -906,6 +908,60 @@ local function loseHp(
 	return lost
 end
 
+-- Remaining damage and whether a bubble or pet shield already reports a full block.
+local function absorbDamage(
+	attacker: Fighter,
+	target: Fighter,
+	damage: number,
+	events: { BattleEvent }
+): (number, boolean)
+	-- Force Bubbles, then the pet's shields, then a Shield effect: each soaks what it can. The bubble
+	-- pops when it's used up.
+	local bubbleSoak = math.min(target.barrier, damage)
+	if bubbleSoak > 0 then
+		target.barrier -= bubbleSoak
+		if target.barrier <= 0 then
+			target.barrier = 0
+			target.barrierTimer = 0
+		end
+	end
+	local shieldSoak = if #target.shields > 0 then soakShields(target, damage - bubbleSoak) else 0
+	local statusSoak = 0
+	local shield = target.statuses.Shield
+	if shield and damage - bubbleSoak - shieldSoak > 0 then
+		statusSoak = math.min(shield.value, damage - bubbleSoak - shieldSoak)
+		shield.value -= statusSoak
+		if shield.value <= 0 then
+			target.statuses.Shield = nil
+		end
+	end
+	damage -= bubbleSoak + shieldSoak + statusSoak
+	-- A hit they soak whole has no Hit event (blocked), so these say who attacked.
+	if bubbleSoak > 0 then
+		emit(events, {
+			kind = "Barrier",
+			id = target.id,
+			amount = target.barrier,
+			max = target.barrierMax,
+			source = attacker.id,
+			blocked = damage <= 0,
+		})
+	end
+	if shieldSoak > 0 then
+		emit(events, {
+			kind = "PetShield",
+			id = target.id,
+			amount = shieldTotal(target),
+			source = attacker.id,
+			blocked = damage <= 0,
+		})
+	end
+	if bubbleSoak + shieldSoak + statusSoak > 0 then
+		syncShield(target, events)
+	end
+	return damage, damage <= 0 and bubbleSoak + shieldSoak > 0
+end
+
 -- One hit from the attacker on the target (an attack, an ultimate's hit, or with `passive` a
 -- passive's hit). Returns whether it landed (a miss doesn't).
 local function dealDamage(
@@ -963,52 +1019,10 @@ local function dealDamage(
 				* PassiveRunner.damageScale(battle, attacker, target, ultimate)
 		)
 	)
-	-- Force Bubbles, then the pet's shields, then a Shield effect: each soaks what it can. The bubble
-	-- pops when it's used up.
-	local bubbleSoak = math.min(target.barrier, damage)
-	if bubbleSoak > 0 then
-		target.barrier -= bubbleSoak
-		if target.barrier <= 0 then
-			target.barrier = 0
-			target.barrierTimer = 0
-		end
-	end
-	local shieldSoak = if #target.shields > 0 then soakShields(target, damage - bubbleSoak) else 0
-	local statusSoak = 0
-	local shield = target.statuses.Shield
-	if shield and damage - bubbleSoak - shieldSoak > 0 then
-		statusSoak = math.min(shield.value, damage - bubbleSoak - shieldSoak)
-		shield.value -= statusSoak
-		if shield.value <= 0 then
-			target.statuses.Shield = nil
-		end
-	end
-	damage -= bubbleSoak + shieldSoak + statusSoak
-	-- A hit they soak whole has no Hit event (blocked), so these say who attacked.
-	if bubbleSoak > 0 then
-		emit(events, {
-			kind = "Barrier",
-			id = target.id,
-			amount = target.barrier,
-			max = target.barrierMax,
-			source = attacker.id,
-			blocked = damage <= 0,
-		})
-	end
-	if shieldSoak > 0 then
-		emit(events, {
-			kind = "PetShield",
-			id = target.id,
-			amount = shieldTotal(target),
-			source = attacker.id,
-			blocked = damage <= 0,
-		})
-	end
-	if bubbleSoak + shieldSoak + statusSoak > 0 then
-		syncShield(target, events)
-	end
+	local blocked: boolean
+	damage, blocked = absorbDamage(attacker, target, damage, events)
 	if damage <= 0 then
-		if bubbleSoak + shieldSoak == 0 then
+		if not blocked then
 			-- Only the Shield effect soaked it: a Hit for 0, so the attack still shows (BLOCKED).
 			loseHp(battle, target, 0, events, attacker.id, crit, ultimate, nil, nil, nil, passive)
 		end
@@ -1495,6 +1509,51 @@ local function byPlace(enemies: { Fighter }): { Fighter }
 	return enemies
 end
 
+-- Only called on fighting ticks. Keep cast order when several blasts land together.
+local function tickBlasts(battle: Battle, dt: number, events: { BattleEvent })
+	local i = 1
+	while i <= #battle.blasts do
+		local blast = battle.blasts[i]
+		blast.timer -= dt
+		if blast.timer > TIMER_DONE then
+			i += 1
+			continue
+		end
+		table.remove(battle.blasts, i)
+		local enemies = byPlace(enemiesInReach(battle))
+		local cut = blast.cut
+		if cut then
+			-- The original enemy owns the main hit even if its HP rank changed.
+			-- If it fell in Limbo, the others still take only splash damage.
+			local target = cut.target
+			local hero = blast.hero
+			emit(events, { kind = "LimboCut", source = hero.id, target = target.id })
+			if target.alive then
+				dealDamage(battle, hero, target, rollDamage(battle, hero, blast.power), false, true, events)
+				-- Status timers are advanced later in this very step. Leave the
+				-- full duration on the fresh seal after that tick.
+				applyStatus(target, "Seal", events, { seconds = cut.seal + dt, source = hero })
+			end
+			for _, enemy in enemies do
+				if enemy ~= target and enemy.alive and cut.splash > 0 then
+					dealDamage(battle, hero, enemy, rollDamage(battle, hero, cut.splash), false, true, events)
+				end
+			end
+			continue
+		end
+		local targets = {}
+		for _, enemy in enemies do
+			table.insert(targets, enemy.id)
+		end
+		emit(events, { kind = "DelayedBlast", source = blast.hero.id, targets = targets })
+		for _, enemy in enemies do
+			if enemy.alive then
+				dealDamage(battle, blast.hero, enemy, rollDamage(battle, blast.hero, blast.power), false, true, events)
+			end
+		end
+	end
+end
+
 -- Fires the hero's ultimate: its `shape` picks the enemies it reaches, and its numbers say what it
 -- does to them and to the team (HeroDefinitions.Ultimate). Its kind is only the client's scene.
 local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent })
@@ -1543,7 +1602,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		end
 	end
 	local hits = 0
-	-- Every enemy it reached, for its backHit.
+	-- Every enemy it reached, for its finisher.
 	local struck: { Fighter } = {}
 	-- What the ultimate does to an enemy it reaches: its hit (none with no power), then the effects
 	-- that go to each enemy it hits and its hold (so the client shows them all when the hit lands).
@@ -1590,8 +1649,11 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	end
 	-- `hits` times, the enemy `better` picks then (one that falls hands the rest on to the next).
 	local function hitPicked(better: (Fighter, Fighter) -> boolean)
+		local target: Fighter? = nil
 		for _ = 1, ultimate.hits or 1 do
-			local target = pick(better)
+			if not ultimate.lockTarget or not target or not target.alive then
+				target = pick(better)
+			end
 			if target == nil then
 				break
 			end
@@ -1613,7 +1675,17 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	local shape = ultimate.shape
 	if shape == "One" then
 		local target = pick(PICKS[ultimate.pick or "Front"])
-		if target then
+		local limbo = ultimate.limbo
+		if target and limbo then
+			local held = applyStatus(target, "Stun", events, { seconds = limbo.seconds, source = hero })
+			emit(events, { kind = "Limbo", source = hero.id, target = target.id, held = held })
+			table.insert(battle.blasts, {
+				hero = hero,
+				timer = limbo.seconds,
+				power = ultimate.power,
+				cut = { target = target, splash = ultimate.splash or 0, seal = limbo.seal },
+			})
+		elseif target then
 			hit(target)
 			-- The splash goes on through the rest of the line.
 			local splash = ultimate.splash
@@ -1650,14 +1722,44 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				table.insert(onScreen, fighter)
 			end
 		end
-		-- By places in the line, or with byPosition by where they stand right now.
-		if ultimate.byPosition then
+		-- HP loss ranks current HP. Other screen attacks use places or current positions.
+		local loss = ultimate.hpLoss
+		if loss then
+			-- Snapshot targets and amounts before the first hit. Ties go front to back.
 			table.sort(onScreen, function(a, b)
-				return a.x < b.x
+				if a.hp ~= b.hp then
+					return a.hp > b.hp
+				end
+				return if a.homeX == b.homeX then a.id < b.id else a.homeX < b.homeX
 			end)
-			hitAll(onScreen)
+			local losses: { number } = {}
+			for i = 1, math.ceil(#onScreen / 2) do
+				local target = onScreen[i]
+				local def = EnemyDefinitions[target.defId]
+				local share = if def.boss then loss.boss elseif def.elite then loss.elite else loss.normal
+				losses[i] = math.ceil(target.hp * share)
+			end
+			-- HP loss has no attack roll, crit, origin multiplier, lifesteal or reflect.
+			for i, amount in losses do
+				local target = onScreen[i]
+				local remaining, blocked = absorbDamage(hero, target, amount, events)
+				if not blocked then
+					local lost = math.min(remaining, math.max(0, target.hp - 1))
+					loseHp(battle, target, lost, events, hero.id, false, true, nil)
+				end
+			end
 		else
-			hitAll(byPlace(onScreen))
+			if ultimate.byPosition then
+				table.sort(onScreen, function(a, b)
+					return a.x < b.x
+				end)
+			else
+				byPlace(onScreen)
+			end
+			-- Keep the same screen snapshot for each pass. hitAll skips the fallen.
+			for _ = 1, ultimate.hits or 1 do
+				hitAll(onScreen)
+			end
 		end
 	elseif shape == "Focus" then
 		hitPicked(PICKS[ultimate.pick or "Front"])
@@ -1712,20 +1814,52 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		end
 	end
 
-	-- One more hit on the back one of the enemies it reached that's still standing (Jugg Titan's
-	-- charge ends on it): backHit times attack, a crit of its own.
-	local backHit = ultimate.backHit
-	if backHit and backHit > 0 then
-		local back: Fighter? = nil
-		for _, enemy in struck do
-			if enemy.alive and (back == nil or enemy.homeX > back.homeX) then
-				back = enemy
+	local back = ultimate.returnPower
+	if back then
+		for i = #targets, 1, -1 do
+			local enemy = targets[i]
+			if enemy.alive then
+				hit(enemy, back)
+				if enemy.alive then
+					give(enemy, "Return")
+				end
 			end
 		end
-		if back then
+	end
+	local burst = ultimate.burstPower
+	if burst then
+		for _, enemy in standing() do
+			hit(enemy, burst)
+		end
+	end
+
+	-- The charge belongs to the wave. Its original target plays no part in the blast.
+	local delayed = ultimate.delayedBlast
+	if delayed and #struck > 0 then
+		table.insert(battle.blasts, { hero = hero, timer = delayed.seconds, power = delayed.power })
+	end
+	local finish = ultimate.finisher
+	if finish then
+		local better = PICKS[finish.pick]
+		local target: Fighter? = nil
+		local candidates = if shape == "Sweep" then targets else struck
+		for _, enemy in candidates do
+			if enemy.alive and (target == nil or better(enemy, target)) then
+				target = enemy
+			end
+		end
+		if target then
 			local crit = canCrit and battle.rng:NextNumber() < hero.critChance
-			local damage = rollDamage(battle, hero, backHit * (if crit then hero.critDamage else 1))
-			dealDamage(battle, hero, back, damage, crit, true, events)
+			local damage = rollDamage(battle, hero, finish.power * (if crit then hero.critDamage else 1))
+			dealDamage(battle, hero, target, damage, crit, true, events)
+			if target.alive then
+				give(target, "Finisher")
+			end
+			if not target.alive and finish.energyOnKill then
+				gainEnergy(hero, finish.energyOnKill, events)
+			elseif target.alive and finish.stun then
+				applyStatus(target, "Stun", events, { seconds = finish.stun, source = hero })
+			end
 		end
 	end
 
@@ -2284,7 +2418,7 @@ end
 -- Whether nothing plays in the TEST LAB: no ultimate asked for, in its cut-in or playing, and no pet
 -- skill waiting to fire or with steps still to land.
 local function labQuiet(battle: Battle): boolean
-	if battle.cutIn ~= nil or battle.ultimateGap > 0 or next(battle.requested) ~= nil then
+	if battle.cutIn ~= nil or battle.ultimateGap > 0 or #battle.blasts > 0 or next(battle.requested) ~= nil then
 		return false
 	end
 	local pet = battle.pet
@@ -2411,6 +2545,7 @@ function BattleSim.new(
 		requested = {},
 		cutIn = nil,
 		ultimateGap = 0,
+		blasts = {},
 		shieldTimer = 0,
 		boostTimer = 0,
 		dodgeTimer = 0,
@@ -2750,6 +2885,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 				useUltimate(battle, cutIn.hero, events)
 			end
 		else
+			tickBlasts(battle, dt, events)
 			tickPetSteps(battle, dt, events)
 			tickStatuses(battle, dt, events)
 			PassiveRunner.tick(battle, dt, events)
@@ -2767,12 +2903,14 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		end
 		local plan = battle.plan
 		if not anyAlive(battle, "Enemy") then
+			table.clear(battle.blasts)
 			if plan and battle.wave >= #plan.rounds then
 				finishStage(battle, true, events)
 			else
 				clearWave(battle, events)
 			end
 		elseif not anyAlive(battle, "Hero") and not PassiveRunner.reviving(battle) then
+			table.clear(battle.blasts)
 			-- (A hero about to get back up from its passive holds the defeat off.)
 			if plan then
 				finishStage(battle, false, events)

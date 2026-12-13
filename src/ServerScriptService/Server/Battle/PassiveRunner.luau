@@ -51,6 +51,8 @@ export type Api = {
 -- How close (studs) to the target another enemy must stand for a "Near" strike.
 local NEAR_REACH = 14
 -- A hero's own healing passives (Regen effects, regen auras) heal once every this many seconds.
+-- Match BattleSim when a timer leaves a tiny remainder at a fixed-step boundary.
+local TIMER_DONE = 1e-9
 local REGEN_TICK = 1
 
 -- One block's own state.
@@ -1068,7 +1070,7 @@ function PassiveRunner.beforeHit(battle: Battle, target: Fighter, attacker: Figh
 		local every = block.every or 1
 		if
 			state.hits % every ~= 0
-			or per.cooldown > 0
+			or per.cooldown > TIMER_DONE
 			or (block.once and per.fired)
 			or not holds(battle, target, state, block.when, context)
 		then
@@ -1317,7 +1319,8 @@ function PassiveRunner.tick(battle: Battle, dt: number, events: Events)
 		local pending = state.revive
 		if pending then
 			pending.timer -= dt
-			if pending.timer <= 0 then
+			-- Match the BattleSim timer tolerance. At 30 Hz five seconds can leave a tiny positive remainder.
+			if pending.timer <= TIMER_DONE then
 				state.revive = nil
 				if not hero.alive then
 					state.per[pending.block].used += 1

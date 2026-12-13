@@ -2,7 +2,7 @@
 -- Jugg Titan's Unstoppable Charge (T3, 2026-12-12): he hunches (his ultimate pose, the charge) and
 -- charges straight through the whole line, red speed lines streaming behind him and a wedge of fire
 -- in front. Each enemy takes a burst as he ploughs through it (its hit); the back one takes a huge
--- explosion as he slams into it (its hit and his backHit: the impact), a ring of fire and a crack
+-- explosion as he slams into it (its hit and his finisher: the impact), a ring of fire and a crack
 -- in the ground under it, rocks and dust flying. He skids to a stop past it, then runs home. His
 -- Guard shows after it (its status icon). Pieces: push, lines, burst, burst2, boom, ring, crack, dust,
 -- rock, puff.

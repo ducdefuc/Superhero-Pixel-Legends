@@ -11,7 +11,7 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   in `docs/KIT_PLAN.md` (next item), not by Codex.
 - **Hero kits:** for hero passives, ultimates, ascensions, the new characters or wiring a redrawn
   hero's sheet, read `docs/HERO_KITS.md` first and follow it; every hero's planned kit is in
-  `docs/KIT_PLAN.md`. Claude plans the kits itself: the owner took Codex off them (2026-12-12).
+  `docs/KIT_PLAN.md`. Codex implements the planned hero batches from T4 onward. Claude handles pets.
 - **Gear:** for gear passives, Mythic (and rarer) abilities or gear stats, read `docs/GEAR_PLAN.md`
   first; its numbers are in `tools/gear/gear_plan.py`. Claude designs the gear too: the owner took it
   off Codex (2026-12-12). `docs/GEAR_CONCEPTS.md` is Codex's earlier design, kept for the record.
@@ -22,7 +22,8 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Building in batches:** the order of the build (hero kits, gear abilities, pet scenes), one batch
   per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
   batch.
-- **Git:** the owner handles it. Don't commit, stage, push or merge unless they say so. For now,
-  all work happens on `main` in this folder: no worktrees and no other branches (owner, 2026-12-09).
+- **Git:** the owner handles it. Don't commit, stage, push or merge unless they say so. For parallel
+  batches, Claude uses main for pets and Codex uses a separate hero worktree and local Studio
+  file. Keep their Rojo servers separate (34872 for main and 34873 for T4).
 - **Questions:** ask when a request is really open rather than guessing, and mark ideas of your own
   as proposals.

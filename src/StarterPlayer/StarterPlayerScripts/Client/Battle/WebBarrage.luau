@@ -141,7 +141,7 @@ function WebBarrage.play(scene: Scene)
 	-- The towline: from his raised wrist out to the knot, then reeled back in.
 	local towline = pieces.towline
 	FighterScene.after(holder, CHARGE_TIME, function()
-		scene.setHidden(true)
+		scene.setHidden(true, flyer)
 		flyer.frame.Visible = true
 		if towline == nil then
 			return
@@ -269,7 +269,7 @@ function WebBarrage.play(scene: Scene)
 	FighterScene.after(holder, back, function()
 		FighterScene.showPose(flyer, scene.poses.ultimate)
 		flyer.frame.Position = from
-		FighterScene.hop(flyer, home, HOME_TIME, height * HOME_LIFT)
+		FighterScene.hop(flyer, scene.home(), HOME_TIME, height * HOME_LIFT)
 	end)
 	FighterScene.after(holder, done, function()
 		flyer.frame:Destroy()

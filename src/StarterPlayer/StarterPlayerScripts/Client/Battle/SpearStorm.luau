@@ -29,7 +29,7 @@ local STRIKES = {
 local SPOKE_ANGLES = { -44, -22, 0, 22, 44 }
 -- Her grip and the spear's tip in her ultimate pose, and her rear heel, in her heights from her feet.
 local GRIP = Vector2.new(0.12, 0.42)
-local SPEAR_TIP = Vector2.new(0.75, 0.82)
+local SPEAR_TIP = Vector2.new(0.62, 0.1)
 local HEEL = Vector2.new(-0.3, 0.02)
 local CHARGE_TIME = 0.36
 local STEP_AT = 0.36

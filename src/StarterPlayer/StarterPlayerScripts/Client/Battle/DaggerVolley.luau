@@ -27,7 +27,7 @@ local TRAIL_LAG = 0.025
 local RETURN_TIME = 0.35
 local RETURN_HEIGHT = 0.05
 -- His throwing hand in his ultimate pose, in his heights from his feet.
-local HAND = Vector2.new(0.6, 0.58)
+local HAND = Vector2.new(0.32, 0.5)
 
 local DaggerVolley = {}
 
@@ -55,8 +55,8 @@ function DaggerVolley.play(scene: Scene)
 	local sunk = top + UDim2.fromScale(0, HANG_SINK)
 
 	-- The leap, with a gold streak behind him and a burst where he left the ground.
-	scene.setHidden(true)
 	local flyer = FighterScene.flyer(holder, scene.poses.ultimate, home)
+	scene.setHidden(true, flyer)
 	FighterScene.tween(flyer.frame, LEAP_TIME, { Position = top }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	FighterScene.tweenLater(LEAP_TIME, flyer.frame, hang, { Position = sunk }, Enum.EasingStyle.Linear)
 	FighterScene.pop(
@@ -130,7 +130,7 @@ function DaggerVolley.play(scene: Scene)
 	local landed = LEAP_TIME + hang + FLY_TIME
 	FighterScene.after(holder, landed, function()
 		FighterScene.showPose(flyer, scene.poses.idle)
-		FighterScene.hop(flyer, home, RETURN_TIME, RETURN_HEIGHT)
+		FighterScene.hop(flyer, scene.home(), RETURN_TIME, RETURN_HEIGHT)
 	end)
 	FighterScene.after(holder, landed + RETURN_TIME, function()
 		flyer.frame:Destroy()

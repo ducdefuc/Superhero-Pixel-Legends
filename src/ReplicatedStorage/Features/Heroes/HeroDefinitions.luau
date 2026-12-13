@@ -45,15 +45,15 @@ export type AttackEffect = "Projectile" | "Impact"
 --   them back); BusterBarrier (he slams the ground, and a rock wall rises in front of every hero);
 --   RootSnare; IronSphere (a ball of scrap metal crushing them); GreatApeSlam (he leaps
 --   and slams his club, the ground cracking under them); TailSweep (his tail sweeps through them).
--- InPlace: GemCataclysm (six gems light up around his raised fist, then a rainbow blast over the
---   enemies); SeismicSlam (he leaps onto them and slams the ground, an energy pillar erupting under
+-- InPlace: SeismicSlam (he leaps onto them and slams the ground, an energy pillar erupting under
 --   him); UnstoppableCharge (he charges through the whole line, a heavy impact on the back one); BoundingFury; DestroyersSpin (he spins through them with both knives, an X cut on
 --   each); RhinoCharge (he charges horn first through the line, the front one stunned); ChainHammer
 --   (his hammer swings out on its chain through the line, then crashes down on the front one); BinaryBeam;
---   EmeraldHex; OpticBlast; WingStorm; KatanaCyclone; KineticBurst (he dashes up to each enemy in
---   turn and claws it); ShockChain (lightning jumping along the line); WebBarrage (web shots, and
+--   EmeraldHex; OpticBlast; WingStorm; KatanaCyclone; KineticBurst (shield pulse);
+--   ShockChain (Widow's Line), TalonDive; WebBarrage (web shots, and
 --   each enemy stuck under a web); MindLock (every enemy's mind held still); WebTrap.
--- Screen: TendrilEruption (spikes race along the ground from the hero and tendrils burst up under
+-- Screen: SurvivalOfTheFittest (the ground splits beneath the enemy line), GemCataclysm (Snap),
+--   TendrilEruption (spikes race along the ground from the hero and tendrils burst up under
 --   every enemy, while he stays in his place); TimeRift (rifts opening under every enemy);
 --   ChaosPortal (a huge portal tears open over the enemies and strikes every one); QuantumQuake (he
 --   grows giant and stomps, and a shockwave rolls along the ground through every enemy);
@@ -73,10 +73,19 @@ export type UltimateKind =
 	| "QuantumQuake"
 	| "TitaniumHaymaker"
 	| "GemCataclysm"
+	| "SurvivalOfTheFittest"
 	| "ReactorBarrier"
 	| "SeismicSlam"
 	| "ThornLash"
 	| "ShockChain"
+	| "TalonDive"
+	| "DetonatorPunch"
+	| "VenomTail"
+	| "DarkforceSlash"
+	| "StarPortalBarrage"
+	| "GlaiveCrescent"
+	| "CopycatCombo"
+	| "StarlightSpears"
 	| "SpearStorm"
 	| "BoundingFury"
 	| "ArmShockwave"
@@ -94,6 +103,9 @@ export type UltimateKind =
 	| "BusterBarrier"
 	| "UnstoppableCharge"
 	| "KineticBurst"
+	| "PowerDrain"
+	| "TentacleRampage"
+	| "LimboStep"
 	| "TenRings"
 	| "MachBlitz"
 	| "WebBarrage"
@@ -140,7 +152,7 @@ export type UltimateKind =
 -- hero's attack. (docs/STATUS_EFFECTS_REVIEW.md has why each hero has its own.)
 export type UltimateStatus = {
 	effect: StatusEffects.Effect,
-	to: "Hit" | "FirstHit" | "OtherHits" | "Self" | "Team" | "Screen",
+	to: "Hit" | "FirstHit" | "OtherHits" | "Self" | "Team" | "Screen" | "Return" | "Finisher",
 	seconds: number?,
 	strength: number?,
 }
@@ -156,8 +168,8 @@ export type UltimateBuff = {
 
 -- Which enemies an ultimate reaches: the price list's shapes (docs/KIT_PLAN.md, "How a kit is
 -- priced"). BattleSim picks its targets by it, front to back by places in the line. Only enemies
--- that have walked to their place in the line count (see BattleConfig), except on "Screen". With
--- no power it deals no damage, but its hold and the statuses that go to the enemies it hits still
+-- that have walked to their place in the line count (see BattleConfig), except on "Screen". Without
+-- power or hpLoss it deals no damage, but its hold and the statuses that go to the enemies it hits still
 -- land on each enemy it reaches.
 --   "None": no enemy; what it does is for the team (its numbers) or in its statuses.
 --   "One": one enemy, the one `pick` picks. With `splash`, every other enemy in place takes splash
@@ -204,7 +216,7 @@ export type Ultimate = {
 	seconds: number?,
 	-- "Front": how far behind the front enemy's place it reaches.
 	reach: number?,
-	-- "Focus", "Weakest", "Random" and "Sweep": how many hits. "Passes": how many runs.
+	-- "Focus", "Weakest", "Random" and "Sweep": how many hits. "Passes" and "Screen": how many runs.
 	hits: number?,
 	-- "Sweep": turns around at either end of the line instead of starting over at the front.
 	bounce: boolean?,
@@ -214,10 +226,23 @@ export type Ultimate = {
 	byPosition: boolean?,
 	-- "One": damage to every other enemy in place, as a multiple of attack.
 	splash: number?,
-	-- Any shape: one more hit, of backHit times attack, on the back one of the enemies it reached
-	-- that's still standing after its hits (Jugg Titan's charge ends on it). Its own crit; no hold or
-	-- status comes with it.
-	backHit: number?,
+	-- After the opening hits, hit each surviving enemy in place once more. The
+	-- return runs back to front and gives Return statuses. The burst runs front to back.
+	returnPower: number?,
+	burstPower: number?,
+	-- One last hit. A sweep can finish on the new front even if its bounces missed it.
+	-- Only this hit can earn the refund or apply Finisher statuses.
+	finisher: { pick: UltimatePick, power: number, stun: number?, energyOnKill: number? }?,
+	-- Resolve the enemies in place again after this many seconds of fighting in this wave.
+	delayedBlast: { seconds: number, power: number }?,
+	-- Hold the chosen enemy, then cut it and splash the others after the hold's
+	-- fighting time. A resisted hold still schedules the cut.
+	limbo: { seconds: number, seal: number }?,
+	-- Focus keeps hitting the selected enemy until it falls, even if the HP ranking changes.
+	lockTarget: boolean?,
+	-- Screen: pick the half with the highest current HP, then remove this share of each
+	-- target's HP. Shields can absorb the loss and it cannot finish an enemy.
+	hpLoss: { normal: number, elite: number, boss: number }?,
 	-- What holds each enemy it hits for `seconds`, after the hit: a Stun, or Conqueror's Time stop.
 	-- None if left out.
 	hold: StatusEffects.Effect?,
@@ -291,7 +316,35 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "Front",
 			power = 5,
 			reach = 20,
-			statuses = { { effect = "Taunt", to = "Self" } },
+			statuses = {
+				{ effect = "Taunt", to = "Self", seconds = 5 },
+				{ effect = "Guard", to = "Self", strength = 0.4, seconds = 5 },
+			},
+		},
+		passive = {
+			name = "The Madder He Gets",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.5, max = 0.4, scaling = "MissingHp" } },
+				},
+				{
+					on = "Always",
+					when = { selfBelow = 0.3 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.2 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.5, max = 0.5, scaling = "MissingHp" } },
+				},
+				{
+					on = "Always",
+					when = { selfBelow = 0.3 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.25 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(110, 200, 60),
 		stats = {
@@ -448,7 +501,39 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "One",
 			pick = "MostHp",
 			power = 15,
-			statuses = { { effect = "Bleed", to = "Hit", strength = 0.16 }, { effect = "Regen", to = "Self" } },
+			statuses = {
+				{ effect = "Bleed", to = "Hit", strength = 0.16, seconds = 4 },
+				{
+					effect = "Regen",
+					to = "Self",
+					seconds = 4,
+				},
+			},
+		},
+		passive = {
+			name = "Berserker",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Regen", share = 0.015 } } },
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.25 },
+						{ kind = "Mod", stat = "attackSpeed", value = 0.1 },
+					},
+				},
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Regen", share = 0.02 } } },
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.25 },
+						{ kind = "Mod", stat = "attackSpeed", value = 0.1 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(245, 190, 30),
 		stats = {
@@ -557,7 +642,6 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.08,
 		},
 	},
-	-- His ultimate hits every enemy in the line, harder than Tendril Eruption but without a stun.
 	GauntletTitan = {
 		name = "Gauntlet Titan",
 		rarity = "Divine",
@@ -565,11 +649,53 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Cosmic",
 		attackEffect = "Impact",
 		ultimate = {
-			name = "Gem Cataclysm",
+			name = "Snap",
 			kind = "GemCataclysm",
-			shape = "InPlace",
-			power = 4,
-			statuses = { { effect = "Despair", to = "Hit" } },
+			shape = "Screen",
+			power = 0,
+			hpLoss = { normal = 0.5, elite = 0.25, boss = 0.1 },
+			statuses = { { effect = "Guard", to = "Team", strength = 0.3, seconds = 5 } },
+		},
+		passive = {
+			name = "Infinity Stones",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = {
+						{
+							kind = "Stones",
+							stones = {
+								{
+									name = "Power Stone",
+									effects = { { kind = "Aura", stat = "damage", value = 0.09 } },
+								},
+								{
+									name = "Space Stone",
+									effects = { { kind = "Aura", stat = "damageTaken", value = -0.09 } },
+								},
+								{
+									name = "Reality Stone",
+									effects = {
+										{
+											kind = "Status",
+											effect = "Blind",
+											to = "AllEnemies",
+											strength = 0.15,
+											seconds = 600,
+										},
+									},
+								},
+								{ name = "Soul Stone", effects = { { kind = "Aura", stat = "regen", value = 0.005 } } },
+								{
+									name = "Time Stone",
+									effects = { { kind = "Aura", stat = "attackSpeed", value = 0.09 } },
+								},
+								{ name = "Mind Stone", effects = { { kind = "Aura", stat = "energy", value = 0.12 } } },
+							},
+						},
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(150, 80, 210),
 		stats = {
@@ -675,8 +801,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.08,
 		},
 	},
-	-- A Duelist (more crits). Her ultimate is crowd control for the whole line: it hurts every enemy a
-	-- little and stuns them all.
+	-- The batons strike the line. Only the finishing strike at the back stuns.
 	AgentHero = {
 		name = "Agent Hero",
 		rarity = "Rare",
@@ -684,12 +809,44 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Skill",
 		attackEffect = "Impact",
 		ultimate = {
-			name = "Shock Chain",
+			name = "Widow's Line",
 			kind = "ShockChain",
 			shape = "InPlace",
-			power = 2.5,
-			seconds = 1.5,
-			hold = "Stun",
+			power = 1.5,
+			finisher = { pick = "Back", power = 5, stun = 1.5 },
+		},
+		passive = {
+			name = "Widow's Bite",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.8 },
+						{
+							kind = "Mod",
+							stat = "damage",
+							value = 0.8,
+							when = { targetHas = { "Stun", "Freeze", "Slow" } },
+						},
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 1 },
+						{
+							kind = "Mod",
+							stat = "damage",
+							value = 1,
+							when = { targetHas = { "Stun", "Freeze", "Slow" } },
+						},
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(40, 170, 255),
 		stats = {
@@ -714,9 +871,25 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "SpearStorm",
 			shape = "Focus",
 			pick = "Front",
-			power = 2.2,
+			power = 1.6,
 			hits = 6,
-			statuses = { { effect = "ArmorBreak", to = "Hit" } },
+			statuses = { { effect = "ArmorBreak", to = "Hit", strength = 0.2, seconds = 5 } },
+		},
+		passive = {
+			name = "Spear Through",
+			blocks = {
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "Behind", power = 1 } } },
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.2 },
+						{ kind = "Strike", to = "Behind", power = 1.2 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(240, 190, 60),
 		stats = {
@@ -791,9 +964,35 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "ArmShockwave",
 			shape = "One",
 			pick = "Front",
-			power = 7,
-			splash = 2,
-			statuses = { { effect = "Freeze", to = "FirstHit" }, { effect = "Slow", to = "OtherHits" } },
+			power = 5,
+			splash = 1.5,
+			statuses = {
+				{ effect = "Freeze", to = "FirstHit", seconds = 1.5 },
+				{ effect = "Slow", to = "OtherHits", strength = 0.25, seconds = 3 },
+			},
+		},
+		passive = {
+			name = "Bionic Arm",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 1 },
+						{ kind = "Crit", when = { targetHas = { "Slow", "Freeze" } } },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 3,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 1 },
+						{ kind = "Crit", when = { targetHas = { "Slow", "Freeze" } } },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(170, 190, 210),
 		stats = {
@@ -816,10 +1015,31 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Billy Club Ricochet",
 			kind = "Ricochet",
 			shape = "Sweep",
-			power = 2,
+			power = 1.3,
 			hits = 6,
 			bounce = true,
-			statuses = { { effect = "Blind", to = "Hit" } },
+			statuses = { { effect = "Blind", to = "Hit", strength = 0.25, seconds = 3 } },
+		},
+		passive = {
+			name = "Radar Sense",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Immune", list = { "Blind" } },
+						{ kind = "Mod", stat = "damage", value = 0.4, when = { targetHas = { "Blind" } } },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Immune", list = { "Blind" } },
+						{ kind = "Mod", stat = "damage", value = 0.6, when = { targetHas = { "Blind" } } },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(200, 20, 40),
 		stats = {
@@ -844,7 +1064,32 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "Random",
 			power = 2,
 			hits = 8,
-			statuses = { { effect = "Bleed", to = "Hit" } },
+			statuses = { { effect = "Bleed", to = "Hit", strength = 0.08, seconds = 4 } },
+		},
+		passive = {
+			name = "Bloodletter",
+			blocks = {
+				{
+					on = "Crit",
+					effects = { { kind = "Status", effect = "Bleed", to = "Target", strength = 0.08, seconds = 4 } },
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Bleed" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Crit",
+					effects = { { kind = "Status", effect = "Bleed", to = "Target", strength = 0.08, seconds = 4 } },
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Bleed" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.2 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(240, 180, 40),
 		stats = {
@@ -856,8 +1101,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.22,
 		},
 	},
-	-- His ultimate spins through every enemy in the line, and then he heals himself: the only
-	-- ultimate that heals.
+	-- He spins through the line, then heals and gains Undying.
 	Deathpool = {
 		name = "Deathpool",
 		rarity = "Epic",
@@ -870,7 +1114,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "InPlace",
 			power = 3,
 			selfHeal = 0.3,
-			statuses = { { effect = "Undying", to = "Self" } },
+			statuses = { { effect = "Undying", to = "Self", seconds = 3 } },
+		},
+		passive = {
+			name = "Healing Factor",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "critDamage", value = 0.15 } } },
+				{ on = "Crit", effects = { { kind = "Heal", to = "Self", share = 0.04 } } },
+				{ on = "Fall", uses = 2, effects = { { kind = "Revive", seconds = 5, share = 0.2 } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "critDamage", value = 0.15 } } },
+				{ on = "Crit", effects = { { kind = "Heal", to = "Self", share = 0.06 } } },
+				{ on = "Fall", uses = 2, effects = { { kind = "Revive", seconds = 5, share = 0.2 } } },
+			},
 		},
 		color = Color3.fromRGB(210, 30, 40),
 		stats = {
@@ -1013,9 +1270,42 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Kinetic Burst",
 			kind = "KineticBurst",
 			shape = "InPlace",
-			power = 3.5,
-			energy = 20,
-			statuses = { { effect = "Reflect", to = "Self" } },
+			power = 3,
+			energy = 15,
+			statuses = { { effect = "Reflect", to = "Self", strength = 0.3, seconds = 5 } },
+		},
+		passive = {
+			name = "Kinetic Release",
+			blocks = {
+				{
+					on = "Hit",
+					every = 12,
+					effects = {
+						{
+							kind = "Charge",
+							effects = {
+								{ kind = "Strike", to = "AllInPlace", power = 1 },
+								{ kind = "Energy", to = "Team", amount = 5 },
+							},
+						},
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Hit",
+					every = 10,
+					effects = {
+						{
+							kind = "Charge",
+							effects = {
+								{ kind = "Strike", to = "AllInPlace", power = 1 },
+								{ kind = "Energy", to = "Team", amount = 5 },
+							},
+						},
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(150, 70, 255),
 		stats = {
@@ -1040,7 +1330,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "Sweep",
 			power = 1.3,
 			hits = 10,
-			statuses = { { effect = "Slow", to = "Hit" } },
+			statuses = { { effect = "Slow", to = "Hit", strength = 0.4, seconds = 4 } },
+		},
+		passive = {
+			name = "The Ten Rings",
+			blocks = {
+				{ on = "Attack", every = 10, effects = { { kind = "Strike", to = "AllInPlace", power = 1 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.04 } } },
+			},
+			ascended = {
+				{ on = "Attack", every = 8, effects = { { kind = "Strike", to = "AllInPlace", power = 1 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.04 } } },
+			},
 		},
 		color = Color3.fromRGB(255, 150, 30),
 		stats = {
@@ -1065,9 +1366,26 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Mach Blitz",
 			kind = "MachBlitz",
 			shape = "Passes",
-			power = 1.6,
+			power = 1.3,
 			hits = 3,
-			statuses = { { effect = "Haste", to = "Self" } },
+			statuses = { { effect = "Haste", to = "Self", strength = 0.3, seconds = 4 } },
+		},
+		passive = {
+			name = "First to Move",
+			blocks = {
+				{
+					on = "Always",
+					when = { waveTime = 5 },
+					effects = { { kind = "Mod", stat = "attackSpeed", value = 0.4 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					when = { waveTime = 5 },
+					effects = { { kind = "Mod", stat = "attackSpeed", value = 0.5 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(60, 170, 255),
 		stats = {
@@ -1092,8 +1410,39 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "WebBarrage",
 			shape = "InPlace",
 			power = 1.5,
-			seconds = 2.5,
+			seconds = 2,
 			hold = "Stun",
+		},
+		passive = {
+			name = "Spider-Sense",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.07 } } },
+				{
+					on = "Dodge",
+					effects = {
+						{
+							kind = "Charge",
+							effects = {
+								{ kind = "Status", effect = "Slow", to = "Target", strength = 0.2, seconds = 2 },
+							},
+						},
+					},
+				},
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.08 } } },
+				{
+					on = "Dodge",
+					effects = {
+						{
+							kind = "Charge",
+							effects = {
+								{ kind = "Status", effect = "Slow", to = "Target", strength = 0.2, seconds = 2 },
+							},
+						},
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(230, 40, 50),
 		stats = {
@@ -1117,8 +1466,28 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Binary Beam",
 			kind = "BinaryBeam",
 			shape = "InPlace",
-			power = 4,
-			statuses = { { effect = "Burn", to = "Hit" } },
+			power = 4.5,
+			statuses = {
+				{ effect = "Burn", to = "Hit", strength = 0.1, seconds = 5 },
+				{ effect = "Haste", to = "Self", strength = 0.3, seconds = 4 },
+			},
+		},
+		passive = {
+			name = "Binary Afterglow",
+			blocks = {
+				{
+					on = "Attack",
+					when = { afterUltimate = 5 },
+					effects = { { kind = "Strike", to = "OthersInPlace", power = 0.4 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					when = { afterUltimate = 5 },
+					effects = { { kind = "Strike", to = "OthersInPlace", power = 0.5 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(255, 200, 40),
 		stats = {
@@ -1142,7 +1511,35 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "ThunderStorm",
 			shape = "Screen",
 			byPosition = true,
-			power = 4,
+			power = 5,
+			hold = "Stun",
+			seconds = 0.5,
+			statuses = { { effect = "Might", to = "Self", strength = 0.25, seconds = 5 } },
+		},
+		passive = {
+			name = "Mjolnir",
+			blocks = {
+				{
+					on = "Attack",
+					every = 5,
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 0.6 },
+						{ kind = "Strike", to = "Target", power = 0.6 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Immune", list = { "Stun" } } } },
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 5,
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 0.75 },
+						{ kind = "Strike", to = "Target", power = 0.75 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Immune", list = { "Stun" } } } },
+			},
 		},
 		color = Color3.fromRGB(70, 150, 255),
 		stats = {
@@ -1830,7 +2227,31 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Mystic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
+		ultimate = {
+			name = "Star Portal Barrage",
+			kind = "StarPortalBarrage",
+			shape = "Random",
+			power = 2.5,
+			hits = 4,
+			burstPower = 1.5,
+		},
+		passive = {
+			name = "Portal Opener",
+			blocks = {
+				{
+					on = "Always",
+					when = { firstHit = true },
+					effects = { { kind = "Mod", stat = "damage", value = 1.2 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					when = { firstHit = true },
+					effects = { { kind = "Mod", stat = "damage", value = 1.5 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(70, 150, 230),
 		stats = {
 			maxHp = 1300,
@@ -1922,7 +2343,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Tech",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 10 },
+		ultimate = {
+			name = "Talon Dive",
+			kind = "TalonDive",
+			shape = "InPlace",
+			power = 1,
+			finisher = { pick = "LeastHp", power = 7, energyOnKill = 30 },
+		},
+		passive = {
+			name = "Circling",
+			blocks = {
+				{ on = "Timer", seconds = 6, effects = { { kind = "Strike", to = "LeastHp", power = 1.5 } } },
+			},
+			ascended = {
+				{ on = "Timer", seconds = 5, effects = { { kind = "Strike", to = "LeastHp", power = 1.5 } } },
+			},
+		},
 		color = Color3.fromRGB(110, 130, 90),
 		stats = {
 			maxHp = 920,
@@ -1939,7 +2375,31 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
+		ultimate = {
+			name = "Glaive Crescent",
+			kind = "GlaiveCrescent",
+			shape = "InPlace",
+			power = 3,
+			returnPower = 1.5,
+			statuses = { { effect = "Bleed", to = "Return", strength = 0.08, seconds = 4 } },
+		},
+		passive = {
+			name = "Black Order Zeal",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Stack", stat = "damage", value = 0.08, max = 0.4, scope = "Target" } },
+				},
+				{ on = "WouldFall", once = "Wave", effects = { { kind = "Undying", seconds = 2 } } },
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Stack", stat = "damage", value = 0.08, max = 0.5, scope = "Target" } },
+				},
+				{ on = "WouldFall", once = "Wave", effects = { { kind = "Undying", seconds = 2 } } },
+			},
+		},
 		color = Color3.fromRGB(200, 160, 70),
 		stats = {
 			maxHp = 1000,
@@ -1974,12 +2434,26 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Mutant",
 		attackEffect = "Impact",
 		ultimate = {
-			name = "Hold the Line",
-			kind = "ShieldWall",
-			shape = "None",
-			power = 0,
-			seconds = 5,
-			damageTaken = 0.55,
+			name = "Survival of the Fittest",
+			kind = "SurvivalOfTheFittest",
+			shape = "Screen",
+			power = 3,
+			hold = "Stun",
+			seconds = 1,
+			statuses = { { effect = "Guard", to = "Team", strength = 0.3, seconds = 5 } },
+		},
+		passive = {
+			name = "The Strong Survive",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Stat", stat = "maxHp", value = 0.1 },
+						{ kind = "Aura", stat = "damageTaken", value = -0.15, to = "Below", share = 0.5 },
+					},
+				},
+				{ on = "WouldFall", once = "Battle", effects = { { kind = "Restore", share = 0.5 } } },
+			},
 		},
 		color = Color3.fromRGB(60, 90, 220),
 		stats = {
@@ -1997,7 +2471,37 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 10 },
+		ultimate = {
+			name = "Detonator Punch",
+			kind = "DetonatorPunch",
+			shape = "One",
+			pick = "Front",
+			power = 4,
+			delayedBlast = { seconds = 2, power = 2.5 },
+		},
+		passive = {
+			name = "Short Fuse",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 1.5 },
+						{ kind = "Status", effect = "Might", to = "Self", strength = 0.3, seconds = 5 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 2 },
+						{ kind = "Status", effect = "Might", to = "Self", strength = 0.3, seconds = 5 },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(120, 120, 110),
 		stats = {
 			maxHp = 1210,
@@ -2060,7 +2564,34 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Tech",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 14 },
+		ultimate = {
+			name = "Tentacle Rampage",
+			kind = "TentacleRampage",
+			shape = "Screen",
+			power = 1.6,
+			hits = 2,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			seconds = 1.5,
+			statuses = { { effect = "ArmorBreak", to = "Hit", strength = 0.15, seconds = 4 } },
+		},
+		passive = {
+			name = "Eight Limbs",
+			blocks = {
+				{
+					on = "Hit",
+					cooldown = 4,
+					effects = { { kind = "Halve" }, { kind = "Strike", to = "Attacker", power = 0.8 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Hit",
+					cooldown = 4,
+					effects = { { kind = "Halve" }, { kind = "Strike", to = "Attacker", power = 1 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(120, 140, 80),
 		stats = {
 			maxHp = 1410,
@@ -2240,7 +2771,25 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Skill",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
+		ultimate = {
+			name = "Copycat Combo",
+			kind = "CopycatCombo",
+			shape = "Sweep",
+			power = 1.5,
+			hits = 4,
+			bounce = true,
+			finisher = { pick = "Front", power = 6 },
+			statuses = { { effect = "ArmorBreak", to = "Finisher", strength = 0.15, seconds = 4 } },
+		},
+		passive = {
+			name = "Photographic Reflexes",
+			blocks = {
+				{ on = "AnyUltimate", others = true, effects = { { kind = "Empower", attacks = 2, value = 0.5 } } },
+			},
+			ascended = {
+				{ on = "AnyUltimate", others = true, effects = { { kind = "Empower", attacks = 2, value = 0.6 } } },
+			},
+		},
 		color = Color3.fromRGB(235, 235, 240),
 		stats = {
 			maxHp = 1130,
@@ -2252,7 +2801,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		},
 	},
 	-- His kit (T3, 2026-12-12): nothing stops him. He charges through the whole line to the back,
-	-- hitting every enemy in place and the back one hardest (backHit), and takes less damage after
+	-- hitting every enemy in place and the back one hardest (finisher), and takes less damage after
 	-- (Guard); his passive makes him immune to every hold and Slow.
 	JuggTitan = {
 		name = "Jugg Titan",
@@ -2265,7 +2814,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "UnstoppableCharge",
 			shape = "InPlace",
 			power = 2,
-			backHit = 4,
+			finisher = { pick = "Back", power = 4 },
 			statuses = { { effect = "Guard", to = "Self", seconds = 5, strength = 0.4 } },
 		},
 		passive = {
@@ -2307,7 +2856,24 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Mystic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 14 },
+		ultimate = {
+			name = "Limbo Step",
+			kind = "LimboStep",
+			shape = "One",
+			pick = "MostHp",
+			power = 8,
+			splash = 2,
+			limbo = { seconds = 2, seal = 4 },
+		},
+		passive = {
+			name = "Stepping Discs",
+			blocks = {
+				{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "Back", power = 1.6 } } },
+			},
+			ascended = {
+				{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "Back", power = 2 } } },
+			},
+		},
 		color = Color3.fromRGB(80, 200, 255),
 		stats = {
 			maxHp = 1080,
@@ -2341,7 +2907,38 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
+		ultimate = {
+			name = "Darkforce Slash",
+			kind = "DarkforceSlash",
+			shape = "InPlace",
+			power = 2.8,
+			statuses = { { effect = "Despair", to = "Hit", strength = 0.2, seconds = 4 } },
+		},
+		passive = {
+			name = "Two Faces",
+			blocks = {
+				{
+					on = "Crit",
+					effects = { { kind = "Status", effect = "Despair", to = "Target", strength = 0.15, seconds = 2 } },
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Despair", "Weaken" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Crit",
+					effects = { { kind = "Status", effect = "Despair", to = "Target", strength = 0.15, seconds = 2 } },
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Despair", "Weaken" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.2 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(240, 240, 240),
 		stats = {
 			maxHp = 1130,
@@ -2375,7 +2972,34 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Cosmic",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 12 },
+		ultimate = {
+			name = "Starlight Spears",
+			kind = "StarlightSpears",
+			shape = "Passes",
+			power = 1.6,
+			hits = 3,
+		},
+		passive = {
+			name = "Hunter's Spear",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Target", pick = "LeastHp" },
+						{ kind = "Mod", stat = "damage", value = 0.25, when = { targetBelow = 0.5 } },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Target", pick = "LeastHp" },
+						{ kind = "Mod", stat = "damage", value = 0.35, when = { targetBelow = 0.5 } },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(80, 150, 255),
 		stats = {
 			maxHp = 1000,
@@ -2483,7 +3107,36 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Mutant",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 14 },
+		ultimate = {
+			name = "Power Drain",
+			kind = "PowerDrain",
+			shape = "One",
+			pick = "MostHp",
+			power = 8,
+			heal = 0.1,
+			statuses = { { effect = "Weaken", to = "Hit", strength = 0.3, seconds = 5 } },
+		},
+		passive = {
+			name = "Leech Touch",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Stat", stat = "lifesteal", value = 0.2 },
+						{ kind = "Mod", stat = "damage", value = 0.2, when = { targetBigger = true } },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Stat", stat = "lifesteal", value = 0.25 },
+						{ kind = "Mod", stat = "damage", value = 0.25, when = { targetBigger = true } },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(90, 210, 70),
 		stats = {
 			maxHp = 1410,
@@ -2551,7 +3204,34 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Fighter",
 		origin = "Science",
 		attackEffect = "Impact",
-		ultimate = { name = "Finishing Blow", kind = "Unibeam", shape = "One", pick = "MostHp", power = 10 },
+		ultimate = {
+			name = "Venom Tail",
+			kind = "VenomTail",
+			shape = "Focus",
+			pick = "MostHp",
+			lockTarget = true,
+			power = 2.5,
+			hits = 3,
+			statuses = {
+				{ effect = "Poison", to = "Hit", strength = 0.02, seconds = 6 },
+				{ effect = "Weaken", to = "Hit", strength = 0.25, seconds = 5 },
+			},
+		},
+		passive = {
+			name = "Neurotoxin",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Poison", to = "Target", strength = 0.015, seconds = 3 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Poison", to = "Target", strength = 0.02, seconds = 3 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(60, 190, 80),
 		stats = {
 			maxHp = 1050,
