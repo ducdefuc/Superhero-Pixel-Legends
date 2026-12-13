@@ -1,5 +1,5 @@
 --!strict
--- Deceptive God's Trickster's Mirage (designed by Codex, batch 5): a golden diamond spins up on his
+-- Deceptive God's Trickster's Mirage (designed by Codex, batch 5): a green rift spins up on his
 -- staff gem and slides across to his open palm with a wink. His palm opens it wide and a green veil
 -- sweeps along the team from back to front, its reflection skimming the floor just behind. The veil
 -- breaks into curls and a faint copy of every living hero slides out from behind them (BattleView
@@ -23,9 +23,9 @@ local COPIES_TIME = 0.86
 local ACTIVE_TIME = 0.96
 local VANISH_TIME = 1.3
 local POSE_TIME = 1.4
--- The staff gem and his open palm in his ultimate pose (his widths across, heights up).
-local GEM = Vector2.new(-0.57, 0.83)
-local PALM = Vector2.new(0.71, 0.67)
+-- The staff gem and his open palm in his ultimate pose (his heights across and up).
+local GEM = Vector2.new(-0.2, 0.73)
+local PALM = Vector2.new(0.45, 0.5)
 -- Sizes in his heights: the diamond on the gem (its open width is its piece size), the veil's
 -- sweep, its floor reflection and its curls.
 local DIAMOND_SMALL = 0.32
@@ -52,8 +52,8 @@ function Mirage.play(scene: Scene)
 		return FighterScene.fromFeet(spot.feet, height, at)
 	end
 	scene.holdPose(POSE_TIME)
-	local gem = scene.onHero(GEM)
-	local palm = scene.onHero(PALM)
+	local gem = fromFeet(scene.hero, GEM)
+	local palm = fromFeet(scene.hero, PALM)
 	local team = FighterScene.living(scene)
 
 	-- The diamond: spins up on the gem, slides edge-on to his palm, opens wide there, flashes when

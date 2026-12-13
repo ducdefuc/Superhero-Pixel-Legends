@@ -49,6 +49,8 @@ export type Scene = {
 	targets: { Spot },
 	-- Left edge of the enemy formation, including enemies the ultimate skips.
 	enemyFront: number,
+	-- Enemies reached by a screen effect without a direct hit.
+	screenEnemies: { Spot }?,
 	-- Hits before the burst or final strike of a combo.
 	openingHits: number,
 	-- The other living heroes.

@@ -1,6 +1,6 @@
 --!strict
 -- Sorcerer Hero's Time Loop: a golden portal opens behind him and a spinning mandala of time hangs
--- over his raised hand; then on every hero, the fallen ones too, a ring of time winds backwards, a
+-- over his raised hand; then on each restored hero a green ring winds backwards, a
 -- big golden star glows behind the hero and twinkles in front of it, and little stars rise off it,
 -- as the heals and revivals show. He stays in his place. Pieces: portal, mandala, sigil, ring,
 -- glow, burst, sparkle.
@@ -9,15 +9,15 @@ local FighterScene = require(script.Parent.FighterScene)
 
 type Scene = FighterScene.Scene
 
-local CAST_TIME = 0.4
+local CAST_TIME = 0.25
 -- Seconds between one hero's ring and the next.
-local RING_GAP = 0.08
+local RING_GAP = 0.04
 local POSE_TIME = 1.4
 -- How see-through the star glowing behind each hero starts (0 is solid).
 local GLOW_TRANSPARENCY = 0.35
--- Little stars rising off each hero: how many, and how far they rise (canvas heights).
+-- Little stars rising off each hero: how many, and how far they rise in hero heights.
 local SPARKLES = 3
-local SPARKLE_RISE = 0.1
+local SPARKLE_RISE = 0.32
 -- His raised hand in his ultimate pose.
 local HAND = Vector2.new(0.3, 1.05)
 
@@ -36,7 +36,7 @@ function TimeLoop.play(scene: Scene)
 		local label = FighterScene.image("Mandala", mandala, 4, holder)
 		label.Position = scene.onHero(HAND)
 		FighterScene.grow(label, 0.3, 1.3, 0.2, Enum.EasingStyle.Back)
-		FighterScene.tween(label, 0.9, { Rotation = 360 }, Enum.EasingStyle.Linear)
+		FighterScene.tween(label, 0.9, { Rotation = -360 }, Enum.EasingStyle.Linear)
 		FighterScene.fade(label, 0.3, 0.6)
 	end
 	FighterScene.pop(
@@ -47,16 +47,25 @@ function TimeLoop.play(scene: Scene)
 		0.1,
 		{ from = 0.3, to = 1, time = 0.5, zIndex = 5 }
 	)
-	for index, spot in scene.team do
+	local team = FighterScene.living(scene)
+	for index, spot in team do
 		local delay = CAST_TIME + (index - 1) * RING_GAP
 		local ring = pieces.ring
 		if ring then
 			FighterScene.after(holder, delay, function()
-				local label = FighterScene.image("Ring", ring, 3, holder)
-				label.Position = spot.center
-				FighterScene.grow(label, 1.6, 0.8, 0.5)
-				FighterScene.tween(label, 0.5, { Rotation = -270 }, Enum.EasingStyle.Linear)
-				FighterScene.fade(label, 0.25, 0.3)
+				-- Keep the ring on the moving hero, below its overhead while the bar refills.
+				local root = spot.root
+				if not root or not root.Parent then
+					return
+				end
+				local label = FighterScene.image("Ring", ring, 3, root)
+				label.ImageColor3 = Color3.fromRGB(48, 255, 115)
+				label.Position = UDim2.fromScale(0.5, 0.5)
+				label.Size = UDim2.fromScale(spot.height * ring.size.X.Scale / (spot.width * ring.size.Y.Scale), 1)
+				task.delay(0.77, label.Destroy, label)
+				FighterScene.grow(label, 1.3, 0.86, 0.68)
+				FighterScene.tween(label, 0.68, { Rotation = -360 }, Enum.EasingStyle.Linear)
+				FighterScene.fade(label, 0.25, 0.47)
 			end)
 		end
 		-- A big star glowing behind the hero, turning slowly as it fades.
@@ -76,12 +85,16 @@ function TimeLoop.play(scene: Scene)
 		if sparkle then
 			for star = 1, SPARKLES do
 				local start =
-					FighterScene.on(spot, Vector2.new(random:NextNumber(-0.5, 0.5), random:NextNumber(0.2, 0.9)))
+					FighterScene.on(spot, Vector2.new(random:NextNumber(-0.64, 0.64), random:NextNumber(0.12, 0.48)))
 				FighterScene.after(holder, delay + 0.15 + star * 0.07, function()
 					local twinkle = FighterScene.image("Sparkle", sparkle, 5, holder)
 					twinkle.Position = start
 					FighterScene.grow(twinkle, 0.3, 1, 0.15, Enum.EasingStyle.Back)
-					FighterScene.tween(twinkle, 0.6, { Position = start - UDim2.fromScale(0, SPARKLE_RISE) })
+					FighterScene.tween(
+						twinkle,
+						0.6,
+						{ Position = start - UDim2.fromScale(0, SPARKLE_RISE * spot.height) }
+					)
 					FighterScene.fade(twinkle, 0.3, 0.3)
 				end)
 			end
@@ -95,9 +108,10 @@ function TimeLoop.play(scene: Scene)
 			{ from = 0.2, to = 0.9, time = 0.4, zIndex = 4 }
 		)
 	end
-	FighterScene.after(holder, CAST_TIME + 0.2, function()
-		scene.impact(FighterScene.middle(scene.team))
-		scene.heal()
+	-- Let the HP bars wind back with the rings before the impact flash.
+	FighterScene.after(holder, CAST_TIME + 0.12, scene.heal)
+	FighterScene.after(holder, CAST_TIME + 0.69, function()
+		scene.impact(FighterScene.middle(team))
 	end)
 end
 

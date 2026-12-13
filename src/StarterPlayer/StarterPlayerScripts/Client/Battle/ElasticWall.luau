@@ -18,9 +18,9 @@ type Scene = FighterScene.Scene
 
 local ASPECT = BattleLayout.ASPECT
 
--- His open gloves in his ultimate pose (his widths across, heights up).
-local UPPER_HAND = Vector2.new(1.3, 0.88)
-local LOWER_HAND = Vector2.new(1.3, 0.45)
+-- The front glove on his widened body, in hero heights.
+local UPPER_HAND = Vector2.new(0.44, 0.55)
+local LOWER_HAND = Vector2.new(0.44, 0.4)
 -- The straps first draw this far out of the gloves (his heights).
 local STRAP_START = 0.25
 local OPEN_TIME = 0.36
@@ -51,7 +51,10 @@ function ElasticWall.play(scene: Scene)
 	local ground = FighterScene.holder(scene.groundLayer, "ElasticWallRing", DONE_TIME + 0.2)
 	local height = scene.hero.height
 	scene.holdPose(HOME_TIME)
-	local hands = { scene.onHero(UPPER_HAND), scene.onHero(LOWER_HAND) }
+	local hands = {
+		FighterScene.fromFeet(scene.hero.feet, height, UPPER_HAND),
+		FighterScene.fromFeet(scene.hero.feet, height, LOWER_HAND),
+	}
 	local straps = { pieces.upperStrap, pieces.lowerStrap }
 
 	-- Where the wall stands: in front of the front hero, and well past his gloves.
@@ -131,7 +134,8 @@ function ElasticWall.play(scene: Scene)
 	local labels: { ImageLabel } = {}
 	for number, strap in straps do
 		if strap then
-			local label = FighterScene.image("Strap", strap, 2, holder)
+			-- Pass under the formation so the upper band never masks an ally's HP.
+			local label = FighterScene.image("Strap", strap, 2, ground)
 			label.ImageTransparency = 1
 			labels[number] = label
 		end
@@ -151,7 +155,7 @@ function ElasticWall.play(scene: Scene)
 		end
 		for number, label in labels do
 			-- His gloves now: he can be moving while he holds the pose.
-			local hand = scene.onHero(if number == 1 then UPPER_HAND else LOWER_HAND)
+			local hand = FighterScene.fromFeet(scene.home(), height, if number == 1 then UPPER_HAND else LOWER_HAND)
 			local direction = if number == 1 then -1 else 1
 			local tip: UDim2
 			local current = wall

@@ -12,12 +12,13 @@ how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in 
   switch; all 88 passives drafted (`PassiveDrafts.luau`); the variety pass's passive mechanics
   (`docs/VARIETY_AUDIT.md`, "Status"); the gear passives; the pets' rules, menus and their Rare
   batch's scenes; the stats (0a), ultimates by shape (0b) and the kit lab (0c), 2026-12-12.
-- All 20 Tanks have their kits (T1 through T4).
-- All 30 Fighters have their kits (F1 through F7).
-- The gear abilities work in battle, with five of their ten scenes (G1, G2). Every pet's skill
-  scene is done (P1 to P4).
-- **Left:** 38 hero kits, the remaining engine work, the other five gear ability scenes (G3), then
-  ascension and the balance pass.
+- **86 of 88 hero kits are complete in the hero worktree.** That includes all 20 Tanks,
+  30 Fighters and 11 Supports, and 25 of 27 Range heroes (R1–R6).
+- **R7 was completed separately on main.** The two drafts here are Dr Demice and
+  Onslay (R7). Combining this worktree with main brings all 88 kits in.
+- All pet skill scenes are complete (P1–P4). Five gear ability scenes are here (G1–G2).
+  The remaining five were completed separately on main (G3).
+- Every hero batch is built. The remaining hero work is the balance pass and ascension.
 
 ## How each hero batch runs
 
@@ -149,9 +150,13 @@ each class, the owner plays it before the next class starts (proposal).
 | R2 | done 2026-12-13: the Epic and Legendary Range heroes' kits (Battle Machine, Gamble, Winged Hero, Laser Eye, Metal Hero) in `HeroDefinitions`, with a new ultimate field, `suits` (a random suit on each hit, rolled by the server, sent on its Hit event); Full Arsenal and Optic Blast kept; Winged Hero now flies over the enemies and shoots, Metal Hero stays on the ground on one enemy (the owner's notes); a new scene for Gamble (Royal Flush), with suit icons drawn for it; tested in Studio (`HERO_KITS.md`, "Status") |
 | R3 | done 2026-12-13: the Legendary Range heroes' kits (Ebony Mao, Electric, Flame Hero, Green Imp) in `HeroDefinitions`, no new engine parts; Fire Tornado and Pumpkin Bombs kept with hotter Burn and stronger Poison; new scenes for Ebony Mao (Debris Storm) and Electric (Chain Lightning); tested in Studio (`HERO_KITS.md`, "Status") |
 | R4 | done 2026-12-13: the first five Mythic Range heroes' kits (Conqueror, Hellene, Mad Robot, Storm Mutant, Metal Surfer) in `HeroDefinitions`, no new engine parts; four looks kept with new numbers; a new scene for Metal Surfer (Power Cosmic); tested in Studio (`HERO_KITS.md`, "Status") |
-| R5 to R7 | not started |
+| R5 | Implemented and tested 2026-12-13. Senti Robot, Skull Rider and Mind Professor complete the Mythic Range kits. See the R5 entry in `HERO_KITS.md` for the Hellfire fix and wave balance results. |
+| R6 | Implemented and tested 2026-12-13. Professor Magnet keeps Iron Sphere. Red Witch's Chaos Hex rolls a curse for each enemy. See the R6 entry in `HERO_KITS.md` for tests and wave balance results. |
+| R7 | Completed separately on main on 2026-12-13. Dr Demice and Onslay remain drafts in this worktree until integration. |
 | G2 | done 2026-12-13: the first five ability scenes (Snap Decision, Protection Racket, Bunker Buster, Dead-Stop Piston, Blue Room), in this plan's order, on art borrowed from heroes' sheets with Codex's comic words; the screen now holds an ability's hits back until its scene lands them (new `AbilityStep` and `AbilityEnd` events), as it does a pet's skill; tested in Studio (`PLAN.md`, "Gear: ability scenes, the first five") |
-| G3 | not started: the other five ability scenes (Spiked Plates, Circuit Breaker, Four-Point Lock, Buzzsaw Flyby, Black Graft) |
-| S1 to S3 | not started |
+| G3 | Completed separately on main on 2026-12-13. The other five ability scenes (Spiked Plates, Circuit Breaker, Four-Point Lock, Buzzsaw Flyby, Black Graft) |
+| S1 | Implemented and tested 2026-12-13. Nicholas Furios, Empathy Alien, Shukri, Wung and Enigma complete the Rare and Epic Supports. See the S1 entry in `HERO_KITS.md` for the cleanse rule, kit lab fix and balance results. |
+| S2 | Implemented and tested 2026-12-13. Deceptive God, Stretchy Hero, Sorcerer Hero and Jean Gravy complete the Legendary and Mythic Supports. See the S2 entry in `HERO_KITS.md` for HP history, revivals and balance results. |
+| S3 | Implemented and tested 2026-12-13 (Codex built it; Claude uploaded the art and ran the checks after Codex hit its usage limit). Invisible Hero's Force Fields and Oracle's Radiant Aegis on their redrawn sheets, with Unseen and Foresight. See the S3 entry in `HERO_KITS.md`. |
 | P3 | done 2026-12-13: the five Mythic pets' skill scenes (Geese, Throggy, Fenris, Hell Dino, Behemoth), in Codex's looks where the skill kept its idea, Throggy's turned to the reworked storm, and Claude's for the reworked Behemoth (its spikes as a second beat two seconds later); tested in Studio (`PLAN.md`, "Pets: step 5, the Mythic batch") |
 | P4 | done 2026-12-13: the Secret and Divine pets' skill scenes (Grand Protector, Fon Fong Fan, Allyoth, Phoenix), in Codex's looks; Phoenix's revive needed a `revived` flag on the scene's contacts; tested in Studio, Phoenix's revive in a real fight (`PLAN.md`, "Pets: step 5, the Secret and Divine batch"). Step 5 of the pets is complete |

@@ -7,7 +7,7 @@
 -- over each hero's head, a glint crossing it (the boost goes up, the impact). BattleView keeps the
 -- tile and meter on each hero while the boost lasts; a meter flares as its hero deals boosted
 -- damage. The scan light fades at the front, her disc shrinks back between her boots and her
--- gauntlets wink out. No damage. Pieces: light, rim, disc, tile, meter, glint.
+-- gauntlets wink out. No damage. Pieces: light, rim, disc, tile, meter, glint, dome, shield.
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
@@ -47,6 +47,49 @@ end
 -- A size `heights` (across, up) of a fighter `height` tall.
 local function sized(heights: Vector2, height: number): UDim2
 	return UDim2.fromScale(heights.X * height / ASPECT, heights.Y * height)
+end
+
+-- Keep the shield between the moving body and its HP bar. A lighter tint
+-- at face height leaves the hero readable through the hex pattern.
+local function deployShield(spot: Spot, pieces: { [string]: Piece }, passed: number)
+	local root = spot.root
+	local dome = pieces.dome
+	if not root or not root.Parent or not dome then
+		return
+	end
+	local height = 1.14
+	local width = height * spot.height / spot.width * dome.size.X.Scale / dome.size.Y.Scale
+	local cover = FighterScene.image("HexDome", dome, 2, root)
+	cover.AnchorPoint = Vector2.new(0.5, 1)
+	cover.Position = UDim2.fromScale(0.5, 1.02)
+	cover.Size = UDim2.fromScale(width, 0)
+	cover.ImageTransparency = 0.12
+	local glass = Instance.new("UIGradient")
+	glass.Rotation = 90
+	glass.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.18, 0.49),
+		NumberSequenceKeypoint.new(0.49, 0.44),
+		NumberSequenceKeypoint.new(0.91, 0.2),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	glass.Parent = cover
+	FighterScene.tween(cover, 0.21, { Size = UDim2.fromScale(width, height) }, Enum.EasingStyle.Back)
+	-- Keep the hexes visible after the impact flash clears.
+	local untilBoost = BOOST_TIME - passed
+	FighterScene.fade(cover, 0.42, untilBoost + 1.15)
+	task.delay(untilBoost + 1.6, cover.Destroy, cover)
+	local shield = pieces.shield
+	if shield then
+		FighterScene.after(cover, untilBoost, function()
+			local badge = FighterScene.image("HexShield", shield, 3, root)
+			badge.Position = UDim2.fromScale(0.5 + 0.32 * spot.height / (spot.width * ASPECT), 0.53)
+			badge.Size = UDim2.fromScale(shield.size.X.Scale / spot.width, shield.size.Y.Scale / spot.height)
+			FighterScene.grow(badge, 0.3, 1, 0.18, Enum.EasingStyle.Back)
+			FighterScene.fade(badge, 0.27, 0.25)
+			task.delay(0.54, badge.Destroy, badge)
+		end)
+	end
 end
 
 function PulseOverdrive.play(scene: Scene)
@@ -165,6 +208,9 @@ function PulseOverdrive.play(scene: Scene)
 	local tile = pieces.tile
 	for _, spot in team do
 		local passed = MEET_TIME + (SCAN_DONE - MEET_TIME) * math.clamp((spot.feet.X.Scale - home.X.Scale) / span, 0, 1)
+		FighterScene.after(holder, passed, function()
+			deployShield(spot, pieces, passed)
+		end)
 		if tile then
 			FighterScene.after(ground, passed, function()
 				local label = FighterScene.image("Tile", tile, 2, ground)

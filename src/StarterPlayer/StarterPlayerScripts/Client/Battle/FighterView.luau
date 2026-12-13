@@ -1492,7 +1492,11 @@ function FighterView.hitEffect(view: FighterView): EffectArt?
 	return FighterView.imageArt(hit, 1)
 end
 
--- Where the fighter's feet are, in canvas scale.
+-- Revivals return to the home row even if a dash ended on the other row.
+function FighterView.reviveFeet(view: FighterView, x: number): UDim2
+	return UDim2.fromScale(x / BattleConfig.ARENA_WIDTH, rowFeetY(rowOf(view.info)))
+end
+
 function FighterView.feet(view: FighterView): UDim2
 	return view.root.Position
 end
@@ -1659,7 +1663,7 @@ function FighterView.knockBack(view: FighterView, direction: number, distance: n
 	end)
 end
 
-local function setHp(view: FighterView, hp: number, instant: boolean?)
+local function setHp(view: FighterView, hp: number, instant: boolean?, restoreTime: number?)
 	local previous = view.info.hp
 	view.info.hp = hp
 	local share = hpShare(hp, view.info.maxHp)
@@ -1671,7 +1675,7 @@ local function setHp(view: FighterView, hp: number, instant: boolean?)
 		view.hpTrail.Size = goal.Size
 		return
 	end
-	TweenService:Create(view.hpFill, TweenInfo.new(0.10, Enum.EasingStyle.Quad), goal):Play()
+	TweenService:Create(view.hpFill, TweenInfo.new(restoreTime or 0.10, Enum.EasingStyle.Quad), goal):Play()
 	if hp < previous then
 		-- Punchy white flash on impact + delayed golden damage catch-up trail
 		view.hpFlash.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -1691,7 +1695,7 @@ local function setHp(view: FighterView, hp: number, instant: boolean?)
 				:Create(view.hpFlash, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
 				:Play()
 		end
-		TweenService:Create(view.hpTrail, TweenInfo.new(0.12, Enum.EasingStyle.Quad), goal):Play()
+		TweenService:Create(view.hpTrail, TweenInfo.new(restoreTime or 0.12, Enum.EasingStyle.Quad), goal):Play()
 	end
 end
 
@@ -1762,8 +1766,8 @@ function FighterView.takeHit(view: FighterView, hpAfter: number)
 	task.delay(FLASH_TIME, restoreColor, view)
 end
 
-function FighterView.heal(view: FighterView, hp: number)
-	setHp(view, hp)
+function FighterView.heal(view: FighterView, hp: number, restoreTime: number?)
+	setHp(view, hp, false, restoreTime)
 end
 
 -- `heights` of the fighter's heights across, in widths of its root.
@@ -2133,8 +2137,8 @@ local DECOY_FOLD_TIME = 0.16
 local DECOY_FORM_TIME = 0.14
 -- Force Bubbles' shell: this tall, its middle this high, this see-through, breathing by this much.
 local SHELL_SIZE = 1.16
-local SHELL_UP = 0.53
-local SHELL_TRANSPARENCY = 0.35
+local SHELL_UP = 0.55
+local SHELL_TRANSPARENCY = 0.53
 local SHELL_BREATHE = 0.03
 -- A hit dents it this much along the way it came, then it springs back.
 local SHELL_SQUEEZE = 0.16
@@ -2177,14 +2181,25 @@ function FighterView.setDecoy(view: FighterView, on: boolean)
 		local label = Instance.new("ImageLabel")
 		label.Name = "Decoy"
 		label.BackgroundTransparency = 1
-		label.Image = pose.image
-		label.ImageRectOffset = pose.rectOffset
-		label.ImageRectSize = pose.rectSize
-		label.ImageColor3 = DECOY_COLOR
+		-- His sheet has a dedicated green double. Allies mirror their own idle pose.
+		local clone = if view.info.defId == "DeceptiveGod" then FighterView.ultimatePieces(view).clone else nil
+		if clone then
+			label.Image = clone.image
+		else
+			label.Image = pose.image
+			label.ImageRectOffset = pose.rectOffset
+			label.ImageRectSize = pose.rectSize
+			label.ImageColor3 = DECOY_COLOR
+		end
 		label.ImageTransparency = 1
 		label.ResampleMode = BattleLayout.resampleMode()
 		label.AnchorPoint = Vector2.new(0.5, 1)
-		label.Size = UDim2.fromScale(sprite.Size.X.Scale * DECOY_SIZE, sprite.Size.Y.Scale * DECOY_SIZE)
+		label.Size = if clone
+			then UDim2.fromScale(
+				DECOY_SIZE * view.height * clone.size.X.Scale / (view.root.Size.X.Scale * clone.size.Y.Scale),
+				DECOY_SIZE
+			)
+			else UDim2.fromScale(sprite.Size.X.Scale * DECOY_SIZE, sprite.Size.Y.Scale * DECOY_SIZE)
 		-- Behind the fighter.
 		label.ZIndex = 0
 		label.Parent = view.root
@@ -2933,7 +2948,7 @@ function FighterView.die(view: FighterView)
 end
 
 -- Brings a fallen hero back at x with hp.
-function FighterView.revive(view: FighterView, x: number, hp: number)
+function FighterView.revive(view: FighterView, x: number, hp: number, restoreTime: number?)
 	for _, tween in view.deathTweens do
 		tween:Cancel()
 	end
@@ -2942,7 +2957,7 @@ function FighterView.revive(view: FighterView, x: number, hp: number)
 	view.dying = false
 	view.info.x = x
 	table.clear(view.path)
-	view.root.Position = UDim2.fromScale(x / BattleConfig.ARENA_WIDTH, rowFeetY(rowOf(view.info)))
+	view.root.Position = FighterView.reviveFeet(view, x)
 	view.root.ZIndex = rowZIndex(rowOf(view.info))
 	view.root.Visible = true
 	view.body.Position = UDim2.fromScale(0, 0)
@@ -2965,7 +2980,12 @@ function FighterView.revive(view: FighterView, x: number, hp: number)
 	view.barShadow.Visible = not view.boss
 	view.hpBar.Visible = not view.boss
 	view.nameLabel.Visible = view.art == nil and not view.boss
-	setHp(view, hp, true)
+	if restoreTime then
+		setHp(view, 0, true)
+		setHp(view, hp, false, restoreTime)
+	else
+		setHp(view, hp, true)
+	end
 	FighterView.setEnergy(view, view.info.energy)
 end
 

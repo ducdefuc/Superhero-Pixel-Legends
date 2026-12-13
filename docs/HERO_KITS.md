@@ -251,6 +251,9 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
 
 ## Status
 
+**Current progress** is tracked in [the build plan](BUILD_PLAN.md#where-it-stands).
+The counts below reflect the branch used for each batch at the time of testing.
+
 - 2026-12-12: plan written; nothing built. Next: step 1, the kit rules with Codex.
 - 2026-12-12: step 1's Codex call done (GPT-6.2-Sol, high). Brief `build/codex-kits-rules-brief.md`,
   answer `build/codex-kits-rules.md`: class identities, budgets by rarity (passive points, ultimate
@@ -633,8 +636,8 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
     Dummies never fall, so Hive Mind cannot stack there. Kept the approved values
     for the combined balance pass.
 
-- **2026-12-13, F7** completes all 30 Fighters. With 20 Tanks, 50 of the 88 kits
-  are in place and 38 drafts remain. Added three Divine scenes, their passives,
+- **2026-12-13, F7** completes all 30 Fighters. Before the merge with R1–R4, the
+  hero branch had 50 kits and 38 drafts. Added three Divine scenes, their passives,
   audio, bond titles and 15 verified effects from the supplied sheets.
   - **Athena** casts Sword Sun. Three volleys of 2.5x hit every enemy on screen,
     including those walking in. Each survivor gets a sword per volley. The team
@@ -850,3 +853,184 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
     plan's price counted as one blade a fall. They keep the planned numbers for the combined
     balance pass, as in F1 to F5 and R1 to R3; Hellene's chain is the one to look at first there
     (a proposal: a short cooldown on the blade, or no blade from a fall the blade caused).
+
+- **2026-12-13, R5** finishes the Mythic Range heroes. The three base kits and
+  ascended passive blocks bring the total to 73 kits and 15 drafts. Senti Robot
+  and Skull Rider have new audio mappings, bond titles and 14 verified effect
+  pieces from the supplied sheets.
+  - **Senti Robot** marks each enemy in place and sweeps Sentinel Beam from his
+    chest through the line for 5x, Armor break (20% for four seconds) and Seal
+    (three seconds). Every fourth attack, Target Lock hits the line for 50%
+    of attack (60% ascended) and Seals the highest-HP enemy for two seconds.
+  - **Skull Rider** opens Penance Stare on the highest-HP enemy for 14x with
+    Burn (20% per second) and Despair (25%) for five seconds. The chain lashes
+    each other enemy in place for 2x. The menu now identifies the main target.
+    Hellfire burns on attack (8% per second for four seconds) and hits every
+    enemy in place for 1x when a Burning enemy falls (1.2x ascended).
+  - **Mind Professor** keeps Mind Lock and its scene. The wave deals 1.5x,
+    holds for 1.5 seconds and applies 20% Despair for four seconds. Bosses
+    resist the hold and their special moves back by up to 1.5 seconds.
+    Cerebro gives every hero 6% faster energy gain (7% ascended).
+  - **Hellfire regression.** In a four-enemy fight an explosion defeated the
+    fourth enemy before the chain reached it. The next splash hit emitted a
+    second death for that enemy. BattleSim now checks that each target is
+    alive at the time of its hit. The same setup recorded four deaths, and
+    100 seeds produced no hits or repeated deaths after a defeat.
+  - **Verification.** Tested one, three and five dummies in Studio, reviewed
+    the five-dummy and wave 40 recordings and checked HP bars, cleanup and
+    targeting. Verified primary-only effects, every fourth shot, team energy,
+    menu text, boss resistance and both passive tiers. Ran waves 39 and 40
+    solo and 22 regression battles with all heroes, drafts and pets. Rojo,
+    Selene and StyLua passed.
+  - **Balance.** Level 1 ratios on three dummies and waves starting at 10 were
+    Senti Robot 0.97 / 0.86, Skull Rider 0.93 / 1.27 and Mind Professor
+    0.89 / 0.72. All three are in range on dummies. Skull Rider is high and
+    Mind Professor low in waves. Kept the approved values for the combined
+    balance pass.
+
+- **2026-12-13, R6** finishes the Secret Range heroes. The hero worktree now
+  has 75 kits and 13 drafts. R7 was built separately on main.
+  - **Professor Magnet** keeps the approved Iron Sphere scene. The front group
+    takes 3.5x damage, a 1.5-second hold and 20% Armor break for five seconds.
+    Master of Magnetism reduces ranged enemy damage to all heroes by 15%.
+    Every fourth attack sends shards for 30% of attack to each enemy in place.
+    The shot, impact and shards use the new sheet.
+  - **Red Witch** casts Chaos Hex. The red portal opens over the battlefield
+    and magic erupts under each enemy on screen for 3.5x damage, a one-second
+    hold and one four-second curse. Chaos Magic has a 25% chance on each attack
+    to curse the target for three seconds. Enemies with at least two debuffs
+    take 12% more damage from all heroes. The two rolls and menu descriptions
+    share the same pool of Weaken, Slow, Armor break, Blind and Seal.
+    `price.py` now includes the plan's 7.3 points for Chaos Hex's curses.
+  - **Checks.** All 15 new images loaded. Reviewed one, three and five targets
+    in Studio, with recordings of five targets and wave 40. Confirmed scene
+    cleanup, HP bars, shard projectiles and one eruption per target. Verified
+    both team effects, front reach, status strengths and durations, boss hold
+    resistance and menu descriptions. In 100 seeded casts, all 400 on-screen
+    targets got exactly one curse, including those entering. No off-screen
+    target received one. The passive triggered on 259 of 1,000 attacks.
+    Solo waves 39 and 40 and 22 regression battles with all 88 heroes,
+    remaining drafts and pets ran successfully. Rojo, Selene and StyLua passed.
+  - **Balance.** Level 1 damage ratios on three dummies and waves starting
+    at 10 were 0.87 / 0.65 for Professor Magnet and 0.97 / 0.78 for Red Witch.
+    Both pass the 15% tolerance on dummies and fall below it on waves. Kept
+    the plan's values for the combined balance pass.
+
+- **2026-12-13, S1** adds the five Rare and Epic Supports, including their ascended
+  passive blocks. Wung and Enigma have new scenes, audio mappings and bond titles.
+  All 15 new effects from the three supplied sheets loaded in Studio.
+  - **Nicholas Furios** keeps Field Orders. Every hero attacks 20% faster for
+    four seconds and the other heroes get 10 energy. Marked Target grants 10
+    starting energy to everyone and applies Armor break for three seconds
+    (8%, or 10% ascended).
+  - **Empathy Alien** keeps Empathic Bloom's 18% team heal and four seconds of
+    3% Regen. Soothe gives three seconds of 3% Regen below 40% HP, with a
+    separate ten-second cooldown for each hero. Every ten seconds (eight
+    ascended), she holds the highest-HP enemy for one second or delays a
+    boss's special.
+  - **Shukri** keeps the Pulse Overdrive scan. Translucent hex domes follow
+    each ally over the sprite and below the HP bar through the impact flash.
+    Each hero gets 25% Might for five seconds and a Shield worth 10% of max HP
+    for up to ten seconds. Kimoyo Tech gives the lowest-HP hero a 10%
+    Shield every eight seconds and increases team ultimate damage by 5%
+    (8% ascended).
+  - **Wung** casts Shield of the Seraphim. The translucent golden dome covers
+    the team from the foreground. Its ring stays on the ground. The ward grants
+    20% Guard for four seconds. The cleanse removes every debuff on living heroes
+    before the 10% heal so Moonless cannot block it. Ward of Kamar-Taj grants the
+    lowest-HP hero 2% Regen for three seconds every five seconds. The ascended
+    ward also clears one debuff. Both use the same status removal logic.
+  - **Enigma** sends four Fishbowl Drones for 2x damage each. They can hit
+    the same enemy repeatedly. Smoke Weakens every enemy on screen by 25%
+    for four seconds, including enemies missed by the beams. Smoke and Mirrors
+    Blinds on attack for two seconds (15%, or 20% ascended).
+  - **Verification.** All 16 Studio cases passed. Checked menus, individual
+    and team formations against one, three and five dummies, solo waves 39
+    and 40, and a wave 40 boss cast by each hero with an injured team.
+    Reviewed both recordings for effect placement, HP bars and cleanup.
+    The 22 regression battles covered all 88 heroes including eight drafts.
+    Selene, StyLua and Rojo passed.
+  - **Balance.** The kit lab now preserves starting energy when it adds a
+    random initial charge. Both pricing tools count the plan's two points for
+    Wung's cleanse. Level 1 ratios on three dummies / waves from 10 were
+    Nicholas Furios 0.89 / 0.87, Empathy Alien 0.95 / 0.90, Shukri 0.83 / 0.96,
+    Wung 0.92 / 0.99 and Enigma 1.00 / 0.94. All five passed on waves.
+    Only Shukri fell below the 15% tolerance on dummies.
+    Kept the approved values for the combined balance pass.
+
+- **2026-12-13, S2** adds four Legendary and Mythic Supports and both tiers
+  of their passives. All 23 updated effects loaded in the local Studio test.
+  - **Deceptive God** keeps Trickster's Mirage. His double uses the new
+    green clone, and allies get copies of their own poses. All enemies on
+    screen receive 50% Blind for five seconds. Mischief applies 30% Blind
+    to one random enemy for three seconds every five seconds (four ascended).
+  - **Stretchy Hero** uses the redrawn body wall for Elastic Wall. The team
+    heals 5% and gets 35% Guard and 30% Reflect for five seconds. Rubber Body
+    gives the team 15% Reflect (18% ascended). Only Stretchy Hero gets half
+    duration on Stun, Freeze and Slow.
+  - **Sorcerer Hero** restores each hero's HP from five fighting seconds ago
+    if it was higher, revives recent falls and gives 10 energy to other heroes.
+    Time Loop uses wave-opening HP during the first five seconds. Teams with
+    a rewind keep HP changes for the current window and reset them each wave.
+    The bars refill as green rings turn backwards. Eye of Agamotto saves one
+    hero per wave at 1 HP with two seconds of Undying. It reduces incoming
+    damage for the team by 3% (4% ascended).
+  - **Jean Gravy** has a new Phoenix Force scene, bond titles and audio mapping.
+    The phoenix heals living heroes by 15%, revives the earliest fallen hero
+    at 40% HP, applies 25% Guard to the team and Burns enemies on screen for
+    15% of attack per second. Both statuses last five seconds. Rebirth reduces
+    damage on the weakest hero by 20% (25% ascended), Burns on attack and
+    revives Jean once per battle after three seconds at half HP.
+  - **Revival order.** The Phoenix pet still picks the most recent fall.
+    Skills, passives, ultimates and wave clears share the revival path, which
+    cancels pending self-revives without spending them. Wave clears preserve
+    energy. Combat revivals start at zero before any additional energy grants.
+  - **Verification.** All 19 Studio cases passed. Tested one, three and five
+    dummies, solo waves 39–40 and 22 regression battles with all 88 heroes
+    including four drafts. In wave 40 recordings with two staged falls,
+    Time Loop restored both heroes and Phoenix Force restored the first.
+    Both skills also revived allies in each of 12 seeded wave 80 tests with
+    normal combat deaths. Checked effect placement, HP bars, cleanup and
+    menu text. Selene, StyLua and Rojo passed.
+  - **Balance.** The kit lab uses the plan's estimates for HP rewind and
+    revivals. Level 1 ratios on three dummies / waves from 10 were Deceptive
+    God 0.92 / 0.83, Stretchy Hero 0.75 / 0.85, Sorcerer Hero 0.85 / 0.81
+    and Jean Gravy 0.85 / 0.87. Stretchy Hero is low on dummies, which
+    never attack. Deceptive God and Sorcerer Hero are low on waves. Kept
+    the plan's values for the combined balance pass.
+
+- **2026-12-13, S3** adds the two Secret Supports, the last hero batch. Codex
+  built the kits and the scenes; it hit its usage limit before the upload, and
+  Claude did the upload and the checks.
+  - **Invisible Hero** casts Force Fields: every hero gets a field of 30% of
+    its max HP for six seconds, and every enemy on screen is Blinded 25% for
+    four seconds. Unseen gives the team a Shield of 14% of max HP at each wave
+    start, makes her Shields 10% stronger, and keeps enemies off her while
+    another hero stands. The scene is redrawn on her new sheet: a lens of light
+    between her palms, a dome over the team and a flare across the enemies.
+  - **Oracle** keeps Radiant Aegis (30% Might and 30% Guard for the team for
+    six seconds), redrawn on her new sheet: a spark from the gem, a column and
+    a great halo behind the team. Foresight gives any hero 10% Might for four
+    seconds when it uses its ultimate, and the team's ultimates deal 6% more.
+  - **The art:** 26 pieces cut from the redrawn sheets and uploaded (map in
+    `build/s3-uploads.json`). `SpriteSheets.luau` changes only these two
+    heroes: the sprite cut of 07:36 left Ebony Mao, Electric Hero, Gamble,
+    Metal Surfer and Zapper Hero without their ultimate pieces, so the module
+    wasn't regenerated whole (cut again before the next full `luau` run).
+  - **Verification.** In three seeded fights from wave 20 (a playtest's
+    server, modules matching the files on disk): every Force Fields cast gave
+    every hero a field of 33% (30% and the 10% from Unseen) and Blinded every
+    enemy on screen (20 of 20 casts); each wave opened with a 15.4% Shield on
+    every hero; no enemy targeted her while another hero stood. With Oracle,
+    all 51 casters had Might after their ultimates (10% from Foresight, or 30%
+    inside Radiant Aegis); with Shukri in her place, 25 of 51 did. In the TEST
+    LAB (three dummies, the team behind), one video each: Force Fields (lens,
+    dome over the team, ripple and flare across the enemies, a shell left on
+    each hero) and Radiant Aegis (spark, column, halo, gold wash, a badge and
+    ring on each hero) played with every new piece showing and no errors.
+    Selene and StyLua passed.
+  - **Balance.** `kits.py check`: 88 kits, none off by more than 15% (Invisible
+    Hero 1.03, Oracle 0.96). Level 1 ratios on three dummies / waves from 10
+    were Invisible Hero 0.89 / 0.94 and Oracle 0.84 / 0.76. Oracle reads low:
+    the lab's stand-ins get little from Might and a 6% ultimate bonus. Kept the
+    plan's values for the combined balance pass.

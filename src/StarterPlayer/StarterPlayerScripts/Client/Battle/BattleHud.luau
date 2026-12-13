@@ -1673,7 +1673,7 @@ function BattleHud.cardRoot(hud: Hud, fighterId: number): GuiObject?
 	return if card then card.root else nil
 end
 
-local function refreshCard(card: Card)
+local function refreshCard(card: Card, restoreTime: number?)
 	local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
 	if not charged then
 		card.requested = false
@@ -1760,7 +1760,7 @@ local function refreshCard(card: Card)
 	else
 		card.hpMeter.setFillColor(COLORS.EmeraldLight, COLORS.Emerald)
 	end
-	card.hpMeter.setValue(hpShare, 0.12)
+	card.hpMeter.setValue(hpShare, restoreTime or 0.12)
 	if card.hpMeter.label then
 		card.hpMeter.label.Text =
 			`{SuperheroTheme.withCommas(math.max(card.hp, 0))} / {SuperheroTheme.withCommas(card.maxHp)}`
@@ -2068,11 +2068,11 @@ function BattleHud.setActiveTab(hud: Hud, tab: "Play" | "Heroes" | "Bag" | "Pets
 	hud.shopTile.setActive(tab == "Shop")
 end
 
-function BattleHud.setHeroHp(hud: Hud, fighterId: number, hp: number)
+function BattleHud.setHeroHp(hud: Hud, fighterId: number, hp: number, restoreTime: number?)
 	local card = cardFor(hud, fighterId)
 	if card then
 		card.hp = hp
-		refreshCard(card)
+		refreshCard(card, restoreTime)
 	end
 end
 

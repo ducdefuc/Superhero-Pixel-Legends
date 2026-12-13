@@ -59,7 +59,10 @@ local HeroAudioMap = {
 		StarHero = "atk_blaster_pew",
 		ThunderHero = "atk_shield_clang",
 		Trunk = "atk_elastic_whip",
-		-- Supports (8)
+		-- Supports (11)
+		JeanGravy = "atk_mystic_cast",
+		Wung = "atk_mystic_cast",
+		EnigmaHero = "atk_laser_zip",
 		DeceptiveGod = "atk_mystic_cast",
 		EmpathyAlien = "atk_mystic_cast",
 		InvisibleHero = "atk_mystic_cast",
@@ -93,6 +96,8 @@ local HeroAudioMap = {
 		MadRobot = "atk_laser_zip",
 		MetalHero = "atk_blaster_pew",
 		MetalSurfer = "atk_sonic_pulse",
+		SentiRobot = "atk_laser_zip",
+		SkullRider = "atk_elemental_cast",
 		MindProfessor = "atk_mystic_cast",
 		ProfessorMagnet = "atk_throw_heavy",
 		RedSkeleton = "atk_blaster_pew",
@@ -244,6 +249,8 @@ local HeroAudioMap = {
 		TimeRift = { cast = "ult_time_tick", hit = "ult_time_tick", impact = "ult_time_tick" },
 		PowerCosmic = { cast = "ult_mach_blitz", hit = "ult_energy_beam", impact = "ult_explosion_big" },
 		CubeSurge = { cast = "atk_blaster_pew", hit = "ult_portal_rip", impact = "ult_portal_rip" },
+		SentinelBeam = { cast = "ult_arm_lock", hit = "atk_laser_zip", impact = "ult_energy_beam" },
+		PenanceStare = { cast = "ult_fire_tornado", hit = "atk_shield_clang", impact = "ult_explosion_big" },
 		MindLock = { cast = "atk_mystic_cast", hit = "ult_psychic_wave", impact = "ult_psychic_wave" },
 		-- Ricochet / Rings / Speedster / Magnet / Ape Slam / Tail / Charge
 		Ricochet = { cast = "ult_radio_orders", hit = "ult_ricochet_bounce", impact = "ult_ricochet_bounce" },
@@ -264,6 +271,9 @@ local HeroAudioMap = {
 		},
 		UnstoppableCharge = { cast = "ult_metal_charge", hit = "atk_heavy_punch", impact = "ult_seismic_slam" },
 		-- Support Ultimates
+		PhoenixForce = { cast = "ult_psychic_wave", impact = "ult_fire_tornado", heal = "combat_heal" },
+		ShieldOfTheSeraphim = { cast = "atk_mystic_cast", impact = "ult_reactor_dome", heal = "combat_heal" },
+		FishbowlDrones = { cast = "ult_mirage_veil", hit = "atk_laser_zip", impact = "ult_energy_beam" },
 		EmpathicBloom = { cast = "atk_mystic_cast", impact = "ult_radiant_heal", heal = "combat_heal" },
 		TimeLoop = { cast = "ult_time_tick", impact = "ult_time_rewind", heal = "combat_revive" },
 		RadiantAegis = { cast = "atk_mystic_cast", impact = "ult_radiant_heal", heal = "status_buff" },

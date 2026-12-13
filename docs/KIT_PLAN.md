@@ -442,7 +442,7 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Saber | Secret | Fighter | New | Finishing Blow 0.73 | Daywalker Cross 1.00 | none |
 | Professor Magnet | Secret | Range | Retune | Iron Sphere 0.86 | Iron Sphere 1.06 | none |
 | Red Witch | Secret | Range | Retune | Chaos Portal 0.94 | Chaos Hex 1.04 | none |
-| Invisible Hero | Secret | Support | Retune | Force Bubbles 0.61 | Force Fields 1.03 | none |
+| Invisible Hero | Secret | Support | Retune | Force Fields 1.03 | Force Fields 1.03 | none |
 | Oracle | Secret | Support | Keep | Radiant Aegis 0.96 | Radiant Aegis 0.96 | none |
 | Gauntlet Titan | Divine | Tank | Retune | Snap 0.35 | Snap 0.88 | none |
 | Athena | Divine | Fighter | New | Finishing Blow 0.71 | Sword Sun 1.12 | none |
@@ -1343,7 +1343,7 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 #### Invisible Hero (`InvisibleHero`): Secret Support, Science
 
 - **Verdict: Retune.** Force Bubbles (a 25% shield on each hero) is Invisible Woman (Invisible Hero), but 0.61 of a Secret's budget. Stronger fields, and she turns the enemies' sight against them.
-- **Now:** Force Bubbles (ForceBubbles: 6 s, 0.25 absorb), worth 15.0 of 24.5.
+- **Now:** Force Fields (ForceBubbles: 6 s, 0.3 absorb, Blind to screen), worth 25.1 of 24.5.
 - **Stats** (Standard: the class's usual stats): 1380 HP, 78 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Force Fields** (25.1 of 24.5). Every hero gets a force field: a Shield of 30% of its max HP. She turns invisible light on the enemies: every enemy on the screen is Blinded 25% for 4 s.
 - **Look:** Big (Secret): the redrawn sheet's force bubbles. A shimmering dome spans the whole heroes' side, the screen ripples with bent light, and a flare of it sweeps across the enemies' side (the Blind).
