@@ -46,6 +46,7 @@ local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local BattleSim = require(script.Parent.BattleSim)
 local PassiveDrafts = require(script.Parent.PassiveDrafts)
+local PassiveRunner = require(script.Parent.PassiveRunner)
 
 type TeamMember = BattleTypes.TeamMember
 
@@ -271,11 +272,22 @@ end
 -- and force bubbles (the price list's, on the whole team or on the hero alone), and its own buffs
 -- against damage (selfBuffs: a dodge priced as a Guard 1.5 times as strong, as price.py does; the
 -- buffs to damage show as damage).
-local function ultimateExtras(id: string, class: string): number
+local function ultimateExtras(id: string, class: string, subject: any): number
 	local ultimate = HeroDefinitions[id].ultimate
 	local total = KitLabData.HEAL * (ultimate.heal or 0)
-		+ KitLabData.SHIELD * (ultimate.absorb or 0)
+		+ KitLabData.SHIELD * (ultimate.absorb or 0) * (1 + PassiveRunner.shieldPower(subject))
 		+ KitLabData.SELF_HEAL[class] * (ultimate.selfHeal or 0)
+	-- Dummies cannot knock out allies. Use the same estimates as the kit plan.
+	if ultimate.rewind then
+		total += 12.5 + 4.8
+	end
+	if ultimate.reviveFirst then
+		total += 10 * ultimate.reviveFirst
+	end
+	-- Dummies apply no debuffs. Use the same team cleanse price as the kit plan.
+	if ultimate.cleanse then
+		total += 2
+	end
 	local guard = KitLabData.TEAM.Guard * KitLabData.SELF_SHARE[class].Guard
 	for _, buff in ultimate.selfBuffs or {} do
 		if buff.stat == "dodge" then
@@ -309,7 +321,9 @@ local function fightOnce(team: { TeamMember }, seed: number, options: Options, s
 	local energyRng = Random.new(seed + 7919)
 	for _, fighter in battle.fighters do
 		if fighter.side == "Hero" then
-			fighter.energy = energyRng:NextNumber() * BattleConfig.ENERGY_MAX * 0.99
+			-- Keep BattleStart energy (Marked Target) on top of the seeded starting charge.
+			local charge = energyRng:NextNumber() * BattleConfig.ENERGY_MAX * 0.99
+			fighter.energy = math.min(BattleConfig.ENERGY_MAX, fighter.energy + charge)
 		end
 	end
 
@@ -335,7 +349,7 @@ local function fightOnce(team: { TeamMember }, seed: number, options: Options, s
 
 	local subjectId = if subjectSlot then team[subjectSlot].id else nil
 	local class = if subjectId and HeroDefinitions[subjectId].role == "Tank" then "Tank" else "Other"
-	local extras = if subjectId then ultimateExtras(subjectId, class) else 0
+	local extras = if subjectId and subjectSlot then ultimateExtras(subjectId, class, heroAt[subjectSlot]) else 0
 	-- Each fighter's Shield from the subject as last seen, to price only what's newly given.
 	local shieldSeen: { [any]: { status: any, value: number } } = {}
 

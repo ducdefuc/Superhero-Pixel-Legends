@@ -1,191 +1,154 @@
 --!strict
--- Invisible Hero's Force Bubbles (designed by Codex, batch 5): a curved film grows from each of her
--- palms; they tilt together and meet in front of her emblem, then stretch into one broad lens with
--- its reflection on the floor, flexing wide once. She pinches a small oval seed off the lens for
--- every living hero (her own loops up and settles back on her); they float out on shallow arcs,
--- the farthest first, and all arrive together, snapping into round shells (the impact; BattleView
--- keeps each shell on its hero until it's used up or runs out, denting when it soaks a hit and
--- popping into four arcs when it breaks). The lens flattens to a gleam and goes back into her
--- palms. No damage. Pieces: leftRim, rightRim, lowLeftRim, lowRightRim, lens, lensFloor, seed,
--- shell, shellFloor.
-
+-- Force Fields. Light gathers between her palms and bends into a dome over
+-- the living team. A crest sweeps the enemy line as each ally's shell closes.
+-- BattleView keeps the shells on moving fighters and pops them when spent.
 local BattleLayout = require(script.Parent.BattleLayout)
-local FighterScene = require(script.Parent.FighterScene)
+local FX = require(script.Parent.FighterScene)
 
-type Scene = FighterScene.Scene
-type Spot = FighterScene.Spot
-type Piece = FighterScene.Piece
+type Scene = FX.Scene
+type Spot = FX.Spot
 
-local ASPECT = BattleLayout.ASPECT
+local ForceBubbles = { noHits = true }
+local RISE = 0.39
+local RELEASE = 1.03
+local SWEEP = 0.54
+local SETTLE = 2.08
+local DURATION = 2.83
 
-local MEET_TIME = 0.36
-local LENS_TIME = 0.62
-local ARRIVE_TIME = 1.1
-local DONE_TIME = 1.95
-local POSE_TIME = 1.5
--- Seeds take this long to the nearest hero and this much longer to the farthest.
-local SEED_TIME = 0.2
-local SEED_EXTRA = 0.28
--- How high a seed's arc goes over its straight path (her heights).
-local SEED_ARC = 0.3
--- Her palms and her emblem in her ultimate pose (her widths across, heights up).
-local LEFT_PALM = Vector2.new(-0.25, 0.62)
-local RIGHT_PALM = Vector2.new(0.87, 0.65)
-local EMBLEM = Vector2.new(0.37, 0.55)
--- The lens's middle (her heights forward and up), and sizes in her heights.
-local LENS_AT = Vector2.new(0.55, 0.85)
-local LENS = Vector2.new(2.35, 1.2)
-local LENS_FLOOR = Vector2.new(2.1, 0.24)
-local SHELL_FLOOR = Vector2.new(1.05, 0.2)
--- A shell's middle on its hero (that hero's heights up).
-local SHELL_UP = 0.53
-
-local ForceBubbles = {}
-ForceBubbles.noHits = true
-
--- A piece that floats from `from` to `to` over `duration` after `delay`, in an arc `lift` canvas
--- heights over the straight line, and is gone when it gets there.
-local function float(
-	holder: Instance,
-	piece: Piece?,
-	from: UDim2,
-	to: UDim2,
-	lift: number,
-	duration: number,
-	delay: number
-)
-	if piece == nil then
-		return
+-- The rim sits just beyond the outermost feet. Even the solo field
+-- covers the hero side, with the brightest lines above the HP bars.
+local function fieldSize(team: { Spot }, height: number): (UDim2, UDim2)
+	local left, right, bottom, top = 0.07, 0.6, 0, 1
+	for _, spot in team do
+		local margin = spot.height / BattleLayout.ASPECT
+		left = math.min(left, spot.feet.X.Scale - margin)
+		right = math.max(right, spot.feet.X.Scale + margin)
+		top = math.min(top, spot.feet.Y.Scale - spot.height * 1.35)
+		bottom = math.max(bottom, spot.feet.Y.Scale)
 	end
-	FighterScene.after(holder, delay, function()
-		local frame = Instance.new("Frame")
-		frame.Name = "Seed"
-		frame.BackgroundTransparency = 1
-		frame.AnchorPoint = Vector2.new(0.5, 0.5)
-		frame.Size = piece.size
-		frame.Position = from
-		frame.ZIndex = 4
-		frame.Parent = holder
-		local art = FighterScene.image("Art", piece, 4, frame)
-		art.Position = UDim2.fromScale(0.5, 0.5)
-		art.Size = UDim2.fromScale(1, 1)
-		FighterScene.grow(art, 0.3, 1, 0.12, Enum.EasingStyle.Back)
-		FighterScene.tween(frame, duration, { Position = to }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-		local half = duration / 2
-		FighterScene.tween(art, half, { Position = UDim2.fromScale(0.5, 0.5 - lift / piece.size.Y.Scale) })
-		FighterScene.tweenLater(
-			half,
-			art,
-			half,
-			{ Position = UDim2.fromScale(0.5, 0.5) },
-			Enum.EasingStyle.Quad,
-			Enum.EasingDirection.In
-		)
-		task.delay(duration, frame.Destroy, frame)
+	local width = right - left
+	local tall = math.max(bottom - top, height * 2.35)
+	return UDim2.fromScale((left + right) * 0.5, bottom + 0.01), UDim2.fromScale(width, tall)
+end
+
+local function raiseField(scene: Scene, front: Frame, ground: Frame, base: UDim2, size: UDim2)
+	local pieces = scene.pieces
+	local floor = FX.image("FieldFoot", pieces.lensFloor, 1, ground)
+	floor.Position = base
+	floor.Size = UDim2.fromScale(size.X.Scale, scene.hero.height * 0.55)
+	FX.grow(floor, 0.04, 1, 0.46, Enum.EasingStyle.Back)
+	FX.fade(floor, 0.36, SETTLE - RISE)
+	local dome = FX.image("TeamField", pieces.dome, 1, front)
+	dome.AnchorPoint = Vector2.new(0.5, 1)
+	dome.Position = base
+	dome.Size = UDim2.fromScale(size.X.Scale * 0.52, 0)
+	dome.ImageTransparency = 0.19
+	local glass = Instance.new("UIGradient")
+	glass.Rotation = 90
+	glass.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.29, 0.11),
+		NumberSequenceKeypoint.new(0.44, 0.67),
+		NumberSequenceKeypoint.new(0.83, 0.63),
+		NumberSequenceKeypoint.new(1, 0.08),
+	})
+	glass.Parent = dome
+	FX.tween(dome, RELEASE - RISE, { Size = size }, Enum.EasingStyle.Back)
+	FX.fade(dome, 0.46, SETTLE - RISE)
+	FX.after(front, RELEASE - RISE, function()
+		local glint = FX.image("Shimmer", pieces.shimmer, 2, front)
+		glint.AnchorPoint = dome.AnchorPoint
+		glint.Position = base
+		glint.Size = size
+		local band = Instance.new("UIGradient")
+		band.Rotation = 16
+		band.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.39, 1),
+			NumberSequenceKeypoint.new(0.5, 0.12),
+			NumberSequenceKeypoint.new(0.61, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		band.Offset = Vector2.new(-0.85, 0)
+		band.Parent = glint
+		FX.tween(band, 1.08, { Offset = Vector2.new(0.85, 0) }, Enum.EasingStyle.Linear)
+		FX.fade(glint, 0.22, 0.85)
 	end)
 end
 
-function ForceBubbles.play(scene: Scene)
+local function refraction(scene: Scene, front: Frame, ground: Frame, base: UDim2)
 	local pieces = scene.pieces
-	local holder = FighterScene.holder(scene.effectLayer, "ForceBubbles", DONE_TIME + 0.3)
-	local ground = FighterScene.holder(scene.groundLayer, "ForceBubblesFloor", DONE_TIME + 0.3)
-	local home = scene.home()
 	local height = scene.hero.height
-	local function heights(size: Vector2): UDim2
-		return UDim2.fromScale(size.X * height / ASPECT, size.Y * height)
+	local start = math.clamp(scene.enemyFront - 0.08, 0.4, 0.65)
+	-- Three expanding rings and a pair of cyan wave fronts bend away
+	-- from the field. The flare travels all the way off the right edge.
+	for i = 0, 2 do
+		FX.after(ground, i * 0.14, function()
+			local ripple = FX.image("Ripple", pieces.shellFloor, 2, ground)
+			ripple.Position = base - UDim2.fromScale(0, height * 0.88)
+			ripple.Size = UDim2.fromScale(0.25, 0.36)
+			ripple.ImageTransparency = 0.38
+			FX.tween(ripple, 0.78, { Size = UDim2.fromScale(1.7, 1.95), ImageTransparency = 1 }, Enum.EasingStyle.Sine)
+		end)
 	end
-	scene.holdPose(POSE_TIME)
-	local leftPalm, rightPalm = scene.onHero(LEFT_PALM), scene.onHero(RIGHT_PALM)
-	local emblem = scene.onHero(EMBLEM)
-	local lensAt = FighterScene.fromFeet(home, height, LENS_AT)
-	local lensSize = heights(LENS)
+	for i = 0, 1 do
+		FX.after(front, i * 0.095, function()
+			local flare = FX.image("Flare", pieces.flare, 3, front)
+			flare.Size = UDim2.fromScale(0.15 - i * 0.05, height * (2.5 - i * 0.45))
+			flare.Position = UDim2.fromScale(start, base.Y.Scale - height * 0.85)
+			flare.ImageTransparency = 0.13 + i * 0.36
+			FX.tween(
+				flare,
+				SWEEP,
+				{ Position = UDim2.fromScale(1.14, base.Y.Scale - height * 0.85) },
+				Enum.EasingStyle.Linear
+			)
+			FX.fade(flare, 0.12, SWEEP - 0.12)
+		end)
+	end
+	for _, spot in scene.screenEnemies or {} do
+		local at = SWEEP * math.clamp((spot.center.X.Scale - start) / (1.14 - start), 0, 1)
+		FX.pop(front, "BlindFlash", pieces.seed, spot.center, at, { from = 0.1, to = 1.8, time = 0.34, zIndex = 4 })
+	end
+end
 
-	-- The two films: grow at her palms, tilt together and meet at her emblem, then slide out to the
-	-- lens's edges and fade into it.
-	for side = -1, 1, 2 do
+function ForceBubbles.play(scene: Scene)
+	local front = FX.holder(scene.effectLayer, "ForceBubbles", DURATION)
+	local ground = FX.holder(scene.groundLayer, "ForceBubblesFloor", DURATION)
+	local height = scene.hero.height
+	local team = FX.living(scene)
+	local pieces = scene.pieces
+	local base, size = fieldSize(team, height)
+	local source = FX.fromFeet(scene.hero.feet, height, Vector2.new(0.03, 0.6))
+	scene.holdPose(1.86)
+	local shade = FX.shade(ground, Color3.fromRGB(6, 47, 85))
+	FX.tween(shade, 0.44, { BackgroundTransparency = 0.48 })
+	FX.tweenLater(SETTLE, shade, 0.54, { BackgroundTransparency = 1 })
+	for _, side in { -1, 1 } do
+		local hand = FX.fromFeet(scene.hero.feet, height, Vector2.new(side * 0.37, 0.63))
 		local piece = if side < 0 then pieces.leftRim else pieces.rightRim
-		if piece then
-			local palm = if side < 0 then leftPalm else rightPalm
-			local label = FighterScene.image("Film", piece, 4, holder)
-			label.Position = palm
-			label.ImageTransparency = 0.2
-			FighterScene.grow(label, 0.2, 1, MEET_TIME * 0.5, Enum.EasingStyle.Back)
-			FighterScene.tweenLater(MEET_TIME * 0.4, label, MEET_TIME * 0.6, {
-				Position = emblem + UDim2.fromScale(side * piece.size.X.Scale * 0.35, 0),
-				Rotation = -side * 20,
-			}, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
-			FighterScene.tweenLater(MEET_TIME, label, LENS_TIME - MEET_TIME, {
-				Position = lensAt + UDim2.fromScale(side * lensSize.X.Scale * 0.45, 0),
-				Rotation = 0,
-				ImageTransparency = 1,
-			})
-			task.delay(LENS_TIME, label.Destroy, label)
-		end
+		local film = FX.image("Film", piece, 4, front)
+		film.Position = hand
+		FX.grow(film, 0.15, 1, 0.16)
+		FX.tween(film, RISE, { Position = source, Rotation = -side * 45 })
+		FX.fade(film, 0.14, RISE - 0.08)
 	end
-
-	-- The lens and its reflection, flexing wide once; at the end it flattens into her palms.
-	local lens = pieces.lens
-	if lens then
-		FighterScene.after(holder, MEET_TIME, function()
-			local label = FighterScene.image("Lens", lens, 3, holder)
-			label.Position = lensAt
-			label.Size = UDim2.fromScale(lensSize.X.Scale * 0.15, lensSize.Y.Scale * 0.3)
-			label.ImageTransparency = 0.25
-			local flex = UDim2.fromScale(lensSize.X.Scale * 1.12, lensSize.Y.Scale * 0.94)
-			local stretch = LENS_TIME - MEET_TIME
-			FighterScene.tween(label, stretch * 0.65, { Size = flex })
-			FighterScene.tweenLater(stretch * 0.65, label, stretch * 0.35, { Size = lensSize }, Enum.EasingStyle.Back)
-			local palms = FighterScene.lerp(leftPalm, rightPalm, 0.5)
-			FighterScene.tweenLater(ARRIVE_TIME - MEET_TIME, label, DONE_TIME - ARRIVE_TIME - 0.2, {
-				Size = UDim2.fromScale(lensSize.X.Scale * 0.5, lensSize.Y.Scale * 0.04),
-				Position = palms,
-				ImageTransparency = 1,
-			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.delay(DONE_TIME - MEET_TIME, label.Destroy, label)
-		end)
-	end
-	local lensFloor = pieces.lensFloor
-	if lensFloor then
-		FighterScene.after(ground, MEET_TIME + 0.06, function()
-			local label = FighterScene.image("LensFloor", lensFloor, 1, ground)
-			label.Position = UDim2.fromScale(lensAt.X.Scale, home.Y.Scale)
-			label.Size = heights(LENS_FLOOR)
-			label.ImageTransparency = 0.4
-			FighterScene.grow(label, 0.2, 1, LENS_TIME - MEET_TIME)
-			FighterScene.fade(label, 0.5, ARRIVE_TIME - MEET_TIME)
-			task.delay(ARRIVE_TIME - MEET_TIME + 0.5, label.Destroy, label)
-		end)
-	end
-
-	-- The seeds: one per living hero, the farthest setting out first, all arriving together.
-	local team = FighterScene.living(scene)
-	local farthest = 0
+	FX.pop(front, "Lens", pieces.lens, source, RISE - 0.12, { from = 0.08, to = 1, time = 0.53 })
+	FX.after(front, RISE, function()
+		raiseField(scene, front, ground, base, size)
+	end)
 	for _, spot in team do
-		farthest =
-			math.max(farthest, FighterScene.length(holder, lensAt, FighterScene.on(spot, Vector2.new(0, SHELL_UP))))
+		local travel = 0.28 + math.min(0.31, FX.length(front, source, spot.center))
+		FX.arc(front, "Seed", pieces.seed, source, spot.center, height * 0.64, travel, RELEASE - travel, 180)
+		FX.pop(ground, "ShellFloor", pieces.shellFloor, spot.feet, RELEASE - 0.08, { time = 1 })
 	end
-	for _, spot in team do
-		local to = FighterScene.on(spot, Vector2.new(0, SHELL_UP))
-		local share = if farthest > 0 then FighterScene.length(holder, lensAt, to) / farthest else 0
-		local duration = math.min(SEED_TIME + SEED_EXTRA * share, ARRIVE_TIME - LENS_TIME)
-		float(holder, pieces.seed, lensAt, to, SEED_ARC * height, duration, ARRIVE_TIME - duration)
-		-- A soft reflection opens under it as it settles.
-		local shellFloor = pieces.shellFloor
-		if shellFloor then
-			FighterScene.after(ground, ARRIVE_TIME, function()
-				local label = FighterScene.image("ShellFloor", shellFloor, 1, ground)
-				label.Position = spot.feet
-				label.Size = heights(SHELL_FLOOR)
-				label.ImageTransparency = 0.3
-				FighterScene.grow(label, 0.3, 1, 0.2, Enum.EasingStyle.Back)
-				FighterScene.fade(label, 0.4, 0.4)
-				task.delay(0.8, label.Destroy, label)
-			end)
-		end
-	end
-	FighterScene.after(holder, ARRIVE_TIME, function()
+	FX.after(front, RELEASE, function()
 		scene.heal()
-		scene.impact(FighterScene.middle(team))
+		refraction(scene, front, ground, base)
+	end)
+	FX.after(front, RELEASE + 0.34, function()
+		local enemies = scene.screenEnemies or {}
+		scene.impact(if #enemies > 0 then FX.middle(enemies) else FX.middle(team))
 	end)
 end
 

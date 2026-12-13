@@ -381,8 +381,8 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Red Skeleton | Rare | Range | Retune | Cube Surge 0.93 | Cube Surge 0.93 | Cube Surge: Cosmic Cube 0.94 |
 | Rocket Vermin | Rare | Range | Retune | Grenade Barrage 1.07 | Grenade Barrage 1.07 | Grenade Barrage: Heavy Payload 1.03 |
 | Zapper | Rare | Range | New | Vibro Shockwave 0.99 | Vibro Shockwave 0.99 | Vibro Shockwave: Aftershock 0.98 |
-| Nicholas Furios | Rare | Support | Retune | Field Orders 2.89 | Field Orders 1.00 | Field Orders: Director 1.05 |
-| Wung | Rare | Support | New | Guardian Field 0.68 | Shield of the Seraphim 1.02 | Shield of the Seraphim: Sorcerer's Dome 1.08 |
+| Nicholas Furios | Rare | Support | Retune | Field Orders 0.99 | Field Orders 1.00 | Field Orders: Director 1.05 |
+| Wung | Rare | Support | New | Shield of the Seraphim 1.02 | Shield of the Seraphim 1.02 | Shield of the Seraphim: Sorcerer's Dome 1.08 |
 | Bosspin | Epic | Tank | New | Kingpin's Crush 0.97 | Kingpin's Crush 0.97 | Kingpin's Crush: Kingpin of Crime 1.01 |
 | Cull Obsi | Epic | Tank | New | Chain Hammer 1.03 | Chain Hammer 1.03 | Chain Hammer: Black Order 0.96 |
 | Gravelman | Epic | Tank | New | Sand Giant 1.06 | Sand Giant 1.06 | Sand Giant: Sandstorm 1.08 |
@@ -401,8 +401,8 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Gamble | Epic | Range | New | Royal Flush 0.96 | Royal Flush 0.96 | Royal Flush: Ace in the Hole 0.97 |
 | Winged Hero | Epic | Range | Retune | Wing Storm 0.95 | Wing Storm 0.95 | Wing Storm: Captain's Wings 0.94 |
 | Empathy Alien | Epic | Support | Keep | Empathic Bloom 1.07 | Empathic Bloom 1.07 | Empathic Bloom: Full Bloom 1.06 |
-| Enigma | Epic | Support | New | Guardian Field 0.70 | Fishbowl Drones 1.02 | Fishbowl Drones: Grand Illusion 1.09 |
-| Shukri | Epic | Support | Retune | Pulse Overdrive 1.39 | Pulse Overdrive 1.01 | Pulse Overdrive: Wakandan Tech 1.03 |
+| Enigma | Epic | Support | New | Fishbowl Drones 1.02 | Fishbowl Drones 1.02 | Fishbowl Drones: Grand Illusion 1.09 |
+| Shukri | Epic | Support | Retune | Pulse Overdrive 1.01 | Pulse Overdrive 1.01 | Pulse Overdrive: Wakandan Tech 1.03 |
 | Giant Buster | Legendary | Tank | Rework | Buster Barrier 1.08 | Buster Barrier 1.08 | Buster Barrier: Veronica 1.05 |
 | Jugg Titan | Legendary | Tank | New | Unstoppable Charge 0.72 | Unstoppable Charge 0.96 | Unstoppable Charge: Crimson Gem 0.94 |
 | Rock Hero | Legendary | Tank | Retune | Boulder Crash 1.08 | Boulder Crash 1.08 | Boulder Crash: Clobbering Time 1.11 |
@@ -422,8 +422,8 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Green Imp | Legendary | Range | Retune | Pumpkin Bombs 1.01 | Pumpkin Bombs 1.01 | Pumpkin Bombs: Goblin King 1.01 |
 | Laser Eye | Legendary | Range | Retune | Optic Blast 1.03 | Optic Blast 1.03 | Optic Blast: Full Visor 1.00 |
 | Metal Hero | Legendary | Range | Retune | Pulse Barrage 1.02 | Pulse Barrage 1.02 | Pulse Barrage: Unibeam Finale 1.06 |
-| Deceptive God | Legendary | Support | Retune | Trickster's Mirage 0.86 | Trickster's Mirage 1.08 | Mirage of Asgard 1.05 |
-| Stretchy Hero | Legendary | Support | Retune | Elastic Wall 0.77 | Elastic Wall 1.02 | Elastic Wall: Fantastic 1.07 |
+| Deceptive God | Legendary | Support | Retune | Trickster's Mirage 1.08 | Trickster's Mirage 1.08 | Mirage of Asgard 1.05 |
+| Stretchy Hero | Legendary | Support | Retune | Elastic Wall 1.02 | Elastic Wall 1.02 | Elastic Wall: Fantastic 1.07 |
 | Angry Hero | Mythic | Tank | Retune | Rage Smash 1.09 | Rage Smash 1.09 | World Breaker Smash 1.06 |
 | Ring Hero | Mythic | Fighter | Keep | Ten Rings 1.12 | Ten Rings 1.12 | Ten Rings: Master of the Rings 1.06 |
 | Thunder Hero | Mythic | Fighter | Retune | Thunder Storm 1.05 | Thunder Storm 1.05 | Thunder Storm: God of Thunder 1.03 |
@@ -431,18 +431,18 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Hellene | Mythic | Range | Retune | Blade Field 1.08 | Blade Field 1.08 | Blade Field: Queen of the Dead 1.00 |
 | Mad Robot | Mythic | Range | Retune | Annihilation Ray 1.05 | Annihilation Ray 1.05 | Annihilation Ray: Omega 0.98 |
 | Metal Surfer | Mythic | Range | New | Power Cosmic 1.04 | Power Cosmic 1.04 | Power Cosmic: Sentinel of the Spaceways 0.96 |
-| Mind Professor | Mythic | Range | Retune | Mind Lock 1.38 | Mind Lock 0.98 | Mind Lock: Cerebro Amplified 0.97 |
-| Senti Robot | Mythic | Range | New | Barrage 0.62 | Sentinel Beam 1.09 | Sentinel Beam: Mark II 1.00 |
-| Skull Rider | Mythic | Range | New | Barrage 0.62 | Penance Stare 1.07 | Penance Stare: Spirit of Vengeance 1.00 |
+| Mind Professor | Mythic | Range | Retune | Mind Lock 0.98 | Mind Lock 0.98 | Mind Lock: Cerebro Amplified 0.97 |
+| Senti Robot | Mythic | Range | New | Sentinel Beam 1.09 | Sentinel Beam 1.09 | Sentinel Beam: Mark II 1.00 |
+| Skull Rider | Mythic | Range | New | Penance Stare 1.07 | Penance Stare 1.07 | Penance Stare: Spirit of Vengeance 1.00 |
 | Storm Mutant | Mythic | Range | Retune | Thunder Squall 1.08 | Thunder Squall 1.08 | Thunder Squall: Goddess of the Storm 1.05 |
-| Jean Gravy | Mythic | Support | New | Guardian Field 0.62 | Phoenix Force 1.05 | Phoenix Force: Rising Flame 1.07 |
-| Sorcerer Hero | Mythic | Support | Retune | Time Loop 0.79 | Time Loop 1.04 | Time Loop: Sorcerer Supreme 1.00 |
+| Jean Gravy | Mythic | Support | New | Phoenix Force 1.05 | Phoenix Force 1.05 | Phoenix Force: Rising Flame 1.07 |
+| Sorcerer Hero | Mythic | Support | Retune | Time Loop 1.04 | Time Loop 1.04 | Time Loop: Sorcerer Supreme 1.00 |
 | Crisis | Secret | Tank | New | Survival of the Fittest 1.07 | Survival of the Fittest 1.07 | none |
 | God Killer | Secret | Fighter | Keep | Necrosword Reaping 0.95 | Necrosword Reaping 0.95 | none |
 | Saber | Secret | Fighter | New | Daywalker Cross 1.00 | Daywalker Cross 1.00 | none |
-| Professor Magnet | Secret | Range | Retune | Iron Sphere 0.86 | Iron Sphere 1.06 | none |
-| Red Witch | Secret | Range | Retune | Chaos Portal 0.94 | Chaos Hex 1.04 | none |
-| Invisible Hero | Secret | Support | Retune | Force Bubbles 0.61 | Force Fields 1.03 | none |
+| Professor Magnet | Secret | Range | Retune | Iron Sphere 1.06 | Iron Sphere 1.06 | none |
+| Red Witch | Secret | Range | Retune | Chaos Hex 1.04 | Chaos Hex 1.04 | none |
+| Invisible Hero | Secret | Support | Retune | Force Fields 1.03 | Force Fields 1.03 | none |
 | Oracle | Secret | Support | Keep | Radiant Aegis 0.96 | Radiant Aegis 0.96 | none |
 | Gauntlet Titan | Divine | Tank | Retune | Snap 0.35 | Snap 0.88 | none |
 | Athena | Divine | Fighter | New | Sword Sun 1.12 | Sword Sun 1.12 | none |
@@ -666,7 +666,7 @@ Budgets: Ultimate 12, passive 12 (15 for a Support); ascended: ultimate 14, pass
 #### Nicholas Furios (`NicholasFurios`): Rare Support, Skill
 
 - **Verdict: Retune.** Orders that speed the team up are right for Nick Fury (Nicholas Furios), but +50% attack speed for 6 s and 15 energy was nearly three times a Rare's budget: the strongest ultimate in the game for its rarity.
-- **Now:** Field Orders (FieldOrders: 6 s, 15 energy, +50% attack speed), worth 34.7 of 12.
+- **Now:** Field Orders (FieldOrders: 4 s, 10 energy, +20% attack speed), worth 11.9 of 12.
 - **Stats** (Standard: the class's usual stats): 950 HP, 54 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Field Orders** (11.9 of 12). Every hero attacks 20% faster (Haste) for 4 s, and every other hero gets 10 energy.
 - **Look:** Kept.
@@ -677,7 +677,7 @@ Budgets: Ultimate 12, passive 12 (15 for a Support); ascended: ultimate 14, pass
 #### Wung (`Wung`): Rare Support, Mystic
 
 - **Verdict: New.** New hero (stand-in: Guardian Field). Wong: a golden dome, sling-ring portals and healing sparkles.
-- **Now:** Guardian Field (ShieldWall: 5 s, -25% damage taken), worth 8.1 of 12.
+- **Now:** Shield of the Seraphim (ShieldOfTheSeraphim: 4 s, 0.1 heal, -20% damage taken), worth 12.2 of 12.
 - **Stats** (Standard: the class's usual stats): 950 HP, 54 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Shield of the Seraphim** (12.2 of 12). A golden dome over the team: every hero takes 20% less damage (Guard) for 4 s, heals 10% of its max HP, and loses its debuffs.
 - **Look:** New: his sheet's golden dome and heal sparkles.
@@ -890,7 +890,7 @@ Budgets: Ultimate 14, passive 15 (18.75 for a Support); ascended: ultimate 16.5,
 #### Enigma (`EnigmaHero`): Epic Support, Tech
 
 - **Verdict: New.** New hero (stand-in: Guardian Field). Mysterio: drones, green smoke and illusions.
-- **Now:** Guardian Field (ShieldWall: 5 s, -30% damage taken), worth 9.8 of 14.
+- **Now:** Fishbowl Drones (FishbowlDrones: 2x x4 hits, Weaken to screen), worth 14.3 of 14.
 - **Stats** (Standard: the class's usual stats): 1030 HP, 58 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Fishbowl Drones** (14.3 of 14). Four drone beams of 2x attack at random enemies, and green smoke Weakens every enemy on the screen 25% for 4 s.
 - **Look:** New: his sheet's drones, green beams and illusion orb.
@@ -901,7 +901,7 @@ Budgets: Ultimate 14, passive 15 (18.75 for a Support); ascended: ultimate 16.5,
 #### Shukri (`Shukri`): Epic Support, Tech
 
 - **Verdict: Retune.** Pulse Overdrive (+50% team damage for 6 s) was 1.4 times an Epic's budget, and Shuri's (Shukri's) redrawn sheet is hex shields and heals. Half the boost, and a hex shield with it.
-- **Now:** Pulse Overdrive (PulseOverdrive: 6 s, +50% damage), worth 19.5 of 14.
+- **Now:** Pulse Overdrive (PulseOverdrive: 5 s, +25% damage, Shield to team), worth 14.1 of 14.
 - **Stats** (Standard: the class's usual stats): 1030 HP, 58 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Pulse Overdrive** (14.1 of 14). The team's gear surges: every hero deals 25% more damage (Might) for 5 s and gets a hex Shield of 10% of its max HP.
 - **Look:** Kept, with her sheet's hex domes and shields.
@@ -1125,7 +1125,7 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 #### Deceptive God (`DeceptiveGod`): Legendary Support, Mystic
 
 - **Verdict: Retune.** Illusion clones that make the enemies miss are Loki (Deceptive God) and his redrawn sheet; it was a little under budget.
-- **Now:** Trickster's Mirage (Mirage: 5 s, Blind to screen), worth 14.3 of 16.5.
+- **Now:** Trickster's Mirage (Mirage: 5 s, Blind to screen), worth 17.8 of 16.5.
 - **Stats** (Standard: the class's usual stats): 1110 HP, 63 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Trickster's Mirage** (17.8 of 16.5). Illusions of the heroes appear beside them: every enemy on the screen is Blinded 50% for 5 s, and its misses hit the illusions.
 - **Look:** Kept, with the redrawn sheet's illusion clones.
@@ -1136,7 +1136,7 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 #### Stretchy Hero (`StretchyHero`): Legendary Support, Science
 
 - **Verdict: Retune.** Stretching into a wall that guards the team is Mister Fantastic (Stretchy Hero), but it was under budget; a stronger wall and a small heal.
-- **Now:** Elastic Wall (ElasticWall: 5 s, -30% damage taken, Reflect to team), worth 12.8 of 16.5.
+- **Now:** Elastic Wall (ElasticWall: 5 s, 0.05 heal, -35% damage taken, Reflect to team), worth 16.9 of 16.5.
 - **Stats** (Melee: +30% HP, -10% attack, fights at range 6): 1440 HP, 57 attack, an attack every 1.1 s, 10% crit, range 6 (in the game).
 - **Ultimate: Elastic Wall** (16.9 of 16.5). Stretches into a wall in front of the team: every hero takes 35% less damage (Guard) and sends 30% back (Reflect) for 5 s, and heals 5% of its max HP.
 - **Look:** Kept, with the redrawn sheet's body wall.
@@ -1228,7 +1228,7 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 #### Mind Professor (`MindProfessor`): Mythic Range, Mutant
 
 - **Verdict: Retune.** Holding minds still with Despair is Professor X (Mind Professor), but with a 2 s hold it was 1.25 times a Mythic's budget. The owner kept the move (2026-12-13; the plan had him take over two enemies): a shorter hold.
-- **Now:** Mind Lock (MindLock: 1.5x, 2 s, Despair to hit), worth 28.9 of 21.
+- **Now:** Mind Lock (MindLock: 1.5x, 1.5 s, Despair to hit), worth 20.5 of 21.
 - **Stats** (Caster: +8% HP, -5% attack): 1080 HP, 95 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Mind Lock** (20.5 of 21). A psychic wave locks the mind of every enemy in place: 1.5x attack, held for 1.5 s (on a boss, its special is pushed back), and they Despair 20% for 4 s.
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
@@ -1239,7 +1239,7 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 #### Senti Robot (`SentiRobot`): Mythic Range, Tech
 
 - **Verdict: New.** New hero (stand-in: Barrage). A Sentinel: a giant hunter robot with a chest beam.
-- **Now:** Barrage (ArrowRain: 2.4x x6 hits), worth 13.0 of 21.
+- **Now:** Sentinel Beam (SentinelBeam: 5x, Armor break to hit, Seal to hit), worth 22.9 of 21.
 - **Stats** (Caster: +8% HP, -5% attack): 1080 HP, 95 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Sentinel Beam** (22.9 of 21). The chest beam sweeps the line: 5x attack to every enemy in place, Armor break 20% for 4 s, and their powers shut down: Sealed for 3 s (no specials).
 - **Look:** New (the owner's review, 2026-12-13: needs a look of its own): his sheet's chest beam.
@@ -1250,7 +1250,7 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 #### Skull Rider (`SkullRider`): Mythic Range, Mystic
 
 - **Verdict: New.** New hero (stand-in: Barrage). Ghost Rider: the penance stare and a hellfire chain.
-- **Now:** Barrage (ArrowRain: 2.4x x6 hits), worth 13.0 of 21.
+- **Now:** Penance Stare (PenanceStare: 14x, 2x splash, Burn to firsthit, Despair to firsthit), worth 22.4 of 21.
 - **Stats** (Standard: the class's usual stats): 1000 HP, 100 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Penance Stare** (22.4 of 21). Stares into the enemy with the most HP: 14x attack, it Burns (20% of attack a second, 5 s) and Despairs 25% for 5 s; the hellfire chain lashes every other enemy in place for 2x.
 - **Look:** New (the owner's review, 2026-12-13: needs a look of its own): his sheet's penance eye, chain and hellfire.
@@ -1272,7 +1272,7 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 #### Jean Gravy (`JeanGravy`): Mythic Support, Mutant
 
 - **Verdict: New.** New hero (stand-in: Guardian Field). Phoenix: telekinesis, and a fire that brings the fallen back.
-- **Now:** Guardian Field (ShieldWall: 5 s, -40% damage taken), worth 13.0 of 21.
+- **Now:** Phoenix Force (PhoenixForce: 0.15 heal, Guard to team, Burn to screen), worth 22.1 of 21.
 - **Stats** (Standard: the class's usual stats): 1250 HP, 71 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Phoenix Force** (22.1 of 21). The Phoenix spreads its wings: every hero heals 15% of its max HP, the first fallen hero rises with 40% HP, every hero takes 25% less damage (Guard) for 5 s, and every enemy on the screen Burns (15% of attack a second, 5 s).
 - **Look:** New: her sheet's phoenix fire and telekinesis.
@@ -1283,7 +1283,7 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 #### Sorcerer Hero (`SorcererHero`): Mythic Support, Mystic
 
 - **Verdict: Retune.** Time Loop (a team heal that brings back the fallen) is Doctor Strange (Sorcerer Hero) and the team's safety net, but under budget: it heals more and charges the team.
-- **Now:** Time Loop (TimeLoop: 0.25 heal), worth 16.5 of 21.
+- **Now:** Time Loop (TimeLoop: 10 energy), worth 21.8 of 21.
 - **Stats** (Standard: the class's usual stats): 1250 HP, 71 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Time Loop** (21.8 of 21). Time turns back 5 s for the heroes: each one's HP goes back to what it was then (if that was more), the heroes who fell in those 5 s are back, and every other hero gets 10 energy.
 - **Look:** Kept: the Time Loop scene, now played backwards: the heroes' bars run back as the green rings turn.
@@ -1325,7 +1325,7 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 #### Professor Magnet (`ProfessorMagnet`): Secret Range, Mutant
 
 - **Verdict: Retune.** The iron sphere crushing the front enemies is Magneto (Professor Magnet), but it was 0.86 of a Secret's budget; it breaks their armor now.
-- **Now:** Iron Sphere (IronSphere: 4x, 1.5 s), worth 21.0 of 24.5.
+- **Now:** Iron Sphere (IronSphere: 3.5x, 1.5 s, Armor break to hit), worth 25.9 of 24.5.
 - **Stats** (Caster: +8% HP, -5% attack): 1190 HP, 105 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Iron Sphere** (25.9 of 24.5). Crushes the front enemies in a sphere of scrap metal: 3.5x attack, held for 1.5 s, and Armor broken 20% for 5 s.
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already, so no Big set piece): Iron Sphere's scrap sphere over the front enemies.
@@ -1334,7 +1334,7 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 #### Red Witch (`RedWitch`): Secret Range, Mystic
 
 - **Verdict: Retune.** Chaos Portal (the whole screen held 2 s) is Scarlet Witch (Red Witch) and near budget, but a long hold on every enemy is what bosses now shrug off. A shorter hold, and the chaos curses them.
-- **Now:** Chaos Portal (ChaosPortal: 3x, 2 s), worth 23.1 of 24.5.
+- **Now:** Chaos Hex (ChaosPortal: 3.5x, 1 s), worth 25.4 of 24.5.
 - **Stats** (Standard: the class's usual stats): 1100 HP, 110 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Chaos Hex** (25.4 of 24.5). Chaos magic erupts under every enemy on the screen: 3.5x attack, each held for 1 s, and each gets a random curse for 4 s (Weaken, Slow, Armor break, Blind or Seal).
 - **Look:** Big (Secret): kept, the Chaos Portal filling the sky (3.8 of her heights) with its red veil over the screen, and the redrawn sheet's red chaos magic erupting under every enemy.
@@ -1343,7 +1343,7 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 #### Invisible Hero (`InvisibleHero`): Secret Support, Science
 
 - **Verdict: Retune.** Force Bubbles (a 25% shield on each hero) is Invisible Woman (Invisible Hero), but 0.61 of a Secret's budget. Stronger fields, and she turns the enemies' sight against them.
-- **Now:** Force Bubbles (ForceBubbles: 6 s, 0.25 absorb), worth 15.0 of 24.5.
+- **Now:** Force Fields (ForceBubbles: 6 s, 0.3 absorb, Blind to screen), worth 25.1 of 24.5.
 - **Stats** (Standard: the class's usual stats): 1380 HP, 78 attack, an attack every 1.1 s, 10% crit, range 30 (in the game).
 - **Ultimate: Force Fields** (25.1 of 24.5). Every hero gets a force field: a Shield of 30% of its max HP. She turns invisible light on the enemies: every enemy on the screen is Blinded 25% for 4 s.
 - **Look:** Big (Secret): the redrawn sheet's force bubbles. A shimmering dome spans the whole heroes' side, the screen ripples with bent light, and a flare of it sweeps across the enemies' side (the Blind).

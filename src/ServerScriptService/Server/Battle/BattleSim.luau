@@ -318,6 +318,8 @@ export type Battle = {
 	-- The pet the battle is fought with, as chosen (changeTeam compares it), and the pet itself.
 	petChoice: BattlePet?,
 	pet: PetRun?,
+	-- Only teams with Time Loop keep a short history of HP changes.
+	history: { seconds: number, samples: { [Fighter]: { { time: number, hp: number } } } }?,
 	-- How many heroes have fallen in this battle, to tell who fell last.
 	falls: number,
 	-- Events from outside a step (BattleSim.applyStatus), sent with the next step's.
@@ -711,6 +713,71 @@ local function enemyHomeX(order: number, count: number): number
 	return front + (order - 1) * (back - front) / (count - 1)
 end
 
+-- Keep the last known HP at the start of the rewind window and every
+-- change since. Cut-ins and wave breaks don't advance battle.elapsed.
+local function rememberHp(battle: Battle)
+	local history = battle.history
+	if not history then
+		return
+	end
+	local cutoff = battle.elapsed - history.seconds + TIMER_DONE
+	for hero, changes in history.samples do
+		local last = changes[#changes]
+		if last.hp ~= hero.hp then
+			if last.time == battle.elapsed then
+				last.hp = hero.hp
+			else
+				table.insert(changes, { time = battle.elapsed, hp = hero.hp })
+			end
+		end
+		while #changes > 1 and changes[2].time <= cutoff do
+			table.remove(changes, 1)
+		end
+	end
+end
+
+local function rewindTeam(battle: Battle, seconds: number, events: { BattleEvent })
+	local history = battle.history
+	if not history then
+		return
+	end
+	local cutoff = battle.elapsed - seconds + TIMER_DONE
+	-- Emit in formation order even if several heroes come back together.
+	for _, hero in battle.fighters do
+		local changes = history.samples[hero]
+		if not changes then
+			continue
+		end
+		local prior = changes[1].hp
+		for i = 2, #changes do
+			if changes[i].time > cutoff then
+				break
+			end
+			prior = changes[i].hp
+		end
+		if not hero.alive then
+			-- Down at both ends, but revived and felled again inside the window.
+			if prior == 0 then
+				for i = #changes, 1, -1 do
+					if changes[i].time <= cutoff then
+						break
+					end
+					if changes[i].hp > 0 then
+						prior = changes[i].hp
+						break
+					end
+				end
+			end
+			if prior > 0 then
+				PassiveRunner.reviveHero(hero, prior / hero.maxHp, events)
+			end
+		elseif prior > hero.hp and canHeal(hero) then
+			hero.hp = math.min(prior, hero.maxHp)
+			emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = false, x = hero.x })
+		end
+	end
+end
+
 local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	table.clear(battle.blasts)
 	-- Drop the enemies that fell in the last wave; fallen heroes stay until they're revived.
@@ -721,6 +788,20 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		end
 	end
 	battle.fighters = kept
+	local window = 0
+	for _, member in battle.team do
+		window = math.max(window, HeroDefinitions[member.id].ultimate.rewind or 0)
+	end
+	battle.history = nil
+	if window > 0 then
+		local samples = {}
+		for _, hero in kept do
+			if hero.side == "Hero" then
+				samples[hero] = { { time = battle.elapsed, hp = hero.hp } }
+			end
+		end
+		battle.history = { seconds = window, samples = samples }
+	end
 	battle.wave = wave
 	battle.phase = "Fighting"
 	emit(events, { kind = "WaveStart", wave = wave })
@@ -1235,7 +1316,8 @@ end
 -- goes for the nearest opponent instead, or back to its place when there's none.
 local function dash(battle: Battle, fighter: Fighter, dt: number, events: { BattleEvent }, moved: { Fighter })
 	local target = fighter.target
-	if target == nil or not inFight(target) then
+	-- A revival can hide Invisible Hero again during an enemy's dash.
+	if target == nil or not inFight(target) or PassiveRunner.hidden(battle, target) then
 		target = nearestOpponent(battle, fighter)
 		fighter.target = target
 	end
@@ -1301,13 +1383,15 @@ local function useSpecial(battle: Battle, fighter: Fighter, dt: number, events: 
 			continue
 		elseif given.to == "MostEnergy" then
 			-- The front one of those with the most.
-			local most = heroes[1]
+			local most: Fighter? = nil
 			for _, hero in heroes do
-				if hero.energy > most.energy then
+				if not PassiveRunner.hidden(battle, hero) and (not most or hero.energy > most.energy) then
 					most = hero
 				end
 			end
-			applyStatus(most, given.effect, events, options)
+			if most then
+				applyStatus(most, given.effect, events, options)
+			end
 		else
 			for _, hero in heroes do
 				applyStatus(hero, given.effect, events, options)
@@ -1682,6 +1766,11 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	-- What the ultimate does to an enemy it reaches: its hit (none with no power), then the effects
 	-- that go to each enemy it hits and its hold (so the client shows them all when the hit lands).
 	local function hit(target: Fighter, multiplier: number?)
+		-- An earlier hit can trigger Hellfire and clear a later target
+		-- from the splash or burst before its turn in the snapshot.
+		if not target.alive then
+			return
+		end
 		table.insert(struck, target)
 		local power = multiplier or ultimate.power
 		local lowHp = ultimate.lowHp
@@ -1740,6 +1829,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		give(target, "Hit")
 		give(target, if hits == 1 then "FirstHit" else "OtherHits")
 		hold(target, hits == 1)
+		local curse = ultimate.curse
+		if curse then
+			PassiveRunner.curse(battle, hero, target, curse.pool, curse.seconds, events)
+		end
 	end
 	-- The enemies still standing, front to back.
 	local function standing(): { Fighter }
@@ -2030,7 +2123,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	if absorb then
 		for _, fighter in battle.fighters do
 			if fighter.side == "Hero" and fighter.alive then
-				fighter.barrierMax = math.round(fighter.maxHp * absorb)
+				fighter.barrierMax = math.round(fighter.maxHp * absorb * (1 + PassiveRunner.shieldPower(hero)))
 				fighter.barrier = fighter.barrierMax
 				fighter.barrierTimer = ultimate.seconds or 0
 				emit(events, { kind = "Barrier", id = fighter.id, amount = fighter.barrier, max = fighter.barrierMax })
@@ -2038,28 +2131,36 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 		end
 	end
+	-- Cleanse first so Moonless cannot block the heal on the same cast.
+	if ultimate.cleanse then
+		for _, fighter in livingHeroes(battle) do
+			PassiveRunner.cleanse(fighter, events, nil)
+		end
+	end
 	local heal = ultimate.heal
 	if heal then
-		-- Every hero gets heal of their max HP back; with `revive` the fallen come back too, in their
-		-- places, with that much.
-		for _, fighter in battle.fighters do
-			local revive = ultimate.revive == true and not fighter.alive
-			if fighter.side == "Hero" and (fighter.alive or revive) then
-				local amount = math.round(fighter.maxHp * heal)
-				if revive then
-					fighter.alive = true
-					fighter.hp = math.max(1, math.min(amount, fighter.maxHp))
-					fighter.x = fighter.homeX
-					fighter.action = "Home"
-					fighter.target = nil
-					fighter.cooldown = fighter.attackInterval
-					emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = true, x = fighter.x })
-				elseif fighter.hp < fighter.maxHp and canHeal(fighter) then
-					fighter.hp = math.min(fighter.maxHp, fighter.hp + amount)
-					emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
-				end
+		for _, fighter in livingHeroes(battle) do
+			if fighter.hp < fighter.maxHp and canHeal(fighter) then
+				fighter.hp = math.min(fighter.maxHp, fighter.hp + math.round(fighter.maxHp * heal))
+				emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
 			end
 		end
+	end
+	-- Heal survivors before the revival. Team statuses and energy also reach the revived hero.
+	local share = ultimate.reviveFirst
+	if share then
+		local first: Fighter? = nil
+		for _, fighter in battle.fighters do
+			if fighter.side == "Hero" and not fighter.alive and (first == nil or fighter.fellAt < first.fellAt) then
+				first = fighter
+			end
+		end
+		if first then
+			PassiveRunner.reviveHero(first, share, events)
+		end
+	end
+	if ultimate.rewind then
+		rewindTeam(battle, ultimate.rewind, events)
 	end
 	local selfHeal = ultimate.selfHeal
 	if selfHeal and hero.alive and hero.hp < hero.maxHp and canHeal(hero) then
@@ -2651,16 +2752,15 @@ local function clearWave(battle: Battle, events: { BattleEvent })
 					endStatus(fighter, effect, events)
 				end
 			end
-			local revived = not fighter.alive
-			fighter.hp =
-				math.min(fighter.hp + math.round(fighter.maxHp * BattleConfig.HEAL_ON_WAVE_CLEAR), fighter.maxHp)
-			fighter.target = nil
-			if revived then
-				fighter.alive = true
-				fighter.x = fighter.homeX
+			if not fighter.alive then
+				PassiveRunner.reviveHero(fighter, BattleConfig.HEAL_ON_WAVE_CLEAR, events, true)
+			else
+				fighter.hp =
+					math.min(fighter.hp + math.round(fighter.maxHp * BattleConfig.HEAL_ON_WAVE_CLEAR), fighter.maxHp)
+				fighter.target = nil
+				fighter.action = if isAt(fighter, fighter.homeX) then "Home" else "Returning"
+				emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
 			end
-			fighter.action = if isAt(fighter, fighter.homeX) then "Home" else "Returning"
-			emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = revived, x = fighter.x })
 		end
 	end
 end
@@ -3116,6 +3216,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 				end
 			end
 		end
+		rememberHp(battle)
 		local plan = battle.plan
 		if not anyAlive(battle, "Enemy") then
 			table.clear(battle.blasts)

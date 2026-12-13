@@ -33,7 +33,7 @@ export type AttackEffect = "Projectile" | "Impact"
 -- None: ShieldWall (a shield over every hero); ReactorBarrier (the hero's reactor flares and an
 --   energy dome pops up over every hero); ElasticWall (he stretches into a wall; a brace in front
 --   of every hero); PulseOverdrive; RadiantAegis (a halo in the sky shines light down on every
---   hero); FieldOrders; EmpathicBloom; TimeLoop; Mirage (a decoy beside every hero, which an enemy
+--   hero); ShieldOfTheSeraphim; FieldOrders; EmpathicBloom; PhoenixForce; TimeLoop; Mirage (a decoy beside every hero, which an enemy
 --   attack that misses hits); ForceBubbles (a bubble on every hero); SandGiant (he rises out of the
 --   sand as a giant, who stays for his `giant` seconds).
 -- One: Unibeam; FeralLunge (he leaps at the enemy and carves an X into it); TitaniumHaymaker (he
@@ -68,7 +68,7 @@ export type AttackEffect = "Projectile" | "Impact"
 -- Passes: MachBlitz (a run through the line each pass); FullArsenal (bullets and missiles sweeping
 --   the line). Sweep: Ricochet; TenRings; FireTornado (a fire tornado sweeping the line);
 --   ChainLightning (a bolt jumping from enemy to enemy along the line).
--- Random: ArrowRain; DaggerVolley; PumpkinBombs; ThunderSquall; RoyalFlush (charged cards, each
+-- Random: FishbowlDrones; ArrowRain; DaggerVolley; PumpkinBombs; ThunderSquall; RoyalFlush (charged cards, each
 --   showing the suit it drew); DebrisStorm (debris torn up and hurled with his mind).
 export type UltimateKind =
 	"ShieldWall"
@@ -127,8 +127,11 @@ export type UltimateKind =
 	| "ForceBubbles"
 	| "RadiantAegis"
 	| "ElasticWall"
+	| "ShieldOfTheSeraphim"
+	| "FishbowlDrones"
 	| "FieldOrders"
 	| "EmpathicBloom"
+	| "PhoenixForce"
 	| "TimeLoop"
 	| "PulseOverdrive"
 	| "ExplosiveArrow"
@@ -155,6 +158,8 @@ export type UltimateKind =
 	| "ChainLightning"
 	| "PowerCosmic"
 	| "PsionicCataclysm"
+	| "SentinelBeam"
+	| "PenanceStare"
 	| "WebTrap"
 	| "Unibeam"
 	| "ThunderStorm"
@@ -251,6 +256,9 @@ export type Ultimate = {
 	-- return runs back to front and gives Return statuses. The burst runs front to back.
 	returnPower: number?,
 	burstPower: number?,
+	-- Roll separately for every surviving enemy hit. The status event
+	-- carries the result to the client like any other on-hit status.
+	curse: { pool: { Passives.CurseOption }, seconds: number }?,
 	-- Pick one stone after the hits. It lasts this wave or until the next roll.
 	randomStones: { Passives.Stone }?,
 	-- Sweep and Random can finish on the front survivor even if earlier hits missed it.
@@ -299,10 +307,14 @@ export type Ultimate = {
 	-- Every living hero gets a force bubble that soaks up absorb times their max HP of damage, until
 	-- it's used up or seconds run out.
 	absorb: number?,
+	-- Remove all debuffs from living heroes before healing them.
+	cleanse: boolean?,
 	-- Every living hero gets heal times their max HP back.
 	heal: number?,
-	-- With heal: every fallen hero comes back to life in his place with that much HP.
-	revive: boolean?,
+	-- Restore lost HP from this many fighting seconds ago, at most back to wave start.
+	rewind: number?,
+	-- After the team heal, revive the earliest fallen hero at this share of max HP.
+	reviveFirst: number?,
 	-- The hero himself gets selfHeal times his max HP back.
 	selfHeal: number?,
 	-- Energy every other living hero gets.
@@ -367,6 +379,14 @@ local INFINITY_STONES: { Passives.Stone } = {
 		effects = { { kind = "Aura", stat = "attackSpeed", value = 0.09 } },
 	},
 	{ name = "Mind Stone", effects = { { kind = "Aura", stat = "energy", value = 0.12 } } },
+}
+
+local CURSES: { Passives.CurseOption } = {
+	{ effect = "Weaken" },
+	{ effect = "Slow" },
+	{ effect = "ArmorBreak" },
+	{ effect = "Blind" },
+	{ effect = "Seal" },
 }
 
 local HeroDefinitions: { [string]: HeroDefinition } = {
@@ -1669,7 +1689,28 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			power = 0,
 			seconds = 5,
 			decoys = true,
-			statuses = { { effect = "Blind", to = "Screen", seconds = 5, strength = 0.4 } },
+			statuses = { { effect = "Blind", to = "Screen", strength = 0.5, seconds = 5 } },
+		},
+		passive = {
+			name = "Mischief",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 5,
+					effects = {
+						{ kind = "Status", effect = "Blind", to = "RandomEnemy", strength = 0.3, seconds = 3 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Timer",
+					seconds = 4,
+					effects = {
+						{ kind = "Status", effect = "Blind", to = "RandomEnemy", strength = 0.3, seconds = 3 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(60, 170, 60),
 		stats = {
@@ -1696,6 +1737,39 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			heal = 0.18,
 			statuses = { { effect = "Regen", to = "Team" } },
 		},
+		passive = {
+			name = "Soothe",
+			blocks = {
+				{
+					on = "AllyBelow",
+					share = 0.4,
+					cooldown = 10,
+					effects = {
+						{ kind = "Status", effect = "Regen", to = "Ally", strength = 0.03, seconds = 3 },
+					},
+				},
+				{
+					on = "Timer",
+					seconds = 10,
+					effects = { { kind = "Status", effect = "Stun", to = "MostHp", seconds = 1 } },
+				},
+			},
+			ascended = {
+				{
+					on = "AllyBelow",
+					share = 0.4,
+					cooldown = 10,
+					effects = {
+						{ kind = "Status", effect = "Regen", to = "Ally", strength = 0.03, seconds = 3 },
+					},
+				},
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = { { kind = "Status", effect = "Stun", to = "MostHp", seconds = 1 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(90, 200, 90),
 		stats = {
 			maxHp = 1030,
@@ -1706,7 +1780,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.1,
 		},
 	},
-	-- Puts a force bubble around every hero.
+	-- Puts a force field around every hero and Blinds enemies on screen.
 	InvisibleHero = {
 		name = "Invisible Hero",
 		rarity = "Secret",
@@ -1714,12 +1788,23 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Science",
 		attackEffect = "Projectile",
 		ultimate = {
-			name = "Force Bubbles",
+			name = "Force Fields",
 			kind = "ForceBubbles",
 			shape = "None",
 			power = 0,
 			seconds = 6,
-			absorb = 0.25,
+			absorb = 0.3,
+			statuses = { { effect = "Blind", to = "Screen", seconds = 4, strength = 0.25 } },
+		},
+		passive = {
+			name = "Unseen",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = { { kind = "Status", effect = "Shield", to = "Team", strength = 0.14, seconds = 30 } },
+				},
+				{ on = "Always", effects = { { kind = "ShieldPower", value = 0.1 }, { kind = "Untargetable" } } },
+			},
 		},
 		color = Color3.fromRGB(90, 170, 255),
 		stats = {
@@ -1743,9 +1828,28 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "FieldOrders",
 			shape = "None",
 			power = 0,
-			seconds = 6,
-			attackSpeed = 1.5,
-			energy = 15,
+			seconds = 4,
+			attackSpeed = 1.2,
+			energy = 10,
+		},
+		passive = {
+			name = "Marked Target",
+			blocks = {
+				{
+					on = "Attack",
+					effects = {
+						{ kind = "Status", effect = "ArmorBreak", to = "Target", strength = 0.08, seconds = 3 },
+					},
+				},
+				{ on = "BattleStart", effects = { { kind = "Energy", to = "Team", amount = 10 } } },
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "ArmorBreak", to = "Target", strength = 0.1, seconds = 3 } },
+				},
+				{ on = "BattleStart", effects = { { kind = "Energy", to = "Team", amount = 10 } } },
+			},
 		},
 		color = Color3.fromRGB(200, 40, 40),
 		stats = {
@@ -1773,6 +1877,16 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			damageDealt = 1.3,
 			damageTaken = 0.7,
 		},
+		passive = {
+			name = "Foresight",
+			blocks = {
+				{
+					on = "AnyUltimate",
+					effects = { { kind = "Status", effect = "Might", to = "Caster", strength = 0.1, seconds = 4 } },
+				},
+				{ on = "Always", effects = { { kind = "Aura", stat = "special", value = 0.06 } } },
+			},
+		},
 		color = Color3.fromRGB(255, 200, 40),
 		stats = {
 			maxHp = 1380,
@@ -1795,8 +1909,32 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "PulseOverdrive",
 			shape = "None",
 			power = 0,
-			seconds = 6,
-			damageDealt = 1.5,
+			seconds = 5,
+			damageDealt = 1.25,
+			statuses = { { effect = "Shield", to = "Team", strength = 0.10, seconds = 10 } },
+		},
+		passive = {
+			name = "Kimoyo Tech",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{ kind = "Status", effect = "Shield", to = "LeastHpHero", strength = 0.1, seconds = 10 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Aura", stat = "special", value = 0.05 } } },
+			},
+			ascended = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{ kind = "Status", effect = "Shield", to = "LeastHpHero", strength = 0.1, seconds = 10 },
+					},
+				},
+				{ on = "Always", effects = { { kind = "Aura", stat = "special", value = 0.08 } } },
+			},
 		},
 		color = Color3.fromRGB(160, 80, 240),
 		stats = {
@@ -1815,7 +1953,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Time Loop", kind = "TimeLoop", shape = "None", power = 0, heal = 0.25, revive = true },
+		ultimate = { name = "Time Loop", kind = "TimeLoop", shape = "None", power = 0, rewind = 5, energy = 10 },
+		passive = {
+			name = "Eye of Agamotto",
+			blocks = {
+				{ on = "WouldFall", anyHero = true, once = "Wave", effects = { { kind = "Undying", seconds = 2 } } },
+				{ on = "Always", effects = { { kind = "Aura", stat = "damageTaken", value = -0.03 } } },
+			},
+			ascended = {
+				{ on = "WouldFall", anyHero = true, once = "Wave", effects = { { kind = "Undying", seconds = 2 } } },
+				{ on = "Always", effects = { { kind = "Aura", stat = "damageTaken", value = -0.04 } } },
+			},
+		},
 		color = Color3.fromRGB(255, 160, 40),
 		stats = {
 			maxHp = 1250,
@@ -1839,8 +1988,30 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "None",
 			power = 0,
 			seconds = 5,
-			damageTaken = 0.7,
-			statuses = { { effect = "Reflect", to = "Team" } },
+			damageTaken = 0.65,
+			heal = 0.05,
+			statuses = { { effect = "Reflect", to = "Team", strength = 0.3, seconds = 5 } },
+		},
+		passive = {
+			name = "Rubber Body",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Aura", stat = "reflect", value = 0.15 },
+						{ kind = "HoldTime", value = 0.5, list = { "Stun", "Freeze", "Slow" } },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Aura", stat = "reflect", value = 0.18 },
+						{ kind = "HoldTime", value = 0.5, list = { "Stun", "Freeze", "Slow" } },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(40, 100, 230),
 		stats = {
@@ -2375,9 +2546,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "MindLock",
 			shape = "InPlace",
 			power = 1.5,
-			seconds = 2,
+			seconds = 1.5,
 			hold = "Stun",
-			statuses = { { effect = "Despair", to = "Hit" } },
+			statuses = { { effect = "Despair", to = "Hit", strength = 0.2, seconds = 4 } },
+		},
+		passive = {
+			name = "Cerebro",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Aura", stat = "energy", value = 0.06 } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Aura", stat = "energy", value = 0.07 } } },
+			},
 		},
 		color = Color3.fromRGB(170, 70, 240),
 		stats = {
@@ -2400,10 +2580,23 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Iron Sphere",
 			kind = "IronSphere",
 			shape = "Front",
-			power = 4,
+			power = 3.5,
 			reach = 20,
 			seconds = 1.5,
 			hold = "Stun",
+			statuses = { { effect = "ArmorBreak", to = "Hit", strength = 0.2, seconds = 5 } },
+		},
+		passive = {
+			name = "Master of Magnetism",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Aura", stat = "enemyDamage", value = -0.15, when = { attackerRanged = true } },
+					},
+				},
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.3 } } },
+			},
 		},
 		color = Color3.fromRGB(170, 60, 220),
 		stats = {
@@ -2469,12 +2662,29 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Mystic",
 		attackEffect = "Projectile",
 		ultimate = {
-			name = "Chaos Portal",
+			name = "Chaos Hex",
 			kind = "ChaosPortal",
 			shape = "Screen",
-			power = 3,
-			seconds = 2,
+			power = 3.5,
+			seconds = 1,
 			hold = "Stun",
+			curse = { pool = CURSES, seconds = 4 },
+		},
+		passive = {
+			name = "Chaos Magic",
+			blocks = {
+				{
+					on = "Attack",
+					when = { chance = 0.25 },
+					effects = { { kind = "Curse", seconds = 3, pool = CURSES } },
+				},
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Aura", stat = "enemyDamageTaken", value = 0.12, when = { targetDebuffs = 2 } },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(220, 30, 70),
 		stats = {
@@ -3116,12 +3326,27 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Tech",
 		attackEffect = "Projectile",
 		ultimate = {
-			name = "Guardian Field",
-			kind = "ShieldWall",
-			shape = "None",
-			power = 0,
-			seconds = 5,
-			damageTaken = 0.7,
+			name = "Fishbowl Drones",
+			kind = "FishbowlDrones",
+			shape = "Random",
+			power = 2,
+			hits = 4,
+			statuses = { { effect = "Weaken", to = "Screen", strength = 0.25, seconds = 4 } },
+		},
+		passive = {
+			name = "Smoke and Mirrors",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Blind", to = "Target", strength = 0.15, seconds = 2 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Blind", to = "Target", strength = 0.2, seconds = 2 } },
+				},
+			},
 		},
 		color = Color3.fromRGB(90, 170, 90),
 		stats = {
@@ -3311,12 +3536,35 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Mutant",
 		attackEffect = "Projectile",
 		ultimate = {
-			name = "Guardian Field",
-			kind = "ShieldWall",
+			name = "Phoenix Force",
+			kind = "PhoenixForce",
 			shape = "None",
 			power = 0,
-			seconds = 5,
-			damageTaken = 0.6,
+			heal = 0.15,
+			reviveFirst = 0.4,
+			statuses = {
+				{ effect = "Guard", to = "Team", strength = 0.25, seconds = 5 },
+				{ effect = "Burn", to = "Screen", strength = 0.15, seconds = 5 },
+			},
+		},
+		passive = {
+			name = "Rebirth",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Aura", stat = "damageTaken", value = -0.2, to = "LeastHpHero" } },
+				},
+				{ on = "Attack", effects = { { kind = "Status", effect = "Burn", to = "Target" } } },
+				{ on = "Fall", once = "Battle", effects = { { kind = "Revive", seconds = 3, share = 0.5 } } },
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = { { kind = "Aura", stat = "damageTaken", value = -0.25, to = "LeastHpHero" } },
+				},
+				{ on = "Attack", effects = { { kind = "Status", effect = "Burn", to = "Target" } } },
+				{ on = "Fall", once = "Battle", effects = { { kind = "Revive", seconds = 3, share = 0.5 } } },
+			},
 		},
 		color = Color3.fromRGB(240, 90, 180),
 		stats = {
@@ -3794,7 +4042,43 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Tech",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.4, hits = 6 },
+		ultimate = {
+			name = "Sentinel Beam",
+			kind = "SentinelBeam",
+			shape = "InPlace",
+			power = 5,
+			statuses = {
+				{ effect = "ArmorBreak", to = "Hit", strength = 0.2, seconds = 4 },
+				{
+					effect = "Seal",
+					to = "Hit",
+					seconds = 3,
+				},
+			},
+		},
+		passive = {
+			name = "Target Lock",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 0.5 },
+						{ kind = "Status", effect = "Seal", to = "MostHp", seconds = 2 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 0.6 },
+						{ kind = "Status", effect = "Seal", to = "MostHp", seconds = 2 },
+					},
+				},
+			},
+		},
 		color = Color3.fromRGB(220, 80, 180),
 		stats = {
 			maxHp = 1080,
@@ -3811,7 +4095,43 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Range",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Barrage", kind = "ArrowRain", shape = "Random", power = 2.4, hits = 6 },
+		ultimate = {
+			name = "Penance Stare",
+			kind = "PenanceStare",
+			shape = "One",
+			pick = "MostHp",
+			power = 14,
+			splash = 2,
+			statuses = {
+				{ effect = "Burn", to = "FirstHit", strength = 0.2, seconds = 5 },
+				{ effect = "Despair", to = "FirstHit", strength = 0.25, seconds = 5 },
+			},
+		},
+		passive = {
+			name = "Hellfire",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.08, seconds = 4 } },
+				},
+				{
+					on = "AnyKill",
+					when = { fallenHad = "Burn" },
+					effects = { { kind = "Strike", to = "AllInPlace", power = 1 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.08, seconds = 4 } },
+				},
+				{
+					on = "AnyKill",
+					when = { fallenHad = "Burn" },
+					effects = { { kind = "Strike", to = "AllInPlace", power = 1.2 } },
+				},
+			},
+		},
 		color = Color3.fromRGB(255, 140, 40),
 		stats = {
 			maxHp = 1000,
@@ -3910,12 +4230,36 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		origin = "Mystic",
 		attackEffect = "Projectile",
 		ultimate = {
-			name = "Guardian Field",
-			kind = "ShieldWall",
+			name = "Shield of the Seraphim",
+			kind = "ShieldOfTheSeraphim",
 			shape = "None",
 			power = 0,
-			seconds = 5,
-			damageTaken = 0.75,
+			seconds = 4,
+			damageTaken = 0.8,
+			cleanse = true,
+			heal = 0.1,
+		},
+		passive = {
+			name = "Ward of Kamar-Taj",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 5,
+					effects = {
+						{ kind = "Status", effect = "Regen", to = "LeastHpHero", strength = 0.02, seconds = 3 },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Timer",
+					seconds = 5,
+					effects = {
+						{ kind = "Status", effect = "Regen", to = "LeastHpHero", strength = 0.02, seconds = 3 },
+						{ kind = "Cleanse", to = "LeastHpHero", count = 1 },
+					},
+				},
+			},
 		},
 		color = Color3.fromRGB(250, 170, 50),
 		stats = {

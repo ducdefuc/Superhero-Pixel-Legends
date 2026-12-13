@@ -1,22 +1,23 @@
 --!strict
--- Red Witch's Chaos Portal: chaos energy swirls around her outstretched hand (her ultimate pose)
+-- Red Witch's Chaos Hex: chaos energy swirls around her outstretched hand (her ultimate pose)
 -- and she flings a bolt of it up into the sky over the enemies. A red sigil flares there and a huge
 -- crimson portal tears open behind them, spinning, while the whole sky darkens red. Red lightning
--- lashes out of the portal into every enemy on the screen, one after another: each bursts, a hex
+-- lashes out of the portal into every enemy on the screen, one after another: magic erupts under each one, a hex
 -- ring glows under it and chaos swirls hold it in place (each a hit and its stun; BattleView draws
 -- the swirl over each stunned enemy while the stun lasts). Then the portal collapses into a point
 -- of light. She stays in her place. Pieces: swirl, fireball, sigil, portal, star, bolt, burst,
--- mark, stuck (the swirl over stunned enemies).
+-- eruption, mark, stuck (the swirl over stunned enemies).
 
+local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
 
 -- Her outstretched hand in her ultimate pose, in her heights from her feet.
-local HAND = Vector2.new(0.33, 0.62)
-local CHARGE_TIME = 0.3
-local FLING_TIME = 0.3
+local HAND = Vector2.new(0.485, 0.745)
+local CHARGE_TIME = 0.21
+local FLING_TIME = 0.21
 -- The portal's middle: this many hero heights over the enemies' feet, and no higher on the canvas
 -- than SKY_TOP.
 local PORTAL_RISE = 2.4
@@ -25,13 +26,13 @@ local OPEN_TIME = 0.35
 -- How dark the sky goes while it's open (0 is black).
 local VEIL_TRANSPARENCY = 0.45
 local VEIL_COLOR = Color3.fromRGB(60, 0, 12)
--- The first bolt strikes this long after it opens, then one every BOLT_GAP.
-local FIRST_BOLT = 0.3
-local BOLT_GAP = 0.09
-local BOLT_THICKNESS = 0.8
+-- The first bolt strikes this long after it opens, then the rest within the one-second hold.
+local FIRST_BOLT = 0.235
+local BOLT_GAP = 0.065
+local BOLT_THICKNESS = 0.6
 -- The portal closes this long after the last bolt.
-local CLOSE_DELAY = 0.35
-local CLOSE_TIME = 0.25
+local CLOSE_DELAY = 0.75
+local CLOSE_TIME = 0.3
 local POSE_TIME = 1.6
 
 local ChaosPortal = {}
@@ -42,7 +43,12 @@ local function lightning(holder: Frame, scene: Scene, from: UDim2, to: UDim2)
 	if bolt == nil then
 		return
 	end
-	local line = FighterScene.stretch(holder, "Bolt", bolt, from, to, BOLT_THICKNESS, 3)
+	-- The redrawn bolt runs down the image.
+	local line = FighterScene.image("Bolt", bolt, 3, holder)
+	line.Position = FighterScene.lerp(from, to, 0.5)
+	line.Size =
+		UDim2.fromScale(bolt.size.X.Scale * BOLT_THICKNESS, FighterScene.length(holder, from, to) * BattleLayout.ASPECT)
+	line.Rotation = FighterScene.angle(holder, from, to) - 90
 	task.delay(0.05, function()
 		line.Visible = false
 	end)
@@ -73,9 +79,18 @@ function ChaosPortal.play(scene: Scene)
 	table.sort(order, function(a: number, b: number)
 		return scene.targets[a].feet.X.Scale < scene.targets[b].feet.X.Scale
 	end)
-	local closing = opened + FIRST_BOLT + BOLT_GAP * math.max(#order - 1, 0) + CLOSE_DELAY
+	local gap = math.min(BOLT_GAP, 0.25 / math.max(1, #order - 1))
+	local closing = opened + FIRST_BOLT + gap * math.max(#order - 1, 0) + CLOSE_DELAY
 
 	-- Chaos swirls around her hand, and she flings it up into the sky.
+	FighterScene.pop(
+		holder,
+		"LeftStar",
+		pieces.star,
+		FighterScene.fromFeet(scene.hero.feet, height, Vector2.new(-0.21, 0.715)),
+		0,
+		{ from = 0.2, to = 0.9, time = 0.46, zIndex = 5 }
+	)
 	local swirl = pieces.swirl
 	if swirl then
 		local spin = FighterScene.image("Swirl", swirl, 4, holder)
@@ -96,14 +111,8 @@ function ChaosPortal.play(scene: Scene)
 
 	-- The sky darkens red while it's open.
 	FighterScene.after(ground, opened, function()
-		local veil = Instance.new("Frame")
+		local veil = FighterScene.shade(ground, VEIL_COLOR)
 		veil.Name = "Veil"
-		veil.BackgroundColor3 = VEIL_COLOR
-		veil.BackgroundTransparency = 1
-		veil.BorderSizePixel = 0
-		veil.Size = UDim2.fromScale(1, 1)
-		veil.ZIndex = 1
-		veil.Parent = ground
 		FighterScene.tween(veil, 0.2, { BackgroundTransparency = VEIL_TRANSPARENCY })
 		FighterScene.tweenLater(closing - opened, veil, 0.4, { BackgroundTransparency = 1 })
 	end)
@@ -146,7 +155,7 @@ function ChaosPortal.play(scene: Scene)
 	-- Lightning out of the portal into every enemy.
 	for number, index in order do
 		local spot: Spot = scene.targets[index]
-		local at = opened + FIRST_BOLT + BOLT_GAP * (number - 1)
+		local at = opened + FIRST_BOLT + gap * (number - 1)
 		local from = portal + UDim2.fromScale(random:NextNumber(-0.03, 0.03), random:NextNumber(0, height * 0.6))
 		FighterScene.after(holder, at, function()
 			lightning(holder, scene, from, spot.center)
@@ -165,7 +174,16 @@ function ChaosPortal.play(scene: Scene)
 			at,
 			{ from = 0.3, to = 1.2, time = 0.45, zIndex = 4 }
 		)
-		FighterScene.pop(ground, "Mark", pieces.mark, spot.feet, at, { from = 0.3, to = 1.2, time = 0.9 })
+		FighterScene.rise(
+			holder,
+			"HexEruption",
+			pieces.eruption,
+			spot.feet,
+			at - 0.09,
+			{ rise = 0.14, hold = 0.12, sink = 0.3 },
+			3
+		)
+		FighterScene.pop(ground, "Mark", pieces.mark, spot.feet, at - 0.14, { from = 0.3, to = 1.2, time = 0.9 })
 	end
 
 	-- It collapses into a point of light.

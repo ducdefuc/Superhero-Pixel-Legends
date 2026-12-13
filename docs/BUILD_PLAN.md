@@ -12,15 +12,15 @@ how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in 
   switch; all 88 passives drafted (`PassiveDrafts.luau`); the variety pass's passive mechanics
   (`docs/VARIETY_AUDIT.md`, "Status"); the gear passives; the pets' rules, menus and their Rare
   batch's scenes; the stats (0a), ultimates by shape (0b) and the kit lab (0c), 2026-12-12.
-- **72 of 88 hero kits are complete on main.** All 20 Tanks (T1–T4), all 30 Fighters
-  (F1–F7) and 22 of 27 Range heroes (R1–R4 and R7) have their kits.
-- **R5 is the next hero batch** with Senti Robot, Skull Rider and Mind Professor (Codex was
-  building it in its own worktree when R7 went in on main).
-  The 16 remaining drafts cover 5 Range heroes (R5, R6) and all 11 Supports (S1–S3).
+- **All 88 hero kits are complete on main (2026-12-13).** All 20 Tanks (T1–T4), 30 Fighters
+  (F1–F7), 27 Range heroes (R1–R7) and 11 Supports (S1–S3) have their kits, and no drafts are left
+  in `PassiveDrafts.luau`. Codex built R5, R6 and S1 to S3 in its own worktree; Claude built R7 on
+  main and finished S3's art and checks after Codex hit its usage limit.
 - The gear abilities are done: they work in battle and all ten have their scenes (G1 to G3). Every
   pet's skill scene is done (P1 to P4).
-- Other remaining work includes the engine changes for those batches, the balance pass and
-  ascension.
+- **Left:** the balance pass and ascension. The kit lab readings outside the 15% band, kept for that
+  pass, are in each batch's entry in `HERO_KITS.md` (on waves from 10, Onslay 0.62 and Professor
+  Magnet 0.65 read lowest, Skull Rider 1.27 highest).
 
 ## How each hero batch runs
 
@@ -152,10 +152,13 @@ each class, the owner plays it before the next class starts (proposal).
 | R2 | done 2026-12-13: the Epic and Legendary Range heroes' kits (Battle Machine, Gamble, Winged Hero, Laser Eye, Metal Hero) in `HeroDefinitions`, with a new ultimate field, `suits` (a random suit on each hit, rolled by the server, sent on its Hit event); Full Arsenal and Optic Blast kept; Winged Hero now flies over the enemies and shoots, Metal Hero stays on the ground on one enemy (the owner's notes); a new scene for Gamble (Royal Flush), with suit icons drawn for it; tested in Studio (`HERO_KITS.md`, "Status") |
 | R3 | done 2026-12-13: the Legendary Range heroes' kits (Ebony Mao, Electric, Flame Hero, Green Imp) in `HeroDefinitions`, no new engine parts; Fire Tornado and Pumpkin Bombs kept with hotter Burn and stronger Poison; new scenes for Ebony Mao (Debris Storm) and Electric (Chain Lightning); tested in Studio (`HERO_KITS.md`, "Status") |
 | R4 | done 2026-12-13: the first five Mythic Range heroes' kits (Conqueror, Hellene, Mad Robot, Storm Mutant, Metal Surfer) in `HeroDefinitions`, no new engine parts; four looks kept with new numbers; a new scene for Metal Surfer (Power Cosmic); tested in Studio (`HERO_KITS.md`, "Status") |
-| R5, R6 | not started on main |
+| R5 | Implemented and tested 2026-12-13. Senti Robot, Skull Rider and Mind Professor complete the Mythic Range kits. See the R5 entry in `HERO_KITS.md` for the Hellfire fix and wave balance results. |
+| R6 | Implemented and tested 2026-12-13. Professor Magnet keeps Iron Sphere. Red Witch's Chaos Hex rolls a curse for each enemy. See the R6 entry in `HERO_KITS.md` for tests and wave balance results. |
 | R7 | done 2026-12-13 (Claude, on main): the two Divine Range heroes' kits (Dr Demice, Onslay) in `HeroDefinitions`. Dr Demice's Doom's Judgement keeps Emerald Hex's scene and now reaches the whole screen (5x, Weaken 30% for 5 s, Sealed 4 s). Onslay's Psionic Cataclysm is a new Big scene (`PsionicCataclysm`): three passes over the screen, with Despair. The "more waves" part was already there (the `Screen` shape's `hits`, from F7); `price.py` now counts them, so Athena's Sword Sun prices at 1.12 instead of 0.53. Tested in Studio (`HERO_KITS.md`, "Status") |
 | G2 | done 2026-12-13: the first five ability scenes (Snap Decision, Protection Racket, Bunker Buster, Dead-Stop Piston, Blue Room), in this plan's order, on art borrowed from heroes' sheets with Codex's comic words; the screen now holds an ability's hits back until its scene lands them (new `AbilityStep` and `AbilityEnd` events), as it does a pet's skill; tested in Studio (`PLAN.md`, "Gear: ability scenes, the first five") |
 | G3 | done 2026-12-13: the other five ability scenes (Spiked Plates, Circuit Breaker, Four-Point Lock, Buzzsaw Flyby, Black Graft), on art borrowed from heroes' and pets' sheets (nothing new uploaded), with Codex's comic words for the last three and his words for Rino's and Electric's earlier abilities on the first two; tested in Studio (`PLAN.md`, "Gear: ability scenes, the other five") |
-| S1 to S3 | not started |
+| S1 | Implemented and tested 2026-12-13. Nicholas Furios, Empathy Alien, Shukri, Wung and Enigma complete the Rare and Epic Supports. See the S1 entry in `HERO_KITS.md` for the cleanse rule, kit lab fix and balance results. |
+| S2 | Implemented and tested 2026-12-13. Deceptive God, Stretchy Hero, Sorcerer Hero and Jean Gravy complete the Legendary and Mythic Supports. See the S2 entry in `HERO_KITS.md` for HP history, revivals and balance results. |
+| S3 | Implemented and tested 2026-12-13 (Codex built it; Claude uploaded the art and ran the checks after Codex hit its usage limit). Invisible Hero's Force Fields and Oracle's Radiant Aegis on their redrawn sheets, with Unseen and Foresight. See the S3 entry in `HERO_KITS.md`. |
 | P3 | done 2026-12-13: the five Mythic pets' skill scenes (Geese, Throggy, Fenris, Hell Dino, Behemoth), in Codex's looks where the skill kept its idea, Throggy's turned to the reworked storm, and Claude's for the reworked Behemoth (its spikes as a second beat two seconds later); tested in Studio (`PLAN.md`, "Pets: step 5, the Mythic batch") |
 | P4 | done 2026-12-13: the Secret and Divine pets' skill scenes (Grand Protector, Fon Fong Fan, Allyoth, Phoenix), in Codex's looks; Phoenix's revive needed a `revived` flag on the scene's contacts; tested in Studio, Phoenix's revive in a real fight (`PLAN.md`, "Pets: step 5, the Secret and Divine batch"). Step 5 of the pets is complete |

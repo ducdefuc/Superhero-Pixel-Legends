@@ -273,6 +273,12 @@ def current_spec(defn):
     if shape == "Screen" and u.get("hits", 1) > 1:
         more = int(u["hits"]) - 1
         spec.setdefault("extra", []).append((more * spec["power"] * SCREEN, f"{more} more passes over the screen"))
+
+    # Chaos Hex uses the plan's 7.3 BP for a four-second curse on every enemy on screen.
+    if u.get("curse") and u["curse"]["pool"] == "CURSES":
+        n, _ = targets(spec["shape"], spec["hits"])
+        bp = 7.3 * (u["curse"]["seconds"] / 4) * (n / SCREEN)
+        spec.setdefault("extra", []).append((bp, "a random curse on each"))
     # One more hit on the back enemy (Jugg Titan's charge): its damage on one enemy.
     if u.get("backHit"):
         spec.setdefault("extra", []).append((u["backHit"], f"{u['backHit']:g}x more to the back enemy"))
@@ -293,10 +299,14 @@ def current_spec(defn):
         spec.setdefault("team", []).append(("Haste", u.get("seconds", 5), u["attackSpeed"] - 1))
     if u.get("energy") is not None:
         spec["energy"] = u["energy"]
+    if u.get("cleanse"):
+        spec.setdefault("extra", []).append((2, "team cleanse"))
     if u.get("heal") is not None:
         spec["heal"] = u["heal"]
-    if u.get("revive"):
-        spec.setdefault("extra", []).append((4.0, "revive"))
+    if u.get("rewind"):
+        spec.setdefault("extra", []).extend([(12.5, "HP rewind"), (4.8, "recent revives")])
+    if u.get("reviveFirst"):
+        spec.setdefault("extra", []).append((10 * u["reviveFirst"], "one revive"))
     if u.get("absorb") is not None:
         spec["shield"] = u["absorb"]
     if u.get("selfHeal") is not None:

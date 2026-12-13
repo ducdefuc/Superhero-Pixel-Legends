@@ -453,6 +453,36 @@ local function isLoud(block: Block): boolean
 		or on == "Fall"
 end
 
+-- A ward removes a limited number. A full team cleanse removes all debuffs.
+function PassiveRunner.cleanse(fighter: Fighter, events: Events, count: number?)
+	local left = count or #StatusEffects.ORDER
+	for _, status in StatusEffects.ORDER do
+		if left <= 0 then
+			break
+		end
+		if fighter.statuses[status] and not StatusEffects.DEFINITIONS[status].buff then
+			api.endStatus(fighter, status, events)
+			left -= 1
+		end
+	end
+end
+
+-- Ultimate and passive curses draw from the same pool on the battle RNG.
+function PassiveRunner.curse(
+	battle: Battle,
+	owner: Fighter,
+	target: Fighter,
+	pool: { Passives.CurseOption },
+	seconds: number?,
+	events: Events
+)
+	if not target.alive or #pool == 0 then
+		return
+	end
+	local option = pool[battle.rng:NextInteger(1, #pool)]
+	api.applyStatus(target, option.effect, events, { seconds = seconds, strength = option.strength, source = owner })
+end
+
 -- Carries out effects (the ones that act now: Mods and the always-on kinds are read by the queries
 -- below instead). `onEffect`, if given, runs before each effect that acts, with its number in the
 -- list (a gear ability marks its steps with it for its scene).
@@ -527,30 +557,14 @@ local function run(
 		elseif kind == "Charge" then
 			table.insert(state.charges, effect.effects or {})
 		elseif kind == "Curse" then
-			local pool = effect.pool or {}
 			-- A Dodge's context has no target: its curse goes on the attacker.
 			local target = if effect.to == "Attacker" then context.attacker else context.target
-			if #pool > 0 and target and target.alive then
-				local option = pool[battle.rng:NextInteger(1, #pool)]
-				api.applyStatus(
-					target,
-					option.effect,
-					events,
-					{ seconds = effect.seconds, strength = option.strength, source = owner }
-				)
+			if target and effect.pool then
+				PassiveRunner.curse(battle, owner, target, effect.pool, effect.seconds, events)
 			end
 		elseif kind == "Cleanse" then
 			for _, fighter in receivers(battle, owner, effect.to or "Self", context) do
-				local left = effect.count or 1
-				for _, status in StatusEffects.ORDER do
-					if left <= 0 then
-						break
-					end
-					if fighter.statuses[status] and not StatusEffects.DEFINITIONS[status].buff then
-						api.endStatus(fighter, status, events)
-						left -= 1
-					end
-				end
+				PassiveRunner.cleanse(fighter, events, effect.count or 1)
 			end
 		end
 	end
@@ -1336,10 +1350,9 @@ function PassiveRunner.buff(hero: Fighter, stat: Passives.Stat, value: number, s
 	table.insert((state :: State).buffs, { stat = stat, value = value, timer = seconds })
 end
 
--- Brings a fallen hero back in its place with `share` of its max HP and no energy: the one place a
--- hero gets back up (its passive's Revive, Phoenix's skill). A revive its passive had under way is
--- dropped (it isn't used up).
-local function revive(hero: Fighter, share: number, events: Events)
+-- All revivals cancel a pending self-revive without spending it. Wave clears
+-- retain the old energy balance. In combat a revived hero starts at zero.
+function PassiveRunner.reviveHero(hero: Fighter, share: number, events: Events, keepEnergy: boolean?)
 	local state = stateOf(hero)
 	if state then
 		state.revive = nil
@@ -1351,7 +1364,7 @@ local function revive(hero: Fighter, share: number, events: Events)
 	hero.target = nil
 	hero.cooldown = hero.attackInterval
 	api.emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = true, x = hero.x })
-	if hero.energy > 0 then
+	if not keepEnergy and hero.energy > 0 then
 		hero.energy = 0
 		api.emit(events, { kind = "Energy", id = hero.id, energy = 0 })
 	end
@@ -1375,7 +1388,7 @@ function PassiveRunner.tick(battle: Battle, dt: number, events: Events)
 				if not hero.alive then
 					state.per[pending.block].used += 1
 					announce(hero, events, state.names[pending.block])
-					revive(hero, pending.share, events)
+					PassiveRunner.reviveHero(hero, pending.share, events)
 				end
 			end
 		end
@@ -1488,11 +1501,6 @@ function PassiveRunner.hidden(battle: Battle, hero: Fighter): boolean
 		end
 	end
 	return false
-end
-
--- Brings a fallen hero back (Phoenix's skill): see revive.
-function PassiveRunner.reviveHero(hero: Fighter, share: number, events: Events)
-	revive(hero, share, events)
 end
 
 -- The share of the damage an enemy deals the hero that goes back at it from the heroes' reflect auras

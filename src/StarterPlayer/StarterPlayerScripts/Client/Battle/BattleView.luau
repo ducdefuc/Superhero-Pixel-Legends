@@ -105,10 +105,13 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	Mirage = require(script.Parent.Mirage),
 	EmpathicBloom = require(script.Parent.EmpathicBloom),
 	ForceBubbles = require(script.Parent.ForceBubbles),
+	ShieldOfTheSeraphim = require(script.Parent.ShieldOfTheSeraphim),
+	FishbowlDrones = require(script.Parent.FishbowlDrones),
 	FieldOrders = require(script.Parent.FieldOrders),
 	RadiantAegis = require(script.Parent.RadiantAegis),
 	PulseOverdrive = require(script.Parent.PulseOverdrive),
 	TimeLoop = require(script.Parent.TimeLoop),
+	PhoenixForce = require(script.Parent.PhoenixForce),
 	ElasticWall = require(script.Parent.ElasticWall),
 	ExplosiveArrow = require(script.Parent.ExplosiveArrow),
 	FullArsenal = require(script.Parent.FullArsenal),
@@ -118,6 +121,8 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	PumpkinBombs = require(script.Parent.PumpkinBombs),
 	BladeField = require(script.Parent.BladeField),
 	OpticBlast = require(script.Parent.OpticBlast),
+	SentinelBeam = require(script.Parent.SentinelBeam),
+	PenanceStare = require(script.Parent.PenanceStare),
 	MindLock = require(script.Parent.MindLock),
 	IronSphere = require(script.Parent.IronSphere),
 	CubeSurge = require(script.Parent.CubeSurge),
@@ -203,6 +208,7 @@ type Leap = {
 	-- The suit each hit drew, by its index in hitTargets (Gamble's cards; none for most).
 	hitSuits: { [number]: string },
 	heals: { () -> () },
+	revivals: { [number]: number }?,
 	waveOver: boolean?,
 }
 
@@ -273,8 +279,8 @@ local BEAM_TIME = 0.22
 -- A Fighter's ultimate (FighterScene) has this long to land its hits; whatever it hasn't landed by
 -- then lands anyway, and the hero shows again.
 local SCENE_TIMEOUT = 3
--- Radiant Aegis's dome is pale gold, so it's drawn more see-through than the others.
-local RADIANT_DOME_TRANSPARENCY = 0.72
+-- The gold segments should frame the fighter without covering its pose.
+local RADIANT_DOME_TRANSPARENCY = 0.47
 -- Arrow Rain's arrows fall from above the screen, spread out over ARROW_SPREAD_TIME.
 local ARROW_SCALE = 1.5
 local ARROW_FALL_TIME = 0.3
@@ -355,11 +361,14 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	RootSnare = "KRRRAK!",
 	Mirage = "NOW YOU SEE ME!",
 	EmpathicBloom = "AHHH...",
-	ForceBubbles = "BLOOP!",
+	ForceBubbles = "VWOOSH!",
+	ShieldOfTheSeraphim = "SHIMMM!",
+	FishbowlDrones = "ZAK-ZAK!",
 	FieldOrders = "MOVE OUT!",
 	RadiantAegis = "SHINE ON!",
 	PulseOverdrive = "POWER UP!",
 	TimeLoop = "ONCE MORE!",
+	PhoenixForce = "RISE!",
 	ElasticWall = "BOING!",
 	ExplosiveArrow = "KRAK-BOOM!",
 	FullArsenal = "BRA-KA-BOOM!",
@@ -369,6 +378,8 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	PumpkinBombs = "KRA-KOOM!",
 	BladeField = "SHRRAANG!",
 	OpticBlast = "VZIP-KRAK!",
+	SentinelBeam = "VRAAAM!",
+	PenanceStare = "KRAK!",
 	MindLock = "NNNG-KT!",
 	IronSphere = "KLANG-GNNK!",
 	CubeSurge = "KLIK-KRACK!",
@@ -1710,6 +1721,46 @@ function BattleView.start()
 			return
 		end
 		if passive then
+			if attacker.info.defId == "ProfessorMagnet" then
+				local shards = FighterView.ultimatePieces(attacker).shards
+				if shards then
+					fire(
+						target,
+						FighterView.front(attacker),
+						FighterView.center(target),
+						0.19 / speed,
+						shards,
+						attacker.color,
+						0,
+						landHit
+					)
+					return
+				end
+			end
+			-- Target Lock and Hellfire hit several targets on the same tick.
+			if attacker.info.defId == "SentiRobot" then
+				local pieces = FighterView.ultimatePieces(attacker)
+				local from = FighterView.center(attacker)
+					+ UDim2.fromScale(attacker.root.Size.X.Scale * 0.07, -attacker.height * 0.035)
+				local beam = FighterScene.stretch(
+					effectLayer,
+					"TargetLock",
+					pieces.beam,
+					from,
+					FighterView.center(target),
+					0.34,
+					2
+				)
+				FighterScene.fade(beam, 0.14 / speed, 0.06 / speed)
+				task.delay(0.25 / speed, beam.Destroy, beam)
+				landHit()
+				return
+			elseif attacker.info.defId == "SkullRider" then
+				local flame = FighterView.ultimatePieces(attacker).fire
+				Effects.impact(effectLayer, flame.image, flame.size, FighterView.feet(target), BOTTOM, 0.42 / speed)
+				landHit()
+				return
+			end
 			-- Aegis falls on the rear enemy. Photon Orbs fly without making
 			-- Azure leave his place. A follow-up execute isn't a second orb.
 			if attacker.info.defId == "Athena" then
@@ -1967,7 +2018,7 @@ function BattleView.start()
 		end
 	end
 
-	local function onHeal(id: number, hp: number, revived: boolean, x: number)
+	local function onHeal(id: number, hp: number, revived: boolean, x: number, restoreTime: number?)
 		local view = fighters[id]
 		if view == nil then
 			return
@@ -1975,7 +2026,7 @@ function BattleView.start()
 		local before = if revived then 0 else view.info.hp
 		if revived then
 			SoundPlayer.play("combat_revive")
-			FighterView.revive(view, x, hp)
+			FighterView.revive(view, x, hp, restoreTime)
 			FighterView.setEnergy(view, latestEnergy[id] or view.info.energy)
 			BattleHud.setHeroAlive(hud, id, true)
 			AbilitySquares.setAlive(abilitySquares, id, true)
@@ -1984,9 +2035,9 @@ function BattleView.start()
 			FighterView.setDecoy(view, teamDodge)
 			FighterView.setReceiver(view, teamHaste, receiverArt)
 		else
-			FighterView.heal(view, hp)
+			FighterView.heal(view, hp, restoreTime)
 		end
-		BattleHud.setHeroHp(hud, id, hp)
+		BattleHud.setHeroHp(hud, id, hp, restoreTime)
 		if hp > before then
 			if not revived then
 				SoundPlayer.play("combat_heal")
@@ -2174,9 +2225,9 @@ function BattleView.start()
 				shieldTransparency = nil
 				shieldBrace = false
 				shieldWall = true
-			elseif kind == "ReactorBarrier" then
+			elseif kind == "ReactorBarrier" or kind == "ShieldOfTheSeraphim" then
 				shieldArt = pieces.dome
-				shieldTransparency = nil
+				shieldTransparency = if kind == "ShieldOfTheSeraphim" then 0.67 else nil
 				shieldBrace = false
 				shieldWall = false
 			elseif kind == "PulseOverdrive" then
@@ -2193,7 +2244,7 @@ function BattleView.start()
 				local arcs = { pieces.receiver1, pieces.receiver2, pieces.receiver3 }
 				receiverArt = if #arcs == 3 then arcs else nil
 			elseif kind == "RadiantAegis" then
-				-- His pale gold dome would wash the heroes out at the usual see-through.
+				-- Broken golden rings frame the heroes while Guard lasts.
 				shieldArt = pieces.dome
 				shieldTransparency = RADIANT_DOME_TRANSPARENCY
 				shieldBrace = false
@@ -2349,13 +2400,27 @@ function BattleView.start()
 		local allies = {}
 		local team = {}
 		local enemyFront = math.huge
+		local screenEnemies = {}
 		for _, view in fighters do
 			if view.info.side == "Enemy" and view.alive then
+				if
+					(sceneKind == "FishbowlDrones" or sceneKind == "PhoenixForce" or sceneKind == "ForceBubbles")
+					and FighterView.arenaX(view) <= BattleConfig.ARENA_WIDTH
+				then
+					table.insert(screenEnemies, spotOf(view))
+				end
 				enemyFront = math.min(enemyFront, view.root.Position.X.Scale - view.root.Size.X.Scale / 2)
 			elseif view.info.side == "Hero" then
-				table.insert(team, spotOf(view))
-				if view ~= hero and view.alive then
-					table.insert(allies, spotOf(view))
+				local spot = spotOf(view)
+				local x = if leap.revivals then leap.revivals[view.info.id] else nil
+				if x then
+					-- The body can still be lying at the end of a dash. Aim at its return point.
+					spot.feet = FighterView.reviveFeet(view, x)
+					spot.center = spot.feet - UDim2.fromScale(0, spot.height / 2)
+				end
+				table.insert(team, spot)
+				if view ~= hero and (view.alive or x ~= nil) then
+					table.insert(allies, spot)
 				end
 			end
 		end
@@ -2374,6 +2439,7 @@ function BattleView.start()
 			hits = hits,
 			targets = spots,
 			enemyFront = enemyFront,
+			screenEnemies = screenEnemies,
 			openingHits = HeroDefinitions[hero.info.defId].ultimate.hits or 1,
 			allies = allies,
 			team = team,
@@ -3559,8 +3625,22 @@ function BattleView.start()
 			if leap and leap.kind == "Scene" and not leap.waveOver then
 				-- A heal (or revival) from the ultimate shows when its scene says.
 				local id, hp, revived, x = event.id, event.hp, event.revived, event.x
+				if revived then
+					local revivals = leap.revivals or {}
+					revivals[id] = x
+					leap.revivals = revivals
+				end
+				local recipient = fighters[id]
+				local restoreTime = if leap.sceneKind == "TimeLoop" then 0.52 else nil
 				table.insert(leap.heals, function()
-					onHeal(id, hp, revived, x)
+					-- A hit during the animation already includes this heal.
+					if not recipient or fighters[id] ~= recipient then
+						return
+					end
+					local current = latestHp[id] or hp
+					if current > 0 and (recipient.alive or revived) then
+						onHeal(id, current, revived, x, restoreTime)
+					end
 				end)
 			else
 				onHeal(event.id, event.hp, event.revived, event.x)

@@ -632,13 +632,10 @@ function describeEffect(effect: Effect): string
 	elseif kind == "Revive" then
 		text = `it gets back up {number(effect.seconds or 0)}s later with {percent(effect.share)}% HP`
 	elseif kind == "Curse" then
-		local list = {}
-		for _, option in effect.pool or {} do
-			local definition = StatusEffects.DEFINITIONS[option.effect]
-			local strength = option.strength or definition.strength
-			table.insert(list, if strength > 0 then `{definition.name} {percent(strength)}%` else definition.name)
-		end
-		text = `a random curse on {who(effect.to, "Target")} for {number(effect.seconds or 0)}s: {either(list, "or")}`
+		text =
+			`a random curse on {who(effect.to, "Target")} for {number(effect.seconds or 0)}s: {Passives.describeCurses(
+				effect.pool or {}
+			)}`
 	elseif kind == "Cleanse" then
 		local count = effect.count or 1
 		text = `ends {if count == 1 then "a debuff" else `{count} debuffs`} on {who(effect.to, "Self")}`
@@ -656,7 +653,7 @@ function describeEffect(effect: Effect): string
 		end
 	elseif kind == "HoldTime" then
 		local long = if effect.value == 0.5 then "half" else `{percent(effect.value)}% as`
-		text = `{effectNames(effect.list or {}, "and")} on it last {long} as long`
+		text = `{effectNames(effect.list or {}, "and")} on this hero last {long} as long`
 	elseif kind == "Target" then
 		text = `it always attacks the enemy with the {if effect.pick == "MostHp" then "most" else "least"} HP`
 	elseif kind == "Untargetable" then
@@ -932,6 +929,17 @@ end
 -- ...").
 function Passives.describeEffects(effects: { Effect }): string
 	return capitalize(describeEffects(effects)) .. "."
+end
+
+-- Use the same names and strengths for both of Red Witch's curse lists.
+function Passives.describeCurses(pool: { CurseOption }): string
+	local list = {}
+	for _, option in pool do
+		local definition = StatusEffects.DEFINITIONS[option.effect]
+		local strength = option.strength or definition.strength
+		table.insert(list, if strength > 0 then `{definition.name} {percent(strength)}%` else definition.name)
+	end
+	return either(list, "or")
 end
 
 -- The whole passive as the menus show it, its ascended blocks if `ascended`.

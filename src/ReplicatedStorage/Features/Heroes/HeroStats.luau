@@ -13,6 +13,7 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 
 type FighterStats = BattleTypes.FighterStats
@@ -240,7 +241,7 @@ end
 -- Who gets an ultimate's status effect, at the start of its line in the text.
 local STATUS_WHO = {
 	Hit = "Each enemy hit",
-	FirstHit = "The front enemy",
+	FirstHit = "The first target",
 	Return = "Each enemy hit on the return",
 	Finisher = "The final target",
 	OtherHits = "The others",
@@ -251,12 +252,19 @@ local STATUS_WHO = {
 
 -- One of the ultimate's status effects, as its text says it ("Each enemy hit gets Burn for 5s (5% of
 -- attack a second)").
-local function describeStatus(given: UltimateStatus): string
+local function describeStatus(given: UltimateStatus, ultimate: Ultimate): string
 	local definition = StatusEffects.DEFINITIONS[given.effect]
 	local seconds = number(given.seconds or definition.seconds)
 	local brief = StatusEffects.brief(given.effect, given.strength, given.to ~= "Self" and given.to ~= "Team")
 	local verb = if given.to == "OtherHits" then "get" else "gets"
-	return `{STATUS_WHO[given.to]} {verb} {definition.name} for {seconds}s ({brief})`
+	local who = STATUS_WHO[given.to]
+	if given.to == "FirstHit" and ultimate.shape == "One" then
+		who = if ultimate.pick == "MostHp"
+			then "The enemy with the most HP"
+			elseif ultimate.pick == "Front" then "The front enemy"
+			else who
+	end
+	return `{who} {verb} {definition.name} for {seconds}s ({brief})`
 end
 
 -- Which enemy a "One" or "Focus" ultimate picks (UltimatePick), in its text.
@@ -434,9 +442,20 @@ local function describeEffects(ultimate: Ultimate): string
 			`Every hero gets a bubble that soaks up {percent(ultimate.absorb)}% of their max HP in damage, for up to {seconds}s`
 		)
 	end
+	if ultimate.cleanse then
+		table.insert(parts, "Removes all debuffs from every living hero")
+	end
 	if ultimate.heal then
-		local back = if ultimate.revive then " and brings back the fallen" else ""
-		table.insert(parts, `Heals every hero {percent(ultimate.heal)}% of their max HP{back}`)
+		table.insert(parts, `Heals every hero {percent(ultimate.heal)}% of their max HP`)
+	end
+	if ultimate.reviveFirst then
+		table.insert(parts, `The first fallen hero returns with {percent(ultimate.reviveFirst)}% of max HP`)
+	end
+	if ultimate.rewind then
+		table.insert(
+			parts,
+			`Restores each hero's HP from {number(ultimate.rewind)}s ago if higher, up to the start of this wave. Revives heroes who fell in that time`
+		)
 	end
 	local giant = ultimate.giant
 	if giant then
@@ -459,8 +478,19 @@ end
 -- What the ultimate does, in a few words, for the Heroes menu.
 function HeroStats.describeUltimate(ultimate: Ultimate): string
 	local lines = { describeEffects(ultimate) }
+	local curse = ultimate.curse
+	if curse then
+		table.insert(
+			lines,
+			"Each enemy hit gets a random curse for "
+				.. number(curse.seconds)
+				.. "s ("
+				.. Passives.describeCurses(curse.pool)
+				.. ")"
+		)
+	end
 	for _, given in ultimate.statuses or {} do
-		table.insert(lines, describeStatus(given))
+		table.insert(lines, describeStatus(given, ultimate))
 	end
 	return table.concat(lines, ". ")
 end

@@ -1227,12 +1227,6 @@
       "ultimate": 4,
       "hit": 5,
       "death": 6,
-      "effectsSheet": {
-        "source": "src/assets/Heroes_old_effects/DeceptiveGod.png",
-        "alpha": 128,
-        "dilate": 1,
-        "body": 1
-      },
       "ultimateEffectScale": 1.2,
       "effect": 13,
       "effectWidth": 0.8,
@@ -1241,21 +1235,25 @@
       "hitEffectHeight": 0.9,
       "ultimateEffects": {
         "diamond": [
-          115,
-          116
+          65,
+          66
         ],
         "veil": [
-          22,
-          23,
-          24
+          67,
+          68,
+          69,
+          70,
+          71
         ],
-        "wink": 79
+        "wink": 69,
+        "clone": 32
       },
       "ultimateEffectHeights": {
-        "wink": 0.28
+        "wink": 0.28,
+        "diamond": 1.08,
+        "clone": 1
       },
       "ultimateEffectWidths": {
-        "diamond": 1.35,
         "veil": 2.3
       },
       "displayScale": 1.247
@@ -1354,53 +1352,51 @@
         50
       ],
       "death": 51,
-      "effectsSheet": {
-        "source": "src/assets/Heroes_old_effects/InvisibleHero.png",
-        "alpha": 128,
-        "dilate": 1,
-        "body": 1
-      },
       "ultimateEffectScale": 1.2,
-      "effect": 15,
+      "effect": 58,
       "effectWidth": 0.8,
       "effectHeightScale": 1,
-      "hitEffect": 92,
-      "hitEffectHeight": 0.9,
+      "hitEffect": [
+        60,
+        61,
+        62,
+        64,
+        65
+      ],
+      "hitEffectHeight": 0.69,
       "ultimateEffects": {
-        "leftRim": 29,
-        "rightRim": 35,
-        "lowLeftRim": 30,
-        "lowRightRim": 37,
-        "lens": [
-          53,
-          54,
-          55
-        ],
-        "lensFloor": [
-          80,
-          81,
-          82
-        ],
-        "seed": 51,
-        "shell": [
-          48,
-          49,
-          50
-        ],
-        "shellFloor": 52
+        "leftRim": 66,
+        "rightRim": 67,
+        "lowLeftRim": 77,
+        "lowRightRim": 68,
+        "lens": 57,
+        "lensFloor": 97,
+        "seed": 109,
+        "shell": 85,
+        "shellFloor": 83,
+        "dome": 86,
+        "shimmer": 87,
+        "flare": [
+          98,
+          99,
+          100
+        ]
       },
       "ultimateEffectHeights": {
         "leftRim": 0.44,
         "rightRim": 0.44,
         "lowLeftRim": 0.36,
         "lowRightRim": 0.36,
-        "shell": 1.16
+        "shell": 1.16,
+        "lens": 1.21,
+        "flare": 1.82
       },
       "ultimateEffectWidths": {
-        "lens": 2.35,
         "lensFloor": 2.1,
-        "seed": 0.52,
-        "shellFloor": 1.05
+        "seed": 0.32,
+        "shellFloor": 1.05,
+        "dome": 4.4,
+        "shimmer": 4.4
       }
     },
     "NicholasFurios": {
@@ -1527,43 +1523,59 @@
         73
       ],
       "death": 60,
-      "effectsSheet": {
-        "source": "src/assets/Heroes_old_effects/Oracle.png",
-        "alpha": 128,
-        "dilate": 1,
-        "body": 1
-      },
       "ultimateEffectScale": 1.2,
-      "effect": 15,
-      "effectWidth": 0.45,
+      "effect": 81,
+      "effectWidth": 0.74,
       "effectHeightScale": 1,
-      "hitEffect": 47,
-      "hitEffectHeight": 0.9,
+      "hitEffect": 84,
+      "hitEffectHeight": 0.69,
       "ultimateEffects": {
-        "star": 16,
-        "orb": 15,
-        "sparkle": 55,
-        "halo": 53,
-        "glyph": 53,
-        "beam": 12,
-        "burst": 11,
-        "ring": 42,
-        "badge": 61,
-        "dome": 44
+        "star": 75,
+        "orb": 96,
+        "sparkle": 83,
+        "halo": 105,
+        "glyph": 118,
+        "beam": 107,
+        "burst": [
+          111,
+          114,
+          115,
+          116,
+          117,
+          146
+        ],
+        "ring": 98,
+        "badge": 97,
+        "dome": [
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132
+        ]
       },
       "ultimateEffectHeights": {
         "star": 0.6,
         "orb": 0.35,
-        "sparkle": 0.28,
-        "burst": 1.0,
+        "sparkle": 0.24,
+        "burst": 0.92,
         "ring": 1.2,
-        "badge": 0.45,
+        "badge": 0.35,
         "dome": 1.15
       },
       "ultimateEffectWidths": {
-        "halo": 3.2,
+        "halo": 3.82,
         "glyph": 1.2,
-        "beam": 2.5
+        "beam": 1.7
       },
       "displayScale": 1.1
     },
@@ -1591,7 +1603,9 @@
         "disc": 56,
         "tile": 101,
         "meter": 102,
-        "glint": 22
+        "glint": 22,
+        "dome": 69,
+        "shield": 144
       },
       "ultimateEffectHeights": {
         "light": 0.33,
@@ -1601,7 +1615,9 @@
         "rim": 0.55,
         "disc": 1.85,
         "tile": 1.05,
-        "meter": 0.67
+        "meter": 0.67,
+        "dome": 1.73,
+        "shield": 0.39
       },
       "displayScale": 1.152
     },
@@ -1663,35 +1679,26 @@
       "ultimate": 4,
       "hit": 5,
       "death": 6,
-      "effectsSheet": {
-        "source": "src/assets/Heroes_old_effects/StretchyHero.png",
-        "alpha": 128,
-        "dilate": 1,
-        "body": 1
-      },
       "ultimateEffectScale": 1.2,
-      "effect": 50,
+      "effect": 13,
       "effectHeight": 1.0,
       "effectHeightScale": 1,
       "ultimateEffects": {
-        "glint": 15,
-        "upperStrap": 14,
-        "lowerStrap": 23,
-        "rim": 35,
-        "ring": [
-          18,
-          19
-        ],
-        "badge": 52
+        "glint": 12,
+        "upperStrap": 21,
+        "lowerStrap": 22,
+        "rim": 16,
+        "ring": 11,
+        "badge": 23
       },
       "ultimateEffectHeights": {
         "glint": 0.32,
         "rim": 1.66,
+        "upperStrap": 0.17,
+        "lowerStrap": 0.17,
         "badge": 0.49
       },
       "ultimateEffectWidths": {
-        "upperStrap": 1.5,
-        "lowerStrap": 1.5,
         "ring": 1.32
       }
     },
@@ -2398,51 +2405,78 @@
         52
       ],
       "death": 49,
-      "effectsSheet": {
+      "effect": 59,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        102,
+        103,
+        105,
+        107
+      ],
+      "hitEffectHeight": 0.69,
+      "displayScale": 1.1,
+      "oldEffects": {
         "source": "src/assets/Heroes_old_effects/ProfessorMagnet.png",
         "alpha": 128,
         "dilate": 1,
-        "body": 1
+        "body": 1,
+        "ultimateEffects": {
+          "spark": 19,
+          "flatScrap": 11,
+          "uprightScrap": 13,
+          "bundle": 41,
+          "smallSphere": 42,
+          "sphereA": 43,
+          "sphereB": 44,
+          "sphereC": 45,
+          "sphereD": 46,
+          "fieldRing": 125,
+          "weight": 57,
+          "bootRing": 47,
+          "flare": 81
+        },
+        "ultimateEffectScale": 1.2,
+        "ultimateEffectHeights": {
+          "spark": 0.28,
+          "uprightScrap": 0.26,
+          "flare": 1.08
+        },
+        "ultimateEffectWidths": {
+          "flatScrap": 0.25,
+          "bundle": 0.64,
+          "smallSphere": 0.84,
+          "sphereA": 1.26,
+          "sphereB": 1.26,
+          "sphereC": 1.26,
+          "sphereD": 1.26,
+          "fieldRing": 1.55,
+          "weight": 0.36,
+          "bootRing": 0.78
+        }
       },
-      "ultimateEffectScale": 1.2,
-      "effect": 18,
-      "effectWidth": 0.8,
-      "effectHeightScale": 1,
-      "hitEffect": 72,
-      "hitEffectHeight": 0.9,
       "ultimateEffects": {
-        "spark": 19,
-        "flatScrap": 11,
-        "uprightScrap": 13,
-        "bundle": 41,
-        "smallSphere": 42,
-        "sphereA": 43,
-        "sphereB": 44,
-        "sphereC": 45,
-        "sphereD": 46,
-        "fieldRing": 125,
-        "weight": 57,
-        "bootRing": 47,
-        "flare": 81
-      },
-      "ultimateEffectHeights": {
-        "spark": 0.28,
-        "uprightScrap": 0.26,
-        "flare": 1.08
+        "shards": [
+          139,
+          140,
+          170,
+          171,
+          172,
+          173,
+          174
+        ]
       },
       "ultimateEffectWidths": {
-        "flatScrap": 0.25,
-        "bundle": 0.64,
-        "smallSphere": 0.84,
-        "sphereA": 1.26,
-        "sphereB": 1.26,
-        "sphereC": 1.26,
-        "sphereD": 1.26,
-        "fieldRing": 1.55,
-        "weight": 0.36,
-        "bootRing": 0.78
-      },
-      "displayScale": 1.1
+        "shards": 1.05
+      }
     },
     "RedSkeleton": {
       "source": "src/assets/Heroes/Range/Rare/red_skeleton.png",
@@ -2593,72 +2627,85 @@
         60
       ],
       "death": 61,
-      "effectsSheet": {
-        "source": "src/assets/Heroes_old_effects/RedWitch.png",
-        "alpha": 128,
-        "dilate": 1,
-        "body": 1
-      },
-      "ultimateEffectScale": 1.2,
-      "effect": 20,
+      "effect": 78,
       "effectWidth": 0.8,
       "effectHeightScale": 1,
-      "hitEffect": 82,
-      "hitEffectHeight": 0.9,
+      "hitEffect": [
+        62,
+        63,
+        64,
+        65,
+        70,
+        71,
+        72,
+        81,
+        82,
+        83,
+        91,
+        92,
+        94,
+        95,
+        96,
+        100
+      ],
+      "hitEffectHeight": 0.78,
+      "displayScale": 1.1,
       "ultimateEffects": {
-        "portal": 45,
-        "sigil": [
-          91,
-          92,
-          93,
-          94,
-          138,
-          139
+        "portal": [
+          109,
+          110,
+          111
         ],
-        "swirl": [
-          52,
-          62,
-          61,
-          64
-        ],
-        "fireball": [
-          54,
-          55,
-          63,
-          65
-        ],
-        "bolt": 22,
+        "sigil": 128,
+        "swirl": 138,
+        "fireball": 79,
+        "bolt": 149,
         "burst": [
-          82,
-          67,
-          155,
-          157
+          101,
+          102,
+          103,
+          104,
+          105,
+          112,
+          113,
+          114
         ],
-        "mark": 150,
-        "stuck": [
-          49,
-          50,
-          51,
-          47,
-          48,
-          60
-        ],
-        "star": 77
+        "mark": 108,
+        "stuck": 106,
+        "star": 87,
+        "eruption": [
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          139,
+          140,
+          141,
+          142,
+          163,
+          168,
+          169,
+          170,
+          171,
+          172
+        ]
       },
       "ultimateEffectHeights": {
         "portal": 3.8,
-        "sigil": 2.4,
-        "swirl": 0.9,
-        "burst": 1.1,
-        "stuck": 1.0,
-        "star": 0.8
+        "sigil": 2.21,
+        "swirl": 0.72,
+        "bolt": 1.65,
+        "burst": 0.86,
+        "stuck": 1,
+        "star": 0.46,
+        "eruption": 1.16
       },
       "ultimateEffectWidths": {
         "fireball": 1.3,
-        "bolt": 2.0,
-        "mark": 1.2
-      },
-      "displayScale": 1.1
+        "mark": 1.25
+      }
     },
     "RocketVermin": {
       "source": "src/assets/Heroes/Range/Rare/rocket_vermin.png",
@@ -3443,7 +3490,34 @@
         31,
         32
       ],
-      "hitEffectHeight": 0.6
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "orb": 52,
+        "glitch": [
+          53,
+          59
+        ],
+        "drone": 38,
+        "firing": 16,
+        "beam": 49,
+        "burst": [
+          48,
+          55,
+          56,
+          57,
+          60,
+          61,
+          62
+        ]
+      },
+      "ultimateEffectWidths": {
+        "orb": 0.93,
+        "glitch": 1.13,
+        "drone": 0.76,
+        "firing": 0.84,
+        "beam": 1.1,
+        "burst": 0.89
+      }
     },
     "Gamble": {
       "source": "src/assets/Heroes/Range/Epic/gamble.png",
@@ -3675,7 +3749,58 @@
       "death": 6,
       "effect": 11,
       "effectWidth": 0.45,
-      "effectHeightScale": 1
+      "effectHeightScale": 1,
+      "hitEffect": [
+        15,
+        16,
+        19,
+        21
+      ],
+      "hitEffectHeight": 0.69,
+      "ultimateEffects": {
+        "wings": [
+          27,
+          29,
+          30,
+          31,
+          53,
+          54
+        ],
+        "soar": 24,
+        "flight": 25,
+        "spark": 8,
+        "halo": [
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42
+        ],
+        "flame": [
+          43,
+          44
+        ],
+        "wave": 45,
+        "stone": 49,
+        "feather": 52
+      },
+      "ultimateEffectHeights": {
+        "soar": 1.35,
+        "flight": 1.03,
+        "spark": 0.45,
+        "flame": 0.92,
+        "stone": 0.24,
+        "feather": 0.32
+      },
+      "ultimateEffectWidths": {
+        "wings": 2.92,
+        "halo": 1.3,
+        "wave": 1.36
+      }
     },
     "JobMasterHero": {
       "source": "src/assets/Heroes/Fighters/Epic/job_master.png",
@@ -4238,7 +4363,23 @@
       "effect": 9,
       "effectWidth": 0.45,
       "effectHeightScale": 1,
-      "displayScale": 1.2
+      "displayScale": 1.2,
+      "ultimateEffects": {
+        "lock": 7,
+        "core": 8,
+        "beam": 23,
+        "impact": 32,
+        "star": 12,
+        "streak": 35
+      },
+      "ultimateEffectHeights": {
+        "lock": 0.41,
+        "core": 0.34,
+        "beam": 0.355,
+        "impact": 0.62,
+        "star": 0.46,
+        "streak": 0.057
+      }
     },
     "SkullRider": {
       "source": "src/assets/Heroes/Range/Mythic/skull_rider.png",
@@ -4255,7 +4396,27 @@
       "effect": 16,
       "effectWidth": 0.45,
       "effectHeightScale": 1,
-      "displayScale": 1.239
+      "displayScale": 1.239,
+      "ultimateEffects": {
+        "eye": 55,
+        "sigil": 33,
+        "chain": 11,
+        "lash": 14,
+        "fire": 68,
+        "ground": 70,
+        "flame": 77,
+        "spark": 17
+      },
+      "ultimateEffectHeights": {
+        "eye": 0.45,
+        "sigil": 0.91,
+        "chain": 0.079,
+        "lash": 0.56,
+        "fire": 0.83,
+        "ground": 0.32,
+        "flame": 0.29,
+        "spark": 0.38
+      }
     },
     "StingerHero": {
       "source": "src/assets/Heroes/Fighters/Rare/stinger.png",
@@ -4364,7 +4525,35 @@
       "death": 6,
       "effect": 12,
       "effectWidth": 0.45,
-      "effectHeightScale": 1
+      "effectHeightScale": 1,
+      "hitEffect": 23,
+      "hitEffectHeight": 0.58,
+      "ultimateEffects": {
+        "dome": 144,
+        "ring": 142,
+        "gate": 70,
+        "seal": 10,
+        "star": 145,
+        "heal": [
+          138,
+          139,
+          140,
+          157,
+          158,
+          159,
+          160
+        ]
+      },
+      "ultimateEffectWidths": {
+        "dome": 1.86,
+        "ring": 1.6
+      },
+      "ultimateEffectHeights": {
+        "gate": 1.24,
+        "seal": 0.56,
+        "star": 0.38,
+        "heal": 0.46
+      }
     },
     "ZapperHero": {
       "source": "src/assets/Heroes/Range/Rare/zapper.png",
