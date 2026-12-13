@@ -375,6 +375,9 @@ local function describeShape(ultimate: Ultimate): string
 			text ..= `. If that hit defeats it, the hero gets {number(finish.energyOnKill)} energy back`
 		end
 	end
+	if ultimate.randomStones then
+		text ..= ". Activates a random Infinity Stone for the rest of the wave"
+	end
 	if hold then
 		text ..= ` and {hold} {held} for {seconds}s`
 	end

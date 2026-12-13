@@ -78,6 +78,11 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	DaggerVolley = require(script.Parent.DaggerVolley),
 	KatanaCyclone = require(script.Parent.KatanaCyclone),
 	Reaping = require(script.Parent.Reaping),
+	SwordSun = require(script.Parent.SwordSun),
+	AntimatterBurst = require(script.Parent.AntimatterBurst),
+	InfinityAnnihilation = require(script.Parent.InfinityAnnihilation),
+	DaywalkerCross = require(script.Parent.DaywalkerCross),
+	KingInBlack = require(script.Parent.KingInBlack),
 	DestroyersSpin = require(script.Parent.DestroyersSpin),
 	GreatApeSlam = require(script.Parent.GreatApeSlam),
 	TailSweep = require(script.Parent.TailSweep),
@@ -324,6 +329,11 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	DaggerVolley = "SHINK!",
 	KatanaCyclone = "SLICE 'N' DICE!",
 	Reaping = "SHHHNK!",
+	SwordSun = "SHING!",
+	AntimatterBurst = "KRAKOOM!",
+	InfinityAnnihilation = "ZRAAAM!",
+	DaywalkerCross = "SHRAAK!",
+	KingInBlack = "KRRROOOM!",
 	DestroyersSpin = "SHRRK-SHRRK!",
 	GreatApeSlam = "BOOM-KRAKK!",
 	TailSweep = "WHUMMP!",
@@ -1698,6 +1708,40 @@ function BattleView.start()
 			return
 		end
 		if passive then
+			-- Aegis falls on the rear enemy. Photon Orbs fly without making
+			-- Azure leave his place. A follow-up execute isn't a second orb.
+			if attacker.info.defId == "Athena" then
+				local strike = FighterView.ultimatePieces(attacker).strike
+				if strike then
+					Effects.impact(
+						effectLayer,
+						strike.image,
+						strike.size,
+						FighterView.feet(target),
+						BOTTOM,
+						0.36 / speed
+					)
+					SoundPlayer.play("atk_blade_slash")
+					landHit()
+					return
+				end
+			elseif attacker.info.defId == "AzureMarvel" and not ultimate and (hpAfter > 0 or target.incoming == 0) then
+				local orb = FighterView.ultimatePieces(attacker).orb
+				if orb then
+					SoundPlayer.play("atk_laser_zip")
+					fire(
+						target,
+						FighterView.front(attacker),
+						FighterView.center(target),
+						0.21 / speed,
+						orb,
+						attacker.color,
+						0,
+						landHit
+					)
+					return
+				end
+			end
 			-- A giant's attack landing on the others too (Ultimate.giant): its `fist` piece bursts up
 			-- out of the ground under each (Gravelman's sand fists).
 			local fist = if FighterView.isGiant(attacker) then FighterView.ultimatePieces(attacker).fist else nil

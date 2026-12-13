@@ -157,31 +157,6 @@ local drafts: { [string]: Passive } = {
 		},
 	},
 	-- Secret
-	GodKiller = {
-		name = "Butcher of Gods",
-		blocks = {
-			{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.05 } } },
-			{
-				on = "Always",
-				when = { targetTough = true },
-				effects = { { kind = "Mod", stat = "damage", value = 0.4 } },
-			},
-			{ on = "Kill", by = "Hit", effects = { { kind = "Strike", to = "LeastHp", power = 1 } } },
-		},
-	},
-	Saber = {
-		name = "Daywalker",
-		blocks = {
-			{
-				on = "Always",
-				effects = {
-					{ kind = "UltimateCrits" },
-					{ kind = "Stat", stat = "critDamage", value = 0.25 },
-					{ kind = "Stat", stat = "lifesteal", value = 0.15 },
-				},
-			},
-		},
-	},
 	ProfessorMagnet = {
 		name = "Master of Magnetism",
 		blocks = {
@@ -225,84 +200,6 @@ local drafts: { [string]: Passive } = {
 				effects = { { kind = "Status", effect = "Might", to = "Caster", strength = 0.1, seconds = 4 } },
 			},
 			{ on = "Always", effects = { { kind = "Aura", stat = "special", value = 0.06 } } },
-		},
-	},
-	Athena = {
-		name = "Aegis of Wisdom",
-		blocks = {
-			{ on = "Always", effects = { { kind = "Aura", stat = "damageTaken", value = -0.025 } } },
-			{ on = "AnyUltimate", others = true, effects = { { kind = "Strike", to = "Back", power = 1.1 } } },
-		},
-	},
-	AzureMarvel = {
-		name = "Photon Orbs",
-		blocks = {
-			{ on = "Timer", seconds = 2, effects = { { kind = "Strike", to = "Random", power = 0.8 } } },
-			{ on = "Always", label = "Annihilate", effects = { { kind = "Execute", share = 0.12 } } },
-		},
-	},
-	InfinityMadRobot = {
-		name = "Gem Wheel",
-		blocks = {
-			{
-				on = "Attack",
-				every = 6,
-				offset = 1,
-				label = "Power",
-				loud = false,
-				effects = { { kind = "Mod", stat = "damage", value = 0.5 } },
-			},
-			{
-				on = "Attack",
-				every = 6,
-				offset = 2,
-				label = "Space",
-				loud = false,
-				effects = { { kind = "Strike", to = "OthersInPlace", power = 0.4 } },
-			},
-			{
-				on = "Attack",
-				every = 6,
-				offset = 3,
-				label = "Reality",
-				loud = false,
-				effects = { { kind = "Status", effect = "Blind", to = "Target", strength = 0.15, seconds = 2 } },
-			},
-			{
-				on = "Attack",
-				every = 6,
-				offset = 4,
-				label = "Soul",
-				loud = false,
-				effects = { { kind = "Heal", to = "Self", share = 0.03 } },
-			},
-			{
-				on = "Attack",
-				every = 6,
-				offset = 5,
-				label = "Time",
-				loud = false,
-				effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.15, seconds = 2 } },
-			},
-			{
-				on = "Attack",
-				every = 6,
-				offset = 6,
-				label = "Mind",
-				loud = false,
-				effects = { { kind = "Energy", to = "Self", amount = 5 } },
-			},
-		},
-	},
-	SymbioteFather = {
-		name = "Hive Mind",
-		blocks = {
-			{
-				on = "AnyKill",
-				effects = {
-					{ kind = "Stack", stat = "damage", value = 0.03, max = 0.15, scope = "Battle", team = true },
-				},
-			},
 		},
 	},
 	DrDemice = {

@@ -593,16 +593,76 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
     screen once Magika has fallen, and added a pulsing glint on the occupied disc. After
     it, the passive tests, the 5-dummy run, the 22 battles, the images, Rojo, Selene and
     StyLua passed again.
-  - **Not checked:** the session ended before anyone watched the new bolt spacing and
-    Limbo's glint on screen, and before Eight Limbs' four-second boundary was measured
-    again after the fix. Magika's solo wave 39 run counted no ultimate hits. The test
-    stops counting when the hero falls, so she probably fell during the two-second hold,
-    but nobody looked.
+  - **Follow-up after the merge.** Eight Limbs stayed on cooldown at tick 119 and
+    triggered again at tick 120 (four seconds). Reviewed the pulsing disc and all five
+    bolts in the five-dummy recording. In the seeded solo test on wave 39, Magika
+    cast at tick 97 and fell at tick 141, before her cut was due at tick 157.
   - **Balance** from the kit lab at level 1. Three-dummy ratios and wave ratios from
     wave 10 were Dr Squid 0.86 / 0.71, Magika 1.06 / 1.13, Ring Hero 0.93 / 0.96 and
     Thunder Hero 0.89 / 0.84. Dr Squid's and Thunder Hero's wave ratios are below the
     15% band. They keep the planned numbers for the combined balance pass, as in F1 to
     F4.
+
+- **2026-12-13, F6** covers two Secret Fighters (God Killer and Saber) and one Divine
+  Fighter (Symbiote Father). This brings the total to 47 kits and 41 drafts. The three
+  passives moved into HeroDefinitions. The scenes use 16 verified uploads from the
+  supplied sheets, including God Killer's redrawn attack effect. Added audio and bond
+  titles for the two new heroes.
+  - **God Killer** keeps Necrosword Reaping. A violet rift opens over the battlefield.
+    Four blades, each 3.5 times his height, strike the weakest remaining enemy for 4x
+    each and apply Moonless for six seconds. Butcher of Gods adds five percentage
+    points of crit chance and 40% damage against Elites and Bosses. When an enemy
+    he damaged falls, a shadow strikes the weakest survivor for 1x.
+  - **Saber** draws Daywalker Cross in two passes of 3.5x with four seconds of Bleed
+    (15% of attack per second), then heals 15% of his max HP. Daywalker allows his
+    ultimate to crit, increases crit damage by 25% and gives him 15% lifesteal.
+  - **Symbiote Father** casts King in Black. Tendrils rise from the dark under every
+    enemy on screen for 5x, Blind (35% for five seconds) and Bleed (8% per second
+    for four seconds). Hive Mind adds 3% team damage per enemy defeated, up to 15%
+    for the battle.
+  - **Tests.** Ran the three scenes in Studio against one, three and five dummies
+    and on wave 40 with Demise. Reviewed the five-dummy and wave 40 recordings.
+    Brute and Drone still use their existing placeholder blocks. Verified the HP bars, cleanup and hit counts. Tested
+    the menu text, forced crits, healing, retargeting on a kill, enemies entering the
+    screen, Hive Mind's cap and its persistence between waves. Ran waves 39 and 40
+    solo and all 22 regression battles with drafts and pets. Rojo, Selene and StyLua
+    passed.
+  - **Balance.** Level 1 ratios on three dummies and in waves starting at 10 were
+    God Killer 0.85 / 1.00, Saber 0.92 / 0.78 and Symbiote Father 0.77 / 0.96.
+    Saber's wave result and Symbiote Father's dummy result were below the 15% band.
+    Dummies never fall, so Hive Mind cannot stack there. Kept the approved values
+    for the combined balance pass.
+
+- **2026-12-13, F7** completes all 30 Fighters. With 20 Tanks, 50 of the 88 kits
+  are in place and 38 drafts remain. Added three Divine scenes, their passives,
+  audio, bond titles and 15 verified effects from the supplied sheets.
+  - **Athena** casts Sword Sun. Three volleys of 2.5x hit every enemy on screen,
+    including those walking in. Each survivor gets a sword per volley. The team
+    gets 20% Might for five seconds. Aegis of Wisdom reduces damage taken by
+    2.5% for every hero and strikes the rear enemy for 1.1x when an ally casts.
+  - **Azure Marvel** casts Antimatter Burst. The star collapses and a pulse hits
+    every enemy in place for 7x with 20% Armor break for five seconds. Photon
+    Orbs strike a random enemy for 0.8x every two seconds. Annihilate finishes
+    non-bosses below 12% HP. Timer passives now use the same rounding tolerance
+    as cooldowns. Verified orb hits at ticks 60, 120 and 180 at 30 Hz.
+  - **Infinity Mad Robot** casts Infinity Annihilation. Six 3x beams hit random
+    targets before a 6x spear hits the front survivor, even when the beams missed
+    it. Then he rolls one of Gauntlet Titan's six Infinity Stones and gets 20%
+    Might for six seconds. The two heroes share stone definitions and activation
+    logic. Each owner has one active aura until the next selection or wave end.
+    Reality applies Blind using the usual status duration and refresh rules.
+    Gem Wheel cycles Power, Space, Reality, Soul, Time and Mind on basic attacks.
+  - **Tests.** Ran all three against one, three and five TEST LAB targets and
+    Demise on wave 40. Reviewed the five-target and boss recordings. The five
+    targets took 15, 5 and 7 hits respectively. Verified scene cleanup and HP
+    bars, team effects, attack cycles, boss immunity, Titan's rotation and all
+    six random stones. In 22 of 90 seeded casts the spear found a front enemy
+    untouched by the beams. Ran solo waves 39 and 40 and all 22 battles with
+    drafts and pets. Rojo, Selene and StyLua passed.
+  - **Balance.** Level 1 ratios on three dummies and in waves starting at 10
+    were Athena 0.94 / 0.84, Azure Marvel 1.01 / 1.02 and Infinity Mad Robot
+    1.11 / 0.96. Only Athena's wave result fell outside the 15% band. Kept the
+    planned values for the combined balance pass.
 
 - **2026-12-13, R1** covers the six Rare Range heroes (Claude, on main): Arrow Hero, Cowseye,
   Galaxy Lord, Red Skeleton, Rocket Vermin and Zapper, each with its base ultimate, passive and

@@ -13,10 +13,10 @@ how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in 
   (`docs/VARIETY_AUDIT.md`, "Status"); the gear passives; the pets' rules, menus and their Rare
   batch's scenes; the stats (0a), ultimates by shape (0b) and the kit lab (0c), 2026-12-12.
 - All 20 Tanks have their kits (T1 through T4).
-- Twenty-four Fighters have their kits (F1 through F5).
+- All 30 Fighters have their kits (F1 through F7).
 - The gear abilities work in battle, with five of their ten scenes (G1, G2). Every pet's skill
   scene is done (P1 to P4).
-- **Left:** 44 hero kits, the remaining engine work, the other five gear ability scenes (G3), then
+- **Left:** 38 hero kits, the remaining engine work, the other five gear ability scenes (G3), then
   ascension and the balance pass.
 
 ## How each hero batch runs
@@ -70,7 +70,7 @@ wait for ascension (the last phase).
 | F3, Epic, new | America Maria, Corve Glavius, Job Master, Proxima Night | 4 new | a returning glaive (Corve Glavius); a burst after the hits (America Maria) |
 | F4, Legendary | Claw Mutant, Spider Hero, Star Hero, Panther Hero, Rowg | 3 kept, 2 new | none |
 | F5, Legendary and Mythic | Dr Squid, Magika, Ring Hero, Thunder Hero | 2 kept, 2 new | a second strike (Dr Squid); Limbo, a hold and then F1's later hit (Magika) |
-| F6, Secret | God Killer, Saber, Symbiote Father | 3 big | none |
+| F6, Secret and Divine | God Killer, Saber, Symbiote Father | 3 big | none |
 | F7, Divine | Athena, Azure Marvel, Infinity Mad Robot | 3 big | more volleys (Athena); a random stone's effect (Infinity Mad Robot) |
 
 ## Phase 3: Range (7 batches, 27 heroes)
@@ -140,8 +140,9 @@ each class, the owner plays it before the next class starts (proposal).
 | F2 | Implemented and tested 2026-12-13. Five Epic Fighters. See the F2 entry in `HERO_KITS.md` for Speedy Silver’s dummy and wave results. |
 | F3 | Implemented and tested 2026-12-13. Four Epic Fighters. See the F3 entry in `HERO_KITS.md` for the balance results for America Maria and Corve Glavius. |
 | F4 | Implemented and tested 2026-12-13. Five Legendary Fighters. See the F4 entry in `HERO_KITS.md` for the balance results. |
-| F5 | Implemented and tested 2026-12-13. Dr Squid, Magika, Ring Hero and Thunder Hero, with Limbo (`limbo`) and the two-hit screen strike. Written from Codex's session log after its usage ran out. See the F5 entry in `HERO_KITS.md` for what wasn't re-checked on screen and the two low wave ratios. |
-| F6, F7 | not started |
+| F5 | Implemented and tested 2026-12-13. Dr Squid, Magika, Ring Hero and Thunder Hero, with Limbo (`limbo`) and the two-hit screen strike. See the F5 entry in `HERO_KITS.md` for the follow-up checks and the two low wave ratios. |
+| F6 | Implemented and tested 2026-12-13. God Killer, Saber and Symbiote Father. See the F6 entry in `HERO_KITS.md` for the two low balance ratios. |
+| F7 | Implemented and tested 2026-12-13. Athena, Azure Marvel and Infinity Mad Robot complete the Fighters. See the F7 entry in `HERO_KITS.md` for the stone rules and Athena's wave result. |
 | P1 | done 2026-12-13: the five Epic pets' skill scenes (Morris, Batty, Invincible Dog, Toothlasher, Toothhustler) in Codex's looks, with `PetView.move` for pets that cross the field; tested in Studio (`PLAN.md`, "Pets: step 5, the Epic batch") |
 | P2 | done 2026-12-13: the six Legendary pets' skill scenes (Jeffy, Alliloki, Baby Trunk, Locked, Locky, Cosmoze), in Codex's looks where the skill kept its idea and in Claude's for the reworked Baby Trunk and Cosmoze; tested in Studio (`PLAN.md`, "Pets: step 5, the Legendary batch") |
 | R1 | done 2026-12-13: the six Rare Range heroes' kits (Arrow Hero, Cowseye, Galaxy Lord, Red Skeleton, Rocket Vermin, Zapper) in `HeroDefinitions`, with a new ultimate field any ultimate can use, `lowHp` (more damage to an enemy below a share of its HP: Cowseye's double below 30%); Explosive Arrow, Twin Blasters and Cowseye's falling knives kept; Red Skeleton's gun beams and Rocket Vermin's scatter from the owner's notes; a new scene for Zapper (Vibro Shockwave); tested in Studio (`HERO_KITS.md`, "Status") |

@@ -860,6 +860,18 @@ function PassiveRunner.battleStart(battle: Battle)
 	end
 end
 
+-- One active stone per owner. The next roll replaces the aura, while applied
+-- statuses follow the usual refresh rules. waveStart clears the selection.
+function PassiveRunner.activateStone(battle: Battle, hero: Fighter, stone: Passives.Stone, events: Events)
+	local state = stateOf(hero)
+	if not state then
+		return
+	end
+	state.stone = stone.effects
+	announce(hero, events, stone.name)
+	run(battle, hero, state, stone.effects, {}, events)
+end
+
 -- A wave starts (its enemies are already there): what lasts a wave starts over, then WaveStart
 -- blocks fire.
 function PassiveRunner.waveStart(battle: Battle, events: Events)
@@ -913,9 +925,7 @@ function PassiveRunner.waveStart(battle: Battle, events: Events)
 			if stones and #stones > 0 then
 				-- The next stone, in turn: wave 1 the first, wave 2 the second...
 				local stone = stones[(battle.wave - 1) % #stones + 1]
-				state.stone = stone.effects
-				announce(hero, events, stone.name)
-				run(battle, hero, state, stone.effects, {}, events)
+				PassiveRunner.activateStone(battle, hero, stone, events)
 			else
 				fire(battle, hero, state, block, {}, events)
 			end
@@ -1389,7 +1399,7 @@ function PassiveRunner.tick(battle: Battle, dt: number, events: Events)
 			end
 			if block.on == "Timer" and enemiesThere then
 				per.timer -= dt
-				if per.timer <= 0 then
+				if per.timer <= TIMER_DONE then
 					per.timer += math.max(0.1, block.seconds or 1)
 					if holds(battle, hero, state, block.when, {}) then
 						fire(battle, hero, state, block, {}, events)
