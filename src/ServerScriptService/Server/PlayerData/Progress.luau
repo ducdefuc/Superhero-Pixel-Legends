@@ -10,6 +10,7 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
+local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
@@ -86,6 +87,7 @@ function Progress.template(): SaveData
 		lastSeen = 0,
 		playtime = 0,
 		bossRush = BossRushRules.newSave(),
+		originBoss = OriginBossRules.newSave(),
 		rewards = RewardsProgress.newSave(),
 	}
 end
@@ -210,6 +212,7 @@ function Progress.normalize(data: SaveData)
 	data.story = cleaned
 	-- Boss Rush: a best of 0 to the number of bosses, and a whole number of seeds, 0 or more (a save
 	-- from before the seeds had a last egg time instead, which is dropped).
+	data.originBoss = OriginBossRules.normalize((data :: any).originBoss, data.heroes)
 	local savedRush = (data :: any).bossRush
 	local rush = (if typeof(savedRush) == "table" then savedRush else {}) :: { [string]: any }
 	data.bossRush = {
@@ -643,7 +646,7 @@ local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, R
 -- The strongest team the player can field: their most powerful heroes (HeroStats.power, at their
 -- level and grade, with their gear, emblem and pet), as many as a team holds, tanks in front and ranged heroes at
 -- the back. Empty if they own no heroes.
-function Progress.bestTeam(data: SaveData): { string }
+function Progress.bestTeam(data: SaveData, origin: string?): { string }
 	local power: { [string]: number } = {}
 	local ids: { string } = {}
 	local bonuses = EmblemStats.heroBonuses(
@@ -653,7 +656,7 @@ function Progress.bestTeam(data: SaveData): { string }
 		PetStats.equippedPassive(data.pets, data.equippedPet)
 	)
 	for heroId, hero in data.heroes do
-		if HeroDefinitions[heroId] then
+		if HeroDefinitions[heroId] and (origin == nil or HeroDefinitions[heroId].origin == origin) then
 			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId])
 			table.insert(ids, heroId)
 		end
@@ -775,6 +778,7 @@ function Progress.view(data: SaveData): PlayerView
 		equippedTitleHero = data.equippedTitleHero,
 		equippedBorderHero = data.equippedBorderHero,
 		bossRush = table.clone(data.bossRush),
+		originBoss = OriginBossRules.normalize(data.originBoss, data.heroes),
 		rewards = RewardsProgress.view(data, os.time()),
 		settings = table.clone(data.settings),
 	}

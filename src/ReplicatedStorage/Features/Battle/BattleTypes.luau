@@ -108,16 +108,28 @@ export type StagePlan = {
 	attackScale: number,
 	roundScales: { { hp: number, attack: number } }?,
 	rush: boolean?,
+	originBoss: string?,
 }
 
 -- The story stage in a Snapshot: which stage on which difficulty, and how many rounds it has (the
 -- snapshot's wave is the round). In a Boss Rush run, `rush` is set, with the state of its rules
 -- for the boss being fought (RushView).
+export type OriginState = {
+	twisted: boolean,
+	rings: number,
+	evolution: number,
+	resistance: string,
+	sleeping: boolean,
+	fury: number,
+}
+
 export type StageView = {
 	key: string,
 	difficulty: string,
 	rounds: number,
 	rush: RushView?,
+	originBoss: string?,
+	originState: OriginState?,
 }
 
 -- A Boss Rush run in a Snapshot: whether the boss being fought is Celestial, its Fury level (0
@@ -264,6 +276,7 @@ export type BattleEvent =
 	| { kind: "StageOver", won: boolean, seconds: number, falls: number, banked: boolean? }
 	-- Boss Rush: the boss (fighter `id`) turned Celestial at half HP, or flew into its Fury (or a
 	-- stronger one: `level` 1 first, BossRushConfig).
+	| { kind: "OriginState", id: number, state: OriginState }
 	| { kind: "Celestial", id: number }
 	| { kind: "Fury", id: number, level: number }
 

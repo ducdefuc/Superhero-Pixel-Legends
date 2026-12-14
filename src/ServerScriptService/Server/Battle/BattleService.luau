@@ -52,6 +52,10 @@ local BattleSim = require(script.Parent.BattleSim)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 
+local OriginBossProgress = require(script.Parent.Parent.OriginBoss.OriginBossProgress)
+local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
+local originRandom = Random.new()
+
 type StagePlan = BattleTypes.StagePlan
 
 -- When the server falls behind, a battle catches up at most this many ticks in one frame and
@@ -59,6 +63,7 @@ type StagePlan = BattleTypes.StagePlan
 local MAX_TICKS_PER_FRAME = 8
 
 type Running = {
+	origin: OriginBossProgress.Run?,
 	battle: BattleSim.Battle,
 	-- 1, 2 or 3: how many ticks run in the time one tick takes at normal speed.
 	speed: number,
@@ -122,8 +127,24 @@ end
 
 -- A new battle for the player from their save: their Infinite run from its checkpoint, or a story
 -- stage. Nil if they have no team yet.
-local function newRun(player: Player, save: PlayerDataTypes.SaveData, story: StagePlan?): Running?
-	local team = Progress.battleTeam(save)
+local function newRun(
+	player: Player,
+	save: PlayerDataTypes.SaveData,
+	story: StagePlan?,
+	origin: OriginBossProgress.Run?
+): Running?
+	local team: { BattleTypes.TeamMember } = {}
+	if origin then
+		for slot, id in origin.squad do
+			local member = Progress.battleMember(save, id, slot)
+			if not member then
+				return nil
+			end
+			table.insert(team, member)
+		end
+	else
+		team = Progress.battleTeam(save)
+	end
 	if #team == 0 then
 		return nil
 	end
@@ -140,7 +161,10 @@ local function newRun(player: Player, save: PlayerDataTypes.SaveData, story: Sta
 		owed = 0,
 		paused = false,
 		rush = if rush then { drops = {}, sold = 0, soldGems = 0, settled = false } else nil,
-		story = if story and not rush
+		origin = origin,
+		story = if story
+				and not rush
+				and not origin
 			then {
 				key = story.key,
 				difficulty = StoryRules.readDifficulty(story.difficulty) or "Normal",
@@ -225,7 +249,7 @@ end
 -- A Boss Rush run that's still going ends first (settleLeaving).
 function BattleService.leaveStage(player: Player)
 	local run = running[player]
-	if run == nil or (run.story == nil and run.rush == nil) then
+	if run == nil or (run.story == nil and run.rush == nil and run.origin == nil) then
 		return
 	end
 	if run.rush then
@@ -382,7 +406,7 @@ end
 
 local function handleRewards(player: Player, run: Running, events: { BattleTypes.BattleEvent })
 	for _, event in events do
-		if event.kind == "WaveCleared" and run.story == nil and run.rush == nil then
+		if event.kind == "WaveCleared" and run.story == nil and run.rush == nil and run.origin == nil then
 			PlayerDataService.waveCleared(player, event.wave)
 			syncLevels(player, run)
 			-- MORE > SETTINGS' INFINITE: RESTART AT WAVE: the break ends back on wave 1.
@@ -393,12 +417,24 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 			if run.battle.lab == nil and isHero(run.battle, event.id) then
 				PlayerDataService.track(player, "ultimates", 1)
 			end
-		elseif event.kind == "Defeat" and run.story == nil and run.rush == nil then
+		elseif event.kind == "Defeat" and run.story == nil and run.rush == nil and run.origin == nil then
 			PlayerDataService.runLost(player, event.wave)
 		elseif event.kind == "Death" and run.story then
 			enemyFell(player, run, event.id)
 		elseif event.kind == "Death" and run.rush then
 			bossFell(player, run, event.id)
+		elseif event.kind == "StageOver" and run.origin then
+			local save = PlayerDataService.get(player)
+			if save then
+				local result =
+					OriginBossProgress.finish(save, run.origin, event.won, event.seconds, event.falls, originRandom)
+				if result then
+					PlayerDataService.changed(player)
+					if eventsRemote then
+						eventsRemote:FireClient(player, "OriginBossResult", result)
+					end
+				end
+			end
 		elseif event.kind == "StageOver" and run.rush then
 			rushOver(player, run, event.won, event.banked == true, event.seconds, event.falls)
 		elseif event.kind == "StageOver" then
@@ -476,6 +512,39 @@ function BattleService.startBossRush(player: Player): (boolean, string)
 	return true, ""
 end
 
+-- Origin Boss snapshots the validated squad and equipped pet for this fight only.
+function BattleService.startOriginBoss(
+	player: Player,
+	id: unknown,
+	difficulty: unknown,
+	squad: unknown
+): (boolean, string)
+	local save = PlayerDataService.get(player)
+	if not save then
+		return false, "YOUR SAVE ISN'T LOADED YET"
+	end
+	local spec, reason = OriginBossProgress.prepare(save, id, difficulty, squad)
+	if not spec then
+		return false, reason
+	end
+	local run = newRun(player, save, OriginBossRules.plan(spec.boss, spec.tier), spec)
+	if not run then
+		return false, "INVALID SQUAD"
+	end
+	local before = running[player]
+	if before and before.rush then
+		settleLeaving(player, before)
+	end
+	if before then
+		run.speed = before.speed
+	end
+	save.originBoss.squads[spec.boss.origin] = table.clone(spec.squad)
+	running[player] = run
+	PlayerDataService.changed(player)
+	sendSnapshot(player, run)
+	return true, ""
+end
+
 -- The player's team or equipped pet may have changed in their save: their battle takes them, which
 -- restarts the wave being fought if anything is different (BattleSim.changeTeam).
 function BattleService.refresh(player: Player)
@@ -485,7 +554,7 @@ function BattleService.refresh(player: Player)
 	if run == nil or save == nil or remote == nil then
 		return
 	end
-	if run.battle.lab then
+	if run.battle.lab or run.origin then
 		-- The TEST LAB picks its own team; the save's comes back when it ends.
 		return
 	end
@@ -498,7 +567,7 @@ end
 -- Sends what the battle has waiting at once (the admin tools), so it shows even while paused. In a
 -- Boss Rush run it's paid too (a boss felled by CLEAR WAVE drops its gear and goes on the pile).
 local function sendQueued(player: Player, run: Running)
-	if run.rush then
+	if run.rush or run.origin then
 		flushQueued(player, run)
 		return
 	end
@@ -524,7 +593,7 @@ function BattleService.restartFromSave(player: Player)
 		return
 	end
 	local run = running[player]
-	if run and (run.story or run.rush) then
+	if run and (run.story or run.rush or run.origin) then
 		-- A story stage or Boss Rush run stops (unpaid): the new save's Infinite run starts.
 		running[player] = nil
 		run = nil
@@ -568,7 +637,7 @@ function BattleService.admin(player: Player, command: string, value: any, target
 		return false, "NO BATTLE RUNNING"
 	end
 	local battle = run.battle
-	if (command == "Wave" or command == "Boss") and (run.story or run.rush) then
+	if (command == "Wave" or command == "Boss") and (run.story or run.rush or run.origin) then
 		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
 	end
 	if command == "Wave" or command == "Boss" then
@@ -638,7 +707,7 @@ function BattleService.lab(player: Player, command: string, value: any): (boolea
 		return false, "NO BATTLE RUNNING"
 	end
 	local battle = run.battle
-	if run.story or run.rush then
+	if run.story or run.rush or run.origin then
 		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
 	end
 	if command == "Start" then
@@ -751,84 +820,105 @@ function BattleService.start()
 		makeStudioHook()
 	end
 
-	battleRequest.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
-		if action == "Ready" then
-			-- Also covers a client that reopens its screen: it gets the battle as it is now.
-			local run = getOrStart(player)
+	battleRequest.OnServerEvent:Connect(
+		function(player: Player, action: unknown, value: unknown, extra: unknown, squad: unknown)
+			if action == "Ready" then
+				-- Also covers a client that reopens its screen: it gets the battle as it is now.
+				local run = getOrStart(player)
+				if run == nil then
+					return
+				end
+				sendSnapshot(player, run)
+				return
+			elseif action == "StartStage" then
+				local started, reason = BattleService.startStage(player, value, extra)
+				if not started then
+					battleEvents:FireClient(player, "StageRefused", reason)
+				end
+				return
+			elseif action == "LeaveStage" then
+				BattleService.leaveStage(player)
+				return
+			elseif action == "StartOriginBoss" then
+				local ok, reason = BattleService.startOriginBoss(player, value, extra, squad)
+				if not ok then
+					battleEvents:FireClient(player, "OriginBossRefused", reason)
+				end
+				return
+			elseif action == "CraftOriginPiece" then
+				local save = PlayerDataService.get(player)
+				if not save then
+					return
+				end
+				local piece, reason = OriginBossProgress.craft(save, value, originRandom)
+				if piece then
+					PlayerDataService.changed(player)
+					battleEvents:FireClient(player, "OriginPieceCrafted", piece.gearId, piece.quality)
+				else
+					battleEvents:FireClient(player, "OriginPieceRefused", reason)
+				end
+				return
+			elseif action == "StartBossRush" then
+				local started, reason = BattleService.startBossRush(player)
+				if not started then
+					battleEvents:FireClient(player, "StageRefused", reason)
+				end
+				return
+			elseif action == "BankBossRush" then
+				BattleService.bankBossRush(player)
+				return
+			elseif action == "CraftDivine" then
+				if typeof(value) ~= "number" or value ~= value then
+					return
+				end
+				local piece, reason = PlayerDataService.bossRushCraft(player, value :: number)
+				if piece then
+					battleEvents:FireClient(player, "BossRushCrafted", piece.gearId, piece.quality)
+				else
+					battleEvents:FireClient(player, "BossRushCraftRefused", reason)
+				end
+				return
+			end
+			local run = running[player]
 			if run == nil then
 				return
 			end
-			sendSnapshot(player, run)
-			return
-		elseif action == "StartStage" then
-			local started, reason = BattleService.startStage(player, value, extra)
-			if not started then
-				battleEvents:FireClient(player, "StageRefused", reason)
-			end
-			return
-		elseif action == "LeaveStage" then
-			BattleService.leaveStage(player)
-			return
-		elseif action == "StartBossRush" then
-			local started, reason = BattleService.startBossRush(player)
-			if not started then
-				battleEvents:FireClient(player, "StageRefused", reason)
-			end
-			return
-		elseif action == "BankBossRush" then
-			BattleService.bankBossRush(player)
-			return
-		elseif action == "CraftDivine" then
-			if typeof(value) ~= "number" or value ~= value then
-				return
-			end
-			local piece, reason = PlayerDataService.bossRushCraft(player, value :: number)
-			if piece then
-				battleEvents:FireClient(player, "BossRushCrafted", piece.gearId, piece.quality)
-			else
-				battleEvents:FireClient(player, "BossRushCraftRefused", reason)
-			end
-			return
-		end
-		local run = running[player]
-		if run == nil then
-			return
-		end
-		if action == "SetSpeed" then
-			if typeof(value) == "number" and table.find(BattleConfig.SPEEDS, value) then
-				run.speed = value
-				battleEvents:FireClient(player, "Speed", value)
-				PlayerDataService.saveSettings(player, run.speed, run.battle.auto)
-			end
-		elseif action == "SetAuto" then
-			if typeof(value) == "boolean" then
-				run.battle.auto = value
-				battleEvents:FireClient(player, "Auto", value)
-				PlayerDataService.saveSettings(player, run.speed, run.battle.auto)
-			end
-		elseif action == "SetPaused" then
-			if typeof(value) == "boolean" then
-				run.paused = value
-				battleEvents:FireClient(player, "Paused", value)
-			end
-		elseif action == "SetTeam" then
-			local team = readTeam(value)
-			if team and PlayerDataService.setTeam(player, team) then
-				BattleService.refresh(player)
-			end
-		elseif action == "Ultimate" then
-			-- A tap on a hero card; the battle ignores it while paused or unless charged.
-			if not run.paused and typeof(value) == "number" then
-				BattleSim.requestUltimate(run.battle, value)
-			end
-		elseif action == "Ability" then
-			-- A tap on one of a hero's ability squares (its fighter id and the piece's slot); the battle
-			-- ignores it while paused or unless that ability is ready.
-			if not run.paused and typeof(value) == "number" and typeof(extra) == "string" then
-				BattleSim.requestAbility(run.battle, value, extra)
+			if action == "SetSpeed" then
+				if typeof(value) == "number" and table.find(BattleConfig.SPEEDS, value) then
+					run.speed = value
+					battleEvents:FireClient(player, "Speed", value)
+					PlayerDataService.saveSettings(player, run.speed, run.battle.auto)
+				end
+			elseif action == "SetAuto" then
+				if typeof(value) == "boolean" then
+					run.battle.auto = value
+					battleEvents:FireClient(player, "Auto", value)
+					PlayerDataService.saveSettings(player, run.speed, run.battle.auto)
+				end
+			elseif action == "SetPaused" then
+				if typeof(value) == "boolean" then
+					run.paused = value
+					battleEvents:FireClient(player, "Paused", value)
+				end
+			elseif action == "SetTeam" then
+				local team = readTeam(value)
+				if team and PlayerDataService.setTeam(player, team) then
+					BattleService.refresh(player)
+				end
+			elseif action == "Ultimate" then
+				-- A tap on a hero card; the battle ignores it while paused or unless charged.
+				if not run.paused and typeof(value) == "number" then
+					BattleSim.requestUltimate(run.battle, value)
+				end
+			elseif action == "Ability" then
+				-- A tap on one of a hero's ability squares (its fighter id and the piece's slot); the battle
+				-- ignores it while paused or unless that ability is ready.
+				if not run.paused and typeof(value) == "number" and typeof(extra) == "string" then
+					BattleSim.requestAbility(run.battle, value, extra)
+				end
 			end
 		end
-	end)
+	)
 
 	Players.PlayerRemoving:Connect(function(player)
 		running[player] = nil

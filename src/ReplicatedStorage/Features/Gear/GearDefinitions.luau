@@ -41,6 +41,7 @@ export type Ability = {
 }
 
 export type GearDefinition = {
+	origin: string?,
 	name: string,
 	slot: GearTypes.Slot,
 	-- The same rarities as heroes and pets (Secret and Divine pieces only drop in Boss Rush).
@@ -2665,5 +2666,9 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		},
 	},
 }
+
+for id, piece in require(ReplicatedStorage.Features.OriginBoss.OriginGear) do
+	GearDefinitions[id] = piece
+end
 
 return GearDefinitions

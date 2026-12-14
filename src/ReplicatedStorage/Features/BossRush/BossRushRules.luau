@@ -32,10 +32,14 @@ end
 -- How many times its base HP and attack the boss has: what a story stage's enemies have at the
 -- level whose recommended power is the boss's (StoryRules.statScale), times HP_BONUS and
 -- ATTACK_BONUS. So a team at the boss's recommended power fights it as it would a story boss.
-function BossRushRules.statScale(boss: Boss): (number, number)
-	local steps = levelForPower(boss.power) - 1
+function BossRushRules.scaleForPower(power: number): (number, number)
+	local steps = levelForPower(power) - 1
 	return StoryConfig.LEVEL_HP_GROWTH ^ steps * BossRushConfig.HP_BONUS,
 		StoryConfig.LEVEL_ATTACK_GROWTH ^ steps * BossRushConfig.ATTACK_BONUS
+end
+
+function BossRushRules.statScale(boss: Boss): (number, number)
+	return BossRushRules.scaleForPower(boss.power)
 end
 
 -- The battle plan of a whole run: one round per boss, in order, each with its own scale.

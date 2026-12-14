@@ -183,6 +183,7 @@ type SummonCard = {
 -- difficulty's name and color, how many rounds it has, and whether its last round is a boss. A
 -- Boss Rush run (`rush`) shows BOSS n/10 and its pile (setRushPile) instead.
 export type StageHud = {
+	origin: string?,
 	label: string,
 	difficulty: string,
 	difficultyColor: Color3,
@@ -1779,9 +1780,12 @@ function BattleHud.setWave(hud: Hud, wave: number)
 		isBoss = true
 		hud.bossLine.Text = hud.rushPile
 	elseif stage then
-		hud.waveLabel.Text = `STAGE {stage.label}`
+		hud.waveLabel.Text = if stage.origin then stage.label else `STAGE {stage.label}`
 		isBoss = stage.bossLast and wave >= stage.rounds
-		hud.bossLine.Text = if isBoss then "BOSS ROUND!" else `ROUND {wave}/{stage.rounds}`
+		hud.bossLine.Text = if stage.origin
+			then string.upper(stage.origin)
+			elseif isBoss then "BOSS ROUND!"
+			else `ROUND {wave}/{stage.rounds}`
 	else
 		hud.waveLabel.Text = `WAVE {wave}`
 		local toBoss = Waves.wavesToBoss(wave)
@@ -2299,7 +2303,46 @@ function BattleHud.setHeroAlive(hud: Hud, fighterId: number, alive: boolean)
 	end
 end
 
+-- Ring Guard pips sit beneath the charge meter. Rebuild only as a ring
+-- is spent or refreshed, and remove them when changing stages.
+function BattleHud.originDefense(hud: Hud, rings: number, outline: Color3?)
+	local root = hud.bossPanel.root
+	local previous = root:FindFirstChild("OriginDefense")
+	if previous then
+		previous:Destroy()
+	end
+	if not outline and rings == 0 then
+		return
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "OriginDefense"
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.BackgroundTransparency = 1
+	holder.ZIndex = 8
+	holder.Parent = root
+	if outline then
+		SuperheroTheme.stroke(holder, outline, 2)
+	end
+	for i = 1, rings do
+		local pip = Instance.new("Frame")
+		pip.Name = "Ring"
+		pip.AnchorPoint = Vector2.new(0.5, 0.5)
+		pip.Position = UDim2.fromScale(0.5 + (i - (rings + 1) / 2) * 0.048, 1.14)
+		pip.Size = UDim2.fromScale(0.027, 0.27)
+		pip.BackgroundColor3 = COLORS.Inset
+		pip.ZIndex = 9
+		pip.Parent = holder
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 1
+		aspect.Parent = pip
+		SuperheroTheme.corner(pip, 12)
+		SuperheroTheme.stroke(pip, COLORS.GoldLight, 2)
+	end
+end
+
 function BattleHud.showBoss(hud: Hud, info: FighterInfo?)
+	BattleHud.originDefense(hud, 0, nil)
+	hud.bossName.TextColor3 = COLORS.White
 	-- Its charge meter shows once the battle says how its special charges (setBossCharge).
 	hud.bossChargeState = nil
 	hud.bossCharge.track.Visible = false
