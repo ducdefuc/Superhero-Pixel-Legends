@@ -52,10 +52,13 @@ CelestialTheme.COLORS = {
 	GoldDeep = BASE_COLORS.GoldDeep,
 
 	CyanLight = BASE_COLORS.CyanLight,
+	Cyan = BASE_COLORS.Cyan,
 	EmeraldLight = BASE_COLORS.EmeraldLight,
 	Emerald = BASE_COLORS.Emerald,
 	CrimsonLight = BASE_COLORS.CrimsonLight,
+	Crimson = BASE_COLORS.Crimson,
 	AmberLight = BASE_COLORS.AmberLight,
+	Amber = BASE_COLORS.Amber,
 	White = BASE_COLORS.White,
 	OffWhite = BASE_COLORS.OffWhite,
 	Muted = BASE_COLORS.Muted,
