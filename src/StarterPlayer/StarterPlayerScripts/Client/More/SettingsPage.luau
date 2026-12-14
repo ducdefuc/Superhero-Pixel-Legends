@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MusicCatalog = require(ReplicatedStorage.Features.Audio.MusicCatalog)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -215,8 +216,71 @@ function SettingsPage.create(parent: Frame, scale: UIScale): SettingsPage
 
 	-- AUDIO.
 	local audioList = MoreKit.list(pages[2], UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.88), scale, 0.085, 40, 74)
+
+	-- NOW PLAYING: the track playing, with < and > to step through every track (MusicCatalog).
+	local playingRow = row(audioList, 1, UiIcons.Play, "NOW PLAYING", "")
+	local playingText = playingRow:FindFirstChild("Text") :: TextLabel
+	local previous = MoreKit.button(
+		"Previous",
+		"<",
+		UDim2.fromScale(0.555, 0.18),
+		UDim2.fromScale(0.06, 0.64),
+		playingRow,
+		"Blue",
+		9
+	)
+	local nextButton =
+		MoreKit.button("Next", ">", UDim2.fromScale(0.88, 0.18), UDim2.fromScale(0.06, 0.64), playingRow, "Blue", 9)
+	local titleBox = MoreKit.frame("Title", UDim2.fromScale(0.625, 0.2), UDim2.fromScale(0.245, 0.6), playingRow, 8)
+	titleBox.BackgroundTransparency = 0
+	titleBox.BackgroundColor3 = COLORS.Inset
+	SuperheroTheme.corner(titleBox, 3)
+	SuperheroTheme.stroke(titleBox, COLORS.Steel, 2)
+	local trackTitle = SuperheroTheme.text(
+		"Track",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.04, 0.12),
+		UDim2.fromScale(0.92, 0.76),
+		titleBox,
+		{ strokeThickness = 1.3, zIndex = 9 }
+	)
+	local trackCount = SuperheroTheme.text(
+		"Count",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.945, 0.22),
+		UDim2.fromScale(0.05, 0.56),
+		playingRow,
+		{ strokeThickness = 1.4, zIndex = 9 }
+	)
+	local function showPlaying()
+		local id, forBoss = SoundPlayer.nowPlaying()
+		local track = MusicCatalog.get(id)
+		if track == nil then
+			return
+		end
+		trackTitle.Text = track.title
+		playingText.Text = if forBoss
+			then "BOSS FIGHT THEME - < OR > PICKS ANOTHER"
+			elseif track.asset == "" then `{track.subtitle} (NOT UPLOADED)`
+			else track.subtitle
+		trackCount.Text = `{table.find(MusicCatalog.TRACKS, track) or 1}/{#MusicCatalog.TRACKS}`
+	end
+	previous.root.Activated:Connect(function()
+		ClientSettings.stepTrack(-1)
+		SoundPlayer.play("ui_click")
+	end)
+	nextButton.root.Activated:Connect(function()
+		ClientSettings.stepTrack(1)
+		SoundPlayer.play("ui_click")
+	end)
+	SoundPlayer.onMusicChanged(showPlaying)
+	table.insert(refreshers, showPlaying)
+
 	local steps = SettingsConfig.VOLUME_STEPS
-	for order, volume in SettingsConfig.VOLUMES do
+	for index, volume in SettingsConfig.VOLUMES do
+		local order = index + 1
 		local rowFrame = row(audioList, order, VOLUME_ICONS[volume.id] or UiIcons.Speed, volume.name, volume.text)
 		local minus = MoreKit.button(
 			"Minus",
@@ -273,7 +337,7 @@ function SettingsPage.create(parent: Frame, scale: UIScale): SettingsPage
 	audioList.layout()
 	SuperheroTheme.text(
 		"Note",
-		"NO MUSIC IN THE GAME YET: THE SOUNDTRACK WILL PLAY AT THE MUSIC VOLUME.",
+		"BOSS FIGHTS PLAY COSMIC SHOWDOWN. YOUR PICK PLAYS THE REST OF THE TIME AND IS SAVED.",
 		COLORS.Muted,
 		UDim2.fromScale(0.01, 0.91),
 		UDim2.fromScale(0.98, 0.07),

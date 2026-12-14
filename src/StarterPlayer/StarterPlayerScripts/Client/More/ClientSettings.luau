@@ -1,7 +1,8 @@
 --!strict
 -- MORE > SETTINGS on this screen: the settings in use (SettingsConfig), applied the moment they
 -- change. The battle's effects ask `ClientSettings.on` before drawing a damage number, a screen
--- shake, a flash, a comic word or a cut-in banner; the volumes go to SoundPlayer. The battle speed
+-- shake, a flash, a comic word or a cut-in banner; the volumes and AUDIO's NOW PLAYING track go to
+-- SoundPlayer. The battle speed
 -- and AUTO belong to the battle: BattleView passes on what the battle says (setBattle), and the
 -- GAME tab's rows ask the battle to change them as its own buttons do (requestSpeed, requestAuto). A change is sent to the server to
 -- keep in the save (the "Rewards" remote's "Setting"); the save's settings come back with the
@@ -10,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local MusicCatalog = require(ReplicatedStorage.Features.Audio.MusicCatalog)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -35,6 +37,7 @@ local function applySound()
 	SoundPlayer.setMasterShare(current.master / steps)
 	SoundPlayer.setGroupVolume("battle", current.battle / steps)
 	SoundPlayer.setGroupVolume("menu", current.menu / steps)
+	SoundPlayer.setMusicPick(current.track)
 end
 
 -- Whether a GAME switch (SettingsConfig.TOGGLES id) is on.
@@ -61,6 +64,13 @@ function ClientSettings.load(saved: SettingsConfig.Settings?)
 	notify()
 end
 
+-- AUDIO: NOW PLAYING: picks the track `step` places after the one playing now (-1: the one before;
+-- MusicCatalog's order, wrapping round). It plays at once and is saved.
+function ClientSettings.stepTrack(step: number)
+	local playing = SoundPlayer.nowPlaying()
+	ClientSettings.set("track", MusicCatalog.step(playing, step).id)
+end
+
 -- INFINITE: RESTART AT WAVE: whether it's on, and its wave.
 function ClientSettings.restart(): (boolean, number)
 	return current.restartOn, current.restartWave
@@ -70,6 +80,10 @@ end
 function ClientSettings.set(key: string, value: boolean | number): boolean
 	if not SettingsConfig.set(current, key, value) then
 		return false
+	end
+	if key == "track" then
+		-- Picked with < or >: it plays at once, in a boss fight too.
+		SoundPlayer.setMusicPick(current.track, true)
 	end
 	applySound()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")

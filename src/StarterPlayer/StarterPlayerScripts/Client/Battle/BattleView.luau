@@ -803,6 +803,14 @@ function BattleView.start()
 	-- Counts loads, so a result waiting to show (RESULT_DELAY) is dropped if another battle loads.
 	local loadCount = 0
 
+	-- The boss track plays while a boss's bar shows, and through a whole Boss Rush run (its breaks
+	-- between bosses too) until the run ends (SoundPlayer.setBossFight).
+	local function syncBossMusic()
+		local current = stage
+		local rushing = current ~= nil and current.rush ~= nil and not stageDone
+		SoundPlayer.setBossFight(rushing or hud.bossId ~= nil)
+	end
+
 	local function closeMore()
 		if moreMenu and MoreMenu.isOpen(moreMenu) then
 			MoreMenu.close(moreMenu)
@@ -1677,6 +1685,7 @@ function BattleView.start()
 		loadCount += 1
 		stage = snapshot.stage
 		stageDone = false
+		syncBossMusic()
 		-- A new battle: a stage result still open belongs to the one before it.
 		local menu = storyMenu
 		if menu and StoryMenu.resultOpen(menu) then
@@ -2336,6 +2345,7 @@ function BattleView.start()
 			task.delay(BOSS_BAR_LINGER, function()
 				if hud.bossId == id then
 					BattleHud.showBoss(hud, nil)
+					syncBossMusic()
 				end
 			end)
 		end
@@ -4136,6 +4146,7 @@ function BattleView.start()
 			fighters[event.fighter.id] = FighterView.create(event.fighter, fighterLayer, originsCount)
 			if FighterView.isBoss(event.fighter) then
 				BattleHud.showBoss(hud, event.fighter)
+				syncBossMusic()
 			end
 		elseif event.kind == "Move" then
 			local view = fighters[event.id]
@@ -4304,6 +4315,7 @@ function BattleView.start()
 				leap.waveOver = true
 			end
 			stageDone = true
+			syncBossMusic()
 			bankCount += 1
 			BattleHud.showBank(hud, false)
 			local current = stage

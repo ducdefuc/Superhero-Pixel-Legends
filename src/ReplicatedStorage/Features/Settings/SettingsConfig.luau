@@ -6,9 +6,9 @@
 -- Which settings exist is Claude's proposal (2026-12-13), picked from what the game can switch for
 -- real today. From the owner's video of another game's menus (2026-12-14), the owner picked: the
 -- battle speed and AUTO in GAME too, ULTIMATE BANNERS, INFINITE: RESTART AT WAVE, and a MUSIC
--- volume. There's no music in the game yet: the volume is kept and SoundPlayer plays the soundtrack
--- at it once there is one (MusicCatalog).
+-- volume. AUDIO's NOW PLAYING picks the soundtrack's track (owner, 2026-12-14; MusicCatalog).
 
+local MusicCatalog = require(script.Parent.Parent.Audio.MusicCatalog)
 local BattleConfig = require(script.Parent.Parent.Battle.BattleConfig)
 
 export type Settings = {
@@ -30,6 +30,9 @@ export type Settings = {
 	master: number,
 	battle: number,
 	menu: number,
+	-- AUDIO: NOW PLAYING: the track the player picked (a MusicCatalog id). Boss fights play
+	-- MusicCatalog.BOSS over it.
+	track: string,
 }
 
 export type Toggle = {
@@ -73,7 +76,7 @@ SettingsConfig.TOGGLES = {
 
 -- The AUDIO tab's volumes, in order.
 SettingsConfig.VOLUMES = {
-	{ id = "music", name = "MUSIC", text = "THE SOUNDTRACK (NONE YET)" },
+	{ id = "music", name = "MUSIC", text = "THE SOUNDTRACK" },
 	{ id = "master", name = "MASTER VOLUME", text = "EVERY SOUND IN THE GAME" },
 	{ id = "battle", name = "BATTLE SOUNDS", text = "HITS, ULTIMATES, EFFECTS, PET SKILLS" },
 	{ id = "menu", name = "MENU SOUNDS", text = "BUTTONS, SUMMONS, HATCHES, REWARDS" },
@@ -94,6 +97,7 @@ function SettingsConfig.defaults(): Settings
 		master = SettingsConfig.VOLUME_STEPS,
 		battle = SettingsConfig.VOLUME_STEPS,
 		menu = SettingsConfig.VOLUME_STEPS,
+		track = MusicCatalog.DEFAULT,
 	}
 end
 
@@ -127,6 +131,9 @@ function SettingsConfig.normalize(saved: any): Settings
 		settings.speed = saved.speed
 	end
 	settings.auto = saved.auto == true
+	if typeof(saved.track) == "string" and MusicCatalog.get(saved.track) then
+		settings.track = saved.track
+	end
 	settings.restartOn = saved.restartOn == true
 	if typeof(saved.restartWave) == "number" and saved.restartWave == saved.restartWave then
 		settings.restartWave =
@@ -146,8 +153,8 @@ function SettingsConfig.normalize(saved: any): Settings
 	return settings
 end
 
--- Sets one GAME switch, INFINITE: RESTART AT WAVE's on or wave, or AUDIO volume on `settings` if `value` is one it can take. Returns whether
--- it did.
+-- Sets one GAME switch, INFINITE: RESTART AT WAVE's on or wave, AUDIO volume or NOW PLAYING track
+-- on `settings` if `value` is one it can take. Returns whether it did.
 function SettingsConfig.set(settings: Settings, key: unknown, value: unknown): boolean
 	if typeof(key) ~= "string" then
 		return false
@@ -158,6 +165,9 @@ function SettingsConfig.set(settings: Settings, key: unknown, value: unknown): b
 		return true
 	elseif key == "restartWave" and typeof(value) == "number" and value == value then
 		settings.restartWave = math.clamp(math.floor(value), SettingsConfig.RESTART_MIN, SettingsConfig.RESTART_MAX)
+		return true
+	elseif key == "track" and typeof(value) == "string" and MusicCatalog.get(value) then
+		settings.track = value
 		return true
 	elseif isToggle(key) and typeof(value) == "boolean" then
 		loose[key] = value

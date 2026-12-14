@@ -4,10 +4,16 @@
 --
 -- Gracefully no-ops for any atlas whose Asset ID is still empty (before upload),
 -- and plays immediately with zero allocation once SoundCatalog.ATLASES is populated.
+--
+-- The soundtrack (MusicCatalog) has two looping AudioPlayers of its own that crossfade from one
+-- track to the next: AudioPlayer -> Wire -> AudioFader (MUSIC volume) -> Wire -> the master fader.
+-- It plays the player's pick (setMusicPick), or the boss track while a boss is on the field
+-- (setBossFight, from BattleView) unless the player picked a track during that fight.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local HeroAudioMap = require(ReplicatedStorage.Features.Audio.HeroAudioMap)
 local MusicCatalog = require(ReplicatedStorage.Features.Audio.MusicCatalog)
@@ -46,6 +52,13 @@ local ATLAS_GROUPS: { [string]: string } = {
 local groupVolumes: { [string]: number } = { battle = 1, menu = 1, music = 1 }
 -- The soundtrack's loudness at full MUSIC volume, under the SFX cues.
 local MUSIC_BASE_VOLUME = 0.5
+-- Seconds one track fades out while the next fades in.
+local MUSIC_FADE = 1.2
+-- Seconds the boss track keeps on after the last boss leaves the field, so a boss right after
+-- another (Boss Rush's next Celestial, after its break) doesn't flip the music back and forth.
+local BOSS_MUSIC_LINGER = 3
+-- Seconds a track may take to load before it's given up on.
+local MUSIC_LOAD_WAIT = 20
 
 -- Pentatonic/major pitch ladder for star cascades (1..7)
 local STAR_PITCHES = { 1.00, 1.07, 1.15, 1.23, 1.32, 1.42, 1.52 }
@@ -59,18 +72,32 @@ local rootFolder: Folder? = nil
 local masterFader: AudioFader? = nil
 local pools: { [string]: VoicePool } = {}
 local directPlayers: { [string]: AudioPlayer } = {}
--- The soundtrack's looping player (made when a track first plays), through the master fader.
-local musicPlayer: AudioPlayer? = nil
 local lastPlayedAt: { [string]: number } = {}
 
-local function wireToMaster(player: AudioPlayer)
-	if not masterFader then
+-- The soundtrack: its fader (the MUSIC volume), its two players and which of them is the one
+-- playing now (the other is silent or fading out).
+local musicFader: AudioFader? = nil
+local musicPlayers: { AudioPlayer } = {}
+local musicCurrent = 1
+-- The player's pick (a MusicCatalog id), the track playing (or loading) now, and whether a boss is
+-- on the field (and whether the player picked a track during that fight, which then plays instead).
+local musicPick = MusicCatalog.DEFAULT
+local musicPlaying = ""
+local bossFight = false
+local pickedInFight = false
+local bossOffPending = false
+-- Counts track changes, so a track still loading after another was asked for doesn't start.
+local musicGeneration = 0
+local musicListeners: { () -> () } = {}
+
+local function wireTo(source: Instance, target: Instance?)
+	if not target then
 		return
 	end
 	local wire = Instance.new("Wire")
-	wire.SourceInstance = player
-	wire.TargetInstance = masterFader
-	wire.Parent = player
+	wire.SourceInstance = source
+	wire.TargetInstance = target
+	wire.Parent = source
 end
 
 local function createPlayer(name: string, asset: string): AudioPlayer
@@ -81,38 +108,93 @@ local function createPlayer(name: string, asset: string): AudioPlayer
 	player.Looping = false
 	player.Volume = 1
 	player.Parent = rootFolder
-	wireToMaster(player)
+	wireTo(player, masterFader)
 	return player
 end
 
 local function applyMusicVolume()
-	local player = musicPlayer
-	if player then
-		player.Volume = MUSIC_BASE_VOLUME * (groupVolumes.music or 1)
+	local fader = musicFader
+	if fader then
+		fader.Volume = MUSIC_BASE_VOLUME * (groupVolumes.music or 1)
 	end
 end
 
--- Loops the track `asset` (a MusicCatalog id) from its start, unless it's playing already. An empty
--- id (no track yet) plays nothing.
-local function startMusic(asset: string)
-	if asset == "" or rootFolder == nil then
+-- Fades `player` to `volume` over MUSIC_FADE, then calls `onDone` (unless another fade took over).
+local function fadeMusic(player: AudioPlayer, volume: number, onDone: (() -> ())?)
+	local tween = TweenService:Create(player, TweenInfo.new(MUSIC_FADE, Enum.EasingStyle.Sine), { Volume = volume })
+	if onDone then
+		tween.Completed:Connect(function(state)
+			if state == Enum.PlaybackState.Completed then
+				onDone()
+			end
+		end)
+	end
+	tween:Play()
+end
+
+-- Crossfades to the track `id` (a MusicCatalog id), looping from its start, unless it's the one
+-- playing already. A track not uploaded yet (asset "") fades the music out.
+local function playTrack(id: string)
+	if id ~= musicPlaying then
+		musicPlaying = id
+		for _, listener in musicListeners do
+			task.spawn(listener)
+		end
+	end
+	if musicFader == nil then
 		return
 	end
-	local player = musicPlayer
-	if player == nil then
-		local made = createPlayer("Music", asset)
-		made.Looping = true
-		musicPlayer = made
-		player = made
-	elseif player.Asset == asset and player.IsPlaying then
+	local track = MusicCatalog.get(id)
+	local asset = if track then track.asset else ""
+	local outgoing = musicPlayers[musicCurrent]
+	if asset ~= "" and outgoing.Asset == asset then
+		-- Playing already, or still loading to play.
+		if outgoing.IsPlaying then
+			fadeMusic(outgoing, 1)
+		end
 		return
-	else
-		player:Stop()
-		player.Asset = asset
 	end
-	applyMusicVolume()
-	player.TimePosition = 0
-	player:Play()
+	musicGeneration += 1
+	local generation = musicGeneration
+	local nextIndex = 3 - musicCurrent
+	local incoming = musicPlayers[nextIndex]
+	musicCurrent = nextIndex
+	fadeMusic(outgoing, 0, function()
+		if musicPlayers[musicCurrent] ~= outgoing then
+			outgoing:Stop()
+		end
+	end)
+	if asset == "" then
+		incoming:Stop()
+		incoming.Asset = ""
+		return
+	end
+	if incoming.Asset == asset and incoming.IsPlaying then
+		-- Back to the track still fading out: it fades in again where it is.
+		fadeMusic(incoming, 1)
+		return
+	end
+	incoming:Stop()
+	incoming.Volume = 0
+	incoming.Asset = asset
+	task.spawn(function()
+		local waited = 0
+		while not incoming.IsReady and waited < MUSIC_LOAD_WAIT and generation == musicGeneration do
+			waited += task.wait(0.1)
+		end
+		if generation ~= musicGeneration or not incoming.IsReady then
+			return
+		end
+		incoming.TimePosition = 0
+		incoming:Play()
+		fadeMusic(incoming, 1)
+	end)
+end
+
+-- The track that should play: the boss track while a boss is on the field (unless the player
+-- picked one during the fight), else the player's pick.
+local function refreshMusic()
+	playTrack(if bossFight and not pickedInFight then MusicCatalog.BOSS else musicPick)
 end
 
 local function ensureInit()
@@ -166,7 +248,23 @@ local function ensureInit()
 		end)
 	end
 
-	startMusic(MusicCatalog.BATTLE)
+	local music = Instance.new("AudioFader")
+	music.Name = "MusicFader"
+	music.Parent = folder
+	wireTo(music, fader)
+	musicFader = music
+	applyMusicVolume()
+	for i = 1, 2 do
+		local player = Instance.new("AudioPlayer")
+		player.Name = `Music{i}`
+		player.AutoLoad = true
+		player.Looping = true
+		player.Volume = 0
+		player.Parent = folder
+		wireTo(player, music)
+		musicPlayers[i] = player
+	end
+	refreshMusic()
 end
 
 local function pickVoice(pool: VoicePool): AudioPlayer
@@ -213,18 +311,52 @@ function SoundPlayer.setGroupVolume(group: string, volume: number)
 	end
 end
 
--- Plays the soundtrack's track `asset` (a MusicCatalog id), looping, in place of the one playing.
-function SoundPlayer.playMusic(asset: string)
+-- MORE > SETTINGS > AUDIO > NOW PLAYING: the player's pick (a MusicCatalog id), which plays when no
+-- boss is on the field. `byPlayer` (they pressed < or >): it plays at once, in a boss fight too.
+function SoundPlayer.setMusicPick(id: string, byPlayer: boolean?)
+	if MusicCatalog.get(id) == nil then
+		return
+	end
+	musicPick = id
+	if byPlayer and bossFight then
+		pickedInFight = true
+	end
 	ensureInit()
-	startMusic(asset)
+	refreshMusic()
 end
 
--- Stops the soundtrack.
-function SoundPlayer.stopMusic()
-	local player = musicPlayer
-	if player then
-		player:Stop()
+-- Whether a boss is on the field (BattleView): the boss track plays while one is. When the last
+-- boss leaves, the pick comes back BOSS_MUSIC_LINGER seconds later unless another boss came.
+function SoundPlayer.setBossFight(on: boolean)
+	if on then
+		bossOffPending = false
+		if not bossFight then
+			bossFight = true
+			pickedInFight = false
+			refreshMusic()
+		end
+	elseif bossFight and not bossOffPending then
+		bossOffPending = true
+		task.delay(BOSS_MUSIC_LINGER, function()
+			if bossOffPending then
+				bossOffPending = false
+				bossFight = false
+				pickedInFight = false
+				refreshMusic()
+			end
+		end)
 	end
+end
+
+-- The track playing now (a MusicCatalog id), and whether it plays because a boss is on the field.
+function SoundPlayer.nowPlaying(): (string, boolean)
+	local id = if musicPlaying ~= "" then musicPlaying else musicPick
+	return id, bossFight and not pickedInFight and id == MusicCatalog.BOSS
+end
+
+-- Calls `listener` whenever the track playing changes.
+function SoundPlayer.onMusicChanged(listener: () -> ())
+	table.insert(musicListeners, listener)
 end
 
 function SoundPlayer.getVolume(): number
