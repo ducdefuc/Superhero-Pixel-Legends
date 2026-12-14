@@ -47,13 +47,13 @@ local TILE_ASPECT = 0.82
 local SELL_CONFIRM_TIME = 3
 -- How long the "EQUIPPED!" and "+10 GEMS" pop-ups float.
 local POP_TIME = 1.1
--- A piece of this rarity or rarer has an ability.
-local ABILITY_RANK = MenuKit.RARITY_RANK.Mythic
--- How many stat lines the details have room for (every piece has two).
-local STAT_LINES = 2
+-- How many stat chips the details have room for.
+local MAX_STAT_CHIPS = 3
+local DESC_TEXT_RATIO = 0.034
 
 local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_TITLES: { [string]: string } = { Weapon = "WEAPONS", Armor = "ARMOR", Accessory = "ACCESSORIES" }
+local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
 
 local EMERALD: ButtonPalette = {
 	top = COLORS.EmeraldLight,
@@ -104,23 +104,48 @@ type Tile = {
 	rarityColor: Color3,
 }
 
+type StatChip = {
+	root: Frame,
+	stroke: UIStroke,
+	label: TextLabel,
+}
+
 type Details = {
+	panelRimGradient: UIGradient,
 	body: Frame,
 	filled: Frame,
 	empty: TextLabel,
-	glow: Frame,
+	pedestalRimGradient: UIGradient,
+	pedestalPlateGradient: UIGradient,
+	pedestalGlow: Frame,
 	picture: ImageLabel,
 	gradeBadge: Frame,
 	gradeText: TextLabel,
+	levelBadge: Frame,
+	levelBadgeText: TextLabel,
+	rarityBadge: SuperheroTheme.RarityBadge,
+	kindPillStroke: UIStroke,
+	kindText: TextLabel,
 	name: TextLabel,
-	info: TextLabel,
-	stats: { TextLabel },
-	passive: TextLabel,
-	passiveText: TextLabel,
-	ability: TextLabel,
-	worn: TextLabel,
+	levelPillStroke: UIStroke,
+	levelPillText: TextLabel,
+	rollLabel: TextLabel,
+	rollFill: Frame,
+	statsBonusLabel: TextLabel,
+	statChips: { StatChip },
+	passiveCard: Frame,
+	passiveName: TextLabel,
+	passiveDesc: TextLabel,
+	abilityCard: Frame,
+	abilityStroke: UIStroke,
+	abilityAccent: Frame,
+	abilityName: TextLabel,
+	abilityCooldown: TextLabel,
+	abilityDesc: TextLabel,
 	equipButton: ArcadeButton,
 	sellButton: ArcadeButton,
+	fitDescriptions: () -> (),
+	resetScroll: () -> (),
 }
 
 export type GearPicker = {
@@ -478,6 +503,82 @@ local function layoutGrid(picker: GearPicker)
 	list.CanvasSize = UDim2.fromOffset(0, gap + rows * (tileH + gap))
 end
 
+local function scrollingLabel(
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	color: Color3,
+	parent: Instance,
+	zIndex: number
+): (TextLabel, ScrollingFrame)
+	local scroller = Instance.new("ScrollingFrame")
+	scroller.Name = `{name}Scroll`
+	scroller.BackgroundTransparency = 1
+	scroller.BorderSizePixel = 0
+	scroller.Position = position
+	scroller.Size = size
+	scroller.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroller.ScrollBarThickness = 4
+	scroller.ScrollBarImageColor3 = COLORS.Gold
+	scroller.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroller.CanvasSize = UDim2.new()
+	scroller.ZIndex = zIndex
+	scroller.Parent = parent
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingBottom = UDim.new(0, 4)
+	pad.PaddingRight = UDim.new(0, 6)
+	pad.Parent = scroller
+
+	local label = SuperheroTheme.text(
+		name,
+		"",
+		color,
+		UDim2.new(),
+		UDim2.fromScale(1, 0),
+		scroller,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = zIndex + 1 }
+	)
+	label.TextScaled = false
+	label.TextSize = 14
+	label.TextWrapped = true
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	label.AutomaticSize = Enum.AutomaticSize.Y
+	return label, scroller
+end
+
+local function makeSubCard(
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	accentColor: Color3,
+	parent: Instance,
+	zIndex: number
+): (Frame, UIStroke, Frame)
+	local card = Instance.new("Frame")
+	card.Name = name
+	card.BackgroundColor3 = COLORS.White
+	card.BorderSizePixel = 0
+	card.Position = position
+	card.Size = size
+	card.ClipsDescendants = true
+	card.ZIndex = zIndex
+	card.Parent = parent
+	SuperheroTheme.corner(card, 4)
+	SuperheroTheme.gradient(card, Color3.fromRGB(24, 34, 66), Color3.fromRGB(13, 19, 40), 90)
+	local stroke = SuperheroTheme.stroke(card, COLORS.Ink, 1.6)
+
+	local accent = Instance.new("Frame")
+	accent.Name = "Accent"
+	accent.BackgroundColor3 = accentColor
+	accent.BorderSizePixel = 0
+	accent.Size = UDim2.new(0, 3, 1, 0)
+	accent.ZIndex = zIndex + 1
+	accent.Parent = card
+
+	return card, stroke, accent
+end
+
 local function buildDetails(parent: Frame): Details
 	local panel = SuperheroTheme.panel({
 		name = "Details",
@@ -487,8 +588,8 @@ local function buildDetails(parent: Frame): Details
 		rimLight = COLORS.SteelLight,
 		rimMid = COLORS.Steel,
 		rimDeep = COLORS.SteelDeep,
-		bodyTop = COLORS.PlateTop,
-		bodyBottom = COLORS.Inset,
+		bodyTop = Color3.fromRGB(26, 38, 72),
+		bodyBottom = Color3.fromRGB(11, 16, 36),
 		rimPixels = 3,
 		rivets = true,
 		zIndex = 6,
@@ -513,169 +614,391 @@ local function buildDetails(parent: Frame): Details
 	filled.ZIndex = 7
 	filled.Parent = body
 
-	-- The picture on a comic backdrop lit in the piece's rarity.
-	local stage = Instance.new("Frame")
-	stage.Name = "Stage"
-	stage.BackgroundColor3 = COLORS.Track
-	stage.BorderSizePixel = 0
-	stage.Position = UDim2.fromScale(0.04, 0.025)
-	stage.Size = UDim2.fromScale(0.92, 0.33)
-	stage.ClipsDescendants = true
-	stage.ZIndex = 7
-	stage.Parent = filled
-	SuperheroTheme.corner(stage, 3)
-	SuperheroTheme.stroke(stage, COLORS.Ink, 1.8)
-	SuperheroTheme.addHalftoneStrip(stage, 14, true, 0.82)
+	-- Top Showcase Header: Rarity-Framed Pedestal (left) + Identity & Telemetry (right)
+	local pedestal = Instance.new("Frame")
+	pedestal.Name = "Pedestal"
+	pedestal.BackgroundColor3 = COLORS.White
+	pedestal.BorderSizePixel = 0
+	pedestal.Position = UDim2.fromScale(0.032, 0.022)
+	pedestal.Size = UDim2.fromScale(0.295, 0.225)
+	pedestal.ZIndex = 7
+	pedestal.Parent = filled
+	SuperheroTheme.corner(pedestal, 4)
+	local pedestalRimGradient = SuperheroTheme.gradient(pedestal, COLORS.SteelLight, COLORS.SteelDeep, 90)
+	SuperheroTheme.stroke(pedestal, COLORS.Ink, 2)
+	local pedestalAspect = Instance.new("UIAspectRatioConstraint")
+	pedestalAspect.AspectRatio = 1
+	pedestalAspect.Parent = pedestal
 
-	local glow = Instance.new("Frame")
-	glow.Name = "Glow"
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.5, 0.55)
-	glow.Size = UDim2.fromScale(0.9, 0.9)
-	glow.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	glow.BackgroundColor3 = COLORS.Rarity.Rare
-	glow.BackgroundTransparency = 0.45
-	glow.BorderSizePixel = 0
-	glow.ZIndex = 7
-	glow.Parent = stage
-	local glowCorner = Instance.new("UICorner")
-	glowCorner.CornerRadius = UDim.new(0.5, 0)
-	glowCorner.Parent = glow
-	-- A disc of the rarity's light behind the piece, brightest at its top.
-	local glowFade = Instance.new("UIGradient")
-	glowFade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.1),
-		NumberSequenceKeypoint.new(0.7, 0.75),
-		NumberSequenceKeypoint.new(1, 1),
+	local pedestalPlate = Instance.new("Frame")
+	pedestalPlate.Name = "Plate"
+	pedestalPlate.BackgroundColor3 = COLORS.White
+	pedestalPlate.BorderSizePixel = 0
+	pedestalPlate.Position = UDim2.fromOffset(3, 3)
+	pedestalPlate.Size = UDim2.new(1, -6, 1, -6)
+	pedestalPlate.ClipsDescendants = true
+	pedestalPlate.ZIndex = 8
+	pedestalPlate.Parent = pedestal
+	SuperheroTheme.corner(pedestalPlate, 3)
+	local pedestalPlateGradient = SuperheroTheme.gradient(pedestalPlate, COLORS.PlateTop, COLORS.Inset, 90)
+	SuperheroTheme.stroke(pedestalPlate, COLORS.Ink, 1.2)
+	SuperheroTheme.addHalftoneStrip(pedestalPlate, 10, true, 0.84)
+
+	local pedestalGlow = Instance.new("Frame")
+	pedestalGlow.Name = "Glow"
+	pedestalGlow.BackgroundColor3 = COLORS.Rarity.Rare
+	pedestalGlow.BackgroundTransparency = 0.5
+	pedestalGlow.BorderSizePixel = 0
+	pedestalGlow.Size = UDim2.fromScale(1, 1)
+	pedestalGlow.ZIndex = 8
+	pedestalGlow.Parent = pedestalPlate
+	local pedestalGlowGrad = Instance.new("UIGradient")
+	pedestalGlowGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.92),
+		NumberSequenceKeypoint.new(1, 0.14),
 	})
-	glowFade.Rotation = 90
-	glowFade.Parent = glow
+	pedestalGlowGrad.Rotation = 90
+	pedestalGlowGrad.Parent = pedestalGlow
 
-	local picture =
-		SuperheroTheme.icon("Picture", "", UDim2.fromScale(0.5, 0.54), UDim2.fromScale(0.8, 0.78), stage, false)
+	local picture = SuperheroTheme.icon(
+		"Picture",
+		"",
+		UDim2.fromScale(0.5, 0.52),
+		UDim2.fromScale(0.82, 0.82),
+		pedestalPlate,
+		false
+	)
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
-	picture.ZIndex = 8
-	-- A slow hover while the picker is open.
+	picture.ZIndex = 9
 	TweenService:Create(
 		picture,
-		TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Position = UDim2.fromScale(0.5, 0.5) }
+		TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Position = UDim2.fromScale(0.5, 0.47) }
 	):Play()
 
 	local gradeBadge = Instance.new("Frame")
 	gradeBadge.Name = "Grade"
-	gradeBadge.Position = UDim2.fromScale(0.03, 0.05)
-	gradeBadge.Size = UDim2.fromScale(0.16, 0.26)
+	gradeBadge.Position = UDim2.fromScale(0.05, 0.05)
+	gradeBadge.Size = UDim2.fromScale(0.31, 0.31)
 	gradeBadge.BackgroundColor3 = GRADE_COLORS.S
 	gradeBadge.BorderSizePixel = 0
 	gradeBadge.Rotation = -6
-	gradeBadge.ZIndex = 9
-	gradeBadge.Parent = stage
+	gradeBadge.ZIndex = 11
+	gradeBadge.Parent = pedestalPlate
 	SuperheroTheme.corner(gradeBadge, 3)
-	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 2)
+	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.8)
 	local gradeText = SuperheroTheme.text(
 		"Letter",
 		"S",
 		COLORS.White,
-		UDim2.fromScale(0.06, 0.06),
-		UDim2.fromScale(0.88, 0.88),
+		UDim2.fromScale(0.05, 0.06),
+		UDim2.fromScale(0.9, 0.88),
 		gradeBadge,
-		{ strokeThickness = 2, zIndex = 10 }
+		{ strokeThickness = 1.8, zIndex = 12 }
+	)
+
+	local levelBadge = Instance.new("Frame")
+	levelBadge.Name = "LevelBadge"
+	levelBadge.AnchorPoint = Vector2.new(1, 1)
+	levelBadge.Position = UDim2.fromScale(0.96, 0.96)
+	levelBadge.Size = UDim2.fromScale(0.46, 0.24)
+	levelBadge.BackgroundColor3 = COLORS.Ink
+	levelBadge.BackgroundTransparency = 0.08
+	levelBadge.BorderSizePixel = 0
+	levelBadge.Visible = false
+	levelBadge.ZIndex = 11
+	levelBadge.Parent = pedestalPlate
+	SuperheroTheme.corner(levelBadge, 3)
+	SuperheroTheme.stroke(levelBadge, COLORS.Gold, 1.4)
+	local levelBadgeText = SuperheroTheme.text(
+		"Text",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		levelBadge,
+		{ strokeThickness = 1.4, zIndex = 12 }
+	)
+
+	local headerRight = Instance.new("Frame")
+	headerRight.Name = "HeaderRight"
+	headerRight.BackgroundTransparency = 1
+	headerRight.Position = UDim2.fromScale(0.348, 0.022)
+	headerRight.Size = UDim2.fromScale(0.620, 0.225)
+	headerRight.ZIndex = 7
+	headerRight.Parent = filled
+
+	local rarityBadge = SuperheroTheme.rarityBadge({
+		name = "Rarity",
+		position = UDim2.fromScale(0, 0),
+		size = UDim2.fromScale(0.49, 0.25),
+		parent = headerRight,
+		cornerPixels = 3,
+		strokeThickness = 1.5,
+		textStrokeThickness = 1.5,
+		zIndex = 8,
+	})
+
+	local kindPill = Instance.new("Frame")
+	kindPill.Name = "KindPill"
+	kindPill.BackgroundColor3 = COLORS.Inset
+	kindPill.BorderSizePixel = 0
+	kindPill.Position = UDim2.fromScale(0.52, 0.01)
+	kindPill.Size = UDim2.fromScale(0.48, 0.23)
+	kindPill.ZIndex = 8
+	kindPill.Parent = headerRight
+	SuperheroTheme.corner(kindPill, 3)
+	local kindPillStroke = SuperheroTheme.stroke(kindPill, COLORS.Steel, 1.3)
+	local kindText = SuperheroTheme.text(
+		"Text",
+		"",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.06, 0.1),
+		UDim2.fromScale(0.88, 0.8),
+		kindPill,
+		{ strokeThickness = 1.3, zIndex = 9 }
 	)
 
 	local name = SuperheroTheme.text(
 		"Name",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.05, 0.37),
-		UDim2.fromScale(0.9, 0.06),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 2.2, zIndex = 8 }
+		UDim2.fromScale(0, 0.28),
+		UDim2.fromScale(1, 0.38),
+		headerRight,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 8 }
 	)
-	local info = SuperheroTheme.text(
-		"Info",
-		"",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.435),
-		UDim2.fromScale(0.9, 0.038),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
-	)
-	info.RichText = true
+	name.TextWrapped = true
+	local nameLimit = Instance.new("UITextSizeConstraint")
+	nameLimit.MinTextSize = 10
+	nameLimit.MaxTextSize = 18
+	nameLimit.Parent = name
 
+	local gearMeta = Instance.new("Frame")
+	gearMeta.Name = "GearMeta"
+	gearMeta.BackgroundTransparency = 1
+	gearMeta.Position = UDim2.fromScale(0, 0.69)
+	gearMeta.Size = UDim2.fromScale(1, 0.31)
+	gearMeta.ZIndex = 8
+	gearMeta.Parent = headerRight
+
+	local levelPill = Instance.new("Frame")
+	levelPill.Name = "LevelPill"
+	levelPill.BackgroundColor3 = COLORS.Inset
+	levelPill.BorderSizePixel = 0
+	levelPill.Position = UDim2.fromScale(0, 0.08)
+	levelPill.Size = UDim2.fromScale(0.45, 0.84)
+	levelPill.ZIndex = 8
+	levelPill.Parent = gearMeta
+	SuperheroTheme.corner(levelPill, 3)
+	local levelPillStroke = SuperheroTheme.stroke(levelPill, COLORS.Steel, 1.4)
+	local levelPillText = SuperheroTheme.text(
+		"Text",
+		"LV +0/10",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.06, 0.12),
+		UDim2.fromScale(0.88, 0.76),
+		levelPill,
+		{ strokeThickness = 1.3, zIndex = 9 }
+	)
+
+	local rollBox = Instance.new("Frame")
+	rollBox.Name = "RollBox"
+	rollBox.BackgroundTransparency = 1
+	rollBox.Position = UDim2.fromScale(0.48, 0)
+	rollBox.Size = UDim2.fromScale(0.52, 1)
+	rollBox.ZIndex = 8
+	rollBox.Parent = gearMeta
+	local rollLabel = SuperheroTheme.text(
+		"Label",
+		"ROLL 100%",
+		COLORS.GoldLight,
+		UDim2.fromScale(0, 0),
+		UDim2.fromScale(1, 0.54),
+		rollBox,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.3, zIndex = 9 }
+	)
+	local rollTrack = Instance.new("Frame")
+	rollTrack.Name = "Track"
+	rollTrack.BackgroundColor3 = COLORS.Track
+	rollTrack.BorderSizePixel = 0
+	rollTrack.Position = UDim2.fromScale(0, 0.60)
+	rollTrack.Size = UDim2.fromScale(1, 0.34)
+	rollTrack.ClipsDescendants = true
+	rollTrack.ZIndex = 8
+	rollTrack.Parent = rollBox
+	SuperheroTheme.corner(rollTrack, 2)
+	SuperheroTheme.stroke(rollTrack, COLORS.Ink, 1.3)
+	local rollFill = Instance.new("Frame")
+	rollFill.Name = "Fill"
+	rollFill.BackgroundColor3 = COLORS.Gold
+	rollFill.BorderSizePixel = 0
+	rollFill.Size = UDim2.fromScale(1, 1)
+	rollFill.ZIndex = 9
+	rollFill.Parent = rollTrack
+	SuperheroTheme.corner(rollFill, 2)
+
+	-- Middle Gear Cards: Stats Chips + Passive Card + Active Ability Card
+	local gearBody = Instance.new("Frame")
+	gearBody.Name = "GearBody"
+	gearBody.BackgroundTransparency = 1
+	gearBody.Position = UDim2.fromScale(0.032, 0.264)
+	gearBody.Size = UDim2.fromScale(0.936, 0.578)
+	gearBody.ZIndex = 7
+	gearBody.Parent = filled
+
+	local statsCard =
+		makeSubCard("StatsCard", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.225), COLORS.Gold, gearBody, 7)
 	SuperheroTheme.text(
-		"StatsHeader",
+		"Header",
 		"STATS",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.49),
-		UDim2.fromScale(0.6, 0.036),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
+		UDim2.fromScale(0.035, 0.06),
+		UDim2.fromScale(0.32, 0.28),
+		statsCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
 	)
-	local stats: { TextLabel } = {}
-	for line = 1, STAT_LINES do
-		table.insert(
-			stats,
-			SuperheroTheme.text(
-				`Stat{line}`,
-				"",
-				COLORS.EmeraldLight,
-				UDim2.fromScale(0.05, 0.53 + (line - 1) * 0.04),
-				UDim2.fromScale(0.9, 0.036),
-				filled,
-				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
-			)
+	local statsBonusLabel = SuperheroTheme.text(
+		"Bonus",
+		"",
+		COLORS.Muted,
+		UDim2.fromScale(0.36, 0.08),
+		UDim2.fromScale(0.61, 0.24),
+		statsCard,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 9 }
+	)
+	local statsRow = Instance.new("Frame")
+	statsRow.Name = "Row"
+	statsRow.BackgroundTransparency = 1
+	statsRow.Position = UDim2.fromScale(0.035, 0.39)
+	statsRow.Size = UDim2.fromScale(0.935, 0.51)
+	statsRow.ZIndex = 8
+	statsRow.Parent = statsCard
+	local statsList = Instance.new("UIListLayout")
+	statsList.FillDirection = Enum.FillDirection.Horizontal
+	statsList.VerticalAlignment = Enum.VerticalAlignment.Center
+	statsList.SortOrder = Enum.SortOrder.LayoutOrder
+	statsList.Padding = UDim.new(0.025, 0)
+	statsList.Parent = statsRow
+
+	local statChips: { StatChip } = {}
+	for i = 1, MAX_STAT_CHIPS do
+		local chip = Instance.new("Frame")
+		chip.Name = `Stat{i}`
+		chip.LayoutOrder = i
+		chip.BackgroundColor3 = COLORS.Track
+		chip.BorderSizePixel = 0
+		chip.Size = UDim2.fromScale(0.485, 1)
+		chip.Visible = false
+		chip.ZIndex = 9
+		chip.Parent = statsRow
+		SuperheroTheme.corner(chip, 3)
+		local chipStroke = SuperheroTheme.stroke(chip, COLORS.SteelDeep, 1.3)
+		local chipLabel = SuperheroTheme.text(
+			"Text",
+			"",
+			if i == 1 then COLORS.EmeraldLight else COLORS.CyanLight,
+			UDim2.fromScale(0.06, 0.12),
+			UDim2.fromScale(0.88, 0.76),
+			chip,
+			{ strokeThickness = 1.3, zIndex = 10 }
 		)
+		table.insert(statChips, { root = chip, stroke = chipStroke, label = chipLabel })
 	end
 
-	-- The passive at the piece's grade: its name, then what it does (wrapped, up to three lines).
-	local passive = SuperheroTheme.text(
-		"Passive",
+	local passiveCard =
+		makeSubCard("PassiveCard", UDim2.fromScale(0, 0.248), UDim2.fromScale(1, 0.360), COLORS.Cyan, gearBody, 7)
+	local passiveTag = Instance.new("Frame")
+	passiveTag.Name = "Tag"
+	passiveTag.BackgroundColor3 = COLORS.Cobalt
+	passiveTag.BorderSizePixel = 0
+	passiveTag.Position = UDim2.fromScale(0.035, 0.07)
+	passiveTag.Size = UDim2.fromScale(0.24, 0.20)
+	passiveTag.ZIndex = 9
+	passiveTag.Parent = passiveCard
+	SuperheroTheme.corner(passiveTag, 2)
+	SuperheroTheme.stroke(passiveTag, COLORS.Ink, 1.2)
+	SuperheroTheme.text(
+		"Text",
 		"PASSIVE",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.615),
-		UDim2.fromScale(0.9, 0.034),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		passiveTag,
+		{ strokeThickness = 1.2, zIndex = 10 }
 	)
-	local passiveText = SuperheroTheme.text(
-		"PassiveText",
+	local passiveName = SuperheroTheme.text(
+		"Name",
 		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.295, 0.06),
+		UDim2.fromScale(0.675, 0.22),
+		passiveCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 9 }
+	)
+	local passiveDesc, passiveScroll = scrollingLabel(
+		"Desc",
+		UDim2.fromScale(0.035, 0.32),
+		UDim2.fromScale(0.935, 0.62),
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.65),
-		UDim2.fromScale(0.9, 0.088),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
+		passiveCard,
+		9
 	)
-	passiveText.TextWrapped = true
-	passiveText.TextYAlignment = Enum.TextYAlignment.Top
-	local passiveSize = Instance.new("UITextSizeConstraint")
-	passiveSize.MaxTextSize = 16
-	passiveSize.Parent = passiveText
-	local ability = SuperheroTheme.text(
-		"Ability",
-		"ABILITY: COMING SOON",
-		COLORS.PurpleLight,
-		UDim2.fromScale(0.05, 0.743),
-		UDim2.fromScale(0.9, 0.032),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 8 }
+
+	local abilityCard, abilityStroke, abilityAccent =
+		makeSubCard("AbilityCard", UDim2.fromScale(0, 0.630), UDim2.fromScale(1, 0.370), COLORS.Gold, gearBody, 7)
+	local abilitySpark = SuperheroTheme.icon(
+		"Spark",
+		UiIcons.Spark,
+		UDim2.fromScale(0.032, 0.06),
+		UDim2.fromScale(0.075, 0.21),
+		abilityCard,
+		true
 	)
-	local worn = SuperheroTheme.text(
-		"Worn",
+	abilitySpark.ZIndex = 9
+	local abilityName = SuperheroTheme.text(
+		"Name",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.115, 0.055),
+		UDim2.fromScale(0.62, 0.22),
+		abilityCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 9 }
+	)
+	local cdPill = Instance.new("Frame")
+	cdPill.Name = "Cooldown"
+	cdPill.AnchorPoint = Vector2.new(1, 0)
+	cdPill.BackgroundColor3 = COLORS.Track
+	cdPill.BorderSizePixel = 0
+	cdPill.Position = UDim2.fromScale(0.97, 0.065)
+	cdPill.Size = UDim2.fromScale(0.22, 0.20)
+	cdPill.ZIndex = 9
+	cdPill.Parent = abilityCard
+	SuperheroTheme.corner(cdPill, 2)
+	SuperheroTheme.stroke(cdPill, COLORS.Cyan, 1.2)
+	local abilityCooldown = SuperheroTheme.text(
+		"Text",
 		"",
 		COLORS.CyanLight,
-		UDim2.fromScale(0.05, 0.785),
-		UDim2.fromScale(0.9, 0.036),
-		filled,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		cdPill,
+		{ strokeThickness = 1.2, zIndex = 10 }
+	)
+	local abilityDesc, abilityScroll = scrollingLabel(
+		"Desc",
+		UDim2.fromScale(0.035, 0.31),
+		UDim2.fromScale(0.935, 0.63),
+		COLORS.AmberLight,
+		abilityCard,
+		9
 	)
 
 	local equipButton = SuperheroTheme.arcadeButton({
 		name = "Equip",
 		text = "EQUIP",
-		position = UDim2.fromScale(0.04, 0.855),
-		size = UDim2.fromScale(0.5, 0.12),
+		position = UDim2.fromScale(0.032, 0.864),
+		size = UDim2.fromScale(0.515, 0.114),
 		parent = filled,
 		palette = EMERALD,
 		zIndex = 8,
@@ -683,31 +1006,69 @@ local function buildDetails(parent: Frame): Details
 	local sellButton = SuperheroTheme.arcadeButton({
 		name = "Sell",
 		text = "SELL",
-		position = UDim2.fromScale(0.56, 0.855),
-		size = UDim2.fromScale(0.4, 0.12),
+		position = UDim2.fromScale(0.568, 0.864),
+		size = UDim2.fromScale(0.400, 0.114),
 		parent = filled,
 		palette = CRIMSON,
 		icon = UiIcons.Gem,
 		zIndex = 8,
 	})
 
+	local descLabels = { passiveDesc, abilityDesc }
+	local descScrollers = { passiveScroll, abilityScroll }
+	local function fitDescriptions()
+		local height = body.AbsoluteSize.Y / scaleAbove(body)
+		if height <= 0 then
+			return
+		end
+		local size = math.max(10, math.floor(height * DESC_TEXT_RATIO))
+		for _, label in descLabels do
+			label.TextSize = size
+		end
+	end
+	local function resetScroll()
+		for _, scroller in descScrollers do
+			scroller.CanvasPosition = Vector2.zero
+		end
+	end
+	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDescriptions)
+
 	return {
+		panelRimGradient = panel.rimGradient,
 		body = body,
 		filled = filled,
 		empty = empty,
-		glow = glow,
+		pedestalRimGradient = pedestalRimGradient,
+		pedestalPlateGradient = pedestalPlateGradient,
+		pedestalGlow = pedestalGlow,
 		picture = picture,
 		gradeBadge = gradeBadge,
 		gradeText = gradeText,
+		levelBadge = levelBadge,
+		levelBadgeText = levelBadgeText,
+		rarityBadge = rarityBadge,
+		kindPillStroke = kindPillStroke,
+		kindText = kindText,
 		name = name,
-		info = info,
-		stats = stats,
-		passive = passive,
-		passiveText = passiveText,
-		ability = ability,
-		worn = worn,
+		levelPillStroke = levelPillStroke,
+		levelPillText = levelPillText,
+		rollLabel = rollLabel,
+		rollFill = rollFill,
+		statsBonusLabel = statsBonusLabel,
+		statChips = statChips,
+		passiveCard = passiveCard,
+		passiveName = passiveName,
+		passiveDesc = passiveDesc,
+		abilityCard = abilityCard,
+		abilityStroke = abilityStroke,
+		abilityAccent = abilityAccent,
+		abilityName = abilityName,
+		abilityCooldown = abilityCooldown,
+		abilityDesc = abilityDesc,
 		equipButton = equipButton,
 		sellButton = sellButton,
+		fitDescriptions = fitDescriptions,
+		resetScroll = resetScroll,
 	}
 end
 
@@ -719,47 +1080,123 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 		details.filled.Visible = false
 		details.empty.Visible = true
 		details.empty.Text = `NO {SLOT_TITLES[picker.slot]} YET. STORY MODE WILL DROP GEAR!`
+		SuperheroTheme.stopRarityShimmer(details.panelRimGradient)
+		details.panelRimGradient.Rotation = 90
+		details.panelRimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.SteelLight),
+			ColorSequenceKeypoint.new(0.45, COLORS.Steel),
+			ColorSequenceKeypoint.new(1, COLORS.SteelDeep),
+		})
 		return
 	end
 	details.filled.Visible = true
 	details.empty.Visible = false
+	details.fitDescriptions()
+	details.resetScroll()
 
 	local grade = GearStats.grade(piece.quality)
+	local gradeColor = GRADE_COLORS[grade] or COLORS.Gold
 	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.Steel
+	local level = piece.level or 0
+	local maxLevel = GearConfig.MAX_LEVEL
+
+	SuperheroTheme.styleRarityRim(details.panelRimGradient, definition.rarity)
+	SuperheroTheme.styleRarityRim(details.pedestalRimGradient, definition.rarity)
+	SuperheroTheme.styleRarityPlate(details.pedestalPlateGradient, definition.rarity)
+	SuperheroTheme.styleRarityGlow(details.pedestalGlow, definition.rarity, true)
+	SuperheroTheme.setRarityBadge(details.rarityBadge, definition.rarity)
 	MenuKit.showGear(details.picture, piece.gearId)
-	details.glow.BackgroundColor3 = rarityColor
-	details.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
+
+	details.gradeBadge.BackgroundColor3 = gradeColor
 	details.gradeText.Text = grade
-	details.name.Text = GearStats.title(piece)
-	details.info.Text = table.concat({
-		`<font color="#{rarityColor:ToHex()}">{string.upper(definition.rarity)}</font>`,
-		if definition.act < 1 then "BOSS RUSH" else `ACT {definition.act}`,
-		`GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`,
-	}, "   ")
-	local lines = GearStats.describePiece(piece)
-	for index, label in details.stats do
-		label.Text = lines[index] or ""
-	end
-	local passiveName, passiveText = GearStats.describePassive(piece.gearId, piece.quality)
-	details.passive.Text = if passiveName then `PASSIVE: {string.upper(passiveName)}` else "PASSIVE"
-	details.passiveText.Text = string.upper(passiveText or "")
-	details.ability.Visible = (MenuKit.RARITY_RANK[definition.rarity] or 0) >= ABILITY_RANK
-	local abilityName, _, cooldown = GearStats.describeAbility(piece.gearId, piece.quality)
-	details.ability.Text = if abilityName
-		then `ABILITY: {string.upper(abilityName)} ({cooldown}S COOLDOWN)`
-		else "ABILITY: COMING SOON"
+	details.levelBadge.Visible = level > 0
+	details.levelBadgeText.Text = `+{level}`
+	details.levelBadgeText.TextColor3 = if level > GearConfig.GEM_LEVELS then COLORS.CyanLight else COLORS.GoldLight
+	details.name.Text = string.upper(definition.name)
 
 	local wornHere = piece.hero == heroId
 	if wornHere then
-		details.worn.Text = `WORN BY {heroName(heroId)}`
+		details.kindText.Text = "EQUIPPED"
+		details.kindText.TextColor3 = COLORS.EmeraldLight
+		details.kindPillStroke.Color = COLORS.Emerald
 	elseif piece.hero ~= "" then
-		details.worn.Text = `WORN BY {heroName(piece.hero)} (EQUIP TAKES IT)`
+		details.kindText.Text = `ON {heroName(piece.hero)}`
+		details.kindText.TextColor3 = COLORS.GoldLight
+		details.kindPillStroke.Color = COLORS.Gold
 	else
-		details.worn.Text = "IN THE BAG"
+		details.kindText.Text = SLOT_WORDS[definition.slot] or "GEAR"
+		details.kindText.TextColor3 = COLORS.OffWhite
+		details.kindPillStroke.Color = COLORS.Steel
+	end
+
+	if level >= maxLevel then
+		details.levelPillText.Text = `MAX +{maxLevel}`
+		details.levelPillText.TextColor3 = COLORS.EmeraldLight
+		details.levelPillStroke.Color = COLORS.Emerald
+	elseif level > GearConfig.GEM_LEVELS then
+		details.levelPillText.Text = `LB +{level}/{maxLevel}`
+		details.levelPillText.TextColor3 = COLORS.CyanLight
+		details.levelPillStroke.Color = COLORS.Cyan
+	elseif level > 0 then
+		details.levelPillText.Text = `LV +{level}/{maxLevel}`
+		details.levelPillText.TextColor3 = COLORS.GoldLight
+		details.levelPillStroke.Color = COLORS.Gold
+	else
+		details.levelPillText.Text = `LV +0/{maxLevel}`
+		details.levelPillText.TextColor3 = COLORS.OffWhite
+		details.levelPillStroke.Color = COLORS.Steel
+	end
+
+	local rollPct = math.round(math.clamp(piece.quality, 0, 1) * 100)
+	details.rollLabel.Text = `GRADE {grade} • {rollPct}%`
+	details.rollLabel.TextColor3 = gradeColor
+	details.rollFill.BackgroundColor3 = gradeColor
+	details.rollFill.Size = UDim2.fromScale(math.max(0.06, math.clamp(piece.quality, 0, 1)), 1)
+
+	local statLines = GearStats.describePiece(piece)
+	local levelPct = math.round(level * GearConfig.LEVEL_GAIN * 100)
+	details.statsBonusLabel.Text = if levelPct > 0 then `+{levelPct}% FROM LV` else "GRADE SCALED"
+	details.statsBonusLabel.TextColor3 = if levelPct > 0 then COLORS.EmeraldLight else COLORS.Muted
+	local shownStats = math.min(#statLines, MAX_STAT_CHIPS)
+	local chipWidth = if shownStats > 0 then (1 - 0.025 * (shownStats - 1)) / shownStats else 1
+	for i, chip in details.statChips do
+		local line = statLines[i]
+		chip.root.Visible = line ~= nil
+		if line then
+			chip.root.Size = UDim2.fromScale(chipWidth, 1)
+			chip.label.Text = line
+			chip.stroke.Color = if i == 1 then COLORS.EmeraldDeep else COLORS.CyanDeep
+		end
+	end
+
+	local passiveName, passiveDesc = GearStats.describePassive(piece.gearId, piece.quality)
+	local abilityName, abilityDesc, abilityCd = GearStats.describeAbility(piece.gearId, piece.quality)
+	local hasAbility = abilityName ~= nil and abilityDesc ~= nil
+
+	details.passiveCard.Visible = passiveName ~= nil
+	if passiveName and passiveDesc then
+		details.passiveName.Text = string.upper(passiveName)
+		details.passiveDesc.Text = passiveDesc
+	end
+
+	details.abilityCard.Visible = hasAbility
+	if hasAbility and abilityName and abilityDesc then
+		details.abilityName.Text = string.upper(abilityName)
+		details.abilityCooldown.Text = `{abilityCd or 0}S CD`
+		details.abilityDesc.Text = abilityDesc
+		details.abilityAccent.BackgroundColor3 = rarityColor
+		details.abilityStroke.Color = rarityColor
+		details.passiveCard.Position = UDim2.fromScale(0, 0.248)
+		details.passiveCard.Size = UDim2.fromScale(1, 0.360)
+	else
+		details.passiveCard.Position = UDim2.fromScale(0, 0.252)
+		details.passiveCard.Size = UDim2.fromScale(1, 0.748)
 	end
 
 	if wornHere then
 		setButton(details.equipButton, "UNEQUIP", GOLD, not picker.busy)
+	elseif piece.hero ~= "" then
+		setButton(details.equipButton, "TAKE & EQUIP", EMERALD, not picker.busy)
 	else
 		setButton(details.equipButton, "EQUIP", EMERALD, not picker.busy)
 	end
