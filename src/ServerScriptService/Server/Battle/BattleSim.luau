@@ -228,6 +228,9 @@ type Fighter = {
 	-- Heroes only: the seconds of fighting time left of a giant form from its ultimate
 	-- (Ultimate.giant), while which its attacks hit every enemy in place. 0 when it isn't one.
 	giantTimer: number,
+	-- The chestplate's splash is a separate, grade-scaled gear strike.
+	titan: { timer: number, power: number }?,
+	gearStars: number?,
 	-- Heroes only: the hero's level (0 for enemies).
 	level: number,
 	-- From its definition; nil for enemies without one, which are even with everyone.
@@ -442,6 +445,8 @@ local function info(fighter: Fighter): FighterInfo
 		level = if fighter.side == "Hero" then fighter.level else nil,
 		statuses = statusList(fighter),
 		abilities = abilityViews(fighter),
+		gearStars = fighter.gearStars,
+		titanScale = if fighter.titan then WorldBossConfig.TITAN_SCALE else nil,
 	}
 end
 
@@ -1109,6 +1114,14 @@ local function fall(battle: Battle, fighter: Fighter, events: { BattleEvent })
 	battle.requested[fighter.id] = nil
 	table.clear(fighter.statuses)
 	fighter.shieldShown = false
+	if fighter.titan then
+		fighter.titan = nil
+		emit(events, { kind = "Grow", id = fighter.id, scale = 1 })
+	end
+	if fighter.gearStars and fighter.gearStars > 0 then
+		fighter.gearStars = nil
+		emit(events, { kind = "Stars", id = fighter.id, count = 0 })
+	end
 	if fighter.giantTimer > 0 then
 		-- A giant who falls shrinks back as he goes down.
 		fighter.giantTimer = 0
@@ -1622,7 +1635,17 @@ local function strike(battle: Battle, attacker: Fighter, target: Fighter, events
 			table.sort(behind, function(a: Fighter, b: Fighter): boolean
 				return a.slot < b.slot
 			end)
-			for index = 1, math.min(pierce.count or 1, #behind) do
+			local count = math.min(pierce.count or 1, #behind)
+			if attacker.defId == "TheAboveAll" then
+				-- The primary arrow is already in flight. Name exactly the heroes
+				-- it splits toward, including any whose shields absorb the hit.
+				local targets = {}
+				for index = 1, count do
+					table.insert(targets, behind[index].id)
+				end
+				emit(events, { kind = "PrismLight", source = attacker.id, target = target.id, behind = targets })
+			end
+			for index = 1, count do
 				dealDamage(
 					battle,
 					attacker,
@@ -1637,6 +1660,8 @@ local function strike(battle: Battle, attacker: Fighter, target: Fighter, events
 		end
 		local drain = definition.attackDrain
 		if drain and attacker.attacks % drain.every == 0 then
+			-- Use the landed bolt count even when the target has no energy left.
+			emit(events, { kind = "Hunger", source = attacker.id, target = target.id })
 			drainEnergy(target, drain.amount, events)
 		end
 		if definition.constellation then
@@ -2219,6 +2244,14 @@ end
 -- are: not during cut-ins or wave breaks.
 local function tickGiants(battle: Battle, dt: number, events: { BattleEvent })
 	for _, fighter in battle.fighters do
+		local titan = fighter.titan
+		if titan then
+			titan.timer -= dt
+			if titan.timer <= TIMER_DONE then
+				fighter.titan = nil
+				emit(events, { kind = "Grow", id = fighter.id, scale = 1 })
+			end
+		end
 		if fighter.giantTimer > 0 then
 			fighter.giantTimer -= dt
 			if fighter.giantTimer <= TIMER_DONE then
@@ -3599,7 +3632,7 @@ end
 
 -- A World Boss fight's clock (fight seconds: cut-ins don't count): his ramp, his twist at TWIST_AT
 -- (Galaxus's Titan Form, Infinity's Star Twin, The Above All's Final Judgement), Humbled running out,
--- and the CAP. The screen hears of every change (WorldState).
+-- and the screen updates (WorldState).
 local function tickWorld(battle: Battle, dt: number, events: { BattleEvent })
 	local world = battle.world
 	if world == nil or battle.phase ~= "Fighting" then
@@ -3706,10 +3739,6 @@ local function tickWorld(battle: Battle, dt: number, events: { BattleEvent })
 	if urgent or (not world.told and world.tellTimer <= 0) then
 		tellWorld(world, events)
 	end
-	if seconds >= WorldBossConfig.CAP and boss.alive and battle.phase == "Fighting" then
-		world.ending = "Time"
-		finishStage(battle, false, events)
-	end
 end
 
 -- The damage dealt to the World Boss since the last call, for BattleService to send (0 outside a
@@ -3741,6 +3770,7 @@ function BattleSim.worldSync(battle: Battle, left: number)
 	emit(battle.queued, { kind = "WorldHp", id = boss.id, hp = hp, maxHp = boss.maxHp })
 	if hp <= 0 then
 		fall(battle, boss, battle.queued)
+		finishStage(battle, true, battle.queued)
 	end
 end
 
@@ -3764,7 +3794,11 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 	local fighters = {}
 	for _, fighter in battle.fighters do
 		if fighter.alive or fighter.side == "Hero" then
-			table.insert(fighters, info(fighter))
+			local snapshot = info(fighter)
+			if battle.world then
+				snapshot.constellationStars = battle.world.stars[fighter]
+			end
+			table.insert(fighters, snapshot)
 		end
 	end
 	local pet = battle.pet
@@ -4269,6 +4303,17 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		local cutIn = battle.cutIn
 		if cutIn == nil then
 			battle.elapsed += dt
+			-- The cap is a hard boundary. No projectile, passive, pet or attack may land
+			-- on an already completed fight, including later in this very step.
+			local world = battle.world
+			if world and battle.elapsed + TIMER_DONE >= WorldBossConfig.CAP then
+				battle.elapsed = WorldBossConfig.CAP
+				world.ending = "Time"
+				tellWorld(world, events)
+				finishStage(battle, false, events)
+				table.clear(battle.blasts)
+				return events
+			end
 		end
 		if cutIn then
 			cutIn.timer -= dt
@@ -4314,10 +4359,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		rememberHp(battle)
 		local plan = battle.plan
 		local world = battle.world
-		if battle.phase ~= "Fighting" then
-			-- A World Boss fight's CAP ended it (tickWorld).
-			table.clear(battle.blasts)
-		elseif
+		if
 			(battle.originBoss and not battle.originBoss.alive)
 			or (world and not world.boss.alive)
 			or not anyAlive(battle, "Enemy")

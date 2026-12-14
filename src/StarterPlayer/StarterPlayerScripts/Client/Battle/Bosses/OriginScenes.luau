@@ -1,5 +1,5 @@
 --!strict
--- The Origin Bosses' ultimate scenes (docs/ORIGIN_BOSS.md, O7 to O9), by the boss's enemy id. A boss
+-- Origin and World Boss ultimate scenes, indexed by enemy id. A boss
 -- with a scene here plays it instead of the shared boss blast: BattleView holds its ultimate's hits
 -- back, as for a Celestial's, and the scene lands them.
 
@@ -15,6 +15,9 @@ local OriginScenes = {}
 export type Cast = BossKit.Cast
 
 local SCENES: { [string]: { play: (FX.Scene, Cast) -> () } } = {
+	Galaxus = require(script.Parent.PlanetEater),
+	Infinity = require(script.Parent.GalaxyCollapse),
+	TheAboveAll = require(script.Parent.PillarsOfCreation),
 	Dormama = require(script.Parent.DarkDimensionGate),
 	XuWenxu = require(script.Parent.TenRingsBarrage),
 	TheCreator = require(script.Parent.RealityRewrite),
@@ -25,6 +28,9 @@ local SCENES: { [string]: { play: (FX.Scene, Cast) -> () } } = {
 
 -- The comic word each scene's impact shows.
 local WORDS: { [string]: string } = {
+	Galaxus = "DEVOUR!",
+	Infinity = "KRAKOOM!",
+	TheAboveAll = "ASCEND!",
 	Dormama = "SCORCH!",
 	XuWenxu = "SHATTER!",
 	TheCreator = "CRASH!",
@@ -45,20 +51,40 @@ end
 -- be on its way at his first cast, 5 s in, and a piece that shows for a fifth of a second would be
 -- gone before it loads. Through image labels, as BattleView's preloadArt (private uploads).
 local preloaded: { [string]: boolean } = {}
-function OriginScenes.preload(bossId: string)
+function OriginScenes.preload(bossId: string, layer: Frame?)
 	local art = Sheets.enemies[bossId]
-	if preloaded[bossId] or not SCENES[bossId] or not art then
+	if (not layer and preloaded[bossId]) or not SCENES[bossId] or not art then
 		return
 	end
 	preloaded[bossId] = true
 	task.spawn(function()
 		local labels = {}
-		for _, piece in art.ultimateEffects do
+		-- World Boss casts swap textures faster than a cold GUI upload. Keep
+		-- those textures resident until BattleView clears this arena on load.
+		local cache: Frame? = nil
+		if layer then
+			cache = Instance.new("Frame")
+			cache.Name = "BossTextures"
+			cache.BackgroundTransparency = 1
+			cache.Size = UDim2.fromOffset(1, 1)
+			cache.Parent = layer
+		end
+		for name, piece in art.ultimateEffects do
 			local label = Instance.new("ImageLabel")
 			label.Image = piece.image
+			if cache then
+				label.Name = name
+				label.BackgroundTransparency = 1
+				label.Size = UDim2.fromScale(1, 1)
+				label.ImageTransparency = 0.999
+				label.Parent = cache
+			end
 			table.insert(labels, label)
 		end
 		ContentProvider:PreloadAsync(labels)
+		if cache then
+			return
+		end
 		for _, label in labels do
 			label:Destroy()
 		end

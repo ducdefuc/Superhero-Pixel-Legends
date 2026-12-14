@@ -5,7 +5,7 @@
 -- the testing tools.
 --
 -- WorldBoss remote, client to server:
---   "Watch" (on): send "State" now and every READ_EVERY while on (the World Boss screen, W7).
+--   "Watch" (on, resultWindow?): send "State" now and every READ_EVERY while on (the World Boss screen, W7).
 --   "Open" (bagId, all): open one of a loot bag, or all of them (up to OPEN_ALL_MAX).
 -- Server to client:
 --   "State" (state): WorldBossStore.State plus `you` ({ damage, rank? }: rank only if in the list)
@@ -40,9 +40,13 @@ local isStudio = RunService:IsStudio()
 local store = WorldBossStore.new(if isStudio then WorldBossStore.standIn() else WorldBossStore.roblox(), now, isStudio)
 local rng = Random.new()
 local remote: RemoteEvent? = nil
-local watching: { [Player]: boolean } = {}
+-- The lobby follows the clock. A fight result stays on its own leaderboard at rollover.
+local watching: { [Player]: { window: number? } } = {}
 -- Players being paid right now, so a join's payment and the loop's don't both read the stores.
 local paying: { [Player]: boolean } = {}
+-- Payment removes an owed entry. Keep the receipt on its save for the rest
+-- of the session, including for participants outside the visible top 50.
+local receipts: { [SaveData]: WorldBossProgress.Payout } = setmetatable({}, { __mode = "k" }) :: any
 
 -- The window now.
 function WorldBossService.window(): number
@@ -81,6 +85,9 @@ end
 local function stateFor(player: Player, state: WorldBossStore.State): { [string]: any }
 	local data = PlayerDataService.get(player)
 	local entry = if data then Rules.owedFor(data.worldBoss, state.window) else nil
+	local receipt = if data then receipts[data] else nil
+	local paid = if receipt and receipt.window == state.window then receipt else nil
+	local damage = if entry then entry.damage elseif paid then paid.damage else 0
 	local rank: number? = nil
 	for index, row in state.top do
 		if row.userId == player.UserId then
@@ -89,8 +96,9 @@ local function stateFor(player: Player, state: WorldBossStore.State): { [string]
 		end
 	end
 	local view = table.clone(state) :: { [string]: any }
-	view.you = { damage = if entry then entry.damage else 0, rank = rank }
+	view.you = { damage = damage, rank = rank, paid = if paid then paid.bags else nil }
 	view.now = now()
+	view.open = state.open and view.now < state.endsAt
 	return view
 end
 
@@ -99,13 +107,20 @@ local function broadcast()
 	if next(watching) == nil then
 		return
 	end
-	local state = WorldBossStore.state(store, WorldBossService.window())
-	if state == nil then
-		return
-	end
-	for player in watching do
-		if player.Parent == Players then
-			send(player, "State", stateFor(player, state))
+	local current = WorldBossService.window()
+	local states: { [number]: WorldBossStore.State } = {}
+	for player, request in watching do
+		local window = request.window or current
+		if window < current - 1 then
+			watching[player] = nil
+			continue
+		end
+		local state = states[window] or WorldBossStore.state(store, window)
+		if state then
+			states[window] = state
+			if player.Parent == Players and watching[player] == request then
+				send(player, "State", stateFor(player, state))
+			end
 		end
 	end
 end
@@ -138,6 +153,7 @@ function WorldBossService.pay(player: Player)
 	for _, data in savesOf(player) do
 		for _, payout in WorldBossProgress.pay(data, player.UserId, results, store.standIn) do
 			paidAny = true
+			receipts[data] = payout
 			if data == PlayerDataService.get(player) then
 				send(player, "Paid", payout)
 			end
@@ -152,12 +168,18 @@ end
 -- and their save (yields). Returns the damage accepted (0 once he fell or the window ended), the
 -- shared HP left after it if the stores said (nil if not), and whether damage on this window has
 -- stopped counting (he fell, escaped or the window closed): the fight then ends.
-function WorldBossService.addDamage(player: Player, amount: number, window: number?): (number, number?, boolean)
+function WorldBossService.addDamage(
+	player: Player,
+	amount: number,
+	window: number?,
+	fightSave: SaveData?
+): (number, number?, boolean)
 	local at = window or WorldBossService.window()
 	local accepted, total = WorldBossStore.addDamage(store, at, player.UserId, player.Name, amount)
 	if accepted > 0 then
-		local data = PlayerDataService.get(player)
-		if data then
+		-- An admin save can be swapped during a yield. Never credit the wrong profile.
+		local data = fightSave or PlayerDataService.get(player)
+		if data and (data == PlayerDataService.get(player) or data == PlayerDataService.ownSave(player)) then
 			WorldBossProgress.credit(data, at, accepted, store.standIn)
 		end
 	end
@@ -252,9 +274,12 @@ function WorldBossService.start()
 	worldBossRemote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
 		if action == "Watch" then
 			if value == true then
-				watching[player] = true
-				local state = WorldBossStore.state(store, WorldBossService.window())
-				if state and player.Parent == Players then
+				local current = WorldBossService.window()
+				local window = if extra == current or extra == current - 1 then extra :: number else nil
+				local request = { window = window }
+				watching[player] = request
+				local state = WorldBossStore.state(store, window or current)
+				if state and player.Parent == Players and watching[player] == request then
 					send(player, "State", stateFor(player, state))
 				end
 			else

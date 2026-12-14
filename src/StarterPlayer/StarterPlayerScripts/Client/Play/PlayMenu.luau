@@ -2,7 +2,7 @@
 -- The PLAY Mission Select menu, opened from the left-rail PLAY tile.
 -- Displays the active battle strip (the Infinite wave, or the story stage) with RETURN TO BATTLE,
 -- the wide Story banner (its next stage and stars; PLAY STORY opens the story menu), and four
--- superhero mode cards (INFINITE, BOSS RUSH and ORIGIN BOSS live, plus the RAIDS preview). Built
+-- superhero mode cards (INFINITE, WORLD BOSS, BOSS RUSH and ORIGIN BOSS). Built
 -- on SuperheroTheme's Comic-Tech Arcade modal system.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +36,7 @@ export type Callbacks = {
 	onBossRush: () -> (),
 	-- PLAY ORIGIN BOSS: the Origin Boss menu opens.
 	onOriginBoss: () -> (),
+	onWorldBoss: () -> (),
 }
 
 export type PlayMenu = {
@@ -68,7 +69,7 @@ type ModeCardSpec = {
 	buttonPalette: SuperheroTheme.ButtonPalette,
 	live: boolean,
 	-- What a live card's button does.
-	action: ("Infinite" | "BossRush" | "OriginBoss")?,
+	action: ("Infinite" | "BossRush" | "OriginBoss" | "WorldBoss")?,
 	toastMessage: string?,
 }
 
@@ -110,7 +111,9 @@ end
 local function refreshLabels(menu: PlayMenu)
 	local stage = menu.stage
 	menu.activeWaveLabel.Text = if stage == "BOSS RUSH"
-		then "BOSS RUSH  —  ACTIVE NOW"
+			or stage == "WORLD BOSS"
+			or stage == "ORIGIN BOSS"
+		then `{stage}  —  ACTIVE NOW`
 		elseif stage then `STORY STAGE {stage}  —  ACTIVE NOW`
 		else `WAVE {menu.currentWave}  —  ACTIVE NOW`
 	local bestText = if menu.bestWave > 0 then `BEST WAVE {menu.bestWave}` else "BEST WAVE --"
@@ -450,11 +453,12 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			live = true,
 		},
 		{
-			name = "RaidsCard",
-			title = "RAIDS",
-			banner = UiIcons.Banners.Raids,
-			subtitle = "SOLO OR CO-OP  •  VILLAIN RAIDS",
-			buttonText = "COMING SOON",
+			name = "WorldBossCard",
+			title = "WORLD BOSS",
+			banner = UiIcons.Banners.WorldBoss,
+			subtitle = "ALL SERVERS  •  SHARED HP",
+			buttonText = "PLAY WORLD BOSS",
+			action = "WorldBoss",
 			accentTop = Color3.fromRGB(132, 34, 54),
 			accentMid = Color3.fromRGB(78, 22, 38),
 			accentDeep = Color3.fromRGB(38, 12, 24),
@@ -464,8 +468,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				deep = Color3.fromRGB(22, 64, 128),
 				text = COLORS.White,
 			},
-			live = false,
-			toastMessage = "VILLAIN RAIDS (SOLO & CO-OP) — COMING IN A FUTURE UPDATE!",
+			live = true,
 		},
 		{
 			name = "BossRushCard",
@@ -515,6 +518,10 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				modal.shade.Visible = false
 				SoundPlayer.play("ui_click")
 				callbacks.onBossRush()
+			elseif spec.action == "WorldBoss" then
+				modal.shade.Visible = false
+				SoundPlayer.play("ui_click")
+				callbacks.onWorldBoss()
 			elseif spec.action == "OriginBoss" then
 				modal.shade.Visible = false
 				SoundPlayer.play("ui_click")

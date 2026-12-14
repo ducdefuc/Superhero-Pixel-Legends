@@ -138,6 +138,7 @@ export type Who =
 	| "AllBehind"
 	| "Second"
 	| "Near"
+	| "TwoNear"
 	| "AllInPlace"
 	| "OthersInPlace"
 	| "Random"
@@ -201,6 +202,8 @@ export type EffectKind =
 	"Stat"
 	| "Mod"
 	| "Strike"
+	| "Stars"
+	| "Titan"
 	| "Status"
 	| "Heal"
 	| "Regen"
@@ -422,6 +425,7 @@ local STRIKE_WHO: { [string]: string } = {
 	AllBehind = "every enemy behind the target",
 	Second = "a second enemy",
 	Near = "every other enemy near the target",
+	TwoNear = "the two other enemies nearest the target",
 	AllInPlace = "every enemy in place",
 	OthersInPlace = "every other enemy in place",
 	Random = "a random enemy",
@@ -558,6 +562,11 @@ function describeEffect(effect: Effect): string
 		else
 			text = describeStat(effect.stat, effect.value or 0)
 		end
+	elseif kind == "Stars" then
+		text = `sets a star on the target. At {effect.count} stars they burst for {percent(effect.power)}% of attack`
+	elseif kind == "Titan" then
+		text =
+			`grows for {effect.seconds}s, striking every other enemy in place for {percent(effect.power)}% of attack with each attack`
 	elseif kind == "Strike" then
 		text = `{percent(effect.power)}% of attack to {STRIKE_WHO[effect.to or "Target"]}`
 	elseif kind == "Status" then
@@ -704,6 +713,7 @@ local MANY_STRUCK: { [string]: boolean } = {
 	OthersInPlace = true,
 	AllBehind = true,
 	Near = true,
+	TwoNear = true,
 	AllEnemies = true,
 }
 
@@ -857,6 +867,9 @@ local SCALED: { [string]: { string } } = {
 	Stat = { "value" },
 	Mod = { "value", "max" },
 	Strike = { "power" },
+	Stars = { "power" },
+	Titan = { "power" },
+	Revive = { "share" },
 	Status = { "strength" },
 	Heal = { "share" },
 	Regen = { "share" },

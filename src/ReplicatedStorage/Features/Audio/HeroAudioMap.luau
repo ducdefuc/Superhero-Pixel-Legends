@@ -303,6 +303,10 @@ local HeroAudioMap = {
 		Odin = { cast = "summon_charge_big", hit = "atk_shield_clang", impact = "ult_thunder_bolt" },
 		MisterWicked = { cast = "ult_psychic_wave", hit = "atk_mystic_cast", impact = "ult_organic_erupt" },
 		ElevatedEvolusionary = { cast = "ult_portal_rip", hit = "atk_sonic_pulse", impact = "ult_cosmic_snap" },
+		-- World Boss scenes
+		Galaxus = { cast = "ult_portal_rip", hit = "atk_sonic_pulse", impact = "ult_cosmic_snap" },
+		Infinity = { cast = "ult_psychic_wave", hit = "atk_elemental_cast", impact = "ult_cosmic_snap" },
+		TheAboveAll = { cast = "summon_charge_big", hit = "atk_elemental_cast", impact = "ult_thunder_bolt" },
 		-- Legacy UltimateKinds
 		ShieldWall = { impact = "ult_reactor_dome", heal = "ult_reactor_dome" },
 		WebTrap = { impact = "ult_web_thwip" },

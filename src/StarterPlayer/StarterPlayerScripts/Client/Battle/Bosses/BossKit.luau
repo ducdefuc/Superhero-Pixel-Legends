@@ -1,5 +1,5 @@
 --!strict
--- What the Origin Boss scenes share (OriginScenes). Each is drawn right to left: the boss stands on
+-- What the Origin and World Boss scenes share (OriginScenes). Each is drawn right to left: the boss stands on
 -- the right and his ultimate crosses to the squad on the left. Like the Celestials' scenes, the
 -- server's hits wait for the scene, which lands each one (hit.land) when its animation gets there.
 
@@ -8,7 +8,7 @@ local ASPECT = require(script.Parent.Parent.BattleLayout).ASPECT
 
 local BossKit = {}
 
--- `awakened`: the boss is past half HP (his twist is on).
+-- `awakened`: the boss's twist is active (half HP for Origin, a timed change for World).
 export type Cast = { awakened: boolean, count: number }
 
 local xy = UDim2.fromScale

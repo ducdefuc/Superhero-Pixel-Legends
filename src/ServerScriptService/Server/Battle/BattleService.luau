@@ -80,6 +80,7 @@ local MAX_TICKS_PER_FRAME = 8
 -- and not yet sent, whether a send is on its way, the damage the shared HP accepted, seconds until
 -- the next send, and whether the fight was settled (the rest sent, the result told).
 type WorldLink = {
+	save: PlayerDataTypes.SaveData,
 	window: number,
 	boss: string,
 	pending: number,
@@ -121,7 +122,6 @@ type Running = {
 local BattleService = {}
 
 -- Defined below (with the World Boss fight's sending).
-local leaving: (Player, any) -> ()
 local flushQueued: (Player, any) -> ()
 
 local running: { [Player]: Running } = {}
@@ -254,7 +254,7 @@ local function sendWorld(player: Player, run: Running, last: boolean)
 	end
 	world.pending = 0
 	world.sending = true
-	local accepted, left, stopped = WorldBossService.addDamage(player, amount, world.window)
+	local accepted, left, stopped = WorldBossService.addDamage(player, amount, world.window, world.save)
 	world.sending = false
 	world.counted += accepted
 	if accepted == 0 and left == nil and not stopped then
@@ -275,26 +275,35 @@ end
 
 -- A World Boss fight is over, or the player left it: the rest of its damage is sent, the save keeps
 -- the best fight on this boss, and (if `tell`) the client gets its result (yields).
-local function settleWorld(player: Player, run: Running, tell: boolean, seconds: number?, falls: number?)
-	local world = run.world
-	if world == nil or world.settled then
-		return
-	end
-	world.settled = true
+local function finishWorld(
+	player: Player,
+	run: Running,
+	world: WorldLink,
+	tell: boolean,
+	seconds: number?,
+	falls: number?
+)
 	sendWorld(player, run, true)
-	local data = PlayerDataService.get(player)
+	-- A failed periodic send normally rides the next one. Give the final batch
+	-- one retry too, but never retry damage the store already accepted.
+	if world.pending > 0 then
+		sendWorld(player, run, true)
+	end
+	local data = world.save
 	local total = world.counted
-	if data then
+	if data == PlayerDataService.get(player) or data == PlayerDataService.ownSave(player) then
 		local best = data.worldBoss.best
 		best[world.boss] = math.max(best[world.boss] or 0, world.counted)
 		local entry = WorldBossRules.owedFor(data.worldBoss, world.window)
 		if entry then
 			total = entry.damage
 		end
-		PlayerDataService.changed(player)
+		if player.Parent == Players and running[player] == run then
+			PlayerDataService.changed(player)
+		end
 	end
 	local remote = eventsRemote
-	if tell and remote and player.Parent == Players then
+	if tell and remote and player.Parent == Players and running[player] == run then
 		remote:FireClient(player, "WorldBossResult", {
 			window = world.window,
 			boss = world.boss,
@@ -308,10 +317,41 @@ local function settleWorld(player: Player, run: Running, tell: boolean, seconds:
 	end
 end
 
--- The player's battle is being replaced (or they left): a World Boss fight still sends its damage.
-function leaving(player: Player, run: any)
-	if run and run.world and not run.world.settled then
-		task.spawn(settleWorld, player, run, false)
+-- A previous fight may still be writing when the player starts another or disconnects.
+-- Register the work before spawning it and always release the wait, even on an error.
+local settling: { [Player]: number } = {}
+local function settleWorld(player: Player, run: Running, tell: boolean, seconds: number?, falls: number?)
+	local world = run.world
+	if world == nil or world.settled then
+		return
+	end
+	world.settled = true
+	settling[player] = (settling[player] or 0) + 1
+	task.spawn(function()
+		local ok, err = pcall(finishWorld, player, run, world, tell, seconds, falls)
+		local remaining = settling[player] - 1
+		settling[player] = if remaining > 0 then remaining else nil
+		if not ok then
+			warn(`[WorldBoss] Failed to settle fight for {player.UserId}: {err}`)
+		end
+	end)
+end
+
+local function leaving(player: Player, run: Running?)
+	if run and run.world then
+		settleWorld(player, run, false)
+	end
+end
+
+-- Called by PlayerDataService while the profile is still available. Detach first so the
+-- simulation cannot produce more damage while the outstanding sends are being drained.
+function BattleService.playerRemoving(player: Player)
+	local run = running[player]
+	running[player] = nil
+	unkillable[player] = nil
+	leaving(player, run)
+	while settling[player] do
+		task.wait()
 	end
 end
 
@@ -531,7 +571,7 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 				end
 			end
 		elseif event.kind == "StageOver" and run.world then
-			task.spawn(settleWorld, player, run, true, event.seconds, event.falls)
+			settleWorld(player, run, true, event.seconds, event.falls)
 		elseif event.kind == "StageOver" and run.rush then
 			rushOver(player, run, event.won, event.banked == true, event.seconds, event.falls)
 		elseif event.kind == "StageOver" then
@@ -635,11 +675,14 @@ end
 
 -- A World Boss fight: the main team against this window's boss, with what's left of the shared HP
 -- (yields on the stores). Returns whether it started, and why not.
-function BattleService.startWorldBoss(player: Player): (boolean, string)
+function BattleService.startWorldBoss(player: Player, expected: unknown?): (boolean, string)
 	if PlayerDataService.get(player) == nil then
 		return false, "YOUR SAVE ISN'T LOADED YET"
 	end
 	local window = WorldBossService.window()
+	if expected ~= nil and expected ~= window then
+		return false, "WORLD BOSS CHANGED. TRY AGAIN"
+	end
 	local boss = WorldBossRules.bossOf(window)
 	local maxHp, left, reason = WorldBossService.fightState(window)
 	if maxHp == nil or left == nil then
@@ -650,11 +693,15 @@ function BattleService.startWorldBoss(player: Player): (boolean, string)
 	if save == nil or player.Parent ~= Players then
 		return false, "YOUR SAVE ISN'T LOADED YET"
 	end
+	if WorldBossService.window() ~= window then
+		return false, "WORLD BOSS CHANGED: TRY AGAIN"
+	end
 	local run = newRun(player, save, WorldBossRules.plan(boss, teamPowerOf(save), maxHp, left))
 	if run == nil then
 		return false, "RECRUIT YOUR TEAM FIRST"
 	end
 	run.world = {
+		save = save,
 		window = window,
 		boss = boss.id,
 		pending = 0,
@@ -976,7 +1023,7 @@ function BattleService.start()
 				end
 				return
 			elseif action == "StartWorldBoss" then
-				local ok, reason = BattleService.startWorldBoss(player)
+				local ok, reason = BattleService.startWorldBoss(player, value)
 				if not ok then
 					battleEvents:FireClient(player, "WorldBossRefused", reason)
 				end
@@ -1043,15 +1090,16 @@ function BattleService.start()
 		end
 	)
 
-	Players.PlayerRemoving:Connect(function(player)
-		leaving(player, running[player])
-		running[player] = nil
-		unkillable[player] = nil
-	end)
-
 	local tickLength = 1 / BattleConfig.TICK_RATE
 	RunService.Heartbeat:Connect(function(deltaTime)
 		for player, run in running do
+			local world = run.world
+			if world and not world.settled and WorldBossService.now() >= WorldBossRules.windowEnd(world.window) then
+				-- The store's grace period is only for damage dealt before the cutoff.
+				BattleSim.worldEnd(run.battle, "Closed")
+				flushQueued(player, run)
+				continue
+			end
 			if run.paused then
 				continue
 			end
@@ -1077,7 +1125,6 @@ function BattleService.start()
 				battleEvents:FireClient(player, "Events", events, tickLength / rate)
 			end
 			handleRewards(player, run, events)
-			local world = run.world
 			if world and not world.settled then
 				world.sendTimer -= deltaTime
 				if world.sendTimer <= 0 then

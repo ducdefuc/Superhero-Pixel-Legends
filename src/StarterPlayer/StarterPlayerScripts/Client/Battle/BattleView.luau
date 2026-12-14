@@ -36,7 +36,10 @@ local BattleStats = require(script.Parent.BattleStats)
 local BattleLayout = require(script.Parent.BattleLayout)
 local BoulderCrash = require(script.Parent.BoulderCrash)
 local CelestialScenes = require(script.Parent.CelestialScenes)
-local OriginScenes = require(script.Parent.Bosses.OriginScenes)
+local BossScenes = require(script.Parent.Bosses.OriginScenes)
+local PlanetEater = require(script.Parent.Bosses.PlanetEater)
+local GalaxyCollapse = require(script.Parent.Bosses.GalaxyCollapse)
+local Pillars = require(script.Parent.Bosses.PillarsOfCreation)
 local CutIn = require(script.Parent.CutIn)
 local Effects = require(script.Parent.Effects)
 local FighterScene = require(script.Parent.FighterScene)
@@ -62,6 +65,8 @@ local TestLab = require(script.Parent.Parent.Admin.TestLab)
 local QuantumQuake = require(script.Parent.QuantumQuake)
 local StoryMenu = require(script.Parent.Parent.Story.StoryMenu)
 local BossRushMenu = require(script.Parent.Parent.BossRush.BossRushMenu)
+local WorldBossMenu = require(script.Parent.Parent.WorldBoss.WorldBossMenu)
+local LootReveal = require(script.Parent.Parent.WorldBoss.LootReveal)
 local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
@@ -217,6 +222,7 @@ type Leap = {
 	kind: LeapKind,
 	sceneKind: string?,
 	celestial: CelestialScenes.Cast?,
+	judgement: boolean?,
 	targets: { FighterView },
 	hits: { () -> () },
 	hitTargets: { FighterView },
@@ -423,9 +429,6 @@ local ENEMY_CARD_TIME = 0.26
 -- is its ultimate).
 local BOSS_SHOT_SCALE = 1.6
 local RESULT_DELAY = 1.4
--- How long a World Boss fight's damage banner shows before the battle goes back to Infinite (until
--- the World Boss screen's result, W7).
-local WORLD_RESULT_SECONDS = 4
 -- Gear an enemy drops pops out once the enemy falls on screen, or after LOOT_WAIT seconds at most;
 -- if the enemy can't be found, mid-field (LOOT_FALLBACK).
 local LOOT_WAIT = 1.5
@@ -745,6 +748,7 @@ function BattleView.start()
 	-- all in the same batch. It plays once the batch is done, and its hits and stuns only show when
 	-- the hero lands: each hit is kept here until then, and each stun in stunsOnLanding.
 	local pendingLeap: Leap? = nil
+	local prism: { [number]: { from: UDim2, index: number, art: EffectArt, flight: number } } = {}
 	-- Enemies (by id) whose stun shows when the hero lands. A stun that ends first is dropped.
 	local stunsOnLanding: { [number]: boolean } = {}
 	-- The status effects the battle last said each fighter has (by id), and the ones on an
@@ -789,6 +793,7 @@ function BattleView.start()
 	local storyMenu: StoryMenu.StoryMenu? = nil
 	local bossRushMenu: BossRushMenu.BossRushMenu? = nil
 	local originBossMenu: OriginBossMenu.OriginBossMenu? = nil
+	local worldMenu: WorldBossMenu.Menu? = nil
 	-- The MORE menu (rewards, codes, settings), from the left rail's MORE tile.
 	local moreMenu: MoreMenu.MoreMenu? = nil
 	-- Whether the last stage asked for was a Boss Rush run (a StageRefused goes to its menu).
@@ -834,6 +839,9 @@ function BattleView.start()
 	end
 	-- Closes the story menu, and the Boss Rush menu too.
 	local function closeStory()
+		if worldMenu then
+			worldMenu.close()
+		end
 		if storyMenu and StoryMenu.isOpen(storyMenu) then
 			StoryMenu.close(storyMenu)
 		end
@@ -1097,10 +1105,33 @@ function BattleView.start()
 				BossRushMenu.open(bossRushMenu)
 			end
 		end,
+		onWorldBoss = function()
+			if worldMenu then
+				worldMenu.open()
+			end
+		end,
 		onOriginBoss = function()
 			if originBossMenu then
 				OriginBossMenu.open(originBossMenu)
 			end
+		end,
+	})
+	worldMenu = WorldBossMenu.create(menuLayer, {
+		watch = function(on, window)
+			worldBossRemote:FireServer("Watch", on, window)
+		end,
+		fight = function(window)
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("StartWorldBoss", window)
+		end,
+		back = function()
+			if playMenu then
+				PlayMenu.open(playMenu)
+			end
+		end,
+		leave = function()
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("LeaveStage")
 		end,
 	})
 	originBossMenu = OriginBossMenu.create(menuLayer, {
@@ -1357,14 +1388,26 @@ function BattleView.start()
 		onAutoSell = function(keys: { string })
 			forgeRemote:FireServer("AutoSell", keys)
 		end,
-		onOpenBag = function(bagId: string)
-			worldBossRemote:FireServer("Open", bagId, false)
+		onOpenBag = function(bagId: string, all: boolean)
+			worldBossRemote:FireServer("Open", bagId, all)
 		end,
 	})
-	-- A loot bag's OPEN answered (the World Boss's "State" and "Paid" are for W7's screen and banner).
+	local loot = LootReveal.create(revealLayer)
 	worldBossRemote.OnClientEvent:Connect(function(kind: string, value: any)
-		if bagMenu and (kind == "Opened" or kind == "OpenRefused") then
-			BagMenu.lootBagAnswered(bagMenu, kind, value)
+		if kind == "State" and worldMenu then
+			worldMenu.state(value)
+		elseif kind == "Paid" then
+			if worldMenu then
+				worldMenu.paid(value)
+			end
+			loot.paid(value)
+		elseif kind == "Opened" or kind == "OpenRefused" then
+			if bagMenu then
+				BagMenu.lootBagAnswered(bagMenu, kind, value)
+			end
+			if kind == "Opened" then
+				loot.opened(value)
+			end
 		end
 	end)
 	-- The team the battle was last loaded with, for the admin panel's hero buttons.
@@ -1630,7 +1673,7 @@ function BattleView.start()
 	end
 
 	-- A World Boss fight's state (the latest also comes in the snapshot): the boss bar's label says
-	-- his ramp and twist (or the open JUDGEMENT bar, or Humbled), and the wave panel the damage dealt.
+	-- his twist, with ramp pips and a separate gold Judgement bar below his HP.
 	local function worldState(id: number, state: BattleTypes.WorldState)
 		local current = stage
 		local view = fighters[id]
@@ -1642,17 +1685,19 @@ function BattleView.start()
 			return
 		end
 		current.worldState = state
+		if boss.id == "TheAboveAll" then
+			if state.judgement >= 0 then
+				Pillars.charge(groundLayer, view, state.judgement)
+			else
+				Pillars.close(groundLayer, effectLayer, view, false)
+			end
+		end
 		local label = string.upper(boss.name)
 		local color = Color3.new(1, 1, 1)
-		if state.ramp > 1 then
-			label ..= `  •  x{string.format("%g", state.ramp)}`
-		end
+		BattleHud.setWorldMeters(hud, state)
 		if state.humbled then
 			label ..= "  •  HUMBLED"
 			color = GOLD
-		elseif state.judgement >= 0 then
-			label ..= `  •  JUDGEMENT {math.floor(state.judgement * 100)}%  {math.ceil(state.judgementLeft)}S`
-			color = DAMAGE_TO_HERO_COLOR
 		elseif state.twisted and boss.id ~= "TheAboveAll" then
 			label ..= "  •  " .. string.upper(boss.twistName)
 		end
@@ -1675,13 +1720,54 @@ function BattleView.start()
 			JudgementBroken = { "HUMBLED!", `HE TAKES +{humbled}% DAMAGE` },
 			JudgementFalls = { "JUDGEMENT FALLS", "EVERY HERO IS STRUCK" },
 		}
+		if what == "TitanForm" and view then
+			PlanetEater.titan(groundLayer, FighterView.ultimatePieces(view), FighterView.feet(view))
+		elseif view and (what == "JudgementBroken" or what == "JudgementFalls") then
+			Pillars.close(groundLayer, effectLayer, view, what == "JudgementBroken")
+		elseif what == "StarTwin" and view and hud.bossId then
+			local boss = fighters[hud.bossId]
+			if boss then
+				GalaxyCollapse.form(groundLayer, boss, view)
+			end
+		end
 		local line = lines[what]
 		if line == nil then
 			return
 		end
 		SoundPlayer.play("battle_boss_cutin", { force = true })
 		local bad = what == "JudgementFalls"
-		Effects.banner(effectLayer, line[1], if bad then DAMAGE_TO_HERO_COLOR else color, line[2])
+		-- The ramp and charge meters fill the upper third. Give the preceding
+		-- impact word time to clear before announcing the transformation.
+		local function announce()
+			if view and fighters[id] == view and not stageDone then
+				Effects.banner(effectLayer, line[1], if bad then DAMAGE_TO_HERO_COLOR else color, line[2], 0.405)
+			end
+		end
+		local pillars = effectLayer:FindFirstChild("PillarsOfCreation")
+		if pillars and (what == "Judgement" or what == "JudgementBroken") then
+			pillars.Destroying:Once(function()
+				if what == "JudgementBroken" or groundLayer:FindFirstChild("FinalJudgement") then
+					task.defer(announce)
+				end
+			end)
+			return
+		elseif bad then
+			task.delay(1.3, announce)
+			return
+		end
+		local collapse = effectLayer:FindFirstChild("GalaxyCollapse")
+		if collapse and (what == "StarTwin" or what == "TwinFell") then
+			-- The new fighter is visible immediately. Wait for the impact word to clear.
+			collapse.Destroying:Once(function()
+				if fighters[id] == view then
+					task.defer(announce)
+				end
+			end)
+		elseif what == "TitanForm" and effectLayer:FindFirstChild("PlanetEater") then
+			task.delay(0.6, announce)
+		else
+			announce()
+		end
 	end
 
 	local function load(snapshot: Snapshot)
@@ -1702,6 +1788,7 @@ function BattleView.start()
 		table.clear(bubbleLeft)
 		table.clear(popsOnHit)
 		pendingLeap = nil
+		table.clear(prism)
 		table.clear(stunsOnLanding)
 		table.clear(statusNow)
 		table.clear(statusOnHit)
@@ -1729,7 +1816,15 @@ function BattleView.start()
 		local heroes: { FighterInfo } = {}
 		local boss: FighterInfo? = nil
 		for _, info in snapshot.fighters do
-			fighters[info.id] = FighterView.create(info, fighterLayer, originsCount)
+			local fighter = FighterView.create(info, fighterLayer, originsCount)
+			fighters[info.id] = fighter
+			if info.titanScale then
+				FighterView.setGrow(fighter, info.titanScale)
+			end
+			local marks = info.constellationStars or info.gearStars
+			if marks and marks > 0 then
+				FighterView.setStars(fighter, marks)
+			end
 			local now = {}
 			for _, effect in info.statuses or {} do
 				now[effect] = true
@@ -1765,6 +1860,9 @@ function BattleView.start()
 		if rushMenu and BossRushMenu.resultOpen(rushMenu) then
 			BossRushMenu.hideResult(rushMenu)
 		end
+		if worldMenu then
+			worldMenu.loaded()
+		end
 		local originMenu = originBossMenu
 		if originMenu and OriginBossMenu.resultOpen(originMenu) then
 			OriginBossMenu.hideResult(originMenu)
@@ -1780,7 +1878,7 @@ function BattleView.start()
 		if current and current.originBoss then
 			local originBoss = OriginBossDefinitions.byId[current.originBoss]
 			background = originBoss.background
-			OriginScenes.preload(originBoss.id)
+			BossScenes.preload(originBoss.id)
 			stageHud = {
 				label = "ORIGIN BOSS",
 				origin = originBoss.origin,
@@ -1795,6 +1893,7 @@ function BattleView.start()
 		elseif current and current.worldBoss then
 			-- A World Boss fight: his shared HP on the boss bar, the damage dealt on the wave panel.
 			local worldBoss = WorldBossDefinitions.byId[current.worldBoss]
+			BossScenes.preload(current.worldBoss, groundLayer)
 			local enemy = EnemyDefinitions[current.worldBoss]
 			background = if worldBoss then worldBoss.background else nil
 			stageHud = {
@@ -1965,6 +2064,22 @@ function BattleView.start()
 		end
 	end
 
+	-- Count delayed contacts until they land, including lethal star bursts.
+	local function incoming(target: FighterView, landHit: () -> ()): () -> ()
+		target.incoming += 1
+		return function()
+			target.incoming -= 1
+			if fighters[target.info.id] ~= target then
+				return
+			end
+			landHit()
+			if target.dying and target.incoming == 0 then
+				playDeathSound(target)
+				FighterView.die(target)
+			end
+		end
+	end
+
 	-- Sends something flying at target (an effect image, or a square in color) after `delay`
 	-- seconds; landHit runs when it gets there. The target counts it as incoming from now on, so
 	-- if it dies meanwhile it falls when the last one lands.
@@ -1978,18 +2093,7 @@ function BattleView.start()
 		delay: number,
 		landHit: () -> ()
 	)
-		target.incoming += 1
-		local function onArrive()
-			target.incoming -= 1
-			if fighters[target.info.id] ~= target then
-				return
-			end
-			landHit()
-			if target.dying and target.incoming == 0 then
-				playDeathSound(target)
-				FighterView.die(target)
-			end
-		end
+		local onArrive = incoming(target, landHit)
 		task.delay(delay, function()
 			if fighters[target.info.id] ~= target then
 				return
@@ -2078,18 +2182,7 @@ function BattleView.start()
 		end
 		table.insert(leap.hitTargets, target)
 		leap.hitSuits[#leap.hitTargets] = suit
-		target.incoming += 1
-		table.insert(leap.hits, function()
-			target.incoming -= 1
-			if fighters[target.info.id] ~= target then
-				return
-			end
-			landHit()
-			if target.dying and target.incoming == 0 then
-				playDeathSound(target)
-				FighterView.die(target)
-			end
-		end)
+		table.insert(leap.hits, incoming(target, landHit))
 	end
 
 	local function onHit(
@@ -2126,10 +2219,14 @@ function BattleView.start()
 		local shieldLeft = shieldOnHit[targetId]
 		shieldOnHit[targetId] = nil
 		local pending = pendingLeap
-		local delayedBoss = ultimate
-			and pending ~= nil
-			and pending.celestial ~= nil
-			and pending.hero.info.id == sourceId
+		local attacker = fighters[sourceId]
+		local starBurst = passive
+			and attacker
+			and (attacker.info.defId == "Infinity" or attacker.info.defId == "InfinityTwin")
+		local ray = passive and attacker and attacker.info.defId == "TheAboveAll" and prism[targetId] ~= nil
+		local delayedBoss = starBurst
+			or ray
+			or ultimate and pending ~= nil and pending.celestial ~= nil and pending.hero.info.id == sourceId
 		local function landHit()
 			if shieldLeft then
 				SoundPlayer.play(if shieldLeft <= 0 then "bubble_pop" else "hit_blocked")
@@ -2156,12 +2253,24 @@ function BattleView.start()
 			flushStatuses(target)
 		end
 
-		local attacker = fighters[sourceId]
 		if attacker == nil then
 			landHit()
 			return
 		end
 		if passive then
+			if ray then
+				showAttack(attacker, target, landHit, true, crit)
+				return
+			end
+			if starBurst then
+				task.delay(GalaxyCollapse.burstDelay(target), incoming(target, landHit))
+				return
+			end
+			if attacker.info.defId == "Galaxus" then
+				PlanetEater.splash(groundLayer, FighterView.ultimatePieces(attacker), FighterView.feet(target))
+				landHit()
+				return
+			end
 			if attacker.info.defId == "ProfessorMagnet" then
 				local shards = FighterView.ultimatePieces(attacker).shards
 				if shards then
@@ -2331,6 +2440,12 @@ function BattleView.start()
 	-- The attacker's own attack on target: its pose, its lunge or shot, and (if `burst`, a hit that
 	-- does damage) its hit effect and the stop as it lands; land runs as the attack reaches the target.
 	showAttack = function(attacker: FighterView, target: FighterView, land: () -> (), burst: boolean, crit: boolean?)
+		local ray = prism[target.info.id]
+		if ray and attacker.info.defId == "TheAboveAll" then
+			prism[target.info.id] = nil
+			Pillars.ray(effectLayer, ray.from, target, ray.art, ray.flight, ray.index, incoming(target, land))
+			return
+		end
 		FighterView.attack(attacker, ATTACK_POSE_TIME / speed)
 		if teamHaste and attacker.info.side == "Hero" then
 			FighterView.pingReceiver(attacker)
@@ -2424,6 +2539,9 @@ function BattleView.start()
 			return
 		end
 		LimboStep.cancel(view.root)
+		if view.info.defId == "InfinityTwin" then
+			GalaxyCollapse.release(effectLayer, view, fighters)
+		end
 		if view.incoming > 0 then
 			view.dying = true
 		else
@@ -2644,12 +2762,14 @@ function BattleView.start()
 		local ultimate = if heroId then HeroDefinitions[heroId].ultimate else nil
 		local boss = BossRushDefinitions.find(view.info.defId)
 		local originBoss = OriginBossDefinitions.byId[view.info.defId]
+		local worldBoss = WorldBossDefinitions.byId[view.info.defId]
 		local art, mirrored = FighterView.enemyArt(view.info.defId)
 		FighterView.ultimatePose(view, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 		SoundPlayer.play("battle_ult_cutin", { force = true })
 		CutIn.play(cutInLayer, {
-			title = if originBoss
-				then originBoss.specialName
+			title = if worldBoss
+				then worldBoss.specialName
+				elseif originBoss then originBoss.specialName
 				elseif boss then boss.ability
 				elseif ultimate then ultimate.name
 				else "BOSS ULTIMATE",
@@ -2733,15 +2853,14 @@ function BattleView.start()
 		end)
 	end
 
-	local function onUltimate(id: number, cutting: boolean?, cast: CelestialScenes.Cast?)
+	local function onUltimate(id: number, cutting: boolean?, cast: CelestialScenes.Cast?, judgement: boolean?)
 		local hero = fighters[id]
 		if hero == nil then
 			return
 		end
-		-- An Origin Boss with a scene of its own (Bosses/OriginScenes) plays it as a Celestial does
-		-- his: its hits wait for the scene. Past half HP its scene can show the twist.
-		if cast == nil and hero.info.side == "Enemy" and OriginScenes.has(hero.info.defId) then
-			local state = if stage then stage.originState else nil
+		-- Both Origin and World Boss scenes hold their hits until the animation lands.
+		if cast == nil and hero.info.side == "Enemy" and BossScenes.has(hero.info.defId) then
+			local state = if stage then stage.originState or stage.worldState else nil
 			cast = { awakened = state ~= nil and state.twisted, count = 0 }
 		end
 		if cast and hero.art then
@@ -2751,6 +2870,7 @@ function BattleView.start()
 				kind = "Scene",
 				sceneKind = hero.info.defId,
 				celestial = cast,
+				judgement = judgement,
 				targets = {},
 				hits = {},
 				hitTargets = {},
@@ -2907,7 +3027,7 @@ function BattleView.start()
 		local module = SCENES[sceneKind]
 		local cast = leap.celestial
 		local boss = if cast then BossRushDefinitions.find(sceneKind) else nil
-		local origin = cast ~= nil and boss == nil and OriginScenes.has(sceneKind)
+		local customBoss = cast ~= nil and boss == nil and BossScenes.has(sceneKind)
 		local fallbackSide: BattleTypes.Side = if cast then "Hero" else "Enemy"
 		local impacted = false
 		local function impact(focus: UDim2)
@@ -2917,8 +3037,13 @@ function BattleView.start()
 			impacted = true
 			if boss then
 				bigImpact(focus, hero.color, nil, boss)
-			elseif origin then
-				bigImpact(focus, hero.color, nil, { id = sceneKind, word = OriginScenes.word(sceneKind) })
+			elseif customBoss then
+				bigImpact(
+					focus,
+					hero.color,
+					nil,
+					{ id = sceneKind, word = if leap.judgement then "FALL!" else BossScenes.word(sceneKind) }
+				)
 			else
 				ultimateImpact(hero, focus)
 			end
@@ -2941,7 +3066,7 @@ function BattleView.start()
 		local ultimatePose = FighterView.poseImage(hero, "Ultimate")
 		local noHits = module ~= nil and module.noHits == true
 		if
-			(module == nil and not boss and not origin)
+			(module == nil and not boss and not customBoss)
 			or (#leap.hits == 0 and not noHits)
 			or idle == nil
 			or attack == nil
@@ -3067,8 +3192,10 @@ function BattleView.start()
 		local ok, problem = pcall(function()
 			if cast and boss then
 				CelestialScenes.play(scene, boss, cast)
-			elseif cast and origin then
-				OriginScenes.play(scene, sceneKind, cast)
+			elseif leap.judgement then
+				Pillars.fall(scene)
+			elseif cast and customBoss then
+				BossScenes.play(scene, sceneKind, cast)
 			else
 				if sceneKind ~= "LimboStep" then
 					SoundPlayer.playUltimateCast(sceneKind)
@@ -4412,11 +4539,15 @@ function BattleView.start()
 			BattleHud.showBank(hud, false)
 			local current = stage
 			if current and current.worldBoss then
+				local boss = hud.bossId and fighters[hud.bossId]
+				if boss and boss.info.defId == "TheAboveAll" then
+					Pillars.close(groundLayer, effectLayer, boss, false)
+				end
 				-- Every hit counted for the shared HP, however it ended.
 				local ending = event.ending
 				if ending == "Fell" then
 					SoundPlayer.play("battle_stage_clear", { force = true })
-					Effects.banner(effectLayer, "HE FALLS!", GOLD, "EVERY FIGHTER'S BAGS ARE PAID")
+					Effects.banner(effectLayer, "HE FALLS!", GOLD, "FINAL RANKS PENDING")
 				elseif ending == "Time" then
 					SoundPlayer.play("prog_gems_clink", { force = true })
 					Effects.banner(effectLayer, "TIME'S UP!", GOLD, "YOUR DAMAGE COUNTS")
@@ -4449,20 +4580,70 @@ function BattleView.start()
 		elseif event.kind == "OriginState" then
 			originState(event.id, event.state, true)
 		elseif event.kind == "WorldState" then
+			-- The urgent state closes the judgement volley before any other attacks.
+			if pendingLeap and pendingLeap.judgement then
+				playPendingLeap()
+			end
 			worldState(event.id, event.state)
 		elseif event.kind == "WorldHp" then
 			latestHp[event.id] = event.hp
 			BattleHud.setBossHp(hud, event.id, event.hp, event.maxHp)
+		elseif event.kind == "PrismLight" then
+			local boss, primary = fighters[event.source], fighters[event.target]
+			if boss and primary then
+				local art = FighterView.ultimatePieces(boss).split
+				if art then
+					local from = FighterView.center(primary)
+					local flight = PROJECTILE_TIME / speed
+					Pillars.split(effectLayer, from, art, flight)
+					for index, id in event.behind do
+						prism[id] = { from = from, art = art, index = index, flight = flight }
+					end
+				end
+			end
+		elseif event.kind == "Hunger" then
+			local boss, target = fighters[event.source], fighters[event.target]
+			if boss and target then
+				PlanetEater.bite(
+					effectLayer,
+					FighterView.ultimatePieces(boss),
+					FighterView.center(target),
+					PROJECTILE_TIME / speed
+				)
+			end
 		elseif event.kind == "WorldTwist" then
-			worldTwist(event.id, event.what)
+			if event.what == "JudgementFalls" then
+				onUltimate(event.id, nil, nil, true)
+			end
+			if event.what == "TitanForm" then
+				local id = event.id
+				PlanetEater.afterCast(effectLayer, function()
+					worldTwist(id, "TitanForm")
+				end)
+			else
+				worldTwist(event.id, event.what)
+			end
 		elseif event.kind == "Stars" then
 			local view = fighters[event.id]
-			if view then
+			if view and view.info.side == "Hero" then
+				local leap = pendingLeap
+				GalaxyCollapse.mark(
+					view,
+					event.count,
+					leap ~= nil and leap.sceneKind == "Infinity",
+					PROJECTILE_TIME / speed
+				)
+			elseif view then
 				FighterView.setStars(view, event.count)
 			end
 		elseif event.kind == "Grow" then
 			local view = fighters[event.id]
-			if view then
+			if view and view.info.defId == "Galaxus" then
+				local scale = event.scale
+				PlanetEater.afterCast(effectLayer, function()
+					FighterView.setGrow(view, scale)
+				end)
+			elseif view then
 				FighterView.setGrow(view, event.scale)
 			end
 		elseif event.kind == "Celestial" then
@@ -4570,6 +4751,7 @@ function BattleView.start()
 				handle(event)
 			end
 			playPendingLeap()
+			table.clear(prism)
 			playPetSkill()
 			playAbilities()
 		elseif kind == "Speed" and typeof(payload) == "number" then
@@ -4613,32 +4795,17 @@ function BattleView.start()
 				end
 			end)
 		elseif kind == "WorldBossResult" and typeof(payload) == "table" then
-			-- After the fight's banner (StageOver). Until the World Boss screen's result (W7): a
-			-- banner with the damage, then back to Infinite (proposal).
-			local result = payload :: { [string]: any }
+			BattleHud.setWorldDamage(hud, payload.damage)
 			local loaded = loadCount
 			task.delay(RESULT_DELAY, function()
-				if loaded ~= loadCount then
-					return
+				if loaded == loadCount and worldMenu then
+					worldMenu.result(payload)
 				end
-				local bags = tonumber(result.bags) or 0
-				Effects.banner(
-					effectLayer,
-					`{SuperheroTheme.withCommas(tonumber(result.damage) or 0)} DAMAGE`,
-					GOLD,
-					`THIS BOSS: {SuperheroTheme.withCommas(tonumber(result.total) or 0)}  •  {bags} BAG{if bags
-							== 1
-						then ""
-						else "S"} SO FAR`
-				)
-				task.delay(WORLD_RESULT_SECONDS, function()
-					if loaded == loadCount then
-						battleRequest:FireServer("LeaveStage")
-					end
-				end)
 			end)
 		elseif kind == "WorldBossRefused" and typeof(payload) == "string" then
-			Effects.banner(effectLayer, payload, DAMAGE_TO_HERO_COLOR)
+			if worldMenu then
+				worldMenu.refused(payload)
+			end
 		elseif kind == "OriginBossRefused" and typeof(payload) == "string" then
 			if originBossMenu then
 				OriginBossMenu.refused(originBossMenu, payload)

@@ -145,6 +145,7 @@ local BLOCK_FLASH_COLOR = Color3.new(1, 1, 1)
 -- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them red, a fallen hero is dimmed
 -- and a webbed enemy turns pale.
 local SPRITE_COLOR = Color3.new(1, 1, 1)
+local GHOST_COLOR = Color3.fromRGB(190, 225, 255)
 local SPRITE_FLASH_COLOR = Color3.fromRGB(255, 90, 90)
 local FALLEN_COLOR = Color3.fromRGB(150, 150, 165)
 local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
@@ -552,7 +553,7 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 		if enemy and enemy.ghost then
 			-- A see-through, pale copy (Infinity's Star Twin).
 			sprite.ImageTransparency = 0.35
-			sprite.ImageColor3 = Color3.fromRGB(190, 225, 255)
+			sprite.ImageColor3 = GHOST_COLOR
 		end
 	else
 		body.BackgroundColor3 = color
@@ -1793,6 +1794,7 @@ local function restoreColor(view: FighterView)
 			elseif view.statusIcons.TimeStop then TIME_STOP_COLOR
 			elseif view.stunned then STUNNED_COLOR
 			elseif view.info.defId == "WickedClone" then Color3.fromRGB(191, 133, 255)
+			elseif view.info.side == "Enemy" and EnemyDefinitions[view.info.defId].ghost then GHOST_COLOR
 			else SPRITE_COLOR
 	else
 		view.body.BackgroundColor3 = view.color
@@ -3009,7 +3011,9 @@ local STAR_SCALE = 0.7
 -- The stars Infinity set on a hero (Constellation), over its head: the piece for the count, none
 -- at 0 (they burst).
 function FighterView.setStars(view: FighterView, count: number)
-	local old = view.root:FindFirstChild("Stars")
+	local hero = view.info.side == "Hero"
+	local parent = if hero then view.statusRow else view.root
+	local old = parent:FindFirstChild("Stars")
 	if old then
 		old:Destroy()
 	end
@@ -3026,13 +3030,45 @@ function FighterView.setStars(view: FighterView, count: number)
 	label.Image = art.image
 	label.ResampleMode = BattleLayout.resampleMode()
 	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Position = UDim2.fromScale(0.5, -0.12)
-	label.Size = UDim2.fromScale(art.size.X.Scale / view.root.Size.X.Scale, art.size.Y.Scale / view.root.Size.Y.Scale)
 	label.ZIndex = 9
-	label.Parent = view.root
+	local display: GuiObject = label
+	if hero then
+		-- Share the existing status row. An extra row would overlap the
+		-- rear hero's HP. The painted line has four dots even at two stars.
+		local plate = Instance.new("Frame")
+		plate.Name = "Stars"
+		plate.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		plate.Size = UDim2.fromScale(3.12, 1.05)
+		plate.BackgroundColor3 = Color3.fromRGB(9, 12, 43)
+		plate.BackgroundTransparency = 0.07
+		plate.BorderSizePixel = 0
+		plate.ZIndex = 7
+		plate.Parent = parent
+		label.Name = "Mark"
+		label.Position = UDim2.fromScale(0.24, 1)
+		label.Size = UDim2.fromScale(0.48, 1)
+		label.ScaleType = Enum.ScaleType.Fit
+		label.Parent = plate
+		local charges = Instance.new("TextLabel")
+		charges.Name = "Count"
+		charges.BackgroundTransparency = 1
+		charges.Text = `{count}/{#STAR_PIECES}`
+		charges.TextColor3 = if count >= 3 then Color3.fromRGB(255, 215, 100) else Color3.fromRGB(170, 238, 255)
+		charges.Font = Enum.Font.GothamBold
+		charges.TextScaled = true
+		charges.Position = UDim2.fromScale(0.48, 0.06)
+		charges.Size = UDim2.fromScale(0.48, 0.88)
+		charges.Parent = plate
+		display = plate
+	else
+		label.Position = UDim2.fromScale(0.5, -0.12)
+		label.Size =
+			UDim2.fromScale(art.size.X.Scale / view.root.Size.X.Scale, art.size.Y.Scale / view.root.Size.Y.Scale)
+		label.Parent = parent
+	end
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.4
-	pop.Parent = label
+	pop.Parent = display
 	TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 

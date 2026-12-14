@@ -416,9 +416,9 @@ Secret accessories. That makes 18 pieces in all, named by the owner. Their stats
 abilities are Claude's (batch W2, 2026-12-14), priced like every other piece, and approved by the
 owner the same day.
 
-- **Planned, not built:** each is `G(0, ..., boss=..., planned=(name, slot, rarity))` in
-  `tools/gear/gear_plan.py`. The check prices it against its budget, but not against
-  `GearDefinitions` until batch W6 adds it. Then the `planned` entry can go.
+- **Built in W6.** All 18 pieces use their original bag IDs in `GearDefinitions`. The checker in
+  `tools/gear/gear_plan.py` compares them to the W2 plan. `tools/world_boss/verify_w6.luau` tests
+  the gear in Studio, including manual and automatic casts.
 - **Anyone can wear them,** with no origin bonus: the bosses have no origin. `act = 0`, so POWER UP
   and REFORGE work.
 - **A World Boss fight is one long wave against one big enemy,** so most passives work in it:

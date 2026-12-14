@@ -43,11 +43,10 @@ export type Ability = {
 export type GearDefinition = {
 	name: string,
 	slot: GearTypes.Slot,
-	-- The same rarities as heroes and pets (Secret and Divine pieces only drop in Boss Rush).
+	-- The same rarities as heroes and pets. Only Celestial Rush drops Divine gear.
 	rarity: HeroDefinitions.Rarity,
-	-- The story chapter (of Act 1) whose stages drop it, 1 to 9, or 0 for a Boss Rush or Origin Boss
-	-- piece (BossRushDefinitions, OriginBossDefinitions: only its boss drops it). It doesn't change the
-	-- piece's strength.
+	-- Story chapter 1 to 9, or 0 for Celestial Rush, Origin Boss and World Boss gear.
+	-- The chapter doesn't affect a piece's strength.
 	act: number,
 	-- Each stat's weight (see above).
 	stats: { [GearTypes.Stat]: number },
@@ -3331,14 +3330,414 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		},
 		origin = "Science",
 	},
+	-- World Boss loot bags. No origin restrictions or bonuses.
+	-- Galaxus.
+	WorldDevourersScepter = {
+		name = "World Devourer's Scepter",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, energyGain = 0.3 },
+		passive = {
+			name = "Devouring Bite",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Strike", to = "Target", power = 0.5 },
+						{ kind = "Energy", to = "Self", amount = 3 },
+					},
+				},
+			},
+		},
+	},
+	PlanetbreakerGauntlet = {
+		name = "Planetbreaker Gauntlet",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Planetbreaker",
+			blocks = {
+				{
+					on = "Always",
+					when = { targetBigger = true },
+					effects = { { kind = "Mod", stat = "damage", value = 0.25 } },
+				},
+			},
+		},
+	},
+	DevourersHelmet = {
+		name = "Devourer's Helmet",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, energyGain = 0.3 },
+		passive = {
+			name = "Endless Hunger",
+			blocks = {
+				{ on = "Hit", effects = { { kind = "Energy", to = "Self", amount = 1.5 } } },
+				{
+					on = "Hit",
+					every = 6,
+					effects = { { kind = "Status", effect = "Weaken", to = "Attacker", strength = 0.15, seconds = 4 } },
+				},
+			},
+		},
+		ability = {
+			name = "World Feast",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.4 },
+				{ kind = "Energy", to = "Team", amount = 6 },
+			},
+		},
+	},
+	CosmicTitanChestplate = {
+		name = "Cosmic Titan Chestplate",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Titan's Growth",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.15 } },
+				},
+				{
+					on = "Attack",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Strike", to = "OthersInPlace", power = 0.3 } },
+				},
+			},
+		},
+		ability = {
+			name = "Titan's Stand",
+			cooldown = 22,
+			effects = {
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 5 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.25, seconds = 5 },
+				{ kind = "Titan", seconds = 5, power = 0.4 },
+			},
+		},
+	},
+	WorldHeartPendant = {
+		name = "World-Heart Pendant",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 0.65, energyGain = 0.65 },
+		passive = {
+			name = "Heartbeat",
+			blocks = { { on = "AnyUltimate", effects = { { kind = "Heal", to = "Team", share = 0.02 } } } },
+		},
+		ability = {
+			name = "Living World",
+			cooldown = 26,
+			effects = {
+				{ kind = "Status", effect = "Regen", to = "Team", strength = 0.025, seconds = 5 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.06 },
+				{ kind = "Energy", to = "LeastHpHero", amount = 15 },
+			},
+		},
+	},
+	PowerCosmicRing = {
+		name = "Power Cosmic Ring",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { special = 0.65, attack = 0.65 },
+		passive = {
+			name = "Overflow",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = {
+						{ kind = "Energy", to = "Others", amount = 6 },
+						{ kind = "Empower", attacks = 3, value = 0.6 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Power Cosmic",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2 },
+				{ kind = "Energy", to = "Self", amount = 20 },
+				{ kind = "Status", effect = "Might", to = "Self", strength = 0.2, seconds = 5 },
+			},
+		},
+	},
+	-- Infinity.
+	InfinityEdge = {
+		name = "Infinity Edge",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Constellation",
+			blocks = { { on = "Attack", effects = { { kind = "Stars", count = 4, power = 1 } } } },
+		},
+	},
+	CelestialScepter = {
+		name = "Celestial Scepter",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Comet Trail",
+			blocks = {
+				{
+					on = "Attack",
+					when = { afterUltimate = 6 },
+					effects = { { kind = "Strike", to = "Random", power = 0.55 } },
+				},
+			},
+		},
+	},
+	EternalGalaxyArmor = {
+		name = "Eternal Galaxy Armor",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, dodge = 0.3 },
+		passive = {
+			name = "Starlight Body",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "dodge", value = 0.015 } } },
+				{
+					on = "Dodge",
+					effects = {
+						{ kind = "Strike", to = "Attacker", power = 0.8 },
+						{ kind = "Energy", to = "Team", amount = 3 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Black Hole",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1 },
+				{ kind = "Strike", to = "MostHp", power = 2.4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.15, seconds = 4 },
+			},
+		},
+	},
+	CrownOfTheCosmos = {
+		name = "Crown of the Cosmos",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, critChance = 0.3 },
+		passive = {
+			name = "Cosmic Order",
+			blocks = { { on = "Always", effects = { { kind = "Aura", stat = "special", value = 0.04 } } } },
+		},
+		ability = {
+			name = "Starfall",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.2 },
+				{ kind = "Status", effect = "Blind", to = "Struck", strength = 0.15, seconds = 3 },
+			},
+		},
+	},
+	OrbOfEternity = {
+		name = "Orb of Eternity",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { energyGain = 0.65, special = 0.65 },
+		passive = {
+			name = "Eternal Turn",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 10,
+					effects = {
+						{ kind = "Stack", stat = "damage", value = 0.03, max = 0.18, scope = "Battle" },
+						{ kind = "Stack", stat = "energy", value = 0.03, max = 0.18, scope = "Battle" },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Eternity",
+			cooldown = 26,
+			effects = {
+				{ kind = "Energy", to = "Team", amount = 15 },
+				{ kind = "Status", effect = "Haste", to = "Team", strength = 0.1, seconds = 4 },
+			},
+		},
+	},
+	PendantOfTheInfinite = {
+		name = "Pendant of the Infinite",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { critChance = 0.65, critDamage = 0.65 },
+		passive = {
+			name = "Falling Star",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.05 } } },
+				{ on = "Crit", effects = { { kind = "Strike", to = "Random", power = 1.4 } } },
+			},
+		},
+		ability = {
+			name = "Supernova",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.8 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.1, seconds = 3 },
+			},
+		},
+	},
+	-- The Above All.
+	GenesisBlade = {
+		name = "Genesis Blade",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Act of Creation",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Stack", stat = "damage", value = 0.04, max = 0.2, scope = "Target" } },
+				},
+			},
+		},
+	},
+	StaffOfCreation = {
+		name = "Staff of Creation",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Prism Ray",
+			blocks = {
+				{
+					on = "Attack",
+					when = { chance = 0.25 },
+					effects = { { kind = "Strike", to = "TwoNear", power = 0.5 } },
+				},
+			},
+		},
+	},
+	ArmorOfOmnipotence = {
+		name = "Armor of Omnipotence",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Undying Light",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.06 } } },
+				{ on = "Fall", effects = { { kind = "Revive", seconds = 3, share = 0.3 } } },
+			},
+		},
+		ability = {
+			name = "Pillars of Light",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.3 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.15, seconds = 4 },
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 3 },
+			},
+		},
+	},
+	CrownOfEternity = {
+		name = "Crown of Eternity",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, energyGain = 0.3 },
+		passive = {
+			name = "Eternal Reign",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = { { kind = "Status", effect = "Might", to = "Team", strength = 0.1, seconds = 5 } },
+				},
+			},
+		},
+		ability = {
+			name = "Judgement",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 3 },
+				{ kind = "Status", effect = "Weaken", to = "Struck", strength = 0.2, seconds = 4 },
+				{ kind = "Energy", to = "Team", amount = 4 },
+			},
+		},
+	},
+	HeartOfCreation = {
+		name = "Heart of Creation",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 0.65, special = 0.65 },
+		passive = {
+			name = "Living Light",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Aura", stat = "regen", value = 0.005 },
+						{ kind = "Stat", stat = "maxHp", value = 0.05 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Let There Be Light",
+			cooldown = 26,
+			effects = {
+				{ kind = "Heal", to = "Team", share = 0.1 },
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.1, seconds = 5 },
+				{ kind = "Status", effect = "Blind", to = "AllEnemies", strength = 0.2, seconds = 3 },
+			},
+		},
+	},
+	RingOfAbsoluteInfinity = {
+		name = "Ring of Absolute Infinity",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 0.65, critChance = 0.65 },
+		passive = {
+			name = "Untouched",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.025, scaling = "Unhit", max = 0.25 },
+						{ kind = "Stat", stat = "critDamage", value = 0.08 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Absolute Infinity",
+			cooldown = 30,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 3.5 },
+				{ kind = "Energy", to = "Team", amount = 6 },
+			},
+		},
+	},
 }
-
--- The World Boss's 18 pieces, as stand-ins until W6 (WorldBoss/WorldGear: no passives or abilities
--- yet). A real entry above wins.
-for id, piece in require(ReplicatedStorage.Features.WorldBoss.WorldGear) do
-	if GearDefinitions[id] == nil then
-		GearDefinitions[id] = piece :: any
-	end
-end
 
 return GearDefinitions

@@ -11,6 +11,7 @@
 -- The battle and status tools are covered while admin mode is off.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
@@ -252,10 +253,10 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 	})
 	local note = SuperheroTheme.text(
 		"ModeNote",
-		"ON: A THROWAWAY SAVE WITH EVERY HERO, PET AND GEAR MAXED, AND ENDLESS GEMS. YOUR OWN SAVE IS KEPT SAFE AND COMES BACK WHEN YOU TURN IT OFF.",
+		"TEST SAVE WITH MAX HEROES, PETS AND GEAR. TURN OFF TO RESTORE YOUR SAVE.",
 		COLORS.OffWhite,
 		UDim2.fromScale(0.31, 0.01),
-		UDim2.fromScale(0.47, 0.11),
+		UDim2.fromScale(0.26, 0.11),
 		content,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 6 }
 	)
@@ -348,6 +349,85 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 			end
 		end)
 	end
+
+	-- Keep shared-boss controls separate from the battle shortcuts.
+	local switch = SuperheroTheme.arcadeButton({
+		name = "WorldTools",
+		text = "WORLD BOSS",
+		position = UDim2.fromScale(0.58, 0.01),
+		size = UDim2.fromScale(0.2, 0.11),
+		parent = content,
+		palette = PALETTES.SpeedNormal,
+		zIndex = 6,
+	})
+	local world = Instance.new("Frame")
+	world.Name = "WorldBoss"
+	world.Active = true
+	world.Visible = false
+	world.BackgroundColor3 = COLORS.Inset
+	world.Size = UDim2.fromScale(1, 1)
+	world.ZIndex = 15
+	world.Parent = tools
+	local studio = RunService:IsStudio()
+	sectionTitle(
+		if studio then "WORLD BOSS   /   STUDIO TEST" else "WORLD BOSS   /   AFFECTS ALL LIVE SERVERS",
+		0.08,
+		world
+	)
+	local actions = {
+		{ name = "Bags", text = "+10 EACH BAG", command = "WorldBossBags", value = 10 },
+		{ name = "Damage", text = "+1B DAMAGE", command = "WorldBossDamage", value = 1000000000 },
+		{ name = "Fell", text = "DEFEAT BOSS", command = "WorldBossEnd", value = "Fell" },
+		{ name = "Escape", text = "ESCAPE", command = "WorldBossEnd", value = "Escaped" },
+		{ name = "Next", text = "NEXT BOSS", command = "WorldBossNext", value = nil },
+	}
+	local armed: ArcadeButton? = nil
+	local function disarm()
+		for _, spec in actions do
+			if armed and armed.root.Name == spec.name then
+				armed.setText(spec.text)
+			end
+		end
+		armed = nil
+	end
+	for i, spec in actions do
+		if i == 5 and not studio then
+			continue
+		end
+		local button = SuperheroTheme.arcadeButton({
+			name = spec.name,
+			text = spec.text,
+			position = UDim2.fromScale(0.035 + (i - 1) % 3 * 0.32, 0.225 + ((i - 1) // 3) * 0.32),
+			size = UDim2.fromScale(0.29, 0.22),
+			parent = world,
+			palette = if i == 1 then PALETTES.Summon else CRIMSON,
+			zIndex = 6,
+		})
+		button.root.Activated:Connect(function()
+			if not panel.on then
+				return
+			end
+			if not studio and i ~= 1 and armed ~= button then
+				disarm()
+				armed = button
+				button.setText("CONFIRM LIVE")
+				task.delay(4, function()
+					if armed == button then
+						disarm()
+					end
+				end)
+				return
+			end
+			disarm()
+			callbacks.onCommand(spec.command, spec.value)
+		end)
+	end
+	switch.root.Activated:Connect(function()
+		disarm()
+		world.Visible = not world.Visible
+		switch.setText(if world.Visible then "BATTLE" else "WORLD BOSS")
+	end)
+	modal.shade:GetPropertyChangedSignal("Visible"):Connect(disarm)
 
 	-- Covers the tools while admin mode is off, and catches their clicks.
 	local locked = Instance.new("TextButton")

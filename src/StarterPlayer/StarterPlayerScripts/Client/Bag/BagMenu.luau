@@ -108,8 +108,8 @@ export type Callbacks = {
 	onGear: (tab: "Reforge" | "Craft", act: number?, chapter: number?) -> (),
 	-- AUTO SELL's ticked boxes changed: every ticked box. autoSellAnswered passes the answer back.
 	onAutoSell: (keys: { string }) -> (),
-	-- OPEN on a World Boss loot bag: open one. lootBagAnswered passes the answer back.
-	onOpenBag: (bagId: string) -> (),
+	-- Loot is granted by the server, once per accepted request.
+	onOpenBag: (bagId: string, all: boolean) -> (),
 }
 
 type Tile = {
@@ -171,6 +171,7 @@ type Details = {
 	about: TextLabel,
 	found: TextLabel,
 	action: SuperheroTheme.ArcadeButton,
+	openAll: SuperheroTheme.ArcadeButton,
 	forgeButton: SuperheroTheme.ArcadeButton,
 	fitDescriptions: () -> (),
 	resetScroll: () -> (),
@@ -208,6 +209,7 @@ export type BagMenu = {
 	using: Entry?,
 	-- Waiting for the server: an EQUIP.
 	equipping: boolean,
+	opening: boolean,
 }
 
 local BagMenu = {}
@@ -1023,6 +1025,16 @@ local function buildDetails(parent: Frame): Details
 		palette = ACTION,
 		zIndex = 8,
 	})
+	local openAll = SuperheroTheme.arcadeButton({
+		name = "OpenAll",
+		text = "OPEN ALL",
+		position = UDim2.fromScale(0.512, 0.876),
+		size = UDim2.fromScale(0.456, 0.106),
+		parent = filled,
+		palette = FORGE_ACTION,
+		zIndex = 8,
+	})
+	openAll.root.Visible = false
 	local forgeButton = SuperheroTheme.arcadeButton({
 		name = "Forge",
 		text = "FORGE",
@@ -1093,6 +1105,7 @@ local function buildDetails(parent: Frame): Details
 		about = about,
 		found = found,
 		action = action,
+		openAll = openAll,
 		forgeButton = forgeButton,
 		fitDescriptions = fitDescriptions,
 		resetScroll = resetScroll,
@@ -1114,6 +1127,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		})
 		return
 	end
+	details.openAll.root.Visible = false
 	details.filled.Visible = true
 	details.empty.Visible = false
 	details.fitDescriptions()
@@ -1237,8 +1251,10 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.about.Text = item.about
 		details.found.Text = item.found
 
-		details.action.root.Position = UDim2.fromScale(0.08, 0.876)
-		details.action.root.Size = UDim2.fromScale(0.84, 0.106)
+		local bulk = item.use == "LootBag" and entry.count > 1
+		details.openAll.root.Visible = bulk
+		details.action.root.Position = UDim2.fromScale(if bulk then 0.032 else 0.08, 0.876)
+		details.action.root.Size = UDim2.fromScale(if bulk then 0.456 else 0.84, 0.106)
 		details.action.setText(
 			if item.use == "Hatch" or item.use == "Gear" or item.use == "LootBag" then "OPEN" else "USE"
 		)
@@ -1589,6 +1605,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		resumeScreen = "Bag",
 		using = nil,
 		equipping = false,
+		opening = false,
 	}
 
 	for key, btn in tabs do
@@ -1611,6 +1628,22 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		SoundPlayer.play("ui_click")
 		callbacks.onGear("Reforge")
 	end)
+	local function requestOpen(id: string, all: boolean)
+		if menu.opening then
+			return
+		end
+		menu.opening = true
+		SoundPlayer.play("ui_click")
+		callbacks.onOpenBag(id, all)
+	end
+	details.openAll.root.Activated:Connect(function()
+		local view = menu.view
+		local entry = if view and menu.selected then findEntry(view, menu.selected) else nil
+		local item = if entry then entry.item else nil
+		if item and item.use == "LootBag" then
+			requestOpen(item.id, true)
+		end
+	end)
 	details.action.root.Activated:Connect(function()
 		local view = menu.view
 		local entry = if view and menu.selected then findEntry(view, menu.selected) else nil
@@ -1628,8 +1661,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 			return
 		end
 		if item and item.use == "LootBag" then
-			SoundPlayer.play("ui_click")
-			callbacks.onOpenBag(item.id)
+			requestOpen(item.id, false)
 			return
 		end
 		local mode: HeroChooser.Mode = if entry.piece
@@ -1731,21 +1763,9 @@ function BagMenu.autoSellAnswered(menu: BagMenu)
 end
 
 -- The server's answer to a loot bag's OPEN ("Opened" with what it gave, or "OpenRefused" with why).
--- A stand-in until W7's reveal: a pop-up line over the details.
 function BagMenu.lootBagAnswered(menu: BagMenu, kind: string, value: any)
-	if menu.screen ~= "Bag" then
-		return
-	end
-	if kind == "Opened" and typeof(value) == "table" then
-		SoundPlayer.play("reveal_collect")
-		local pieces = value.pieces or {}
-		local first = pieces[1]
-		local definition = if first then GearDefinitions[first.gearId] else nil
-		local text = if definition and #pieces == 1
-			then `+{string.upper(definition.name)}!`
-			else `OPENED {value.opened or 0}!`
-		BagArt.popUp(menu.details.body, text, COLORS.GoldLight, 0.8)
-	else
+	menu.opening = false
+	if kind == "OpenRefused" and menu.screen == "Bag" then
 		SoundPlayer.play("ui_error")
 		BagArt.popUp(
 			menu.details.body,

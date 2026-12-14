@@ -219,11 +219,11 @@ each class, the owner plays it before the next class starts (proposal).
 | W2 | done 2026-12-14, approved by the owner the same day: the 18 pieces in `tools/gear/gear_plan.py` as `planned` (not in `GearDefinitions` until W6), passives 0.95 to 1.07 of budget and the 12 abilities 0.95 to 1.13; 16 kinds of trigger; two new engine parts, each shared with a W1 boss part (stars on an enemy, a timed splash) (`GEAR_PLAN.md`, "World Boss"; `WORLD_BOSS.md`, "The gear") |
 | W3 | done 2026-12-14: the three bosses cut (poses, attack and hit effects, the pieces W1's looks name, and `slam`/`fan` for the shared blast until W8 to W10); the haze cuts clean, and The Above All's joined pieces are cut by a box on the sheet (new in `build.py`); the 18 pieces on three gear atlases (the bag cells skipped); the three loot bags and the WORLD BOSS banner (`tools/ui/make_world_boss_art.py`); 72 images uploaded and seen in a Studio playtest (`WORLD_BOSS.md`, "Done in W3") |
 | W4 | done 2026-12-14: `WorldBoss` config, definitions and rules (the clock and rotation, the bags, the piece roll); `WorldBossStore` (shared HP and leaderboard on MemoryStore, results on a DataStore, a stand-in Studio always uses); the `worldBoss` save; paying on join and every 30 s, once; the three bags in the BAG with OPEN; stand-ins for the 18 pieces until W6; admin commands on the server. Tested headless on two stand-in servers (`tools/world_boss/verify_w4.luau`), end to end in a playtest, and once on the real stores under test names (`WORLD_BOSS.md`, "Done in W4") |
-| W5 | planned 2026-12-14 (`WORLD_BOSS.md`) |
-| W6 | planned 2026-12-14 (`WORLD_BOSS.md`) |
-| W7 | planned 2026-12-14 (`WORLD_BOSS.md`) |
-| W8 | planned 2026-12-14 (`WORLD_BOSS.md`) |
-| W9 | planned 2026-12-14 (`WORLD_BOSS.md`) |
-| W10 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| W5 | done 2026-12-14. Main-team fights, three boss kits, shared damage and mid-fight kills, 180-second cap, disconnect handling, ramp pips and gold Judgement meter. Calibrated to 20,954 DPS at 30,000 power. All 31 checks passed in Studio (`WORLD_BOSS.md`, “Done in W5”). |
+| W6 | done 2026-12-14. All 18 drops have their passives and all 12 Mythic and Secret abilities work. Studio verified bag opening, equipping, upgrades, 18 passive checks and 24 casts (`WORLD_BOSS.md`, “Done in W6”). |
+| W7 | done 2026-12-14. PLAY opens World Boss in the RAIDS preview slot. Shared HP, top 50, gear odds, next bosses, Fight Again, payouts and BAG reveals. Tested on desktop and iPhone 17 Pro in Studio (`WORLD_BOSS.md`, “Done in W7”). |
+| W8 | done 2026-12-14. Galaxus’s Planet Eater, Hunger crescents, Titan Form pillars and splash rings. Studio checks passed. Video in `build/w8/galaxus-planet-eater.mp4` (`WORLD_BOSS.md`, “Done in W8”). |
+| W9 | done 2026-12-14. Infinity’s Galaxy Collapse, Constellation marks and Star Twin entrance and defeat. Studio checks passed. Video in `build/w9/infinity-galaxy-collapse.mp4` (`WORLD_BOSS.md`, “Done in W9”). |
+| W10 | done 2026-12-14. The Above All’s Pillars of Creation, Prism Light and both Final Judgement outcomes. Studio checks passed. Video in `build/w10/the-above-all-pillars-of-creation.mp4` (`WORLD_BOSS.md`, “Done in W10”). |
 | W11 | planned 2026-12-14 (`WORLD_BOSS.md`) |
 | G5 | planned 2026-12-14 (`WORLD_BOSS.md`) |

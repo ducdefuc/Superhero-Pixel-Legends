@@ -528,14 +528,14 @@ end
 
 -- A big message in the middle of the screen, with an optional smaller line under it.
 -- A new banner replaces the one showing.
-function Effects.banner(layer: Frame, text: string, color: Color3, subtext: string?)
+function Effects.banner(layer: Frame, text: string, color: Color3, subtext: string?, centerY: number?)
 	if currentBanner then
 		currentBanner:Destroy()
 	end
 
 	local banner = pixelText("Banner", text, color)
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
-	banner.Position = UDim2.fromScale(0.5, 0.33)
+	banner.Position = UDim2.fromScale(0.5, centerY or 0.33)
 	banner.Size = UDim2.fromScale(0.6, 0.11)
 	banner.ZIndex = 5
 	banner.Parent = layer

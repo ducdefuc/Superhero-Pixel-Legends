@@ -27,6 +27,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
+local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 local BattleLayout = require(script.Parent.BattleLayout)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -194,6 +195,13 @@ export type StageHud = {
 	world: boolean?,
 }
 
+type WorldMeters = {
+	strip: Frame,
+	ramp: TextLabel,
+	pips: { Frame },
+	judgement: SuperheroTheme.Meter,
+}
+
 export type Hud = {
 	callbacks: Callbacks,
 	-- Top-center wave command panel
@@ -229,6 +237,7 @@ export type Hud = {
 	bossCharge: SuperheroTheme.Meter,
 	bossChargeState: BossCharge?,
 	bossId: number?,
+	worldMeters: WorldMeters,
 	-- Left navigation rail
 	playTile: SuperheroTheme.SidebarTile,
 	heroesTile: SuperheroTheme.SidebarTile,
@@ -555,6 +564,58 @@ local function buildPausedBanner(hudLayer: Frame, layout: BattleLayout.HudLayout
 	)
 
 	return banner
+end
+
+-- The ramp and Judgement share the boss bar's scale. Keep both separate from
+-- the charge meter so an incoming ultimate remains visible during Judgement.
+local function buildWorldMeters(root: Frame): WorldMeters
+	local strip = Instance.new("Frame")
+	strip.Name = "WorldRamp"
+	strip.AnchorPoint = Vector2.new(0.5, 0)
+	strip.Position = UDim2.fromScale(0.5, 1.04)
+	strip.Size = UDim2.fromScale(0.78, 0.39)
+	strip.BackgroundColor3 = COLORS.Inset
+	strip.BorderSizePixel = 0
+	strip.ZIndex = 8
+	strip.Visible = false
+	strip.Parent = root
+	SuperheroTheme.corner(strip, 3)
+	SuperheroTheme.stroke(strip, COLORS.Ink, 2)
+	local ramp = SuperheroTheme.text(
+		"Damage",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.02, 0.08),
+		UDim2.fromScale(0.26, 0.84),
+		strip,
+		{ strokeThickness = 1.4, zIndex = 9 }
+	)
+	-- The cap ends combat before a ramp at the exact same instant can apply.
+	local steps = math.ceil(WorldBossConfig.CAP / WorldBossConfig.RAMP_EVERY) - 1
+	local pips = {}
+	for i = 1, steps do
+		local pip = Instance.new("Frame")
+		pip.Name = `Step{i}`
+		pip.Position = UDim2.fromScale(0.3 + (i - 1) * 0.68 / steps, 0.2)
+		pip.Size = UDim2.fromScale(0.55 / steps, 0.6)
+		pip.BorderSizePixel = 0
+		pip.ZIndex = 9
+		pip.Parent = strip
+		table.insert(pips, pip)
+	end
+
+	local judgement = SuperheroTheme.meter({
+		name = "FinalJudgement",
+		position = UDim2.fromScale(0, 1.24),
+		size = UDim2.fromScale(1, 1.2),
+		parent = strip,
+		fillLight = COLORS.GoldLight,
+		fillMain = COLORS.Gold,
+		text = "",
+		zIndex = 9,
+	})
+	judgement.track.Visible = false
+	return { strip = strip, ramp = ramp, pips = pips, judgement = judgement }
 end
 
 local function buildBossBar(
@@ -1617,6 +1678,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		autoLed = autoLed,
 		pausedBanner = pausedBanner,
 		bossPanel = bossPanel,
+		worldMeters = buildWorldMeters(bossPanel.root),
 		bossPortrait = bossPortrait,
 		bossName = bossName,
 		bossHpText = bossHpText,
@@ -1779,7 +1841,32 @@ end
 -- (setWave) and the difficulty in place of the best wave.
 function BattleHud.setStage(hud: Hud, stage: StageHud?)
 	hud.stage = stage
+	-- Leave room for the ramp and Judgement even when the fight is paused.
+	local world = stage ~= nil and stage.world == true
+	hud.pausedBanner.Position = UDim2.fromScale(0.5, if world then 0.46 else 0.37)
+	local hpX = if world then 0.575 else 0.68
+	hud.bossName.Size = UDim2.fromScale(hpX - 0.26, 0.38)
+	hud.bossHpText.Position = UDim2.fromScale(hpX, 0.10)
+	hud.bossHpText.Size = UDim2.fromScale(0.975 - hpX, 0.34)
 	showBest(hud)
+end
+
+function BattleHud.setWorldMeters(hud: Hud, state: BattleTypes.WorldState)
+	local meters = hud.worldMeters
+	meters.strip.Visible = true
+	local active = math.round((state.ramp - 1) / WorldBossConfig.RAMP_STEP)
+	meters.ramp.Text = `DMG x{string.format("%g", state.ramp)}`
+	for i, pip in meters.pips do
+		pip.BackgroundColor3 = if i <= active then COLORS.Amber else Color3.fromRGB(54, 58, 83)
+	end
+	local bar = meters.judgement
+	bar.track.Visible = state.judgement >= 0
+	if bar.track.Visible then
+		bar.setValue(state.judgement)
+		if bar.label then
+			bar.label.Text = `JUDGEMENT  {math.floor(state.judgement * 100)}%   •   {math.ceil(state.judgementLeft)}S`
+		end
+	end
 end
 
 -- A World Boss fight: the damage this fight dealt him, on the wave panel.
@@ -2365,6 +2452,7 @@ end
 
 function BattleHud.showBoss(hud: Hud, info: FighterInfo?)
 	BattleHud.originDefense(hud, 0, nil)
+	hud.worldMeters.strip.Visible = false
 	hud.bossName.TextColor3 = COLORS.White
 	-- Its charge meter shows once the battle says how its special charges (setBossCharge).
 	hud.bossChargeState = nil

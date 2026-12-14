@@ -466,7 +466,7 @@ end
 
 -- Drive a moving piece and its contacts from the same progress value. If a frame
 -- skips several contacts, the scene lands them in order before moving on.
-function FighterScene.travel(layer: Frame, duration: number, update: (number) -> ())
+function FighterScene.travel(layer: GuiObject, duration: number, update: (number) -> ())
 	local start = os.clock()
 	update(0)
 	local connection: RBXScriptConnection

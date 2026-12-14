@@ -19,7 +19,7 @@ local SummonService = require(script.Summon.SummonService)
 local WorldBossService = require(script.WorldBoss.WorldBossService)
 
 -- Saves first: a battle starts from the player's save.
-PlayerDataService.start()
+PlayerDataService.start(BattleService.playerRemoving)
 BattleService.start()
 SummonService.start()
 PetService.start()

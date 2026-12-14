@@ -43,6 +43,11 @@ export type FighterInfo = {
 	statuses: { StatusEffects.Effect }?,
 	-- Heroes only: its worn pieces' abilities (GearDefinitions.Ability), weapon first, if any.
 	abilities: { AbilityView }?,
+	-- Infinity marks heroes independently of Infinity Edge marks on enemies.
+	constellationStars: number?,
+	-- World Boss gear visuals when joining an active battle.
+	gearStars: number?,
+	titanScale: number?,
 }
 
 -- One of a hero's abilities, for its square above the hero's card: the piece's slot and id, its
@@ -307,6 +312,8 @@ export type BattleEvent =
 	| { kind: "WorldState", id: number, state: WorldState }
 	| { kind: "WorldHp", id: number, hp: number, maxHp: number }
 	| { kind: "Stars", id: number, count: number }
+	| { kind: "Hunger", source: number, target: number }
+	| { kind: "PrismLight", source: number, target: number, behind: { number } }
 	| { kind: "WorldTwist", id: number, what: string }
 	| { kind: "Grow", id: number, scale: number }
 

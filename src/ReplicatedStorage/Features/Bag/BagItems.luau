@@ -149,7 +149,7 @@ for _, boss in WorldBossDefinitions.BOSSES do
 		name = boss.bagName,
 		tab = "Misc",
 		rarity = "Legendary",
-		about = `Opens into {WorldBossConfig.BAG_GEMS} gems, {WorldBossConfig.BAG_ORE} ore, {WorldBossConfig.BAG_EMBLEM_TOKENS} emblem tokens and one of {boss.name}'s pieces: Legendary, or a rare Mythic or Secret. OPEN opens one.`,
+		about = `Opens into {WorldBossConfig.BAG_GEMS} gems, {WorldBossConfig.BAG_ORE} ore, {WorldBossConfig.BAG_EMBLEM_TOKENS} emblem tokens and one of {boss.name}'s pieces: Legendary, or a rare Mythic or Secret. OPEN ALL opens up to {WorldBossConfig.OPEN_ALL_MAX}, stopping when your gear bag fills.`,
 		found = `{boss.name}, the World Boss: when he falls (half if he escapes), by your damage and rank.`,
 		icon = uploaded(UiIcons.WorldBossBags[bagId]),
 		letter = "B",

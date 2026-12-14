@@ -24,6 +24,7 @@ local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 
 type Block = Passives.Block
 type Effect = Passives.Effect
@@ -319,6 +320,16 @@ local function strikeTargets(battle: Battle, to: Passives.Who, context: Context)
 			return math.abs(a.x - target.x) < math.abs(b.x - target.x)
 		end)
 		return if nearest then { nearest } else {}
+	elseif to == "TwoNear" then
+		if not target then
+			return {}
+		end
+		local list = others()
+		table.sort(list, function(a, b)
+			local da, db = math.abs(a.x - target.x), math.abs(b.x - target.x)
+			return if da == db then a.id < b.id else da < db
+		end)
+		return { table.unpack(list, 1, math.min(2, #list)) }
 	elseif to == "Near" then
 		if target == nil then
 			return {}
@@ -514,6 +525,21 @@ local function run(
 					table.insert(struck, enemy)
 				end
 			end
+		elseif kind == "Stars" then
+			-- Infinity Edge marks the enemy, so swapping targets preserves each constellation.
+			local target = context.target
+			if target and target.alive then
+				local count = (target.gearStars or 0) + 1
+				local burst = count >= (effect.count or 4)
+				target.gearStars = if burst then 0 else count
+				api.emit(events, { kind = "Stars", id = target.id, count = target.gearStars })
+				if burst and owner.alive then
+					api.strike(battle, owner, target, effect.power or 0, events)
+				end
+			end
+		elseif kind == "Titan" then
+			owner.titan = { timer = effect.seconds or 0, power = effect.power or 0 }
+			api.emit(events, { kind = "Grow", id = owner.id, scale = WorldBossConfig.TITAN_SCALE })
 		elseif kind == "Status" then
 			local status = effect.effect :: StatusEffect
 			local list = if effect.to == "Struck" then {} else receivers(battle, owner, effect.to or "Target", context)
@@ -1039,6 +1065,19 @@ function PassiveRunner.afterAttack(
 	local context: Context = { target = target }
 	for _, index in table.clone(state.attackBlocks) do
 		fire(battle, attacker, state, state.blocks[index], context, events)
+	end
+	-- Titan's Stand adds a gear strike on a landed normal attack, independent
+	-- of the below-half passive and of any giant form from the hero's own kit.
+	local titan = attacker.titan
+	if titan then
+		local before = state.gearFiring
+		state.gearFiring = true
+		for _, other in strikeTargets(battle, "OthersInPlace", context) do
+			if attacker.alive then
+				api.strike(battle, attacker, other, titan.power, events)
+			end
+		end
+		state.gearFiring = before
 	end
 	if #state.charges > 0 then
 		local charges = state.charges

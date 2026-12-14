@@ -142,7 +142,7 @@ ORIGIN_BONUS = 1.25
 
 # World Boss (docs/WORLD_BOSS.md, owner 2026-12-14): three rotating bosses, six pieces each (two Legendary weapons, two
 # Mythic armors, two Secret accessories), from their loot bags. Anyone can wear them, with no origin bonus. Designed in
-# batch W2 (planned: not in GearDefinitions until W6).
+# batch W2, implemented in W6.
 WORLD_BOSSES = ["Galaxus", "Infinity", "The Above All"]
 
 # Weapons: attack (weight 1) and one stat that fits (0.3). Armor: max HP (1) and one (0.3). Accessories: two
@@ -813,11 +813,11 @@ STARS = 4  # Constellation: hits on the same enemy before its stars burst
 G(0, "WorldDevourersScepter", W("energyGain"),
   Passive("Devouring Bite", "Every 4th attack bites: 0.5x attack more to its target, and it gets 3 energy.",
           bp=ATTACKS / 4 * (hit(0.5) + energy(3))),
-  boss="Galaxus", planned=("World Devourer's Scepter", "Weapon", "Legendary"))
+  boss="Galaxus")
 G(0, "PlanetbreakerGauntlet", W("critDamage"),
   Passive("Planetbreaker", "It deals 25% more damage to enemies with more max HP than it.",
           points=stat("attack", 0.25, BIGGER), note="a guess: how much of its damage goes to bigger enemies"),
-  boss="Galaxus", planned=("Planetbreaker Gauntlet", "Weapon", "Legendary"))
+  boss="Galaxus")
 G(0, "DevourersHelmet", A("energyGain"),
   Passive("Endless Hunger", "Each hit it takes gives it 1.5 energy, and every 6th hit it takes devours the attacker's "
           "strength: Weakened 15% for 4 s.", bp=HITS * energy(1.5) + HITS / 6 * debuff("Weaken", 4, 0.15)),
@@ -826,7 +826,7 @@ G(0, "DevourersHelmet", A("energyGain"),
           hit(1.4, 3) + energy(6, 4),
           "Galaxus's Earth (his sheet, row 3) rises over the enemies and a purple beam draws it into the helmet's eyes as it "
           "cracks and shrinks; it bursts in purple rings over the enemies and motes drift to each hero."),
-  boss="Galaxus", planned=("Devourer's Helmet", "Armor", "Mythic"))
+  boss="Galaxus")
 G(0, "CosmicTitanChestplate", A("damageReduction"),
   Passive("Titan's Growth", "While it's below 50% HP, it takes 15% less damage and its attacks also strike every other "
           "enemy in place for 0.3x attack.",
@@ -836,7 +836,7 @@ G(0, "CosmicTitanChestplate", A("damageReduction"),
           price.buff("Taunt", 5) + buff("Guard", 5, 0.25) + 4 * hit(0.4, 2),
           "The wearer grows (as Galaxus's Titan Form) with the three purple pillars (his sheet, row 3) rising behind it; "
           "each attack while it's big lands in a purple ground ring under the enemies."),
-  boss="Galaxus", planned=("Cosmic Titan Chestplate", "Armor", "Mythic"))
+  boss="Galaxus")
 G(0, "WorldHeartPendant", C("maxHp", "energyGain"),
   Passive("Heartbeat", "Whenever any hero uses its ultimate, the world's heart beats: every hero heals 2% of its max HP.",
           bp=(OTHER_ULTS + 1) * 50 * 0.02),
@@ -845,7 +845,7 @@ G(0, "WorldHeartPendant", C("maxHp", "energyGain"),
           team("Regen", 5, 0.025) + 60 * 0.06 + energy(15),
           "The pendant's blue-and-pink world swells and spins over the team, and green-blue light rains from it onto "
           "each hero."),
-  boss="Galaxus", planned=("World-Heart Pendant", "Accessory", "Secret"))
+  boss="Galaxus")
 G(0, "PowerCosmicRing", C("special", "attack"),
   Passive("Overflow", "When it uses its ultimate, the Power Cosmic overflows: every other hero gets 6 energy, and its "
           "next 3 attacks deal 60% more damage.", bp=energy(6, 3) + hit(3 * 0.6)),
@@ -854,17 +854,17 @@ G(0, "PowerCosmicRing", C("special", "attack"),
           hit(2, price.SCREEN) + energy(20) + buff("Might", 5, 0.2),
           "The ring's gem flares; purple bolts (Galaxus's sheet, row 2) fan out over every enemy and the light streams "
           "back into the ring."),
-  boss="Galaxus", planned=("Power Cosmic Ring", "Accessory", "Secret"))
+  boss="Galaxus")
 
 # Infinity: stars and constellations, galaxies and black holes.
 G(0, "InfinityEdge", W("critChance"),
   Passive("Constellation", f"Each attack sets a star on its target. At the {STARS}th star the constellation bursts: 1x "
           "attack to that enemy, and its stars clear.", bp=ATTACKS / STARS * hit(1.0)),
-  boss="Infinity", planned=("Infinity Edge", "Weapon", "Legendary"))
+  boss="Infinity")
 G(0, "CelestialScepter", W("special"),
   Passive("Comet Trail", "For 6 s after its ultimate, each of its attacks also throws a comet at a random enemy for "
           "0.55x attack.", bp=5 * hit(0.55 * 0.9)),
-  boss="Infinity", planned=("Celestial Scepter", "Weapon", "Legendary"))
+  boss="Infinity")
 G(0, "EternalGalaxyArmor", A("dodge"),
   Passive("Starlight Body", "It dodges 1.5% more, and after it dodges, a star falls on the attacker for 0.8x attack and "
           "every hero gets 3 energy.", points=stat("dodge", 0.015), bp=DODGES * (hit(0.8) + energy(3, 4))),
@@ -873,21 +873,21 @@ G(0, "EternalGalaxyArmor", A("dodge"),
           hit(1, 3) + hit(2.4) + debuff("ArmorBreak", 4, 0.15, focus=True),
           "Infinity's black holes (his sheet, row 3, large to small) swallow the line, then the star burst (row 4) "
           "flashes on the strongest enemy."),
-  boss="Infinity", planned=("Eternal Galaxy Armor", "Armor", "Mythic"))
+  boss="Infinity")
 G(0, "CrownOfTheCosmos", A("critChance"),
   Passive("Cosmic Order", "While it stands, every hero's ultimate deals 4% more damage.",
           points=4 * stat("special", 0.04)),
   Ability("Starfall", "Stars fall on every enemy on the screen: 1.2x attack each, and they're Blinded 15% for 3 s.", 20,
           hit(1.2, price.SCREEN) + debuff("Blind", 3, 0.15, enemies=price.SCREEN),
           "Stars (Infinity's sheet, rows 2 and 6) streak down onto every enemy, each landing in a small white burst."),
-  boss="Infinity", planned=("Crown of the Cosmos", "Armor", "Mythic"))
+  boss="Infinity")
 G(0, "OrbOfEternity", C("energyGain", "special"),
   Passive("Eternal Turn", "Every 10 s in a fight: 3% more damage and 3% faster energy until the battle ends, up to 6 "
           "times.", points=stat("attack", 0.09) + stat("energyGain", 0.09), note="about +9% of each on average over a battle"),
   Ability("Eternity", "Time turns over: every hero gets 15 energy and Haste 10% for 4 s.", 26,
           energy(15, 4) + team("Haste", 4, 0.1),
           "The orb's galaxy spins out into a ring of blue light that turns once around the team."),
-  boss="Infinity", planned=("Orb of Eternity", "Accessory", "Secret"))
+  boss="Infinity")
 G(0, "PendantOfTheInfinite", C("critChance", "critDamage"),
   Passive("Falling Star", "+5% crit chance, and each crit throws a falling star at a random enemy for 1.4x attack.",
           points=stat("critChance", 0.05), bp=CRITS * hit(1.4 * 0.9), note="more with its CRIT"),
@@ -896,17 +896,17 @@ G(0, "PendantOfTheInfinite", C("critChance", "critDamage"),
           hit(2.8, price.SCREEN) + debuff("ArmorBreak", 3, 0.1, enemies=price.SCREEN, focus=True),
           "The pendant's star rises over the enemies, swells and bursts into Infinity's white star burst (row 4) with "
           "ripples running over the screen."),
-  boss="Infinity", planned=("Pendant of the Infinite", "Accessory", "Secret"))
+  boss="Infinity")
 
 # The Above All: light, creation and judgement.
 G(0, "GenesisBlade", W("critDamage"),
   Passive("Act of Creation", "Each attack on the same enemy: 4% more damage, up to 20% (it starts over on a new enemy).",
           points=stat("attack", SAME_TARGET * 20 / 24)),
-  boss="The Above All", planned=("Genesis Blade", "Weapon", "Legendary"))
+  boss="The Above All")
 G(0, "StaffOfCreation", W("special"),
   Passive("Prism Ray", "Each attack has a 25% chance to split into three rays: two enemies near its target take 0.5x "
           "attack each.", bp=ATTACKS * 0.25 * hit(0.5, 2)),
-  boss="The Above All", planned=("Staff of Creation", "Weapon", "Legendary"))
+  boss="The Above All")
 G(0, "ArmorOfOmnipotence", A("damageReduction"),
   Passive("Undying Light", "Once a battle, when it falls, it rises again 3 s later with 30% of its max HP. It also gives "
           "+6% max HP.", bp=REVIVE, points=stat("maxHp", 0.06), note="a guess: what a revive is worth"),
@@ -914,7 +914,7 @@ G(0, "ArmorOfOmnipotence", A("damageReduction"),
           "broken 15% for 4 s; the wearer Taunts for 3 s.", 22,
           hit(1.3, 3) + debuff("ArmorBreak", 4, 0.15, enemies=3) + price.buff("Taunt", 3),
           "Gold targets (The Above All's sheet, row 7) lock onto the enemies, then his pillars (row 3) rise under them."),
-  boss="The Above All", planned=("Armor of Omnipotence", "Armor", "Mythic"))
+  boss="The Above All")
 G(0, "CrownOfEternity", A("energyGain"),
   Passive("Eternal Reign", "At the start of each wave, every hero gets Might 10% for 5 s.", bp=team("Might", 5, 0.1)),
   Ability("Judgement", "Judgement falls on the enemy with the most HP: 3x attack, and it's Weakened 20% for 4 s; every "
@@ -922,7 +922,7 @@ G(0, "CrownOfEternity", A("energyGain"),
           hit(3) + debuff("Weaken", 4, 0.2) + energy(4, 4),
           "The sun burst (The Above All's sheet, row 3) opens over the strongest enemy and a tall gold pillar comes down "
           "on it."),
-  boss="The Above All", planned=("Crown of Eternity", "Armor", "Mythic"))
+  boss="The Above All")
 G(0, "HeartOfCreation", C("maxHp", "special"),
   Passive("Living Light", "While it stands, every hero regenerates 0.5% of its max HP a second. It also gives +5% max "
           "HP.", bp=team("Regen", 12, 0.005), points=stat("maxHp", 0.05)),
@@ -930,7 +930,7 @@ G(0, "HeartOfCreation", C("maxHp", "special"),
           "and every enemy on the screen is Blinded 20% for 3 s.", 26,
           50 * 0.1 + team("Might", 5, 0.1) + debuff("Blind", 3, 0.2, enemies=price.SCREEN),
           "The heart's orb rises and opens into a gold sun; its rays touch each hero and flash in the enemies' eyes."),
-  boss="The Above All", planned=("Heart of Creation", "Accessory", "Secret"))
+  boss="The Above All")
 G(0, "RingOfAbsoluteInfinity", C("attack", "critChance"),
   Passive("Untouched", "For each second it isn't hit, it deals 2.5% more damage, up to 25%. It also gives +8% crit "
           "damage.", points=stat("attack", 0.25 * UNHIT) + stat("critDamage", 0.08),
@@ -940,7 +940,7 @@ G(0, "RingOfAbsoluteInfinity", C("attack", "critChance"),
           hit(3.5, price.SCREEN) + energy(6, 4),
           "The ring's star flares and gold halos (The Above All's sheet, row 7) ripple out over every enemy, then "
           "collapse on them."),
-  boss="The Above All", planned=("Ring of Absolute Infinity", "Accessory", "Secret"))
+  boss="The Above All")
 
 # ---------------------------------------------------------------- checks and the doc
 def read_gear():

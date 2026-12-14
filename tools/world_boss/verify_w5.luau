@@ -1,5 +1,5 @@
 -- W5's headless checks: run on the Studio server in Play (execute_luau, Server). Synthetic saves only;
--- nothing touches the stores. Returns { measured = ..., checks = { name = "ok" or why } }.
+-- the disconnect test uses an isolated in-memory store. Returns { measured = ..., checks = { name = "ok" or why } }.
 --
 -- 1. Measures an average team's damage a second (WorldBossConfig.TEAM_DPS_AT_30K): four profiles of
 --    four heroes against each boss with a pool too big to fall, the damage of the first TWIST_AT
@@ -89,6 +89,59 @@ local function play(b, seconds, seen, stop)
 	return false
 end
 
+-- Use an isolated copy of the server modules and a fresh stand-in. Delay the store
+-- write so PlayerRemoving must wait both for its own fight and a previous one.
+local function testDisconnect()
+	local copy = server:Clone()
+	local battles = require(copy.Battle.BattleService)
+	local saves = require(copy.PlayerData.PlayerDataService)
+	local service = require(copy.WorldBoss.WorldBossService)
+	local store = service.store()
+	assert(store.standIn, "Studio only")
+	local player = { UserId = 987654, Name = "W5Fixture", Parent = game.Players }
+	local data = progress.template()
+	progress.giveAllHeroes(data)
+	local window = service.window()
+	local boss = rules.bossOf(window)
+	local active = true
+	saves.get = function(who)
+		assert(who == player and active, "save accessed after release")
+		return data
+	end
+	local engine = require(copy.Battle.BattleSim)
+	local create = engine.new
+	local amount = 0
+	engine.new = function(...)
+		local battle = create(...)
+		if battle.world then
+			amount += 1000
+			battle.world.unsent = amount
+		end
+		return battle
+	end
+	local update = store.backend.updateTotal
+	local started, finished = 0, 0
+	store.backend.updateTotal = function(...)
+		started += 1
+		task.wait()
+		local result = update(...)
+		finished += 1
+		return result
+	end
+	assert(battles.startWorldBoss(player))
+	assert(battles.startWorldBoss(player))
+	assert(started == 1 and finished == 0, "previous batch not in flight")
+	player.Parent = nil
+	battles.playerRemoving(player)
+	active = false
+	local entry = rules.owedFor(data.worldBoss, window)
+	local total = store.backend.getTotal(window)
+	assert(started == 2 and finished == 2, "profile released during final batch")
+	assert(entry and entry.damage == 3000 and total and total.damage == 3000, "lost or doubled damage")
+	assert(data.worldBoss.best[boss.id] == 2000, "best fight lost")
+	copy:Destroy()
+end
+
 local out = { measured = {}, checks = {} }
 local function check(name, ok, why)
 	out.checks[name] = if ok then "ok" else ("FAILED: " .. tostring(why))
@@ -121,11 +174,18 @@ if mode == "measure" or mode == "all" then
 		task.wait()
 	end
 	out.measuredAverage = math.round(sum / count)
+	check(
+		"DPS calibration matches measured average",
+		config.TEAM_DPS_AT_30K == out.measuredAverage,
+		out.measuredAverage
+	)
 end
 
 if mode == "checks" or mode == "all" then
 	local team, power, pet = squad(100, 5, 10)
 	local byId = defs.byId
+	local disconnected, err = pcall(testDisconnect)
+	check("disconnect drains active and replaced fights", disconnected, err)
 
 	-- Galaxus: Hunger, Planet Eater, Titan Form, the ramp, the cap.
 	do
@@ -167,9 +227,17 @@ if mode == "checks" or mode == "all" then
 		check("galaxus titan form grows", grew, "no Grow")
 		check("galaxus titan splash", splashes > 0, splashes)
 		check("ramp is 2.5 at 60 s", ramp60 == 2.5, ramp60)
-		check("cap ends at 180 s as Time", over and over.ending == "Time" and math.abs(over.seconds - 180) < 0.2, over and `{over.ending} {over.seconds}`)
+		check(
+			"cap ends at 180 s as Time",
+			over and over.ending == "Time" and math.abs(over.seconds - 180) < 0.2,
+			over and `{over.ending} {over.seconds}`
+		)
 		local took = sim.worldTake(b)
-		check("worldTake gives all the damage", took == b.world.view.dealt and took > 0, `{took} vs {b.world.view.dealt}`)
+		check(
+			"worldTake gives all the damage",
+			took == b.world.view.dealt and took > 0,
+			`{took} vs {b.world.view.dealt}`
+		)
 		check("worldTake empties", sim.worldTake(b) == 0, "not empty")
 	end
 
@@ -180,9 +248,17 @@ if mode == "checks" or mode == "all" then
 		local seen = {}
 		local bursts, stars, spawned, twinFell, might = 0, 0, 0, 0, false
 		local twinDamageMoved = false
+		local restored = false
 		play(b, 400, seen, function(battle, events)
 			for _, e in events do
 				if e.kind == "Stars" then
+					if not restored and e.count > 0 then
+						for _, saved in sim.snapshot(battle).fighters do
+							if saved.id == e.id and saved.constellationStars == e.count then
+								restored = true
+							end
+						end
+					end
 					stars += 1
 					if e.count == 0 then
 						bursts += 1
@@ -203,12 +279,26 @@ if mode == "checks" or mode == "all" then
 			return battle.phase ~= "Fighting"
 		end)
 		check("infinity sets stars", stars > 0, stars)
+		check("snapshot keeps constellation stars", restored, "missing mark")
 		check("infinity stars burst", bursts > 0, bursts)
 		check("star twin forms", spawned >= 1, spawned)
 		check("star twin damage counts for him", twinDamageMoved, "no WorldHp")
 		check("star twin falls and gives Might", twinFell >= 1 and might, `{twinFell} {might}`)
 		check("star twin forms again", spawned >= 2 or twinFell == 0, `{spawned} spawned, {twinFell} fell`)
-		check("boss HP = pool - dealt", boss.hp == 1e15 - b.world.view.dealt, `{boss.hp} vs {1e15 - b.world.view.dealt}`)
+		local afterEnd, lateHits = false, 0
+		for _, event in seen do
+			if event.kind == "StageOver" then
+				afterEnd = true
+			elseif afterEnd and event.kind == "Hit" then
+				lateHits += 1
+			end
+		end
+		check("cap emits no late hits", afterEnd and lateHits == 0, lateHits)
+		check(
+			"boss HP = pool - dealt",
+			boss.hp == 1e15 - b.world.view.dealt,
+			`{boss.hp} vs {1e15 - b.world.view.dealt}`
+		)
 	end
 
 	-- The Above All: Prism Light, Pillars of Creation, Final Judgement.
@@ -219,9 +309,16 @@ if mode == "checks" or mode == "all" then
 		local prism, armorBroken, judgements, broken, falls, humbledSeen = 0, false, 0, 0, 0, false
 		play(b, 400, seen, function(battle, events)
 			local passiveHits = 0
+			local split
 			for _, e in events do
-				if e.kind == "Hit" and e.source == boss.id and e.passive then
+				if e.kind == "PrismLight" and e.source == boss.id then
+					split = e
+				elseif e.kind == "Hit" and e.source == boss.id and e.passive then
 					passiveHits += 1
+					assert(
+						split and split.target ~= e.target and split.behind[passiveHits] == e.target,
+						"Prism Light and damage targets differ"
+					)
 				elseif e.kind == "WorldTwist" then
 					if e.what == "Judgement" then
 						judgements += 1
@@ -253,6 +350,23 @@ if mode == "checks" or mode == "all" then
 		out.judgement = { broken = broken, fell = falls }
 	end
 
+	-- Force an unbroken Judgement with a team that cannot fill the bar.
+	do
+		local b = fight(team, power, pet, byId.TheAboveAll, 24, nil, true)
+		b.world.teamDps = 1e12
+		local fell = false
+		play(b, 150, {}, function(_, events)
+			for _, e in events do
+				if e.kind == "WorldTwist" and e.what == "JudgementFalls" then
+					fell = true
+					return true
+				end
+			end
+			return false
+		end)
+		check("missed judgement falls", fell and not b.world.boss.humbled, "no blow")
+	end
+
 	-- A fall from outside: other players' damage takes the pool to 0 mid-fight.
 	do
 		local b = fight(team, power, pet, byId.Galaxus, 14, 5e9)
@@ -264,6 +378,7 @@ if mode == "checks" or mode == "all" then
 		sim.worldSync(b, 2e9)
 		check("sync never raises him", b.world.boss.hp == hpAfter, b.world.boss.hp)
 		sim.worldSync(b, 0)
+		check("shared kill stops the fight immediately", b.phase == "Over" and sim.worldEnding(b) == "Fell", b.phase)
 		local over
 		play(b, 2, seen, function(_, events)
 			for _, e in events do
@@ -290,11 +405,15 @@ if mode == "checks" or mode == "all" then
 			end
 		end
 		check("window close ends as Closed", over and over.ending == "Closed" and not over.won, over and over.ending)
-		check("no damage counts after the end", (function()
-			local before = b.world.view.dealt
-			play(b, 3, seen)
-			return b.world.view.dealt == before
-		end)(), "dealt moved")
+		check(
+			"no damage counts after the end",
+			(function()
+				local before = b.world.view.dealt
+				play(b, 3, seen)
+				return b.world.view.dealt == before
+			end)(),
+			"dealt moved"
+		)
 	end
 
 	-- A small pool he can fall from by the team's own hits; the twin's damage can't take more than he has.

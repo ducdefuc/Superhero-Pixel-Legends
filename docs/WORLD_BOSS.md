@@ -121,8 +121,8 @@ the top row, the two accessories under them.
   fight's damage counts.
 - **If he falls mid-fight** (this fight's hits or another server's), the fight ends with HE FALLS!
   and the damage up to that moment counts.
-- **Damage counts until his window ends.** A fight still running then plays out, but only the
-  damage before the end counts.
+- **Damage counts until his window ends.** The server stops the fight at the boundary, even
+  when paused. The store allows a final batch of earlier damage to arrive up to 10 seconds late.
 
 ### The three bosses (W1, 2026-12-14)
 
@@ -220,7 +220,7 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
 | The twist | at 40 fight seconds |
 | The cap | 180 fight seconds |
 | His attack | 20x his base (58) at 30,000 power, times his multiple, through `BossScaling.forPower` with the team's power |
-| An average team's damage a second at a power | a new constant, W5 measures it with the kit lab; the Star Twin's HP (8 s of it) and the JUDGEMENT bar (6 s) come from it |
+| An average team's damage a second at a power | 20,954 DPS at 30,000 power, scaled with team power. Star Twin gets 8 seconds of it and Judgement needs 6 seconds. |
 
 ### Damage, the leaderboard and the bags
 
@@ -267,7 +267,7 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
   - NEXT UP: the next two bosses' portraits and the time each comes.
 - **The battle's result:** THIS FIGHT's damage, YOUR TOTAL, YOUR RANK and YOUR BAGS, then FIGHT
   AGAIN or LEAVE.
-- **The PLAY card:** see "Open for the owner".
+- **The PLAY card** takes the RAIDS preview slot (W7).
 
 ### Music
 
@@ -434,6 +434,106 @@ Studio playtest, and once on Roblox's real MemoryStore and DataStore under test-
   left), the leaderboard's order, one result for both servers, and the result read back from the
   DataStore all worked. A hit takes about 0.65 s there (two updates), fine every 5 s.
 
+### Done in W5 (2026-12-14)
+
+- `StartWorldBoss` uses the main team and equipped pet. A fight sends damage every five seconds
+  and at the end. On disconnect the server waits for pending writes before releasing the profile,
+  including a previous fight that is still settling.
+- At 180 fight seconds combat stops before any more hits can land. A shared kill ends the fight
+  immediately on receipt. The result shows the damage accepted by the shared pool.
+- The HUD shows shared HP, damage this fight, one pip per 10-second damage increase, and a gold
+  Judgement meter with a countdown. The pause banner leaves the meter visible.
+- `tools/world_boss/verify_w5.luau` measures damage before the first twist for four team profiles
+  against all three bosses with three seeds each. The 36 trials averaged 20,954 DPS at 30,000 power.
+  Run this again after kit changes and review the calibration before changing it.
+- Studio on port 34784 passed all 31 W5 checks, including delayed saves, both Judgement outcomes,
+  the fight cap and a shared kill. W4's two-server stand-in tests and the Origin Boss and Celestial
+  Rush regression suite passed. W5 uses in-memory stores for these checks.
+- The temporary result banner returns to Infinite. The PLAY menu and full result screen are W7,
+  the three ultimate scenes are W8 through W10, and the broader balance review is W11.
+
+### Done in W6 (2026-12-14)
+
+- All 18 drops now live in `GearDefinitions`. The W4 stand-ins are gone. The IDs stayed the
+  same, so pieces already in a bag or equipped gain their effects without a save migration.
+- Infinity Edge wearers share a star count on each enemy. The fourth hit bursts at the triggering
+  wearer's power. Staff of Creation splits to the two closest other enemies in place.
+- Titan's Stand enlarges the wearer for five seconds and adds splash on landed normal attacks.
+  Below half HP, Titan's Growth and Titan's Stand can both hit. At best S, each secondary target
+  takes 0.3× and 0.4× attack respectively. Snapshots restore stars and growth.
+- `tools/world_boss/verify_w6.luau` passed in Studio with all 18 pieces, 18 passive checks and 24
+  casts (manual at S and automatic at D). A Studio test save also equipped Infinity Edge, Cosmic
+  Titan Chestplate and Heart of Creation together against Infinity. The gear checker passed all
+  170 pieces. Custom ability scenes are a separate G5 task.
+
+### Done in W7 (2026-12-14)
+
+- PLAY uses the old RAIDS preview slot for WORLD BOSS. The lobby shows the shared HP, countdown,
+  top 50, personal damage, rank and projected bags. BOSS INTEL shows the tip and next two bosses.
+  VIEW GEAR & ODDS shows all six possible pieces, individual odds and effects at best S.
+- FIGHT and FIGHT AGAIN send the displayed window. The server rejects a stale window and a
+  result keeps watching its own leaderboard during rollover. LEAVE returns to Infinite.
+  The final payout replaces the estimate and each paid window queues a banner.
+- BAG → MISC has OPEN and OPEN ALL. A reveal lists currencies and each piece with its grade,
+  whether it was kept or auto-sold, and any bags left. OPEN ALL stops at capacity or 100 bags.
+- ADMIN → WORLD BOSS exposes the W4 tools. NEXT BOSS only appears in Studio. In a live game,
+  changing the shared boss takes a second press to confirm.
+- The Studio playtest used a throwaway save and the in-memory store. Checked desktop and iPhone
+  17 Pro in landscape, a 50-row board, fights and retries, a defeat, an escape, a real clock
+  rollover, and opening bags with full and partial capacity. Run `tools/world_boss/verify_w7.luau`
+  on a Studio client for the leaderboard, result, payout and 1-, 5- and 100-piece reveals.
+  W4, W5, W6 and the Origin Boss and Celestial Rush checks also passed.
+- The three fights keep the shared blast until W8 through W10.
+
+### Done in W8 (2026-12-14)
+
+- Galaxus uses `Client/Battle/Bosses/PlanetEater.luau` through the same scene registry as the
+  Origin Bosses. His cut-in names Planet Eater. Earth rises, breaks into smaller pieces and
+  feeds his hands. He sends the power back across the team. Each hit lands as the wave reaches
+  its target, with two rings at their feet. The arena keeps his effects loaded for the first cast.
+- The server sends a Hunger cue with each successful third bolt. Titan Form raises three pillars
+  and adds a ground ring to each splash. If Galaxus transforms during Planet Eater, the growth
+  animation waits until the beam clears his hands. The combat bonuses still start on time.
+- `tools/world_boss/verify_w8.luau` runs on a Studio client. It checks four targets, one surviving
+  hero in Titan Form, hit order and timing, an interrupted cast, and cleanup. W4 through W7 and
+  the Origin Boss and Celestial Rush checks passed. Studio footage at 1× with the test team's
+  unkillable setting on is in `build/w8/galaxus-planet-eater.mp4`. Infinity and The Above All
+  retain the shared blast until W9 and W10.
+
+### Done in W9 (2026-12-14)
+
+- Infinity casts Galaxy Collapse through `Client/Battle/Bosses/GalaxyCollapse.luau`. Two comets
+  fly from his palms into a spinning galaxy. The spiral and its satellites fall into a shrinking
+  black hole. A white star bursts over the team and sends ripples under each target.
+- Each hero’s status row shows the painted Constellation and its count. The fourth mark forms a
+  diamond, closes into a circle and bursts. A Twin bolt arriving during the cast preserves mark order.
+  Battle snapshots now restore hero marks independently of Infinity Edge marks on enemies.
+- The Star Twin steps through a swirling portal, keeps its pale tint after hit flashes and scatters
+  starlight to living heroes when it falls. The server still sets damage, Might and timing.
+- The Studio client checks in `tools/world_boss/verify_w9.luau` cover four heroes, a lone survivor,
+  an interrupted cast, contact timing, a fourth star followed immediately by another bolt, the
+  Twin’s tint and cleanup. W4 through W8, Origin Boss and Celestial Rush checks passed. W5 also
+  checks the count in a snapshot.
+- `build/w9/infinity-galaxy-collapse.mp4` shows Studio gameplay at 1× with the test team set to
+  unkillable and music off. The clip skips between casts and the Twin’s defeat.
+
+### Done in W10 (2026-12-14)
+
+- The Above All casts Pillars of Creation through `Client/Battle/Bosses/PillarsOfCreation.luau`.
+  Gold reticles follow heroes through dashes, turn red and give way to columns rising from the
+  floor. Damage and Armor Break appear on contact.
+- Prism Light splits when the first arrow lands. The server names the same rear targets it uses
+  for damage, so the two rays can follow moving heroes without guessing their slot order.
+- Final Judgement raises the boss against a sun as the meter fills. Breaking it shatters the
+  cracked sphere and leaves him Humbled. Missing it brings down columns and flashes a gold
+  silhouette on each victim. The server still sets the damage, threshold and timers.
+- `tools/world_boss/verify_w10.luau` checks moving targets, a lone survivor, a full team, interrupted
+  scenes, contact timing, split rays, the charge, both outcomes and cleanup. W5 also checks the
+  split targets against the damage events. W4 through W9, Origin Boss and Celestial Rush passed.
+- `build/w10/the-above-all-pillars-of-creation.mp4` cuts between moments in one Studio fight
+  at 1× with the test team set to unkillable and music off. The team misses one Judgement
+  and breaks a later one with hero ultimates enabled.
+
 ## What the engine needs
 
 - **Shared state across servers** (new to the game; only ProfileStore saves today). Roblox's
@@ -548,9 +648,6 @@ As the other batches (`BUILD_PLAN.md`):
 
 ## Open for the owner
 
-- **The PLAY card.** The mode row holds four cards: INFINITE, RAIDS (coming soon), BOSS RUSH and
-  ORIGIN BOSS. Proposal: WORLD BOSS takes RAIDS's coming-soon slot, as ORIGIN BOSS took CRISIS
-  RUSH's, and RAIDS comes back when it's built. Or a fifth card, with the four narrowed to fit.
 - **A background** for his fights (until then, Boss Rush's Celestial arena), and a bigger copy of The
   Above All's gear sheet (W3 cut it, blockier).
 - **The PLAY banner** is Claude's (W3), until the owner sends one.

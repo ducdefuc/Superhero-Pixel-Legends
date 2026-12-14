@@ -391,7 +391,9 @@ function PlayerDataService.saveSetting(player: Player, key: unknown, value: unkn
 	return data ~= nil and SettingsConfig.set(data.settings, key, value)
 end
 
-function PlayerDataService.start()
+-- Run the battle's final damage send before dropping the profile. A separate
+-- PlayerRemoving connection cannot guarantee this order across a store yield.
+function PlayerDataService.start(beforeRelease: (Player) -> ())
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	remote = remotes:WaitForChild("PlayerData") :: RemoteEvent
 
@@ -456,6 +458,10 @@ function PlayerDataService.start()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
+		local ok, err = pcall(beforeRelease, player)
+		if not ok then
+			warn(`[PlayerData] Battle cleanup failed for {player.UserId}: {err}`)
+		end
 		countPlaytime(player)
 		counted[player] = nil
 		local profile = profiles[player]

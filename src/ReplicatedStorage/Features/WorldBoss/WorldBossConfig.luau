@@ -29,9 +29,9 @@ local Config = {
 	-- own multiple, and growing with the team's power as BossScaling.forPower grows it.
 	ATTACK_AT_30K = 20,
 	ATTACK_BY_BOSS = { Galaxus = 0.89, Infinity = 0.92, TheAboveAll = 1.15 } :: { [string]: number },
-	-- An average team's damage a second at 30,000 power (measured with the TEST LAB's heroes, W5),
+	-- An average team's damage a second at 30,000 power (36 trials in tools/world_boss/verify_w5.luau),
 	-- growing with power as BossScaling does. The Star Twin's HP and the JUDGEMENT bar come from it.
-	TEAM_DPS_AT_30K = 1500,
+	TEAM_DPS_AT_30K = 20954,
 
 	-- Galaxus's Titan Form: every bolt also strikes every other hero for this share, and he grows
 	-- this much on the screen.

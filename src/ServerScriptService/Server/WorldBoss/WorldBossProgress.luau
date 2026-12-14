@@ -142,7 +142,7 @@ function WorldBossProgress.open(data: Save, bagId: string, count: number, rng: R
 		if GearUpgrade.autoSells(data.gearAutoSell, gearId, quality) then
 			soldGems = Armory.sellDrop(data, gearId, quality)
 		elseif Armory.give(data, gearId, quality) == nil then
-			-- Not a piece in the game (it can't happen with WorldGear's stand-ins): the bag stays.
+			-- If a piece is missing from the catalog, keep the bag unopened.
 			opened.stopped = "THAT PIECE ISN'T IN THE GAME YET"
 			break
 		end
