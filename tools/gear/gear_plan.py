@@ -134,43 +134,10 @@ BOSS_RUSH = ["Teflan", "Hargender", "Gameon", "Ezzon", "Nezzran", "Onege", "Zyra
 
 # Origin Boss (docs/ORIGIN_BOSS.md, owner 2026-12-14): six bosses, one per origin, five pieces each (three Legendary, one
 # Mythic, one Secret). Anyone can wear them; on a hero of the piece's origin its passive's strengths are 1.25x (decided
-# 4), so they're priced at budget without the bonus. They aren't in GearDefinitions until batch O5: PLANNED holds their
-# name, slot and rarity until then.
+# 4), so they're priced at budget without the bonus. Built in batch O5.
 ORIGIN_BOSSES = {"Dormama": "Mystic", "Xu Wenxu": "Skill", "The Creator": "Tech", "Odin": "Cosmic",
                  "Mister Wicked": "Mutant", "Elevated Evolusionary": "Science"}
 ORIGIN_BONUS = 1.25
-PLANNED = {
-    "DarkDimensionScepter": ("Dark Dimension Scepter", "Weapon", "Legendary"),
-    "DreadLordsCuirass": ("Dread Lord's Cuirass", "Armor", "Legendary"),
-    "EmberOfTheDarkDimension": ("Ember of the Dark Dimension", "Accessory", "Legendary"),
-    "InfernalSovereignsCrown": ("Infernal Sovereign's Crown", "Armor", "Mythic"),
-    "HeartOfTheDarkDimension": ("Heart of the Dark Dimension", "Accessory", "Secret"),
-    "TenRingsWarlordBlade": ("Ten Rings Warlord Blade", "Weapon", "Legendary"),
-    "ImmortalWarlordsBattleArmor": ("Immortal Warlord's Battle Armor", "Armor", "Legendary"),
-    "ImmortalDynastyJadePendant": ("Immortal Dynasty Jade Pendant", "Accessory", "Legendary"),
-    "CrimsonConquerorsGauntlet": ("Crimson Conqueror's Gauntlet", "Armor", "Mythic"),
-    "TheTenRingsOfImmortality": ("The Ten Rings of Immortality", "Weapon", "Secret"),
-    "ElasticDisruptor": ("Elastic Disruptor", "Weapon", "Legendary"),
-    "MakersBlackCarapace": ("Maker's Black Carapace", "Armor", "Legendary"),
-    "DimensionalCalculator": ("Dimensional Calculator", "Accessory", "Legendary"),
-    "MakersCerebralHelmet": ("Maker's Cerebral Helmet", "Armor", "Mythic"),
-    "RealityRewriteEngine": ("Reality Rewrite Engine", "Accessory", "Secret"),
-    "Gungnir": ("Gungnir", "Weapon", "Legendary"),
-    "AllFathersBattleplate": ("All-Father's Battleplate", "Armor", "Legendary"),
-    "OdinsGoldenEyepatch": ("Odin's Golden Eyepatch", "Accessory", "Legendary"),
-    "Draupnir": ("Draupnir", "Accessory", "Mythic"),
-    "OdinforceHeart": ("Odinforce Heart", "Accessory", "Secret"),
-    "EssexGeneticScepter": ("Essex Genetic Scepter", "Weapon", "Legendary"),
-    "SinistersCeremonialCuirass": ("Sinister's Ceremonial Cuirass", "Armor", "Legendary"),
-    "EssexDnaSignet": ("Essex DNA Signet", "Accessory", "Legendary"),
-    "CrimsonGenomeGauntlet": ("Crimson Genome Gauntlet", "Weapon", "Mythic"),
-    "ThePrimeGenome": ("The Prime Genome", "Accessory", "Secret"),
-    "GravitonGauntlet": ("Graviton Gauntlet", "Weapon", "Legendary"),
-    "EvolutionaryCarapace": ("Evolutionary Carapace", "Armor", "Legendary"),
-    "GeneticReconstructor": ("Genetic Reconstructor", "Accessory", "Legendary"),
-    "CrimsonGravitonScepter": ("Crimson Graviton Scepter", "Weapon", "Mythic"),
-    "SingularityOfPerfectEvolution": ("Singularity of Perfect Evolution", "Accessory", "Secret"),
-}
 
 # Weapons: attack (weight 1) and one stat that fits (0.3). Armor: max HP (1) and one (0.3). Accessories: two
 # stats (0.65 each). Every piece is worth 1.3 times its points, as now.
@@ -841,14 +808,6 @@ def read_gear():
         a = re.search(r'\t\tability = \{\n\t\t\tname = "([^"]+)",\n\t\t\tcooldown = ([0-9.]+),', m.group(2))
         if a and m.group(1) in out:
             out[m.group(1)]["ability"] = (a.group(1), float(a.group(2)))
-    # Origin Boss pieces not in the game yet (O5 adds them): the plan stands in for them.
-    for i in ITEMS:
-        if i["id"] in PLANNED and i["id"] not in out:
-            name, slot, rarity = PLANNED[i["id"]]
-            out[i["id"]] = {"name": name, "slot": slot, "rarity": rarity, "act": i["act"],
-                            "stats": {k: float(v) for k, v in i["stats"].items()}, "passive": i["passive"].name,
-                            "ability": (i["ability"].name, float(i["ability"].cooldown)) if i["ability"] else None,
-                            "planned": True}
     return out
 
 
@@ -984,8 +943,7 @@ if __name__ == "__main__":
         write_doc(gear)
     misses = check(gear)
     ratios = [i["passive"].points / (RARITY_POINTS[gear[i["id"]]["rarity"]] * PASSIVE_SHARE) for i in ITEMS]
-    planned = sum(1 for g in gear.values() if g.get("planned"))
-    print(f"{len(ITEMS)} pieces ({planned} planned, not in the game yet), passives at {min(ratios):.2f} to "
+    print(f"{len(ITEMS)} pieces, passives at {min(ratios):.2f} to "
           f"{max(ratios):.2f} of budget; {len(misses)} problems")
     for m in misses:
         print("  " + m)

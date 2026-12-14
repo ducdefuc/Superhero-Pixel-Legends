@@ -34,6 +34,7 @@ local BattleStats = require(script.Parent.BattleStats)
 local BattleLayout = require(script.Parent.BattleLayout)
 local BoulderCrash = require(script.Parent.BoulderCrash)
 local CelestialScenes = require(script.Parent.CelestialScenes)
+local OriginScenes = require(script.Parent.Bosses.OriginScenes)
 local CutIn = require(script.Parent.CutIn)
 local Effects = require(script.Parent.Effects)
 local FighterScene = require(script.Parent.FighterScene)
@@ -59,6 +60,7 @@ local TestLab = require(script.Parent.Parent.Admin.TestLab)
 local QuantumQuake = require(script.Parent.QuantumQuake)
 local StoryMenu = require(script.Parent.Parent.Story.StoryMenu)
 local BossRushMenu = require(script.Parent.Parent.BossRush.BossRushMenu)
+local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
@@ -780,6 +782,7 @@ function BattleView.start()
 	local testLab: TestLab.TestLab? = nil
 	local storyMenu: StoryMenu.StoryMenu? = nil
 	local bossRushMenu: BossRushMenu.BossRushMenu? = nil
+	local originBossMenu: OriginBossMenu.OriginBossMenu? = nil
 	-- The MORE menu (rewards, codes, settings), from the left rail's MORE tile.
 	local moreMenu: MoreMenu.MoreMenu? = nil
 	-- Whether the last stage asked for was a Boss Rush run (a StageRefused goes to its menu).
@@ -822,6 +825,9 @@ function BattleView.start()
 		end
 		if bossRushMenu and BossRushMenu.isOpen(bossRushMenu) then
 			BossRushMenu.close(bossRushMenu)
+		end
+		if originBossMenu and OriginBossMenu.isOpen(originBossMenu) then
+			OriginBossMenu.close(originBossMenu)
 		end
 	end
 
@@ -1076,6 +1082,42 @@ function BattleView.start()
 			if bossRushMenu then
 				BossRushMenu.open(bossRushMenu)
 			end
+		end,
+		onOriginBoss = function()
+			if originBossMenu then
+				OriginBossMenu.open(originBossMenu)
+			end
+		end,
+	})
+	originBossMenu = OriginBossMenu.create(menuLayer, {
+		-- FIGHT: the server starts the fight (or says why not: OriginBossRefused) and sends its snapshot.
+		onFight = function(bossId: string, tier: string, squad: { string })
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("StartOriginBoss", bossId, tier, squad)
+		end,
+		-- CRAFT: the server answers OriginPieceCrafted or OriginPieceRefused.
+		onCraft = function(gearId: string)
+			battleRequest:FireServer("CraftOriginPiece", gearId)
+		end,
+		-- Closing it after an Origin Boss fight ended goes back to the Infinite run.
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+			local current = stage
+			if current and current.originBoss and stageDone then
+				battleRequest:FireServer("LeaveStage")
+			end
+		end,
+		onBack = function()
+			if playMenu then
+				PlayMenu.open(playMenu)
+			else
+				BattleHud.setActiveTab(hud, "Play")
+			end
+		end,
+		-- The result's LEAVE: back to the Infinite run.
+		onLeave = function()
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("LeaveStage")
 		end,
 	})
 	bossRushMenu = BossRushMenu.create(menuLayer, {
@@ -1398,6 +1440,9 @@ function BattleView.start()
 			if bossRushMenu then
 				BossRushMenu.setData(bossRushMenu, view)
 			end
+			if originBossMenu then
+				OriginBossMenu.setData(originBossMenu, view)
+			end
 			if heroesMenu then
 				HeroesMenu.setData(heroesMenu, view)
 			end
@@ -1512,7 +1557,8 @@ function BattleView.start()
 		focus: UDim2,
 		color: Color3,
 		kind: HeroDefinitions.UltimateKind?,
-		boss: BossRushDefinitions.Boss?
+		-- A boss scene's own word and impact sound (a Celestial's, an Origin Boss's).
+		boss: { id: string, word: string }?
 	)
 		zoomPunch(focus)
 		shake()
@@ -1644,6 +1690,10 @@ function BattleView.start()
 		if rushMenu and BossRushMenu.resultOpen(rushMenu) then
 			BossRushMenu.hideResult(rushMenu)
 		end
+		local originMenu = originBossMenu
+		if originMenu and OriginBossMenu.resultOpen(originMenu) then
+			OriginBossMenu.hideResult(originMenu)
+		end
 		local current = snapshot.stage
 		local background: string? = nil
 		local stageHud: BattleHud.StageHud? = nil
@@ -1654,7 +1704,8 @@ function BattleView.start()
 		end
 		if current and current.originBoss then
 			local originBoss = OriginBossDefinitions.byId[current.originBoss]
-			background = BossRushConfig.BACKGROUND
+			background = originBoss.background
+			OriginScenes.preload(originBoss.id)
 			stageHud = {
 				label = "ORIGIN BOSS",
 				origin = originBoss.origin,
@@ -2589,6 +2640,12 @@ function BattleView.start()
 		if hero == nil then
 			return
 		end
+		-- An Origin Boss with a scene of its own (Bosses/OriginScenes) plays it as a Celestial does
+		-- his: its hits wait for the scene. Past half HP its scene can show the twist.
+		if cast == nil and hero.info.side == "Enemy" and OriginScenes.has(hero.info.defId) then
+			local state = if stage then stage.originState else nil
+			cast = { awakened = state ~= nil and state.twisted, count = 0 }
+		end
 		if cast and hero.art then
 			SoundPlayer.playUltimateCast(hero.info.defId)
 			pendingLeap = {
@@ -2752,6 +2809,7 @@ function BattleView.start()
 		local module = SCENES[sceneKind]
 		local cast = leap.celestial
 		local boss = if cast then BossRushDefinitions.find(sceneKind) else nil
+		local origin = cast ~= nil and boss == nil and OriginScenes.has(sceneKind)
 		local fallbackSide: BattleTypes.Side = if cast then "Hero" else "Enemy"
 		local impacted = false
 		local function impact(focus: UDim2)
@@ -2761,6 +2819,8 @@ function BattleView.start()
 			impacted = true
 			if boss then
 				bigImpact(focus, hero.color, nil, boss)
+			elseif origin then
+				bigImpact(focus, hero.color, nil, { id = sceneKind, word = OriginScenes.word(sceneKind) })
 			else
 				ultimateImpact(hero, focus)
 			end
@@ -2783,7 +2843,7 @@ function BattleView.start()
 		local ultimatePose = FighterView.poseImage(hero, "Ultimate")
 		local noHits = module ~= nil and module.noHits == true
 		if
-			(module == nil and not boss)
+			(module == nil and not boss and not origin)
 			or (#leap.hits == 0 and not noHits)
 			or idle == nil
 			or attack == nil
@@ -2909,6 +2969,8 @@ function BattleView.start()
 		local ok, problem = pcall(function()
 			if cast and boss then
 				CelestialScenes.play(scene, boss, cast)
+			elseif cast and origin then
+				OriginScenes.play(scene, sceneKind, cast)
 			else
 				if sceneKind ~= "LimboStep" then
 					SoundPlayer.playUltimateCast(sceneKind)
@@ -4407,6 +4469,27 @@ function BattleView.start()
 					BossRushMenu.showResult(bossRushMenu, result)
 				end
 			end)
+		elseif kind == "OriginBossResult" and typeof(payload) == "table" then
+			-- After the fight's banner (StageOver).
+			local result = payload :: OriginBossMenu.OriginBossResult
+			local loaded = loadCount
+			task.delay(RESULT_DELAY, function()
+				if loaded == loadCount and originBossMenu then
+					OriginBossMenu.showResult(originBossMenu, result)
+				end
+			end)
+		elseif kind == "OriginBossRefused" and typeof(payload) == "string" then
+			if originBossMenu then
+				OriginBossMenu.refused(originBossMenu, payload)
+			end
+		elseif kind == "OriginPieceCrafted" and typeof(payload) == "string" and typeof(extra) == "number" then
+			if originBossMenu then
+				OriginBossMenu.crafted(originBossMenu, payload, extra)
+			end
+		elseif kind == "OriginPieceRefused" and typeof(payload) == "string" then
+			if originBossMenu then
+				OriginBossMenu.craftRefused(originBossMenu, payload)
+			end
 		elseif kind == "GearDrop" and typeof(payload) == "number" and typeof(extra) == "string" then
 			showLoot(payload, extra, if typeof(extra2) == "number" then extra2 else 0)
 		elseif kind == "BossRushCrafted" and typeof(payload) == "string" and typeof(extra) == "number" then

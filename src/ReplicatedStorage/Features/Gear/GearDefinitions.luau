@@ -41,13 +41,13 @@ export type Ability = {
 }
 
 export type GearDefinition = {
-	origin: string?,
 	name: string,
 	slot: GearTypes.Slot,
 	-- The same rarities as heroes and pets (Secret and Divine pieces only drop in Boss Rush).
 	rarity: HeroDefinitions.Rarity,
-	-- The story chapter (of Act 1) whose stages drop it, 1 to 9, or 0 for a Boss Rush piece
-	-- (BossRushDefinitions: only its boss drops it). It doesn't change the piece's strength.
+	-- The story chapter (of Act 1) whose stages drop it, 1 to 9, or 0 for a Boss Rush or Origin Boss
+	-- piece (BossRushDefinitions, OriginBossDefinitions: only its boss drops it). It doesn't change the
+	-- piece's strength.
 	act: number,
 	-- Each stat's weight (see above).
 	stats: { [GearTypes.Stat]: number },
@@ -55,6 +55,8 @@ export type GearDefinition = {
 	passive: Passives.Passive?,
 	-- Mythic and rarer pieces: its ability (see Ability).
 	ability: Ability?,
+	-- An Origin Boss piece's origin: on a hero of it, its passive is 1.25x (GearStats.passiveStrength).
+	origin: string?,
 }
 
 local GearDefinitions: { [string]: GearDefinition } = {
@@ -2665,10 +2667,670 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
-}
 
-for id, piece in require(ReplicatedStorage.Features.OriginBoss.OriginGear) do
-	GearDefinitions[id] = piece
-end
+	-- Origin Boss (docs/ORIGIN_BOSS.md, planned in O2, built in O5): six bosses, five pieces each (three
+	-- Legendary, one Mythic, one Secret), dropped or crafted only in that mode (act 0). Anyone can wear
+	-- them; on a hero of the piece's `origin` its passive is 1.25x (OriginBossConfig.ORIGIN_BONUS: what
+	-- the grade scales, PassiveRunner.setup). The ability isn't changed by it.
+
+	-- Dormama (Mystic): Burn, Seal and dark flame.
+	DarkDimensionScepter = {
+		name = "Dark Dimension Scepter",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Dark Kindling",
+			blocks = {
+				{
+					on = "Attack",
+					when = { firstHit = true },
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.25, seconds = 4 } },
+				},
+			},
+		},
+		origin = "Mystic",
+	},
+	DreadLordsCuirass = {
+		name = "Dread Lord's Cuirass",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Dread Silence",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = { { kind = "Status", effect = "Seal", to = "AllInPlace", seconds = 3 } },
+				},
+			},
+		},
+		origin = "Mystic",
+	},
+	EmberOfTheDarkDimension = {
+		name = "Ember of the Dark Dimension",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 0,
+		stats = { critChance = 0.65, critDamage = 0.65 },
+		passive = {
+			name = "Ember Leap",
+			blocks = {
+				{
+					on = "AnyKill",
+					when = { fallenHad = "Burn" },
+					effects = {
+						{ kind = "Status", effect = "Burn", to = "MostHp", strength = 0.35, seconds = 4 },
+						{ kind = "Energy", to = "Self", amount = 6 },
+					},
+				},
+			},
+		},
+		origin = "Mystic",
+	},
+	InfernalSovereignsCrown = {
+		name = "Infernal Sovereign's Crown",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, energyGain = 0.3 },
+		passive = {
+			name = "Sovereign's Pyre",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = {
+						{ kind = "Status", effect = "Burn", to = "AllInPlace", strength = 0.2, seconds = 4 },
+						{ kind = "Energy", to = "Others", amount = 2 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Sovereign's Decree",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Seal", to = "AllInPlace", seconds = 4 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.06 },
+			},
+		},
+		origin = "Mystic",
+	},
+	HeartOfTheDarkDimension = {
+		name = "Heart of the Dark Dimension",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 0.65, special = 0.65 },
+		passive = {
+			name = "Burning Realm",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 10,
+					effects = { { kind = "Status", effect = "Burn", to = "AllInPlace", strength = 0.2, seconds = 4 } },
+				},
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.15, when = { targetHas = { "Burn" } } } },
+				},
+			},
+		},
+		ability = {
+			name = "Open the Gate",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.8 },
+				{ kind = "Status", effect = "Burn", to = "Struck", strength = 0.35, seconds = 5 },
+			},
+		},
+		origin = "Mystic",
+	},
+
+	-- Xu Wenxu (Skill): the first blow, dodges and counters, the ten rings.
+	TenRingsWarlordBlade = {
+		name = "Ten Rings Warlord Blade",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Warlord's Opening",
+			blocks = { { on = "WaveStart", effects = { { kind = "Empower", attacks = 3, value = 0.8 } } } },
+		},
+		origin = "Skill",
+	},
+	ImmortalWarlordsBattleArmor = {
+		name = "Immortal Warlord's Battle Armor",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 1, dodge = 0.3 },
+		passive = {
+			name = "Flowing Counter",
+			blocks = {
+				{
+					on = "Dodge",
+					effects = {
+						{ kind = "Status", effect = "Guard", to = "Self", strength = 0.2, seconds = 3 },
+						{ kind = "Strike", to = "Attacker", power = 0.6 },
+					},
+				},
+			},
+		},
+		origin = "Skill",
+	},
+	ImmortalDynastyJadePendant = {
+		name = "Immortal Dynasty Jade Pendant",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 0.65, energyGain = 0.65 },
+		passive = {
+			name = "Undying Dynasty",
+			blocks = {
+				{
+					on = "WouldFall",
+					once = "Wave",
+					effects = { { kind = "Restore", share = 0.25 }, { kind = "Energy", to = "Self", amount = 6 } },
+				},
+			},
+		},
+		origin = "Skill",
+	},
+	CrimsonConquerorsGauntlet = {
+		name = "Crimson Conqueror's Gauntlet",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, critChance = 0.3 },
+		passive = {
+			name = "Conqueror's Wrath",
+			blocks = {
+				{
+					on = "Hit",
+					effects = { { kind = "Stack", stat = "damage", value = 0.035, max = 0.21, scope = "Wave" } },
+				},
+			},
+		},
+		ability = {
+			name = "Conqueror's Charge",
+			cooldown = 18,
+			effects = {
+				{ kind = "Strike", to = "Front", power = 2.5 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 1 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.2, seconds = 4 },
+			},
+		},
+		origin = "Skill",
+	},
+	TheTenRingsOfImmortality = {
+		name = "The Ten Rings of Immortality",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, attackSpeed = 0.3 },
+		passive = {
+			name = "Tenth Ring",
+			blocks = {
+				{
+					on = "Attack",
+					every = 10,
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 1 },
+						{ kind = "Empower", attacks = 3, value = 0.4 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Ring Storm",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.5 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.2, seconds = 3 },
+				{ kind = "Status", effect = "Guard", to = "Self", strength = 0.2, seconds = 4 },
+			},
+		},
+		origin = "Skill",
+	},
+
+	-- The Creator (Tech): reach to the back line, shields, the grid's Seal.
+	ElasticDisruptor = {
+		name = "Elastic Disruptor",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Full Extension",
+			blocks = { { on = "Attack", every = 3, effects = { { kind = "Strike", to = "Back", power = 0.75 } } } },
+		},
+		origin = "Tech",
+	},
+	MakersBlackCarapace = {
+		name = "Maker's Black Carapace",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Self-Repair",
+			blocks = {
+				{
+					on = "Hit",
+					cooldown = 6,
+					when = { selfLacks = { "Shield" } },
+					effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.07 } },
+				},
+			},
+		},
+		origin = "Tech",
+	},
+	DimensionalCalculator = {
+		name = "Dimensional Calculator",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 0,
+		stats = { critChance = 0.65, special = 0.65 },
+		passive = {
+			name = "Calculated Follow-Up",
+			blocks = {
+				{ on = "AnyUltimate", others = true, effects = { { kind = "Strike", to = "MostHp", power = 0.8 } } },
+			},
+		},
+		origin = "Tech",
+	},
+	MakersCerebralHelmet = {
+		name = "Maker's Cerebral Helmet",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, energyGain = 0.3 },
+		passive = {
+			name = "Precomputed Defense",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = { { kind = "Status", effect = "Shield", to = "Team", strength = 0.055 } },
+				},
+			},
+		},
+		ability = {
+			name = "Cerebral Lock",
+			cooldown = 18,
+			effects = {
+				{ kind = "Strike", to = "Back", power = 3 },
+				{ kind = "Status", effect = "Seal", to = "Struck", seconds = 4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.2, seconds = 4 },
+			},
+		},
+		origin = "Tech",
+	},
+	RealityRewriteEngine = {
+		name = "Reality Rewrite Engine",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { special = 0.65, energyGain = 0.65 },
+		passive = {
+			name = "Rewrite Cycle",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{ kind = "Cleanse", to = "Team", count = 1 },
+						{ kind = "Energy", to = "Team", amount = 3 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Grid Collapse",
+			cooldown = 24,
+			effects = {
+				{ kind = "Status", effect = "Seal", to = "AllEnemies", seconds = 3 },
+				{ kind = "Strike", to = "AllEnemies", power = 1.8 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.05 },
+			},
+		},
+		origin = "Tech",
+	},
+
+	-- Odin (Cosmic): the spear that returns, team auras and Might (Cosmic has no Supports).
+	Gungnir = {
+		name = "Gungnir",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Return to Hand",
+			blocks = { { on = "Kill", by = "Hit", effects = { { kind = "Strike", to = "MostHp", power = 1.6 } } } },
+		},
+		origin = "Cosmic",
+	},
+	AllFathersBattleplate = {
+		name = "All-Father's Battleplate",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "All-Father's Shelter",
+			blocks = { { on = "Always", effects = { { kind = "Aura", stat = "damageTaken", value = -0.03 } } } },
+		},
+		origin = "Cosmic",
+	},
+	OdinsGoldenEyepatch = {
+		name = "Odin's Golden Eyepatch",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 0,
+		stats = { critChance = 0.65, critDamage = 0.65 },
+		passive = {
+			name = "Wisdom of the Eye",
+			blocks = { { on = "Crit", effects = { { kind = "Energy", to = "Team", amount = 2.5 } } } },
+		},
+		origin = "Cosmic",
+	},
+	Draupnir = {
+		name = "Draupnir",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 0,
+		stats = { attack = 0.65, energyGain = 0.65 },
+		passive = {
+			name = "Ninth Night",
+			blocks = {
+				{
+					on = "AnyUltimate",
+					effects = {
+						{ kind = "Stack", stat = "damage", value = 0.02, max = 0.08, scope = "Wave", team = true },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Ring of Plenty",
+			cooldown = 20,
+			effects = {
+				{ kind = "Energy", to = "Team", amount = 6 },
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.12, seconds = 5 },
+			},
+		},
+		origin = "Cosmic",
+	},
+	OdinforceHeart = {
+		name = "Odinforce Heart",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 0.65, attack = 0.65 },
+		passive = {
+			name = "Odinforce",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Aura", stat = "damage", value = 0.05 },
+						{ kind = "Stat", stat = "maxHp", value = 0.02 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Spear Rain",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.8 },
+				{ kind = "Strike", to = "MostHp", power = 3 },
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.1, seconds = 5 },
+			},
+		},
+		origin = "Cosmic",
+	},
+
+	-- Mister Wicked (Mutant): curses and stolen life.
+	EssexGeneticScepter = {
+		name = "Essex Genetic Scepter",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, lifesteal = 0.3 },
+		passive = {
+			name = "Gene Splice",
+			blocks = {
+				{
+					on = "Attack",
+					when = { chance = 0.2 },
+					effects = {
+						{
+							kind = "Curse",
+							seconds = 3,
+							pool = {
+								{ effect = "Weaken", strength = 0.2 },
+								{ effect = "Slow", strength = 0.2 },
+								{ effect = "ArmorBreak", strength = 0.15 },
+								{ effect = "Blind", strength = 0.2 },
+							},
+						},
+					},
+				},
+			},
+		},
+		origin = "Mutant",
+	},
+	SinistersCeremonialCuirass = {
+		name = "Sinister's Ceremonial Cuirass",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 1, lifesteal = 0.3 },
+		passive = {
+			name = "Harvested Vigor",
+			blocks = { { on = "Kill", by = "Hit", effects = { { kind = "Heal", to = "Self", share = 0.07 } } } },
+		},
+		origin = "Mutant",
+	},
+	EssexDnaSignet = {
+		name = "Essex DNA Signet",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 0,
+		stats = { critChance = 0.65, lifesteal = 0.65 },
+		passive = {
+			name = "DNA Sample",
+			blocks = {
+				{
+					on = "Attack",
+					when = { firstHit = true },
+					effects = {
+						{ kind = "Heal", to = "Self", share = 0.025 },
+						{ kind = "Energy", to = "Self", amount = 2 },
+					},
+				},
+			},
+		},
+		origin = "Mutant",
+	},
+	CrimsonGenomeGauntlet = {
+		name = "Crimson Genome Gauntlet",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Genome Rend",
+			blocks = {
+				{
+					on = "Crit",
+					effects = {
+						{ kind = "Status", effect = "Weaken", to = "Target", strength = 0.2, seconds = 4 },
+						{ kind = "Heal", to = "Self", share = 0.02 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Gene Rip",
+			cooldown = 18,
+			effects = {
+				{ kind = "Strike", to = "MostHp", power = 2.2 },
+				{ kind = "Status", effect = "Weaken", to = "Struck", strength = 0.2, seconds = 4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.15, seconds = 4 },
+				{ kind = "Heal", to = "Self", share = 0.05 },
+			},
+		},
+		origin = "Mutant",
+	},
+	ThePrimeGenome = {
+		name = "The Prime Genome",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { lifesteal = 0.65, maxHp = 0.65 },
+		passive = {
+			name = "Prime Strain",
+			blocks = { { on = "Always", effects = { { kind = "Aura", stat = "lifesteal", value = 0.025 } } } },
+		},
+		ability = {
+			name = "Helix Curse",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.6 },
+				{
+					kind = "Curse",
+					to = "Struck",
+					seconds = 4,
+					pool = {
+						{ effect = "Weaken", strength = 0.25 },
+						{ effect = "Slow", strength = 0.25 },
+						{ effect = "ArmorBreak", strength = 0.2 },
+						{ effect = "Blind", strength = 0.25 },
+						{ effect = "Seal" },
+					},
+				},
+			},
+		},
+		origin = "Mutant",
+	},
+
+	-- Elevated Evolusionary (Science): gravity Slows and stacks that grow over a fight.
+	GravitonGauntlet = {
+		name = "Graviton Gauntlet",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, attackSpeed = 0.3 },
+		passive = {
+			name = "Heavy Hand",
+			blocks = {
+				{
+					on = "Attack",
+					when = { firstHit = true },
+					effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.15, seconds = 3 } },
+				},
+			},
+		},
+		origin = "Science",
+	},
+	EvolutionaryCarapace = {
+		name = "Evolutionary Carapace",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Adaptive Plating",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 10,
+					effects = {
+						{ kind = "Stack", stat = "damageTaken", value = -0.025, max = -0.125, scope = "Battle" },
+					},
+				},
+			},
+		},
+		origin = "Science",
+	},
+	GeneticReconstructor = {
+		name = "Genetic Reconstructor",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 0.65, energyGain = 0.65 },
+		passive = {
+			name = "Reconstruct",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.5,
+					effects = {
+						{ kind = "Heal", to = "Self", share = 0.08 },
+						{ kind = "Cleanse", to = "Self", count = 2 },
+					},
+				},
+			},
+		},
+		origin = "Science",
+	},
+	CrimsonGravitonScepter = {
+		name = "Crimson Graviton Scepter",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Graviton Crescent",
+			blocks = {
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.45 } } },
+			},
+		},
+		ability = {
+			name = "Gravity Well",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.2 },
+				{ kind = "Status", effect = "Slow", to = "Struck", strength = 0.2, seconds = 3 },
+			},
+		},
+		origin = "Science",
+	},
+	SingularityOfPerfectEvolution = {
+		name = "Singularity of Perfect Evolution",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { special = 0.65, attack = 0.65 },
+		passive = {
+			name = "Perfect Evolution",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = {
+						{ kind = "Stack", stat = "damage", value = 0.06, max = 0.3, scope = "Battle" },
+						{ kind = "Energy", to = "Others", amount = 3 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Singularity",
+			cooldown = 24,
+			effects = {
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.12, seconds = 5 },
+				{ kind = "Status", effect = "Haste", to = "Team", strength = 0.1, seconds = 5 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.04 },
+			},
+		},
+		origin = "Science",
+	},
+}
 
 return GearDefinitions

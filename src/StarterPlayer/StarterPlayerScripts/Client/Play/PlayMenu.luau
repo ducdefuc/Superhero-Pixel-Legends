@@ -2,13 +2,16 @@
 -- The PLAY Mission Select menu, opened from the left-rail PLAY tile.
 -- Displays the active battle strip (the Infinite wave, or the story stage) with RETURN TO BATTLE,
 -- the wide Story banner (its next stage and stars; PLAY STORY opens the story menu), and four
--- superhero mode cards (INFINITE and BOSS RUSH live, plus RAIDS and CRISIS RUSH previews). Built
+-- superhero mode cards (INFINITE, BOSS RUSH and ORIGIN BOSS live, plus the RAIDS preview). Built
 -- on SuperheroTheme's Comic-Tech Arcade modal system.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
+local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
+local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
+local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
@@ -30,6 +33,8 @@ export type Callbacks = {
 	onInfinite: () -> (),
 	-- PLAY BOSS RUSH: the Boss Rush menu opens.
 	onBossRush: () -> (),
+	-- PLAY ORIGIN BOSS: the Origin Boss menu opens.
+	onOriginBoss: () -> (),
 }
 
 export type PlayMenu = {
@@ -38,6 +43,7 @@ export type PlayMenu = {
 	activeWaveLabel: TextLabel,
 	infiniteMetaLabel: TextLabel,
 	bossRushMetaLabel: TextLabel,
+	originBossMetaLabel: TextLabel,
 	storyStageLabel: TextLabel,
 	storyMetaLabel: TextLabel,
 	footerLabel: TextLabel,
@@ -60,7 +66,7 @@ type ModeCardSpec = {
 	buttonPalette: SuperheroTheme.ButtonPalette,
 	live: boolean,
 	-- What a live card's button does.
-	action: ("Infinite" | "BossRush")?,
+	action: ("Infinite" | "BossRush" | "OriginBoss")?,
 	toastMessage: string?,
 }
 
@@ -459,12 +465,14 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			},
 			live = true,
 		},
+		-- In the slot planned for CRISIS RUSH (docs/ORIGIN_BOSS.md): six bosses, one per origin.
 		{
-			name = "CrisisRushCard",
-			title = "CRISIS RUSH",
-			banner = UiIcons.Banners.Crisis,
-			subtitle = "EXTREME  •  COSMIC MASTERMINDS",
-			buttonText = "COMING SOON",
+			name = "OriginBossCard",
+			title = "ORIGIN BOSS",
+			banner = UiIcons.Banners.OriginBoss,
+			subtitle = "WINS LEFT TODAY --",
+			buttonText = "PLAY ORIGIN BOSS",
+			action = "OriginBoss",
 			accentTop = Color3.fromRGB(36, 102, 168),
 			accentMid = Color3.fromRGB(22, 58, 108),
 			accentDeep = Color3.fromRGB(14, 30, 62),
@@ -474,19 +482,23 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				deep = COLORS.CrimsonDeep,
 				text = COLORS.White,
 			},
-			live = false,
-			toastMessage = "CRISIS RUSH (SECRET MASTERMINDS) — COMING IN A FUTURE UPDATE!",
+			live = true,
 		},
 	}
 
 	local infiniteMetaLabel: TextLabel
 	local bossRushMetaLabel: TextLabel
+	local originBossMetaLabel: TextLabel
 	for idx, spec in modeSpecs do
 		local meta = buildModeCard(spec, idx, modesRow, function()
 			if spec.action == "BossRush" then
 				modal.shade.Visible = false
 				SoundPlayer.play("ui_click")
 				callbacks.onBossRush()
+			elseif spec.action == "OriginBoss" then
+				modal.shade.Visible = false
+				SoundPlayer.play("ui_click")
+				callbacks.onOriginBoss()
 			elseif spec.live then
 				if menu.stage then
 					-- Leaves the story stage for the Infinite run.
@@ -505,6 +517,8 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			infiniteMetaLabel = meta
 		elseif spec.action == "BossRush" then
 			bossRushMetaLabel = meta
+		elseif spec.action == "OriginBoss" then
+			originBossMetaLabel = meta
 		end
 	end
 
@@ -524,6 +538,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		activeWaveLabel = activeWaveLabel,
 		infiniteMetaLabel = infiniteMetaLabel,
 		bossRushMetaLabel = bossRushMetaLabel,
+		originBossMetaLabel = originBossMetaLabel,
 		storyStageLabel = storyStageLabel,
 		storyMetaLabel = storyMetaLabel,
 		footerLabel = footerLabel,
@@ -596,6 +611,13 @@ function PlayMenu.setData(menu: PlayMenu, view: PlayerView)
 	end
 	menu.storyMetaLabel.Text = `{have}/{most} STARS ON NORMAL`
 	menu.bossRushMetaLabel.Text = `BEST RUN {view.bossRush.best} / {#BossRushDefinitions.BOSSES}`
+	-- Wins left today across the six bosses (3 each).
+	local winsLeft = 0
+	for _, boss in OriginBossDefinitions.BOSSES do
+		winsLeft += OriginBossRules.winsLeft(view.originBoss, boss.id)
+	end
+	menu.originBossMetaLabel.Text =
+		`WINS LEFT TODAY {winsLeft} / {OriginBossConfig.WINS_PER_DAY * #OriginBossDefinitions.BOSSES}`
 end
 
 return PlayMenu

@@ -14,11 +14,15 @@ export type Boss = {
 	twistName: string,
 	twist: string,
 	items: { string },
+	-- The fight's background (SpriteSheets.backgrounds): an existing one that suits the boss, until
+	-- the mode has its own (O6, Claude's pick).
+	background: string,
 }
 local Definitions = {}
 Definitions.BOSSES = {
 	{
 		id = "Dormama",
+		background = "BossRush",
 		name = "Dormama",
 		title = "LORD OF THE DARK DIMENSION",
 		origin = "Mystic",
@@ -39,6 +43,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "XuWenxu",
+		background = "Chinatown",
 		name = "Xu Wenxu",
 		title = "THE IMMORTAL WARLORD",
 		origin = "Skill",
@@ -59,6 +64,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "TheCreator",
+		background = "RoboticsLab",
 		name = "The Creator",
 		title = "THE MAKER OF WORLDS",
 		origin = "Tech",
@@ -79,6 +85,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "Odin",
+		background = "BossRush",
 		name = "Odin",
 		title = "THE ALL-FATHER",
 		origin = "Cosmic",
@@ -93,6 +100,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "MisterWicked",
+		background = "HydraLab",
 		name = "Mister Wicked",
 		title = "THE GENE THIEF",
 		origin = "Mutant",
@@ -113,6 +121,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "ElevatedEvolusionary",
+		background = "OscorpLab",
 		name = "Elevated Evolusionary",
 		title = "THE PERFECTIONIST",
 		origin = "Science",

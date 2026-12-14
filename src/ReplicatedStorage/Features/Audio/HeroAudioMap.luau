@@ -296,6 +296,9 @@ local HeroAudioMap = {
 		Tiamout = { cast = "ult_psychic_wave", hit = "atk_sonic_pulse", impact = "ult_cosmic_snap" },
 		Scataan = { cast = "atk_mystic_cast", hit = "ult_arm_lock", impact = "ult_portal_rip" },
 		Arish = { cast = "summon_charge_big", hit = "atk_heavy_punch", impact = "ult_explosion_big" },
+		-- Origin Boss scenes (Client/Battle/Bosses) use the boss's enemy id too.
+		Dormama = { cast = "ult_portal_rip", hit = "atk_elemental_cast", impact = "ult_fire_tornado" },
+		XuWenxu = { cast = "atk_mystic_cast", hit = "atk_shield_clang", impact = "ult_seismic_slam" },
 		-- Legacy UltimateKinds
 		ShieldWall = { impact = "ult_reactor_dome", heal = "ult_reactor_dome" },
 		WebTrap = { impact = "ult_web_thwip" },

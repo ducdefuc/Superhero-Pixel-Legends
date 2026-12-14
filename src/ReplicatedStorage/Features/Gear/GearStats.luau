@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 
 type Bonus = GearTypes.Bonus
@@ -177,18 +178,33 @@ function GearStats.describePiece(piece: GearSave): { string }
 	return GearStats.describe(piece.gearId, piece.quality, piece.level)
 end
 
--- The piece's passive at this quality (its grade scales it; its power-up level doesn't), nil for a
--- piece without one.
-function GearStats.passive(gearId: string, quality: number): Passives.Passive?
+-- Whether the piece's origin bonus works for a hero of `origin`: an Origin Boss piece on a hero of
+-- its own origin (docs/ORIGIN_BOSS.md, decided 4).
+function GearStats.originBonus(gearId: string, origin: string?): boolean
+	local definition = GearDefinitions[gearId]
+	return definition ~= nil and definition.origin ~= nil and definition.origin == origin
+end
+
+-- What the piece's passive's strengths are multiplied by on a hero of `origin` (nil: no hero): its
+-- grade (GearStats.strength), times OriginBossConfig.ORIGIN_BONUS when the origin bonus works. The
+-- bonus scales what the grade scales (Passives.scaled), and only the passive, not the ability.
+function GearStats.passiveStrength(gearId: string, quality: number, origin: string?): number
+	local strength = GearStats.strength(quality)
+	return if GearStats.originBonus(gearId, origin) then strength * OriginBossConfig.ORIGIN_BONUS else strength
+end
+
+-- The piece's passive at this quality (its grade scales it; its power-up level doesn't), and with its
+-- origin bonus on a hero of `origin`; nil for a piece without one.
+function GearStats.passive(gearId: string, quality: number, origin: string?): Passives.Passive?
 	local definition = GearDefinitions[gearId]
 	local passive = if definition then definition.passive else nil
-	return if passive then Passives.scaled(passive, GearStats.strength(quality)) else nil
+	return if passive then Passives.scaled(passive, GearStats.passiveStrength(gearId, quality, origin)) else nil
 end
 
 -- The piece's passive at this quality as the menus say it: its name and what it does (nil for a piece
 -- without one).
-function GearStats.describePassive(gearId: string, quality: number): (string?, string?)
-	local passive = GearStats.passive(gearId, quality)
+function GearStats.describePassive(gearId: string, quality: number, origin: string?): (string?, string?)
+	local passive = GearStats.passive(gearId, quality, origin)
 	if passive == nil then
 		return nil, nil
 	end

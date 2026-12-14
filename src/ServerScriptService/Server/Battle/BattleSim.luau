@@ -1389,15 +1389,10 @@ local function dealDamage(
 		nil,
 		passive
 	)
-	-- Lifesteal: the hero heals by its share of the damage it dealt.
-	if
-		attacker.side == "Hero"
-		and attacker.lifesteal > 0
-		and attacker.alive
-		and attacker.hp < attacker.maxHp
-		and canHeal(attacker)
-	then
-		local healed = math.max(1, math.round(lost * attacker.lifesteal))
+	-- Lifesteal: the hero heals by its share of the damage it dealt (its own, and the team's auras').
+	local steal = if attacker.side == "Hero" then attacker.lifesteal + PassiveRunner.lifesteal(battle, attacker) else 0
+	if steal > 0 and attacker.alive and attacker.hp < attacker.maxHp and canHeal(attacker) then
+		local healed = math.max(1, math.round(lost * steal))
 		attacker.hp = math.min(attacker.hp + healed, attacker.maxHp)
 		emit(events, { kind = "Heal", id = attacker.id, hp = attacker.hp, revived = false, x = attacker.x })
 	end

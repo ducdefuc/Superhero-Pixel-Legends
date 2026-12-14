@@ -1,6 +1,6 @@
 # Gear plan: stats, passives and abilities
 
-Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below), and 152 with the Origin Boss's 30 (2026-12-14, planned for
+Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below), and 152 with the Origin Boss's 30 (2026-12-14, built in
 batch O5; "Origin Boss" below). It covers each piece's stats, its passive, and the
 Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
@@ -211,16 +211,19 @@ Claude:
    text at the piece's grade comes from `GearStats.describeAbility`, but there's no room for it in
    the picker yet.
 6. **The stats** (built): the new weights in `GearDefinitions`.
-7. **The Origin Boss pieces** (batch O5, not built):
-   - `origin` on a `GearDefinition`, and the bonus: `PassiveRunner` scales a piece's passive by its
-     grade times 1.25 when the wearer's origin is the piece's (`Passives.scaled`), and the picker
-     shows the passive at that strength with an ORIGIN BONUS line;
-   - lifesteal in an aura (Prime Strain: every hero's lifesteal);
-   - a random curse on every enemy from an ability (Helix Curse; `Curse` only reaches the target or
-     the attacker today).
+7. **The Origin Boss pieces** (built 2026-12-14, batch O5):
+   - `origin` on a `GearDefinition`, and the bonus: `GearStats.passiveStrength` is the grade's
+     strength times `OriginBossConfig.ORIGIN_BONUS` (1.25) when the wearer's origin is the piece's;
+     `PassiveRunner.setup` scales the passive by it (`Passives.scaled`), and the picker shows the
+     passive at that strength with ORIGIN BONUS +25% after its name (on a hero of another origin,
+     "+25% ON MYSTIC" in grey);
+   - lifesteal in an aura (Prime Strain): `PassiveRunner.lifesteal` adds the standing heroes'
+     lifesteal auras to each hero's own;
+   - a curse on each enemy struck (Helix Curse): a `Curse` with `to = "Struck"` rolls one for every
+     enemy the Strike before it hit.
 
-   The rest is there: Timer stacks that last the battle, team stacks, auras of damage and damage
-   taken, saves, Seals and shields.
+   The rest was there: Timer stacks that last the battle, team stacks, auras of damage and damage
+   taken, saves, Seals and shields. **Tested in Studio** (`docs/ORIGIN_BOSS.md`, "Done in O5").
 
 ## Build order
 
@@ -372,8 +375,8 @@ The Origin Boss mode (owner, 2026-12-14; `docs/ORIGIN_BOSS.md`) has six bosses, 
 and each drops five pieces of its own, drawn on `src/assets/Origin_Mode/<boss>s_gear.png`: three
 Legendary, one Mythic and one Secret, 30 in all, named by the owner. Their stats, passives and
 abilities are Claude's (batch O2, 2026-12-14), priced like every other piece (`G(0, ..., boss=...,
-origin=...)` in `tools/gear/gear_plan.py`). They aren't in the game yet: batch O5 adds them, and until
-then `gear_plan.py` takes their names, slots and rarities from its `PLANNED` list.
+origin=...)` in `tools/gear/gear_plan.py`). They're in `GearDefinitions` since batch O5 (2026-12-14), each
+with its `origin`.
 
 - **Anyone can wear them** (owner). On a hero of the piece's origin its passive is 1.25x: what the
   grade scales (damage, heals, shields, energy, an effect's size, a hold's length), not counts,

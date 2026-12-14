@@ -295,14 +295,13 @@ Every win pays, and may drop one piece:
 
 ## The gear: how it's designed
 
-Designed in O2 (2026-12-14), for the owner to approve: the 30 pieces' stats, passives and 12
+Designed in O2 (2026-12-14) and built in O5 the same day (the owner asked for O5): the 30 pieces' stats, passives and 12
 abilities are in `tools/gear/gear_plan.py`, and their tables in `docs/GEAR_PLAN.md` ("Origin Boss",
 and under "Every piece" and "The Mythic abilities"). All 30 passives are within 0.92 to 1.10 of their
 budgets and the 12 abilities within 0.96 to 1.08, by the same rules as every other piece:
 
 - `G(0, ..., boss="Dormama", origin="Mystic")`: act 0, so no story chapter drops or crafts them, and
-  POWER UP and REFORGE work as for any piece. They're not in `GearDefinitions` until O5;
-  `gear_plan.py`'s `PLANNED` list stands in for them.
+  POWER UP and REFORGE work as for any piece. They're in `GearDefinitions` since O5.
 - Budgets: Legendary passive 11; Mythic passive 15 and an ability worth 4.5 BP a round; Secret
   passive 19 and an ability worth 5.5 BP a round.
 - **The origin bonus** (decided 4): on a hero of the piece's origin, the passive's strengths are
@@ -326,7 +325,7 @@ budgets and the 12 abilities within 0.96 to 1.08, by the same rules as every oth
   scenes can borrow the boss sheets' effects (G4).
 - **Variety:** 15 kinds of trigger across the 30 passives, and 3 of the 9 weapons fire on every Nth
   attack (`GEAR_PLAN.md`, decided 7).
-- **New engine parts** (for O5): the origin bonus itself, lifesteal in an aura (Prime Strain), and a
+- **New engine parts** (built in O5): the origin bonus itself, lifesteal in an aura (Prime Strain), and a
   random curse on every enemy from an ability (Helix Curse). The rest is in the passive engine.
 - **Ability scenes:** Boss Rush's 30 abilities still have no scenes (their effects show at once).
   The 12 origin abilities' scenes are the optional batch G4 below.
@@ -346,7 +345,7 @@ budgets and the 12 abilities within 0.96 to 1.08, by the same rules as every oth
   where the others are 1,738×579. They should do for icons; bigger copies would be sharper.
 - **Not supplied, proposals:**
   - A background. Until the owner draws one (one Origin arena, or one per origin), each boss fights
-    on an existing background that suits it.
+    on an existing background that suits it (O6's picks are in "Done in O6").
   - The PLAY card's banner: drawn by Claude from the six bosses' idle poses (`tools/ui`), unless the
     owner sends one.
   - Each boss's sigil icon (`tools/ui/make_icons.py`, on its origin's icon and color).
@@ -404,8 +403,8 @@ bonus in the gear passives (O5).
   `Server/OriginBoss/OriginBossProgress`.
   - `OriginBossDefinitions` holds each boss's twist name and ultimate name, for the screen.
   - `OriginGear` gives the 30 pieces stand-in entries in `GearDefinitions`: name, slot, rarity,
-    origin and stats, no passives or abilities. That way drops and crafting work now. O5 replaces
-    them with `gear_plan.py`'s pieces.
+    origin and stats, no passives or abilities. That way drops and crafting work now. O5 replaced
+    them with `gear_plan.py`'s pieces in `GearDefinitions` itself, and `OriginGear` is gone.
 - **The run:** `BattleService.startOriginBoss(player, boss, tier, squad)`.
   - It checks the squad: 1 to 4 owned heroes of the boss's origin, no repeats, no gaps.
   - With no squad sent, it takes the origin's saved squad, or else `Progress.bestTeam(save, origin)`.
@@ -437,7 +436,7 @@ bonus in the gear passives (O5).
   - The boss bar shows RINGS n with pips, the resisted kind (-50%, colored frame), EVO n/5 or
     IMMUNE. During Odinsleep, hits on Odin show IMMUNE.
   - The clones are drawn from Mister Wicked's sheet, smaller and tinted purple.
-  - It uses Boss Rush's background until O6.
+  - It used Boss Rush's background until O6; each boss now has its own (O6).
 - **Admin:** "ResetOriginWins" and "OpenOriginTiers" on the admin remote (admin mode on).
 - **Tested:**
   - Selene and StyLua are clean.
@@ -458,6 +457,169 @@ bonus in the gear passives (O5).
     - crafting with too few sigils was refused;
     - on Xu Wenxu, after the twist, the boss bar counted the rings down and they came back to 10.
   - No script errors.
+
+### Done in O5 (2026-12-14)
+
+- **The 30 pieces** are in `GearDefinitions` with their stats, passives (as blocks, like every other
+  piece's), the 12 abilities and their `origin`. Codex's stand-ins (`OriginGear.luau`) are gone.
+  `python tools/gear/gear_plan.py` checks them all against the plan: 152 pieces, 0 problems.
+- **The origin bonus:** `GearStats.passiveStrength(gearId, quality, origin)` is the grade's strength,
+  times `OriginBossConfig.ORIGIN_BONUS` (1.25) when the hero's origin is the piece's.
+  `PassiveRunner.setup` builds the passive with it. So it scales what the grade scales, and the
+  ability isn't changed.
+- **Lifesteal in an aura** (Prime Strain): `PassiveRunner.lifesteal` adds the standing heroes'
+  lifesteal auras to each hero's own lifesteal when it deals damage.
+- **A curse on each enemy struck** (Helix Curse): a `Curse` with `to = "Struck"` rolls one for every
+  enemy the Strike before it hit.
+- **The menus:**
+  - The gear picker's PASSIVE line shows the passive at the hero's strength, with ORIGIN BONUS +25%
+    in the origin's color after its name. On a hero of another origin it shows "+25% ON MYSTIC" in
+    grey.
+  - The picker and the gear page say ORIGIN BOSS in place of BOSS RUSH.
+  - The bag says where a piece comes from: the Mystic Origin Boss, or CRAFT with Mystic sigils.
+- **Tested in Studio** (headless, in a playtest's server on the main place):
+  - Selene and StyLua are clean.
+  - Each of the 30 pieces was worn by the front hero of a squad of its origin, at wave 25 for 70 s,
+    beside the same fight without it. There were no errors, each Mythic and Secret piece fired its
+    ability, and 23 passives changed the fight.
+  - The other seven were forced:
+    - Flowing Counter: 19 dodges, 19 counters and Guard.
+    - Undying Dynasty: left at 31% HP with 7.5 energy.
+    - Dread Silence: Sealed the 2 enemies in place.
+    - Reconstruct: healed 10% and ended Weaken and Slow.
+    - Ember Leap: the Burn leapt to the enemy with the most HP.
+    - All-Father's Shelter: the team took 0.962 as much damage.
+    - Wisdom of the Eye: fired on crits.
+  - The bonus:
+    - Dark Kindling Burns at 0.3125 of attack on a Mystic wearer (0.25 x 1.25).
+    - A Boss Rush piece and a hero of another origin get 1.0.
+    - Prime Strain gives every Mutant hero 3.125% lifesteal.
+  - The 12 abilities, fired on 5 enemies with a lot of HP: each hit, status, Shield (6% and 4% in
+    a fresh battle) and energy as its text says. Helix Curse gave each of the 5 enemies it hit a
+    curse.
+  - The menu text of all 30 read back, at the best roll and with the bonus.
+  - The ORIGIN BONUS line in the picker wasn't looked at on screen: no save in the test owns an
+    Origin Boss piece yet. O6's dossier shows the bonus for every piece.
+- **Something to know:** "its first attack on each enemy" (Dark Kindling, Heavy Hand, DNA Sample)
+  is the passive engine's `firstHit`: the wearer hasn't hit that enemy yet this wave, by any means.
+  On a hero whose ultimate or own passive hits every enemy first (Infinity Mad Robot), these rarely
+  fire. The game's five earlier first-hit pieces work the same way.
+
+### Done in O6 (2026-12-14)
+
+- **The PLAY card:** ORIGIN BOSS takes CRISIS RUSH's slot, with O3's banner, a LIVE badge and WINS
+  LEFT TODAY n / 18. Its button opens the Origin Boss menu.
+- **The menu** (`Client/OriginBoss/OriginBossMenu.luau`), opened from the card. It has three parts:
+  - **The ring:**
+    - The six bosses sit at their origins round the ring (OriginRing's layout and lines). Each shows
+      its icon, its origin badge, its name and WINS n/3.
+    - The middle shows the time to the reset.
+    - Beside the ring are the rules in five lines and the six kinds of sigil the player has.
+    - Tapping a boss opens its dossier. "<" goes back to PLAY.
+  - **The dossier:**
+    - The left side has the portrait (the boss's card art in its origin's frame), name, title and
+      origin.
+    - The NORMAL, HARD and NIGHTMARE tabs show LOCKED until opened. Each shows the tier's level and
+      recommended power, YOUR SQUAD's power (green at or over the recommendation, amber from 70%,
+      red under), what a win pays and the first-win gems while unpaid.
+    - TRAIT, ULTIMATE, AT HALF HP and MORE INFO share one text box. MORE INFO holds the tip, Fury,
+      no stuns and "a loss uses no win".
+    - DROPS shows the five pieces with the tier's odds ("--" where the tier can't drop it) and the
+      player's sigils of that origin.
+    - Tapping a piece shows its name, rarity and slot, its passive at grade S with the origin bonus,
+      its ability, the ORIGIN BONUS line and CRAFT with the price and what the player has.
+    - The bottom row has the SQUAD with its power, WINS TODAY n/3 with the time to the reset, and
+      FIGHT (NO WINS LEFT when there are none). A refusal shows in red over the bottom row.
+    - "<" goes back to the ring.
+  - **The squad:**
+    - It starts as the squad saved with the last fight of that origin, else the four strongest
+      (tanks in front, as `Progress.bestTeam`).
+    - Tapping a slot lists only that origin's owned heroes, strongest first, with power and level.
+      Heroes already in the squad are marked #n.
+    - Picking a hero already in the squad swaps the two. A slot past the end adds the hero. REMOVE
+      empties the slot.
+    - FIGHT with none of the origin says YOU HAVE NO MYSTIC HEROES. The server saves the squad when
+      the fight starts.
+- **The result** (from "OriginBossResult"):
+  - A win shows "DORMAMA FALLS!", the time and the pay (gems, ore and sigils, with the sigils held).
+    It adds the first-win gems and "HARD IS OPEN!", and the piece (its card, or "SOLD (BAG FULL)").
+    It ends with the wins left.
+  - A loss shows DEFEATED, "a loss uses no win" and the boss's tip.
+  - FIGHT AGAIN reopens the dossier on the same tier. LEAVE (or X) goes back to the Infinite run.
+- **CRAFT** sends "CraftOriginPiece". The answer shows as a toast: CRAFTED … IN YOUR BAG, or the
+  server's reason. Too few sigils is caught in the menu before it asks.
+- **Backgrounds** (Claude's pick, until the owner draws one): Dormama and Odin in the Boss Rush
+  arena, Xu Wenxu in Chinatown, The Creator in the Robotics Lab, Mister Wicked in the Hydra Lab and
+  Elevated Evolusionary in the Oscorp Lab (`OriginBossDefinitions`' `background`).
+- **Tested in Studio** on the main place, by clicking through the real menus:
+  - Selene and StyLua are clean.
+  - Playable from PLAY: the card opened the ring, a tap opened Dormama's dossier, and FIGHT started
+    the fight with the picked squad (one hero swapped in the picker). The fight showed the boss and
+    its HP on the Boss Rush arena.
+  - The level-1 squad lost: DEFEATED with the tip, 3/3 wins left. FIGHT AGAIN came back with the
+    same squad.
+  - On the admin save, a Normal win paid 50 gems, 20 ore, 1 sigil and the 300 first-win gems, and
+    said HARD IS OPEN.
+  - Nightmare wins paid 3 sigils each and dropped pieces. The full bag sold one: "SOLD (BAG FULL):
+    +40 GEMS".
+  - CRAFT with 16 sigils and a full bag: YOUR BAG IS FULL. With one slot freed it CRAFTED DARK
+    DIMENSION SCEPTER (GRADE B), and the sigils went from 16 to 1.
+  - Xu Wenxu fought in Chinatown. After the loss, LEAVE went back to the Infinite wave.
+  - **Phone size:** the canvas was set to 693x390 (a phone in landscape). Everything fits, and FIGHT,
+    the slots, the bosses and the pieces are easy to tap. The small text (a Secret piece's ability,
+    the pay line) is as small as Boss Rush's at that size.
+  - Console: no game errors (only the old `rbxassetid://203785492`).
+- **Not seen on screen:** YOU HAVE NO … HEROES (the test save owns every hero), and a win that
+  pays nothing because the wins ran out mid-fight.
+
+### Done in O7 (2026-12-14)
+
+Dormama's and Xu Wenxu's ultimates have their own scenes now, and the other four still use the
+shared boss blast. Nothing changed on the server.
+
+- **Where:** `Client/Battle/Bosses/`.
+  - `OriginScenes.luau` lists the scenes by enemy id. It has `has`, `play`, the impact word
+    (`word`) and `preload`.
+  - `BossKit.luau` holds what the scenes share: sizing a piece, sparks, embers, a piece that pops
+    in and out, the wash, and the squad's line.
+  - `DarkDimensionGate.luau` and `TenRingsBarrage.luau` are the two scenes.
+- **How it plays:** `BattleView`'s `onUltimate` treats an Origin Boss that has a scene like a
+  Celestial. His ultimate's hits wait in the pending scene, and `playScene` hands them to
+  `OriginScenes.play`, which lands each one when its animation gets there (statuses with it).
+  - The cast's `awakened` is the fight's `originState.twisted`.
+  - The impact is the usual big one (zoom, shake, flash), with the boss's word (SCORCH!, SHATTER!)
+    and his impact sound.
+  - `HeroAudioMap.ULTIMATE` has cast, hit and impact cues for both bosses, keyed by their ids, as
+    the Celestials' are.
+- **Dark Dimension Gate:**
+  1. A rift tears open between Dormama's hand and the squad. It widens to the dark oval, then to
+     the portal with the fire swirl turning in it.
+  2. The dark-flame stream pours out across the squad.
+  3. A crystal flame pillar rises out of the ground under each hero, front to back. His hit and the
+     Burn land there.
+  - Past half HP the wash is darker, the pillars are taller and a small flame stays at each hero's
+    feet.
+- **Ten Rings Barrage:**
+  1. The ten rings leave Xu Wenxu's arms and rise into a circle over his head. It glows, then
+     flares white.
+  2. The rings fly down through the squad in two rows of five. Each ring lands one of the ten
+     random hits as its row passes that hero; a hero picked twice takes the second a moment later.
+  3. The blue crescents roll from his feet over the squad, landing the hit on every hero and its
+     Slow.
+  - The scene takes the first ten hits as the rings and the rest as the shockwave, the order
+    `useSpecial` deals them in.
+- **Preload:** when an Origin fight loads, `OriginScenes.preload` loads that boss's pieces. The
+  battle's preload of every image was still running at the first cast (5 s in), and the circle,
+  which shows for about a fifth of a second, never appeared on that cast.
+- **Tested in Studio** (admin save, heroes unkillable, fights started through `StartOriginBoss`):
+  - Both scenes played with no errors. Every hit landed with its number, Burn and Slow showed, and
+    the word and zoom came on the last hit.
+  - A first cast in a fresh playtest showed every piece, after the preload.
+  - One video each: `build/o7/dark-dimension-gate.mp4` and `build/o7/ten-rings-barrage.mp4`.
+  - Console: no game errors (only the old `rbxassetid://203785492`).
+- **Not seen on screen:** Dormama's scene past half HP (the taller pillars and the lingering flames).
+  On Normal he's level 65 with about 1.4 million HP, too much to bring to half in a test, and no
+  admin command sets a boss's HP.
 
 ## What the engine needs
 
@@ -489,8 +651,9 @@ bonus in the gear passives (O5).
 
   Burn, Seal, Slow, Armor break, Shields, Regen and Might are there already. Bosses still can't be
   held (Stun, Freeze and Time stop push their ultimate back instead).
-- **Boss ultimate scenes:** `BattleView`'s `onBossUltimateStart` plays a boss's own scene when it has
-  one, and the shared blast otherwise. A new folder, `Client/Battle/Bosses/`, holds the six, drawn
+- **Boss ultimate scenes:** a boss plays his own scene when he has one, and the shared blast
+  otherwise (built in O7 through `onUltimate`, not `onBossUltimateStart`, which still plays the
+  cut-in; see "Done in O7"). A new folder, `Client/Battle/Bosses/`, holds the six, drawn
   right to left. The screen holds each hit back until the scene lands it, as for heroes.
 - **The origin bonus** in the gear passives: where `Passives.scaled` applies the grade, times 1.25
   when the wearer's origin is the piece's.
@@ -558,8 +721,8 @@ As the other batches (`BUILD_PLAN.md`, and the owner's pace for kit batches):
 
 ## Open for the owner
 
-- **O2's pieces** ("The gear: how it's designed", and `GEAR_PLAN.md`, "Origin Boss"): approve them,
-  or say what to change.
+- **O2's pieces** ("The gear: how it's designed", and `GEAR_PLAN.md`, "Origin Boss"): built in O5
+  as designed, since the owner asked for O5. Say if any should change.
 - **The names.** The sheets say Dormama, Xu Wenxu, The Creator, Odin, Mister Wicked and Elevated
   Evolusionary; the owner's message said Dormamu, Xu Xenwu, The Maker, Odin, Mister Sinister and High
   Evolutionary. This plan follows the sheets (rule 1). The gear keeps the owner's names as given.

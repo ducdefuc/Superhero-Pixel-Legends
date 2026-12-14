@@ -645,8 +645,9 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		}, "   ")
 		details.aboutTitle.Text = "STATS"
 		details.about.Text = table.concat(GearStats.describePiece(piece), "\n")
-		details.found.Text = if definition.act < 1
-			then "Boss Rush's Celestials. POWER UP and REFORGE it in HEROES > UPGRADE > GEAR."
+		details.found.Text = if definition.origin
+			then `The {definition.origin} Origin Boss, or CRAFT it with {definition.origin} sigils. Its passive is 25% stronger on {definition.origin} heroes.`
+			elseif definition.act < 1 then "Boss Rush's Celestials. POWER UP and REFORGE it in HEROES > UPGRADE > GEAR."
 			else `Story chapter {definition.act}'s enemies. POWER UP, REFORGE and CRAFT it in HEROES > UPGRADE > GEAR.`
 		details.owned.Text = if piece.hero ~= "" then `WORN BY {BagArt.heroName(piece.hero)}` else "IN THE BAG"
 		details.action.setText("EQUIP")

@@ -557,10 +557,21 @@ local function run(
 		elseif kind == "Charge" then
 			table.insert(state.charges, effect.effects or {})
 		elseif kind == "Curse" then
-			-- A Dodge's context has no target: its curse goes on the attacker.
-			local target = if effect.to == "Attacker" then context.attacker else context.target
-			if target and effect.pool then
-				PassiveRunner.curse(battle, owner, target, effect.pool, effect.seconds, events)
+			-- A Dodge's context has no target: its curse goes on the attacker. With "Struck", each enemy
+			-- the Strike before it hit rolls its own (The Prime Genome's Helix Curse).
+			local targets: { Fighter } = {}
+			if effect.to == "Struck" then
+				targets = struck
+			else
+				local target = if effect.to == "Attacker" then context.attacker else context.target
+				if target then
+					targets = { target }
+				end
+			end
+			for _, target in targets do
+				if effect.pool then
+					PassiveRunner.curse(battle, owner, target, effect.pool, effect.seconds, events)
+				end
 			end
 		elseif kind == "Cleanse" then
 			for _, fighter in receivers(battle, owner, effect.to or "Self", context) do
@@ -768,7 +779,8 @@ function PassiveRunner.ability(battle: Battle, hero: Fighter, effects: { Effect 
 end
 
 -- Sets up the hero's passives as it joins a battle: its own, then each worn piece's at the piece's
--- grade, with the stats their "Always" blocks give.
+-- grade (and with an Origin Boss piece's origin bonus on a hero of its origin, GearStats), with the
+-- stats their "Always" blocks give.
 function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?)
 	local definition = HeroDefinitions[hero.defId]
 	local blocks: { Block } = {}
@@ -781,7 +793,8 @@ function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?)
 		local gear = GearDefinitions[piece.gearId]
 		local passive = if gear then gear.passive else nil
 		if passive then
-			for _, block in Passives.scaled(passive, GearStats.strength(piece.quality)).blocks do
+			local strength = GearStats.passiveStrength(piece.gearId, piece.quality, hero.origin)
+			for _, block in Passives.scaled(passive, strength).blocks do
 				table.insert(blocks, block)
 				names[#blocks] = passive.name
 			end
@@ -1094,6 +1107,15 @@ function PassiveRunner.energyScale(battle: Battle, fighter: Fighter): number
 		return 1
 	end
 	return 1 + ownOf(battle, fighter, "energy", {}) + auraChange(battle, "energy", fighter, {})
+end
+
+-- The lifesteal the standing heroes' auras give the hero (The Prime Genome's Prime Strain), on top of
+-- its own (its stats and its passives' "Stat" blocks).
+function PassiveRunner.lifesteal(battle: Battle, fighter: Fighter): number
+	if fighter.side ~= "Hero" then
+		return 0
+	end
+	return math.max(0, auraChange(battle, "lifesteal", fighter, {}))
 end
 
 -- The crit chance the hero's passives add to its attack on `target` right now (Mods while a condition

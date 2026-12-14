@@ -915,7 +915,11 @@ local function showHeader(page: GearPage, gearId: string, grade: string?, level:
 	local parts = {
 		colored(string.upper(definition.rarity), rarityColor),
 		SLOT_WORDS[definition.slot] or "",
-		if act and chapter then `CHAPTER {act}-{chapter}` elseif definition.act < 1 then "BOSS RUSH" else "",
+		if act and chapter
+			then `CHAPTER {act}-{chapter}`
+			elseif definition.origin then "ORIGIN BOSS"
+			elseif definition.act < 1 then "BOSS RUSH"
+			else "",
 	}
 	if grade then
 		table.insert(parts, `GRADE {colored(grade, GRADE_COLORS[grade] or COLORS.White)}`)

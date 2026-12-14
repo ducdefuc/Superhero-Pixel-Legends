@@ -20,6 +20,8 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
+local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -638,6 +640,8 @@ local function buildDetails(parent: Frame): Details
 		filled,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
 	)
+	-- An Origin Boss piece's ORIGIN BONUS, after the passive's name.
+	passive.RichText = true
 	local passiveText = SuperheroTheme.text(
 		"PassiveText",
 		"",
@@ -733,15 +737,27 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	details.name.Text = GearStats.title(piece)
 	details.info.Text = table.concat({
 		`<font color="#{rarityColor:ToHex()}">{string.upper(definition.rarity)}</font>`,
-		if definition.act < 1 then "BOSS RUSH" else `ACT {definition.act}`,
+		if definition.origin then "ORIGIN BOSS" elseif definition.act < 1 then "BOSS RUSH" else `ACT {definition.act}`,
 		`GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`,
 	}, "   ")
 	local lines = GearStats.describePiece(piece)
 	for index, label in details.stats do
 		label.Text = lines[index] or ""
 	end
-	local passiveName, passiveText = GearStats.describePassive(piece.gearId, piece.quality)
-	details.passive.Text = if passiveName then `PASSIVE: {string.upper(passiveName)}` else "PASSIVE"
+	-- On a hero of an Origin Boss piece's origin, the passive shows with its bonus, and the line says
+	-- ORIGIN BONUS; on any other hero it says which origin would get it.
+	local heroOrigin = HeroDefinitions[heroId] and HeroDefinitions[heroId].origin
+	local passiveName, passiveText = GearStats.describePassive(piece.gearId, piece.quality, heroOrigin)
+	local passiveLine = if passiveName then `PASSIVE: {string.upper(passiveName)}` else "PASSIVE"
+	local pieceOrigin = definition.origin
+	if passiveName and pieceOrigin then
+		local percent = math.round((OriginBossConfig.ORIGIN_BONUS - 1) * 100)
+		local color = (Origins.COLORS :: any)[pieceOrigin] or COLORS.GoldLight
+		passiveLine ..= if GearStats.originBonus(piece.gearId, heroOrigin)
+			then `   <font color="#{color:ToHex()}">ORIGIN BONUS +{percent}%</font>`
+			else `   <font color="#{COLORS.Steel:ToHex()}">+{percent}% ON {string.upper(pieceOrigin)}</font>`
+	end
+	details.passive.Text = passiveLine
 	details.passiveText.Text = string.upper(passiveText or "")
 	details.ability.Visible = (MenuKit.RARITY_RANK[definition.rarity] or 0) >= ABILITY_RANK
 	local abilityName, _, cooldown = GearStats.describeAbility(piece.gearId, piece.quality)
