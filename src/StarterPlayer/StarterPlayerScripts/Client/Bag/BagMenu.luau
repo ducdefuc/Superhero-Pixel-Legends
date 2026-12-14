@@ -50,8 +50,8 @@ local GRADE_COLORS = MenuKit.GRADE_COLORS
 local GRID_COLUMNS = 5
 local GRID_GAP = 8
 local TILE_ASPECT = 0.82
--- The details' paragraphs' text size, as a share of the details panel's height.
-local PARAGRAPH_SIZE = 0.038
+local MAX_STAT_CHIPS = 3
+local DESC_TEXT_RATIO = 0.034
 
 local TABS: { { key: TabName, title: string } } = {
 	{ key = "All", title = "ALL" },
@@ -83,6 +83,13 @@ local ACTION: SuperheroTheme.ButtonPalette = {
 	deep = COLORS.GoldDeep,
 	text = COLORS.White,
 	slice = UiIcons.Slices.Buttons.Gold,
+}
+local FORGE_ACTION: SuperheroTheme.ButtonPalette = {
+	top = Color3.fromRGB(255, 166, 76),
+	mid = Color3.fromRGB(218, 92, 32),
+	deep = Color3.fromRGB(132, 42, 16),
+	text = COLORS.White,
+	slice = UiIcons.Slices.Buttons.Ember,
 }
 
 export type Callbacks = {
@@ -116,21 +123,55 @@ type Tile = {
 	gradeLetter: TextLabel?,
 }
 
+type StatChip = {
+	root: Frame,
+	stroke: UIStroke,
+	label: TextLabel,
+}
+
 type Details = {
+	panelRimGradient: UIGradient,
 	filled: Frame,
 	empty: TextLabel,
-	glow: Frame,
+	pedestalRimGradient: UIGradient,
+	pedestalPlateGradient: UIGradient,
+	pedestalGlow: Frame,
 	picture: Picture,
 	gradeBadge: Frame,
 	gradeText: TextLabel,
+	levelBadge: Frame,
+	levelBadgeText: TextLabel,
+	rarityBadge: SuperheroTheme.RarityBadge,
+	kindPill: Frame,
+	kindText: TextLabel,
 	name: TextLabel,
-	info: TextLabel,
-	aboutTitle: TextLabel,
+	gearMeta: Frame,
+	levelPill: Frame,
+	levelPillStroke: UIStroke,
+	levelPillText: TextLabel,
+	rollLabel: TextLabel,
+	rollFill: Frame,
+	itemMeta: Frame,
+	itemMetaText: TextLabel,
+	gearBody: Frame,
+	statsBonusLabel: TextLabel,
+	statChips: { StatChip },
+	passiveCard: Frame,
+	passiveName: TextLabel,
+	passiveDesc: TextLabel,
+	abilityCard: Frame,
+	abilityStroke: UIStroke,
+	abilityAccent: Frame,
+	abilityName: TextLabel,
+	abilityCooldown: TextLabel,
+	abilityDesc: TextLabel,
+	itemBody: Frame,
 	about: TextLabel,
 	found: TextLabel,
-	owned: TextLabel,
 	action: SuperheroTheme.ArcadeButton,
-	paragraphs: { TextLabel },
+	forgeButton: SuperheroTheme.ArcadeButton,
+	fitDescriptions: () -> (),
+	resetScroll: () -> (),
 	body: Frame,
 }
 
@@ -409,33 +450,80 @@ local function sizeGrid(menu: BagMenu)
 	menu.grid.CellSize = UDim2.fromOffset(cellW, math.floor(cellW / TILE_ASPECT))
 end
 
-local function sectionTitle(name: string, text: string, y: number, parent: Instance): TextLabel
-	return SuperheroTheme.text(
-		name,
-		text,
-		COLORS.Gold,
-		UDim2.fromScale(0.06, y),
-		UDim2.fromScale(0.88, 0.036),
-		parent,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 8 }
-	)
-end
+local function scrollingLabel(
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	color: Color3,
+	parent: Instance,
+	zIndex: number
+): (TextLabel, ScrollingFrame)
+	local scroller = Instance.new("ScrollingFrame")
+	scroller.Name = `{name}Scroll`
+	scroller.BackgroundTransparency = 1
+	scroller.BorderSizePixel = 0
+	scroller.Position = position
+	scroller.Size = size
+	scroller.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroller.ScrollBarThickness = 4
+	scroller.ScrollBarImageColor3 = COLORS.Gold
+	scroller.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroller.CanvasSize = UDim2.new()
+	scroller.ZIndex = zIndex
+	scroller.Parent = parent
 
--- A paragraph: wrapped, top-left, its text size set by fitParagraphs.
-local function paragraph(name: string, y: number, height: number, color: Color3, parent: Instance): TextLabel
+	local pad = Instance.new("UIPadding")
+	pad.PaddingBottom = UDim.new(0, 4)
+	pad.PaddingRight = UDim.new(0, 6)
+	pad.Parent = scroller
+
 	local label = SuperheroTheme.text(
 		name,
 		"",
 		color,
-		UDim2.fromScale(0.06, y),
-		UDim2.fromScale(0.88, height),
-		parent,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+		UDim2.new(),
+		UDim2.fromScale(1, 0),
+		scroller,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = zIndex + 1 }
 	)
 	label.TextScaled = false
+	label.TextSize = 14
 	label.TextWrapped = true
 	label.TextYAlignment = Enum.TextYAlignment.Top
-	return label
+	label.AutomaticSize = Enum.AutomaticSize.Y
+	return label, scroller
+end
+
+local function makeSubCard(
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	accentColor: Color3,
+	parent: Instance,
+	zIndex: number
+): (Frame, UIStroke, Frame)
+	local card = Instance.new("Frame")
+	card.Name = name
+	card.BackgroundColor3 = COLORS.White
+	card.BorderSizePixel = 0
+	card.Position = position
+	card.Size = size
+	card.ClipsDescendants = true
+	card.ZIndex = zIndex
+	card.Parent = parent
+	SuperheroTheme.corner(card, 4)
+	SuperheroTheme.gradient(card, Color3.fromRGB(24, 34, 66), Color3.fromRGB(13, 19, 40), 90)
+	local stroke = SuperheroTheme.stroke(card, COLORS.Ink, 1.6)
+
+	local accent = Instance.new("Frame")
+	accent.Name = "Accent"
+	accent.BackgroundColor3 = accentColor
+	accent.BorderSizePixel = 0
+	accent.Size = UDim2.new(0, 3, 1, 0)
+	accent.ZIndex = zIndex + 1
+	accent.Parent = card
+
+	return card, stroke, accent
 end
 
 local function buildDetails(parent: Frame): Details
@@ -447,8 +535,8 @@ local function buildDetails(parent: Frame): Details
 		rimLight = COLORS.SteelLight,
 		rimMid = COLORS.Steel,
 		rimDeep = COLORS.SteelDeep,
-		bodyTop = COLORS.PlateTop,
-		bodyBottom = COLORS.Inset,
+		bodyTop = Color3.fromRGB(26, 38, 72),
+		bodyBottom = Color3.fromRGB(11, 16, 36),
 		rimPixels = 3,
 		rivets = true,
 		zIndex = 6,
@@ -473,55 +561,72 @@ local function buildDetails(parent: Frame): Details
 	filled.ZIndex = 7
 	filled.Parent = body
 
-	-- The picture on a comic backdrop lit in the rarity's color.
-	local stage = Instance.new("Frame")
-	stage.Name = "Stage"
-	stage.BackgroundColor3 = COLORS.Track
-	stage.BorderSizePixel = 0
-	stage.Position = UDim2.fromScale(0.04, 0.025)
-	stage.Size = UDim2.fromScale(0.92, 0.25)
-	stage.ClipsDescendants = true
-	stage.ZIndex = 7
-	stage.Parent = filled
-	SuperheroTheme.corner(stage, 3)
-	SuperheroTheme.stroke(stage, COLORS.Ink, 1.8)
-	SuperheroTheme.addHalftoneStrip(stage, 14, true, 0.82)
+	--------------------------------------------------------------------------------------------
+	-- Top Showcase Header: Rarity-Framed Pedestal (left) + Identity & Telemetry (right)
+	--------------------------------------------------------------------------------------------
+	local pedestal = Instance.new("Frame")
+	pedestal.Name = "Pedestal"
+	pedestal.BackgroundColor3 = COLORS.White
+	pedestal.BorderSizePixel = 0
+	pedestal.Position = UDim2.fromScale(0.032, 0.022)
+	pedestal.Size = UDim2.fromScale(0.295, 0.225)
+	pedestal.ZIndex = 7
+	pedestal.Parent = filled
+	SuperheroTheme.corner(pedestal, 4)
+	local pedestalRimGradient = SuperheroTheme.gradient(pedestal, COLORS.SteelLight, COLORS.SteelDeep, 90)
+	SuperheroTheme.stroke(pedestal, COLORS.Ink, 2)
+	local pedestalAspect = Instance.new("UIAspectRatioConstraint")
+	pedestalAspect.AspectRatio = 1
+	pedestalAspect.Parent = pedestal
 
-	local glow = Instance.new("Frame")
-	glow.Name = "Glow"
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.5, 0.55)
-	glow.Size = UDim2.fromScale(0.9, 0.9)
-	glow.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	glow.BackgroundColor3 = COLORS.Rarity.Rare
-	glow.BackgroundTransparency = 0.45
-	glow.BorderSizePixel = 0
-	glow.ZIndex = 7
-	glow.Parent = stage
-	local glowCorner = Instance.new("UICorner")
-	glowCorner.CornerRadius = UDim.new(0.5, 0)
-	glowCorner.Parent = glow
-	local glowFade = Instance.new("UIGradient")
-	glowFade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.1),
-		NumberSequenceKeypoint.new(0.7, 0.75),
-		NumberSequenceKeypoint.new(1, 1),
+	local pedestalPlate = Instance.new("Frame")
+	pedestalPlate.Name = "Plate"
+	pedestalPlate.BackgroundColor3 = COLORS.White
+	pedestalPlate.BorderSizePixel = 0
+	pedestalPlate.Position = UDim2.fromOffset(3, 3)
+	pedestalPlate.Size = UDim2.new(1, -6, 1, -6)
+	pedestalPlate.ClipsDescendants = true
+	pedestalPlate.ZIndex = 8
+	pedestalPlate.Parent = pedestal
+	SuperheroTheme.corner(pedestalPlate, 3)
+	local pedestalPlateGradient = SuperheroTheme.gradient(pedestalPlate, COLORS.PlateTop, COLORS.Inset, 90)
+	SuperheroTheme.stroke(pedestalPlate, COLORS.Ink, 1.2)
+	SuperheroTheme.addHalftoneStrip(pedestalPlate, 10, true, 0.84)
+
+	local pedestalGlow = Instance.new("Frame")
+	pedestalGlow.Name = "Glow"
+	pedestalGlow.BackgroundColor3 = COLORS.Rarity.Rare
+	pedestalGlow.BackgroundTransparency = 0.5
+	pedestalGlow.BorderSizePixel = 0
+	pedestalGlow.Size = UDim2.fromScale(1, 1)
+	pedestalGlow.ZIndex = 8
+	pedestalGlow.Parent = pedestalPlate
+	local pedestalGlowGrad = Instance.new("UIGradient")
+	pedestalGlowGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.92),
+		NumberSequenceKeypoint.new(1, 0.14),
 	})
-	glowFade.Rotation = 90
-	glowFade.Parent = glow
+	pedestalGlowGrad.Rotation = 90
+	pedestalGlowGrad.Parent = pedestalGlow
 
-	local picture = BagArt.buildPicture(stage, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.8, 0.8), 8)
+	local picture = BagArt.buildPicture(pedestalPlate, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.82, 0.82), 9)
+	TweenService:Create(
+		picture.image,
+		TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Position = UDim2.fromScale(0.5, 0.47) }
+	):Play()
 
 	local gradeBadge = Instance.new("Frame")
 	gradeBadge.Name = "Grade"
-	gradeBadge.Position = UDim2.fromScale(0.03, 0.05)
-	gradeBadge.Size = UDim2.fromScale(0.14, 0.2)
-	gradeBadge.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	gradeBadge.Position = UDim2.fromScale(0.05, 0.05)
+	gradeBadge.Size = UDim2.fromScale(0.31, 0.31)
+	gradeBadge.BackgroundColor3 = GRADE_COLORS.S
 	gradeBadge.BorderSizePixel = 0
-	gradeBadge.ZIndex = 9
-	gradeBadge.Parent = stage
+	gradeBadge.Rotation = -6
+	gradeBadge.ZIndex = 11
+	gradeBadge.Parent = pedestalPlate
 	SuperheroTheme.corner(gradeBadge, 3)
-	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.6)
+	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.8)
 	local gradeText = SuperheroTheme.text(
 		"Letter",
 		"",
@@ -529,89 +634,468 @@ local function buildDetails(parent: Frame): Details
 		UDim2.fromScale(0.05, 0.06),
 		UDim2.fromScale(0.9, 0.88),
 		gradeBadge,
-		{ strokeThickness = 1.6, zIndex = 10 }
+		{ strokeThickness = 1.8, zIndex = 12 }
+	)
+
+	local levelBadge = Instance.new("Frame")
+	levelBadge.Name = "LevelBadge"
+	levelBadge.AnchorPoint = Vector2.new(1, 1)
+	levelBadge.Position = UDim2.fromScale(0.96, 0.96)
+	levelBadge.Size = UDim2.fromScale(0.46, 0.24)
+	levelBadge.BackgroundColor3 = COLORS.Ink
+	levelBadge.BackgroundTransparency = 0.08
+	levelBadge.BorderSizePixel = 0
+	levelBadge.Visible = false
+	levelBadge.ZIndex = 11
+	levelBadge.Parent = pedestalPlate
+	SuperheroTheme.corner(levelBadge, 3)
+	SuperheroTheme.stroke(levelBadge, COLORS.Gold, 1.4)
+	local levelBadgeText = SuperheroTheme.text(
+		"Text",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		levelBadge,
+		{ strokeThickness = 1.4, zIndex = 12 }
+	)
+
+	-- Right Identity Column
+	local headerRight = Instance.new("Frame")
+	headerRight.Name = "HeaderRight"
+	headerRight.BackgroundTransparency = 1
+	headerRight.Position = UDim2.fromScale(0.348, 0.022)
+	headerRight.Size = UDim2.fromScale(0.620, 0.225)
+	headerRight.ZIndex = 7
+	headerRight.Parent = filled
+
+	local rarityBadge = SuperheroTheme.rarityBadge({
+		name = "Rarity",
+		position = UDim2.fromScale(0, 0),
+		size = UDim2.fromScale(0.51, 0.25),
+		parent = headerRight,
+		cornerPixels = 3,
+		strokeThickness = 1.5,
+		textStrokeThickness = 1.5,
+		zIndex = 8,
+	})
+
+	local kindPill = Instance.new("Frame")
+	kindPill.Name = "KindPill"
+	kindPill.BackgroundColor3 = COLORS.Inset
+	kindPill.BorderSizePixel = 0
+	kindPill.Position = UDim2.fromScale(0.54, 0.01)
+	kindPill.Size = UDim2.fromScale(0.46, 0.23)
+	kindPill.ZIndex = 8
+	kindPill.Parent = headerRight
+	SuperheroTheme.corner(kindPill, 3)
+	SuperheroTheme.stroke(kindPill, COLORS.Steel, 1.3)
+	local kindText = SuperheroTheme.text(
+		"Text",
+		"",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.06, 0.1),
+		UDim2.fromScale(0.88, 0.8),
+		kindPill,
+		{ strokeThickness = 1.3, zIndex = 9 }
 	)
 
 	local name = SuperheroTheme.text(
 		"Name",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.05, 0.288),
-		UDim2.fromScale(0.9, 0.052),
-		filled,
-		{ strokeThickness = 2, zIndex = 8 }
+		UDim2.fromScale(0, 0.28),
+		UDim2.fromScale(1, 0.38),
+		headerRight,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 8 }
 	)
-	local info = SuperheroTheme.text(
-		"Info",
-		"",
+	name.TextWrapped = true
+	local nameLimit = Instance.new("UITextSizeConstraint")
+	nameLimit.MinTextSize = 10
+	nameLimit.MaxTextSize = 18
+	nameLimit.Parent = name
+
+	-- Gear Meta Row: Level Pill + Quality Roll Bar
+	local gearMeta = Instance.new("Frame")
+	gearMeta.Name = "GearMeta"
+	gearMeta.BackgroundTransparency = 1
+	gearMeta.Position = UDim2.fromScale(0, 0.69)
+	gearMeta.Size = UDim2.fromScale(1, 0.31)
+	gearMeta.ZIndex = 8
+	gearMeta.Parent = headerRight
+
+	local levelPill = Instance.new("Frame")
+	levelPill.Name = "LevelPill"
+	levelPill.BackgroundColor3 = COLORS.Inset
+	levelPill.BorderSizePixel = 0
+	levelPill.Position = UDim2.fromScale(0, 0.08)
+	levelPill.Size = UDim2.fromScale(0.45, 0.84)
+	levelPill.ZIndex = 8
+	levelPill.Parent = gearMeta
+	SuperheroTheme.corner(levelPill, 3)
+	local levelPillStroke = SuperheroTheme.stroke(levelPill, COLORS.Steel, 1.4)
+	local levelPillText = SuperheroTheme.text(
+		"Text",
+		"LV +0/10",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.346),
-		UDim2.fromScale(0.9, 0.036),
-		filled,
-		{ strokeThickness = 1.4, zIndex = 8 }
+		UDim2.fromScale(0.06, 0.12),
+		UDim2.fromScale(0.88, 0.76),
+		levelPill,
+		{ strokeThickness = 1.3, zIndex = 9 }
 	)
-	info.RichText = true
 
-	local divider = Instance.new("Frame")
-	divider.Name = "Divider"
-	divider.BackgroundColor3 = COLORS.Steel
-	divider.BackgroundTransparency = 0.3
-	divider.BorderSizePixel = 0
-	divider.Position = UDim2.fromScale(0.06, 0.395)
-	divider.Size = UDim2.new(0.88, 0, 0, 2)
-	divider.ZIndex = 8
-	divider.Parent = filled
+	local rollBox = Instance.new("Frame")
+	rollBox.Name = "RollBox"
+	rollBox.BackgroundTransparency = 1
+	rollBox.Position = UDim2.fromScale(0.48, 0)
+	rollBox.Size = UDim2.fromScale(0.52, 1)
+	rollBox.ZIndex = 8
+	rollBox.Parent = gearMeta
+	local rollLabel = SuperheroTheme.text(
+		"Label",
+		"ROLL 100%",
+		COLORS.GoldLight,
+		UDim2.fromScale(0, 0),
+		UDim2.fromScale(1, 0.54),
+		rollBox,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.3, zIndex = 9 }
+	)
+	local rollTrack = Instance.new("Frame")
+	rollTrack.Name = "Track"
+	rollTrack.BackgroundColor3 = COLORS.Track
+	rollTrack.BorderSizePixel = 0
+	rollTrack.Position = UDim2.fromScale(0, 0.60)
+	rollTrack.Size = UDim2.fromScale(1, 0.34)
+	rollTrack.ClipsDescendants = true
+	rollTrack.ZIndex = 8
+	rollTrack.Parent = rollBox
+	SuperheroTheme.corner(rollTrack, 2)
+	SuperheroTheme.stroke(rollTrack, COLORS.Ink, 1.3)
+	local rollFill = Instance.new("Frame")
+	rollFill.Name = "Fill"
+	rollFill.BackgroundColor3 = COLORS.Gold
+	rollFill.BorderSizePixel = 0
+	rollFill.Size = UDim2.fromScale(1, 1)
+	rollFill.ZIndex = 9
+	rollFill.Parent = rollTrack
+	SuperheroTheme.corner(rollFill, 2)
 
-	local aboutTitle = sectionTitle("AboutTitle", "ABOUT", 0.41, filled)
-	local about = paragraph("About", 0.45, 0.16, COLORS.White, filled)
-	sectionTitle("FoundTitle", "FOUND IN", 0.62, filled)
-	local found = paragraph("Found", 0.66, 0.13, COLORS.OffWhite, filled)
-	local owned = SuperheroTheme.text(
-		"Owned",
+	-- Item Meta Row (non-gear items)
+	local itemMeta = Instance.new("Frame")
+	itemMeta.Name = "ItemMeta"
+	itemMeta.BackgroundColor3 = COLORS.Inset
+	itemMeta.BorderSizePixel = 0
+	itemMeta.Position = UDim2.fromScale(0, 0.72)
+	itemMeta.Size = UDim2.fromScale(1, 0.26)
+	itemMeta.Visible = false
+	itemMeta.ZIndex = 8
+	itemMeta.Parent = headerRight
+	SuperheroTheme.corner(itemMeta, 3)
+	SuperheroTheme.stroke(itemMeta, COLORS.CyanDeep, 1.4)
+	local itemMetaText = SuperheroTheme.text(
+		"Text",
 		"",
 		COLORS.CyanLight,
-		UDim2.fromScale(0.05, 0.8),
-		UDim2.fromScale(0.9, 0.045),
-		filled,
-		{ strokeThickness = 1.6, zIndex = 8 }
+		UDim2.fromScale(0.06, 0.1),
+		UDim2.fromScale(0.88, 0.8),
+		itemMeta,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 9 }
 	)
-	-- USE, or EQUIP for gear.
+
+	--------------------------------------------------------------------------------------------
+	-- Middle Gear Body: Stats Chips + Passive Card + Active Ability Card
+	--------------------------------------------------------------------------------------------
+	local gearBody = Instance.new("Frame")
+	gearBody.Name = "GearBody"
+	gearBody.BackgroundTransparency = 1
+	gearBody.Position = UDim2.fromScale(0.032, 0.264)
+	gearBody.Size = UDim2.fromScale(0.936, 0.594)
+	gearBody.ZIndex = 7
+	gearBody.Parent = filled
+
+	-- Card 1: STATS
+	local statsCard =
+		makeSubCard("StatsCard", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.22), COLORS.Gold, gearBody, 7)
+	SuperheroTheme.text(
+		"Header",
+		"STATS",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.035, 0.06),
+		UDim2.fromScale(0.32, 0.28),
+		statsCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
+	)
+	local statsBonusLabel = SuperheroTheme.text(
+		"Bonus",
+		"",
+		COLORS.Muted,
+		UDim2.fromScale(0.36, 0.08),
+		UDim2.fromScale(0.61, 0.24),
+		statsCard,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 9 }
+	)
+	local statsRow = Instance.new("Frame")
+	statsRow.Name = "Row"
+	statsRow.BackgroundTransparency = 1
+	statsRow.Position = UDim2.fromScale(0.035, 0.39)
+	statsRow.Size = UDim2.fromScale(0.935, 0.51)
+	statsRow.ZIndex = 8
+	statsRow.Parent = statsCard
+	local statsList = Instance.new("UIListLayout")
+	statsList.FillDirection = Enum.FillDirection.Horizontal
+	statsList.VerticalAlignment = Enum.VerticalAlignment.Center
+	statsList.SortOrder = Enum.SortOrder.LayoutOrder
+	statsList.Padding = UDim.new(0.025, 0)
+	statsList.Parent = statsRow
+
+	local statChips: { StatChip } = {}
+	for i = 1, MAX_STAT_CHIPS do
+		local chip = Instance.new("Frame")
+		chip.Name = `Stat{i}`
+		chip.LayoutOrder = i
+		chip.BackgroundColor3 = COLORS.Track
+		chip.BorderSizePixel = 0
+		chip.Size = UDim2.fromScale(0.485, 1)
+		chip.Visible = false
+		chip.ZIndex = 9
+		chip.Parent = statsRow
+		SuperheroTheme.corner(chip, 3)
+		local chipStroke = SuperheroTheme.stroke(chip, COLORS.SteelDeep, 1.3)
+		local chipLabel = SuperheroTheme.text(
+			"Text",
+			"",
+			if i == 1 then COLORS.EmeraldLight else COLORS.CyanLight,
+			UDim2.fromScale(0.06, 0.12),
+			UDim2.fromScale(0.88, 0.76),
+			chip,
+			{ strokeThickness = 1.3, zIndex = 10 }
+		)
+		table.insert(statChips, { root = chip, stroke = chipStroke, label = chipLabel })
+	end
+
+	-- Card 2: PASSIVE
+	local passiveCard =
+		makeSubCard("PassiveCard", UDim2.fromScale(0, 0.244), UDim2.fromScale(1, 0.362), COLORS.Cyan, gearBody, 7)
+	local passiveTag = Instance.new("Frame")
+	passiveTag.Name = "Tag"
+	passiveTag.BackgroundColor3 = COLORS.Cobalt
+	passiveTag.BorderSizePixel = 0
+	passiveTag.Position = UDim2.fromScale(0.035, 0.07)
+	passiveTag.Size = UDim2.fromScale(0.24, 0.20)
+	passiveTag.ZIndex = 9
+	passiveTag.Parent = passiveCard
+	SuperheroTheme.corner(passiveTag, 2)
+	SuperheroTheme.stroke(passiveTag, COLORS.Ink, 1.2)
+	SuperheroTheme.text(
+		"Text",
+		"PASSIVE",
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		passiveTag,
+		{ strokeThickness = 1.2, zIndex = 10 }
+	)
+	local passiveName = SuperheroTheme.text(
+		"Name",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.295, 0.06),
+		UDim2.fromScale(0.675, 0.22),
+		passiveCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 9 }
+	)
+	local passiveDesc, passiveScroll = scrollingLabel(
+		"Desc",
+		UDim2.fromScale(0.035, 0.32),
+		UDim2.fromScale(0.935, 0.62),
+		COLORS.OffWhite,
+		passiveCard,
+		9
+	)
+
+	-- Card 3: ACTIVE ABILITY (Mythic / Secret / Divine)
+	local abilityCard, abilityStroke, abilityAccent =
+		makeSubCard("AbilityCard", UDim2.fromScale(0, 0.630), UDim2.fromScale(1, 0.370), COLORS.Gold, gearBody, 7)
+	local abilitySpark = SuperheroTheme.icon(
+		"Spark",
+		UiIcons.Spark,
+		UDim2.fromScale(0.032, 0.06),
+		UDim2.fromScale(0.075, 0.21),
+		abilityCard,
+		true
+	)
+	abilitySpark.ZIndex = 9
+	local abilityName = SuperheroTheme.text(
+		"Name",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.115, 0.055),
+		UDim2.fromScale(0.62, 0.22),
+		abilityCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 9 }
+	)
+	local cdPill = Instance.new("Frame")
+	cdPill.Name = "Cooldown"
+	cdPill.AnchorPoint = Vector2.new(1, 0)
+	cdPill.BackgroundColor3 = COLORS.Track
+	cdPill.BorderSizePixel = 0
+	cdPill.Position = UDim2.fromScale(0.97, 0.065)
+	cdPill.Size = UDim2.fromScale(0.22, 0.20)
+	cdPill.ZIndex = 9
+	cdPill.Parent = abilityCard
+	SuperheroTheme.corner(cdPill, 2)
+	SuperheroTheme.stroke(cdPill, COLORS.Cyan, 1.2)
+	local abilityCooldown = SuperheroTheme.text(
+		"Text",
+		"",
+		COLORS.CyanLight,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		cdPill,
+		{ strokeThickness = 1.2, zIndex = 10 }
+	)
+	local abilityDesc, abilityScroll = scrollingLabel(
+		"Desc",
+		UDim2.fromScale(0.035, 0.31),
+		UDim2.fromScale(0.935, 0.63),
+		COLORS.AmberLight,
+		abilityCard,
+		9
+	)
+
+	--------------------------------------------------------------------------------------------
+	-- Middle Non-Gear Item Body: ABOUT + FOUND IN
+	--------------------------------------------------------------------------------------------
+	local itemBody = Instance.new("Frame")
+	itemBody.Name = "ItemBody"
+	itemBody.BackgroundTransparency = 1
+	itemBody.Position = UDim2.fromScale(0.032, 0.264)
+	itemBody.Size = UDim2.fromScale(0.936, 0.594)
+	itemBody.Visible = false
+	itemBody.ZIndex = 7
+	itemBody.Parent = filled
+
+	local aboutCard =
+		makeSubCard("AboutCard", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.48), COLORS.Gold, itemBody, 7)
+	SuperheroTheme.text(
+		"Header",
+		"ABOUT",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.035, 0.06),
+		UDim2.fromScale(0.9, 0.16),
+		aboutCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 9 }
+	)
+	local about, aboutScroll =
+		scrollingLabel("Text", UDim2.fromScale(0.035, 0.26), UDim2.fromScale(0.935, 0.68), COLORS.White, aboutCard, 9)
+
+	local foundCard =
+		makeSubCard("FoundCard", UDim2.fromScale(0, 0.52), UDim2.fromScale(1, 0.48), COLORS.Cyan, itemBody, 7)
+	SuperheroTheme.text(
+		"Header",
+		"FOUND IN",
+		COLORS.CyanLight,
+		UDim2.fromScale(0.035, 0.06),
+		UDim2.fromScale(0.9, 0.17),
+		foundCard,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 9 }
+	)
+	local found, foundScroll = scrollingLabel(
+		"Text",
+		UDim2.fromScale(0.035, 0.27),
+		UDim2.fromScale(0.935, 0.67),
+		COLORS.OffWhite,
+		foundCard,
+		9
+	)
+
+	--------------------------------------------------------------------------------------------
+	-- Bottom Action Row (EQUIP + FORGE for gear; single USE/OPEN for items)
+	--------------------------------------------------------------------------------------------
 	local action = SuperheroTheme.arcadeButton({
 		name = "Action",
-		text = "USE",
-		position = UDim2.fromScale(0.1, 0.855),
-		size = UDim2.fromScale(0.8, 0.115),
+		text = "EQUIP",
+		position = UDim2.fromScale(0.032, 0.876),
+		size = UDim2.fromScale(0.57, 0.106),
 		parent = filled,
 		palette = ACTION,
 		zIndex = 8,
 	})
+	local forgeButton = SuperheroTheme.arcadeButton({
+		name = "Forge",
+		text = "FORGE",
+		position = UDim2.fromScale(0.622, 0.876),
+		size = UDim2.fromScale(0.346, 0.106),
+		parent = filled,
+		palette = FORGE_ACTION,
+		icon = UiIcons.Forge,
+		zIndex = 8,
+	})
+
+	local descLabels = { passiveDesc, abilityDesc, about, found }
+	local descScrollers = { passiveScroll, abilityScroll, aboutScroll, foundScroll }
+	local function fitDescriptions()
+		local height = body.AbsoluteSize.Y / BagArt.scaleAbove(body)
+		if height <= 0 then
+			return
+		end
+		local size = math.max(10, math.floor(height * DESC_TEXT_RATIO))
+		for _, label in descLabels do
+			label.TextSize = size
+		end
+	end
+	local function resetScroll()
+		for _, scroller in descScrollers do
+			scroller.CanvasPosition = Vector2.zero
+		end
+	end
+	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDescriptions)
 
 	return {
+		panelRimGradient = panel.rimGradient,
 		filled = filled,
 		empty = empty,
-		glow = glow,
+		pedestalRimGradient = pedestalRimGradient,
+		pedestalPlateGradient = pedestalPlateGradient,
+		pedestalGlow = pedestalGlow,
 		picture = picture,
 		gradeBadge = gradeBadge,
 		gradeText = gradeText,
+		levelBadge = levelBadge,
+		levelBadgeText = levelBadgeText,
+		rarityBadge = rarityBadge,
+		kindPill = kindPill,
+		kindText = kindText,
 		name = name,
-		info = info,
-		aboutTitle = aboutTitle,
+		gearMeta = gearMeta,
+		levelPill = levelPill,
+		levelPillStroke = levelPillStroke,
+		levelPillText = levelPillText,
+		rollLabel = rollLabel,
+		rollFill = rollFill,
+		itemMeta = itemMeta,
+		itemMetaText = itemMetaText,
+		gearBody = gearBody,
+		statsBonusLabel = statsBonusLabel,
+		statChips = statChips,
+		passiveCard = passiveCard,
+		passiveName = passiveName,
+		passiveDesc = passiveDesc,
+		abilityCard = abilityCard,
+		abilityStroke = abilityStroke,
+		abilityAccent = abilityAccent,
+		abilityName = abilityName,
+		abilityCooldown = abilityCooldown,
+		abilityDesc = abilityDesc,
+		itemBody = itemBody,
 		about = about,
 		found = found,
-		owned = owned,
 		action = action,
-		paragraphs = { about, found },
+		forgeButton = forgeButton,
+		fitDescriptions = fitDescriptions,
+		resetScroll = resetScroll,
 		body = body,
 	}
-end
-
--- The paragraphs' text size: a share of the details panel's height, so long and short texts match.
-local function fitParagraphs(details: Details)
-	local height = details.body.AbsoluteSize.Y / BagArt.scaleAbove(details.body)
-	local size = math.max(8, math.floor(height * PARAGRAPH_SIZE))
-	for _, label in details.paragraphs do
-		label.TextSize = size
-	end
 end
 
 local function refreshDetails(menu: BagMenu, entry: Entry?)
@@ -619,48 +1103,143 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 	if entry == nil then
 		details.filled.Visible = false
 		details.empty.Visible = true
+		SuperheroTheme.stopRarityShimmer(details.panelRimGradient)
+		details.panelRimGradient.Rotation = 90
+		details.panelRimGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.SteelLight),
+			ColorSequenceKeypoint.new(0.45, COLORS.Steel),
+			ColorSequenceKeypoint.new(1, COLORS.SteelDeep),
+		})
 		return
 	end
 	details.filled.Visible = true
 	details.empty.Visible = false
+	details.fitDescriptions()
+	details.resetScroll()
 
 	local rarityColor = COLORS.Rarity[entry.rarity] or COLORS.Steel
-	local rarityWord = `<font color="#{rarityColor:ToHex()}">{string.upper(entry.rarity)}</font>`
+	SuperheroTheme.styleRarityRim(details.panelRimGradient, entry.rarity)
+	SuperheroTheme.styleRarityRim(details.pedestalRimGradient, entry.rarity)
+	SuperheroTheme.styleRarityPlate(details.pedestalPlateGradient, entry.rarity)
+	SuperheroTheme.styleRarityGlow(details.pedestalGlow, entry.rarity, true)
+	SuperheroTheme.setRarityBadge(details.rarityBadge, entry.rarity)
 	BagArt.showEntry(details.picture, entry)
-	details.glow.BackgroundColor3 = rarityColor
-	details.name.Text = if entry.piece then GearStats.title(entry.piece) else string.upper(entry.name)
+	details.name.Text = string.upper(entry.name)
 
 	local piece = entry.piece
 	local item = entry.item
 	if piece then
 		local definition = GearDefinitions[piece.gearId]
 		local grade = GearStats.grade(piece.quality)
+		local gradeColor = GRADE_COLORS[grade] or COLORS.Gold
+		local level = piece.level or 0
+		local maxLevel = GearConfig.MAX_LEVEL
+
 		details.gradeBadge.Visible = true
-		details.gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
+		details.gradeBadge.BackgroundColor3 = gradeColor
 		details.gradeText.Text = grade
-		details.info.Text = table.concat({
-			rarityWord,
-			SLOT_WORDS[definition.slot] or "",
-			`GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`,
-		}, "   ")
-		details.aboutTitle.Text = "STATS"
-		details.about.Text = table.concat(GearStats.describePiece(piece), "\n")
-		details.found.Text = if definition.origin
-			then `The {definition.origin} Origin Boss, or CRAFT it with {definition.origin} sigils. Its passive is 25% stronger on {definition.origin} heroes.`
-			elseif definition.act < 1 then "Boss Rush's Celestials. POWER UP and REFORGE it in HEROES > UPGRADE > GEAR."
-			else `Story chapter {definition.act}'s enemies. POWER UP, REFORGE and CRAFT it in HEROES > UPGRADE > GEAR.`
-		details.owned.Text = if piece.hero ~= "" then `WORN BY {BagArt.heroName(piece.hero)}` else "IN THE BAG"
+		details.levelBadge.Visible = level > 0
+		details.levelBadgeText.Text = `+{level}`
+		details.levelBadgeText.TextColor3 = if level > GearConfig.GEM_LEVELS then COLORS.CyanLight else COLORS.GoldLight
+		details.kindText.Text = SLOT_WORDS[definition.slot] or "GEAR"
+
+		-- Header gear telemetry: level pill + quality roll bar
+		details.gearMeta.Visible = true
+		details.itemMeta.Visible = false
+		if level >= maxLevel then
+			details.levelPillText.Text = `MAX +{maxLevel}`
+			details.levelPillText.TextColor3 = COLORS.EmeraldLight
+			details.levelPillStroke.Color = COLORS.Emerald
+		elseif level > GearConfig.GEM_LEVELS then
+			details.levelPillText.Text = `LB +{level}/{maxLevel}`
+			details.levelPillText.TextColor3 = COLORS.CyanLight
+			details.levelPillStroke.Color = COLORS.Cyan
+		elseif level > 0 then
+			details.levelPillText.Text = `LV +{level}/{maxLevel}`
+			details.levelPillText.TextColor3 = COLORS.GoldLight
+			details.levelPillStroke.Color = COLORS.Gold
+		else
+			details.levelPillText.Text = `LV +0/{maxLevel}`
+			details.levelPillText.TextColor3 = COLORS.OffWhite
+			details.levelPillStroke.Color = COLORS.Steel
+		end
+
+		local rollPct = math.round(math.clamp(piece.quality, 0, 1) * 100)
+		details.rollLabel.Text = `GRADE {grade} • {rollPct}%`
+		details.rollLabel.TextColor3 = gradeColor
+		details.rollFill.BackgroundColor3 = gradeColor
+		details.rollFill.Size = UDim2.fromScale(math.max(0.06, math.clamp(piece.quality, 0, 1)), 1)
+
+		-- Switch to gear cards
+		details.gearBody.Visible = true
+		details.itemBody.Visible = false
+
+		-- Card 1: Stat chips
+		local statLines = GearStats.describePiece(piece)
+		local levelPct = math.round(level * GearConfig.LEVEL_GAIN * 100)
+		details.statsBonusLabel.Text = if levelPct > 0 then `+{levelPct}% FROM LV` else "GRADE SCALED"
+		details.statsBonusLabel.TextColor3 = if levelPct > 0 then COLORS.EmeraldLight else COLORS.Muted
+		local shownStats = math.min(#statLines, MAX_STAT_CHIPS)
+		local chipWidth = if shownStats > 0 then (1 - 0.025 * (shownStats - 1)) / shownStats else 1
+		for i, chip in details.statChips do
+			local line = statLines[i]
+			chip.root.Visible = line ~= nil
+			if line then
+				chip.root.Size = UDim2.fromScale(chipWidth, 1)
+				chip.label.Text = line
+				chip.stroke.Color = if i == 1 then COLORS.EmeraldDeep else COLORS.CyanDeep
+			end
+		end
+
+		-- Card 2: Passive
+		local passiveName, passiveDesc = GearStats.describePassive(piece.gearId, piece.quality)
+		local abilityName, abilityDesc, abilityCd = GearStats.describeAbility(piece.gearId, piece.quality)
+		local hasAbility = abilityName ~= nil and abilityDesc ~= nil
+
+		details.passiveCard.Visible = passiveName ~= nil
+		if passiveName and passiveDesc then
+			details.passiveName.Text = string.upper(passiveName)
+			details.passiveDesc.Text = passiveDesc
+		end
+
+		-- Card 3: Active Ability (Mythic / Secret / Divine)
+		details.abilityCard.Visible = hasAbility
+		if hasAbility and abilityName and abilityDesc then
+			details.abilityName.Text = string.upper(abilityName)
+			details.abilityCooldown.Text = `{abilityCd or 0}S CD`
+			details.abilityDesc.Text = abilityDesc
+			details.abilityAccent.BackgroundColor3 = rarityColor
+			details.abilityStroke.Color = rarityColor
+			details.passiveCard.Position = UDim2.fromScale(0, 0.244)
+			details.passiveCard.Size = UDim2.fromScale(1, 0.362)
+		else
+			details.passiveCard.Position = UDim2.fromScale(0, 0.248)
+			details.passiveCard.Size = UDim2.fromScale(1, 0.752)
+		end
+
+		details.action.root.Position = UDim2.fromScale(0.032, 0.876)
+		details.action.root.Size = UDim2.fromScale(0.57, 0.106)
 		details.action.setText("EQUIP")
 		details.action.setPalette(ACTION)
+		details.forgeButton.root.Visible = true
 	elseif item then
 		details.gradeBadge.Visible = false
-		details.info.Text = `{rarityWord}   {string.upper(item.tab)}`
-		details.aboutTitle.Text = "ABOUT"
+		details.levelBadge.Visible = false
+		details.kindText.Text = string.upper(item.tab)
+		details.gearMeta.Visible = false
+		details.itemMeta.Visible = true
+		details.itemMetaText.Text = `OWNED  x{MenuKit.withCommas(entry.count)}`
+
+		details.gearBody.Visible = false
+		details.itemBody.Visible = true
 		details.about.Text = item.about
 		details.found.Text = item.found
-		details.owned.Text = `YOU HAVE {MenuKit.withCommas(entry.count)}`
-		details.action.setText(if item.use == "Hatch" then "OPEN" else "USE")
+
+		details.action.root.Position = UDim2.fromScale(0.08, 0.876)
+		details.action.root.Size = UDim2.fromScale(0.84, 0.106)
+		details.action.setText(if item.use == "Hatch" or item.use == "Gear" then "OPEN" else "USE")
 		details.action.setPalette(ACTION)
+		details.forgeButton.root.Visible = false
 	end
 end
 
@@ -1024,8 +1603,9 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		sizeGrid(menu)
 	end)
-	details.body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		fitParagraphs(details)
+	details.forgeButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		callbacks.onGear("Reforge")
 	end)
 	details.action.root.Activated:Connect(function()
 		local view = menu.view
@@ -1078,7 +1658,6 @@ function BagMenu.open(menu: BagMenu)
 	showScreen(menu, "Bag")
 	refresh(menu)
 	sizeGrid(menu)
-	fitParagraphs(menu.details)
 end
 
 function BagMenu.close(menu: BagMenu)
