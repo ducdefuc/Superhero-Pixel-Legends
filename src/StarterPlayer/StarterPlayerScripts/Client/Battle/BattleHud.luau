@@ -751,13 +751,10 @@ local ADMIN_PALETTE: SuperheroTheme.ButtonPalette = {
 	slice = UiIcons.Slices.Buttons.Slate,
 }
 
--- Pinned at top-right directly beneath the Gems counter panel.
+-- Top-right, under PLAYERS and STATS (BattleLayout.rightColumnRow's third row).
 local function placeAdminButton(button: SuperheroTheme.ArcadeButton, layout: BattleLayout.HudLayout)
-	local width = math.min(layout.gemsW, math.round(layout.viewH * 0.135))
-	local height = math.round(layout.viewH * 0.048)
-	local gemsY = layout.topY + math.round(layout.viewH * 0.004)
-	local gapY = math.max(5, math.round(layout.viewH * 0.011))
-	button.root.Position = UDim2.fromOffset(layout.gemsRightX - width, gemsY + layout.gemsH + gapY)
+	local x, y, width, height = BattleLayout.rightColumnRow(layout, 3)
+	button.root.Position = UDim2.fromOffset(x, y)
 	button.root.Size = UDim2.fromOffset(width, height)
 end
 
@@ -2269,6 +2266,17 @@ function BattleHud.setHeroHp(hud: Hud, fighterId: number, hp: number, restoreTim
 	if card then
 		card.hp = hp
 		refreshCard(card, restoreTime)
+	end
+end
+
+-- A hero levelled up by fighting: its card shows the new level, HP and max HP.
+function BattleHud.setHeroLevel(hud: Hud, fighterId: number, level: number, hp: number, maxHp: number)
+	local card = cardFor(hud, fighterId)
+	if card then
+		card.hp = hp
+		card.maxHp = maxHp
+		card.levelLabel.Text = `LV {level}`
+		refreshCard(card)
 	end
 end
 

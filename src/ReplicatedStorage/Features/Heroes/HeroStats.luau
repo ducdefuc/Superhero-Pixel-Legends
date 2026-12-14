@@ -43,6 +43,9 @@ local HeroStats = {
 	STARS = { Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Secret = 7, Divine = 1 } :: { [string]: number },
 	-- The most stars any rarity has: star rows are built with this many.
 	MAX_STARS = 7,
+	-- The rarities whose heroes ascend (KIT_PLAN.md): Secret and Divine heroes don't, so the menus show
+	-- no ascended form or ASCEND button for them (HeroStats.canAscend).
+	ASCENDS = { Rare = true, Epic = true, Legendary = true, Mythic = true } :: { [string]: boolean },
 	-- The most each stat can reach (owner's prototype, 2026-12-10; the speed, crit damage and energy
 	-- caps are Claude's proposals). Speed's cap is a share over the hero's own speed. Special has no
 	-- cap.
@@ -73,6 +76,12 @@ local HeroStats = {
 -- Hero XP it takes to go from `level` to the next level.
 function HeroStats.xpToNext(level: number): number
 	return HeroStats.XP_PER_LEVEL * level
+end
+
+-- Whether the hero has an ascended form: Rare to Mythic heroes do, Secret and Divine heroes don't.
+function HeroStats.canAscend(heroId: string): boolean
+	local definition = HeroDefinitions[heroId]
+	return definition ~= nil and HeroStats.ASCENDS[definition.rarity] == true
 end
 
 -- How many times the base HP and attack a hero has at this level and grade.

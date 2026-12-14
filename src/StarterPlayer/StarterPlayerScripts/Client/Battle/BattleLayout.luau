@@ -225,4 +225,16 @@ function BattleLayout.adaptiveHudLayout(
 	}
 end
 
+-- The column of buttons under the gems counter, top-right: row 1 PLAYERS (as wide as the gems), row
+-- 2 STATS and row 3 ADMIN (narrower, against the right edge). Returns the row's left x, top y, width
+-- and height.
+function BattleLayout.rightColumnRow(layout: HudLayout, row: number): (number, number, number, number)
+	local height = math.round(layout.viewH * 0.048)
+	local gap = math.max(4, math.round(layout.viewH * 0.009))
+	local gemsY = layout.topY + math.round(layout.viewH * 0.004)
+	local width = if row == 1 then layout.gemsW else math.min(layout.gemsW, math.round(layout.viewH * 0.17))
+	local y = gemsY + layout.gemsH + gap + (row - 1) * (height + gap)
+	return layout.gemsRightX - width, y, width, height
+end
+
 return BattleLayout

@@ -1,6 +1,7 @@
 # Gear plan: stats, passives and abilities
 
-Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, and 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below). It covers each piece's stats, its passive, and the
+Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below), and 152 with the Origin Boss's 30 (2026-12-14, planned for
+batch O5; "Origin Boss" below). It covers each piece's stats, its passive, and the
 Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
 
@@ -51,7 +52,9 @@ The numbers are in `tools/gear/gear_plan.py`:
    Mirror Trick, Nerve Drain, Wrong Silhouettes, Extra Hands, Negative Edge), so did six abilities
    (Protection Racket, Dead-Stop Piston, Spiked Plates, Circuit Breaker, Four-Point Lock and Buzzsaw
    Flyby), and three names used elsewhere were changed (Dig In, Armor Plated, Tremor).
-9. **Settled before** (owner, 2026-12-10 and 11, in `GearConfig`):
+9. **Origin Boss gear** (owner, 2026-12-14, `docs/ORIGIN_BOSS.md`): anyone can wear it, and on a hero
+   of the piece's origin its passive is 25% stronger.
+10. **Settled before** (owner, 2026-12-10 and 11, in `GearConfig`):
    - every piece has stats and rolls a grade;
    - a piece's act doesn't make it stronger;
    - POWER UP, LIMIT BREAK, REFORGE and CRAFT work as they are now.
@@ -208,6 +211,16 @@ Claude:
    text at the piece's grade comes from `GearStats.describeAbility`, but there's no room for it in
    the picker yet.
 6. **The stats** (built): the new weights in `GearDefinitions`.
+7. **The Origin Boss pieces** (batch O5, not built):
+   - `origin` on a `GearDefinition`, and the bonus: `PassiveRunner` scales a piece's passive by its
+     grade times 1.25 when the wearer's origin is the piece's (`Passives.scaled`), and the picker
+     shows the passive at that strength with an ORIGIN BONUS line;
+   - lifesteal in an aura (Prime Strain: every hero's lifesteal);
+   - a random curse on every enemy from an ability (Helix Curse; `Curse` only reaches the target or
+     the attacker today).
+
+   The rest is there: Timer stacks that last the battle, team stacks, auras of damage and damage
+   taken, saves, Seals and shields.
 
 ## Build order
 
@@ -353,6 +366,41 @@ abilities are Claude's proposals, priced like every other piece (`G(0, ..., boss
 - Their tables are under "Every piece" (Boss Rush 1 to 10) and their abilities at the end of "The
   Mythic abilities".
 
+## Origin Boss
+
+The Origin Boss mode (owner, 2026-12-14; `docs/ORIGIN_BOSS.md`) has six bosses, one for each origin,
+and each drops five pieces of its own, drawn on `src/assets/Origin_Mode/<boss>s_gear.png`: three
+Legendary, one Mythic and one Secret, 30 in all, named by the owner. Their stats, passives and
+abilities are Claude's (batch O2, 2026-12-14), priced like every other piece (`G(0, ..., boss=...,
+origin=...)` in `tools/gear/gear_plan.py`). They aren't in the game yet: batch O5 adds them, and until
+then `gear_plan.py` takes their names, slots and rarities from its `PLANNED` list.
+
+- **Anyone can wear them** (owner). On a hero of the piece's origin its passive is 1.25x: what the
+  grade scales (damage, heals, shields, energy, an effect's size, a hold's length), not counts,
+  thresholds, lengths or cooldowns. The ability isn't changed. Each piece is priced at its budget
+  without the bonus, so on its own origin it's 25% over: the reward for building that origin.
+- `act = 0`, as Boss Rush's: no story chapter drops them, and POWER UP and REFORGE work as for any
+  piece. Each boss drops only its own (`docs/ORIGIN_BOSS.md`, "Rewards").
+- **Each set plays like its boss and suits its origin's squads:**
+  - **Dormama (Mystic):** Burn, Seal and dark flame. Mystic squads are mostly Range heroes and
+    Supports, so most of the set works from the back (first-hit Burns, embers, Burns on an ultimate).
+  - **Xu Wenxu (Skill):** the opening blow, dodges and counters, the ten rings. Skill squads are
+    mostly Fighters in front.
+  - **The Creator (Tech):** reach to the enemy at the back, self-repairing shields, the grid's Seal.
+    Tech squads are mostly Range heroes.
+  - **Odin (Cosmic):** the spear that returns, and team auras and Might. Cosmic has no Supports, so
+    its set gives the squad what a Support would.
+  - **Mister Wicked (Mutant):** random curses and stolen life (lifesteal, heals on hits and kills).
+  - **Elevated Evolusionary (Science):** gravity Slows and stacks that grow over the battle. Science
+    has the most Tanks, who live long enough to grow them.
+- **The rarer pieces carry the boss's moves:** the Heart of the Dark Dimension opens Dormama's gate,
+  the Ten Rings storm the field, the Reality Rewrite Engine collapses its grids, the Odinforce Heart
+  rains spears, the Prime Genome curses every enemy and the Singularity shares its perfect form.
+- **Variety:** across the 30 passives, 15 kinds of trigger; 3 of the 9 weapons fire on every Nth
+  attack.
+- Their tables are under "Every piece" (Origin Boss), and their 12 abilities at the end of "The
+  Mythic abilities". Their scenes are batch G4 (optional), from the boss sheets' effects.
+
 ## Stat counts
 
 How many pieces give each stat, against before.
@@ -361,16 +409,16 @@ How many pieces give each stat, against before.
 
 | Stat | Weapons | Armor | Accessories | Pieces | Before |
 |---|---|---|---|---|---|
-| HP | 0 | 39 | 8 | 47 | 34 |
-| ATK | 50 | 3 | 6 | 59 | 41 |
-| SPEED | 9 | 1 | 6 | 16 | 20 |
-| CRIT | 13 | 2 | 9 | 24 | 24 |
-| CRIT DMG | 8 | 0 | 4 | 12 | 0 |
-| ENERGY | 3 | 4 | 11 | 18 | 23 |
-| SPECIAL | 14 | 0 | 10 | 24 | 0 |
-| LIFESTEAL | 3 | 2 | 2 | 7 | 0 |
-| DEFENSE | 0 | 22 | 4 | 26 | 20 |
-| DODGE | 0 | 5 | 6 | 11 | 0 |
+| HP | 0 | 48 | 12 | 60 | 34 |
+| ATK | 59 | 3 | 10 | 72 | 41 |
+| SPEED | 11 | 1 | 6 | 18 | 20 |
+| CRIT | 14 | 3 | 13 | 30 | 24 |
+| CRIT DMG | 11 | 0 | 6 | 17 | 0 |
+| ENERGY | 3 | 6 | 15 | 24 | 23 |
+| SPECIAL | 16 | 0 | 14 | 30 | 0 |
+| LIFESTEAL | 4 | 3 | 4 | 11 | 0 |
+| DEFENSE | 0 | 26 | 4 | 30 | 20 |
+| DODGE | 0 | 6 | 6 | 12 | 0 |
 
 <!-- COVERAGE END -->
 
@@ -597,6 +645,66 @@ against the passive's budget.
 | Armor of the Final Verdict ★ | Armor | Secret | +38% HP, +11.4% ATK | **Final Appeal.** Once a wave, when it would fall, it's left at 15% HP instead, and the first time each wave it drops below 30% HP it strikes every enemy in place for 0.5x attack. It also gives +5% max HP. | 19.0 of 19 (a guess: how often it saves the hero) |
 | World Sentence Core ★ | Accessory | Secret | +24.7% ATK, +12.3% CRIT | **Sentenced.** Every 6 s, the enemy with the least HP takes 2x attack. It also gives +1% attack. | 19.0 of 19 |
 | Final Judgment ★ | Weapon | Divine | +46% ATK, +6.9% CRIT | **Judgment Day.** It deals 50% more damage to enemies below 40% HP, and when an enemy it hit falls every hero gets 2 energy. | 22.1 of 23 |
+
+### Origin Boss · Dormama (Mystic: passives 1.25x on a Mystic hero)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Dark Dimension Scepter | Weapon | Legendary | +22% ATK, +6.6% SPECIAL | **Dark Kindling.** Its first attack on each enemy sets it Burning (25% of attack a second, 4 s). | 11.2 of 11 |
+| Dread Lord's Cuirass | Armor | Legendary | +22% HP, +4% DEFENSE | **Dread Silence.** The first time each wave it drops below 50% HP, every enemy in place is Sealed for 3 s (no specials). | 12.1 of 11 |
+| Ember of the Dark Dimension | Accessory | Legendary | +7.2% CRIT, +28.6% CRIT DMG | **Ember Leap.** When a Burning enemy falls, its ember leaps to the enemy with the most HP (Burn, 35% of attack a second, 4 s), and it gets 6 energy. | 10.3 of 11 |
+| Infernal Sovereign's Crown ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Sovereign's Pyre.** When it uses its ultimate, every enemy in place Burns (20% of attack a second, 4 s), and every other hero gets 2 energy. | 14.9 of 15 |
+| Heart of the Dark Dimension ★ | Accessory | Secret | +24.7% ATK, +24.7% SPECIAL | **Burning Realm.** Every 10 s, the realm burns every enemy in place (Burn, 20% of attack a second, 4 s), and it deals 15% more damage to Burning enemies. | 19.0 of 19 |
+
+### Origin Boss · Xu Wenxu (Skill: passives 1.25x on a Skill hero)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Ten Rings Warlord Blade | Weapon | Legendary | +22% ATK, +13.2% CRIT DMG | **Warlord's Opening.** At the start of each wave, its first 3 attacks deal 80% more damage. | 10.8 of 11 |
+| Immortal Warlord's Battle Armor | Armor | Legendary | +22% HP, +2.6% DODGE | **Flowing Counter.** After it dodges, it gets Guard 20% for 3 s and counters the attacker for 0.6x attack. | 10.6 of 11 |
+| Immortal Dynasty Jade Pendant | Accessory | Legendary | +14.3% HP, +14.3% ENERGY | **Undying Dynasty.** Once a wave, when it would fall, it's left at 25% HP instead and gets 6 energy. | 11.2 of 11 (a guess: how often it saves the hero) |
+| Crimson Conqueror's Gauntlet ★ | Armor | Mythic | +30% HP, +4.5% CRIT | **Conqueror's Wrath.** Each hit it takes gives it 3.5% more damage until the wave ends, up to 21%. | 14.9 of 15 (about +15% on average over a wave) |
+| The Ten Rings of Immortality ★ | Weapon | Secret | +38% ATK, +9.1% SPEED | **Tenth Ring.** Every 10th attack, the ten rings fly out: 1x attack to every enemy in place, and its next 3 attacks deal 40% more. | 18.9 of 19 |
+
+### Origin Boss · The Creator (Tech: passives 1.25x on a Tech hero)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Elastic Disruptor | Weapon | Legendary | +22% ATK, +3.3% CRIT | **Full Extension.** Every 3rd attack stretches to the enemy at the back for 0.75x attack as well. | 11.2 of 11 |
+| Maker's Black Carapace | Armor | Legendary | +22% HP, +4% DEFENSE | **Self-Repair.** When it's hit while it has no Shield (at most once every 6 s), it gets a Shield of 7% of its max HP. | 11.3 of 11 |
+| Dimensional Calculator | Accessory | Legendary | +7.2% CRIT, +14.3% SPECIAL | **Calculated Follow-Up.** When another hero uses its ultimate, it follows up: 0.8x attack to the enemy with the most HP. | 10.8 of 11 |
+| Maker's Cerebral Helmet ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Precomputed Defense.** At the start of each wave, every hero gets a Shield of 5.5% of its max HP. | 14.8 of 15 |
+| Reality Rewrite Engine ★ | Accessory | Secret | +24.7% ENERGY, +24.7% SPECIAL | **Rewrite Cycle.** Every 8 s, it rewrites the squad: every hero ends one debuff and gets 3 energy. | 18.9 of 19 |
+
+### Origin Boss · Odin (Cosmic: passives 1.25x on a Cosmic hero)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Gungnir | Weapon | Legendary | +22% ATK, +13.2% CRIT DMG | **Return to Hand.** When an enemy it hit falls, Gungnir flies on to the enemy with the most HP: 1.6x attack. | 10.8 of 11 |
+| All-Father's Battleplate | Armor | Legendary | +22% HP, +4% DEFENSE | **All-Father's Shelter.** While it stands, every hero takes 3% less damage. | 10.5 of 11 |
+| Odin's Golden Eyepatch | Accessory | Legendary | +7.2% CRIT, +28.6% CRIT DMG | **Wisdom of the Eye.** Its crits give every hero 2.5 energy. | 10.1 of 11 (more with its CRIT) |
+| Draupnir ★ | Accessory | Mythic | +19.5% ATK, +19.5% ENERGY | **Ninth Night.** Whenever any hero uses its ultimate, every hero gets 2% more damage until the wave ends, up to 8%. | 15.8 of 15 (about +4.5% on average over a wave) |
+| Odinforce Heart ★ | Accessory | Secret | +24.7% HP, +24.7% ATK | **Odinforce.** While it stands, every hero deals 5% more damage. It also gives +2% max HP. | 19.6 of 19 |
+
+### Origin Boss · Mister Wicked (Mutant: passives 1.25x on a Mutant hero)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Essex Genetic Scepter | Weapon | Legendary | +22% ATK, +2% LIFESTEAL | **Gene Splice.** Each attack has a 20% chance to curse its target for 3 s: Weakened 20%, Slowed 20%, Armor broken 15% or Blinded 20%. | 10.9 of 11 |
+| Sinister's Ceremonial Cuirass | Armor | Legendary | +22% HP, +2% LIFESTEAL | **Harvested Vigor.** When an enemy it hit falls, it heals 7% of its max HP. | 11.8 of 11 |
+| Essex DNA Signet | Accessory | Legendary | +7.2% CRIT, +4.3% LIFESTEAL | **DNA Sample.** Its first attack on each enemy takes a sample: it heals 2.5% of its max HP and gets 2 energy. | 10.4 of 11 |
+| Crimson Genome Gauntlet ★ | Weapon | Mythic | +30% ATK, +18% CRIT DMG | **Genome Rend.** Its crits rend the target's genes: it's Weakened 20% for 4 s, and the wearer heals 2% of its max HP. | 15.0 of 15 |
+| The Prime Genome ★ | Accessory | Secret | +24.7% HP, +7.4% LIFESTEAL | **Prime Strain.** While it stands, every hero has 2.5% more lifesteal. | 18.4 of 19 |
+
+### Origin Boss · Elevated Evolusionary (Science: passives 1.25x on a Science hero)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Graviton Gauntlet | Weapon | Legendary | +22% ATK, +5.3% SPEED | **Heavy Hand.** Its first attack on each enemy Slows it 15% for 3 s. | 11.0 of 11 |
+| Evolutionary Carapace | Armor | Legendary | +22% HP, +4% DEFENSE | **Adaptive Plating.** Every 10 s in a fight, it adapts: 2.5% less damage taken until the battle ends, up to 12.5%. | 10.4 of 11 (about 6% on average over a battle) |
+| Genetic Reconstructor | Accessory | Legendary | +14.3% HP, +14.3% ENERGY | **Reconstruct.** The first time each wave it drops below 50% HP, it heals 8% of its max HP and ends 2 debuffs. | 11.2 of 11 |
+| Crimson Graviton Scepter ★ | Weapon | Mythic | +30% ATK, +9% SPECIAL | **Graviton Crescent.** Every 4th attack throws a crescent through the line: 0.45x attack to every enemy in place. | 15.2 of 15 |
+| Singularity of Perfect Evolution ★ | Accessory | Secret | +24.7% ATK, +24.7% SPECIAL | **Perfect Evolution.** When it uses its ultimate, it evolves: 6% more damage until the battle ends (up to 30%), and every other hero gets 3 energy. | 18.1 of 19 (about +12% on average over a battle) |
 
 <!-- ITEMS END -->
 
@@ -903,5 +1011,77 @@ against the passive's budget.
 - **What it does at best S:** Judgment falls on the screen: every enemy on it takes 3x attack and is in Despair 15% for 4 s. Cooldown 30 s.
 - **Price:** 16.2 BP of 16.2 (6.5 BP a round over its cooldown).
 - **Look:** The trident's prongs blaze red and a column of judgment slams down on every enemy.
+
+#### Infernal Sovereign's Crown: Sovereign's Decree
+
+- **What it does at best S:** The crown decrees silence: every enemy in place is Sealed for 4 s (no specials), and every hero gets a Shield of 6% of its max HP. Cooldown 20 s.
+- **Price:** 7.2 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The crown's red gem flares; a ring of dark flame closes around the enemies and mutes them while violet plates rise around the heroes.
+
+#### Heart of the Dark Dimension: Open the Gate
+
+- **What it does at best S:** A gate to the Dark Dimension tears open over the enemies and pours dark flame: every enemy on the screen takes 1.8x attack and Burns (35% of attack a second, 5 s). Cooldown 24 s.
+- **Price:** 11.7 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** Dormama's portal (his sheet's rift pieces) swirls open over the enemies and the heart's dark-flame stream pours across them.
+
+#### Crimson Conqueror's Gauntlet: Conqueror's Charge
+
+- **What it does at best S:** It drives the gauntlet into the front enemy: 2.5x attack, the enemy is Stunned for 1 s, and it gets Guard 20% for 4 s. Cooldown 18 s.
+- **Price:** 6.8 BP of 6.8 (4.5 BP a round over its cooldown).
+- **Look:** The gauntlet's crimson glow flares; the wearer lunges and a red shockwave bursts from the fist.
+
+#### The Ten Rings of Immortality: Ring Storm
+
+- **What it does at best S:** The ten rings storm the field: every enemy on the screen takes 1.5x attack and is Slowed 20% for 3 s, and the wearer gets Guard 20% for 4 s. Cooldown 24 s.
+- **Price:** 11.6 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The ten blue rings rise into a circle over the wearer, flare, fly out in two rows of five and end in a blue shockwave (Xu Wenxu's sheet: the ring circle and the shockwave crescents).
+
+#### Maker's Cerebral Helmet: Cerebral Lock
+
+- **What it does at best S:** It locks onto the enemy at the back: 3x attack, and it's Sealed for 4 s (no specials) and Armor broken 20% for 4 s. Cooldown 18 s.
+- **Price:** 6.8 BP of 6.8 (4.5 BP a round over its cooldown).
+- **Look:** The visor's cyan slit flares; a targeting grid frames the enemy at the back and snaps shut on it.
+
+#### Reality Rewrite Engine: Grid Collapse
+
+- **What it does at best S:** Grid frames lock every enemy on the screen (Sealed for 3 s), then shatter: 1.8x attack to each, and every hero gets a Shield of 5% of its max HP. Cooldown 24 s.
+- **Price:** 11.9 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** Drones fly out of the engine and lock each enemy in a square grid frame (The Creator's sheet), then the frames shatter in cyan shards while thin cyan barriers close over the heroes.
+
+#### Draupnir: Ring of Plenty
+
+- **What it does at best S:** Draupnir drips its golden rings: every hero gets 6 energy and Might 12% for 5 s. Cooldown 20 s.
+- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The ring spins and eight golden rings drop from it, one landing on each hero in a gold flash.
+
+#### Odinforce Heart: Spear Rain
+
+- **What it does at best S:** Spears rain on every enemy on the screen for 1.8x attack, the great spear hits the enemy with the most HP for 3x more, and every hero gets Might 10% for 5 s. Cooldown 26 s.
+- **Price:** 12.2 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** Odin's gold rune circle opens over the field, spears rain on the enemies, then the great spear falls on the biggest in a pillar of light (Odin's sheet).
+
+#### Crimson Genome Gauntlet: Gene Rip
+
+- **What it does at best S:** The claws rip into the enemy with the most HP: 2.2x attack, it's Weakened 20% and Armor broken 15% for 4 s, and the wearer heals 5% of its max HP. Cooldown 18 s.
+- **Price:** 7.1 BP of 6.8 (4.5 BP a round over its cooldown).
+- **Look:** The claws rake the strongest enemy in three red streaks, and red helix motes drift back into the wearer.
+
+#### The Prime Genome: Helix Curse
+
+- **What it does at best S:** Helixes rise under the enemies: every enemy on the screen takes 1.6x attack and gets a random curse for 4 s: Weakened 25%, Slowed 25%, Armor broken 20%, Blinded 25% or Sealed. Cooldown 24 s.
+- **Price:** 11.5 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** Red helixes rise under every enemy and octagon frames close around them (Mister Wicked's sheet), each flashing the color of its curse.
+
+#### Crimson Graviton Scepter: Gravity Well
+
+- **What it does at best S:** A gravity well opens among the enemies and collapses: every enemy in place takes 1.2x attack and is Slowed 20% for 3 s. Cooldown 20 s.
+- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The scepter's red orb drops among the enemies and swells into a dark well; chevrons drag them in, then it collapses.
+
+#### Singularity of Perfect Evolution: Singularity
+
+- **What it does at best S:** It shares its perfect form: every hero gets Might 12% and Haste 10% for 5 s and a Shield of 4% of its max HP. Cooldown 24 s.
+- **Price:** 11.0 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The singularity's DNA orb unfolds into a magenta ring that passes over each hero, leaving a glow and a thin shield.
 
 <!-- ABILITIES END -->

@@ -63,9 +63,11 @@ function GearUpgrade.spareCount(pieces: { GearSave }, piece: GearSave, reforgeId
 	return count
 end
 
--- The ore a reforge of the piece costs (0 if there's no such gear).
+-- The ore a reforge of the piece costs, by its rarity (GearConfig.REFORGE_ORE; 0 if there's no
+-- such gear).
 function GearUpgrade.reforgeCost(gearId: string): number
-	return if GearDefinitions[gearId] then GearConfig.REFORGE_ORE else 0
+	local definition = GearDefinitions[gearId]
+	return if definition then GearConfig.REFORGE_ORE[definition.rarity] or 0 else 0
 end
 
 -- A reforge's new quality from two rolls (each 0 to below 1): `pick` chooses the grade by

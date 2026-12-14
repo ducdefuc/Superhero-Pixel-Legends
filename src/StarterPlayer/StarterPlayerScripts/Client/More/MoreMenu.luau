@@ -37,8 +37,7 @@ type TileSpec = {
 	page: Page,
 	title: string,
 	subtitle: string,
-	icon: string?,
-	glyph: string?,
+	icon: string,
 	top: Color3,
 	deep: Color3,
 	live: boolean,
@@ -50,7 +49,7 @@ local TILES: { TileSpec } = {
 		page = "Rewards",
 		title = "REWARDS",
 		subtitle = "LOGIN CALENDAR, QUESTS, ACHIEVEMENTS",
-		icon = UiIcons.Star,
+		icon = UiIcons.MoreMenu.Rewards,
 		top = Color3.fromRGB(150, 44, 64),
 		deep = Color3.fromRGB(70, 16, 34),
 		live = true,
@@ -59,7 +58,7 @@ local TILES: { TileSpec } = {
 		page = "Codes",
 		title = "CODES",
 		subtitle = "REDEEM A CODE FOR FREE REWARDS",
-		glyph = "#",
+		icon = UiIcons.MoreMenu.Codes,
 		top = Color3.fromRGB(132, 52, 160),
 		deep = Color3.fromRGB(58, 20, 82),
 		live = true,
@@ -67,8 +66,8 @@ local TILES: { TileSpec } = {
 	{
 		page = "Settings",
 		title = "SETTINGS",
-		subtitle = "BATTLE EFFECTS AND SOUND",
-		icon = UiIcons.Forge,
+		subtitle = "SPEED, AUTO, EFFECTS, MUSIC AND SOUND",
+		icon = UiIcons.MoreMenu.Settings,
 		top = Color3.fromRGB(52, 82, 148),
 		deep = Color3.fromRGB(22, 34, 72),
 		live = true,
@@ -77,7 +76,7 @@ local TILES: { TileSpec } = {
 		page = "Leaderboard",
 		title = "LEADERBOARD",
 		subtitle = "COMING SOON",
-		icon = UiIcons.Power,
+		icon = UiIcons.MoreMenu.Leaderboard,
 		top = COLORS.Slate,
 		deep = COLORS.SlateDeep,
 		live = false,
@@ -86,7 +85,7 @@ local TILES: { TileSpec } = {
 		page = "Auction",
 		title = "AUCTION HOUSE",
 		subtitle = "COMING SOON",
-		icon = UiIcons.Gem,
+		icon = UiIcons.MoreMenu.Auction,
 		top = COLORS.Slate,
 		deep = COLORS.SlateDeep,
 		live = false,
@@ -95,7 +94,7 @@ local TILES: { TileSpec } = {
 		page = "Guild",
 		title = "GUILD",
 		subtitle = "COMING SOON",
-		icon = UiIcons.Heroes,
+		icon = UiIcons.MoreMenu.Guild,
 		top = COLORS.Slate,
 		deep = COLORS.SlateDeep,
 		live = false,
@@ -183,7 +182,7 @@ local function showPage(menu: MoreMenu, page: Page)
 		menu.soonTitle.Text = soon.title
 		menu.soonText.Text = soon.text
 		for _, spec in TILES do
-			if spec.page == page and spec.icon then
+			if spec.page == page then
 				menu.soonIcon.Image = spec.icon
 			end
 		end
@@ -219,34 +218,10 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 	local scale = Instance.new("UIScale")
 	scale.Parent = tile
 
-	if spec.icon then
-		local icon =
-			SuperheroTheme.icon("Icon", spec.icon, UDim2.fromScale(0.5, 0.33), UDim2.fromScale(0.5, 0.44), tile)
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.ZIndex = 8
-		icon.ImageColor3 = if spec.live then COLORS.White else Color3.fromRGB(150, 156, 176)
-	elseif spec.glyph then
-		local ticket = Instance.new("Frame")
-		ticket.Name = "Ticket"
-		ticket.AnchorPoint = Vector2.new(0.5, 0.5)
-		ticket.Position = UDim2.fromScale(0.5, 0.33)
-		ticket.Size = UDim2.fromScale(0.42, 0.3)
-		ticket.BackgroundColor3 = Color3.fromRGB(236, 96, 200)
-		ticket.BorderSizePixel = 0
-		ticket.ZIndex = 8
-		ticket.Parent = tile
-		SuperheroTheme.corner(ticket, 3)
-		SuperheroTheme.stroke(ticket, COLORS.Ink, 2)
-		SuperheroTheme.text(
-			"Glyph",
-			spec.glyph,
-			COLORS.White,
-			UDim2.fromScale(0.1, 0.08),
-			UDim2.fromScale(0.8, 0.84),
-			ticket,
-			{ strokeThickness = 2, zIndex = 9 }
-		)
-	end
+	local icon = SuperheroTheme.icon("Icon", spec.icon, UDim2.fromScale(0.5, 0.33), UDim2.fromScale(0.5, 0.44), tile)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.ZIndex = 8
+	icon.ImageColor3 = if spec.live then COLORS.White else Color3.fromRGB(186, 194, 214)
 	if not spec.live then
 		local lock =
 			SuperheroTheme.icon("Lock", UiIcons.Lock, UDim2.fromScale(0.94, 0.06), UDim2.fromScale(0.16, 0.18), tile)

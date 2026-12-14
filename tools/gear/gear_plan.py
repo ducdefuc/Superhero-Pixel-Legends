@@ -1,4 +1,5 @@
-"""Claude's plan for the gear pieces (81 story pieces, Reptile's Scaly Plate and the 40 Boss Rush pieces): their stats, their passives and the Mythic pieces' abilities
+"""Claude's plan for the gear pieces (81 story pieces, Reptile's Scaly Plate, the 40 Boss Rush pieces and the 30 Origin Boss
+pieces): their stats, their passives and the Mythic pieces' abilities
 (docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
 
     python tools/gear/gear_plan.py          checks every piece against its budget
@@ -118,9 +119,11 @@ class Ability:
 ITEMS = []
 
 
-def G(act, gear_id, stats, passive, ability=None, boss=None):
-    """`act` 0 is Boss Rush: `boss` says which of its bosses drops the piece."""
-    ITEMS.append({"act": act, "id": gear_id, "stats": stats, "passive": passive, "ability": ability, "boss": boss})
+def G(act, gear_id, stats, passive, ability=None, boss=None, origin=None):
+    """`act` 0 is a boss's piece: `boss` says which Boss Rush or Origin Boss boss drops it, and `origin` is an Origin
+    Boss piece's origin (its passive is 1.25x on a hero of that origin)."""
+    ITEMS.append({"act": act, "id": gear_id, "stats": stats, "passive": passive, "ability": ability, "boss": boss,
+                  "origin": origin})
 
 
 ACTS = {1: "Cowseye", 2: "Bosspin", 3: "Cross Skeleton", 4: "Jobmaster, Cold Soldier", 5: "Red Skeleton",
@@ -128,6 +131,46 @@ ACTS = {1: "Cowseye", 2: "Bosspin", 3: "Cross Skeleton", 4: "Jobmaster, Cold Sol
         9: "Hob, Green Imp, Mister Positive, the Symbiote"}
 # Boss Rush (act 0, owner 2026-12-13): its ten bosses in order, four pieces each (three Secret, one Divine).
 BOSS_RUSH = ["Teflan", "Hargender", "Gameon", "Ezzon", "Nezzran", "Onege", "Zyraan", "Tiamout", "Scataan", "Arish"]
+
+# Origin Boss (docs/ORIGIN_BOSS.md, owner 2026-12-14): six bosses, one per origin, five pieces each (three Legendary, one
+# Mythic, one Secret). Anyone can wear them; on a hero of the piece's origin its passive's strengths are 1.25x (decided
+# 4), so they're priced at budget without the bonus. They aren't in GearDefinitions until batch O5: PLANNED holds their
+# name, slot and rarity until then.
+ORIGIN_BOSSES = {"Dormama": "Mystic", "Xu Wenxu": "Skill", "The Creator": "Tech", "Odin": "Cosmic",
+                 "Mister Wicked": "Mutant", "Elevated Evolusionary": "Science"}
+ORIGIN_BONUS = 1.25
+PLANNED = {
+    "DarkDimensionScepter": ("Dark Dimension Scepter", "Weapon", "Legendary"),
+    "DreadLordsCuirass": ("Dread Lord's Cuirass", "Armor", "Legendary"),
+    "EmberOfTheDarkDimension": ("Ember of the Dark Dimension", "Accessory", "Legendary"),
+    "InfernalSovereignsCrown": ("Infernal Sovereign's Crown", "Armor", "Mythic"),
+    "HeartOfTheDarkDimension": ("Heart of the Dark Dimension", "Accessory", "Secret"),
+    "TenRingsWarlordBlade": ("Ten Rings Warlord Blade", "Weapon", "Legendary"),
+    "ImmortalWarlordsBattleArmor": ("Immortal Warlord's Battle Armor", "Armor", "Legendary"),
+    "ImmortalDynastyJadePendant": ("Immortal Dynasty Jade Pendant", "Accessory", "Legendary"),
+    "CrimsonConquerorsGauntlet": ("Crimson Conqueror's Gauntlet", "Armor", "Mythic"),
+    "TheTenRingsOfImmortality": ("The Ten Rings of Immortality", "Weapon", "Secret"),
+    "ElasticDisruptor": ("Elastic Disruptor", "Weapon", "Legendary"),
+    "MakersBlackCarapace": ("Maker's Black Carapace", "Armor", "Legendary"),
+    "DimensionalCalculator": ("Dimensional Calculator", "Accessory", "Legendary"),
+    "MakersCerebralHelmet": ("Maker's Cerebral Helmet", "Armor", "Mythic"),
+    "RealityRewriteEngine": ("Reality Rewrite Engine", "Accessory", "Secret"),
+    "Gungnir": ("Gungnir", "Weapon", "Legendary"),
+    "AllFathersBattleplate": ("All-Father's Battleplate", "Armor", "Legendary"),
+    "OdinsGoldenEyepatch": ("Odin's Golden Eyepatch", "Accessory", "Legendary"),
+    "Draupnir": ("Draupnir", "Accessory", "Mythic"),
+    "OdinforceHeart": ("Odinforce Heart", "Accessory", "Secret"),
+    "EssexGeneticScepter": ("Essex Genetic Scepter", "Weapon", "Legendary"),
+    "SinistersCeremonialCuirass": ("Sinister's Ceremonial Cuirass", "Armor", "Legendary"),
+    "EssexDnaSignet": ("Essex DNA Signet", "Accessory", "Legendary"),
+    "CrimsonGenomeGauntlet": ("Crimson Genome Gauntlet", "Weapon", "Mythic"),
+    "ThePrimeGenome": ("The Prime Genome", "Accessory", "Secret"),
+    "GravitonGauntlet": ("Graviton Gauntlet", "Weapon", "Legendary"),
+    "EvolutionaryCarapace": ("Evolutionary Carapace", "Armor", "Legendary"),
+    "GeneticReconstructor": ("Genetic Reconstructor", "Accessory", "Legendary"),
+    "CrimsonGravitonScepter": ("Crimson Graviton Scepter", "Weapon", "Mythic"),
+    "SingularityOfPerfectEvolution": ("Singularity of Perfect Evolution", "Accessory", "Secret"),
+}
 
 # Weapons: attack (weight 1) and one stat that fits (0.3). Armor: max HP (1) and one (0.3). Accessories: two
 # stats (0.65 each). Every piece is worth 1.3 times its points, as now.
@@ -604,6 +647,185 @@ G(0, "FinalJudgment", W("critChance"),
           hit(3, price.SCREEN) + debuff("Despair", 4, 0.15, enemies=price.SCREEN),
           "The trident's prongs blaze red and a column of judgment slams down on every enemy."), boss="Arish")
 
+# ---------------------------------------------------------------- Origin Boss (O2, Claude 2026-12-14)
+# Each set plays like its boss and suits its origin's squads (the passive is 1.25x on them). Mystic squads are mostly
+# Range and Support heroes, Skill's are Fighters, Tech's Range, Cosmic has no Supports, Mutant leans Range and Science
+# has the most Tanks. The rarer pieces carry the boss's ultimate or twist as their ability.
+BURNING_SHARE = 0.4  # share of its damage dealt to Burning enemies, with the Heart's own burns
+
+# Dormama (Mystic): Burn, Seal and dark flame.
+G(0, "DarkDimensionScepter", W("special"),
+  Passive("Dark Kindling", "Its first attack on each enemy sets it Burning (25% of attack a second, 4 s).",
+          bp=NEW_ENEMIES * debuff("Burn", 4, 0.25)), boss="Dormama", origin="Mystic")
+G(0, "DreadLordsCuirass", A("damageReduction"),
+  Passive("Dread Silence", "The first time each wave it drops below 50% HP, every enemy in place is Sealed for 3 s "
+          "(no specials).", bp=debuff("Seal", 3, enemies=3)), boss="Dormama", origin="Mystic")
+G(0, "EmberOfTheDarkDimension", C("critChance", "critDamage"),
+  Passive("Ember Leap", "When a Burning enemy falls, its ember leaps to the enemy with the most HP (Burn, 35% of attack "
+          "a second, 4 s), and it gets 6 energy.", bp=BURNING_KILLS * (debuff("Burn", 4, 0.35) + energy(6))),
+  boss="Dormama", origin="Mystic")
+G(0, "InfernalSovereignsCrown", A("energyGain"),
+  Passive("Sovereign's Pyre", "When it uses its ultimate, every enemy in place Burns (20% of attack a second, 4 s), and "
+          "every other hero gets 2 energy.", bp=debuff("Burn", 4, 0.2, enemies=3) + energy(2, 3)),
+  Ability("Sovereign's Decree", "The crown decrees silence: every enemy in place is Sealed for 4 s (no specials), and "
+          "every hero gets a Shield of 6% of its max HP.", 20,
+          debuff("Seal", 4, enemies=3) + 60 * 0.06,
+          "The crown's red gem flares; a ring of dark flame closes around the enemies and mutes them while violet "
+          "plates rise around the heroes."), boss="Dormama", origin="Mystic")
+G(0, "HeartOfTheDarkDimension", C("attack", "special"),
+  Passive("Burning Realm", "Every 10 s, the realm burns every enemy in place (Burn, 20% of attack a second, 4 s), and it "
+          "deals 15% more damage to Burning enemies.",
+          bp=12 / 10 * debuff("Burn", 4, 0.2, enemies=3), points=stat("attack", 0.15, BURNING_SHARE)),
+  Ability("Open the Gate", "A gate to the Dark Dimension tears open over the enemies and pours dark flame: every enemy "
+          "on the screen takes 1.8x attack and Burns (35% of attack a second, 5 s).", 24,
+          hit(1.8, price.SCREEN) + debuff("Burn", 5, 0.35, enemies=price.SCREEN),
+          "Dormama's portal (his sheet's rift pieces) swirls open over the enemies and the heart's dark-flame stream "
+          "pours across them."), boss="Dormama", origin="Mystic")
+
+# Xu Wenxu (Skill): the first blow, dodges and counters, the ten rings.
+G(0, "TenRingsWarlordBlade", W("critDamage"),
+  Passive("Warlord's Opening", "At the start of each wave, its first 3 attacks deal 80% more damage.",
+          bp=3 * hit(0.8)), boss="Xu Wenxu", origin="Skill")
+G(0, "ImmortalWarlordsBattleArmor", A("dodge"),
+  Passive("Flowing Counter", "After it dodges, it gets Guard 20% for 3 s and counters the attacker for 0.6x attack.",
+          bp=DODGES * (buff("Guard", 3, 0.2) + hit(0.6))), boss="Xu Wenxu", origin="Skill")
+G(0, "ImmortalDynastyJadePendant", C("maxHp", "energyGain"),
+  Passive("Undying Dynasty", "Once a wave, when it would fall, it's left at 25% HP instead and gets 6 energy.",
+          bp=FALL_SAVE + energy(6), note="a guess: how often it saves the hero"), boss="Xu Wenxu", origin="Skill")
+G(0, "CrimsonConquerorsGauntlet", A("critChance"),
+  Passive("Conqueror's Wrath", "Each hit it takes gives it 3.5% more damage until the wave ends, up to 21%.",
+          points=stat("attack", 0.71 * 0.21), note="about +15% on average over a wave"),
+  Ability("Conqueror's Charge", "It drives the gauntlet into the front enemy: 2.5x attack, the enemy is Stunned for 1 s, "
+          "and it gets Guard 20% for 4 s.", 18,
+          hit(2.5) + debuff("Stun", 1) + buff("Guard", 4, 0.2),
+          "The gauntlet's crimson glow flares; the wearer lunges and a red shockwave bursts from the fist."),
+  boss="Xu Wenxu", origin="Skill")
+G(0, "TheTenRingsOfImmortality", W("attackSpeed"),
+  Passive("Tenth Ring", "Every 10th attack, the ten rings fly out: 1x attack to every enemy in place, and its next 3 "
+          "attacks deal 40% more.", bp=ATTACKS / 10 * (hit(1, 3) + 3 * hit(0.4))),
+  Ability("Ring Storm", "The ten rings storm the field: every enemy on the screen takes 1.5x attack and is Slowed 20% for "
+          "3 s, and the wearer gets Guard 20% for 4 s.", 24,
+          hit(1.5, price.SCREEN) + debuff("Slow", 3, 0.2, enemies=price.SCREEN) + buff("Guard", 4, 0.2),
+          "The ten blue rings rise into a circle over the wearer, flare, fly out in two rows of five and end in a blue "
+          "shockwave (Xu Wenxu's sheet: the ring circle and the shockwave crescents)."),
+  boss="Xu Wenxu", origin="Skill")
+
+# The Creator (Tech): reach to the back line, shields, the grid's Seal.
+G(0, "ElasticDisruptor", W("critChance"),
+  Passive("Full Extension", "Every 3rd attack stretches to the enemy at the back for 0.75x attack as well.",
+          bp=ATTACKS / 3 * hit(0.75)), boss="The Creator", origin="Tech")
+G(0, "MakersBlackCarapace", A("damageReduction"),
+  Passive("Self-Repair", "When it's hit while it has no Shield (at most once every 6 s), it gets a Shield of 7% of its "
+          "max HP.", bp=12 / 6 * shield(0.07)), boss="The Creator", origin="Tech")
+G(0, "DimensionalCalculator", C("critChance", "special"),
+  Passive("Calculated Follow-Up", "When another hero uses its ultimate, it follows up: 0.8x attack to the enemy with "
+          "the most HP.", bp=OTHER_ULTS * hit(0.8)), boss="The Creator", origin="Tech")
+G(0, "MakersCerebralHelmet", A("energyGain"),
+  Passive("Precomputed Defense", "At the start of each wave, every hero gets a Shield of 5.5% of its max HP.",
+          bp=60 * 0.055),
+  Ability("Cerebral Lock", "It locks onto the enemy at the back: 3x attack, and it's Sealed for 4 s (no specials) and "
+          "Armor broken 20% for 4 s.", 18,
+          hit(3) + debuff("Seal", 4) + debuff("ArmorBreak", 4, 0.2, focus=True),
+          "The visor's cyan slit flares; a targeting grid frames the enemy at the back and snaps shut on it."),
+  boss="The Creator", origin="Tech")
+G(0, "RealityRewriteEngine", C("special", "energyGain"),
+  Passive("Rewrite Cycle", "Every 8 s, it rewrites the squad: every hero ends one debuff and gets 3 energy.",
+          bp=12 / 8 * (4 * CLEANSE + energy(3, 4))),
+  Ability("Grid Collapse", "Grid frames lock every enemy on the screen (Sealed for 3 s), then shatter: 1.8x attack to "
+          "each, and every hero gets a Shield of 5% of its max HP.", 24,
+          debuff("Seal", 3, enemies=price.SCREEN) + hit(1.8, price.SCREEN) + 60 * 0.05,
+          "Drones fly out of the engine and lock each enemy in a square grid frame (The Creator's sheet), then the "
+          "frames shatter in cyan shards while thin cyan barriers close over the heroes."),
+  boss="The Creator", origin="Tech")
+
+# Odin (Cosmic): the spear that returns, team auras and Might (Cosmic has no Supports).
+G(0, "Gungnir", W("critDamage"),
+  Passive("Return to Hand", "When an enemy it hit falls, Gungnir flies on to the enemy with the most HP: 1.6x attack.",
+          bp=HIT_KILLS * hit(1.6)), boss="Odin", origin="Cosmic")
+G(0, "AllFathersBattleplate", A("damageReduction"),
+  Passive("All-Father's Shelter", "While it stands, every hero takes 3% less damage.", bp=team("Guard", 12, 0.03)),
+  boss="Odin", origin="Cosmic")
+G(0, "OdinsGoldenEyepatch", C("critChance", "critDamage"),
+  Passive("Wisdom of the Eye", "Its crits give every hero 2.5 energy.", bp=CRITS * energy(2.5, 4),
+          note="more with its CRIT"), boss="Odin", origin="Cosmic")
+G(0, "Draupnir", C("attack", "energyGain"),
+  Passive("Ninth Night", "Whenever any hero uses its ultimate, every hero gets 2% more damage until the wave ends, up to "
+          "8%.", bp=team("Might", 12, 0.045), note="about +4.5% on average over a wave"),
+  Ability("Ring of Plenty", "Draupnir drips its golden rings: every hero gets 6 energy and Might 12% for 5 s.", 20,
+          energy(6, 4) + team("Might", 5, 0.12),
+          "The ring spins and eight golden rings drop from it, one landing on each hero in a gold flash."),
+  boss="Odin", origin="Cosmic")
+G(0, "OdinforceHeart", C("maxHp", "attack"),
+  Passive("Odinforce", "While it stands, every hero deals 5% more damage. It also gives +2% max HP.",
+          bp=team("Might", 12, 0.05), points=stat("maxHp", 0.02)),
+  Ability("Spear Rain", "Spears rain on every enemy on the screen for 1.8x attack, the great spear hits the enemy with "
+          "the most HP for 3x more, and every hero gets Might 10% for 5 s.", 26,
+          hit(1.8, price.SCREEN) + hit(3) + team("Might", 5, 0.1),
+          "Odin's gold rune circle opens over the field, spears rain on the enemies, then the great spear falls on the "
+          "biggest in a pillar of light (Odin's sheet)."),
+  boss="Odin", origin="Cosmic")
+
+# Mister Wicked (Mutant): curses and stolen life.
+G(0, "EssexGeneticScepter", W("lifesteal"),
+  Passive("Gene Splice", "Each attack has a 20% chance to curse its target for 3 s: Weakened 20%, Slowed 20%, Armor broken "
+          "15% or Blinded 20%.",
+          bp=ATTACKS * 0.2 * curse([("Weaken", 0.2), ("Slow", 0.2), ("ArmorBreak", 0.15), ("Blind", 0.2)], 3)),
+  boss="Mister Wicked", origin="Mutant")
+G(0, "SinistersCeremonialCuirass", A("lifesteal"),
+  Passive("Harvested Vigor", "When an enemy it hit falls, it heals 7% of its max HP.", bp=HIT_KILLS * heal(0.07)),
+  boss="Mister Wicked", origin="Mutant")
+G(0, "EssexDnaSignet", C("critChance", "lifesteal"),
+  Passive("DNA Sample", "Its first attack on each enemy takes a sample: it heals 2.5% of its max HP and gets 2 energy.",
+          bp=NEW_ENEMIES * (heal(0.025) + energy(2))), boss="Mister Wicked", origin="Mutant")
+G(0, "CrimsonGenomeGauntlet", W("critDamage"),
+  Passive("Genome Rend", "Its crits rend the target's genes: it's Weakened 20% for 4 s, and the wearer heals 2% of its "
+          "max HP.", bp=CRITS * (debuff("Weaken", 4, 0.2) + heal(0.02))),
+  Ability("Gene Rip", "The claws rip into the enemy with the most HP: 2.2x attack, it's Weakened 20% and Armor broken "
+          "15% for 4 s, and the wearer heals 5% of its max HP.", 18,
+          hit(2.2) + debuff("Weaken", 4, 0.2) + debuff("ArmorBreak", 4, 0.15, focus=True) + heal(0.05),
+          "The claws rake the strongest enemy in three red streaks, and red helix motes drift back into the wearer."),
+  boss="Mister Wicked", origin="Mutant")
+G(0, "ThePrimeGenome", C("lifesteal", "maxHp"),
+  Passive("Prime Strain", "While it stands, every hero has 2.5% more lifesteal.", points=4 * 2.5 * LIFESTEAL),
+  Ability("Helix Curse", "Helixes rise under the enemies: every enemy on the screen takes 1.6x attack and gets a random "
+          "curse for 4 s: Weakened 25%, Slowed 25%, Armor broken 20%, Blinded 25% or Sealed.", 24,
+          hit(1.6, price.SCREEN) + price.SCREEN * curse(
+              [("Weaken", 0.25), ("Slow", 0.25), ("ArmorBreak", 0.2), ("Blind", 0.25), ("Seal", None)], 4),
+          "Red helixes rise under every enemy and octagon frames close around them (Mister Wicked's sheet), each "
+          "flashing the color of its curse."),
+  boss="Mister Wicked", origin="Mutant")
+
+# Elevated Evolusionary (Science): gravity Slows and stacks that grow over a fight.
+G(0, "GravitonGauntlet", W("attackSpeed"),
+  Passive("Heavy Hand", "Its first attack on each enemy Slows it 15% for 3 s.", bp=NEW_ENEMIES * debuff("Slow", 3, 0.15)),
+  boss="Elevated Evolusionary", origin="Science")
+G(0, "EvolutionaryCarapace", A("damageReduction"),
+  Passive("Adaptive Plating", "Every 10 s in a fight, it adapts: 2.5% less damage taken until the battle ends, up to "
+          "12.5%.", points=stat("damageReduction", 0.0625), note="about 6% on average over a battle"),
+  boss="Elevated Evolusionary", origin="Science")
+G(0, "GeneticReconstructor", C("maxHp", "energyGain"),
+  Passive("Reconstruct", "The first time each wave it drops below 50% HP, it heals 8% of its max HP and ends 2 debuffs.",
+          bp=heal(0.08) + 2 * CLEANSE), boss="Elevated Evolusionary", origin="Science")
+G(0, "CrimsonGravitonScepter", W("special"),
+  Passive("Graviton Crescent", "Every 4th attack throws a crescent through the line: 0.45x attack to every enemy in "
+          "place.", bp=ATTACKS / 4 * hit(0.45, 3)),
+  Ability("Gravity Well", "A gravity well opens among the enemies and collapses: every enemy in place takes 1.2x attack "
+          "and is Slowed 20% for 3 s.", 20,
+          hit(1.2, 3) + debuff("Slow", 3, 0.2, enemies=3),
+          "The scepter's red orb drops among the enemies and swells into a dark well; chevrons drag them in, then it "
+          "collapses."),
+  boss="Elevated Evolusionary", origin="Science")
+G(0, "SingularityOfPerfectEvolution", C("special", "attack"),
+  Passive("Perfect Evolution", "When it uses its ultimate, it evolves: 6% more damage until the battle ends (up to 30%), "
+          "and every other hero gets 3 energy.", points=stat("attack", 0.12), bp=energy(3, 3),
+          note="about +12% on average over a battle"),
+  Ability("Singularity", "It shares its perfect form: every hero gets Might 12% and Haste 10% for 5 s and a Shield of 4% "
+          "of its max HP.", 24,
+          team("Might", 5, 0.12) + team("Haste", 5, 0.1) + 60 * 0.04,
+          "The singularity's DNA orb unfolds into a magenta ring that passes over each hero, leaving a glow and a thin "
+          "shield."),
+  boss="Elevated Evolusionary", origin="Science")
+
 # ---------------------------------------------------------------- checks and the doc
 def read_gear():
     path = os.path.join(ROOT, "src", "ReplicatedStorage", "Features", "Gear", "GearDefinitions.luau")
@@ -619,6 +841,14 @@ def read_gear():
         a = re.search(r'\t\tability = \{\n\t\t\tname = "([^"]+)",\n\t\t\tcooldown = ([0-9.]+),', m.group(2))
         if a and m.group(1) in out:
             out[m.group(1)]["ability"] = (a.group(1), float(a.group(2)))
+    # Origin Boss pieces not in the game yet (O5 adds them): the plan stands in for them.
+    for i in ITEMS:
+        if i["id"] in PLANNED and i["id"] not in out:
+            name, slot, rarity = PLANNED[i["id"]]
+            out[i["id"]] = {"name": name, "slot": slot, "rarity": rarity, "act": i["act"],
+                            "stats": {k: float(v) for k, v in i["stats"].items()}, "passive": i["passive"].name,
+                            "ability": (i["ability"].name, float(i["ability"].cooldown)) if i["ability"] else None,
+                            "planned": True}
     return out
 
 
@@ -641,6 +871,8 @@ def check(gear):
         g = gear.get(i["id"])
         if not g:
             continue
+        if i["origin"] and ORIGIN_BOSSES.get(i["boss"]) != i["origin"]:
+            problems.append(f"{i['id']}: origin {i['origin']} isn't {i['boss']}'s")
         if g["act"] != i["act"]:
             problems.append(f"{i['id']}: act {i['act']} in the plan, {g['act']} in the game")
         if abs(sum(i["stats"].values()) - 1.3) > 1e-9:
@@ -670,6 +902,8 @@ def doc_items(gear):
     groups = [(f"Act {act} · {title}", lambda i, act=act: i["act"] == act) for act, title in ACTS.items()]
     groups += [(f"Boss Rush {n} · {b}", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
                for n, b in enumerate(BOSS_RUSH, 1)]
+    groups += [(f"Origin Boss · {b} ({o}: passives 1.25x on a {o} hero)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
+               for b, o in ORIGIN_BOSSES.items()]
     for heading, belongs in groups:
         out += [f"### {heading}", "",
                 "| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |", "|---|---|---|---|---|---|"]
@@ -750,7 +984,8 @@ if __name__ == "__main__":
         write_doc(gear)
     misses = check(gear)
     ratios = [i["passive"].points / (RARITY_POINTS[gear[i["id"]]["rarity"]] * PASSIVE_SHARE) for i in ITEMS]
-    print(f"{len(ITEMS)} pieces, passives at {min(ratios):.2f} to {max(ratios):.2f} of budget; "
-          f"{len(misses)} problems")
+    planned = sum(1 for g in gear.values() if g.get("planned"))
+    print(f"{len(ITEMS)} pieces ({planned} planned, not in the game yet), passives at {min(ratios):.2f} to "
+          f"{max(ratios):.2f} of budget; {len(misses)} problems")
     for m in misses:
         print("  " + m)

@@ -19,6 +19,9 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   read `docs/PETS.md` first and follow it. Claude designs the pets' passives and skills now (owner,
   2026-12-12): the plan is `docs/PET_PLAN.md`, its numbers in `tools/pets/pet_plan.py`. Codex's looks
   in `docs/PET_CONCEPTS.md` stay the look for the skill scenes.
+- **Origin Boss:** for the Origin Boss mode (the six origin bosses, their squads, their gear and
+  their ultimate scenes), read `docs/ORIGIN_BOSS.md` first; its batches are O1 to O10 in
+  `docs/BUILD_PLAN.md`.
 - **Building in batches:** the order of the build (hero kits, gear abilities, pet scenes), one batch
   per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
   batch.

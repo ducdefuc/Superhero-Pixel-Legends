@@ -44,6 +44,10 @@ local loading: { [Player]: boolean } = {}
 -- save the game plays with (get, waitFor and everything here) and their own save waits untouched.
 -- It's only kept in the server's memory.
 local adminSaves: { [Player]: SaveData } = {}
+-- The os.clock() up to which each player's time here is counted in their own save's playtime.
+local counted: { [Player]: number } = {}
+-- How often the time played goes into the save (it's also counted when they leave).
+local PLAYTIME_EVERY = 60
 local remote: RemoteEvent
 -- Rolls story drops (StoryProgress).
 local storyRandom = Random.new()
@@ -64,6 +68,21 @@ local function dataOf(player: Player): SaveData?
 		return nil
 	end
 	return adminSaves[player] or profile.Data
+end
+
+-- Adds the whole seconds the player has been here since the last count to their own save's
+-- playtime (admin mode's throwaway save doesn't get it).
+local function countPlaytime(player: Player)
+	local profile = profiles[player]
+	local since = counted[player]
+	if profile == nil or since == nil then
+		return
+	end
+	local seconds = math.floor(os.clock() - since)
+	if seconds > 0 then
+		profile.Data.playtime += seconds
+		counted[player] = since + seconds
+	end
 end
 
 local function push(player: Player, rewards: WaveRewards?)
@@ -117,6 +136,7 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	profiles[player] = profile
+	counted[player] = os.clock()
 	-- Offline rewards for the time since they were last here (PlayerDataConfig.offlineGems).
 	local data = profile.Data
 	local now = os.time()
@@ -151,6 +171,14 @@ end
 function PlayerDataService.ownSave(player: Player): SaveData?
 	local profile = profiles[player]
 	return if profile then profile.Data else nil
+end
+
+-- Seconds the player has played in all, counting this visit (the player card). 0 until their save
+-- is loaded.
+function PlayerDataService.playtime(player: Player): number
+	countPlaytime(player)
+	local profile = profiles[player]
+	return if profile then profile.Data.playtime else 0
 end
 
 -- Admin mode (AdminService): the game plays with `data` from now on, or with the player's own save
@@ -270,6 +298,9 @@ function PlayerDataService.stageOver(
 	end
 	if result and won then
 		RewardsProgress.track(data, "storyWins", 1)
+		if difficulty ~= "Normal" then
+			RewardsProgress.track(data, "hardWins", 1)
+		end
 		push(player)
 	end
 	return result
@@ -308,7 +339,10 @@ function PlayerDataService.bossRushOver(
 	if data == nil then
 		return nil
 	end
+	local seedsBefore = data.bossRush.seeds
 	local result = BossRushProgress.finish(data, ending, beaten, drops, sold, soldGems, seconds, falls)
+	-- MORE > REWARDS counts the CELESTIAL SEEDS earned (the save's own count goes down as they're spent).
+	RewardsProgress.track(data, "seeds", data.bossRush.seeds - seedsBefore)
 	push(player)
 	return result
 end
@@ -322,9 +356,31 @@ function PlayerDataService.bossRushCraft(player: Player, number: number): (GearT
 	end
 	local piece, reason = BossRushProgress.craft(data, math.floor(number), rushRandom)
 	if piece then
+		RewardsProgress.track(data, "divineCrafts", 1)
 		push(player)
 	end
 	return piece, reason
+end
+
+-- Counts `amount` of a MORE > REWARDS stat (RewardsProgress.track) for something the battle did (an
+-- ultimate fired). The screen hears of it with the next change.
+function PlayerDataService.track(player: Player, stat: string, amount: number)
+	local data = dataOf(player)
+	if data then
+		RewardsProgress.track(data, stat, amount)
+	end
+end
+
+-- MORE > SETTINGS' INFINITE: RESTART AT WAVE: whether clearing `wave` sends the player's Infinite
+-- run back to wave 1. If it does, the save's checkpoint goes back to wave 1 too (the best wave
+-- stays).
+function PlayerDataService.restartsAfter(player: Player, wave: number): boolean
+	local data = dataOf(player)
+	if data == nil or not data.settings.restartOn or wave < data.settings.restartWave then
+		return false
+	end
+	data.checkpoint = 1
+	return true
 end
 
 -- Remembers the battle speed and AUTO for next time.
@@ -398,7 +454,18 @@ function PlayerDataService.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
+	-- The time played goes into each save every so often, so an autosave has it.
+	task.spawn(function()
+		while true do
+			task.wait(PLAYTIME_EVERY)
+			for player in profiles do
+				countPlaytime(player)
+			end
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
+		countPlaytime(player)
+		counted[player] = nil
 		local profile = profiles[player]
 		profiles[player] = nil
 		adminSaves[player] = nil

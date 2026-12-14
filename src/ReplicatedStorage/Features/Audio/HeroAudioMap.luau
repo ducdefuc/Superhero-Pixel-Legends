@@ -285,6 +285,17 @@ local HeroAudioMap = {
 		FieldOrders = { cast = "ult_radio_orders", impact = "ult_radio_orders", heal = "status_buff" },
 		PulseOverdrive = { cast = "atk_sonic_pulse", impact = "ult_radio_orders", heal = "status_buff" },
 		Mirage = { cast = "atk_mystic_cast", impact = "ult_mirage_veil", heal = "hit_mirage_dodge" },
+		-- Celestial Rush scenes use the enemy id as their scene key.
+		Teflan = { cast = "ult_psychic_wave", hit = "atk_laser_zip", impact = "ult_energy_beam" },
+		Hargender = { cast = "ult_arm_lock", hit = "atk_shield_clang", impact = "ult_magnet_clang" },
+		Gameon = { cast = "ult_portal_rip", hit = "atk_elemental_cast", impact = "ult_reactor_dome" },
+		Ezzon = { cast = "ult_arm_lock", hit = "atk_laser_zip", impact = "ult_glitch_erase" },
+		Nezzran = { cast = "ult_time_tick", hit = "ult_time_tick", impact = "ult_time_rewind" },
+		Onege = { cast = "ult_mach_blitz", hit = "atk_blade_slash", impact = "ult_blade_flurry" },
+		Zyraan = { cast = "ult_metal_charge", hit = "atk_heavy_punch", impact = "ult_seismic_slam" },
+		Tiamout = { cast = "ult_psychic_wave", hit = "atk_sonic_pulse", impact = "ult_cosmic_snap" },
+		Scataan = { cast = "atk_mystic_cast", hit = "ult_arm_lock", impact = "ult_portal_rip" },
+		Arish = { cast = "summon_charge_big", hit = "atk_heavy_punch", impact = "ult_explosion_big" },
 		-- Legacy UltimateKinds
 		ShieldWall = { impact = "ult_reactor_dome", heal = "ult_reactor_dome" },
 		WebTrap = { impact = "ult_web_thwip" },

@@ -74,7 +74,6 @@ export type HeroChooser = {
 	callbacks: Callbacks,
 	modal: SuperheroTheme.Modal,
 	picture: BagArt.Picture,
-	glow: Frame,
 	title: TextLabel,
 	hint: TextLabel,
 	countLabel: TextLabel,
@@ -192,20 +191,18 @@ local function buildTile(heroId: string, list: ScrollingFrame): Tile
 		{ strokeThickness = 1.2, zIndex = 11 }
 	)
 
-	-- Top right: what it wears in the slot, or its emblem.
+	-- Top right: what it wears in the slot, or its emblem (icon only, no dark box or border).
 	local cornerBox = Instance.new("Frame")
 	cornerBox.Name = "Corner"
 	cornerBox.AnchorPoint = Vector2.new(1, 0)
 	cornerBox.Position = UDim2.fromScale(0.96, 0.03)
 	cornerBox.Size = UDim2.fromScale(0.36, 0.36)
 	cornerBox.SizeConstraint = Enum.SizeConstraint.RelativeXX
-	cornerBox.BackgroundColor3 = COLORS.Track
+	cornerBox.BackgroundTransparency = 1
 	cornerBox.BorderSizePixel = 0
 	cornerBox.ZIndex = 10
 	cornerBox.Parent = button
-	SuperheroTheme.corner(cornerBox, 3)
-	SuperheroTheme.stroke(cornerBox, COLORS.Ink, 1.4)
-	local corner = BagArt.buildPicture(cornerBox, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.86), 11)
+	local corner = BagArt.buildPicture(cornerBox, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.95, 0.95), 11)
 
 	-- Over the hero: MAX, when a scroll can't help it.
 	local maxed = Instance.new("Frame")
@@ -299,7 +296,6 @@ local function refresh(chooser: HeroChooser)
 	-- The header.
 	if entry then
 		BagArt.showEntry(chooser.picture, entry)
-		chooser.glow.BackgroundColor3 = COLORS.Rarity[entry.rarity] or COLORS.Steel
 	end
 	local name = if entry then string.upper(entry.name) else ""
 	if mode == "Gear" then
@@ -422,9 +418,16 @@ function HeroChooser.create(menuLayer: Frame, callbacks: Callbacks): HeroChooser
 	header.Parent = content
 	SuperheroTheme.corner(header, 3)
 	SuperheroTheme.stroke(header, COLORS.Steel, 1.8)
-	local stage, glow = BagArt.stage("Stage", UDim2.fromScale(0.008, 0.08), UDim2.fromScale(0.84, 0.84), header, 7)
-	stage.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	local picture = BagArt.buildPicture(stage, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.84, 0.84), 8)
+	local iconHolder = Instance.new("Frame")
+	iconHolder.Name = "IconHolder"
+	iconHolder.BackgroundTransparency = 1
+	iconHolder.BorderSizePixel = 0
+	iconHolder.Position = UDim2.fromScale(0.012, 0.08)
+	iconHolder.Size = UDim2.fromScale(0.84, 0.84)
+	iconHolder.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	iconHolder.ZIndex = 7
+	iconHolder.Parent = header
+	local picture = BagArt.buildPicture(iconHolder, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.92, 0.92), 8)
 	local title = SuperheroTheme.text(
 		"Title",
 		"",
@@ -533,7 +536,6 @@ function HeroChooser.create(menuLayer: Frame, callbacks: Callbacks): HeroChooser
 		callbacks = callbacks,
 		modal = modal,
 		picture = picture,
-		glow = glow,
 		title = title,
 		hint = hint,
 		countLabel = countLabel,

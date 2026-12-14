@@ -2189,14 +2189,14 @@ local function popUp(menu: PetsMenu, text: string, color: Color3)
 	task.delay(POP_TIME, pop.Destroy, pop)
 end
 
-local function open(menu: PetsMenu)
+local function open(menu: PetsMenu, tab: string?)
 	if menu.view == nil then
 		return
 	end
 	menu.sellArmed = nil
 	-- Smart tab default: land straight in HATCHERY when eggs are ready or no pets owned yet!
 	local preferHatchery = menu.view.eggs > 0 or #menu.view.pets == 0
-	setTab(menu, if preferHatchery then "Hatchery" else "MyPets")
+	setTab(menu, tab or if preferHatchery then "Hatchery" else "MyPets")
 	refresh(menu)
 	menu.list.CanvasPosition = Vector2.zero
 	menu.modal.panelScale.Scale = 1
@@ -2547,6 +2547,11 @@ end
 
 function PetsMenu.open(menu: PetsMenu)
 	open(menu)
+end
+
+-- Opens on the HATCHERY tab (the BAG's eggs send you here to hatch).
+function PetsMenu.openHatchery(menu: PetsMenu)
+	open(menu, "Hatchery")
 end
 
 function PetsMenu.close(menu: PetsMenu)

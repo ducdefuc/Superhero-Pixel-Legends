@@ -85,9 +85,17 @@ local GearConfig = {
 	-- "160 -> 320 -> 480 -> 640 -> 800"). +0 to +5 costs 2,400.
 	POWER_UP_GEMS = { 160, 320, 480, 640, 800 } :: { number },
 	-- REFORGE (owner): ore rolls a piece's quality again, anywhere from D to S,
-	-- and the player keeps the old roll or takes the new one. Ore a reforge costs, any rarity
-	-- (owner, 2026-12-11: "reforge 50 ore").
-	REFORGE_ORE = 50,
+	-- and the player keeps the old roll or takes the new one. Ore a reforge costs, by the piece's
+	-- rarity (owner, 2026-12-14: "should not be 50 all the way, it should scale depending on item
+	-- rarity": 15, 30, 60, 150, 300, 500).
+	REFORGE_ORE = {
+		Rare = 15,
+		Epic = 30,
+		Legendary = 60,
+		Mythic = 150,
+		Secret = 300,
+		Divine = 500,
+	} :: { [string]: number },
 	-- The chance a reforge (or an auto reforge roll) lands in each grade (owner, 2026-12-11: "S: 0.2%
 	-- A: 4.8% B: 15% C 30% D 50%"); within the grade, any quality of its band is equally likely.
 	-- Drops keep the plain bands above.

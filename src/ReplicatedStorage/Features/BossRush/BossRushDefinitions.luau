@@ -3,8 +3,8 @@
 -- RUSH menu's dossier shows: the boss's level and recommended power (owner: 350,000 to 450,000
 -- power, even across the ten; the levels 72 to 90 are labels), its TRAIT and SPECIAL, MORE INFO,
 -- and the four pieces a win against it may rarely drop (GearDefinitions, act 0): three Secret, then
--- its Divine, which CELESTIAL SEEDS also craft. The fight itself is EnemyDefinitions' (same id).
--- Titles and texts are Claude's proposals; they describe the EnemyDefinitions entries.
+-- its Divine, which CELESTIAL SEEDS also craft. EnemyDefinitions sets the base stats,
+-- BattleSim.fireCelestial resolves each special, and CelestialScenes plays its contacts.
 
 export type Boss = {
 	-- Its place in the run, 1 to 10.
@@ -16,6 +16,8 @@ export type Boss = {
 	level: number,
 	power: number,
 	trait: string,
+	ability: string,
+	word: string,
 	special: string,
 	info: string,
 	items: { string },
@@ -32,9 +34,10 @@ BossRushDefinitions.BOSSES = {
 		level = 72,
 		power = 350000,
 		trait = "Every 3rd shot cracks a hero's armor (+20% damage taken, 5s)",
-		special = "Survey Beam: hits every hero (130% ATK) and Weakens them (-25% damage, 4s) every 10s",
-		info = "Teflan maps worlds before the Celestials claim them. Kill him fast: his beams make every "
-			.. "hero weaker, and his marks stack up on whoever he keeps shooting. Ranged.",
+		ability = "Worldline Rupture",
+		word = "SPLIT!",
+		special = "120% ATK to all, 175% against cracked armor. Weakens for 4s.",
+		info = "Teflan draws a fault line through the team. Cleanse Armor Break before the map closes to deny the stronger hit. Ranged.",
 		items = {
 			"MeridianRiftLance",
 			"ContinentalAtlasCarapace",
@@ -50,9 +53,10 @@ BossRushDefinitions.BOSSES = {
 		level = 74,
 		power = 361000,
 		trait = "A third of his blows Slow the hero (-40% attack speed, 4s)",
-		special = "Take Measure: hits every hero (140% ATK) and Seals the one closest to an ultimate",
-		info = "Hargender measures how much a world can take. He holds back your strongest ultimate, so "
-			.. "spread your energy across the team. Melee.",
+		ability = "Weight of Eternity",
+		word = "CLANG!",
+		special = "110% ATK to all. The most charged hero takes 230% instead and is Sealed for 4s.",
+		info = "Hargender weighs your energy before the first blow. Spend a fragile hero's ultimate to shift his final strike onto a tank. Melee.",
 		items = {
 			"AstralAxisHalberd",
 			"WorldMetricAegis",
@@ -68,9 +72,10 @@ BossRushDefinitions.BOSSES = {
 		level = 76,
 		power = 372000,
 		trait = "A third of his shots Poison the hero",
-		special = "Harvest: hits every hero (120% ATK), makes them Moonless and shields himself (15% HP)",
-		info = "Gameon gathers what the Celestials want. His harvest stops all healing for 6 seconds: "
-			.. "time your heals around it, and break his shield fast. Ranged.",
+		ability = "Star Tithe",
+		word = "GULP!",
+		special = "120% ATK and Moonless for 6s. Each hero who loses HP shields him for 4% max HP.",
+		info = "Gameon gathers stars from wounds. A full block denies him that star. Shield before the harvest and heal after Moonless ends. Ranged.",
 		items = {
 			"WorldHarvesterGlaive",
 			"SingularityCrucible",
@@ -86,9 +91,10 @@ BossRushDefinitions.BOSSES = {
 		level = 78,
 		power = 383000,
 		trait = "Every 4th glare Blinds the hero (30% of attacks miss, 3s)",
-		special = "Omniscan: hits every hero (150% ATK) and fills them with Despair (-25% damage, no energy, 4s)",
-		info = "Ezzon searches the cosmos for anything that could resist. His scans stall your ultimates: "
-			.. "fire them before his special lands. Ranged.",
+		ability = "The Unblinking Eye",
+		word = "ZAP!",
+		special = "Targets the two highest ATK heroes for 210% and 170% ATK, inflicting Despair for 4s.",
+		info = "Ezzon looks past the front line for the strongest attackers. Protect them and spend their energy before the eye opens. Ranged.",
 		items = {
 			"PlanetaryInquiryHalberd",
 			"OmniscannerAegis",
@@ -104,9 +110,10 @@ BossRushDefinitions.BOSSES = {
 		level = 80,
 		power = 394000,
 		trait = "A third of his cuts make the hero Bleed",
-		special = "Solve for X: hits every hero (130% ATK), Slows them and Hastes himself (+30%, 6s)",
-		info = "Nezzran has already calculated how this ends. He attacks fast and speeds up after every "
-			.. "special: Stun and Slow are worth more here. Ranged.",
+		ability = "Borrowed Tomorrow",
+		word = "TICK!",
+		special = "130% ATK and Slow for 4s. Gains 8% attack speed for 6s per hero Slowed.",
+		info = "Nezzran borrows time from your team. Heroes who resist Slow give him no speed. Stun him to delay the next theft. Ranged.",
 		items = {
 			"DimensionalEquationScepter",
 			"InfiniteMatrixAegis",
@@ -122,9 +129,10 @@ BossRushDefinitions.BOSSES = {
 		level = 82,
 		power = 406000,
 		trait = "A third of his probes Burn the hero",
-		special = "Dissect: hits every hero (140% ATK) and cracks their armor (+20% damage taken, 6s)",
-		info = "Onege probes every world down to the last cell. His dissection leaves the team open: "
-			.. "shields and Guard soak the blows that follow. Melee.",
+		ability = "Helix Severance",
+		word = "SNIP!",
+		special = "110% ATK at the front, +25% ATK per hero crossed. Breaks armor for 6s.",
+		info = "Onege cuts through your formation in slot order. Put a sturdy hero at the back to absorb the deepest cut. Melee.",
 		items = {
 			"GenomeFractureLance",
 			"PlanetaryExaminationAegis",
@@ -140,9 +148,10 @@ BossRushDefinitions.BOSSES = {
 		level = 84,
 		power = 417000,
 		trait = "Every 5th blow Stuns the hero (1s)",
-		special = "Cosmic Trial: hits every hero (160% ATK) and Guards himself (-30% damage taken, 5s)",
-		info = "Zyraan tests whether a world deserves to survive. Save your burst for the gaps between "
-			.. "his Guards. Melee.",
+		ability = "Trial of Gravity",
+		word = "CRUSH!",
+		special = "175% ATK above half HP, 120% otherwise. Gains 8% Guard per hero above half for 5s.",
+		info = "Zyraan turns vitality into gravity. A healthy team builds him a stronger defense. Hold your burst until his Guard fades. Melee.",
 		items = {
 			"StaffOfCosmicTrials",
 			"SingularityAegis",
@@ -158,9 +167,10 @@ BossRushDefinitions.BOSSES = {
 		level = 86,
 		power = 428000,
 		trait = "Every 5th call Seals the hero (no energy, 4s)",
-		special = "Broadcast: hits every hero (150% ATK), fills them with Despair and powers herself (+25%, 5s)",
-		info = "Tiamout speaks for the Celestials to every world at once. She starves your ultimates of "
-			.. "energy: energy gear and passives keep them coming. Ranged.",
+		ability = "The First Voice",
+		word = "ECHO!",
+		special = "130% ATK, plus a 60% echo at 50+ energy. Despair for 4s. Gains Might for 5s.",
+		info = "Tiamout calls out and charged heroes answer. Spend energy before the call to dodge the second wave. Ranged.",
 		items = {
 			"HeraldOfTheInfinite",
 			"NexusOfAllVoices",
@@ -176,9 +186,10 @@ BossRushDefinitions.BOSSES = {
 		level = 88,
 		power = 439000,
 		trait = "A third of his strikes Weaken the hero (-25% damage, 5s)",
-		special = "Verdict: hits every hero (160% ATK), makes them Moonless and heals himself over 4s",
-		info = "Scataan approves which worlds are taken. His verdict heals him while yours can't heal: "
-			.. "keep the pressure on after each one. Ranged.",
+		ability = "The Last Sanctuary",
+		word = "DENIED!",
+		special = "160% ATK and Moonless for 6s. If a survivor is below half HP, he regenerates for 4s.",
+		info = "Scataan closes the gates to healing. Keep every hero above half through his strike to deny him 3% max HP per second. Ranged.",
 		items = {
 			"ScepterOfCelestialConsensus",
 			"OmniversalApprovalEngine",
@@ -194,9 +205,10 @@ BossRushDefinitions.BOSSES = {
 		level = 90,
 		power = 450000,
 		trait = "A third of his blows crack the hero's armor (+20% damage taken, 5s)",
-		special = "Judgment: hits every hero (200% ATK), Flattens them and Seals the one closest to an ultimate",
-		info = "Arish passes the final judgment on every world. His judgment hits harder than any other "
-			.. "Celestial's: bring shields, and don't let the fight reach his Fury. Melee.",
+		ability = "Sentence of Extinction",
+		word = "DOOM!",
+		special = "65% ATK, then 95–175% as his HP falls. Flattens all for 6s and Seals the most charged.",
+		info = "Arish crushes a dying sun. The less life he has, the harder its core hits. Save shields for the last stretch. Melee.",
 		items = {
 			"PlanetbreakerScepter",
 			"ArmorOfTheFinalVerdict",
@@ -205,6 +217,15 @@ BossRushDefinitions.BOSSES = {
 		},
 	},
 } :: { Boss }
+
+local byId: { [string]: Boss } = {}
+for _, boss in BossRushDefinitions.BOSSES do
+	byId[boss.id] = boss
+end
+
+function BossRushDefinitions.find(id: string): Boss?
+	return byId[id]
+end
 
 -- The boss by its number in the run (nil past the last).
 function BossRushDefinitions.get(number: number): Boss?

@@ -5,6 +5,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
+
 local ASPECT = 16 / 9
 -- The band, in canvas fractions. It's wider than the canvas so its tilted ends stay off screen.
 local BAND_Y = 0.4
@@ -67,8 +69,11 @@ local function text(name: string, value: string, color: Color3): TextLabel
 end
 
 -- Plays a cut-in on layer (a full-canvas frame above everything else). A new one replaces the one
--- showing.
+-- showing. Nothing shows with MORE > SETTINGS' ULTIMATE BANNERS off.
 function CutIn.play(layer: Frame, options: Options)
+	if not ClientSettings.on("banners") then
+		return
+	end
 	local old = current
 	if old then
 		old:Destroy()

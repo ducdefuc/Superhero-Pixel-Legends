@@ -1,13 +1,16 @@
 --!strict
 -- MORE > REWARDS worked out on plain save data (no Roblox instances): the login calendar, the daily
--- quests, the achievements and the codes, and paying their rewards. Every claim is checked and paid
+-- and weekly quests, the achievements and the codes, and paying their rewards. Every claim is checked and paid
 -- here on the server; the client only asks. The lists and numbers are in RewardsConfig, the codes in
 -- RewardCodes. Other services count what the player does with RewardsProgress.track.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local RewardCodes = require(script.Parent.RewardCodes)
@@ -30,6 +33,10 @@ function RewardsProgress.newSave(): RewardsSave
 		questProgress = {},
 		questClaimed = {},
 		questBonus = false,
+		weekNumber = 0,
+		weekProgress = {},
+		weekClaimed = {},
+		weekBonus = false,
 		stats = {},
 		achievements = {},
 		codes = {},
@@ -70,23 +77,33 @@ function RewardsProgress.normalize(data: SaveData)
 			end
 		end
 	end
-	local progress: { [string]: number } = {}
-	if typeof(loose.questProgress) == "table" then
-		for id, value in loose.questProgress do
-			if typeof(id) == "string" and RewardsConfig.questById[id] then
-				progress[id] = wholeNumber(value, 0)
+	-- Quest progress by id, for the quests of `byId` only.
+	local function progressOf(list: any, byId: { [string]: RewardsConfig.Quest }): { [string]: number }
+		local progress: { [string]: number } = {}
+		if typeof(list) == "table" then
+			for id, value in list do
+				if typeof(id) == "string" and byId[id] then
+					progress[id] = wholeNumber(value, 0)
+				end
 			end
 		end
+		return progress
 	end
 	data.rewards = {
 		dailyNext = wholeNumber(loose.dailyNext, 1, #RewardsConfig.DAILY),
 		dailyLast = wholeNumber(loose.dailyLast, 0),
 		questDay = wholeNumber(loose.questDay, 0),
-		questProgress = progress,
+		questProgress = progressOf(loose.questProgress, RewardsConfig.questById),
 		questClaimed = stringList(loose.questClaimed, function(id)
 			return RewardsConfig.questById[id] ~= nil
 		end),
 		questBonus = loose.questBonus == true,
+		weekNumber = wholeNumber(loose.weekNumber, 0),
+		weekProgress = progressOf(loose.weekProgress, RewardsConfig.weeklyById),
+		weekClaimed = stringList(loose.weekClaimed, function(id)
+			return RewardsConfig.weeklyById[id] ~= nil
+		end),
+		weekBonus = loose.weekBonus == true,
 		stats = stats,
 		achievements = stringList(loose.achievements, function(id)
 			return RewardsConfig.achievementById[id] ~= nil
@@ -97,7 +114,8 @@ function RewardsProgress.normalize(data: SaveData)
 	}
 end
 
--- Starts today's quests over if the save's are for another day.
+-- Starts today's quests over if the save's are for another day, and this week's if the save's are
+-- for another week.
 function RewardsProgress.refresh(data: SaveData, now: number)
 	local rewards = data.rewards
 	local today = RewardsConfig.dayOf(now)
@@ -107,10 +125,17 @@ function RewardsProgress.refresh(data: SaveData, now: number)
 		rewards.questClaimed = {}
 		rewards.questBonus = false
 	end
+	local week = RewardsConfig.weekOf(now)
+	if rewards.weekNumber ~= week then
+		rewards.weekNumber = week
+		rewards.weekProgress = {}
+		rewards.weekClaimed = {}
+		rewards.weekBonus = false
+	end
 end
 
--- Counts `amount` of `stat` (one of RewardsConfig.STATS): the lifetime counter, and today's quests
--- that count it.
+-- Counts `amount` of `stat` (one of RewardsConfig.STATS): the lifetime counter, and today's and
+-- this week's quests that count it.
 function RewardsProgress.track(data: SaveData, stat: string, amount: number, now: number?)
 	if amount <= 0 or amount ~= amount or not table.find(RewardsConfig.STATS, stat) then
 		return
@@ -122,6 +147,12 @@ function RewardsProgress.track(data: SaveData, stat: string, amount: number, now
 		local quest = RewardsConfig.questById[id]
 		if quest and quest.stat == stat then
 			rewards.questProgress[id] = math.min((rewards.questProgress[id] or 0) + amount, quest.goal)
+		end
+	end
+	for _, id in RewardsConfig.questsForWeek(rewards.weekNumber) do
+		local quest = RewardsConfig.weeklyById[id]
+		if quest and quest.stat == stat then
+			rewards.weekProgress[id] = math.min((rewards.weekProgress[id] or 0) + amount, quest.goal)
 		end
 	end
 end
@@ -149,8 +180,72 @@ local function isEmpty(reward: Reward): boolean
 	return next(reward :: any) == nil
 end
 
+-- Whether `rarity` is `least` or rarer.
+local function atLeast(rarity: string, least: string): boolean
+	return (table.find(RewardsConfig.RARITY_ORDER, rarity) or 0) >= (table.find(RewardsConfig.RARITY_ORDER, least) or 0)
+end
+
+-- Act 1's playable chapters whose last stage was won on `difficulty`.
+local function chaptersCleared(data: SaveData, difficulty: string): number
+	local stars = data.story[difficulty]
+	if stars == nil then
+		return 0
+	end
+	local count = 0
+	for _, chapter in StoryDefinitions.ACTS[1].chapters do
+		if chapter.playable and (stars[StoryDefinitions.key(1, chapter.number, #chapter.stages)] or 0) > 0 then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- A rarity measure (RewardsConfig.RARITY_MEASURES): heroes, gear or pets owned of at least its
+-- rarity, or the best grade of such a hero.
+local function rarityMeasure(data: SaveData, measure: string, least: string): number
+	local count = 0
+	if measure == "mythicGrade" then
+		for heroId, hero in data.heroes do
+			local definition = HeroDefinitions[heroId]
+			if definition and atLeast(definition.rarity, least) then
+				count = math.max(count, hero.grade)
+			end
+		end
+	elseif string.find(measure, "Heroes$") then
+		for heroId in data.heroes do
+			local definition = HeroDefinitions[heroId]
+			if definition and atLeast(definition.rarity, least) then
+				count += 1
+			end
+		end
+	elseif string.find(measure, "Gear$") then
+		for _, piece in data.gear do
+			local definition = GearDefinitions[piece.gearId]
+			if definition and atLeast(definition.rarity, least) then
+				count += 1
+			end
+		end
+	elseif string.find(measure, "Pets$") then
+		for _, pet in data.pets do
+			local definition = PetDefinitions[pet.petId]
+			if definition and atLeast(definition.rarity, least) then
+				count += 1
+			end
+		end
+	end
+	return count
+end
+
 -- A measure of the save (RewardsConfig.MEASURES or a STATS counter), for an achievement.
 function RewardsProgress.measure(data: SaveData, measure: string): number
+	local least = RewardsConfig.RARITY_MEASURES[measure]
+	if least then
+		return rarityMeasure(data, measure, least)
+	end
+	local difficulty = RewardsConfig.CHAPTER_MEASURES[measure]
+	if difficulty then
+		return chaptersCleared(data, difficulty)
+	end
 	if measure == "bestWave" then
 		return data.bestWave
 	elseif measure == "level" then
@@ -197,34 +292,65 @@ function RewardsProgress.claimDaily(data: SaveData, now: number): (Reward?, stri
 	return reward, ""
 end
 
-local function questDone(data: SaveData, id: string): boolean
-	local quest = RewardsConfig.questById[id]
-	return quest ~= nil and (data.rewards.questProgress[id] or 0) >= quest.goal
+-- One set of quests (today's or this week's), as the save keeps it.
+type QuestSet = {
+	ids: { string },
+	byId: { [string]: RewardsConfig.Quest },
+	progress: { [string]: number },
+	claimed: { string },
+	bonus: Reward,
+}
+
+local function questSets(data: SaveData): { QuestSet }
+	local rewards = data.rewards
+	return {
+		{
+			ids = RewardsConfig.questsForDay(rewards.questDay),
+			byId = RewardsConfig.questById,
+			progress = rewards.questProgress,
+			claimed = rewards.questClaimed,
+			bonus = RewardsConfig.QUEST_BONUS,
+		},
+		{
+			ids = RewardsConfig.questsForWeek(rewards.weekNumber),
+			byId = RewardsConfig.weeklyById,
+			progress = rewards.weekProgress,
+			claimed = rewards.weekClaimed,
+			bonus = RewardsConfig.WEEKLY_BONUS,
+		},
+	}
 end
 
--- Claims one of today's finished quests (or, for nil, every finished one, and the all-done bonus
--- once every quest is claimed). Returns what it paid, or nil and why not.
+local function questDone(set: QuestSet, id: string): boolean
+	local quest = set.byId[id]
+	return quest ~= nil and (set.progress[id] or 0) >= quest.goal
+end
+
+-- Claims one of today's or this week's finished quests (or, for nil, every finished one), and a
+-- set's all-done bonus once every quest of it is claimed. Returns what it paid, or nil and why not.
 function RewardsProgress.claimQuests(data: SaveData, id: string?, now: number): (Reward?, string)
 	RewardsProgress.refresh(data, now)
 	local rewards = data.rewards
-	local today = RewardsConfig.questsForDay(rewards.questDay)
 	local total: Reward = {}
-	for _, questId in today do
-		if
-			(id == nil or id == questId)
-			and questDone(data, questId)
-			and not table.find(rewards.questClaimed, questId)
-		then
-			local reward = RewardsConfig.questById[questId].reward
-			RewardsProgress.grant(data, reward)
-			addTo(total, reward)
-			table.insert(rewards.questClaimed, questId)
+	for index, set in questSets(data) do
+		for _, questId in set.ids do
+			if (id == nil or id == questId) and questDone(set, questId) and not table.find(set.claimed, questId) then
+				local reward = set.byId[questId].reward
+				RewardsProgress.grant(data, reward)
+				addTo(total, reward)
+				table.insert(set.claimed, questId)
+			end
 		end
-	end
-	if not rewards.questBonus and #rewards.questClaimed >= #today then
-		rewards.questBonus = true
-		RewardsProgress.grant(data, RewardsConfig.QUEST_BONUS)
-		addTo(total, RewardsConfig.QUEST_BONUS)
+		local bonusPaid = if index == 1 then rewards.questBonus else rewards.weekBonus
+		if not bonusPaid and #set.claimed >= #set.ids then
+			if index == 1 then
+				rewards.questBonus = true
+			else
+				rewards.weekBonus = true
+			end
+			RewardsProgress.grant(data, set.bonus)
+			addTo(total, set.bonus)
+		end
 	end
 	if isEmpty(total) then
 		return nil, "NOTHING TO CLAIM YET - FINISH A QUEST FIRST!"
@@ -289,13 +415,17 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 	if not dailyClaimed then
 		claimable += 1
 	end
-	local quests = {}
-	for _, id in RewardsConfig.questsForDay(rewards.questDay) do
-		local claimed = table.find(rewards.questClaimed, id) ~= nil
-		table.insert(quests, { id = id, progress = rewards.questProgress[id] or 0, claimed = claimed })
-		if not claimed and questDone(data, id) then
-			claimable += 1
+	local lists = {}
+	for index, set in questSets(data) do
+		local list = {}
+		for _, id in set.ids do
+			local claimed = table.find(set.claimed, id) ~= nil
+			table.insert(list, { id = id, progress = set.progress[id] or 0, claimed = claimed })
+			if not claimed and questDone(set, id) then
+				claimable += 1
+			end
 		end
+		lists[index] = list
 	end
 	local achievements: { [string]: number } = {}
 	for _, entry in RewardsConfig.ACHIEVEMENTS do
@@ -309,8 +439,11 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 		day = today,
 		dailyNext = rewards.dailyNext,
 		dailyClaimed = dailyClaimed,
-		quests = quests,
+		quests = lists[1],
 		questBonus = rewards.questBonus,
+		week = rewards.weekNumber,
+		weekly = lists[2],
+		weekBonus = rewards.weekBonus,
 		achievements = achievements,
 		achievementsClaimed = table.clone(rewards.achievements),
 		claimable = claimable,

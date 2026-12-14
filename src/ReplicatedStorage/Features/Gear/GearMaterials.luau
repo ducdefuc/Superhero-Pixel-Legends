@@ -3,7 +3,7 @@
 -- crafts that chapter's gear (owner, 2026-12-11: "each chapter should have a new crafting material
 -- ... unique to each chapter"). They work as a pity: drops are luck, but every win adds material
 -- toward the exact piece the player wants (Heroes > UPGRADE > GEAR > CRAFT, GearConfig.CRAFT_MATERIALS).
--- What a win pays is the owner's (StoryConfig.WIN_MATERIALS). The names and colors are Claude's
+-- What a win pays is in StoryConfig.WIN_MATERIALS (to the owner's pace, 2026-12-14). The names and colors are Claude's
 -- proposals, from each chapter's place and villains (docs/PLAN.md, "Story mode: Act 1"). Their icons are in UiIcons.Materials.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

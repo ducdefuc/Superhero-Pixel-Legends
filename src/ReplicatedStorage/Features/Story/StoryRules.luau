@@ -216,7 +216,8 @@ function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: bool
 	local boss = stage.kind == "Boss"
 	local step = StoryRules.payStep(key)
 	local act, chapter = StoryDefinitions.numbers(key)
-	local oreBonus = (StoryRules.chapterIndex(act, chapter) - 1) // StoryConfig.ORE_CHAPTERS_PER_STEP
+	local oreBonus = (StoryRules.chapterIndex(act, chapter) - 1) * StoryConfig.ORE_PER_CHAPTER
+	local oreScale = StoryConfig.RULES[difficulty].oreScale
 	local materials = StoryConfig.WIN_MATERIALS[step] * scale
 	if boss and firstClear then
 		materials *= StoryConfig.BOSS_FIRST_CLEAR_MATERIALS
@@ -226,7 +227,7 @@ function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: bool
 		xp = (StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * level) * scale,
 		smallScrolls = StoryConfig.WIN_SMALL_SCROLLS * scale,
 		mediumScrolls = if boss then StoryConfig.BOSS_MEDIUM_SCROLLS * scale else 0,
-		ore = (StoryConfig.WIN_ORE[step] + oreBonus) * scale,
+		ore = math.round((StoryConfig.WIN_ORE[step] + oreBonus) * oreScale),
 		materials = materials,
 	}
 end

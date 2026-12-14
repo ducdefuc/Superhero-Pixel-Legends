@@ -310,6 +310,9 @@ export type Battle = {
 	nextId: number,
 	-- Fire ultimates as soon as they're charged.
 	auto: boolean,
+	-- Infinite: the wave break going on ends with the run starting over at wave 1, not the next wave
+	-- (MORE > SETTINGS' INFINITE: RESTART AT WAVE; BattleService sets it as the wave is cleared).
+	restartNext: boolean?,
 	-- Heroes (by fighter id) whose card was tapped: each fires as soon as it can.
 	requested: { [number]: boolean },
 	cutIn: CutIn?,
@@ -1382,6 +1385,135 @@ local function specialPace(battle: Battle, fighter: Fighter): number
 	return 1
 end
 
+-- Resolve the entire cast in the same tick as a hero ultimate. The scene plays these
+-- contacts in order, including full blocks. Target choices are locked before hits give
+-- energy or trigger passives. Area attacks still reach hidden heroes, aimed ones don't.
+local function fireCelestial(battle: Battle, boss: Fighter, heroes: { Fighter }, base: number, events: { BattleEvent })
+	local id = boss.defId
+	local rush = battle.rush
+	local cast = { awakened = rush ~= nil and rush.celestial, count = 0 }
+	emit(events, { kind = "Ultimate", id = boss.id, celestial = cast })
+	table.sort(heroes, function(a, b)
+		return a.slot < b.slot
+	end)
+
+	local function smite(hero: Fighter, power: number): boolean
+		if not hero.alive then
+			return false
+		end
+		local before = hero.hp
+		local crit = battle.rng:NextNumber() < boss.critChance
+		local damage = rollDamage(battle, boss, power * (if crit then boss.critDamage else 1))
+		dealDamage(battle, boss, hero, damage, crit, true, events)
+		return hero.hp < before
+	end
+
+	local function give(target: Fighter, effect: Effect, seconds: number?, strength: number?): boolean
+		return applyStatus(target, effect, events, { source = boss, seconds = seconds, strength = strength })
+	end
+
+	local charged: Fighter? = nil
+	local echoes = {}
+	local finish = 0.95 + 0.8 * (1 - boss.hp / boss.maxHp)
+	for _, hero in heroes do
+		if not PassiveRunner.hidden(battle, hero) and (not charged or hero.energy > charged.energy) then
+			charged = hero
+		end
+		if hero.energy >= BattleConfig.ENERGY_MAX / 2 then
+			table.insert(echoes, hero)
+		end
+	end
+
+	if id == "Ezzon" then
+		local visible = {}
+		for _, hero in heroes do
+			if not PassiveRunner.hidden(battle, hero) then
+				table.insert(visible, hero)
+			end
+		end
+		table.sort(visible, function(a, b)
+			if a.attack == b.attack then
+				return a.slot < b.slot
+			end
+			return a.attack > b.attack
+		end)
+		for index = 1, math.min(2, #visible) do
+			local hero = visible[index]
+			smite(hero, if index == 1 then base else 1.7)
+			give(hero, "Despair", 4)
+		end
+		return
+	end
+
+	for index, hero in heroes do
+		if id == "Teflan" then
+			smite(hero, if hero.statuses.ArmorBreak then 1.75 else base)
+			give(hero, "Weaken", 4)
+		elseif id == "Hargender" then
+			-- Leave the heaviest pan until last.
+			if hero ~= charged then
+				smite(hero, base)
+			end
+		elseif id == "Gameon" then
+			if smite(hero, base) then
+				cast.count += 1
+			end
+			give(hero, "Moonless")
+		elseif id == "Nezzran" then
+			smite(hero, base)
+			if give(hero, "Slow") then
+				cast.count += 1
+			end
+		elseif id == "Onege" then
+			smite(hero, base + 0.25 * (index - 1))
+			give(hero, "ArmorBreak", 6)
+		elseif id == "Zyraan" then
+			local heavy = hero.hp > hero.maxHp / 2
+			if heavy then
+				cast.count += 1
+			end
+			smite(hero, if heavy then 1.75 else base)
+		elseif id == "Tiamout" then
+			smite(hero, base)
+			give(hero, "Despair", 4)
+		elseif id == "Scataan" then
+			smite(hero, base)
+			give(hero, "Moonless")
+			if hero.alive and hero.hp < hero.maxHp / 2 then
+				cast.count += 1
+			end
+		elseif id == "Arish" then
+			smite(hero, base)
+		end
+	end
+
+	if id == "Hargender" and charged then
+		smite(charged, 2.3)
+		give(charged, "Seal")
+	elseif id == "Gameon" and cast.count > 0 then
+		give(boss, "Shield", 8, 0.04 * cast.count)
+	elseif id == "Nezzran" and cast.count > 0 then
+		give(boss, "Haste", 6, 0.08 * cast.count)
+	elseif id == "Zyraan" and cast.count > 0 then
+		give(boss, "Guard", 5, 0.08 * cast.count)
+	elseif id == "Tiamout" then
+		for _, hero in echoes do
+			smite(hero, 0.6)
+		end
+		give(boss, "Might")
+	elseif id == "Scataan" and cast.count > 0 then
+		give(boss, "Regen")
+	elseif id == "Arish" then
+		for _, hero in heroes do
+			smite(hero, finish)
+			give(hero, "Flattened")
+		end
+		if charged then
+			give(charged, "Seal")
+		end
+	end
+end
+
 -- An enemy's special goes off: its hit on every hero, then its effects. Its timer starts over.
 local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEvent })
 	local definition = EnemyDefinitions[fighter.defId]
@@ -1397,6 +1529,12 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	if isBoss(fighter) then
 		-- Like a hero's ultimate, it plays out before the next cut-in.
 		battle.ultimateGap = BattleConfig.ULTIMATE_GAP
+	end
+	if battle.rush and move.hit then
+		fireCelestial(battle, fighter, heroes, move.hit, events)
+		-- As with a hero scene, don't launch a basic attack through the cast.
+		fighter.cooldown = math.max(fighter.cooldown, BattleConfig.ULTIMATE_GAP * attackRate(battle, fighter))
+		return
 	end
 	emit(events, { kind = "Ultimate", id = fighter.id })
 	local hit = move.hit
@@ -2986,6 +3124,7 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 end
 
 local function restart(battle: Battle, wave: number, events: { BattleEvent })
+	battle.restartNext = nil
 	battle.fighters = {}
 	battle.requested = {}
 	battle.cutIn = nil
@@ -3124,11 +3263,67 @@ function BattleSim.changeTeam(battle: Battle, team: { TeamMember }, pet: BattleP
 	end
 	local wave = if battle.plan
 		then 1
-		elseif battle.phase == "WaveBreak" then battle.wave + 1
+		elseif battle.phase == "WaveBreak" then (if battle.restartNext then 1 else battle.wave + 1)
 		elseif battle.phase == "Defeated" then Waves.checkpointFor(battle.wave)
 		else battle.wave
 	restart(battle, wave, events)
 	emit(events, { kind = "TeamChanged", wave = wave })
+	return events
+end
+
+-- Heroes that levelled up by fighting (Progress.teamXp) take their new level in the battle at once,
+-- without the wave starting over as changeTeam would: HP and attack grow as much as the level grows
+-- them, and a hero keeps its share of HP. Only a higher level for the same hero in the same place
+-- counts; anything else waits for changeTeam. Returns the events (HeroLevel).
+function BattleSim.setLevels(battle: Battle, team: { TeamMember }): { BattleEvent }
+	local events: { BattleEvent } = {}
+	if battle.lab or #team ~= #battle.team then
+		return events
+	end
+	local pet = battle.pet
+	local passive = if pet then pet.passive else nil
+	local power = BattleConfig.TEST_TEAM_POWER
+	for index, member in battle.team do
+		local other = team[index]
+		if
+			other.id ~= member.id
+			or other.slot ~= member.slot
+			or other.grade ~= member.grade
+			or other.level <= member.level
+		then
+			continue
+		end
+		local bonus = HeroStats.addBonuses(member.gear :: any, passive :: any)
+		local before = HeroStats.stats(member.id, member.level, member.grade, bonus)
+		local after = HeroStats.stats(member.id, other.level, member.grade, bonus)
+		if pet and #battle.team > 0 then
+			-- The pet's skill goes by the team's attack before its passive (spawnTeam).
+			local plainBefore = HeroStats.stats(member.id, member.level, member.grade, member.gear)
+			local plainAfter = HeroStats.stats(member.id, other.level, member.grade, member.gear)
+			pet.attack += (plainAfter.attack - plainBefore.attack) * power / #battle.team
+		end
+		member.level = other.level
+		for _, fighter in battle.fighters do
+			if fighter.side == "Hero" and fighter.defId == member.id and fighter.slot == member.slot then
+				-- Scaled, so what its passive and statuses added at the start grows with it.
+				local hpGrowth = after.maxHp / math.max(before.maxHp, 1)
+				fighter.attack *= after.attack / math.max(before.attack, 1)
+				local maxHp = math.round(fighter.maxHp * hpGrowth)
+				if fighter.alive then
+					fighter.hp = math.clamp(math.round(fighter.hp * hpGrowth), 1, maxHp)
+				end
+				fighter.maxHp = maxHp
+				fighter.level = other.level
+				emit(events, {
+					kind = "HeroLevel",
+					id = fighter.id,
+					level = other.level,
+					hp = fighter.hp,
+					maxHp = maxHp,
+				})
+			end
+		end
+	end
 	return events
 end
 
@@ -3165,6 +3360,12 @@ end
 -- ultimate takes the same real time at every battle speed and the battle goes the same way.
 function BattleSim.ultimatePlaying(battle: Battle): boolean
 	return battle.cutIn ~= nil or battle.ultimateGap > 0
+end
+
+-- True during a Boss Rush break between bosses (BossRushConfig.BREAK). BattleService runs these
+-- ticks at 1x speed too, so the time to QUIT & BANK is the same real time at every battle speed.
+function BattleSim.rushBreak(battle: Battle): boolean
+	return battle.phase == "WaveBreak" and battle.plan ~= nil and battle.plan.rush == true
 end
 
 -- Gives the fighter with this id a status effect (StatusEffects), as a hero, pet or item would:
@@ -3460,7 +3661,11 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		end
 		battle.phaseTimer -= dt
 		if battle.phaseTimer <= 0 then
-			startWave(battle, battle.wave + 1, events)
+			if battle.restartNext then
+				restart(battle, 1, events)
+			else
+				startWave(battle, battle.wave + 1, events)
+			end
 		end
 	elseif battle.phase == "Defeated" then
 		battle.phaseTimer -= dt

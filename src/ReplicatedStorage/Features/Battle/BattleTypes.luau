@@ -219,7 +219,8 @@ export type BattleEvent =
 	| { kind: "Death", id: number }
 	| { kind: "Energy", id: number, energy: number }
 	| { kind: "UltimateStart", id: number }
-	| { kind: "Ultimate", id: number }
+	-- For a Celestial, the phase at cast and the number of heroes powering its self-buff.
+	| { kind: "Ultimate", id: number, celestial: { awakened: boolean, count: number }? }
 	-- The target list is resolved when the delayed hit lands, even if its carrier fell.
 	| { kind: "Limbo", source: number, target: number, held: boolean }
 	| { kind: "LimboCut", source: number, target: number }
@@ -242,6 +243,8 @@ export type BattleEvent =
 	-- Infinity Stone that glows this wave).
 	| { kind: "Passive", id: number, text: string? }
 	| { kind: "Heal", id: number, hp: number, revived: boolean, x: number }
+	-- A hero levelled up by fighting (BattleSim.setLevels): its new level, HP and max HP.
+	| { kind: "HeroLevel", id: number, level: number, hp: number, maxHp: number }
 	| { kind: "PetSkill", pet: string }
 	| { kind: "PetStep", pet: string, step: number, targets: { number } }
 	| { kind: "PetEffect", effect: PetEffect, active: boolean }

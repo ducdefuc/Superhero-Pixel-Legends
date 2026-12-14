@@ -8,8 +8,8 @@ local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 
--- One owned hero. Levels come from XP scrolls (Heroes menu), grades from duplicates (summoning,
--- build step 5).
+-- One owned hero. Levels come from XP scrolls (Heroes menu) and from fighting on the team
+-- (PlayerDataConfig.HERO_XP_SHARE), grades from duplicates (summoning, build step 5).
 export type HeroSave = {
 	level: number,
 	-- Hero XP gathered toward the next level (HeroStats.xpToNext).
@@ -51,6 +51,12 @@ export type RewardsSave = {
 	questProgress: { [string]: number },
 	questClaimed: { string },
 	questBonus: boolean,
+	-- The weekly quests, the same way: the week they're for (RewardsConfig.weekOf), progress,
+	-- claimed ids and the all-done bonus.
+	weekNumber: number,
+	weekProgress: { [string]: number },
+	weekClaimed: { string },
+	weekBonus: boolean,
 	-- Lifetime counters by RewardsConfig.STATS name.
 	stats: { [string]: number },
 	-- Achievement ids claimed.
@@ -69,6 +75,10 @@ export type RewardsView = {
 	-- Today's quests in order, with their progress (capped at the goal) and whether they're claimed.
 	quests: { { id: string, progress: number, claimed: boolean } },
 	questBonus: boolean,
+	-- This week's number (RewardsConfig.weekOf) and its weekly quests, the same way.
+	week: number,
+	weekly: { { id: string, progress: number, claimed: boolean } },
+	weekBonus: boolean,
 	-- Each achievement's progress (capped at its goal) by id, and the ids claimed.
 	achievements: { [string]: number },
 	achievementsClaimed: { string },
@@ -117,7 +127,7 @@ export type SaveData = {
 	nextGearId: number,
 	-- The latest gear gains and sales, oldest first (GearConfig.LOG_LENGTH).
 	gearLog: { GearTypes.GearLogEntry },
-	-- Ore: story wins give it, and a gear REFORGE spends it (GearConfig.REFORGE_ORE).
+	-- Ore: story wins give it, and a gear REFORGE spends it (GearConfig.REFORGE_ORE, by rarity).
 	ore: number,
 	-- Crafting materials by GearMaterials id: each story chapter's wins give its own, and CRAFT
 	-- spends it on that chapter's gear (GearConfig.CRAFT_MATERIALS).
@@ -147,6 +157,8 @@ export type SaveData = {
 	equippedBorderHero: string,
 	-- When the player was last here (os.time), for offline rewards; 0 for a new save.
 	lastSeen: number,
+	-- Seconds played in all, for the player card (PlayerDataService counts it while they're here).
+	playtime: number,
 	-- Boss Rush's best run, first clear and CELESTIAL SEEDS.
 	bossRush: BossRushSave,
 	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
@@ -172,6 +184,16 @@ export type WaveRewards = {
 	bondHero: string?,
 	bondXp: number,
 	bondLevelsGained: number,
+	-- Hero XP each hero on the team got for fighting (PlayerDataConfig.HERO_XP_SHARE), and the ones
+	-- it levelled up.
+	heroXp: number,
+	heroLevels: { HeroLevelUp },
+}
+
+-- A hero that levelled up by fighting, and its new level.
+export type HeroLevelUp = {
+	heroId: string,
+	level: number,
 }
 
 -- What the client is told: the numbers the HUD and the Heroes menu show.
@@ -217,6 +239,32 @@ export type PlayerView = {
 	settings: SettingsConfig.Settings,
 }
 
+-- One hero on a player card (the PLAYERS list's INSPECT): its level, grade, emblem (nil for none)
+-- and the gear it wears.
+export type CardHero = {
+	heroId: string,
+	level: number,
+	grade: number,
+	emblem: string?,
+	gear: { GearTypes.GearSave },
+}
+
+-- A player in the server, as the PLAYERS list and its player card show them (PlayersService).
+export type PlayerCard = {
+	userId: number,
+	name: string,
+	displayName: string,
+	level: number,
+	-- Team power as the battle screen shows it (gear, emblems and the pet counted).
+	power: number,
+	bestWave: number,
+	-- Seconds played in all.
+	playtime: number,
+	team: { CardHero },
+	-- The equipped pet, nil for none.
+	pet: PetTypes.PetSave?,
+}
+
 -- A gear piece a story win dropped.
 export type StoryDrop = {
 	gearId: string,
@@ -259,6 +307,10 @@ export type StoryResult = {
 	gearAutoSold: number,
 	gearAutoSoldGems: number,
 	levelsGained: number,
+	-- Hero XP each hero on the team got for the win (PlayerDataConfig.HERO_XP_SHARE), and the ones
+	-- it levelled up.
+	heroXp: number,
+	heroLevels: { HeroLevelUp },
 }
 
 -- How a Boss Rush run ended and what it gave (BattleService sends it to the screen as

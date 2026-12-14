@@ -180,6 +180,24 @@ local UiIcons = {
 		Scataan = "rbxassetid://70792645692018",
 		Arish = "rbxassetid://136097184919102",
 	} :: { [string]: string },
+	-- MORE hub & SETTINGS icons (tools/ui/make_more_icons.py).
+	MoreMenu = {
+		Rewards = "rbxassetid://75749749856038",
+		Codes = "rbxassetid://84180780203061",
+		Settings = "rbxassetid://84153069083228",
+		Leaderboard = "rbxassetid://134411168890898",
+		Auction = "rbxassetid://105486842271824",
+		Guild = "rbxassetid://81008630280854",
+	} :: { [string]: string },
+	Settings = {
+		Damage = "rbxassetid://81100615101112",
+		Shake = "rbxassetid://110924076031258",
+		Flash = "rbxassetid://139198824908687",
+		Comic = "rbxassetid://76982587603479",
+		Audio = "rbxassetid://104235031883708",
+		BattleAudio = "rbxassetid://111809521451379",
+		MenuAudio = "rbxassetid://131697628702113",
+	} :: { [string]: string },
 }
 
 return UiIcons

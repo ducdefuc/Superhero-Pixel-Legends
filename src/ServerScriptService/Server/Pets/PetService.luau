@@ -71,6 +71,7 @@ function PetService.start()
 		elseif action == "Fuse" and isId(value) and isId(extra) then
 			local fused = Hatching.fuse(data, value :: number, extra :: number)
 			if fused then
+				RewardsProgress.track(data, "fuses", 1)
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Fused", fused.id, fused.stars, fused.quality)
 				if fused.id == data.equippedPet then

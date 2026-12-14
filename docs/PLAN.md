@@ -173,6 +173,15 @@ only changes which enemies come, when the fight ends and what it rewards.
   leaderboard.
 - **Its HP:** with only a few players, it has to be tuned so it can actually fall (open question).
 
+### Origin Boss (planned 2026-12-14)
+
+- **The owner's mode:** six bosses, one per origin (Dormama, Xu Wenxu, The Creator, Odin, Mister
+  Wicked, Elevated Evolusionary), fought only by a squad of 1 to 4 heroes of that origin. Always
+  open, 3 wins a day for each boss. Each drops five pieces of its own (three Legendary, a Mythic and
+  a Secret) that anyone can wear, with a stronger passive on a hero of the boss's origin. Each boss
+  gets its own ultimate scene. Its ORIGIN BOSS card takes CRISIS RUSH's place in PLAY (proposal).
+- **The plan:** `docs/ORIGIN_BOSS.md`; its batches (O1 to O10) are in `docs/BUILD_PLAN.md`.
+
 ## The owner's prototype (2026-12-09)
 
 On 2026-12-09 the owner sent two screen recordings of their own working prototype of the game and
@@ -268,8 +277,15 @@ Until the owner says otherwise, the plan's decisions stand.
   index and the hero's details. That's one passive to design per hero. Proposal: Codex writes the
   concepts, as it does for ultimates.
 - **Heroes level by fighting (new).** Heroes in the team earn battle XP and level up during fights
-  ("ORANGE NINJA LEVEL 52!"), as well as from XP scrolls (a large scroll is 6,000 XP there). Ours
-  only level from scrolls.
+  ("ORANGE NINJA LEVEL 52!"), as well as from XP scrolls (a large scroll is 6,000 XP there).
+  Built on 2026-12-14 (owner: "so we dont just level from scrolls"). Every hero on the team, fallen
+  ones too, gets `PlayerDataConfig.HERO_XP_SHARE` (0.5, Claude's proposal) of the player XP a
+  cleared Infinite wave or a won story stage gives, so 5 x the wave number a wave
+  (`Progress.teamXp`). A hero that levels mid-battle takes its new level at once, with no restart:
+  HP and attack grow by the level's share and it keeps its share of HP (`BattleSim.setLevels`, the
+  `HeroLevel` event). LEVEL n! rises over it, and its card shows the new LV. A story stage's results
+  say which heroes levelled up. Boss Rush gives no hero XP (it gives no player XP either). The cap
+  is still level 100 until awakening brings in the 60 and 80 caps.
 - **AUTO and MANUAL:** like our AUTO button. In MANUAL a charged hero card says TAP: ULT!, and a
   Mythic gear piece's ability waits in a square above the card, showing its cooldown, until tapped.
   The arena and duels always run on AUTO.
@@ -361,7 +377,8 @@ Until the owner says otherwise, the plan's decisions stand.
   harder than the last (10, 20 ... 90). MAP LOOT lists what a map drops; tapping a piece shows what
   it can roll. Maps drop their own gear and fragments, and 3-star maps drop eggs.
 - **Elemental rush (new; Crisis Rush in our Play menu):** "extremely hard": five elemental bosses.
-  Proposal for ours: six bosses, one for each origin.
+  Proposal for ours: six bosses, one for each origin. The owner's Origin Boss (2026-12-14) is
+  that mode: see "Origin Boss" under "Game modes".
 - **Raids:** wins are counted. Bosses drop their own gear set and some Mythics' medals; event raid
   bosses bring limited gear.
 - **World boss:** once it's gone, a timer counts down to the next.
@@ -377,6 +394,19 @@ Until the owner says otherwise, the plan's decisions stand.
   48 hours; the higher your best wave, the more (answers the open question on idle rewards).
 - **Rewards:** MORE > REWARDS, with a count of rewards waiting (daily rewards among them).
 - **Codes:** type a code for free gems; new codes come with updates.
+- **Built (2026-12-13), and a second pass from the owner's video of another game's menus
+  (2026-12-14):** MORE > REWARDS (`Features/Rewards/RewardsConfig`, `Server/Rewards`,
+  `Client/More/RewardsPage`) has the login calendar, QUESTS (5 daily ones at 1,000 gems each, the
+  owner's call in place of that game's random gem bag, and 3 WEEKLY ones that reset Monday 00:00 UTC,
+  each set with an all-claimed bonus) and 57 ACHIEVEMENTS in 10 categories, among them story
+  chapters and difficulties, Mythic/Secret/Divine heroes, gear and pets, Bond, Divine crafts,
+  CELESTIAL SEEDS and Secret emblems (Claude's list and numbers, which the owner took). MORE >
+  SETTINGS (`Features/Settings/SettingsConfig`, `Client/More/SettingsPage`): GAME has BATTLE SPEED
+  and AUTO (the battle's own, asked for like its buttons), INFINITE: RESTART AT WAVE (clear that
+  wave and the run starts again at wave 1; the best wave stays), and switches for damage numbers,
+  screen shake, flashes, comic words and ULTIMATE BANNERS; AUDIO has MUSIC, master, battle and menu
+  volumes. There's no music yet: put a track's id in `Features/Audio/MusicCatalog` and SoundPlayer
+  loops it at the MUSIC volume.
 
 ### Other players (only if others will play)
 
@@ -3320,7 +3350,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   - "change the ui a bit, so its not just our classic boring ui. maybe have a blacksmith theme".
 - **Built:**
   - **Costs** (`GearConfig`): `POWER_UP_GEMS` is now the list 160, 320, 480, 640, 800 (2,400 from
-    +0 to +5), and `REFORGE_ORE` is 50, for any rarity.
+    +0 to +5), and `REFORGE_ORE` is 50, for any rarity (by rarity from 2026-12-14).
   - **AUTO REFORGE** (`ReforgeAutoModal`, like `EmblemAutoModal`): REFORGE has AUTO beside its
     button. It opens AUTO REFORGE: GRADE C OR BETTER, B OR BETTER, A OR BETTER or GRADE S (grades
     the piece already has are dimmed), "50 ORE A ROLL", the ore the player has, and START. The
@@ -3367,7 +3397,8 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     AUTO REFORGE roll, first picks a grade by those odds, then a quality anywhere inside that grade's
     band. It never rolls X. Drops keep the old odds (the plain bands). REFORGE shows the new odds.
   - **Story ore and material** (`StoryConfig.WIN_MATERIALS`, `WIN_ORE`, `ORE_CHAPTERS_PER_STEP`,
-    `BOSS_FIRST_CLEAR_MATERIALS`, `StoryRules.winPay`). Read from the video, on Normal:
+    `BOSS_FIRST_CLEAR_MATERIALS`, `StoryRules.winPay`). Read from the video, on Normal (replaced on
+    2026-12-14, see "Gear: reforge by rarity, story ore and material rebalanced"):
     - Material by stage: 3, 4, 5, 6, then 10 for the boss, the same in every chapter.
     - Ore by stage: 2, 3, 4, 5, 6, plus 1 for every two chapters before this one.
     - Hard doubles both, Nightmare triples them (each difficulty's `rewardScale`).
@@ -4067,6 +4098,60 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   waves 10, 50, 120 and 150; the boss bar's meter built off-screen and run through a charge. Not
   yet seen in a playtest: Studio was in use.
 
+### PLAYERS and STATS beside the battle (2026-12-14)
+
+- **What it is:** the owner sent a recording of the reference game's PLAYERS list, player card and
+  STATS drop-down and asked for them. The owner chose the list with an INSPECT card (CHALLENGE and
+  TRADE say COMING SOON until duels and trading are built), no friend boost and no title line, and
+  the STATS panel as planned in "The owner's prototype". Built by Claude; the layout is Claude's.
+- **Where:** a column under the gems, top-right (`BattleLayout.rightColumnRow`): PLAYERS (with how
+  many are in the server), STATS, then ADMIN for those who have it. One drop-down is open at a time.
+- **PLAYERS** (`Client/Players/PlayersList`, `Server/Players/PlayersService`, the `Players` remote):
+  IN THIS SERVER (n), a row each (you first, then the strongest team) with the team's lead hero,
+  name, level and team power. Tapping a row opens CHALLENGE, TRADE and INSPECT (only INSPECT on your
+  own). The server sends everyone's card when the list opens and every 5 s while it's open (at most
+  once a second for each player).
+- **The player card** (`Client/Players/PlayerCard`, `PlayerDataTypes.PlayerCard`): the lead hero's
+  picture, name, level and @username; TEAM POWER (as the battle screen counts it), BEST WAVE and
+  PLAYTIME; the four heroes with their grade, stars, level, three gear pieces (grade and +level) and
+  emblem; the pet with its stars, grade and passive. Raid wins and duels aren't on it until those
+  exist.
+- **Playtime** is new in the save (`playtime`, seconds): `PlayerDataService` counts the time each
+  player is here into their own save every minute and when they leave (admin mode's save doesn't
+  get it).
+- **STATS** (`Client/Battle/BattleStats`): this wave's DEALT, TAKEN and HEALED tabs, a bar for each
+  hero and the pet with its amount and share, and the team's damage per second and its peak (the
+  most in one second). It's added up on the screen from the battle's events (Hit, Heal), in battle
+  seconds, so 2x speed, pauses and the breaks between waves don't change it. A new wave starts it
+  over.
+- **Checked:** StyLua and Selene; a playtest on the main place: the list, a row's INSPECT and the
+  card, STATS on each tab during waves, no new errors. Only one player was in the server, so other
+  players' rows and cards weren't seen.
+
+### Gear: reforge by rarity, story ore and material rebalanced (2026-12-14)
+
+- **The owner:** "Fix balancing for drops and rewards scaling for ore and chapter specific
+  materials. I got it wrong the first time", and reforge "should not be 50 all the way, it should
+  scale depending on item rarity": 15, 30, 60, 150, 300, 500.
+- **Reforge** (`GearConfig.REFORGE_ORE`, `GearUpgrade.reforgeCost`): Rare 15, Epic 30, Legendary
+  60, Mythic 150, Secret 300, Divine 500 ore a roll. REFORGE, AUTO REFORGE and its "n ORE A ROLL"
+  line show the piece's own cost.
+- **The owner's answers** to the pace (Claude's options):
+  - **Story ore:** one reforge of what a difficulty usually drops takes about 2 wins. Ore by step
+    is 5, 6, 7, 9, 12 (`StoryConfig.WIN_ORE`), plus 1 for every chapter before this one
+    (`ORE_PER_CHAPTER`). Each difficulty has its own `oreScale`: Normal x1, Hard x2.5, Nightmare x5,
+    steeper than gems' x1/x2/x3 because the harder difficulties drop pricier gear. Normal pays about
+    8 ore a win in chapter 1 and 16 in chapter 9, Hard 20 to 41, and Nightmare 40 to 82. A Mythic
+    reforge takes about 4 Nightmare wins in chapter 1 and 2 in chapter 9, and grade A (about 20
+    rolls) about 40 wins.
+  - **Material:** a chapter's Legendary craft (150) takes about 8 Normal wins, 4 on Hard and 3 on
+    Nightmare, and a Rare (20) about 1. Material by step is 11, 13, 15, 19, 30
+    (`StoryConfig.WIN_MATERIALS`), about 19 a Normal win, times the difficulty's `rewardScale`. A
+    boss's first win still pays double.
+  - **Boss Rush ore** stays as it was (10 to 28 a boss, 190 for a full clear, 200 for the first).
+- **Checked:** StyLua and Selene, and the pay of every chapter and difficulty worked out from the
+  formula. Not playtested.
+
 ## After the first release
 
 The three boss modes come first: the owner wants them right after the first release. Their order
@@ -4102,7 +4187,7 @@ Decide these before the step that needs them:
 | Rewards while offline: the prototype has them (up to 48 hours); how much they give | The release they go in |
 | Origins: are the prototype's numbers right (2x damage, half taken back)? (They don't count in Infinite: owner, 2026-12-10.) And which origin does each Infinite henchman and Demise get, for the modes where origins count? | The balance pass |
 | The prototype's Robux shop: in or out? The plan says nothing is bought with Robux, because the game is private | Before step 7 |
-| The systems that need other players (players list, duels, trading, auction house, guilds, leaderboards, chat): build them? | After the first release |
+| The systems that need other players (duels, trading, auction house, guilds, leaderboards, chat; the players list is in, 2026-12-14): build them? | After the first release |
 | The proposed order in "The owner's prototype": which systems go in the first release | Before step 7 |
 | Passives: one per hero; does Codex write the concepts, as for ultimates? | The release passives go in |
 | Awakening: a new special for every hero, and new art for the awakened form or the same art? `src/assets/Ascended_Heroes` already has awakened sheets for 9 heroes (Angry Hero, Arrow Hero, Deceptive God, Metal Hero, Shield Hero, Shukri, Storm Mutant, Thunder Hero, Winged Hero) | Update 1 |

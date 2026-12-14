@@ -19,6 +19,7 @@ local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -45,6 +46,8 @@ export type Callbacks = {
 	onFight: (key: string, difficulty: Difficulty) -> (),
 	-- The map closed without starting a fight.
 	onClose: () -> (),
+	-- Left-edge "<" back tab: return to PlayMenu (falls back to onClose if omitted).
+	onBack: (() -> ())?,
 	-- The result's INFINITE: back to the Infinite run.
 	onInfinite: () -> (),
 }
@@ -2292,6 +2295,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		title = "STORY",
 		parent = menuLayer,
 		size = UDim2.fromScale(0.93, 0.87),
+		showBack = true,
 	})
 	local content = modal.content
 	local menu: StoryMenu
@@ -2397,6 +2401,21 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 	end
 	modal.closeButton.root.Activated:Connect(closeMenu)
 	modal.shade.Activated:Connect(closeMenu)
+
+	if modal.backButton then
+		modal.backButton.root.Activated:Connect(function()
+			if not modal.shade.Visible then
+				return
+			end
+			modal.shade.Visible = false
+			SoundPlayer.play("ui_click")
+			if callbacks.onBack then
+				callbacks.onBack()
+			else
+				callbacks.onClose()
+			end
+		end)
+	end
 
 	result.infinite.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
@@ -2653,6 +2672,15 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		end
 		if shown.levelsGained > 0 then
 			table.insert(notes, "PLAYER LEVEL UP!")
+		end
+		-- The team's heroes level by fighting too (PlayerDataConfig.HERO_XP_SHARE).
+		local heroLevels = shown.heroLevels or {}
+		if #heroLevels == 1 then
+			local definition = HeroDefinitions[heroLevels[1].heroId]
+			local name = if definition then string.upper(definition.name) else "A HERO"
+			table.insert(notes, `{name} REACHED LEVEL {heroLevels[1].level}!`)
+		elseif #heroLevels > 1 then
+			table.insert(notes, `{#heroLevels} HEROES LEVELLED UP!`)
 		end
 	elseif #shown.gear > 0 then
 		table.insert(notes, "YOU KEPT ALL DROPPED GEAR — UPGRADE YOUR TEAM AND RETRY!")

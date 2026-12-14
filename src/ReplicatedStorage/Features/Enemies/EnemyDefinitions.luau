@@ -797,193 +797,96 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 5600, attack = 52, attackInterval = 1.5, range = 8, moveSpeed = 8, critChance = 0.15 },
 	},
-	-- Boss Rush's ten Celestials (BossRushDefinitions), in the order they come, from the owner's sheets
-	-- in src/assets/Boss_Rush. The owner named them; their origins, stats, traits (attackStatus) and
-	-- specials are Claude's proposals. Stats are for level 1: BossRushRules.statScale grows them to
-	-- the boss's recommended power. Each turns Celestial at half HP and gets a Fury after 75 s
-	-- (BossRushConfig), which BattleSim adds on top.
-
-	-- 1. The Surveyor: maps every weak spot. Every 3rd shot cracks the hero's armor (20% more damage
-	-- taken for 5 s). 5 s in and then every 10 s a survey beam sweeps the team (1.3 times his attack)
-	-- and leaves them Weakened (25% less damage for 4 s).
+	-- Celestial Rush. Base hit and cadence here, targeting, follow-ups and conditional
+	-- effects in BattleSim.fireCelestial. See BossRushDefinitions for the dossiers.
 	Teflan = {
 		name = "Teflan",
 		color = Color3.fromRGB(90, 170, 230),
 		origin = "Tech",
 		boss = true,
 		attackStatus = { effect = "ArmorBreak", every = 3 },
-		special = {
-			cooldown = 10,
-			first = 5,
-			hit = 1.3,
-			statuses = { { effect = "Weaken", to = "Team", seconds = 4 } },
-		},
+		special = { cooldown = 10, first = 5, hit = 1.2, statuses = {} },
 		stats = { maxHp = 5600, attack = 52, attackInterval = 1.5, range = 30, moveSpeed = 8, critChance = 0.12 },
 	},
-	-- 2. The Measurer: a third of his staff blows Slow the hero (40% slower attacks for 4 s). Every
-	-- 10 s he measures the team (1.4 times his attack) and locks the hero closest to an ultimate
-	-- (Seal: no energy for 4 s).
 	Hargender = {
 		name = "Hargender",
 		color = Color3.fromRGB(220, 180, 90),
 		origin = "Science",
 		boss = true,
 		attackStatus = { effect = "Slow", chance = 0.3 },
-		special = {
-			cooldown = 10,
-			first = 6,
-			hit = 1.4,
-			statuses = { { effect = "Seal", to = "MostEnergy" } },
-		},
+		special = { cooldown = 10, first = 6, hit = 1.1, statuses = {} },
 		stats = { maxHp = 5800, attack = 53, attackInterval = 1.4, range = 8, moveSpeed = 8, critChance = 0.12 },
 	},
-	-- 3. The Gatherer: a third of his shots Poison the hero. Every 11 s he drains the team (1.2 times
-	-- his attack), leaving them Moonless (20% more damage taken, no healing for 6 s), and wraps
-	-- himself in what he took (a Shield of 15% of his max HP).
 	Gameon = {
 		name = "Gameon",
 		color = Color3.fromRGB(150, 110, 220),
 		origin = "Cosmic",
 		boss = true,
 		attackStatus = { effect = "Poison", chance = 0.35 },
-		special = {
-			cooldown = 11,
-			first = 6,
-			hit = 1.2,
-			statuses = {
-				{ effect = "Moonless", to = "Team" },
-				{ effect = "Shield", to = "Allies", seconds = 8, strength = 0.15 },
-			},
-		},
+		special = { cooldown = 11, first = 6, hit = 1.2, statuses = {} },
 		stats = { maxHp = 6000, attack = 54, attackInterval = 1.5, range = 30, moveSpeed = 8, critChance = 0.12 },
 	},
-	-- 4. The Searcher: every 4th glare Blinds the hero (misses 30% of their attacks for 3 s). Every
-	-- 10 s his scan floods the team (1.5 times his attack) with Despair (25% less damage and no
-	-- energy for 4 s).
 	Ezzon = {
 		name = "Ezzon",
 		color = Color3.fromRGB(70, 200, 180),
 		origin = "Tech",
 		boss = true,
 		attackStatus = { effect = "Blind", every = 4, seconds = 3, strength = 0.3 },
-		special = {
-			cooldown = 10,
-			first = 5,
-			hit = 1.5,
-			statuses = { { effect = "Despair", to = "Team", seconds = 4 } },
-		},
+		special = { cooldown = 10, first = 5, hit = 2.1, statuses = {} },
 		stats = { maxHp = 6100, attack = 55, attackInterval = 1.5, range = 30, moveSpeed = 8, critChance = 0.14 },
 	},
-	-- 5. The Calculator: a third of his cuts make the hero Bleed. Every 10 s he solves the fight
-	-- (1.3 times his attack): the team is Slowed (40% slower attacks for 4 s) and he speeds up
-	-- (Haste: 30% faster attacks for 6 s).
 	Nezzran = {
 		name = "Nezzran",
 		color = Color3.fromRGB(240, 120, 70),
 		origin = "Science",
 		boss = true,
 		attackStatus = { effect = "Bleed", chance = 0.3 },
-		special = {
-			cooldown = 10,
-			first = 5,
-			hit = 1.3,
-			statuses = {
-				{ effect = "Slow", to = "Team", seconds = 4 },
-				{ effect = "Haste", to = "Allies", seconds = 6, strength = 0.3 },
-			},
-		},
+		special = { cooldown = 10, first = 5, hit = 1.3, statuses = {} },
 		stats = { maxHp = 6200, attack = 56, attackInterval = 1.3, range = 28, moveSpeed = 8, critChance = 0.14 },
 	},
-	-- 6. The Prober: a third of his probes Burn the hero. Every 10 s he dissects the team (1.4 times
-	-- his attack), cracking their armor (20% more damage taken for 6 s).
 	Onege = {
 		name = "Onege",
 		color = Color3.fromRGB(120, 210, 90),
 		origin = "Mutant",
 		boss = true,
 		attackStatus = { effect = "Burn", chance = 0.35 },
-		special = {
-			cooldown = 10,
-			first = 6,
-			hit = 1.4,
-			statuses = { { effect = "ArmorBreak", to = "Team", seconds = 6 } },
-		},
+		special = { cooldown = 10, first = 6, hit = 1.1, statuses = {} },
 		stats = { maxHp = 6300, attack = 57, attackInterval = 1.4, range = 8, moveSpeed = 8, critChance = 0.15 },
 	},
-	-- 7. The Tester: every 5th blow Stuns the hero for 1 s. Every 11 s his trial strikes the team
-	-- (1.6 times his attack) and he braces for theirs (Guard: 30% less damage taken for 5 s).
 	Zyraan = {
 		name = "Zyraan",
 		color = Color3.fromRGB(200, 70, 90),
 		origin = "Skill",
 		boss = true,
 		attackStatus = { effect = "Stun", every = 5, seconds = 1 },
-		special = {
-			cooldown = 11,
-			first = 6,
-			hit = 1.6,
-			statuses = { { effect = "Guard", to = "Allies", seconds = 5, strength = 0.3 } },
-		},
+		special = { cooldown = 11, first = 6, hit = 1.2, statuses = {} },
 		stats = { maxHp = 6400, attack = 58, attackInterval = 1.4, range = 8, moveSpeed = 8, critChance = 0.15 },
 	},
-	-- 8. The Communicator: every 5th call Seals the hero (no energy for 4 s). Every 10 s she sends a
-	-- signal through the team (1.5 times her attack) that fills them with Despair, and powers herself
-	-- up (Might: 25% more damage for 5 s).
 	Tiamout = {
 		name = "Tiamout",
 		color = Color3.fromRGB(240, 200, 230),
 		origin = "Mystic",
 		boss = true,
 		attackStatus = { effect = "Seal", every = 5 },
-		special = {
-			cooldown = 10,
-			first = 5,
-			hit = 1.5,
-			statuses = {
-				{ effect = "Despair", to = "Team", seconds = 4 },
-				{ effect = "Might", to = "Allies", seconds = 5 },
-			},
-		},
+		special = { cooldown = 10, first = 5, hit = 1.3, statuses = {} },
 		stats = { maxHp = 6500, attack = 59, attackInterval = 1.5, range = 30, moveSpeed = 8, critChance = 0.15 },
 	},
-	-- 9. The Approver: a third of his strikes Weaken the hero. Every 11 s his verdict hits the team
-	-- (1.6 times his attack), makes them Moonless and mends him (Regen: 3% of his max HP a second
-	-- for 4 s).
 	Scataan = {
 		name = "Scataan",
 		color = Color3.fromRGB(250, 220, 120),
 		origin = "Cosmic",
 		boss = true,
 		attackStatus = { effect = "Weaken", chance = 0.3 },
-		special = {
-			cooldown = 11,
-			first = 6,
-			hit = 1.6,
-			statuses = {
-				{ effect = "Moonless", to = "Team" },
-				{ effect = "Regen", to = "Allies", seconds = 4 },
-			},
-		},
+		special = { cooldown = 11, first = 6, hit = 1.6, statuses = {} },
 		stats = { maxHp = 6700, attack = 60, attackInterval = 1.5, range = 28, moveSpeed = 8, critChance = 0.16 },
 	},
-	-- 10. The Judge: a third of his blows crack armor. Every 12 s judgment falls on the team (2 times
-	-- his attack), pressing them Flattened (20% more damage taken and 20% slower attacks for 6 s) and
-	-- sealing the hero closest to an ultimate.
 	Arish = {
 		name = "Arish",
 		color = Color3.fromRGB(255, 240, 200),
 		origin = "Mystic",
 		boss = true,
 		attackStatus = { effect = "ArmorBreak", chance = 0.35 },
-		special = {
-			cooldown = 12,
-			first = 6,
-			hit = 2,
-			statuses = {
-				{ effect = "Flattened", to = "Team" },
-				{ effect = "Seal", to = "MostEnergy" },
-			},
-		},
+		special = { cooldown = 12, first = 6, hit = 0.65, statuses = {} },
 		stats = { maxHp = 7000, attack = 62, attackInterval = 1.4, range = 8, moveSpeed = 8, critChance = 0.18 },
 	},
 }

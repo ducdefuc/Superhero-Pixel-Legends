@@ -1,6 +1,6 @@
 --!strict
--- MORE > REWARDS: three tabs. DAILY is the 7-day login calendar, QUESTS today's quests and their
--- all-done bonus, ACHIEVEMENTS the achievements by category. Claims go to the server (`claim`); the
+-- MORE > REWARDS: three tabs. DAILY is the 7-day login calendar, QUESTS today's quests and this
+-- week's, each set with its all-done bonus, ACHIEVEMENTS the achievements by category. Claims go to the server (`claim`); the
 -- page shows what the player's data says (setData) and counts down to the next day (tick).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,10 +37,14 @@ export type RewardsPage = {
 	dailyTitle: TextLabel,
 	dailyClaim: SuperheroTheme.ArcadeButton,
 	dailyStatus: TextLabel,
-	-- QUESTS: rebuilt when the day's quests change (questKey).
+	-- QUESTS: rebuilt when the day's or week's quests change (questKey). The daily ones, then the
+	-- weekly ones, each under a header with its count and ending with its bonus row.
 	questList: MoreKit.List,
 	questRows: { [string]: MoreKit.ProgressRow },
 	bonusRow: MoreKit.ProgressRow?,
+	weekBonusRow: MoreKit.ProgressRow?,
+	dailyCount: TextLabel,
+	weeklyCount: TextLabel,
 	questKey: string,
 	questTimer: TextLabel,
 	questClaimAll: SuperheroTheme.ArcadeButton,
@@ -54,6 +58,19 @@ export type RewardsPage = {
 }
 
 local RewardsPage = {}
+
+-- List places in the QUESTS tab: the daily header, its rows and bonus, then the weekly ones.
+local DAILY_ORDER = 0
+local WEEKLY_ORDER = 100
+
+-- Seconds as "3D 05H" (or MoreKit.duration under a day).
+local function longDuration(seconds: number): string
+	if seconds < RewardsConfig.DAY_SECONDS then
+		return MoreKit.duration(seconds)
+	end
+	local total = math.floor(seconds)
+	return string.format("%dD %02dH", total // RewardsConfig.DAY_SECONDS, (total % RewardsConfig.DAY_SECONDS) // 3600)
+end
 
 local function buildDaily(page: RewardsPage, parent: Frame)
 	page.dailyTitle = SuperheroTheme.text(
@@ -152,12 +169,14 @@ end
 
 local function buildQuests(page: RewardsPage, parent: Frame)
 	page.questList = MoreKit.list(parent, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.85), page.scale, 0.085, 38, 74)
+	page.dailyCount = MoreKit.header(page.questList, "DAILY QUESTS", DAILY_ORDER)
+	page.weeklyCount = MoreKit.header(page.questList, "WEEKLY QUESTS", WEEKLY_ORDER)
 	page.questTimer = SuperheroTheme.text(
 		"Timer",
 		"",
 		COLORS.Muted,
 		UDim2.fromScale(0.01, 0.9),
-		UDim2.fromScale(0.6, 0.07),
+		UDim2.fromScale(0.74, 0.07),
 		parent,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 7 }
 	)
@@ -258,6 +277,9 @@ function RewardsPage.create(parent: Frame, scale: UIScale, claim: Claim): Reward
 		questList = nil :: any,
 		questRows = {},
 		bonusRow = nil,
+		weekBonusRow = nil,
+		dailyCount = nil :: any,
+		weeklyCount = nil :: any,
 		questKey = "",
 		questTimer = nil :: any,
 		questClaimAll = nil :: any,
@@ -295,6 +317,12 @@ function RewardsPage.bestTab(page: RewardsPage): number
 			return 2
 		end
 	end
+	for _, quest in view.weekly do
+		local entry = RewardsConfig.weeklyById[quest.id]
+		if entry and not quest.claimed and quest.progress >= entry.goal then
+			return 2
+		end
+	end
 	if view.claimable > 0 then
 		return 3
 	end
@@ -309,33 +337,62 @@ local function rebuildQuests(page: RewardsPage, view: RewardsView)
 	if page.bonusRow then
 		page.bonusRow.root:Destroy()
 	end
-	for order, quest in view.quests do
-		local entry = RewardsConfig.questById[quest.id]
-		if entry then
-			local id = quest.id
-			page.questRows[id] = MoreKit.progressRow(
-				page.questList,
-				order,
-				MoreKit.MEASURE_ICONS[entry.stat] or UiIcons.Star,
-				entry.text,
-				entry.reward,
-				function()
-					SoundPlayer.play("ui_click")
-					page.claim("ClaimQuest", id)
-				end
-			)
-		end
+	if page.weekBonusRow then
+		page.weekBonusRow.root:Destroy()
 	end
-	page.bonusRow = MoreKit.progressRow(
-		page.questList,
-		#view.quests + 1,
-		UiIcons.Spark,
-		"BONUS: CLAIM EVERY QUEST",
-		RewardsConfig.QUEST_BONUS,
-		function()
-			SoundPlayer.play("ui_click")
-			page.claim("ClaimQuest", nil)
+	-- One set's rows after its header (at `first`), then its bonus row.
+	local function addSet(
+		quests: { { id: string, progress: number, claimed: boolean } },
+		byId: { [string]: RewardsConfig.Quest },
+		first: number,
+		bonusText: string,
+		bonus: RewardsConfig.Reward
+	): MoreKit.ProgressRow
+		for index, quest in quests do
+			local entry = byId[quest.id]
+			if entry then
+				local id = quest.id
+				page.questRows[id] = MoreKit.progressRow(
+					page.questList,
+					first + index,
+					MoreKit.MEASURE_ICONS[entry.stat] or UiIcons.Star,
+					entry.text,
+					entry.reward,
+					function()
+						SoundPlayer.play("ui_click")
+						page.claim("ClaimQuest", id)
+					end
+				)
+			end
 		end
+		local row = MoreKit.progressRow(
+			page.questList,
+			first + #quests + 1,
+			UiIcons.MoreMenu.Rewards,
+			bonusText,
+			bonus,
+			function()
+				SoundPlayer.play("ui_click")
+				page.claim("ClaimQuest", nil)
+			end
+		)
+		-- The bonus is paid with the last quest's claim, so it has no button of its own.
+		row.claim.root.Visible = false
+		return row
+	end
+	page.bonusRow = addSet(
+		view.quests,
+		RewardsConfig.questById,
+		DAILY_ORDER,
+		"BONUS: CLAIM EVERY DAILY QUEST",
+		RewardsConfig.QUEST_BONUS
+	)
+	page.weekBonusRow = addSet(
+		view.weekly,
+		RewardsConfig.weeklyById,
+		WEEKLY_ORDER,
+		"BONUS: CLAIM EVERY WEEKLY QUEST",
+		RewardsConfig.WEEKLY_BONUS
 	)
 	page.questList.layout()
 end
@@ -366,33 +423,51 @@ function RewardsPage.setData(page: RewardsPage, view: RewardsView)
 	end
 	page.dailyClaim.root.Visible = not view.dailyClaimed
 
-	-- QUESTS: rebuilt when the day's quests change.
+	-- QUESTS: rebuilt when the day's or week's quests change.
 	local ids = {}
 	for _, quest in view.quests do
 		table.insert(ids, quest.id)
 	end
-	local key = `{view.day}:{table.concat(ids, ",")}`
+	for _, quest in view.weekly do
+		table.insert(ids, quest.id)
+	end
+	local key = `{view.day}:{view.week}:{table.concat(ids, ",")}`
 	if key ~= page.questKey then
 		page.questKey = key
 		rebuildQuests(page, view)
 	end
-	local claimedCount, ready = 0, 0
-	for _, quest in view.quests do
-		local entry = RewardsConfig.questById[quest.id]
-		local row = page.questRows[quest.id]
-		if entry and row then
-			row.set(quest.progress, entry.goal, quest.claimed)
-			if quest.claimed then
-				claimedCount += 1
-			elseif quest.progress >= entry.goal then
-				ready += 1
+	local ready = 0
+	-- One set's rows; returns how many are claimed.
+	local function showSet(
+		quests: { { id: string, progress: number, claimed: boolean } },
+		byId: { [string]: RewardsConfig.Quest }
+	): number
+		local claimedCount = 0
+		for _, quest in quests do
+			local entry = byId[quest.id]
+			local row = page.questRows[quest.id]
+			if entry and row then
+				row.set(quest.progress, entry.goal, quest.claimed)
+				if quest.claimed then
+					claimedCount += 1
+				elseif quest.progress >= entry.goal then
+					ready += 1
+				end
 			end
 		end
+		return claimedCount
 	end
+	local dailyClaimed = showSet(view.quests, RewardsConfig.questById)
+	local weeklyClaimed = showSet(view.weekly, RewardsConfig.weeklyById)
+	page.dailyCount.Text = `{dailyClaimed} / {#view.quests}`
+	page.weeklyCount.Text = `{weeklyClaimed} / {#view.weekly}`
 	if page.bonusRow then
-		page.bonusRow.set(claimedCount, #view.quests, view.questBonus)
-		-- The bonus is paid with the last quest's claim, so it has no button of its own.
+		page.bonusRow.set(dailyClaimed, #view.quests, view.questBonus)
 		page.bonusRow.claim.root.Visible = false
+	end
+	if page.weekBonusRow then
+		page.weekBonusRow.set(weeklyClaimed, #view.weekly, view.weekBonus)
+		page.weekBonusRow.claim.root.Visible = false
 	end
 	page.questClaimAll.root.Visible = ready > 0
 
@@ -431,7 +506,8 @@ function RewardsPage.tick(page: RewardsPage, now: number)
 	page.dailyStatus.Text = if view and view.dailyClaimed
 		then `CLAIMED! NEXT REWARD IN {left}`
 		else "YOUR DAILY REWARD IS READY!"
-	page.questTimer.Text = `NEW QUESTS IN {left}`
+	page.questTimer.Text =
+		`NEW DAILY QUESTS IN {left}  -  WEEKLY IN {longDuration(RewardsConfig.secondsToNextWeek(now))}`
 end
 
 return RewardsPage

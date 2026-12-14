@@ -446,7 +446,7 @@ local function refreshLeftColumn(menu: BossRushMenu)
 		menu.traitIcon.Image = UiIcons.Status[style.traitStatus] or ""
 		menu.traitLabel.Text = boss.trait
 		menu.specialIcon.Image = UiIcons.Status[style.specialStatus] or ""
-		menu.specialLabel.Text = boss.special
+		menu.specialLabel.Text = `{boss.ability}: {boss.special}`
 		menu.infoLabel.Text = boss.info
 
 		local added = BossRushRules.bossPile(boss.number)

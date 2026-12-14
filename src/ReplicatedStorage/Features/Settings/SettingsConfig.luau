@@ -4,7 +4,10 @@
 -- screen and saved here too (PlayerDataService.saveSettings).
 --
 -- Which settings exist is Claude's proposal (2026-12-13), picked from what the game can switch for
--- real today. There's no music in the game yet, so there's no music volume yet.
+-- real today. From the owner's video of another game's menus (2026-12-14), the owner picked: the
+-- battle speed and AUTO in GAME too, ULTIMATE BANNERS, INFINITE: RESTART AT WAVE, and a MUSIC
+-- volume. There's no music in the game yet: the volume is kept and SoundPlayer plays the soundtrack
+-- at it once there is one (MusicCatalog).
 
 local BattleConfig = require(script.Parent.Parent.Battle.BattleConfig)
 
@@ -17,7 +20,13 @@ export type Settings = {
 	screenShake: boolean,
 	flashes: boolean,
 	comicWords: boolean,
+	banners: boolean,
+	-- INFINITE: RESTART AT WAVE: on, clearing wave `restartWave` (or later) sends the Infinite run
+	-- back to wave 1 (BattleService; the best wave stays).
+	restartOn: boolean,
+	restartWave: number,
 	-- AUDIO: volumes from 0 (off) to VOLUME_STEPS (full).
+	music: number,
 	master: number,
 	battle: number,
 	menu: number,
@@ -40,6 +49,11 @@ local SettingsConfig = {}
 -- A volume's steps: 0 is off, VOLUME_STEPS is full.
 SettingsConfig.VOLUME_STEPS = 10
 
+-- INFINITE: RESTART AT WAVE's wave: where it starts, and the lowest and highest it takes.
+SettingsConfig.RESTART_WAVE = 50
+SettingsConfig.RESTART_MIN = 2
+SettingsConfig.RESTART_MAX = 100000
+
 -- The GAME tab's switches, in order.
 SettingsConfig.TOGGLES = {
 	{ id = "damageNumbers", name = "DAMAGE NUMBERS", text = "NUMBERS POP OUT OF EVERY HIT" },
@@ -50,13 +64,19 @@ SettingsConfig.TOGGLES = {
 		text = "OFF: NO WHITE OR COLORED FLASH OVER THE SCREEN WHEN AN ULTIMATE LANDS",
 	},
 	{ id = "comicWords", name = "COMIC WORDS", text = "POW! BAM! WHAM! OVER THE BIGGEST HITS" },
+	{
+		id = "banners",
+		name = "ULTIMATE BANNERS",
+		text = "OFF: NO BANNER ACROSS THE SCREEN WHEN AN ULTIMATE FIRES OR A BOSS ARRIVES",
+	},
 } :: { Toggle }
 
 -- The AUDIO tab's volumes, in order.
 SettingsConfig.VOLUMES = {
+	{ id = "music", name = "MUSIC", text = "THE SOUNDTRACK (NONE YET)" },
 	{ id = "master", name = "MASTER VOLUME", text = "EVERY SOUND IN THE GAME" },
-	{ id = "battle", name = "BATTLE SOUNDS", text = "HITS, ULTIMATES, STATUS EFFECTS AND PET SKILLS" },
-	{ id = "menu", name = "MENU SOUNDS", text = "BUTTONS, SUMMONS, HATCHING, REWARDS AND LEVEL UPS" },
+	{ id = "battle", name = "BATTLE SOUNDS", text = "HITS, ULTIMATES, EFFECTS, PET SKILLS" },
+	{ id = "menu", name = "MENU SOUNDS", text = "BUTTONS, SUMMONS, HATCHES, REWARDS" },
 } :: { Volume }
 
 function SettingsConfig.defaults(): Settings
@@ -67,6 +87,10 @@ function SettingsConfig.defaults(): Settings
 		screenShake = true,
 		flashes = true,
 		comicWords = true,
+		banners = true,
+		restartOn = false,
+		restartWave = SettingsConfig.RESTART_WAVE,
+		music = SettingsConfig.VOLUME_STEPS,
 		master = SettingsConfig.VOLUME_STEPS,
 		battle = SettingsConfig.VOLUME_STEPS,
 		menu = SettingsConfig.VOLUME_STEPS,
@@ -103,6 +127,11 @@ function SettingsConfig.normalize(saved: any): Settings
 		settings.speed = saved.speed
 	end
 	settings.auto = saved.auto == true
+	settings.restartOn = saved.restartOn == true
+	if typeof(saved.restartWave) == "number" and saved.restartWave == saved.restartWave then
+		settings.restartWave =
+			math.clamp(math.floor(saved.restartWave), SettingsConfig.RESTART_MIN, SettingsConfig.RESTART_MAX)
+	end
 	for _, toggle in SettingsConfig.TOGGLES do
 		if typeof(saved[toggle.id]) == "boolean" then
 			loose[toggle.id] = saved[toggle.id]
@@ -117,14 +146,20 @@ function SettingsConfig.normalize(saved: any): Settings
 	return settings
 end
 
--- Sets one GAME switch or AUDIO volume on `settings` if `value` is one it can take. Returns whether
+-- Sets one GAME switch, INFINITE: RESTART AT WAVE's on or wave, or AUDIO volume on `settings` if `value` is one it can take. Returns whether
 -- it did.
 function SettingsConfig.set(settings: Settings, key: unknown, value: unknown): boolean
 	if typeof(key) ~= "string" then
 		return false
 	end
 	local loose = settings :: any
-	if isToggle(key) and typeof(value) == "boolean" then
+	if key == "restartOn" and typeof(value) == "boolean" then
+		settings.restartOn = value
+		return true
+	elseif key == "restartWave" and typeof(value) == "number" and value == value then
+		settings.restartWave = math.clamp(math.floor(value), SettingsConfig.RESTART_MIN, SettingsConfig.RESTART_MAX)
+		return true
+	elseif isToggle(key) and typeof(value) == "boolean" then
 		loose[key] = value
 		return true
 	elseif isVolume(key) and typeof(value) == "number" and value == value then

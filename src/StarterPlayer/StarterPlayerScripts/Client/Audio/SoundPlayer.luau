@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
 local HeroAudioMap = require(ReplicatedStorage.Features.Audio.HeroAudioMap)
+local MusicCatalog = require(ReplicatedStorage.Features.Audio.MusicCatalog)
 local SoundCatalog = require(ReplicatedStorage.Features.Audio.SoundCatalog)
 
 export type PlayOptions = {
@@ -33,7 +34,8 @@ local POOL_SIZES: { [string]: number } = {
 }
 
 -- MORE > SETTINGS > AUDIO's groups (SettingsConfig.VOLUMES): which atlas is a battle sound and
--- which a menu sound. Each group's volume (0 to 1) scales its cues on top of the master volume.
+-- which a menu sound. Each group's volume (0 to 1) scales its cues on top of the master volume. The
+-- "music" group is the soundtrack's (MusicCatalog), which has a player of its own.
 local ATLAS_GROUPS: { [string]: string } = {
 	SfxCombat = "battle",
 	SfxUltimates = "battle",
@@ -41,7 +43,9 @@ local ATLAS_GROUPS: { [string]: string } = {
 	SfxProgress = "menu",
 	SfxReveal = "menu",
 }
-local groupVolumes: { [string]: number } = { battle = 1, menu = 1 }
+local groupVolumes: { [string]: number } = { battle = 1, menu = 1, music = 1 }
+-- The soundtrack's loudness at full MUSIC volume, under the SFX cues.
+local MUSIC_BASE_VOLUME = 0.5
 
 -- Pentatonic/major pitch ladder for star cascades (1..7)
 local STAR_PITCHES = { 1.00, 1.07, 1.15, 1.23, 1.32, 1.42, 1.52 }
@@ -55,6 +59,8 @@ local rootFolder: Folder? = nil
 local masterFader: AudioFader? = nil
 local pools: { [string]: VoicePool } = {}
 local directPlayers: { [string]: AudioPlayer } = {}
+-- The soundtrack's looping player (made when a track first plays), through the master fader.
+local musicPlayer: AudioPlayer? = nil
 local lastPlayedAt: { [string]: number } = {}
 
 local function wireToMaster(player: AudioPlayer)
@@ -77,6 +83,36 @@ local function createPlayer(name: string, asset: string): AudioPlayer
 	player.Parent = rootFolder
 	wireToMaster(player)
 	return player
+end
+
+local function applyMusicVolume()
+	local player = musicPlayer
+	if player then
+		player.Volume = MUSIC_BASE_VOLUME * (groupVolumes.music or 1)
+	end
+end
+
+-- Loops the track `asset` (a MusicCatalog id) from its start, unless it's playing already. An empty
+-- id (no track yet) plays nothing.
+local function startMusic(asset: string)
+	if asset == "" or rootFolder == nil then
+		return
+	end
+	local player = musicPlayer
+	if player == nil then
+		local made = createPlayer("Music", asset)
+		made.Looping = true
+		musicPlayer = made
+		player = made
+	elseif player.Asset == asset and player.IsPlaying then
+		return
+	else
+		player:Stop()
+		player.Asset = asset
+	end
+	applyMusicVolume()
+	player.TimePosition = 0
+	player:Play()
 end
 
 local function ensureInit()
@@ -129,6 +165,8 @@ local function ensureInit()
 			end)
 		end)
 	end
+
+	startMusic(MusicCatalog.BATTLE)
 end
 
 local function pickVoice(pool: VoicePool): AudioPlayer
@@ -166,9 +204,27 @@ function SoundPlayer.setMasterShare(share: number)
 	SoundPlayer.setVolume(DEFAULT_MASTER_VOLUME * math.clamp(share, 0, 1))
 end
 
--- MORE > SETTINGS > BATTLE SOUNDS or MENU SOUNDS ("battle" or "menu"): that group's volume, 0 to 1.
+-- MORE > SETTINGS > MUSIC, BATTLE SOUNDS or MENU SOUNDS ("music", "battle" or "menu"): that
+-- group's volume, 0 to 1.
 function SoundPlayer.setGroupVolume(group: string, volume: number)
 	groupVolumes[group] = math.clamp(volume, 0, 1)
+	if group == "music" then
+		applyMusicVolume()
+	end
+end
+
+-- Plays the soundtrack's track `asset` (a MusicCatalog id), looping, in place of the one playing.
+function SoundPlayer.playMusic(asset: string)
+	ensureInit()
+	startMusic(asset)
+end
+
+-- Stops the soundtrack.
+function SoundPlayer.stopMusic()
+	local player = musicPlayer
+	if player then
+		player:Stop()
+	end
 end
 
 function SoundPlayer.getVolume(): number

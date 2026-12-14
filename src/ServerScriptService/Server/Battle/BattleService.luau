@@ -356,10 +356,43 @@ end
 -- cleared first). Infinite's waves pay as they're cleared. A story stage's rounds pay nothing; the
 -- stage pays when it's won, and its enemies drop gear as they fall. A Boss Rush boss drops its gear
 -- as it falls, and the run pays when it ends.
+-- The team's heroes that levelled up by fighting (Progress.teamXp) take their new level in the
+-- battle at once (BattleSim.setLevels), and the screen is told.
+local function syncLevels(player: Player, run: Running)
+	local save = PlayerDataService.get(player)
+	local remote = eventsRemote
+	if save == nil or remote == nil then
+		return
+	end
+	local events = BattleSim.setLevels(run.battle, Progress.battleTeam(save))
+	if #events > 0 then
+		remote:FireClient(player, "Events", events)
+	end
+end
+
+-- Whether the fighter with this id is a hero (MORE > REWARDS counts the heroes' ultimates).
+local function isHero(battle: BattleSim.Battle, id: number): boolean
+	for _, fighter in battle.fighters do
+		if fighter.id == id then
+			return fighter.side == "Hero"
+		end
+	end
+	return false
+end
+
 local function handleRewards(player: Player, run: Running, events: { BattleTypes.BattleEvent })
 	for _, event in events do
 		if event.kind == "WaveCleared" and run.story == nil and run.rush == nil then
 			PlayerDataService.waveCleared(player, event.wave)
+			syncLevels(player, run)
+			-- MORE > SETTINGS' INFINITE: RESTART AT WAVE: the break ends back on wave 1.
+			if run.battle.lab == nil and PlayerDataService.restartsAfter(player, event.wave) then
+				run.battle.restartNext = true
+			end
+		elseif event.kind == "Ultimate" then
+			if run.battle.lab == nil and isHero(run.battle, event.id) then
+				PlayerDataService.track(player, "ultimates", 1)
+			end
 		elseif event.kind == "Defeat" and run.story == nil and run.rush == nil then
 			PlayerDataService.runLost(player, event.wave)
 		elseif event.kind == "Death" and run.story then
@@ -808,8 +841,11 @@ function BattleService.start()
 			if run.paused then
 				continue
 			end
-			-- An ultimate (its cut-in pause, then its animation) lasts the same real time at every speed.
-			local rate = if BattleSim.ultimatePlaying(run.battle) then 1 else run.speed
+			-- An ultimate (its cut-in pause, then its animation) and a Boss Rush break between bosses
+			-- last the same real time at every speed.
+			local rate = if BattleSim.ultimatePlaying(run.battle) or BattleSim.rushBreak(run.battle)
+				then 1
+				else run.speed
 			run.owed += deltaTime * rate
 			local events: { BattleTypes.BattleEvent } = {}
 			local ticks = 0

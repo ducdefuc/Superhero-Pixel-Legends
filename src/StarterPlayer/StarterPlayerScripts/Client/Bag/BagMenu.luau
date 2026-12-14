@@ -25,7 +25,6 @@ local BagItems = require(ReplicatedStorage.Features.Bag.BagItems)
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
-local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -85,26 +84,19 @@ local ACTION: SuperheroTheme.ButtonPalette = {
 	text = COLORS.White,
 	slice = UiIcons.Slices.Buttons.Gold,
 }
-local ACTION_OFF: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = UiIcons.Slices.Buttons.Slate,
-}
 
 export type Callbacks = {
 	-- The BAG closed: the battle picks up new levels and gear (SetTeam).
 	onClose: () -> (),
-	-- USE on an egg: hatch one. petsAnswered passes the server's answer back.
-	onHatch: () -> (),
+	-- OPEN on an egg: close the BAG and open PETS on the HATCHERY tab.
+	onHatchery: () -> (),
 	-- USE on a scroll: one `kind` scroll's XP to the hero.
 	onUseScroll: (heroId: string, kind: string) -> (),
 	-- EQUIP on the compare screen. gearAnswered passes the server's answer back.
 	onEquip: (pieceId: number, heroId: string) -> (),
 	-- USE on an emblem token, then a hero: open EMBLEMS on it (the BAG hides; resume shows it again).
 	onEmblems: (heroId: string) -> (),
-	-- OPEN on ore or a crafting material: open GEAR on `tab` (and `act`'s `chapter`'s pieces) (the BAG
+	-- USE on ore or a crafting material: open GEAR on `tab` (and `act`'s `chapter`'s pieces) (the BAG
 	-- hides; resume shows it again).
 	onGear: (tab: "Reforge" | "Craft", act: number?, chapter: number?) -> (),
 	-- AUTO SELL's ticked boxes changed: every ticked box. autoSellAnswered passes the answer back.
@@ -171,8 +163,7 @@ export type BagMenu = {
 	resumeScreen: Screen,
 	-- The entry CHOOSE HERO and the compare screen are for.
 	using: Entry?,
-	-- Waiting for the server: a hatch, or an EQUIP.
-	hatching: boolean,
+	-- Waiting for the server: an EQUIP.
 	equipping: boolean,
 }
 
@@ -667,9 +658,8 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.about.Text = item.about
 		details.found.Text = item.found
 		details.owned.Text = `YOU HAVE {MenuKit.withCommas(entry.count)}`
-		local waiting = item.use == "Hatch" and menu.hatching
-		details.action.setText(if waiting then "..." elseif item.use == "Gear" then "OPEN" else "USE")
-		details.action.setPalette(if waiting then ACTION_OFF else ACTION)
+		details.action.setText(if item.use == "Hatch" then "OPEN" else "USE")
+		details.action.setPalette(ACTION)
 	end
 end
 
@@ -1014,7 +1004,6 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		screen = nil,
 		resumeScreen = "Bag",
 		using = nil,
-		hatching = false,
 		equipping = false,
 	}
 
@@ -1045,18 +1034,8 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		end
 		local item = entry.item
 		if item and item.use == "Hatch" then
-			if menu.hatching then
-				return
-			end
-			if #view.pets >= PetConfig.STORAGE then
-				SoundPlayer.play("ui_error")
-				BagArt.popUp(details.body, "PET STORAGE FULL", COLORS.CrimsonLight, 0.8)
-				return
-			end
 			SoundPlayer.play("ui_click")
-			menu.hatching = true
-			refreshDetails(menu, entry)
-			callbacks.onHatch()
+			callbacks.onHatchery()
 			return
 		end
 		if item and item.use == "Gear" then
@@ -1159,21 +1138,6 @@ function BagMenu.autoSellAnswered(menu: BagMenu)
 	local view = menu.view
 	if menu.screen == "AutoSell" and menu.autoSellPending == 0 and view then
 		AutoSellGrid.setData(menu.autoSell, view.gearAutoSell)
-	end
-end
-
--- The server's answer to a hatch the BAG asked for (the reveal is the PETS menu's).
-function BagMenu.petsAnswered(menu: BagMenu, kind: string)
-	if not menu.hatching then
-		return
-	end
-	menu.hatching = false
-	if menu.screen == "Bag" then
-		refresh(menu)
-		if kind == "Refused" then
-			SoundPlayer.play("ui_error")
-			BagArt.popUp(menu.details.body, "CAN'T HATCH NOW", COLORS.CrimsonLight, 0.8)
-		end
 	end
 end
 

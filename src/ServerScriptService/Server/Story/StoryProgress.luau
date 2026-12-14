@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
+local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
@@ -120,6 +121,8 @@ function StoryProgress.finish(
 		gearAutoSold = 0,
 		gearAutoSoldGems = 0,
 		levelsGained = 0,
+		heroXp = 0,
+		heroLevels = {},
 	}
 	if not won then
 		return result
@@ -167,6 +170,9 @@ function StoryProgress.finish(
 		data.materials[result.material] = (data.materials[result.material] or 0) + result.materials
 	end
 	result.levelsGained = Progress.addXp(data, result.xp)
+	-- The team's heroes level by fighting too.
+	result.heroXp = math.floor(result.xp * PlayerDataConfig.HERO_XP_SHARE)
+	result.heroLevels = Progress.teamXp(data, result.heroXp)
 	return result
 end
 

@@ -211,6 +211,7 @@ export type HeroDetailView = {
 	levelUpButton: SuperheroTheme.ArcadeButton,
 	costLabel: TextLabel,
 	ascendButton: SuperheroTheme.ArcadeButton,
+	ascendNote: TextLabel,
 	toastLabel: TextLabel,
 	-- State
 	toastVersion: number,
@@ -396,6 +397,19 @@ local function refresh(detail: HeroDetailView)
 	local isOwned = hero ~= nil
 	local level = if hero then hero.level else 1
 	local grade = if hero then hero.grade else 0
+	-- Secret and Divine heroes don't ascend: no BASE FORM / ASCENDED tabs or ASCEND button, and
+	-- LEVEL UP takes the whole row.
+	local ascends = HeroStats.canAscend(heroId)
+	if not ascends then
+		detail.form = "Base"
+	end
+	detail.baseTab.root.Visible = ascends
+	detail.ascendTab.root.Visible = ascends
+	detail.ascendButton.root.Visible = ascends
+	detail.ascendNote.Visible = ascends
+	local levelUpWidth = if ascends then 0.56 else 1
+	detail.levelUpButton.root.Size = UDim2.fromScale(levelUpWidth, 0.13)
+	detail.costLabel.Size = UDim2.fromScale(levelUpWidth, 0.05)
 	local ascendedPreview = detail.form == "Ascended"
 
 	-- Form toggle tab visuals
@@ -1595,7 +1609,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		icon = UiIcons.Lock,
 		zIndex = 7,
 	})
-	SuperheroTheme.text(
+	local ascendNote = SuperheroTheme.text(
 		"AscendNote",
 		"NEW FORM • SOON",
 		COLORS.PurpleLight,
@@ -1706,6 +1720,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		levelUpButton = levelUpButton,
 		costLabel = costLabel,
 		ascendButton = ascendButton,
+		ascendNote = ascendNote,
 		toastLabel = toastLabel,
 		toastVersion = 0,
 		heroId = nil,

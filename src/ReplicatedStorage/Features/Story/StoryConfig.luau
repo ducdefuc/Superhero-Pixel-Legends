@@ -15,8 +15,12 @@ export type DifficultyRules = {
 	name: string,
 	-- Added to every stage's level (StoryDefinitions), so the enemies are that much stronger.
 	levelBonus: number,
-	-- What every win pays is multiplied by this (gems, XP, scrolls), and so is the first-clear bonus.
+	-- What every win pays is multiplied by this (gems, XP, scrolls, material), and so is the
+	-- first-clear bonus.
 	rewardScale: number,
+	-- What every win pays in ore is multiplied by this instead: the harder difficulties drop pricier
+	-- gear to reforge (GearConfig.REFORGE_ORE), so their ore climbs faster than their gems.
+	oreScale: number,
 	-- The chance an enemy drops a piece of the chapter's gear of each rarity when it falls, by what
 	-- it is (a goon, an elite or a boss): one roll, so at most one piece, of that rarity. Any of the
 	-- chapter's nine pieces can drop on any of its stages. The owner's table from their prototype
@@ -36,6 +40,7 @@ local StoryConfig = {
 			name = "NORMAL",
 			levelBonus = 0,
 			rewardScale = 1,
+			oreScale = 1,
 			drops = {
 				Boss = { Mythic = 0.001, Legendary = 0.05, Epic = 0.05 },
 				Elite = { Legendary = 0.05, Epic = 0.05 },
@@ -46,6 +51,7 @@ local StoryConfig = {
 			name = "HARD",
 			levelBonus = 20,
 			rewardScale = 2,
+			oreScale = 2.5,
 			drops = {
 				Boss = { Mythic = 0.002, Legendary = 0.15, Epic = 0.1 },
 				Elite = { Mythic = 0.0005, Legendary = 0.1, Epic = 0.1 },
@@ -56,6 +62,7 @@ local StoryConfig = {
 			name = "NIGHTMARE",
 			levelBonus = 40,
 			rewardScale = 3,
+			oreScale = 5,
 			drops = {
 				Boss = { Mythic = 0.003, Legendary = 0.25, Epic = 0.15 },
 				Elite = { Mythic = 0.002, Legendary = 0.15, Epic = 0.15 },
@@ -103,17 +110,26 @@ local StoryConfig = {
 	WIN_SMALL_SCROLLS = 2,
 	-- A boss win also pays medium scrolls.
 	BOSS_MEDIUM_SCROLLS = 1,
-	-- What every win pays toward Heroes > UPGRADE > GEAR on Normal (times the difficulty's
-	-- rewardScale): the chapter's own crafting material (GearMaterials) for CRAFT, and ore for
-	-- REFORGE. Read from the owner's video of the rates (2026-12-11), where a chapter has 5
-	-- stages: goons, goons, elite, elite, boss. Each of our stages takes the step of its place in its
-	-- chapter (StoryRules.payStep), and a boss always takes the last.
-	-- The material by step, the same in every chapter.
-	WIN_MATERIALS = { 3, 4, 5, 6, 10 } :: { number },
-	-- Ore by step, plus 1 more for every ORE_CHAPTERS_PER_STEP chapters before this one, counted
-	-- through every act (StoryRules.chapterIndex), so later acts keep growing.
-	WIN_ORE = { 2, 3, 4, 5, 6 } :: { number },
-	ORE_CHAPTERS_PER_STEP = 2,
+	-- What every win pays toward Heroes > UPGRADE > GEAR on Normal: the chapter's own crafting
+	-- material (GearMaterials) for CRAFT, times the difficulty's rewardScale, and ore for REFORGE,
+	-- times its oreScale. Five steps, as in the owner's first video (2026-12-11), where a chapter has
+	-- 5 stages: goons, goons, elite, elite, boss. Each of our stages takes the step of its place in
+	-- its chapter (StoryRules.payStep), and a boss always takes the last.
+	-- Rebalanced on 2026-12-14 (the owner: "I got it wrong the first time"), to their answers:
+	-- - Material: a chapter's Legendary craft (150, GearConfig.CRAFT_MATERIALS) takes about 8 Normal
+	--   wins, about 4 on Hard and 3 on Nightmare; a Rare (20) about 1. About 19 a Normal win.
+	-- - Ore: one reforge of what a difficulty usually drops (GearConfig.REFORGE_ORE: Normal's Rare
+	--   and Epic, Hard's Epic and Legendary, Nightmare's Legendary and Mythic) takes about 2 wins.
+	--   Normal pays about 8 a win in chapter 1 to 16 in chapter 9, Hard 2.5 times that and Nightmare
+	--   5 times, so a Mythic reforge (150) takes about 4 Nightmare wins in chapter 1 and 2 in
+	--   chapter 9. Getting a piece to grade A (about 20 rolls) takes about 40 wins.
+	-- The material by step, the same in every chapter (each chapter's material only crafts its own
+	-- gear, and gear is as strong in every chapter).
+	WIN_MATERIALS = { 11, 13, 15, 19, 30 } :: { number },
+	-- Ore by step, plus ORE_PER_CHAPTER for every chapter before this one, counted through every act
+	-- (StoryRules.chapterIndex), so later chapters and acts keep growing.
+	WIN_ORE = { 5, 6, 7, 9, 12 } :: { number },
+	ORE_PER_CHAPTER = 1,
 	-- A boss's first win on a difficulty pays this many times its material.
 	BOSS_FIRST_CLEAR_MATERIALS = 2,
 	-- Extra gems the first time a stage is won on a difficulty (times its rewardScale).

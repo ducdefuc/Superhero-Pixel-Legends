@@ -1,0 +1,462 @@
+# Origin Boss: the plan
+
+The owner's new mode (2026-12-14): six bosses, one for each origin, and each can only be fought by a
+squad of its own origin. This file is the plan: what's decided, Claude's proposals (marked), the art,
+the engine and the batches. The batches are also listed in `docs/BUILD_PLAN.md` ("Phase 5: Origin
+Boss"), which holds their status.
+
+Numbers marked as proposals are starting values. The design batches (O1 and O2 below) price them
+properly, and the owner approves them before anything is built.
+
+## Decided (owner, 2026-12-14)
+
+1. **Six bosses, one per origin.** Only heroes of that origin can enter:
+
+   | Origin | Boss | Sheet | Gear sheet |
+   |---|---|---|---|
+   | Mystic | Dormama | `dormama.png` | `dormamas_gear.png` |
+   | Skill | Xu Wenxu | `xu_wenxu.png` | `xu_wenxus_gear.png` |
+   | Tech | The Creator | `the_creator.png` | `the_creators_gear.png` |
+   | Cosmic | Odin | `odin.png` | `odins_gear.png` |
+   | Mutant | Mister Wicked | `mister_wicked.png` | `mister_wickeds_gear.png` |
+   | Science | Elevated Evolusionary | `elevated_evolusionary.png` | `elevated_evolusionarys_gear.png` |
+
+   All in `src/assets/Origin_Mode/`. The names follow the sheet files (`PLAN.md` rule 1); see "Open
+   for the owner" for the names in the owner's message.
+2. **Always open, 3 wins a day for each boss.** Every boss can be fought at any time. Each boss can
+   be beaten 3 times a day; after its third win it waits for the daily reset.
+3. **A squad of 1 to 4 heroes.** Up to four heroes of the boss's origin. Fewer is allowed, and just
+   harder. The squad is picked on a screen before the fight, filled in with the player's strongest
+   heroes of that origin. The main team isn't touched. The pet comes along (pets have no origin).
+4. **Anyone can wear the gear, with an origin bonus.** On a hero of the boss's origin, a piece's
+   passive is stronger. Claude proposed +25%, and the owner picked the option with that number.
+5. **Each boss gets its own ultimate scene,** built from its sheet's drawn effects and aimed right
+   to left at the heroes. They don't use the shared boss blast that story and Boss Rush bosses use.
+
+### The gear (the owner's lists)
+
+Five pieces for each boss: three Legendary, one Mythic and one Secret, 30 in all. The rarities are
+the tiers in the owner's lists (headed "Visual rarity", "Design tier" or "Rarity"). The ids are
+Claude's, made from the names.
+
+| Boss | Piece | Slot | Rarity | Id |
+|---|---|---|---|---|
+| Dormama | Dark Dimension Scepter | Weapon | Legendary | `DarkDimensionScepter` |
+| | Dread Lord's Cuirass | Armor | Legendary | `DreadLordsCuirass` |
+| | Ember of the Dark Dimension | Accessory | Legendary | `EmberOfTheDarkDimension` |
+| | Infernal Sovereign's Crown | Armor | Mythic | `InfernalSovereignsCrown` |
+| | Heart of the Dark Dimension | Accessory | Secret | `HeartOfTheDarkDimension` |
+| Xu Wenxu | Ten Rings Warlord Blade | Weapon | Legendary | `TenRingsWarlordBlade` |
+| | Immortal Warlord's Battle Armor | Armor | Legendary | `ImmortalWarlordsBattleArmor` |
+| | Immortal Dynasty Jade Pendant | Accessory | Legendary | `ImmortalDynastyJadePendant` |
+| | Crimson Conqueror's Gauntlet | Armor | Mythic | `CrimsonConquerorsGauntlet` |
+| | The Ten Rings of Immortality | Weapon | Secret | `TheTenRingsOfImmortality` |
+| The Creator | Elastic Disruptor | Weapon | Legendary | `ElasticDisruptor` |
+| | Maker's Black Carapace | Armor | Legendary | `MakersBlackCarapace` |
+| | Dimensional Calculator | Accessory | Legendary | `DimensionalCalculator` |
+| | Maker's Cerebral Helmet | Armor | Mythic | `MakersCerebralHelmet` |
+| | Reality Rewrite Engine | Accessory | Secret | `RealityRewriteEngine` |
+| Odin | Gungnir | Weapon | Legendary | `Gungnir` |
+| | All-Father's Battleplate | Armor | Legendary | `AllFathersBattleplate` |
+| | Odin's Golden Eyepatch | Accessory | Legendary | `OdinsGoldenEyepatch` |
+| | Draupnir | Accessory | Mythic | `Draupnir` |
+| | Odinforce Heart | Accessory | Secret | `OdinforceHeart` |
+| Mister Wicked | Essex Genetic Scepter | Weapon | Legendary | `EssexGeneticScepter` |
+| | Sinister's Ceremonial Cuirass | Armor | Legendary | `SinistersCeremonialCuirass` |
+| | Essex DNA Signet | Accessory | Legendary | `EssexDnaSignet` |
+| | Crimson Genome Gauntlet | Weapon | Mythic | `CrimsonGenomeGauntlet` |
+| | The Prime Genome | Accessory | Secret | `ThePrimeGenome` |
+| Elevated Evolusionary | Graviton Gauntlet | Weapon | Legendary | `GravitonGauntlet` |
+| | Evolutionary Carapace | Armor | Legendary | `EvolutionaryCarapace` |
+| | Genetic Reconstructor | Accessory | Legendary | `GeneticReconstructor` |
+| | Crimson Graviton Scepter | Weapon | Mythic | `CrimsonGravitonScepter` |
+| | Singularity of Perfect Evolution | Accessory | Secret | `SingularityOfPerfectEvolution` |
+
+Every boss can fill all three slots from its own five pieces. Each sheet shows its pieces left to
+right in the order of the list, so each sheet cuts as one row of five.
+
+## How it plays (Claude's proposals)
+
+### Getting in
+
+- **PLAY menu:** an ORIGIN BOSS card takes the place of the CRISIS RUSH "coming soon" card. `PLAN.md`
+  ("Modes") already planned that slot as "six bosses, one for each origin", from the prototype's
+  Elemental rush.
+- **The ORIGIN BOSS screen:** the origin ring (the layout of `Client/UI/OriginRing.luau`), with each
+  boss's portrait at its origin and its wins left today (3/3) under it. Tapping a boss opens its
+  dossier.
+- **The dossier:** name, title and origin; NORMAL, HARD and NIGHTMARE tabs (each opened by beating
+  the one before), each with its level, its recommended power and your squad's power; TRAIT,
+  ULTIMATE, AT HALF HP and MORE INFO; DROPS: its five pieces with each tier's odds and the ORIGIN
+  BONUS line; the SIGILS it has paid and CRAFT (see "Rewards"); WINS TODAY n/3 with the time to the
+  reset; the SQUAD and FIGHT.
+- **The squad** (decided 3): four slots, filled in with the strongest owned heroes of the boss's
+  origin. Tapping a slot opens a list of only that origin's heroes. Each origin's squad is saved
+  (proposal), so the same pick comes back next time. FIGHT works with 1 to 4 heroes; with none of
+  that origin it says what's missing (for example "YOU HAVE NO MYSTIC HEROES").
+- **The server checks** every hero is owned and of the boss's origin, 1 to 4 of them, that the tier
+  is open, and that the boss has a win left today.
+
+### The fight
+
+- **The boss alone,** like a Boss Rush Celestial: no goons, no waves.
+- **Origins count** (`BattleSim`'s `origins` on), as in story and Boss Rush. The squad and the boss
+  share an origin, so every matchup is even. The origin icons still show over the HP bars.
+- **Each boss has** (O1's kits, below):
+  - a **trait** on its attacks;
+  - an **ultimate** about every 10 to 12 s, with its cut-in and its own scene (decided 5);
+  - a **half-HP twist** of its own, in place of Boss Rush's shared Celestial mode;
+  - **Boss Rush's Fury** as it is: after 75 s of fighting, more damage and faster attacks, growing
+    every 10 s, so a weak squad can't stall forever.
+- **Bosses can't be stunned** (the owner's kit rule, 2026-12-12).
+- **Win:** the boss falls. **Lose:** every hero is down. A loss and leaving the fight use no win.
+
+### The six bosses (O1, 2026-12-14)
+
+Claude's kits, approved by the owner (2026-12-14: "Approve"). Each is built from what its sheet draws, and each has a
+twist of its own at half HP, where a Celestial turns Celestial. The numbers are in
+`tools/origin_boss/boss_plan.py` (`python tools/origin_boss/boss_plan.py doc` rewrites the blocks
+below).
+
+<!-- KITS START -->
+
+#### Dormama (Mystic): LORD OF THE DARK DIMENSION
+
+- **Stats:** HP 6,600, attack 58, an attack every 1.5 s, 14% crit, range 30 (level 1; the tiers grow HP and attack). Dark fireballs from the back (ranged).
+- **Trait, Dread Flame:** 40% of his fireballs set the hero on fire: Burn for 15% of his attack a second, 5 s.
+- **Ultimate, Dark Dimension Gate:** Every 10 s (first at 5 s): a portal tears open and pours dark flame over the squad: 1.8x his attack to every hero, and every hero Burns (15% of his attack a second, 5 s).
+- **At half HP, The Realm Spills Over:** The Dark Dimension floods the arena: for the rest of the fight the ground burns under the squad, so every hero Burns all the time, and his flames grow hotter: 25% of his attack a second (renewed every 3 s).
+- **Dossier tip:** He wins by attrition, not burst. Bring healers and cleansers, and kill him before the realm burns your squad down.
+- **Look (O7 to O9):** The portal grows from the sheet's rift pieces (row 3: the closed rift, the dark oval, the swirl), spews the long dark-flame stream across the squad (row 4), then the crystal flame pillars (row 4 right, row 5 left) burst up under each hero.
+- **New engine parts:** none (Burn on a timer, from the twist hook).
+
+#### Xu Wenxu (Skill): THE IMMORTAL WARLORD
+
+- **Stats:** HP 6,000, attack 58, an attack every 1.3 s, 18% crit, range 28 (level 1; the tiers grow HP and attack). Thrown rings, from mid range.
+- **Trait, Warlord's Footwork:** He dodges 25% of the heroes' normal attacks (ultimates and passives always land).
+- **Ultimate, Ten Rings Barrage:** Every 11 s (first at 5 s): his ten rings fly at random heroes, 0.4x his attack each (4x in all), then a shockwave hits every hero for 0.6x and Slows them 30% for 3 s.
+- **At half HP, Ring Guard:** The ten rings circle him, and again every 10 s after. Each hit on him knocks one away and deals half, and the ring flies back at that hero for 0.4x his attack.
+- **Dossier tip:** Strip the rings with quick normal attacks, then fire your ultimates into an empty guard.
+- **Look (O7 to O9):** The rings rise into a circle over him (row 3: the ring circle, then the glowing circle), flare white (the circle with the burst), fly at the heroes in two rows of five (row 4 left), and the blue shockwave crescents (row 4 right) roll over the squad.
+- **New engine parts:** dodge on an enemy, random hits on a boss ultimate, Ring Guard.
+
+#### The Creator (Tech): THE MAKER OF WORLDS
+
+- **Stats:** HP 6,800, attack 60, an attack every 1.5 s, 12% crit, range 30 (level 1; the tiers grow HP and attack). Stretching punches that reach the back line.
+- **Trait, Elastic Reach:** His punches stretch past the front line: they hit the hero furthest back. A hero with Taunt still pulls them.
+- **Ultimate, Reality Rewrite:** Every 11 s (first at 6 s): drones lock each hero in a grid frame (Sealed for 3 s: no energy), then the frames shatter: 1.7x his attack to every hero.
+- **At half HP, Recalculate:** He starts calculating: every 8 s he works out what hurt him more in the last 8 s, ultimates or attacks, and takes 50% less of that kind for the next 8 s. His frame glows blue against ultimates and gold against attacks.
+- **Dossier tip:** Protect the back line (a Taunt or shields on your Range heroes), and switch between ultimates and attacks to beat his calculations.
+- **Look (O7 to O9):** Drones fly out of the sheet's node pieces (row 3 left), snap into square frames over each hero (row 3: the frame, then the grid frame), the grid fills (row 4 left), and the frames shatter into the cyan shards (row 4 right).
+- **New engine parts:** attacks aimed at the back hero, Recalculate.
+
+#### Odin (Cosmic): THE ALL-FATHER
+
+- **Stats:** HP 7,400, attack 56, an attack every 1.6 s, 15% crit, range 8 (level 1; the tiers grow HP and attack). Gungnir thrusts, up close.
+- **Trait, Gungnir:** His thrusts can't be dodged or Blinded, and every 4th one pierces: the hero behind the target takes 0.8x his attack too.
+- **Ultimate, Rain of Gungnir:** Every 11 s (first at 6 s): a gold rune circle opens over the field and spears rain on the squad, 1.3x his attack to every hero; then the great spear lands on the hero with the most HP for 2x more and Armor breaks it (20% more damage taken, 5 s).
+- **At half HP, Odinsleep:** He falls into the Odinsleep for 4 s: he can't be hurt and heals 2.5% of his max HP a second (10%). Then he wakes with Might (25% more damage) for the rest of the fight.
+- **Dossier tip:** Hold your ultimates while he sleeps: nothing lands. Keep your tank's HP topped up for the great spear.
+- **Look (O7 to O9):** The gold rune circle (row 3, second piece) opens over the field, the fan of spears (row 3 right) rains down on the squad, then the great spear (row 5 left) drops on one hero into the pillar of light (row 5 right).
+- **New engine parts:** attacks that can't be dodged or Blinded, a pierce to the hero behind, a boss ultimate's extra hit on the hero with the most HP, Odinsleep.
+
+#### Mister Wicked (Mutant): THE GENE THIEF
+
+- **Stats:** HP 6,200, attack 58, an attack every 1.4 s, 15% crit, range 28 (level 1; the tiers grow HP and attack). DNA bolts, from range.
+- **Trait, Gene Theft:** Every 3rd bolt rips one buff off the hero it hits (the newest). If it took one, he gets Might for 5 s (20% more damage).
+- **Ultimate, Genome Rewrite:** Every 10 s (first at 5 s): helixes rise under the squad and lock each hero in an octagon: 1.6x his attack to every hero, and each gets a random curse for 4 s (Weaken, Slow, Armor break, Blind or Seal).
+- **At half HP, Clone Vats:** Two clones step out in front of him, each with 10% of his max HP and 35% of his attack. They fight like him but have no ultimate, and unlike him they can be Stunned.
+- **Dossier tip:** Spread your buffs out, and clear the clones fast with hits that reach every enemy.
+- **Look (O7 to O9):** Helix strands rise under each hero (row 3, small to large), octagon frames close around them (row 3: the frame, then the frame with the helix), and the red bursts (row 2) mark each curse.
+- **New engine parts:** ending a buff with a hit, random curses from a boss ultimate, Clone Vats.
+
+#### Elevated Evolusionary (Science): THE PERFECTIONIST
+
+- **Stats:** HP 6,600, attack 55, an attack every 1.5 s, 14% crit, range 28 (level 1; the tiers grow HP and attack). Graviton crescents, from range.
+- **Trait, Adaptive Evolution:** Every 12 s of fighting he evolves: 8% more damage each time, up to 40%.
+- **Ultimate, Graviton Collapse:** Every 10 s (first at 5 s): a gravity well opens among the squad, drags them in and collapses: 1.6x his attack to every hero, and they're Slowed (40% slower attacks, 4 s).
+- **At half HP, Perfect Form:** He evolves all the way at once (40% more damage) and wraps himself in a Shield of 10% of his max HP.
+- **Dossier tip:** He only gets stronger. Bring your hardest hitters and end it fast.
+- **Look (O7 to O9):** The dark orb (row 3) swells into the gravity well, the chevrons (row 3 right) drag the heroes toward it, and it collapses into the X slash.
+- **New engine parts:** evolution stacks.
+
+<!-- KITS END -->
+
+### How they're priced
+
+There's no price list for bosses yet, so O1 adds one: `boss_plan.py` prices each boss against Boss
+Rush's ten Celestials, the bosses already in the game at this power.
+
+- **The model.** It splits a fight into two halves by the boss's HP. In each half it works out three
+  things against a squad of four:
+  - **pressure:** the damage the boss deals the squad a second (its attacks, trait, ultimate,
+    damage over time, and the debuffs that make the heroes take more);
+  - **toughness:** how much longer the squad needs (dodges, halved hits, damage cuts, shields, heals,
+    clones to chew through);
+  - **suppression:** how much of the squad's damage is left (Weaken, Slow, Blind, Seal...).
+- **Danger** is the pressure times how long each half lasts, summed, times the boss's base attack and
+  HP.
+- **The target:** every Origin Boss within 15% of the Celestials' average. So a squad at a tier's
+  recommended power fights it about as it would fight an average Celestial at that power. The
+  Celestials themselves spread wide (Teflan 0.63, Scataan 1.48: his heal counts for a lot).
+- **Its guesses** (marked in the file): a half lasts 30 s at recommended power; normal attacks are 60%
+  of a squad's damage; a hit on the back hero is worth 1.3 on the front one; squads dodge 5% on
+  average; a hero has a buff to steal 40% of the time; a squad that doesn't play around Recalculate
+  still dodges a quarter of it. O10's fights replace these.
+- **Fury:** every Origin Boss gets Boss Rush's Fury as it is (`BossRushConfig`: after 75 s of
+  fighting, 50% more damage and 25% faster attacks, plus 25% more damage every 10 s after). The model
+  leaves it out for both sides.
+
+<!-- DANGER START -->
+
+| Boss | Danger (Celestials' average = 1.00) | Second half against the first |
+|---|---|---|
+| **Dormama** | **0.97** | 1.35x |
+| **Xu Wenxu** | **0.96** | 1.50x |
+| **The Creator** | **0.97** | 1.29x |
+| **Odin** | **0.96** | 1.50x |
+| **Mister Wicked** | **0.99** | 1.53x |
+| **Elevated Evolusionary** | **0.97** | 1.58x |
+| The ten Celestials | 0.63 to 1.48 | 1.44x on average (the Celestial mode) |
+
+<!-- DANGER END -->
+
+"Second half against the first" is how much more danger the half after the twist carries, against
+the half before it. The Celestial mode adds 1.44x on average; each twist was tuned to land near it,
+so the half-HP moment matters about as much. The Creator's is lowest (1.29x) because Recalculate only
+defends, and Elevated Evolusionary's highest (1.58x) because he never stops growing.
+
+### Tiers (proposal)
+
+Three tiers, the story's names. The boss's 3 wins a day are shared by its tiers. Each tier grows the
+boss's base HP and attack as a story stage's enemies grow at the level whose recommended power is
+the tier's (`StoryRules.statScale`), times Boss Rush's 1.5 HP bonus for a boss that fights alone, as
+`BossRushRules.statScale` does for the Celestials. The level the dossier shows is that story level.
+
+| Tier | Opens |
+|---|---|
+| Normal | at once |
+| Hard | after a Normal win on that boss |
+| Nightmare | after a Hard win on that boss |
+
+<!-- TIERS START -->
+
+| Tier | Recommended power | Story level it matches | HP x | Attack x |
+|---|---|---|---|---|
+| Normal | 30,000 | 65 | 214 | 23.2 |
+| Hard | 100,000 | 82 | 793 | 53.3 |
+| Nightmare | 250,000 | 95 | 2,147 | 100.1 |
+
+| Boss | Base HP | Base attack | Normal HP / attack | Hard HP / attack | Nightmare HP / attack |
+|---|---|---|---|---|---|
+| Dormama | 6,600 | 58 | 1,415,410 / 1,348 | 5,235,814 / 3,090 | 14,169,078 / 5,808 |
+| Xu Wenxu | 6,000 | 58 | 1,286,737 / 1,348 | 4,759,831 / 3,090 | 12,880,980 / 5,808 |
+| The Creator | 6,800 | 60 | 1,458,302 / 1,395 | 5,394,475 / 3,196 | 14,598,443 / 6,008 |
+| Odin | 7,400 | 56 | 1,586,975 / 1,302 | 5,870,458 / 2,983 | 15,886,541 / 5,608 |
+| Mister Wicked | 6,200 | 58 | 1,329,628 / 1,348 | 4,918,492 / 3,090 | 13,310,346 / 5,808 |
+| Elevated Evolusionary | 6,600 | 55 | 1,415,410 / 1,279 | 5,235,814 / 2,930 | 14,169,078 / 5,507 |
+
+For scale, Boss Rush's first Celestial (Teflan, 350,000) has 17,328,147 HP and 6,565 attack, and its last (Arish, 450,000) 28,460,753 and 9,307.
+
+<!-- TIERS END -->
+
+For scale (`PLAN.md`, "Power on the reference game's scale"): story at level 80 recommends 84,000, a
+maxed Mythic team is about 260,000, and Boss Rush asks for 350,000 to 450,000. A single-origin squad
+is weaker than a player's best team, so the tiers sit below Boss Rush. O10 tunes them with real
+squads.
+
+### The day and the reset
+
+- The day is the daily quests' day (`RewardsConfig.DAY_SECONDS`, UTC midnight), so all of the
+  game's dailies reset together.
+- After a boss's third win, its portrait and FIGHT show the time to the reset.
+
+## Rewards (proposals)
+
+Every win pays, and may drop one piece:
+
+| Tier | Gems | Ore | Sigils | Legendary drop | Mythic drop | Secret drop |
+|---|---|---|---|---|---|---|
+| Normal | 50 | 20 | 1 | 20% | | |
+| Hard | 100 | 40 | 2 | 30% | 4% | |
+| Nightmare | 150 | 80 | 3 | 35% | 8% | 1% |
+
+- **A win drops at most one piece.** Which Legendary is even odds among the three. Grades roll as
+  story drops' do.
+- **First win on each tier** of each boss pays extra gems once (proposal: 300, 600, 1,000).
+- **Origin Sigils** (proposal, the bad-luck path): each boss pays sigils of its own origin, and
+  sigils craft that boss's pieces from its dossier (Legendary 15, Mythic 60, Secret 200), as
+  CELESTIAL SEEDS craft a Celestial's Divine. With 3 Nightmare wins a day (9 sigils), a Mythic takes
+  about a week and a Secret about three weeks on one boss. Six kinds of sigil, so the easiest boss
+  can't pay for the hardest boss's pieces.
+- **For scale:** a story boss stage pays 40 gems on Normal and 120 on Nightmare; a Celestial pays 200
+  to 740 into its pile. Six bosses at 3 wins each is at most 18 wins a day.
+- Hero XP and Bond work as in Boss Rush.
+
+## The gear: how it's designed
+
+Designed in O2 (2026-12-14), for the owner to approve: the 30 pieces' stats, passives and 12
+abilities are in `tools/gear/gear_plan.py`, and their tables in `docs/GEAR_PLAN.md` ("Origin Boss",
+and under "Every piece" and "The Mythic abilities"). All 30 passives are within 0.92 to 1.10 of their
+budgets and the 12 abilities within 0.96 to 1.08, by the same rules as every other piece:
+
+- `G(0, ..., boss="Dormama", origin="Mystic")`: act 0, so no story chapter drops or crafts them, and
+  POWER UP and REFORGE work as for any piece. They're not in `GearDefinitions` until O5;
+  `gear_plan.py`'s `PLANNED` list stands in for them.
+- Budgets: Legendary passive 11; Mythic passive 15 and an ability worth 4.5 BP a round; Secret
+  passive 19 and an ability worth 5.5 BP a round.
+- **The origin bonus** (decided 4): on a hero of the piece's origin, the passive's strengths are
+  1.25x. It scales what the grade scales (damage, heals, shields, energy, an effect's size, a hold's
+  length) and not counts, thresholds, lengths or cooldowns. Pieces are priced at budget without the
+  bonus, so on their own origin they're 25% over it: that's the reward for building the origin. The
+  ability isn't changed by it (the owner's option named the passive).
+- **Each set plays like its boss and suits its origin's squads:**
+
+  | Boss | The set's theme | Weapon | Armor | Accessory | Mythic ★ | Secret ★ |
+  |---|---|---|---|---|---|---|
+  | Dormama | Burn, Seal, dark flame; works from the back for Mystic's Range heroes and Supports | **Dark Kindling:** first hit on each enemy Burns | **Dread Silence:** below 50% HP, Seals every enemy in place | **Ember Leap:** a Burning enemy's fall spreads its Burn and gives energy | Crown, **Sovereign's Pyre:** its ultimate Burns the line; **Sovereign's Decree:** Seal and team Shields | Heart, **Burning Realm:** burns the line every 10 s, more damage to Burning; **Open the Gate:** dark flame over the screen |
+  | Xu Wenxu | The opening blow, dodges and counters, the ten rings; for Skill's Fighters | **Warlord's Opening:** first 3 attacks each wave +80% | **Flowing Counter:** a dodge gives Guard and a counter | **Undying Dynasty:** once a wave, left at 25% HP | Gauntlet, **Conqueror's Wrath:** stronger with each hit taken; **Conqueror's Charge:** a Stunning blow and Guard | Rings, **Tenth Ring:** every 10th attack the rings hit the line; **Ring Storm:** the screen hit and Slowed |
+  | The Creator | Reach to the back, shields, the grid's Seal; for Tech's Range heroes | **Full Extension:** every 3rd attack also hits the back enemy | **Self-Repair:** a Shield when hit unshielded | **Calculated Follow-Up:** others' ultimates add a hit on the biggest enemy | Helmet, **Precomputed Defense:** team Shields each wave; **Cerebral Lock:** the back enemy hit, Sealed and Armor broken | Engine, **Rewrite Cycle:** every 8 s, a debuff ended and energy for all; **Grid Collapse:** the screen Sealed and hit, team Shields |
+  | Odin | The spear that returns, team auras and Might; the Support Cosmic lacks | **Return to Hand:** a kill sends Gungnir on to the biggest enemy | **All-Father's Shelter:** the team takes 3% less | **Wisdom of the Eye:** crits give the team energy | Draupnir, **Ninth Night:** every ultimate, team damage grows; **Ring of Plenty:** team energy and Might | Heart, **Odinforce:** team +5% damage; **Spear Rain:** the screen hit, the biggest twice, team Might |
+  | Mister Wicked | Random curses and stolen life, for Mutant | **Gene Splice:** a 20% chance to curse | **Harvested Vigor:** a heal when its prey falls | **DNA Sample:** a heal and energy from each new enemy | Gauntlet, **Genome Rend:** crits Weaken and heal; **Gene Rip:** the biggest enemy hit, Weakened, Armor broken | Prime Genome, **Prime Strain:** team lifesteal; **Helix Curse:** the screen hit and cursed |
+  | Elevated Evolusionary | Gravity Slows and stacks that grow over the battle, for Science's Tanks | **Heavy Hand:** first hit on each enemy Slows | **Adaptive Plating:** less damage taken every 10 s, all battle | **Reconstruct:** below 50% HP, a heal and debuffs ended | Scepter, **Graviton Crescent:** every 4th attack hits the line; **Gravity Well:** the line hit and Slowed | Singularity, **Perfect Evolution:** each ultimate +6% damage all battle, team energy; **Singularity:** team Might, Haste and Shields |
+
+- **The rarer pieces carry the boss's moves** (Dormama's gate, Xu Wenxu's rings, The Creator's grid,
+  Odin's spear rain, Mister Wicked's helix curse, Elevated Evolusionary's perfect form), so their
+  scenes can borrow the boss sheets' effects (G4).
+- **Variety:** 15 kinds of trigger across the 30 passives, and 3 of the 9 weapons fire on every Nth
+  attack (`GEAR_PLAN.md`, decided 7).
+- **New engine parts** (for O5): the origin bonus itself, lifesteal in an aura (Prime Strain), and a
+  random curse on every enemy from an ability (Helix Curse). The rest is in the passive engine.
+- **Ability scenes:** Boss Rush's 30 abilities still have no scenes (their effects show at once).
+  The 12 origin abilities' scenes are the optional batch G4 below.
+
+## The art
+
+- **The six boss sheets** are the usual layout: idle 1 and 2, attack, ultimate, hit and death on the
+  top row, then the effect pieces. They go through the sprite pipeline like the Celestials
+  (`tools/sprites/heroes.json`, `flip: true` so they face left, a `displayScale` like Boss Rush's
+  1.55), with an attack effect, a hit effect, and the ultimate pieces each scene uses.
+- **Elevated Evolusionary's sheet** is painted over a purple-grey haze: 64% of its pixels are
+  half-transparent, against about 18% on the other sheets. The pipeline's alpha cut (128) should
+  drop most of it, but the glow near the pieces may leave fringes. O3 checks the cut, and a
+  cleaner copy from the owner would help if it doesn't come out clean.
+- **The gear sheets** cut as one row of five (the `sheets` block in `heroes.json`, like
+  `teflan_items.png`). Odin's and Elevated Evolusionary's are small (440×146, about 88 px a piece)
+  where the others are 1,738×579. They should do for icons; bigger copies would be sharper.
+- **Not supplied, proposals:**
+  - A background. Until the owner draws one (one Origin arena, or one per origin), each boss fights
+    on an existing background that suits it.
+  - The PLAY card's banner: drawn by Claude from the six bosses' idle poses (`tools/ui`), unless the
+    owner sends one.
+  - Each boss's sigil icon (`tools/ui/make_icons.py`, on its origin's icon and color).
+
+## What the engine needs
+
+- **A squad in place of the team:** `BattleService.newRun` takes the team from
+  `Progress.battleTeam(save)`. It gets a list of hero ids instead (checked first), so the main team
+  and its places stay as they are.
+- **The mode's run:** a `StagePlan` for one boss on one tier, as `BossRushRules.plan` makes for Boss
+  Rush, with Boss Rush's Fury (`tickRush`) and, in place of its Celestial mode, a hook that fires the
+  boss's own twist once at half HP.
+- **New boss mechanics** (O1's kits). The boss's ultimate keeps `EnemyDefinitions`' `special` shape
+  (a hit on every hero, then statuses) and gains a few optional fields:
+
+  | Part | Who | What it is |
+  |---|---|---|
+  | Enemy dodge | Xu Wenxu | `dodge` on an enemy: that share of the heroes' normal attacks miss (ultimates and passive hits land), as a hero's dodge works. |
+  | Random hits | Xu Wenxu | `special.random = { count, hit }`: hits on random living heroes before the hit on every hero. |
+  | Ring Guard | Xu Wenxu | The twist: a count of rings that comes back every 10 s; each hit on him while one is up is halved and spends it, and the ring hits back that hero. Shown as rings round his HP bar. |
+  | Back target | The Creator | `targetBack` on an enemy: its attacks go to the hero furthest back (Taunt still comes first; `nearestOpponent`). |
+  | Recalculate | The Creator | The twist: the boss tallies the damage it takes from ultimates and from the rest over 8 s, then takes 50% less of the bigger kind for the next 8 s. Sent to the screen for the frame's color. |
+  | True hits | Odin | `trueHits` on an enemy: its attacks skip the heroes' dodge (gear, pets, passives) and its own Blind. |
+  | Pierce | Odin | `attackPierce = { every, power }`: that attack also hits the hero behind its target. |
+  | Focus hit | Odin | `special.focus = { hit, statuses }`: an extra hit on the hero with the most HP, with its own statuses. |
+  | Odinsleep | Odin | The twist: 4 s in which he takes no damage (the screen shows IMMUNE), doesn't act and Regens, then Might for the rest of the fight (a Might with no end). The Fury clock keeps running. |
+  | Buff theft | Mister Wicked | An `attackStatus` kind that ends the newest buff on the hero hit (`endStatus`) and, if it ended one, gives him Might. |
+  | Curses from a special | Mister Wicked | A status `Curse` on a special: each hero gets a random one of Red Witch's five (`HeroDefinitions` CURSES), as Chaos Hex rolls them. |
+  | Clone Vats | Mister Wicked | The twist: two new enemies join the fight in front of him (`addFighter`), with a share of his HP and attack and his trait, no special, not bosses (so they can be held). Drawn from his sheet, smaller and tinted. They don't count toward the win: the fight ends when he falls. |
+  | Evolution | Elevated Evolusionary | `evolve = { every, step, max }`: stacks of more damage that grow with fighting seconds; the twist sets them to the top. Shown as a counter on his bar. |
+  | Realm Burn | Dormama | The twist: every 3 s every hero gets his Burn at the twist's strength. Nothing new but the hook. |
+
+  Burn, Seal, Slow, Armor break, Shields, Regen and Might are there already. Bosses still can't be
+  held (Stun, Freeze and Time stop push their ultimate back instead).
+- **Boss ultimate scenes:** `BattleView`'s `onBossUltimateStart` plays a boss's own scene when it has
+  one, and the shared blast otherwise. A new folder, `Client/Battle/Bosses/`, holds the six, drawn
+  right to left. The screen holds each hit back until the scene lands it, as for heroes.
+- **The origin bonus** in the gear passives: where `Passives.scaled` applies the grade, times 1.25
+  when the wearer's origin is the piece's.
+- **The save:** a new `originBoss` block in `PlayerDataTypes` and `PlayerDataConfig` (old saves get
+  it on load):
+  - the highest tier beaten on each boss;
+  - today's day number and each boss's wins that day;
+  - the first wins paid on each tier;
+  - each origin's saved squad;
+  - each origin's sigils.
+
+## Files (planned)
+
+- `src/ReplicatedStorage/Features/OriginBoss/`:
+  - `OriginBossConfig.luau`: wins a day, tiers, pay, drop odds, sigils, the bonus;
+  - `OriginBossDefinitions.luau`: the six bosses: id, origin, name, title, tier levels and power,
+    dossier texts, pieces;
+  - `OriginBossRules.luau`: the plan for a boss and tier, wins left today, the squad check, the drop
+    roll.
+- `src/ServerScriptService/Server/OriginBoss/OriginBossProgress.luau`: pay, drops, sigils, wins and
+  crafting.
+- `BattleService`: "StartOriginBoss" (boss, tier, squad), "OriginBossResult", "CraftOriginPiece".
+- `BattleSim`: the twists, the Fury and the new boss mechanics.
+- `EnemyDefinitions`: the six bosses. `GearDefinitions`: the 30 pieces, each with its `origin`.
+- `tools/sprites/heroes.json` and `SpriteSheets`: six boss sheets and six gear sheets.
+- `tools/gear/gear_plan.py`: the 30 pieces; `doc` adds "Origin Boss" tables to `GEAR_PLAN.md`.
+- Client: `Client/OriginBoss/OriginBossMenu.luau` (the ring, the dossier, the squad and the results),
+  the PLAY card in `Client/Play/PlayMenu.luau`, `Client/Battle/Bosses/` for the six scenes, and the
+  gear picker's ORIGIN BONUS line.
+- Admin mode: reset today's wins and open every tier, for testing.
+
+## The batches
+
+One batch per session, as in `BUILD_PLAN.md`: each built, tested and reported before the next. The
+owner approves O1 and O2 before O4 starts. O3 can go at any time.
+
+| # | What | Ends with |
+|---|---|---|
+| O1 | **The bosses' kits:** traits, ultimates, half-HP twists and stats for each tier, priced; the engine parts each needs. | The six kits in this file, for the owner to approve. |
+| O2 | **The gear:** the 30 pieces in `gear_plan.py` (stats, passives, 12 abilities), checked against their budgets; `doc` writes their tables into `GEAR_PLAN.md`. | The pieces, for the owner to approve. |
+| O3 | **The art:** the six boss sheets and six gear sheets cut, checked and uploaded; Elevated Evolusionary's haze checked; the sigil icons and the PLAY banner. | Everything on `SpriteSheets`, seen in Studio. |
+| O4 | **Engine and save** (likely two sessions: the run, save and pay first, then the boss mechanics): `OriginBoss` config, definitions and rules; the `originBoss` save; the squad run; the twists, the Fury and the new mechanics; pay, drops, sigils, crafting and the 3 wins a day; admin commands. Tested headless. | A boss fight started from the server works end to end, with no menu yet. |
+| O5 | **The gear in the game:** the 30 pieces in `GearDefinitions`, the origin bonus in the passives, lifesteal in an aura and curses on every enemy (Prime Strain, Helix Curse), the 12 abilities' rules (no scenes yet), the picker's ORIGIN BONUS line. | The pieces drop and work in battle. |
+| O6 | **The menus:** the PLAY card, the ring, the dossier, the squad picker, the results, CRAFT. Phone-sized check. | **Playable from PLAY,** with the shared boss blast standing in for the scenes. |
+| O7 | **Ultimate scenes:** Dormama and Xu Wenxu. | Two scenes, one video each. |
+| O8 | **Ultimate scenes:** The Creator and Odin. | Two scenes. |
+| O9 | **Ultimate scenes:** Mister Wicked and Elevated Evolusionary. | Two scenes. |
+| O10 | **The balance check:** each boss on each tier, headless, against a strong, a middling and a two-hero squad of its origin; tiers' power, pay and odds tuned. | Numbers in `OriginBossConfig`, a report. |
+| G4 | **Optional:** the 12 gear ability scenes, on the boss sheets' effects. | Twelve scenes. |
+
+About 11 sessions (O4 likely takes two), 14 with G4. A proposal for where it goes: before the balance pass, so its gear
+and bosses are balanced with everything else.
+
+### Testing (each batch)
+
+As the other batches (`BUILD_PLAN.md`, and the owner's pace for kit batches):
+
+- Selene and StyLua clean.
+- Headless fights in a playtest's server on the main place (Rojo on 34872), starting hard.
+- The squad check and the 3 wins a day tried directly: a fifth hero, a hero of another origin, a
+  hero not owned, a fourth win, a closed tier, and the day changing between two fights.
+- One video for each new scene.
+- No script errors.
+- Nothing committed: the owner handles git.
+
+## Open for the owner
+
+- **O2's pieces** ("The gear: how it's designed", and `GEAR_PLAN.md`, "Origin Boss"): approve them,
+  or say what to change.
+- **The names.** The sheets say Dormama, Xu Wenxu, The Creator, Odin, Mister Wicked and Elevated
+  Evolusionary; the owner's message said Dormamu, Xu Xenwu, The Maker, Odin, Mister Sinister and High
+  Evolutionary. This plan follows the sheets (rule 1). The gear keeps the owner's names as given.
+  "Evolusionary" is spelled as the file has it; say if it should be "Evolutionary".
+- **Tiers.** Three tiers sharing the 3 wins a day is Claude's reading; the owner's answer didn't say.
+- **Sigils and crafting:** in, or drops only?
+- **The numbers** (power, pay, odds, sigils, and the model's guesses) are proposals until O10.
+- **A background** for the mode, and whether to send bigger copies of the two small gear sheets.

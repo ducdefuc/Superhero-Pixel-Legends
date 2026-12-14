@@ -84,6 +84,7 @@ function Progress.template(): SaveData
 		equippedTitleHero = "",
 		equippedBorderHero = "",
 		lastSeen = 0,
+		playtime = 0,
 		bossRush = BossRushRules.newSave(),
 		rewards = RewardsProgress.newSave(),
 	}
@@ -381,6 +382,42 @@ function Progress.addXp(data: SaveData, xp: number): number
 	return gained
 end
 
+-- Gives hero `heroId` `xp` hero XP, levelling it up as many times as it fills, up to
+-- HeroStats.MAX_LEVEL (where it keeps no XP). Returns the levels gained.
+function Progress.addHeroXp(data: SaveData, heroId: string, xp: number): number
+	local hero: HeroSave? = data.heroes[heroId]
+	if hero == nil or HeroDefinitions[heroId] == nil or hero.level >= HeroStats.MAX_LEVEL or xp <= 0 then
+		return 0
+	end
+	hero.xp += xp
+	local gained = 0
+	while hero.level < HeroStats.MAX_LEVEL and hero.xp >= HeroStats.xpToNext(hero.level) do
+		hero.xp -= HeroStats.xpToNext(hero.level)
+		hero.level += 1
+		gained += 1
+	end
+	if hero.level >= HeroStats.MAX_LEVEL then
+		hero.xp = 0
+	end
+	return gained
+end
+
+-- Gives every hero the battle team fights with (Progress.battleTeam) `xp` hero XP for fighting
+-- (PlayerDataConfig.HERO_XP_SHARE), fallen ones too. Returns the heroes that levelled up and their
+-- new levels.
+function Progress.teamXp(data: SaveData, xp: number): { PlayerDataTypes.HeroLevelUp }
+	local levelled: { PlayerDataTypes.HeroLevelUp } = {}
+	if xp <= 0 then
+		return levelled
+	end
+	for _, member in Progress.battleTeam(data) do
+		if Progress.addHeroXp(data, member.id, xp) > 0 then
+			table.insert(levelled, { heroId = member.id, level = data.heroes[member.id].level })
+		end
+	end
+	return levelled
+end
+
 -- Grants Bond XP to `heroId`, auto-awarding any crossed Lv 2..10 milestone rewards. Returns levels gained.
 function Progress.addBondXp(data: SaveData, heroId: string, xp: number): number
 	local hero: HeroSave? = data.heroes[heroId]
@@ -477,6 +514,8 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		bondHero = nil,
 		bondXp = 0,
 		bondLevelsGained = 0,
+		heroXp = 0,
+		heroLevels = {},
 	}
 	for _ = 1, Waves.enemyCount(wave) do
 		if random:NextNumber() < EmblemConfig.TOKEN_CHANCE then
@@ -489,6 +528,9 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	data.scrolls.small += rewards.smallScrolls
 	data.scrolls.medium += rewards.mediumScrolls
 	rewards.levelsGained = Progress.addXp(data, rewards.xp)
+	-- The team's heroes level by fighting too.
+	rewards.heroXp = math.floor(rewards.xp * PlayerDataConfig.HERO_XP_SHARE)
+	rewards.heroLevels = Progress.teamXp(data, rewards.heroXp)
 	if data.bondingHero ~= "" and table.find(data.team, data.bondingHero) ~= nil then
 		local bondGain = if boss then BondConfig.BOSS_WAVE_XP else BondConfig.WAVE_XP
 		local heroId = data.bondingHero

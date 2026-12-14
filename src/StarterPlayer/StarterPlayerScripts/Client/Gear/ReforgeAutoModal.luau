@@ -53,6 +53,7 @@ export type ReforgeAutoModal = {
 	prompt: TextLabel,
 	now: TextLabel,
 	targetButtons: { TargetButton },
+	costLabel: TextLabel,
 	haveLabel: TextLabel,
 	startButton: SuperheroTheme.ArcadeButton,
 	selected: string,
@@ -105,7 +106,9 @@ local function refresh(popup: ReforgeAutoModal)
 		styleTarget(item, item.grade == popup.selected, GRADE_RANK[grade] >= GRADE_RANK[item.grade])
 	end
 	popup.haveLabel.Text = `YOU HAVE {MenuKit.withCommas(ore)} ORE`
-	local cost = if piece then GearUpgrade.reforgeCost(piece.gearId) else GearConfig.REFORGE_ORE
+	local cost = if piece then GearUpgrade.reforgeCost(piece.gearId) else 0
+	-- The cost goes by the piece's rarity (GearConfig.REFORGE_ORE).
+	popup.costLabel.Text = `{MenuKit.withCommas(cost)} ORE A ROLL  •  ONLY A BETTER GRADE IS KEPT`
 	local reached = GRADE_RANK[grade] >= GRADE_RANK[popup.selected]
 	local text, ready
 	if piece == nil then
@@ -225,9 +228,9 @@ function ReforgeAutoModal.create(parent: Instance, callbacks: Callbacks): Reforg
 		end)
 	end
 
-	SuperheroTheme.text(
+	local costLabel = SuperheroTheme.text(
 		"Cost",
-		`{GearConfig.REFORGE_ORE} ORE A ROLL  •  ONLY A BETTER GRADE IS KEPT`,
+		"",
 		FORGE.EmberLight,
 		UDim2.fromScale(0.04, 0.64),
 		UDim2.fromScale(0.92, 0.06),
@@ -258,6 +261,7 @@ function ReforgeAutoModal.create(parent: Instance, callbacks: Callbacks): Reforg
 		prompt = prompt,
 		now = now,
 		targetButtons = targetButtons,
+		costLabel = costLabel,
 		haveLabel = haveLabel,
 		startButton = startButton,
 		selected = "A",

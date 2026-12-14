@@ -1,6 +1,7 @@
 --!strict
--- MORE > SETTINGS: GAME (the battle's switches) and AUDIO (the volumes, each with - and + and a bar
--- of steps). A change applies at once and is saved (ClientSettings).
+-- MORE > SETTINGS: GAME (the battle speed, AUTO, INFINITE: RESTART AT WAVE and the battle's
+-- switches) and AUDIO (the volumes, each with - and + and a bar of steps). A change applies at once
+-- and is saved (ClientSettings); the speed and AUTO are the battle's, asked for like its buttons.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,16 +15,18 @@ local MoreKit = require(script.Parent.MoreKit)
 local COLORS = SuperheroTheme.COLORS
 
 local TOGGLE_ICONS: { [string]: string } = {
-	damageNumbers = UiIcons.Atk,
-	screenShake = UiIcons.Boss,
-	flashes = UiIcons.Spark,
-	comicWords = UiIcons.Star,
+	damageNumbers = UiIcons.Settings.Damage,
+	screenShake = UiIcons.Settings.Shake,
+	flashes = UiIcons.Settings.Flash,
+	comicWords = UiIcons.Settings.Comic,
+	banners = UiIcons.Heroes,
 }
 
 local VOLUME_ICONS: { [string]: string } = {
-	master = UiIcons.Speed,
-	battle = UiIcons.Atk,
-	menu = UiIcons.Play,
+	music = UiIcons.Spark,
+	master = UiIcons.Settings.Audio,
+	battle = UiIcons.Settings.BattleAudio,
+	menu = UiIcons.Settings.MenuAudio,
 }
 
 export type SettingsPage = {
@@ -88,9 +91,8 @@ function SettingsPage.create(parent: Frame, scale: UIScale): SettingsPage
 
 	-- GAME.
 	local gameList = MoreKit.list(pages[1], UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.88), scale, 0.085, 40, 74)
-	for order, toggle in SettingsConfig.TOGGLES do
-		local rowFrame = row(gameList, order, TOGGLE_ICONS[toggle.id] or UiIcons.Spark, toggle.name, toggle.text)
-		local button = MoreKit.button(
+	local function switch(rowFrame: Frame): SuperheroTheme.ArcadeButton
+		return MoreKit.button(
 			"Switch",
 			"ON",
 			UDim2.fromScale(0.8, 0.16),
@@ -99,10 +101,100 @@ function SettingsPage.create(parent: Frame, scale: UIScale): SettingsPage
 			"Green",
 			9
 		)
+	end
+	local function showSwitch(button: SuperheroTheme.ArcadeButton, on: boolean)
+		button.setText(if on then "ON" else "OFF")
+		button.setPalette(MoreKit.PALETTES[if on then "Green" else "Slate"])
+	end
+
+	-- BATTLE SPEED: 1x, 2x, 3x, as the battle's speed button.
+	local speedButton = switch(
+		row(gameList, 1, UiIcons.Speed, "BATTLE SPEED", "1X, 2X OR 3X - THE SPEED BUTTON ON THE BATTLE SCREEN TOO")
+	)
+	speedButton.setPalette(MoreKit.PALETTES.Blue)
+	speedButton.root.Activated:Connect(function()
+		ClientSettings.requestNextSpeed()
+		SoundPlayer.play("ui_click")
+	end)
+	table.insert(refreshers, function()
+		speedButton.setText(`{ClientSettings.battleSpeed()}X`)
+	end)
+
+	-- AUTO.
+	local autoButton =
+		switch(row(gameList, 2, UiIcons.Power, "AUTO", "HEROES FIRE THEIR ULTIMATES AS SOON AS THEY'RE CHARGED"))
+	autoButton.root.Activated:Connect(function()
+		ClientSettings.requestAuto(not ClientSettings.battleAuto())
+		SoundPlayer.play("ui_click")
+	end)
+	table.insert(refreshers, function()
+		showSwitch(autoButton, ClientSettings.battleAuto())
+	end)
+
+	-- INFINITE: RESTART AT WAVE: a wave to type, and ON or OFF.
+	local restartRow = row(
+		gameList,
+		3,
+		UiIcons.Play,
+		"INFINITE: RESTART AT WAVE",
+		"ON: CLEAR THIS WAVE AND INFINITE STARTS AGAIN AT WAVE 1. YOUR BEST WAVE STAYS"
+	)
+	local boxFrame = Instance.new("Frame")
+	boxFrame.Name = "WaveBox"
+	boxFrame.BackgroundColor3 = COLORS.Inset
+	boxFrame.BorderSizePixel = 0
+	boxFrame.Position = UDim2.fromScale(0.62, 0.2)
+	boxFrame.Size = UDim2.fromScale(0.15, 0.6)
+	boxFrame.ZIndex = 8
+	boxFrame.Parent = restartRow
+	SuperheroTheme.corner(boxFrame, 3)
+	SuperheroTheme.stroke(boxFrame, COLORS.Steel, 2)
+	local waveBox = Instance.new("TextBox")
+	waveBox.Name = "Wave"
+	waveBox.BackgroundTransparency = 1
+	waveBox.ClearTextOnFocus = false
+	waveBox.Font = Enum.Font.Arcade
+	waveBox.PlaceholderText = "WAVE"
+	waveBox.PlaceholderColor3 = COLORS.SlateLight
+	waveBox.TextColor3 = COLORS.GoldLight
+	waveBox.TextScaled = true
+	waveBox.Position = UDim2.fromScale(0.06, 0.15)
+	waveBox.Size = UDim2.fromScale(0.88, 0.7)
+	waveBox.ZIndex = 9
+	waveBox.Parent = boxFrame
+	waveBox:GetPropertyChangedSignal("Text"):Connect(function()
+		local digits = waveBox.Text:gsub("%D", ""):sub(1, #tostring(SettingsConfig.RESTART_MAX))
+		if digits ~= waveBox.Text then
+			waveBox.Text = digits
+		end
+	end)
+	local restartButton = switch(restartRow)
+	local function showRestart()
+		local on, wave = ClientSettings.restart()
+		if not waveBox:IsFocused() then
+			waveBox.Text = tostring(wave)
+		end
+		showSwitch(restartButton, on)
+	end
+	waveBox.FocusLost:Connect(function()
+		local wave = tonumber(waveBox.Text)
+		if wave == nil or not ClientSettings.set("restartWave", wave) then
+			showRestart()
+		end
+	end)
+	restartButton.root.Activated:Connect(function()
+		local on = ClientSettings.restart()
+		ClientSettings.set("restartOn", not on)
+		SoundPlayer.play("ui_click")
+	end)
+	table.insert(refreshers, showRestart)
+
+	for index, toggle in SettingsConfig.TOGGLES do
+		local order = 3 + index
+		local rowFrame = row(gameList, order, TOGGLE_ICONS[toggle.id] or UiIcons.Spark, toggle.name, toggle.text)
+		local button = switch(rowFrame)
 		local function refresh()
-			local on = ClientSettings.on(toggle.id)
-			button.setText(if on then "ON" else "OFF")
-			button.setPalette(MoreKit.PALETTES[if on then "Green" else "Slate"])
+			showSwitch(button, ClientSettings.on(toggle.id))
 		end
 		button.root.Activated:Connect(function()
 			ClientSettings.set(toggle.id, not ClientSettings.on(toggle.id))
@@ -113,7 +205,7 @@ function SettingsPage.create(parent: Frame, scale: UIScale): SettingsPage
 	gameList.layout()
 	SuperheroTheme.text(
 		"Note",
-		"BATTLE SPEED AND AUTO ARE SET ON THE BATTLE SCREEN, AND SAVED TOO.",
+		"EVERY CHANGE IS SAVED AT ONCE.",
 		COLORS.Muted,
 		UDim2.fromScale(0.01, 0.91),
 		UDim2.fromScale(0.98, 0.07),
@@ -181,7 +273,7 @@ function SettingsPage.create(parent: Frame, scale: UIScale): SettingsPage
 	audioList.layout()
 	SuperheroTheme.text(
 		"Note",
-		"MUSIC GETS ITS OWN VOLUME WHEN THE SOUNDTRACK ARRIVES.",
+		"NO MUSIC IN THE GAME YET: THE SOUNDTRACK WILL PLAY AT THE MUSIC VOLUME.",
 		COLORS.Muted,
 		UDim2.fromScale(0.01, 0.91),
 		UDim2.fromScale(0.98, 0.07),

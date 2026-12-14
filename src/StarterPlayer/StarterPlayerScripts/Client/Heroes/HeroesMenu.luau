@@ -686,37 +686,39 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 		roleIcon = SuperheroTheme.icon(
 			"RoleIcon",
 			UiIcons.Roles.Tank,
-			UDim2.fromScale(0.05, 0.04),
+			UDim2.fromScale(0.95, 0.04),
 			UDim2.fromScale(0.24, 0.18),
 			plate,
 			true
 		)
+		roleIcon.AnchorPoint = Vector2.new(1, 0)
 		roleIcon.ZIndex = 9
 
 		originIcon = SuperheroTheme.icon(
 			"OriginIcon",
 			UiIcons.Origins[HeroDefinitions[heroId].origin],
-			UDim2.fromScale(0.05, 0.23),
+			UDim2.fromScale(0.95, 0.23),
 			UDim2.fromScale(0.24, 0.18),
 			plate,
 			true
 		)
+		originIcon.AnchorPoint = Vector2.new(1, 0)
 		originIcon.ZIndex = 9
 	end
 
-	-- The emblem badge, under the origin (owner, 2026-12-11). TEAM cards only: INDEX shows no status
-	-- but whether the hero is owned.
+	-- The emblem badge on the left, under the checkmark (or lifted to the top-left when not on the
+	-- team). TEAM cards only: INDEX shows no status but whether the hero is owned.
 	local emblemIcon =
-		MenuKit.portrait("EmblemIcon", UDim2.fromScale(0.05, 0.42), UDim2.fromScale(0.24, 0.18), plate, true)
+		MenuKit.portrait("EmblemIcon", UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.24, 0.18), plate, true)
 	emblemIcon.Visible = false
 	emblemIcon.ZIndex = 9
 
-	-- On the team: a small emerald checkmark in the top right corner (owner, 2026-12-11: the place's
+	-- On the team: a small emerald checkmark in the top-left corner (owner, 2026-12-11: the place's
 	-- name in it was too big and covered too much). TEAM cards only.
 	local checkBadge = Instance.new("Frame")
 	checkBadge.Name = "EquippedBadge"
-	checkBadge.AnchorPoint = Vector2.new(1, 0)
-	checkBadge.Position = UDim2.fromScale(0.95, 0.04)
+	checkBadge.AnchorPoint = Vector2.new(0, 0)
+	checkBadge.Position = UDim2.fromScale(0.05, 0.04)
 	checkBadge.Size = UDim2.fromScale(0.2, 0.2)
 	checkBadge.BackgroundColor3 = COLORS.Emerald
 	checkBadge.BorderSizePixel = 0
@@ -997,8 +999,8 @@ local function buildDossier(content: Frame): Dossier
 	originAspect.Parent = originButton
 
 	local emblemIcon =
-		MenuKit.portrait("EmblemIcon", UDim2.fromScale(0.95, 0.81), UDim2.fromScale(0.28, 0.24), stage, true)
-	emblemIcon.AnchorPoint = Vector2.new(1, 1)
+		MenuKit.portrait("EmblemIcon", UDim2.fromScale(0.95, 0.26), UDim2.fromScale(0.28, 0.24), stage, true)
+	emblemIcon.AnchorPoint = Vector2.new(1, 0)
 	emblemIcon.Visible = false
 	emblemIcon.ZIndex = 9
 
@@ -1143,7 +1145,8 @@ local function buildDossier(content: Frame): Dossier
 		end,
 	})
 
-	-- Side-by-side ASCEND (opens Ascended preview) + DETAILS (opens Base Form detail view)
+	-- Side-by-side ASCEND (opens Ascended preview) + DETAILS (opens Base Form detail view); DETAILS
+	-- alone for a hero that doesn't ascend (refreshDossier).
 	local ascendButton = SuperheroTheme.arcadeButton({
 		name = "AscendButton",
 		text = "ASCEND",
@@ -1337,9 +1340,11 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	tile.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	tile.roleIcon.ImageTransparency = if isOwned then 0 else 0.45
 	tile.originIcon.ImageTransparency = if isOwned then 0 else 0.45
+	local onTeam = slotIndex ~= nil
 	showEmblemBadge(tile.emblemIcon, if isOwned then emblemId else nil)
+	tile.emblemIcon.Position = if onTeam then UDim2.fromScale(0.05, 0.23) else UDim2.fromScale(0.05, 0.04)
 	tile.lockIcon.Visible = not isOwned
-	tile.checkBadge.Visible = slotIndex ~= nil
+	tile.checkBadge.Visible = onTeam
 
 	SuperheroTheme.styleRarityGlow(tile.glow, def.rarity, isOwned)
 	if isOwned then
@@ -1626,6 +1631,12 @@ local function refreshDossier(menu: HeroesMenu)
 	local isOwned = hero ~= nil
 	local level = if hero then hero.level else 1
 	local grade = if hero then hero.grade else 0
+
+	-- Secret and Divine heroes don't ascend: no ASCEND button, and DETAILS takes the whole row.
+	local ascends = HeroStats.canAscend(heroId)
+	d.ascendButton.root.Visible = ascends
+	d.detailsButton.root.Position = UDim2.fromScale(if ascends then 0.51 else 0.03, 0.878)
+	d.detailsButton.root.Size = UDim2.fromScale(if ascends then 0.46 else 0.94, 0.104)
 
 	d.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	d.originButton.Image = UiIcons.Origins[def.origin]

@@ -15,7 +15,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 type PlayerView = PlayerDataTypes.PlayerView
 
 export type Tab = "Eggs" | "Scrolls" | "Gear" | "Misc"
--- What USE does: Hatch hatches one (the PETS hatch reveal); Scroll gives a chosen hero the scroll's
+-- What USE does: Hatch opens PETS on the HATCHERY tab; Scroll gives a chosen hero the scroll's
 -- XP (`scroll` is its kind in the save); Emblem opens EMBLEMS on a chosen hero; Gear opens Heroes >
 -- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces.
 export type Use = "Hatch" | "Scroll" | "Emblem" | "Gear"
@@ -51,7 +51,7 @@ local BagItems: { BagItem } = {
 		name = "Egg",
 		tab = "Eggs",
 		rarity = "Rare",
-		about = "Hatches into a pet. USE hatches one here, or hatch them in PETS.",
+		about = "Hatches into a pet. OPEN takes you to the HATCHERY in PETS to hatch it.",
 		found = "Every boss wave, and the first clear of waves 10, 25, 50 and 100.",
 		icon = UiIcons.Pets.EggIcon,
 		letter = "E",
@@ -125,7 +125,7 @@ local BagItems: { BagItem } = {
 		name = "Ore",
 		tab = "Misc",
 		rarity = "Rare",
-		about = "Rerolls a gear piece's grade, D to S. OPEN goes to GEAR > REFORGE.",
+		about = "Rerolls a gear piece's grade, D to S. USE goes to GEAR > REFORGE.",
 		found = "Every story win.",
 		icon = uploaded(UiIcons.Ore),
 		letter = "O",
@@ -145,7 +145,7 @@ for _, material in GearMaterials.LIST do
 		name = material.name,
 		tab = "Misc",
 		rarity = "Epic",
-		about = `{material.about} Crafts chapter {material.act}-{material.chapter}'s gear. OPEN goes to GEAR > CRAFT.`,
+		about = `{material.about} Crafts chapter {material.act}-{material.chapter}'s gear. USE goes to GEAR > CRAFT.`,
 		found = `Every win in story chapter {material.act}-{material.chapter}.`,
 		icon = uploaded(UiIcons.Materials[id]),
 		letter = string.sub(material.name, 1, 1),

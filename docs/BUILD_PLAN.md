@@ -112,6 +112,24 @@ They don't depend on the heroes, so they can go between the classes.
 | G2, G3 | **The ten ability scenes,** five at a time (`GEAR_PLAN.md` build step 4). |
 | P1 to P4 | **The other 20 pet skill scenes** (`PETS.md` step 5): Epic (5), Legendary (6), Mythic (5), Secret and Divine (4). |
 
+## Phase 5: Origin Boss (about 11 sessions)
+
+The owner's new mode (2026-12-14): six bosses, one per origin, fought only by a squad of that
+origin, each dropping five pieces of its own. The plan, the owner's decisions and Claude's proposals
+are in `docs/ORIGIN_BOSS.md`. The owner approves O1 and O2 before O4 starts; O3 can go at any time.
+
+| Batch | What |
+|---|---|
+| O1 | The six bosses' kits: traits, ultimates, half-HP twists, stats for each tier, priced (design only) |
+| O2 | The 30 pieces in `tools/gear/gear_plan.py`: stats, passives, 12 abilities (design only) |
+| O3 | The art: six boss sheets, six gear sheets, sigil icons, the PLAY banner |
+| O4 | Engine and save (likely two sessions): the squad run, the twists, the enrage, new boss mechanics, pay, drops, sigils, 3 wins a day |
+| O5 | The gear in the game, with the origin bonus |
+| O6 | The menus: PLAY card, ring, dossier, squad picker, results, CRAFT (playable from here) |
+| O7 to O9 | The six ultimate scenes, two a session |
+| O10 | The balance check: each boss and tier against real squads |
+| G4 | Optional: the 12 origin gear ability scenes, on the boss sheets' effects |
+
 ## The order (proposal)
 
 1. Phase 0 (0a to 0c).
@@ -119,9 +137,11 @@ They don't depend on the heroes, so they can go between the classes.
 3. Fighters (F1 to F7), then P1 and P2.
 4. Range (R1 to R7), then G2 and G3.
 5. Supports (S1 to S3), then P3 and P4.
-6. **The balance pass** (`HERO_KITS.md` step 7): heroes, gear, pets and passives together, and the
+6. **Origin Boss** (O1 to O10, proposal: before the balance pass, so its bosses and gear are
+   balanced with the rest).
+7. **The balance pass** (`HERO_KITS.md` step 7): heroes, gear, pets and passives together, and the
    story re-check with a Rare team (`KIT_PLAN.md` build step 6).
-7. **Ascension,** when the owner settles it: the ASCENSIONS screen, the ascended ultimates and their
+8. **Ascension,** when the owner settles it: the ASCENSIONS screen, the ascended ultimates and their
    looks.
 
 About 30 sessions before the balance pass: 2 foundations, 21 hero batches, 3 gear, 4 pets. After
@@ -162,3 +182,14 @@ each class, the owner plays it before the next class starts (proposal).
 | S3 | Implemented and tested 2026-12-13 (Codex built it; Claude uploaded the art and ran the checks after Codex hit its usage limit). Invisible Hero's Force Fields and Oracle's Radiant Aegis on their redrawn sheets, with Unseen and Foresight. See the S3 entry in `HERO_KITS.md`. |
 | P3 | done 2026-12-13: the five Mythic pets' skill scenes (Geese, Throggy, Fenris, Hell Dino, Behemoth), in Codex's looks where the skill kept its idea, Throggy's turned to the reworked storm, and Claude's for the reworked Behemoth (its spikes as a second beat two seconds later); tested in Studio (`PLAN.md`, "Pets: step 5, the Mythic batch") |
 | P4 | done 2026-12-13: the Secret and Divine pets' skill scenes (Grand Protector, Fon Fong Fan, Allyoth, Phoenix), in Codex's looks; Phoenix's revive needed a `revived` flag on the scene's contacts; tested in Studio, Phoenix's revive in a real fight (`PLAN.md`, "Pets: step 5, the Secret and Divine batch"). Step 5 of the pets is complete |
+| O1 | done 2026-12-14, approved by the owner the same day: the six bosses' kits (traits, ultimates, half-HP twists, stats, tiers) in `ORIGIN_BOSS.md`, priced against the ten Celestials by a new model, `tools/origin_boss/boss_plan.py` (all six at 0.96 to 0.99 of their average); 13 new engine parts and the half-HP hook listed for O4 |
+| O2 | designed 2026-12-14, waiting for the owner's approval: the 30 pieces' stats, passives and 12 abilities in `tools/gear/gear_plan.py` (planned, not in the game until O5), tables in `GEAR_PLAN.md`; passives 0.92 to 1.10 of budget, abilities 0.96 to 1.08; three new engine parts listed for O5 |
+| O3 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O4 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O5 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O6 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O7 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O8 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O9 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O10 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| G4 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |

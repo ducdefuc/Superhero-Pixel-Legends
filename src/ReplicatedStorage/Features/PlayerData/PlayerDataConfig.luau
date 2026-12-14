@@ -40,6 +40,13 @@ local PlayerDataConfig = {
 
 	-- Player XP for clearing a wave: this many times the wave number.
 	XP_PER_WAVE_NUMBER = 10,
+	-- Heroes level by fighting too, not only from scrolls (owner, 2026-12-14; PLAN.md's "Heroes level
+	-- by fighting"): every hero on the team gets this share of the player XP a cleared wave or a won
+	-- story stage gives, so 5 times the wave number in Infinite. Claude's proposal, to be tuned: a
+	-- hero levels half as fast as a player of the same level (both take 100 x level XP), and from
+	-- wave 60 on, each of the four gets more a wave than the wave's scrolls give one hero (300 a
+	-- wave: a small one, and a medium one every fifth wave).
+	HERO_XP_SHARE = 0.5,
 	-- XP it takes to go from level n to n + 1: this many times n.
 	XP_PER_LEVEL = 100,
 
