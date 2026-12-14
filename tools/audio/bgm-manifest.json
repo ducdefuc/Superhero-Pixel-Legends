@@ -1,0 +1,657 @@
+{
+  "sampleRate": 48000,
+  "channels": 2,
+  "tracks": [
+    {
+      "id": "bgm_battle",
+      "fileStem": "BgmBattle",
+      "title": "Heroes on Patrol",
+      "subtitle": "Main Battle & City Patrol Theme",
+      "bpm": 136.0,
+      "bars": 40,
+      "key": "D Major / B Minor",
+      "whereUsed": "Infinite Waves, Story Stages (Act 1 Street Legends), and Menu Overlays",
+      "description": "Upbeat comic-book superhero chiptune with a bold brassy pulse fanfare, bouncing NES octave triangle bass, shimmering 16th-note arps, a rooftop-chase B-section, and a shimmering bell breather before the triumphant finale.",
+      "duration": 70.5882,
+      "wav": "BgmBattle.wav",
+      "ogg": "BgmBattle.ogg",
+      "mp3": "BgmBattle.mp3",
+      "oggBytes": 1835242,
+      "oggSha256": "82f6e0f7184527e2f258d0bf2311944d54e4f099d03818399eb86fe1aca3f46e",
+      "stats": {
+        "peak": 0.86,
+        "peakDb": -1.31,
+        "rmsDb": -13.4,
+        "seamJump": 0.16268,
+        "stereoCorr": 0.932
+      },
+      "sections": [
+        {
+          "name": "Assemble the Squad",
+          "mood": "Heroic Main Theme",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 14.118
+        },
+        {
+          "name": "Full Team Combo",
+          "mood": "Dual-Lead Harmony",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 14.118,
+          "endSec": 28.235
+        },
+        {
+          "name": "Rooftop Chase",
+          "mood": "Comic-Book Stakes",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 28.235,
+          "endSec": 42.353
+        },
+        {
+          "name": "Ultimate Charge!",
+          "mood": "Bell Breather & Lift",
+          "startBar": 24,
+          "endBar": 32,
+          "startSec": 42.353,
+          "endSec": 56.471
+        },
+        {
+          "name": "Pixel Legends Finale",
+          "mood": "Full Ensemble Reprise",
+          "startBar": 32,
+          "endBar": 40,
+          "startSec": 56.471,
+          "endSec": 70.588
+        }
+      ]
+    },
+    {
+      "id": "bgm_dash",
+      "fileStem": "BgmDash",
+      "title": "Pixel Dash!",
+      "subtitle": "High-Speed Arcade Sprint Theme (Gourmet Race Inspired)",
+      "bpm": 176.0,
+      "bars": 48,
+      "key": "G Minor / Bb Major",
+      "whereUsed": "Fast-Paced Wave Farming, 2x/3x Speed Battles, and Playful Action Stages",
+      "description": "Breathless, joyful 176 BPM arcade dash inspired by Kirby's Gourmet Race \u2014 bouncy oom-pah offbeat brass stabs, sparkling woody marimba sparkles, cheeky chromatic pickups, and a radiant Bb-Major superstar chorus!",
+      "duration": 65.4545,
+      "wav": "BgmDash.wav",
+      "ogg": "BgmDash.ogg",
+      "mp3": "BgmDash.mp3",
+      "oggBytes": 1794040,
+      "oggSha256": "305ab828b075fe185d837c71b49646ae3df4af13da11bb3e9c2b57ede3c758d2",
+      "stats": {
+        "peak": 0.87,
+        "peakDb": -1.21,
+        "rmsDb": -13.18,
+        "seamJump": 0.17823,
+        "stereoCorr": 0.965
+      },
+      "sections": [
+        {
+          "name": "Turbo Dash!",
+          "mood": "Bouncy G-Minor Sprint",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 10.909
+        },
+        {
+          "name": "Sidekick Sprint",
+          "mood": "Harmonized Bounce & Lift",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 10.909,
+          "endSec": 21.818
+        },
+        {
+          "name": "Superstar Chorus!",
+          "mood": "Radiant Bb-Major Joy",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 21.818,
+          "endSec": 32.727
+        },
+        {
+          "name": "Speedster Scramble!",
+          "mood": "Comic Chromatic Chase",
+          "startBar": 24,
+          "endBar": 32,
+          "startSec": 32.727,
+          "endSec": 43.636
+        },
+        {
+          "name": "Hyper Lap!",
+          "mood": "Chime-Doubled Sprint",
+          "startBar": 32,
+          "endBar": 40,
+          "startSec": 43.636,
+          "endSec": 54.545
+        },
+        {
+          "name": "Photo Finish!",
+          "mood": "Full-Throttle Reprise",
+          "startBar": 40,
+          "endBar": 48,
+          "startSec": 54.545,
+          "endSec": 65.455
+        }
+      ]
+    },
+    {
+      "id": "bgm_boss",
+      "fileStem": "BgmBoss",
+      "title": "Cosmic Showdown",
+      "subtitle": "Boss Waves & Celestial Boss Rush Theme",
+      "bpm": 154.0,
+      "bars": 48,
+      "loopStartBar": 16,
+      "loopStartSec": 24.9351,
+      "key": "E Minor / C Minor",
+      "whereUsed": "Every 10th Wave Boss, Story Chapter Bosses, and Celestial Boss Rush",
+      "description": "High-stakes cosmic superhero boss battle with relentless galloping bass, Phrygian villain power chords, a soaring defiant superhero chorus, a cosmic C-minor Celestial breakdown, and a blistering Overdrive duel solo.",
+      "duration": 74.8052,
+      "wav": "BgmBoss.wav",
+      "ogg": "BgmBoss.ogg",
+      "mp3": "BgmBoss.mp3",
+      "oggBytes": 2017848,
+      "oggSha256": "67274996e7bcab750a0498d5df8e0166afac13e8f2aebc12dbbf0d718d927624",
+      "stats": {
+        "peak": 0.87,
+        "peakDb": -1.21,
+        "rmsDb": -13.12,
+        "seamJump": 0.27559,
+        "stereoCorr": 0.94
+      },
+      "sections": [
+        {
+          "name": "Villain Arrival",
+          "mood": "Intro \u00b7 Driving Boss Riff",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 12.468
+        },
+        {
+          "name": "Clash of Titans",
+          "mood": "Intro \u00b7 Saw Counter-Harmony",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 12.468,
+          "endSec": 24.935
+        },
+        {
+          "name": "Heroic Stand",
+          "mood": "Loop Start \u00b7 Defiant Chorus",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 24.935,
+          "endSec": 37.403
+        },
+        {
+          "name": "Celestial Judgment",
+          "mood": "Cosmic C-Minor Breakdown",
+          "startBar": 24,
+          "endBar": 32,
+          "startSec": 37.403,
+          "endSec": 49.87
+        },
+        {
+          "name": "Overdrive Phase",
+          "mood": "16th-Note Boss Solo",
+          "startBar": 32,
+          "endBar": 40,
+          "startSec": 49.87,
+          "endSec": 62.338
+        },
+        {
+          "name": "Final Strike",
+          "mood": "Maximum-Intensity Reprise",
+          "startBar": 40,
+          "endBar": 48,
+          "startSec": 62.338,
+          "endSec": 74.805
+        }
+      ],
+      "loopOnlyOgg": "BgmBoss_LoopOnly.ogg",
+      "loopOnlyWav": "BgmBoss_LoopOnly.wav",
+      "loopOnlyMp3": "BgmBoss_LoopOnly.mp3"
+    },
+    {
+      "id": "bgm_overdrive",
+      "fileStem": "BgmOverdrive",
+      "title": "Omega Overdrive",
+      "subtitle": "Ultra-Intense Final Boss & Apocalypse Theme",
+      "bpm": 172.0,
+      "bars": 48,
+      "key": "D Minor / Eb Minor",
+      "whereUsed": "Final Chapter Bosses, High Celestial Rush Bosses, and World Boss Climax",
+      "description": "Maximum-adrenaline 172 BPM arcade-metal chiptune \u2014 roaring overdriven power chords, relentless 16th-note double-kick drums, ferocious Phrygian riffs, a brutal Eb-minor breakdown, and a blistering neo-classical 16th-note shred solo.",
+      "duration": 66.9767,
+      "wav": "BgmOverdrive.wav",
+      "ogg": "BgmOverdrive.ogg",
+      "mp3": "BgmOverdrive.mp3",
+      "oggBytes": 1939206,
+      "oggSha256": "e9c84dc536a91467387afe7ac3f9c325f3ce4bd5f0569f71468e2dd57175db09",
+      "stats": {
+        "peak": 0.88,
+        "peakDb": -1.11,
+        "rmsDb": -12.36,
+        "seamJump": 0.21087,
+        "stereoCorr": 0.842
+      },
+      "sections": [
+        {
+          "name": "Omega Threat",
+          "mood": "Thrash Chug & Phrygian Riff",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 11.163
+        },
+        {
+          "name": "Limit Break",
+          "mood": "Dual-Lead Power Metal",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 11.163,
+          "endSec": 22.326
+        },
+        {
+          "name": "No Surrender!",
+          "mood": "Soaring Desperation Chorus",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 22.326,
+          "endSec": 33.488
+        },
+        {
+          "name": "Reality Shatter",
+          "mood": "Brutal Eb-Minor Breakdown",
+          "startBar": 24,
+          "endBar": 32,
+          "startSec": 33.488,
+          "endSec": 44.651
+        },
+        {
+          "name": "Infinity Overdrive",
+          "mood": "16th-Note Shred Solo",
+          "startBar": 32,
+          "endBar": 40,
+          "startSec": 44.651,
+          "endSec": 55.814
+        },
+        {
+          "name": "Final Reckoning",
+          "mood": "Maximum-Overload Reprise",
+          "startBar": 40,
+          "endBar": 48,
+          "startSec": 55.814,
+          "endSec": 66.977
+        }
+      ]
+    },
+    {
+      "id": "bgm_web",
+      "fileStem": "BgmWeb",
+      "title": "Web-Slinger Waltz",
+      "subtitle": "Quirky Trickster Theme (Spider Dance Inspired)",
+      "bpm": 120.0,
+      "bars": 36,
+      "key": "F Minor / Ab Major",
+      "whereUsed": "Street Trickster Stages, Spider/Symbiote Chapters, and Playful Villain Ambushes",
+      "description": "Mischievous, theatrical 120 BPM chiptune groove inspired by Undertale's Spider Dance \u2014 skittering 16th-note harpsichord legs, quirky staccato clavinet leads, offbeat handclaps, hollow woodblocks, sneaky chromatic bass walks, and a cheeky harpsichord solo.",
+      "duration": 72.0,
+      "wav": "BgmWeb.wav",
+      "ogg": "BgmWeb.ogg",
+      "mp3": "BgmWeb.mp3",
+      "oggBytes": 1916129,
+      "oggSha256": "b60595a053dd0c7f178ba5f865285569265f4cacaf32503e7d878d549194602a",
+      "stats": {
+        "peak": 0.87,
+        "peakDb": -1.21,
+        "rmsDb": -13.45,
+        "seamJump": 0.20965,
+        "stereoCorr": 0.966
+      },
+      "sections": [
+        {
+          "name": "Sneaky Skitter",
+          "mood": "Chromatic Trickster Groove",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 16.0
+        },
+        {
+          "name": "Silk Trap Groove",
+          "mood": "Harmonized Call & Response",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 16.0,
+          "endSec": 32.0
+        },
+        {
+          "name": "Web-Swing Showtime!",
+          "mood": "Theatrical Dance Chorus",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 32.0,
+          "endSec": 48.0
+        },
+        {
+          "name": "Eight-Legged Solo",
+          "mood": "Virtuoso Harpsichord Break",
+          "startBar": 24,
+          "endBar": 28,
+          "startSec": 48.0,
+          "endSec": 56.0
+        },
+        {
+          "name": "Tangled Finale!",
+          "mood": "Full Mischievous Reprise",
+          "startBar": 28,
+          "endBar": 36,
+          "startSec": 56.0,
+          "endSec": 72.0
+        }
+      ]
+    },
+    {
+      "id": "bgm_justice",
+      "fileStem": "BgmJustice",
+      "title": "Spear of Valor",
+      "subtitle": "Heroic Warrior Anthem (Spear of Justice Inspired)",
+      "bpm": 136.0,
+      "bars": 40,
+      "key": "C Minor / Ab Major",
+      "whereUsed": "Heroic Boss Standoffs, Act 1 Street Justice Finale, and Champion Duels",
+      "description": "Bold, noble 136 BPM warrior anthem inspired by Undertale's Spear of Justice \u2014 commanding SNES trumpet fanfares, relentless military snare gallops, rapid 16th-note baroque harpsichord cascades, and a soaring defiant heroic chorus.",
+      "duration": 70.5882,
+      "wav": "BgmJustice.wav",
+      "ogg": "BgmJustice.ogg",
+      "mp3": "BgmJustice.mp3",
+      "oggBytes": 1829718,
+      "oggSha256": "ce9a7e4149db42f02e18e356b1056faf3198b0e0df861a9ceb1e32582af0ce0f",
+      "stats": {
+        "peak": 0.87,
+        "peakDb": -1.21,
+        "rmsDb": -13.02,
+        "seamJump": 0.23675,
+        "stereoCorr": 0.912
+      },
+      "sections": [
+        {
+          "name": "Stand Your Ground!",
+          "mood": "Bold Trumpet Fanfare",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 14.118
+        },
+        {
+          "name": "Unbreakable Shield",
+          "mood": "Dual-Trumpet Harmony",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 14.118,
+          "endSec": 28.235
+        },
+        {
+          "name": "Rally the Legends!",
+          "mood": "Soaring Warrior Chorus",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 28.235,
+          "endSec": 42.353
+        },
+        {
+          "name": "Baroque Duel",
+          "mood": "Descending Cascade & Roll",
+          "startBar": 24,
+          "endBar": 32,
+          "startSec": 42.353,
+          "endSec": 56.471
+        },
+        {
+          "name": "Justice Prevails!",
+          "mood": "Full-Glory Fanfare Reprise",
+          "startBar": 32,
+          "endBar": 40,
+          "startSec": 56.471,
+          "endSec": 70.588
+        }
+      ]
+    },
+    {
+      "id": "bgm_glamour",
+      "fileStem": "BgmGlamour",
+      "title": "Starlight Showtime",
+      "subtitle": "Neon Disco-Funk Showstopper (Death by Glamour Inspired)",
+      "bpm": 148.0,
+      "bars": 48,
+      "key": "B Minor / D Major",
+      "whereUsed": "Cosmic Gala Battles, Stylish Boss Showdowns, and Star-Hero Spotlight Fights",
+      "description": "Fabulous 148 BPM neon-disco-funk showstopper inspired by Undertale's Death by Glamour \u2014 four-on-the-floor disco kick, crisp handclaps, sparkling open hats, juicy slap-funk octave bass, dazzling brass stabs, and a showstopping expressive 16-bit saxophone solo.",
+      "duration": 77.8378,
+      "wav": "BgmGlamour.wav",
+      "ogg": "BgmGlamour.ogg",
+      "mp3": "BgmGlamour.mp3",
+      "oggBytes": 1967542,
+      "oggSha256": "24b8b071b943319b4e80967ddadd981658c36d1b242b5dd47622547b9785ffbe",
+      "stats": {
+        "peak": 0.87,
+        "peakDb": -1.21,
+        "rmsDb": -12.97,
+        "seamJump": 0.17658,
+        "stereoCorr": 0.973
+      },
+      "sections": [
+        {
+          "name": "Lights, Camera, Action!",
+          "mood": "Four-on-the-Floor Disco Hook",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 12.973
+        },
+        {
+          "name": "Center Stage",
+          "mood": "Neon-Glam Dual Lead",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 12.973,
+          "endSec": 25.946
+        },
+        {
+          "name": "Neon Spotlight!",
+          "mood": "Dazzling Disco Chorus",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 25.946,
+          "endSec": 38.919
+        },
+        {
+          "name": "Fabulous Sax Solo!",
+          "mood": "Expressive 16-Bit Saxophone",
+          "startBar": 24,
+          "endBar": 32,
+          "startSec": 38.919,
+          "endSec": 51.892
+        },
+        {
+          "name": "Disco Hyperdrive!",
+          "mood": "Glittering Synth Build",
+          "startBar": 32,
+          "endBar": 40,
+          "startSec": 51.892,
+          "endSec": 64.865
+        },
+        {
+          "name": "Grand Encore!",
+          "mood": "Showstopper Reprise",
+          "startBar": 40,
+          "endBar": 48,
+          "startSec": 64.865,
+          "endSec": 77.838
+        }
+      ]
+    },
+    {
+      "id": "bgm_medley",
+      "fileStem": "BgmMedley",
+      "title": "Justice by Glamour",
+      "subtitle": "3-Part Undertale-Inspired Superhero Fusion Medley",
+      "bpm": 140.0,
+      "bars": 44,
+      "loopStartBar": 0,
+      "loopStartSec": 0.0,
+      "key": "C Minor / Eb Major",
+      "whereUsed": "Signature Main Boss / Story Climax / All-Star Superhero Showdowns",
+      "description": "One cohesive 140 BPM superhero fusion anthem blending all three requested moments: a bold Spear of Justice\u2013style martial trumpet & harpsichord opening (0:00\u20130:27), a soaring Death by Glamour 1:00\u20131:50 style disco-funk chorus & expressive sax solo (0:27\u20130:55), a cheeky 7-second Spider Dance 0:19\u20130:26 style skittering harpsichord break (0:55\u20131:02), and a euphoric Glamour \u00d7 Justice brass finale (1:02\u20131:15).",
+      "duration": 75.4286,
+      "wav": "BgmMedley.wav",
+      "ogg": "BgmMedley.ogg",
+      "mp3": "BgmMedley.mp3",
+      "oggBytes": 1957899,
+      "oggSha256": "b6fd70b52f3083e26b8566b9e0d0384ec904d527946094bd324937836e21160d",
+      "stats": {
+        "peak": 0.87,
+        "peakDb": -1.21,
+        "rmsDb": -13.12,
+        "seamJump": 0.20783,
+        "stereoCorr": 0.953
+      },
+      "sections": [
+        {
+          "name": "Justice Fanfare",
+          "mood": "Spear of Justice \u00b7 Martial Opening",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 13.714
+        },
+        {
+          "name": "Unbreakable Charge",
+          "mood": "Dual-Trumpet Escalation",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 13.714,
+          "endSec": 27.429
+        },
+        {
+          "name": "Glamour Spotlight!",
+          "mood": "Death by Glamour \u00b7 Soaring Chorus",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 27.429,
+          "endSec": 41.143
+        },
+        {
+          "name": "Fabulous Sax Solo!",
+          "mood": "Death by Glamour \u00b7 16-Bit Sax",
+          "startBar": 24,
+          "endBar": 32,
+          "startSec": 41.143,
+          "endSec": 54.857
+        },
+        {
+          "name": "Spider Trickster Break",
+          "mood": "Spider Dance \u00b7 7s Skitter Drop",
+          "startBar": 32,
+          "endBar": 36,
+          "startSec": 54.857,
+          "endSec": 61.714
+        },
+        {
+          "name": "Starlight Justice Finale",
+          "mood": "Glamour \u00d7 Justice Climax",
+          "startBar": 36,
+          "endBar": 44,
+          "startSec": 61.714,
+          "endSec": 75.429
+        }
+      ]
+    },
+    {
+      "id": "bgm_paradox",
+      "fileStem": "BgmParadox",
+      "title": "Prism Paradox",
+      "subtitle": "Eccentric Retro RPG Boss Funk (8-Bit \u00d7 16-Bit Hybrid)",
+      "bpm": 148.0,
+      "bars": 48,
+      "loopStartBar": 0,
+      "loopStartSec": 0.0,
+      "key": "F# Minor / A Major",
+      "whereUsed": "Signature Eccentric Boss Battles, Rival Showdowns, and High-Energy RPG Encounters",
+      "description": "Intensely melodic 148 BPM retro RPG boss battle blending strong 8-bit synthesis, early 16-bit game soundfonts, electronic funk, and theatrical boss drama \u2014 bright nasal metallic pulse lead with octave-doubled peaks, rapid thin square-wave arpeggios and chromatic call-and-response, hyper-melodic buzzy triangle-funk bass, retro brass & clav stabs, and dry crunchy drums with short noise-channel percussion.",
+      "duration": 77.8378,
+      "wav": "BgmParadox.wav",
+      "ogg": "BgmParadox.ogg",
+      "mp3": "BgmParadox.mp3",
+      "oggBytes": 2152204,
+      "oggSha256": "9f2c71be20dcb56ee023a10fb30998dde846f91536b74ea7e50437be1ff81bdd",
+      "stats": {
+        "peak": 0.87,
+        "peakDb": -1.21,
+        "rmsDb": -13.1,
+        "seamJump": 0.18832,
+        "stereoCorr": 0.959
+      },
+      "sections": [
+        {
+          "name": "Opening Gambit",
+          "mood": "Infectious Hook & Funk Groove",
+          "startBar": 0,
+          "endBar": 8,
+          "startSec": 0.0,
+          "endSec": 12.973
+        },
+        {
+          "name": "Triumphant Showdown",
+          "mood": "Heroic Melody & Octave Peaks",
+          "startBar": 8,
+          "endBar": 16,
+          "startSec": 12.973,
+          "endSec": 25.946
+        },
+        {
+          "name": "Theatrical Funk",
+          "mood": "Dorian Funk & Co-Lead Bass",
+          "startBar": 16,
+          "endBar": 24,
+          "startSec": 25.946,
+          "endSec": 38.919
+        },
+        {
+          "name": "Mischievous Gambit",
+          "mood": "Chromatic Runs & Call-Response",
+          "startBar": 24,
+          "endBar": 32,
+          "startSec": 38.919,
+          "endSec": 51.892
+        },
+        {
+          "name": "Prism Reprise",
+          "mood": "Harmonized Main Theme",
+          "startBar": 32,
+          "endBar": 40,
+          "startSec": 51.892,
+          "endSec": 64.865
+        },
+        {
+          "name": "Grand Paradox Finale",
+          "mood": "Peak Climax & Seamless Loop",
+          "startBar": 40,
+          "endBar": 48,
+          "startSec": 64.865,
+          "endSec": 77.838
+        }
+      ]
+    }
+  ]
+}
