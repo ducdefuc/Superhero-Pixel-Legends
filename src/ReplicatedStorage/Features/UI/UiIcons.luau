@@ -129,6 +129,8 @@ local UiIcons = {
 		Raids = "rbxassetid://90985515011576",
 		BossRush = "rbxassetid://89217439914912",
 		Crisis = "rbxassetid://129881275084763",
+		-- The ORIGIN BOSS card (tools/ui/make_origin_boss_art.py): the six bosses before the origin ring.
+		OriginBoss = "rbxassetid://111911722773283",
 	} :: { [string]: string },
 	Slices = {
 		Buttons = {
@@ -179,6 +181,16 @@ local UiIcons = {
 		Tiamout = "rbxassetid://70593096875617",
 		Scataan = "rbxassetid://70792645692018",
 		Arish = "rbxassetid://136097184919102",
+	} :: { [string]: string },
+	-- Origin Boss (docs/ORIGIN_BOSS.md): each origin's Sigil, its origin icon on a hex token in its
+	-- color (tools/ui/make_origin_boss_art.py, src/assets/UI/icon_sigil_*.png).
+	OriginSigils = {
+		Tech = "rbxassetid://133767623047006",
+		Mutant = "rbxassetid://122795331381346",
+		Skill = "rbxassetid://102346158876566",
+		Science = "rbxassetid://95342165667666",
+		Mystic = "rbxassetid://131247420640005",
+		Cosmic = "rbxassetid://81996218880005",
 	} :: { [string]: string },
 	-- MORE hub & SETTINGS icons (tools/ui/make_more_icons.py).
 	MoreMenu = {

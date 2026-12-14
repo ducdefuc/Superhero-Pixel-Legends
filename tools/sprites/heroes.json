@@ -6377,6 +6377,589 @@
       },
       "displayScale": 1.55,
       "flip": true
+    },
+    "Dormama": {
+      "source": "src/assets/Origin_Mode/dormama.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          26,
+          1,
+          2,
+          17,
+          25,
+          27,
+          28
+        ],
+        [
+          32,
+          3,
+          4,
+          5,
+          14,
+          21,
+          30,
+          31,
+          33,
+          34,
+          51
+        ]
+      ],
+      "attack": [
+        35,
+        6,
+        18,
+        36,
+        37,
+        52,
+        58,
+        59
+      ],
+      "ultimate": [
+        38,
+        7,
+        8,
+        9,
+        10,
+        15,
+        16,
+        20,
+        22,
+        39,
+        40,
+        41,
+        42,
+        43,
+        53,
+        54
+      ],
+      "hit": [
+        47,
+        11,
+        12,
+        13,
+        44,
+        46,
+        48,
+        49,
+        50,
+        55,
+        56,
+        61,
+        62
+      ],
+      "death": 57,
+      "effect": 69,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        75,
+        63,
+        64,
+        81,
+        82,
+        86
+      ],
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "rift": 89,
+        "oval": 91,
+        "portal": 92,
+        "swirl": 93,
+        "stream": 101,
+        "pillar": [
+          105,
+          96,
+          97,
+          98,
+          99,
+          100,
+          106,
+          107,
+          108,
+          109,
+          111
+        ],
+        "flame": [
+          114,
+          122
+        ],
+        "slam": [
+          114,
+          122
+        ],
+        "fan": 93
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.7,
+      "flip": true
+    },
+    "XuWenxu": {
+      "source": "src/assets/Origin_Mode/xu_wenxu.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          4,
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          30
+        ],
+        [
+          11,
+          8,
+          9,
+          10,
+          12,
+          13,
+          29
+        ]
+      ],
+      "attack": [
+        15,
+        14,
+        16,
+        17,
+        18
+      ],
+      "ultimate": [
+        21,
+        19,
+        20,
+        22,
+        23,
+        24
+      ],
+      "hit": [
+        26,
+        25,
+        27,
+        28,
+        31
+      ],
+      "death": 32,
+      "effect": 36,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 39,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "ring": 34,
+        "ringCircle": 48,
+        "glowCircle": 49,
+        "burstCircle": 50,
+        "ringRow": 53,
+        "shockwave": 57,
+        "slam": 39,
+        "fan": 50
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "TheCreator": {
+      "source": "src/assets/Origin_Mode/the_creator.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          24,
+          1,
+          2,
+          8,
+          9,
+          10,
+          11,
+          23,
+          38,
+          49,
+          50,
+          51
+        ],
+        [
+          26,
+          3,
+          4,
+          12,
+          13,
+          14,
+          25,
+          39,
+          40,
+          52,
+          53,
+          62
+        ]
+      ],
+      "attack": [
+        27,
+        5,
+        15,
+        16,
+        17,
+        28,
+        29,
+        41,
+        42,
+        54,
+        55
+      ],
+      "ultimate": [
+        30,
+        6,
+        18,
+        19,
+        20,
+        31,
+        32,
+        43,
+        44,
+        45,
+        46,
+        56,
+        57,
+        58
+      ],
+      "hit": [
+        33,
+        7,
+        21,
+        22,
+        34,
+        35,
+        36,
+        37,
+        47,
+        48,
+        59,
+        60
+      ],
+      "death": 61,
+      "effect": 65,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": 70,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "drone": 75,
+        "droneSide": 76,
+        "frame": 80,
+        "gridFrame": 82,
+        "grid": 83,
+        "shatter": 89,
+        "shards": [
+          90,
+          91,
+          92,
+          93,
+          98,
+          102,
+          103
+        ],
+        "slam": 89,
+        "fan": 79
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.5
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "Odin": {
+      "source": "src/assets/Origin_Mode/odin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          5
+        ],
+        [
+          6,
+          1
+        ]
+      ],
+      "attack": [
+        7,
+        4
+      ],
+      "ultimate": [
+        8,
+        2
+      ],
+      "hit": [
+        9,
+        3,
+        10,
+        12,
+        13
+      ],
+      "death": 14,
+      "effect": 19,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 21,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "runeCircle": 29,
+        "spear": 30,
+        "spearFan": [
+          37,
+          38,
+          39,
+          40,
+          41
+        ],
+        "greatSpear": 44,
+        "pillar": 59,
+        "slam": [
+          55,
+          56,
+          57
+        ],
+        "fan": 29
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.86,
+      "flip": true
+    },
+    "MisterWicked": {
+      "source": "src/assets/Origin_Mode/mister_wicked.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          28,
+          1,
+          2,
+          15,
+          16,
+          29,
+          30
+        ],
+        [
+          31,
+          3,
+          4,
+          17,
+          18,
+          32,
+          33
+        ]
+      ],
+      "attack": [
+        34,
+        5,
+        6,
+        19,
+        20,
+        25,
+        35
+      ],
+      "ultimate": [
+        37,
+        7,
+        8,
+        9,
+        10,
+        11,
+        21,
+        26,
+        27,
+        38
+      ],
+      "hit": [
+        39,
+        12,
+        13,
+        14,
+        22,
+        23,
+        24,
+        40
+      ],
+      "death": 41,
+      "effect": [
+        54,
+        42,
+        55
+      ],
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        58,
+        44,
+        45,
+        47,
+        56,
+        57,
+        59,
+        67,
+        69,
+        72
+      ],
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "helixSmall": 75,
+        "helix": 76,
+        "helixLarge": 77,
+        "octTop": 81,
+        "octBottom": 82,
+        "octHelix": 83,
+        "burst": [
+          111,
+          96,
+          97,
+          112,
+          113,
+          114,
+          115,
+          116
+        ],
+        "slam": 83,
+        "fan": [
+          111,
+          96,
+          97,
+          112,
+          113,
+          114,
+          115,
+          116
+        ]
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.72,
+      "flip": true
+    },
+    "ElevatedEvolusionary": {
+      "source": "src/assets/Origin_Mode/elevated_evolusionary.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          4,
+          2,
+          3,
+          5,
+          6,
+          7
+        ],
+        [
+          11,
+          8,
+          9,
+          10,
+          12,
+          13
+        ]
+      ],
+      "attack": [
+        15,
+        14,
+        16,
+        17,
+        18,
+        31
+      ],
+      "ultimate": [
+        19,
+        1,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "hit": [
+        28,
+        26,
+        27,
+        29,
+        30,
+        32
+      ],
+      "death": 33,
+      "effect": [
+        40,
+        51
+      ],
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        45,
+        34,
+        44,
+        53,
+        54
+      ],
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "orb": 62,
+        "well": [
+          66,
+          56,
+          57,
+          78,
+          80
+        ],
+        "chevronsRight": [
+          69,
+          70,
+          71
+        ],
+        "chevronsLeft": [
+          72,
+          73,
+          74
+        ],
+        "xSlash": [
+          67,
+          58,
+          68,
+          81,
+          82
+        ],
+        "slam": [
+          67,
+          58,
+          68,
+          81,
+          82
+        ],
+        "fan": [
+          64,
+          55,
+          63,
+          65,
+          77,
+          79
+        ]
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
     }
   },
   "petSize": {
@@ -7669,6 +8252,84 @@
           "ArmorOfTheFinalVerdict",
           "WorldSentenceCore",
           "FinalJudgment"
+        ]
+      },
+      {
+        "atlas": "OriginDormama",
+        "source": "src/assets/Origin_Mode/dormamas_gear.png",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "DarkDimensionScepter",
+          "DreadLordsCuirass",
+          "EmberOfTheDarkDimension",
+          "InfernalSovereignsCrown",
+          "HeartOfTheDarkDimension"
+        ]
+      },
+      {
+        "atlas": "OriginXuWenxu",
+        "source": "src/assets/Origin_Mode/xu_wenxus_gear.png",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "TenRingsWarlordBlade",
+          "ImmortalWarlordsBattleArmor",
+          "ImmortalDynastyJadePendant",
+          "CrimsonConquerorsGauntlet",
+          "TheTenRingsOfImmortality"
+        ]
+      },
+      {
+        "atlas": "OriginTheCreator",
+        "source": "src/assets/Origin_Mode/the_creators_gear.png",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "ElasticDisruptor",
+          "MakersBlackCarapace",
+          "DimensionalCalculator",
+          "MakersCerebralHelmet",
+          "RealityRewriteEngine"
+        ]
+      },
+      {
+        "atlas": "OriginOdin",
+        "source": "src/assets/Origin_Mode/odins_gear.png",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "Gungnir",
+          "AllFathersBattleplate",
+          "OdinsGoldenEyepatch",
+          "Draupnir",
+          "OdinforceHeart"
+        ]
+      },
+      {
+        "atlas": "OriginMisterWicked",
+        "source": "src/assets/Origin_Mode/mister_wickeds_gear.png",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "EssexGeneticScepter",
+          "SinistersCeremonialCuirass",
+          "EssexDnaSignet",
+          "CrimsonGenomeGauntlet",
+          "ThePrimeGenome"
+        ]
+      },
+      {
+        "atlas": "OriginElevatedEvolusionary",
+        "source": "src/assets/Origin_Mode/elevated_evolusionarys_gear.png",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "GravitonGauntlet",
+          "EvolutionaryCarapace",
+          "GeneticReconstructor",
+          "CrimsonGravitonScepter",
+          "SingularityOfPerfectEvolution"
         ]
       }
     ]

@@ -184,7 +184,7 @@ each class, the owner plays it before the next class starts (proposal).
 | P4 | done 2026-12-13: the Secret and Divine pets' skill scenes (Grand Protector, Fon Fong Fan, Allyoth, Phoenix), in Codex's looks; Phoenix's revive needed a `revived` flag on the scene's contacts; tested in Studio, Phoenix's revive in a real fight (`PLAN.md`, "Pets: step 5, the Secret and Divine batch"). Step 5 of the pets is complete |
 | O1 | done 2026-12-14, approved by the owner the same day: the six bosses' kits (traits, ultimates, half-HP twists, stats, tiers) in `ORIGIN_BOSS.md`, priced against the ten Celestials by a new model, `tools/origin_boss/boss_plan.py` (all six at 0.96 to 0.99 of their average); 13 new engine parts and the half-HP hook listed for O4 |
 | O2 | designed 2026-12-14, waiting for the owner's approval: the 30 pieces' stats, passives and 12 abilities in `tools/gear/gear_plan.py` (planned, not in the game until O5), tables in `GEAR_PLAN.md`; passives 0.92 to 1.10 of budget, abilities 0.96 to 1.08; three new engine parts listed for O5 |
-| O3 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O3 | done 2026-12-14: the six boss sheets cut (poses, attack and hit effects, the ultimate pieces each scene's "Look" names, and `slam`/`fan` for the shared blast until O7 to O9), the 30 pieces on six gear atlases, the six Origin Sigils and the ORIGIN BOSS banner (`tools/ui/make_origin_boss_art.py`); Elevated Evolusionary's haze cuts clean; 94 images uploaded and seen in a Studio playtest (`ORIGIN_BOSS.md`, "Done in O3") |
 | O4 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
 | O5 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
 | O6 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |

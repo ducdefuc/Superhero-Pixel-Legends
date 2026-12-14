@@ -125,7 +125,9 @@ pictures are for menus and keep their full resolution.
 
 5. **Write the Luau module:** `python tools/sprites/build.py luau`. It writes
    `src/ReplicatedStorage/Features/Sprites/SpriteSheets.luau` and warns about images that were never
-   uploaded or changed since their upload.
+   uploaded or changed since their upload. Then run `stylua` on that file: the step writes each
+   gear piece on one line and StyLua splits the long ones, so without it the diff shows hundreds of
+   changed lines that aren't changes.
 6. Add the hero to `src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau` with the same id.
 
 A fighter or background whose source file is gone from `src/assets/` keeps its last cut: the cut

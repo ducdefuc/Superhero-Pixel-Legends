@@ -351,6 +351,48 @@ budgets and the 12 abilities within 0.96 to 1.08, by the same rules as every oth
     owner sends one.
   - Each boss's sigil icon (`tools/ui/make_icons.py`, on its origin's icon and color).
 
+### Done in O3 (2026-12-14)
+
+Everything below is cut, uploaded and on `SpriteSheets` (or `UiIcons`), and was seen in a Studio
+playtest: all 94 images load and show.
+
+- **The six bosses** are under `enemies` in `tools/sprites/heroes.json`, by the ids O4 gives them in
+  `EnemyDefinitions`: `Dormama`, `XuWenxu`, `TheCreator`, `Odin`, `MisterWicked`,
+  `ElevatedEvolusionary`. Each has its six poses (the faint aura wisps round each pose are kept with
+  it), an attack effect, a hit effect, its icon and card, and the ultimate pieces its "Look" names.
+  `slam` and `fan` are also there so the shared boss blast can stand in for the scenes until O7 to O9
+  (a `slam` lands at each hero's feet, a `fan` bursts in front of the boss).
+- **Sizes:** the Celestials' 1.55, with the head rule (`tools/sprites/README.md`): a boss whose first
+  idle frame reaches above his head is scaled so his head is where the Celestials' heads are. Odin's
+  spear takes him to 1.86, Mister Wicked's helix wisps to 1.72, Dormama's flame tips to 1.7 (his
+  flame is his head, so only its tips are left out).
+- **The pieces for the scenes** (`SpriteSheets.enemies.<id>.ultimateEffects`), sized against the
+  boss as the sheet draws them:
+
+  | Boss | Pieces |
+  |---|---|
+  | Dormama | `rift`, `oval`, `portal`, `swirl` (the gate opening), `stream` (the long dark-flame stream), `pillar` (the crystal flame pillar), `flame` (the small one); `slam` is the small pillar, `fan` the swirl |
+  | Xu Wenxu | `ring`, `ringCircle`, `glowCircle`, `burstCircle` (the flare), `ringRow` (a row of five), `shockwave`; `slam` is the ring burst, `fan` the flaring circle |
+  | The Creator | `drone`, `droneSide`, `frame`, `gridFrame`, `grid`, `shatter`, `shards`; `slam` is the shatter, `fan` the three drones |
+  | Odin | `runeCircle`, `spear` (one falling), `spearFan`, `greatSpear`, `pillar` (the pillar of light); `slam` is the spear landing in its burst, `fan` the rune circle |
+  | Mister Wicked | `helixSmall`, `helix`, `helixLarge`, `octTop` and `octBottom` (the octagon's halves, to close round a hero), `octHelix`, `burst` (the curse); `slam` is the octagon with its helix, `fan` the burst |
+  | Elevated Evolusionary | `orb`, `well`, `chevronsRight`, `chevronsLeft`, `xSlash` (the collapse); `slam` is the X slash, `fan` the well |
+
+  More pieces from the sheets can be added for the scenes: add them in `heroes.json`, cut, and
+  upload only the new ones.
+- **Elevated Evolusionary's haze** cuts clean at alpha 128: his frames keep about as much soft edge
+  as the other bosses' and Teflan's (11% of their pixels half-transparent), and no haze shows round
+  him. A cleaner copy isn't needed.
+- **The gear:** six atlases, `Gear_Origin<Boss>.png`, five pieces each in the lists' order, on
+  `SpriteSheets.gear` by the ids above (ready for O5's `GearDefinitions`). Odin's and Elevated
+  Evolusionary's small sheets come out whole but blockier (their pieces are grown 3x by whole
+  pixels); bigger copies would still be sharper.
+- **The sigils:** `UiIcons.OriginSigils.<Origin>`, drawn by `tools/ui/make_origin_boss_art.py`: the
+  origin's icon on a hex token in its color (`src/assets/UI/icon_sigil_<origin>.png`, 256 px).
+- **The PLAY banner:** `UiIcons.Banners.OriginBoss`, drawn by the same script from the six bosses'
+  idle poses in front of the origin ring (`banner_origin_boss.png`, 512x384 like the other mode
+  banners). It's Claude's until the owner sends one.
+
 ## What the engine needs
 
 - **A squad in place of the team:** `BattleService.newRun` takes the team from
