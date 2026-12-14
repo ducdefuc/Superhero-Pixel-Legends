@@ -393,6 +393,72 @@ playtest: all 94 images load and show.
   idle poses in front of the origin ring (`banner_origin_boss.png`, 512x384 like the other mode
   banners). It's Claude's until the owner sends one.
 
+### Done in O4 (2026-12-14)
+
+Built by Codex in its own worktree (branch `codex/studio-34784`) and merged into main by Claude.
+Everything in "What the engine needs" below is in, but for the boss scenes (O7 to O9) and the origin
+bonus in the gear passives (O5).
+
+- **Files:** as "Files (planned)" says, under `Features/OriginBoss/` (`OriginBossConfig`,
+  `OriginBossDefinitions`, `OriginBossRules`, and `OriginGear`) and
+  `Server/OriginBoss/OriginBossProgress`.
+  - `OriginBossDefinitions` holds each boss's twist name and ultimate name, for the screen.
+  - `OriginGear` gives the 30 pieces stand-in entries in `GearDefinitions`: name, slot, rarity,
+    origin and stats, no passives or abilities. That way drops and crafting work now. O5 replaces
+    them with `gear_plan.py`'s pieces.
+- **The run:** `BattleService.startOriginBoss(player, boss, tier, squad)`.
+  - It checks the squad: 1 to 4 owned heroes of the boss's origin, no repeats, no gaps.
+  - With no squad sent, it takes the origin's saved squad, or else `Progress.bestTeam(save, origin)`.
+  - It saves the squad for the origin and fights with it. The main team isn't touched, and the
+    squad can't be changed mid-fight.
+  - Refusals come back as "OriginBossRefused" (TIER LOCKED, HERO NOT OWNED, NO WINS LEFT TODAY, ...).
+  - The end comes as "OriginBossResult": won, paid, first win, gems, ore, sigils, the drop, wins
+    left. "CraftOriginPiece" (gear id) answers "OriginPieceCrafted" or "OriginPieceRefused".
+- **The fight** (`BattleSim`):
+  - The plan's boss gets an `originFight`.
+  - The twist fires once, the moment its HP falls to half or below, so the rest of a combo already
+    meets it.
+  - Fury runs on Boss Rush's numbers and clock (`furyAt`/`furyScale`, shared with `tickRush`).
+  - What the screen needs goes out as an "OriginState" event and in the snapshot: twisted, rings,
+    resistance, sleeping, evolution, fury.
+  - The fight ends when the boss falls, even with clones still standing.
+- **Differences from the table below:**
+  - Evolution isn't an `evolve` field: it's fixed in `tickOrigin` (a stack every 12 s, +8% damage
+    each, 5 at most) and only Elevated Evolusionary has it.
+  - Curses use Red Witch's five (Weaken, Slow, Armor break, Blind, Seal) through
+    `PassiveRunner.curse`.
+  - Buff theft takes the newest buff by a new `applied` count on each status.
+  - Odin's focus hit always Armor-breaks.
+  - `PlayerDataConfig` wasn't changed: `Progress.normalize` gives old saves the `originBoss` block.
+- **The screen:**
+  - The top bar says ORIGIN BOSS, the tier and the origin.
+  - The boss comes in with its cut-in.
+  - The twist plays a banner with its name.
+  - The boss bar shows RINGS n with pips, the resisted kind (-50%, colored frame), EVO n/5 or
+    IMMUNE. During Odinsleep, hits on Odin show IMMUNE.
+  - The clones are drawn from Mister Wicked's sheet, smaller and tinted purple.
+  - It uses Boss Rush's background until O6.
+- **Admin:** "ResetOriginWins" and "OpenOriginTiers" on the admin remote (admin mode on).
+- **Tested:**
+  - Selene and StyLua are clean.
+  - `tools/origin_boss/verify.luau` (Codex's) passes in a playtest's server. It covers:
+    - the squad check, locked tiers, the 3 wins a day and the day changing;
+    - double payment, first wins, crafting, a full bag and auto-sell;
+    - every boss's ultimate and twist, Fury, and each trait;
+    - Boss Rush, Infinite and story still working.
+  - Its 18 headless fights (each boss on each tier, the origin's best four at level 80) had no
+    errors. They won every Normal fight and lost every Hard and Nightmare one; tuning that is O10's
+    job.
+  - On the main place, through the real remotes:
+    - a locked tier and an unowned hero were refused;
+    - a level-1 Mystic squad lost to Dormama, with nothing paid and no win used;
+    - in admin mode, three Odin wins paid (300 first-win gems on the first) and a fourth was
+      refused;
+    - both admin commands worked, and a Nightmare first win paid 1,000;
+    - crafting with too few sigils was refused;
+    - on Xu Wenxu, after the twist, the boss bar counted the rings down and they came back to 10.
+  - No script errors.
+
 ## What the engine needs
 
 - **A squad in place of the team:** `BattleService.newRun` takes the team from
