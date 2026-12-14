@@ -200,6 +200,28 @@ local UiIcons = {
 		BattleAudio = "rbxassetid://111809521451379",
 		MenuAudio = "rbxassetid://131697628702113",
 	} :: { [string]: string },
+	-- ORIGIN BOSS 6-wedge hexagonal comic-panel hub (tools/ui/make_origin_boss_hub.py).
+	OriginHub = {
+		Backdrop = "rbxassetid://129798409588109",
+		Frame = "rbxassetid://115656695068687",
+		HexGlow = "rbxassetid://102205530342386",
+		Wedges = {
+			ml = "rbxassetid://97814324526452",
+			tl = "rbxassetid://93337732738273",
+			tr = "rbxassetid://85024765611241",
+			mr = "rbxassetid://123930656640550",
+			br = "rbxassetid://78857006262885",
+			bl = "rbxassetid://79945334850177",
+		} :: { [string]: string },
+		Bosses = {
+			ml = "rbxassetid://132174731615707",
+			tl = "rbxassetid://86998266080166",
+			tr = "rbxassetid://120852655636913",
+			mr = "rbxassetid://132919959438908",
+			br = "rbxassetid://74579354782806",
+			bl = "rbxassetid://134363541696812",
+		} :: { [string]: string },
+	},
 }
 
 return UiIcons

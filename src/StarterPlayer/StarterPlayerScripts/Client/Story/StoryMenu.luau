@@ -2667,25 +2667,25 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		if material and shown.materials > 0 then
 			add(UiIcons.Materials[material.id], `+{shown.materials}`, material.color, material.color, 0.13)
 		end
-		if shown.firstClear then
-			table.insert(notes, `FIRST CLEAR BONUS: +{shown.firstClearGems} GEMS`)
+		if shown.firstClear and shown.firstClearGems > 0 then
+			add(UiIcons.Gem, `+{shown.firstClearGems}\u{00A0}1ST`, COLORS.GoldLight, COLORS.Gold, 0.175)
 		end
 		if shown.levelsGained > 0 then
-			table.insert(notes, "PLAYER LEVEL UP!")
+			table.insert(notes, "LEVEL UP!")
 		end
 		-- The team's heroes level by fighting too (PlayerDataConfig.HERO_XP_SHARE).
 		local heroLevels = shown.heroLevels or {}
 		if #heroLevels == 1 then
 			local definition = HeroDefinitions[heroLevels[1].heroId]
-			local name = if definition then string.upper(definition.name) else "A HERO"
-			table.insert(notes, `{name} REACHED LEVEL {heroLevels[1].level}!`)
+			local name = if definition then string.upper(definition.name) else "HERO"
+			table.insert(notes, `{name} LV {heroLevels[1].level}`)
 		elseif #heroLevels > 1 then
-			table.insert(notes, `{#heroLevels} HEROES LEVELLED UP!`)
+			table.insert(notes, `+{#heroLevels} HERO LV UP`)
 		end
 	elseif #shown.gear > 0 then
-		table.insert(notes, "YOU KEPT ALL DROPPED GEAR — UPGRADE YOUR TEAM AND RETRY!")
+		table.insert(notes, "DROPPED GEAR KEPT")
 	else
-		table.insert(notes, "LEVEL UP YOUR HEROES OR ADJUST YOUR TEAM AND TRY AGAIN!")
+		table.insert(notes, "UPGRADE TEAM & RETRY")
 	end
 
 	local drops = table.clone(shown.gear)
@@ -2702,14 +2702,10 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		end
 		gearChip(result.drops, index, drop.gearId)
 	end
-	if shown.gearSold > 0 then
-		local pieces = if shown.gearSold == 1 then "1 PIECE" else `{shown.gearSold} PIECES`
-		table.insert(notes, `BAG FULL: {pieces} SOLD FOR +{shown.gearSoldGems} GEMS`)
-	end
-	local autoSold = shown.gearAutoSold or 0
-	if autoSold > 0 then
-		local pieces = if autoSold == 1 then "1 PIECE" else `{autoSold} PIECES`
-		table.insert(notes, `AUTO SOLD: {pieces} FOR +{shown.gearAutoSoldGems or 0} GEMS`)
+	local soldCount = shown.gearSold + (shown.gearAutoSold or 0)
+	local soldGemsTotal = shown.gearSoldGems + (shown.gearAutoSoldGems or 0)
+	if soldCount > 0 then
+		table.insert(notes, `SOLD {soldCount}: +{SuperheroTheme.withCommas(soldGemsTotal)} GEMS`)
 	end
 
 	-- Auto-fit reward chips if a big boss/first-clear win produces many chips

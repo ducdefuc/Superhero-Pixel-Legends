@@ -1,15 +1,20 @@
 --!strict
--- One hourly win per boss across all tiers. The ring compares tier odds,
--- the dossier shows per-piece rates, and the server settles each fight.
+-- One hourly win per boss across all tiers. The hub shows all six origin bosses
+-- in a radial comic-panel layout around the reset hex, the dossier shows
+-- per-piece rates, and the server settles each fight.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
@@ -18,6 +23,7 @@ local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local AbilitySwitch = require(script.Parent.Parent.Heroes.AbilitySwitch)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -62,16 +68,133 @@ local Z = 6
 local SQUAD_SIZE = 4
 local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 
--- On the ring's square: how far the bosses sit from its middle and how big their plates are.
-local RING_RADIUS = 0.33
-local NODE_SIZE = 0.18
-local LINE_THICKNESS = 2
+-- Normalized geometry for the 6-wedge radial comic hub (matches tools/ui/make_origin_boss_hub.py).
+local HUB_CX = 0.500
+local HUB_CY = 0.500
+local HUB_HX = 0.124
+local HUB_HY = 0.205
+local HUB_HF = 0.104
+local HUB_SLOPE = (HUB_CY - HUB_HF) / (HUB_CX - HUB_HX)
+local HUB_IDLE_RULE = "USE SELECTED\nORIGIN SQUAD"
+
+type HubSlotSpec = {
+	slot: string,
+	origin: Origin,
+	maskBox: { number },
+	bossBox: { number },
+	iconPos: UDim2,
+	iconSize: UDim2,
+	namePos: UDim2,
+	nameSize: UDim2,
+	nameAlign: Enum.TextXAlignment,
+	statusPos: UDim2,
+	statusSize: UDim2,
+	statusAlign: Enum.HorizontalAlignment,
+}
+
+local HUB_SLOTS: { HubSlotSpec } = {
+	{
+		slot = "ml",
+		origin = "Tech",
+		maskBox = { 0.003906, 0.019531, 0.369141, 0.960938 },
+		bossBox = { 0.001953, 0.011719, 0.373047, 0.976562 },
+		iconPos = UDim2.fromScale(0.058, 0.242),
+		iconSize = UDim2.fromScale(0.052, 0.098),
+		namePos = UDim2.fromScale(0.025, 0.455),
+		nameSize = UDim2.fromScale(0.330, 0.075),
+		nameAlign = Enum.TextXAlignment.Left,
+		statusPos = UDim2.fromScale(0.025, 0.530),
+		statusSize = UDim2.fromScale(0.175, 0.056),
+		statusAlign = Enum.HorizontalAlignment.Left,
+	},
+	{
+		slot = "tl",
+		origin = "Mutant",
+		maskBox = { 0.021484, 0.007812, 0.472656, 0.378906 },
+		bossBox = { 0.013672, 0.003906, 0.482422, 0.386719 },
+		iconPos = UDim2.fromScale(0.178, 0.080),
+		iconSize = UDim2.fromScale(0.052, 0.098),
+		namePos = UDim2.fromScale(0.208, 0.018),
+		nameSize = UDim2.fromScale(0.138, 0.064),
+		nameAlign = Enum.TextXAlignment.Right,
+		statusPos = UDim2.fromScale(0.208, 0.088),
+		statusSize = UDim2.fromScale(0.138, 0.054),
+		statusAlign = Enum.HorizontalAlignment.Right,
+	},
+	{
+		slot = "tr",
+		origin = "Skill",
+		maskBox = { 0.505859, 0.007812, 0.472656, 0.378906 },
+		bossBox = { 0.503906, 0.003906, 0.482422, 0.386719 },
+		iconPos = UDim2.fromScale(0.822, 0.080),
+		iconSize = UDim2.fromScale(0.052, 0.098),
+		namePos = UDim2.fromScale(0.668, 0.018),
+		nameSize = UDim2.fromScale(0.124, 0.064),
+		nameAlign = Enum.TextXAlignment.Left,
+		statusPos = UDim2.fromScale(0.668, 0.088),
+		statusSize = UDim2.fromScale(0.124, 0.054),
+		statusAlign = Enum.HorizontalAlignment.Left,
+	},
+	{
+		slot = "mr",
+		origin = "Science",
+		maskBox = { 0.626953, 0.019531, 0.369141, 0.960938 },
+		bossBox = { 0.625, 0.011719, 0.373047, 0.976562 },
+		iconPos = UDim2.fromScale(0.942, 0.242),
+		iconSize = UDim2.fromScale(0.052, 0.098),
+		namePos = UDim2.fromScale(0.645, 0.455),
+		nameSize = UDim2.fromScale(0.330, 0.075),
+		nameAlign = Enum.TextXAlignment.Right,
+		statusPos = UDim2.fromScale(0.800, 0.530),
+		statusSize = UDim2.fromScale(0.175, 0.056),
+		statusAlign = Enum.HorizontalAlignment.Right,
+	},
+	{
+		slot = "br",
+		origin = "Mystic",
+		maskBox = { 0.505859, 0.613281, 0.472656, 0.378906 },
+		bossBox = { 0.503906, 0.609375, 0.482422, 0.386719 },
+		iconPos = UDim2.fromScale(0.822, 0.920),
+		iconSize = UDim2.fromScale(0.052, 0.098),
+		namePos = UDim2.fromScale(0.668, 0.914),
+		nameSize = UDim2.fromScale(0.124, 0.064),
+		nameAlign = Enum.TextXAlignment.Left,
+		statusPos = UDim2.fromScale(0.668, 0.856),
+		statusSize = UDim2.fromScale(0.124, 0.054),
+		statusAlign = Enum.HorizontalAlignment.Left,
+	},
+	{
+		slot = "bl",
+		origin = "Cosmic",
+		maskBox = { 0.021484, 0.613281, 0.472656, 0.378906 },
+		bossBox = { 0.013672, 0.609375, 0.482422, 0.386719 },
+		iconPos = UDim2.fromScale(0.178, 0.920),
+		iconSize = UDim2.fromScale(0.052, 0.098),
+		namePos = UDim2.fromScale(0.208, 0.914),
+		nameSize = UDim2.fromScale(0.124, 0.064),
+		nameAlign = Enum.TextXAlignment.Right,
+		statusPos = UDim2.fromScale(0.208, 0.856),
+		statusSize = UDim2.fromScale(0.124, 0.054),
+		statusAlign = Enum.HorizontalAlignment.Right,
+	},
+}
+
+local HUB_HEX_GLOW_BOX = { 0.388672, 0.324219, 0.222656, 0.351562 }
 
 local INFO_TABS = {
 	{ key = "Trait", label = "TRAIT" },
 	{ key = "Ultimate", label = "ULTIMATE" },
-	{ key = "Twist", label = "AT HALF HP" },
-	{ key = "Info", label = "MORE INFO" },
+	{ key = "Twist", label = "HALF HP" },
+	{ key = "Info", label = "TIPS" },
+}
+
+local STAGE_VFX: { [string]: string } = {
+	TheCreator = "grid",
+	MisterWicked = "octHelix",
+	XuWenxu = "burstCircle",
+	ElevatedEvolusionary = "well",
+	Dormama = "swirl",
+	Odin = "runeCircle",
 }
 
 local FIGHT_PALETTE: SuperheroTheme.ButtonPalette = {
@@ -91,6 +214,12 @@ local MUTED_PALETTE: SuperheroTheme.ButtonPalette = {
 	mid = COLORS.Slate,
 	deep = COLORS.SlateDeep,
 	text = COLORS.Muted,
+}
+local EMERALD_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = Color3.fromRGB(86, 232, 138),
+	mid = COLORS.Emerald,
+	deep = COLORS.EmeraldDeep,
+	text = COLORS.White,
 }
 local TAB_ON: SuperheroTheme.ButtonPalette = {
 	top = COLORS.CyanLight,
@@ -139,16 +268,6 @@ local function label(
 	})
 end
 
--- A label whose text wraps, at most `maxSize` pixels tall, starting at the top.
-local function paragraph(made: TextLabel, maxSize: number): TextLabel
-	made.TextWrapped = true
-	made.TextYAlignment = Enum.TextYAlignment.Top
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = maxSize
-	limit.Parent = made
-	return made
-end
-
 local function button(
 	name: string,
 	text: string,
@@ -188,10 +307,6 @@ local function now(): number
 	return Workspace:GetServerTimeNow()
 end
 
-local function hex(color: Color3): string
-	return `#{color:ToHex()}`
-end
-
 -- The boss's art: its card (full body) or its icon (head).
 local function bossArt(bossId: string, card: boolean): string
 	local sprite = (SpriteSheets.enemies :: any)[bossId]
@@ -202,25 +317,120 @@ local function bossArt(bossId: string, card: boolean): string
 	return if art then art.image else ""
 end
 
--- A point on the ring's square at `radius` from its middle, `angle` degrees clockwise from the top.
-local function onRing(angle: number, radius: number): Vector2
-	local radians = math.rad(angle - 90)
-	return Vector2.new(0.5 + math.cos(radians) * radius, 0.5 + math.sin(radians) * radius)
+-- Subtle signature VFX art behind a boss on its showcase stage.
+local function bossStageVfx(bossId: string): string
+	local key = STAGE_VFX[bossId]
+	if key == nil then
+		return ""
+	end
+	local sprite = (SpriteSheets.enemies :: any)[bossId]
+	local effects = if sprite then sprite.ultimateEffects else nil
+	local entry = if effects then effects[key] else nil
+	return if entry then entry.image else ""
 end
 
-local function ringLine(a: Vector2, b: Vector2, color: Color3, parent: Instance)
-	local offset = b - a
-	local made = Instance.new("Frame")
-	made.Name = "Line"
-	made.AnchorPoint = Vector2.new(0.5, 0.5)
-	made.Position = UDim2.fromScale((a.X + b.X) / 2, (a.Y + b.Y) / 2)
-	made.Size = UDim2.new(offset.Magnitude, 0, 0, LINE_THICKNESS)
-	made.Rotation = math.deg(math.atan2(offset.Y, offset.X))
-	made.BackgroundColor3 = color
-	made.BackgroundTransparency = 0.35
-	made.BorderSizePixel = 0
-	made.ZIndex = Z
-	made.Parent = parent
+type RarityCard = {
+	plate: Frame,
+	rimGradient: UIGradient,
+	plateGradient: UIGradient,
+	glow: Frame,
+	icon: ImageLabel,
+}
+
+-- Celestial-Rush-style layered rarity gear card (shimmering rim + plate gradient + inner glow + pixelated sprite).
+local function buildRarityCard(holder: GuiObject, zIndex: number, iconInset: number, bottomReserve: number?): RarityCard
+	holder.BackgroundColor3 = COLORS.White
+	holder.BackgroundTransparency = 0
+	local rimGradient = SuperheroTheme.gradient(holder, COLORS.White, COLORS.White, 90)
+	SuperheroTheme.stroke(holder, COLORS.Ink, 2)
+
+	local plate = Instance.new("Frame")
+	plate.Name = "Plate"
+	plate.BackgroundColor3 = COLORS.White
+	plate.BorderSizePixel = 0
+	plate.Position = UDim2.fromOffset(3, 3)
+	plate.Size = UDim2.new(1, -6, 1, -6)
+	plate.ClipsDescendants = true
+	plate.ZIndex = zIndex + 1
+	plate.Parent = holder
+	SuperheroTheme.corner(plate, 3)
+	local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+	SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
+
+	local glow = Instance.new("Frame")
+	glow.Name = "Glow"
+	glow.BorderSizePixel = 0
+	glow.Size = UDim2.fromScale(1, 1)
+	glow.ZIndex = zIndex + 1
+	glow.Parent = plate
+
+	local reserve = bottomReserve or 0
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "Icon"
+	icon.BackgroundTransparency = 1
+	icon.Position = UDim2.fromScale(iconInset, iconInset)
+	icon.Size = UDim2.fromScale(1 - iconInset * 2, 1 - iconInset * 2 - reserve)
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.ResampleMode = Enum.ResamplerMode.Pixelated
+	icon.ZIndex = zIndex + 2
+	icon.Parent = plate
+
+	return {
+		plate = plate,
+		rimGradient = rimGradient,
+		plateGradient = plateGradient,
+		glow = glow,
+		icon = icon,
+	}
+end
+
+local function showOnRarityCard(card: RarityCard, gearId: string)
+	MenuKit.showGear(card.icon, gearId)
+	local definition = GearDefinitions[gearId]
+	local rarity = if definition then definition.rarity else "Legendary"
+	SuperheroTheme.styleRarityRim(card.rimGradient, rarity)
+	SuperheroTheme.styleRarityPlate(card.plateGradient, rarity)
+	SuperheroTheme.styleRarityGlow(card.glow, rarity, true)
+end
+
+-- Converts an InputObject.Position into the same screen space as GuiObject.AbsolutePosition.
+local function screenPos(gui: GuiObject, pos: Vector3): (number, number)
+	local screenGui = gui:FindFirstAncestorOfClass("ScreenGui")
+	local px, py = pos.X, pos.Y
+	if screenGui and screenGui.IgnoreGuiInset then
+		local inset = GuiService:GetGuiInset()
+		px += inset.X
+		py += inset.Y
+	end
+	return px, py
+end
+
+-- Classifies a normalized (u, v) point inside the radial hub into one of the 6 wedge slots,
+-- or nil when inside the central hexagon or outside [0, 1]^2.
+local function classifyHubSlot(u: number, v: number): string?
+	if u < 0 or u > 1 or v < 0 or v > 1 then
+		return nil
+	end
+	local dx = math.abs(u - HUB_CX)
+	local dy = math.abs(v - HUB_CY)
+	if dx <= HUB_HX and dy <= HUB_HY - (HUB_HY - HUB_HF) * (dx / HUB_HX) then
+		return nil
+	end
+	if u < HUB_CX then
+		if v < HUB_SLOPE * u then
+			return "tl"
+		elseif v > 1 - HUB_SLOPE * u then
+			return "bl"
+		end
+		return "ml"
+	else
+		if v < HUB_SLOPE * (1 - u) then
+			return "tr"
+		elseif v > 1 - HUB_SLOPE * (1 - u) then
+			return "br"
+		end
+		return "mr"
+	end
 end
 
 -- The player's data ------------------------------------------------------------------------------
@@ -330,30 +540,103 @@ local function showToast(menu: OriginBossMenu, message: string, color: Color3?)
 	menu.toastVersion += 1
 	local version = menu.toastVersion
 	local toast: TextLabel = menu.toast
+	local toastBg: Frame = menu.toastBg
 	toast.Text = message
 	toast.TextColor3 = color or COLORS.CrimsonLight
-	toast.Visible = true
+	toastBg.Visible = true
 	task.delay(3, function()
 		if menu.toastVersion == version then
-			toast.Visible = false
+			toastBg.Visible = false
 		end
 	end)
 end
 
 -- Refreshing --------------------------------------------------------------------------------------
 
+local HOVER_TWEEN = TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local function applyWedgeVisual(node: any, hovered: boolean, instant: boolean?)
+	local ready: boolean = node.ready
+	local glowAlpha = if hovered then (if ready then 0.08 else 0.48) else (if ready then 0.84 else 0.96)
+	local rimAlpha = if hovered then (if ready then 0.72 else 0.86) else 1.0
+	local clearedVeilAlpha = if hovered then 0.24 else 0.34
+	local bossTint = if ready
+		then (if hovered then COLORS.White else Color3.fromRGB(238, 242, 252))
+		else (if hovered then Color3.fromRGB(165, 174, 196) else Color3.fromRGB(118, 125, 148))
+	local nameColor = if hovered then COLORS.White elseif ready then COLORS.OffWhite else COLORS.Muted
+
+	node.nameLabel.TextColor3 = nameColor
+	node.clearedTag.Visible = (not ready) and hovered
+	if instant then
+		node.glowMask.ImageTransparency = glowAlpha
+		node.rimFlash.ImageTransparency = rimAlpha
+		node.clearedMask.ImageTransparency = clearedVeilAlpha
+		node.bossImg.ImageColor3 = bossTint
+	else
+		TweenService:Create(node.glowMask, HOVER_TWEEN, { ImageTransparency = glowAlpha }):Play()
+		TweenService:Create(node.rimFlash, HOVER_TWEEN, { ImageTransparency = rimAlpha }):Play()
+		TweenService:Create(node.clearedMask, HOVER_TWEEN, { ImageTransparency = clearedVeilAlpha }):Play()
+		TweenService:Create(node.bossImg, HOVER_TWEEN, { ImageColor3 = bossTint }):Play()
+	end
+end
+
+local function setHoveredSlot(menu: OriginBossMenu, slotId: string?)
+	if menu.hoveredSlot == slotId then
+		return
+	end
+	local previous = menu.hoveredSlot
+	menu.hoveredSlot = slotId
+	if previous then
+		local prevNode = menu.slotNodes[previous]
+		if prevNode then
+			applyWedgeVisual(prevNode, false)
+		end
+	end
+	if slotId then
+		local nextNode = menu.slotNodes[slotId]
+		if nextNode then
+			applyWedgeVisual(nextNode, true)
+			local originColor = Origins.COLORS[nextNode.boss.origin]
+			TweenService:Create(menu.hexGlow, HOVER_TWEEN, {
+				ImageColor3 = originColor,
+				ImageTransparency = 0.12,
+			}):Play()
+			TweenService:Create(menu.hexDivider, HOVER_TWEEN, {
+				BackgroundColor3 = originColor,
+			}):Play()
+			menu.hexRule.Text = `{string.upper(nextNode.boss.origin)} SQUAD\nONLY`
+			menu.hexRule.TextColor3 = originColor:Lerp(COLORS.White, 0.25)
+		end
+	else
+		TweenService:Create(menu.hexGlow, HOVER_TWEEN, {
+			ImageColor3 = COLORS.Gold,
+			ImageTransparency = 0.44,
+		}):Play()
+		TweenService:Create(menu.hexDivider, HOVER_TWEEN, {
+			BackgroundColor3 = COLORS.Gold,
+		}):Play()
+		menu.hexRule.Text = HUB_IDLE_RULE
+		menu.hexRule.TextColor3 = COLORS.OffWhite
+	end
+end
+
 local function refreshTimers(menu: OriginBossMenu)
 	local reset = clock(OriginBossRules.secondsToReset(now()))
 	menu.ringReset.Text = reset
-	menu.resetLabel.Text = `RESETS IN {reset}`
+	menu.resetLabel.Text = reset
 	for _, boss in OriginBossDefinitions.BOSSES do
 		local ready = winsLeft(menu, boss.id) > 0
 		local node = menu.nodes[boss.id]
-		node.wins.Text = if ready then "READY" else "CLEARED"
-		node.wins.TextColor3 = if ready then COLORS.EmeraldLight else COLORS.Muted
+		if node then
+			node.ready = ready
+			node.clearedMask.Visible = not ready
+			applyWedgeVisual(node, menu.hoveredSlot == node.slot, true)
+		end
 		if menu.bossId == boss.id then
-			menu.winsLabel.Text = if ready then "1 WIN AVAILABLE" else "CLEARED THIS HOUR"
-			menu.winsLabel.TextColor3 = if ready then COLORS.OffWhite else COLORS.CrimsonLight
+			menu.winsLabel.Text = if ready then "1 WIN" else "CLEARED"
+			menu.winsLabel.TextColor3 = if ready then COLORS.EmeraldLight else COLORS.CrimsonLight
+			menu.winsIcon.Image = if ready then UiIcons.Spark else UiIcons.Check
+			menu.winsIcon.ImageColor3 = if ready then COLORS.EmeraldLight else COLORS.CrimsonLight
 			if menu.fightReady ~= ready then
 				menu.fightReady = ready
 				menu.fight.setText(if ready then "FIGHT" else "CLEARED")
@@ -363,71 +646,155 @@ local function refreshTimers(menu: OriginBossMenu)
 	end
 end
 
-local function refreshPiece(menu: OriginBossMenu, boss: Boss)
-	local gearId: string = menu.piece
+local function closeItemPopup(menu: OriginBossMenu)
+	if menu.itemShade then
+		menu.itemShade.Visible = false
+	end
+end
+
+local function openItemPopup(menu: OriginBossMenu, boss: Boss, gearId: string)
 	local definition = GearDefinitions[gearId]
 	if definition == nil then
 		return
 	end
-	for index, card in menu.pieceCards do
-		local chosen = boss.items[index] == gearId
-		card.stroke.Thickness = if chosen then 3 else 1.5
-		card.stroke.Color = if chosen then COLORS.GoldLight else (COLORS.Rarity[card.rarity] or COLORS.Steel)
-	end
-	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.Steel
-	menu.pieceName.Text = string.upper(definition.name)
-	menu.pieceName.TextColor3 = rarityColor
-	menu.pieceKind.Text =
-		`{string.upper(definition.rarity)} {string.upper(definition.slot)}  •  AT GRADE S, ON A {string.upper(
-			boss.origin
-		)} HERO`
+	menu.piece = gearId
+	local rarity = definition.rarity
+	local rarityColor = COLORS.Rarity[rarity] or COLORS.Steel
 	local originColor = Origins.COLORS[boss.origin]
-	local passiveName, passiveText = GearStats.describePassive(gearId, 1, boss.origin)
-	local abilityName, abilityText, cooldown = GearStats.describeAbility(gearId, 1)
-	local lines = {}
-	if passiveName then
-		table.insert(lines, `<font color="{hex(COLORS.GoldLight)}">{string.upper(passiveName)}</font>: {passiveText}`)
-	end
-	if abilityName then
-		table.insert(
-			lines,
-			`<font color="{hex(COLORS.CyanLight)}">{string.upper(abilityName)}</font> (EVERY {cooldown} S): {abilityText}`
-		)
-	end
-	menu.pieceText.Text = table.concat(lines, "\n")
-	menu.pieceBonus.Text = `ORIGIN BONUS: PASSIVE +25% ON {string.upper(boss.origin)} HEROES`
-	menu.pieceBonus.TextColor3 = originColor
+
+	showOnRarityCard(menu.itemCard, gearId)
+	SuperheroTheme.setRarityBadge(menu.itemBadge, rarity)
+	menu.itemCardStroke.Color = rarityColor
+	menu.itemSlotLabel.Text = string.upper(definition.slot)
+	menu.itemName.Text = string.upper(definition.name)
+	menu.itemName.TextColor3 = rarityColor
 
 	local odds = MenuKit.dropPercent(dropChance(boss, menu.tier, gearId))
-	menu.pieceChance.Text = `{odds} PER WIN  •  {string.upper(OriginBossConfig.TIERS[menu.tier].name)}`
-	menu.pieceChance.TextColor3 = rarityColor
+	menu.itemChance.Text = `{odds}  •  {string.upper(OriginBossConfig.TIERS[menu.tier].name)}`
+	menu.itemChance.TextColor3 = rarityColor
+
+	menu.itemOriginIcon.Image = UiIcons.Origins[boss.origin]
+	menu.itemOriginBonus.Text = `+25% PASSIVE ON {string.upper(boss.origin)}`
+	menu.itemOriginBonus.TextColor3 = originColor:Lerp(COLORS.White, 0.2)
+	menu.itemOriginStroke.Color = originColor
+
+	-- Grade S base stats chips
+	local statsRow: Frame = menu.itemStatsRow
+	for _, child in statsRow:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local statLines = GearStats.describe(gearId, 1, 0)
+	for order, statText in statLines do
+		local chip = Instance.new("Frame")
+		chip.Name = `Stat{order}`
+		chip.BackgroundColor3 = COLORS.Track
+		chip.BorderSizePixel = 0
+		chip.AutomaticSize = Enum.AutomaticSize.X
+		chip.Size = UDim2.fromScale(0, 0.78)
+		chip.LayoutOrder = order
+		chip.ZIndex = Z + 28
+		chip.Parent = statsRow
+		SuperheroTheme.corner(chip, 3)
+		SuperheroTheme.stroke(chip, COLORS.SteelDeep, 1.4)
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 10)
+		pad.PaddingRight = UDim.new(0, 10)
+		pad.Parent = chip
+		local statLbl = Instance.new("TextLabel")
+		statLbl.Name = "Text"
+		statLbl.BackgroundTransparency = 1
+		statLbl.Font = Enum.Font.Arcade
+		statLbl.Text = statText
+		statLbl.TextColor3 = COLORS.EmeraldLight
+		statLbl.TextSize = menu.popupStatSize or 15
+		statLbl.AutomaticSize = Enum.AutomaticSize.X
+		statLbl.Size = UDim2.fromScale(0, 1)
+		statLbl.ZIndex = Z + 29
+		statLbl.Parent = chip
+		local outline = Instance.new("UIStroke")
+		outline.Color = COLORS.Ink
+		outline.Thickness = 1.4
+		outline.Parent = statLbl
+	end
+
+	local passiveName, passiveText = GearStats.describePassive(gearId, 1, boss.origin)
+	local abilityName, abilityText, cooldown = GearStats.describeAbility(gearId, 1)
+
+	local bodyPx = menu.dossierBodySize or 15
+	menu.itemPassiveBox.Visible = passiveName ~= nil
+	if passiveName then
+		menu.itemPassiveTitle.Text = string.upper(passiveName)
+		menu.itemPassiveTitle.TextSize = bodyPx + 2
+		menu.itemPassiveBody.Text = passiveText or ""
+		menu.itemPassiveBody.TextSize = bodyPx
+	end
+	menu.itemAbilityBox.Visible = abilityName ~= nil
+	if abilityName then
+		menu.itemAbilityTitle.Text = `{string.upper(abilityName)}  •  {cooldown}S`
+		menu.itemAbilityTitle.TextSize = bodyPx + 2
+		menu.itemAbilityBody.Text = abilityText or ""
+		menu.itemAbilityBody.TextSize = bodyPx
+	end
+
+	menu.itemDescScroll.CanvasPosition = Vector2.zero
+	menu.itemShade.Visible = true
+	menu.itemPanelScale.Scale = 0.93
+	TweenService:Create(menu.itemPanelScale, TweenInfo.new(0.14, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
 local function refreshSquad(menu: OriginBossMenu, boss: Boss)
 	local squad = squadOf(menu, boss.origin)
 	for index, slot in menu.slots do
 		local heroId = squad[index]
+		local def = if heroId then HeroDefinitions[heroId] else nil
 		MenuKit.showArt(slot.art, heroId, true, false)
 		slot.plus.Visible = heroId == nil
-		if heroId then
+		if heroId and def then
 			local hero = menu.view and menu.view.heroes[heroId]
 			slot.level.Text = if hero then `LV {hero.level}` else ""
-			slot.stroke.Color = Origins.COLORS[boss.origin]
+			slot.levelBg.Visible = true
+			slot.roleIcon.Image = UiIcons.Roles[def.role] or ""
+			slot.roleIcon.Visible = true
+			SuperheroTheme.styleRarityRim(slot.rimGradient, def.rarity)
+			SuperheroTheme.styleRarityPlate(slot.plateGradient, def.rarity)
+			SuperheroTheme.styleRarityGlow(slot.glow, def.rarity, true)
 		else
 			slot.level.Text = ""
-			slot.stroke.Color = COLORS.Steel
+			slot.levelBg.Visible = false
+			slot.roleIcon.Visible = false
+			SuperheroTheme.stopRarityShimmer(slot.rimGradient)
+			slot.rimGradient.Rotation = 90
+			slot.rimGradient.Color = ColorSequence.new(COLORS.Steel, COLORS.SteelDeep)
+			slot.plateGradient.Rotation = 90
+			slot.plateGradient.Color = ColorSequence.new(COLORS.PlateBottom, COLORS.Inset)
+			SuperheroTheme.styleRarityGlow(slot.glow, "Rare", false)
 		end
 	end
 	local power = squadPower(menu, squad)
 	local tier = OriginBossConfig.TIERS[menu.tier]
-	menu.squadPower.Text = `SQUAD POWER {compactPower(power)}`
+	local ratio = if tier.power > 0 then math.clamp(power / tier.power, 0, 1) else 1
 	local color = if power >= tier.power
 		then COLORS.EmeraldLight
 		elseif power >= tier.power * 0.7 then COLORS.AmberLight
 		else COLORS.CrimsonLight
+	local barMain = if power >= tier.power
+		then COLORS.Emerald
+		elseif power >= tier.power * 0.7 then COLORS.Amber
+		else COLORS.Crimson
+
+	menu.squadPower.Text = compactPower(power)
 	menu.squadPower.TextColor3 = color
-	menu.tierPower.Text = `YOUR SQUAD: {compactPower(power)} POWER`
-	menu.tierPower.TextColor3 = color
+	menu.powerCurrent.Text = compactPower(power)
+	menu.powerCurrent.TextColor3 = color
+	menu.powerTarget.Text = `/ {compactPower(tier.power)}`
+	menu.powerBarGrad.Color = ColorSequence.new(color, barMain)
+	TweenService:Create(
+		menu.powerBarFill,
+		TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromScale(math.max(0.03, ratio), 1) }
+	):Play()
 end
 
 local function refreshDossier(menu: OriginBossMenu)
@@ -437,32 +804,52 @@ local function refreshDossier(menu: OriginBossMenu)
 	end
 	local originColor = Origins.COLORS[boss.origin]
 	menu.portrait.Image = bossArt(boss.id, true)
-	menu.portraitStroke.Color = originColor
-	menu.bossName.Text = string.upper(boss.name)
+	menu.stageVfx.Image = bossStageVfx(boss.id)
+	menu.stageVfx.ImageColor3 = originColor:Lerp(COLORS.White, 0.35)
+	menu.stageRimGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, originColor:Lerp(COLORS.White, 0.38)),
+		ColorSequenceKeypoint.new(0.5, originColor),
+		ColorSequenceKeypoint.new(1, originColor:Lerp(COLORS.Ink, 0.45)),
+	})
+	menu.stageBgGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, originColor:Lerp(COLORS.NavyTop, 0.70)),
+		ColorSequenceKeypoint.new(0.6, COLORS.NavyBottom),
+		ColorSequenceKeypoint.new(1, COLORS.Track),
+	})
+	menu.stageHalo.BackgroundColor3 = originColor
 	menu.bossTitle.Text = boss.title
-	menu.bossTitle.TextColor3 = originColor
+	menu.bossTitle.TextColor3 = originColor:Lerp(COLORS.White, 0.22)
 	menu.originIcon.Image = UiIcons.Origins[boss.origin]
-	menu.originName.Text = `{string.upper(boss.origin)} ORIGIN`
-	menu.originName.TextColor3 = originColor
+	menu.originName.Text = string.upper(boss.origin)
+	menu.originName.TextColor3 = originColor:Lerp(COLORS.White, 0.2)
+	menu.originPillStroke.Color = originColor
+	menu.squadOriginIcon.Image = UiIcons.Origins[boss.origin]
+	menu.infoAccent.BackgroundColor3 = originColor
 
 	local open = highest(menu, boss.id) + 1
-	for index, tab in menu.tierTabs do
+	for index, entry in menu.tierTabs do
 		local tier = OriginBossConfig.TIERS[index]
 		local name = string.upper(tier.name)
-		if index > open then
-			tab.setText(`{name} (LOCKED)`)
-			tab.setPalette(MUTED_PALETTE)
+		local locked = index > open
+		entry.tab.setText(name)
+		entry.lock.Visible = locked
+		entry.tab.label.Position = if locked then UDim2.fromScale(0.24, 0.12) else UDim2.fromScale(0.08, 0.12)
+		entry.tab.label.Size = if locked then UDim2.fromScale(0.70, 0.64) else UDim2.fromScale(0.84, 0.64)
+		if locked then
+			entry.tab.setPalette(MUTED_PALETTE)
 		else
-			tab.setText(name)
-			tab.setPalette(if index == menu.tier then GOLD_PALETTE else TAB_OFF)
+			entry.tab.setPalette(if index == menu.tier then GOLD_PALETTE else TAB_OFF)
 		end
 	end
+
 	local tier = OriginBossConfig.TIERS[menu.tier]
-	menu.tierLine.Text = `LV {tier.level}  •  RECOMMENDED {compactPower(tier.power)} POWER`
+	menu.bossLevel.Text = `LV {tier.level}`
 	local key = `{boss.id}/{tier.name}`
 	local firstPaid = menu.view and menu.view.originBoss.firstPaid[key]
-	menu.tierPay.Text = `WIN +{tier.gems} GEMS  +{tier.ore} ORE`
-		.. (if firstPaid then "" else `  •  FIRST WIN +{tier.first} GEMS`)
+	menu.rewardGems.Text = tostring(tier.gems)
+	menu.rewardOre.Text = tostring(tier.ore)
+	menu.rewardFirstChip.Visible = not firstPaid
+	menu.rewardFirstLabel.Text = `+{tier.first} 1ST`
 
 	for index, tab in menu.infoTabs do
 		tab.setPalette(if INFO_TABS[index].key == menu.info then TAB_ON else TAB_OFF)
@@ -475,30 +862,27 @@ local function refreshDossier(menu: OriginBossMenu)
 	elseif menu.info == "Twist" then
 		heading, body = string.upper(boss.twistName), boss.twist
 	else
-		heading = "HOW TO WIN"
+		heading = "BATTLE TIPS"
 		body =
-			`{boss.tip}\n\nAfter 75 s of fighting, FURY: he hits harder and faster every 10 s. Bosses can't be stunned. A loss uses no win.`
+			`{boss.tip}\n\nAfter 75s: FURY increases boss damage & speed every 10s. Bosses can't be stunned. Losses cost no win.`
 	end
 	menu.infoHeading.Text = heading
 	menu.infoBody.Text = body
+	menu.infoScroll.CanvasPosition = Vector2.zero
 
-	menu.dropsHeader.Text = `DROPS ON {string.upper(tier.name)}`
 	for index, card in menu.pieceCards do
 		local gearId = boss.items[index]
 		local definition = GearDefinitions[gearId]
+		card.gearId = gearId
 		card.rarity = if definition then definition.rarity else "Legendary"
-		MenuKit.showGear(card.icon, gearId)
-		card.plate.BackgroundColor3 = COLORS.Rarity[card.rarity] or COLORS.Steel
+		showOnRarityCard(card.rarityCard, gearId)
 		local chance = dropChance(boss, menu.tier, gearId)
 		card.odds.Text = if chance > 0 then MenuKit.dropPercent(chance) else "--"
-		card.odds.TextColor3 = if chance > 0 then COLORS.OffWhite else COLORS.Muted
+		card.odds.TextColor3 = if chance > 0
+			then (COLORS.Rarity[card.rarity] or COLORS.OffWhite):Lerp(COLORS.White, 0.35)
+			else COLORS.Muted
 	end
-	if table.find(boss.items, menu.piece) == nil then
-		menu.piece = boss.items[1]
-	end
-	refreshPiece(menu, boss)
 	refreshSquad(menu, boss)
-
 	refreshTimers(menu)
 end
 
@@ -513,6 +897,9 @@ end
 
 local function showRing(menu: OriginBossMenu)
 	menu.bossId = nil
+	menu.pressedSlot = nil
+	setHoveredSlot(menu, nil)
+	closeItemPopup(menu)
 	menu.pickerShade.Visible = false
 	menu.ringPage.Visible = true
 	menu.dossierPage.Visible = false
@@ -529,6 +916,7 @@ local function showDossier(menu: OriginBossMenu, bossId: string, tier: number?)
 	menu.tier = tier or math.min(highest(menu, bossId) + 1, #OriginBossConfig.TIERS)
 	menu.info = "Trait"
 	menu.piece = boss.items[1]
+	closeItemPopup(menu)
 	menu.pickerShade.Visible = false
 	menu.ringPage.Visible = false
 	menu.dossierPage.Visible = true
@@ -561,12 +949,103 @@ local function place(menu: OriginBossMenu, origin: Origin, slot: number, heroId:
 	menu.squads[origin] = squad
 end
 
+local PICKER_STAR_WIDTH = 0.135
+
+local function refreshPickerDetail(menu: OriginBossMenu)
+	local heroId: string? = menu.pickerSelected
+	local boss = OriginBossDefinitions.byId[menu.bossId]
+	local view: PlayerView? = menu.view
+	local def = if heroId then HeroDefinitions[heroId] else nil
+	local hero = if heroId and view then view.heroes[heroId] else nil
+	local hasHero = heroId ~= nil and def ~= nil and hero ~= nil and boss ~= nil
+
+	menu.pickerDetailContent.Visible = hasHero
+	menu.pickerDetailEmpty.Visible = not hasHero
+	if not hasHero or heroId == nil or def == nil or hero == nil or boss == nil or view == nil then
+		return
+	end
+
+	-- Highlight selected card in grid
+	for _, tileInfo in menu.pickerTiles do
+		local isSelected = tileInfo.heroId == heroId
+		tileInfo.selectStroke.Enabled = isSelected
+	end
+
+	local squad = squadOf(menu, boss.origin)
+	local target: number = menu.pickerSlot
+	local at = table.find(squad, heroId)
+	local shortTarget = TeamSlots.SHORT[target] or `S{target}`
+
+	menu.pickerDetailName.Text = string.upper(def.name)
+	SuperheroTheme.setRarityBadge(menu.pickerDetailRarity, def.rarity)
+	SuperheroTheme.styleRarityRim(menu.pickerDetailRimGrad, def.rarity)
+	SuperheroTheme.styleRarityPlate(menu.pickerDetailPlateGrad, def.rarity)
+	SuperheroTheme.styleRarityGlow(menu.pickerDetailGlow, def.rarity, true)
+	MenuKit.showArt(menu.pickerDetailArt, heroId, true, false)
+
+	menu.pickerDetailRole.Image = UiIcons.Roles[def.role] or ""
+	menu.pickerDetailOrigin.Image = UiIcons.Origins[def.origin] or ""
+
+	local emblemId = view.emblems and view.emblems[heroId]
+	local hasEmblem = emblemId ~= nil and EmblemDefinitions[emblemId] ~= nil
+	menu.pickerDetailEmblem.Visible = hasEmblem
+	MenuKit.showEmblem(menu.pickerDetailEmblem, if hasEmblem then emblemId else nil)
+
+	MenuKit.showStars(menu.pickerDetailStars, def.rarity, PICKER_STAR_WIDTH)
+
+	local grade = hero.grade or 0
+	menu.pickerDetailGrade.Visible = grade > 0
+	if grade > 0 then
+		menu.pickerDetailGrade.Text = `+{grade}`
+	end
+
+	local level = hero.level or 1
+	local bondLevel = hero.bondLevel or 1
+	local bonus = EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel)
+	bonus = HeroStats.addBonuses(bonus :: any, PetStats.equippedPassive(view.pets, view.equippedPet) :: any)
+	local stats = HeroStats.stats(heroId, level, grade, bonus)
+	local power = HeroStats.power(heroId, level, grade, bonus)
+	local rangeKind = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
+
+	menu.pickerDetailLevel.Text = `LV {level} / {HeroStats.MAX_LEVEL}`
+	menu.pickerDetailCombat.Text = `{string.upper(def.role)}  •  {rangeKind}`
+	menu.pickerDetailHp.Text = SuperheroTheme.withCommas(stats.maxHp)
+	menu.pickerDetailAtk.Text = SuperheroTheme.withCommas(stats.attack)
+	menu.pickerDetailPwr.Text = SuperheroTheme.withCommas(power)
+	menu.pickerDetailExtra.Text =
+		`SPD {string.format("%.2f", 1 / stats.attackInterval)}/S  •  CRIT {math.round(stats.critChance * 100)}%`
+
+	if at then
+		local atShort = TeamSlots.SHORT[at] or `S{at}`
+		menu.pickerDetailSlotBadge.Visible = true
+		menu.pickerDetailSlotLabel.Text = `IN SQUAD: {atShort}`
+		menu.pickerDetailSlotStroke.Color = if at <= 2 then COLORS.Gold else COLORS.Cyan
+	else
+		menu.pickerDetailSlotBadge.Visible = false
+	end
+
+	AbilitySwitch.show(menu.pickerAbilitySwitch, def, grade > 0)
+
+	if at == target then
+		menu.pickerAction.setText(`REMOVE ({shortTarget})`)
+		menu.pickerAction.setPalette(FIGHT_PALETTE)
+	elseif at ~= nil then
+		local fromShort = TeamSlots.SHORT[at] or `S{at}`
+		menu.pickerAction.setText(`SWAP {fromShort} → {shortTarget}`)
+		menu.pickerAction.setPalette(GOLD_PALETTE)
+	else
+		menu.pickerAction.setText(`ASSIGN TO {shortTarget}`)
+		menu.pickerAction.setPalette(EMERALD_PALETTE)
+	end
+end
+
 local function openPicker(menu: OriginBossMenu, slot: number)
 	local boss = OriginBossDefinitions.byId[menu.bossId]
 	if boss == nil then
 		return
 	end
 	local origin = boss.origin
+	local originColor = Origins.COLORS[origin]
 	local squad = squadOf(menu, origin)
 	local target = math.min(slot, #squad + 1)
 	local list: ScrollingFrame = menu.pickerList
@@ -575,73 +1054,247 @@ local function openPicker(menu: OriginBossMenu, slot: number)
 			child:Destroy()
 		end
 	end
+	menu.pickerTiles = {}
+
 	local ids = heroesOf(menu, origin)
-	menu.pickerTitle.Text = `SLOT {target}: PICK A {string.upper(origin)} HERO`
+	local fullName = TeamSlots.NAMES[target] or `SLOT {target}`
+	local shortName = TeamSlots.SHORT[target] or `S{target}`
+	menu.pickerOriginIcon.Image = UiIcons.Origins[origin]
+	menu.pickerTitle.Text = `{fullName} ({shortName})  •  {string.upper(origin)}`
+	menu.pickerTitle.TextColor3 = originColor:Lerp(COLORS.White, 0.25)
+	menu.pickerPanelStroke.Color = originColor
 	menu.pickerEmpty.Visible = #ids == 0
-	menu.pickerEmpty.Text = `YOU HAVE NO {string.upper(origin)} HEROES. SUMMON SOME FIRST!`
+	menu.pickerEmpty.Text = `NO {string.upper(origin)} HEROES OWNED`
 	menu.pickerRemove.root.Visible = target <= #squad
+
+	local cardNamePx = menu.pickerNameSize or 12
+	local cardMetaPx = menu.pickerMetaSize or 11
+	local lastClickHero: string? = nil
+	local lastClickTime = 0
+
 	for order, heroId in ids do
 		local definition = HeroDefinitions[heroId]
+		local hero = menu.view and menu.view.heroes[heroId]
+		local at = table.find(squad, heroId)
+		local rarity = definition.rarity
+
 		local tile = Instance.new("TextButton")
 		tile.Name = heroId
 		tile.Text = ""
 		tile.AutoButtonColor = false
-		tile.BackgroundColor3 = COLORS.Inset
+		tile.BackgroundColor3 = COLORS.White
 		tile.BorderSizePixel = 0
 		tile.LayoutOrder = order
-		tile.ZIndex = Z + 1
+		tile.ZIndex = Z + 23
 		tile.Parent = list
-		SuperheroTheme.corner(tile, 3)
-		local at = table.find(squad, heroId)
-		SuperheroTheme.stroke(
-			tile,
-			if at == target then COLORS.GoldLight elseif at then Origins.COLORS[origin] else COLORS.Steel,
-			if at then 2.5 else 1.5
-		)
-		local art = MenuKit.portrait("Art", UDim2.fromScale(0.1, 0.04), UDim2.fromScale(0.8, 0.58), tile, false)
-		art.ZIndex = Z + 2
+		SuperheroTheme.corner(tile, 4)
+		local rimGrad = SuperheroTheme.gradient(tile, COLORS.White, COLORS.White, 90)
+		SuperheroTheme.styleRarityRim(rimGrad, rarity)
+		SuperheroTheme.stroke(tile, COLORS.Ink, 1.8)
+
+		-- Bright golden selection outline when currently inspected in the right panel
+		local selectOutline = Instance.new("Frame")
+		selectOutline.Name = "SelectRing"
+		selectOutline.BackgroundTransparency = 1
+		selectOutline.Position = UDim2.fromOffset(-1, -1)
+		selectOutline.Size = UDim2.new(1, 2, 1, 2)
+		selectOutline.ZIndex = Z + 28
+		selectOutline.Parent = tile
+		SuperheroTheme.corner(selectOutline, 5)
+		local selectStroke = SuperheroTheme.stroke(selectOutline, COLORS.GoldLight, 2.5)
+		selectStroke.Enabled = false
+
+		local plate = Instance.new("Frame")
+		plate.Name = "Plate"
+		plate.BackgroundColor3 = COLORS.White
+		plate.BorderSizePixel = 0
+		plate.Position = UDim2.fromOffset(3, 3)
+		plate.Size = UDim2.new(1, -6, 1, -6)
+		plate.ClipsDescendants = true
+		plate.ZIndex = Z + 24
+		plate.Parent = tile
+		SuperheroTheme.corner(plate, 3)
+		local plateGrad = SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+		SuperheroTheme.styleRarityPlate(plateGrad, rarity)
+
+		local glow = Instance.new("Frame")
+		glow.Name = "Glow"
+		glow.BorderSizePixel = 0
+		glow.Size = UDim2.fromScale(1, 1)
+		glow.ZIndex = Z + 24
+		glow.Parent = plate
+		SuperheroTheme.styleRarityGlow(glow, rarity, true)
+
+		local art = MenuKit.portrait("Art", UDim2.fromScale(0.08, 0.06), UDim2.fromScale(0.84, 0.60), plate, false)
+		art.ZIndex = Z + 25
 		MenuKit.showArt(art, heroId, true, false)
-		local name = label(
-			"Name",
-			string.upper(definition.name),
-			COLORS.OffWhite,
-			UDim2.fromScale(0.04, 0.63),
-			UDim2.fromScale(0.92, 0.15),
-			tile
+
+		-- Top-right Role icon + optional Emblem icon underneath
+		local roleImg = SuperheroTheme.icon(
+			"Role",
+			UiIcons.Roles[definition.role] or "",
+			UDim2.fromScale(0.95, 0.04),
+			UDim2.fromScale(0.24, 0.18),
+			plate,
+			true
 		)
-		name.ZIndex = Z + 2
-		local hero = menu.view and menu.view.heroes[heroId]
-		local power = label(
-			"Power",
-			`{compactPower(menu.powers[heroId] or 0)} PWR  LV {if hero then hero.level else 1}`,
-			COLORS.GoldLight,
-			UDim2.fromScale(0.04, 0.8),
-			UDim2.fromScale(0.92, 0.14),
-			tile
-		)
-		power.ZIndex = Z + 2
-		if at then
-			local mark = label(
-				"InSquad",
-				`#{at}`,
-				COLORS.White,
-				UDim2.fromScale(0.03, 0.03),
-				UDim2.fromScale(0.3, 0.14),
-				tile,
-				Enum.TextXAlignment.Left,
-				2
-			)
-			mark.ZIndex = Z + 3
+		roleImg.AnchorPoint = Vector2.new(1, 0)
+		roleImg.ZIndex = Z + 26
+
+		local emblemId = menu.view and menu.view.emblems and menu.view.emblems[heroId]
+		if emblemId and EmblemDefinitions[emblemId] then
+			local emb =
+				MenuKit.portrait("Emblem", UDim2.fromScale(0.95, 0.24), UDim2.fromScale(0.25, 0.19), plate, true)
+			emb.AnchorPoint = Vector2.new(1, 0)
+			emb.ZIndex = Z + 26
+			MenuKit.showEmblem(emb, emblemId)
 		end
-		tile.Activated:Connect(function()
-			SoundPlayer.play("ui_click")
-			place(menu, origin, target, heroId)
-			closePicker(menu)
-			refreshDossier(menu)
+
+		-- Top-left Formation Badge (FL / FR / BL / BR) when already in this origin's squad
+		if at then
+			local badge = Instance.new("Frame")
+			badge.Name = "SlotBadge"
+			badge.BackgroundColor3 = COLORS.Ink
+			badge.BackgroundTransparency = 0.12
+			badge.BorderSizePixel = 0
+			badge.Position = UDim2.fromScale(0.05, 0.04)
+			badge.Size = UDim2.fromScale(0.36, 0.17)
+			badge.ZIndex = Z + 26
+			badge.Parent = plate
+			SuperheroTheme.corner(badge, 3)
+			local isFront = at <= 2
+			SuperheroTheme.stroke(
+				badge,
+				if at == target then COLORS.GoldLight elseif isFront then COLORS.Gold else COLORS.Cyan,
+				1.5
+			)
+			local mark = label(
+				"SlotText",
+				TeamSlots.SHORT[at] or `S{at}`,
+				if at == target then COLORS.GoldLight elseif isFront then COLORS.GoldLight else COLORS.CyanLight,
+				UDim2.fromScale(0.04, 0.08),
+				UDim2.fromScale(0.92, 0.84),
+				badge,
+				nil,
+				1.4
+			)
+			mark.ZIndex = Z + 27
+		end
+
+		-- Dark readable footer with consistent pixel font sizes (zero erratic shrinkage!)
+		local footer = Instance.new("Frame")
+		footer.Name = "Footer"
+		footer.BackgroundColor3 = COLORS.Ink
+		footer.BackgroundTransparency = 0.22
+		footer.BorderSizePixel = 0
+		footer.Position = UDim2.fromScale(0, 0.67)
+		footer.Size = UDim2.fromScale(1, 0.33)
+		footer.ZIndex = Z + 26
+		footer.Parent = plate
+
+		local nameLbl = Instance.new("TextLabel")
+		nameLbl.Name = "Name"
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Font = Enum.Font.Arcade
+		nameLbl.Text = string.upper(definition.name)
+		nameLbl.TextColor3 = COLORS.White
+		nameLbl.TextScaled = false
+		nameLbl.TextSize = cardNamePx
+		nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		nameLbl.TextXAlignment = Enum.TextXAlignment.Center
+		nameLbl.Position = UDim2.fromScale(0.04, 0.06)
+		nameLbl.Size = UDim2.fromScale(0.92, 0.44)
+		nameLbl.ZIndex = Z + 27
+		nameLbl.Parent = footer
+		local nameStroke = Instance.new("UIStroke")
+		nameStroke.Color = COLORS.Ink
+		nameStroke.Thickness = 1.4
+		nameStroke.Parent = nameLbl
+
+		-- Bottom telemetry row: [⚡] 757 on left, LV 1 on right
+		local pwrIc = SuperheroTheme.icon(
+			"PwrIcon",
+			UiIcons.Power,
+			UDim2.fromScale(0.05, 0.72),
+			UDim2.fromScale(0.14, 0.38),
+			footer,
+			true
+		)
+		pwrIc.AnchorPoint = Vector2.new(0, 0.5)
+		pwrIc.ZIndex = Z + 27
+
+		local pwrLbl = Instance.new("TextLabel")
+		pwrLbl.Name = "Power"
+		pwrLbl.BackgroundTransparency = 1
+		pwrLbl.Font = Enum.Font.Arcade
+		pwrLbl.Text = compactPower(menu.powers[heroId] or 0)
+		pwrLbl.TextColor3 = COLORS.GoldLight
+		pwrLbl.TextScaled = false
+		pwrLbl.TextSize = cardMetaPx
+		pwrLbl.TextXAlignment = Enum.TextXAlignment.Left
+		pwrLbl.Position = UDim2.fromScale(0.20, 0.50)
+		pwrLbl.Size = UDim2.fromScale(0.42, 0.44)
+		pwrLbl.ZIndex = Z + 27
+		pwrLbl.Parent = footer
+		local pwrStroke = Instance.new("UIStroke")
+		pwrStroke.Color = COLORS.Ink
+		pwrStroke.Thickness = 1.2
+		pwrStroke.Parent = pwrLbl
+
+		local lvLbl = Instance.new("TextLabel")
+		lvLbl.Name = "Level"
+		lvLbl.BackgroundTransparency = 1
+		lvLbl.Font = Enum.Font.Arcade
+		lvLbl.Text = `LV {if hero then hero.level else 1}`
+		lvLbl.TextColor3 = COLORS.OffWhite
+		lvLbl.TextScaled = false
+		lvLbl.TextSize = cardMetaPx
+		lvLbl.TextXAlignment = Enum.TextXAlignment.Right
+		lvLbl.Position = UDim2.fromScale(0.56, 0.50)
+		lvLbl.Size = UDim2.fromScale(0.39, 0.44)
+		lvLbl.ZIndex = Z + 27
+		lvLbl.Parent = footer
+		local lvStroke = Instance.new("UIStroke")
+		lvStroke.Color = COLORS.Ink
+		lvStroke.Thickness = 1.2
+		lvStroke.Parent = lvLbl
+
+		tile.MouseEnter:Connect(function()
+			SoundPlayer.play("ui_hover")
 		end)
+
+		tile.Activated:Connect(function()
+			local clickNow = os.clock()
+			SoundPlayer.play("ui_click")
+			if lastClickHero == heroId and (clickNow - lastClickTime) < 0.38 then
+				-- Double-click shortcut: assign immediately!
+				place(menu, origin, target, heroId)
+				closePicker(menu)
+				refreshDossier(menu)
+				return
+			end
+			lastClickHero = heroId
+			lastClickTime = clickNow
+			menu.pickerSelected = heroId
+			refreshPickerDetail(menu)
+		end)
+
+		table.insert(menu.pickerTiles, {
+			heroId = heroId,
+			selectStroke = selectStroke,
+			nameLbl = nameLbl,
+			pwrLbl = pwrLbl,
+			lvLbl = lvLbl,
+		})
 	end
+
 	menu.pickerSlot = target
+	menu.pickerSelected = squad[target] or ids[1]
+	menu.pickerList.CanvasPosition = Vector2.zero
 	menu.pickerShade.Visible = true
+	menu.pickerPanelScale.Scale = 0.94
+	TweenService:Create(menu.pickerPanelScale, TweenInfo.new(0.14, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	refreshPickerDetail(menu)
 end
 
 -- Building the pages ------------------------------------------------------------------------------
@@ -651,175 +1304,357 @@ local function buildRingPage(menu: OriginBossMenu, content: Frame)
 	page.Name = "RingPage"
 	page.BackgroundTransparency = 1
 	page.Size = UDim2.fromScale(1, 1)
+	page.ClipsDescendants = true
 	page.ZIndex = Z
 	page.Parent = content
 	menu.ringPage = page
 
-	local area = Instance.new("Frame")
-	area.Name = "Ring"
-	area.BackgroundTransparency = 1
-	area.AnchorPoint = Vector2.new(0.5, 0.5)
-	area.Position = UDim2.fromScale(0.28, 0.5)
-	area.Size = UDim2.fromScale(0.54, 1)
-	area.ZIndex = Z
-	area.Parent = page
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.AspectRatio = 1
-	square.DominantAxis = Enum.DominantAxis.Height
-	square.Parent = area
-
-	-- The ring's lines, each origin to the one it beats, under the plates.
-	local places: { [Origin]: Vector2 } = {}
-	for index, origin in Origins.RING do
-		places[origin] = onRing((index - 1) * 360 / #Origins.RING, RING_RADIUS)
-	end
-	for _, origin in Origins.RING do
-		ringLine(places[origin], places[Origins.beats(origin)], COLORS.Steel, area)
-	end
-
-	-- The middle: the time to the reset, short enough to fit between the side bosses' names.
-	local middle =
-		label("Middle", "WINS RESET IN", COLORS.Muted, UDim2.fromScale(0.38, 0.47), UDim2.fromScale(0.24, 0.035), area)
-	middle.ZIndex = Z + 1
-	menu.ringReset =
-		label("Reset", "", COLORS.GoldLight, UDim2.fromScale(0.38, 0.505), UDim2.fromScale(0.24, 0.05), area, nil, 2)
-
-	menu.nodes = {}
+	local bossByOrigin: { [Origin]: Boss } = {}
 	for _, boss in OriginBossDefinitions.BOSSES do
-		local at = places[boss.origin]
-		local color = Origins.COLORS[boss.origin]
-		local plate = Instance.new("TextButton")
-		plate.Name = boss.id
-		plate.Text = ""
-		plate.AutoButtonColor = false
-		plate.AnchorPoint = Vector2.new(0.5, 0.5)
-		plate.Position = UDim2.fromScale(at.X, at.Y)
-		plate.Size = UDim2.fromScale(NODE_SIZE, NODE_SIZE)
-		plate.BackgroundColor3 = COLORS.Inset
-		plate.BorderSizePixel = 0
-		plate.ZIndex = Z + 1
-		plate.Parent = area
-		SuperheroTheme.corner(plate, 4)
-		SuperheroTheme.stroke(plate, color, 2.5)
-		SuperheroTheme.gradient(plate, COLORS.PlateTop, COLORS.Inset, 90)
+		bossByOrigin[boss.origin] = boss
+	end
 
-		local art = SuperheroTheme.icon(
-			"Art",
-			bossArt(boss.id, false),
-			UDim2.fromScale(0.5, 0.5),
-			UDim2.fromScale(0.9, 0.9),
-			plate,
-			true
-		)
-		art.AnchorPoint = Vector2.new(0.5, 0.5)
-		art.ZIndex = Z + 2
-		local badge = SuperheroTheme.icon(
-			"Origin",
+	-- 1) 6-panel Comic-Tech radial backdrop (dithered gradients, halftones, speedlines & motifs)
+	local backdrop = Instance.new("ImageLabel")
+	backdrop.Name = "HubBackdrop"
+	backdrop.BackgroundTransparency = 1
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.Image = UiIcons.OriginHub.Backdrop
+	backdrop.ScaleType = Enum.ScaleType.Stretch
+	backdrop.ResampleMode = Enum.ResamplerMode.Pixelated
+	backdrop.ZIndex = Z
+	backdrop.Parent = page
+
+	-- 2) Per-wedge interactive glow, uniform polygon-clipped boss bust, origin emblem & cleared veil
+	menu.nodes = {}
+	menu.slotNodes = {}
+
+	for _, spec in HUB_SLOTS do
+		local boss = bossByOrigin[spec.origin]
+		if boss == nil then
+			continue
+		end
+		local originColor = Origins.COLORS[boss.origin]
+		local maskImage = UiIcons.OriginHub.Wedges[spec.slot]
+		local bossImage = UiIcons.OriginHub.Bosses[spec.slot]
+		local mb = spec.maskBox
+		local bb = spec.bossBox
+
+		-- Subtle resting / electric hover origin wash behind the boss bust (exact irregular polygon)
+		local glowMask = Instance.new("ImageLabel")
+		glowMask.Name = `Glow_{spec.slot}`
+		glowMask.BackgroundTransparency = 1
+		glowMask.Position = UDim2.fromScale(mb[1], mb[2])
+		glowMask.Size = UDim2.fromScale(mb[3], mb[4])
+		glowMask.Image = maskImage
+		glowMask.ImageColor3 = originColor:Lerp(COLORS.White, 0.28)
+		glowMask.ImageTransparency = 0.84
+		glowMask.ScaleType = Enum.ScaleType.Stretch
+		glowMask.ResampleMode = Enum.ResamplerMode.Pixelated
+		glowMask.ZIndex = Z + 1
+		glowMask.Parent = page
+
+		-- Uniform-scale close-up boss bust portrait, polygon-clipped cleanly behind comic gutters
+		local bossImg = Instance.new("ImageLabel")
+		bossImg.Name = `BossBust_{boss.id}`
+		bossImg.BackgroundTransparency = 1
+		bossImg.Position = UDim2.fromScale(bb[1], bb[2])
+		bossImg.Size = UDim2.fromScale(bb[3], bb[4])
+		bossImg.Image = bossImage
+		bossImg.ScaleType = Enum.ScaleType.Stretch
+		bossImg.ResampleMode = Enum.ResamplerMode.Default
+		bossImg.ZIndex = Z + 2
+		bossImg.Parent = page
+
+		-- Foreground luminous rim flash over the bust edge on hover
+		local rimFlash = Instance.new("ImageLabel")
+		rimFlash.Name = `RimFlash_{spec.slot}`
+		rimFlash.BackgroundTransparency = 1
+		rimFlash.Position = UDim2.fromScale(mb[1], mb[2])
+		rimFlash.Size = UDim2.fromScale(mb[3], mb[4])
+		rimFlash.Image = maskImage
+		rimFlash.ImageColor3 = originColor:Lerp(COLORS.White, 0.55)
+		rimFlash.ImageTransparency = 1
+		rimFlash.ScaleType = Enum.ScaleType.Stretch
+		rimFlash.ResampleMode = Enum.ResamplerMode.Pixelated
+		rimFlash.ZIndex = Z + 3
+		rimFlash.Parent = page
+
+		-- Dark polygon veil shown only when this boss is CLEARED this hour
+		local clearedMask = Instance.new("ImageLabel")
+		clearedMask.Name = `Cleared_{spec.slot}`
+		clearedMask.BackgroundTransparency = 1
+		clearedMask.Position = UDim2.fromScale(mb[1], mb[2])
+		clearedMask.Size = UDim2.fromScale(mb[3], mb[4])
+		clearedMask.Image = maskImage
+		clearedMask.ImageColor3 = COLORS.Ink
+		clearedMask.ImageTransparency = 0.42
+		clearedMask.ScaleType = Enum.ScaleType.Stretch
+		clearedMask.ResampleMode = Enum.ResamplerMode.Pixelated
+		clearedMask.Visible = false
+		clearedMask.ZIndex = Z + 4
+		clearedMask.Parent = page
+
+		-- Crisp Origin 16-bit emblem with soft drop shadow
+		local iconShadow = SuperheroTheme.icon(
+			`OriginShadow_{spec.slot}`,
 			UiIcons.Origins[boss.origin],
-			UDim2.fromScale(-0.12, -0.12),
-			UDim2.fromScale(0.36, 0.36),
-			plate,
+			UDim2.new(spec.iconPos.X.Scale, 2, spec.iconPos.Y.Scale, 3),
+			spec.iconSize,
+			page,
 			true
 		)
-		badge.ZIndex = Z + 3
+		iconShadow.AnchorPoint = Vector2.new(0.5, 0.5)
+		iconShadow.ImageColor3 = COLORS.Ink
+		iconShadow.ImageTransparency = 0.35
+		iconShadow.ZIndex = Z + 5
 
-		local below = at.Y + NODE_SIZE / 2
-		local name = label(
-			"Name",
+		local originIcon = SuperheroTheme.icon(
+			`OriginIcon_{spec.slot}`,
+			UiIcons.Origins[boss.origin],
+			spec.iconPos,
+			spec.iconSize,
+			page,
+			true
+		)
+		originIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		originIcon.ZIndex = Z + 6
+
+		-- Minimal Boss Name (unified pixel TextSize across all 6 bosses, heavy comic ink outline)
+		local nameLabel = label(
+			`Name_{boss.id}`,
 			string.upper(boss.name),
 			COLORS.OffWhite,
-			UDim2.fromScale(at.X - 0.16, below + 0.005),
-			UDim2.fromScale(0.32, 0.042),
-			area
+			spec.namePos,
+			spec.nameSize,
+			page,
+			spec.nameAlign,
+			2.4
 		)
-		name.ZIndex = Z + 2
-		local wins = label(
-			"Wins",
-			"",
-			COLORS.EmeraldLight,
-			UDim2.fromScale(at.X - 0.12, below + 0.047),
-			UDim2.fromScale(0.24, 0.034),
-			area
-		)
-		wins.ZIndex = Z + 2
+		nameLabel.TextScaled = false
+		nameLabel.TextSize = 18
+		nameLabel.ZIndex = Z + 6
 
-		plate.Activated:Connect(function()
-			SoundPlayer.play("ui_click")
-			showDossier(menu, boss.id)
-		end)
-		menu.nodes[boss.id] = { plate = plate, wins = wins }
+		-- Hover-only "✓ CLEARED" indicator shown exclusively when hovering a cleared wedge
+		local clearedTag = Instance.new("Frame")
+		clearedTag.Name = `ClearedTag_{boss.id}`
+		clearedTag.BackgroundTransparency = 1
+		clearedTag.Position = spec.statusPos
+		clearedTag.Size = spec.statusSize
+		clearedTag.Visible = false
+		clearedTag.ZIndex = Z + 6
+		clearedTag.Parent = page
+
+		local tagLayout = Instance.new("UIListLayout")
+		tagLayout.FillDirection = Enum.FillDirection.Horizontal
+		tagLayout.HorizontalAlignment = spec.statusAlign
+		tagLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		tagLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		tagLayout.Padding = UDim.new(0.04, 0)
+		tagLayout.Parent = clearedTag
+
+		local checkIcon = Instance.new("ImageLabel")
+		checkIcon.Name = "ClearedCheck"
+		checkIcon.BackgroundTransparency = 1
+		checkIcon.Image = UiIcons.Check
+		checkIcon.ScaleType = Enum.ScaleType.Fit
+		checkIcon.ResampleMode = Enum.ResamplerMode.Pixelated
+		checkIcon.Size = UDim2.fromScale(0.16, 0.78)
+		checkIcon.LayoutOrder = 1
+		checkIcon.ZIndex = Z + 6
+		checkIcon.Parent = clearedTag
+		local checkAspect = Instance.new("UIAspectRatioConstraint")
+		checkAspect.AspectRatio = 1
+		checkAspect.Parent = checkIcon
+
+		local clearedLabel = SuperheroTheme.text(
+			"ClearedLabel",
+			"CLEARED",
+			COLORS.EmeraldLight,
+			UDim2.new(),
+			UDim2.fromScale(0.76, 0.90),
+			clearedTag,
+			{
+				align = if spec.statusAlign == Enum.HorizontalAlignment.Left
+					then Enum.TextXAlignment.Left
+					else Enum.TextXAlignment.Right,
+				strokeThickness = 2,
+				zIndex = Z + 6,
+			}
+		)
+		clearedLabel.LayoutOrder = 2
+
+		local node = {
+			slot = spec.slot,
+			boss = boss,
+			ready = true,
+			glowMask = glowMask,
+			rimFlash = rimFlash,
+			clearedMask = clearedMask,
+			bossImg = bossImg,
+			nameLabel = nameLabel,
+			clearedTag = clearedTag,
+		}
+		menu.nodes[boss.id] = node
+		menu.slotNodes[spec.slot] = node
 	end
 
-	-- Show the total chances by rarity next to the ring.
-	local side = box("Side", UDim2.fromScale(0.57, 0.03), UDim2.fromScale(0.42, 0.94), page, COLORS.Inset)
-	side.BackgroundTransparency = 0.25
-	SuperheroTheme.stroke(side, COLORS.SteelDeep, 1.5)
-	label(
-		"Heading",
-		"SIX BOSSES: TAP ONE TO FIGHT",
+	-- 3) Foreground Comic-Ink Panel Gutters + 3D Gold-Beveled Center Hexagon Medallion
+	local frameImg = Instance.new("ImageLabel")
+	frameImg.Name = "HubFrame"
+	frameImg.BackgroundTransparency = 1
+	frameImg.Size = UDim2.fromScale(1, 1)
+	frameImg.Image = UiIcons.OriginHub.Frame
+	frameImg.ScaleType = Enum.ScaleType.Stretch
+	frameImg.ResampleMode = Enum.ResamplerMode.Pixelated
+	frameImg.ZIndex = Z + 8
+	frameImg.Parent = page
+
+	-- Reactive inner hexagonal rim glow (gold at rest, origin color when hovering a boss)
+	local hexGlow = Instance.new("ImageLabel")
+	hexGlow.Name = "HexGlow"
+	hexGlow.BackgroundTransparency = 1
+	hexGlow.Position = UDim2.fromScale(HUB_HEX_GLOW_BOX[1], HUB_HEX_GLOW_BOX[2])
+	hexGlow.Size = UDim2.fromScale(HUB_HEX_GLOW_BOX[3], HUB_HEX_GLOW_BOX[4])
+	hexGlow.Image = UiIcons.OriginHub.HexGlow
+	hexGlow.ImageColor3 = COLORS.Gold
+	hexGlow.ImageTransparency = 0.44
+	hexGlow.ScaleType = Enum.ScaleType.Stretch
+	hexGlow.ResampleMode = Enum.ResamplerMode.Pixelated
+	hexGlow.ZIndex = Z + 9
+	hexGlow.Parent = page
+	menu.hexGlow = hexGlow
+
+	-- Center Hexagon Telemetry: hourly reset timer + concise origin-squad rule
+	local resetHeading = label(
+		"ResetHeading",
+		"RESET IN",
+		COLORS.Muted,
+		UDim2.fromScale(0.435, 0.362),
+		UDim2.fromScale(0.130, 0.042),
+		page,
+		nil,
+		1.5
+	)
+	resetHeading.ZIndex = Z + 10
+
+	menu.ringReset = label(
+		"Reset",
+		"00:00:00",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.03),
-		UDim2.fromScale(0.9, 0.08),
-		side,
+		UDim2.fromScale(0.404, 0.406),
+		UDim2.fromScale(0.192, 0.088),
+		page,
+		nil,
+		2.6
+	)
+	menu.ringReset.ZIndex = Z + 10
+
+	local hexDivider = Instance.new("Frame")
+	hexDivider.Name = "HexDivider"
+	hexDivider.AnchorPoint = Vector2.new(0.5, 0.5)
+	hexDivider.Position = UDim2.fromScale(0.5, 0.508)
+	hexDivider.Size = UDim2.new(0.155, 0, 0, 2)
+	hexDivider.BackgroundColor3 = COLORS.Gold
+	hexDivider.BorderSizePixel = 0
+	hexDivider.ZIndex = Z + 10
+	hexDivider.Parent = page
+	menu.hexDivider = hexDivider
+
+	local hexRule = label(
+		"HexRule",
+		HUB_IDLE_RULE,
+		COLORS.OffWhite,
+		UDim2.fromScale(0.394, 0.514),
+		UDim2.fromScale(0.212, 0.114),
+		page,
 		nil,
 		2
 	)
-	local rules = label(
-		"Rules",
-		table.concat({
-			"• A squad of 1 to 4 heroes of the boss's origin.",
-			"• Win once per boss each hour across all tiers.",
-			"• Retry losses free. Wins give gems and ore.",
-			"• Easy unlocks Hard, then Nightmare.",
-			"• Matching origins boost gear passives by 25%.",
-		}, "\n"),
-		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.13),
-		UDim2.fromScale(0.9, 0.44),
-		side,
-		Enum.TextXAlignment.Left,
-		1.2
-	)
-	paragraph(rules, 22)
-	rules.TextScaled = true
+	hexRule.TextScaled = false
+	hexRule.TextWrapped = false
+	hexRule.TextSize = 20
+	hexRule.ZIndex = Z + 10
+	menu.hexRule = hexRule
 
-	label(
-		"OddsHeading",
-		"GEAR CHANCE PER WIN",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.60),
-		UDim2.fromScale(0.9, 0.055),
-		side
-	)
-	local function oddsRow(row: number, values: { string })
-		local strip = box(
-			"OddsRow" .. row,
-			UDim2.fromScale(0.035, 0.67 + row * 0.078),
-			UDim2.fromScale(0.93, 0.072),
-			side,
-			COLORS.Track
-		)
-		local colors = { COLORS.OffWhite, COLORS.Rarity.Legendary, COLORS.Rarity.Mythic, COLORS.Rarity.Secret }
-		for col, value in values do
-			label(
-				"Column" .. col,
-				value,
-				colors[col],
-				UDim2.fromScale(0.008 + (col - 1) * 0.25, 0.12),
-				UDim2.fromScale(0.234, 0.76),
-				strip
-			)
+	-- Keep all 6 boss names at one unified pixel size and the center-hex rule bold & 2-line consistent.
+	local function syncHubTextSizes()
+		local absSize = page.AbsoluteSize
+		if absSize.X <= 0 or absSize.Y <= 0 then
+			return
 		end
+		local unifiedName = math.max(10, math.floor(math.min(absSize.Y * 0.042, absSize.X * 0.0176)))
+		for _, node in menu.slotNodes do
+			node.nameLabel.TextSize = unifiedName
+		end
+		hexRule.TextSize = math.max(12, math.floor(math.min(absSize.Y * 0.050, absSize.X * 0.0235)))
 	end
-	oddsRow(0, { "TIER", "LEGENDARY", "MYTHIC", "SECRET" })
-	for i, tier in OriginBossConfig.TIERS do
-		oddsRow(i, {
-			string.upper(tier.name),
-			MenuKit.dropPercent(tier.legendary),
-			MenuKit.dropPercent(tier.mythic),
-			MenuKit.dropPercent(tier.secret),
-		})
+	page:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncHubTextSizes)
+	syncHubTextSizes()
+
+	-- 4) Pixel-exact polygon hit layer (zero overlapping rectangular button bugs on desktop or touch)
+	local hitLayer = Instance.new("TextButton")
+	hitLayer.Name = "HubHitLayer"
+	hitLayer.Text = ""
+	hitLayer.AutoButtonColor = false
+	hitLayer.BackgroundTransparency = 1
+	hitLayer.BorderSizePixel = 0
+	hitLayer.Size = UDim2.fromScale(1, 1)
+	hitLayer.ZIndex = Z + 15
+	hitLayer.Parent = page
+
+	local function slotFromInput(input: InputObject): string?
+		local absPos = hitLayer.AbsolutePosition
+		local absSize = hitLayer.AbsoluteSize
+		if absSize.X <= 0 or absSize.Y <= 0 then
+			return nil
+		end
+		local px, py = screenPos(hitLayer, input.Position)
+		return classifyHubSlot((px - absPos.X) / absSize.X, (py - absPos.Y) / absSize.Y)
 	end
+
+	hitLayer.InputChanged:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			setHoveredSlot(menu, slotFromInput(input))
+		end
+	end)
+
+	hitLayer.MouseLeave:Connect(function()
+		menu.pressedSlot = nil
+		setHoveredSlot(menu, nil)
+	end)
+
+	hitLayer.InputBegan:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
+			local slotId = slotFromInput(input)
+			menu.pressedSlot = slotId
+			if slotId then
+				setHoveredSlot(menu, slotId)
+			end
+		end
+	end)
+
+	hitLayer.InputEnded:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
+			local slotId = slotFromInput(input)
+			local startedOn = menu.pressedSlot
+			menu.pressedSlot = nil
+			if slotId and slotId == startedOn then
+				local node = menu.slotNodes[slotId]
+				if node then
+					SoundPlayer.play("ui_click")
+					setHoveredSlot(menu, nil)
+					showDossier(menu, node.boss.id)
+				end
+			end
+		end
+	end)
 end
 
 local function buildDossierPage(menu: OriginBossMenu, content: Frame)
@@ -832,50 +1667,227 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 	page.Parent = content
 	menu.dossierPage = page
 
-	-- Left: the boss.
-	local frame = box("Portrait", UDim2.fromScale(0.005, 0.02), UDim2.fromScale(0.26, 0.55), page, COLORS.Track)
-	SuperheroTheme.gradient(frame, COLORS.PlateTop, COLORS.Track, 90)
-	menu.portraitStroke = SuperheroTheme.stroke(frame, COLORS.Steel, 2.5)
-	local portrait =
-		SuperheroTheme.icon("Art", "", UDim2.fromScale(0.06, 0.05), UDim2.fromScale(0.88, 0.9), frame, false)
-	portrait.ZIndex = Z + 1
-	menu.portrait = portrait
-	menu.bossName =
-		label("Name", "", COLORS.White, UDim2.fromScale(0.005, 0.585), UDim2.fromScale(0.26, 0.065), page, nil, 2)
-	menu.bossTitle =
-		label("Title", "", COLORS.OffWhite, UDim2.fromScale(0.005, 0.655), UDim2.fromScale(0.26, 0.04), page)
-	local originIcon =
-		SuperheroTheme.icon("OriginIcon", "", UDim2.fromScale(0.04, 0.7), UDim2.fromScale(0.05, 0.05), page, true)
-	originIcon.ZIndex = Z + 1
+	-- =========================================================================
+	-- LEFT COLUMN (0.005 .. 0.340): FULL-HEIGHT ORIGIN-REACTIVE BOSS STAGE
+	-- =========================================================================
+	local stageRim = Instance.new("Frame")
+	stageRim.Name = "BossStageRim"
+	stageRim.BackgroundColor3 = COLORS.White
+	stageRim.BorderSizePixel = 0
+	stageRim.Position = UDim2.fromScale(0.005, 0.015)
+	stageRim.Size = UDim2.fromScale(0.335, 0.970)
+	stageRim.ZIndex = Z
+	stageRim.Parent = page
+	SuperheroTheme.corner(stageRim, 5)
+	SuperheroTheme.stroke(stageRim, COLORS.Ink, 2.2)
+	menu.stageRimGrad = SuperheroTheme.gradient(stageRim, COLORS.GoldLight, COLORS.GoldDeep, 90)
+
+	local stageBody = Instance.new("Frame")
+	stageBody.Name = "StageBody"
+	stageBody.BackgroundColor3 = COLORS.White
+	stageBody.BorderSizePixel = 0
+	stageBody.Position = UDim2.fromOffset(4, 4)
+	stageBody.Size = UDim2.new(1, -8, 1, -8)
+	stageBody.ClipsDescendants = true
+	stageBody.ZIndex = Z + 1
+	stageBody.Parent = stageRim
+	SuperheroTheme.corner(stageBody, 4)
+	SuperheroTheme.stroke(stageBody, COLORS.Ink, 1.5)
+	menu.stageBgGrad = SuperheroTheme.gradient(stageBody, COLORS.NavyTop, COLORS.Track, 90)
+	SuperheroTheme.addHalftoneStrip(stageBody, 12, true, 0.88)
+
+	-- Soft origin halo + signature boss VFX behind the full-body sprite
+	local stageHalo = Instance.new("Frame")
+	stageHalo.Name = "Halo"
+	stageHalo.AnchorPoint = Vector2.new(0.5, 0.5)
+	stageHalo.Position = UDim2.fromScale(0.5, 0.48)
+	stageHalo.Size = UDim2.fromScale(0.84, 0.56)
+	stageHalo.BackgroundColor3 = COLORS.Gold
+	stageHalo.BackgroundTransparency = 0.78
+	stageHalo.BorderSizePixel = 0
+	stageHalo.ZIndex = Z + 1
+	stageHalo.Parent = stageBody
+	SuperheroTheme.corner(stageHalo, 999)
+	local haloGrad = Instance.new("UIGradient")
+	haloGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.3),
+		NumberSequenceKeypoint.new(0.55, 0.65),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	haloGrad.Rotation = 90
+	haloGrad.Parent = stageHalo
+	menu.stageHalo = stageHalo
+
+	local stageVfx = Instance.new("ImageLabel")
+	stageVfx.Name = "StageVfx"
+	stageVfx.BackgroundTransparency = 1
+	stageVfx.AnchorPoint = Vector2.new(0.5, 0.5)
+	stageVfx.Position = UDim2.fromScale(0.5, 0.46)
+	stageVfx.Size = UDim2.fromScale(0.92, 0.58)
+	stageVfx.ImageTransparency = 0.70
+	stageVfx.ScaleType = Enum.ScaleType.Fit
+	stageVfx.ResampleMode = Enum.ResamplerMode.Pixelated
+	stageVfx.ZIndex = Z + 2
+	stageVfx.Parent = stageBody
+	menu.stageVfx = stageVfx
+
+	-- Floating Top-Left Origin Crest Pill (icon + origin name, no redundant "ORIGIN" word)
+	local originPill =
+		box("OriginPill", UDim2.fromScale(0.04, 0.025), UDim2.fromScale(0.48, 0.082), stageBody, COLORS.Track)
+	originPill.BackgroundTransparency = 0.18
+	originPill.ZIndex = Z + 4
+	menu.originPillStroke = SuperheroTheme.stroke(originPill, COLORS.Gold, 1.8)
+	local originIcon = SuperheroTheme.icon(
+		"OriginIcon",
+		"",
+		UDim2.fromScale(0.06, 0.12),
+		UDim2.fromScale(0.28, 0.76),
+		originPill,
+		true
+	)
+	originIcon.ZIndex = Z + 5
 	menu.originIcon = originIcon
 	menu.originName = label(
 		"OriginName",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.09, 0.705),
-		UDim2.fromScale(0.16, 0.04),
-		page,
-		Enum.TextXAlignment.Left
+		UDim2.fromScale(0.36, 0.12),
+		UDim2.fromScale(0.58, 0.76),
+		originPill,
+		Enum.TextXAlignment.Left,
+		1.6
 	)
+	menu.originName.ZIndex = Z + 5
 
-	-- Middle: the tiers and the moves.
+	-- Floating Top-Right Boss Level Pill ("LV 82")
+	local lvPill = box("LevelPill", UDim2.fromScale(0.96, 0.025), UDim2.fromScale(0.32, 0.082), stageBody, COLORS.Track)
+	lvPill.AnchorPoint = Vector2.new(1, 0)
+	lvPill.BackgroundTransparency = 0.18
+	lvPill.ZIndex = Z + 4
+	SuperheroTheme.stroke(lvPill, COLORS.Gold, 1.8)
+	menu.bossLevel = label(
+		"BossLevel",
+		"LV 65",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.08, 0.12),
+		UDim2.fromScale(0.84, 0.76),
+		lvPill,
+		nil,
+		1.8
+	)
+	menu.bossLevel.ZIndex = Z + 5
+
+	-- Heroic Full-Body Boss Portrait
+	local portrait =
+		SuperheroTheme.icon("Art", "", UDim2.fromScale(0.5, 0.455), UDim2.fromScale(0.88, 0.62), stageBody, false)
+	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
+	portrait.ZIndex = Z + 3
+	menu.portrait = portrait
+
+	-- Bottom Poster Footer: Boss Epithet + Compact Win/Timer Pill
+	local stageFooter = Instance.new("Frame")
+	stageFooter.Name = "Footer"
+	stageFooter.BackgroundColor3 = COLORS.Ink
+	stageFooter.BackgroundTransparency = 0.18
+	stageFooter.BorderSizePixel = 0
+	stageFooter.Position = UDim2.fromScale(0, 0.785)
+	stageFooter.Size = UDim2.fromScale(1, 0.215)
+	stageFooter.ZIndex = Z + 4
+	stageFooter.Parent = stageBody
+	local footerTopLine = Instance.new("Frame")
+	footerTopLine.Name = "Line"
+	footerTopLine.BackgroundColor3 = COLORS.SteelDeep
+	footerTopLine.BorderSizePixel = 0
+	footerTopLine.Size = UDim2.new(1, 0, 0, 2)
+	footerTopLine.ZIndex = Z + 5
+	footerTopLine.Parent = stageFooter
+
+	menu.bossTitle = label(
+		"Title",
+		"",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.04, 0.08),
+		UDim2.fromScale(0.92, 0.34),
+		stageFooter,
+		nil,
+		1.8
+	)
+	menu.bossTitle.ZIndex = Z + 5
+
+	local statusPill =
+		box("WinStatus", UDim2.fromScale(0.06, 0.48), UDim2.fromScale(0.88, 0.42), stageFooter, COLORS.Inset)
+	statusPill.ZIndex = Z + 5
+	SuperheroTheme.stroke(statusPill, COLORS.SteelDeep, 1.4)
+
+	local winsIcon = SuperheroTheme.icon(
+		"WinsIcon",
+		UiIcons.Spark,
+		UDim2.fromScale(0.04, 0.5),
+		UDim2.fromScale(0.11, 0.66),
+		statusPill,
+		true
+	)
+	winsIcon.AnchorPoint = Vector2.new(0, 0.5)
+	winsIcon.ZIndex = Z + 6
+	menu.winsIcon = winsIcon
+
+	menu.winsLabel = label(
+		"Wins",
+		"1 WIN",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.16, 0.12),
+		UDim2.fromScale(0.38, 0.76),
+		statusPill,
+		Enum.TextXAlignment.Left,
+		1.6
+	)
+	menu.winsLabel.ZIndex = Z + 6
+
+	menu.resetLabel = label(
+		"Reset",
+		"00:00:00",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.55, 0.12),
+		UDim2.fromScale(0.41, 0.76),
+		statusPill,
+		Enum.TextXAlignment.Right,
+		1.6
+	)
+	menu.resetLabel.ZIndex = Z + 6
+
+	-- =========================================================================
+	-- RIGHT COLUMN (0.358 .. 0.995): TIERS, ICON TELEMETRY, INTEL, DROPS, SQUAD
+	-- =========================================================================
+
+	-- Row 1: Difficulty Tier Tabs (with crisp padlock icon when locked)
 	menu.tierTabs = {}
 	for index in OriginBossConfig.TIERS do
 		local tab = button(
 			"Tier" .. index,
 			"",
-			UDim2.fromScale(0.28 + (index - 1) * 0.118, 0.02),
-			UDim2.fromScale(0.112, 0.08),
+			UDim2.fromScale(0.358 + (index - 1) * 0.215, 0.015),
+			UDim2.fromScale(0.207, 0.088),
 			page,
 			TAB_OFF
 		)
+		local lockIcon = SuperheroTheme.icon(
+			"Lock",
+			UiIcons.Lock,
+			UDim2.fromScale(0.09, 0.45),
+			UDim2.fromScale(0.14, 0.54),
+			tab.face,
+			true
+		)
+		lockIcon.AnchorPoint = Vector2.new(0, 0.5)
+		lockIcon.Visible = false
+		lockIcon.ZIndex = 5
 		tab.root.Activated:Connect(function()
 			if index > highest(menu, menu.bossId) + 1 then
 				SoundPlayer.play("ui_error")
 				local before = OriginBossConfig.TIERS[index - 1]
 				showToast(
 					menu,
-					`WIN ON {string.upper(before.name)} TO OPEN {string.upper(OriginBossConfig.TIERS[index].name)}`
+					`BEAT {string.upper(before.name)} TO UNLOCK {string.upper(OriginBossConfig.TIERS[index].name)}`
 				)
 				return
 			end
@@ -883,23 +1895,155 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 			menu.tier = index
 			refreshDossier(menu)
 		end)
-		menu.tierTabs[index] = tab
+		menu.tierTabs[index] = { tab = tab, lock = lockIcon }
 	end
-	local tierBox = box("Tier", UDim2.fromScale(0.28, 0.115), UDim2.fromScale(0.348, 0.135), page)
-	SuperheroTheme.stroke(tierBox, COLORS.SteelDeep, 1.2)
-	menu.tierLine =
-		label("Line", "", COLORS.GoldLight, UDim2.fromScale(0.03, 0.06), UDim2.fromScale(0.94, 0.28), tierBox)
-	menu.tierPower =
-		label("Squad", "", COLORS.EmeraldLight, UDim2.fromScale(0.03, 0.37), UDim2.fromScale(0.94, 0.26), tierBox)
-	menu.tierPay = label("Pay", "", COLORS.Muted, UDim2.fromScale(0.03, 0.68), UDim2.fromScale(0.94, 0.24), tierBox)
 
+	-- Row 2: Icon-Driven Encounter Telemetry Strip (Power Matchup Bar + Reward Chips)
+	local telemetry = box("Telemetry", UDim2.fromScale(0.358, 0.116), UDim2.fromScale(0.637, 0.108), page, COLORS.Inset)
+	SuperheroTheme.stroke(telemetry, COLORS.SteelDeep, 1.5)
+	SuperheroTheme.gradient(telemetry, COLORS.PlateBottom, COLORS.Inset, 90)
+
+	-- Left half of telemetry: [⚡] 93K / 95K + glowing Power Readiness Bar
+	local pwrIcon = SuperheroTheme.icon(
+		"PowerIcon",
+		UiIcons.Power,
+		UDim2.fromScale(0.02, 0.30),
+		UDim2.fromScale(0.052, 0.44),
+		telemetry,
+		true
+	)
+	pwrIcon.AnchorPoint = Vector2.new(0, 0.5)
+	pwrIcon.ZIndex = Z + 2
+
+	menu.powerCurrent = label(
+		"PowerCurrent",
+		"0",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.075, 0.08),
+		UDim2.fromScale(0.18, 0.46),
+		telemetry,
+		Enum.TextXAlignment.Left,
+		1.8
+	)
+	menu.powerCurrent.ZIndex = Z + 2
+
+	menu.powerTarget = label(
+		"PowerTarget",
+		"/ 30K",
+		COLORS.Muted,
+		UDim2.fromScale(0.255, 0.12),
+		UDim2.fromScale(0.22, 0.40),
+		telemetry,
+		Enum.TextXAlignment.Left,
+		1.4
+	)
+	menu.powerTarget.ZIndex = Z + 2
+
+	local pwrTrack =
+		box("PowerTrack", UDim2.fromScale(0.025, 0.62), UDim2.fromScale(0.455, 0.24), telemetry, COLORS.Track)
+	pwrTrack.ClipsDescendants = true
+	pwrTrack.ZIndex = Z + 2
+	SuperheroTheme.stroke(pwrTrack, COLORS.Ink, 1.4)
+
+	local pwrFill = Instance.new("Frame")
+	pwrFill.Name = "Fill"
+	pwrFill.BackgroundColor3 = COLORS.White
+	pwrFill.BorderSizePixel = 0
+	pwrFill.Size = UDim2.fromScale(0.5, 1)
+	pwrFill.ZIndex = Z + 3
+	pwrFill.Parent = pwrTrack
+	SuperheroTheme.corner(pwrFill, 2)
+	menu.powerBarFill = pwrFill
+	menu.powerBarGrad = SuperheroTheme.gradient(pwrFill, COLORS.EmeraldLight, COLORS.Emerald, 90)
+
+	local pwrGleam = Instance.new("Frame")
+	pwrGleam.Name = "Gleam"
+	pwrGleam.BackgroundColor3 = COLORS.White
+	pwrGleam.BackgroundTransparency = 0.72
+	pwrGleam.BorderSizePixel = 0
+	pwrGleam.Size = UDim2.new(1, 0, 0, 2)
+	pwrGleam.ZIndex = Z + 4
+	pwrGleam.Parent = pwrFill
+
+	-- Divider between power matchup and reward chips
+	local teleDiv = Instance.new("Frame")
+	teleDiv.Name = "Divider"
+	teleDiv.BackgroundColor3 = COLORS.SteelDeep
+	teleDiv.BorderSizePixel = 0
+	teleDiv.Position = UDim2.fromScale(0.50, 0.16)
+	teleDiv.Size = UDim2.new(0, 2, 0.68, 0)
+	teleDiv.ZIndex = Z + 2
+	teleDiv.Parent = telemetry
+
+	-- Right half of telemetry: Beveled Reward Chips ([💎] 100, [Ore] 45, [✨] +600 1ST)
+	local rewardRow = Instance.new("Frame")
+	rewardRow.Name = "Rewards"
+	rewardRow.BackgroundTransparency = 1
+	rewardRow.Position = UDim2.fromScale(0.52, 0.12)
+	rewardRow.Size = UDim2.fromScale(0.465, 0.76)
+	rewardRow.ZIndex = Z + 2
+	rewardRow.Parent = telemetry
+	local rewardLayout = Instance.new("UIListLayout")
+	rewardLayout.FillDirection = Enum.FillDirection.Horizontal
+	rewardLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	rewardLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rewardLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rewardLayout.Padding = UDim.new(0.025, 0)
+	rewardLayout.Parent = rewardRow
+
+	local function rewardChip(
+		name: string,
+		iconImg: string,
+		textColor: Color3,
+		borderColor: Color3,
+		widthScale: number,
+		order: number
+	): (Frame, TextLabel)
+		local chip = Instance.new("Frame")
+		chip.Name = name
+		chip.BackgroundColor3 = COLORS.Track
+		chip.BorderSizePixel = 0
+		chip.Size = UDim2.fromScale(widthScale, 0.86)
+		chip.LayoutOrder = order
+		chip.ZIndex = Z + 2
+		chip.Parent = rewardRow
+		SuperheroTheme.corner(chip, 4)
+		SuperheroTheme.stroke(chip, borderColor, 1.5)
+		local ic =
+			SuperheroTheme.icon("Icon", iconImg, UDim2.fromScale(0.08, 0.5), UDim2.fromScale(0.32, 0.68), chip, true)
+		ic.AnchorPoint = Vector2.new(0, 0.5)
+		ic.ZIndex = Z + 3
+		local val = label(
+			"Value",
+			"",
+			textColor,
+			UDim2.fromScale(0.40, 0.12),
+			UDim2.fromScale(0.54, 0.76),
+			chip,
+			Enum.TextXAlignment.Left,
+			1.6
+		)
+		val.ZIndex = Z + 3
+		return chip, val
+	end
+
+	local _, rewardGems = rewardChip("GemsChip", UiIcons.Gem, COLORS.CyanLight, COLORS.SteelDeep, 0.28, 1)
+	local _, rewardOre = rewardChip("OreChip", UiIcons.Ore, COLORS.OffWhite, COLORS.SteelDeep, 0.25, 2)
+	local rewardFirstChip, rewardFirstLabel =
+		rewardChip("FirstChip", UiIcons.Gem, COLORS.GoldLight, COLORS.Gold, 0.41, 3)
+	menu.rewardGems = rewardGems
+	menu.rewardOre = rewardOre
+	menu.rewardFirstChip = rewardFirstChip
+	menu.rewardFirstLabel = rewardFirstLabel
+
+	-- Row 3: Boss Intel (4 compact tabs + consistent-size scrolling mechanic card)
 	menu.infoTabs = {}
 	for index, info in INFO_TABS do
 		local tab = button(
 			info.key,
 			info.label,
-			UDim2.fromScale(0.28 + (index - 1) * 0.0875, 0.265),
-			UDim2.fromScale(0.0835, 0.07),
+			UDim2.fromScale(0.358 + (index - 1) * 0.161, 0.238),
+			UDim2.fromScale(0.154, 0.066),
 			page,
 			TAB_OFF
 		)
@@ -910,194 +2054,327 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 		end)
 		menu.infoTabs[index] = tab
 	end
-	local infoBox = box("Info", UDim2.fromScale(0.28, 0.345), UDim2.fromScale(0.348, 0.345), page)
-	SuperheroTheme.stroke(infoBox, COLORS.SteelDeep, 1.2)
+
+	local infoBox = box("Info", UDim2.fromScale(0.358, 0.312), UDim2.fromScale(0.637, 0.208), page, COLORS.Inset)
+	infoBox.ClipsDescendants = true
+	SuperheroTheme.stroke(infoBox, COLORS.SteelDeep, 1.4)
+
+	local infoAccent = Instance.new("Frame")
+	infoAccent.Name = "Accent"
+	infoAccent.BackgroundColor3 = COLORS.Gold
+	infoAccent.BorderSizePixel = 0
+	infoAccent.Size = UDim2.new(0, 4, 1, 0)
+	infoAccent.ZIndex = Z + 2
+	infoAccent.Parent = infoBox
+	menu.infoAccent = infoAccent
+
 	menu.infoHeading = label(
 		"Heading",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.04, 0.04),
-		UDim2.fromScale(0.92, 0.15),
+		UDim2.fromScale(0.025, 0.05),
+		UDim2.fromScale(0.95, 0.24),
 		infoBox,
 		Enum.TextXAlignment.Left,
-		2
+		1.8
 	)
-	menu.infoBody = paragraph(
-		label(
-			"Body",
-			"",
-			COLORS.OffWhite,
-			UDim2.fromScale(0.04, 0.22),
-			UDim2.fromScale(0.92, 0.74),
-			infoBox,
-			Enum.TextXAlignment.Left,
-			1
-		),
-		20
-	)
+	menu.infoHeading.ZIndex = Z + 2
 
-	-- Right: the drops.
-	menu.dropsHeader = label(
-		"Drops",
-		"DROPS",
+	local infoScroll = Instance.new("ScrollingFrame")
+	infoScroll.Name = "BodyScroll"
+	infoScroll.BackgroundTransparency = 1
+	infoScroll.BorderSizePixel = 0
+	infoScroll.Position = UDim2.fromScale(0.025, 0.31)
+	infoScroll.Size = UDim2.fromScale(0.955, 0.65)
+	infoScroll.CanvasSize = UDim2.new()
+	infoScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	infoScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	infoScroll.ScrollBarThickness = 4
+	infoScroll.ScrollBarImageColor3 = COLORS.Gold
+	infoScroll.ZIndex = Z + 2
+	infoScroll.Parent = infoBox
+	menu.infoScroll = infoScroll
+
+	local infoBody = Instance.new("TextLabel")
+	infoBody.Name = "Body"
+	infoBody.BackgroundTransparency = 1
+	infoBody.Font = Enum.Font.Arcade
+	infoBody.Text = ""
+	infoBody.TextColor3 = COLORS.OffWhite
+	infoBody.TextSize = 15
+	infoBody.TextWrapped = true
+	infoBody.TextXAlignment = Enum.TextXAlignment.Left
+	infoBody.TextYAlignment = Enum.TextYAlignment.Top
+	infoBody.AutomaticSize = Enum.AutomaticSize.Y
+	infoBody.Size = UDim2.new(1, -8, 0, 0)
+	infoBody.ZIndex = Z + 3
+	infoBody.Parent = infoScroll
+	local infoStroke = Instance.new("UIStroke")
+	infoStroke.Color = COLORS.Ink
+	infoStroke.Thickness = 1.2
+	infoStroke.Parent = infoBody
+	menu.infoBody = infoBody
+
+	-- Row 4: Clickable Shimmering Gear Drops Bar (Celestial Rush Style!)
+	label(
+		"DropsHeading",
+		"LOOT DROPS",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.645, 0.02),
-		UDim2.fromScale(0.16, 0.055),
+		UDim2.fromScale(0.358, 0.532),
+		UDim2.fromScale(0.28, 0.044),
 		page,
 		Enum.TextXAlignment.Left,
-		2
+		1.8
 	)
 	label(
-		"PerPiece",
-		"CHANCE PER PIECE",
+		"DropsHint",
+		"TAP ITEM FOR INFO",
 		COLORS.Muted,
-		UDim2.fromScale(0.815, 0.025),
-		UDim2.fromScale(0.18, 0.045),
-		page
+		UDim2.fromScale(0.68, 0.535),
+		UDim2.fromScale(0.315, 0.038),
+		page,
+		Enum.TextXAlignment.Right,
+		1.3
 	)
+
 	menu.pieceCards = {}
 	for index = 1, 5 do
-		local x = 0.645 + (index - 1) * 0.0705
-		local plate = Instance.new("TextButton")
-		plate.Name = "Piece" .. index
-		plate.Text = ""
-		plate.AutoButtonColor = false
-		plate.BackgroundColor3 = COLORS.Steel
-		plate.BorderSizePixel = 0
-		plate.Position = UDim2.fromScale(x, 0.09)
-		plate.Size = UDim2.fromScale(0.064, 0.125)
-		plate.ZIndex = Z + 1
-		plate.Parent = page
-		SuperheroTheme.corner(plate, 3)
-		SuperheroTheme.gradient(plate, COLORS.White, COLORS.Inset, 90)
-		local stroke = SuperheroTheme.stroke(plate, COLORS.Steel, 1.5)
-		local icon = Instance.new("ImageLabel")
-		icon.Name = "Icon"
-		icon.BackgroundTransparency = 1
-		icon.Position = UDim2.fromScale(0.08, 0.08)
-		icon.Size = UDim2.fromScale(0.84, 0.84)
-		icon.ScaleType = Enum.ScaleType.Fit
-		icon.ResampleMode = Enum.ResamplerMode.Pixelated
-		icon.ZIndex = Z + 2
-		icon.Parent = plate
-		local odds = label("Odds", "", COLORS.OffWhite, UDim2.fromScale(x, 0.22), UDim2.fromScale(0.064, 0.04), page)
-		local card = { plate = plate, stroke = stroke, icon = icon, odds = odds, rarity = "Legendary" }
-		plate.Activated:Connect(function()
+		local x = 0.358 + (index - 1) * 0.1298
+		local btn = Instance.new("TextButton")
+		btn.Name = "Piece" .. index
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.AnchorPoint = Vector2.new(0.5, 0.5)
+		btn.Position = UDim2.fromScale(x + 0.059, 0.668)
+		btn.Size = UDim2.fromScale(0.118, 0.172)
+		btn.BorderSizePixel = 0
+		btn.ZIndex = Z + 1
+		btn.Parent = page
+		SuperheroTheme.corner(btn, 4)
+
+		local rarityCard = buildRarityCard(btn, Z + 1, 0.08, 0.22)
+
+		local oddsStrip = Instance.new("Frame")
+		oddsStrip.Name = "OddsStrip"
+		oddsStrip.BackgroundColor3 = COLORS.Ink
+		oddsStrip.BackgroundTransparency = 0.22
+		oddsStrip.BorderSizePixel = 0
+		oddsStrip.Position = UDim2.fromScale(0, 0.76)
+		oddsStrip.Size = UDim2.fromScale(1, 0.24)
+		oddsStrip.ZIndex = Z + 4
+		oddsStrip.Parent = rarityCard.plate
+
+		local odds = label(
+			"Odds",
+			"",
+			COLORS.OffWhite,
+			UDim2.fromScale(0.04, 0.06),
+			UDim2.fromScale(0.92, 0.88),
+			oddsStrip,
+			nil,
+			1.5
+		)
+		odds.ZIndex = Z + 5
+
+		local cardScale = Instance.new("UIScale")
+		cardScale.Scale = 1
+		cardScale.Parent = btn
+
+		btn.MouseEnter:Connect(function()
+			TweenService:Create(cardScale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.07 }):Play()
+			SoundPlayer.play("ui_hover")
+		end)
+		btn.MouseLeave:Connect(function()
+			TweenService:Create(cardScale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		end)
+
+		local card = {
+			button = btn,
+			rarityCard = rarityCard,
+			odds = odds,
+			rarity = "Legendary",
+			gearId = "",
+		}
+		btn.Activated:Connect(function()
 			local boss = OriginBossDefinitions.byId[menu.bossId]
-			if boss then
+			if boss and card.gearId ~= "" then
 				SoundPlayer.play("ui_click")
-				menu.piece = boss.items[index]
-				refreshPiece(menu, boss)
+				openItemPopup(menu, boss, card.gearId)
 			end
 		end)
 		menu.pieceCards[index] = card
 	end
-	local pieceBox = box("Piece", UDim2.fromScale(0.645, 0.275), UDim2.fromScale(0.35, 0.415), page)
-	SuperheroTheme.stroke(pieceBox, COLORS.SteelDeep, 1.2)
-	menu.pieceName = label(
-		"Name",
-		"",
-		COLORS.White,
-		UDim2.fromScale(0.04, 0.03),
-		UDim2.fromScale(0.92, 0.11),
-		pieceBox,
-		Enum.TextXAlignment.Left,
-		2
-	)
-	menu.pieceKind = label(
-		"Kind",
-		"",
-		COLORS.Muted,
-		UDim2.fromScale(0.04, 0.145),
-		UDim2.fromScale(0.92, 0.07),
-		pieceBox,
-		Enum.TextXAlignment.Left
-	)
-	local pieceText = paragraph(
-		label(
-			"Text",
-			"",
-			COLORS.OffWhite,
-			UDim2.fromScale(0.04, 0.23),
-			UDim2.fromScale(0.92, 0.5),
-			pieceBox,
-			Enum.TextXAlignment.Left,
-			1
-		),
-		16
-	)
-	pieceText.RichText = true
-	menu.pieceText = pieceText
-	menu.pieceBonus = paragraph(
-		label(
-			"Bonus",
-			"",
-			COLORS.OffWhite,
-			UDim2.fromScale(0.04, 0.74),
-			UDim2.fromScale(0.92, 0.065),
-			pieceBox,
-			Enum.TextXAlignment.Left
-		),
-		14
-	)
-	menu.pieceChance =
-		label("Chance", "", COLORS.OffWhite, UDim2.fromScale(0.04, 0.84), UDim2.fromScale(0.92, 0.11), pieceBox)
 
-	-- Bottom: the squad, the wins and FIGHT.
-	menu.toast =
-		label("Toast", "", COLORS.CrimsonLight, UDim2.fromScale(0.28, 0.7), UDim2.fromScale(0.715, 0.045), page, nil, 2)
-	menu.toast.Visible = false
+	-- Row 5: Origin Squad Dock (Left) + Big 3D Arcade FIGHT Button (Right)
+	local squadOriginIcon =
+		SuperheroTheme.icon("SquadOrigin", "", UDim2.fromScale(0.358, 0.788), UDim2.fromScale(0.032, 0.046), page, true)
+	squadOriginIcon.AnchorPoint = Vector2.new(0, 0.5)
+	squadOriginIcon.ZIndex = Z + 2
+	menu.squadOriginIcon = squadOriginIcon
+
 	label(
 		"SquadHeading",
 		"SQUAD",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.005, 0.765),
-		UDim2.fromScale(0.08, 0.05),
+		UDim2.fromScale(0.394, 0.766),
+		UDim2.fromScale(0.11, 0.044),
 		page,
 		Enum.TextXAlignment.Left,
-		2
+		1.8
 	)
+
+	-- Icon + Number squad power chip (replaces "SQUAD POWER 93K" text)
+	local squadPwrIcon = SuperheroTheme.icon(
+		"SquadPowerIcon",
+		UiIcons.Power,
+		UDim2.fromScale(0.575, 0.788),
+		UDim2.fromScale(0.028, 0.044),
+		page,
+		true
+	)
+	squadPwrIcon.AnchorPoint = Vector2.new(0, 0.5)
+	squadPwrIcon.ZIndex = Z + 2
+
 	menu.squadPower = label(
 		"SquadPower",
-		"",
+		"0",
 		COLORS.EmeraldLight,
-		UDim2.fromScale(0.09, 0.77),
-		UDim2.fromScale(0.25, 0.04),
+		UDim2.fromScale(0.606, 0.766),
+		UDim2.fromScale(0.125, 0.044),
 		page,
-		Enum.TextXAlignment.Left
+		Enum.TextXAlignment.Left,
+		1.8
 	)
+
+	-- 4 Rarity-Framed Formation Slots laid out left-to-right matching HeroesMenu's battle line:
+	-- BR (4) | BL (3) | FR (2) | FL (1) — front (nearest the boss) on the right!
 	menu.slots = {}
 	for index = 1, SQUAD_SIZE do
+		local visualOrder = SQUAD_SIZE - index
 		local slot = Instance.new("TextButton")
 		slot.Name = "Slot" .. index
 		slot.Text = ""
 		slot.AutoButtonColor = false
-		slot.BackgroundColor3 = COLORS.Inset
+		slot.AnchorPoint = Vector2.new(0.5, 0.5)
+		slot.BackgroundColor3 = COLORS.White
 		slot.BorderSizePixel = 0
-		slot.Position = UDim2.fromScale(0.005 + (index - 1) * 0.088, 0.825)
-		slot.Size = UDim2.fromScale(0.08, 0.165)
+		slot.Position = UDim2.fromScale(0.358 + visualOrder * 0.094 + 0.043, 0.902)
+		slot.Size = UDim2.fromScale(0.086, 0.166)
 		slot.ZIndex = Z + 1
 		slot.Parent = page
-		SuperheroTheme.corner(slot, 3)
-		local stroke = SuperheroTheme.stroke(slot, COLORS.Steel, 2)
-		local art = MenuKit.portrait("Art", UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.88, 0.7), slot, false)
-		art.ZIndex = Z + 2
+		SuperheroTheme.corner(slot, 4)
+		local rimGradient = SuperheroTheme.gradient(slot, COLORS.Steel, COLORS.SteelDeep, 90)
+		SuperheroTheme.stroke(slot, COLORS.Ink, 2)
+
+		local plate = Instance.new("Frame")
+		plate.Name = "Plate"
+		plate.BackgroundColor3 = COLORS.White
+		plate.BorderSizePixel = 0
+		plate.Position = UDim2.fromOffset(3, 3)
+		plate.Size = UDim2.new(1, -6, 1, -6)
+		plate.ClipsDescendants = true
+		plate.ZIndex = Z + 2
+		plate.Parent = slot
+		SuperheroTheme.corner(plate, 3)
+		local plateGradient = SuperheroTheme.gradient(plate, COLORS.PlateBottom, COLORS.Inset, 90)
+		SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
+
+		local glow = Instance.new("Frame")
+		glow.Name = "Glow"
+		glow.BorderSizePixel = 0
+		glow.Size = UDim2.fromScale(1, 1)
+		glow.ZIndex = Z + 2
+		glow.Parent = plate
+		SuperheroTheme.styleRarityGlow(glow, "Rare", false)
+
+		local slotScale = Instance.new("UIScale")
+		slotScale.Scale = 1
+		slotScale.Parent = slot
+		slot.MouseEnter:Connect(function()
+			TweenService:Create(slotScale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.06 }):Play()
+			SoundPlayer.play("ui_hover")
+		end)
+		slot.MouseLeave:Connect(function()
+			TweenService:Create(slotScale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		end)
+
+		-- Top-left formation pill: BR / BL / FR / FL
+		local isFront = index <= 2
+		local posPill = Instance.new("Frame")
+		posPill.Name = "PosPill"
+		posPill.BackgroundColor3 = COLORS.Ink
+		posPill.BackgroundTransparency = 0.16
+		posPill.BorderSizePixel = 0
+		posPill.Position = UDim2.fromScale(0.05, 0.04)
+		posPill.Size = UDim2.fromScale(0.42, 0.21)
+		posPill.ZIndex = Z + 4
+		posPill.Parent = plate
+		SuperheroTheme.corner(posPill, 2)
+		SuperheroTheme.stroke(posPill, if isFront then COLORS.Gold else COLORS.Cyan, 1.2)
+		local posTag = label(
+			"PosTag",
+			TeamSlots.SHORT[index] or `S{index}`,
+			if isFront then COLORS.GoldLight else COLORS.CyanLight,
+			UDim2.fromScale(0.04, 0.06),
+			UDim2.fromScale(0.92, 0.88),
+			posPill,
+			nil,
+			1.4
+		)
+		posTag.ZIndex = Z + 5
+
+		-- Top-right Class / Role icon
+		local roleIcon =
+			SuperheroTheme.icon("RoleIcon", "", UDim2.fromScale(0.95, 0.04), UDim2.fromScale(0.28, 0.22), plate, true)
+		roleIcon.AnchorPoint = Vector2.new(1, 0)
+		roleIcon.Visible = false
+		roleIcon.ZIndex = Z + 4
+
+		local art = MenuKit.portrait("Art", UDim2.fromScale(0.06, 0.10), UDim2.fromScale(0.88, 0.68), plate, false)
+		art.ZIndex = Z + 3
 		local plus =
-			label("Plus", "+", COLORS.Muted, UDim2.fromScale(0.2, 0.15), UDim2.fromScale(0.6, 0.6), slot, nil, 2)
-		plus.ZIndex = Z + 2
-		local level = label("Level", "", COLORS.OffWhite, UDim2.fromScale(0.05, 0.76), UDim2.fromScale(0.9, 0.2), slot)
-		level.ZIndex = Z + 2
+			label("Plus", "+", COLORS.Muted, UDim2.fromScale(0.2, 0.24), UDim2.fromScale(0.6, 0.54), plate, nil, 2)
+		plus.ZIndex = Z + 3
+		local levelBg = Instance.new("Frame")
+		levelBg.Name = "LevelBg"
+		levelBg.BackgroundColor3 = COLORS.Ink
+		levelBg.BackgroundTransparency = 0.22
+		levelBg.BorderSizePixel = 0
+		levelBg.Position = UDim2.fromScale(0, 0.76)
+		levelBg.Size = UDim2.fromScale(1, 0.24)
+		levelBg.ZIndex = Z + 4
+		levelBg.Parent = plate
+		local level = label(
+			"Level",
+			"",
+			COLORS.OffWhite,
+			UDim2.fromScale(0.04, 0.08),
+			UDim2.fromScale(0.92, 0.84),
+			levelBg,
+			nil,
+			1.4
+		)
+		level.ZIndex = Z + 5
+
 		slot.Activated:Connect(function()
 			SoundPlayer.play("ui_click")
 			openPicker(menu, index)
 		end)
-		menu.slots[index] = { root = slot, stroke = stroke, art = art, plus = plus, level = level }
+		menu.slots[index] = {
+			root = slot,
+			rimGradient = rimGradient,
+			plateGradient = plateGradient,
+			glow = glow,
+			roleIcon = roleIcon,
+			art = art,
+			plus = plus,
+			level = level,
+			levelBg = levelBg,
+		}
 	end
-	menu.winsLabel =
-		label("Wins", "", COLORS.OffWhite, UDim2.fromScale(0.37, 0.79), UDim2.fromScale(0.27, 0.075), page, nil, 2)
-	menu.resetLabel = label("Reset", "", COLORS.Muted, UDim2.fromScale(0.37, 0.88), UDim2.fromScale(0.27, 0.045), page)
+
 	menu.fight =
-		button("Fight", "FIGHT", UDim2.fromScale(0.665, 0.785), UDim2.fromScale(0.33, 0.2), page, FIGHT_PALETTE)
+		button("Fight", "FIGHT", UDim2.fromScale(0.744, 0.785), UDim2.fromScale(0.251, 0.200), page, FIGHT_PALETTE)
 	menu.fight.root.Activated:Connect(function()
 		local boss = OriginBossDefinitions.byId[menu.bossId]
 		if boss == nil then
@@ -1106,7 +2383,7 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 		local squad = squadOf(menu, boss.origin)
 		if #heroesOf(menu, boss.origin) == 0 then
 			SoundPlayer.play("ui_error")
-			showToast(menu, `YOU HAVE NO {string.upper(boss.origin)} HEROES`)
+			showToast(menu, `NO {string.upper(boss.origin)} HEROES OWNED`)
 			return
 		elseif #squad == 0 then
 			SoundPlayer.play("ui_error")
@@ -1121,6 +2398,313 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 		SoundPlayer.play("ui_click")
 		menu.callbacks.onFight(boss.id, OriginBossConfig.TIERS[menu.tier].name, table.clone(squad))
 	end)
+
+	-- Floating Toast Banner (shown only on lock/error feedback)
+	local toastBg = box("ToastBg", UDim2.fromScale(0.358, 0.525), UDim2.fromScale(0.637, 0.064), page, COLORS.Ink)
+	toastBg.BackgroundTransparency = 0.08
+	toastBg.Visible = false
+	toastBg.ZIndex = Z + 16
+	SuperheroTheme.stroke(toastBg, COLORS.Crimson, 2)
+	menu.toastBg = toastBg
+	menu.toast = label(
+		"Toast",
+		"",
+		COLORS.CrimsonLight,
+		UDim2.fromScale(0.03, 0.1),
+		UDim2.fromScale(0.94, 0.8),
+		toastBg,
+		nil,
+		1.8
+	)
+	menu.toast.ZIndex = Z + 17
+
+	-- Consistent readable font sizing for the scrolling intel body & popup descriptions
+	local function syncDossierTextSizes()
+		local absSize = page.AbsoluteSize
+		if absSize.Y <= 0 then
+			return
+		end
+		local bodyPx = math.clamp(math.floor(absSize.Y * 0.030), 12, 20)
+		menu.dossierBodySize = bodyPx
+		infoBody.TextSize = bodyPx
+		menu.popupStatSize = math.clamp(math.floor(absSize.Y * 0.028), 11, 18)
+		if menu.itemPassiveBody then
+			menu.itemPassiveTitle.TextSize = bodyPx + 2
+			menu.itemPassiveBody.TextSize = bodyPx
+		end
+		if menu.itemAbilityBody then
+			menu.itemAbilityTitle.TextSize = bodyPx + 2
+			menu.itemAbilityBody.TextSize = bodyPx
+		end
+	end
+	page:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncDossierTextSizes)
+	syncDossierTextSizes()
+end
+
+local function buildItemPopup(menu: OriginBossMenu, content: Frame)
+	local shade = Instance.new("TextButton")
+	shade.Name = "ItemShade"
+	shade.Text = ""
+	shade.AutoButtonColor = false
+	shade.BackgroundColor3 = COLORS.Ink
+	shade.BackgroundTransparency = 0.28
+	shade.BorderSizePixel = 0
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.Visible = false
+	shade.ZIndex = Z + 25
+	shade.Parent = content
+	shade.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		closeItemPopup(menu)
+	end)
+	menu.itemShade = shade
+
+	local card = Instance.new("TextButton")
+	card.Name = "ItemCard"
+	card.Text = ""
+	card.AutoButtonColor = false
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromScale(0.72, 0.84)
+	card.BackgroundColor3 = COLORS.NavyBottom
+	card.BorderSizePixel = 0
+	card.ZIndex = Z + 26
+	card.Parent = shade
+	SuperheroTheme.corner(card, 5)
+	SuperheroTheme.gradient(card, COLORS.NavyTop, COLORS.NavyBottom, 90)
+	menu.itemCardStroke = SuperheroTheme.stroke(card, COLORS.Gold, 2.6)
+
+	local panelScale = Instance.new("UIScale")
+	panelScale.Scale = 1
+	panelScale.Parent = card
+	menu.itemPanelScale = panelScale
+
+	-- Top-right X close button
+	local closeBtn =
+		button("Close", "X", UDim2.fromScale(0.905, 0.025), UDim2.fromScale(0.072, 0.10), card, FIGHT_PALETTE)
+	closeBtn.root.ZIndex = Z + 30
+	closeBtn.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		closeItemPopup(menu)
+	end)
+
+	-- Large square shimmering Rarity Card on left
+	local iconHolder = Instance.new("Frame")
+	iconHolder.Name = "IconHolder"
+	iconHolder.Position = UDim2.fromScale(0.03, 0.04)
+	iconHolder.Size = UDim2.fromScale(0.22, 0.32)
+	iconHolder.BorderSizePixel = 0
+	iconHolder.ZIndex = Z + 27
+	iconHolder.Parent = card
+	SuperheroTheme.corner(iconHolder, 5)
+	local iconAspect = Instance.new("UIAspectRatioConstraint")
+	iconAspect.AspectRatio = 1
+	iconAspect.Parent = iconHolder
+	menu.itemCard = buildRarityCard(iconHolder, Z + 27, 0.08)
+
+	-- Header meta to the right of the icon
+	menu.itemBadge = SuperheroTheme.rarityBadge({
+		name = "RarityBadge",
+		position = UDim2.fromScale(0.27, 0.045),
+		size = UDim2.fromScale(0.22, 0.072),
+		parent = card,
+		zIndex = Z + 28,
+	})
+
+	local slotChip = box("SlotChip", UDim2.fromScale(0.505, 0.045), UDim2.fromScale(0.18, 0.072), card, COLORS.Track)
+	slotChip.ZIndex = Z + 28
+	SuperheroTheme.stroke(slotChip, COLORS.SteelDeep, 1.4)
+	menu.itemSlotLabel =
+		label("Slot", "", COLORS.OffWhite, UDim2.fromScale(0.06, 0.12), UDim2.fromScale(0.88, 0.76), slotChip, nil, 1.4)
+	menu.itemSlotLabel.ZIndex = Z + 29
+
+	menu.itemChance = label(
+		"Chance",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.70, 0.048),
+		UDim2.fromScale(0.19, 0.066),
+		card,
+		Enum.TextXAlignment.Left,
+		1.5
+	)
+	menu.itemChance.ZIndex = Z + 28
+
+	menu.itemName = label(
+		"Name",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.27, 0.135),
+		UDim2.fromScale(0.62, 0.11),
+		card,
+		Enum.TextXAlignment.Left,
+		2.2
+	)
+	menu.itemName.ZIndex = Z + 28
+
+	-- Origin Bonus Pill ([OriginIcon] +25% PASSIVE ON MUTANT)
+	local originChip =
+		box("OriginBonus", UDim2.fromScale(0.27, 0.262), UDim2.fromScale(0.62, 0.088), card, COLORS.Track)
+	originChip.ZIndex = Z + 28
+	menu.itemOriginStroke = SuperheroTheme.stroke(originChip, COLORS.Gold, 1.5)
+	local itemOriginIcon =
+		SuperheroTheme.icon("Icon", "", UDim2.fromScale(0.02, 0.5), UDim2.fromScale(0.09, 0.76), originChip, true)
+	itemOriginIcon.AnchorPoint = Vector2.new(0, 0.5)
+	itemOriginIcon.ZIndex = Z + 29
+	menu.itemOriginIcon = itemOriginIcon
+	menu.itemOriginBonus = label(
+		"Bonus",
+		"",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.12, 0.12),
+		UDim2.fromScale(0.85, 0.76),
+		originChip,
+		Enum.TextXAlignment.Left,
+		1.5
+	)
+	menu.itemOriginBonus.ZIndex = Z + 29
+
+	-- Grade S Base Stats Bar
+	local statsBar = box("StatsBar", UDim2.fromScale(0.03, 0.382), UDim2.fromScale(0.94, 0.105), card, COLORS.Inset)
+	statsBar.ZIndex = Z + 27
+	SuperheroTheme.stroke(statsBar, COLORS.SteelDeep, 1.4)
+	local gradeTag = label(
+		"GradeTag",
+		"GRADE S",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.015, 0.16),
+		UDim2.fromScale(0.145, 0.68),
+		statsBar,
+		Enum.TextXAlignment.Left,
+		1.5
+	)
+	gradeTag.ZIndex = Z + 28
+
+	local statsRow = Instance.new("Frame")
+	statsRow.Name = "StatsRow"
+	statsRow.BackgroundTransparency = 1
+	statsRow.Position = UDim2.fromScale(0.17, 0)
+	statsRow.Size = UDim2.fromScale(0.815, 1)
+	statsRow.ZIndex = Z + 28
+	statsRow.Parent = statsBar
+	local statsLayout = Instance.new("UIListLayout")
+	statsLayout.FillDirection = Enum.FillDirection.Horizontal
+	statsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	statsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	statsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	statsLayout.Padding = UDim.new(0, 8)
+	statsLayout.Parent = statsRow
+	menu.itemStatsRow = statsRow
+
+	-- Consistent-size Scrolling Passive & Ability Description Panel
+	local descScroll = Instance.new("ScrollingFrame")
+	descScroll.Name = "DescScroll"
+	descScroll.BackgroundTransparency = 1
+	descScroll.BorderSizePixel = 0
+	descScroll.Position = UDim2.fromScale(0.03, 0.505)
+	descScroll.Size = UDim2.fromScale(0.94, 0.405)
+	descScroll.CanvasSize = UDim2.new()
+	descScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	descScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	descScroll.ScrollBarThickness = 5
+	descScroll.ScrollBarImageColor3 = COLORS.Gold
+	descScroll.ZIndex = Z + 27
+	descScroll.Parent = card
+	local descLayout = Instance.new("UIListLayout")
+	descLayout.FillDirection = Enum.FillDirection.Vertical
+	descLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	descLayout.Padding = UDim.new(0, 8)
+	descLayout.Parent = descScroll
+	menu.itemDescScroll = descScroll
+
+	local function buildEffectCard(
+		name: string,
+		accentColor: Color3,
+		titleColor: Color3,
+		order: number
+	): (Frame, TextLabel, TextLabel)
+		local holder = Instance.new("Frame")
+		holder.Name = name
+		holder.BackgroundColor3 = COLORS.Inset
+		holder.BorderSizePixel = 0
+		holder.AutomaticSize = Enum.AutomaticSize.Y
+		holder.Size = UDim2.new(1, -8, 0, 0)
+		holder.LayoutOrder = order
+		holder.ZIndex = Z + 28
+		holder.Parent = descScroll
+		SuperheroTheme.corner(holder, 4)
+		SuperheroTheme.stroke(holder, accentColor, 1.5)
+
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 12)
+		pad.PaddingRight = UDim.new(0, 12)
+		pad.PaddingTop = UDim.new(0, 8)
+		pad.PaddingBottom = UDim.new(0, 10)
+		pad.Parent = holder
+
+		local innerLayout = Instance.new("UIListLayout")
+		innerLayout.FillDirection = Enum.FillDirection.Vertical
+		innerLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		innerLayout.Padding = UDim.new(0, 4)
+		innerLayout.Parent = holder
+
+		local title = Instance.new("TextLabel")
+		title.Name = "Title"
+		title.BackgroundTransparency = 1
+		title.Font = Enum.Font.Arcade
+		title.Text = ""
+		title.TextColor3 = titleColor
+		title.TextSize = 16
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.AutomaticSize = Enum.AutomaticSize.Y
+		title.Size = UDim2.fromScale(1, 0)
+		title.LayoutOrder = 1
+		title.ZIndex = Z + 29
+		title.Parent = holder
+		local titleStroke = Instance.new("UIStroke")
+		titleStroke.Color = COLORS.Ink
+		titleStroke.Thickness = 1.6
+		titleStroke.Parent = title
+
+		local body = Instance.new("TextLabel")
+		body.Name = "Body"
+		body.BackgroundTransparency = 1
+		body.Font = Enum.Font.Arcade
+		body.Text = ""
+		body.TextColor3 = COLORS.OffWhite
+		body.TextSize = 15
+		body.TextWrapped = true
+		body.TextXAlignment = Enum.TextXAlignment.Left
+		body.TextYAlignment = Enum.TextYAlignment.Top
+		body.AutomaticSize = Enum.AutomaticSize.Y
+		body.Size = UDim2.fromScale(1, 0)
+		body.LayoutOrder = 2
+		body.ZIndex = Z + 29
+		body.Parent = holder
+		local bodyStroke = Instance.new("UIStroke")
+		bodyStroke.Color = COLORS.Ink
+		bodyStroke.Thickness = 1.2
+		bodyStroke.Parent = body
+
+		return holder, title, body
+	end
+
+	menu.itemPassiveBox, menu.itemPassiveTitle, menu.itemPassiveBody =
+		buildEffectCard("PassiveCard", COLORS.GoldDeep, COLORS.GoldLight, 1)
+	menu.itemAbilityBox, menu.itemAbilityTitle, menu.itemAbilityBody =
+		buildEffectCard("AbilityCard", COLORS.CyanDeep, COLORS.CyanLight, 2)
+
+	local hint = label(
+		"CloseHint",
+		"TAP OUTSIDE TO CLOSE",
+		COLORS.Muted,
+		UDim2.fromScale(0.03, 0.925),
+		UDim2.fromScale(0.94, 0.052),
+		card,
+		nil,
+		1.3
+	)
+	hint.ZIndex = Z + 28
 end
 
 local function buildPicker(menu: OriginBossMenu, content: Frame)
@@ -1129,13 +2713,14 @@ local function buildPicker(menu: OriginBossMenu, content: Frame)
 	shade.Text = ""
 	shade.AutoButtonColor = false
 	shade.BackgroundColor3 = COLORS.Ink
-	shade.BackgroundTransparency = 0.35
+	shade.BackgroundTransparency = 0.30
 	shade.BorderSizePixel = 0
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.Visible = false
 	shade.ZIndex = Z + 20
 	shade.Parent = content
 	shade.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
 		closePicker(menu)
 	end)
 	menu.pickerShade = shade
@@ -1144,27 +2729,56 @@ local function buildPicker(menu: OriginBossMenu, content: Frame)
 	panel.Name = "Panel"
 	panel.Text = ""
 	panel.AutoButtonColor = false
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.fromScale(0.95, 0.94)
 	panel.BackgroundColor3 = COLORS.NavyBottom
 	panel.BorderSizePixel = 0
-	panel.Position = UDim2.fromScale(0.1, 0.04)
-	panel.Size = UDim2.fromScale(0.8, 0.92)
-	panel.ZIndex = Z + 1
+	panel.ZIndex = Z + 21
 	panel.Parent = shade
-	SuperheroTheme.corner(panel, 4)
-	SuperheroTheme.stroke(panel, COLORS.Gold, 2.5)
+	SuperheroTheme.corner(panel, 5)
+	SuperheroTheme.gradient(panel, COLORS.NavyTop, COLORS.NavyBottom, 90)
+	menu.pickerPanelStroke = SuperheroTheme.stroke(panel, COLORS.Gold, 2.5)
+
+	local panelScale = Instance.new("UIScale")
+	panelScale.Scale = 1
+	panelScale.Parent = panel
+	menu.pickerPanelScale = panelScale
+
+	-- Aligned Header Bar
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.BackgroundColor3 = COLORS.Inset
+	header.BackgroundTransparency = 0.25
+	header.BorderSizePixel = 0
+	header.Position = UDim2.fromScale(0.015, 0.018)
+	header.Size = UDim2.fromScale(0.97, 0.102)
+	header.ZIndex = Z + 22
+	header.Parent = panel
+	SuperheroTheme.corner(header, 4)
+	SuperheroTheme.stroke(header, COLORS.SteelDeep, 1.4)
+
+	local pickerOriginIcon =
+		SuperheroTheme.icon("OriginIcon", "", UDim2.fromScale(0.014, 0.5), UDim2.fromScale(0.044, 0.72), header, true)
+	pickerOriginIcon.AnchorPoint = Vector2.new(0, 0.5)
+	pickerOriginIcon.ZIndex = Z + 23
+	menu.pickerOriginIcon = pickerOriginIcon
 
 	menu.pickerTitle = label(
 		"Title",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.03, 0.025),
-		UDim2.fromScale(0.62, 0.09),
-		panel,
+		UDim2.fromScale(0.065, 0.14),
+		UDim2.fromScale(0.62, 0.72),
+		header,
 		Enum.TextXAlignment.Left,
 		2
 	)
+	menu.pickerTitle.ZIndex = Z + 23
+
 	menu.pickerRemove =
-		button("Remove", "REMOVE", UDim2.fromScale(0.66, 0.02), UDim2.fromScale(0.18, 0.1), panel, FIGHT_PALETTE)
+		button("Remove", "REMOVE", UDim2.fromScale(0.755, 0.12), UDim2.fromScale(0.145, 0.76), header, FIGHT_PALETTE)
+	menu.pickerRemove.root.ZIndex = Z + 24
 	menu.pickerRemove.root.Activated:Connect(function()
 		local boss = OriginBossDefinitions.byId[menu.bossId]
 		if boss == nil then
@@ -1179,36 +2793,385 @@ local function buildPicker(menu: OriginBossMenu, content: Frame)
 		closePicker(menu)
 		refreshDossier(menu)
 	end)
-	local close = button("Close", "X", UDim2.fromScale(0.86, 0.02), UDim2.fromScale(0.11, 0.1), panel, TAB_OFF)
+
+	local close =
+		button("Close", "X", UDim2.fromScale(0.912, 0.12), UDim2.fromScale(0.076, 0.76), header, FIGHT_PALETTE)
+	close.root.ZIndex = Z + 24
 	close.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
 		closePicker(menu)
 	end)
 
+	-- =========================================================================
+	-- LEFT PANE (0.015 .. 0.630): RARITY-FRAMED HERO GRID (PROPERLY PADDED!)
+	-- =========================================================================
+	local gridBox = box("GridBox", UDim2.fromScale(0.015, 0.135), UDim2.fromScale(0.615, 0.845), panel, COLORS.Inset)
+	gridBox.BackgroundTransparency = 0.2
+	gridBox.ZIndex = Z + 22
+	SuperheroTheme.stroke(gridBox, COLORS.SteelDeep, 1.4)
+
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "List"
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	list.Position = UDim2.fromScale(0.03, 0.15)
-	list.Size = UDim2.fromScale(0.94, 0.82)
+	list.Position = UDim2.fromScale(0.012, 0.018)
+	list.Size = UDim2.fromScale(0.976, 0.964)
 	list.CanvasSize = UDim2.new()
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.ScrollBarThickness = 6
 	list.ScrollBarImageColor3 = COLORS.Gold
-	list.ZIndex = Z + 1
-	list.Parent = panel
+	list.ZIndex = Z + 22
+	list.Parent = gridBox
+
+	local listPad = Instance.new("UIPadding")
+	listPad.PaddingTop = UDim.new(0, 6)
+	listPad.PaddingBottom = UDim.new(0, 12)
+	listPad.PaddingLeft = UDim.new(0, 6)
+	listPad.PaddingRight = UDim.new(0, 12)
+	listPad.Parent = list
+
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromScale(0.15, 0.4)
-	grid.CellPadding = UDim2.fromScale(0.012, 0.02)
+	grid.CellSize = UDim2.fromScale(0.232, 0.44)
+	grid.CellPadding = UDim2.fromScale(0.02, 0.03)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = list
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 0.78
 	aspect.Parent = grid
 	menu.pickerList = list
-	menu.pickerEmpty =
-		label("Empty", "", COLORS.CrimsonLight, UDim2.fromScale(0.1, 0.45), UDim2.fromScale(0.8, 0.08), panel, nil, 2)
+	menu.pickerTiles = {}
+	menu.pickerEmpty = label(
+		"Empty",
+		"",
+		COLORS.CrimsonLight,
+		UDim2.fromScale(0.06, 0.44),
+		UDim2.fromScale(0.88, 0.1),
+		gridBox,
+		nil,
+		2
+	)
+	menu.pickerEmpty.ZIndex = Z + 23
+
+	-- =========================================================================
+	-- RIGHT PANE (0.642 .. 0.985): LIVE HERO DETAILS INSPECTOR
+	-- =========================================================================
+	local detailBox =
+		box("DetailBox", UDim2.fromScale(0.642, 0.135), UDim2.fromScale(0.343, 0.845), panel, COLORS.Inset)
+	detailBox.ZIndex = Z + 22
+	SuperheroTheme.stroke(detailBox, COLORS.SteelDeep, 1.5)
+
+	menu.pickerDetailEmpty = label(
+		"DetailEmpty",
+		"SELECT A HERO\nTO INSPECT",
+		COLORS.Muted,
+		UDim2.fromScale(0.08, 0.40),
+		UDim2.fromScale(0.84, 0.18),
+		detailBox,
+		nil,
+		1.8
+	)
+	menu.pickerDetailEmpty.ZIndex = Z + 23
+
+	local dContent = Instance.new("Frame")
+	dContent.Name = "DetailContent"
+	dContent.BackgroundTransparency = 1
+	dContent.Size = UDim2.fromScale(1, 1)
+	dContent.ZIndex = Z + 23
+	dContent.Parent = detailBox
+	menu.pickerDetailContent = dContent
+
+	-- Hero Name + Rarity Badge
+	menu.pickerDetailName = label(
+		"HeroName",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.035, 0.02),
+		UDim2.fromScale(0.62, 0.075),
+		dContent,
+		Enum.TextXAlignment.Left,
+		2
+	)
+	menu.pickerDetailName.ZIndex = Z + 24
+
+	menu.pickerDetailRarity = SuperheroTheme.rarityBadge({
+		name = "RarityBadge",
+		position = UDim2.fromScale(0.67, 0.025),
+		size = UDim2.fromScale(0.295, 0.068),
+		parent = dContent,
+		zIndex = Z + 24,
+	})
+
+	-- Portrait Stage (Left half of top detail area)
+	local pRim = Instance.new("Frame")
+	pRim.Name = "PortraitRim"
+	pRim.BackgroundColor3 = COLORS.White
+	pRim.BorderSizePixel = 0
+	pRim.Position = UDim2.fromScale(0.035, 0.112)
+	pRim.Size = UDim2.fromScale(0.41, 0.345)
+	pRim.ZIndex = Z + 24
+	pRim.Parent = dContent
+	SuperheroTheme.corner(pRim, 4)
+	menu.pickerDetailRimGrad = SuperheroTheme.gradient(pRim, COLORS.GoldLight, COLORS.GoldDeep, 90)
+	SuperheroTheme.stroke(pRim, COLORS.Ink, 2)
+
+	local pPlate = Instance.new("Frame")
+	pPlate.Name = "Plate"
+	pPlate.BackgroundColor3 = COLORS.White
+	pPlate.BorderSizePixel = 0
+	pPlate.Position = UDim2.fromOffset(3, 3)
+	pPlate.Size = UDim2.new(1, -6, 1, -6)
+	pPlate.ClipsDescendants = true
+	pPlate.ZIndex = Z + 25
+	pPlate.Parent = pRim
+	SuperheroTheme.corner(pPlate, 3)
+	menu.pickerDetailPlateGrad = SuperheroTheme.gradient(pPlate, COLORS.PlateTop, COLORS.Inset, 90)
+
+	local pGlow = Instance.new("Frame")
+	pGlow.Name = "Glow"
+	pGlow.BorderSizePixel = 0
+	pGlow.Size = UDim2.fromScale(1, 1)
+	pGlow.ZIndex = Z + 25
+	pGlow.Parent = pPlate
+	menu.pickerDetailGlow = pGlow
+
+	local dArt = MenuKit.portrait("Art", UDim2.fromScale(0.08, 0.06), UDim2.fromScale(0.84, 0.72), pPlate, false)
+	dArt.ZIndex = Z + 26
+	menu.pickerDetailArt = dArt
+
+	local dRole =
+		SuperheroTheme.icon("Role", "", UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.24, 0.20), pPlate, true)
+	dRole.ZIndex = Z + 27
+	menu.pickerDetailRole = dRole
+
+	local dOrigin =
+		SuperheroTheme.icon("Origin", "", UDim2.fromScale(0.95, 0.04), UDim2.fromScale(0.24, 0.20), pPlate, true)
+	dOrigin.AnchorPoint = Vector2.new(1, 0)
+	dOrigin.ZIndex = Z + 27
+	menu.pickerDetailOrigin = dOrigin
+
+	local dEmblem = MenuKit.portrait("Emblem", UDim2.fromScale(0.95, 0.26), UDim2.fromScale(0.26, 0.22), pPlate, true)
+	dEmblem.AnchorPoint = Vector2.new(1, 0)
+	dEmblem.Visible = false
+	dEmblem.ZIndex = Z + 27
+	menu.pickerDetailEmblem = dEmblem
+
+	local dGrade = label(
+		"Grade",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.26),
+		UDim2.fromScale(0.32, 0.16),
+		pPlate,
+		Enum.TextXAlignment.Left,
+		1.8
+	)
+	dGrade.Visible = false
+	dGrade.ZIndex = Z + 27
+	menu.pickerDetailGrade = dGrade
+
+	local starRow = Instance.new("Frame")
+	starRow.Name = "Stars"
+	starRow.BackgroundTransparency = 1
+	starRow.Position = UDim2.fromScale(0.06, 0.82)
+	starRow.Size = UDim2.fromScale(0.88, 0.14)
+	starRow.ZIndex = Z + 27
+	starRow.Parent = pPlate
+	local starLayout = Instance.new("UIListLayout")
+	starLayout.FillDirection = Enum.FillDirection.Horizontal
+	starLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	starLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	starLayout.Padding = UDim.new(0.01, 0)
+	starLayout.Parent = starRow
+	local dStars: { ImageLabel } = {}
+	for starIndex = 1, HeroStats.MAX_STARS do
+		local st = SuperheroTheme.icon(
+			`Star{starIndex}`,
+			UiIcons.Star,
+			UDim2.new(),
+			UDim2.fromScale(PICKER_STAR_WIDTH, 0.95),
+			starRow,
+			true
+		)
+		st.Visible = false
+		st.ZIndex = Z + 27
+		table.insert(dStars, st)
+	end
+	menu.pickerDetailStars = dStars
+
+	-- Live Icon-Driven Stats (Right half of top detail area)
+	menu.pickerDetailLevel = label(
+		"Level",
+		"",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.47, 0.112),
+		UDim2.fromScale(0.495, 0.052),
+		dContent,
+		Enum.TextXAlignment.Left,
+		1.5
+	)
+	menu.pickerDetailLevel.ZIndex = Z + 24
+
+	menu.pickerDetailCombat = label(
+		"Combat",
+		"",
+		COLORS.Muted,
+		UDim2.fromScale(0.47, 0.165),
+		UDim2.fromScale(0.495, 0.042),
+		dContent,
+		Enum.TextXAlignment.Left,
+		1.2
+	)
+	menu.pickerDetailCombat.ZIndex = Z + 24
+
+	local function statLine(name: string, iconImg: string, y: number, color: Color3): TextLabel
+		local ic = SuperheroTheme.icon(
+			`{name}Icon`,
+			iconImg,
+			UDim2.fromScale(0.47, y + 0.028),
+			UDim2.fromScale(0.085, 0.052),
+			dContent,
+			true
+		)
+		ic.AnchorPoint = Vector2.new(0, 0.5)
+		ic.ZIndex = Z + 24
+		local val = label(
+			name,
+			"",
+			color,
+			UDim2.fromScale(0.565, y),
+			UDim2.fromScale(0.40, 0.056),
+			dContent,
+			Enum.TextXAlignment.Left,
+			1.6
+		)
+		val.ZIndex = Z + 24
+		return val
+	end
+
+	menu.pickerDetailHp = statLine("Hp", UiIcons.Hp, 0.215, COLORS.EmeraldLight)
+	menu.pickerDetailAtk = statLine("Atk", UiIcons.Atk, 0.275, COLORS.CrimsonLight)
+	menu.pickerDetailPwr = statLine("Pwr", UiIcons.Power, 0.335, COLORS.GoldLight)
+
+	menu.pickerDetailExtra = label(
+		"Extra",
+		"",
+		COLORS.Muted,
+		UDim2.fromScale(0.47, 0.398),
+		UDim2.fromScale(0.495, 0.036),
+		dContent,
+		Enum.TextXAlignment.Left,
+		1.1
+	)
+	menu.pickerDetailExtra.ZIndex = Z + 24
+
+	-- Squad status chip (e.g. "IN SQUAD: BR")
+	local slotChip =
+		box("SlotChip", UDim2.fromScale(0.47, 0.440), UDim2.fromScale(0.495, 0.048), dContent, COLORS.Track)
+	slotChip.Visible = false
+	slotChip.ZIndex = Z + 24
+	menu.pickerDetailSlotStroke = SuperheroTheme.stroke(slotChip, COLORS.Gold, 1.4)
+	menu.pickerDetailSlotLabel = label(
+		"Text",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.10),
+		UDim2.fromScale(0.90, 0.80),
+		slotChip,
+		nil,
+		1.3
+	)
+	menu.pickerDetailSlotLabel.ZIndex = Z + 25
+	menu.pickerDetailSlotBadge = slotChip
+
+	-- Ultimate / Passive Ability Card (using HeroesMenu's exact AbilitySwitch!)
+	local abilityCard =
+		box("AbilityCard", UDim2.fromScale(0.035, 0.502), UDim2.fromScale(0.93, 0.335), dContent, COLORS.Track)
+	abilityCard.ZIndex = Z + 24
+	SuperheroTheme.stroke(abilityCard, COLORS.SteelDeep, 1.4)
+
+	local abilName = label(
+		"AbilityName",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.04, 0.24),
+		UDim2.fromScale(0.92, 0.16),
+		abilityCard,
+		Enum.TextXAlignment.Left,
+		1.6
+	)
+	abilName.ZIndex = Z + 25
+
+	local abilDesc = label(
+		"AbilityDesc",
+		"",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.04, 0.42),
+		UDim2.fromScale(0.92, 0.54),
+		abilityCard,
+		Enum.TextXAlignment.Left,
+		1.1
+	)
+	abilDesc.TextYAlignment = Enum.TextYAlignment.Top
+	abilDesc.ZIndex = Z + 25
+
+	menu.pickerAbilitySwitch = AbilitySwitch.new({
+		card = abilityCard,
+		nameLabel = abilName,
+		descLabel = abilDesc,
+		position = UDim2.fromScale(0.03, 0.04),
+		size = UDim2.fromScale(0.94, 0.175),
+		zIndex = Z + 25,
+	})
+
+	-- Primary Action Button: ASSIGN TO FL / SWAP BR → FL / REMOVE (FL)
+	menu.pickerAction = button(
+		"Assign",
+		"ASSIGN",
+		UDim2.fromScale(0.035, 0.855),
+		UDim2.fromScale(0.93, 0.122),
+		dContent,
+		EMERALD_PALETTE
+	)
+	menu.pickerAction.root.ZIndex = Z + 25
+	menu.pickerAction.root.Activated:Connect(function()
+		local boss = OriginBossDefinitions.byId[menu.bossId]
+		local heroId: string? = menu.pickerSelected
+		if boss == nil or heroId == nil then
+			return
+		end
+		local origin = boss.origin
+		local squad = table.clone(squadOf(menu, origin))
+		local target: number = menu.pickerSlot
+		SoundPlayer.play("ui_click")
+		if squad[target] == heroId then
+			table.remove(squad, target)
+			menu.squads[origin] = squad
+		else
+			place(menu, origin, target, heroId)
+		end
+		closePicker(menu)
+		refreshDossier(menu)
+	end)
+
+	-- Consistent pixel font sizing for picker roster cards across all viewport resolutions
+	local function syncPickerCardSizes()
+		local absSize = panel.AbsoluteSize
+		if absSize.Y <= 0 then
+			return
+		end
+		local namePx = math.clamp(math.floor(absSize.Y * 0.025), 10, 16)
+		local metaPx = math.clamp(math.floor(absSize.Y * 0.022), 9, 14)
+		menu.pickerNameSize = namePx
+		menu.pickerMetaSize = metaPx
+		for _, tileInfo in menu.pickerTiles do
+			tileInfo.nameLbl.TextSize = namePx
+			tileInfo.pwrLbl.TextSize = metaPx
+			tileInfo.lvLbl.TextSize = metaPx
+		end
+	end
+	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncPickerCardSizes)
+	syncPickerCardSizes()
 end
 
 local function buildResult(menu: OriginBossMenu, menuLayer: Frame)
@@ -1216,55 +3179,288 @@ local function buildResult(menu: OriginBossMenu, menuLayer: Frame)
 		name = "OriginBossResult",
 		title = "ORIGIN BOSS",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.56, 0.66),
+		size = UDim2.fromScale(0.60, 0.68),
 	})
 	local content = result.content
+
+	-- =========================================================================
+	-- TOP OUTCOME BANNER (0.02 .. 0.28): Boss Portrait + VICTORY/DEFEATED + Pills
+	-- =========================================================================
+	local banner = box("Banner", UDim2.fromScale(0.03, 0.02), UDim2.fromScale(0.94, 0.27), content, COLORS.Inset)
+	banner.ClipsDescendants = true
+	banner.ZIndex = Z + 1
+	menu.resultBannerGrad = SuperheroTheme.gradient(banner, COLORS.PlateTop, COLORS.Inset, 90)
+	menu.resultBannerStroke = SuperheroTheme.stroke(banner, COLORS.Gold, 2)
+
+	-- Boss portrait framed cleanly on the left of the outcome banner
+	local bossFrame = box("BossFrame", UDim2.fromScale(0.02, 0.10), UDim2.fromScale(0.16, 0.80), banner, COLORS.Track)
+	bossFrame.ZIndex = Z + 2
+	menu.resultBossStroke = SuperheroTheme.stroke(bossFrame, COLORS.Gold, 1.8)
+	local bossAspect = Instance.new("UIAspectRatioConstraint")
+	bossAspect.AspectRatio = 1
+	bossAspect.Parent = bossFrame
+	local bossPortrait =
+		SuperheroTheme.icon("Portrait", "", UDim2.fromScale(0.06, 0.06), UDim2.fromScale(0.88, 0.88), bossFrame, false)
+	bossPortrait.ZIndex = Z + 3
+	menu.resultBossPortrait = bossPortrait
+	local bossOrigin =
+		SuperheroTheme.icon("Origin", "", UDim2.fromScale(0.96, 0.04), UDim2.fromScale(0.34, 0.34), bossFrame, true)
+	bossOrigin.AnchorPoint = Vector2.new(1, 0)
+	bossOrigin.ZIndex = Z + 4
+	menu.resultBossOrigin = bossOrigin
+
 	menu.resultTitle = label(
 		"Ending",
-		"",
+		"VICTORY!",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.03),
-		UDim2.fromScale(0.9, 0.13),
-		content,
+		UDim2.fromScale(0.20, 0.08),
+		UDim2.fromScale(0.77, 0.46),
+		banner,
+		Enum.TextXAlignment.Left,
+		2.6
+	)
+	menu.resultTitle.ZIndex = Z + 3
+
+	-- Compact Telemetry Pills Row: [EASY] [14S] [HARD UNLOCKED! / FREE RETRY]
+	local pillRow = Instance.new("Frame")
+	pillRow.Name = "Pills"
+	pillRow.BackgroundTransparency = 1
+	pillRow.Position = UDim2.fromScale(0.20, 0.58)
+	pillRow.Size = UDim2.fromScale(0.77, 0.30)
+	pillRow.ZIndex = Z + 3
+	pillRow.Parent = banner
+	local pillLayout = Instance.new("UIListLayout")
+	pillLayout.FillDirection = Enum.FillDirection.Horizontal
+	pillLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	pillLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	pillLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	pillLayout.Padding = UDim.new(0.025, 0)
+	pillLayout.Parent = pillRow
+
+	local function metaPill(name: string, widthScale: number, order: number): (Frame, UIStroke, TextLabel)
+		local p = Instance.new("Frame")
+		p.Name = name
+		p.BackgroundColor3 = COLORS.Track
+		p.BorderSizePixel = 0
+		p.Size = UDim2.fromScale(widthScale, 0.92)
+		p.LayoutOrder = order
+		p.ZIndex = Z + 3
+		p.Parent = pillRow
+		SuperheroTheme.corner(p, 3)
+		local st = SuperheroTheme.stroke(p, COLORS.SteelDeep, 1.4)
+		local txt =
+			label("Text", "", COLORS.OffWhite, UDim2.fromScale(0.06, 0.08), UDim2.fromScale(0.88, 0.84), p, nil, 1.4)
+		txt.ZIndex = Z + 4
+		return p, st, txt
+	end
+
+	local tierPill, tierPillStroke, tierPillText = metaPill("TierPill", 0.24, 1)
+	local timePill, _, timePillText = metaPill("TimePill", 0.16, 2)
+	local tagPill, tagPillStroke, tagPillText = metaPill("TagPill", 0.48, 3)
+	menu.resultTierPill = tierPill
+	menu.resultTierStroke = tierPillStroke
+	menu.resultTierText = tierPillText
+	menu.resultTimePill = timePill
+	menu.resultTimeText = timePillText
+	menu.resultTagPill = tagPill
+	menu.resultTagStroke = tagPillStroke
+	menu.resultTagText = tagPillText
+
+	-- =========================================================================
+	-- MIDDLE BODY (0.31 .. 0.76): VICTORY REWARDS vs DEFEAT COUNTER-TIP
+	-- =========================================================================
+
+	-- Victory Body: Big Icon Reward Tiles + Optional Shimmering Gear Drop Card
+	local winBody = Instance.new("Frame")
+	winBody.Name = "WinBody"
+	winBody.BackgroundTransparency = 1
+	winBody.Position = UDim2.fromScale(0.03, 0.31)
+	winBody.Size = UDim2.fromScale(0.94, 0.46)
+	winBody.Visible = false
+	winBody.ZIndex = Z + 1
+	winBody.Parent = content
+	menu.resultWinBody = winBody
+
+	-- Centered row of chunky icon+number reward tiles (Gems, Ore, 1st Win Bonus, Drop Card)
+	local lootRow = Instance.new("Frame")
+	lootRow.Name = "LootRow"
+	lootRow.BackgroundTransparency = 1
+	lootRow.Position = UDim2.fromScale(0, 0.04)
+	lootRow.Size = UDim2.fromScale(1, 0.78)
+	lootRow.ZIndex = Z + 2
+	lootRow.Parent = winBody
+	local lootLayout = Instance.new("UIListLayout")
+	lootLayout.FillDirection = Enum.FillDirection.Horizontal
+	lootLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	lootLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	lootLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	lootLayout.Padding = UDim.new(0.03, 0)
+	lootLayout.Parent = lootRow
+
+	local function makeRewardTile(
+		name: string,
+		iconImg: string,
+		tagText: string,
+		accent: Color3,
+		valueColor: Color3,
+		order: number
+	): (Frame, TextLabel)
+		local tile = Instance.new("Frame")
+		tile.Name = name
+		tile.BackgroundColor3 = COLORS.Inset
+		tile.BorderSizePixel = 0
+		tile.Size = UDim2.fromScale(0.22, 0.92)
+		tile.LayoutOrder = order
+		tile.ZIndex = Z + 2
+		tile.Parent = lootRow
+		SuperheroTheme.corner(tile, 5)
+		SuperheroTheme.gradient(tile, COLORS.PlateBottom, COLORS.Track, 90)
+		SuperheroTheme.stroke(tile, accent, 2)
+
+		local tag =
+			label("Tag", tagText, accent, UDim2.fromScale(0.06, 0.06), UDim2.fromScale(0.88, 0.18), tile, nil, 1.4)
+		tag.ZIndex = Z + 3
+
+		local ic =
+			SuperheroTheme.icon("Icon", iconImg, UDim2.fromScale(0.5, 0.48), UDim2.fromScale(0.54, 0.44), tile, true)
+		ic.AnchorPoint = Vector2.new(0.5, 0.5)
+		ic.ZIndex = Z + 3
+
+		local val =
+			label("Value", "+0", valueColor, UDim2.fromScale(0.06, 0.72), UDim2.fromScale(0.88, 0.24), tile, nil, 2)
+		val.ZIndex = Z + 3
+		return tile, val
+	end
+
+	menu.resultGemsTile, menu.resultGemsVal =
+		makeRewardTile("GemsTile", UiIcons.Gem, "GEMS", COLORS.Cyan, COLORS.CyanLight, 1)
+	menu.resultOreTile, menu.resultOreVal =
+		makeRewardTile("OreTile", UiIcons.Ore, "ORE", COLORS.SteelLight, COLORS.OffWhite, 2)
+	menu.resultFirstTile, menu.resultFirstVal =
+		makeRewardTile("FirstTile", UiIcons.Gem, "1ST WIN", COLORS.Gold, COLORS.GoldLight, 3)
+
+	-- Shimmering Gear Drop Tile (shown right beside the currency tiles when gear drops!)
+	local dropTile = Instance.new("Frame")
+	dropTile.Name = "DropTile"
+	dropTile.BackgroundColor3 = COLORS.White
+	dropTile.BorderSizePixel = 0
+	dropTile.Size = UDim2.fromScale(0.24, 0.96)
+	dropTile.LayoutOrder = 4
+	dropTile.Visible = false
+	dropTile.ZIndex = Z + 2
+	dropTile.Parent = lootRow
+	SuperheroTheme.corner(dropTile, 5)
+	local dropRarityCard = buildRarityCard(dropTile, Z + 2, 0.12, 0.26)
+
+	local dropGradePill = Instance.new("Frame")
+	dropGradePill.Name = "GradePill"
+	dropGradePill.BackgroundColor3 = COLORS.Ink
+	dropGradePill.BackgroundTransparency = 0.15
+	dropGradePill.BorderSizePixel = 0
+	dropGradePill.Position = UDim2.fromScale(0.06, 0.05)
+	dropGradePill.Size = UDim2.fromScale(0.40, 0.18)
+	dropGradePill.ZIndex = Z + 5
+	dropGradePill.Parent = dropRarityCard.plate
+	SuperheroTheme.corner(dropGradePill, 3)
+	menu.resultDropGradeStroke = SuperheroTheme.stroke(dropGradePill, COLORS.GoldLight, 1.4)
+	menu.resultDropGrade = label(
+		"Grade",
+		"S",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.06, 0.06),
+		UDim2.fromScale(0.88, 0.88),
+		dropGradePill,
 		nil,
-		2.4
+		1.5
 	)
-	menu.resultLines = paragraph(
-		label(
-			"Lines",
-			"",
-			COLORS.OffWhite,
-			UDim2.fromScale(0.05, 0.2),
-			UDim2.fromScale(0.66, 0.54),
-			content,
-			Enum.TextXAlignment.Left,
-			1.2
-		),
-		24
+	menu.resultDropGrade.ZIndex = Z + 6
+
+	local dropFooter = Instance.new("Frame")
+	dropFooter.Name = "Footer"
+	dropFooter.BackgroundColor3 = COLORS.Ink
+	dropFooter.BackgroundTransparency = 0.18
+	dropFooter.BorderSizePixel = 0
+	dropFooter.Position = UDim2.fromScale(0, 0.72)
+	dropFooter.Size = UDim2.fromScale(1, 0.28)
+	dropFooter.ZIndex = Z + 5
+	dropFooter.Parent = dropRarityCard.plate
+	menu.resultDropName =
+		label("Name", "", COLORS.White, UDim2.fromScale(0.05, 0.08), UDim2.fromScale(0.90, 0.84), dropFooter, nil, 1.4)
+	menu.resultDropName.TextWrapped = true
+	menu.resultDropName.ZIndex = Z + 6
+
+	menu.resultDropTile = dropTile
+	menu.resultDropCard = dropRarityCard
+
+	-- Subtle bottom micro-caption on Victory (only for already-cleared or hourly reset notice)
+	menu.resultWinNote =
+		label("WinNote", "", COLORS.Muted, UDim2.fromScale(0.04, 0.85), UDim2.fromScale(0.92, 0.14), winBody, nil, 1.4)
+	menu.resultWinNote.ZIndex = Z + 3
+
+	-- Defeat Body: Clean Framed Counter-Tip Card (no redundant walls of text!)
+	local loseBody = box("LoseBody", UDim2.fromScale(0.03, 0.33), UDim2.fromScale(0.94, 0.42), content, COLORS.Inset)
+	loseBody.ClipsDescendants = true
+	loseBody.Visible = false
+	loseBody.ZIndex = Z + 1
+	SuperheroTheme.stroke(loseBody, COLORS.SteelDeep, 1.6)
+	menu.resultLoseBody = loseBody
+
+	local loseAccent = Instance.new("Frame")
+	loseAccent.Name = "Accent"
+	loseAccent.BackgroundColor3 = COLORS.Crimson
+	loseAccent.BorderSizePixel = 0
+	loseAccent.Size = UDim2.new(0, 5, 1, 0)
+	loseAccent.ZIndex = Z + 2
+	loseAccent.Parent = loseBody
+	menu.resultLoseAccent = loseAccent
+
+	local tipHeader = label(
+		"TipHeader",
+		"COUNTER TIP",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.04, 0.10),
+		UDim2.fromScale(0.92, 0.22),
+		loseBody,
+		Enum.TextXAlignment.Left,
+		1.8
 	)
-	menu.resultLines.RichText = true
+	tipHeader.ZIndex = Z + 2
 
-	local dropCard = box("Drop", UDim2.fromScale(0.74, 0.22), UDim2.fromScale(0.21, 0.36), content, COLORS.Steel)
-	SuperheroTheme.gradient(dropCard, COLORS.White, COLORS.Inset, 90)
-	menu.resultDropStroke = SuperheroTheme.stroke(dropCard, COLORS.Ink, 2)
-	local dropIcon = Instance.new("ImageLabel")
-	dropIcon.Name = "Icon"
-	dropIcon.BackgroundTransparency = 1
-	dropIcon.Position = UDim2.fromScale(0.08, 0.08)
-	dropIcon.Size = UDim2.fromScale(0.84, 0.84)
-	dropIcon.ScaleType = Enum.ScaleType.Fit
-	dropIcon.ResampleMode = Enum.ResamplerMode.Pixelated
-	dropIcon.ZIndex = Z + 1
-	dropIcon.Parent = dropCard
-	local aspect = Instance.new("UIAspectRatioConstraint")
-	aspect.AspectRatio = 1
-	aspect.Parent = dropCard
-	menu.resultDrop = dropCard
-	menu.resultDropIcon = dropIcon
+	local tipBody = Instance.new("TextLabel")
+	tipBody.Name = "TipBody"
+	tipBody.BackgroundTransparency = 1
+	tipBody.Font = Enum.Font.Arcade
+	tipBody.Text = ""
+	tipBody.TextColor3 = COLORS.OffWhite
+	tipBody.TextSize = 18
+	tipBody.TextWrapped = true
+	tipBody.TextXAlignment = Enum.TextXAlignment.Left
+	tipBody.TextYAlignment = Enum.TextYAlignment.Top
+	tipBody.Position = UDim2.fromScale(0.04, 0.36)
+	tipBody.Size = UDim2.fromScale(0.92, 0.56)
+	tipBody.ZIndex = Z + 2
+	tipBody.Parent = loseBody
+	local tipStroke = Instance.new("UIStroke")
+	tipStroke.Color = COLORS.Ink
+	tipStroke.Thickness = 1.4
+	tipStroke.Parent = tipBody
+	menu.resultTipBody = tipBody
 
+	local function syncResultSizes()
+		local absSize = content.AbsoluteSize
+		if absSize.Y <= 0 then
+			return
+		end
+		tipBody.TextSize = math.clamp(math.floor(absSize.Y * 0.044), 13, 22)
+	end
+	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncResultSizes)
+	syncResultSizes()
+
+	-- Bottom Action Buttons
 	local again =
-		button("Again", "VIEW BOSS", UDim2.fromScale(0.06, 0.8), UDim2.fromScale(0.42, 0.15), content, FIGHT_PALETTE)
-	local leave = button("Leave", "LEAVE", UDim2.fromScale(0.52, 0.8), UDim2.fromScale(0.42, 0.15), content, TAB_OFF)
+		button("Again", "VIEW BOSS", UDim2.fromScale(0.03, 0.81), UDim2.fromScale(0.45, 0.16), content, FIGHT_PALETTE)
+	local leave = button("Leave", "LEAVE", UDim2.fromScale(0.52, 0.81), UDim2.fromScale(0.45, 0.16), content, TAB_OFF)
+	menu.resultAgain = again
 
 	local function leaveFight()
 		if not result.shade.Visible then
@@ -1309,10 +3505,13 @@ function OriginBossMenu.create(menuLayer: Frame, callbacks: Callbacks): OriginBo
 		toastVersion = 0,
 		resultBoss = nil,
 		resultTier = nil,
+		hoveredSlot = nil,
+		pressedSlot = nil,
 	}
 	local content = modal.content
 	buildRingPage(menu, content)
 	buildDossierPage(menu, content)
+	buildItemPopup(menu, content)
 	buildPicker(menu, content)
 	buildResult(menu, menuLayer)
 
@@ -1320,6 +3519,7 @@ function OriginBossMenu.create(menuLayer: Frame, callbacks: Callbacks): OriginBo
 		if not modal.shade.Visible then
 			return
 		end
+		closeItemPopup(menu)
 		modal.shade.Visible = false
 		SoundPlayer.play("ui_modal_close")
 		callbacks.onClose()
@@ -1333,7 +3533,9 @@ function OriginBossMenu.create(menuLayer: Frame, callbacks: Callbacks): OriginBo
 				return
 			end
 			SoundPlayer.play("ui_click")
-			if menu.pickerShade.Visible then
+			if menu.itemShade.Visible then
+				closeItemPopup(menu)
+			elseif menu.pickerShade.Visible then
 				closePicker(menu)
 			elseif menu.bossId then
 				showRing(menu)
@@ -1379,6 +3581,7 @@ function OriginBossMenu.close(menu: OriginBossMenu)
 	if not menu.modal.shade.Visible then
 		return
 	end
+	closeItemPopup(menu)
 	menu.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
@@ -1420,62 +3623,105 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 	end
 	menu.resultBoss = boss.id
 	menu.resultTier = shown.tier
+
+	local originColor = Origins.COLORS[boss.origin]
 	local tierName = string.upper(shown.tier)
-	local lines: { string } = {}
-	local gold = hex(COLORS.GoldLight)
+	menu.result.titleLabel.Text = string.upper(boss.name)
+	menu.resultBossPortrait.Image = bossArt(boss.id, true)
+	menu.resultBossOrigin.Image = UiIcons.Origins[boss.origin]
+	menu.resultBossStroke.Color = originColor
+
+	menu.resultTierText.Text = tierName
+	menu.resultTierStroke.Color = if tierName == "NIGHTMARE"
+		then COLORS.Crimson
+		elseif tierName == "HARD" then COLORS.Gold
+		else COLORS.Emerald
+	menu.resultTierText.TextColor3 = if tierName == "NIGHTMARE"
+		then COLORS.CrimsonLight
+		elseif tierName == "HARD" then COLORS.GoldLight
+		else COLORS.EmeraldLight
+
+	menu.resultTimeText.Text = `{math.round(shown.seconds)}S`
+
 	if shown.won then
-		menu.resultTitle.Text = `{string.upper(boss.name)} FALLS!`
+		menu.resultTitle.Text = "VICTORY!"
 		menu.resultTitle.TextColor3 = COLORS.GoldLight
-		table.insert(lines, `{tierName} WON IN {math.round(shown.seconds)} S`)
-	else
-		menu.resultTitle.Text = "DEFEATED"
-		menu.resultTitle.TextColor3 = COLORS.CrimsonLight
-		table.insert(lines, `YOUR SQUAD FELL ON {tierName}. A LOSS USES NO WIN.`)
-		table.insert(lines, `<font color="{gold}">TIP:</font> {boss.tip}`)
-	end
-	if shown.paid then
-		table.insert(
-			lines,
-			`<font color="{gold}">+{SuperheroTheme.withCommas(shown.gems)} GEMS  +{shown.ore} ORE</font>`
-		)
+		menu.resultBannerStroke.Color = COLORS.Gold
+		menu.resultBannerGrad.Color = ColorSequence.new(originColor:Lerp(COLORS.NavyTop, 0.65), COLORS.Inset)
+		menu.resultBossPortrait.ImageColor3 = Color3.fromRGB(140, 148, 170)
+
+		local unlockedNext: string? = nil
 		if shown.first then
-			table.insert(
-				lines,
-				`<font color="{gold}">FIRST {tierName} WIN: +{SuperheroTheme.withCommas(shown.firstGems)} GEMS</font>`
-			)
 			local index = OriginBossRules.tierIndex(shown.tier)
 			local nextTier = if index then OriginBossConfig.TIERS[index + 1] else nil
 			if nextTier then
-				table.insert(lines, `{string.upper(nextTier.name)} IS OPEN!`)
+				unlockedNext = `{string.upper(nextTier.name)} UNLOCKED!`
 			end
 		end
-		local drop = shown.drop
+		menu.resultTagPill.Visible = unlockedNext ~= nil
+		if unlockedNext then
+			menu.resultTagText.Text = unlockedNext
+			menu.resultTagText.TextColor3 = COLORS.EmeraldLight
+			menu.resultTagStroke.Color = COLORS.Emerald
+		end
+
+		menu.resultWinBody.Visible = true
+		menu.resultLoseBody.Visible = false
+
+		menu.resultGemsTile.Visible = shown.paid and shown.gems > 0
+		menu.resultGemsVal.Text = `+{SuperheroTheme.withCommas(shown.gems)}`
+		menu.resultOreTile.Visible = shown.paid and shown.ore > 0
+		menu.resultOreVal.Text = `+{SuperheroTheme.withCommas(shown.ore)}`
+		menu.resultFirstTile.Visible = shown.paid and shown.first and shown.firstGems > 0
+		menu.resultFirstVal.Text = `+{SuperheroTheme.withCommas(shown.firstGems)}`
+
+		local drop = if shown.paid then shown.drop else nil
+		menu.resultDropTile.Visible = drop ~= nil
 		if drop then
 			local definition = GearDefinitions[drop.gearId]
 			local name = if definition then string.upper(definition.name) else drop.gearId
+			showOnRarityCard(menu.resultDropCard, drop.gearId)
+			menu.resultDropGrade.Text = GearStats.grade(drop.quality)
 			if shown.soldGems > 0 then
-				local why = if shown.autoSold then "AUTO SELL" else "BAG FULL"
-				table.insert(lines, `{name} SOLD ({why}): +{SuperheroTheme.withCommas(shown.soldGems)} GEMS`)
+				menu.resultDropName.Text = `SOLD +{SuperheroTheme.withCommas(shown.soldGems)}`
+				menu.resultDropName.TextColor3 = COLORS.GoldLight
 			else
-				table.insert(lines, `DROP: {name} (GRADE {GearStats.grade(drop.quality)})`)
+				menu.resultDropName.Text = name
+				menu.resultDropName.TextColor3 = COLORS.White
 			end
-		else
-			table.insert(lines, "NO PIECE THIS TIME")
 		end
-	elseif shown.won then
-		table.insert(lines, "ALREADY CLEARED THIS HOUR")
-	end
-	table.insert(lines, if shown.winsLeft > 0 then "RETRY AVAILABLE" else "NEXT WIN AVAILABLE ON THE HOUR")
-	menu.resultLines.Text = table.concat(lines, "\n")
 
-	local drop = shown.drop
-	menu.resultDrop.Visible = drop ~= nil
-	if drop then
-		local definition = GearDefinitions[drop.gearId]
-		local rarity = if definition then definition.rarity else "Legendary"
-		MenuKit.showGear(menu.resultDropIcon, drop.gearId)
-		menu.resultDrop.BackgroundColor3 = COLORS.Rarity[rarity] or COLORS.Steel
-		menu.resultDropStroke.Color = COLORS.Rarity[rarity] or COLORS.Ink
+		if not shown.paid then
+			menu.resultWinNote.Text = "ALREADY CLEARED THIS HOUR"
+			menu.resultWinNote.TextColor3 = COLORS.Muted
+		elseif shown.winsLeft <= 0 then
+			menu.resultWinNote.Text = "NEXT WIN ON THE HOUR"
+			menu.resultWinNote.TextColor3 = COLORS.Muted
+		else
+			menu.resultWinNote.Text = ""
+		end
+
+		menu.resultAgain.setText("VIEW BOSS")
+		menu.resultAgain.setPalette(GOLD_PALETTE)
+	else
+		menu.resultTitle.Text = "DEFEATED"
+		menu.resultTitle.TextColor3 = COLORS.CrimsonLight
+		menu.resultBannerStroke.Color = COLORS.Crimson
+		menu.resultBannerGrad.Color = ColorSequence.new(COLORS.CrimsonDeep:Lerp(COLORS.NavyTop, 0.55), COLORS.Inset)
+		menu.resultBossPortrait.ImageColor3 = COLORS.White
+
+		menu.resultTagPill.Visible = true
+		menu.resultTagText.Text = "FREE RETRY"
+		menu.resultTagText.TextColor3 = COLORS.EmeraldLight
+		menu.resultTagStroke.Color = COLORS.Emerald
+
+		menu.resultWinBody.Visible = false
+		menu.resultLoseBody.Visible = true
+		menu.resultLoseAccent.BackgroundColor3 = originColor
+		menu.resultTipBody.Text = boss.tip
+
+		menu.resultAgain.setText("RETRY")
+		menu.resultAgain.setPalette(FIGHT_PALETTE)
 	end
 
 	menu.modal.shade.Visible = false

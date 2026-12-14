@@ -198,9 +198,32 @@ export type BossRushMenu = {
 	toastVersion: number,
 	-- Run Result modal.
 	result: SuperheroTheme.Modal,
+	resultBannerGrad: UIGradient,
+	resultBannerStroke: UIStroke,
 	resultTitle: TextLabel,
-	resultLines: TextLabel,
+	resultCountPill: TextLabel,
+	resultCountStroke: UIStroke,
+	resultTagPill: Frame,
+	resultTagStroke: UIStroke,
+	resultTagText: TextLabel,
+	resultPips: { Frame },
+	resultRewardsRow: Frame,
+	resultGemsTile: Frame,
+	resultGemsVal: TextLabel,
+	resultOreTile: Frame,
+	resultOreVal: TextLabel,
+	resultTokensTile: Frame,
+	resultTokensVal: TextLabel,
+	resultSeedTile: Frame,
+	resultSeedVal: TextLabel,
+	resultSeedSub: TextLabel,
+	resultGearTray: Frame,
+	resultGearHeader: TextLabel,
 	resultGear: { RarityCard },
+	resultDefeatCard: Frame,
+	resultDefeatTitle: TextLabel,
+	resultDefeatSub: TextLabel,
+	resultNote: TextLabel,
 	setResultActions: (BossRushResult) -> (),
 }
 
@@ -2266,66 +2289,273 @@ local function buildItemPopup(menu: BossRushMenu, content: Frame)
 	menu.itemShade = shade
 end
 
-local function dropNames(drops: { PlayerDataTypes.StoryDrop }): string
-	local names = {}
-	for _, drop in drops do
-		local definition = GearDefinitions[drop.gearId]
-		table.insert(names, if definition then definition.name else drop.gearId)
-	end
-	return table.concat(names, ", ")
-end
-
 local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 	local result = SuperheroTheme.modal({
 		name = "BossRushResult",
 		title = "CELESTIAL RUSH",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.56, 0.66),
+		size = UDim2.fromScale(0.62, 0.70),
 	})
 	CelestialTheme.dressModal(result)
 	local content = result.content
+
+	-- =========================================================================
+	-- TOP OUTCOME BANNER (0.02 .. 0.29): Title + Telemetry Pills + 10-Pip Bar
+	-- =========================================================================
+	local banner =
+		box("Banner", UDim2.fromScale(0.03, 0.02), UDim2.fromScale(0.94, 0.27), content, 6, BASE_COLORS.Inset)
+	banner.ClipsDescendants = true
+	SuperheroTheme.corner(banner, 5)
+	menu.resultBannerGrad = SuperheroTheme.gradient(banner, BASE_COLORS.PlateTop, BASE_COLORS.Inset, 90)
+	menu.resultBannerStroke = SuperheroTheme.stroke(banner, COLORS.Gold, 2)
 
 	menu.resultTitle = SuperheroTheme.text(
 		"Ending",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.02),
-		UDim2.fromScale(0.9, 0.14),
-		content,
-		{ strokeThickness = 2.4, zIndex = 6 }
+		UDim2.fromScale(0.04, 0.06),
+		UDim2.fromScale(0.92, 0.40),
+		banner,
+		{ strokeThickness = 2.6, zIndex = 8 }
 	)
-	menu.resultLines = SuperheroTheme.text(
-		"Lines",
+
+	-- Compact Pills Row: [7 / 10]  [NEW BEST! / FREE RETRY / 1ST CLEAR!]
+	local pillRow = Instance.new("Frame")
+	pillRow.Name = "Pills"
+	pillRow.BackgroundTransparency = 1
+	pillRow.Position = UDim2.fromScale(0.04, 0.49)
+	pillRow.Size = UDim2.fromScale(0.92, 0.24)
+	pillRow.ZIndex = 8
+	pillRow.Parent = banner
+	local pillLayout = Instance.new("UIListLayout")
+	pillLayout.FillDirection = Enum.FillDirection.Horizontal
+	pillLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	pillLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	pillLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	pillLayout.Padding = UDim.new(0.025, 0)
+	pillLayout.Parent = pillRow
+
+	local countPill = box("CountPill", UDim2.new(), UDim2.fromScale(0.24, 0.92), pillRow, 8, BASE_COLORS.Track)
+	countPill.LayoutOrder = 1
+	SuperheroTheme.corner(countPill, 3)
+	menu.resultCountStroke = SuperheroTheme.stroke(countPill, COLORS.Gold, 1.4)
+	menu.resultCountPill = SuperheroTheme.text(
+		"Text",
+		"0 / 10",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		countPill,
+		{ strokeThickness = 1.4, zIndex = 9 }
+	)
+
+	local tagPill = box("TagPill", UDim2.new(), UDim2.fromScale(0.36, 0.92), pillRow, 8, BASE_COLORS.Track)
+	tagPill.LayoutOrder = 2
+	tagPill.Visible = false
+	SuperheroTheme.corner(tagPill, 3)
+	menu.resultTagPill = tagPill
+	menu.resultTagStroke = SuperheroTheme.stroke(tagPill, COLORS.Emerald, 1.4)
+	menu.resultTagText = SuperheroTheme.text(
+		"Text",
 		"",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.06, 0.18),
-		UDim2.fromScale(0.88, 0.42),
-		content,
-		{ strokeThickness = 1.2, zIndex = 6 }
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.84),
+		tagPill,
+		{ strokeThickness = 1.4, zIndex = 9 }
 	)
-	menu.resultLines.TextWrapped = true
-	menu.resultLines.TextYAlignment = Enum.TextYAlignment.Top
+
+	-- 10-Celestial Progress Pip Strip along bottom of banner
+	local pipRow = Instance.new("Frame")
+	pipRow.Name = "Pips"
+	pipRow.BackgroundTransparency = 1
+	pipRow.Position = UDim2.fromScale(0.08, 0.78)
+	pipRow.Size = UDim2.fromScale(0.84, 0.14)
+	pipRow.ZIndex = 8
+	pipRow.Parent = banner
+	local pipLayout = Instance.new("UIListLayout")
+	pipLayout.FillDirection = Enum.FillDirection.Horizontal
+	pipLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	pipLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	pipLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	pipLayout.Padding = UDim.new(0.012, 0)
+	pipLayout.Parent = pipRow
+
+	menu.resultPips = {}
+	local totalBosses = #BossRushDefinitions.BOSSES
+	for index = 1, totalBosses do
+		local pip = Instance.new("Frame")
+		pip.Name = `Pip{index}`
+		pip.BackgroundColor3 = BASE_COLORS.Track
+		pip.BorderSizePixel = 0
+		pip.Size = UDim2.fromScale(0.085, 0.85)
+		pip.LayoutOrder = index
+		pip.ZIndex = 8
+		pip.Parent = pipRow
+		SuperheroTheme.corner(pip, 2)
+		SuperheroTheme.stroke(pip, COLORS.Ink, 1.2)
+		table.insert(menu.resultPips, pip)
+	end
+
+	-- =========================================================================
+	-- REWARD TILES ROW (0.31 .. 0.56): Big Icon + Number Currency/Seed Tiles
+	-- =========================================================================
+	local rewardsRow = Instance.new("Frame")
+	rewardsRow.Name = "RewardsRow"
+	rewardsRow.BackgroundTransparency = 1
+	rewardsRow.Position = UDim2.fromScale(0.03, 0.31)
+	rewardsRow.Size = UDim2.fromScale(0.94, 0.24)
+	rewardsRow.ZIndex = 6
+	rewardsRow.Parent = content
+	local rewardsLayout = Instance.new("UIListLayout")
+	rewardsLayout.FillDirection = Enum.FillDirection.Horizontal
+	rewardsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rewardsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rewardsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rewardsLayout.Padding = UDim.new(0.025, 0)
+	rewardsLayout.Parent = rewardsRow
+	menu.resultRewardsRow = rewardsRow
+
+	local function makeRewardTile(
+		name: string,
+		iconImg: string,
+		tagText: string,
+		accent: Color3,
+		valColor: Color3,
+		order: number
+	): (Frame, TextLabel, TextLabel)
+		local tile = box(name, UDim2.new(), UDim2.fromScale(0.22, 0.94), rewardsRow, 6, BASE_COLORS.Inset)
+		tile.LayoutOrder = order
+		SuperheroTheme.corner(tile, 5)
+		SuperheroTheme.gradient(tile, BASE_COLORS.PlateBottom, BASE_COLORS.Track, 90)
+		SuperheroTheme.stroke(tile, accent, 1.8)
+
+		local tagLbl = SuperheroTheme.text(
+			"Tag",
+			tagText,
+			accent,
+			UDim2.fromScale(0.05, 0.05),
+			UDim2.fromScale(0.90, 0.22),
+			tile,
+			{ strokeThickness = 1.3, zIndex = 8 }
+		)
+		local ic =
+			SuperheroTheme.icon("Icon", iconImg, UDim2.fromScale(0.5, 0.48), UDim2.fromScale(0.46, 0.42), tile, true)
+		ic.AnchorPoint = Vector2.new(0.5, 0.5)
+		ic.ZIndex = 8
+		local valLbl = SuperheroTheme.text(
+			"Value",
+			"+0",
+			valColor,
+			UDim2.fromScale(0.05, 0.70),
+			UDim2.fromScale(0.90, 0.26),
+			tile,
+			{ strokeThickness = 1.8, zIndex = 8 }
+		)
+		return tile, valLbl, tagLbl
+	end
+
+	menu.resultGemsTile, menu.resultGemsVal =
+		makeRewardTile("GemsTile", UiIcons.Gem, "GEMS", COLORS.Cyan, COLORS.CyanLight, 1)
+	menu.resultOreTile, menu.resultOreVal =
+		makeRewardTile("OreTile", UiIcons.Ore, "ORE", BASE_COLORS.SteelLight, COLORS.OffWhite, 2)
+	menu.resultTokensTile, menu.resultTokensVal =
+		makeRewardTile("TokensTile", UiIcons.Emblem, "TOKENS", BASE_COLORS.PurpleLight, BASE_COLORS.PurpleLight, 3)
+	menu.resultSeedTile, menu.resultSeedVal, menu.resultSeedSub =
+		makeRewardTile("SeedTile", UiIcons.CelestialSeed, "SEED", COLORS.Gold, COLORS.GoldLight, 4)
+
+	-- =========================================================================
+	-- SHIMMERING GEAR TRAY (0.57 .. 0.74): Kept or Forfeited Drops
+	-- =========================================================================
+	local gearTray =
+		box("GearTray", UDim2.fromScale(0.03, 0.57), UDim2.fromScale(0.94, 0.18), content, 6, BASE_COLORS.Inset)
+	gearTray.Visible = false
+	SuperheroTheme.corner(gearTray, 4)
+	SuperheroTheme.stroke(gearTray, COLORS.Ink, 1.8)
+	menu.resultGearTray = gearTray
+
+	menu.resultGearHeader = SuperheroTheme.text(
+		"GearHeader",
+		"GEAR EARNED",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.02, 0.04),
+		UDim2.fromScale(0.96, 0.22),
+		gearTray,
+		{ strokeThickness = 1.3, zIndex = 8 }
+	)
+
+	local gearStrip = Instance.new("Frame")
+	gearStrip.Name = "Strip"
+	gearStrip.BackgroundTransparency = 1
+	gearStrip.Position = UDim2.fromScale(0.02, 0.28)
+	gearStrip.Size = UDim2.fromScale(0.96, 0.66)
+	gearStrip.ZIndex = 7
+	gearStrip.Parent = gearTray
+	local gearLayout = Instance.new("UIListLayout")
+	gearLayout.FillDirection = Enum.FillDirection.Horizontal
+	gearLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	gearLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	gearLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	gearLayout.Padding = UDim.new(0.015, 0)
+	gearLayout.Parent = gearStrip
 
 	menu.resultGear = {}
-	local count = #BossRushDefinitions.BOSSES
-	for index = 1, count do
-		local holder = box(
-			`Gear{index}`,
-			UDim2.fromScale(0.05 + (index - 1) * 0.09, 0.62),
-			UDim2.fromScale(0.08, 0.13),
-			content,
-			6,
-			COLORS.Ink
-		)
+	for index = 1, totalBosses do
+		local holder = box(`Gear{index}`, UDim2.new(), UDim2.fromScale(0.088, 0.94), gearStrip, 7, COLORS.Ink)
+		holder.LayoutOrder = index
 		holder.Visible = false
-		table.insert(menu.resultGear, buildRarityCard(holder, 6, 0.05))
+		SuperheroTheme.corner(holder, 3)
+		local gAspect = Instance.new("UIAspectRatioConstraint")
+		gAspect.AspectRatio = 1
+		gAspect.Parent = holder
+		table.insert(menu.resultGear, buildRarityCard(holder, 7, 0.06))
 	end
+
+	-- =========================================================================
+	-- CLEAN DEFEAT / LEAVE-CONFIRM CARD (centered when defeated or confirming)
+	-- =========================================================================
+	local defeatCard =
+		box("DefeatCard", UDim2.fromScale(0.03, 0.32), UDim2.fromScale(0.94, 0.22), content, 6, BASE_COLORS.Inset)
+	defeatCard.Visible = false
+	SuperheroTheme.corner(defeatCard, 4)
+	SuperheroTheme.stroke(defeatCard, COLORS.Crimson, 1.8)
+	menu.resultDefeatCard = defeatCard
+
+	menu.resultDefeatTitle = SuperheroTheme.text(
+		"DefeatTitle",
+		"FREE RETRY FROM BOSS 1",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.04, 0.14),
+		UDim2.fromScale(0.92, 0.36),
+		defeatCard,
+		{ strokeThickness = 1.6, zIndex = 8 }
+	)
+	menu.resultDefeatSub = SuperheroTheme.text(
+		"DefeatSub",
+		"NO REWARDS KEPT  •  FRESH DROPS EACH RUN",
+		COLORS.Muted,
+		UDim2.fromScale(0.04, 0.56),
+		UDim2.fromScale(0.92, 0.30),
+		defeatCard,
+		{ strokeThickness = 1.2, zIndex = 8 }
+	)
+
+	-- Subtle bottom micro-caption (e.g., SOLD +500 GEMS or RESETS 00:00 UTC)
+	menu.resultNote = SuperheroTheme.text(
+		"Note",
+		"",
+		COLORS.Muted,
+		UDim2.fromScale(0.04, 0.755),
+		UDim2.fromScale(0.92, 0.042),
+		content,
+		{ strokeThickness = 1.2, zIndex = 7 }
+	)
 
 	local again = SuperheroTheme.arcadeButton({
 		name = "Again",
 		text = "VIEW RUSH",
-		position = UDim2.fromScale(0.06, 0.8),
-		size = UDim2.fromScale(0.42, 0.15),
+		position = UDim2.fromScale(0.04, 0.82),
+		size = UDim2.fromScale(0.44, 0.15),
 		parent = content,
 		palette = CelestialTheme.START_PALETTE,
 		zIndex = 6,
@@ -2333,32 +2563,36 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 	local leave = SuperheroTheme.arcadeButton({
 		name = "Leave",
 		text = "LEAVE",
-		position = UDim2.fromScale(0.52, 0.8),
-		size = UDim2.fromScale(0.42, 0.15),
+		position = UDim2.fromScale(0.52, 0.82),
+		size = UDim2.fromScale(0.44, 0.15),
 		parent = content,
 		palette = CelestialTheme.LEAVE_PALETTE,
 		zIndex = 6,
 	})
 
 	local retry = false
-	local warning = ""
-	local summary = ""
+	local hasForfeited = false
 	local confirming = false
+	local restoreDefeatTitle = ""
+	local restoreDefeatSub = ""
+	local restoreHeaderTitle = ""
+
 	menu.setResultActions = function(shown: BossRushResult)
 		retry = shown.ending == "Defeated"
-		warning = if retry and #shown.forfeitedGear > 0
-			then `You have dropped the {dropNames(shown.forfeitedGear)}, are you sure you want to leave?`
-			else ""
-		summary = menu.resultLines.Text
+		hasForfeited = retry and #shown.forfeitedGear > 0
 		confirming = false
+		restoreHeaderTitle = menu.resultTitle.Text
+		restoreDefeatTitle = menu.resultDefeatTitle.Text
+		restoreDefeatSub = menu.resultDefeatSub.Text
 		again.setText(if retry then "RETRY" else "VIEW RUSH")
 		leave.setText("LEAVE")
 	end
 
 	local function cancelLeave()
 		confirming = false
-		menu.resultTitle.Text = "DEFEATED"
-		menu.resultLines.Text = summary
+		menu.resultTitle.Text = restoreHeaderTitle
+		menu.resultDefeatTitle.Text = restoreDefeatTitle
+		menu.resultDefeatSub.Text = restoreDefeatSub
 		again.setText("RETRY")
 		leave.setText("LEAVE")
 	end
@@ -2368,10 +2602,11 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 			return
 		end
 		SoundPlayer.play("ui_click")
-		if warning ~= "" and not confirming then
+		if hasForfeited and not confirming then
 			confirming = true
 			menu.resultTitle.Text = "LEAVE RUSH?"
-			menu.resultLines.Text = warning .. "\nOnly a full clear awards gear. Retries start fresh."
+			menu.resultDefeatTitle.Text = "DROPPED GEAR WILL BE LOST"
+			menu.resultDefeatSub.Text = "CLEAR ALL 10 TO KEEP GEAR  •  RETRIES START FRESH"
 			again.setText("CANCEL")
 			leave.setText("YES, LEAVE")
 			return
@@ -2558,57 +2793,100 @@ end
 
 function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 	local total = #BossRushDefinitions.BOSSES
-	if shown.ending == "Cleared" then
+	local isCleared = shown.ending == "Cleared"
+	local isBanked = shown.ending == "Banked"
+	local isDefeated = shown.ending == "Defeated"
+
+	if isCleared then
 		menu.resultTitle.Text = "ALL CELESTIALS DOWN!"
 		menu.resultTitle.TextColor3 = COLORS.GoldLight
-	elseif shown.ending == "Banked" then
+		menu.resultBannerStroke.Color = COLORS.Gold
+		menu.resultBannerGrad.Color = ColorSequence.new(Color3.fromRGB(52, 66, 126), BASE_COLORS.Inset)
+		menu.resultCountStroke.Color = COLORS.Gold
+		menu.resultCountPill.TextColor3 = COLORS.GoldLight
+	elseif isBanked then
 		menu.resultTitle.Text = "CASHED OUT!"
 		menu.resultTitle.TextColor3 = COLORS.EmeraldLight
+		menu.resultBannerStroke.Color = COLORS.Emerald
+		menu.resultBannerGrad.Color = ColorSequence.new(Color3.fromRGB(20, 74, 58), BASE_COLORS.Inset)
+		menu.resultCountStroke.Color = COLORS.Emerald
+		menu.resultCountPill.TextColor3 = COLORS.EmeraldLight
 	else
 		menu.resultTitle.Text = "DEFEATED"
 		menu.resultTitle.TextColor3 = COLORS.CrimsonLight
+		menu.resultBannerStroke.Color = COLORS.Crimson
+		menu.resultBannerGrad.Color = ColorSequence.new(Color3.fromRGB(86, 22, 36), BASE_COLORS.Inset)
+		menu.resultCountStroke.Color = COLORS.Crimson
+		menu.resultCountPill.TextColor3 = COLORS.CrimsonLight
 	end
-	local kept = shown.kept
-	local lines = {
-		`BOSSES BEATEN: {shown.beaten} / {total}` .. (if shown.improved then "  (NEW BEST!)" else ""),
-	}
-	if shown.ending == "Defeated" then
-		table.insert(lines, "NO REWARDS KEPT  •  RETRY FROM BOSS 1")
-		table.insert(lines, "EVERY RETRY STARTS WITH FRESH DROPS")
-	else
-		table.insert(
-			lines,
-			`+{SuperheroTheme.withCommas(kept.gems)} GEMS  +{kept.ore} ORE  +{kept.emblemTokens} EMBLEM {if kept.emblemTokens
-					== 1
-				then "TOKEN"
-				else "TOKENS"}`
-		)
-	end
+
+	menu.resultCountPill.Text = `{shown.beaten} / {total}`
+
+	-- Highlight tag pill (1ST CLEAR / NEW BEST / FREE RETRY)
 	if shown.firstClear then
-		table.insert(
-			lines,
-			`FIRST CLEAR: +{SuperheroTheme.withCommas(shown.firstClearGems)} GEMS  +{shown.firstClearTokens} EMBLEM TOKENS  +{shown.firstClearOre} ORE`
-		)
+		menu.resultTagPill.Visible = true
+		menu.resultTagText.Text = "1ST CLEAR BONUS!"
+		menu.resultTagText.TextColor3 = COLORS.GoldLight
+		menu.resultTagStroke.Color = COLORS.Gold
+	elseif shown.improved then
+		menu.resultTagPill.Visible = true
+		menu.resultTagText.Text = "NEW BEST!"
+		menu.resultTagText.TextColor3 = COLORS.GoldLight
+		menu.resultTagStroke.Color = COLORS.Gold
+	elseif isDefeated then
+		menu.resultTagPill.Visible = true
+		menu.resultTagText.Text = "FREE RETRY"
+		menu.resultTagText.TextColor3 = COLORS.EmeraldLight
+		menu.resultTagStroke.Color = COLORS.Emerald
+	else
+		menu.resultTagPill.Visible = false
 	end
-	if shown.seeds > 0 then
-		table.insert(lines, `CELESTIAL SEED: +{shown.seeds}  (YOU HAVE {shown.seedsOwned})`)
-	elseif shown.ending == "Banked" then
-		table.insert(lines, "DAILY RUN USED  •  RESETS AT 00:00 UTC")
+
+	-- 10-Celestial progress bar pips
+	local pipLit = if isCleared then COLORS.GoldLight elseif isBanked then COLORS.EmeraldLight else COLORS.Amber
+	for index, pip in menu.resultPips do
+		pip.BackgroundColor3 = if index <= shown.beaten then pipLit else BASE_COLORS.Track
 	end
-	if #shown.forfeitedGear > 0 then
-		table.insert(lines, "GEAR LOST: " .. dropNames(shown.forfeitedGear))
-	elseif shown.ending == "Cleared" and #shown.gear == 0 and shown.gearSold == 0 then
-		table.insert(lines, "NO GEAR DROPPED THIS RUN")
+
+	-- Reward Tiles (shown on Cleared / Banked; hidden on Defeated)
+	local kept = shown.kept
+	local totalGems = kept.gems + (if shown.firstClear then shown.firstClearGems else 0)
+	local totalOre = kept.ore + (if shown.firstClear then shown.firstClearOre else 0)
+	local totalTokens = kept.emblemTokens + (if shown.firstClear then shown.firstClearTokens else 0)
+
+	menu.resultRewardsRow.Visible = not isDefeated
+	menu.resultGemsTile.Visible = totalGems > 0
+	menu.resultGemsVal.Text = `+{SuperheroTheme.withCommas(totalGems)}`
+	menu.resultOreTile.Visible = totalOre > 0
+	menu.resultOreVal.Text = `+{SuperheroTheme.withCommas(totalOre)}`
+	menu.resultTokensTile.Visible = totalTokens > 0
+	menu.resultTokensVal.Text = `+{SuperheroTheme.withCommas(totalTokens)}`
+	menu.resultSeedTile.Visible = shown.seeds > 0
+	menu.resultSeedVal.Text = `+{shown.seeds}`
+	menu.resultSeedSub.Text = `SEED ({shown.seedsOwned})`
+
+	-- Defeat Card
+	menu.resultDefeatCard.Visible = isDefeated
+	if isDefeated then
+		menu.resultDefeatTitle.Text = "FREE RETRY FROM BOSS 1"
+		menu.resultDefeatSub.Text = "NO REWARDS KEPT  •  FRESH DROPS EACH RUN"
 	end
-	if shown.gearSold > 0 then
-		table.insert(
-			lines,
-			`{shown.gearSold} PIECE(S) SOLD (BAG FULL / AUTO SELL): +{SuperheroTheme.withCommas(shown.gearSoldGems)} GEMS`
-		)
+
+	-- Gear Tray (kept gear on Cleared, forfeited/unclaimed gear on Banked/Defeated)
+	local pieces = if isCleared then shown.gear else shown.forfeitedGear
+	menu.resultGearTray.Visible = #pieces > 0
+	if #pieces > 0 then
+		if isCleared then
+			menu.resultGearHeader.Text = "GEAR EARNED"
+			menu.resultGearHeader.TextColor3 = COLORS.GoldLight
+		elseif isDefeated then
+			menu.resultGearHeader.Text = "UNCLAIMED GEAR (CLEAR ALL 10 TO KEEP)"
+			menu.resultGearHeader.TextColor3 = COLORS.CrimsonLight
+		else
+			menu.resultGearHeader.Text = "UNCLAIMED GEAR"
+			menu.resultGearHeader.TextColor3 = COLORS.Muted
+		end
 	end
-	menu.resultLines.Text = table.concat(lines, "\n")
-	menu.setResultActions(shown)
-	local pieces = if shown.ending == "Cleared" then shown.gear else shown.forfeitedGear
 	for index, rarityCard in menu.resultGear do
 		local drop = pieces[index]
 		local holder = rarityCard.plate.Parent :: Frame
@@ -2617,12 +2895,24 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 			showOnCard(rarityCard, drop.gearId)
 		end
 	end
+
+	-- Compact bottom note (sold gear gems or daily reset)
+	local notes: { string } = {}
+	if shown.gearSold > 0 then
+		table.insert(notes, `SOLD {shown.gearSold} GEAR: +{SuperheroTheme.withCommas(shown.gearSoldGems)} GEMS`)
+	end
+	if isBanked or isCleared then
+		table.insert(notes, "RESETS 00:00 UTC")
+	end
+	menu.resultNote.Text = table.concat(notes, "  •  ")
+
+	menu.setResultActions(shown)
 	menu.running = false
 	menu.modal.shade.Visible = false
 	menu.result.shade.Visible = true
 	menu.result.panelScale.Scale = 0.92
 	TweenService:Create(menu.result.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	SoundPlayer.play(if shown.ending == "Defeated" then "ui_error" else "ui_modal_open")
+	SoundPlayer.play(if isDefeated then "ui_error" else "ui_modal_open")
 end
 
 function BossRushMenu.resultOpen(menu: BossRushMenu): boolean
