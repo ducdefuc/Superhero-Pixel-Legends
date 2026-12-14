@@ -157,17 +157,17 @@ shared rules above. The numbers are in `tools/world_boss/boss_plan.py`
 - **Attack:** every 1.4 s, 14% crit, range 30. Comets thrown from his hands (ranged).
 - **Trait, Constellation:** Each comet sets a star on the hero it hits. At the 4th star the constellation closes and bursts: 1.2x his attack to that hero, and its stars clear.
 - **Ultimate, Galaxy Collapse:** Every 11 s (first at 6 s): a galaxy spins up over the team, collapses into a black hole and explodes in a star burst: 1.5x his attack to every hero, and each gets a star.
-- **At 40 s, Star Twin:** The stars peel off his body into a twin of starlight, in front of him. It has the HP an average team of your power deals in 8 s, 40% of his attack and his Constellation, and no ultimate. Damage to the twin counts as damage to Infinity. When it falls its stars burst over the team: Might (25% more damage) for 8 s. It forms again 15 s later.
+- **At 40 s, Star Twin:** The stars peel off his body into a twin of starlight, in front of him. It has the HP your team deals in 8 s (its damage over the first 40 s), 40% of his attack and his Constellation, and no ultimate. Damage to the twin counts as damage to Infinity. When it falls its stars burst over the team: Might (25% more damage) for 8 s. It forms again 15 s later.
 - **Tip (on the screen):** Break the Star Twin fast for its Might. A Taunt or quick heals keep the constellations off your damage dealers.
 - **Look (W8 to W10):** Ultimate: a galaxy spins up over the team (row 3: the big galaxy, then the smaller ones), is sucked into a black hole (row 3: the three black holes, large to small) and explodes as the white star burst (row 4, second piece) with the ripples (row 4, the ellipses). Constellation: over each hero the stars build up dot by dot (row 4 right: two dots, the line, the triangle, the diamond) and close into the circle before the burst. Star Twin: his own poses, pale blue and see-through, stepping out of the swirl (row 5).
-- **New engine parts:** stars counted on each hero, bursting at 4 and shown over the hero; the Star Twin (Clone Vats' addFighter, with HP from the team's power, its damage counted for him, the team's Might when it falls, and forming again on a timer).
+- **New engine parts:** stars counted on each hero, bursting at 4 and shown over the hero; the Star Twin (Clone Vats' addFighter, with HP from the team's own damage, its damage counted for him, the team's Might when it falls, and forming again on a timer).
 
 #### The Above All: THE SOURCE OF ALL CREATION
 
 - **Attack:** every 1.5 s, 14% crit, range 30. Golden arrows of light (ranged).
 - **Trait, Prism Light:** Every 3rd arrow splits in three: the hero it hits takes it, and the two heroes behind take half each.
 - **Ultimate, Pillars of Creation:** Every 11 s (first at 6 s): gold targets lock onto each hero, then pillars of light rise under them: 1.5x his attack to every hero, and each is Armor broken (20% more damage taken, 4 s).
-- **At 40 s, Final Judgement:** He rises and a gold JUDGEMENT bar opens over him for 8 s, and again every 30 s after. It fills with the team's damage: fill it (what an average team of your power deals in 6 s) and the judgement breaks: he's Humbled and takes 50% more damage for 8 s. Miss it, and the judgement falls: 3x his attack to every hero. He keeps attacking while it charges.
+- **At 40 s, Final Judgement:** He rises and a gold JUDGEMENT bar opens over him for 8 s, and again every 30 s after. It fills with the team's damage: fill it (what your team deals in 6 s, by its damage over the first 40 s) and the judgement breaks: he's Humbled and takes 50% more damage for 8 s. Miss it, and the judgement falls: 3x his attack to every hero. He keeps attacking while it charges.
 - **Tip (on the screen):** Keep your team standing for the judgements: a full team breaks them and earns 8 s of big damage. Late in the fight, with heroes down, the judgement is what ends it.
 - **Look (W8 to W10):** Ultimate: the gold targets (row 7, the reticles) lock onto each hero and turn, then the pillars of light (row 3, small to large) rise under them. Prism Light: the arrow (row 2) breaks into the three small bolts (row 2, the triple dash). Final Judgement: the sun burst (row 3) opens behind him as he rises; broken, the cracked sphere (row 3, second piece) shatters over him; fallen, the tall pillars come down on every hero with the figure's outline (row 4) flashing over each.
 - **New engine parts:** a split to the two heroes behind (Odin's pierce, with a count); Final Judgement: a damage bar on a timer, with a reward and a blow (reusable for the planned Secret bosses' break bar).
@@ -220,7 +220,7 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
 | The twist | at 40 fight seconds |
 | The cap | 180 fight seconds |
 | His attack | 20x his base (58) at 30,000 power, times his multiple, through `BossScaling.forPower` with the team's power |
-| An average team's damage a second at a power | 20,954 DPS at 30,000 power, scaled with team power. Star Twin gets 8 seconds of it and Judgement needs 6 seconds. |
+| The team's damage a second | The team's own, over the fight's first 40 s (W11). The Star Twin's HP is 8 seconds of it and the JUDGEMENT bar 6 seconds. If the team dealt nothing by then, 20,954 DPS at 30,000 power, scaled with team power, stands in. |
 
 ### Damage, the leaderboard and the bags
 
@@ -294,12 +294,13 @@ look are in `GEAR_PLAN.md` ("World Boss", "Every piece" and "The Mythic abilitie
 
 | Boss | Legendary weapons | Mythic armor (ability) | Secret accessories (ability) |
 |---|---|---|---|
-| Galaxus | **World Devourer's Scepter:** every 4th attack bites for 0.5x more and gives 3 energy. **Planetbreaker Gauntlet:** +25% damage to enemies with more max HP. | **Devourer's Helmet:** 1.5 energy per hit taken, every 6th Weakens the attacker (World Feast: 1.4x to the line, 6 energy to every hero). **Cosmic Titan Chestplate:** below 50% HP, 15% less damage taken and attacks splash 0.3x (Titan's Stand: titan size for 5 s, Taunt, Guard 25%, attacks splash 0.4x). | **World-Heart Pendant:** every ultimate heals every hero 2% (Living World: team regen, Shields, 15 energy to the weakest hero). **Power Cosmic Ring:** its ultimate gives the others 6 energy and empowers its next 3 attacks (Power Cosmic: 2x to the screen, 20 energy and Might back). |
+| Galaxus | **World Devourer's Scepter:** every 4th attack bites for 0.5x more and gives 3 energy. **Planetbreaker Gauntlet:** +15% damage to enemies with more max HP (W11; was 25%). | **Devourer's Helmet:** 1.5 energy per hit taken, every 6th Weakens the attacker (World Feast: 1.4x to the line, 6 energy to every hero). **Cosmic Titan Chestplate:** below 50% HP, 15% less damage taken and attacks splash 0.3x (Titan's Stand: titan size for 5 s, Taunt, Guard 25%, attacks splash 0.4x). | **World-Heart Pendant:** every ultimate heals every hero 2% (Living World: team regen, Shields, 15 energy to the weakest hero). **Power Cosmic Ring:** its ultimate gives the others 6 energy and empowers its next 3 attacks (Power Cosmic: 2x to the screen, 20 energy and Might back). |
 | Infinity | **Infinity Edge:** a star on its target each attack; at 4 they burst for 1x. **Celestial Scepter:** for 6 s after its ultimate, every attack also throws a 0.55x comet. | **Eternal Galaxy Armor:** +1.5% dodge; a dodge drops a 0.8x star and gives every hero 3 energy (Black Hole: 1x to the line, 2.4x more on the biggest, Armor break). **Crown of the Cosmos:** every hero's ultimate deals 4% more (Starfall: 1.2x to the screen, Blind). | **Orb of Eternity:** every 10 s, +3% damage and +3% energy for the battle, up to 6 times (Eternity: 15 energy and Haste to every hero). **Pendant of the Infinite:** +5% crit; each crit drops a 1.4x star (Supernova: 2.8x to the screen, Armor break). |
-| The Above All | **Genesis Blade:** +4% damage per attack on the same enemy, up to 20%. **Staff of Creation:** 25% of attacks split, 0.5x to the two enemies beside the target. | **Armor of Omnipotence:** +6% max HP; once a battle it rises 3 s after falling with 30% HP (Pillars of Light: 1.3x to the line, Armor break, Taunt). **Crown of Eternity:** each wave's start gives every hero Might 10% for 5 s (Judgement: 3x to the biggest enemy, Weaken, 4 energy to every hero). | **Heart of Creation:** +5% max HP; every hero regenerates 0.5% a second (Let There Be Light: heals 10%, Might, Blinds the screen). **Ring of Absolute Infinity:** +8% crit damage; +2.5% damage for each second unhit, up to 25% (Absolute Infinity: 3.5x to the screen, 6 energy to every hero). |
+| The Above All | **Genesis Blade:** +4% damage per attack on the same enemy, up to 20%. **Staff of Creation:** 25% of attacks split, 0.5x to the two enemies beside the target. | **Armor of Omnipotence:** +6% max HP; once a battle it rises 3 s after falling with 30% HP (Pillars of Light: 1.3x to the line, Armor break, Taunt). **Crown of Eternity:** each wave's start gives every hero Might 10% for 5 s (Judgement: 3x to the biggest enemy, Weaken, 4 energy to every hero). | **Heart of Creation:** +5% max HP; every hero regenerates 0.5% a second (Let There Be Light: heals 10%, Might, Blinds the screen). **Ring of Absolute Infinity:** +8% crit damage; +3.5% damage for each second unhit, up to 35% (W11; was 2.5% up to 25%) (Absolute Infinity: 3.5x to the screen, 6 energy to every hero). |
 
-All 18 are within their budgets: passives 0.95 to 1.07 of budget, abilities 0.95 to 1.13. The
-guesses (`BIGGER`, `UNHIT`, `REVIVE` in `gear_plan.py`) are for W11 to measure.
+All 18 are within their budgets: passives 0.95 to 1.07 of budget, abilities 0.95 to 1.13. W11
+measured two of the guesses in `gear_plan.py`: `BIGGER` is 0.75 (was 0.45) and `UNHIT` 0.45 (was
+0.6). `REVIVE` is still a guess (`WORLD_BOSS_BALANCE.md`).
 
 ## The art
 
@@ -534,6 +535,33 @@ Studio playtest, and once on Roblox's real MemoryStore and DataStore under test-
   at 1× with the test team set to unkillable and music off. The team misses one Judgement
   and breaks a later one with hero ultimates enabled.
 
+### Done in W11 (2026-12-14)
+
+- `tools/world_boss/balance.luau` fights each boss against six teams, from a new player's free
+  Rares to a maxed team, 8 fights each. It reports fight length, real seconds at 1x and 3x,
+  damage per fight and per hour, the bags, the twists' outcomes and what 25 billion HP means.
+  Its "gear" group measures W2's guesses in five modes. The report is `WORLD_BOSS_BALANCE.md`.
+- **Fight length (kept, owner 2026-12-14):**
+  - Teams without gear last 66 to 79 fight seconds, within W1's 60 to 90.
+  - New players' Rares last 92 to 117 s.
+  - Teams with level-10 Mythics last 86 to 97 s, and maxed teams with a pet 133 to 153 s.
+  - No fight reaches the cap. `ATTACK_AT_30K` and `ATTACK_BY_BOSS` are unchanged.
+  - Damage per hour is within 1 to 6% across the bosses, and 11% for maxed teams (Galaxus
+    behind).
+- **The twists use the team's own damage (owner 2026-12-14):** the Star Twin's HP and the
+  JUDGEMENT bar come from the team's damage per second over its first 40 s, not the average for
+  its power. New teams now break 15 of 20 JUDGEMENTs (before: 0 of 16).
+  `TEAM_DPS_AT_30K` is only the fallback. This replaces W1's model guesses with real fights.
+- **The gear (owner 2026-12-14):** the Planetbreaker Gauntlet is now +15% (was 25%) and the Ring
+  of Absolute Infinity 3.5% a second up to 35% (was 2.5% up to 25%). Both are back on their
+  budgets after `BIGGER` and `UNHIT` were measured.
+- **25 billion HP (reported, not changed):**
+  - A maxed player at 3x needs about 43 hours of fighting alone, and the window is 4.
+  - When one player fights alone, he always escapes: 3 to 5 bags a window.
+  - The report has the hours for other HP and the options.
+- `verify_w5.luau` (32 checks) and the W6 checks for the two pieces pass. The playtest had no
+  script errors.
+
 ## What the engine needs
 
 - **Shared state across servers** (new to the game; only ProfileStore saves today). Roblox's
@@ -651,9 +679,10 @@ As the other batches (`BUILD_PLAN.md`):
 - **A background** for his fights (until then, Boss Rush's Celestial arena), and a bigger copy of The
   Above All's gear sheet (W3 cut it, blockier).
 - **The PLAY banner** is Claude's (W3), until the owner sends one.
-- **Scaling the HP:** the HP is a number in `WorldBossConfig` (a change needs a publish). If the
-  owner wants to change it without publishing, an admin command could set the next boss's HP
-  (proposal).
+- **Scaling the HP:** the HP is a number in `WorldBossConfig` (a change needs a publish).
+  `WORLD_BOSS_BALANCE.md` (W11) gives the hours to fell him at each HP and stage of a player's
+  growth. If the owner wants to change it without publishing, an admin command could set the
+  next boss's HP (proposal).
 - **The names:** from the files (Galaxus, Infinity, The Above All). W1 gave them titles for the
   screen and the cut-in: THE DEVOURER OF WORLDS, THE LIVING COSMOS and THE SOURCE OF ALL CREATION.
 - **W1's kits and W2's pieces:** both approved 2026-12-14, so W4 can start.

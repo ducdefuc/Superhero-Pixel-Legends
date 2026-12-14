@@ -3364,7 +3364,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 				{
 					on = "Always",
 					when = { targetBigger = true },
-					effects = { { kind = "Mod", stat = "damage", value = 0.25 } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.15 } },
 				},
 			},
 		},
@@ -3723,7 +3723,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 				{
 					on = "Always",
 					effects = {
-						{ kind = "Mod", stat = "damage", value = 0.025, scaling = "Unhit", max = 0.25 },
+						{ kind = "Mod", stat = "damage", value = 0.035, scaling = "Unhit", max = 0.35 },
 						{ kind = "Stat", stat = "critDamage", value = 0.08 },
 					},
 				},

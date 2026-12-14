@@ -804,8 +804,12 @@ G(0, "SingularityOfPerfectEvolution", C("special", "attack"),
 # All's light and creation. A World Boss fight is one long wave against one big enemy, so most of the 18 passives work in
 # it (stacks over the battle, hits taken, ultimates, the same target, enemies bigger than the wearer, a revive); a few
 # shine in the other modes instead (wave starts, splits to other enemies). 16 kinds of trigger across the 18.
-BIGGER = 0.45  # a guess: share of its damage dealt to enemies with more max HP than it (elites, bosses, big goons)
-UNHIT = 0.6  # a guess: share of its best Unhit bonus a back-line hero keeps on average (a boss's ultimate resets it)
+# Share of a hero's damage dealt to enemies with more max HP than it (elites, bosses, big goons), measured in W11
+# (tools/world_boss/balance.luau): 0.47 in story stages, 0.83 in Infinite, 0.97 to 1.0 in the boss modes.
+BIGGER = 0.75
+# Share of its best Unhit bonus a hero keeps on its damage, measured in W11: 0.21 in Origin Boss fights, 0.27 in
+# Infinite, 0.36 in story stages, 0.55 in World Boss fights, 0.80 in Celestial Rush (the back line keeps a bit more).
+UNHIT = 0.45
 REVIVE = 2.0  # a guess: a once-a-battle revive at 30%, as a once-a-wave save (FALL_SAVE) and a bit more
 STARS = 4  # Constellation: hits on the same enemy before its stars burst
 
@@ -815,8 +819,8 @@ G(0, "WorldDevourersScepter", W("energyGain"),
           bp=ATTACKS / 4 * (hit(0.5) + energy(3))),
   boss="Galaxus")
 G(0, "PlanetbreakerGauntlet", W("critDamage"),
-  Passive("Planetbreaker", "It deals 25% more damage to enemies with more max HP than it.",
-          points=stat("attack", 0.25, BIGGER), note="a guess: how much of its damage goes to bigger enemies"),
+  Passive("Planetbreaker", "It deals 15% more damage to enemies with more max HP than it.",
+          points=stat("attack", 0.15, BIGGER), note="W11: about 75% of its damage goes to bigger enemies"),
   boss="Galaxus")
 G(0, "DevourersHelmet", A("energyGain"),
   Passive("Endless Hunger", "Each hit it takes gives it 1.5 energy, and every 6th hit it takes devours the attacker's "
@@ -932,9 +936,9 @@ G(0, "HeartOfCreation", C("maxHp", "special"),
           "The heart's orb rises and opens into a gold sun; its rays touch each hero and flash in the enemies' eyes."),
   boss="The Above All")
 G(0, "RingOfAbsoluteInfinity", C("attack", "critChance"),
-  Passive("Untouched", "For each second it isn't hit, it deals 2.5% more damage, up to 25%. It also gives +8% crit "
-          "damage.", points=stat("attack", 0.25 * UNHIT) + stat("critDamage", 0.08),
-          note="a guess: a back-line hero keeps about 60% of it"),
+  Passive("Untouched", "For each second it isn't hit, it deals 3.5% more damage, up to 35%. It also gives +8% crit "
+          "damage.", points=stat("attack", 0.35 * UNHIT) + stat("critDamage", 0.08),
+          note="W11: a hero keeps about 45% of it"),
   Ability("Absolute Infinity", "Infinity folds over the screen: every enemy on it takes 3.5x attack, and every hero gets "
           "6 energy.", 30,
           hit(3.5, price.SCREEN) + energy(6, 4),

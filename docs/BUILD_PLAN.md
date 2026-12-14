@@ -225,5 +225,5 @@ each class, the owner plays it before the next class starts (proposal).
 | W8 | done 2026-12-14. Galaxus’s Planet Eater, Hunger crescents, Titan Form pillars and splash rings. Studio checks passed. Video in `build/w8/galaxus-planet-eater.mp4` (`WORLD_BOSS.md`, “Done in W8”). |
 | W9 | done 2026-12-14. Infinity’s Galaxy Collapse, Constellation marks and Star Twin entrance and defeat. Studio checks passed. Video in `build/w9/infinity-galaxy-collapse.mp4` (`WORLD_BOSS.md`, “Done in W9”). |
 | W10 | done 2026-12-14. The Above All’s Pillars of Creation, Prism Light and both Final Judgement outcomes. Studio checks passed. Video in `build/w10/the-above-all-pillars-of-creation.mp4` (`WORLD_BOSS.md`, “Done in W10”). |
-| W11 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| W11 | done 2026-12-14. `tools/world_boss/balance.luau`: 144 fights, from new to maxed teams. The twists now use the team's own damage, and the Planetbreaker Gauntlet and Ring of Absolute Infinity were repriced (owner). Fight lengths are kept, and 25B HP is reported, not changed. Report in `WORLD_BOSS_BALANCE.md` (`WORLD_BOSS.md`, "Done in W11"). |
 | G5 | planned 2026-12-14 (`WORLD_BOSS.md`) |

@@ -30,22 +30,24 @@ local Config = {
 	ATTACK_AT_30K = 20,
 	ATTACK_BY_BOSS = { Galaxus = 0.89, Infinity = 0.92, TheAboveAll = 1.15 } :: { [string]: number },
 	-- An average team's damage a second at 30,000 power (36 trials in tools/world_boss/verify_w5.luau),
-	-- growing with power as BossScaling does. The Star Twin's HP and the JUDGEMENT bar come from it.
+	-- growing with power as BossScaling does. The Star Twin's HP and the JUDGEMENT bar come from the
+	-- team's own damage a second over the fight's first TWIST_AT seconds (W11); this is only the
+	-- stand-in for a team that dealt nothing by then.
 	TEAM_DPS_AT_30K = 20954,
 
 	-- Galaxus's Titan Form: every bolt also strikes every other hero for this share, and he grows
 	-- this much on the screen.
 	TITAN_SPLASH = 0.4,
 	TITAN_SCALE = 1.3,
-	-- Infinity's Star Twin: HP of this many seconds of an average team's damage, this share of his
-	-- attack; when it falls the team gets Might (TWIN_MIGHT, TWIN_MIGHT_SECONDS), and it forms again
-	-- TWIN_BACK seconds later.
+	-- Infinity's Star Twin: HP of this many seconds of the team's damage (as above), this share of
+	-- his attack; when it falls the team gets Might (TWIN_MIGHT, TWIN_MIGHT_SECONDS), and it forms
+	-- again TWIN_BACK seconds later.
 	TWIN_HP_SECONDS = 8,
 	TWIN_ATTACK = 0.4,
 	TWIN_MIGHT = 0.25,
 	TWIN_MIGHT_SECONDS = 8,
 	TWIN_BACK = 15,
-	-- The Above All's Final Judgement: a bar of JUDGEMENT_BAR_SECONDS of an average team's damage,
+	-- The Above All's Final Judgement: a bar of JUDGEMENT_BAR_SECONDS of the team's damage,
 	-- open JUDGEMENT_SECONDS, again every JUDGEMENT_EVERY. Broken: he takes HUMBLED more damage for
 	-- HUMBLED_SECONDS. Missed: JUDGEMENT_BLOW times his attack to every hero.
 	JUDGEMENT_SECONDS = 8,

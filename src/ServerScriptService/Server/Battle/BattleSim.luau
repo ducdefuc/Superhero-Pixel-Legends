@@ -3605,7 +3605,7 @@ local function tellWorld(world: WorldRun, events: { BattleEvent })
 	emit(events, { kind = "WorldState", id = world.boss.id, state = table.clone(world.view) })
 end
 
--- Infinity's Star Twin steps out of him: HP of TWIN_HP_SECONDS of an average team's damage, and
+-- Infinity's Star Twin steps out of him: HP of TWIN_HP_SECONDS of the team's damage (tickWorld), and
 -- TWIN_ATTACK of his attack (his ramp too).
 local function formTwin(battle: Battle, world: WorldRun, events: { BattleEvent })
 	local boss = world.boss
@@ -3668,6 +3668,13 @@ local function tickWorld(battle: Battle, dt: number, events: { BattleEvent })
 	end
 	if not view.twisted and seconds >= WorldBossConfig.TWIST_AT then
 		view.twisted = true
+		-- The twists go by the team's own damage a second over the fight so far (W11, owner
+		-- 2026-12-14), so a full team can break a JUDGEMENT whatever its heroes; the average for its
+		-- power (the plan's) only if it dealt nothing.
+		local own = view.dealt / math.max(battle.elapsed, 1)
+		if own > 0 then
+			world.teamDps = own
+		end
 		urgent = true
 		if boss.defId == "Galaxus" then
 			emit(events, { kind = "WorldTwist", id = boss.id, what = "TitanForm" })

@@ -274,8 +274,9 @@ BOSSES = [
                         "star.",
         "twin": {"hp": 8.0, "attack": 0.4, "back": 15, "might_seconds": 8},
         "twist_name": "Star Twin",
-        "twist_text": "The stars peel off his body into a twin of starlight, in front of him. It has the HP an "
-                      "average team of your power deals in 8 s, 40% of his attack and his Constellation, and "
+        "twist_text": "The stars peel off his body into a twin of starlight, in front of him. It has the HP "
+                      "your team deals in 8 s (its damage over the first 40 s), 40% of his attack and his "
+                      "Constellation, and "
                       "no ultimate. Damage to the twin counts as damage to Infinity. When it falls its stars "
                       "burst over the team: Might (25% more damage) for 8 s. It forms again 15 s later.",
         "tip": "Break the Star Twin fast for its Might. A Taunt or quick heals keep the constellations off "
@@ -287,7 +288,7 @@ BOSSES = [
                 "line, the triangle, the diamond) and close into the circle before the burst. Star Twin: "
                 "his own poses, pale blue and see-through, stepping out of the swirl (row 5).",
         "engine": ["stars counted on each hero, bursting at 4 and shown over the hero",
-                   "the Star Twin (Clone Vats' addFighter, with HP from the team's power, its damage "
+                   "the Star Twin (Clone Vats' addFighter, with HP from the team's own damage, its damage "
                    "counted for him, the team's Might when it falls, and forming again on a timer)"],
     },
     {
@@ -306,8 +307,8 @@ BOSSES = [
         "judgement": {"seconds": 8, "every": 30, "bar": 6.0, "humbled": 8, "blow": 3.0},
         "twist_name": "Final Judgement",
         "twist_text": "He rises and a gold JUDGEMENT bar opens over him for 8 s, and again every 30 s "
-                      "after. It fills with the team's damage: fill it (what an average team of your power "
-                      "deals in 6 s) and the judgement breaks: he's Humbled and takes 50% more damage for "
+                      "after. It fills with the team's damage: fill it (what your team "
+                      "deals in 6 s, by its damage over the first 40 s) and the judgement breaks: he's Humbled and takes 50% more damage for "
                       "8 s. Miss it, and the judgement falls: 3x his attack to every hero. He keeps "
                       "attacking while it charges.",
         "tip": "Keep your team standing for the judgements: a full team breaks them and earns 8 s of big "

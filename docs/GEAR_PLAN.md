@@ -756,7 +756,7 @@ against the passive's budget.
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | World Devourer's Scepter | Weapon | Legendary | +22% ATK, +6.6% ENERGY | **Devouring Bite.** Every 4th attack bites: 0.5x attack more to its target, and it gets 3 energy. | 10.7 of 11 |
-| Planetbreaker Gauntlet | Weapon | Legendary | +22% ATK, +13.2% CRIT DMG | **Planetbreaker.** It deals 25% more damage to enemies with more max HP than it. | 11.2 of 11 (a guess: how much of its damage goes to bigger enemies) |
+| Planetbreaker Gauntlet | Weapon | Legendary | +22% ATK, +13.2% CRIT DMG | **Planetbreaker.** It deals 15% more damage to enemies with more max HP than it. | 11.2 of 11 (W11: about 75% of its damage goes to bigger enemies) |
 | Devourer's Helmet ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Endless Hunger.** Each hit it takes gives it 1.5 energy, and every 6th hit it takes devours the attacker's strength: Weakened 15% for 4 s. | 15.9 of 15 |
 | Cosmic Titan Chestplate ★ | Armor | Mythic | +30% HP, +5.4% DEFENSE | **Titan's Growth.** While it's below 50% HP, it takes 15% less damage and its attacks also strike every other enemy in place for 0.3x attack. | 15.6 of 15 |
 | World-Heart Pendant ★ | Accessory | Secret | +24.7% HP, +24.7% ENERGY | **Heartbeat.** Whenever any hero uses its ultimate, the world's heart beats: every hero heals 2% of its max HP. | 18.0 of 19 |
@@ -782,7 +782,7 @@ against the passive's budget.
 | Armor of Omnipotence ★ | Armor | Mythic | +30% HP, +5.4% DEFENSE | **Undying Light.** Once a battle, when it falls, it rises again 3 s later with 30% of its max HP. It also gives +6% max HP. | 15.0 of 15 (a guess: what a revive is worth) |
 | Crown of Eternity ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Eternal Reign.** At the start of each wave, every hero gets Might 10% for 5 s. | 14.6 of 15 |
 | Heart of Creation ★ | Accessory | Secret | +24.7% HP, +24.7% SPECIAL | **Living Light.** While it stands, every hero regenerates 0.5% of its max HP a second. It also gives +5% max HP. | 18.5 of 19 |
-| Ring of Absolute Infinity ★ | Accessory | Secret | +24.7% ATK, +12.3% CRIT | **Untouched.** For each second it isn't hit, it deals 2.5% more damage, up to 25%. It also gives +8% crit damage. | 19.0 of 19 (a guess: a back-line hero keeps about 60% of it) |
+| Ring of Absolute Infinity ★ | Accessory | Secret | +24.7% ATK, +12.3% CRIT | **Untouched.** For each second it isn't hit, it deals 3.5% more damage, up to 35%. It also gives +8% crit damage. | 19.8 of 19 (W11: a hero keeps about 45% of it) |
 
 <!-- ITEMS END -->
 

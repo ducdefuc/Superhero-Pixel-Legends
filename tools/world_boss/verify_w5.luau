@@ -350,14 +350,16 @@ if mode == "checks" or mode == "all" then
 		out.judgement = { broken = broken, fell = falls }
 	end
 
-	-- Force an unbroken Judgement with a team that cannot fill the bar.
+	-- Force an unbroken Judgement with a team that cannot fill the bar (it's set from the team's own
+	-- damage at the twist, W11, so the bar is raised once it opens).
 	do
 		local b = fight(team, power, pet, byId.TheAboveAll, 24, nil, true)
-		b.world.teamDps = 1e12
 		local fell = false
 		play(b, 150, {}, function(_, events)
 			for _, e in events do
-				if e.kind == "WorldTwist" and e.what == "JudgementFalls" then
+				if e.kind == "WorldTwist" and e.what == "Judgement" then
+					b.world.judgementNeed = 1e15
+				elseif e.kind == "WorldTwist" and e.what == "JudgementFalls" then
 					fell = true
 					return true
 				end
