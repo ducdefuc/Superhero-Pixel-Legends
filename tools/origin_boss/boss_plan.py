@@ -70,7 +70,7 @@ POWER_CURVE = 1.3
 REFERENCE_POWER = 30000
 HP_SCALE = 30
 ATTACK_BY_BOSS = {"Xu Wenxu": 0.8, "Mister Wicked": 1.3, "Elevated Evolusionary": 1.15}
-TIERS = [("Normal", 30000, 105), ("Hard", 95000, 105), ("Nightmare", 225000, 135)]
+TIERS = [("Easy", 30000, 105), ("Hard", 95000, 105), ("Nightmare", 225000, 135)]
 CELESTIAL_ATTACK_SCALE = 85
 
 
@@ -562,7 +562,7 @@ def tier_table():
         hp, attack = stat_scale(power, attack_scale)
         out.append(f"| {name} | {fmt(power)} | {level_for_power(power):.0f} | {hp:,.0f} | {attack:.1f} |")
     out.append("")
-    out.append("| Boss | Base HP | Base attack | Normal HP / attack | Hard HP / attack | Nightmare HP / attack |")
+    out.append("| Boss | Base HP | Base attack | Easy HP / attack | Hard HP / attack | Nightmare HP / attack |")
     out.append("|---|---|---|---|---|---|")
     for boss in BOSSES:
         cells = []

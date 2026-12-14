@@ -306,21 +306,15 @@ function PlayerDataService.stageOver(
 	return result
 end
 
--- Boss Rush's boss `number` fell (BattleService): it may drop one of its pieces (BossRushProgress.drop).
--- Returns the drop (nil for none, or if the save isn't loaded), the gems it was sold for (0 if it
--- went in the bag) and whether AUTO SELL sold it.
-function PlayerDataService.bossRushDrop(player: Player, number: number): (StoryDrop?, number, boolean)
+-- The kill counts immediately. Its pending gear belongs to this attempt only.
+function PlayerDataService.bossRushDrop(player: Player, number: number): StoryDrop?
 	local data = dataOf(player)
 	if data == nil then
-		return nil, 0, false
+		return nil
 	end
 	RewardsProgress.track(data, "enemies", 1)
 	RewardsProgress.track(data, "rushBosses", 1)
-	local drop, soldGems, autoSold = BossRushProgress.drop(data, number, rushRandom)
-	if drop then
-		push(player)
-	end
-	return drop, soldGems, autoSold
+	return BossRushProgress.drop(number, rushRandom)
 end
 
 -- A Boss Rush run ended (BattleService): pays it into the save (BossRushProgress.finish) and returns
@@ -330,8 +324,6 @@ function PlayerDataService.bossRushOver(
 	ending: BossRushProgress.Ending,
 	beaten: number,
 	drops: { StoryDrop },
-	sold: number,
-	soldGems: number,
 	seconds: number,
 	falls: number
 ): BossRushResult?
@@ -340,7 +332,7 @@ function PlayerDataService.bossRushOver(
 		return nil
 	end
 	local seedsBefore = data.bossRush.seeds
-	local result = BossRushProgress.finish(data, ending, beaten, drops, sold, soldGems, seconds, falls)
+	local result = BossRushProgress.finish(data, ending, beaten, drops, seconds, falls)
 	-- MORE > REWARDS counts the CELESTIAL SEEDS earned (the save's own count goes down as they're spent).
 	RewardsProgress.track(data, "seeds", data.bossRush.seeds - seedsBefore)
 	push(player)

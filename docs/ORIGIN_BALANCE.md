@@ -117,7 +117,9 @@ The weaker squad on Hard 1-8-4 lost four more attempts, a tradeoff of the higher
 | 1-9-7 Nightmare | 268,843 | 36.1 → 9.2 | 44.1 → 18.7 | 10 → 10 |
 | 1-9-7 Nightmare | 473,078 | 27.9 → 6.2 | 35.1 → 14.5 | 10 → 10 |
 
-## Tier economy
+## Original O10 tier economy
+
+These figures describe the pre-event tests. The [hourly event rewards](ORIGIN_BOSS.md#event-rewards) replace them. The original Normal tier is now called Easy.
 
 | Tier | Power | Gems | Ore | Sigils | Legendary | Mythic | Secret | Any piece |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

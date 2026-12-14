@@ -24,7 +24,7 @@
 --
 -- Boss Rush: the client asks for a run ("StartBossRush"); the battle becomes its ten bosses in a
 -- row (BossRushRules.plan), as a story stage does. A boss's fall rarely drops one of its pieces
--- (PlayerDataService.bossRushDrop, told as "GearDrop"). Between bosses the player may QUIT & BANK
+-- (PlayerDataService.bossRushDrop, previewed as "RushDrop"). Between bosses the player may CASH OUT
 -- ("BankBossRush"); the run ends there, when the tenth boss falls or when every hero is down, and
 -- what it paid (PlayerDataService.bossRushOver) goes to the client as "BossRushResult". The battle
 -- then waits for "LeaveStage", as after a story stage. Leaving mid-run banks it between bosses and
@@ -82,12 +82,9 @@ type Running = {
 		autoSold: number,
 		autoSoldGems: number,
 	}?,
-	-- A Boss Rush run, nil otherwise: the pieces its bosses dropped into the bag so far, those that
-	-- were sold (a full bag or AUTO SELL) and their gems, and whether its result was sent.
+	-- Pending drops live only on this attempt, never on a player save.
 	rush: {
 		drops: { PlayerDataTypes.StoryDrop },
-		sold: number,
-		soldGems: number,
 		settled: boolean,
 	}?,
 }
@@ -99,8 +96,6 @@ local running: { [Player]: Running } = {}
 local eventsRemote: RemoteEvent? = nil
 -- Players who turned on admin mode's UNKILLABLE: their heroes don't drop below 1 HP.
 local unkillable: { [Player]: boolean } = {}
--- Ends a Boss Rush run the player leaves (defined below).
-local settleLeaving: (Player, Running) -> ()
 
 -- The hero ids a client sent as its team, if that's what they are: a list of strings (one per place,
 -- "" for an open one: TeamSlots), no longer than a full team. Whether the player can field them is
@@ -159,7 +154,7 @@ local function newRun(
 		speed = if table.find(BattleConfig.SPEEDS, save.settings.speed) then save.settings.speed else 1,
 		owed = 0,
 		paused = false,
-		rush = if rush then { drops = {}, sold = 0, soldGems = 0, settled = false } else nil,
+		rush = if rush then { drops = {}, settled = false } else nil,
 		origin = origin,
 		story = if story
 				and not rush
@@ -235,14 +230,11 @@ function BattleService.startStage(player: Player, key: unknown, difficulty: unkn
 end
 
 -- The player leaves story mode or Boss Rush: their Infinite run starts again from its checkpoint.
--- A Boss Rush run that's still going ends first (settleLeaving).
+-- Leaving abandons an unpaid attempt. Only an explicit cash-out or a win pays.
 function BattleService.leaveStage(player: Player)
 	local run = running[player]
 	if run == nil or (run.story == nil and run.rush == nil and run.origin == nil) then
 		return
-	end
-	if run.rush then
-		settleLeaving(player, run)
 	end
 	local save = PlayerDataService.get(player)
 	if save == nil then
@@ -330,15 +322,10 @@ local function bossFell(player: Player, run: Running, id: number)
 			if boss == nil or boss.id ~= fighter.defId then
 				return
 			end
-			local drop, soldGems = PlayerDataService.bossRushDrop(player, boss.number)
+			local drop = PlayerDataService.bossRushDrop(player, boss.number)
 			if drop then
-				if soldGems > 0 then
-					rush.sold += 1
-					rush.soldGems += soldGems
-				else
-					table.insert(rush.drops, drop)
-				end
-				remote:FireClient(player, "GearDrop", id, drop.gearId, soldGems)
+				table.insert(rush.drops, drop)
+				remote:FireClient(player, "RushDrop", id, drop.gearId)
 			end
 			return
 		end
@@ -358,8 +345,7 @@ local function rushOver(player: Player, run: Running, won: boolean, banked: bool
 	local ending = if won then "Cleared" elseif banked then "Banked" else "Defeated"
 	-- Banked: after the wave just cleared. Lost: in the middle of the wave being fought.
 	local beaten = if won then #BossRushDefinitions.BOSSES elseif banked then battle.wave else battle.wave - 1
-	local result =
-		PlayerDataService.bossRushOver(player, ending, beaten, rush.drops, rush.sold, rush.soldGems, seconds, falls)
+	local result = PlayerDataService.bossRushOver(player, ending, beaten, rush.drops, seconds, falls)
 	if result then
 		remote:FireClient(player, "BossRushResult", result)
 	end
@@ -367,8 +353,8 @@ end
 
 -- What the battle's events pay, after the client was sent them (so the screen shows the wave
 -- cleared first). Infinite's waves pay as they're cleared. A story stage's rounds pay nothing; the
--- stage pays when it's won, and its enemies drop gear as they fall. A Boss Rush boss drops its gear
--- as it falls, and the run pays when it ends.
+-- stage pays when it's won, and its enemies drop gear as they fall. Rush gear stays pending until the
+-- final boss falls.
 -- The team's heroes that levelled up by fighting (Progress.teamXp) take their new level in the
 -- battle at once (BattleSim.setLevels), and the screen is told.
 local function syncLevels(player: Player, run: Running)
@@ -445,7 +431,7 @@ local function flushQueued(player: Player, run: Running)
 	handleRewards(player, run, events)
 end
 
--- QUIT & BANK: a Boss Rush run between bosses ends there, keeping its whole pile. Returns whether
+-- CASH OUT: a Boss Rush run between bosses ends there, keeping its whole pile. Returns whether
 -- it did.
 function BattleService.bankBossRush(player: Player): boolean
 	local run = running[player]
@@ -456,26 +442,7 @@ function BattleService.bankBossRush(player: Player): boolean
 	return true
 end
 
--- Leaving a Boss Rush run that's still going: between bosses it's banked, during a fight it's lost
--- (the pile's DEFEAT_KEEP is kept).
-settleLeaving = function(player: Player, run: Running)
-	local rush = run.rush
-	if rush == nil or rush.settled then
-		return
-	end
-	local battle = run.battle
-	if BattleSim.bank(battle) then
-		flushQueued(player, run)
-		return
-	end
-	if battle.phase ~= "Over" then
-		battle.phase = "Over"
-		rushOver(player, run, false, false, math.round(battle.elapsed * 10) / 10, battle.falls)
-	end
-end
-
--- Starts a Boss Rush run for the player, in place of whatever they're fighting. Subject to the
--- post-clear hourly cooldown (BossRushConfig.CLEAR_COOLDOWN). Returns whether it did, and why not.
+-- A retry gets a fresh battle and its own empty drop list.
 function BattleService.startBossRush(player: Player): (boolean, string)
 	local save = PlayerDataService.get(player)
 	if save == nil then
@@ -486,9 +453,6 @@ function BattleService.startBossRush(player: Player): (boolean, string)
 		return false, `CELESTIAL RUSH LOCKED ({BossRushRules.formatCooldown(waitSeconds)})`
 	end
 	local before = running[player]
-	if before and before.rush then
-		settleLeaving(player, before)
-	end
 	local run = newRun(player, save, BossRushRules.plan())
 	if run == nil then
 		return false, "RECRUIT YOUR TEAM FIRST"
@@ -521,9 +485,6 @@ function BattleService.startOriginBoss(
 		return false, "INVALID SQUAD"
 	end
 	local before = running[player]
-	if before and before.rush then
-		settleLeaving(player, before)
-	end
 	if before then
 		run.speed = before.speed
 	end
@@ -832,19 +793,6 @@ function BattleService.start()
 				local ok, reason = BattleService.startOriginBoss(player, value, extra, squad)
 				if not ok then
 					battleEvents:FireClient(player, "OriginBossRefused", reason)
-				end
-				return
-			elseif action == "CraftOriginPiece" then
-				local save = PlayerDataService.get(player)
-				if not save then
-					return
-				end
-				local piece, reason = OriginBossProgress.craft(save, value, originRandom)
-				if piece then
-					PlayerDataService.changed(player)
-					battleEvents:FireClient(player, "OriginPieceCrafted", piece.gearId, piece.quality)
-				else
-					battleEvents:FireClient(player, "OriginPieceRefused", reason)
 				end
 				return
 			elseif action == "StartBossRush" then

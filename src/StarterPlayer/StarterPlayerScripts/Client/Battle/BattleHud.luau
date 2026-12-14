@@ -75,7 +75,7 @@ export type Callbacks = {
 	onShop: () -> (),
 	onSummon: () -> (),
 	onAdmin: () -> (),
-	-- Boss Rush's QUIT & BANK, between bosses.
+	-- Boss Rush's CASH OUT, between bosses.
 	onBank: (() -> ())?,
 }
 
@@ -202,7 +202,7 @@ export type Hud = {
 	bossLine: TextLabel,
 	powerLabel: TextLabel,
 	isBossWave: boolean,
-	-- Boss Rush: the run's gem pile so far, and the QUIT & BANK panel shown between bosses.
+	-- Boss Rush: the run's gem pile so far, and the CASH OUT panel shown between bosses.
 	-- Boss Rush: the wave panel's line for the run's pile (setRushPile).
 	rushPile: string,
 	bankPanel: Frame,
@@ -447,7 +447,7 @@ local function buildControlStrip(
 	return strip, pauseButton, speedButton, autoButton, autoLed
 end
 
--- Boss Rush's QUIT & BANK, shown between bosses: a button, and a line with the next boss's countdown
+-- Boss Rush's CASH OUT, shown between bosses: a button, and a line with the next boss's countdown
 -- and the pile.
 local function buildBankPanel(hudLayer: Frame, layout: BattleLayout.HudLayout, onBank: () -> ()): (Frame, TextLabel)
 	local holder = Instance.new("Frame")
@@ -470,7 +470,7 @@ local function buildBankPanel(hudLayer: Frame, layout: BattleLayout.HudLayout, o
 	)
 	local button = SuperheroTheme.arcadeButton({
 		name = "Bank",
-		text = "QUIT & BANK",
+		text = "CASH OUT",
 		position = UDim2.fromScale(0.1, 0.4),
 		size = UDim2.fromScale(0.8, 0.6),
 		parent = holder,
@@ -482,6 +482,15 @@ local function buildBankPanel(hudLayer: Frame, layout: BattleLayout.HudLayout, o
 		},
 		zIndex = 8,
 	})
+	SuperheroTheme.text(
+		"CashOutWarning",
+		"ENDS TODAY'S RUN  •  NO GEAR",
+		COLORS.GoldLight,
+		UDim2.fromScale(-0.1, 1.03),
+		UDim2.fromScale(1.2, 0.25),
+		holder,
+		{ strokeThickness = 2, zIndex = 8 }
+	)
 	button.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
 		onBank()
@@ -1736,7 +1745,7 @@ function BattleHud.setRushPile(hud: Hud, pile: PlayerDataTypes.BossRushPile)
 	end
 end
 
--- Boss Rush's QUIT & BANK between bosses: shown with `line` (the next boss's countdown), or hidden.
+-- Boss Rush's CASH OUT between bosses: shown with `line` (the next boss's countdown), or hidden.
 function BattleHud.showBank(hud: Hud, visible: boolean, line: string?)
 	hud.bankPanel.Visible = visible
 	hud.bankLabel.Text = line or ""

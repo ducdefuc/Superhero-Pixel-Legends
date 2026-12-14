@@ -205,7 +205,7 @@ export type Snapshot = {
 -- `seconds` of battle (wave breaks and ultimate cut-ins don't count) with `falls` heroes fallen. In
 -- a story stage, WaveStart and WaveCleared are its rounds, and the last round's clear is StageOver
 -- instead; there's no Defeat. A Boss Rush run ends the same way (won: all ten bosses beaten), or
--- with `banked` when the player quit after a win (QUIT & BANK).
+-- with `banked` when the player quit after a win (CASH OUT).
 -- Move: the fighter's new place on the battle line. A dash (and the way back from one) also says
 -- which opponent it's aimed at (toward) and how far along it is (closeness: 0 at the fighter's own
 -- place, 1 where it strikes), so the client can move it over to the opponent's row.

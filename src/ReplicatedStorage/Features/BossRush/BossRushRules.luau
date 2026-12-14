@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local BossScaling = require(ReplicatedStorage.Features.Battle.BossScaling)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local BossRushConfig = require(script.Parent.BossRushConfig)
@@ -69,28 +70,17 @@ function BossRushRules.bossPile(number: number): Pile
 	}
 end
 
--- What the player keeps of the pile: all of it when they bank (or clear all ten), DEFEAT_KEEP of
--- each part, rounded down, when the run is lost.
-function BossRushRules.kept(beaten: number, lost: boolean): Pile
-	local pile = BossRushRules.pile(beaten)
-	if not lost then
-		return pile
-	end
-	local keep = BossRushConfig.DEFEAT_KEEP
-	return {
-		gems = math.floor(pile.gems * keep),
-		ore = math.floor(pile.ore * keep),
-		emblemTokens = math.floor(pile.emblemTokens * keep),
-	}
-end
-
--- The chance of each of the boss's pieces dropping from a win, in its item order (DROP_ODDS by
--- rarity). They add up to much less than 1: most wins drop no gear.
+-- Split each rarity's total evenly among its pieces for both the roll and the menu.
 function BossRushRules.dropChances(boss: Boss): { number }
+	local counts: { [string]: number } = {}
+	for _, gearId in boss.items do
+		local rarity = GearDefinitions[gearId].rarity
+		counts[rarity] = (counts[rarity] or 0) + 1
+	end
 	local chances = {}
 	for _, gearId in boss.items do
-		local definition = GearDefinitions[gearId]
-		table.insert(chances, if definition then BossRushConfig.DROP_ODDS[definition.rarity] or 0 else 0)
+		local rarity = GearDefinitions[gearId].rarity
+		table.insert(chances, (BossRushConfig.DROP_ODDS[rarity] or 0) / counts[rarity])
 	end
 	return chances
 end
@@ -119,7 +109,16 @@ function BossRushRules.divine(boss: Boss): string?
 	return nil
 end
 
--- Remaining cooldown seconds after a full clear (0 when ready to enter).
+-- The first cash-out or clear spends the day on which the rewards are claimed.
+function BossRushRules.claim(save: Save, now: number): boolean
+	if (save.cooldownUntil or 0) > now then
+		return false
+	end
+	save.cooldownUntil = now + RewardsConfig.secondsToNextDay(now)
+	return true
+end
+
+-- Remaining seconds until entry is available.
 function BossRushRules.cooldownLeft(save: Save?, now: number?): number
 	if save == nil then
 		return 0

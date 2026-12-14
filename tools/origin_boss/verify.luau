@@ -61,13 +61,13 @@ local function testEconomy()
 	local d = make()
 	d.originBoss = nil
 	progress.normalize(d)
-	local now = os.time()
+	local now = 20000 * 86400 + 100
 	local a = defs.BOSSES[1]
 	local squad = progress.bestTeam(d, a.origin)
 	local other = progress.bestTeam(d, "Skill")
 	local main = table.concat(d.team, ",")
 	local function prep(t, s)
-		return awards.prepare(d, a.id, t, s)
+		return awards.prepare(d, a.id, t, s, now)
 	end
 	for _, bad in
 		{
@@ -82,55 +82,62 @@ local function testEconomy()
 			0,
 		}
 	do
-		assert(not prep("Normal", bad), "Accepted invalid squad")
+		assert(not prep("Easy", bad), "Accepted invalid squad")
 	end
 	local owned = d.heroes[squad[1]]
 	d.heroes[squad[1]] = nil
-	assert(not prep("Normal", { squad[1] }), "Unowned")
+	assert(not prep("Easy", { squad[1] }), "Unowned")
 	d.heroes[squad[1]] = owned
 	assert(not prep("Hard", nil) and not prep("Nightmare", nil), "locked tiers")
-	local loss = assert(prep("Normal", { squad[1] }))
+	local loss = assert(prep("Easy", { squad[1] }))
 	local rng = Random.new(234)
 	local start = d.gems
 	local result = awards.finish(d, loss, false, 20, 1, rng, now)
-	assert(not result.paid and d.gems == start and result.winsLeft == 3, "defeat paid")
-	for index, tier in config.TIERS do
+	assert(not result.paid and d.gems == start and result.winsLeft == 1, "defeat paid")
+	for _, tier in config.TIERS do
 		local run = assert(prep(tier.name, squad))
 		local money, ore = d.gems, d.ore
 		local res = awards.finish(d, run, true, 15, 0, rng, now)
-		assert(res.first and res.winsLeft == 3 - index and res.firstGems == tier.first, "first win")
+		assert(res.first and res.winsLeft == 0 and res.firstGems == tier.first, "first win")
 		assert(d.gems == money + tier.first + tier.gems + res.soldGems and d.ore == ore + tier.ore, "currency")
 		assert(not awards.finish(d, run, true, 15, 0, rng, now), "double payment")
+		assert(not prep("Easy", nil) and not prep(tier.name, nil), "shared hourly cap")
+		assert(awards.prepare(d, "XuWenxu", "Easy", nil, now))
+		local reset = now + rules.secondsToReset(now)
+		assert(
+			rules.winsLeft(d.originBoss, a.id, reset - 1) == 0 and rules.winsLeft(d.originBoss, a.id, reset) == 1,
+			"hourly reset"
+		)
+		now = reset
 	end
-	assert(d.originBoss.sigils.Mystic == 6 and table.concat(d.team, ",") == main, "wallet or main team")
-	assert(not prep("Normal", nil) and not prep("Nightmare", nil), "shared win cap")
-	assert(awards.prepare(d, "XuWenxu", "Normal", nil))
-	assert(rules.winsLeft(d.originBoss, a.id, now + 86400) == 3, "UTC reset")
-	d.originBoss.day -= 1
-	local repeatRun = assert(prep("Normal", nil))
+	assert(table.concat(d.team, ",") == main, "main team changed")
+	local repeatRun = assert(prep("Easy", nil))
 	local repeatWin = awards.finish(d, repeatRun, true, 16, 0, rng, now)
-	assert(not repeatWin.first and repeatWin.firstGems == 0 and repeatWin.winsLeft == 2, "repeat first win")
+	assert(not repeatWin.first and repeatWin.firstGems == 0 and repeatWin.winsLeft == 0, "repeat first win")
+	now += 3600
 	d.originBoss.squads.Mystic = { squad[1] }
 	local view = progress.view(d)
 	view.originBoss.squads.Mystic[1] = "changed"
+	assert(d.originBoss.squads.Mystic[1] == squad[1] and #assert(prep("Easy", nil)).squad == 1, "saved squad isolation")
+	local legacy = make()
+	legacy.originBoss = {
+		day = 1,
+		wins = { [a.id] = 3 },
+		highest = { [a.id] = 2 },
+		firstPaid = { [a.id .. "/Normal"] = true },
+		sigils = { Mystic = 300 },
+		squads = { Mystic = { squad[1] } },
+	}
+	progress.normalize(legacy)
+	assert(not legacy.originBoss.sigils and not awards.craft and not config.CRAFT, "retired currency or crafting")
 	assert(
-		d.originBoss.squads.Mystic[1] == squad[1] and #assert(prep("Normal", nil)).squad == 1,
-		"saved squad isolation"
+		legacy.originBoss.highest[a.id] == 2 and legacy.originBoss.squads.Mystic[1] == squad[1],
+		"legacy progression"
 	)
-	assert(not awards.craft(d, a.items[1], rng) and not awards.craft(d, "BaseballBat", rng), "invalid craft")
-	for _, boss in defs.BOSSES do
-		d.gear = {}
-		d.originBoss.sigils[boss.origin] = 305
-		for _, id in boss.items do
-			local gear = assert(awards.craft(d, id, rng))
-			assert(gear.gearId == id and d.gearLog[#d.gearLog].kind == "Craft", "craft log")
-		end
-		assert(d.originBoss.sigils[boss.origin] == 0, "origin wallet")
-	end
+	local migrated = assert(awards.prepare(legacy, a.id, "Easy", nil, now))
+	assert(not awards.finish(legacy, migrated, true, 1, 0, rng, now).first, "duplicate Easy bonus")
 	local bag = require(r.Gear.GearConfig).BAG
 	d.gear = table.create(bag, d.gear[1])
-	d.originBoss.sigils.Mystic = 200
-	assert(not awards.craft(d, a.items[5], rng) and d.originBoss.sigils.Mystic == 200, "full inventory charged")
 	local fixed = {
 		NextNumber = function()
 			return 0.001
@@ -139,16 +146,150 @@ local function testEconomy()
 			return hi
 		end,
 	}
-	local full = awards.finish(d, assert(prep("Normal", nil)), true, 1, 0, fixed, now)
+	local full = awards.finish(d, assert(prep("Easy", nil)), true, 1, 0, fixed, now)
 	assert(full.drop.gearId == a.items[3] and full.soldGems > 0 and not full.autoSold, "full bag fallback")
 	d.gear = {}
 	local gear = require(r.Gear.GearStats)
 	d.gearAutoSell = { "Legendary/" .. gear.grade(0.001) }
-	local auto = awards.finish(d, assert(prep("Normal", nil)), true, 1, 0, fixed, now)
+	now += 3600
+	local auto = awards.finish(d, assert(prep("Easy", nil)), true, 1, 0, fixed, now)
 	assert(auto.autoSold and auto.soldGems > 0 and #d.gear == 0, "auto sell")
-	assert(rules.rollDrop(a, 3, fixed) == a.items[5] and rules.rollDrop(a, 2, fixed) == a.items[4], "tier drop odds")
 end
 testEconomy()
+
+local function testRush()
+	local rush = require(r.BossRush.BossRushRules)
+	local rewards = require(server.BossRush.BossRushProgress)
+	local count = #require(r.BossRush.BossRushDefinitions).BOSSES
+	local midnight = 20001 * 86400
+	local now = midnight - 1
+	local daily = make()
+	-- Studio's all-heroes fixture also grants a starter bag.
+	daily.gear = {}
+	local gems, ore, tokens = daily.gems, daily.ore, daily.emblemTokens
+	local fixed = {
+		NextNumber = function()
+			return 0.00001
+		end,
+	}
+	local drop = assert(rewards.drop(1, fixed))
+	assert(not rewards.finish(daily, "Banked", 0, {}, 20, 0, now), "cash out before first win")
+	assert(not rewards.finish(daily, "Cleared", count - 1, { drop }, 20, 0, now), "partial clear")
+	for i = 1, count - 1 do
+		local loss = assert(rewards.finish(daily, "Defeated", i, { drop }, 20, 1, now))
+		assert(#loss.gear == 0 and loss.forfeitedGear[1] == drop and loss.gearSold == 0, "lost drop")
+		assert(daily.gems == gems and daily.ore == ore and daily.emblemTokens == tokens, "loss paid")
+		assert(#daily.gear == 0 and #daily.gearLog == 0 and rush.cooldownLeft(daily.bossRush, now) == 0, "retry")
+	end
+	local pile = rush.pile(2)
+	local cash = assert(rewards.finish(daily, "Banked", 2, { drop }, 20, 0, now))
+	assert(
+		daily.gems == gems + pile.gems
+			and daily.ore == ore + pile.ore
+			and daily.emblemTokens == tokens + pile.emblemTokens,
+		"cash payout"
+	)
+	assert(
+		#daily.gear == 0
+			and #daily.gearLog == 0
+			and cash.gearSold == 0
+			and cash.seeds == 0
+			and not daily.bossRush.firstCleared,
+		"cashed gear"
+	)
+	progress.normalize(daily)
+	assert(
+		rush.cooldownLeft(daily.bossRush, now) == 1 and rush.cooldownLeft(daily.bossRush, midnight) == 0,
+		"daily reset"
+	)
+	assert(not rewards.finish(daily, "Cleared", count, { drop }, 20, 0, now), "duplicate daily claim")
+	local clear = assert(rewards.finish(daily, "Cleared", count, { drop }, 20, 0, midnight))
+	assert(
+		clear.firstClear
+			and clear.seeds == 1
+			and #clear.gear == 1
+			and #daily.gear == 1
+			and daily.gear[1].quality == drop.quality,
+		"clear gear"
+	)
+	assert(
+		daily.bossRush.cooldownUntil == midnight + 86400 and not rewards.finish(daily, "Banked", 1, {}, 20, 0, midnight),
+		"clear lock"
+	)
+	local retry = make()
+	retry.gear = {}
+	rewards.finish(retry, "Defeated", 2, { drop }, 20, 1, now)
+	local fresh = assert(rewards.finish(retry, "Cleared", count, {}, 20, 0, now))
+	assert(#fresh.gear == 0 and #retry.gear == 0, "previous attempt leaked")
+	local bag = require(r.Gear.GearConfig).BAG
+	daily.gear = table.create(bag, daily.gear[1])
+	local before = daily.gems
+	local loss = assert(rewards.finish(daily, "Defeated", 1, { drop }, 20, 1, midnight + 86400))
+	assert(loss.gearSold == 0 and daily.gems == before, "full bag sold a lost drop")
+	local full = assert(rewards.finish(daily, "Cleared", count, { drop }, 20, 0, midnight + 86400))
+	assert(not full.firstClear and full.gearSold == 1 and full.gearSoldGems > 0 and #full.gear == 0, "full bag sale")
+	local rarity = require(r.Gear.GearDefinitions)[drop.gearId].rarity
+	local grade = require(r.Gear.GearStats).grade(drop.quality)
+	local auto = make()
+	auto.gear = {}
+	auto.gearAutoSell = { rarity .. "/" .. grade }
+	local bank = assert(rewards.finish(auto, "Banked", 1, { drop }, 20, 0, now))
+	assert(bank.gearSold == 0 and #auto.gearLog == 0, "cash-out auto sale")
+	local sold = assert(rewards.finish(auto, "Cleared", count, { drop }, 20, 0, midnight))
+	assert(sold.gearSold == 1 and #auto.gear == 0, "clear auto sale")
+end
+testRush()
+
+-- Evenly spaced midpoints resolve all rarity boundaries without random noise.
+local function testRates()
+	local roll, slot = 0, 1
+	local fixed = {
+		NextNumber = function()
+			return roll
+		end,
+		NextInteger = function(_, lo, hi)
+			assert(lo == 1 and hi == 3, "Legendary piece selection")
+			return slot
+		end,
+	}
+	local expected = { { 3000, 5, 2 }, { 6600, 20, 5 }, { 10000, 200, 20 } }
+	for _, boss in defs.BOSSES do
+		for tier, totals in expected do
+			local counts = { 0, 0, 0, 0, 0 }
+			for i = 1, 20000 do
+				roll = (i - 0.5) / 20000
+				slot = 1 + (i - 1) % 3
+				local id = rules.rollDrop(boss, tier, fixed)
+				if id then
+					counts[assert(table.find(boss.items, id))] += 1
+				end
+			end
+			for i = 1, 3 do
+				assert(math.abs(counts[i] - totals[1] / 3) < 1, "Legendary share")
+			end
+			assert(
+				counts[1] + counts[2] + counts[3] == totals[1] and counts[4] == totals[2] and counts[5] == totals[3],
+				"Origin rates"
+			)
+		end
+	end
+	local rush = require(r.BossRush.BossRushRules)
+	local gear = require(r.Gear.GearDefinitions)
+	for _, boss in require(r.BossRush.BossRushDefinitions).BOSSES do
+		local counts = { 0, 0, 0, 0 }
+		for i = 1, 30000 do
+			roll = (i - 0.5) / 30000
+			local id = rush.rollDrop(fixed, boss)
+			if id then
+				counts[assert(table.find(boss.items, id))] += 1
+			end
+		end
+		for i, id in boss.items do
+			assert(counts[i] == (if gear[id].rarity == "Divine" then 3 else 10), "Rush rate for " .. id)
+		end
+	end
+end
+testRates()
 local function testSpecials()
 	for i, def in defs.BOSSES do
 		for _, n in { 1, 4 } do
@@ -322,6 +463,30 @@ local function testOtherModes()
 		end
 	end
 	assert(found and b.rush.celestial and not b.originBoss, "Celestial Rush changed")
+	local rushPlan = require(r.BossRush.BossRushRules).plan()
+	local dungeon = sim.new(team, Random.new(95), 1, true, nil, rushPlan)
+	dungeon.unkillable = true
+	for wave = 1, #rushPlan.rounds do
+		assert(dungeon.wave == wave and not sim.bank(dungeon), "cash out during fight")
+		assert(sim.clearEnemies(dungeon), "failed to clear boss")
+		local outcome = sim.step(dungeon, 1 / 60)
+		local death, win = false, false
+		for _, event in outcome do
+			if event.kind == "Death" then
+				death = true
+			elseif event.kind == "StageOver" then
+				assert(death and event.won, "clear before final drop")
+				win = true
+			end
+		end
+		assert(death and win == (wave == #rushPlan.rounds), "boss event order")
+		if not win then
+			assert(sim.rushBreak(dungeon), "missing cash-out window")
+			dungeon.phaseTimer = 0
+			sim.step(dungeon, 1 / 60)
+		end
+	end
+	assert(dungeon.phase == "Over" and not sim.bank(dungeon), "double cash-out")
 	local infinite = sim.new(team, Random.new(2026), 1, false, nil, nil)
 	advance(infinite, 30)
 	assert(not infinite.originBoss and not infinite.rush and not infinite.plan, "Infinite inherited a stage")

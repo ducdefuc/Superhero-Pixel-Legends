@@ -182,16 +182,6 @@ local UiIcons = {
 		Scataan = "rbxassetid://70792645692018",
 		Arish = "rbxassetid://136097184919102",
 	} :: { [string]: string },
-	-- Origin Boss (docs/ORIGIN_BOSS.md): each origin's Sigil, its origin icon on a hex token in its
-	-- color (tools/ui/make_origin_boss_art.py, src/assets/UI/icon_sigil_*.png).
-	OriginSigils = {
-		Tech = "rbxassetid://133767623047006",
-		Mutant = "rbxassetid://122795331381346",
-		Skill = "rbxassetid://102346158876566",
-		Science = "rbxassetid://95342165667666",
-		Mystic = "rbxassetid://131247420640005",
-		Cosmic = "rbxassetid://81996218880005",
-	} :: { [string]: string },
 	-- MORE hub & SETTINGS icons (tools/ui/make_more_icons.py).
 	MoreMenu = {
 		Rewards = "rbxassetid://75749749856038",

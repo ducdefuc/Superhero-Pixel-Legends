@@ -295,4 +295,10 @@ function MenuKit.heroOrder(): { string }
 	return ids
 end
 
+-- Show small boss drop rates down to 0.001% and round repeating shares for display only.
+function MenuKit.dropPercent(chance: number): string
+	local precision = if chance >= 0.01 then 10 else 1000
+	return `{string.format("%g", math.round(chance * 100 * precision) / precision)}%`
+end
+
 return MenuKit

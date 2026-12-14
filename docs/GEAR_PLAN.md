@@ -354,13 +354,15 @@ abilities are Claude's proposals, priced like every other piece (`G(0, ..., boss
 
 - `act = 0` in `GearDefinitions`: no story chapter drops them and no chapter material crafts them
   (`GearMaterials.gearChapter` gives nil), but POWER UP and REFORGE work as for any piece.
-- A boss win only rarely drops one: each Secret 0.5% and the Divine 0.1% (`BossRushConfig.DROP_ODDS`,
-  "very low" is the owner's, the numbers Claude's). Most wins drop gems, ore and emblem tokens on
-  the run's pile instead.
+- Celestial Rush allows unlimited attempts until a cash-out or full clear. The daily lock
+  resets at 00:00 UTC. Each defeated boss rolls once. Its three Secret pieces split 0.1%
+  equally, and the Divine has a 0.01% chance. Only a full clear grants or sells that attempt's
+  gear. Cashing out between bosses pays gems, ore and emblem tokens only. Leaving or losing
+  pays nothing. Retrying starts from boss one with an empty pile and fresh rolls.
 - Every run that beats all ten gives a CELESTIAL SEED (owner), and 5 seeds (proposal,
   `BossRushConfig.CRAFT_SEEDS`) craft the Divine of the boss the player picks, from its piece in
   the BOSS RUSH menu.
-- Secret and Divine pieces exist only here. Their passives use the Secret (19) and Divine (23)
+- Origin bosses also drop Secret gear. Celestial gear passives use the Secret (19) and Divine (23)
   budgets and their abilities 5.5 and 6.5 BP a round. The pieces that moved up a rarity in the
   second pass got a flat stat on their passive (weapons attack, armors max HP, accessories their
   first stat) and shorter ability cooldowns; the five Divine weapons that became Secret got longer

@@ -1,8 +1,8 @@
 --!strict
--- O10 timings and reward budget in docs/ORIGIN_BALANCE.md.
+-- O10 fight balance and the hourly event rewards in docs/ORIGIN_BOSS.md.
 local Config = {
-	WINS_PER_DAY = 3,
-	CRAFT = { Legendary = 15, Mythic = 60, Secret = 200 } :: { [string]: number },
+	HOUR_SECONDS = 3600,
+	WINS_PER_HOUR = 1,
 	ORIGIN_BONUS = 1.25,
 	-- Multipliers at BossScaling's 30k reference. Adjust the ten-hit volley
 	-- and the two fights that let the squad sustain through more attacks.
@@ -12,19 +12,19 @@ local Config = {
 		MisterWicked = 1.3,
 		ElevatedEvolusionary = 1.15,
 	} :: { [string]: number },
+	-- One roll per win. The Legendary chance is split evenly across three pieces.
 	TIERS = {
 		{
-			name = "Normal",
+			name = "Easy",
 			power = 30000,
 			attackScale = 105,
 			level = 65,
 			gems = 50,
 			ore = 20,
-			sigils = 1,
 			first = 300,
-			legendary = 0.24,
-			mythic = 0,
-			secret = 0,
+			legendary = 0.15,
+			mythic = 0.00025,
+			secret = 0.0001,
 		},
 		{
 			name = "Hard",
@@ -33,11 +33,10 @@ local Config = {
 			level = 82,
 			gems = 100,
 			ore = 45,
-			sigils = 2,
 			first = 600,
-			legendary = 0.30,
-			mythic = 0.05,
-			secret = 0,
+			legendary = 0.33,
+			mythic = 0.001,
+			secret = 0.00025,
 		},
 		{
 			name = "Nightmare",
@@ -47,11 +46,10 @@ local Config = {
 			level = 94,
 			gems = 150,
 			ore = 90,
-			sigils = 3,
 			first = 1000,
-			legendary = 0.36,
-			mythic = 0.10,
-			secret = 0.015,
+			legendary = 0.50,
+			mythic = 0.01,
+			secret = 0.001,
 		},
 	},
 }

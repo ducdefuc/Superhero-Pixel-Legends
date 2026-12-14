@@ -1,10 +1,5 @@
 --!strict
--- What Boss Rush does to the save: the rare piece a boss win may drop, what a run pays when it ends
--- (BossRushConfig): its pile of gems, ore and emblem tokens (all of it when banked or cleared, half
--- after a defeat), the first full clear's bonus, a CELESTIAL SEED for every full clear and the best
--- run; and crafting a boss's Divine piece with seeds. PlayerDataService calls these with the save
--- the player plays with.
-
+-- Boss drops stay in memory for one attempt. Only a clear can grant or sell them.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BossRushConfig = require(ReplicatedStorage.Features.BossRush.BossRushConfig)
@@ -25,47 +20,47 @@ export type Ending = "Cleared" | "Banked" | "Defeated"
 
 local BossRushProgress = {}
 
--- What boss `number`'s fall drops: usually nothing, rarely one of its pieces (BossRushRules.rollDrop)
--- at a rolled grade. A piece goes to the bag, or is sold if AUTO SELL has its box ticked or the bag
--- is full. Returns the drop (nil for none), the gems it was sold for (0 if it went in the bag) and
--- whether AUTO SELL sold it.
-function BossRushProgress.drop(data: SaveData, number: number, rng: Random): (StoryDrop?, number, boolean)
+-- Roll the piece and its grade once, without touching the inventory or gear log.
+function BossRushProgress.drop(number: number, rng: Random): StoryDrop?
 	local boss = BossRushDefinitions.get(number)
-	if boss == nil then
-		return nil, 0, false
-	end
-	local gearId = BossRushRules.rollDrop(rng, boss)
-	if gearId == nil then
-		return nil, 0, false
-	end
-	local quality = Armory.rollQuality(rng)
-	if GearUpgrade.autoSells(data.gearAutoSell, gearId, quality) then
-		return { gearId = gearId, quality = quality }, Armory.sellDrop(data, gearId, quality), true
-	end
-	local piece = Armory.give(data, gearId, quality)
-	if piece == nil then
-		return { gearId = gearId, quality = quality }, Armory.sellDrop(data, gearId, quality), false
-	end
-	return { gearId = piece.gearId, quality = piece.quality }, 0, false
+	local gearId = if boss then BossRushRules.rollDrop(rng, boss) else nil
+	return if gearId then { gearId = gearId, quality = Armory.rollQuality(rng) } else nil
 end
 
--- A run ended with `beaten` bosses beaten: pays it into the save and returns what it gave. `drops`
--- are the pieces its wins put in the bag (drop), and `sold` and `soldGems` those that were sold.
 function BossRushProgress.finish(
 	data: SaveData,
 	ending: Ending,
 	beaten: number,
 	drops: { StoryDrop },
-	sold: number,
-	soldGems: number,
 	seconds: number,
-	falls: number
-): BossRushResult
+	falls: number,
+	now: number?
+): BossRushResult?
 	local rush = data.bossRush
 	local count = #BossRushDefinitions.BOSSES
-	beaten = math.clamp(beaten, 0, count)
-	local cleared = beaten >= count
-	local kept = BossRushRules.kept(beaten, ending == "Defeated")
+	local cleared = ending == "Cleared"
+	local banked = ending == "Banked"
+	if (cleared and beaten ~= count) or (banked and (beaten < 1 or beaten >= count)) then
+		return nil
+	end
+	if (cleared or banked) and not BossRushRules.claim(rush, now or os.time()) then
+		return nil
+	end
+
+	local gear: { StoryDrop } = {}
+	local sold, soldGems = 0, 0
+	if cleared then
+		for _, drop in drops do
+			local id, quality = drop.gearId, drop.quality
+			if GearUpgrade.autoSells(data.gearAutoSell, id, quality) or not Armory.give(data, id, quality) then
+				sold += 1
+				soldGems += Armory.sellDrop(data, id, quality)
+			else
+				table.insert(gear, drop)
+			end
+		end
+	end
+	local kept = BossRushRules.pile(if cleared or banked then beaten else 0)
 	data.gems += kept.gems
 	data.ore += kept.ore
 	data.emblemTokens += kept.emblemTokens
@@ -83,9 +78,6 @@ function BossRushProgress.finish(
 	end
 	local seeds = if cleared then BossRushConfig.SEEDS_PER_CLEAR else 0
 	rush.seeds += seeds
-	if cleared then
-		rush.cooldownUntil = os.time() + BossRushConfig.CLEAR_COOLDOWN
-	end
 	return {
 		ending = ending,
 		beaten = beaten,
@@ -99,7 +91,8 @@ function BossRushProgress.finish(
 		firstClearOre = if firstClear then bonus.ore else 0,
 		seeds = seeds,
 		seedsOwned = rush.seeds,
-		gear = drops,
+		gear = gear,
+		forfeitedGear = if cleared then {} else drops,
 		gearSold = sold,
 		gearSoldGems = soldGems,
 		seconds = seconds,

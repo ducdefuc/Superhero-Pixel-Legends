@@ -157,7 +157,8 @@ only changes which enemies come, when the fight ends and what it rewards.
   `Server/BossRush/BossRushProgress`, the menu in `Client/BossRush/BossRushMenu` (PLAY > BOSS RUSH).
   Owner's second pass (2026-12-13): recommended power 350,000 to 450,000; four pieces per boss
   (three Secret, one Divine) that a win only rarely drops; each win adds gems, ore and emblem
-  tokens to the run's pile (QUIT & BANK keeps it, a defeat half); a full clear always gives a
+  tokens to the run's pile. Cashing out pays only the pile. Defeat pays nothing and allows a
+  fresh attempt. Only cashing out or clearing spends the day. A full clear awards gear and a
   CELESTIAL SEED, and seeds craft a boss's Divine (`docs/GEAR_PLAN.md`, "Boss Rush"). The run is
   fought on the owner's Celestial arena (`src/assets/Boss_Rush/boss_rush_map.png`).
 

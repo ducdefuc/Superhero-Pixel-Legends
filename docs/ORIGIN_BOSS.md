@@ -23,8 +23,8 @@ properly, and the owner approves them before anything is built.
 
    All in `src/assets/Origin_Mode/`. The names follow the sheet files (`PLAN.md` rule 1); see "Open
    for the owner" for the names in the owner's message.
-2. **Always open, 3 wins a day for each boss.** Every boss can be fought at any time. Each boss can
-   be beaten 3 times a day; after its third win it waits for the daily reset.
+2. **Hourly event.** Each boss allows one win per clock hour across its three tiers.
+   Retry losses freely. The server counts a win in the hour when the fight ends.
 3. **A squad of 1 to 4 heroes.** Up to four heroes of the boss's origin. Fewer is allowed, and just
    harder. The squad is picked on a screen before the fight, filled in with the player's strongest
    heroes of that origin. The main team isn't touched. The pet comes along (pets have no origin).
@@ -83,19 +83,16 @@ right in the order of the list, so each sheet cuts as one row of five.
   ("Modes") already planned that slot as "six bosses, one for each origin", from the prototype's
   Elemental rush.
 - **The ORIGIN BOSS screen:** the origin ring (the layout of `Client/UI/OriginRing.luau`), with each
-  boss's portrait at its origin and its wins left today (3/3) under it. Tapping a boss opens its
-  dossier.
-- **The dossier:** name, title and origin; NORMAL, HARD and NIGHTMARE tabs (each opened by beating
-  the one before), each with its level, its recommended power and your squad's power; TRAIT,
-  ULTIMATE, AT HALF HP and MORE INFO; DROPS: its five pieces with each tier's odds and the ORIGIN
-  BONUS line; the SIGILS it has paid and CRAFT (see "Rewards"); WINS TODAY n/3 with the time to the
-  reset; the SQUAD and FIGHT.
+  boss marked READY or CLEARED. A countdown shows the next hourly reset. The table shows
+  the combined chance per rarity. Tap a portrait for its dossier.
+- **The dossier** shows Easy, Hard and Nightmare, the boss's mechanics, the squad's power,
+  the gear details and the drop chance for each piece.
 - **The squad** (decided 3): four slots, filled in with the strongest owned heroes of the boss's
   origin. Tapping a slot opens a list of only that origin's heroes. Each origin's squad is saved
   (proposal), so the same pick comes back next time. FIGHT works with 1 to 4 heroes; with none of
   that origin it says what's missing (for example "YOU HAVE NO MYSTIC HEROES").
 - **The server checks** every hero is owned and of the boss's origin, 1 to 4 of them, that the tier
-  is open, and that the boss has a win left today.
+  is open, and that the boss has a win left this hour.
 
 ### The fight
 
@@ -228,26 +225,26 @@ defends, and Elevated Evolusionary's highest (1.58x) because he never stops grow
 
 ### Tiers (proposal)
 
-Three tiers share the boss's 3 wins a day. The displayed level matches Story's power scale.
+Three tiers share the boss's hourly win. The displayed level matches Story's power scale.
 O10 scales HP and attack with the strength behind each tier's fixed power recommendation.
 The table includes Xu Wenxu's 0.8 attack multiplier, Mister Wicked's 1.3 and Elevated
 Evolusionary's 1.15. The earlier danger table compares the original base kits.
 
 | Tier | Opens |
 |---|---|
-| Normal | at once |
-| Hard | after a Normal win on that boss |
+| Easy | at once |
+| Hard | after an Easy win on that boss |
 | Nightmare | after a Hard win on that boss |
 
 <!-- TIERS START -->
 
 | Tier | Recommended power | Display level | HP x | Base attack x |
 |---|---|---|---|---|
-| Normal | 30,000 | 65 | 30 | 105.0 |
+| Easy | 30,000 | 65 | 30 | 105.0 |
 | Hard | 95,000 | 82 | 73 | 254.8 |
 | Nightmare | 225,000 | 94 | 141 | 636.0 |
 
-| Boss | Base HP | Base attack | Normal HP / attack | Hard HP / attack | Nightmare HP / attack |
+| Boss | Base HP | Base attack | Easy HP / attack | Hard HP / attack | Nightmare HP / attack |
 |---|---|---|---|---|---|
 | Dormama | 6,600 | 58 | 198,000 / 6,090 | 480,556 / 14,781 | 932,802 / 36,888 |
 | Xu Wenxu | 6,000 | 58 | 180,000 / 4,872 | 436,869 / 11,825 | 848,001 / 29,510 |
@@ -265,33 +262,23 @@ maxed Mythic team is about 260,000, and Boss Rush asks for 350,000 to 450,000. A
 can be weaker than a player's best team, so the tiers sit below Boss Rush. See [O10](ORIGIN_BALANCE.md)
 for timings and wins.
 
-### The day and the reset
+### Event rewards
 
-- The day is the daily quests' day (`RewardsConfig.DAY_SECONDS`, UTC midnight), so all of the
-  game's dailies reset together.
-- After a boss's third win, its portrait and FIGHT show the time to the reset.
+The server opens all six bosses at the top of each hour. A win locks only that boss,
+including its other tiers, until the next hour. There is no sigil wallet, pity progress
+or Origin crafting. Previously earned gear, saved squads and tier unlocks remain.
+Old Normal first-win records carry over to Easy. Legacy sigil balances are retired
+without conversion.
 
-## Rewards after O10
+| Tier | Gems | Ore | First win bonus | Legendary total | Each Legendary | Mythic | Secret |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Easy | 50 | 20 | 300 gems | 15% | 5% | 0.025% | 0.01% |
+| Hard | 100 | 45 | 600 gems | 33% | 11% | 0.1% | 0.025% |
+| Nightmare | 150 | 90 | 1,000 gems | 50% | 16.7% | 1% | 0.1% |
 
-Every win pays, and may drop one piece:
-
-| Tier | Gems | Ore | Sigils | Legendary drop | Mythic drop | Secret drop |
-|---|---|---|---|---|---|---|
-| Normal | 50 | 20 | 1 | 24% | | |
-| Hard | 100 | 45 | 2 | 30% | 5% | |
-| Nightmare | 150 | 90 | 3 | 36% | 10% | 1.5% |
-
-- **A win drops at most one piece.** Which Legendary is even odds among the three. Grades roll as
-  story drops' do.
-- **First win on each tier** of each boss pays extra gems once (proposal: 300, 600, 1,000).
-- **Origin Sigils** (proposal, the bad-luck path): each boss pays sigils of its own origin, and
-  sigils craft that boss's pieces from its dossier (Legendary 15, Mythic 60, Secret 200), as
-  CELESTIAL SEEDS craft a Celestial's Divine. With 3 Nightmare wins a day (9 sigils), a Mythic takes
-  about a week and a Secret about three weeks on one boss. Six kinds of sigil, so the easiest boss
-  can't pay for the hardest boss's pieces.
-- **For scale:** a story boss stage pays 40 gems on Normal and 120 on Nightmare; a Celestial pays 200
-  to 740 into its pile. Six bosses at 3 wins each is at most 18 wins a day.
-- Hero XP and Bond work as in Boss Rush.
+A win drops at most one piece. The Legendary roll selects one of three items uniformly.
+Only the UI rounds the split. Grades, auto-sell, full bag payouts, hero XP and Bond work as before.
+Earlier batch notes below document the original daily, sigil and crafting systems.
 
 ## The gear: how it's designed
 
@@ -706,22 +693,20 @@ rewards and the separate adjustments to Story, Celestial Rush and Infinite.
 - **The save:** a new `originBoss` block in `PlayerDataTypes` and `PlayerDataConfig` (old saves get
   it on load):
   - the highest tier beaten on each boss;
-  - today's day number and each boss's wins that day;
+  - the current UTC hour and each boss's wins that hour;
   - the first wins paid on each tier;
-  - each origin's saved squad;
-  - each origin's sigils.
+  - each origin's saved squad.
 
 ## Files (planned)
 
 - `src/ReplicatedStorage/Features/OriginBoss/`:
-  - `OriginBossConfig.luau`: wins a day, tiers, pay, drop odds, sigils, the bonus;
+  - `OriginBossConfig.luau`: hourly wins, tiers, pay, drop odds, the bonus;
   - `OriginBossDefinitions.luau`: the six bosses: id, origin, name, title, tier levels and power,
     dossier texts, pieces;
-  - `OriginBossRules.luau`: the plan for a boss and tier, wins left today, the squad check, the drop
+  - `OriginBossRules.luau`: the plan for a boss and tier, wins left this hour, the squad check, the drop
     roll.
-- `src/ServerScriptService/Server/OriginBoss/OriginBossProgress.luau`: pay, drops, sigils, wins and
-  crafting.
-- `BattleService`: "StartOriginBoss" (boss, tier, squad), "OriginBossResult", "CraftOriginPiece".
+- `src/ServerScriptService/Server/OriginBoss/OriginBossProgress.luau`: pay, drops and wins.
+- `BattleService`: "StartOriginBoss" (boss, tier, squad), "OriginBossResult".
 - `BattleSim`: the twists, the Fury and the new boss mechanics.
 - `EnemyDefinitions`: the six bosses. `GearDefinitions`: the 30 pieces, each with its `origin`.
 - `tools/sprites/heroes.json` and `SpriteSheets`: six boss sheets and six gear sheets.
@@ -729,7 +714,7 @@ rewards and the separate adjustments to Story, Celestial Rush and Infinite.
 - Client: `Client/OriginBoss/OriginBossMenu.luau` (the ring, the dossier, the squad and the results),
   the PLAY card in `Client/Play/PlayMenu.luau`, `Client/Battle/Bosses/` for the six scenes, and the
   gear picker's ORIGIN BONUS line.
-- Admin mode: reset today's wins and open every tier, for testing.
+- Admin mode: reset this hour's wins and open every tier, for testing.
 
 ## The batches
 
@@ -773,7 +758,5 @@ As the other batches (`BUILD_PLAN.md`, and the owner's pace for kit batches):
   Evolusionary; the owner's message said Dormamu, Xu Xenwu, The Maker, Odin, Mister Sinister and High
   Evolutionary. This plan follows the sheets (rule 1). The gear keeps the owner's names as given.
   "Evolusionary" is spelled as the file has it; say if it should be "Evolutionary".
-- **Tiers.** Three tiers sharing the 3 wins a day is Claude's reading; the owner's answer didn't say.
-- **Sigils and crafting:** in, or drops only?
 - **The numbers** now use the O10 playtest results. Live squad mixes and gear progression remain unmeasured.
 - **A background** for the mode, and whether to send bigger copies of the two small gear sheets.

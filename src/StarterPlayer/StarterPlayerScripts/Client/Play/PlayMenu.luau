@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
+local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
@@ -50,6 +51,7 @@ export type PlayMenu = {
 	toastVersion: number,
 	currentWave: number,
 	bestWave: number,
+	view: PlayerView?,
 	-- The story stage being fought ("1-3"), nil in Infinite.
 	stage: string?,
 }
@@ -85,6 +87,24 @@ local function showToast(menu: PlayMenu, message: string)
 			menu.footerLabel.TextColor3 = COLORS.Muted
 		end
 	end)
+end
+
+local function refreshEvents(menu: PlayMenu)
+	local view = menu.view
+	if not view then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	local remaining = BossRushRules.cooldownLeft(view.bossRush, now)
+	menu.bossRushMetaLabel.Text = if remaining > 0
+		then `DAILY RESET IN {BossRushRules.formatCooldown(remaining)}`
+		else `DAILY  •  BEST {view.bossRush.best}/{#BossRushDefinitions.BOSSES}`
+	local left = 0
+	for _, boss in OriginBossDefinitions.BOSSES do
+		left += OriginBossRules.winsLeft(view.originBoss, boss.id, now)
+	end
+	menu.originBossMetaLabel.Text =
+		`HOURLY WINS LEFT {left}/{OriginBossConfig.WINS_PER_HOUR * #OriginBossDefinitions.BOSSES}`
 end
 
 local function refreshLabels(menu: PlayMenu)
@@ -451,7 +471,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			name = "BossRushCard",
 			title = "BOSS RUSH",
 			banner = UiIcons.Banners.BossRush,
-			subtitle = "BEST RUN 0 / 10",
+			subtitle = "DAILY EVENT",
 			buttonText = "PLAY BOSS RUSH",
 			action = "BossRush",
 			accentTop = Color3.fromRGB(110, 44, 146),
@@ -470,7 +490,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			name = "OriginBossCard",
 			title = "ORIGIN BOSS",
 			banner = UiIcons.Banners.OriginBoss,
-			subtitle = "WINS LEFT TODAY --",
+			subtitle = "HOURLY EVENT",
 			buttonText = "PLAY ORIGIN BOSS",
 			action = "OriginBoss",
 			accentTop = Color3.fromRGB(36, 102, 168),
@@ -551,10 +571,19 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	modal.closeButton.root.Activated:Connect(closeMenu)
 	modal.shade.Activated:Connect(closeMenu)
 
+	task.spawn(function()
+		while modal.shade.Parent do
+			if modal.shade.Visible then
+				refreshEvents(menu)
+			end
+			task.wait(1)
+		end
+	end)
 	return menu
 end
 
 function PlayMenu.open(menu: PlayMenu)
+	refreshEvents(menu)
 	refreshLabels(menu)
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
@@ -610,14 +639,8 @@ function PlayMenu.setData(menu: PlayMenu, view: PlayerView)
 		end
 	end
 	menu.storyMetaLabel.Text = `{have}/{most} STARS ON NORMAL`
-	menu.bossRushMetaLabel.Text = `BEST RUN {view.bossRush.best} / {#BossRushDefinitions.BOSSES}`
-	-- Wins left today across the six bosses (3 each).
-	local winsLeft = 0
-	for _, boss in OriginBossDefinitions.BOSSES do
-		winsLeft += OriginBossRules.winsLeft(view.originBoss, boss.id)
-	end
-	menu.originBossMetaLabel.Text =
-		`WINS LEFT TODAY {winsLeft} / {OriginBossConfig.WINS_PER_DAY * #OriginBossDefinitions.BOSSES}`
+	menu.view = view
+	refreshEvents(menu)
 end
 
 return PlayMenu

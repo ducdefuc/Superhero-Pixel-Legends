@@ -1,8 +1,8 @@
 --!strict
 -- Numbers for Boss Rush (Celestial Rush): ten Celestial bosses in a row (BossRushDefinitions), with
 -- the owner's rules (2026-12-13): each boss turns Celestial at half HP and gets a Fury after 75 s,
--- the heroes left standing heal 30% between bosses, and the player may cash out (QUIT & BANK) after
--- any win, while a defeat keeps half. Playable at any time, with no cooldown on runs. Each win adds
+-- surviving heroes heal 30% between bosses. Attempts are free until a cash-out or full clear.
+-- Only a full clear awards gear. Each win adds
 -- gems, ore and emblem tokens to the run's pile and only rarely drops gear: each boss has three
 -- Secret pieces and one Divine (DROP_ODDS). Beating all ten gives a CELESTIAL SEED every time, and
 -- seeds craft any boss's Divine (CRAFT_SEEDS). The first full clear pays FIRST_CLEAR once. Numbers
@@ -35,17 +35,13 @@ local BossRushConfig = {
 	-- Between bosses the heroes still standing get this share of their max HP back (owner). The
 	-- fallen stay down for the rest of the run (proposal), and debuffs end as after a story round.
 	SURVIVOR_HEAL = 0.3,
-	-- Seconds between a boss's fall and the next one's arrival: the time to QUIT & BANK (proposal).
+	-- Seconds between a boss's fall and the next one's arrival: the time to CASH OUT (proposal).
 	BREAK = 10,
 
-	-- The run's pile (owner: "some gems and other material ... with a cash out system"): each boss
-	-- beaten adds its gems, ore and emblem tokens (by its number; proposal). QUIT & BANK after a win
-	-- keeps all of it, clearing the tenth boss banks it by itself, and a defeat keeps DEFEAT_KEEP of
-	-- each (owner), rounded down.
+	-- Cashing out or clearing pays the whole currency pile. Lost attempts pay nothing.
 	BOSS_GEMS = { 200, 260, 320, 380, 440, 500, 560, 620, 680, 740 } :: { number },
 	BOSS_ORE = { 10, 12, 14, 16, 18, 20, 22, 24, 26, 28 } :: { number },
 	BOSS_TOKENS = { 1, 1, 1, 1, 2, 2, 2, 2, 3, 3 } :: { number },
-	DEFEAT_KEEP = 0.5,
 
 	-- Paid once, the first time all ten bosses are beaten in one run (owner).
 	FIRST_CLEAR = { gems = 2500, emblemTokens = 10, ore = 200 },
@@ -55,16 +51,11 @@ local BossRushConfig = {
 	-- grade rolled as a drop's is.
 	SEEDS_PER_CLEAR = 1,
 	CRAFT_SEEDS = 5,
-	-- Cooldown (seconds) after beating Celestial Rush (clearing all ten Celestials, owner 2026-12-13):
-	-- playable once per hour after a clear.
-	CLEAR_COOLDOWN = 3600,
 
-	-- Each boss win may drop one of the boss's four pieces, with this chance for each piece by its
-	-- rarity (owner: "very low"; the numbers are a proposal): each Secret 0.5% (1.5% for one of the
-	-- three) and the Divine 0.1%. Otherwise the win drops no gear.
+	-- One roll per defeated boss. Secret is the combined chance for all three pieces.
 	DROP_ODDS = {
-		Secret = 0.005,
-		Divine = 0.001,
+		Secret = 0.001,
+		Divine = 0.0001,
 	} :: { [string]: number },
 
 	-- Multipliers at BossScaling's 30k reference. Ten fights share a team,

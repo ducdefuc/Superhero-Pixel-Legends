@@ -4,7 +4,6 @@ local BattleTypes = require(Features.Battle.BattleTypes)
 local BossScaling = require(Features.Battle.BossScaling)
 local HeroDefinitions = require(Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
-local RewardsConfig = require(Features.Rewards.RewardsConfig)
 local Config = require(script.Parent.OriginBossConfig)
 local Definitions = require(script.Parent.OriginBossDefinitions)
 type Save = PlayerDataTypes.OriginBossSave
@@ -12,6 +11,10 @@ type Boss = Definitions.Boss
 local Rules = {}
 
 function Rules.tierIndex(name: unknown): number?
+	-- Accept the former Easy tier name from an older client.
+	if name == "Normal" then
+		return 1
+	end
 	for i, tier in Config.TIERS do
 		if tier.name == name then
 			return i
@@ -53,8 +56,16 @@ function Rules.squad(boss: Boss, owned: { [string]: PlayerDataTypes.HeroSave }, 
 	return ids, ""
 end
 
+function Rules.hourOf(time: number): number
+	return math.floor(time / Config.HOUR_SECONDS)
+end
+
+function Rules.secondsToReset(time: number): number
+	return math.ceil(Config.HOUR_SECONDS - time % Config.HOUR_SECONDS)
+end
+
 function Rules.newSave(): Save
-	return { day = RewardsConfig.dayOf(os.time()), wins = {}, highest = {}, firstPaid = {}, squads = {}, sigils = {} }
+	return { hour = Rules.hourOf(os.time()), wins = {}, highest = {}, firstPaid = {}, squads = {} }
 end
 
 local function amount(value: any, limit: number): number
@@ -77,17 +88,18 @@ function Rules.normalize(raw: any, owned: { [string]: PlayerDataTypes.HeroSave }
 	for _, boss in Definitions.BOSSES do
 		local id, origin = boss.id, boss.origin
 		save.highest[id] = amount(field("highest", id), #Config.TIERS)
-		if raw.day == save.day then
-			save.wins[id] = amount(field("wins", id), Config.WINS_PER_DAY)
+		if raw.day == nil and raw.hour == save.hour then
+			save.wins[id] = amount(field("wins", id), Config.WINS_PER_HOUR)
 		end
-		save.sigils[origin] = amount(field("sigils", origin), math.huge)
 		local squad = Rules.squad(boss, owned, field("squads", origin))
 		if squad then
 			save.squads[origin] = squad
 		end
 		for _, tier in Config.TIERS do
 			local key = id .. "/" .. tier.name
-			if field("firstPaid", key) == true then
+			if
+				field("firstPaid", key) == true or (tier.name == "Easy" and field("firstPaid", id .. "/Normal") == true)
+			then
 				save.firstPaid[key] = true
 			end
 		end
@@ -96,8 +108,8 @@ function Rules.normalize(raw: any, owned: { [string]: PlayerDataTypes.HeroSave }
 end
 
 function Rules.winsLeft(save: Save, id: string, now: number?): number
-	local used = if save.day == RewardsConfig.dayOf(now or os.time()) then save.wins[id] or 0 else 0
-	return math.max(0, Config.WINS_PER_DAY - used)
+	local used = if save.hour == Rules.hourOf(now or os.time()) then save.wins[id] or 0 else 0
+	return math.max(0, Config.WINS_PER_HOUR - used)
 end
 
 function Rules.allowed(save: Save, id: string, tier: number, now: number?): (boolean, string)
@@ -108,7 +120,7 @@ function Rules.allowed(save: Save, id: string, tier: number, now: number?): (boo
 		return false, "TIER LOCKED"
 	end
 	if Rules.winsLeft(save, id, now) == 0 then
-		return false, "NO WINS LEFT TODAY"
+		return false, "ALREADY WON THIS HOUR"
 	end
 	return true, ""
 end

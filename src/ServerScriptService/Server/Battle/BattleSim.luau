@@ -3672,7 +3672,7 @@ function BattleSim.ultimatePlaying(battle: Battle): boolean
 end
 
 -- True during a Boss Rush break between bosses (BossRushConfig.BREAK). BattleService runs these
--- ticks at 1x speed too, so the time to QUIT & BANK is the same real time at every battle speed.
+-- ticks at 1x speed too, so the time to CASH OUT is the same real time at every battle speed.
 function BattleSim.rushBreak(battle: Battle): boolean
 	return battle.phase == "WaveBreak" and battle.plan ~= nil and battle.plan.rush == true
 end
@@ -3879,7 +3879,7 @@ local function moveEvent(fighter: Fighter): BattleEvent
 	return { kind = "Move", id = fighter.id, x = x }
 end
 
--- QUIT & BANK in a Boss Rush run: after a boss's fall, before the next one comes (its WaveBreak),
+-- CASH OUT in a Boss Rush run: after a boss's fall, before the next one comes (its WaveBreak),
 -- the run ends there, banked. Returns whether it did; its StageOver comes with the next step.
 function BattleSim.bank(battle: Battle): boolean
 	local plan = battle.plan

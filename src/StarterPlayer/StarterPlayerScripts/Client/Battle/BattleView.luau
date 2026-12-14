@@ -787,7 +787,7 @@ function BattleView.start()
 	local moreMenu: MoreMenu.MoreMenu? = nil
 	-- Whether the last stage asked for was a Boss Rush run (a StageRefused goes to its menu).
 	local rushAsked = false
-	-- Counts Boss Rush breaks, so an old break's QUIT & BANK countdown stops when the next starts.
+	-- Counts Boss Rush breaks, so an old break's CASH OUT countdown stops when the next starts.
 	local bankCount = 0
 	local hud: BattleHud.Hud
 	-- The squares above the hero cards for their gear's abilities; a tap asks the battle to fire one.
@@ -1094,10 +1094,6 @@ function BattleView.start()
 		onFight = function(bossId: string, tier: string, squad: { string })
 			BattleHud.setActiveTab(hud, "Play")
 			battleRequest:FireServer("StartOriginBoss", bossId, tier, squad)
-		end,
-		-- CRAFT: the server answers OriginPieceCrafted or OriginPieceRefused.
-		onCraft = function(gearId: string)
-			battleRequest:FireServer("CraftOriginPiece", gearId)
 		end,
 		-- Closing it after an Origin Boss fight ended goes back to the Infinite run.
 		onClose = function()
@@ -2487,7 +2483,7 @@ function BattleView.start()
 	local function onWaveCleared(wave: number)
 		local current = stage
 		if current and current.rush then
-			-- Boss Rush: the boss's gems, ore and tokens go on the pile, and QUIT & BANK shows until
+			-- Boss Rush: the boss's gems, ore and tokens go on the pile, and CASH OUT shows until
 			-- the next boss comes (BossRushConfig.BREAK real seconds: the server runs the break at 1x
 			-- whatever the speed).
 			BattleHud.setRushPile(hud, BossRushRules.pile(wave))
@@ -4318,10 +4314,10 @@ function BattleView.start()
 					Effects.banner(effectLayer, "ALL CELESTIALS DOWN!", GOLD, "THE PILE IS YOURS")
 				elseif event.banked then
 					SoundPlayer.play("prog_gems_clink", { force = true })
-					Effects.banner(effectLayer, "BANKED!", HEAL_COLOR, "THE WHOLE PILE IS YOURS")
+					Effects.banner(effectLayer, "CASHED OUT!", HEAL_COLOR, "GEMS, ORE & EMBLEM TOKENS KEPT")
 				else
 					SoundPlayer.play("battle_defeat", { force = true })
-					Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "HALF THE PILE IS KEPT")
+					Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "RETRY FROM BOSS 1 FOR FREE")
 				end
 			elseif event.won then
 				SoundPlayer.play("battle_stage_clear", { force = true })
@@ -4382,7 +4378,8 @@ function BattleView.start()
 	-- the enemy once the enemy falls on screen (its last hit may still be on the way), or after
 	-- LOOT_WAIT, then jumps into the BAG tile, which bumps (owner, 2026-12-11). `soldGems` is what a
 	-- full bag sold it for (0 if it went in the bag): a sold piece says so and fades where it is.
-	local function showLoot(id: number, gearId: string, soldGems: number)
+	-- A Celestial preview never flies into the bag. The clear result reports the actual awards.
+	local function showLoot(id: number, gearId: string, soldGems: number, pending: boolean?)
 		local definition = GearDefinitions[gearId]
 		if definition == nil then
 			return
@@ -4403,9 +4400,9 @@ function BattleView.start()
 			Effects.loot(effectLayer, position, {
 				icon = SpriteSheets.gear[gearId],
 				color = color,
-				note = if sold then `SOLD +{soldGems}` else nil,
-				noteColor = LOOT_SOLD_COLOR,
-				target = if sold then nil else bagSpot,
+				note = if pending then "CLEAR TO KEEP" elseif sold then `SOLD +{soldGems}` else nil,
+				noteColor = if pending then GOLD else LOOT_SOLD_COLOR,
+				target = if sold or pending then nil else bagSpot,
 				onArrive = function()
 					BattleHud.bumpBag(hud)
 				end,
@@ -4482,14 +4479,8 @@ function BattleView.start()
 			if originBossMenu then
 				OriginBossMenu.refused(originBossMenu, payload)
 			end
-		elseif kind == "OriginPieceCrafted" and typeof(payload) == "string" and typeof(extra) == "number" then
-			if originBossMenu then
-				OriginBossMenu.crafted(originBossMenu, payload, extra)
-			end
-		elseif kind == "OriginPieceRefused" and typeof(payload) == "string" then
-			if originBossMenu then
-				OriginBossMenu.craftRefused(originBossMenu, payload)
-			end
+		elseif kind == "RushDrop" and typeof(payload) == "number" and typeof(extra) == "string" then
+			showLoot(payload, extra, 0, true)
 		elseif kind == "GearDrop" and typeof(payload) == "number" and typeof(extra) == "string" then
 			showLoot(payload, extra, if typeof(extra2) == "number" then extra2 else 0)
 		elseif kind == "BossRushCrafted" and typeof(payload) == "string" and typeof(extra) == "number" then

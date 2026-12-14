@@ -14,7 +14,7 @@
 --     drag-to-scroll (mouse & touch with inertia), mouse wheel, AND a chunky 16-bit clickable &
 --     draggable pixel-art scrollbar cleanly below the cards.
 --   • Bottom 16-bit Telemetry Plate (BEST RUN + 10 pips, pixel-art CELESTIAL SEED count, FIRST
---     FULL CLEAR BONUS) + START RUSH (transforms into a locked 1-hour countdown timer after clear).
+--     FULL CLEAR BONUS) + START RUSH (transforms into a locked daily countdown after a cash-out or clear).
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,7 +46,7 @@ local BASE_COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices
 local BTN_SLICE_CENTER = Rect.new(21, 18, 51, 51)
 
-local FOOTER = "QUIT & BANK AFTER WIN  •  DEFEAT KEEPS HALF"
+local FOOTER = "FREE RETRIES  •  CLEAR ALL 10 TO KEEP GEAR"
 -- How many tall boss pillars fit across the gallery viewport (~2.62 -> 2 full + 3rd peeking).
 local VISIBLE_PILLARS = 2.62
 -- Pointer movement (px) before a press inside the gallery becomes a drag-scroll instead of a tap.
@@ -201,6 +201,7 @@ export type BossRushMenu = {
 	resultTitle: TextLabel,
 	resultLines: TextLabel,
 	resultGear: { RarityCard },
+	setResultActions: (BossRushResult) -> (),
 }
 
 local BossRushMenu = {}
@@ -224,10 +225,6 @@ local function wrapped(label: TextLabel, maxSize: number): TextLabel
 	limit.MaxTextSize = maxSize
 	limit.Parent = label
 	return label
-end
-
-local function percentText(chance: number): string
-	return `{string.format("%g", math.round(chance * 1000) / 10)}%`
 end
 
 local function compactPower(power: number): string
@@ -311,7 +308,7 @@ end
 
 local function cooldownLeft(menu: BossRushMenu): number
 	local view = menu.view
-	return BossRushRules.cooldownLeft(if view then view.bossRush else nil)
+	return BossRushRules.cooldownLeft(if view then view.bossRush else nil, workspace:GetServerTimeNow())
 end
 
 local function showToast(menu: BossRushMenu, message: string, color: Color3?)
@@ -398,7 +395,7 @@ local function refreshStartButton(menu: BossRushMenu)
 		menu.startCooldownSub.Visible = true
 	else
 		menu.start.setPalette(CelestialTheme.START_PALETTE)
-		menu.start.setText("START RUSH")
+		menu.start.setText("START DAILY RUSH")
 		menu.start.label.Position = UDim2.fromScale(0.08, 0.12)
 		menu.start.label.Size = UDim2.fromScale(0.84, 0.64)
 		menu.startLockShade.Visible = false
@@ -635,8 +632,8 @@ local function openItem(menu: BossRushMenu, boss: Boss, gearId: string, chance: 
 
 	local divine = definition.rarity == "Divine"
 	menu.itemChance.Text = if divine
-		then `DROP CHANCE {percentText(chance)}  •  OR CRAFT WITH {BossRushConfig.CRAFT_SEEDS} CELESTIAL SEEDS`
-		else `DROP CHANCE {percentText(chance)}  •  BOSS RUSH EXCLUSIVE`
+		then `DROP CHANCE {MenuKit.dropPercent(chance)}  •  OR CRAFT WITH {BossRushConfig.CRAFT_SEEDS} CELESTIAL SEEDS`
+		else `DROP CHANCE {MenuKit.dropPercent(chance)}  •  BOSS RUSH EXCLUSIVE`
 	menu.itemStats.Text = "AT GRADE S:  " .. string.upper(table.concat(GearStats.describe(gearId, 1), "   •   "))
 
 	local passiveName, passiveText = GearStats.describePassive(gearId, 1)
@@ -1470,7 +1467,7 @@ local function buildBossPillar(
 		local isDivine = definition ~= nil and definition.rarity == "Divine"
 		local chanceLabel = SuperheroTheme.text(
 			"Chance",
-			if chances[index] then percentText(chances[index]) else "",
+			if chances[index] then MenuKit.dropPercent(chances[index]) else "",
 			if isDivine then COLORS.GoldLight else COLORS.AstralBright,
 			UDim2.fromScale(0.04, 0.06),
 			UDim2.fromScale(0.92, 0.88),
@@ -1947,10 +1944,10 @@ local function buildBottomRow(menu: BossRushMenu, content: Frame)
 		)
 	end
 
-	-- Bottom-Right chunky START RUSH CTA (transforms into locked 1-hour countdown timer after clear).
+	-- Bottom-Right chunky START RUSH CTA (transforms into locked daily countdown after a cash-out or clear).
 	menu.start = SuperheroTheme.arcadeButton({
 		name = "StartRush",
-		text = "START RUSH",
+		text = "START DAILY RUSH",
 		position = UDim2.fromScale(0.750, 0.852),
 		size = UDim2.fromScale(0.250, 0.148),
 		parent = content,
@@ -1985,7 +1982,7 @@ local function buildBottomRow(menu: BossRushMenu, content: Frame)
 
 	local cooldownSub = SuperheroTheme.text(
 		"CooldownSub",
-		"HOURLY COOLDOWN",
+		"DAILY RESET",
 		COLORS.Muted,
 		UDim2.fromScale(0.26, 0.55),
 		UDim2.fromScale(0.68, 0.24),
@@ -2035,10 +2032,8 @@ local function buildRulesPopup(menu: BossRushMenu, content: Frame, modalHolder: 
 
 	local rules = {
 		{
-			title = `{#BossRushDefinitions.BOSSES} CELESTIAL GAUNTLET  •  HOURLY AFTER CLEAR`,
-			body = `Face all ten Celestials in order. After you beat all ten, Celestial Rush locks for {math.round(
-				BossRushConfig.CLEAR_COOLDOWN / 60
-			)} minutes before your next clear.`,
+			title = "FREE RETRIES  •  RESETS AT 00:00 UTC",
+			body = "Cash out or clear all 10 to finish for the day. Defeat or leaving pays nothing. Retry from boss 1 with fresh drops.",
 			color = COLORS.GoldLight,
 		},
 		{
@@ -2057,13 +2052,13 @@ local function buildRulesPopup(menu: BossRushMenu, content: Frame, modalHolder: 
 		},
 		{
 			title = `SURVIVOR HEAL & CASH OUT`,
-			body = `Surviving heroes heal {math.round(BossRushConfig.SURVIVOR_HEAL * 100)}% between bosses. QUIT & BANK after any win to keep 100% of your pile — defeat keeps {math.round(
-				BossRushConfig.DEFEAT_KEEP * 100
-			)}%.`,
+			body = `Survivors heal {math.round(BossRushConfig.SURVIVOR_HEAL * 100)}% after each win. Cash out for gems, ore and emblem tokens only. Beat all 10 to keep gear.`,
 			color = COLORS.EmeraldLight,
 		},
 		{
-			title = `CELESTIAL SEEDS & DIVINE CRAFTING`,
+			title = `GEAR  •  {MenuKit.dropPercent(BossRushConfig.DROP_ODDS.Secret)} SECRET  •  {MenuKit.dropPercent(
+				BossRushConfig.DROP_ODDS.Divine
+			)} DIVINE`,
 			body = `Every full clear grants +{BossRushConfig.SEEDS_PER_CLEAR} Celestial Seed. Spend {BossRushConfig.CRAFT_SEEDS} Seeds on any boss's Divine drop to craft it guaranteed.`,
 			color = COLORS.CyanLight,
 		},
@@ -2271,6 +2266,15 @@ local function buildItemPopup(menu: BossRushMenu, content: Frame)
 	menu.itemShade = shade
 end
 
+local function dropNames(drops: { PlayerDataTypes.StoryDrop }): string
+	local names = {}
+	for _, drop in drops do
+		local definition = GearDefinitions[drop.gearId]
+		table.insert(names, if definition then definition.name else drop.gearId)
+	end
+	return table.concat(names, ", ")
+end
+
 local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 	local result = SuperheroTheme.modal({
 		name = "BossRushResult",
@@ -2319,7 +2323,7 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 
 	local again = SuperheroTheme.arcadeButton({
 		name = "Again",
-		text = "RUSH AGAIN",
+		text = "VIEW RUSH",
 		position = UDim2.fromScale(0.06, 0.8),
 		size = UDim2.fromScale(0.42, 0.15),
 		parent = content,
@@ -2336,23 +2340,71 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 		zIndex = 6,
 	})
 
+	local retry = false
+	local warning = ""
+	local summary = ""
+	local confirming = false
+	menu.setResultActions = function(shown: BossRushResult)
+		retry = shown.ending == "Defeated"
+		warning = if retry and #shown.forfeitedGear > 0
+			then `You have dropped the {dropNames(shown.forfeitedGear)}, are you sure you want to leave?`
+			else ""
+		summary = menu.resultLines.Text
+		confirming = false
+		again.setText(if retry then "RETRY" else "VIEW RUSH")
+		leave.setText("LEAVE")
+	end
+
+	local function cancelLeave()
+		confirming = false
+		menu.resultTitle.Text = "DEFEATED"
+		menu.resultLines.Text = summary
+		again.setText("RETRY")
+		leave.setText("LEAVE")
+	end
+
 	local function leaveRush()
 		if not result.shade.Visible then
 			return
 		end
-		result.shade.Visible = false
 		SoundPlayer.play("ui_click")
+		if warning ~= "" and not confirming then
+			confirming = true
+			menu.resultTitle.Text = "LEAVE RUSH?"
+			menu.resultLines.Text = warning .. "\nOnly a full clear awards gear. Retries start fresh."
+			again.setText("CANCEL")
+			leave.setText("YES, LEAVE")
+			return
+		end
+		result.shade.Visible = false
 		menu.callbacks.onLeave()
 	end
+	local function dismiss()
+		if confirming then
+			cancelLeave()
+		else
+			leaveRush()
+		end
+	end
 	again.root.Activated:Connect(function()
-		result.shade.Visible = false
+		if not result.shade.Visible then
+			return
+		end
 		SoundPlayer.play("ui_click")
-		menu.running = false
-		BossRushMenu.open(menu)
+		if confirming then
+			cancelLeave()
+			return
+		end
+		result.shade.Visible = false
+		if retry then
+			menu.callbacks.onStart()
+		else
+			BossRushMenu.open(menu)
+		end
 	end)
 	leave.root.Activated:Connect(leaveRush)
-	result.closeButton.root.Activated:Connect(leaveRush)
-	result.shade.Activated:Connect(leaveRush)
+	result.closeButton.root.Activated:Connect(dismiss)
+	result.shade.Activated:Connect(dismiss)
 	menu.result = result
 end
 
@@ -2510,7 +2562,7 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 		menu.resultTitle.Text = "ALL CELESTIALS DOWN!"
 		menu.resultTitle.TextColor3 = COLORS.GoldLight
 	elseif shown.ending == "Banked" then
-		menu.resultTitle.Text = "BANKED!"
+		menu.resultTitle.Text = "CASHED OUT!"
 		menu.resultTitle.TextColor3 = COLORS.EmeraldLight
 	else
 		menu.resultTitle.Text = "DEFEATED"
@@ -2519,11 +2571,19 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 	local kept = shown.kept
 	local lines = {
 		`BOSSES BEATEN: {shown.beaten} / {total}` .. (if shown.improved then "  (NEW BEST!)" else ""),
-		`PILE KEPT: +{SuperheroTheme.withCommas(kept.gems)} GEMS  +{kept.ore} ORE  +{kept.emblemTokens} EMBLEM {if kept.emblemTokens
-				== 1
-			then "TOKEN"
-			else "TOKENS"}` .. (if shown.ending == "Defeated" then "  (HALF)" else ""),
 	}
+	if shown.ending == "Defeated" then
+		table.insert(lines, "NO REWARDS KEPT  •  RETRY FROM BOSS 1")
+		table.insert(lines, "EVERY RETRY STARTS WITH FRESH DROPS")
+	else
+		table.insert(
+			lines,
+			`+{SuperheroTheme.withCommas(kept.gems)} GEMS  +{kept.ore} ORE  +{kept.emblemTokens} EMBLEM {if kept.emblemTokens
+					== 1
+				then "TOKEN"
+				else "TOKENS"}`
+		)
+	end
 	if shown.firstClear then
 		table.insert(
 			lines,
@@ -2532,10 +2592,12 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 	end
 	if shown.seeds > 0 then
 		table.insert(lines, `CELESTIAL SEED: +{shown.seeds}  (YOU HAVE {shown.seedsOwned})`)
-	else
-		table.insert(lines, `CELESTIAL SEED: BEAT ALL {total} FOR ONE`)
+	elseif shown.ending == "Banked" then
+		table.insert(lines, "DAILY RUN USED  •  RESETS AT 00:00 UTC")
 	end
-	if #shown.gear == 0 and shown.gearSold == 0 then
+	if #shown.forfeitedGear > 0 then
+		table.insert(lines, "GEAR LOST: " .. dropNames(shown.forfeitedGear))
+	elseif shown.ending == "Cleared" and #shown.gear == 0 and shown.gearSold == 0 then
 		table.insert(lines, "NO GEAR DROPPED THIS RUN")
 	end
 	if shown.gearSold > 0 then
@@ -2545,8 +2607,10 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 		)
 	end
 	menu.resultLines.Text = table.concat(lines, "\n")
+	menu.setResultActions(shown)
+	local pieces = if shown.ending == "Cleared" then shown.gear else shown.forfeitedGear
 	for index, rarityCard in menu.resultGear do
-		local drop = shown.gear[index]
+		local drop = pieces[index]
 		local holder = rarityCard.plate.Parent :: Frame
 		holder.Visible = drop ~= nil
 		if drop then

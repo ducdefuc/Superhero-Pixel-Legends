@@ -8,14 +8,13 @@ local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 
--- Keys are boss ids for progression and origin names for squads/currency.
+-- Keys are boss ids for progression and origin names for squads.
 export type OriginBossSave = {
-	day: number,
+	hour: number,
 	wins: { [string]: number },
 	highest: { [string]: number },
 	firstPaid: { [string]: boolean },
 	squads: { [string]: { string } },
-	sigils: { [string]: number },
 }
 
 -- One owned hero. Levels come from XP scrolls (Heroes menu) and from fighting on the team
@@ -38,7 +37,7 @@ export type BossRushSave = {
 	best: number,
 	firstCleared: boolean,
 	seeds: number,
-	-- Unix timestamp (os.time) when Celestial Rush unlocks again after a full clear (0 when ready).
+	-- Unix timestamp (os.time) of the next UTC reset after cashing out or clearing Celestial Rush (0 when ready).
 	cooldownUntil: number,
 }
 
@@ -326,7 +325,7 @@ export type StoryResult = {
 }
 
 -- How a Boss Rush run ended and what it gave (BattleService sends it to the screen as
--- "BossRushResult"). A boss's rare drop went to the bag as it fell (or was sold: `gearSold`).
+-- "BossRushResult"). Gear is awarded or sold only on a full clear.
 export type BossRushResult = {
 	-- How it ended: all ten beaten ("Cleared"), cashed out after a win ("Banked") or every hero down
 	-- ("Defeated").
@@ -335,7 +334,7 @@ export type BossRushResult = {
 	beaten: number,
 	best: number,
 	improved: boolean,
-	-- The run's pile, and what was kept of it (all of it, or half after a defeat; the first-clear
+	-- The run's pile, and what was kept of it (all of it, or nothing after a defeat; the first-clear
 	-- bonus isn't in it).
 	pile: BossRushPile,
 	kept: BossRushPile,
@@ -347,8 +346,8 @@ export type BossRushResult = {
 	-- CELESTIAL SEEDS this run gave (a full clear), and how many the player has now.
 	seeds: number,
 	seedsOwned: number,
-	-- The pieces the run's wins dropped, first boss first (most wins drop none), and those a full
-	-- bag or AUTO SELL sold and their gems (not in `kept`).
+	-- Only gear from a clear can enter the bag or be sold. Forfeited drops are for the result UI.
+	forfeitedGear: { StoryDrop },
 	gear: { StoryDrop },
 	gearSold: number,
 	gearSoldGems: number,

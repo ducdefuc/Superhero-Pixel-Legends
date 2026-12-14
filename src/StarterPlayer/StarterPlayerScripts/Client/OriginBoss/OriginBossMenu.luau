@@ -1,18 +1,6 @@
 --!strict
--- The ORIGIN BOSS menu (PLAY > ORIGIN BOSS, docs/ORIGIN_BOSS.md, "Getting in"):
---   • The ring: the six bosses round the origin ring (the layout of UI/OriginRing), each at its
---     origin with its wins left today under it, and beside it the rules, the time to the reset and
---     the player's six kinds of sigil. Tapping a boss opens its dossier.
---   • The dossier: the boss's portrait, name, title and origin; the NORMAL, HARD and NIGHTMARE tabs
---     (each opened by a win on the one before) with the tier's level, recommended power and the
---     squad's power; TRAIT, ULTIMATE, AT HALF HP and MORE INFO; DROPS, the boss's five pieces with
---     the tier's odds, and the one picked with its passive, the ORIGIN BONUS line and CRAFT for
---     sigils; the SQUAD (four slots of the boss's origin), WINS TODAY with the time to the reset,
---     and FIGHT.
---   • The squad picker: tapping a slot lists only the boss's origin's heroes.
---   • The result, after a fight (the server's OriginBossResult).
--- The server checks everything again (OriginBossProgress): this menu only asks.
-
+-- One hourly win per boss across all tiers. The ring compares tier odds,
+-- the dossier shows per-piece rates, and the server settles each fight.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -28,7 +16,6 @@ local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBoss
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -49,8 +36,6 @@ export type OriginBossResult = {
 	firstGems: number,
 	gems: number,
 	ore: number,
-	sigils: number,
-	sigilsOwned: number,
 	drop: { gearId: string, quality: number }?,
 	soldGems: number,
 	autoSold: boolean,
@@ -62,8 +47,6 @@ export type OriginBossResult = {
 export type Callbacks = {
 	-- FIGHT: the server starts the fight, or says why not (OriginBossRefused).
 	onFight: (bossId: string, tier: string, squad: { string }) -> (),
-	-- CRAFT on a piece: the server answers OriginPieceCrafted or OriginPieceRefused.
-	onCraft: (gearId: string) -> (),
 	onClose: () -> (),
 	-- The "<" tab on the ring: back to PLAY.
 	onBack: () -> (),
@@ -101,12 +84,6 @@ local GOLD_PALETTE: SuperheroTheme.ButtonPalette = {
 	top = COLORS.GoldLight,
 	mid = COLORS.Gold,
 	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-}
-local EMERALD_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.EmeraldLight,
-	mid = COLORS.Emerald,
-	deep = COLORS.EmeraldDeep,
 	text = COLORS.White,
 }
 local MUTED_PALETTE: SuperheroTheme.ButtonPalette = {
@@ -200,10 +177,6 @@ local function compactPower(power: number): string
 		return `{string.format("%.1f", power / 1000)}K`
 	end
 	return tostring(math.round(power))
-end
-
-local function percentText(chance: number): string
-	return `{string.format("%g", math.round(chance * 1000) / 10)}%`
 end
 
 local function clock(seconds: number): string
@@ -331,17 +304,12 @@ end
 
 local function winsLeft(menu: OriginBossMenu, bossId: string): number
 	local view: PlayerView? = menu.view
-	return if view then OriginBossRules.winsLeft(view.originBoss, bossId, now()) else OriginBossConfig.WINS_PER_DAY
+	return if view then OriginBossRules.winsLeft(view.originBoss, bossId, now()) else OriginBossConfig.WINS_PER_HOUR
 end
 
 local function highest(menu: OriginBossMenu, bossId: string): number
 	local view: PlayerView? = menu.view
 	return if view then view.originBoss.highest[bossId] or 0 else 0
-end
-
-local function sigils(menu: OriginBossMenu, origin: string): number
-	local view: PlayerView? = menu.view
-	return if view then view.originBoss.sigils[origin] or 0 else 0
 end
 
 -- A piece's chance to drop on a win on tier `index` (OriginBossRules.rollDrop).
@@ -375,22 +343,24 @@ end
 -- Refreshing --------------------------------------------------------------------------------------
 
 local function refreshTimers(menu: OriginBossMenu)
-	local reset = `RESETS IN {clock(RewardsConfig.secondsToNextDay(now()))}`
-	menu.ringReset.Text = clock(RewardsConfig.secondsToNextDay(now()))
-	menu.resetLabel.Text = reset
+	local reset = clock(OriginBossRules.secondsToReset(now()))
+	menu.ringReset.Text = reset
+	menu.resetLabel.Text = `RESETS IN {reset}`
 	for _, boss in OriginBossDefinitions.BOSSES do
-		local left = winsLeft(menu, boss.id)
+		local ready = winsLeft(menu, boss.id) > 0
 		local node = menu.nodes[boss.id]
-		node.wins.Text = `WINS {left}/{OriginBossConfig.WINS_PER_DAY}`
-		node.wins.TextColor3 = if left > 0 then COLORS.EmeraldLight else COLORS.Muted
+		node.wins.Text = if ready then "READY" else "CLEARED"
+		node.wins.TextColor3 = if ready then COLORS.EmeraldLight else COLORS.Muted
+		if menu.bossId == boss.id then
+			menu.winsLabel.Text = if ready then "1 WIN AVAILABLE" else "CLEARED THIS HOUR"
+			menu.winsLabel.TextColor3 = if ready then COLORS.OffWhite else COLORS.CrimsonLight
+			if menu.fightReady ~= ready then
+				menu.fightReady = ready
+				menu.fight.setText(if ready then "FIGHT" else "CLEARED")
+				menu.fight.setPalette(if ready then FIGHT_PALETTE else MUTED_PALETTE)
+			end
+		end
 	end
-end
-
-local function refreshRing(menu: OriginBossMenu)
-	for origin, cell in menu.sigilCells do
-		cell.Text = `{sigils(menu, origin)}`
-	end
-	refreshTimers(menu)
 end
 
 local function refreshPiece(menu: OriginBossMenu, boss: Boss)
@@ -428,10 +398,9 @@ local function refreshPiece(menu: OriginBossMenu, boss: Boss)
 	menu.pieceBonus.Text = `ORIGIN BONUS: PASSIVE +25% ON {string.upper(boss.origin)} HEROES`
 	menu.pieceBonus.TextColor3 = originColor
 
-	local price = OriginBossConfig.CRAFT[definition.rarity] or 0
-	local have = sigils(menu, boss.origin)
-	menu.craft.setText(`CRAFT: {price} SIGILS ({have}/{price})`)
-	menu.craft.setPalette(if have >= price then EMERALD_PALETTE else MUTED_PALETTE)
+	local odds = MenuKit.dropPercent(dropChance(boss, menu.tier, gearId))
+	menu.pieceChance.Text = `{odds} PER WIN  •  {string.upper(OriginBossConfig.TIERS[menu.tier].name)}`
+	menu.pieceChance.TextColor3 = rarityColor
 end
 
 local function refreshSquad(menu: OriginBossMenu, boss: Boss)
@@ -492,9 +461,8 @@ local function refreshDossier(menu: OriginBossMenu)
 	menu.tierLine.Text = `LV {tier.level}  •  RECOMMENDED {compactPower(tier.power)} POWER`
 	local key = `{boss.id}/{tier.name}`
 	local firstPaid = menu.view and menu.view.originBoss.firstPaid[key]
-	menu.tierPay.Text = `A WIN: +{tier.gems} GEMS  +{tier.ore} ORE  +{tier.sigils} SIGIL{if tier.sigils == 1
-		then ""
-		else "S"}` .. (if firstPaid then "" else `  •  FIRST WIN +{tier.first} GEMS`)
+	menu.tierPay.Text = `WIN +{tier.gems} GEMS  +{tier.ore} ORE`
+		.. (if firstPaid then "" else `  •  FIRST WIN +{tier.first} GEMS`)
 
 	for index, tab in menu.infoTabs do
 		tab.setPalette(if INFO_TABS[index].key == menu.info then TAB_ON else TAB_OFF)
@@ -515,10 +483,6 @@ local function refreshDossier(menu: OriginBossMenu)
 	menu.infoBody.Text = body
 
 	menu.dropsHeader.Text = `DROPS ON {string.upper(tier.name)}`
-	menu.sigilIcon.Image = UiIcons.OriginSigils[boss.origin]
-	local owned = sigils(menu, boss.origin)
-	menu.sigilCount.Text = `{owned} {string.upper(boss.origin)} SIGIL{if owned == 1 then "" else "S"}`
-	menu.sigilCount.TextColor3 = originColor
 	for index, card in menu.pieceCards do
 		local gearId = boss.items[index]
 		local definition = GearDefinitions[gearId]
@@ -526,7 +490,7 @@ local function refreshDossier(menu: OriginBossMenu)
 		MenuKit.showGear(card.icon, gearId)
 		card.plate.BackgroundColor3 = COLORS.Rarity[card.rarity] or COLORS.Steel
 		local chance = dropChance(boss, menu.tier, gearId)
-		card.odds.Text = if chance > 0 then percentText(chance) else "--"
+		card.odds.Text = if chance > 0 then MenuKit.dropPercent(chance) else "--"
 		card.odds.TextColor3 = if chance > 0 then COLORS.OffWhite else COLORS.Muted
 	end
 	if table.find(boss.items, menu.piece) == nil then
@@ -535,18 +499,13 @@ local function refreshDossier(menu: OriginBossMenu)
 	refreshPiece(menu, boss)
 	refreshSquad(menu, boss)
 
-	local left = winsLeft(menu, boss.id)
-	menu.winsLabel.Text = `WINS TODAY {OriginBossConfig.WINS_PER_DAY - left}/{OriginBossConfig.WINS_PER_DAY}`
-	menu.winsLabel.TextColor3 = if left > 0 then COLORS.OffWhite else COLORS.CrimsonLight
-	menu.fight.setText(if left > 0 then "FIGHT" else "NO WINS LEFT")
-	menu.fight.setPalette(if left > 0 then FIGHT_PALETTE else MUTED_PALETTE)
 	refreshTimers(menu)
 end
 
 local function refresh(menu: OriginBossMenu)
 	local view: PlayerView? = menu.view
 	menu.powers = if view then heroPowers(view) else {}
-	refreshRing(menu)
+	refreshTimers(menu)
 	if menu.bossId then
 		refreshDossier(menu)
 	end
@@ -558,7 +517,7 @@ local function showRing(menu: OriginBossMenu)
 	menu.ringPage.Visible = true
 	menu.dossierPage.Visible = false
 	menu.modal.titleLabel.Text = "ORIGIN BOSS"
-	refreshRing(menu)
+	refreshTimers(menu)
 end
 
 local function showDossier(menu: OriginBossMenu, bossId: string, tier: number?)
@@ -791,7 +750,7 @@ local function buildRingPage(menu: OriginBossMenu, content: Frame)
 		menu.nodes[boss.id] = { plate = plate, wins = wins }
 	end
 
-	-- Beside the ring: the rules and the sigils.
+	-- Show the total chances by rarity next to the ring.
 	local side = box("Side", UDim2.fromScale(0.57, 0.03), UDim2.fromScale(0.42, 0.94), page, COLORS.Inset)
 	side.BackgroundTransparency = 0.25
 	SuperheroTheme.stroke(side, COLORS.SteelDeep, 1.5)
@@ -809,10 +768,10 @@ local function buildRingPage(menu: OriginBossMenu, content: Frame)
 		"Rules",
 		table.concat({
 			"• A squad of 1 to 4 heroes of the boss's origin.",
-			`• {OriginBossConfig.WINS_PER_DAY} wins a day per boss. A loss uses none.`,
-			"• Wins pay gems, ore, SIGILS and maybe a piece.",
-			"• NORMAL opens HARD, HARD opens NIGHTMARE.",
-			"• Its pieces: +25% on its origin's heroes.",
+			"• Win once per boss each hour across all tiers.",
+			"• Retry losses free. Wins give gems and ore.",
+			"• Easy unlocks Hard, then Nightmare.",
+			"• Matching origins boost gear passives by 25%.",
 		}, "\n"),
 		COLORS.OffWhite,
 		UDim2.fromScale(0.05, 0.13),
@@ -825,53 +784,41 @@ local function buildRingPage(menu: OriginBossMenu, content: Frame)
 	rules.TextScaled = true
 
 	label(
-		"SigilsHeading",
-		"YOUR SIGILS (CRAFT A BOSS'S PIECES)",
+		"OddsHeading",
+		"GEAR CHANCE PER WIN",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.6),
-		UDim2.fromScale(0.9, 0.06),
+		UDim2.fromScale(0.05, 0.60),
+		UDim2.fromScale(0.9, 0.055),
 		side
 	)
-	menu.sigilCells = {}
-	for index, origin in Origins.RING do
-		local column = (index - 1) % 3
-		local row = (index - 1) // 3
-		local cell = box(
-			origin,
-			UDim2.fromScale(0.05 + column * 0.305, 0.68 + row * 0.155),
-			UDim2.fromScale(0.28, 0.135),
+	local function oddsRow(row: number, values: { string })
+		local strip = box(
+			"OddsRow" .. row,
+			UDim2.fromScale(0.035, 0.67 + row * 0.078),
+			UDim2.fromScale(0.93, 0.072),
 			side,
 			COLORS.Track
 		)
-		SuperheroTheme.stroke(cell, Origins.COLORS[origin], 1.2)
-		local icon = SuperheroTheme.icon(
-			"Sigil",
-			UiIcons.OriginSigils[origin],
-			UDim2.fromScale(0.04, 0.125),
-			UDim2.fromScale(0.75, 0.75),
-			cell,
-			true
-		)
-		icon.ZIndex = Z + 1
-		label(
-			"Origin",
-			string.upper(origin),
-			Origins.COLORS[origin],
-			UDim2.fromScale(0.5, 0.1),
-			UDim2.fromScale(0.47, 0.34),
-			cell,
-			Enum.TextXAlignment.Left
-		)
-		menu.sigilCells[origin] = label(
-			"Count",
-			"0",
-			COLORS.White,
-			UDim2.fromScale(0.5, 0.46),
-			UDim2.fromScale(0.47, 0.44),
-			cell,
-			Enum.TextXAlignment.Left,
-			2
-		)
+		local colors = { COLORS.OffWhite, COLORS.Rarity.Legendary, COLORS.Rarity.Mythic, COLORS.Rarity.Secret }
+		for col, value in values do
+			label(
+				"Column" .. col,
+				value,
+				colors[col],
+				UDim2.fromScale(0.008 + (col - 1) * 0.25, 0.12),
+				UDim2.fromScale(0.234, 0.76),
+				strip
+			)
+		end
+	end
+	oddsRow(0, { "TIER", "LEGENDARY", "MYTHIC", "SECRET" })
+	for i, tier in OriginBossConfig.TIERS do
+		oddsRow(i, {
+			string.upper(tier.name),
+			MenuKit.dropPercent(tier.legendary),
+			MenuKit.dropPercent(tier.mythic),
+			MenuKit.dropPercent(tier.secret),
+		})
 	end
 end
 
@@ -1000,18 +947,13 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 		Enum.TextXAlignment.Left,
 		2
 	)
-	local sigilIcon =
-		SuperheroTheme.icon("SigilIcon", "", UDim2.fromScale(0.81, 0.015), UDim2.fromScale(0.035, 0.065), page, true)
-	sigilIcon.ZIndex = Z + 1
-	menu.sigilIcon = sigilIcon
-	menu.sigilCount = label(
-		"Sigils",
-		"",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.845, 0.025),
-		UDim2.fromScale(0.15, 0.045),
-		page,
-		Enum.TextXAlignment.Left
+	label(
+		"PerPiece",
+		"CHANCE PER PIECE",
+		COLORS.Muted,
+		UDim2.fromScale(0.815, 0.025),
+		UDim2.fromScale(0.18, 0.045),
+		page
 	)
 	menu.pieceCards = {}
 	for index = 1, 5 do
@@ -1098,23 +1040,8 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 		),
 		14
 	)
-	menu.craft =
-		button("Craft", "CRAFT", UDim2.fromScale(0.04, 0.815), UDim2.fromScale(0.92, 0.16), pieceBox, MUTED_PALETTE)
-	menu.craft.root.Activated:Connect(function()
-		local boss = OriginBossDefinitions.byId[menu.bossId]
-		local definition = GearDefinitions[menu.piece]
-		if boss == nil or definition == nil then
-			return
-		end
-		local price = OriginBossConfig.CRAFT[definition.rarity] or 0
-		if sigils(menu, boss.origin) < price then
-			SoundPlayer.play("ui_error")
-			showToast(menu, `NOT ENOUGH SIGILS: {price} {string.upper(boss.origin)} SIGILS CRAFT IT`)
-			return
-		end
-		SoundPlayer.play("ui_click")
-		menu.callbacks.onCraft(menu.piece)
-	end)
+	menu.pieceChance =
+		label("Chance", "", COLORS.OffWhite, UDim2.fromScale(0.04, 0.84), UDim2.fromScale(0.92, 0.11), pieceBox)
 
 	-- Bottom: the squad, the wins and FIGHT.
 	menu.toast =
@@ -1187,7 +1114,7 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 			return
 		elseif winsLeft(menu, boss.id) == 0 then
 			SoundPlayer.play("ui_error")
-			showToast(menu, `NO WINS LEFT TODAY  •  {menu.resetLabel.Text}`)
+			showToast(menu, `CLEARED THIS HOUR  •  {menu.resetLabel.Text}`)
 			return
 		end
 		menu.modal.shade.Visible = false
@@ -1336,7 +1263,7 @@ local function buildResult(menu: OriginBossMenu, menuLayer: Frame)
 	menu.resultDropIcon = dropIcon
 
 	local again =
-		button("Again", "FIGHT AGAIN", UDim2.fromScale(0.06, 0.8), UDim2.fromScale(0.42, 0.15), content, FIGHT_PALETTE)
+		button("Again", "VIEW BOSS", UDim2.fromScale(0.06, 0.8), UDim2.fromScale(0.42, 0.15), content, FIGHT_PALETTE)
 	local leave = button("Leave", "LEAVE", UDim2.fromScale(0.52, 0.8), UDim2.fromScale(0.42, 0.15), content, TAB_OFF)
 
 	local function leaveFight()
@@ -1486,25 +1413,6 @@ function OriginBossMenu.refused(menu: OriginBossMenu, reason: string)
 	end
 end
 
-function OriginBossMenu.crafted(menu: OriginBossMenu, gearId: string, quality: number)
-	local definition = GearDefinitions[gearId]
-	SoundPlayer.play("prog_craft", { force = true })
-	if menu.bossId then
-		showToast(
-			menu,
-			`CRAFTED {if definition then string.upper(definition.name) else gearId} (GRADE {GearStats.grade(quality)}): IN YOUR BAG`,
-			COLORS.EmeraldLight
-		)
-	end
-end
-
-function OriginBossMenu.craftRefused(menu: OriginBossMenu, reason: string)
-	SoundPlayer.play("ui_error")
-	if menu.bossId then
-		showToast(menu, reason)
-	end
-end
-
 function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult)
 	local boss = OriginBossDefinitions.byId[shown.boss]
 	if boss == nil then
@@ -1513,7 +1421,6 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 	menu.resultBoss = boss.id
 	menu.resultTier = shown.tier
 	local tierName = string.upper(shown.tier)
-	local originName = string.upper(boss.origin)
 	local lines: { string } = {}
 	local gold = hex(COLORS.GoldLight)
 	if shown.won then
@@ -1529,10 +1436,7 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 	if shown.paid then
 		table.insert(
 			lines,
-			`<font color="{gold}">+{SuperheroTheme.withCommas(shown.gems)} GEMS  +{shown.ore} ORE  +{shown.sigils} {originName} SIGIL{if shown.sigils
-					== 1
-				then ""
-				else "S"}</font> (YOU HAVE {shown.sigilsOwned})`
+			`<font color="{gold}">+{SuperheroTheme.withCommas(shown.gems)} GEMS  +{shown.ore} ORE</font>`
 		)
 		if shown.first then
 			table.insert(
@@ -1559,9 +1463,9 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 			table.insert(lines, "NO PIECE THIS TIME")
 		end
 	elseif shown.won then
-		table.insert(lines, "NO WINS LEFT TODAY: THIS WIN PAID NOTHING")
+		table.insert(lines, "ALREADY CLEARED THIS HOUR")
 	end
-	table.insert(lines, `WINS LEFT TODAY: {shown.winsLeft}/{OriginBossConfig.WINS_PER_DAY}`)
+	table.insert(lines, if shown.winsLeft > 0 then "RETRY AVAILABLE" else "NEXT WIN AVAILABLE ON THE HOUR")
 	menu.resultLines.Text = table.concat(lines, "\n")
 
 	local drop = shown.drop
