@@ -6,9 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
-local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local BossScaling = require(ReplicatedStorage.Features.Battle.BossScaling)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local BossRushConfig = require(script.Parent.BossRushConfig)
 local BossRushDefinitions = require(script.Parent.BossRushDefinitions)
 
@@ -21,21 +20,8 @@ export type Pile = PlayerDataTypes.BossRushPile
 
 local BossRushRules = {}
 
--- The story level (with fractions) whose recommended power is `power`: the inverse of
--- StoryRules.recommendedPower, a team strength of four even heroes grown by POWER_GROWTH a level.
-local function levelForPower(power: number): number
-	local strength = 4 * ((power / 4) / HeroStats.POWER_SCALE) ^ (1 / HeroStats.POWER_CURVE)
-	local steps = math.log(strength / StoryConfig.RECOMMENDED_POWER) / math.log(StoryConfig.POWER_GROWTH)
-	return 1 + math.max(steps, 0)
-end
-
--- How many times its base HP and attack the boss has: what a story stage's enemies have at the
--- level whose recommended power is the boss's (StoryRules.statScale), times HP_BONUS and
--- ATTACK_BONUS. So a team at the boss's recommended power fights it as it would a story boss.
 function BossRushRules.scaleForPower(power: number): (number, number)
-	local steps = levelForPower(power) - 1
-	return StoryConfig.LEVEL_HP_GROWTH ^ steps * BossRushConfig.HP_BONUS,
-		StoryConfig.LEVEL_ATTACK_GROWTH ^ steps * BossRushConfig.ATTACK_BONUS
+	return BossScaling.forPower(power, BossRushConfig.HP_SCALE, BossRushConfig.ATTACK_SCALE)
 end
 
 function BossRushRules.statScale(boss: Boss): (number, number)

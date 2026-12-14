@@ -130,4 +130,24 @@ function BossKit.line(scene: FX.Scene): (number, number, number)
 	return y / #scene.targets, front, back
 end
 
+-- A target can finish a dash after the cut-in. Keep its effects in canvas
+-- units, centered on the moving fighter until the attack lands.
+function BossKit.center(spot: FX.Spot): UDim2
+	local root = spot.root
+	return if root and root.Parent then root.Position - xy(0, spot.height / 2) else spot.center
+end
+
+function BossKit.follow(layer: Frame, spot: FX.Spot, duration: number): Frame
+	local carrier = Instance.new("Frame")
+	carrier.Name = "TrackedTarget"
+	carrier.BackgroundTransparency = 1
+	carrier.AnchorPoint = Vector2.new(0.5, 0.5)
+	carrier.Size = xy(1, 1)
+	carrier.Parent = layer
+	FX.travel(carrier, duration, function()
+		carrier.Position = BossKit.center(spot)
+	end)
+	return carrier
+end
+
 return BossKit

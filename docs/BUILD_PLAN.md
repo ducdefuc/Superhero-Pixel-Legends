@@ -189,7 +189,7 @@ each class, the owner plays it before the next class starts (proposal).
 | O5 | done 2026-12-14: the 30 pieces in `GearDefinitions` with their passives, 12 abilities and `origin` (Codex's stand-ins removed; `gear_plan.py`: 152 pieces, 0 problems); the origin bonus (`GearStats.passiveStrength`, 1.25x on a hero of the piece's origin); lifesteal in an aura (Prime Strain); a curse on each enemy struck (Helix Curse); the picker's ORIGIN BONUS line and ORIGIN BOSS labels. Tested headless in Studio: every piece worn with no errors, every ability and the forced triggers checked (`ORIGIN_BOSS.md`, "Done in O5") |
 | O6 | done 2026-12-14: the ORIGIN BOSS card in PLAY (in CRISIS RUSH's slot); `Client/OriginBoss/OriginBossMenu.luau` with the ring, the dossier (tiers, moves, drops with odds and the origin bonus, CRAFT), the squad picker and the result; a background per boss. **Playable from PLAY.** Tested by clicking through the menus in Studio, wins, losses, drops, CRAFT and a phone-sized canvas (`ORIGIN_BOSS.md`, "Done in O6") |
 | O7 | done 2026-12-14: Dormama's Dark Dimension Gate and Xu Wenxu's Ten Rings Barrage in `Client/Battle/Bosses/` (`OriginScenes`, `BossKit`), played through the Celestial scene path, so their hits wait for the scene; the boss's pieces preload as his fight loads. One video each in `build/o7/` (`ORIGIN_BOSS.md`, "Done in O7") |
-| O8 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
-| O9 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
-| O10 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| O8 | done 2026-12-14 with The Creator's Reality Rewrite and Odin's Rain of Gungnir in `Client/Battle/Bosses/`. One video each in `build/o8/` (`ORIGIN_BOSS.md`, "Done in O8") |
+| O9 | done 2026-12-14 with Mister Wicked's Genome Rewrite and Elevated Evolusionary's Graviton Collapse in `Client/Battle/Bosses/`. One video each in `build/o9/` (`ORIGIN_BOSS.md`, "Done in O9") |
+| O10 | done 2026-12-14. Tuned the three tiers, drops and ore. Timed all six bosses and adjusted boss pacing in Story, Celestial Rush and Infinite. See [measurements and test squads](ORIGIN_BALANCE.md). |
 | G4 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |

@@ -17,9 +17,8 @@ How a boss is priced (a model, good to about 20%; batch O10 tunes it with real f
   - suppression: how much of the squad's damage is left (Weaken, Slow, Blind, Seal, Despair...).
 - A half lasts HALF_SECONDS x toughness / suppression (plus any seconds the boss can't be hurt), and
   the danger is the pressure times that, summed over both halves, times the boss's base attack and HP.
-- Each Origin Boss is aimed at the Celestials' average danger, within BAND either way: a squad at a
-  tier's recommended power fights it as it would fight a Celestial at that power. The tiers then set
-  how strong it is (StoryRules.statScale, as BossRushRules.statScale does for the Celestials).
+- The original comparison applies to base kits. O10 uses measured fights for the actual
+  multipliers. Keep the table below in step with BossScaling and the two mode configs.
 """
 
 import math
@@ -61,18 +60,18 @@ CURSES = ["Weaken", "Slow", "ArmorBreak", "Blind", "Seal"]
 # a tick at full strength (capped at 60% of the attack a tick).
 POISON_TICK = 0.3
 
-# Story scaling (StoryConfig, HeroStats) and Boss Rush's bonus for a boss that fights alone.
+# Story's inverse power curve is only used for the level label.
 RECOMMENDED_POWER = 240
 POWER_GROWTH = 1.056
-LEVEL_HP_GROWTH = 1.08
-LEVEL_ATTACK_GROWTH = 1.05
 POWER_SCALE = 0.38
 POWER_CURVE = 1.3
-HP_BONUS = 1.5
-ATTACK_BONUS = 1.0
 
-# The tiers (ORIGIN_BOSS.md, "Tiers"): recommended power, Claude's proposal.
-TIERS = [("Normal", 30000), ("Hard", 100000), ("Nightmare", 250000)]
+# O10. BossScaling, OriginBossConfig and BossRushConfig.
+REFERENCE_POWER = 30000
+HP_SCALE = 30
+ATTACK_BY_BOSS = {"Xu Wenxu": 0.8, "Mister Wicked": 1.3, "Elevated Evolusionary": 1.15}
+TIERS = [("Normal", 30000, 105), ("Hard", 95000, 105), ("Nightmare", 225000, 135)]
+CELESTIAL_ATTACK_SCALE = 85
 
 
 def uptime(per_second, seconds):
@@ -502,15 +501,15 @@ BOSSES = [
 
 
 def level_for_power(power):
-    """The story level (with fractions) whose recommended power is `power` (BossRushRules)."""
+    """The story level (with fractions) whose recommendation matches this power."""
     strength = 4 * ((power / 4) / POWER_SCALE) ** (1 / POWER_CURVE)
     steps = math.log(strength / RECOMMENDED_POWER) / math.log(POWER_GROWTH)
     return 1 + max(steps, 0)
 
 
-def stat_scale(power):
-    steps = level_for_power(power) - 1
-    return LEVEL_HP_GROWTH ** steps * HP_BONUS, LEVEL_ATTACK_GROWTH ** steps * ATTACK_BONUS
+def stat_scale(power, attack_scale):
+    strength = (power / REFERENCE_POWER) ** (1 / POWER_CURVE)
+    return HP_SCALE * strength, attack_scale * strength
 
 
 def check():
@@ -558,22 +557,22 @@ def danger_table():
 
 
 def tier_table():
-    out = ["| Tier | Recommended power | Story level it matches | HP x | Attack x |", "|---|---|---|---|---|"]
-    for name, power in TIERS:
-        hp, attack = stat_scale(power)
+    out = ["| Tier | Recommended power | Display level | HP x | Base attack x |", "|---|---|---|---|---|"]
+    for name, power, attack_scale in TIERS:
+        hp, attack = stat_scale(power, attack_scale)
         out.append(f"| {name} | {fmt(power)} | {level_for_power(power):.0f} | {hp:,.0f} | {attack:.1f} |")
     out.append("")
     out.append("| Boss | Base HP | Base attack | Normal HP / attack | Hard HP / attack | Nightmare HP / attack |")
     out.append("|---|---|---|---|---|---|")
     for boss in BOSSES:
         cells = []
-        for _, power in TIERS:
-            hp, attack = stat_scale(power)
+        for _, power, attack_scale in TIERS:
+            hp, attack = stat_scale(power, attack_scale * ATTACK_BY_BOSS.get(boss["name"], 1))
             cells.append(f"{fmt(boss['hp'] * hp)} / {fmt(boss['attack_stat'] * attack)}")
         out.append(f"| {boss['name']} | {fmt(boss['hp'])} | {boss['attack_stat']} | " + " | ".join(cells) + " |")
     first, last = CELESTIALS[0], CELESTIALS[-1]
-    hp_first, attack_first = stat_scale(350000)
-    hp_last, attack_last = stat_scale(450000)
+    hp_first, attack_first = stat_scale(350000, CELESTIAL_ATTACK_SCALE)
+    hp_last, attack_last = stat_scale(450000, CELESTIAL_ATTACK_SCALE)
     out.append("")
     out.append(f"For scale, Boss Rush's first Celestial ({first['name']}, 350,000) has "
                f"{fmt(first['hp'] * hp_first)} HP and {fmt(first['attack_stat'] * attack_first)} attack, and its last "

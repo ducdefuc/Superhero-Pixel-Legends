@@ -299,6 +299,10 @@ local HeroAudioMap = {
 		-- Origin Boss scenes (Client/Battle/Bosses) use the boss's enemy id too.
 		Dormama = { cast = "ult_portal_rip", hit = "atk_elemental_cast", impact = "ult_fire_tornado" },
 		XuWenxu = { cast = "atk_mystic_cast", hit = "atk_shield_clang", impact = "ult_seismic_slam" },
+		TheCreator = { cast = "ult_arm_lock", hit = "atk_laser_zip", impact = "ult_glitch_erase" },
+		Odin = { cast = "summon_charge_big", hit = "atk_shield_clang", impact = "ult_thunder_bolt" },
+		MisterWicked = { cast = "ult_psychic_wave", hit = "atk_mystic_cast", impact = "ult_organic_erupt" },
+		ElevatedEvolusionary = { cast = "ult_portal_rip", hit = "atk_sonic_pulse", impact = "ult_cosmic_snap" },
 		-- Legacy UltimateKinds
 		ShieldWall = { impact = "ult_reactor_dome", heal = "ult_reactor_dome" },
 		WebTrap = { impact = "ult_web_thwip" },

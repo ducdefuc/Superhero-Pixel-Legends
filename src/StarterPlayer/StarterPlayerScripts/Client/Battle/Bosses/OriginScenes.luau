@@ -1,7 +1,7 @@
 --!strict
 -- The Origin Bosses' ultimate scenes (docs/ORIGIN_BOSS.md, O7 to O9), by the boss's enemy id. A boss
 -- with a scene here plays it instead of the shared boss blast: BattleView holds its ultimate's hits
--- back, as for a Celestial's, and the scene lands them. The rest still use the shared blast.
+-- back, as for a Celestial's, and the scene lands them.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,12 +17,20 @@ export type Cast = BossKit.Cast
 local SCENES: { [string]: { play: (FX.Scene, Cast) -> () } } = {
 	Dormama = require(script.Parent.DarkDimensionGate),
 	XuWenxu = require(script.Parent.TenRingsBarrage),
+	TheCreator = require(script.Parent.RealityRewrite),
+	Odin = require(script.Parent.RainOfGungnir),
+	MisterWicked = require(script.Parent.GenomeRewrite),
+	ElevatedEvolusionary = require(script.Parent.GravitonCollapse),
 }
 
 -- The comic word each scene's impact shows.
 local WORDS: { [string]: string } = {
 	Dormama = "SCORCH!",
 	XuWenxu = "SHATTER!",
+	TheCreator = "CRASH!",
+	Odin = "SMITE!",
+	MisterWicked = "MUTATE!",
+	ElevatedEvolusionary = "CRUSH!",
 }
 
 function OriginScenes.has(bossId: string): boolean

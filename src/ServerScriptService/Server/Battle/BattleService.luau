@@ -46,7 +46,6 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
-local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local BattleSim = require(script.Parent.BattleSim)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
@@ -203,16 +202,6 @@ local function sendSnapshot(player: Player, run: Running)
 	end
 end
 
--- The story stage's plan for a battle: its rounds, at its level on the difficulty.
-local function stagePlan(key: string, difficulty: StoryConfig.Difficulty): StagePlan?
-	local _, _, stage = StoryDefinitions.find(key)
-	if stage == nil then
-		return nil
-	end
-	local hpScale, attackScale = StoryRules.statScale(StoryDefinitions.level(stage, difficulty))
-	return { key = key, difficulty = difficulty, rounds = stage.rounds, hpScale = hpScale, attackScale = attackScale }
-end
-
 -- Starts the story stage `key` on `difficulty` for the player, in place of whatever they're
 -- fighting, if they have it open. Returns whether it did, and why not.
 function BattleService.startStage(player: Player, key: unknown, difficulty: unknown): (boolean, string)
@@ -227,7 +216,7 @@ function BattleService.startStage(player: Player, key: unknown, difficulty: unkn
 	if not StoryRules.unlocked(save.story, level, key) then
 		return false, "THAT STAGE IS LOCKED"
 	end
-	local plan = stagePlan(key, level)
+	local plan = StoryRules.plan(key, level)
 	if plan == nil then
 		return false, "NO SUCH STAGE"
 	end

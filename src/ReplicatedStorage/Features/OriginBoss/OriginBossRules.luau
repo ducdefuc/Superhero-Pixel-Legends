@@ -1,7 +1,7 @@
 --!strict
 local Features = script.Parent.Parent
 local BattleTypes = require(Features.Battle.BattleTypes)
-local BossRushRules = require(Features.BossRush.BossRushRules)
+local BossScaling = require(Features.Battle.BossScaling)
 local HeroDefinitions = require(Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(Features.Rewards.RewardsConfig)
@@ -115,7 +115,8 @@ end
 
 function Rules.plan(boss: Boss, index: number): BattleTypes.StagePlan
 	local tier = Config.TIERS[index]
-	local hp, attack = BossRushRules.scaleForPower(tier.power)
+	local attackScale = tier.attackScale * (Config.ATTACK_BY_BOSS[boss.id] or 1)
+	local hp, attack = BossScaling.forPower(tier.power, Config.HP_SCALE, attackScale)
 	return {
 		key = "OriginBoss",
 		originBoss = boss.id,

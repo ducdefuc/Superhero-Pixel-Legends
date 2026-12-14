@@ -135,12 +135,12 @@ local BattleConfig = {
 	-- ultimate or passive: it just attacks. (Claude's proposal.)
 	HERO_FOE_HP = 0.4,
 	HERO_FOE_ATTACK = 0.5,
-	-- A hero's boss form: its base HP and attack times these (a Rare Tank boss has 6,000 HP, about
-	-- the story bosses'). Its special is its ultimate turned against the heroes (EnemyDefinitions'
+	-- Infinite bosses only. Shorten the boss wave without changing its escorts
+	-- or the growth bands. A hero's boss special uses its ultimate (EnemyDefinitions'
 	-- bossSpecial): a hit on every hero of HERO_BOSS_HIT times its attack (by rarity) if the ultimate
 	-- deals damage, and the ultimate's effects. (Claude's proposal.)
-	HERO_BOSS_HP = 4,
-	HERO_BOSS_ATTACK = 0.8,
+	HERO_BOSS_HP = 2.2,
+	HERO_BOSS_ATTACK = 1,
 	HERO_BOSS_HIT = {
 		Rare = 1.2,
 		Epic = 1.3,

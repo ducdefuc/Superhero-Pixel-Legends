@@ -81,18 +81,19 @@ local StoryConfig = {
 	BIG_STAGE_ROUND_SIZES = { 4, 5 },
 	ELITE_ROUND_GOONS = 2,
 
-	-- Enemies' HP and attack at level n: their EnemyDefinitions stats times these to the power of
-	-- n - 1, the same growth as an early wave (BattleConfig.WAVE_GROWTH's first band), so a
-	-- level n stage is about as tough as wave n with the same enemies.
+	-- Keep Normal chapters 1-3 intact. After level 13, goons and elites
+	-- follow team strength (POWER_GROWTH). Gradually raise damage so a
+	-- weaker squad loses promptly even though the waves have less HP.
+	OPENING_LEVELS = 13,
 	LEVEL_HP_GROWTH = 1.08,
 	LEVEL_ATTACK_GROWTH = 1.05,
+	WAVE_ATTACK_RAMP_LEVELS = 52,
+	WAVE_ATTACK_MULTIPLIER = 3.2,
 
-	-- The recommended team power shown for a stage: a team strength (HeroStats.strength, summed) of
-	-- this at level 1, growing by POWER_GROWTH a level, shown as the power of four even heroes that
-	-- strong (StoryRules.recommendedPower). Only a hint on the screen; it changes nothing in the
-	-- fight. Fitted to headless fights of 1-3 (2026-12-11): four Rare heroes win it up to about
-	-- level 30 at strength 985, 40 at 1,870, 50 at 2,855 and 55 at 3,840; this is the strength that
-	-- wins with a few levels to spare.
+	-- The displayed recommendation represents four even heroes. A boss
+	-- uses that fixed recommendation and these multipliers at 30k power.
+	BOSS_HP_SCALE = 24,
+	BOSS_ATTACK_SCALE = 89,
 	RECOMMENDED_POWER = 240,
 	POWER_GROWTH = 1.056,
 

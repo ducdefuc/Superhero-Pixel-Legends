@@ -228,10 +228,10 @@ defends, and Elevated Evolusionary's highest (1.58x) because he never stops grow
 
 ### Tiers (proposal)
 
-Three tiers, the story's names. The boss's 3 wins a day are shared by its tiers. Each tier grows the
-boss's base HP and attack as a story stage's enemies grow at the level whose recommended power is
-the tier's (`StoryRules.statScale`), times Boss Rush's 1.5 HP bonus for a boss that fights alone, as
-`BossRushRules.statScale` does for the Celestials. The level the dossier shows is that story level.
+Three tiers share the boss's 3 wins a day. The displayed level matches Story's power scale.
+O10 scales HP and attack with the strength behind each tier's fixed power recommendation.
+The table includes Xu Wenxu's 0.8 attack multiplier, Mister Wicked's 1.3 and Elevated
+Evolusionary's 1.15. The earlier danger table compares the original base kits.
 
 | Tier | Opens |
 |---|---|
@@ -241,29 +241,29 @@ the tier's (`StoryRules.statScale`), times Boss Rush's 1.5 HP bonus for a boss t
 
 <!-- TIERS START -->
 
-| Tier | Recommended power | Story level it matches | HP x | Attack x |
+| Tier | Recommended power | Display level | HP x | Base attack x |
 |---|---|---|---|---|
-| Normal | 30,000 | 65 | 214 | 23.2 |
-| Hard | 100,000 | 82 | 793 | 53.3 |
-| Nightmare | 250,000 | 95 | 2,147 | 100.1 |
+| Normal | 30,000 | 65 | 30 | 105.0 |
+| Hard | 95,000 | 82 | 73 | 254.8 |
+| Nightmare | 225,000 | 94 | 141 | 636.0 |
 
 | Boss | Base HP | Base attack | Normal HP / attack | Hard HP / attack | Nightmare HP / attack |
 |---|---|---|---|---|---|
-| Dormama | 6,600 | 58 | 1,415,410 / 1,348 | 5,235,814 / 3,090 | 14,169,078 / 5,808 |
-| Xu Wenxu | 6,000 | 58 | 1,286,737 / 1,348 | 4,759,831 / 3,090 | 12,880,980 / 5,808 |
-| The Creator | 6,800 | 60 | 1,458,302 / 1,395 | 5,394,475 / 3,196 | 14,598,443 / 6,008 |
-| Odin | 7,400 | 56 | 1,586,975 / 1,302 | 5,870,458 / 2,983 | 15,886,541 / 5,608 |
-| Mister Wicked | 6,200 | 58 | 1,329,628 / 1,348 | 4,918,492 / 3,090 | 13,310,346 / 5,808 |
-| Elevated Evolusionary | 6,600 | 55 | 1,415,410 / 1,279 | 5,235,814 / 2,930 | 14,169,078 / 5,507 |
+| Dormama | 6,600 | 58 | 198,000 / 6,090 | 480,556 / 14,781 | 932,802 / 36,888 |
+| Xu Wenxu | 6,000 | 58 | 180,000 / 4,872 | 436,869 / 11,825 | 848,001 / 29,510 |
+| The Creator | 6,800 | 60 | 204,000 / 6,300 | 495,118 / 15,290 | 961,068 / 38,160 |
+| Odin | 7,400 | 56 | 222,000 / 5,880 | 538,805 / 14,271 | 1,045,868 / 35,616 |
+| Mister Wicked | 6,200 | 58 | 186,000 / 7,917 | 451,431 / 19,215 | 876,268 / 47,954 |
+| Elevated Evolusionary | 6,600 | 55 | 198,000 / 6,641 | 480,556 / 16,119 | 932,802 / 40,227 |
 
-For scale, Boss Rush's first Celestial (Teflan, 350,000) has 17,328,147 HP and 6,565 attack, and its last (Arish, 450,000) 28,460,753 and 9,307.
+For scale, Boss Rush's first Celestial (Teflan, 350,000) has 1,111,828 HP and 29,252 attack, and its last (Arish, 450,000) 1,686,184 and 42,315.
 
 <!-- TIERS END -->
 
 For scale (`PLAN.md`, "Power on the reference game's scale"): story at level 80 recommends 84,000, a
 maxed Mythic team is about 260,000, and Boss Rush asks for 350,000 to 450,000. A single-origin squad
-is weaker than a player's best team, so the tiers sit below Boss Rush. O10 tunes them with real
-squads.
+can be weaker than a player's best team, so the tiers sit below Boss Rush. See [O10](ORIGIN_BALANCE.md)
+for timings and wins.
 
 ### The day and the reset
 
@@ -271,15 +271,15 @@ squads.
   game's dailies reset together.
 - After a boss's third win, its portrait and FIGHT show the time to the reset.
 
-## Rewards (proposals)
+## Rewards after O10
 
 Every win pays, and may drop one piece:
 
 | Tier | Gems | Ore | Sigils | Legendary drop | Mythic drop | Secret drop |
 |---|---|---|---|---|---|---|
-| Normal | 50 | 20 | 1 | 20% | | |
-| Hard | 100 | 40 | 2 | 30% | 4% | |
-| Nightmare | 150 | 80 | 3 | 35% | 8% | 1% |
+| Normal | 50 | 20 | 1 | 24% | | |
+| Hard | 100 | 45 | 2 | 30% | 5% | |
+| Nightmare | 150 | 90 | 3 | 36% | 10% | 1.5% |
 
 - **A win drops at most one piece.** Which Legendary is even odds among the three. Grades roll as
   story drops' do.
@@ -574,8 +574,8 @@ bonus in the gear passives (O5).
 
 ### Done in O7 (2026-12-14)
 
-Dormama's and Xu Wenxu's ultimates have their own scenes now, and the other four still use the
-shared boss blast. Nothing changed on the server.
+O7 gave Dormama and Xu Wenxu their own scenes. O8 and O9 cover the other four below.
+Nothing changed on the server.
 
 - **Where:** `Client/Battle/Bosses/`.
   - `OriginScenes.luau` lists the scenes by enemy id. It has `has`, `play`, the impact word
@@ -620,6 +620,52 @@ shared boss blast. Nothing changed on the server.
 - **Not seen on screen:** Dormama's scene past half HP (the taller pillars and the lingering flames).
   On Normal he's level 65 with about 1.4 million HP, too much to bring to half in a test, and no
   admin command sets a boss's HP.
+
+### Done in O8 (2026-12-14)
+
+- **Reality Rewrite** sends The Creator's drones to the corners of a cage around each hero.
+  When the last cage locks, the scene shows Seal from the support queue. A scan fills the grids,
+  then each grid shatters on its own hit. Recalculate adds a large projection behind the squad.
+- **Rain of Gungnir** opens a gold rune and sends a spear into each target. Only a second hit on
+  a survivor calls down the great spear, the pillar and Armor Break. The server chooses that
+  survivor. If the volley wipes the squad, the last regular spear gets the impact instead.
+  After Odin wakes, a second rune turns against the first and the final spear grows.
+- `BossKit.center` and `BossKit.follow` keep effects on heroes as they move. Both scenes use
+  the existing Origin Boss playback and audio tables. Their impact words are CRASH! and SMITE!
+- The clips are `build/o8/reality-rewrite.mp4` and `build/o8/rain-of-gungnir.mp4`.
+
+### Done in O9 (2026-12-14)
+
+- **Genome Rewrite** sends strands from Mister Wicked's hands to the squad. Each helix grows
+  from the feet up. Two halves close around it, then a red burst lands the hit and its curse.
+  After Clone Vats, two more strands spiral behind the boss.
+- **Graviton Collapse** throws an orb that swells into a gravity well. The chevrons converge
+  as the heroes slide toward it. The X slash lands their hits and Slow together. A solo hero
+  gets an offset well so the pull still shows. Perfect Form adds a counter-rotating outer well.
+  The pull only moves the fighters' pictures and overheads.
+- Their impact words are MUTATE! and CRUSH! All six bosses now have their own scenes.
+  These batches leave the server's combat rules unchanged.
+- The clips are `build/o9/genome-rewrite.mp4` and `build/o9/graviton-collapse.mp4`.
+
+**O8 and O9 checks** ran in the isolated Studio session on Rojo port 34784. The client played
+snapshots and events from controlled BattleSim fights in both phases. Checks included a moving
+target, a lone hero, blocked hits and Odin's opening volley killing the whole squad. The four
+clips show the second phase. The combined reel is `build/Origin-Boss-O8-O9.mp4`.
+
+A fresh Studio playtest also launched each fight through `StartOriginBoss` on Normal with
+unkillable heroes. The first casts produced four fractures, one sun pillar, four curse bursts
+and one collapse. No scene errors appeared.
+
+`tools/origin_boss/verify.luau` passed on the Studio server. All 18 fights finished with 94 boss
+casts, 7 twists, 6 squad wins and 12 losses. The script also checked squad eligibility, tier
+locks, rewards, the daily win limit and the day change.
+
+### Done in O10 (2026-12-14)
+
+All six bosses ran on all three tiers with five squads per origin. Median time across the
+900 seeded fights went from 76.1 to 12.7 seconds at 1x. The longest new fight took 44.3 seconds.
+The [O10 report](ORIGIN_BALANCE.md) covers the test protocol, results by boss and tier,
+rewards and the separate adjustments to Story, Celestial Rush and Infinite.
 
 ## What the engine needs
 
@@ -729,5 +775,5 @@ As the other batches (`BUILD_PLAN.md`, and the owner's pace for kit batches):
   "Evolusionary" is spelled as the file has it; say if it should be "Evolutionary".
 - **Tiers.** Three tiers sharing the 3 wins a day is Claude's reading; the owner's answer didn't say.
 - **Sigils and crafting:** in, or drops only?
-- **The numbers** (power, pay, odds, sigils, and the model's guesses) are proposals until O10.
+- **The numbers** now use the O10 playtest results. Live squad mixes and gear progression remain unmeasured.
 - **A background** for the mode, and whether to send bigger copies of the two small gear sheets.

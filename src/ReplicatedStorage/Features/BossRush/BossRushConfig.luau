@@ -67,11 +67,10 @@ local BossRushConfig = {
 		Divine = 0.001,
 	} :: { [string]: number },
 
-	-- The boss's base stats (EnemyDefinitions) grow as a story stage's enemies would at the level
-	-- whose recommended power is the boss's (BossRushRules.statScale), times these (proposal: a
-	-- Celestial fights alone, where a story boss stage has two rounds of goons before its boss).
-	HP_BONUS = 1.5,
-	ATTACK_BONUS = 1,
+	-- Multipliers at BossScaling's 30k reference. Ten fights share a team,
+	-- with only a partial heal between them.
+	HP_SCALE = 30,
+	ATTACK_SCALE = 85,
 }
 
 return BossRushConfig

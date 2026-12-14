@@ -9,6 +9,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
+local BossScaling = require(ReplicatedStorage.Features.Battle.BossScaling)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
@@ -162,10 +164,16 @@ function StoryRules.stars(stage: Stage, falls: number, seconds: number): number
 	return stars
 end
 
--- How many times their base HP and attack the enemies have at this level.
+-- Goons and elites use the effective level, including the difficulty bonus.
+-- Beyond the opening chapters, HP grows at the same rate as recommended
+-- strength. The extra attack multiplier ramps up once and caps at level 65.
 function StoryRules.statScale(level: number): (number, number)
-	local steps = math.max(level - 1, 0)
-	return StoryConfig.LEVEL_HP_GROWTH ^ steps, StoryConfig.LEVEL_ATTACK_GROWTH ^ steps
+	local early = math.max(math.min(level, StoryConfig.OPENING_LEVELS) - 1, 0)
+	local later = math.max(level - StoryConfig.OPENING_LEVELS, 0)
+	local strength = StoryConfig.POWER_GROWTH ^ later
+	local ramp = math.min(later / StoryConfig.WAVE_ATTACK_RAMP_LEVELS, 1)
+	local attack = 1 + ramp * (StoryConfig.WAVE_ATTACK_MULTIPLIER - 1)
+	return StoryConfig.LEVEL_HP_GROWTH ^ early * strength, StoryConfig.LEVEL_ATTACK_GROWTH ^ early * strength * attack
 end
 
 -- The team power the menu recommends for a level: four heroes sharing the recommended strength,
@@ -176,6 +184,33 @@ function StoryRules.recommendedPower(level: number): number
 	-- Rounded (to a hundred, or a thousand from 10,000), so it reads as a guide and not a promise.
 	local step = if power >= 10000 then 1000 else 100
 	return math.round(power / step) * step
+end
+
+-- A boss stage ends with the boss alone. Only its last round overrides
+-- the wave scaling shared by all three kinds of stage.
+function StoryRules.plan(key: string, difficulty: Difficulty): BattleTypes.StagePlan?
+	local _, _, stage = StoryDefinitions.find(key)
+	if stage == nil then
+		return nil
+	end
+	local level = StoryDefinitions.level(stage, difficulty)
+	local hp, attack = StoryRules.statScale(level)
+	local plan: BattleTypes.StagePlan = {
+		key = key,
+		difficulty = difficulty,
+		rounds = stage.rounds,
+		hpScale = hp,
+		attackScale = attack,
+	}
+	if stage.kind == "Boss" then
+		local bossHp, bossAttack = BossScaling.forPower(
+			StoryRules.recommendedPower(level),
+			StoryConfig.BOSS_HP_SCALE,
+			StoryConfig.BOSS_ATTACK_SCALE
+		)
+		plan.roundScales = { [#stage.rounds] = { hp = bossHp, attack = bossAttack } }
+	end
+	return plan
 end
 
 -- Where the stage sits on the pay steps (StoryConfig.WIN_ORE and WIN_MATERIALS): a boss takes the
