@@ -1,5 +1,5 @@
-"""Claude's plan for the gear pieces (81 story pieces, Reptile's Scaly Plate, the 40 Boss Rush pieces and the 30 Origin Boss
-pieces): their stats, their passives and the Mythic pieces' abilities
+"""Claude's plan for the gear pieces (81 story pieces, Reptile's Scaly Plate, the 40 Boss Rush pieces, the 30 Origin Boss
+pieces and the 18 World Boss pieces, planned in W2): their stats, their passives and the Mythic pieces' abilities
 (docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
 
     python tools/gear/gear_plan.py          checks every piece against its budget
@@ -119,11 +119,12 @@ class Ability:
 ITEMS = []
 
 
-def G(act, gear_id, stats, passive, ability=None, boss=None, origin=None):
-    """`act` 0 is a boss's piece: `boss` says which Boss Rush or Origin Boss boss drops it, and `origin` is an Origin
-    Boss piece's origin (its passive is 1.25x on a hero of that origin)."""
+def G(act, gear_id, stats, passive, ability=None, boss=None, origin=None, planned=None):
+    """`act` 0 is a boss's piece: `boss` says which Boss Rush, Origin Boss or World Boss boss drops it, and `origin` is
+    an Origin Boss piece's origin (its passive is 1.25x on a hero of that origin). `planned` is (name, slot, rarity) for
+    a piece designed but not in GearDefinitions yet: it's checked against its budget but not against the game."""
     ITEMS.append({"act": act, "id": gear_id, "stats": stats, "passive": passive, "ability": ability, "boss": boss,
-                  "origin": origin})
+                  "origin": origin, "planned": planned})
 
 
 ACTS = {1: "Cowseye", 2: "Bosspin", 3: "Cross Skeleton", 4: "Jobmaster, Cold Soldier", 5: "Red Skeleton",
@@ -138,6 +139,11 @@ BOSS_RUSH = ["Teflan", "Hargender", "Gameon", "Ezzon", "Nezzran", "Onege", "Zyra
 ORIGIN_BOSSES = {"Dormama": "Mystic", "Xu Wenxu": "Skill", "The Creator": "Tech", "Odin": "Cosmic",
                  "Mister Wicked": "Mutant", "Elevated Evolusionary": "Science"}
 ORIGIN_BONUS = 1.25
+
+# World Boss (docs/WORLD_BOSS.md, owner 2026-12-14): three rotating bosses, six pieces each (two Legendary weapons, two
+# Mythic armors, two Secret accessories), from their loot bags. Anyone can wear them, with no origin bonus. Designed in
+# batch W2 (planned: not in GearDefinitions until W6).
+WORLD_BOSSES = ["Galaxus", "Infinity", "The Above All"]
 
 # Weapons: attack (weight 1) and one stat that fits (0.3). Armor: max HP (1) and one (0.3). Accessories: two
 # stats (0.65 each). Every piece is worth 1.3 times its points, as now.
@@ -793,6 +799,149 @@ G(0, "SingularityOfPerfectEvolution", C("special", "attack"),
           "shield."),
   boss="Elevated Evolusionary", origin="Science")
 
+# ---------------------------------------------------------------- World Boss (W2, Claude 2026-12-14)
+# Each set plays like its boss: Galaxus's hunger for energy and his titan size, Infinity's stars and galaxies, The Above
+# All's light and creation. A World Boss fight is one long wave against one big enemy, so most of the 18 passives work in
+# it (stacks over the battle, hits taken, ultimates, the same target, enemies bigger than the wearer, a revive); a few
+# shine in the other modes instead (wave starts, splits to other enemies). 16 kinds of trigger across the 18.
+BIGGER = 0.45  # a guess: share of its damage dealt to enemies with more max HP than it (elites, bosses, big goons)
+UNHIT = 0.6  # a guess: share of its best Unhit bonus a back-line hero keeps on average (a boss's ultimate resets it)
+REVIVE = 2.0  # a guess: a once-a-battle revive at 30%, as a once-a-wave save (FALL_SAVE) and a bit more
+STARS = 4  # Constellation: hits on the same enemy before its stars burst
+
+# Galaxus: hunger for energy, devouring, the titan who grows.
+G(0, "WorldDevourersScepter", W("energyGain"),
+  Passive("Devouring Bite", "Every 4th attack bites: 0.5x attack more to its target, and it gets 3 energy.",
+          bp=ATTACKS / 4 * (hit(0.5) + energy(3))),
+  boss="Galaxus", planned=("World Devourer's Scepter", "Weapon", "Legendary"))
+G(0, "PlanetbreakerGauntlet", W("critDamage"),
+  Passive("Planetbreaker", "It deals 25% more damage to enemies with more max HP than it.",
+          points=stat("attack", 0.25, BIGGER), note="a guess: how much of its damage goes to bigger enemies"),
+  boss="Galaxus", planned=("Planetbreaker Gauntlet", "Weapon", "Legendary"))
+G(0, "DevourersHelmet", A("energyGain"),
+  Passive("Endless Hunger", "Each hit it takes gives it 1.5 energy, and every 6th hit it takes devours the attacker's "
+          "strength: Weakened 15% for 4 s.", bp=HITS * energy(1.5) + HITS / 6 * debuff("Weaken", 4, 0.15)),
+  Ability("World Feast", "A world rises over the enemies and the wearer drinks it in: every enemy in place takes 1.4x "
+          "attack, and every hero gets 6 energy.", 20,
+          hit(1.4, 3) + energy(6, 4),
+          "Galaxus's Earth (his sheet, row 3) rises over the enemies and a purple beam draws it into the helmet's eyes as it "
+          "cracks and shrinks; it bursts in purple rings over the enemies and motes drift to each hero."),
+  boss="Galaxus", planned=("Devourer's Helmet", "Armor", "Mythic"))
+G(0, "CosmicTitanChestplate", A("damageReduction"),
+  Passive("Titan's Growth", "While it's below 50% HP, it takes 15% less damage and its attacks also strike every other "
+          "enemy in place for 0.3x attack.",
+          points=stat("damageReduction", 0.15, LOW), bp=ATTACKS * LOW * hit(0.3, 2)),
+  Ability("Titan's Stand", "It swells to titan size for 5 s: it Taunts, takes 25% less damage (Guard), and its attacks "
+          "also strike every other enemy in place for 0.4x attack.", 22,
+          price.buff("Taunt", 5) + buff("Guard", 5, 0.25) + 4 * hit(0.4, 2),
+          "The wearer grows (as Galaxus's Titan Form) with the three purple pillars (his sheet, row 3) rising behind it; "
+          "each attack while it's big lands in a purple ground ring under the enemies."),
+  boss="Galaxus", planned=("Cosmic Titan Chestplate", "Armor", "Mythic"))
+G(0, "WorldHeartPendant", C("maxHp", "energyGain"),
+  Passive("Heartbeat", "Whenever any hero uses its ultimate, the world's heart beats: every hero heals 2% of its max HP.",
+          bp=(OTHER_ULTS + 1) * 50 * 0.02),
+  Ability("Living World", "The world in the pendant blooms: every hero regenerates 2.5% of its max HP a second for 5 s "
+          "and gets a Shield of 6% of its max HP, and the hero with the least HP gets 15 energy.", 26,
+          team("Regen", 5, 0.025) + 60 * 0.06 + energy(15),
+          "The pendant's blue-and-pink world swells and spins over the team, and green-blue light rains from it onto "
+          "each hero."),
+  boss="Galaxus", planned=("World-Heart Pendant", "Accessory", "Secret"))
+G(0, "PowerCosmicRing", C("special", "attack"),
+  Passive("Overflow", "When it uses its ultimate, the Power Cosmic overflows: every other hero gets 6 energy, and its "
+          "next 3 attacks deal 60% more damage.", bp=energy(6, 3) + hit(3 * 0.6)),
+  Ability("Power Cosmic", "The ring pours out the Power Cosmic: every enemy on the screen takes 2x attack, and the wearer "
+          "takes it back in: 20 energy and Might 20% for 5 s.", 24,
+          hit(2, price.SCREEN) + energy(20) + buff("Might", 5, 0.2),
+          "The ring's gem flares; purple bolts (Galaxus's sheet, row 2) fan out over every enemy and the light streams "
+          "back into the ring."),
+  boss="Galaxus", planned=("Power Cosmic Ring", "Accessory", "Secret"))
+
+# Infinity: stars and constellations, galaxies and black holes.
+G(0, "InfinityEdge", W("critChance"),
+  Passive("Constellation", f"Each attack sets a star on its target. At the {STARS}th star the constellation bursts: 1x "
+          "attack to that enemy, and its stars clear.", bp=ATTACKS / STARS * hit(1.0)),
+  boss="Infinity", planned=("Infinity Edge", "Weapon", "Legendary"))
+G(0, "CelestialScepter", W("special"),
+  Passive("Comet Trail", "For 6 s after its ultimate, each of its attacks also throws a comet at a random enemy for "
+          "0.55x attack.", bp=5 * hit(0.55 * 0.9)),
+  boss="Infinity", planned=("Celestial Scepter", "Weapon", "Legendary"))
+G(0, "EternalGalaxyArmor", A("dodge"),
+  Passive("Starlight Body", "It dodges 1.5% more, and after it dodges, a star falls on the attacker for 0.8x attack and "
+          "every hero gets 3 energy.", points=stat("dodge", 0.015), bp=DODGES * (hit(0.8) + energy(3, 4))),
+  Ability("Black Hole", "A black hole opens among the enemies and collapses: every enemy in place takes 1x attack, then it "
+          "bursts on the enemy with the most HP for 2.4x more, and that enemy is Armor broken 15% for 4 s.", 20,
+          hit(1, 3) + hit(2.4) + debuff("ArmorBreak", 4, 0.15, focus=True),
+          "Infinity's black holes (his sheet, row 3, large to small) swallow the line, then the star burst (row 4) "
+          "flashes on the strongest enemy."),
+  boss="Infinity", planned=("Eternal Galaxy Armor", "Armor", "Mythic"))
+G(0, "CrownOfTheCosmos", A("critChance"),
+  Passive("Cosmic Order", "While it stands, every hero's ultimate deals 4% more damage.",
+          points=4 * stat("special", 0.04)),
+  Ability("Starfall", "Stars fall on every enemy on the screen: 1.2x attack each, and they're Blinded 15% for 3 s.", 20,
+          hit(1.2, price.SCREEN) + debuff("Blind", 3, 0.15, enemies=price.SCREEN),
+          "Stars (Infinity's sheet, rows 2 and 6) streak down onto every enemy, each landing in a small white burst."),
+  boss="Infinity", planned=("Crown of the Cosmos", "Armor", "Mythic"))
+G(0, "OrbOfEternity", C("energyGain", "special"),
+  Passive("Eternal Turn", "Every 10 s in a fight: 3% more damage and 3% faster energy until the battle ends, up to 6 "
+          "times.", points=stat("attack", 0.09) + stat("energyGain", 0.09), note="about +9% of each on average over a battle"),
+  Ability("Eternity", "Time turns over: every hero gets 15 energy and Haste 10% for 4 s.", 26,
+          energy(15, 4) + team("Haste", 4, 0.1),
+          "The orb's galaxy spins out into a ring of blue light that turns once around the team."),
+  boss="Infinity", planned=("Orb of Eternity", "Accessory", "Secret"))
+G(0, "PendantOfTheInfinite", C("critChance", "critDamage"),
+  Passive("Falling Star", "+5% crit chance, and each crit throws a falling star at a random enemy for 1.4x attack.",
+          points=stat("critChance", 0.05), bp=CRITS * hit(1.4 * 0.9), note="more with its CRIT"),
+  Ability("Supernova", "A star goes supernova over the enemies: every enemy on the screen takes 2.8x attack and is Armor "
+          "broken 10% for 3 s.", 24,
+          hit(2.8, price.SCREEN) + debuff("ArmorBreak", 3, 0.1, enemies=price.SCREEN, focus=True),
+          "The pendant's star rises over the enemies, swells and bursts into Infinity's white star burst (row 4) with "
+          "ripples running over the screen."),
+  boss="Infinity", planned=("Pendant of the Infinite", "Accessory", "Secret"))
+
+# The Above All: light, creation and judgement.
+G(0, "GenesisBlade", W("critDamage"),
+  Passive("Act of Creation", "Each attack on the same enemy: 4% more damage, up to 20% (it starts over on a new enemy).",
+          points=stat("attack", SAME_TARGET * 20 / 24)),
+  boss="The Above All", planned=("Genesis Blade", "Weapon", "Legendary"))
+G(0, "StaffOfCreation", W("special"),
+  Passive("Prism Ray", "Each attack has a 25% chance to split into three rays: two enemies near its target take 0.5x "
+          "attack each.", bp=ATTACKS * 0.25 * hit(0.5, 2)),
+  boss="The Above All", planned=("Staff of Creation", "Weapon", "Legendary"))
+G(0, "ArmorOfOmnipotence", A("damageReduction"),
+  Passive("Undying Light", "Once a battle, when it falls, it rises again 3 s later with 30% of its max HP. It also gives "
+          "+6% max HP.", bp=REVIVE, points=stat("maxHp", 0.06), note="a guess: what a revive is worth"),
+  Ability("Pillars of Light", "Pillars of light rise under every enemy in place: 1.3x attack each, and they're Armor "
+          "broken 15% for 4 s; the wearer Taunts for 3 s.", 22,
+          hit(1.3, 3) + debuff("ArmorBreak", 4, 0.15, enemies=3) + price.buff("Taunt", 3),
+          "Gold targets (The Above All's sheet, row 7) lock onto the enemies, then his pillars (row 3) rise under them."),
+  boss="The Above All", planned=("Armor of Omnipotence", "Armor", "Mythic"))
+G(0, "CrownOfEternity", A("energyGain"),
+  Passive("Eternal Reign", "At the start of each wave, every hero gets Might 10% for 5 s.", bp=team("Might", 5, 0.1)),
+  Ability("Judgement", "Judgement falls on the enemy with the most HP: 3x attack, and it's Weakened 20% for 4 s; every "
+          "hero gets 4 energy.", 20,
+          hit(3) + debuff("Weaken", 4, 0.2) + energy(4, 4),
+          "The sun burst (The Above All's sheet, row 3) opens over the strongest enemy and a tall gold pillar comes down "
+          "on it."),
+  boss="The Above All", planned=("Crown of Eternity", "Armor", "Mythic"))
+G(0, "HeartOfCreation", C("maxHp", "special"),
+  Passive("Living Light", "While it stands, every hero regenerates 0.5% of its max HP a second. It also gives +5% max "
+          "HP.", bp=team("Regen", 12, 0.005), points=stat("maxHp", 0.05)),
+  Ability("Let There Be Light", "Light floods the field: every hero heals 10% of its max HP and gets Might 10% for 5 s, "
+          "and every enemy on the screen is Blinded 20% for 3 s.", 26,
+          50 * 0.1 + team("Might", 5, 0.1) + debuff("Blind", 3, 0.2, enemies=price.SCREEN),
+          "The heart's orb rises and opens into a gold sun; its rays touch each hero and flash in the enemies' eyes."),
+  boss="The Above All", planned=("Heart of Creation", "Accessory", "Secret"))
+G(0, "RingOfAbsoluteInfinity", C("attack", "critChance"),
+  Passive("Untouched", "For each second it isn't hit, it deals 2.5% more damage, up to 25%. It also gives +8% crit "
+          "damage.", points=stat("attack", 0.25 * UNHIT) + stat("critDamage", 0.08),
+          note="a guess: a back-line hero keeps about 60% of it"),
+  Ability("Absolute Infinity", "Infinity folds over the screen: every enemy on it takes 3.5x attack, and every hero gets "
+          "6 energy.", 30,
+          hit(3.5, price.SCREEN) + energy(6, 4),
+          "The ring's star flares and gold halos (The Above All's sheet, row 7) ripple out over every enemy, then "
+          "collapse on them."),
+  boss="The Above All", planned=("Ring of Absolute Infinity", "Accessory", "Secret"))
+
 # ---------------------------------------------------------------- checks and the doc
 def read_gear():
     path = os.path.join(ROOT, "src", "ReplicatedStorage", "Features", "Gear", "GearDefinitions.luau")
@@ -822,11 +971,36 @@ def stats_text(item, rarity, scale=1.0):
                      for s, w in sorted(item["stats"].items(), key=lambda kv: order.index(kv[0])))
 
 
+def piece(i, gear):
+    """The game's entry for a piece, or a planned piece's name, slot and rarity."""
+    if i["planned"]:
+        name, slot, rarity = i["planned"]
+        return gear.get(i["id"]) or {"name": name, "slot": slot, "rarity": rarity}
+    return gear.get(i["id"])
+
+
 def check(gear):
     problems = []
-    if len(ITEMS) != len(gear) or {i["id"] for i in ITEMS} != set(gear):
-        problems.append(f"the plan has {len(ITEMS)} pieces, the game {len(gear)}")
+    built = [i for i in ITEMS if not i["planned"] or i["id"] in gear]
+    if len(built) != len(gear) or {i["id"] for i in built} != set(gear):
+        problems.append(f"the plan has {len(built)} built pieces, the game {len(gear)}")
     for i in ITEMS:
+        if i["planned"] and i["id"] not in gear:
+            # Designed, not built yet: only its budgets.
+            rarity = i["planned"][2]
+            if abs(sum(i["stats"].values()) - 1.3) > 1e-9:
+                problems.append(f"{i['id']}: stat weights add to {sum(i['stats'].values())}")
+            r = i["passive"].points / (RARITY_POINTS[rarity] * PASSIVE_SHARE)
+            if abs(r - 1) > TOLERANCE:
+                problems.append(f"{i['id']}: passive {r:.2f} of its budget")
+            if (rarity in ABILITY_BP) != (i["ability"] is not None):
+                problems.append(f"{i['id']}: a {rarity} piece {'needs' if i['ability'] is None else 'has'} an ability")
+            if i["ability"]:
+                a = i["ability"]
+                ra = a.bp / (ABILITY_BP[rarity] * a.cooldown / 12)
+                if abs(ra - 1) > TOLERANCE:
+                    problems.append(f"{i['id']}: ability {ra:.2f} of its budget")
+            continue
         g = gear.get(i["id"])
         if not g:
             continue
@@ -863,11 +1037,13 @@ def doc_items(gear):
                for n, b in enumerate(BOSS_RUSH, 1)]
     groups += [(f"Origin Boss · {b} ({o}: passives 1.25x on a {o} hero)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
                for b, o in ORIGIN_BOSSES.items()]
+    groups += [(f"World Boss · {b} (planned in W2, built in W6)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
+               for b in WORLD_BOSSES]
     for heading, belongs in groups:
         out += [f"### {heading}", "",
                 "| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |", "|---|---|---|---|---|---|"]
         for i in (i for i in ITEMS if belongs(i)):
-            g, p = gear[i["id"]], i["passive"]
+            g, p = piece(i, gear), i["passive"]
             budget = RARITY_POINTS[g["rarity"]] * PASSIVE_SHARE
             name = g["name"] + (" ★" if i["ability"] else "")
             note = f" ({p.note})" if p.note else ""
@@ -880,7 +1056,7 @@ def doc_items(gear):
 def doc_abilities(gear):
     out = []
     for i in (i for i in ITEMS if i["ability"]):
-        g, a = gear[i["id"]], i["ability"]
+        g, a = piece(i, gear), i["ability"]
         budget = ABILITY_BP[g["rarity"]] * a.cooldown / 12
         out += [f"#### {g['name']}: {a.name}", "",
                 f"- **What it does at best S:** {a.text} Cooldown {a.cooldown:g} s.",
@@ -894,7 +1070,7 @@ def doc_coverage(gear):
     counts = {s: {"Weapon": 0, "Armor": 0, "Accessory": 0} for s in STAT_NAME}
     for i in ITEMS:
         for s in i["stats"]:
-            counts[s][gear[i["id"]]["slot"]] += 1
+            counts[s][piece(i, gear)["slot"]] += 1
     out = ["| Stat | Weapons | Armor | Accessories | Pieces | Before |", "|---|---|---|---|---|---|"]
     before = {"attack": 41, "maxHp": 34, "attackSpeed": 20, "critChance": 24, "damageReduction": 20,
               "energyGain": 23}
@@ -942,7 +1118,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "doc":
         write_doc(gear)
     misses = check(gear)
-    ratios = [i["passive"].points / (RARITY_POINTS[gear[i["id"]]["rarity"]] * PASSIVE_SHARE) for i in ITEMS]
+    ratios = [i["passive"].points / (RARITY_POINTS[piece(i, gear)["rarity"]] * PASSIVE_SHARE) for i in ITEMS]
     print(f"{len(ITEMS)} pieces, passives at {min(ratios):.2f} to "
           f"{max(ratios):.2f} of budget; {len(misses)} problems")
     for m in misses:

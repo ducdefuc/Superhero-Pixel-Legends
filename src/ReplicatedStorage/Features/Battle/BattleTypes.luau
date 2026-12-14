@@ -109,6 +109,12 @@ export type StagePlan = {
 	roundScales: { { hp: number, attack: number } }?,
 	rush: boolean?,
 	originBoss: string?,
+	-- A World Boss fight (WorldBossRules.plan): the boss, his HP for the window and what's left of it
+	-- (the shared pool), and an average team's damage a second at the team's power.
+	worldBoss: string?,
+	worldMaxHp: number?,
+	worldHp: number?,
+	teamDps: number?,
 }
 
 -- The story stage in a Snapshot: which stage on which difficulty, and how many rounds it has (the
@@ -123,6 +129,18 @@ export type OriginState = {
 	fury: number,
 }
 
+-- A World Boss fight's state, for the screen: his ramp (what his damage is multiplied by), whether
+-- his 40 s twist came, the damage this fight dealt him, The Above All's JUDGEMENT bar (its fill, 0
+-- to 1, or -1 when none is open, and its seconds left), and whether he's Humbled.
+export type WorldState = {
+	ramp: number,
+	twisted: boolean,
+	dealt: number,
+	judgement: number,
+	judgementLeft: number,
+	humbled: boolean,
+}
+
 export type StageView = {
 	key: string,
 	difficulty: string,
@@ -130,6 +148,8 @@ export type StageView = {
 	rush: RushView?,
 	originBoss: string?,
 	originState: OriginState?,
+	worldBoss: string?,
+	worldState: WorldState?,
 }
 
 -- A Boss Rush run in a Snapshot: whether the boss being fought is Celestial, its Fury level (0
@@ -273,11 +293,21 @@ export type BattleEvent =
 	| { kind: "Defeat", wave: number, restartWave: number }
 	| { kind: "Reset", snapshot: Snapshot }
 	| { kind: "TeamChanged", wave: number }
-	| { kind: "StageOver", won: boolean, seconds: number, falls: number, banked: boolean? }
+	-- A World Boss fight says how it ended (`ending`: "Fell", "Defeated", "Time" or "Closed").
+	| { kind: "StageOver", won: boolean, seconds: number, falls: number, banked: boolean?, ending: string? }
 	-- Boss Rush: the boss (fighter `id`) turned Celestial at half HP, or flew into its Fury (or a
 	-- stronger one: `level` 1 first, BossRushConfig).
 	| { kind: "OriginState", id: number, state: OriginState }
 	| { kind: "Celestial", id: number }
 	| { kind: "Fury", id: number, level: number }
+	-- World Boss (W5): his state changed (WorldState); his HP changed outside a hit (other servers'
+	-- damage, or damage to Infinity's Star Twin, which counts as his); a hero's stars (Infinity's
+	-- Constellation, 0 after a burst); a twist's moment for a banner ("TitanForm", "StarTwin",
+	-- "TwinFell", "Judgement", "JudgementBroken", "JudgementFalls"); a fighter grows on the screen.
+	| { kind: "WorldState", id: number, state: WorldState }
+	| { kind: "WorldHp", id: number, hp: number, maxHp: number }
+	| { kind: "Stars", id: number, count: number }
+	| { kind: "WorldTwist", id: number, what: string }
+	| { kind: "Grow", id: number, scale: number }
 
 return {}

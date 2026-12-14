@@ -19,6 +19,8 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
+local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
+local WorldBossDefinitions = require(ReplicatedStorage.Features.WorldBoss.WorldBossDefinitions)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -421,6 +423,9 @@ local ENEMY_CARD_TIME = 0.26
 -- is its ultimate).
 local BOSS_SHOT_SCALE = 1.6
 local RESULT_DELAY = 1.4
+-- How long a World Boss fight's damage banner shows before the battle goes back to Infinite (until
+-- the World Boss screen's result, W7).
+local WORLD_RESULT_SECONDS = 4
 -- Gear an enemy drops pops out once the enemy falls on screen, or after LOOT_WAIT seconds at most;
 -- if the enemy can't be found, mid-field (LOOT_FALLBACK).
 local LOOT_WAIT = 1.5
@@ -673,6 +678,7 @@ function BattleView.start()
 	local forgeRemote = remotes:WaitForChild("Forge") :: RemoteEvent
 	local emblemsRemote = remotes:WaitForChild("Emblems") :: RemoteEvent
 	local adminRemote = remotes:WaitForChild("Admin") :: RemoteEvent
+	local worldBossRemote = remotes:WaitForChild("WorldBoss") :: RemoteEvent
 
 	local _, canvas = PixelCanvas.create("Battle", 0)
 	local _, hudLayer = PixelCanvas.createSafeHud("BattleHud", 1)
@@ -1351,7 +1357,16 @@ function BattleView.start()
 		onAutoSell = function(keys: { string })
 			forgeRemote:FireServer("AutoSell", keys)
 		end,
+		onOpenBag = function(bagId: string)
+			worldBossRemote:FireServer("Open", bagId, false)
+		end,
 	})
+	-- A loot bag's OPEN answered (the World Boss's "State" and "Paid" are for W7's screen and banner).
+	worldBossRemote.OnClientEvent:Connect(function(kind: string, value: any)
+		if bagMenu and (kind == "Opened" or kind == "OpenRefused") then
+			BagMenu.lootBagAnswered(bagMenu, kind, value)
+		end
+	end)
 	-- The team the battle was last loaded with, for the admin panel's hero buttons.
 	local loadedHeroes: { FighterInfo } = {}
 	adminRemote.OnClientEvent:Connect(function(kind: string, value: any)
@@ -1614,6 +1629,61 @@ function BattleView.start()
 		hud.bossName.TextColor3 = color
 	end
 
+	-- A World Boss fight's state (the latest also comes in the snapshot): the boss bar's label says
+	-- his ramp and twist (or the open JUDGEMENT bar, or Humbled), and the wave panel the damage dealt.
+	local function worldState(id: number, state: BattleTypes.WorldState)
+		local current = stage
+		local view = fighters[id]
+		if not current or not view or hud.bossId ~= id then
+			return
+		end
+		local boss = WorldBossDefinitions.byId[view.info.defId]
+		if not boss then
+			return
+		end
+		current.worldState = state
+		local label = string.upper(boss.name)
+		local color = Color3.new(1, 1, 1)
+		if state.ramp > 1 then
+			label ..= `  •  x{string.format("%g", state.ramp)}`
+		end
+		if state.humbled then
+			label ..= "  •  HUMBLED"
+			color = GOLD
+		elseif state.judgement >= 0 then
+			label ..= `  •  JUDGEMENT {math.floor(state.judgement * 100)}%  {math.ceil(state.judgementLeft)}S`
+			color = DAMAGE_TO_HERO_COLOR
+		elseif state.twisted and boss.id ~= "TheAboveAll" then
+			label ..= "  •  " .. string.upper(boss.twistName)
+		end
+		hud.bossName.Text = label
+		hud.bossName.TextColor3 = color
+		BattleHud.setWorldDamage(hud, state.dealt)
+	end
+
+	-- The banners for a World Boss's twist moments (WorldTwist).
+	local function worldTwist(id: number, what: string)
+		local view = fighters[id]
+		local color = if view then view.color else GOLD
+		local might = math.round(WorldBossConfig.TWIN_MIGHT * 100)
+		local humbled = math.round(WorldBossConfig.HUMBLED * 100)
+		local lines: { [string]: { string } } = {
+			TitanForm = { "TITAN FORM!", "HIS BOLTS STRIKE EVERY HERO" },
+			StarTwin = { "STAR TWIN!", "ITS DAMAGE COUNTS FOR HIM" },
+			TwinFell = { "STAR TWIN FALLS!", `+{might}% DAMAGE FOR {WorldBossConfig.TWIN_MIGHT_SECONDS} S` },
+			Judgement = { "FINAL JUDGEMENT!", `FILL THE BAR IN {WorldBossConfig.JUDGEMENT_SECONDS} S` },
+			JudgementBroken = { "HUMBLED!", `HE TAKES +{humbled}% DAMAGE` },
+			JudgementFalls = { "JUDGEMENT FALLS", "EVERY HERO IS STRUCK" },
+		}
+		local line = lines[what]
+		if line == nil then
+			return
+		end
+		SoundPlayer.play("battle_boss_cutin", { force = true })
+		local bad = what == "JudgementFalls"
+		Effects.banner(effectLayer, line[1], if bad then DAMAGE_TO_HERO_COLOR else color, line[2])
+	end
+
 	local function load(snapshot: Snapshot)
 		LimboStep.clear()
 		if battleStats then
@@ -1722,6 +1792,19 @@ function BattleView.start()
 			if boss and current.originState then
 				originState(boss.id, current.originState, false)
 			end
+		elseif current and current.worldBoss then
+			-- A World Boss fight: his shared HP on the boss bar, the damage dealt on the wave panel.
+			local worldBoss = WorldBossDefinitions.byId[current.worldBoss]
+			local enemy = EnemyDefinitions[current.worldBoss]
+			background = if worldBoss then worldBoss.background else nil
+			stageHud = {
+				label = "WORLD BOSS",
+				difficulty = if worldBoss then worldBoss.title else "",
+				difficultyColor = if enemy then enemy.color else GOLD,
+				rounds = 1,
+				bossLast = true,
+				world = true,
+			}
 		elseif current and current.rush then
 			-- A Boss Rush run: BOSS n/10 and its pile so far on the wave panel, in the Celestial arena.
 			background = BossRushConfig.BACKGROUND
@@ -1749,12 +1832,21 @@ function BattleView.start()
 		setBackground(background)
 		BattleHud.setStage(hud, stageHud)
 		BattleHud.setWave(hud, snapshot.wave)
+		local shownWorld = if current then current.worldState else nil
+		if boss and shownWorld then
+			worldState(boss.id, shownWorld)
+			local view = fighters[boss.id]
+			if view and shownWorld.twisted and boss.defId == "Galaxus" then
+				FighterView.setGrow(view, WorldBossConfig.TITAN_SCALE)
+			end
+		end
 		if playMenu then
 			PlayMenu.setStage(
 				playMenu,
 				if current and current.rush
 					then "BOSS RUSH"
 					elseif current and current.originBoss then "ORIGIN BOSS"
+					elseif current and current.worldBoss then "WORLD BOSS"
 					elseif current then StoryDefinitions.label(current.key)
 					else nil
 			)
@@ -4319,7 +4411,23 @@ function BattleView.start()
 			bankCount += 1
 			BattleHud.showBank(hud, false)
 			local current = stage
-			if current and current.rush then
+			if current and current.worldBoss then
+				-- Every hit counted for the shared HP, however it ended.
+				local ending = event.ending
+				if ending == "Fell" then
+					SoundPlayer.play("battle_stage_clear", { force = true })
+					Effects.banner(effectLayer, "HE FALLS!", GOLD, "EVERY FIGHTER'S BAGS ARE PAID")
+				elseif ending == "Time" then
+					SoundPlayer.play("prog_gems_clink", { force = true })
+					Effects.banner(effectLayer, "TIME'S UP!", GOLD, "YOUR DAMAGE COUNTS")
+				elseif ending == "Closed" then
+					SoundPlayer.play("prog_gems_clink", { force = true })
+					Effects.banner(effectLayer, "HE'S GONE", GOLD, "THIS BOSS'S TIME IS OVER")
+				else
+					SoundPlayer.play("battle_defeat", { force = true })
+					Effects.banner(effectLayer, "YOUR TEAM FELL", DAMAGE_TO_HERO_COLOR, "YOUR DAMAGE COUNTS")
+				end
+			elseif current and current.rush then
 				if event.won then
 					BattleHud.setRushPile(hud, BossRushRules.pile(#BossRushDefinitions.BOSSES))
 					SoundPlayer.play("battle_stage_clear", { force = true })
@@ -4340,6 +4448,23 @@ function BattleView.start()
 			end
 		elseif event.kind == "OriginState" then
 			originState(event.id, event.state, true)
+		elseif event.kind == "WorldState" then
+			worldState(event.id, event.state)
+		elseif event.kind == "WorldHp" then
+			latestHp[event.id] = event.hp
+			BattleHud.setBossHp(hud, event.id, event.hp, event.maxHp)
+		elseif event.kind == "WorldTwist" then
+			worldTwist(event.id, event.what)
+		elseif event.kind == "Stars" then
+			local view = fighters[event.id]
+			if view then
+				FighterView.setStars(view, event.count)
+			end
+		elseif event.kind == "Grow" then
+			local view = fighters[event.id]
+			if view then
+				FighterView.setGrow(view, event.scale)
+			end
 		elseif event.kind == "Celestial" then
 			SoundPlayer.play("battle_boss_cutin", { force = true })
 			Effects.banner(
@@ -4487,6 +4612,33 @@ function BattleView.start()
 					OriginBossMenu.showResult(originBossMenu, result)
 				end
 			end)
+		elseif kind == "WorldBossResult" and typeof(payload) == "table" then
+			-- After the fight's banner (StageOver). Until the World Boss screen's result (W7): a
+			-- banner with the damage, then back to Infinite (proposal).
+			local result = payload :: { [string]: any }
+			local loaded = loadCount
+			task.delay(RESULT_DELAY, function()
+				if loaded ~= loadCount then
+					return
+				end
+				local bags = tonumber(result.bags) or 0
+				Effects.banner(
+					effectLayer,
+					`{SuperheroTheme.withCommas(tonumber(result.damage) or 0)} DAMAGE`,
+					GOLD,
+					`THIS BOSS: {SuperheroTheme.withCommas(tonumber(result.total) or 0)}  •  {bags} BAG{if bags
+							== 1
+						then ""
+						else "S"} SO FAR`
+				)
+				task.delay(WORLD_RESULT_SECONDS, function()
+					if loaded == loadCount then
+						battleRequest:FireServer("LeaveStage")
+					end
+				end)
+			end)
+		elseif kind == "WorldBossRefused" and typeof(payload) == "string" then
+			Effects.banner(effectLayer, payload, DAMAGE_TO_HERO_COLOR)
 		elseif kind == "OriginBossRefused" and typeof(payload) == "string" then
 			if originBossMenu then
 				OriginBossMenu.refused(originBossMenu, payload)

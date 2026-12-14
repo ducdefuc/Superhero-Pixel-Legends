@@ -11,6 +11,7 @@ local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
+local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
@@ -88,6 +89,7 @@ function Progress.template(): SaveData
 		playtime = 0,
 		bossRush = BossRushRules.newSave(),
 		originBoss = OriginBossRules.newSave(),
+		worldBoss = WorldBossRules.newSave(),
 		rewards = RewardsProgress.newSave(),
 	}
 end
@@ -213,6 +215,7 @@ function Progress.normalize(data: SaveData)
 	-- Boss Rush: a best of 0 to the number of bosses, and a whole number of seeds, 0 or more (a save
 	-- from before the seeds had a last egg time instead, which is dropped).
 	data.originBoss = OriginBossRules.normalize((data :: any).originBoss, data.heroes)
+	data.worldBoss = WorldBossRules.normalize((data :: any).worldBoss)
 	local savedRush = (data :: any).bossRush
 	local rush = (if typeof(savedRush) == "table" then savedRush else {}) :: { [string]: any }
 	data.bossRush = {
@@ -779,6 +782,7 @@ function Progress.view(data: SaveData): PlayerView
 		equippedBorderHero = data.equippedBorderHero,
 		bossRush = table.clone(data.bossRush),
 		originBoss = OriginBossRules.normalize(data.originBoss, data.heroes),
+		worldBoss = WorldBossRules.normalize(data.worldBoss),
 		rewards = RewardsProgress.view(data, os.time()),
 		settings = table.clone(data.settings),
 	}

@@ -1,7 +1,8 @@
 # Gear plan: stats, passives and abilities
 
-Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below), and 152 with the Origin Boss's 30 (2026-12-14, built in
-batch O5; "Origin Boss" below). It covers each piece's stats, its passive, and the
+Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below), 152 with the Origin Boss's 30 (2026-12-14, built in
+batch O5; "Origin Boss" below), and 170 with the World Boss's 18 (2026-12-14, designed in batch W2, built in W6;
+"World Boss" below). It covers each piece's stats, its passive, and the
 Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
 
@@ -406,6 +407,45 @@ with its `origin`.
 - Their tables are under "Every piece" (Origin Boss), and their 12 abilities at the end of "The
   Mythic abilities". Their scenes are batch G4 (optional), from the boss sheets' effects.
 
+## World Boss
+
+The World Boss mode (owner, 2026-12-14; `docs/WORLD_BOSS.md`) has three rotating bosses, and each
+one's loot bag holds six pieces of its own, drawn on `src/assets/World_Boss/<boss>_gear.png`: two
+Legendary weapons, two Mythic armors (helmets and chestplates both go in the Armor slot) and two
+Secret accessories. That makes 18 pieces in all, named by the owner. Their stats, passives and
+abilities are Claude's (batch W2, 2026-12-14), priced like every other piece, and approved by the
+owner the same day.
+
+- **Planned, not built:** each is `G(0, ..., boss=..., planned=(name, slot, rarity))` in
+  `tools/gear/gear_plan.py`. The check prices it against its budget, but not against
+  `GearDefinitions` until batch W6 adds it. Then the `planned` entry can go.
+- **Anyone can wear them,** with no origin bonus: the bosses have no origin. `act = 0`, so POWER UP
+  and REFORGE work.
+- **A World Boss fight is one long wave against one big enemy,** so most passives work in it:
+  stacks that grow over the battle, hits taken, ultimates, the same target, enemies bigger than the
+  wearer, and a revive. A few are better in the other modes (a wave's start, splash to other
+  enemies), so each set also suits Story and Infinite.
+- **Each set plays like its boss:**
+  - **Galaxus:** hunger for energy and the titan who grows. A bite that feeds energy, extra damage to
+    bigger enemies, energy from hits taken, a titan stand below half HP, a world feast, the Power
+    Cosmic overflowing on an ultimate.
+  - **Infinity:** stars and galaxies. Infinity Edge sets stars on its target and bursts them at 4,
+    as Infinity's own Constellation. Also comets after an ultimate, a falling star on a dodge or a
+    crit, a black hole, a starfall, a supernova, and Eternity's slow turn of the battle.
+  - **The Above All:** light and creation. A blade that grows on one enemy, a prism ray that splits,
+    a revive (Undying Light), Might at each wave's start, Judgement on the biggest enemy, team regen,
+    and a ring that grows while its wearer is untouched.
+- **Variety:** 16 kinds of trigger across the 18 passives. One of the 6 weapons fires on every Nth
+  attack (Devouring Bite). Infinity Edge counts hits on its own target instead.
+- **Two new engine parts,** each shared with a part the bosses need anyway (`WORLD_BOSS.md`, "The
+  kits' new parts"):
+  - Infinity Edge's per-enemy star count (Infinity's Constellation, on enemies).
+  - Titan's Stand's timed "attacks also hit every other enemy in place" buff (Galaxus's Titan Form,
+    on a hero).
+  - The rest runs on today's blocks and effects.
+- Their tables are under "Every piece" (World Boss), and their 12 abilities at the end of "The
+  Mythic abilities". Their scenes are batch G5 (optional), from the boss sheets' effects.
+
 ## Stat counts
 
 How many pieces give each stat, against before.
@@ -414,16 +454,16 @@ How many pieces give each stat, against before.
 
 | Stat | Weapons | Armor | Accessories | Pieces | Before |
 |---|---|---|---|---|---|
-| HP | 0 | 48 | 12 | 60 | 34 |
-| ATK | 59 | 3 | 10 | 72 | 41 |
+| HP | 0 | 54 | 14 | 68 | 34 |
+| ATK | 65 | 3 | 12 | 80 | 41 |
 | SPEED | 11 | 1 | 6 | 18 | 20 |
-| CRIT | 14 | 3 | 13 | 30 | 24 |
-| CRIT DMG | 11 | 0 | 6 | 17 | 0 |
-| ENERGY | 3 | 6 | 15 | 24 | 23 |
-| SPECIAL | 16 | 0 | 14 | 30 | 0 |
+| CRIT | 15 | 4 | 15 | 34 | 24 |
+| CRIT DMG | 13 | 0 | 7 | 20 | 0 |
+| ENERGY | 4 | 8 | 17 | 29 | 23 |
+| SPECIAL | 18 | 0 | 17 | 35 | 0 |
 | LIFESTEAL | 4 | 3 | 4 | 11 | 0 |
-| DEFENSE | 0 | 26 | 4 | 30 | 20 |
-| DODGE | 0 | 6 | 6 | 12 | 0 |
+| DEFENSE | 0 | 28 | 4 | 32 | 20 |
+| DODGE | 0 | 7 | 6 | 13 | 0 |
 
 <!-- COVERAGE END -->
 
@@ -710,6 +750,39 @@ against the passive's budget.
 | Genetic Reconstructor | Accessory | Legendary | +14.3% HP, +14.3% ENERGY | **Reconstruct.** The first time each wave it drops below 50% HP, it heals 8% of its max HP and ends 2 debuffs. | 11.2 of 11 |
 | Crimson Graviton Scepter ★ | Weapon | Mythic | +30% ATK, +9% SPECIAL | **Graviton Crescent.** Every 4th attack throws a crescent through the line: 0.45x attack to every enemy in place. | 15.2 of 15 |
 | Singularity of Perfect Evolution ★ | Accessory | Secret | +24.7% ATK, +24.7% SPECIAL | **Perfect Evolution.** When it uses its ultimate, it evolves: 6% more damage until the battle ends (up to 30%), and every other hero gets 3 energy. | 18.1 of 19 (about +12% on average over a battle) |
+
+### World Boss · Galaxus (planned in W2, built in W6)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| World Devourer's Scepter | Weapon | Legendary | +22% ATK, +6.6% ENERGY | **Devouring Bite.** Every 4th attack bites: 0.5x attack more to its target, and it gets 3 energy. | 10.7 of 11 |
+| Planetbreaker Gauntlet | Weapon | Legendary | +22% ATK, +13.2% CRIT DMG | **Planetbreaker.** It deals 25% more damage to enemies with more max HP than it. | 11.2 of 11 (a guess: how much of its damage goes to bigger enemies) |
+| Devourer's Helmet ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Endless Hunger.** Each hit it takes gives it 1.5 energy, and every 6th hit it takes devours the attacker's strength: Weakened 15% for 4 s. | 15.9 of 15 |
+| Cosmic Titan Chestplate ★ | Armor | Mythic | +30% HP, +5.4% DEFENSE | **Titan's Growth.** While it's below 50% HP, it takes 15% less damage and its attacks also strike every other enemy in place for 0.3x attack. | 15.6 of 15 |
+| World-Heart Pendant ★ | Accessory | Secret | +24.7% HP, +24.7% ENERGY | **Heartbeat.** Whenever any hero uses its ultimate, the world's heart beats: every hero heals 2% of its max HP. | 18.0 of 19 |
+| Power Cosmic Ring ★ | Accessory | Secret | +24.7% ATK, +24.7% SPECIAL | **Overflow.** When it uses its ultimate, the Power Cosmic overflows: every other hero gets 6 energy, and its next 3 attacks deal 60% more damage. | 20.2 of 19 |
+
+### World Boss · Infinity (planned in W2, built in W6)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Infinity Edge | Weapon | Legendary | +22% ATK, +3.3% CRIT | **Constellation.** Each attack sets a star on its target. At the 4th star the constellation bursts: 1x attack to that enemy, and its stars clear. | 11.2 of 11 |
+| Celestial Scepter | Weapon | Legendary | +22% ATK, +6.6% SPECIAL | **Comet Trail.** For 6 s after its ultimate, each of its attacks also throws a comet at a random enemy for 0.55x attack. | 11.1 of 11 |
+| Eternal Galaxy Armor ★ | Armor | Mythic | +30% HP, +3.6% DODGE | **Starlight Body.** It dodges 1.5% more, and after it dodges, a star falls on the attacker for 0.8x attack and every hero gets 3 energy. | 15.4 of 15 |
+| Crown of the Cosmos ★ | Armor | Mythic | +30% HP, +4.5% CRIT | **Cosmic Order.** While it stands, every hero's ultimate deals 4% more damage. | 16.0 of 15 |
+| Orb of Eternity ★ | Accessory | Secret | +24.7% ENERGY, +24.7% SPECIAL | **Eternal Turn.** Every 10 s in a fight: 3% more damage and 3% faster energy until the battle ends, up to 6 times. | 18.0 of 19 (about +9% of each on average over a battle) |
+| Pendant of the Infinite ★ | Accessory | Secret | +12.3% CRIT, +49.4% CRIT DMG | **Falling Star.** +5% crit chance, and each crit throws a falling star at a random enemy for 1.4x attack. | 18.5 of 19 (more with its CRIT) |
+
+### World Boss · The Above All (planned in W2, built in W6)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Genesis Blade | Weapon | Legendary | +22% ATK, +13.2% CRIT DMG | **Act of Creation.** Each attack on the same enemy: 4% more damage, up to 20% (it starts over on a new enemy). | 10.8 of 11 |
+| Staff of Creation | Weapon | Legendary | +22% ATK, +6.6% SPECIAL | **Prism Ray.** Each attack has a 25% chance to split into three rays: two enemies near its target take 0.5x attack each. | 11.2 of 11 |
+| Armor of Omnipotence ★ | Armor | Mythic | +30% HP, +5.4% DEFENSE | **Undying Light.** Once a battle, when it falls, it rises again 3 s later with 30% of its max HP. It also gives +6% max HP. | 15.0 of 15 (a guess: what a revive is worth) |
+| Crown of Eternity ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Eternal Reign.** At the start of each wave, every hero gets Might 10% for 5 s. | 14.6 of 15 |
+| Heart of Creation ★ | Accessory | Secret | +24.7% HP, +24.7% SPECIAL | **Living Light.** While it stands, every hero regenerates 0.5% of its max HP a second. It also gives +5% max HP. | 18.5 of 19 |
+| Ring of Absolute Infinity ★ | Accessory | Secret | +24.7% ATK, +12.3% CRIT | **Untouched.** For each second it isn't hit, it deals 2.5% more damage, up to 25%. It also gives +8% crit damage. | 19.0 of 19 (a guess: a back-line hero keeps about 60% of it) |
 
 <!-- ITEMS END -->
 
@@ -1088,5 +1161,77 @@ against the passive's budget.
 - **What it does at best S:** It shares its perfect form: every hero gets Might 12% and Haste 10% for 5 s and a Shield of 4% of its max HP. Cooldown 24 s.
 - **Price:** 11.0 BP of 11.0 (5.5 BP a round over its cooldown).
 - **Look:** The singularity's DNA orb unfolds into a magenta ring that passes over each hero, leaving a glow and a thin shield.
+
+#### Devourer's Helmet: World Feast
+
+- **What it does at best S:** A world rises over the enemies and the wearer drinks it in: every enemy in place takes 1.4x attack, and every hero gets 6 energy. Cooldown 20 s.
+- **Price:** 7.8 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Galaxus's Earth (his sheet, row 3) rises over the enemies and a purple beam draws it into the helmet's eyes as it cracks and shrinks; it bursts in purple rings over the enemies and motes drift to each hero.
+
+#### Cosmic Titan Chestplate: Titan's Stand
+
+- **What it does at best S:** It swells to titan size for 5 s: it Taunts, takes 25% less damage (Guard), and its attacks also strike every other enemy in place for 0.4x attack. Cooldown 22 s.
+- **Price:** 8.9 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The wearer grows (as Galaxus's Titan Form) with the three purple pillars (his sheet, row 3) rising behind it; each attack while it's big lands in a purple ground ring under the enemies.
+
+#### World-Heart Pendant: Living World
+
+- **What it does at best S:** The world in the pendant blooms: every hero regenerates 2.5% of its max HP a second for 5 s and gets a Shield of 6% of its max HP, and the hero with the least HP gets 15 energy. Cooldown 26 s.
+- **Price:** 12.1 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** The pendant's blue-and-pink world swells and spins over the team, and green-blue light rains from it onto each hero.
+
+#### Power Cosmic Ring: Power Cosmic
+
+- **What it does at best S:** The ring pours out the Power Cosmic: every enemy on the screen takes 2x attack, and the wearer takes it back in: 20 energy and Might 20% for 5 s. Cooldown 24 s.
+- **Price:** 11.4 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The ring's gem flares; purple bolts (Galaxus's sheet, row 2) fan out over every enemy and the light streams back into the ring.
+
+#### Eternal Galaxy Armor: Black Hole
+
+- **What it does at best S:** A black hole opens among the enemies and collapses: every enemy in place takes 1x attack, then it bursts on the enemy with the most HP for 2.4x more, and that enemy is Armor broken 15% for 4 s. Cooldown 20 s.
+- **Price:** 7.3 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Infinity's black holes (his sheet, row 3, large to small) swallow the line, then the star burst (row 4) flashes on the strongest enemy.
+
+#### Crown of the Cosmos: Starfall
+
+- **What it does at best S:** Stars fall on every enemy on the screen: 1.2x attack each, and they're Blinded 15% for 3 s. Cooldown 20 s.
+- **Price:** 7.2 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Stars (Infinity's sheet, rows 2 and 6) streak down onto every enemy, each landing in a small white burst.
+
+#### Orb of Eternity: Eternity
+
+- **What it does at best S:** Time turns over: every hero gets 15 energy and Haste 10% for 4 s. Cooldown 26 s.
+- **Price:** 12.7 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** The orb's galaxy spins out into a ring of blue light that turns once around the team.
+
+#### Pendant of the Infinite: Supernova
+
+- **What it does at best S:** A star goes supernova over the enemies: every enemy on the screen takes 2.8x attack and is Armor broken 10% for 3 s. Cooldown 24 s.
+- **Price:** 12.4 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The pendant's star rises over the enemies, swells and bursts into Infinity's white star burst (row 4) with ripples running over the screen.
+
+#### Armor of Omnipotence: Pillars of Light
+
+- **What it does at best S:** Pillars of light rise under every enemy in place: 1.3x attack each, and they're Armor broken 15% for 4 s; the wearer Taunts for 3 s. Cooldown 22 s.
+- **Price:** 9.0 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** Gold targets (The Above All's sheet, row 7) lock onto the enemies, then his pillars (row 3) rise under them.
+
+#### Crown of Eternity: Judgement
+
+- **What it does at best S:** Judgement falls on the enemy with the most HP: 3x attack, and it's Weakened 20% for 4 s; every hero gets 4 energy. Cooldown 20 s.
+- **Price:** 7.1 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The sun burst (The Above All's sheet, row 3) opens over the strongest enemy and a tall gold pillar comes down on it.
+
+#### Heart of Creation: Let There Be Light
+
+- **What it does at best S:** Light floods the field: every hero heals 10% of its max HP and gets Might 10% for 5 s, and every enemy on the screen is Blinded 20% for 3 s. Cooldown 26 s.
+- **Price:** 12.5 BP of 11.9 (5.5 BP a round over its cooldown).
+- **Look:** The heart's orb rises and opens into a gold sun; its rays touch each hero and flash in the enemies' eyes.
+
+#### Ring of Absolute Infinity: Absolute Infinity
+
+- **What it does at best S:** Infinity folds over the screen: every enemy on it takes 3.5x attack, and every hero gets 6 energy. Cooldown 30 s.
+- **Price:** 15.1 BP of 13.8 (5.5 BP a round over its cooldown).
+- **Look:** The ring's star flares and gold halos (The Above All's sheet, row 7) ripple out over every enemy, then collapse on them.
 
 <!-- ABILITIES END -->

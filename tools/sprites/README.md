@@ -77,7 +77,9 @@ pictures are for menus and keep their full resolution.
    - `hitEffect` (ranged heroes): the burst the shot makes on the target when it lands.
    - `ultimateEffects`: the ultimate's effect pieces by name, each a part number or a list of them
      merged into one picture. The names are what the game's code for that ultimate looks for
-     (Rage Smash: `burst`, `crater`, `rocks`, `debris`, `dust`).
+     (Rage Smash: `burst`, `crater`, `rocks`, `debris`, `dust`). A piece the sheet's haze joins to
+     its neighbours (even at `dilate` 0) can be `{"parts": [...], "box": [x0, y0, x1, y1]}`: only
+     those parts' pixels inside that box on the sheet (The Above All's pillars and targets, 2026-12-14).
    - `icon` and `card`: only if the sheet has its own; otherwise they're made from the first idle
      pose.
    - `effectsSheet` (a redrawn hero whose ultimate still uses its old pieces, 2026-12-12):
@@ -204,6 +206,9 @@ inside `padding`, or grown by whole pixels if it's small), so nine uploads cover
 pieces. A piece drawn later on a picture of its own goes in its act's `extras`
 (`{"source", "item"}`): the cut takes the whole picture as the piece and puts it in its own
 `cell`-pixel square, `Gear_<id>.png` (Reptile's Scaly Plate, chapter 9, 2026-12-13).
+The `sheets` block cuts boss item sheets (Boss Rush, Origin Boss, World Boss) the same way, a
+`columns` x `rows` grid in the order of its `items`. A `null` item is a cell that isn't a piece (a
+World Boss sheet's loot bag, cut for the BAG by `tools/ui/make_world_boss_art.py`), and it gets no square.
 They end up in `SpriteSheets.gear`, by gear id: the atlas and the piece's square on it, for
 `ImageRectOffset` and `ImageRectSize`. A piece is every part whose middle falls in its third of the
 sheet; specks under `minPixels` are left out.

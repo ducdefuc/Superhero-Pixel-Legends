@@ -131,6 +131,15 @@ local UiIcons = {
 		Crisis = "rbxassetid://129881275084763",
 		-- The ORIGIN BOSS card (tools/ui/make_origin_boss_art.py): the six bosses before the origin ring.
 		OriginBoss = "rbxassetid://111911722773283",
+		-- The WORLD BOSS card (tools/ui/make_world_boss_art.py): the three bosses before a ring in their colors.
+		WorldBoss = "rbxassetid://72426486445561",
+	} :: { [string]: string },
+	-- The World Boss loot bags (tools/ui/make_world_boss_art.py, from their gear sheets' first cell), by bag id:
+	-- the BAG's icon and the OPEN reveal's picture.
+	WorldBossBags = {
+		CosmicLootBag = "rbxassetid://86814991563228",
+		EternitysLootBag = "rbxassetid://92226139789633",
+		CosmicCreatorsLootBag = "rbxassetid://103912764736791",
 	} :: { [string]: string },
 	Slices = {
 		Buttons = {

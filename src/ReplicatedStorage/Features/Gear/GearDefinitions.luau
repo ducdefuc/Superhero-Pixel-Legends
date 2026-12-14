@@ -3333,4 +3333,12 @@ local GearDefinitions: { [string]: GearDefinition } = {
 	},
 }
 
+-- The World Boss's 18 pieces, as stand-ins until W6 (WorldBoss/WorldGear: no passives or abilities
+-- yet). A real entry above wins.
+for id, piece in require(ReplicatedStorage.Features.WorldBoss.WorldGear) do
+	if GearDefinitions[id] == nil then
+		GearDefinitions[id] = piece :: any
+	end
+end
+
 return GearDefinitions

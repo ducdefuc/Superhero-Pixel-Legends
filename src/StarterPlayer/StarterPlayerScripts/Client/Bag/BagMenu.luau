@@ -108,6 +108,8 @@ export type Callbacks = {
 	onGear: (tab: "Reforge" | "Craft", act: number?, chapter: number?) -> (),
 	-- AUTO SELL's ticked boxes changed: every ticked box. autoSellAnswered passes the answer back.
 	onAutoSell: (keys: { string }) -> (),
+	-- OPEN on a World Boss loot bag: open one. lootBagAnswered passes the answer back.
+	onOpenBag: (bagId: string) -> (),
 }
 
 type Tile = {
@@ -1237,7 +1239,9 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 
 		details.action.root.Position = UDim2.fromScale(0.08, 0.876)
 		details.action.root.Size = UDim2.fromScale(0.84, 0.106)
-		details.action.setText(if item.use == "Hatch" or item.use == "Gear" then "OPEN" else "USE")
+		details.action.setText(
+			if item.use == "Hatch" or item.use == "Gear" or item.use == "LootBag" then "OPEN" else "USE"
+		)
 		details.action.setPalette(ACTION)
 		details.forgeButton.root.Visible = false
 	end
@@ -1623,6 +1627,11 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 			callbacks.onGear(item.gearTab or "Reforge", item.act, item.chapter)
 			return
 		end
+		if item and item.use == "LootBag" then
+			SoundPlayer.play("ui_click")
+			callbacks.onOpenBag(item.id)
+			return
+		end
 		local mode: HeroChooser.Mode = if entry.piece
 			then "Gear"
 			elseif item and item.use == "Scroll" then "Scroll"
@@ -1718,6 +1727,32 @@ function BagMenu.autoSellAnswered(menu: BagMenu)
 	local view = menu.view
 	if menu.screen == "AutoSell" and menu.autoSellPending == 0 and view then
 		AutoSellGrid.setData(menu.autoSell, view.gearAutoSell)
+	end
+end
+
+-- The server's answer to a loot bag's OPEN ("Opened" with what it gave, or "OpenRefused" with why).
+-- A stand-in until W7's reveal: a pop-up line over the details.
+function BagMenu.lootBagAnswered(menu: BagMenu, kind: string, value: any)
+	if menu.screen ~= "Bag" then
+		return
+	end
+	if kind == "Opened" and typeof(value) == "table" then
+		SoundPlayer.play("reveal_collect")
+		local pieces = value.pieces or {}
+		local first = pieces[1]
+		local definition = if first then GearDefinitions[first.gearId] else nil
+		local text = if definition and #pieces == 1
+			then `+{string.upper(definition.name)}!`
+			else `OPENED {value.opened or 0}!`
+		BagArt.popUp(menu.details.body, text, COLORS.GoldLight, 0.8)
+	else
+		SoundPlayer.play("ui_error")
+		BagArt.popUp(
+			menu.details.body,
+			if typeof(value) == "string" then value else "CAN'T OPEN",
+			COLORS.CrimsonLight,
+			0.8
+		)
 	end
 end
 

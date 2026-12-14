@@ -17,6 +17,25 @@ export type OriginBossSave = {
 	squads: { [string]: { string } },
 }
 
+-- The World Boss's part of the save (WorldBossRules, Server/WorldBoss/WorldBossProgress).
+-- A window fought and not yet paid: its number (WorldBossRules.windowOf), its boss and the damage
+-- the store accepted from this player. `studio` marks damage on Studio's stand-in store, which the
+-- live game never pays.
+export type WorldBossOwed = {
+	window: number,
+	boss: string,
+	damage: number,
+	studio: boolean?,
+}
+
+export type WorldBossSave = {
+	owed: { WorldBossOwed },
+	-- Loot bags held, by bag id (WorldBossDefinitions: CosmicLootBag, ...).
+	bags: { [string]: number },
+	-- The best single fight's damage on each boss, by boss id (W5 fills it).
+	best: { [string]: number },
+}
+
 -- One owned hero. Levels come from XP scrolls (Heroes menu) and from fighting on the team
 -- (PlayerDataConfig.HERO_XP_SHARE), grades from duplicates (summoning, build step 5).
 export type HeroSave = {
@@ -171,6 +190,7 @@ export type SaveData = {
 	-- Boss Rush's best run, first clear and CELESTIAL SEEDS.
 	bossRush: BossRushSave,
 	originBoss: OriginBossSave,
+	worldBoss: WorldBossSave,
 	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
 	rewards: RewardsSave,
 }
@@ -245,6 +265,7 @@ export type PlayerView = {
 	-- Boss Rush, as in the save.
 	bossRush: BossRushSave,
 	originBoss: OriginBossSave,
+	worldBoss: WorldBossSave,
 	-- MORE > REWARDS and MORE > SETTINGS.
 	rewards: RewardsView,
 	settings: SettingsConfig.Settings,

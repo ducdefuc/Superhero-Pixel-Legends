@@ -31,6 +31,15 @@
 -- counts as a defeat during a fight. "CraftDivine" (a boss's number) spends CELESTIAL SEEDS on
 -- that boss's Divine piece, at any time: "BossRushCrafted" (the gear id and quality) or
 -- "BossRushCraftRefused" (why).
+--
+-- World Boss (docs/WORLD_BOSS.md): the client asks for a fight ("StartWorldBoss"); the battle becomes
+-- the main team against this window's boss with what's left of the shared HP (WorldBossRules.plan),
+-- or the client hears why not ("WorldBossRefused"). The damage dealt him goes to the shared HP, the
+-- leaderboard and the save every SEND_EVERY seconds (WorldBossService.addDamage), which also brings
+-- the HP other players took off him; he falls mid-fight when it runs out. When the fight ends (he
+-- falls, the team falls, the CAP, or the window closes), the rest is sent and the client gets
+-- "WorldBossResult" (how it ended, the damage it counted, the window's total and its bags so far).
+-- Leaving a fight, or the game, still sends its damage.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,6 +61,12 @@ local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataServ
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 
 local OriginBossProgress = require(script.Parent.Parent.OriginBoss.OriginBossProgress)
+local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
+local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
+local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
+local WorldBossService = require(script.Parent.Parent.WorldBoss.WorldBossService)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local originRandom = Random.new()
 
@@ -61,8 +76,22 @@ type StagePlan = BattleTypes.StagePlan
 -- skips the rest, instead of piling up work.
 local MAX_TICKS_PER_FRAME = 8
 
+-- A World Boss fight's link to the shared HP: its window and boss, the damage taken from the battle
+-- and not yet sent, whether a send is on its way, the damage the shared HP accepted, seconds until
+-- the next send, and whether the fight was settled (the rest sent, the result told).
+type WorldLink = {
+	window: number,
+	boss: string,
+	pending: number,
+	sending: boolean,
+	counted: number,
+	sendTimer: number,
+	settled: boolean,
+}
+
 type Running = {
 	origin: OriginBossProgress.Run?,
+	world: WorldLink?,
 	battle: BattleSim.Battle,
 	-- 1, 2 or 3: how many ticks run in the time one tick takes at normal speed.
 	speed: number,
@@ -90,6 +119,10 @@ type Running = {
 }
 
 local BattleService = {}
+
+-- Defined below (with the World Boss fight's sending).
+local leaving: (Player, any) -> ()
+local flushQueued: (Player, any) -> ()
 
 local running: { [Player]: Running } = {}
 -- The BattleEvents remote, once start has found it.
@@ -144,7 +177,8 @@ local function newRun(
 	end
 	-- Origins don't count in Infinite (owner, 2026-12-10); in story mode and Boss Rush they do
 	-- (proposal).
-	local countOrigins = story ~= nil
+	-- Origins are off in a World Boss fight (W1).
+	local countOrigins = story ~= nil and story.worldBoss == nil
 	local rush = story ~= nil and story.rush == true
 	local battle = BattleSim.new(team, Random.new(), save.checkpoint, countOrigins, Progress.battlePet(save), story)
 	battle.auto = save.settings.auto
@@ -159,6 +193,7 @@ local function newRun(
 		story = if story
 				and not rush
 				and not origin
+				and story.worldBoss == nil
 			then {
 				key = story.key,
 				difficulty = StoryRules.readDifficulty(story.difficulty) or "Normal",
@@ -197,6 +232,89 @@ local function sendSnapshot(player: Player, run: Running)
 	end
 end
 
+-- Sends the World Boss fight's damage so far to the shared HP (yields). With `last`, everything left,
+-- waiting for a send already on its way; otherwise only if none is, and the fight hears the HP left
+-- (other players' damage, which can fell him) or that the window closed.
+local function sendWorld(player: Player, run: Running, last: boolean)
+	local world = run.world
+	if world == nil then
+		return
+	end
+	if last then
+		while world.sending do
+			task.wait()
+		end
+	elseif world.sending or world.settled then
+		return
+	end
+	world.pending += BattleSim.worldTake(run.battle)
+	local amount = world.pending
+	if amount <= 0 then
+		return
+	end
+	world.pending = 0
+	world.sending = true
+	local accepted, left, stopped = WorldBossService.addDamage(player, amount, world.window)
+	world.sending = false
+	world.counted += accepted
+	if accepted == 0 and left == nil and not stopped then
+		-- The stores failed: it goes with the next send.
+		world.pending += amount
+	end
+	if last or running[player] ~= run then
+		return
+	end
+	if left then
+		BattleSim.worldSync(run.battle, left)
+	end
+	if stopped and left ~= 0 then
+		BattleSim.worldEnd(run.battle, "Closed")
+	end
+	flushQueued(player, run)
+end
+
+-- A World Boss fight is over, or the player left it: the rest of its damage is sent, the save keeps
+-- the best fight on this boss, and (if `tell`) the client gets its result (yields).
+local function settleWorld(player: Player, run: Running, tell: boolean, seconds: number?, falls: number?)
+	local world = run.world
+	if world == nil or world.settled then
+		return
+	end
+	world.settled = true
+	sendWorld(player, run, true)
+	local data = PlayerDataService.get(player)
+	local total = world.counted
+	if data then
+		local best = data.worldBoss.best
+		best[world.boss] = math.max(best[world.boss] or 0, world.counted)
+		local entry = WorldBossRules.owedFor(data.worldBoss, world.window)
+		if entry then
+			total = entry.damage
+		end
+		PlayerDataService.changed(player)
+	end
+	local remote = eventsRemote
+	if tell and remote and player.Parent == Players then
+		remote:FireClient(player, "WorldBossResult", {
+			window = world.window,
+			boss = world.boss,
+			ending = BattleSim.worldEnding(run.battle) or "Defeated",
+			damage = world.counted,
+			total = total,
+			bags = WorldBossRules.damageBags(total),
+			seconds = seconds or 0,
+			falls = falls or 0,
+		})
+	end
+end
+
+-- The player's battle is being replaced (or they left): a World Boss fight still sends its damage.
+function leaving(player: Player, run: any)
+	if run and run.world and not run.world.settled then
+		task.spawn(settleWorld, player, run, false)
+	end
+end
+
 -- Starts the story stage `key` on `difficulty` for the player, in place of whatever they're
 -- fighting, if they have it open. Returns whether it did, and why not.
 function BattleService.startStage(player: Player, key: unknown, difficulty: unknown): (boolean, string)
@@ -224,6 +342,7 @@ function BattleService.startStage(player: Player, key: unknown, difficulty: unkn
 		-- The speed button carries over.
 		run.speed = before.speed
 	end
+	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
 	return true, ""
@@ -233,13 +352,14 @@ end
 -- Leaving abandons an unpaid attempt. Only an explicit cash-out or a win pays.
 function BattleService.leaveStage(player: Player)
 	local run = running[player]
-	if run == nil or (run.story == nil and run.rush == nil and run.origin == nil) then
+	if run == nil or (run.story == nil and run.rush == nil and run.origin == nil and run.world == nil) then
 		return
 	end
 	local save = PlayerDataService.get(player)
 	if save == nil then
 		return
 	end
+	leaving(player, run)
 	local infinite = newRun(player, save, nil)
 	running[player] = infinite
 	if infinite then
@@ -410,6 +530,8 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 					end
 				end
 			end
+		elseif event.kind == "StageOver" and run.world then
+			task.spawn(settleWorld, player, run, true, event.seconds, event.falls)
 		elseif event.kind == "StageOver" and run.rush then
 			rushOver(player, run, event.won, event.banked == true, event.seconds, event.falls)
 		elseif event.kind == "StageOver" then
@@ -420,7 +542,7 @@ end
 
 -- Sends the battle's waiting events (BattleSim's queue) to the player's screen at once, and pays
 -- what they're worth.
-local function flushQueued(player: Player, run: Running)
+function flushQueued(player: Player, run: Running)
 	local remote = eventsRemote
 	local events = run.battle.queued
 	if remote == nil or #events == 0 then
@@ -460,6 +582,7 @@ function BattleService.startBossRush(player: Player): (boolean, string)
 	if before then
 		run.speed = before.speed
 	end
+	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
 	return true, ""
@@ -489,8 +612,63 @@ function BattleService.startOriginBoss(
 		run.speed = before.speed
 	end
 	save.originBoss.squads[spec.boss.origin] = table.clone(spec.squad)
+	leaving(player, before)
 	running[player] = run
 	PlayerDataService.changed(player)
+	sendSnapshot(player, run)
+	return true, ""
+end
+
+-- The team's power, as the Heroes menu shows it (gear, emblems, Bond and the pet's passive).
+local function teamPowerOf(save: PlayerDataTypes.SaveData): number
+	return HeroStats.teamPower(
+		save.team,
+		save.heroes,
+		EmblemStats.heroBonuses(
+			save.gear,
+			save.emblems,
+			save.heroes,
+			PetStats.equippedPassive(save.pets, save.equippedPet)
+		)
+	)
+end
+
+-- A World Boss fight: the main team against this window's boss, with what's left of the shared HP
+-- (yields on the stores). Returns whether it started, and why not.
+function BattleService.startWorldBoss(player: Player): (boolean, string)
+	if PlayerDataService.get(player) == nil then
+		return false, "YOUR SAVE ISN'T LOADED YET"
+	end
+	local window = WorldBossService.window()
+	local boss = WorldBossRules.bossOf(window)
+	local maxHp, left, reason = WorldBossService.fightState(window)
+	if maxHp == nil or left == nil then
+		return false, reason
+	end
+	-- The save again: the stores yielded.
+	local save = PlayerDataService.get(player)
+	if save == nil or player.Parent ~= Players then
+		return false, "YOUR SAVE ISN'T LOADED YET"
+	end
+	local run = newRun(player, save, WorldBossRules.plan(boss, teamPowerOf(save), maxHp, left))
+	if run == nil then
+		return false, "RECRUIT YOUR TEAM FIRST"
+	end
+	run.world = {
+		window = window,
+		boss = boss.id,
+		pending = 0,
+		sending = false,
+		counted = 0,
+		sendTimer = WorldBossConfig.SEND_EVERY,
+		settled = false,
+	}
+	local before = running[player]
+	if before then
+		run.speed = before.speed
+	end
+	leaving(player, before)
+	running[player] = run
 	sendSnapshot(player, run)
 	return true, ""
 end
@@ -543,8 +721,10 @@ function BattleService.restartFromSave(player: Player)
 		return
 	end
 	local run = running[player]
-	if run and (run.story or run.rush or run.origin) then
-		-- A story stage or Boss Rush run stops (unpaid): the new save's Infinite run starts.
+	if run and (run.story or run.rush or run.origin or run.world) then
+		-- A story stage or Boss Rush run stops (unpaid): the new save's Infinite run starts. A World
+		-- Boss fight's damage still counts.
+		leaving(player, run)
 		running[player] = nil
 		run = nil
 	end
@@ -795,6 +975,12 @@ function BattleService.start()
 					battleEvents:FireClient(player, "OriginBossRefused", reason)
 				end
 				return
+			elseif action == "StartWorldBoss" then
+				local ok, reason = BattleService.startWorldBoss(player)
+				if not ok then
+					battleEvents:FireClient(player, "WorldBossRefused", reason)
+				end
+				return
 			elseif action == "StartBossRush" then
 				local started, reason = BattleService.startBossRush(player)
 				if not started then
@@ -858,6 +1044,7 @@ function BattleService.start()
 	)
 
 	Players.PlayerRemoving:Connect(function(player)
+		leaving(player, running[player])
 		running[player] = nil
 		unkillable[player] = nil
 	end)
@@ -890,6 +1077,14 @@ function BattleService.start()
 				battleEvents:FireClient(player, "Events", events, tickLength / rate)
 			end
 			handleRewards(player, run, events)
+			local world = run.world
+			if world and not world.settled then
+				world.sendTimer -= deltaTime
+				if world.sendTimer <= 0 then
+					world.sendTimer = WorldBossConfig.SEND_EVERY
+					task.spawn(sendWorld, player, run, false)
+				end
+			end
 		end
 	end)
 end

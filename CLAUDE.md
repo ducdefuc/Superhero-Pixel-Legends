@@ -22,6 +22,9 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Origin Boss:** for the Origin Boss mode (the six origin bosses, their squads, their gear and
   their ultimate scenes), read `docs/ORIGIN_BOSS.md` first; its batches are O1 to O10 in
   `docs/BUILD_PLAN.md`.
+- **World Boss:** for the World Boss mode (the three rotating bosses, the shared HP and leaderboard,
+  the loot bags and their gear), read `docs/WORLD_BOSS.md` first; its batches are W1 to W11 in
+  `docs/BUILD_PLAN.md`.
 - **Building in batches:** the order of the build (hero kits, gear abilities, pet scenes), one batch
   per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
   batch.

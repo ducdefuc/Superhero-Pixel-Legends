@@ -190,6 +190,8 @@ export type StageHud = {
 	rounds: number,
 	bossLast: boolean,
 	rush: boolean?,
+	-- A World Boss fight: the wave panel shows the damage dealt him (setWorldDamage).
+	world: boolean?,
 }
 
 export type Hud = {
@@ -1780,11 +1782,23 @@ function BattleHud.setStage(hud: Hud, stage: StageHud?)
 	showBest(hud)
 end
 
+-- A World Boss fight: the damage this fight dealt him, on the wave panel.
+function BattleHud.setWorldDamage(hud: Hud, damage: number)
+	local stage = hud.stage
+	if stage and stage.world then
+		hud.bossLine.Text = `DAMAGE {SuperheroTheme.withCommas(damage)}`
+	end
+end
+
 -- The wave being fought, or in a story stage the round.
 function BattleHud.setWave(hud: Hud, wave: number)
 	local isBoss
 	local stage = hud.stage
-	if stage and stage.rush then
+	if stage and stage.world then
+		hud.waveLabel.Text = stage.label
+		isBoss = true
+		hud.bossLine.Text = "DAMAGE 0"
+	elseif stage and stage.rush then
 		hud.waveLabel.Text = `BOSS {wave}/{stage.rounds}`
 		isBoss = true
 		hud.bossLine.Text = hud.rushPile

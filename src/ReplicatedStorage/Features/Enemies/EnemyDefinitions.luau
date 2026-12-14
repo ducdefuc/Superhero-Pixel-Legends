@@ -29,6 +29,10 @@ export type AttackStatus = {
 -- Then it gives each effect to the hero with the most energy ("MostEnergy"), to every living hero
 -- ("Team") or to every living enemy, itself too ("Allies").
 export type Special = {
+	-- World Boss (W5): energy devoured from every hero it hits (Galaxus's Planet Eater), and stars
+	-- set on each (Infinity's Galaxy Collapse; `constellation` below).
+	drain: number?,
+	stars: number?,
 	random: { count: number, hit: number }?,
 	focus: number?,
 	curseSeconds: number?,
@@ -50,7 +54,19 @@ export type EnemyDefinition = {
 	dodge: number?,
 	targetBack: boolean?,
 	trueHits: boolean?,
-	attackPierce: { every: number, power: number }?,
+	-- Every `every`th attack also hits the `count` heroes behind its target (1 if left out) for
+	-- `power` times its attack (Odin; The Above All's Prism Light).
+	attackPierce: { every: number, power: number, count: number? }?,
+	-- World Boss (W5). Every `every`th attack that lands devours `amount` energy from the hero (never
+	-- below 0): Galaxus's Hunger.
+	attackDrain: { every: number, amount: number }?,
+	-- Each attack that lands sets a star on the hero; at `stars` they burst for `burst` times its
+	-- attack on that hero and clear: Infinity's Constellation (his Star Twin's too).
+	constellation: { stars: number, burst: number }?,
+	-- Drawn from another enemy's sheet (the Star Twin from Infinity's), see-through and pale if
+	-- `ghost` (FighterView).
+	look: string?,
+	ghost: boolean?,
 	stealEvery: number?,
 	name: string,
 	stats: BattleTypes.FighterStats,
@@ -972,6 +988,60 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		attackStatus = { effect = "ArmorBreak", chance = 0.35 },
 		special = { cooldown = 12, first = 6, hit = 0.65, statuses = {} },
 		stats = { maxHp = 7000, attack = 62, attackInterval = 1.4, range = 8, moveSpeed = 8, critChance = 0.18 },
+	},
+
+	-- The World Bosses (docs/WORLD_BOSS.md, W1's kits, built in W5). Their HP is the shared pool, set
+	-- by the fight (WorldBossRules.plan), so `maxHp` here is only a placeholder. Their attack follows
+	-- the team's power (WorldBossConfig.ATTACK_AT_30K). The fight-clock twists are in BattleSim
+	-- (tickWorld). All three are cosmic beings; origins are off in their fights.
+	Galaxus = {
+		name = "Galaxus",
+		color = Color3.fromRGB(150, 90, 230),
+		origin = "Cosmic",
+		boss = true,
+		-- Hunger: every 3rd bolt devours 25 energy.
+		attackDrain = { every = 3, amount = 25 },
+		-- Planet Eater: 1.6x his attack to every hero, and 15 energy devoured from each.
+		special = { cooldown = 11, first = 6, hit = 1.6, drain = 15, statuses = {} },
+		stats = { maxHp = 1000, attack = 58, attackInterval = 1.5, range = 30, moveSpeed = 8, critChance = 0.14 },
+	},
+	Infinity = {
+		name = "Infinity",
+		color = Color3.fromRGB(90, 150, 255),
+		origin = "Cosmic",
+		boss = true,
+		-- Constellation: a star a comet, bursting at 4 for 1.2x his attack.
+		constellation = { stars = 4, burst = 1.2 },
+		-- Galaxy Collapse: 1.5x his attack to every hero, and a star on each.
+		special = { cooldown = 11, first = 6, hit = 1.5, stars = 1, statuses = {} },
+		stats = { maxHp = 1000, attack = 58, attackInterval = 1.4, range = 30, moveSpeed = 8, critChance = 0.14 },
+	},
+	-- Infinity's Star Twin (from 40 s): his HP and attack are set when it forms (BattleSim), no special.
+	InfinityTwin = {
+		name = "Star Twin",
+		color = Color3.fromRGB(170, 210, 255),
+		origin = "Cosmic",
+		boss = false,
+		constellation = { stars = 4, burst = 1.2 },
+		look = "Infinity",
+		ghost = true,
+		stats = { maxHp = 1000, attack = 58, attackInterval = 1.4, range = 30, moveSpeed = 8, critChance = 0.14 },
+	},
+	TheAboveAll = {
+		name = "The Above All",
+		color = Color3.fromRGB(255, 215, 110),
+		origin = "Cosmic",
+		boss = true,
+		-- Prism Light: every 3rd arrow also hits the two heroes behind for half.
+		attackPierce = { every = 3, power = 0.5, count = 2 },
+		-- Pillars of Creation: 1.5x his attack to every hero, and each Armor broken (20%, 4 s).
+		special = {
+			cooldown = 11,
+			first = 6,
+			hit = 1.5,
+			statuses = { { effect = "ArmorBreak", to = "Team", seconds = 4, strength = 0.2 } },
+		},
+		stats = { maxHp = 1000, attack = 58, attackInterval = 1.5, range = 30, moveSpeed = 8, critChance = 0.14 },
 	},
 }
 

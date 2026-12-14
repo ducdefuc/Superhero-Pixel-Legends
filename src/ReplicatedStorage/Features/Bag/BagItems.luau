@@ -11,14 +11,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
+local WorldBossDefinitions = require(ReplicatedStorage.Features.WorldBoss.WorldBossDefinitions)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
 export type Tab = "Eggs" | "Scrolls" | "Gear" | "Misc"
 -- What USE does: Hatch opens PETS on the HATCHERY tab; Scroll gives a chosen hero the scroll's
 -- XP (`scroll` is its kind in the save); Emblem opens EMBLEMS on a chosen hero; Gear opens Heroes >
--- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces.
-export type Use = "Hatch" | "Scroll" | "Emblem" | "Gear"
+-- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces; LootBag opens
+-- a World Boss loot bag right there (WorldBoss remote's "Open").
+export type Use = "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag"
 
 export type BagItem = {
 	id: string,
@@ -136,6 +139,26 @@ local BagItems: { BagItem } = {
 		gearTab = "Reforge",
 	},
 }
+
+-- One for each World Boss's loot bag (docs/WORLD_BOSS.md, "Opening a bag"). Its rarity is Claude's
+-- proposal.
+for _, boss in WorldBossDefinitions.BOSSES do
+	local bagId = boss.bag
+	table.insert(BagItems, {
+		id = bagId,
+		name = boss.bagName,
+		tab = "Misc",
+		rarity = "Legendary",
+		about = `Opens into {WorldBossConfig.BAG_GEMS} gems, {WorldBossConfig.BAG_ORE} ore, {WorldBossConfig.BAG_EMBLEM_TOKENS} emblem tokens and one of {boss.name}'s pieces: Legendary, or a rare Mythic or Secret. OPEN opens one.`,
+		found = `{boss.name}, the World Boss: when he falls (half if he escapes), by your damage and rank.`,
+		icon = uploaded(UiIcons.WorldBossBags[bagId]),
+		letter = "B",
+		count = function(view: PlayerView): number
+			return view.worldBoss.bags[bagId] or 0
+		end,
+		use = "LootBag",
+	})
+end
 
 -- One for each chapter's crafting material.
 for _, material in GearMaterials.LIST do

@@ -173,6 +173,10 @@ only changes which enemies come, when the fight ends and what it rewards.
 - **Shared state:** needs data shared across servers. Proposal: MemoryStoreService for the HP and the
   leaderboard.
 - **Its HP:** with only a few players, it has to be tuned so it can actually fall (open question).
+- **Planned (2026-12-14):** the owner's version: Galaxus, Infinity and The Above All take turns, a
+  new one every 4 hours, with a fixed 25 billion HP (scaled by hand over time), the reference
+  screen's bags and odds, and loot bags as BAG items. The plan is `docs/WORLD_BOSS.md`; its batches
+  (W1 to W11) are in `docs/BUILD_PLAN.md`. It replaces this sketch.
 
 ### Origin Boss (planned 2026-12-14)
 
@@ -4182,7 +4186,7 @@ Decide these before the step that needs them:
 | Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time). The rarity sheet gives 22 villain sheets a rarity (see "Rarities"): are some of them meant to be summonable heroes? | Step 7 |
 | Gear: the slots and stats are answered (see "Gear: the item system"), and story stages drop it (proposal in "Story mode: Chapter 1"); still open: each piece's passive and the Mythic abilities (Codex) | The release passives go in |
 | Parties: only players in the same server, or also friends in other servers of the private game? | Boss raids |
-| World boss: its HP for a small group of players, how long it stays, how soon the next comes, rewards | World boss |
+| World boss: answered 2026-12-14 (25 billion HP, scaled by hand; a new boss every 4 hours; the reference screen's rewards): see `docs/WORLD_BOSS.md` | World boss |
 | Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |
 | The balance pass: hero levels, scroll income and the stand-in ×3.8 boost (owner: later, once more heroes and levelling are in) | Step 7 |
 | Rewards while offline: the prototype has them (up to 48 hours); how much they give | The release they go in |

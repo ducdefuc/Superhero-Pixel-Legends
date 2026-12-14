@@ -130,6 +130,27 @@ are in `docs/ORIGIN_BOSS.md`. The owner approves O1 and O2 before O4 starts; O3 
 | O10 | The balance check: each boss and tier against real squads |
 | G4 | Optional: the 12 origin gear ability scenes, on the boss sheets' effects |
 
+## Phase 6: World Boss (about 11 sessions)
+
+The owner's World Boss mode (2026-12-14): Galaxus, Infinity and The Above All take turns, a new one
+every 4 hours, with one HP pool (25 billion) shared by every server, a damage leaderboard across all
+servers and loot bags (BAG items) when he falls. The plan, the owner's decisions and Claude's
+proposals are in `docs/WORLD_BOSS.md`. The owner approves W1 and W2 before W4 starts (both approved 2026-12-14); W3 can go at
+any time.
+
+| Batch | What |
+|---|---|
+| W1 | The three bosses' kits: traits, ultimates, fight-clock twists, the 10-second ramp, how they follow the team's power, priced (design only) |
+| W2 | The 18 pieces in `tools/gear/gear_plan.py`: stats, passives, 12 abilities (design only) |
+| W3 | The art: three boss sheets, three gear sheets, the bag icons and reveal art, the PLAY banner |
+| W4 | Shared state and save: the clock and rotation, the shared HP and leaderboard (MemoryStore), the results (DataStore), paying the bags, the bags in the BAG with OPEN, admin commands |
+| W5 | The fight: the main team's run, the ramp, the kits in `BattleSim`, damage sent to the shared HP, a fall mid-fight |
+| W6 | The gear in the game: the 18 pieces and their 12 abilities |
+| W7 | The menus: PLAY card, World Boss screen, leaderboard, result, OPEN and its reveal (playable from here) |
+| W8 to W10 | The three ultimate scenes, one a session |
+| W11 | The balance check: fight length and damage per fight from new to maxed teams, a report for scaling the HP |
+| G5 | Optional: the 12 World Boss gear ability scenes, on the boss sheets' effects |
+
 ## The order (proposal)
 
 1. Phase 0 (0a to 0c).
@@ -139,9 +160,10 @@ are in `docs/ORIGIN_BOSS.md`. The owner approves O1 and O2 before O4 starts; O3 
 5. Supports (S1 to S3), then P3 and P4.
 6. **Origin Boss** (O1 to O10, proposal: before the balance pass, so its bosses and gear are
    balanced with the rest).
-7. **The balance pass** (`HERO_KITS.md` step 7): heroes, gear, pets and passives together, and the
+7. **World Boss** (W1 to W11, proposal: also before the balance pass, for the same reason).
+8. **The balance pass** (`HERO_KITS.md` step 7): heroes, gear, pets and passives together, and the
    story re-check with a Rare team (`KIT_PLAN.md` build step 6).
-8. **Ascension,** when the owner settles it: the ASCENSIONS screen, the ascended ultimates and their
+9. **Ascension,** when the owner settles it: the ASCENSIONS screen, the ascended ultimates and their
    looks.
 
 About 30 sessions before the balance pass: 2 foundations, 21 hero batches, 3 gear, 4 pets. After
@@ -193,3 +215,15 @@ each class, the owner plays it before the next class starts (proposal).
 | O9 | done 2026-12-14 with Mister Wicked's Genome Rewrite and Elevated Evolusionary's Graviton Collapse in `Client/Battle/Bosses/`. One video each in `build/o9/` (`ORIGIN_BOSS.md`, "Done in O9") |
 | O10 | done 2026-12-14. Tuned the three tiers, drops and ore. Timed all six bosses and adjusted boss pacing in Story, Celestial Rush and Infinite. See [measurements and test squads](ORIGIN_BALANCE.md). |
 | G4 | planned 2026-12-14 (`ORIGIN_BOSS.md`) |
+| W1 | done 2026-12-14, approved by the owner the same day: the three bosses' kits (Galaxus's Hunger, Planet Eater and Titan Form; Infinity's Constellation, Galaxy Collapse and Star Twin; The Above All's Prism Light, Pillars of Creation and Final Judgement), the shared rules (+25% damage every 10 s, the twist at 40 s, a 180 s cap, attack 20x base at 30,000 from the team's power), priced by a new fight model, `tools/world_boss/boss_plan.py` (fights 72 to 81 s, damage within 5% of each other); 6 new engine parts listed for W5 (`WORLD_BOSS.md`, "The three bosses") |
+| W2 | done 2026-12-14, approved by the owner the same day: the 18 pieces in `tools/gear/gear_plan.py` as `planned` (not in `GearDefinitions` until W6), passives 0.95 to 1.07 of budget and the 12 abilities 0.95 to 1.13; 16 kinds of trigger; two new engine parts, each shared with a W1 boss part (stars on an enemy, a timed splash) (`GEAR_PLAN.md`, "World Boss"; `WORLD_BOSS.md`, "The gear") |
+| W3 | done 2026-12-14: the three bosses cut (poses, attack and hit effects, the pieces W1's looks name, and `slam`/`fan` for the shared blast until W8 to W10); the haze cuts clean, and The Above All's joined pieces are cut by a box on the sheet (new in `build.py`); the 18 pieces on three gear atlases (the bag cells skipped); the three loot bags and the WORLD BOSS banner (`tools/ui/make_world_boss_art.py`); 72 images uploaded and seen in a Studio playtest (`WORLD_BOSS.md`, "Done in W3") |
+| W4 | done 2026-12-14: `WorldBoss` config, definitions and rules (the clock and rotation, the bags, the piece roll); `WorldBossStore` (shared HP and leaderboard on MemoryStore, results on a DataStore, a stand-in Studio always uses); the `worldBoss` save; paying on join and every 30 s, once; the three bags in the BAG with OPEN; stand-ins for the 18 pieces until W6; admin commands on the server. Tested headless on two stand-in servers (`tools/world_boss/verify_w4.luau`), end to end in a playtest, and once on the real stores under test names (`WORLD_BOSS.md`, "Done in W4") |
+| W5 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| W6 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| W7 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| W8 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| W9 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| W10 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| W11 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| G5 | planned 2026-12-14 (`WORLD_BOSS.md`) |

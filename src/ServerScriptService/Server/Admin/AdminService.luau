@@ -15,6 +15,12 @@
 --     eggs and scrolls.
 --   "Wave" (wave), "Boss", "Energy", "ClearWave", "Unkillable" (on), "Status" (effect, target),
 --     "ClearStatuses": the battle tools (BattleService.admin).
+--   "WorldBossEnd" ("Fell" or "Escaped"): ends this World Boss window now; its bags are paid
+--     CLOSE_AFTER seconds later. "WorldBossNext" (Studio only): ends it and moves the World Boss
+--     clock to the next window, so the next boss comes now. "WorldBossDamage" (amount, default 1
+--     billion): adds that much damage to the shared HP as this player. "WorldBossBags" (count,
+--     default 10): gives that many of each loot bag. The World Boss is shared by every server: in
+--     the live game these change the real boss (Studio's is a stand-in).
 --   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
 --     id, dummies = 1 to 5, allies, repeats }, "Fire", "Repeat" (on) and "Exit".
 -- Server to client: "Allowed" (bool), "State" ({ on, unkillable, lab }: lab says whether the TEST
@@ -35,6 +41,7 @@ local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local AdminConfig = require(script.Parent.AdminConfig)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
+local WorldBossService = require(script.Parent.Parent.WorldBoss.WorldBossService)
 
 type SaveData = PlayerDataTypes.SaveData
 
@@ -188,6 +195,24 @@ function AdminService.start()
 			end
 			PlayerDataService.changed(player)
 			answer(player, true, "ORIGIN TIERS OPEN")
+		elseif action == "WorldBossEnd" then
+			answer(player, WorldBossService.adminEnd(value ~= "Escaped"))
+		elseif action == "WorldBossNext" then
+			answer(player, WorldBossService.adminNext())
+		elseif action == "WorldBossDamage" then
+			local amount = if typeof(value) == "number"
+					and value == value
+					and value >= 1
+					and value < math.huge
+				then math.floor(value)
+				else 1_000_000_000
+			local accepted = WorldBossService.addDamage(player, amount)
+			answer(player, accepted > 0, `+{accepted} DAMAGE ON THE WORLD BOSS`)
+		elseif action == "WorldBossBags" then
+			local count = if typeof(value) == "number" and value == value
+				then math.clamp(math.floor(value), 1, 100)
+				else 10
+			answer(player, WorldBossService.adminBags(player, count))
 		elseif action == "MaxAll" then
 			Progress.maxEverything(save)
 			refill(save)

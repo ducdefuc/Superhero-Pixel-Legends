@@ -72,8 +72,21 @@ POSES = ("attack", "ultimate", "hit", "death")
 PET_PREFIX = "Pet"
 
 
-def ids_of(value: int | list[int]) -> list[int]:
+def ids_of(value: int | list[int] | dict) -> list[int]:
+    if isinstance(value, dict):
+        return ids_of(value["parts"])
     return value if isinstance(value, list) else [value]
+
+
+def cut_value(rgba: np.ndarray, labels: np.ndarray, value: int | list[int] | dict) -> np.ndarray:
+    """Cuts an ultimate piece: part numbers, or `{"parts": [...], "box": [x0, y0, x1, y1]}` for a piece
+    the sheet's haze joins to its neighbours (only those parts' pixels inside the box on the sheet)."""
+    if not isinstance(value, dict):
+        return cut(rgba, labels, ids_of(value))
+    x0, y0, x1, y1 = value["box"]
+    boxed = np.zeros_like(labels)
+    boxed[y0:y1, x0:x1] = labels[y0:y1, x0:x1]
+    return cut(rgba, boxed, ids_of(value))
 
 
 # --- Redrawing pixel art onto the shared grid ---------------------------------------------------
@@ -391,7 +404,7 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
         heights = spec.get("ultimateEffectHeights", {})
         widths = spec.get("ultimateEffectWidths", {})
         for name, value in spec.get("ultimateEffects", {}).items():
-            piece = cut(sheet_rgba, sheet_labels, ids_of(value))
+            piece = cut_value(sheet_rgba, sheet_labels, value)
             piece_palette = palette_of(solid_pixels([piece]), EFFECT_COLORS)
             # A piece listed in ultimateEffectHeights (or ultimateEffectWidths) is drawn that many
             # times the hero's height tall (or wide) in the battle, however big the sheet draws it;
@@ -682,16 +695,19 @@ def cut_gear(gear: dict, out: Path) -> dict:
             column = min(int((part.x0 + part.x1) / 2 / (width / columns)), columns - 1)
             row = min(int((part.y0 + part.y1) / 2 / (height / rows)), rows - 1)
             cells[row * columns + column].append(part.id)
-        atlas_cols = math.ceil(math.sqrt(len(items)))
-        atlas_rows = math.ceil(len(items) / atlas_cols)
+        # A null item is a cell that isn't a gear piece (a World Boss sheet's loot bag, which
+        # tools/ui/make_world_boss_art.py cuts for the BAG): it's skipped and takes no square.
+        placed = [(index, item_id) for index, item_id in enumerate(items) if item_id is not None]
+        atlas_cols = math.ceil(math.sqrt(len(placed)))
+        atlas_rows = math.ceil(len(placed) / atlas_cols)
         atlas = np.zeros((cell * atlas_rows, cell * atlas_cols, 4), dtype=np.uint8)
-        for index, item_id in enumerate(items):
+        for square, (index, item_id) in enumerate(placed):
             if not cells[index]:
                 raise ValueError(f"gear sheet {atlas_name}: nothing drawn in cell {index + 1} ({item_id})")
             art = fit(cut(rgba, labels, cells[index]))
             art_height, art_width = art.shape[:2]
-            x = (index % atlas_cols) * cell + (cell - art_width) // 2
-            y = (index // atlas_cols) * cell + (cell - art_height) // 2
+            x = (square % atlas_cols) * cell + (cell - art_width) // 2
+            y = (square // atlas_cols) * cell + (cell - art_height) // 2
             atlas[y : y + art_height, x : x + art_width] = art
             entry["items"][item_id] = {
                 "act": 0,

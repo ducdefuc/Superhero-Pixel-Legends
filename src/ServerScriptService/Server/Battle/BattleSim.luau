@@ -51,6 +51,12 @@
 -- and the wearer stands, and carries over from wave to wave. A hero fires one at a time, weapon first, and
 -- only from its place.
 --
+-- A World Boss fight (a plan with `worldBoss`, docs/WORLD_BOSS.md) is one boss with the shared HP:
+-- his HP is what's left of the window's pool, the damage the team deals him (and his Star Twin) is
+-- tallied for BattleService to send (worldTake), other servers' damage lowers him (worldSync), and
+-- the fight ends when he falls, the team falls, CAP fight seconds pass or the window closes
+-- (worldEnd). His damage ramps up and his twist comes at TWIST_AT (tickWorld, WorldBossConfig).
+--
 -- Admin mode's TEST LAB (startLab) is a battle for looking at one hero's ultimate or one pet's skill:
 -- dummies that never attack or fall stand in their places, and the subject fires when the lab says
 -- (labFire, or again and again with REPEAT). jumpTo ends it.
@@ -73,6 +79,7 @@ local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
+local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 
 type BattleEvent = BattleTypes.BattleEvent
 type FighterInfo = BattleTypes.FighterInfo
@@ -262,6 +269,9 @@ type Fighter = {
 	-- are multiplied by (1 for everyone else).
 	rushDamage: number,
 	rushSpeed: number,
+	-- A World Boss's seconds left of Humbled (The Above All's broken JUDGEMENT): he takes HUMBLED
+	-- more damage.
+	humbled: number?,
 }
 
 type Phase = "Fighting" | "WaveBreak" | "Defeated" | "Over"
@@ -306,6 +316,29 @@ type PetRun = {
 type CutIn = {
 	fighter: Fighter,
 	timer: number,
+}
+
+-- A World Boss fight (BattleTypes.StagePlan's worldBoss): the boss, his state for the screen, the
+-- damage dealt him not yet taken by BattleService (worldTake), Infinity's Star Twin (and the seconds
+-- until it forms again), each hero's stars (Constellation), The Above All's JUDGEMENT (seconds left of
+-- the open bar, its fill and the fill it needs, and the fight second the next opens), and how the
+-- fight ended ("Fell", "Defeated", "Time" or "Closed").
+type WorldRun = {
+	boss: Fighter,
+	view: BattleTypes.WorldState,
+	unsent: number,
+	teamDps: number,
+	twin: Fighter?,
+	twinTimer: number,
+	stars: { [Fighter]: number },
+	judgementTimer: number,
+	judgementFill: number,
+	judgementNeed: number,
+	nextJudgement: number,
+	-- Seconds until the screen is told the fill and damage again (they change with every hit).
+	tellTimer: number,
+	told: boolean,
+	ending: string?,
 }
 
 export type Battle = {
@@ -359,6 +392,7 @@ export type Battle = {
 	-- level (0 before it) and the battle seconds it has been fought (BossRushConfig).
 	rush: BattleTypes.RushView?,
 	originBoss: Fighter?,
+	world: WorldRun?,
 }
 
 local BattleSim = {}
@@ -543,7 +577,8 @@ end
 -- What the damage the fighter takes is multiplied by: Guard, Armor break, Moonless, Flattened and
 -- Time stop, and a hero's defense (gear and the pet's passive, capped: HeroStats.sheet).
 local function damageTakenScale(fighter: Fighter): number
-	return (1 - strengthOf(fighter, "Guard"))
+	return (if fighter.humbled then 1 + WorldBossConfig.HUMBLED else 1)
+		* (1 - strengthOf(fighter, "Guard"))
 		* (1 + strengthOf(fighter, "ArmorBreak"))
 		* (1 + strengthOf(fighter, "Moonless"))
 		* (1 + strengthOf(fighter, "Flattened"))
@@ -899,6 +934,7 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	end
 	-- A Boss Rush boss starts plain: no Celestial mode or Fury yet.
 	battle.originBoss = nil
+	battle.world = nil
 	battle.rush = if plan and plan.rush then { celestial = false, fury = 0, seconds = 0 } else nil
 	for order, enemyId in enemyIds do
 		local definition = EnemyDefinitions[enemyId]
@@ -915,6 +951,28 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 				ultDamage = 0,
 				otherDamage = 0,
 				spawnClones = false,
+			}
+		end
+		if plan and plan.worldBoss == enemyId then
+			-- The shared pool: his HP for the window, and what's left of it.
+			local maxHp = plan.worldMaxHp or fighter.maxHp
+			fighter.maxHp = maxHp
+			fighter.hp = math.clamp(plan.worldHp or maxHp, 1, maxHp)
+			battle.world = {
+				boss = fighter,
+				view = { ramp = 1, twisted = false, dealt = 0, judgement = -1, judgementLeft = 0, humbled = false },
+				unsent = 0,
+				teamDps = plan.teamDps or WorldBossConfig.TEAM_DPS_AT_30K,
+				twin = nil,
+				twinTimer = 0,
+				stars = {},
+				judgementTimer = 0,
+				judgementFill = 0,
+				judgementNeed = 0,
+				nextJudgement = WorldBossConfig.TWIST_AT,
+				tellTimer = 0,
+				told = true,
+				ending = nil,
 			}
 		end
 		local special = definition.special
@@ -1127,6 +1185,34 @@ end
 
 local ringReturn: (Battle, Fighter, Fighter, { BattleEvent }) -> ()
 
+-- A World Boss fight's damage: what the boss or his Star Twin lost counts for him (on the shared
+-- HP, for BattleService to send, and in an open JUDGEMENT bar). The twin's damage comes off his HP
+-- too, never more than he has left; it can fell him.
+local function worldTook(battle: Battle, world: WorldRun, target: Fighter, lost: number, events: { BattleEvent })
+	local boss = world.boss
+	local counted = lost
+	if target ~= boss then
+		if not boss.alive then
+			return
+		end
+		counted = math.min(lost, boss.hp)
+		boss.hp -= counted
+		emit(events, { kind = "WorldHp", id = boss.id, hp = boss.hp, maxHp = boss.maxHp })
+		if boss.hp <= 0 then
+			fall(battle, boss, events)
+		end
+	end
+	if counted <= 0 then
+		return
+	end
+	world.unsent += counted
+	world.view.dealt += counted
+	if world.judgementTimer > 0 then
+		world.judgementFill += counted
+	end
+	world.told = false
+end
+
 -- The target loses `damage` HP, all that changes it already counted: a Hit event, then its fall or
 -- the energy the damage charges. Undying keeps it at 1 HP, and so does admin mode's UNKILLABLE for
 -- heroes; a hero's passive may save it from falling (PassiveRunner.wouldFall). `passive` marks a
@@ -1204,6 +1290,10 @@ local function loseHp(
 		status = status,
 		passive = passive,
 	})
+	local world = battle.world
+	if world and lost > 0 and battle.phase == "Fighting" and (target == world.boss or target == world.twin) then
+		worldTook(battle, world, target, lost, events)
+	end
 	if hp <= 0 then
 		-- What it had as it fell (Skull Rider's hellfire goes off for a Burning enemy).
 		local had = table.clone(target.statuses)
@@ -1437,6 +1527,45 @@ PassiveRunner.bind({
 })
 
 -- An enemy's attack that lands may give the hero its effect (EnemyDefinitions' attackStatus).
+-- A World Boss devours a hero's energy (Galaxus's Hunger and Planet Eater), never below 0.
+local function drainEnergy(hero: Fighter, amount: number, events: { BattleEvent })
+	if hero.side ~= "Hero" or not hero.alive or hero.energy <= 0 then
+		return
+	end
+	hero.energy = math.max(0, hero.energy - amount)
+	emit(events, { kind = "Energy", id = hero.id, energy = math.floor(hero.energy) })
+end
+
+-- Infinity's Constellation (his Star Twin's too): a star on the hero, and at the definition's count
+-- they burst on it for `burst` times the attacker's attack and clear.
+local function addStar(battle: Battle, attacker: Fighter, hero: Fighter, events: { BattleEvent })
+	local world = battle.world
+	local definition = EnemyDefinitions[attacker.defId]
+	local constellation = if definition then definition.constellation else nil
+	if world == nil or constellation == nil or not hero.alive or hero.side ~= "Hero" then
+		return
+	end
+	local count = (world.stars[hero] or 0) + 1
+	if count >= constellation.stars then
+		world.stars[hero] = 0
+		emit(events, { kind = "Stars", id = hero.id, count = 0 })
+		local crit = battle.rng:NextNumber() < attacker.critChance
+		dealDamage(
+			battle,
+			attacker,
+			hero,
+			rollDamage(battle, attacker, constellation.burst * (if crit then attacker.critDamage else 1)),
+			crit,
+			false,
+			events,
+			true
+		)
+	else
+		world.stars[hero] = count
+		emit(events, { kind = "Stars", id = hero.id, count = count })
+	end
+end
+
 local function attackStatus(battle: Battle, attacker: Fighter, target: Fighter, events: { BattleEvent })
 	local definition = EnemyDefinitions[attacker.defId]
 	local given = if definition then definition.attackStatus else nil
@@ -1483,27 +1612,44 @@ local function strike(battle: Battle, attacker: Fighter, target: Fighter, events
 		end
 		local pierce = definition.attackPierce
 		if pierce and attacker.attacks % pierce.every == 0 then
-			local behind: Fighter? = nil
+			-- The heroes behind the target, nearest first (The Above All's Prism Light reaches two).
+			local behind: { Fighter } = {}
 			for _, other in livingHeroes(battle) do
-				if
-					other.slot > target.slot
-					and (not behind or other.slot < behind.slot)
-					and not PassiveRunner.hidden(battle, other)
-				then
-					behind = other
+				if other.slot > target.slot and not PassiveRunner.hidden(battle, other) then
+					table.insert(behind, other)
 				end
 			end
-			if behind then
+			table.sort(behind, function(a: Fighter, b: Fighter): boolean
+				return a.slot < b.slot
+			end)
+			for index = 1, math.min(pierce.count or 1, #behind) do
 				dealDamage(
 					battle,
 					attacker,
-					behind,
+					behind[index],
 					rollDamage(battle, attacker, pierce.power),
 					false,
 					false,
 					events,
 					true
 				)
+			end
+		end
+		local drain = definition.attackDrain
+		if drain and attacker.attacks % drain.every == 0 then
+			drainEnergy(target, drain.amount, events)
+		end
+		if definition.constellation then
+			addStar(battle, attacker, target, events)
+		end
+		-- Galaxus's Titan Form: every bolt also strikes every other hero for TITAN_SPLASH of it.
+		local world = battle.world
+		if world and world.boss == attacker and world.view.twisted and attacker.defId == "Galaxus" then
+			for _, other in livingHeroes(battle) do
+				if other ~= target and not PassiveRunner.hidden(battle, other) then
+					local splash = math.max(1, math.round(damage * WorldBossConfig.TITAN_SPLASH))
+					dealDamage(battle, attacker, other, splash, crit, false, events, true)
+				end
 			end
 		end
 	end
@@ -1726,7 +1872,7 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 		return
 	end
 	emit(events, { kind = "Ultimate", id = fighter.id })
-	if battle.originBoss == fighter then
+	if battle.originBoss == fighter or (battle.world and battle.world.boss == fighter) then
 		fighter.cooldown = math.max(fighter.cooldown, BattleConfig.ULTIMATE_GAP * attackRate(battle, fighter))
 	end
 	if move.sealFirst then
@@ -1761,6 +1907,21 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 			local crit = battle.rng:NextNumber() < fighter.critChance
 			local damage = rollDamage(battle, fighter, (if crit then fighter.critDamage else 1) * hit)
 			dealDamage(battle, fighter, hero, damage, crit, true, events)
+		end
+		heroes = livingHeroes(battle)
+	end
+	-- World Bosses: Planet Eater devours energy, Galaxy Collapse sets a star on each hero.
+	local drain = move.drain
+	if drain then
+		for _, hero in heroes do
+			drainEnergy(hero, drain, events)
+		end
+	end
+	if move.stars then
+		for _, hero in heroes do
+			for _ = 1, move.stars do
+				addStar(battle, fighter, hero, events)
+			end
 		end
 		heroes = livingHeroes(battle)
 	end
@@ -3286,12 +3447,17 @@ end
 local function finishStage(battle: Battle, won: boolean, events: { BattleEvent }, banked: boolean?)
 	battle.phase = "Over"
 	battle.requested = {}
+	local world = battle.world
+	if world and world.ending == nil then
+		world.ending = if won then "Fell" else "Defeated"
+	end
 	emit(events, {
 		kind = "StageOver",
 		won = won,
 		seconds = math.round(battle.elapsed * 10) / 10,
 		falls = battle.falls,
 		banked = banked,
+		ending = if world then world.ending else nil,
 	})
 end
 
@@ -3395,6 +3561,205 @@ local function tickRush(battle: Battle, dt: number, events: { BattleEvent })
 	end
 end
 
+-- How often, at most, the screen is told a World Boss fight's damage and JUDGEMENT fill.
+local WORLD_TELL_EVERY = 0.5
+-- How far in front of Infinity his Star Twin stands.
+local TWIN_GAP = 9
+
+local function tellWorld(world: WorldRun, events: { BattleEvent })
+	world.told = true
+	world.tellTimer = WORLD_TELL_EVERY
+	emit(events, { kind = "WorldState", id = world.boss.id, state = table.clone(world.view) })
+end
+
+-- Infinity's Star Twin steps out of him: HP of TWIN_HP_SECONDS of an average team's damage, and
+-- TWIN_ATTACK of his attack (his ramp too).
+local function formTwin(battle: Battle, world: WorldRun, events: { BattleEvent })
+	local boss = world.boss
+	local definition = EnemyDefinitions.InfinityTwin
+	local stats = definition.stats
+	local hp = math.max(1, WorldBossConfig.TWIN_HP_SECONDS * world.teamDps)
+	local twin = addFighter(
+		battle,
+		"Enemy",
+		"InfinityTwin",
+		2,
+		boss.x,
+		boss.homeX - TWIN_GAP,
+		stats,
+		hp / stats.maxHp,
+		boss.attack * WorldBossConfig.TWIN_ATTACK / stats.attack
+	)
+	twin.origin = definition.origin
+	twin.rushDamage = boss.rushDamage
+	world.twin = twin
+	emit(events, { kind = "Spawn", fighter = info(twin) })
+	emit(events, { kind = "WorldTwist", id = twin.id, what = "StarTwin" })
+end
+
+-- A World Boss fight's clock (fight seconds: cut-ins don't count): his ramp, his twist at TWIST_AT
+-- (Galaxus's Titan Form, Infinity's Star Twin, The Above All's Final Judgement), Humbled running out,
+-- and the CAP. The screen hears of every change (WorldState).
+local function tickWorld(battle: Battle, dt: number, events: { BattleEvent })
+	local world = battle.world
+	if world == nil or battle.phase ~= "Fighting" then
+		return
+	end
+	local boss = world.boss
+	if not boss.alive then
+		return
+	end
+	local view = world.view
+	local seconds = battle.elapsed + TIMER_DONE
+	local urgent = false
+	local ramp = 1 + WorldBossConfig.RAMP_STEP * math.floor(seconds / WorldBossConfig.RAMP_EVERY)
+	if ramp ~= view.ramp then
+		view.ramp = ramp
+		urgent = true
+	end
+	boss.rushDamage = ramp
+	local twin = world.twin
+	if twin and twin.alive then
+		twin.rushDamage = ramp
+	end
+	local humbled = boss.humbled
+	if humbled then
+		humbled -= dt
+		if humbled <= TIMER_DONE then
+			boss.humbled = nil
+			view.humbled = false
+			urgent = true
+		else
+			boss.humbled = humbled
+		end
+	end
+	if not view.twisted and seconds >= WorldBossConfig.TWIST_AT then
+		view.twisted = true
+		urgent = true
+		if boss.defId == "Galaxus" then
+			emit(events, { kind = "WorldTwist", id = boss.id, what = "TitanForm" })
+			emit(events, { kind = "Grow", id = boss.id, scale = WorldBossConfig.TITAN_SCALE })
+		elseif boss.defId == "Infinity" then
+			formTwin(battle, world, events)
+		end
+	end
+	if view.twisted and boss.defId == "Infinity" then
+		twin = world.twin
+		if twin and not twin.alive then
+			-- The twin fell: the team is lifted (Might), and it forms again TWIN_BACK later.
+			world.twin = nil
+			world.twinTimer = WorldBossConfig.TWIN_BACK
+			emit(events, { kind = "WorldTwist", id = boss.id, what = "TwinFell" })
+			for _, hero in livingHeroes(battle) do
+				applyStatus(hero, "Might", events, {
+					seconds = WorldBossConfig.TWIN_MIGHT_SECONDS,
+					strength = WorldBossConfig.TWIN_MIGHT,
+				})
+			end
+		elseif twin == nil then
+			world.twinTimer -= dt
+			if world.twinTimer <= TIMER_DONE then
+				formTwin(battle, world, events)
+			end
+		end
+	end
+	if view.twisted and boss.defId == "TheAboveAll" then
+		if world.judgementTimer > 0 then
+			world.judgementTimer -= dt
+			if world.judgementFill >= world.judgementNeed then
+				-- Broken in time: he's Humbled.
+				world.judgementTimer = 0
+				view.judgement = -1
+				view.judgementLeft = 0
+				boss.humbled = WorldBossConfig.HUMBLED_SECONDS
+				view.humbled = true
+				urgent = true
+				emit(events, { kind = "WorldTwist", id = boss.id, what = "JudgementBroken" })
+			elseif world.judgementTimer <= TIMER_DONE then
+				-- Missed: his judgement falls on every hero.
+				world.judgementTimer = 0
+				view.judgement = -1
+				view.judgementLeft = 0
+				urgent = true
+				emit(events, { kind = "WorldTwist", id = boss.id, what = "JudgementFalls" })
+				for _, hero in livingHeroes(battle) do
+					local damage = rollDamage(battle, boss, WorldBossConfig.JUDGEMENT_BLOW)
+					dealDamage(battle, boss, hero, damage, false, true, events)
+				end
+			else
+				view.judgement = math.min(world.judgementFill / world.judgementNeed, 1)
+				view.judgementLeft = world.judgementTimer
+				world.told = false
+			end
+		elseif seconds >= world.nextJudgement then
+			world.nextJudgement += WorldBossConfig.JUDGEMENT_EVERY
+			world.judgementTimer = WorldBossConfig.JUDGEMENT_SECONDS
+			world.judgementFill = 0
+			world.judgementNeed = math.max(1, WorldBossConfig.JUDGEMENT_BAR_SECONDS * world.teamDps)
+			view.judgement = 0
+			view.judgementLeft = WorldBossConfig.JUDGEMENT_SECONDS
+			urgent = true
+			emit(events, { kind = "WorldTwist", id = boss.id, what = "Judgement" })
+		end
+	end
+	world.tellTimer -= dt
+	if urgent or (not world.told and world.tellTimer <= 0) then
+		tellWorld(world, events)
+	end
+	if seconds >= WorldBossConfig.CAP and boss.alive and battle.phase == "Fighting" then
+		world.ending = "Time"
+		finishStage(battle, false, events)
+	end
+end
+
+-- The damage dealt to the World Boss since the last call, for BattleService to send (0 outside a
+-- World Boss fight).
+function BattleSim.worldTake(battle: Battle): number
+	local world = battle.world
+	if world == nil then
+		return 0
+	end
+	local amount = world.unsent
+	world.unsent = 0
+	return amount
+end
+
+-- The shared HP left (`left`, after the damage sent so far) is lower than the fight thinks: other
+-- players' damage. He drops to it (less what's still unsent), and falls if nothing is left. The
+-- events wait in the battle's queue.
+function BattleSim.worldSync(battle: Battle, left: number)
+	local world = battle.world
+	if world == nil or battle.phase ~= "Fighting" or not world.boss.alive then
+		return
+	end
+	local boss = world.boss
+	local hp = math.max(0, math.floor(left) - world.unsent)
+	if hp >= boss.hp then
+		return
+	end
+	boss.hp = hp
+	emit(battle.queued, { kind = "WorldHp", id = boss.id, hp = hp, maxHp = boss.maxHp })
+	if hp <= 0 then
+		fall(battle, boss, battle.queued)
+	end
+end
+
+-- Ends a World Boss fight from outside (the window closed: "Closed"). The events wait in the queue.
+function BattleSim.worldEnd(battle: Battle, ending: string)
+	local world = battle.world
+	if world == nil or battle.phase ~= "Fighting" then
+		return
+	end
+	world.ending = ending
+	finishStage(battle, false, battle.queued)
+end
+
+-- How a World Boss fight ended (nil while it goes on, or outside one).
+function BattleSim.worldEnding(battle: Battle): string?
+	local world = battle.world
+	return if world then world.ending else nil
+end
+
 function BattleSim.snapshot(battle: Battle): Snapshot
 	local fighters = {}
 	for _, fighter in battle.fighters do
@@ -3427,6 +3792,8 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 				originState = if battle.originBoss and battle.originBoss.originFight
 					then table.clone(battle.originBoss.originFight.view)
 					else nil,
+				worldBoss = plan.worldBoss,
+				worldState = if battle.world then table.clone(battle.world.view) else nil,
 			}
 			else nil,
 	}
@@ -3565,7 +3932,7 @@ function BattleSim.changeTeam(battle: Battle, team: { TeamMember }, pet: BattleP
 	end
 	battle.team = team
 	battle.petChoice = pet
-	if battle.phase == "Over" or battle.originBoss or (battle.plan and battle.plan.rush) then
+	if battle.phase == "Over" or battle.originBoss or battle.world or (battle.plan and battle.plan.rush) then
 		-- A finished story stage, or a Boss Rush run (it can't start over): the next one starts with
 		-- them.
 		return events
@@ -3921,6 +4288,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			tickGiants(battle, dt, events)
 			tickLab(battle, dt, events)
 			tickRush(battle, dt, events)
+			tickWorld(battle, dt, events)
 			if battle.originBoss then
 				tickOrigin(battle, battle.originBoss, events)
 			end
@@ -3945,7 +4313,15 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		end
 		rememberHp(battle)
 		local plan = battle.plan
-		if (battle.originBoss and not battle.originBoss.alive) or not anyAlive(battle, "Enemy") then
+		local world = battle.world
+		if battle.phase ~= "Fighting" then
+			-- A World Boss fight's CAP ended it (tickWorld).
+			table.clear(battle.blasts)
+		elseif
+			(battle.originBoss and not battle.originBoss.alive)
+			or (world and not world.boss.alive)
+			or not anyAlive(battle, "Enemy")
+		then
 			table.clear(battle.blasts)
 			if plan and battle.wave >= #plan.rounds then
 				finishStage(battle, true, events)

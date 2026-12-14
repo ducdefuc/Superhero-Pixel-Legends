@@ -6960,6 +6960,257 @@
       },
       "displayScale": 1.55,
       "flip": true
+    },
+    "Galaxus": {
+      "source": "src/assets/World_Boss/galaxus.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 14,
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": 17,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "earth": 28,
+        "earthCracked": 29,
+        "earthSmall": 30,
+        "earthBurst": 31,
+        "beam": 11,
+        "rings": [
+          33,
+          34,
+          35
+        ],
+        "ringsSmall": [
+          36,
+          37
+        ],
+        "crescent": 24,
+        "crescentSmall": 23,
+        "pillarSmall": 41,
+        "pillarMid": 42,
+        "pillarLarge": 43,
+        "groundRing": 87,
+        "dome": 32,
+        "swirl": 40,
+        "slam": 31,
+        "fan": 40
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.66,
+      "flip": true
+    },
+    "Infinity": {
+      "source": "src/assets/World_Boss/infinity.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        [
+          9,
+          34,
+          37,
+          40,
+          41
+        ]
+      ],
+      "attack": 10,
+      "ultimate": [
+        11,
+        12,
+        13,
+        16,
+        26,
+        35,
+        36,
+        39,
+        42,
+        43
+      ],
+      "hit": [
+        19,
+        3
+      ],
+      "death": 27,
+      "effect": 49,
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": 53,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "galaxy": 80,
+        "galaxySmall": 81,
+        "galaxyFlat": 83,
+        "blackHole": 87,
+        "blackHoleMid": 88,
+        "blackHoleSmall": 89,
+        "starBurst": 109,
+        "ripples": 112,
+        "ripplesSmall": [
+          114,
+          115
+        ],
+        "star": 86,
+        "starLine": 122,
+        "starTriangle": 123,
+        "starDiamond": 124,
+        "starCircle": 125,
+        "swirl": 159,
+        "swirlDark": 161,
+        "portal": [
+          96,
+          75,
+          77,
+          78,
+          99,
+          107,
+          108,
+          128
+        ],
+        "supernova": 158,
+        "slam": 54,
+        "fan": 80
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
+    "TheAboveAll": {
+      "source": "src/assets/World_Boss/the_above_all.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 13,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": 17,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "target": {
+          "parts": [
+            79
+          ],
+          "box": [
+            137,
+            686,
+            252,
+            792
+          ]
+        },
+        "targetRed": {
+          "parts": [
+            79
+          ],
+          "box": [
+            19,
+            686,
+            137,
+            792
+          ]
+        },
+        "pillarSmall": {
+          "parts": [
+            32
+          ],
+          "box": [
+            495,
+            331,
+            564,
+            486
+          ]
+        },
+        "pillarMid": {
+          "parts": [
+            32
+          ],
+          "box": [
+            564,
+            331,
+            643,
+            486
+          ]
+        },
+        "pillarLarge": {
+          "parts": [
+            32
+          ],
+          "box": [
+            643,
+            331,
+            756,
+            486
+          ]
+        },
+        "sunBurst": 33,
+        "runeTarget": {
+          "parts": [
+            27
+          ],
+          "box": [
+            11,
+            326,
+            216,
+            511
+          ]
+        },
+        "crackedSphere": {
+          "parts": [
+            27
+          ],
+          "box": [
+            216,
+            326,
+            375,
+            511
+          ]
+        },
+        "figure": 41,
+        "split": [
+          7,
+          15,
+          16
+        ],
+        "halo": 81,
+        "slam": {
+          "parts": [
+            32
+          ],
+          "box": [
+            564,
+            331,
+            643,
+            486
+          ]
+        },
+        "fan": 33
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
     }
   },
   "petSize": {
@@ -8330,6 +8581,51 @@
           "GeneticReconstructor",
           "CrimsonGravitonScepter",
           "SingularityOfPerfectEvolution"
+        ]
+      },
+      {
+        "atlas": "WorldGalaxus",
+        "source": "src/assets/World_Boss/galaxus_gear.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          null,
+          "WorldDevourersScepter",
+          "PlanetbreakerGauntlet",
+          "DevourersHelmet",
+          "CosmicTitanChestplate",
+          "WorldHeartPendant",
+          "PowerCosmicRing"
+        ]
+      },
+      {
+        "atlas": "WorldInfinity",
+        "source": "src/assets/World_Boss/infinity_gear.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          null,
+          "InfinityEdge",
+          "CelestialScepter",
+          "EternalGalaxyArmor",
+          "CrownOfTheCosmos",
+          "OrbOfEternity",
+          "PendantOfTheInfinite"
+        ]
+      },
+      {
+        "atlas": "WorldTheAboveAll",
+        "source": "src/assets/World_Boss/the_above_all_gear.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          null,
+          "GenesisBlade",
+          "StaffOfCreation",
+          "ArmorOfOmnipotence",
+          "CrownOfEternity",
+          "HeartOfCreation",
+          "RingOfAbsoluteInfinity"
         ]
       }
     ]

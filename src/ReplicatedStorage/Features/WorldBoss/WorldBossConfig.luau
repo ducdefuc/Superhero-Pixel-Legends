@@ -1,0 +1,112 @@
+--!strict
+-- The World Boss's numbers (docs/WORLD_BOSS.md). The owner decided the HP and the rewards
+-- (2026-12-14): the bags, the top 10's extras, what a bag gives and the piece's odds are the
+-- owner's screenshot's. The clock, the store's timings and the leaderboard's size are Claude's
+-- proposals. The fight's numbers (W5) are W1's (tools/world_boss/boss_plan.py), approved with the kits.
+
+local Config = {
+	-- A boss's window: 4 hours on UTC (00:00, 04:00, ... 20:00). The rotation moves on one step a
+	-- day (WorldBossRules.bossIndex).
+	WINDOW_SECONDS = 4 * 3600,
+	DAY_SECONDS = 24 * 3600,
+
+	-- Each boss's HP, set when his window starts: a change takes effect from the next boss. The
+	-- owner scales it by hand over time.
+	HP = {
+		Galaxus = 25_000_000_000,
+		Infinity = 25_000_000_000,
+		TheAboveAll = 25_000_000_000,
+	} :: { [string]: number },
+
+	-- The fight (W5). His damage grows by RAMP_STEP of its start every RAMP_EVERY fight seconds, added
+	-- up (x1.25 at 10 s, x2.5 at 60 s); his twist comes at TWIST_AT; the fight ends at CAP fight
+	-- seconds (cut-ins don't count) if the team still stands.
+	RAMP_EVERY = 10,
+	RAMP_STEP = 0.25,
+	TWIST_AT = 40,
+	CAP = 180,
+	-- His attack: ATTACK_AT_30K times his base attack (58) against a team of 30,000 power, times his
+	-- own multiple, and growing with the team's power as BossScaling.forPower grows it.
+	ATTACK_AT_30K = 20,
+	ATTACK_BY_BOSS = { Galaxus = 0.89, Infinity = 0.92, TheAboveAll = 1.15 } :: { [string]: number },
+	-- An average team's damage a second at 30,000 power (measured with the TEST LAB's heroes, W5),
+	-- growing with power as BossScaling does. The Star Twin's HP and the JUDGEMENT bar come from it.
+	TEAM_DPS_AT_30K = 1500,
+
+	-- Galaxus's Titan Form: every bolt also strikes every other hero for this share, and he grows
+	-- this much on the screen.
+	TITAN_SPLASH = 0.4,
+	TITAN_SCALE = 1.3,
+	-- Infinity's Star Twin: HP of this many seconds of an average team's damage, this share of his
+	-- attack; when it falls the team gets Might (TWIN_MIGHT, TWIN_MIGHT_SECONDS), and it forms again
+	-- TWIN_BACK seconds later.
+	TWIN_HP_SECONDS = 8,
+	TWIN_ATTACK = 0.4,
+	TWIN_MIGHT = 0.25,
+	TWIN_MIGHT_SECONDS = 8,
+	TWIN_BACK = 15,
+	-- The Above All's Final Judgement: a bar of JUDGEMENT_BAR_SECONDS of an average team's damage,
+	-- open JUDGEMENT_SECONDS, again every JUDGEMENT_EVERY. Broken: he takes HUMBLED more damage for
+	-- HUMBLED_SECONDS. Missed: JUDGEMENT_BLOW times his attack to every hero.
+	JUDGEMENT_SECONDS = 8,
+	JUDGEMENT_EVERY = 30,
+	JUDGEMENT_BAR_SECONDS = 6,
+	HUMBLED = 0.5,
+	HUMBLED_SECONDS = 8,
+	JUDGEMENT_BLOW = 3,
+
+	-- Bags by the player's damage on one boss: the total at that much damage, not added up.
+	BAG_STEPS = {
+		{ damage = 500_000, bags = 1 },
+		{ damage = 5_000_000, bags = 2 },
+		{ damage = 25_000_000, bags = 3 },
+		{ damage = 100_000_000, bags = 4 },
+		{ damage = 250_000_000, bags = 5 },
+	},
+	-- Extra bags for the final rank, top 10 only.
+	TOP_EXTRA = { 5, 4, 3, 2, 2, 2, 2, 2, 2, 2 },
+	-- If he escapes, the bags are halved, rounded up (so 500K always gives at least 1).
+	ESCAPE_SHARE = 0.5,
+
+	-- What every bag gives, and the odds of its piece's rarity. Then one of that rarity's two
+	-- pieces, half and half; its grade is rolled as for any drop.
+	BAG_GEMS = 5000,
+	BAG_ORE = 500,
+	BAG_EMBLEM_TOKENS = 20,
+	PIECE_ODDS = {
+		{ rarity = "Legendary", chance = 0.9979 },
+		{ rarity = "Mythic", chance = 0.002 },
+		{ rarity = "Secret", chance = 0.0001 },
+	},
+	-- The most bags one OPEN ALL opens (it stops sooner if the gear bag fills).
+	OPEN_ALL_MAX = 100,
+
+	-- TOP DAMAGE (ALL SERVERS) lists this many; the result keeps the top 10's user ids.
+	BOARD_SIZE = 50,
+	RESULT_TOP = 10,
+	-- Each server reads the shared state this often and sends it to the players watching; a fight
+	-- sends its damage this often (W5); the server pays the windows owed to its players this often.
+	READ_EVERY = 10,
+	SEND_EVERY = 5,
+	PAY_EVERY = 30,
+	-- Damage sent this long after the window ends still counts (it was dealt before the end, in the
+	-- fight's last batch). Once damage stops counting (he fell, the window ended, or an admin ended
+	-- it), the window is closed, its result written and its bags paid, CLOSE_AFTER seconds later,
+	-- so a leaderboard update still on its way lands before the result is read.
+	LATE_SECONDS = 10,
+	CLOSE_AFTER = 10,
+	-- How long a window's shared HP and leaderboard are kept in MemoryStore (the result is kept in
+	-- the DataStore for good).
+	KEEP_SECONDS = 7 * 24 * 3600,
+	-- The most unpaid windows a save keeps (the oldest goes first). Paying on join and every
+	-- PAY_EVERY keeps it near 0.
+	OWED_MAX = 60,
+
+	-- The stores' names (WorldBossStore). Studio uses the stand-in store instead, so a playtest
+	-- never writes a result the live game would read.
+	MEMORY_MAP = "WorldBoss",
+	BOARD_PREFIX = "WorldBossTop_",
+	RESULTS_STORE = "WorldBossResults",
+}
+
+return Config

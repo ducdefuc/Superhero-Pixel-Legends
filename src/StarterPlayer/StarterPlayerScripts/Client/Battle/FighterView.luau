@@ -321,7 +321,9 @@ function FighterView.enemyArt(defId: string): (FighterSprite?, boolean)
 		local art = uploaded(SpriteSheets.heroes[hero])
 		return art, art ~= nil
 	end
-	return uploaded(SpriteSheets.enemies[if defId == "WickedClone" then "MisterWicked" else defId]), false
+	-- An enemy drawn from another's sheet (Infinity's Star Twin from his).
+	local look = if definition then definition.look else nil
+	return uploaded(SpriteSheets.enemies[look or (if defId == "WickedClone" then "MisterWicked" else defId)]), false
 end
 
 local function fighterArt(info: FighterInfo): (FighterSprite?, boolean)
@@ -545,6 +547,12 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 		sprite = makeSprite(art, body, mirrored)
 		if info.defId == "WickedClone" then
 			sprite.ImageColor3 = Color3.fromRGB(191, 133, 255)
+		end
+		local enemy = if info.side == "Enemy" then EnemyDefinitions[info.defId] else nil
+		if enemy and enemy.ghost then
+			-- A see-through, pale copy (Infinity's Star Twin).
+			sprite.ImageTransparency = 0.35
+			sprite.ImageColor3 = Color3.fromRGB(190, 225, 255)
 		end
 	else
 		body.BackgroundColor3 = color
@@ -2969,6 +2977,63 @@ function FighterView.revive(view: FighterView, x: number, hp: number, restoreTim
 		setHp(view, hp, true)
 	end
 	FighterView.setEnergy(view, view.info.energy)
+end
+
+-- How long a World Boss takes to grow (Galaxus's Titan Form).
+local GROW_TIME = 0.6
+
+-- A World Boss grows on the screen to `scale` times his size (Galaxus's Titan Form, 1.3x), from his
+-- feet. 1 brings him back.
+function FighterView.setGrow(view: FighterView, scale: number)
+	local sprite = view.sprite
+	if sprite == nil then
+		return
+	end
+	local grow = sprite:FindFirstChild("Grow") :: UIScale?
+	if grow == nil then
+		local made = Instance.new("UIScale")
+		made.Name = "Grow"
+		made.Scale = 1
+		made.Parent = sprite
+		grow = made
+	end
+	if grow then
+		TweenService:Create(grow, TweenInfo.new(GROW_TIME, Enum.EasingStyle.Back), { Scale = scale }):Play()
+	end
+end
+
+-- Infinity's Constellation pieces for 1 to 4 stars (SpriteSheets.enemies.Infinity).
+local STAR_PIECES = { "star", "starLine", "starTriangle", "starDiamond" }
+local STAR_SCALE = 0.7
+
+-- The stars Infinity set on a hero (Constellation), over its head: the piece for the count, none
+-- at 0 (they burst).
+function FighterView.setStars(view: FighterView, count: number)
+	local old = view.root:FindFirstChild("Stars")
+	if old then
+		old:Destroy()
+	end
+	local sheet = SpriteSheets.enemies.Infinity
+	local name = STAR_PIECES[math.clamp(count, 0, #STAR_PIECES)]
+	local image = if sheet and name then sheet.ultimateEffects[name] else nil
+	local art = if image then FighterView.imageArt(image, STAR_SCALE) else nil
+	if art == nil then
+		return
+	end
+	local label = Instance.new("ImageLabel")
+	label.Name = "Stars"
+	label.BackgroundTransparency = 1
+	label.Image = art.image
+	label.ResampleMode = BattleLayout.resampleMode()
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.Position = UDim2.fromScale(0.5, -0.12)
+	label.Size = UDim2.fromScale(art.size.X.Scale / view.root.Size.X.Scale, art.size.Y.Scale / view.root.Size.Y.Scale)
+	label.ZIndex = 9
+	label.Parent = view.root
+	local pop = Instance.new("UIScale")
+	pop.Scale = 0.4
+	pop.Parent = label
+	TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
 return FighterView

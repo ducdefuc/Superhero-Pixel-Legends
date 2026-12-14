@@ -16,6 +16,7 @@ local PlayerDataService = require(script.PlayerData.PlayerDataService)
 local PlayersService = require(script.Players.PlayersService)
 local RewardsService = require(script.Rewards.RewardsService)
 local SummonService = require(script.Summon.SummonService)
+local WorldBossService = require(script.WorldBoss.WorldBossService)
 
 -- Saves first: a battle starts from the player's save.
 PlayerDataService.start()
@@ -27,6 +28,7 @@ ForgeService.start()
 EmblemService.start()
 RewardsService.start()
 PlayersService.start()
+WorldBossService.start()
 AdminService.start()
 
 print(`[{GameConfig.GAME_NAME}] server started`)
