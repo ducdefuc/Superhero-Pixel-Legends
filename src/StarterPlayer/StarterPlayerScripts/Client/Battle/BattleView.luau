@@ -18,6 +18,7 @@ local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinit
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -1531,6 +1532,38 @@ function BattleView.start()
 		bigImpact(focus, hero.color, HeroDefinitions[hero.info.defId].ultimate.kind)
 	end
 
+	-- The latest server state also comes in the snapshot on reconnect.
+	local function originState(id: number, state: BattleTypes.OriginState, announce: boolean)
+		local current = stage
+		local view = fighters[id]
+		if not current or not view or hud.bossId ~= id then
+			return
+		end
+		local boss = OriginBossDefinitions.byId[view.info.defId]
+		if not boss then
+			return
+		end
+		if announce and state.twisted and not (current.originState and current.originState.twisted) then
+			Effects.banner(effectLayer, string.upper(boss.twistName), view.color)
+		end
+		current.originState = state
+		local label = string.upper(boss.name)
+		local color = Color3.new(1, 1, 1)
+		if state.sleeping then
+			label ..= "  •  IMMUNE"
+		elseif state.rings > 0 then
+			label ..= "  •  RINGS " .. state.rings
+		elseif state.resistance ~= "" then
+			label ..= "  •  " .. string.upper(state.resistance) .. " -50%"
+			color = if state.resistance == "Ultimate" then Color3.fromRGB(103, 201, 255) else GOLD
+		elseif state.evolution > 0 then
+			label ..= "  •  EVO " .. state.evolution .. "/5"
+		end
+		BattleHud.originDefense(hud, state.rings, if state.resistance ~= "" then color else nil)
+		hud.bossName.Text = label
+		hud.bossName.TextColor3 = color
+	end
+
 	local function load(snapshot: Snapshot)
 		LimboStep.clear()
 		if battleStats then
@@ -1619,7 +1652,21 @@ function BattleView.start()
 		if rushMenu then
 			BossRushMenu.setRunning(rushMenu, current ~= nil and current.rush ~= nil)
 		end
-		if current and current.rush then
+		if current and current.originBoss then
+			local originBoss = OriginBossDefinitions.byId[current.originBoss]
+			background = BossRushConfig.BACKGROUND
+			stageHud = {
+				label = "ORIGIN BOSS",
+				origin = originBoss.origin,
+				difficulty = string.upper(current.difficulty),
+				difficultyColor = Origins.COLORS[originBoss.origin],
+				rounds = 1,
+				bossLast = true,
+			}
+			if boss and current.originState then
+				originState(boss.id, current.originState, false)
+			end
+		elseif current and current.rush then
 			-- A Boss Rush run: BOSS n/10 and its pile so far on the wave panel, in the Celestial arena.
 			background = BossRushConfig.BACKGROUND
 			stageHud = {
@@ -1651,6 +1698,7 @@ function BattleView.start()
 				playMenu,
 				if current and current.rush
 					then "BOSS RUSH"
+					elseif current and current.originBoss then "ORIGIN BOSS"
 					elseif current then StoryDefinitions.label(current.key)
 					else nil
 			)
@@ -1678,6 +1726,10 @@ function BattleView.start()
 		local at = FighterView.center(target) - UDim2.fromScale(0, lift or 0)
 		if damage <= 0 then
 			-- A shield soaked it all (BLOCKED), or Undying held the fighter at 1 HP (UNDYING).
+			if target.info.defId == "Odin" and stage and stage.originState and stage.originState.sleeping then
+				Effects.number(effectLayer, at, "IMMUNE", GOLD, false)
+				return
+			end
 			local undying = target.statusIcons.Undying ~= nil and target.statusIcons.Shield == nil
 			if undying then
 				SoundPlayer.play("hit_undying")
@@ -2273,6 +2325,21 @@ function BattleView.start()
 	-- A story stage's round starts: its number, the stage's name on the first, and the boss's
 	-- cut-in on a boss stage's last.
 	local function onRoundStart(current: BattleTypes.StageView, round: number)
+		if current.originBoss then
+			local boss = OriginBossDefinitions.byId[current.originBoss]
+			local art = SpriteSheets.enemies[boss.id]
+			SoundPlayer.play("battle_boss_cutin", { force = true })
+			CutIn.play(cutInLayer, {
+				title = boss.name,
+				subtitle = boss.title,
+				color = Origins.COLORS[boss.origin],
+				duration = BOSS_CUT_IN_TIME,
+				fromRight = true,
+				picture = if art then art.card.image else nil,
+				pictureSize = if art then art.card.size else nil,
+			})
+			return
+		end
 		if current.rush then
 			-- Boss Rush: each boss's cut-in as it arrives.
 			local rushBoss = BossRushDefinitions.get(round)
@@ -2427,11 +2494,16 @@ function BattleView.start()
 		local heroId = if definition then definition.hero else nil
 		local ultimate = if heroId then HeroDefinitions[heroId].ultimate else nil
 		local boss = BossRushDefinitions.find(view.info.defId)
+		local originBoss = OriginBossDefinitions.byId[view.info.defId]
 		local art, mirrored = FighterView.enemyArt(view.info.defId)
 		FighterView.ultimatePose(view, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 		SoundPlayer.play("battle_ult_cutin", { force = true })
 		CutIn.play(cutInLayer, {
-			title = if boss then boss.ability elseif ultimate then ultimate.name else "BOSS ULTIMATE",
+			title = if originBoss
+				then originBoss.specialName
+				elseif boss then boss.ability
+				elseif ultimate then ultimate.name
+				else "BOSS ULTIMATE",
 			subtitle = if definition then definition.name else "",
 			color = view.color,
 			duration = BattleConfig.ULTIMATE_PAUSE,
@@ -4196,6 +4268,8 @@ function BattleView.start()
 				SoundPlayer.play("battle_defeat", { force = true })
 				Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "YOUR TEAM FELL")
 			end
+		elseif event.kind == "OriginState" then
+			originState(event.id, event.state, true)
 		elseif event.kind == "Celestial" then
 			SoundPlayer.play("battle_boss_cutin", { force = true })
 			Effects.banner(

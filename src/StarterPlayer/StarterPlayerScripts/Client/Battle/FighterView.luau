@@ -321,7 +321,7 @@ function FighterView.enemyArt(defId: string): (FighterSprite?, boolean)
 		local art = uploaded(SpriteSheets.heroes[hero])
 		return art, art ~= nil
 	end
-	return uploaded(SpriteSheets.enemies[defId]), false
+	return uploaded(SpriteSheets.enemies[if defId == "WickedClone" then "MisterWicked" else defId]), false
 end
 
 local function fighterArt(info: FighterInfo): (FighterSprite?, boolean)
@@ -520,7 +520,7 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 	end
 	-- Fighters on the farther row are drawn smaller, for depth (ROW_SCALE). A dash to the other row
 	-- keeps its own row's size.
-	local depth = ROW_SCALE[rowOf(info)]
+	local depth = ROW_SCALE[rowOf(info)] * (if info.defId == "WickedClone" then 0.68 else 1)
 	width, height = width * depth, height * depth
 
 	local root = Instance.new("Frame")
@@ -543,6 +543,9 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 	if art then
 		body.BackgroundTransparency = 1
 		sprite = makeSprite(art, body, mirrored)
+		if info.defId == "WickedClone" then
+			sprite.ImageColor3 = Color3.fromRGB(191, 133, 255)
+		end
 	else
 		body.BackgroundColor3 = color
 
@@ -1781,6 +1784,7 @@ local function restoreColor(view: FighterView)
 			elseif view.statusIcons.Freeze then FROZEN_COLOR
 			elseif view.statusIcons.TimeStop then TIME_STOP_COLOR
 			elseif view.stunned then STUNNED_COLOR
+			elseif view.info.defId == "WickedClone" then Color3.fromRGB(191, 133, 255)
 			else SPRITE_COLOR
 	else
 		view.body.BackgroundColor3 = view.color

@@ -8,6 +8,16 @@ local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 
+-- Keys are boss ids for progression and origin names for squads/currency.
+export type OriginBossSave = {
+	day: number,
+	wins: { [string]: number },
+	highest: { [string]: number },
+	firstPaid: { [string]: boolean },
+	squads: { [string]: { string } },
+	sigils: { [string]: number },
+}
+
 -- One owned hero. Levels come from XP scrolls (Heroes menu) and from fighting on the team
 -- (PlayerDataConfig.HERO_XP_SHARE), grades from duplicates (summoning, build step 5).
 export type HeroSave = {
@@ -161,6 +171,7 @@ export type SaveData = {
 	playtime: number,
 	-- Boss Rush's best run, first clear and CELESTIAL SEEDS.
 	bossRush: BossRushSave,
+	originBoss: OriginBossSave,
 	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
 	rewards: RewardsSave,
 }
@@ -234,6 +245,7 @@ export type PlayerView = {
 	equippedBorderHero: string,
 	-- Boss Rush, as in the save.
 	bossRush: BossRushSave,
+	originBoss: OriginBossSave,
 	-- MORE > REWARDS and MORE > SETTINGS.
 	rewards: RewardsView,
 	settings: SettingsConfig.Settings,

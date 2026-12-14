@@ -33,6 +33,8 @@ local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local AdminConfig = require(script.Parent.AdminConfig)
+local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
+local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 
 type SaveData = PlayerDataTypes.SaveData
 
@@ -176,7 +178,17 @@ function AdminService.start()
 			answer(player, false, "TURN ADMIN MODE ON FIRST")
 			return
 		end
-		if action == "MaxAll" then
+		if action == "ResetOriginWins" then
+			save.originBoss.wins = {}
+			PlayerDataService.changed(player)
+			answer(player, true, "ORIGIN WINS RESET")
+		elseif action == "OpenOriginTiers" then
+			for _, boss in OriginBossDefinitions.BOSSES do
+				save.originBoss.highest[boss.id] = #OriginBossConfig.TIERS
+			end
+			PlayerDataService.changed(player)
+			answer(player, true, "ORIGIN TIERS OPEN")
+		elseif action == "MaxAll" then
 			Progress.maxEverything(save)
 			refill(save)
 			PlayerDataService.changed(player)

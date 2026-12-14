@@ -150,7 +150,16 @@ type AbilityRun = {
 }
 
 -- One status effect on a fighter (see StatusEffects).
+type OriginFight = {
+	view: BattleTypes.OriginState,
+	nextPulse: number,
+	ultDamage: number,
+	otherDamage: number,
+	spawnClones: boolean,
+}
+
 type Status = {
+	applied: number?,
 	-- Seconds left.
 	timer: number,
 	-- The effect's strength (a share, such as 0.3 for Guard's 30%). For Burn, Poison and Bleed the
@@ -163,6 +172,8 @@ type Status = {
 }
 
 type Fighter = {
+	originFight: OriginFight?,
+	statusSequence: number,
 	id: number,
 	side: Side,
 	defId: string,
@@ -347,6 +358,7 @@ export type Battle = {
 	-- A Boss Rush run's boss being fought (nil otherwise): whether it turned Celestial, its Fury
 	-- level (0 before it) and the battle seconds it has been fought (BossRushConfig).
 	rush: BattleTypes.RushView?,
+	originBoss: Fighter?,
 }
 
 local BattleSim = {}
@@ -419,6 +431,7 @@ local function addFighter(
 ): Fighter
 	local maxHp = math.round(stats.maxHp * hpScale)
 	local fighter: Fighter = {
+		statusSequence = 0,
 		id = battle.nextId,
 		side = side,
 		defId = defId,
@@ -494,6 +507,9 @@ end
 -- Freeze, Stun and Time stop: no moving, no attacking, no ultimate. Nothing holds a boss
 -- (applyStatus).
 local function canAct(fighter: Fighter): boolean
+	if fighter.originFight and fighter.originFight.view.sleeping then
+		return false
+	end
 	if isBoss(fighter) then
 		return true
 	end
@@ -617,15 +633,23 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 	elseif effect == "Regen" or effect == "Shield" then
 		value = math.max(1, math.round(target.maxHp * strength))
 	end
+	target.statusSequence += 1
 	local current = target.statuses[effect]
 	if current then
+		current.applied = target.statusSequence
 		current.timer = math.max(current.timer, seconds)
 		if value > current.value then
 			current.value = value
 			current.source = source
 		end
 	else
-		target.statuses[effect] = { timer = seconds, value = value, source = source, tick = StatusEffects.TICK }
+		target.statuses[effect] = {
+			applied = target.statusSequence,
+			timer = seconds,
+			value = value,
+			source = source,
+			tick = StatusEffects.TICK,
+		}
 	end
 	-- The Stun event first: the screen's ultimates go by it to tell which enemies a stun reaches.
 	if effect == "Stun" and current == nil then
@@ -874,6 +898,7 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		end
 	end
 	-- A Boss Rush boss starts plain: no Celestial mode or Fury yet.
+	battle.originBoss = nil
 	battle.rush = if plan and plan.rush then { celestial = false, fury = 0, seconds = 0 } else nil
 	for order, enemyId in enemyIds do
 		local definition = EnemyDefinitions[enemyId]
@@ -882,6 +907,16 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		local x = homeX + BattleConfig.ENEMY_ENTER_DISTANCE
 		local fighter = addFighter(battle, "Enemy", enemyId, order, x, homeX, definition.stats, hpScale, attackScale)
 		fighter.origin = definition.origin
+		if plan and plan.originBoss == enemyId then
+			battle.originBoss = fighter
+			fighter.originFight = {
+				view = { twisted = false, rings = 0, evolution = 0, resistance = "", sleeping = false, fury = 0 },
+				nextPulse = 0,
+				ultDamage = 0,
+				otherDamage = 0,
+				spawnClones = false,
+			}
+		end
 		local special = definition.special
 		if special then
 			fighter.specialTimer = special.first or special.cooldown
@@ -926,9 +961,10 @@ local function nearestOpponent(battle: Battle, fighter: Fighter): Fighter?
 	local nearest: Fighter? = nil
 	local nearestGap = math.huge
 	local nearestTaunts = false
+	local back = fighter.side == "Enemy" and EnemyDefinitions[fighter.defId].targetBack
 	for _, other in battle.fighters do
 		if other.side ~= fighter.side and inFight(other) and not PassiveRunner.hidden(battle, other) then
-			local gap = math.abs(other.x - fighter.x)
+			local gap = if back then -other.slot else math.abs(other.x - fighter.x)
 			local taunts = other.statuses.Taunt ~= nil
 			if (taunts and not nearestTaunts) or (taunts == nearestTaunts and gap < nearestGap) then
 				nearest = other
@@ -1027,6 +1063,70 @@ local function fall(battle: Battle, fighter: Fighter, events: { BattleEvent })
 	emit(events, { kind = "Death", id = fighter.id })
 end
 
+-- Only visible changes travel to the client. Timers stay on the server.
+local function tellOrigin(boss: Fighter, state: OriginFight, events: { BattleEvent })
+	emit(events, { kind = "OriginState", id = boss.id, state = table.clone(state.view) })
+end
+
+local function realmBurn(battle: Battle, boss: Fighter, events: { BattleEvent })
+	for _, hero in livingHeroes(battle) do
+		applyStatus(hero, "Burn", events, { source = boss, seconds = 5, strength = 0.25 })
+	end
+end
+
+-- Trigger directly on HP loss so later strikes of the same combo see the new defense.
+local function twist(battle: Battle, boss: Fighter, state: OriginFight, events: { BattleEvent })
+	local view = state.view
+	if view.twisted or boss.hp > boss.maxHp * 0.5 or not boss.alive then
+		return
+	end
+	view.twisted = true
+	local id = boss.defId
+	if id == "Dormama" then
+		realmBurn(battle, boss, events)
+		state.nextPulse = battle.elapsed + 3
+	elseif id == "XuWenxu" then
+		view.rings = 10
+		state.nextPulse = battle.elapsed + 10
+	elseif id == "TheCreator" then
+		state.nextPulse = battle.elapsed + 8
+	elseif id == "Odin" then
+		view.sleeping = true
+		state.nextPulse = battle.elapsed + 4
+		applyStatus(boss, "Regen", events, { source = boss, seconds = 4, strength = 0.025 })
+	elseif id == "MisterWicked" then
+		state.spawnClones = true
+	elseif id == "ElevatedEvolusionary" then
+		view.evolution = 5
+		applyStatus(boss, "Shield", events, { source = boss, seconds = math.huge, strength = 0.1 })
+	end
+	tellOrigin(boss, state, events)
+end
+
+-- Don't append to the fighter array while an attack is iterating over it.
+local function spawnClones(battle: Battle, boss: Fighter, state: OriginFight, events: { BattleEvent })
+	state.spawnClones = false
+	local stats = EnemyDefinitions.WickedClone.stats
+	for i = 1, 2 do
+		local x = boss.homeX - i * 6
+		local clone = addFighter(
+			battle,
+			"Enemy",
+			"WickedClone",
+			i + 1,
+			x,
+			x,
+			stats,
+			boss.maxHp * 0.1 / stats.maxHp,
+			boss.attack * 0.35 / stats.attack
+		)
+		clone.origin = boss.origin
+		emit(events, { kind = "Spawn", fighter = info(clone) })
+	end
+end
+
+local ringReturn: (Battle, Fighter, Fighter, { BattleEvent }) -> ()
+
 -- The target loses `damage` HP, all that changes it already counted: a Hit event, then its fall or
 -- the energy the damage charges. Undying keeps it at 1 HP, and so does admin mode's UNKILLABLE for
 -- heroes; a hero's passive may save it from falling (PassiveRunner.wouldFall). `passive` marks a
@@ -1063,6 +1163,26 @@ local function loseHp(
 		})
 		return damage
 	end
+	local state = target.originFight
+	local counter: Fighter? = nil
+	if state then
+		local view = state.view
+		if view.sleeping then
+			damage = 0
+		elseif view.rings > 0 and damage > 0 and not status then
+			view.rings -= 1
+			damage = math.max(1, math.round(damage * 0.5))
+			tellOrigin(target, state, events)
+			for _, source in battle.fighters do
+				if source.id == sourceId and source.side == "Hero" then
+					counter = source
+					break
+				end
+			end
+		elseif view.resistance == (if ultimate then "Ultimate" else "Attack") then
+			damage = math.round(damage * 0.5)
+		end
+	end
 	local holds = target.statuses.Undying ~= nil or (battle.unkillable and target.side == "Hero")
 	local floor = if holds then math.min(1, target.hp) else 0
 	local hp = math.max(target.hp - damage, floor)
@@ -1090,9 +1210,22 @@ local function loseHp(
 		fall(battle, target, events)
 		PassiveRunner.fell(battle, target, sourceId, had, events)
 	elseif lost > 0 then
+		if state then
+			if state.view.twisted and target.defId == "TheCreator" then
+				if ultimate then
+					state.ultDamage += lost
+				else
+					state.otherDamage += lost
+				end
+			end
+			twist(battle, target, state, events)
+		end
 		local rate = target.energyRate * PassiveRunner.energyScale(battle, target)
 		gainEnergy(target, lost / target.maxHp * BattleConfig.ENERGY_FROM_DAMAGE * rate, events)
 		PassiveRunner.hurt(battle, target, events)
+	end
+	if counter and counter.alive then
+		ringReturn(battle, target, counter, events)
 	end
 	return lost
 end
@@ -1164,8 +1297,21 @@ local function dealDamage(
 	passive: boolean?
 ): boolean
 	local pet = battle.pet
-	-- Blind: a blinded fighter misses some of its normal attacks.
-	if not ultimate and not passive then
+	local enemy = if attacker.side == "Enemy" then EnemyDefinitions[attacker.defId] else nil
+	local trueHits = enemy and enemy.trueHits
+	if target.originFight and target.originFight.view.sleeping then
+		loseHp(battle, target, 0, events, attacker.id, false, ultimate, nil, nil, nil, passive)
+		return false
+	end
+	-- Only ordinary attacks check Blind and the warlord's footwork.
+	if not ultimate and not passive and not trueHits then
+		if target.side == "Enemy" then
+			local dodge = EnemyDefinitions[target.defId].dodge
+			if dodge and battle.rng:NextNumber() < dodge then
+				emit(events, { kind = "Miss", source = attacker.id, target = target.id })
+				return false
+			end
+		end
 		local blind = strengthOf(attacker, "Blind")
 		if blind > 0 and battle.rng:NextNumber() < blind then
 			emit(events, { kind = "Miss", source = attacker.id, target = target.id, blind = true })
@@ -1174,7 +1320,7 @@ local function dealDamage(
 	end
 	-- A pet's dodge: the attack may hit an illusion instead. It or the hero's own dodge stat can make
 	-- it miss.
-	if target.side == "Hero" and not ultimate then
+	if target.side == "Hero" and not ultimate and not trueHits and not (passive and attacker.defId == "XuWenxu") then
 		local petDodge = if pet and pet.dodgeTimer > 0 then pet.dodge else 0
 		local missChance = 1 - (1 - petDodge) * (1 - target.dodge) * (1 - PassiveRunner.dodge(battle, target))
 		if missChance > 0 and battle.rng:NextNumber() < missChance then
@@ -1269,6 +1415,10 @@ local function dealDamage(
 	return true
 end
 
+ringReturn = function(battle, boss, hero, events)
+	dealDamage(battle, boss, hero, rollDamage(battle, boss, 0.4), false, false, events, true)
+end
+
 -- A passive's hit (PassiveRunner): `power` times the hero's attack on the target. It can't miss or
 -- crit.
 local function passiveStrike(battle: Battle, hero: Fighter, target: Fighter, power: number, events: { BattleEvent })
@@ -1320,6 +1470,47 @@ local function strike(battle: Battle, attacker: Fighter, target: Fighter, events
 	local landed = dealDamage(battle, attacker, target, damage, crit, false, events)
 	if landed and attacker.side == "Enemy" then
 		attackStatus(battle, attacker, target, events)
+		local definition = EnemyDefinitions[attacker.defId]
+		local every = definition.stealEvery
+		if every and target.alive and attacker.attacks % every == 0 then
+			local newest: Effect? = nil
+			local stamp = -1
+			for effect, status in target.statuses do
+				if StatusEffects.DEFINITIONS[effect].buff and (status.applied or 0) > stamp then
+					newest = effect
+					stamp = status.applied or 0
+				end
+			end
+			if newest then
+				endStatus(target, newest, events)
+				applyStatus(attacker, "Might", events, { source = attacker, seconds = 5, strength = 0.2 })
+			end
+		end
+		local pierce = definition.attackPierce
+		if pierce and attacker.attacks % pierce.every == 0 then
+			local behind: Fighter? = nil
+			for _, other in livingHeroes(battle) do
+				if
+					other.slot > target.slot
+					and (not behind or other.slot < behind.slot)
+					and not PassiveRunner.hidden(battle, other)
+				then
+					behind = other
+				end
+			end
+			if behind then
+				dealDamage(
+					battle,
+					attacker,
+					behind,
+					rollDamage(battle, attacker, pierce.power),
+					false,
+					false,
+					events,
+					true
+				)
+			end
+		end
 	end
 	-- A giant's attack (Ultimate.giant) lands on every other enemy in place too, each for the same
 	-- damage. Those are extra hits, not attacks: they can't miss and don't count for its passive, and
@@ -1514,6 +1705,9 @@ local function fireCelestial(battle: Battle, boss: Fighter, heroes: { Fighter },
 	end
 end
 
+local ORIGIN_CURSES: { Passives.CurseOption } =
+	{ { effect = "Weaken" }, { effect = "Slow" }, { effect = "ArmorBreak" }, { effect = "Blind" }, { effect = "Seal" } }
+
 -- An enemy's special goes off: its hit on every hero, then its effects. Its timer starts over.
 local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEvent })
 	local definition = EnemyDefinitions[fighter.defId]
@@ -1537,6 +1731,34 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 		return
 	end
 	emit(events, { kind = "Ultimate", id = fighter.id })
+	if battle.originBoss == fighter then
+		fighter.cooldown = math.max(fighter.cooldown, BattleConfig.ULTIMATE_GAP * attackRate(battle, fighter))
+	end
+	if move.sealFirst then
+		for _, hero in heroes do
+			applyStatus(hero, "Seal", events, { seconds = move.sealFirst, source = fighter })
+		end
+	end
+	local random = move.random
+	if random then
+		for _ = 1, random.count do
+			if #heroes == 0 then
+				break
+			end
+			local picked = heroes[battle.rng:NextInteger(1, #heroes)]
+			local crit = battle.rng:NextNumber() < fighter.critChance
+			dealDamage(
+				battle,
+				fighter,
+				picked,
+				rollDamage(battle, fighter, random.hit * (if crit then fighter.critDamage else 1)),
+				crit,
+				true,
+				events
+			)
+			heroes = livingHeroes(battle)
+		end
+	end
 	local hit = move.hit
 	if hit then
 		-- Like an ultimate's hit: it can't miss, and each hero gets its own roll.
@@ -1546,6 +1768,32 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 			dealDamage(battle, fighter, hero, damage, crit, true, events)
 		end
 		heroes = livingHeroes(battle)
+	end
+	if move.focus then
+		local most: Fighter? = nil
+		for _, hero in heroes do
+			if not PassiveRunner.hidden(battle, hero) and (not most or hero.hp > most.hp) then
+				most = hero
+			end
+		end
+		if most then
+			local crit = battle.rng:NextNumber() < fighter.critChance
+			dealDamage(
+				battle,
+				fighter,
+				most,
+				rollDamage(battle, fighter, move.focus * (if crit then fighter.critDamage else 1)),
+				crit,
+				true,
+				events
+			)
+			applyStatus(most, "ArmorBreak", events, { source = fighter, seconds = 5 })
+		end
+	end
+	if move.curseSeconds then
+		for _, hero in heroes do
+			PassiveRunner.curse(battle, fighter, hero, ORIGIN_CURSES, move.curseSeconds, events)
+		end
 	end
 	for _, given in move.statuses do
 		local options = { seconds = given.seconds, strength = given.strength, source = fighter }
@@ -1579,7 +1827,7 @@ end
 -- Whether the fighter is a boss whose special is charged and could start its cut-in now, but for
 -- another ultimate (useSpecial).
 local function bossCharged(battle: Battle, fighter: Fighter): boolean
-	if not (fighter.alive and isBoss(fighter)) or battle.lab then
+	if not (fighter.alive and isBoss(fighter) and canAct(fighter)) or battle.lab then
 		return false
 	end
 	local special = EnemyDefinitions[fighter.defId].special
@@ -2937,6 +3185,7 @@ local function reportBossCharges(battle: Battle, events: { BattleEvent })
 			and battle.cutIn == nil
 			and battle.lab == nil
 			and fighter.action ~= "Entering"
+			and canAct(fighter)
 			and nearestOpponent(battle, fighter) ~= nil
 		then
 			pace = specialPace(battle, fighter)
@@ -3051,6 +3300,74 @@ local function finishStage(battle: Battle, won: boolean, events: { BattleEvent }
 	})
 end
 
+-- One clock for Fury across both boss modes. Cut-ins don't count.
+local function furyAt(seconds: number): number
+	if seconds + TIMER_DONE < BossRushConfig.FURY_AFTER then
+		return 0
+	end
+	return 1 + math.floor((seconds + TIMER_DONE - BossRushConfig.FURY_AFTER) / BossRushConfig.FURY_STEP)
+end
+
+local function furyScale(level: number): (number, number)
+	if level == 0 then
+		return 1, 1
+	end
+	return 1 + BossRushConfig.FURY_ATTACK + (level - 1) * BossRushConfig.FURY_STEP_ATTACK, 1 + BossRushConfig.FURY_SPEED
+end
+
+local function tickOrigin(battle: Battle, boss: Fighter, events: { BattleEvent })
+	local state = boss.originFight
+	if not state or not boss.alive then
+		return
+	end
+	local view = state.view
+	local id = boss.defId
+	local now = battle.elapsed
+	twist(battle, boss, state, events)
+	local changed = false
+	local fury = furyAt(now)
+	if fury > view.fury then
+		view.fury = fury
+		emit(events, { kind = "Fury", id = boss.id, level = fury })
+		changed = true
+	end
+	if id == "ElevatedEvolusionary" and not view.twisted then
+		local stacks = math.min(5, math.floor((now + TIMER_DONE) / 12))
+		if stacks ~= view.evolution then
+			view.evolution = stacks
+			changed = true
+		end
+	end
+	if view.twisted and now + TIMER_DONE >= state.nextPulse then
+		if id == "Dormama" then
+			realmBurn(battle, boss, events)
+			state.nextPulse += 3
+		elseif id == "XuWenxu" then
+			view.rings = 10
+			state.nextPulse += 10
+			changed = true
+		elseif id == "TheCreator" then
+			view.resistance = if state.ultDamage > state.otherDamage
+				then "Ultimate"
+				elseif state.otherDamage > state.ultDamage then "Attack"
+				else ""
+			state.ultDamage, state.otherDamage = 0, 0
+			state.nextPulse += 8
+			changed = true
+		elseif view.sleeping then
+			view.sleeping = false
+			applyStatus(boss, "Might", events, { source = boss, strength = 0.25, seconds = math.huge })
+			changed = true
+		end
+	end
+	local damage, speed = furyScale(fury)
+	boss.rushDamage = damage * (1 + 0.08 * view.evolution)
+	boss.rushSpeed = speed
+	if changed then
+		tellOrigin(boss, state, events)
+	end
+end
+
 -- A Boss Rush boss's Celestial mode and Fury (BossRushConfig): it turns Celestial once at half HP,
 -- and flies into a Fury after FURY_AFTER battle seconds, stronger every FURY_STEP after that. What
 -- they add goes on its rushDamage and rushSpeed.
@@ -3068,22 +3385,15 @@ local function tickRush(battle: Battle, dt: number, events: { BattleEvent })
 			rush.celestial = true
 			emit(events, { kind = "Celestial", id = fighter.id })
 		end
-		local fury = 0
-		if rush.seconds >= BossRushConfig.FURY_AFTER then
-			fury = 1 + math.floor((rush.seconds - BossRushConfig.FURY_AFTER) / BossRushConfig.FURY_STEP)
-		end
+		local fury = furyAt(rush.seconds)
 		if fury > rush.fury then
 			rush.fury = fury
 			emit(events, { kind = "Fury", id = fighter.id, level = fury })
 		end
-		local damage, speed = 1, 1
+		local damage, speed = furyScale(fury)
 		if rush.celestial then
 			damage *= 1 + BossRushConfig.CELESTIAL_ATTACK
 			speed *= 1 + BossRushConfig.CELESTIAL_SPEED
-		end
-		if rush.fury > 0 then
-			damage *= 1 + BossRushConfig.FURY_ATTACK + (rush.fury - 1) * BossRushConfig.FURY_STEP_ATTACK
-			speed *= 1 + BossRushConfig.FURY_SPEED
 		end
 		fighter.rushDamage = damage
 		fighter.rushSpeed = speed
@@ -3118,6 +3428,10 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 				difficulty = plan.difficulty,
 				rounds = #plan.rounds,
 				rush = if battle.rush then table.clone(battle.rush) else nil,
+				originBoss = plan.originBoss,
+				originState = if battle.originBoss and battle.originBoss.originFight
+					then table.clone(battle.originBoss.originFight.view)
+					else nil,
 			}
 			else nil,
 	}
@@ -3256,7 +3570,7 @@ function BattleSim.changeTeam(battle: Battle, team: { TeamMember }, pet: BattleP
 	end
 	battle.team = team
 	battle.petChoice = pet
-	if battle.phase == "Over" or (battle.plan and battle.plan.rush) then
+	if battle.phase == "Over" or battle.originBoss or (battle.plan and battle.plan.rush) then
 		-- A finished story stage, or a Boss Rush run (it can't start over): the next one starts with
 		-- them.
 		return events
@@ -3612,6 +3926,9 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			tickGiants(battle, dt, events)
 			tickLab(battle, dt, events)
 			tickRush(battle, dt, events)
+			if battle.originBoss then
+				tickOrigin(battle, battle.originBoss, events)
+			end
 			startReadyUltimate(battle, events)
 			if battle.cutIn == nil then
 				tickPetTimer(battle, dt, events)
@@ -3627,9 +3944,13 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 				end
 			end
 		end
+		local main = battle.originBoss
+		if main and main.alive and main.originFight and main.originFight.spawnClones then
+			spawnClones(battle, main, main.originFight, events)
+		end
 		rememberHp(battle)
 		local plan = battle.plan
-		if not anyAlive(battle, "Enemy") then
+		if (battle.originBoss and not battle.originBoss.alive) or not anyAlive(battle, "Enemy") then
 			table.clear(battle.blasts)
 			if plan and battle.wave >= #plan.rounds then
 				finishStage(battle, true, events)

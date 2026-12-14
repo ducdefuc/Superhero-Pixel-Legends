@@ -29,6 +29,10 @@ export type AttackStatus = {
 -- Then it gives each effect to the hero with the most energy ("MostEnergy"), to every living hero
 -- ("Team") or to every living enemy, itself too ("Allies").
 export type Special = {
+	random: { count: number, hit: number }?,
+	focus: number?,
+	curseSeconds: number?,
+	sealFirst: number?,
 	cooldown: number,
 	first: number?,
 	hit: number?,
@@ -43,6 +47,11 @@ export type Special = {
 }
 
 export type EnemyDefinition = {
+	dodge: number?,
+	targetBack: boolean?,
+	trueHits: boolean?,
+	attackPierce: { every: number, power: number }?,
+	stealEvery: number?,
 	name: string,
 	stats: BattleTypes.FighterStats,
 	-- Who wins against whom in battle (see Origins). The Infinite enemies below have none yet: the
@@ -797,6 +806,81 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 5600, attack = 52, attackInterval = 1.5, range = 8, moveSpeed = 8, critChance = 0.15 },
 	},
+	-- Origin Boss. The vat clones share the trait but have no special.
+	Dormama = {
+		color = Origins.COLORS.Mystic,
+		name = "Dormama",
+		origin = "Mystic",
+		boss = true,
+		stats = { maxHp = 6600, attack = 58, range = 30, attackInterval = 1.5, critChance = 0.14, moveSpeed = 8 },
+		special = {
+			cooldown = 10,
+			first = 5,
+			hit = 1.8,
+			statuses = { { effect = "Burn", to = "Team", seconds = 5, strength = 0.15 } },
+		},
+		attackStatus = { effect = "Burn", chance = 0.4, strength = 0.15, seconds = 5 },
+	},
+	XuWenxu = {
+		color = Origins.COLORS.Skill,
+		name = "Xu Wenxu",
+		origin = "Skill",
+		boss = true,
+		stats = { maxHp = 6000, attack = 58, range = 28, attackInterval = 1.3, critChance = 0.18, moveSpeed = 8 },
+		special = {
+			cooldown = 11,
+			first = 5,
+			hit = 0.6,
+			random = { count = 10, hit = 0.4 },
+			statuses = { { effect = "Slow", to = "Team", seconds = 3, strength = 0.3 } },
+		},
+		dodge = 0.25,
+	},
+	TheCreator = {
+		color = Origins.COLORS.Tech,
+		name = "The Creator",
+		origin = "Tech",
+		boss = true,
+		stats = { maxHp = 6800, attack = 60, range = 30, attackInterval = 1.5, critChance = 0.12, moveSpeed = 8 },
+		special = { cooldown = 11, first = 6, hit = 1.7, statuses = {}, sealFirst = 3 },
+		targetBack = true,
+	},
+	Odin = {
+		color = Origins.COLORS.Cosmic,
+		name = "Odin",
+		origin = "Cosmic",
+		boss = true,
+		stats = { maxHp = 7400, attack = 56, range = 8, attackInterval = 1.6, critChance = 0.15, moveSpeed = 8 },
+		special = { cooldown = 11, first = 6, hit = 1.3, focus = 2, statuses = {} },
+		trueHits = true,
+		attackPierce = { every = 4, power = 0.8 },
+	},
+	MisterWicked = {
+		color = Origins.COLORS.Mutant,
+		name = "Mister Wicked",
+		origin = "Mutant",
+		boss = true,
+		stats = { maxHp = 6200, attack = 58, range = 28, attackInterval = 1.4, critChance = 0.15, moveSpeed = 8 },
+		special = { cooldown = 10, first = 5, hit = 1.6, statuses = {}, curseSeconds = 4 },
+		stealEvery = 3,
+	},
+	WickedClone = {
+		color = Origins.COLORS.Mutant,
+		name = "Vat Clone",
+		origin = "Mutant",
+		boss = false,
+		stats = { maxHp = 6200, attack = 58, range = 28, attackInterval = 1.4, critChance = 0.15, moveSpeed = 8 },
+		stealEvery = 3,
+	},
+	ElevatedEvolusionary = {
+		color = Origins.COLORS.Science,
+		name = "Elevated Evolusionary",
+		origin = "Science",
+		boss = true,
+		stats = { maxHp = 6600, attack = 55, range = 28, attackInterval = 1.5, critChance = 0.14, moveSpeed = 8 },
+		special = { cooldown = 10, first = 5, hit = 1.6, statuses = { { effect = "Slow", to = "Team", seconds = 4 } } },
+	},
+
 	-- Celestial Rush. Base hit and cadence here, targeting, follow-ups and conditional
 	-- effects in BattleSim.fireCelestial. See BossRushDefinitions for the dossiers.
 	Teflan = {
