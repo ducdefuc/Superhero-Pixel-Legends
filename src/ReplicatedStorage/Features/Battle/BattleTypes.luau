@@ -81,6 +81,9 @@ export type TeamMember = {
 	ascended: boolean?,
 	gear: GearTypes.Bonus?,
 	pieces: { WornPiece }?,
+	-- The TEST LAB's allies (ALLIES on): they just stand in their places, with no attacks, ultimates,
+	-- passive or gear abilities, so the tested hero is the one to watch (owner, 2026-12-15).
+	idle: boolean?,
 }
 
 -- The equipped pet a battle is fought with: which pet (PetDefinitions), its quality (0 to 1)
@@ -266,6 +269,8 @@ export type BattleEvent =
 	| { kind: "Limbo", source: number, target: number, held: boolean }
 	| { kind: "LimboCut", source: number, target: number }
 	| { kind: "DelayedBlast", source: number, targets: { number } }
+	-- One tick of a pool ultimate (Acid Mire): the enemies it reaches this tick.
+	| { kind: "PoolTick", source: number, targets: { number } }
 	| { kind: "TeamShield", active: boolean }
 	| { kind: "TeamBoost", active: boolean }
 	| { kind: "TeamDodge", active: boolean }

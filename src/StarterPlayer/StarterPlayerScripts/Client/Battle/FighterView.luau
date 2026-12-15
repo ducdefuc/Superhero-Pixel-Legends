@@ -17,6 +17,7 @@ local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinit
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -330,7 +331,8 @@ end
 
 local function fighterArt(info: FighterInfo): (FighterSprite?, boolean)
 	if info.side == "Hero" then
-		return uploaded(SpriteSheets.heroes[info.defId]), false
+		-- An ascended hero shows its ascended form once its sheet is uploaded (HeroArt).
+		return uploaded(HeroArt.of(info.defId, info.ascended)), false
 	end
 	return FighterView.enemyArt(info.defId)
 end

@@ -78,6 +78,73 @@ def ids_of(value: int | list[int] | dict) -> list[int]:
     return value if isinstance(value, list) else [value]
 
 
+# Loose effects (owner, 2026-12-15: "Make sure that the background effects are always included"): a
+# small part drawn round a pose's body (a spark, flame, leaf or wisp) is taken for one of its effects.
+# It's under LOOSE_MAX_SHARE of the body's pixels, within LOOSE_REACH of the body's height from it,
+# level with it (its middle no higher than LOOSE_REACH above the body's top and no lower than its
+# feet), and nearer that body than any other frame. The effect rows under the poses are too low to
+# count.
+LOOSE_MIN_PIXELS = 20
+LOOSE_MAX_SHARE = 0.15
+LOOSE_FRAME_SHARE = 0.3
+LOOSE_REACH = 0.15
+
+
+def loose_effects(hero: dict, parts: list, same_sheet_effects: bool) -> dict[str, list[int]]:
+    """The parts that look like a pose's effects but aren't listed with it, by pose. Parts the hero
+    uses elsewhere (its effect and ultimate pieces, icon, card) or lists in `looseParts` (parts by a
+    pose that aren't its effects) don't count. A part that hangs below the pose's feet comes negative:
+    listed with the pose, it would set the frame's bottom and lift the hero."""
+    poses = [(f"idle {index}", value) for index, value in enumerate(hero["idle"], 1)]
+    poses += [(key, hero[key]) for key in POSES if key in hero]
+    used = set(hero.get("looseParts", []))
+    for _, value in poses:
+        used |= set(ids_of(value))
+    for key in ("icon", "card"):
+        if key in hero:
+            used |= set(ids_of(hero[key]))
+    if same_sheet_effects:
+        for key in ("effect", "hitEffect"):
+            if key in hero:
+                used |= set(ids_of(hero[key]))
+        for value in hero.get("ultimateEffects", {}).values():
+            used |= set(ids_of(value))
+    by_id = {part.id: part for part in parts}
+    # Each pose's body: its biggest part.
+    bodies = {}
+    for name, value in poses:
+        members = [by_id[i] for i in ids_of(value) if i in by_id]
+        if members:
+            bodies[name] = max(members, key=lambda part: part.pixels)
+    if not bodies:
+        return {}
+    body_pixels = float(np.median([part.pixels for part in bodies.values()]))
+    pose_of = {part.id: name for name, part in bodies.items()}
+    poses_by_name = {name: ids_of(value) for name, value in poses}
+    # Every frame on the sheet, a pose or not, so a spark nearer another frame isn't counted.
+    frames = [part for part in parts if part.pixels >= body_pixels * LOOSE_FRAME_SHARE or part.id in pose_of]
+
+    def gap(a, b) -> float:
+        dx = max(b.x0 - a.x1, a.x0 - b.x1, 0)
+        dy = max(b.y0 - a.y1, a.y0 - b.y1, 0)
+        return math.hypot(dx, dy)
+
+    found: dict[str, list[int]] = {}
+    for part in parts:
+        if part.id in used or not (LOOSE_MIN_PIXELS <= part.pixels < body_pixels * LOOSE_MAX_SHARE):
+            continue
+        nearest = min(frames, key=lambda frame: gap(part, frame))
+        if nearest.id not in pose_of:
+            continue
+        reach = (nearest.y1 - nearest.y0) * LOOSE_REACH
+        middle = (part.y0 + part.y1) / 2
+        if gap(part, nearest) <= reach and nearest.y0 - reach <= middle <= nearest.y1:
+            pose = pose_of[nearest.id]
+            feet = max(by_id[i].y1 for i in poses_by_name[pose] if i in by_id)
+            found.setdefault(pose, []).append(-part.id if part.y1 > feet else part.id)
+    return found
+
+
 def cut_value(rgba: np.ndarray, labels: np.ndarray, value: int | list[int] | dict) -> np.ndarray:
     """Cuts an ultimate piece: part numbers, or `{"parts": [...], "box": [x0, y0, x1, y1]}` for a piece
     the sheet's haze joins to its neighbours (only those parts' pixels inside the box on the sheet)."""
@@ -336,10 +403,18 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     to_check += [(f"ultimateEffects.{name}", value, fx_known) for name, value in hero.get("ultimateEffects", {}).items()]
     if effects_sheet:
         to_check.append(("effectsSheet.body", effects_sheet["body"], fx_known))
+    to_check.append(("looseParts", hero.get("looseParts", []), known))
     for key, value, ids in to_check:
         missing = [i for i in ids_of(value) if i not in ids]
         if missing:
             raise ValueError(f"{hero_id}: {key} uses part ids {missing}, which aren't on its sheet")
+    for pose, ids in loose_effects(hero, parts, not effects_sheet).items():
+        low = [-i for i in ids if i < 0]
+        print(
+            f"WARNING: {hero_id}: its {pose} pose leaves out parts {sorted(abs(i) for i in ids)} next to it:"
+            " list them with it if they're its effects (sparks, flames, leaves), or in looseParts if they"
+            " aren't" + (f"; {low} hang below its feet and would lift it" if low else "")
+        )
     for key in ("ultimateEffectHeights", "ultimateEffectWidths"):
         unknown = sorted(set(hero.get(key, {})) - set(hero.get("ultimateEffects", {})))
         if unknown:

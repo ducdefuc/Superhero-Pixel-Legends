@@ -541,7 +541,13 @@ function KitLab.run(given: Options?): Result
 			local class = definition.role
 			local rounds = seconds / ROUND
 			local templateAttack = standInAttack[slot]
-			local step = KitLabData.STEP[definition.rarity]
+			-- An ascended hero is priced a rarity up (docs/ASCENSION.md: an ascended Rare matches an Epic,
+			-- and so on), its step and its target both.
+			local rarity = definition.rarity
+			if options.ascended and HeroStats.canAscend(id) then
+				rarity = RARITIES[(table.find(RARITIES, rarity) :: number) + 1]
+			end
+			local step = KitLabData.STEP[rarity]
 			local own = { attack = 0, ultimate = 0, passive = 0, status = 0 }
 			local ultimates, attacks = 0, 0
 			local effects: { [string]: number } = {}
@@ -592,7 +598,7 @@ function KitLab.run(given: Options?): Result
 				effects = effectTotal * step,
 				worth = 0,
 				index = 0,
-				target = KitLabData.TARGET[definition.rarity],
+				target = KitLabData.TARGET[rarity],
 				ratio = 0,
 				ultimates = ultimates / rounds,
 				attacks = attacks / rounds,

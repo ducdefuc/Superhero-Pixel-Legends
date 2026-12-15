@@ -201,7 +201,7 @@ creativity: most heroes are unique, so their kits should be too.
 
 Ascension adds one new line from the ascended form (owner, 2026-12-15; `docs/ASCENSION.md`). The
 Rare and Epic ascended kits below are A2's design (approved by the owner 2026-12-15); the
-Legendary and Mythic ones still raise one number or add one line until A3.
+Legendary and Mythic ones are A3's (approved by the owner 2026-12-15).
 
 ### Synergies
 
@@ -411,40 +411,40 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Empathy Alien | Epic | Support | Keep | Empathic Bloom 1.07 | Empathic Bloom 1.07 | Eden Lullaby 1.03 |
 | Enigma | Epic | Support | New | Fishbowl Drones 1.02 | Fishbowl Drones 1.02 | Illusion Dome 0.94 |
 | Shukri | Epic | Support | Retune | Pulse Overdrive 1.01 | Pulse Overdrive 1.01 | Spirit of Bast 0.94 |
-| Giant Buster | Legendary | Tank | Rework | Buster Barrier 1.08 | Buster Barrier 1.08 | Buster Barrier: Veronica 1.05 |
-| Jugg Titan | Legendary | Tank | New | Unstoppable Charge 0.72 | Unstoppable Charge 0.96 | Unstoppable Charge: Crimson Gem 0.94 |
-| Rock Hero | Legendary | Tank | Retune | Boulder Crash 1.08 | Boulder Crash 1.08 | Boulder Crash: Clobbering Time 1.11 |
-| Steel Mutant | Legendary | Tank | Retune | Titanium Haymaker 1.02 | Titanium Haymaker 1.02 | Titanium Haymaker: Steel Colossus 1.06 |
-| Stone Giant | Legendary | Tank | Retune | Seismic Slam 1.00 | Seismic Slam 1.00 | Seismic Slam: Mountain Breaker 1.00 |
-| Symbiote Vigilante | Legendary | Tank | Retune | Tendril Eruption 0.98 | Tendril Eruption 0.98 | Tendril Eruption: Lethal Protector 1.04 |
-| Claw Mutant | Legendary | Fighter | Keep | Feral Lunge 1.02 | Feral Lunge 1.02 | Feral Lunge: Weapon X 1.02 |
-| Dr Squid | Legendary | Fighter | New | Tentacle Rampage 1.08 | Tentacle Rampage 1.08 | Tentacle Rampage: Superior 1.03 |
-| Magika | Legendary | Fighter | New | Limbo Step 0.73 | Limbo Step 1.04 | Limbo Step: Darkchylde 1.05 |
-| Panther Hero | Legendary | Fighter | Rework | Kinetic Burst 0.98 | Kinetic Burst 0.98 | Kinetic Burst: King of Wakanda 1.03 |
-| Rowg | Legendary | Fighter | New | Power Drain 0.98 | Power Drain 0.98 | Power Drain: Total Absorption 0.99 |
-| Spider Hero | Legendary | Fighter | Retune | Web Barrage 1.00 | Web Barrage 1.00 | Web Barrage: Amazing 1.05 |
-| Star Hero | Legendary | Fighter | Retune | Binary Beam 1.09 | Binary Beam 1.09 | Binary Beam: Binary 1.05 |
-| Ebony Mao | Legendary | Range | New | Debris Storm 1.08 | Debris Storm 1.08 | Debris Storm: Black Order 1.11 |
-| Electric | Legendary | Range | New | Chain Lightning 1.03 | Chain Lightning 1.03 | Chain Lightning: Overload 1.03 |
-| Flame Hero | Legendary | Range | Retune | Fire Tornado 1.01 | Fire Tornado 1.01 | Fire Tornado: Nova 1.01 |
-| Green Imp | Legendary | Range | Retune | Pumpkin Bombs 1.01 | Pumpkin Bombs 1.01 | Pumpkin Bombs: Goblin King 1.01 |
-| Laser Eye | Legendary | Range | Retune | Optic Blast 1.03 | Optic Blast 1.03 | Optic Blast: Full Visor 1.00 |
-| Metal Hero | Legendary | Range | Retune | Pulse Barrage 1.02 | Pulse Barrage 1.02 | Pulse Barrage: Unibeam Finale 1.06 |
-| Deceptive God | Legendary | Support | Retune | Trickster's Mirage 1.08 | Trickster's Mirage 1.08 | Mirage of Asgard 1.05 |
-| Stretchy Hero | Legendary | Support | Retune | Elastic Wall 1.02 | Elastic Wall 1.02 | Elastic Wall: Fantastic 1.07 |
-| Angry Hero | Mythic | Tank | Retune | Rage Smash 1.09 | Rage Smash 1.09 | World Breaker Smash 1.06 |
-| Ring Hero | Mythic | Fighter | Keep | Ten Rings 1.12 | Ten Rings 1.12 | Ten Rings: Master of the Rings 1.06 |
-| Thunder Hero | Mythic | Fighter | Retune | Thunder Storm 1.05 | Thunder Storm 1.05 | Thunder Storm: God of Thunder 1.03 |
-| Conqueror | Mythic | Range | Retune | Time Rift 1.04 | Time Rift 1.04 | Time Rift: Master of Time 0.96 |
-| Hellene | Mythic | Range | Retune | Blade Field 1.08 | Blade Field 1.08 | Blade Field: Queen of the Dead 1.00 |
-| Mad Robot | Mythic | Range | Retune | Annihilation Ray 1.05 | Annihilation Ray 1.05 | Annihilation Ray: Omega 0.98 |
-| Metal Surfer | Mythic | Range | New | Power Cosmic 1.04 | Power Cosmic 1.04 | Power Cosmic: Sentinel of the Spaceways 0.96 |
-| Mind Professor | Mythic | Range | Retune | Mind Lock 0.98 | Mind Lock 0.98 | Mind Lock: Cerebro Amplified 0.97 |
-| Senti Robot | Mythic | Range | New | Sentinel Beam 1.09 | Sentinel Beam 1.09 | Sentinel Beam: Mark II 1.00 |
-| Skull Rider | Mythic | Range | New | Penance Stare 1.07 | Penance Stare 1.07 | Penance Stare: Spirit of Vengeance 1.00 |
-| Storm Mutant | Mythic | Range | Retune | Thunder Squall 1.08 | Thunder Squall 1.08 | Thunder Squall: Goddess of the Storm 1.05 |
-| Jean Gravy | Mythic | Support | New | Phoenix Force 1.05 | Phoenix Force 1.05 | Phoenix Force: Rising Flame 1.07 |
-| Sorcerer Hero | Mythic | Support | Retune | Time Loop 1.04 | Time Loop 1.04 | Time Loop: Sorcerer Supreme 1.00 |
+| Giant Buster | Legendary | Tank | Rework | Buster Barrier 1.08 | Buster Barrier 1.08 | Unibeam Overdrive 1.01 |
+| Jugg Titan | Legendary | Tank | New | Unstoppable Charge 0.72 | Unstoppable Charge 0.96 | Crimson Earthbreaker 1.00 |
+| Rock Hero | Legendary | Tank | Retune | Boulder Crash 1.08 | Boulder Crash 1.08 | Clobberin' Time 1.02 |
+| Steel Mutant | Legendary | Tank | Retune | Titanium Haymaker 1.02 | Titanium Haymaker 1.02 | Steelquake 0.98 |
+| Stone Giant | Legendary | Tank | Retune | Seismic Slam 1.00 | Seismic Slam 1.00 | Tectonic Mace 0.97 |
+| Symbiote Vigilante | Legendary | Tank | Retune | Tendril Eruption 0.98 | Tendril Eruption 0.98 | Devour 0.97 |
+| Claw Mutant | Legendary | Fighter | Keep | Feral Lunge 1.02 | Feral Lunge 1.02 | Berserker Frenzy 0.97 |
+| Dr Squid | Legendary | Fighter | New | Tentacle Rampage 1.08 | Tentacle Rampage 1.08 | Kraken Protocol 0.99 |
+| Magika | Legendary | Fighter | New | Limbo Step 0.73 | Limbo Step 1.04 | Limbo Gates 1.02 |
+| Panther Hero | Legendary | Fighter | Rework | Kinetic Burst 0.98 | Kinetic Burst 0.98 | Vibranium Absorption 1.03 |
+| Rowg | Legendary | Fighter | New | Power Drain 0.98 | Power Drain 0.98 | Devouring Vortex 1.06 |
+| Spider Hero | Legendary | Fighter | Retune | Web Barrage 1.00 | Web Barrage 1.00 | Shatterweb 1.00 |
+| Star Hero | Legendary | Fighter | Retune | Binary Beam 1.09 | Binary Beam 1.09 | Binary Beam: Photon Captain 1.02 |
+| Ebony Mao | Legendary | Range | New | Debris Storm 1.08 | Debris Storm 1.08 | Void Whisper 1.00 |
+| Electric | Legendary | Range | New | Chain Lightning 1.03 | Chain Lightning 1.03 | Sovereign Storm 1.04 |
+| Flame Hero | Legendary | Range | Retune | Fire Tornado 1.01 | Fire Tornado 1.01 | Firestorm 1.05 |
+| Green Imp | Legendary | Range | Retune | Pumpkin Bombs 1.01 | Pumpkin Bombs 1.01 | Pumpkin Bombs: Hallow Overlord 0.99 |
+| Laser Eye | Legendary | Range | Retune | Optic Blast 1.03 | Optic Blast 1.03 | Optic Blast: Crimson Gaze 1.03 |
+| Metal Hero | Legendary | Range | Retune | Pulse Barrage 1.02 | Pulse Barrage 1.02 | Nano Arsenal 0.97 |
+| Deceptive God | Legendary | Support | Retune | Trickster's Mirage 1.08 | Trickster's Mirage 1.08 | Yggdrasil 1.01 |
+| Stretchy Hero | Legendary | Support | Retune | Elastic Wall 1.02 | Elastic Wall 1.02 | Elastic Wall: Boundless Dome 1.05 |
+| Angry Hero | Mythic | Tank | Retune | Rage Smash 1.09 | Rage Smash 1.09 | Worldbreaker 1.04 |
+| Ring Hero | Mythic | Fighter | Keep | Ten Rings 1.12 | Ten Rings 1.12 | Ten-Ring Dominion 0.96 |
+| Thunder Hero | Mythic | Fighter | Retune | Thunder Storm 1.05 | Thunder Storm 1.05 | Thunder Storm: Ragnarok 1.00 |
+| Conqueror | Mythic | Range | Retune | Time Rift 1.04 | Time Rift 1.04 | Temporal Echo 1.04 |
+| Hellene | Mythic | Range | Retune | Blade Field 1.08 | Blade Field 1.08 | Army of Hel 1.00 |
+| Mad Robot | Mythic | Range | Retune | Annihilation Ray 1.05 | Annihilation Ray 1.05 | Legion of Ultron 1.06 |
+| Metal Surfer | Mythic | Range | New | Power Cosmic 1.04 | Power Cosmic 1.04 | Comet Run 1.00 |
+| Mind Professor | Mythic | Range | Retune | Mind Lock 0.98 | Mind Lock 0.98 | Overmind 0.98 |
+| Senti Robot | Mythic | Range | New | Sentinel Beam 1.09 | Sentinel Beam 1.09 | Containment Grid 0.99 |
+| Skull Rider | Mythic | Range | New | Penance Stare 1.07 | Penance Stare 1.07 | Hellfire Judgment 1.07 |
+| Storm Mutant | Mythic | Range | Retune | Thunder Squall 1.08 | Thunder Squall 1.08 | Tempest 0.99 |
+| Jean Gravy | Mythic | Support | New | Phoenix Force 1.05 | Phoenix Force 1.05 | Phoenix Force: Eternal 0.97 |
+| Sorcerer Hero | Mythic | Support | Retune | Time Loop 1.04 | Time Loop 1.04 | Dread Pact 1.01 |
 | Crisis | Secret | Tank | New | Survival of the Fittest 1.07 | Survival of the Fittest 1.07 | none |
 | God Killer | Secret | Fighter | Keep | Necrosword Reaping 0.95 | Necrosword Reaping 0.95 | none |
 | Saber | Secret | Fighter | New | Daywalker Cross 1.00 | Daywalker Cross 1.00 | none |
@@ -1009,8 +1009,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Buster Barrier** (17.9 of 16.5). Slams the ground: 1.5x attack to the front enemies, and rock walls rise in front of the team: every hero takes 35% less damage (Guard) for 5 s. He Taunts for 5 s.
 - **Look:** New look: the redrawn sheet's slam and rocks (the reactor beam is gone); a rock wall in front of each hero.
 - **Passive: Modular Armor** (18.8 of 18). The first time each wave his HP drops below 50%, a fresh layer of armor deploys: a Shield of 30% of his max HP. He always takes 5% less damage.
-- **Ascended ultimate: Buster Barrier: Veronica** (19.5 of 18.5). Guard 40%.
-- **Ascended passive** (21.0 of 21). The fresh armor also Taunts for 3 s.
+- **Ascended as Titanfall Buster: Unibeam Overdrive** (18.6 of 18.5; a new move). His arc reactor overcharges: he Taunts and takes 30% less damage (Guard) for 4 s while reticles lock onto every enemy in place and the chest unibeam burns through the line in three pulses of 1x attack. Then his repulsor fist rockets into the enemy with the most HP: 2.5x, stunned for 1 s.
+  - *Why:* A must: his ascended sheet trades the rock walls for the arc reactor's unibeam (its start, middle and end pieces), the repulsor fist and target reticles. Still a Tank: the reactor overcharge draws the enemies onto him and hardens the armor while the beam burns.
+  - *Look:* Blue lightning crackles over him as the reactor flares; cyan reticles snap onto each enemy; the sheet's unibeam (start, middle segments, end) spans the line and pulses three times; the repulsor fist rockets out and lands on the biggest enemy in the big starburst.
+- **Ascended passive: Modular Armor + Arc Plating** (21.4 of 21). While his Modular Armor's Shield holds, blue lightning runs over it: he sends 40% of the damage it takes back at the attacker (Reflect).
 
 #### Jugg Titan (`JuggTitan`): Legendary Tank, Mystic
 
@@ -1020,8 +1022,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Unstoppable Charge** (15.9 of 16.5). Charges through the whole line to the back: 2x attack to every enemy in place and 4x more to the one at the back; he takes 40% less damage (Guard) for 5 s. Nothing stops him, and he stops no one.
 - **Look:** New: his sheet's charge, straight through the line, and a heavy impact on the back enemy.
 - **Passive: Unstoppable** (18.7 of 18). Nothing holds him: he can't be Stunned, Frozen, Slowed or Time stopped. +8% max HP, and he takes 4% less damage.
-- **Ascended ultimate: Unstoppable Charge: Crimson Gem** (17.4 of 18.5). 2.5x attack.
-- **Ascended passive** (20.7 of 21). +10% max HP.
+- **Ascended as Gemforged Juggernaut: Crimson Earthbreaker** (18.5 of 18.5; a new move). Charges through the whole line to the back, tearing up the ground: 1.5x attack to every enemy in place and 3x more to the one at the back. The torn ground stays under the enemy line for 3 s (every enemy on it, and every one walking in, is Slowed 20%), then erupts: 1.2x attack to every enemy on it. He takes 30% less damage (Guard) for 4 s.
+  - *Why:* Unstoppable Charge runs the line. The ascended sheet draws what the charge leaves behind: the rock trail, the ground erupting and rocks thrown up. So the torn ground stays under the enemies, slows them, and erupts: the line can't get away from where he has been.
+  - *Look:* The sheet's red charge crescents and the long red streak through the line; a trail of broken rock (the rock trail) cracks under the enemies; then the ground eruptions burst up, rocks thrown into the air.
+- **Ascended passive: Unstoppable + Can't Stop Me** (21.4 of 21). Each time a Stun, Freeze, Slow or Time stop fails to touch him (Unstoppable), the gem gives him 4 energy.
 
 #### Rock Hero (`RockHero`): Legendary Tank, Science
 
@@ -1031,8 +1035,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Boulder Crash** (17.9 of 16.5). Clobbers the front enemies: 2.5x attack, and they're Flattened for 4 s (they take 20% more damage and attack 20% slower).
 - **Look:** Kept.
 - **Passive: Rock Skin** (20.5 of 18). He takes 6% less damage, and deals 30% more to Flattened enemies.
-- **Ascended ultimate: Boulder Crash: Clobbering Time** (20.5 of 18.5). Flattened for 5 s.
-- **Ascended passive** (23.9 of 21). 8% less damage.
+- **Ascended as Monolith Champion: Clobberin' Time** (18.9 of 18.5; a new move). Grabs the front enemy and clobbers it twice (2x attack each), then hurls it into the line: it and every enemy it hits take 1.5x, and they're all Flattened for 4 s (they take 20% more damage and attack 20% slower).
+  - *Why:* Boulder Crash clobbers the front. The Thing at his best picks up the biggest thing near him and throws it: the ascended sheet's rock fists and boulders. So he clobbers the front enemy and throws it into the rest, and the whole line is Flattened, which his Rock Skin feeds on.
+  - *Look:* Two rock-fist clobbers on the front enemy (the gold crescents); he lifts it over his head and hurls it down the line; the flat gold shock rings and dust where it lands, ground cracks under every enemy. A boss is too heavy to lift: he rips up a boulder (the sheet's) and throws that instead.
+- **Ascended passive: Rock Skin + Shake It Off** (22.4 of 21). Every 10 s his rock skin shakes off one debuff.
 
 #### Steel Mutant (`SteelMutant`): Legendary Tank, Mutant
 
@@ -1042,8 +1048,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Titanium Haymaker** (16.8 of 16.5). One huge punch on the enemy with the most HP: 12x attack, Armor break 20% for 5 s; he Taunts for 4 s.
 - **Look:** Kept.
 - **Passive: Organic Steel** (19.0 of 18). The first time he's hit each wave, he turns to steel: he takes 40% less damage (Guard) and deals 20% more for 4 s.
-- **Ascended ultimate: Titanium Haymaker: Steel Colossus** (19.6 of 18.5). 14x attack, Armor break 25%.
-- **Ascended passive** (23.8 of 21). For 5 s.
+- **Ascended as Steelborn Behemoth: Steelquake** (18.1 of 18.5; a new move). Slams the ground and three spiked steel rings ripple out from him, each reaching one enemy further: the front enemy is hit by all three, the next by two and the one behind by one, 1.6x attack a ring, and each ring breaks armor (Armor break 8% a ring, 5 s). He Taunts for 4 s and takes 20% less damage (Guard) for 3 s.
+  - *Why:* Titanium Haymaker is one punch. The ascended sheet draws the ground answering it: silver shockwaves and spiked ground rings that grow. Rings that ripple out land hardest on the front enemy, the one hitting the team, so it's a Tank's move.
+  - *Look:* His fist goes into the ground (the cracked-ground patch); the sheet's spiked rings expand one after another, crystal and rock spikes jutting from each; silver whirl rings circle him while he Taunts.
+- **Ascended passive: Organic Steel + Steelborn** (22.5 of 21). While he's steel (Organic Steel), every enemy that hits him cracks its armor on him: Armor break 10% for 2 s.
 
 #### Stone Giant (`StoneGiant`): Legendary Tank, Skill
 
@@ -1053,8 +1061,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Seismic Slam** (16.5 of 16.5). Leaps and slams the ground, rock spikes rising under every enemy in place: 3x attack, Slow 30% for 3 s; he Taunts for 4 s.
 - **Look:** Kept, with the redrawn sheet's club and rock spikes.
 - **Passive: Mountain's Weight** (17.6 of 18). His attacks Slow their target 15% for 2 s.
-- **Ascended ultimate: Seismic Slam: Mountain Breaker** (18.4 of 18.5). Slow 30% for 4 s.
-- **Ascended passive** (23.0 of 21). Slow 20%.
+- **Ascended as Tectonic Giant: Tectonic Mace** (18.0 of 18.5; a new move). Hurls his lava mace into the middle of the enemy line, where it plants itself for 4 s: crystal spikes erupt round it every second, each bigger than the last (0.6x, 0.8x, 1x and 1.2x attack to every enemy in place), and its lava cracks Slow every enemy in place 20%. He Taunts for 5 s.
+  - *Why:* Seismic Slam is one slam. The ascended sheet plants the mace in the ground with crystal spikes erupting round it in growing sizes: so the mace stays in the enemy line and the earth keeps rising under them, harder each second, while he holds their attention.
+  - *Look:* The mace spins through the air (the sheet's throw arc) and plants itself in the line, its lava core glowing; the sheet's crystal spikes burst up round it, bigger each second, and lava cracks spread under the enemies' feet.
+- **Ascended passive: Mountain's Weight + Molten Core** (20.3 of 21). His attacks on Slowed enemies also Burn them (5% of attack a second, 3 s).
 
 #### Symbiote Vigilante (`SymbioteVigilante`): Legendary Tank, Cosmic
 
@@ -1064,8 +1074,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Tendril Eruption** (16.2 of 16.5). Tendrils burst up under every enemy on the screen: 2x attack, each held for 1 s and Poisoned (1% of its max HP a second, 6 s).
 - **Look:** Kept.
 - **Passive: We Are Venom** (17.1 of 18). His attacks Poison their target (1% of its max HP a second, 3 s), and when an enemy he hit falls, he heals 8% of his max HP.
-- **Ascended ultimate: Tendril Eruption: Lethal Protector** (19.3 of 18.5). 2.5x attack, the same hold, Poison 1.5%.
-- **Ascended passive** (21.6 of 21). He heals 12%.
+- **Ascended as Voidbound Symbiote: Devour** (17.9 of 18.5; a new move). Tendrils seize every enemy in place: 2.3x attack, and they're Poisoned (1.5% of max HP a second, 4 s). Then the symbiote devours the weakest one: if its HP is below 25% it falls at once (a boss takes 4x attack instead), and he heals 15% of his max HP. He Taunts for 4 s.
+  - *Why:* Tendril Eruption holds the screen. Voidbound, the symbiote is hungry: the ascended sheet's grabbing tendrils and the tendril cage. It seizes the line and eats the weakest enemy whole, which no other hero does, and it feeds him.
+  - *Look:* The sheet's grabbing tendrils shoot out of the ground and wrap each enemy; the tendril arch closes over the weakest like jaws, a purple burst, and it's gone. Purple veins pulse over him while he Taunts.
+- **Ascended passive: We Are Venom + Lethal Protector** (21.4 of 21). When another hero drops below 30% HP, he Taunts for 3 s (once each wave).
 
 #### Claw Mutant (`ClawMutant`): Legendary Fighter, Mutant
 
@@ -1075,8 +1087,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Feral Lunge** (16.8 of 16.5). Leaps at the enemy with the most HP and carves an X: 15x attack, Bleed 16% for 4 s; he regenerates (Regen) for 4 s.
 - **Look:** Kept, with the redrawn sheet's claws.
 - **Passive: Berserker** (18.0 of 18). He regenerates 1.5% of his max HP a second; below 50% HP he deals 25% more damage and attacks 10% faster.
-- **Ascended ultimate: Feral Lunge: Weapon X** (18.8 of 18.5). 17x attack.
-- **Ascended passive** (20.3 of 21). 2% a second.
+- **Ascended as Berserker Prime: Berserker Frenzy** (18.0 of 18.5; a new move). Tears along the line: 8 claw slashes, front to back and back, 1.3x attack each, plus one more slash for every 10% of HP he's missing (up to 5 more); each Bleeds its target (8% of attack a second, 4 s). The last buries both claws in the enemy with the most HP: 4x, and the claws burst out of it.
+  - *Why:* Feral Lunge is one leap. The ascended sheet is a berserker's: gold claw slashes, X slashes and the huge claw starburst. He tears through the line, and the more he's hurt the more he slashes, as his Berserker passive is.
+  - *Look:* Gold claw slashes and X slashes flash along the line, faster and faster; the last plunges into the biggest enemy and the sheet's claw starburst explodes out of it, sparks flying.
+- **Ascended passive: Berserker + Adamantium Edge** (21.6 of 21). His crits carve an X: their target Bleeds (8% of attack a second, 4 s).
 
 #### Dr Squid (`DrSquidHero`): Legendary Fighter, Tech
 
@@ -1086,8 +1100,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Tentacle Rampage** (17.8 of 16.5). Tentacles burst up under every enemy on the screen and strike twice, 1.6x attack each time; one seizes the front enemy (held 1.5 s), and every one hit is Armor broken 15% for 4 s.
 - **Look:** New: his sheet's tentacles bursting from the ground.
 - **Passive: Eight Limbs** (19.2 of 18). A tentacle catches the first hit he takes every 4 s: half damage, and it lashes the attacker for 80% of his attack.
-- **Ascended ultimate: Tentacle Rampage: Superior** (19.1 of 18.5). 1.8x each time.
-- **Ascended passive** (21.9 of 21). The lash deals 100%.
+- **Ascended as Kraken Overlord: Kraken Protocol** (18.2 of 18.5; a new move). His four tentacles each take a job: one seizes the enemy with the most HP (held 1.5 s, Armor break 20% for 4 s), one fires a green beam through every enemy in place (2.4x attack), one hammers the enemy with the least HP three times (1.5x each), and one guards him (he takes 30% less damage for 4 s).
+  - *Why:* Tentacle Rampage strikes with every tentacle at once. The Kraken Overlord's tentacles think for themselves (the sheet's X formation, the four round a green core, the tentacle beam): each does its own job.
+  - *Look:* The four tentacles fan out in the sheet's X; one coils round the biggest enemy, one fires the green beam down the line, one hammers the weakest, one curls in front of him as a shield; the green core bursts between them.
+- **Ascended passive: Eight Limbs + Long Reach** (22.4 of 21). When another hero drops below 30% HP, a tentacle catches it: a Shield of 8% of its max HP (once for each hero each wave).
 
 #### Magika (`Magika`): Legendary Fighter, Mystic
 
@@ -1097,8 +1113,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Limbo Step** (17.2 of 16.5). Drops the enemy with the most HP through a disc into Limbo: it's held for 2 s, then the Soulsword cuts it as it falls out: 8x attack, and it's Sealed for 4 s (no specials). A boss resists Limbo's hold but still takes the cut. The Soulsword cuts the other enemies in place for 2x.
 - **Look:** New: her sheet's Soulsword and golden teleport discs; the enemy drops through a disc and falls back out of another into the cut.
 - **Passive: Stepping Discs** (17.3 of 18). Every 5th attack she steps through a disc and cuts the enemy at the back for 160%.
-- **Ascended ultimate: Limbo Step: Darkchylde** (19.5 of 18.5). A 9x cut, Sealed for 5 s, and 2.5x to the others.
-- **Ascended passive** (21.6 of 21). 200%.
+- **Ascended as Queen of Limbo: Limbo Gates** (18.8 of 18.5; a new move). Limbo portals open round the enemy line and swords fly out in growing volleys: 1, 2 and 3 swords at random enemies (1.5x attack each), then 5 at once that converge on the enemy with the most HP (1.5x each): it's pinned for 1 s and Sealed for 4 s (no specials).
+  - *Why:* Limbo Step drops one enemy through a disc. The ascended sheet draws Limbo itself: gold-rimmed portals with swords flying out of them, 1, 2, 3 and 5 at a time, and swords converging in a star. Her soulsword, multiplied by Limbo.
+  - *Look:* Purple portals with gold rims open round the line; swords fly out of them in growing volleys, then five converge on the biggest enemy in the sheet's star, and the purple vortex swirls round it.
+- **Ascended passive: Stepping Discs + Soul Cut** (22.2 of 21). Her Stepping Disc cut also Seals its target for 1.5 s (no specials).
 
 #### Panther Hero (`PantherHero`): Legendary Fighter, Skill
 
@@ -1108,8 +1126,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Kinetic Burst** (16.2 of 16.5). Releases the stored energy on every enemy in place: 3x attack; every other hero gets 15 energy, and he sends 30% of the damage he takes back (Reflect) for 5 s.
 - **Look:** New look: the redrawn sheet's spear and shield; a purple kinetic ring bursting out of the shield.
 - **Passive: Kinetic Release** (17.7 of 18). Every 12 hits he takes charge his suit, and his next attack releases it: 100% of his attack to every enemy in place, and 5 energy to every hero.
-- **Ascended ultimate: Kinetic Burst: King of Wakanda** (19.1 of 18.5). 3.5x attack, 18 energy.
-- **Ascended passive** (21.0 of 21). Every 10 hits.
+- **Ascended as Vibranium Monarch: Vibranium Absorption** (19.1 of 18.5; a new move). Opens his arms and lets them come: he Taunts for 3 s and his suit absorbs every hit (he takes no damage), each one charging it. Then the release: 2x attack to every enemy in place, plus 0.4x for each hit absorbed, and every other hero gets 8 energy.
+  - *Why:* Kinetic Burst releases what the suit stored. The Vibranium Monarch stores it on purpose: he draws the enemies onto him, takes their hits for nothing and gives it all back at once (the sheet's big kinetic ring with its gold markers).
+  - *Look:* Purple kinetic rings ripple over his suit with each hit he absorbs, brighter each time; then the big kinetic ring with the gold triangle markers bursts out of him over the line, and the purple eruption under the enemies.
+- **Ascended passive: Kinetic Release + King's Rally** (20.6 of 21). Each time his Kinetic Release goes off, every hero deals 5% more damage (Might) for 3 s.
 
 #### Rowg (`Rowg`): Legendary Fighter, Mutant
 
@@ -1119,8 +1139,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Power Drain** (16.2 of 16.5). Grabs the enemy with the most HP and drains it: 8x attack, it's Weakened 30% for 5 s, and every hero heals 10% of its max HP.
 - **Look:** New: her sheet's green drain and absorb pose.
 - **Passive: Leech Touch** (17.6 of 18). She heals 20% of the damage she deals, and deals 20% more to enemies with more max HP than her.
-- **Ascended ultimate: Power Drain: Total Absorption** (18.2 of 18.5). 9x attack, heal 12%.
-- **Ascended passive** (22.0 of 21). 25% of the damage, 25% more.
+- **Ascended as Power Devourer: Devouring Vortex** (19.5 of 18.5; a new move). A drain vortex opens over the enemy line and pulls their power into her for 3 s: every enemy in place takes 1x attack a second and is Weakened 25%, and every hero heals 5% of its max HP. For each enemy in it, she deals 10% more damage (Might) for 6 s.
+  - *Why:* Power Drain takes from one enemy. The Power Devourer takes from them all: the ascended sheet's big drain vortex and its wide drain eruption. The more enemies she drains, the stronger she gets.
+  - *Look:* The sheet's green drain vortex spins up over the line, green swirls pulled out of each enemy into her hands; her outline glows greener with each one; the wide drain eruption as it closes.
+- **Ascended passive: Leech Touch + Stolen Strength** (21.0 of 21). When an enemy she hit falls, she keeps a piece of its power: 3% more damage until the wave ends (up to 15%).
 
 #### Spider Hero (`SpiderHero`): Legendary Fighter, Science
 
@@ -1130,8 +1152,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Web Barrage** (16.5 of 16.5). Web shots at every enemy in place: 1.5x attack, each stuck for 2 s.
 - **Look:** Kept.
 - **Passive: Spider-Sense** (18.5 of 18). He dodges 7% of attacks; after a dodge, his next attack webs its target (Slow 20%, 2 s).
-- **Ascended ultimate: Web Barrage: Amazing** (19.3 of 18.5). 1.8x, stuck for 2 s, and they take 15% more damage while stuck (Armor break 15%, 2 s).
-- **Ascended passive** (21.0 of 21). He dodges 8%.
+- **Ascended as Multiverse Webslinger: Shatterweb** (18.5 of 18.5; a new move). A cosmic web net grows over the enemy line: 1x attack to every enemy in place, stuck for 1 s. Then the web shatters into purple shards: 2.3x attack to each of them, and the shards stay in them: they take 10% more damage (Armor break 10%) for 4 s.
+  - *Why:* Web Barrage sticks the line. His ascended suit is cosmic, and so are its webs: the sheet draws the nets growing, then cosmic-shattered webs breaking into purple shards. The web holds them, then breaks on them.
+  - *Look:* Web shots fly and the net grows over the line (the sheet's growing nets), glowing purple; it cracks like glass and shatters into the purple shards, which stick in the enemies and glitter.
+- **Ascended passive: Spider-Sense + Cosmic Sense** (21.0 of 21). Each attack he dodges, a web shard flies back at the attacker: 100% of his attack.
 
 #### Star Hero (`StarHero`): Legendary Fighter, Cosmic
 
@@ -1141,8 +1165,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Binary Beam** (18.0 of 16.5). 4.5x attack to every enemy in place, Burn 10% for 5 s; she attacks 30% faster (Haste) for 4 s.
 - **Look:** Kept.
 - **Passive: Binary Afterglow** (18.0 of 18). For 5 s after her ultimate, her blasts also hit every other enemy in place for 40%.
-- **Ascended ultimate: Binary Beam: Binary** (19.5 of 18.5). 5x attack.
-- **Ascended passive** (22.5 of 21). 50%.
+- **Ascended as Photon Captain: Binary Beam: Photon Captain** (18.9 of 18.5; the base move, bigger). Goes Binary, and the beam sweeps the line there and back: 2.4x attack to every enemy in place each way, and they Burn (10% of attack a second, 5 s). She attacks 30% faster (Haste) for 4 s.
+  - *Why:* Kept: her Binary Afterglow passive is built on Binary Beam (her blasts splash for 5 s after it), and the ascended sheet draws the same photon beams and star bursts, bigger. So the beam sweeps the line and back.
+  - *Look:* Her gold glow flares to Binary; the sheet's photon beam sweeps out along the line and back, gold star bursts popping on each enemy, the gold ring round her as she speeds up.
+- **Ascended passive: Binary Afterglow + Photon Absorption** (22.3 of 21). When an enemy's special hits her, she absorbs it: she takes 30% less from it and gets 10 energy.
 
 #### Ebony Mao (`EbonyMao`): Legendary Range, Mystic
 
@@ -1152,8 +1178,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Debris Storm** (17.8 of 16.5). Hurls seven pieces of debris at random enemies (2x attack each) while he whispers to them: every enemy hit Despairs 20% for 3 s (deals 20% less damage, and its special charges at half speed).
 - **Look:** New (the owner's review, 2026-12-13: needs a look of its own): his sheet's telekinetic debris.
 - **Passive: Silver Tongue** (19.6 of 18). Every 4th attack whispers to its target: Despair 20% for 3 s.
-- **Ascended ultimate: Debris Storm: Black Order** (20.6 of 18.5). Eight pieces, Despair 25%.
-- **Ascended passive** (23.3 of 21). Despair 25%.
+- **Ascended as Void Whisperer: Void Whisper** (18.5 of 18.5; a new move). Whispers to the enemy with the most HP: for 3 s it fights for him, attacking the other enemies (a boss won't turn: it Despairs 40% for 3 s instead). Orbiting debris rings close round the rest: 2.5x attack to every other enemy in place, and they Despair 20% for 3 s. A cracked boulder hits the turned one as it wakes: 2x.
+  - *Why:* Debris Storm hurls rubble. Ebony Maw's real power is his tongue: the Void Whisperer talks an enemy into fighting for him. A new effect (an enemy turned), with the sheet's debris rings and cracked boulder for the rest.
+  - *Look:* A purple whisper curls into the biggest enemy's ear and its eyes glow purple; it turns on its friends. The sheet's debris rings orbit the others, growing, and close in; the cracked boulder flies at the turned one as it wakes.
+- **Ascended passive: Silver Tongue + Debris Ring** (22.2 of 21). When an enemy hits him, 20% of the time orbiting debris strikes back: it Despairs 15% for 2 s.
 
 #### Electric (`ElectricHero`): Legendary Range, Science
 
@@ -1163,8 +1191,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Chain Lightning** (17.0 of 16.5). Lightning jumps eight times along the line, 2x attack each, and the first enemy hit is stunned for 0.5 s.
 - **Look:** New (the owner's review, 2026-12-13: needs a look of its own): his sheet's chain lightning.
 - **Passive: Static Charge** (18.8 of 18). Each time any hero uses its ultimate, he attacks 5% faster until the wave ends (up to 25% faster).
-- **Ascended ultimate: Chain Lightning: Overload** (19.0 of 18.5). Nine jumps.
-- **Ascended passive** (22.5 of 21). Up to 30% faster.
+- **Ascended as Voltage Sovereign: Sovereign Storm** (19.2 of 18.5; a new move). A lightning field crackles under the enemy line, Slowing every enemy in place 20% for 3 s, and bolts fall from the sky: 6 bolts at random enemies (2x attack each), plus one more for each Static Charge he has (up to 5 more).
+  - *Why:* Chain Lightning runs along the line. The Voltage Sovereign calls the sky down instead (the sheet's lightning field and vertical sky bolts), and his Static Charge, which grows with every ultimate in the fight, adds bolts: the longer the fight, the bigger the storm.
+  - *Look:* The sheet's lightning field spreads over the ground under the enemies, crackling gold; vertical bolts fall one after another, the big branching lightning last, with the ground bolt impact under each.
+- **Ascended passive: Static Charge + Last Spark** (22.6 of 21). When he falls, his charge bursts out of him: every enemy in place is stunned for 1 s (on a boss, its special is pushed back).
 
 #### Flame Hero (`FlameHero`): Legendary Range, Science
 
@@ -1174,8 +1204,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Fire Tornado** (16.6 of 16.5). A fire tornado runs down the line and touches down six times, 2.4x attack each, and every enemy it touches Burns (15% of attack a second, 5 s).
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Flame On** (17.0 of 18). His attacks Burn their target (5% of attack a second, 4 s), and he deals 15% more damage to Burning enemies.
-- **Ascended ultimate: Fire Tornado: Nova** (18.6 of 18.5). 2.6x attack, Burn 20%.
-- **Ascended passive** (21.7 of 21). 20% more to Burning enemies.
+- **Ascended as Supernova Inferno: Firestorm** (19.4 of 18.5; a new move). Three fire tornadoes rise, one on each enemy in place, and spin for 2 s: three touches of 1.1x attack each, every touch Burning (15% of attack a second, 5 s). Then they merge into one giant tornado that runs down the line: 2.4x attack to every enemy in place.
+  - *Why:* The owner kept Fire Tornado as it is, and the ascended sheet draws fire tornadoes in every size. So now there's one on every enemy, and they merge into a giant one: the tornado stays his, as a new shape.
+  - *Look:* Three of the sheet's fire tornadoes rise under the enemies, the fire ring spreading on the ground between them; they lean in and merge into the biggest tornado, which tears down the line and bursts.
+- **Ascended passive: Flame On + Wildfire** (21.3 of 21). Every 6 s the fire spreads: each Burning enemy sets the one behind it Burning (8% of attack a second, 3 s).
 
 #### Green Imp (`GreenImp`): Legendary Range, Tech
 
@@ -1185,8 +1217,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Pumpkin Bombs** (16.7 of 16.5). Six pumpkin bombs at random enemies, 2.1x attack each, and every enemy hit is Poisoned (2% of max HP a second, 6 s).
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Goblin Formula** (18.2 of 18). When a Poisoned enemy falls, its gas spreads: every enemy in place is Poisoned (1.5% of max HP a second, 4 s). He deals 15% more to Poisoned enemies.
-- **Ascended ultimate: Pumpkin Bombs: Goblin King** (18.6 of 18.5). Seven bombs.
-- **Ascended passive** (22.2 of 21). The spreading gas Poisons 2% a second.
+- **Ascended as Hallow Overlord: Pumpkin Bombs: Hallow Overlord** (18.2 of 18.5; the base move, bigger). Swoops over the line on his glider dropping growing volleys: 1, 2, 3, 4 and 5 pumpkin bombs (15 in all) at random enemies, 1.15x attack each. Their gas hangs over the line for 4 s: every enemy in it, and every one walking in, is Poisoned (1.5% of max HP a second).
+  - *Why:* Kept: the owner kept Pumpkin Bombs as it is (2026-12-13), and the ascended sheet draws the same bombs in volleys of 1 to 5, thrown from the glider. So it's the bombs, more of them, from the glider, and the gas stays.
+  - *Look:* He rides the sheet's glider over the enemy line; the volleys (1 to 5 bombs) drop one after another; big green-orange explosions, and the green gas hangs over the line.
+- **Ascended passive: Goblin Formula + Glider Swoop** (21.4 of 21). Every 10 s his glider swoops at the enemy with the least HP: 60% of his attack.
 
 #### Laser Eye (`LaserEye`): Legendary Range, Mutant
 
@@ -1196,8 +1230,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Optic Blast** (17.0 of 16.5). A full-power beam through the line: 5x attack to every enemy in place, the front one stunned for 1 s.
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Field Leader** (17.4 of 18). Every hero deals 2% more damage, and when he uses Optic Blast every hero deals 8% more (Might) for 4 s.
-- **Ascended ultimate: Optic Blast: Full Visor** (18.5 of 18.5). 5.5x attack.
-- **Ascended passive** (21.4 of 21). 3% more damage.
+- **Ascended as Crimson Gaze: Optic Blast: Crimson Gaze** (19.0 of 18.5; the base move, bigger). Opens his visor all the way: the beam widens as it holds, three pulses through every enemy in place (1x, 1.5x and 2.2x attack); the last knocks the front one down (stunned 1 s) and breaks their armor (Armor break 15% for 3 s).
+  - *Why:* Kept: the owner kept Optic Blast as it is (2026-12-13), and the ascended sheet draws the same beam in growing sizes, a long beam and a triple beam. So the visor opens all the way and the beam grows as it holds.
+  - *Look:* The visor slides up; the sheet's red beams in growing sizes, one after another, the last the long triple beam filling the line; the red ring bursts on the front enemy.
+- **Ascended passive: Field Leader + Opening Orders** (21.3 of 21). For the first 5 s of each wave, every hero deals 4% more damage (Might).
 
 #### Metal Hero (`MetalHero`): Legendary Range, Tech
 
@@ -1207,8 +1243,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Pulse Barrage** (16.8 of 16.5). Six repulsor blasts of 2.8x attack at the enemy with the most HP.
 - **Look:** Changed (the owner's review, 2026-12-13): he stays on the ground (no jet lift), and every blast goes into the one enemy.
 - **Passive: Arc Reactor** (18.0 of 18). He charges energy 10% faster and his ultimate deals 8% more; his shots always go to the enemy with the most HP.
-- **Ascended ultimate: Pulse Barrage: Unibeam Finale** (19.6 of 18.5). Seven blasts.
-- **Ascended passive** (21.0 of 21). 12% faster, 9% more.
+- **Ascended as Arc Paragon: Nano Arsenal** (17.9 of 18.5; a new move). His nanotech grows every weapon at once: a fan of five repulsor beams converges on the enemy with the most HP (1.8x attack each, Armor break 15% for 4 s), the nano wing blades fly out and cut every other enemy in place (1.5x), and the unibeam finishes the target: 4x (if it fell, the next one).
+  - *Why:* Pulse Barrage is one weapon. The Arc Paragon's nanotech is all of them: the sheet's wing blades, the fan of beams converging on a point and the unibeam triangle. Every weapon still goes into the one enemy (as the owner wanted), with the blades keeping the rest busy.
+  - *Look:* Nano armor ripples and grows wing blades and weapon pods; the sheet's fan of beams converges on the biggest enemy, the wing blades spin out along the line, then the unibeam triangle on his chest fires and the big blast.
+- **Ascended passive: Arc Reactor + Reactor Surge** (21.2 of 21). When an enemy falls to his ultimate, he gets 12 energy back.
 
 #### Deceptive God (`DeceptiveGod`): Legendary Support, Mystic
 
@@ -1218,8 +1256,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Trickster's Mirage** (17.8 of 16.5). Illusions of the heroes appear beside them: every enemy on the screen is Blinded 50% for 5 s, and its misses hit the illusions.
 - **Look:** Kept, with the redrawn sheet's illusion clones.
 - **Passive: Mischief** (21.0 of 22.5). Every 5 s a random enemy is Blinded 30% for 3 s.
-- **Ascended ultimate: Mirage of Asgard** (19.3 of 18.5). Blind 45% for 5 s, and the illusions strike every enemy on the screen for 1x attack.
-- **Ascended passive** (26.0 of 26.25). Every 4 s.
+- **Ascended as Mirage Allfather: Yggdrasil** (18.7 of 18.5; a new move). The world tree rises behind the team for 5 s. Its branches hang over the heroes: every hero regenerates 2% of its max HP a second, and an illusion of each steps out of the tree to fight beside it (every hero deals 20% more damage, Might). Its roots spread under the enemy line: every enemy on the screen is Slowed 25% for 4 s.
+  - *Why:* A must: the ascended sheet trades the illusion clones for the world tree, its branches and roots. Still a Support: the tree feeds the team and its roots slow the enemies; and the illusions, his trick, step out of it to fight beside the heroes.
+  - *Look:* Green wisps gather and the sheet's world tree grows behind the team, three heroes tall; its branches spread over them, green stars falling; roots run along the ground under the enemy line and wrap their feet; a green copy of each hero steps out of the trunk.
+- **Ascended passive: Mischief + Mirage Guard** (26.1 of 26.25). Every 6 s an illusion steps in front of the hero with the least HP and takes the next hit meant for it.
 
 #### Stretchy Hero (`StretchyHero`): Legendary Support, Science
 
@@ -1229,8 +1269,10 @@ Budgets: Ultimate 16.5, passive 18 (22.5 for a Support); ascended: ultimate 18.5
 - **Ultimate: Elastic Wall** (16.9 of 16.5). Stretches into a wall in front of the team: every hero takes 35% less damage (Guard) and sends 30% back (Reflect) for 5 s, and heals 5% of its max HP.
 - **Look:** Kept, with the redrawn sheet's body wall.
 - **Passive: Rubber Body** (22.2 of 22.5). Every hero sends 15% of the damage it takes back at its attacker (Reflect). Stuns, Freezes and Slows on him last half as long.
-- **Ascended ultimate: Elastic Wall: Fantastic** (19.8 of 18.5). For 6 s.
-- **Ascended passive** (25.4 of 26.25). 18% back.
+- **Ascended as Boundless Genius: Elastic Wall: Boundless Dome** (19.4 of 18.5; the base move, bigger). Stretches into a dome over the whole team: every hero takes 35% less damage (Guard) and sends 30% back (Reflect) for 5 s, and heals 4% of its max HP. When the dome lets go it snaps out: 1x attack to every enemy in place.
+  - *Why:* Kept: the body wall that guards and reflects is Mister Fantastic's, and the ascended sheet draws it bigger: the wall is a dome now (the sheet's big elastic domes). The sheet's elastic punch is the addition: the dome snaps out at the end.
+  - *Look:* He stretches up and over into the sheet's blue elastic dome, covering the whole team; hits bounce off it in ripples; it lets go and snaps out at the enemy line like a slingshot.
+- **Ascended passive: Rubber Body + Bounce Back** (27.0 of 26.25). Once a wave, when a hero is Stunned or Frozen, his arm snaps it out: the hold ends at once.
 
 ### Mythic
 
@@ -1244,8 +1286,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Rage Smash** (22.9 of 21). Smashes the front enemies: 5x attack; he Taunts for 5 s and takes 40% less damage (Guard) for 5 s.
 - **Look:** Kept.
 - **Passive: The Madder He Gets** (22.5 of 24). He deals 1% more damage for every 2% of HP he's missing (up to 40% more); below 30% HP he also takes 20% less damage.
-- **Ascended ultimate: World Breaker Smash** (25.9 of 24.5). 6x attack.
-- **Ascended passive** (27.0 of 28). Up to 50% more, and 25% less damage below 30% HP.
+- **Ascended as Primal Worldbreaker: Worldbreaker** (25.5 of 24.5; a new move). Claps three times, each harder: three gamma shock rings roll across the whole screen, 1.2x, 1.6x and 2x attack to every enemy on it; the last stuns them for 0.5 s (on a boss, its special is pushed back). He roars: he Taunts for 5 s and takes 30% less damage (Guard) for 5 s.
+  - *Why:* Rage Smash hits the front. The Primal Worldbreaker breaks the world: the ascended sheet's green shock rings in growing sizes, gamma eruptions and the gamma ball. His thunderclap shakes the whole screen three times, harder each time, and he stands in the middle of it roaring.
+  - *Look:* Big: the sky goes green-black and his gamma nodes glow; he gathers gamma into the sheet's cracked gamma ball between his hands and claps it: three shock rings across the whole battlefield, each bigger, the ground splitting and gamma erupting through the cracks, gamma rocks thrown into the air; the screen shakes harder each time.
+- **Ascended passive: The Madder He Gets + Gamma Healing** (27.4 of 28). Below 30% HP he regenerates 3% of his max HP a second.
 
 #### Ring Hero (`RingHero`): Mythic Fighter, Skill
 
@@ -1255,8 +1299,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Ten Rings** (23.4 of 21). Ten rings of 1.3x attack along the line, front to back and again, each Slowing its target 40% for 4 s.
 - **Look:** Kept.
 - **Passive: The Ten Rings** (24.7 of 24). Every 10th attack recalls the rings: 100% of his attack to every enemy in place. He dodges 4% of attacks.
-- **Ascended ultimate: Ten Rings: Master of the Rings** (26.0 of 24.5). Twelve rings.
-- **Ascended passive** (28.4 of 28). Every 8th attack.
+- **Ascended as Ten-Ring Emperor: Ten-Ring Dominion** (23.5 of 24.5; a new move). The ten rings grow huge. First they stand in a double row in front of the team: every hero takes 20% less damage (Guard) for 4 s. Then they spiral up into a vortex over the enemies: three passes through every enemy on the screen, 1.2x attack each, and they're Slowed 30% for 3 s.
+  - *Why:* Ten Rings runs the line. The Ten-Ring Emperor commands them at any size: the ascended sheet's double row of rings (a wall) and the ring vortex. The rings guard the team first, then become a vortex over the enemies.
+  - *Look:* Big: the rings rise off his arms and grow as tall as he is; they slam down in a double row in front of the team (the sheet's ring wall), then lift and spiral into a gold vortex that fills the sky over the battlefield, sweeping the enemies three times; gold light floods the screen, and the ring sunburst flares as they come home.
+- **Ascended passive: The Ten Rings + Returning Ring** (28.1 of 28). When an enemy he Slowed falls, its ring comes back to him: he gets 5 energy.
 
 #### Thunder Hero (`ThunderHero`): Mythic Fighter, Cosmic
 
@@ -1266,8 +1312,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Thunder Storm** (22.0 of 21). Lightning strikes every enemy on the screen: 5x attack, each stunned for 0.5 s; he deals 25% more damage (Might) for 5 s.
 - **Look:** Kept.
 - **Passive: Mjolnir** (23.6 of 24). Every 5th attack throws the hammer: 60% of his attack to every enemy in place, and it hits his target again on the way back. He can't be Stunned.
-- **Ascended ultimate: Thunder Storm: God of Thunder** (25.3 of 24.5). 6x attack.
-- **Ascended passive** (29.0 of 28). 75%.
+- **Ascended as Ragnarok Thunderlord: Thunder Storm: Ragnarok** (24.5 of 24.5; the base move, bigger). A Bifrost rune circle opens over the battlefield and the storm comes through it: lightning strikes every enemy on the screen twice (2.2x attack each), stunning them for 0.5 s (on a boss, its special is pushed back). Then three hammers fall through rune circles onto the three enemies with the most HP: 1.5x each. He deals 25% more damage (Might) for 5 s.
+  - *Why:* Kept: the storm over the whole screen is Thor, and it's this plan's own example (Thunder Storm: Ragnarok); the ascended sheet draws it bigger, Mjolnir in a lightning pillar and the Bifrost circles. The sheet's three hammers are the addition.
+  - *Look:* Big: the sky darkens and a Bifrost rune circle opens across it, rainbow-edged; lightning floods down through it onto every enemy twice, the ground lightning starburst under each; three hammers drop through smaller rune circles onto the biggest enemies, and Mjolnir lands back in his hand in a lightning pillar.
+- **Ascended passive: Mjolnir + Bifrost Mark** (29.0 of 28). Where his hammer throw (Mjolnir) lands, a rune circle stays under its target: the next hit any hero lands on it deals 50% more.
 
 #### Conqueror (`Conqueror`): Mythic Range, Cosmic
 
@@ -1277,8 +1325,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Time Rift** (21.9 of 21). Rifts open under every enemy on the screen: 3x attack, and time stops for them for 1.5 s (they take 20% more damage while stopped).
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Temporal Acceleration** (24.3 of 24). Whenever a hero uses its ultimate, every other hero gets 3 energy.
-- **Ascended ultimate: Time Rift: Master of Time** (23.6 of 24.5). 3.5x attack.
-- **Ascended passive** (28.4 of 28). 3.5 energy.
+- **Ascended as Tyrant of Ages: Temporal Echo** (25.4 of 24.5; a new move). Clock dials spin up over the battlefield and a rift strike hits every enemy on the screen (2.5x attack); time stops for them for 1 s (they take 20% more damage while stopped). They're caught in a time loop for 4 s: when it ends, every hit they took in it lands again at 35%.
+  - *Why:* Time Rift stops time. The Tyrant of Ages bends it: the ascended sheet's clock dials in growing sizes and the vertical rift. A time loop is a new rule: every hit the team lands in it happens twice.
+  - *Look:* Big: the screen tints cyan and purple; giant clock dials (the sheet's time circles) spin up over the enemy line, their hands racing; the rift portal tears open and the strike comes out of it; when the loop closes, the dials run backward and every hit flashes again on the enemies at once.
+- **Ascended passive: Temporal Acceleration + Time Slip** (29.1 of 28). Every 15 s time stops for the enemy with the most HP for 0.5 s (it takes 20% more damage while stopped; on a boss, its special is pushed back).
 
 #### Hellene (`Hellene`): Mythic Range, Cosmic
 
@@ -1288,8 +1338,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Blade Field** (22.8 of 21). Swords burst up under every enemy on the screen: 4.5x attack, Bleed 12% for 5 s, and Moonless for 4 s (20% more damage taken, no healing).
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Goddess of Death** (25.2 of 24). When an enemy falls, a blade erupts under the enemy with the least HP for 150% of her attack, and its wound can't heal: Moonless 8% for 2 s.
-- **Ascended ultimate: Blade Field: Queen of the Dead** (24.4 of 24.5). 5x attack.
-- **Ascended passive** (28.2 of 28). The blade deals 175%.
+- **Ascended as Helheim Empress: Army of Hel** (24.5 of 24.5; a new move). Her thorn crown blazes and Helheim opens under the battlefield: swords burst up under every enemy on the screen (3.5x attack), and they're Moonless for 4 s (20% more damage taken, no healing). For 6 s every enemy that falls (not a boss) rises as one of her dead and fights the others for 4 s. Then the big sword falls on the enemy with the most HP: 3x.
+  - *Why:* Blade Field brings the swords up. Hela's power is the dead: the Helheim Empress raises the ones she kills, with the ascended sheet's thorn crown, swords from the ground and the big sword. The dead fighting their own side is new.
+  - *Look:* Big: the screen goes black and green, green ghost light in the sky; her thorn crown flares; swords burst up under every enemy (the sheet's fans of 3 and 5), the ground turning to Helheim's black stone; the fallen rise as green shades and turn on their own; the big sword with its small ones drops from the sky onto the biggest enemy.
+- **Ascended passive: Goddess of Death + Thorn Crown** (28.2 of 28). The first time each wave her HP drops below 50%, her crown flares: every enemy in place is Moonless 10% for 3 s.
 
 #### Mad Robot (`MadRobot`): Mythic Range, Tech
 
@@ -1299,8 +1351,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Annihilation Ray** (22.0 of 21). A red ray at the enemy with the most HP: 18x attack, Armor break 25% for 5 s.
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Self-Upgrade** (25.3 of 24). Each time he uses his ultimate he upgrades, until the battle ends: 6% more damage and 2% faster energy, up to 5 times.
-- **Ascended ultimate: Annihilation Ray: Omega** (24.0 of 24.5). 20x attack.
-- **Ascended passive** (28.5 of 28). 7% more damage a time.
+- **Ascended as Dominion Omega: Legion of Ultron** (26.1 of 24.5; a new move). A ring portal opens over the battlefield and his legion pours through: 12 drone rays at random enemies (1.3x attack each), then the long ray from the portal onto the enemy with the most HP: 8x, Armor break 25% for 5 s.
+  - *Why:* Annihilation Ray is one ray. Dominion Omega is a legion: the ascended sheet's vertical ring portal, reticle cores and the long beam. His drones pour through the portal, then the ray comes from it.
+  - *Look:* Big: the sky turns red; the sheet's vertical ring portal opens above the battlefield, a broken ring of red light; red-eyed drones stream out of it raining red rays; the portal flares and the long beam drives down onto the biggest enemy, the big explosion.
+- **Ascended passive: Self-Upgrade + Learning Machine** (29.4 of 28). When another hero uses its ultimate, he learns from it: his next shot deals 30% more.
 
 #### Metal Surfer (`MetalSurfer`): Mythic Range, Cosmic
 
@@ -1310,8 +1364,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Power Cosmic** (21.8 of 21). Surfs across the screen and blasts every enemy on it: 4x attack, Slow 30% for 4 s.
 - **Look:** New (the owner's review, 2026-12-13: needs a look of its own): his sheet's cosmic blasts and board.
 - **Passive: Herald** (22.2 of 24). Every enemy he finishes gives him 5% more attack until the wave ends (up to 30% more), and every enemy that falls gives him 6 energy.
-- **Ascended ultimate: Power Cosmic: Sentinel of the Spaceways** (23.5 of 24.5). 4.5x attack.
-- **Ascended passive** (26.2 of 28). 8 energy a fall.
+- **Ascended as Herald of Worlds: Comet Run** (24.5 of 24.5; a new move). Dives out of the sky as a comet three times, through every enemy in place each time (1.3x attack), the cosmic trail Slowing them 25% for 3 s. Then he throws his board across the whole screen and it comes back: 1.2x to every enemy on the screen each way.
+  - *Why:* Power Cosmic blasts the screen. The Herald of Worlds rides the cosmos: the ascended sheet's comet streaks, board dives and the thrown board. He comes down as a comet three times, then throws the board.
+  - *Look:* Big: the sky turns to deep space, stars over the battlefield; three comet streaks dive across the screen through the enemy line, each impact flaring cosmic blue; the board flies across the whole field and back like a boomerang, and the cosmic starburst as he catches it.
+- **Ascended passive: Herald + Mark for Galactus** (27.4 of 28). When an enemy falls, he marks the next world: the enemy with the most HP takes 6% more damage (Armor break 6%) for 3 s.
 
 #### Mind Professor (`MindProfessor`): Mythic Range, Mutant
 
@@ -1321,8 +1377,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Mind Lock** (20.5 of 21). A psychic wave locks the mind of every enemy in place: 1.5x attack, held for 1.5 s (on a boss, its special is pushed back), and they Despair 20% for 4 s.
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Cerebro** (24.0 of 24). Every hero charges energy 6% faster.
-- **Ascended ultimate: Mind Lock: Cerebro Amplified** (23.9 of 24.5). Despair 25% for 5 s.
-- **Ascended passive** (28.0 of 28). 7% faster.
+- **Ascended as Psionic Overmind: Overmind** (24.0 of 24.5; a new move). Cerebro's circles lock onto every enemy on the screen and he links their minds to his: psychic arrows hit each for 2x attack, and they Despair 20% for 4 s. Through the link he reads their every move: every hero dodges 20% of attacks for 5 s.
+  - *Why:* Mind Lock holds minds still. The Psionic Overmind reads them: the ascended sheet's giant Cerebro target circles over every enemy. Knowing every move they'll make, the team dodges them.
+  - *Look:* Big: the screen dims to purple; giant Cerebro target circles appear over every enemy and the orbit ring spins round him; purple psychic arrows fly from him into each; a faint purple glow on each hero while it dodges.
+- **Ascended passive: Cerebro + Foresight** (28.1 of 28). Every 8 s he reads the mind of the enemy closest to its special: its special is pushed back 2 s.
 
 #### Senti Robot (`SentiRobot`): Mythic Range, Tech
 
@@ -1332,8 +1390,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Sentinel Beam** (22.9 of 21). The chest beam sweeps the line: 5x attack to every enemy in place, Armor break 20% for 4 s, and their powers shut down: Sealed for 3 s (no specials).
 - **Look:** New (the owner's review, 2026-12-13: needs a look of its own): his sheet's chest beam.
 - **Passive: Target Lock** (23.6 of 24). Every 4th shot is a chest beam through every enemy in place for 50% of his attack; it locks onto the enemy with the most HP and Seals it for 2 s (no specials).
-- **Ascended ultimate: Sentinel Beam: Mark II** (24.4 of 24.5). 6x attack, Armor break 25%.
-- **Ascended passive** (27.0 of 28). The beam deals 60%.
+- **Ascended as Overseer Prime: Containment Grid** (24.3 of 24.5; a new move). A gold hexagon grid drops over the enemy line for 4 s: every enemy in it, and every one that walks in, is Sealed (no specials) and takes 15% more damage (Armor break 15%). The double beam sweeps the grid twice: 2.8x attack to every enemy in place each time.
+  - *Why:* Sentinel Beam is one sweep. Overseer Prime contains: the ascended sheet's gold hexagon cores make a grid that locks every power inside it, and its double beam sweeps the grid twice.
+  - *Look:* Big: gold hexagons tile out across the sky and drop over the enemy line, the grid glowing; the screen tints gold; the double beam from his chest sweeps the grid there and back, and the big burst.
+- **Ascended passive: Target Lock + Mutant Hunter** (27.0 of 28). He deals 15% more damage to Sealed enemies.
 
 #### Skull Rider (`SkullRider`): Mythic Range, Mystic
 
@@ -1343,8 +1403,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Penance Stare** (22.4 of 21). Stares into the enemy with the most HP: 14x attack, it Burns (20% of attack a second, 5 s) and Despairs 25% for 5 s; the hellfire chain lashes every other enemy in place for 2x.
 - **Look:** New (the owner's review, 2026-12-13: needs a look of its own): his sheet's penance eye, chain and hellfire.
 - **Passive: Hellfire** (24.3 of 24). His attacks Burn their target (8% of attack a second, 4 s); a Burning enemy that falls explodes in hellfire: 100% of his attack to every enemy in place.
-- **Ascended ultimate: Penance Stare: Spirit of Vengeance** (24.4 of 24.5). 16x attack.
-- **Ascended passive** (28.0 of 28). The explosion deals 120%.
+- **Ascended as Hellfire Avenger: Hellfire Judgment** (26.2 of 24.5; a new move). Hellfire chains wrap every enemy on the screen: they're held for 1 s (on a boss, its special is pushed back) and Burn (15% of attack a second, 5 s). Then he draws both pistols: 10 hellfire bullets at random enemies, 1.4x attack each, and each bullet that hits a Burning enemy makes its fire flare for 0.5x more.
+  - *Why:* A must: the ascended sheet is chains and twin pistols, where Penance Stare is the eyes. The chains bind the whole screen in hellfire, and the guns judge them.
+  - *Look:* Big: hellfire washes over the screen (an orange-black tint, the ground burning); the sheet's chains lash out in every form, coiling round each enemy and locking in the chain cross; he draws both pistols and gold bullets rip through the burning line, the chain burst flaring on each.
+- **Ascended passive: Hellfire + Spirit of Vengeance** (29.0 of 28). When another hero falls, he deals 25% more damage for 8 s.
 
 #### Storm Mutant (`StormMutant`): Mythic Range, Mutant
 
@@ -1354,8 +1416,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Thunder Squall** (22.7 of 21). Nine bolts of 2.2x attack at random enemies, and the winds Slow each enemy hit 25% for 3 s.
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already).
 - **Passive: Lightning Storm** (21.6 of 24). Every 3 s lightning strikes a random enemy for 120% of her attack.
-- **Ascended ultimate: Thunder Squall: Goddess of the Storm** (25.7 of 24.5). Ten bolts, Slow 30%.
-- **Ascended passive** (26.0 of 28). Every 2.5 s.
+- **Ascended as Tempest Queen: Tempest** (24.2 of 24.5; a new move). Calls a tempest over the battlefield for 5 s: lightning strikes a random enemy 11 times (1.2x attack each), the winds Slow every enemy on the screen 15%, and a tailwind makes every hero attack 15% faster (Haste).
+  - *Why:* Thunder Squall is one squall. The Tempest Queen is the weather: the ascended sheet's big storm clouds, tornadoes and wind rings. The storm stays for 5 s, against the enemies and at the heroes' backs.
+  - *Look:* Big: the sky turns to a black storm over the whole battlefield; the sheet's big storm cloud spans it, lightning falling from it; a big tornado spins behind the enemy line; wind rings blow past the heroes, their capes streaming forward.
+- **Ascended passive: Lightning Storm + Storm Front** (29.1 of 28). At the start of each wave a storm cloud hangs over the enemy line for 5 s: lightning strikes a random enemy each second for 50% of her attack.
 
 #### Jean Gravy (`JeanGravy`): Mythic Support, Mutant
 
@@ -1365,8 +1429,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Phoenix Force** (22.1 of 21). The Phoenix spreads its wings: every hero heals 15% of its max HP, the first fallen hero rises with 40% HP, every hero takes 25% less damage (Guard) for 5 s, and every enemy on the screen Burns (15% of attack a second, 5 s).
 - **Look:** New: her sheet's phoenix fire and telekinesis.
 - **Passive: Rebirth** (30.0 of 30). Her telekinesis shields the hero with the least HP: it takes 20% less damage. Her attacks Burn. Once a battle, when she falls, she rises 3 s later with 50% HP.
-- **Ascended ultimate: Phoenix Force: Rising Flame** (26.2 of 24.5). Heal 18%, the fallen hero rises with 50% HP, Guard 30%.
-- **Ascended passive** (36.0 of 35). 25% less damage.
+- **Ascended as Phoenix Eternal: Phoenix Force: Eternal** (23.7 of 24.5; the base move, bigger). The Phoenix spreads its wings over the battlefield: every hero heals 18% of its max HP and its debuffs burn away, and every fallen hero rises with 30% HP. Then it dives through the enemy line: 2x attack to every enemy on the screen, and they Burn (15% of attack a second, 5 s).
+  - *Why:* Kept: Phoenix Force is Jean's whole kit (the heal, the rebirth, the fire), and the ascended sheet draws the phoenix bigger, its wings spread over everything. The bigger fire brings back every fallen hero, not just the first, and burns their debuffs away.
+  - *Look:* Big: the screen goes gold and red; the sheet's huge phoenix rises out of flames behind the team, its wings spreading across the whole battlefield; fire birds fly to each hero; the fallen rise out of the flames; then the phoenix dives through the enemy line and the ground burns.
+- **Ascended passive: Rebirth + Ashes** (36.4 of 35). When she rises (Rebirth), the flames heal every hero 20% of its max HP.
 
 #### Sorcerer Hero (`SorcererHero`): Mythic Support, Mystic
 
@@ -1376,8 +1442,10 @@ Budgets: Ultimate 21, passive 24 (30 for a Support); ascended: ultimate 24.5, pa
 - **Ultimate: Time Loop** (21.8 of 21). Time turns back 5 s for the heroes: each one's HP goes back to what it was then (if that was more), the heroes who fell in those 5 s are back, and every other hero gets 10 energy.
 - **Look:** Kept: the Time Loop scene, now played backwards: the heroes' bars run back as the green rings turn.
 - **Passive: Eye of Agamotto** (27.7 of 30). Once a wave, when a hero would fall, time turns back for it: it's left at 1 HP and can't drop below it (Undying) for 2 s. Every hero takes 3% less damage.
-- **Ascended ultimate: Time Loop: Sorcerer Supreme** (24.5 of 24.5). 16 energy.
-- **Ascended passive** (34.6 of 35). 4% less damage.
+- **Ascended as Archmage of Aeons: Dread Pact** (24.8 of 24.5; a new move). Opens a sigil circle and bargains with the dark dimension: a demon's face rises in it. Its tentacles grab every enemy on the screen (Weakened 25% for 5 s; the front one is held 1.5 s), and its power flows into the team: for 5 s every hero deals 25% more damage (Might) and heals 15% of the damage it deals, and every other hero gets 8 energy. The price: he loses 15% of his max HP.
+  - *Why:* A must: the ascended sheet is dark magic (sigils, a dark portal, tentacles, a demon's face in a sigil circle), where Time Loop is the Eye. Still a Support: the pact's power goes to the team, and he pays for it.
+  - *Look:* Big: the screen darkens to magenta and black; a huge sigil circle opens over the enemy line and the demon's face rises in it, purple tentacles pouring out to grab every enemy; magenta sigil bolts flow from it into each hero, who glows purple; he staggers, paying.
+- **Ascended passive: Eye of Agamotto + Mirror Sigil** (33.7 of 35). Once a wave, the first enemy special that hits a hero is caught in a sigil: the hero takes half of it, and the other half goes back at the enemy.
 
 ### Secret
 

@@ -34,6 +34,7 @@ local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -347,13 +348,14 @@ local function owned(menu: HeroesMenu, heroId: string): HeroSave?
 	return if view then view.heroes[heroId] else nil
 end
 
-local function showCardArt(image: ImageLabel, heroId: string?, isOwned: boolean)
+local function showCardArt(image: ImageLabel, heroId: string?, isOwned: boolean, ascended: boolean?)
 	if heroId == nil then
 		image.Image = ""
 		image.BackgroundTransparency = 1
 		return
 	end
-	local art = SpriteSheets.heroes[heroId]
+	-- An ascended hero shows its ascended form (HeroArt).
+	local art = HeroArt.of(heroId, ascended)
 	local source = if art == nil then "" else art.card.image
 	image.Image = source
 	image.BackgroundTransparency = if source == "" then 0 else 1
@@ -1342,7 +1344,7 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	local def = HeroDefinitions[tile.heroId]
 	local isOwned = hero ~= nil
 
-	showCardArt(tile.art, tile.heroId, isOwned)
+	showCardArt(tile.art, tile.heroId, isOwned, hero ~= nil and hero.ascended)
 	tile.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	tile.roleIcon.ImageTransparency = if isOwned then 0 else 0.45
 	tile.originIcon.ImageTransparency = if isOwned then 0 else 0.45
@@ -1422,7 +1424,7 @@ local function refreshSlots(menu: HeroesMenu)
 		local heroId = heroAt(menu, index)
 		local hero = if heroId then owned(menu, heroId) else nil
 		local selected = heroId ~= nil and menu.selectedHero == heroId
-		showCardArt(slot.art, heroId, true)
+		showCardArt(slot.art, heroId, true, hero ~= nil and hero.ascended)
 		if heroId then
 			local def = HeroDefinitions[heroId]
 			slot.roleIcon.Visible = true
@@ -1656,7 +1658,7 @@ local function refreshDossier(menu: HeroesMenu)
 	d.nameLabel.Text = string.upper(HeroStats.displayName(heroId, ascended))
 	SuperheroTheme.setRarityBadge(d.rarityBadge, def.rarity)
 	SuperheroTheme.styleRarityGlow(d.stageGlow, def.rarity, isOwned)
-	showCardArt(d.picture, heroId, isOwned)
+	showCardArt(d.picture, heroId, isOwned, ascended)
 	setStarRow(d.stars, heroId, not isOwned)
 
 	d.gradeBadge.Visible = isOwned and grade > 0

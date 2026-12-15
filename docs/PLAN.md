@@ -3560,6 +3560,19 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   checkpoint again with its AUTO. CLEAR WAVE was refused in the lab, and an unknown hero or 9
   dummies were ignored.
 - **Not covered:** revives (Phoenix's, a Support's) need a hero down, and dummies never hit back.
+- **The team switches (2026-12-15):** the owner: "i also want us to have so you only test the hero
+  you have active, if i press allies on then i basically want them to idle ... U can add a seperate
+  toggle for team asecnion", then "i should be able to activiate/idle them".
+  - With ALLIES on, a third row shows TEAM IDLE / TEAM ACTIVE (key I) and TEAM ASCEND (key T).
+  - TEAM IDLE is the default: the allies stand in their places with no attacks, energy,
+    ultimates, passive or gear abilities (`TeamMember.idle`), so the tested hero is the one to
+    watch. TEAM ACTIVE lets them fight as before.
+  - TEAM ASCEND puts every ally that can ascend in its ascended form; off, they're in base form,
+    whatever the save has. ASCEND does the same for the tested hero (off is now its base form,
+    even if the save's has ascended).
+  - Checked in a playtest: idle allies landed no hits in 8 s while the tested hero fought; active
+    ones fought and charged. The test save's team is all Divines, which don't ascend, so TEAM
+    ASCEND changed nothing there.
 
 ### Heroes: the final roster's art, class changes and the vault (2026-12-12)
 

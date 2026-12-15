@@ -27,7 +27,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -525,13 +525,13 @@ local function refresh(detail: HeroDetailView)
 	end
 
 	-- Center Hero Spotlight
-	local art = SpriteSheets.heroes[heroId]
+	-- The ascended preview shows the ascended form (HeroArt: its sheet once its build batch has cut it,
+	-- the base art until then).
+	local art = HeroArt.of(heroId, ascendedPreview)
 	local img = if art then art.card.image else ""
 	detail.heroImage.Image = img
 	detail.heroImage.BackgroundTransparency = if img == "" then 0 else 1
 	detail.heroImage.BackgroundColor3 = def.color
-	-- (The ascended sheets come with each hero's build batch; until then an ascended hero shows its
-	-- base art.)
 	if lockedPreview or not isOwned then
 		detail.heroImage.ImageColor3 = Color3.fromRGB(10, 12, 22)
 	else

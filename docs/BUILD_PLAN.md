@@ -152,7 +152,7 @@ any time.
 | W11 | The balance check: fight length and damage per fight from new to maxed teams, a report for scaling the HP |
 | G5 | Optional: the 12 World Boss gear ability scenes, on the boss sheets' effects |
 
-## Phase 7: Ascension (about 18 sessions)
+## Phase 7: Ascension (about 21 sessions)
 
 The owner's 74 ascended sheets came in on 2026-12-15. The plan, the owner's answers (art-led
 ultimates, the base passive plus one new line, ascend at level 60 with the cap kept at 100) and
@@ -162,7 +162,9 @@ Claude's proposals are in `docs/ASCENSION.md`, which also says which heroes each
 |---|---|
 | A1 | The system: save flag, `Ascend` and its cost, x1.10, ASCEND button and scene, UPGRADE > ASCENSIONS, TEST LAB switch, the kit lab's `ascended` option (playable from here, on stand-in kits) |
 | A2, A3 | Design: Rare and Epic (40), then Legendary and Mythic (34): ascended ultimates and passive lines in `tools/kits/`, priced; the owner approves each |
-| AT1 to AT3 | Tanks (18): ascended sheets, bigger ultimate scenes (Big for the Mythics), passive lines |
+| AT1 | Rare Tanks (6): their sheets, ultimate scenes and passive lines, built before the reorder |
+| AA1 to AA3 | The art, before the kits (owner, 2026-12-15): every other ascended sheet cut with its poses' effects, sized, uploaded and shown in game. AA1 Tanks and Supports (21), AA2 Fighters (24), AA3 Range (23) |
+| AT2, AT3 | Tanks (12): bigger ultimate scenes (Big for the Mythics) and their pieces, passive lines |
 | AF1 to AF5 | Fighters (24) |
 | AR1 to AR5 | Range (23) |
 | AS1, AS2 | Supports (9) |
@@ -243,4 +245,4 @@ each class, the owner plays it before the next class starts (proposal).
 | W10 | done 2026-12-14. The Above All’s Pillars of Creation, Prism Light and both Final Judgement outcomes. Studio checks passed. Video in `build/w10/the-above-all-pillars-of-creation.mp4` (`WORLD_BOSS.md`, “Done in W10”). |
 | W11 | done 2026-12-14. `tools/world_boss/balance.luau`: 144 fights, from new to maxed teams. The twists now use the team's own damage, and the Planetbreaker Gauntlet and Ring of Absolute Infinity were repriced (owner). Fight lengths are kept, and 25B HP is reported, not changed. Report in `WORLD_BOSS_BALANCE.md` (`WORLD_BOSS.md`, "Done in W11"). |
 | G5 | planned 2026-12-14 (`WORLD_BOSS.md`) |
-| Ascension | planned 2026-12-15 (`ASCENSION.md`); the owner's four questions answered, all 74 sheets in at full size. A1 (the system) done 2026-12-15, on stand-in kits. A2 (the Rare and Epic kits) designed and approved 2026-12-15. Next: A3 |
+| Ascension | planned 2026-12-15 (`ASCENSION.md`); the owner's four questions answered, all 74 sheets in at full size. A1 (the system) done 2026-12-15, on stand-in kits. A2 (the Rare and Epic kits) designed and approved 2026-12-15. A3 (the Legendary and Mythic kits) designed 2026-12-15: 34 kits, 28 new and 6 bigger, all within 15%, approved the same day. AT1 (the six Rare Tanks) built 2026-12-15: their sheets, scenes and kits; Invisible Warrior reads low. Reordered the same day (owner): the other 68 sheets first (AA1 to AA3), then the kits. Next: AA1 |

@@ -45,7 +45,8 @@ type StatusEffect = StatusEffects.Effect
 --   "OwnUltimate": the hero uses its ultimate. "AnyUltimate": any hero does (`others`: another hero).
 --     Both fire before the ultimate's hits land.
 --   "WouldFall": the hero (`anyHero`: any hero) would fall; `once` a wave or a battle.
---   "Fall": the hero falls (a Revive), `uses` times a battle (once if left out).
+--   "Fall": the hero falls: a Revive, `uses` times a battle (once if left out), or other effects
+--     (Sapling's team Regen), each time unless `uses` is given.
 export type Trigger =
 	"Always"
 	| "Attack"
@@ -178,7 +179,7 @@ export type Who =
 --   "Buff": `stat` (dodge, damage, damageTaken, attackSpeed or critChance) by `value` for `seconds`.
 --   "Empower": the next `attacks` attacks deal `value` more.
 --   "Charge": the hero's next attack that lands also does `effects`.
---   "Crit": the attack is a crit. "Halve": the hit deals half damage.
+--   "Crit": the attack is a crit. "Halve": the hit deals half damage, or `share` of it (0: none).
 --   "Undying": the hero is left at 1 HP and gets Undying for `seconds`. "Restore": it's left at
 --     `share` of its max HP instead.
 --   "Revive": the hero gets back up after `seconds` with `share` of its max HP.
@@ -633,7 +634,11 @@ function describeEffect(effect: Effect): string
 	elseif kind == "Crit" then
 		text = "it's a crit"
 	elseif kind == "Halve" then
-		text = "that hit deals half damage"
+		local share = effect.share or 0.5
+		text = if share == 0
+			then "that hit deals no damage"
+			elseif share == 0.5 then "that hit deals half damage"
+			else `that hit deals only {percent(share)}% of its damage`
 	elseif kind == "Undying" then
 		text = `it's left at 1 HP and can't drop below it for {number(effect.seconds or 0)}s (Undying)`
 	elseif kind == "Restore" then
@@ -813,6 +818,13 @@ local function describeTrigger(block: Block): string?
 		local once = if block.once == "Battle" then "Once a battle" else "Once a wave"
 		return `{once}, when {if block.anyHero then "a hero" else "it"} would fall`
 	elseif on == "Fall" then
+		local revives = false
+		for _, effect in block.effects do
+			revives = revives or effect.kind == "Revive"
+		end
+		if not revives and block.uses == nil then
+			return "When it falls"
+		end
 		local uses = block.uses or 1
 		local times = if uses == 1 then "Once" elseif uses == 2 then "Twice" else `{uses} times`
 		return `{times} a battle, when it falls`

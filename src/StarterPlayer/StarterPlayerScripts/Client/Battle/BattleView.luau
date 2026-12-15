@@ -25,6 +25,7 @@ local WorldBossDefinitions = require(ReplicatedStorage.Features.WorldBoss.WorldB
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
@@ -81,6 +82,7 @@ local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 -- FighterScene). One with noHits may have no enemy hits at all (a heal, a shield, a boost).
 local DetonatorPunch = require(script.Parent.DetonatorPunch)
 local LimboStep = require(script.Parent.LimboStep)
+local AcidMire = require(script.Parent.AcidMire)
 local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? } } = {
 	ShockChain = require(script.Parent.ShockChain),
 	TalonDive = require(script.Parent.TalonDive),
@@ -164,6 +166,13 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	EmeraldHex = require(script.Parent.EmeraldHex),
 	AnnihilationRay = require(script.Parent.AnnihilationRay),
 	ChaosPortal = require(script.Parent.ChaosPortal),
+	-- The ascended ultimates (docs/ASCENSION.md), AT1.
+	AlphaInstinct = require(script.Parent.AlphaInstinct),
+	NullVendetta = require(script.Parent.NullVendetta),
+	RoarOfTheJabari = require(script.Parent.RoarOfTheJabari),
+	AcidMire = AcidMire,
+	IronhornCharge = require(script.Parent.IronhornCharge),
+	WorldrootCocoon = require(script.Parent.WorldrootCocoon),
 }
 
 -- The pets' skills, by pet (PetDefinitions): each shows its skill and lands what it does when its
@@ -367,6 +376,12 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	GreatApeSlam = "BOOM-KRAKK!",
 	TailSweep = "WHUMMP!",
 	RhinoCharge = "KA-RAMMM!",
+	AlphaInstinct = "RRRAAAWR!",
+	NullVendetta = "SHHK-SHHK!",
+	RoarOfTheJabari = "HOOO-RAAAH!",
+	AcidMire = "HSSSSS!",
+	IronhornCharge = "KA-RAMMM!!",
+	WorldrootCocoon = "I AM ROOTED!",
 	KingpinsCrush = "KRUSHH!",
 	ChainHammer = "KLANG-KRAKK!",
 	SandGiant = "GRRRAAAH!",
@@ -481,6 +496,11 @@ local CENTER = Vector2.new(0.5, 0.5)
 local BOTTOM = Vector2.new(0.5, 1)
 
 local BattleView = {}
+
+-- The ultimate a hero fights with: its ascended one once it ascends (HeroStats.ultimateOf).
+local function ultimateOf(view: FighterView): HeroDefinitions.Ultimate
+	return HeroStats.ultimateOf(view.info.defId, view.info.ascended)
+end
 
 local function makeFrame(name: string, color: Color3, position: UDim2, size: UDim2, parent: Instance): Frame
 	local frame = Instance.new("Frame")
@@ -1641,7 +1661,7 @@ function BattleView.start()
 	end
 
 	local function ultimateImpact(hero: FighterView, focus: UDim2)
-		bigImpact(focus, hero.color, HeroDefinitions[hero.info.defId].ultimate.kind)
+		bigImpact(focus, hero.color, ultimateOf(hero).kind)
 	end
 
 	-- The latest server state also comes in the snapshot on reconnect.
@@ -2112,7 +2132,7 @@ function BattleView.start()
 
 	-- What an ultimate's hit looks like, by the ultimate. landHit shows the damage.
 	local function ultimateHit(attacker: FighterView, target: FighterView, landHit: () -> ())
-		local kind = HeroDefinitions[attacker.info.defId].ultimate.kind
+		local kind = ultimateOf(attacker).kind
 		local big = FighterView.effect(attacker, ULTIMATE_EFFECT_SCALE)
 		if kind == "Unibeam" then
 			fire(
@@ -2429,8 +2449,8 @@ function BattleView.start()
 				queueContact(leap, target, landHit, suit)
 			else
 				-- The delayed blast's art comes from the server cue, outside the punch scene.
-				local ultimateData = HeroDefinitions[attacker.info.defId].ultimate
-				if ultimateData.delayedBlast or ultimateData.limbo then
+				local ultimateData = ultimateOf(attacker)
+				if ultimateData.delayedBlast or ultimateData.limbo or ultimateData.pool then
 					landHit()
 				else
 					ultimateHit(attacker, target, landHit)
@@ -2797,7 +2817,7 @@ function BattleView.start()
 			return
 		end
 		local definition = HeroDefinitions[hero.info.defId]
-		local art = SpriteSheets.heroes[hero.info.defId]
+		local art = HeroArt.of(hero.info.defId, hero.info.ascended)
 		FighterView.ultimatePose(hero, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 		SoundPlayer.play("battle_ult_cutin", { force = true })
 		CutIn.play(cutInLayer, {
@@ -2887,7 +2907,7 @@ function BattleView.start()
 			onEnemySpecial(hero)
 			return
 		end
-		local kind = HeroDefinitions[hero.info.defId].ultimate.kind
+		local kind = ultimateOf(hero).kind
 		stunArt = nil
 		if kind == "LimboStep" and not cutting then
 			-- The opening hold has no Hit. Its later cue starts the sword scene.
@@ -3160,7 +3180,7 @@ function BattleView.start()
 			targets = spots,
 			enemyFront = enemyFront,
 			screenEnemies = screenEnemies,
-			openingHits = if cast then #spots else HeroDefinitions[hero.info.defId].ultimate.hits or 1,
+			openingHits = if cast then #spots else ultimateOf(hero).hits or 1,
 			allies = allies,
 			team = team,
 			home = function(): UDim2
@@ -4168,7 +4188,7 @@ function BattleView.start()
 						end
 					end
 				elseif leap.kind == "Scene" and index > 0 and leap.hitTargets[index] == view then
-					local ultimate = HeroDefinitions[leap.hero.info.defId].ultimate
+					local ultimate = ultimateOf(leap.hero)
 					for _, given in ultimate.statuses or {} do
 						if given.effect == effect and (given.to == "Return" or given.to == "Finisher") then
 							contact = index
@@ -4462,6 +4482,19 @@ function BattleView.start()
 			if hero and #spots > 0 then
 				SoundPlayer.play("ult_explosion_big")
 				DetonatorPunch.blast(effectLayer, FighterView.ultimatePieces(hero), spots)
+			end
+		elseif event.kind == "PoolTick" then
+			-- A pool ultimate's tick (Acid Mire): a burst under each enemy it burns this second.
+			local spots = {}
+			for _, id in event.targets do
+				local target = fighters[id]
+				if target then
+					table.insert(spots, spotOf(target))
+				end
+			end
+			local hero = fighters[event.source]
+			if hero and #spots > 0 then
+				AcidMire.tick(effectLayer, FighterView.ultimatePieces(hero), spots)
 			end
 		elseif event.kind == "Ultimate" then
 			onUltimate(event.id, nil, event.celestial)

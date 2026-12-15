@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -148,6 +149,11 @@ local function playScene(popup: AscendModal, heroId: string)
 		TweenService:Create(popup.sceneFlash, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {
 			BackgroundTransparency = 1,
 		}):Play()
+		-- The flash reveals the ascended form (its sheet, once its build batch has cut it: HeroArt).
+		local ascendedArt = HeroArt.of(heroId, true)
+		if ascendedArt then
+			popup.sceneArt.Image = ascendedArt.card.image
+		end
 		popup.sceneArt.ImageColor3 = COLORS.White
 		TweenService:Create(popup.sceneArt, TweenInfo.new(0.25, Enum.EasingStyle.Back), {
 			Size = UDim2.fromScale(0.44, 0.66),

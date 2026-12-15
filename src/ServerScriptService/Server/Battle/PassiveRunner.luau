@@ -22,6 +22,7 @@ local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinit
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
@@ -817,6 +818,12 @@ function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?)
 		local ownBlocks = if hero.ascended and own.ascended then own.ascended else own.blocks
 		table.move(ownBlocks, 1, #ownBlocks, 1, blocks)
 	end
+	-- The blocks that come with its ultimate (Ultimate.blocks: Wildheart Alpha's claw on each dodge),
+	-- as its own.
+	local ultimateBlocks = if definition then HeroStats.ultimateOf(hero.defId, hero.ascended).blocks else nil
+	for _, block in ultimateBlocks or {} do
+		table.insert(blocks, block)
+	end
 	for _, piece in pieces or {} do
 		local gear = GearDefinitions[piece.gearId]
 		local passive = if gear then gear.passive else nil
@@ -1208,7 +1215,8 @@ function PassiveRunner.beforeHit(battle: Battle, target: Fighter, attacker: Figh
 		table.insert(state.hitBlocks, index)
 		for _, effect in block.effects do
 			if effect.kind == "Halve" then
-				scale *= 0.5
+				-- Half, or the share given (0: Null Specter's hit that passes through him).
+				scale *= effect.share or 0.5
 			end
 		end
 	end
@@ -1365,15 +1373,24 @@ function PassiveRunner.fell(
 	end
 	for index, block in state.blocks do
 		local per = state.per[index]
-		if block.on ~= "Fall" or per.used >= (block.uses or 1) then
-			continue
-		end
+		local revive: Effect? = nil
 		for _, effect in block.effects do
 			if effect.kind == "Revive" then
-				state.revive = { timer = effect.seconds or 0, share = effect.share or 0, block = index }
-				return
+				revive = effect
 			end
 		end
+		-- A Revive works `uses` times a battle (once if left out); a Fall block without one (Worldroot
+		-- Guardian's Sapling) each time it falls, unless `uses` says otherwise.
+		local uses = block.uses or (if revive then 1 else math.huge)
+		if block.on ~= "Fall" or per.used >= uses then
+			continue
+		end
+		if revive then
+			state.revive = { timer = revive.seconds or 0, share = revive.share or 0, block = index }
+			return
+		end
+		per.used += 1
+		fire(battle, fighter, state, block, {}, events)
 	end
 end
 

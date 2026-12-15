@@ -866,8 +866,13 @@ export type LabSpec = {
 	dummies: number,
 	allies: boolean,
 	repeats: boolean,
-	-- The hero fights ascended (docs/ASCENSION.md), whether the save's is or not.
+	-- The hero fights ascended (docs/ASCENSION.md) or in its base form, whether the save's ascended
+	-- or not.
 	ascended: boolean?,
+	-- With `allies`: the team behind it fights (else it just stands there, TeamMember.idle), and fights
+	-- ascended or in base form (owner, 2026-12-15).
+	teamActive: boolean?,
+	teamAscended: boolean?,
 }
 
 -- Admin mode's TEST LAB (BattleSim.startLab), on the admin save:
@@ -898,14 +903,14 @@ function BattleService.lab(player: Player, command: string, value: any): (boolea
 			if subject == nil then
 				return false, "THE SAVE DOESN'T OWN THAT HERO"
 			end
-			if spec.ascended and HeroStats.canAscend(spec.id) then
-				subject.ascended = true
-			end
+			subject.ascended = if spec.ascended and HeroStats.canAscend(spec.id) then true else nil
 			table.insert(team, subject)
 			if spec.allies then
 				for _, member in Progress.battleTeam(save) do
 					if member.id ~= spec.id and #team < #BattleConfig.HERO_HOME_X then
 						member.slot = #team + 1
+						member.idle = if spec.teamActive then nil else true
+						member.ascended = if spec.teamAscended and HeroStats.canAscend(member.id) then true else nil
 						table.insert(team, member)
 					end
 				end

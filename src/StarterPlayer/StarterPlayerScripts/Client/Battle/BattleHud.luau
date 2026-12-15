@@ -23,6 +23,7 @@ local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -2095,7 +2096,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 		local card = hud.cards[index]
 		if card then
 			local definition = HeroDefinitions[info.defId]
-			local art = SpriteSheets.heroes[info.defId]
+			local art = HeroArt.of(info.defId, info.ascended)
 			local rarityColor = COLORS.Rarity[definition.rarity] or definition.color
 
 			card.fighterId = info.id

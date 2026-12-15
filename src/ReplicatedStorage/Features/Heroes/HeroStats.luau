@@ -362,6 +362,7 @@ local STATUS_WHO = {
 	Self = "The hero",
 	Team = "Every hero",
 	Screen = "Every enemy on the screen",
+	InPlace = "Every enemy in place",
 }
 
 -- One of the ultimate's status effects, as its text says it ("Each enemy hit gets Burn for 5s (5% of
@@ -427,6 +428,24 @@ local function describeShape(ultimate: Ultimate): string
 		)}s (no specials). Bosses resist the hold but still take the cut. Other enemies in place take {number(
 			ultimate.splash or 0
 		)}x attack`
+	end
+	local pool = ultimate.pool
+	if pool then
+		-- The cast is the pool's first second (Acid Mire).
+		local lasts = number(pool.ticks * pool.every)
+		local text =
+			`A pool spreads under the enemy line for {lasts}s: every enemy in it, also those that walk in, takes {number(
+				pool.power
+			)}x attack every {if pool.every == 1 then "second" else `{number(pool.every)}s`}`
+		local effect = pool.effect
+		if effect then
+			text ..= ` and gets {StatusEffects.DEFINITIONS[effect].name} ({StatusEffects.brief(
+				effect,
+				pool.strength,
+				true
+			)})`
+		end
+		return text
 	end
 	local loss = ultimate.hpLoss
 	if loss then
@@ -605,6 +624,21 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	end
 	for _, given in ultimate.statuses or {} do
 		table.insert(lines, describeStatus(given, ultimate))
+	end
+	-- The blocks that come with it, for their seconds after it ("For 5s, after it dodges: ...").
+	for _, block in ultimate.blocks or {} do
+		local copy = table.clone(block)
+		local seconds = copy.when and copy.when.afterUltimate
+		if copy.when then
+			local when = table.clone(copy.when)
+			when.afterUltimate = nil
+			copy.when = when
+		end
+		local text = Passives.describeBlock(copy)
+		if seconds then
+			text = `For {number(seconds)}s, {string.lower(string.sub(text, 1, 1))}{string.sub(text, 2)}`
+		end
+		table.insert(lines, text)
 	end
 	return table.concat(lines, ". ")
 end

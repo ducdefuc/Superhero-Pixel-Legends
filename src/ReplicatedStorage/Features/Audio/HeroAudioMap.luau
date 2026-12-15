@@ -262,6 +262,13 @@ local HeroAudioMap = {
 		GreatApeSlam = { cast = "ult_ape_roar", hit = "atk_club_whack", impact = "ult_seismic_slam" },
 		TailSweep = { cast = "atk_claw_rake", hit = "atk_elastic_whip", impact = "ult_seismic_slam" },
 		RhinoCharge = { cast = "ult_metal_charge", hit = "atk_heavy_punch", impact = "ult_metal_charge" },
+		-- The ascended ultimates (AT1), on their base moves' sounds.
+		AlphaInstinct = { cast = "atk_agile_strike", hit = "atk_claw_rake", impact = "ult_seismic_slam" },
+		NullVendetta = { cast = "atk_blade_slash", hit = "atk_blade_slash", impact = "ult_blade_flurry" },
+		RoarOfTheJabari = { cast = "ult_ape_roar", hit = "atk_club_whack", impact = "ult_seismic_slam" },
+		AcidMire = { cast = "atk_claw_rake", hit = "hit_normal", impact = "ult_organic_erupt" },
+		IronhornCharge = { cast = "ult_metal_charge", hit = "atk_heavy_punch", impact = "ult_metal_charge" },
+		WorldrootCocoon = { cast = "atk_club_whack", hit = "hit_normal", impact = "ult_organic_erupt" },
 		KingpinsCrush = { cast = "atk_throw_heavy", hit = "atk_heavy_punch", impact = "ult_seismic_slam" },
 		ChainHammer = { cast = "ult_magnet_clang", hit = "atk_club_whack", impact = "ult_seismic_slam" },
 		SandGiant = { cast = "ult_ape_roar", impact = "ult_seismic_slam", heal = "status_buff" },

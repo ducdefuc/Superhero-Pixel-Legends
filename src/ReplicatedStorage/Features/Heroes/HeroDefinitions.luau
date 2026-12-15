@@ -164,6 +164,22 @@ export type UltimateKind =
 	| "Unibeam"
 	| "ThunderStorm"
 	| "ArrowRain"
+	-- The ascended ultimates (docs/ASCENSION.md; each with its hero's build batch).
+	-- AT1: AlphaInstinct (Wildheart Alpha leaps into the line, the ground erupting and a shock ring
+	--   rolling out, a claw flash on each enemy); NullVendetta (Null Specter's knives cross the line
+	--   and come back, a red X on each enemy each way); RoarOfTheJabari (Apex Warchief's club raises a
+	--   rock ridge under the front enemies, then the great ape spirit rises behind him and roars a
+	--   ring over the line); AcidMire (Drakescale's claws rake the ground and an acid pool spreads
+	--   under the enemy line, bubbling up under each enemy it burns); IronhornCharge (Ironhorn
+	--   Colossus charges through the line and back, gold cracks and rocks bursting under each enemy);
+	--   WorldrootCocoon (a glowing tree rises behind the team, its branches wrap every hero, roots
+	--   cage the front enemy and thorn vines lash the line).
+	| "AlphaInstinct"
+	| "NullVendetta"
+	| "RoarOfTheJabari"
+	| "AcidMire"
+	| "IronhornCharge"
+	| "WorldrootCocoon"
 
 -- A status effect an ultimate gives (see StatusEffects), on top of what its kind does. `to` says who
 -- gets it:
@@ -171,11 +187,13 @@ export type UltimateKind =
 --   "FirstHit": the first enemy it hits (the front one, for ArmShockwave); "OtherHits": the rest.
 --   "Self": the hero who fired it. "Team": every living hero.
 --   "Screen": every enemy on the screen, including the ones still walking in.
+--   "InPlace": every enemy in place, whichever its shape hits (Roar of the Jabari hits the front
+--   enemies and cows them all).
 -- `seconds` and `strength` are the effect's usual ones if left out. Burn, Poison and Bleed go by the
 -- hero's attack. (docs/STATUS_EFFECTS_REVIEW.md has why each hero has its own.)
 export type UltimateStatus = {
 	effect: StatusEffects.Effect,
-	to: "Hit" | "FirstHit" | "OtherHits" | "Self" | "Team" | "Screen" | "Return" | "Finisher",
+	to: "Hit" | "FirstHit" | "OtherHits" | "Self" | "Team" | "Screen" | "Return" | "Finisher" | "InPlace",
 	seconds: number?,
 	strength: number?,
 }
@@ -271,6 +289,15 @@ export type Ultimate = {
 	limbo: { seconds: number, seal: number }?,
 	-- Focus keeps hitting the selected enemy until it falls, even if the HP ranking changes.
 	lockTarget: boolean?,
+	-- A pool on the enemy line (Drakescale's Acid Mire): every `every` seconds of fighting time after
+	-- the cast, `ticks` times, every enemy in place then (also those that walked in since) takes
+	-- `power` times attack and gets `effect` at `strength` until the pool dries up. The cast's own
+	-- hits are its first second.
+	pool: { ticks: number, every: number, power: number, effect: StatusEffects.Effect?, strength: number? }?,
+	-- Passive blocks that come with the ultimate (Wildheart Alpha's claw on each dodge): the hero runs
+	-- them beside its passive, and each has an `afterUltimate` condition, so it works only for those
+	-- seconds after the cast. The ultimate's text says them; the passive's doesn't.
+	blocks: { Passives.Block }?,
 	-- A hit on an enemy below `below` of its max HP (as the hit lands) deals `times` the damage
 	-- (Cowseye's Bullseye: double below 30%). Any ultimate's hits can use it.
 	lowHp: { below: number, times: number }?,
@@ -996,6 +1023,24 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			statuses = { { effect = "Taunt", to = "Self", seconds = 4 } },
 			selfBuffs = { { stat = "dodge", value = 0.2, seconds = 4 } },
 		},
+		-- Ascended (AT1, docs/ASCENSION.md): he crashes into the line, Taunts and dodges, and claws back at
+		-- every attack he slips while it lasts.
+		ascendedUltimate = {
+			name = "Alpha Instinct",
+			kind = "AlphaInstinct",
+			shape = "InPlace",
+			power = 2,
+			statuses = { { effect = "Taunt", to = "Self", seconds = 5 } },
+			selfBuffs = { { stat = "dodge", value = 0.2, seconds = 5 } },
+			blocks = {
+				{
+					on = "Dodge",
+					when = { afterUltimate = 5 },
+					loud = false,
+					effects = { { kind = "Strike", to = "Attacker", power = 1.2 } },
+				},
+			},
+		},
 		passive = {
 			name = "Bounce Back",
 			blocks = {
@@ -1008,14 +1053,21 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 					},
 				},
 			},
+			-- Ascended: the base passive and one line (docs/ASCENSION.md, A2).
 			ascended = {
 				{
 					on = "HpBelow",
 					share = 0.5,
 					effects = {
-						{ kind = "Heal", to = "Self", share = 0.25 },
+						{ kind = "Heal", to = "Self", share = 0.15 },
 						{ kind = "Buff", stat = "dodge", value = 0.25, seconds = 3 },
 					},
+				},
+				{
+					on = "Dodge",
+					label = "Wildheart",
+					loud = false,
+					effects = { { kind = "Stack", stat = "damage", value = 0.03, max = 0.15, scope = "Wave" } },
 				},
 			},
 		},
@@ -1280,20 +1332,36 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 				{ effect = "Reflect", to = "Self", seconds = 5, strength = 0.3 },
 			},
 		},
+		-- Ascended (AT1): both knives through the line and back, then he Taunts and throws a knife back at
+		-- every hit he takes while he does (Grudge with no limit).
+		ascendedUltimate = {
+			name = "Null Vendetta",
+			kind = "NullVendetta",
+			shape = "Passes",
+			hits = 2,
+			power = 1.2,
+			statuses = {
+				{ effect = "Bleed", to = "Hit", seconds = 4, strength = 0.08 },
+				{ effect = "Taunt", to = "Self", seconds = 5 },
+			},
+			blocks = {
+				{
+					on = "Hit",
+					when = { afterUltimate = 5, selfHas = { "Taunt" } },
+					loud = false,
+					effects = { { kind = "Strike", to = "Attacker", power = 0.5 } },
+				},
+			},
+		},
 		passive = {
 			name = "Grudge",
 			blocks = {
 				{ on = "Hit", cooldown = 1, effects = { { kind = "Strike", to = "Attacker", power = 0.3 } } },
 			},
+			-- Ascended: the base passive and one line (docs/ASCENSION.md, A2).
 			ascended = {
-				{
-					on = "Hit",
-					cooldown = 1,
-					effects = {
-						{ kind = "Strike", to = "Attacker", power = 0.3 },
-						{ kind = "Status", effect = "Bleed", to = "Attacker", seconds = 4, strength = 0.08 },
-					},
-				},
+				{ on = "Hit", cooldown = 1, effects = { { kind = "Strike", to = "Attacker", power = 0.3 } } },
+				{ on = "Hit", once = "Wave", label = "Null", effects = { { kind = "Halve", share = 0 } } },
 			},
 		},
 		color = Color3.fromRGB(220, 60, 40),
@@ -1327,6 +1395,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 				{ effect = "Taunt", to = "Self", seconds = 3 },
 			},
 		},
+		-- Ascended (AT1): the club slam on the front enemies, then the great ape spirit's roar cows every
+		-- enemy in place (Weaken, and Seal: their specials stop).
+		ascendedUltimate = {
+			name = "Roar of the Jabari",
+			kind = "RoarOfTheJabari",
+			shape = "Front",
+			power = 2,
+			reach = 20,
+			statuses = {
+				{ effect = "Weaken", to = "InPlace", seconds = 4, strength = 0.2 },
+				{ effect = "Seal", to = "InPlace", seconds = 3 },
+				{ effect = "Taunt", to = "Self", seconds = 3 },
+			},
+		},
 		passive = {
 			name = "Gorilla Grip",
 			blocks = {
@@ -1336,11 +1418,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 					effects = { { kind = "Status", effect = "Stun", to = "Attacker", seconds = 1 } },
 				},
 			},
+			-- Ascended: the base passive and one line (docs/ASCENSION.md, A2).
 			ascended = {
 				{
 					on = "Hit",
-					when = { chance = 0.2 },
+					when = { chance = 0.15 },
 					effects = { { kind = "Status", effect = "Stun", to = "Attacker", seconds = 1 } },
+				},
+				{
+					on = "Timer",
+					seconds = 10,
+					label = "Chest Beat",
+					effects = { { kind = "Status", effect = "Taunt", to = "Self", seconds = 2 } },
 				},
 			},
 		},
@@ -1673,6 +1762,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			hold = "Stun",
 			statuses = { { effect = "Shield", to = "Self", strength = 0.15 } },
 		},
+		-- Ascended (AT1): the bark covers the whole team; roots cage the front enemy and thorns rake the
+		-- line.
+		ascendedUltimate = {
+			name = "Worldroot Cocoon",
+			kind = "WorldrootCocoon",
+			shape = "InPlace",
+			power = 1.2,
+			seconds = 1.5,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			statuses = { { effect = "Shield", to = "Team", strength = 0.12 } },
+		},
 		passive = {
 			name = "Bark Shield",
 			blocks = {
@@ -1685,14 +1786,20 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 					},
 				},
 			},
+			-- Ascended: the base passive and one line (docs/ASCENSION.md, A2).
 			ascended = {
 				{
 					on = "AllyBelow",
 					others = true,
 					share = 0.3,
 					effects = {
-						{ kind = "Status", effect = "Shield", to = "Ally", strength = 0.2, seconds = 10 },
+						{ kind = "Status", effect = "Shield", to = "Ally", strength = 0.15, seconds = 10 },
 					},
+				},
+				{
+					on = "Fall",
+					label = "Sapling",
+					effects = { { kind = "Status", effect = "Regen", to = "Team", seconds = 5, strength = 0.03 } },
 				},
 			},
 		},
@@ -3955,13 +4062,32 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 				{ effect = "Regen", to = "Self", seconds = 4, strength = 0.03 },
 			},
 		},
+		-- Ascended (AT1): an acid pool under the enemy line for 4 s that burns and breaks armor, also on
+		-- the enemies that walk in, while he regenerates.
+		ascendedUltimate = {
+			name = "Acid Mire",
+			kind = "AcidMire",
+			shape = "InPlace",
+			power = 0.6,
+			pool = { ticks = 4, every = 1, power = 0.6, effect = "ArmorBreak", strength = 0.15 },
+			statuses = { { effect = "Regen", to = "Self", seconds = 4, strength = 0.03 } },
+		},
 		passive = {
 			name = "Regrowth",
 			blocks = {
 				{ on = "Always", when = { selfBelow = 0.5 }, effects = { { kind = "Regen", share = 0.03 } } },
 			},
+			-- Ascended: the base passive and one line (docs/ASCENSION.md, A2).
 			ascended = {
-				{ on = "Always", when = { selfBelow = 0.6 }, effects = { { kind = "Regen", share = 0.03 } } },
+				{ on = "Always", when = { selfBelow = 0.5 }, effects = { { kind = "Regen", share = 0.03 } } },
+				{
+					on = "Hit",
+					when = { chance = 0.15 },
+					label = "Acid Blood",
+					effects = {
+						{ kind = "Status", effect = "ArmorBreak", to = "Attacker", seconds = 3, strength = 0.1 },
+					},
+				},
 			},
 		},
 		color = Color3.fromRGB(70, 160, 60),
@@ -3994,6 +4120,18 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			holdTo = "FirstHit",
 			statuses = { { effect = "Guard", to = "Self", seconds = 3, strength = 0.3 } },
 		},
+		-- Ascended (AT1, kept and bigger): the charge goes through the line and back.
+		ascendedUltimate = {
+			name = "Rhino Charge: Ironhorn",
+			kind = "IronhornCharge",
+			shape = "Passes",
+			hits = 2,
+			power = 1.4,
+			seconds = 1.5,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			statuses = { { effect = "Guard", to = "Self", seconds = 4, strength = 0.3 } },
+		},
 		passive = {
 			name = "Battering Ram",
 			blocks = {
@@ -4006,14 +4144,22 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 					},
 				},
 			},
+			-- Ascended: the base passive and one line (docs/ASCENSION.md, A2).
 			ascended = {
 				{
 					on = "Attack",
 					first = true,
 					effects = {
-						{ kind = "Mod", stat = "damage", value = 2 },
+						{ kind = "Mod", stat = "damage", value = 1 },
 						{ kind = "Status", effect = "Stun", to = "Target", seconds = 1.5 },
 					},
+				},
+				{
+					on = "Attack",
+					first = true,
+					label = "Gold Cracks",
+					loud = false,
+					effects = { { kind = "Status", effect = "ArmorBreak", to = "Target", seconds = 3, strength = 0.1 } },
 				},
 			},
 		},

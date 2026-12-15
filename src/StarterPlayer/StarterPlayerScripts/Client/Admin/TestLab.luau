@@ -6,11 +6,14 @@
 -- subject fires by itself a moment after it loads; FIRE fires it again, REPEAT keeps firing it.
 -- - Top row: < and > step through every hero (by class, then name) or every pet (by rarity, then
 --   name), with its portrait, name, place in the list and its ultimate or skill.
--- - Bottom row: HEROES or PETS, 1, 3 or 5 dummies, ALLIES (a hero with the save's team behind it),
---   REPEAT, FIRE, ASCEND (the hero ascended, whether the save's is or not: docs/ASCENSION.md) and
---   EXIT (the battle goes back to the save's checkpoint).
+-- - Middle row: HEROES or PETS, 1, 3 or 5 dummies, ALLIES (a hero with the save's team behind it),
+--   REPEAT, FIRE, ASCEND (the hero ascended or in its base form, whether the save's ascended or not:
+--   docs/ASCENSION.md) and EXIT (the battle goes back to the save's checkpoint).
+-- - Bottom row, with ALLIES on (owner, 2026-12-15): TEAM IDLE or TEAM ACTIVE (the allies just stand
+--   there, so the tested hero is the one to watch, or they fight) and TEAM ASCEND (the allies
+--   ascended or in base form).
 -- - Keys: left and right step, up and down switch heroes and pets, space fires, R is REPEAT, A is
---   ASCEND and 1, 3 and 5 set the dummies.
+--   ASCEND, I is TEAM IDLE or ACTIVE, T is TEAM ASCEND and 1, 3 and 5 set the dummies.
 -- Everything it does is the server's: it sends ("Lab", command, value) on the Admin remote.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,7 +42,7 @@ local DUMMY_COUNTS = { 1, 3, 5 }
 local SEND_DELAY = 0.2
 -- How long the server's answer stays on the bar.
 local MESSAGE_SECONDS = 2.5
-local HINT = "KEYS: LEFT/RIGHT NEXT, UP/DOWN HEROES OR PETS, SPACE FIRE, R REPEAT, A ASCEND, 1 3 5 DUMMIES"
+local HINT = "KEYS: LEFT/RIGHT NEXT, UP/DOWN HEROES/PETS, SPACE FIRE, R REPEAT, A ASCEND, I/T TEAM, 1 3 5"
 
 -- Buttons that aren't picked or switched on.
 local IDLE: SuperheroTheme.ButtonPalette = PALETTES.AutoOff
@@ -67,6 +70,9 @@ export type TestLab = {
 	allies: boolean,
 	repeats: boolean,
 	ascended: boolean,
+	-- The allies fight (else they idle), and fight ascended.
+	teamActive: boolean,
+	teamAscended: boolean,
 	-- Counts steps, so only the last of quick ones is sent (SEND_DELAY).
 	sendVersion: number,
 	messageVersion: number,
@@ -79,6 +85,8 @@ export type TestLab = {
 	alliesButton: ArcadeButton,
 	repeatButton: ArcadeButton,
 	ascendButton: ArcadeButton,
+	teamActiveButton: ArcadeButton,
+	teamAscendButton: ArcadeButton,
 }
 
 local TestLab = {}
@@ -158,6 +166,13 @@ local function refresh(lab: TestLab)
 	-- ASCEND is for heroes that ascend (Rare to Mythic).
 	lab.ascendButton.root.Visible = lab.kind == "Hero"
 	lab.ascendButton.setPalette(if lab.ascended and HeroStats.canAscend(subject(lab)) then PALETTES.AutoOn else IDLE)
+	-- The team's switches, for a hero with ALLIES on.
+	local team = lab.kind == "Hero" and lab.allies
+	lab.teamActiveButton.root.Visible = team
+	lab.teamActiveButton.setText(if lab.teamActive then "TEAM ACTIVE" else "TEAM IDLE")
+	lab.teamActiveButton.setPalette(if lab.teamActive then PALETTES.AutoOn else IDLE)
+	lab.teamAscendButton.root.Visible = team
+	lab.teamAscendButton.setPalette(if lab.teamAscended then PALETTES.AutoOn else IDLE)
 end
 
 local function sendStart(lab: TestLab)
@@ -169,6 +184,8 @@ local function sendStart(lab: TestLab)
 		allies = lab.allies,
 		repeats = lab.repeats,
 		ascended = lab.ascended,
+		teamActive = lab.teamActive,
+		teamAscended = lab.teamAscended,
 	})
 end
 
@@ -248,7 +265,7 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 	local frame = SuperheroTheme.panel({
 		name = "TestLab",
 		position = UDim2.fromScale(0.5, 0.2),
-		size = UDim2.fromScale(0.6, 0.19),
+		size = UDim2.fromScale(0.6, 0.25),
 		anchor = Vector2.new(0.5, 0),
 		parent = menuLayer,
 		rivets = true,
@@ -259,14 +276,14 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 	local body = frame.body
 
 	-- Top row: <, the subject, >.
-	local prev = button(body, "Prev", "<", 0.012, 0.06, 0.07, 0.42, PALETTES.PauseIdle)
-	local nextButton = button(body, "Next", ">", 0.918, 0.06, 0.07, 0.42, PALETTES.PauseIdle)
+	local prev = button(body, "Prev", "<", 0.012, 0.045, 0.07, 0.32, PALETTES.PauseIdle)
+	local nextButton = button(body, "Next", ">", 0.918, 0.045, 0.07, 0.32, PALETTES.PauseIdle)
 	local portraitWrap = Instance.new("Frame")
 	portraitWrap.Name = "PortraitWrap"
 	portraitWrap.BackgroundColor3 = COLORS.Inset
 	portraitWrap.BorderSizePixel = 0
-	portraitWrap.Position = UDim2.fromScale(0.092, 0.06)
-	portraitWrap.Size = UDim2.fromScale(0.07, 0.42)
+	portraitWrap.Position = UDim2.fromScale(0.092, 0.045)
+	portraitWrap.Size = UDim2.fromScale(0.07, 0.32)
 	portraitWrap.ZIndex = 5
 	portraitWrap.Parent = body
 	SuperheroTheme.corner(portraitWrap, 3)
@@ -278,8 +295,8 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		"Name",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.172, 0.04),
-		UDim2.fromScale(0.736, 0.25),
+		UDim2.fromScale(0.172, 0.03),
+		UDim2.fromScale(0.736, 0.19),
 		body,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 6 }
 	)
@@ -287,14 +304,14 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		"Info",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.172, 0.3),
-		UDim2.fromScale(0.736, 0.17),
+		UDim2.fromScale(0.172, 0.23),
+		UDim2.fromScale(0.736, 0.13),
 		body,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 6 }
 	)
 
-	-- Bottom row: what to test, how many dummies, the switches, FIRE and EXIT.
-	local rowY, rowH = 0.53, 0.3
+	-- Middle row: what to test, how many dummies, the switches, FIRE and EXIT.
+	local rowY, rowH = 0.4, 0.23
 	local heroesButton = button(body, "Heroes", "HEROES", 0.012, rowY, 0.11, rowH)
 	local petsButton = button(body, "Pets", "PETS", 0.128, rowY, 0.08, rowH)
 	local dummyButtons = {}
@@ -307,7 +324,7 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		"DUMMIES",
 		COLORS.Muted,
 		UDim2.fromScale(0.222, rowY + rowH),
-		UDim2.fromScale(0.15, 0.1),
+		UDim2.fromScale(0.15, 0.08),
 		body,
 		{ strokeThickness = 1, zIndex = 6 }
 	)
@@ -321,10 +338,14 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		HINT,
 		COLORS.Muted,
 		UDim2.fromScale(0.39, rowY + rowH),
-		UDim2.fromScale(0.6, 0.1),
+		UDim2.fromScale(0.6, 0.08),
 		body,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1, zIndex = 6 }
 	)
+	-- Bottom row: the team's switches, under ALLIES.
+	local teamY, teamH = 0.74, 0.21
+	local teamActiveButton = button(body, "TeamActive", "TEAM IDLE", 0.39, teamY, 0.16, teamH)
+	local teamAscendButton = button(body, "TeamAscend", "TEAM ASCEND", 0.556, teamY, 0.17, teamH)
 
 	local lab: TestLab = {
 		callbacks = callbacks,
@@ -336,6 +357,8 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		allies = false,
 		repeats = false,
 		ascended = false,
+		teamActive = false,
+		teamAscended = false,
 		sendVersion = 0,
 		messageVersion = 0,
 		portrait = portrait,
@@ -347,6 +370,8 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		alliesButton = alliesButton,
 		repeatButton = repeatButton,
 		ascendButton = ascendButton,
+		teamActiveButton = teamActiveButton,
+		teamAscendButton = teamAscendButton,
 	}
 	refresh(lab)
 
@@ -383,6 +408,20 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		sendSoon(lab)
 	end
 	ascendButton.root.Activated:Connect(toggleAscended)
+	local function toggleTeamActive()
+		lab.teamActive = not lab.teamActive
+		SoundPlayer.play(if lab.teamActive then "ui_toggle_on" else "ui_toggle_off")
+		refresh(lab)
+		sendSoon(lab)
+	end
+	local function toggleTeamAscended()
+		lab.teamAscended = not lab.teamAscended
+		SoundPlayer.play(if lab.teamAscended then "ui_toggle_on" else "ui_toggle_off")
+		refresh(lab)
+		sendSoon(lab)
+	end
+	teamActiveButton.root.Activated:Connect(toggleTeamActive)
+	teamAscendButton.root.Activated:Connect(toggleTeamAscended)
 	fireButton.root.Activated:Connect(function()
 		fire(lab)
 	end)
@@ -410,6 +449,10 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 			toggleRepeat(lab)
 		elseif key == Enum.KeyCode.A and lab.kind == "Hero" then
 			toggleAscended()
+		elseif key == Enum.KeyCode.I and lab.kind == "Hero" and lab.allies then
+			toggleTeamActive()
+		elseif key == Enum.KeyCode.T and lab.kind == "Hero" and lab.allies then
+			toggleTeamAscended()
 		elseif key == Enum.KeyCode.One then
 			setDummies(lab, 1)
 		elseif key == Enum.KeyCode.Three then

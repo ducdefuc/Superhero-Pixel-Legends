@@ -119,6 +119,7 @@ import kits_rare_epic  # noqa: E402,F401
 import kits_legendary_mythic  # noqa: E402,F401
 import kits_secret_divine  # noqa: E402,F401
 import ascended_rare_epic  # noqa: E402,F401  (A2: replaces the Rare and Epic ascended kits)
+import ascended_legendary_mythic  # noqa: E402,F401  (A3: replaces the Legendary and Mythic ascended kits)
 
 # ---------------------------------------------------------------------------------------------------
 

@@ -3,7 +3,9 @@
 How the 74 Rare to Mythic heroes ascend: what it costs, what changes in battle, each hero's
 ascended ultimate and passive, the art and the batches. **Status (2026-12-15): Claude's plan, with
 the owner's answers to its four questions. A1 (the system) is built; A2 (the Rare and Epic kits) is
-designed and approved. Next: A3.**
+designed and approved; A3 (the Legendary and Mythic kits) is designed and approved; AT1 (the six
+Rare Tanks) is built. The owner moved the art first the same day: the other 68 sheets are cut in
+AA1 to AA3, then the kit batches. Next: AA1.**
 
 The names are in `docs/ASCENDED_NAMES.md` (approved 2026-12-14). Every hero's kit, base and
 ascended, stays in `docs/KIT_PLAN.md` and `tools/kits/`; this file holds the rules and the build.
@@ -264,8 +266,10 @@ What the game needs around the kits. Claude's proposals where marked.
   ASCENSIONS (`AscensionsList`, a READY count and a red dot on the card); the ascended name on the
   Heroes cards and team places, the search, the dossier, LEVEL UP, BOND, STATS, SWAP, EMBLEMS, the
   Origin Boss picker, and in battle on the cards, over the fighters and in the cut-in.
-- **Testing tools:** the TEST LAB's ASCEND switch (key A); the kit lab's `ascended` option (only the
-  subject ascends).
+- **Testing tools:** the TEST LAB's ASCEND switch (key A: the tested hero ascended or in base form)
+  and, with ALLIES on, TEAM ASCEND (key T) for the allies, which idle unless TEAM ACTIVE (key I) is
+  on (`PLAN.md`, "Admin mode: the TEST LAB"); the kit lab's `ascended` option (only the subject
+  ascends).
 - **Checked in Studio:** the rules on a test save (level 59 and 9,999 gems refused, 10,000 taken
   once, Secret refused, +10% exact); all 74 ascended in the kit lab with no errors (ascended about
   1.15 times the base index at level 60); the whole flow by hand on Angry Hero (list, details,
@@ -365,6 +369,106 @@ until each build batch: until then, ascended heroes fight with A1's stand-ins.
 3 points (4 to 5 for a Support). The new triggers and effects spread out: dodges, hits taken, kills,
 other heroes' ultimates, an ally in danger, getting back up, falling, timers and immunities.
 
+## A3: the Legendary and Mythic kits (Claude's design, approved 2026-12-15)
+
+**Approved by the owner the same day: "Approve"**, with its three choices as designed (the
+turned enemies, Symbiote Vigilante's Devour, the new rules' prices checked by the kit lab).
+34 ascended kits, one per Legendary and Mythic hero, in `tools/kits/ascended_legendary_mythic.py`. Each hero's full kit (the numbers, why,
+and the scene from its ascended sheet) is in `KIT_PLAN.md`, under its "Ascended as ..." lines.
+Nothing changes in the game until each build batch: until then, ascended heroes fight with A1's
+stand-ins.
+
+- **New first:** 28 new moves and 6 base moves made bigger. The four that had to be new (Giant
+  Buster, Deceptive God, Skull Rider, Sorcerer Hero) are new. Six base moves the owner kept as they
+  are (Flame Hero, Conqueror, Hellene, Mad Robot, Storm Mutant, Mind Professor) get new ascended
+  moves all the same, as "The ultimate" asks; Flame Hero's keeps the tornado (one on each enemy,
+  merging into a giant one).
+- **On budget:** every kit is within 15% (`python tools/kits/kits.py check`). Legendary ultimates
+  average 1.01 of their 18.5 BP and Mythic 1.01 of 24.5; the passives 1.03 and 1.01 of theirs.
+- **Variety:** about 9 of the 34 are "one hit on every enemy, plus riders". New rules: rings that
+  reach one enemy further each, so the front enemy takes all three (Steel Mutant), a planted mace
+  that hits every second, harder each time (Stone Giant), throwing an enemy into its own line (Rock
+  Hero), devouring the weakest enemy (Symbiote Vigilante), more slashes the more he's hurt (Claw
+  Mutant), four parts at once, each with its own target (Dr Squid), absorbing hits and giving them
+  back (Panther Hero), more bolts for the passive's stacks (Electric), an enemy turned to fight for
+  the heroes (Ebony Mao) and the fallen rising to (Hellene), a time loop where every hit lands again
+  (Conqueror), the team dodging because he reads the enemies' minds (Mind Professor), a containment
+  grid (Senti Robot), a tempest that lasts (Storm Mutant), and a pact that costs its caster
+  (Sorcerer Hero).
+- **Classes kept:** the four Supports' moves still help the team (the world tree's Regen and
+  illusions, the dome, the phoenix, the pact's Might, lifesteal and energy). Five of the seven Tanks
+  Taunt; Jugg Titan guards himself, and Rock Hero's move Flattens the line, as his base move does.
+- **Scenes:** the 21 Legendaries' are bigger and better than their base ones, with no world-scale
+  layer. The 13 Mythics' are Big scenes (`KIT_PLAN.md`, "Big ultimates"): each look starts "Big:"
+  and says its world layer (the sky, a tint, a piece across the battlefield).
+
+**Legendary (21)**
+
+| Hero | Ascended name | Ultimate | | In short | Passive line |
+|---|---|---|---|---|---|
+| Giant Buster | Titanfall Buster | Unibeam Overdrive (1.01) | **New** | Overcharges and Taunts; the unibeam pulses through the line 3 times; a rocket fist | Arc Plating: While his Modular Armor's Shield holds, blue lightning runs over it: he sends 40% of the damage it takes back at the attacker (Reflect). |
+| Jugg Titan | Gemforged Juggernaut | Crimson Earthbreaker (1.00) | **New** | Charges through; the torn ground Slows the line, then erupts | Can't Stop Me: Each time a Stun, Freeze, Slow or Time stop fails to touch him (Unstoppable), the gem gives him 4 energy. |
+| Rock Hero | Monolith Champion | Clobberin' Time (1.02) | **New** | Clobbers the front enemy and throws it into the line: all Flattened | Shake It Off: Every 10 s his rock skin shakes off one debuff. |
+| Steel Mutant | Steelborn Behemoth | Steelquake (0.98) | **New** | Three spiked rings ripple out: the front enemy takes all three | Steelborn: While he's steel (Organic Steel), every enemy that hits him cracks its armor on him: Armor break 10% for 2 s. |
+| Stone Giant | Tectonic Giant | Tectonic Mace (0.97) | **New** | Plants the mace in the line: spikes every second, each bigger; Slow | Molten Core: His attacks on Slowed enemies also Burn them (5% of attack a second, 3 s). |
+| Symbiote Vigilante | Voidbound Symbiote | Devour (0.97) | **New** | Tendrils seize the line; the symbiote devours the weakest (below 25% HP) | Lethal Protector: When another hero drops below 30% HP, he Taunts for 3 s (once each wave). |
+| Claw Mutant | Berserker Prime | Berserker Frenzy (0.97) | **New** | Slashes along the line, more the more he's hurt; claws burst out of the strongest | Adamantium Edge: His crits carve an X: their target Bleeds (8% of attack a second, 4 s). |
+| Dr Squid | Kraken Overlord | Kraken Protocol (0.99) | **New** | Four tentacles, four jobs: a hold, a beam, the weakest hammered, a guard | Long Reach: When another hero drops below 30% HP, a tentacle catches it: a Shield of 8% of its max HP (once for each hero each wave). |
+| Magika | Queen of Limbo | Limbo Gates (1.02) | **New** | Limbo portals fire growing sword volleys; five converge on the strongest | Soul Cut: Her Stepping Disc cut also Seals its target for 1.5 s (no specials). |
+| Panther Hero | Vibranium Monarch | Vibranium Absorption (1.03) | **New** | Taunts and absorbs every hit for 3 s, then releases them all | King's Rally: Each time his Kinetic Release goes off, every hero deals 5% more damage (Might) for 3 s. |
+| Rowg | Power Devourer | Devouring Vortex (1.06) | **New** | A drain vortex for 3 s: Weakens the line, team heal, she grows stronger | Stolen Strength: When an enemy she hit falls, she keeps a piece of its power: 3% more damage until the wave ends (up to 15%). |
+| Spider Hero | Multiverse Webslinger | Shatterweb (1.00) | **New** | A cosmic web holds the line, then shatters into shards (Armor break) | Cosmic Sense: Each attack he dodges, a web shard flies back at the attacker: 100% of his attack. |
+| Star Hero | Photon Captain | Binary Beam: Photon Captain (1.02) | Bigger | Binary Beam sweeps the line and back | Photon Absorption: When an enemy's special hits her, she absorbs it: she takes 30% less from it and gets 10 energy. |
+| Ebony Mao | Void Whisperer | Void Whisper (1.00) | **New** | Whispers the strongest enemy into fighting for him; debris on the rest | Debris Ring: When an enemy hits him, 20% of the time orbiting debris strikes back: it Despairs 15% for 2 s. |
+| Electric | Voltage Sovereign | Sovereign Storm (1.04) | **New** | A lightning field Slows; sky bolts, one more for each Static Charge | Last Spark: When he falls, his charge bursts out of him: every enemy in place is stunned for 1 s (on a boss, its special is pushed back). |
+| Flame Hero | Supernova Inferno | Firestorm (1.05) | **New** | A fire tornado on each enemy, then they merge into a giant one | Wildfire: Every 6 s the fire spreads: each Burning enemy sets the one behind it Burning (8% of attack a second, 3 s). |
+| Green Imp | Hallow Overlord | Pumpkin Bombs: Hallow Overlord (0.99) | Bigger | Growing bomb volleys from the glider (15 bombs); the gas stays | Glider Swoop: Every 10 s his glider swoops at the enemy with the least HP: 60% of his attack. |
+| Laser Eye | Crimson Gaze | Optic Blast: Crimson Gaze (1.03) | Bigger | The visor wide open: the beam grows over three pulses | Opening Orders: For the first 5 s of each wave, every hero deals 4% more damage (Might). |
+| Metal Hero | Arc Paragon | Nano Arsenal (0.97) | **New** | Every nano weapon on the strongest: converging beams, wing blades, the unibeam | Reactor Surge: When an enemy falls to his ultimate, he gets 12 energy back. |
+| Deceptive God | Mirage Allfather | Yggdrasil (1.01) | **New** | The world tree: team Regen and illusions (Might); roots Slow the screen | Mirage Guard: Every 6 s an illusion steps in front of the hero with the least HP and takes the next hit meant for it. |
+| Stretchy Hero | Boundless Genius | Elastic Wall: Boundless Dome (1.05) | Bigger | The wall becomes a dome over the team; it snaps out at the end | Bounce Back: Once a wave, when a hero is Stunned or Frozen, his arm snaps it out: the hold ends at once. |
+
+**Mythic (13)**
+
+| Hero | Ascended name | Ultimate | | In short | Passive line |
+|---|---|---|---|---|---|
+| Angry Hero | Primal Worldbreaker | Worldbreaker (1.04) | **New** | Three thunderclaps across the screen, each harder; Taunts and Guards | Gamma Healing: Below 30% HP he regenerates 3% of his max HP a second. |
+| Ring Hero | Ten-Ring Emperor | Ten-Ring Dominion (0.96) | **New** | The rings wall off the team (Guard), then a vortex sweeps the screen 3 times | Returning Ring: When an enemy he Slowed falls, its ring comes back to him: he gets 5 energy. |
+| Thunder Hero | Ragnarok Thunderlord | Thunder Storm: Ragnarok (1.00) | Bigger | The storm through a Bifrost circle, twice; three hammers | Bifrost Mark: Where his hammer throw (Mjolnir) lands, a rune circle stays under its target: the next hit any hero lands on it deals 50% more. |
+| Conqueror | Tyrant of Ages | Temporal Echo (1.04) | **New** | A time loop: every hit on the enemies in it lands again at 35% | Time Slip: Every 15 s time stops for the enemy with the most HP for 0.5 s (it takes 20% more damage while stopped; on a boss, its special is pushed back). |
+| Hellene | Helheim Empress | Army of Hel (1.00) | **New** | Helheim opens: swords, Moonless, and the enemies who fall rise to fight for her | Thorn Crown: The first time each wave her HP drops below 50%, her crown flares: every enemy in place is Moonless 10% for 3 s. |
+| Mad Robot | Dominion Omega | Legion of Ultron (1.06) | **New** | A ring portal: his legion's 12 rays, then the long ray on the strongest | Learning Machine: When another hero uses its ultimate, he learns from it: his next shot deals 30% more. |
+| Metal Surfer | Herald of Worlds | Comet Run (1.00) | **New** | Three comet dives through the line, then the board across the screen and back | Mark for Galactus: When an enemy falls, he marks the next world: the enemy with the most HP takes 6% more damage (Armor break 6%) for 3 s. |
+| Mind Professor | Psionic Overmind | Overmind (0.98) | **New** | Cerebro reads every enemy: Despair, and the team dodges 20% | Foresight: Every 8 s he reads the mind of the enemy closest to its special: its special is pushed back 2 s. |
+| Senti Robot | Overseer Prime | Containment Grid (0.99) | **New** | A hexagon grid Seals and Armor breaks the line; the double beam twice | Mutant Hunter: He deals 15% more damage to Sealed enemies. |
+| Skull Rider | Hellfire Avenger | Hellfire Judgment (1.07) | **New** | Hellfire chains hold the screen; twin pistols, the bullets flare on Burning enemies | Spirit of Vengeance: When another hero falls, he deals 25% more damage for 8 s. |
+| Storm Mutant | Tempest Queen | Tempest (0.99) | **New** | A 5 s tempest: 11 bolts, the winds Slow, a tailwind Hastes the team | Storm Front: At the start of each wave a storm cloud hangs over the enemy line for 5 s: lightning strikes a random enemy each second for 50% of her attack. |
+| Jean Gravy | Phoenix Eternal | Phoenix Force: Eternal (0.97) | Bigger | The phoenix over the battlefield: heals, burns debuffs, every fallen hero rises | Ashes: When she rises (Rebirth), the flames heal every hero 20% of its max HP. |
+| Sorcerer Hero | Archmage of Aeons | Dread Pact (1.01) | **New** | A pact with a demon: tentacles Weaken the screen; team Might, lifesteal, energy; costs him HP | Mirror Sigil: Once a wave, the first enemy special that hits a hero is caught in a sigil: the hero takes half of it, and the other half goes back at the enemy. |
+
+**The 6 kept (bigger), and why:**
+
+- **Star Hero:** her Binary Afterglow passive is built on Binary Beam (her blasts splash for 5 s
+  after it), and the sheet draws the same beam bigger. It sweeps the line and back now.
+- **Green Imp** and **Laser Eye:** the owner kept Pumpkin Bombs and Optic Blast as they are
+  (2026-12-13), and both sheets draw the same move in growing sizes. The bombs come in growing
+  volleys from the glider and their gas stays; the beam grows over three pulses.
+- **Stretchy Hero:** the body wall is Mister Fantastic, and the sheet draws it as a dome. The dome
+  snaps out at the end (the sheet's elastic punch).
+- **Thunder Hero:** the storm over the whole screen is Thor, and this plan's own example of a kept
+  move (Thunder Storm: Ragnarok). The sheet adds the Bifrost circle and three hammers.
+- **Jean Gravy:** Phoenix Force is her whole kit (the heal, the rebirth, the fire), and the sheet
+  draws the phoenix bigger. Every fallen hero rises now, not just the first, and the fire burns
+  their debuffs away.
+
+**The passive lines** follow "The passive": the base passive stays as it is and adds one line,
+sized to the room its base passive leaves under the ascended budget (1.9 points for Rock Hero,
+whose base passive is nearly at it, to 7.5 for Storm Mutant, whose base passive is low). The
+triggers spread out: crits, dodges, hits taken, kills, an ally in danger, an ally falling, the hero
+falling or getting back up, enemy specials, other heroes' ultimates, an immunity, the wave's start
+and timers. Four effects base passives don't use come in: Reflect (Giant Buster), Seal (Magika),
+Taunt (Symbiote Vigilante) and ending debuffs or holds (Rock Hero, Stretchy Hero).
+
 ## The art
 
 - **The sheets:** 74 PNGs in `src/assets/Ascended_Heroes`. Each is cut like a base sheet: its
@@ -393,7 +497,9 @@ other heroes' ultimates, an ally in danger, getting back up, falling, timers and
   small, so blurry) were replaced under the same names.
 - **Background:** the sheets' background is a faint haze (alpha 1 to 3 of 255), as on the small
   sheets; the cut's alpha threshold clears it.
-- **Uploads:** about 26 pieces a hero, so about 1,900 images in all, uploaded batch by batch.
+- **Uploads:** about 26 pieces a hero, so about 1,900 images in all, uploaded batch by batch: the
+  sheets, cards, icons and attack effects in AA1 to AA3 (about 4 a hero), the ultimate pieces in
+  each kit batch.
 
 ## Engine parts
 
@@ -431,17 +537,143 @@ the hero that uses it.
 The rest uses parts the engine has: shapes and picks, `burstPower`, `delayedBlast`, `lowHp`, holds,
 statuses on the screen, the team buffs, energy, and the passive triggers.
 
+**From A3**, by the build batch that needs it first. Four of A2's parts are needed sooner than its
+table says: hits that grow (AR1) in AT3 (Stone Giant, Angry Hero); the finisher after any shape
+(AF1) in AT2 already (Shield Hero is an Epic Tank) and in AT3 (Giant Buster); the condition "the hit
+is an enemy's special" (AR1) in AF4 (Star Hero); and a dodge buff on other heroes (AS1) in AR5 (Mind
+Professor's, on every hero).
+
+| Batch | Part | Heroes |
+|---|---|---|
+| AT3 | Hits by reach: rings that each reach one enemy further, so the front enemy is hit by all three | Steel Mutant |
+| AT3 | A planted zone that hits every second, harder each time (A2's zone, and its hits that grow) | Stone Giant |
+| AT3 | A zone that Slows, then erupts when it ends | Jugg Titan |
+| AT3 | An ultimate's execute: the weakest enemy below a share of its HP falls (a boss takes a hit instead), with a self heal | Symbiote Vigilante |
+| AT3 | A trigger: a status the hero's immunity stopped | Jugg Titan |
+| AT3 | (data only) Rock Hero's throw (Focus on the front, then `burstPower` with Flattened), Angry Hero's rings (Screen runs that grow), and the lines: Reflect while a Shield holds, a Taunt for an ally in danger, a self cleanse on a timer, Armor break on attackers while steel, Burn on Slowed targets, Regen below 30% | Rock Hero, Angry Hero, Giant Buster, Symbiote Vigilante, Steel Mutant, Stone Giant |
+| AF4 | More hits for the HP the hero is missing | Claw Mutant |
+| AF4 | Absorbing: hits taken deal nothing for some seconds, and each one adds to the release's power | Panther Hero |
+| AF4 | A drain zone that hits every second, and a self Might for each enemy in it | Rowg |
+| AF4 | A delayed shatter after the hold, with its own statuses (`delayedBlast` with statuses) | Spider Hero |
+| AF5 | Several parts in one ultimate, each with its own pick (a hold on the strongest, a beam on all, hits on the weakest, a self Guard) | Dr Squid |
+| AF5 | Volleys that grow (1, 2 and 3 random, then 5 on one) | Magika |
+| AF5 | A Shield on an ally in danger | Dr Squid |
+| AF5 | A mark: the next hit any hero lands on the enemy deals more | Thunder Hero |
+| AR2 | Passes that grow (the beam widening) | Laser Eye |
+| AR2 | Hits on the other enemies during a Focus, and a finisher that carries to the next enemy | Metal Hero |
+| AR3 | Turned: an enemy fights for the heroes for some seconds (a boss isn't turned: it Despairs instead) | Ebony Mao |
+| AR3 | Hits for the hero's passive stacks (one more bolt a Static Charge) | Electric |
+| AR3 | A Fall block that stuns every enemy in place | Electric |
+| AR4 | A time loop: the hits on the enemies for some seconds land again, for a share, when it ends | Conqueror |
+| AR4 | The fallen rise: an enemy that falls within some seconds is Turned (AR3's) for some seconds | Hellene |
+| AR4 | A wave-start effect that lasts (a storm cloud striking for 5 s) | Storm Mutant |
+| AR5 | A trigger: another hero falls | Skull Rider |
+| AR5 | Pushing back the special of the enemy nearest to it (a pick by special charge) | Mind Professor |
+| AS2 | Every fallen hero rises, not only the first | Jean Gravy |
+| AS2 | Lifesteal on every hero (A2's lifesteal, on the team) | Sorcerer Hero |
+| AS2 | A special turned back: a share of an enemy's special goes back at it | Sorcerer Hero |
+| AS2 | Ending a hold on a hero | Stretchy Hero |
+| AS2 | A decoy on a timer for the hero with the least HP (his base kit's decoys) | Deceptive God |
+| AS2 | A team heal when she gets back up (A2's getting-back-up trigger) | Jean Gravy |
+
+The rest of A3 uses parts the engine has or A2 adds: the zones (Senti Robot's grid, Green Imp's
+gas), Passes with `burstPower` (Flame Hero's merging tornadoes), the finisher after Random (Mad
+Robot's long ray), `returnPower` (Metal Surfer's board), the team buffs (Ring Hero, Storm Mutant,
+Deceptive God), the HP cost (Sorcerer Hero), and the passive triggers.
+
+## AT1: the Rare Tanks (built 2026-12-15)
+
+The six Rare Tanks fight with their A2 kits and their ascended sheets.
+
+- **The sheets:** six sprite sets in `tools/sprites/heroes.json` (`Beasto_A`, `Trunk_A`, `Mpaku_A`,
+  `InvisibleWarrior_A`, `Reptile_A`, `RinoHero_A`): idle, attack, ultimate, hit and death poses and
+  their ultimate pieces, 59 images cut and uploaded.
+  - **Each pose with its effects** (owner, 2026-12-15: "Make sure that the background effects are
+    always included"): the first cut left out the loose effects drawn round each pose (Trunk's
+    leaves, Beasto's blue sparks, Mpaku's gold wisps, Rino's embers, Invisible Warrior's red
+    flames, Reptile's green flames). Each pose now lists them with its body; 28 images re-cut and
+    uploaded. Beasto's and Reptile's first idle frames grew (sparks and flames above their heads),
+    so their `displayScale` went up (1.13 to 1.17, 1.25 to 1.37) and their pieces' heights down by
+    the same ratio, so neither the body nor the pieces changed size. Every later batch does this
+    from its first cut (`tools/sprites/README.md`, step 2).
+  - **How they were sized:** each ascended form's head-to-feet height in game pixels matches its
+    base form's (the base form's measured on screen). Accessories are left out: Trunk's antlers,
+    Rino's horn and back spikes. Checked side by side at game size (`build/asc/compare.png`).
+    `displayScale` (with the effects in the first idle frame): Beasto 1.17, Trunk 1.17, Mpaku 1.10,
+    Invisible Warrior 1.11, Reptile 1.37, Rino 1.11.
+- **The ascended art in the game:** `HeroArt` (`Features/Sprites/HeroArt.luau`) picks a hero's
+  ascended set when it's ascended and its set is uploaded, else the base set. It's used in battle
+  (the fighters, the cards, the cut-in), in HEROES (the tiles, the team places, the details
+  picture) and in the ascending scene's flash. Still on the base art (for later): LEVEL UP, BOND,
+  SWAP, the Origin Boss picker, the player card, summons and the other `MenuKit.showArt` callers.
+- **The engine parts** (the table above):
+  - *The acid pool* (`Ultimate.pool`): the cast's hit is tick 1, then the server's blasts tick
+    every `every` seconds for the rest, hurting and debuffing every enemy in reach, also those that
+    walk in, with a `PoolTick` event for the client's bursts.
+  - *Halve with a share of 0*: that hit deals nothing ("Null", once a wave).
+  - *A Fall block without a Revive* fires each time the hero falls ("Sapling": the living heroes
+    get Regen).
+  - *Ultimate blocks* (`Ultimate.blocks`): passive blocks that come with an ultimate, run as the
+    hero's own, with `afterUltimate` for their window (Wildheart Alpha's claw on each dodge, Null
+    Specter's hit-back while Taunting). The ultimate's text lists them.
+  - *The InPlace target* for an ultimate's statuses: every enemy its shape hits.
+- **The kits** (A2's, in `HeroDefinitions`): `ascendedUltimate` and `passive.ascended` (the base
+  blocks plus the new line). The 2026-12-12 stand-in tweaks are gone (Beasto's heal 0.15, Mpaku's
+  chance 0.15, Trunk's shield 0.15, Grudge without Bleed).
+- **The scenes**, each with its sound in `HeroAudioMap` and its word on screen:
+  - Alpha Instinct ("RRRAAAWR!"): a high leap onto the middle of the line, the blue eruption,
+    spikes, rocks and shock ring, a claw swipe on each enemy, a bound home.
+  - Worldroot Cocoon ("I AM ROOTED!"): the tree rises behind the team, a cocoon on each hero, the
+    root cage on the front enemy, thorn vines and sprouts on the others.
+  - Roar of the Jabari ("HOOO-RAAAH!"): the club swing, rock ridges under the front, then the ape
+    spirit rises behind him and its golden ring rolls over the line.
+  - Null Vendetta ("SHHK-SHHK!"): both knives out through the line and back, a red X on each
+    enemy going out and a crescent cut coming back, a burst at the turn.
+  - Acid Mire ("HSSSSS!"): the rake, the green fire pool under the line for 4 s, an acid burst
+    under each enemy on the cast and on each tick.
+  - Rhino Charge: Ironhorn ("KA-RAMMM!!"): Rhino Charge there and back, the gold push and trail,
+    cracks and rocks under each enemy, a skid at each end.
+- **The kit lab** now prices an ascended hero a rarity up (its step and its target), so an
+  ascended Rare is checked against an Epic's 1.18. Before AT1 it kept the base rarity's.
+- **Tests:**
+  - *The kit lab, dummies, ascended* (index, ratio against 1.18): Beasto 1.02 (0.86), Trunk 0.98
+    (0.83), Mpaku 1.10 (0.93), Invisible Warrior 0.93 (0.78), Reptile 1.04 (0.88), Rino 1.01
+    (0.86). Four of six within 15%.
+  - *Ascended over base* (dummies): Beasto 1.06, Trunk 1.12, Mpaku 1.22, Invisible Warrior 1.01,
+    Reptile 1.13, Rino 1.15, against the 1.18 a rarity step is worth.
+  - *Real waves* (`fight = "Waves"`, ratio against 1.18): Beasto 1.29 (his base reads 1.44, so
+    Bounce Back), Trunk 1.03, Mpaku 1.04, Invisible Warrior 0.80, Reptile 0.83, Rino 1.06.
+  - *Why some read low:* dummies never attack or fall, so Wildheart, the dodge claw, Null, the
+    Taunt hit-back and Sapling never fire there. Trunk passes in waves. Invisible Warrior reads low
+    in both, and his base kit does too (0.91 dummies, 0.83 waves): the lab doesn't price a hit
+    that deals nothing. Reptile's waves read is noisy (8 runs) and his dummies read passes.
+  - *The TEST LAB with ASCEND on*, all six against 1, 3 and 5 dummies: no errors; each fires once,
+    Acid Mire's pool ticks 3 times after the cast, Worldroot Cocoon and Ironhorn hold the front
+    enemy. One video per scene; Worldroot Cocoon's tree was moved back and made smaller (it hid
+    Trunk), and the ape spirit's hold shortened (it stayed into his next attack).
+  - *Headless, wave 39 (boss on 40), level 12, heroes kept alive:* every new line and ultimate
+    block fires (Wildheart, the dodge claw, Null, the Taunt hit-back, Chest Beat, Acid Blood, Gold
+    Cracks, the pool's ticks); with Trunk's HP pinned so he falls, Sapling gives the living heroes
+    Regen each fall.
+  - StyLua and Selene clean.
+
 ## The batches
 
 One batch per session, as in `docs/BUILD_PLAN.md`. The system and the design come first: they don't
-need the art.
+need the art. **The art before the kits (owner, 2026-12-15:** "Would it not be more efficent to make
+the cutouts first for ALL our ascended heroes, and then after that do the abilities?"): after AT1,
+the other 68 sheets are cut in three art batches, AA1 to AA3, and the kit batches after them only
+add each hero's ultimate pieces, scene, rule and passive line.
 
 | Batch | What |
 |---|---|
 | A1 | **The system:** the save flag, the `Ascend` request and cost, x1.10, the ASCEND button and the ascending scene, UPGRADE > ASCENSIONS, the TEST LAB switch, the kit lab's `ascended` option. Ascended heroes fight with the 2026-12-12 plan's ascended kits and their base art as stand-ins. Playable from here |
 | A2 | **Design, Rare and Epic (40):** 40 ascended ultimates (new moves first; the base move bigger only where nothing new fits, each with the reason) and 40 passive lines, in `tools/kits/`, priced. The owner approves |
 | A3 | **Design, Legendary and Mythic (34):** 34 ascended ultimates (new first, as A2) and 34 passive lines. The owner approves |
-| AT1 | Tanks, Rare: Beasto, Trunk, Mpaku, Invisible Warrior, Reptile, Rino |
+| AT1 | Tanks, Rare: Beasto, Trunk, Mpaku, Invisible Warrior, Reptile, Rino (art and kits, built before the reorder) |
+| AA1 | **Art, Tanks and Supports (21):** the 12 Tanks of AT2 and AT3 and the 9 Supports of AS1 and AS2 |
+| AA2 | **Art, Fighters (24):** the heroes of AF1 to AF5 |
+| AA3 | **Art, Range (23):** the heroes of AR1 to AR5 |
 | AT2 | Tanks, Epic: Bosspin, Cull Obsi, Gravelman, Insect Man, Shield Hero (New) |
 | AT3 | Tanks, Legendary and Mythic: Giant Buster (New), Jugg Titan, Rock Hero, Steel Mutant, Stone Giant, Symbiote Vigilante, Angry Hero |
 | AF1 | Fighters, Rare: Agent Hero, Akoya, Condor, Cross Skeleton, Dare Demon, Stinger |
@@ -457,7 +689,19 @@ need the art.
 | AS1 | Supports, Rare and Epic: Nicholas Furios (New), Wung, Empathy Alien, Enigma, Shukri (New) |
 | AS2 | Supports, Legendary and Mythic: Deceptive God (New), Stretchy Hero, Sorcerer Hero (New), Jean Gravy |
 
-**Each build batch:** the engine parts it needs; each hero's ascended sheet cut and uploaded, its
+**Each art batch (AA1 to AA3):**
+- Each sheet cut as its own sprite set (`<Id>_A`): the poses with their effects (`build.py cut`
+  warns about any left out, and an art batch ends with none), the attack and hit effects, the card
+  and the icon. They're sized by the head and the feet next to the base form ("The art").
+- Uploaded and recorded; then `build/sprites/scene.png` checked next to the base forms, and the
+  TEST LAB with ASCEND on (errors only).
+- The owner gets one contact sheet per batch (every pose with its effects) to look over once.
+- The ultimate pieces wait for the kit batch, since the scene decides which ones it needs. Until
+  then an ascended hero fights its stand-in ultimate with its base form's pieces: AA1 makes
+  `FighterView.ultimatePieces` fall back to the base set for any piece the ascended set doesn't
+  have.
+
+**Each kit batch:** the engine parts it needs; each hero's ultimate pieces cut and uploaded, its
 ascended ultimate's rule and scene (Big for a Mythic), its passive line in `HeroDefinitions`; then the kit lab
 (within 15% of the ascended ladder), the TEST LAB with the ASCENDED switch (errors only, and one
 video per new scene, as the kit batches did), and a status line below.
@@ -466,11 +710,22 @@ video per new scene, as the kit batches did), and a status line below.
 Boss were, so the pass covers ascended heroes too. Ascended teams are about 10% stronger at the top,
 so the pass re-checks the World Boss and Origin Boss with them.
 
-About 18 sessions: 1 system, 2 design, 15 build.
+About 21 sessions: 1 system, 2 design, 3 art, 15 kit batches (AT1 included). Kit batches without
+their sheets to cut may come out smaller, so two could share a session where both are light
+(proposal).
 
 ## Open questions
 
-- A3 (Legendary and Mythic) brings its kits to the owner the same way A2 did.
+- Settled with A3 (owner, 2026-12-15, "Approve"): all 34 kits as designed, with their three
+  choices:
+  - **Turned enemies** (Ebony Mao's Void Whisper, Hellene's Army of Hel): an enemy fights for the
+    heroes for a few seconds, A3's biggest engine part (AR3). Without it, Ebony Mao's whisper would
+    be a strong Despair, and Hellene's move a second blade field.
+  - **Symbiote Vigilante's Devour** kills the weakest enemy outright if it's below 25% HP, the only
+    ultimate that does (a boss takes 4x attack instead).
+  - **The new rules' prices** (Conqueror's time loop, Panther Hero's absorbed hits, the turned
+    enemies) are the model's guesses, as Job Master's Mimic was: the kit lab checks each in its
+    build batch, within 15% of the ascended ladder.
 - Settled with A2 (owner, 2026-12-15, "approve all"): Job Master's Mimic stays (the biggest engine
   part, in AF3), Gamble's All In stays random (2.5x to 12x, 3.7x on average), and Cross Skeleton's
   Dead Man's Switch costs him 15% of his max HP.
@@ -481,4 +736,7 @@ About 18 sessions: 1 system, 2 design, 15 build.
 |---|---|
 | Plan | written 2026-12-15 (this file); the same day the owner answered its four questions, sent the 74 sheets at full size, set the sizing by the head and the feet, and settled the cost (10,000 gems), the name (the ascended name only) and kept the two names |
 | A1 | done 2026-12-15: the system ("What A1 built"), playable on stand-in kits. Not committed |
-| A2 | designed 2026-12-15 ("A2: the Rare and Epic kits"): 40 kits, 34 new and 6 bigger, all within 15%, in `tools/kits/ascended_rare_epic.py` and `KIT_PLAN.md`. Approved by the owner the same day ("approve all"). Not committed. Next: A3 |
+| A2 | designed 2026-12-15 ("A2: the Rare and Epic kits"): 40 kits, 34 new and 6 bigger, all within 15%, in `tools/kits/ascended_rare_epic.py` and `KIT_PLAN.md`. Approved by the owner the same day ("approve all"). Not committed |
+| A3 | designed 2026-12-15 ("A3: the Legendary and Mythic kits"): 34 kits, 28 new and 6 bigger, all within 15%, in `tools/kits/ascended_legendary_mythic.py` and `KIT_PLAN.md`. Approved by the owner the same day ("Approve"). Not committed |
+| AT1 | built 2026-12-15 ("AT1: the Rare Tanks"): six ascended sheets, five engine parts, six scenes; the kit lab now prices ascended heroes a rarity up. Invisible Warrior reads low (0.78 dummies, 0.80 waves; his base kit does too). Not committed |
+| Reorder | 2026-12-15 (owner): the art first. AA1 to AA3 cut the other 68 sheets, then AT2 onward add the kits. Next: AA1 |

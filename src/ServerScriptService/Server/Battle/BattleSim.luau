@@ -187,6 +187,8 @@ type Fighter = {
 	-- Heroes only: it ascended, so it fights with its ascended passive and ultimate
 	-- (HeroStats.ultimateOf, PassiveRunner.setup).
 	ascended: boolean?,
+	-- Heroes only: a TEST LAB ally that just stands there (TeamMember.idle).
+	idle: boolean?,
 	slot: number,
 	x: number,
 	-- The fighter's place in its team's line.
@@ -368,7 +370,17 @@ export type Battle = {
 	cutIn: CutIn?,
 	-- Seconds until the next cut-in may start, while the last ultimate's animation plays.
 	ultimateGap: number,
-	blasts: { { hero: Fighter, timer: number, power: number, cut: { target: Fighter, splash: number, seal: number }? } },
+	-- What lands later in the wave: a delayed blast, a Limbo cut (`cut`) or a pool's next tick (`pool`:
+	-- the ticks left after this one, their gap, and the effect it gives).
+	blasts: {
+		{
+			hero: Fighter,
+			timer: number,
+			power: number,
+			cut: { target: Fighter, splash: number, seal: number }?,
+			pool: { left: number, every: number, effect: Effect?, strength: number? }?,
+		}
+	},
 	-- Seconds left of Shield Wall's art and of Pulse Overdrive's (their Guard and Might are status
 	-- effects on each hero).
 	shieldTimer: number,
@@ -756,6 +768,7 @@ local function spawnTeam(battle: Battle)
 		local hero = addFighter(battle, "Hero", member.id, slot, x, x, stats, power, power)
 		hero.level = member.level
 		hero.ascended = member.ascended
+		hero.idle = member.idle
 		hero.origin = HeroDefinitions[member.id].origin
 		-- Attacks sped up charge as much energy each, so they charge ultimates faster.
 		hero.chargeInterval = HeroDefinitions[member.id].stats.attackInterval
@@ -765,10 +778,13 @@ local function spawnTeam(battle: Battle)
 		hero.special = sheet.special.value
 		hero.lifesteal = sheet.lifesteal.value
 		hero.dodge = sheet.dodge.value
-		-- Its passive and its gear's, and the stats their "Always" blocks give.
-		PassiveRunner.setup(hero, member.pieces)
+		-- Its passive and its gear's, and the stats their "Always" blocks give. A TEST LAB ally that
+		-- idles has neither.
+		if not member.idle then
+			PassiveRunner.setup(hero, member.pieces)
+		end
 		-- Its pieces' abilities, each on a full cooldown, weapon first.
-		for _, piece in member.pieces or {} do
+		for _, piece in if member.idle then {} else member.pieces or {} do
 			local definition = GearDefinitions[piece.gearId]
 			local ability = if definition then definition.ability else nil
 			if definition and ability then
@@ -1070,7 +1086,7 @@ local function moveToward(fighter: Fighter, x: number, speed: number, dt: number
 end
 
 local function gainEnergy(fighter: Fighter, amount: number, events: { BattleEvent })
-	if fighter.side ~= "Hero" or not fighter.alive or not canGainEnergy(fighter) then
+	if fighter.side ~= "Hero" or not fighter.alive or fighter.idle or not canGainEnergy(fighter) then
 		return
 	end
 	local before = math.floor(fighter.energy)
@@ -2076,8 +2092,8 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 		end
 		return
 	end
-	if battle.lab and fighter.side == "Enemy" then
-		-- TEST LAB dummies just stand there.
+	if battle.lab and (fighter.side == "Enemy" or fighter.idle) then
+		-- TEST LAB dummies just stand there, and so do the tested hero's allies.
 		return
 	end
 
@@ -2374,6 +2390,42 @@ local function tickBlasts(battle: Battle, dt: number, events: { BattleEvent })
 		local targets = {}
 		for _, enemy in enemies do
 			table.insert(targets, enemy.id)
+		end
+		local pool = blast.pool
+		if pool then
+			-- A pool's tick: every enemy in place now, also those that walked in since the cast. Its
+			-- effect lasts until the pool dries up (the next ticks renew it).
+			emit(events, { kind = "PoolTick", source = blast.hero.id, targets = targets })
+			for _, enemy in enemies do
+				if enemy.alive then
+					dealDamage(
+						battle,
+						blast.hero,
+						enemy,
+						rollDamage(battle, blast.hero, blast.power),
+						false,
+						true,
+						events
+					)
+				end
+				if enemy.alive and pool.effect then
+					applyStatus(enemy, pool.effect, events, {
+						seconds = pool.every * pool.left + pool.every + dt,
+						strength = pool.strength,
+						source = blast.hero,
+					})
+				end
+			end
+			if pool.left > 0 then
+				table.insert(battle.blasts, i, {
+					hero = blast.hero,
+					timer = pool.every,
+					power = blast.power,
+					pool = { left = pool.left - 1, every = pool.every, effect = pool.effect, strength = pool.strength },
+				})
+				i += 1
+			end
+			continue
 		end
 		emit(events, { kind = "DelayedBlast", source = blast.hero.id, targets = targets })
 		for _, enemy in enemies do
@@ -2717,6 +2769,36 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		for _, enemy in standing() do
 			hit(enemy, burst)
 		end
+	end
+
+	-- Every enemy in place, whichever the shape hit (Roar of the Jabari cows them all).
+	for _, enemy in targets do
+		if enemy.alive then
+			give(enemy, "InPlace")
+		end
+	end
+	-- A pool (Acid Mire): the cast's hits were its first second, the rest tick on in the wave. Its
+	-- effect on the enemies the cast hit lasts until it dries up.
+	local pool = ultimate.pool
+	if pool and pool.ticks > 1 then
+		if pool.effect then
+			for _, enemy in struck do
+				if enemy.alive then
+					applyStatus(
+						enemy,
+						pool.effect,
+						events,
+						{ seconds = pool.every * pool.ticks, strength = pool.strength, source = hero }
+					)
+				end
+			end
+		end
+		table.insert(battle.blasts, {
+			hero = hero,
+			timer = pool.every,
+			power = pool.power,
+			pool = { left = pool.ticks - 2, every = pool.every, effect = pool.effect, strength = pool.strength },
+		})
 	end
 
 	-- The charge belongs to the wave. Its original target plays no part in the blast.
@@ -3950,6 +4032,7 @@ local function sameTeam(a: { TeamMember }, b: { TeamMember }): boolean
 			or other.level ~= member.level
 			or other.grade ~= member.grade
 			or (other.ascended == true) ~= (member.ascended == true)
+			or (other.idle == true) ~= (member.idle == true)
 		then
 			return false
 		end
@@ -4179,7 +4262,7 @@ end
 function BattleSim.fillEnergy(battle: Battle): number
 	local count = 0
 	for _, fighter in battle.fighters do
-		if fighter.side == "Hero" and fighter.alive then
+		if fighter.side == "Hero" and fighter.alive and not fighter.idle then
 			fighter.energy = BattleConfig.ENERGY_MAX
 			emit(battle.queued, { kind = "Energy", id = fighter.id, energy = BattleConfig.ENERGY_MAX })
 			count += 1

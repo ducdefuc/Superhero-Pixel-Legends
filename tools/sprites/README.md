@@ -72,6 +72,20 @@ pictures are for menus and keep their full resolution.
    the marked pictures:
    - `idle`: the idle poses, in order; `attack`, `ultimate`, `hit`, `death`: one pose each
      (`ultimate` and `hit` can be left out; the game then uses the attack and idle poses).
+     **A pose includes its effects** (owner, 2026-12-15: "Make sure that the background effects are
+     always included"): the sparks, flames, leaves, wisps and embers drawn loose around the body
+     are separate parts, so list them with it, body first (`"attack": [22, 10, 11, 23, 29]`).
+     Every loose part near a pose belongs to it, unless it's an ultimate piece. Check the cut
+     frames side by side with the sheet. A first idle frame made taller by its effects needs a
+     bigger `displayScale` (times the new height over the old) to keep the body's size, and its
+     `effectHeight`, `ultimateEffectHeights` and `ultimateEffectWidths` smaller by the same ratio,
+     since those count in that frame's height.
+     `build.py cut` checks it: a small part drawn round a pose's body (level with it, within 15% of
+     its height, nearer it than any other frame) that the hero doesn't use anywhere gets a
+     `WARNING: <hero>: its <pose> pose leaves out parts [...]`. List them with the pose, or, if a
+     part really isn't the pose's, in `looseParts` (a list of part ids) to quiet it. A part the
+     warning says hangs below the feet would lift the pose if listed. The effect rows under the
+     poses are too low to count (`loose_effects` in `build.py`).
    - `effect`: the basic attack's effect, pointing right. For a melee hero it bursts on the target;
      for a ranged hero it's the shot that flies there.
    - `hitEffect` (ranged heroes): the burst the shot makes on the target when it lands.
