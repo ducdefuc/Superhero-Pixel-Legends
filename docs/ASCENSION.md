@@ -5,7 +5,8 @@ ascended ultimate and passive, the art and the batches. **Status (2026-12-15): C
 the owner's answers to its four questions. A1 (the system) is built; A2 (the Rare and Epic kits) is
 designed and approved; A3 (the Legendary and Mythic kits) is designed and approved; AT1 (the six
 Rare Tanks) is built. The owner moved the art first the same day: the other 68 sheets are cut in
-AA1 to AA3, then the kit batches. Next: AA1.**
+AA1 to AA3, then the kit batches. All 74 heroes have ascended art. AT2 and AT3 are built. All 18 Tank kits are in.
+AF1 and AF2 are built. AF3 (four Epic Fighters) is next.**
 
 The names are in `docs/ASCENDED_NAMES.md` (approved 2026-12-14). Every hero's kit, base and
 ascended, stays in `docs/KIT_PLAN.md` and `tools/kits/`; this file holds the rules and the build.
@@ -657,6 +658,202 @@ The six Rare Tanks fight with their A2 kits and their ascended sheets.
     Regen each fall.
   - StyLua and Selene clean.
 
+## AA1 (2026-12-15) — Tank and Support art
+
+The 12 Tanks in AT2 and AT3 and the nine Supports in AS1 and AS2 now use their ascended art.
+Each has two idle poses, attack, ultimate, hit and defeat poses, a card, a head icon and a basic
+attack effect. The eight ranged Supports also have impact art. Cull Obsi's overhead swing
+needs a second atlas, bringing the batch to 93 uploads.
+
+- The contact sheet at `build/aa1/AA1.png` shows the 21 base forms beside all 126 new poses.
+  Each pair uses the same floor and head height at battle scale, excluding raised equipment,
+  antennae, horns and effects. Insect Man uses the largest airborne pose for the ultimate.
+  The smaller transition poses remain on his source sheet for AT2.
+- `FighterView.ultimatePieces` prefers uploaded ascended pieces by name and fills any gaps
+  with the base form's pieces. TEST LAB switches the portrait with ASCEND. BattleView preloads
+  the hit effects with the shots. AT2, AT3, AS1 and AS2 will add the new ultimate effects and rules.
+- Run `tools/sprites/verify_ascended.luau` on a Studio playtest client after recording each batch.
+  It checks art selection, image loading and the ultimate pieces for all wired forms.
+  In AA1, all 93 uploads loaded, all 145 base effects were available to the 21 stand-in kits
+  and every subject fired its ultimate in TEST LAB with ASCEND on. No AA1 pose warnings remained.
+
+## AA2 (2026-12-15) — Fighter art
+
+All 24 Fighters in AF1 through AF5 now have their ascended poses, card, icon and basic attack
+effect. Condor, Stinger, Mister Positive, Job Master and Star Hero also have separate hit effects.
+The 24 atlases, 48 menu pictures, 24 attack effects and five hit effects total 101 uploads.
+
+- The contact sheet in `build/aa2/AA2.png` puts all 144 poses beside their base forms. The
+  eight comparison scenes in `build/aa2/group0` through `group7` show each pair at battle size.
+  Sizing uses the head and soles, excluding details such as Stinger's tail, Dr Squid's arms,
+  Star Hero's crest and Thunder Hero's helmet spikes. The poses keep those details.
+- AA2 supplies the ultimate poses. The stand-in scenes continue to use their base pieces through
+  the AA1 fallback until AF1 through AF5 add the new abilities and their effects.
+- Studio loaded all 101 AA2 uploads and found all 160 inherited ultimate pieces. Each Fighter
+  fired their current ultimate in TEST LAB with ASCEND on. No AA2 pose warnings remained.
+
+## AA3 (2026-12-15) — Range art
+
+The 23 Range heroes in AR1 through AR5 each have six poses, a card, a head icon, a projectile
+and a hit effect. Each set fits on one atlas plus four separate images, for 115 uploads.
+Ghost Archer sends a gold crescent from his sword and Sky Crusader throws his shield.
+
+- `build/aa3/AA3.png` shows all 138 poses and the shots and impacts. `build/aa3/scene.jpg`
+  compares each pair at battle size. Head and foot alignment excludes details such as
+  Hellene's antlers, Skull Rider's flames and the exhaust below Green Imp's glider.
+- AR1 through AR5 will add the new abilities and their effects. Until then, the current
+  ultimates use the ascended poses and the 193 base pieces available through the AA1 fallback.
+- Studio loaded all 115 images. All 23 heroes fired their current ultimate in TEST LAB with
+  ASCEND on. The full sprite cut reported no ascended pose warnings.
+
+## AT2 (2026-12-15) — Epic Tank kits
+
+The five ascended Epic Tanks keep their base passive and gain the additional line approved in A2.
+The new scenes use 34 pieces from the five ascended sheets. The individual recordings and
+the combined reel, `AT2.mp4`, are in `build/at2/`.
+
+| Hero | Ultimate and scene | Added passive |
+|---|---|---|
+| Crime Emperor | Price on Your Head drops a gold cane on the enemy with the most HP. The ring hits the others. A coin marks the target for six fighting seconds. If it falls, even to the cane itself, the other living heroes gain 20 energy each. | Gold Cane weakens the target on every sixth attack. |
+| Obsidian Dread | Obsidian Eruption plants the axe and splits the ground. Guard, Taunt and retaliation burns last four seconds. The blast then hits the enemies now in place in that wave. | Molten Hide burns the line when his hide hardens. |
+| Dune Titan | Sand Giant raises a giant for five seconds. Sand hands close around the front enemy for a one-second hold. Bosses keep their normal hold resistance. | Sandblast can blind ranged attackers. |
+| Microverse Giant | Pym Punch shrinks him, then grows him mid-uppercut against the enemy with the most HP. A stomp hits the others. The impact flash waits for the stomp so the punch stays visible. | Ant Swarm breaks his current target's armor every 12 seconds. |
+| Vanguard Prime | Worthy strikes the line with lightning, stuns the front and throws the hammer at the survivor with the most HP. It returns and sparks charge each living hero's next two attacks by 40%. | Lightning Call hits the enemy with the most HP every 10 seconds. |
+
+The bounty uses the server's fighting clock and expires independently of Armor Break. Team
+Empower uses each hero's own attack counter, including heroes without a passive. Timer effects
+aimed at a target use the normal attack selector between attacks. The existing finisher and
+delayed blast handle Worthy's hammer and Obsidian Eruption.
+
+**Kit lab** at level 1, 90 seconds per seed. The first two columns are ratios to the ascended
+target of 1.42. The last two show the measured wave indices before and after ascension.
+
+| Hero | Three dummies, 8 seeds | Waves from 10, 96 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| Bosspin | 0.66 | 0.92 | 0.94 | 1.30 |
+| Cull Obsi | 1.01 | 0.81 | 1.01 | 1.15 |
+| Gravelman | 0.80 | 0.95 | 1.07 | 1.35 |
+| Insect Man | 0.89 | 0.88 | 1.09 | 1.25 |
+| Shield Hero | 0.99 | 0.92 | 0.93 | 1.31 |
+
+Four pass the 15% wave check. Cull Obsi reads low in waves. A wave can end before his
+four-second eruption, while the dummy fight always allows it to land. Dummies never fall or
+attack, so they cannot trigger a bounty payout or Sandblast. Kept the approved A2 numbers.
+
+**Verification** covered all five in TEST LAB with ASCEND on against one, three and five
+dummies. Reviewed the five recordings and repeated both adjusted scenes at all three counts.
+Studio loaded all 402 ascended images. Run `tools/kits/verify_epic_tanks.luau` on a Studio
+playtest server for the five passives and ultimates, including bounty kills and expiry, the
+delayed blast, ranged-only Blind, timed targeting and independent attack charges.
+
+## AT3 (2026-12-15) — Legendary and Mythic Tank kits
+
+The final seven Tanks keep their base passive lines. Their new scenes use 50 additional pieces
+from their ascended sheets. The individual recordings and combined reel are in `build/at3/`.
+
+| Hero | Ultimate | Added passive |
+|---|---|---|
+| Giant Buster | Unibeam Overdrive sweeps the line three times, then fires a fist at the survivor with the most HP. | Arc Plating reflects 40% of damage absorbed by his own shield. |
+| Jugg Titan | Crimson Earthbreaker charges through the line, strikes the back and leaves a slowing trail that erupts after three seconds. | Can't Stop Me gives four energy per resisted control effect. |
+| Rock Hero | Clobberin' Time hits the front twice and throws it into the line. Against bosses he throws a boulder. | Shake It Off cleanses one debuff every ten seconds. |
+| Steel Mutant | Steelquake reaches one more place each ring. The front three lose 24%, 16% and 8% armor respectively. | Steelborn breaks attackers' armor during Organic Steel. |
+| Stone Giant | Tectonic Mace erupts on landing and three more times, growing from 0.6× to 1.2× attack. | Molten Core burns Slowed targets. |
+| Symbiote Vigilante | Devour poisons the line and checks the survivor with the least HP. Below 25% it falls, or takes a 4× hit if it is a boss. The caster heals 15% on cast. | Lethal Protector grants Taunt when another hero falls below 30% HP, once per wave. |
+| Angry Hero | Worldbreaker sends three growing gamma rings across the screen. The final ring stuns. | Gamma Healing restores 3% of max HP per second below 30%. |
+
+The server marks each hit with its pass for the scene, so losing a target mid-combo does
+not shift the remaining hits. Ground effects run on fighting time, slow later arrivals for
+the remaining duration and clear at the wave boundary.
+
+**Kit lab** at level 1, 90 seconds per seed. The first two columns are ratios to the target
+for the next rarity. The last two show the measured wave indices.
+
+| Hero | Three dummies, 8 seeds | Waves from 10, 48 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| Giant Buster | 0.71 | 1.14 | 1.82 | 2.15 |
+| Jugg Titan | 0.70 | 0.74 | 1.42 | 1.39 |
+| Rock Hero | 0.74 | 0.66 | 0.94 | 1.23 |
+| Steel Mutant | 0.80 | 1.30 | 1.92 | 2.44 |
+| Stone Giant | 0.92 | 0.63 | 1.13 | 1.18 |
+| Symbiote Vigilante | 1.05 | 0.99 | 1.39 | 1.86 |
+| Angry Hero | 0.86 | 0.94 | 1.83 | 2.16 |
+
+Jugg Titan, Rock Hero and Stone Giant read low against the 15% wave band. Steel Mutant reads
+high. A second Jugg Titan run over 128 seeds gave 1.42 base and 1.48 ascended (0.79 of
+target). Kept the approved A3 numbers for a later balance pass.
+
+Studio loaded all 452 ascended images. Tested all seven casts with one, three and five dummies.
+The Devour recording uses a wounded enemy in the isolated playtest to show the execute.
+Run `tools/kits/verify_ascended_tanks.luau` on a Studio playtest server for the seven kits,
+including shield ownership, late arrivals, zone expiry, ring stacks and the boss exception.
+
+## AF1 (2026-12-15) — Rare Fighter kits
+
+These six Fighters keep their base passive and gain an additional line. Their scenes use
+36 pieces from the AA2 sheets. Individual recordings and the reel are in `build/af1/`.
+
+| Fighter | Ultimate | Added passive |
+|---|---|---|
+| Agent Hero | Red Room Protocol Slows the line and triggers Widow's Bite on her next three attacks. The normal fourth-attack count continues. | Vanish gives two seconds of guaranteed dodge the first time her HP drops below 40% each wave. |
+| Akoya | Vibranium Resonance delivers five armor-breaking thrusts, switching targets after a kill. The final shockwave hits the whole line. | Loyal grants Might when another hero falls below 30% HP, once per ally each wave. |
+| Condor | Talon Cyclone makes three passes, then dives at the survivor with the least HP. A lethal dive returns 30 energy. | Scavenger returns 2 energy when an enemy he hit falls. |
+| Cross Skeleton | Dead Man's Switch Burns the line and costs 15% of max HP. It can trigger Short Fuse and leaves him at 1 HP or higher. | Live Wire boosts normal attacks by 10% below half health. |
+| Dare Demon | Lights Out Blinds the screen before six bouncing strikes. Only the enemy formation darkens. | Without Fear adds immunity to Weaken and Despair. |
+| Stinger | Venom Burst poisons the line, stings twice and consumes the final target's remaining poison ticks in one hit. | Venom Feast heals 4% of max HP for each Poisoned enemy that falls, including one killed by the burst. |
+
+**Kit lab** at level 1, 90 seconds per seed. The first two columns are ratios to the ascended
+target. The last two show the measured wave indices.
+
+| Fighter | Three dummies, 8 seeds | Waves from 10, 96 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| Agent Hero | 0.890 | 0.846 | 0.783 | 1.002 |
+| Akoya | 1.105 | 0.865 | 0.892 | 1.024 |
+| Condor | 1.078 | 1.097 | 0.803 | 1.299 |
+| Cross Skeleton | 0.916 | 1.041 | 0.813 | 1.233 |
+| Dare Demon | 0.940 | 0.830 | 0.836 | 0.983 |
+| Stinger | 1.212 | 0.719 | 0.828 | 0.851 |
+
+All six beat their base wave indices. Agent Hero, Dare Demon and Stinger missed the lower
+wave bound of 0.85. Stinger also exceeded the upper dummy bound of 1.15. Keep these results
+for the balance pass. The kits use the approved A2 values.
+
+Studio loaded all 488 ascended images. Tested all six scenes against one, three and five
+dummies. Run `tools/kits/verify_rare_fighters.luau` on a Studio playtest server for these
+mechanics. The AT2 and AT3 suites also passed after the shared combat changes.
+
+## AF2 (2026-12-15) — Epic Fighter kits
+
+The five Fighters keep their base passives. Their new scenes use 30 pieces from the AA2
+sheets. The individual recordings and combined reel are in `build/af2/`.
+
+| Fighter | Ultimate | Added passive |
+|---|---|---|
+| Cold Soldier | Winter Protocol freezes the front enemy, Slows the rest and empowers the next five attacks with Bionic Arm. | Cryo grants immunity to Freeze and Slow. |
+| Death Monger | Harvest Moon inflicts Bleed with four random strikes. The final sweep deals double damage to Bleeding targets. | Kill Scars adds 1% damage per kill, up to 5% for the battle. |
+| Deathpool | Katana Cyclone: Maximum Mayhem fires six shots, slices through the line, restores 25% of max HP and grants Undying for three seconds. | Back for More grants 25% Might for six seconds after each revival. |
+| Speedy Silver | Frozen Moment stuns the screen, sweeps eight times and grants 30% Haste for three seconds. | Afterimage absorbs the next normal attack every ten seconds of combat. Only one can be held. |
+| Mister Positive | Yin and Yang alternates three black strikes that apply Despair with three white strikes that each heal the hero with the lowest HP percentage for 6%. | Eclipse heals the most injured hero for 5% when an enemy with Despair falls. |
+
+**Kit lab** at level 1, 90 seconds per seed. The first two columns are ratios to the
+ascended target of 1.4176. The last two show the measured wave indices.
+
+| Fighter | Three dummies, 8 seeds | Waves from 10, 96 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| Cold Soldier | 0.952 | 0.844 | 0.953 | 1.196 |
+| Death Monger | 0.985 | 0.785 | 0.953 | 1.113 |
+| Deathpool | 0.862 | 0.913 | 1.158 | 1.294 |
+| Speedy Silver | 0.792 | 1.019 | 1.104 | 1.445 |
+| Mister Positive | 0.832 | 0.810 | 0.937 | 1.149 |
+
+All five beat their base wave indices. Cold Soldier, Death Monger and Mister Positive
+fell below the 0.85 wave bound. Speedy Silver and Mister Positive also scored below
+0.85 against dummies. Dummies never attack or fall, so the dummy test misses the value
+of Afterimage, kills and healing. Keep the approved A2 values for the balance pass.
+
+Studio loaded all 518 ascended images. Tested the scenes against one, three and five
+dummies. Run `tools/kits/verify_epic_fighters.luau` on a Studio playtest server to check
+the mechanics. The AF1, AT2 and AT3 suites also passed.
+
 ## The batches
 
 One batch per session, as in `docs/BUILD_PLAN.md`. The system and the design come first: they don't
@@ -739,4 +936,11 @@ their sheets to cut may come out smaller, so two could share a session where bot
 | A2 | designed 2026-12-15 ("A2: the Rare and Epic kits"): 40 kits, 34 new and 6 bigger, all within 15%, in `tools/kits/ascended_rare_epic.py` and `KIT_PLAN.md`. Approved by the owner the same day ("approve all"). Not committed |
 | A3 | designed 2026-12-15 ("A3: the Legendary and Mythic kits"): 34 kits, 28 new and 6 bigger, all within 15%, in `tools/kits/ascended_legendary_mythic.py` and `KIT_PLAN.md`. Approved by the owner the same day ("Approve"). Not committed |
 | AT1 | built 2026-12-15 ("AT1: the Rare Tanks"): six ascended sheets, five engine parts, six scenes; the kit lab now prices ascended heroes a rarity up. Invisible Warrior reads low (0.78 dummies, 0.80 waves; his base kit does too). Not committed |
-| Reorder | 2026-12-15 (owner): the art first. AA1 to AA3 cut the other 68 sheets, then AT2 onward add the kits. Next: AA1 |
+| Reorder | 2026-12-15 (owner): the art first. AA1 to AA3 cut the other 68 sheets, then AT2 onward add the kits. |
+| AA1 | Built 2026-12-15. Tank and Support art, 21 sets and the base ultimate fallback. Review sheet in `build/aa1/AA1.png`. |
+| AA2 | Built 2026-12-15. Fighter art, 24 sets. Review sheet in `build/aa2/AA2.png`. |
+| AA3 | Built 2026-12-15. Range art, 23 sets. Review sheet in `build/aa3/AA3.png`. |
+| AT2 | Built 2026-12-15. Five Epic Tank kits and 34 effect pieces. Cull Obsi reads low in waves (0.81). |
+| AT3 | Built 2026-12-15. Seven Legendary and Mythic Tank kits and 50 effect pieces. Four outside the wave band. |
+| AF1 | Built 2026-12-15. Six Rare Fighter kits and 36 effect pieces. Agent Hero, Dare Demon and Stinger read low in waves. |
+| AF2 | Built 2026-12-15. Five Epic Fighter kits and 30 effect pieces. Cold Soldier, Death Monger and Mister Positive read low in waves. AF3 is next. |

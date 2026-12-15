@@ -233,6 +233,8 @@ type Fighter = {
 	-- Heroes only: the seconds of fighting time left of a giant form from its ultimate
 	-- (Ultimate.giant), while which its attacks hit every enemy in place. 0 when it isn't one.
 	giantTimer: number,
+	-- The mark is independent of other armor breaks.
+	bounty: { source: number, expires: number, energy: number }?,
 	-- The chestplate's splash is a separate, grade-scaled gear strike.
 	titan: { timer: number, power: number }?,
 	gearStars: number?,
@@ -378,6 +380,7 @@ export type Battle = {
 			timer: number,
 			power: number,
 			cut: { target: Fighter, splash: number, seal: number }?,
+			zone: { remaining: number, slow: number, growth: number?, pulse: number, affected: { [number]: boolean } }?,
 			pool: { left: number, every: number, effect: Effect?, strength: number? }?,
 		}
 	},
@@ -649,6 +652,7 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 	local definition = StatusEffects.DEFINITIONS[effect]
 	local given: StatusOptions = options or {}
 	if PassiveRunner.immune(target, effect) then
+		PassiveRunner.resisted(target, events)
 		-- A hero's passive shrugs it off (Jugg Titan can't be held, Dr Demice takes no debuffs).
 		emit(events, { kind = "Resist", id = target.id })
 		return false
@@ -878,7 +882,7 @@ local function rewindTeam(battle: Battle, seconds: number, events: { BattleEvent
 				end
 			end
 			if prior > 0 then
-				PassiveRunner.reviveHero(hero, prior / hero.maxHp, events)
+				PassiveRunner.reviveHero(battle, hero, prior / hero.maxHp, events)
 			end
 		elseif prior > hero.hp and canHeal(hero) then
 			hero.hp = math.min(prior, hero.maxHp)
@@ -1131,6 +1135,18 @@ end
 -- The fighter falls: it loses its effects (the screen drops their icons with it).
 local function fall(battle: Battle, fighter: Fighter, events: { BattleEvent })
 	fighter.alive = false
+	local bounty = fighter.bounty
+	if bounty then
+		fighter.bounty = nil
+		local paid = {}
+		for _, ally in livingHeroes(battle) do
+			if ally.id ~= bounty.source and not ally.idle and canGainEnergy(ally) then
+				gainEnergy(ally, bounty.energy, events)
+				table.insert(paid, ally.id)
+			end
+		end
+		emit(events, { kind = "Bounty", source = bounty.source, target = fighter.id, active = false, paid = paid })
+	end
 	fighter.hp = 0
 	battle.requested[fighter.id] = nil
 	table.clear(fighter.statuses)
@@ -1360,7 +1376,7 @@ local function absorbDamage(
 	target: Fighter,
 	damage: number,
 	events: { BattleEvent }
-): (number, boolean)
+): (number, boolean, number)
 	-- Force Bubbles, then the pet's shields, then a Shield effect: each soaks what it can. The bubble
 	-- pops when it's used up.
 	local bubbleSoak = math.min(target.barrier, damage)
@@ -1405,7 +1421,10 @@ local function absorbDamage(
 	if bubbleSoak + shieldSoak + statusSoak > 0 then
 		syncShield(target, events)
 	end
-	return damage, damage <= 0 and bubbleSoak + shieldSoak > 0
+	-- Arc Plating uses only the hero's own shield, including its last absorbed hit.
+	return damage,
+		damage <= 0 and bubbleSoak + shieldSoak > 0,
+		if shield and shield.source == target then statusSoak else 0
 end
 
 -- One hit from the attacker on the target (an attack, an ultimate's hit, or with `passive` a
@@ -1445,6 +1464,13 @@ local function dealDamage(
 	-- A pet's dodge: the attack may hit an illusion instead. It or the hero's own dodge stat can make
 	-- it miss.
 	if target.side == "Hero" and not ultimate and not trueHits and not (passive and attacker.defId == "XuWenxu") then
+		-- An afterimage intercepts one ordinary attack. Special attacks and
+		-- guaranteed hits follow their normal rules.
+		if not passive and attacker.side == "Enemy" and PassiveRunner.consumeAfterimage(target, events) then
+			emit(events, { kind = "Miss", source = attacker.id, target = target.id })
+			PassiveRunner.dodged(battle, target, attacker, events)
+			return false
+		end
 		local petDodge = if pet and pet.dodgeTimer > 0 then pet.dodge else 0
 		local missChance = 1 - (1 - petDodge) * (1 - target.dodge) * (1 - PassiveRunner.dodge(battle, target))
 		if missChance > 0 and battle.rng:NextNumber() < missChance then
@@ -1478,8 +1504,15 @@ local function dealDamage(
 				* PassiveRunner.damageScale(battle, attacker, target, ultimate)
 		)
 	)
-	local blocked: boolean
-	damage, blocked = absorbDamage(attacker, target, damage, events)
+	local blocked, soaked
+	damage, blocked, soaked = absorbDamage(attacker, target, damage, events)
+	if enemyHit and soaked > 0 then
+		local share = PassiveRunner.shieldReflect(target)
+		if share > 0 and attacker.alive then
+			local back = math.max(1, math.round(soaked * share * damageTakenScale(attacker)))
+			loseHp(battle, attacker, back, events, target.id, false, false, nil, nil, "Reflect")
+		end
+	end
 	if damage <= 0 then
 		if not blocked then
 			-- Only the Shield effect soaked it: a Hit for 0, so the attack still shows (BLOCKED).
@@ -1556,6 +1589,7 @@ PassiveRunner.bind({
 	gainEnergy = gainEnergy,
 	canHeal = canHeal,
 	enemiesInReach = enemiesInReach,
+	nearestOpponent = nearestOpponent,
 	livingHeroes = livingHeroes,
 	isBoss = isBoss,
 })
@@ -1621,7 +1655,7 @@ end
 local function strike(battle: Battle, attacker: Fighter, target: Fighter, events: { BattleEvent })
 	local crit = battle.rng:NextNumber() < attacker.critChance + PassiveRunner.critChance(battle, attacker, target)
 	-- A hero's passive can change this attack (every 5th deals more, a sure crit...).
-	local scale, sureCrit = PassiveRunner.beforeAttack(battle, attacker, target)
+	local scale, sureCrit = PassiveRunner.beforeAttack(battle, attacker, target, events)
 	crit = crit or sureCrit
 	local damage = rollDamage(battle, attacker, (if crit then attacker.critDamage else 1) * scale)
 	attacker.attacks += 1
@@ -2360,6 +2394,24 @@ local function tickBlasts(battle: Battle, dt: number, events: { BattleEvent })
 	local i = 1
 	while i <= #battle.blasts do
 		local blast = battle.blasts[i]
+		local zone = blast.zone
+		if zone then
+			zone.remaining -= dt
+			-- Late arrivals get only the remaining slow. Don't reapply on every frame.
+			if zone.remaining > TIMER_DONE then
+				for _, enemy in enemiesInReach(battle) do
+					if not zone.affected[enemy.id] then
+						zone.affected[enemy.id] = true
+						applyStatus(
+							enemy,
+							"Slow",
+							events,
+							{ source = blast.hero, strength = zone.slow, seconds = zone.remaining + dt }
+						)
+					end
+				end
+			end
+		end
 		blast.timer -= dt
 		if blast.timer > TIMER_DONE then
 			i += 1
@@ -2390,6 +2442,39 @@ local function tickBlasts(battle: Battle, dt: number, events: { BattleEvent })
 		local targets = {}
 		for _, enemy in enemies do
 			table.insert(targets, enemy.id)
+		end
+		if zone then
+			local ended = zone.remaining <= TIMER_DONE
+			local growth = zone.growth
+			zone.pulse += 1
+			emit(
+				events,
+				{ kind = "ZonePulse", source = blast.hero.id, pulse = zone.pulse, ended = ended, targets = targets }
+			)
+			-- A growing zone already delivered its first hit on cast. A delayed
+			-- eruption deals its one hit only when the zone ends.
+			if not ended or not growth then
+				local power = blast.power + (zone.pulse - 1) * (growth or 0)
+				for _, enemy in enemies do
+					if enemy.alive then
+						dealDamage(
+							battle,
+							blast.hero,
+							enemy,
+							rollDamage(battle, blast.hero, power),
+							false,
+							true,
+							events
+						)
+					end
+				end
+			end
+			if not ended then
+				blast.timer += 1
+				table.insert(battle.blasts, i, blast)
+				i += 1
+			end
+			continue
 		end
 		local pool = blast.pool
 		if pool then
@@ -2461,16 +2546,35 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	-- The enemies in place, front to back.
 	local targets = byPlace(enemiesInReach(battle))
 	local statuses: { UltimateStatus } = ultimate.statuses or {}
-	-- Gives the fighter the ultimate's effects that go `to` it (UltimateStatus).
+	local function applyGiven(fighter: Fighter, given: UltimateStatus)
+		applyStatus(
+			fighter,
+			given.effect,
+			events,
+			{ seconds = given.seconds, strength = given.strength, source = hero }
+		)
+	end
+	-- Blind must be active for Radar Sense. Venom is applied before the stings.
+	for _, given in statuses do
+		if not given.before then
+			continue
+		end
+		if given.to == "InPlace" then
+			for _, enemy in targets do
+				applyGiven(enemy, given)
+			end
+		elseif given.to == "Screen" then
+			for _, enemy in battle.fighters do
+				if enemy.side == "Enemy" and enemy.alive and enemy.x <= BattleConfig.ARENA_WIDTH then
+					applyGiven(enemy, given)
+				end
+			end
+		end
+	end
 	local function give(fighter: Fighter, to: string)
 		for _, given in statuses do
-			if given.to == to then
-				applyStatus(
-					fighter,
-					given.effect,
-					events,
-					{ seconds = given.seconds, strength = given.strength, source = hero }
-				)
+			if given.to == to and not given.before then
+				applyGiven(fighter, given)
 			end
 		end
 	end
@@ -2483,7 +2587,40 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			applyStatus(enemy, effect, events, { seconds = ultimate.seconds or 0, source = hero })
 		end
 	end
+	-- Resolve again after every heal. The most injured hero may have changed.
+	local function healLowest(share: number, strikeIndex: number?)
+		local lowest: Fighter? = nil
+		for _, fighter in livingHeroes(battle) do
+			if
+				fighter.hp < fighter.maxHp
+				and canHeal(fighter)
+				and (lowest == nil or fighter.hp / fighter.maxHp < lowest.hp / lowest.maxHp)
+			then
+				lowest = fighter
+			end
+		end
+		if lowest then
+			lowest.hp = math.min(lowest.maxHp, lowest.hp + math.round(lowest.maxHp * share))
+			emit(
+				events,
+				{ kind = "Heal", id = lowest.id, hp = lowest.hp, revived = false, x = lowest.x, strike = strikeIndex }
+			)
+		end
+	end
 	local hits = 0
+	local pass: number? = nil
+	local function tagHit(before: number, target: Fighter)
+		if not pass then
+			return
+		end
+		for index = before + 1, #events do
+			local event = events[index]
+			if event.kind == "Hit" and event.ultimate and event.source == hero.id and event.target == target.id then
+				event.pass = pass
+				return
+			end
+		end
+	end
 	-- Every enemy it reached, for its finisher.
 	local struck: { Fighter } = {}
 	-- What the ultimate does to an enemy it reaches: its hit (none with no power), then the effects
@@ -2514,6 +2651,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			local damage = rollDamage(battle, hero, power * (if crit then hero.critDamage else 1))
 			dealDamage(battle, hero, target, damage, crit, true, events)
 		end
+		tagHit(before, target)
 		if suits and suit then
 			-- The suit goes with the hit's event, so the scene shows it on that card.
 			for index = before + 1, #events do
@@ -2524,20 +2662,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				end
 			end
 			if suit == "Hearts" then
-				local lowest: Fighter? = nil
-				for _, fighter in livingHeroes(battle) do
-					if
-						fighter.hp < fighter.maxHp
-						and canHeal(fighter)
-						and (lowest == nil or fighter.hp / fighter.maxHp < lowest.hp / lowest.maxHp)
-					then
-						lowest = fighter
-					end
-				end
-				if lowest then
-					lowest.hp = math.min(lowest.maxHp, lowest.hp + math.round(lowest.maxHp * suits.heal))
-					emit(events, { kind = "Heal", id = lowest.id, hp = lowest.hp, revived = false, x = lowest.x })
-				end
+				healLowest(suits.heal)
 			elseif target.alive and (suit == "Diamonds" or suit == "Clubs") then
 				local given = if suit == "Diamonds" then suits.diamonds else suits.clubs
 				applyStatus(
@@ -2550,8 +2675,13 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		end
 		hits += 1
 		give(target, "Hit")
+		if pass == nil then
+			give(target, "OpeningHit")
+		end
 		give(target, if hits == 1 then "FirstHit" else "OtherHits")
-		hold(target, hits == 1)
+		if not ultimate.lastHold or pass == ultimate.hits then
+			hold(target, hits == 1)
+		end
 		local curse = ultimate.curse
 		if curse then
 			PassiveRunner.curse(battle, hero, target, curse.pool, curse.seconds, events)
@@ -2578,10 +2708,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		return best
 	end
 	-- Hits each enemy of the list still standing, in order.
-	local function hitAll(enemies: { Fighter })
+	local function hitAll(enemies: { Fighter }, power: number?)
 		for _, enemy in enemies do
 			if enemy.alive then
-				hit(enemy)
+				hit(enemy, power)
 			end
 		end
 	end
@@ -2596,6 +2726,26 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				break
 			end
 			hit(target)
+		end
+		if ultimate.burstPoison and target and target.alive then
+			local poison = target.statuses.Poison
+			if poison then
+				-- Keep the status through damage so a lethal burst triggers Venom Feast.
+				-- Match the capped and rounded damage of each remaining tick.
+				local ticks =
+					math.max(0, 1 + math.floor((poison.timer - poison.tick + TIMER_DONE) / StatusEffects.TICK))
+				if ticks > 0 then
+					local damage = ticks * math.max(1, math.round(poison.value * damageTakenScale(target)))
+					local before = #events
+					pass = 2
+					PassiveRunner.dealt(hero, target)
+					loseHp(battle, target, damage, events, hero.id, false, true, nil)
+					tagHit(before, target)
+				end
+				if target.alive then
+					endStatus(target, "Poison", events)
+				end
+			end
 		end
 	end
 	-- Gives every living hero the effect for the ultimate's seconds.
@@ -2624,6 +2774,12 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				cut = { target = target, splash = ultimate.splash or 0, seal = limbo.seal },
 			})
 		elseif target then
+			-- Mark before damage so a lethal cane strike also earns the bounty.
+			local bounty = ultimate.bounty
+			if bounty then
+				target.bounty = { source = hero.id, expires = battle.elapsed + bounty.seconds, energy = bounty.energy }
+				emit(events, { kind = "Bounty", source = hero.id, target = target.id, active = true })
+			end
 			hit(target)
 			-- The splash goes on through the rest of the line.
 			local splash = ultimate.splash
@@ -2695,8 +2851,9 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				byPlace(onScreen)
 			end
 			-- Keep the same screen snapshot for each pass. hitAll skips the fallen.
-			for _ = 1, ultimate.hits or 1 do
-				hitAll(onScreen)
+			for step = 1, ultimate.hits or 1 do
+				pass = step
+				hitAll(onScreen, ultimate.power + (pass - 1) * (ultimate.growth or 0))
 			end
 		end
 	elseif shape == "Focus" then
@@ -2711,9 +2868,27 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 			hit(line[battle.rng:NextInteger(1, #line)])
 		end
+	elseif shape == "Rings" then
+		-- Reach is by original place. A casualty cannot pull the fourth enemy into ring three.
+		local armor = ultimate.ringBreak
+		for ring = 1, ultimate.hits or 1 do
+			pass = ring
+			for place = 1, math.min(ring, #targets) do
+				local enemy = targets[place]
+				hit(enemy)
+				if armor and enemy.alive then
+					applyStatus(
+						enemy,
+						"ArmorBreak",
+						events,
+						{ source = hero, seconds = armor.seconds, strength = armor.strength * (ring - place + 1) }
+					)
+				end
+			end
+		end
 	elseif shape == "Passes" then
-		-- One run through the line per pass, hitting whoever is still standing.
-		for _ = 1, ultimate.hits or 1 do
+		for step = 1, ultimate.hits or 1 do
+			pass = step
 			hitAll(standing())
 		end
 	elseif shape == "Sweep" then
@@ -2747,7 +2922,19 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 					target = nextAlong(forward) or line[1]
 				end
 			end
-			hit(target)
+			local even = ultimate.evenStrike
+			if even then
+				pass = hits + 1
+				local white = pass % 2 == 0
+				hit(target, if white then even.power else ultimate.power)
+				if white then
+					healLowest(even.heal, pass)
+				elseif target.alive then
+					give(target, "OddHit")
+				end
+			else
+				hit(target)
+			end
 			lastX = target.homeX
 		end
 	end
@@ -2766,8 +2953,13 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	end
 	local burst = ultimate.burstPower
 	if burst then
+		local effect = ultimate.burstDoubleOn
 		for _, enemy in standing() do
-			hit(enemy, burst)
+			-- Mark empowered contacts separately so the client sees the same
+			-- result even if the status expires or the target falls on impact.
+			local doubled = effect ~= nil and enemy.statuses[effect] ~= nil
+			pass = if doubled then 3 else 2
+			hit(enemy, if doubled then 2 * burst else burst)
 		end
 	end
 
@@ -2801,6 +2993,40 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		})
 	end
 
+	local zone = ultimate.zone
+	if zone and #struck > 0 then
+		local affected = {}
+		for _, enemy in standing() do
+			affected[enemy.id] = true
+			applyStatus(enemy, "Slow", events, { source = hero, strength = zone.slow, seconds = zone.seconds })
+		end
+		table.insert(battle.blasts, {
+			hero = hero,
+			timer = if zone.growth then 1 else zone.seconds,
+			power = zone.eruption or ultimate.power,
+			zone = {
+				remaining = zone.seconds,
+				slow = zone.slow,
+				growth = zone.growth,
+				pulse = if zone.growth then 1 else 0,
+				affected = affected,
+			},
+		})
+	end
+	local devour = ultimate.devour
+	if devour then
+		local victim = pick(PICKS.LeastHp)
+		if victim and victim.hp < victim.maxHp * devour.below then
+			pass = 2
+			local before = #events
+			if isBoss(victim) then
+				dealDamage(battle, hero, victim, rollDamage(battle, hero, devour.bossPower), false, true, events)
+			else
+				loseHp(battle, victim, victim.hp, events, hero.id, false, true, nil)
+			end
+			tagHit(before, victim)
+		end
+	end
 	-- The charge belongs to the wave. Its original target plays no part in the blast.
 	local delayed = ultimate.delayedBlast
 	if delayed and #struck > 0 then
@@ -2819,7 +3045,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		if target then
 			local crit = canCrit and battle.rng:NextNumber() < hero.critChance
 			local damage = rollDamage(battle, hero, finish.power * (if crit then hero.critDamage else 1))
+			local before = #events
+			pass = (pass or 1) + 1
 			dealDamage(battle, hero, target, damage, crit, true, events)
+			tagHit(before, target)
 			if target.alive then
 				give(target, "Finisher")
 			end
@@ -2909,11 +3138,23 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 		end
 		if first then
-			PassiveRunner.reviveHero(first, share, events)
+			PassiveRunner.reviveHero(battle, first, share, events)
 		end
 	end
 	if ultimate.rewind then
 		rewindTeam(battle, ultimate.rewind, events)
+	end
+	if hero.alive and ultimate.forceEvery then
+		PassiveRunner.forceEvery(hero, ultimate.forceEvery)
+	end
+	if hero.alive and ultimate.hpCost then
+		-- A cost can trigger Short Fuse but gives no damage energy and cannot be lethal.
+		local cost = math.min(hero.hp - 1, math.round(hero.maxHp * ultimate.hpCost))
+		if cost > 0 then
+			hero.hp -= cost
+			emit(events, { kind = "HpCost", id = hero.id, hp = hero.hp, damage = cost })
+			PassiveRunner.hurt(battle, hero, events)
+		end
 	end
 	local selfHeal = ultimate.selfHeal
 	if selfHeal and hero.alive and hero.hp < hero.maxHp and canHeal(hero) then
@@ -2947,6 +3188,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	give(hero, "Self")
 	for _, fighter in livingHeroes(battle) do
 		give(fighter, "Team")
+		local charge = ultimate.teamEmpower
+		if charge then
+			PassiveRunner.empower(fighter, charge.attacks, charge.value)
+		end
 	end
 	for _, fighter in battle.fighters do
 		if fighter.side == "Enemy" and fighter.alive and fighter.x <= BattleConfig.ARENA_WIDTH then
@@ -3266,7 +3511,7 @@ local function runPetStep(
 		-- and the heroes standing get the revive's heal and energy in place of this step's (and
 		-- still its status effect).
 		local share = math.min(rule.hpPerHero * #heroes, rule.hpCap)
-		PassiveRunner.reviveHero(revive, share, events)
+		PassiveRunner.reviveHero(battle, revive, share, events)
 		table.insert(targets, revive.id)
 		step = { target = "Team", heal = rule.heal, energy = rule.energy, status = step.status }
 	end
@@ -3550,7 +3795,7 @@ local function clearWave(battle: Battle, events: { BattleEvent })
 			end
 			if not fighter.alive then
 				if not rush then
-					PassiveRunner.reviveHero(fighter, heal, events, true)
+					PassiveRunner.reviveHero(battle, fighter, heal, events, true)
 				end
 			else
 				fighter.hp = math.min(fighter.hp + math.round(fighter.maxHp * heal), fighter.maxHp)
@@ -4423,6 +4668,14 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 				end
 			end
 		else
+			-- Expire before any damage this step. Cut-ins don't advance fighting time.
+			for _, enemy in battle.fighters do
+				local bounty = enemy.bounty
+				if bounty and battle.elapsed + TIMER_DONE >= bounty.expires then
+					enemy.bounty = nil
+					emit(events, { kind = "Bounty", source = bounty.source, target = enemy.id, active = false })
+				end
+			end
 			tickBlasts(battle, dt, events)
 			tickPetSteps(battle, dt, events)
 			tickStatuses(battle, dt, events)

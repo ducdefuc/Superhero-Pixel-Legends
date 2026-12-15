@@ -57,6 +57,7 @@ export type Trigger =
 	| "Hit"
 	| "HpBelow"
 	| "AllyBelow"
+	| "Resist"
 	| "WaveStart"
 	| "BattleStart"
 	| "Timer"
@@ -64,6 +65,7 @@ export type Trigger =
 	| "AnyUltimate"
 	| "WouldFall"
 	| "Fall"
+	| "Revived"
 
 -- What must hold for a block (or one effect) to work. All that are given must hold.
 export type Condition = {
@@ -91,6 +93,7 @@ export type Condition = {
 	fallenHad: StatusEffect?,
 	-- Within this many seconds after the hero's own ultimate.
 	afterUltimate: number?,
+	afterFirstHit: number?,
 	-- Within the first this many seconds of each wave.
 	waveTime: number?,
 	-- A roll (not for "Always" blocks).
@@ -218,10 +221,12 @@ export type EffectKind =
 	| "Undying"
 	| "Restore"
 	| "Revive"
+	| "Afterimage"
 	| "Curse"
 	| "Cleanse"
 	| "Aura"
 	| "Immune"
+	| "ShieldReflect"
 	| "HoldTime"
 	| "Target"
 	| "Untargetable"
@@ -407,6 +412,9 @@ local function describeCondition(when: Condition?): string
 	end
 	if when.attackerRanged then
 		table.insert(parts, "from ranged enemies")
+	end
+	if when.afterFirstHit then
+		table.insert(parts, `for {number(when.afterFirstHit)}s after the first hit taken each wave`)
 	end
 	if when.afterUltimate then
 		table.insert(parts, `for {number(when.afterUltimate)}s after its ultimate`)
@@ -643,6 +651,8 @@ function describeEffect(effect: Effect): string
 		text = `it's left at 1 HP and can't drop below it for {number(effect.seconds or 0)}s (Undying)`
 	elseif kind == "Restore" then
 		text = `it's left at {percent(effect.share)}% HP instead`
+	elseif kind == "Afterimage" then
+		text = "an afterimage takes the next attack in its place"
 	elseif kind == "Revive" then
 		text = `it gets back up {number(effect.seconds or 0)}s later with {percent(effect.share)}% HP`
 	elseif kind == "Curse" then
@@ -655,6 +665,8 @@ function describeEffect(effect: Effect): string
 		text = `ends {if count == 1 then "a debuff" else `{count} debuffs`} on {who(effect.to, "Self")}`
 	elseif kind == "Aura" then
 		text = describeAura(effect)
+	elseif kind == "ShieldReflect" then
+		text = `reflects {percent(effect.value)}% of damage absorbed by its own Shield`
 	elseif kind == "Immune" then
 		if effect.debuffs then
 			text = "debuffs can't touch it"
@@ -798,10 +810,13 @@ local function describeTrigger(block: Block): string?
 		return "When it's hit"
 	elseif on == "HpBelow" then
 		return `The first time each wave its HP drops below {percent(block.share)}%`
+	elseif on == "Resist" then
+		return "When immunity stops an effect"
 	elseif on == "AllyBelow" then
 		local whom = if block.others then "another hero" else "a hero"
 		local limit = if block.cooldown
 			then ` (once every {number(block.cooldown)}s for each hero)`
+			elseif block.once == "Wave" then " (once each wave)"
 			else " (once per hero each wave)"
 		return `When {whom} drops below {percent(block.share)}% HP{limit}`
 	elseif on == "WaveStart" then
@@ -817,6 +832,8 @@ local function describeTrigger(block: Block): string?
 	elseif on == "WouldFall" then
 		local once = if block.once == "Battle" then "Once a battle" else "Once a wave"
 		return `{once}, when {if block.anyHero then "a hero" else "it"} would fall`
+	elseif on == "Revived" then
+		return "Each time it gets back up"
 	elseif on == "Fall" then
 		local revives = false
 		for _, effect in block.effects do

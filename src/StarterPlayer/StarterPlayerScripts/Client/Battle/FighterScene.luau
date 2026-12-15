@@ -23,15 +23,28 @@ export type Piece = { image: string, size: UDim2 }
 export type Pose = HeroLeap.Pose
 -- A fighter on the screen: its middle (where hits land), its feet, and its size, in canvas scale.
 -- A live root lets effects that last through a dash stay attached to the fighter.
-export type Spot = { center: UDim2, feet: UDim2, width: number, height: number, root: Frame? }
+export type Spot = {
+	center: UDim2,
+	feet: UDim2,
+	width: number,
+	height: number,
+	root: Frame?,
+	boss: boolean?,
+	body: Frame?,
+	overhead: Frame?,
+}
 -- One hit of the ultimate, in the order the battle dealt them. land shows it (damage number, HP,
 -- stun) and does nothing the second time. `suit`: the suit it drew, for an ultimate whose hits draw
 -- one (Gamble's cards: "Hearts", "Diamonds", "Clubs" or "Spades").
-export type Hit = { spot: Spot, target: number, suit: string?, land: () -> () }
+export type ReturnHeal = { spot: Spot, show: () -> () }
+export type Hit = { restore: ReturnHeal?, spot: Spot, target: number, suit: string?, pass: number?, land: () -> () }
 
 export type Flyer = { frame: Frame, picture: ImageLabel }
 
 export type Scene = {
+	source: number?,
+	waveOver: boolean?,
+	shake: ((number) -> ())?,
 	effectLayer: Frame,
 	-- Under the fighters: cracks and rings on the ground.
 	groundLayer: Frame,

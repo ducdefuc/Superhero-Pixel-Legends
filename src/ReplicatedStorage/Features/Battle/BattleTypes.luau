@@ -259,6 +259,8 @@ export type BattleEvent =
 		passive: boolean?,
 		-- The suit a `suits` ultimate's hit drew (Gamble's cards; HeroDefinitions.UltimateSuit).
 		suit: string?,
+		-- Attack pass for multi-stage scenes, even when enemies fall between passes.
+		pass: number?,
 	}
 	| { kind: "Death", id: number }
 	| { kind: "Energy", id: number, energy: number }
@@ -268,7 +270,12 @@ export type BattleEvent =
 	-- The target list is resolved when the delayed hit lands, even if its carrier fell.
 	| { kind: "Limbo", source: number, target: number, held: boolean }
 	| { kind: "LimboCut", source: number, target: number }
+	| { kind: "Afterimage", id: number, active: boolean }
+	| { kind: "AttackCharge", id: number, remaining: number }
+	| { kind: "HpCost", id: number, hp: number, damage: number }
+	| { kind: "ZonePulse", source: number, targets: { number }, pulse: number, ended: boolean }
 	| { kind: "DelayedBlast", source: number, targets: { number } }
+	| { kind: "Bounty", source: number, target: number, active: boolean, paid: { number }? }
 	-- One tick of a pool ultimate (Acid Mire): the enemies it reaches this tick.
 	| { kind: "PoolTick", source: number, targets: { number } }
 	| { kind: "TeamShield", active: boolean }
@@ -288,7 +295,7 @@ export type BattleEvent =
 	-- A hero's passive fired: the screen says its name over the hero (or `text`, such as the
 	-- Infinity Stone that glows this wave).
 	| { kind: "Passive", id: number, text: string? }
-	| { kind: "Heal", id: number, hp: number, revived: boolean, x: number }
+	| { kind: "Heal", id: number, hp: number, revived: boolean, x: number, strike: number? }
 	-- A hero levelled up by fighting (BattleSim.setLevels): its new level, HP and max HP.
 	| { kind: "HeroLevel", id: number, level: number, hp: number, maxHp: number }
 	| { kind: "PetSkill", pet: string }

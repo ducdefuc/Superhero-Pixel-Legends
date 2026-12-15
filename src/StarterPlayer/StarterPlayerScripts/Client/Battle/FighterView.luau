@@ -383,6 +383,18 @@ function FighterView.ultimatePieces(view: FighterView): { [string]: EffectArt }
 		for name, image in art.ultimateEffects do
 			pieces[name] = FighterView.imageArt(image, 1)
 		end
+		-- Ascended poses can ship before their new ultimate. Keep any base
+		-- pieces the current scene needs until their replacements are uploaded.
+		if view.info.side == "Hero" and view.info.ascended then
+			local base = SpriteSheets.heroes[view.info.defId]
+			if base and art ~= base then
+				for name, image in base.ultimateEffects do
+					if pieces[name] == nil then
+						pieces[name] = FighterView.imageArt(image, 1)
+					end
+				end
+			end
+		end
 	end
 	return pieces
 end
@@ -1496,12 +1508,15 @@ function FighterView.setHidden(view: FighterView, hidden: boolean, flyer: { fram
 		local blink = frame:GetPropertyChangedSignal("Visible"):Connect(visible)
 		visible()
 		local travel = frame:GetPropertyChangedSignal("Position"):Connect(follow)
+		-- Pym Punch changes size as well as position during the dash.
+		local grow = frame:GetPropertyChangedSignal("Size"):Connect(follow)
 		local hop = picture:GetPropertyChangedSignal("Position"):Connect(follow)
 		local glideHome = root:GetPropertyChangedSignal("Position"):Connect(follow)
 		view.releasePlate = function()
 			blink:Disconnect()
 			plate.Visible = view.alive
 			travel:Disconnect()
+			grow:Disconnect()
 			hop:Disconnect()
 			glideHome:Disconnect()
 			plate.Position = home

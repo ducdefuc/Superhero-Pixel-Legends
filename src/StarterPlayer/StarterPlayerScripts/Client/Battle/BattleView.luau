@@ -83,6 +83,11 @@ local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local DetonatorPunch = require(script.Parent.DetonatorPunch)
 local LimboStep = require(script.Parent.LimboStep)
 local AcidMire = require(script.Parent.AcidMire)
+local TankGround = require(script.Parent.TankGround)
+local Bounty = require(script.Parent.Bounty)
+local ObsidianEruption = require(script.Parent.ObsidianEruption)
+local FrozenMoment = require(script.Parent.FrozenMoment)
+local WinterProtocol = require(script.Parent.WinterProtocol)
 local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? } } = {
 	ShockChain = require(script.Parent.ShockChain),
 	TalonDive = require(script.Parent.TalonDive),
@@ -167,6 +172,29 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	AnnihilationRay = require(script.Parent.AnnihilationRay),
 	ChaosPortal = require(script.Parent.ChaosPortal),
 	-- The ascended ultimates (docs/ASCENSION.md), AT1.
+	WinterProtocol = WinterProtocol,
+	HarvestMoon = require(script.Parent.HarvestMoon),
+	MaximumMayhem = require(script.Parent.MaximumMayhem),
+	FrozenMoment = FrozenMoment,
+	YinAndYang = require(script.Parent.YinAndYang),
+	RedRoomProtocol = require(script.Parent.RedRoomProtocol),
+	VibraniumResonance = require(script.Parent.VibraniumResonance),
+	TalonCyclone = require(script.Parent.TalonCyclone),
+	DeadMansSwitch = require(script.Parent.DeadMansSwitch),
+	LightsOut = require(script.Parent.LightsOut),
+	VenomBurst = require(script.Parent.VenomBurst),
+	UnibeamOverdrive = require(script.Parent.UnibeamOverdrive),
+	CrimsonEarthbreaker = require(script.Parent.CrimsonEarthbreaker),
+	ClobberinTime = require(script.Parent.ClobberinTime),
+	Steelquake = require(script.Parent.Steelquake),
+	TectonicMace = require(script.Parent.TectonicMace),
+	Devour = require(script.Parent.Devour),
+	Worldbreaker = require(script.Parent.Worldbreaker),
+	Bounty = Bounty,
+	ObsidianEruption = ObsidianEruption,
+	DuneTitan = require(script.Parent.DuneTitan),
+	PymPunch = require(script.Parent.PymPunch),
+	Worthy = require(script.Parent.Worthy),
 	AlphaInstinct = require(script.Parent.AlphaInstinct),
 	NullVendetta = require(script.Parent.NullVendetta),
 	RoarOfTheJabari = require(script.Parent.RoarOfTheJabari),
@@ -238,6 +266,10 @@ type Leap = {
 	hitTargets: { FighterView },
 	-- The suit each hit drew, by its index in hitTargets (Gamble's cards; none for most).
 	hitSuits: { [number]: string },
+	hitPasses: { [number]: number },
+	returnHeals: { [number]: FighterScene.ReturnHeal }?,
+	-- Targets of a line effect applied before the first hit.
+	marked: { [number]: boolean }?,
 	heals: { () -> () },
 	revivals: { [number]: number }?,
 	waveOver: boolean?,
@@ -376,6 +408,29 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	GreatApeSlam = "BOOM-KRAKK!",
 	TailSweep = "WHUMMP!",
 	RhinoCharge = "KA-RAMMM!",
+	WinterProtocol = "KRA-KOOM!",
+	HarvestMoon = "SHRAAK!",
+	MaximumMayhem = "SHING!",
+	FrozenMoment = "ZIIIP!",
+	YinAndYang = "WHUM!",
+	RedRoomProtocol = "KZZZT!",
+	VibraniumResonance = "THRUM!",
+	TalonCyclone = "SWOOOSH!",
+	DeadMansSwitch = "KA-BOOM!",
+	LightsOut = "KRAK!",
+	VenomBurst = "SPLAT!",
+	UnibeamOverdrive = "ZRRR-KRAK!",
+	CrimsonEarthbreaker = "KRRUNCH!",
+	ClobberinTime = "KLOBBER!",
+	Steelquake = "KLANG!",
+	TectonicMace = "KRA-THOOM!",
+	Devour = "CHOMP!",
+	Worldbreaker = "KRAKABOOM!",
+	Bounty = "KA-CHING!",
+	ObsidianEruption = "KRA-KOOM!",
+	DuneTitan = "GRRRAAAH!",
+	PymPunch = "KA-POW!",
+	Worthy = "THRA-KOOM!",
 	AlphaInstinct = "RRRAAAWR!",
 	NullVendetta = "SHHK-SHHK!",
 	RoarOfTheJabari = "HOOO-RAAAH!",
@@ -640,6 +695,9 @@ local function preloadArt()
 		for _, art in sheets do
 			table.move(art.images, 1, #art.images, #images + 1, images)
 			table.insert(images, art.effect.image)
+			if art.hitEffect then
+				table.insert(images, art.hitEffect.image)
+			end
 			for _, piece in art.ultimateEffects do
 				table.insert(images, piece.image)
 			end
@@ -1577,7 +1635,7 @@ function BattleView.start()
 	end
 
 	local shakeCount = 0
-	local function shake()
+	local function shake(strength: number?)
 		-- MORE > SETTINGS > SCREEN SHAKE.
 		if not ClientSettings.on("screenShake") then
 			return
@@ -1589,7 +1647,7 @@ function BattleView.start()
 				if mine ~= shakeCount then
 					return
 				end
-				local size = SHAKE_SIZE * (1 - (step - 1) / SHAKE_STEPS)
+				local size = SHAKE_SIZE * (strength or 1) * (1 - (step - 1) / SHAKE_STEPS)
 				shakeOffset = Vector2.new((math.random() * 2 - 1) * size, (math.random() * 2 - 1) * size)
 				placeWorld()
 				task.wait(SHAKE_TIME / SHAKE_STEPS)
@@ -1648,11 +1706,14 @@ function BattleView.start()
 	)
 		zoomPunch(focus)
 		shake()
-		Effects.flash(effectLayer, Color3.new(1, 1, 1), WHITE_FLASH_TIME, 0)
-		task.delay(COLOR_FLASH_DELAY, function()
-			Effects.flash(effectLayer, color, COLOR_FLASH_TIME, 0.25)
-		end)
-		Effects.dim(effectLayer, DIM_DARKNESS, DIM_HOLD_TIME, DIM_FADE_TIME)
+		-- Lights Out dims the enemy formation only.
+		if kind ~= "LightsOut" then
+			Effects.flash(effectLayer, Color3.new(1, 1, 1), WHITE_FLASH_TIME, 0)
+			task.delay(COLOR_FLASH_DELAY, function()
+				Effects.flash(effectLayer, color, COLOR_FLASH_TIME, 0.25)
+			end)
+			Effects.dim(effectLayer, DIM_DARKNESS, DIM_HOLD_TIME, DIM_FADE_TIME)
+		end
 		Effects.shockwave(effectLayer, focus, Color3.new(1, 1, 1), 0)
 		Effects.shockwave(effectLayer, focus, color, SECOND_RING_DELAY)
 		local word = if boss then boss.word else (kind and ULTIMATE_WORDS[kind]) or "POW!"
@@ -2198,7 +2259,7 @@ function BattleView.start()
 
 	-- A full block has a Barrier/PetShield event instead of a Hit. Keep it
 	-- in order so the scene still reaches the shielded hero.
-	local function queueContact(leap: Leap, target: FighterView, landHit: () -> (), suit: string?)
+	local function queueContact(leap: Leap, target: FighterView, landHit: () -> (), suit: string?, pass: number?)
 		-- Shows when the hero lands. Until then the target counts it as incoming, so if the
 		-- hit kills it, it falls when he lands.
 		if not table.find(leap.targets, target) then
@@ -2206,6 +2267,7 @@ function BattleView.start()
 		end
 		table.insert(leap.hitTargets, target)
 		leap.hitSuits[#leap.hitTargets] = suit
+		leap.hitPasses[#leap.hitTargets] = pass
 		table.insert(leap.hits, incoming(target, landHit))
 	end
 
@@ -2219,13 +2281,29 @@ function BattleView.start()
 		matchup: Origins.Matchup?,
 		status: StatusEffects.Effect?,
 		passive: boolean?,
-		suit: string?
+		suit: string?,
+		pass: number?
 	)
 		local target = fighters[targetId]
 		if target == nil then
 			return
 		end
 		if status then
+			local source = fighters[sourceId]
+			if status == "Reflect" and source and source.info.defId == "GiantBuster" and source.info.ascended then
+				local art = FighterView.ultimatePieces(source)
+				local flash = FighterScene.holder(effectLayer, "ArcPlating", 0.6)
+				for i = 1, 3 do
+					FighterScene.pop(
+						flash,
+						"Arc",
+						art.arc,
+						FighterView.center(source),
+						0.045 * (i - 1),
+						{ time = 0.28, to = 1.5, rotation = i * 120 }
+					)
+				end
+			end
 			-- A tick of Burn, Poison or Bleed, or damage Reflect sent back: no attack to show, just the
 			-- number in the effect's color.
 			SoundPlayer.play("status_dot_tick")
@@ -2446,11 +2524,11 @@ function BattleView.start()
 		if ultimate then
 			local leap = pendingLeap
 			if leap and leap.hero == attacker then
-				queueContact(leap, target, landHit, suit)
+				queueContact(leap, target, landHit, suit, pass)
 			else
 				-- The delayed blast's art comes from the server cue, outside the punch scene.
 				local ultimateData = ultimateOf(attacker)
-				if ultimateData.delayedBlast or ultimateData.limbo or ultimateData.pool then
+				if ultimateData.delayedBlast or ultimateData.limbo or ultimateData.pool or ultimateData.zone then
 					landHit()
 				else
 					ultimateHit(attacker, target, landHit)
@@ -2899,6 +2977,7 @@ function BattleView.start()
 				hits = {},
 				hitTargets = {},
 				hitSuits = {},
+				hitPasses = {},
 				heals = {},
 			}
 			return
@@ -2977,6 +3056,7 @@ function BattleView.start()
 				hits = {},
 				hitTargets = {},
 				hitSuits = {},
+				hitPasses = {},
 				heals = {},
 			}
 			return
@@ -3012,6 +3092,7 @@ function BattleView.start()
 				hits = {},
 				hitTargets = {},
 				hitSuits = {},
+				hitPasses = {},
 				heals = {},
 			}
 			return
@@ -3033,6 +3114,9 @@ function BattleView.start()
 			center = FighterView.center(view),
 			feet = FighterView.feet(view),
 			root = view.root,
+			boss = view.boss,
+			body = view.body,
+			overhead = view.overhead,
 			width = view.root.Size.X.Scale,
 			height = view.height,
 		}
@@ -3119,6 +3203,8 @@ function BattleView.start()
 				spot = spots[number],
 				target = number,
 				suit = leap.hitSuits[index],
+				pass = leap.hitPasses[index],
+				restore = if leap.returnHeals then leap.returnHeals[index] else nil,
 				land = function()
 					if landed then
 						return
@@ -3127,7 +3213,13 @@ function BattleView.start()
 					SoundPlayer.playUltimateHit(sceneKind, index)
 					landHit()
 					local id = view.info.id
-					if stunsOnLanding[id] and (sceneKind ~= "ShockChain" or index == #leap.hits) then
+					local pass = leap.hitPasses[index]
+					if
+						stunsOnLanding[id]
+						and (sceneKind ~= "ShockChain" or index == #leap.hits)
+						and (sceneKind ~= "Worldbreaker" or pass == 3)
+						and (sceneKind ~= "UnibeamOverdrive" or pass == 4)
+					then
 						stunsOnLanding[id] = nil
 						if fighters[id] == view then
 							FighterView.setStunned(view, true, stunArt)
@@ -3144,8 +3236,14 @@ function BattleView.start()
 		for _, view in fighters do
 			if view.info.side == "Enemy" and view.alive then
 				if
-					(sceneKind == "FishbowlDrones" or sceneKind == "PhoenixForce" or sceneKind == "ForceBubbles")
-					and FighterView.arenaX(view) <= BattleConfig.ARENA_WIDTH
+					(
+						(leap.marked and leap.marked[view.info.id])
+						or sceneKind == "FishbowlDrones"
+						or sceneKind == "PhoenixForce"
+						or sceneKind == "ForceBubbles"
+						or sceneKind == "FrozenMoment"
+						or sceneKind == "DuneTitan"
+					) and FighterView.arenaX(view) <= BattleConfig.ARENA_WIDTH
 				then
 					table.insert(screenEnemies, spotOf(view))
 				end
@@ -3165,6 +3263,9 @@ function BattleView.start()
 			end
 		end
 		local scene: FighterScene.Scene = {
+			source = hero.info.id,
+			waveOver = leap.waveOver,
+			shake = shake,
 			effectLayer = effectLayer,
 			groundLayer = groundLayer,
 			pieces = FighterView.ultimatePieces(hero),
@@ -3825,7 +3926,7 @@ function BattleView.start()
 		if event.kind == "Hit" then
 			latestHp[event.target] = event.hp
 			hpChanges[event.target] = (hpChanges[event.target] or 0) + 1
-		elseif event.kind == "Heal" then
+		elseif event.kind == "Heal" or event.kind == "HpCost" then
 			latestHp[event.id] = event.hp
 			hpChanges[event.id] = (hpChanges[event.id] or 0) + 1
 		elseif event.kind == "HeroLevel" then
@@ -4313,6 +4414,11 @@ function BattleView.start()
 			end
 		end
 		local leap = pendingLeap
+		-- Frozen Moment stops the whole screen before its eight contacts.
+		if active and leap and leap.sceneKind == "FrozenMoment" then
+			FighterView.setStunned(view, true, stunArt)
+			return
+		end
 		if active and leap and leap.kind == "QuantumQuake" and not table.find(leap.targets, view) then
 			-- Quantum Quake does no damage, so its stuns say which enemies it reaches.
 			table.insert(leap.targets, view)
@@ -4371,6 +4477,7 @@ function BattleView.start()
 	local function handle(event: BattleEvent)
 		if event.kind == "WaveCleared" or event.kind == "Defeat" or event.kind == "StageOver" then
 			DetonatorPunch.clear(effectLayer)
+			TankGround.clear(groundLayer)
 			LimboStep.clear()
 		end
 		-- A force bubble's soak only goes with the pet shield's soak right after it.
@@ -4409,10 +4516,74 @@ function BattleView.start()
 				event.matchup,
 				event.status,
 				event.passive,
-				event.suit
+				event.suit,
+				event.pass
 			)
 		elseif event.kind == "Death" then
+			local victim = fighters[event.id]
+			if victim then
+				TankGround.endAura(victim.root)
+				if victim.info.ascended then
+					WinterProtocol.glow(victim.root, nil)
+					FrozenMoment.ghost(victim.root, nil)
+				end
+				local glow = victim.root:FindFirstChild("BatonGlow")
+				if glow then
+					glow:Destroy()
+				end
+			end
+			if victim and victim.root:FindFirstChild("MoltenFloor") then
+				ObsidianEruption.glow(victim.root, nil)
+			end
 			onDeath(event.id)
+		elseif event.kind == "Afterimage" then
+			local view = fighters[event.id]
+			if view then
+				local art = FighterView.ultimatePieces(view)
+				FrozenMoment.ghost(view.root, if event.active then art.afterimage else nil)
+				if not event.active then
+					local trail = FighterScene.holder(effectLayer, "VanishingDouble", 0.5)
+					FighterScene.pop(trail, "Wake", art.wind, FighterView.center(view), 0, { time = 0.36 })
+				end
+			end
+		elseif event.kind == "AttackCharge" then
+			local view = fighters[event.id]
+			if view and ultimateOf(view).kind == "WinterProtocol" then
+				local art = FighterView.ultimatePieces(view)
+				local flash = FighterScene.holder(effectLayer, "BionicArm", 0.45)
+				FighterScene.pop(flash, "Fist", art.fist, FighterView.center(view), 0, { time = 0.27, to = 0.87 })
+				if event.remaining == 0 then
+					WinterProtocol.glow(view.root, nil)
+				end
+			elseif view and ultimateOf(view).kind == "RedRoomProtocol" then
+				local art = FighterView.ultimatePieces(view)
+				local flash = FighterScene.holder(effectLayer, "WidowBite", 0.45)
+				FighterScene.pop(flash, "Baton", art.baton, FighterView.center(view), 0, { time = 0.28 })
+				if event.remaining == 0 then
+					local glow = view.root:FindFirstChild("BatonGlow")
+					if glow then
+						glow:Destroy()
+					end
+				end
+			end
+		elseif event.kind == "HpCost" then
+			local id, damage = event.id, event.damage
+			local view = fighters[id]
+			local hp = event.hp
+			local function pay()
+				if not view or fighters[id] ~= view or not view.alive then
+					return
+				end
+				FighterView.takeHit(view, latestHp[id] or hp)
+				BattleHud.setHeroHp(hud, id, view.info.hp)
+				Effects.number(effectLayer, FighterView.center(view), tostring(damage), DAMAGE_TO_HERO_COLOR, false)
+			end
+			local leap = pendingLeap
+			if leap and leap.hero == view and not leap.waveOver then
+				table.insert(leap.heals, pay)
+			else
+				pay()
+			end
 		elseif event.kind == "Heal" then
 			local leap = pendingLeap
 			if leap and leap.kind == "Scene" and not leap.waveOver then
@@ -4425,16 +4596,29 @@ function BattleView.start()
 				end
 				local recipient = fighters[id]
 				local restoreTime = if leap.sceneKind == "TimeLoop" then 0.52 else nil
-				table.insert(leap.heals, function()
+				local strike = event.strike
+				local shown = false
+				local function show()
+					if shown then
+						return
+					end
+					shown = true
 					-- A hit during the animation already includes this heal.
 					if not recipient or fighters[id] ~= recipient then
 						return
 					end
 					local current = latestHp[id] or hp
 					if current > 0 and (recipient.alive or revived) then
-						onHeal(id, current, revived, x, restoreTime)
+						onHeal(id, if strike then math.min(hp, current) else current, revived, x, restoreTime)
 					end
-				end)
+				end
+				if strike and recipient then
+					local returns = leap.returnHeals or {}
+					returns[strike] = { spot = spotOf(recipient), show = show }
+					leap.returnHeals = returns
+				end
+				-- Also cover the normal scene timeout if a returning crescent is interrupted.
+				table.insert(leap.heals, show)
 			else
 				onHeal(event.id, event.hp, event.revived, event.x)
 			end
@@ -4469,6 +4653,26 @@ function BattleView.start()
 			if caster and caster.alive then
 				onUltimate(event.source, true)
 			end
+		elseif event.kind == "Bounty" then
+			local marked = fighters[event.target]
+			local active, paid = event.active, event.paid
+			local function show()
+				if marked and marked.root.Parent then
+					Bounty.mark(marked.root, active)
+				end
+				for _, id in paid or {} do
+					local ally = fighters[id]
+					if ally and ally.alive then
+						Bounty.reward(effectLayer, spotOf(ally))
+					end
+				end
+			end
+			local leap = pendingLeap
+			if leap and leap.sceneKind == "Bounty" then
+				table.insert(leap.heals, show)
+			else
+				show()
+			end
 		elseif event.kind == "DelayedBlast" then
 			local spots = {}
 			for _, id in event.targets do
@@ -4478,10 +4682,43 @@ function BattleView.start()
 				end
 			end
 			local hero = fighters[event.source]
-			DetonatorPunch.detonate(effectLayer)
-			if hero and #spots > 0 then
-				SoundPlayer.play("ult_explosion_big")
-				DetonatorPunch.blast(effectLayer, FighterView.ultimatePieces(hero), spots)
+			if hero and ultimateOf(hero).kind == "ObsidianEruption" then
+				ObsidianEruption.glow(hero.root, nil)
+				if #spots > 0 then
+					SoundPlayer.play("ult_explosion_big")
+					ObsidianEruption.blast(effectLayer, FighterView.ultimatePieces(hero), spots)
+				end
+			else
+				DetonatorPunch.detonate(effectLayer)
+				if hero and #spots > 0 then
+					SoundPlayer.play("ult_explosion_big")
+					DetonatorPunch.blast(effectLayer, FighterView.ultimatePieces(hero), spots)
+				end
+			end
+		elseif event.kind == "ZonePulse" then
+			local hero = fighters[event.source]
+			local spots = {}
+			for _, id in event.targets do
+				local enemy = fighters[id]
+				if enemy then
+					table.insert(spots, spotOf(enemy))
+				end
+			end
+			if hero then
+				local eruption = ultimateOf(hero).kind == "CrimsonEarthbreaker"
+				TankGround.pulse(
+					groundLayer,
+					effectLayer,
+					event.source,
+					FighterView.ultimatePieces(hero),
+					spots,
+					event.pulse,
+					event.ended,
+					eruption
+				)
+				if (eruption or not event.ended) and #spots > 0 then
+					SoundPlayer.play("ult_seismic_slam", { volume = if eruption then 1 else 0.6 })
+				end
 			end
 		elseif event.kind == "PoolTick" then
 			-- A pool ultimate's tick (Acid Mire): a burst under each enemy it burns this second.
@@ -4502,6 +4739,32 @@ function BattleView.start()
 			onMiss(event.source, event.target)
 		elseif event.kind == "Status" then
 			local stopped = fighters[event.id]
+			local leap = pendingLeap
+			if
+				event.active
+				and leap
+				and stopped
+				and stopped.info.side == "Enemy"
+				and (
+					(leap.sceneKind == "VenomBurst" and event.effect == "Poison")
+					or (leap.sceneKind == "LightsOut" and event.effect == "Blind")
+				)
+			then
+				local marked = leap.marked or {}
+				marked[event.id] = true
+				leap.marked = marked
+			end
+			if stopped and event.effect == "Taunt" and not event.active then
+				TankGround.endAura(stopped.root)
+			end
+			if
+				event.effect == "Taunt"
+				and not event.active
+				and stopped
+				and stopped.root:FindFirstChild("MoltenFloor")
+			then
+				ObsidianEruption.glow(stopped.root, nil)
+			end
 			if event.effect == "TimeStop" and not (stopped and stopped.boss) then
 				-- Time stop holds a fighter like a stun, with the same art (Time Rift's stopped clock).
 				-- A boss isn't held (it shows RESIST), but keeps the icon: it still takes more damage.

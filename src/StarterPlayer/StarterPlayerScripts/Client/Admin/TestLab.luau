@@ -22,6 +22,7 @@ local UserInputService = game:GetService("UserInputService")
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -134,8 +135,8 @@ local function refresh(lab: TestLab)
 	local place = `{lab.at[lab.kind]}/{#list}`
 	if lab.kind == "Hero" then
 		local hero = HeroDefinitions[id]
-		local sprite = SpriteSheets.heroes[id]
 		local ascended = lab.ascended and HeroStats.canAscend(id)
+		local sprite = HeroArt.of(id, ascended)
 		lab.portrait.Image = if sprite then sprite.icon.image else ""
 		lab.nameLabel.Text = string.upper(HeroStats.displayName(id, ascended))
 		-- Its ultimate and its passive (or that it has none yet).

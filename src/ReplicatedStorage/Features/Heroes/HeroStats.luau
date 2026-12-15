@@ -363,6 +363,8 @@ local STATUS_WHO = {
 	Team = "Every hero",
 	Screen = "Every enemy on the screen",
 	InPlace = "Every enemy in place",
+	OpeningHit = "Each enemy hit by the opening strikes",
+	OddHit = "Each enemy hit by a black strike",
 }
 
 -- One of the ultimate's status effects, as its text says it ("Each enemy hit gets Burn for 5s (5% of
@@ -419,8 +421,32 @@ local function describeShape(ultimate: Ultimate): string
 	local held = if holdTo == "FirstHit"
 		then "the front one"
 		elseif holdTo == "OtherHits" then "the others"
-		elseif shape == "One" then "it"
+		elseif shape == "One" and not ultimate.splash then "it"
 		else "them"
+	if ultimate.ringBreak then
+		local armor = ultimate.ringBreak
+		return `Each of {hits} rings reaches one more enemy from the front. Each hit deals {power}x attack and adds {percent(
+			armor.strength
+		)}% Armor break for {number(armor.seconds)}s`
+	end
+	if ultimate.growth then
+		local pulses = {}
+		for i = 1, ultimate.hits or 1 do
+			table.insert(pulses, number(ultimate.power + ultimate.growth * (i - 1)) .. "x")
+		end
+		return `Hits every enemy on screen for {table.concat(pulses, ", ")} attack. The last hit stuns for {seconds}s`
+	end
+	local zone = ultimate.zone
+	if zone and zone.growth then
+		local pulses = {}
+		for i = 1, zone.seconds do
+			table.insert(pulses, number(ultimate.power + zone.growth * (i - 1)) .. "x")
+		end
+		return `For {zone.seconds}s, slows enemies in place by {percent(zone.slow)}% and hits them every second for {table.concat(
+			pulses,
+			", "
+		)} attack`
+	end
 	local limbo = ultimate.limbo
 	if limbo then
 		return `Holds {PICK_TEXT[pick]} for {number(limbo.seconds)}s, then cuts it for {power}x attack and Seals it for {number(
@@ -462,6 +488,12 @@ local function describeShape(ultimate: Ultimate): string
 		return `{string.upper(string.sub(hold, 1, 1))}{string.sub(hold, 2)} {heldWhom} for {seconds}s (no damage)`
 	end
 	local text
+	local even = ultimate.evenStrike
+	if even then
+		return `{hits} alternating strikes along the line. Black strikes deal {power}x attack. White strikes deal {number(
+			even.power
+		)}x and heal the hero with the least HP for {percent(even.heal)}% of their max HP`
+	end
 	if whom then
 		text = `{power}x attack to {whom}`
 		if shape == "Screen" and ultimate.hits then
@@ -472,7 +504,9 @@ local function describeShape(ultimate: Ultimate): string
 			text ..= `, {number(ultimate.splash)}x to {others}`
 		end
 		local blast = ultimate.delayedBlast
-		if blast then
+		if blast and ultimate.kind == "ObsidianEruption" then
+			text ..= `. After {number(blast.seconds)}s the ground erupts for {number(blast.power)}x attack to every enemy in place`
+		elseif blast then
 			text ..= `. After {number(blast.seconds)}s the charge deals {number(blast.power)}x attack to every enemy in place, even if the target fell`
 		end
 	elseif shape == "Passes" then
@@ -505,6 +539,9 @@ local function describeShape(ultimate: Ultimate): string
 	end
 	if ultimate.burstPower then
 		text ..= `, then a burst of {number(ultimate.burstPower)}x attack on every enemy in place`
+		if ultimate.burstDoubleOn then
+			text ..= `. The burst deals double damage to enemies with {StatusEffects.DEFINITIONS[ultimate.burstDoubleOn].name}`
+		end
 	end
 	local finish = ultimate.finisher
 	if finish then
@@ -515,6 +552,17 @@ local function describeShape(ultimate: Ultimate): string
 		if finish.energyOnKill then
 			text ..= `. If that hit defeats it, the hero gets {number(finish.energyOnKill)} energy back`
 		end
+	end
+	if zone and zone.eruption then
+		text ..= `. Slows enemies in place and new arrivals by {percent(zone.slow)}% for {zone.seconds}s, then erupts for {number(
+			zone.eruption
+		)}x attack`
+	end
+	local bite = ultimate.devour
+	if bite then
+		text ..= `. If the enemy with the least HP is below {percent(bite.below)}% HP, it falls instantly. A boss takes {number(
+			bite.bossPower
+		)}x attack instead`
 	end
 	if ultimate.randomStones then
 		text ..= ". Activates a random Infinity Stone for the rest of the wave"
@@ -547,8 +595,9 @@ local function describeEffects(ultimate: Ultimate): string
 	local main = describeShape(ultimate)
 	local selfHeal = ultimate.selfHeal
 	if selfHeal then
-		main = if main == ""
-			then `Heals {percent(selfHeal)}% of his HP`
+		main = if ultimate.devour
+			then main .. `. The caster heals {percent(selfHeal)}% of his max HP`
+			elseif main == "" then `Heals {percent(selfHeal)}% of his HP`
 			else `{main}, then heals {percent(selfHeal)}% of his HP`
 	end
 	if main ~= "" then
@@ -590,6 +639,29 @@ local function describeEffects(ultimate: Ultimate): string
 			`Restores each hero's HP from {number(ultimate.rewind)}s ago if higher, up to the start of this wave. Revives heroes who fell in that time`
 		)
 	end
+	local bounty = ultimate.bounty
+	if bounty then
+		table.insert(
+			parts,
+			`Marks the enemy with the most HP. If it falls within {number(bounty.seconds)}s, every other hero gets {number(
+				bounty.energy
+			)} energy`
+		)
+	end
+	if ultimate.forceEvery then
+		local passive = if ultimate.kind == "WinterProtocol" then "Bionic Arm" else "Widow's Bite"
+		table.insert(parts, `The next {ultimate.forceEvery} attacks each trigger {passive}`)
+	end
+	if ultimate.hpCost then
+		table.insert(parts, `Costs {percent(ultimate.hpCost)}% of max HP, leaving at least 1 HP`)
+	end
+	local charge = ultimate.teamEmpower
+	if charge then
+		table.insert(
+			parts,
+			`Each hero deals {percent(charge.value)}% more damage on their next {charge.attacks} attacks`
+		)
+	end
 	local giant = ultimate.giant
 	if giant then
 		table.insert(parts, `The hero grows into a giant for {number(giant)}s: his attacks hit every enemy`)
@@ -623,9 +695,16 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 		)
 	end
 	for _, given in ultimate.statuses or {} do
-		table.insert(lines, describeStatus(given, ultimate))
+		if given.before then
+			table.insert(lines, 1, describeStatus(given, ultimate))
+		else
+			table.insert(lines, describeStatus(given, ultimate))
+		end
 	end
 	-- The blocks that come with it, for their seconds after it ("For 5s, after it dodges: ...").
+	if ultimate.burstPoison then
+		table.insert(lines, "The last target takes all remaining Poison damage at once, consuming the Poison")
+	end
 	for _, block in ultimate.blocks or {} do
 		local copy = table.clone(block)
 		local seconds = copy.when and copy.when.afterUltimate
