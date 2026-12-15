@@ -70,6 +70,7 @@ local QuantumQuake = require(script.Parent.QuantumQuake)
 local StoryMenu = require(script.Parent.Parent.Story.StoryMenu)
 local BossRushMenu = require(script.Parent.Parent.BossRush.BossRushMenu)
 local WorldBossMenu = require(script.Parent.Parent.WorldBoss.WorldBossMenu)
+local WorldBossBanner = require(script.Parent.Parent.WorldBoss.WorldBossBanner)
 local LootReveal = require(script.Parent.Parent.WorldBoss.LootReveal)
 local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local RaidsMenu = require(script.Parent.Parent.Raids.RaidsMenu)
@@ -1645,9 +1646,58 @@ function BattleView.start()
 		end,
 	})
 	local loot = LootReveal.create(revealLayer)
+	local worldBanner = WorldBossBanner.create(hudLayer, revealLayer, {
+		onPlay = function()
+			closeAdmin()
+			closeBag()
+			closeMore()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if worldMenu then
+				worldMenu.open()
+			end
+		end,
+		onBag = function()
+			closeAdmin()
+			closeMore()
+			closeStory()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if bagMenu then
+				BagMenu.open(bagMenu)
+				BattleHud.setActiveTab(hud, "Bag")
+			end
+		end,
+	})
+	hud.bossPanel.root:GetPropertyChangedSignal("Visible"):Connect(function()
+		worldBanner.setBossBarVisible(hud.bossPanel.root.Visible)
+	end)
+	worldBanner.setBossBarVisible(hud.bossPanel.root.Visible)
 	worldBossRemote.OnClientEvent:Connect(function(kind: string, value: any)
 		if kind == "State" and worldMenu then
 			worldMenu.state(value)
+		elseif kind == "Banner" then
+			worldBanner.update(value)
 		elseif kind == "Paid" then
 			if worldMenu then
 				worldMenu.paid(value)
@@ -1662,6 +1712,7 @@ function BattleView.start()
 			end
 		end
 	end)
+	worldBossRemote:FireServer("Banner")
 	-- The team the battle was last loaded with, for the admin panel's hero buttons.
 	local loadedHeroes: { FighterInfo } = {}
 	adminRemote.OnClientEvent:Connect(function(kind: string, value: any)
@@ -2181,6 +2232,7 @@ function BattleView.start()
 		if rushMenu then
 			BossRushMenu.setRunning(rushMenu, current ~= nil and current.rush ~= nil)
 		end
+		worldBanner.setSuppressed(current ~= nil and current.worldBoss ~= nil)
 		if current and current.raidBoss then
 			local raidBoss = RaidBosses.byId[current.raidBoss]
 			background = raidBoss.background

@@ -61,12 +61,12 @@ eq(Rules.bagsFor(500_000, nil, true), 1, "500K")
 eq(Rules.bagsFor(5_000_000, nil, true), 2, "5M")
 eq(Rules.bagsFor(249_999_999, nil, true), 4, "just under 250M")
 eq(Rules.bagsFor(250_000_000, nil, true), 5, "250M")
-eq(Rules.bagsFor(250_000_000, 1, true), 10, "250M and #1")
-eq(Rules.bagsFor(250_000_000, 1, false), 5, "250M and #1, escaped")
-eq(Rules.bagsFor(500_000, nil, false), 1, "500K escaped rounds up")
-eq(Rules.bagsFor(5_000_000, nil, false), 1, "5M escaped")
-eq(Rules.bagsFor(25_000_000, 4, false), 3, "25M and #4, escaped: (3+2)/2 up")
-eq(Rules.bagsFor(1, 10, true), 2, "#10 with little damage gets the extra")
+eq(Rules.bagsFor(250_000_000, 1, true), 15, "250M and #1")
+eq(Rules.bagsFor(250_000_000, 1, false), 15, "250M and #1, full bags even if escaped")
+eq(Rules.bagsFor(500_000, nil, false), 1, "500K escaped keeps full bags")
+eq(Rules.bagsFor(5_000_000, nil, false), 2, "5M escaped keeps full bags")
+eq(Rules.bagsFor(25_000_000, 4, false), 7, "25M and #4, full bags: 3+4")
+eq(Rules.bagsFor(1, 10, true), 3, "#10 with little damage gets the extra")
 eq(Rules.bagsFor(1, 11, true), 0, "#11 gets nothing extra")
 eq(Rules.bagsFor(0, 1, true), 0, "no damage, no bags")
 
@@ -126,31 +126,31 @@ end
 local results = { [w] = resultA }
 local paidTwo = Progress.pay(saveTwo, 2, results, true)
 eq(#paidTwo, 1, "two is paid")
-eq(paidTwo[1].bags, 10, "600M and #1: 5 + 5")
-eq(saveTwo.worldBoss.bags[Rules.bossOf(w).bag], 10, "bags in the save")
+eq(paidTwo[1].bags, 15, "600M and #1: 5 + 10")
+eq(saveTwo.worldBoss.bags[Rules.bossOf(w).bag], 15, "bags in the save")
 local paidOne = Progress.pay(saveOne, 1, results, true)
-eq(paidOne[1].bags, 9, "400M and #2: 5 + 4")
+eq(paidOne[1].bags, 13, "400M and #2: 5 + 8")
 eq(#Progress.pay(saveOne, 1, results, true), 0, "paid once")
-eq(saveOne.worldBoss.bags[Rules.bossOf(w).bag], 9, "still 9 after a second pay")
+eq(saveOne.worldBoss.bags[Rules.bossOf(w).bag], 13, "still 13 after a second pay")
 
--- 4. The window ends mid-fight: he escapes; late damage counts only up to LATE_SECONDS.
+-- 4. The 1-hour alive timer expires mid-fight: he escapes; late damage counts only up to LATE_SECONDS.
 local w2 = w + 1
 local C = Store.new(backend, now, true)
-clock = Rules.windowEnd(w2) - 1
-eq(Store.addDamage(C, w2, 3, "three", 600_000), 600_000, "hit just before the end")
-clock = Rules.windowEnd(w2) + Config.LATE_SECONDS - 1
+clock = Rules.escapeAt(w2) - 1
+eq(Store.addDamage(C, w2, 3, "three", 600_000), 600_000, "hit just before the 1h escape")
+clock = Rules.escapeAt(w2) + Config.LATE_SECONDS - 1
 eq(Store.addDamage(C, w2, 3, "three", 600_000), 600_000, "a late batch still counts")
-clock = Rules.windowEnd(w2) + Config.LATE_SECONDS
+clock = Rules.escapeAt(w2) + Config.LATE_SECONDS
 eq(Store.addDamage(C, w2, 3, "three", 600_000), 0, "too late")
-clock = Rules.windowEnd(w2) + Config.LATE_SECONDS + Config.CLOSE_AFTER - 1
+clock = Rules.escapeAt(w2) + Config.LATE_SECONDS + Config.CLOSE_AFTER - 1
 eq(Store.result(C, w2), nil, "not closed yet")
 clock += 1
 local escaped = Store.result(C, w2)
-check(escaped ~= nil and escaped.fell == false, "he escaped")
+check(escaped ~= nil and escaped.fell == false, "he escaped after 1 hour")
 local saveThree = save()
 Progress.credit(saveThree, w2, 1_200_000, true)
 local paidThree = Progress.pay(saveThree, 3, { [w2] = escaped :: any }, true)
-eq(paidThree[1].bags, 3, "1.2M and #1, escaped: (1 + 5) / 2")
+eq(paidThree[1].bags, 11, "1.2M and #1, escaped: 1 + 10")
 
 -- A window ends while a fight runs: the next window's damage goes to the next boss.
 clock = Rules.windowStart(w2 + 1) + 5

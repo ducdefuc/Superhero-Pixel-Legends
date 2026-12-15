@@ -5,9 +5,10 @@
 -- proposals. The fight's numbers (W5) are W1's (tools/world_boss/boss_plan.py), approved with the kits.
 
 local Config = {
-	-- A boss's window: 4 hours on UTC (00:00, 04:00, ... 20:00). The rotation moves on one step a
-	-- day (WorldBossRules.bossIndex).
+	-- A boss's window: 4 hours on UTC (00:00, 04:00, ... 20:00). Each boss stays alive for
+	-- ALIVE_SECONDS (1 hour): if not defeated in time, he escapes and rewards are paid out.
 	WINDOW_SECONDS = 4 * 3600,
+	ALIVE_SECONDS = 3600,
 	DAY_SECONDS = 24 * 3600,
 
 	-- Each boss's HP, set when his window starts: a change takes effect from the next boss. The
@@ -65,10 +66,10 @@ local Config = {
 		{ damage = 100_000_000, bags = 4 },
 		{ damage = 250_000_000, bags = 5 },
 	},
-	-- Extra bags for the final rank, top 10 only.
-	TOP_EXTRA = { 5, 4, 3, 2, 2, 2, 2, 2, 2, 2 },
-	-- If he escapes, the bags are halved, rounded up (so 500K always gives at least 1).
-	ESCAPE_SHARE = 0.5,
+	-- Extra bags for the final rank, top 10 only (#1: +10, #2: +8, #3: +6, #4: +4, #5-10: +3).
+	TOP_EXTRA = { 10, 8, 6, 4, 3, 3, 3, 3, 3, 3 },
+	-- Players always receive 100% of their deserved bags whether the boss falls or escapes.
+	ESCAPE_SHARE = 1,
 
 	-- What every bag gives, and the odds of its piece's rarity. Then one of that rarity's two
 	-- pieces, half and half; its grade is rolled as for any drop.
