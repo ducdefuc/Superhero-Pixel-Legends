@@ -237,6 +237,15 @@ local PALETTES = {
 		text = COLORS.White,
 		slice = SLICES.Buttons.Emerald,
 	},
+	-- Every LEAVE (owner, 2026-12-16: all leave buttons red): on result screens and the battle's
+	-- LEAVE row.
+	Leave = {
+		top = Color3.fromRGB(246, 86, 98),
+		mid = COLORS.Crimson,
+		deep = COLORS.CrimsonDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Crimson,
+	},
 	Summon = {
 		top = COLORS.GoldLight,
 		mid = COLORS.Gold,

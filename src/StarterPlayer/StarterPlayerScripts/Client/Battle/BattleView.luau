@@ -599,6 +599,9 @@ local ENEMY_CARD_TIME = 0.26
 -- is its ultimate).
 local BOSS_SHOT_SCALE = 1.6
 local RESULT_DELAY = 1.4
+-- The battle screen's AUTO outside Infinite: how long a result waits before going on by itself (as AUTO
+-- RAID's RaidsConfig.AUTO_COUNTDOWN).
+local AUTO_SECONDS = 3
 -- Gear an enemy drops pops out once the enemy falls on screen, or after LOOT_WAIT seconds at most;
 -- if the enemy can't be found, mid-field (LOOT_FALLBACK).
 local LOOT_WAIT = 1.5
@@ -994,6 +997,18 @@ function BattleView.start()
 	local stageDone = false
 	-- Counts loads, so a result waiting to show (RESULT_DELAY) is dropped if another battle loads.
 	local loadCount = 0
+	-- The LEAVE row's AUTO outside Infinite (BattleHud.setModeBar, owner 2026-12-16): Story goes on after
+	-- a result ("Next": the next stage until a loss, "Repeat": the same stage), Origin fights the same
+	-- boss again while this hour's wins last, raids follow AUTO RAID (the server's, in the save) and World
+	-- Boss its menu's AUTO FIGHT. Story's and Origin's last for the session.
+	local storyAuto: "Off" | "Next" | "Repeat" = "Off"
+	local originAuto = false
+	local raidAuto = false
+	-- The Origin fight last started (its AUTO starts it again).
+	local lastOrigin: { boss: string, tier: string, squad: { string } }? = nil
+	local refreshModeBar: () -> ()
+	local modeLeave: () -> ()
+	local modeAutoToggle: () -> ()
 
 	-- The boss track plays while a boss's bar shows, and through a whole Boss Rush run (its breaks
 	-- between bosses too) until the run ends (SoundPlayer.setBossFight).
@@ -1040,6 +1055,12 @@ function BattleView.start()
 	SoundPlayer.preload()
 
 	hud = BattleHud.create(hudLayer, {
+		onModeLeave = function()
+			modeLeave()
+		end,
+		onModeAuto = function()
+			modeAutoToggle()
+		end,
 		onUltimate = function(fighterId: number)
 			if not paused then
 				battleRequest:FireServer("Ultimate", fighterId)
@@ -1387,6 +1408,7 @@ function BattleView.start()
 	originBossMenu = OriginBossMenu.create(menuLayer, {
 		-- FIGHT: the server starts the fight (or says why not: OriginBossRefused) and sends its snapshot.
 		onFight = function(bossId: string, tier: string, squad: { string })
+			lastOrigin = { boss = bossId, tier = tier, squad = table.clone(squad) }
 			BattleHud.setActiveTab(hud, "Play")
 			battleRequest:FireServer("StartOriginBoss", bossId, tier, squad)
 		end,
@@ -1476,6 +1498,79 @@ function BattleView.start()
 			battleRequest:FireServer("LeaveStage")
 		end,
 	})
+
+	-- The LEAVE row for the mode being fought (hidden in Infinite).
+	refreshModeBar = function()
+		local current = stage
+		local function onOff(name: string, on: boolean): string
+			return `{name}: {if on then "ON" else "OFF"}`
+		end
+		if current == nil then
+			BattleHud.setModeBar(hud, nil)
+		elseif current.raidBoss then
+			BattleHud.setModeBar(hud, { leave = "LEAVE RAID", auto = onOff("AUTO RAID", raidAuto), autoOn = raidAuto })
+		elseif current.originBoss then
+			BattleHud.setModeBar(hud, { leave = "LEAVE FIGHT", auto = onOff("AUTO", originAuto), autoOn = originAuto })
+		elseif current.worldBoss then
+			local on = worldMenu ~= nil and worldMenu.autoOn()
+			BattleHud.setModeBar(hud, { leave = "LEAVE BOSS", auto = onOff("AUTO", on), autoOn = on })
+		elseif current.rush then
+			-- The run goes on between bosses by itself (CASH OUT stops it), so only LEAVE.
+			BattleHud.setModeBar(hud, { leave = "LEAVE RUSH" })
+		else
+			BattleHud.setModeBar(hud, {
+				leave = "LEAVE STAGE",
+				auto = if storyAuto == "Next"
+					then "AUTO: NEXT"
+					elseif storyAuto == "Repeat" then "AUTO: REPEAT"
+					else "AUTO: OFF",
+				autoOn = storyAuto ~= "Off",
+			})
+		end
+	end
+
+	-- LEAVE: back to the Infinite run (a result's own countdown stops as the new battle loads).
+	modeLeave = function()
+		if stage == nil then
+			return
+		end
+		if worldMenu then
+			worldMenu.setAuto(false)
+		end
+		BattleHud.setActiveTab(hud, "Play")
+		battleRequest:FireServer("LeaveStage")
+	end
+
+	modeAutoToggle = function()
+		local current = stage
+		if current == nil or current.rush then
+			return
+		elseif current.raidBoss then
+			-- The server keeps it and answers "AutoRaid", which redraws the row.
+			battleRequest:FireServer("SetAutoRaid", not raidAuto)
+			return
+		elseif current.originBoss then
+			originAuto = not originAuto
+			if originAuto then
+				BattleHud.modeHint(hud, "AUTO: THIS FIGHT STARTS AGAIN AFTER EVERY WIN WHILE THIS HOUR'S WINS LAST")
+			end
+		elseif current.worldBoss then
+			if worldMenu then
+				worldMenu.setAuto(not worldMenu.autoOn())
+				if worldMenu.autoOn() then
+					BattleHud.modeHint(hud, "AUTO: THE NEXT FIGHT STARTS BY ITSELF WHILE THE BOSS IS UP")
+				end
+			end
+		else
+			storyAuto = if storyAuto == "Off" then "Next" elseif storyAuto == "Next" then "Repeat" else "Off"
+			if storyAuto == "Next" then
+				BattleHud.modeHint(hud, "AUTO NEXT: STAGE AFTER STAGE UNTIL YOU LOSE (THEN INFINITE)")
+			elseif storyAuto == "Repeat" then
+				BattleHud.modeHint(hud, "AUTO REPEAT: THIS STAGE PLAYS AGAIN AND AGAIN")
+			end
+		end
+		refreshModeBar()
+	end
 	heroesMenu = HeroesMenu.create(hudLayer, menuLayer, {
 		onUseScroll = function(heroId: string, kind: string, count: number)
 			playerData:FireServer("UseScroll", heroId, kind, count)
@@ -2330,6 +2425,7 @@ function BattleView.start()
 				PlayMenu.setWave(playMenu, snapshot.wave)
 			end
 		end
+		refreshModeBar()
 	end
 
 	local function showDamage(
@@ -5666,6 +5762,9 @@ function BattleView.start()
 			task.delay(RESULT_DELAY, function()
 				if loaded == loadCount and storyMenu then
 					StoryMenu.showResult(storyMenu, result)
+					if storyAuto ~= "Off" then
+						StoryMenu.autoContinue(storyMenu, storyAuto, AUTO_SECONDS)
+					end
 				end
 			end)
 		elseif kind == "BossRushResult" and typeof(payload) == "table" then
@@ -5689,6 +5788,14 @@ function BattleView.start()
 			or kind == "AutoRaid"
 			or kind == "AutoRaidStopped"
 		then
+			-- AUTO RAID's switch, for the LEAVE row: the player's own, or their party's (the leader's).
+			if kind == "AutoRaid" and typeof(payload) == "boolean" then
+				raidAuto = payload
+				refreshModeBar()
+			elseif kind == "RaidParty" and typeof(payload) == "table" and payload.autoRaid ~= nil then
+				raidAuto = payload.autoRaid == true
+				refreshModeBar()
+			end
 			if kind == "RaidParty" then
 				BattleHud.setParty(
 					hud,
@@ -5705,8 +5812,16 @@ function BattleView.start()
 			local result = payload :: OriginBossMenu.OriginBossResult
 			local loaded = loadCount
 			task.delay(RESULT_DELAY, function()
-				if loaded == loadCount and originBossMenu then
-					OriginBossMenu.showResult(originBossMenu, result)
+				local menu = originBossMenu
+				if loaded == loadCount and menu then
+					OriginBossMenu.showResult(menu, result)
+					local again = lastOrigin
+					if originAuto and result.won and result.winsLeft > 0 and again and again.boss == result.boss then
+						OriginBossMenu.autoAgain(menu, AUTO_SECONDS, function()
+							BattleHud.setActiveTab(hud, "Play")
+							battleRequest:FireServer("StartOriginBoss", again.boss, again.tier, again.squad)
+						end)
+					end
 				end
 			end)
 		elseif kind == "WorldBossResult" and typeof(payload) == "table" then

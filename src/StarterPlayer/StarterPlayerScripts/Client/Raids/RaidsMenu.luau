@@ -2364,7 +2364,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		if result then
 			modal.titleLabel.Text = if result.won then "RAID VICTORY" else "RAID DEFEAT"
 			summary(root, boss, result, registerSpinner)
-			button(root, "Leave", "LEAVE", 0.010, 0.822, 0.172, 0.156, P.AutoOff, leave)
+			button(root, "Leave", "LEAVE", 0.010, 0.822, 0.172, 0.156, P.Leave, leave)
 			local p = party
 			if p then
 				if p.leader == me then

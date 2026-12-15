@@ -236,6 +236,9 @@ local TAB_OFF: SuperheroTheme.ButtonPalette = {
 
 local OriginBossMenu = {}
 
+-- Counts each result shown or hidden, so AUTO's countdown (autoAgain) stops with its result.
+local resultShows: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 -- Building blocks ---------------------------------------------------------------------------------
 
 local function box(name: string, position: UDim2, size: UDim2, parent: Instance, color: Color3?): Frame
@@ -3459,7 +3462,14 @@ local function buildResult(menu: OriginBossMenu, menuLayer: Frame)
 	-- Bottom Action Buttons
 	local again =
 		button("Again", "VIEW BOSS", UDim2.fromScale(0.03, 0.81), UDim2.fromScale(0.45, 0.16), content, FIGHT_PALETTE)
-	local leave = button("Leave", "LEAVE", UDim2.fromScale(0.52, 0.81), UDim2.fromScale(0.45, 0.16), content, TAB_OFF)
+	local leave = button(
+		"Leave",
+		"LEAVE",
+		UDim2.fromScale(0.52, 0.81),
+		UDim2.fromScale(0.45, 0.16),
+		content,
+		SuperheroTheme.PALETTES.Leave
+	)
 	menu.resultAgain = again
 
 	local function leaveFight()
@@ -3720,10 +3730,12 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 		menu.resultLoseAccent.BackgroundColor3 = originColor
 		menu.resultTipBody.Text = boss.tip
 
+		-- Gold, so it doesn't read as a second red LEAVE.
 		menu.resultAgain.setText("RETRY")
-		menu.resultAgain.setPalette(FIGHT_PALETTE)
+		menu.resultAgain.setPalette(GOLD_PALETTE)
 	end
 
+	resultShows[menu] = (resultShows[menu] or 0) + 1
 	menu.modal.shade.Visible = false
 	menu.result.shade.Visible = true
 	menu.result.panelScale.Scale = 0.92
@@ -3736,7 +3748,31 @@ function OriginBossMenu.resultOpen(menu: OriginBossMenu): boolean
 end
 
 function OriginBossMenu.hideResult(menu: OriginBossMenu)
+	resultShows[menu] = (resultShows[menu] or 0) + 1
 	menu.result.shade.Visible = false
+end
+
+-- The battle screen's AUTO (BattleView, owner 2026-12-16): the result shown starts the same fight
+-- again after seconds (go), counting down on its first button. Closing the result stops it.
+function OriginBossMenu.autoAgain(menu: OriginBossMenu, seconds: number, go: () -> ())
+	local shows = resultShows[menu] or 0
+	local again = menu.resultAgain
+	local before = again.label.Text
+	local deadline = os.clock() + seconds
+	task.spawn(function()
+		while resultShows[menu] == shows and menu.result.shade.Visible do
+			local left = deadline - os.clock()
+			if left <= 0 then
+				again.setText(before)
+				OriginBossMenu.hideResult(menu)
+				go()
+				return
+			end
+			again.setText(`FIGHT AGAIN ({math.ceil(left)})`)
+			task.wait(0.1)
+		end
+		again.setText(before)
+	end)
 end
 
 return OriginBossMenu

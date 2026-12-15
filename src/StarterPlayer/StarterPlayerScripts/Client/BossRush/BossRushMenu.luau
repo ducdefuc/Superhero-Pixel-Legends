@@ -2566,7 +2566,7 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 		position = UDim2.fromScale(0.52, 0.82),
 		size = UDim2.fromScale(0.44, 0.15),
 		parent = content,
-		palette = CelestialTheme.LEAVE_PALETTE,
+		palette = SuperheroTheme.PALETTES.Leave,
 		zIndex = 6,
 	})
 

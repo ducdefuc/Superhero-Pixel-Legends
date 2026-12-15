@@ -43,6 +43,10 @@ export type Menu = {
 	result: (Result) -> (),
 	refused: (string) -> (),
 	paid: (any) -> (),
+	-- AUTO FIGHT, for the battle screen's AUTO (BattleView): whether it's on, and turning it on or
+	-- off (on, the next fight starts by itself once this one's result is in).
+	autoOn: () -> boolean,
+	setAuto: (boolean) -> (),
 }
 
 type BossPalette = {
@@ -676,7 +680,7 @@ local function resultPage(parent: Frame)
 	})
 
 	-- Right Bottom: LEAVE | AUTO FIGHT | FIGHT AGAIN
-	local leave = UI.button(parent, "Leave", "LEAVE", 0.340, 0.785, 0.195, 0.185, P.AutoOff)
+	local leave = UI.button(parent, "Leave", "LEAVE", 0.340, 0.785, 0.195, 0.185, P.Leave)
 	local autoBtn = UI.button(parent, "AutoFight", "AUTO FIGHT", 0.548, 0.785, 0.220, 0.185, AUTO_PALETTE)
 	local again = UI.button(parent, "Again", "FIGHT AGAIN", 0.781, 0.785, 0.204, 0.185, P.AutoOn)
 
@@ -1254,6 +1258,16 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			callbacks.watch(true, if r then r.window else nil)
 		end,
 		paid = function(_p) end,
+		autoOn = function()
+			return autoFight
+		end,
+		setAuto = function(on: boolean)
+			autoFight = on
+			autoTriggerAt = if on and result then os.clock() else nil
+			if modal.shade.Visible then
+				tickUI()
+			end
+		end,
 	}
 end
 

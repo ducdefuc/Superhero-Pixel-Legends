@@ -49,7 +49,7 @@ export type Callbacks = {
 	onClose: () -> (),
 	-- Left-edge "<" back tab: return to PlayMenu (falls back to onClose if omitted).
 	onBack: (() -> ())?,
-	-- The result's INFINITE: back to the Infinite run.
+	-- The result's LEAVE: back to the Infinite run.
 	onInfinite: () -> (),
 }
 
@@ -1507,8 +1507,7 @@ local function buildResult(menuLayer: Frame): Result
 		made.root.LayoutOrder = order
 		return made
 	end
-	local infinite = actionBtn("Infinite", "INFINITE", 1, SLATE)
-	infinite.label.TextColor3 = COLORS.OffWhite
+	local infinite = actionBtn("Infinite", "LEAVE", 1, SuperheroTheme.PALETTES.Leave)
 	local map = actionBtn("Map", "MAP", 2, MAP_PALETTE)
 	local replay = actionBtn("Replay", "REPLAY", 3, REPLAY_PALETTE)
 	local nextStage = actionBtn("Next", "NEXT STAGE", 4, NEXT_PALETTE)
@@ -2351,6 +2350,31 @@ local function lockedReason(menu: StoryMenu): string?
 	return nil
 end
 
+-- The result's LEAVE, REPLAY (or RETRY) and NEXT STAGE, from a tap or from AUTO (autoContinue).
+local function resultLeave(menu: StoryMenu)
+	StoryMenu.hideResult(menu)
+	menu.callbacks.onInfinite()
+end
+
+local function resultReplay(menu: StoryMenu)
+	local shown = menu.result.shown
+	local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
+	StoryMenu.hideResult(menu)
+	if shown and difficulty then
+		menu.callbacks.onFight(shown.key, difficulty)
+	end
+end
+
+local function resultNext(menu: StoryMenu)
+	local shown = menu.result.shown
+	local nextKey = menu.result.nextKey
+	local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
+	StoryMenu.hideResult(menu)
+	if nextKey and difficulty then
+		menu.callbacks.onFight(nextKey, difficulty)
+	end
+end
+
 ------------------------------------------------------------------------------------------------
 -- The menu
 ------------------------------------------------------------------------------------------------
@@ -2492,8 +2516,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 
 	result.infinite.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
-		StoryMenu.hideResult(menu)
-		callbacks.onInfinite()
+		resultLeave(menu)
 	end)
 	result.map.root.Activated:Connect(function()
 		local shown = result.shown
@@ -2504,23 +2527,12 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		end
 	end)
 	result.replay.root.Activated:Connect(function()
-		local shown = result.shown
-		local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
 		SoundPlayer.play("ui_click")
-		StoryMenu.hideResult(menu)
-		if shown and difficulty then
-			callbacks.onFight(shown.key, difficulty)
-		end
+		resultReplay(menu)
 	end)
 	result.nextStage.root.Activated:Connect(function()
-		local shown = result.shown
-		local nextKey = result.nextKey
-		local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
 		SoundPlayer.play("ui_click")
-		StoryMenu.hideResult(menu)
-		if nextKey and difficulty then
-			callbacks.onFight(nextKey, difficulty)
-		end
+		resultNext(menu)
 	end)
 
 	refresh(menu)
@@ -2843,6 +2855,41 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 			tween:Play()
 		end)
 	end
+end
+
+-- The battle screen's AUTO (BattleView, owner 2026-12-16): the result shown goes on by itself after
+-- seconds, counting down on the button it will press. After a win, "Next" plays the next stage
+-- (or this one again when there's none) and "Repeat" this one again; after a loss it LEAVES for the
+-- Infinite run ("map after map until you lose"). Any tap that hides the result stops it.
+function StoryMenu.autoContinue(menu: StoryMenu, mode: "Next" | "Repeat", seconds: number)
+	local result = menu.result
+	local shown = result.shown
+	if shown == nil or not result.shade.Visible then
+		return
+	end
+	local version = result.version
+	local button, label, go
+	if not shown.won then
+		button, label, go = result.infinite, "LEAVE", resultLeave
+	elseif mode == "Next" and result.nextKey then
+		button, label, go = result.nextStage, "NEXT STAGE", resultNext
+	else
+		button, label, go = result.replay, "REPLAY", resultReplay
+	end
+	local deadline = os.clock() + seconds
+	task.spawn(function()
+		while result.version == version and result.shade.Visible do
+			local left = deadline - os.clock()
+			if left <= 0 then
+				button.setText(label)
+				go(menu)
+				return
+			end
+			button.setText(`{label} ({math.ceil(left)})`)
+			task.wait(0.1)
+		end
+		button.setText(label)
+	end)
 end
 
 function StoryMenu.hideResult(menu: StoryMenu)

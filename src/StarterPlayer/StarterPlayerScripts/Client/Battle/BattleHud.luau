@@ -79,6 +79,17 @@ export type Callbacks = {
 	onAdmin: () -> (),
 	-- Boss Rush's CASH OUT, between bosses.
 	onBank: (() -> ())?,
+	-- The LEAVE row outside Infinite (setModeBar): LEAVE (after a second tap) and AUTO.
+	onModeLeave: (() -> ())?,
+	onModeAuto: (() -> ())?,
+}
+
+-- The LEAVE row on the battle screen outside Infinite (owner, 2026-12-16), under the level box: the
+-- mode's red LEAVE and its AUTO toggle (none in Boss Rush, whose run goes on by itself).
+export type ModeBar = {
+	leave: string,
+	auto: string?,
+	autoOn: boolean?,
 }
 
 type Card = {
@@ -268,6 +279,15 @@ export type Hud = {
 	-- out again for the screen as it is.
 	withPet: boolean,
 	relayout: () -> (),
+	-- The LEAVE row (setModeBar), what it shows, until when a first LEAVE tap waits for the second,
+	-- and the hint line under it (modeHint).
+	modeBar: Frame,
+	modeLeave: SuperheroTheme.ArcadeButton,
+	modeAuto: SuperheroTheme.ArcadeButton,
+	modeHintLabel: TextLabel,
+	modeSpec: ModeBar?,
+	modeArmedUntil: number,
+	modeHintCount: number,
 }
 
 local BattleHud = {}
@@ -462,6 +482,63 @@ local function buildControlStrip(
 	SuperheroTheme.stroke(autoLed, COLORS.Ink, 1.5)
 
 	return strip, pauseButton, speedButton, autoButton, autoLed
+end
+
+-- How long a first LEAVE tap waits for the second, and how long the AUTO hint stays.
+local LEAVE_CONFIRM = 3
+local MODE_HINT_TIME = 3.5
+
+-- The LEAVE row (BattleHud.setModeBar): a red LEAVE and an AUTO toggle side by side, and a hint line
+-- under them.
+local function buildModeBar(
+	hudLayer: Frame
+): (Frame, SuperheroTheme.ArcadeButton, SuperheroTheme.ArcadeButton, TextLabel)
+	local bar = Instance.new("Frame")
+	bar.Name = "ModeBar"
+	bar.BackgroundTransparency = 1
+	bar.Visible = false
+	bar.ZIndex = 4
+	bar.Parent = hudLayer
+	local leave = SuperheroTheme.arcadeButton({
+		name = "ModeLeave",
+		text = "LEAVE",
+		position = UDim2.fromScale(0, 0),
+		size = UDim2.fromScale(0.49, 1),
+		parent = bar,
+		palette = PALETTES.Leave,
+		zIndex = 4,
+	})
+	local auto = SuperheroTheme.arcadeButton({
+		name = "ModeAuto",
+		text = "AUTO: OFF",
+		position = UDim2.fromScale(0.51, 0),
+		size = UDim2.fromScale(0.49, 1),
+		parent = bar,
+		palette = PALETTES.AutoOff,
+		zIndex = 4,
+	})
+	local hint = SuperheroTheme.text(
+		"Hint",
+		"",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0, 1.12),
+		UDim2.fromScale(1.5, 0.5),
+		bar,
+		{ strokeThickness = 2, zIndex = 5 }
+	)
+	hint.TextXAlignment = Enum.TextXAlignment.Left
+	hint.Visible = false
+	return bar, leave, auto, hint
+end
+
+-- Under the level box, right of the rail, and short of the controls.
+local function placeModeBar(bar: Frame, layout: BattleLayout.HudLayout)
+	local gap = math.max(6, math.round(layout.viewH * 0.012))
+	local left = math.max(layout.levelX, layout.railX + layout.tileW + gap)
+	local right = layout.controlsCenterX - layout.controlsW * 0.5 - gap
+	local width = math.clamp(right - left, layout.levelW, math.round(layout.levelW * 1.5))
+	bar.Position = UDim2.fromOffset(left, layout.topY + layout.levelH + gap)
+	bar.Size = UDim2.fromOffset(width, layout.controlsH)
 end
 
 -- Boss Rush's CASH OUT, shown between bosses: a button, and a line with the next boss's countdown
@@ -1669,6 +1746,8 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local summonCard = buildSummonCard(layer, initial)
 	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
 	local petTile = buildPetTile(layer, initial)
+	local modeBar, modeLeave, modeAuto, modeHintLabel = buildModeBar(layer)
+	placeModeBar(modeBar, initial)
 	local bankPanel, bankLabel = buildBankPanel(layer, initial, function()
 		local onBank = callbacks.onBank
 		if onBank then
@@ -1721,6 +1800,13 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		emblems = {},
 		withPet = false,
 		relayout = function() end,
+		modeBar = modeBar,
+		modeLeave = modeLeave,
+		modeAuto = modeAuto,
+		modeHintLabel = modeHintLabel,
+		modeSpec = nil,
+		modeArmedUntil = 0,
+		modeHintCount = 0,
 	}
 
 	for slot = 1, #BattleConfig.HERO_HOME_X do
@@ -1772,6 +1858,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
 		pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
 		bankPanel.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
+		placeModeBar(modeBar, layout)
 		for _, card in hud.cards do
 			card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
 			local charged = card.root.Interactable and card.alive and card.energy >= BattleConfig.ENERGY_MAX
@@ -1816,8 +1903,76 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		callbacks.onSummon()
 	end)
 	adminButton.root.Activated:Connect(callbacks.onAdmin)
+	-- LEAVE takes a second tap within LEAVE_CONFIRM seconds, so a stray tap doesn't throw a fight away.
+	modeLeave.root.Activated:Connect(function()
+		local spec = hud.modeSpec
+		if spec == nil then
+			return
+		end
+		SoundPlayer.play("ui_click")
+		if os.clock() > hud.modeArmedUntil then
+			local armedUntil = os.clock() + LEAVE_CONFIRM
+			hud.modeArmedUntil = armedUntil
+			modeLeave.setText("TAP AGAIN")
+			task.delay(LEAVE_CONFIRM, function()
+				if hud.modeSpec == spec and hud.modeArmedUntil == armedUntil then
+					hud.modeArmedUntil = 0
+					modeLeave.setText(spec.leave)
+				end
+			end)
+			return
+		end
+		hud.modeArmedUntil = 0
+		modeLeave.setText(spec.leave)
+		local onLeave = callbacks.onModeLeave
+		if onLeave then
+			onLeave()
+		end
+	end)
+	modeAuto.root.Activated:Connect(function()
+		local spec = hud.modeSpec
+		if spec == nil or spec.auto == nil then
+			return
+		end
+		SoundPlayer.play(if spec.autoOn then "ui_toggle_off" else "ui_toggle_on")
+		local onAuto = callbacks.onModeAuto
+		if onAuto then
+			onAuto()
+		end
+	end)
 
 	return hud
+end
+
+-- The LEAVE row for the mode being fought, or hidden (nil: Infinite).
+function BattleHud.setModeBar(hud: Hud, spec: ModeBar?)
+	hud.modeSpec = spec
+	hud.modeArmedUntil = 0
+	hud.modeBar.Visible = spec ~= nil
+	if spec == nil then
+		hud.modeHintLabel.Visible = false
+		return
+	end
+	hud.modeLeave.setText(spec.leave)
+	local auto = spec.auto
+	hud.modeAuto.root.Visible = auto ~= nil
+	if auto then
+		hud.modeAuto.setText(auto)
+		hud.modeAuto.setPalette(if spec.autoOn then PALETTES.AutoOn else PALETTES.AutoOff)
+	end
+end
+
+-- A line under the LEAVE row for a few seconds: what the AUTO just turned on does.
+function BattleHud.modeHint(hud: Hud, text: string)
+	hud.modeHintCount += 1
+	local count = hud.modeHintCount
+	hud.modeHintLabel.Text = text
+	hud.modeHintLabel.Visible = true
+	task.delay(MODE_HINT_TIME, function()
+		if hud.modeHintCount == count then
+			hud.modeHintLabel.Visible = false
+		end
+	end)
 end
 
 -- Boss Rush: the run's pile so far (gems, ore and emblem tokens), on the wave panel in place of
