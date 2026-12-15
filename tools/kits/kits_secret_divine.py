@@ -39,12 +39,12 @@ H("Saber", "Duelist", "New",
 H("ProfessorMagnet", "Caster", "Retune",
   "The iron sphere crushing the front enemies is Magneto (Professor Magnet), but it was 0.86 of a Secret's "
   "budget; it breaks their armor now.",
-  U("Iron Sphere", "Crushes the front enemies in a sphere of scrap metal: 3.5x attack, held for 1.5 s, and Armor "
+  U("Iron Sphere", "Crushes the front enemies in a sphere of scrap metal: 4.2x attack, held for 1.5 s, and Armor "
     "broken 20% for 5 s.",
-    shape="front", power=3.5, hold=1.5, enemy=[("ArmorBreak", "hit", 5, 0.2)]),
+    shape="front", power=4.2, hold=1.5, enemy=[("ArmorBreak", "hit", 5, 0.2)]),
   "Kept as it is (the owner's review, 2026-12-13: good already, so no Big set piece): Iron Sphere's scrap sphere over the front enemies.",
   P("Master of Magnetism", "Ranged enemies deal 15% less damage to every hero. Every 4th attack sends metal shards "
-    "through every enemy in place for 30%.", 30.4))
+    "through every enemy in place for 35%.", 32.1))
 
 H("RedWitch", "Standard", "Retune",
   "Chaos Portal (the whole screen held 2 s) is Scarlet Witch (Red Witch) and near budget, but a long hold on every "
@@ -69,10 +69,10 @@ H("InvisibleHero", "Standard", "Retune",
     "are 10% stronger. While another hero is standing, enemies can't target her.", 38))
 
 H("Oracle", "Standard", "Keep",
-  "Radiant Aegis (the team deals 30% more and takes 30% less for 6 s) is exactly a Secret support's ultimate, and "
+  "Radiant Aegis (the team deals 40% more and takes 30% less for 6 s) is exactly a Secret support's ultimate, and "
   "on budget.",
-  U("Radiant Aegis", "Every hero deals 30% more damage (Might) and takes 30% less (Guard) for 6 s.",
-    team=[("Guard", 6, 0.3), ("Might", 6, 0.3)]),
+  U("Radiant Aegis", "Every hero deals 40% more damage (Might) and takes 30% less (Guard) for 6 s.",
+    team=[("Guard", 6, 0.3), ("Might", 6, 0.4)]),
   "Big (Secret): the redrawn sheet's radiant light. A column of light breaks through the sky over the heroes, a "
   "huge halo opens behind them, and golden light washes across the screen.",
   P("Foresight", "When any hero uses its ultimate, it deals 10% more damage (Might) for 4 s. Every hero's ultimate "

@@ -36,8 +36,8 @@
 -- executes) and its passive's heals, so a kit built on those reads low here. The batches check those in
 -- real fights.
 --
--- KitLab.calibrate() checks the price list itself: probe heroes whose ultimates are each worth 12 BP by
--- it, made of one part each (damage, a hold, Armor break, Might, Haste, energy).
+-- KitLab.calibrate() checks the price list with single-effect probes
+-- (damage, a hold, Armor break, Might, Haste, energy).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -58,12 +58,16 @@ type Data = {
 	},
 	STEP: { [string]: number },
 	TARGET: { [string]: number },
+	ASCENDED_STEP: { [string]: number },
+	ASCENDED_TARGET: { [string]: number },
 	PASSIVE: { [string]: number },
 	SUPPORT_PASSIVE: number,
 	POINTS_PER_BP: number,
 	ENEMY: { [string]: number },
 	TEAM: { [string]: number },
 	SELF_SHARE: { [string]: { [string]: number } },
+	TEAM_ULT_HASTE: number,
+	TEAM_ULT_ENERGY: number,
 	TAUNT: number,
 	UNDYING: number,
 	UNDYING_SELF: number,
@@ -309,6 +313,11 @@ local function ultimateExtras(id: string, class: string, subject: any): number
 	-- Dummies apply no debuffs. Use the same team cleanse price as the kit plan.
 	if ultimate.cleanse then
 		total += 2
+	end
+	-- Team dodge is a timed passive buff, so the status loop never sees it.
+	local dodge = ultimate.teamDodge
+	if dodge then
+		total += KitLabData.TEAM.Guard * 1.5 * dodge.value * dodge.seconds
 	end
 	local guard = KitLabData.TEAM.Guard * KitLabData.SELF_SHARE[class].Guard
 	for _, buff in ultimate.selfBuffs or {} do
@@ -563,13 +572,11 @@ function KitLab.run(given: Options?): Result
 			local class = definition.role
 			local rounds = seconds / ROUND
 			local templateAttack = standInAttack[slot]
-			-- An ascended hero is priced a rarity up (docs/ASCENSION.md: an ascended Rare matches an Epic,
-			-- and so on), its step and its target both.
+			-- Use the same stats and budgets as the generated ladder. An ascended
+			-- Legendary sits between Legendary and Mythic, not at full Mythic.
 			local rarity = definition.rarity
-			if options.ascended and HeroStats.canAscend(id) then
-				rarity = RARITIES[(table.find(RARITIES, rarity) :: number) + 1]
-			end
-			local step = KitLabData.STEP[rarity]
+			local ascended = options.ascended and HeroStats.canAscend(id)
+			local step = if ascended then KitLabData.ASCENDED_STEP[rarity] else KitLabData.STEP[rarity]
 			local own = { attack = 0, ultimate = 0, passive = 0, status = 0 }
 			local ultimates, attacks = 0, 0
 			local effects: { [string]: number } = {}
@@ -620,7 +627,7 @@ function KitLab.run(given: Options?): Result
 				effects = effectTotal * step,
 				worth = 0,
 				index = 0,
-				target = KitLabData.TARGET[rarity],
+				target = if ascended then KitLabData.ASCENDED_TARGET[rarity] else KitLabData.TARGET[rarity],
 				ratio = 0,
 				ultimates = ultimates / rounds,
 				attacks = attacks / rounds,
@@ -739,13 +746,11 @@ function KitLab.report(result: Result): string
 	return table.concat(lines, "\n")
 end
 
--- The price list's check: Rare Fighters (the class's Rare stats, no passive) whose ultimates are each
--- worth a Rare's 12 BP by the price list, each made of one part. What each adds to a round over the
--- plain hitter's attacks, a firing, should come out at 12; where it doesn't, the price list is off for
--- that part (docs/KIT_PLAN.md, "How a kit is priced": the kit lab tunes it). The hold is priced by the
--- lab with the price list itself, so it only checks the seconds and enemies the fights saw.
+-- Keep probe sizes fixed so previous runs remain comparable. Haste and Energy
+-- were repriced from the original 12 BP. Compare the observed BP per firing
+-- with the current price. Holds only check the duration and enemies reached.
 local PROBE = "KitLabProbe"
-local PROBES: { { key: string, note: string, ultimate: { [string]: any } } } = {
+local PROBES: { { key: string, note: string, price: number?, ultimate: { [string]: any } } } = {
 	{
 		key = "Damage",
 		note = "4x attack on each of the 3 enemies",
@@ -774,11 +779,13 @@ local PROBES: { { key: string, note: string, ultimate: { [string]: any } } } = {
 	},
 	{
 		key = "Haste",
+		price = KitLabData.TEAM_ULT_HASTE * 0.3 * 4.3,
 		note = "+30% attack speed for the team for 4.3 s",
 		ultimate = { kind = "FieldOrders", shape = "None", power = 0, attackSpeed = 1.3, seconds = 4.3, energy = 0 },
 	},
 	{
 		key = "Energy",
+		price = KitLabData.TEAM_ULT_ENERGY * 26.7 * (TEAM_SIZE - 1),
 		note = "26.7 energy to each other hero",
 		ultimate = { kind = "FieldOrders", shape = "None", power = 0, attackSpeed = 1, seconds = 0, energy = 26.7 },
 	},
@@ -804,15 +811,16 @@ function KitLab.calibrate(given: Options?): string
 	end
 	local rows = (result :: Result).rows
 	local plain = rows[1].attack
-	local lines = {
-		"Price list check: Rare Fighters with a 12 BP ultimate of one part each; what each adds a firing",
-		"(its round's worth less the plain hitter's attacks, over its ultimates a round) should be 12.",
-		"",
-		pad("Part", 12) .. pad("Ultimate", 42) .. padLeft("ults", 6) .. padLeft("a firing", 10) .. padLeft(
-			"x price",
-			9
-		),
-	}
+	local lines =
+		{
+			"Single-effect Rare Fighter probes. BP per cast above a plain attacker's damage.",
+			"Compare measured BP per firing with the planned price. A ratio of 1.00 matches.",
+			"",
+			pad("Part", 12) .. pad("Ultimate", 42) .. padLeft("ults", 6) .. padLeft("price", 8) .. padLeft(
+				"a firing",
+				10
+			) .. padLeft("x price", 9),
+		}
 	for index, row in rows do
 		local probe = PROBES[index]
 		local firing = if row.ultimates > 0 then (row.worth - plain) / row.ultimates else 0
@@ -821,8 +829,9 @@ function KitLab.calibrate(given: Options?): string
 			pad(probe.key, 12)
 				.. pad(probe.note, 42)
 				.. padLeft(fixed(row.ultimates, 2), 6)
+				.. padLeft(fixed(probe.price or 12, 1), 8)
 				.. padLeft(fixed(firing, 1), 10)
-				.. padLeft(fixed(firing / 12, 2), 9)
+				.. padLeft(fixed(firing / (probe.price or 12), 2), 9)
 		)
 	end
 	return table.concat(lines, "\n")

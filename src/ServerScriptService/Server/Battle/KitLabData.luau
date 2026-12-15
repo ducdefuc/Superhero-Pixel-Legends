@@ -52,6 +52,19 @@ return {
 		Secret = 2.29452,
 		Divine = 2.78662,
 	},
+	-- Ascended stats and damage targets by original rarity, including the intermediate Legendary step.
+	ASCENDED_STEP = {
+		Rare = 1.1,
+		Epic = 1.188,
+		Legendary = 1.287,
+		Mythic = 1.452,
+	},
+	ASCENDED_TARGET = {
+		Rare = 1.20641,
+		Epic = 1.43939,
+		Legendary = 1.68384,
+		Mythic = 2.29768,
+	},
 	-- Each rarity's passive budget in points (a Support's is SUPPORT_PASSIVE times it); POINTS_PER_BP
 	-- points are worth 1 BP a round.
 	PASSIVE = {
@@ -102,6 +115,8 @@ return {
 			Regen = 0.2,
 		},
 	},
+	TEAM_ULT_HASTE = 5.5,
+	TEAM_ULT_ENERGY = 0.08,
 	TAUNT = 0.4,
 	UNDYING = 1.5,
 	UNDYING_SELF = 0.7,

@@ -235,8 +235,8 @@ H("ZapperHero", "Standard", "New",
 H("NicholasFurios", "Standard", "Retune",
   "Orders that speed the team up are right for Nick Fury (Nicholas Furios), but +50% attack speed for 6 s and 15 "
   "energy was nearly three times a Rare's budget: the strongest ultimate in the game for its rarity.",
-  U("Field Orders", "Every hero attacks 20% faster (Haste) for 4 s, and every other hero gets 10 energy.",
-    team=[("Haste", 4, 0.2)], energy=10),
+  U("Field Orders", "Every hero attacks 30% faster (Haste) for 4 s, and every other hero gets 16 energy.",
+    team=[("Haste", 4, 0.3)], energy=16),
   "Kept.",
   P("Marked Target", "His shots mark their target: it takes 8% more damage from every hero for 3 s (Armor break "
     "8%). At the start of a battle every hero has 10 energy.", 16.2),
@@ -260,9 +260,9 @@ H("Wung", "Standard", "New",
 
 H("BosspinHero", "Wall", "New",
   "New hero (stand-in: Hold the Line). Kingpin: a heavyweight who shrugs off hits and crushes the front.",
-  U("Kingpin's Crush", "Grabs the front enemy and hurls it through the line: 4x attack to it, and it lands Stunned "
+  U("Kingpin's Crush", "Grabs the front enemy and hurls it through the line: 6x attack to it, and it lands Stunned "
     "for 1.5 s (on a boss, its special is pushed back); every enemy behind it takes 2.5x. He Taunts for 4 s.",
-    shape="single", power=4, splash=2.5, hold=1.5, hold_to="first", self=[("Taunt", 4, None)]),
+    shape="single", power=6, splash=2.5, hold=1.5, hold_to="first", self=[("Taunt", 4, None)]),
   "New: his sheet's brawler grab; the thrown enemy tumbles through the line and lands dazed.",
   P("Heavyweight", "Every 5th hit he takes deals half damage.", 16.7),
   U("Kingpin's Crush: Kingpin of Crime", "5x to the thrown enemy, Stunned for 2 s; 3x to the ones behind it.",
@@ -306,8 +306,8 @@ H("ShieldHero", "Standard", "Retune",
   "The shield charge is Captain America's (Shield Hero), but 4x, a 1.5 s stun on every front enemy and Guard on "
   "himself was 1.8 times an Epic's budget. Now he leads the charge: the team speeds up behind him.",
   U("Shield Charge", "Charges the front enemies with his shield: 2x attack, the front one stunned for 1 s; he "
-    "signals the advance: every hero attacks 15% faster (Haste) for 4 s.",
-    shape="front", power=2, hold=1, hold_to="first", team=[("Haste", 4, 0.15)]),
+    "signals the advance: every hero attacks 25% faster (Haste) for 4 s.",
+    shape="front", power=2, hold=1, hold_to="first", team=[("Haste", 4, 0.25)]),
   "Kept.",
   P("Shield Bounce", "Every 4th attack throws his shield: it bounces through every enemy in place for 50% of his "
     "attack.", 15.6),
@@ -451,8 +451,8 @@ H("Gamble", "Standard", "New",
 
 H("WingedHero", "Gunner", "Retune",
   "Wing Storm is Falcon (Winged Hero); the 4 s Slow on every enemy made it 1.35 times an Epic's budget.",
-  U("Wing Storm", "A storm from his wings: 2.8x attack to every enemy in place, Slow 25% for 3 s.",
-    shape="all", power=2.8, enemy=[("Slow", "hit", 3, 0.25)]),
+  U("Wing Storm", "A storm from his wings: 3.7x attack to every enemy in place, Slow 25% for 3 s.",
+    shape="all", power=3.7, enemy=[("Slow", "hit", 3, 0.25)]),
   "Changed (the owner's review, 2026-12-13): he flies out over the enemy line, shooting down at each enemy as he passes, then flies "
   "home.",
   P("Gaining Altitude", "For each second he isn't hit he deals 3% more damage, up to 18% more; a hit starts it "

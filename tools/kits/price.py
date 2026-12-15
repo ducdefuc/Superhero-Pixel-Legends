@@ -56,6 +56,10 @@ SHIELD_SELF = 0.3
 HEAL = 50.0
 SELF_HEAL = {"Tank": 25.0, "Other": 12.0}
 ENERGY = 0.15
+# KitLab team probes on AUTO. Ultimate gifts are limited by the shared cast
+# gap. Keep separate prices for self buffs, conditional refunds, gear and pets.
+TEAM_ULT_HASTE = 5.5
+TEAM_ULT_ENERGY = 0.08
 
 BUDGET = {"Rare": 12, "Epic": 14, "Legendary": 16.5, "Mythic": 21, "Secret": 24.5, "Divine": 28}
 ASCENDED_BUDGET = {"Rare": 14, "Epic": 16.5, "Legendary": 18.5, "Mythic": 24.5}
@@ -92,7 +96,7 @@ def enemy_effect(effect, enemies, seconds=None, strength=None, focus=False):
     return v
 
 
-def buff(effect, seconds=None, strength=None, cls="Other", self_only=False):
+def buff(effect, seconds=None, strength=None, cls="Other", self_only=False, *, team_ultimate=False):
     s = seconds if seconds is not None else SECONDS.get(effect, 0)
     if effect == "Taunt":
         return TAUNT * s
@@ -102,7 +106,8 @@ def buff(effect, seconds=None, strength=None, cls="Other", self_only=False):
         st = strength if strength is not None else 0.2
         return SHIELD * st * (SHIELD_SELF if self_only else 1)
     st = strength if strength is not None else STRENGTH.get(effect, 0)
-    v = TEAM[effect] * st * s
+    rate = TEAM_ULT_HASTE if team_ultimate and effect == "Haste" else TEAM[effect]
+    v = rate * st * s
     if self_only:
         v *= SELF_SHARE["Tank" if cls == "Tank" else "Other"][effect]
     return v
@@ -155,7 +160,7 @@ def price(u, cls="Other"):
         en = {"hit": n, "first": 1, "others": max(n - 1, 0), "screen": SCREEN}[to]
         parts.append((eff, enemy_effect(eff, en, sec, st, to == "first" or (to == "hit" and focus))))
     for eff, sec, st in u.get("team", []):
-        parts.append(("team " + eff, buff(eff, sec, st)))
+        parts.append(("team " + eff, buff(eff, sec, st, team_ultimate=True)))
     for eff, sec, st in u.get("self", []):
         parts.append(("self " + eff, buff(eff, sec, st, cls, True)))
     if u.get("heal"):
@@ -165,7 +170,7 @@ def price(u, cls="Other"):
     if u.get("self_heal"):
         parts.append(("self heal", SELF_HEAL["Tank" if cls == "Tank" else "Other"] * u["self_heal"]))
     if u.get("energy"):
-        parts.append(("energy", ENERGY * u["energy"] * 3))
+        parts.append(("energy", TEAM_ULT_ENERGY * u["energy"] * 3))
     for bp, note in u.get("extra", []):
         parts.append((note, bp))
     return sum(p for _, p in parts), parts

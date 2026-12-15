@@ -43,12 +43,12 @@ A("JuggTitan", "New",
   "Unstoppable Charge runs the line. The ascended sheet draws what the charge leaves behind: the rock trail, "
   "the ground erupting and rocks thrown up. So the torn ground stays under the enemies, slows them, and "
   "erupts: the line can't get away from where he has been.",
-  U("Crimson Earthbreaker", "Charges through the whole line to the back, tearing up the ground: 1.5x attack to "
-    "every enemy in place and 3x more to the one at the back. The torn ground stays under the enemy line for "
+  U("Crimson Earthbreaker", "Charges through the whole line to the back, tearing up the ground: 2x attack to "
+    "every enemy in place and 4x more to the one at the back. The torn ground stays under the enemy line for "
     "3 s (every enemy on it, and every one walking in, is Slowed 20%), then erupts: 1.2x attack to every enemy "
     "on it. He takes 30% less damage (Guard) for 4 s.",
-    shape="all", power=1.5, enemy=[("Slow", "hit", 3, 0.2)], self=[("Guard", 4, 0.3)],
-    extra=[(3, "the back enemy"), (1.2 * 3, "the eruption")]),
+    shape="all", power=2, enemy=[("Slow", "hit", 3, 0.2)], self=[("Guard", 4, 0.3)],
+    extra=[(4, "the back enemy"), (1.2 * 3, "the eruption")]),
   "The sheet's red charge crescents and the long red streak through the line; a trail of broken rock (the "
   "rock trail) cracks under the enemies; then the ground eruptions burst up, rocks thrown into the air.",
   P("Can't Stop Me", "Each time a Stun, Freeze, Slow or Time stop fails to touch him (Unstoppable), the gem "
@@ -117,12 +117,12 @@ A("ClawMutant", "New",
   "Feral Lunge is one leap. The ascended sheet is a berserker's: gold claw slashes, X slashes and the huge "
   "claw starburst. He tears through the line, and the more he's hurt the more he slashes, as his Berserker "
   "passive is.",
-  U("Berserker Frenzy", "Tears along the line: 8 claw slashes, front to back and back, 1.3x attack each, plus "
+  U("Berserker Frenzy", "Tears along the line: 8 claw slashes, front to back and back, 1.5x attack each, plus "
     "one more slash for every 10% of HP he's missing (up to 5 more); each Bleeds its target (8% of attack a "
-    "second, 4 s). The last buries both claws in the enemy with the most HP: 4x, and the claws burst out of "
+    "second, 4 s). The last buries both claws in the enemy with the most HP: 5x, and the claws burst out of "
     "it.",
-    shape="sweep", hits=8, power=1.3, enemy=[("Bleed", "hit", 4, 0.08)],
-    extra=[(2 * 1.3, "about 2 more slashes (missing about 20% HP)"), (4, "the last on the enemy with the most HP")]),
+    shape="sweep", hits=8, power=1.5, enemy=[("Bleed", "hit", 4, 0.08)],
+    extra=[(2 * 1.5, "about 2 more slashes (missing about 20% HP)"), (5, "the last on the enemy with the most HP")]),
   "Gold claw slashes and X slashes flash along the line, faster and faster; the last plunges into the "
   "biggest enemy and the sheet's claw starburst explodes out of it, sparks flying.",
   P("Adamantium Edge", "His crits carve an X: their target Bleeds (8% of attack a second, 4 s).",
@@ -163,8 +163,8 @@ A("PantherHero", "New",
   "with its gold markers).",
   U("Vibranium Absorption", "Opens his arms and lets them come: he Taunts for 3 s and his suit absorbs every "
     "hit (he takes no damage), each one charging it. Then the release: 2x attack to every enemy in place, "
-    "plus 0.4x for each hit absorbed, and every other hero gets 8 energy.",
-    shape="all", power=2, energy=8, self=[("Taunt", 3, None), ("Guard", 3, 1.0)],
+    "plus 0.4x for each hit absorbed, and every other hero gets 12 energy.",
+    shape="all", power=2, energy=12, self=[("Taunt", 3, None), ("Guard", 3, 1.0)],
     extra=[(4.5 * 0.4 * 3, "0.4x a hit absorbed (about 4.5)")]),
   "Purple kinetic rings ripple over his suit with each hit he absorbs, brighter each time; then the big "
   "kinetic ring with the gold triangle markers bursts out of him over the line, and the purple eruption under "
@@ -188,9 +188,9 @@ A("SpiderHero", "New",
   "Web Barrage sticks the line. His ascended suit is cosmic, and so are its webs: the sheet draws the nets "
   "growing, then cosmic-shattered webs breaking into purple shards. The web holds them, then breaks on them.",
   U("Shatterweb", "A cosmic web net grows over the enemy line: 1x attack to every enemy in place, stuck for 1 s. "
-    "Then the web shatters into purple shards: 2.3x attack to each of them, and the shards stay in them: they "
+    "Then the web shatters into purple shards: 3.2x attack to each of them, and the shards stay in them: they "
     "take 10% more damage (Armor break 10%) for 4 s.",
-    shape="all", power=1, hold=1, enemy=[("ArmorBreak", "hit", 4, 0.1)], extra=[(2.3 * 3, "the web shatters")]),
+    shape="all", power=1, hold=1, enemy=[("ArmorBreak", "hit", 4, 0.1)], extra=[(3.2 * 3, "the web shatters")]),
   "Web shots fly and the net grows over the line (the sheet's growing nets), glowing purple; it cracks like "
   "glass and shatters into the purple shards, which stick in the enemies and glitter.",
   P("Cosmic Sense", "Each attack he dodges, a web shard flies back at the attacker: 100% of his attack.",
@@ -215,9 +215,11 @@ A("EbonyMao", "New",
   U("Void Whisper", "Whispers to the enemy with the most HP: for 3 s it fights for him, attacking the other "
     "enemies (a boss won't turn: it Despairs 40% for 3 s instead). Orbiting debris rings close round the rest: "
     "2.5x attack to every other enemy in place, and they Despair 20% for 3 s. A cracked boulder hits the "
-    "turned one as it wakes: 2x.",
-    shape="single", power=2, splash=2.5, enemy=[("Despair", "others", 3, 0.2)],
-    extra=[(8, "one enemy turned for 3 s: it stops attacking the heroes and hits its friends")]),
+    "target after 3 s for 4.5x attack or 9x against a boss. If the boss is alone in place, both spare "
+    "rings add 2.5x each for a 14x hit.",
+    shape="single", power=4.5, splash=2.5, enemy=[("Despair", "others", 3, 0.2)],
+    # The boss resists turning. Price the stronger of the two outcomes.
+    extra=[(max(8, 9 - 4.5 + price.enemy_effect("Despair", 1, 3, 0.4)), "turn for 3 s or boss Despair and a stronger boulder")]),
   "A purple whisper curls into the biggest enemy's ear and its eyes glow purple; it turns on its friends. The "
   "sheet's debris rings orbit the others, growing, and close in; the cracked boulder flies at the turned one "
   "as it wakes.",
@@ -344,9 +346,9 @@ A("RingHero", "New",
   "enemies.",
   U("Ten-Ring Dominion", "The ten rings grow huge. First they stand in a double row in front of the team: every "
     "hero takes 20% less damage (Guard) for 4 s. Then they spiral up into a vortex over the enemies: three "
-    "passes through every enemy on the screen, 1.2x attack each, and they're Slowed 30% for 3 s.",
-    shape="screen", power=1.2, enemy=[("Slow", "hit", 3, 0.3)], team=[("Guard", 4, 0.2)],
-    extra=[(2 * 1.2 * price.SCREEN, "two more passes")]),
+    "passes through every enemy on the screen, 1.65x attack each, and they're Slowed 30% for 3 s.",
+    shape="screen", power=1.65, enemy=[("Slow", "hit", 3, 0.3)], team=[("Guard", 4, 0.2)],
+    extra=[(2 * 1.65 * price.SCREEN, "two more passes")]),
   "Big: the rings rise off his arms and grow as tall as he is; they slam down in a double row in front of the "
   "team (the sheet's ring wall), then lift and spiral into a gold vortex that fills the sky over the "
   "battlefield, sweeping the enemies three times; gold light floods the screen, and the ring sunburst flares "
@@ -474,9 +476,9 @@ A("StormMutant", "New",
   "Thunder Squall is one squall. The Tempest Queen is the weather: the ascended sheet's big storm clouds, "
   "tornadoes and wind rings. The storm stays for 5 s, against the enemies and at the heroes' backs.",
   U("Tempest", "Calls a tempest over the battlefield for 5 s: lightning strikes a random enemy 11 times (1.2x "
-    "attack each), the winds Slow every enemy on the screen 15%, and a tailwind makes every hero attack 15% "
+    "attack each), the winds Slow every enemy on the screen 15%, and a tailwind makes every hero attack 25% "
     "faster (Haste).",
-    shape="random", hits=11, power=1.2, enemy=[("Slow", "screen", 5, 0.15)], team=[("Haste", 5, 0.15)]),
+    shape="random", hits=11, power=1.2, enemy=[("Slow", "screen", 5, 0.15)], team=[("Haste", 5, 0.25)]),
   "Big: the sky turns to a black storm over the whole battlefield; the sheet's big storm cloud spans it, "
   "lightning falling from it; a big tornado spins behind the enemy line; wind rings blow past the heroes, "
   "their capes streaming forward.",
@@ -504,10 +506,10 @@ A("SorcererHero", "New",
   "it.",
   U("Dread Pact", "Opens a sigil circle and bargains with the dark dimension: a demon's face rises in it. Its "
     "tentacles grab every enemy on the screen (Weakened 25% for 5 s; the front one is held 1.5 s), and its "
-    "power flows into the team: for 5 s every hero deals 25% more damage (Might) and heals 15% of the damage "
-    "it deals, and every other hero gets 8 energy. The price: he loses 15% of his max HP.",
-    shape="screen", hold=1.5, hold_to="first", enemy=[("Weaken", "hit", 5, 0.25)], team=[("Might", 5, 0.25)],
-    energy=8, extra=[(3, "every hero heals 15% of its damage for 5 s"),
+    "power flows into the team: for 5 s every hero deals 35% more damage (Might) and heals 15% of the damage "
+    "it deals, and every other hero gets 12 energy. The price: he loses 15% of his max HP.",
+    shape="screen", hold=1.5, hold_to="first", enemy=[("Weaken", "hit", 5, 0.25)], team=[("Might", 5, 0.35)],
+    energy=12, extra=[(3, "every hero heals 15% of its damage for 5 s"),
                      (-price.SELF_HEAL["Other"] * 0.15, "he loses 15% HP")]),
   "Big: the screen darkens to magenta and black; a huge sigil circle opens over the enemy line and the "
   "demon's face rises in it, purple tentacles pouring out to grab every enemy; magenta sigil bolts flow from "

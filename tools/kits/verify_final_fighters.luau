@@ -110,7 +110,7 @@ advance(b, 60)
 assert(h.hp == old and h.kineticHits > 0, "Absorb actual hits")
 start = a.energy
 advance(b, 50)
-assert(h.kineticHits == nil and a.energy >= start + 8 and e[2].hp < 100000, "Kinetic release")
+assert(h.kineticHits == nil and a.energy >= start + 12 and e[2].hp < 100000, "Kinetic release")
 b, h, a, e = setup("Rowg")
 a.hp = 100
 hits = cast(b, h)

@@ -374,7 +374,7 @@ export type Ultimate = {
 	sanctuary: { seconds: number, heal: number }?,
 	teamSteal: { seconds: number, value: number }?,
 	reviveAll: number?,
-	whisper: { seconds: number, power: number }?,
+	whisper: { seconds: number, power: number, bossPower: number }?,
 	chargeBolts: boolean?,
 	tornado: number?,
 	field: { { effect: StatusEffects.Effect, seconds: number, strength: number? } }?,
@@ -724,7 +724,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			seconds = 1,
 			hold = "Stun",
 			holdTo = "FirstHit",
-			statuses = { { effect = "Haste", to = "Team", seconds = 4, strength = 0.15 } },
+			statuses = { { effect = "Haste", to = "Team", seconds = 4, strength = 0.25 } },
 		},
 		ascendedUltimate = {
 			name = "Worthy",
@@ -848,7 +848,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "FeralLunge",
 			shape = "One",
 			pick = "MostHp",
-			power = 15,
+			power = 17,
 			statuses = {
 				{ effect = "Bleed", to = "Hit", strength = 0.16, seconds = 4 },
 				{
@@ -864,10 +864,10 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "Sweep",
 			bounce = true,
 			hits = 8,
-			power = 1.3,
+			power = 1.5,
 			missingHits = { step = 0.1, max = 5 },
 			statuses = { { effect = "Bleed", to = "Hit", strength = 0.08, seconds = 4 } },
-			finisher = { pick = "MostHp", power = 4 },
+			finisher = { pick = "MostHp", power = 5 },
 		},
 		passive = {
 			name = "Berserker",
@@ -1860,7 +1860,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "KineticBurst",
 			shape = "InPlace",
 			power = 3,
-			energy = 15,
+			energy = 22,
 			statuses = { { effect = "Reflect", to = "Self", strength = 0.3, seconds = 5 } },
 		},
 		ascendedUltimate = {
@@ -1868,7 +1868,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Vibranium Absorption",
 			shape = "None",
 			power = 0,
-			delayedBlast = { seconds = 3, power = 2, kinetic = { bonus = 0.4, energy = 8 } },
+			delayedBlast = { seconds = 3, power = 2, kinetic = { bonus = 0.4, energy = 12 } },
 			statuses = { { to = "Self", effect = "Taunt", seconds = 3 } },
 		},
 		passive = {
@@ -1943,7 +1943,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "RingDominion",
 			name = "Ten-Ring Dominion",
 			shape = "Screen",
-			power = 1.2,
+			power = 1.65,
 			hits = 3,
 			statuses = {
 				{ effect = "Guard", to = "Team", strength = 0.2, seconds = 4, before = true },
@@ -2047,7 +2047,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Web Barrage",
 			kind = "WebBarrage",
 			shape = "InPlace",
-			power = 1.5,
+			power = 2.25,
 			seconds = 2,
 			hold = "Stun",
 		},
@@ -2058,7 +2058,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			power = 1,
 			hold = "Stun",
 			seconds = 1,
-			delayedBlast = { seconds = 1, power = 2.3, shatter = { seconds = 4, strength = 0.1 } },
+			delayedBlast = { seconds = 1, power = 3.2, shatter = { seconds = 4, strength = 0.1 } },
 		},
 		passive = {
 			name = "Spider-Sense",
@@ -2502,8 +2502,8 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "None",
 			power = 0,
 			seconds = 4,
-			attackSpeed = 1.2,
-			energy = 10,
+			attackSpeed = 1.3,
+			energy = 16,
 		},
 		ascendedUltimate = {
 			kind = "DirectorsStrike",
@@ -2514,7 +2514,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			hits = 3,
 			lockTarget = true,
 			markArmor = { seconds = 5, strength = 0.25 },
-			energy = 12,
+			energy = 18,
 		},
 		passive = {
 			name = "Marked Target",
@@ -2575,7 +2575,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "None",
 			power = 0,
 			seconds = 6,
-			damageDealt = 1.3,
+			damageDealt = 1.4,
 			damageTaken = 0.7,
 		},
 		passive = {
@@ -2620,7 +2620,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Spirit of Bast",
 			shape = "InPlace",
 			power = 1.5,
-			energy = 10,
+			energy = 17,
 			statuses = { { to = "Team", effect = "Might", strength = 0.2, seconds = 5 } },
 		},
 		passive = {
@@ -2671,7 +2671,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 		role = "Support",
 		origin = "Mystic",
 		attackEffect = "Projectile",
-		ultimate = { name = "Time Loop", kind = "TimeLoop", shape = "None", power = 0, rewind = 5, energy = 10 },
+		ultimate = { name = "Time Loop", kind = "TimeLoop", shape = "None", power = 0, rewind = 5, energy = 15 },
 		ascendedUltimate = {
 			kind = "DreadPact",
 			name = "Dread Pact",
@@ -2682,10 +2682,10 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			seconds = 1.5,
 			statuses = {
 				{ to = "Hit", effect = "Weaken", strength = 0.25, seconds = 5 },
-				{ to = "Team", effect = "Might", strength = 0.25, seconds = 5 },
+				{ to = "Team", effect = "Might", strength = 0.35, seconds = 5 },
 			},
 			teamSteal = { seconds = 5, value = 0.15 },
-			energy = 8,
+			energy = 12,
 			hpCost = 0.15,
 		},
 		passive = {
@@ -3237,7 +3237,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 				{
 					on = "AnyKill",
 					effects = {
-						{ kind = "Strike", to = "LeastHp", power = 1.5 },
+						{ kind = "Strike", to = "LeastHp", power = 1.05 },
 						{ kind = "Status", effect = "Moonless", to = "Struck", strength = 0.08, seconds = 2 },
 					},
 				},
@@ -3246,7 +3246,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 				{
 					on = "AnyKill",
 					effects = {
-						{ kind = "Strike", to = "LeastHp", power = 1.5 },
+						{ kind = "Strike", to = "LeastHp", power = 1.05 },
 						{ kind = "Status", effect = "Moonless", to = "Struck", strength = 0.08, seconds = 2 },
 					},
 				},
@@ -3537,7 +3537,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Iron Sphere",
 			kind = "IronSphere",
 			shape = "Front",
-			power = 3.5,
+			power = 4.2,
 			reach = 20,
 			seconds = 1.5,
 			hold = "Stun",
@@ -3552,7 +3552,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 						{ kind = "Aura", stat = "enemyDamage", value = -0.15, when = { attackerRanged = true } },
 					},
 				},
-				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.3 } } },
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.35 } } },
 			},
 		},
 		color = Color3.fromRGB(170, 60, 220),
@@ -3747,7 +3747,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			lightningGap = 0.5,
 			statuses = {
 				{ effect = "Slow", to = "Screen", strength = 0.15, seconds = 5, before = true },
-				{ effect = "Haste", to = "Team", seconds = 5, strength = 0.15 },
+				{ effect = "Haste", to = "Team", seconds = 5, strength = 0.25 },
 			},
 		},
 		passive = {
@@ -3790,7 +3790,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Wing Storm",
 			kind = "WingStorm",
 			shape = "InPlace",
-			power = 2.8,
+			power = 3.7,
 			statuses = { { effect = "Slow", to = "Hit", strength = 0.25, seconds = 3 } },
 		},
 		ascendedUltimate = {
@@ -3798,8 +3798,8 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Shield Dive",
 			shape = "One",
 			pick = "Front",
-			power = 4.5,
-			splash = 2.5,
+			power = 6.5,
+			splash = 3,
 			hold = "Stun",
 			seconds = 1,
 			holdTo = "FirstHit",
@@ -3974,7 +3974,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "KingpinsCrush",
 			shape = "One",
 			pick = "Front",
-			power = 4,
+			power = 6,
 			splash = 2.5,
 			seconds = 1.5,
 			hold = "Stun",
@@ -3986,7 +3986,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "Bounty",
 			shape = "One",
 			pick = "MostHp",
-			power = 3,
+			power = 6,
 			splash = 1.5,
 			bounty = { seconds = 6, energy = 20 },
 			statuses = {
@@ -4446,7 +4446,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			shape = "One",
 			pick = "MostHp",
 			power = 0,
-			whisper = { seconds = 3, power = 2 },
+			whisper = { seconds = 3, power = 4.5, bossPower = 9 },
 			splash = 2.5,
 			statuses = { { effect = "Despair", to = "OtherHits", strength = 0.2, seconds = 3 } },
 		},
@@ -4976,8 +4976,8 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			name = "Crimson Earthbreaker",
 			kind = "CrimsonEarthbreaker",
 			shape = "InPlace",
-			power = 1.5,
-			finisher = { pick = "Back", power = 3 },
+			power = 2,
+			finisher = { pick = "Back", power = 4 },
 			zone = { seconds = 3, slow = 0.2, eruption = 1.2 },
 			statuses = { { effect = "Guard", to = "Self", seconds = 4, strength = 0.3 } },
 		},
