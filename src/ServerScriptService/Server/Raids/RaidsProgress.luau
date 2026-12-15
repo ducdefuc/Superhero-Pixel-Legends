@@ -16,7 +16,14 @@ type Boss = Definitions.Boss
 
 -- One raid: the boss, the difficulty (1 to 3), the team, whether it was settled, and a piece the
 -- admin tools forced for its win (nil for the roll).
-export type Run = { boss: Boss, difficulty: number, squad: { string }, settled: boolean, forced: string? }
+export type Run = {
+	boss: Boss,
+	difficulty: number,
+	squad: { string },
+	settled: boolean,
+	forced: string?,
+	repeated: boolean?,
+}
 
 export type Result = {
 	boss: string,
@@ -31,8 +38,8 @@ export type Result = {
 	drop: PlayerDataTypes.StoryDrop?,
 	soldGems: number,
 	autoSold: boolean,
-	-- A piece the roll gave that isn't in the game yet (RD5 adds the 20): nothing was given.
-	unbuilt: string?,
+	-- The roll is saved until there is room after AUTO RAID.
+	pending: PlayerDataTypes.StoryDrop?,
 	-- What the win opened, as "id/Difficulty" keys.
 	opened: { string },
 	raidsWon: number,
@@ -44,7 +51,7 @@ local RaidsProgress = {}
 
 -- Whether the bag is full: AUTO RAID stops then, so a rare piece is never sold by accident.
 function RaidsProgress.bagFull(data: Save): boolean
-	return #data.gear >= GearConfig.BAG
+	return #data.gear + #data.raids.pending >= GearConfig.BAG
 end
 
 -- A solo raid on the boss `id` at `difficulty`, with `squad` (hero ids, front first). Nil and why
@@ -68,7 +75,10 @@ function RaidsProgress.prepare(data: Save, id: unknown, difficulty: unknown, squ
 				table.insert(main, heroId)
 			end
 		end
-		squad = if #data.raids.squad > 0 then data.raids.squad elseif #main > 0 then main else Progress.bestTeam(data)
+		squad = if #data.raids.squad > 0
+			then data.raids.squad
+			elseif #main == Config.TEAM_SIZE then main
+			else Progress.bestTeam(data)
 	end
 	local ids, why = Rules.squad(data.heroes, squad)
 	if not ids then
@@ -100,7 +110,7 @@ function RaidsProgress.finish(data: Save, run: Run, won: boolean, seconds: numbe
 		drop = nil,
 		soldGems = 0,
 		autoSold = false,
-		unbuilt = nil,
+		pending = nil,
 		opened = {},
 		raidsWon = save.won,
 		seconds = seconds,
@@ -127,10 +137,14 @@ function RaidsProgress.finish(data: Save, run: Run, won: boolean, seconds: numbe
 	data.emblemTokens += pay.tokens
 	result.gems, result.scrolls, result.ore, result.tokens = pay.gems, pay.scrolls, pay.ore, pay.tokens
 	local item = run.forced or Rules.rollDrop(boss, index, rng)
-	if item and GearDefinitions[item] == nil then
-		result.unbuilt = item
-	elseif item then
+	if item then
 		local quality = Armory.rollQuality(rng)
+		if GearDefinitions[item] == nil or (run.repeated and RaidsProgress.bagFull(data)) then
+			local pending = { gearId = item, quality = quality }
+			table.insert(save.pending, pending)
+			result.pending = table.clone(pending)
+			return result
+		end
 		result.drop = { gearId = item, quality = quality }
 		result.autoSold = GearUpgrade.autoSells(data.gearAutoSell, item, quality)
 		if result.autoSold or not Armory.give(data, item, quality) then

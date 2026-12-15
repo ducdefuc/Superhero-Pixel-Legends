@@ -392,6 +392,7 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	statRow(UiIcons.Power, "TEAM POWER", PlayerCardModule.short(data.power), 0.54, left)
 	statRow(UiIcons.Boss, "BEST WAVE", MenuKit.withCommas(data.bestWave), 0.625, left)
 	statRow(UiIcons.Speed, "PLAYTIME", playtimeText(data.playtime), 0.71, left)
+	statRow(UiIcons.Emblem, "RAIDS WON", MenuKit.withCommas(data.raidsWon), 0.795, left)
 
 	-- Right: the team, the pet, and what you can do with them.
 	local right = Instance.new("Frame")

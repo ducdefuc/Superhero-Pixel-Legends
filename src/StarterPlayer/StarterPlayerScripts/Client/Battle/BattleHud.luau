@@ -82,6 +82,10 @@ export type Callbacks = {
 }
 
 type Card = {
+	owner: TextLabel,
+	ownerGrade: number?,
+	ownerEmblem: string?,
+	starsRow: Frame,
 	slot: number,
 	fighterId: number,
 	defId: string,
@@ -204,6 +208,7 @@ type WorldMeters = {
 }
 
 export type Hud = {
+	party: boolean,
 	callbacks: Callbacks,
 	-- Top-center wave command panel
 	wavePanel: SuperheroTheme.Panel,
@@ -1167,6 +1172,16 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 	originIcon.AnchorPoint = Vector2.new(0, 0.5)
 	originIcon.ZIndex = 5
 
+	local owner = SuperheroTheme.text(
+		"Owner",
+		"",
+		COLORS.CyanLight,
+		UDim2.fromScale(0, 0),
+		UDim2.fromScale(0.69, 1),
+		metaRow,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 6 }
+	)
+	owner.Visible = false
 	local starsRow = Instance.new("Frame")
 	starsRow.Name = "Stars"
 	starsRow.BackgroundTransparency = 1
@@ -1250,6 +1265,8 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 
 	return {
 		slot = slot,
+		owner = owner,
+		starsRow = starsRow,
 		fighterId = 0,
 		defId = "",
 		root = root,
@@ -1668,6 +1685,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		bossLine = bossLine,
 		powerLabel = powerLabel,
 		isBossWave = false,
+		party = false,
 		rushPile = "",
 		bankPanel = bankPanel,
 		bankLabel = bankLabel,
@@ -1708,7 +1726,13 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	for slot = 1, #BattleConfig.HERO_HOME_X do
 		local card = buildCard(slot, layer, initial)
 		card.root.Activated:Connect(function()
-			if not hud.paused and card.alive and card.energy >= BattleConfig.ENERGY_MAX and not card.requested then
+			if
+				card.root.Interactable
+				and not hud.paused
+				and card.alive
+				and card.energy >= BattleConfig.ENERGY_MAX
+				and not card.requested
+			then
 				card.requested = true
 				if card.energyMeter.label then
 					card.energyMeter.label.Text = "GO!"
@@ -1750,7 +1774,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		bankPanel.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
 		for _, card in hud.cards do
 			card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
-			local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
+			local charged = card.root.Interactable and card.alive and card.energy >= BattleConfig.ENERGY_MAX
 			card.root.Position = UDim2.new(0, card.baseX, if charged then CARD_READY_Y else CARD_Y, 0)
 			card.root.Size = UDim2.fromOffset(layout.cardW, layout.cardH)
 			card.syncEmblem()
@@ -1946,7 +1970,7 @@ function BattleHud.cardRoot(hud: Hud, fighterId: number): GuiObject?
 end
 
 local function refreshCard(card: Card, restoreTime: number?)
-	local charged = card.alive and card.energy >= BattleConfig.ENERGY_MAX
+	local charged = card.root.Interactable and card.alive and card.energy >= BattleConfig.ENERGY_MAX
 	if not charged then
 		card.requested = false
 	end
@@ -2064,7 +2088,7 @@ end
 local function refreshGradeBadges(hud: Hud)
 	for _, card in hud.cards do
 		if card.defId ~= "" then
-			local grade = hud.grades[card.defId] or 0
+			local grade = card.ownerGrade or hud.grades[card.defId] or 0
 			card.gradeBadge.Visible = grade > 0
 			card.gradeBadge.Text = `+{grade}`
 		end
@@ -2074,7 +2098,7 @@ end
 local function refreshEmblemBadges(hud: Hud)
 	for _, card in hud.cards do
 		if card.defId ~= "" then
-			local emblemId = hud.emblems[card.defId]
+			local emblemId = if card.owner.Visible then card.ownerEmblem else hud.emblems[card.defId]
 			local hasEmblem = emblemId ~= nil and EmblemDefinitions[emblemId] ~= nil
 			card.emblemIcon.Visible = hasEmblem
 			card.emblemShadow.Visible = hasEmblem
@@ -2104,6 +2128,18 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			local rarityColor = COLORS.Rarity[definition.rarity] or definition.color
 
 			card.fighterId = info.id
+			local party = info.ownerId ~= nil
+			local mine = info.ownerId == game:GetService("Players").LocalPlayer.UserId
+			card.root.Interactable = not party or mine
+			card.root.Selectable = card.root.Interactable
+			card.ownerGrade = info.ownerGrade
+			card.ownerEmblem = info.ownerEmblem
+			card.owner.Visible = party
+			card.owner.Text = if mine then "YOU / " .. (info.ownerName or "") else info.ownerName or ""
+			card.owner.TextColor3 = if mine then COLORS.CyanLight else COLORS.SteelLight
+			card.roleIcon.Visible = not party
+			card.originIcon.Visible = not party
+			card.starsRow.Visible = not party
 			card.defId = info.defId
 			card.rarity = definition.rarity
 			card.rarityColor = rarityColor
@@ -2660,7 +2696,9 @@ function BattleHud.setSpeed(hud: Hud, speed: number)
 	rebasePetTimer(hud)
 	hud.speed = speed
 	hud.speedButton.setText(`{speed}x`)
-	if speed >= 3 then
+	if not hud.speedButton.root.Interactable then
+		hud.speedButton.setPalette(PALETTES.AutoOff)
+	elseif speed >= 3 then
 		hud.speedButton.setPalette(PALETTES.SpeedMax)
 	elseif speed == 2 then
 		hud.speedButton.setPalette(PALETTES.SpeedFast)
@@ -2673,7 +2711,11 @@ function BattleHud.setPaused(hud: Hud, paused: boolean)
 	rebasePetTimer(hud)
 	hud.paused = paused
 	hud.pausedBanner.Visible = paused
-	if paused then
+	if hud.party then
+		hud.pauseButton.setText("PARTY")
+		hud.pauseButton.setIcon(UiIcons.Heroes)
+		hud.pauseButton.setPalette(PALETTES.SpeedNormal)
+	elseif paused then
 		hud.pauseButton.setText("RESUME")
 		hud.pauseButton.setIcon(UiIcons.Resume)
 		hud.pauseButton.setPalette(PALETTES.PauseActive)
@@ -2682,6 +2724,15 @@ function BattleHud.setPaused(hud: Hud, paused: boolean)
 		hud.pauseButton.setIcon(UiIcons.Pause)
 		hud.pauseButton.setPalette(PALETTES.PauseIdle)
 	end
+end
+
+-- Everyone can inspect or leave the party. Only its current leader changes the shared clock.
+function BattleHud.setParty(hud: Hud, active: boolean, leader: boolean)
+	hud.party = active
+	hud.speedButton.root.Interactable = not active or leader
+	hud.speedButton.root.Selectable = not active or leader
+	BattleHud.setSpeed(hud, hud.speed)
+	BattleHud.setPaused(hud, hud.paused)
 end
 
 -- Per-frame 60fps VFX:
@@ -2694,7 +2745,7 @@ function BattleHud.animate(hud: Hud, now: number)
 	animateBossCharge(hud, now)
 
 	for _, card in hud.cards do
-		if card.root.Visible and card.alive and card.energy >= BattleConfig.ENERGY_MAX then
+		if card.root.Visible and card.root.Interactable and card.alive and card.energy >= BattleConfig.ENERGY_MAX then
 			-- 1. Sweeping electric rim current
 			card.rimGradient.Rotation = (now * 140 + card.slot * 75) % 360
 

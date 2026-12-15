@@ -24,7 +24,7 @@
 --   "RaidsOpen": every raid boss open on every difficulty. "RaidsReset": no raid won yet (wins,
 --     unlocks and RAIDS WON back to nothing). "RaidWin": the raid being fought is won now (its boss
 --     falls). "RaidForce" (a raid piece's id): the next raid win drops that piece instead of the roll
---     (docs/RAIDS.md, RD4).
+--     (docs/RAIDS.md, RD4). "RaidFill" fills an empty admin party with three stand-ins.
 --   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
 --     id, dummies = 1 to 5, allies, repeats, ascended, teamActive, teamAscended }, "Fire", "Repeat"
 --     (on) and "Exit".
@@ -223,8 +223,6 @@ function AdminService.start()
 			save.raids.wins, save.raids.highest, save.raids.won = fresh.wins, fresh.highest, fresh.won
 			PlayerDataService.changed(player)
 			answer(player, true, "RAIDS RESET")
-		elseif action == "RaidWin" then
-			answer(player, BattleService.admin(player, "RaidWin"))
 		elseif action == "RaidForce" then
 			if typeof(value) ~= "string" or RaidsDefinitions.byPiece[value] == nil then
 				answer(player, false, "NOT A RAID PIECE")
@@ -268,7 +266,13 @@ function AdminService.start()
 		elseif action == "Boss" then
 			answer(player, BattleService.admin(player, "Boss"))
 			sendState(player)
-		elseif action == "Energy" or action == "ClearWave" or action == "ClearStatuses" then
+		elseif
+			action == "Energy"
+			or action == "ClearWave"
+			or action == "ClearStatuses"
+			or action == "RaidWin"
+			or action == "RaidFill"
+		then
 			answer(player, BattleService.admin(player, action :: string))
 		elseif action == "Unkillable" then
 			unkillable[player] = if value == true then true else nil

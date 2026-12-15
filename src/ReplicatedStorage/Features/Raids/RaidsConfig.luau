@@ -1,16 +1,17 @@
 --!strict
--- The Raids mode's numbers (docs/RAIDS.md, RD4): the difficulties, the owner's recommended powers,
--- how strong a boss is at them, what a win pays, the ladder's factors, the gear odds and AUTO RAID's
--- countdowns. The powers are the owner's (2026-12-15); the rest are Claude's proposals, priced in
--- RD1 (tools/raids/boss_plan.py), for RD11 to tune.
-
+-- RD11. See docs/RAIDS_BALANCE.md for measured times and expected returns.
 local Config = {
-	-- Story's names (proposal).
 	DIFFICULTIES = { "Normal", "Hard", "Nightmare" },
-	-- A boss's HP and attack at 30,000 power, in multiples of his EnemyDefinitions stats (RD1): 48x
-	-- HP (the Origin Bosses' 30x times 1.6, for fights of about 45 s), and 60x attack up to 95,000
-	-- power, rising to 77x at 225,000. BossScaling grows both with power, as it does an Origin Boss's.
-	HP_SCALE = 48,
+	-- Multiples of base HP at 30k and factors on the shared attack curve.
+	-- The first encounter must also work without gear. The Snap already
+	-- removes two damage dealers, so the Titan needs less extra health.
+	SCALE = {
+		RaidDeceptiveGod = { hp = 74, attack = 0.76 },
+		RaidMadRobot = { hp = 76, attack = 0.81 },
+		RaidGauntletTitan = { hp = 58, attack = 0.90 },
+		RaidDrDemise = { hp = 77, attack = 0.79 },
+	} :: { [string]: { hp: number, attack: number } },
+	FIRST_SCALE = { hp = 52, attack = 0.77 },
 	ATTACK_LOW = 60,
 	ATTACK_HIGH = 77,
 	ATTACK_FROM = 95000,
@@ -32,9 +33,9 @@ local Config = {
 	-- What every win pays every member, by difficulty: gems, XP scrolls (how many, of which size),
 	-- ore and emblem tokens. Gems and ore grow up the ladder (LADDER).
 	PAY = {
-		{ gems = 150, scroll = "medium", scrolls = 2, ore = 15, tokens = 1 },
-		{ gems = 350, scroll = "large", scrolls = 2, ore = 35, tokens = 1 },
-		{ gems = 800, scroll = "large", scrolls = 4, ore = 70, tokens = 2 },
+		{ gems = 60, scroll = "medium", scrolls = 1, ore = 6, tokens = 1 },
+		{ gems = 140, scroll = "large", scrolls = 1, ore = 14, tokens = 1 },
+		{ gems = 320, scroll = "large", scrolls = 2, ore = 28, tokens = 1 },
 	} :: { { gems: number, scroll: string, scrolls: number, ore: number, tokens: number } },
 	LADDER = {
 		RaidDeceptiveGod = 1,
@@ -44,17 +45,18 @@ local Config = {
 	} :: { [string]: number },
 	-- The gear roll: one a win for each member, at most one piece. A rarity's chance is split evenly
 	-- among the set's pieces of that rarity; a set with none of it has no roll for it.
+	-- Rates per clear. Around 90 to 100 wins/hour at 2x for equipped squads.
 	ODDS = {
-		{ Legendary = 0.06, Mythic = 0.0005, Secret = 0.00005, Divine = 0.00001 },
-		{ Legendary = 0.12, Mythic = 0.0012, Secret = 0.0001, Divine = 0.00002 },
-		{ Legendary = 0.20, Mythic = 0.0025, Secret = 0.0002, Divine = 0.00004 },
+		{ Legendary = 0.024, Mythic = 0.0002, Secret = 0.00002, Divine = 0.000004 },
+		{ Legendary = 0.048, Mythic = 0.00048, Secret = 0.00004, Divine = 0.000008 },
+		{ Legendary = 0.08, Mythic = 0.001, Secret = 0.00008, Divine = 0.000016 },
 	} :: { { [string]: number } },
 	-- Rolled rarest first.
 	RARITIES = { "Divine", "Secret", "Mythic", "Legendary" },
 	-- AUTO RAID: the seconds before a solo raid starts again after a win, and a party's (RD7).
 	AUTO_COUNTDOWN = 3,
 	PARTY_COUNTDOWN = 5,
-	-- A raid team is always this many heroes at most, and a party this many players.
+	-- A raid team is always exactly this many heroes, and a party this many players.
 	TEAM_SIZE = 4,
 	PARTY_SIZE = 4,
 	-- The four kits' numbers that EnemyDefinitions has no words for (RD1, approved; BattleSim runs

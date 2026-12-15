@@ -43,9 +43,9 @@ export type Ability = {
 export type GearDefinition = {
 	name: string,
 	slot: GearTypes.Slot,
-	-- The same rarities as heroes and pets. Only Celestial Rush drops Divine gear.
+	-- The same rarities as heroes and pets. The raid ladder also includes a Divine piece.
 	rarity: HeroDefinitions.Rarity,
-	-- Story chapter 1 to 9, or 0 for Celestial Rush, Origin Boss and World Boss gear.
+	-- Story chapter 1 to 9, or 0 for Celestial Rush, Origin Boss, World Boss and raid gear.
 	-- The chapter doesn't affect a piece's strength.
 	act: number,
 	-- Each stat's weight (see above).
@@ -3735,6 +3735,584 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			effects = {
 				{ kind = "Strike", to = "AllEnemies", power = 3.5 },
 				{ kind = "Energy", to = "Team", amount = 6 },
+			},
+		},
+	},
+	-- Raid gear from Deceptive God.
+	DeceptiveScepter = {
+		name = "Deceptive Scepter",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Glorious Purpose",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{
+							kind = "Mod",
+							stat = "damage",
+							value = 0.3,
+							when = {
+								targetHas = { "Blind", "Confuse" },
+							},
+						},
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Kneel",
+			cooldown = 20,
+			effects = {
+				{ kind = "Status", effect = "Confuse", to = "MostHp", strength = 0.5, seconds = 4 },
+				{ kind = "Status", effect = "Weaken", to = "MostHp", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	DeceptiveDagger = {
+		name = "Deceptive Dagger",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, critDamage = 0.3 },
+		passive = {
+			name = "Hidden Blade",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 4,
+					effects = {
+						{
+							kind = "Charge",
+							refresh = true,
+							effects = {
+								{ kind = "Crit" },
+								{ kind = "Status", effect = "Bleed", to = "Target", strength = 0.08, seconds = 4 },
+							},
+						},
+					},
+				},
+			},
+		},
+	},
+	DeceptiveHelmet = {
+		name = "Deceptive Helmet",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, dodge = 0.3 },
+		passive = {
+			name = "Silver Tongue",
+			blocks = {
+				{
+					on = "Hit",
+					when = { chance = 0.2 },
+					effects = { { kind = "Status", effect = "Confuse", to = "Attacker", strength = 0.25, seconds = 3 } },
+				},
+			},
+		},
+		ability = {
+			name = "Which One Is Real?",
+			cooldown = 22,
+			effects = {
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 5 },
+				{ kind = "Buff", stat = "dodge", value = 0.45, seconds = 5 },
+			},
+		},
+	},
+	DeceptiveCape = {
+		name = "Deceptive Cape",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 0,
+		stats = { maxHp = 1, energyGain = 0.3 },
+		passive = {
+			name = "Trickster's Exit",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.4,
+					once = "Wave",
+					effects = { { kind = "Hide", seconds = 2 }, { kind = "Heal", to = "Self", share = 0.04 } },
+				},
+			},
+		},
+	},
+	DeceptiveCube = {
+		name = "Deceptive Cube",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { energyGain = 0.65, special = 0.65 },
+		passive = {
+			name = "Grand Deception",
+			blocks = {
+				{
+					on = "WouldFall",
+					once = "Wave",
+					anyHero = true,
+					effects = {
+						{
+							kind = "Restore",
+							share = 0.3,
+							effects = {
+								{ kind = "Status", effect = "Confuse", to = "Attacker", strength = 0.3, seconds = 3 },
+							},
+						},
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Rift of Lies",
+			cooldown = 18,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.3 },
+				{ kind = "Status", effect = "Blind", to = "Struck", strength = 0.25, seconds = 3 },
+			},
+		},
+	},
+	-- Raid gear from Mad Robot.
+	MadRobotsShooter = {
+		name = "Mad Robot's Shooter",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Overheat",
+			blocks = {
+				{
+					on = "Attack",
+					evenOnMiss = true,
+					effects = { { kind = "Overheat", value = 0.05, max = 0.5, seconds = 1.5, power = 4.5 } },
+				},
+			},
+		},
+		ability = {
+			name = "Extinction Beam",
+			cooldown = 24,
+			effects = {
+				{ kind = "BreakShield", to = "AllEnemies" },
+				{ kind = "Strike", to = "AllEnemies", power = 2.4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.1, seconds = 4 },
+			},
+		},
+	},
+	MadRobotsSword = {
+		name = "Mad Robot's Sword",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 0,
+		stats = { attack = 1, attackSpeed = 0.3 },
+		passive = {
+			name = "Red Edge",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{ kind = "Status", effect = "ArmorBreak", to = "Target", strength = 0.08, seconds = 4 },
+					},
+				},
+			},
+		},
+	},
+	MadRobotsPlate = {
+		name = "Mad Robot's Plate",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Deflector Plating",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Mod", stat = "damageTaken", value = -0.22, when = { attackerRanged = true } },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Reactor Purge",
+			cooldown = 20,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.6 },
+				{ kind = "Status", effect = "Shield", to = "Self", strength = 0.15 },
+			},
+		},
+	},
+	MadRobotsHeart = {
+		name = "Mad Robot's Heart",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 0.65, energyGain = 0.65 },
+		passive = {
+			name = "Power Grid",
+			blocks = { { on = "Always", effects = {
+				{ kind = "Aura", stat = "energy", value = 0.05 },
+			} } },
+		},
+		ability = {
+			name = "Overload",
+			cooldown = 24,
+			effects = {
+				{ kind = "Status", effect = "Haste", to = "Self", strength = 0.4, seconds = 6 },
+				{ kind = "Delay", seconds = 6, effects = { { kind = "Strike", to = "AllInPlace", power = 1.5 } } },
+			},
+		},
+	},
+	MadRobotsCrown = {
+		name = "Mad Robot's Crown",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, energyGain = 0.3 },
+		passive = {
+			name = "Threat Assessment",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{
+							kind = "Status",
+							effect = "ArmorBreak",
+							to = "MostHp",
+							strength = 0.18,
+							seconds = 4,
+							cue = "ThreatLock",
+						},
+					},
+				},
+			},
+		},
+		ability = {
+			name = "System Reboot",
+			cooldown = 18,
+			effects = {
+				{ kind = "Cleanse", to = "Team", count = 2 },
+				{
+					kind = "Status",
+					effect = "Shield",
+					to = "Team",
+					strength = 0.08,
+				},
+			},
+		},
+	},
+	-- Raid gear from Gauntlet Titan.
+	TitansDualsword = {
+		name = "Titan's Dualsword",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, attackSpeed = 0.3 },
+		passive = {
+			name = "Perfect Balance",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 0.15, when = { selfAbove = 0.5 } },
+						{ kind = "Mod", stat = "damageTaken", value = -0.15, when = { selfBelow = 0.5 } },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Twin Cleave",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.8 },
+				{ kind = "Strike", to = "AllInPlace", power = 1.8 },
+			},
+		},
+	},
+	TitansGauntlet = {
+		name = "Titan's Gauntlet",
+		slot = "Weapon",
+		rarity = "Secret",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "The Six Stones",
+			blocks = {
+				{
+					on = "Attack",
+					every = 24,
+					offset = 4,
+					label = "Power",
+					effects = {
+						{ kind = "Strike", to = "Target", power = 2 },
+					},
+				},
+				{
+					on = "Attack",
+					every = 24,
+					offset = 8,
+					label = "Space",
+					effects = {
+						{ kind = "Strike", to = "Back", power = 1.5 },
+					},
+				},
+				{
+					on = "Attack",
+					every = 24,
+					offset = 12,
+					label = "Reality",
+					effects = { { kind = "Status", effect = "Blind", to = "Target", strength = 0.3, seconds = 3 } },
+				},
+				{
+					on = "Attack",
+					every = 24,
+					offset = 16,
+					label = "Soul",
+					effects = {
+						{ kind = "Heal", to = "Self", share = 0.05 },
+					},
+				},
+				{
+					on = "Attack",
+					every = 24,
+					offset = 20,
+					label = "Time",
+					effects = { { kind = "Status", effect = "Haste", to = "Self", strength = 0.3, seconds = 4 } },
+				},
+				{
+					on = "Attack",
+					every = 24,
+					offset = 24,
+					label = "Mind",
+					effects = { { kind = "Status", effect = "Seal", to = "Target", seconds = 3 } },
+				},
+			},
+		},
+		ability = {
+			name = "Stones of Ruin",
+			cooldown = 24,
+			effects = {
+				{
+					kind = "Delay",
+					seconds = 2,
+					effects = {
+						{ kind = "Strike", to = "AllInPlace", power = 3 },
+						{ kind = "Strike", to = "MostHp", power = 2 },
+					},
+				},
+			},
+		},
+	},
+	TitansPlate = {
+		name = "Titan's Plate",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Inevitable",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{
+							kind = "Mod",
+							stat = "damageTaken",
+							value = -0.01,
+							scaling = "MissingSteps",
+							share = 0.04,
+							max = -0.2,
+						},
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Titan's Challenge",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.2 },
+				{ kind = "Status", effect = "Weaken", to = "Struck", strength = 0.15, seconds = 4 },
+				{ kind = "Status", effect = "Taunt", to = "Self", seconds = 4 },
+			},
+		},
+	},
+	TitansHelmet = {
+		name = "Titan's Helmet",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 0,
+		stats = { maxHp = 1, energyGain = 0.3 },
+		passive = {
+			name = "Unbowed",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Aura", stat = "enemyDamage", value = -0.17, when = { specialHit = true } },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Restore Balance",
+			cooldown = 18,
+			effects = {
+				{ kind = "Heal", to = "Team", share = 0.1 },
+				{ kind = "Status", effect = "Guard", to = "LeastHpHero", strength = 0.3, seconds = 4 },
+			},
+		},
+	},
+	TitansGem = {
+		name = "Titan's Gem",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 0,
+		stats = { critChance = 0.65, critDamage = 0.65 },
+		passive = {
+			name = "Power Stone",
+			blocks = {
+				{
+					on = "Crit",
+					every = 2,
+					effects = {
+						{ kind = "Strike", to = "Target", power = 2.5 },
+						{ kind = "Status", effect = "ArmorBreak", to = "Target", strength = 0.15, seconds = 4 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Overwhelming Power",
+			cooldown = 22,
+			effects = {
+				{ kind = "Status", effect = "Might", to = "Self", strength = 0.5, seconds = 6 },
+				{ kind = "Status", effect = "Haste", to = "Self", strength = 0.2, seconds = 6 },
+			},
+		},
+	},
+	-- Raid gear from Dr Demise.
+	DemisesGlove = {
+		name = "Demise's Glove",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 0,
+		stats = { attack = 1, critChance = 0.3 },
+		passive = {
+			name = "Emerald Lightning",
+			blocks = { { on = "Attack", effects = { { kind = "Strike", to = "SecondOrTarget", power = 0.35 } } } },
+		},
+		ability = {
+			name = "Doom's Dominion",
+			cooldown = 20,
+			effects = { { kind = "Strike", to = "AllEnemies", power = 2.2 } },
+		},
+	},
+	DemisesStaff = {
+		name = "Demise's Staff",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 0,
+		stats = { attack = 1, special = 0.3 },
+		passive = {
+			name = "Forbidden Arts",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Mod", stat = "damage", value = 0.2 } } },
+				{ on = "Attack", evenOnMiss = true, effects = { { kind = "SpendHp", share = 0.01, value = 0.1 } } },
+			},
+		},
+		ability = {
+			name = "Rune Pillar",
+			cooldown = 12,
+			effects = {
+				{
+					kind = "Delay",
+					seconds = 2,
+					to = "MostHp",
+					effects = {
+						{ kind = "Strike", to = "Target", power = 4.5 },
+					},
+				},
+			},
+		},
+	},
+	DemisesMask = {
+		name = "Demise's Mask",
+		slot = "Armor",
+		rarity = "Divine",
+		act = 0,
+		stats = { maxHp = 1, lifesteal = 0.3 },
+		passive = {
+			name = "Doom's Retort",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					effects = {
+						{ kind = "Strike", to = "Attacker", power = 2.2 },
+						{ kind = "Status", effect = "ArmorBreak", to = "Attacker", strength = 0.2, seconds = 3 },
+						{ kind = "Energy", to = "Team", amount = 2 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Doom Unleashed",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.5 },
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.2, seconds = 6 },
+			},
+		},
+	},
+	DemisesPlate = {
+		name = "Demise's Plate",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		stats = { maxHp = 1, damageReduction = 0.3 },
+		passive = {
+			name = "Doombot",
+			blocks = {
+				{ on = "Fall", uses = 1, effects = { { kind = "Revive", share = 0.5, seconds = 2 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.04 } } },
+			},
+		},
+		ability = {
+			name = "Force Field",
+			cooldown = 18,
+			effects = {
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.11 },
+				{ kind = "Status", effect = "Reflect", to = "Team", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	DemisesAmulet = {
+		name = "Demise's Amulet",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		stats = { special = 0.65, critChance = 0.65 },
+		passive = {
+			name = "Emerald Malice",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.09, scaling = "Debuffs", count = 4 } },
+				},
+			},
+		},
+		ability = {
+			name = "Chains of Doom",
+			cooldown = 14,
+			effects = {
+				{ kind = "Status", effect = "Slow", to = "MostHp", strength = 0.4, seconds = 4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "MostHp", strength = 0.2, seconds = 4 },
 			},
 		},
 	},

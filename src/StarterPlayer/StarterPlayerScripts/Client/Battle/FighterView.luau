@@ -609,6 +609,8 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 	overhead.BackgroundTransparency = 1
 	overhead.ZIndex = 6
 	overhead.Parent = root
+	-- A personal HP bar would give the illusions away.
+	overhead.Visible = info.defId ~= "RaidDeceptiveFake"
 
 	local readyAura: Frame? = nil
 	if hasEnergy then
@@ -2827,7 +2829,26 @@ function FighterView.setStatus(view: FighterView, effect: StatusEffects.Effect, 
 		chip.Parent = view.statusRow
 		TweenService:Create(pop, TweenInfo.new(STATUS_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		view.statusIcons[effect] = chip
-		if effect == "Undying" and view.info.defId == "CorveGlavius" and view.info.ascended then
+		if effect == "Hex" then
+			local rune = Instance.new("ImageLabel")
+			rune.Name = "HexRune"
+			rune.Image = SpriteSheets.enemies.RaidDrDemise.ultimateEffects.hexRune.image
+			rune.AnchorPoint = Vector2.new(0.5, 0.5)
+			rune.BackgroundTransparency = 1
+			rune.Size = UDim2.fromScale(0.27, 0.27)
+			rune.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			rune.Position = UDim2.fromScale(0.5, -0.51)
+			rune.ZIndex = 7
+			rune.Parent = view.root
+			TweenService:Create(
+				rune,
+				TweenInfo.new(0.68, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ ImageTransparency = 0.72 }
+			):Play()
+			chip.Destroying:Once(function()
+				rune:Destroy()
+			end)
+		elseif effect == "Undying" and view.info.defId == "CorveGlavius" and view.info.ascended then
 			local piece = FighterView.ultimatePieces(view).aura
 			if piece then
 				local glaiveGlow = Instance.new("ImageLabel")

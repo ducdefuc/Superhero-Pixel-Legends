@@ -87,6 +87,11 @@ type State = {
 	-- Normal attacks: in the battle, and in this wave.
 	attacks: number,
 	waveAttacks: number,
+	crits: number,
+	hiddenUntil: number,
+	heat: number,
+	vent: { remaining: number, power: number, target: Fighter? }?,
+	delayed: { { remaining: number, effects: { Effect }, target: Fighter? } },
 	forcedAttacks: number,
 	jetReady: boolean?,
 	afterimage: boolean,
@@ -156,7 +161,7 @@ function PassiveRunner.bind(given: Api)
 end
 
 local function stateOf(fighter: Fighter?): State?
-	if fighter == nil or fighter.side ~= "Hero" then
+	if fighter == nil or fighter.side ~= "Hero" or fighter.dust then
 		return nil
 	end
 	return fighter.passive
@@ -218,6 +223,9 @@ local function holds(battle: Battle, owner: Fighter, state: State, when: Conditi
 		return false
 	end
 	if when.firstHit and (target == nil or state.hitTargets[target]) then
+		return false
+	end
+	if when.selfAbove and hpShare(owner) <= when.selfAbove then
 		return false
 	end
 	if when.selfBelow and hpShare(owner) >= when.selfBelow then
@@ -337,13 +345,16 @@ local function strikeTargets(battle: Battle, to: Passives.Who, context: Context)
 			end
 		end
 		return {}
-	elseif to == "Second" then
+	elseif to == "Second" or to == "SecondOrTarget" then
 		if target == nil then
 			return {}
 		end
 		local nearest = best(others(), function(a, b)
 			return math.abs(a.x - target.x) < math.abs(b.x - target.x)
 		end)
+		if not nearest and to == "SecondOrTarget" and target.alive then
+			return { target }
+		end
 		return if nearest then { nearest } else {}
 	elseif to == "TwoNear" then
 		if not target then
@@ -550,6 +561,7 @@ local function run(
 			and effect.cue ~= "Herald"
 			and effect.cue ~= "TimeSlip"
 			and effect.cue ~= "DroneMark"
+			and effect.cue ~= "ThreatLock"
 			and effect.cue ~= "Soothe"
 		then
 			local recipient = if effect.to == "Struck"
@@ -647,6 +659,32 @@ local function run(
 					table.insert(struck, enemy)
 				end
 			end
+		elseif kind == "Delay" then
+			-- A pillar locks its target at cast time. Area hits pick whoever is there on impact.
+			local target = if effect.to then strikeTargets(battle, effect.to, context)[1] else nil
+			table.insert(
+				state.delayed,
+				{ remaining = effect.seconds or 0, effects = effect.effects or {}, target = target }
+			)
+		elseif kind == "BreakShield" then
+			for _, enemy in strikeTargets(battle, effect.to or "AllEnemies", context) do
+				api.endStatus(enemy, "Shield", events)
+			end
+		elseif kind == "Hide" then
+			state.hiddenUntil = battle.elapsed + (effect.seconds or 0)
+		elseif kind == "SpendHp" then
+			local floor = math.ceil(owner.maxHp * (effect.value or 0))
+			local cost = math.min(owner.hp - floor, math.round(owner.maxHp * (effect.share or 0)))
+			if cost > 0 then
+				owner.hp -= cost
+				api.emit(events, { kind = "HpCost", id = owner.id, hp = owner.hp, damage = cost })
+				PassiveRunner.hurt(battle, owner, events)
+			end
+		elseif kind == "Overheat" then
+			state.heat += effect.value or 0
+			if state.heat + TIMER_DONE >= (effect.max or 0) then
+				state.vent = { remaining = effect.seconds or 0, power = effect.power or 0, target = context.target }
+			end
 		elseif kind == "Stars" then
 			-- Infinity Edge marks the enemy, so swapping targets preserves each constellation.
 			local target = context.target
@@ -677,6 +715,7 @@ local function run(
 					effect.cue == "Herald"
 					or effect.cue == "TimeSlip"
 					or effect.cue == "DroneMark"
+					or effect.cue == "ThreatLock"
 					or effect.cue == "Soothe"
 				then
 					api.emit(events, { kind = "FighterProc", source = owner.id, target = fighter.id, cue = effect.cue })
@@ -729,7 +768,10 @@ local function run(
 			end
 			table.insert(state.empowered, { attacks = effect.attacks or 1, value = effect.value or 0, origin = effect })
 		elseif kind == "Charge" then
-			table.insert(state.charges, effect.effects or {})
+			local charge = effect.effects or {}
+			if not effect.refresh or not table.find(state.charges, charge) then
+				table.insert(state.charges, charge)
+			end
 		elseif kind == "Curse" then
 			-- A Dodge's context has no target: its curse goes on the attacker. With "Struck", each enemy
 			-- the Strike before it hit rolls its own (The Prime Genome's Helix Curse).
@@ -774,16 +816,20 @@ local function fire(battle: Battle, owner: Fighter, state: State, block: Block, 
 end
 
 -- The value of a Mod (scaling with seconds unhit or HP missing, up to its max).
-local function modValue(owner: Fighter, state: State, effect: Effect): number
+local function modValue(owner: Fighter, state: State, effect: Effect, target: Fighter?): number
 	local value = effect.value or 0
 	local scaling = effect.scaling
 	if scaling == "Unhit" then
 		value *= math.floor(state.unhit)
+	elseif scaling == "Debuffs" then
+		value *= if target then math.min(effect.count or 0, debuffCount(target)) else 0
+	elseif scaling == "MissingSteps" then
+		value *= math.floor((1 - hpShare(owner)) / (effect.share or 1) + TIMER_DONE)
 	elseif scaling == "MissingHp" then
 		value *= 1 - hpShare(owner)
 	end
 	if effect.max then
-		value = math.min(value, effect.max)
+		value = if effect.max < 0 then math.max(value, effect.max) else math.min(value, effect.max)
 	end
 	return value
 end
@@ -803,7 +849,7 @@ local function ownChange(battle: Battle, owner: Fighter, state: State, stat: Pas
 					blockHolds = holds(battle, owner, state, block.when, context)
 				end
 				if blockHolds and holds(battle, owner, state, effect.when, context) then
-					total += modValue(owner, state, effect)
+					total += modValue(owner, state, effect, context.target)
 				end
 			end
 		end
@@ -904,6 +950,10 @@ local function newState(blocks: { Block }, names: { [number]: string }): State
 		names = names,
 		attacks = 0,
 		waveAttacks = 0,
+		crits = 0,
+		hiddenUntil = 0,
+		heat = 0,
+		delayed = {},
 		forcedAttacks = 0,
 		afterimage = false,
 		hits = 0,
@@ -1095,6 +1145,9 @@ function PassiveRunner.waveStart(battle: Battle, events: Events)
 			continue
 		end
 		state.waveAttacks = 0
+		state.hiddenUntil = 0
+		state.heat, state.vent = 0, nil
+		table.clear(state.delayed)
 		state.waveTime = 0
 		state.firstHitAt = nil
 		state.unhit = 0
@@ -1190,6 +1243,13 @@ function PassiveRunner.beforeAttack(
 	table.clear(state.attackBlocks)
 	local bonus = 0
 	local crit = false
+	for _, effects in state.charges do
+		for _, effect in effects do
+			if effect.kind == "Crit" then
+				crit = true
+			end
+		end
+	end
 	local context: Context = { target = target }
 	for index, block in state.blocks do
 		-- A forced strike cannot fire a gear passive or double a natural proc.
@@ -1241,12 +1301,18 @@ function PassiveRunner.afterAttack(
 	events: Events
 )
 	local state = stateOf(attacker)
-	if state == nil or not landed then
+	if state == nil then
 		return
 	end
 	local context: Context = { target = target }
 	for _, index in table.clone(state.attackBlocks) do
-		fire(battle, attacker, state, state.blocks[index], context, events)
+		local block = state.blocks[index]
+		if landed or block.evenOnMiss then
+			fire(battle, attacker, state, block, context, events)
+		end
+	end
+	if not landed then
+		return
 	end
 	-- Titan's Stand adds a gear strike on a landed normal attack, independent
 	-- of the below-half passive and of any giant form from the hero's own kit.
@@ -1269,10 +1335,12 @@ function PassiveRunner.afterAttack(
 		end
 	end
 	if crit then
+		state.crits += 1
 		for index, block in state.blocks do
 			local per = state.per[index]
 			if
 				block.on == "Crit"
+				and state.crits % (block.every or 1) == 0
 				and not (block.once and per.fired)
 				and holds(battle, attacker, state, block.when, context)
 			then
@@ -1299,7 +1367,10 @@ function PassiveRunner.damageScale(battle: Battle, attacker: Fighter, target: Fi
 			scale *= 1 + auraChange(battle, "special", attacker, context)
 		end
 	else
-		scale *= math.max(0, 1 + auraChange(battle, "enemyDamage", attacker, { attacker = attacker }))
+		scale *= math.max(
+			0,
+			1 + auraChange(battle, "enemyDamage", attacker, { attacker = attacker, specialHit = ultimate })
+		)
 	end
 	if target.side == "Hero" then
 		local context: Context = { attacker = attacker }
@@ -1318,7 +1389,17 @@ function PassiveRunner.speedScale(battle: Battle, fighter: Fighter): number
 	if fighter.side ~= "Hero" then
 		return 1
 	end
-	return math.max(0.1, 1 + ownOf(battle, fighter, "attackSpeed", {}) + auraChange(battle, "attackSpeed", fighter, {}))
+	local state = stateOf(fighter)
+	if state and state.vent then
+		return 0
+	end
+	return math.max(
+		0.1,
+		1
+			+ (if state then state.heat else 0)
+			+ ownOf(battle, fighter, "attackSpeed", {})
+			+ auraChange(battle, "attackSpeed", fighter, {})
+	)
 end
 
 -- What the energy the hero charges (attacks and hits) is multiplied by, from its own Stacks and
@@ -1513,7 +1594,7 @@ end
 
 -- A hero is about to fall: a WouldFall block (its own first, then another hero's that saves any
 -- hero) leaves it standing. Returns the HP it's left with, or nil if nothing saves it.
-function PassiveRunner.wouldFall(battle: Battle, fighter: Fighter, events: Events): number?
+function PassiveRunner.wouldFall(battle: Battle, fighter: Fighter, events: Events, sourceId: number?): number?
 	if fighter.side ~= "Hero" then
 		return nil
 	end
@@ -1537,6 +1618,14 @@ function PassiveRunner.wouldFall(battle: Battle, fighter: Fighter, events: Event
 			announce(hero, events, block.label or state.names[index])
 			for _, effect in block.effects do
 				if effect.kind == "Restore" then
+					if effect.effects and sourceId then
+						for _, enemy in battle.fighters do
+							if enemy.id == sourceId and enemy.side == "Enemy" then
+								run(battle, hero, state, effect.effects, { attacker = enemy }, events)
+								break
+							end
+						end
+					end
 					if effect.cue then
 						api.emit(
 							events,
@@ -1603,6 +1692,8 @@ function PassiveRunner.fell(
 		return
 	end
 	state.afterimage = false
+	state.heat, state.vent, state.hiddenUntil = 0, nil, 0
+	table.clear(state.delayed)
 	for index, block in state.blocks do
 		local per = state.per[index]
 		local revive: Effect? = nil
@@ -1623,6 +1714,20 @@ function PassiveRunner.fell(
 		end
 		per.used += 1
 		fire(battle, fighter, state, block, {}, events)
+	end
+end
+
+-- React once per enemy cast, including specials that do not deal damage.
+function PassiveRunner.enemySpecial(battle: Battle, enemy: Fighter, events: Events)
+	for _, hero in api.livingHeroes(battle) do
+		local state = stateOf(hero)
+		if state then
+			for _, block in state.blocks do
+				if block.on == "EnemySpecial" then
+					fire(battle, hero, state, block, { attacker = enemy }, events)
+				end
+			end
+		end
 	end
 end
 
@@ -1748,6 +1853,35 @@ function PassiveRunner.tick(battle: Battle, dt: number, events: Events)
 		end
 		if not hero.alive then
 			continue
+		end
+		local vent = state.vent
+		if vent then
+			vent.remaining -= dt
+			if vent.remaining <= TIMER_DONE then
+				state.vent, state.heat = nil, 0
+				local target = vent.target
+				if not target or not target.alive then
+					target = api.nearestOpponent(battle, hero)
+				end
+				if target then
+					state.gearFiring = true
+					api.strike(battle, hero, target, vent.power, events)
+					state.gearFiring = false
+				end
+			end
+		end
+		local i = 1
+		while i <= #state.delayed do
+			local delayed = state.delayed[i]
+			delayed.remaining -= dt
+			if delayed.remaining <= TIMER_DONE then
+				table.remove(state.delayed, i)
+				state.gearFiring = true
+				run(battle, hero, state, delayed.effects, { target = delayed.target }, events)
+				state.gearFiring = false
+			else
+				i += 1
+			end
 		end
 		state.waveTime += dt
 		state.unhit += dt
@@ -1884,6 +2018,9 @@ function PassiveRunner.hidden(battle: Battle, hero: Fighter): boolean
 		return true
 	end
 	local state = stateOf(hero)
+	if state and state.hiddenUntil > 0 and battle.elapsed + TIMER_DONE < state.hiddenUntil then
+		return true
+	end
 	if state == nil or not state.untargetable then
 		return false
 	end

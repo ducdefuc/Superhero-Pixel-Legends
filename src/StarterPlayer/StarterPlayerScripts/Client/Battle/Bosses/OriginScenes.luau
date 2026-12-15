@@ -1,5 +1,5 @@
 --!strict
--- Origin and World Boss ultimate scenes, indexed by enemy id. A boss
+-- Raid, Origin and World Boss ultimate scenes, indexed by enemy id. A boss
 -- with a scene here plays it instead of the shared boss blast: BattleView holds its ultimate's hits
 -- back, as for a Celestial's, and the scene lands them.
 
@@ -10,11 +10,16 @@ local Sheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local FX = require(script.Parent.Parent.FighterScene)
 local BossKit = require(script.Parent.BossKit)
 
+local Raid = require(script.Parent.RaidScenes)
+local Finale = require(script.Parent.RaidFinales)
 local OriginScenes = {}
 
 export type Cast = BossKit.Cast
 
 local SCENES: { [string]: { play: (FX.Scene, Cast) -> () } } = {
+	RaidDeceptiveGod = { play = Raid.rift },
+	RaidMadRobot = { play = Raid.beam },
+	RaidDrDemise = { play = Finale.dominion },
 	Galaxus = require(script.Parent.PlanetEater),
 	Infinity = require(script.Parent.GalaxyCollapse),
 	TheAboveAll = require(script.Parent.PillarsOfCreation),
@@ -28,6 +33,10 @@ local SCENES: { [string]: { play: (FX.Scene, Cast) -> () } } = {
 
 -- The comic word each scene's impact shows.
 local WORDS: { [string]: string } = {
+	RaidDeceptiveGod = "DECEIVED!",
+	RaidMadRobot = "ZAAAP!",
+	RaidDrDemise = "KRA-KOOM!",
+	RaidGauntletTitan = "RUIN!",
 	Galaxus = "DEVOUR!",
 	Infinity = "KRAKOOM!",
 	TheAboveAll = "ASCEND!",
@@ -53,7 +62,7 @@ end
 local preloaded: { [string]: boolean } = {}
 function OriginScenes.preload(bossId: string, layer: Frame?)
 	local art = Sheets.enemies[bossId]
-	if (not layer and preloaded[bossId]) or not SCENES[bossId] or not art then
+	if (not layer and preloaded[bossId]) or (not SCENES[bossId] and bossId ~= "RaidGauntletTitan") or not art then
 		return
 	end
 	preloaded[bossId] = true

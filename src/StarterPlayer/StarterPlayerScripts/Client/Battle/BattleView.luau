@@ -39,6 +39,8 @@ local BattleLayout = require(script.Parent.BattleLayout)
 local BoulderCrash = require(script.Parent.BoulderCrash)
 local CelestialScenes = require(script.Parent.CelestialScenes)
 local BossScenes = require(script.Parent.Bosses.OriginScenes)
+local RaidScenes = require(script.Parent.Bosses.RaidScenes)
+local RaidFinales = require(script.Parent.Bosses.RaidFinales)
 local PlanetEater = require(script.Parent.Bosses.PlanetEater)
 local GalaxyCollapse = require(script.Parent.Bosses.GalaxyCollapse)
 local Pillars = require(script.Parent.Bosses.PillarsOfCreation)
@@ -70,6 +72,8 @@ local BossRushMenu = require(script.Parent.Parent.BossRush.BossRushMenu)
 local WorldBossMenu = require(script.Parent.Parent.WorldBoss.WorldBossMenu)
 local LootReveal = require(script.Parent.Parent.WorldBoss.LootReveal)
 local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
+local RaidsMenu = require(script.Parent.Parent.Raids.RaidsMenu)
+local RaidBosses = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
@@ -318,6 +322,7 @@ type Leap = {
 	returnHeals: { [number]: FighterScene.ReturnHeal }?,
 	-- Targets of a line effect applied before the first hit.
 	marked: { [number]: boolean }?,
+	shieldDrops: { [number]: { () -> () } }?,
 	heals: { () -> () },
 	revivals: { [number]: number }?,
 	waveOver: boolean?,
@@ -920,6 +925,8 @@ function BattleView.start()
 	-- all in the same batch. It plays once the batch is done, and its hits and stuns only show when
 	-- the hero lands: each hit is kept here until then, and each stun in stunsOnLanding.
 	local pendingLeap: Leap? = nil
+	-- Server-timed impacts have their own cue immediately before damage or a full block.
+	local raidContacts: { [number]: number } = {}
 	local prism: { [number]: { from: UDim2, index: number, art: EffectArt, flight: number } } = {}
 	-- Enemies (by id) whose stun shows when the hero lands. A stun that ends first is dropped.
 	local stunsOnLanding: { [number]: boolean } = {}
@@ -966,6 +973,7 @@ function BattleView.start()
 	local bossRushMenu: BossRushMenu.BossRushMenu? = nil
 	local originBossMenu: OriginBossMenu.OriginBossMenu? = nil
 	local worldMenu: WorldBossMenu.Menu? = nil
+	local raids: RaidsMenu.Menu? = nil
 	-- The MORE menu (rewards, codes, settings), from the left rail's MORE tile.
 	local moreMenu: MoreMenu.MoreMenu? = nil
 	-- Whether the last stage asked for was a Boss Rush run (a StageRefused goes to its menu).
@@ -1011,6 +1019,9 @@ function BattleView.start()
 	end
 	-- Closes the story menu, and the Boss Rush menu too.
 	local function closeStory()
+		if raids then
+			raids.close()
+		end
 		if worldMenu then
 			worldMenu.close()
 		end
@@ -1041,9 +1052,17 @@ function BattleView.start()
 			battleRequest:FireServer("SetSpeed", BattleConfig.SPEEDS[index % #BattleConfig.SPEEDS + 1])
 		end,
 		onPause = function()
+			if hud.party and raids then
+				raids.open()
+				return
+			end
 			battleRequest:FireServer("SetPaused", not paused)
 		end,
 		onPlay = function()
+			if hud.party and raids then
+				raids.open()
+				return
+			end
 			closeAdmin()
 			closeMore()
 			closeStory()
@@ -1282,10 +1301,68 @@ function BattleView.start()
 				worldMenu.open()
 			end
 		end,
+		onRaids = function()
+			if raids then
+				raids.open()
+			end
+		end,
 		onOriginBoss = function()
 			if originBossMenu then
 				OriginBossMenu.open(originBossMenu)
 			end
+		end,
+	})
+	raids = RaidsMenu.create(menuLayer, {
+		party = function(verb, a, b)
+			battleRequest:FireServer("RaidParty", verb, a, b)
+		end,
+		focus = function()
+			closeAdmin()
+			closeBag()
+			closeMore()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if storyMenu and StoryMenu.isOpen(storyMenu) then
+				StoryMenu.close(storyMenu)
+			end
+			if bossRushMenu and BossRushMenu.isOpen(bossRushMenu) then
+				BossRushMenu.close(bossRushMenu)
+			end
+			if originBossMenu and OriginBossMenu.isOpen(originBossMenu) then
+				OriginBossMenu.close(originBossMenu)
+			end
+			if worldMenu then
+				worldMenu.close()
+			end
+			if playersList then
+				PlayersList.close(playersList)
+			end
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		fight = function(id, tier, squad)
+			BattleHud.setActiveTab(hud, "Play")
+			battleRequest:FireServer("StartRaid", id, tier, squad)
+		end,
+		auto = function(on)
+			battleRequest:FireServer("SetAutoRaid", on)
+		end,
+		back = function()
+			if playMenu then
+				PlayMenu.open(playMenu)
+			end
+		end,
+		leave = function()
+			battleRequest:FireServer("LeaveStage")
 		end,
 	})
 	worldMenu = WorldBossMenu.create(menuLayer, {
@@ -1671,6 +1748,9 @@ function BattleView.start()
 			if playMenu then
 				PlayMenu.setData(playMenu, view)
 			end
+			if raids then
+				raids.data(view)
+			end
 			if storyMenu then
 				StoryMenu.setData(storyMenu, view)
 			end
@@ -1816,6 +1896,51 @@ function BattleView.start()
 
 	local function ultimateImpact(hero: FighterView, focus: UDim2)
 		bigImpact(focus, hero.color, ultimateOf(hero).kind)
+	end
+
+	-- The threat lock is also restored on a mid-raid snapshot.
+	local function raidState(id: number, state: BattleTypes.RaidState)
+		local current = stage
+		local view = fighters[id]
+		if not current or not current.raidBoss or not view or hud.bossId ~= id then
+			return
+		end
+		local boss = RaidBosses.byId[current.raidBoss]
+		if state.twisted and not (current.raidState and current.raidState.twisted) then
+			Effects.banner(effectLayer, string.upper(boss.twistName), view.color)
+		end
+		if current.raidBoss == "RaidMadRobot" then
+			RaidScenes.lock(effectLayer, view, fighters[state.lock])
+		elseif current.raidBoss == "RaidGauntletTitan" then
+			RaidFinales.stone(view, state.stone)
+			for _, heroId in state.dust do
+				local dust = fighters[heroId]
+				if dust then
+					dust.root.Visible = false
+				end
+			end
+		elseif current.raidBoss == "RaidDrDemise" and state.twisted then
+			RaidFinales.crown(groundLayer, view)
+		end
+		current.raidState = state
+		local label = string.upper(boss.name)
+		if state.fakes > 0 then
+			label ..= "  •  FAKES " .. state.fakes
+		elseif state.overheated then
+			label ..= "  •  OVERHEAT"
+		elseif state.lock > 0 then
+			local locked = fighters[state.lock]
+			if locked then
+				label ..= "  •  " .. string.upper(HeroStats.displayName(locked.info.defId, locked.info.ascended)) .. " +" .. math.round(
+					state.climb * 100
+				) .. "%"
+			end
+		elseif #state.dust > 0 then
+			label ..= "  •  SNAP"
+		elseif state.twisted then
+			label ..= "  •  " .. string.upper(boss.twistName)
+		end
+		hud.bossName.Text = label
 	end
 
 	-- The latest server state also comes in the snapshot on reconnect.
@@ -2046,6 +2171,9 @@ function BattleView.start()
 			OriginBossMenu.hideResult(originMenu)
 		end
 		local current = snapshot.stage
+		if raids then
+			raids.loaded(current ~= nil and current.raidBoss ~= nil)
+		end
 		local background: string? = nil
 		local stageHud: BattleHud.StageHud? = nil
 		bankCount += 1
@@ -2053,7 +2181,22 @@ function BattleView.start()
 		if rushMenu then
 			BossRushMenu.setRunning(rushMenu, current ~= nil and current.rush ~= nil)
 		end
-		if current and current.originBoss then
+		if current and current.raidBoss then
+			local raidBoss = RaidBosses.byId[current.raidBoss]
+			background = raidBoss.background
+			BossScenes.preload(raidBoss.id, groundLayer)
+			stageHud = {
+				label = "RAIDS",
+				origin = raidBoss.origin,
+				difficulty = string.upper(current.difficulty),
+				difficultyColor = Origins.COLORS[raidBoss.origin],
+				rounds = 1,
+				bossLast = true,
+			}
+			if boss and current.raidState then
+				raidState(boss.id, current.raidState)
+			end
+		elseif current and current.originBoss then
 			local originBoss = OriginBossDefinitions.byId[current.originBoss]
 			background = originBoss.background
 			BossScenes.preload(originBoss.id)
@@ -2122,6 +2265,7 @@ function BattleView.start()
 				playMenu,
 				if current and current.rush
 					then "BOSS RUSH"
+					elseif current and current.raidBoss then "RAIDS"
 					elseif current and current.originBoss then "ORIGIN BOSS"
 					elseif current and current.worldBoss then "WORLD BOSS"
 					elseif current then StoryDefinitions.label(current.key)
@@ -2182,6 +2326,18 @@ function BattleView.start()
 	end
 
 	local function playDeathSound(view: FighterView)
+		if view.info.defId == "RaidDeceptiveFake" then
+			RaidScenes.dissolve(effectLayer, view)
+		elseif view.info.defId == "RaidMadRobot" then
+			RaidScenes.lock(effectLayer, view, nil)
+		elseif view.info.defId == "RaidDrDemise" or view.info.defId == "RaidGauntletTitan" then
+			RaidFinales.clear(groundLayer, effectLayer)
+		elseif view.info.side == "Hero" then
+			local mark = groundLayer:FindFirstChild("DoomRetort" .. view.info.id)
+			if mark then
+				mark:Destroy()
+			end
+		end
 		if view.info.side == "Hero" then
 			SoundPlayer.play("death_hero")
 		elseif view.boss then
@@ -2361,6 +2517,19 @@ function BattleView.start()
 		table.insert(leap.hitTargets, target)
 		leap.hitSuits[#leap.hitTargets] = suit
 		leap.hitPasses[#leap.hitTargets] = pass
+		local drops = leap.shieldDrops
+		local id = target.info.id
+		local removals = drops and drops[id]
+		if drops and removals and leap.marked and leap.marked[id] then
+			drops[id] = nil
+			local damage = landHit
+			landHit = function()
+				for _, remove in removals do
+					remove()
+				end
+				damage()
+			end
+		end
 		table.insert(leap.hits, incoming(target, landHit))
 	end
 
@@ -2449,6 +2618,11 @@ function BattleView.start()
 		end
 
 		if attacker == nil then
+			landHit()
+			return
+		end
+		if ultimate and raidContacts[targetId] == sourceId then
+			raidContacts[targetId] = nil
 			landHit()
 			return
 		end
@@ -2664,6 +2838,10 @@ function BattleView.start()
 		local effect = FighterView.effect(attacker)
 		if style == "Projectile" then
 			local from, to = FighterView.front(attacker), FighterView.center(target)
+			if stage and stage.raidBoss and attacker.info.side == "Enemy" then
+				local state = stage.raidState
+				effect = RaidScenes.bolt(effectLayer, attacker, speed, state ~= nil and state.twisted) or effect
+			end
 			local hit = FighterView.hitEffect(attacker)
 			fire(target, from, to, PROJECTILE_TIME / speed, effect, attacker.color, 0, function()
 				land()
@@ -2787,8 +2965,10 @@ function BattleView.start()
 	-- A story stage's round starts: its number, the stage's name on the first, and the boss's
 	-- cut-in on a boss stage's last.
 	local function onRoundStart(current: BattleTypes.StageView, round: number)
-		if current.originBoss then
-			local boss = OriginBossDefinitions.byId[current.originBoss]
+		if current.originBoss or current.raidBoss then
+			local boss = if current.raidBoss
+				then RaidBosses.byId[current.raidBoss]
+				else OriginBossDefinitions.byId[current.originBoss :: string]
 			local art = SpriteSheets.enemies[boss.id]
 			SoundPlayer.play("battle_boss_cutin", { force = true })
 			CutIn.play(cutInLayer, {
@@ -2962,8 +3142,9 @@ function BattleView.start()
 		FighterView.ultimatePose(view, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 		SoundPlayer.play("battle_ult_cutin", { force = true })
 		CutIn.play(cutInLayer, {
-			title = if worldBoss
-				then worldBoss.specialName
+			title = if RaidBosses.byId[view.info.defId]
+				then RaidBosses.byId[view.info.defId].specialName
+				elseif worldBoss then worldBoss.specialName
 				elseif originBoss then originBoss.specialName
 				elseif boss then boss.ability
 				elseif ultimate then ultimate.name
@@ -3068,9 +3249,15 @@ function BattleView.start()
 		if hero == nil then
 			return
 		end
-		-- Both Origin and World Boss scenes hold their hits until the animation lands.
+		-- The Titan's initial cast has no hits. A later Ruin cue selects
+		-- the heroes still present and respects shields applied meanwhile.
+		if hero.info.defId == "RaidGauntletTitan" then
+			RaidFinales.charge(effectLayer, hero, fighters, speed)
+			return
+		end
+		-- Custom boss scenes hold their hits until the animation lands.
 		if cast == nil and hero.info.side == "Enemy" and BossScenes.has(hero.info.defId) then
-			local state = if stage then stage.originState or stage.worldState else nil
+			local state = if stage then stage.originState or stage.worldState or stage.raidState else nil
 			cast = { awakened = state ~= nil and state.twisted, count = 0 }
 		end
 		if cast and hero.art then
@@ -3305,7 +3492,11 @@ function BattleView.start()
 			local number = table.find(targets, view)
 			if number == nil then
 				table.insert(targets, view)
-				table.insert(spots, spotOf(view))
+				local spot = spotOf(view)
+				if sceneKind == "RaidMadRobot" and leap.marked then
+					spot.shieldBurned = leap.marked[view.info.id]
+				end
+				table.insert(spots, spot)
 				number = #targets
 			end
 			local landed = false
@@ -3480,6 +3671,14 @@ function BattleView.start()
 		pendingLeap = nil
 		if leap == nil then
 			return
+		end
+		-- A removal without a matching hit must still reach the view.
+		if leap.shieldDrops then
+			for _, removals in leap.shieldDrops do
+				for _, remove in removals do
+					remove()
+				end
+			end
 		end
 		if leap.kind == "Scene" then
 			playScene(leap)
@@ -3821,7 +4020,10 @@ function BattleView.start()
 			end
 		end
 		local pending = pendingLeap
-		if pending and pending.celestial and pending.hero == attacker then
+		if raidContacts[id] == sourceId then
+			raidContacts[id] = nil
+			land()
+		elseif pending and pending.celestial and pending.hero == attacker then
 			queueContact(pending, view, land)
 		elseif attacker then
 			showAttack(attacker, view, land, false)
@@ -4373,7 +4575,10 @@ function BattleView.start()
 		end
 		local attacker = fighters[sourceId]
 		local pending = pendingLeap
-		if pending and pending.celestial and pending.hero == attacker then
+		if raidContacts[id] == sourceId then
+			raidContacts[id] = nil
+			land()
+		elseif pending and pending.celestial and pending.hero == attacker then
 			queueContact(pending, view, land)
 		elseif attacker then
 			showAttack(attacker, view, land, false)
@@ -4606,6 +4811,9 @@ function BattleView.start()
 
 	local function handle(event: BattleEvent)
 		if event.kind == "WaveCleared" or event.kind == "Defeat" or event.kind == "StageOver" then
+			if stage and stage.raidBoss then
+				RaidFinales.clear(groundLayer, effectLayer)
+			end
 			DetonatorPunch.clear(effectLayer)
 			TankGround.clear(groundLayer)
 			LimboStep.clear()
@@ -4621,6 +4829,53 @@ function BattleView.start()
 		end
 		if routed then
 			return
+		end
+		-- Extinction Beam clears shields before ShieldsBurned and the individual hits.
+		-- Track the new amounts now, but break only the old visuals at contact.
+		local charging = pendingLeap
+		if charging and charging.sceneKind == "RaidMadRobot" and not charging.marked then
+			local function deferDrop(id: number, remove: () -> ())
+				local drops: { [number]: { () -> () } } = charging.shieldDrops or {}
+				charging.shieldDrops = drops
+				local view = fighters[id]
+				if not view then
+					return
+				end
+				local list = drops[id] or {}
+				drops[id] = list
+				table.insert(list, function()
+					if fighters[id] == view then
+						remove()
+					end
+				end)
+			end
+			if event.kind == "Barrier" and not event.source and event.amount <= 0 then
+				local id = event.id
+				bubbleLeft[id] = 0
+				deferDrop(id, function()
+					if (bubbleLeft[id] or 0) <= 0 then
+						FighterView.popBubble(fighters[id], shardArt)
+					end
+				end)
+				return
+			elseif event.kind == "PetShield" and not event.source and event.amount <= 0 then
+				local id = event.id
+				deferDrop(id, function()
+					if (petShieldLeft[id] or 0) <= 0 then
+						PetMarkers.dropShield(fighters[id])
+					end
+				end)
+				return
+			elseif event.kind == "Status" and event.effect == "Shield" and not event.active then
+				local id = event.id
+				deferDrop(id, function()
+					local now = statusNow[id]
+					if not (now and now.Shield) then
+						onStatus(id, "Shield", false)
+					end
+				end)
+				return
+			end
 		end
 		if event.kind == "Spawn" then
 			fighters[event.fighter.id] = FighterView.create(event.fighter, fighterLayer, originsCount)
@@ -4828,9 +5083,18 @@ function BattleView.start()
 						FighterScene.fade(ghost.picture, 0.49, 3.43)
 					end
 				end
+				local pieces = FighterView.ultimatePieces(hero)
+				-- Raid gear can trigger these on a hero with no matching art of its own.
+				if event.cue == "ThreatLock" then
+					pieces.reticle = FighterView.imageArt(SpriteSheets.enemies.RaidMadRobot.ultimateEffects.reticle, 1)
+				elseif event.cue == "Confuse" and not (pieces.orb and pieces.lock) then
+					local art = SpriteSheets.enemies.RaidDeceptiveGod.ultimateEffects
+					pieces.orb = FighterView.imageArt(art.orb, 1)
+					pieces.lock = FighterView.imageArt(art.question, 1)
+				end
 				FighterEffects.proc(
 					effectLayer,
-					FighterView.ultimatePieces(hero),
+					pieces,
 					spotOf(hero),
 					spotOf(target),
 					event.cue,
@@ -5094,6 +5358,61 @@ function BattleView.start()
 				SoundPlayer.play("battle_defeat", { force = true })
 				Effects.banner(effectLayer, "DEFEATED", DAMAGE_TO_HERO_COLOR, "YOUR TEAM FELL")
 			end
+		elseif event.kind == "RaidCue" then
+			local boss = fighters[event.id]
+			if boss then
+				local leap = pendingLeap
+				if event.what == "ShieldsBurned" and leap and leap.hero == boss then
+					local burned: { [number]: boolean } = {}
+					for _, id in event.targets or {} do
+						burned[id] = true
+					end
+					leap.marked = burned
+				elseif event.what ~= "FakeBroke" then
+					-- FakeBroke is drawn on the killing hit, which may be waiting on a hero scene.
+					local state = if stage then stage.raidState else nil
+					local group = {}
+					for _, id in event.targets or {} do
+						if fighters[id] then
+							table.insert(group, fighters[id])
+						end
+					end
+					if boss.info.defId == "RaidGauntletTitan" or boss.info.defId == "RaidDrDemise" then
+						if event.what == "Ruin" or event.what == "Pillar" then
+							for _, v in group do
+								raidContacts[v.info.id] = event.id
+							end
+						end
+						RaidFinales.cue(
+							groundLayer,
+							effectLayer,
+							boss,
+							event.what,
+							group,
+							event.name,
+							PROJECTILE_TIME / speed
+						)
+						if event.what == "Ruin" then
+							bigImpact(
+								sideCenter("Hero"),
+								boss.color,
+								nil,
+								{ id = boss.info.defId, word = BossScenes.word(boss.info.defId) }
+							)
+						end
+					else
+						RaidScenes.cue(
+							effectLayer,
+							boss,
+							event.what,
+							group,
+							if state then fighters[state.lock] else nil
+						)
+					end
+				end
+			end
+		elseif event.kind == "RaidState" then
+			raidState(event.id, event.state)
 		elseif event.kind == "OriginState" then
 			originState(event.id, event.state, true)
 		elseif event.kind == "WorldState" then
@@ -5268,6 +5587,7 @@ function BattleView.start()
 				handle(event)
 			end
 			playPendingLeap()
+			table.clear(raidContacts)
 			table.clear(prism)
 			playPetSkill()
 			playAbilities()
@@ -5302,6 +5622,29 @@ function BattleView.start()
 					BossRushMenu.showResult(bossRushMenu, result)
 				end
 			end)
+		elseif
+			kind == "RaidResult"
+			or kind == "RaidParty"
+			or kind == "RaidParties"
+			or kind == "RaidInvite"
+			or kind == "RaidInviteSent"
+			or kind == "RaidPartyRefused"
+			or kind == "RaidAgain"
+			or kind == "RaidRefused"
+			or kind == "AutoRaid"
+			or kind == "AutoRaidStopped"
+		then
+			if kind == "RaidParty" then
+				BattleHud.setParty(
+					hud,
+					payload ~= false and payload.phase ~= "Lobby",
+					payload ~= false and payload.leader == game:GetService("Players").LocalPlayer.UserId
+				)
+			end
+			-- Display the result with the server countdown immediately.
+			if raids then
+				raids.event(kind, payload)
+			end
 		elseif kind == "OriginBossResult" and typeof(payload) == "table" then
 			-- After the fight's banner (StageOver).
 			local result = payload :: OriginBossMenu.OriginBossResult

@@ -180,9 +180,8 @@ type RaidRun = {
 	swapAt: number,
 	reformAt: number,
 	spawnFakes: boolean,
-	-- Mad Robot: the damage each hero dealt him since he last picked, his lock, the bolts he sent
-	-- since, when he picks again, and his next overheat and its end.
-	dealt: { [Fighter]: number },
+	-- Mad Robot keeps the last eight seconds of hits even when his lock falls early.
+	dealt: { { time: number, hero: Fighter, amount: number } },
 	lock: Fighter?,
 	bolts: number,
 	pickAt: number,
@@ -213,6 +212,7 @@ type Status = {
 }
 
 type Fighter = {
+	ownerId: number?,
 	originFight: OriginFight?,
 	statusSequence: number,
 	id: number,
@@ -415,6 +415,7 @@ export type Battle = {
 	nextId: number,
 	-- Fire ultimates as soon as they're charged.
 	auto: boolean,
+	ownerAuto: { [number]: boolean }?, -- Party members control their own heroes.
 	-- Infinite: the wave break going on ends with the run starting over at wave 1, not the next wave
 	-- (MORE > SETTINGS' INFINITE: RESTART AT WAVE; BattleService sets it as the wave is cleared).
 	restartNext: boolean?,
@@ -531,6 +532,7 @@ end
 
 local function info(fighter: Fighter): FighterInfo
 	return {
+		ownerId = fighter.ownerId,
 		id = fighter.id,
 		side = fighter.side,
 		defId = fighter.defId,
@@ -664,7 +666,7 @@ end
 
 -- Moonless: can't be healed.
 local function canHeal(fighter: Fighter): boolean
-	return fighter.statuses.Moonless == nil
+	return not fighter.dust and fighter.statuses.Moonless == nil
 end
 
 -- Hex: what healing and Shields the fighter gets are multiplied by.
@@ -735,7 +737,7 @@ local TICKING: { [Effect]: boolean } = { Burn = true, Poison = true, Bleed = tru
 -- what's left) and keeps the stronger of the two. Returns whether it took (a fallen fighter gets
 -- none).
 local function applyStatus(target: Fighter, effect: Effect, events: { BattleEvent }, options: StatusOptions?): boolean
-	if not target.alive then
+	if not target.alive or target.dust then
 		return false
 	end
 	local definition = StatusEffects.DEFINITIONS[effect]
@@ -835,11 +837,11 @@ local function endStatus(fighter: Fighter, effect: Effect, events: { BattleEvent
 	end
 end
 
--- Every living hero, front slot first.
+-- Active heroes, front slot first. Dust still counts for defeat and revival checks.
 local function livingHeroes(battle: Battle): { Fighter }
 	local heroes = {}
 	for _, fighter in battle.fighters do
-		if fighter.side == "Hero" and fighter.alive then
+		if fighter.side == "Hero" and fighter.alive and not fighter.dust then
 			table.insert(heroes, fighter)
 		end
 	end
@@ -867,6 +869,7 @@ local function spawnTeam(battle: Battle)
 		local x = BattleConfig.HERO_HOME_X[slot]
 		local hero = addFighter(battle, "Hero", member.id, slot, x, x, stats, power, power)
 		hero.level = member.level
+		hero.ownerId = member.ownerId
 		hero.ascended = member.ascended
 		hero.idle = member.idle
 		hero.origin = HeroDefinitions[member.id].origin
@@ -981,7 +984,7 @@ local function rewindTeam(battle: Battle, seconds: number, events: { BattleEvent
 				PassiveRunner.reviveHero(battle, hero, prior / hero.maxHp, events)
 			end
 		elseif prior > hero.hp and canHeal(hero) then
-			hero.hp = math.min(prior, hero.maxHp)
+			hero.hp = math.min(hero.hp + math.round((prior - hero.hp) * healScale(hero)), hero.maxHp)
 			emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = false, x = hero.x })
 		end
 	end
@@ -1430,17 +1433,6 @@ local function raidCue(raid: RaidRun, events: { BattleEvent }, what: string, tar
 	emit(events, { kind = "RaidCue", id = raid.boss.id, what = what, targets = ids, name = name })
 end
 
--- The living heroes Gauntlet Titan's Snap hasn't turned to dust, front first.
-local function heroesHere(battle: Battle): { Fighter }
-	local heroes = {}
-	for _, hero in livingHeroes(battle) do
-		if not hero.dust then
-			table.insert(heroes, hero)
-		end
-	end
-	return heroes
-end
-
 -- The Snap ends: the heroes come back with the HP they had.
 local function dustBack(raid: RaidRun, events: { BattleEvent })
 	if #raid.dust == 0 then
@@ -1475,7 +1467,7 @@ local function raidTwist(battle: Battle, raid: RaidRun, events: { BattleEvent })
 		raidCue(raid, events, "Overload")
 	elseif id == "RaidGauntletTitan" then
 		-- The Snap: two heroes at random turn to dust, always leaving one standing.
-		local standing = heroesHere(battle)
+		local standing = livingHeroes(battle)
 		for _ = 1, math.min(RAID.SNAP_COUNT, #standing - 1) do
 			local hero = table.remove(standing, battle.rng:NextInteger(1, #standing))
 			hero.dust = true
@@ -1558,8 +1550,9 @@ local function swapPlaces(battle: Battle, raid: RaidRun, events: { BattleEvent }
 	for _, fighter in group do
 		table.insert(places, fighter.homeX)
 	end
+	-- A single cycle guarantees that nobody stays in the same place.
 	for i = #places, 2, -1 do
-		local j = battle.rng:NextInteger(1, i)
+		local j = battle.rng:NextInteger(1, i - 1)
 		places[i], places[j] = places[j], places[i]
 	end
 	for index, fighter in group do
@@ -1595,7 +1588,7 @@ local function fakeHit(
 		status = status,
 		passive = passive,
 	})
-	if status or not fake.alive then
+	if status or not fake.alive or (not ultimate and (passive or pet)) then
 		return 0
 	end
 	local hits = (raid.fakeHits[fake] or 0) + 1
@@ -1635,7 +1628,7 @@ local function raidTook(
 	status: Effect?,
 	events: { BattleEvent }
 )
-	if status or sourceId == raid.boss.id then
+	if sourceId == raid.boss.id then
 		return
 	end
 	local hero: Fighter? = nil
@@ -1650,9 +1643,10 @@ local function raidTook(
 	end
 	local id = raid.boss.defId
 	if id == "RaidMadRobot" and lost > 0 then
-		raid.dealt[hero] = (raid.dealt[hero] or 0) + lost
+		table.insert(raid.dealt, { time = battle.elapsed, hero = hero, amount = lost })
 	elseif
 		id == "RaidDrDemise"
+		and not status
 		and ultimate
 		and hero.alive
 		and battle.elapsed + TIMER_DONE >= (raid.retortReady[hero] or 0)
@@ -1710,6 +1704,9 @@ local function applyLoss(
 	status: Effect?,
 	passive: boolean?
 ): number
+	if target.dust then
+		return 0
+	end
 	if target.kineticHits then
 		damage = 0
 	end
@@ -1760,7 +1757,7 @@ local function applyLoss(
 	local floor = if holds then math.min(1, target.hp) else 0
 	local hp = math.max(target.hp - damage, floor)
 	if hp <= 0 then
-		hp = PassiveRunner.wouldFall(battle, target, events) or 0
+		hp = PassiveRunner.wouldFall(battle, target, events, sourceId) or 0
 	end
 	local lost = math.max(0, target.hp - hp)
 	target.hp = hp
@@ -2297,7 +2294,7 @@ local function raidAfterBolt(
 	if stone == "Space" then
 		-- Also the hero furthest back, for his attack: an extra hit that can't miss.
 		local back: Fighter? = nil
-		for _, hero in heroesHere(battle) do
+		for _, hero in livingHeroes(battle) do
 			if not PassiveRunner.hidden(battle, hero) and (back == nil or hero.slot > back.slot) then
 				back = hero
 			end
@@ -2659,6 +2656,7 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	end
 	if battle.rush and move.hit then
 		fireCelestial(battle, fighter, heroes, move.hit, events, misses)
+		PassiveRunner.enemySpecial(battle, fighter, events)
 		-- As with a hero scene, don't launch a basic attack through the cast.
 		fighter.cooldown = math.max(fighter.cooldown, BattleConfig.ULTIMATE_GAP * attackRate(battle, fighter))
 		return
@@ -2821,6 +2819,7 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 			end
 		end
 	end
+	PassiveRunner.enemySpecial(battle, fighter, events)
 	if unleashed and fighter.alive then
 		-- Doom Unleashed burns UNLEASHED_COST of his own max HP each cast; it can fell him.
 		local cost = math.max(1, math.round(fighter.maxHp * RAID.UNLEASHED_COST))
@@ -2900,12 +2899,14 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 	end
 
 	local opponent = nearestOpponent(battle, fighter)
+	local canSwing = false
 	if opponent then
 		-- Haste, Slow and Flattened change how fast the attack timer runs. It may run past 0 by up to
 		-- this tick's worth, which the next attack's timer starts with, so a fighter attacks every
 		-- attackInterval even when that isn't a whole number of ticks (2026-12-12: before, every
 		-- attack came a tick late). A fighter kept from attacking longer doesn't save up attacks.
 		local step = dt * attackRate(battle, fighter)
+		canSwing = step > 0 -- A venting shooter has to wait even if a melee dash used up the cooldown.
 		fighter.cooldown = math.max(fighter.cooldown - step, -step)
 		useSpecial(battle, fighter, dt, events)
 		if not fighter.alive or battle.cutIn then
@@ -2915,7 +2916,7 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 	end
 	-- The attack's timer restarts as it begins, so a dash doesn't slow a fighter's rhythm down
 	-- (unless the trip takes longer than its attackInterval).
-	if fighter.action == "Home" and opponent and fighter.cooldown <= TIMER_DONE then
+	if fighter.action == "Home" and opponent and canSwing and fighter.cooldown <= TIMER_DONE then
 		fighter.cooldown += fighter.attackInterval
 		if fighter.ranged then
 			strike(battle, fighter, opponent, events)
@@ -3114,6 +3115,14 @@ local function isCharged(fighter: Fighter): boolean
 		and canAct(fighter)
 end
 
+function BattleSim.autoFor(battle: Battle, ownerId: number?): boolean
+	local owners = battle.ownerAuto
+	if owners and ownerId then
+		return owners[ownerId] == true
+	end
+	return battle.auto
+end
+
 -- Taps still come first. AUTO serves the longest-ready hero, front first for
 -- ties. Track readiness during the gap so fast front slots cannot starve the back.
 local function startReadyUltimate(battle: Battle, events: { BattleEvent })
@@ -3138,11 +3147,11 @@ local function startReadyUltimate(battle: Battle, events: { BattleEvent })
 			break
 		end
 	end
-	if chosen == nil and battle.auto then
+	if chosen == nil and (battle.auto or battle.ownerAuto) then
 		local oldest = math.huge
 		for _, fighter in battle.fighters do
 			local since = fighter.readySince
-			if since and since < oldest then
+			if since and since < oldest and BattleSim.autoFor(battle, fighter.ownerId) then
 				chosen = fighter
 				oldest = since
 			end
@@ -3798,6 +3807,9 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			local crit = canCrit and battle.rng:NextNumber() < hero.critChance
 			local damage = rollDamage(battle, hero, power * (if crit then hero.critDamage else 1))
 			dealDamage(battle, hero, target, damage, crit, true, events)
+		elseif target.raidFake and battle.raid then
+			-- A control-only ultimate also reveals a fake, even without damage.
+			fakeHit(battle, battle.raid, target, events, hero.id, false, true, nil, nil, nil)
 		end
 		tagHit(before, target)
 		if suits and suit then
@@ -4447,7 +4459,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	local absorb = ultimate.absorb
 	if absorb then
 		for _, fighter in battle.fighters do
-			if fighter.side == "Hero" and fighter.alive then
+			if fighter.side == "Hero" and fighter.alive and not fighter.dust then
 				fighter.barrierMax =
 					math.round(fighter.maxHp * absorb * (1 + PassiveRunner.shieldPower(hero)) * healScale(fighter))
 				fighter.barrier = fighter.barrierMax
@@ -4911,7 +4923,7 @@ local function tickAbilities(battle: Battle, dt: number, events: { BattleEvent }
 	local runs = abilityClockRuns(battle)
 	local inReach = #enemiesInReach(battle) > 0
 	for _, hero in battle.fighters do
-		if hero.side ~= "Hero" or #hero.abilities == 0 or not hero.alive then
+		if hero.side ~= "Hero" or #hero.abilities == 0 or not hero.alive or hero.dust then
 			continue
 		end
 		hero.abilityGap = math.max(0, hero.abilityGap - dt)
@@ -4931,7 +4943,7 @@ local function tickAbilities(battle: Battle, dt: number, events: { BattleEvent }
 			continue
 		end
 		for _, ability in hero.abilities do
-			if ability.timer <= TIMER_DONE and (ability.requested or battle.auto) then
+			if ability.timer <= TIMER_DONE and (ability.requested or BattleSim.autoFor(battle, hero.ownerId)) then
 				ability.requested = false
 				ability.timer = ability.cooldown
 				hero.abilityGap = ABILITY_SCENE
@@ -5229,7 +5241,7 @@ local function ruinBurst(battle: Battle, raid: RaidRun, events: { BattleEvent })
 	local boss = raid.boss
 	local special = EnemyDefinitions[boss.defId].special
 	local hit = if special then special.hit or 0 else 0
-	local heroes = heroesHere(battle)
+	local heroes = livingHeroes(battle)
 	raidCue(raid, events, "Ruin", heroes)
 	for _, hero in heroes do
 		local crit = battle.rng:NextNumber() < boss.critChance
@@ -5271,20 +5283,26 @@ local function tickRaid(battle: Battle, events: { BattleEvent })
 		end
 	elseif id == "RaidMadRobot" then
 		-- Threat Assessment: every PICK_EVERY seconds, or when his lock falls, the hero that dealt him
-		-- the most since he last picked (the front one if none did). The climb starts over.
+		-- the most over the last window. Resolve ties front first.
 		local lock = raid.lock
 		if now + TIMER_DONE >= raid.pickAt or not (lock and lock.alive and not lock.dust) then
+			local totals: { [Fighter]: number } = {}
+			local recent = {}
+			for _, hit in raid.dealt do
+				if hit.time > now - RAID.PICK_EVERY + TIMER_DONE then
+					table.insert(recent, hit)
+					totals[hit.hero] = (totals[hit.hero] or 0) + hit.amount
+				end
+			end
+			raid.dealt = recent
 			local picked: Fighter? = nil
-			local most = 0
-			for hero, dealt in raid.dealt do
-				if hero.alive and not hero.dust and dealt > most then
+			local most = -1
+			for _, hero in livingHeroes(battle) do
+				local dealt = totals[hero] or 0
+				if dealt > most then
 					picked, most = hero, dealt
 				end
 			end
-			if picked == nil then
-				picked = heroesHere(battle)[1]
-			end
-			raid.dealt = {}
 			raid.pickAt = now + RAID.PICK_EVERY
 			raid.bolts = 0
 			if view.climb ~= 0 then
@@ -5330,7 +5348,7 @@ local function tickRaid(battle: Battle, events: { BattleEvent })
 			end
 		end
 		-- The Snap ends after SNAP_SECONDS, or at once if every other hero fell.
-		if #raid.dust > 0 and (now + TIMER_DONE >= raid.dustUntil or #heroesHere(battle) == 0) then
+		if #raid.dust > 0 and (now + TIMER_DONE >= raid.dustUntil or #livingHeroes(battle) == 0) then
 			dustBack(raid, events)
 		end
 	elseif id == "RaidDrDemise" then
@@ -5864,9 +5882,9 @@ end
 
 -- The player tapped a hero's card. If the hero's ultimate is charged, it fires as soon as an enemy
 -- is in reach and no other ultimate is showing. Returns whether the tap counted.
-function BattleSim.requestUltimate(battle: Battle, fighterId: number): boolean
+function BattleSim.requestUltimate(battle: Battle, fighterId: number, ownerId: number?): boolean
 	for _, fighter in battle.fighters do
-		if fighter.id == fighterId and isCharged(fighter) then
+		if fighter.id == fighterId and fighter.ownerId == ownerId and isCharged(fighter) then
 			battle.requested[fighterId] = true
 			return true
 		end
@@ -5876,9 +5894,9 @@ end
 
 -- The player tapped one of a hero's ability squares (the piece in `slot`). If it's ready, it fires as
 -- soon as the hero can (tickAbilities). Returns whether the tap counted.
-function BattleSim.requestAbility(battle: Battle, fighterId: number, slot: string): boolean
+function BattleSim.requestAbility(battle: Battle, fighterId: number, slot: string, ownerId: number?): boolean
 	for _, fighter in battle.fighters do
-		if fighter.id == fighterId and fighter.alive then
+		if fighter.id == fighterId and fighter.ownerId == ownerId and fighter.alive then
 			for _, ability in fighter.abilities do
 				if ability.slot == slot and ability.timer <= TIMER_DONE then
 					ability.requested = true
@@ -6270,6 +6288,33 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 	reportAbilityTimers(battle, events)
 	reportBossCharges(battle, events)
 	return events
+end
+
+-- When the server falls behind, a battle catches up at most this many ticks in one frame and
+-- skips the rest, instead of piling up work.
+local MAX_TICKS_PER_FRAME = 8
+
+function BattleSim.advance(
+	run: { battle: Battle, owed: number, speed: number },
+	deltaTime: number
+): ({ BattleEvent }, number)
+	local tickLength = 1 / BattleConfig.TICK_RATE
+	-- An ultimate (its cut-in pause, then its animation) and a Boss Rush break between bosses
+	-- last the same real time at every speed.
+	local rate = if BattleSim.ultimatePlaying(run.battle) or BattleSim.rushBreak(run.battle) then 1 else run.speed
+	run.owed += deltaTime * rate
+	local events: { BattleTypes.BattleEvent } = {}
+	local ticks = 0
+	while run.owed >= tickLength and ticks < MAX_TICKS_PER_FRAME do
+		run.owed -= tickLength
+		ticks += 1
+		local stepEvents = BattleSim.step(run.battle, tickLength)
+		table.move(stepEvents, 1, #stepEvents, #events + 1, events)
+	end
+	if run.owed >= tickLength then
+		run.owed = 0
+	end
+	return events, tickLength / rate
 end
 
 return BattleSim

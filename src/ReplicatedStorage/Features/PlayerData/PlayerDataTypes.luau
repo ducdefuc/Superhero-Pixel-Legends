@@ -22,6 +22,8 @@ export type OriginBossSave = {
 -- Nightmare; what's open follows from it), RAIDS WON (every win, solo and party), AUTO RAID's switch
 -- and the last solo team (hero ids, front first).
 export type RaidsSave = {
+	-- Rolled pieces waiting for their definition or a free bag slot after AUTO RAID.
+	pending: { { gearId: string, quality: number } },
 	wins: { [string]: number },
 	highest: { [string]: number },
 	won: number,
@@ -307,6 +309,7 @@ export type PlayerCard = {
 	-- Team power as the battle screen shows it (gear, emblems and the pet counted).
 	power: number,
 	bestWave: number,
+	raidsWon: number,
 	-- Seconds played in all.
 	playtime: number,
 	team: { CardHero },

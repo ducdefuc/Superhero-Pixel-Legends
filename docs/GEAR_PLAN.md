@@ -2,7 +2,7 @@
 
 Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below), 152 with the Origin Boss's 30 (2026-12-14, built in
 batch O5; "Origin Boss" below), 170 with the World Boss's 18 (2026-12-14, designed in batch W2, built in W6;
-"World Boss" below), and 190 with the Raids' 20 (2026-12-15, designed in batch RD2, to be built in RD5; "Raids"
+"World Boss" below), and 190 with the Raids' 20 (2026-12-15, designed in batch RD2, built in RD5; "Raids"
 below). It covers each piece's stats, its passive, and the
 Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
@@ -455,7 +455,7 @@ and named by the owner, who also set their rarities: 3 Legendary, 9 Mythic, 7 Se
 20 in all. Every set has two weapons, two armors and one accessory (RAIDS.md, "The gear"). Their
 stats, passives and abilities are Claude's (batch RD2, 2026-12-15), priced like every other piece, and
 approved by the owner the same day.
-They're `planned` in `tools/gear/gear_plan.py` until RD5 puts them in `GearDefinitions`.
+RD5 registered them in `GearDefinitions`. The gear checker now requires all 190 pieces.
 
 - **Anyone can wear them,** with no origin bonus, as the World Boss pieces. `act = 0`, so POWER UP
   and REFORGE work. Each boss drops only its own (RAIDS.md, "Rewards").
@@ -511,7 +511,7 @@ They're `planned` in `tools/gear/gear_plan.py` until RD5 puts them in `GearDefin
   - a front hero's missing HP (Inevitable);
   - the debuffs on a target (Emerald Malice);
   - how often a save for any hero saves one (Grand Deception).
-- **New engine parts (RD5).** Several are shared with the bosses' kits, which RD4 builds first:
+- **New engine parts (RD5).** Several are shared with the bosses' kits, built in RD4:
   - a delayed strike: Stones of Ruin and the Rune Pillar, from the boss's Stones of Ruin and Doom's
     Retort;
   - the six stones fired on attacks, from his Six Stones;

@@ -1,6 +1,6 @@
 --!strict
 -- The PLAYERS list beside the battle (Client/Players): everyone in the server, each as a player
--- card (PlayerDataTypes.PlayerCard) with their level, team power, best wave, time played, team and
+-- card (PlayerDataTypes.PlayerCard) with their level, team power, best wave, raid wins, time played, team and
 -- pet. The screen asks with "List" when the list opens (and again while it stays open) and gets the
 -- cards back as "List". Cards are built from what the game plays with (admin mode's save while it's
 -- on), except the time played, which is always their own save's.
@@ -67,6 +67,7 @@ local function cardOf(player: Player, data: SaveData): PlayerCard
 		level = data.level,
 		power = HeroStats.teamPower(data.team, data.heroes, bonuses),
 		bestWave = data.bestWave,
+		raidsWon = data.raids.won,
 		playtime = PlayerDataService.playtime(player),
 		team = team,
 		pet = pet,

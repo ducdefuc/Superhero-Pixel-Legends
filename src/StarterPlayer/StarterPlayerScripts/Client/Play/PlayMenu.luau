@@ -1,8 +1,8 @@
 --!strict
 -- The PLAY Mission Select menu, opened from the left-rail PLAY tile.
 -- Displays the active battle strip (the Infinite wave, or the story stage) with RETURN TO BATTLE,
--- the wide Story banner (its next stage and stars; PLAY STORY opens the story menu), and four
--- superhero mode cards (INFINITE, WORLD BOSS, BOSS RUSH and ORIGIN BOSS). Built
+-- the wide Story banner (its next stage and stars; PLAY STORY opens the story menu), and five
+-- superhero mode cards (INFINITE, WORLD BOSS, BOSS RUSH, ORIGIN BOSS and RAIDS). Built
 -- on SuperheroTheme's Comic-Tech Arcade modal system.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,6 +37,7 @@ export type Callbacks = {
 	-- PLAY ORIGIN BOSS: the Origin Boss menu opens.
 	onOriginBoss: () -> (),
 	onWorldBoss: () -> (),
+	onRaids: () -> (),
 }
 
 export type PlayMenu = {
@@ -69,7 +70,7 @@ type ModeCardSpec = {
 	buttonPalette: SuperheroTheme.ButtonPalette,
 	live: boolean,
 	-- What a live card's button does.
-	action: ("Infinite" | "BossRush" | "OriginBoss" | "WorldBoss")?,
+	action: ("Infinite" | "BossRush" | "OriginBoss" | "WorldBoss" | "Raids")?,
 	toastMessage: string?,
 }
 
@@ -113,6 +114,7 @@ local function refreshLabels(menu: PlayMenu)
 	menu.activeWaveLabel.Text = if stage == "BOSS RUSH"
 			or stage == "WORLD BOSS"
 			or stage == "ORIGIN BOSS"
+			or stage == "RAIDS"
 		then `{stage}  —  ACTIVE NOW`
 		elseif stage then `STORY STAGE {stage}  —  ACTIVE NOW`
 		else `WAVE {menu.currentWave}  —  ACTIVE NOW`
@@ -280,8 +282,8 @@ local function buildStoryBanner(content: Frame, onStory: () -> ()): (TextLabel, 
 end
 
 local function buildModeCard(spec: ModeCardSpec, index: number, container: Frame, onSelect: () -> ()): TextLabel
-	local width = 0.238
-	local gap = 0.016
+	local gap = 0.012
+	local width = (1 - 4 * gap) / 5
 	local x = (index - 1) * (width + gap)
 
 	local card = Instance.new("Frame")
@@ -507,6 +509,19 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			},
 			live = true,
 		},
+		{
+			name = "RaidsCard",
+			title = "RAIDS",
+			banner = UiIcons.Banners.Raids,
+			subtitle = "SOLO  •  PARTY",
+			buttonText = "PLAY RAIDS",
+			action = "Raids",
+			accentTop = Color3.fromRGB(46, 156, 135),
+			accentMid = Color3.fromRGB(18, 94, 98),
+			accentDeep = Color3.fromRGB(8, 42, 58),
+			buttonPalette = SuperheroTheme.PALETTES.AutoOn,
+			live = true,
+		},
 	}
 
 	local infiniteMetaLabel: TextLabel
@@ -526,6 +541,10 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				modal.shade.Visible = false
 				SoundPlayer.play("ui_click")
 				callbacks.onOriginBoss()
+			elseif spec.action == "Raids" then
+				modal.shade.Visible = false
+				SoundPlayer.play("ui_click")
+				callbacks.onRaids()
 			elseif spec.live then
 				if menu.stage then
 					-- Leaves the story stage for the Infinite run.

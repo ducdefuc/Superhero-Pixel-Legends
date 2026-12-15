@@ -12,6 +12,7 @@ local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRush
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
+local Armory = require(script.Parent.Parent.Gear.Armory)
 local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
@@ -226,6 +227,7 @@ function Progress.normalize(data: SaveData)
 	data.originBoss = OriginBossRules.normalize((data :: any).originBoss, data.heroes)
 	data.worldBoss = WorldBossRules.normalize((data :: any).worldBoss)
 	data.raids = RaidsRules.normalize((data :: any).raids, data.heroes)
+	Armory.claimRaidDrops(data)
 	local savedRush = (data :: any).bossRush
 	local rush = (if typeof(savedRush) == "table" then savedRush else {}) :: { [string]: any }
 	data.bossRush = {

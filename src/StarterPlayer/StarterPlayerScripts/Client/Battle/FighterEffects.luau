@@ -37,6 +37,8 @@ function Art.proc(
 		FX.pop(h, "Ward", p.seal, pos, 0)
 	elseif cue == "Soothe" then
 		FX.pop(h, "Sleep", p.sleep, pos - UDim2.fromScale(0, 0.1), 0)
+	elseif cue == "ThreatLock" then
+		FX.pop(h, "Reticle", p.reticle, pos, 0, { from = 1.5, to = 0.9, time = 0.9 })
 	elseif cue == "DroneMark" then
 		FX.pop(h, "Scan", p.target, pos, 0, { from = 1.54, to = 0.76, time = 0.65 })
 		FX.throw(h, "Spy", p.drone, hero.center, pos - UDim2.fromScale(0, 0.17), 0.36, 0, function() end, 0)

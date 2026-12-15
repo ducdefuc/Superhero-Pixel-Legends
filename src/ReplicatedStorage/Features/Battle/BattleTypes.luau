@@ -26,6 +26,10 @@ export type FighterStats = {
 
 -- What the client needs to draw one fighter.
 export type FighterInfo = {
+	ownerId: number?, -- Party raids only, also on the corresponding TeamMember.
+	ownerGrade: number?,
+	ownerEmblem: string?,
+	ownerName: string?, -- Kept on the card if the player leaves mid-fight.
 	id: number,
 	side: Side,
 	defId: string,
@@ -72,6 +76,8 @@ export type WornPiece = {
 -- and emblem (EmblemStats.heroBonus; none if left out), and the pieces it wears, weapon first (for
 -- their passives; none if left out).
 export type TeamMember = {
+	ownerEmblem: string?,
+	ownerId: number?,
 	id: string,
 	-- Its place in the line (BattleConfig.HERO_HOME_X, TeamSlots): 1 is the front.
 	slot: number,
@@ -195,6 +201,7 @@ export type RushView = {
 -- The whole battle at one moment: sent when the screen opens and after a defeat restarts the run.
 -- Fallen heroes are included with hp 0, so a later revive has something to show.
 export type Snapshot = {
+	partyId: number?, -- Matches the RaidParty event with the member names.
 	-- The wave, or in a story stage the round.
 	wave: number,
 	fighters: { FighterInfo },

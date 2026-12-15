@@ -104,6 +104,9 @@ local function buildSquare(
 	button.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	button.ZIndex = 6
 	button.Parent = row
+	local card = row.Parent
+	button.Interactable = card ~= nil and card:IsA("GuiObject") and card.Interactable
+	button.Selectable = button.Interactable
 	SuperheroTheme.corner(button, 3)
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
@@ -164,7 +167,7 @@ local function buildSquare(
 		shown = "",
 	}
 	button.Activated:Connect(function()
-		if square.alive and timeLeft(squares, square, os.clock()) <= 0 then
+		if button.Interactable and square.alive and timeLeft(squares, square, os.clock()) <= 0 then
 			squares.onTap(square.fighterId, square.slot)
 		end
 	end)

@@ -45,13 +45,15 @@ AOE_ULTS = 0.5  # the share of the heroes' ultimates that reach every enemy (and
 LOCK_TARGET = 1.3  # the squad's top damage dealer is usually a back-line hero, like BACK_TARGET
 SNAP_RISK = 1.5  # damage taken by two heroes holding alone counts this much (they can fall)
 
-# The raid fights' scale (proposal, RD1). Origin fights at their recommendation last about 25 to
-# 30 s at 1x (ORIGIN_BALANCE.md); a raid aims at about 45 s, so its trait, three or four ultimates
-# and its twist all show. So 1.6x the Origin HP and about 1/1.75 its attack: a team at the power
-# wins a little more often than at an Origin Boss (AUTO RAID farms it). The attack grows from
-# 95,000 to 225,000 power as the Origin Bosses' does from Hard to Nightmare (105 to 135).
+# RD11. Keep these aligned with RaidsConfig and RaidsRules.statScale.
 REFERENCE_POWER = origin.REFERENCE_POWER
-HP_SCALE = 48
+SCALE = {
+    "DeceptiveGod": (74, .76),
+    "MadRobot": (76, .81),
+    "GauntletTitan": (58, .90),
+    "DrDemise": (77, .79),
+}
+FIRST_SCALE = (52, .77)
 ATTACK_LOW, ATTACK_HIGH = 60, 77
 ATTACK_FROM, ATTACK_TO = 95000, 225000
 
@@ -354,14 +356,16 @@ BOSSES = [
 
 
 def attack_scale(power):
-    """The base attack multiple at a power: 60 up to 95,000, rising to 77 at 225,000 (proposal)."""
+    """The base attack multiple at a power: 60 up to 95,000, rising to 77 at 225,000."""
     t = min(max((power - ATTACK_FROM) / (ATTACK_TO - ATTACK_FROM), 0), 1)
     return ATTACK_LOW + (ATTACK_HIGH - ATTACK_LOW) * t
 
 
-def stat_scale(power):
+def stat_scale(boss_id, tier):
+    power = POWERS[boss_id][tier]
+    hp, factor = FIRST_SCALE if boss_id == "DeceptiveGod" and tier == 0 else SCALE[boss_id]
     strength = (power / REFERENCE_POWER) ** (1 / origin.POWER_CURVE)
-    return HP_SCALE * strength, attack_scale(power) * strength
+    return hp * strength, attack_scale(power) * factor * strength
 
 
 def check():
@@ -405,16 +409,10 @@ def tier_table():
         out.append(f"| **{boss['name']}** | Power | " + " | ".join(fmt(p) for p in powers) + " |")
         out.append("| | Level shown | " + " | ".join(f"{origin.level_for_power(p):.0f}" for p in powers) + " |")
         cells = []
-        for p in powers:
-            hp, attack = stat_scale(p)
+        for tier in range(len(powers)):
+            hp, attack = stat_scale(boss["id"], tier)
             cells.append(f"{fmt(boss['hp'] * hp)} / {fmt(boss['attack_stat'] * attack)}")
         out.append("| | HP / attack | " + " | ".join(cells) + " |")
-    hp, attack = origin.stat_scale(95000, 105)
-    out.append("")
-    out.append(f"For scale, an Origin Boss on Hard (95,000) has 30x HP and 105x attack at 30,000 grown "
-               f"to {hp:.0f}x and {attack:.0f}x: Dormama has {fmt(6600 * hp)} HP and {fmt(58 * attack)} "
-               f"attack there. A raid boss at the same power has {stat_scale(95000)[0]:.0f}x and "
-               f"{stat_scale(95000)[1]:.0f}x.")
     return "\n".join(out)
 
 

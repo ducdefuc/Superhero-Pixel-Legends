@@ -31,7 +31,8 @@ type StatusEffect = StatusEffects.Effect
 --   "Attack": each normal attack, or `every` Nth (from the battle's first attack; `offset` says which
 --     of the N: every 2 with offset 1 is the 1st, 3rd, 5th...), or with `first` the first attack each
 --     wave. Its Mods change that attack's damage.
---   "Crit": a normal attack crits (`once` "Wave": the first crit each wave). "Dodge": the hero dodges an
+--   "EnemySpecial": an enemy casts its special, once per cast regardless of targets.
+--   "Crit": a normal attack crits (every Nth crit with `every`, `once` "Wave": the first crit each wave). "Dodge": the hero dodges an
 --     enemy's attack.
 --   "Kill": an enemy falls to the hero's damage (`by` "Blow", the default) or one it hit this wave
 --     (`by` "Hit"). "AnyKill": any enemy falls.
@@ -65,6 +66,7 @@ export type Trigger =
 	| "Timer"
 	| "OwnUltimate"
 	| "AnyUltimate"
+	| "EnemySpecial"
 	| "WouldFall"
 	| "Fall"
 	| "Revived"
@@ -85,6 +87,7 @@ export type Condition = {
 	firstHit: boolean?,
 	-- The hero's HP is below this share.
 	selfBelow: number?,
+	selfAbove: number?,
 	-- The hero has any of these effects (Bosspin's ascended Heavyweight: while he Taunts).
 	selfHas: { StatusEffect }?,
 	-- The hero has none of these effects.
@@ -145,6 +148,7 @@ export type Who =
 	| "Behind"
 	| "AllBehind"
 	| "Second"
+	| "SecondOrTarget"
 	| "Near"
 	| "TwoNear"
 	| "AllInPlace"
@@ -211,6 +215,11 @@ export type EffectKind =
 	| "Mod"
 	| "Strike"
 	| "Stars"
+	| "Overheat"
+	| "SpendHp"
+	| "Hide"
+	| "Delay"
+	| "BreakShield"
 	| "Titan"
 	| "Status"
 	| "Heal"
@@ -266,7 +275,7 @@ export type Effect = {
 	stat: Stat?,
 	value: number?,
 	max: number?,
-	scaling: ("Unhit" | "MissingHp")?,
+	scaling: ("Unhit" | "MissingHp" | "MissingSteps" | "Debuffs")?,
 	to: Who?,
 	power: number?,
 	effect: StatusEffect?,
@@ -279,7 +288,7 @@ export type Effect = {
 	scope: ("Wave" | "Battle" | "Target")?,
 	retain: number?, -- Fraction of a target stack kept on a switch.
 	staticCharge: boolean?,
-	refresh: boolean?, -- Replace this effect's unused empowerment on another proc.
+	refresh: boolean?, -- Refresh this effect's unused empowerment or charge on another proc.
 	team: boolean?,
 	effects: { Effect }?,
 	pool: { CurseOption }?,
@@ -296,6 +305,7 @@ export type Block = {
 	offset: number?,
 	first: boolean?,
 	alsoFirst: boolean?,
+	evenOnMiss: boolean?, -- Heat and HP costs apply on every swing.
 	waveTicks: number?,
 	rebirthOnly: boolean?,
 	seconds: number?,
@@ -365,6 +375,7 @@ local ADJECTIVE: { [string]: string } = {
 	Weaken = "Weakened",
 	ArmorBreak = "armor-broken",
 	Blind = "Blinded",
+	Confuse = "Confused",
 	Seal = "Sealed",
 	Despair = "despairing",
 	Moonless = "Moonless",
@@ -410,6 +421,9 @@ local function describeCondition(when: Condition?): string
 	end
 	if when.firstHit then
 		table.insert(parts, "on the first hit on each enemy")
+	end
+	if when.selfAbove then
+		table.insert(parts, `while above {percent(when.selfAbove)}% HP`)
 	end
 	if when.selfBelow then
 		table.insert(parts, `while below {percent(when.selfBelow)}% HP`)
@@ -457,6 +471,7 @@ local STRIKE_WHO: { [string]: string } = {
 	Behind = "the enemy behind the target",
 	AllBehind = "every enemy behind the target",
 	Second = "a second enemy",
+	SecondOrTarget = "the nearest other enemy, or the target again if alone",
 	Near = "every other enemy near the target",
 	TwoNear = "the two other enemies nearest the target",
 	AllInPlace = "every enemy in place",
@@ -531,6 +546,9 @@ local function describeAura(effect: Effect): string
 	local more = value >= 0
 	local stat = effect.stat
 	if stat == "enemyDamage" then
+		if effect.when and effect.when.specialHit then
+			return `enemy specials deal {amount}% less damage to every hero`
+		end
 		local whom = if effect.when and effect.when.attackerRanged then "ranged enemies deal" else "every enemy deals"
 		return `{whom} {amount}% {if more then "more" else "less"} damage to the heroes`
 	elseif stat == "enemyDamageTaken" then
@@ -588,6 +606,13 @@ function describeEffect(effect: Effect): string
 		if scaling == "Unhit" then
 			text =
 				`deals {percent(effect.value)}% more damage for each second it isn't hit (up to {percent(effect.max)}%)`
+		elseif scaling == "Debuffs" then
+			text = `deals {percent(effect.value)}% more damage per debuff on the target (up to {effect.count})`
+		elseif scaling == "MissingSteps" then
+			text =
+				`takes {percent(-(effect.value or 0))}% less damage per {percent(effect.share)}% of HP missing (up to {percent(
+					-(effect.max or 0)
+				)}%)`
 		elseif scaling == "MissingHp" then
 			text = `deals {percent((effect.value or 0) * 0.02)}% more damage for every 2% of HP missing (up to {percent(
 				effect.max
@@ -595,6 +620,20 @@ function describeEffect(effect: Effect): string
 		else
 			text = describeStat(effect.stat, effect.value or 0)
 		end
+	elseif kind == "Overheat" then
+		text =
+			`gains {percent(effect.value)}% attack speed up to {percent(effect.max)}%, then stops attacking for {effect.seconds}s and blasts its target for {percent(
+				effect.power
+			)}% of attack`
+	elseif kind == "SpendHp" then
+		text = `spends {percent(effect.share)}% of max HP (never below {percent(effect.value)}%)`
+	elseif kind == "Hide" then
+		text = `becomes untargetable for {effect.seconds}s`
+	elseif kind == "Delay" then
+		local aim = if effect.to then `marks {who(effect.to, "Target")}, then ` else ""
+		text = `{aim}after {effect.seconds}s, {describeEffects(effect.effects or {})}`
+	elseif kind == "BreakShield" then
+		text = `removes Shields from {who(effect.to, "AllEnemies")}`
 	elseif kind == "Stars" then
 		text = `sets a star on the target. At {effect.count} stars they burst for {percent(effect.power)}% of attack`
 	elseif kind == "Titan" then
@@ -696,6 +735,9 @@ function describeEffect(effect: Effect): string
 		text = `it's left at 1 HP and can't drop below it for {number(effect.seconds or 0)}s (Undying)`
 	elseif kind == "Restore" then
 		text = `it's left at {percent(effect.share)}% HP instead`
+		if effect.effects then
+			text ..= ", " .. describeEffects(effect.effects)
+		end
 	elseif kind == "Afterimage" then
 		text = "an afterimage takes the next attack in its place"
 	elseif kind == "Revive" then
@@ -842,7 +884,12 @@ local function describeTrigger(block: Block): string?
 			return "Each attack"
 		end
 		return `Every {ordinal(every)} attack`
+	elseif on == "EnemySpecial" then
+		return "When an enemy uses its special"
 	elseif on == "Crit" then
+		if block.every then
+			return `Every {ordinal(block.every)} crit`
+		end
 		return if block.once == "Wave" then "Its first crit each wave" else "Each crit"
 	elseif on == "Dodge" then
 		return "After it dodges"
@@ -964,6 +1011,7 @@ local SCALED: { [string]: { string } } = {
 	Mod = { "value", "max" },
 	Strike = { "power" },
 	Stars = { "power" },
+	Overheat = { "value", "max", "power" },
 	Titan = { "power" },
 	Revive = { "share" },
 	Status = { "strength" },

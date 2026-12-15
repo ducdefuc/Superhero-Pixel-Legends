@@ -78,14 +78,11 @@ local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBoss
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local RaidsProgress = require(script.Parent.Parent.Raids.RaidsProgress)
+local RaidParty = require(script.Parent.Parent.Raids.RaidParty)
 local originRandom = Random.new()
 local raidRandom = Random.new()
 
 type StagePlan = BattleTypes.StagePlan
-
--- When the server falls behind, a battle catches up at most this many ticks in one frame and
--- skips the rest, instead of piling up work.
-local MAX_TICKS_PER_FRAME = 8
 
 -- A World Boss fight's link to the shared HP: its window and boss, the damage taken from the battle
 -- and not yet sent, whether a send is on its way, the damage the shared HP accepted, seconds until
@@ -105,6 +102,7 @@ type Running = {
 	origin: OriginBossProgress.Run?,
 	-- A raid (RaidsProgress): its boss, difficulty and team, and whether it was settled.
 	raid: RaidsProgress.Run?,
+	raidCountdown: boolean?,
 	world: WorldLink?,
 	battle: BattleSim.Battle,
 	-- 1, 2 or 3: how many ticks run in the time one tick takes at normal speed.
@@ -136,7 +134,7 @@ local BattleService = {}
 
 -- Defined below (with the World Boss fight's sending, and the raids).
 local flushQueued: (Player, any) -> ()
-local raidOver: (Player, any, boolean, number, number) -> ()
+local raidOver: (Player, Running, boolean, number, number) -> ()
 
 local running: { [Player]: Running } = {}
 -- The BattleEvents remote, once start has found it.
@@ -252,6 +250,61 @@ local function sendSnapshot(player: Player, run: Running)
 	end
 end
 
+-- Party runs own a separate clock. Infinite stays parked, including its pause and wave.
+local function partyPlayer(id: number): Player
+	return assert(Players:GetPlayerByUserId(id), "Missing party player")
+end
+
+local parties = RaidParty.new({
+	get = function(id)
+		local player = Players:GetPlayerByUserId(id)
+		return if player then PlayerDataService.get(player) else nil
+	end,
+	admin = function(id)
+		local player = partyPlayer(id)
+		return PlayerDataService.ownSave(player) ~= PlayerDataService.get(player)
+	end,
+	available = function(id)
+		local run = running[partyPlayer(id)]
+		return run ~= nil and not (run.story or run.raid or run.rush or run.world or run.origin or run.battle.lab)
+	end,
+	name = function(id)
+		return partyPlayer(id).DisplayName
+	end,
+	send = function(id, key, ...)
+		local player = Players:GetPlayerByUserId(id)
+		if eventsRemote and player then
+			eventsRemote:FireClient(player, key, ...)
+		end
+	end,
+	restore = function(id)
+		local player = partyPlayer(id)
+		local run = running[player]
+		local save = PlayerDataService.get(player)
+		if run and save then
+			run.battle.auto = save.settings.auto
+			run.speed = save.settings.speed
+			sendSnapshot(player, run)
+			if eventsRemote then
+				eventsRemote:FireClient(player, "AutoRaid", save.raids.auto)
+			end
+		end
+	end,
+	changed = function(id)
+		PlayerDataService.changed(partyPlayer(id))
+	end,
+	ultimate = function(id)
+		PlayerDataService.track(partyPlayer(id), "ultimates", 1)
+	end,
+	force = function(id)
+		local player = partyPlayer(id)
+		local piece = forcedPiece[player]
+		forcedPiece[player] = nil
+		return piece
+	end,
+})
+local nextInvite: { [Player]: number } = {}
+
 -- Sends the World Boss fight's damage so far to the shared HP (yields). With `last`, everything left,
 -- waiting for a send already on its way; otherwise only if none is, and the fight hears the HP left
 -- (other players' damage, which can fell him) or that the window closed.
@@ -358,6 +411,7 @@ local function settleWorld(player: Player, run: Running, tell: boolean, seconds:
 end
 
 local function leaving(player: Player, run: Running?)
+	parties.leave(player.UserId, false)
 	if run and run.world then
 		settleWorld(player, run, false)
 	end
@@ -366,6 +420,7 @@ end
 -- Called by PlayerDataService while the profile is still available. Detach first so the
 -- simulation cannot produce more damage while the outstanding sends are being drained.
 function BattleService.playerRemoving(player: Player)
+	nextInvite[player] = nil
 	local run = running[player]
 	running[player] = nil
 	unkillable[player] = nil
@@ -699,7 +754,13 @@ end
 
 -- A solo raid: the boss alone, the team snapshotted with its gear, emblems and the equipped pet, for
 -- this fight only. Returns whether it started, and why not.
-function BattleService.startRaid(player: Player, id: unknown, difficulty: unknown, squad: unknown): (boolean, string)
+function BattleService.startRaid(
+	player: Player,
+	id: unknown,
+	difficulty: unknown,
+	squad: unknown,
+	repeated: boolean?
+): (boolean, string)
 	local save = PlayerDataService.get(player)
 	if not save then
 		return false, "YOUR SAVE ISN'T LOADED YET"
@@ -708,6 +769,10 @@ function BattleService.startRaid(player: Player, id: unknown, difficulty: unknow
 	if not spec then
 		return false, reason
 	end
+	if repeated and RaidsProgress.bagFull(save) then
+		return false, "YOUR GEAR BAG IS FULL"
+	end
+	spec.repeated = repeated
 	local run = newRun(player, save, RaidsRules.plan(spec.boss, spec.difficulty), nil, spec)
 	if not run then
 		return false, "INVALID TEAM"
@@ -742,14 +807,22 @@ local function raidAgain(player: Player, run: Running)
 		remote:FireClient(player, "AutoRaidStopped", "YOUR GEAR BAG IS FULL")
 		return
 	end
+	run.raidCountdown = true
 	remote:FireClient(player, "RaidAgain", RaidsConfig.AUTO_COUNTDOWN)
 	task.delay(RaidsConfig.AUTO_COUNTDOWN, function()
 		local now = PlayerDataService.get(player)
-		if running[player] ~= run or now == nil or not now.raids.auto or player.Parent ~= Players then
+		if
+			not run.raidCountdown
+			or running[player] ~= run
+			or now == nil
+			or not now.raids.auto
+			or player.Parent ~= Players
+		then
 			return
 		end
+		run.raidCountdown = nil
 		local ok, reason =
-			BattleService.startRaid(player, raid.boss.id, RaidsConfig.DIFFICULTIES[raid.difficulty], raid.squad)
+			BattleService.startRaid(player, raid.boss.id, RaidsConfig.DIFFICULTIES[raid.difficulty], raid.squad, true)
 		if not ok and eventsRemote then
 			eventsRemote:FireClient(player, "AutoRaidStopped", reason)
 		end
@@ -761,7 +834,7 @@ end
 function raidOver(player: Player, run: Running, won: boolean, seconds: number, falls: number)
 	local raid = run.raid
 	local save = PlayerDataService.get(player)
-	if raid == nil or save == nil then
+	if raid == nil or raid.settled or save == nil then
 		return
 	end
 	if won then
@@ -788,6 +861,10 @@ function BattleService.setAutoRaid(player: Player, on: boolean)
 		return
 	end
 	save.raids.auto = on
+	local run = running[player]
+	if not on and run then
+		run.raidCountdown = nil
+	end
 	PlayerDataService.changed(player)
 	if eventsRemote then
 		eventsRemote:FireClient(player, "AutoRaid", on)
@@ -831,6 +908,9 @@ function BattleService.startWorldBoss(player: Player, expected: unknown?): (bool
 	if WorldBossService.window() ~= window then
 		return false, "WORLD BOSS CHANGED: TRY AGAIN"
 	end
+	if parties.active(player.UserId) then
+		return false, "LEAVE THE PARTY FIRST"
+	end
 	local run = newRun(player, save, WorldBossRules.plan(boss, teamPowerOf(save), maxHp, left))
 	if run == nil then
 		return false, "RECRUIT YOUR TEAM FIRST"
@@ -858,6 +938,7 @@ end
 -- The player's team or equipped pet may have changed in their save: their battle takes them, which
 -- restarts the wave being fought if anything is different (BattleSim.changeTeam).
 function BattleService.refresh(player: Player)
+	parties.refresh(player.UserId)
 	local run = running[player]
 	local save = PlayerDataService.get(player)
 	local remote = eventsRemote
@@ -869,7 +950,7 @@ function BattleService.refresh(player: Player)
 		return
 	end
 	local events = BattleSim.changeTeam(run.battle, Progress.battleTeam(save), Progress.battlePet(save))
-	if #events > 0 then
+	if #events > 0 and not parties.active(player.UserId) then
 		remote:FireClient(player, "Events", events)
 	end
 end
@@ -892,6 +973,8 @@ end
 -- The player's save was swapped (admin mode on or off): their battle starts over from it, on its
 -- checkpoint wave with its team, pet, speed and AUTO. A save without a team stops the battle.
 function BattleService.restartFromSave(player: Player)
+	parties.leave(player.UserId, false)
+	forcedPiece[player] = nil
 	local save = PlayerDataService.get(player)
 	local remote = eventsRemote
 	if save == nil or remote == nil then
@@ -933,6 +1016,15 @@ end
 --   that effect; "ClearStatuses" takes every effect off everyone.
 -- Returns whether it did it, and what to tell the player.
 function BattleService.admin(player: Player, command: string, value: any, target: any): (boolean, string)
+	if command == "RaidFill" then
+		return parties.fill(player.UserId)
+	end
+	if parties.active(player.UserId) and command ~= "Unkillable" then
+		if command == "RaidWin" then
+			return parties.win(player.UserId)
+		end
+		return false, "LEAVE THE PARTY FIRST"
+	end
 	if command == "Unkillable" then
 		local on = value == true
 		unkillable[player] = if on then true else nil
@@ -1027,6 +1119,9 @@ export type LabSpec = {
 --   "Exit" ends it: the battle starts over on the save's checkpoint, with its team, pet and AUTO.
 -- Returns whether it did it, and what to tell the player.
 function BattleService.lab(player: Player, command: string, value: any): (boolean, string)
+	if parties.contains(player.UserId) then
+		return false, "LEAVE THE PARTY FIRST"
+	end
 	local run = running[player]
 	local save = PlayerDataService.get(player)
 	local remote = eventsRemote
@@ -1152,6 +1247,26 @@ function BattleService.start()
 
 	battleRequest.OnServerEvent:Connect(
 		function(player: Player, action: unknown, value: unknown, extra: unknown, squad: unknown)
+			local id = player.UserId
+			if action == "RaidParty" then
+				if value == "Invite" then
+					if os.clock() < (nextInvite[player] or 0) then
+						return
+					end
+					nextInvite[player] = os.clock() + 2
+				end
+				local ok, reason = parties.request(id, value, extra, squad)
+				if not ok then
+					battleEvents:FireClient(player, "RaidPartyRefused", reason)
+				end
+				return
+			elseif parties.active(id) or (action == "SetAutoRaid" and parties.contains(id)) then
+				local ok, reason = parties.input(id, action, value, extra)
+				if not ok and action ~= "Ultimate" and action ~= "Ability" then
+					battleEvents:FireClient(player, "RaidPartyRefused", reason)
+				end
+				return
+			end
 			if action == "Ready" then
 				-- Also covers a client that reopens its screen: it gets the battle as it is now.
 				local run = getOrStart(player)
@@ -1254,9 +1369,12 @@ function BattleService.start()
 		end
 	)
 
-	local tickLength = 1 / BattleConfig.TICK_RATE
 	RunService.Heartbeat:Connect(function(deltaTime)
+		parties.step(deltaTime)
 		for player, run in running do
+			if parties.active(player.UserId) then
+				continue
+			end
 			local world = run.world
 			if world and not world.settled and WorldBossService.now() >= WorldBossRules.windowEnd(world.window) then
 				-- The store's grace period is only for damage dealt before the cutoff.
@@ -1267,26 +1385,10 @@ function BattleService.start()
 			if run.paused then
 				continue
 			end
-			-- An ultimate (its cut-in pause, then its animation) and a Boss Rush break between bosses
-			-- last the same real time at every speed.
-			local rate = if BattleSim.ultimatePlaying(run.battle) or BattleSim.rushBreak(run.battle)
-				then 1
-				else run.speed
-			run.owed += deltaTime * rate
-			local events: { BattleTypes.BattleEvent } = {}
-			local ticks = 0
-			while run.owed >= tickLength and ticks < MAX_TICKS_PER_FRAME do
-				run.owed -= tickLength
-				ticks += 1
-				local stepEvents = BattleSim.step(run.battle, tickLength)
-				table.move(stepEvents, 1, #stepEvents, #events + 1, events)
-			end
-			if run.owed >= tickLength then
-				run.owed = 0
-			end
+			local events, interval = BattleSim.advance(run, deltaTime)
 			if #events > 0 then
 				-- With the real seconds between steps, which the client glides moves over.
-				battleEvents:FireClient(player, "Events", events, tickLength / rate)
+				battleEvents:FireClient(player, "Events", events, interval)
 			end
 			handleRewards(player, run, events)
 			if world and not world.settled then

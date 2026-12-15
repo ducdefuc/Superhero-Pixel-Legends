@@ -24,6 +24,7 @@ export type Pose = HeroLeap.Pose
 -- A fighter on the screen: its middle (where hits land), its feet, and its size, in canvas scale.
 -- A live root lets effects that last through a dash stay attached to the fighter.
 export type Spot = {
+	shieldBurned: boolean?,
 	attackPose: Pose?,
 	center: UDim2,
 	feet: UDim2,

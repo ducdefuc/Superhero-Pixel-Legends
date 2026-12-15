@@ -398,6 +398,11 @@ local HeroAudioMap = {
 		Odin = { cast = "summon_charge_big", hit = "atk_shield_clang", impact = "ult_thunder_bolt" },
 		MisterWicked = { cast = "ult_psychic_wave", hit = "atk_mystic_cast", impact = "ult_organic_erupt" },
 		ElevatedEvolusionary = { cast = "ult_portal_rip", hit = "atk_sonic_pulse", impact = "ult_cosmic_snap" },
+		-- Raid bosses
+		RaidGauntletTitan = { cast = "summon_charge_big", hit = "ult_time_tick", impact = "ult_cosmic_snap" },
+		RaidDrDemise = { cast = "ult_electric_chain", hit = "atk_electric_baton", impact = "ult_thunder_bolt" },
+		RaidDeceptiveGod = { cast = "ult_portal_rip", hit = "atk_mystic_cast", impact = "ult_cosmic_snap" },
+		RaidMadRobot = { cast = "ult_metal_charge", hit = "atk_laser_zip", impact = "ult_energy_beam" },
 		-- World Boss scenes
 		Galaxus = { cast = "ult_portal_rip", hit = "atk_sonic_pulse", impact = "ult_cosmic_snap" },
 		Infinity = { cast = "ult_psychic_wave", hit = "atk_elemental_cast", impact = "ult_cosmic_snap" },

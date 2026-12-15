@@ -13,6 +13,24 @@ type Boss = Definitions.Boss
 
 local Rules = {}
 
+-- A free slot is reserved for each member who has yet to place a hero.
+-- Join and Place both use this check. A slot belongs to a player, not a hero id.
+export type PartySlot = { ownerId: number, heroId: string }
+function Rules.room(members: { number }, slots: { [number]: PartySlot }, newcomer: boolean): boolean
+	local represented: { [number]: boolean } = {}
+	local free = Config.TEAM_SIZE
+	for _, slot in slots do
+		represented[slot.ownerId] = true
+		free -= 1
+	end
+	for _, id in members do
+		if not represented[id] then
+			free -= 1
+		end
+	end
+	return free >= (if newcomer then 1 else 0)
+end
+
 -- A difficulty's place (1 Normal, 2 Hard, 3 Nightmare), or nil.
 function Rules.difficultyIndex(name: unknown): number?
 	for index, difficulty in Config.DIFFICULTIES do
@@ -29,7 +47,7 @@ function Rules.key(id: string, index: number): string
 end
 
 function Rules.newSave(): Save
-	return { wins = {}, highest = {}, won = 0, auto = false, squad = {} }
+	return { wins = {}, highest = {}, won = 0, auto = false, squad = {}, pending = {} }
 end
 
 local function count(value: any, limit: number): number
@@ -40,7 +58,7 @@ local function count(value: any, limit: number): number
 		else 0
 end
 
--- A raid team: 1 to TEAM_SIZE owned heroes, no one twice, any origin. Don't use # or ipairs on an
+-- A solo raid team: exactly TEAM_SIZE owned heroes, no one twice, any origin. Don't use # or ipairs on an
 -- untrusted, possibly sparse table.
 function Rules.squad(owned: { [string]: PlayerDataTypes.HeroSave }, input: unknown): ({ string }?, string)
 	if typeof(input) ~= "table" then
@@ -48,10 +66,10 @@ function Rules.squad(owned: { [string]: PlayerDataTypes.HeroSave }, input: unkno
 	end
 	local ids: { string } = {}
 	local seen: { [string]: boolean } = {}
-	local total, last = 0, 0
+	local total = 0
 	for k, id in input :: { [any]: any } do
 		if typeof(k) ~= "number" or k % 1 ~= 0 or k < 1 or k > Config.TEAM_SIZE or typeof(id) ~= "string" then
-			return nil, `PICK 1 TO {Config.TEAM_SIZE} HEROES`
+			return nil, `PICK {Config.TEAM_SIZE} HEROES`
 		end
 		if not HeroDefinitions[id] or not owned[id] then
 			return nil, "HERO NOT OWNED"
@@ -61,11 +79,10 @@ function Rules.squad(owned: { [string]: PlayerDataTypes.HeroSave }, input: unkno
 		end
 		seen[id] = true
 		total += 1
-		last = math.max(last, k)
 		ids[k] = id
 	end
-	if total == 0 or total ~= last then
-		return nil, `PICK 1 TO {Config.TEAM_SIZE} HEROES`
+	if total ~= Config.TEAM_SIZE then
+		return nil, `PICK {Config.TEAM_SIZE} HEROES`
 	end
 	return ids, ""
 end
@@ -93,6 +110,20 @@ function Rules.normalize(raw: any, owned: { [string]: PlayerDataTypes.HeroSave }
 	end
 	save.won = count(raw.won, math.huge)
 	save.auto = raw.auto == true
+	if typeof(raw.pending) == "table" then
+		for _, piece in raw.pending do
+			if
+				typeof(piece) == "table"
+				and typeof(piece.gearId) == "string"
+				and Definitions.byPiece[piece.gearId]
+				and typeof(piece.quality) == "number"
+				and piece.quality >= 0
+				and piece.quality <= 1
+			then
+				table.insert(save.pending, { gearId = piece.gearId, quality = piece.quality })
+			end
+		end
+	end
 	local squad = Rules.squad(owned, raw.squad)
 	if squad then
 		save.squad = squad
@@ -108,7 +139,8 @@ function Rules.open(save: Save, id: string, index: number): (boolean, string)
 	if not rung or not Config.DIFFICULTIES[index] then
 		return false, "NO SUCH RAID"
 	end
-	if rung > 1 and (save.highest[Definitions.BOSSES[rung - 1].id] or 0) < 1 then
+	-- A guest can clear a later boss through the leader's unlocks. Keep that earned access.
+	if rung > 1 and (save.highest[id] or 0) == 0 and (save.highest[Definitions.BOSSES[rung - 1].id] or 0) < 1 then
 		return false, `BEAT {string.upper(Definitions.BOSSES[rung - 1].name)} ON NORMAL FIRST`
 	end
 	if index > (save.highest[id] or 0) + 1 then
@@ -132,15 +164,17 @@ end
 
 -- A boss's HP and attack at a power, as multiples of his base stats (RAIDS.md, "Tiers"): the attack
 -- multiple climbs from ATTACK_LOW to ATTACK_HIGH between ATTACK_FROM and ATTACK_TO power.
-function Rules.statScale(power: number): (number, number)
+function Rules.statScale(id: string, index: number): (number, number)
+	local power = Config.POWERS[id][index]
+	local scale = if id == "RaidDeceptiveGod" and index == 1 then Config.FIRST_SCALE else Config.SCALE[id]
 	local share = math.clamp((power - Config.ATTACK_FROM) / (Config.ATTACK_TO - Config.ATTACK_FROM), 0, 1)
 	local attack = Config.ATTACK_LOW + (Config.ATTACK_HIGH - Config.ATTACK_LOW) * share
-	return BossScaling.forPower(power, Config.HP_SCALE, attack)
+	return BossScaling.forPower(power, scale.hp, attack * scale.attack)
 end
 
 -- The boss's fight on a difficulty: one round, the boss alone.
 function Rules.plan(boss: Boss, index: number): BattleTypes.StagePlan
-	local hp, attack = Rules.statScale(Config.POWERS[boss.id][index])
+	local hp, attack = Rules.statScale(boss.id, index)
 	return {
 		key = "Raid",
 		raidBoss = boss.id,

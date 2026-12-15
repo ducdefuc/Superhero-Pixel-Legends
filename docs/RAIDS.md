@@ -281,20 +281,13 @@ are the owner's (2026-12-15):**
 | 3. Gauntlet Titan | 70,000 | 140,000 | 180,000 |
 | 4. Dr Demise | 90,000 | 180,000 | 240,000 |
 
-**The stats (RD1; proposal).** Measured fights in O10 (`ORIGIN_BALANCE.md`):
-- An Origin Boss at its recommended power lasts about 25 to 38 s at 1x.
-- A raid aims longer, about 45 s, so his trait, three or four ultimates and his twist all show,
-  and it feels like a boss fight.
+**The stats after RD11**
 
-So, at 30,000:
-- **HP:** 48x his base HP, the Origin Bosses' 30x times 1.6.
-- **Attack:** 60x his base attack, their 105x divided by 1.75.
-
-Both grow with power on `BossScaling`'s curve. The attack multiple also climbs from 60x at 95,000 to
-77x at 225,000, as theirs climbs from 105x to 135x on Nightmare. A team at the power then takes about
-0.9 of the damage it takes over an Origin fight, spread over a longer fight, so it wins a little more
-often: that suits AUTO RAID. RD4 checks the length with headless fights and RD11 tunes it. The level
-on the screen follows the power, as for Origin Boss.
+Bosses use the recommendation for the selected encounter on the shared
+`BossScaling` curve. Each has a separate HP multiplier and attack factor.
+The opening fight has its own settings to accommodate heroes without gear.
+The other eleven encounters averaged 44.4 seconds at 1× across three geared
+squads. See [Raid balance](RAIDS_BALANCE.md) for the full results.
 
 <!-- TIERS START -->
 
@@ -302,18 +295,16 @@ on the screen follows the power, as for Origin Boss.
 |---|---|---|---|---|
 | **Deceptive God** | Power | 30,000 | 60,000 | 120,000 |
 | | Level shown | 65 | 75 | 85 |
-| | HP / attack | 316,800 / 3,480 | 539,941 / 5,931 | 920,255 / 10,660 |
+| | HP / attack | 343,200 / 2,680 | 832,410 / 4,508 | 1,418,727 / 8,101 |
 | **Mad Robot** | Power | 50,000 | 100,000 | 140,000 |
 | | Level shown | 73 | 82 | 87 |
-| | HP / attack | 483,507 / 5,155 | 824,071 / 8,882 | 1,067,507 / 12,498 |
+| | HP / attack | 765,553 / 4,176 | 1,304,779 / 7,194 | 1,690,219 / 10,123 |
 | **Gauntlet Titan** | Power | 70,000 | 140,000 | 180,000 |
 | | Level shown | 77 | 87 | 91 |
-| | HP / attack | 681,604 / 7,138 | 1,161,699 / 13,360 | 1,409,454 / 17,496 |
+| | HP / attack | 823,605 / 6,425 | 1,403,719 / 12,024 | 1,703,090 / 15,746 |
 | **Dr Demise** | Power | 90,000 | 180,000 | 240,000 |
 | | Level shown | 81 | 91 | 95 |
-| | HP / attack | 759,918 / 8,381 | 1,295,174 / 16,931 | 1,615,975 / 22,873 |
-
-For scale, an Origin Boss on Hard (95,000) has 30x HP and 105x attack at 30,000 grown to 73x and 255x: Dormama has 480,556 HP and 14,781 attack there. A raid boss at the same power has 116x and 146x.
+| | HP / attack | 1,219,034 / 6,621 | 2,077,675 / 13,376 | 2,592,294 / 18,070 |
 
 <!-- TIERS END -->
 
@@ -322,39 +313,34 @@ Boss asks 30,000, 95,000 and 225,000; a maxed Mythic team is about 260,000; Boss
 to 450,000. So Normal on Deceptive God matches Origin Boss's Easy, and Nightmare on Dr Demise sits
 just above Origin Boss's Nightmare.
 
-### Rewards (proposal; RD11 tunes them)
+### Rewards after RD11
 
-Every member, every win:
+Every member gets the full payout and an individual gear roll on each win.
+The table shows Deceptive God's pay. Multiply gems and ore by 1.15 for Mad
+Robot, 1.3 for Gauntlet Titan and 1.5 for Dr Demise, rounded to the nearest
+whole unit. Scrolls and tokens stay the same.
 
 | Difficulty | Gems | XP scrolls | Ore | Emblem tokens |
-|---|---|---|---|---|
-| Normal | 150 | 2 Medium | 15 | 1 |
-| Hard | 350 | 2 Large | 35 | 1 |
-| Nightmare | 800 | 4 Large | 70 | 2 |
+|---|---:|---|---:|---:|
+| Normal | 60 | 1 Medium | 6 | 1 |
+| Hard | 140 | 1 Large | 14 | 1 |
+| Nightmare | 320 | 2 Large | 28 | 1 |
 
-Higher on the ladder pays more: Deceptive God 1x, Mad Robot 1.15x, Gauntlet Titan 1.3x, Dr Demise
-1.5x. For scale: at about 40 wins an hour on AUTO RAID, Nightmare on Deceptive God pays about 32,000
-gems an hour.
-
-**RD1 changes that guess.** A fight of about 45 s at 1x is about 25 to 30 s at 2x with the
-countdown and the cut-ins, so AUTO RAID may win about 100 an hour, not 40. If RD11 measures that, the
-pay and odds below come down to about 40% of these. Infinite pays about 34,000 an hour at wave 50 and
-65,000 to 80,000 at wave 95 (`PLAN.md`). Raids pay less in gems because they drop gear.
-
-**The gear roll:** one roll a win for each member, at most one piece. The rarity's share is split
-evenly among the set's pieces of that rarity. A set with no Legendary (Gauntlet Titan, Dr Demise)
-has no Legendary roll; the ladder's pay makes up for it.
+A win drops at most one piece. Each rarity's chance is split equally
+among its pieces. Skip absent rarities without reallocating their odds.
+Only Deceptive God and Mad Robot have Legendary drops. Only Dr Demise
+has a Divine drop. AUTO SELL can sell Legendary raid drops.
 
 | Difficulty | Legendary | Mythic | Secret | Divine |
-|---|---|---|---|---|
-| Normal | 6% | 0.05% | 0.005% | 0.001% |
-| Hard | 12% | 0.12% | 0.01% | 0.002% |
-| Nightmare | 20% | 0.25% | 0.02% | 0.004% |
+|---|---:|---:|---:|---:|
+| Normal | 2.4% | 0.02% | 0.002% | 0.0004% |
+| Hard | 4.8% | 0.048% | 0.004% | 0.0008% |
+| Nightmare | 8% | 0.1% | 0.008% | 0.0016% |
 
-At 40 wins an hour on Nightmare: a Mythic about every 10 hours, a Secret about every 125 hours, and
-Demise's Mask about every 625 hours. For scale, Origin Boss on Nightmare gives 1% Mythic and 0.1%
-Secret a boss each hour (6% and 0.6% an hour over all six). The grade is rolled as for any drop.
-Auto sell applies to Legendaries as for story drops.
+On the fitted Mythic squad, Nightmare at 2× solo projects to about 86–91
+wins and 27,600–43,800 gems per hour. This assumes uninterrupted AUTO RAID
+and bag space. The [balance report](RAIDS_BALANCE.md) compares party rates,
+other gear sets, Infinite and Origin Boss.
 
 **RAIDS WON** counts every win, solo and party, and goes on the profile (`PLAN.md`).
 
@@ -363,7 +349,7 @@ bosses with limited gear, and two bosses at once. They can come later.
 
 ## The gear: how it's designed (RD2, approved by the owner 2026-12-15)
 
-All 20 pieces are designed and priced in `tools/gear/gear_plan.py` (`planned` until RD5 builds them).
+All 20 pieces are designed and priced in `tools/gear/gear_plan.py` and registered in `GearDefinitions`.
 Their tables, their 17 abilities and their new engine parts are in `GEAR_PLAN.md` ("Raids", "Every
 piece" and "The Mythic abilities"). Every passive is within 9% of its budget and every ability within
 7% of its own.
@@ -552,6 +538,68 @@ As the other batches (`BUILD_PLAN.md`):
 - No script errors.
 - Nothing committed: the owner handles git.
 
+## RD4 solo raids, 2026-12-15
+
+The solo raid runs on the server. RD5 adds the equipment definitions and
+RD6 adds the PLAY card, menus and results. RD7 covers parties.
+
+- Send `StartRaid` on BattleRequest with a boss id, a difficulty name and
+  four different owned hero ids in order. With the squad omitted the server
+  tries the last raid squad, the complete main team, then the best team.
+  The equipped pet joins the fight. `RaidRefused` carries a reason.
+- `Snapshot` includes the stage's `raidBoss` and `raidState`. Battle events
+  include `RaidState`, `RaidCue` and `Fury`. `RaidResult` carries the pay, the
+  rolled piece if any, newly opened keys and the total raids won.
+- `SetAutoRaid` takes a boolean. After a win, `RaidAgain` gives the three
+  seconds until the next fight. A loss, leaving, switching modes, turning
+  the switch off or filling the bag cancels the repeat. A full bag or a
+  refused restart sends `AutoRaidStopped`. `LeaveStage` returns to Infinite.
+- Each win rolls once. Drops go straight to the bag or follow the player's
+  auto-sell settings. Manual overflow uses the bag sale price. A bag that
+  fills during an automatic repeat preserves the drop in `raids.pending`.
+  Pending gear counts toward the AUTO stop. On load or after a sale, the
+  armory delivers waiting pieces at their original quality as space opens up.
+- The throwaway admin save supports `RaidsOpen`, `RaidsReset`, `RaidWin`
+  and `RaidForce` with a raid gear id for the next victory.
+
+### Local Studio checks
+
+Run the scripts under `tools/raids` on a playtest server. They use synthetic
+saves. The separate remote test used Studio's temporary save and admin mode.
+
+- `verify.luau` covered old saves, squad validation, all 12 unlock and
+  payout combinations, losses and duplicate settlement, 60 piece checks,
+  repeated wins, inventory delivery, overflow and pending recovery.
+- `verify_bosses.luau` checked boss immunity, confusion, fake hits, swaps
+  and reforming, threat and venting, shield removal, all six stones,
+  delayed damage, both Snap returns, Retort, Hex, the half-HP cast cost
+  and Fury. Origin Boss, World Boss gear, hero and Energy checks passed.
+- A real `StartRaid` request won Deceptive God on Normal without an admin
+  win command. It paid 150 gems, two Medium scrolls, 15 ore and one token,
+  opened Hard and Mad Robot Normal, and counted one win. Also checked a
+  loss, the four admin commands, the full-bag stop, a three-second restart,
+  cancellation even after toggling back on and the return to Infinite.
+
+### Timing for RD11
+
+`timing.luau` ran eight seeds per matchup on AUTO with origins enabled.
+Angry Hero, Thunder Hero, Storm Mutant and Jean Gravy used grade 5, max
+Bond, Avengers emblems, ten +10 benchmark pieces and five-star Allyoth.
+Only level varied to match the power recommendation within 4%. All 96
+runs reached the twist and won. Mean simulated seconds at 1x include
+cut-ins and exclude the result countdown.
+
+| Boss | Normal | Hard | Nightmare |
+|---|---:|---:|---:|
+| Deceptive God | 30.0 | 29.5 | 28.8 |
+| Mad Robot | 29.2 | 29.7 | 29.5 |
+| Gauntlet Titan | 39.4 | 36.1 | 36.3 |
+| Dr Demise | 29.9 | 29.1 | 29.4 |
+
+This equipped team cleared faster than the proposed 45 seconds. The bosses
+usually cast only once or twice. Recheck a wider range of teams in RD11
+before tuning fight length, hourly pay or drop odds.
+
 ## Open for the owner
 
 - **The hero's spelling:** Dr Demise is right (owner, 2026-12-15), and the playable hero is still
@@ -561,3 +609,182 @@ As the other batches (`BUILD_PLAN.md`):
   RD3), or others.
 - **The proposals above,** above all the lobby's rules (who picks the pet, whose unlocks count),
   the pay and the odds.
+
+## RD5 raid gear, 2026-12-15
+
+All four bosses have five registered drops each. The three Legendary pieces
+carry a passive. The other 17 pieces also have an ability. The existing
+battle controls support manual and AUTO casts. G6 covers the optional scenes.
+
+- Overheat and Forbidden Arts count missed swings too. Overheat pauses
+  attacks during the vent. Hidden Blade holds one charge until a hit lands.
+- Rune Pillar keeps the target selected at cast time. Stones of Ruin and
+  Overload resolve their area attacks on impact. Defeat or a new wave clears
+  outstanding delayed attacks. Doom's Retort answers an enemy special once
+  per cast, even if it hits several heroes.
+- `tools/raids/verify_gear.luau` rolls each piece from its own boss on a
+  synthetic save. It checks inventory, equipping, upgrades, reforging,
+  descriptions, all 20 passives and 34 casts across S manual and D AUTO.
+  It extends both sides' HP for 80 fights to check all 68 ability and boss
+  combinations. `verify.luau` also checks recovery of a drop saved before RD5.
+- The Studio throwaway save received a forced Mad Robot's Crown through
+  the raid result and equipped it on Mpaku. The 96 timing runs above
+  reproduced the same results with the benchmark gear seeded explicitly.
+
+## RD6 solo menus, 2026-12-15
+
+- PLAY > RAIDS opens the four bosses. Locked bosses and difficulties
+  still show their requirements, rewards and drops. BOSS INFO + DROPS
+  shows the selected difficulty's odds per piece and best S stats at +0.
+  The lobby adds up only the pieces available from that boss.
+- Tap any squad portrait to replace a hero or swap two places. BEST TEAM
+  sorts owned heroes by equipped power and puts tanks at the front. A
+  fight saves the raid squad separately from the main team. The equipped
+  pet joins automatically. The power target is advisory.
+- The battle uses the raid map and shared boss blast. The boss bar tracks
+  the twist and active mechanics. RD9 and RD10 cover dedicated scenes.
+- The result shows payout, gear delivery or sale, unlocks and win count.
+  STOP REPEAT cancels the three-second countdown and switches off AUTO
+  RAID. RAIDS returns to boss selection. LEAVE returns to Infinite.
+  PLAYERS > INSPECT also shows RAIDS WON.
+- Studio checks used the local throwaway save. A natural Deceptive God
+  win opened Hard and Mad Robot Normal and counted on the player card.
+  Checked defeat, retry, a forced gear drop, full-bag stop, automatic
+  restart and cancellation. Checked landscape screens at 667 x 375 and
+  844 x 390, including the scrollable Six Stones text. Compared the five
+  displayed odds to the shared rules for all 12 boss and difficulty pairs.
+
+## RD7 party server, 2026-12-15
+
+The server runs one battle per party and parks each member's Infinite run.
+The proposed party rules above are implemented. The menus and the test
+with several Studio clients are RD8.
+
+### Requests for RD8
+
+Use `BattleRequest:FireServer("RaidParty", verb, a, b)`. The server takes
+the sender's identity from the remote. Lobby IDs last only on this server.
+
+| Verb | Arguments | Effect |
+| --- | --- | --- |
+| Create | boss ID, difficulty name | Open a lobby from Infinite using the leader's unlocks. |
+| Configure | boss ID, difficulty name | The leader changes the fight. |
+| List | | Return joinable lobbies in `RaidParties`. |
+| Invite | user ID | The leader sends a `RaidInvite` with the lobby view. |
+| Join | lobby ID | Join from the list or an invite while a slot is available. |
+| State | | Fetch the current `RaidParty` view. |
+| Place | slot, hero ID | Put an owned hero in an empty slot or replace one of your own. |
+| Remove | slot | Take your own hero out. |
+| Pet | user ID | The leader picks a member's equipped pet. Required if anyone offers one. |
+| Ready | boolean | Set your readiness. Membership and loadout changes clear readiness. |
+| Start | | The leader starts with two to four ready players and four heroes. |
+| Lobby | | The leader returns everyone to the lobby from results. |
+| Leave | | Leave at any time. During combat the heroes stay on AUTO and the leaver gets no pay. |
+
+- `BattleEvents` sends `RaidParty` on changes or false on exit. The view
+  includes id, leader, boss, difficulty, phase (Lobby, Fighting or Result),
+  members in join order, slots with explicit indexes, free, petOwner,
+  autoRaid and any countdown remaining. Rejections send `RaidPartyRefused`.
+- A slot is reserved for each member. Different people may bring the same
+  hero. Each player can place a hero only once. The server builds each
+  fighter from its owner's equipment and progression. A party leaves the
+  solo raid squad alone. A guest who wins higher on the ladder keeps access
+  to that boss, the next tier and the next boss.
+- The usual Snapshot carries partyId and each hero's ownerId and ownerName.
+  Keep the existing battle requests. Only the owner can tap a hero or set
+  its AUTO. Only the leader sets speed and AUTO RAID. Pause is disabled.
+  LeaveStage leaves the party. Ready on the battle channel resends state
+  without awarding anything twice.
+- Each member gets a private RaidResult and independent loot roll.
+  RaidAgain repeats the original loadouts and pet after five seconds.
+  Leaving, a loss, disabling repeat or a full bag stops the loop.
+- On a throwaway admin save, create an empty lobby and send the Admin
+  command RaidFill. Three ready stand-ins join and all four heroes are
+  placed. Ready up and start. RaidWin can finish this test fight. Admin
+  parties and regular parties are kept separate.
+
+### Checks
+
+`tools/raids/verify_party.luau` runs in a Studio playtest server with
+synthetic profiles. It covers all four slot splits, simultaneous parties,
+owner controls, pet selection, promotion, disconnects, individual pay,
+ladder access, loss, repeat and cancellation. The local Studio client also
+started a filled party, won Deceptive God on Normal, hit the full-bag stop,
+returned to the lobby and resumed Infinite. The dedicated test used
+Rojo 34874 and temporary saves.
+
+## RD8 party screens, 2026-12-15
+
+- PLAY > RAIDS offers CREATE PARTY and FIND PARTY beside PLAY SOLO.
+  The leader can change the raid, invite players and choose the equipped
+  pet from a member's row. Tap an open hero slot to pick a hero, or tap
+  your own slot to replace or remove that hero. A lone leader must keep
+  one slot open for the first guest.
+- In combat, PARTY replaces PAUSE. The owner name, grade and emblem
+  follow the hero. Only your own hero and gear buttons accept taps.
+  The leader controls speed and AUTO RAID. Leaving mid-fight requires
+  confirmation. Results provide a way to leave or return to the lobby.
+- The local phone-sized Studio check covered the empty browser, lobby,
+  roster, ready and start controls, ownership, leave prompt, win and
+  lobby return using stand-ins. Two Studio clients accepted an invite,
+  selected a guest pet and placed the same hero from separate accounts.
+  Only the leader's client completed the combat HUD assertions before
+  a test timing issue stopped the run. The test should wait for at least
+  the required number of slots, since a leader can already have filled
+  the rest.
+- Multiplayer verification remains open for joining via FIND PARTY,
+  guest battle controls, rewards and returning to the lobby together.
+  A four-client launch on this PC coincided with Windows reporting
+  virtual memory exhaustion and an unexpected shutdown. Avoid repeating
+  that launch here. Use the existing headless party checks for larger
+  groups and another machine with adequate capacity for live testing.
+
+## RD9 raid scenes, 2026-12-15
+
+- Deceptive God's Rift of Lies opens over the team. Each copy swings at
+  one hero and dissolves. Which One Is Real? hides the originals during
+  the split and swaps. Fakes dissolve on the killing hit, and the ripple
+  closes when the last one breaks.
+- Mad Robot charges Extinction Beam, fires a thin ray and sweeps a thicker
+  beam across the team. Each hit lands when the sweep reaches that hero.
+  Shield, barrier and pet shield visuals break on contact. A shield gained
+  after the cast survives. Overload changes the bolts to twin beams.
+  The reticle follows the lock, including after a reconnect.
+- Both use the boss scene registry. RaidScenes drives the client effects
+  and RaidFrames calculates positions and contacts. Server damage, shield
+  amounts and timings are unchanged. The other two bosses use the shared
+  blast until RD10.
+- Run `tools/raids/verify_scenes.luau` in Edit mode to check timing and
+  sprite keys. The local Luau run used the project sprite metadata and
+  a simulated clock. It covered both phases, one to four targets at 7,
+  30 and 60 FPS, the half-HP transitions and shield replacement.
+- The silent previews in `build/rd9/Rift-of-Lies.mp4` and
+  `build/rd9/Extinction-Beam.mp4` use the Luau scene positions and project
+  sprites. Live Studio verification is still open after the RD8 shutdown.
+  Check sounds, layering, reticle movement, a fake breaking during a swap
+  and shield contact in the designated local place when resources allow.
+
+## RD10 raid scenes, 2026-12-15
+
+- Gauntlet Titan's Stones of Ruin lights the gauntlet and sends six
+  stones into a spinning ring. The ring waits for the server's Ruin cue.
+  Only the heroes present at the burst receive the nova. The Snap scatters
+  the selected heroes' idle sprites into 30 fragments each. DustBack
+  reverses the motion, including when the remaining heroes fall early.
+- Dr Demise's Doom's Dominion lays a rune field beneath the team. Three
+  pillars strike from front to back. Each contact releases its damage
+  and Hex shows a pulsing rune. Retort markers follow their casters
+  separately until Pillar or death. Doom Unleashed lifts the boss over
+  a rotating rune and lightning crown.
+- RaidFinales handles the visual cues and RaidFinaleFrames calculates
+  the animation. BattleView routes Ruin and Pillar impacts and blocks
+  directly so a second attack does not play. Damage and battle timing
+  stay with BattleSim.
+- The local Luau tests covered 48 casts at 7, 30 and 60 FPS with one to
+  four heroes, early returns, overlapping Retorts, shields and cleanup.
+  Run `tools/raids/verify_finales.luau` in Edit mode for the repeatable
+  timing, sprite and fragment checks. The RD9 suite also passed again.
+- Silent offline previews are in `build/rd10/Stones-of-Ruin.mp4` and
+  `build/rd10/Dooms-Dominion.mp4`. The Snap preview uses an early return.
+  Live Studio checks of the sound, layering, speed changes and party
+  playback remain open after the RD8 shutdown. RD11 results are in [RAIDS_BALANCE.md](RAIDS_BALANCE.md).

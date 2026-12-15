@@ -62,6 +62,19 @@ function Armory.give(data: SaveData, gearId: string, quality: number): GearSave?
 	return piece
 end
 
+-- Keep an earned raid roll intact until its item exists and the player has room.
+-- Pending gear was already rolled, so never reroll or auto-sell it during recovery.
+function Armory.claimRaidDrops(data: SaveData)
+	local pending = data.raids.pending
+	local left = {}
+	for _, piece in pending do
+		if not Armory.give(data, piece.gearId, piece.quality) then
+			table.insert(left, piece)
+		end
+	end
+	data.raids.pending = left
+end
+
 -- A piece that dropped while the bag was full (GearConfig.BAG) is sold on the spot, as the owner's
 -- prototype does (owner, 2026-12-11): its gems (GearConfig.SELL_GEMS, by rarity) go to the save and
 -- the sale goes in the gear log. Returns the gems.
@@ -140,6 +153,7 @@ function Armory.sell(data: SaveData, ids: { number }): number?
 	end
 	data.gems += gems
 	Armory.log(data, "Sell", selling, gems)
+	Armory.claimRaidDrops(data)
 	return gems
 end
 
