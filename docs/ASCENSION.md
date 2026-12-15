@@ -3,7 +3,8 @@
 How the 74 Rare to Mythic heroes ascend: what it costs, what changes in battle, each hero's
 ascended ultimate and passive, the art and the batches. **All 74 ascended kits are built
 and tested locally as of 2026-12-15.** The roster includes 18 Tanks, 24 Fighters,
-23 Range heroes and nine Supports. The combined balance pass is next.
+23 Range heroes and nine Supports. [KIT_BALANCE.md](KIT_BALANCE.md) covers the combined balance passes.
+The A2 and A3 tables below record the original design prices. See [KIT_PLAN.md](KIT_PLAN.md) for current values.
 
 The names are in `docs/ASCENDED_NAMES.md` (approved 2026-12-14). Every hero's kit, base and
 ascended, stays in `docs/KIT_PLAN.md` and `tools/kits/`; this file holds the rules and the build.

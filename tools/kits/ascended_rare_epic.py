@@ -237,9 +237,9 @@ A("NicholasFurios", "New",
   "A must: his ascended sheet is drones, target brackets and a drone strike. Still a Support: the strike "
   "marks the strongest enemy for the team and his orders give them energy.",
   U("Director's Strike", "Marks the enemy with the most HP: it takes 25% more damage from every hero for 5 s "
-    "(Armor break 25%). His drones strike it three times for 1.5x attack, and every other hero gets 12 "
+    "(Armor break 25%). His drones strike it three times for 1.5x attack, and every other hero gets 18 "
     "energy.",
-    shape="hits_single", hits=3, power=1.5, enemy=[("ArmorBreak", "hit", 5, 0.25)], energy=12),
+    shape="hits_single", hits=3, power=1.5, enemy=[("ArmorBreak", "hit", 5, 0.25)], energy=18),
   "He raises a hand; the sheet's target brackets lock onto the enemy; a drone formation sweeps in over "
   "the line and strikes inside the brackets; a cyan glow on each hero.",
   P("Eyes Everywhere", "Every 15 s a drone marks the enemy with the most HP: Armor break 8% for 3 s.",
@@ -263,10 +263,10 @@ A("Wung", "New",
 A("BosspinHero", "New",
   "Kingpin rules by money: Price on Your Head puts a bounty on the strongest enemy. The team hits it "
   "harder, and if it falls in time, every hero is paid in energy. A new rule, a bounty.",
-  U("Price on Your Head", "Slams his gold cane on the enemy with the most HP: 3x attack, and a shock ring hits "
+  U("Price on Your Head", "Slams his gold cane on the enemy with the most HP: 6x attack, and a shock ring hits "
     "every other enemy in place for 1.5x. A bounty goes on it: it takes 25% more damage (Armor break 25%) for "
     "6 s, and if it falls in those 6 s, every other hero gets 20 energy. He Taunts for 4 s.",
-    shape="single", power=3, splash=1.5, enemy=[("ArmorBreak", "first", 6, 0.25)], self=[("Taunt", 4, None)],
+    shape="single", power=6, splash=1.5, enemy=[("ArmorBreak", "first", 6, 0.25)], self=[("Taunt", 4, None)],
     extra=[(20 * 3 * price.ENERGY * 0.35, "the bounty: 20 energy each if it falls (about 1 in 3)")]),
   "The cane slam and the sheet's purple-gold shock ring; a gold bounty mark (a coin) hangs over the enemy "
   "for 6 s, and bursts into gold coins over the team if it falls.",
@@ -458,10 +458,10 @@ A("Gamble", "New",
 A("WingedHero", "New",
   "A must: his ascended sheet joins Cap's shield to the wings. He dives out of the sky shield first, and "
   "keeps it up as he climbs back.",
-  U("Shield Dive", "Dives out of the sky shield first onto the front enemy: 4.5x attack, stunned for 1 s. His "
-    "wings beat a gust through the enemies behind it: 2.5x attack, Slowed 25% for 3 s. He climbs back with "
+  U("Shield Dive", "Dives out of the sky shield first onto the front enemy: 6.5x attack, stunned for 1 s. His "
+    "wings beat a gust through the enemies behind it: 3x attack, Slowed 25% for 3 s. He climbs back with "
     "the shield up: 25% less damage (Guard) for 4 s.",
-    shape="single", power=4.5, splash=2.5, hold=1, hold_to="first", enemy=[("Slow", "others", 3, 0.25)],
+    shape="single", power=6.5, splash=3, hold=1, hold_to="first", enemy=[("Slow", "others", 3, 0.25)],
     self=[("Guard", 4, 0.25)]),
   "He climbs out of the screen and drops on the front enemy behind the sheet's star shield; the wing gust "
   "(the cyan feather blades) sweeps the line; the shield ricochets back up with him.",
@@ -497,8 +497,8 @@ A("Shukri", "New",
   "the enemy line, and its roar charges the team.",
   U("Spirit of Bast", "The panther spirit leaps from her and runs through the enemy line: 1.5x attack to every "
     "enemy in place. Its roar charges the team: every hero deals 20% more damage (Might) for 5 s, and every "
-    "other hero gets 10 energy.",
-    shape="all", power=1.5, team=[("Might", 5, 0.2)], energy=10),
+    "other hero gets 17 energy.",
+    shape="all", power=1.5, team=[("Might", 5, 0.2)], energy=17),
   "The sheet's purple panther head grows into the full spirit and springs along the line, claws flashing; it "
   "turns and roars (the purple ring burst) over the team.",
   P("Bast's Blessing", "Once a battle, when a hero would fall, the panther spirit saves it: it stays up with "

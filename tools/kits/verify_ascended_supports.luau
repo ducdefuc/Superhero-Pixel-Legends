@@ -64,7 +64,7 @@ local b, h, a, e = setup("NicholasFurios")
 e[4].hp = 140000
 local old = a.energy
 local hits = cast(b, h)
-assert(#hits == 3 and e[4].statuses.ArmorBreak.value == 0.25 and a.energy == old + 12, "Director mark and energy")
+assert(#hits == 3 and e[4].statuses.ArmorBreak.value == 0.25 and a.energy == old + 18, "Director mark and energy")
 for _, hit in hits do
 	assert(hit.target == e[4].id, "Locked drones")
 end
@@ -141,7 +141,7 @@ assert(e[2].hp < old and h.hp == h.maxHp, "Redirect hits the next occupied place
 b, h, a, e = setup("Shukri")
 old = a.energy
 hits = cast(b, h)
-assert(#hits == 5 and a.energy == old + 10 and h.energy == 0 and a.statuses.Might.value == 0.2, "Bast roar")
+assert(#hits == 5 and a.energy == old + 17 and h.energy == 0 and a.statuses.Might.value == 0.2, "Bast roar")
 assert(pass.wouldFall(b, a, {}) == math.round(0.2 * a.maxHp), "Bast rescue")
 pass.waveStart(b, {})
 assert(pass.wouldFall(b, h, {}) == nil, "Once per battle")
@@ -186,7 +186,7 @@ assert(not h.statuses.Freeze, "New interception next wave")
 b, h, a, e = setup("SorcererHero")
 old = a.energy
 cast(b, h)
-assert(a.energy == old + 8 and a.statuses.Might and pass.lifesteal(b, a) >= 0.15, "Pact gifts")
+assert(a.energy == old + 12 and a.statuses.Might.value == 0.35 and pass.lifesteal(b, a) >= 0.15, "Pact gifts")
 assert(
 	h.hp == h.maxHp - math.round(h.maxHp * 0.15)
 		and e[1].statuses.Stun

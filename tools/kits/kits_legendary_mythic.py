@@ -1,5 +1,6 @@
 """The Legendary and Mythic heroes' kits (docs/KIT_PLAN.md). See kits.py."""
 
+import price
 from kitlib import H, P, U
 
 # -------------------------------------------------------------------------------------- Legendary
@@ -81,9 +82,9 @@ H("SymbioteVigilante", "Bruiser", "Retune",
 H("ClawMutant", "Brawler", "Keep",
   "Feral Lunge (one huge hit, Bleed, Regen) is Wolverine (Claw Mutant), on budget, and suits his new Fighter "
   "class.",
-  U("Feral Lunge", "Leaps at the enemy with the most HP and carves an X: 15x attack, Bleed 16% for 4 s; he "
+  U("Feral Lunge", "Leaps at the enemy with the most HP and carves an X: 17x attack, Bleed 16% for 4 s; he "
     "regenerates (Regen) for 4 s.",
-    shape="single", power=15, enemy=[("Bleed", "hit", 4, 0.16)], self=[("Regen", 4, 0.03)]),
+    shape="single", power=17, enemy=[("Bleed", "hit", 4, 0.16)], self=[("Regen", 4, 0.03)]),
   "Kept, with the redrawn sheet's claws.",
   P("Berserker", "He regenerates 1.5% of his max HP a second; below 50% HP he deals 25% more damage and attacks "
     "10% faster.", 18),
@@ -121,9 +122,9 @@ H("Magika", "Assassin", "New",
 H("PantherHero", "Duelist", "Rework",
   "Storing and releasing kinetic energy for the team is right for Black Panther (Panther Hero), slightly over "
   "budget; the redrawn sheet's spear and shield replace the claw dashes.",
-  U("Kinetic Burst", "Releases the stored energy on every enemy in place: 3x attack; every other hero gets 15 "
+  U("Kinetic Burst", "Releases the stored energy on every enemy in place: 3x attack; every other hero gets 22 "
     "energy, and he sends 30% of the damage he takes back (Reflect) for 5 s.",
-    shape="all", power=3, energy=15, self=[("Reflect", 5, 0.3)]),
+    shape="all", power=3, energy=22, self=[("Reflect", 5, 0.3)]),
   "New look: the redrawn sheet's spear and shield; a purple kinetic ring bursting out of the shield.",
   P("Kinetic Release", "Every 12 hits he takes charge his suit, and his next attack releases it: 100% of his attack "
     "to every enemy in place, and 5 energy to every hero.", 17.7),
@@ -146,8 +147,8 @@ H("Rowg", "Brawler", "New",
 H("SpiderHero", "Duelist", "Retune",
   "Webbing every enemy is Spider-Man (Spider Hero), but 2.5 s on all of them was over budget, and bosses can't be "
   "held now.",
-  U("Web Barrage", "Web shots at every enemy in place: 1.5x attack, each stuck for 2 s.",
-    shape="all", power=1.5, hold=2),
+  U("Web Barrage", "Web shots at every enemy in place: 2.25x attack, each stuck for 2 s.",
+    shape="all", power=2.25, hold=2),
   "Kept.",
   P("Spider-Sense", "He dodges 7% of attacks; after a dodge, his next attack webs its target (Slow 20%, 2 s).",
     18.5),
@@ -321,8 +322,10 @@ H("Hellene", "Sniper", "Retune",
     "for 4 s (20% more damage taken, no healing).",
     shape="screen", power=4.5, enemy=[("Bleed", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
   "Kept as it is (the owner's review, 2026-12-13: good already).",
-  P("Goddess of Death", "When an enemy falls, a blade erupts under the enemy with the least HP for 150% of her "
-    "attack, and its wound can't heal: Moonless 8% for 2 s.", 25.2),
+  P("Goddess of Death", "When an enemy falls, a blade erupts under the enemy with the least HP for 105% of her "
+    "attack, and its wound can't heal: Moonless 8% for 2 s.",
+    # Three kills a round. The blade changes, but Moonless still costs the same on the focused enemy.
+    3 * (1.05 + price.enemy_effect("Moonless", 1, 2, 0.08, True)) * 4.5),
   U("Blade Field: Queen of the Dead", "5x attack.",
     shape="screen", power=5, enemy=[("Bleed", "hit", 5, 0.12), ("Moonless", "hit", 4, 0.2)]),
   P("Goddess of Death, ascended", "The blade deals 175%.", 28.2))
@@ -417,8 +420,8 @@ H("SorcererHero", "Standard", "Retune",
   "Time Loop (a team heal that brings back the fallen) is Doctor Strange (Sorcerer Hero) and the team's safety "
   "net, but under budget: it heals more and charges the team.",
   U("Time Loop", "Time turns back 5 s for the heroes: each one's HP goes back to what it was then (if that was "
-    "more), the heroes who fell in those 5 s are back, and every other hero gets 10 energy.",
-    energy=10, extra=[(12.5, "HP back to 5 s ago (a guess)"), (4.8, "the fallen of those 5 s back")]),
+    "more), the heroes who fell in those 5 s are back, and every other hero gets 15 energy.",
+    energy=15, extra=[(12.5, "HP back to 5 s ago (a guess)"), (4.8, "the fallen of those 5 s back")]),
   "Kept: the Time Loop scene, now played backwards: the heroes' bars run back as the green rings turn.",
   P("Eye of Agamotto", "Once a wave, when a hero would fall, time turns back for it: it's left at 1 HP and can't "
     "drop below it (Undying) for 2 s. Every hero takes 3% less damage.", 27.7),

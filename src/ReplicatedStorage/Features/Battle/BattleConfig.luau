@@ -61,7 +61,9 @@ local BattleConfig = {
 	-- Heroes fill their energy to ENERGY_MAX in about ENERGY_FILL_SECONDS of attacking (each attack
 	-- gives its share of that, so fast and slow attackers fill equally fast). Getting hit adds energy
 	-- too: losing all of a hero's HP would give ENERGY_FROM_DAMAGE, a smaller hit its share of that.
+	-- A cast spends one full bar. Extra charge while waiting carries into the next bar.
 	ENERGY_MAX = 100,
+	ENERGY_RESERVE = 20,
 	ENERGY_FILL_SECONDS = 12,
 	ENERGY_FROM_DAMAGE = 50,
 	-- Seconds the fight stands still for the cut-in before an ultimate hits. These are real seconds

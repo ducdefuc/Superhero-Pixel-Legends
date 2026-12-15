@@ -245,7 +245,10 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
 
 ## Step 7: balance and what's left
 
-- A balance pass over all heroes, gear, pets and passives together (the TEST LAB and the stats).
+- The first combined pass ran on 2026-12-15. See [KIT_BALANCE.md](KIT_BALANCE.md) for all 162 forms,
+  the six hero changes, the gear and pet tests, and the Rare story team. The same report covers Energy and Haste,
+  the longer fights and the next six hero changes.
+  Earlier ascended readings used the next full rarity target. Use the generated ladder for new comparisons.
 - Vaulted heroes (`Features/Heroes/HeroVault.luau`: Trunk King) stay out unless the owner brings one
   back.
 

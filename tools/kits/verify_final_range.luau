@@ -2,13 +2,13 @@
 local battle = game.ServerScriptService.Server.Battle
 local sim = require(battle.BattleSim)
 local pass = require(battle.PassiveRunner)
-local function setup(id, other)
+local function setup(id, other, dummies)
 	local team = {
 		{ id = id, slot = 1, level = 1, grade = 0, ascended = true },
 		{ id = other or "Trunk", slot = 2, level = 1, grade = 0, ascended = true },
 	}
 	local b = sim.new(team, Random.new(2026))
-	sim.startLab(b, { kind = "Hero", id = id, dummies = 5, repeats = false }, team, nil)
+	sim.startLab(b, { kind = "Hero", id = id, dummies = dummies or 5, repeats = false }, team, nil)
 	b.lab.fireIn = nil
 	local enemies = {}
 	for _, f in b.fighters do
@@ -65,6 +65,7 @@ local b, h, a, e = setup("EbonyMao")
 e[3].hp = 150000
 local hits = cast(b, h)
 assert(#hits == 4 and e[3].turned and e[2].statuses.Despair, "Whisper and splash")
+assert(b.rangeEffects.servants[1].power == 4.5, "Normal boulder")
 local events = advance(b, 93)
 assert(
 	not e[3].turned and count(events, "Betray") > 0 and count(events, "Boulder") == 1,
@@ -75,12 +76,20 @@ e[1].defId = "Demise"
 e[1].hp = 120000
 cast(b, h)
 assert(not e[1].turned and e[1].statuses.Despair.value == 0.4, "Boss resists turning")
+assert(b.rangeEffects.servants[1].power == 9, "Boss boulder")
+local beforeBoulder = e[1].hp
+assert(count(advance(b, 93), "Boulder") == 1 and e[1].hp < beforeBoulder, "Single delayed boss hit")
 e[1].statuses.Despair = nil
 for _ = 1, 100 do
 	pass.beforeHit(b, h, e[1])
 	pass.afterHit(b, h, e[1], {})
 end
 assert(e[1].statuses.Despair and e[1].statuses.Despair.value == 0.15, "Debris Ring")
+b, h, a, e = setup("EbonyMao", nil, 1)
+e[1].defId = "Demise"
+cast(b, h)
+assert(not e[1].turned and b.rangeEffects.servants[1].power == 14, "Lone boss takes the spare rings")
+assert(count(advance(b, 93), "Boulder") == 1, "One boulder against a lone boss")
 b, h, a, e = setup("ElectricHero")
 for _ = 1, 7 do
 	pass.ultimate(b, a, {})
@@ -158,7 +167,7 @@ hits = cast(b, h)
 assert(#hits == 13 and hits[13].target == e[3].id and e[3].statuses.ArmorBreak, "Drone finisher")
 b, h, a, e = setup("StormMutant")
 hits = cast(b, h)
-assert(#hits == 1 and a.statuses.Haste and e[2].statuses.Slow, "Tailwind")
+assert(#hits == 1 and a.statuses.Haste.value == 0.25 and e[2].statuses.Slow.value == 0.15, "Tailwind")
 events = advance(b, 185)
 assert(count(events, "Lightning") == 10 and count(events, "StormFront") == 5, "Storm timing")
 pass.waveStart(b, {})

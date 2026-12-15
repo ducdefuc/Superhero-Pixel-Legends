@@ -221,8 +221,10 @@ type Fighter = {
 	enterX: number,
 	enterTime: number,
 	alive: boolean,
-	-- Heroes only: ultimate energy, 0 to ENERGY_MAX.
+	-- Heroes only. A cast costs ENERGY_MAX. Up to ENERGY_RESERVE carries over.
 	energy: number,
+	-- First fighting second ready to cast. Break AUTO ties in team order.
+	readySince: number?,
 	-- Its status effects (StatusEffects), each on its own timer.
 	statuses: { [Effect]: Status },
 	-- Whether the screen was told it has a Shield: a Shield effect, a force bubble or a pet's shield
@@ -1159,7 +1161,7 @@ local function gainEnergy(fighter: Fighter, amount: number, events: { BattleEven
 		return
 	end
 	local before = math.floor(fighter.energy)
-	fighter.energy = math.min(fighter.energy + amount, BattleConfig.ENERGY_MAX)
+	fighter.energy = math.min(fighter.energy + amount, BattleConfig.ENERGY_MAX + BattleConfig.ENERGY_RESERVE)
 	local after = math.floor(fighter.energy)
 	if after ~= before then
 		emit(events, { kind = "Energy", id = fighter.id, energy = after })
@@ -2614,9 +2616,14 @@ local function isCharged(fighter: Fighter): boolean
 		and canAct(fighter)
 end
 
--- Starts the cut-in for the first charged hero that was tapped (or any charged hero with AUTO on),
--- front slot first, once an enemy is in reach and the last ultimate has played out.
+-- Taps still come first. AUTO serves the longest-ready hero, front first for
+-- ties. Track readiness during the gap so fast front slots cannot starve the back.
 local function startReadyUltimate(battle: Battle, events: { BattleEvent })
+	for _, fighter in battle.fighters do
+		if fighter.side == "Hero" then
+			fighter.readySince = if isCharged(fighter) then fighter.readySince or battle.elapsed else nil
+		end
+	end
 	if battle.ultimateGap > 0 or #enemiesInReach(battle) == 0 then
 		return
 	end
@@ -2634,14 +2641,17 @@ local function startReadyUltimate(battle: Battle, events: { BattleEvent })
 		end
 	end
 	if chosen == nil and battle.auto then
+		local oldest = math.huge
 		for _, fighter in battle.fighters do
-			if isCharged(fighter) then
+			local since = fighter.readySince
+			if since and since < oldest then
 				chosen = fighter
-				break
+				oldest = since
 			end
 		end
 	end
 	if chosen then
+		chosen.readySince = nil
 		battle.requested[chosen.id] = nil
 		battle.cutIn = { fighter = chosen, timer = BattleConfig.ULTIMATE_PAUSE }
 		emit(events, { kind = "UltimateStart", id = chosen.id })
@@ -3102,7 +3112,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			ally.observed = { id = hero.id, move = ultimate }
 		end
 	end
-	hero.energy = 0
+	hero.energy = math.max(0, hero.energy - BattleConfig.ENERGY_MAX)
 	-- The ultimate takes the hero's turn: his attack timer starts over, and doesn't run out before
 	-- the ultimate has played out (ULTIMATE_GAP), so he doesn't run off to attack while the client
 	-- still shows him flying to the enemies and back.
@@ -3113,7 +3123,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		hero.target = nil
 	end
 	battle.ultimateGap = BattleConfig.ULTIMATE_GAP
-	emit(events, { kind = "Energy", id = hero.id, energy = 0 })
+	emit(events, { kind = "Energy", id = hero.id, energy = math.floor(hero.energy) })
 	-- Draw once for the cast. The client sees the same hand that dealt the damage.
 	local handName: string? = nil
 	local burst = ultimate.burstPower
@@ -3422,7 +3432,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		local target = pick(PICKS[ultimate.pick or "Front"])
 		local whisper = ultimate.whisper
 		if target and whisper then
+			local boulder = whisper.power
 			if isBoss(target) then
+				-- A lone boss takes the debris that would have hit two other enemies.
+				boulder = whisper.bossPower + (if #targets == 1 then 2 * (ultimate.splash or 0) else 0)
 				applyStatus(target, "Despair", events, { source = hero, seconds = whisper.seconds, strength = 0.4 })
 			else
 				target.turned = true
@@ -3433,10 +3446,13 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 					table.remove(servants, i)
 				end
 			end
-			table.insert(
-				servants,
-				{ hero = hero, unit = target, remaining = whisper.seconds, timer = 0.3, power = whisper.power }
-			)
+			table.insert(servants, {
+				hero = hero,
+				unit = target,
+				remaining = whisper.seconds,
+				timer = 0.3,
+				power = boulder,
+			})
 			emit(events, { kind = "FighterProc", source = hero.id, target = target.id, cue = "Whisper" })
 		end
 		local limbo = ultimate.limbo
@@ -4550,8 +4566,8 @@ local function fireLab(battle: Battle, events: { BattleEvent }): boolean
 	end
 	for _, fighter in battle.fighters do
 		if fighter.side == "Hero" and fighter.alive and fighter.defId == lab.id then
-			fighter.energy = BattleConfig.ENERGY_MAX
-			emit(events, { kind = "Energy", id = fighter.id, energy = BattleConfig.ENERGY_MAX })
+			fighter.energy = math.max(fighter.energy, BattleConfig.ENERGY_MAX)
+			emit(events, { kind = "Energy", id = fighter.id, energy = math.floor(fighter.energy) })
 			battle.requested[fighter.id] = true
 			return true
 		end
@@ -5316,8 +5332,8 @@ function BattleSim.fillEnergy(battle: Battle): number
 	local count = 0
 	for _, fighter in battle.fighters do
 		if fighter.side == "Hero" and fighter.alive and not fighter.idle then
-			fighter.energy = BattleConfig.ENERGY_MAX
-			emit(battle.queued, { kind = "Energy", id = fighter.id, energy = BattleConfig.ENERGY_MAX })
+			fighter.energy = math.max(fighter.energy, BattleConfig.ENERGY_MAX)
+			emit(battle.queued, { kind = "Energy", id = fighter.id, energy = math.floor(fighter.energy) })
 			count += 1
 		end
 	end

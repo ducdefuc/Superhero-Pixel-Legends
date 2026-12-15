@@ -35,7 +35,7 @@ export type FighterInfo = {
 	hp: number,
 	maxHp: number,
 	ranged: boolean,
-	-- Heroes' ultimate energy, 0 to BattleConfig.ENERGY_MAX. Always 0 for enemies.
+	-- Heroes' ultimate energy including any reserve above ENERGY_MAX. Always 0 for enemies.
 	energy: number,
 	-- Heroes only: the hero's level.
 	level: number?,

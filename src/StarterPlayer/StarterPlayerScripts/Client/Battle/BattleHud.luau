@@ -2044,7 +2044,11 @@ local function refreshCard(card: Card, restoreTime: number?)
 		card.energyMeter.setFillColor(COLORS.GoldLight, Color3.fromRGB(242, 126, 22))
 		card.energyMeter.setValue(1, 0.12)
 		if card.energyMeter.label then
-			card.energyMeter.label.Text = if card.requested then "GO!" else "READY!"
+			local reserve = card.energy - BattleConfig.ENERGY_MAX
+			card.energyMeter.label.Text = if card.requested
+				then "GO!"
+				elseif reserve > 0 then `READY +{reserve}`
+				else "READY!"
 			card.energyMeter.label.TextColor3 = COLORS.White
 		end
 	else
