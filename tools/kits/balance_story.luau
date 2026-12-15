@@ -64,7 +64,7 @@ end
 local function check(key, seeds)
 	local act, chapter, stage = defs.find(key)
 	local plan = assert(rules.plan(key, "Normal"))
-	local target = rules.recommendedPower(defs.level(stage, "Normal"))
+	local target = rules.recommendedPower(rules.level(key, "Normal"))
 	local wins, perfect, seconds, maxLevel = 0, 0, 0, 0
 	for seed = 1, seeds do
 		local team = party(act.number, chapter.number, seed, target)

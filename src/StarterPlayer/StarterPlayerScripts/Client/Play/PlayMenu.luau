@@ -30,6 +30,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -60,6 +61,15 @@ type PowerTag = {
 	value: TextLabel,
 }
 
+-- The World Boss's state, as the server sends it for the HUD banner (WorldBossBanner.Payload).
+export type WorldBossStatus = {
+	window: number,
+	open: boolean,
+	fell: boolean,
+	escapesAt: number?,
+	endsAt: number,
+}
+
 -- Labels that share one text size, and how much of its box's height a label's text may fill.
 type SizeGroup = {
 	labels: { TextLabel },
@@ -74,6 +84,9 @@ export type PlayMenu = {
 	infiniteMetaLabel: TextLabel,
 	bossRushMetaLabel: TextLabel,
 	originBossMetaLabel: TextLabel,
+	worldBossMetaLabel: TextLabel,
+	-- The latest World Boss state from the server; until it comes, the window's own times.
+	worldBoss: WorldBossStatus?,
 	storyStageLabel: TextLabel,
 	storyMetaLabel: TextLabel,
 	storyPowerLabel: TextLabel,
@@ -116,7 +129,7 @@ local MIN_GAP = 10
 -- grid's height.
 local SCROLL_BAR = 6
 local ROW_PAD = 6
-local PEEK = 0.05
+local PEEK = 0.04
 -- The tile sprites' scale (the rail tiles use 0.5 at a third of the size), dimmed to soft colours
 -- at rest and a little brighter on hover.
 local TILE_SCALE = 0.6
@@ -126,12 +139,12 @@ local TILE_HOVER = Color3.fromRGB(136, 136, 150)
 -- and height).
 local CARD_INSET = 0.06
 local TITLE_INSET = 0.04
-local TITLE_Y, TITLE_H = 0.03, 0.12
-local ART_Y, ART_H = 0.165, 0.43
-local LINE_Y, LINE_H = 0.61, 0.1
-local BUTTON_Y, BUTTON_H = 0.75, 0.17
+local TITLE_Y, TITLE_H = 0.025, 0.12
+local ART_Y, ART_H = 0.155, 0.505
+local LINE_Y, LINE_H = 0.675, 0.08
+local BUTTON_Y, BUTTON_H = 0.77, 0.155
 -- The power tag, as shares of the art window.
-local TAG_W, TAG_H = 0.5, 0.17
+local TAG_W, TAG_H = 0.5, 0.14
 -- A button's label, as a share of the button's width (the theme's buttons use 0.84).
 local BUTTON_LABEL = 0.92
 -- How much of a box a label's text may fill: of its height, and of its width (room for the outline).
@@ -187,7 +200,7 @@ end
 local function storyPower(view: PlayerView): number
 	local key = StoryRules.nextStage(view.story) or StoryDefinitions.playableKeys()[1] or ""
 	local _, _, stage = StoryDefinitions.find(key)
-	return if stage then StoryRules.recommendedPower(StoryDefinitions.level(stage, "Normal")) else 0
+	return if stage then StoryRules.recommendedPower(StoryRules.level(key, "Normal")) else 0
 end
 
 -- Light text colour and tag colour for the team's power against `need`.
@@ -230,7 +243,32 @@ local function refreshPower(menu: PlayMenu)
 	menu.storyPowerLabel.TextColor3 = (standing(yours, need))
 end
 
+local function clock(seconds: number): string
+	local n = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d:%02d", n // 3600, n // 60 % 60, n % 60)
+end
+
+-- The World Boss line: how long the boss stays alive, or, once he has fallen or escaped, when the
+-- next one comes.
+local function refreshWorldBoss(menu: PlayMenu)
+	local now = workspace:GetServerTimeNow()
+	local window = WorldBossRules.windowOf(now)
+	local status = menu.worldBoss
+	local escapesAt = WorldBossRules.escapeAt(window)
+	local nextAt = WorldBossRules.windowEnd(window)
+	local fell = false
+	if status and status.window == window then
+		escapesAt = status.escapesAt or status.endsAt
+		nextAt = status.endsAt
+		fell = status.fell or not status.open
+	end
+	menu.worldBossMetaLabel.Text = if not fell and now < escapesAt
+		then `ALIVE {clock(escapesAt - now)}`
+		else `NEXT BOSS {clock(nextAt - now)}`
+end
+
 local function refreshEvents(menu: PlayMenu)
+	refreshWorldBoss(menu)
 	local view = menu.view
 	if not view then
 		return
@@ -244,7 +282,8 @@ local function refreshEvents(menu: PlayMenu)
 	for _, boss in OriginBossDefinitions.BOSSES do
 		left += OriginBossRules.winsLeft(view.originBoss, boss.id, now)
 	end
-	menu.originBossMetaLabel.Text = `WINS LEFT {left}/{OriginBossConfig.WINS_PER_HOUR * #OriginBossDefinitions.BOSSES}`
+	menu.originBossMetaLabel.Text =
+		`HOURLY • WINS {left}/{OriginBossConfig.WINS_PER_HOUR * #OriginBossDefinitions.BOSSES}`
 end
 
 local function refreshLabels(menu: PlayMenu)
@@ -307,8 +346,8 @@ local function buildActiveStrip(content: Frame, onReturn: () -> ()): (Frame, Tex
 	strip.Name = "ActiveStrip"
 	strip.BackgroundColor3 = COLORS.White
 	strip.BorderSizePixel = 0
-	strip.Position = UDim2.fromScale(0.06, 0.01)
-	strip.Size = UDim2.fromScale(0.88, 0.095)
+	strip.Position = UDim2.fromScale(0.06, 0.008)
+	strip.Size = UDim2.fromScale(0.88, 0.085)
 	strip.ZIndex = 5
 	strip.Parent = content
 	SuperheroTheme.corner(strip, 3)
@@ -455,7 +494,7 @@ local function buildStoryBanner(content: Frame, onStory: () -> ()): StoryBanner
 
 	-- Panoramic Manhattan rooftop superhero pixel art on the left, inside the tile's rim
 	local artWindow =
-		buildArtWindow(UiIcons.Banners.Story, UDim2.fromOffset(14, 13), UDim2.new(0.36, -14, 1, -31), face)
+		buildArtWindow(UiIcons.Banners.Story, UDim2.fromOffset(14, 13), UDim2.new(0.38, -14, 1, -31), face)
 
 	local tag = SuperheroTheme.text(
 		"DistrictTag",
@@ -469,8 +508,8 @@ local function buildStoryBanner(content: Frame, onStory: () -> ()): StoryBanner
 	tag.BackgroundTransparency = 0.15
 	tag.BackgroundColor3 = COLORS.Ink
 
-	local left = 0.39
-	local width = 0.37
+	local left = 0.41
+	local width = 0.36
 	local function line(name: string, color: Color3, y: number, height: number, stroke: number): TextLabel
 		return SuperheroTheme.text(
 			name,
@@ -651,13 +690,13 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	local story = buildStoryBanner(modal.content, function()
 		go(callbacks.onStory)
 	end)
-	story.root.Position = UDim2.fromScale(0, 0.12)
-	story.root.Size = UDim2.fromScale(1, 0.22)
+	story.root.Position = UDim2.fromScale(0, 0.108)
+	story.root.Size = UDim2.fromScale(1, 0.255)
 
 	local modeSpecs: { ModeCardSpec } = {
 		{
 			name = "InfiniteCard",
-			title = "INFINITE",
+			title = "INFINITE MODE",
 			banner = SpriteSheets.backgrounds.Infinite.image,
 			subtitle = "BEST WAVE --",
 			lineColor = COLORS.EmeraldLight,
@@ -675,7 +714,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			name = "WorldBossCard",
 			title = "WORLD BOSS",
 			banner = UiIcons.Banners.WorldBoss,
-			subtitle = "ALL SERVERS",
+			subtitle = "",
 			lineColor = COLORS.CyanLight,
 			buttonText = "PLAY WORLD BOSS",
 			action = "WorldBoss",
@@ -689,11 +728,11 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		},
 		{
 			name = "RaidsCard",
-			title = "RAIDS",
+			title = "RAID BATTLE",
 			banner = UiIcons.Banners.Raids,
 			subtitle = "SOLO • PARTY",
 			lineColor = COLORS.OffWhite,
-			buttonText = "PLAY RAIDS",
+			buttonText = "PLAY RAID",
 			action = "Raids",
 			tile = UiIcons.Slices.Tiles.Cyan,
 			buttonPalette = SuperheroTheme.PALETTES.AutoOn,
@@ -701,11 +740,11 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		-- In the slot planned for CRISIS RUSH (docs/ORIGIN_BOSS.md): six bosses, one per origin.
 		{
 			name = "OriginBossCard",
-			title = "ORIGIN BOSS",
+			title = "ORIGIN FIGHT",
 			banner = UiIcons.Banners.OriginBoss,
-			subtitle = "HOURLY EVENT",
+			subtitle = "HOURLY",
 			lineColor = COLORS.AmberLight,
-			buttonText = "PLAY ORIGIN BOSS",
+			buttonText = "PLAY ORIGIN",
 			action = "OriginBoss",
 			tile = UiIcons.Slices.Tiles.Amber,
 			buttonPalette = {
@@ -717,11 +756,11 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		},
 		{
 			name = "BossRushCard",
-			title = "BOSS RUSH",
+			title = "CELESTIAL RUSH",
 			banner = UiIcons.Banners.BossRush,
 			subtitle = "DAILY EVENT",
 			lineColor = COLORS.CrimsonLight,
-			buttonText = "PLAY BOSS RUSH",
+			buttonText = "PLAY RUSH",
 			action = "BossRush",
 			tile = UiIcons.Slices.Tiles.Magenta,
 			buttonPalette = {
@@ -738,8 +777,8 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	grid.Name = "ModesGrid"
 	grid.BackgroundTransparency = 1
 	grid.BorderSizePixel = 0
-	grid.Position = UDim2.fromScale(0.0, 0.35)
-	grid.Size = UDim2.fromScale(1.0, 0.6)
+	grid.Position = UDim2.fromScale(0.0, 0.372)
+	grid.Size = UDim2.fromScale(1.0, 0.588)
 	grid.CanvasSize = UDim2.fromOffset(0, 0)
 	grid.ScrollingDirection = Enum.ScrollingDirection.Y
 	grid.ScrollBarThickness = SCROLL_BAR
@@ -766,6 +805,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	local infiniteMetaLabel: TextLabel
 	local bossRushMetaLabel: TextLabel
 	local originBossMetaLabel: TextLabel
+	local worldBossMetaLabel: TextLabel
 	for _, spec in modeSpecs do
 		local card, title, line, button, tag = buildModeCard(spec, grid, function()
 			if spec.action == "Infinite" then
@@ -791,6 +831,8 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			bossRushMetaLabel = line
 		elseif spec.action == "OriginBoss" then
 			originBossMetaLabel = line
+		elseif spec.action == "WorldBoss" then
+			worldBossMetaLabel = line
 		end
 	end
 
@@ -832,8 +874,8 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		"Footer",
 		FOOTER,
 		COLORS.Muted,
-		UDim2.fromScale(0.04, 0.955),
-		UDim2.fromScale(0.92, 0.045),
+		UDim2.fromScale(0.04, 0.962),
+		UDim2.fromScale(0.92, 0.036),
 		modal.content,
 		{ strokeThickness = 1.4, zIndex = 6 }
 	)
@@ -846,6 +888,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		infiniteMetaLabel = infiniteMetaLabel,
 		bossRushMetaLabel = bossRushMetaLabel,
 		originBossMetaLabel = originBossMetaLabel,
+		worldBossMetaLabel = worldBossMetaLabel,
 		storyStageLabel = story.stage,
 		storyMetaLabel = story.stars,
 		storyPowerLabel = story.power,
@@ -858,6 +901,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	}
 	refreshLabels(menu)
 	refreshPower(menu)
+	refreshWorldBoss(menu)
 
 	modal.closeButton.root.Activated:Connect(closeMenu)
 	modal.shade.Activated:Connect(closeMenu)
@@ -909,6 +953,12 @@ end
 function PlayMenu.setStage(menu: PlayMenu, stage: string?)
 	menu.stage = stage
 	refreshLabels(menu)
+end
+
+-- The World Boss's state from the server (the HUD banner's payload).
+function PlayMenu.setWorldBoss(menu: PlayMenu, status: WorldBossStatus)
+	menu.worldBoss = status
+	refreshWorldBoss(menu)
 end
 
 function PlayMenu.setData(menu: PlayMenu, view: PlayerView)

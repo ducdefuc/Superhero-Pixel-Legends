@@ -68,25 +68,51 @@ function StoryRules.chapterCleared(progress: Progress, difficulty: Difficulty, a
 	return StoryRules.cleared(progress, difficulty, StoryDefinitions.key(act, chapter, #found.stages))
 end
 
--- Whether the chapter can be played on this difficulty at all: it has to be playable, Hard needs
--- its Normal boss beaten and Nightmare its Hard boss (proposal: per chapter).
+-- Whether every playable stage of the act has been won on this difficulty (false for an act with
+-- nothing playable yet).
+function StoryRules.difficultyCleared(progress: Progress, difficulty: Difficulty, act: number): boolean
+	local definition = StoryDefinitions.ACTS[act]
+	local any = false
+	if definition then
+		for _, chapter in definition.chapters do
+			if not chapter.playable then
+				continue
+			end
+			for index in chapter.stages do
+				any = true
+				if not StoryRules.cleared(progress, difficulty, StoryDefinitions.key(act, chapter.number, index)) then
+					return false
+				end
+			end
+		end
+	end
+	return any
+end
+
+-- The difficulty that has to be beaten in full, in the same act, before this one opens (nil for
+-- Normal): Hard opens once every Normal stage of the act is won, and Nightmare once every Hard stage
+-- of it is (owner, 2026-12-15).
+function StoryRules.previousDifficulty(difficulty: Difficulty): Difficulty?
+	local index = table.find(StoryConfig.DIFFICULTIES, difficulty) or 1
+	return StoryConfig.DIFFICULTIES[index - 1]
+end
+
+-- Whether the chapter can be played on this difficulty at all: it has to be playable, and the act
+-- beaten in full on the difficulty before this one.
 function StoryRules.difficultyOpen(progress: Progress, difficulty: Difficulty, act: number, chapter: number): boolean
 	local definition = StoryDefinitions.ACTS[act]
 	local found = if definition then definition.chapters[chapter] else nil
 	if found == nil or not found.playable then
 		return false
 	end
-	if difficulty == "Hard" then
-		return StoryRules.chapterCleared(progress, "Normal", act, chapter)
-	elseif difficulty == "Nightmare" then
-		return StoryRules.chapterCleared(progress, "Hard", act, chapter)
-	end
-	return true
+	local previous = StoryRules.previousDifficulty(difficulty)
+	return previous == nil or StoryRules.difficultyCleared(progress, previous, act)
 end
 
--- Whether the player can fight this stage: its chapter is open on the difficulty, and the stage
--- before it is won. A chapter's first stage on Normal needs the chapter before it won; on Hard and
--- Nightmare the chapter being open is enough.
+-- Whether the player can fight this stage: the difficulty is open, and the stage before it is won.
+-- A chapter's first stage needs the chapter before it won on the same difficulty, so every
+-- difficulty is played through from the act's 1-1. An act's first stage on Normal needs the act
+-- before it cleared on Normal.
 function StoryRules.unlocked(progress: Progress, difficulty: Difficulty, key: string): boolean
 	local act, chapter, stage = StoryDefinitions.find(key)
 	if act == nil or chapter == nil or stage == nil then
@@ -99,8 +125,11 @@ function StoryRules.unlocked(progress: Progress, difficulty: Difficulty, key: st
 	if index > 1 then
 		return StoryRules.cleared(progress, difficulty, StoryDefinitions.key(act.number, chapter.number, index - 1))
 	end
-	if difficulty == "Normal" and chapter.number > 1 then
-		return StoryRules.chapterCleared(progress, "Normal", act.number, chapter.number - 1)
+	if chapter.number > 1 then
+		return StoryRules.chapterCleared(progress, difficulty, act.number, chapter.number - 1)
+	end
+	if difficulty == "Normal" and act.number > 1 then
+		return StoryRules.difficultyCleared(progress, "Normal", act.number - 1)
 	end
 	return true
 end
@@ -176,11 +205,62 @@ function StoryRules.statScale(level: number): (number, number)
 	return StoryConfig.LEVEL_HP_GROWTH ^ early * strength, StoryConfig.LEVEL_ATTACK_GROWTH ^ early * strength * attack
 end
 
+-- The team power for a level before rounding: four heroes sharing the recommended strength, on the
+-- power number's scale (HeroStats.powerOf).
+local function exactPower(level: number): number
+	local strength = StoryConfig.RECOMMENDED_POWER * StoryConfig.POWER_GROWTH ^ math.max(level - 1, 0)
+	return 4 * HeroStats.POWER_SCALE * (strength / 4) ^ HeroStats.POWER_CURVE
+end
+
+-- The level whose recommended power is power (exactPower turned around; not whole).
+local function levelFor(power: number): number
+	local strength = 4 * (power / (4 * HeroStats.POWER_SCALE)) ^ (1 / HeroStats.POWER_CURVE)
+	return math.max(1 + math.log(strength / StoryConfig.RECOMMENDED_POWER) / math.log(StoryConfig.POWER_GROWTH), 1)
+end
+
+-- Each act's lowest and highest stage levels, worked out once.
+local actLevels: { [number]: { number } } = {}
+local function levelsOf(act: number): { number }
+	local found = actLevels[act]
+	if found == nil then
+		local lowest, highest = math.huge, -math.huge
+		local definition = StoryDefinitions.ACTS[act]
+		if definition then
+			for _, chapter in definition.chapters do
+				for _, stage in chapter.stages do
+					lowest = math.min(lowest, stage.level)
+					highest = math.max(highest, stage.level)
+				end
+			end
+		end
+		found = { lowest, highest }
+		actLevels[act] = found
+	end
+	return found
+end
+
+-- The team power a stage is built for on a difficulty (StoryConfig.ACT_POWER): the act's range on
+-- that difficulty, with the stage at its own level's place in it, by ratio.
+function StoryRules.stagePower(key: string, difficulty: Difficulty): number
+	local act, _, stage = StoryDefinitions.find(key)
+	assert(act and stage, `no stage {key}`)
+	local ranges = StoryConfig.ACT_POWER[act.number] or StoryConfig.ACT_POWER[#StoryConfig.ACT_POWER]
+	local span = ranges[difficulty]
+	local levels = levelsOf(act.number)
+	local place = if levels[2] > levels[1] then (stage.level - levels[1]) / (levels[2] - levels[1]) else 0
+	return span[1] * (span[2] / span[1]) ^ place
+end
+
+-- The enemies' level on the stage on a difficulty: the level that recommends its power (not whole;
+-- menus round it to show it).
+function StoryRules.level(key: string, difficulty: Difficulty): number
+	return levelFor(StoryRules.stagePower(key, difficulty))
+end
+
 -- The team power the menu recommends for a level: four heroes sharing the recommended strength,
 -- on the power number's scale (HeroStats.powerOf).
 function StoryRules.recommendedPower(level: number): number
-	local strength = StoryConfig.RECOMMENDED_POWER * StoryConfig.POWER_GROWTH ^ math.max(level - 1, 0)
-	local power = 4 * HeroStats.powerOf(strength / 4)
+	local power = exactPower(level)
 	-- Rounded (to a hundred, or a thousand from 10,000), so it reads as a guide and not a promise.
 	local step = if power >= 10000 then 1000 else 100
 	return math.round(power / step) * step
@@ -193,7 +273,7 @@ function StoryRules.plan(key: string, difficulty: Difficulty): BattleTypes.Stage
 	if stage == nil then
 		return nil
 	end
-	local level = StoryDefinitions.level(stage, difficulty)
+	local level = StoryRules.level(key, difficulty)
 	local hp, attack = StoryRules.statScale(level)
 	local plan: BattleTypes.StagePlan = {
 		key = key,
@@ -247,7 +327,6 @@ function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: bool
 	local _, _, stage = StoryDefinitions.find(key)
 	assert(stage, `no stage {key}`)
 	local scale = StoryConfig.RULES[difficulty].rewardScale
-	local level = StoryDefinitions.level(stage, difficulty)
 	local boss = stage.kind == "Boss"
 	local step = StoryRules.payStep(key)
 	local act, chapter = StoryDefinitions.numbers(key)
@@ -259,7 +338,7 @@ function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: bool
 	end
 	return {
 		gems = StoryConfig.WIN_GEMS[stage.kind] * scale,
-		xp = (StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * level) * scale,
+		xp = (StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * stage.level) * scale,
 		smallScrolls = StoryConfig.WIN_SMALL_SCROLLS * scale,
 		mediumScrolls = if boss then StoryConfig.BOSS_MEDIUM_SCROLLS * scale else 0,
 		ore = math.round((StoryConfig.WIN_ORE[step] + oreBonus) * oreScale),
@@ -357,6 +436,12 @@ function StoryRules.problems(): { string }
 	for actIndex, act in StoryDefinitions.ACTS do
 		if act.number ~= actIndex then
 			report(`act {actIndex} says it's number {act.number}`)
+		end
+		local ranges = StoryConfig.ACT_POWER[actIndex]
+		for _, difficulty in StoryConfig.DIFFICULTIES do
+			if ranges == nil or ranges[difficulty] == nil then
+				report(`act {actIndex} has no {difficulty} power range in StoryConfig.ACT_POWER`)
+			end
 		end
 		for chapterIndex, chapter in act.chapters do
 			local where = `chapter {act.number}-{chapterIndex}`

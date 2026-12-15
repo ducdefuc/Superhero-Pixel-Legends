@@ -3013,10 +3013,11 @@ playable shows on the map, locked, as COMING SOON.
 - **Stars:** 1 for the win, 1 if no hero fell, and 1 for winning within the time limit (45 s for
   goons, 55 for an elite, 60 for a boss, in battle seconds). A stage keeps its best.
 - **Unlocking:**
-  - A stage needs the one before it won. A chapter's first stage on Normal needs the chapter before
-    it cleared.
-  - Hard opens chapter by chapter once its Normal boss is beaten, and Nightmare once its Hard boss
-    is.
+  - A stage needs the one before it won. A chapter's first stage needs the chapter before it cleared
+    on the same difficulty.
+  - Per act (owner, 2026-12-15): an act's Hard opens once every Normal stage in it is won, and its
+    Nightmare once every Hard stage in it is. The next act's Normal opens once this act's Normal is
+    cleared, so a new act never locks anything a player already has.
 - **Pay:**
   - Every win pays gems (15 for goons, 25 elite, 40 boss), XP (20 plus 10 a level) and 2 small
     scrolls; a boss also pays 1 medium scroll. All of it is doubled on Hard and tripled on Nightmare.
@@ -3027,8 +3028,17 @@ playable shows on the map, locked, as COMING SOON.
     (the pieces whose `act` is the chapter), and goes straight to the bag. Changed on 2026-12-11:
     see "Story mode: gear drops from the enemies" below for the chances. (At first a win dropped a
     piece 10, 20 or 30% of the time, and goon and elite stages only Rare and Epic ones.)
-- **Levels:** a stage's level goes up by 20 on Hard and 40 on Nightmare. Enemies grow like waves do:
-  HP times 1.08 and attack times 1.05 a level.
+- **Power by act** (StoryConfig.ACT_POWER), the recommended team power from a difficulty's first
+  stage to its last:
+  - Act 1 (owner, 2026-12-16, steeper than the first try): Normal 2K to 40K, Hard 40K to 100K,
+    Nightmare 100K to 200K.
+  - Acts 2 to 5, not built yet: the owner set their whole climbs (3K to 300K, 4K to 400K, 5K to
+    500K, 6K to 600K), and Claude split them like act 1 (proposal), e.g. act 2 Normal 3K to 60K,
+    Hard 60K to 150K, Nightmare 150K to 300K.
+  - A stage keeps its place in its difficulty's range by its own level (1 to 54 in act 1), by ratio,
+    so boss stages still stand out. The enemies' level is the level that recommends that power
+    (StoryRules.level); enemies grow like waves do: HP times 1.08 and attack times 1.05 a level.
+  - XP follows the stage's own level times the difficulty's 1x/2x/3x, like the rest of the pay.
 - **Screens:**
   - The PLAY menu's story banner shows the next stage and the stars so far. PLAY STORY opens the
     STORY menu, laid out like the owner's first reference:
@@ -3097,8 +3107,8 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   | 8 MECHANICAL MADNESS | Robotics lab | War Mech, Servo Bot, Repair Bot | ASSEMBLY LINE (39), STING OPERATION (40, elite Stinger), SERVO BAY (41), SMOKE AND MIRRORS (42, elite Enigma), REACTOR HALL (43), EIGHT ARMS (45, boss Dr. Squid) |
   | 9 OSCORP NIGHTMARES | Chinatown, then Oscorp's lab | Demon Brute, Demon Blade, Demon Adept; in the lab Oscorp Mutant, Oscorp Trooper, Oscorp Scientist | DRAGON GATE (46), INNER DEMONS (47, elite Mister Positive), LANTERN STREET (48), BLACK TIDE (50, boss Symbiote), SPECIMEN WING (51, elite Gecko), GLIDER HANGAR (52, elite Hob), PUMPKIN NIGHT (54, boss Green Imp) |
 
-- **Levels:** one more a stage, two more before a boss, on from chapter 1's 5. Act 1 ends at 54
-  (74 on Hard, 94 on Nightmare).
+- **Levels:** one more a stage, two more before a boss, on from chapter 1's 5. Act 1 ends at 54. These
+  set each stage's place in its act's power climb (see Power by act above), not its enemies' level.
 - **Rounds:** the owner's rules, as in chapter 1 (`problems()` finds nothing). A chapter's goon
   stages grow from 3, 4 and 5 goons to tougher mixes with two tanks or two supports. The elite's
   round is the elite, the damage dealer and the support; a ranged elite (Enigma, Hob) stands behind

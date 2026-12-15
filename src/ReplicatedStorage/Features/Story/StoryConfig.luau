@@ -13,8 +13,6 @@ export type EnemyRank = "Goon" | "Elite" | "Boss"
 
 export type DifficultyRules = {
 	name: string,
-	-- Added to every stage's level (StoryDefinitions), so the enemies are that much stronger.
-	levelBonus: number,
 	-- What every win pays is multiplied by this (gems, XP, scrolls, material), and so is the
 	-- first-clear bonus.
 	rewardScale: number,
@@ -31,14 +29,28 @@ export type DifficultyRules = {
 }
 
 local StoryConfig = {
-	-- Easiest first. A chapter's Hard opens once its Normal boss is beaten, and its Nightmare once
-	-- its Hard boss is (StoryRules).
+	-- Easiest first. Each act on its own (owner, 2026-12-15): its Hard opens once every Normal stage in
+	-- it is won, and its Nightmare once every Hard stage in it is. The next act's Normal opens once this
+	-- act's Normal is cleared, so the story never waits on Hard or Nightmare (StoryRules.difficultyOpen).
 	DIFFICULTIES = { "Normal", "Hard", "Nightmare" } :: { Difficulty },
+
+	-- The recommended team power of each act on each difficulty, from its first stage to its last. Act 1
+	-- is the owner's (2026-12-16: Normal 2K to 40K, Hard 40K to 100K, Nightmare 100K to 200K). Acts 2
+	-- to 5 aren't built yet: the owner set their whole climbs (3K to 300K, 4K to 400K, 5K to 500K, 6K
+	-- to 600K) and Claude split them like act 1 (proposal). A stage keeps its place in its difficulty's
+	-- range by its own level (StoryDefinitions), by ratio, so boss stages still stand out. The enemies'
+	-- level is whatever level recommends that power (StoryRules.level).
+	ACT_POWER = {
+		{ Normal = { 2000, 40000 }, Hard = { 40000, 100000 }, Nightmare = { 100000, 200000 } },
+		{ Normal = { 3000, 60000 }, Hard = { 60000, 150000 }, Nightmare = { 150000, 300000 } },
+		{ Normal = { 4000, 80000 }, Hard = { 80000, 200000 }, Nightmare = { 200000, 400000 } },
+		{ Normal = { 5000, 100000 }, Hard = { 100000, 250000 }, Nightmare = { 250000, 500000 } },
+		{ Normal = { 6000, 120000 }, Hard = { 120000, 300000 }, Nightmare = { 300000, 600000 } },
+	} :: { { [Difficulty]: { number } } },
 
 	RULES = {
 		Normal = {
 			name = "NORMAL",
-			levelBonus = 0,
 			rewardScale = 1,
 			oreScale = 1,
 			drops = {
@@ -49,7 +61,6 @@ local StoryConfig = {
 		},
 		Hard = {
 			name = "HARD",
-			levelBonus = 20,
 			rewardScale = 2,
 			oreScale = 2.5,
 			drops = {
@@ -60,7 +71,6 @@ local StoryConfig = {
 		},
 		Nightmare = {
 			name = "NIGHTMARE",
-			levelBonus = 40,
 			rewardScale = 3,
 			oreScale = 5,
 			drops = {
@@ -105,7 +115,8 @@ local StoryConfig = {
 	-- What every win pays on Normal (times the difficulty's rewardScale): gems and player XP by the
 	-- kind of stage, and XP scrolls.
 	WIN_GEMS = { Goons = 15, Elite = 25, Boss = 40 } :: { [string]: number },
-	-- Player XP: this many times the stage's level (with its difficulty's levelBonus), plus WIN_XP.
+	-- Player XP: this many times the stage's own level (its StoryDefinitions level, not its enemies'),
+	-- plus WIN_XP, times the difficulty's rewardScale like the rest of the pay.
 	WIN_XP = 20,
 	XP_PER_LEVEL = 10,
 	WIN_SMALL_SCROLLS = 2,

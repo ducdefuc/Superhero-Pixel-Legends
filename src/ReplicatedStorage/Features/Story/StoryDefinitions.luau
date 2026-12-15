@@ -18,14 +18,13 @@
 -- the later ones bring more tanks and helpers; an elite or boss stage has 4 and then 5 goons before
 -- its last round. A melee elite stands in front of its two goons, a ranged one behind them.
 
-local StoryConfig = require(script.Parent.StoryConfig)
-
 export type StageKind = "Goons" | "Elite" | "Boss"
 
 export type Stage = {
 	kind: StageKind,
 	name: string,
-	-- The enemies' level on Normal; the difficulty adds its levelBonus (StoryConfig).
+	-- The stage's own level: its place in its act's climb (StoryConfig.ACT_POWER, StoryRules.level) and
+	-- what its win pays in XP. Its enemies' level comes from the climb.
 	level: number,
 	-- Where its node sits on the chapter's map, as a share of the map's width and height.
 	node: Vector2,
@@ -720,11 +719,6 @@ end
 -- The map a stage is fought on (SpriteSheets.backgrounds): its own, or else its chapter's.
 function StoryDefinitions.background(chapter: Chapter, stage: Stage?): string?
 	return if stage and stage.background then stage.background else chapter.background
-end
-
--- The stage's enemy level on a difficulty.
-function StoryDefinitions.level(stage: Stage, difficulty: StoryConfig.Difficulty): number
-	return stage.level + StoryConfig.RULES[difficulty].levelBonus
 end
 
 -- Every stage's key in play order (act by act, chapter by chapter), playable chapters only.

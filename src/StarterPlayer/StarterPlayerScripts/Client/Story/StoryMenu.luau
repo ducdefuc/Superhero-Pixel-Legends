@@ -28,6 +28,7 @@ local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local GearPreview = require(script.Parent.Parent.UI.GearPreview)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -114,6 +115,8 @@ type Details = {
 	dropLines: { TextLabel },
 	gearFrames: { Frame },
 	gearIcons: { ImageLabel },
+	-- The piece in each gear square (tap one for its preview).
+	gearIds: { string },
 	-- Right: star objectives, best stars, 3-star egg hint, and FIGHT CTA.
 	rules: { TextLabel },
 	ruleStars: { ImageLabel },
@@ -175,11 +178,13 @@ export type StoryMenu = {
 	footer: TextLabel,
 	toastVersion: number,
 	result: Result,
+	-- The preview of a tapped chapter gear piece (UI/GearPreview, as in the World Boss menu).
+	preview: GearPreview.Preview,
 }
 
 local StoryMenu = {}
 
-local DEFAULT_FOOTER = "BEAT A CHAPTER'S BOSS TO UNLOCK HARD & NIGHTMARE DIFFICULTY"
+local DEFAULT_FOOTER = "CLEAR AN ACT ON NORMAL TO UNLOCK ITS HARD, AND ON HARD TO UNLOCK ITS NIGHTMARE"
 
 local DIFFICULTY_PALETTES: { [Difficulty]: ButtonPalette } = {
 	Normal = { top = COLORS.EmeraldLight, mid = COLORS.Emerald, deep = COLORS.EmeraldDeep, text = COLORS.White },
@@ -203,7 +208,7 @@ local ZONE_NAMES: { [string]: string } = {
 	OscorpLab = "OSCORP LAB",
 }
 
-local DROP_ORDER = { "Mythic", "Legendary", "Epic", "Rare" }
+local DROP_ORDER = { "Rare", "Epic", "Legendary", "Mythic" }
 local RARITY_LETTERS = { Mythic = "M", Legendary = "L", Epic = "E", Rare = "R" }
 local RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
 
@@ -316,7 +321,7 @@ local function lightStars(stars: { ImageLabel }, lit: number)
 	end
 end
 
--- An enemy's drop chances (StoryConfig.drops) as RichText, the rarest first.
+-- An enemy's drop chances (StoryConfig.drops) as RichText, the rarest last (as the gear strip).
 local function dropText(chances: { [string]: number }): string
 	local parts = {}
 	for _, rarity in DROP_ORDER do
@@ -327,6 +332,46 @@ local function dropText(chances: { [string]: number }): string
 		end
 	end
 	return table.concat(parts, "  ")
+end
+
+local RANK_NAMES: { [string]: string } = { Boss = "BOSS", Elite = "ELITE", Goon = "GOON" }
+
+-- Where a chapter piece drops, for its preview: the chapter and stage, and its chance per kill on the
+-- chosen stage (its rarity's chance from the stage's best enemy for it, shared by the chapter's pieces
+-- of that rarity, as the drop is rolled). Pieces this stage can't drop say which stages do.
+local function gearSource(menu: StoryMenu, gearId: string): GearPreview.Source
+	local _, chapter, stage = StoryDefinitions.find(menu.selected)
+	local rarity = GearDefinitions[gearId].rarity
+	local chances = StoryConfig.RULES[menu.difficulty].drops
+	if chapter == nil or stage == nil then
+		return { text = "", chance = "" }
+	end
+	local same = 0
+	for _, id in StoryRules.chapterGear(menu.act, chapter.number) do
+		if GearDefinitions[id].rarity == rarity then
+			same += 1
+		end
+	end
+	local best, bestRank = 0, "Goon"
+	for _, enemyId in StoryRules.enemiesIn(stage) do
+		local rank = StoryRules.enemyRank(enemyId)
+		local chance = chances[rank][rarity] or 0
+		if chance > best then
+			best, bestRank = chance, rank
+		end
+	end
+	local chance: string
+	if best > 0 then
+		chance = `{MenuKit.percent(best / math.max(same, 1))} / {RANK_NAMES[bestRank]}`
+	elseif (chances.Boss[rarity] or 0) > 0 then
+		chance = "BOSS STAGES"
+	else
+		chance = "ELITE STAGES"
+	end
+	return {
+		text = `CH {string.format("%02d", chapter.number)} {chapter.name}  •  {StoryDefinitions.label(menu.selected)}`,
+		chance = chance,
+	}
 end
 
 -- Finds the featured villain id (Boss or Elite) in a stage, for its map medallion portrait.
@@ -459,7 +504,7 @@ local function buildHeader(content: Frame): (TextLabel, TextLabel, Frame, UIGrad
 	local diffPillStroke = SuperheroTheme.stroke(diffPill, COLORS.Emerald, 1.8)
 	local diffPillText = SuperheroTheme.text(
 		"Text",
-		"1X LOOT  •  BASE LV",
+		"1X REWARDS",
 		COLORS.EmeraldLight,
 		UDim2.fromScale(0.05, 0.14),
 		UDim2.fromScale(0.90, 0.72),
@@ -785,7 +830,7 @@ local function buildEnemySlot(index: number, parent: Instance): EnemySlot
 	}
 end
 
-local function buildDetails(content: Frame, onFight: () -> ()): Details
+local function buildDetails(content: Frame, onFight: () -> (), onGear: (index: number) -> ()): Details
 	local deck = Instance.new("Frame")
 	deck.Name = "Stage"
 	deck.BackgroundTransparency = 1
@@ -1050,6 +1095,27 @@ local function buildDetails(content: Frame, onFight: () -> ()): Details
 		icon.ZIndex = 9
 		icon.Parent = holder
 
+		-- Tap for the piece's preview; it grows a little under the pointer.
+		local hit = Instance.new("TextButton")
+		hit.Name = "Hit"
+		hit.Text = ""
+		hit.BackgroundTransparency = 1
+		hit.Size = UDim2.fromScale(1, 1)
+		hit.ZIndex = 10
+		hit.Parent = holder
+		local grow = Instance.new("UIScale")
+		grow.Parent = holder
+		hit.MouseEnter:Connect(function()
+			TweenService:Create(grow, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.1 }):Play()
+		end)
+		hit.MouseLeave:Connect(function()
+			TweenService:Create(grow, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		end)
+		local slot = index
+		hit.Activated:Connect(function()
+			onGear(slot)
+		end)
+
 		table.insert(gearFrames, holder)
 		table.insert(gearIcons, icon)
 	end
@@ -1173,6 +1239,7 @@ local function buildDetails(content: Frame, onFight: () -> ()): Details
 		dropLines = dropLines,
 		gearFrames = gearFrames,
 		gearIcons = gearIcons,
+		gearIds = {},
 		rules = rules,
 		ruleStars = ruleStars,
 		best = best,
@@ -1494,8 +1561,7 @@ local function refreshDifficulty(menu: StoryMenu)
 
 	local rules = StoryConfig.RULES[menu.difficulty]
 	local color = StoryMenu.difficultyColor(menu.difficulty)
-	local lvTag = if rules.levelBonus > 0 then `LV +{rules.levelBonus}` else "BASE LV"
-	menu.diffPillText.Text = `{rules.rewardScale}X REWARDS  •  {lvTag}`
+	menu.diffPillText.Text = `{rules.rewardScale}X REWARDS`
 	menu.diffPillText.TextColor3 = color
 	menu.diffPillStroke.Color = color
 end
@@ -2014,7 +2080,7 @@ local function refreshDetails(menu: StoryMenu)
 	local key = menu.selected
 	local progress = progressOf(menu)
 	local difficulty = menu.difficulty
-	local level = StoryDefinitions.level(stage, difficulty)
+	local level = StoryRules.level(key, difficulty)
 	local label = StoryDefinitions.label(key)
 
 	details.stageCodeText.Text = label
@@ -2030,7 +2096,7 @@ local function refreshDetails(menu: StoryMenu)
 		details.kindBadge.BackgroundColor3 = COLORS.Cobalt
 		details.kindText.Text = "GOON STAGE"
 	end
-	details.levelText.Text = `LV {level}  •  {StoryConfig.RULES[difficulty].name}`
+	details.levelText.Text = `LV {math.round(level)}  •  {StoryConfig.RULES[difficulty].name}`
 	details.levelText.TextColor3 = StoryMenu.difficultyColor(difficulty)
 
 	local view = menu.view
@@ -2190,7 +2256,8 @@ local function refreshDetails(menu: StoryMenu)
 		)
 	end
 
-	-- Chapter Gear Drops tray (drop rates + pure gear strip of up to GEAR_SLOTS pieces, rarest first)
+	-- Chapter Gear Drops tray (drop rates + gear strip of up to GEAR_SLOTS pieces, worst first and the
+	-- rarest last, as the World Boss loot)
 	local drops = StoryConfig.RULES[difficulty].drops
 	local lines = {}
 	if stage.kind == "Boss" then
@@ -2203,11 +2270,8 @@ local function refreshDetails(menu: StoryMenu)
 		line.Text = lines[index] or ""
 	end
 
-	local gear = StoryRules.chapterGear(menu.act, chapter.number)
-	local shown = {}
-	for index = #gear, 1, -1 do
-		table.insert(shown, gear[index])
-	end
+	local shown = StoryRules.chapterGear(menu.act, chapter.number)
+	details.gearIds = shown
 	for index, holder in details.gearFrames do
 		local gearId = shown[index]
 		holder.Visible = gearId ~= nil
@@ -2272,12 +2336,14 @@ local function lockedReason(menu: StoryMenu): string?
 	end
 	local progress = progressOf(menu)
 	if not StoryRules.difficultyOpen(progress, menu.difficulty, menu.act, chapter.number) then
-		local before = if menu.difficulty == "Nightmare" then "HARD" else "NORMAL"
-		return `BEAT CHAPTER {chapter.number}'S BOSS ON {before} TO OPEN {StoryConfig.RULES[menu.difficulty].name}`
+		local previous = StoryRules.previousDifficulty(menu.difficulty) or "Normal"
+		return `CLEAR ACT {menu.act} ON {StoryConfig.RULES[previous].name} TO OPEN {StoryConfig.RULES[menu.difficulty].name}`
 	end
 	if not StoryRules.unlocked(progress, menu.difficulty, menu.selected) then
 		local _, _, index = StoryDefinitions.numbers(menu.selected)
-		if index == 1 then
+		if index == 1 and chapter.number == 1 then
+			return `CLEAR ACT {menu.act - 1} ON NORMAL FIRST`
+		elseif index == 1 then
 			return `BEAT CHAPTER {chapter.number - 1}'S BOSS FIRST`
 		end
 		return `WIN STAGE {chapter.number}-{index - 1} FIRST`
@@ -2358,6 +2424,12 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		SoundPlayer.play("ui_click")
 		modal.shade.Visible = false
 		callbacks.onFight(menu.selected, menu.difficulty)
+	end, function(index: number)
+		local gearId = menu.details.gearIds[index]
+		if gearId then
+			SoundPlayer.play("ui_click")
+			menu.preview.open(gearId, gearSource(menu, gearId))
+		end
 	end)
 
 	local footer = SuperheroTheme.text(
@@ -2394,6 +2466,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		footer = footer,
 		toastVersion = 0,
 		result = result,
+		preview = GearPreview.create(content),
 	}
 
 	local function closeMenu()
@@ -2480,6 +2553,7 @@ function StoryMenu.open(menu: StoryMenu, key: string?, difficulty: Difficulty?)
 end
 
 function StoryMenu.close(menu: StoryMenu)
+	menu.preview.close()
 	if not menu.modal.shade.Visible then
 		return
 	end

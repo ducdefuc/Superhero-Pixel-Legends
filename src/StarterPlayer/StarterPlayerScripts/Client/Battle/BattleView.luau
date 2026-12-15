@@ -1698,6 +1698,9 @@ function BattleView.start()
 			worldMenu.state(value)
 		elseif kind == "Banner" then
 			worldBanner.update(value)
+			if playMenu then
+				PlayMenu.setWorldBoss(playMenu, value)
+			end
 		elseif kind == "Paid" then
 			if worldMenu then
 				worldMenu.paid(value)
