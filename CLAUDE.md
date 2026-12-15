@@ -28,6 +28,9 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Ascension:** for ascending heroes (the ASCEND flow, the ascended sheets, each hero's ascended
   ultimate and passive line), read `docs/ASCENSION.md` first; the names are in
   `docs/ASCENDED_NAMES.md` and its batches are A1 to AS2 in `docs/BUILD_PLAN.md`.
+- **Raids:** for the Raids mode (the four raid bosses on their heroes' sheets, parties in the same
+  server, AUTO RAID, their gear and their boss scenes), read `docs/RAIDS.md` first; its batches
+  are RD1 to RD11 in `docs/BUILD_PLAN.md`.
 - **Building in batches:** the order of the build (hero kits, gear abilities, pet scenes), one batch
   per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
   batch.

@@ -134,6 +134,9 @@ only changes which enemies come, when the fight ends and what it rewards.
 
 ### Boss raids (right after the first release)
 
+Planned in full on 2026-12-15 in `docs/RAIDS.md`, which replaces this sketch (a party there makes
+one team of four heroes between its members, not a team of four each).
+
 - **Choosing a raid:** pick a raid boss, then a difficulty, from Normal up to the hardest. Each
   difficulty shows the boss's level, the recommended power, and the rewards: gems, XP scrolls, the
   odds of each gear rarity and the medals it always gives.
@@ -4198,7 +4201,7 @@ Decide these before the step that needs them:
 | Story mode: the shape is answered (Act 1, nine chapters, the owner's stage layouts and round rules, Normal, Hard and Nightmare: "Story mode: Chapter 1"). Chapters 2 to 9 are in (Claude's proposals for their names, stats and levels are in "Story mode: chapters 2 to 9"). Still open: whether Hard should be harder for a new team (a fresh team clears Chapter 1 on Hard with 3 stars; +30 and +60 levels would make Hard need some levelling), and whether the recommended power should grow faster past level 40 | Before the release |
 | Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time). The rarity sheet gives 22 villain sheets a rarity (see "Rarities"): are some of them meant to be summonable heroes? | Step 7 |
 | Gear: the slots and stats are answered (see "Gear: the item system"), and story stages drop it (proposal in "Story mode: Chapter 1"); still open: each piece's passive and the Mythic abilities (Codex) | The release passives go in |
-| Parties: only players in the same server, or also friends in other servers of the private game? | Boss raids |
+| Parties: answered 2026-12-15 (the same server, up to 4 players, who make one team of four heroes and pick one pet): see `docs/RAIDS.md` | Boss raids |
 | World boss: answered 2026-12-14 (25 billion HP, scaled by hand; a new boss every 4 hours; the reference screen's rewards): see `docs/WORLD_BOSS.md` | World boss |
 | Test saves: start the first release on a new data store name, so the owner's test progress (and anyone else's from testing) doesn't carry over? | Step 9 |
 | The balance pass: hero levels, scroll income and the stand-in ×3.8 boost (owner: later, once more heroes and levelling are in) | Step 7 |

@@ -381,7 +381,9 @@
         108,
         109,
         110,
-        116
+        116,
+        72,
+        81
       ],
       "death": 111,
       "effect": 123,
@@ -1880,7 +1882,8 @@
         16,
         17,
         18,
-        21
+        21,
+        1
       ],
       "death": 19,
       "effectsSheet": {
@@ -8631,6 +8634,577 @@
       },
       "displayScale": 1.55,
       "flip": true
+    },
+    "RaidDeceptiveGod": {
+      "source": "src/assets/Raids_Mode/deceptive_villain.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 14,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 15,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "swirl": [
+          10,
+          11
+        ],
+        "orb": 12,
+        "bolt": 13,
+        "boltLong": 14,
+        "star": 15,
+        "starSmall": 16,
+        "copyIdle": 32,
+        "copyCast": 33,
+        "copyThrust": 34,
+        "copySwing": 35,
+        "copyFade": [
+          38,
+          49,
+          29,
+          19,
+          47,
+          48,
+          17,
+          18,
+          24,
+          39,
+          42,
+          37,
+          43
+        ],
+        "copyFade2": [
+          30,
+          45,
+          56,
+          53,
+          52,
+          50,
+          57,
+          54,
+          51,
+          28,
+          41,
+          55,
+          31,
+          58,
+          59,
+          20,
+          26,
+          22,
+          21,
+          46,
+          25,
+          44,
+          27,
+          40,
+          23
+        ],
+        "riftLeft": 65,
+        "riftRight": 66,
+        "ripple": [
+          67,
+          68,
+          69,
+          70,
+          71
+        ],
+        "rippleLeft": [
+          67,
+          68
+        ],
+        "rippleRight": [
+          70,
+          71
+        ],
+        "rippleStar": 69,
+        "starGreen": 72,
+        "slam": 15,
+        "fan": [
+          67,
+          68,
+          69,
+          70,
+          71
+        ]
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "extraEffects": {
+        "source": "src/assets/Raids_Mode/deceptive_question.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "question": 1
+        },
+        "ultimateEffectHeights": {
+          "question": 0.3
+        }
+      },
+      "displayScale": 1.933,
+      "flip": true
+    },
+    "RaidMadRobot": {
+      "source": "src/assets/Raids_Mode/mad_robot.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 10,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "bolt": 10,
+        "orb": 11,
+        "boltLong": 12,
+        "boltThin": 13,
+        "burstSmall": 14,
+        "muzzle": 15,
+        "burst": [
+          17,
+          8,
+          16,
+          9,
+          7,
+          30,
+          28,
+          29
+        ],
+        "shards": [
+          26,
+          24,
+          20,
+          21,
+          25,
+          27,
+          23
+        ],
+        "twinOrbs": 31,
+        "handOrb": {
+          "parts": [
+            31
+          ],
+          "box": [
+            26,
+            399,
+            114,
+            455
+          ]
+        },
+        "twinBeams": [
+          32,
+          34
+        ],
+        "forkBeam": 33,
+        "beamThin": 35,
+        "beamThick": 36,
+        "beamStart": 41,
+        "beamMid": 42,
+        "beamEnd": 43,
+        "needle": 44,
+        "burstBig": 45,
+        "cone": 46,
+        "vent": [
+          51,
+          52,
+          37,
+          54,
+          48,
+          47,
+          38,
+          55,
+          56,
+          49,
+          39
+        ],
+        "slam": 45,
+        "fan": 46
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "ultimateEffectWidths": {
+        "beamThin": 3.3,
+        "beamThick": 3.3
+      },
+      "extraEffects": {
+        "source": "src/assets/Raids_Mode/mad_robot_reticle.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "reticle": [
+            1,
+            2
+          ],
+          "brackets": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        "ultimateEffectHeights": {
+          "reticle": 0.55,
+          "brackets": 0.7
+        }
+      },
+      "displayScale": 1.705,
+      "flip": true
+    },
+    "RaidGauntletTitan": {
+      "source": "src/assets/Raids_Mode/gauntlet_titan.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          1,
+          2,
+          3,
+          22,
+          23,
+          31,
+          32,
+          33,
+          51,
+          52,
+          53,
+          82,
+          83,
+          84,
+          85,
+          112
+        ],
+        [
+          4,
+          5,
+          6,
+          24,
+          25,
+          34,
+          35,
+          36,
+          54,
+          55,
+          56,
+          86,
+          87,
+          88,
+          89,
+          113
+        ]
+      ],
+      "attack": [
+        7,
+        8,
+        9,
+        26,
+        37,
+        38,
+        39,
+        40,
+        41,
+        57,
+        58,
+        59,
+        60,
+        61,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96
+      ],
+      "ultimate": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        28,
+        29,
+        43,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        101,
+        102,
+        103,
+        104,
+        105,
+        115
+      ],
+      "hit": [
+        20,
+        21,
+        30,
+        44,
+        45,
+        46,
+        47,
+        48,
+        50,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        106,
+        107,
+        108,
+        109,
+        110,
+        116,
+        72,
+        81
+      ],
+      "death": 111,
+      "effect": 119,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 122,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "orb": 118,
+        "bolt": 119,
+        "boltLong": 120,
+        "crescent": 121,
+        "burst": 122,
+        "flare": 123,
+        "spark": 135,
+        "stonePower": 137,
+        "stoneSpace": 136,
+        "stoneReality": 138,
+        "stoneSoul": 139,
+        "stoneMind": 140,
+        "stoneTime": 141,
+        "pinwheel": 142,
+        "nova": [
+          174,
+          193,
+          155,
+          170,
+          210,
+          149
+        ],
+        "ring": 175,
+        "stoneRing": [
+          176,
+          143,
+          152,
+          151,
+          211,
+          186,
+          187,
+          212
+        ],
+        "slashRing": [
+          177,
+          160,
+          215,
+          145,
+          204,
+          147,
+          199,
+          153,
+          197,
+          144,
+          158,
+          213,
+          200,
+          161,
+          146,
+          205,
+          157,
+          179,
+          219,
+          148,
+          216,
+          159,
+          156,
+          188,
+          203,
+          178,
+          172,
+          198
+        ],
+        "dust": [
+          182,
+          165,
+          183,
+          207,
+          195,
+          181,
+          209,
+          162,
+          154,
+          206,
+          180,
+          192,
+          190
+        ],
+        "slam": [
+          174,
+          193,
+          155,
+          170,
+          210,
+          149
+        ],
+        "fan": 142
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.86,
+      "flip": true
+    },
+    "RaidDrDemise": {
+      "source": "src/assets/Raids_Mode/dr_demise.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          2,
+          3,
+          4
+        ],
+        [
+          5,
+          6,
+          7
+        ]
+      ],
+      "attack": [
+        8,
+        9,
+        10
+      ],
+      "ultimate": [
+        11,
+        12,
+        13,
+        20
+      ],
+      "hit": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        21,
+        1
+      ],
+      "death": 19,
+      "effect": 24,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 27,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "spark": 22,
+        "boltSmall": 23,
+        "bolt": 24,
+        "boltShort": 25,
+        "boltFork": 26,
+        "burst": 27,
+        "arc": [
+          29,
+          28
+        ],
+        "runeSmall": 31,
+        "sigil": 32,
+        "runeCircle": 33,
+        "circleFlat": 34,
+        "circleRising": 35,
+        "pillarA": 36,
+        "pillarB": 37,
+        "pillarC": 38,
+        "crown": 45,
+        "runeBurst": [
+          46,
+          72,
+          41,
+          71,
+          60,
+          39
+        ],
+        "starburst": [
+          47,
+          42,
+          48,
+          67
+        ],
+        "sigilBurst": [
+          52,
+          50,
+          64,
+          53,
+          61,
+          44,
+          62,
+          63,
+          68,
+          43,
+          54,
+          49,
+          51,
+          55,
+          70,
+          69
+        ],
+        "hexRune": [
+          56,
+          58,
+          65,
+          66,
+          57
+        ],
+        "slam": 37,
+        "fan": [
+          46,
+          72,
+          41,
+          71,
+          60,
+          39
+        ]
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "displayScale": 1.55,
+      "flip": true
     }
   },
   "petSize": {
@@ -10047,6 +10621,58 @@
           "HeartOfCreation",
           "RingOfAbsoluteInfinity"
         ]
+      },
+      {
+        "atlas": "RaidDeceptiveGod",
+        "source": "src/assets/Raids_Mode/deceptive_god_gear.webp",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "DeceptiveScepter",
+          "DeceptiveDagger",
+          "DeceptiveHelmet",
+          "DeceptiveCape",
+          "DeceptiveCube"
+        ]
+      },
+      {
+        "atlas": "RaidMadRobot",
+        "source": "src/assets/Raids_Mode/mad_robot_gear.webp",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "MadRobotsShooter",
+          "MadRobotsSword",
+          "MadRobotsPlate",
+          "MadRobotsHeart",
+          "MadRobotsCrown"
+        ]
+      },
+      {
+        "atlas": "RaidGauntletTitan",
+        "source": "src/assets/Raids_Mode/gauntlet_titan_gear.png",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "TitansDualsword",
+          "TitansGauntlet",
+          "TitansPlate",
+          "TitansHelmet",
+          "TitansGem"
+        ]
+      },
+      {
+        "atlas": "RaidDrDemise",
+        "source": "src/assets/Raids_Mode/dr_demise_gear.webp",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "DemisesGlove",
+          "DemisesStaff",
+          "DemisesMask",
+          "DemisesPlate",
+          "DemisesAmulet"
+        ]
       }
     ]
   },
@@ -10115,6 +10741,18 @@
     },
     "BossRush": {
       "source": "src/assets/Boss_Rush/boss_rush_map.png"
+    },
+    "RaidDeceptiveGodMap": {
+      "source": "src/assets/Maps/deceptive_boss_map.png"
+    },
+    "RaidMadRobotMap": {
+      "source": "src/assets/Maps/robot_boss_map.png"
+    },
+    "RaidGauntletTitanMap": {
+      "source": "src/assets/Maps/gauntlet_boss_map.png"
+    },
+    "RaidDrDemiseMap": {
+      "source": "src/assets/Maps/demice_boss_map.png"
     }
   }
 }

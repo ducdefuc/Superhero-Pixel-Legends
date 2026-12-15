@@ -1,8 +1,9 @@
 # Gear plan: stats, passives and abilities
 
 Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below), 152 with the Origin Boss's 30 (2026-12-14, built in
-batch O5; "Origin Boss" below), and 170 with the World Boss's 18 (2026-12-14, designed in batch W2, built in W6;
-"World Boss" below). It covers each piece's stats, its passive, and the
+batch O5; "Origin Boss" below), 170 with the World Boss's 18 (2026-12-14, designed in batch W2, built in W6;
+"World Boss" below), and 190 with the Raids' 20 (2026-12-15, designed in batch RD2, to be built in RD5; "Raids"
+below). It covers each piece's stats, its passive, and the
 Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
 
@@ -446,6 +447,93 @@ owner the same day.
 - Their tables are under "Every piece" (World Boss), and their 12 abilities at the end of "The
   Mythic abilities". Their scenes are batch G5 (optional), from the boss sheets' effects.
 
+## Raids
+
+The Raids mode (owner, 2026-12-15; `docs/RAIDS.md`) has four raid bosses on a ladder, and each drops
+five pieces of its own. They're drawn on `src/assets/Raids_Mode/<boss>_gear` (one row of five each)
+and named by the owner, who also set their rarities: 3 Legendary, 9 Mythic, 7 Secret and 1 Divine,
+20 in all. Every set has two weapons, two armors and one accessory (RAIDS.md, "The gear"). Their
+stats, passives and abilities are Claude's (batch RD2, 2026-12-15), priced like every other piece, and
+approved by the owner the same day.
+They're `planned` in `tools/gear/gear_plan.py` until RD5 puts them in `GearDefinitions`.
+
+- **Anyone can wear them,** with no origin bonus, as the World Boss pieces. `act = 0`, so POWER UP
+  and REFORGE work. Each boss drops only its own (RAIDS.md, "Rewards").
+- **A raid is one long wave against one boss** whose ultimate hits every hero every 10 or 11 s. So
+  several passives answer a boss: enemy specials, ranged hits, and the debuffs a whole team piles on
+  one target. Each set also works in Story and Infinite. A piece that strikes "the enemy nearest its
+  target" strikes its target again when the boss is alone (Emerald Lightning).
+- **Each set plays like its raid boss** (RAIDS.md, "The four bosses"):
+  - **Deceptive God:** lies and illusions.
+    - Confuse: the enemy's attacks strike its own side, or miss when it's alone. A gem that seizes the
+      strongest enemy's mind (Kneel), a helmet that talks its attackers into confusion.
+    - Copies of the wearer: a decoy pair that draws the blows, and his Rift of Lies.
+    - A hidden blade, an escape below 40% HP, and a save for any hero who would fall.
+  - **Mad Robot:** the machine.
+    - A shooter that heats up, vents and fires a blast, as his Overload does.
+    - His Extinction Beam, which burns Shields away first.
+    - His Threat Assessment's reticle and Armor break on the enemy with the most HP.
+    - Plating against ranged attacks, a reactor that powers the team's energy, and a reboot that
+      clears the team's debuffs.
+  - **Gauntlet Titan:** the stones and balance.
+    - The six stones fired in turn from the gauntlet, as his trait does.
+    - His Stones of Ruin, which burst 2 s after the ring forms.
+    - Perfect balance between damage and defense, and a plate that gets harder to finish the more
+      it's hurt.
+    - A helmet that blunts every enemy special, and the Power Stone's crit bursts and empowerment.
+  - **Dr Demise:** sorcery, at a price.
+    - Lightning that arcs, rune circles and pillars (Doom's Dominion, a Rune Pillar).
+    - A staff that hits harder but burns its wearer's HP, as Doom Unleashed costs him his.
+    - His Doom's Retort turned on the enemies: every enemy special is answered with a pillar.
+    - A Doombot that takes the fall, an emerald force field, and an amulet that feeds on every
+      debuff its target carries.
+- **The rarer pieces carry the boss's moves,** and their scenes are built on the raid sheets'
+  effects, which RD3 cuts for the bosses anyway:
+  - Rift of Lies, Which One Is Real? and Kneel (Deceptive God);
+  - Extinction Beam and Overload (Mad Robot);
+  - Stones of Ruin (Gauntlet Titan);
+  - Doom's Dominion, the Rune Pillar and Doom Unleashed (Dr Demise).
+- **Complementing the heroes with the same sheets** (decided 8):
+  - Deceptive God Blinds, and his Scepter deals more to Blinded enemies.
+  - Mad Robot upgrades on his ultimate, and none of his set does.
+  - Dr Demice Weakens and Seals, and his set Armor breaks and Slows instead.
+  - Gauntlet Titan's own passive lights one stone a wave for the team; his gauntlet fires a stone
+    on every 4th attack, for the wearer and its target. The same stones, a different rule. That's
+    the one closeness, kept because the gauntlet is the stones.
+- **Variety:** 17 kinds of trigger across the 20 passives. 2 of the 8 weapons fire on every Nth attack
+  (Red Edge, The Six Stones). New are an enemy using its special (Doom's Retort), the debuffs on the
+  target (Emerald Malice), heat that builds and vents (Overheat), HP spent on each attack (Forbidden
+  Arts) and enemy specials only (Unbowed).
+- **Guesses for RD11 to measure** (at the top of the Raids part of `gear_plan.py`):
+  - how much damage lands on Blinded or Confused enemies (Glorious Purpose);
+  - the specials' share of the damage heroes take (Unbowed), and how many specials enemies use a
+    round (Doom's Retort);
+  - a front hero's missing HP (Inevitable);
+  - the debuffs on a target (Emerald Malice);
+  - how often a save for any hero saves one (Grand Deception).
+- **New engine parts (RD5).** Several are shared with the bosses' kits, which RD4 builds first:
+  - a delayed strike: Stones of Ruin and the Rune Pillar, from the boss's Stones of Ruin and Doom's
+    Retort;
+  - the six stones fired on attacks, from his Six Stones;
+  - ending enemy Shields, from Mad Robot's Extinction Beam;
+  - an enemy's special as a trigger (Doom's Retort).
+
+  New to the gear:
+  - **Overheat:** heat stacks, the vent and the blast.
+  - **Forbidden Arts:** HP spent per attack, never below 10%.
+  - **Emerald Malice:** damage for each debuff on the target.
+  - **Unbowed:** a team aura against specials only.
+  - **Perfect Balance:** "above half HP".
+  - **Power Stone:** every 2nd crit.
+  - **Hidden Blade:** a Charge that makes its attack a sure crit.
+  - **Trickster's Exit:** a few seconds of "enemies can't attack it".
+  - **Emerald Lightning:** an arc that falls back on its target when the target is alone.
+
+  The rest runs on today's blocks and effects, Confuse included (Mysterio's ascended Illusion Dome
+  added it).
+- Their tables are under "Every piece" (Raid), and their 17 abilities at the end of "The Mythic
+  abilities". Their scenes are batch G6 (optional), from the raid sheets' effects.
+
 ## Stat counts
 
 How many pieces give each stat, against before.
@@ -454,16 +542,16 @@ How many pieces give each stat, against before.
 
 | Stat | Weapons | Armor | Accessories | Pieces | Before |
 |---|---|---|---|---|---|
-| HP | 0 | 54 | 14 | 68 | 34 |
-| ATK | 65 | 3 | 12 | 80 | 41 |
-| SPEED | 11 | 1 | 6 | 18 | 20 |
-| CRIT | 15 | 4 | 15 | 34 | 24 |
-| CRIT DMG | 13 | 0 | 7 | 20 | 0 |
-| ENERGY | 4 | 8 | 17 | 29 | 23 |
-| SPECIAL | 18 | 0 | 17 | 35 | 0 |
-| LIFESTEAL | 4 | 3 | 4 | 11 | 0 |
-| DEFENSE | 0 | 28 | 4 | 32 | 20 |
-| DODGE | 0 | 7 | 6 | 13 | 0 |
+| HP | 0 | 62 | 14 | 76 | 34 |
+| ATK | 73 | 3 | 13 | 89 | 41 |
+| SPEED | 13 | 1 | 6 | 20 | 20 |
+| CRIT | 17 | 4 | 17 | 38 | 24 |
+| CRIT DMG | 14 | 0 | 8 | 22 | 0 |
+| ENERGY | 4 | 11 | 19 | 34 | 23 |
+| SPECIAL | 21 | 0 | 19 | 40 | 0 |
+| LIFESTEAL | 4 | 4 | 4 | 12 | 0 |
+| DEFENSE | 0 | 31 | 4 | 35 | 20 |
+| DODGE | 0 | 8 | 6 | 14 | 0 |
 
 <!-- COVERAGE END -->
 
@@ -783,6 +871,46 @@ against the passive's budget.
 | Crown of Eternity ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Eternal Reign.** At the start of each wave, every hero gets Might 10% for 5 s. | 14.6 of 15 |
 | Heart of Creation ★ | Accessory | Secret | +24.7% HP, +24.7% SPECIAL | **Living Light.** While it stands, every hero regenerates 0.5% of its max HP a second. It also gives +5% max HP. | 18.5 of 19 |
 | Ring of Absolute Infinity ★ | Accessory | Secret | +24.7% ATK, +12.3% CRIT | **Untouched.** For each second it isn't hit, it deals 3.5% more damage, up to 35%. It also gives +8% crit damage. | 19.8 of 19 (W11: a hero keeps about 45% of it) |
+
+### Raid · Deceptive God (planned in RD2, built in RD5)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Deceptive Scepter ★ | Weapon | Mythic | +30% ATK, +9% SPECIAL | **Glorious Purpose.** It deals 30% more damage to Blinded or Confused enemies. | 15.0 of 15 (a guess: half its damage lands on them) |
+| Deceptive Dagger | Weapon | Legendary | +22% ATK, +13.2% CRIT DMG | **Hidden Blade.** Every 4 s, its next attack is a hidden stab: a sure crit, and the target Bleeds (8% of attack a second, 4 s). | 10.1 of 11 |
+| Deceptive Helmet ★ | Armor | Mythic | +30% HP, +3.6% DODGE | **Silver Tongue.** Each hit it takes has a 20% chance to Confuse the attacker for 3 s: 25% of its attacks strike its own side (or miss when it's alone). | 15.2 of 15 |
+| Deceptive Cape | Armor | Legendary | +22% HP, +6.6% ENERGY | **Trickster's Exit.** The first time each wave it drops below 40% HP, it slips away in an illusion: enemies can't attack it for 2 s, and it heals 4% of its max HP. | 12.0 of 11 (once a wave, priced as once a round) |
+| Deceptive Cube ★ | Accessory | Secret | +24.7% ENERGY, +24.7% SPECIAL | **Grand Deception.** Once a wave, when any hero would fall, it was only an illusion: that hero is left at 30% of its max HP, and the enemy that struck it is Confused 30% for 3 s. | 20.4 of 19 (a guess: how often it saves a hero) |
+
+### Raid · Mad Robot (planned in RD2, built in RD5)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Mad Robot's Shooter ★ | Weapon | Secret | +38% ATK, +5.7% CRIT | **Overheat.** Each attack heats the shooter: 5% faster attacks, up to 50%. At 50% it overheats: it vents for 1.5 s (no attacks), then fires a 4.5x attack blast at its target and cools down. | 19.0 of 19 |
+| Mad Robot's Sword | Weapon | Legendary | +22% ATK, +5.3% SPEED | **Red Edge.** Every 4th attack cuts through its target's armor: it's Armor broken 8% for 4 s. | 11.6 of 11 |
+| Mad Robot's Plate ★ | Armor | Mythic | +30% HP, +5.4% DEFENSE | **Deflector Plating.** Ranged attacks deal 22% less damage to it. | 14.7 of 15 (40% of its hits; more against three of the four raid bosses) |
+| Mad Robot's Heart ★ | Accessory | Secret | +24.7% ATK, +24.7% ENERGY | **Power Grid.** While it stands, every hero's energy charges 5% faster. | 20.0 of 19 |
+| Mad Robot's Crown ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Threat Assessment.** Every 8 s it scans the field and locks onto the enemy with the most HP: a red reticle marks it, and it's Armor broken 18% for 4 s. | 15.7 of 15 |
+
+### Raid · Gauntlet Titan (planned in RD2, built in RD5)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Titan's Dualsword ★ | Weapon | Secret | +38% ATK, +9.1% SPEED | **Perfect Balance.** Above half HP it deals 15% more damage; below half, it takes 15% less. | 18.0 of 19 |
+| Titan's Gauntlet ★ | Weapon | Secret | +38% ATK, +11.4% SPECIAL | **The Six Stones.** Every 4th attack fires the next stone, in turn: Power (2x attack more), Space (also strikes the enemy at the back for 1.5x), Reality (Blinds the target 30% for 3 s), Soul (heals it 5% of its max HP), Time (Haste 30% for 4 s) and Mind (Seals the target for 3 s). | 18.7 of 19 |
+| Titan's Plate ★ | Armor | Mythic | +30% HP, +5.4% DEFENSE | **Inevitable.** It takes 1% less damage for each 4% of its HP it's missing, up to 20%. | 14.6 of 15 (a guess: a front hero misses about 35% of its HP) |
+| Titan's Helmet ★ | Armor | Mythic | +30% HP, +9% ENERGY | **Unbowed.** While it stands, enemy specials deal 17% less damage to every hero. | 14.9 of 15 (a guess: a quarter of the damage heroes take is specials) |
+| Titan's Gem ★ | Accessory | Mythic | +9.8% CRIT, +39% CRIT DMG | **Power Stone.** Every 2nd crit charges the stone to bursting: 2.5x attack more to the target, and it's Armor broken 15% for 4 s. | 15.0 of 15 (more with its CRIT) |
+
+### Raid · Dr Demise (planned in RD2, built in RD5)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Demise's Glove ★ | Weapon | Mythic | +30% ATK, +4.5% CRIT | **Emerald Lightning.** Each attack arcs to the enemy nearest its target for 0.35x attack (or strikes its target again when it's alone). | 15.8 of 15 |
+| Demise's Staff ★ | Weapon | Mythic | +30% ATK, +9% SPECIAL | **Forbidden Arts.** It deals 20% more damage, but each of its attacks burns 1% of its max HP (never below 10%). | 14.6 of 15 |
+| Demise's Mask ★ | Armor | Divine | +46% HP, +4.1% LIFESTEAL | **Doom's Retort.** Whenever an enemy uses its special, Doom answers: a lightning pillar strikes it for 2.2x attack and Armor breaks it 20% for 3 s, and every hero gets 2 energy. | 24.0 of 23 (a guess: one enemy special a round) |
+| Demise's Plate ★ | Armor | Secret | +38% HP, +6.8% DEFENSE | **Doombot.** Once a battle, when it falls, it was a Doombot all along: the real one steps in 2 s later with 50% of its max HP. It also gives +4% max HP. | 19.0 of 19 (a guess: what a revive is worth) |
+| Demise's Amulet ★ | Accessory | Secret | +12.3% CRIT, +24.7% SPECIAL | **Emerald Malice.** It deals 9% more damage for each debuff on its target, up to 4. | 18.0 of 19 (a guess: 2 debuffs on its target on average) |
 
 <!-- ITEMS END -->
 
@@ -1233,5 +1361,107 @@ against the passive's budget.
 - **What it does at best S:** Infinity folds over the screen: every enemy on it takes 3.5x attack, and every hero gets 6 energy. Cooldown 30 s.
 - **Price:** 15.1 BP of 13.8 (5.5 BP a round over its cooldown).
 - **Look:** The ring's star flares and gold halos (The Above All's sheet, row 7) ripple out over every enemy, then collapse on them.
+
+#### Deceptive Scepter: Kneel
+
+- **What it does at best S:** The scepter's gem seizes the mind of the enemy with the most HP: it's Confused 50% for 4 s (half its attacks strike its own side, or miss when it's alone) and Weakened 20% for 4 s. Cooldown 20 s.
+- **Price:** 7.3 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The scepter charges in Deceptive God's blue swirl (his raid sheet, row 2), a blue bolt strikes the strongest enemy in his star burst, and the green ripple ring with its star (row 4) circles its head while it's Confused.
+
+#### Deceptive Helmet: Which One Is Real?
+
+- **What it does at best S:** Two illusions of the wearer step out beside it for 5 s: it Taunts, and it dodges 45% more as the blows strike the illusions. Cooldown 22 s.
+- **Price:** 8.6 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The green ripple with its star (Deceptive God's raid sheet, row 4) flashes at the wearer and two copies of it step out, its own sprite tinted like his green copies (row 3); a dodged blow flickers one, and at the end they break into green squares as his copies do.
+
+#### Deceptive Cube: Rift of Lies
+
+- **What it does at best S:** A green rift tears open over the enemies, and a copy of the wearer steps out beside each enemy in place and strikes it: 1.3x attack each. Then the copies burst: those enemies are Blinded 25% for 3 s. Cooldown 18 s.
+- **Price:** 8.8 BP of 8.2 (5.5 BP a round over its cooldown).
+- **Look:** The two halves of the green rift (Deceptive God's raid sheet, row 4) open over the enemies; his green copies (row 3, the swing) step out by each one and swing, then dissolve into squares (row 3) with the blue star burst (row 2) on each.
+
+#### Mad Robot's Shooter: Extinction Beam
+
+- **What it does at best S:** It charges for a moment, then a screen-long red beam sweeps the enemies: it burns away their Shields, then hits every enemy on the screen for 2.4x attack and Armor breaks them 10% for 4 s. Cooldown 24 s.
+- **Price:** 10.8 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The twin orbs (Mad Robot's raid sheet, row 3) glow at the muzzle, the thin screen-long beam (row 4) fires, then the thick one (row 5) sweeps the enemies, with the big burst (row 6) on each.
+
+#### Mad Robot's Plate: Reactor Purge
+
+- **What it does at best S:** It vents its reactor: every enemy in place takes 1.6x attack, and it gets a Shield of 15% of its max HP. Cooldown 20 s.
+- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The plate's red core flares, the twin bursts (Mad Robot's raid sheet, row 3) ring out around the wearer, the red debris (row 2) sprays over the enemies, and a red Shield hums on it.
+
+#### Mad Robot's Heart: Overload
+
+- **What it does at best S:** Its core overloads: it attacks 40% faster for 6 s, then vents a red blast: every enemy in place takes 1.5x attack. Cooldown 24 s.
+- **Price:** 10.5 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** Red sparks (Mad Robot's raid sheet, row 2) crackle around the wearer while it's fast; then the big burst (row 6) vents over the enemies in place with the spray of red shards.
+
+#### Mad Robot's Crown: System Reboot
+
+- **What it does at best S:** It reboots the team: every hero ends 2 debuffs and gets a Shield of 8% of its max HP. Cooldown 18 s.
+- **Price:** 6.8 BP of 6.8 (4.5 BP a round over its cooldown).
+- **Look:** A red scan line (the thin beam, Mad Robot's raid sheet, row 6) runs over the team; each hero's debuffs fall away in red sparks as its Shield comes up.
+
+#### Titan's Dualsword: Twin Cleave
+
+- **What it does at best S:** It spins the dualsword through the line twice: every enemy in place takes 1.8x attack, twice. Cooldown 24 s.
+- **Price:** 10.8 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The wearer spins through the line twice, leaving the purple slash ring (Gauntlet Titan's raid sheet, row 4) on each enemy.
+
+#### Titan's Gauntlet: Stones of Ruin
+
+- **What it does at best S:** The gold ring forms over the enemies and the six stones lodge in it; 2 s later it bursts: every enemy in place takes 3x attack, and the enemy with the most HP 2x more. Cooldown 24 s.
+- **Price:** 11.0 BP of 11.0 (5.5 BP a round over its cooldown).
+- **Look:** The gold ring (Gauntlet Titan's raid sheet, row 4) forms over the enemies, the six stones (row 3) fly into it (the ring set with the stones, row 4), the rainbow swirl (row 3) spins, then the rainbow blast (row 4) bursts on them.
+
+#### Titan's Plate: Titan's Challenge
+
+- **What it does at best S:** It slams the ground and roars: every enemy in place takes 1.2x attack and is Weakened 15% for 4 s, and it Taunts for 4 s. Cooldown 26 s.
+- **Price:** 9.1 BP of 9.8 (4.5 BP a round over its cooldown).
+- **Look:** The wearer slams the ground; a purple crescent (Gauntlet Titan's raid sheet, row 2) runs through the line and purple star bursts (row 2) pop on each enemy.
+
+#### Titan's Helmet: Restore Balance
+
+- **What it does at best S:** It restores the balance: every hero heals 10% of its max HP, and the hero with the least HP takes 30% less damage (Guard) for 4 s. Cooldown 18 s.
+- **Price:** 7.0 BP of 6.8 (4.5 BP a round over its cooldown).
+- **Look:** The sparkle ring (Gauntlet Titan's raid sheet, row 2) opens over the team and purple and gold light falls on each hero; the gold ring (row 4) settles on the hero with the least HP.
+
+#### Titan's Gem: Overwhelming Power
+
+- **What it does at best S:** The stone's power floods the wearer for 6 s: it deals 50% more damage (Might) and attacks 20% faster (Haste). Cooldown 22 s.
+- **Price:** 8.3 BP of 8.2 (4.5 BP a round over its cooldown).
+- **Look:** The purple stone flares; purple dust (Gauntlet Titan's raid sheet, row 4) and sparks (row 2) swirl around the wearer while it's empowered.
+
+#### Demise's Glove: Doom's Dominion
+
+- **What it does at best S:** A great rune circle opens under the enemies and three lightning pillars march across it: every enemy on the screen takes 2.2x attack. Cooldown 20 s.
+- **Price:** 7.3 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The flat circle (Dr Demise's raid sheet, row 3) stretches under the enemies and lights into the circle with rising lightning; the three lightning pillars (row 3) march across it, with the green starburst (row 4) on each enemy.
+
+#### Demise's Staff: Rune Pillar
+
+- **What it does at best S:** A rune circle opens under the enemy with the most HP; 2 s later a lightning pillar erupts from it: 4.5x attack. Cooldown 12 s.
+- **Price:** 4.5 BP of 4.5 (4.5 BP a round over its cooldown).
+- **Look:** The small rune circle (Dr Demise's raid sheet, row 3, first) opens under the strongest enemy; a lightning pillar (row 3) erupts from it and the sigil burst (row 4) flashes.
+
+#### Demise's Mask: Doom Unleashed
+
+- **What it does at best S:** It rises in the great rune circle: lightning strikes every enemy on the screen for 1.5x attack, and every hero deals 20% more damage (Might) for 6 s. Cooldown 24 s.
+- **Price:** 12.8 BP of 13.0 (6.5 BP a round over its cooldown).
+- **Look:** The great circle crowned with lightning (Dr Demise's raid sheet, row 4, first) spins under the wearer; green lightning (row 2) rains on every enemy and small runes (row 4) rise around each hero.
+
+#### Demise's Plate: Force Field
+
+- **What it does at best S:** An emerald force field wraps the team: every hero gets a Shield of 11% of its max HP and Reflect 20% for 4 s. Cooldown 18 s.
+- **Price:** 8.2 BP of 8.2 (5.5 BP a round over its cooldown).
+- **Look:** The big rune circle (Dr Demise's raid sheet, row 3) rises over each hero into an emerald dome that glows while its Shield holds.
+
+#### Demise's Amulet: Chains of Doom
+
+- **What it does at best S:** Emerald chains bind the enemy with the most HP for 4 s: it's Slowed 40% and Armor broken 20%. Cooldown 14 s.
+- **Price:** 6.1 BP of 6.4 (5.5 BP a round over its cooldown).
+- **Look:** A green sigil (Dr Demise's raid sheet, row 3) closes on the strongest enemy and green lightning (row 2) binds it until the chains fade.
 
 <!-- ABILITIES END -->

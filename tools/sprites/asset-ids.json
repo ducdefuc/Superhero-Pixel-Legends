@@ -2368,8 +2368,8 @@
     "sha256": "1eaacee9f4e679838b43a9f426c060ce726afc2ce4f1a110b327ed962aeff5ce"
   },
   "DrDemice.png": {
-    "assetId": "rbxassetid://72947861426454",
-    "sha256": "4fc15714ebdc8be9143ebc34d8deec5b0af58d6b3e25a147413baec8a3c5aeaa"
+    "assetId": "rbxassetid://131708951391985",
+    "sha256": "7ef2ed52b5c233400fa8a914ccfc6e9065b98f3bbd0c004ee2869a9bebef92c1"
   },
   "DrDemiceCard.png": {
     "assetId": "rbxassetid://98064992051943",
@@ -3740,8 +3740,8 @@
     "sha256": "04cfc5754c6d90441d053a18f1cb79afd1e06c09024ad88aee72a20bcd389218"
   },
   "GauntletTitan.png": {
-    "assetId": "rbxassetid://85633231937153",
-    "sha256": "bc993061f0af034f1b6d8e4102088e12ce509f86e47b26df1df3f32484ec37d7"
+    "assetId": "rbxassetid://112698194198036",
+    "sha256": "561f31385a6071c4e280b25f40686c14d1bf027d532f68ce80a1eb33ff915421"
   },
   "GauntletTitanCard.png": {
     "assetId": "rbxassetid://139344663196356",
@@ -3910,6 +3910,22 @@
   "Gear_OriginXuWenxu.png": {
     "assetId": "rbxassetid://116451261313645",
     "sha256": "fe2761ccda0a97bd586e6eded6162bc37fda5bf2e85cc47091ae8cf645771583"
+  },
+  "Gear_RaidDeceptiveGod.png": {
+    "assetId": "rbxassetid://100966227940095",
+    "sha256": "5890a3c6c97b7cd5405d2387d9454b34bb106cee3dd6dc4f038587c61c2af73d"
+  },
+  "Gear_RaidDrDemise.png": {
+    "assetId": "rbxassetid://108683408726795",
+    "sha256": "c7dbd3c0e5d0cde1f6f4367b2765093aa743c2a621676340ea7041a09b5ec94c"
+  },
+  "Gear_RaidGauntletTitan.png": {
+    "assetId": "rbxassetid://99905311282530",
+    "sha256": "14d7a6900baaf660b3c8e5bb2328bd31856bcd3fe150bf7fa0e3adc21e63dbc7"
+  },
+  "Gear_RaidMadRobot.png": {
+    "assetId": "rbxassetid://121406630960807",
+    "sha256": "70d2f2780ca4a0678ef3446f3f423bfd3ae81e51a53eeb8788b730a4f022233d"
   },
   "Gear_ReptilesScalyPlate.png": {
     "assetId": "rbxassetid://71145929011248",
@@ -8070,6 +8086,470 @@
   "ProximaNight_AUltVolley.png": {
     "assetId": "rbxassetid://87059195648551",
     "sha256": "e8882a1d6f75da503fff9a5dc88502a4b8dd68a68d6bc6cc8b110bc1b146da36"
+  },
+  "RaidDeceptiveGod.png": {
+    "assetId": "rbxassetid://80935995519100",
+    "sha256": "c2fdaec64c0bc740499c64307f37279c669242b41588a1c64a35277ac656b9c5"
+  },
+  "RaidDeceptiveGod2.png": {
+    "assetId": "rbxassetid://78613399144298",
+    "sha256": "c78974fd1bc5ddd45db5b68e7e420591be25e6294c784bb510d0b17ef7be4b0f"
+  },
+  "RaidDeceptiveGodCard.png": {
+    "assetId": "rbxassetid://82957445921066",
+    "sha256": "106308dae9e13c671230e6c15abbbfb02f034eaf7297d66c8341dfb128b61e88"
+  },
+  "RaidDeceptiveGodEffect.png": {
+    "assetId": "rbxassetid://94645654665796",
+    "sha256": "81fcc19ce9e05130a5cf8e8de522bd7d32c4422cfc2820ab5fc9ac7b20576d6b"
+  },
+  "RaidDeceptiveGodHitEffect.png": {
+    "assetId": "rbxassetid://95230754208469",
+    "sha256": "dbb14b06bf9701bbb227aee8be1423bfa5430d6a63567a020979fffdd83821fa"
+  },
+  "RaidDeceptiveGodIcon.png": {
+    "assetId": "rbxassetid://101827791891473",
+    "sha256": "f543c133f948a7cd60bec067a7875801174feb250d6d5650df94b6d0add25414"
+  },
+  "RaidDeceptiveGodMap.png": {
+    "assetId": "rbxassetid://73016573829673",
+    "sha256": "a714a95b18e4a3085f35d0addf00931a843fb568a53ec6a8bf95392ee6414a29"
+  },
+  "RaidDeceptiveGodUltBolt.png": {
+    "assetId": "rbxassetid://117269529744658",
+    "sha256": "9cd4e0c9cfb898f0dc8c5d252b3498c92535caeaeae49699f88aaeb84b304591"
+  },
+  "RaidDeceptiveGodUltBoltLong.png": {
+    "assetId": "rbxassetid://105757824832779",
+    "sha256": "21ed59168e6aba6a95d8489b83e383145a2afb3e1bbaf0ec7124a2dfc782515a"
+  },
+  "RaidDeceptiveGodUltCopyCast.png": {
+    "assetId": "rbxassetid://92681124193497",
+    "sha256": "2870cdffc6fdb42d41d53e29f2ce9fb4b3d9451e5c735264bfbf827fbe6284f9"
+  },
+  "RaidDeceptiveGodUltCopyFade.png": {
+    "assetId": "rbxassetid://70975473084672",
+    "sha256": "2757f47c3c9e6063bba058735d283af3084fde24be3490da064510511f3fc6ac"
+  },
+  "RaidDeceptiveGodUltCopyFade2.png": {
+    "assetId": "rbxassetid://137319544889626",
+    "sha256": "58f6fa6e5faec9f7e65347e097c411590b1ba3b4c0bd6eb8cd131691f51e6a47"
+  },
+  "RaidDeceptiveGodUltCopyIdle.png": {
+    "assetId": "rbxassetid://93021844899043",
+    "sha256": "4d742eb435c179740f891fbb6f47b2e1e30e9799e4b870c5c98cb802182a6253"
+  },
+  "RaidDeceptiveGodUltCopySwing.png": {
+    "assetId": "rbxassetid://80683897859999",
+    "sha256": "de8f4e80db45b8b09dcdcf2d80638d856dca32c48a29a1f8f3ab6fbaaa68feae"
+  },
+  "RaidDeceptiveGodUltCopyThrust.png": {
+    "assetId": "rbxassetid://87616667844593",
+    "sha256": "b58b68d432adcb1f035f08f203bc3b5c7ff99134afff740bdd255d7897413086"
+  },
+  "RaidDeceptiveGodUltFan.png": {
+    "assetId": "rbxassetid://81044703289481",
+    "sha256": "83f5f923d69ab597eb903c1c5dca736732b9782e31fd8cf2c3451baeb8e9a585"
+  },
+  "RaidDeceptiveGodUltOrb.png": {
+    "assetId": "rbxassetid://139524489488618",
+    "sha256": "25d0c83a521f7789c0e1623bd255dd2cebdb0c9d12be699ffeec2b68e8a63b5e"
+  },
+  "RaidDeceptiveGodUltQuestion.png": {
+    "assetId": "rbxassetid://130337924871501",
+    "sha256": "b374b46786290065de22d67a3b3e7fb5e7b0c5cdba61ec6436ebe6ba1caea4c3"
+  },
+  "RaidDeceptiveGodUltRiftLeft.png": {
+    "assetId": "rbxassetid://71415055692252",
+    "sha256": "2742d8fa210b25f1c98d157f90e3d2c1eb5d7fa438fe808f8181c45a4c69d1b7"
+  },
+  "RaidDeceptiveGodUltRiftRight.png": {
+    "assetId": "rbxassetid://115550282370457",
+    "sha256": "ace411723a82c28c1b17144eb227a8dcac2366dae687575cc8e6d2788cd1b651"
+  },
+  "RaidDeceptiveGodUltRipple.png": {
+    "assetId": "rbxassetid://120866147496226",
+    "sha256": "d25eb91766d4fcb39e005529dd4136874bdd7919c5155ac140b47d40bba9c475"
+  },
+  "RaidDeceptiveGodUltRippleLeft.png": {
+    "assetId": "rbxassetid://100715189700244",
+    "sha256": "602b9e98c33cd0cb38f80a6ebaf2c7d08a6e346f3e5c4b412cf80546754e1823"
+  },
+  "RaidDeceptiveGodUltRippleRight.png": {
+    "assetId": "rbxassetid://113006817814202",
+    "sha256": "a2ce78c7e6c88a85159f1cf252cabe975ac13b5fbe7b386376ba27d952011b1e"
+  },
+  "RaidDeceptiveGodUltRippleStar.png": {
+    "assetId": "rbxassetid://125623210309835",
+    "sha256": "4c04aa496962620d20b7938239c5cac647f38e27e974839457dcb8ea7f2e35b2"
+  },
+  "RaidDeceptiveGodUltSlam.png": {
+    "assetId": "rbxassetid://123173664549858",
+    "sha256": "55e4ccb3999b424ef30e3d1721ec8c0dc7c1a9d39adc95cc87e9cc48f1974d12"
+  },
+  "RaidDeceptiveGodUltStar.png": {
+    "assetId": "rbxassetid://105703331412545",
+    "sha256": "596adbef58e4e2840a44f7abaf91ef7a9caa82036f5bbbb527c354fb32f47969"
+  },
+  "RaidDeceptiveGodUltStarGreen.png": {
+    "assetId": "rbxassetid://112551197688111",
+    "sha256": "13ee0de53aba06445051f651c55b3d15c2a3b099909114d90ae4e4d4906c303a"
+  },
+  "RaidDeceptiveGodUltStarSmall.png": {
+    "assetId": "rbxassetid://83165762519415",
+    "sha256": "b63398710dc14cc80902a8b5e0aec22949dea0a77320aeb117d41fca1099e720"
+  },
+  "RaidDeceptiveGodUltSwirl.png": {
+    "assetId": "rbxassetid://77599751652569",
+    "sha256": "f8a0e6b91a3fe0a8729c7b58821ea2720485d58eb56e11cffb550cf8f98834ef"
+  },
+  "RaidDrDemise.png": {
+    "assetId": "rbxassetid://88912439065039",
+    "sha256": "2686c26e6be52871777a730f069fcd51a3cface8efafe19611ca554f36c80f50"
+  },
+  "RaidDrDemiseCard.png": {
+    "assetId": "rbxassetid://98064992051943",
+    "sha256": "e068cb99259e8eef55e7926f8c99357e2ed8a163d9b4707147d0148c934c97f0"
+  },
+  "RaidDrDemiseEffect.png": {
+    "assetId": "rbxassetid://118873192119871",
+    "sha256": "42e6f6aa8d86e28a4628e0f4d1632b8549c5c5376d8c56854e6393cc82131cf8"
+  },
+  "RaidDrDemiseHitEffect.png": {
+    "assetId": "rbxassetid://76974032496557",
+    "sha256": "26c86406627bd9f9e8b29a24f942ff781cdbf17cae7f04278cec6cb81b1fcedb"
+  },
+  "RaidDrDemiseIcon.png": {
+    "assetId": "rbxassetid://106864760052306",
+    "sha256": "83c43aa17745a8a3a8e5e0403afb53e0b4c244ca2ad40d2fe0e94759cf615d2f"
+  },
+  "RaidDrDemiseMap.png": {
+    "assetId": "rbxassetid://73067206397940",
+    "sha256": "89f3dfb1bd9b59ef935cc3a6e35bc0ed9e74a1dae262654db84eec594d6fca98"
+  },
+  "RaidDrDemiseUltArc.png": {
+    "assetId": "rbxassetid://101715064305857",
+    "sha256": "44287f6e722af4c7e0d2f157197c7841c913ceb0f3464b271fbc1c454b876b8f"
+  },
+  "RaidDrDemiseUltBolt.png": {
+    "assetId": "rbxassetid://83657090516076",
+    "sha256": "bd7f5ecde7b11b472b8e17f5223b0b66066466e4a302ba5e881f8a4656c0a641"
+  },
+  "RaidDrDemiseUltBoltFork.png": {
+    "assetId": "rbxassetid://139207681732810",
+    "sha256": "0944f32d46bfd955a4a3fc6c22c71b18b7e6d93c021d1fa6b2ffbb5b78946772"
+  },
+  "RaidDrDemiseUltBoltShort.png": {
+    "assetId": "rbxassetid://139159182848976",
+    "sha256": "402a2630f9cf382b9f92a022e5f899322c838e3c342ab2a8c1dd7af5c3393cd6"
+  },
+  "RaidDrDemiseUltBoltSmall.png": {
+    "assetId": "rbxassetid://115170028331743",
+    "sha256": "0ff9b05c81293a2ecc0353cefd6448d329a0547524589168530637db836d6638"
+  },
+  "RaidDrDemiseUltBurst.png": {
+    "assetId": "rbxassetid://92824887841603",
+    "sha256": "5e4add98ac956b490ce188f7cb2d1dfba5df3e61daa9d3cb84c955e766132756"
+  },
+  "RaidDrDemiseUltCircleFlat.png": {
+    "assetId": "rbxassetid://126491851086722",
+    "sha256": "1424fcce852af820594877e700aea9e1e5dca07707beffdade0e67a27338ab34"
+  },
+  "RaidDrDemiseUltCircleRising.png": {
+    "assetId": "rbxassetid://105348303960572",
+    "sha256": "861cda7762c9e059060a023644458b37fc64f42042b6e6274c6fc4ac163ad15e"
+  },
+  "RaidDrDemiseUltCrown.png": {
+    "assetId": "rbxassetid://105164678547658",
+    "sha256": "638a81be7850d6898c664ccf405e9a29fb3a7aa6cc146f3b20b086e3dd408850"
+  },
+  "RaidDrDemiseUltFan.png": {
+    "assetId": "rbxassetid://114155237742524",
+    "sha256": "75a34a4284f5d070933318e2a606182a9e12da7ebd6a297ec3ca5fdc4869c871"
+  },
+  "RaidDrDemiseUltHexRune.png": {
+    "assetId": "rbxassetid://89066487836361",
+    "sha256": "f95e0d11fb4836282a1c166dcf9582a94e7252b461986ad707f934a45f88137c"
+  },
+  "RaidDrDemiseUltPillarA.png": {
+    "assetId": "rbxassetid://123600413850621",
+    "sha256": "d3944bd41c4348d8210cdb5329ed89c180bba8c3e100778c549c0327c08eeadd"
+  },
+  "RaidDrDemiseUltPillarB.png": {
+    "assetId": "rbxassetid://119914699682628",
+    "sha256": "a99577c712e00d9e631ac8dafc7e0bf06c21f955d96e29425b9b75befac9e8cc"
+  },
+  "RaidDrDemiseUltPillarC.png": {
+    "assetId": "rbxassetid://126815784275910",
+    "sha256": "169575da329b0a3d8bff1fb24b41536a8226ac304ae14f37f65665d4c5c243ed"
+  },
+  "RaidDrDemiseUltRuneBurst.png": {
+    "assetId": "rbxassetid://135048585010327",
+    "sha256": "969b9fb9b4a4ed14ca4e9f24e921b4470a86a9e2708f5aad34357af686a8ce56"
+  },
+  "RaidDrDemiseUltRuneCircle.png": {
+    "assetId": "rbxassetid://81653295970209",
+    "sha256": "d57a2a608f6f697aeecd374716858031ae1a1253d8db7d9d742d58bce7fd0a7d"
+  },
+  "RaidDrDemiseUltRuneSmall.png": {
+    "assetId": "rbxassetid://91217990695164",
+    "sha256": "8500c9be621eebe3ed804b43a0962a81009dc391aac185dd65d0829742971252"
+  },
+  "RaidDrDemiseUltSigil.png": {
+    "assetId": "rbxassetid://109366549375947",
+    "sha256": "21b314121962d560477df0454a81173b5bf21fa73dd1184d0e67bf56a54a1852"
+  },
+  "RaidDrDemiseUltSigilBurst.png": {
+    "assetId": "rbxassetid://84324282817848",
+    "sha256": "6a2d31c682c39a29a98de4c39916734335ef74e5fcf42c10409f741263b82de9"
+  },
+  "RaidDrDemiseUltSlam.png": {
+    "assetId": "rbxassetid://90199064085414",
+    "sha256": "530af593a1f4b00a217a2e7159a962838c695f15be0811e1eb06b4049b510fe7"
+  },
+  "RaidDrDemiseUltSpark.png": {
+    "assetId": "rbxassetid://124464570480200",
+    "sha256": "e84049e9640f607cb5a7623d8afdb1e9a58253724d8641fd10c42155fe0b8e24"
+  },
+  "RaidDrDemiseUltStarburst.png": {
+    "assetId": "rbxassetid://118953194877900",
+    "sha256": "fd870b80c48dafa5b129eb95c5dcf50f19262a3827e9d0670c72e608dd611ff1"
+  },
+  "RaidGauntletTitan.png": {
+    "assetId": "rbxassetid://94327933448474",
+    "sha256": "ba326a08681f3014098dd96732e76935878d87bc038ba647ca765a7176bde7f3"
+  },
+  "RaidGauntletTitan2.png": {
+    "assetId": "rbxassetid://92744223205570",
+    "sha256": "f7aae363ef585f739c43c89b1c18bff82759f93298e397034ea5b6b60b7e5d69"
+  },
+  "RaidGauntletTitanCard.png": {
+    "assetId": "rbxassetid://139344663196356",
+    "sha256": "aa7814637f60b172a591d83d9fac6128cf435b642fd8e2caae0411ceb39ee018"
+  },
+  "RaidGauntletTitanEffect.png": {
+    "assetId": "rbxassetid://116912577663391",
+    "sha256": "38192b972dcd208fde96b4fd6e2714e0d7518ee5e35228ca30683044a0c58c65"
+  },
+  "RaidGauntletTitanHitEffect.png": {
+    "assetId": "rbxassetid://123602720374948",
+    "sha256": "b711a7311eaae51658efb078dff80cea099c97ee38148635968bf6c1a5bcf348"
+  },
+  "RaidGauntletTitanIcon.png": {
+    "assetId": "rbxassetid://101528043864854",
+    "sha256": "8d21a61ff2addd79253c74462bba78b835a7e80ce936f33146a33b20a8fdb3c5"
+  },
+  "RaidGauntletTitanMap.png": {
+    "assetId": "rbxassetid://136468640568258",
+    "sha256": "5214b8eb4ee8732049e4aec668c9da811ad52f395bed1ba96ad6e024c6c8cb00"
+  },
+  "RaidGauntletTitanUltBolt.png": {
+    "assetId": "rbxassetid://84992418038600",
+    "sha256": "017fa28f88fc5f1ec0a8e331f9a09a89f71bd850b2fd06d189fb79d49842d315"
+  },
+  "RaidGauntletTitanUltBoltLong.png": {
+    "assetId": "rbxassetid://89004255864127",
+    "sha256": "7c5c5a2cba59f1c8560ca9ffa4b1eef5b594f87c33709e6ac227aa543be57090"
+  },
+  "RaidGauntletTitanUltBurst.png": {
+    "assetId": "rbxassetid://94857454760535",
+    "sha256": "8c344e4a9e8a082e571ba0c31918d205244d783e9b4df936ed6956f6df4eeff3"
+  },
+  "RaidGauntletTitanUltCrescent.png": {
+    "assetId": "rbxassetid://128606196917316",
+    "sha256": "08dd4f2ef41f310d7c39cee7205ad844ef37747bd8eec9f2e4a4b95e8292f99f"
+  },
+  "RaidGauntletTitanUltDust.png": {
+    "assetId": "rbxassetid://80347462494371",
+    "sha256": "34700afb841aefddf9762ef24062d84bca30ed92928668f7c7ef9c8f2d7d18c8"
+  },
+  "RaidGauntletTitanUltFan.png": {
+    "assetId": "rbxassetid://84577490260039",
+    "sha256": "8c9821700e32a48fac42c6f4343ce926fddde54f2707d47a2de253af0eb6e780"
+  },
+  "RaidGauntletTitanUltFlare.png": {
+    "assetId": "rbxassetid://96938206203582",
+    "sha256": "1742ee2489ad3ea5fb9347b62bb9bdd599d4e85484de899f322e3a4b691700aa"
+  },
+  "RaidGauntletTitanUltNova.png": {
+    "assetId": "rbxassetid://118715256368260",
+    "sha256": "b2f459b713609415de2330d0444357bc20fcccb9f1ec0ce9a224bf943d2ea726"
+  },
+  "RaidGauntletTitanUltOrb.png": {
+    "assetId": "rbxassetid://74544562550060",
+    "sha256": "376943dce4c51088a4a8e18333daad57dbc500a123a443fc5c8f4e6d3fb8923a"
+  },
+  "RaidGauntletTitanUltPinwheel.png": {
+    "assetId": "rbxassetid://86039322578079",
+    "sha256": "2820ac7e91399314a018014ca3def11c3cd4f71cd0efcb28a488d9dafffbe677"
+  },
+  "RaidGauntletTitanUltRing.png": {
+    "assetId": "rbxassetid://107906275799676",
+    "sha256": "96e8beeb9fa414d6b669d6460e1539527ab90fbd3ad801ac9b7f7426ac689cd6"
+  },
+  "RaidGauntletTitanUltSlam.png": {
+    "assetId": "rbxassetid://120019752084928",
+    "sha256": "7cc2f08a620c22da5880949c288f435435f3d6fbefaafa5cfbaf8c0aa65fd8e4"
+  },
+  "RaidGauntletTitanUltSlashRing.png": {
+    "assetId": "rbxassetid://92506648798426",
+    "sha256": "f2212ad7504447d29e437facb00bbceda2b794cc20868171a6ef120fa5a4eeaf"
+  },
+  "RaidGauntletTitanUltSpark.png": {
+    "assetId": "rbxassetid://125191100083325",
+    "sha256": "e77b6adcb50d9d02ab2b8e73fe992c557228243d2b877e274a7453c6254015d9"
+  },
+  "RaidGauntletTitanUltStoneMind.png": {
+    "assetId": "rbxassetid://95765618594993",
+    "sha256": "b582ece72fa161828d7d8150d6a80d753255858375ade53e4e531a83554441bf"
+  },
+  "RaidGauntletTitanUltStonePower.png": {
+    "assetId": "rbxassetid://115958448429634",
+    "sha256": "187ff5572a0943da5a594f6fc61275e554e555a25f7c414a8a1bf0964679ed9b"
+  },
+  "RaidGauntletTitanUltStoneReality.png": {
+    "assetId": "rbxassetid://91410444794130",
+    "sha256": "a5e724798427ca1c0f72ee7463df976321d9ed70f842b2eb40b5846578c73c9e"
+  },
+  "RaidGauntletTitanUltStoneRing.png": {
+    "assetId": "rbxassetid://80980662263910",
+    "sha256": "cc3902c197e2c801407f93619d14a2abd200061a1b20b632ed24a35947cebc17"
+  },
+  "RaidGauntletTitanUltStoneSoul.png": {
+    "assetId": "rbxassetid://89415312334543",
+    "sha256": "ce86a3ace4a6760fc0e7845e9b7461125d5fb12ffe5ba1cecbe213145c51faaf"
+  },
+  "RaidGauntletTitanUltStoneSpace.png": {
+    "assetId": "rbxassetid://130980566009211",
+    "sha256": "778fc09e00d3d4456f930d3ee99555a39b329394f0c3bcefe5aed8964bccbedf"
+  },
+  "RaidGauntletTitanUltStoneTime.png": {
+    "assetId": "rbxassetid://136903259740636",
+    "sha256": "51670b735818d41b23a0072be1d579d25cd313be42ee70501798ce5e98d6ddff"
+  },
+  "RaidMadRobot.png": {
+    "assetId": "rbxassetid://140447070449296",
+    "sha256": "cb51fe9590c1d295622130ddca717ebda3b36400f7b1c7b70397db5f0d4297c5"
+  },
+  "RaidMadRobotCard.png": {
+    "assetId": "rbxassetid://133869133030889",
+    "sha256": "fa5eea2fed839769a2628d1aba44907d2f97f0c8e46e0f456592a623069cb89b"
+  },
+  "RaidMadRobotEffect.png": {
+    "assetId": "rbxassetid://107300182381267",
+    "sha256": "4e040f29d80a3b8ba888da4e6ad2d8db7e2a69ccccfb8b44e685c5db7d2c6253"
+  },
+  "RaidMadRobotHitEffect.png": {
+    "assetId": "rbxassetid://90304403336357",
+    "sha256": "ef009745aa9064863d8d40208489a62558af995228b2edd29930b07ef31074e7"
+  },
+  "RaidMadRobotIcon.png": {
+    "assetId": "rbxassetid://134459330503271",
+    "sha256": "bf58d4d62ecc42d46a92c59aa14404b87a396a7c1466963bdfe809a8af8703b5"
+  },
+  "RaidMadRobotMap.png": {
+    "assetId": "rbxassetid://95730277591789",
+    "sha256": "60b52389a405bc884f5e4c1574b548fb4b000270b9b19897dd68d62914180d71"
+  },
+  "RaidMadRobotUltBeamEnd.png": {
+    "assetId": "rbxassetid://107181351334293",
+    "sha256": "9de9f86149c5b957c26bf4e1fed94e7a7ab4ab2e3cb2ec583ead7a3b3a991568"
+  },
+  "RaidMadRobotUltBeamMid.png": {
+    "assetId": "rbxassetid://97325636959562",
+    "sha256": "e7bcf90f014cc424f774176f1ae118995037df62b7bf174b299afbcd08affabc"
+  },
+  "RaidMadRobotUltBeamStart.png": {
+    "assetId": "rbxassetid://100109524693753",
+    "sha256": "990cece2d37bcf37a2b77e5a3e003d00ef76f33d13dd0ecf413a918383d4858b"
+  },
+  "RaidMadRobotUltBeamThick.png": {
+    "assetId": "rbxassetid://94221133571589",
+    "sha256": "d5553e90b23204287b05656a5eae514f618d990caf88a9176470d59110d34647"
+  },
+  "RaidMadRobotUltBeamThin.png": {
+    "assetId": "rbxassetid://102637416552834",
+    "sha256": "bee58c61bb5166da014c61eb040376c1ca0cd3d7353cdeccb5b1557cc72db7c9"
+  },
+  "RaidMadRobotUltBolt.png": {
+    "assetId": "rbxassetid://114871201440995",
+    "sha256": "feb4c9e2b3d4f806a31aeeba8fbd960d9ebc27e424dfb213bbede691ac84e380"
+  },
+  "RaidMadRobotUltBoltLong.png": {
+    "assetId": "rbxassetid://101186870899607",
+    "sha256": "dd273a5e110147c58b7116912c7d4c310d48c8f8ae20e5146b0a3196366b26bc"
+  },
+  "RaidMadRobotUltBoltThin.png": {
+    "assetId": "rbxassetid://115241771881593",
+    "sha256": "2798feb9e712f15ded84773bbc1ed674b5215f60eb15f66ad2f87098acaac33c"
+  },
+  "RaidMadRobotUltBrackets.png": {
+    "assetId": "rbxassetid://133012133285581",
+    "sha256": "f97eb8bdc298bd37bd4ff43741942f8e14d4ff0e1b13f1a026056c01c085086a"
+  },
+  "RaidMadRobotUltBurst.png": {
+    "assetId": "rbxassetid://81623653580073",
+    "sha256": "f93384d8510cbbe31ea5df15a1026291e2a1381481db9d91ef51b0705cdfaba8"
+  },
+  "RaidMadRobotUltBurstBig.png": {
+    "assetId": "rbxassetid://101065105860541",
+    "sha256": "6f66d2b0010903f2d8115545b1e2143722c30418d49c544dfdfdf73bf31bcde9"
+  },
+  "RaidMadRobotUltBurstSmall.png": {
+    "assetId": "rbxassetid://98690533893827",
+    "sha256": "6a8674d81158dd52a02968262d92ccbfc151408b5699839ccd79e94365c2487b"
+  },
+  "RaidMadRobotUltCone.png": {
+    "assetId": "rbxassetid://70811359405121",
+    "sha256": "ce894e7fd26d17aea91fab42e0546a911ab54adeb0b52bbd1c2398afb34699b6"
+  },
+  "RaidMadRobotUltFan.png": {
+    "assetId": "rbxassetid://118810015621781",
+    "sha256": "4082d9bfcb9f817b87f3fd247d7deb95fcb51b1e5182d391f0567e01b43c0fea"
+  },
+  "RaidMadRobotUltForkBeam.png": {
+    "assetId": "rbxassetid://94231929784527",
+    "sha256": "59608f10f4e0c3033f65ea15db071723acc602f4c432def8a8783f1758fbccc7"
+  },
+  "RaidMadRobotUltHandOrb.png": {
+    "assetId": "rbxassetid://95070417755003",
+    "sha256": "1be0265076c34b1f7e0d4c0f487155b4c42fbaa2f62121c90b35b1296fe2a2a3"
+  },
+  "RaidMadRobotUltMuzzle.png": {
+    "assetId": "rbxassetid://130024310685531",
+    "sha256": "088758fed98c42145a163a3992350c0d6a609f955120760362f2dcc8655686fc"
+  },
+  "RaidMadRobotUltNeedle.png": {
+    "assetId": "rbxassetid://104006991791880",
+    "sha256": "8eb859e13e4241bda0c75da263b89b4640d0e7df8ad8b20ff25d1153e8ba8613"
+  },
+  "RaidMadRobotUltOrb.png": {
+    "assetId": "rbxassetid://129407071511644",
+    "sha256": "da43ccebdcbf78c4898f56baf62455f0d74098901a4eef01bff25f9bc4f59382"
+  },
+  "RaidMadRobotUltReticle.png": {
+    "assetId": "rbxassetid://138787547660600",
+    "sha256": "3104757096c4424535908aaedd1c5a4336d97c6993b1ae608269e04d42977a12"
+  },
+  "RaidMadRobotUltShards.png": {
+    "assetId": "rbxassetid://123320802131531",
+    "sha256": "117ae5e30e6c5790773a296ed34fa6622c9b05e2669afe2c8858417df31d673c"
+  },
+  "RaidMadRobotUltSlam.png": {
+    "assetId": "rbxassetid://108211007519556",
+    "sha256": "7dbc9270363f39a834adcafe1c09be2da06cd3a089dc7de37cbc75a132807ce9"
+  },
+  "RaidMadRobotUltTwinBeams.png": {
+    "assetId": "rbxassetid://88707337681170",
+    "sha256": "09c861b0515be85cfd37d73ae01158c23cf1678ad4b8e504106a476b33cb49dc"
+  },
+  "RaidMadRobotUltTwinOrbs.png": {
+    "assetId": "rbxassetid://102575529058495",
+    "sha256": "d375448407e7eac0059843bea69b02f27cb28176008ddb00e521a1783a7c34bf"
+  },
+  "RaidMadRobotUltVent.png": {
+    "assetId": "rbxassetid://118072474966225",
+    "sha256": "f69bbd0669d49c4229444e4b63a69d2e1f90fc6ec44b282a226e2968ed5257d7"
   },
   "RedSkeleton.png": {
     "assetId": "rbxassetid://103088993375580",

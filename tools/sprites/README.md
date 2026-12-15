@@ -166,6 +166,13 @@ An enemy's id can't be a hero's id: the cut images share one folder (`{id}.png`,
 playable heroes too, so as bosses they're `ColdSoldierBoss`, `RedSkeletonBoss` and `GreenImpBoss`
 (their names in the game are the same).
 
+The four raid bosses (`RaidDeceptiveGod`, `RaidMadRobot`, `RaidGauntletTitan`, `RaidDrDemise`,
+`docs/RAIDS.md`) are cut from `src/assets/Raids_Mode/`, whose sheets are their heroes' own, byte for
+byte. They use their heroes' poses, flipped, at 1.55 times the hero's `displayScale` (the Celestials'
+size by the head rule, keeping a naturally bigger hero's 1.1 or 1.2), and cut the pieces their
+scenes name at that scale. Pieces the sheets don't have are drawn by `tools/raids/draw_pieces.py`
+(Mad Robot's reticle and brackets, Deceptive God's question mark) and come in through `extraEffects`.
+
 An enemy's special (EnemyDefinitions) shows with the `ultimateEffects` pieces the battle knows by
 name: `buff` is drawn at every enemy's feet (a call for backup, the Lookout's), `fan` bursts in
 front of the enemy as it fires (Cowseye's), `card` is what flies at each hero its special hits, and

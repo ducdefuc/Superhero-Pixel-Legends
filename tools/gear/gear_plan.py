@@ -1,5 +1,5 @@
 """Claude's plan for the gear pieces (81 story pieces, Reptile's Scaly Plate, the 40 Boss Rush pieces, the 30 Origin Boss
-pieces and the 18 World Boss pieces, planned in W2): their stats, their passives and the Mythic pieces' abilities
+pieces, the 18 World Boss pieces and the 20 Raid pieces, planned in RD2): their stats, their passives and the Mythic pieces' abilities
 (docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
 
     python tools/gear/gear_plan.py          checks every piece against its budget
@@ -946,6 +946,226 @@ G(0, "RingOfAbsoluteInfinity", C("attack", "critChance"),
           "collapse on them."),
   boss="The Above All")
 
+# ---------------------------------------------------------------- Raids (RD2, Claude 2026-12-15)
+# Each set plays like its raid boss (docs/RAIDS.md, "The four bosses"): Deceptive God's lies (Confuse, illusions, the
+# rift), Mad Robot's machine (heat, beams, the lock, the reactor), Gauntlet Titan's stones and balance, Dr Demise's
+# sorcery (lightning, rune circles, power at a price, the retort). A raid is one long wave against one boss whose
+# ultimate hits every hero, so several passives answer bosses (specials, ranged hits, debuffs piling on a target); each
+# set also works in Story and Infinite. Anyone can wear them, with no origin bonus. Designed in RD2, built in RD5, so
+# each piece is `planned` until then. 17 kinds of trigger across the 20 passives; 2 of the 8 weapons fire on every Nth
+# attack.
+RAIDS = ["Deceptive God", "Mad Robot", "Gauntlet Titan", "Dr Demise"]
+# Guesses for the new parts, for RD11 to measure:
+TRICKED = 0.5  # share of its damage dealt to Blinded or Confused enemies, with its own Kneel and a team that Blinds
+SPECIAL_SHARE = 0.25  # share of the damage a hero takes that comes from enemy specials (more against a boss)
+ENEMY_SPECIALS = 1.0  # enemy specials used a round (a raid boss uses his every 10 or 11 s)
+MISSING = 0.35  # share of its HP a front hero is missing, on average over a fight
+DEBUFFS = 2.0  # debuffs on its target, on average (a boss carries the whole team's)
+ANY_SAVE = REVIVE  # a once-a-wave save for whichever hero would fall first: more often than the wearer's own
+
+
+def confuse(seconds, strength, enemies=1):
+    """Confuse: a Blind whose misses also hit the enemy beside it (the kit plan's price, KIT_PLAN.md)."""
+    return debuff("Blind", seconds, strength, enemies=enemies) * 1.3
+
+
+def overheat(step, cap, vent, blast, interval=1.2):
+    """BP a round from Overheat: attacks speed up by `step` each up to `cap`, then a `vent` and a `blast`."""
+    n = round(cap / step)
+    seconds = sum(interval / (1 + step * k) for k in range(n)) + vent + interval / (1 + cap)
+    extra = n + blast - seconds / interval  # its hits in a cycle, against a bare hero's
+    return extra * 12 / seconds
+
+
+STONE_BP = (hit(2) + hit(1.5) + debuff("Blind", 3, 0.3) + price.SELF_HEAL["Other"] * 0.05 + buff("Haste", 4, 0.3)
+            + debuff("Seal", 3)) / 6  # one stone of the six, on average
+
+# Deceptive God: illusions, lies and the mind gem.
+G(0, "DeceptiveScepter", W("special"),
+  Passive("Glorious Purpose", "It deals 30% more damage to Blinded or Confused enemies.",
+          points=stat("attack", 0.3, TRICKED), note="a guess: half its damage lands on them"),
+  Ability("Kneel", "The scepter's gem seizes the mind of the enemy with the most HP: it's Confused 50% for 4 s (half "
+          "its attacks strike its own side, or miss when it's alone) and Weakened 20% for 4 s.", 20,
+          confuse(4, 0.5) + debuff("Weaken", 4, 0.2),
+          "The scepter charges in Deceptive God's blue swirl (his raid sheet, row 2), a blue bolt strikes the strongest "
+          "enemy in his star burst, and the green ripple ring with its star (row 4) circles its head while it's "
+          "Confused."),
+  boss="Deceptive God", planned=("Deceptive Scepter", "Weapon", "Mythic"))
+G(0, "DeceptiveDagger", W("critDamage"),
+  Passive("Hidden Blade", "Every 4 s, its next attack is a hidden stab: a sure crit, and the target Bleeds (8% of "
+          "attack a second, 4 s).", bp=12 / 4 * (hit(0.5 * (1 - CRITS / ATTACKS)) + debuff("Bleed", 4, 0.08))),
+  boss="Deceptive God", planned=("Deceptive Dagger", "Weapon", "Legendary"))
+G(0, "DeceptiveHelmet", A("dodge"),
+  Passive("Silver Tongue", "Each hit it takes has a 20% chance to Confuse the attacker for 3 s: 25% of its attacks "
+          "strike its own side (or miss when it's alone).", bp=HITS * 0.2 * confuse(3, 0.25)),
+  Ability("Which One Is Real?", "Two illusions of the wearer step out beside it for 5 s: it Taunts, and it dodges 45% "
+          "more as the blows strike the illusions.", 22,
+          price.buff("Taunt", 5) + buff("Guard", 5, 0.45),
+          "The green ripple with its star (Deceptive God's raid sheet, row 4) flashes at the wearer and two copies of it "
+          "step out, its own sprite tinted like his green copies (row 3); a dodged blow flickers one, and at the end "
+          "they break into green squares as his copies do."),
+  boss="Deceptive God", planned=("Deceptive Helmet", "Armor", "Mythic"))
+G(0, "DeceptiveCape", A("energyGain"),
+  Passive("Trickster's Exit", "The first time each wave it drops below 40% HP, it slips away in an illusion: enemies "
+          "can't attack it for 2 s, and it heals 4% of its max HP.",
+          bp=heal(0.04) + heal(2 * HITS / 12 * HIT_SIZE), note="once a wave, priced as once a round"),
+  boss="Deceptive God", planned=("Deceptive Cape", "Armor", "Legendary"))
+G(0, "DeceptiveCube", C("energyGain", "special"),
+  Passive("Grand Deception", "Once a wave, when any hero would fall, it was only an illusion: that hero is left at 30% "
+          "of its max HP, and the enemy that struck it is Confused 30% for 3 s.",
+          bp=ANY_SAVE + confuse(3, 0.3), note="a guess: how often it saves a hero"),
+  Ability("Rift of Lies", "A green rift tears open over the enemies, and a copy of the wearer steps out beside each "
+          "enemy in place and strikes it: 1.3x attack each. Then the copies burst: those enemies are Blinded 25% for "
+          "3 s.", 18,
+          hit(1.3, 3) + debuff("Blind", 3, 0.25, enemies=3),
+          "The two halves of the green rift (Deceptive God's raid sheet, row 4) open over the enemies; his green copies "
+          "(row 3, the swing) step out by each one and swing, then dissolve into squares (row 3) with the blue star "
+          "burst (row 2) on each."),
+  boss="Deceptive God", planned=("Deceptive Cube", "Accessory", "Secret"))
+
+# Mad Robot: heat and venting, the beam, the lock, the reactor.
+G(0, "MadRobotsShooter", W("critChance"),
+  Passive("Overheat", "Each attack heats the shooter: 5% faster attacks, up to 50%. At 50% it overheats: it vents for "
+          "1.5 s (no attacks), then fires a 4.5x attack blast at its target and cools down.",
+          bp=overheat(0.05, 0.5, 1.5, 4.5)),
+  Ability("Extinction Beam", "It charges for a moment, then a screen-long red beam sweeps the enemies: it burns away "
+          "their Shields, then hits every enemy on the screen for 2.4x attack and Armor breaks them 10% for 4 s.", 24,
+          hit(2.4, price.SCREEN) + debuff("ArmorBreak", 4, 0.1, enemies=price.SCREEN),
+          "The twin orbs (Mad Robot's raid sheet, row 3) glow at the muzzle, the thin screen-long beam (row 4) fires, "
+          "then the thick one (row 5) sweeps the enemies, with the big burst (row 6) on each."),
+  boss="Mad Robot", planned=("Mad Robot's Shooter", "Weapon", "Secret"))
+G(0, "MadRobotsSword", W("attackSpeed"),
+  Passive("Red Edge", "Every 4th attack cuts through its target's armor: it's Armor broken 8% for 4 s.",
+          bp=ATTACKS / 4 * debuff("ArmorBreak", 4, 0.08, focus=True)),
+  boss="Mad Robot", planned=("Mad Robot's Sword", "Weapon", "Legendary"))
+G(0, "MadRobotsPlate", A("damageReduction"),
+  Passive("Deflector Plating", "Ranged attacks deal 22% less damage to it.",
+          points=stat("damageReduction", 0.22, RANGED_HITS),
+          note="40% of its hits; more against three of the four raid bosses"),
+  Ability("Reactor Purge", "It vents its reactor: every enemy in place takes 1.6x attack, and it gets a Shield of 15% "
+          "of its max HP.", 20,
+          hit(1.6, 3) + shield(0.15),
+          "The plate's red core flares, the twin bursts (Mad Robot's raid sheet, row 3) ring out around the wearer, the "
+          "red debris (row 2) sprays over the enemies, and a red Shield hums on it."),
+  boss="Mad Robot", planned=("Mad Robot's Plate", "Armor", "Mythic"))
+G(0, "MadRobotsHeart", C("attack", "energyGain"),
+  Passive("Power Grid", "While it stands, every hero's energy charges 5% faster.", points=4 * stat("energyGain", 0.05)),
+  Ability("Overload", "Its core overloads: it attacks 40% faster for 6 s, then vents a red blast: every enemy in place "
+          "takes 1.5x attack.", 24,
+          buff("Haste", 6, 0.4) + hit(1.5, 3),
+          "Red sparks (Mad Robot's raid sheet, row 2) crackle around the wearer while it's fast; then the big burst "
+          "(row 6) vents over the enemies in place with the spray of red shards."),
+  boss="Mad Robot", planned=("Mad Robot's Heart", "Accessory", "Secret"))
+G(0, "MadRobotsCrown", A("energyGain"),
+  Passive("Threat Assessment", "Every 8 s it scans the field and locks onto the enemy with the most HP: a red reticle "
+          "marks it, and it's Armor broken 18% for 4 s.", bp=12 / 8 * debuff("ArmorBreak", 4, 0.18, focus=True)),
+  Ability("System Reboot", "It reboots the team: every hero ends 2 debuffs and gets a Shield of 8% of its max HP.", 18,
+          4 * 2 * CLEANSE + price.SHIELD * 0.08,
+          "A red scan line (the thin beam, Mad Robot's raid sheet, row 6) runs over the team; each hero's debuffs fall "
+          "away in red sparks as its Shield comes up."),
+  boss="Mad Robot", planned=("Mad Robot's Crown", "Armor", "Mythic"))
+
+# Gauntlet Titan: the six stones, balance and the inevitable.
+G(0, "TitansDualsword", W("attackSpeed"),
+  Passive("Perfect Balance", "Above half HP it deals 15% more damage; below half, it takes 15% less.",
+          points=stat("attack", 0.15, 1 - LOW) + stat("damageReduction", 0.15, LOW)),
+  Ability("Twin Cleave", "It spins the dualsword through the line twice: every enemy in place takes 1.8x attack, "
+          "twice.", 24,
+          2 * hit(1.8, 3),
+          "The wearer spins through the line twice, leaving the purple slash ring (Gauntlet Titan's raid sheet, row 4) "
+          "on each enemy."),
+  boss="Gauntlet Titan", planned=("Titan's Dualsword", "Weapon", "Secret"))
+G(0, "TitansGauntlet", W("special"),
+  Passive("The Six Stones", "Every 4th attack fires the next stone, in turn: Power (2x attack more), Space (also "
+          "strikes the enemy at the back for 1.5x), Reality (Blinds the target 30% for 3 s), Soul (heals it 5% of its "
+          "max HP), Time (Haste 30% for 4 s) and Mind (Seals the target for 3 s).", bp=ATTACKS / 4 * STONE_BP),
+  Ability("Stones of Ruin", "The gold ring forms over the enemies and the six stones lodge in it; 2 s later it bursts: "
+          "every enemy in place takes 3x attack, and the enemy with the most HP 2x more.", 24,
+          hit(3, 3) + hit(2),
+          "The gold ring (Gauntlet Titan's raid sheet, row 4) forms over the enemies, the six stones (row 3) fly into it "
+          "(the ring set with the stones, row 4), the rainbow swirl (row 3) spins, then the rainbow blast (row 4) "
+          "bursts on them."),
+  boss="Gauntlet Titan", planned=("Titan's Gauntlet", "Weapon", "Secret"))
+G(0, "TitansPlate", A("damageReduction"),
+  Passive("Inevitable", "It takes 1% less damage for each 4% of its HP it's missing, up to 20%.",
+          points=stat("damageReduction", min(MISSING / 4, 0.2)), note="a guess: a front hero misses about 35% of its HP"),
+  Ability("Titan's Challenge", "It slams the ground and roars: every enemy in place takes 1.2x attack and is Weakened "
+          "15% for 4 s, and it Taunts for 4 s.", 26,
+          hit(1.2, 3) + debuff("Weaken", 4, 0.15, enemies=3) + price.buff("Taunt", 4),
+          "The wearer slams the ground; a purple crescent (Gauntlet Titan's raid sheet, row 2) runs through the line and "
+          "purple star bursts (row 2) pop on each enemy."),
+  boss="Gauntlet Titan", planned=("Titan's Plate", "Armor", "Mythic"))
+G(0, "TitansHelmet", A("energyGain"),
+  Passive("Unbowed", "While it stands, enemy specials deal 17% less damage to every hero.",
+          bp=team("Guard", 12, 0.17 * SPECIAL_SHARE), note="a guess: a quarter of the damage heroes take is specials"),
+  Ability("Restore Balance", "It restores the balance: every hero heals 10% of its max HP, and the hero with the least "
+          "HP takes 30% less damage (Guard) for 4 s.", 18,
+          price.HEAL * 0.1 + team("Guard", 4, 0.3) / 4,
+          "The sparkle ring (Gauntlet Titan's raid sheet, row 2) opens over the team and purple and gold light falls on "
+          "each hero; the gold ring (row 4) settles on the hero with the least HP."),
+  boss="Gauntlet Titan", planned=("Titan's Helmet", "Armor", "Mythic"))
+G(0, "TitansGem", C("critChance", "critDamage"),
+  Passive("Power Stone", "Every 2nd crit charges the stone to bursting: 2.5x attack more to the target, and it's Armor "
+          "broken 15% for 4 s.", bp=CRITS / 2 * (hit(2.5) + debuff("ArmorBreak", 4, 0.15, focus=True)),
+          note="more with its CRIT"),
+  Ability("Overwhelming Power", "The stone's power floods the wearer for 6 s: it deals 50% more damage (Might) and "
+          "attacks 20% faster (Haste).", 22,
+          buff("Might", 6, 0.5) + buff("Haste", 6, 0.2),
+          "The purple stone flares; purple dust (Gauntlet Titan's raid sheet, row 4) and sparks (row 2) swirl around "
+          "the wearer while it's empowered."),
+  boss="Gauntlet Titan", planned=("Titan's Gem", "Accessory", "Mythic"))
+
+# Dr Demise: lightning and rune circles, power at a price, the retort, the Doombot.
+G(0, "DemisesGlove", W("critChance"),
+  Passive("Emerald Lightning", "Each attack arcs to the enemy nearest its target for 0.35x attack (or strikes its "
+          "target again when it's alone).", bp=ATTACKS * hit(0.35)),
+  Ability("Doom's Dominion", "A great rune circle opens under the enemies and three lightning pillars march across it: "
+          "every enemy on the screen takes 2.2x attack.", 20,
+          hit(2.2, price.SCREEN),
+          "The flat circle (Dr Demise's raid sheet, row 3) stretches under the enemies and lights into the circle with "
+          "rising lightning; the three lightning pillars (row 3) march across it, with the green starburst (row 4) on "
+          "each enemy."),
+  boss="Dr Demise", planned=("Demise's Glove", "Weapon", "Mythic"))
+G(0, "DemisesStaff", W("special"),
+  Passive("Forbidden Arts", "It deals 20% more damage, but each of its attacks burns 1% of its max HP (never below "
+          "10%).", points=stat("attack", 0.2) - ATTACKS * price.SELF_HEAL["Other"] * 0.01 * POINTS_PER_BP),
+  Ability("Rune Pillar", "A rune circle opens under the enemy with the most HP; 2 s later a lightning pillar erupts "
+          "from it: 4.5x attack.", 12,
+          hit(4.5),
+          "The small rune circle (Dr Demise's raid sheet, row 3, first) opens under the strongest enemy; a lightning "
+          "pillar (row 3) erupts from it and the sigil burst (row 4) flashes."),
+  boss="Dr Demise", planned=("Demise's Staff", "Weapon", "Mythic"))
+G(0, "DemisesMask", A("lifesteal"),
+  Passive("Doom's Retort", "Whenever an enemy uses its special, Doom answers: a lightning pillar strikes it for 2.2x "
+          "attack and Armor breaks it 20% for 3 s, and every hero gets 2 energy.",
+          bp=ENEMY_SPECIALS * (hit(2.2) + debuff("ArmorBreak", 3, 0.2, focus=True) + energy(2, 4)),
+          note="a guess: one enemy special a round"),
+  Ability("Doom Unleashed", "It rises in the great rune circle: lightning strikes every enemy on the screen for 1.5x "
+          "attack, and every hero deals 20% more damage (Might) for 6 s.", 24,
+          hit(1.5, price.SCREEN) + team("Might", 6, 0.2),
+          "The great circle crowned with lightning (Dr Demise's raid sheet, row 4, first) spins under the wearer; green "
+          "lightning (row 2) rains on every enemy and small runes (row 4) rise around each hero."),
+  boss="Dr Demise", planned=("Demise's Mask", "Armor", "Divine"))
+G(0, "DemisesPlate", A("damageReduction"),
+  Passive("Doombot", "Once a battle, when it falls, it was a Doombot all along: the real one steps in 2 s later with "
+          "50% of its max HP. It also gives +4% max HP.", bp=REVIVE * 50 / 30, points=stat("maxHp", 0.04),
+          note="a guess: what a revive is worth"),
+  Ability("Force Field", "An emerald force field wraps the team: every hero gets a Shield of 11% of its max HP and "
+          "Reflect 20% for 4 s.", 18,
+          price.SHIELD * 0.11 + team("Reflect", 4, 0.2),
+          "The big rune circle (Dr Demise's raid sheet, row 3) rises over each hero into an emerald dome that glows while "
+          "its Shield holds."),
+  boss="Dr Demise", planned=("Demise's Plate", "Armor", "Secret"))
+G(0, "DemisesAmulet", C("special", "critChance"),
+  Passive("Emerald Malice", "It deals 9% more damage for each debuff on its target, up to 4.",
+          points=stat("attack", 0.09 * DEBUFFS), note="a guess: 2 debuffs on its target on average"),
+  Ability("Chains of Doom", "Emerald chains bind the enemy with the most HP for 4 s: it's Slowed 40% and Armor broken "
+          "20%.", 14,
+          debuff("Slow", 4, 0.4) + debuff("ArmorBreak", 4, 0.2, focus=True),
+          "A green sigil (Dr Demise's raid sheet, row 3) closes on the strongest enemy and green lightning (row 2) binds "
+          "it until the chains fade."),
+  boss="Dr Demise", planned=("Demise's Amulet", "Accessory", "Secret"))
+
 # ---------------------------------------------------------------- checks and the doc
 def read_gear():
     path = os.path.join(ROOT, "src", "ReplicatedStorage", "Features", "Gear", "GearDefinitions.luau")
@@ -1043,6 +1263,8 @@ def doc_items(gear):
                for b, o in ORIGIN_BOSSES.items()]
     groups += [(f"World Boss · {b} (planned in W2, built in W6)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
                for b in WORLD_BOSSES]
+    groups += [(f"Raid · {b} (planned in RD2, built in RD5)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
+               for b in RAIDS]
     for heading, belongs in groups:
         out += [f"### {heading}", "",
                 "| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |", "|---|---|---|---|---|---|"]

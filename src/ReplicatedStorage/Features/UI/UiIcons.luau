@@ -127,7 +127,10 @@ local UiIcons = {
 	} :: { [string]: string },
 	Banners = {
 		Story = "rbxassetid://134975302744386",
-		Raids = "rbxassetid://90985515011576",
+		-- The RAIDS card (tools/ui/make_raid_art.py, RD3): the four raid bosses before pillars of light,
+		-- the owner's pick (2026-12-15) over the UI overhaul's painted banner (banner_raids.png,
+		-- rbxassetid://90985515011576).
+		Raids = "rbxassetid://129967169470810",
 		BossRush = "rbxassetid://89217439914912",
 		Crisis = "rbxassetid://129881275084763",
 		-- The ORIGIN BOSS card (tools/ui/make_origin_boss_art.py): the six bosses before the origin ring.

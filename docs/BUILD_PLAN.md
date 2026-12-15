@@ -169,6 +169,29 @@ Claude's proposals are in `docs/ASCENSION.md`, which also says which heroes each
 | AR1 to AR5 | Range (23) |
 | AS1, AS2 | Supports (9) |
 
+## Phase 8: Raids (about 11 sessions)
+
+The owner's Raids mode (2026-12-15): four raid bosses on a ladder (Deceptive God, Mad Robot,
+Gauntlet Titan, Dr Demise, on their heroes' sheets), fought solo or by a party of up to four players
+in this server who make one team of four heroes and pick one pet, with AUTO RAID and gear on every
+win. Each boss has his own trait, ultimate and half-HP twist, with new scenes from the raid sheets
+(owner: "quality over cheapness"). The plan, the owner's decisions and Claude's proposals are in
+`docs/RAIDS.md`. The owner approves RD1 and RD2 before RD4 starts; RD3 can go any time after RD1.
+
+| Batch | What |
+|---|---|
+| RD1 | The four bosses' kits: unique traits, ultimates and half-HP twists, stats, HP and attack for the owner's powers, their looks, priced (design only) |
+| RD2 | The 20 pieces in `tools/gear/gear_plan.py`: stats, passives, 17 abilities (design only) |
+| RD3 | The art: the bosses on their heroes' bodies, the raid sheets' effect pieces and any new ones, four gear sheets, four backgrounds, the RAIDS banner |
+| RD4 | The solo raid: config, save, the kits in `BattleSim`, pay, the gear roll, unlocks, AUTO RAID, admin commands |
+| RD5 | The gear in the game: the 20 pieces and their 17 abilities |
+| RD6 | The menus, solo: PLAY card, RAIDS screen, BOSS INFO + DROPS, result (playable solo from here) |
+| RD7 | Parties, the server: lobbies, the shared run, heroes from several saves, inputs by owner, leaving, pay for every member |
+| RD8 | Parties, the screens: CREATE PARTY, FIND PARTY, the lobby, the battle screen with owners' names (playable in a party) |
+| RD9, RD10 | The four bosses' new ultimate scenes and half-HP moments, two bosses a session |
+| RD11 | The balance check: bosses and difficulties against real squads, wins an hour, pay and odds |
+| G6 | Optional: the 17 Raids gear ability scenes |
+
 ## The order (proposal)
 
 1. Phase 0 (0a to 0c).
@@ -181,7 +204,9 @@ Claude's proposals are in `docs/ASCENSION.md`, which also says which heroes each
 7. **World Boss** (W1 to W11, proposal: also before the balance pass, for the same reason).
 8. **Ascension** (A1 to AS2, `docs/ASCENSION.md`; proposal: before the balance pass, as the two
    boss modes, so the pass covers ascended heroes too).
-9. **The balance pass** (`HERO_KITS.md` step 7): heroes, ascended heroes, gear, pets and passives
+9. **Raids** (RD1 to RD11, `docs/RAIDS.md`; proposal: also before the balance pass, so its bosses
+   and gear are balanced with the rest).
+10. **The balance pass** (`HERO_KITS.md` step 7): heroes, ascended heroes, gear, pets and passives
    together, and the story re-check with a Rare team (`KIT_PLAN.md` build step 6).
 
 About 30 sessions before the balance pass: 2 foundations, 21 hero batches, 3 gear, 4 pets. After
@@ -246,3 +271,4 @@ each class, the owner plays it before the next class starts (proposal).
 | W11 | done 2026-12-14. `tools/world_boss/balance.luau`: 144 fights, from new to maxed teams. The twists now use the team's own damage, and the Planetbreaker Gauntlet and Ring of Absolute Infinity were repriced (owner). Fight lengths are kept, and 25B HP is reported, not changed. Report in `WORLD_BOSS_BALANCE.md` (`WORLD_BOSS.md`, "Done in W11"). |
 | G5 | planned 2026-12-14 (`WORLD_BOSS.md`) |
 | Ascension | planned 2026-12-15 (`ASCENSION.md`); the owner's four questions answered, all 74 sheets in at full size. A1 (the system) done 2026-12-15, on stand-in kits. A2 (the Rare and Epic kits) designed and approved 2026-12-15. A3 (the Legendary and Mythic kits) designed 2026-12-15: 34 kits, 28 new and 6 bigger, all within 15%, approved the same day. AT1 (the six Rare Tanks) built 2026-12-15: their sheets, scenes and kits; Invisible Warrior reads low. Reordered the same day (owner): the other 68 sheets first (AA1 to AA3), then the kits. AA1 done 2026-12-15. All 21 Tank and Support sets are uploaded and tested. AA2 done 2026-12-15. All 24 Fighters are uploaded and tested. AA3 done 2026-12-15. All 23 Range heroes are uploaded and tested. All 74 ascended forms have art. AT2 built 2026-12-15. Five Epic Tank kits tested. Cull Obsi reads low in waves. AT3 built 2026-12-15. Seven Legendary and Mythic Tank kits tested. Jugg Titan, Rock Hero and Stone Giant read low in waves, Steel Mutant high. AF1 built 2026-12-15. Six Rare Fighter kits tested. Agent Hero, Dare Demon and Stinger read low in waves. AF2 built 2026-12-15. Five Epic Fighter kits tested. Cold Soldier, Death Monger and Mister Positive read low in waves. AF3 built 2026-12-15. Four Epic Fighter kits tested. America Maria reads high in waves and Proxima Night high against dummies. AF4 and AF5 built 2026-12-15. All nine tested. Eight read low in waves. All 24 Fighters are built. AR1 and AR2 built 2026-12-15. Eleven Range kits tested. Zapper, Battle Machine, Winged Hero and Laser Eye read low in waves. AR3 through AR5 tested 2026-12-15. All 23 Range kits are playable. All 83 remaining Range effects are registered. Nine read low and Hellene high in waves. AS1 and AS2 built and tested locally 2026-12-15. Nine Support kits and 72 effects. Nicholas Furios, Shukri, Deceptive God and Sorcerer Hero read low in waves. All 74 ascended kits are implemented. The combined balance pass is next. |
+| Raids | planned 2026-12-15 (`RAIDS.md`): the owner's four answers in (same-server parties of up to 4 players making one team of four heroes and one pet; every win drops, with AUTO RAID; a ladder). Changed the same day (owner): each boss gets a unique trait, ultimate and half-HP twist with new scenes from the raid sheets (no reused hero scenes), sizes kept as they are, and Dr Demise is the right spelling. The owner set the recommended powers (Normal 30k to 90k, Hard 60k to 180k, Nightmare 120k to 240k up the ladder). RD1 designed and approved 2026-12-15 (owner). The four kits are in `RAIDS.md` and priced by `tools/raids/boss_plan.py`, at danger 0.91, 0.95, 0.98 and 1.07 of the Celestials' average, rising with the ladder. Each kit lists its new engine parts (Confuse on heroes, the fakes, Threat Assessment, Overload, the Six Stones, the Snap, Doom's Retort, Hex, Doom Unleashed). The proposed fights run about 45 s at recommended power, with HP 48x and attack 60x to 77x of base at 30k. That likely means about 100 wins an hour, so RD11 may cut the pay and odds to about 40%. RD2 designed and approved 2026-12-15 (owner): the 20 pieces are in `gear_plan.py` (planned, built in RD5) and `GEAR_PLAN.md` ("Raids"). Every passive is within 9% of its budget and every ability within 7%, with 17 kinds of trigger. Each set plays like its boss's kit, and several answer a raid boss (specials, ranged hits, debuffs on one target, saves). RD3 done 2026-12-15: the four bosses cut as enemies from the `Raids_Mode` sheets at 1.55 times their heroes' scale, 90 named scene pieces (with `slam` and `fan` for the shared boss blast) plus each boss's attack and hit effects, Mad Robot's reticle and brackets and Deceptive God's question mark drawn (`tools/raids/draw_pieces.py`), the four gear atlases, the four boss maps, and a second RAIDS banner from the four bosses (`tools/ui/make_raid_art.py`, `UiIcons.Banners.Raids`, the owner's pick over the painted one). Gauntlet Titan's and Dr Demice's hit poses got their loose sparks, so both heroes were re-uploaded. All 123 uploads load in a playtest. Next: RD4 (the solo raid) |
