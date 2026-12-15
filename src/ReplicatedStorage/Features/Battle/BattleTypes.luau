@@ -121,6 +121,8 @@ export type StagePlan = {
 	roundScales: { { hp: number, attack: number } }?,
 	rush: boolean?,
 	originBoss: string?,
+	-- A raid (RaidsRules.plan): the raid boss's enemy id. His kit runs in BattleSim (tickRaid).
+	raidBoss: string?,
 	-- A World Boss fight (WorldBossRules.plan): the boss, his HP for the window and what's left of it
 	-- (the shared pool), and an average team's damage a second at the team's power.
 	worldBoss: string?,
@@ -139,6 +141,22 @@ export type OriginState = {
 	resistance: string,
 	sleeping: boolean,
 	fury: number,
+}
+
+-- A raid boss's state, for the screen (docs/RAIDS.md, RD4; RD9 and RD10 draw it): whether his
+-- half-HP twist came, his Fury level, how many of Deceptive God's fakes stand, Mad Robot's lock (the
+-- hero's fighter id, 0 for none), how much harder its climb makes his bolts now (0.1 is 10%) and
+-- whether he's overheating, Gauntlet Titan's next stone (1 to 6: Power, Space, Reality, Soul, Time,
+-- Mind) and the heroes his Snap turned to dust (fighter ids).
+export type RaidState = {
+	twisted: boolean,
+	fury: number,
+	fakes: number,
+	lock: number,
+	climb: number,
+	overheated: boolean,
+	stone: number,
+	dust: { number },
 }
 
 -- A World Boss fight's state, for the screen: his ramp (what his damage is multiplied by), whether
@@ -160,6 +178,8 @@ export type StageView = {
 	rush: RushView?,
 	originBoss: string?,
 	originState: OriginState?,
+	raidBoss: string?,
+	raidState: RaidState?,
 	worldBoss: string?,
 	worldState: WorldState?,
 }
@@ -319,6 +339,14 @@ export type BattleEvent =
 	-- Boss Rush: the boss (fighter `id`) turned Celestial at half HP, or flew into its Fury (or a
 	-- stronger one: `level` 1 first, BossRushConfig).
 	| { kind: "OriginState", id: number, state: OriginState }
+	-- Raids (RD4): the raid boss's state changed (RaidState), and a moment of his kit for the screen
+	-- (RD9 and RD10 draw them), with the fighters it's about: "Fakes" (the fakes stepping out),
+	-- "Swap" (him and his fakes trading places), "FakeBroke", "Snapback" (the second fake broke),
+	-- "Lock" (Mad Robot's new lock), "ShieldsBurned", "Overload", "Overheat", "Cooled", "Stone"
+	-- (`name`: the stone fired), "Ruin" (Stones of Ruin bursting), "Snap" (the heroes turned to dust),
+	-- "DustBack", "Retort" (a rune circle under the caster), "Pillar" (it strikes) and "Unleashed".
+	| { kind: "RaidState", id: number, state: RaidState }
+	| { kind: "RaidCue", id: number, what: string, targets: { number }?, name: string? }
 	| { kind: "Celestial", id: number }
 	| { kind: "Fury", id: number, level: number }
 	-- World Boss (W5): his state changed (WorldState); his HP changed outside a hit (other servers'

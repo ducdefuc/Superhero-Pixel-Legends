@@ -40,6 +40,14 @@
 -- falls, the team falls, the CAP, or the window closes), the rest is sent and the client gets
 -- "WorldBossResult" (how it ended, the damage it counted, the window's total and its bags so far).
 -- Leaving a fight, or the game, still sends its damage.
+--
+-- Raids (docs/RAIDS.md, RD4, solo): the client asks for a raid ("StartRaid", the boss's id, the
+-- difficulty and the team, or nil for the last raid team); the battle becomes that boss alone
+-- (RaidsRules.plan), or the client hears why not ("RaidRefused"). When it ends, the save is paid
+-- (RaidsProgress.finish) and the client gets "RaidResult". With AUTO RAID on ("SetAutoRaid", on or
+-- off: "AutoRaid" answers), a win starts the same raid again after AUTO_COUNTDOWN seconds
+-- ("RaidAgain", the seconds), unless the player left it or turned AUTO RAID off meanwhile; a full
+-- gear bag stops it ("AutoRaidStopped", why). A loss ends it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67,7 +75,11 @@ local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossCo
 local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
 local WorldBossService = require(script.Parent.Parent.WorldBoss.WorldBossService)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
+local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
+local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
+local RaidsProgress = require(script.Parent.Parent.Raids.RaidsProgress)
 local originRandom = Random.new()
+local raidRandom = Random.new()
 
 type StagePlan = BattleTypes.StagePlan
 
@@ -91,6 +103,8 @@ type WorldLink = {
 
 type Running = {
 	origin: OriginBossProgress.Run?,
+	-- A raid (RaidsProgress): its boss, difficulty and team, and whether it was settled.
+	raid: RaidsProgress.Run?,
 	world: WorldLink?,
 	battle: BattleSim.Battle,
 	-- 1, 2 or 3: how many ticks run in the time one tick takes at normal speed.
@@ -120,14 +134,17 @@ type Running = {
 
 local BattleService = {}
 
--- Defined below (with the World Boss fight's sending).
+-- Defined below (with the World Boss fight's sending, and the raids).
 local flushQueued: (Player, any) -> ()
+local raidOver: (Player, any, boolean, number, number) -> ()
 
 local running: { [Player]: Running } = {}
 -- The BattleEvents remote, once start has found it.
 local eventsRemote: RemoteEvent? = nil
 -- Players who turned on admin mode's UNKILLABLE: their heroes don't drop below 1 HP.
 local unkillable: { [Player]: boolean } = {}
+-- A piece admin mode forced for each player's next raid win (forceRaidPiece).
+local forcedPiece: { [Player]: string } = {}
 
 -- The hero ids a client sent as its team, if that's what they are: a list of strings (one per place,
 -- "" for an open one: TeamSlots), no longer than a full team. Whether the player can field them is
@@ -157,11 +174,13 @@ local function newRun(
 	player: Player,
 	save: PlayerDataTypes.SaveData,
 	story: StagePlan?,
-	origin: OriginBossProgress.Run?
+	origin: OriginBossProgress.Run?,
+	raid: RaidsProgress.Run?
 ): Running?
 	local team: { BattleTypes.TeamMember } = {}
-	if origin then
-		for slot, id in origin.squad do
+	local squad = if origin then origin.squad elseif raid then raid.squad else nil
+	if squad then
+		for slot, id in squad do
 			local member = Progress.battleMember(save, id, slot)
 			if not member then
 				return nil
@@ -189,9 +208,11 @@ local function newRun(
 		paused = false,
 		rush = if rush then { drops = {}, settled = false } else nil,
 		origin = origin,
+		raid = raid,
 		story = if story
 				and not rush
 				and not origin
+				and not raid
 				and story.worldBoss == nil
 			then {
 				key = story.key,
@@ -348,6 +369,7 @@ function BattleService.playerRemoving(player: Player)
 	local run = running[player]
 	running[player] = nil
 	unkillable[player] = nil
+	forcedPiece[player] = nil
 	leaving(player, run)
 	while settling[player] do
 		task.wait()
@@ -391,7 +413,10 @@ end
 -- Leaving abandons an unpaid attempt. Only an explicit cash-out or a win pays.
 function BattleService.leaveStage(player: Player)
 	local run = running[player]
-	if run == nil or (run.story == nil and run.rush == nil and run.origin == nil and run.world == nil) then
+	if
+		run == nil
+		or (run.story == nil and run.rush == nil and run.origin == nil and run.raid == nil and run.world == nil)
+	then
 		return
 	end
 	local save = PlayerDataService.get(player)
@@ -540,7 +565,13 @@ end
 
 local function handleRewards(player: Player, run: Running, events: { BattleTypes.BattleEvent })
 	for _, event in events do
-		if event.kind == "WaveCleared" and run.story == nil and run.rush == nil and run.origin == nil then
+		if
+			event.kind == "WaveCleared"
+			and run.story == nil
+			and run.rush == nil
+			and run.origin == nil
+			and run.raid == nil
+		then
 			PlayerDataService.waveCleared(player, event.wave)
 			syncLevels(player, run)
 			-- MORE > SETTINGS' INFINITE: RESTART AT WAVE: the break ends back on wave 1.
@@ -551,7 +582,13 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 			if run.battle.lab == nil and isHero(run.battle, event.id) then
 				PlayerDataService.track(player, "ultimates", 1)
 			end
-		elseif event.kind == "Defeat" and run.story == nil and run.rush == nil and run.origin == nil then
+		elseif
+			event.kind == "Defeat"
+			and run.story == nil
+			and run.rush == nil
+			and run.origin == nil
+			and run.raid == nil
+		then
 			PlayerDataService.runLost(player, event.wave)
 		elseif event.kind == "Death" and run.story then
 			enemyFell(player, run, event.id)
@@ -569,6 +606,8 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 					end
 				end
 			end
+		elseif event.kind == "StageOver" and run.raid then
+			raidOver(player, run, event.won, event.seconds, event.falls)
 		elseif event.kind == "StageOver" and run.world then
 			settleWorld(player, run, true, event.seconds, event.falls)
 		elseif event.kind == "StageOver" and run.rush then
@@ -658,6 +697,103 @@ function BattleService.startOriginBoss(
 	return true, ""
 end
 
+-- A solo raid: the boss alone, the team snapshotted with its gear, emblems and the equipped pet, for
+-- this fight only. Returns whether it started, and why not.
+function BattleService.startRaid(player: Player, id: unknown, difficulty: unknown, squad: unknown): (boolean, string)
+	local save = PlayerDataService.get(player)
+	if not save then
+		return false, "YOUR SAVE ISN'T LOADED YET"
+	end
+	local spec, reason = RaidsProgress.prepare(save, id, difficulty, squad)
+	if not spec then
+		return false, reason
+	end
+	local run = newRun(player, save, RaidsRules.plan(spec.boss, spec.difficulty), nil, spec)
+	if not run then
+		return false, "INVALID TEAM"
+	end
+	local before = running[player]
+	if before then
+		run.speed = before.speed
+	end
+	save.raids.squad = table.clone(spec.squad)
+	leaving(player, before)
+	running[player] = run
+	PlayerDataService.changed(player)
+	sendSnapshot(player, run)
+	return true, ""
+end
+
+-- Admin mode: the player's next raid win drops this piece, instead of the roll.
+function BattleService.forceRaidPiece(player: Player, gearId: string)
+	forcedPiece[player] = gearId
+end
+
+-- AUTO RAID: the same raid again after the countdown, if the player is still on its result (nothing
+-- else started meanwhile) and still wants it, and the bag has room.
+local function raidAgain(player: Player, run: Running)
+	local raid = run.raid
+	local save = PlayerDataService.get(player)
+	local remote = eventsRemote
+	if raid == nil or save == nil or remote == nil or not save.raids.auto then
+		return
+	end
+	if RaidsProgress.bagFull(save) then
+		remote:FireClient(player, "AutoRaidStopped", "YOUR GEAR BAG IS FULL")
+		return
+	end
+	remote:FireClient(player, "RaidAgain", RaidsConfig.AUTO_COUNTDOWN)
+	task.delay(RaidsConfig.AUTO_COUNTDOWN, function()
+		local now = PlayerDataService.get(player)
+		if running[player] ~= run or now == nil or not now.raids.auto or player.Parent ~= Players then
+			return
+		end
+		local ok, reason =
+			BattleService.startRaid(player, raid.boss.id, RaidsConfig.DIFFICULTIES[raid.difficulty], raid.squad)
+		if not ok and eventsRemote then
+			eventsRemote:FireClient(player, "AutoRaidStopped", reason)
+		end
+	end)
+end
+
+-- A raid ended: its pay goes to the save, the result to the player's screen, and AUTO RAID goes again
+-- after a win.
+function raidOver(player: Player, run: Running, won: boolean, seconds: number, falls: number)
+	local raid = run.raid
+	local save = PlayerDataService.get(player)
+	if raid == nil or save == nil then
+		return
+	end
+	if won then
+		raid.forced = forcedPiece[player]
+		forcedPiece[player] = nil
+	end
+	local result = RaidsProgress.finish(save, raid, won, seconds, falls, raidRandom)
+	if result == nil then
+		return
+	end
+	PlayerDataService.changed(player)
+	if eventsRemote then
+		eventsRemote:FireClient(player, "RaidResult", result)
+	end
+	if won then
+		raidAgain(player, run)
+	end
+end
+
+-- Turns AUTO RAID on or off (it's kept in the save).
+function BattleService.setAutoRaid(player: Player, on: boolean)
+	local save = PlayerDataService.get(player)
+	if save == nil then
+		return
+	end
+	save.raids.auto = on
+	PlayerDataService.changed(player)
+	if eventsRemote then
+		eventsRemote:FireClient(player, "AutoRaid", on)
+	end
+end
+
 -- The team's power, as the Heroes menu shows it (gear, emblems, Bond and the pet's passive).
 local function teamPowerOf(save: PlayerDataTypes.SaveData): number
 	return HeroStats.teamPower(
@@ -728,7 +864,7 @@ function BattleService.refresh(player: Player)
 	if run == nil or save == nil or remote == nil then
 		return
 	end
-	if run.battle.lab or run.origin then
+	if run.battle.lab or run.origin or run.raid then
 		-- The TEST LAB picks its own team; the save's comes back when it ends.
 		return
 	end
@@ -741,7 +877,7 @@ end
 -- Sends what the battle has waiting at once (the admin tools), so it shows even while paused. In a
 -- Boss Rush run it's paid too (a boss felled by CLEAR WAVE drops its gear and goes on the pile).
 local function sendQueued(player: Player, run: Running)
-	if run.rush or run.origin then
+	if run.rush or run.origin or run.raid then
 		flushQueued(player, run)
 		return
 	end
@@ -767,7 +903,7 @@ function BattleService.restartFromSave(player: Player)
 		return
 	end
 	local run = running[player]
-	if run and (run.story or run.rush or run.origin or run.world) then
+	if run and (run.story or run.rush or run.origin or run.raid or run.world) then
 		-- A story stage or Boss Rush run stops (unpaid): the new save's Infinite run starts. A World
 		-- Boss fight's damage still counts.
 		leaving(player, run)
@@ -813,7 +949,7 @@ function BattleService.admin(player: Player, command: string, value: any, target
 		return false, "NO BATTLE RUNNING"
 	end
 	local battle = run.battle
-	if (command == "Wave" or command == "Boss") and (run.story or run.rush or run.origin) then
+	if (command == "Wave" or command == "Boss") and (run.story or run.rush or run.origin or run.raid) then
 		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
 	end
 	if command == "Wave" or command == "Boss" then
@@ -850,6 +986,14 @@ function BattleService.admin(player: Player, command: string, value: any, target
 		sendQueued(player, run)
 		local name = string.upper(StatusEffects.DEFINITIONS[value :: StatusEffects.Effect].name)
 		return count > 0, if count > 0 then `{name} ON {count}` else `NO ONE TOOK {name}`
+	elseif command == "RaidWin" then
+		-- The raid's boss (and his fakes) fall now: the win is paid as any other.
+		if run.raid == nil then
+			return false, "NOT IN A RAID"
+		end
+		local cleared = BattleSim.clearEnemies(battle)
+		sendQueued(player, run)
+		return cleared, if cleared then "RAID WON" else "NOT NOW: TRY AGAIN WHEN THE FIGHT IS ON"
 	elseif command == "ClearStatuses" then
 		local count = BattleSim.clearStatuses(battle)
 		sendQueued(player, run)
@@ -890,7 +1034,7 @@ function BattleService.lab(player: Player, command: string, value: any): (boolea
 		return false, "NO BATTLE RUNNING"
 	end
 	local battle = run.battle
-	if run.story or run.rush or run.origin then
+	if run.story or run.rush or run.origin or run.raid then
 		return false, "NOT IN A STORY STAGE: LEAVE IT FIRST"
 	end
 	if command == "Start" then
@@ -1029,6 +1173,17 @@ function BattleService.start()
 				local ok, reason = BattleService.startOriginBoss(player, value, extra, squad)
 				if not ok then
 					battleEvents:FireClient(player, "OriginBossRefused", reason)
+				end
+				return
+			elseif action == "StartRaid" then
+				local ok, reason = BattleService.startRaid(player, value, extra, squad)
+				if not ok then
+					battleEvents:FireClient(player, "RaidRefused", reason)
+				end
+				return
+			elseif action == "SetAutoRaid" then
+				if typeof(value) == "boolean" then
+					BattleService.setAutoRaid(player, value)
 				end
 				return
 			elseif action == "StartWorldBoss" then

@@ -17,6 +17,18 @@ export type OriginBossSave = {
 	squads: { [string]: { string } },
 }
 
+-- The Raids mode's part of the save (RaidsRules, Server/Raids/RaidsProgress): wins by boss and
+-- difficulty ("RaidDeceptiveGod/Normal"), the hardest difficulty won on each boss (1 Normal to 3
+-- Nightmare; what's open follows from it), RAIDS WON (every win, solo and party), AUTO RAID's switch
+-- and the last solo team (hero ids, front first).
+export type RaidsSave = {
+	wins: { [string]: number },
+	highest: { [string]: number },
+	won: number,
+	auto: boolean,
+	squad: { string },
+}
+
 -- The World Boss's part of the save (WorldBossRules, Server/WorldBoss/WorldBossProgress).
 -- A window fought and not yet paid: its number (WorldBossRules.windowOf), its boss and the damage
 -- the store accepted from this player. `studio` marks damage on Studio's stand-in store, which the
@@ -194,6 +206,7 @@ export type SaveData = {
 	bossRush: BossRushSave,
 	originBoss: OriginBossSave,
 	worldBoss: WorldBossSave,
+	raids: RaidsSave,
 	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
 	rewards: RewardsSave,
 }
@@ -269,6 +282,7 @@ export type PlayerView = {
 	bossRush: BossRushSave,
 	originBoss: OriginBossSave,
 	worldBoss: WorldBossSave,
+	raids: RaidsSave,
 	-- MORE > REWARDS and MORE > SETTINGS.
 	rewards: RewardsView,
 	settings: SettingsConfig.Settings,

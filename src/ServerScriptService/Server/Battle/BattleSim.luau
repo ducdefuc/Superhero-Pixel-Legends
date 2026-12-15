@@ -78,6 +78,7 @@ local Mimic = require(script.Parent.Mimic)
 local PassiveRunner = require(script.Parent.PassiveRunner)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
+local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
@@ -106,6 +107,8 @@ local TIMER_DONE = 1e-9
 local ABILITY_SCENE = 1.5
 -- The order a hero's ready abilities fire in.
 local SLOT_ORDER: { [GearTypes.Slot]: number } = { Weapon = 1, Armor = 2, Accessory = 3 }
+-- The raid bosses' kits' numbers (RaidsConfig).
+local RAID = RaidsConfig.KITS
 
 -- Admin mode's TEST LAB (startLab): one hero or pet against dummies, to look at its ultimate or
 -- skill. The dummies are this enemy (it has art), standing in their places from the start. They
@@ -164,6 +167,35 @@ type OriginFight = {
 	ultDamage: number,
 	otherDamage: number,
 	spawnClones: boolean,
+}
+
+-- A raid's boss and his kit's state (docs/RAIDS.md, RD4; tickRaid). Times are battle seconds.
+type RaidRun = {
+	boss: Fighter,
+	view: BattleTypes.RaidState,
+	-- Deceptive God: the fakes standing, the hits each has taken, when they next trade places with
+	-- him, when new ones step out (after both broke), and that they step out after this step.
+	fakes: { Fighter },
+	fakeHits: { [Fighter]: number },
+	swapAt: number,
+	reformAt: number,
+	spawnFakes: boolean,
+	-- Mad Robot: the damage each hero dealt him since he last picked, his lock, the bolts he sent
+	-- since, when he picks again, and his next overheat and its end.
+	dealt: { [Fighter]: number },
+	lock: Fighter?,
+	bolts: number,
+	pickAt: number,
+	heatAt: number,
+	heatUntil: number,
+	-- Gauntlet Titan: the Stones of Ruin waiting to burst (when), and the heroes his Snap turned to
+	-- dust and when they come back.
+	ruins: { number },
+	dust: { Fighter },
+	dustUntil: number,
+	-- Dr Demise: when each hero may draw another pillar, and the pillars waiting to strike.
+	retortReady: { [Fighter]: number },
+	pillars: { { hero: Fighter, at: number } },
 }
 
 type Status = {
@@ -247,6 +279,12 @@ type Fighter = {
 	kineticHits: number?,
 	turned: boolean?,
 	sanctuary: { owner: Fighter, remaining: number }?,
+	-- Raids: one of Deceptive God's fakes (it takes no damage: RaidRun), a hero Gauntlet Titan's Snap
+	-- turned to dust (it can't act, be hit or gain energy, and isn't down), and Mad Robot
+	-- overheating (he can't act and takes more damage).
+	raidFake: boolean?,
+	dust: boolean?,
+	venting: boolean?,
 	mirageGuard: Fighter?,
 	bounceBack: { owner: Fighter, spent: boolean }?,
 	mirrorSigil: { owner: Fighter, spent: boolean, share: number }?,
@@ -454,6 +492,7 @@ export type Battle = {
 	-- level (0 before it) and the battle seconds it has been fought (BossRushConfig).
 	rush: BattleTypes.RushView?,
 	originBoss: Fighter?,
+	raid: RaidRun?,
 	world: WorldRun?,
 }
 
@@ -606,7 +645,7 @@ end
 -- Freeze, Stun and Time stop: no moving, no attacking, no ultimate. Nothing holds a boss
 -- (applyStatus).
 local function canAct(fighter: Fighter): boolean
-	if fighter.sanctuary then
+	if fighter.sanctuary or fighter.dust or fighter.venting then
 		return false
 	end
 	if fighter.originFight and fighter.originFight.view.sleeping then
@@ -628,6 +667,11 @@ local function canHeal(fighter: Fighter): boolean
 	return fighter.statuses.Moonless == nil
 end
 
+-- Hex: what healing and Shields the fighter gets are multiplied by.
+local function healScale(fighter: Fighter): number
+	return 1 - strengthOf(fighter, "Hex")
+end
+
 -- Seal and Despair: can't gain energy.
 local function canGainEnergy(fighter: Fighter): boolean
 	return fighter.statuses.Seal == nil and fighter.statuses.Despair == nil
@@ -646,6 +690,7 @@ end
 -- Time stop, and a hero's defense (gear and the pet's passive, capped: HeroStats.sheet).
 local function damageTakenScale(fighter: Fighter): number
 	return (if fighter.humbled then 1 + WorldBossConfig.HUMBLED else 1)
+		* (if fighter.venting then 1 + RAID.VENT_TAKEN else 1)
 		* (1 - strengthOf(fighter, "Guard"))
 		* (1 + strengthOf(fighter, "ArmorBreak"))
 		* (1 + strengthOf(fighter, "Moonless"))
@@ -728,8 +773,8 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 	local strength = given.strength or definition.strength
 	local source = given.source
 	if effect == "Shield" then
-		-- A passive can make the Shields a hero gives stronger (Invisible Hero's).
-		strength *= 1 + PassiveRunner.shieldPower(source)
+		-- A passive can make the Shields a hero gives stronger (Invisible Hero's), and Hex weaker.
+		strength *= (1 + PassiveRunner.shieldPower(source)) * healScale(target)
 	end
 	local attack = given.attack or (if source then source.attack else 0)
 	local value = strength
@@ -1031,6 +1076,7 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	end
 	-- A Boss Rush boss starts plain: no Celestial mode or Fury yet.
 	battle.originBoss = nil
+	battle.raid = nil
 	battle.world = nil
 	battle.rush = if plan and plan.rush then { celestial = false, fury = 0, seconds = 0 } else nil
 	for order, enemyId in enemyIds do
@@ -1048,6 +1094,37 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 				ultDamage = 0,
 				otherDamage = 0,
 				spawnClones = false,
+			}
+		end
+		if plan and plan.raidBoss == enemyId then
+			battle.raid = {
+				boss = fighter,
+				view = {
+					twisted = false,
+					fury = 0,
+					fakes = 0,
+					lock = 0,
+					climb = 0,
+					overheated = false,
+					stone = 1,
+					dust = {},
+				},
+				fakes = {},
+				fakeHits = {},
+				swapAt = math.huge,
+				reformAt = math.huge,
+				spawnFakes = false,
+				dealt = {},
+				lock = nil,
+				bolts = 0,
+				pickAt = 0,
+				heatAt = math.huge,
+				heatUntil = 0,
+				ruins = {},
+				dust = {},
+				dustUntil = 0,
+				retortReady = {},
+				pillars = {},
 			}
 		end
 		if plan and plan.worldBoss == enemyId then
@@ -1113,6 +1190,26 @@ local function nearestOpponent(battle: Battle, fighter: Fighter): Fighter?
 			return picked
 		end
 	end
+	-- Mad Robot's Threat Assessment: his bolts go to his lock, unless a hero with Taunt pulls them.
+	local raid = battle.raid
+	local lock = if raid and raid.boss == fighter then raid.lock else nil
+	if lock and inFight(lock) and not PassiveRunner.hidden(battle, lock) then
+		local taunted = false
+		for _, other in battle.fighters do
+			if
+				other.side == "Hero"
+				and inFight(other)
+				and other.statuses.Taunt ~= nil
+				and not PassiveRunner.hidden(battle, other)
+			then
+				taunted = true
+				break
+			end
+		end
+		if not taunted then
+			return lock
+		end
+	end
 	local nearest: Fighter? = nil
 	local nearestGap = math.huge
 	local nearestTaunts = false
@@ -1157,7 +1254,7 @@ local function moveToward(fighter: Fighter, x: number, speed: number, dt: number
 end
 
 local function gainEnergy(fighter: Fighter, amount: number, events: { BattleEvent })
-	if fighter.side ~= "Hero" or not fighter.alive or fighter.idle or not canGainEnergy(fighter) then
+	if fighter.side ~= "Hero" or not fighter.alive or fighter.idle or fighter.dust or not canGainEnergy(fighter) then
 		return
 	end
 	local before = math.floor(fighter.energy)
@@ -1313,6 +1410,259 @@ local function spawnClones(battle: Battle, boss: Fighter, state: OriginFight, ev
 	end
 end
 
+-- Raids (docs/RAIDS.md, RD4): the raid boss's state goes to the screen when it changes (RaidState),
+-- and each moment of his kit as a cue, with the fighters it's about (RaidCue).
+local function tellRaid(raid: RaidRun, events: { BattleEvent })
+	local view = table.clone(raid.view)
+	view.dust = table.clone(raid.view.dust)
+	emit(events, { kind = "RaidState", id = raid.boss.id, state = view })
+end
+
+local function raidCue(raid: RaidRun, events: { BattleEvent }, what: string, targets: { Fighter }?, name: string?)
+	local ids: { number }? = nil
+	if targets then
+		local list = {}
+		for _, fighter in targets do
+			table.insert(list, fighter.id)
+		end
+		ids = list
+	end
+	emit(events, { kind = "RaidCue", id = raid.boss.id, what = what, targets = ids, name = name })
+end
+
+-- The living heroes Gauntlet Titan's Snap hasn't turned to dust, front first.
+local function heroesHere(battle: Battle): { Fighter }
+	local heroes = {}
+	for _, hero in livingHeroes(battle) do
+		if not hero.dust then
+			table.insert(heroes, hero)
+		end
+	end
+	return heroes
+end
+
+-- The Snap ends: the heroes come back with the HP they had.
+local function dustBack(raid: RaidRun, events: { BattleEvent })
+	if #raid.dust == 0 then
+		return
+	end
+	local back = raid.dust
+	raid.dust = {}
+	raid.view.dust = {}
+	for _, hero in back do
+		hero.dust = nil
+	end
+	raidCue(raid, events, "DustBack", back)
+	tellRaid(raid, events)
+end
+
+-- The raid boss reached half HP: his twist (RAIDS.md, "The four bosses"). Deceptive God's fakes step
+-- out after this step (spawnFakes), as the vat clones do.
+local function raidTwist(battle: Battle, raid: RaidRun, events: { BattleEvent })
+	local boss = raid.boss
+	local view = raid.view
+	if view.twisted or boss.hp > boss.maxHp * 0.5 or not boss.alive then
+		return
+	end
+	view.twisted = true
+	local now = battle.elapsed
+	local id = boss.defId
+	if id == "RaidDeceptiveGod" then
+		raid.spawnFakes = true
+	elseif id == "RaidMadRobot" then
+		-- Overload: hot for HEAT_EVERY - HEAT_SECONDS, then venting for HEAT_SECONDS (tickRaid).
+		raid.heatAt = now + RAID.HEAT_EVERY - RAID.HEAT_SECONDS
+		raidCue(raid, events, "Overload")
+	elseif id == "RaidGauntletTitan" then
+		-- The Snap: two heroes at random turn to dust, always leaving one standing.
+		local standing = heroesHere(battle)
+		for _ = 1, math.min(RAID.SNAP_COUNT, #standing - 1) do
+			local hero = table.remove(standing, battle.rng:NextInteger(1, #standing))
+			hero.dust = true
+			table.insert(raid.dust, hero)
+			table.insert(view.dust, hero.id)
+		end
+		raid.dustUntil = now + RAID.SNAP_SECONDS
+		raidCue(raid, events, "Snap", raid.dust)
+	elseif id == "RaidDrDemise" then
+		-- Doom Unleashed: his next Doom's Dominion comes on the faster clock (fireSpecial).
+		boss.specialTimer = math.min(boss.specialTimer, RAID.UNLEASHED_COOLDOWN)
+		raidCue(raid, events, "Unleashed")
+	end
+	tellRaid(raid, events)
+end
+
+-- Fighters jump to their places (Deceptive God and his fakes); the screen moves them there.
+local function placeAt(fighter: Fighter, x: number, events: { BattleEvent })
+	fighter.homeX = x
+	fighter.x = x
+	emit(events, { kind = "Move", id = fighter.id, x = math.round(x * 10) / 10 })
+end
+
+-- Which One Is Real?: two fakes with his look, his HP shown and half his attack step out in a row
+-- with him, the real one at a random place among them.
+local function spawnFakes(battle: Battle, raid: RaidRun, events: { BattleEvent })
+	raid.spawnFakes = false
+	local boss = raid.boss
+	if not boss.alive then
+		return
+	end
+	local stats = EnemyDefinitions.RaidDeceptiveFake.stats
+	local count = RAID.FAKES + 1
+	local places = {}
+	for order = 1, count do
+		table.insert(places, enemyHomeX(order, count))
+	end
+	placeAt(boss, table.remove(places, battle.rng:NextInteger(1, #places)), events)
+	local made = {}
+	for index, x in places do
+		local fake = addFighter(
+			battle,
+			"Enemy",
+			"RaidDeceptiveFake",
+			index + 1,
+			x,
+			x,
+			stats,
+			boss.maxHp / stats.maxHp,
+			boss.attack * RAID.FAKE_ATTACK / stats.attack
+		)
+		fake.hp = boss.hp
+		fake.origin = boss.origin
+		fake.critChance = boss.critChance
+		fake.raidFake = true
+		fake.rushDamage, fake.rushSpeed = boss.rushDamage, boss.rushSpeed
+		raid.fakeHits[fake] = 0
+		table.insert(raid.fakes, fake)
+		table.insert(made, fake)
+		emit(events, { kind = "Spawn", fighter = info(fake) })
+	end
+	raid.swapAt = battle.elapsed + RAID.SWAP_EVERY
+	raid.view.fakes = #raid.fakes
+	raidCue(raid, events, "Fakes", made)
+	tellRaid(raid, events)
+end
+
+-- He and the fakes still standing trade places.
+local function swapPlaces(battle: Battle, raid: RaidRun, events: { BattleEvent })
+	local group = { raid.boss }
+	for _, fake in raid.fakes do
+		if fake.alive then
+			table.insert(group, fake)
+		end
+	end
+	if #group < 2 then
+		return
+	end
+	local places = {}
+	for _, fighter in group do
+		table.insert(places, fighter.homeX)
+	end
+	for i = #places, 2, -1 do
+		local j = battle.rng:NextInteger(1, i)
+		places[i], places[j] = places[j], places[i]
+	end
+	for index, fighter in group do
+		placeAt(fighter, places[index], events)
+	end
+	raidCue(raid, events, "Swap", group)
+end
+
+-- A hit on a fake: it takes no damage, and breaks after FAKE_HITS hits or at once when an ultimate
+-- reaches it (a status tick doesn't count). When the second breaks, the illusion snaps back on him:
+-- his Rift of Lies comes SNAPBACK seconds later, and new fakes step out REFORM seconds after.
+local function fakeHit(
+	battle: Battle,
+	raid: RaidRun,
+	fake: Fighter,
+	events: { BattleEvent },
+	sourceId: number,
+	crit: boolean,
+	ultimate: boolean,
+	pet: boolean?,
+	status: Effect?,
+	passive: boolean?
+): number
+	emit(events, {
+		kind = "Hit",
+		source = sourceId,
+		target = fake.id,
+		damage = 0,
+		crit = crit,
+		hp = fake.hp,
+		ultimate = ultimate,
+		pet = pet,
+		status = status,
+		passive = passive,
+	})
+	if status or not fake.alive then
+		return 0
+	end
+	local hits = (raid.fakeHits[fake] or 0) + 1
+	raid.fakeHits[fake] = hits
+	if not ultimate and hits < RAID.FAKE_HITS then
+		return 0
+	end
+	fall(battle, fake, events)
+	raidCue(raid, events, "FakeBroke", { fake })
+	local standing = 0
+	for _, other in raid.fakes do
+		if other.alive then
+			standing += 1
+		end
+	end
+	raid.view.fakes = standing
+	if standing == 0 then
+		raid.fakes = {}
+		raid.fakeHits = {}
+		raid.swapAt = math.huge
+		raid.boss.specialTimer += RAID.SNAPBACK
+		raid.reformAt = battle.elapsed + RAID.REFORM
+		raidCue(raid, events, "Snapback")
+	end
+	tellRaid(raid, events)
+	return 0
+end
+
+-- Damage on the raid boss from a hero: Mad Robot notes it (Threat Assessment), and Dr Demise answers
+-- each of its ultimates that hits him (Doom's Retort: a pillar on the caster RETORT_DELAY later).
+local function raidTook(
+	battle: Battle,
+	raid: RaidRun,
+	sourceId: number,
+	lost: number,
+	ultimate: boolean,
+	status: Effect?,
+	events: { BattleEvent }
+)
+	if status or sourceId == raid.boss.id then
+		return
+	end
+	local hero: Fighter? = nil
+	for _, fighter in battle.fighters do
+		if fighter.id == sourceId then
+			hero = if fighter.side == "Hero" then fighter else nil
+			break
+		end
+	end
+	if hero == nil then
+		return
+	end
+	local id = raid.boss.defId
+	if id == "RaidMadRobot" and lost > 0 then
+		raid.dealt[hero] = (raid.dealt[hero] or 0) + lost
+	elseif
+		id == "RaidDrDemise"
+		and ultimate
+		and hero.alive
+		and battle.elapsed + TIMER_DONE >= (raid.retortReady[hero] or 0)
+	then
+		raid.retortReady[hero] = battle.elapsed + RAID.RETORT_EVERY
+		table.insert(raid.pillars, { hero = hero, at = battle.elapsed + RAID.RETORT_DELAY })
+		raidCue(raid, events, "Retort", { hero })
+	end
+end
+
 local ringReturn: (Battle, Fighter, Fighter, { BattleEvent }) -> ()
 
 -- A World Boss fight's damage: what the boss or his Star Twin lost counts for him (on the shared
@@ -1382,6 +1732,10 @@ local function applyLoss(
 		})
 		return damage
 	end
+	local raid = battle.raid
+	if raid and target.raidFake then
+		return fakeHit(battle, raid, target, events, sourceId, crit, ultimate, pet, status, passive)
+	end
 	local state = target.originFight
 	local counter: Fighter? = nil
 	if state then
@@ -1427,6 +1781,9 @@ local function applyLoss(
 	if world and lost > 0 and battle.phase == "Fighting" and (target == world.boss or target == world.twin) then
 		worldTook(battle, world, target, lost, events)
 	end
+	if raid and target == raid.boss and battle.phase == "Fighting" then
+		raidTook(battle, raid, sourceId, lost, ultimate, status, events)
+	end
 	if hp <= 0 then
 		-- What it had as it fell (Skull Rider's hellfire goes off for a Burning enemy).
 		local had = table.clone(target.statuses)
@@ -1448,6 +1805,9 @@ local function applyLoss(
 				end
 			end
 			twist(battle, target, state, events)
+		end
+		if raid and target == raid.boss then
+			raidTwist(battle, raid, events)
 		end
 		local rate = target.energyRate * PassiveRunner.energyScale(battle, target)
 		gainEnergy(target, lost / target.maxHp * BattleConfig.ENERGY_FROM_DAMAGE * rate, events)
@@ -1594,7 +1954,7 @@ local function dealDamage(
 	local pet = battle.pet
 	local enemy = if attacker.side == "Enemy" then EnemyDefinitions[attacker.defId] else nil
 	local trueHits = enemy and enemy.trueHits
-	if enemy and target.sanctuary then
+	if enemy and (target.sanctuary or target.dust) then
 		return false
 	end
 	if target.originFight and target.originFight.view.sleeping then
@@ -1613,11 +1973,14 @@ local function dealDamage(
 		local confusion = attacker.statuses.Confuse
 		if confusion and confusion.source and battle.rng:NextNumber() < confusion.value then
 			emit(events, { kind = "Miss", source = attacker.id, target = target.id, blind = true })
-			-- Use the nearest occupied place. A lone attacker can still miss.
+			-- Use the nearest occupied place. A lone attacker can still miss. A Confused hero's swing
+			-- goes to its own team (a raid boss's Silver Tongue), an enemy's to its own side.
 			local neighbor: Fighter? = nil
-			for _, other in enemiesInReach(battle) do
+			local allies = if attacker.side == "Hero" then livingHeroes(battle) else enemiesInReach(battle)
+			for _, other in allies do
 				if
 					other ~= attacker
+					and not other.dust
 					and (
 						not neighbor
 						or math.abs(other.homeX - attacker.homeX) < math.abs(neighbor.homeX - attacker.homeX)
@@ -1776,7 +2139,7 @@ local function dealDamage(
 	-- Lifesteal: the hero heals by its share of the damage it dealt (its own, and the team's auras').
 	local steal = if attacker.side == "Hero" then attacker.lifesteal + PassiveRunner.lifesteal(battle, attacker) else 0
 	if steal > 0 and attacker.alive and attacker.hp < attacker.maxHp and canHeal(attacker) then
-		local healed = math.max(1, math.round(lost * steal))
+		local healed = math.max(1, math.round(lost * steal * healScale(attacker)))
 		attacker.hp = math.min(attacker.hp + healed, attacker.maxHp)
 		emit(events, { kind = "Heal", id = attacker.id, hp = attacker.hp, revived = false, x = attacker.x })
 	end
@@ -1815,6 +2178,7 @@ PassiveRunner.bind({
 	strike = passiveStrike,
 	gainEnergy = gainEnergy,
 	canHeal = canHeal,
+	healScale = healScale,
 	enemiesInReach = enemiesInReach,
 	nearestOpponent = nearestOpponent,
 	livingHeroes = livingHeroes,
@@ -1879,11 +2243,104 @@ local function attackStatus(battle: Battle, attacker: Fighter, target: Fighter, 
 	end
 end
 
+-- How much harder the raid boss's attack hits, as it starts (it counts the bolt): Mad Robot's climb
+-- (each bolt since he last picked a little harder, wherever it goes) and Gauntlet Titan's Power stone.
+local function raidBoltScale(battle: Battle, attacker: Fighter, events: { BattleEvent }): number
+	local raid = battle.raid
+	if raid == nil or raid.boss ~= attacker then
+		return 1
+	end
+	local view = raid.view
+	local id = attacker.defId
+	if id == "RaidMadRobot" then
+		local step = if view.twisted then RAID.OVERLOAD_CLIMB else RAID.CLIMB
+		local cap = if view.twisted then RAID.OVERLOAD_CAP else RAID.CLIMB_CAP
+		local climb = math.min(step * raid.bolts, cap)
+		raid.bolts += 1
+		if climb ~= view.climb then
+			view.climb = climb
+			tellRaid(raid, events)
+		end
+		return 1 + climb
+	elseif
+		id == "RaidGauntletTitan"
+		and (attacker.attacks + 1) % RAID.STONE_EVERY == 0
+		and RAID.STONES[view.stone] == "Power"
+	then
+		return 2
+	end
+	return 1
+end
+
+-- Gauntlet Titan's Six Stones: his every STONE_EVERYth blast fires the next stone, in turn (Power
+-- doubled it already: raidBoltScale). Space and Soul go off even if the blast missed.
+local function raidAfterBolt(
+	battle: Battle,
+	attacker: Fighter,
+	target: Fighter,
+	landed: boolean,
+	events: { BattleEvent }
+)
+	local raid = battle.raid
+	if
+		raid == nil
+		or raid.boss ~= attacker
+		or attacker.defId ~= "RaidGauntletTitan"
+		or attacker.attacks % RAID.STONE_EVERY ~= 0
+	then
+		return
+	end
+	local view = raid.view
+	local stone = RAID.STONES[view.stone]
+	view.stone = view.stone % #RAID.STONES + 1
+	raidCue(raid, events, "Stone", { target }, stone)
+	if stone == "Space" then
+		-- Also the hero furthest back, for his attack: an extra hit that can't miss.
+		local back: Fighter? = nil
+		for _, hero in heroesHere(battle) do
+			if not PassiveRunner.hidden(battle, hero) and (back == nil or hero.slot > back.slot) then
+				back = hero
+			end
+		end
+		if back then
+			local crit = battle.rng:NextNumber() < attacker.critChance
+			local damage = rollDamage(battle, attacker, if crit then attacker.critDamage else 1)
+			dealDamage(battle, attacker, back, damage, crit, false, events, true)
+		end
+	elseif stone == "Soul" then
+		if attacker.alive and attacker.hp < attacker.maxHp and canHeal(attacker) then
+			local healed = math.round(attacker.maxHp * RAID.SOUL_HEAL * healScale(attacker))
+			attacker.hp = math.min(attacker.maxHp, attacker.hp + math.max(1, healed))
+			emit(events, { kind = "Heal", id = attacker.id, hp = attacker.hp, revived = false, x = attacker.x })
+		end
+	elseif landed and target.alive then
+		if stone == "Reality" then
+			applyStatus(
+				target,
+				"Blind",
+				events,
+				{ seconds = RAID.BLIND.seconds, strength = RAID.BLIND.strength, source = attacker }
+			)
+		elseif stone == "Time" then
+			applyStatus(
+				target,
+				"Slow",
+				events,
+				{ seconds = RAID.SLOW.seconds, strength = RAID.SLOW.strength, source = attacker }
+			)
+		elseif stone == "Mind" then
+			applyStatus(target, "Seal", events, { seconds = RAID.SEAL_SECONDS, source = attacker })
+		end
+	end
+	tellRaid(raid, events)
+end
+
 local function strike(battle: Battle, attacker: Fighter, target: Fighter, events: { BattleEvent })
 	local crit = battle.rng:NextNumber() < attacker.critChance + PassiveRunner.critChance(battle, attacker, target)
 	-- A hero's passive can change this attack (every 5th deals more, a sure crit...).
 	local scale, sureCrit = PassiveRunner.beforeAttack(battle, attacker, target, events)
 	crit = crit or sureCrit
+	scale *= raidBoltScale(battle, attacker, events)
 	local damage = rollDamage(battle, attacker, (if crit then attacker.critDamage else 1) * scale)
 	attacker.attacks += 1
 	local landed = dealDamage(battle, attacker, target, damage, crit, false, events)
@@ -1960,6 +2417,7 @@ local function strike(battle: Battle, attacker: Fighter, target: Fighter, events
 			end
 		end
 	end
+	raidAfterBolt(battle, attacker, target, landed, events)
 	-- A giant's attack (Ultimate.giant) lands on every other enemy in place too, each for the same
 	-- damage. Those are extra hits, not attacks: they can't miss and don't count for its passive, and
 	-- the screen bursts its hit effect on each (as a passive's hit).
@@ -2173,7 +2631,10 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	if move == nil or not fighter.alive then
 		return
 	end
-	fighter.specialTimer = move.cooldown
+	local raid = if battle.raid and battle.raid.boss == fighter then battle.raid else nil
+	-- Doom Unleashed: Doom's Dominion on its faster clock, a little weaker, and it burns him.
+	local unleashed = raid ~= nil and raid.view.twisted and fighter.defId == "RaidDrDemise"
+	fighter.specialTimer = if unleashed then RAID.UNLEASHED_COOLDOWN else move.cooldown
 	local heroes = livingHeroes(battle)
 	if #heroes == 0 then
 		return
@@ -2184,7 +2645,7 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	end
 	local dodged: { [Fighter]: boolean } = {}
 	local function misses(target: Fighter): boolean
-		if target.sanctuary or dodged[target] then
+		if target.sanctuary or target.dust or dodged[target] then
 			return true
 		end
 		if not PassiveRunner.jetDodge(target) then
@@ -2203,7 +2664,7 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 		return
 	end
 	emit(events, { kind = "Ultimate", id = fighter.id })
-	if battle.originBoss == fighter or (battle.world and battle.world.boss == fighter) then
+	if battle.originBoss == fighter or raid or (battle.world and battle.world.boss == fighter) then
 		fighter.cooldown = math.max(fighter.cooldown, BattleConfig.ULTIMATE_GAP * attackRate(battle, fighter))
 	end
 	if move.sealFirst then
@@ -2237,7 +2698,37 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 			heroes = livingHeroes(battle)
 		end
 	end
-	local hit = move.hit
+	if move.breakShields then
+		-- Extinction Beam: every Shield it touches burns away first (the effect, a force bubble, the
+		-- pet's shields).
+		local burned = {}
+		for _, hero in heroes do
+			if misses(hero) or not (hero.statuses.Shield or hero.barrier > 0 or #hero.shields > 0) then
+				continue
+			end
+			endStatus(hero, "Shield", events)
+			if hero.barrier > 0 then
+				hero.barrier = 0
+				hero.barrierTimer = 0
+				emit(events, { kind = "Barrier", id = hero.id, amount = 0, max = hero.barrierMax })
+			end
+			if #hero.shields > 0 then
+				hero.shields = {}
+				emit(events, { kind = "PetShield", id = hero.id, amount = 0 })
+			end
+			syncShield(hero, events)
+			table.insert(burned, hero)
+		end
+		if raid and #burned > 0 then
+			raidCue(raid, events, "ShieldsBurned", burned)
+		end
+	end
+	local hit = if unleashed then RAID.UNLEASHED_HIT else move.hit
+	if hit and move.delay and raid then
+		-- Stones of Ruin: the ring forms now and bursts `delay` seconds later (tickRaid).
+		table.insert(raid.ruins, battle.elapsed + move.delay)
+		hit = nil
+	end
 	if hit then
 		-- Like an ultimate's hit: it can't miss, and each hero gets its own roll.
 		for _, hero in heroes do
@@ -2329,6 +2820,11 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 				applyStatus(hero, given.effect, events, options)
 			end
 		end
+	end
+	if unleashed and fighter.alive then
+		-- Doom Unleashed burns UNLEASHED_COST of his own max HP each cast; it can fell him.
+		local cost = math.max(1, math.round(fighter.maxHp * RAID.UNLEASHED_COST))
+		applyLoss(battle, fighter, cost, events, fighter.id, false, false, nil, nil, nil, true)
 	end
 end
 
@@ -2462,7 +2958,8 @@ end
 local function tickEffect(battle: Battle, fighter: Fighter, effect: Effect, status: Status, events: { BattleEvent })
 	if effect == "Regen" then
 		if canHeal(fighter) and fighter.hp < fighter.maxHp then
-			fighter.hp = math.min(fighter.maxHp, fighter.hp + status.value)
+			fighter.hp =
+				math.min(fighter.maxHp, fighter.hp + math.max(1, math.round(status.value * healScale(fighter))))
 			emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
 		end
 		return
@@ -2571,7 +3068,8 @@ local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 		end
 	end
 	for _, fighter in battle.fighters do
-		if fighter.alive and next(fighter.statuses) ~= nil then
+		-- A hero turned to dust is out of the fight: its effects wait for it.
+		if fighter.alive and not fighter.dust and next(fighter.statuses) ~= nil then
 			tickFighterStatuses(battle, fighter, dt, events)
 		end
 	end
@@ -3051,7 +3549,8 @@ local function restoreTeam(battle: Battle, hero: Fighter, ultimate: HeroDefiniti
 			lowest.sanctuary = { owner = hero, remaining = refuge.seconds }
 			emit(events, { kind = "FighterProc", source = hero.id, target = lowest.id, cue = "Portal" })
 			if canHeal(lowest) then
-				lowest.hp = math.min(lowest.maxHp, lowest.hp + math.round(lowest.maxHp * refuge.heal))
+				lowest.hp =
+					math.min(lowest.maxHp, lowest.hp + math.round(lowest.maxHp * refuge.heal * healScale(lowest)))
 				emit(events, { kind = "Heal", id = lowest.id, hp = lowest.hp, revived = false, x = lowest.x })
 			end
 		end
@@ -3060,7 +3559,7 @@ local function restoreTeam(battle: Battle, hero: Fighter, ultimate: HeroDefiniti
 	if heal then
 		for _, fighter in livingHeroes(battle) do
 			if fighter.hp < fighter.maxHp and canHeal(fighter) then
-				fighter.hp = math.min(fighter.maxHp, fighter.hp + math.round(fighter.maxHp * heal))
+				fighter.hp = math.min(fighter.maxHp, fighter.hp + math.round(fighter.maxHp * heal * healScale(fighter)))
 				emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
 			end
 		end
@@ -3248,7 +3747,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			end
 		end
 		if lowest then
-			lowest.hp = math.min(lowest.maxHp, lowest.hp + math.round(lowest.maxHp * share))
+			lowest.hp = math.min(lowest.maxHp, lowest.hp + math.round(lowest.maxHp * share * healScale(lowest)))
 			emit(
 				events,
 				{ kind = "Heal", id = lowest.id, hp = lowest.hp, revived = false, x = lowest.x, strike = strikeIndex }
@@ -3949,7 +4448,8 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	if absorb then
 		for _, fighter in battle.fighters do
 			if fighter.side == "Hero" and fighter.alive then
-				fighter.barrierMax = math.round(fighter.maxHp * absorb * (1 + PassiveRunner.shieldPower(hero)))
+				fighter.barrierMax =
+					math.round(fighter.maxHp * absorb * (1 + PassiveRunner.shieldPower(hero)) * healScale(fighter))
 				fighter.barrier = fighter.barrierMax
 				fighter.barrierTimer = ultimate.seconds or 0
 				emit(events, { kind = "Barrier", id = fighter.id, amount = fighter.barrier, max = fighter.barrierMax })
@@ -3977,7 +4477,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	end
 	local selfHeal = ultimate.selfHeal
 	if selfHeal and hero.alive and hero.hp < hero.maxHp and canHeal(hero) then
-		hero.hp = math.min(hero.maxHp, hero.hp + math.round(hero.maxHp * selfHeal))
+		hero.hp = math.min(hero.maxHp, hero.hp + math.round(hero.maxHp * selfHeal * healScale(hero)))
 		emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = false, x = hero.x })
 	end
 	local energy = ultimate.energy
@@ -4211,7 +4711,7 @@ local function teamStep(pet: PetRun, step: SkillStep, heroes: { Fighter }, event
 	if heal then
 		for _, hero in heroes do
 			if hero.hp < hero.maxHp and canHeal(hero) then
-				hero.hp = math.min(hero.maxHp, hero.hp + math.round(hero.maxHp * heal))
+				hero.hp = math.min(hero.maxHp, hero.hp + math.round(hero.maxHp * heal * healScale(hero)))
 				emit(events, { kind = "Heal", id = hero.id, hp = hero.hp, revived = false, x = hero.x })
 			end
 		end
@@ -4229,6 +4729,7 @@ local function teamStep(pet: PetRun, step: SkillStep, heroes: { Fighter }, event
 			before[hero] = shieldTotal(hero)
 		end
 		local function addShield(hero: Fighter, amount: number)
+			amount *= healScale(hero)
 			if amount >= 1 then
 				table.insert(hero.shields, { amount = amount, timer = seconds })
 			end
@@ -4542,7 +5043,12 @@ local function reportBossCharges(battle: Battle, events: { BattleEvent })
 				kind = "BossCharge",
 				id = fighter.id,
 				timer = math.max(fighter.specialTimer, 0),
-				cooldown = special.cooldown,
+				cooldown = if battle.raid
+						and battle.raid.boss == fighter
+						and battle.raid.view.twisted
+						and fighter.defId == "RaidDrDemise"
+					then RAID.UNLEASHED_COOLDOWN
+					else special.cooldown,
 				pace = pace,
 			})
 		end
@@ -4715,6 +5221,145 @@ local function tickOrigin(battle: Battle, boss: Fighter, events: { BattleEvent }
 	boss.rushSpeed = speed
 	if changed then
 		tellOrigin(boss, state, events)
+	end
+end
+
+-- Stones of Ruin bursts: SPECIAL.hit times his attack on every hero still here, as his ultimate's hit.
+local function ruinBurst(battle: Battle, raid: RaidRun, events: { BattleEvent })
+	local boss = raid.boss
+	local special = EnemyDefinitions[boss.defId].special
+	local hit = if special then special.hit or 0 else 0
+	local heroes = heroesHere(battle)
+	raidCue(raid, events, "Ruin", heroes)
+	for _, hero in heroes do
+		local crit = battle.rng:NextNumber() < boss.critChance
+		local damage = rollDamage(battle, boss, hit * (if crit then boss.critDamage else 1))
+		dealDamage(battle, boss, hero, damage, crit, true, events)
+	end
+end
+
+-- A raid's clock (fight seconds: cut-ins don't count): his Fury as the Origin Bosses', his twist at
+-- half HP, and his kit's timers: Deceptive God's fakes trading places and stepping out again, Mad
+-- Robot's picks and overheats, Gauntlet Titan's Stones of Ruin and the Snap's end, Dr Demise's
+-- pillars.
+local function tickRaid(battle: Battle, events: { BattleEvent })
+	local raid = battle.raid
+	if raid == nil or not raid.boss.alive then
+		return
+	end
+	local boss = raid.boss
+	local view = raid.view
+	local now = battle.elapsed
+	local id = boss.defId
+	raidTwist(battle, raid, events)
+	local changed = false
+	local fury = furyAt(now)
+	if fury > view.fury then
+		view.fury = fury
+		emit(events, { kind = "Fury", id = boss.id, level = fury })
+		changed = true
+	end
+	local damage, speed = furyScale(fury)
+	if id == "RaidDeceptiveGod" then
+		if #raid.fakes > 0 and now + TIMER_DONE >= raid.swapAt then
+			raid.swapAt = now + RAID.SWAP_EVERY
+			swapPlaces(battle, raid, events)
+		end
+		if now + TIMER_DONE >= raid.reformAt then
+			raid.reformAt = math.huge
+			raid.spawnFakes = true
+		end
+	elseif id == "RaidMadRobot" then
+		-- Threat Assessment: every PICK_EVERY seconds, or when his lock falls, the hero that dealt him
+		-- the most since he last picked (the front one if none did). The climb starts over.
+		local lock = raid.lock
+		if now + TIMER_DONE >= raid.pickAt or not (lock and lock.alive and not lock.dust) then
+			local picked: Fighter? = nil
+			local most = 0
+			for hero, dealt in raid.dealt do
+				if hero.alive and not hero.dust and dealt > most then
+					picked, most = hero, dealt
+				end
+			end
+			if picked == nil then
+				picked = heroesHere(battle)[1]
+			end
+			raid.dealt = {}
+			raid.pickAt = now + RAID.PICK_EVERY
+			raid.bolts = 0
+			if view.climb ~= 0 then
+				view.climb = 0
+				changed = true
+			end
+			if picked ~= lock then
+				raid.lock = picked
+				view.lock = if picked then picked.id else 0
+				if picked then
+					raidCue(raid, events, "Lock", { picked })
+				end
+				changed = true
+			end
+		end
+		if view.twisted then
+			-- Overload: faster bolts, and his overheats.
+			speed *= 1 + RAID.OVERLOAD_SPEED
+			if boss.venting then
+				if now + TIMER_DONE >= raid.heatUntil then
+					boss.venting = nil
+					raid.heatAt = now + RAID.HEAT_EVERY - RAID.HEAT_SECONDS
+					view.overheated = false
+					raidCue(raid, events, "Cooled")
+					changed = true
+				end
+			elseif now + TIMER_DONE >= raid.heatAt then
+				boss.venting = true
+				raid.heatUntil = now + RAID.HEAT_SECONDS
+				view.overheated = true
+				raidCue(raid, events, "Overheat")
+				changed = true
+			end
+		end
+	elseif id == "RaidGauntletTitan" then
+		local index = 1
+		while index <= #raid.ruins do
+			if now + TIMER_DONE >= raid.ruins[index] then
+				table.remove(raid.ruins, index)
+				ruinBurst(battle, raid, events)
+			else
+				index += 1
+			end
+		end
+		-- The Snap ends after SNAP_SECONDS, or at once if every other hero fell.
+		if #raid.dust > 0 and (now + TIMER_DONE >= raid.dustUntil or #heroesHere(battle) == 0) then
+			dustBack(raid, events)
+		end
+	elseif id == "RaidDrDemise" then
+		local index = 1
+		while index <= #raid.pillars do
+			local pillar = raid.pillars[index]
+			if now + TIMER_DONE >= pillar.at then
+				table.remove(raid.pillars, index)
+				local hero = pillar.hero
+				if hero.alive and not hero.dust then
+					raidCue(raid, events, "Pillar", { hero })
+					local crit = battle.rng:NextNumber() < boss.critChance
+					local hit = rollDamage(battle, boss, RAID.RETORT_HIT * (if crit then boss.critDamage else 1))
+					if dealDamage(battle, boss, hero, hit, crit, true, events) and hero.alive then
+						applyStatus(hero, "Seal", events, { seconds = RAID.RETORT_SEAL, source = boss })
+					end
+				end
+			else
+				index += 1
+			end
+		end
+	end
+	boss.rushDamage = damage
+	boss.rushSpeed = speed
+	for _, fake in raid.fakes do
+		fake.rushDamage, fake.rushSpeed = damage, speed
+	end
+	if changed then
+		tellRaid(raid, events)
 	end
 end
 
@@ -4989,6 +5634,14 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 				originState = if battle.originBoss and battle.originBoss.originFight
 					then table.clone(battle.originBoss.originFight.view)
 					else nil,
+				raidBoss = plan.raidBoss,
+				raidState = if battle.raid
+					then (function(view: BattleTypes.RaidState): BattleTypes.RaidState
+						local copy = table.clone(view)
+						copy.dust = table.clone(view.dust)
+						return copy
+					end)(battle.raid.view)
+					else nil,
 				worldBoss = plan.worldBoss,
 				worldState = if battle.world then table.clone(battle.world.view) else nil,
 			}
@@ -5131,7 +5784,13 @@ function BattleSim.changeTeam(battle: Battle, team: { TeamMember }, pet: BattleP
 	end
 	battle.team = team
 	battle.petChoice = pet
-	if battle.phase == "Over" or battle.originBoss or battle.world or (battle.plan and battle.plan.rush) then
+	if
+		battle.phase == "Over"
+		or battle.originBoss
+		or battle.raid
+		or battle.world
+		or (battle.plan and battle.plan.rush)
+	then
 		-- A finished story stage, or a Boss Rush run (it can't start over): the next one starts with
 		-- them.
 		return events
@@ -5513,6 +6172,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 			if battle.originBoss then
 				tickOrigin(battle, battle.originBoss, events)
 			end
+			tickRaid(battle, events)
 			startReadyUltimate(battle, events)
 			if battle.cutIn == nil then
 				tickPetTimer(battle, dt, events)
@@ -5532,16 +6192,31 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		if main and main.alive and main.originFight and main.originFight.spawnClones then
 			spawnClones(battle, main, main.originFight, events)
 		end
+		local raid = battle.raid
+		if raid and raid.spawnFakes and battle.phase == "Fighting" then
+			spawnFakes(battle, raid, events)
+		end
 		rememberHp(battle)
 		local plan = battle.plan
 		local world = battle.world
 		if
 			(battle.originBoss and not battle.originBoss.alive)
+			or (raid and not raid.boss.alive)
 			or (world and not world.boss.alive)
 			or not anyAlive(battle, "Enemy")
 		then
 			battle.rangeEffects = nil
 			table.clear(battle.blasts)
+			if raid then
+				-- His fakes vanish with him, and the heroes the Snap took come back for the win.
+				for _, fake in raid.fakes do
+					if fake.alive then
+						fall(battle, fake, events)
+					end
+				end
+				raid.fakes = {}
+				dustBack(raid, events)
+			end
 			if plan and battle.wave >= #plan.rounds then
 				finishStage(battle, true, events)
 			else

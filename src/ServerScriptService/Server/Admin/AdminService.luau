@@ -21,6 +21,10 @@
 --     billion): adds that much damage to the shared HP as this player. "WorldBossBags" (count,
 --     default 10): gives that many of each loot bag. The World Boss is shared by every server: in
 --     the live game these change the real boss (Studio's is a stand-in).
+--   "RaidsOpen": every raid boss open on every difficulty. "RaidsReset": no raid won yet (wins,
+--     unlocks and RAIDS WON back to nothing). "RaidWin": the raid being fought is won now (its boss
+--     falls). "RaidForce" (a raid piece's id): the next raid win drops that piece instead of the roll
+--     (docs/RAIDS.md, RD4).
 --   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
 --     id, dummies = 1 to 5, allies, repeats, ascended, teamActive, teamAscended }, "Fire", "Repeat"
 --     (on) and "Exit".
@@ -43,6 +47,9 @@ local AdminConfig = require(script.Parent.AdminConfig)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 local WorldBossService = require(script.Parent.Parent.WorldBoss.WorldBossService)
+local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
+local RaidsDefinitions = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
+local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 
 type SaveData = PlayerDataTypes.SaveData
 
@@ -205,6 +212,26 @@ function AdminService.start()
 			end
 			PlayerDataService.changed(player)
 			answer(player, true, "ORIGIN TIERS OPEN")
+		elseif action == "RaidsOpen" then
+			for _, boss in RaidsDefinitions.BOSSES do
+				save.raids.highest[boss.id] = #RaidsConfig.DIFFICULTIES
+			end
+			PlayerDataService.changed(player)
+			answer(player, true, "EVERY RAID OPEN")
+		elseif action == "RaidsReset" then
+			local fresh = RaidsRules.newSave()
+			save.raids.wins, save.raids.highest, save.raids.won = fresh.wins, fresh.highest, fresh.won
+			PlayerDataService.changed(player)
+			answer(player, true, "RAIDS RESET")
+		elseif action == "RaidWin" then
+			answer(player, BattleService.admin(player, "RaidWin"))
+		elseif action == "RaidForce" then
+			if typeof(value) ~= "string" or RaidsDefinitions.byPiece[value] == nil then
+				answer(player, false, "NOT A RAID PIECE")
+				return
+			end
+			BattleService.forceRaidPiece(player, value)
+			answer(player, true, `NEXT RAID WIN DROPS {string.upper(value)}`)
 		elseif action == "WorldBossEnd" then
 			answer(player, WorldBossService.adminEnd(value ~= "Escaped"))
 		elseif action == "WorldBossNext" then

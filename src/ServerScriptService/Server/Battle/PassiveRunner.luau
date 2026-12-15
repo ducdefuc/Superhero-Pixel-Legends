@@ -44,6 +44,8 @@ export type Api = {
 	strike: (battle: Battle, hero: Fighter, target: Fighter, power: number, events: Events) -> (),
 	gainEnergy: (fighter: Fighter, amount: number, events: Events) -> (),
 	canHeal: (fighter: Fighter) -> boolean,
+	-- Hex: what healing and Shields the fighter gets are multiplied by.
+	healScale: (fighter: Fighter) -> number,
 	-- Living enemies that have taken their place, and every living hero.
 	enemiesInReach: (battle: Battle) -> { Fighter },
 	nearestOpponent: (battle: Battle, fighter: Fighter) -> Fighter?,
@@ -456,7 +458,7 @@ local function heal(fighter: Fighter, amount: number, events: Events)
 	if not fighter.alive or fighter.hp >= fighter.maxHp or not api.canHeal(fighter) then
 		return
 	end
-	fighter.hp = math.min(fighter.maxHp, fighter.hp + math.max(1, math.round(amount)))
+	fighter.hp = math.min(fighter.maxHp, fighter.hp + math.max(1, math.round(amount * api.healScale(fighter))))
 	api.emit(events, { kind = "Heal", id = fighter.id, hp = fighter.hp, revived = false, x = fighter.x })
 end
 
@@ -1877,7 +1879,8 @@ end
 
 -- Whether enemies can't attack the hero now (Untargetable, while another hero stands).
 function PassiveRunner.hidden(battle: Battle, hero: Fighter): boolean
-	if hero.sanctuary then
+	-- A sanctuary, or Gauntlet Titan's Snap (a raid: the hero is dust for a while).
+	if hero.sanctuary or hero.dust then
 		return true
 	end
 	local state = stateOf(hero)

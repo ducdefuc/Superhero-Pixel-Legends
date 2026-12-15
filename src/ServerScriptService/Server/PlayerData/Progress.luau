@@ -12,6 +12,7 @@ local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRush
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
+local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
@@ -90,6 +91,7 @@ function Progress.template(): SaveData
 		bossRush = BossRushRules.newSave(),
 		originBoss = OriginBossRules.newSave(),
 		worldBoss = WorldBossRules.newSave(),
+		raids = RaidsRules.newSave(),
 		rewards = RewardsProgress.newSave(),
 	}
 end
@@ -223,6 +225,7 @@ function Progress.normalize(data: SaveData)
 	-- from before the seeds had a last egg time instead, which is dropped).
 	data.originBoss = OriginBossRules.normalize((data :: any).originBoss, data.heroes)
 	data.worldBoss = WorldBossRules.normalize((data :: any).worldBoss)
+	data.raids = RaidsRules.normalize((data :: any).raids, data.heroes)
 	local savedRush = (data :: any).bossRush
 	local rush = (if typeof(savedRush) == "table" then savedRush else {}) :: { [string]: any }
 	data.bossRush = {
@@ -805,6 +808,7 @@ function Progress.view(data: SaveData): PlayerView
 		bossRush = table.clone(data.bossRush),
 		originBoss = OriginBossRules.normalize(data.originBoss, data.heroes),
 		worldBoss = WorldBossRules.normalize(data.worldBoss),
+		raids = RaidsRules.normalize(data.raids, data.heroes),
 		rewards = RewardsProgress.view(data, os.time()),
 		settings = table.clone(data.settings),
 	}

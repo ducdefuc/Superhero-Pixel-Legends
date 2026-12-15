@@ -37,6 +37,11 @@ export type Special = {
 	focus: number?,
 	curseSeconds: number?,
 	sealFirst: number?,
+	-- Raids (RD4): Mad Robot's Extinction Beam burns away every Shield on the heroes before it hits
+	-- (the Shield effect, force bubbles and the pet's shields); Gauntlet Titan's Stones of Ruin lands
+	-- `delay` seconds after it's cast (Shields given meanwhile count).
+	breakShields: boolean?,
+	delay: number?,
 	cooldown: number,
 	first: number?,
 	hit: number?,
@@ -895,6 +900,71 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		boss = true,
 		stats = { maxHp = 6600, attack = 55, range = 28, attackInterval = 1.5, critChance = 0.14, moveSpeed = 8 },
 		special = { cooldown = 10, first = 5, hit = 1.6, statuses = { { effect = "Slow", to = "Team", seconds = 4 } } },
+	},
+
+	-- Raids (docs/RAIDS.md, RD1 kits, built in RD4): the four raid bosses, drawn from their heroes'
+	-- sheets cut as enemies (RD3). Their traits and half-HP twists run in BattleSim (tickRaid and the
+	-- raid hooks); here are their stats, ultimates and Deceptive God's Silver Tongue. The owner's
+	-- powers grow their HP and attack (RaidsRules.plan).
+	RaidDeceptiveGod = {
+		color = Origins.COLORS.Mystic,
+		name = "Deceptive God",
+		origin = "Mystic",
+		boss = true,
+		stats = { maxHp = 6600, attack = 58, range = 30, attackInterval = 1.3, critChance = 0.14, moveSpeed = 8 },
+		-- Rift of Lies: 1.8x his attack to every hero, then every hero Blinded (30%, 3 s).
+		special = {
+			cooldown = 10,
+			first = 5,
+			hit = 1.8,
+			statuses = { { effect = "Blind", to = "Team", seconds = 3, strength = 0.3 } },
+		},
+		-- Silver Tongue: every 3rd bolt Confuses the hero (30% of its attacks hit the nearest ally, 3 s).
+		attackStatus = { effect = "Confuse", every = 3, seconds = 3, strength = 0.3 },
+	},
+	-- Which One Is Real?'s fakes: his look and his bolts with Silver Tongue at half his attack (set
+	-- when they step out); no ultimate. They take no damage (BattleSim).
+	RaidDeceptiveFake = {
+		color = Origins.COLORS.Mystic,
+		name = "Deceptive God",
+		origin = "Mystic",
+		boss = false,
+		look = "RaidDeceptiveGod",
+		stats = { maxHp = 6600, attack = 58, range = 30, attackInterval = 1.3, critChance = 0.14, moveSpeed = 8 },
+		attackStatus = { effect = "Confuse", every = 3, seconds = 3, strength = 0.3 },
+	},
+	RaidMadRobot = {
+		color = Origins.COLORS.Tech,
+		name = "Mad Robot",
+		origin = "Tech",
+		boss = true,
+		stats = { maxHp = 6800, attack = 58, range = 30, attackInterval = 1.5, critChance = 0.15, moveSpeed = 8 },
+		-- Extinction Beam: every Shield burned away, then 1.5x his attack to every hero.
+		special = { cooldown = 11, first = 6, hit = 1.5, breakShields = true, statuses = {} },
+	},
+	RaidGauntletTitan = {
+		color = Origins.COLORS.Cosmic,
+		name = "Gauntlet Titan",
+		origin = "Cosmic",
+		boss = true,
+		stats = { maxHp = 7400, attack = 62, range = 20, attackInterval = 1.6, critChance = 0.15, moveSpeed = 8 },
+		-- Stones of Ruin: the ring forms over the team and bursts 3 s later, 2.2x his attack to every hero.
+		special = { cooldown = 11, first = 6, hit = 2.2, delay = 3, statuses = {} },
+	},
+	RaidDrDemise = {
+		color = Origins.COLORS.Mystic,
+		name = "Dr Demise",
+		origin = "Mystic",
+		boss = true,
+		stats = { maxHp = 6800, attack = 60, range = 30, attackInterval = 1.5, critChance = 0.16, moveSpeed = 8 },
+		-- Doom's Dominion: 1.5x his attack to every hero, and every hero Hexed (healing and Shields
+		-- halved, 5 s). Doom Unleashed changes it for the second half (BattleSim).
+		special = {
+			cooldown = 11,
+			first = 5,
+			hit = 1.5,
+			statuses = { { effect = "Hex", to = "Team", seconds = 5, strength = 0.5 } },
+		},
 	},
 
 	-- Celestial Rush. Base hit and cadence here, targeting, follow-ups and conditional

@@ -32,6 +32,7 @@ export type Effect =
 	| "Seal"
 	| "Despair"
 	| "Moonless"
+	| "Hex"
 	| "Flattened"
 	| "TimeStop"
 	| "Shield"
@@ -82,6 +83,7 @@ local StatusEffects = {
 		"Seal",
 		"Despair",
 		"Moonless",
+		"Hex",
 		"Flattened",
 		"Shield",
 		"Regen",
@@ -209,6 +211,16 @@ local StatusEffects = {
 			text = "Takes {strength} more damage and can't be healed",
 			brief = "no healing, {strength} more damage taken",
 			color = Color3.fromRGB(150, 70, 220),
+		},
+		-- Dr Demise's Doom's Dominion (docs/RAIDS.md, RD4).
+		Hex = {
+			name = "Hex",
+			buff = false,
+			seconds = 5,
+			strength = 0.5,
+			text = "Healing and Shields it gets are cut by {strength}",
+			brief = "{strength} less healing and Shields",
+			color = Color3.fromRGB(110, 230, 120),
 		},
 		Flattened = {
 			name = "Flattened",
