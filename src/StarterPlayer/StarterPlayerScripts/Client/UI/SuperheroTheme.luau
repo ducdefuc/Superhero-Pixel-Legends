@@ -273,6 +273,8 @@ end
 local SuperheroTheme = {
 	COLORS = COLORS,
 	PALETTES = PALETTES,
+	-- The sidebar tile sprites' 9-slice centre, for other things drawn on them (the PLAY cards).
+	TILE_SLICE_CENTER = TILE_SLICE_CENTER,
 }
 
 function SuperheroTheme.withCommas(value: number): string

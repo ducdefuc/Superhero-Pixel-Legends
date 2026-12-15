@@ -1,19 +1,31 @@
 --!strict
 -- The PLAY Mission Select menu, opened from the left-rail PLAY tile.
--- Displays the active battle strip (the Infinite wave, or the story stage) with RETURN TO BATTLE,
--- the wide Story banner (its next stage and stars; PLAY STORY opens the story menu), and five
--- superhero mode cards (INFINITE, WORLD BOSS, BOSS RUSH, ORIGIN BOSS and RAIDS). Built
--- on SuperheroTheme's Comic-Tech Arcade modal system.
+-- Displays the active battle strip (the Infinite wave, or the story stage) with the team's power and
+-- RETURN TO BATTLE, the wide Story banner (its next stage, stars and the next stage's recommended
+-- power; PLAY STORY opens the story menu), and the mode cards (INFINITE, WORLD BOSS, RAIDS, ORIGIN
+-- BOSS and BOSS RUSH, the owner's order, 2026-12-15) four to a row, further rows scrolling down with
+-- the next row peeking in. The banner and the cards are drawn like the left rail's tiles, dimmed to
+-- soft colours (owner, 2026-12-15): the tiles' hand-pixelled 9-slice faces, hard pixel shadows and
+-- square art windows. Each card's art carries a tag with the mode's recommended minimum power,
+-- coloured against the team's power. Labels of a kind (titles, lines, buttons, tags) share one text
+-- size: each is fitted to its own box on one line, and the group takes the smallest. The gaps
+-- between cards match the margins. Built on SuperheroTheme's Comic-Tech Arcade modal system.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
+local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
+local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
@@ -40,17 +52,35 @@ export type Callbacks = {
 	onRaids: () -> (),
 }
 
+type Action = "Infinite" | "BossRush" | "OriginBoss" | "WorldBoss" | "Raids"
+
+-- The power tag in a card's art: its colour is the team's standing against the power.
+type PowerTag = {
+	frame: Frame,
+	value: TextLabel,
+}
+
+-- Labels that share one text size, and how much of its box's height a label's text may fill.
+type SizeGroup = {
+	labels: { TextLabel },
+	fill: number,
+}
+
 export type PlayMenu = {
 	callbacks: Callbacks,
 	modal: SuperheroTheme.Modal,
 	activeWaveLabel: TextLabel,
+	teamPowerLabel: TextLabel,
 	infiniteMetaLabel: TextLabel,
 	bossRushMetaLabel: TextLabel,
 	originBossMetaLabel: TextLabel,
 	storyStageLabel: TextLabel,
 	storyMetaLabel: TextLabel,
+	storyPowerLabel: TextLabel,
+	powerTags: { [string]: PowerTag },
 	footerLabel: TextLabel,
-	toastVersion: number,
+	-- Fits every size group again on the next frame.
+	refit: () -> (),
 	currentWave: number,
 	bestWave: number,
 	view: PlayerView?,
@@ -63,32 +93,141 @@ type ModeCardSpec = {
 	title: string,
 	banner: string,
 	subtitle: string,
+	-- The soft colour of its event line.
+	lineColor: Color3,
 	buttonText: string,
-	accentTop: Color3,
-	accentMid: Color3,
-	accentDeep: Color3,
+	-- The rail tile sprite its face is drawn with (UiIcons.Slices.Tiles).
+	tile: string,
 	buttonPalette: SuperheroTheme.ButtonPalette,
-	live: boolean,
-	-- What a live card's button does.
-	action: ("Infinite" | "BossRush" | "OriginBoss" | "WorldBoss" | "Raids")?,
-	toastMessage: string?,
+	action: Action,
 }
 
-local DEFAULT_FOOTER = "MORE SUPERHERO MISSIONS & CITY DISTRICTS COMING SOON"
+local FOOTER = "MORE MODES COMING SOON"
+local FONT = Enum.Font.Arcade
+
+-- The card grid (owner's sketch, 2026-12-15): at most four cards a row, more rows scroll down.
+local CARDS_PER_ROW = 4
+-- The margin on both sides of the grid and between cards (the same, as in the owner's reference): a
+-- share of the grid's width, at least MIN_GAP pixels. The Story banner spans the cards.
+local GAP = 0.016
+local MIN_GAP = 10
+-- The scroll bar's thickness (it sits in the right margin), the pixels above the first row (for a
+-- card's hover lift), and how much of the next row peeks in below the first, as a share of the
+-- grid's height.
+local SCROLL_BAR = 6
+local ROW_PAD = 6
+local PEEK = 0.05
+-- The tile sprites' scale (the rail tiles use 0.5 at a third of the size), dimmed to soft colours
+-- at rest and a little brighter on hover.
+local TILE_SCALE = 0.6
+local TILE_REST = Color3.fromRGB(112, 112, 124)
+local TILE_HOVER = Color3.fromRGB(136, 136, 150)
+-- A card's insides, as shares of its face's width (the side margins) and height (each part's top
+-- and height).
+local CARD_INSET = 0.06
+local TITLE_INSET = 0.04
+local TITLE_Y, TITLE_H = 0.03, 0.12
+local ART_Y, ART_H = 0.165, 0.43
+local LINE_Y, LINE_H = 0.61, 0.1
+local BUTTON_Y, BUTTON_H = 0.75, 0.17
+-- The power tag, as shares of the art window.
+local TAG_W, TAG_H = 0.5, 0.17
+-- A button's label, as a share of the button's width (the theme's buttons use 0.84).
+local BUTTON_LABEL = 0.92
+-- How much of a box a label's text may fill: of its height, and of its width (room for the outline).
+local FILL_TITLE = 0.9
+local FILL_LINE = 0.85
+local FILL_BUTTON = 0.85
+local FILL_TAG = 0.8
+local FILL_STRIP = 0.75
+local FILL_WIDTH = 0.94
+
+-- Each boss mode's recommended minimum team power: the recommended power of its easiest fight, read
+-- from the mode's own numbers so it follows any retune. Infinite and World Boss scale to the team, so
+-- any power can play them (no entry). Story's comes from the next stage (refreshPower).
+local MIN_POWER: { [string]: number } = {}
+do
+	local raids = math.huge
+	for _, powers in RaidsConfig.POWERS do
+		raids = math.min(raids, powers[1])
+	end
+	MIN_POWER.Raids = raids
+	local origin = math.huge
+	for _, tier in OriginBossConfig.TIERS do
+		origin = math.min(origin, tier.power)
+	end
+	MIN_POWER.OriginBoss = origin
+	local rush = math.huge
+	for _, boss in BossRushDefinitions.BOSSES do
+		rush = math.min(rush, boss.power)
+	end
+	MIN_POWER.BossRush = rush
+end
+
+-- The same bands as the story stage panel's READY / RISKY / DANGER.
+local RISKY_SHARE = 0.75
 
 local PlayMenu = {}
 
-local function showToast(menu: PlayMenu, message: string)
-	menu.toastVersion += 1
-	local version = menu.toastVersion
-	menu.footerLabel.Text = message
-	menu.footerLabel.TextColor3 = COLORS.GoldLight
-	task.delay(2.4, function()
-		if menu.toastVersion == version then
-			menu.footerLabel.Text = DEFAULT_FOOTER
-			menu.footerLabel.TextColor3 = COLORS.Muted
+local function teamPower(view: PlayerView): number
+	return HeroStats.teamPower(
+		view.team,
+		view.heroes,
+		EmblemStats.heroBonuses(
+			view.gear,
+			view.emblems,
+			view.heroes,
+			PetStats.equippedPassive(view.pets, view.equippedPet)
+		)
+	)
+end
+
+-- The recommended power of the story's next stage on Normal (or of the first stage once all are
+-- cleared).
+local function storyPower(view: PlayerView): number
+	local key = StoryRules.nextStage(view.story) or StoryDefinitions.playableKeys()[1] or ""
+	local _, _, stage = StoryDefinitions.find(key)
+	return if stage then StoryRules.recommendedPower(StoryDefinitions.level(stage, "Normal")) else 0
+end
+
+-- Light text colour and tag colour for the team's power against `need`.
+local function standing(yours: number, need: number): (Color3, Color3)
+	if yours >= need then
+		return COLORS.EmeraldLight, COLORS.EmeraldDeep
+	elseif yours >= need * RISKY_SHARE then
+		return COLORS.AmberLight, COLORS.AmberDeep
+	end
+	return COLORS.CrimsonLight, COLORS.CrimsonDeep
+end
+
+-- A power short enough for the tag: 30K, 350K, 1.2M.
+local function shortPower(power: number): string
+	if power >= 1e6 then
+		return `{math.floor(power / 1e5 + 0.5) / 10}M`
+	elseif power >= 1e4 then
+		return `{math.floor(power / 1e3 + 0.5)}K`
+	end
+	return SuperheroTheme.withCommas(power)
+end
+
+local function refreshPower(menu: PlayMenu)
+	local view = menu.view
+	local yours = if view then teamPower(view) else 0
+	menu.teamPowerLabel.Text = `YOUR POWER {SuperheroTheme.withCommas(yours)}`
+	for action, tag in menu.powerTags do
+		local need = MIN_POWER[action]
+		if need then
+			local _, fill = standing(yours, need)
+			tag.frame.BackgroundColor3 = fill
+			tag.value.Text = `REC. MIN {shortPower(need)}`
+		else
+			tag.frame.BackgroundColor3 = COLORS.EmeraldDeep
+			tag.value.Text = "ANY POWER"
 		end
-	end)
+	end
+	local need = if view then storyPower(view) else 0
+	menu.storyPowerLabel.Text = `REC. POWER {SuperheroTheme.withCommas(need)}`
+	menu.storyPowerLabel.TextColor3 = (standing(yours, need))
 end
 
 local function refreshEvents(menu: PlayMenu)
@@ -99,14 +238,13 @@ local function refreshEvents(menu: PlayMenu)
 	local now = workspace:GetServerTimeNow()
 	local remaining = BossRushRules.cooldownLeft(view.bossRush, now)
 	menu.bossRushMetaLabel.Text = if remaining > 0
-		then `DAILY RESET IN {BossRushRules.formatCooldown(remaining)}`
-		else `DAILY  •  BEST {view.bossRush.best}/{#BossRushDefinitions.BOSSES}`
+		then `RESETS IN {BossRushRules.formatCooldown(remaining)}`
+		else `DAILY • BEST {view.bossRush.best}/{#BossRushDefinitions.BOSSES}`
 	local left = 0
 	for _, boss in OriginBossDefinitions.BOSSES do
 		left += OriginBossRules.winsLeft(view.originBoss, boss.id, now)
 	end
-	menu.originBossMetaLabel.Text =
-		`HOURLY WINS LEFT {left}/{OriginBossConfig.WINS_PER_HOUR * #OriginBossDefinitions.BOSSES}`
+	menu.originBossMetaLabel.Text = `WINS LEFT {left}/{OriginBossConfig.WINS_PER_HOUR * #OriginBossDefinitions.BOSSES}`
 end
 
 local function refreshLabels(menu: PlayMenu)
@@ -115,11 +253,44 @@ local function refreshLabels(menu: PlayMenu)
 			or stage == "WORLD BOSS"
 			or stage == "ORIGIN BOSS"
 			or stage == "RAIDS"
-		then `{stage}  —  ACTIVE NOW`
-		elseif stage then `STORY STAGE {stage}  —  ACTIVE NOW`
-		else `WAVE {menu.currentWave}  —  ACTIVE NOW`
-	local bestText = if menu.bestWave > 0 then `BEST WAVE {menu.bestWave}` else "BEST WAVE --"
-	menu.infiniteMetaLabel.Text = if stage then `{bestText}  •  PAUSED` else `{bestText}  •  PLAYING NOW`
+		then `{stage} — ACTIVE NOW`
+		elseif stage then `STORY {stage} — ACTIVE NOW`
+		else `WAVE {menu.currentWave} — ACTIVE NOW`
+	menu.infiniteMetaLabel.Text = if menu.bestWave > 0 then `BEST WAVE {menu.bestWave}` else "BEST WAVE --"
+end
+
+-- The largest text size at which `text` stays within `width` pixels on one line.
+local function fitWidth(text: string, width: number): number
+	local measured = TextService:GetTextSize(text, 100, FONT, Vector2.new(1e5, 1e5)).X
+	return if measured > 0 then 100 * width / measured else math.huge
+end
+
+-- Gives every label of each group one text size: the largest at which each fits its own box on one
+-- line, the smallest of those. Labels not laid out yet (no size) are left out of the measure.
+local function fitGroups(groups: { SizeGroup })
+	for _, group in groups do
+		local size = math.huge
+		for _, label in group.labels do
+			local box = label.AbsoluteSize
+			if box.X > 0 and box.Y > 0 and label.ContentText ~= "" then
+				size = math.min(size, box.Y * group.fill, fitWidth(label.ContentText, box.X * FILL_WIDTH))
+			end
+		end
+		if size < math.huge then
+			local whole = math.max(math.floor(size), 8)
+			for _, label in group.labels do
+				label.TextScaled = false
+				label.TextWrapped = false
+				label.TextSize = whole
+			end
+		end
+	end
+end
+
+-- Lets a button's label use more of its width, so button text can match the rest.
+local function widenLabel(button: SuperheroTheme.ArcadeButton)
+	button.label.Position = UDim2.fromScale((1 - BUTTON_LABEL) / 2, 0.12)
+	button.label.Size = UDim2.fromScale(BUTTON_LABEL, 0.64)
 end
 
 local function returnButtonPalette(): SuperheroTheme.ButtonPalette
@@ -131,13 +302,13 @@ local function returnButtonPalette(): SuperheroTheme.ButtonPalette
 	}
 end
 
-local function buildActiveStrip(content: Frame, onReturn: () -> ()): TextLabel
+local function buildActiveStrip(content: Frame, onReturn: () -> ()): (Frame, TextLabel, TextLabel)
 	local strip = Instance.new("Frame")
 	strip.Name = "ActiveStrip"
 	strip.BackgroundColor3 = COLORS.White
 	strip.BorderSizePixel = 0
 	strip.Position = UDim2.fromScale(0.06, 0.01)
-	strip.Size = UDim2.fromScale(0.88, 0.105)
+	strip.Size = UDim2.fromScale(0.88, 0.095)
 	strip.ZIndex = 5
 	strip.Parent = content
 	SuperheroTheme.corner(strip, 3)
@@ -159,19 +330,30 @@ local function buildActiveStrip(content: Frame, onReturn: () -> ()): TextLabel
 
 	local activeLabel = SuperheroTheme.text(
 		"ActiveWave",
-		"WAVE 1  —  ACTIVE NOW",
+		"WAVE 1 — ACTIVE NOW",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.065, 0.14),
-		UDim2.fromScale(0.54, 0.72),
+		UDim2.fromScale(0.36, 0.72),
 		strip,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 6 }
+	)
+
+	-- The team's power, which every power tag below is measured against.
+	local powerLabel = SuperheroTheme.text(
+		"TeamPower",
+		"YOUR POWER 0",
+		COLORS.White,
+		UDim2.fromScale(0.43, 0.14),
+		UDim2.fromScale(0.2, 0.72),
+		strip,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = 6 }
 	)
 
 	local returnButton = SuperheroTheme.arcadeButton({
 		name = "ReturnButton",
 		text = "RETURN TO BATTLE",
 		position = UDim2.fromScale(0.985, 0.5),
-		size = UDim2.fromScale(0.35, 0.76),
+		size = UDim2.fromScale(0.33, 0.76),
 		anchor = Vector2.new(1, 0.5),
 		parent = strip,
 		palette = returnButtonPalette(),
@@ -179,220 +361,258 @@ local function buildActiveStrip(content: Frame, onReturn: () -> ()): TextLabel
 	})
 	returnButton.root.Activated:Connect(onReturn)
 
-	return activeLabel
+	return strip, activeLabel, powerLabel
 end
 
-local function buildStoryBanner(content: Frame, onStory: () -> ()): (TextLabel, TextLabel)
-	local card = Instance.new("Frame")
-	card.Name = "StoryCampaign"
-	card.BackgroundColor3 = COLORS.White
-	card.BorderSizePixel = 0
-	card.Position = UDim2.fromScale(0.0, 0.138)
-	card.Size = UDim2.fromScale(1.0, 0.285)
-	card.ZIndex = 5
-	card.Parent = content
-	SuperheroTheme.corner(card, 4)
-	SuperheroTheme.gradient(card, Color3.fromRGB(32, 44, 82), Color3.fromRGB(16, 22, 46), 90)
-	SuperheroTheme.stroke(card, COLORS.Steel, 2)
+-- A tile like the left rail's: a hard pixel shadow under the tile sprite's 9-slice face (dimmed to
+-- a soft colour), which is returned for the contents. It brightens on hover, and lifts too when
+-- `lift` is given.
+local function buildTile(name: string, tile: string, parent: Instance, lift: number?): (Frame, ImageLabel)
+	local root = Instance.new("Frame")
+	root.Name = name
+	root.BackgroundTransparency = 1
+	root.BorderSizePixel = 0
+	root.ZIndex = 5
+	root.Parent = parent
 
-	-- Panoramic Manhattan rooftop superhero pixel art on the left
-	local artFrame = Instance.new("Frame")
-	artFrame.Name = "ArtFrame"
-	artFrame.BackgroundColor3 = COLORS.Inset
-	artFrame.BorderSizePixel = 0
-	artFrame.Position = UDim2.fromScale(0.012, 0.07)
-	artFrame.Size = UDim2.fromScale(0.45, 0.86)
-	artFrame.ClipsDescendants = true
-	artFrame.ZIndex = 6
-	artFrame.Parent = card
-	SuperheroTheme.corner(artFrame, 3)
-	SuperheroTheme.stroke(artFrame, COLORS.Ink, 2)
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.BackgroundColor3 = COLORS.Ink
+	shadow.BackgroundTransparency = 0.48
+	shadow.BorderSizePixel = 0
+	shadow.Position = UDim2.fromOffset(3, 3)
+	shadow.Size = UDim2.new(1, -3, 1, -3)
+	shadow.ZIndex = 4
+	shadow.Parent = root
+
+	local face = Instance.new("ImageLabel")
+	face.Name = "Face"
+	face.BackgroundTransparency = 1
+	face.Image = tile
+	face.ResampleMode = Enum.ResamplerMode.Pixelated
+	face.ScaleType = Enum.ScaleType.Slice
+	face.SliceCenter = SuperheroTheme.TILE_SLICE_CENTER
+	face.SliceScale = TILE_SCALE
+	face.Size = UDim2.new(1, -3, 1, -3)
+	face.ImageColor3 = TILE_REST
+	face.ZIndex = 5
+	face.Parent = root
+
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
+	root.MouseEnter:Connect(function()
+		face.ImageColor3 = TILE_HOVER
+		if lift then
+			TweenService:Create(scale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = lift }):Play()
+		end
+	end)
+	root.MouseLeave:Connect(function()
+		face.ImageColor3 = TILE_REST
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+	end)
+	return root, face
+end
+
+-- A square pixel art window with a hard ink frame; returns the window, which clips its art.
+local function buildArtWindow(image: string, position: UDim2, size: UDim2, parent: Instance): Frame
+	local window = Instance.new("Frame")
+	window.Name = "ArtBox"
+	window.BackgroundColor3 = COLORS.Ink
+	window.BorderSizePixel = 0
+	window.Position = position
+	window.Size = size
+	window.ClipsDescendants = true
+	window.ZIndex = 7
+	window.Parent = parent
+	SuperheroTheme.stroke(window, COLORS.Ink, 2)
 
 	local art = Instance.new("ImageLabel")
-	art.Name = "Banner"
+	art.Name = "Art"
 	art.BackgroundTransparency = 1
-	art.Image = UiIcons.Banners.Story
+	art.Image = image
 	art.ResampleMode = Enum.ResamplerMode.Pixelated
 	art.ScaleType = Enum.ScaleType.Crop
 	art.Size = UDim2.fromScale(1, 1)
-	art.ZIndex = 6
-	art.Parent = artFrame
+	art.ZIndex = 7
+	art.Parent = window
+	return window
+end
 
-	-- Subtle comic district tag over top-left of art
-	local distTag = SuperheroTheme.text(
+type StoryBanner = {
+	root: Frame,
+	title: TextLabel,
+	stage: TextLabel,
+	stars: TextLabel,
+	power: TextLabel,
+	button: TextLabel,
+	tag: TextLabel,
+}
+
+-- The Story banner: its art on the left, its name and three lines in the middle, PLAY STORY on the
+-- right.
+local function buildStoryBanner(content: Frame, onStory: () -> ()): StoryBanner
+	local banner, face = buildTile("StoryCampaign", UiIcons.Slices.Tiles.Cobalt, content)
+
+	-- Panoramic Manhattan rooftop superhero pixel art on the left, inside the tile's rim
+	local artWindow =
+		buildArtWindow(UiIcons.Banners.Story, UDim2.fromOffset(14, 13), UDim2.new(0.36, -14, 1, -31), face)
+
+	local tag = SuperheroTheme.text(
 		"DistrictTag",
 		"CITY PATROL",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.025, 0.06),
-		UDim2.fromScale(0.28, 0.22),
-		artFrame,
+		UDim2.fromOffset(5, 5),
+		UDim2.fromScale(0.34, 0.2),
+		artWindow,
 		{ strokeThickness = 1.5, zIndex = 8 }
 	)
-	distTag.BackgroundTransparency = 0.15
-	distTag.BackgroundColor3 = COLORS.Ink
-	SuperheroTheme.corner(distTag, 2)
-	SuperheroTheme.stroke(distTag, COLORS.Gold, 1.2)
+	tag.BackgroundTransparency = 0.15
+	tag.BackgroundColor3 = COLORS.Ink
 
-	-- Right-side story details (clean margin away from action button)
-	SuperheroTheme.text(
-		"Title",
-		"STORY: STREET LEGENDS",
-		COLORS.White,
-		UDim2.fromScale(0.482, 0.14),
-		UDim2.fromScale(0.27, 0.24),
-		card,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 6 }
-	)
-	local stageLabel = SuperheroTheme.text(
-		"Chapter",
-		"1-1",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.482, 0.43),
-		UDim2.fromScale(0.27, 0.17),
-		card,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 6 }
-	)
-	local metaLabel = SuperheroTheme.text(
-		"Meta",
-		"0 STARS",
-		COLORS.Muted,
-		UDim2.fromScale(0.482, 0.64),
-		UDim2.fromScale(0.27, 0.16),
-		card,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 6 }
-	)
+	local left = 0.39
+	local width = 0.37
+	local function line(name: string, color: Color3, y: number, height: number, stroke: number): TextLabel
+		return SuperheroTheme.text(
+			name,
+			"",
+			color,
+			UDim2.fromScale(left, y),
+			UDim2.fromScale(width, height),
+			face,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = stroke, zIndex = 7 }
+		)
+	end
+	local title = line("Title", COLORS.White, 0.06, 0.28, 2)
+	title.Text = "STORY: STREET LEGENDS"
+	local stage = line("Chapter", COLORS.GoldLight, 0.37, 0.17, 1.5)
+	local stars = line("Meta", COLORS.OffWhite, 0.55, 0.17, 1.5)
+	local power = line("RecPower", COLORS.EmeraldLight, 0.73, 0.17, 1.5)
 
 	local actionButton = SuperheroTheme.arcadeButton({
 		name = "StoryButton",
 		text = "PLAY STORY",
-		position = UDim2.fromScale(0.985, 0.5),
-		size = UDim2.fromScale(0.215, 0.40),
+		position = UDim2.new(1, -16, 0.47, 0),
+		size = UDim2.fromScale(0.19, 0.34),
 		anchor = Vector2.new(1, 0.5),
-		parent = card,
+		parent = face,
 		palette = {
 			top = Color3.fromRGB(255, 110, 116),
 			mid = COLORS.Crimson,
 			deep = COLORS.CrimsonDeep,
 			text = COLORS.White,
 		},
-		zIndex = 6,
+		zIndex = 7,
 	})
+	widenLabel(actionButton)
 	actionButton.root.Activated:Connect(onStory)
-	return stageLabel, metaLabel
+	return {
+		root = banner,
+		title = title,
+		stage = stage,
+		stars = stars,
+		power = power,
+		button = actionButton.label,
+		tag = tag,
+	}
 end
 
-local function buildModeCard(spec: ModeCardSpec, index: number, container: Frame, onSelect: () -> ()): TextLabel
-	local gap = 0.012
-	local width = (1 - 4 * gap) / 5
-	local x = (index - 1) * (width + gap)
+-- The power tag in the top-right corner of a card's art window.
+local function buildPowerTag(window: Frame): PowerTag
+	local tag = Instance.new("Frame")
+	tag.Name = "PowerTag"
+	tag.AnchorPoint = Vector2.new(1, 0)
+	tag.Position = UDim2.new(1, -5, 0, 5)
+	tag.Size = UDim2.fromScale(TAG_W, TAG_H)
+	tag.BackgroundColor3 = COLORS.EmeraldDeep
+	tag.BorderSizePixel = 0
+	tag.ZIndex = 9
+	tag.Parent = window
+	SuperheroTheme.stroke(tag, COLORS.Ink, 1.5)
 
-	local card = Instance.new("Frame")
-	card.Name = spec.name
-	card.BackgroundColor3 = COLORS.White
-	card.BorderSizePixel = 0
-	card.Position = UDim2.fromScale(x, 0)
-	card.Size = UDim2.fromScale(width, 1)
-	card.ZIndex = 5
-	card.Parent = container
-	SuperheroTheme.corner(card, 4)
-	SuperheroTheme.triGradient(card, spec.accentTop, spec.accentMid, spec.accentDeep)
-	SuperheroTheme.stroke(card, if spec.live then COLORS.GoldLight else COLORS.Ink, 2.5)
+	local value = SuperheroTheme.text(
+		"Value",
+		"ANY POWER",
+		COLORS.White,
+		UDim2.fromScale(0.05, 0.1),
+		UDim2.fromScale(0.9, 0.8),
+		tag,
+		{ strokeThickness = 1.2, zIndex = 11 }
+	)
+	return { frame = tag, value = value }
+end
 
-	-- Inner dark comic frame so artwork and CTA button pop cleanly
-	local inner = Instance.new("Frame")
-	inner.Name = "Inner"
-	inner.BackgroundColor3 = COLORS.Inset
-	inner.BackgroundTransparency = 0.28
-	inner.BorderSizePixel = 0
-	inner.Position = UDim2.fromOffset(3, 3)
-	inner.Size = UDim2.new(1, -6, 1, -6)
-	inner.ZIndex = 6
-	inner.Parent = card
-	SuperheroTheme.corner(inner, 3)
+-- One mode card on the grid, drawn like the left rail's tiles: its name, its art with the power tag,
+-- its event line and the mode's button on the tile's face. Layout places and sizes it. Returns the
+-- card, its title, its line, its button's label and its power tag.
+local function buildModeCard(
+	spec: ModeCardSpec,
+	grid: ScrollingFrame,
+	onSelect: () -> ()
+): (Frame, TextLabel, TextLabel, TextLabel, PowerTag)
+	local card, face = buildTile(spec.name, spec.tile, grid, 1.03)
+	local inner = 1 - 2 * CARD_INSET
 
-	-- Mode Title
-	SuperheroTheme.text(
+	local title = SuperheroTheme.text(
 		"Title",
 		spec.title,
 		COLORS.White,
-		UDim2.fromScale(0.05, 0.03),
-		UDim2.fromScale(0.90, 0.13),
-		inner,
+		UDim2.fromScale(TITLE_INSET, TITLE_Y),
+		UDim2.fromScale(1 - 2 * TITLE_INSET, TITLE_H),
+		face,
 		{ strokeThickness = 2, zIndex = 7 }
 	)
 
-	-- Framed 16-bit Pixel Art Banner Window
-	local artBox = Instance.new("Frame")
-	artBox.Name = "ArtBox"
-	artBox.BackgroundColor3 = COLORS.Ink
-	artBox.BorderSizePixel = 0
-	artBox.Position = UDim2.fromScale(0.05, 0.18)
-	artBox.Size = UDim2.fromScale(0.90, 0.45)
-	artBox.ClipsDescendants = true
-	artBox.ZIndex = 7
-	artBox.Parent = inner
-	SuperheroTheme.corner(artBox, 3)
-	SuperheroTheme.stroke(artBox, COLORS.Ink, 2)
+	local window = buildArtWindow(spec.banner, UDim2.fromScale(CARD_INSET, ART_Y), UDim2.fromScale(inner, ART_H), face)
+	local tag = buildPowerTag(window)
 
-	local banner = Instance.new("ImageLabel")
-	banner.Name = "Art"
-	banner.BackgroundTransparency = 1
-	banner.Image = spec.banner
-	banner.ResampleMode = Enum.ResamplerMode.Pixelated
-	banner.ScaleType = Enum.ScaleType.Crop
-	banner.Size = UDim2.fromScale(1, 1)
-	banner.ZIndex = 7
-	banner.Parent = artBox
-
-	-- Status badge over top-right corner of artwork (LIVE emerald vs SOON lock)
-	local badge = Instance.new("Frame")
-	badge.Name = "StatusBadge"
-	badge.AnchorPoint = Vector2.new(1, 0)
-	badge.Position = UDim2.fromScale(0.96, 0.06)
-	badge.Size = UDim2.fromScale(if spec.live then 0.30 else 0.34, 0.22)
-	badge.BackgroundColor3 = if spec.live then COLORS.Emerald else COLORS.Ink
-	badge.BackgroundTransparency = if spec.live then 0 else 0.18
-	badge.BorderSizePixel = 0
-	badge.ZIndex = 9
-	badge.Parent = artBox
-	SuperheroTheme.corner(badge, 2)
-	SuperheroTheme.stroke(badge, if spec.live then COLORS.Ink else COLORS.Steel, 1.5)
-
-	SuperheroTheme.text(
-		"Text",
-		if spec.live then "LIVE" else "SOON",
-		if spec.live then COLORS.White else COLORS.GoldLight,
-		UDim2.fromScale(0.08, 0.08),
-		UDim2.fromScale(0.84, 0.84),
-		badge,
-		{ strokeThickness = 1.4, zIndex = 10 }
-	)
-
-	-- Mode telemetry / subtitle line
-	local metaLabel = SuperheroTheme.text(
+	local line = SuperheroTheme.text(
 		"Meta",
 		spec.subtitle,
-		if spec.live then COLORS.EmeraldLight else COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.655),
-		UDim2.fromScale(0.90, 0.115),
-		inner,
-		{ strokeThickness = 1.4, zIndex = 7 }
+		spec.lineColor,
+		UDim2.fromScale(CARD_INSET, LINE_Y),
+		UDim2.fromScale(inner, LINE_H),
+		face,
+		{ strokeThickness = 1.5, zIndex = 7 }
 	)
 
-	-- Tactile 3D Arcade CTA button
 	local cta = SuperheroTheme.arcadeButton({
 		name = "ActionButton",
 		text = spec.buttonText,
-		position = UDim2.fromScale(0.06, 0.795),
-		size = UDim2.fromScale(0.88, 0.175),
-		parent = inner,
+		position = UDim2.fromScale(CARD_INSET, BUTTON_Y),
+		size = UDim2.fromScale(inner, BUTTON_H),
+		parent = face,
 		palette = spec.buttonPalette,
-		icon = if spec.live then nil else UiIcons.Lock,
 		zIndex = 7,
 	})
+	widenLabel(cta)
 	cta.root.Activated:Connect(onSelect)
 
-	return metaLabel
+	return card, title, line, cta.label, tag
+end
+
+-- Places the cards four to a row with gaps equal to the side margins, each row a little shorter
+-- than the window so the next one peeks in, and lines the banner up with them.
+local function layoutGrid(grid: ScrollingFrame, banner: Frame, cards: { Frame })
+	local width = grid.AbsoluteSize.X
+	local height = grid.AbsoluteSize.Y
+	if width <= 0 or height <= 0 then
+		return
+	end
+	local gap = math.max(math.floor(width * GAP), MIN_GAP)
+	local cardWidth = math.floor((width - 2 * gap - (CARDS_PER_ROW - 1) * gap) / CARDS_PER_ROW)
+	local cardHeight = math.floor(height - ROW_PAD - gap - height * PEEK)
+	local rows = math.ceil(#cards / CARDS_PER_ROW)
+	for index, card in cards do
+		local column = (index - 1) % CARDS_PER_ROW
+		local row = (index - 1) // CARDS_PER_ROW
+		card.Position = UDim2.fromOffset(gap + column * (cardWidth + gap), ROW_PAD + row * (cardHeight + gap))
+		card.Size = UDim2.fromOffset(cardWidth, cardHeight)
+	end
+	grid.CanvasSize = UDim2.fromOffset(0, 2 * ROW_PAD + rows * (cardHeight + gap) - gap)
+
+	-- The banner spans the cards: from the first column's left edge to the last one's right.
+	banner.Position = UDim2.new(0, gap, banner.Position.Y.Scale, 0)
+	banner.Size = UDim2.new(0, CARDS_PER_ROW * cardWidth + (CARDS_PER_ROW - 1) * gap, banner.Size.Y.Scale, 0)
 end
 
 function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
@@ -419,76 +639,64 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		callbacks.onReturnToBattle()
 	end
 
-	local activeWaveLabel = buildActiveStrip(modal.content, returnToBattle)
-
-	local storyStageLabel, storyMetaLabel = buildStoryBanner(modal.content, function()
+	-- Leaves the menu for a mode's own menu.
+	local function go(callback: () -> ())
 		modal.shade.Visible = false
 		SoundPlayer.play("ui_click")
-		callbacks.onStory()
-	end)
+		callback()
+	end
 
-	local modesRow = Instance.new("Frame")
-	modesRow.Name = "ModesRow"
-	modesRow.BackgroundTransparency = 1
-	modesRow.Position = UDim2.fromScale(0.0, 0.448)
-	modesRow.Size = UDim2.fromScale(1.0, 0.492)
-	modesRow.ZIndex = 5
-	modesRow.Parent = modal.content
+	local strip, activeWaveLabel, teamPowerLabel = buildActiveStrip(modal.content, returnToBattle)
+
+	local story = buildStoryBanner(modal.content, function()
+		go(callbacks.onStory)
+	end)
+	story.root.Position = UDim2.fromScale(0, 0.12)
+	story.root.Size = UDim2.fromScale(1, 0.22)
 
 	local modeSpecs: { ModeCardSpec } = {
 		{
 			name = "InfiniteCard",
 			title = "INFINITE",
 			banner = SpriteSheets.backgrounds.Infinite.image,
-			subtitle = "BEST WAVE --  •  PLAYING NOW",
+			subtitle = "BEST WAVE --",
+			lineColor = COLORS.EmeraldLight,
 			buttonText = "PLAY INFINITE",
 			action = "Infinite",
-			accentTop = Color3.fromRGB(58, 86, 178),
-			accentMid = Color3.fromRGB(34, 52, 118),
-			accentDeep = Color3.fromRGB(18, 28, 68),
+			tile = UiIcons.Slices.Tiles.Emerald,
 			buttonPalette = {
 				top = COLORS.GoldLight,
 				mid = COLORS.Gold,
 				deep = COLORS.AmberDeep,
 				text = COLORS.White,
 			},
-			live = true,
 		},
 		{
 			name = "WorldBossCard",
 			title = "WORLD BOSS",
 			banner = UiIcons.Banners.WorldBoss,
-			subtitle = "ALL SERVERS  •  SHARED HP",
+			subtitle = "ALL SERVERS",
+			lineColor = COLORS.CyanLight,
 			buttonText = "PLAY WORLD BOSS",
 			action = "WorldBoss",
-			accentTop = Color3.fromRGB(132, 34, 54),
-			accentMid = Color3.fromRGB(78, 22, 38),
-			accentDeep = Color3.fromRGB(38, 12, 24),
+			tile = UiIcons.Slices.Tiles.Crimson,
 			buttonPalette = {
 				top = Color3.fromRGB(82, 168, 244),
 				mid = Color3.fromRGB(40, 114, 198),
 				deep = Color3.fromRGB(22, 64, 128),
 				text = COLORS.White,
 			},
-			live = true,
 		},
 		{
-			name = "BossRushCard",
-			title = "BOSS RUSH",
-			banner = UiIcons.Banners.BossRush,
-			subtitle = "DAILY EVENT",
-			buttonText = "PLAY BOSS RUSH",
-			action = "BossRush",
-			accentTop = Color3.fromRGB(110, 44, 146),
-			accentMid = Color3.fromRGB(66, 26, 94),
-			accentDeep = Color3.fromRGB(34, 14, 54),
-			buttonPalette = {
-				top = Color3.fromRGB(178, 114, 255),
-				mid = Color3.fromRGB(118, 56, 206),
-				deep = Color3.fromRGB(64, 26, 126),
-				text = COLORS.White,
-			},
-			live = true,
+			name = "RaidsCard",
+			title = "RAIDS",
+			banner = UiIcons.Banners.Raids,
+			subtitle = "SOLO • PARTY",
+			lineColor = COLORS.OffWhite,
+			buttonText = "PLAY RAIDS",
+			action = "Raids",
+			tile = UiIcons.Slices.Tiles.Cyan,
+			buttonPalette = SuperheroTheme.PALETTES.AutoOn,
 		},
 		-- In the slot planned for CRISIS RUSH (docs/ORIGIN_BOSS.md): six bosses, one per origin.
 		{
@@ -496,81 +704,133 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			title = "ORIGIN BOSS",
 			banner = UiIcons.Banners.OriginBoss,
 			subtitle = "HOURLY EVENT",
+			lineColor = COLORS.AmberLight,
 			buttonText = "PLAY ORIGIN BOSS",
 			action = "OriginBoss",
-			accentTop = Color3.fromRGB(36, 102, 168),
-			accentMid = Color3.fromRGB(22, 58, 108),
-			accentDeep = Color3.fromRGB(14, 30, 62),
+			tile = UiIcons.Slices.Tiles.Amber,
 			buttonPalette = {
 				top = Color3.fromRGB(246, 86, 98),
 				mid = COLORS.Crimson,
 				deep = COLORS.CrimsonDeep,
 				text = COLORS.White,
 			},
-			live = true,
 		},
 		{
-			name = "RaidsCard",
-			title = "RAIDS",
-			banner = UiIcons.Banners.Raids,
-			subtitle = "SOLO  •  PARTY",
-			buttonText = "PLAY RAIDS",
-			action = "Raids",
-			accentTop = Color3.fromRGB(46, 156, 135),
-			accentMid = Color3.fromRGB(18, 94, 98),
-			accentDeep = Color3.fromRGB(8, 42, 58),
-			buttonPalette = SuperheroTheme.PALETTES.AutoOn,
-			live = true,
+			name = "BossRushCard",
+			title = "BOSS RUSH",
+			banner = UiIcons.Banners.BossRush,
+			subtitle = "DAILY EVENT",
+			lineColor = COLORS.CrimsonLight,
+			buttonText = "PLAY BOSS RUSH",
+			action = "BossRush",
+			tile = UiIcons.Slices.Tiles.Magenta,
+			buttonPalette = {
+				top = Color3.fromRGB(178, 114, 255),
+				mid = Color3.fromRGB(118, 56, 206),
+				deep = Color3.fromRGB(64, 26, 126),
+				text = COLORS.White,
+			},
 		},
 	}
 
+	-- The card grid: four cards a row; the next rows scroll in from below.
+	local grid = Instance.new("ScrollingFrame")
+	grid.Name = "ModesGrid"
+	grid.BackgroundTransparency = 1
+	grid.BorderSizePixel = 0
+	grid.Position = UDim2.fromScale(0.0, 0.35)
+	grid.Size = UDim2.fromScale(1.0, 0.6)
+	grid.CanvasSize = UDim2.fromOffset(0, 0)
+	grid.ScrollingDirection = Enum.ScrollingDirection.Y
+	grid.ScrollBarThickness = SCROLL_BAR
+	grid.ScrollBarImageColor3 = COLORS.Muted
+	grid.ScrollBarImageTransparency = 0.3
+	grid.VerticalScrollBarInset = Enum.ScrollBarInset.None
+	grid.ElasticBehavior = Enum.ElasticBehavior.Never
+	grid.ZIndex = 5
+	grid.Parent = modal.content
+
+	local onAction: { [string]: () -> () } = {
+		WorldBoss = callbacks.onWorldBoss,
+		Raids = callbacks.onRaids,
+		OriginBoss = callbacks.onOriginBoss,
+		BossRush = callbacks.onBossRush,
+	}
+
+	local titles = { story.title }
+	local lines = { story.stage, story.stars, story.power }
+	local buttons = { story.button }
+	local tags = { story.tag }
+	local cards: { Frame } = {}
+	local powerTags: { [string]: PowerTag } = {}
 	local infiniteMetaLabel: TextLabel
 	local bossRushMetaLabel: TextLabel
 	local originBossMetaLabel: TextLabel
-	for idx, spec in modeSpecs do
-		local meta = buildModeCard(spec, idx, modesRow, function()
-			if spec.action == "BossRush" then
-				modal.shade.Visible = false
-				SoundPlayer.play("ui_click")
-				callbacks.onBossRush()
-			elseif spec.action == "WorldBoss" then
-				modal.shade.Visible = false
-				SoundPlayer.play("ui_click")
-				callbacks.onWorldBoss()
-			elseif spec.action == "OriginBoss" then
-				modal.shade.Visible = false
-				SoundPlayer.play("ui_click")
-				callbacks.onOriginBoss()
-			elseif spec.action == "Raids" then
-				modal.shade.Visible = false
-				SoundPlayer.play("ui_click")
-				callbacks.onRaids()
-			elseif spec.live then
+	for _, spec in modeSpecs do
+		local card, title, line, button, tag = buildModeCard(spec, grid, function()
+			if spec.action == "Infinite" then
 				if menu.stage then
-					-- Leaves the story stage for the Infinite run.
-					modal.shade.Visible = false
-					SoundPlayer.play("ui_click")
-					callbacks.onInfinite()
+					-- Leaves the story stage (or boss fight) for the Infinite run.
+					go(callbacks.onInfinite)
 				else
 					returnToBattle()
 				end
-			elseif spec.toastMessage then
-				SoundPlayer.play("ui_error")
-				showToast(menu, spec.toastMessage)
+			else
+				go(onAction[spec.action])
 			end
 		end)
+		powerTags[spec.action] = tag
+		table.insert(cards, card)
+		table.insert(titles, title)
+		table.insert(lines, line)
+		table.insert(buttons, button)
+		table.insert(tags, tag.value)
 		if spec.action == "Infinite" then
-			infiniteMetaLabel = meta
+			infiniteMetaLabel = line
 		elseif spec.action == "BossRush" then
-			bossRushMetaLabel = meta
+			bossRushMetaLabel = line
 		elseif spec.action == "OriginBoss" then
-			originBossMetaLabel = meta
+			originBossMetaLabel = line
 		end
 	end
 
+	local groups: { SizeGroup } = {
+		{ labels = { activeWaveLabel, teamPowerLabel }, fill = FILL_STRIP },
+		{ labels = titles, fill = FILL_TITLE },
+		{ labels = lines, fill = FILL_LINE },
+		{ labels = buttons, fill = FILL_BUTTON },
+		{ labels = tags, fill = FILL_TAG },
+	}
+	-- Fits the groups on the next frame, once sizes have settled; several asks in one frame fit once.
+	local fitPending = false
+	local function refit()
+		if fitPending then
+			return
+		end
+		fitPending = true
+		task.defer(function()
+			RunService.Heartbeat:Wait()
+			fitPending = false
+			fitGroups(groups)
+		end)
+	end
+	for _, group in groups do
+		for _, label in group.labels do
+			label:GetPropertyChangedSignal("Text"):Connect(refit)
+		end
+	end
+
+	local function relayout()
+		layoutGrid(grid, story.root, cards)
+		refit()
+	end
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
+	strip:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+	relayout()
+
 	local footerLabel = SuperheroTheme.text(
 		"Footer",
-		DEFAULT_FOOTER,
+		FOOTER,
 		COLORS.Muted,
 		UDim2.fromScale(0.04, 0.955),
 		UDim2.fromScale(0.92, 0.045),
@@ -582,17 +842,22 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		callbacks = callbacks,
 		modal = modal,
 		activeWaveLabel = activeWaveLabel,
+		teamPowerLabel = teamPowerLabel,
 		infiniteMetaLabel = infiniteMetaLabel,
 		bossRushMetaLabel = bossRushMetaLabel,
 		originBossMetaLabel = originBossMetaLabel,
-		storyStageLabel = storyStageLabel,
-		storyMetaLabel = storyMetaLabel,
+		storyStageLabel = story.stage,
+		storyMetaLabel = story.stars,
+		storyPowerLabel = story.power,
+		powerTags = powerTags,
 		footerLabel = footerLabel,
-		toastVersion = 0,
+		refit = refit,
 		currentWave = 1,
 		bestWave = 0,
 		stage = nil,
 	}
+	refreshLabels(menu)
+	refreshPower(menu)
 
 	modal.closeButton.root.Activated:Connect(closeMenu)
 	modal.shade.Activated:Connect(closeMenu)
@@ -611,9 +876,13 @@ end
 function PlayMenu.open(menu: PlayMenu)
 	refreshEvents(menu)
 	refreshLabels(menu)
+	refreshPower(menu)
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
-	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local tween = TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 })
+	-- Sizes measured mid-tween are a little small; fit again once it has settled.
+	tween.Completed:Connect(menu.refit)
+	tween:Play()
 	SoundPlayer.play("ui_modal_open")
 end
 
@@ -649,11 +918,9 @@ function PlayMenu.setData(menu: PlayMenu, view: PlayerView)
 	-- The story banner: the next stage to play, and the stars so far on Normal.
 	local nextKey = StoryRules.nextStage(view.story)
 	local _, _, stage = StoryDefinitions.find(nextKey or "")
-	if nextKey and stage then
-		menu.storyStageLabel.Text = `NEXT: {StoryDefinitions.label(nextKey)}  {stage.name}`
-	else
-		menu.storyStageLabel.Text = "ALL STAGES CLEARED!"
-	end
+	menu.storyStageLabel.Text = if nextKey and stage
+		then `NEXT: {StoryDefinitions.label(nextKey)} {stage.name}`
+		else "ALL STAGES CLEARED!"
 	local have, most = 0, 0
 	for _, act in StoryDefinitions.ACTS do
 		for _, chapter in act.chapters do
@@ -667,6 +934,7 @@ function PlayMenu.setData(menu: PlayMenu, view: PlayerView)
 	menu.storyMetaLabel.Text = `{have}/{most} STARS ON NORMAL`
 	menu.view = view
 	refreshEvents(menu)
+	refreshPower(menu)
 end
 
 return PlayMenu
