@@ -267,7 +267,13 @@ function MenuKit.percent(chance: number): string
 	if value == 0 then
 		return "0%"
 	end
-	local decimals = if value >= 10 then 1 elseif value >= 1 then 2 elseif value >= 0.1 then 3 else 4
+	local decimals = if value >= 10
+		then 1
+		elseif value >= 1 then 2
+		elseif value >= 0.1 then 3
+		elseif value >= 0.001 then 4
+		elseif value >= 0.0001 then 5
+		else 6
 	local text = string.format(`%.{decimals}f`, value)
 	-- 25.00 reads better as 25.
 	text = text:gsub("%.?0+$", "")

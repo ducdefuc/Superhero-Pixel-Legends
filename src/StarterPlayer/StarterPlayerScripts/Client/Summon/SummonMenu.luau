@@ -26,6 +26,7 @@ local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local HeroPreviewModal = require(script.Parent.HeroPreviewModal)
 local SummonBanners = require(script.Parent.SummonBanners)
 local SummonReveal = require(script.Parent.SummonReveal)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -98,14 +99,6 @@ local TIER_INACTIVE: SuperheroTheme.ButtonPalette = {
 	slice = SLICES.Buttons.Slate,
 }
 
-local SHOW_ODDS_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.CobaltLight,
-	mid = COLORS.Cobalt,
-	deep = COLORS.CobaltDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Cobalt,
-}
-
 local SKIP_ON: SuperheroTheme.ButtonPalette = {
 	top = COLORS.EmeraldLight,
 	mid = COLORS.Emerald,
@@ -168,7 +161,8 @@ export type SummonMenu = {
 	-- Selected summon tier ("Standard" = Normal, "Gold", "Diamond") and its selector buttons.
 	banner: string,
 	bannerButtons: { [string]: SuperheroTheme.ArcadeButton },
-	tierSummary: TextLabel,
+	tierRateLabel: TextLabel,
+	tierPityLabel: TextLabel,
 	banners: SummonBanners.BannerDeck,
 	pityText: TextLabel,
 	pityCounter: TextLabel,
@@ -176,6 +170,7 @@ export type SummonMenu = {
 	summonButtons: { SummonActionButton },
 	skipToggle: SuperheroTheme.ArcadeButton,
 	oddsView: OddsView,
+	heroPreview: HeroPreviewModal.HeroPreviewModal,
 	welcome: TextButton,
 	welcomeScale: UIScale,
 	revealLayer: Frame,
@@ -198,8 +193,7 @@ local function buildSummonButton(
 	cost: number,
 	pos: UDim2,
 	size: UDim2,
-	activeSlice: string,
-	cornerTag: string?
+	activeSlice: string
 ): SummonActionButton
 	local root = Instance.new("TextButton")
 	root.Name = `Summon{count}`
@@ -276,32 +270,6 @@ local function buildSummonButton(
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 5 }
 	)
 
-	if cornerTag then
-		local badge = Instance.new("Frame")
-		badge.Name = "Badge"
-		badge.AnchorPoint = Vector2.new(1, 0.5)
-		badge.Position = UDim2.fromScale(1.02, 0.04)
-		badge.Size = UDim2.fromScale(0.38, 0.30)
-		badge.Rotation = -5
-		badge.BackgroundColor3 = COLORS.White
-		badge.BorderSizePixel = 0
-		badge.ZIndex = 10
-		badge.Parent = root
-		SuperheroTheme.corner(badge, 3)
-		SuperheroTheme.triGradient(badge, COLORS.CrimsonLight, COLORS.Crimson, COLORS.CrimsonDeep)
-		SuperheroTheme.stroke(badge, COLORS.Ink, 1.8)
-
-		SuperheroTheme.text(
-			"Label",
-			cornerTag,
-			COLORS.White,
-			UDim2.fromScale(0.06, 0.08),
-			UDim2.fromScale(0.88, 0.84),
-			badge,
-			{ strokeThickness = 1.4, zIndex = 11 }
-		)
-	end
-
 	local button: SummonActionButton = {
 		root = root,
 		face = face,
@@ -333,38 +301,38 @@ local function buildSummonButton(
 	return button
 end
 
--- Builds the shared Recruit page: dynamic showcase host + shared pity strip + moved tier selector
--- (Normal / Gold / Diamond + Show Odds) + x1 / x10 / x50 recruit buttons + Skip toggle.
+-- Builds the shared Recruit page: oversized showcase host + sleek pity gauge + tier selector
+-- (Normal / Gold / Diamond + live Mythic % & pity boost) + flush x1 / x10 / x50 + Skip deck.
 local function buildRecruitPage(
 	page: Frame,
 	onRotationChanged: () -> (),
-	onShowOdds: () -> ()
+	onInspectHero: (heroId: string) -> ()
 ): (SummonBanners.BannerDeck, TextLabel, TextLabel, SuperheroTheme.Meter, {
 	[string]: SuperheroTheme.ArcadeButton,
-}, TextLabel, { SummonActionButton }, SuperheroTheme.ArcadeButton)
-	-- 1. Dynamic Banner Showcase container (holds Event, Featured, and Standard showcases)
+}, TextLabel, TextLabel, { SummonActionButton }, SuperheroTheme.ArcadeButton)
+	-- 1. Dynamic Banner Showcase container (expanded for dramatic hero framing)
 	local showcaseHost = Instance.new("Frame")
 	showcaseHost.Name = "ShowcaseHost"
 	showcaseHost.BackgroundTransparency = 1
 	showcaseHost.Position = UDim2.fromScale(0, 0)
-	showcaseHost.Size = UDim2.fromScale(1, 0.562)
+	showcaseHost.Size = UDim2.fromScale(1, 0.618)
 	showcaseHost.ZIndex = 5
 	showcaseHost.Parent = page
 
-	local banners = SummonBanners.create(showcaseHost, onRotationChanged)
+	local banners = SummonBanners.create(showcaseHost, onRotationChanged, onInspectHero)
 
-	-- 2. Shared Mythic Pity Guarantee Strip (one pity across Event, Featured, and Standard)
+	-- 2. Sleek Shared Mythic Pity Bar (minimal text, wide super-meter)
 	local pityPanel = SuperheroTheme.panel({
 		name = "PityStrip",
-		position = UDim2.fromScale(0, 0.574),
-		size = UDim2.fromScale(1, 0.094),
+		position = UDim2.fromScale(0, 0.628),
+		size = UDim2.fromScale(1, 0.068),
 		parent = page,
 		rimLight = COLORS.PurpleLight,
 		rimMid = COLORS.Purple,
 		rimDeep = COLORS.PurpleDeep,
 		bodyTop = Color3.fromRGB(28, 22, 62),
 		bodyBottom = Color3.fromRGB(14, 14, 38),
-		rimPixels = 3,
+		rimPixels = 2,
 		rivets = false,
 		zIndex = 6,
 	})
@@ -373,8 +341,8 @@ local function buildRecruitPage(
 	local sparkIcon = SuperheroTheme.icon(
 		"PityIcon",
 		UiIcons.Spark,
-		UDim2.fromScale(0.012, 0.5),
-		UDim2.fromScale(0.042, 0.72),
+		UDim2.fromScale(0.010, 0.5),
+		UDim2.fromScale(0.036, 0.76),
 		pityBody,
 		true
 	)
@@ -383,18 +351,18 @@ local function buildRecruitPage(
 
 	local pityText = SuperheroTheme.text(
 		"Text",
-		"",
+		"MYTHIC PITY",
 		COLORS.White,
-		UDim2.fromScale(0.052, 0.14),
-		UDim2.fromScale(0.54, 0.72),
+		UDim2.fromScale(0.048, 0.14),
+		UDim2.fromScale(0.165, 0.72),
 		pityBody,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 7 }
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
 	)
 
 	local pityMeter = SuperheroTheme.meter({
 		name = "PityMeter",
-		position = UDim2.fromScale(0.60, 0.24),
-		size = UDim2.fromScale(0.265, 0.52),
+		position = UDim2.fromScale(0.220, 0.22),
+		size = UDim2.fromScale(0.585, 0.56),
 		parent = pityBody,
 		fillLight = Color3.fromRGB(255, 168, 236),
 		fillMain = Color3.fromRGB(224, 62, 168),
@@ -406,17 +374,17 @@ local function buildRecruitPage(
 		"Counter",
 		`0 / {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)}`,
 		COLORS.PurpleLight,
-		UDim2.fromScale(0.875, 0.16),
-		UDim2.fromScale(0.115, 0.68),
+		UDim2.fromScale(0.818, 0.14),
+		UDim2.fromScale(0.170, 0.72),
 		pityBody,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 7 }
 	)
 
-	-- 3. Moved Tier Selector Bar: NORMAL / GOLD / DIAMOND + Tier info + SHOW ODDS shortcut
+	-- 3. Clean Tier Selector Strip: NORMAL / GOLD / DIAMOND + compact Mythic % & Pity pills
 	local tierBar = Instance.new("Frame")
 	tierBar.Name = "TierBar"
-	tierBar.Position = UDim2.fromScale(0, 0.680)
-	tierBar.Size = UDim2.fromScale(1, 0.080)
+	tierBar.Position = UDim2.fromScale(0, 0.706)
+	tierBar.Size = UDim2.fromScale(1, 0.074)
 	tierBar.BackgroundColor3 = COLORS.Inset
 	tierBar.BackgroundTransparency = 0.16
 	tierBar.BorderSizePixel = 0
@@ -427,10 +395,10 @@ local function buildRecruitPage(
 
 	SuperheroTheme.text(
 		"TierLabel",
-		"TIER:",
+		"TIER",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.012, 0.14),
-		UDim2.fromScale(0.070, 0.72),
+		UDim2.fromScale(0.012, 0.16),
+		UDim2.fromScale(0.056, 0.68),
 		tierBar,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 7 }
 	)
@@ -440,39 +408,59 @@ local function buildRecruitPage(
 		bannerButtons[name] = SuperheroTheme.arcadeButton({
 			name = `{name}Tier`,
 			text = SummonConfig.BANNERS[name].label,
-			position = UDim2.fromScale(0.086 + (index - 1) * 0.146, 0.10),
-			size = UDim2.fromScale(0.138, 0.80),
+			position = UDim2.fromScale(0.074 + (index - 1) * 0.148, 0.10),
+			size = UDim2.fromScale(0.140, 0.80),
 			parent = tierBar,
 			palette = if name == "Standard" then TIER_PALETTES[name] else TIER_INACTIVE,
 			zIndex = 7,
 		})
 	end
 
-	local tierSummary = SuperheroTheme.text(
-		"TierSummary",
-		"100 GEMS • +1 PITY",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.532, 0.16),
-		UDim2.fromScale(0.280, 0.68),
-		tierBar,
-		{ align = Enum.TextXAlignment.Center, strokeThickness = 1.4, zIndex = 7 }
+	local ratePill = Instance.new("Frame")
+	ratePill.Name = "MythicRatePill"
+	ratePill.Position = UDim2.fromScale(0.574, 0.12)
+	ratePill.Size = UDim2.fromScale(0.240, 0.76)
+	ratePill.BackgroundColor3 = COLORS.Ink
+	ratePill.BackgroundTransparency = 0.24
+	ratePill.BorderSizePixel = 0
+	ratePill.ZIndex = 7
+	ratePill.Parent = tierBar
+	SuperheroTheme.corner(ratePill, 3)
+	SuperheroTheme.stroke(ratePill, COLORS.Rarity.Mythic, 1.4)
+
+	local tierRateLabel = SuperheroTheme.text(
+		"Rate",
+		"MYTHIC 0.02%",
+		COLORS.Rarity.Mythic:Lerp(COLORS.White, 0.35),
+		UDim2.fromScale(0.06, 0.12),
+		UDim2.fromScale(0.88, 0.76),
+		ratePill,
+		{ strokeThickness = 1.4, zIndex = 8 }
 	)
 
-	local showOddsBtn = SuperheroTheme.arcadeButton({
-		name = "ShowOdds",
-		text = "SHOW ODDS",
-		position = UDim2.fromScale(0.822, 0.10),
-		size = UDim2.fromScale(0.168, 0.80),
-		parent = tierBar,
-		palette = SHOW_ODDS_PALETTE,
-		zIndex = 7,
-	})
-	showOddsBtn.root.Activated:Connect(function()
-		SoundPlayer.play("ui_tab")
-		onShowOdds()
-	end)
+	local pityPill = Instance.new("Frame")
+	pityPill.Name = "PityBoostPill"
+	pityPill.Position = UDim2.fromScale(0.824, 0.12)
+	pityPill.Size = UDim2.fromScale(0.166, 0.76)
+	pityPill.BackgroundColor3 = COLORS.Ink
+	pityPill.BackgroundTransparency = 0.24
+	pityPill.BorderSizePixel = 0
+	pityPill.ZIndex = 7
+	pityPill.Parent = tierBar
+	SuperheroTheme.corner(pityPill, 3)
+	SuperheroTheme.stroke(pityPill, COLORS.PurpleLight, 1.4)
 
-	-- 4. Bottom Summon Action Deck (RECRUIT x1, x10, x50 + SKIP toggle)
+	local tierPityLabel = SuperheroTheme.text(
+		"Boost",
+		"+1 PITY",
+		COLORS.PurpleLight,
+		UDim2.fromScale(0.06, 0.12),
+		UDim2.fromScale(0.88, 0.76),
+		pityPill,
+		{ strokeThickness = 1.4, zIndex = 8 }
+	)
+
+	-- 4. Flush Bottom Summon Action Deck (RECRUIT x1, x10, x50 + full-height SKIP toggle)
 	local buttons: { SummonActionButton } = {}
 	table.insert(
 		buttons,
@@ -480,10 +468,9 @@ local function buildRecruitPage(
 			page,
 			1,
 			SummonConfig.COST_ONE,
-			UDim2.fromScale(0.0, 0.774),
-			UDim2.fromScale(0.232, 0.222),
-			SLICES.Buttons.Cyan,
-			nil
+			UDim2.fromScale(0.0, 0.792),
+			UDim2.fromScale(0.236, 0.204),
+			SLICES.Buttons.Cyan
 		)
 	)
 	table.insert(
@@ -492,10 +479,9 @@ local function buildRecruitPage(
 			page,
 			10,
 			SummonConfig.COST_TEN,
-			UDim2.fromScale(0.244, 0.774),
-			UDim2.fromScale(0.236, 0.222),
-			SLICES.Buttons.Gold,
-			"10 PULLS!"
+			UDim2.fromScale(0.248, 0.792),
+			UDim2.fromScale(0.238, 0.204),
+			SLICES.Buttons.Gold
 		)
 	)
 	table.insert(
@@ -504,34 +490,23 @@ local function buildRecruitPage(
 			page,
 			50,
 			SummonConfig.COST_FIFTY,
-			UDim2.fromScale(0.492, 0.774),
-			UDim2.fromScale(0.236, 0.222),
-			SLICES.Buttons.Gold,
-			"50 PULLS!"
+			UDim2.fromScale(0.498, 0.792),
+			UDim2.fromScale(0.238, 0.204),
+			SLICES.Buttons.Gold
 		)
 	)
 
 	local skipToggle = SuperheroTheme.arcadeButton({
 		name = "SkipReveal",
 		text = "SKIP: OFF",
-		position = UDim2.fromScale(0.742, 0.784),
-		size = UDim2.fromScale(0.258, 0.138),
+		position = UDim2.fromScale(0.748, 0.792),
+		size = UDim2.fromScale(0.252, 0.204),
 		parent = page,
 		palette = SKIP_OFF,
 		zIndex = 7,
 	})
 
-	SuperheroTheme.text(
-		"SkipHint",
-		"INSTANT SUMMARY GRID",
-		COLORS.Muted,
-		UDim2.fromScale(0.742, 0.930),
-		UDim2.fromScale(0.258, 0.064),
-		page,
-		{ strokeThickness = 1.2, zIndex = 7 }
-	)
-
-	return banners, pityText, pityCounter, pityMeter, bannerButtons, tierSummary, buttons, skipToggle
+	return banners, pityText, pityCounter, pityMeter, bannerButtons, tierRateLabel, tierPityLabel, buttons, skipToggle
 end
 
 -- Builds the DROP RATES tab left column (rebuilt dynamically for the selected pool, tier, and rotation).
@@ -612,7 +587,13 @@ local function buildOddsView(page: Frame, panelScale: UIScale): OddsView
 	}
 end
 
-local function rebuildOddsList(oddsView: OddsView, pool: string, tier: string, now: number)
+local function rebuildOddsList(
+	oddsView: OddsView,
+	pool: string,
+	tier: string,
+	now: number,
+	onInspectHero: (heroId: string) -> ()
+)
 	local ev = SummonOdds.eventState(now)
 	local feat = SummonOdds.featuredState(now)
 	local featId = if pool == "Featured" then (feat.current or "") else ""
@@ -851,6 +832,25 @@ local function rebuildOddsList(oddsView: OddsView, pool: string, tier: string, n
 				heroRow,
 				{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
 			)
+
+			local hit = Instance.new("TextButton")
+			hit.Name = "InspectHit"
+			hit.Text = ""
+			hit.AutoButtonColor = false
+			hit.BackgroundTransparency = 1
+			hit.Size = UDim2.fromScale(1, 1)
+			hit.ZIndex = 9
+			hit.Parent = heroRow
+			local baseAlpha = heroRow.BackgroundTransparency
+			hit.MouseEnter:Connect(function()
+				heroRow.BackgroundTransparency = math.max(0, baseAlpha - 0.10)
+			end)
+			hit.MouseLeave:Connect(function()
+				heroRow.BackgroundTransparency = baseAlpha
+			end)
+			hit.Activated:Connect(function()
+				onInspectHero(heroId)
+			end)
 		end
 
 		if rarity == SummonConfig.PITY_RARITY and pool ~= "Event" and next(excluded) ~= nil then
@@ -919,24 +919,24 @@ local function buildRules(page: Frame)
 
 	local cards = {
 		{
-			title = "LIMITED EVENT (2 WEEKS)",
+			title = "LIMITED EVENT",
 			color = COLORS.CrimsonLight,
-			body = "Hitting Mythic on the Event banner is a 50/50 between Thunder Hero and Hellene. They stay exclusive to Event until the 2-week timer ends, then join Standard & Featured.",
+			body = "50/50 THUNDER HERO OR HELLENE • 2-WEEK EXCLUSIVE",
 		},
 		{
-			title = "FEATURED 50/50 ROTATION",
+			title = "FEATURED ROTATION",
 			color = COLORS.GoldLight,
-			body = "A new Mythic rotates onto Featured every 20 minutes (never twice in a row). Hitting Mythic gives a 50% chance for the featured hero and 50% for another eligible Mythic.",
+			body = "NEW MYTHIC EVERY 20M • 50% CHANCE ON MYTHIC",
 		},
 		{
-			title = "SHARED PITY & TIERS",
+			title = "SHARED PITY",
 			color = Color3.fromRGB(255, 148, 224),
-			body = `One shared {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} Mythic pity across all banners (any Mythic resets it). Normal (+1), Gold (+15) and Diamond (+75) boost Mythic odds & pity speed.`,
+			body = `{SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} ACROSS ALL BANNERS • +1 / +15 / +75 PER TIER`,
 		},
 		{
-			title = "DUPLICATES & GRADES",
+			title = "DUPLICATES",
 			color = COLORS.EmeraldLight,
-			body = `Duplicates add +1 Grade (+5% HP & ATK each), up to +{SummonConfig.MAX_GRADE}. Duplicates past max grade convert to {SummonConfig.SOLD_GEMS} Gems.`,
+			body = `+1 GRADE (+5% STATS, MAX +{SummonConfig.MAX_GRADE}) • MAXED: +{SummonConfig.SOLD_GEMS} GEMS`,
 		},
 	}
 
@@ -968,25 +968,25 @@ local function buildRules(page: Frame)
 			"Heading",
 			entry.title,
 			entry.color,
-			UDim2.fromScale(0.05, 0.07),
-			UDim2.fromScale(0.91, 0.24),
+			UDim2.fromScale(0.05, 0.10),
+			UDim2.fromScale(0.91, 0.28),
 			card,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 7 }
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
 		)
 
 		local bodyLabel = SuperheroTheme.text(
 			"Body",
 			string.upper(entry.body),
 			COLORS.OffWhite,
-			UDim2.fromScale(0.05, 0.33),
-			UDim2.fromScale(0.91, 0.62),
+			UDim2.fromScale(0.05, 0.40),
+			UDim2.fromScale(0.91, 0.52),
 			card,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.1, zIndex = 7 }
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 7 }
 		)
 		bodyLabel.TextWrapped = true
-		bodyLabel.TextYAlignment = Enum.TextYAlignment.Top
+		bodyLabel.TextYAlignment = Enum.TextYAlignment.Center
 		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 14
+		limit.MaxTextSize = 18
 		limit.Parent = bodyLabel
 
 		y += cardH + cardGap
@@ -1138,6 +1138,17 @@ local function buildWelcome(menuLayer: Frame): (TextButton, UIScale, SuperheroTh
 	return shade, scale, recruit
 end
 
+local function inspectHero(menu: SummonMenu, heroId: string)
+	local now = SummonOdds.now()
+	local heroOdds = SummonOdds.heroOdds(menu.banner, menu.pool, now)
+	local chance = heroOdds[heroId]
+	local poolLabel = POOL_LABELS[menu.pool] or "STANDARD"
+	local oddsLabel = if chance and chance > 0
+		then `{poolLabel} RATE • {MenuKit.percent(chance)}`
+		else `{poolLabel} BANNER`
+	HeroPreviewModal.open(menu.heroPreview, heroId, oddsLabel)
+end
+
 local function refresh(menu: SummonMenu)
 	local now = SummonOdds.now()
 	SummonBanners.refresh(menu.banners, menu.pool, menu.banner, now)
@@ -1155,14 +1166,19 @@ local function refresh(menu: SummonMenu)
 	menu.recruitPage.Visible = not onOdds
 	menu.oddsPage.Visible = onOdds
 	if onOdds then
-		rebuildOddsList(menu.oddsView, menu.pool, menu.banner, now)
+		rebuildOddsList(menu.oddsView, menu.pool, menu.banner, now, function(heroId: string)
+			inspectHero(menu, heroId)
+		end)
 	end
 
 	local banner = SummonConfig.BANNERS[menu.banner]
 	for name, button in menu.bannerButtons do
 		button.setPalette(if name == menu.banner then (TIER_PALETTES[name] or TAB_ACTIVE) else TIER_INACTIVE)
 	end
-	menu.tierSummary.Text = `{SuperheroTheme.withCommas(banner.cost)} GEMS • +{banner.pity} PITY`
+	local poolOdds = SummonOdds.rarityOdds(menu.banner, menu.pool, now)
+	local mythicRate = poolOdds[SummonConfig.PITY_RARITY] or 0
+	menu.tierRateLabel.Text = `MYTHIC {MenuKit.percent(mythicRate)}`
+	menu.tierPityLabel.Text = `+{banner.pity} PITY`
 
 	local view = menu.view
 	if view == nil then
@@ -1171,10 +1187,7 @@ local function refresh(menu: SummonMenu)
 	menu.gems.Text = SuperheroTheme.withCommas(view.gems)
 
 	local best = SummonOdds.pityRarity(menu.pool, now) or SummonConfig.PITY_RARITY
-	local left = math.max(math.ceil((SummonConfig.PITY_SUMMONS - view.pity) / banner.pity), 1)
-	local recruitsWord = if left == 1 then "RECRUIT" else "RECRUITS"
-	menu.pityText.Text = `{string.upper(best)} GUARANTEED IN {SuperheroTheme.withCommas(left)} {recruitsWord}`
-		.. if banner.pity > 1 then ` (SHARED • +{banner.pity}/PULL)` else " (SHARED PITY)"
+	menu.pityText.Text = `{string.upper(best)} PITY`
 	menu.pityCounter.Text =
 		`{SuperheroTheme.withCommas(view.pity)} / {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)}`
 	menu.pityMeter.setValue(math.clamp(view.pity / SummonConfig.PITY_SUMMONS, 0, 1), 0.3)
@@ -1254,6 +1267,7 @@ local function close(menu: SummonMenu)
 		return
 	end
 	stopAnimating(menu)
+	HeroPreviewModal.close(menu.heroPreview)
 	menu.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
@@ -1366,22 +1380,23 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 	oddsPage.Parent = content
 
 	local menu: SummonMenu
-	local banners, pityText, pityCounter, pityMeter, bannerButtons, tierSummary, summonButtons, skipToggle = buildRecruitPage(
+	local banners, pityText, pityCounter, pityMeter, bannerButtons, tierRateLabel, tierPityLabel, summonButtons, skipToggle = buildRecruitPage(
 		recruitPage,
 		function()
 			if menu then
 				refresh(menu)
 			end
 		end,
-		function()
+		function(heroId: string)
 			if menu then
-				setTab(menu, "AllHeroes")
+				inspectHero(menu, heroId)
 			end
 		end
 	)
 
 	local oddsView = buildOddsView(oddsPage, modal.panelScale)
 	buildRules(oddsPage)
+	local heroPreview = HeroPreviewModal.create(menuLayer)
 	local welcome, welcomeScale, recruit = buildWelcome(menuLayer)
 
 	menu = {
@@ -1395,7 +1410,8 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		pool = "Event",
 		banner = "Standard",
 		bannerButtons = bannerButtons,
-		tierSummary = tierSummary,
+		tierRateLabel = tierRateLabel,
+		tierPityLabel = tierPityLabel,
 		banners = banners,
 		pityText = pityText,
 		pityCounter = pityCounter,
@@ -1403,6 +1419,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		summonButtons = summonButtons,
 		skipToggle = skipToggle,
 		oddsView = oddsView,
+		heroPreview = heroPreview,
 		welcome = welcome,
 		welcomeScale = welcomeScale,
 		revealLayer = revealLayer,
