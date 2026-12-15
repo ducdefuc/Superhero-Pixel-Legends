@@ -23,8 +23,8 @@ local Config = {
 			ore = 20,
 			first = 300,
 			legendary = 0.15,
-			mythic = 0.00025,
-			secret = 0.0001,
+			mythic = 0.001,
+			secret = 0.0002,
 		},
 		{
 			name = "Hard",
@@ -35,8 +35,8 @@ local Config = {
 			ore = 45,
 			first = 600,
 			legendary = 0.33,
-			mythic = 0.001,
-			secret = 0.00025,
+			mythic = 0.003,
+			secret = 0.0005,
 		},
 		{
 			name = "Nightmare",
@@ -47,9 +47,9 @@ local Config = {
 			gems = 150,
 			ore = 90,
 			first = 1000,
-			legendary = 0.50,
+			legendary = 0.48,
 			mythic = 0.01,
-			secret = 0.001,
+			secret = 0.002,
 		},
 	},
 }

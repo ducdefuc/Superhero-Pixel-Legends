@@ -70,17 +70,12 @@ function BossRushRules.bossPile(number: number): Pile
 	}
 end
 
--- Split each rarity's total evenly among its pieces for both the roll and the menu.
+-- Fixed rate per piece for both the roll and the menu (no splitting by item count).
 function BossRushRules.dropChances(boss: Boss): { number }
-	local counts: { [string]: number } = {}
-	for _, gearId in boss.items do
-		local rarity = GearDefinitions[gearId].rarity
-		counts[rarity] = (counts[rarity] or 0) + 1
-	end
 	local chances = {}
 	for _, gearId in boss.items do
 		local rarity = GearDefinitions[gearId].rarity
-		table.insert(chances, (BossRushConfig.DROP_ODDS[rarity] or 0) / counts[rarity])
+		table.insert(chances, BossRushConfig.DROP_ODDS[rarity] or 0)
 	end
 	return chances
 end

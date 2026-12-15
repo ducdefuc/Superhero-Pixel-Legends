@@ -200,37 +200,32 @@ function Rules.pay(boss: Boss, index: number): Pay
 	}
 end
 
--- The chance of each of the boss's pieces dropping on a win at that difficulty.
+-- Fixed rate per piece on a win at that difficulty (no splitting by item count).
 function Rules.dropChances(boss: Boss, index: number): { [string]: number }
 	local odds = Config.ODDS[index]
-	local perRarity: { [string]: number } = {}
-	for _, piece in boss.items do
-		perRarity[piece.rarity] = (perRarity[piece.rarity] or 0) + 1
-	end
 	local chances = {}
 	for _, piece in boss.items do
-		chances[piece.id] = (odds[piece.rarity] or 0) / perRarity[piece.rarity]
+		chances[piece.id] = odds[piece.rarity] or 0
 	end
 	return chances
 end
 
--- The gear roll: at most one piece, rarest first, the rarity's share split evenly among the set's
--- pieces of it.
+-- Single-drop gear roll: at most one piece per clear, rarest first, each item occupying its own
+-- fixed rate slice.
 function Rules.rollDrop(boss: Boss, index: number, rng: Random): string?
 	local odds = Config.ODDS[index]
 	local roll = rng:NextNumber()
 	local floor = 0
 	for _, rarity in Config.RARITIES do
-		local pieces = {}
-		for _, piece in boss.items do
-			if piece.rarity == rarity then
-				table.insert(pieces, piece.id)
-			end
-		end
-		if #pieces > 0 then
-			floor += odds[rarity] or 0
-			if roll < floor then
-				return pieces[rng:NextInteger(1, #pieces)]
+		local rate = odds[rarity] or 0
+		if rate > 0 then
+			for _, piece in boss.items do
+				if piece.rarity == rarity then
+					floor += rate
+					if roll < floor then
+						return piece.id
+					end
+				end
 			end
 		end
 	end

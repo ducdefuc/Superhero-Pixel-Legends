@@ -52,10 +52,10 @@ local BossRushConfig = {
 	SEEDS_PER_CLEAR = 1,
 	CRAFT_SEEDS = 5,
 
-	-- One roll per defeated boss. Secret is the combined chance for all three pieces.
+	-- One roll per defeated boss (fixed rate per piece, no splitting across the three Secrets).
 	DROP_ODDS = {
-		Secret = 0.001,
-		Divine = 0.0001,
+		Secret = 0.005,
+		Divine = 0.001,
 	} :: { [string]: number },
 
 	-- Multipliers at BossScaling's 30k reference. Ten fights share a team,

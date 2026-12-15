@@ -77,9 +77,9 @@ local Config = {
 	BAG_ORE = 500,
 	BAG_EMBLEM_TOKENS = 20,
 	PIECE_ODDS = {
-		{ rarity = "Legendary", chance = 0.9979 },
+		{ rarity = "Legendary", chance = 0.9978 },
 		{ rarity = "Mythic", chance = 0.002 },
-		{ rarity = "Secret", chance = 0.0001 },
+		{ rarity = "Secret", chance = 0.0002 },
 	},
 	-- The most bags one OPEN ALL opens (it stops sooner if the gear bag fills).
 	OPEN_ALL_MAX = 100,

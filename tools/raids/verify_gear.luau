@@ -84,22 +84,19 @@ local function verifyDrops()
 	for _, boss in defs.BOSSES do
 		local start = 0
 		for _, rarity in config.RARITIES do
-			local index = 0
+			local chance = config.ODDS[1][rarity] or 0
 			for _, item in boss.items do
 				if item.rarity ~= rarity then
 					continue
 				end
-				index += 1
 				local n = 0
 				local rng = {
 					NextNumber = function()
 						n += 1
-						return if n == 1 then start + config.ODDS[1][rarity] / 2 else 1
-					end,
-					NextInteger = function()
-						return index
+						return if n == 1 then start + chance / 2 else 1
 					end,
 				}
+				start += chance
 				local id = item.id
 				assert(not seen[id] and sprites.gear[id], id .. " icon or duplicate")
 				seen[id] = true
@@ -145,10 +142,6 @@ local function verifyDrops()
 					end
 				end
 				details.pieces += 1
-			end
-
-			if index > 0 then
-				start += config.ODDS[1][rarity]
 			end
 		end
 	end

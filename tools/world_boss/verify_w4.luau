@@ -291,7 +291,7 @@ for _, odds in Config.PIECE_ODDS do
 	table.insert(lines, `{odds.rarity} {string.format("%.4f", (byRarity[odds.rarity] or 0) / rolls)}`)
 end
 table.insert(out, "rolls: " .. table.concat(lines, ", "))
-check(math.abs((byRarity.Legendary or 0) / rolls - 0.9979) < 0.001, "Legendary near 99.79%")
+check(math.abs((byRarity.Legendary or 0) / rolls - 0.9978) < 0.001, "Legendary near 99.78%")
 check(math.abs((byRarity.Mythic or 0) / rolls - 0.002) < 0.0005, "Mythic near 0.2%")
 check((byRarity.Secret or 0) > 0, "a Secret came up")
 local a, b = counts.GenesisBlade or 0, counts.StaffOfCreation or 0
