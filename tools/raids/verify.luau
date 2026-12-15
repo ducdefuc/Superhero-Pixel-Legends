@@ -54,34 +54,20 @@ for rung, boss in defs.BOSSES do
 		local odds = rules.dropChances(boss, tier)
 		local roll = 0
 		for _, rarity in config.RARITIES do
-			local total, count = 0, 0
+			local expected = config.ODDS[tier][rarity] or 0
 			for _, piece in boss.items do
 				if piece.rarity == rarity then
-					total += odds[piece.id]
-					count += 1
-				end
-			end
-			if count > 0 then
-				assert(math.abs(total - config.ODDS[tier][rarity]) < 1e-8, "Rarity odds")
-				for _, piece in boss.items do
-					if piece.rarity == rarity then
-						assert(math.abs(odds[piece.id] - total / count) < 1e-8, "Shared odds")
-					end
-				end
-				for n = 1, count do
+					assert(math.abs(odds[piece.id] - expected) < 1e-8, "Per-item odds")
 					local pick = {
 						NextNumber = function()
-							return roll + total / 2
-						end,
-						NextInteger = function()
-							return n
+							return roll + expected / 2
 						end,
 					}
 					local chosen = rules.rollDrop(boss, tier, pick)
-					assert(chosen and defs.byPiece[chosen] == boss and odds[chosen] == total / count, "Selected gear")
+					assert(chosen == piece.id and defs.byPiece[chosen] == boss, "Selected gear")
+					roll += expected
 					checks += 1
 				end
-				roll += total
 			end
 		end
 		assert(rules.rollDrop(boss, tier, {

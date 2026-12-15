@@ -1,12 +1,16 @@
 --!strict
--- Same-server raid browser, invitation and formation screens. All changes wait for the server view.
+-- Same-server raid browser, invitation, configure and co-op party lobby screens.
+-- All state changes wait for the server view; visual polish matches the redesigned Raids War Room.
+
 local Players = game:GetService("Players")
 local Client = script.Parent.Parent
 local F = game:GetService("ReplicatedStorage").Features
+
 local Defs = require(F.Raids.RaidsDefinitions)
 local Config = require(F.Raids.RaidsConfig)
 local Rules = require(F.Raids.RaidsRules)
 local Data = require(F.PlayerData.PlayerDataTypes)
+local HeroDefs = require(F.Heroes.HeroDefinitions)
 local HeroArt = require(F.Sprites.HeroArt)
 local Icons = require(F.UI.UiIcons)
 local Sheets = require(F.Sprites.SpriteSheets)
@@ -19,11 +23,15 @@ local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
 local UI = require(Client.WorldBoss.WorldUI)
 local Sound = require(Client.Audio.SoundPlayer)
+
 local C, P = Theme.COLORS, Theme.PALETTES
 local left = Enum.TextXAlignment.Left
+local right = Enum.TextXAlignment.Right
 local scale = UDim2.fromScale
 local me = Players.LocalPlayer.UserId
+
 local Panel = {}
+
 type Member = { userId: number, name: string, pet: BattleTypes.BattlePet?, ready: boolean, auto: boolean }
 type Spot = { slot: number, ownerId: number, heroId: string, ascended: boolean?, level: number }
 export type Party = {
@@ -40,6 +48,34 @@ export type Party = {
 	remaining: number?,
 }
 export type Send = (string, any?, any?) -> ()
+
+local BOSS_ACCENTS: { [string]: Color3 } = {
+	RaidDeceptiveGod = Color3.fromRGB(64, 226, 134),
+	RaidMadRobot = Color3.fromRGB(246, 72, 92),
+	RaidGauntletTitan = Color3.fromRGB(198, 92, 255),
+	RaidDrDemise = Color3.fromRGB(54, 236, 126),
+}
+
+local FIGHT_PALETTE: Theme.ButtonPalette = {
+	top = Color3.fromRGB(246, 86, 98),
+	mid = C.Crimson,
+	deep = C.CrimsonDeep,
+	text = C.White,
+}
+
+local function bossAccent(bossId: string): Color3
+	return BOSS_ACCENTS[bossId] or C.Gold
+end
+
+local function shortPower(n: number): string
+	if n >= 1e6 then
+		return string.format("%.1fM", n / 1e6)
+	elseif n >= 1e3 then
+		return string.format("%dK", math.round(n / 1e3))
+	end
+	return tostring(math.floor(n))
+end
+
 local function click(parent: Instance, name: string, x: number, y: number, w: number, h: number, fn: () -> ())
 	local tap = Kit.blankButton(name, C.White, scale(x, y), scale(w, h), parent)
 	tap.BackgroundTransparency = 1
@@ -89,90 +125,116 @@ function Panel.spot(p: Party, index: number): Spot?
 	return nil
 end
 
+-- Crisp borderless boss portrait icon (using dedicated square icon when available)
 local function bossIcon(parent: Instance, id: string, x: number, w: number)
 	local sprite = Sheets.enemies[id]
-	local pose = UI.image(parent, "Boss", sprite.images[1], x, 0.02, w, 0.96)
-	local n = sprite.idle[1] - 1
-	pose.ImageRectSize = sprite.cellSize
-	pose.ImageRectOffset =
-		Vector2.new(n % sprite.columns * sprite.cellSize.X, math.floor(n / sprite.columns) * sprite.cellSize.Y)
+	if sprite and sprite.icon and sprite.icon.image ~= "" then
+		local ic = Theme.icon("Boss", sprite.icon.image, scale(x, 0.5), scale(w, 0.88), parent, true)
+		ic.AnchorPoint = Vector2.new(0, 0.5)
+		ic.ZIndex = 8
+		return
+	end
+	if sprite then
+		local pose = UI.image(parent, "Boss", sprite.images[1], x, 0.04, w, 0.92)
+		local n = sprite.idle[1] - 1
+		pose.ImageRectSize = sprite.cellSize
+		pose.ImageRectOffset =
+			Vector2.new(n % sprite.columns * sprite.cellSize.X, math.floor(n / sprite.columns) * sprite.cellSize.Y)
+		pose.ZIndex = 8
+	end
 end
 
 local function rowList(root: Frame, n: number)
-	local list = UI.list(root, "List", 0.008, 0.185, 0.984, 0.8)
+	local box = UI.box(root, "ListBox", 0.008, 0.165, 0.984, 0.820, C.SteelDeep, C.Inset)
+	local list = UI.list(box, "List", 0.01, 0.02, 0.98, 0.96)
+	list.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	list.ScrollBarImageColor3 = C.Gold
 	local function resize()
-		list.CanvasSize = UDim2.fromOffset(0, math.ceil(list.AbsoluteSize.Y * n * 0.327) + 3)
+		list.CanvasSize = UDim2.fromOffset(0, math.ceil(list.AbsoluteSize.Y * n * 0.315) + 6)
 	end
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
-	return function(i: number)
-		return UI.box(list, "Row" .. i, 0.008, 0.015 + (i - 1) * 0.327, 0.966, 0.295, C.SteelDeep)
+	return function(i: number, border: Color3?)
+		local row =
+			UI.box(list, "Row" .. i, 0.006, 0.015 + (i - 1) * 0.315, 0.978, 0.285, border or C.SteelDeep, C.Track)
+		Theme.gradient(row, C.PlateBottom, C.Track, 90)
+		return row
 	end
 end
 
 function Panel.browser(root: Frame, parties: { Party }?, send: Send, notice: string)
-	UI.text(
-		root,
+	local top = UI.box(root, "BrowserHead", 0.008, 0.012, 0.984, 0.132, C.SteelDeep, C.Inset)
+	Theme.text(
 		"Heading",
-		if notice ~= "" then notice else "OPEN PARTIES   /   THIS SERVER",
-		0.01,
-		0.018,
-		0.69,
-		0.095,
+		if notice ~= "" then notice else "OPEN PARTIES  •  THIS SERVER",
 		C.GoldLight,
-		left
+		scale(0.02, 0.14),
+		scale(0.70, 0.72),
+		top,
+		{ align = left, strokeThickness = 1.6, zIndex = 8 }
 	)
-	button(root, "Refresh", "REFRESH", 0.732, 0.005, 0.25, 0.13, P.SpeedNormal, function()
+	button(top, "Refresh", "REFRESH", 0.755, 0.12, 0.230, 0.76, P.SpeedNormal, function()
 		send("List")
 	end)
+
 	if not parties or #parties == 0 then
-		UI.image(root, "PartyArt", Icons.Heroes, 0.423, 0.233, 0.154, 0.273)
-		UI.text(
-			root,
+		local emptyBox = UI.box(root, "EmptyBox", 0.008, 0.165, 0.984, 0.820, C.SteelDeep, C.Inset)
+		local ic = Theme.icon("PartyArt", Icons.Heroes, scale(0.5, 0.35), scale(0.18, 0.32), emptyBox, true)
+		ic.AnchorPoint = Vector2.new(0.5, 0.5)
+		ic.ZIndex = 7
+		Theme.text(
 			"Empty",
-			if parties then "NO OPEN PARTIES" else "LOOKING FOR PARTIES...",
-			0.09,
-			0.554,
-			0.82,
-			0.1,
-			C.White
+			if parties then "NO OPEN PARTIES" else "SEARCHING SERVER...",
+			C.White,
+			scale(0.10, 0.54),
+			scale(0.80, 0.12),
+			emptyBox,
+			{ strokeThickness = 1.8, zIndex = 7 }
 		)
 		if parties then
-			UI.text(
-				root,
+			Theme.text(
 				"Tip",
-				"GO BACK TO CREATE ONE OR REFRESH TO CHECK AGAIN",
-				0.05,
-				0.70,
-				0.9,
-				0.065,
-				C.SteelLight
+				"CREATE A PARTY FROM ANY RAID OR REFRESH TO CHECK AGAIN",
+				C.Muted,
+				scale(0.08, 0.68),
+				scale(0.84, 0.08),
+				emptyBox,
+				{ strokeThickness = 1.2, zIndex = 7 }
 			)
 		end
 		return
 	end
+
 	local row = rowList(root, #parties)
 	for i, p in parties do
-		local item = row(i)
+		local boss = Defs.byId[p.boss]
+		local accent = bossAccent(p.boss)
+		local item = row(i, accent)
 		local names = {}
 		for _, m in p.members do
 			table.insert(names, m.name)
 		end
-		bossIcon(item, p.boss, 0, 0.123)
-		UI.text(
-			item,
+		bossIcon(item, p.boss, 0.015, 0.11)
+		Theme.text(
 			"BossName",
-			string.upper(Defs.byId[p.boss].name .. "  /  " .. p.difficulty),
-			0.14,
-			0.095,
-			0.46,
-			0.344,
+			`{string.upper(boss.name)}  •  {string.upper(p.difficulty)}`,
 			C.GoldLight,
-			left
+			scale(0.135, 0.10),
+			scale(0.46, 0.40),
+			item,
+			{ align = left, strokeThickness = 1.6, zIndex = 8 }
 		)
-		UI.text(item, "Members", table.concat(names, "  +  "), 0.14, 0.56, 0.58, 0.285, C.White, left)
-		UI.text(item, "Free", p.free .. " FREE", 0.61, 0.14, 0.133, 0.28, C.CyanLight)
-		button(item, "Join", "JOIN", 0.762, 0.172, 0.214, 0.652, P.AutoOn, function()
+		Theme.text("Members", table.concat(names, "  +  "), C.OffWhite, scale(0.135, 0.54), scale(0.58, 0.32), item, {
+			align = left,
+			strokeThickness = 1.2,
+			zIndex = 8,
+		})
+		local freePill = UI.box(item, "FreePill", 0.605, 0.16, 0.145, 0.68, C.CyanDeep, C.Inset)
+		Theme.text("Free", `{p.free} OPEN`, C.CyanLight, scale(0.06, 0.10), scale(0.88, 0.80), freePill, {
+			strokeThickness = 1.3,
+			zIndex = 9,
+		})
+		button(item, "Join", "JOIN", 0.770, 0.14, 0.212, 0.72, P.AutoOn, function()
 			send("Join", p.id)
 		end)
 	end
@@ -185,53 +247,81 @@ function Panel.inviteList(root: Frame, p: Party, send: Send, notice: string)
 			table.insert(others, player)
 		end
 	end
-	UI.text(
-		root,
+	local top = UI.box(root, "InviteHead", 0.008, 0.012, 0.984, 0.132, C.SteelDeep, C.Inset)
+	Theme.text(
 		"Heading",
-		if notice ~= "" then notice else "INVITE A PLAYER IN THIS SERVER",
-		0.012,
-		0.025,
-		0.97,
-		0.095,
+		if notice ~= "" then notice else "INVITE PLAYERS IN THIS SERVER",
 		C.GoldLight,
-		left
+		scale(0.02, 0.14),
+		scale(0.96, 0.72),
+		top,
+		{ align = left, strokeThickness = 1.6, zIndex = 8 }
 	)
 	if #others == 0 then
-		UI.text(root, "Empty", "NO OTHER PLAYERS TO INVITE", 0.12, 0.402, 0.76, 0.113, C.SteelLight)
+		local emptyBox = UI.box(root, "EmptyBox", 0.008, 0.165, 0.984, 0.820, C.SteelDeep, C.Inset)
+		Theme.text(
+			"Empty",
+			"NO OTHER PLAYERS IN THIS SERVER",
+			C.Muted,
+			scale(0.10, 0.42),
+			scale(0.80, 0.14),
+			emptyBox,
+			{
+				strokeThickness = 1.5,
+				zIndex = 7,
+			}
+		)
+		return
 	end
 	local row = rowList(root, #others)
 	for i, player in others do
-		local item = row(i)
-		UI.text(item, "DisplayName", player.DisplayName, 0.04, 0.095, 0.58, 0.37, C.White, left)
-		UI.text(item, "Username", "@" .. player.Name, 0.04, 0.55, 0.58, 0.26, C.SteelLight, left)
-		button(item, "Invite", "INVITE", 0.68, 0.145, 0.29, 0.69, P.AutoOn, function()
+		local item = row(i, C.SteelDeep)
+		Theme.text("DisplayName", player.DisplayName, C.White, scale(0.03, 0.10), scale(0.60, 0.42), item, {
+			align = left,
+			strokeThickness = 1.6,
+			zIndex = 8,
+		})
+		Theme.text("Username", "@" .. player.Name, C.Muted, scale(0.03, 0.56), scale(0.60, 0.30), item, {
+			align = left,
+			strokeThickness = 1.2,
+			zIndex = 8,
+		})
+		button(item, "Invite", "INVITE", 0.70, 0.14, 0.275, 0.72, P.AutoOn, function()
 			send("Invite", player.UserId)
 		end)
 	end
 end
 
 function Panel.invite(layer: Frame, p: Party, join: () -> ()): Frame
-	local panel = UI.box(layer, "RaidInvitation", 0.184, 0.093, 0.632, 0.16, C.GoldLight, C.Inset)
+	local accent = bossAccent(p.boss)
+	local panel = UI.box(layer, "RaidInvitation", 0.22, 0.06, 0.56, 0.135, accent, C.NavyBottom)
+	Theme.gradient(panel, C.PlateTop, C.NavyBottom, 0)
 	panel.ZIndex = 90
 	panel.Active = true
-	bossIcon(panel, p.boss, 0.015, 0.13)
-	UI.text(panel, "Leader", p.members[1].name .. " invited you", 0.155, 0.115, 0.48, 0.344, C.White, left)
-	UI.text(
+	bossIcon(panel, p.boss, 0.02, 0.12)
+	Theme.text(
+		"Leader",
+		`{string.upper(p.members[1].name)} INVITED YOU`,
+		C.White,
+		scale(0.155, 0.10),
+		scale(0.49, 0.40),
 		panel,
-		"BossName",
-		string.upper(Defs.byId[p.boss].name .. "  /  " .. p.difficulty),
-		0.155,
-		0.546,
-		0.48,
-		0.27,
-		C.GoldLight,
-		left
+		{ align = left, strokeThickness = 1.6, zIndex = 91 }
 	)
-	button(panel, "Accept", "JOIN", 0.655, 0.14, 0.188, 0.684, P.AutoOn, function()
+	Theme.text(
+		"BossName",
+		`{string.upper(Defs.byId[p.boss].name)}  •  {string.upper(p.difficulty)}`,
+		C.GoldLight,
+		scale(0.155, 0.54),
+		scale(0.49, 0.34),
+		panel,
+		{ align = left, strokeThickness = 1.5, zIndex = 91 }
+	)
+	button(panel, "Accept", "JOIN", 0.665, 0.15, 0.195, 0.70, P.AutoOn, function()
 		panel:Destroy()
 		join()
 	end)
-	button(panel, "Dismiss", "X", 0.866, 0.14, 0.106, 0.684, P.PauseActive, function()
+	button(panel, "Dismiss", "X", 0.878, 0.15, 0.100, 0.70, FIGHT_PALETTE, function()
 		panel:Destroy()
 	end)
 	task.delay(18, function()
@@ -244,21 +334,32 @@ end
 
 function Panel.configure(root: Frame, p: Party, data: Data.PlayerView, send: Send)
 	for i, boss in Defs.BOSSES do
-		local row = UI.box(root, boss.id, 0.012, 0.014 + (i - 1) * 0.25, 0.975, 0.217, C.SteelDeep)
-		bossIcon(row, boss.id, 0.002, 0.112)
-		UI.text(row, "BossName", string.upper(boss.name), 0.123, 0.30, 0.243, 0.36, C.White, left)
+		local accent = bossAccent(boss.id)
+		local row = UI.box(root, boss.id, 0.010, 0.016 + (i - 1) * 0.246, 0.980, 0.220, accent, C.Inset)
+		Theme.gradient(row, accent:Lerp(C.Track, 0.84), C.Inset, 0)
+		bossIcon(row, boss.id, 0.014, 0.105)
+		Theme.text("BossName", string.upper(boss.name), C.White, scale(0.130, 0.16), scale(0.24, 0.40), row, {
+			align = left,
+			strokeThickness = 1.8,
+			zIndex = 8,
+		})
+		Theme.text("Sub", boss.title, C.Muted, scale(0.130, 0.58), scale(0.24, 0.26), row, {
+			align = left,
+			strokeThickness = 1.2,
+			zIndex = 8,
+		})
 		for j, diff in Config.DIFFICULTIES do
 			local open = Rules.open(data.raids, boss.id, j)
 			local selected = p.boss == boss.id and p.difficulty == diff
 			local btn = button(
 				row,
 				diff,
-				if open then string.upper(diff) else "LOCKED",
-				0.38 + (j - 1) * 0.205,
+				string.upper(diff),
+				0.39 + (j - 1) * 0.200,
 				0.18,
-				0.188,
+				0.186,
 				0.64,
-				if not open then P.AutoOff elseif selected then P.SpeedMax else P.SpeedNormal,
+				if not open then P.AutoOff elseif selected then P.AutoOn else P.SpeedNormal,
 				function()
 					if open then
 						send("Configure", boss.id, diff)
@@ -266,6 +367,11 @@ function Panel.configure(root: Frame, p: Party, data: Data.PlayerView, send: Sen
 				end
 			)
 			btn.root.Interactable = open
+			if not open then
+				local lock = Theme.icon("Lock", Icons.Lock, scale(0.08, 0.5), scale(0.18, 0.54), btn.root, true)
+				lock.AnchorPoint = Vector2.new(0, 0.5)
+				lock.ZIndex = 12
+			end
 		end
 	end
 end
@@ -274,43 +380,52 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 	local leader = p.leader == me
 	local fighting = p.phase == "Fighting"
 	local boss = Defs.byId[p.boss]
-	local header = UI.box(root, "Raid", 0.01, 0.009, 0.61, 0.151, C.SteelDeep)
-	bossIcon(header, p.boss, 0.005, 0.124)
-	UI.text(
-		header,
-		"BossName",
-		string.upper(boss.name .. "   /   " .. p.difficulty),
-		0.145,
-		0.079,
-		0.832,
-		0.435,
-		C.GoldLight,
-		left
-	)
+	local accent = bossAccent(p.boss)
 	local tier = Rules.difficultyIndex(p.difficulty) or 1
-	UI.text(
+
+	-- Top Boss Banner Header (with arena map strip + borderless boss icon + recommended power)
+	local header = UI.box(root, "Raid", 0.010, 0.012, 0.620, 0.155, accent, C.Track)
+	header.ClipsDescendants = true
+	local mapBg = UI.image(header, "Map", Sheets.backgrounds[boss.background].image, 0, 0, 1, 1)
+	mapBg.ScaleType = Enum.ScaleType.Crop
+	mapBg.ImageTransparency = 0.58
+	mapBg.ZIndex = 5
+
+	bossIcon(header, p.boss, 0.018, 0.125)
+	Theme.text(
+		"BossName",
+		`{string.upper(boss.name)}  •  {string.upper(p.difficulty)}`,
+		C.GoldLight,
+		scale(0.155, 0.10),
+		scale(0.82, 0.44),
 		header,
-		"Power",
-		"RECOMMENDED   " .. Kit.withCommas(Config.POWERS[boss.id][tier]),
-		0.145,
-		0.58,
-		0.83,
-		0.3,
-		C.SteelLight,
-		left
+		{ align = left, strokeThickness = 2.0, zIndex = 8 }
 	)
+	local pwrIc = Theme.icon("PwrIc", Icons.Power, scale(0.155, 0.72), scale(0.055, 0.34), header, true)
+	pwrIc.AnchorPoint = Vector2.new(0, 0.5)
+	pwrIc.ZIndex = 8
+	Theme.text(
+		"Power",
+		`{shortPower(Config.POWERS[boss.id][tier])}+ RECOMMENDED`,
+		C.CyanLight,
+		scale(0.215, 0.56),
+		scale(0.75, 0.32),
+		header,
+		{ align = left, strokeThickness = 1.4, zIndex = 8 }
+	)
+
 	if leader and not fighting then
-		button(root, "Configure", "CHANGE", 0.641, 0.018, 0.157, 0.132, P.SpeedNormal, function()
+		button(root, "Configure", "CHANGE", 0.645, 0.020, 0.162, 0.138, P.SpeedNormal, function()
 			navigate("Configure")
 		end)
 		local invite = button(
 			root,
 			"Invite",
 			"INVITE",
-			0.817,
-			0.018,
-			0.169,
-			0.132,
+			0.820,
+			0.020,
+			0.170,
+			0.138,
 			if p.free > 0 and #p.members < Config.PARTY_SIZE then P.AutoOn else P.AutoOff,
 			function()
 				navigate("Invite")
@@ -318,8 +433,18 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 		)
 		invite.root.Interactable = p.free > 0 and #p.members < Config.PARTY_SIZE
 	else
-		UI.text(root, "Leader", "LEADER   /   " .. p.members[1].name, 0.646, 0.042, 0.335, 0.078, C.CyanLight)
+		local leadBox = UI.box(root, "LeaderBox", 0.645, 0.012, 0.345, 0.155, C.SteelDeep, C.Inset)
+		Theme.text("Lbl", "PARTY LEADER", C.Muted, scale(0.06, 0.14), scale(0.88, 0.30), leadBox, {
+			strokeThickness = 1.2,
+			zIndex = 8,
+		})
+		Theme.text("Leader", p.members[1].name, C.CyanLight, scale(0.06, 0.46), scale(0.88, 0.42), leadBox, {
+			strokeThickness = 1.6,
+			zIndex = 8,
+		})
 	end
+
+	-- Left Column: 4-Player Party Roster + Selectable Pets
 	local ready = #p.members >= 2 and p.free == 0
 	local mine = false
 	local offered = false
@@ -342,36 +467,62 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 		local row = UI.box(
 			root,
 			"Member" .. i,
-			0.011,
-			0.197 + (i - 1) * 0.135,
+			0.010,
+			0.190 + (i - 1) * 0.136,
 			0.478,
-			0.116,
-			if picked then C.GoldLight else C.SteelDeep,
-			if picked then C.CyanDeep else C.Inset
+			0.120,
+			if picked then C.GoldLight elseif m.ready then C.Emerald else C.SteelDeep,
+			if picked then Color3.fromRGB(24, 52, 84) else C.Inset
 		)
-		UI.text(row, "Name", m.name, 0.027, 0.073, 0.53, 0.41, if m.userId == me then C.CyanLight else C.White, left)
+		Theme.gradient(row, if picked then Color3.fromRGB(28, 62, 100) else C.PlateBottom, C.Track, 0)
+		Theme.text(
+			"Name",
+			m.name,
+			if m.userId == me then C.CyanLight else C.White,
+			scale(0.03, 0.08),
+			scale(0.52, 0.44),
+			row,
+			{ align = left, strokeThickness = 1.5, zIndex = 8 }
+		)
 		local status = if fighting then (if m.auto then "AUTO" else "MANUAL") elseif m.ready then "READY" else "WAITING"
 		if i == 1 then
-			status = "LEAD  /  " .. status
+			status = "LEAD  •  " .. status
 		end
-		UI.text(row, "Status", status, 0.025, 0.558, 0.53, 0.32, if m.ready then C.EmeraldLight else C.SteelLight, left)
+		Theme.text(
+			"Status",
+			status,
+			if m.ready then C.EmeraldLight else C.Muted,
+			scale(0.03, 0.56),
+			scale(0.52, 0.32),
+			row,
+			{ align = left, strokeThickness = 1.2, zIndex = 8 }
+		)
 		local pet = m.pet
 		if pet then
 			offered = true
 			local sprite = Sheets.pets[pet.petId]
 			if sprite then
-				UI.image(row, "Pet", sprite.portrait.image, 0.57, 0.047, 0.124, 0.906)
+				local pImg = Theme.icon("Pet", sprite.portrait.image, scale(0.57, 0.5), scale(0.13, 0.86), row, true)
+				pImg.AnchorPoint = Vector2.new(0, 0.5)
+				pImg.ZIndex = 8
 			end
-			UI.text(row, "PetName", string.upper(Pets[pet.petId].name), 0.696, 0.094, 0.288, 0.352, C.GoldLight)
-			UI.text(
+			Theme.text(
+				"PetName",
+				string.upper(Pets[pet.petId].name),
+				C.GoldLight,
+				scale(0.71, 0.10),
+				scale(0.27, 0.36),
 				row,
+				{ align = left, strokeThickness = 1.3, zIndex = 8 }
+			)
+			Theme.text(
 				"Grade",
-				PetStats.grade(pet.quality) .. "  +" .. (pet.stars or 0) .. (if picked then "  PICKED" else ""),
-				0.685,
-				0.55,
-				0.309,
-				0.327,
-				C.White
+				`{PetStats.grade(pet.quality)} +{pet.stars or 0}{if picked then " ★" else ""}`,
+				if picked then C.EmeraldLight else C.OffWhite,
+				scale(0.71, 0.54),
+				scale(0.27, 0.34),
+				row,
+				{ align = left, strokeThickness = 1.2, zIndex = 8 }
 			)
 			if leader and not fighting then
 				click(row, "ChoosePet", 0, 0, 1, 1, function()
@@ -379,75 +530,88 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 				end)
 			end
 		else
-			UI.text(row, "NoPet", "NO PET", 0.683, 0.29, 0.30, 0.4, C.SteelLight)
+			Theme.text("NoPet", "NO PET", C.Muted, scale(0.68, 0.28), scale(0.29, 0.44), row, {
+				align = right,
+				strokeThickness = 1.2,
+				zIndex = 8,
+			})
 		end
 	end
 	if #p.members == 1 then
-		UI.text(root, "Wait", "WAITING FOR A TEAMMATE", 0.02, 0.428, 0.454, 0.077, C.SteelLight)
+		local waitBox = UI.box(root, "WaitSlot", 0.010, 0.326, 0.478, 0.120, C.SteelDeep, C.Track)
+		Theme.text("Wait", "WAITING FOR A TEAMMATE...", C.Muted, scale(0.05, 0.24), scale(0.90, 0.52), waitBox, {
+			strokeThickness = 1.3,
+			zIndex = 8,
+		})
 	end
+
+	-- Right Column: 2×2 Formation Grid (FL | FR | BL | BR) with Rarity-Framed Portraits
 	local canAdd = not represented[me] or free > (if #p.members == 1 then 1 else 0)
 	for i = 1, Config.TEAM_SIZE do
 		local slot = Panel.spot(p, i)
 		local own = slot and slot.ownerId == me
+		local hDef = if slot then HeroDefs[slot.heroId] else nil
+		local rColor = if hDef then (C.Rarity[hDef.rarity] or C.Steel) else C.SteelDeep
 		local tile = UI.box(
 			root,
 			"Slot" .. i,
-			0.511 + ((i - 1) % 2) * 0.247,
-			0.197 + math.floor((i - 1) / 2) * 0.27,
-			0.23,
-			0.251,
-			if own then C.CyanLight else C.SteelDeep
+			0.506 + ((i - 1) % 2) * 0.248,
+			0.190 + math.floor((i - 1) / 2) * 0.274,
+			0.236,
+			0.256,
+			if own then C.CyanLight elseif slot then rColor else C.SteelDeep,
+			C.Track
 		)
-		UI.text(
-			tile,
-			"Position",
-			Slots.NAMES[i] .. (if slot then "   LV " .. slot.level else ""),
-			0.046,
-			0.043,
-			0.903,
-			0.202,
-			C.SteelLight,
-			left
-		)
+		Theme.gradient(tile, if slot then rColor:Lerp(C.Track, 0.78) else C.Inset, C.Track, 90)
+
+		-- Crisp FL / FR / BL / BR Badge
+		local posPill = UI.box(tile, "PosPill", 0.04, 0.05, 0.22, 0.20, C.GoldDeep, C.Ink)
+		posPill.ZIndex = 9
+		Theme.text("Code", Slots.SHORT[i], C.GoldLight, scale(0.05, 0.06), scale(0.90, 0.88), posPill, {
+			strokeThickness = 1.2,
+			zIndex = 10,
+		})
+
 		if slot then
-			local owner = member(p, slot.ownerId)
+			Theme.text("Level", `LV {slot.level}`, C.OffWhite, scale(0.28, 0.06), scale(0.68, 0.18), tile, {
+				align = right,
+				strokeThickness = 1.2,
+				zIndex = 8,
+			})
 			local art = HeroArt.of(slot.heroId, slot.ascended)
-			local icon = UI.image(tile, "Portrait", if art then art.icon.image else "", 0.032, 0.255, 0.335, 0.67)
+			local icon = UI.image(tile, "Portrait", if art then art.icon.image else "", 0.04, 0.28, 0.36, 0.66)
 			if icon.Image == "" then
 				Kit.showArt(icon, slot.heroId, true, false)
 			end
-			UI.text(
-				tile,
+			icon.ZIndex = 8
+			Theme.text(
 				"HeroName",
 				string.upper(Heroes.displayName(slot.heroId, slot.ascended)),
-				0.405,
-				0.288,
-				0.565,
-				0.24,
-				C.GoldLight,
-				left
-			)
-			UI.text(
+				rColor:Lerp(C.White, 0.25),
+				scale(0.42, 0.30),
+				scale(0.54, 0.28),
 				tile,
+				{ align = left, strokeThickness = 1.5, zIndex = 8 }
+			)
+			local owner = member(p, slot.ownerId)
+			Theme.text(
 				"Owner",
 				if owner then owner.name else "AUTO",
-				0.405,
-				0.614,
-				0.565,
-				0.227,
-				if own then C.CyanLight else C.White,
-				left
+				if own then C.CyanLight else C.OffWhite,
+				scale(0.42, 0.62),
+				scale(0.54, 0.24),
+				tile,
+				{ align = left, strokeThickness = 1.2, zIndex = 8 }
 			)
 		else
-			UI.text(
-				tile,
+			Theme.text(
 				"Empty",
-				if fighting then "AUTO" elseif canAdd then "+  ADD" else "RESERVED",
-				0.065,
-				0.36,
-				0.87,
-				0.394,
-				if canAdd then C.CyanLight else C.SteelLight
+				if fighting then "AUTO" elseif canAdd then "+  ADD HERO" else "RESERVED",
+				if canAdd then C.CyanLight else C.Muted,
+				scale(0.06, 0.38),
+				scale(0.88, 0.34),
+				tile,
+				{ strokeThickness = 1.5, zIndex = 8 }
 			)
 		end
 		if not fighting and (own or (not slot and canAdd)) then
@@ -456,6 +620,7 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			end)
 		end
 	end
+
 	local petNeeded = offered and not p.petOwner
 	local hint = if notice ~= ""
 		then notice
@@ -464,13 +629,17 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			then "TAP A MEMBER'S PET TO SELECT IT"
 			else "WAITING FOR THE LEADER TO PICK A PET")
 		elseif #p.members < 2 then "INVITE A PLAYER OR WAIT FOR SOMEONE TO JOIN"
-		elseif p.free > 0 then "TAP AN OPEN SLOT TO ADD A HERO  /  ONE PER PLAYER MINIMUM"
+		elseif p.free > 0 then "TAP AN OPEN SLOT TO ADD A HERO"
 		elseif not mine then "CHECK YOUR TEAM AND TAP READY"
 		elseif not ready then "WAITING FOR EVERYONE TO READY UP"
-		elseif leader then "EVERYONE IS READY"
+		elseif leader then "EVERYONE IS READY!"
 		else "WAITING FOR THE LEADER TO START"
-	UI.text(root, "Hint", hint, 0.012, 0.737, 0.975, 0.055, C.GoldLight)
-	button(root, "LeaveParty", "LEAVE", 0.012, 0.823, 0.172, 0.147, P.PauseActive, function()
+	Theme.text("Hint", hint, C.GoldLight, scale(0.010, 0.742), scale(0.980, 0.056), root, {
+		strokeThickness = 1.4,
+		zIndex = 8,
+	})
+
+	button(root, "LeaveParty", "LEAVE", 0.010, 0.822, 0.172, 0.150, FIGHT_PALETTE, function()
 		if fighting then
 			navigate("Confirm")
 		else
@@ -481,30 +650,30 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 		button(
 			root,
 			"PartyAuto",
-			if p.autoRaid then "AUTO RAID ON" else "AUTO RAID OFF",
-			0.206,
-			0.823,
-			0.257,
-			0.147,
+			if p.autoRaid then "AUTO: ON" else "AUTO: OFF",
+			0.200,
+			0.822,
+			0.258,
+			0.150,
 			if p.autoRaid then P.AutoOn else P.AutoOff,
 			function()
 				navigate("Auto")
 			end
 		)
 	else
-		UI.text(
-			root,
+		Theme.text(
 			"Repeat",
-			if p.autoRaid then "AUTO RAID ON" else "AUTO RAID OFF",
-			0.203,
-			0.853,
-			0.265,
-			0.075,
-			C.SteelLight
+			if p.autoRaid then "AUTO: ON" else "AUTO: OFF",
+			if p.autoRaid then C.EmeraldLight else C.Muted,
+			scale(0.200, 0.852),
+			scale(0.265, 0.080),
+			root,
+			{ strokeThickness = 1.4, zIndex = 8 }
 		)
 	end
+
 	if fighting then
-		button(root, "Continue", "BACK TO FIGHT", 0.52, 0.823, 0.464, 0.147, P.SpeedMax, function()
+		button(root, "Continue", "BACK TO FIGHT", 0.515, 0.822, 0.475, 0.150, P.AutoOn, function()
 			navigate("Resume")
 		end)
 	else
@@ -512,10 +681,10 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			root,
 			"Ready",
 			if mine then "UNREADY" else "READY",
-			0.491,
-			0.823,
-			if leader then 0.218 else 0.49,
-			0.147,
+			0.480,
+			0.822,
+			if leader then 0.228 else 0.510,
+			0.150,
 			if mine or not represented[me] then P.AutoOff else P.AutoOn,
 			function()
 				send("Ready", not mine)
@@ -526,12 +695,12 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			local start = button(
 				root,
 				"Start",
-				"START",
-				0.731,
-				0.823,
-				0.253,
-				0.147,
-				if ready and not petNeeded then P.SpeedMax else P.AutoOff,
+				"START RAID",
+				0.725,
+				0.822,
+				0.265,
+				0.150,
+				if ready and not petNeeded then FIGHT_PALETTE else P.AutoOff,
 				function()
 					send("Start")
 				end

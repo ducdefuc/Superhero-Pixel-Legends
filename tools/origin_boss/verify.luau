@@ -252,7 +252,7 @@ local function testRates()
 			return slot
 		end,
 	}
-	local expected = { { 3000, 5, 2 }, { 6600, 20, 5 }, { 10000, 200, 20 } }
+	local expected = { { 3000, 20, 4 }, { 6600, 60, 10 }, { 9600, 200, 40 } }
 	for _, boss in defs.BOSSES do
 		for tier, totals in expected do
 			local counts = { 0, 0, 0, 0, 0 }
@@ -285,7 +285,7 @@ local function testRates()
 			end
 		end
 		for i, id in boss.items do
-			assert(counts[i] == (if gear[id].rarity == "Divine" then 3 else 10), "Rush rate for " .. id)
+			assert(counts[i] == (if gear[id].rarity == "Divine" then 30 else 150), "Rush rate for " .. id)
 		end
 	end
 end

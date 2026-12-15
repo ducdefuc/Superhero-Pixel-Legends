@@ -43,13 +43,12 @@ local Config = {
 		RaidGauntletTitan = 1.3,
 		RaidDrDemise = 1.5,
 	} :: { [string]: number },
-	-- The gear roll: one a win for each member, at most one piece. A rarity's chance is split evenly
-	-- among the set's pieces of that rarity; a set with none of it has no roll for it.
-	-- Rates per clear. Around 90 to 100 wins/hour at 2x for equipped squads.
+	-- Fixed drop rate per item on a win (Normal / Hard / Nightmare). Single-drop roll rarest first,
+	-- max one piece per clear, no splitting across pieces of the same rarity.
 	ODDS = {
-		{ Legendary = 0.024, Mythic = 0.0002, Secret = 0.00002, Divine = 0.000004 },
-		{ Legendary = 0.048, Mythic = 0.00048, Secret = 0.00004, Divine = 0.000008 },
-		{ Legendary = 0.08, Mythic = 0.001, Secret = 0.00008, Divine = 0.000016 },
+		{ Legendary = 0.015, Mythic = 0.0005, Secret = 0.0001, Divine = 0.00002 },
+		{ Legendary = 0.03, Mythic = 0.001, Secret = 0.0002, Divine = 0.00005 },
+		{ Legendary = 0.05, Mythic = 0.002, Secret = 0.0004, Divine = 0.0001 },
 	} :: { { [string]: number } },
 	-- Rolled rarest first.
 	RARITIES = { "Divine", "Secret", "Mythic", "Legendary" },
