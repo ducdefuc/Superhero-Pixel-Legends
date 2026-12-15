@@ -22,7 +22,7 @@
 --     default 10): gives that many of each loot bag. The World Boss is shared by every server: in
 --     the live game these change the real boss (Studio's is a stand-in).
 --   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
---     id, dummies = 1 to 5, allies, repeats }, "Fire", "Repeat" (on) and "Exit".
+--     id, dummies = 1 to 5, allies, repeats, ascended }, "Fire", "Repeat" (on) and "Exit".
 -- Server to client: "Allowed" (bool), "State" ({ on, unkillable, lab }: lab says whether the TEST
 -- LAB runs), and after a command "Done" or "Refused" with a line to show.
 
@@ -114,7 +114,14 @@ local function readLabSpec(value: unknown): BattleService.LabSpec?
 	if dummies < 1 or dummies > 5 or dummies % 1 ~= 0 then
 		return nil
 	end
-	return { kind = kind, id = id, dummies = dummies, allies = spec.allies == true, repeats = spec.repeats == true }
+	return {
+		kind = kind,
+		id = id,
+		dummies = dummies,
+		allies = spec.allies == true,
+		repeats = spec.repeats == true,
+		ascended = spec.ascended == true,
+	}
 end
 
 function AdminService.start()

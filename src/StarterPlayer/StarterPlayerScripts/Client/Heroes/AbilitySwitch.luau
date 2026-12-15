@@ -153,9 +153,10 @@ local function fill(switch: Switch)
 			then string.upper(Passives.describe(passive, switch.ascended))
 			else "THIS HERO'S PASSIVE IS COMING SOON."
 	else
-		switch.nameLabel.Text = switch.ultimatePrefix .. string.upper(definition.ultimate.name)
+		local ultimate = if switch.ascended then HeroStats.ascendedUltimate(definition) else definition.ultimate
+		switch.nameLabel.Text = switch.ultimatePrefix .. string.upper(ultimate.name)
 		switch.nameLabel.TextColor3 = COLORS.GoldLight
-		switch.descLabel.Text = string.upper(HeroStats.describeUltimate(definition.ultimate))
+		switch.descLabel.Text = string.upper(HeroStats.describeUltimate(ultimate))
 	end
 	fit(switch)
 end
@@ -312,7 +313,8 @@ function AbilitySwitch.new(options: {
 	return switch
 end
 
--- Shows this hero on the card (its ascended passive with `ascended`), on the side last picked.
+-- Shows this hero on the card (its ascended passive and ultimate with `ascended`), on the side last
+-- picked.
 function AbilitySwitch.show(switch: Switch, definition: HeroDefinitions.HeroDefinition, ascended: boolean?)
 	switch.definition = definition
 	switch.ascended = ascended == true

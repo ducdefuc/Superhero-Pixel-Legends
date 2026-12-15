@@ -18,7 +18,8 @@ how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in 
   main and finished S3's art and checks after Codex hit its usage limit.
 - The gear abilities are done: they work in battle and all ten have their scenes (G1 to G3). Every
   pet's skill scene is done (P1 to P4).
-- **Left:** the balance pass and ascension. The kit lab readings outside the 15% band, kept for that
+- **Left:** ascension (planned 2026-12-15 in `docs/ASCENSION.md`, Phase 7 below) and the balance
+  pass. The kit lab readings outside the 15% band, kept for that
   pass, are in each batch's entry in `HERO_KITS.md` (on waves from 10, Onslay 0.62 and Professor
   Magnet 0.65 read lowest, Skull Rider 1.27 highest).
 
@@ -151,6 +152,21 @@ any time.
 | W11 | The balance check: fight length and damage per fight from new to maxed teams, a report for scaling the HP |
 | G5 | Optional: the 12 World Boss gear ability scenes, on the boss sheets' effects |
 
+## Phase 7: Ascension (about 18 sessions)
+
+The owner's 74 ascended sheets came in on 2026-12-15. The plan, the owner's answers (art-led
+ultimates, the base passive plus one new line, ascend at level 60 with the cap kept at 100) and
+Claude's proposals are in `docs/ASCENSION.md`, which also says which heroes each batch holds.
+
+| Batch | What |
+|---|---|
+| A1 | The system: save flag, `Ascend` and its cost, x1.10, ASCEND button and scene, UPGRADE > ASCENSIONS, TEST LAB switch, the kit lab's `ascended` option (playable from here, on stand-in kits) |
+| A2, A3 | Design: Rare and Epic (40), then Legendary and Mythic (34): ascended ultimates and passive lines in `tools/kits/`, priced; the owner approves each |
+| AT1 to AT3 | Tanks (18): ascended sheets, bigger ultimate scenes (Big for the Mythics), passive lines |
+| AF1 to AF5 | Fighters (24) |
+| AR1 to AR5 | Range (23) |
+| AS1, AS2 | Supports (9) |
+
 ## The order (proposal)
 
 1. Phase 0 (0a to 0c).
@@ -161,10 +177,10 @@ any time.
 6. **Origin Boss** (O1 to O10, proposal: before the balance pass, so its bosses and gear are
    balanced with the rest).
 7. **World Boss** (W1 to W11, proposal: also before the balance pass, for the same reason).
-8. **The balance pass** (`HERO_KITS.md` step 7): heroes, gear, pets and passives together, and the
-   story re-check with a Rare team (`KIT_PLAN.md` build step 6).
-9. **Ascension,** when the owner settles it: the ASCENSIONS screen, the ascended ultimates and their
-   looks.
+8. **Ascension** (A1 to AS2, `docs/ASCENSION.md`; proposal: before the balance pass, as the two
+   boss modes, so the pass covers ascended heroes too).
+9. **The balance pass** (`HERO_KITS.md` step 7): heroes, ascended heroes, gear, pets and passives
+   together, and the story re-check with a Rare team (`KIT_PLAN.md` build step 6).
 
 About 30 sessions before the balance pass: 2 foundations, 21 hero batches, 3 gear, 4 pets. After
 each class, the owner plays it before the next class starts (proposal).
@@ -227,3 +243,4 @@ each class, the owner plays it before the next class starts (proposal).
 | W10 | done 2026-12-14. The Above All’s Pillars of Creation, Prism Light and both Final Judgement outcomes. Studio checks passed. Video in `build/w10/the-above-all-pillars-of-creation.mp4` (`WORLD_BOSS.md`, “Done in W10”). |
 | W11 | done 2026-12-14. `tools/world_boss/balance.luau`: 144 fights, from new to maxed teams. The twists now use the team's own damage, and the Planetbreaker Gauntlet and Ring of Absolute Infinity were repriced (owner). Fight lengths are kept, and 25B HP is reported, not changed. Report in `WORLD_BOSS_BALANCE.md` (`WORLD_BOSS.md`, "Done in W11"). |
 | G5 | planned 2026-12-14 (`WORLD_BOSS.md`) |
+| Ascension | planned 2026-12-15 (`ASCENSION.md`); the owner's four questions answered, all 74 sheets in at full size. A1 (the system) done 2026-12-15, on stand-in kits. A2 (the Rare and Epic kits) designed and approved 2026-12-15. Next: A3 |

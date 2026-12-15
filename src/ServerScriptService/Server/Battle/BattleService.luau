@@ -49,7 +49,6 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
-local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
@@ -867,6 +866,8 @@ export type LabSpec = {
 	dummies: number,
 	allies: boolean,
 	repeats: boolean,
+	-- The hero fights ascended (docs/ASCENSION.md), whether the save's is or not.
+	ascended: boolean?,
 }
 
 -- Admin mode's TEST LAB (BattleSim.startLab), on the admin save:
@@ -897,6 +898,9 @@ function BattleService.lab(player: Player, command: string, value: any): (boolea
 			if subject == nil then
 				return false, "THE SAVE DOESN'T OWN THAT HERO"
 			end
+			if spec.ascended and HeroStats.canAscend(spec.id) then
+				subject.ascended = true
+			end
 			table.insert(team, subject)
 			if spec.allies then
 				for _, member in Progress.battleTeam(save) do
@@ -906,7 +910,7 @@ function BattleService.lab(player: Player, command: string, value: any): (boolea
 					end
 				end
 			end
-			name = HeroDefinitions[spec.id].name
+			name = HeroStats.displayName(spec.id, subject.ascended)
 		else
 			team = Progress.battleTeam(save)
 			if #team == 0 then

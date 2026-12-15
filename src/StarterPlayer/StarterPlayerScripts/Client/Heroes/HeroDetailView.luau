@@ -2,7 +2,8 @@
 -- Full-screen Comic-Tech pixel Hero Detail view, opened from the DETAILS button in HeroesMenu.
 -- Features:
 -- - Hero-colored diagonal comic spotlight slab behind large full-body pixelated hero artwork
--- - BASE FORM / ASCENDED form switcher (Ascended previews the locked silhouette & +25% bonus)
+-- - BASE FORM / ASCENDED form switcher (Ascended previews the locked silhouette and the +10% until
+--   the hero ascends: docs/ASCENSION.md)
 -- - Left column: rarity badge, hero name, class/origin/range/grade specs (tapping the origin opens
 --   the origins ring), ULTIMATE card, REMOVE/EQUIP
 -- - Right column: LV & XP bar, STATS (with the hero's gear and emblem) with green NEXT LEVEL +delta
@@ -44,7 +45,6 @@ local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices.Buttons
 -- A star's width in the star row, as a share of the row (narrower for Secret's and Divine's 7).
 local STAR_WIDTH = 0.14
-local ASCENDED_STAT_MULT = 1.25
 local GEAR_SLOT_NAMES = { "WEAPON", "ARMOR", "ACCESSORY", "EMBLEM" }
 -- The gear slots that hold gear, in the same order (the fourth is the hero's emblem).
 local GEAR_SLOTS: { GearTypes.Slot } = { "Weapon", "Armor", "Accessory" }
@@ -106,6 +106,8 @@ local PAL_DISABLED: SuperheroTheme.ButtonPalette = {
 export type Callbacks = {
 	onEquipToggle: (heroId: string) -> (),
 	onLevelUp: (heroId: string) -> (),
+	-- ASCEND was pressed on a hero that isn't ascended: open the ASCEND popup (AscendModal).
+	onAscend: (heroId: string) -> (),
 	onClose: () -> (),
 	-- The hero's origin was tapped: show the origins ring on it.
 	onShowOrigin: (origin: Origins.Origin) -> (),
@@ -397,6 +399,7 @@ local function refresh(detail: HeroDetailView)
 	local isOwned = hero ~= nil
 	local level = if hero then hero.level else 1
 	local grade = if hero then hero.grade else 0
+	local ascended = hero ~= nil and hero.ascended == true
 	-- Secret and Divine heroes don't ascend: no BASE FORM / ASCENDED tabs or ASCEND button, and
 	-- LEVEL UP takes the whole row.
 	local ascends = HeroStats.canAscend(heroId)
@@ -411,6 +414,8 @@ local function refresh(detail: HeroDetailView)
 	detail.levelUpButton.root.Size = UDim2.fromScale(levelUpWidth, 0.13)
 	detail.costLabel.Size = UDim2.fromScale(levelUpWidth, 0.05)
 	local ascendedPreview = detail.form == "Ascended"
+	-- The ascended form not unlocked yet: a silhouette and what ascending would add.
+	local lockedPreview = ascendedPreview and not ascended
 
 	-- Form toggle tab visuals
 	detail.baseTab.setPalette(if not ascendedPreview then PAL_FORM_ACTIVE else PAL_BACK)
@@ -457,7 +462,8 @@ local function refresh(detail: HeroDetailView)
 		star.ImageTransparency = if isOwned then 0 else 0.5
 	end
 
-	detail.nameLabel.Text = string.upper(def.name)
+	-- Once ascended the hero goes by its ascended name; the BASE FORM tab keeps the old one.
+	detail.nameLabel.Text = string.upper(HeroStats.displayName(heroId, ascendedPreview))
 	-- What the hero wears, its Bond passive, and the equipped pet's passive count in its stats, as in
 	-- battle (only a recruited hero wears anything).
 	local bondLevel = if hero then hero.bondLevel or 1 else 1
@@ -469,10 +475,11 @@ local function refresh(detail: HeroDetailView)
 		end
 	end
 	gear = HeroStats.addBonuses(gear :: any, petPassive :: any)
-	local stats = HeroStats.stats(heroId, level, grade, gear)
+	local stats = HeroStats.stats(heroId, level, grade, gear, ascended)
 	local rangeText = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
-	detail.subLabel.Text = if ascendedPreview
+	detail.subLabel.Text = if lockedPreview
 		then `ASCENDED {string.upper(def.role)}  •  NEW FORM`
+		elseif ascendedPreview then `ASCENDED {string.upper(def.role)}  •  {rangeText}`
 		else `{string.upper(def.role)}  •  {rangeText}`
 	detail.subLabel.TextColor3 = if ascendedPreview then COLORS.PurpleLight else def.color:Lerp(COLORS.White, 0.35)
 
@@ -523,12 +530,14 @@ local function refresh(detail: HeroDetailView)
 	detail.heroImage.Image = img
 	detail.heroImage.BackgroundTransparency = if img == "" then 0 else 1
 	detail.heroImage.BackgroundColor3 = def.color
-	if ascendedPreview or not isOwned then
+	-- (The ascended sheets come with each hero's build batch; until then an ascended hero shows its
+	-- base art.)
+	if lockedPreview or not isOwned then
 		detail.heroImage.ImageColor3 = Color3.fromRGB(10, 12, 22)
 	else
 		detail.heroImage.ImageColor3 = COLORS.White
 	end
-	detail.ascendOverlay.Visible = ascendedPreview
+	detail.ascendOverlay.Visible = lockedPreview
 
 	-- Right Level & XP
 	local maxed = level >= HeroStats.MAX_LEVEL
@@ -541,31 +550,32 @@ local function refresh(detail: HeroDetailView)
 		else `{SuperheroTheme.withCommas(xp)} / {SuperheroTheme.withCommas(toNext)} XP`
 	detail.xpMeter.setValue(if maxed then 1 elseif isOwned then xp / math.max(toNext, 1) else 0, 0.2)
 
-	-- Stats + NEXT LEVEL (or ASCENDED +25% preview!) green/violet deltas
-	local pwr = HeroStats.power(heroId, level, grade, gear)
+	-- Stats + NEXT LEVEL (or, before ascending, what ascending adds) green/violet deltas
+	local pwr = HeroStats.power(heroId, level, grade, gear, ascended)
 	detail.statPower.value.Text = SuperheroTheme.withCommas(pwr)
 	detail.statHealth.value.Text = SuperheroTheme.withCommas(stats.maxHp)
 	detail.statAttack.value.Text = SuperheroTheme.withCommas(stats.attack)
 	detail.statSpeed.value.Text = `{string.format("%.2f", 1 / stats.attackInterval)}/S`
 	detail.statCrit.value.Text = `{math.round(stats.critChance * 100)}%`
 
-	if ascendedPreview then
-		detail.deltaHeader.Text = "ASCENDED (+25%)"
+	if lockedPreview then
+		local upStats = HeroStats.stats(heroId, level, grade, gear, true)
+		local upPwr = HeroStats.power(heroId, level, grade, gear, true)
+		detail.deltaHeader.Text = `ASCENDED (+{math.round((HeroStats.ASCENDED_STATS - 1) * 100)}%)`
 		detail.deltaHeader.TextColor3 = COLORS.PurpleLight
 		detail.statPower.delta.TextColor3 = COLORS.PurpleLight
 		detail.statHealth.delta.TextColor3 = COLORS.PurpleLight
 		detail.statAttack.delta.TextColor3 = COLORS.PurpleLight
-		detail.statPower.delta.Text = `+{SuperheroTheme.withCommas(math.round(pwr * (ASCENDED_STAT_MULT - 1)))}`
-		detail.statHealth.delta.Text =
-			`+{SuperheroTheme.withCommas(math.round(stats.maxHp * (ASCENDED_STAT_MULT - 1)))}`
+		detail.statPower.delta.Text = `+{SuperheroTheme.withCommas(math.max(upPwr - pwr, 0))}`
+		detail.statHealth.delta.Text = `+{SuperheroTheme.withCommas(math.max(upStats.maxHp - stats.maxHp, 0))}`
 		detail.statAttack.delta.Text =
-			`+{SuperheroTheme.withCommas(math.round(stats.attack * (ASCENDED_STAT_MULT - 1)))}`
+			`+{SuperheroTheme.withCommas(math.round(math.max(upStats.attack - stats.attack, 0) * 10) / 10)}`
 		detail.statSpeed.delta.Text = "NEW FORM"
 		detail.statSpeed.delta.TextColor3 = COLORS.GoldLight
 		detail.statCrit.delta.Text = ""
 	elseif not maxed then
-		local nextStats = HeroStats.stats(heroId, level + 1, grade, gear)
-		local nextPwr = HeroStats.power(heroId, level + 1, grade, gear)
+		local nextStats = HeroStats.stats(heroId, level + 1, grade, gear, ascended)
+		local nextPwr = HeroStats.power(heroId, level + 1, grade, gear, ascended)
 		detail.deltaHeader.Text = "NEXT LEVEL"
 		detail.deltaHeader.TextColor3 = COLORS.EmeraldLight
 		detail.statPower.delta.TextColor3 = COLORS.EmeraldLight
@@ -632,9 +642,10 @@ local function refresh(detail: HeroDetailView)
 		StatsPanel.show(
 			detail.statsPanel,
 			heroId,
-			HeroStats.sheet(heroId, level, grade, gear),
+			HeroStats.sheet(heroId, level, grade, gear, ascended),
 			grade,
-			HeroStats.power(heroId, level, grade, gear)
+			HeroStats.power(heroId, level, grade, gear, ascended),
+			ascended
 		)
 	end
 
@@ -680,6 +691,27 @@ local function refresh(detail: HeroDetailView)
 		detail.levelUpButton.setPalette(PAL_FORM_ACTIVE)
 		detail.costLabel.Text = `NEXT LV: {SuperheroTheme.withCommas(needed)} XP`
 		detail.costLabel.TextColor3 = COLORS.EmeraldLight
+	end
+
+	-- ASCEND button: what stops the hero ascending, or its cost.
+	if ascends then
+		local problem = HeroStats.ascendProblem(heroId, hero, view.gems)
+		if ascended then
+			detail.ascendButton.setText("ASCENDED")
+			detail.ascendButton.setPalette(PAL_ASCEND_ACTIVE)
+			detail.ascendNote.Text = "NEW FORM UNLOCKED"
+			detail.ascendNote.TextColor3 = COLORS.PurpleLight
+		elseif problem == nil or problem == "NOT ENOUGH GEMS" then
+			detail.ascendButton.setText("ASCEND")
+			detail.ascendButton.setPalette(PAL_ASCEND_ACTIVE)
+			detail.ascendNote.Text = `{SuperheroTheme.withCommas(HeroStats.ASCEND_COST)} GEMS`
+			detail.ascendNote.TextColor3 = if problem then COLORS.Muted else COLORS.CyanLight
+		else
+			detail.ascendButton.setText("ASCEND")
+			detail.ascendButton.setPalette(PAL_DISABLED)
+			detail.ascendNote.Text = problem
+			detail.ascendNote.TextColor3 = COLORS.Muted
+		end
 	end
 end
 
@@ -1352,7 +1384,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 
 	SuperheroTheme.text(
 		"RevealSub",
-		"NEW HERO FORM  •  COMING SOON",
+		`NEW HERO FORM  •  LEVEL {HeroStats.ASCEND_LEVEL}`,
 		COLORS.PurpleLight,
 		UDim2.fromScale(0.06, 0.715),
 		UDim2.fromScale(0.88, 0.055),
@@ -1606,7 +1638,6 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		size = UDim2.fromScale(0.41, 0.13),
 		parent = rightCol,
 		palette = PAL_ASCEND_ACTIVE,
-		icon = UiIcons.Lock,
 		zIndex = 7,
 	})
 	local ascendNote = SuperheroTheme.text(
@@ -1788,14 +1819,29 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		end
 	end)
 	ascendButton.root.Activated:Connect(function()
+		local heroId = detail.heroId
+		local view = detail.view
+		if heroId == nil or view == nil then
+			return
+		end
 		local switched = detail.form ~= "Ascended"
 		detail.form = "Ascended"
 		refresh(detail)
 		if switched then
 			playBannerSlam(detail)
 		end
-		SoundPlayer.play("ui_error")
-		showToast(detail, "HERO ASCENSION (NEW FORM) COMING SOON!")
+		local hero = view.heroes[heroId]
+		if hero and hero.ascended then
+			return
+		end
+		local problem = HeroStats.ascendProblem(heroId, hero, view.gems)
+		if problem == nil or problem == "NOT ENOUGH GEMS" then
+			-- The popup says what it costs and what the player has.
+			callbacks.onAscend(heroId)
+		else
+			SoundPlayer.play("ui_error")
+			showToast(detail, problem)
+		end
 	end)
 
 	PixelCanvas.onTopbarChanged(parent, function(safeLeftX: number, safeBottomY: number)
@@ -1828,7 +1874,9 @@ function HeroDetailView.open(
 	initialForm: ("Base" | "Ascended")?
 )
 	detail.heroId = heroId
-	detail.form = initialForm or "Base"
+	-- An ascended hero opens on its ascended form.
+	local hero = view.heroes[heroId]
+	detail.form = initialForm or (if hero and hero.ascended then "Ascended" else "Base")
 	detail.view = view
 	detail.draftTeam = draftTeam
 	detail.toastLabel.Visible = false

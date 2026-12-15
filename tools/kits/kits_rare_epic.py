@@ -1,4 +1,8 @@
-"""The Rare and Epic heroes' kits (docs/KIT_PLAN.md). See kits.py."""
+"""The Rare and Epic heroes' kits (docs/KIT_PLAN.md). See kits.py.
+
+Their ascended kits here (the last two parts of each H) are the 2026-12-12 plan: the base move bigger and
+one number raised. The 2026-12-15 design in ascended_rare_epic.py (docs/ASCENSION.md, A2) replaces them;
+they stay as the record, and as where its "Bigger" kits started."""
 
 import price
 from kitlib import H, P, U

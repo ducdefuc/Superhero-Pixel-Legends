@@ -813,7 +813,9 @@ function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?)
 	local names: { [number]: string } = {}
 	local own = if definition then definition.passive else nil
 	if own then
-		table.move(own.blocks, 1, #own.blocks, 1, blocks)
+		-- An ascended hero fights with its ascended blocks (docs/ASCENSION.md).
+		local ownBlocks = if hero.ascended and own.ascended then own.ascended else own.blocks
+		table.move(ownBlocks, 1, #ownBlocks, 1, blocks)
 	end
 	for _, piece in pieces or {} do
 		local gear = GearDefinitions[piece.gearId]

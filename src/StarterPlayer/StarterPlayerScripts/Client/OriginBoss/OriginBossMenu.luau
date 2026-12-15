@@ -976,7 +976,7 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 	local at = table.find(squad, heroId)
 	local shortTarget = TeamSlots.SHORT[target] or `S{target}`
 
-	menu.pickerDetailName.Text = string.upper(def.name)
+	menu.pickerDetailName.Text = string.upper(HeroStats.displayName(heroId, hero.ascended))
 	SuperheroTheme.setRarityBadge(menu.pickerDetailRarity, def.rarity)
 	SuperheroTheme.styleRarityRim(menu.pickerDetailRimGrad, def.rarity)
 	SuperheroTheme.styleRarityPlate(menu.pickerDetailPlateGrad, def.rarity)
@@ -1003,8 +1003,8 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 	local bondLevel = hero.bondLevel or 1
 	local bonus = EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel)
 	bonus = HeroStats.addBonuses(bonus :: any, PetStats.equippedPassive(view.pets, view.equippedPet) :: any)
-	local stats = HeroStats.stats(heroId, level, grade, bonus)
-	local power = HeroStats.power(heroId, level, grade, bonus)
+	local stats = HeroStats.stats(heroId, level, grade, bonus, hero.ascended)
+	local power = HeroStats.power(heroId, level, grade, bonus, hero.ascended)
 	local rangeKind = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
 
 	menu.pickerDetailLevel.Text = `LV {level} / {HeroStats.MAX_LEVEL}`
@@ -1024,7 +1024,7 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 		menu.pickerDetailSlotBadge.Visible = false
 	end
 
-	AbilitySwitch.show(menu.pickerAbilitySwitch, def, grade > 0)
+	AbilitySwitch.show(menu.pickerAbilitySwitch, def, hero.ascended)
 
 	if at == target then
 		menu.pickerAction.setText(`REMOVE ({shortTarget})`)

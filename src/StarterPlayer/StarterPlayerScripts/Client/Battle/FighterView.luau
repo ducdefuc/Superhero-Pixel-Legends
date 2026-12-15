@@ -15,6 +15,7 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
@@ -292,7 +293,7 @@ local FighterView = {}
 local function nameAndColor(info: FighterInfo): (string, Color3)
 	if info.side == "Hero" then
 		local definition = HeroDefinitions[info.defId]
-		return definition.name, definition.color
+		return HeroStats.displayName(info.defId, info.ascended), definition.color
 	end
 	local definition = EnemyDefinitions[info.defId]
 	return definition.name, definition.color

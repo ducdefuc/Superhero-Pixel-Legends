@@ -12,6 +12,7 @@ local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local EmblemEffects = require(script.Parent.EmblemEffects)
@@ -333,7 +334,8 @@ local function refresh(page: EmblemsPage)
 	refreshShowcase(page)
 	if heroId and view then
 		local definition = HeroDefinitions[heroId]
-		page.heroName.Text = string.upper(definition.name)
+		local hero = view.heroes[heroId]
+		page.heroName.Text = string.upper(HeroStats.displayName(heroId, hero ~= nil and hero.ascended))
 		page.heroName.TextColor3 = definition.color:Lerp(COLORS.White, 0.35)
 		if not page.rolling then
 			showEmblem(page, view.emblems[heroId])

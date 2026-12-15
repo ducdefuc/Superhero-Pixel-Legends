@@ -44,6 +44,8 @@ local EmblemAutoModal = require(script.Parent.EmblemAutoModal)
 local EmblemsPage = require(script.Parent.EmblemsPage)
 local HeroDetailView = require(script.Parent.HeroDetailView)
 local LevelUpModal = require(script.Parent.LevelUpModal)
+local AscendModal = require(script.Parent.AscendModal)
+local AscensionsList = require(script.Parent.AscensionsList)
 local TeamSwap = require(script.Parent.TeamSwap)
 local UpgradeHub = require(script.Parent.UpgradeHub)
 local ForgeTheme = require(script.Parent.Parent.Gear.ForgeTheme)
@@ -165,6 +167,8 @@ local SWAP_PALETTE: SuperheroTheme.ButtonPalette = {
 
 export type Callbacks = {
 	onUseScroll: (heroId: string, kind: string, count: number) -> (),
+	-- ASCEND in the ASCEND popup (AscendModal): asks the server (PlayerData "Ascend").
+	onAscend: (heroId: string) -> (),
 	onClose: (team: { string }) -> (),
 	-- The hero details' gear picker (HeroDetailView); gearAnswered passes the server's answer back.
 	onGearEquip: (id: number, heroId: string) -> (),
@@ -271,6 +275,8 @@ export type HeroesMenu = {
 	modal: SuperheroTheme.Modal,
 	detailView: HeroDetailView.HeroDetailView,
 	levelUpModal: LevelUpModal.LevelUpModal,
+	ascendModal: AscendModal.AscendModal,
+	ascensionsList: AscensionsList.AscensionsList,
 	bondModal: BondModal.BondModal,
 	originRing: OriginRing.OriginRing,
 	tabs: { [TabName]: SuperheroTheme.ArcadeButton },
@@ -1208,7 +1214,7 @@ local function bestTeamFor(view: PlayerView): { string }
 	)
 	for heroId, hero in view.heroes do
 		if HeroDefinitions[heroId] then
-			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, gear[heroId])
+			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, gear[heroId], hero.ascended)
 			table.insert(ids, heroId)
 		end
 	end
@@ -1365,6 +1371,8 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 		tile.levelLabel.TextColor3 = if isOwned then COLORS.GoldLight else COLORS.Muted
 	end
 	if tile.nameLabel then
+		-- An ascended hero goes by its ascended name (docs/ASCENSION.md).
+		tile.nameLabel.Text = string.upper(HeroStats.displayName(tile.heroId, hero ~= nil and hero.ascended))
 		tile.nameLabel.TextColor3 = if isOwned then COLORS.White else COLORS.Muted
 	end
 	if tile.originText then
@@ -1424,7 +1432,7 @@ local function refreshSlots(menu: HeroesMenu)
 			showEmblemBadge(slot.emblemIcon, if view then view.emblems[heroId] else nil)
 			SuperheroTheme.styleRarityGlow(slot.glow, def.rarity, true)
 			SuperheroTheme.styleRarityPlate(slot.plateGradient, def.rarity)
-			slot.nameLabel.Text = string.upper(def.name)
+			slot.nameLabel.Text = string.upper(HeroStats.displayName(heroId :: string, hero ~= nil and hero.ascended))
 			slot.nameLabel.TextColor3 = COLORS.White
 			slot.levelLabel.Text = if hero then `LV {hero.level}` else ""
 			setStarRow(slot.stars, heroId, false)
@@ -1493,7 +1501,9 @@ local function refreshTeamGrid(menu: HeroesMenu)
 			local def = HeroDefinitions[heroId]
 			local matchesRole = roleFilter == "ALL" or def.role == roleFilter
 			local matchesOrigin = originFilter == "ALL" or def.origin == originFilter
-			local matchesQuery = query == "" or string.find(string.lower(def.name), query, 1, true) ~= nil
+			local matchesQuery = query == ""
+				or string.find(string.lower(def.name), query, 1, true) ~= nil
+				or string.find(string.lower(def.ascendedName or ""), query, 1, true) ~= nil
 			if matchesRole and matchesOrigin and matchesQuery then
 				table.insert(list, heroId)
 			end
@@ -1513,8 +1523,8 @@ local function refreshTeamGrid(menu: HeroesMenu)
 				return ha.level > hb.level
 			end
 		elseif sortMode == "POWER" then
-			local pa = HeroStats.power(a, ha.level, ha.grade, gear[a])
-			local pb = HeroStats.power(b, hb.level, hb.grade, gear[b])
+			local pa = HeroStats.power(a, ha.level, ha.grade, gear[a], ha.ascended)
+			local pb = HeroStats.power(b, hb.level, hb.grade, gear[b], hb.ascended)
 			if pa ~= pb then
 				return pa > pb
 			end
@@ -1593,7 +1603,9 @@ local function refreshIndexGrid(menu: HeroesMenu)
 		local matchesRole = roleFilter == "ALL" or def.role == roleFilter
 		local matchesRarity = rarityFilter == "ALL" or def.rarity == rarityFilter
 		local matchesOrigin = originFilter == "ALL" or def.origin == originFilter
-		local matchesQuery = query == "" or string.find(string.lower(def.name), query, 1, true) ~= nil
+		local matchesQuery = query == ""
+			or string.find(string.lower(def.name), query, 1, true) ~= nil
+			or string.find(string.lower(def.ascendedName or ""), query, 1, true) ~= nil
 		if matchesRole and matchesRarity and matchesOrigin and matchesQuery then
 			table.insert(visible, heroId)
 		end
@@ -1640,7 +1652,8 @@ local function refreshDossier(menu: HeroesMenu)
 
 	d.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	d.originButton.Image = UiIcons.Origins[def.origin]
-	d.nameLabel.Text = string.upper(def.name)
+	local ascended = hero ~= nil and hero.ascended == true
+	d.nameLabel.Text = string.upper(HeroStats.displayName(heroId, ascended))
 	SuperheroTheme.setRarityBadge(d.rarityBadge, def.rarity)
 	SuperheroTheme.styleRarityGlow(d.stageGlow, def.rarity, isOwned)
 	showCardArt(d.picture, heroId, isOwned)
@@ -1659,7 +1672,7 @@ local function refreshDossier(menu: HeroesMenu)
 	-- Its gear, emblem, Bond and the equipped pet count, as in battle and in the team's power.
 	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel) else nil
 	gear = HeroStats.addBonuses(gear :: any, PetStats.equippedPassive(view.pets, view.equippedPet) :: any)
-	local stats = HeroStats.stats(heroId, level, grade, gear)
+	local stats = HeroStats.stats(heroId, level, grade, gear, ascended)
 	local rangeKind = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
 	d.combatTag.Text = rangeKind
 
@@ -1673,11 +1686,11 @@ local function refreshDossier(menu: HeroesMenu)
 
 	d.hpValue.Text = SuperheroTheme.withCommas(stats.maxHp)
 	d.atkValue.Text = SuperheroTheme.withCommas(stats.attack)
-	d.pwrValue.Text = SuperheroTheme.withCommas(HeroStats.power(heroId, level, grade, gear))
+	d.pwrValue.Text = SuperheroTheme.withCommas(HeroStats.power(heroId, level, grade, gear, ascended))
 	d.extraStats.Text =
 		`SPD {string.format("%.2f", 1 / stats.attackInterval)}/S  •  CRIT {math.round(stats.critChance * 100)}%`
 
-	AbilitySwitch.show(d.abilitySwitch, def)
+	AbilitySwitch.show(d.abilitySwitch, def, ascended)
 
 	-- REMOVE / EQUIP / SWAP button state
 	local slotIndex = table.find(menu.draft, heroId)
@@ -2015,6 +2028,10 @@ local function showScreen(menu: HeroesMenu, screen: Screen?)
 	if screen ~= "Gear" then
 		GearPage.hide(menu.gearPage)
 	end
+	-- ASCENSIONS sits over UPGRADE only.
+	if screen ~= "Upgrade" then
+		AscensionsList.close(menu.ascensionsList)
+	end
 	-- The UPGRADE pop-up shows over the Heroes window, which stays open behind it.
 	local shownModals: { [SuperheroTheme.Modal]: boolean } = {
 		[menu.modal] = screen == "Heroes" or screen == "Upgrade",
@@ -2064,6 +2081,8 @@ local function close(menu: HeroesMenu)
 	cancelDrag(menu)
 	TeamSwap.close(menu.teamSwap)
 	LevelUpModal.close(menu.levelUpModal)
+	AscendModal.close(menu.ascendModal)
+	AscensionsList.close(menu.ascensionsList)
 	BondModal.close(menu.bondModal)
 	EmblemAutoModal.close(menu.emblemAutoModal)
 	menu.emblemsBack = nil
@@ -2370,6 +2389,11 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 				LevelUpModal.open(menu.levelUpModal, heroId, menu.view)
 			end
 		end,
+		onAscend = function(heroId: string)
+			if menu.view then
+				AscendModal.open(menu.ascendModal, heroId, menu.view)
+			end
+		end,
 		onClose = function()
 			refresh(menu)
 		end,
@@ -2400,6 +2424,22 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	local levelUpModal = LevelUpModal.create(menuLayer, {
 		onUseScroll = callbacks.onUseScroll,
 	})
+	-- ASCEND popup and the ascending scene, over Heroes and Hero Details.
+	local ascendModal = AscendModal.create(menuLayer, {
+		onAscend = callbacks.onAscend,
+	})
+	-- UPGRADE > ASCENSIONS: a tap on a hero opens its details on the ascended form.
+	local ascensionsList = AscensionsList.create(menuLayer, {
+		onPick = function(heroId: string)
+			AscensionsList.close(menu.ascensionsList)
+			local view = menu.view
+			if view then
+				showScreen(menu, "Heroes")
+				menu.selectedHero = heroId
+				HeroDetailView.open(menu.detailView, heroId, view, menu.draft, "Ascended")
+			end
+		end,
+	})
 	-- BOND sub-screen, over Heroes and Hero Details.
 	local bondModal = BondModal.create(menuLayer, {
 		onSetBondHero = callbacks.onSetBondHero,
@@ -2412,6 +2452,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		modal = modal,
 		detailView = detailView,
 		levelUpModal = levelUpModal,
+		ascendModal = ascendModal,
+		ascensionsList = ascensionsList,
 		bondModal = bondModal,
 		originRing = originRing,
 		teamSwap = teamSwap,
@@ -2540,6 +2582,24 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	end
 	upgradeHub.emblemsCard.Activated:Connect(function()
 		openEmblems(menu, nil)
+	end)
+	upgradeHub.ascensionsCard.Activated:Connect(function()
+		if menu.view then
+			AscensionsList.open(ascensionsList, menu.view)
+		end
+	end)
+	-- ASCENSIONS: back goes to UPGRADE (still open behind it); X and the shade close just the list.
+	local ascensionsBack = ascensionsList.modal.backButton
+	if ascensionsBack then
+		ascensionsBack.root.Activated:Connect(function()
+			AscensionsList.close(ascensionsList)
+		end)
+	end
+	ascensionsList.modal.closeButton.root.Activated:Connect(function()
+		AscensionsList.close(ascensionsList)
+	end)
+	ascensionsList.modal.shade.Activated:Connect(function()
+		AscensionsList.close(ascensionsList)
 	end)
 	local gearBack = gearModal.backButton
 	if gearBack then
@@ -2710,6 +2770,8 @@ function HeroesMenu.setData(menu: HeroesMenu, view: PlayerView)
 	GearPage.setData(menu.gearPage, view)
 	TeamSwap.setData(menu.teamSwap, view)
 	LevelUpModal.setData(menu.levelUpModal, view)
+	AscendModal.setData(menu.ascendModal, view)
+	AscensionsList.setData(menu.ascensionsList, view)
 	BondModal.setData(menu.bondModal, view)
 	if menu.screen == nil then
 		return

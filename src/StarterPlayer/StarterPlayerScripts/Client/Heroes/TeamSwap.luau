@@ -208,7 +208,7 @@ local function refresh(swap: TeamSwap)
 	local definition = HeroDefinitions[heroId]
 	local hero = view.heroes[heroId]
 	MenuKit.showArt(swap.inArt, heroId, true, false)
-	swap.inName.Text = string.upper(definition.name)
+	swap.inName.Text = string.upper(HeroStats.displayName(heroId, hero ~= nil and hero.ascended))
 	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.OffWhite
 	swap.inInfo.Text = `LV {if hero then hero.level else 1}   <font color="#{rarityColor:ToHex()}">{string.upper(
 		definition.rarity

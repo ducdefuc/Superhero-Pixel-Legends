@@ -113,7 +113,7 @@ pictures are for menus and keep their full resolution.
    `effectScale`. An ultimate's pieces can each get their own size instead:
    `"ultimateEffectHeights": {"<piece>": 0.9}` makes that piece 0.9 times the hero's height, and
    `"ultimateEffectWidths"` does the same by width (for wide, flat pieces like cracks or a beam).
-   Pieces without one keep `ultimateEffectScale`. Gauntlet Titan is a full example. `displayScale` sizes the hero against the others (the owner's rule since 2026-12-12: the top of the head, without horns, crowns, tails or flames, is `heroHeight` above the feet; a hero whose first idle frame is taller than its head gets the scale that brings its head up to that line; heroes the owner calls naturally bigger get 1.1 or 1.2 on top). In `heroes.json`, Akoya is a full
+   Pieces without one keep `ultimateEffectScale`. Gauntlet Titan is a full example. `displayScale` sizes the hero against the others (the owner's rule since 2026-12-12: the top of the head, without horns, crowns, tails or flames, is `heroHeight` above the feet; since 2026-12-15 also without helmet spikes, antennae, sparks, auras or a raised weapon, and the feet are the soles, with nothing hanging below them in the pose (owner: "I dont want accessories to be included in the sizing"); a hero whose first idle frame is taller than its head gets the scale that brings its head up to that line; heroes the owner calls naturally bigger get 1.1 or 1.2 on top). In `heroes.json`, Akoya is a full
    example of a melee hero and Oracle of a ranged one.
 3. **Cut:** `python tools/sprites/build.py cut`. Check `build/sprites/preview.png`: every frame should
    be whole, with the feet on the bottom line of its cell. Check `build/sprites/scene.png` for size.

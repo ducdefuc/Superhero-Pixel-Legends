@@ -7,15 +7,17 @@
 -- - Top row: < and > step through every hero (by class, then name) or every pet (by rarity, then
 --   name), with its portrait, name, place in the list and its ultimate or skill.
 -- - Bottom row: HEROES or PETS, 1, 3 or 5 dummies, ALLIES (a hero with the save's team behind it),
---   REPEAT, FIRE and EXIT (the battle goes back to the save's checkpoint).
--- - Keys: left and right step, up and down switch heroes and pets, space fires, R is REPEAT and
---   1, 3 and 5 set the dummies.
+--   REPEAT, FIRE, ASCEND (the hero ascended, whether the save's is or not: docs/ASCENSION.md) and
+--   EXIT (the battle goes back to the save's checkpoint).
+-- - Keys: left and right step, up and down switch heroes and pets, space fires, R is REPEAT, A is
+--   ASCEND and 1, 3 and 5 set the dummies.
 -- Everything it does is the server's: it sends ("Lab", command, value) on the Admin remote.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -37,7 +39,7 @@ local DUMMY_COUNTS = { 1, 3, 5 }
 local SEND_DELAY = 0.2
 -- How long the server's answer stays on the bar.
 local MESSAGE_SECONDS = 2.5
-local HINT = "KEYS: LEFT/RIGHT NEXT, UP/DOWN HEROES OR PETS, SPACE FIRE, R REPEAT, 1 3 5 DUMMIES"
+local HINT = "KEYS: LEFT/RIGHT NEXT, UP/DOWN HEROES OR PETS, SPACE FIRE, R REPEAT, A ASCEND, 1 3 5 DUMMIES"
 
 -- Buttons that aren't picked or switched on.
 local IDLE: SuperheroTheme.ButtonPalette = PALETTES.AutoOff
@@ -64,6 +66,7 @@ export type TestLab = {
 	dummies: number,
 	allies: boolean,
 	repeats: boolean,
+	ascended: boolean,
 	-- Counts steps, so only the last of quick ones is sent (SEND_DELAY).
 	sendVersion: number,
 	messageVersion: number,
@@ -75,6 +78,7 @@ export type TestLab = {
 	dummyButtons: { [number]: ArcadeButton },
 	alliesButton: ArcadeButton,
 	repeatButton: ArcadeButton,
+	ascendButton: ArcadeButton,
 }
 
 local TestLab = {}
@@ -123,12 +127,15 @@ local function refresh(lab: TestLab)
 	if lab.kind == "Hero" then
 		local hero = HeroDefinitions[id]
 		local sprite = SpriteSheets.heroes[id]
+		local ascended = lab.ascended and HeroStats.canAscend(id)
 		lab.portrait.Image = if sprite then sprite.icon.image else ""
-		lab.nameLabel.Text = string.upper(hero.name)
+		lab.nameLabel.Text = string.upper(HeroStats.displayName(id, ascended))
 		-- Its ultimate and its passive (or that it has none yet).
 		local passive = if hero.passive then hero.passive.name else "no passive"
-		lab.infoLabel.Text =
-			string.upper(`HERO {place} | {hero.role} | {hero.rarity} | {hero.ultimate.name} | {passive}`)
+		local ultimate = HeroStats.ultimateOf(id, ascended).name
+		lab.infoLabel.Text = string.upper(
+			`HERO {place} | {hero.role} | {hero.rarity}{if ascended then " ASCENDED" else ""} | {ultimate} | {passive}`
+		)
 		lab.nameLabel.TextColor3 = COLORS.Rarity[hero.rarity] or COLORS.White
 	else
 		local pet = PetDefinitions[id]
@@ -148,6 +155,9 @@ local function refresh(lab: TestLab)
 	lab.alliesButton.root.Visible = lab.kind == "Hero"
 	lab.alliesButton.setPalette(if lab.allies then PALETTES.AutoOn else IDLE)
 	lab.repeatButton.setPalette(if lab.repeats then PALETTES.AutoOn else IDLE)
+	-- ASCEND is for heroes that ascend (Rare to Mythic).
+	lab.ascendButton.root.Visible = lab.kind == "Hero"
+	lab.ascendButton.setPalette(if lab.ascended and HeroStats.canAscend(subject(lab)) then PALETTES.AutoOn else IDLE)
 end
 
 local function sendStart(lab: TestLab)
@@ -158,6 +168,7 @@ local function sendStart(lab: TestLab)
 		dummies = lab.dummies,
 		allies = lab.allies,
 		repeats = lab.repeats,
+		ascended = lab.ascended,
 	})
 end
 
@@ -302,7 +313,8 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 	)
 	local alliesButton = button(body, "Allies", "ALLIES", 0.39, rowY, 0.1, rowH)
 	local repeatButton = button(body, "Repeat", "REPEAT", 0.496, rowY, 0.11, rowH)
-	local fireButton = button(body, "Fire", "FIRE!", 0.62, rowY, 0.2, rowH, PALETTES.Summon)
+	local fireButton = button(body, "Fire", "FIRE!", 0.62, rowY, 0.12, rowH, PALETTES.Summon)
+	local ascendButton = button(body, "Ascend", "ASCEND", 0.746, rowY, 0.082, rowH)
 	local exitButton = button(body, "Exit", "EXIT", 0.834, rowY, 0.154, rowH, CRIMSON)
 	local hintLabel = SuperheroTheme.text(
 		"Hint",
@@ -323,6 +335,7 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		dummies = 3,
 		allies = false,
 		repeats = false,
+		ascended = false,
 		sendVersion = 0,
 		messageVersion = 0,
 		portrait = portrait,
@@ -333,6 +346,7 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 		dummyButtons = dummyButtons,
 		alliesButton = alliesButton,
 		repeatButton = repeatButton,
+		ascendButton = ascendButton,
 	}
 	refresh(lab)
 
@@ -362,6 +376,13 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 	repeatButton.root.Activated:Connect(function()
 		toggleRepeat(lab)
 	end)
+	local function toggleAscended()
+		lab.ascended = not lab.ascended
+		SoundPlayer.play(if lab.ascended then "ui_toggle_on" else "ui_toggle_off")
+		refresh(lab)
+		sendSoon(lab)
+	end
+	ascendButton.root.Activated:Connect(toggleAscended)
 	fireButton.root.Activated:Connect(function()
 		fire(lab)
 	end)
@@ -387,6 +408,8 @@ function TestLab.create(menuLayer: Frame, callbacks: Callbacks): TestLab
 			fire(lab)
 		elseif key == Enum.KeyCode.R then
 			toggleRepeat(lab)
+		elseif key == Enum.KeyCode.A and lab.kind == "Hero" then
+			toggleAscended()
 		elseif key == Enum.KeyCode.One then
 			setDummies(lab, 1)
 		elseif key == Enum.KeyCode.Three then

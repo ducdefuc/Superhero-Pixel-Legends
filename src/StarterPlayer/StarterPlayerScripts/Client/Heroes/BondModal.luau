@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -138,7 +139,7 @@ local function refresh(popup: BondModal)
 	SuperheroTheme.styleRarityPlate(popup.plateGradient, def.rarity)
 	SuperheroTheme.styleRarityGlow(popup.stageGlow, def.rarity, true)
 
-	popup.nameLabel.Text = string.upper(def.name)
+	popup.nameLabel.Text = string.upper(HeroStats.displayName(heroId, hero.ascended))
 	popup.nameLabel.TextColor3 = def.color:Lerp(COLORS.White, 0.35)
 	popup.bondLevelLabel.Text = if maxed then "BOND MAX" else `BOND LEVEL {bondLevel}`
 	popup.bondLevelLabel.TextColor3 = if maxed then COLORS.GoldLight else COLORS.OffWhite

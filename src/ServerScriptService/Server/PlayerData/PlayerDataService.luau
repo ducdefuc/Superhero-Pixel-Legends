@@ -424,6 +424,13 @@ function PlayerDataService.start(beforeRelease: (Player) -> ())
 				then
 					push(player)
 				end
+			elseif action == "Ascend" then
+				-- ASCEND in the hero details (docs/ASCENSION.md). The battle takes the ascended hero
+				-- when the menu closes (BattleService's SetTeam), as it does a new level.
+				local data = dataOf(player)
+				if data and typeof(value) == "string" and Progress.ascendHero(data, value) then
+					push(player)
+				end
 			elseif action == "SetBondHero" then
 				local data = dataOf(player)
 				if data and typeof(value) == "string" and Progress.setBondingHero(data, value) then

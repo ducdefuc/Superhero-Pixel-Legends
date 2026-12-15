@@ -184,6 +184,9 @@ type Fighter = {
 	id: number,
 	side: Side,
 	defId: string,
+	-- Heroes only: it ascended, so it fights with its ascended passive and ultimate
+	-- (HeroStats.ultimateOf, PassiveRunner.setup).
+	ascended: boolean?,
 	slot: number,
 	x: number,
 	-- The fighter's place in its team's line.
@@ -443,6 +446,7 @@ local function info(fighter: Fighter): FighterInfo
 		ranged = fighter.ranged,
 		energy = math.floor(fighter.energy),
 		level = if fighter.side == "Hero" then fighter.level else nil,
+		ascended = fighter.ascended,
 		statuses = statusList(fighter),
 		abilities = abilityViews(fighter),
 		gearStars = fighter.gearStars,
@@ -742,15 +746,16 @@ local function spawnTeam(battle: Battle)
 		-- what's past a cap gives some ATK or HP (HeroStats.sheet, the STATS panel).
 		local gear = member.gear
 		local bonus = HeroStats.addBonuses(gear :: any, passive :: any)
-		local sheet = HeroStats.sheet(member.id, member.level, member.grade, bonus)
-		local stats = HeroStats.stats(member.id, member.level, member.grade, bonus)
+		local sheet = HeroStats.sheet(member.id, member.level, member.grade, bonus, member.ascended)
+		local stats = HeroStats.stats(member.id, member.level, member.grade, bonus, member.ascended)
 		-- The stand-in boost on top of the levels, until balancing (see BattleConfig).
 		local power = BattleConfig.TEST_TEAM_POWER
 		-- The pet's skill goes by the team's attack before its passive.
-		totalAttack += HeroStats.stats(member.id, member.level, member.grade, gear).attack * power
+		totalAttack += HeroStats.stats(member.id, member.level, member.grade, gear, member.ascended).attack * power
 		local x = BattleConfig.HERO_HOME_X[slot]
 		local hero = addFighter(battle, "Hero", member.id, slot, x, x, stats, power, power)
 		hero.level = member.level
+		hero.ascended = member.ascended
 		hero.origin = HeroDefinitions[member.id].origin
 		-- Attacks sped up charge as much energy each, so they charge ultimates faster.
 		hero.chargeInterval = HeroDefinitions[member.id].stats.attackInterval
@@ -878,7 +883,7 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	battle.fighters = kept
 	local window = 0
 	for _, member in battle.team do
-		window = math.max(window, HeroDefinitions[member.id].ultimate.rewind or 0)
+		window = math.max(window, HeroStats.ultimateOf(member.id, member.ascended).rewind or 0)
 	end
 	battle.history = nil
 	if window > 0 then
@@ -2382,7 +2387,7 @@ end
 -- Fires the hero's ultimate: its `shape` picks the enemies it reaches, and its numbers say what it
 -- does to them and to the team (HeroDefinitions.Ultimate). Its kind is only the client's scene.
 local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent })
-	local ultimate = HeroDefinitions[hero.defId].ultimate
+	local ultimate = HeroStats.ultimateOf(hero.defId, hero.ascended)
 	hero.energy = 0
 	-- The ultimate takes the hero's turn: his attack timer starts over, and doesn't run out before
 	-- the ultimate has played out (ULTIMATE_GAP), so he doesn't run off to attack while the client
@@ -3944,6 +3949,7 @@ local function sameTeam(a: { TeamMember }, b: { TeamMember }): boolean
 			or other.slot ~= member.slot
 			or other.level ~= member.level
 			or other.grade ~= member.grade
+			or (other.ascended == true) ~= (member.ascended == true)
 		then
 			return false
 		end
@@ -4006,17 +4012,18 @@ function BattleSim.setLevels(battle: Battle, team: { TeamMember }): { BattleEven
 			other.id ~= member.id
 			or other.slot ~= member.slot
 			or other.grade ~= member.grade
+			or (other.ascended == true) ~= (member.ascended == true)
 			or other.level <= member.level
 		then
 			continue
 		end
 		local bonus = HeroStats.addBonuses(member.gear :: any, passive :: any)
-		local before = HeroStats.stats(member.id, member.level, member.grade, bonus)
-		local after = HeroStats.stats(member.id, other.level, member.grade, bonus)
+		local before = HeroStats.stats(member.id, member.level, member.grade, bonus, member.ascended)
+		local after = HeroStats.stats(member.id, other.level, member.grade, bonus, member.ascended)
 		if pet and #battle.team > 0 then
 			-- The pet's skill goes by the team's attack before its passive (spawnTeam).
-			local plainBefore = HeroStats.stats(member.id, member.level, member.grade, member.gear)
-			local plainAfter = HeroStats.stats(member.id, other.level, member.grade, member.gear)
+			local plainBefore = HeroStats.stats(member.id, member.level, member.grade, member.gear, member.ascended)
+			local plainAfter = HeroStats.stats(member.id, other.level, member.grade, member.gear, member.ascended)
 			pet.attack += (plainAfter.attack - plainBefore.attack) * power / #battle.team
 		end
 		member.level = other.level

@@ -44,6 +44,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local BattleSim = require(script.Parent.BattleSim)
 local PassiveDrafts = require(script.Parent.PassiveDrafts)
 local PassiveRunner = require(script.Parent.PassiveRunner)
@@ -106,6 +107,10 @@ export type Options = {
 	drafts: boolean?,
 	level: number?,
 	grade: number?,
+	-- Price the heroes ascended (docs/ASCENSION.md): x1.10 stats, ascended passive and ultimate.
+	-- Only the subject ascends; the stand-ins stay as they are. Heroes that don't ascend are priced
+	-- plain.
+	ascended: boolean?,
 }
 
 -- One hero's price, every number a round in multiples of its class's Rare attack.
@@ -224,7 +229,13 @@ local function teamFor(subject: string?, standIns: { [string]: string }, options
 			id = subject :: string
 			subjectSlot = slot
 		end
-		table.insert(team, { id = id, slot = slot, level = options.level :: number, grade = options.grade :: number })
+		table.insert(team, {
+			id = id,
+			slot = slot,
+			level = options.level :: number,
+			grade = options.grade :: number,
+			ascended = if id == subject and options.ascended and HeroStats.canAscend(id) then true else nil,
+		})
 	end
 	return team, subjectSlot
 end
@@ -273,7 +284,7 @@ end
 -- against damage (selfBuffs: a dodge priced as a Guard 1.5 times as strong, as price.py does; the
 -- buffs to damage show as damage).
 local function ultimateExtras(id: string, class: string, subject: any): number
-	local ultimate = HeroDefinitions[id].ultimate
+	local ultimate = HeroStats.ultimateOf(id, subject.ascended)
 	local total = KitLabData.HEAL * (ultimate.heal or 0)
 		+ KitLabData.SHIELD * (ultimate.absorb or 0) * (1 + PassiveRunner.shieldPower(subject))
 		+ KitLabData.SELF_HEAL[class] * (ultimate.selfHeal or 0)
@@ -623,7 +634,9 @@ function KitLab.report(result: Result): string
 		else `{options.dummies} dummies`
 	table.insert(
 		lines,
-		`Kit lab: {fight}, {options.seeds} runs of {options.seconds} s, level {options.level}, passives `
+		`Kit lab: {fight}, {options.seeds} runs of {options.seconds} s, level {options.level}{if options.ascended
+			then ", ascended"
+			else ""}, passives `
 			.. (if options.drafts then "drafted where the game has none" else "as in the game")
 	)
 	local parts = {}

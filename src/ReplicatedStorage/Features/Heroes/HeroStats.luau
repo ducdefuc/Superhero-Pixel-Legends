@@ -23,8 +23,8 @@ type UltimateStatus = HeroDefinitions.UltimateStatus
 
 export type ScrollKind = "small" | "medium" | "large"
 
--- A hero's level and grade (a saved hero has these, and more).
-export type Progress = { level: number, grade: number }
+-- A hero's level and grade, and whether it ascended (a saved hero has these, and more).
+export type Progress = { level: number, grade: number, ascended: boolean? }
 
 local HeroStats = {
 	MAX_LEVEL = 100,
@@ -46,6 +46,17 @@ local HeroStats = {
 	-- The rarities whose heroes ascend (KIT_PLAN.md): Secret and Divine heroes don't, so the menus show
 	-- no ascended form or ASCEND button for them (HeroStats.canAscend).
 	ASCENDS = { Rare = true, Epic = true, Legendary = true, Mythic = true } :: { [string]: boolean },
+	-- Ascending (docs/ASCENSION.md, owner 2026-12-15): the level a hero needs, the gems it costs (the
+	-- same for every rarity, no medals), and how many times its HP and attack an ascended hero has.
+	-- The level cap stays MAX_LEVEL.
+	ASCEND_LEVEL = 60,
+	ASCEND_COST = 10000,
+	ASCENDED_STATS = 1.1,
+	-- The stand-in ascended ultimate's damage, until each hero's own (HeroStats.ultimateOf): its
+	-- rarity's ascended ultimate budget over its base budget (docs/KIT_PLAN.md, the ladder).
+	ASCENDED_ULTIMATE = { Rare = 14 / 12, Epic = 16.5 / 14, Legendary = 18.5 / 16.5, Mythic = 24.5 / 21 } :: {
+		[string]: number,
+	},
 	-- The most each stat can reach (owner's prototype, 2026-12-10; the speed, crit damage and energy
 	-- caps are Claude's proposals). Speed's cap is a share over the hero's own speed. Special has no
 	-- cap.
@@ -84,9 +95,78 @@ function HeroStats.canAscend(heroId: string): boolean
 	return definition ~= nil and HeroStats.ASCENDS[definition.rarity] == true
 end
 
--- How many times the base HP and attack a hero has at this level and grade.
-function HeroStats.multiplier(level: number, grade: number): number
-	return (1 + HeroStats.LEVEL_GROWTH * (level - 1)) * (1 + HeroStats.GRADE_BONUS * grade)
+-- How many times the base HP and attack a hero has at this level and grade (and ascended or not).
+function HeroStats.multiplier(level: number, grade: number, ascended: boolean?): number
+	return (1 + HeroStats.LEVEL_GROWTH * (level - 1))
+		* (1 + HeroStats.GRADE_BONUS * grade)
+		* (if ascended then HeroStats.ASCENDED_STATS else 1)
+end
+
+-- Why the hero can't ascend now, as the ASCEND button says it, or nil if it can: the server checks
+-- the same (Progress.ascendHero). `hero` is the saved hero (nil if not owned).
+function HeroStats.ascendProblem(heroId: string, hero: Progress?, gems: number): string?
+	if not HeroStats.canAscend(heroId) then
+		return "CAN'T ASCEND"
+	elseif hero == nil then
+		return "NOT OWNED"
+	elseif hero.ascended then
+		return "ASCENDED"
+	elseif hero.level < HeroStats.ASCEND_LEVEL then
+		return `LEVEL {HeroStats.ASCEND_LEVEL} NEEDED`
+	elseif gems < HeroStats.ASCEND_COST then
+		return "NOT ENOUGH GEMS"
+	end
+	return nil
+end
+
+-- The hero's name as the game shows it: its ascended name once it ascends (owner, 2026-12-15).
+function HeroStats.displayName(heroId: string, ascended: boolean?): string
+	local definition = HeroDefinitions[heroId]
+	if definition == nil then
+		return heroId
+	end
+	return if ascended and definition.ascendedName then definition.ascendedName else definition.name
+end
+
+local DAMAGE_FIELDS = { "power", "splash", "returnPower", "burstPower" }
+
+-- The ultimate the hero fights with: its ascended one once it ascends. A hero without its own yet
+-- (docs/ASCENSION.md's build batches) gets a stand-in: the base ultimate, its damage raised to the
+-- next rarity's budget (ASCENDED_ULTIMATE). Ultimates without damage stay as they are.
+local standIns: { [HeroDefinitions.HeroDefinition]: Ultimate } = {}
+function HeroStats.ascendedUltimate(definition: HeroDefinitions.HeroDefinition): Ultimate
+	if not HeroStats.ASCENDS[definition.rarity] then
+		return definition.ultimate
+	end
+	if definition.ascendedUltimate then
+		return definition.ascendedUltimate
+	end
+	local cached = standIns[definition]
+	if cached then
+		return cached
+	end
+	local scale = HeroStats.ASCENDED_ULTIMATE[definition.rarity] or 1
+	local ultimate = table.clone(definition.ultimate) :: any
+	for _, field in DAMAGE_FIELDS do
+		if typeof(ultimate[field]) == "number" then
+			ultimate[field] = math.round(ultimate[field] * scale * 100) / 100
+		end
+	end
+	for _, field in { "finisher", "delayedBlast" } do
+		local part = ultimate[field]
+		if part and typeof(part.power) == "number" then
+			part = table.clone(part)
+			part.power = math.round(part.power * scale * 100) / 100
+			ultimate[field] = part
+		end
+	end
+	standIns[definition] = ultimate
+	return ultimate
+end
+
+function HeroStats.ultimateOf(heroId: string, ascended: boolean?): Ultimate
+	local definition = HeroDefinitions[heroId]
+	return if ascended then HeroStats.ascendedUltimate(definition) else definition.ultimate
 end
 
 -- One stat on the stat sheet: the hero's own value, what gear and the pet add, the most it can
@@ -161,7 +241,7 @@ local function overGain(over: number): number
 end
 
 -- The hero's full stat sheet at this level and grade, with `bonus` (gear and pet, from addBonuses).
-function HeroStats.sheet(heroId: string, level: number, grade: number, bonus: GearBonus?): Sheet
+function HeroStats.sheet(heroId: string, level: number, grade: number, bonus: GearBonus?, ascended: boolean?): Sheet
 	local base = HeroDefinitions[heroId].stats
 	local b = bonus or HeroStats.addBonuses()
 	local caps = HeroStats.CAPS
@@ -179,7 +259,7 @@ function HeroStats.sheet(heroId: string, level: number, grade: number, bonus: Ge
 		+ overGain(speed.over / baseSpeed)
 		+ overGain(energyGain.over)
 	local overHp = overGain(lifesteal.over) + overGain(defense.over) + overGain(dodge.over)
-	local multiplier = HeroStats.multiplier(level, grade)
+	local multiplier = HeroStats.multiplier(level, grade, ascended)
 	local plainHp = math.round(base.maxHp * multiplier)
 	local plainAttack = math.round(base.attack * multiplier * 10) / 10
 	local maxHp = math.round(base.maxHp * multiplier * (1 + b.maxHp + overHp))
@@ -206,8 +286,14 @@ function HeroStats.sheet(heroId: string, level: number, grade: number, bonus: Ge
 end
 
 -- The hero's stats at this level and grade, with `bonus` (gear, and the pet's passive) if given.
-function HeroStats.stats(heroId: string, level: number, grade: number, bonus: GearBonus?): FighterStats
-	local sheet = HeroStats.sheet(heroId, level, grade, bonus)
+function HeroStats.stats(
+	heroId: string,
+	level: number,
+	grade: number,
+	bonus: GearBonus?,
+	ascended: boolean?
+): FighterStats
+	local sheet = HeroStats.sheet(heroId, level, grade, bonus, ascended)
 	return {
 		maxHp = sheet.maxHp,
 		attack = sheet.attack,
@@ -220,8 +306,8 @@ end
 
 -- How strong the hero is: a tenth of its HP (more with defense, dodge and lifesteal) plus twice its
 -- damage per second (crits counted in, and a little for special). Twice as strong is twice this.
-function HeroStats.strength(heroId: string, level: number, grade: number, bonus: GearBonus?): number
-	local sheet = HeroStats.sheet(heroId, level, grade, bonus)
+function HeroStats.strength(heroId: string, level: number, grade: number, bonus: GearBonus?, ascended: boolean?): number
+	local sheet = HeroStats.sheet(heroId, level, grade, bonus, ascended)
 	local critBonus = 1 + sheet.critChance.value * (sheet.critDamage.value - 1)
 	local damagePerSecond = sheet.attack * critBonus / sheet.attackInterval
 	damagePerSecond *= 1 + (sheet.special.value - 1) * 0.3
@@ -235,8 +321,8 @@ function HeroStats.powerOf(strength: number): number
 end
 
 -- The hero's power number (POWER_SCALE, POWER_CURVE).
-function HeroStats.power(heroId: string, level: number, grade: number, bonus: GearBonus?): number
-	return HeroStats.powerOf(HeroStats.strength(heroId, level, grade, bonus))
+function HeroStats.power(heroId: string, level: number, grade: number, bonus: GearBonus?, ascended: boolean?): number
+	return HeroStats.powerOf(HeroStats.strength(heroId, level, grade, bonus, ascended))
 end
 -- The team's power: the sum of its heroes' power, each with its gear, emblem, Bond and pet in `gear`
 -- (by hero id, from EmblemStats.heroBonuses) if given. Heroes without an entry in `heroes` count at
@@ -250,7 +336,8 @@ function HeroStats.teamPower(team: { string }, heroes: { [string]: Progress }, g
 				heroId,
 				if hero then hero.level else 1,
 				if hero then hero.grade else 0,
-				if gear then gear[heroId] else nil
+				if gear then gear[heroId] else nil,
+				hero ~= nil and hero.ascended == true
 			)
 		end
 	end

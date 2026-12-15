@@ -108,6 +108,13 @@ function Progress.normalize(data: SaveData)
 		loose.bondXp = if typeof(loose.bondXp) == "number" and loose.bondLevel < BondConfig.MAX_LEVEL
 			then math.max(math.floor(loose.bondXp), 0)
 			else 0
+		loose.ascended = if loose.ascended == true then true else nil
+	end
+	-- Only Rare to Mythic heroes ascend (a hero whose rarity changed loses the flag).
+	for heroId, hero in data.heroes do
+		if hero.ascended and not HeroStats.canAscend(heroId) then
+			hero.ascended = nil
+		end
 	end
 	-- The equipped pet has to be one the player owns.
 	local equipped = false
@@ -591,6 +598,20 @@ function Progress.levelUpHero(data: SaveData, heroId: string): boolean
 	return true
 end
 
+-- Ascends the hero (docs/ASCENSION.md): a Rare to Mythic hero the player owns, at level
+-- HeroStats.ASCEND_LEVEL or more and not yet ascended, for HeroStats.ASCEND_COST gems. Returns
+-- whether it did.
+function Progress.ascendHero(data: SaveData, heroId: string): boolean
+	local hero: HeroSave? = data.heroes[heroId]
+	if HeroDefinitions[heroId] == nil or HeroStats.ascendProblem(heroId, hero, data.gems) ~= nil then
+		return false
+	end
+	assert(hero, "ascendProblem checks the hero is owned")
+	data.gems -= HeroStats.ASCEND_COST
+	hero.ascended = true
+	return true
+end
+
 -- Uses up to `count` (default 1) of the player's `kind` scrolls ("small", "medium" or "large") on
 -- the hero, stopping as soon as the hero reaches MAX_LEVEL so no scroll is ever wasted. Returns
 -- whether at least one scroll was used.
@@ -660,7 +681,7 @@ function Progress.bestTeam(data: SaveData, origin: string?): { string }
 	)
 	for heroId, hero in data.heroes do
 		if HeroDefinitions[heroId] and (origin == nil or HeroDefinitions[heroId].origin == origin) then
-			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId])
+			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId], hero.ascended)
 			table.insert(ids, heroId)
 		end
 	end
@@ -730,6 +751,7 @@ function Progress.battleMember(data: SaveData, heroId: string, slot: number): Te
 		slot = slot,
 		level = hero.level,
 		grade = hero.grade,
+		ascended = if hero.ascended then true else nil,
 		gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel),
 		pieces = pieces,
 	}

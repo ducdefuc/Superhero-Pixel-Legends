@@ -47,6 +47,9 @@ export type HeroSave = {
 	-- Hero Bond level (1..BondConfig.MAX_LEVEL) and Bond XP toward the next Bond level.
 	bondLevel: number,
 	bondXp: number,
+	-- Whether it ascended (Progress.ascendHero, docs/ASCENSION.md). Nil for no, so old saves need
+	-- nothing new.
+	ascended: boolean?,
 }
 
 -- Boss Rush's part of the save (BossRushRules): the most bosses beaten in one run (0 to 10),

@@ -25,6 +25,9 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **World Boss:** for the World Boss mode (the three rotating bosses, the shared HP and leaderboard,
   the loot bags and their gear), read `docs/WORLD_BOSS.md` first; its batches are W1 to W11 in
   `docs/BUILD_PLAN.md`.
+- **Ascension:** for ascending heroes (the ASCEND flow, the ascended sheets, each hero's ascended
+  ultimate and passive line), read `docs/ASCENSION.md` first; the names are in
+  `docs/ASCENDED_NAMES.md` and its batches are A1 to AS2 in `docs/BUILD_PLAN.md`.
 - **Building in batches:** the order of the build (hero kits, gear abilities, pet scenes), one batch
   per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
   batch.

@@ -17,6 +17,7 @@ local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
@@ -1229,6 +1230,9 @@ function BattleView.start()
 	heroesMenu = HeroesMenu.create(hudLayer, menuLayer, {
 		onUseScroll = function(heroId: string, kind: string, count: number)
 			playerData:FireServer("UseScroll", heroId, kind, count)
+		end,
+		onAscend = function(heroId: string)
+			playerData:FireServer("Ascend", heroId)
 		end,
 		-- The server restarts the wave if the team, its levels, its gear or its emblems changed
 		-- (TeamChanged).
@@ -2797,8 +2801,8 @@ function BattleView.start()
 		FighterView.ultimatePose(hero, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 		SoundPlayer.play("battle_ult_cutin", { force = true })
 		CutIn.play(cutInLayer, {
-			title = definition.ultimate.name,
-			subtitle = definition.name,
+			title = HeroStats.ultimateOf(hero.info.defId, hero.info.ascended).name,
+			subtitle = HeroStats.displayName(hero.info.defId, hero.info.ascended),
 			color = definition.color,
 			duration = BattleConfig.ULTIMATE_PAUSE,
 			picture = if art then art.card.image else nil,

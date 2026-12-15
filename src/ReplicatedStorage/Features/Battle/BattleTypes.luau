@@ -39,6 +39,8 @@ export type FighterInfo = {
 	energy: number,
 	-- Heroes only: the hero's level.
 	level: number?,
+	-- Heroes only: whether it ascended (its ascended name shows, HeroStats.displayName).
+	ascended: boolean?,
 	-- The status effects it has (StatusEffects), if any.
 	statuses: { StatusEffects.Effect }?,
 	-- Heroes only: its worn pieces' abilities (GearDefinitions.Ability), weapon first, if any.
@@ -75,6 +77,8 @@ export type TeamMember = {
 	slot: number,
 	level: number,
 	grade: number,
+	-- Ascended (docs/ASCENSION.md): x1.10 stats, its ascended passive and ultimate.
+	ascended: boolean?,
 	gear: GearTypes.Bonus?,
 	pieces: { WornPiece }?,
 }

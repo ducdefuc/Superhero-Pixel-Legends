@@ -118,6 +118,7 @@ from kitlib import KITS  # noqa: E402
 import kits_rare_epic  # noqa: E402,F401
 import kits_legendary_mythic  # noqa: E402,F401
 import kits_secret_divine  # noqa: E402,F401
+import ascended_rare_epic  # noqa: E402,F401  (A2: replaces the Rare and Epic ascended kits)
 
 # ---------------------------------------------------------------------------------------------------
 
@@ -148,6 +149,14 @@ def ratio_text(total, budget):
     return f"{total:.1f} of {budget:g}"
 
 
+def asc_passive_points(k):
+    """The ascended passive's points: the base passive plus the line ascension adds (the 2026-12-15 design),
+    or the 2026-12-12 plan's whole ascended passive."""
+    if k.get("asc_line"):
+        return k["passive"].points + k["asc_line"].points
+    return k["asc_passive"].points
+
+
 def check(heroes):
     misses = []
     for hid, d in heroes.items():
@@ -159,7 +168,7 @@ def check(heroes):
                 ("passive", k["passive"].points, price.passive_budget(r, cls))]
         if r in price.ASCENDED_BUDGET:
             rows.append(("ascended ultimate", price.price(k["asc_ult"].spec, cls)[0], price.ASCENDED_BUDGET[r]))
-            rows.append(("ascended passive", k["asc_passive"].points, price.passive_budget(r, cls, True)))
+            rows.append(("ascended passive", asc_passive_points(k), price.passive_budget(r, cls, True)))
         for what, got, budget in rows:
             if abs(got / budget - 1) > 0.15:
                 misses.append(f"{hid} {what}: {got:.1f} of {budget:g} ({got / budget:.2f})")
@@ -192,7 +201,18 @@ def hero_block(hid, d):
         f"- **Passive: {k['passive'].name}** ({ratio_text(k['passive'].points, price.passive_budget(r, cls))}). "
         f"{k['passive'].text}",
     ]
-    if r in price.ASCENDED_BUDGET:
+    if r in price.ASCENDED_BUDGET and k.get("asc_line"):
+        a, line = k["asc_ult"], k["asc_line"]
+        a_total = price.price(a.spec, cls)[0]
+        kind = "a new move" if k["asc_kind"] == "New" else "the base move, bigger"
+        name = d.get("ascendedName")
+        lines.append(f"- **Ascended{' as ' + name if name else ''}: {a.name}** "
+                     f"({ratio_text(a_total, price.ASCENDED_BUDGET[r])}; {kind}). {a.text}")
+        lines.append(f"  - *Why:* {k['asc_why']}")
+        lines.append(f"  - *Look:* {k['asc_look']}")
+        lines.append(f"- **Ascended passive: {k['passive'].name} + {line.name}** "
+                     f"({ratio_text(asc_passive_points(k), price.passive_budget(r, cls, True))}). {line.text}")
+    elif r in price.ASCENDED_BUDGET:
         a = k["asc_ult"]
         a_total = price.price(a.spec, cls)[0]
         ap = k["asc_passive"]

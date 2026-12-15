@@ -2113,7 +2113,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			card.icon.Image = if art then art.icon.image else ""
 			card.icon.BackgroundTransparency = if art and art.icon.image ~= "" then 1 else 0
 			card.icon.BackgroundColor3 = definition.color
-			card.nameLabel.Text = string.upper(definition.name)
+			card.nameLabel.Text = string.upper(HeroStats.displayName(info.defId, info.ascended))
 			card.roleIcon.Image = UiIcons.Roles[definition.role] or UiIcons.Roles.Tank
 			card.originIcon.Image = UiIcons.Origins[definition.origin]
 			card.levelLabel.Text = if info.level then `LV {info.level}` else ""

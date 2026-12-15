@@ -9,7 +9,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -303,9 +302,17 @@ function StatsPanel.create(parent: GuiObject): StatsPanel
 	return panel
 end
 
--- Shows `heroId`'s sheet (HeroStats.sheet, with its gear and the pet) and its grade.
-function StatsPanel.show(panel: StatsPanel, heroId: string, sheet: Sheet, grade: number, power: number)
-	panel.heroLabel.Text = string.upper(HeroDefinitions[heroId].name)
+-- Shows `heroId`'s sheet (HeroStats.sheet, with its gear and the pet) and its grade, under its
+-- ascended name if `ascended`.
+function StatsPanel.show(
+	panel: StatsPanel,
+	heroId: string,
+	sheet: Sheet,
+	grade: number,
+	power: number,
+	ascended: boolean?
+)
+	panel.heroLabel.Text = string.upper(HeroStats.displayName(heroId, ascended))
 	local cells = panel.cells
 
 	cells.hp.value.Text = SuperheroTheme.withCommas(sheet.maxHp)

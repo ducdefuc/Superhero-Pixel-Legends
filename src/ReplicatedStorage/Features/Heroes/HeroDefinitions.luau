@@ -342,8 +342,15 @@ export type HeroDefinition = {
 	-- A speedster leaves a trail of afterimages when it dashes. The owner says which heroes are
 	-- speedsters (Speedy Silver, 2026-12-11).
 	speedster: boolean?,
+	-- Rare to Mythic heroes only: the hero's name once it ascends, which replaces its name everywhere
+	-- it shows (owner, 2026-12-15; docs/ASCENDED_NAMES.md). HeroStats.displayName picks it.
+	ascendedName: string?,
 	-- Fired from the hero's card when its energy is full.
 	ultimate: Ultimate,
+	-- Its ultimate once it ascends (docs/ASCENSION.md: each hero gets its own in its build batch).
+	-- Until then HeroStats.ultimateOf gives a stand-in: the base ultimate's damage raised to the
+	-- next rarity's budget.
+	ascendedUltimate: Ultimate?,
 	-- What the hero does by itself in every battle (Passives; the server runs it). Each hero gets its
 	-- own with its kit batch (docs/KIT_PLAN.md, docs/HERO_KITS.md).
 	passive: Passives.Passive?,
@@ -392,6 +399,7 @@ local CURSES: { Passives.CurseOption } = {
 local HeroDefinitions: { [string]: HeroDefinition } = {
 	AngryHero = {
 		name = "Angry Hero",
+		ascendedName = "Primal Worldbreaker",
 		rarity = "Mythic",
 		role = "Tank",
 		origin = "Science",
@@ -446,6 +454,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- take more damage and attack slower), and his rock skin hits flattened enemies harder.
 	RockHero = {
 		name = "Rock Hero",
+		ascendedName = "Monolith Champion",
 		rarity = "Legendary",
 		role = "Tank",
 		origin = "Science",
@@ -494,6 +503,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- through the whole line every 4th attack.
 	ShieldHero = {
 		name = "Shield Hero",
+		ascendedName = "Vanguard Prime",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Science",
@@ -532,6 +542,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- moment and Poisoning it; his attacks Poison too, and an enemy he hit falling heals him.
 	SymbioteVigilante = {
 		name = "Symbiote Vigilante",
+		ascendedName = "Voidbound Symbiote",
 		rarity = "Legendary",
 		role = "Tank",
 		origin = "Cosmic",
@@ -577,6 +588,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Unibeam.
 	ClawMutant = {
 		name = "Claw Mutant",
+		ascendedName = "Berserker Prime",
 		rarity = "Legendary",
 		role = "Fighter",
 		origin = "Mutant",
@@ -636,6 +648,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- badly, so attacks miss him.
 	InsectMan = {
 		name = "Insect Man",
+		ascendedName = "Microverse Giant",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Tech",
@@ -680,6 +693,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Might).
 	SteelMutant = {
 		name = "Steel Mutant",
+		ascendedName = "Steelborn Behemoth",
 		rarity = "Legendary",
 		role = "Tank",
 		origin = "Mutant",
@@ -771,6 +785,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- half HP a fresh layer of armor deploys (a Shield), once a wave.
 	GiantBuster = {
 		name = "Giant Buster",
+		ascendedName = "Titanfall Buster",
 		rarity = "Legendary",
 		role = "Tank",
 		origin = "Tech",
@@ -821,6 +836,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- place (Slow), and Taunts; his club Slows whatever it hits.
 	StoneGiant = {
 		name = "Stone Giant",
+		ascendedName = "Tectonic Giant",
 		rarity = "Legendary",
 		role = "Tank",
 		origin = "Skill",
@@ -863,6 +879,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- The batons strike the line. Only the finishing strike at the back stuns.
 	AgentHero = {
 		name = "Agent Hero",
+		ascendedName = "Crimson Shadow",
 		rarity = "Rare",
 		role = "Fighter",
 		origin = "Skill",
@@ -921,6 +938,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- enemy if that one falls.
 	Akoya = {
 		name = "Akoya",
+		ascendedName = "Vibranium Lancer",
 		rarity = "Rare",
 		role = "Fighter",
 		origin = "Skill",
@@ -965,6 +983,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- ever, dodges some of their attacks; his passive springs him back the first time he's hurt badly.
 	Beasto = {
 		name = "Beasto",
+		ascendedName = "Wildheart Alpha",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Mutant",
@@ -1014,6 +1033,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- behind it for less.
 	ColdSoldier = {
 		name = "Cold Soldier",
+		ascendedName = "Cryo Revenant",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Skill",
@@ -1066,6 +1086,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- His ultimate throws his baton, which bounces back and forth along the enemies' line.
 	DareDemon = {
 		name = "Dare Demon",
+		ascendedName = "Crimson Vigil",
 		rarity = "Rare",
 		role = "Fighter",
 		origin = "Skill",
@@ -1113,6 +1134,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- His ultimate throws eight blades at random enemies.
 	DeathMonger = {
 		name = "Death Monger",
+		ascendedName = "Grim Harvester",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Skill",
@@ -1163,6 +1185,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- He spins through the line, then heals and gains Undying.
 	Deathpool = {
 		name = "Deathpool",
+		ascendedName = "Mayhem Maximus",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Mutant",
@@ -1241,6 +1264,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- some of what they deal him (Reflect); his passive hits back whoever hits him.
 	InvisibleWarrior = {
 		name = "Invisible Warrior",
+		ascendedName = "Null Specter",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Cosmic",
@@ -1287,6 +1311,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- passive sometimes grabs an enemy that hits him and holds it (a Stun).
 	Mpaku = {
 		name = "Mpaku",
+		ascendedName = "Apex Warchief",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Skill",
@@ -1333,6 +1358,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- their ultimates come sooner.
 	PantherHero = {
 		name = "Panther Hero",
+		ascendedName = "Vibranium Monarch",
 		rarity = "Legendary",
 		role = "Fighter",
 		origin = "Skill",
@@ -1391,6 +1417,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- His ultimate fires ten rings, one at each enemy in turn from the front.
 	RingHero = {
 		name = "Ring Hero",
+		ascendedName = "Ten-Ring Emperor",
 		rarity = "Mythic",
 		role = "Fighter",
 		origin = "Skill",
@@ -1428,6 +1455,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- times, hitting every enemy each time.
 	SpeedySilver = {
 		name = "Speedy Silver",
+		ascendedName = "Hypersonic Blur",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Science",
@@ -1472,6 +1500,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- stun.
 	SpiderHero = {
 		name = "Spider Hero",
+		ascendedName = "Multiverse Webslinger",
 		rarity = "Legendary",
 		role = "Fighter",
 		origin = "Science",
@@ -1529,6 +1558,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- in the line.
 	StarHero = {
 		name = "Star Hero",
+		ascendedName = "Photon Captain",
 		rarity = "Legendary",
 		role = "Fighter",
 		origin = "Cosmic",
@@ -1573,6 +1603,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- His storm strikes every enemy on the screen, even ones still walking in.
 	ThunderHero = {
 		name = "Thunder Hero",
+		ascendedName = "Ragnarok Thunderlord",
 		rarity = "Mythic",
 		role = "Fighter",
 		origin = "Cosmic",
@@ -1627,6 +1658,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- his passive wraps a hero who's hurt badly in bark.
 	Trunk = {
 		name = "Trunk",
+		ascendedName = "Worldroot Guardian",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Cosmic",
@@ -1678,6 +1710,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Conjures illusions of the team that enemy attacks hit instead.
 	DeceptiveGod = {
 		name = "Deceptive God",
+		ascendedName = "Mirage Allfather",
 		rarity = "Legendary",
 		role = "Support",
 		origin = "Mystic",
@@ -1725,6 +1758,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- The team healer.
 	EmpathyAlien = {
 		name = "Empathy Alien",
+		ascendedName = "Eden Empath",
 		rarity = "Epic",
 		role = "Support",
 		origin = "Skill",
@@ -1819,6 +1853,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- His orders speed up the team's attacks and charge up their ultimates.
 	NicholasFurios = {
 		name = "Nicholas Furios",
+		ascendedName = "Shadow Director",
 		rarity = "Rare",
 		role = "Support",
 		origin = "Skill",
@@ -1900,6 +1935,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Boosts the whole team's damage for a while.
 	Shukri = {
 		name = "Shukri",
+		ascendedName = "Circuit Sovereign",
 		rarity = "Epic",
 		role = "Support",
 		origin = "Tech",
@@ -1949,6 +1985,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Heals the team and brings fallen heroes back.
 	SorcererHero = {
 		name = "Sorcerer Hero",
+		ascendedName = "Archmage of Aeons",
 		rarity = "Mythic",
 		role = "Support",
 		origin = "Mystic",
@@ -1978,6 +2015,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- The only melee Support: he punches with a stretched arm, and his ultimate shields the team.
 	StretchyHero = {
 		name = "Stretchy Hero",
+		ascendedName = "Boundless Genius",
 		rarity = "Legendary",
 		role = "Support",
 		origin = "Science",
@@ -2027,6 +2065,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- An arrow that bursts on the front enemy and rocks the rest of the line.
 	ArrowHero = {
 		name = "Arrow Hero",
+		ascendedName = "Ghost Archer",
 		rarity = "Rare",
 		role = "Range",
 		origin = "Skill",
@@ -2076,6 +2115,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Empties every gun and missile pod into the line.
 	BattleMachine = {
 		name = "Battle Machine",
+		ascendedName = "Warforge Titan",
 		rarity = "Epic",
 		role = "Range",
 		origin = "Tech",
@@ -2118,6 +2158,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Tears rifts in time under every enemy on the screen: time stops for them (20% more damage taken).
 	Conqueror = {
 		name = "Conqueror",
+		ascendedName = "Tyrant of Ages",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Cosmic",
@@ -2200,6 +2241,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- A fire tornado that sweeps the line again and again, and every enemy it touches Burns.
 	FlameHero = {
 		name = "Flame Hero",
+		ascendedName = "Supernova Inferno",
 		rarity = "Legendary",
 		role = "Range",
 		origin = "Science",
@@ -2250,6 +2292,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Both blasters, flat out, into the front enemy.
 	GalaxyLord = {
 		name = "Galaxy Lord",
+		ascendedName = "Nova Outlaw",
 		rarity = "Rare",
 		role = "Range",
 		origin = "Tech",
@@ -2293,6 +2336,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Lobs pumpkin bombs from his glider at random enemies, Poisoning each one hit.
 	GreenImp = {
 		name = "Green Imp",
+		ascendedName = "Hallow Overlord",
 		rarity = "Legendary",
 		role = "Range",
 		origin = "Tech",
@@ -2349,6 +2393,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Black blades bursting up under every enemy on the screen: Bleed, and wounds that don't heal (Moonless).
 	Hellene = {
 		name = "Hellene",
+		ascendedName = "Helheim Empress",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Cosmic",
@@ -2398,6 +2443,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Fires a length of beam from his visor that drives through the whole line.
 	LaserEye = {
 		name = "Laser Eye",
+		ascendedName = "Crimson Gaze",
 		rarity = "Legendary",
 		role = "Range",
 		origin = "Mutant",
@@ -2442,6 +2488,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- One huge ray at the toughest enemy, breaking its armor: a boss killer.
 	MadRobot = {
 		name = "Mad Robot",
+		ascendedName = "Dominion Omega",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Tech",
@@ -2488,6 +2535,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Flies up and pounds the toughest enemy with repulsor blasts.
 	MetalHero = {
 		name = "Metal Hero",
+		ascendedName = "Arc Paragon",
 		rarity = "Legendary",
 		role = "Range",
 		origin = "Tech",
@@ -2537,6 +2585,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Holds every enemy's mind still.
 	MindProfessor = {
 		name = "Mind Professor",
+		ascendedName = "Psionic Overmind",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Mutant",
@@ -2611,6 +2660,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Beams from his gun into the strongest enemy, and the order to attack.
 	RedSkeleton = {
 		name = "Red Skeleton",
+		ascendedName = "Crimson Tyrant",
 		rarity = "Rare",
 		role = "Range",
 		origin = "Tech",
@@ -2699,6 +2749,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- A spray of grenades over the front of the line.
 	RocketVermin = {
 		name = "Rocket Vermin",
+		ascendedName = "Warhead Vermin",
 		rarity = "Rare",
 		role = "Range",
 		origin = "Tech",
@@ -2733,6 +2784,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Calls down lightning on random enemies, and the winds Slow each one hit.
 	StormMutant = {
 		name = "Storm Mutant",
+		ascendedName = "Tempest Queen",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Mutant",
@@ -2767,6 +2819,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- A storm of steel feathers over the whole line.
 	WingedHero = {
 		name = "Winged Hero",
+		ascendedName = "Sky Crusader",
 		rarity = "Epic",
 		role = "Range",
 		origin = "Skill",
@@ -2808,6 +2861,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- until their kits are made (docs/HERO_KITS.md).
 	AmericaMaria = {
 		name = "America Maria",
+		ascendedName = "Stellar Paragon",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Mystic",
@@ -2913,6 +2967,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- the enemies onto himself (Taunt); his passive halves every 5th hit he takes.
 	BosspinHero = {
 		name = "Bosspin",
+		ascendedName = "Crime Emperor",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Skill",
@@ -2951,6 +3006,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	CondorHero = {
 		name = "Condor",
+		ascendedName = "Stormwing Ace",
 		rarity = "Rare",
 		role = "Fighter",
 		origin = "Tech",
@@ -2983,6 +3039,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	CorveGlavius = {
 		name = "Corve Glavius",
+		ascendedName = "Eternal Glaivemaster",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Cosmic",
@@ -3024,6 +3081,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	CowseyeHero = {
 		name = "Cowseye",
+		ascendedName = "Dead Center",
 		rarity = "Rare",
 		role = "Range",
 		origin = "Skill",
@@ -3099,6 +3157,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	CrossSkeletonHero = {
 		name = "Cross Skeleton",
+		ascendedName = "Skullbreaker",
 		rarity = "Rare",
 		role = "Fighter",
 		origin = "Skill",
@@ -3149,6 +3208,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- enemy, stunning it; his passive hardens his hide every 8 s (Guard).
 	CullObsi = {
 		name = "Cull Obsi",
+		ascendedName = "Obsidian Dread",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Cosmic",
@@ -3192,6 +3252,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	DrSquidHero = {
 		name = "Dr Squid",
+		ascendedName = "Kraken Overlord",
 		rarity = "Legendary",
 		role = "Fighter",
 		origin = "Tech",
@@ -3237,6 +3298,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Hurls debris at random enemies with his mind while he whispers to them: Despair on each one hit.
 	EbonyMao = {
 		name = "Ebony Mao",
+		ascendedName = "Void Whisperer",
 		rarity = "Legendary",
 		role = "Range",
 		origin = "Mystic",
@@ -3279,6 +3341,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Lightning that jumps along the enemy line and back (`bounce`), stunning the first enemy it strikes.
 	ElectricHero = {
 		name = "Electric",
+		ascendedName = "Voltage Sovereign",
 		rarity = "Legendary",
 		role = "Range",
 		origin = "Science",
@@ -3321,6 +3384,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	EnigmaHero = {
 		name = "Enigma",
+		ascendedName = "Phantasm Architect",
 		rarity = "Epic",
 		role = "Support",
 		origin = "Tech",
@@ -3360,6 +3424,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	Gamble = {
 		name = "Gamble",
+		ascendedName = "Royal Gambit",
 		rarity = "Epic",
 		role = "Range",
 		origin = "Mutant",
@@ -3408,6 +3473,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- himself (Taunt); his passive lets shots pass through him.
 	GravelmanHero = {
 		name = "Gravelman",
+		ascendedName = "Dune Titan",
 		rarity = "Epic",
 		role = "Tank",
 		origin = "Science",
@@ -3531,6 +3597,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	JeanGravy = {
 		name = "Jean Gravy",
+		ascendedName = "Phoenix Eternal",
 		rarity = "Mythic",
 		role = "Support",
 		origin = "Mutant",
@@ -3578,6 +3645,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	JobMasterHero = {
 		name = "Job Master",
+		ascendedName = "Grand Mimic",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Skill",
@@ -3616,6 +3684,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- (Guard); his passive makes him immune to every hold and Slow.
 	JuggTitan = {
 		name = "Jugg Titan",
+		ascendedName = "Gemforged Juggernaut",
 		rarity = "Legendary",
 		role = "Tank",
 		origin = "Mystic",
@@ -3663,6 +3732,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	Magika = {
 		name = "Magika",
+		ascendedName = "Queen of Limbo",
 		rarity = "Legendary",
 		role = "Fighter",
 		origin = "Mystic",
@@ -3698,6 +3768,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- Surfs low across the whole screen on his board, blasting every enemy he passes: Slow on each one.
 	MetalSurfer = {
 		name = "Metal Surfer",
+		ascendedName = "Herald of Worlds",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Cosmic",
@@ -3738,6 +3809,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	MisterPositiveHero = {
 		name = "Mister Positive",
+		ascendedName = "Duality Eclipse",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Science",
@@ -3819,6 +3891,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	ProximaNight = {
 		name = "Proxima Night",
+		ascendedName = "Midnight Spear",
 		rarity = "Epic",
 		role = "Fighter",
 		origin = "Cosmic",
@@ -3866,6 +3939,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- while he's below half HP.
 	Reptile = {
 		name = "Reptile",
+		ascendedName = "Drakescale",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Science",
@@ -3905,6 +3979,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	-- attack each wave a charge that stuns.
 	RinoHero = {
 		name = "Rino",
+		ascendedName = "Ironhorn Colossus",
 		rarity = "Rare",
 		role = "Tank",
 		origin = "Science",
@@ -3954,6 +4029,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	Rowg = {
 		name = "Rowg",
+		ascendedName = "Power Devourer",
 		rarity = "Legendary",
 		role = "Fighter",
 		origin = "Mutant",
@@ -4038,6 +4114,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	SentiRobot = {
 		name = "Senti Robot",
+		ascendedName = "Overseer Prime",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Tech",
@@ -4091,6 +4168,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	SkullRider = {
 		name = "Skull Rider",
+		ascendedName = "Hellfire Avenger",
 		rarity = "Mythic",
 		role = "Range",
 		origin = "Mystic",
@@ -4144,6 +4222,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	StingerHero = {
 		name = "Stinger",
+		ascendedName = "Deathstinger",
 		rarity = "Rare",
 		role = "Fighter",
 		origin = "Science",
@@ -4225,6 +4304,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	Wung = {
 		name = "Wung",
+		ascendedName = "Seraph Warden",
 		rarity = "Rare",
 		role = "Support",
 		origin = "Mystic",
@@ -4273,6 +4353,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 	},
 	ZapperHero = {
 		name = "Zapper",
+		ascendedName = "Quakebolt",
 		rarity = "Rare",
 		role = "Range",
 		origin = "Tech",

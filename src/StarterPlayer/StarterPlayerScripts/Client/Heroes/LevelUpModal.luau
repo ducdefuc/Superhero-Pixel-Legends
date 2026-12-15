@@ -148,7 +148,7 @@ local function refresh(popup: LevelUpModal)
 	MenuKit.showStars(popup.stars, def.rarity, STAR_WIDTH)
 
 	popup.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
-	popup.nameLabel.Text = string.upper(def.name)
+	popup.nameLabel.Text = string.upper(HeroStats.displayName(heroId, hero.ascended))
 	SuperheroTheme.setRarityBadge(popup.rarityBadge, def.rarity)
 
 	local level = hero.level
@@ -156,7 +156,7 @@ local function refresh(popup: LevelUpModal)
 	local toNext = HeroStats.xpToNext(level)
 	local xp = hero.xp
 	local gear = EmblemStats.heroBonus(view.gear, view.emblems, heroId, hero.bondLevel)
-	local curStats = HeroStats.stats(heroId, level, hero.grade, gear)
+	local curStats = HeroStats.stats(heroId, level, hero.grade, gear, hero.ascended)
 
 	if maxed then
 		popup.levelLabel.Text = `LV {level} / {HeroStats.MAX_LEVEL}  •  MAX`
@@ -171,7 +171,7 @@ local function refresh(popup: LevelUpModal)
 		popup.needLabel.Text = "MAXIMUM LEVEL REACHED"
 		popup.needLabel.TextColor3 = COLORS.GoldLight
 	else
-		local nextStats = HeroStats.stats(heroId, level + 1, hero.grade, gear)
+		local nextStats = HeroStats.stats(heroId, level + 1, hero.grade, gear, hero.ascended)
 		local hpGain = math.max(nextStats.maxHp - curStats.maxHp, 0)
 		local atkGain = math.max(nextStats.attack - curStats.attack, 0)
 		local needed = math.max(toNext - xp, 0)

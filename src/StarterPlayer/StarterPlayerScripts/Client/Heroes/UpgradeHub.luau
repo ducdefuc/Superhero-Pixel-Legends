@@ -1,18 +1,18 @@
 --!strict
 -- Heroes > UPGRADE: a pop-up over the Heroes window (which stays open behind it, owner 2026-12-11)
--- with a card for each upgrade system, as in the owner's recording (2026-12-10): ASCENSIONS (coming
--- soon) and EMBLEMS, with the token count and a red dot while a team hero has no emblem and there's
+-- with a card for each upgrade system, as in the owner's recording (2026-12-10): ASCENSIONS (the
+-- list of heroes that ascend, with a red dot while one is ready and affordable: AscensionsList) and
+-- EMBLEMS, with the token count and a red dot while a team hero has no emblem and there's
 -- a token to roll it with, and GEAR (power up, reforge, craft and auto sell, owner 2026-12-11), with
 -- the ore count and a red dot while a reforge waits for its choice. X, or a tap outside it, closes it
 -- and leaves the Heroes window as it was. HeroesMenu opens and closes it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
-local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local AscensionsList = require(script.Parent.AscensionsList)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
@@ -35,9 +35,10 @@ export type UpgradeHub = {
 	gearCard: TextButton,
 	tokensLabel: TextLabel,
 	oreLabel: TextLabel,
+	ascensionsLabel: TextLabel,
 	emblemsDot: ImageLabel,
 	gearDot: ImageLabel,
-	soonVersion: number,
+	ascensionsDot: ImageLabel,
 }
 
 local UpgradeHub = {}
@@ -121,13 +122,13 @@ function UpgradeHub.create(parent: Frame): UpgradeHub
 		piece.Size = UDim2.fromScale(piece.Size.X.Scale * grow.X, piece.Size.Y.Scale * grow.Y)
 	end
 
-	-- ASCENSIONS: not built yet.
+	-- ASCENSIONS (AscensionsList; HeroesMenu opens it).
 	local ascensionsCard =
-		card("Ascensions", 1, COLORS.SteelDeep, Color3.fromRGB(58, 44, 50), Color3.fromRGB(34, 26, 32), content)
+		card("Ascensions", 1, COLORS.Purple, Color3.fromRGB(64, 40, 120), Color3.fromRGB(30, 18, 64), content)
 	-- A yellow star.
 	cardIcon(UiIcons.Spark, COLORS.GoldLight, ascensionsCard)
 	cardText("Title", "ASCENSIONS", COLORS.White, 0.56, 0.14, ascensionsCard)
-	cardText("Info", "COMING SOON", COLORS.Muted, 0.74, 0.09, ascensionsCard)
+	local ascensionsLabel = cardText("Info", "0 READY", COLORS.OffWhite, 0.74, 0.09, ascensionsCard)
 
 	-- EMBLEMS
 	local emblemsCard =
@@ -150,33 +151,11 @@ function UpgradeHub.create(parent: Frame): UpgradeHub
 		gearCard = gearCard,
 		tokensLabel = tokensLabel,
 		oreLabel = oreLabel,
+		ascensionsLabel = ascensionsLabel,
 		emblemsDot = notifyDot(emblemsCard),
 		gearDot = notifyDot(gearCard),
-		soonVersion = 0,
+		ascensionsDot = notifyDot(ascensionsCard),
 	}
-
-	-- A tap on ASCENSIONS says it's coming.
-	ascensionsCard.Activated:Connect(function()
-		SoundPlayer.play("ui_error")
-		hub.soonVersion += 1
-		local mine = hub.soonVersion
-		local old = ascensionsCard:FindFirstChild("Soon")
-		if old then
-			old:Destroy()
-		end
-		local pop = cardText("Soon", "COMING SOON!", COLORS.GoldLight, 0.3, 0.14, ascensionsCard)
-		pop.ZIndex = 10
-		pop.Rotation = -6
-		local scale = Instance.new("UIScale")
-		scale.Scale = 0.5
-		scale.Parent = pop
-		TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		task.delay(1.2, function()
-			if hub.soonVersion == mine then
-				pop:Destroy()
-			end
-		end)
-	end)
 
 	return hub
 end
@@ -193,6 +172,9 @@ function UpgradeHub.setData(hub: UpgradeHub, view: PlayerView)
 	hub.emblemsDot.Visible = bare and view.emblemTokens > 0
 	hub.oreLabel.Text = `ORE {SuperheroTheme.withCommas(view.ore)}`
 	hub.gearDot.Visible = view.reforge ~= nil
+	local ready = AscensionsList.readyCount(view)
+	hub.ascensionsLabel.Text = `{ready} READY`
+	hub.ascensionsDot.Visible = ready > 0
 end
 
 return UpgradeHub
