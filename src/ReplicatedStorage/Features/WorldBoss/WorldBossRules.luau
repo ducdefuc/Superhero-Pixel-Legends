@@ -27,6 +27,11 @@ function Rules.windowEnd(window: number): number
 	return (window + 1) * Config.WINDOW_SECONDS
 end
 
+-- When the boss escapes if still alive (ALIVE_SECONDS after spawn, capped at windowEnd).
+function Rules.escapeAt(window: number): number
+	return math.min(Rules.windowStart(window) + Config.ALIVE_SECONDS, Rules.windowEnd(window))
+end
+
 -- The boss of a window (1 to 3 in WorldBossDefinitions.BOSSES): Galaxus, Infinity, The Above All in
 -- turn, one step further on each UTC day, so over three days each boss comes at every hour, and no
 -- boss comes twice in a row (also across midnight).
@@ -88,14 +93,13 @@ function Rules.rankBags(rank: number?): number
 	return if rank then Config.TOP_EXTRA[rank] or 0 else 0
 end
 
--- The bags a player gets for a window: their damage's, their rank's extras, halved and rounded up
--- if he escaped.
+-- The bags a player gets for a window: their damage's plus their rank's extras (always full bags).
 function Rules.bagsFor(damage: number, rank: number?, fell: boolean): number
 	if damage <= 0 then
 		return 0
 	end
 	local bags = Rules.damageBags(damage) + Rules.rankBags(rank)
-	if not fell then
+	if not fell and Config.ESCAPE_SHARE < 1 then
 		bags = math.ceil(bags * Config.ESCAPE_SHARE)
 	end
 	return bags

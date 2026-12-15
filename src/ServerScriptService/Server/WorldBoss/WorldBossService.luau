@@ -98,17 +98,64 @@ local function stateFor(player: Player, state: WorldBossStore.State): { [string]
 	local view = table.clone(state) :: { [string]: any }
 	view.you = { damage = damage, rank = rank, paid = if paid then paid.bags else nil }
 	view.now = now()
-	view.open = state.open and view.now < state.endsAt
+	view.open = state.open and view.now < state.escapesAt
 	return view
 end
 
--- Reads the shared state and sends it to everyone watching.
-local function broadcast()
+local lastBanner: { window: number, open: boolean, fell: boolean }? = nil
+
+local function bannerPayload(state: WorldBossStore.State, announce: ("died" | "escaped")?): { [string]: any }
+	local t = now()
+	return {
+		window = state.window,
+		boss = state.boss,
+		open = state.open and not state.fell and t < state.escapesAt,
+		fell = state.fell,
+		escapesAt = state.escapesAt,
+		endsAt = state.endsAt,
+		now = t,
+		announce = announce,
+	}
+end
+
+local function pushBanner(state: WorldBossStore.State, target: Player?, explicitAnnounce: ("died" | "escaped")?)
+	if not remote then
+		return
+	end
+	local payload = bannerPayload(state, explicitAnnounce)
+	if target then
+		send(target, "Banner", payload)
+		return
+	end
+	local prev = lastBanner
+	local announce = explicitAnnounce
+	if announce == nil and prev and prev.window == payload.window and prev.open and not payload.open then
+		announce = if payload.fell then "died" else "escaped"
+		payload.announce = announce
+	end
+	local changed = prev == nil
+		or prev.window ~= payload.window
+		or prev.open ~= payload.open
+		or prev.fell ~= payload.fell
+		or announce ~= nil
+	lastBanner = { window = payload.window, open = payload.open, fell = payload.fell }
+	if changed then
+		remote:FireAllClients("Banner", payload)
+	end
+end
+
+-- Reads the shared state and sends it to everyone watching (and updates worldwide banner).
+local function broadcast(explicitAnnounce: ("died" | "escaped")?)
+	local current = WorldBossService.window()
+	local states: { [number]: WorldBossStore.State } = {}
+	local currentState = WorldBossStore.state(store, current)
+	if currentState then
+		states[current] = currentState
+		pushBanner(currentState, nil, explicitAnnounce)
+	end
 	if next(watching) == nil then
 		return
 	end
-	local current = WorldBossService.window()
-	local states: { [number]: WorldBossStore.State } = {}
 	for player, request in watching do
 		local window = request.window or current
 		if window < current - 1 then
@@ -190,7 +237,7 @@ function WorldBossService.addDamage(
 		left = 0
 	end
 	local stopped = result ~= nil
-		or time >= Rules.windowEnd(at) + Config.LATE_SECONDS
+		or time >= Rules.escapeAt(at) + Config.LATE_SECONDS
 		or (total ~= nil and time >= WorldBossStore.stopsAt(at, total))
 	return accepted, left, stopped
 end
@@ -232,11 +279,11 @@ function WorldBossService.adminEnd(fell: boolean): (boolean, string)
 	if not WorldBossStore.endNow(store, window, fell) then
 		return false, "THIS BOSS IS ALREADY DOWN"
 	end
-	broadcast()
+	broadcast(if fell then "died" else "escaped")
 	return true,
 		if fell
 			then `{string.upper(boss.name)} FALLS: BAGS PAID IN {Config.CLOSE_AFTER} S`
-			else `{string.upper(boss.name)} ESCAPES: HALF BAGS IN {Config.CLOSE_AFTER} S`
+			else `{string.upper(boss.name)} ESCAPES: BAGS PAID IN {Config.CLOSE_AFTER} S`
 end
 
 -- Admin mode, Studio only: ends this window (he escapes, if he's still up) and moves the clock to
@@ -285,6 +332,11 @@ function WorldBossService.start()
 			else
 				watching[player] = nil
 			end
+		elseif action == "Banner" then
+			local state = WorldBossStore.state(store, WorldBossService.window())
+			if state and player.Parent == Players then
+				pushBanner(state, player)
+			end
 		elseif action == "Open" then
 			local opened, reason = WorldBossService.open(player, value, extra == true)
 			if opened then
@@ -296,6 +348,10 @@ function WorldBossService.start()
 	end)
 
 	local function onJoin(player: Player)
+		local state = WorldBossStore.state(store, WorldBossService.window())
+		if state and player.Parent == Players then
+			pushBanner(state, player)
+		end
 		if PlayerDataService.waitFor(player) then
 			WorldBossService.pay(player)
 		end
@@ -313,9 +369,10 @@ function WorldBossService.start()
 		while true do
 			task.wait(Config.READ_EVERY)
 			broadcast()
-			-- The last window is closed here too, so its result is written even if nobody here is
-			-- owed for it.
-			WorldBossStore.result(store, WorldBossService.window() - 1)
+			-- Close the current window once its boss falls or escapes (after 1h), plus the prior window.
+			local currentWindow = WorldBossService.window()
+			WorldBossStore.result(store, currentWindow)
+			WorldBossStore.result(store, currentWindow - 1)
 		end
 	end)
 	task.spawn(function()

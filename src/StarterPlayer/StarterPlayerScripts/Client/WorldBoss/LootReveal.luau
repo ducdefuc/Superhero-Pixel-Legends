@@ -163,16 +163,7 @@ function LootReveal.create(layer: Frame)
 				local prize = if payout.bags == 0
 					then "NO BAGS EARNED"
 					else `+{payout.bags} {string.upper(boss.bagName)}{if payout.bags == 1 then "" else "S"}`
-				UI.text(
-					toast,
-					"Prize",
-					prize .. (if payout.fell then "" else " (HALF)"),
-					0.19,
-					0.53,
-					0.78,
-					0.33,
-					C.White
-				)
+				UI.text(toast, "Prize", prize, 0.19, 0.53, 0.78, 0.33, C.White)
 				fly(toast, scale(0.22, -0.16))
 				Sound.play("prog_gems_clink")
 				task.wait(3.4)

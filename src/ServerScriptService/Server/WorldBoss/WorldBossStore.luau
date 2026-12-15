@@ -60,8 +60,9 @@ export type State = {
 	hp: number,
 	damage: number,
 	fell: boolean,
-	-- Whether damage still counts, and when the next boss comes.
+	-- Whether damage still counts, when the boss escapes (1h alive timer), and when the next boss comes.
 	open: boolean,
+	escapesAt: number,
 	endsAt: number,
 	top: { Row },
 }
@@ -220,10 +221,10 @@ local function try<T>(label: string, fn: () -> T): (boolean, T?)
 	return true, value
 end
 
--- The time damage stops counting in a window: when he fell, when an admin ended it, or the
--- window's end plus LATE_SECONDS, whichever is first.
+-- The time damage stops counting in a window: when he fell, when an admin ended it, or his
+-- 1-hour escape deadline plus LATE_SECONDS, whichever is first.
 function WorldBossStore.stopsAt(window: number, total: Total?): number
-	local stop = Rules.windowEnd(window) + Config.LATE_SECONDS
+	local stop = Rules.escapeAt(window) + Config.LATE_SECONDS
 	if total then
 		stop = math.min(stop, total.fellAt or math.huge, total.endedAt or math.huge)
 	end
@@ -254,6 +255,7 @@ function WorldBossStore.state(store: Store, window: number, count: number?): Sta
 		damage = shown.damage,
 		fell = shown.fellAt ~= nil,
 		open = store.now() < WorldBossStore.stopsAt(window, total),
+		escapesAt = Rules.escapeAt(window),
 		endsAt = Rules.windowEnd(window),
 		top = if okTop and top then top else {},
 	}
@@ -358,7 +360,7 @@ function WorldBossStore.result(store: Store, window: number): Result?
 	end
 	-- While the window could still be open, ask the HP (MemoryStore) first, so paying doesn't read
 	-- the DataStore every PAY_EVERY during a boss.
-	if now < Rules.windowEnd(window) + Config.LATE_SECONDS + Config.CLOSE_AFTER then
+	if now < Rules.escapeAt(window) + Config.LATE_SECONDS + Config.CLOSE_AFTER then
 		local okEarly, early = try("reading the HP", function()
 			return store.backend.getTotal(window)
 		end)
@@ -403,7 +405,7 @@ function WorldBossStore.result(store: Store, window: number): Result?
 		hp = shown.hp,
 		damage = shown.damage,
 		fell = shown.fellAt ~= nil,
-		at = math.min(stop, Rules.windowEnd(window)),
+		at = math.min(stop, Rules.escapeAt(window)),
 		top = top,
 	}
 	local okWrite, stored = try("writing a result", function()
