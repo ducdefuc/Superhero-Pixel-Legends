@@ -53,9 +53,11 @@ export type Trigger =
 	| "Crit"
 	| "Dodge"
 	| "Kill"
+	| "FirstContact"
 	| "AnyKill"
 	| "Hit"
 	| "HpBelow"
+	| "AllyFall"
 	| "AllyBelow"
 	| "Resist"
 	| "WaveStart"
@@ -89,6 +91,8 @@ export type Condition = {
 	selfLacks: { StatusEffect }?,
 	-- The enemy attacking is ranged (for damage the hero or the team takes).
 	attackerRanged: boolean?,
+	specialHit: boolean?,
+	ownStatus: boolean?,
 	-- AnyKill: the enemy that fell had this effect.
 	fallenHad: StatusEffect?,
 	-- Within this many seconds after the hero's own ultimate.
@@ -217,6 +221,15 @@ export type EffectKind =
 	| "Empower"
 	| "Charge"
 	| "Crit"
+	| "Mark"
+	| "Wildfire"
+	| "StormFront"
+	| "Foresight"
+	| "MirageGuard"
+	| "BounceBack"
+	| "AllyDodge"
+	| "MirrorSigil"
+	| "JetDodge"
 	| "Halve"
 	| "Undying"
 	| "Restore"
@@ -247,6 +260,8 @@ export type Stone = {
 }
 
 export type Effect = {
+	cue: string?,
+	wake: { seconds: number, strength: number }?,
 	kind: EffectKind,
 	stat: Stat?,
 	value: number?,
@@ -262,6 +277,9 @@ export type Effect = {
 	attacks: number?,
 	count: number?,
 	scope: ("Wave" | "Battle" | "Target")?,
+	retain: number?, -- Fraction of a target stack kept on a switch.
+	staticCharge: boolean?,
+	refresh: boolean?, -- Replace this effect's unused empowerment on another proc.
 	team: boolean?,
 	effects: { Effect }?,
 	pool: { CurseOption }?,
@@ -277,13 +295,16 @@ export type Block = {
 	every: number?,
 	offset: number?,
 	first: boolean?,
+	alsoFirst: boolean?,
+	waveTicks: number?,
+	rebirthOnly: boolean?,
 	seconds: number?,
 	share: number?,
 	cooldown: number?,
 	once: ("Wave" | "Battle")?,
 	anyHero: boolean?,
 	others: boolean?,
-	by: ("Blow" | "Hit")?,
+	by: ("Blow" | "Hit" | "Ultimate")?,
 	-- Fall: how many times a battle it works (once if left out).
 	uses: number?,
 	-- A name the text puts first ("Power (the 1st of every 6 attacks): ..."), and the screen says
@@ -409,6 +430,9 @@ local function describeCondition(when: Condition?): string
 		else
 			table.insert(parts, `while it has no {effectNames(list, "or")}`)
 		end
+	end
+	if when.specialHit then
+		table.insert(parts, "from an enemy special")
 	end
 	if when.attackerRanged then
 		table.insert(parts, "from ranged enemies")
@@ -619,6 +643,9 @@ function describeEffect(effect: Effect): string
 		local up = `up to {percent(math.abs(effect.max or 0))}%`
 		local lasting = if scope == "Battle"
 			then ` ({up}) until the battle ends`
+			elseif scope == "Target" and effect.retain then ` on the same enemy ({up}). A new target keeps {percent(
+				effect.retain
+			)}% of the bonus`
 			elseif scope == "Target" then ` on the same enemy ({up}; a new target starts over)`
 			else ` ({up}) until the wave ends`
 		local value = effect.value or 0
@@ -641,6 +668,24 @@ function describeEffect(effect: Effect): string
 		text = `on its next attack, {describeEffects(effect.effects or {})}`
 	elseif kind == "Crit" then
 		text = "it's a crit"
+	elseif kind == "Wildfire" then
+		text = "each Burning enemy ignites the next for 8% of attack per second for 3s"
+	elseif kind == "StormFront" then
+		text = "lightning hits a random enemy for 50% of attack"
+	elseif kind == "Foresight" then
+		text = "delays the next enemy special by 2s"
+	elseif kind == "AllyDodge" then
+		text = "that hero gains 40% dodge for 3s"
+	elseif kind == "MirageGuard" then
+		text = "an illusion takes the next hit for the lowest-health hero"
+	elseif kind == "BounceBack" then
+		text = "the first Stun or Freeze on any hero ends immediately"
+	elseif kind == "MirrorSigil" then
+		text = "half the first special hit on any hero goes back to the attacker"
+	elseif kind == "JetDodge" then
+		text = "dodges the first enemy special aimed at it this wave"
+	elseif kind == "Mark" then
+		text = `marks its target so the next hit by any hero deals {percent(effect.value)}% more damage`
 	elseif kind == "Halve" then
 		local share = effect.share or 0.5
 		text = if share == 0
@@ -709,6 +754,9 @@ function describeEffect(effect: Effect): string
 	if kind ~= "Aura" then
 		text ..= describeCondition(effect.when)
 	end
+	if effect.wake then
+		text ..= ", then Weakened 10% for 3s when it wakes"
+	end
 	return text
 end
 
@@ -775,7 +823,12 @@ end
 local function describeTrigger(block: Block): string?
 	local on = block.on
 	local every = block.every or 1
-	if on == "Attack" then
+	if on == "FirstContact" then
+		return "On the first hit against each enemy"
+	elseif on == "Attack" then
+		if block.alsoFirst then
+			return "Its first attack each wave and every fourth attack"
+		end
 		if block.first then
 			return "Its first attack each wave"
 		elseif every == 2 and block.offset == 1 then
@@ -794,8 +847,14 @@ local function describeTrigger(block: Block): string?
 	elseif on == "Dodge" then
 		return "After it dodges"
 	elseif on == "Kill" then
+		if block.by == "Ultimate" then
+			return "When its ultimate finishes an enemy"
+		end
 		return if block.by == "Hit" then "When an enemy it hit falls" else "Each enemy it finishes"
 	elseif on == "AnyKill" then
+		if block.when and block.when.ownStatus and block.when.fallenHad == "Slow" then
+			return "When an enemy it Slowed falls"
+		end
 		local had = block.when and block.when.fallenHad
 		return if had then `When a {adjective(had)} enemy falls` else "When any enemy falls"
 	elseif on == "Hit" then
@@ -823,7 +882,12 @@ local function describeTrigger(block: Block): string?
 		return "At the start of each wave"
 	elseif on == "BattleStart" then
 		return "At the start of a battle"
+	elseif on == "AllyFall" then
+		return "When another hero falls"
 	elseif on == "Timer" then
+		if block.waveTicks then
+			return "Each second for the first 5s of every wave"
+		end
 		return `Every {number(block.seconds or 0)}s`
 	elseif on == "OwnUltimate" then
 		return "Each time it uses its ultimate"
@@ -833,6 +897,9 @@ local function describeTrigger(block: Block): string?
 		local once = if block.once == "Battle" then "Once a battle" else "Once a wave"
 		return `{once}, when {if block.anyHero then "a hero" else "it"} would fall`
 	elseif on == "Revived" then
+		if block.rebirthOnly then
+			return "When Rebirth brings it back"
+		end
 		return "Each time it gets back up"
 	elseif on == "Fall" then
 		local revives = false

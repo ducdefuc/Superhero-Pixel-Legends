@@ -87,6 +87,7 @@ local TankGround = require(script.Parent.TankGround)
 local Bounty = require(script.Parent.Bounty)
 local ObsidianEruption = require(script.Parent.ObsidianEruption)
 local FrozenMoment = require(script.Parent.FrozenMoment)
+local FighterEffects = require(script.Parent.FighterEffects)
 local WinterProtocol = require(script.Parent.WinterProtocol)
 local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? } } = {
 	ShockChain = require(script.Parent.ShockChain),
@@ -173,6 +174,51 @@ local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? }
 	ChaosPortal = require(script.Parent.ChaosPortal),
 	-- The ascended ultimates (docs/ASCENSION.md), AT1.
 	WinterProtocol = WinterProtocol,
+	BerserkerFrenzy = require(script.Parent.BerserkerFrenzy),
+	Shatterweb = require(script.Parent.Shatterweb),
+	PhotonCaptain = require(script.Parent.PhotonCaptain),
+	VibraniumAbsorption = require(script.Parent.VibraniumAbsorption),
+	DevouringVortex = require(script.Parent.DevouringVortex),
+	KrakenProtocol = require(script.Parent.KrakenProtocol),
+	LimboGates = require(script.Parent.LimboGates),
+	RingDominion = require(script.Parent.RingDominion),
+	Ragnarok = require(script.Parent.Ragnarok),
+	GhostIaido = require(script.Parent.GhostIaido),
+	NovaOutlaw = require(script.Parent.NovaOutlaw),
+	MissileSwarm = require(script.Parent.MissileSwarm),
+	TesseractCage = require(script.Parent.TesseractCage),
+	TrickShot = require(script.Parent.TrickShot),
+	Resonance = require(script.Parent.Resonance),
+	Warforge = require(script.Parent.Warforge),
+	AllIn = require(script.Parent.AllIn),
+	ShieldDive = require(script.Parent.ShieldDive),
+	CrimsonGaze = require(script.Parent.CrimsonGaze),
+	NanoArsenal = require(script.Parent.NanoArsenal),
+	VoidWhisper = require(script.Parent.VoidWhisper),
+	SovereignStorm = require(script.Parent.SovereignStorm),
+	Firestorm = require(script.Parent.Firestorm),
+	HallowOverlord = require(script.Parent.HallowOverlord),
+	TemporalEcho = require(script.Parent.TemporalEcho),
+	ArmyOfHel = require(script.Parent.ArmyOfHel),
+	DominionOmega = require(script.Parent.DominionOmega),
+	Tempest = require(script.Parent.Tempest),
+	CometRun = require(script.Parent.CometRun),
+	ContainmentGrid = require(script.Parent.ContainmentGrid),
+	HellfireJudgment = require(script.Parent.HellfireJudgment),
+	Overmind = require(script.Parent.Overmind),
+	DirectorsStrike = require(script.Parent.DirectorsStrike),
+	SlingRingSanctuary = require(script.Parent.SlingRingSanctuary),
+	EdenLullaby = require(script.Parent.EdenLullaby),
+	IllusionDome = require(script.Parent.IllusionDome),
+	SpiritOfBast = require(script.Parent.SpiritOfBast),
+	Yggdrasil = require(script.Parent.Yggdrasil),
+	BoundlessDome = require(script.Parent.BoundlessDome),
+	DreadPact = require(script.Parent.DreadPact),
+	PhoenixEternal = require(script.Parent.PhoenixEternal),
+	Paragon = require(script.Parent.Paragon),
+	ImmortalZeal = require(script.Parent.ImmortalZeal),
+	ConvergingSpears = require(script.Parent.ConvergingSpears),
+	Mimic = require(script.Parent.Mimic),
 	HarvestMoon = require(script.Parent.HarvestMoon),
 	MaximumMayhem = require(script.Parent.MaximumMayhem),
 	FrozenMoment = FrozenMoment,
@@ -259,6 +305,8 @@ type Leap = {
 	hero: FighterView,
 	kind: LeapKind,
 	sceneKind: string?,
+	hand: string?,
+	mirror: FighterView?,
 	celestial: CelestialScenes.Cast?,
 	judgement: boolean?,
 	targets: { FighterView },
@@ -409,6 +457,51 @@ local ULTIMATE_WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	TailSweep = "WHUMMP!",
 	RhinoCharge = "KA-RAMMM!",
 	WinterProtocol = "KRA-KOOM!",
+	BerserkerFrenzy = "SHRRRAK!",
+	Shatterweb = "KRISHH!",
+	PhotonCaptain = "FWOOM!",
+	VibraniumAbsorption = "KA-BOOM!",
+	DevouringVortex = "SHWOOP!",
+	KrakenProtocol = "KA-CHUNK!",
+	LimboGates = "SHING!",
+	RingDominion = "KRA-TANG!",
+	Ragnarok = "KRA-KOOM!",
+	GhostIaido = "SHING!",
+	NovaOutlaw = "NOVA!",
+	MissileSwarm = "KABOOM!",
+	TesseractCage = "KRACK!",
+	TrickShot = "BULLSEYE!",
+	Resonance = "BWOMM!",
+	Warforge = "BLAM!",
+	AllIn = "ALL IN!",
+	ShieldDive = "WHAM!",
+	CrimsonGaze = "ZZZAP!",
+	NanoArsenal = "KRA-BOOM!",
+	VoidWhisper = "CRUSH!",
+	SovereignStorm = "KRAK!",
+	Firestorm = "FWOOSH!",
+	HallowOverlord = "KABOOM!",
+	TemporalEcho = "TIK-TOK!",
+	ArmyOfHel = "RISE!",
+	DominionOmega = "VRRRM!",
+	Tempest = "THOOM!",
+	CometRun = "ZOOM!",
+	ContainmentGrid = "LOCK!",
+	HellfireJudgment = "CLANK!",
+	Overmind = "PULSE!",
+	DirectorsStrike = "LOCKED!",
+	SlingRingSanctuary = "SANCTUARY!",
+	EdenLullaby = "HUSH!",
+	IllusionDome = "DECOY!",
+	SpiritOfBast = "ROAR!",
+	Yggdrasil = "BLOOM!",
+	BoundlessDome = "BOING!",
+	DreadPact = "PACT!",
+	PhoenixEternal = "REBORN!",
+	Paragon = "KRA-STAR!",
+	ImmortalZeal = "SHRANG!",
+	Mimic = "CLANG!",
+	ConvergingSpears = "KRAK!",
 	HarvestMoon = "SHRAAK!",
 	MaximumMayhem = "SHING!",
 	FrozenMoment = "ZIIIP!",
@@ -2885,6 +2978,14 @@ function BattleView.start()
 		})
 	end
 
+	local function mirrorPulse(hero: FighterView, spots: { FighterScene.Spot })
+		local h = FighterScene.holder(effectLayer, "MirrorEcho", 0.6)
+		local p = FighterView.ultimatePieces(hero)
+		for _, spot in spots do
+			FighterScene.pop(h, "Cross", p.cross, spot.center, 0, { time = 0.36 })
+		end
+	end
+
 	local function onUltimateStart(id: number)
 		local hero = fighters[id]
 		if hero == nil then
@@ -2955,7 +3056,14 @@ function BattleView.start()
 		end)
 	end
 
-	local function onUltimate(id: number, cutting: boolean?, cast: CelestialScenes.Cast?, judgement: boolean?)
+	local function onUltimate(
+		id: number,
+		cutting: boolean?,
+		cast: CelestialScenes.Cast?,
+		judgement: boolean?,
+		copied: number?,
+		hand: string?
+	)
 		local hero = fighters[id]
 		if hero == nil then
 			return
@@ -3050,6 +3158,8 @@ function BattleView.start()
 			end
 			pendingLeap = {
 				hero = hero,
+				hand = hand,
+				mirror = if copied then fighters[copied] else nil,
 				kind = "Scene",
 				sceneKind = kind,
 				targets = {},
@@ -3218,6 +3328,7 @@ function BattleView.start()
 						stunsOnLanding[id]
 						and (sceneKind ~= "ShockChain" or index == #leap.hits)
 						and (sceneKind ~= "Worldbreaker" or pass == 3)
+						and (sceneKind ~= "CrimsonGaze" or pass == 3)
 						and (sceneKind ~= "UnibeamOverdrive" or pass == 4)
 					then
 						stunsOnLanding[id] = nil
@@ -3242,6 +3353,14 @@ function BattleView.start()
 						or sceneKind == "PhoenixForce"
 						or sceneKind == "ForceBubbles"
 						or sceneKind == "FrozenMoment"
+						or sceneKind == "Mimic"
+						or sceneKind == "VibraniumAbsorption"
+						or sceneKind == "HellfireJudgment"
+						or sceneKind == "SovereignStorm"
+						or sceneKind == "DreadPact"
+						or sceneKind == "EdenLullaby"
+						or sceneKind == "IllusionDome"
+						or sceneKind == "Yggdrasil"
 						or sceneKind == "DuneTitan"
 					) and FighterView.arenaX(view) <= BattleConfig.ARENA_WIDTH
 				then
@@ -3250,6 +3369,9 @@ function BattleView.start()
 				enemyFront = math.min(enemyFront, view.root.Position.X.Scale - view.root.Size.X.Scale / 2)
 			elseif view.info.side == "Hero" then
 				local spot = spotOf(view)
+				if sceneKind == "Yggdrasil" then
+					spot.attackPose = FighterView.poseImage(view, "Attack")
+				end
 				local x = if leap.revivals then leap.revivals[view.info.id] else nil
 				if x then
 					-- The body can still be lying at the end of a dash. Aim at its return point.
@@ -3262,7 +3384,12 @@ function BattleView.start()
 				end
 			end
 		end
+		local mirror = leap.mirror
+		local reflected = if mirror then HeroArt.of(mirror.info.defId, mirror.info.ascended) else nil
 		local scene: FighterScene.Scene = {
+			hand = leap.hand,
+			mirrorIcon = if reflected then FighterView.imageArt(reflected.icon, 0.96) else nil,
+			mirrorColor = if mirror then mirror.color else nil,
 			source = hero.info.id,
 			waveOver = leap.waveOver,
 			shake = shake,
@@ -4289,9 +4416,12 @@ function BattleView.start()
 						end
 					end
 				elseif leap.kind == "Scene" and index > 0 and leap.hitTargets[index] == view then
-					local ultimate = ultimateOf(leap.hero)
+					local ultimate = ultimateOf(leap.mirror or leap.hero)
 					for _, given in ultimate.statuses or {} do
-						if given.effect == effect and (given.to == "Return" or given.to == "Finisher") then
+						if
+							given.effect == effect
+							and (given.to == "Return" or given.to == "Finisher" or given.to == "LastPass")
+						then
 							contact = index
 							break
 						end
@@ -4634,7 +4764,7 @@ function BattleView.start()
 			BattleHud.setBossCharge(hud, event.id, event.timer, event.cooldown, event.pace)
 		elseif event.kind == "Limbo" then
 			local hero, target = fighters[event.source], fighters[event.target]
-			if hero and target then
+			if hero and target and ultimateOf(hero).kind ~= "Mimic" then
 				LimboStep.open(
 					effectLayer,
 					FighterView.ultimatePieces(hero),
@@ -4673,6 +4803,41 @@ function BattleView.start()
 			else
 				show()
 			end
+		elseif event.kind == "FighterProc" then
+			local hero, target = fighters[event.source], fighters[event.target]
+			if hero and target then
+				if event.cue == "Portal" then
+					FighterView.fade(target, 0.94, 0.33)
+				elseif event.cue == "PortalReturn" then
+					FighterView.fade(target, 0, 0.2)
+				elseif event.cue == "Shade" then
+					local pose = FighterView.poseImage(target, "Attack")
+					if pose then
+						local shade = FighterScene.holder(effectLayer, "Shade", 4.1)
+						local ghost = FighterScene.flyer(shade, pose, FighterView.feet(target))
+						ghost.picture.ImageColor3 = Color3.fromRGB(54, 255, 124)
+						ghost.picture.ImageTransparency = 0.32
+						ghost.picture.ImageRectOffset += Vector2.new(ghost.picture.ImageRectSize.X, 0)
+						ghost.picture.ImageRectSize =
+							Vector2.new(-ghost.picture.ImageRectSize.X, ghost.picture.ImageRectSize.Y)
+						FighterScene.tween(
+							ghost.frame,
+							0.48,
+							{ Position = ghost.frame.Position - UDim2.fromScale(0, 0.15) }
+						)
+						FighterScene.fade(ghost.picture, 0.49, 3.43)
+					end
+				end
+				FighterEffects.proc(
+					effectLayer,
+					FighterView.ultimatePieces(hero),
+					spotOf(hero),
+					spotOf(target),
+					event.cue,
+					event.count,
+					if event.origin and fighters[event.origin] then spotOf(fighters[event.origin]) else nil
+				)
+			end
 		elseif event.kind == "DelayedBlast" then
 			local spots = {}
 			for _, id in event.targets do
@@ -4682,7 +4847,43 @@ function BattleView.start()
 				end
 			end
 			local hero = fighters[event.source]
-			if hero and ultimateOf(hero).kind == "ObsidianEruption" then
+			if hero and ultimateOf(hero).kind == "Mimic" then
+				mirrorPulse(hero, spots)
+			elseif
+				hero and (ultimateOf(hero).kind == "Shatterweb" or ultimateOf(hero).kind == "VibraniumAbsorption")
+			then
+				if #spots > 0 then
+					local kind = ultimateOf(hero).kind
+					FighterEffects.release(effectLayer, FighterView.ultimatePieces(hero), spotOf(hero), spots, kind)
+					if kind == "VibraniumAbsorption" then
+						ultimateImpact(hero, FighterScene.middle(spots))
+					else
+						SoundPlayer.play("ult_web_thwip")
+					end
+				end
+			elseif hero and ultimateOf(hero).kind == "BoundlessDome" then
+				if #spots > 0 then
+					FighterEffects.release(
+						effectLayer,
+						FighterView.ultimatePieces(hero),
+						spotOf(hero),
+						spots,
+						"BoundlessDome"
+					)
+					SoundPlayer.play("atk_elastic_whip")
+				end
+			elseif hero and ultimateOf(hero).kind == "GhostIaido" then
+				if #spots > 0 then
+					FighterEffects.release(
+						effectLayer,
+						FighterView.ultimatePieces(hero),
+						spotOf(hero),
+						spots,
+						"GhostIaido"
+					)
+					ultimateImpact(hero, FighterScene.middle(spots))
+				end
+			elseif hero and ultimateOf(hero).kind == "ObsidianEruption" then
 				ObsidianEruption.glow(hero.root, nil)
 				if #spots > 0 then
 					SoundPlayer.play("ult_explosion_big")
@@ -4704,7 +4905,9 @@ function BattleView.start()
 					table.insert(spots, spotOf(enemy))
 				end
 			end
-			if hero then
+			if hero and ultimateOf(hero).kind == "Mimic" then
+				mirrorPulse(hero, spots)
+			elseif hero then
 				local eruption = ultimateOf(hero).kind == "CrimsonEarthbreaker"
 				TankGround.pulse(
 					groundLayer,
@@ -4730,11 +4933,25 @@ function BattleView.start()
 				end
 			end
 			local hero = fighters[event.source]
-			if hero and #spots > 0 then
+			if hero and ultimateOf(hero).kind == "Mimic" then
+				mirrorPulse(hero, spots)
+			elseif hero and #spots > 0 and ultimateOf(hero).kind == "DevouringVortex" then
+				FighterEffects.release(
+					effectLayer,
+					FighterView.ultimatePieces(hero),
+					spotOf(hero),
+					spots,
+					"DevouringVortex",
+					event.final
+				)
+				if event.final then
+					ultimateImpact(hero, FighterScene.middle(spots))
+				end
+			elseif hero and #spots > 0 then
 				AcidMire.tick(effectLayer, FighterView.ultimatePieces(hero), spots)
 			end
 		elseif event.kind == "Ultimate" then
-			onUltimate(event.id, nil, event.celestial)
+			onUltimate(event.id, nil, event.celestial, nil, event.copied, event.hand)
 		elseif event.kind == "Miss" then
 			onMiss(event.source, event.target)
 		elseif event.kind == "Status" then

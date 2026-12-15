@@ -2827,6 +2827,30 @@ function FighterView.setStatus(view: FighterView, effect: StatusEffects.Effect, 
 		chip.Parent = view.statusRow
 		TweenService:Create(pop, TweenInfo.new(STATUS_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		view.statusIcons[effect] = chip
+		if effect == "Undying" and view.info.defId == "CorveGlavius" and view.info.ascended then
+			local piece = FighterView.ultimatePieces(view).aura
+			if piece then
+				local glaiveGlow = Instance.new("ImageLabel")
+				glaiveGlow.Name = "GlaiveGlow"
+				glaiveGlow.BackgroundTransparency = 1
+				glaiveGlow.Image = piece.image
+				glaiveGlow.ImageColor3 = Color3.fromRGB(205, 125, 255)
+				glaiveGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+				glaiveGlow.Position = UDim2.fromScale(0.58, 0.42)
+				glaiveGlow.Size = UDim2.fromScale(1.09, 0.28)
+				glaiveGlow.Rotation = -32
+				glaiveGlow.ZIndex = 4
+				glaiveGlow.Parent = view.root
+				TweenService:Create(
+					glaiveGlow,
+					TweenInfo.new(0.34, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ ImageTransparency = 0.57 }
+				):Play()
+				chip.Destroying:Once(function()
+					glaiveGlow:Destroy()
+				end)
+			end
+		end
 	elseif not on and icon then
 		view.statusIcons[effect] = nil
 		local pop = icon:FindFirstChild("Pop")

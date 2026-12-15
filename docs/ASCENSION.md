@@ -1,12 +1,9 @@
 # Ascension: the plan
 
 How the 74 Rare to Mythic heroes ascend: what it costs, what changes in battle, each hero's
-ascended ultimate and passive, the art and the batches. **Status (2026-12-15): Claude's plan, with
-the owner's answers to its four questions. A1 (the system) is built; A2 (the Rare and Epic kits) is
-designed and approved; A3 (the Legendary and Mythic kits) is designed and approved; AT1 (the six
-Rare Tanks) is built. The owner moved the art first the same day: the other 68 sheets are cut in
-AA1 to AA3, then the kit batches. All 74 heroes have ascended art. AT2 and AT3 are built. All 18 Tank kits are in.
-AF1 and AF2 are built. AF3 (four Epic Fighters) is next.**
+ascended ultimate and passive, the art and the batches. **All 74 ascended kits are built
+and tested locally as of 2026-12-15.** The roster includes 18 Tanks, 24 Fighters,
+23 Range heroes and nine Supports. The combined balance pass is next.
 
 The names are in `docs/ASCENDED_NAMES.md` (approved 2026-12-14). Every hero's kit, base and
 ascended, stays in `docs/KIT_PLAN.md` and `tools/kits/`; this file holds the rules and the build.
@@ -854,6 +851,230 @@ Studio loaded all 518 ascended images. Tested the scenes against one, three and 
 dummies. Run `tools/kits/verify_epic_fighters.luau` on a Studio playtest server to check
 the mechanics. The AF1, AT2 and AT3 suites also passed.
 
+## AF3 (2026-12-15) — Epic Fighter kits
+
+These four Fighters use 24 new effects from the AA2 sheets. Individual recordings and
+the reel are in `build/af3/`. The reel includes Athena casting Sword Sun so the reflected
+portrait and copied attacks are visible in Grand Mimic's scene.
+
+| Fighter | Ultimate | Added passive |
+|---|---|---|
+| America Maria | Star Portal Barrage: Paragon punches through five portals and drops a giant star on the line. | Star Trail heals 2% of max HP on the first hit against each enemy. |
+| Corve Glavius | Immortal Zeal rains glaives twice, applies Bleed and grants four seconds of Undying and 25% lifesteal. | Eternal Zeal keeps half of his accumulated damage bonus on a target change. |
+| Job Master | Mimic copies the last allied ultimate's damage and enemy effects, scaled to 16.5 BP. | Mirror Guard halves every eighth incoming hit and counters for 100% attack. |
+| Proxima Night | Converging Spears locks four spears on the lowest-HP enemy, moving on if it falls. The spears double below 30% HP. The final burst hits the full line at normal strength. | Midnight Hunt adds 50% damage to her next attack when an enemy she hit falls. Multiple kills refresh the same charge. |
+
+Mimic remembers casts across waves and forgets them on a battle restart. He uses Copycat
+Combo if nobody else has cast or the latest cast has no hostile component. Damage and
+enemy effects use the price list's reference formation. Percent HP loss, executions and
+other conditional hits have estimated prices. Friendly buffs, heals and energy are excluded.
+
+**Kit lab** at level 1, 90 seconds per seed. The first two columns are ratios to the
+ascended target of 1.4176. The last two show the measured wave indices.
+
+| Fighter | Three dummies, 8 seeds | Waves from 10, 96 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| America Maria | 0.895 | 1.210 | 1.445 | 1.715 |
+| Corve Glavius | 1.105 | 1.120 | 1.223 | 1.588 |
+| Job Master | 0.939 | 0.926 | 0.892 | 1.312 |
+| Proxima Night | 1.181 | 0.917 | 1.119 | 1.300 |
+
+All four beat their base wave indices. America Maria exceeded the 1.15 upper bound in
+waves and Proxima Night exceeded it against dummies. Keep the approved A2 values for
+the balance pass.
+
+Studio loaded all 542 ascended images and played all four scenes against one, three and
+five dummies. Run `tools/kits/verify_mimic_fighters.luau` on a Studio playtest server
+to check the mechanics and exercise all 162 base and ascended forms as Mimic sources.
+The AF1, AF2, AT2 and AT3 suites passed too.
+
+## AF4 and AF5 (2026-12-15) — Legendary and Mythic Fighter kits
+
+These nine kits complete the 24 Fighters. AF4 uses 30 effects and AF5 uses 29, all
+from the AA2 sheets. Individual clips and both reels are in `build/af45/`.
+
+| Batch | Fighter | Ultimate | Added passive |
+|---|---|---|---|
+| AF4 | Claw Mutant | Berserker Frenzy adds up to five slashes for missing HP and finishes on the enemy with the most HP. | Adamantium Edge makes critical hits inflict Bleed. |
+| AF4 | Spider Hero | Shatterweb traps the line. A second later the web shatters and breaks the armor of surviving captives. | Cosmic Sense counters dodged attacks with a shard. |
+| AF4 | Star Hero | Photon Captain sweeps the line in both directions, inflicts Burn and grants Haste. | Photon Absorption cuts special damage by 30% and restores 10 energy per special hit. |
+| AF4 | Panther Hero | Vibranium Absorption taunts for three seconds. Absorbed hits strengthen the release, which gives other heroes 8 energy. | King's Rally gives the team 5% Might for three seconds on Kinetic Release. |
+| AF4 | Rowg | Devouring Vortex weakens the line, heals the team once and gives 10% Might per distinct enemy drained. | Stolen Strength adds 3% damage per tagged kill up to 15% for the wave. |
+| AF5 | Dr Squid | Kraken Protocol grabs the toughest enemy, fires through the line, punches the weakest three times and guards the caster. | Long Reach gives each other hero an 8% shield once per wave below 30% HP. |
+| AF5 | Magika | Limbo Gates fires volleys of one, two and three swords. Five more converge on the highest-HP enemy, pinning and sealing it. | Soul Cut seals the target struck by Stepping Disc. |
+| AF5 | Ring Hero | Ten-Ring Dominion guards the team before three sweeps that slow enemies across the screen. | Returning Ring restores 5 energy when an enemy falls under his Slow. |
+| AF5 | Thunder Hero | Ragnarok hits the screen twice and drops hammers on up to three distinct survivors with the most HP. | Bifrost Mark boosts the next hit from any hero by 50%. |
+
+**Kit lab** at level 1, 90 seconds per seed. The two ratios use the ascended
+targets of 1.87865 for Legendary and 2.29452 for Mythic. The last two columns
+show the measured wave indices.
+
+| Fighter | Three dummies, 8 seeds | Waves from 10, 96 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| Claw Mutant | 0.663 | 0.781 | 1.104 | 1.468 |
+| Spider Hero | 0.754 | 0.644 | 1.100 | 1.209 |
+| Star Hero | 0.841 | 0.696 | 1.113 | 1.307 |
+| Panther Hero | 0.564 | 0.719 | 1.213 | 1.350 |
+| Rowg | 0.875 | 0.756 | 1.323 | 1.421 |
+| Dr Squid | 0.714 | 0.868 | 1.104 | 1.630 |
+| Magika | 0.991 | 0.801 | 1.078 | 1.506 |
+| Ring Hero | 0.820 | 0.776 | 1.443 | 1.781 |
+| Thunder Hero | 0.887 | 0.786 | 1.561 | 1.804 |
+
+All nine improved over their base wave scores. Only Dr Squid reached the 0.85 to
+1.15 band in waves. Rowg, Magika and Thunder Hero reached it on dummies. Keep the
+approved A3 numbers for the balance pass. Check short fights first for Panther Hero
+and Spider Hero, whose delayed hits can be lost when a wave ends.
+
+Kit Lab prices Panther Hero's immunity as full Guard for the time the suit is active.
+In a 96-seed wave trace, he absorbed 2,622 hits over 653 casts. Only 215 releases
+landed, with 419 charges interrupted by combat transitions and 19 still pending at
+the time limit. Charges clear on a new wave.
+
+Studio loaded all 601 ascended images and played each scene against one, three and
+five dummies. Run `tools/kits/verify_final_fighters.luau` on a Studio playtest server
+to check these nine kits, including each ally's individual shield limit, the source
+of Slow, and the next allied hit consuming Bifrost Mark. The AF1 to AF3 and AT2 to
+AT3 tests also passed, including all 162 Mimic sources.
+
+## AR1 and AR2 (2026-12-15) — Rare, Epic and Legendary Range kits
+
+The first 11 Range heroes use 70 new effect pieces from the AA3 sheets. The
+individual clips and both reels are in `build/ar12/`.
+
+| Batch | Hero | Ultimate | Added passive |
+|---|---|---|---|
+| AR1 | Arrow Hero | Ghost Iaido cuts the line and reopens the cuts on surviving targets after one second. | Iaido Draw doubles his first attack each wave and inflicts Bleed. |
+| AR1 | Galaxy Lord | Nova Outlaw fires six bolts at the front and finishes with a nova across the line. | Jet Dodge avoids the first special that targets him each wave, including further hits and debuffs from that cast. |
+| AR1 | Rocket Vermin | Missile Swarm sends nine armor-breaking missiles to random enemies. | Locked and Loaded triggers Big Guns on the first shot each wave, even if it is already the fourth shot. |
+| AR1 | Red Skeleton | Tesseract Cage locks and breaks the armor of the highest-HP enemy before two beams. Allies gain Might. | Tesseract Pulse restores 3 energy every 10 seconds. |
+| AR1 | Cowseye | Trick Shot bounces six times, gaining 0.21x per bounce and doubling below 30% HP. | Target Lock gives critical hits 5% Armor Break for two seconds. |
+| AR1 | Zapper | Resonance slows the line. For four seconds hits echo 10% of damage to the adjacent enemy on each side. Echoes cannot chain. | Aftershock adds 15% to shots against Slowed enemies. |
+| AR2 | Battle Machine | Warforge sweeps three times and fires a salvo at the strongest survivor. | Covering Fire launches a missile when another hero uses an ultimate. |
+| AR2 | Gamble | All In fires five cards. A single server roll sets the hand on screen and the line blast, ranging from High Card to Royal Flush. | Card Trick bursts near an enemy he hit when it falls. |
+| AR2 | Winged Hero | Shield Dive stuns the front enemy, slows the rest with a gust and grants Guard. | Sky Cover protects the living hero with the least HP. |
+| AR2 | Laser Eye | Crimson Gaze widens through three pulses. The last stuns the front enemy and breaks armor along the line. | Opening Orders grants team Might for the first five seconds of each wave. |
+| AR2 | Metal Hero | Nano Arsenal focuses five beams on the largest target, sends blades to the rest and fires a unibeam that can retarget. | Reactor Surge refunds 12 energy per ultimate kill. |
+
+**Kit lab** at level 1, 90 seconds per seed. The ratios use ascended targets of
+1.18447 for Rare, 1.41758 for Epic and 1.87865 for Legendary. The last two columns
+show wave scores on the same scale.
+
+| Hero | Three dummies, 8 seeds | Waves from 10, 96 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| Arrow Hero | 0.988 | 0.873 | 0.841 | 1.034 |
+| Galaxy Lord | 0.793 | 1.115 | 1.151 | 1.321 |
+| Rocket Vermin | 0.972 | 0.960 | 0.801 | 1.137 |
+| Red Skeleton | 0.927 | 0.887 | 1.003 | 1.050 |
+| Cowseye | 1.122 | 0.927 | 0.968 | 1.098 |
+| Zapper | 0.929 | 0.779 | 0.788 | 0.922 |
+| Battle Machine | 1.039 | 0.804 | 0.952 | 1.139 |
+| Gamble | 1.147 | 0.978 | 0.983 | 1.386 |
+| Winged Hero | 0.883 | 0.761 | 0.820 | 1.079 |
+| Laser Eye | 0.906 | 0.790 | 1.093 | 1.485 |
+| Metal Hero | 0.784 | 0.874 | 1.176 | 1.643 |
+
+All eleven beat their base wave scores. Zapper, Battle Machine, Winged Hero and
+Laser Eye fell below 0.85 in waves. Galaxy Lord and Metal Hero fell below 0.85
+against dummies. Keep the approved A2 and A3 values for the combined balance pass.
+
+Studio loaded all 671 ascended images and played each scene against one, three and
+five dummies. Run `tools/kits/verify_range.luau` on a Studio playtest server for
+the eleven kits. AT2, AT3 and AF1 through AF5 also passed, including Mimic copying
+all 162 base and ascended forms.
+
+## AR3 to AR5 · Final Range kits
+
+The twelve remaining Range kits use the approved A3 moves. A turned enemy stays
+in the wave and can take damage. A shade stays outside the roster, so its attacks
+can earn a kill but its expiry cannot earn another one or hold the wave open.
+Temporal Echo records direct HP lost after shields. It skips damage over time
+and its own replays. Fields give late arrivals only their remaining duration.
+
+| Batch | Hero | Ultimate | Extra passive |
+|---|---|---|---|
+| AR3 | Ebony Mao | Void Whisper turns the highest-HP enemy for three seconds. Bosses get Despair. A boulder ends the effect. | Debris Ring can inflict Despair on an attacker. |
+| AR3 | Electric Hero | Sovereign Storm slows the line and adds up to five bolts from Static Charge. | Last Spark stuns the line on death. |
+| AR3 | Flame Hero | Firestorm burns on three touches before the tornadoes merge. | Wildfire spreads one place every six seconds. |
+| AR3 | Green Imp | Hallow Overlord drops fifteen bombs and leaves a four-second poison field. | Glider Swoop hits the weakest enemy. |
+| AR4 | Conqueror | Temporal Echo stops time and replays four seconds of hits at 35%. | Time Slip stops the strongest enemy. |
+| AR4 | Hellene | Army of Hel raises fallen enemies as shades and finishes with a sword strike. | Thorn Crown applies Moonless below half HP. |
+| AR4 | Mad Robot | Legion of Ultron fires twelve drone rays and one concentrated blast. | Learning Machine empowers one shot after an ally casts. |
+| AR4 | Storm Mutant | Tempest strikes eleven times in five seconds, slows enemies and grants Haste. | Storm Front strikes once per second for the first five seconds of each wave. |
+| AR4 | Metal Surfer | Comet Run dives three times before a board crosses the screen twice. | Mark for Galactus breaks armor on the strongest survivor. |
+| AR5 | Senti Robot | Containment Grid Seals enemies and breaks armor for four seconds during two beam sweeps. | Mutant Hunter increases damage against Sealed enemies. |
+| AR5 | Skull Rider | Hellfire Judgment binds the screen and fires ten shots with bonus damage against Burning targets. | Spirit of Vengeance grants Might when an ally falls. |
+| AR5 | Mind Professor | Overmind inflicts Despair and grants the team dodge. | Foresight delays the next enemy special. |
+
+**Kit lab** at level 1, 90 seconds per seed. The first two columns of results
+are ratios to the ascended target of 1.87865 for Legendary and 2.29452 for Mythic.
+
+| Hero | Three dummies, 8 seeds | Waves from 10, 96 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| Ebony Mao | 0.637 | 0.603 | 1.180 | 1.134 |
+| Electric Hero | 0.993 | 0.627 | 1.136 | 1.179 |
+| Flame Hero | 0.800 | 0.566 | 1.133 | 1.064 |
+| Green Imp | 1.014 | 0.750 | 1.079 | 1.408 |
+| Conqueror | 0.877 | 0.635 | 1.214 | 1.457 |
+| Hellene | 0.783 | 1.309 | 2.660 | 3.004 |
+| Mad Robot | 1.279 | 0.836 | 1.219 | 1.919 |
+| Storm Mutant | 0.861 | 0.824 | 1.571 | 1.890 |
+| Metal Surfer | 0.832 | 0.895 | 1.699 | 2.053 |
+| Senti Robot | 1.042 | 0.790 | 1.455 | 1.814 |
+| Skull Rider | 0.935 | 0.982 | 1.847 | 2.253 |
+| Mind Professor | 0.625 | 0.592 | 1.214 | 1.357 |
+
+Metal Surfer and Skull Rider landed inside the wave band. Hellene was above
+it, and nine fell below. Ebony Mao and Flame Hero also scored below their
+base forms in waves. Keep these results for the combined balance pass.
+
+Run `tools/kits/verify_final_range.luau` on a Studio playtest server. All twelve
+scenes played against one, three and five dummies. The local reels in
+`build/ar345/AR3.mp4`, `AR4.mp4` and `AR5.mp4` show the 83 new pieces loaded
+in memory for the five-dummy preview. All 83 pieces now have registered image
+IDs in SpriteSheets and the temporary Range aliases have been removed.
+
+## AS1 and AS2 · Ascended Supports
+
+All nine Supports use their AA1 sheets and 72 new effect images. Their base forms retain their original kits.
+
+| Batch | Hero | Ultimate | Extra passive |
+|---|---|---|---|
+| AS1 | Nicholas Furios | Director's Strike marks the highest-HP enemy before three drone hits. Allies gain 12 energy. | Eyes Everywhere applies Armor Break every 15 seconds. |
+| AS1 | Wung | Sling Ring Sanctuary shelters the most injured hero for two seconds and heals them. The team gets a cleanse, heal and Guard. | Mandala clears one debuff per hero every eight seconds. |
+| AS1 | Empathy Alien | Eden Lullaby holds the line and heals the team over time. | Gentle Waking weakens Soothe's target when the stun ends. |
+| AS1 | Enigma | Illusion Dome confuses enemies for four seconds and fires four drone beams. Confused attacks can hit a neighbor. | Smoke Screen gives the first hero below 30% HP each wave a dodge boost. |
+| AS1 | Shukri | Spirit of Bast hits the line, grants Might and charges allies. | Bast's Blessing saves one hero per battle at 20% HP. |
+| AS2 | Deceptive God | Yggdrasil grants Might and Regen and slows the screen. The green copies illustrate Might. | Mirage Guard intercepts the next hit on the most injured hero. |
+| AS2 | Stretchy Hero | Boundless Dome heals, guards and reflects damage before snapping back after five seconds. | Bounce Back cancels the team's first Stun or Freeze each wave. |
+| AS2 | Sorcerer Hero | Dread Pact trades 15% max HP for team Might, lifesteal and energy. It weakens enemies and holds the front one. | Mirror Sigil returns half the first enemy special hit each wave. |
+| AS2 | Jean Gravy | Phoenix Force Eternal cleanses the team, heals survivors and revives every fallen ally before diving into the enemy line. | Ashes heals the team when Jean's own Rebirth fires. |
+
+**Kit lab** at level 1, 90 seconds per seed. The first two results are ratios
+to the ascended target for the hero's rarity. The last two are wave scores.
+
+| Hero | Three dummies, 8 seeds | Waves from 10, 96 seeds | Base index | Ascended index |
+|---|---:|---:|---:|---:|
+| Nicholas Furios | 1.087 | 0.784 | 0.633 | 0.929 |
+| Wung | 0.818 | 1.094 | 1.150 | 1.296 |
+| Empathy Alien | 0.923 | 1.071 | 1.450 | 1.518 |
+| Enigma | 0.947 | 0.892 | 1.007 | 1.265 |
+| Shukri | 0.904 | 0.827 | 1.091 | 1.173 |
+| Deceptive God | 0.808 | 0.723 | 1.100 | 1.358 |
+| Stretchy Hero | 0.678 | 1.046 | 1.678 | 1.965 |
+| Sorcerer Hero | 0.775 | 0.709 | 2.176 | 1.627 |
+| Jean Gravy | 0.814 | 1.034 | 1.989 | 2.373 |
+
+Nicholas Furios, Shukri, Deceptive God and Sorcerer Hero scored below 0.85 in
+waves. Sorcerer Hero was the only one below his own base wave score. Keep the
+approved A2 and A3 values for the combined balance pass. The dummy checks give
+limited information about passives that depend on incoming hits or deaths.
+
+All nine scenes played against one, three and five TEST LAB dummies. The local
+recordings are in `build/as12/AS1.mp4` and `build/as12/AS2.mp4`. Run
+`tools/kits/verify_ascended_supports.luau` on a Studio playtest server for
+target selection, timing, protection, revival and resource checks.
+
 ## The batches
 
 One batch per session, as in `docs/BUILD_PLAN.md`. The system and the design come first: they don't
@@ -943,4 +1164,14 @@ their sheets to cut may come out smaller, so two could share a session where bot
 | AT2 | Built 2026-12-15. Five Epic Tank kits and 34 effect pieces. Cull Obsi reads low in waves (0.81). |
 | AT3 | Built 2026-12-15. Seven Legendary and Mythic Tank kits and 50 effect pieces. Four outside the wave band. |
 | AF1 | Built 2026-12-15. Six Rare Fighter kits and 36 effect pieces. Agent Hero, Dare Demon and Stinger read low in waves. |
-| AF2 | Built 2026-12-15. Five Epic Fighter kits and 30 effect pieces. Cold Soldier, Death Monger and Mister Positive read low in waves. AF3 is next. |
+| AF2 | Built 2026-12-15. Five Epic Fighter kits and 30 effect pieces. Cold Soldier, Death Monger and Mister Positive read low in waves. |
+| AF3 | Built 2026-12-15. Four Epic Fighter kits and 24 effect pieces. America Maria reads high in waves and Proxima Night high against dummies. |
+| AF4 | Built 2026-12-15. Five Legendary Fighters and 30 effects. All five read low in waves. |
+| AF5 | Built 2026-12-15. Four Legendary and Mythic Fighters and 29 effects. Magika, Ring Hero and Thunder Hero read low in waves. |
+| AR1 | Built 2026-12-15. Six Rare Range heroes and 36 effects. Zapper reads low in waves. |
+| AR2 | Built 2026-12-15. Five Epic and Legendary Range heroes and 34 effects. Battle Machine, Winged Hero and Laser Eye read low in waves. |
+| AR3 | 2026-12-15. Four Legendary Range kits tested. 27 effects uploaded. |
+| AR4 | 2026-12-15. Five Mythic Range kits tested. 35 effects uploaded. |
+| AR5 | 2026-12-15. Three Mythic Range kits tested. 21 effects uploaded. |
+| AS1 | 2026-12-15. Five Rare and Epic Support kits tested. 38 effects uploaded. |
+| AS2 | 2026-12-15. Four Legendary and Mythic Support kits tested. 34 effects uploaded. All 826 ascended images loaded. |

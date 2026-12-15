@@ -5068,7 +5068,10 @@
       "effectWidth": 0.8,
       "hitEffectHeight": 0.9,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"drone": 62, "flight": [65, 66, 67], "squad": [70, 71, 72], "target": [76, 77, 78, 79, 86, 87, 92, 93, 94, 108, 109, 120, 121, 122, 123], "brackets": [73, 75, 84, 85, 90, 91, 106, 107, 117, 119], "salvo": [80, 96, 110], "blast": [81, 82, 97, 98, 111, 124, 125, 126], "cross": [54, 55, 56, 57, 58, 59, 60, 61]},
+      "ultimateEffectHeights": {"drone": 0.46, "squad": 0.71, "flight": 0.45, "target": 1.04, "brackets": 1.43, "salvo": 0.74, "blast": 0.88, "cross": 0.69},
+      "ultimateEffectWidths": {}
     },
     "Wung_A": {
       "source": "src/assets/Ascended_Heroes/wung_A.png",
@@ -5084,7 +5087,10 @@
       "effectWidth": 0.66,
       "hitEffectHeight": 0.528,
       "effectHeightScale": 1,
-      "displayScale": 1.094
+      "displayScale": 1.094,
+      "ultimateEffects": {"portal": 80, "mandala": 77, "dome": 79, "ribs": 78, "seal": 51, "star": 73, "ring": 86},
+      "ultimateEffectHeights": {"mandala": 1.21, "seal": 0.77, "star": 0.35, "ring": 1.18},
+      "ultimateEffectWidths": {"portal": 1.6, "dome": 3.64, "ribs": 3.55}
     },
     "EmpathyAlien_A": {
       "source": "src/assets/Ascended_Heroes/empathy_alien_A.png",
@@ -5100,7 +5106,10 @@
       "effectWidth": 0.584,
       "hitEffectHeight": 0.9,
       "effectHeightScale": 1,
-      "displayScale": 1.142
+      "displayScale": 1.142,
+      "ultimateEffects": {"waves": [38, 39, 40], "sleep": 44, "bloom": 56, "bud": 55, "antenna": 51, "spark": 34, "petals": [72, 73, 74, 75, 76, 77, 78]},
+      "ultimateEffectHeights": {"waves": 1.1, "bloom": 1.33, "bud": 0.78, "antenna": 0.67, "spark": 0.3, "petals": 0.84},
+      "ultimateEffectWidths": {"sleep": 0.74}
     },
     "EnigmaHero_A": {
       "source": "src/assets/Ascended_Heroes/enigma_A.png",
@@ -5116,7 +5125,10 @@
       "effectWidth": 0.28,
       "hitEffectHeight": 0.56,
       "effectHeightScale": 1,
-      "displayScale": 1.071
+      "displayScale": 1.071,
+      "ultimateEffects": {"dome": 65, "orb": 66, "smoke": 67, "beam": 68, "twin": 69, "drones": [51, 52], "lock": 78, "flare": [29, 30, 38, 39, 40, 48, 49]},
+      "ultimateEffectHeights": {"orb": 0.57, "lock": 0.84, "flare": 0.65},
+      "ultimateEffectWidths": {"dome": 3.97, "smoke": 1.48, "beam": 1.35, "twin": 1.24, "drones": 1.08}
     },
     "Shukri_A": {
       "source": "src/assets/Ascended_Heroes/shukri_A.png",
@@ -5132,7 +5144,10 @@
       "effectWidth": 0.868,
       "hitEffectHeight": 0.972,
       "effectHeightScale": 1,
-      "displayScale": 1.063
+      "displayScale": 1.063,
+      "ultimateEffects": {"cub": 80, "head": [81, 82, 85, 87], "spirit": [84, 71, 86, 89], "claws": [54, 55], "impact": [62, 63], "roar": [110, 111, 112], "ring": 101, "burst": [113, 114, 115, 127, 95]},
+      "ultimateEffectHeights": {"cub": 0.67, "head": 1.12, "spirit": 1.77, "claws": 0.85, "impact": 0.86, "roar": 1.54, "burst": 0.96},
+      "ultimateEffectWidths": {"ring": 1.66}
     },
     "DeceptiveGod_A": {
       "source": "src/assets/Ascended_Heroes/deceptive_god_A.png",
@@ -5148,7 +5163,10 @@
       "effectWidth": 0.83,
       "hitEffectHeight": 0.937,
       "effectHeightScale": 1,
-      "displayScale": 1.198
+      "displayScale": 1.198,
+      "ultimateEffects": {"sapling": 19, "tree": 24, "left": 22, "right": 21, "roots": 23, "vines": 20, "star": 28, "wisp": 25, "root": 27},
+      "ultimateEffectHeights": {"sapling": 1.27, "tree": 3.13, "vines": 1.12, "star": 0.41, "wisp": 0.56},
+      "ultimateEffectWidths": {"left": 1.91, "right": 1.91, "roots": 2.66, "root": 1.71}
     },
     "StretchyHero_A": {
       "source": "src/assets/Ascended_Heroes/stretchy_hero_A.png",
@@ -5162,7 +5180,10 @@
       "effect": 48,
       "effectHeight": 1.0,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"shell": 63, "dome": 62, "shield": 66, "ripple": 59, "snap": 47, "hit": [64, 67, 68], "spark": 48},
+      "ultimateEffectHeights": {"shield": 1.21, "hit": 0.88, "spark": 0.7},
+      "ultimateEffectWidths": {"shell": 3.86, "dome": 3.86, "ripple": 1.22, "snap": 1.4}
     },
     "SorcererHero_A": {
       "source": "src/assets/Ascended_Heroes/sorcerer_hero_A.png",
@@ -5178,7 +5199,10 @@
       "effectWidth": 0.721,
       "hitEffectHeight": 0.811,
       "effectHeightScale": 1,
-      "displayScale": 1.11
+      "displayScale": 1.11,
+      "ultimateEffects": {"sigil": 67, "portal": 70, "demon": [78, 79, 91], "claw": 71, "grasp": 76, "coil": 73, "bolt": 52, "seal": 54, "burst": [74, 80, 81, 82, 92, 93]},
+      "ultimateEffectHeights": {"sigil": 1.9, "portal": 2.27, "demon": 2.87, "claw": 1.14, "grasp": 1.38, "coil": 1, "seal": 0.67, "burst": 0.92},
+      "ultimateEffectWidths": {"bolt": 1.06}
     },
     "JeanGravy_A": {
       "source": "src/assets/Ascended_Heroes/jean_gravy_A.png",
@@ -5194,7 +5218,10 @@
       "effectWidth": 0.54,
       "hitEffectHeight": 0.609,
       "effectHeightScale": 1,
-      "displayScale": 1.132
+      "displayScale": 1.132,
+      "ultimateEffects": {"rise": 59, "phoenix": 48, "wings": [61, 62, 63, 70, 71, 72], "bird": [21, 24, 25, 26], "dive": [51, 57], "swoop": [52, 53, 55, 58], "fire": 60, "ember": [22, 23], "burst": [20, 37, 38, 39, 40, 46]},
+      "ultimateEffectHeights": {"rise": 1.84, "phoenix": 2.1, "wings": 3.16, "bird": 0.73, "dive": 1.4, "swoop": 1.25, "fire": 1.12, "ember": 0.42, "burst": 0.92},
+      "ultimateEffectWidths": {}
     },
     "AgentHero_A": {
       "source": "src/assets/Ascended_Heroes/agent_hero_A.png",
@@ -5401,7 +5428,10 @@
       "effect": [31, 32, 35],
       "effectHeight": 0.687,
       "effectHeightScale": 1,
-      "displayScale": 1.019
+      "displayScale": 1.019,
+      "ultimateEffects": {"portal": 39, "edge": 40, "star": 48, "comet": 30, "burst": [49, 43, 50, 51], "spark": 26},
+      "ultimateEffectHeights": {"portal": 1.32, "edge": 1.24, "star": 2.05, "burst": 1.84, "spark": 0.38},
+      "ultimateEffectWidths": {"comet": 1.21}
     },
     "CorveGlavius_A": {
       "source": "src/assets/Ascended_Heroes/corve_glavius_A.png",
@@ -5415,7 +5445,10 @@
       "effect": 28,
       "effectHeight": 0.734,
       "effectHeightScale": 1,
-      "displayScale": 0.954
+      "displayScale": 0.954,
+      "ultimateEffects": {"glaive": 39, "rain": 38, "flare": [52, 50, 51], "aura": [35], "arc": 55, "shards": [30, 33]},
+      "ultimateEffectHeights": {"glaive": 1.43, "rain": 1.37, "flare": 1.13, "shards": 0.72},
+      "ultimateEffectWidths": {"aura": 1.14, "arc": 1.21}
     },
     "JobMasterHero_A": {
       "source": "src/assets/Ascended_Heroes/job_master_A.png",
@@ -5431,7 +5464,10 @@
       "hitEffectHeight": 0.668,
       "effectWidth": 1.087,
       "effectHeightScale": 1,
-      "displayScale": 1.048
+      "displayScale": 1.048,
+      "ultimateEffects": {"guard": [55, 56, 57, 64, 65], "shield": 51, "blade": 43, "cross": 79, "flash": [83, 80, 81, 82, 84], "spark": 47},
+      "ultimateEffectHeights": {"guard": 0.96, "cross": 1.02, "flash": 1.14, "spark": 0.51},
+      "ultimateEffectWidths": {"shield": 1.05, "blade": 1.23}
     },
     "ProximaNight_A": {
       "source": "src/assets/Ascended_Heroes/proxima_night_A.png",
@@ -5445,7 +5481,10 @@
       "effect": 35,
       "effectHeight": 0.702,
       "effectHeightScale": 1,
-      "displayScale": 1.116
+      "displayScale": 1.116,
+      "ultimateEffects": {"spear": 34, "volley": 50, "converge": [53, 52, 61], "flare": 54, "tip": 51, "trail": 33},
+      "ultimateEffectHeights": {"volley": 1.11, "converge": 1.78, "flare": 1.08, "tip": 0.6, "trail": 0.46},
+      "ultimateEffectWidths": {"spear": 1.36}
     },
     "ClawMutant_A": {
       "source": "src/assets/Ascended_Heroes/claw_mutant_A.png",
@@ -5459,7 +5498,10 @@
       "effect": 16,
       "effectHeight": 0.815,
       "effectHeightScale": 1,
-      "displayScale": 1.077
+      "displayScale": 1.077,
+      "ultimateEffects": {"slash": 37, "back": 32, "cross": 34, "burst": 41, "spark": 42, "dash": 43},
+      "ultimateEffectHeights": {"slash": 1.03, "back": 0.86, "cross": 1.14, "burst": 1.61, "spark": 0.53, "dash": 0.27},
+      "ultimateEffectWidths": {}
     },
     "SpiderHero_A": {
       "source": "src/assets/Ascended_Heroes/spider_hero_A.png",
@@ -5473,7 +5515,10 @@
       "effect": 50,
       "effectHeight": 0.964,
       "effectHeightScale": 1,
-      "displayScale": 1.037
+      "displayScale": 1.037,
+      "ultimateEffects": {"shot": 48, "net": 56, "crack": 57, "shatter": [62, 69], "shard": 58, "glint": 52},
+      "ultimateEffectHeights": {"shot": 0.56, "net": 1.25, "crack": 1.16, "shatter": 1.38, "shard": 0.49, "glint": 0.26},
+      "ultimateEffectWidths": {}
     },
     "StarHero_A": {
       "source": "src/assets/Ascended_Heroes/star_hero_A.png",
@@ -5489,7 +5534,10 @@
       "hitEffectHeight": 0.769,
       "effectWidth": 0.683,
       "effectHeightScale": 1,
-      "displayScale": 1.171
+      "displayScale": 1.171,
+      "ultimateEffects": {"bolt": 76, "star": 72, "halo": 75, "flash": [73, 74, 79, 80], "spark": 59, "jet": 77},
+      "ultimateEffectHeights": {"bolt": 0.42, "star": 0.84, "halo": 1.35, "flash": 1.25, "spark": 0.25, "jet": 0.58},
+      "ultimateEffectWidths": {}
     },
     "PantherHero_A": {
       "source": "src/assets/Ascended_Heroes/panther_hero_A.png",
@@ -5503,7 +5551,10 @@
       "effect": 25,
       "effectHeight": 0.806,
       "effectHeightScale": 1,
-      "displayScale": 1.041
+      "displayScale": 1.041,
+      "ultimateEffects": {"ring": 38, "pulse": 39, "shock": 42, "eruption": 49, "star": 50, "claw": 23},
+      "ultimateEffectHeights": {"ring": 0.53, "pulse": 0.81, "shock": 1.7, "eruption": 1.28, "star": 0.6, "claw": 0.54},
+      "ultimateEffectWidths": {}
     },
     "Rowg_A": {
       "source": "src/assets/Ascended_Heroes/rowg_A.png",
@@ -5517,7 +5568,10 @@
       "effect": 71,
       "effectHeight": 0.7,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"hand": 63, "swirl": 143, "vortex": [94, 95, 96, 97, 98, 99, 100, 101, 122, 123, 124, 125, 126, 127], "flare": 147, "drain": 67, "wave": [129, 130, 131, 132, 139, 140, 141, 142, 154, 155, 168, 169, 170, 171, 172, 173, 174]},
+      "ultimateEffectHeights": {"hand": 0.6, "swirl": 0.59, "vortex": 1.79, "flare": 1.03, "drain": 0.35, "wave": 1.36},
+      "ultimateEffectWidths": {}
     },
     "DrSquidHero_A": {
       "source": "src/assets/Ascended_Heroes/dr_squid_A.png",
@@ -5531,7 +5585,10 @@
       "effect": [56, 44, 45, 46, 47, 55, 60, 62, 63],
       "effectWidth": 0.766,
       "effectHeightScale": 1,
-      "displayScale": 1.226
+      "displayScale": 1.226,
+      "ultimateEffects": {"arms": 70, "coil": 68, "beam": 83, "fist": 53, "guard": 69, "core": 79, "flash": 84},
+      "ultimateEffectHeights": {"arms": 1.84, "coil": 0.99, "beam": 0.69, "fist": 0.52, "guard": 0.97, "core": 1.28, "flash": 0.78},
+      "ultimateEffectWidths": {}
     },
     "Magika_A": {
       "source": "src/assets/Ascended_Heroes/magika_A.png",
@@ -5545,7 +5602,10 @@
       "effect": 70,
       "effectHeight": 0.66,
       "effectHeightScale": 1,
-      "displayScale": 1.145
+      "displayScale": 1.145,
+      "ultimateEffects": {"gate": 77, "sword": 78, "one": 81, "two": 82, "three": 94, "five": 95, "star": [88, 89, 102, 103, 104, 113, 122, 123], "vortex": [83, 90, 105, 106, 107, 114, 115, 116]},
+      "ultimateEffectHeights": {"gate": 1.15, "sword": 0.23, "one": 0.95, "two": 1.04, "three": 1.08, "five": 1.27, "star": 1.55, "vortex": 1.33},
+      "ultimateEffectWidths": {}
     },
     "RingHero_A": {
       "source": "src/assets/Ascended_Heroes/ring_hero_A.png",
@@ -5559,7 +5619,10 @@
       "effect": [54, 32, 33, 34, 35, 52, 53, 55, 56],
       "effectHeight": 1.0,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"ring": 66, "wall": [78, 79], "vortex": [72, 73, 74, 75, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 115], "sun": 131, "circle": [103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 117, 118, 119, 120, 121, 122, 123, 124, 125, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 154], "flight": 38},
+      "ultimateEffectHeights": {"ring": 0.7, "wall": 1.15, "vortex": 1.58, "sun": 1.41, "circle": 1.92, "flight": 0.32},
+      "ultimateEffectWidths": {}
     },
     "ThunderHero_A": {
       "source": "src/assets/Ascended_Heroes/thunder_hero_A.png",
@@ -5573,7 +5636,10 @@
       "effect": [43, 42, 44],
       "effectHeight": 0.824,
       "effectHeightScale": 1,
-      "displayScale": 1.213
+      "displayScale": 1.213,
+      "ultimateEffects": {"gate": 85, "rune": 86, "bolt": 87, "flash": [88, 89, 90, 91, 115], "hammer": [56, 57, 58], "pillar": [83, 84], "sun": [60, 61, 62, 63], "arc": 46},
+      "ultimateEffectHeights": {"gate": 2.25, "rune": 0.62, "bolt": 2.52, "flash": 1.06, "hammer": 1.31, "pillar": 1.91, "sun": 1.37, "arc": 0.43},
+      "ultimateEffectWidths": {}
     },
     "ArrowHero_A": {
       "source": "src/assets/Ascended_Heroes/arrow_hero_A.png",
@@ -5589,7 +5655,10 @@
       "hitEffectHeight": 0.9,
       "effectWidth": 0.656,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"draw": 61, "crescent": [74, 75], "cross": 73, "burst": [77, 78, 84], "wind": 76, "glint": 54},
+      "ultimateEffectHeights": {"cross": 1.13, "burst": 0.86, "wind": 1.32, "glint": 0.34},
+      "ultimateEffectWidths": {"draw": 1.18, "crescent": 1.66}
     },
     "GalaxyLord_A": {
       "source": "src/assets/Ascended_Heroes/galaxy_lord_A.png",
@@ -5605,7 +5674,10 @@
       "hitEffectHeight": 0.9,
       "effectWidth": 0.8,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"jet": 174, "bolt": [111, 95, 96, 118, 122, 123], "pair": [100, 99, 98, 107, 124, 125, 133], "nova": [177, 141, 142, 150, 151, 178, 179, 198, 199, 204, 205, 206], "flash": [176, 175, 148, 149, 166, 196, 197], "spark": 167},
+      "ultimateEffectHeights": {"jet": 0.69, "nova": 1.88, "flash": 0.72, "spark": 0.32},
+      "ultimateEffectWidths": {"bolt": 0.84, "pair": 1.15}
     },
     "RocketVermin_A": {
       "source": "src/assets/Ascended_Heroes/rocket_vermin_A.png",
@@ -5621,7 +5693,10 @@
       "hitEffectHeight": 0.856,
       "effectWidth": 0.765,
       "effectHeightScale": 1,
-      "displayScale": 0.915
+      "displayScale": 0.915,
+      "ultimateEffects": {"lock": [66, 67, 68, 90, 91], "missile": 54, "fan": [62, 63, 64], "fire": 65, "impact": [69, 70, 71, 72, 73, 74, 92, 93, 94, 105], "blast": [75, 76, 77, 78, 79, 80, 95, 96, 97, 106, 107, 108, 109]},
+      "ultimateEffectHeights": {"lock": 0.96, "fire": 0.56, "impact": 0.86, "blast": 1.61},
+      "ultimateEffectWidths": {"missile": 0.8, "fan": 1.3}
     },
     "RedSkeleton_A": {
       "source": "src/assets/Ascended_Heroes/red_skeleton_A.png",
@@ -5637,7 +5712,10 @@
       "hitEffectHeight": 0.879,
       "effectWidth": 0.781,
       "effectHeightScale": 1,
-      "displayScale": 1.024
+      "displayScale": 1.024,
+      "ultimateEffects": {"cube": 69, "cage": 77, "frame": 97, "beam": 78, "burst": [95, 81, 83, 84, 87, 94, 105, 106, 108, 109], "order": [43, 44, 60, 61, 53]},
+      "ultimateEffectHeights": {"cube": 0.53, "cage": 1.24, "frame": 1.16, "burst": 1, "order": 0.53},
+      "ultimateEffectWidths": {"beam": 1.45}
     },
     "CowseyeHero_A": {
       "source": "src/assets/Ascended_Heroes/cowseye_A.png",
@@ -5653,7 +5731,10 @@
       "hitEffectHeight": 0.8,
       "effectWidth": 0.5,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"card": 57, "trail": 106, "shot": 79, "lock": [103, 104, 109, 110, 111, 119, 120], "hit": 64, "burst": 112},
+      "ultimateEffectHeights": {"card": 0.45, "lock": 0.83, "hit": 0.72, "burst": 1.28},
+      "ultimateEffectWidths": {"trail": 1.24, "shot": 1}
     },
     "ZapperHero_A": {
       "source": "src/assets/Ascended_Heroes/zapper_A.png",
@@ -5669,7 +5750,10 @@
       "hitEffectHeight": 0.778,
       "effectWidth": 0.717,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"wave": 74, "pair": [50, 51], "ring": [60, 61, 62, 63, 64], "echo": [91, 92, 93], "pulse": 47, "flash": 65},
+      "ultimateEffectHeights": {"wave": 1.62, "pair": 0.92, "ring": 0.81, "echo": 0.82, "pulse": 0.56, "flash": 0.55},
+      "ultimateEffectWidths": {}
     },
     "BattleMachine_A": {
       "source": "src/assets/Ascended_Heroes/battle_machine_A.png",
@@ -5685,7 +5769,10 @@
       "hitEffectHeight": 0.905,
       "effectWidth": 0.804,
       "effectHeightScale": 1,
-      "displayScale": 0.995
+      "displayScale": 0.995,
+      "ultimateEffects": {"shot": 21, "rocket": 37, "lock": 32, "volley": [48, 58, 70], "flash": 18, "impact": 23, "blast": 60},
+      "ultimateEffectHeights": {"lock": 1.23, "impact": 0.8, "blast": 1.66, "flash": 0.48},
+      "ultimateEffectWidths": {"shot": 0.88, "rocket": 0.91, "volley": 1.19}
     },
     "Gamble_A": {
       "source": "src/assets/Ascended_Heroes/gamble_A.png",
@@ -5701,7 +5788,10 @@
       "hitEffectHeight": 0.778,
       "effectWidth": 0.767,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"card": 46, "fan": 65, "charged": 44, "spin": 76, "impact": 50, "burst": 78},
+      "ultimateEffectHeights": {"fan": 0.83, "charged": 0.46, "spin": 1.2, "impact": 0.64, "burst": 1.54},
+      "ultimateEffectWidths": {"card": 0.78}
     },
     "WingedHero_A": {
       "source": "src/assets/Ascended_Heroes/winged_hero_A.png",
@@ -5717,7 +5807,10 @@
       "hitEffectHeight": 0.799,
       "effectWidth": 0.705,
       "effectHeightScale": 1,
-      "displayScale": 1.127
+      "displayScale": 1.127,
+      "ultimateEffects": {"shield": 56, "dive": [70, 71, 72, 73, 75, 76], "wing": 81, "gust": [83, 84], "burst": 79, "back": 62, "climb": 80},
+      "ultimateEffectHeights": {"shield": 0.7, "wing": 0.63, "gust": 0.89, "burst": 1.34},
+      "ultimateEffectWidths": {"dive": 1.6, "back": 0.99, "climb": 0.92}
     },
     "LaserEye_A": {
       "source": "src/assets/Ascended_Heroes/laser_eye_A.png",
@@ -5733,7 +5826,10 @@
       "hitEffectHeight": 0.9,
       "effectWidth": 0.8,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"beam": 70, "broad": 69, "triple": 74, "visor": 66, "ring": 77, "blast": 75, "tip": 67},
+      "ultimateEffectHeights": {"beam": 0.16, "broad": 0.34, "triple": 0.64, "visor": 0.39, "ring": 1.12, "blast": 1.25, "tip": 0.71},
+      "ultimateEffectWidths": {}
     },
     "MetalHero_A": {
       "source": "src/assets/Ascended_Heroes/metal_hero_A.png",
@@ -5749,7 +5845,10 @@
       "hitEffectHeight": 0.823,
       "effectWidth": 0.731,
       "effectHeightScale": 1,
-      "displayScale": 1.094
+      "displayScale": 1.094,
+      "ultimateEffects": {"blade": 64, "fan": 72, "core": [62, 65, 66, 67, 68, 69, 75], "beam": 84, "flash": 55, "burst": [88, 76, 77, 78, 79, 97, 100, 106, 107, 108, 109], "arc": [56, 57]},
+      "ultimateEffectHeights": {"blade": 0.68, "fan": 1.37, "core": 0.51, "beam": 0.39, "flash": 0.58, "burst": 1.46, "arc": 0.68},
+      "ultimateEffectWidths": {}
     },
     "EbonyMao_A": {
       "source": "src/assets/Ascended_Heroes/ebony_mao_A.png",
@@ -5765,7 +5864,10 @@
       "hitEffectHeight": 0.778,
       "effectWidth": 0.639,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"whisper": 96, "rock": 211, "ring": [114, 115, 126, 127, 152, 153, 154, 155], "shard": 88, "crush": [217, 181, 183, 197, 218, 238, 239, 251, 252, 253], "stone": 123},
+      "ultimateEffectHeights": {"whisper": 0.72, "rock": 1.04, "ring": 1.26, "crush": 1.34, "stone": 0.52},
+      "ultimateEffectWidths": {"shard": 0.88}
     },
     "ElectricHero_A": {
       "source": "src/assets/Ascended_Heroes/electric_A.png",
@@ -5781,7 +5883,10 @@
       "hitEffectHeight": 0.588,
       "effectWidth": 0.42,
       "effectHeightScale": 1,
-      "displayScale": 1.19
+      "displayScale": 1.19,
+      "ultimateEffects": {"field": 30, "bolt": 24, "fork": 28, "arc": 15, "ground": 29, "spark": 33, "star": 18},
+      "ultimateEffectHeights": {"bolt": 1.91, "fork": 2.08, "ground": 0.77, "spark": 0.69, "star": 0.35},
+      "ultimateEffectWidths": {"field": 1.6, "arc": 1.1}
     },
     "FlameHero_A": {
       "source": "src/assets/Ascended_Heroes/flame_hero_A.png",
@@ -5797,7 +5902,10 @@
       "hitEffectHeight": 0.747,
       "effectWidth": 0.664,
       "effectHeightScale": 1,
-      "displayScale": 1.205
+      "displayScale": 1.205,
+      "ultimateEffects": {"small": 42, "twist": 43, "tornado": [50, 60, 61], "ring": [51, 52], "burst": 35, "ember": 37, "whirl": [55, 56, 47, 57]},
+      "ultimateEffectHeights": {"small": 1.06, "twist": 1.43, "tornado": 2.12, "burst": 0.96, "ember": 0.42, "whirl": 0.64},
+      "ultimateEffectWidths": {"ring": 1.85}
     },
     "GreenImp_A": {
       "source": "src/assets/Ascended_Heroes/green_imp_A.png",
@@ -5813,7 +5921,10 @@
       "hitEffectHeight": 0.854,
       "effectWidth": 0.633,
       "effectHeightScale": 1,
-      "displayScale": 1.054
+      "displayScale": 1.054,
+      "ultimateEffects": {"bomb": 54, "jet": 57, "fan": [86, 85], "trio": [87, 88, 89], "blast": [102, 103, 104, 105, 106, 107, 128, 140, 141, 142], "cloud": [61, 62, 63, 75, 76, 77, 78], "fire": 117},
+      "ultimateEffectHeights": {"bomb": 0.48, "blast": 1.42, "cloud": 0.97, "fire": 0.39},
+      "ultimateEffectWidths": {"jet": 0.86, "fan": 1.01, "trio": 1.24}
     },
     "Conqueror_A": {
       "source": "src/assets/Ascended_Heroes/conqueror_A.png",
@@ -5829,7 +5940,10 @@
       "hitEffectHeight": 0.871,
       "effectWidth": 0.773,
       "effectHeightScale": 1,
-      "displayScale": 1.135
+      "displayScale": 1.135,
+      "ultimateEffects": {"dial": 89, "clock": 83, "rift": [95, 96, 97, 100, 101], "core": 69, "shot": 64, "burst": [116, 103, 104, 117, 130, 131], "ring": 88},
+      "ultimateEffectHeights": {"dial": 1.65, "clock": 1.34, "rift": 1.96, "core": 0.65, "burst": 1.64, "ring": 0.84},
+      "ultimateEffectWidths": {"shot": 1.15}
     },
     "Hellene_A": {
       "source": "src/assets/Ascended_Heroes/hellene_A.png",
@@ -5845,7 +5959,10 @@
       "hitEffectHeight": 0.865,
       "effectWidth": 0.766,
       "effectHeightScale": 1,
-      "displayScale": 1.233
+      "displayScale": 1.233,
+      "ultimateEffects": {"crown": 48, "fan": [58, 59, 60, 61, 62, 69, 70], "blades": [100, 101, 102, 103], "sword": 104, "rise": 49, "fire": [135, 136, 137, 138], "shot": 41},
+      "ultimateEffectHeights": {"crown": 1.04, "fan": 1.33, "blades": 1.48, "sword": 1.97, "rise": 1.23, "fire": 0.68},
+      "ultimateEffectWidths": {"shot": 0.92}
     },
     "MadRobot_A": {
       "source": "src/assets/Ascended_Heroes/mad_robot_A.png",
@@ -5861,7 +5978,10 @@
       "hitEffectHeight": 0.899,
       "effectWidth": 0.798,
       "effectHeightScale": 1,
-      "displayScale": 1.1
+      "displayScale": 1.1,
+      "ultimateEffects": {"portal": 88, "edge": [92, 93], "drone": 68, "eye": 70, "bolt": 73, "ray": 75, "burst": [89, 77, 78, 79, 82, 90, 91, 97, 98, 103, 104, 105, 106]},
+      "ultimateEffectHeights": {"portal": 1.56, "edge": 1.75, "drone": 0.53, "eye": 0.32, "ray": 0.57, "burst": 1.64},
+      "ultimateEffectWidths": {"bolt": 0.93}
     },
     "StormMutant_A": {
       "source": "src/assets/Ascended_Heroes/storm_mutant_A.png",
@@ -5877,7 +5997,10 @@
       "hitEffectHeight": 0.9,
       "effectWidth": 0.8,
       "effectHeightScale": 1,
-      "displayScale": 1.0
+      "displayScale": 1.0,
+      "ultimateEffects": {"cloud": 39, "sky": 44, "bolt": 45, "branch": 47, "wind": [40, 41], "tornado": 43, "ground": 48},
+      "ultimateEffectHeights": {"cloud": 0.71, "sky": 1.62, "bolt": 1.65, "branch": 1.32, "tornado": 2.1, "ground": 0.84},
+      "ultimateEffectWidths": {"wind": 1.2}
     },
     "MetalSurfer_A": {
       "source": "src/assets/Ascended_Heroes/metal_surfer_A.png",
@@ -5893,7 +6016,10 @@
       "hitEffectHeight": 0.726,
       "effectWidth": 0.539,
       "effectHeightScale": 1,
-      "displayScale": 1.072
+      "displayScale": 1.072,
+      "ultimateEffects": {"comet": 61, "board": 48, "turn": 66, "catch": 71, "star": 104, "burst": 99, "trail": 81},
+      "ultimateEffectHeights": {"comet": 1.47, "catch": 1.15, "star": 0.27, "burst": 1.4},
+      "ultimateEffectWidths": {"board": 1.75, "turn": 1.29, "trail": 1.11}
     },
     "SentiRobot_A": {
       "source": "src/assets/Ascended_Heroes/senti_robot_A.png",
@@ -5909,7 +6035,10 @@
       "hitEffectHeight": 0.619,
       "effectWidth": 0.619,
       "effectHeightScale": 1,
-      "displayScale": 1.257
+      "displayScale": 1.257,
+      "ultimateEffects": {"hex": [99, 100, 101, 107, 108], "grid": 98, "core": 87, "beam": 106, "pair": [109, 123], "burst": 118, "flash": 92},
+      "ultimateEffectHeights": {"hex": 0.97, "grid": 0.81, "core": 0.62, "beam": 0.31, "pair": 0.57, "burst": 1.54, "flash": 0.68},
+      "ultimateEffectWidths": {}
     },
     "SkullRider_A": {
       "source": "src/assets/Ascended_Heroes/skull_rider_A.png",
@@ -5925,7 +6054,10 @@
       "hitEffectHeight": 0.66,
       "effectWidth": 0.66,
       "effectHeightScale": 1,
-      "displayScale": 1.179
+      "displayScale": 1.179,
+      "ultimateEffects": {"lash": 82, "coil": 96, "lock": 97, "double": [63, 64, 65, 66], "bullet": 62, "flare": 74, "burst": [98, 99, 89, 105]},
+      "ultimateEffectHeights": {"lash": 0.22, "coil": 1, "lock": 1.12, "flare": 0.64, "burst": 1.26},
+      "ultimateEffectWidths": {"double": 1, "bullet": 0.84}
     },
     "MindProfessor_A": {
       "source": "src/assets/Ascended_Heroes/mind_professor_A.png",
@@ -5941,7 +6073,10 @@
       "hitEffectHeight": 0.843,
       "effectWidth": 0.75,
       "effectHeightScale": 1,
-      "displayScale": 1.067
+      "displayScale": 1.067,
+      "ultimateEffects": {"circle": 95, "orbit": 94, "halo": 108, "arrow": 75, "flash": 77, "glow": 93, "wave": [96, 97, 98]},
+      "ultimateEffectHeights": {"circle": 1.45, "orbit": 1.45, "flash": 0.92, "glow": 0.78, "wave": 0.92},
+      "ultimateEffectWidths": {"halo": 1.37, "arrow": 1.28}
     }
   },
   "enemies": {

@@ -266,7 +266,7 @@ export type BattleEvent =
 	| { kind: "Energy", id: number, energy: number }
 	| { kind: "UltimateStart", id: number }
 	-- For a Celestial, the phase at cast and the number of heroes powering its self-buff.
-	| { kind: "Ultimate", id: number, celestial: { awakened: boolean, count: number }? }
+	| { kind: "Ultimate", id: number, hand: string?, copied: number?, celestial: { awakened: boolean, count: number }? }
 	-- The target list is resolved when the delayed hit lands, even if its carrier fell.
 	| { kind: "Limbo", source: number, target: number, held: boolean }
 	| { kind: "LimboCut", source: number, target: number }
@@ -277,7 +277,7 @@ export type BattleEvent =
 	| { kind: "DelayedBlast", source: number, targets: { number } }
 	| { kind: "Bounty", source: number, target: number, active: boolean, paid: { number }? }
 	-- One tick of a pool ultimate (Acid Mire): the enemies it reaches this tick.
-	| { kind: "PoolTick", source: number, targets: { number } }
+	| { kind: "PoolTick", source: number, final: boolean?, targets: { number } }
 	| { kind: "TeamShield", active: boolean }
 	| { kind: "TeamBoost", active: boolean }
 	| { kind: "TeamDodge", active: boolean }
@@ -327,6 +327,7 @@ export type BattleEvent =
 	-- "TwinFell", "Judgement", "JudgementBroken", "JudgementFalls"); a fighter grows on the screen.
 	| { kind: "WorldState", id: number, state: WorldState }
 	| { kind: "WorldHp", id: number, hp: number, maxHp: number }
+	| { kind: "FighterProc", source: number, target: number, cue: string, count: number?, origin: number? }
 	| { kind: "Stars", id: number, count: number }
 	| { kind: "Hunger", source: number, target: number }
 	| { kind: "PrismLight", source: number, target: number, behind: { number } }

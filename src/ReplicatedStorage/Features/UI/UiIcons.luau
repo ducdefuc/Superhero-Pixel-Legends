@@ -110,6 +110,7 @@ local UiIcons = {
 		Slow = "rbxassetid://72545947272729",
 		Weaken = "rbxassetid://98134419382762",
 		ArmorBreak = "rbxassetid://94646816547336",
+		Confuse = "rbxassetid://83176426399776",
 		Blind = "rbxassetid://83176426399776",
 		Seal = "rbxassetid://122150120873023",
 		Despair = "rbxassetid://111273256119436",

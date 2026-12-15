@@ -27,6 +27,7 @@ export type Effect =
 	| "Slow"
 	| "Weaken"
 	| "ArmorBreak"
+	| "Confuse"
 	| "Blind"
 	| "Seal"
 	| "Despair"
@@ -76,6 +77,7 @@ local StatusEffects = {
 		"Slow",
 		"Weaken",
 		"ArmorBreak",
+		"Confuse",
 		"Blind",
 		"Seal",
 		"Despair",
@@ -162,6 +164,15 @@ local StatusEffects = {
 			text = "Takes {strength} more damage",
 			brief = "{strength} more damage taken",
 			color = Color3.fromRGB(235, 110, 70),
+		},
+		Confuse = {
+			name = "Confuse",
+			buff = false,
+			seconds = 4,
+			strength = 0.3,
+			text = "Redirects {strength} of normal attacks to a neighboring enemy",
+			brief = "redirects {strength} of attacks",
+			color = Color3.fromRGB(57, 201, 138),
 		},
 		Blind = {
 			name = "Blind",

@@ -252,6 +252,8 @@ local function enemyPrice(effect: string, value: number): number?
 		return enemy.Despair * value + enemy.Seal / 2
 	elseif effect == "Flattened" then
 		return enemy.Slow * value
+	elseif effect == "Confuse" then
+		return enemy.Blind * value * 1.3
 	elseif effect == "Weaken" or effect == "Slow" or effect == "Blind" then
 		return enemy[effect] * value
 	end
@@ -291,6 +293,15 @@ local function ultimateExtras(id: string, class: string, subject: any): number
 	-- Dummies cannot knock out allies. Use the same estimates as the kit plan.
 	if ultimate.rewind then
 		total += 12.5 + 4.8
+	end
+	if ultimate.sanctuary then
+		total += KitLabData.HEAL / TEAM_SIZE * ultimate.sanctuary.heal + ultimate.sanctuary.seconds
+	end
+	if ultimate.reviveAll then
+		total += 1.2 * 10 * ultimate.reviveAll
+	end
+	if ultimate.teamSteal then
+		total += 3 - KitLabData.SELF_HEAL[class] * (ultimate.hpCost or 0)
 	end
 	if ultimate.reviveFirst then
 		total += 10 * ultimate.reviveFirst
@@ -402,6 +413,17 @@ local function fightOnce(team: { TeamMember }, seed: number, options: Options, s
 
 		local subject = if subjectSlot then heroAt[subjectSlot] else nil
 		if subject then
+			-- The suit blocks damage outside the normal Guard status. Price
+			-- only time actually protected, excluding any Guard already counted.
+			if fought > 0 and subject.alive and subject.kineticHits ~= nil then
+				local guard = subject.statuses.Guard
+				local covered = if guard and guard.source == subject then guard.value else 0
+				add(
+					tally.effects,
+					"Guard",
+					(1 - covered) * KitLabData.TEAM.Guard * KitLabData.SELF_SHARE[class].Guard * fought
+				)
+			end
 			for _, fighter in battle.fighters do
 				if not fighter.alive then
 					continue
