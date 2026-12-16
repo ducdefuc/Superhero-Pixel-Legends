@@ -366,6 +366,7 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 
 	local picture = BagArt.buildPicture(plate, UDim2.fromScale(0.5, 0.37), UDim2.fromScale(0.68, 0.48), 8)
 	BagArt.showEntry(picture, entry)
+	SuperheroTheme.styleCard(glow, picture.image, entry.rarity, "Item")
 
 	-- Top left: a piece's grade.
 	local piece = entry.piece
@@ -1163,6 +1164,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 	SuperheroTheme.styleRarityGlow(details.pedestalGlow, entry.rarity, true)
 	SuperheroTheme.setRarityBadge(details.rarityBadge, entry.rarity)
 	BagArt.showEntry(details.picture, entry)
+	SuperheroTheme.styleCard(details.pedestalGlow, details.picture.image, entry.rarity, "Preview")
 	details.name.Text = string.upper(entry.name)
 
 	local piece = entry.piece

@@ -1869,10 +1869,10 @@ function BattleView.start()
 		onOffer = function(passId: string)
 			offerPass(passId, "SKIP NEEDS THE SKIP RECRUIT ANIMATION PASS")
 		end,
-		onGetInfinity = function()
+		onGetInfinity = function(cost: number)
 			openShop("Infinity", false)
 			if shopMenu then
-				ShopMenu.hint(shopMenu, `INFINITY RECRUIT NEEDS {ShopConfig.INFINITY_TEN_COST} INFINITY GEMS`)
+				ShopMenu.hint(shopMenu, `INFINITY RECRUIT NEEDS {SuperheroTheme.withCommas(cost)} INFINITY GEMS`)
 			end
 		end,
 		onFreeRecruits = function()

@@ -1,14 +1,6 @@
 --!strict
--- Cinematic painted-arena animated banner showcases for the Recruit Vault's three summon tabs,
--- with clickable heroes across every banner that open the Hero Details Inspector:
--- - Event ("ASGARDIAN RIVALS"): Dual real painted pixel worlds (Storm Celestial Temple vs Helheim
---   Underworld Castle) split by a comic-book ink-bordered lightning slash, towering clickable rivals
---   with glowing pixel silhouette rim-auras, zero-box gradient nameplates, and slim countdown pill.
--- - Featured ("FEATURED MYTHIC"): Dynamic origin-matched painted pixel arena + hero-colored comic
---   spotlight slab, unobstructed towering clickable Featured Mythic, poster-grade left stack, and
---   clickable NEXT UP preview card.
--- - Standard ("COSMIC RECRUIT"): Painted Cosmic Titan arena with live rarity drop-rate chips and
---   a commanding clickable V-formation trio with hover pop + live inspect nameplate.
+-- Recruit Vault showcases and their interactive hero previews.
+-- SummonScenery composes the backdrops for Limited, Featured and Standard.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -19,6 +11,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local Scenery = require(script.Parent.SummonScenery)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -34,15 +27,6 @@ local CHIP_FILL = 0.84
 local STANDARD_FEATURED_COUNT = 3
 local IDLE_FRAME_SECONDS = 0.42
 local STAR_WIDTH = 0.15
-
-local ORIGIN_BACKGROUNDS: { [string]: string } = {
-	Cosmic = "BossRush",
-	Mystic = "RaidDrDemiseMap",
-	Tech = "RaidMadRobotMap",
-	Science = "OscorpLab",
-	Mutant = "HydraLab",
-	Skill = "Chinatown",
-}
 
 export type AnimatedSprite = {
 	holder: Frame,
@@ -84,10 +68,7 @@ type EventShowcase = {
 
 type FeaturedShowcase = {
 	root: Frame,
-	arenaBg: ImageLabel,
-	tintOverlay: Frame,
-	spotlightSlab: Frame,
-	shockwaveRing: ImageLabel,
+	scenery: Frame,
 	heroSprite: AnimatedSprite,
 	flashOverlay: Frame,
 	tagline: TextLabel,
@@ -109,7 +90,6 @@ type FeaturedShowcase = {
 
 type StandardShowcase = {
 	root: Frame,
-	ring: ImageLabel,
 	trio: { AnimatedSprite },
 	trioBaseZ: { number },
 	trioHoverLabel: TextLabel,
@@ -335,22 +315,6 @@ local function tickEmbers(embers: { DriftingEmber }, elapsed: number)
 	end
 end
 
-local function addSpeedLines(parent: Instance, minX: number, maxX: number, rot: number, color: Color3, zIndex: number)
-	for idx = 1, 5 do
-		local line = Instance.new("Frame")
-		line.Name = `SpeedLine{idx}`
-		line.AnchorPoint = Vector2.new(0.5, 0.5)
-		line.Position = UDim2.fromScale(minX + (maxX - minX) * ((idx - 0.5) / 5), 0.45)
-		line.Size = UDim2.new(0, if idx % 2 == 0 then 3 else 2, 1.35, 0)
-		line.Rotation = rot
-		line.BackgroundColor3 = color
-		line.BackgroundTransparency = 0.80 + (idx % 3) * 0.04
-		line.BorderSizePixel = 0
-		line.ZIndex = zIndex
-		line.Parent = parent
-	end
-end
-
 local function tweenScale(uiScale: UIScale, target: number)
 	TweenService:Create(uiScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Scale = target,
@@ -378,69 +342,7 @@ local function buildEventShowcase(parent: Frame, onInspect: (heroId: string) -> 
 	local body = panel.body
 	body.ClipsDescendants = true
 
-	-- LEFT PAINTED WORLD: Storm-tinted Celestial Asgardian Temple (axis-aligned for reliable Roblox clipping)
-	local leftWorld = Instance.new("Frame")
-	leftWorld.Name = "LeftWorld"
-	leftWorld.Position = UDim2.fromScale(0, 0)
-	leftWorld.Size = UDim2.fromScale(0.50, 1)
-	leftWorld.BackgroundColor3 = Color3.fromRGB(14, 24, 62)
-	leftWorld.BorderSizePixel = 0
-	leftWorld.ClipsDescendants = true
-	leftWorld.ZIndex = 1
-	leftWorld.Parent = body
-
-	local leftBg = Instance.new("ImageLabel")
-	leftBg.Name = "PaintedArena"
-	leftBg.Size = UDim2.fromScale(1.45, 1.08)
-	leftBg.Position = UDim2.fromScale(-0.18, -0.04)
-	leftBg.BackgroundTransparency = 1
-	leftBg.Image = SpriteSheets.backgrounds.BossRush.image
-	leftBg.ImageColor3 = Color3.fromRGB(112, 178, 255)
-	leftBg.ResampleMode = Enum.ResamplerMode.Pixelated
-	leftBg.ScaleType = Enum.ScaleType.Crop
-	leftBg.ZIndex = 1
-	leftBg.Parent = leftWorld
-
-	local leftTint = Instance.new("Frame")
-	leftTint.Name = "Atmosphere"
-	leftTint.Size = UDim2.fromScale(1, 1)
-	leftTint.BackgroundColor3 = Color3.fromRGB(10, 32, 88)
-	leftTint.BackgroundTransparency = 0.56
-	leftTint.BorderSizePixel = 0
-	leftTint.ZIndex = 2
-	leftTint.Parent = leftWorld
-
-	-- RIGHT PAINTED WORLD: Emerald-lit Underworld Helheim Citadel
-	local rightWorld = Instance.new("Frame")
-	rightWorld.Name = "RightWorld"
-	rightWorld.Position = UDim2.fromScale(0.50, 0)
-	rightWorld.Size = UDim2.fromScale(0.50, 1)
-	rightWorld.BackgroundColor3 = Color3.fromRGB(10, 30, 24)
-	rightWorld.BorderSizePixel = 0
-	rightWorld.ClipsDescendants = true
-	rightWorld.ZIndex = 1
-	rightWorld.Parent = body
-
-	local rightBg = Instance.new("ImageLabel")
-	rightBg.Name = "PaintedArena"
-	rightBg.Size = UDim2.fromScale(1.45, 1.08)
-	rightBg.Position = UDim2.fromScale(-0.22, -0.04)
-	rightBg.BackgroundTransparency = 1
-	rightBg.Image = SpriteSheets.backgrounds.RaidDrDemiseMap.image
-	rightBg.ImageColor3 = Color3.fromRGB(145, 255, 198)
-	rightBg.ResampleMode = Enum.ResamplerMode.Pixelated
-	rightBg.ScaleType = Enum.ScaleType.Crop
-	rightBg.ZIndex = 1
-	rightBg.Parent = rightWorld
-
-	local rightTint = Instance.new("Frame")
-	rightTint.Name = "Atmosphere"
-	rightTint.Size = UDim2.fromScale(1, 1)
-	rightTint.BackgroundColor3 = Color3.fromRGB(8, 38, 28)
-	rightTint.BackgroundTransparency = 0.52
-	rightTint.BorderSizePixel = 0
-	rightTint.ZIndex = 2
-	rightTint.Parent = rightWorld
+	Scenery.limited(body)
 
 	-- Seamless center shadow veil dissolving the vertical world join right behind the angled lightning slash
 	local centerVeil = Instance.new("Frame")
@@ -462,10 +364,6 @@ local function buildEventShowcase(parent: Frame, onInspect: (heroId: string) -> 
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	veilGrad.Parent = centerVeil
-
-	-- Subtle diagonal comic speed-lines on each world
-	addSpeedLines(body, 0.04, 0.44, 11, Color3.fromRGB(110, 212, 255), 3)
-	addSpeedLines(body, 0.56, 0.96, 11, Color3.fromRGB(92, 255, 168), 3)
 
 	-- Hero signature ultimate VFX framing (lightning bolts + shadow blades)
 	local lightningFx: { ImageLabel } = {}
@@ -870,49 +768,77 @@ local function buildEventShowcase(parent: Frame, onInspect: (heroId: string) -> 
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 2.8, zIndex = 11 }
 	)
 
-	-- Slim top-right single-line LIMITED + countdown pill (never blocks Hellene's crown!)
+	-- Keep the timer above the portrait and reserve a fixed width for the longest countdown.
 	local timerPill = Instance.new("Frame")
 	timerPill.Name = "EventTimerPill"
 	timerPill.AnchorPoint = Vector2.new(1, 0)
-	timerPill.Position = UDim2.fromScale(0.978, 0.045)
-	timerPill.Size = UDim2.fromScale(0.32, 0.105)
-	timerPill.BackgroundColor3 = COLORS.Ink
-	timerPill.BackgroundTransparency = 0.16
+	timerPill.Position = UDim2.fromScale(0.978, 0.036)
+	timerPill.Size = UDim2.fromScale(0.345, 0.122)
+	timerPill.BackgroundColor3 = COLORS.White
 	timerPill.BorderSizePixel = 0
 	timerPill.ZIndex = 11
 	timerPill.Parent = body
-	SuperheroTheme.corner(timerPill, 4)
-	SuperheroTheme.stroke(timerPill, COLORS.Gold, 1.6)
+	SuperheroTheme.gradient(timerPill, COLORS.SlateDeep, COLORS.Ink, 90)
+	SuperheroTheme.stroke(timerPill, COLORS.Gold, 2)
+
+	local function trim(parent: Frame, x: number, y: number, w: number, h: number, color: Color3)
+		local part = Instance.new("Frame")
+		part.Name = "Trim"
+		part.Position = UDim2.fromScale(x, y)
+		part.Size = UDim2.fromScale(w, h)
+		part.BackgroundColor3 = color
+		part.BorderSizePixel = 0
+		part.ZIndex = parent.ZIndex + 1
+		part.Parent = parent
+	end
 
 	local limTag = Instance.new("Frame")
 	limTag.Name = "LimitedTag"
-	limTag.Position = UDim2.fromScale(0.025, 0.12)
-	limTag.Size = UDim2.fromScale(0.34, 0.76)
+	limTag.Size = UDim2.fromScale(0.41, 1)
 	limTag.BackgroundColor3 = COLORS.White
 	limTag.BorderSizePixel = 0
 	limTag.ZIndex = 12
 	limTag.Parent = timerPill
-	SuperheroTheme.corner(limTag, 3)
-	SuperheroTheme.gradient(limTag, COLORS.CrimsonLight, COLORS.CrimsonDeep, 90)
+	SuperheroTheme.gradient(limTag, COLORS.Crimson, COLORS.CrimsonDeep, 90)
+	trim(limTag, 0, 0, 1, 0.08, COLORS.CrimsonLight)
+	trim(limTag, 0, 0.90, 1, 0.10, COLORS.CrimsonDeep)
+	trim(limTag, 0.985, 0, 0.015, 1, COLORS.Gold)
 
 	SuperheroTheme.text(
 		"Label",
 		"LIMITED",
 		COLORS.White,
-		UDim2.fromScale(0.06, 0.08),
-		UDim2.fromScale(0.88, 0.84),
+		UDim2.fromScale(0.04, 0.04),
+		UDim2.fromScale(0.91, 0.80),
 		limTag,
-		{ strokeThickness = 1.3, zIndex = 13 }
+		{ strokeThickness = 1.8, zIndex = 14 }
 	)
+
+	-- A seven-column pixel hourglass, sized from the timer height.
+	local glass = Instance.new("Frame")
+	glass.Name = "Hourglass"
+	glass.AnchorPoint = Vector2.new(0.5, 0.5)
+	glass.Position = UDim2.fromScale(0.47, 0.5)
+	glass.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	glass.Size = UDim2.fromScale(0.54, 0.69)
+	glass.BackgroundTransparency = 1
+	glass.ZIndex = 12
+	glass.Parent = timerPill
+	for row, width in { 7, 5, 5, 3, 1, 3, 5, 5, 7 } do
+		local cap = row == 1 or row == 9
+		trim(glass, (7 - width) / 14, (row - 1) / 9, width / 7, 1 / 9, if cap then COLORS.Gold else COLORS.GoldLight)
+	end
+	trim(glass, 2 / 7, 1 / 9, 3 / 7, 1 / 9, COLORS.Ink)
+	trim(glass, 2 / 7, 6 / 9, 3 / 7, 1 / 9, COLORS.Ink)
 
 	local timerLabel = SuperheroTheme.text(
 		"Clock",
 		"14D 00H 00M",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.39, 0.10),
-		UDim2.fromScale(0.58, 0.80),
+		UDim2.fromScale(0.518, 0.05),
+		UDim2.fromScale(0.46, 0.80),
 		timerPill,
-		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = 12 }
+		{ strokeThickness = 1.6, zIndex = 12 }
 	)
 
 	-- Overlay shown automatically once the 2-week event ends
@@ -928,7 +854,7 @@ local function buildEventShowcase(parent: Frame, onInspect: (heroId: string) -> 
 
 	SuperheroTheme.text(
 		"EndedTitle",
-		"EVENT ENDED",
+		"LIMITED BANNER ENDED",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.10, 0.34),
 		UDim2.fromScale(0.80, 0.18),
@@ -961,7 +887,7 @@ local function buildEventShowcase(parent: Frame, onInspect: (heroId: string) -> 
 end
 
 -- ============================================================================
--- 2. FEATURED MYTHIC BANNER (Origin-Matched Painted Arena + Comic Cover Stage)
+-- 2. FEATURED MYTHIC BANNER
 -- ============================================================================
 local function buildFeaturedShowcase(parent: Frame, onInspect: (heroId: string) -> ()): FeaturedShowcase
 	local panel = SuperheroTheme.panel({
@@ -981,27 +907,12 @@ local function buildFeaturedShowcase(parent: Frame, onInspect: (heroId: string) 
 	local body = panel.body
 	body.ClipsDescendants = true
 
-	-- Origin-matched painted pixel arena background
-	local arenaBg = Instance.new("ImageLabel")
-	arenaBg.Name = "ArenaBg"
-	arenaBg.Size = UDim2.fromScale(1, 1)
-	arenaBg.BackgroundTransparency = 1
-	arenaBg.Image = SpriteSheets.backgrounds.BossRush.image
-	arenaBg.ImageColor3 = Color3.fromRGB(215, 220, 235)
-	arenaBg.ResampleMode = Enum.ResamplerMode.Pixelated
-	arenaBg.ScaleType = Enum.ScaleType.Crop
-	arenaBg.ZIndex = 1
-	arenaBg.Parent = body
-
-	-- Hero-colored atmospheric tint + left-to-right comic shadow curtain for crisp poster legibility
-	local tintOverlay = Instance.new("Frame")
-	tintOverlay.Name = "HeroTint"
-	tintOverlay.Size = UDim2.fromScale(1, 1)
-	tintOverlay.BackgroundColor3 = Color3.fromRGB(48, 28, 16)
-	tintOverlay.BackgroundTransparency = 0.62
-	tintOverlay.BorderSizePixel = 0
-	tintOverlay.ZIndex = 2
-	tintOverlay.Parent = body
+	local scenery = Instance.new("Frame")
+	scenery.Name = "FeaturedScenery"
+	scenery.Size = UDim2.fromScale(1, 1)
+	scenery.BackgroundTransparency = 1
+	scenery.ZIndex = 1
+	scenery.Parent = body
 
 	local leftCurtain = Instance.new("Frame")
 	leftCurtain.Name = "LeftCurtain"
@@ -1019,36 +930,6 @@ local function buildFeaturedShowcase(parent: Frame, onInspect: (heroId: string) 
 		NumberSequenceKeypoint.new(1, 0.88),
 	})
 	cGrad.Parent = leftCurtain
-
-	-- Angled hero-colored comic spotlight slab slashing behind the featured Mythic
-	local spotlightSlab = Instance.new("Frame")
-	spotlightSlab.Name = "SpotlightSlab"
-	spotlightSlab.AnchorPoint = Vector2.new(0.5, 0.5)
-	spotlightSlab.Position = UDim2.fromScale(0.74, 0.50)
-	spotlightSlab.Size = UDim2.fromScale(0.28, 1.35)
-	spotlightSlab.Rotation = 12
-	spotlightSlab.BackgroundColor3 = COLORS.Gold
-	spotlightSlab.BackgroundTransparency = 0.68
-	spotlightSlab.BorderSizePixel = 0
-	spotlightSlab.ZIndex = 4
-	spotlightSlab.Parent = body
-
-	addSpeedLines(body, 0.52, 0.96, 12, COLORS.White, 4)
-
-	local shockwaveRing = Instance.new("ImageLabel")
-	shockwaveRing.Name = "ShockwaveRing"
-	shockwaveRing.AnchorPoint = Vector2.new(0.5, 0.5)
-	shockwaveRing.Position = UDim2.fromScale(0.74, 0.50)
-	shockwaveRing.Size = UDim2.fromScale(0.88, 0.88)
-	shockwaveRing.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	shockwaveRing.BackgroundTransparency = 1
-	shockwaveRing.Image = UiIcons.ShockwaveRing
-	shockwaveRing.ImageColor3 = COLORS.Gold
-	shockwaveRing.ImageTransparency = 0.32
-	shockwaveRing.ResampleMode = Enum.ResamplerMode.Pixelated
-	shockwaveRing.ScaleType = Enum.ScaleType.Fit
-	shockwaveRing.ZIndex = 5
-	shockwaveRing.Parent = body
 
 	-- Rising radiant embers around the spotlight stage
 	local embers = spawnEmbers(body, 14, 0.48, 0.96, 0.06, 0.90, {
@@ -1320,10 +1201,7 @@ local function buildFeaturedShowcase(parent: Frame, onInspect: (heroId: string) 
 
 	local showcase: FeaturedShowcase = {
 		root = panel.root,
-		arenaBg = arenaBg,
-		tintOverlay = tintOverlay,
-		spotlightSlab = spotlightSlab,
-		shockwaveRing = shockwaveRing,
+		scenery = scenery,
 		heroSprite = heroSprite,
 		flashOverlay = flashOverlay,
 		tagline = tagline,
@@ -1429,17 +1307,7 @@ local function buildStandardShowcase(parent: Frame, onInspect: (heroId: string) 
 	local body = panel.body
 	body.ClipsDescendants = true
 
-	-- Painted Cosmic Titan Arena background
-	local bg = Instance.new("ImageLabel")
-	bg.Name = "PaintedCosmicArena"
-	bg.BackgroundTransparency = 1
-	bg.Image = SpriteSheets.backgrounds.RaidGauntletTitanMap.image
-	bg.ImageColor3 = Color3.fromRGB(198, 186, 255)
-	bg.ResampleMode = Enum.ResamplerMode.Pixelated
-	bg.ScaleType = Enum.ScaleType.Crop
-	bg.Size = UDim2.fromScale(1, 1)
-	bg.ZIndex = 1
-	bg.Parent = body
+	Scenery.standard(body)
 
 	-- Left-side dark curtain so rarity chips stay crisp while right arena shines
 	local curtain = Instance.new("Frame")
@@ -1458,23 +1326,6 @@ local function buildStandardShowcase(parent: Frame, onInspect: (heroId: string) 
 		NumberSequenceKeypoint.new(1, 0.78),
 	})
 	cGrad.Parent = curtain
-
-	addSpeedLines(body, 0.42, 0.96, 10, COLORS.CyanLight, 3)
-
-	local ring = Instance.new("ImageLabel")
-	ring.Name = "CosmicRing"
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.70, 0.48)
-	ring.Size = UDim2.fromScale(0.88, 0.88)
-	ring.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	ring.BackgroundTransparency = 1
-	ring.Image = UiIcons.ShockwaveRing
-	ring.ImageColor3 = COLORS.CyanLight
-	ring.ImageTransparency = 0.36
-	ring.ResampleMode = Enum.ResamplerMode.Pixelated
-	ring.ScaleType = Enum.ScaleType.Fit
-	ring.ZIndex = 3
-	ring.Parent = body
 
 	local embers = spawnEmbers(body, 14, 0.40, 0.96, 0.06, 0.90, {
 		COLORS.CyanLight,
@@ -1694,7 +1545,6 @@ local function buildStandardShowcase(parent: Frame, onInspect: (heroId: string) 
 
 	return {
 		root = panel.root,
-		ring = ring,
 		trio = trio,
 		trioBaseZ = trioBaseZ,
 		trioHoverLabel = trioHoverLabel,
@@ -1705,7 +1555,7 @@ local function buildStandardShowcase(parent: Frame, onInspect: (heroId: string) 
 	}
 end
 
--- Applies a featured hero's painted origin arena, signature color, badges, and sprite.
+-- Swap the artwork only when the featured hero changes.
 local function syncFeaturedHero(showcase: FeaturedShowcase, now: number, animateSwap: boolean)
 	local state = SummonOdds.featuredState(now)
 	local currentId = state.current
@@ -1720,13 +1570,8 @@ local function syncFeaturedHero(showcase: FeaturedShowcase, now: number, animate
 		local bright = heroColor:Lerp(COLORS.GoldLight, 0.28)
 		setSpriteHero(showcase.heroSprite, currentId, bright)
 
-		if def then
-			local bgName = ORIGIN_BACKGROUNDS[def.origin] or "BossRush"
-			local bgArt = SpriteSheets.backgrounds[bgName]
-			showcase.arenaBg.Image = if bgArt then bgArt.image else UiIcons.SummonBannerBg
-			showcase.tintOverlay.BackgroundColor3 = heroColor:Lerp(COLORS.Ink, 0.58)
-			showcase.spotlightSlab.BackgroundColor3 = bright
-			showcase.shockwaveRing.ImageColor3 = heroColor:Lerp(COLORS.White, 0.25)
+		if def and currentId then
+			Scenery.featured(showcase.scenery, currentId)
 			showcase.ultAccent.BackgroundColor3 = bright
 			for idx, ember in showcase.embers do
 				ember.frame.BackgroundColor3 = if idx % 3 == 0
@@ -1848,19 +1693,12 @@ function SummonBanners.tick(deck: BannerDeck, elapsed: number, now: number)
 
 		tickSprite(feat.heroSprite, elapsed)
 		tickEmbers(feat.embers, elapsed)
-
-		feat.shockwaveRing.Rotation = (elapsed * 24) % 360
-		local pulse = 0.5 + 0.5 * math.sin(elapsed * 3.0)
-		feat.shockwaveRing.ImageTransparency = 0.24 + 0.18 * (1 - pulse)
 	elseif pool == "Standard" then
 		local std = deck.standard
 		for _, sprite in std.trio do
 			tickSprite(sprite, elapsed)
 		end
 		tickEmbers(std.embers, elapsed)
-
-		std.ring.Rotation = (elapsed * 18) % 360
-		std.ring.ImageTransparency = 0.30 + 0.16 * (0.5 + 0.5 * math.sin(elapsed * 2.6))
 	end
 end
 

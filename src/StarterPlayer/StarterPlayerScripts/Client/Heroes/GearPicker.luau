@@ -365,6 +365,7 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.ZIndex = 8
 	MenuKit.showGear(icon, piece.gearId)
+	SuperheroTheme.styleCard(glow, icon, definition.rarity, "Item")
 
 	-- Top left: the grade.
 	local gradeBadge = Instance.new("Frame")
@@ -1111,6 +1112,7 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	SuperheroTheme.styleRarityGlow(details.pedestalGlow, definition.rarity, true)
 	SuperheroTheme.setRarityBadge(details.rarityBadge, definition.rarity)
 	MenuKit.showGear(details.picture, piece.gearId)
+	SuperheroTheme.styleCard(details.pedestalGlow, details.picture, definition.rarity, "Preview")
 
 	details.gradeBadge.BackgroundColor3 = gradeColor
 	details.gradeText.Text = grade

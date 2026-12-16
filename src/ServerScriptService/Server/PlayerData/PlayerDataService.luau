@@ -149,6 +149,18 @@ local function onPlayerAdded(player: Player)
 			player:Kick("Your progress was opened somewhere else. Please rejoin.")
 		end
 	end)
+	-- Keep the profile private until the shop has resolved the passes that affect
+	-- offline rewards, saved speed and the first battle.
+	local data = profile.Data
+	for _, handler in loadedHandlers do
+		local ok, err = pcall(handler, player, data)
+		if not ok then
+			warn(`[PlayerData] A loaded handler failed for {player.UserId}: {err}`)
+		end
+	end
+	if not profile:IsActive() then
+		return
+	end
 	if player.Parent ~= Players then
 		profile:EndSession()
 		return
@@ -156,19 +168,12 @@ local function onPlayerAdded(player: Player)
 	profiles[player] = profile
 	counted[player] = os.clock()
 	-- Offline rewards for the time since they were last here (PlayerDataConfig.offlineGems).
-	local data = profile.Data
 	local now = os.time()
 	local away = if data.lastSeen > 0 then now - data.lastSeen else 0
 	local offline = Passes.gems(data, PlayerDataConfig.offlineGems(data.bestWave, away))
 	data.lastSeen = now
 	if offline > 0 then
 		data.gems += offline
-	end
-	for _, handler in loadedHandlers do
-		local ok, err = pcall(handler, player, data)
-		if not ok then
-			warn(`[PlayerData] A loaded handler failed for {player.UserId}: {err}`)
-		end
 	end
 	listenForMessages(player, profile)
 	push(player)

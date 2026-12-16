@@ -180,11 +180,11 @@ local ShopConfig = {
 
 	-- The Infinity Gem packs, smallest first.
 	PACKS = {
-		{ id = "Pouch", name = "INFINITY POUCH", gems = 50, price = 49, productId = 0 },
-		{ id = "Handful", name = "INFINITY HANDFUL", gems = 110, price = 99, productId = 0 },
-		{ id = "Stack", name = "INFINITY STACK", gems = 300, price = 249, productId = 0, tag = "POPULAR" },
-		{ id = "Chest", name = "INFINITY CHEST", gems = 650, price = 499, productId = 0 },
-		{ id = "Vault", name = "INFINITY VAULT", gems = 1400, price = 999, productId = 0, tag = "BEST VALUE" },
+		{ id = "Pouch", name = "INFINITY POUCH", gems = 100, price = 49, productId = 0 },
+		{ id = "Handful", name = "INFINITY HANDFUL", gems = 1000, price = 99, productId = 0 },
+		{ id = "Stack", name = "INFINITY STACK", gems = 2500, price = 249, productId = 0, tag = "POPULAR" },
+		{ id = "Chest", name = "INFINITY CHEST", gems = 5000, price = 499, productId = 0 },
+		{ id = "Vault", name = "INFINITY VAULT", gems = 10000, price = 999, productId = 0, tag = "BEST VALUE" },
 	} :: { Pack },
 	-- The first buy of each pack gives this many times its gems.
 	FIRST_BUY_TIMES = 2,
@@ -205,7 +205,7 @@ local ShopConfig = {
 	FREE_SPEED = 2,
 
 	-- What Infinity Gems buy.
-	INFINITY_TEN_COST = 100,
+	INFINITY_RECRUIT_COST = 100, -- per hero
 	-- A revive's cost, by how many the battle has had already; no more after the last.
 	REVIVE_COSTS = { 15, 30, 60 },
 	-- How long (real seconds, at any battle speed) a fallen team waits for REVIVE before it loses.

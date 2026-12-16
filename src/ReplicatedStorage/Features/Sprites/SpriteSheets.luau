@@ -2864,7 +2864,7 @@ local SpriteSheets: SpriteSheets = {
 			icon = { image = "rbxassetid://78855763765704", size = Vector2.new(130, 130) },
 			card = { image = "rbxassetid://72309638606726", size = Vector2.new(177, 210) },
 		},
-		Shukri_A = {
+		PantherHero_A = {
 			images = { "rbxassetid://138083457858335" },
 			perImage = 10,
 			cellSize = Vector2.new(400, 198),
@@ -3414,7 +3414,7 @@ local SpriteSheets: SpriteSheets = {
 			icon = { image = "rbxassetid://122148322980791", size = Vector2.new(149, 149) },
 			card = { image = "rbxassetid://140581118555379", size = Vector2.new(152, 240) },
 		},
-		PantherHero_A = {
+		Shukri_A = {
 			images = { "rbxassetid://113225387993580" },
 			perImage = 20,
 			cellSize = Vector2.new(228, 196),

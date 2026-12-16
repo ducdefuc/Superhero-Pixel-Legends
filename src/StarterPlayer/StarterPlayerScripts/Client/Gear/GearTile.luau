@@ -166,6 +166,7 @@ function GearTile.show(tile: GearTile, look: Look)
 	MenuKit.showGear(tile.icon, look.gearId)
 	SuperheroTheme.styleRarityPlate(tile.plateGradient, rarity)
 	SuperheroTheme.styleRarityGlow(tile.glow, rarity, true)
+	SuperheroTheme.styleCard(tile.glow, tile.icon, rarity, "Item")
 	local grade = look.grade
 	tile.gradeBadge.Visible = grade ~= nil
 	if grade then

@@ -25,6 +25,7 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local AbilitySwitch = require(script.Parent.Parent.Heroes.AbilitySwitch)
+local RaidChrome = require(script.Parent.Parent.Raids.RaidChrome)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -69,6 +70,18 @@ local COLORS = SuperheroTheme.COLORS
 local Z = 6
 local SQUAD_SIZE = 4
 local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
+
+-- Match the Raids showcase trim to each origin. The steel slice takes the
+-- two blue origin tints without shifting their hue.
+local RAID_FRAMES = UiIcons.Slices.Raid
+local ORIGIN_FRAMES: { [string]: string } = {
+	Mystic = RAID_FRAMES.Titan,
+	Science = RAID_FRAMES.Deceptive,
+	Skill = RAID_FRAMES.Robot,
+	Mutant = RAID_FRAMES.Gold,
+	Tech = RAID_FRAMES.Steel,
+	Cosmic = RAID_FRAMES.Steel,
+}
 
 -- Normalized geometry for the 6-wedge radial comic hub (matches tools/ui/make_origin_boss_hub.py).
 local HUB_CX = 0.500
@@ -809,11 +822,11 @@ local function refreshDossier(menu: OriginBossMenu)
 	menu.portrait.Image = bossArt(boss.id, true)
 	menu.stageVfx.Image = bossStageVfx(boss.id)
 	menu.stageVfx.ImageColor3 = originColor:Lerp(COLORS.White, 0.35)
-	menu.stageRimGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, originColor:Lerp(COLORS.White, 0.38)),
-		ColorSequenceKeypoint.new(0.5, originColor),
-		ColorSequenceKeypoint.new(1, originColor:Lerp(COLORS.Ink, 0.45)),
-	})
+	local slice = ORIGIN_FRAMES[boss.origin] or RAID_FRAMES.Steel
+	menu.stageArmor.setFrame(slice)
+	menu.stageArmor.overlay.ImageColor3 = if slice == RAID_FRAMES.Steel
+		then originColor:Lerp(COLORS.White, 0.18)
+		else COLORS.White
 	menu.stageBgGrad.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, originColor:Lerp(COLORS.NavyTop, 0.70)),
 		ColorSequenceKeypoint.new(0.6, COLORS.NavyBottom),
@@ -1674,29 +1687,21 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 	-- =========================================================================
 	-- LEFT COLUMN (0.005 .. 0.340): FULL-HEIGHT ORIGIN-REACTIVE BOSS STAGE
 	-- =========================================================================
-	local stageRim = Instance.new("Frame")
-	stageRim.Name = "BossStageRim"
-	stageRim.BackgroundColor3 = COLORS.White
-	stageRim.BorderSizePixel = 0
-	stageRim.Position = UDim2.fromScale(0.005, 0.015)
-	stageRim.Size = UDim2.fromScale(0.335, 0.970)
-	stageRim.ZIndex = Z
-	stageRim.Parent = page
-	SuperheroTheme.corner(stageRim, 5)
-	SuperheroTheme.stroke(stageRim, COLORS.Ink, 2.2)
-	menu.stageRimGrad = SuperheroTheme.gradient(stageRim, COLORS.GoldLight, COLORS.GoldDeep, 90)
-
-	local stageBody = Instance.new("Frame")
+	local armor = RaidChrome.armorFrame({
+		parent = page,
+		name = "BossStageRim",
+		position = UDim2.fromScale(0.005, 0.015),
+		size = UDim2.fromScale(0.335, 0.970),
+		sliceId = RAID_FRAMES.Steel,
+		sliceScale = 0.85,
+		insetPixels = 9,
+		zIndex = Z,
+		overlayZ = Z + 8,
+	})
+	menu.stageArmor = armor
+	local stageBody = armor.stage
 	stageBody.Name = "StageBody"
 	stageBody.BackgroundColor3 = COLORS.White
-	stageBody.BorderSizePixel = 0
-	stageBody.Position = UDim2.fromOffset(4, 4)
-	stageBody.Size = UDim2.new(1, -8, 1, -8)
-	stageBody.ClipsDescendants = true
-	stageBody.ZIndex = Z + 1
-	stageBody.Parent = stageRim
-	SuperheroTheme.corner(stageBody, 4)
-	SuperheroTheme.stroke(stageBody, COLORS.Ink, 1.5)
 	menu.stageBgGrad = SuperheroTheme.gradient(stageBody, COLORS.NavyTop, COLORS.Track, 90)
 	SuperheroTheme.addHalftoneStrip(stageBody, 12, true, 0.88)
 

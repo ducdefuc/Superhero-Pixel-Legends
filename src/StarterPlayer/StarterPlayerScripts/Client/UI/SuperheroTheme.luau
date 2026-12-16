@@ -1334,4 +1334,146 @@ function SuperheroTheme.modal(options: {
 	}
 end
 
+-- Shared card finish. Keep the existing rarity fill, animated rim and selection
+-- stroke. All lighting sits behind the sprite and uses the grid's own scale.
+local function cardImage(parent: Instance, name: string, asset: string, layer: number): ImageLabel
+	local image = Instance.new("ImageLabel")
+	image.Name = name
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.Image = asset
+	image.ResampleMode = Enum.ResamplerMode.Pixelated
+	image.ZIndex = layer
+	image.Parent = parent
+	return image
+end
+
+local function cardLayer(parent: Instance, name: string, layer: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundColor3 = COLORS.White
+	frame.BorderSizePixel = 0
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.ZIndex = layer
+	frame.Parent = parent
+	return frame
+end
+
+type CardLayout = "Item" | "Team" | "Hero" | "Index" | "Preview"
+local cardDivider: { [string]: number } = { Index = 0.45, Item = 0.779, Team = 0.75, Hero = 0.82, Preview = 0.9 }
+
+local function buildFinish(glow: Frame, art: ImageLabel, layout: CardLayout)
+	local plate = glow.Parent :: Frame
+	local wide = layout == "Index"
+	local z = glow.ZIndex
+	glow.ClipsDescendants = true
+	local field = cardLayer(glow, "Light", z)
+	local reflect = Instance.new("UIGradient")
+	reflect.Rotation = 38
+	local point = NumberSequenceKeypoint.new
+	reflect.Transparency = NumberSequence.new({
+		point(0, 0.67), point(0.18, 0.89), point(0.181, 0.97),
+		point(0.225, 0.97), point(0.226, 0.87), point(0.262, 0.87),
+		point(0.263, 1), point(1, 1),
+	})
+	reflect.Parent = field
+	local rays = cardImage(field, "Rays", UiIcons.Pets.Sunburst, z)
+	rays.AnchorPoint = Vector2.new(0.5, 0.5)
+	rays.Position = UDim2.fromScale(if wide then 0.23 else 0.5, if wide then 0.52 else 0.4)
+	rays.Size = UDim2.fromScale(if wide then 0.9 else 1.65, 1.35)
+	rays.ScaleType = Enum.ScaleType.Fit
+	rays.ImageTransparency = if layout == "Item" then 0.75 else 0.71
+
+	-- Shade the edges, with a bright opening directly behind the artwork.
+	local shade = cardLayer(glow, "Recess", z)
+	shade.BackgroundColor3 = COLORS.Ink
+	local sides = Instance.new("UIGradient")
+	sides.Transparency = NumberSequence.new({
+		point(0, 0.45), point(0.055, 0.72), point(0.3, 1),
+		point(0.65, 1), point(0.95, 0.67), point(1, 0.38),
+	})
+	sides.Parent = shade
+
+	local footer = cardLayer(glow, "Footer", z)
+	footer.Visible = layout ~= "Preview"
+	local edge = cardDivider[layout]
+	local depth = Instance.new("UIGradient")
+	depth.Rotation = if wide then 0 else 90
+	depth.Transparency = NumberSequence.new({
+		point(0, 0.68), point(0.1, 1), point(edge - 0.2, 1),
+		point(edge - 0.014, 0.3), point(edge - 0.012, 0.17), point(edge, 0.17),
+		point(edge + 0.002, 0.02), point(1, 0),
+	})
+	depth.Parent = footer
+
+	local shadow = cardImage(glow, "Cast", "", z)
+	shadow.ImageColor3 = COLORS.Ink
+	shadow.ImageTransparency = 0.33
+	shadow.Size = art.Size
+	shadow.AnchorPoint = art.AnchorPoint
+	shadow.Position = art.Position + UDim2.fromOffset(3, 6)
+	local aspect = art:FindFirstChildOfClass("UIAspectRatioConstraint")
+	if aspect then
+		aspect:Clone().Parent = shadow
+	end
+
+	local trim = cardImage(plate, "Bevel", SLICES.Raid.Steel, z + 1)
+	trim.Position = UDim2.fromOffset(-2, -2)
+	trim.Size = UDim2.new(1, 4, 1, 4)
+	trim.ScaleType = Enum.ScaleType.Slice
+	trim.SliceCenter = Rect.new(36, 36, 72, 72)
+	trim.SliceScale = 0.37
+	local badge = plate:FindFirstChild("Grade") or plate:FindFirstChild("EquippedBadge")
+	if badge and badge:IsA("Frame") then
+		local bevel = Instance.new("UIGradient")
+		bevel.Rotation = 90
+		bevel.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.White),
+			ColorSequenceKeypoint.new(0.7, COLORS.OffWhite),
+			ColorSequenceKeypoint.new(0.71, COLORS.Muted),
+			ColorSequenceKeypoint.new(1, COLORS.Steel),
+		})
+		bevel.Parent = badge
+	end
+end
+
+function SuperheroTheme.styleCard(glow: Frame, art: ImageLabel, rarity: string?, layout: CardLayout)
+	local plate = glow.Parent :: Frame
+	if not glow:FindFirstChild("Cast") then
+		buildFinish(glow, art, layout)
+	end
+	local shadow = glow:FindFirstChild("Cast") :: ImageLabel
+	local source = if rarity then art.Image else ""
+	if shadow.Image ~= source or shadow.ImageRectOffset ~= art.ImageRectOffset or shadow.ImageRectSize ~= art.ImageRectSize then
+		shadow.Image = source
+		shadow.ImageRectOffset = art.ImageRectOffset
+		shadow.ImageRectSize = art.ImageRectSize
+		shadow.ScaleType = art.ScaleType
+		shadow.ResampleMode = art.ResampleMode
+	end
+	local key = rarity or "Locked"
+	if glow:GetAttribute("Finish") == key then
+		return
+	end
+	glow:SetAttribute("Finish", key)
+	local color = COLORS.Rarity[key] or COLORS.Steel
+	local metal = plate:FindFirstChild("Bevel") :: ImageLabel
+	local gold = key == "Divine" or key == "Legendary"
+	metal.Image = if gold then SLICES.Raid.Gold else SLICES.Raid.Steel
+	metal.ImageColor3 = if gold then COLORS.White else color:Lerp(COLORS.White, 0.23)
+	local light = glow:FindFirstChild("Light") :: Frame
+	light.Visible = rarity ~= nil
+	local rays = light:FindFirstChild("Rays") :: ImageLabel
+	rays.ImageColor3 = color:Lerp(COLORS.White, 0.42)
+	local footer = glow:FindFirstChild("Footer") :: Frame
+	local grad = footer:FindFirstChildOfClass("UIGradient") :: UIGradient
+	local edge = cardDivider[layout]
+	local stop = ColorSequenceKeypoint.new
+	grad.Color = ColorSequence.new({
+		stop(0, COLORS.Ink), stop(edge - 0.014, COLORS.Ink),
+		stop(edge - 0.012, color:Lerp(COLORS.White, 0.23)), stop(edge, color),
+		stop(edge + 0.002, color:Lerp(COLORS.Ink, 0.73)), stop(1, COLORS.Ink),
+	})
+end
+
 return SuperheroTheme

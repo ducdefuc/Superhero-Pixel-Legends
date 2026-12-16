@@ -274,13 +274,15 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 		badge.ZIndex = 10
 		badge.Parent = tile
 		SuperheroTheme.corner(badge, 999)
-		SuperheroTheme.stroke(badge, COLORS.Ink, 2)
+		local badgeStroke = SuperheroTheme.stroke(badge, COLORS.Ink, 2)
+		badgeStroke.LineJoinMode = Enum.LineJoinMode.Round
 		menu.rewardsBadge = badge
 		menu.rewardsBadgeLabel = SuperheroTheme.text(
 			"Count",
 			"",
 			COLORS.White,
-			UDim2.fromScale(0.15, 0.15),
+			-- Compensate for the low baseline of the Arcade digits.
+			UDim2.fromScale(0.15, 0.09),
 			UDim2.fromScale(0.7, 0.7),
 			badge,
 			{ strokeThickness = 1.4, zIndex = 11 }

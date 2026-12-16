@@ -124,7 +124,7 @@ end
 
 -- Summons `count` heroes (SummonConfig.COUNTS: 1, 10 or 50) on tier `banner` (SummonConfig.BANNERS;
 -- Standard if nil) and pool `pool` (SummonConfig.POOL_ORDER; Standard if nil) for gems, or for
--- Infinity Gems on the INFINITY tier (x10 only; whether the player may buy paid random items is
+-- Infinity Gems on the INFINITY tier (x1 or x10; whether the player may buy paid random items is
 -- SummonService's to check). Nil, and nothing changes, if the player can't pay, the Event banner
 -- isn't active, or they haven't taken their free recruits yet.
 function Summoning.summon(
@@ -150,11 +150,11 @@ function Summoning.summon(
 		return nil
 	end
 	local infinity = tierName == SummonConfig.INFINITY_BANNER
-	if infinity and count ~= SummonConfig.INFINITY_COUNT then
+	if infinity and not table.find(SummonConfig.INFINITY_COUNTS, count) then
 		return nil
 	end
 	local cost = entry.cost * count
-	local infinityCost = if infinity then ShopConfig.INFINITY_TEN_COST * count // SummonConfig.INFINITY_COUNT else 0
+	local infinityCost = if infinity then ShopConfig.INFINITY_RECRUIT_COST * count else 0
 	if data.gems < cost or data.infinityGems < infinityCost or not data.starterGiven then
 		return nil
 	end

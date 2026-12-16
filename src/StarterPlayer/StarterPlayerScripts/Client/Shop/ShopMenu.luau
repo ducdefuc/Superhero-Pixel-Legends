@@ -456,6 +456,74 @@ local function openGift(menu: ShopMenu, passId: string)
 	menu.giftLayer.Visible = true
 end
 
+-- Each pass texture is a 40x40 pixel badge exported at 4x. Lay out its icon and
+-- caption as one centered stack, regardless of the padding in the source art.
+local PASS_ART: { [string]: { x: number, y: number, w: number, h: number, caption: number } } = {
+	VIP = { x = 12, y = 11, w = 18, h = 11, caption = 15 },
+	DoubleGems = { x = 12, y = 10, w = 16, h = 13, caption = 9 },
+	DoubleLuck = { x = 13, y = 9, w = 15, h = 15, caption = 9 },
+	TripleSpeed = { x = 13, y = 10, w = 15, h = 12, caption = 9 },
+	SkipReveal = { x = 13, y = 11, w = 15, h = 11, caption = 17 },
+	DoubleHeroXp = { x = 10, y = 7, w = 20, h = 17, caption = 9 },
+	DoubleDrops = { x = 11, y = 9, w = 17, h = 14, caption = 9 },
+	SkipFight = { x = 12, y = 9, w = 16, h = 14, caption = 17 },
+	AutoEquip = { x = 12, y = 10, w = 21, h = 13, caption = 17 },
+	InstantEmblem = { x = 8, y = 5, w = 24, h = 24, caption = 0 },
+	BiggerBag = { x = 12, y = 7, w = 16, h = 18, caption = 17 },
+	BiggerPetBag = { x = 12, y = 6, w = 16, h = 19, caption = 17 },
+}
+
+local function centerPassArt(badge: ImageLabel, passId: string)
+	local art = PASS_ART[passId]
+	local image = badge.Image
+	if not art or not UiIcons.ShopArt.Passes[passId] then
+		return
+	end
+	local pass = ShopConfig.PASSES[passId]
+	badge.Image = ""
+	badge.BackgroundTransparency = 0
+	badge.BackgroundColor3 = COLORS.White
+	badge.BorderSizePixel = 0
+	SuperheroTheme.corner(badge, 999)
+	SuperheroTheme.gradient(badge, pass.top:Lerp(COLORS.White, 0.6), pass.deep, 90)
+	SuperheroTheme.stroke(badge, COLORS.Ink, 2).LineJoinMode = Enum.LineJoinMode.Round
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.Position = UDim2.fromScale(0.055, 0.055)
+	face.Size = UDim2.fromScale(0.89, 0.89)
+	face.BackgroundColor3 = pass.deep:Lerp(Color3.new(0, 0, 0), 0.24)
+	face.BorderSizePixel = 0
+	face.ZIndex = 9
+	face.Parent = badge
+	SuperheroTheme.corner(face, 999)
+	SuperheroTheme.stroke(face, COLORS.Ink, 2).LineJoinMode = Enum.LineJoinMode.Round
+
+	local function crop(name: string, x: number, y: number, w: number, h: number, centerY: number)
+		local part = SuperheroTheme.icon(name, image, UDim2.fromScale(0.5, centerY), UDim2.fromScale(w / 40, h / 40), badge, false)
+		part.AnchorPoint = Vector2.new(0.5, 0.5)
+		part.ScaleType = Enum.ScaleType.Stretch
+		part.ImageRectOffset = Vector2.new(x * 4, y * 4)
+		part.ImageRectSize = Vector2.new(w * 4, h * 4)
+		part.ZIndex = 10
+		return part
+	end
+	-- The caption spans five pixel rows with a four-pixel gap above it.
+	local gap, labelHeight = 4, 5
+	local iconY = if art.caption > 0 then 0.5 - (gap + labelHeight) / 80 else 0.5
+	local icon = crop("Icon", art.x, art.y, art.w, art.h, iconY)
+	if passId == "AutoEquip" or passId == "BiggerPetBag" or passId == "InstantEmblem" then
+		-- Trim the original ring at the corners of the wider crops.
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(if passId == "InstantEmblem" then 0.36 else 0.28, 0)
+		corner.Parent = icon
+	end
+	if art.caption > 0 then
+		local labelY = 0.5 + (art.h + gap) / 80
+		local caption = crop("Caption", (41 - art.caption) / 2, 29, art.caption, labelHeight, labelY)
+		SuperheroTheme.stroke(caption, COLORS.Ink, 2).LineJoinMode = Enum.LineJoinMode.Round
+	end
+end
+
 local function buildPassCard(menu: ShopMenu, passId: string, order: number, parent: Instance)
 	local pass = ShopConfig.PASSES[passId]
 	local root = card(passId, UDim2.new(), UDim2.new(), parent, pass.top, pass.deep)
@@ -469,6 +537,7 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 	)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.ZIndex = 8
+	centerPassArt(badge, passId)
 	SuperheroTheme.text(
 		"Name",
 		pass.name,

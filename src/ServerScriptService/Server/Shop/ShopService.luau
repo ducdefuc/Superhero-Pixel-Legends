@@ -48,6 +48,7 @@ local remote: RemoteEvent? = nil
 -- player not in here yet counts as restricted.
 local restrictedFor: { [Player]: boolean } = {}
 
+local pendingGift: { [Player]: PlayerDataTypes.GiftTarget } = {}
 local NO_TARGET: PlayerDataTypes.GiftTarget = { pass = "", userId = 0, name = "", time = 0 }
 
 local function tell(player: Player, kind: string, ...: any)
@@ -106,23 +107,44 @@ end
 -- The player's gamepasses as Roblox has them: owned ones go into the save as "Bought"; on a live
 -- server a "Bought" one Roblox says isn't owned any more is dropped (a refund). Gifts stay.
 local function checkGamePasses(player: Player, data: SaveData)
-	local changed = false
+	-- Resolve ownership before the offline payout and first battle. Run the independent
+	-- lookups together and fall back to saved ownership if Roblox is slow or unavailable.
+	local pending = 0
+	local loading = true
+	local deadline = os.clock() + 5
 	for _, passId in ShopConfig.PASS_ORDER do
 		local pass = ShopConfig.PASSES[passId]
-		if pass.gamePassId ~= 0 then
+		local previous = data.passes[passId]
+		if pass.gamePassId == 0 or previous == "Gift" then
+			continue
+		end
+		pending += 1
+		task.spawn(function()
 			local ok, owns =
 				pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, pass.gamePassId)
-			if ok and owns and data.passes[passId] == nil then
-				data.passes[passId] = "Bought"
-				changed = true
-			elseif ok and not owns and data.passes[passId] == "Bought" and not RunService:IsStudio() then
-				data.passes[passId] = nil
-				changed = true
+			pending -= 1
+			if not ok or player.Parent ~= Players or data.passes[passId] ~= previous then
+				return
 			end
-		end
+			if owns and previous == nil then
+				-- A slow positive result can still unlock a pass in the same session.
+				if loading or PlayerDataService.ownSave(player) == data then
+					data.passes[passId] = "Bought"
+					if not loading then
+						PlayerDataService.changed(player)
+					end
+				end
+			elseif loading and owns == false and previous == "Bought" and not RunService:IsStudio() then
+				data.passes[passId] = nil
+			end
+		end)
 	end
-	if changed and player.Parent == Players then
-		PlayerDataService.changed(player)
+	while pending > 0 and player.Parent == Players and os.clock() < deadline do
+		task.wait()
+	end
+	loading = false
+	if not Passes.speedAllowed(data, data.settings.speed) then
+		data.settings.speed = ShopConfig.FREE_SPEED
 	end
 end
 
@@ -160,7 +182,10 @@ local function grantGift(player: Player, data: SaveData, pass: Pass, purchaseId:
 			return false
 		end
 		log(data, "Gift", pass.id, 0, target.userId)
-		data.giftTarget = table.clone(NO_TARGET)
+		if data.giftTarget == target then
+			pendingGift[player] = nil
+			data.giftTarget = table.clone(NO_TARGET)
+		end
 		tell(player, "GiftSent", pass.id, target.name)
 		return true
 	end
@@ -308,6 +333,22 @@ local function buyPack(player: Player, packId: unknown)
 	MarketplaceService:PromptProductPurchase(player, pack.productId)
 end
 
+-- A gift's receipt has no recipient field. Keep the selected recipient until
+-- delivery or cancellation. Give interrupted prompts a short recovery window on rejoin.
+local GIFT_RECOVERY_SECONDS = 120
+local function onProductClosed(userId: number, productId: number, purchased: boolean)
+	if purchased then
+		return -- Only processReceipt can deliver or confirm a purchase.
+	end
+	local _, pass = ShopConfig.product(productId)
+	local player = Players:GetPlayerByUserId(userId)
+	local data = if player then PlayerDataService.ownSave(player) else nil
+	if player and data and pass and data.giftTarget.pass == pass.id then
+		pendingGift[player] = nil
+		data.giftTarget = table.clone(NO_TARGET)
+	end
+end
+
 local function gift(player: Player, passId: unknown, userId: unknown)
 	local pass = ShopConfig.pass(passId)
 	local data = PlayerDataService.ownSave(player)
@@ -326,9 +367,20 @@ local function gift(player: Player, passId: unknown, userId: unknown)
 		refuse(player, "NOT AVAILABLE IN YOUR REGION")
 	elseif pass.giftProductId == 0 then
 		refuse(player, "GIFTS OF THIS PASS AREN'T ON SALE YET")
+	elseif data.giftTarget.userId ~= 0
+		and (pendingGift[player] == data.giftTarget or os.time() - (tonumber(data.giftTarget.time) or 0) < GIFT_RECOVERY_SECONDS)
+	then
+		refuse(player, "WAIT FOR YOUR PREVIOUS GIFT TO FINISH")
 	else
-		data.giftTarget = { pass = pass.id, userId = receiver.UserId, name = receiver.DisplayName, time = os.time() }
-		MarketplaceService:PromptProductPurchase(player, pass.giftProductId)
+		local target = { pass = pass.id, userId = receiver.UserId, name = receiver.DisplayName, time = os.time() }
+		data.giftTarget = target
+		pendingGift[player] = target
+		local ok = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, pass.giftProductId)
+		if not ok and data.giftTarget == target then
+			pendingGift[player] = nil
+			data.giftTarget = table.clone(NO_TARGET)
+			refuse(player, "COULDN'T OPEN THE GIFT PURCHASE")
+		end
 	end
 end
 
@@ -357,14 +409,16 @@ function ShopService.start()
 	remote = shopRemote
 
 	MarketplaceService.ProcessReceipt = processReceipt
+	MarketplaceService.PromptProductPurchaseFinished:Connect(onProductClosed)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(onGamePassPurchased)
 	PlayerDataService.setMessageHandler(onMessage)
 	PlayerDataService.onLoaded(function(player: Player, data: SaveData)
 		task.spawn(checkPolicy, player)
-		task.spawn(checkGamePasses, player, data)
+		checkGamePasses(player, data)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		restrictedFor[player] = nil
+		pendingGift[player] = nil
 	end)
 
 	shopRemote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)

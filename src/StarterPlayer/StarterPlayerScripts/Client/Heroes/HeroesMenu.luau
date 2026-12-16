@@ -88,8 +88,8 @@ local TILE_ASPECT = 0.82
 local INDEX_GRID_COLUMNS = 4
 local INDEX_TILE_ASPECT = 1.5
 -- The INDEX card's info column, as a share of the card's plate.
-local INDEX_INFO_X = 0.46
-local INDEX_INFO_WIDTH = 0.52
+local INDEX_INFO_X = 0.48
+local INDEX_INFO_WIDTH = 0.49
 -- The INDEX card's art column: square-ish bounding box (~0.96 aspect, matching TEAM cards) so tall
 -- and wide heroes stand at a uniform height instead of wide sprites shrinking to fit a narrow strip.
 local INDEX_ART_X = 0.23
@@ -550,7 +550,7 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 		"Level",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.50, 0.63),
+		UDim2.fromScale(0.50, 0.606),
 		UDim2.fromScale(0.45, 0.12),
 		plate,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.5, zIndex = 9 }
@@ -791,7 +791,7 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 		"Level",
 		"",
 		COLORS.GoldLight,
-		if showName then UDim2.fromScale(INDEX_INFO_X, 0.825) else UDim2.fromScale(0.42, 0.69),
+		if showName then UDim2.fromScale(INDEX_INFO_X, 0.825) else UDim2.fromScale(0.42, 0.666),
 		if showName then UDim2.fromScale(INDEX_INFO_WIDTH, 0.108) else UDim2.fromScale(0.54, 0.135),
 		plate,
 		{
@@ -1342,6 +1342,7 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	tile.checkBadge.Visible = onTeam
 
 	SuperheroTheme.styleRarityGlow(tile.glow, def.rarity, isOwned)
+	SuperheroTheme.styleCard(tile.glow, tile.art, if isOwned then def.rarity else nil, if tile.nameLabel then "Index" else "Hero")
 	if isOwned then
 		SuperheroTheme.styleRarityPlate(tile.plateGradient, def.rarity)
 	else
@@ -1420,6 +1421,7 @@ local function refreshSlots(menu: HeroesMenu)
 			slot.originIcon.Image = UiIcons.Origins[def.origin]
 			showEmblemBadge(slot.emblemIcon, if view then view.emblems[heroId] else nil)
 			SuperheroTheme.styleRarityGlow(slot.glow, def.rarity, true)
+			SuperheroTheme.styleCard(slot.glow, slot.art, def.rarity, "Team")
 			SuperheroTheme.styleRarityPlate(slot.plateGradient, def.rarity)
 			slot.nameLabel.Text = string.upper(HeroStats.displayName(heroId :: string, hero ~= nil and hero.ascended))
 			slot.nameLabel.TextColor3 = COLORS.White
@@ -1441,6 +1443,7 @@ local function refreshSlots(menu: HeroesMenu)
 			slot.originIcon.Visible = false
 			showEmblemBadge(slot.emblemIcon, nil)
 			SuperheroTheme.styleRarityGlow(slot.glow, "Rare", false)
+			SuperheroTheme.styleCard(slot.glow, slot.art, nil, "Team")
 			slot.plateGradient.Rotation = 90
 			slot.plateGradient.Color = ColorSequence.new(COLORS.PlateTop, COLORS.Inset)
 			slot.nameLabel.Text = "OPEN SLOT"
@@ -1646,6 +1649,7 @@ local function refreshDossier(menu: HeroesMenu)
 	SuperheroTheme.setRarityBadge(d.rarityBadge, def.rarity)
 	SuperheroTheme.styleRarityGlow(d.stageGlow, def.rarity, isOwned)
 	showCardArt(d.picture, heroId, isOwned, ascended)
+	SuperheroTheme.styleCard(d.stageGlow, d.picture, if isOwned then def.rarity else nil, "Preview")
 	setStarRow(d.stars, heroId, not isOwned)
 
 	d.gradeBadge.Visible = isOwned and grade > 0

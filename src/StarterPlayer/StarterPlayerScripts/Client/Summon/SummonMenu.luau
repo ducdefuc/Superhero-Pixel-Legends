@@ -1,7 +1,7 @@
 --!strict
 -- The Comic-Tech Arcade Recruit Vault modal, opened from the HUD's Cosmic Portal Gate.
 -- The battle keeps running live behind it. Four tabs:
--- - EVENT: Limited 2-week dual-Mythic banner (Thunder Hero vs Hellene, 50/50 when Mythic hits;
+-- - LIMITED: 2-week dual-Mythic banner (Thunder Hero vs Hellene, 50/50 when Mythic hits;
 --   excluded from all other banners until the 2-week timer ends).
 -- - FEATURED: Rotating Featured Mythic banner (new Mythic every 20 minutes, never twice in a row,
 --   NEXT UP preview + countdown, 50/50 between featured Mythic and another eligible Mythic).
@@ -10,7 +10,7 @@
 -- - DROP RATES: Live hero-by-hero odds for the selected banner & Normal/Gold/Diamond tier, plus
 --   the Vault Rules dossier.
 -- Normal / Gold / Diamond tier buttons sit cleanly above the x1 / x10 / x50 recruit deck and apply
--- across all three recruit tabs, sharing one 5,000 Mythic pity gauge. A fourth, INFINITY, is an x10
+-- across all three recruit tabs, sharing one 5,000 Mythic pity gauge. A fourth, INFINITY, offers x1 and x10
 -- paid in Infinity Gems (docs/MONETIZATION.md), shown only where paid random items aren't restricted.
 -- A brand-new player first receives the Comic-Tech Welcome Recruit screen for their free team.
 
@@ -138,7 +138,7 @@ local SKIP_OFF: SuperheroTheme.ButtonPalette = {
 }
 
 local POOL_LABELS: { [string]: string } = {
-	Event = "EVENT",
+	Event = "LIMITED",
 	Featured = "FEATURED",
 	Standard = "STANDARD",
 }
@@ -153,7 +153,7 @@ export type Callbacks = {
 	-- A locked button was tapped: the shop opens at the pass it needs (SKIP: Skip Recruit Animation).
 	onOffer: (passId: string) -> (),
 	-- INFINITY RECRUIT without enough Infinity Gems: the shop's Infinity Gems tab.
-	onGetInfinity: (() -> ())?,
+	onGetInfinity: ((cost: number) -> ())?,
 }
 
 type SummonActionButton = {
@@ -169,7 +169,7 @@ type SummonActionButton = {
 	cost: number,
 	activeSlice: string,
 	affordable: boolean,
-	-- Where it sits on the gem tiers (the INFINITY tier's x10 spreads over the deck).
+	-- Restore these dimensions when leaving the two-button Infinity tier.
 	home: UDim2,
 	homeSize: UDim2,
 }
@@ -768,7 +768,7 @@ local function rebuildOddsList(
 		local rarityTitle = string.upper(rarity)
 		if rarity == SummonConfig.PITY_RARITY then
 			if pool == "Event" then
-				rarityTitle = "MYTHIC (50/50 EVENT)"
+				rarityTitle = "MYTHIC (50/50 SPLIT)"
 			elseif pool == "Featured" then
 				rarityTitle = "MYTHIC (50/50 FEATURED)"
 			end
@@ -922,7 +922,7 @@ local function rebuildOddsList(
 			local noteRow = makeRow("EventExclusiveNote", COLORS.Inset, 0.10)
 			SuperheroTheme.text(
 				"Text",
-				`{table.concat(names, " & ")}: EVENT BANNER EXCLUSIVE UNTIL TIMER ENDS`,
+				`{table.concat(names, " & ")}: LIMITED BANNER EXCLUSIVE UNTIL TIMER ENDS`,
 				COLORS.CrimsonLight,
 				UDim2.fromScale(0.03, 0.18),
 				UDim2.fromScale(0.94, 0.64),
@@ -977,7 +977,7 @@ local function buildRules(page: Frame)
 
 	local cards = {
 		{
-			title = "LIMITED EVENT",
+			title = "LIMITED BANNER",
 			color = COLORS.CrimsonLight,
 			body = "50/50 THUNDER HERO OR HELLENE • 2-WEEK EXCLUSIVE",
 		},
@@ -1266,19 +1266,23 @@ local function refresh(menu: SummonMenu)
 	menu.pityMeter.setValue(math.clamp(view.pity / SummonConfig.PITY_SUMMONS, 0, 1), 0.3)
 
 	local eventBlocked = menu.pool == "Event" and not SummonOdds.eventState(now).active
-	-- The INFINITY tier is x10 only, paid in Infinity Gems: its x10 spreads over the x1 and x50.
+	-- Infinity uses the same deck width and gutter as the regular tiers.
 	local infinity = menu.banner == SummonConfig.INFINITY_BANNER
 	for _, summon in menu.summonButtons do
-		local shown = not infinity or summon.count == SummonConfig.INFINITY_COUNT
-		summon.root.Visible = shown
+		local slot = table.find(SummonConfig.INFINITY_COUNTS, summon.count)
+		summon.root.Visible = not infinity or slot ~= nil
 		summon.rainbow.Enabled = infinity
 		if infinity then
-			summon.root.Position = UDim2.fromScale(0, summon.home.Y.Scale)
-			summon.root.Size = UDim2.fromScale(0.736, summon.homeSize.Y.Scale)
+			if not slot then
+				continue
+			end
+			local stride = (0.736 + 0.012) / #SummonConfig.INFINITY_COUNTS
+			summon.root.Position = UDim2.fromScale((slot - 1) * stride, summon.home.Y.Scale)
+			summon.root.Size = UDim2.fromScale(stride - 0.012, summon.homeSize.Y.Scale)
 			summon.label.Text = `INFINITY RECRUIT x{summon.count}`
-			summon.tray.Size = UDim2.fromScale(0.24, 0.32)
+			summon.tray.Size = UDim2.fromScale(0.47, 0.32)
 			summon.gemIcon.Image = UiIcons.InfinityGem
-			summon.cost = ShopConfig.INFINITY_TEN_COST * summon.count // SummonConfig.INFINITY_COUNT
+			summon.cost = ShopConfig.INFINITY_RECRUIT_COST * summon.count
 		else
 			summon.root.Position = summon.home
 			summon.root.Size = summon.homeSize
@@ -1383,11 +1387,11 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 	})
 	local content = modal.content
 
-	-- Top 4-tab strip (EVENT, FEATURED, STANDARD, DROP RATES) + live Gems counter pill
+	-- Top 4-tab strip (LIMITED, FEATURED, STANDARD, DROP RATES) + live Gems counter pill
 	local tabs: { [string]: SuperheroTheme.ArcadeButton } = {
 		Event = SuperheroTheme.arcadeButton({
 			name = "EventTab",
-			text = "EVENT",
+			text = POOL_LABELS.Event,
 			position = UDim2.fromScale(0.0, 0.0),
 			size = UDim2.fromScale(0.174, 0.082),
 			parent = content,
@@ -1564,7 +1568,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 				SoundPlayer.play("ui_error")
 				local getInfinity = callbacks.onGetInfinity
 				if infinity and getInfinity then
-					getInfinity()
+					getInfinity(summon.cost)
 				end
 				return
 			end

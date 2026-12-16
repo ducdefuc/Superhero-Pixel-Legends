@@ -19,10 +19,9 @@ local ShopService = require(script.Shop.ShopService)
 local SummonService = require(script.Summon.SummonService)
 local WorldBossService = require(script.WorldBoss.WorldBossService)
 
--- Saves first: a battle starts from the player's save. The shop next, so its receipt handler and
--- gamepass checks are there for the first player.
-PlayerDataService.start(BattleService.playerRemoving)
+-- Register the shop's ownership and receipt hooks before the first save can load.
 ShopService.start()
+PlayerDataService.start(BattleService.playerRemoving)
 BattleService.start()
 SummonService.start()
 PetService.start()

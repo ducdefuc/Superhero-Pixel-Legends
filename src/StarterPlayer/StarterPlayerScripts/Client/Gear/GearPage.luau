@@ -1439,6 +1439,7 @@ local function showHeader(page: GearPage, gearId: string, quality: number?, leve
 	SuperheroTheme.styleRarityGlow(details.glow, definition.rarity, true)
 	SuperheroTheme.setRarityBadge(details.rarityBadge, definition.rarity)
 	MenuKit.showGear(details.picture, gearId)
+	SuperheroTheme.styleCard(details.glow, details.picture, definition.rarity, "Preview")
 
 	details.gradeBadge.Visible = grade ~= nil
 	if grade then

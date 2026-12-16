@@ -53,8 +53,8 @@ local SummonConfig = {
 				Divine = 0.000005,
 			},
 		},
-		-- Paid in Infinity Gems, x10 only (docs/MONETIZATION.md, numbers a proposal): an x10 costs
-		-- ShopConfig.INFINITY_TEN_COST Infinity Gems and no gems (`cost` 0). It's a paid random item,
+		-- Each recruit costs ShopConfig.INFINITY_RECRUIT_COST Infinity Gems and no regular
+		-- gems (`cost` 0). This is a paid random item,
 		-- so the menu hides it and the server refuses it where PolicyService restricts those.
 		Infinity = {
 			label = "INFINITY",
@@ -71,9 +71,9 @@ local SummonConfig = {
 		},
 	},
 	BANNER_ORDER = { "Standard", "Gold", "Diamond", "Infinity" },
-	-- The tier paid in Infinity Gems, and the only count it's sold in.
+	-- The buttons shown for Infinity and the counts accepted by the server.
 	INFINITY_BANNER = "Infinity",
-	INFINITY_COUNT = 10,
+	INFINITY_COUNTS = { 1, 10 },
 	-- The recruit menu's three summon tabs (Event, Featured, Standard). Each uses any of the
 	-- Normal / Gold / Diamond / Infinity tiers in BANNERS above and shares the same 5,000 Mythic pity.
 	POOL_ORDER = { "Event", "Featured", "Standard" },
@@ -90,7 +90,7 @@ local SummonConfig = {
 	EVENT_BANNER = {
 		id = "AsgardianRivals",
 		title = "ASGARDIAN RIVALS",
-		subtitle = "LIMITED 2-WEEK EVENT — 50/50 MYTHIC SPLIT",
+		subtitle = "LIMITED BANNER — 2 WEEKS • 50/50 MYTHIC SPLIT",
 		heroes = { "ThunderHero", "Hellene" },
 		startTime = DateTime.fromUniversalTime(2026, 12, 13, 0, 0, 0).UnixTimestamp,
 		duration = 14 * 24 * 60 * 60,

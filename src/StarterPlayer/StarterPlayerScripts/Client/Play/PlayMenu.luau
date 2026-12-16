@@ -87,6 +87,7 @@ export type PlayMenu = {
 	worldBossMetaLabel: TextLabel,
 	-- The latest World Boss state from the server; until it comes, the window's own times.
 	worldBoss: WorldBossStatus?,
+	showStoryCover: (key: string) -> (),
 	storyStageLabel: TextLabel,
 	storyMetaLabel: TextLabel,
 	storyPowerLabel: TextLabel,
@@ -477,8 +478,83 @@ local function buildArtWindow(image: string, position: UDim2, size: UDim2, paren
 	return window
 end
 
+-- Build each cover out of the same art as its encounters.
+local function figure(parent: Frame, id: string, x: number, bottom: number, width: number, height: number, z: number, faceLeft: boolean): ImageLabel?
+	local sprite = SpriteSheets.enemies[id]
+	if not sprite or not sprite.card then return nil end
+	local card = sprite.card
+	local art = SuperheroTheme.icon(id, card.image, UDim2.fromScale(x, bottom), UDim2.fromScale(width, height), parent, false)
+	art.AnchorPoint = Vector2.new(0.5, 1)
+	art.ZIndex = z
+	if faceLeft then
+		art.ImageRectOffset = Vector2.new(card.size.X, 0)
+		art.ImageRectSize = Vector2.new(-card.size.X, card.size.Y)
+	end
+	return art
+end
+
+local function celestialCover(window: Frame)
+	local bosses = BossRushDefinitions.BOSSES
+	local art = window:FindFirstChild("Art") :: ImageLabel
+	art.ImageColor3 = Color3.fromRGB(152, 126, 207)
+	-- Leave the upper-right corner open for the minimum power tag.
+	figure(window, bosses[#bosses].id, 0.36, 0.99, 0.47, 0.94, 8, false)
+	figure(window, bosses[#bosses - 1].id, 0.78, 1.06, 0.40, 0.82, 8, false)
+	figure(window, bosses[3].id, 0.57, 1.21, 0.38, 0.76, 8, false)
+	figure(window, bosses[1].id, 0.15, 1.18, 0.34, 0.73, 8, false)
+end
+
+local function paintStory(window: Frame, tag: TextLabel, title: TextLabel, key: string)
+	if window:GetAttribute("StageKey") == key then return end
+	local act, chapter, stage = StoryDefinitions.find(key)
+	if not act or not chapter or not stage then return end
+	title.Text = `STORY: {act.name}`
+	local map = StoryDefinitions.background(chapter, stage)
+	local bg = if map then SpriteSheets.backgrounds[map] else nil
+	local art = window:FindFirstChild("Art") :: ImageLabel
+	art.Image = if bg then bg.image else SpriteSheets.backgrounds.HellsKitchen.image
+	art.ImageColor3 = Color3.fromRGB(236, 220, 226)
+	tag.Text = `CHAPTER {chapter.number}`
+	local old = window:FindFirstChild("Encounter")
+	if old then old:Destroy() end
+	local scene = Instance.new("Frame")
+	scene.Name = "Encounter"
+	scene.BackgroundTransparency = 1
+	scene.Size = UDim2.fromScale(1, 1)
+	scene.ZIndex = 8
+	scene.Parent = window
+
+	-- Lead with the final wave, then fill the flanks from earlier rounds.
+	local cast: { string } = {}
+	for round = #stage.rounds, 1, -1 do
+		for _, id in stage.rounds[round] do
+			if not table.find(cast, id) then
+				if StoryRules.enemyRank(id) == "Goon" then
+					table.insert(cast, id)
+				else
+					table.insert(cast, 1, id)
+				end
+			end
+		end
+		if #cast >= 3 then break end
+	end
+	if cast[3] then figure(scene, cast[3], 0.889, 1.20, 0.215, 1.02, 8, true) end
+	if cast[2] then figure(scene, cast[2], 0.515, 1.21, 0.237, 1.07, 8, true) end
+	if cast[1] then
+		local lead = figure(scene, cast[1], 0.714, 1.33, 0.312, 1.29, 9, true)
+		-- The next stage is undefeated. Match the hidden portrait on the Story map.
+		if lead and StoryRules.enemyRank(cast[1]) ~= "Goon" then
+			lead.ImageColor3 = Color3.fromRGB(13, 11, 24)
+			SuperheroTheme.text("Mystery", "?", COLORS.GoldLight, UDim2.fromScale(0.65, 0.29),
+				UDim2.fromScale(0.128, 0.42), scene, { strokeThickness = 2, zIndex = 10 })
+		end
+	end
+	window:SetAttribute("StageKey", key)
+end
+
 type StoryBanner = {
 	root: Frame,
+	showCover: (key: string) -> (),
 	title: TextLabel,
 	stage: TextLabel,
 	stars: TextLabel,
@@ -492,13 +568,13 @@ type StoryBanner = {
 local function buildStoryBanner(content: Frame, onStory: () -> ()): StoryBanner
 	local banner, face = buildTile("StoryCampaign", UiIcons.Slices.Tiles.Cobalt, content)
 
-	-- Panoramic Manhattan rooftop superhero pixel art on the left, inside the tile's rim
+	-- The map and lineup follow the next playable encounter.
 	local artWindow =
-		buildArtWindow(UiIcons.Banners.Story, UDim2.fromOffset(14, 13), UDim2.new(0.38, -14, 1, -31), face)
+		buildArtWindow(SpriteSheets.backgrounds.HellsKitchen.image, UDim2.fromOffset(14, 13), UDim2.new(0.38, -14, 1, -31), face)
 
 	local tag = SuperheroTheme.text(
 		"DistrictTag",
-		"CITY PATROL",
+		"CHAPTER 1",
 		COLORS.GoldLight,
 		UDim2.fromOffset(5, 5),
 		UDim2.fromScale(0.34, 0.2),
@@ -522,7 +598,10 @@ local function buildStoryBanner(content: Frame, onStory: () -> ()): StoryBanner
 		)
 	end
 	local title = line("Title", COLORS.White, 0.06, 0.28, 2)
-	title.Text = "STORY: STREET LEGENDS"
+	local function showCover(key: string)
+		paintStory(artWindow, tag, title, key)
+	end
+	showCover(StoryDefinitions.playableKeys()[1] or "")
 	local stage = line("Chapter", COLORS.GoldLight, 0.37, 0.17, 1.5)
 	local stars = line("Meta", COLORS.OffWhite, 0.55, 0.17, 1.5)
 	local power = line("RecPower", COLORS.EmeraldLight, 0.73, 0.17, 1.5)
@@ -546,6 +625,7 @@ local function buildStoryBanner(content: Frame, onStory: () -> ()): StoryBanner
 	actionButton.root.Activated:Connect(onStory)
 	return {
 		root = banner,
+		showCover = showCover,
 		title = title,
 		stage = stage,
 		stars = stars,
@@ -602,6 +682,9 @@ local function buildModeCard(
 	)
 
 	local window = buildArtWindow(spec.banner, UDim2.fromScale(CARD_INSET, ART_Y), UDim2.fromScale(inner, ART_H), face)
+	if spec.action == "BossRush" then
+		celestialCover(window)
+	end
 	local tag = buildPowerTag(window)
 
 	local line = SuperheroTheme.text(
@@ -757,7 +840,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		{
 			name = "BossRushCard",
 			title = "CELESTIAL RUSH",
-			banner = UiIcons.Banners.BossRush,
+			banner = SpriteSheets.backgrounds.BossRush.image,
 			subtitle = "DAILY EVENT",
 			lineColor = COLORS.CrimsonLight,
 			buttonText = "PLAY RUSH",
@@ -889,6 +972,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		bossRushMetaLabel = bossRushMetaLabel,
 		originBossMetaLabel = originBossMetaLabel,
 		worldBossMetaLabel = worldBossMetaLabel,
+		showStoryCover = story.showCover,
 		storyStageLabel = story.stage,
 		storyMetaLabel = story.stars,
 		storyPowerLabel = story.power,
@@ -967,6 +1051,7 @@ function PlayMenu.setData(menu: PlayMenu, view: PlayerView)
 
 	-- The story banner: the next stage to play, and the stars so far on Normal.
 	local nextKey = StoryRules.nextStage(view.story)
+	menu.showStoryCover(nextKey or StoryDefinitions.playableKeys()[1] or "")
 	local _, _, stage = StoryDefinitions.find(nextKey or "")
 	menu.storyStageLabel.Text = if nextKey and stage
 		then `NEXT: {StoryDefinitions.label(nextKey)} {stage.name}`
