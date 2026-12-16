@@ -17,6 +17,7 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Armory)
 
@@ -82,6 +83,18 @@ function Forge.powerUp(data: SaveData, id: number): number?
 	return piece.level
 end
 
+-- A reforge's new quality for `piece`, by the reforge odds or, on its rarity's REFORGE_PITY-th
+-- reforge without an S, an S; moves that rarity's pity (an S empties it).
+local function rollQuality(data: SaveData, piece: GearSave, rng: Random): number
+	local rarity = GearDefinitions[piece.gearId].rarity
+	local count = (data.reforgePity[rarity] or 0) + 1
+	local quality = if count >= GearConfig.REFORGE_PITY
+		then GearUpgrade.gradeQuality("S", rng:NextNumber())
+		else GearUpgrade.reforgeQuality(rng:NextNumber(), rng:NextNumber())
+	data.reforgePity[rarity] = if GearStats.grade(quality) == "S" then nil else count
+	return quality
+end
+
 -- Spends the ore to roll the piece's quality again: a grade from D to S by the reforge odds
 -- (GearConfig.REFORGE_ODDS). The roll waits in the save (reforgeId, reforgeQuality) for `choose`.
 -- Returns the new quality, or nil (and nothing changes) if the player doesn't own the piece, can't
@@ -96,8 +109,8 @@ function Forge.reforge(data: SaveData, id: number, rng: Random): number?
 		return nil
 	end
 	data.ore -= cost
-	-- A grade by GearConfig.REFORGE_ODDS, then a quality inside it; never a perfect roll.
-	local quality = GearUpgrade.reforgeQuality(rng:NextNumber(), rng:NextNumber())
+	-- A grade by GearConfig.REFORGE_ODDS (or the pity's S), then a quality inside it; never a perfect roll.
+	local quality = rollQuality(data, piece, rng)
 	data.reforgeId = piece.id
 	data.reforgeQuality = quality
 	return quality
@@ -117,7 +130,7 @@ function Forge.autoReforge(data: SaveData, id: number, rng: Random): (number?, b
 		return nil, false
 	end
 	data.ore -= cost
-	local quality = GearUpgrade.reforgeQuality(rng:NextNumber(), rng:NextNumber())
+	local quality = rollQuality(data, piece, rng)
 	local kept = quality > piece.quality
 	if kept then
 		piece.quality = quality

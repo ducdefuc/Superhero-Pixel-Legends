@@ -86,6 +86,7 @@ function Progress.template(): SaveData
 		gearAutoSell = {},
 		reforgeId = 0,
 		reforgeQuality = 0,
+		reforgePity = {},
 		emblems = {},
 		emblemTokens = 0,
 		emblemSkip = {},
@@ -233,6 +234,16 @@ function Progress.normalize(data: SaveData)
 	else
 		data.reforgeQuality = math.clamp(data.reforgeQuality, 0, 0.999999)
 	end
+	-- Reforge pity: whole counts below REFORGE_PITY, for rarities that have a reforge price.
+	local pity: { [string]: number } = {}
+	if typeof(data.reforgePity) == "table" then
+		for rarity, count in data.reforgePity do
+			if GearConfig.REFORGE_ORE[rarity] and typeof(count) == "number" and count >= 1 then
+				pity[rarity] = math.clamp(math.floor(count), 0, GearConfig.REFORGE_PITY - 1)
+			end
+		end
+	end
+	data.reforgePity = pity
 	-- Emblems: only owned heroes wear one, and only emblems in the game (any more).
 	for heroId, emblemId in data.emblems do
 		if data.heroes[heroId] == nil or typeof(emblemId) ~= "string" or EmblemDefinitions[emblemId] == nil then
@@ -612,7 +623,8 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		gems = Passes.gems(data, PlayerDataConfig.waveGems(wave, boss)) + milestone,
 		xp = PlayerDataConfig.XP_PER_WAVE_NUMBER * wave,
 		smallScrolls = PlayerDataConfig.WAVE_SMALL_SCROLLS,
-		mediumScrolls = if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0,
+		mediumScrolls = (if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0)
+			+ (if wave >= PlayerDataConfig.WAVE_MEDIUM_FROM then PlayerDataConfig.WAVE_MEDIUM_SCROLLS else 0),
 		milestoneGems = milestone,
 		eggs = (if boss then PetConfig.BOSS_EGGS else 0) + milestoneEggs,
 		milestoneEggs = milestoneEggs,
@@ -924,6 +936,7 @@ function Progress.view(data: SaveData): PlayerView
 		materials = table.clone(data.materials),
 		gearAutoSell = table.clone(data.gearAutoSell),
 		reforge = if data.reforgeId ~= 0 then { id = data.reforgeId, quality = data.reforgeQuality } else nil,
+		reforgePity = table.clone(data.reforgePity),
 		emblems = table.clone(data.emblems),
 		emblemTokens = data.emblemTokens,
 		emblemSkip = table.clone(data.emblemSkip),

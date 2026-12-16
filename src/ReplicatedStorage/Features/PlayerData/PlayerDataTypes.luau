@@ -213,6 +213,9 @@ export type SaveData = {
 	-- for none) and the new roll's quality.
 	reforgeId: number,
 	reforgeQuality: number,
+	-- Reforges since the last S, by the pieces' rarity (GearConfig.REFORGE_PITY); a rarity not
+	-- listed is at 0.
+	reforgePity: { [string]: number },
 	-- Each hero's emblem (an EmblemDefinitions id), by hero id; heroes without one aren't listed.
 	emblems: { [string]: string },
 	-- Emblem tokens: one buys one roll (EmblemConfig).
@@ -318,6 +321,7 @@ export type PlayerView = {
 	materials: { [string]: number },
 	gearAutoSell: { string },
 	reforge: { id: number, quality: number }?,
+	reforgePity: { [string]: number },
 	-- Each hero's emblem by hero id, the tokens, AUTO SKIP's rarities and the rolls since the last
 	-- Divine.
 	emblems: { [string]: string },

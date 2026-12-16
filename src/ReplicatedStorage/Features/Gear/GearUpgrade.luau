@@ -82,6 +82,11 @@ function GearUpgrade.reforgeQuality(pick: number, within: number): number
 			break
 		end
 	end
+	return GearUpgrade.gradeQuality(grade, within)
+end
+
+-- A quality inside `grade`'s band (GearConfig.GRADES), `within` (0 to below 1) of the way up. Never 1.
+function GearUpgrade.gradeQuality(grade: string, within: number): number
 	-- The band: from its `from` up to the next better grade's (1 for S).
 	local top = 1
 	for _, band in GearConfig.GRADES do

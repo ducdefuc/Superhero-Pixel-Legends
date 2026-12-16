@@ -272,9 +272,12 @@ without conversion.
 
 | Tier | Gems | Ore | First win bonus | Legendary total | Each Legendary | Mythic | Secret |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Easy | 50 | 20 | 300 gems | 15% | 5% | 0.025% | 0.01% |
-| Hard | 100 | 45 | 600 gems | 33% | 11% | 0.1% | 0.025% |
-| Nightmare | 150 | 90 | 1,000 gems | 50% | 16.7% | 1% | 0.1% |
+| Easy | 50 | 10 | 300 gems | 15% | 5% | 0.025% | 0.01% |
+| Hard | 100 | 18 | 600 gems | 33% | 11% | 0.1% | 0.025% |
+| Nightmare | 150 | 27 | 1,000 gems | 50% | 16.7% | 1% | 0.1% |
+
+Ore was 20, 45 and 90 until 2026-12-16 (the owner's ore cut: `docs/PLAN.md`, "Ore cut and reforge
+pity by rarity").
 
 A win drops at most one piece. The Legendary roll selects one of three items uniformly.
 Only the UI rounds the split. Grades, auto-sell, full bag payouts, hero XP and Bond work as before.
@@ -509,6 +512,9 @@ bonus in the gear passives (O5).
     - The NORMAL, HARD and NIGHTMARE tabs show LOCKED until opened. Each shows the tier's level and
       recommended power, YOUR SQUAD's power (green at or over the recommendation, amber from 70%,
       red under), what a win pays and the first-win gems while unpaid.
+    - A locked tier opens too (owner, 2026-12-16: "make everything watchable"): its tab turns gold
+      with the lock kept, the level, power, pay and drop odds show, and FIGHT reads LOCKED; tapping it
+      says which tier to beat first. The server still refuses a locked tier.
     - TRAIT, ULTIMATE, AT HALF HP and MORE INFO share one text box. MORE INFO holds the tip, Fury,
       no stuns and "a loss uses no win".
     - DROPS shows the five pieces with the tier's odds ("--" where the tier can't drop it) and the

@@ -653,13 +653,25 @@ local function refreshTimers(menu: OriginBossMenu)
 			menu.winsLabel.TextColor3 = if ready then COLORS.EmeraldLight else COLORS.CrimsonLight
 			menu.winsIcon.Image = if ready then UiIcons.Spark else UiIcons.Check
 			menu.winsIcon.ImageColor3 = if ready then COLORS.EmeraldLight else COLORS.CrimsonLight
-			if menu.fightReady ~= ready then
-				menu.fightReady = ready
-				menu.fight.setText(if ready then "FIGHT" else "CLEARED")
-				menu.fight.setPalette(if ready then FIGHT_PALETTE else MUTED_PALETTE)
+			-- A locked tier can be opened to look at (owner, 2026-12-16); FIGHT says LOCKED there.
+			local locked = menu.tier > highest(menu, boss.id) + 1
+			local state = if locked then "LOCKED" elseif ready then "FIGHT" else "CLEARED"
+			if menu.fightState ~= state then
+				menu.fightState = state
+				menu.fight.setText(state)
+				menu.fight.setPalette(if state == "FIGHT" then FIGHT_PALETTE else MUTED_PALETTE)
 			end
 		end
 	end
+end
+
+-- Why the shown tier can't be fought yet, or nil if it's open.
+local function lockedReason(menu: OriginBossMenu): string?
+	if menu.bossId == nil or menu.tier <= highest(menu, menu.bossId) + 1 then
+		return nil
+	end
+	local before = OriginBossConfig.TIERS[menu.tier - 1]
+	return `BEAT {string.upper(before.name)} TO UNLOCK {string.upper(OriginBossConfig.TIERS[menu.tier].name)}`
 end
 
 local function closeItemPopup(menu: OriginBossMenu)
@@ -851,10 +863,11 @@ local function refreshDossier(menu: OriginBossMenu)
 		entry.lock.Visible = locked
 		entry.tab.label.Position = if locked then UDim2.fromScale(0.24, 0.12) else UDim2.fromScale(0.08, 0.12)
 		entry.tab.label.Size = if locked then UDim2.fromScale(0.70, 0.64) else UDim2.fromScale(0.84, 0.64)
-		if locked then
-			entry.tab.setPalette(MUTED_PALETTE)
+		-- The tier on show is gold even when it's locked (it can be opened to look at); the lock stays.
+		if index == menu.tier then
+			entry.tab.setPalette(GOLD_PALETTE)
 		else
-			entry.tab.setPalette(if index == menu.tier then GOLD_PALETTE else TAB_OFF)
+			entry.tab.setPalette(if locked then MUTED_PALETTE else TAB_OFF)
 		end
 	end
 
@@ -1890,16 +1903,9 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 		lockIcon.AnchorPoint = Vector2.new(0, 0.5)
 		lockIcon.Visible = false
 		lockIcon.ZIndex = 5
+		-- Every tier opens, locked ones too, to see their level, pay and drops (owner, 2026-12-16:
+		-- "make everything watchable"). FIGHT refuses a locked one (lockedReason).
 		tab.root.Activated:Connect(function()
-			if index > highest(menu, menu.bossId) + 1 then
-				SoundPlayer.play("ui_error")
-				local before = OriginBossConfig.TIERS[index - 1]
-				showToast(
-					menu,
-					`BEAT {string.upper(before.name)} TO UNLOCK {string.upper(OriginBossConfig.TIERS[index].name)}`
-				)
-				return
-			end
 			SoundPlayer.play("ui_click")
 			menu.tier = index
 			refreshDossier(menu)
@@ -2390,7 +2396,12 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 			return
 		end
 		local squad = squadOf(menu, boss.origin)
-		if #heroesOf(menu, boss.origin) == 0 then
+		local reason = lockedReason(menu)
+		if reason then
+			SoundPlayer.play("ui_error")
+			showToast(menu, reason)
+			return
+		elseif #heroesOf(menu, boss.origin) == 0 then
 			SoundPlayer.play("ui_error")
 			showToast(menu, `NO {string.upper(boss.origin)} HEROES OWNED`)
 			return

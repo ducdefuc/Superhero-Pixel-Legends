@@ -74,7 +74,8 @@ local Config = {
 	-- What every bag gives, and the odds of its piece's rarity. Then one of that rarity's two
 	-- pieces, half and half; its grade is rolled as for any drop.
 	BAG_GEMS = 5000,
-	BAG_ORE = 500,
+	-- Cut to 0.3 times on 2026-12-16 with Story's Nightmare ore (was 500).
+	BAG_ORE = 150,
 	BAG_EMBLEM_TOKENS = 20,
 	PIECE_ODDS = {
 		{ rarity = "Legendary", chance = 0.9978 },

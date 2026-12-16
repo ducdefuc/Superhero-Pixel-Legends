@@ -39,8 +39,11 @@ local BossRushConfig = {
 	BREAK = 10,
 
 	-- Cashing out or clearing pays the whole currency pile. Lost attempts pay nothing.
-	BOSS_GEMS = { 200, 260, 320, 380, 440, 500, 560, 620, 680, 740 } :: { number },
-	BOSS_ORE = { 10, 12, 14, 16, 18, 20, 22, 24, 26, 28 } :: { number },
+	-- Gems cut to about 0.6 times on 2026-12-16 (were 200 to 740, 4,700 a run): Infinite is the gem
+	-- farm (owner's rule); the pile is still the run's reward.
+	BOSS_GEMS = { 120, 160, 190, 230, 260, 300, 340, 370, 410, 440 } :: { number },
+	-- Ore cut to about 0.3 times on 2026-12-16 with Story's Nightmare (was 10 to 28, by 2).
+	BOSS_ORE = { 3, 4, 4, 5, 5, 6, 7, 7, 8, 8 } :: { number },
 	BOSS_TOKENS = { 1, 1, 1, 1, 2, 2, 2, 2, 3, 3 } :: { number },
 
 	-- Paid once, the first time all ten bosses are beaten in one run (owner).

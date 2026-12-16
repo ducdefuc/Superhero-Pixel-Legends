@@ -35,7 +35,7 @@ Claude's proposals (marked), the art, the engine and the batches. The batches ar
    |---|---|
    | Bags by your damage | 500K: 1, 5M: 2, 25M: 3, 100M: 4, 250M: 5 |
    | Top 10: extra bags | #1: +5, #2: +4, #3: +3, #4 to #10: +2 |
-   | Every bag | 5,000 gems + 500 ore + 20 crest tokens + 1 piece |
+   | Every bag | 5,000 gems + 150 ore (500 before the 2026-12-16 ore cut) + 20 crest tokens + 1 piece |
    | A bag's piece | Legendary 99.79%, Mythic 0.2%, Secret 0.01% |
 
    Crest tokens are our emblem tokens (`PLAN.md`, "Crests (built as emblems)"). Bags by damage

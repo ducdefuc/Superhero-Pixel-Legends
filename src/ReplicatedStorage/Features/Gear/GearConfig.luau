@@ -106,6 +106,11 @@ local GearConfig = {
 		{ grade = "A", chance = 0.048 },
 		{ grade = "S", chance = 0.002 },
 	} :: { { grade: Grade, chance: number } },
+	-- Reforge pity (owner, 2026-12-16): each rarity keeps its own count of reforges since its last
+	-- S (a Mythic's count isn't a Secret's). The REFORGE_PITY-th reforge of a rarity without an S
+	-- rolls an S, and an S on that rarity, lucky or guaranteed, empties that rarity's count only.
+	-- AUTO REFORGE's rolls count too.
+	REFORGE_PITY = 500,
 	-- AUTO REFORGE (owner, 2026-12-11, "the same way we have made for emblems"): the grades it can
 	-- roll until, and the wait between its rolls (seconds).
 	AUTO_REFORGE_TARGETS = { "C", "B", "A", "S" } :: { Grade },

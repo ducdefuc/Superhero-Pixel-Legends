@@ -39,21 +39,30 @@ local PlayerDataConfig = {
 	} :: { [number]: number },
 
 	-- Player XP for clearing a wave: this many times the wave number.
-	XP_PER_WAVE_NUMBER = 10,
+	-- Was 10 until 2026-12-16: Story is the best XP farm (owner's rule), Infinite a good second.
+	XP_PER_WAVE_NUMBER = 6,
 	-- Heroes level by fighting too, not only from scrolls (owner, 2026-12-14; PLAN.md's "Heroes level
 	-- by fighting"): every hero on the team gets this share of the player XP a cleared wave or a won
-	-- story stage gives, so 5 times the wave number in Infinite. Claude's proposal, to be tuned: a
-	-- hero levels half as fast as a player of the same level (both take 100 x level XP), and from
+	-- story stage gives, so 3 times the wave number in Infinite. Claude's proposal, to be tuned: a
+	-- hero levels half as fast as a player of the same level (both took 100 x level XP then; the player's curve is steeper since 2026-12-16), and from
 	-- wave 60 on, each of the four gets more a wave than the wave's scrolls give one hero (300 a
-	-- wave: a small one, and a medium one every fifth wave).
+	-- wave: a small one, and a medium one every fifth wave). (Written before 2026-12-16, when wave XP
+	-- went to 6 and waves from 50 on pay a medium scroll each.)
 	HERO_XP_SHARE = 0.5,
-	-- XP it takes to go from level n to n + 1: this many times n.
-	XP_PER_LEVEL = 100,
+	-- XP it takes to go from level n to n + 1: this many times n squared. Was 100 times n until
+	-- 2026-12-16 (level 100 in about 2.5 hours of play); the owner wants level 50 after about 2.5 hours
+	-- of Story and Infinite, so 12 x n^2 (a model of a new player: level 10 in about 4 minutes, 25 in
+	-- 31, 50 in 2.5 hours, 75 in 7.3 and 100 in about 17). Hero levels have their own curve (HeroStats).
+	XP_PER_LEVEL = 12,
 
 	-- XP scrolls for clearing a wave: small ones for every wave, and medium ones on top of that for
 	-- a boss wave. Large ones aren't given by waves yet.
 	WAVE_SMALL_SCROLLS = 1,
 	BOSS_MEDIUM_SCROLLS = 1,
+	-- From WAVE_MEDIUM_FROM on, every wave also pays WAVE_MEDIUM_SCROLLS medium scrolls (2026-12-16:
+	-- Infinite is the best scroll farm, owner's rule).
+	WAVE_MEDIUM_FROM = 50,
+	WAVE_MEDIUM_SCROLLS = 1,
 
 	-- A new save starts with no heroes: its free recruits (SummonConfig.FREE_RECRUITS) are its
 	-- first heroes, and the best of them its team.
@@ -81,7 +90,7 @@ end
 
 -- XP it takes to go from `level` to the next level.
 function PlayerDataConfig.xpToNext(level: number): number
-	return PlayerDataConfig.XP_PER_LEVEL * level
+	return PlayerDataConfig.XP_PER_LEVEL * level * level
 end
 
 return PlayerDataConfig

@@ -1642,9 +1642,13 @@ local function showReforge(page: GearPage, view: PlayerView, piece: GearSave)
 	details.statsCard.Visible = true
 	details.effectCard.Visible = true
 	details.modeAccent.BackgroundColor3 = FORGE.EmberLight
-	details.modeTitle.Text = `REFORGE ODDS  •  {colored(`GRADE {grade}`, GRADE_COLORS[grade])}`
-	details.modeSub.Text = "ROLLS D TO S"
-	details.modeSub.TextColor3 = COLORS.Muted
+	-- The piece's grade is in the header (its grade bar), so the title leaves room for the pity.
+	details.modeTitle.Text = "REFORGE ODDS"
+	-- This rarity's own S pity (GearConfig.REFORGE_PITY): reforges since its last S.
+	local rarity = GearDefinitions[piece.gearId].rarity
+	local pity = (view.reforgePity or {})[rarity] or 0
+	details.modeSub.Text = `{string.upper(rarity)} S PITY {pity}/{GearConfig.REFORGE_PITY}`
+	details.modeSub.TextColor3 = COLORS.GoldLight
 	details.oddsRow.Visible = true
 
 	showStatChips(details, statLines(piece.gearId, piece.quality, piece.level, nil), "CURRENT STATS", COLORS.Muted)

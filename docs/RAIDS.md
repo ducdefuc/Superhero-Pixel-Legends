@@ -322,23 +322,32 @@ whole unit. Scrolls and tokens stay the same.
 
 | Difficulty | Gems | XP scrolls | Ore | Emblem tokens |
 |---|---:|---|---:|---:|
-| Normal | 60 | 1 Medium | 6 | 1 |
-| Hard | 140 | 1 Large | 14 | 1 |
-| Nightmare | 320 | 2 Large | 28 | 1 |
+| Normal | 30 | 3 Small | 2 | 1 |
+| Hard | 70 | 1 Medium | 4 | 1 |
+| Nightmare | 160 | 2 Medium | 5 | 1 |
 
-A win drops at most one piece. Each rarity's chance is split equally
-among its pieces. Skip absent rarities without reallocating their odds.
-Only Deceptive God and Mad Robot have Legendary drops. Only Dr Demise
-has a Divine drop. AUTO SELL can sell Legendary raid drops.
+Changed on 2026-12-16 by the owner's rule for what each mode is best at (Story: materials and XP;
+Infinite: gems, emblems and scrolls; the modes: high-tier items). Before: gems 60 / 140 / 320,
+scrolls 1 Medium / 1 Large / 2 Large, ore 6 / 14 / 28 (`docs/PLAN.md`, "Ore cut and reforge pity
+by rarity" and "Best farm per mode").
+
+A win drops at most one piece. The odds are per piece (`RaidsConfig.ODDS`), rolled rarest first,
+so a boss with three Mythic pieces has three times the Mythic chance of one piece. Only Deceptive
+God and Mad Robot have Legendary drops. Only Dr Demise has a Divine drop. AUTO SELL can sell
+Legendary raid drops.
 
 | Difficulty | Legendary | Mythic | Secret | Divine |
 |---|---:|---:|---:|---:|
-| Normal | 2.4% | 0.02% | 0.002% | 0.0004% |
-| Hard | 4.8% | 0.048% | 0.004% | 0.0008% |
-| Nightmare | 8% | 0.1% | 0.008% | 0.0016% |
+| Normal | 1.5% | 0.15% | 0.01% | 0.002% |
+| Hard | 3% | 0.3% | 0.02% | 0.005% |
+| Nightmare | 5% | 0.6% | 0.04% | 0.01% |
+
+Mythic was 0.05% / 0.1% / 0.2% a piece before 2026-12-16. A Nightmare win now drops a Mythic
+1.2% to 1.9% of the time (2 or 3 pieces; 200,000 rolls in Studio), about one every 35 to 55
+minutes of AUTO RAID, against about one every 3 hours of Story Nightmare.
 
 On the fitted Mythic squad, Nightmare at 2× solo projects to about 86–91
-wins and 27,600–43,800 gems per hour. This assumes uninterrupted AUTO RAID
+wins and 27,600–43,800 gems per hour (before the 2026-12-16 gem cut; about half now). This assumes uninterrupted AUTO RAID
 and bag space. The [balance report](RAIDS_BALANCE.md) compares party rates,
 other gear sets, Infinite and Origin Boss.
 

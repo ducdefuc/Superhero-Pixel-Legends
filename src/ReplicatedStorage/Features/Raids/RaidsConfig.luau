@@ -34,11 +34,14 @@ local Config = {
 		RaidDrDemise = { 81, 91, 95 },
 	} :: { [string]: { number } },
 	-- What every win pays every member, by difficulty: gems, XP scrolls (how many, of which size),
-	-- ore and emblem tokens. Gems and ore grow up the ladder (LADDER).
+	-- ore and emblem tokens. Gems and ore grow up the ladder (LADDER). Ore cut on 2026-12-16 with
+	-- Story's (was 6, 14 and 28): a raid is short, so this keeps its ore a minute well under Story's.
+	-- Gems halved and scrolls cut the same day (were 60 / 140 / 320 gems, 1 medium / 1 large / 2
+	-- large): Infinite is the gem and scroll farm, the raids the high-tier item farm (owner's rule) (owner: Story is the ore farm).
 	PAY = {
-		{ gems = 60, scroll = "medium", scrolls = 1, ore = 6, tokens = 1 },
-		{ gems = 140, scroll = "large", scrolls = 1, ore = 14, tokens = 1 },
-		{ gems = 320, scroll = "large", scrolls = 2, ore = 28, tokens = 1 },
+		{ gems = 30, scroll = "small", scrolls = 3, ore = 2, tokens = 1 },
+		{ gems = 70, scroll = "medium", scrolls = 1, ore = 4, tokens = 1 },
+		{ gems = 160, scroll = "medium", scrolls = 2, ore = 5, tokens = 1 },
 	} :: { { gems: number, scroll: string, scrolls: number, ore: number, tokens: number } },
 	LADDER = {
 		RaidDeceptiveGod = 1,
@@ -47,11 +50,13 @@ local Config = {
 		RaidDrDemise = 1.5,
 	} :: { [string]: number },
 	-- Fixed drop rate per item on a win (Normal / Hard / Nightmare). Single-drop roll rarest first,
-	-- max one piece per clear, no splitting across pieces of the same rarity.
+	-- max one piece per clear, no splitting across pieces of the same rarity. Mythic tripled on
+	-- 2026-12-16 (was 0.05%, 0.1%, 0.2%): the modes are the high-tier item farm (owner's rule), so a
+	-- Nightmare raid (2 or 3 Mythic pieces) drops one about every 45 minutes, Story about every 3 hours.
 	ODDS = {
-		{ Legendary = 0.015, Mythic = 0.0005, Secret = 0.0001, Divine = 0.00002 },
-		{ Legendary = 0.03, Mythic = 0.001, Secret = 0.0002, Divine = 0.00005 },
-		{ Legendary = 0.05, Mythic = 0.002, Secret = 0.0004, Divine = 0.0001 },
+		{ Legendary = 0.015, Mythic = 0.0015, Secret = 0.0001, Divine = 0.00002 },
+		{ Legendary = 0.03, Mythic = 0.003, Secret = 0.0002, Divine = 0.00005 },
+		{ Legendary = 0.05, Mythic = 0.006, Secret = 0.0004, Divine = 0.0001 },
 	} :: { { [string]: number } },
 	-- Rolled rarest first.
 	RARITIES = { "Divine", "Secret", "Mythic", "Legendary" },

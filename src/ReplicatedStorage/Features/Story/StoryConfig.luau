@@ -62,7 +62,7 @@ local StoryConfig = {
 		Hard = {
 			name = "HARD",
 			rewardScale = 2,
-			oreScale = 2.5,
+			oreScale = 2,
 			drops = {
 				Boss = { Mythic = 0.002, Legendary = 0.15, Epic = 0.1 },
 				Elite = { Mythic = 0.0005, Legendary = 0.1, Epic = 0.1 },
@@ -72,7 +72,7 @@ local StoryConfig = {
 		Nightmare = {
 			name = "NIGHTMARE",
 			rewardScale = 3,
-			oreScale = 5,
+			oreScale = 3,
 			drops = {
 				Boss = { Mythic = 0.003, Legendary = 0.25, Epic = 0.15 },
 				Elite = { Mythic = 0.002, Legendary = 0.15, Epic = 0.15 },
@@ -121,10 +121,13 @@ local StoryConfig = {
 	WIN_GEMS = { Goons = 15, Elite = 25, Boss = 40 } :: { [string]: number },
 	-- Player XP: this many times the stage's own level (its StoryDefinitions level, not its enemies'),
 	-- plus WIN_XP, times the difficulty's rewardScale like the rest of the pay.
-	WIN_XP = 20,
-	XP_PER_LEVEL = 10,
-	WIN_SMALL_SCROLLS = 2,
-	-- A boss win also pays medium scrolls.
+	-- Tripled on 2026-12-16 (was 20 and 10): Story is the best XP farm (owner's rule: Story for
+	-- materials and XP, Infinite for gems, emblems and scrolls, the modes for high-tier items).
+	WIN_XP = 60,
+	XP_PER_LEVEL = 30,
+	-- Small scrolls a win (times rewardScale), and a boss win's medium scrolls (not scaled). Cut on
+	-- 2026-12-16 (was 2, and the medium times rewardScale) so Infinite is the scroll farm.
+	WIN_SMALL_SCROLLS = 1,
 	BOSS_MEDIUM_SCROLLS = 1,
 	-- What every win pays toward Heroes > UPGRADE > GEAR on Normal: the chapter's own crafting
 	-- material (GearMaterials) for CRAFT, times the difficulty's rewardScale, and ore for REFORGE,
@@ -139,13 +142,17 @@ local StoryConfig = {
 	--   Normal pays about 8 a win in chapter 1 to 16 in chapter 9, Hard 2.5 times that and Nightmare
 	--   5 times, so a Mythic reforge (150) takes about 4 Nightmare wins in chapter 1 and 2 in
 	--   chapter 9. Getting a piece to grade A (about 20 rolls) takes about 40 wins.
+	-- Cut on 2026-12-16 (owner: "we're kinda giving too much"): act 1's last boss pays 10 ore on
+	-- Normal, 20 on Hard and 30 on Nightmare (was 20, 50 and 100), and every other stage scales with
+	-- it: half of the steps and chapter growth below, oreScale 1, 2 and 3. Later acts keep growing by
+	-- ORE_PER_CHAPTER (owner). Story stays the best ore farm; the other modes pay less an hour.
 	-- The material by step, the same in every chapter (each chapter's material only crafts its own
 	-- gear, and gear is as strong in every chapter).
 	WIN_MATERIALS = { 11, 13, 15, 19, 30 } :: { number },
 	-- Ore by step, plus ORE_PER_CHAPTER for every chapter before this one, counted through every act
 	-- (StoryRules.chapterIndex), so later chapters and acts keep growing.
-	WIN_ORE = { 5, 6, 7, 9, 12 } :: { number },
-	ORE_PER_CHAPTER = 1,
+	WIN_ORE = { 2.5, 3, 3.5, 4.5, 6 } :: { number },
+	ORE_PER_CHAPTER = 0.5,
 	-- A boss's first win on a difficulty pays this many times its material.
 	BOSS_FIRST_CLEAR_MATERIALS = 2,
 	-- Extra gems the first time a stage is won on a difficulty (times its rewardScale).

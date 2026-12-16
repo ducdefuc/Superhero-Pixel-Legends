@@ -4206,6 +4206,99 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 - Tested in Studio with the cases in `tools/tests/Summoning_Test.luau` and a temporary test save.
   Confirmed cancel, unlock, grade up and keeping a max-grade copy.
 
+### Ore cut and reforge pity by rarity (2026-12-16)
+
+- **The owner:** "we're kinda giving too much": act 1's last boss should pay 10 ore a clear on
+  Normal, 20 on Hard and 30 on Nightmare, everything else scaled to match, and Story should be the
+  best ore farm ("you can nerf other places"). Reforge prices stay. Reforge gets a pity for each
+  rarity: "Mythic pity 23/500 … Secret item stays 0/500", and "they don't have a shared pity pool".
+- **Story** (`StoryConfig.WIN_ORE` 2.5, 3, 3.5, 4.5, 6; `ORE_PER_CHAPTER` 0.5; `oreScale` 1, 2, 3):
+  half the old steps and chapter growth. Act 1 pays, first stage to last boss:
+
+  | Chapter | Normal | Hard | Nightmare | Was (boss) |
+  |---|---|---|---|---|
+  | 1 | 3 to 6 | 5 to 12 | 8 to 18 | 12 / 30 / 60 |
+  | 5 | 5 to 8 | 9 to 16 | 14 to 24 | 16 / 40 / 80 |
+  | 9 | 7 to 10 | 13 to 20 | 20 to 30 | 20 / 50 / 100 |
+
+  Later acts keep growing by 0.5 a chapter (owner): act 2's last boss would pay about 15 / 29 / 44.
+  A Mythic reforge (150) is now 5 last-boss Nightmare clears.
+- **The other modes** pay less ore a minute than Story (proposal, owner: "you can nerf other places"):
+  - Raids: 2 / 4 / 5 a win (was 6 / 14 / 28), times the ladder (up to x1.5). A raid is short, so
+    this keeps the top Nightmare raid near 18 ore a minute, against about 36 for Story's last boss.
+  - Origin Boss: 10 / 18 / 27 a win (was 20 / 45 / 90).
+  - Celestial Rush: 3 to 8 a boss, 57 a full run (was 10 to 28, 190). The first full clear still
+    pays 200 once.
+  - World Boss bags: 150 ore each (was 500).
+  - Achievements and the day 5 login reward keep their ore: they're paid once.
+- **Reforge pity** (`GearConfig.REFORGE_PITY` 500, `Forge.rollQuality`): the save's `reforgePity`
+  counts reforges since the last S for each rarity on its own. The 500th reforge of a rarity without
+  an S rolls an S; any S of that rarity, lucky or guaranteed, empties that rarity's count only.
+  AUTO REFORGE's rolls count. The REFORGE tab shows the piece's rarity's count, such as
+  "MYTHIC S PITY 23/500". `Progress.normalize` keeps whole counts below 500 for known rarities.
+- **The REFORGE tab's title** is just "REFORGE ODDS" now: the grade is already in the piece's grade
+  bar, and the pity needs the room.
+- **Tested in Studio** (main place, test save):
+  - Rules (`Forge`, a stub roll that never lands S): 23 Mythic reforges left Mythic at 23 and Secret
+    at 0; the 500th rolled an S and Mythic went back to 0; a lucky Secret S emptied Secret only; a
+    plain REFORGE counts too. `normalize` turned Mythic 812.7 into 499 and dropped an unknown rarity,
+    a negative count and a string; an old save without `reforgePity` got an empty one.
+  - Pay: Story 1-1-1 3 / 5 / 8, 1-1-3 6 / 12 / 18, 1-9-1 7 / 13 / 20, 1-9-7 10 / 20 / 30; raids
+    2/4/5, 2/5/6, 3/5/7, 3/6/8 up the ladder; Origin 10 / 18 / 27; a full Celestial Rush 57; a World
+    Boss bag 150.
+  - On screen: REFORGE showed "DIVINE S PITY 0/500"; one REFORGE (500 ore) and KEEP OLD made it
+    1/500 and kept the S; the Secret piece still showed 0/500. No script errors.
+
+### Best farm per mode (2026-12-16)
+
+- **The owner's rule:** Story is the best farm for materials (ore) and XP, Infinite for gems,
+  emblems and scrolls, and the modes for items. Story dropping the most gear is right; the modes
+  lead on the high tiers (Mythic and rarer). Other places still pay a little of everything: "we
+  don't wanna exclude things".
+- **Before**, per minute at 2x (estimates from the measured fight times plus loading; Story
+  Nightmare boss stage and Nightmare Dr Demise raid at about 40 s each, Infinite wave 90 at about
+  5.5 s): player XP Story 2,500 / Infinite 9,900; scroll XP Story 5,400 / Infinite 3,300 / raids
+  30,000; gems Infinite 2,000 / Rush 1,400 / raids 720; Mythic gear Story 1 in about 3 hours, raids
+  1 in about 2.
+- **Changes** (Claude's numbers):
+  - XP: Story's `WIN_XP` 20 to 60 and `XP_PER_LEVEL` 10 to 30 (3x); Infinite's
+    `XP_PER_WAVE_NUMBER` 10 to 6. About 7,600 and 5,900 a minute.
+  - Scrolls: Story pays 1 small a win (times the difficulty's scale; was 2) and a boss's 1 medium
+    is no longer scaled. Infinite pays a medium scroll on every wave from wave 50
+    (`WAVE_MEDIUM_FROM`), on top of the boss waves'. Raids pay 3 small / 1 medium / 2 medium (were
+    1 medium / 1 large / 2 large). About Infinite 14,000, raids 3,000, Story 2,000 scroll XP a
+    minute.
+  - Gems: raids halved (30 / 70 / 160); Celestial Rush about 0.6x (120 to 440 a boss, 2,820 a full
+    run; was 4,700). Infinite unchanged.
+  - High-tier items: raid Mythic odds tripled (0.15% / 0.3% / 0.6% a piece). Origin Boss, Rush and
+    World Boss odds unchanged (Origin is capped at one win an hour a boss; Secret and Divine only
+    come from the modes already). Story's drop table (the owner's) unchanged.
+- **Tested in Studio** (main place): Story 1-1-1 and 1-9-7 pay XP 90 / 1,680 on Normal and 270 /
+  5,040 on Nightmare, 1 or 3 small scrolls and 1 medium on the boss. Infinite waves 49, 50, 51, 55
+  and 90 pay 0, 2, 1, 2 and 2 medium scrolls (wave 50 and 55 are boss waves). Dr Demise pays 45 /
+  105 / 240 gems and 3 small / 1 medium / 2 medium. A full Rush pays 2,820 gems. 200,000 Nightmare
+  rolls: Mythic 1.24% to 1.86% a win by boss. No script errors.
+
+### Slower player levels (2026-12-16)
+
+- **The owner:** player levels came too fast ("slower for sure"); level 50 should take about 5 hours
+  of play, then 2.5 hours (same day). A model of a new player grinding Story and Infinite at 2x (four Rare starters, the
+  measured fight times and Infinite walls) had them at level 50 after 53 minutes, 100 after 2.5
+  hours and about 700 after 100 hours, with nothing to use player level for past the level 50
+  achievement.
+- **The curve** (`PlayerDataConfig.xpToNext`): 12 x level squared to the next level (was 100 x
+  level; 27 x level squared for 5 hours first). Level 1 needs 12, 10 needs 1,200, 50 needs 30,000 and
+  100 needs 120,000. The same model: level 10 after about 4 minutes, 25 after 31, 50 after 2.5 hours,
+  75 after 7.3 and 100 after about 17. The planned trading (level 25) and auction house (level 50)
+  come at about half an hour and 2.5 hours.
+- Hero levels keep their own curve (`HeroStats.XP_PER_LEVEL`, 100 x level): the same model maxes a
+  team of four at level 100 in about 2.5 to 4 hours, and the owner is happy with that. Saves keep
+  their level; only the next levels cost more.
+- **Tested in Studio** (12 x level squared): `xpToNext` gives 12, 1,200, 30,000 and 120,000 for
+  levels 1, 10, 50 and 100; the model's 2.5 hours of XP (483,588) takes a new save to level 49, 95%
+  of the way to 50; the first stage's 90 XP takes a new save to level 3; a save at level 200 stays
+  there. The HUD showed "30 / 108 XP" at level 3. No script errors.
+
 ## After the first release
 
 The three boss modes come first: the owner wants them right after the first release. Their order
