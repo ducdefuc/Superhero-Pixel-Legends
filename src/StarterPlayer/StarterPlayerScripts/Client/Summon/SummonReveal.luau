@@ -427,7 +427,10 @@ local function buildLineupSlot(
 	local topC: Color3
 	local botC: Color3
 	local showToken = false
-	if result.outcome == "New" then
+	if result.outcome == "Item" then
+		outText = "IN BAG"
+		topC, botC = COLORS.CyanLight, COLORS.Cobalt
+	elseif result.outcome == "New" then
 		outText = "NEW HERO!"
 		topC, botC = COLORS.GoldLight, COLORS.Amber
 	elseif result.outcome == "Grade" then
@@ -1121,7 +1124,10 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			local midCol: Color3
 			local botCol: Color3
 			local showTokenIcon = false
-			if result.outcome == "New" then
+			if result.outcome == "Item" then
+				badgeText = "BAG > HEROES"
+				topCol, midCol, botCol = COLORS.CyanLight, COLORS.Cobalt, COLORS.CobaltDeep
+			elseif result.outcome == "New" then
 				badgeText = "NEW HERO!"
 				topCol, midCol, botCol = COLORS.GoldLight, COLORS.Gold, COLORS.AmberDeep
 			elseif result.outcome == "Grade" then
@@ -1184,7 +1190,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			popScale(outcomeBadge, 0.24, 0.18, 0.2, 1)
 			task.delay(0.18, function()
 				if beat.Parent then
-					if result.outcome == "New" then
+					if result.outcome == "New" or result.outcome == "Item" then
 						SoundPlayer.play("reveal_outcome_new")
 					elseif result.outcome == "Grade" or result.outcome == "Token" then
 						SoundPlayer.play("reveal_outcome_grade")

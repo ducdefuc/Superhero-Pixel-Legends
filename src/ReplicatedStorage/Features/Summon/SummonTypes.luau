@@ -2,10 +2,11 @@
 -- What a summon gives, as the server sends it to the reveal, and how summons are kept in the save.
 
 -- What happened to the hero a summon (or a mythic token craft) gave: "New" joined the collection,
+-- "Item" went into the BAG without changing ownership or grade,
 -- "Grade" was a duplicate that added a grade, "Token" was a duplicate of a Mythic already at the
 -- top grade, which gave a mythic token, and "Maxed" was a duplicate of any other hero at the top
 -- grade, which gives nothing. Summon logs from before 2026-12-16 also have "Sold" (for 20 gems).
-export type Outcome = "New" | "Grade" | "Token" | "Maxed"
+export type Outcome = "Item" | "New" | "Grade" | "Token" | "Maxed"
 
 export type SummonResult = {
 	heroId: string,

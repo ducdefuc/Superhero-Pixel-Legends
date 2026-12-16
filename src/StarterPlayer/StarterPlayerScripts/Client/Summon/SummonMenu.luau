@@ -992,15 +992,20 @@ local function buildRules(page: Frame)
 			body = `{SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} ACROSS ALL BANNERS • +1 / +15 / +75 PER TIER`,
 		},
 		{
-			title = "DUPLICATES",
+			title = "SECRET & DIVINE",
+			color = COLORS.CyanLight,
+			body = "EVERY COPY GOES TO BAG > HEROES. USE TO UNLOCK OR GRADE UP.",
+		},
+		{
+			title = "OTHER DUPLICATES",
 			color = COLORS.EmeraldLight,
 			body = `+1 GRADE (+5% STATS, MAX +{SummonConfig.MAX_GRADE}) • MAXED MYTHIC: +1 MYTHIC TOKEN`,
 		},
 	}
 
 	local y = 0.128
-	local cardH = 0.198
-	local cardGap = 0.018
+	local cardGap = 0.014
+	local cardH = (0.974 - y - (#cards - 1) * cardGap) / #cards
 	for idx, entry in cards do
 		local card = Instance.new("Frame")
 		card.Name = `Rule{idx}`

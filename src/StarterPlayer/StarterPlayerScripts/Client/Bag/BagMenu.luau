@@ -1,7 +1,6 @@
 --!strict
--- The BAG, opened from the left rail's BAG tile: everything the player owns that isn't a hero or a
--- pet. The owner asked (2026-12-10) for the tabs ALL, EGGS, SCROLLS, GEAR and MISC, then for USE on
--- items and EQUIP on gear.
+-- The BAG lists unused items and gear. HEROES holds unopened Secret+ copies only.
+-- USE asks before consuming one copy to unlock a hero or add a grade.
 -- - Left: a search box, rarest first, and a grid. Items that stack (BagItems: eggs, scrolls, emblem
 --   tokens) are one tile each with how many you have, shown only when you have some; gear is one
 --   tile a piece, with its grade and who wears it.
@@ -47,9 +46,8 @@ type Tab = BagItems.Tab
 type TabName = "All" | Tab
 type Entry = BagArt.Entry
 type Picture = BagArt.Picture
--- The BAG's screens: the BAG itself, CHOOSE HERO, the gear compare, AUTO SELL and CRAFT MYTHIC. One
--- shows at a time.
-type Screen = "Bag" | "Choose" | "Compare" | "AutoSell" | "Craft"
+-- One BAG screen shows at a time.
+type Screen = "Bag" | "ConfirmHero" | "Choose" | "Compare" | "AutoSell" | "Craft"
 
 local COLORS = SuperheroTheme.COLORS
 local GRADE_COLORS = MenuKit.GRADE_COLORS
@@ -63,13 +61,14 @@ local DESC_TEXT_RATIO = 0.034
 
 local TABS: { { key: TabName, title: string } } = {
 	{ key = "All", title = "ALL" },
+	{ key = "Heroes", title = "HEROES" },
 	{ key = "Eggs", title = "EGGS" },
 	{ key = "Scrolls", title = "SCROLLS" },
 	{ key = "Gear", title = "GEAR" },
 	{ key = "Misc", title = "MISC" },
 }
 -- Within a rarity, the ALL tab lists the tabs' things in this order.
-local TAB_ORDER: { [string]: number } = { Eggs = 1, Scrolls = 2, Gear = 3, Misc = 4 }
+local TAB_ORDER: { [string]: number } = { Heroes = 0, Eggs = 1, Scrolls = 2, Gear = 3, Misc = 4 }
 local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
 
@@ -128,6 +127,7 @@ export type Callbacks = {
 	onOpenBag: (bagId: string, all: boolean) -> (),
 	-- CRAFT MYTHIC's CRAFT on a hero. craftAnswered passes the server's answer back.
 	onCraft: (heroId: string) -> (),
+	onUseHeroItem: (heroId: string, expectedGrade: number) -> (),
 }
 
 type Tile = {
@@ -211,6 +211,8 @@ export type BagMenu = {
 	chooser: HeroChooser.HeroChooser,
 	compare: GearCompare.GearCompare,
 	crafter: MythicCrafter.MythicCrafter,
+	heroConfirm: SuperheroTheme.Modal,
+	heroPending: boolean,
 	-- Where the summon reveal plays for a crafted hero (over the menus).
 	revealLayer: Frame?,
 	-- AUTO SELL: the GEAR tab's button, its screen and grid, and the changes sent and not answered
@@ -1276,14 +1278,29 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.openAll.root.Visible = bulk
 		details.action.root.Position = UDim2.fromScale(if bulk then 0.032 else 0.08, 0.876)
 		details.action.root.Size = UDim2.fromScale(if bulk then 0.456 else 0.84, 0.106)
+		local view = menu.view
+		local hero = if view and item.heroId then view.heroes[item.heroId] else nil
+		local maxed = hero ~= nil and hero.grade >= SummonConfig.MAX_GRADE
+		if item.heroId then
+			details.kindText.Text = "HERO"
+			details.itemMetaText.Text = `TRADEABLE   x{MenuKit.withCommas(entry.count)}`
+			details.about.Text = if maxed
+				then "Already at max grade. Keep this copy for trading."
+				elseif
+					hero
+				then `Use one copy to upgrade from +{hero.grade} to +{hero.grade + 1}. Used copies cannot be traded.`
+				else item.about
+		end
 		local tooFew = item.use == "Craft" and entry.count < SummonConfig.CRAFT_TOKENS
 		details.action.setText(
-			if tooFew
-				then `NEED {SummonConfig.CRAFT_TOKENS}`
+			if maxed
+				then "MAX GRADE"
+				elseif item.heroId then (if hero then "USE  +1 GRADE" else "USE  /  UNLOCK")
+				elseif tooFew then `NEED {SummonConfig.CRAFT_TOKENS}`
 				elseif item.use == "Hatch" or item.use == "Gear" or item.use == "LootBag" then "OPEN"
 				else "USE"
 		)
-		details.action.setPalette(if tooFew then ACTION_LOCKED else ACTION)
+		details.action.setPalette(if tooFew or maxed then ACTION_LOCKED else ACTION)
 		details.forgeButton.root.Visible = false
 	end
 end
@@ -1306,6 +1323,7 @@ local function showScreen(menu: BagMenu, screen: Screen?)
 		Compare = menu.compare.modal,
 		AutoSell = menu.autoSellModal,
 		Craft = menu.crafter.modal,
+		ConfirmHero = menu.heroConfirm,
 	}
 	for name, modal in modals do
 		local isShown = name == screen
@@ -1597,6 +1615,62 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		end,
 	})
 
+	-- Show the exact copy and outcome before binding. Store the grade shown here so a
+	-- later data refresh cannot silently turn a confirmed unlock into a grade.
+	local heroConfirm = SuperheroTheme.modal({
+		name = "ConfirmHeroItem",
+		title = "USE HERO ITEM?",
+		parent = menuLayer,
+		size = UDim2.fromScale(0.56, 0.52),
+	})
+	local box = heroConfirm.content
+	local portrait = BagArt.buildPicture(box, UDim2.fromScale(0.16, 0.26), UDim2.fromScale(0.26, 0.5), 7)
+	local function line(name: string, text: string, color: Color3, x: number, y: number, w: number, h: number)
+		return SuperheroTheme.text(
+			name,
+			text,
+			color,
+			UDim2.fromScale(x, y),
+			UDim2.fromScale(w, h),
+			box,
+			{ strokeThickness = 2, zIndex = 8 }
+		)
+	end
+	local heroName = line("HeroName", "", COLORS.White, 0.31, 0.05, 0.66, 0.18)
+	local effect = line("Effect", "", COLORS.GoldLight, 0.31, 0.29, 0.66, 0.14)
+	line("Warning", "THIS COPY WILL BE CONSUMED AND CAN'T BE TRADED.", COLORS.CrimsonLight, 0.02, 0.55, 0.96, 0.12)
+	local keep = SuperheroTheme.arcadeButton({
+		name = "Keep",
+		text = "KEEP ITEM",
+		position = UDim2.fromScale(0.025, 0.74),
+		size = UDim2.fromScale(0.45, 0.23),
+		parent = box,
+		palette = TAB_IDLE,
+		zIndex = 8,
+	})
+	local confirm = SuperheroTheme.arcadeButton({
+		name = "UseOne",
+		text = "USE ONE",
+		position = UDim2.fromScale(0.525, 0.74),
+		size = UDim2.fromScale(0.45, 0.23),
+		parent = box,
+		palette = ACTION,
+		zIndex = 8,
+	})
+	local confirmedGrade = -1
+	keep.root.Activated:Connect(backToBag)
+	heroConfirm.closeButton.root.Activated:Connect(backToBag)
+	heroConfirm.shade.Activated:Connect(backToBag)
+	confirm.root.Activated:Connect(function()
+		local item = if menu.using then menu.using.item else nil
+		if menu.screen ~= "ConfirmHero" or menu.heroPending or not item or not item.heroId then
+			return
+		end
+		menu.heroPending = true
+		callbacks.onUseHeroItem(item.heroId, confirmedGrade)
+		backToBag()
+	end)
+
 	-- AUTO SELL: its own screen, with a back arrow to the BAG.
 	local autoSellModal = SuperheroTheme.modal({
 		name = "BagAutoSell",
@@ -1630,6 +1704,8 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		chooser = chooser,
 		compare = compare,
 		crafter = crafter,
+		heroConfirm = heroConfirm,
+		heroPending = false,
 		revealLayer = revealLayer,
 		sortLabel = sortLabel,
 		autoSellButton = autoSellButton,
@@ -1688,6 +1764,21 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			return
 		end
 		local item = entry.item
+		if item and item.heroId then
+			local hero = view.heroes[item.heroId]
+			if menu.heroPending or (hero and hero.grade >= SummonConfig.MAX_GRADE) then
+				SoundPlayer.play("ui_error")
+				return
+			end
+			menu.using = entry
+			confirmedGrade = if hero then hero.grade else -1
+			BagArt.showEntry(portrait, entry)
+			heroName.Text = string.upper(entry.name)
+			heroName.TextColor3 = if entry.rarity == "Divine" then COLORS.CyanLight else Color3.fromRGB(228, 166, 255)
+			effect.Text = if hero then `GRADE +{hero.grade}  >  +{hero.grade + 1}` else "UNLOCK IN HEROES"
+			showScreen(menu, "ConfirmHero")
+			return
+		end
 		if item and item.use == "Hatch" then
 			SoundPlayer.play("ui_click")
 			callbacks.onHatchery()
@@ -1834,6 +1925,22 @@ function BagMenu.lootBagAnswered(menu: BagMenu, kind: string, value: any)
 			COLORS.CrimsonLight,
 			0.8
 		)
+	end
+end
+
+function BagMenu.heroItemAnswered(menu: BagMenu, kind: string, result: SummonTypes.SummonResult?)
+	menu.heroPending = false
+	if menu.screen ~= "Bag" then
+		return
+	end
+	if kind == "HeroItemRefused" or not result then
+		BagArt.popUp(menu.modal.content, "ITEM NOT USED", COLORS.CrimsonLight, 0.8)
+		return
+	end
+	local layer = menu.revealLayer
+	if layer then
+		local title = if result.outcome == "New" then "HERO UNLOCKED!" else "GRADE UP!"
+		SummonReveal.play(layer, { result }, { skip = false, title = title }, function() end)
 	end
 end
 

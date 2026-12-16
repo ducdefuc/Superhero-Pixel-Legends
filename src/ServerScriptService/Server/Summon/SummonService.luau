@@ -29,6 +29,17 @@ function SummonService.start()
 			if data == nil then
 				return
 			end
+			if action == "UseHeroItem" then
+				-- The third argument is the confirmed grade (-1 for an unlock).
+				local result = Summoning.useHeroItem(data, value, banner)
+				if result then
+					PlayerDataService.changed(player)
+					remote:FireClient(player, "HeroItemUsed", result)
+				else
+					remote:FireClient(player, "HeroItemRefused")
+				end
+				return
+			end
 			if action == "Craft" then
 				local result = Summoning.craft(data, value)
 				if result == nil then

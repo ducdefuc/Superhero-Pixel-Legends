@@ -4190,6 +4190,17 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 - **Checked:** StyLua and Selene, and the pay of every chapter and difficulty worked out from the
   formula. Not playtested.
 
+### Secret and Divine hero items (2026-12-16)
+
+- Every Secret or higher recruit gives one item in BAG > HEROES, including duplicates at max
+  grade. Only unopened copies are marked tradeable. Player-to-player trading is still pending.
+- USE ONE consumes a copy to unlock the hero at level 1 or add one grade up to +5. KEEP ITEM
+  cancels. Existing roster heroes stay bound. New players still get four playable starters.
+- The save separates earned copies from Infinity and Double Luck pulls for future trade checks.
+  USE spends those paid or boosted copies first. The Bag shows one total per hero.
+- Tested in Studio with the cases in `tools/tests/Summoning_Test.luau` and a temporary test save.
+  Confirmed cancel, unlock, grade up and keeping a max-grade copy.
+
 ## After the first release
 
 The three boss modes come first: the owner wants them right after the first release. Their order

@@ -1,13 +1,14 @@
 --!strict
 -- The BAG's items that stack (gear is listed piece by piece from the save instead): what each is,
 -- which tab it's under, and the words the BAG shows for it. The owner asked (2026-12-10) for the
--- tabs ALL, EGGS, SCROLLS, GEAR and MISC, and will send art for the scrolls and emblem tokens.
+-- original tabs ALL, EGGS, SCROLLS, GEAR and MISC. HEROES holds unopened Secret+ copies.
 -- Until then `icon` is nil (the BAG draws a lettered stand-in) or a stand-in icon. The items'
 -- rarities are Claude's proposals. Each has a USE that does it right there (owner, 2026-12-10).
 -- Ore and the chapter crafting materials (owner, 2026-12-11) open GEAR instead.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
@@ -17,13 +18,13 @@ local WorldBossDefinitions = require(ReplicatedStorage.Features.WorldBoss.WorldB
 
 type PlayerView = PlayerDataTypes.PlayerView
 
-export type Tab = "Eggs" | "Scrolls" | "Gear" | "Misc"
+export type Tab = "Heroes" | "Eggs" | "Scrolls" | "Gear" | "Misc"
 -- What USE does: Hatch opens PETS on the HATCHERY tab; Scroll gives a chosen hero the scroll's
 -- XP (`scroll` is its kind in the save); Emblem opens EMBLEMS on a chosen hero; Gear opens Heroes >
 -- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces; LootBag opens
 -- a World Boss loot bag right there (WorldBoss remote's "Open"); Craft opens CRAFT MYTHIC
 -- (MythicCrafter), with SummonConfig.CRAFT_TOKENS or more.
-export type Use = "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag" | "Craft"
+export type Use = "Hero" | "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag" | "Craft"
 
 export type BagItem = {
 	id: string,
@@ -39,6 +40,8 @@ export type BagItem = {
 	-- How many the player has.
 	count: (view: PlayerView) -> number,
 	use: Use,
+	heroId: string?,
+	tradeable: boolean?,
 	scroll: string?,
 	gearTab: ("Reforge" | "Craft")?,
 	act: number?,
@@ -156,6 +159,28 @@ local BagItems: { BagItem } = {
 		gearTab = "Reforge",
 	},
 }
+
+-- Only unopened copies are items. A bound hero is never listed here.
+for id, definition in HeroDefinitions do
+	if SummonConfig.isHeroItem(definition.rarity) then
+		local heroId = id
+		table.insert(BagItems, {
+			id = `Hero:{heroId}`,
+			name = definition.name,
+			tab = "Heroes",
+			rarity = definition.rarity,
+			about = "Use one copy to unlock this hero or add one grade. Used copies cannot be traded.",
+			found = "Recruit on any banner. Every Secret or Divine pull gives one copy.",
+			letter = string.sub(definition.name, 1, 1),
+			count = function(view: PlayerView): number
+				return view.heroItems[heroId] or 0
+			end,
+			use = "Hero",
+			heroId = heroId,
+			tradeable = true,
+		})
+	end
+end
 
 -- One for each World Boss's loot bag (docs/WORLD_BOSS.md, "Opening a bag"). Its rarity is Claude's
 -- proposal.

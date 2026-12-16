@@ -108,7 +108,7 @@ local SummonConfig = {
 	PITY_SUMMONS = 5000,
 	PITY_RARITY = "Mythic",
 
-	-- A hero the player already owns adds a grade, up to MAX_GRADE. After that a TOKEN_RARITY hero
+	-- Below Secret, a hero the player already owns adds a grade, up to MAX_GRADE. After that a TOKEN_RARITY hero
 	-- gives a mythic token, and any other hero gives nothing (owner, 2026-12-16: the 20-gem sale is
 	-- gone). CRAFT_TOKENS mythic tokens craft any TOKEN_RARITY hero the player picks in the BAG,
 	-- event heroes too; one they own gets a grade, like a duplicate, and one at MAX_GRADE can't be
@@ -128,5 +128,11 @@ local SummonConfig = {
 	LOG_LENGTH = 200,
 }
 SummonConfig.BANNERS.Standard.odds = SummonConfig.ODDS
+
+-- Use the same threshold for the roll, BAG catalog and server-side redemption.
+local secretRank = assert(table.find(SummonConfig.RARITY_ORDER, "Secret"), "Missing Secret rarity")
+function SummonConfig.isHeroItem(rarity: string): boolean
+	return (table.find(SummonConfig.RARITY_ORDER, rarity) or 0) >= secretRank
+end
 
 return SummonConfig

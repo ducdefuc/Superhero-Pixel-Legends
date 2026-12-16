@@ -23,7 +23,7 @@ local Summoning = {}
 
 -- Gives the player the hero: new to the collection, or a grade. At the top grade a Mythic
 -- (SummonConfig.TOKEN_RARITY) gives a mythic token instead, and any other hero gives nothing.
-local function give(data: SaveData, heroId: string, pity: boolean): SummonResult
+local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonResult
 	local hero = data.heroes[heroId]
 	if hero == nil then
 		data.heroes[heroId] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0 }
@@ -36,6 +36,36 @@ local function give(data: SaveData, heroId: string, pity: boolean): SummonResult
 		return { heroId = heroId, outcome = "Token", grade = hero.grade, pity = pity }
 	end
 	return { heroId = heroId, outcome = "Maxed", grade = hero.grade, pity = pity }
+end
+
+-- The client confirms a particular unlock or grade. A repeated/stale request cannot
+-- spend the next copy. There is no yield between checking, consuming and binding it.
+function Summoning.useHeroItem(data: SaveData, heroId: unknown, expectedGrade: unknown): SummonResult?
+	if typeof(heroId) ~= "string" then
+		return nil
+	end
+	local definition = HeroDefinitions[heroId]
+	local stack = data.heroItems[heroId]
+	if not definition or not SummonConfig.isHeroItem(definition.rarity) or not stack then
+		return nil
+	end
+	local hero = data.heroes[heroId]
+	local grade = if hero then hero.grade else -1
+	if expectedGrade ~= grade or grade >= SummonConfig.MAX_GRADE then
+		return nil
+	end
+	-- Spend paid copies first so the most flexible copies stay in the bag.
+	if stack.paid >= 1 then
+		stack.paid -= 1
+	elseif stack.earned >= 1 then
+		stack.earned -= 1
+	else
+		return nil
+	end
+	if stack.earned + stack.paid == 0 then
+		data.heroItems[heroId] = nil
+	end
+	return bindHero(data, heroId, false)
 end
 
 -- One summon on tier `banner` and pool `pool` (Standard/Standard if nil): counts it toward the
@@ -65,7 +95,18 @@ local function summonOne(
 	if pity or HeroDefinitions[heroId].rarity == SummonConfig.PITY_RARITY then
 		data.pity = 0
 	end
-	return give(data, heroId, pity)
+	if SummonConfig.isHeroItem(HeroDefinitions[heroId].rarity) then
+		local stack = data.heroItems[heroId] or { earned = 0, paid = 0 }
+		if banner == SummonConfig.INFINITY_BANNER or lucky then
+			stack.paid += 1
+		else
+			stack.earned += 1
+		end
+		data.heroItems[heroId] = stack
+		local hero = data.heroes[heroId]
+		return { heroId = heroId, outcome = "Item", grade = if hero then hero.grade else 0, pity = pity }
+	end
+	return bindHero(data, heroId, pity)
 end
 
 local function log(data: SaveData, kind: string, gems: number, results: { SummonResult })
@@ -161,7 +202,7 @@ function Summoning.craft(data: SaveData, heroId: unknown): SummonResult?
 		return nil
 	end
 	data.mythicTokens -= SummonConfig.CRAFT_TOKENS
-	local result = give(data, heroId :: string, false)
+	local result = bindHero(data, heroId :: string, false)
 	log(data, "Craft", 0, { result })
 	return result
 end
@@ -188,6 +229,12 @@ function Summoning.freeRecruits(data: SaveData, rng: Random, now: number?): { Su
 			local owned: { [string]: boolean } = {}
 			for heroId in data.heroes do
 				owned[heroId] = true
+			end
+			-- A sealed item cannot fill one of the four guaranteed starter slots.
+			for id, definition in HeroDefinitions do
+				if SummonConfig.isHeroItem(definition.rarity) then
+					owned[id] = true
+				end
 			end
 			exclude = owned
 		end

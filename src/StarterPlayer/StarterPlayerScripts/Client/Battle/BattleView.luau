@@ -1968,6 +1968,9 @@ function BattleView.start()
 		onCraft = function(heroId: string)
 			summon:FireServer("Craft", heroId)
 		end,
+		onUseHeroItem = function(heroId: string, grade: number)
+			summon:FireServer("UseHeroItem", heroId, grade)
+		end,
 	}, revealLayer)
 	local loot = LootReveal.create(revealLayer)
 	local worldBanner = WorldBossBanner.create(hudLayer, revealLayer, {
@@ -2108,6 +2111,12 @@ function BattleView.start()
 		end
 	end)
 	summon.OnClientEvent:Connect(function(kind: string, results: any)
+		if kind == "HeroItemUsed" or kind == "HeroItemRefused" then
+			if bagMenu then
+				BagMenu.heroItemAnswered(bagMenu, kind, results)
+			end
+			return
+		end
 		if kind == "Crafted" or kind == "CraftRefused" then
 			if bagMenu then
 				BagMenu.craftAnswered(bagMenu, kind, results)

@@ -72,6 +72,7 @@ function Progress.template(): SaveData
 		pity = 0,
 		summonLog = {},
 		mythicTokens = 0,
+		heroItems = {},
 		eggs = 0,
 		pets = {},
 		equippedPet = 0,
@@ -247,6 +248,24 @@ function Progress.normalize(data: SaveData)
 	data.emblemSkip = skip
 	data.emblemTokens = math.max(math.floor(data.emblemTokens), 0)
 	data.emblemPity = math.clamp(math.floor(data.emblemPity), 0, EmblemConfig.PITY_ROLLS)
+	-- Existing roster heroes stay bound. Never infer unopened copies from ownership or logs.
+	local savedItems = (data :: any).heroItems
+	data.heroItems = {}
+	if typeof(savedItems) == "table" then
+		local function copies(n: unknown): number
+			return if typeof(n) == "number" and n > 0 and n < math.huge then math.floor(n) else 0
+		end
+		for id, stack in savedItems do
+			local definition = if typeof(id) == "string" then HeroDefinitions[id] else nil
+			if definition and SummonConfig.isHeroItem(definition.rarity) and typeof(stack) == "table" then
+				local earned, paid = copies(stack.earned), copies(stack.paid)
+				if earned + paid > 0 then
+					data.heroItems[id] = { earned = earned, paid = paid }
+				end
+			end
+		end
+	end
+
 	-- Mythic tokens: a whole number, 0 or more (0 for saves from before them).
 	local tokens = (data :: any).mythicTokens
 	data.mythicTokens = if typeof(tokens) == "number" and tokens == tokens then math.max(math.floor(tokens), 0) else 0
@@ -878,6 +897,10 @@ local function presetsView(data: SaveData): { { string } }
 end
 
 function Progress.view(data: SaveData): PlayerView
+	local heroItems: { [string]: number } = {}
+	for id, stack in data.heroItems do
+		heroItems[id] = stack.earned + stack.paid
+	end
 	return {
 		gems = data.gems,
 		scrolls = table.clone(data.scrolls),
@@ -891,6 +914,7 @@ function Progress.view(data: SaveData): PlayerView
 		activePreset = data.activePreset,
 		pity = data.pity,
 		mythicTokens = data.mythicTokens,
+		heroItems = heroItems,
 		freeRecruits = not data.starterGiven,
 		eggs = data.eggs,
 		pets = table.clone(data.pets),

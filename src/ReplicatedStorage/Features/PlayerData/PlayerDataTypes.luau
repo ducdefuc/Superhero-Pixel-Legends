@@ -183,6 +183,8 @@ export type SaveData = {
 	-- Mythic tokens: a Mythic duplicate at the top grade gives one, and SummonConfig.CRAFT_TOKENS of
 	-- them craft a Mythic the player picks (the BAG's USE). 0 in saves from before them.
 	mythicTokens: number,
+	-- Unused Secret+ copies. Keep paid rolls distinct for future trade eligibility checks.
+	heroItems: { [string]: { earned: number, paid: number } },
 	-- Unhatched eggs (PetConfig: they drop from boss waves and first-time milestones).
 	eggs: number,
 	-- Owned pets, in the order they hatched (at most PetConfig.STORAGE).
@@ -300,6 +302,8 @@ export type PlayerView = {
 	pity: number,
 	-- Mythic tokens, as in the save.
 	mythicTokens: number,
+	-- Total unopened copies by hero. Only the server needs their source.
+	heroItems: { [string]: number },
 	-- Whether the free recruits are waiting: a new player, before their first team.
 	freeRecruits: boolean,
 	eggs: number,

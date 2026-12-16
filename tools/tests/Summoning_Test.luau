@@ -1,0 +1,164 @@
+-- Run as ServerStorage.UnitTest.Cases.Summoning_Test with the Studio UnitTest runner.
+-- The scripted RNG targets a hero in the real banner without changing the published odds.
+return function(t)
+	local server = game.ServerScriptService.Server
+	local features = game.ReplicatedStorage.Features
+	local Summoning = require(server.Summon.Summoning)
+	local Progress = require(server.PlayerData.Progress)
+	local Odds = require(features.Summon.SummonOdds)
+	local Config = require(features.Summon.SummonConfig)
+	local Heroes = require(features.Heroes.HeroDefinitions)
+	local BagItems = require(features.Bag.BagItems)
+	local expect = t.expect
+	local now = 1800000000
+
+	local function target(id, banner)
+		local odds = Odds.heroOdds(banner, "Standard", now)
+		local pick = assert(odds[id], "Hero missing from banner") / 2
+		for other, chance in odds do
+			if other < id then
+				pick += chance
+			end
+		end
+		return {
+			NextNumber = function()
+				return pick
+			end,
+		}
+	end
+
+	local function save()
+		local data = Progress.template()
+		data.starterGiven = true
+		data.gems = 100000
+		return data
+	end
+
+	local function copies(n)
+		local data = save()
+		data.heroItems.GodKiller = { earned = n, paid = 0 }
+		return data
+	end
+
+	-- Every current Secret and Divine has a matching tradeable item. Lower rarities never do.
+	local items = {}
+	for _, item in BagItems do
+		if item.heroId then
+			items[item.heroId] = item
+		end
+	end
+	for id, hero in Heroes do
+		if hero.rarity == "Secret" or hero.rarity == "Divine" then
+			t.test(id .. " goes to the bag without joining the team", function()
+				local data = save()
+				local result = Summoning.summon(data, 1, target(id), "Standard", "Standard", now)[1]
+				expect.equal(result.heroId, id)
+				expect.equal(result.outcome, "Item")
+				expect.equal(data.heroes[id], nil)
+				expect.equal(data.summonLog[1].outcomes[1], "Item")
+				expect.equal(items[id].tradeable, true)
+				expect.equal(items[id].count(Progress.view(data)), 1)
+			end)
+		end
+	end
+
+	-- The reward for lower rarities still binds immediately.
+	t.test("ordinary pulls still unlock then grade", function()
+		local data = save()
+		local id = Odds.heroesByRarity("Standard", now).Rare[1]
+		local results = Summoning.summon(data, 10, target(id), "Standard", "Standard", now)
+		expect.equal(items[id], nil)
+		expect.equal(results[1].outcome, "New")
+		expect.equal(results[2].outcome, "Grade")
+		expect.equal(data.heroes[id].grade, Config.MAX_GRADE)
+		expect.equal(next(data.heroItems), nil)
+	end)
+
+	-- New players can still field their starter team despite repeated Secret rolls.
+	t.test("starter team still has four playable heroes", function()
+		local data = Progress.template()
+		local results = Summoning.freeRecruits(data, target("GodKiller"), now)
+		expect.equal(results[1].outcome, "Item")
+		local seen = {}
+		for _, id in data.team do
+			expect.truthy(data.heroes[id])
+			expect.falsy(seen[id])
+			seen[id] = true
+		end
+		expect.equal(#data.team, 4)
+	end)
+
+	-- The first copy binds at level one and never counts as a second recruit.
+	t.test("unlock consumes the final copy", function()
+		local data = copies(1)
+		local result = Summoning.useHeroItem(data, "GodKiller", -1)
+		expect.equal(result.outcome, "New")
+		expect.equal(data.heroes.GodKiller.level, 1)
+		expect.equal(data.heroes.GodKiller.grade, 0)
+		expect.equal(data.heroItems.GodKiller, nil)
+		expect.equal(#data.summonLog, 0)
+	end)
+
+	-- A second request with the old confirmation cannot spend another item.
+	t.test("stale unlock cannot grade", function()
+		local data = copies(2)
+		Summoning.useHeroItem(data, "GodKiller", -1)
+		expect.falsy(Summoning.useHeroItem(data, "GodKiller", -1))
+		expect.equal(data.heroItems.GodKiller.earned, 1)
+		expect.equal(data.heroes.GodKiller.grade, 0)
+	end)
+
+	-- Confirmed duplicate applies exactly one grade and keeps existing progress.
+	t.test("duplicate adds one grade, preserves level and extra copies", function()
+		local data = copies(3)
+		Summoning.useHeroItem(data, "GodKiller", -1)
+		data.heroes.GodKiller.level = 21
+		local result = Summoning.useHeroItem(data, "GodKiller", 0)
+		expect.equal(result.outcome, "Grade")
+		expect.equal(data.heroes.GodKiller.grade, 1)
+		expect.equal(data.heroes.GodKiller.level, 21)
+		expect.equal(data.heroItems.GodKiller.earned, 1)
+	end)
+
+	-- Even paid x10 duplicates stack when maxed. Use at cap must not destroy them.
+	t.test("max grade keeps all copies and tracks source", function()
+		local data = copies(2)
+		Summoning.useHeroItem(data, "GodKiller", -1)
+		data.heroes.GodKiller.grade = Config.MAX_GRADE
+		data.infinityGems = 1000
+		Summoning.summon(data, 10, target("GodKiller", "Infinity"), "Infinity", "Standard", now)
+		expect.falsy(Summoning.useHeroItem(data, "GodKiller", Config.MAX_GRADE))
+		expect.equal(data.heroItems.GodKiller.paid, 10)
+		expect.equal(Progress.view(data).heroItems.GodKiller, 11)
+	end)
+
+	-- No client argument can mint an item or redeem a lower rarity.
+	t.test("rejects malformed, missing and ineligible requests", function()
+		local data = copies(0)
+		local id = Odds.heroesByRarity("Standard", now).Rare[1]
+		data.heroItems[id] = { earned = 1, paid = 0 }
+		for _, bad in { {}, false, "Unknown", id, "GodKiller", "GauntletTitan" } do
+			expect.falsy(Summoning.useHeroItem(data, bad, -1))
+		end
+		expect.equal(next(data.heroes), nil)
+	end)
+
+	-- A previous save with no item field has no retroactive or lost heroes.
+	t.test("old saves preserve ownership", function()
+		local data = copies(1)
+		Summoning.useHeroItem(data, "GodKiller", -1)
+		data.heroItems = nil
+		Progress.normalize(data)
+		expect.truthy(data.heroes.GodKiller)
+		expect.equal(next(data.heroItems), nil)
+	end)
+
+	-- Only eligible positive counts survive normalization.
+	t.test("normalization preserves valid stacks", function()
+		local data = copies(3)
+		data.heroItems.Unknown = { earned = 2, paid = 5 }
+		data.heroItems.GauntletTitan = { earned = -1, paid = 0 / 0 }
+		Progress.normalize(data)
+		expect.deepEqual(Progress.view(data).heroItems, { GodKiller = 3 })
+	end)
+end

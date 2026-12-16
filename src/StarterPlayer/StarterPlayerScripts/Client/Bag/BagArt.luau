@@ -108,7 +108,9 @@ function BagArt.showEntry(picture: Picture, entry: Entry)
 	image.ImageRectSize = Vector2.zero
 	image.ScaleType = Enum.ScaleType.Fit
 	image.ResampleMode = Enum.ResamplerMode.Pixelated
-	if item and item.icon then
+	if item and item.heroId then
+		MenuKit.showArt(image, item.heroId, true, false)
+	elseif item and item.icon then
 		image.Image = item.icon
 	else
 		image.Image = ""
