@@ -13,6 +13,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -71,6 +72,7 @@ local function cardOf(player: Player, data: SaveData): PlayerCard
 		playtime = PlayerDataService.playtime(player),
 		team = team,
 		pet = pet,
+		vip = Passes.has(data, "VIP"),
 	}
 end
 

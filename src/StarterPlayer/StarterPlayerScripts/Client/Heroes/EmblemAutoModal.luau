@@ -2,12 +2,15 @@
 -- The AUTO ROLL sub-screen popped up from the EMBLEMS screen when tapping AUTO.
 -- Two sub-menus matching the Superhero Pixel Legends comic-arcade theme:
 -- - ROLL UNTIL: pick a target rarity (Epic+, Legendary+, Mythic+, Secret) and start auto-rolling.
--- - INSTANT CREST ROLL: preview of the batch instant-roll gamepass (labeled COMING SOON).
+-- - INSTANT CREST ROLL: many rolls at once, the rarest one kept (the Instant Emblem Roll pass;
+--   without it the tab points at the pass in the shop).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -134,6 +137,10 @@ type PresetButton = {
 
 export type Callbacks = {
 	onStartRollUntil: (heroId: string, targetRarity: string) -> (),
+	-- INSTANT CREST ROLL: `count` rolls at once (instantAnswered passes the answer back).
+	onInstantRoll: (heroId: string, count: number) -> (),
+	-- INSTANT without its pass: the shop opens at the pass.
+	onOffer: (passId: string) -> (),
 }
 
 export type EmblemAutoModal = {
@@ -159,6 +166,8 @@ export type EmblemAutoModal = {
 	selectedPresetIdx: number,
 	heroId: string?,
 	view: PlayerView?,
+	-- An INSTANT CREST ROLL was asked for and the server hasn't answered yet.
+	instantBusy: boolean,
 }
 
 local EmblemAutoModal = {}
@@ -205,6 +214,14 @@ local function styleTargetButton(item: TargetButton, selected: boolean)
 	end
 end
 
+-- How many rolls INSTANT CREST ROLL does: the preset picked, at most the tokens (MAX: all of them).
+local function instantCount(popup: EmblemAutoModal): number
+	local tokens = if popup.view then popup.view.emblemTokens else 0
+	local preset = PRESETS[popup.selectedPresetIdx] or PRESETS[2]
+	local count = if preset.count then math.min(preset.count, tokens) else tokens
+	return math.max(count, 1)
+end
+
 local function refresh(popup: EmblemAutoModal)
 	local view = popup.view
 	local tokens = if view then view.emblemTokens else 0
@@ -227,16 +244,42 @@ local function refresh(popup: EmblemAutoModal)
 	popup.startButton.setPalette(if canStart then TAB_GOLD_PALETTE else DISABLED_PALETTE)
 	popup.startButton.setText(if canStart then "START" else "NO TOKENS")
 
-	-- Instant Crest Roll sub-menu (Coming Soon preview)
+	-- Instant Crest Roll sub-menu (the Instant Emblem Roll pass)
 	popup.instantPrompt.Text = `ROLL {heroName}'S EMBLEM THIS MANY TIMES:`
-	local preset = PRESETS[popup.selectedPresetIdx] or PRESETS[2]
-	local desired = if preset.count then preset.count else math.max(tokens, 1)
+	local desired = instantCount(popup)
 	popup.countLabel.Text = SuperheroTheme.withCommas(desired)
 	for idx, item in popup.presetButtons do
 		item.button.setPalette(if idx == popup.selectedPresetIdx then PRESET_ACTIVE_PALETTE else PRESET_IDLE_PALETTE)
 	end
 	popup.instantCostLabel.Text =
 		`COSTS {SuperheroTheme.withCommas(desired)} TOKENS  •  YOU HAVE {SuperheroTheme.withCommas(tokens)}`
+	local owned = Passes.has(view, "InstantEmblem")
+	popup.instantTab.setIcon(if owned then "" else UiIcons.Lock)
+	popup.comingSoonButton.setIcon(if owned then "" else UiIcons.Lock)
+	if not owned then
+		popup.comingSoonButton.setText("GET THE PASS")
+		popup.comingSoonButton.setPalette(TAB_PURPLE_PALETTE)
+	elseif popup.instantBusy then
+		popup.comingSoonButton.setText("ROLLING...")
+		popup.comingSoonButton.setPalette(DISABLED_PALETTE)
+	elseif tokens < 1 then
+		popup.comingSoonButton.setText("NO TOKENS")
+		popup.comingSoonButton.setPalette(DISABLED_PALETTE)
+	else
+		popup.comingSoonButton.setText(`ROLL {SuperheroTheme.withCommas(desired)}`)
+		popup.comingSoonButton.setPalette(TAB_GOLD_PALETTE)
+	end
+end
+
+-- The notice under INSTANT CREST ROLL's hint: what the pass does, or the last instant roll's result.
+local function instantNotice(popup: EmblemAutoModal)
+	if Passes.has(popup.view, "InstantEmblem") then
+		popup.comingSoonNotice.Text = "PICK HOW MANY, THEN ROLL THEM ALL IN ONE TAP"
+		popup.comingSoonNotice.TextColor3 = COLORS.OffWhite
+	else
+		popup.comingSoonNotice.Text = "NEEDS THE INSTANT EMBLEM ROLL GAMEPASS"
+		popup.comingSoonNotice.TextColor3 = COLORS.Amber
+	end
 end
 
 function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAutoModal
@@ -462,7 +505,7 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 
 	local comingSoonNotice = SuperheroTheme.text(
 		"ComingSoonNotice",
-		"COMING SOON  •  NEEDS THE INSTANT CREST ROLL GAMEPASS",
+		"NEEDS THE INSTANT EMBLEM ROLL GAMEPASS",
 		COLORS.Amber,
 		UDim2.fromScale(0.04, 0.665),
 		UDim2.fromScale(0.92, 0.082),
@@ -471,8 +514,8 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 	)
 
 	local comingSoonButton = SuperheroTheme.arcadeButton({
-		name = "InstantComingSoon",
-		text = "COMING SOON",
+		name = "InstantRoll",
+		text = "GET THE PASS",
 		position = UDim2.fromScale(0.18, 0.785),
 		size = UDim2.fromScale(0.64, 0.195),
 		parent = instantPage,
@@ -503,6 +546,7 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		selectedPresetIdx = 2,
 		heroId = nil,
 		view = nil,
+		instantBusy = false,
 	}
 
 	rollUntilTab.root.Activated:Connect(function()
@@ -517,8 +561,7 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 			SoundPlayer.play("ui_tab")
 		end
 		popup.activeTab = "Instant"
-		popup.comingSoonNotice.Text = "COMING SOON  •  NEEDS THE INSTANT CREST ROLL GAMEPASS"
-		popup.comingSoonNotice.TextColor3 = COLORS.Amber
+		instantNotice(popup)
 		refresh(popup)
 	end)
 	startButton.root.Activated:Connect(function()
@@ -533,9 +576,21 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		end
 	end)
 	comingSoonButton.root.Activated:Connect(function()
-		SoundPlayer.play("ui_error")
-		popup.comingSoonNotice.Text = "INSTANT CREST ROLL IS COMING SOON!"
-		popup.comingSoonNotice.TextColor3 = COLORS.GoldLight
+		local heroId = popup.heroId
+		local view = popup.view
+		if not Passes.has(view, "InstantEmblem") then
+			SoundPlayer.play("ui_click")
+			callbacks.onOffer("InstantEmblem")
+			return
+		end
+		if popup.instantBusy or heroId == nil or view == nil or view.emblemTokens < 1 then
+			SoundPlayer.play("ui_error")
+			return
+		end
+		popup.instantBusy = true
+		SoundPlayer.play("ui_click")
+		callbacks.onInstantRoll(heroId, instantCount(popup))
+		refresh(popup)
 	end)
 
 	local function closePopup()
@@ -551,8 +606,7 @@ function EmblemAutoModal.open(popup: EmblemAutoModal, heroId: string, view: Play
 	popup.heroId = heroId
 	popup.view = view
 	popup.activeTab = "RollUntil"
-	popup.comingSoonNotice.Text = "COMING SOON  •  NEEDS THE INSTANT CREST ROLL GAMEPASS"
-	popup.comingSoonNotice.TextColor3 = COLORS.Amber
+	instantNotice(popup)
 	refresh(popup)
 	popup.modal.shade.Visible = true
 	popup.modal.panelScale.Scale = 0.92
@@ -569,6 +623,42 @@ end
 
 function EmblemAutoModal.isOpen(popup: EmblemAutoModal): boolean
 	return popup.modal.shade.Visible
+end
+
+-- The server's answer to an INSTANT CREST ROLL: "InstantRolled" with the best emblem, whether the hero
+-- now wears it and how many rolls it did, or "Refused" with why.
+function EmblemAutoModal.instantAnswered(popup: EmblemAutoModal, kind: string, emblemId: any, kept: any, rolls: any)
+	if not popup.instantBusy then
+		return
+	end
+	popup.instantBusy = false
+	local emblem = if typeof(emblemId) == "string" then EmblemDefinitions[emblemId] else nil
+	if kind == "InstantRolled" and emblem then
+		local count = SuperheroTheme.withCommas(if typeof(rolls) == "number" then rolls else 0)
+		local rarity = string.upper(emblem.rarity)
+		if kept == true then
+			SoundPlayer.play("prog_auto_best")
+			popup.comingSoonNotice.Text = `{count} ROLLS  •  BEST: {emblem.name} ({rarity})  •  EQUIPPED!`
+			popup.comingSoonNotice.TextColor3 = COLORS.EmeraldLight
+		else
+			SoundPlayer.play("ui_click")
+			popup.comingSoonNotice.Text =
+				`{count} ROLLS  •  BEST: {emblem.name} ({rarity})  •  YOURS IS BETTER, KEPT`
+			popup.comingSoonNotice.TextColor3 = COLORS.GoldLight
+		end
+	else
+		SoundPlayer.play("ui_error")
+		popup.comingSoonNotice.Text = if typeof(emblemId) == "string" and emblem == nil
+			then emblemId
+			else "CAN'T ROLL RIGHT NOW"
+		popup.comingSoonNotice.TextColor3 = COLORS.CrimsonLight
+	end
+	refresh(popup)
+end
+
+-- Whether an INSTANT CREST ROLL is waiting for the server.
+function EmblemAutoModal.instantBusy(popup: EmblemAutoModal): boolean
+	return popup.instantBusy
 end
 
 function EmblemAutoModal.setData(popup: EmblemAutoModal, view: PlayerView)

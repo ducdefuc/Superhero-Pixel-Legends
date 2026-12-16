@@ -12,7 +12,9 @@
 --     scroll's XP goes to the hero picked there, an emblem token opens EMBLEMS on it, and gear goes
 --     on to the compare screen (GearCompare), whose EQUIP puts it on;
 --   - OPEN on ore or a chapter's crafting material opens Heroes > UPGRADE > GEAR on REFORGE, or on
---     CRAFT with that chapter's pieces (owner, 2026-12-11).
+--     CRAFT with that chapter's pieces (owner, 2026-12-11);
+--   - USE on mythic tokens, with SummonConfig.CRAFT_TOKENS or more, opens CRAFT MYTHIC
+--     (MythicCrafter), and the hero a craft gives gets the summon reveal (owner, 2026-12-16).
 -- - The GEAR tab's AUTO SELL opens the AUTO SELL screen: the rarity-by-grade grid (AutoSellGrid) of
 --   story drops sold the moment they drop (owner, 2026-12-11: "auto sell should ... be in bag").
 -- Back arrows go one screen back; X closes the BAG. Items without art yet show a letter on their
@@ -23,9 +25,12 @@ local TweenService = game:GetService("TweenService")
 
 local BagItems = require(ReplicatedStorage.Features.Bag.BagItems)
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
+local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -34,14 +39,17 @@ local AutoSellGrid = require(script.Parent.Parent.Gear.AutoSellGrid)
 local BagArt = require(script.Parent.BagArt)
 local GearCompare = require(script.Parent.GearCompare)
 local HeroChooser = require(script.Parent.HeroChooser)
+local MythicCrafter = require(script.Parent.MythicCrafter)
+local SummonReveal = require(script.Parent.Parent.Summon.SummonReveal)
 
 type PlayerView = PlayerDataTypes.PlayerView
 type Tab = BagItems.Tab
 type TabName = "All" | Tab
 type Entry = BagArt.Entry
 type Picture = BagArt.Picture
--- The BAG's screens: the BAG itself, CHOOSE HERO, the gear compare and AUTO SELL. One shows at a time.
-type Screen = "Bag" | "Choose" | "Compare" | "AutoSell"
+-- The BAG's screens: the BAG itself, CHOOSE HERO, the gear compare, AUTO SELL and CRAFT MYTHIC. One
+-- shows at a time.
+type Screen = "Bag" | "Choose" | "Compare" | "AutoSell" | "Craft"
 
 local COLORS = SuperheroTheme.COLORS
 local GRADE_COLORS = MenuKit.GRADE_COLORS
@@ -84,6 +92,14 @@ local ACTION: SuperheroTheme.ButtonPalette = {
 	text = COLORS.White,
 	slice = UiIcons.Slices.Buttons.Gold,
 }
+-- USE on mythic tokens while there are too few to craft.
+local ACTION_LOCKED: SuperheroTheme.ButtonPalette = {
+	top = COLORS.SlateLight,
+	mid = COLORS.Slate,
+	deep = COLORS.SlateDeep,
+	text = COLORS.Muted,
+	slice = UiIcons.Slices.Buttons.Slate,
+}
 local FORGE_ACTION: SuperheroTheme.ButtonPalette = {
 	top = Color3.fromRGB(255, 166, 76),
 	mid = Color3.fromRGB(218, 92, 32),
@@ -110,6 +126,8 @@ export type Callbacks = {
 	onAutoSell: (keys: { string }) -> (),
 	-- Loot is granted by the server, once per accepted request.
 	onOpenBag: (bagId: string, all: boolean) -> (),
+	-- CRAFT MYTHIC's CRAFT on a hero. craftAnswered passes the server's answer back.
+	onCraft: (heroId: string) -> (),
 }
 
 type Tile = {
@@ -192,6 +210,9 @@ export type BagMenu = {
 	details: Details,
 	chooser: HeroChooser.HeroChooser,
 	compare: GearCompare.GearCompare,
+	crafter: MythicCrafter.MythicCrafter,
+	-- Where the summon reveal plays for a crafted hero (over the menus).
+	revealLayer: Frame?,
 	-- AUTO SELL: the GEAR tab's button, its screen and grid, and the changes sent and not answered
 	-- yet (the grid waits for them all, so quick taps don't flicker back).
 	sortLabel: TextLabel,
@@ -1255,10 +1276,14 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.openAll.root.Visible = bulk
 		details.action.root.Position = UDim2.fromScale(if bulk then 0.032 else 0.08, 0.876)
 		details.action.root.Size = UDim2.fromScale(if bulk then 0.456 else 0.84, 0.106)
+		local tooFew = item.use == "Craft" and entry.count < SummonConfig.CRAFT_TOKENS
 		details.action.setText(
-			if item.use == "Hatch" or item.use == "Gear" or item.use == "LootBag" then "OPEN" else "USE"
+			if tooFew
+				then `NEED {SummonConfig.CRAFT_TOKENS}`
+				elseif item.use == "Hatch" or item.use == "Gear" or item.use == "LootBag" then "OPEN"
+				else "USE"
 		)
-		details.action.setPalette(ACTION)
+		details.action.setPalette(if tooFew then ACTION_LOCKED else ACTION)
 		details.forgeButton.root.Visible = false
 	end
 end
@@ -1280,6 +1305,7 @@ local function showScreen(menu: BagMenu, screen: Screen?)
 		Choose = menu.chooser.modal,
 		Compare = menu.compare.modal,
 		AutoSell = menu.autoSellModal,
+		Craft = menu.crafter.modal,
 	}
 	for name, modal in modals do
 		local isShown = name == screen
@@ -1360,7 +1386,7 @@ local function refresh(menu: BagMenu)
 	menu.listEmpty.Text = if menu.search.Text ~= "" then "NOTHING MATCHES" else "NOTHING HERE YET"
 
 	if menu.tab == "All" or menu.tab == "Gear" then
-		menu.countLabel.Text = `GEAR {#view.gear} / {GearConfig.BAG}`
+		menu.countLabel.Text = `GEAR {#view.gear} / {Passes.gearBag(view)}`
 	else
 		local total = 0
 		for _, entry in list do
@@ -1372,7 +1398,8 @@ local function refresh(menu: BagMenu)
 	refreshDetails(menu, chosen)
 end
 
-function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
+-- `revealLayer` is where the summon reveal plays for a crafted Mythic (over the menus).
+function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Frame?): BagMenu
 	local modal = SuperheroTheme.modal({
 		name = "Bag",
 		title = "BAG",
@@ -1562,6 +1589,14 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		end,
 	})
 
+	local crafter = MythicCrafter.create(menuLayer, {
+		onBack = backToBag,
+		onClose = close,
+		onCraft = function(heroId: string)
+			callbacks.onCraft(heroId)
+		end,
+	})
+
 	-- AUTO SELL: its own screen, with a back arrow to the BAG.
 	local autoSellModal = SuperheroTheme.modal({
 		name = "BagAutoSell",
@@ -1594,6 +1629,8 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		details = details,
 		chooser = chooser,
 		compare = compare,
+		crafter = crafter,
+		revealLayer = revealLayer,
 		sortLabel = sortLabel,
 		autoSellButton = autoSellButton,
 		autoSellModal = autoSellModal,
@@ -1662,6 +1699,23 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 		end
 		if item and item.use == "LootBag" then
 			requestOpen(item.id, false)
+			return
+		end
+		if item and item.use == "Craft" then
+			if entry.count < SummonConfig.CRAFT_TOKENS then
+				SoundPlayer.play("ui_error")
+				BagArt.popUp(
+					menu.details.body,
+					`COLLECT {SummonConfig.CRAFT_TOKENS} TO CRAFT`,
+					COLORS.CrimsonLight,
+					0.8
+				)
+				return
+			end
+			SoundPlayer.play("ui_click")
+			menu.using = entry
+			showScreen(menu, "Craft")
+			MythicCrafter.show(crafter, entry, view)
 			return
 		end
 		local mode: HeroChooser.Mode = if entry.piece
@@ -1754,6 +1808,8 @@ function BagMenu.setData(menu: BagMenu, view: PlayerView)
 		GearCompare.setData(menu.compare, view, if entry then entry.piece else nil)
 	elseif menu.screen == "AutoSell" and menu.autoSellPending == 0 then
 		AutoSellGrid.setData(menu.autoSell, view.gearAutoSell)
+	elseif menu.screen == "Craft" then
+		MythicCrafter.setData(menu.crafter, view, entry)
 	end
 end
 
@@ -1779,6 +1835,23 @@ function BagMenu.lootBagAnswered(menu: BagMenu, kind: string, value: any)
 			0.8
 		)
 	end
+end
+
+-- The server's answer to CRAFT MYTHIC's CRAFT: "Crafted" with the summon result (the hero gets the
+-- summon reveal, then CRAFT MYTHIC shows the new numbers) or "CraftRefused".
+function BagMenu.craftAnswered(menu: BagMenu, kind: string, value: any)
+	MythicCrafter.answered(menu.crafter, kind)
+	local layer = menu.revealLayer
+	if kind ~= "Crafted" or typeof(value) ~= "table" or layer == nil then
+		return
+	end
+	local result = value :: SummonTypes.SummonResult
+	SummonReveal.play(layer, { result }, { skip = false, title = "MYTHIC CRAFTED!" }, function()
+		if menu.screen == "Craft" then
+			local word = if result.outcome == "New" then "NEW HERO!" else `GRADE +{result.grade}!`
+			BagArt.popUp(menu.crafter.modal.content, word, COLORS.GoldLight, 0.8)
+		end
+	end)
 end
 
 -- The server's answer to the compare screen's EQUIP: back to the BAG, on the piece.

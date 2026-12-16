@@ -4,6 +4,7 @@ local Config = require(Features.OriginBoss.OriginBossConfig)
 local Definitions = require(Features.OriginBoss.OriginBossDefinitions)
 local Rules = require(Features.OriginBoss.OriginBossRules)
 local GearUpgrade = require(Features.Gear.GearUpgrade)
+local Passes = require(Features.Shop.Passes)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Parent.Gear.Armory)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
@@ -66,8 +67,9 @@ function OriginBossProgress.finish(
 	end
 	local paid = won and Rules.allowed(save, id, run.tier, time)
 	local first = paid and not save.firstPaid[id .. "/" .. tier.name]
-	local bonus = if first then tier.first else 0
-	local gems = if paid then tier.gems else 0
+	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), first wins too.
+	local bonus = if first then Passes.gems(data, tier.first) else 0
+	local gems = if paid then Passes.gems(data, tier.gems) else 0
 	local ore = if paid then tier.ore else 0
 	local drop: PlayerDataTypes.StoryDrop? = nil
 	local soldGems, autoSold = 0, false
@@ -77,7 +79,7 @@ function OriginBossProgress.finish(
 		save.firstPaid[id .. "/" .. tier.name] = true
 		data.gems += gems + bonus
 		data.ore += ore
-		local item = Rules.rollDrop(boss, run.tier, rng)
+		local item = Rules.rollDrop(boss, run.tier, rng, Passes.dropTimes(data))
 		if item then
 			local quality = Armory.rollQuality(rng)
 			drop = { gearId = item, quality = quality }

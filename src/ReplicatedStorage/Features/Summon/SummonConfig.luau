@@ -53,10 +53,29 @@ local SummonConfig = {
 				Divine = 0.000005,
 			},
 		},
+		-- Paid in Infinity Gems, x10 only (docs/MONETIZATION.md, numbers a proposal): an x10 costs
+		-- ShopConfig.INFINITY_TEN_COST Infinity Gems and no gems (`cost` 0). It's a paid random item,
+		-- so the menu hides it and the server refuses it where PolicyService restricts those.
+		Infinity = {
+			label = "INFINITY",
+			cost = 0,
+			pity = 100,
+			odds = {
+				Rare = 0.43889,
+				Epic = 0.35,
+				Legendary = 0.20,
+				Mythic = 0.01,
+				Secret = 0.001,
+				Divine = 0.00011,
+			},
+		},
 	},
-	BANNER_ORDER = { "Standard", "Gold", "Diamond" },
+	BANNER_ORDER = { "Standard", "Gold", "Diamond", "Infinity" },
+	-- The tier paid in Infinity Gems, and the only count it's sold in.
+	INFINITY_BANNER = "Infinity",
+	INFINITY_COUNT = 10,
 	-- The recruit menu's three summon tabs (Event, Featured, Standard). Each uses any of the
-	-- Normal / Gold / Diamond tiers in BANNERS above and shares the same 5,000 Mythic pity.
+	-- Normal / Gold / Diamond / Infinity tiers in BANNERS above and shares the same 5,000 Mythic pity.
 	POOL_ORDER = { "Event", "Featured", "Standard" },
 	-- Rotating Featured Mythic banner: a new Mythic every 20 minutes (never twice in a row), with
 	-- a 50/50 split between the featured Mythic and another eligible Mythic whenever Mythic hits.
@@ -89,10 +108,15 @@ local SummonConfig = {
 	PITY_SUMMONS = 5000,
 	PITY_RARITY = "Mythic",
 
-	-- A hero the player already owns adds a grade, up to MAX_GRADE; after that it's sold for
-	-- SOLD_GEMS.
+	-- A hero the player already owns adds a grade, up to MAX_GRADE. After that a TOKEN_RARITY hero
+	-- gives a mythic token, and any other hero gives nothing (owner, 2026-12-16: the 20-gem sale is
+	-- gone). CRAFT_TOKENS mythic tokens craft any TOKEN_RARITY hero the player picks in the BAG,
+	-- event heroes too; one they own gets a grade, like a duplicate, and one at MAX_GRADE can't be
+	-- crafted. Studio's test save gets TEST_SAVE_MYTHIC_TOKENS if it has none.
 	MAX_GRADE = 5,
-	SOLD_GEMS = 20,
+	TOKEN_RARITY = "Mythic",
+	CRAFT_TOKENS = 10,
+	TEST_SAVE_MYTHIC_TOKENS = 20,
 
 	-- A new player's first summon is free: this many heroes, at least FREE_RECRUITS_DIFFERENT of
 	-- them different, and the best of them become the team.

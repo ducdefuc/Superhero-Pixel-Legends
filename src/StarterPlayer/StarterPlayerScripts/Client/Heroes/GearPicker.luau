@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
@@ -1236,8 +1237,8 @@ local function refresh(picker: GearPicker)
 	-- The top bar.
 	picker.modal.titleLabel.Text = SLOT_TITLES[picker.slot]
 	picker.heroLabel.Text = `{heroName(heroId)}'S {string.upper(picker.slot)}`
-	picker.bag.Text = `{#view.gear}/{GearConfig.BAG}`
-	picker.bag.TextColor3 = if #view.gear >= GearConfig.BAG then COLORS.CrimsonLight else COLORS.White
+	picker.bag.Text = `{#view.gear}/{Passes.gearBag(view)}`
+	picker.bag.TextColor3 = if #view.gear >= Passes.gearBag(view) then COLORS.CrimsonLight else COLORS.White
 	picker.gems.Text = SuperheroTheme.withCommas(view.gems)
 
 	-- The grid: a tile for every piece, made once per piece; only the slot's pieces show.

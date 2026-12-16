@@ -29,6 +29,7 @@ local REFRESH_EVERY = 5
 local PANEL_BOTTOM = 0.79
 
 local ROW_COLOR = Color3.fromRGB(46, 34, 92)
+local VIP_GOLD = "#FFD24A"
 local MINE_COLOR = Color3.fromRGB(74, 50, 30)
 local OPEN_COLOR = Color3.fromRGB(40, 56, 120)
 
@@ -162,9 +163,11 @@ local function rebuild(list: PlayersList)
 		MenuKit.showArt(picture, if lead then lead.heroId else nil, true, false)
 
 		local name = string.upper(data.displayName) .. (if mine then "  (YOU)" else "")
+		-- VIP's gold tag in front of the name.
+		local vip = if data.vip then `<font color="{VIP_GOLD}">[VIP]</font> ` else ""
 		local nameLabel = SuperheroTheme.text(
 			"Name",
-			name,
+			vip .. name,
 			COLORS.White,
 			UDim2.new(0, list.rowH + 6, 0.1, 0),
 			UDim2.new(1, -list.rowH - 14, 0.42, 0),
@@ -172,6 +175,7 @@ local function rebuild(list: PlayersList)
 			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 5 }
 		)
 		nameLabel.TextScaled = true
+		nameLabel.RichText = true
 		SuperheroTheme.text(
 			"Numbers",
 			`LV {data.level}     POWER {PlayerCard.short(data.power)}`,
@@ -282,8 +286,14 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 		size = UDim2.fromOffset(1, 1),
 		parent = hudLayer,
 		palette = PALETTES.PauseIdle,
+		icon = UiIcons.Players,
 		zIndex = 4,
 	})
+	-- As tall as the label (arcadeButton's default is 0.58): the HUD button is short, and smaller
+	-- than its 20 px grid the icon drops pixel rows.
+	if button.icon then
+		button.icon.Size = UDim2.fromScale(0.24, 0.72)
+	end
 
 	local holder = Instance.new("Frame")
 	holder.Name = "PlayersDropDown"

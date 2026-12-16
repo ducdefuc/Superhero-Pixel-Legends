@@ -1,0 +1,874 @@
+--!strict
+-- The SHOP menu (docs/MONETIZATION.md, owner 2026-12-16), opened from the left rail's SHOP tile and
+-- the + on the currency panel. Two tabs:
+-- - INFINITY GEMS: the balance, what Infinity Gems are for, and the five packs (the first buy of
+--   each doubled).
+-- - GAMEPASSES: a card per pass with its badge, what it does, BUY (OWNED once owned; VIP's CLAIM
+--   GIFT when its daily gift is ready) and GIFT, which opens a picker of the other players here.
+--
+-- It talks to the server itself on the "Shop" remote (Server/Shop/ShopService): every purchase is
+-- prompted by the server, which checks it first (a pass already owned, a paid random item where
+-- they're restricted, a thing not on sale yet). Prices come from Roblox once the ids are set
+-- (MarketplaceService:GetProductInfo), ShopConfig's until then.
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local MoreKit = require(script.Parent.Parent.More.MoreKit)
+local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+
+type PlayerView = PlayerDataTypes.PlayerView
+
+local COLORS = SuperheroTheme.COLORS
+
+export type Callbacks = {
+	onClose: () -> (),
+	-- The server said whether paid random items are restricted for the player (PolicyService), so
+	-- other menus (the recruit menu's INFINITY tier) can hide them too.
+	onState: ((restricted: boolean) -> ())?,
+}
+
+type PackCard = {
+	root: Frame,
+	first: Frame,
+	amount: TextLabel,
+	usually: TextLabel,
+	button: SuperheroTheme.ArcadeButton,
+}
+
+type PassCard = {
+	root: Frame,
+	buy: SuperheroTheme.ArcadeButton,
+	gift: SuperheroTheme.ArcadeButton,
+}
+
+export type ShopMenu = {
+	callbacks: Callbacks,
+	modal: SuperheroTheme.Modal,
+	remote: RemoteEvent?,
+	tab: string,
+	tabs: MoreKit.TabBar,
+	pages: { [string]: Frame },
+	balance: TextLabel,
+	packs: { [string]: PackCard },
+	passes: { [string]: PassCard },
+	giftLayer: TextButton,
+	giftTitle: TextLabel,
+	giftList: ScrollingFrame,
+	giftEmpty: TextLabel,
+	giftPass: string?,
+	toast: TextLabel,
+	toastVersion: number,
+	view: PlayerView?,
+	restricted: boolean,
+	-- Real Robux prices read from Roblox, by "Pass:<id>", "Gift:<id>" or "Pack:<id>".
+	prices: { [string]: number },
+	gradients: { UIGradient },
+}
+
+local ShopMenu = {}
+
+local TAB_LABELS = { Infinity = "INFINITY GEMS", Passes = "GAMEPASSES" }
+
+local function rainbow(): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 92, 120)),
+		ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 170, 64)),
+		ColorSequenceKeypoint.new(0.34, Color3.fromRGB(255, 236, 92)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 240, 120)),
+		ColorSequenceKeypoint.new(0.67, Color3.fromRGB(80, 220, 255)),
+		ColorSequenceKeypoint.new(0.84, Color3.fromRGB(120, 140, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 92, 120)),
+	})
+end
+
+-- Paints `object` (a label's text or a stroke) with the drifting rainbow.
+local function addRainbow(menu: ShopMenu, object: Instance)
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = rainbow()
+	gradient.Parent = object
+	table.insert(menu.gradients, gradient)
+end
+
+local function showToast(menu: ShopMenu, text: string, good: boolean)
+	menu.toastVersion += 1
+	local version = menu.toastVersion
+	menu.toast.Text = text
+	menu.toast.TextColor3 = if good then COLORS.EmeraldLight else COLORS.CrimsonLight
+	menu.toast.Visible = true
+	task.delay(3, function()
+		if menu.toastVersion == version then
+			menu.toast.Visible = false
+		end
+	end)
+end
+
+-- A big message over the battle for news that comes while the shop is closed (a gift).
+local function announce(menu: ShopMenu, text: string)
+	local layer: Instance = menu.modal.shade:FindFirstAncestorWhichIsA("ScreenGui") or menu.modal.shade
+	local label = SuperheroTheme.text(
+		"ShopNews",
+		text,
+		Color3.fromRGB(255, 186, 236),
+		UDim2.fromScale(0.5, 0.3),
+		UDim2.fromScale(0.6, 0.12),
+		layer,
+		{ strokeThickness = 3, zIndex = 60 }
+	)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	local fade = TweenInfo.new(0.8, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 3.5)
+	TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
+	if stroke then
+		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+	end
+	task.delay(4.5, label.Destroy, label)
+end
+
+-- Tells the player something: in the menu's toast while it's open, over the battle otherwise.
+local function tell(menu: ShopMenu, text: string, good: boolean)
+	if menu.modal.shade.Visible then
+		showToast(menu, text, good)
+	elseif good then
+		announce(menu, text)
+	end
+end
+
+local function priceText(robux: number): string
+	return `R$ {SuperheroTheme.withCommas(robux)}`
+end
+
+local function price(menu: ShopMenu, key: string, fallback: number): number
+	return menu.prices[key] or fallback
+end
+
+local function wrapped(label: TextLabel): TextLabel
+	label.TextWrapped = true
+	return label
+end
+
+local function card(
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	top: Color3,
+	deep: Color3
+): (Frame, UIStroke)
+	local root = Instance.new("Frame")
+	root.Name = name
+	root.BackgroundColor3 = COLORS.White
+	root.BorderSizePixel = 0
+	root.Position = position
+	root.Size = size
+	root.ZIndex = 7
+	root.Parent = parent
+	SuperheroTheme.corner(root, 4)
+	SuperheroTheme.gradient(root, top, deep, 90)
+	local stroke = SuperheroTheme.stroke(root, COLORS.Gold, 2.5)
+	return root, stroke
+end
+
+-- Refreshes every button from the latest data.
+local function refresh(menu: ShopMenu)
+	local view = menu.view
+	local infinity = if view then view.infinityGems or 0 else 0
+	menu.balance.Text = SuperheroTheme.withCommas(infinity)
+
+	for _, pack in ShopConfig.PACKS do
+		local packCard = menu.packs[pack.id]
+		local first = view == nil or table.find(view.packsBought or {}, pack.id) == nil
+		packCard.first.Visible = first
+		packCard.amount.Text =
+			`+{SuperheroTheme.withCommas(pack.gems * (if first then ShopConfig.FIRST_BUY_TIMES else 1))}`
+		packCard.usually.Text = if first then `USUALLY {SuperheroTheme.withCommas(pack.gems)}` else ""
+		packCard.button.setText(priceText(price(menu, `Pack:{pack.id}`, pack.price)))
+	end
+
+	for _, passId in ShopConfig.PASS_ORDER do
+		local pass = ShopConfig.PASSES[passId]
+		local passCard = menu.passes[passId]
+		local owned = Passes.has(view, passId)
+		local blocked = pass.randomItem == true and menu.restricted
+		if passId == "VIP" and owned and view and view.vipGiftReady then
+			passCard.buy.setText("CLAIM GIFT")
+			passCard.buy.setPalette(MoreKit.PALETTES.Gold)
+		elseif owned then
+			passCard.buy.setText(if view and view.passes[passId] == "Gift" then "GIFTED" else "OWNED")
+			passCard.buy.setPalette(MoreKit.PALETTES.Slate)
+		elseif blocked then
+			passCard.buy.setText("NOT IN YOUR REGION")
+			passCard.buy.setPalette(MoreKit.PALETTES.Slate)
+		else
+			passCard.buy.setText(priceText(price(menu, `Pass:{passId}`, pass.price)))
+			passCard.buy.setPalette(MoreKit.PALETTES.Green)
+		end
+		passCard.gift.root.Visible = not blocked
+	end
+end
+
+local function showTab(menu: ShopMenu, tab: string)
+	menu.tab = tab
+	for name, page in menu.pages do
+		page.Visible = name == tab
+	end
+	menu.tabs.select(table.find(ShopConfig.TABS, tab) or 1)
+end
+
+local function buildInfinity(menu: ShopMenu, page: Frame)
+	local header = MoreKit.plate("Header", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.2), page, 6)
+	local icon = SuperheroTheme.icon(
+		"Gem",
+		UiIcons.InfinityGem,
+		UDim2.fromScale(0.012, 0.5),
+		UDim2.fromScale(0.1, 0.8),
+		header,
+		false
+	)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.ZIndex = 8
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = 18 / 16
+	aspect.Parent = icon
+	SuperheroTheme.text(
+		"Title",
+		"INFINITY GEMS",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.1, 0.1),
+		UDim2.fromScale(0.25, 0.38),
+		header,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 8 }
+	)
+	menu.balance = SuperheroTheme.text(
+		"Balance",
+		"0",
+		COLORS.White,
+		UDim2.fromScale(0.1, 0.5),
+		UDim2.fromScale(0.25, 0.42),
+		header,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2.2, zIndex = 8 }
+	)
+	addRainbow(menu, menu.balance)
+	wrapped(
+		SuperheroTheme.text(
+			"Blurb",
+			"INFINITY GEMS ONLY COME FROM ROBUX. SPEND THEM ON INFINITY RECRUITS, REVIVES AND BEAT FLOOR. THE FIRST BUY OF EVERY PACK IS DOUBLED!",
+			COLORS.OffWhite,
+			UDim2.fromScale(0.37, 0.1),
+			UDim2.fromScale(0.61, 0.8),
+			header,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
+		)
+	)
+
+	local count = #ShopConfig.PACKS
+	local gap = 0.014
+	local width = (1 - gap * (count - 1)) / count
+	for index, pack in ShopConfig.PACKS do
+		local root, stroke = card(
+			pack.id,
+			UDim2.fromScale((index - 1) * (width + gap), 0.27),
+			UDim2.fromScale(width, 0.72),
+			page,
+			Color3.fromRGB(56, 40, 104),
+			Color3.fromRGB(20, 14, 44)
+		)
+		if pack.tag then
+			addRainbow(menu, stroke)
+			stroke.Color = COLORS.White
+			stroke.Thickness = 3
+			local tag = Instance.new("Frame")
+			tag.Name = "Tag"
+			tag.BackgroundColor3 = COLORS.Ink
+			tag.BorderSizePixel = 0
+			tag.AnchorPoint = Vector2.new(0.5, 0.5)
+			tag.Position = UDim2.fromScale(0.5, 0.01)
+			tag.Size = UDim2.fromScale(0.78, 0.085)
+			tag.ZIndex = 10
+			tag.Parent = root
+			SuperheroTheme.corner(tag, 3)
+			SuperheroTheme.stroke(tag, COLORS.Gold, 1.5)
+			SuperheroTheme.text(
+				"Text",
+				pack.tag,
+				COLORS.GoldLight,
+				UDim2.fromScale(0.05, 0.12),
+				UDim2.fromScale(0.9, 0.76),
+				tag,
+				{ strokeThickness = 1.4, zIndex = 11 }
+			)
+		end
+		local art = SuperheroTheme.icon(
+			"Art",
+			UiIcons.ShopArt.Packs[pack.id] or UiIcons.InfinityGem,
+			UDim2.fromScale(0.5, 0.26),
+			UDim2.fromScale(0.86, 0.34),
+			root,
+			false
+		)
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.ZIndex = 8
+		local artAspect = Instance.new("UIAspectRatioConstraint")
+		artAspect.AspectRatio = 40 / 32
+		artAspect.Parent = art
+
+		local first = Instance.new("Frame")
+		first.Name = "FirstBuy"
+		first.BackgroundColor3 = COLORS.White
+		first.BorderSizePixel = 0
+		first.Position = UDim2.fromScale(0.06, 0.45)
+		first.Size = UDim2.fromScale(0.88, 0.085)
+		first.ZIndex = 8
+		first.Parent = root
+		SuperheroTheme.corner(first, 2)
+		SuperheroTheme.gradient(first, COLORS.Emerald, COLORS.EmeraldDeep, 90)
+		SuperheroTheme.stroke(first, COLORS.Ink, 1.5)
+		SuperheroTheme.text(
+			"Text",
+			"2X FIRST BUY!",
+			COLORS.White,
+			UDim2.fromScale(0.04, 0.12),
+			UDim2.fromScale(0.92, 0.76),
+			first,
+			{ strokeThickness = 1.4, zIndex = 9 }
+		)
+
+		local amount = SuperheroTheme.text(
+			"Amount",
+			"",
+			COLORS.White,
+			UDim2.fromScale(0.04, 0.55),
+			UDim2.fromScale(0.92, 0.12),
+			root,
+			{ strokeThickness = 2.2, zIndex = 8 }
+		)
+		addRainbow(menu, amount)
+		local usually = SuperheroTheme.text(
+			"Usually",
+			"",
+			COLORS.Muted,
+			UDim2.fromScale(0.04, 0.675),
+			UDim2.fromScale(0.92, 0.055),
+			root,
+			{ strokeThickness = 1.2, zIndex = 8 }
+		)
+		SuperheroTheme.text(
+			"Name",
+			pack.name,
+			COLORS.OffWhite,
+			UDim2.fromScale(0.04, 0.74),
+			UDim2.fromScale(0.92, 0.06),
+			root,
+			{ strokeThickness = 1.3, zIndex = 8 }
+		)
+		local button = MoreKit.button(
+			"Buy",
+			priceText(pack.price),
+			UDim2.fromScale(0.08, 0.83),
+			UDim2.fromScale(0.84, 0.13),
+			root,
+			"Green",
+			9
+		)
+		button.root.Activated:Connect(function()
+			SoundPlayer.play("ui_click")
+			if menu.remote then
+				menu.remote:FireServer("BuyPack", pack.id)
+			end
+		end)
+		menu.packs[pack.id] = { root = root, first = first, amount = amount, usually = usually, button = button }
+	end
+end
+
+local function openGift(menu: ShopMenu, passId: string)
+	local pass = ShopConfig.PASSES[passId]
+	menu.giftPass = passId
+	menu.giftTitle.Text = `GIFT {pass.name} TO:`
+	for _, child in menu.giftList:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local others = {}
+	for _, player in Players:GetPlayers() do
+		if player ~= Players.LocalPlayer then
+			table.insert(others, player)
+		end
+	end
+	table.sort(others, function(a, b)
+		return a.DisplayName:lower() < b.DisplayName:lower()
+	end)
+	menu.giftEmpty.Visible = #others == 0
+	for order, player in others do
+		local row = Instance.new("TextButton")
+		row.Name = `Player{player.UserId}`
+		row.Text = ""
+		row.AutoButtonColor = false
+		row.BackgroundColor3 = COLORS.White
+		row.BorderSizePixel = 0
+		row.LayoutOrder = order
+		row.Size = UDim2.new(1, -8, 0, 40)
+		row.ZIndex = 23
+		row.Parent = menu.giftList
+		SuperheroTheme.corner(row, 3)
+		SuperheroTheme.gradient(row, COLORS.PlateTop, COLORS.PlateBottom, 90)
+		local stroke = SuperheroTheme.stroke(row, COLORS.Steel, 2)
+		SuperheroTheme.text(
+			"Name",
+			string.upper(player.DisplayName),
+			COLORS.White,
+			UDim2.fromScale(0.04, 0.12),
+			UDim2.fromScale(0.6, 0.76),
+			row,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 24 }
+		)
+		SuperheroTheme.text(
+			"User",
+			`@{string.upper(player.Name)}`,
+			COLORS.Muted,
+			UDim2.fromScale(0.6, 0.25),
+			UDim2.fromScale(0.37, 0.5),
+			row,
+			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 24 }
+		)
+		row.MouseEnter:Connect(function()
+			stroke.Color = COLORS.GoldLight
+		end)
+		row.MouseLeave:Connect(function()
+			stroke.Color = COLORS.Steel
+		end)
+		row.Activated:Connect(function()
+			SoundPlayer.play("ui_click")
+			menu.giftLayer.Visible = false
+			if menu.remote then
+				menu.remote:FireServer("Gift", passId, player.UserId)
+			end
+		end)
+	end
+	menu.giftLayer.Visible = true
+end
+
+local function buildPassCard(menu: ShopMenu, passId: string, order: number, parent: Instance)
+	local pass = ShopConfig.PASSES[passId]
+	local root = card(passId, UDim2.new(), UDim2.new(), parent, pass.top, pass.deep)
+	root.LayoutOrder = order
+	local badge = SuperheroTheme.icon(
+		"Badge",
+		UiIcons.ShopArt.Passes[passId] or UiIcons.Shop,
+		UDim2.fromScale(0.5, 0.23),
+		UDim2.fromScale(0.8, 0.38),
+		root
+	)
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.ZIndex = 8
+	SuperheroTheme.text(
+		"Name",
+		pass.name,
+		COLORS.White,
+		UDim2.fromScale(0.04, 0.43),
+		UDim2.fromScale(0.92, 0.1),
+		root,
+		{ strokeThickness = 1.8, zIndex = 8 }
+	)
+	wrapped(
+		SuperheroTheme.text(
+			"Blurb",
+			pass.blurb,
+			COLORS.OffWhite,
+			UDim2.fromScale(0.06, 0.54),
+			UDim2.fromScale(0.88, 0.23),
+			root,
+			{ strokeThickness = 1.2, zIndex = 8 }
+		)
+	)
+	local buy = MoreKit.button(
+		"Buy",
+		priceText(pass.price),
+		UDim2.fromScale(0.05, 0.8),
+		UDim2.fromScale(0.6, 0.15),
+		root,
+		"Green",
+		9
+	)
+	local gift =
+		MoreKit.button("Gift", "GIFT", UDim2.fromScale(0.67, 0.8), UDim2.fromScale(0.28, 0.15), root, "Purple", 9)
+	buy.root.Activated:Connect(function()
+		local view = menu.view
+		if passId == "VIP" and Passes.has(view, "VIP") and view and view.vipGiftReady then
+			SoundPlayer.play("ui_click")
+			if menu.remote then
+				menu.remote:FireServer("ClaimVip")
+			end
+		elseif Passes.has(view, passId) then
+			SoundPlayer.play("ui_tab")
+		else
+			SoundPlayer.play("ui_click")
+			if menu.remote then
+				menu.remote:FireServer("BuyPass", passId)
+			end
+		end
+	end)
+	gift.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		openGift(menu, passId)
+	end)
+	menu.passes[passId] = { root = root, buy = buy, gift = gift }
+end
+
+local function buildPasses(menu: ShopMenu, page: Frame)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Grid"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Size = UDim2.fromScale(1, 1)
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollBarImageColor3 = COLORS.Gold
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.ZIndex = 6
+	scroll.Parent = page
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 4)
+	padding.PaddingLeft = UDim.new(0, 3)
+	padding.PaddingBottom = UDim.new(0, 6)
+	padding.Parent = scroll
+	local grid = Instance.new("UIGridLayout")
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.CellPadding = UDim2.new(0.012, 0, 0, 8)
+	grid.Parent = scroll
+	local function layout()
+		local width = scroll.AbsoluteSize.X / math.max(menu.modal.panelScale.Scale, 0.01)
+			- scroll.ScrollBarThickness
+			- 8
+		local cell = math.max(40, math.floor(width * 0.236))
+		grid.CellSize = UDim2.fromOffset(cell, math.floor(cell * 1.34))
+		grid.CellPadding = UDim2.fromOffset(math.floor(width * 0.012), math.floor(width * 0.014))
+	end
+	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	for order, passId in ShopConfig.PASS_ORDER do
+		buildPassCard(menu, passId, order, scroll)
+	end
+	layout()
+end
+
+local function buildGift(menu: ShopMenu, parent: Instance)
+	local layer = Instance.new("TextButton")
+	layer.Name = "GiftPicker"
+	layer.Text = ""
+	layer.AutoButtonColor = false
+	layer.BackgroundColor3 = COLORS.Ink
+	layer.BackgroundTransparency = 0.3
+	layer.BorderSizePixel = 0
+	layer.Size = UDim2.fromScale(1, 1)
+	layer.Visible = false
+	layer.ZIndex = 20
+	layer.Parent = parent
+	menu.giftLayer = layer
+	local plate = MoreKit.plate("Plate", UDim2.fromScale(0.22, 0.06), UDim2.fromScale(0.56, 0.88), layer, 21)
+	plate.Active = true
+	menu.giftTitle = SuperheroTheme.text(
+		"Title",
+		"GIFT TO:",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.03),
+		UDim2.fromScale(0.9, 0.1),
+		plate,
+		{ strokeThickness = 2, zIndex = 23 }
+	)
+	SuperheroTheme.text(
+		"Hint",
+		"PICK A PLAYER IN THIS SERVER. THE PASS IS THEIRS FOR GOOD.",
+		COLORS.Muted,
+		UDim2.fromScale(0.05, 0.13),
+		UDim2.fromScale(0.9, 0.06),
+		plate,
+		{ strokeThickness = 1.2, zIndex = 23 }
+	)
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "Players"
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.Position = UDim2.fromScale(0.05, 0.21)
+	list.Size = UDim2.fromScale(0.9, 0.6)
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.ScrollBarThickness = 6
+	list.ScrollBarImageColor3 = COLORS.Gold
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.CanvasSize = UDim2.new()
+	list.ZIndex = 22
+	list.Parent = plate
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	listLayout.Padding = UDim.new(0, 6)
+	listLayout.Parent = list
+	menu.giftList = list
+	menu.giftEmpty = wrapped(
+		SuperheroTheme.text(
+			"Empty",
+			"NOBODY ELSE IS IN THIS SERVER RIGHT NOW",
+			COLORS.Muted,
+			UDim2.fromScale(0.08, 0.4),
+			UDim2.fromScale(0.84, 0.14),
+			plate,
+			{ strokeThickness = 1.4, zIndex = 23 }
+		)
+	)
+	local cancel =
+		MoreKit.button("Cancel", "CANCEL", UDim2.fromScale(0.3, 0.84), UDim2.fromScale(0.4, 0.12), plate, "Red", 23)
+	cancel.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		layer.Visible = false
+	end)
+	layer.Activated:Connect(function()
+		layer.Visible = false
+	end)
+end
+
+-- Reads the real Robux prices from Roblox for everything that has an id.
+local function loadPrices(menu: ShopMenu)
+	local function read(key: string, id: number, infoType: Enum.InfoType)
+		if id == 0 then
+			return
+		end
+		task.spawn(function()
+			local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, id, infoType)
+			if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
+				menu.prices[key] = info.PriceInRobux
+				refresh(menu)
+			end
+		end)
+	end
+	for _, pack in ShopConfig.PACKS do
+		read(`Pack:{pack.id}`, pack.productId, Enum.InfoType.Product)
+	end
+	for passId, pass in ShopConfig.PASSES do
+		read(`Pass:{passId}`, pass.gamePassId, Enum.InfoType.GamePass)
+	end
+end
+
+local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
+	if kind == "State" then
+		menu.restricted = typeof(a) == "table" and a.restricted == true
+		refresh(menu)
+		local onState = menu.callbacks.onState
+		if onState then
+			onState(menu.restricted)
+		end
+	elseif kind == "Bought" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		local gems = if typeof(b) == "number" then b else 0
+		tell(menu, `+{SuperheroTheme.withCommas(gems)} INFINITY GEMS!{if c then " (2X FIRST BUY)" else ""}`, true)
+	elseif kind == "PassGot" then
+		SoundPlayer.play("battle_drop_special")
+		local pass = ShopConfig.pass(a)
+		tell(menu, `{if pass then pass.name else "PASS"} UNLOCKED!`, true)
+	elseif kind == "GiftSent" then
+		SoundPlayer.play("battle_drop_special")
+		local pass = ShopConfig.pass(a)
+		tell(menu, `YOU GIFTED {if pass then pass.name else "A PASS"} TO {string.upper(tostring(b))}!`, true)
+	elseif kind == "GiftReceived" then
+		SoundPlayer.play("battle_drop_special")
+		local pass = ShopConfig.pass(a)
+		local name = if pass then pass.name else "A PASS"
+		local gems = if typeof(c) == "number" then c else 0
+		if gems > 0 then
+			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}! YOU HAD IT: +{gems} INFINITY GEMS`, true)
+		else
+			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}!`, true)
+		end
+	elseif kind == "GiftRefunded" then
+		local pass = ShopConfig.pass(a)
+		tell(menu, `YOU HAVE {if pass then pass.name else "IT"} ALREADY: +{tostring(b)} INFINITY GEMS`, true)
+	elseif kind == "VipClaimed" then
+		SoundPlayer.play("prog_gems_clink")
+		tell(menu, `VIP GIFT: +{SuperheroTheme.withCommas(tonumber(a) or 0)} GEMS, +{tostring(b)} INFINITY GEMS`, true)
+	elseif kind == "Refused" then
+		SoundPlayer.play("ui_error")
+		showToast(menu, if typeof(a) == "string" then a else "CAN'T DO THAT RIGHT NOW", false)
+	end
+end
+
+function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
+	local modal = SuperheroTheme.modal({
+		name = "ShopMenu",
+		title = "SHOP",
+		parent = menuLayer,
+		size = UDim2.fromScale(0.86, 0.84),
+	})
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local remote = remotes:WaitForChild("Shop", 10) :: RemoteEvent?
+
+	local menu: ShopMenu
+	local pages: { [string]: Frame } = {}
+	for _, name in ShopConfig.TABS do
+		local page = MoreKit.frame(name, UDim2.fromScale(0, 0.12), UDim2.fromScale(1, 0.82), modal.content, 6)
+		page.Visible = false
+		pages[name] = page
+	end
+	local labels = {}
+	for _, name in ShopConfig.TABS do
+		table.insert(labels, TAB_LABELS[name])
+	end
+
+	menu = {
+		callbacks = callbacks,
+		modal = modal,
+		remote = remote,
+		tab = ShopConfig.TABS[1],
+		tabs = nil :: any,
+		pages = pages,
+		balance = nil :: any,
+		packs = {},
+		passes = {},
+		giftLayer = nil :: any,
+		giftTitle = nil :: any,
+		giftList = nil :: any,
+		giftEmpty = nil :: any,
+		giftPass = nil,
+		toast = nil :: any,
+		toastVersion = 0,
+		view = nil,
+		restricted = true,
+		prices = {},
+		gradients = {},
+	}
+	menu.tabs = MoreKit.tabBar(
+		modal.content,
+		labels,
+		UDim2.fromScale(0.18, 0.015),
+		UDim2.fromScale(0.64, 0.085),
+		function(index: number)
+			SoundPlayer.play("ui_tab")
+			showTab(menu, ShopConfig.TABS[index])
+		end
+	)
+	buildInfinity(menu, pages.Infinity)
+	buildPasses(menu, pages.Passes)
+	buildGift(menu, modal.content)
+
+	menu.toast = SuperheroTheme.text(
+		"Toast",
+		"",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.05, 0.945),
+		UDim2.fromScale(0.9, 0.05),
+		modal.content,
+		{ strokeThickness = 2, zIndex = 30 }
+	)
+	menu.toast.Visible = false
+
+	local function closeMenu()
+		ShopMenu.close(menu)
+	end
+	modal.closeButton.root.Activated:Connect(closeMenu)
+	modal.shade.Activated:Connect(closeMenu)
+
+	if remote then
+		remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
+			onServer(menu, kind, a, b, c)
+		end)
+		remote:FireServer("State")
+	end
+
+	-- The rainbows drift while the menu is open.
+	local drift = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		if not modal.shade.Visible then
+			return
+		end
+		drift = (drift + dt * 0.25) % 1
+		local offset = Vector2.new(drift * 2 - 1, 0)
+		for _, gradient in menu.gradients do
+			gradient.Offset = offset
+		end
+	end)
+
+	loadPrices(menu)
+	showTab(menu, menu.tab)
+	refresh(menu)
+	return menu
+end
+
+-- Opens the shop on `tab` ("Infinity" or "Passes"; the last one shown if nil).
+function ShopMenu.open(menu: ShopMenu, tab: string?)
+	showTab(menu, tab or menu.tab)
+	menu.giftLayer.Visible = false
+	refresh(menu)
+	menu.modal.shade.Visible = true
+	menu.modal.panelScale.Scale = 0.92
+	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
+end
+
+function ShopMenu.close(menu: ShopMenu)
+	if not menu.modal.shade.Visible then
+		return
+	end
+	menu.modal.shade.Visible = false
+	SoundPlayer.play("ui_modal_close")
+	menu.callbacks.onClose()
+end
+
+function ShopMenu.isOpen(menu: ShopMenu): boolean
+	return menu.modal.shade.Visible
+end
+
+-- Whether paid random items are restricted for the player (true until the server says).
+function ShopMenu.restricted(menu: ShopMenu): boolean
+	return menu.restricted
+end
+
+-- Opens the shop at `passId`'s card and makes it flash: a locked button elsewhere (3X, SKIP, EQUIP
+-- BEST, INSTANT) points here.
+function ShopMenu.offer(menu: ShopMenu, passId: string)
+	ShopMenu.open(menu, "Passes")
+	local passCard = menu.passes[passId]
+	if passCard == nil then
+		return
+	end
+	task.defer(function()
+		local grid = passCard.root.Parent
+		if grid and grid:IsA("ScrollingFrame") then
+			local y = passCard.root.AbsolutePosition.Y - grid.AbsolutePosition.Y + grid.CanvasPosition.Y
+			grid.CanvasPosition = Vector2.new(0, math.max(0, y - grid.AbsoluteSize.Y * 0.05))
+		end
+		local glow = Instance.new("Frame")
+		glow.Name = "Offer"
+		glow.BackgroundColor3 = Color3.new(1, 1, 1)
+		glow.BackgroundTransparency = 0.35
+		glow.BorderSizePixel = 0
+		glow.Size = UDim2.fromScale(1, 1)
+		glow.ZIndex = 50
+		glow.Parent = passCard.root
+		local blink = TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 2)
+		TweenService:Create(glow, blink, { BackgroundTransparency = 1 }):Play()
+		task.delay(1.3, glow.Destroy, glow)
+	end)
+end
+
+-- A short message (a locked button saying which pass it needs, or what it costs): in the shop's
+-- toast while it's open, over the battle otherwise.
+function ShopMenu.hint(menu: ShopMenu, text: string)
+	if menu.modal.shade.Visible then
+		showToast(menu, text, false)
+	else
+		announce(menu, text)
+	end
+end
+
+function ShopMenu.setData(menu: ShopMenu, view: PlayerView)
+	menu.view = view
+	refresh(menu)
+end
+
+return ShopMenu

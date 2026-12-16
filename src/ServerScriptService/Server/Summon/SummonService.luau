@@ -1,13 +1,18 @@
 --!strict
 -- Takes summon requests from the Summon menu (Summon remote): "Summon" with 1, 10 or 50 and a
--- banner (SummonConfig.BANNERS), paid in gems,
+-- banner (SummonConfig.BANNERS), paid in gems (the INFINITY tier's x10 in Infinity Gems, refused
+-- where paid random items are restricted: ShopService.restricted),
 -- and "Free", a new player's free recruits. The server rolls (Summoning), saves the heroes, tells
 -- the screen the new numbers (PlayerDataService), then sends the results for the reveal. A request
 -- that can't be done gets "Refused", so the menu can be used again.
+-- "Craft" with a hero id is the BAG's mythic token craft (Summoning.craft): it gets "Crafted" with
+-- the result, or "CraftRefused", so the Summon menu never mistakes it for a summon.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local ShopService = require(script.Parent.Parent.Shop.ShopService)
 local Summoning = require(script.Parent.Summoning)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
@@ -24,12 +29,23 @@ function SummonService.start()
 			if data == nil then
 				return
 			end
+			if action == "Craft" then
+				local result = Summoning.craft(data, value)
+				if result == nil then
+					remote:FireClient(player, "CraftRefused")
+					return
+				end
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "Crafted", result)
+				return
+			end
 			local results = nil
 			if
 				action == "Summon"
 				and typeof(value) == "number"
 				and (banner == nil or typeof(banner) == "string")
 				and (pool == nil or typeof(pool) == "string")
+				and not (banner == SummonConfig.INFINITY_BANNER and ShopService.restricted(player))
 			then
 				results = Summoning.summon(data, value, rng, banner :: string?, pool :: string?)
 				if results then

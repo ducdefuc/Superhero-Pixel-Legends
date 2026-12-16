@@ -1,19 +1,25 @@
 --!strict
 -- Takes emblem requests from Heroes > UPGRADE > EMBLEMS (Emblems remote): "Roll" with a hero id,
--- and "Skip" with the list of rarities ticked under AUTO SKIP. The server rolls (EmblemRolls), tells
--- the screen the new numbers (PlayerDataService), then answers "Rolled" with the hero id, the
--- emblem rolled and whether the hero kept it, or "Refused" if it couldn't, so the button can be
--- used again. Like gear, a new emblem joins the battle when the Heroes menu closes.
+-- "Instant" with a hero id and a count (INSTANT CREST ROLL, the Instant Emblem Roll pass), and "Skip"
+-- with the list of rarities ticked under AUTO SKIP. The server rolls (EmblemRolls), tells the
+-- screen the new numbers (PlayerDataService), then answers "Rolled" with the hero id, the emblem
+-- rolled and whether the hero kept it ("InstantRolled" adds how many rolls), or "Refused" if it
+-- couldn't, so the button can be used again. Like gear, a new emblem joins the battle when the
+-- Heroes menu closes.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local EmblemRolls = require(script.Parent.EmblemRolls)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
 local EmblemService = {}
+
+-- The most rolls one INSTANT CREST ROLL does (its MAX is the tokens, up to this).
+local MAX_INSTANT = 10000
 
 -- The rarities a client sent for AUTO SKIP, if that's what they are: a short list of strings.
 local function readRarities(value: unknown): { string }?
@@ -57,6 +63,24 @@ function EmblemService.start()
 				end
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Rolled", value, emblemId, kept)
+				return
+			end
+		elseif action == "Instant" and typeof(value) == "string" then
+			if not Passes.has(data, "InstantEmblem") then
+				remote:FireClient(player, "Refused", "INSTANT CREST ROLL NEEDS THE INSTANT EMBLEM ROLL PASS")
+				return
+			end
+			local count = if typeof(extra) == "number" and extra == extra
+				then math.clamp(math.floor(extra), 1, MAX_INSTANT)
+				else 0
+			local result = if count > 0 then EmblemRolls.instant(data, value, count, random) else nil
+			if result then
+				RewardsProgress.track(data, "emblemRolls", result.rolls)
+				if result.secrets > 0 then
+					RewardsProgress.track(data, "secretEmblems", result.secrets)
+				end
+				PlayerDataService.changed(player)
+				remote:FireClient(player, "InstantRolled", value, result.best, result.kept, result.rolls)
 				return
 			end
 		elseif action == "Skip" then

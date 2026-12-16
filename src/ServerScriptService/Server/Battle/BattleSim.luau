@@ -79,6 +79,7 @@ local PassiveRunner = require(script.Parent.PassiveRunner)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
@@ -335,7 +336,9 @@ type Fighter = {
 	humbled: number?,
 }
 
-type Phase = "Fighting" | "WaveBreak" | "Defeated" | "Over"
+-- "ReviveOffer": the whole team fell and the battle stands still, waiting for a paid REVIVE
+-- (BattleSim.revive) until its timer runs out (docs/MONETIZATION.md).
+type Phase = "Fighting" | "WaveBreak" | "Defeated" | "Over" | "ReviveOffer"
 
 -- A step of the pet's skill that lands later (its `delay`).
 type PendingStep = {
@@ -480,6 +483,14 @@ export type Battle = {
 	history: { seconds: number, samples: { [Fighter]: { { time: number, hp: number } } } }?,
 	-- How many heroes have fallen in this battle, to tell who fell last.
 	falls: number,
+	-- Whether a fall of the whole team can wait on a paid REVIVE: only battles a player is in (set by
+	-- BattleService and RaidParty; never the kit lab's).
+	revivable: boolean,
+	-- Paid revives this run has had. Infinite's count starts again whenever a defeat starts the run
+	-- over (back to wave 1, or with checkpoints on, to the last one), and at each new checkpoint
+	-- reached (`reviveCheckpoint`). See BattleSim.reviveCost.
+	revives: number,
+	reviveCheckpoint: number,
 	-- Events from outside a step (BattleSim.applyStatus), sent with the next step's.
 	queued: { BattleEvent },
 	-- Admin mode's UNKILLABLE (BattleService): heroes don't drop below 1 HP.
@@ -1032,6 +1043,14 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	end
 	battle.wave = wave
 	battle.phase = "Fighting"
+	-- Infinite: the revives start again at each new checkpoint reached.
+	if battle.plan == nil then
+		local checkpoint = Waves.checkpointFor(wave)
+		if checkpoint ~= battle.reviveCheckpoint then
+			battle.reviveCheckpoint = checkpoint
+			battle.revives = 0
+		end
+	end
 	-- Infinite's enemies are picked now, so the boss wave's cut-in can name its boss.
 	local plan, lab = battle.plan, battle.lab
 	local enemyIds: { string } = {}
@@ -5168,6 +5187,18 @@ local function finishStage(battle: Battle, won: boolean, events: { BattleEvent }
 	})
 end
 
+-- Every hero is down for good: a stage ends lost; Infinite pauses, then starts again from its
+-- checkpoint.
+local function loseFight(battle: Battle, events: { BattleEvent })
+	if battle.plan then
+		finishStage(battle, false, events)
+	else
+		battle.phase = "Defeated"
+		battle.phaseTimer = BattleConfig.DEFEAT_PAUSE
+		emit(events, { kind = "Defeat", wave = battle.wave, restartWave = Waves.checkpointFor(battle.wave) })
+	end
+end
+
 -- One clock for Fury across both boss modes. Cut-ins don't count.
 local function furyAt(seconds: number): number
 	if seconds + TIMER_DONE < BossRushConfig.FURY_AFTER then
@@ -5722,6 +5753,9 @@ function BattleSim.new(
 		petChoice = pet,
 		pet = if pet then newPetRun(pet) else nil,
 		falls = 0,
+		revivable = false,
+		revives = 0,
+		reviveCheckpoint = 0,
 		queued = {},
 		unkillable = false,
 		plan = plan,
@@ -6134,6 +6168,50 @@ function BattleSim.bank(battle: Battle): boolean
 	return true
 end
 
+-- Revives (docs/MONETIZATION.md): what the battle's next REVIVE costs in Infinity Gems, or nil if it
+-- can't have one. Only player battles can (`revivable`), never the World Boss or the TEST LAB, and
+-- no run more than #ShopConfig.REVIVE_COSTS times (`revives`).
+function BattleSim.reviveCost(battle: Battle): number?
+	if not battle.revivable or battle.world or battle.lab then
+		return nil
+	end
+	return ShopConfig.REVIVE_COSTS[battle.revives + 1]
+end
+
+-- Whether the whole team is down and the battle is waiting on a REVIVE.
+function BattleSim.reviveOffered(battle: Battle): boolean
+	return battle.phase == "ReviveOffer"
+end
+
+-- REVIVE, once paid for (BattleService takes the Infinity Gems): every fallen hero gets back up at
+-- full HP where they stand, and the fight goes on. False if the battle isn't waiting on one.
+function BattleSim.revive(battle: Battle): boolean
+	if battle.phase ~= "ReviveOffer" then
+		return false
+	end
+	battle.revives += 1
+	battle.phase = "Fighting"
+	battle.phaseTimer = 0
+	local events = battle.queued
+	for _, fighter in battle.fighters do
+		-- Heroes a raid boss's Snap took (`dust`) come back with his fall, as always.
+		if fighter.side == "Hero" and not fighter.alive and fighter.dust == nil then
+			PassiveRunner.reviveHero(battle, fighter, 1, events, true)
+		end
+	end
+	emit(events, { kind = "ReviveOver", revived = true, used = battle.revives })
+	return true
+end
+
+-- GIVE UP on the REVIVE: the battle is lost on its next step. False if it wasn't waiting on one.
+function BattleSim.declineRevive(battle: Battle): boolean
+	if battle.phase ~= "ReviveOffer" then
+		return false
+	end
+	battle.phaseTimer = 0
+	return true
+end
+
 -- Advances the battle by dt seconds and returns what happened, in order.
 function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 	local events: { BattleEvent } = battle.queued
@@ -6243,14 +6321,29 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		elseif not anyAlive(battle, "Hero") and not PassiveRunner.reviving(battle) then
 			battle.rangeEffects = nil
 			table.clear(battle.blasts)
-			-- (A hero about to get back up from its passive holds the defeat off.)
-			if plan then
-				finishStage(battle, false, events)
+			-- (A hero about to get back up from its passive holds the defeat off.) A battle that can
+			-- still have a paid revive waits for it first.
+			local cost = BattleSim.reviveCost(battle)
+			if cost then
+				battle.phase = "ReviveOffer"
+				battle.phaseTimer = ShopConfig.REVIVE_WAIT
+				battle.requested = {}
+				emit(events, {
+					kind = "ReviveOffer",
+					cost = cost,
+					used = battle.revives,
+					most = #ShopConfig.REVIVE_COSTS,
+					seconds = ShopConfig.REVIVE_WAIT,
+				})
 			else
-				battle.phase = "Defeated"
-				battle.phaseTimer = BattleConfig.DEFEAT_PAUSE
-				emit(events, { kind = "Defeat", wave = battle.wave, restartWave = Waves.checkpointFor(battle.wave) })
+				loseFight(battle, events)
 			end
+		end
+	elseif battle.phase == "ReviveOffer" then
+		battle.phaseTimer -= dt
+		if battle.phaseTimer <= TIMER_DONE then
+			emit(events, { kind = "ReviveOver", revived = false, used = battle.revives })
+			loseFight(battle, events)
 		end
 	elseif battle.phase == "WaveBreak" then
 		tickPetSteps(battle, dt, events)
@@ -6275,6 +6368,8 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 	elseif battle.phase == "Defeated" then
 		battle.phaseTimer -= dt
 		if battle.phaseTimer <= 0 then
+			-- Infinite starting over is a new run, with its revives back (a stage's defeat ends it).
+			battle.revives = 0
 			restart(battle, Waves.checkpointFor(battle.wave), events)
 		end
 	end
@@ -6299,9 +6394,13 @@ function BattleSim.advance(
 	deltaTime: number
 ): ({ BattleEvent }, number)
 	local tickLength = 1 / BattleConfig.TICK_RATE
-	-- An ultimate (its cut-in pause, then its animation) and a Boss Rush break between bosses
-	-- last the same real time at every speed.
-	local rate = if BattleSim.ultimatePlaying(run.battle) or BattleSim.rushBreak(run.battle) then 1 else run.speed
+	-- An ultimate (its cut-in pause, then its animation), a Boss Rush break between bosses and the
+	-- wait for a REVIVE last the same real time at every speed.
+	local rate = if BattleSim.ultimatePlaying(run.battle)
+			or BattleSim.rushBreak(run.battle)
+			or BattleSim.reviveOffered(run.battle)
+		then 1
+		else run.speed
 	run.owed += deltaTime * rate
 	local events: { BattleTypes.BattleEvent } = {}
 	local ticks = 0

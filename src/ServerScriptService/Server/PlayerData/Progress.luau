@@ -31,6 +31,9 @@ local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
@@ -60,12 +63,15 @@ function Progress.template(): SaveData
 		xp = 0,
 		heroes = {},
 		team = {},
+		teamPresets = {},
+		activePreset = 1,
 		bestWave = 0,
 		checkpoint = 1,
 		settings = SettingsConfig.defaults(),
 		starterGiven = false,
 		pity = 0,
 		summonLog = {},
+		mythicTokens = 0,
 		eggs = 0,
 		pets = {},
 		equippedPet = 0,
@@ -94,7 +100,42 @@ function Progress.template(): SaveData
 		worldBoss = WorldBossRules.newSave(),
 		raids = RaidsRules.newSave(),
 		rewards = RewardsProgress.newSave(),
+		infinityGems = 0,
+		passes = {},
+		packsBought = {},
+		receipts = {},
+		giftTarget = { pass = "", userId = 0, name = "", time = 0 },
+		shopLog = {},
+		beatFloorDay = 0,
+		beatFloorUsed = 0,
+		vipGiftDay = 0,
 	}
+end
+
+-- `team` (anything) as a team the save can field, one entry per place (TeamSlots): a hero that isn't
+-- in the game any more (Heroes/HeroVault), isn't owned or is on it twice leaves its place open, and
+-- the others keep theirs. May be left with nobody.
+local function cleanTeam(data: SaveData, team: unknown): { string }
+	local places = TeamSlots.padded(if typeof(team) == "table" then team :: { string } else {})
+	local onTeam: { [string]: boolean } = {}
+	for index, heroId in places do
+		if
+			typeof(heroId) ~= "string"
+			or HeroDefinitions[heroId] == nil
+			or data.heroes[heroId] == nil
+			or onTeam[heroId]
+		then
+			places[index] = TeamSlots.OPEN
+		else
+			onTeam[heroId] = true
+		end
+	end
+	return places
+end
+
+-- The active saved team is the team (SaveData.teamPresets).
+local function syncActivePreset(data: SaveData)
+	data.teamPresets[data.activePreset] = table.clone(data.team)
 end
 
 -- Fills in what saves made before a hero field existed are missing (ProfileStore's Reconcile only
@@ -206,6 +247,9 @@ function Progress.normalize(data: SaveData)
 	data.emblemSkip = skip
 	data.emblemTokens = math.max(math.floor(data.emblemTokens), 0)
 	data.emblemPity = math.clamp(math.floor(data.emblemPity), 0, EmblemConfig.PITY_ROLLS)
+	-- Mythic tokens: a whole number, 0 or more (0 for saves from before them).
+	local tokens = (data :: any).mythicTokens
+	data.mythicTokens = if typeof(tokens) == "number" and tokens == tokens then math.max(math.floor(tokens), 0) else 0
 	-- Story stars: a table for every difficulty, and only stages that are in the game, with 1 to 3.
 	local story = (if typeof(data.story) == "table" then data.story else {}) :: { [string]: any }
 	local cleaned: { [string]: { [string]: number } } = {}
@@ -276,27 +320,49 @@ function Progress.normalize(data: SaveData)
 	-- filled in (SettingsConfig, RewardsProgress).
 	data.settings = SettingsConfig.normalize((data :: any).settings)
 	RewardsProgress.normalize(data)
+	-- The Robux shop: a pass id no longer in ShopConfig is dropped, and the free speeds' top (3x
+	-- needs 3x Speed) holds the saved speed.
+	local passes = if typeof((data :: any).passes) == "table" then (data :: any).passes else {}
+	local cleanPasses: { [string]: string } = {}
+	for passId, how in passes do
+		if ShopConfig.PASSES[passId] and (how == "Bought" or how == "Gift") then
+			cleanPasses[passId] = how
+		end
+	end
+	data.passes = cleanPasses
+	if typeof(data.infinityGems) ~= "number" or data.infinityGems ~= data.infinityGems then
+		data.infinityGems = 0
+	end
+	data.infinityGems = math.max(math.floor(data.infinityGems), 0)
+	local target = (data :: any).giftTarget
+	if typeof(target) ~= "table" or typeof(target.userId) ~= "number" then
+		data.giftTarget = { pass = "", userId = 0, name = "", time = 0 }
+	end
+	if not Passes.speedAllowed(data, data.settings.speed) then
+		data.settings.speed = ShopConfig.FREE_SPEED
+	end
 
 	-- The team: a hero that isn't in the game any more (Heroes/HeroVault), isn't owned or is on it
 	-- twice leaves its place open, and the others keep theirs. The Heroes menu reads every hero on the
 	-- team from HeroDefinitions, so a vaulted one kept it from opening, and the server turned down
 	-- every team the menu sent back with it. A team left with nobody gets the best the player can
 	-- field (empty if they own no heroes yet).
-	local places = TeamSlots.padded(if typeof(data.team) == "table" then data.team else {})
-	local onTeam: { [string]: boolean } = {}
-	for index, heroId in places do
-		if
-			typeof(heroId) ~= "string"
-			or HeroDefinitions[heroId] == nil
-			or data.heroes[heroId] == nil
-			or onTeam[heroId]
-		then
-			places[index] = TeamSlots.OPEN
-		else
-			onTeam[heroId] = true
-		end
-	end
+	local places = cleanTeam(data, data.team)
 	data.team = if TeamSlots.count(places) > 0 then places else Progress.bestTeam(data)
+
+	-- The saved teams (the Heroes menu's tabs 1 to 4): the same clean-up, but a saved team may be
+	-- left empty. Saves from before them get the team in tab 1 and empty tabs after it.
+	local active = (data :: any).activePreset
+	data.activePreset = if typeof(active) == "number" and active == active
+		then math.clamp(math.floor(active), 1, TeamSlots.PRESETS)
+		else 1
+	local presets = if typeof((data :: any).teamPresets) == "table" then (data :: any).teamPresets else {}
+	local savedTeams: { { string } } = {}
+	for index = 1, TeamSlots.PRESETS do
+		savedTeams[index] = cleanTeam(data, presets[index])
+	end
+	data.teamPresets = savedTeams
+	syncActivePreset(data)
 end
 
 -- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
@@ -304,8 +370,8 @@ end
 -- gets the best team it can field, as the free recruits would give it. It also gets every pet it
 -- doesn't have, at grade S (quality 1), PetConfig.TEST_SAVE_EGGS eggs if it has none, and every
 -- piece of gear it doesn't have, in the bag, with GearConfig.TEST_SAVE_QUALITIES in turn,
--- EmblemConfig.TEST_SAVE_TOKENS emblem tokens if it has none, and GearConfig's test ore and
--- materials if it has none.
+-- EmblemConfig.TEST_SAVE_TOKENS emblem tokens if it has none, SummonConfig.TEST_SAVE_MYTHIC_TOKENS
+-- mythic tokens if it has none, and GearConfig's test ore and materials if it has none.
 function Progress.giveAllHeroes(data: SaveData)
 	for heroId in HeroDefinitions do
 		if data.heroes[heroId] == nil then
@@ -347,7 +413,7 @@ function Progress.giveAllHeroes(data: SaveData)
 	table.sort(gearIds)
 	local qualities = GearConfig.TEST_SAVE_QUALITIES
 	for index, gearId in gearIds do
-		if #data.gear >= GearConfig.BAG then
+		if #data.gear >= Passes.gearBag(data) then
 			break
 		end
 		local quality = qualities[(index - 1) % #qualities + 1]
@@ -356,6 +422,9 @@ function Progress.giveAllHeroes(data: SaveData)
 	end
 	if data.emblemTokens == 0 then
 		data.emblemTokens = EmblemConfig.TEST_SAVE_TOKENS
+	end
+	if data.mythicTokens == 0 then
+		data.mythicTokens = SummonConfig.TEST_SAVE_MYTHIC_TOKENS
 	end
 	-- Enough ore and material to try every part of Heroes > UPGRADE > GEAR.
 	if data.ore == 0 then
@@ -517,10 +586,11 @@ end
 function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	local boss = Waves.isBossWave(wave)
 	local firstTime = wave > data.bestWave
-	local milestone = if firstTime then PlayerDataConfig.MILESTONE_GEMS[wave] or 0 else 0
+	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), milestones too.
+	local milestone = Passes.gems(data, if firstTime then PlayerDataConfig.MILESTONE_GEMS[wave] or 0 else 0)
 	local milestoneEggs = if firstTime then PetConfig.MILESTONE_EGGS[wave] or 0 else 0
 	local rewards: WaveRewards = {
-		gems = PlayerDataConfig.waveGems(wave, boss) + milestone,
+		gems = Passes.gems(data, PlayerDataConfig.waveGems(wave, boss)) + milestone,
 		xp = PlayerDataConfig.XP_PER_WAVE_NUMBER * wave,
 		smallScrolls = PlayerDataConfig.WAVE_SMALL_SCROLLS,
 		mediumScrolls = if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0,
@@ -547,7 +617,7 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	data.scrolls.medium += rewards.mediumScrolls
 	rewards.levelsGained = Progress.addXp(data, rewards.xp)
 	-- The team's heroes level by fighting too.
-	rewards.heroXp = math.floor(rewards.xp * PlayerDataConfig.HERO_XP_SHARE)
+	rewards.heroXp = math.floor(rewards.xp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
 	rewards.heroLevels = Progress.teamXp(data, rewards.heroXp)
 	if data.bondingHero ~= "" and table.find(data.team, data.bondingHero) ~= nil then
 		local bondGain = if boss then BondConfig.BOSS_WAVE_XP else BondConfig.WAVE_XP
@@ -666,6 +736,27 @@ function Progress.setTeam(data: SaveData, team: { string }): boolean
 		end
 	end
 	data.team = TeamSlots.padded(team)
+	syncActivePreset(data)
+	return true
+end
+
+-- Saves the Heroes menu's teams (tabs 1 to 4, TeamSlots.PRESETS of them) and makes `active` the one
+-- that fights. Each is cleaned like a loaded save's (a hero the player can't field leaves its place
+-- open) and may be empty, but the active one needs a hero: if it has none, nothing changes.
+function Progress.setTeams(data: SaveData, teams: { { string } }, active: number): boolean
+	if active ~= active or active ~= math.floor(active) or active < 1 or active > TeamSlots.PRESETS then
+		return false
+	end
+	local cleaned: { { string } } = {}
+	for index = 1, TeamSlots.PRESETS do
+		cleaned[index] = cleanTeam(data, teams[index])
+	end
+	if TeamSlots.count(cleaned[active]) == 0 then
+		return false
+	end
+	data.teamPresets = cleaned
+	data.activePreset = active
+	data.team = table.clone(cleaned[active])
 	return true
 end
 
@@ -775,6 +866,17 @@ function Progress.battlePet(data: SaveData): BattleTypes.BattlePet?
 	return nil
 end
 
+-- The saved teams for the player's screen, the active one being the team (in case something set
+-- the team without them, such as a new player's free recruits).
+local function presetsView(data: SaveData): { { string } }
+	local presets: { { string } } = {}
+	for index = 1, TeamSlots.PRESETS do
+		local team = if index == data.activePreset then data.team else data.teamPresets[index]
+		presets[index] = TeamSlots.padded(team or {})
+	end
+	return presets
+end
+
 function Progress.view(data: SaveData): PlayerView
 	return {
 		gems = data.gems,
@@ -785,7 +887,10 @@ function Progress.view(data: SaveData): PlayerView
 		bestWave = data.bestWave,
 		heroes = table.clone(data.heroes),
 		team = table.clone(data.team),
+		teamPresets = presetsView(data),
+		activePreset = data.activePreset,
 		pity = data.pity,
+		mythicTokens = data.mythicTokens,
 		freeRecruits = not data.starterGiven,
 		eggs = data.eggs,
 		pets = table.clone(data.pets),
@@ -813,6 +918,11 @@ function Progress.view(data: SaveData): PlayerView
 		raids = RaidsRules.normalize(data.raids, data.heroes),
 		rewards = RewardsProgress.view(data, os.time()),
 		settings = table.clone(data.settings),
+		infinityGems = data.infinityGems,
+		passes = table.clone(data.passes),
+		packsBought = table.clone(data.packsBought),
+		beatFloorUsed = if data.beatFloorDay == RewardsConfig.dayOf(os.time()) then data.beatFloorUsed else 0,
+		vipGiftReady = Passes.has(data, "VIP") and data.vipGiftDay < RewardsConfig.dayOf(os.time()),
 	}
 end
 

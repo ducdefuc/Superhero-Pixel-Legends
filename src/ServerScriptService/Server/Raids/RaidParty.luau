@@ -6,11 +6,13 @@ local Config = require(Features.Raids.RaidsConfig)
 local Rules = require(Features.Raids.RaidsRules)
 local Definitions = require(Features.Raids.RaidsDefinitions)
 local BattleConfig = require(Features.Battle.BattleConfig)
+local Passes = require(Features.Shop.Passes)
 local Types = require(Features.Battle.BattleTypes)
 local Data = require(Features.PlayerData.PlayerDataTypes)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local Rewards = require(script.Parent.RaidsProgress)
 local Sim = require(script.Parent.Parent.Battle.BattleSim)
+local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
 
 type Save = Data.SaveData
 type Adapter = {
@@ -34,6 +36,8 @@ type Fight = {
 	results: { [number]: Rewards.Result },
 	remaining: number?,
 	interrupted: boolean,
+	-- Members who chose GIVE UP on the REVIVE offer now open (cleared by each new offer).
+	declined: { [number]: boolean },
 }
 type Lobby = {
 	id: number,
@@ -238,6 +242,7 @@ function Party.new(api: Adapter)
 
 	local function begin(p: Lobby, team: { Types.TeamMember }, pet: Types.BattlePet?, repeated: boolean)
 		local battle = Sim.new(team, Random.new(), 1, true, pet, Rules.plan(p.boss, p.tier))
+		battle.revivable = true
 		local owners: { [number]: boolean } = {}
 		local names: { [number]: string } = {}
 		for _, id in p.members do
@@ -254,6 +259,7 @@ function Party.new(api: Adapter)
 			results = {},
 			names = names,
 			interrupted = false,
+			declined = {},
 		}
 		p.rematch = nil
 		p.fight = f
@@ -399,6 +405,8 @@ function Party.new(api: Adapter)
 					if event.kind == "StageOver" then
 						finish(p, f, event.won, event.seconds, event.falls)
 						break
+					elseif event.kind == "ReviveOffer" then
+						f.declined = {}
 					elseif event.kind == "Ultimate" then
 						for _, fighter in f.battle.fighters do
 							local owner = fighter.ownerId
@@ -627,11 +635,37 @@ function Party.new(api: Adapter)
 			and typeof(value) == "number"
 			and table.find(BattleConfig.SPEEDS, value)
 		then
-			data.settings.speed = value
-			f.speed = value
-			broadcast(p, "Speed", value)
+			-- 3x needs the leader's 3X SPEED pass: without it the button wraps round to 1x.
+			local speed = if Passes.speedAllowed(data, value) then value else BattleConfig.SPEEDS[1]
+			if speed ~= value then
+				api.send(id, "SpeedLocked", value)
+			end
+			data.settings.speed = speed
+			f.speed = speed
+			broadcast(p, "Speed", speed)
 		elseif action == "SetPaused" then
 			api.send(id, "Paused", false)
+		elseif action == "Revive" then
+			-- REVIVE (docs/MONETIZATION.md): any member can pay from their own Infinity Gems, and the
+			-- whole team gets back up.
+			local cost = Sim.reviveCost(f.battle)
+			if cost == nil or not Sim.reviveOffered(f.battle) then
+				return false, "NO REVIVE RIGHT NOW"
+			elseif not InfinitySpend.spend(data, cost, "Revive", "Party raid " .. p.boss.id) then
+				return false, "NOT ENOUGH INFINITY GEMS"
+			end
+			Sim.revive(f.battle)
+			api.changed(id)
+			broadcast(p, "RevivePaid", api.name(id))
+		elseif action == "GiveUp" then
+			-- The offer ends early only once every player in the party has given up on it.
+			f.declined[id] = true
+			for _, member in p.members do
+				if not p.bots[member] and not f.declined[member] then
+					return true, ""
+				end
+			end
+			Sim.declineRevive(f.battle)
 		elseif action == "Ultimate" and integer(value) and Sim.requestUltimate(f.battle, value, id) then
 			return true, ""
 		elseif

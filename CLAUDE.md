@@ -31,6 +31,9 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Raids:** for the Raids mode (the four raid bosses on their heroes' sheets, parties in the same
   server, AUTO RAID, their gear and their boss scenes), read `docs/RAIDS.md` first; its batches
   are RD1 to RD11 in `docs/BUILD_PLAN.md`.
+- **Monetization:** for the Robux shop, Infinity Gems, gamepasses, gem packs, SKIP / BEAT, the
+  INFINITY recruit tier and revives, read `docs/MONETIZATION.md` first; its batches are M1 to M6
+  and its Status table is there.
 - **Building in batches:** the order of the build (hero kits, gear abilities, pet scenes), one batch
   per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
   batch.

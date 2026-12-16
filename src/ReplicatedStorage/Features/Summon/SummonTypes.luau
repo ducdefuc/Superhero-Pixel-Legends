@@ -1,9 +1,11 @@
 --!strict
 -- What a summon gives, as the server sends it to the reveal, and how summons are kept in the save.
 
--- What happened to the hero a summon gave: "New" joined the collection, "Grade" was a duplicate
--- that added a grade, "Sold" was a duplicate of a hero already at the top grade, sold for gems.
-export type Outcome = "New" | "Grade" | "Sold"
+-- What happened to the hero a summon (or a mythic token craft) gave: "New" joined the collection,
+-- "Grade" was a duplicate that added a grade, "Token" was a duplicate of a Mythic already at the
+-- top grade, which gave a mythic token, and "Maxed" was a duplicate of any other hero at the top
+-- grade, which gives nothing. Summon logs from before 2026-12-16 also have "Sold" (for 20 gems).
+export type Outcome = "New" | "Grade" | "Token" | "Maxed"
 
 export type SummonResult = {
 	heroId: string,
@@ -19,7 +21,8 @@ export type SummonResult = {
 export type SummonLogEntry = {
 	-- os.time() when it happened.
 	time: number,
-	-- "x1", "x10" or "Free".
+	-- "x1", "x10" (with the pool and tier, such as "Event Gold x10"), "Free", or "Craft" for a
+	-- mythic token craft.
 	kind: string,
 	-- Gems it cost.
 	gems: number,

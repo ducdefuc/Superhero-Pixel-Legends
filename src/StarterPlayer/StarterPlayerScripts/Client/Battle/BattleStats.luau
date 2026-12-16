@@ -384,8 +384,14 @@ function BattleStats.create(hudLayer: Frame, clock: () -> (number, boolean), onO
 		size = UDim2.fromOffset(1, 1),
 		parent = hudLayer,
 		palette = SuperheroTheme.PALETTES.PauseIdle,
+		icon = UiIcons.Stats,
 		zIndex = 4,
 	})
+	-- As tall as the label (arcadeButton's default is 0.58): the HUD button is short, and smaller
+	-- than its 20 px grid the icon drops pixel rows.
+	if button.icon then
+		button.icon.Size = UDim2.fromScale(0.24, 0.72)
+	end
 
 	local holder = Instance.new("Frame")
 	holder.Name = "StatsDropDown"

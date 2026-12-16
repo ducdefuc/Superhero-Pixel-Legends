@@ -131,6 +131,26 @@ export type RewardsView = {
 	claimable: number,
 }
 
+-- One Robux purchase or gift, for support questions (ShopService): when, what (a pack id, "Pass",
+-- "Gift" or "GiftIn"), the pack or pass id, the Infinity Gems it gave, and the other player of a
+-- gift (0 for none).
+export type ShopLogEntry = {
+	time: number,
+	kind: string,
+	id: string,
+	gems: number,
+	userId: number,
+}
+
+-- The player a gift the save's owner is buying is for (ShopService), kept until its receipt is
+-- done so a retried receipt still reaches them. userId 0 for none.
+export type GiftTarget = {
+	pass: string,
+	userId: number,
+	name: string,
+	time: number,
+}
+
 -- Everything saved for a player. Only plain values (numbers, strings, booleans, tables of them):
 -- the DataStore can't keep anything else.
 export type SaveData = {
@@ -141,8 +161,12 @@ export type SaveData = {
 	xp: number,
 	-- Owned heroes by hero id.
 	heroes: { [string]: HeroSave },
-	-- Hero ids, front slot first.
+	-- Hero ids, front slot first: the active team, the one that fights.
 	team: { string },
+	-- The saved teams (TeamSlots.PRESETS of them, the Heroes menu's tabs 1 to 4), each like `team`,
+	-- and which one is active. The active one is always `team` (Progress keeps them the same).
+	teamPresets: { { string } },
+	activePreset: number,
 	-- The highest wave cleared.
 	bestWave: number,
 	-- The wave the run starts from when the player comes back: the wave after the last boss beaten.
@@ -156,6 +180,9 @@ export type SaveData = {
 	pity: number,
 	-- The latest summons, oldest first (SummonConfig.LOG_LENGTH).
 	summonLog: { SummonTypes.SummonLogEntry },
+	-- Mythic tokens: a Mythic duplicate at the top grade gives one, and SummonConfig.CRAFT_TOKENS of
+	-- them craft a Mythic the player picks (the BAG's USE). 0 in saves from before them.
+	mythicTokens: number,
 	-- Unhatched eggs (PetConfig: they drop from boss waves and first-time milestones).
 	eggs: number,
 	-- Owned pets, in the order they hatched (at most PetConfig.STORAGE).
@@ -211,6 +238,19 @@ export type SaveData = {
 	raids: RaidsSave,
 	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
 	rewards: RewardsSave,
+	-- The Robux shop (docs/MONETIZATION.md, ShopService): Infinity Gems (bought with Robux only),
+	-- the gamepasses owned by ShopConfig pass id ("Bought" or "Gift"), the packs whose doubled first
+	-- buy was used, the latest purchase ids (receipts), the gift being bought, the purchase log, Beat
+	-- Floor's uses on its day (RewardsConfig.dayOf) and the day VIP's daily gift was last claimed.
+	infinityGems: number,
+	passes: { [string]: string },
+	packsBought: { string },
+	receipts: { string },
+	giftTarget: GiftTarget,
+	shopLog: { ShopLogEntry },
+	beatFloorDay: number,
+	beatFloorUsed: number,
+	vipGiftDay: number,
 }
 
 -- What one cleared wave gave.
@@ -254,7 +294,12 @@ export type PlayerView = {
 	bestWave: number,
 	heroes: { [string]: HeroSave },
 	team: { string },
+	-- The saved teams (the active one is `team`) and which one is active (SaveData).
+	teamPresets: { { string } },
+	activePreset: number,
 	pity: number,
+	-- Mythic tokens, as in the save.
+	mythicTokens: number,
 	-- Whether the free recruits are waiting: a new player, before their first team.
 	freeRecruits: boolean,
 	eggs: number,
@@ -288,6 +333,13 @@ export type PlayerView = {
 	-- MORE > REWARDS and MORE > SETTINGS.
 	rewards: RewardsView,
 	settings: SettingsConfig.Settings,
+	-- The Robux shop, as in the save: Infinity Gems, the passes owned, the packs whose doubled first
+	-- buy was used, Beat Floor's uses today and whether VIP's daily gift can be claimed.
+	infinityGems: number,
+	passes: { [string]: string },
+	packsBought: { string },
+	beatFloorUsed: number,
+	vipGiftReady: boolean,
 }
 
 -- One hero on a player card (the PLAYERS list's INSPECT): its level, grade, emblem (nil for none)
@@ -315,6 +367,8 @@ export type PlayerCard = {
 	team: { CardHero },
 	-- The equipped pet, nil for none.
 	pet: PetTypes.PetSave?,
+	-- Owns the VIP pass: the name shows a gold VIP tag.
+	vip: boolean,
 }
 
 -- A gear piece a story win dropped.
@@ -352,6 +406,8 @@ export type StoryResult = {
 	materials: number,
 	gear: { StoryDrop },
 	sales: { GearSale }?,
+	-- Won without a fight: "Skip" (the Skip Fight pass) or "Beat" (BEAT FLOOR); nil when fought.
+	instant: string?,
 	-- Gear that dropped while the bag was full (GearConfig.BAG), and so was sold on the spot: how
 	-- many pieces, and the gems they made (not in `gems`).
 	gearSold: number,

@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 local WorldBossDefinitions = require(ReplicatedStorage.Features.WorldBoss.WorldBossDefinitions)
@@ -20,8 +21,9 @@ export type Tab = "Eggs" | "Scrolls" | "Gear" | "Misc"
 -- What USE does: Hatch opens PETS on the HATCHERY tab; Scroll gives a chosen hero the scroll's
 -- XP (`scroll` is its kind in the save); Emblem opens EMBLEMS on a chosen hero; Gear opens Heroes >
 -- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces; LootBag opens
--- a World Boss loot bag right there (WorldBoss remote's "Open").
-export type Use = "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag"
+-- a World Boss loot bag right there (WorldBoss remote's "Open"); Craft opens CRAFT MYTHIC
+-- (MythicCrafter), with SummonConfig.CRAFT_TOKENS or more.
+export type Use = "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag" | "Craft"
 
 export type BagItem = {
 	id: string,
@@ -122,6 +124,21 @@ local BagItems: { BagItem } = {
 			return view.emblemTokens
 		end,
 		use = "Emblem",
+	},
+	{
+		id = "MythicToken",
+		name = "Mythic Token",
+		tab = "Misc",
+		rarity = "Mythic",
+		about = `{SummonConfig.CRAFT_TOKENS} craft any Mythic hero you pick. A Mythic you already have gets +1 grade instead. USE opens CRAFT MYTHIC.`,
+		found = `Recruiting a Mythic hero you already have at +{SummonConfig.MAX_GRADE}.`,
+		-- Its own coin (tools/ui/make_hud_icons.py); CRAFT MYTHIC's header shows it too.
+		icon = UiIcons.MythicToken,
+		letter = "M",
+		count = function(view: PlayerView): number
+			return view.mythicTokens
+		end,
+		use = "Craft",
 	},
 	{
 		id = "Ore",

@@ -55,6 +55,9 @@ type SaveData = PlayerDataTypes.SaveData
 
 local AdminService = {}
 
+-- Infinity Gems a new throwaway save starts with, to test what they buy (docs/MONETIZATION.md).
+local ADMIN_INFINITY_GEMS = 10000
+
 -- Each player's throwaway save, kept while they're here, and whether it's on.
 local saves: { [Player]: SaveData } = {}
 local on: { [Player]: boolean } = {}
@@ -92,6 +95,12 @@ local function newSave(own: SaveData): SaveData
 	data.settings = table.clone(own.settings)
 	-- The throwaway save owns every hero, so it can field the same team.
 	data.team = table.clone(own.team)
+	data.teamPresets = table.clone(own.teamPresets)
+	data.activePreset = own.activePreset
+	-- The player's own gamepasses still count (docs/MONETIZATION.md), and the throwaway save has
+	-- Infinity Gems to test what they buy; purchases still go into the player's own save.
+	data.passes = table.clone(own.passes)
+	data.infinityGems = ADMIN_INFINITY_GEMS
 	Progress.maxEverything(data)
 	refill(data)
 	return data

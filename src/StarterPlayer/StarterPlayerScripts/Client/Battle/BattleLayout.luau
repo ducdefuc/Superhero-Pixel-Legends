@@ -36,6 +36,7 @@ export type HudLayout = {
 	gemsH: number,
 	levelPopupX: number,
 	gemsPopupX: number,
+	infinityPopupX: number,
 	-- Left navigation rail (PLAY, HEROES, BAG, PETS)
 	railX: number,
 	railY: number,
@@ -129,7 +130,8 @@ function BattleLayout.adaptiveHudLayout(
 	local levelH = math.round(h * 0.072)
 	local waveW = math.round(h * 0.515)
 	local waveH = math.round(h * 0.118)
-	local gemsW = math.round(h * 0.295)
+	-- The currency panel: Infinity Gems, gems and the shop's + (docs/MONETIZATION.md).
+	local gemsW = math.round(h * 0.43)
 	local gemsH = math.round(h * 0.072)
 
 	local fallbackTopbar = math.round(h * 0.175)
@@ -205,7 +207,8 @@ function BattleLayout.adaptiveHudLayout(
 		gemsW = gemsW,
 		gemsH = gemsH,
 		levelPopupX = math.round(levelX + levelW * 0.5),
-		gemsPopupX = math.round(gemsRightX - gemsW * 0.5),
+		gemsPopupX = math.round(gemsRightX - gemsW * 0.36),
+		infinityPopupX = math.round(gemsRightX - gemsW * 0.78),
 		railX = pad,
 		railY = railY,
 		tileW = tileW,
@@ -232,7 +235,9 @@ function BattleLayout.rightColumnRow(layout: HudLayout, row: number): (number, n
 	local height = math.round(layout.viewH * 0.048)
 	local gap = math.max(4, math.round(layout.viewH * 0.009))
 	local gemsY = layout.topY + math.round(layout.viewH * 0.004)
-	local width = if row == 1 then layout.gemsW else math.min(layout.gemsW, math.round(layout.viewH * 0.17))
+	local width = if row == 1
+		then math.min(layout.gemsW, math.round(layout.viewH * 0.295))
+		else math.min(layout.gemsW, math.round(layout.viewH * 0.17))
 	local y = gemsY + layout.gemsH + gap + (row - 1) * (height + gap)
 	return layout.gemsRightX - width, y, width, height
 end

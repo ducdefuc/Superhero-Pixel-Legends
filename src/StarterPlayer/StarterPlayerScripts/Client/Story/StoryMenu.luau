@@ -29,7 +29,8 @@ local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitio
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local ResultKit = require(script.Parent.Parent.UI.ResultKit)
-local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 type AutoMode = "Off" | "Next" | "Repeat"
 local GearPreview = require(script.Parent.Parent.UI.GearPreview)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -57,6 +58,12 @@ export type Callbacks = {
 	onAuto: ((AutoMode) -> ())?,
 	onEdit: (() -> ())?,
 	onBag: (() -> ())?,
+	-- SKIP (the Skip Fight pass) or BEAT (Infinity Gems) on the map: win the stage at once (the
+	-- server's "InstantStage"; it answers StageResult or StageRefused). `how` is "Skip" or "Beat".
+	onInstant: ((key: string, difficulty: Difficulty, how: string) -> ())?,
+	-- A locked SKIP, or BEAT without enough Infinity Gems: the SHOP at that pass (the Infinity Gems
+	-- tab if nil), with `hint` saying why.
+	onShop: ((passId: string?, hint: string) -> ())?,
 }
 
 type ChapterCard = {
@@ -129,6 +136,8 @@ type Details = {
 	best: { ImageLabel },
 	eggHint: Frame,
 	fight: SuperheroTheme.ArcadeButton,
+	-- Beside FIGHT: SKIP on a cleared stage, BEAT on an open one not cleared yet (docs/MONETIZATION.md).
+	instant: SuperheroTheme.ArcadeButton,
 }
 
 type Result = {
@@ -197,6 +206,10 @@ export type StoryMenu = {
 	result: Result,
 	-- The preview of a tapped chapter gear piece (UI/GearPreview, as in the World Boss menu).
 	preview: GearPreview.Preview,
+	-- What the button beside FIGHT does for the stage shown: "Skip", "Beat" or nil (hidden).
+	instantHow: string?,
+	-- Closes BEAT FLOOR's "are you sure" popup while it's up.
+	confirmClose: (() -> ())?,
 }
 
 local StoryMenu = {}
@@ -218,6 +231,9 @@ local MAP_PALETTE: ButtonPalette =
 	{ top = COLORS.CobaltLight, mid = COLORS.Cobalt, deep = COLORS.CobaltDeep, text = COLORS.White }
 local REPLAY_PALETTE: ButtonPalette =
 	{ top = COLORS.GoldLight, mid = COLORS.Gold, deep = COLORS.AmberDeep, text = COLORS.White }
+-- SKIP and BEAT, the shop's buttons on the map.
+local INSTANT_PALETTE: ButtonPalette =
+	{ top = COLORS.PurpleLight, mid = COLORS.Purple, deep = COLORS.PurpleDeep, text = COLORS.White }
 
 -- Background zone display names (used for multi-zone chapters like Chapter 9: Chinatown -> Oscorp Lab).
 local ZONE_NAMES: { [string]: string } = {
@@ -338,14 +354,16 @@ local function lightStars(stars: { ImageLabel }, lit: number)
 	end
 end
 
--- An enemy's drop chances (StoryConfig.drops) as RichText, the rarest last (as the gear strip).
-local function dropText(chances: { [string]: number }): string
+-- An enemy's drop chances (StoryConfig.drops) as RichText, the rarest last (as the gear strip), with
+-- `view`'s 2x DROPS counted.
+local function dropText(chances: { [string]: number }, view: PlayerView?): string
 	local parts = {}
 	for _, rarity in DROP_ORDER do
 		local chance = chances[rarity]
 		if chance and chance > 0 then
 			local color = (COLORS.Rarity[rarity] or COLORS.OffWhite):ToHex()
-			table.insert(parts, `<font color="#{color}">{RARITY_LETTERS[rarity]} {MenuKit.percent(chance)}</font>`)
+			local shown = MenuKit.percent(Passes.dropChance(view, chance))
+			table.insert(parts, `<font color="#{color}">{RARITY_LETTERS[rarity]} {shown}</font>`)
 		end
 	end
 	return table.concat(parts, "  ")
@@ -354,8 +372,9 @@ end
 local RANK_NAMES: { [string]: string } = { Boss = "BOSS", Elite = "ELITE", Goon = "GOON" }
 
 -- Where a chapter piece drops, for its preview: the chapter and stage, and its chance per kill on the
--- chosen stage (its rarity's chance from the stage's best enemy for it, shared by the chapter's pieces
--- of that rarity, as the drop is rolled). Pieces this stage can't drop say which stages do.
+-- chosen stage (its rarity's chance from the stage's best enemy for it, 2x DROPS counted, shared by the
+-- chapter's pieces of that rarity, as the drop is rolled). Pieces this stage can't drop say which
+-- stages do.
 local function gearSource(menu: StoryMenu, gearId: string): GearPreview.Source
 	local _, chapter, stage = StoryDefinitions.find(menu.selected)
 	local rarity = GearDefinitions[gearId].rarity
@@ -379,7 +398,7 @@ local function gearSource(menu: StoryMenu, gearId: string): GearPreview.Source
 	end
 	local chance: string
 	if best > 0 then
-		chance = `{MenuKit.percent(best / math.max(same, 1))} / {RANK_NAMES[bestRank]}`
+		chance = `{MenuKit.percent(Passes.dropChance(menu.view, best) / math.max(same, 1))} / {RANK_NAMES[bestRank]}`
 	elseif (chances.Boss[rarity] or 0) > 0 then
 		chance = "BOSS STAGES"
 	else
@@ -847,7 +866,12 @@ local function buildEnemySlot(index: number, parent: Instance): EnemySlot
 	}
 end
 
-local function buildDetails(content: Frame, onFight: () -> (), onGear: (index: number) -> ()): Details
+local function buildDetails(
+	content: Frame,
+	onFight: () -> (),
+	onGear: (index: number) -> (),
+	onInstant: () -> ()
+): Details
 	local deck = Instance.new("Frame")
 	deck.Name = "Stage"
 	deck.BackgroundTransparency = 1
@@ -1237,6 +1261,21 @@ local function buildDetails(content: Frame, onFight: () -> (), onGear: (index: n
 	setButtonIconVisible(fight, false)
 	fight.root.Activated:Connect(onFight)
 
+	-- SKIP (a cleared stage, Skip Fight pass) or BEAT (an open one not cleared yet, Infinity Gems)
+	-- beside FIGHT, which narrows while it shows (refreshDetails).
+	local instant = SuperheroTheme.arcadeButton({
+		name = "Instant",
+		text = "SKIP",
+		position = UDim2.fromScale(0.56, 0.64),
+		size = UDim2.fromScale(0.4, 0.315),
+		parent = actionCard,
+		palette = INSTANT_PALETTE,
+		icon = UiIcons.InfinityGem,
+		zIndex = 8,
+	})
+	instant.root.Visible = false
+	instant.root.Activated:Connect(onInstant)
+
 	return {
 		stageCode = stageCode,
 		stageCodeText = stageCodeText,
@@ -1262,6 +1301,7 @@ local function buildDetails(content: Frame, onFight: () -> (), onGear: (index: n
 		best = best,
 		eggHint = eggHint,
 		fight = fight,
+		instant = instant,
 	}
 end
 
@@ -2200,7 +2240,8 @@ local function refreshDetails(menu: StoryMenu)
 		end
 	end
 
-	-- Guaranteed Win Rewards tray (using actual pixel-art icons!)
+	-- Guaranteed Win Rewards tray (using actual pixel-art icons!), the gems with VIP and 2x GEMS
+	-- counted as the win pays them (StoryProgress.finish).
 	local cleared = StoryRules.cleared(progress, difficulty, key)
 	local pay = StoryRules.winPay(key, difficulty, not cleared)
 	if cleared then
@@ -2209,7 +2250,8 @@ local function refreshDetails(menu: StoryMenu)
 		details.firstClearText.TextColor3 = COLORS.Muted
 	else
 		details.firstClearBadge.BackgroundColor3 = COLORS.Gold
-		details.firstClearText.Text = `1ST CLEAR +{StoryRules.firstClearGems(stage, difficulty)} GEMS`
+		details.firstClearText.Text =
+			`1ST CLEAR +{Passes.gems(view, StoryRules.firstClearGems(stage, difficulty))} GEMS`
 		details.firstClearText.TextColor3 = COLORS.Ink
 	end
 
@@ -2221,7 +2263,7 @@ local function refreshDetails(menu: StoryMenu)
 	local rewardSpecs: { { icon: string?, text: string, textColor: Color3, rimColor: Color3, weight: number } } = {
 		{
 			icon = UiIcons.Gem,
-			text = `+{pay.gems}`,
+			text = `+{Passes.gems(view, pay.gems)}`,
 			textColor = COLORS.CyanLight,
 			rimColor = COLORS.CyanDeep,
 			weight = 1.05,
@@ -2293,11 +2335,11 @@ local function refreshDetails(menu: StoryMenu)
 	local drops = StoryConfig.RULES[difficulty].drops
 	local lines = {}
 	if stage.kind == "Boss" then
-		table.insert(lines, `BOSS: {dropText(drops.Boss)}`)
+		table.insert(lines, `BOSS: {dropText(drops.Boss, view)}`)
 	elseif stage.kind == "Elite" then
-		table.insert(lines, `ELITE: {dropText(drops.Elite)}`)
+		table.insert(lines, `ELITE: {dropText(drops.Elite, view)}`)
 	end
-	table.insert(lines, `GOONS: {dropText(drops.Goon)}`)
+	table.insert(lines, `GOONS: {dropText(drops.Goon, view)}`)
 	for index, line in details.dropLines do
 		line.Text = lines[index] or ""
 	end
@@ -2345,6 +2387,28 @@ local function refreshDetails(menu: StoryMenu)
 		fight.setText(if cleared then "REPLAY" else "FIGHT!")
 		setButtonIconVisible(fight, false)
 	end
+
+	-- SKIP / BEAT beside FIGHT (docs/MONETIZATION.md): SKIP on a stage cleared on this difficulty
+	-- (the Skip Fight pass; locked without it), BEAT on an open stage not cleared yet (Infinity Gems).
+	local how: string? = nil
+	if chapter.playable and #stage.rounds > 0 and StoryRules.unlocked(progress, difficulty, key) then
+		how = if cleared then "Skip" else "Beat"
+	end
+	menu.instantHow = how
+	local instant = details.instant
+	instant.root.Visible = how ~= nil
+	fight.root.Size = UDim2.fromScale(if how then 0.5 else 0.92, 0.315)
+	if how == "Skip" then
+		local owned = Passes.has(view, "SkipFight")
+		instant.setText("SKIP")
+		instant.setPalette(if owned then INSTANT_PALETTE else SLATE)
+		instant.setIcon(if owned then UiIcons.ShopArt.Passes.SkipFight else UiIcons.Lock)
+	elseif how == "Beat" then
+		instant.setText("BEAT")
+		instant.setPalette(INSTANT_PALETTE)
+		instant.setIcon(UiIcons.InfinityGem)
+	end
+	setButtonIconVisible(instant, true)
 end
 
 local function refresh(menu: StoryMenu)
@@ -2447,7 +2511,7 @@ local function route(menu: StoryMenu)
 	end
 	local view = menu.view
 	local before = result.bagFull
-	result.bagFull = view ~= nil and #view.gear >= GearConfig.BAG
+	result.bagFull = view ~= nil and #view.gear >= Passes.gearBag(view)
 	if before ~= result.bagFull then
 		setAuto(menu, "Off")
 	end
@@ -2458,8 +2522,14 @@ local function resultLeave(menu: StoryMenu)
 		return
 	end
 	setAuto(menu, "Off")
+	local shown = menu.result.shown
 	StoryMenu.hideResult(menu)
-	menu.callbacks.onInfinite()
+	if shown and shown.instant then
+		-- A SKIP or BEAT didn't leave whatever was being fought: just close.
+		menu.callbacks.onClose()
+	else
+		menu.callbacks.onInfinite()
+	end
 end
 
 local function resultReplay(menu: StoryMenu)
@@ -2568,6 +2638,71 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 			SoundPlayer.play("ui_click")
 			menu.preview.open(gearId, gearSource(menu, gearId))
 		end
+	end, function()
+		-- SKIP or BEAT. The server checks it all again (Shop/StageSkips).
+		local how = menu.instantHow
+		local view = menu.view
+		local onInstant = callbacks.onInstant
+		if how == nil or view == nil or onInstant == nil or menu.confirmClose then
+			return
+		end
+		local key, difficulty = menu.selected, menu.difficulty
+		local onShop = callbacks.onShop
+		if how == "Skip" then
+			if not Passes.has(view, "SkipFight") then
+				SoundPlayer.play("ui_error")
+				if onShop then
+					onShop("SkipFight", "SKIP NEEDS THE SKIP FIGHT PASS")
+				else
+					showToast(menu, "SKIP NEEDS THE SKIP FIGHT PASS", COLORS.CrimsonLight)
+				end
+				return
+			end
+			SoundPlayer.play("ui_click")
+			onInstant(key, difficulty, "Skip")
+			return
+		end
+		local cost = ShopConfig.BEAT_FLOOR_COST
+		local left = ShopConfig.BEAT_FLOOR_PER_DAY - view.beatFloorUsed
+		if left < 1 then
+			SoundPlayer.play("ui_error")
+			showToast(menu, "NO BEAT FLOORS LEFT TODAY: 10 MORE AT MIDNIGHT UTC", COLORS.CrimsonLight)
+			return
+		elseif view.infinityGems < cost then
+			SoundPlayer.play("ui_error")
+			if onShop then
+				onShop(nil, `BEAT NEEDS {cost} INFINITY GEMS`)
+			else
+				showToast(menu, `BEAT NEEDS {cost} INFINITY GEMS`, COLORS.CrimsonLight)
+			end
+			return
+		end
+		-- Infinity Gems are bought with Robux: ask first.
+		SoundPlayer.play("ui_click")
+		local _, _, stage = StoryDefinitions.find(key)
+		local name = if stage then `{StoryDefinitions.label(key)} {stage.name}` else StoryDefinitions.label(key)
+		local function closed()
+			menu.confirmClose = nil
+		end
+		menu.confirmClose = ResultKit.dialog(
+			menuLayer,
+			"BEAT FLOOR",
+			`WIN {name} ({StoryConfig.RULES[difficulty].name}) NOW FOR {cost} INFINITY GEMS? `
+				.. `1 STAR, ITS REWARDS, DROPS AND FIRST-CLEAR BONUS. {left} OF {ShopConfig.BEAT_FLOOR_PER_DAY} LEFT TODAY.`,
+			{},
+			{
+				{ label = "CANCEL", palette = SLATE, go = closed },
+				{
+					label = `BEAT FOR {cost}`,
+					palette = INSTANT_PALETTE,
+					go = function()
+						closed()
+						onInstant(key, difficulty, "Beat")
+					end,
+				},
+			},
+			closed
+		)
 	end)
 
 	local footer = SuperheroTheme.text(
@@ -2738,6 +2873,11 @@ end
 
 function StoryMenu.close(menu: StoryMenu)
 	menu.preview.close()
+	local confirmClose = menu.confirmClose
+	if confirmClose then
+		menu.confirmClose = nil
+		confirmClose()
+	end
 	if not menu.modal.shade.Visible then
 		return
 	end
@@ -2870,6 +3010,13 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		result.title.Text = "DEFEATED"
 		result.title.TextColor3 = COLORS.CrimsonLight
 	end
+	-- SKIP and BEAT FLOOR win without a fight (docs/MONETIZATION.md).
+	local instant = shown.instant
+	if instant == "Skip" then
+		result.title.Text = "STAGE SKIPPED!"
+	elseif instant == "Beat" then
+		result.title.Text = "FLOOR BEATEN!"
+	end
 
 	local diffColor = StoryMenu.difficultyColor(difficulty)
 	result.subtitle.Text =
@@ -2893,6 +3040,19 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 			result.lines[index].Text = "TIME STAR REQUIRES A WIN"
 		end
 		result.lines[index].TextColor3 = if met[index] then COLORS.OffWhite else COLORS.Muted
+	end
+	if instant then
+		local stars = if shown.stars == 1 then "1 STAR" else `{shown.stars} STARS`
+		result.lines[1].Text = if instant == "Skip" then "WON WITH SKIP FIGHT" else "WON WITH BEAT FLOOR"
+		result.lines[2].Text = if instant == "Skip" then `{stars}, YOUR BEST` else stars
+		result.lines[3].Text = if instant == "Skip"
+			then "NO FIGHT NEEDED"
+			else `{ShopConfig.BEAT_FLOOR_COST} INFINITY GEMS SPENT`
+		for index = 1, 3 do
+			result.checks[index].Visible = index < 3
+			result.crosses[index].Visible = false
+			result.lines[index].TextColor3 = COLORS.OffWhite
+		end
 	end
 
 	for _, row in { result.rewards, result.drops } do

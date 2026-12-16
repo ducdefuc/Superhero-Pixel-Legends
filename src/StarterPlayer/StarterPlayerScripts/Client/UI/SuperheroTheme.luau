@@ -902,9 +902,13 @@ function SuperheroTheme.arcadeButton(options: {
 		setText = function(text: string)
 			label.Text = text
 		end,
+		-- "" hides the icon and gives the text the button's full width again.
 		setIcon = function(image: string)
 			if iconImg then
 				iconImg.Image = image
+				iconImg.Visible = image ~= ""
+				label.Position = if image ~= "" then textPos else UDim2.fromScale(0.08, 0.12)
+				label.Size = if image ~= "" then textSize else UDim2.fromScale(0.84, 0.64)
 			end
 		end,
 	}

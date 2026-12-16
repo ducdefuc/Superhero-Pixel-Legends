@@ -380,7 +380,19 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	portrait.ZIndex = 7
 	MenuKit.showArt(portrait, if lead then lead.heroId else nil, true, false)
 
-	text("Name", string.upper(data.displayName), COLORS.White, UDim2.fromScale(0, 0.39), UDim2.fromScale(1, 0.07), left)
+	local nameLabel = text(
+		"Name",
+		string.upper(data.displayName),
+		COLORS.White,
+		UDim2.fromScale(0, 0.39),
+		UDim2.fromScale(1, 0.07),
+		left
+	)
+	if data.vip then
+		-- VIP's gold tag in front of the name.
+		nameLabel.RichText = true
+		nameLabel.Text = `<font color="#FFD24A">[VIP]</font> {nameLabel.Text}`
+	end
 	text(
 		"Who",
 		`LEVEL {data.level}   @{string.upper(data.name)}`,

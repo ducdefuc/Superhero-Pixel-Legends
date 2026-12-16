@@ -80,10 +80,11 @@ function BossRushRules.dropChances(boss: Boss): { number }
 	return chances
 end
 
--- The piece a win against the boss drops, or nil (the usual: no gear).
-function BossRushRules.rollDrop(rng: Random, boss: Boss): string?
+-- The piece a win against the boss drops, or nil (the usual: no gear). `times` (2x DROPS:
+-- Passes.dropTimes, 1 if nil) multiplies every chance.
+function BossRushRules.rollDrop(rng: Random, boss: Boss, times: number?): string?
 	local chances = BossRushRules.dropChances(boss)
-	local roll = rng:NextNumber()
+	local roll = rng:NextNumber() / (times or 1)
 	for index, chance in chances do
 		roll -= chance
 		if roll < 0 then

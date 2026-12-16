@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local Hatching = require(script.Parent.Hatching)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
@@ -28,7 +29,7 @@ local function readIds(value: unknown): { number }?
 	end
 	local list = value :: { [unknown]: unknown }
 	local ids: { number } = {}
-	for index = 1, PetConfig.STORAGE + 1 do
+	for index = 1, Passes.LARGEST_PET_STORAGE + 1 do
 		local id = list[index]
 		if id == nil then
 			break
@@ -37,7 +38,7 @@ local function readIds(value: unknown): { number }?
 		end
 		table.insert(ids, id :: number)
 	end
-	return if #ids > 0 and #ids <= PetConfig.STORAGE then ids else nil
+	return if #ids > 0 and #ids <= Passes.LARGEST_PET_STORAGE then ids else nil
 end
 
 function PetService.start()

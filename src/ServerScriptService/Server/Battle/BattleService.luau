@@ -54,6 +54,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
@@ -63,6 +64,10 @@ local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
+local StageSkips = require(script.Parent.Parent.Shop.StageSkips)
+local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local BattleSim = require(script.Parent.BattleSim)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
@@ -169,6 +174,24 @@ local function readTeam(value: unknown): { string }?
 	return team
 end
 
+-- The Heroes menu's saved teams (TeamSlots.PRESETS of them), each read like readTeam; nil if any
+-- isn't a team.
+local function readTeams(value: unknown): { { string } }?
+	if typeof(value) ~= "table" then
+		return nil
+	end
+	local list = value :: { [any]: any }
+	local teams = {}
+	for index = 1, TeamSlots.PRESETS do
+		local team = readTeam(list[index])
+		if team == nil then
+			return nil
+		end
+		teams[index] = team
+	end
+	return teams
+end
+
 -- A new battle for the player from their save: their Infinite run from its checkpoint, or a story
 -- stage. Nil if they have no team yet.
 local function newRun(
@@ -202,6 +225,7 @@ local function newRun(
 	local battle = BattleSim.new(team, Random.new(), save.checkpoint, countOrigins, Progress.battlePet(save), story)
 	battle.auto = save.settings.auto
 	battle.unkillable = unkillable[player] == true
+	battle.revivable = true
 	return {
 		battle = battle,
 		speed = if table.find(BattleConfig.SPEEDS, save.settings.speed) then save.settings.speed else 1,
@@ -465,6 +489,105 @@ function BattleService.startStage(player: Player, key: unknown, difficulty: unkn
 	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
+	return true, ""
+end
+
+-- What a battle is, for the shop log's line on a REVIVE.
+local function battleMode(run: Running): string
+	if run.story then
+		return "Story " .. run.story.key
+	elseif run.raid then
+		return "Raid"
+	elseif run.rush then
+		return "Boss Rush"
+	elseif run.origin then
+		return "Origin Boss"
+	end
+	return "Infinite"
+end
+
+-- REVIVE in a solo battle waiting on one: takes its Infinity Gems and stands the team back up.
+-- Returns why not, or nil once it did.
+function BattleService.revive(player: Player, run: Running): string?
+	local save = PlayerDataService.get(player)
+	local cost = BattleSim.reviveCost(run.battle)
+	if save == nil or cost == nil or not BattleSim.reviveOffered(run.battle) then
+		return "NO REVIVE RIGHT NOW"
+	end
+	if not InfinitySpend.spend(save, cost, "Revive", battleMode(run)) then
+		return "NOT ENOUGH INFINITY GEMS"
+	end
+	BattleSim.revive(run.battle)
+	PlayerDataService.changed(player)
+	flushQueued(player, run)
+	return nil
+end
+
+-- SKIP (the Skip Fight pass, on a stage cleared before) or BEAT FLOOR (Infinity Gems, on one not
+-- cleared yet): the stage `key` on `difficulty` is won at once, and whatever the player is fighting
+-- goes on. Its enemies roll their drops as if they fell, then it pays as a win (Shop/StageSkips).
+-- Returns whether it did, and why not.
+function BattleService.instantStage(player: Player, key: unknown, difficulty: unknown, how: unknown): (boolean, string)
+	local save = PlayerDataService.get(player)
+	local remote = eventsRemote
+	if save == nil or remote == nil then
+		return false, "YOUR SAVE ISN'T LOADED YET"
+	end
+	local level = StoryRules.readDifficulty(difficulty)
+	if typeof(key) ~= "string" or level == nil or (how ~= "Skip" and how ~= "Beat") then
+		return false, "NO SUCH STAGE"
+	end
+	local way: StageSkips.How = if how == "Skip" then "Skip" else "Beat"
+	local now = os.time()
+	local problem, stars = StageSkips.check(save, key, level, way, now)
+	if problem then
+		return false, problem
+	end
+	local _, _, stage = StoryDefinitions.find(key)
+	if stage == nil or not StageSkips.spend(save, key, way, now) then
+		return false, "NO SUCH STAGE"
+	end
+	local drops: { PlayerDataTypes.StoryDrop } = {}
+	local sales: { PlayerDataTypes.GearSale } = {}
+	local sold, soldGems, autoSold, autoSoldGems = 0, 0, 0, 0
+	for _, round in stage.rounds do
+		for _, enemyId in round do
+			local drop, gems, auto = PlayerDataService.storyDrop(player, key, level, enemyId)
+			if drop then
+				if gems > 0 then
+					table.insert(sales, { gearId = drop.gearId, quality = drop.quality, auto = auto, gems = gems })
+				end
+				if auto then
+					autoSold += 1
+					autoSoldGems += gems
+				elseif gems > 0 then
+					sold += 1
+					soldGems += gems
+				else
+					table.insert(drops, drop)
+				end
+			end
+		end
+	end
+	local result = PlayerDataService.stageOver(
+		player,
+		key,
+		level,
+		true,
+		0,
+		0,
+		drops,
+		sold,
+		soldGems,
+		autoSold,
+		autoSoldGems,
+		stars
+	)
+	if result then
+		result.sales = sales
+		result.instant = way
+		remote:FireClient(player, "StageResult", result)
+	end
 	return true, ""
 end
 
@@ -1294,7 +1417,9 @@ function BattleService.start()
 				return
 			elseif parties.active(id) or (action == "SetAutoRaid" and parties.contains(id)) then
 				local ok, reason = parties.input(id, action, value, extra)
-				if not ok and action ~= "Ultimate" and action ~= "Ability" then
+				if not ok and action == "Revive" then
+					battleEvents:FireClient(player, "ReviveRefused", reason)
+				elseif not ok and action ~= "Ultimate" and action ~= "Ability" then
 					battleEvents:FireClient(player, "RaidPartyRefused", reason)
 				end
 				return
@@ -1310,6 +1435,12 @@ function BattleService.start()
 			elseif action == "StartStage" then
 				local started, reason = BattleService.startStage(player, value, extra)
 				if not started then
+					battleEvents:FireClient(player, "StageRefused", reason)
+				end
+				return
+			elseif action == "InstantStage" then
+				local done, reason = BattleService.instantStage(player, value, extra, squad)
+				if not done then
 					battleEvents:FireClient(player, "StageRefused", reason)
 				end
 				return
@@ -1370,6 +1501,18 @@ function BattleService.start()
 					battleEvents:FireClient(player, "RushExpired", value)
 				end
 				return
+			elseif action == "SetTeams" then
+				-- The Heroes menu closed: its saved teams (tabs 1 to 4) and the one that fights. Saved
+				-- whether or not a battle is running; a running one picks the team up (refresh).
+				local teams = readTeams(value)
+				if
+					teams
+					and typeof(extra) == "number"
+					and PlayerDataService.setTeams(player, teams, extra :: number)
+				then
+					BattleService.refresh(player)
+				end
+				return
 			elseif action == "CraftDivine" then
 				if typeof(value) ~= "number" or value ~= value then
 					return
@@ -1388,8 +1531,15 @@ function BattleService.start()
 			end
 			if action == "SetSpeed" then
 				if typeof(value) == "number" and table.find(BattleConfig.SPEEDS, value) then
-					run.speed = value
-					battleEvents:FireClient(player, "Speed", value)
+					-- 3x needs the 3X SPEED pass: without it the button wraps round to 1x and the
+					-- client points at the pass.
+					local speed = value
+					if not Passes.speedAllowed(PlayerDataService.get(player), speed) then
+						battleEvents:FireClient(player, "SpeedLocked", speed)
+						speed = BattleConfig.SPEEDS[1]
+					end
+					run.speed = speed
+					battleEvents:FireClient(player, "Speed", speed)
 					PlayerDataService.saveSettings(player, run.speed, run.battle.auto)
 				end
 			elseif action == "SetAuto" then
@@ -1403,6 +1553,15 @@ function BattleService.start()
 					run.paused = value
 					battleEvents:FireClient(player, "Paused", value)
 				end
+			elseif action == "Revive" then
+				-- REVIVE (docs/MONETIZATION.md): the whole team is down and the player pays Infinity Gems
+				-- to stand it back up.
+				local problem = BattleService.revive(player, run)
+				if problem then
+					battleEvents:FireClient(player, "ReviveRefused", problem)
+				end
+			elseif action == "GiveUp" then
+				BattleSim.declineRevive(run.battle)
 			elseif action == "SetTeam" then
 				local team = readTeam(value)
 				if team and PlayerDataService.setTeam(player, team) then

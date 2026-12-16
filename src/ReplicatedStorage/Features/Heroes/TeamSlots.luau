@@ -17,6 +17,10 @@ TeamSlots.SIZE = #BattleConfig.HERO_HOME_X
 -- A place nobody stands in.
 TeamSlots.OPEN = ""
 
+-- How many teams a player can save (the Heroes menu's team tabs 1 to 4, owner 2026-12-16). One of
+-- them is the active team, the one that fights (SaveData.team).
+TeamSlots.PRESETS = 4
+
 -- The places' names. Front is the enemies' side (owner, 2026-12-11): they come from the right, and
 -- whoever stands closest to them gets hit first, so place 1 (the furthest right, BattleConfig) is
 -- the front, then place 2. Left and right were the screen's at first; the owner swapped them

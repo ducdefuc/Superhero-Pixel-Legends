@@ -212,9 +212,10 @@ end
 
 -- Single-drop gear roll: at most one piece per clear, rarest first, each item occupying its own
 -- fixed rate slice.
-function Rules.rollDrop(boss: Boss, index: number, rng: Random): string?
+-- `times` (2x DROPS: Passes.dropTimes, 1 if nil) multiplies every chance.
+function Rules.rollDrop(boss: Boss, index: number, rng: Random, times: number?): string?
 	local odds = Config.ODDS[index]
-	local roll = rng:NextNumber()
+	local roll = rng:NextNumber() / (times or 1)
 	local floor = 0
 	for _, rarity in Config.RARITIES do
 		local rate = odds[rarity] or 0

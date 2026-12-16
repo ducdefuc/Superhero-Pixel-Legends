@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 local Definitions = require(ReplicatedStorage.Features.WorldBoss.WorldBossDefinitions)
-local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Rules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
@@ -86,7 +86,8 @@ function WorldBossProgress.pay(data: Save, userId: number, results: { [number]: 
 		end
 		local boss = Definitions.byId[result.boss] or Rules.bossOf(entry.window)
 		local rank = WorldBossStore.rankIn(result, userId)
-		local bags = Rules.bagsFor(entry.damage, rank, result.fell)
+		-- 2x DROPS doubles the bags (Passes.dropTimes).
+		local bags = Rules.bagsFor(entry.damage, rank, result.fell) * Passes.dropTimes(data)
 		if bags > 0 then
 			save.bags[boss.bag] = (save.bags[boss.bag] or 0) + bags
 		end
@@ -117,7 +118,7 @@ function WorldBossProgress.open(data: Save, bagId: string, count: number, rng: R
 	if held <= 0 then
 		return nil, "NO BAGS TO OPEN"
 	end
-	if #data.gear >= GearConfig.BAG then
+	if #data.gear >= Passes.gearBag(data) then
 		return nil, "YOUR BAG IS FULL"
 	end
 	count = math.clamp(math.floor(count), 1, math.min(held, Config.OPEN_ALL_MAX))
@@ -132,7 +133,7 @@ function WorldBossProgress.open(data: Save, bagId: string, count: number, rng: R
 		stopped = "",
 	}
 	for _ = 1, count do
-		if #data.gear >= GearConfig.BAG then
+		if #data.gear >= Passes.gearBag(data) then
 			opened.stopped = "YOUR BAG IS FULL"
 			break
 		end

@@ -14,6 +14,7 @@ local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
@@ -30,9 +31,9 @@ local StoryProgress = {}
 local DROP_RARITIES = { "Rare", "Epic", "Legendary", "Mythic" }
 
 -- One roll against the chances of each rarity (StoryConfig.drops), the rarest first: the rarity
--- that dropped, or nil.
-local function rollRarity(rng: Random, chances: { [string]: number }): string?
-	local roll = rng:NextNumber()
+-- that dropped, or nil. `times` (2x DROPS: Passes.dropTimes) multiplies every chance.
+local function rollRarity(rng: Random, chances: { [string]: number }, times: number): string?
+	local roll = rng:NextNumber() / times
 	for rank = #DROP_RARITIES, 1, -1 do
 		local chance = chances[DROP_RARITIES[rank]] or 0
 		if roll < chance then
@@ -45,12 +46,19 @@ end
 
 -- What the enemy `enemyId` drops as it falls in the stage `key` on `difficulty`, if anything: a
 -- piece of the chapter's gear of the rolled rarity, or of the best rarity below it the chapter has.
-function StoryProgress.rollDrop(rng: Random, key: string, enemyId: string, difficulty: Difficulty): string?
+-- `times` (2x DROPS: Passes.dropTimes, 1 if nil) multiplies every chance.
+function StoryProgress.rollDrop(
+	rng: Random,
+	key: string,
+	enemyId: string,
+	difficulty: Difficulty,
+	times: number?
+): string?
 	local act, chapter = StoryDefinitions.find(key)
 	if act == nil or chapter == nil or StoryConfig.RULES[difficulty] == nil then
 		return nil
 	end
-	local rarity = rollRarity(rng, StoryRules.dropChances(enemyId, difficulty))
+	local rarity = rollRarity(rng, StoryRules.dropChances(enemyId, difficulty), times or 1)
 	if rarity == nil then
 		return nil
 	end
@@ -76,7 +84,8 @@ end
 -- The stage `key` on `difficulty` ended: won or lost, with `falls` heroes fallen in `seconds` of
 -- battle. Gives what it's worth and keeps the best stars. `drops` is the gear its enemies dropped
 -- (already in the bag), and `sold` and `soldGems` the pieces a full bag sold and their gems (already
--- given); the result shows them. Nil if there's no such stage.
+-- given); the result shows them. `forcedStars`, if given, is what the win earns in place of the falls and
+-- time (SKIP and BEAT FLOOR: Shop/StageSkips). Nil if there's no such stage.
 function StoryProgress.finish(
 	data: SaveData,
 	key: string,
@@ -87,7 +96,8 @@ function StoryProgress.finish(
 	rng: Random,
 	drops: { PlayerDataTypes.StoryDrop },
 	sold: number,
-	soldGems: number
+	soldGems: number,
+	forcedStars: number?
 ): StoryResult?
 	local act, chapter, stage = StoryDefinitions.find(key)
 	if act == nil or chapter == nil or stage == nil or StoryConfig.RULES[difficulty] == nil then
@@ -128,7 +138,7 @@ function StoryProgress.finish(
 		return result
 	end
 
-	local earned = StoryRules.stars(stage, falls, seconds)
+	local earned = forcedStars or StoryRules.stars(stage, falls, seconds)
 	result.stars = earned
 	result.best = math.max(previous, earned)
 	result.improved = earned > previous
@@ -136,8 +146,10 @@ function StoryProgress.finish(
 	stars[key] = result.best
 
 	local pay = StoryRules.winPay(key, difficulty, result.firstClear)
-	result.firstClearGems = if result.firstClear then StoryRules.firstClearGems(stage, difficulty) else 0
-	result.gems = pay.gems + result.firstClearGems
+	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), first clears too.
+	result.firstClearGems =
+		Passes.gems(data, if result.firstClear then StoryRules.firstClearGems(stage, difficulty) else 0)
+	result.gems = Passes.gems(data, pay.gems) + result.firstClearGems
 	result.xp = pay.xp
 	result.smallScrolls = pay.smallScrolls
 	result.mediumScrolls = pay.mediumScrolls
@@ -171,7 +183,7 @@ function StoryProgress.finish(
 	end
 	result.levelsGained = Progress.addXp(data, result.xp)
 	-- The team's heroes level by fighting too.
-	result.heroXp = math.floor(result.xp * PlayerDataConfig.HERO_XP_SHARE)
+	result.heroXp = math.floor(result.xp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
 	result.heroLevels = Progress.teamXp(data, result.heroXp)
 	return result
 end

@@ -1,0 +1,385 @@
+--!strict
+-- The Robux shop's server (docs/MONETIZATION.md, owner 2026-12-16).
+--
+-- - Infinity Gem packs are developer products. MarketplaceService.ProcessReceipt follows
+--   ProfileStore's receipt pattern: the purchase id goes into the player's own save (SaveData.receipts)
+--   with what it gave, and PurchaseGranted is returned only once a save holding it has gone through,
+--   so a crash can neither lose a purchase nor give it twice. The first buy of each pack is doubled.
+-- - Gamepasses are checked with UserOwnsGamePassAsync when a save loads and after a purchase
+--   (PromptGamePassPurchaseFinished), and kept in the save (SaveData.passes: "Bought"), so the rest of
+--   the game asks Passes.has on plain save data. Studio's test purchases count, as Roblox doesn't
+--   keep them; a live server drops a "Bought" pass Roblox says isn't owned (a refund).
+-- - GIFT: the buyer picks a player in this server ("Gift"); the player is kept in the buyer's save
+--   (SaveData.giftTarget) and the pass's gift product is prompted. Its receipt sends the pass to the
+--   receiver's save with ProfileStore:MessageAsync (PlayerDataService.message), so it arrives even if
+--   they leave meanwhile; the receiver keeps it as "Gift". A gift with nobody to go to goes to the
+--   buyer, or becomes Infinity Gems if they have the pass too (ShopConfig.GIFT_REFUND_PER_ROBUX).
+-- - Paid random items (Roblox's rules): PolicyService says per player whether they're restricted;
+--   if so (or if it can't be asked), the Infinity recruit and 2x Recruit Luck aren't sold to them
+--   (ShopService.restricted, which the recruit server asks too).
+-- - VIP's daily gift is claimed here ("ClaimVip").
+--
+-- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "Gift" (pass id,
+-- the receiver's user id), "ClaimVip" and "State"; it hears "State" ({ restricted }), "Bought"
+-- (pack id, gems, first buy), "PassGot" (pass id), "GiftSent" (pass id, name), "GiftReceived" (pass
+-- id, from name, Infinity Gems if they had it already), "GiftRefunded" (pass id, gems), "VipClaimed"
+-- (gems, Infinity Gems) and "Refused" (why).
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+
+type SaveData = PlayerDataTypes.SaveData
+type Pass = ShopConfig.Pass
+type Pack = ShopConfig.Pack
+
+local ShopService = {}
+
+local remote: RemoteEvent? = nil
+-- Whether paid random items are restricted for each player in the server (PolicyService). A
+-- player not in here yet counts as restricted.
+local restrictedFor: { [Player]: boolean } = {}
+
+local NO_TARGET: PlayerDataTypes.GiftTarget = { pass = "", userId = 0, name = "", time = 0 }
+
+local function tell(player: Player, kind: string, ...: any)
+	if remote then
+		remote:FireClient(player, kind, ...)
+	end
+end
+
+local function refuse(player: Player, reason: string)
+	tell(player, "Refused", reason)
+end
+
+local function log(data: SaveData, kind: string, id: string, gems: number, userId: number)
+	table.insert(data.shopLog, { time = os.time(), kind = kind, id = id, gems = gems, userId = userId })
+	while #data.shopLog > ShopConfig.LOG_LENGTH do
+		table.remove(data.shopLog, 1)
+	end
+end
+
+local function rememberReceipt(data: SaveData, purchaseId: string)
+	table.insert(data.receipts, purchaseId)
+	while #data.receipts > ShopConfig.RECEIPTS_KEPT do
+		table.remove(data.receipts, 1)
+	end
+end
+
+-- Gives the pass to the save (`how`: "Bought" or "Gift"). Returns whether it was new.
+local function givePass(data: SaveData, passId: string, how: string): boolean
+	if data.passes[passId] then
+		return false
+	end
+	data.passes[passId] = how
+	return true
+end
+
+-- Whether paid random items are restricted for the player (PolicyService); true until known.
+function ShopService.restricted(player: Player): boolean
+	local value = restrictedFor[player]
+	return value == nil or value == true
+end
+
+local function sendState(player: Player)
+	tell(player, "State", { restricted = ShopService.restricted(player) })
+end
+
+local function checkPolicy(player: Player)
+	local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+	if player.Parent ~= Players then
+		return
+	end
+	-- If the policy can't be read, play safe: treat paid random items as restricted.
+	restrictedFor[player] = not ok or (info :: any).ArePaidRandomItemsRestricted == true
+	sendState(player)
+end
+
+-- The player's gamepasses as Roblox has them: owned ones go into the save as "Bought"; on a live
+-- server a "Bought" one Roblox says isn't owned any more is dropped (a refund). Gifts stay.
+local function checkGamePasses(player: Player, data: SaveData)
+	local changed = false
+	for _, passId in ShopConfig.PASS_ORDER do
+		local pass = ShopConfig.PASSES[passId]
+		if pass.gamePassId ~= 0 then
+			local ok, owns =
+				pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, pass.gamePassId)
+			if ok and owns and data.passes[passId] == nil then
+				data.passes[passId] = "Bought"
+				changed = true
+			elseif ok and not owns and data.passes[passId] == "Bought" and not RunService:IsStudio() then
+				data.passes[passId] = nil
+				changed = true
+			end
+		end
+	end
+	if changed and player.Parent == Players then
+		PlayerDataService.changed(player)
+	end
+end
+
+-- A pack's receipt: its Infinity Gems (doubled on its first buy) go into the save.
+local function grantPack(player: Player, data: SaveData, pack: Pack): boolean
+	local first = table.find(data.packsBought, pack.id) == nil
+	local gems = pack.gems * (if first then ShopConfig.FIRST_BUY_TIMES else 1)
+	data.infinityGems += gems
+	if first then
+		table.insert(data.packsBought, pack.id)
+	end
+	log(data, "Pack", pack.id, gems, 0)
+	tell(player, "Bought", pack.id, gems, first)
+	return true
+end
+
+-- Infinity Gems for a gift whose pass both sides have already.
+local function refundGems(pass: Pass): number
+	return pass.price * ShopConfig.GIFT_REFUND_PER_ROBUX
+end
+
+-- A gift product's receipt (the buyer's side). Returns false to have Roblox try again later (the
+-- message couldn't be stored).
+local function grantGift(player: Player, data: SaveData, pass: Pass, purchaseId: string): boolean
+	local target = data.giftTarget
+	if target.userId ~= 0 and target.pass == pass.id then
+		local stored = PlayerDataService.message(target.userId, {
+			kind = "Gift",
+			pass = pass.id,
+			from = player.UserId,
+			fromName = player.DisplayName,
+			purchase = purchaseId,
+		})
+		if not stored then
+			return false
+		end
+		log(data, "Gift", pass.id, 0, target.userId)
+		data.giftTarget = table.clone(NO_TARGET)
+		tell(player, "GiftSent", pass.id, target.name)
+		return true
+	end
+	-- Nobody to give it to: it's the buyer's, or Infinity Gems if they have it too.
+	if givePass(data, pass.id, "Gift") then
+		log(data, "GiftSelf", pass.id, 0, 0)
+		tell(player, "PassGot", pass.id)
+	else
+		local gems = refundGems(pass)
+		data.infinityGems += gems
+		log(data, "GiftRefund", pass.id, gems, 0)
+		tell(player, "GiftRefunded", pass.id, gems)
+	end
+	return true
+end
+
+local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseDecision
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	if player == nil then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local profile = PlayerDataService.profileOf(player)
+	if profile == nil or not profile:IsActive() then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local purchaseId = tostring(receipt.PurchaseId)
+	local data = profile.Data
+	if table.find(data.receipts, purchaseId) == nil then
+		local pack, giftPass = ShopConfig.product(receipt.ProductId)
+		if pack == nil and giftPass == nil then
+			warn(`[Shop] {player.UserId} bought product {receipt.ProductId}, which isn't in ShopConfig`)
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		local ok, granted = pcall(function(): boolean
+			if pack then
+				return grantPack(player, data, pack)
+			end
+			return grantGift(player, data, giftPass :: Pass, purchaseId)
+		end)
+		if not ok then
+			warn(`[Shop] Receipt {purchaseId} for {player.UserId} failed: {granted}`)
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		if not granted then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		rememberReceipt(data, purchaseId)
+		PlayerDataService.changed(player)
+		profile:Save()
+	end
+	-- Granted only once a save that holds it has gone through.
+	local function saved(last: any): boolean
+		return typeof(last) == "table"
+			and typeof(last.receipts) == "table"
+			and table.find(last.receipts, purchaseId) ~= nil
+	end
+	if saved(profile.LastSavedData) then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	while profile:IsActive() do
+		local last = profile.OnAfterSave:Wait()
+		if saved(last) then
+			return Enum.ProductPurchaseDecision.PurchaseGranted
+		end
+	end
+	return Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
+-- A gift reaching the receiver's save (PlayerDataService.message). Its purchase id is kept so a
+-- message sent twice (a retried receipt) gives once.
+local function onMessage(player: Player, data: SaveData, message: any, processed: () -> ())
+	if typeof(message) ~= "table" or message.kind ~= "Gift" then
+		processed()
+		return
+	end
+	local pass = ShopConfig.pass(message.pass)
+	local purchaseId = `gift:{tostring(message.purchase)}`
+	if pass == nil or table.find(data.receipts, purchaseId) then
+		processed()
+		return
+	end
+	rememberReceipt(data, purchaseId)
+	local from = if typeof(message.from) == "number" then message.from else 0
+	local fromName = if typeof(message.fromName) == "string" then message.fromName else "A FRIEND"
+	if givePass(data, pass.id, "Gift") then
+		log(data, "GiftIn", pass.id, 0, from)
+		tell(player, "GiftReceived", pass.id, fromName, 0)
+	else
+		local gems = refundGems(pass)
+		data.infinityGems += gems
+		log(data, "GiftInRefund", pass.id, gems, from)
+		tell(player, "GiftReceived", pass.id, fromName, gems)
+	end
+	PlayerDataService.changed(player)
+	processed()
+end
+
+local function onGamePassPurchased(player: Player, gamePassId: number, purchased: boolean)
+	if not purchased then
+		return
+	end
+	local pass = ShopConfig.passByGamePass(gamePassId)
+	local profile = PlayerDataService.profileOf(player)
+	if pass == nil or profile == nil then
+		return
+	end
+	if givePass(profile.Data, pass.id, "Bought") then
+		log(profile.Data, "Pass", pass.id, 0, 0)
+	end
+	PlayerDataService.changed(player)
+	tell(player, "PassGot", pass.id)
+end
+
+-- Whether the player may buy `pass` for anyone (a paid random item isn't sold where restricted).
+local function maySell(player: Player, pass: Pass): boolean
+	return not (pass.randomItem and ShopService.restricted(player))
+end
+
+local function buyPass(player: Player, passId: unknown)
+	local pass = ShopConfig.pass(passId)
+	local data = PlayerDataService.ownSave(player)
+	if pass == nil or data == nil then
+		return
+	end
+	if Passes.has(data, pass.id) then
+		refuse(player, "YOU HAVE THIS PASS ALREADY")
+	elseif not maySell(player, pass) then
+		refuse(player, "NOT AVAILABLE IN YOUR REGION")
+	elseif pass.gamePassId == 0 then
+		refuse(player, "THIS PASS ISN'T ON SALE YET")
+	else
+		MarketplaceService:PromptGamePassPurchase(player, pass.gamePassId)
+	end
+end
+
+local function buyPack(player: Player, packId: unknown)
+	local pack = ShopConfig.pack(packId)
+	if pack == nil then
+		return
+	end
+	if pack.productId == 0 then
+		refuse(player, "THIS PACK ISN'T ON SALE YET")
+		return
+	end
+	MarketplaceService:PromptProductPurchase(player, pack.productId)
+end
+
+local function gift(player: Player, passId: unknown, userId: unknown)
+	local pass = ShopConfig.pass(passId)
+	local data = PlayerDataService.ownSave(player)
+	if pass == nil or data == nil or typeof(userId) ~= "number" then
+		return
+	end
+	local receiver = Players:GetPlayerByUserId(userId)
+	local receiverSave = if receiver then PlayerDataService.ownSave(receiver) else nil
+	if receiver == nil or receiverSave == nil then
+		refuse(player, "THAT PLAYER ISN'T HERE ANY MORE")
+	elseif receiver == player then
+		refuse(player, "PICK SOMEONE ELSE TO GIFT IT TO")
+	elseif Passes.has(receiverSave, pass.id) then
+		refuse(player, `{string.upper(receiver.DisplayName)} HAS THIS PASS ALREADY`)
+	elseif not maySell(player, pass) or not maySell(receiver, pass) then
+		refuse(player, "NOT AVAILABLE IN YOUR REGION")
+	elseif pass.giftProductId == 0 then
+		refuse(player, "GIFTS OF THIS PASS AREN'T ON SALE YET")
+	else
+		data.giftTarget = { pass = pass.id, userId = receiver.UserId, name = receiver.DisplayName, time = os.time() }
+		MarketplaceService:PromptProductPurchase(player, pass.giftProductId)
+	end
+end
+
+local function claimVip(player: Player)
+	local data = PlayerDataService.get(player)
+	if data == nil then
+		return
+	end
+	local today = RewardsConfig.dayOf(os.time())
+	if not Passes.has(data, "VIP") then
+		refuse(player, "VIP'S DAILY GIFT NEEDS THE VIP PASS")
+	elseif data.vipGiftDay >= today then
+		refuse(player, "COME BACK TOMORROW FOR THE NEXT GIFT")
+	else
+		data.vipGiftDay = today
+		data.gems += ShopConfig.VIP_GIFT_GEMS
+		data.infinityGems += ShopConfig.VIP_GIFT_INFINITY
+		PlayerDataService.changed(player)
+		tell(player, "VipClaimed", ShopConfig.VIP_GIFT_GEMS, ShopConfig.VIP_GIFT_INFINITY)
+	end
+end
+
+function ShopService.start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local shopRemote = remotes:WaitForChild("Shop") :: RemoteEvent
+	remote = shopRemote
+
+	MarketplaceService.ProcessReceipt = processReceipt
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(onGamePassPurchased)
+	PlayerDataService.setMessageHandler(onMessage)
+	PlayerDataService.onLoaded(function(player: Player, data: SaveData)
+		task.spawn(checkPolicy, player)
+		task.spawn(checkGamePasses, player, data)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		restrictedFor[player] = nil
+	end)
+
+	shopRemote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown, extra: unknown)
+		if action == "BuyPack" then
+			buyPack(player, value)
+		elseif action == "BuyPass" then
+			buyPass(player, value)
+		elseif action == "Gift" then
+			gift(player, value, extra)
+		elseif action == "ClaimVip" then
+			claimVip(player)
+		elseif action == "State" then
+			sendState(player)
+		end
+	end)
+end
+
+return ShopService

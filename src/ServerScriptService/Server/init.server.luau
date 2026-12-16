@@ -15,11 +15,14 @@ local PetService = require(script.Pets.PetService)
 local PlayerDataService = require(script.PlayerData.PlayerDataService)
 local PlayersService = require(script.Players.PlayersService)
 local RewardsService = require(script.Rewards.RewardsService)
+local ShopService = require(script.Shop.ShopService)
 local SummonService = require(script.Summon.SummonService)
 local WorldBossService = require(script.WorldBoss.WorldBossService)
 
--- Saves first: a battle starts from the player's save.
+-- Saves first: a battle starts from the player's save. The shop next, so its receipt handler and
+-- gamepass checks are there for the first player.
 PlayerDataService.start(BattleService.playerRemoving)
+ShopService.start()
 BattleService.start()
 SummonService.start()
 PetService.start()

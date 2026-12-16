@@ -5,7 +5,8 @@ The plan for building Superhero Pixel Legends, based on the Anime Pixel Legends 
 from scratch in this repo.
 
 **Who it's for:** a private birthday present, played mostly by one player on their own. It isn't
-published publicly, so there's nothing to sell: no Robux, paid gems or shop. The birthday is more
+published publicly. (It was planned with nothing to sell; on 2026-12-16 the owner asked for a Robux
+shop with Infinity Gems, see `docs/MONETIZATION.md`.) The birthday is more
 than two months after 2026-12-08. The hero art comes from the owner, who has the rights to it.
 
 ## The game
@@ -38,7 +39,7 @@ boss shows up. The goal is to beat your best wave, collect every hero and build 
 | Ultimates with a full-width cut-in banner | Same, styled as a comic panel (halftone background, "KA-POW" style text) | First release |
 | Summon: standard banner, x1/x10, odds page, pity, reveal animation | Same | First release |
 | Rarities: Rare 3★, Epic 4★, Legendary 5★, Mythic 6★ (rainbow) | Same, plus Secret 7★ and Divine (7 galaxy stars) above Mythic (owner, 2026-12-10; see "Rarities") | First release |
-| Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same | First release |
+| Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same up to +5; then a Mythic gives a mythic token (10 craft any Mythic) and others give nothing (owner, 2026-12-16) | First release |
 | Hero levels from XP scrolls, team power, player level | Same | First release |
 | 1x/2x/3x battle speed | Same, free | First release |
 | Raid bosses: solo or party, Normal/Nightmare, gear drops, medals | Same, with party play from the start (see "Game modes") | Update 1 |
@@ -80,7 +81,8 @@ the World boss came later from the owner (see "Game modes").
 banners, secret bosses, guilds, crests, awakening, gear, VIP, daily rewards, codes. "The owner's
 prototype" below says how each of these works there, and proposes moving some into this release.
 
-**Never in:** anything bought with Robux (the game is private).
+**Never in:** ~~anything bought with Robux (the game is private)~~. Reversed by the owner on
+2026-12-16: the Robux shop and Infinity Gems are in `docs/MONETIZATION.md`.
 
 ## Game modes
 
@@ -476,7 +478,7 @@ This keeps the owner's choice of raids, boss rush and the World boss right after
 | Update 5 (crisis events) | Limited banners with team-ups, the rotating featured Mythic, x50 and auto summon | |
 | Update 6 (secret bosses) | The secret boss, Crisis Rush (the prototype's Elemental rush), the arena | |
 | Only if others will play | Players list, duels, trading, auction house, guilds, leaderboards, chat | |
-| Only if the Robux rule changes | The shop | |
+| Only if the Robux rule changes | The shop | The rule changed 2026-12-16: built as M1 to M6 (`MONETIZATION.md`) |
 
 ## The core loop
 
@@ -542,8 +544,12 @@ Team power is the sum of the four heroes' power, shown on the HUD. See "Step 4 r
   2026-12-10; the numbers can change in the balance pass). See "Rarities".
 - Pity: a counter goes up with every summon and gives a guaranteed Mythic when it fills (the trailer
   shows 5,000). Any Mythic resets it; a Secret or Divine doesn't.
-- A new hero is added to the collection. A duplicate adds +1 grade up to +5; after that it's sold
-  automatically for 20 gems.
+- A new hero is added to the collection. A duplicate adds +1 grade up to +5. After that a Mythic
+  gives a **mythic token** and any other hero gives nothing (owner, 2026-12-16: the 20-gem sale is
+  gone). 10 mythic tokens craft any Mythic the player picks, event Mythics too: the tokens show in
+  the BAG (MISC), and USE opens CRAFT MYTHIC. A Mythic they already have gets +1 grade, like a
+  duplicate, and one at +5 can't be picked. The server checks and spends the tokens (Summon
+  remote's "Craft", `Summoning.craft`); a craft doesn't count toward pity and is logged as "Craft".
 - All rolls happen on the server, and every summon is logged in the player's data so a support
   question ("I didn't get my hero") can be checked.
 
@@ -1838,7 +1844,8 @@ three times finer than the earlier batches' first cuts.
   counter. While there's no Mythic hero, pity gives the best rarity there is (Legendary now), and the
   menu says so.
 - **Duplicates:** a hero the player already has adds a grade, up to +5 (+5% HP and attack each).
-  After +5 it's sold for 20 gems.
+  After +5 it was sold for 20 gems; since 2026-12-16 a Mythic gives a mythic token instead and
+  others give nothing (see "Summoning" above).
 - **Free recruits** (owner: build them now): a new save starts with no heroes and opens on a
   welcome screen: WELCOME, HERO! / 10 FREE RECRUITS / RECRUIT!. That's one free x10 that always gives
   at least 4 different heroes (when a summon is needed for that, it skips heroes already
@@ -4217,7 +4224,7 @@ Decide these before the step that needs them:
 | The balance pass: hero levels, scroll income and the stand-in ×3.8 boost (owner: later, once more heroes and levelling are in) | Step 7 |
 | Rewards while offline: the prototype has them (up to 48 hours); how much they give | The release they go in |
 | Origins: are the prototype's numbers right (2x damage, half taken back)? (They don't count in Infinite: owner, 2026-12-10.) And which origin does each Infinite henchman and Demise get, for the modes where origins count? | The balance pass |
-| The prototype's Robux shop: in or out? The plan says nothing is bought with Robux, because the game is private | Before step 7 |
+| The prototype's Robux shop: in or out? The plan says nothing is bought with Robux, because the game is private | Answered 2026-12-16 (owner): in, with Infinity Gems (`MONETIZATION.md`) |
 | The systems that need other players (duels, trading, auction house, guilds, leaderboards, chat; the players list is in, 2026-12-14): build them? | After the first release |
 | The proposed order in "The owner's prototype": which systems go in the first release | Before step 7 |
 | Passives: one per hero; does Codex write the concepts, as for ultimates? | The release passives go in |

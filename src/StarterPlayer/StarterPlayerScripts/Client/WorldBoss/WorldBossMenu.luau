@@ -49,6 +49,9 @@ export type Menu = {
 	result: (Result) -> (),
 	refused: (string) -> (),
 	paid: (any) -> (),
+	-- The player's 2x DROPS (Passes.dropTimes): the bags the menu promises are multiplied by it, as
+	-- the server pays them (WorldBossProgress).
+	dropTimes: (number) -> (),
 	-- AUTO FIGHT, for the battle screen's AUTO (BattleView): whether it's on, and turning it on or
 	-- off (on, the next fight starts by itself once this one's result is in).
 	autoOn: () -> boolean,
@@ -239,6 +242,8 @@ local function buildTop10Popup(parent: Frame)
 	}
 
 	local tierBagIcons: { ImageLabel } = {}
+	-- The bag counts in this popup and what they are before 2x DROPS, for setBagTimes.
+	local bagLabels: { { label: TextLabel, bags: number, suffix: string } } = {}
 	local tiersBox = UI.box(card, "TiersBox", 0.038, 0.145, 0.924, 0.525, C.SteelDeep, C.Inset)
 	tiersBox.ZIndex = 32
 
@@ -263,11 +268,13 @@ local function buildTop10Popup(parent: Frame)
 		bagIc.ZIndex = 34
 		tierBagIcons[i] = bagIc
 
-		Theme.text("Reward", `+{tier.extra} BAGS`, C.GoldLight, scale(0.68, 0.12), scale(0.295, 0.76), row, {
-			align = right,
-			strokeThickness = 1.6,
-			zIndex = 34,
-		})
+		local reward =
+			Theme.text("Reward", `+{tier.extra} BAGS`, C.GoldLight, scale(0.68, 0.12), scale(0.295, 0.76), row, {
+				align = right,
+				strokeThickness = 1.6,
+				zIndex = 34,
+			})
+		table.insert(bagLabels, { label = reward, bags = tier.extra, suffix = " BAGS" })
 	end
 
 	-- Bottom Damage Milestones Strip (stacks with Top 10 bonus!)
@@ -289,10 +296,12 @@ local function buildTop10Popup(parent: Frame)
 			strokeThickness = 1.2,
 			zIndex = 34,
 		})
-		Theme.text("Bags", `+{step.bags}`, C.EmeraldLight, scale(0.06, 0.50), scale(0.88, 0.44), chip, {
-			strokeThickness = 1.4,
-			zIndex = 34,
-		})
+		local stepBags =
+			Theme.text("Bags", `+{step.bags}`, C.EmeraldLight, scale(0.06, 0.50), scale(0.88, 0.44), chip, {
+				strokeThickness = 1.4,
+				zIndex = 34,
+			})
+		table.insert(bagLabels, { label = stepBags, bags = step.bags, suffix = "" })
 	end
 
 	Theme.text("CloseHint", "TAP OUTSIDE TO CLOSE", C.Muted, scale(0.038, 0.926), scale(0.924, 0.052), card, {
@@ -323,13 +332,20 @@ local function buildTop10Popup(parent: Frame)
 		TweenService:Create(panelScale, TweenInfo.new(0.14, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	end
 
-	return shade, openPopup, closePopup
+	-- The bags with the player's 2x DROPS counted.
+	local function setBagTimes(times: number)
+		for _, entry in bagLabels do
+			entry.label.Text = `+{entry.bags * times}{entry.suffix}`
+		end
+	end
+
+	return shade, openPopup, closePopup, setBagTimes
 end
 
 -- =============================================================================
 -- RIGHT TOP: GLOBAL TOP 10 LEADERBOARD (inline Top-10 bonus bag tags + info button)
 -- =============================================================================
-local function buildBoard(parent: Frame, onOpenInfo: () -> ())
+local function buildBoard(parent: Frame, onOpenInfo: () -> (), bagTimes: () -> number)
 	local card = UI.box(parent, "Leaderboard", 0, 0.015, 1, 0.490, C.SteelDeep, C.Inset)
 	Theme.gradient(card, C.PlateBottom, C.Inset, 90)
 
@@ -436,6 +452,12 @@ local function buildBoard(parent: Frame, onOpenInfo: () -> ())
 					})
 				end
 				UI.text(r, "Damage", "", 0.70, 0.10, 0.28, 0.80, C.White, right)
+			end
+			-- The rank's bonus bags with the player's 2x DROPS, like the TOP 10 REWARDS popup.
+			local bonus = r:FindFirstChild("Bonus")
+			local extra = Config.TOP_EXTRA[index]
+			if bonus and extra then
+				(bonus:FindFirstChild("Text") :: TextLabel).Text = `+{extra * bagTimes()}`
 			end
 			r.Position = scale(0, (index - 1) / (4 * height))
 			r.Size = UDim2.new(1, -8, 0.232 / height, 0)
@@ -619,7 +641,7 @@ end
 -- =============================================================================
 -- FIGHT RESULT PAGE (visual icon-driven cards matching Origin Boss & Celestial Rush)
 -- =============================================================================
-local function resultPage(parent: Frame)
+local function resultPage(parent: Frame, bagTimes: () -> number)
 	-- Left Boss Stage Portrait
 	local bossRim = Instance.new("Frame")
 	bossRim.Name = "BossRim"
@@ -721,8 +743,9 @@ local function resultPage(parent: Frame)
 			then paid.damage
 			else math.max(r.total or r.damage, if you then you.damage else 0)
 		local position = if paid then paid.rank elseif you then you.rank else nil
-		local base = Rules.damageBags(damage)
-		local bonus = if damage > 0 then Rules.rankBags(position) else 0
+		-- Projected with the player's 2x DROPS, as the server pays them.
+		local base = Rules.damageBags(damage) * bagTimes()
+		local bonus = if damage > 0 then Rules.rankBags(position) * bagTimes() else 0
 		total.Text = commas(damage)
 		rankTitle.Text = if count ~= nil then "FINAL RANK" else "CURRENT RANK"
 		rank.Text = if position
@@ -977,10 +1000,14 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	-- =========================================================================
 	local side = UI.box(lobby, "Standings", 0.578, 0, 0.414, 1)
 	side.BackgroundTransparency = 1
-	local top10Shade, openTop10Popup, closeTop10Popup = buildTop10Popup(root)
+	local top10Shade, openTop10Popup, closeTop10Popup, setTop10BagTimes = buildTop10Popup(root)
+	-- The player's 2x DROPS (the dropTimes call below): what every promised bag is multiplied by.
+	local bagTimes = 1
 	local updateBoard = buildBoard(side, function()
 		local boss = if state then Bosses.byId[state.boss] else nil
 		openTop10Popup(boss)
+	end, function()
+		return bagTimes
 	end)
 
 	local itemPreview = GearPreview.create(root)
@@ -997,7 +1024,9 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	-- Fight Result Page
 	local summary = UI.box(root, "Summary", 0.01, 0, 0.98, 1)
 	summary.BackgroundTransparency = 1
-	local again, autoBtn, leave, updateResult, eventBtn, viewBags, receipt = resultPage(summary)
+	local again, autoBtn, leave, updateResult, eventBtn, viewBags, receipt = resultPage(summary, function()
+		return bagTimes
+	end)
 	local payments: { [number]: any } = {}
 
 	-- Floating Toast Notice
@@ -1094,6 +1123,14 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 		pose.ImageColor3 = if up then C.White else C.Muted
 	end
 
+	-- The lobby's bag count: what the server paid (already with 2x DROPS), or what it will pay.
+	local function drawBags(s: State)
+		local count = if s.you.paid ~= nil
+			then s.you.paid
+			else Rules.bagsFor(s.you.damage, s.you.rank, s.fell or s.open) * bagTimes
+		bags.Text = `x{count}  `
+	end
+
 	local function refresh(s: State)
 		local current = result
 		if not modal.shade.Visible or (current and current.window ~= s.window) then
@@ -1159,10 +1196,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 				node.label.TextColor3 = if hit then C.GoldLight else C.Muted
 			end
 
-			local count = if s.you.paid ~= nil
-				then s.you.paid
-				else Rules.bagsFor(s.you.damage, s.you.rank, s.fell or s.open)
-			bags.Text = `x{count}  `
+			drawBags(s)
 			updateBoard(s)
 		end
 		tickUI()
@@ -1367,6 +1401,20 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			if result and p.window == result.window then
 				autoFight = false
 				autoTriggerAt = nil
+				tickUI()
+			end
+		end,
+		dropTimes = function(times: number)
+			if times == bagTimes then
+				return
+			end
+			bagTimes = times
+			setTop10BagTimes(times)
+			if state then
+				drawBags(state)
+				updateBoard(state)
+			end
+			if modal.shade.Visible then
 				tickUI()
 			end
 		end,

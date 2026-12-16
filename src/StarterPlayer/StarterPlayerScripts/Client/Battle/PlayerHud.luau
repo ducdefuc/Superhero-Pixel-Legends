@@ -1,7 +1,7 @@
 --!strict
 -- The player's own Comic-Tech HUD readouts from their save:
 -- - Top-left (clear of Roblox topbar icons): Player Level crest + beveled XP bar with live XP/next text.
--- - Top-right: Sparkling pixel-art gem counter with formatted count.
+-- - Top-right: the currency panel: rainbow Infinity Gems (bought with Robux), gems, and the shop's +.
 -- Floating comic pop-ups fire when a cleared wave pays out gems or grants a level up.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,8 +35,15 @@ export type PlayerHud = {
 	titleTag: TextLabel,
 	gemsPanel: SuperheroTheme.Panel,
 	gemsLabel: TextLabel,
+	-- Infinity Gems (docs/MONETIZATION.md): the rainbow count, the button over it and the shop's +
+	-- (both open the shop: BattleView connects them), and the last count shown (nil before the first).
+	infinityLabel: TextLabel,
+	infinityButton: TextButton,
+	plusButton: SuperheroTheme.ArcadeButton,
+	lastInfinity: number?,
 	levelPopupX: number,
 	gemsPopupX: number,
+	infinityPopupX: number,
 	viewH: number,
 	movingBorder: boolean,
 }
@@ -111,8 +118,32 @@ local function buildLevelPanel(
 	return panel, levelLabel, xpMeter
 end
 
--- Top-right: Comic-Tech gem counter pinned to the right safe edge.
-local function buildGemsPanel(layer: Frame, layout: BattleLayout.HudLayout): (SuperheroTheme.Panel, TextLabel)
+-- The rainbow the Infinity Gem count is painted with; its offset drifts (PlayerHud.create).
+local function rainbowSequence(): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 92, 120)),
+		ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 170, 64)),
+		ColorSequenceKeypoint.new(0.34, Color3.fromRGB(255, 236, 92)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 240, 120)),
+		ColorSequenceKeypoint.new(0.67, Color3.fromRGB(80, 220, 255)),
+		ColorSequenceKeypoint.new(0.84, Color3.fromRGB(120, 140, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 92, 120)),
+	})
+end
+
+type CurrencyParts = {
+	infinityLabel: TextLabel,
+	infinityGradient: UIGradient,
+	infinityButton: TextButton,
+	plusButton: SuperheroTheme.ArcadeButton,
+}
+
+-- Top-right: the currency panel pinned to the right safe edge: Infinity Gems (rainbow, bought with
+-- Robux, docs/MONETIZATION.md) on the left, gems on the right, and a green + that opens the shop.
+local function buildGemsPanel(
+	layer: Frame,
+	layout: BattleLayout.HudLayout
+): (SuperheroTheme.Panel, TextLabel, CurrencyParts)
 	local panel = SuperheroTheme.panel({
 		name = "GemsPanel",
 		position = UDim2.fromOffset(layout.gemsRightX, layout.topY + math.round(layout.viewH * 0.004)),
@@ -127,12 +158,59 @@ local function buildGemsPanel(layer: Frame, layout: BattleLayout.HudLayout): (Su
 	})
 	panel.root.Visible = false
 
-	-- Subtle cyan glow backing behind the gem icon
+	-- Infinity Gems: the whole left part is a button that opens the shop.
+	local infinityButton = Instance.new("TextButton")
+	infinityButton.Name = "Infinity"
+	infinityButton.Text = ""
+	infinityButton.AutoButtonColor = false
+	infinityButton.BackgroundTransparency = 1
+	infinityButton.Position = UDim2.fromScale(0.02, 0)
+	infinityButton.Size = UDim2.fromScale(0.34, 1)
+	infinityButton.ZIndex = 5
+	infinityButton.Parent = panel.body
+
+	local infinityIcon = SuperheroTheme.icon(
+		"InfinityIcon",
+		UiIcons.InfinityGem,
+		UDim2.fromScale(0.16, 0.5),
+		UDim2.fromScale(0.4, 0.76),
+		infinityButton,
+		false
+	)
+	infinityIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	infinityIcon.ZIndex = 6
+	local infinityAspect = Instance.new("UIAspectRatioConstraint")
+	infinityAspect.AspectRatio = 18 / 16
+	infinityAspect.Parent = infinityIcon
+
+	local infinityLabel = SuperheroTheme.text(
+		"InfinityCount",
+		"0",
+		COLORS.White,
+		UDim2.fromScale(0.36, 0.14),
+		UDim2.fromScale(0.62, 0.72),
+		infinityButton,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 6 }
+	)
+	local infinityGradient = Instance.new("UIGradient")
+	infinityGradient.Color = rainbowSequence()
+	infinityGradient.Parent = infinityLabel
+
+	local divider = Instance.new("Frame")
+	divider.Name = "Divider"
+	divider.BackgroundColor3 = COLORS.Steel
+	divider.BorderSizePixel = 0
+	divider.Position = UDim2.fromScale(0.37, 0.18)
+	divider.Size = UDim2.new(0, 2, 0.64, 0)
+	divider.ZIndex = 5
+	divider.Parent = panel.body
+
+	-- Gems: a subtle cyan glow behind the gem icon.
 	local glow = Instance.new("Frame")
 	glow.Name = "GemGlow"
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.16, 0.5)
-	glow.Size = UDim2.fromScale(0.22, 0.72)
+	glow.Position = UDim2.fromScale(0.45, 0.5)
+	glow.Size = UDim2.fromScale(0.15, 0.72)
 	glow.BackgroundColor3 = COLORS.Cyan
 	glow.BackgroundTransparency = 0.82
 	glow.BorderSizePixel = 0
@@ -146,8 +224,8 @@ local function buildGemsPanel(layer: Frame, layout: BattleLayout.HudLayout): (Su
 	local gemIcon = SuperheroTheme.icon(
 		"GemIcon",
 		UiIcons.Gem,
-		UDim2.fromScale(0.16, 0.5),
-		UDim2.fromScale(0.24, 0.76),
+		UDim2.fromScale(0.45, 0.5),
+		UDim2.fromScale(0.16, 0.76),
 		panel.body,
 		true
 	)
@@ -158,19 +236,47 @@ local function buildGemsPanel(layer: Frame, layout: BattleLayout.HudLayout): (Su
 		"Count",
 		"0",
 		COLORS.White,
-		UDim2.fromScale(0.3, 0.14),
-		UDim2.fromScale(0.60, 0.72),
+		UDim2.fromScale(0.52, 0.14),
+		UDim2.fromScale(0.33, 0.72),
 		panel.body,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 2, zIndex = 5 }
 	)
 
-	return panel, count
+	-- The shop's +.
+	local plusButton = SuperheroTheme.arcadeButton({
+		name = "ShopPlus",
+		text = "+",
+		position = UDim2.fromScale(0.985, 0.5),
+		size = UDim2.fromScale(0.12, 0.84),
+		anchor = Vector2.new(1, 0.5),
+		parent = panel.body,
+		palette = {
+			top = Color3.fromRGB(86, 232, 138),
+			mid = COLORS.Emerald,
+			deep = COLORS.EmeraldDeep,
+			text = COLORS.White,
+			slice = UiIcons.Slices.Buttons.Emerald,
+		},
+		zIndex = 6,
+	})
+	local plusAspect = Instance.new("UIAspectRatioConstraint")
+	plusAspect.AspectRatio = 1
+	plusAspect.Parent = plusButton.root
+
+	return panel,
+		count,
+		{
+			infinityLabel = infinityLabel,
+			infinityGradient = infinityGradient,
+			infinityButton = infinityButton,
+			plusButton = plusButton,
+		}
 end
 
 function PlayerHud.create(layer: Frame): PlayerHud
 	local initial = BattleLayout.adaptiveHudLayout(PixelCanvas.hudMetrics(layer))
 	local levelPanel, levelLabel, xpMeter = buildLevelPanel(layer, initial)
-	local gemsPanel, gemsLabel = buildGemsPanel(layer, initial)
+	local gemsPanel, gemsLabel, currency = buildGemsPanel(layer, initial)
 
 	-- Equipped Bond Title pill tucked neatly below the top-left Player Level panel
 	local titleTag = SuperheroTheme.text(
@@ -192,15 +298,26 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		titleTag = titleTag,
 		gemsPanel = gemsPanel,
 		gemsLabel = gemsLabel,
+		infinityLabel = currency.infinityLabel,
+		infinityButton = currency.infinityButton,
+		plusButton = currency.plusButton,
+		lastInfinity = nil,
 		levelPopupX = initial.levelPopupX,
 		gemsPopupX = initial.gemsPopupX,
+		infinityPopupX = initial.infinityPopupX,
 		viewH = initial.viewH,
 		movingBorder = false,
 	}
 
+	local rainbowDrift = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		if hud.movingBorder and levelPanel.root.Visible then
 			levelPanel.rimGradient.Rotation = (levelPanel.rimGradient.Rotation + 90 * dt) % 360
+		end
+		-- The Infinity Gem count's rainbow drifts across it.
+		if gemsPanel.root.Visible then
+			rainbowDrift = (rainbowDrift + dt * 0.25) % 1
+			currency.infinityGradient.Offset = Vector2.new(rainbowDrift * 2 - 1, 0)
 		end
 	end)
 
@@ -215,6 +332,7 @@ function PlayerHud.create(layer: Frame): PlayerHud
 			gemsPanel.root.Size = UDim2.fromOffset(layout.gemsW, layout.gemsH)
 			hud.levelPopupX = layout.levelPopupX
 			hud.gemsPopupX = layout.gemsPopupX
+			hud.infinityPopupX = layout.infinityPopupX
 			hud.viewH = layout.viewH
 		end
 	)
@@ -253,6 +371,21 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 	hud.gemsPanel.root.Visible = true
 	hud.levelLabel.Text = tostring(view.level)
 	hud.gemsLabel.Text = SuperheroTheme.withCommas(view.gems)
+	local infinity = view.infinityGems or 0
+	hud.infinityLabel.Text = SuperheroTheme.withCommas(infinity)
+	local lastInfinity = hud.lastInfinity
+	hud.lastInfinity = infinity
+	if lastInfinity and infinity > lastInfinity then
+		SoundPlayer.play("prog_gems_clink")
+		popUp(
+			hud,
+			`+{SuperheroTheme.withCommas(infinity - lastInfinity)}`,
+			Color3.fromRGB(255, 170, 236),
+			UDim2.new(0, hud.infinityPopupX, 0.098, 0),
+			UDim2.fromOffset(math.round(hud.viewH * 0.18), math.round(hud.viewH * 0.042)),
+			POPUP_TIME
+		)
+	end
 
 	local xpToNext = math.max(view.xpToNext, 1)
 	local share = math.clamp(view.xp / xpToNext, 0, 1)

@@ -2,7 +2,8 @@
 -- The Comic-Tech Arcade Heroes Roster menu, opened from the left-rail HEROES tile.
 -- Organized into three top tabs (Gear skipped for now):
 -- - TEAM: Four full-body Equipped Team slots (FRONT 1 / BACK 1 / FRONT 2 / BACK 2),
---   AUTO BEST button, Team Power, live search / class / sort filters, and the owned heroes grid.
+--   the saved team tabs 1 to 4 (owner, 2026-12-16: they replace AUTO BEST), Team Power, live
+--   search / class / sort filters, and the owned heroes grid.
 -- - UPGRADE: opens the UPGRADE pop-up (UpgradeHub) over the Heroes window, which stays open behind
 --   it (owner, 2026-12-11), a card for each upgrade system: ASCENSIONS (coming soon), EMBLEMS, which
 --   opens the EMBLEMS screen (EmblemsPage), and GEAR, which opens the GEAR screen (GearPage: power
@@ -34,6 +35,7 @@ local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
@@ -70,7 +72,6 @@ local ORIGIN_FILTERS: { string } = { "ALL" }
 for _, origin in Origins.RING do
 	table.insert(ORIGIN_FILTERS, origin)
 end
-local ROLE_ORDER: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 local ROLE_COLORS: { [string]: Color3 } = {
 	Tank = Color3.fromRGB(130, 192, 255),
 	Fighter = COLORS.CrimsonLight,
@@ -170,19 +171,26 @@ export type Callbacks = {
 	onUseScroll: (heroId: string, kind: string, count: number) -> (),
 	-- ASCEND in the ASCEND popup (AscendModal): asks the server (PlayerData "Ascend").
 	onAscend: (heroId: string) -> (),
-	onClose: (team: { string }) -> (),
+	-- The saved teams (TeamSlots.PRESETS, each one entry per place) and which one fights.
+	onClose: (teams: { { string } }, active: number) -> (),
 	-- The hero details' gear picker (HeroDetailView); gearAnswered passes the server's answer back.
 	onGearEquip: (id: number, heroId: string) -> (),
 	onGearUnequip: (id: number) -> (),
 	onGearSell: (ids: { number }) -> (),
 	-- Emblems (EmblemsPage); emblemAnswered passes the server's answer back.
 	onEmblemRoll: (heroId: string, minRarity: string?) -> (),
+	-- INSTANT CREST ROLL (the Instant Emblem Roll pass): `count` rolls at once.
+	onEmblemInstant: (heroId: string, count: number) -> (),
 	-- Hero Bonding (BondModal).
 	onSetBondHero: (heroId: string) -> (),
 	onToggleBondTitle: (heroId: string) -> (),
 	onToggleBondBorder: (heroId: string) -> (),
 	-- The GEAR screen (GearPage); forgeAnswered passes the server's answer back.
 	onForge: GearPage.Callbacks,
+	-- EQUIP BEST (the Auto Equip Best pass) on the team shown; gearAnswered passes the answer back.
+	onEquipBest: (team: { string }) -> (),
+	-- A locked button was tapped: the shop opens at the pass it needs.
+	onOffer: (passId: string) -> (),
 }
 
 type TabName = "Team" | "Upgrade" | "Index"
@@ -304,6 +312,14 @@ export type HeroesMenu = {
 	gearBack: (() -> ())?,
 	-- TEAM widgets
 	teamPowerLabel: TextLabel,
+	-- The saved team tabs (1 to 4), the EQUIPPED TEAM title shown on the active team, and SET
+	-- ACTIVE in its place on another one.
+	presetTabs: { SuperheroTheme.ArcadeButton },
+	teamHeader: TextLabel,
+	setActiveButton: SuperheroTheme.ArcadeButton,
+	equipBestButton: SuperheroTheme.ArcadeButton,
+	-- EQUIP BEST was asked for and the server hasn't answered yet.
+	equipBestBusy: boolean,
 	slots: { TeamSlot },
 	teamSearch: TextBox,
 	teamClassButton: SuperheroTheme.ArcadeButton,
@@ -328,6 +344,11 @@ export type HeroesMenu = {
 	view: PlayerView?,
 	-- The team being put together: one entry per place (TeamSlots), TeamSlots.OPEN where it's open.
 	draft: { string },
+	-- The saved teams (the shown one is `draft` while it's shown), the one that fights, and the
+	-- one shown.
+	presets: { { string } },
+	activePreset: number,
+	shownPreset: number,
 	selectedHero: string?,
 	drag: Drag?,
 	-- When the last drag was dropped (os.clock).
@@ -1204,40 +1225,6 @@ local function buildDossier(content: Frame): Dossier
 	}
 end
 
--- Computes the strongest 4-hero lineup (Tanks front, Ranged back) for the AUTO BEST button.
-local function bestTeamFor(view: PlayerView): { string }
-	local ids: { string } = {}
-	local power: { [string]: number } = {}
-	local gear = EmblemStats.heroBonuses(
-		view.gear,
-		view.emblems,
-		view.heroes,
-		PetStats.equippedPassive(view.pets, view.equippedPet)
-	)
-	for heroId, hero in view.heroes do
-		if HeroDefinitions[heroId] then
-			power[heroId] = HeroStats.power(heroId, hero.level, hero.grade, gear[heroId], hero.ascended)
-			table.insert(ids, heroId)
-		end
-	end
-	table.sort(ids, function(a: string, b: string): boolean
-		if power[a] ~= power[b] then
-			return power[a] > power[b]
-		end
-		return HeroDefinitions[a].name < HeroDefinitions[b].name
-	end)
-	local picked = table.move(ids, 1, math.min(#ids, TEAM_SIZE), 1, {})
-	table.sort(picked, function(a: string, b: string): boolean
-		local pa = ROLE_ORDER[HeroDefinitions[a].role] or 9
-		local pb = ROLE_ORDER[HeroDefinitions[b].role] or 9
-		if pa ~= pb then
-			return pa < pb
-		end
-		return power[a] > power[b]
-	end)
-	return picked
-end
-
 -- Gives `labels` (one kind of label, one per card, all the same box) one text size: the largest at
 -- which every one fits its box in at most `lines` lines. Every hero's card counts, not just the
 -- shown ones, so filtering doesn't change it.
@@ -1731,8 +1718,52 @@ local function refreshDossier(menu: HeroesMenu)
 	end
 end
 
+-- The saved team tabs: the active team's is gold, the shown one (when another) blue, the rest
+-- grey. The active team has the EQUIPPED TEAM title; another one has SET ACTIVE in its place.
+local function refreshPresets(menu: HeroesMenu)
+	for index, tab in menu.presetTabs do
+		tab.setPalette(
+			if index == menu.activePreset
+				then TAB_ACTIVE_PALETTE
+				elseif index == menu.shownPreset then FILTER_PALETTE
+				else DISABLED_PALETTE
+		)
+	end
+	local shownActive = menu.shownPreset == menu.activePreset
+	menu.teamHeader.Visible = shownActive
+	menu.setActiveButton.root.Visible = not shownActive
+	menu.setActiveButton.setPalette(if TeamSlots.count(menu.draft) > 0 then EQUIP_PALETTE else DISABLED_PALETTE)
+end
+
+-- Loads the saved teams from `view`, showing the active one.
+local function loadTeams(menu: HeroesMenu, view: PlayerView)
+	menu.presets = {}
+	for index = 1, TeamSlots.PRESETS do
+		local team = if view.teamPresets then view.teamPresets[index] else nil
+		if index == view.activePreset or view.teamPresets == nil and index == 1 then
+			team = view.team
+		end
+		menu.presets[index] = TeamSlots.padded(team or {})
+	end
+	menu.activePreset = math.clamp(view.activePreset or 1, 1, TeamSlots.PRESETS)
+	menu.shownPreset = menu.activePreset
+	menu.draft = menu.presets[menu.activePreset]
+end
+
+-- Shows saved team `index` (the one shown so far keeps its changes).
+local function showPreset(menu: HeroesMenu, index: number)
+	menu.presets[menu.shownPreset] = menu.draft
+	menu.shownPreset = index
+	menu.draft = menu.presets[index]
+	local members = TeamSlots.members(menu.draft)
+	if #members > 0 and table.find(members, menu.selectedHero or "") == nil then
+		menu.selectedHero = members[1]
+	end
+end
+
 local function refresh(menu: HeroesMenu)
 	refreshTabs(menu)
+	refreshPresets(menu)
 	refreshSlots(menu)
 	refreshTeamGrid(menu)
 	refreshIndexGrid(menu)
@@ -2064,7 +2095,7 @@ local function open(menu: HeroesMenu)
 	if view == nil then
 		return
 	end
-	menu.draft = TeamSlots.padded(view.team)
+	loadTeams(menu, view)
 	menu.selectedHero = TeamSlots.members(menu.draft)[1] or menu.order[1]
 	menu.activeTab = "Team"
 	HeroDetailView.close(menu.detailView)
@@ -2089,7 +2120,12 @@ local function close(menu: HeroesMenu)
 	EmblemAutoModal.close(menu.emblemAutoModal)
 	menu.emblemsBack = nil
 	menu.gearBack = nil
-	menu.callbacks.onClose(table.clone(menu.draft))
+	menu.presets[menu.shownPreset] = menu.draft
+	local teams: { { string } } = {}
+	for index, team in menu.presets do
+		teams[index] = table.clone(team)
+	end
+	menu.callbacks.onClose(teams, menu.activePreset)
 end
 
 -- The EMBLEMS screen, on `heroId` (or the hero picked in the Heroes window).
@@ -2185,53 +2221,72 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	SuperheroTheme.corner(teamBox, 4)
 	SuperheroTheme.stroke(teamBox, COLORS.Steel, 1.8)
 
-	SuperheroTheme.text(
+	local teamHeader = SuperheroTheme.text(
 		"TeamHeader",
 		"EQUIPPED TEAM",
 		COLORS.OffWhite,
 		UDim2.fromScale(0.02, 0.021),
-		UDim2.fromScale(0.29, 0.111),
+		UDim2.fromScale(0.27, 0.111),
 		teamBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 6 }
 	)
-
-	local autoBestButton = SuperheroTheme.arcadeButton({
-		name = "AutoBest",
-		text = "AUTO BEST",
-		position = UDim2.fromScale(0.33, 0.017),
-		size = UDim2.fromScale(0.22, 0.121),
+	-- On a saved team that isn't the active one, SET ACTIVE takes the title's place.
+	local setActiveButton = SuperheroTheme.arcadeButton({
+		name = "SetActive",
+		text = "SET ACTIVE",
+		position = UDim2.fromScale(0.015, 0.017),
+		size = UDim2.fromScale(0.265, 0.121),
 		parent = teamBox,
-		palette = FILTER_PALETTE,
+		palette = EQUIP_PALETTE,
+		zIndex = 7,
+	})
+	setActiveButton.root.Visible = false
+
+	-- The saved team tabs 1 to 4 (owner, 2026-12-16: they replace AUTO BEST).
+	local presetTabs: { SuperheroTheme.ArcadeButton } = {}
+	for index = 1, TeamSlots.PRESETS do
+		table.insert(
+			presetTabs,
+			SuperheroTheme.arcadeButton({
+				name = `TeamTab{index}`,
+				text = tostring(index),
+				position = UDim2.fromScale(0.295 + (index - 1) * 0.068, 0.017),
+				size = UDim2.fromScale(0.058, 0.121),
+				parent = teamBox,
+				palette = if index == 1 then TAB_ACTIVE_PALETTE else DISABLED_PALETTE,
+				zIndex = 7,
+			})
+		)
+	end
+
+	-- EQUIP BEST: the Auto Equip Best pass puts the strongest gear on the team shown.
+	local equipBestButton = SuperheroTheme.arcadeButton({
+		name = "EquipBest",
+		text = "EQUIP BEST",
+		position = UDim2.fromScale(0.57, 0.017),
+		size = UDim2.fromScale(0.19, 0.121),
+		parent = teamBox,
+		palette = UPGRADE_READY_PALETTE,
 		zIndex = 7,
 	})
 
 	local pwrIcon = SuperheroTheme.icon(
 		"TeamPowerIcon",
 		UiIcons.Power,
-		UDim2.fromScale(0.58, 0.076),
-		UDim2.fromScale(0.06, 0.104),
+		UDim2.fromScale(0.775, 0.076),
+		UDim2.fromScale(0.05, 0.09),
 		teamBox,
 		true
 	)
 	pwrIcon.AnchorPoint = Vector2.new(0, 0.5)
 	pwrIcon.ZIndex = 6
 
-	SuperheroTheme.text(
-		"PowerTag",
-		"TEAM POWER",
-		COLORS.Muted,
-		UDim2.fromScale(0.635, 0.028),
-		UDim2.fromScale(0.185, 0.097),
-		teamBox,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 6 }
-	)
-
 	local teamPowerLabel = SuperheroTheme.text(
 		"TeamPower",
 		"0",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.81, 0.017),
-		UDim2.fromScale(0.17, 0.118),
+		UDim2.fromScale(0.83, 0.017),
+		UDim2.fromScale(0.15, 0.118),
 		teamBox,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.8, zIndex = 6 }
 	)
@@ -2377,6 +2432,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		onStartRollUntil = function(heroId: string, targetRarity: string)
 			EmblemsPage.startAuto(menu.emblemsPage, heroId, targetRarity)
 		end,
+		onInstantRoll = callbacks.onEmblemInstant,
+		onOffer = callbacks.onOffer,
 	})
 
 	-- === RIGHT COLUMN: SHARED HERO DOSSIER ===
@@ -2474,6 +2531,11 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		gearPage = gearPage,
 		gearBack = nil,
 		teamPowerLabel = teamPowerLabel,
+		presetTabs = presetTabs,
+		teamHeader = teamHeader,
+		setActiveButton = setActiveButton,
+		equipBestButton = equipBestButton,
+		equipBestBusy = false,
 		slots = slots,
 		teamSearch = teamSearch,
 		teamClassButton = teamClassButton,
@@ -2494,6 +2556,9 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		order = order,
 		view = nil,
 		draft = {},
+		presets = {},
+		activePreset = 1,
+		shownPreset = 1,
 		selectedHero = nil,
 		canLevelUp = false,
 		teamRoleIdx = 1,
@@ -2650,12 +2715,47 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		end)
 	end
 
-	autoBestButton.root.Activated:Connect(function()
-		if menu.view then
-			SoundPlayer.play("prog_auto_best")
-			menu.draft = TeamSlots.padded(bestTeamFor(menu.view))
+	for index, tab in presetTabs do
+		tab.root.Activated:Connect(function()
+			if menu.view == nil or index == menu.shownPreset then
+				return
+			end
+			cancelDrag(menu)
+			SoundPlayer.play("ui_click")
+			showPreset(menu, index)
 			refresh(menu)
+		end)
+	end
+
+	equipBestButton.root.Activated:Connect(function()
+		if not Passes.has(menu.view, "AutoEquip") then
+			SoundPlayer.play("ui_error")
+			callbacks.onOffer("AutoEquip")
+			return
 		end
+		if menu.equipBestBusy then
+			return
+		end
+		if TeamSlots.count(menu.draft) == 0 then
+			SoundPlayer.play("ui_error")
+			popUp(menu, "ADD A HERO FIRST")
+			return
+		end
+		menu.equipBestBusy = true
+		SoundPlayer.play("ui_click")
+		callbacks.onEquipBest(table.clone(menu.draft))
+	end)
+
+	-- Makes the shown saved team the one that fights (once it has a hero).
+	setActiveButton.root.Activated:Connect(function()
+		if TeamSlots.count(menu.draft) == 0 then
+			SoundPlayer.play("ui_error")
+			popUp(menu, "ADD A HERO FIRST")
+			return
+		end
+		SoundPlayer.play("prog_auto_best")
+		menu.activePreset = menu.shownPreset
+		refresh(menu)
 	end)
 
 	-- Wire Dossier actions: pure REMOVE / EQUIP, LEVEL UP, and full-screen HERO DETAILS
@@ -2806,7 +2906,7 @@ function HeroesMenu.openEmblemsFrom(menu: HeroesMenu, heroId: string, onBack: ()
 	end
 	menu.selectedHero = heroId
 	if menu.screen == nil then
-		menu.draft = TeamSlots.padded(view.team)
+		loadTeams(menu, view)
 		menu.activeTab = "Team"
 		HeroDetailView.close(menu.detailView)
 		refresh(menu)
@@ -2816,7 +2916,15 @@ function HeroesMenu.openEmblemsFrom(menu: HeroesMenu, heroId: string, onBack: ()
 end
 
 -- The server's answer to a roll (EmblemService).
-function HeroesMenu.emblemAnswered(menu: HeroesMenu, kind: string, heroId: any, emblemId: any, kept: any)
+function HeroesMenu.emblemAnswered(menu: HeroesMenu, kind: string, heroId: any, emblemId: any, kept: any, rolls: any)
+	-- INSTANT CREST ROLL's answers go to the AUTO ROLL pop-up (a refusal says why in `heroId`).
+	if kind == "InstantRolled" then
+		EmblemAutoModal.instantAnswered(menu.emblemAutoModal, kind, emblemId, kept, rolls)
+		return
+	elseif kind == "Refused" and EmblemAutoModal.instantBusy(menu.emblemAutoModal) then
+		EmblemAutoModal.instantAnswered(menu.emblemAutoModal, kind, heroId, nil, nil)
+		return
+	end
 	EmblemsPage.answered(menu.emblemsPage, kind, heroId, emblemId, kept)
 end
 
@@ -2828,7 +2936,7 @@ function HeroesMenu.openGearFrom(menu: HeroesMenu, tab: GearPage.Tab, act: numbe
 		return
 	end
 	if menu.screen == nil then
-		menu.draft = TeamSlots.padded(view.team)
+		loadTeams(menu, view)
 		menu.activeTab = "Team"
 		HeroDetailView.close(menu.detailView)
 		refresh(menu)
@@ -2844,6 +2952,17 @@ end
 
 -- The server's answer to the gear picker (GearService).
 function HeroesMenu.gearAnswered(menu: HeroesMenu, kind: string, value: any)
+	if kind == "BestEquipped" then
+		menu.equipBestBusy = false
+		local moved = if typeof(value) == "number" then value else 0
+		SoundPlayer.play(if moved > 0 then "prog_auto_best" else "ui_click")
+		popUp(menu, if moved > 0 then "BEST GEAR EQUIPPED!" else "THE TEAM ALREADY WEARS ITS BEST GEAR")
+		return
+	elseif kind == "Refused" and menu.equipBestBusy then
+		menu.equipBestBusy = false
+		popUp(menu, if typeof(value) == "string" then value else "CAN'T DO THAT RIGHT NOW")
+		return
+	end
 	HeroDetailView.gearAnswered(menu.detailView, kind, value)
 end
 

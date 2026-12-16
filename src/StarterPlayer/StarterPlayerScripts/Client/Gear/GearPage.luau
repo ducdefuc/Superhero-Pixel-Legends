@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
@@ -1368,8 +1369,8 @@ local function showPieceGrid(page: GearPage, view: PlayerView)
 	page.listEmpty.Visible = #page.order == 0
 	page.listEmpty.Text = "NO GEAR YET. STORY MODE'S ENEMIES DROP IT, AND CRAFT MAKES IT!"
 	page.leftTitle.Text = if page.tab == "Reforge" then "PICK A PIECE TO REFORGE" else "PICK A PIECE TO POWER UP"
-	page.leftCount.Text = `{#view.gear} / {GearConfig.BAG}`
-	page.leftCount.TextColor3 = if #view.gear >= GearConfig.BAG then COLORS.CrimsonLight else COLORS.OffWhite
+	page.leftCount.Text = `{#view.gear} / {Passes.gearBag(view)}`
+	page.leftCount.TextColor3 = if #view.gear >= Passes.gearBag(view) then COLORS.CrimsonLight else COLORS.OffWhite
 end
 
 local function showCraftGrid(page: GearPage, view: PlayerView)
@@ -1423,8 +1424,8 @@ local function showCraftGrid(page: GearPage, view: PlayerView)
 	page.listEmpty.Visible = #page.craftOrder == 0
 	page.listEmpty.Text = "THIS CHAPTER HAS NO GEAR YET."
 	page.leftTitle.Text = `CH {page.craftChapter}: {chapterName(page.craftAct, page.craftChapter)}`
-	page.leftCount.Text = `{#view.gear} / {GearConfig.BAG}`
-	page.leftCount.TextColor3 = if #view.gear >= GearConfig.BAG then COLORS.CrimsonLight else COLORS.OffWhite
+	page.leftCount.Text = `{#view.gear} / {Passes.gearBag(view)}`
+	page.leftCount.TextColor3 = if #view.gear >= Passes.gearBag(view) then COLORS.CrimsonLight else COLORS.OffWhite
 end
 
 -- The top of the details: the rarity-framed forge pedestal, grade, level, name, and telemetry.
@@ -1703,7 +1704,7 @@ local function showCraft(page: GearPage, view: PlayerView, gearId: string)
 	showEffectCard(details, gearId, 1)
 
 	local busy = isBusy(page)
-	local full = #view.gear >= GearConfig.BAG
+	local full = #view.gear >= Passes.gearBag(view)
 	if cost and material then
 		setCostIcon(details, UiIcons.Materials[material.id] or "")
 		local have = view.materials[material.id] or 0
@@ -2099,7 +2100,7 @@ function GearPage.create(parent: Frame, overlay: Instance, callbacks: Callbacks)
 				SoundPlayer.play("ui_error")
 				return
 			end
-			if #view.gear >= GearConfig.BAG then
+			if #view.gear >= Passes.gearBag(view) then
 				SoundPlayer.play("ui_error")
 				pop(page, "BAG FULL!", COLORS.CrimsonLight)
 				return

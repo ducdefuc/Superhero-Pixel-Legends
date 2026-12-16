@@ -21,6 +21,7 @@ local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBoss
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local AbilitySwitch = require(script.Parent.Parent.Heroes.AbilitySwitch)
@@ -526,18 +527,16 @@ local function highest(menu: OriginBossMenu, bossId: string): number
 	return if view then view.originBoss.highest[bossId] or 0 else 0
 end
 
--- A piece's chance to drop on a win on tier `index` (OriginBossRules.rollDrop).
-local function dropChance(boss: Boss, index: number, gearId: string): number
+-- A piece's chance to drop on a win on tier `index` (OriginBossRules.rollDrop), with `view`'s 2x
+-- DROPS counted.
+local function dropChance(view: PlayerView?, boss: Boss, index: number, gearId: string): number
 	local tier = OriginBossConfig.TIERS[index]
 	local place = table.find(boss.items, gearId)
 	if place == nil then
 		return 0
-	elseif place <= 3 then
-		return tier.legendary / 3
-	elseif place == 4 then
-		return tier.mythic
 	end
-	return tier.secret
+	local chance = if place <= 3 then tier.legendary / 3 elseif place == 4 then tier.mythic else tier.secret
+	return Passes.dropChance(view, chance)
 end
 
 local function showToast(menu: OriginBossMenu, message: string, color: Color3?)
@@ -673,7 +672,7 @@ local function openItemPopup(menu: OriginBossMenu, boss: Boss, gearId: string)
 	menu.itemName.Text = string.upper(definition.name)
 	menu.itemName.TextColor3 = rarityColor
 
-	local odds = MenuKit.dropPercent(dropChance(boss, menu.tier, gearId))
+	local odds = MenuKit.dropPercent(dropChance(menu.view, boss, menu.tier, gearId))
 	menu.itemChance.Text = `{odds}  •  {string.upper(OriginBossConfig.TIERS[menu.tier].name)}`
 	menu.itemChance.TextColor3 = rarityColor
 
@@ -850,10 +849,11 @@ local function refreshDossier(menu: OriginBossMenu)
 	menu.bossLevel.Text = `LV {tier.level}`
 	local key = `{boss.id}/{tier.name}`
 	local firstPaid = menu.view and menu.view.originBoss.firstPaid[key]
-	menu.rewardGems.Text = tostring(tier.gems)
+	-- The gems with VIP and 2x GEMS counted, as a win pays them (OriginBossProgress).
+	menu.rewardGems.Text = tostring(Passes.gems(menu.view, tier.gems))
 	menu.rewardOre.Text = tostring(tier.ore)
 	menu.rewardFirstChip.Visible = not firstPaid
-	menu.rewardFirstLabel.Text = `+{tier.first} 1ST`
+	menu.rewardFirstLabel.Text = `+{Passes.gems(menu.view, tier.first)} 1ST`
 
 	for index, tab in menu.infoTabs do
 		tab.setPalette(if INFO_TABS[index].key == menu.info then TAB_ON else TAB_OFF)
@@ -880,7 +880,7 @@ local function refreshDossier(menu: OriginBossMenu)
 		card.gearId = gearId
 		card.rarity = if definition then definition.rarity else "Legendary"
 		showOnRarityCard(card.rarityCard, gearId)
-		local chance = dropChance(boss, menu.tier, gearId)
+		local chance = dropChance(menu.view, boss, menu.tier, gearId)
 		card.odds.Text = if chance > 0 then MenuKit.dropPercent(chance) else "--"
 		card.odds.TextColor3 = if chance > 0
 			then (COLORS.Rarity[card.rarity] or COLORS.OffWhite):Lerp(COLORS.White, 0.35)

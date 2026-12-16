@@ -1,14 +1,17 @@
 --!strict
 -- Takes gear requests from the hero details' gear picker (Gear remote): "Equip" with a piece's id
--- and a hero id, "Unequip" with a piece's id, and "Sell" with a list of pieces' ids. The server does
--- it (Armory), tells the screen the new numbers (PlayerDataService), then answers "Equipped",
--- "Unequipped", "Sold" with the gems, or "Refused" if it couldn't, so the picker can be used again.
+-- and a hero id, "Unequip" with a piece's id, "Sell" with a list of pieces' ids, and "EquipBest"
+-- with the team shown (the Auto Equip Best pass). The server does it (Armory), tells the screen the
+-- new numbers (PlayerDataService), then answers "Equipped", "Unequipped", "Sold" with the gems,
+-- "BestEquipped" with how many pieces moved, or "Refused" if it couldn't, so the picker can be used
+-- again.
 -- Like a level-up, new gear joins the battle when the Heroes menu closes (its SetTeam restarts the
 -- wave if a hero's gear changed).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Armory = require(script.Parent.Armory)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 
@@ -26,7 +29,7 @@ local function readIds(value: unknown): { number }?
 	end
 	local list = value :: { [unknown]: unknown }
 	local ids: { number } = {}
-	for index = 1, GearConfig.BAG + 1 do
+	for index = 1, Passes.LARGEST_GEAR_BAG + 1 do
 		local id = list[index]
 		if id == nil then
 			break
@@ -35,7 +38,7 @@ local function readIds(value: unknown): { number }?
 		end
 		table.insert(ids, id :: number)
 	end
-	return if #ids > 0 and #ids <= GearConfig.BAG then ids else nil
+	return if #ids > 0 and #ids <= Passes.LARGEST_GEAR_BAG then ids else nil
 end
 
 function GearService.start()
@@ -59,6 +62,24 @@ function GearService.start()
 				remote:FireClient(player, "Unequipped", value)
 				return
 			end
+		elseif action == "EquipBest" and typeof(value) == "table" then
+			if not Passes.has(data, "AutoEquip") then
+				remote:FireClient(player, "Refused", "EQUIP BEST NEEDS THE AUTO EQUIP BEST PASS")
+				return
+			end
+			local team: { string } = {}
+			for index = 1, TeamSlots.SIZE do
+				local member = (value :: { [number]: unknown })[index]
+				if typeof(member) == "string" then
+					table.insert(team, member)
+				end
+			end
+			local moved = Armory.equipBest(data, team)
+			if moved > 0 then
+				PlayerDataService.changed(player)
+			end
+			remote:FireClient(player, "BestEquipped", moved)
+			return
 		elseif action == "Sell" then
 			local ids = readIds(value)
 			local gems = if ids then Armory.sell(data, ids) else nil

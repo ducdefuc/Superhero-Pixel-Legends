@@ -30,6 +30,12 @@ local UiIcons = {
 	CritDmg = "rbxassetid://79808746672308",
 	-- Round gold-rimmed crimson superhero medallion with a gold star (tools/ui/make_icons.py): EMBLEMS card & tokens.
 	Emblem = "rbxassetid://71603559289044",
+	-- Round milled pink coin with a four-point star (tools/ui/make_hud_icons.py), drawn apart from the
+	-- Emblem medallion: the mythic token's BAG tile, CRAFT MYTHIC and the reveal's "+1 MYTHIC TOKEN".
+	MythicToken = "rbxassetid://86731079200502",
+	-- The PLAYERS and STATS HUD buttons (tools/ui/make_hud_icons.py): two masked heroes, three rising bars.
+	Players = "rbxassetid://124938012698411",
+	Stats = "rbxassetid://134967851250391",
 	-- Heroes > UPGRADE > GEAR (tools/ui/make_icons.py): the GEAR card's anvil and hammer, ore (REFORGE)
 	-- and each story chapter's crafting material (CRAFT), by GearMaterials id.
 	Forge = "rbxassetid://71015066585273",
@@ -233,6 +239,32 @@ local UiIcons = {
 			mr = "rbxassetid://132919959438908",
 			br = "rbxassetid://74579354782806",
 			bl = "rbxassetid://134363541696812",
+		} :: { [string]: string },
+	},
+	-- The Robux shop (tools/ui/make_shop_icons.py, docs/MONETIZATION.md): the rainbow Infinity Gem
+	-- (the HUD gem's facets swept through the rainbow), each pack's gem pile and each pass's badge.
+	InfinityGem = "rbxassetid://115663284042227",
+	ShopArt = {
+		Packs = {
+			Pouch = "rbxassetid://120883499182363",
+			Handful = "rbxassetid://101724885466651",
+			Stack = "rbxassetid://105052232440069",
+			Chest = "rbxassetid://105944357802082",
+			Vault = "rbxassetid://114976775529612",
+		} :: { [string]: string },
+		Passes = {
+			VIP = "rbxassetid://89622648175596",
+			DoubleGems = "rbxassetid://102121126247550",
+			DoubleLuck = "rbxassetid://101189150910797",
+			TripleSpeed = "rbxassetid://117303895437224",
+			SkipReveal = "rbxassetid://122896767182836",
+			DoubleHeroXp = "rbxassetid://73829079453075",
+			DoubleDrops = "rbxassetid://75057896994848",
+			SkipFight = "rbxassetid://120428470775354",
+			AutoEquip = "rbxassetid://113659044957246",
+			InstantEmblem = "rbxassetid://88919701903687",
+			BiggerBag = "rbxassetid://104312029483500",
+			BiggerPetBag = "rbxassetid://103029579607470",
 		} :: { [string]: string },
 	},
 }

@@ -339,6 +339,10 @@ export type BattleEvent =
 	| { kind: "WaveStart", wave: number, boss: string? }
 	| { kind: "WaveCleared", wave: number }
 	| { kind: "Defeat", wave: number, restartWave: number }
+	-- Revives (docs/MONETIZATION.md): the whole team fell and the battle waits up to `seconds` for a
+	-- REVIVE costing `cost` Infinity Gems (`used` of `most` revives had so far); then how it ended.
+	| { kind: "ReviveOffer", cost: number, used: number, most: number, seconds: number }
+	| { kind: "ReviveOver", revived: boolean, used: number }
 	| { kind: "Reset", snapshot: Snapshot }
 	| { kind: "TeamChanged", wave: number }
 	-- A World Boss fight says how it ended (`ending`: "Fell", "Defeated", "Time" or "Closed").

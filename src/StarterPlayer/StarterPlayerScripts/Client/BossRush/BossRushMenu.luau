@@ -29,6 +29,7 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -105,6 +106,9 @@ type DropSlot = {
 	button: TextButton,
 	card: RarityCard,
 	chance: TextLabel,
+	-- The piece's chance before 2x DROPS (nil for an empty slot); refreshPillars shows it with the
+	-- player's passes counted.
+	base: number?,
 }
 
 type BossPillar = {
@@ -117,6 +121,9 @@ type BossPillar = {
 	statusStroke: UIStroke,
 	statusCheck: ImageLabel,
 	statusLabel: TextLabel,
+	-- What the boss adds to the pile, before VIP and 2x GEMS (refreshPillars counts them).
+	gems: TextLabel,
+	baseGems: number,
 	drops: { DropSlot },
 }
 
@@ -192,6 +199,8 @@ export type BossRushMenu = {
 	seedSubLabel: TextLabel,
 	firstClearTitle: TextLabel,
 	firstClearIcons: Frame,
+	firstClearGems: TextLabel,
+	rulesGearTitle: TextLabel,
 	footer: TextLabel,
 	start: SuperheroTheme.ArcadeButton,
 	startLockShade: Frame,
@@ -475,7 +484,7 @@ local function refreshLeftColumn(menu: BossRushMenu)
 		menu.infoLabel.Text = boss.info
 
 		local added = BossRushRules.bossPile(boss.number)
-		menu.pileGemsLabel.Text = `+{SuperheroTheme.withCommas(added.gems)}`
+		menu.pileGemsLabel.Text = `+{SuperheroTheme.withCommas(Passes.gems(menu.view, added.gems))}`
 		menu.pileOreLabel.Text = `+{added.ore}`
 		menu.pileTokensLabel.Text = `+{added.emblemTokens}`
 	end
@@ -527,6 +536,13 @@ local function refreshLeftColumn(menu: BossRushMenu)
 	end
 end
 
+-- The rules card's gear line: the Secret and Divine chances, with `view`'s 2x DROPS counted.
+local function gearRulesTitle(view: PlayerView?): string
+	local secret = MenuKit.dropPercent(Passes.dropChance(view, BossRushConfig.DROP_ODDS.Secret))
+	local divine = MenuKit.dropPercent(Passes.dropChance(view, BossRushConfig.DROP_ODDS.Divine))
+	return `GEAR  •  {secret} SECRET  •  {divine} DIVINE`
+end
+
 local function refreshPillars(menu: BossRushMenu)
 	local best = bestRun(menu)
 	local total = #BossRushDefinitions.BOSSES
@@ -536,6 +552,14 @@ local function refreshPillars(menu: BossRushMenu)
 		local isSelected = (pillar.number == menu.selected)
 		local cleared = pillar.number <= best
 		local isNext = pillar.number == best + 1
+
+		-- The pay and the drop chances with the player's VIP, 2x GEMS and 2x DROPS counted, as the run
+		-- pays them (BossRushProgress).
+		pillar.gems.Text = `+{SuperheroTheme.withCommas(Passes.gems(menu.view, pillar.baseGems))} GEMS`
+		for _, drop in pillar.drops do
+			local base = drop.base
+			drop.chance.Text = if base then MenuKit.dropPercent(Passes.dropChance(menu.view, base)) else ""
+		end
 
 		-- Selected boss gets PlayMenu-style radiant gold bevel rim; others keep their sculpted metallic rim.
 		if isSelected then
@@ -611,6 +635,8 @@ local function refreshBottomBar(menu: BossRushMenu)
 	menu.seedTitleLabel.TextColor3 = if have >= need then COLORS.EmeraldLight else COLORS.AstralBright
 	menu.seedSubLabel.Text = `+{BossRushConfig.SEEDS_PER_CLEAR} PER FULL CLEAR  •  {need} CRAFT DIVINE`
 
+	menu.firstClearGems.Text = `+{SuperheroTheme.withCommas(Passes.gems(view, BossRushConfig.FIRST_CLEAR.gems))}`
+	menu.rulesGearTitle.Text = gearRulesTitle(view)
 	if view and view.bossRush.firstCleared then
 		menu.firstClearTitle.Text = "FIRST CLEAR: CLAIMED"
 		menu.firstClearTitle.TextColor3 = COLORS.Muted
@@ -659,9 +685,10 @@ local function openItem(menu: BossRushMenu, boss: Boss, gearId: string, chance: 
 	menu.itemName.TextColor3 = if definition.rarity == "Divine" then COLORS.GoldLight else rimColor
 
 	local divine = definition.rarity == "Divine"
+	local shown = MenuKit.dropPercent(Passes.dropChance(menu.view, chance))
 	menu.itemChance.Text = if divine
-		then `DROP CHANCE {MenuKit.dropPercent(chance)}  •  OR CRAFT WITH {BossRushConfig.CRAFT_SEEDS} CELESTIAL SEEDS`
-		else `DROP CHANCE {MenuKit.dropPercent(chance)}  •  BOSS RUSH EXCLUSIVE`
+		then `DROP CHANCE {shown}  •  OR CRAFT WITH {BossRushConfig.CRAFT_SEEDS} CELESTIAL SEEDS`
+		else `DROP CHANCE {shown}  •  BOSS RUSH EXCLUSIVE`
 	menu.itemStats.Text = "AT GRADE S:  " .. string.upper(table.concat(GearStats.describe(gearId, 1), "   •   "))
 
 	local passiveName, passiveText = GearStats.describePassive(gearId, 1)
@@ -1423,7 +1450,7 @@ local function buildBossPillar(
 		plate,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.5, zIndex = 11 }
 	)
-	SuperheroTheme.text(
+	local gemsLabel = SuperheroTheme.text(
 		"Gems",
 		`+{SuperheroTheme.withCommas(added.gems)} GEMS`,
 		COLORS.CyanLight,
@@ -1527,7 +1554,7 @@ local function buildBossPillar(
 			end
 		end)
 
-		table.insert(drops, { button = btn, card = rarityCard, chance = chanceLabel })
+		table.insert(drops, { button = btn, card = rarityCard, chance = chanceLabel, base = chances[index] })
 	end
 
 	return {
@@ -1540,6 +1567,8 @@ local function buildBossPillar(
 		statusStroke = statusStroke,
 		statusCheck = statusCheck,
 		statusLabel = statusLabel,
+		gems = gemsLabel,
+		baseGems = added.gems,
 		drops = drops,
 	}
 end
@@ -1961,7 +1990,7 @@ local function buildBottomRow(menu: BossRushMenu, content: Frame)
 			bonusRow
 		)
 		ico.ZIndex = 9
-		SuperheroTheme.text(
+		local value = SuperheroTheme.text(
 			`Val{index}`,
 			spec.text,
 			spec.color,
@@ -1970,6 +1999,10 @@ local function buildBottomRow(menu: BossRushMenu, content: Frame)
 			bonusRow,
 			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
 		)
+		-- refreshBottomBar shows the gems with VIP and 2x GEMS counted.
+		if spec.icon == UiIcons.Gem then
+			menu.firstClearGems = value
+		end
 	end
 
 	-- Bottom-Right chunky START RUSH CTA (transforms into locked daily countdown after a cash-out or clear).
@@ -2084,9 +2117,7 @@ local function buildRulesPopup(menu: BossRushMenu, content: Frame, modalHolder: 
 			color = COLORS.EmeraldLight,
 		},
 		{
-			title = `GEAR  •  {MenuKit.dropPercent(BossRushConfig.DROP_ODDS.Secret)} SECRET  •  {MenuKit.dropPercent(
-				BossRushConfig.DROP_ODDS.Divine
-			)} DIVINE`,
+			title = gearRulesTitle(nil),
 			body = `Every full clear grants +{BossRushConfig.SEEDS_PER_CLEAR} Celestial Seed. Spend {BossRushConfig.CRAFT_SEEDS} Seeds on any boss's Divine drop to craft it guaranteed.`,
 			color = COLORS.CyanLight,
 		},
@@ -2105,7 +2136,7 @@ local function buildRulesPopup(menu: BossRushMenu, content: Frame, modalHolder: 
 			BASE_COLORS.Inset
 		)
 		SuperheroTheme.stroke(row, COLORS.Ink, 1.8)
-		SuperheroTheme.text(
+		local title = SuperheroTheme.text(
 			"Title",
 			spec.title,
 			spec.color,
@@ -2114,6 +2145,10 @@ local function buildRulesPopup(menu: BossRushMenu, content: Frame, modalHolder: 
 			row,
 			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 40 }
 		)
+		-- refreshBottomBar redraws the gear rates with the player's 2x DROPS.
+		if spec.title == gearRulesTitle(nil) then
+			menu.rulesGearTitle = title
+		end
 		local body = wrapped(
 			SuperheroTheme.text(
 				"Body",

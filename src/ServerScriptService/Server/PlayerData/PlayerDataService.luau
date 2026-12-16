@@ -13,6 +13,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local ProfileStore = require(ServerScriptService.Vendor.ProfileStore)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
@@ -49,6 +50,10 @@ local counted: { [Player]: number } = {}
 -- How often the time played goes into the save (it's also counted when they leave).
 local PLAYTIME_EVERY = 60
 local remote: RemoteEvent
+-- The Robux shop's hooks (ShopService): called with each player once their own save is loaded, and
+-- for each message another server or player sent to their save (ProfileStore:MessageAsync: gifts).
+local loadedHandlers: { (Player, SaveData) -> () } = {}
+local messageHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 -- Rolls story drops (StoryProgress).
 local storyRandom = Random.new()
 -- Rolls Boss Rush drops (BossRushProgress).
@@ -90,6 +95,19 @@ local function push(player: Player, rewards: WaveRewards?)
 	if data then
 		remote:FireClient(player, "Data", Progress.view(data), rewards)
 	end
+end
+
+-- Hands the profile's messages (gifts) to the shop's handler, once one is set.
+local function listenForMessages(player: Player, profile: Profile)
+	local handler = messageHandler
+	if handler == nil then
+		return
+	end
+	profile:MessageHandler(function(message: any, processed: () -> ())
+		if profiles[player] == profile and profile:IsActive() then
+			handler(player, profile.Data, message, processed)
+		end
+	end)
 end
 
 local function onPlayerAdded(player: Player)
@@ -141,15 +159,72 @@ local function onPlayerAdded(player: Player)
 	local data = profile.Data
 	local now = os.time()
 	local away = if data.lastSeen > 0 then now - data.lastSeen else 0
-	local offline = PlayerDataConfig.offlineGems(data.bestWave, away)
+	local offline = Passes.gems(data, PlayerDataConfig.offlineGems(data.bestWave, away))
 	data.lastSeen = now
 	if offline > 0 then
 		data.gems += offline
 	end
+	for _, handler in loadedHandlers do
+		local ok, err = pcall(handler, player, data)
+		if not ok then
+			warn(`[PlayerData] A loaded handler failed for {player.UserId}: {err}`)
+		end
+	end
+	listenForMessages(player, profile)
 	push(player)
 	if offline > 0 then
 		remote:FireClient(player, "Offline", offline, math.min(away, PlayerDataConfig.OFFLINE_MAX_HOURS * 3600))
 	end
+end
+
+-- The Robux shop (ShopService): `handler` runs with each player's own save once it's loaded (before
+-- the screen is first told), for players who join from now on.
+function PlayerDataService.onLoaded(handler: (Player, SaveData) -> ())
+	table.insert(loadedHandlers, handler)
+	for player, profile in profiles do
+		task.spawn(handler, player, profile.Data)
+	end
+end
+
+-- The Robux shop (ShopService): `handler` gets every message sent to a player's save
+-- (PlayerDataService.message), with their own save; it calls `processed` once it has dealt with it,
+-- or the message comes again.
+function PlayerDataService.setMessageHandler(handler: (Player, SaveData, any, () -> ()) -> ())
+	messageHandler = handler
+	for player, profile in profiles do
+		listenForMessages(player, profile)
+	end
+end
+
+-- Sends `message` to the save of the player with `userId`, in this server or not, even offline
+-- (ProfileStore:MessageAsync); a player here gets it within moments. Returns whether it was stored.
+-- Yields.
+function PlayerDataService.message(userId: number, message: { [string]: any }): boolean
+	local key = `Player_{userId}`
+	local ok, stored = pcall(function()
+		return if testSave then store.Mock:MessageAsync(key, message) else store:MessageAsync(key, message)
+	end)
+	if not ok then
+		warn(`[PlayerData] A message to {userId} failed: {stored}`)
+		return false
+	end
+	local receiver = Players:GetPlayerByUserId(userId)
+	local profile = if receiver then profiles[receiver] else nil
+	if profile and profile:IsActive() then
+		-- A save reads its messages when it saves: save now so it arrives at once.
+		profile:Save()
+	end
+	return stored == true
+end
+
+-- The player's own profile, waiting for it to load (nil if they leave first or it can't load), for
+-- the shop's receipts: Robux purchases always go into the player's own save, even while admin mode
+-- is on. Yields.
+function PlayerDataService.profileOf(player: Player): Profile?
+	while profiles[player] == nil and player.Parent == Players do
+		task.wait()
+	end
+	return profiles[player]
 end
 
 -- The player's save, waiting for it to load. Nil if they leave first or it can't be loaded. Don't
@@ -196,6 +271,17 @@ end
 function PlayerDataService.setTeam(player: Player, team: { string }): boolean
 	local data = dataOf(player)
 	if data == nil or not Progress.setTeam(data, team) then
+		return false
+	end
+	push(player)
+	return true
+end
+
+-- Saves the Heroes menu's teams and which one fights (Progress.setTeams), and tells their screen.
+-- Returns whether it did.
+function PlayerDataService.setTeams(player: Player, teams: { { string } }, active: number): boolean
+	local data = dataOf(player)
+	if data == nil or not Progress.setTeams(data, teams, active) then
 		return false
 	end
 	push(player)
@@ -249,7 +335,7 @@ function PlayerDataService.storyDrop(
 		return nil, 0, false
 	end
 	RewardsProgress.track(data, "enemies", 1)
-	local gearId = StoryProgress.rollDrop(storyRandom, key, enemyId, difficulty)
+	local gearId = StoryProgress.rollDrop(storyRandom, key, enemyId, difficulty, Passes.dropTimes(data))
 	if gearId == nil then
 		return nil, 0, false
 	end
@@ -272,8 +358,8 @@ end
 -- A story stage ended (BattleService): gives what it's worth (StoryProgress), keeps its best stars
 -- and tells the player's screen. `drops` is the gear its enemies dropped into the bag on the way
 -- (storyDrop), `sold` and `soldGems` the pieces a full bag sold and their gems, and `autoSold` and
--- `autoSoldGems` the pieces AUTO SELL sold. Returns what it gave, or nil if the save isn't loaded or
--- there's no such stage.
+-- `autoSoldGems` the pieces AUTO SELL sold. `stars` overrides what the falls and time earn (SKIP and
+-- BEAT FLOOR). Returns what it gave, or nil if the save isn't loaded or there's no such stage.
 function PlayerDataService.stageOver(
 	player: Player,
 	key: string,
@@ -285,13 +371,15 @@ function PlayerDataService.stageOver(
 	sold: number,
 	soldGems: number,
 	autoSold: number,
-	autoSoldGems: number
+	autoSoldGems: number,
+	stars: number?
 ): StoryResult?
 	local data = dataOf(player)
 	if data == nil then
 		return nil
 	end
-	local result = StoryProgress.finish(data, key, difficulty, won, falls, seconds, storyRandom, drops, sold, soldGems)
+	local result =
+		StoryProgress.finish(data, key, difficulty, won, falls, seconds, storyRandom, drops, sold, soldGems, stars)
 	if result then
 		result.gearAutoSold = autoSold
 		result.gearAutoSoldGems = autoSoldGems
@@ -314,7 +402,7 @@ function PlayerDataService.bossRushDrop(player: Player, number: number): StoryDr
 	end
 	RewardsProgress.track(data, "enemies", 1)
 	RewardsProgress.track(data, "rushBosses", 1)
-	return BossRushProgress.drop(number, rushRandom)
+	return BossRushProgress.drop(number, rushRandom, Passes.dropTimes(data))
 end
 
 -- A Boss Rush run ended (BattleService): pays it into the save (BossRushProgress.finish) and returns

@@ -5,7 +5,7 @@ local Features = game:GetService("ReplicatedStorage").Features
 local Config = require(Features.Raids.RaidsConfig)
 local Definitions = require(Features.Raids.RaidsDefinitions)
 local Rules = require(Features.Raids.RaidsRules)
-local GearConfig = require(Features.Gear.GearConfig)
+local Passes = require(Features.Shop.Passes)
 local GearDefinitions = require(Features.Gear.GearDefinitions)
 local GearUpgrade = require(Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
@@ -52,7 +52,7 @@ local RaidsProgress = {}
 
 -- Whether the bag is full: AUTO RAID stops then, so a rare piece is never sold by accident.
 function RaidsProgress.bagFull(data: Save): boolean
-	return #data.gear + #data.raids.pending >= GearConfig.BAG
+	return #data.gear + #data.raids.pending >= Passes.gearBag(data)
 end
 
 -- A solo raid on the boss `id` at `difficulty`, with `squad` (hero ids, front first). Nil and why
@@ -143,12 +143,13 @@ function RaidsProgress.finish(
 		end
 	end
 	table.sort(result.opened)
-	data.gems += pay.gems
+	local gems = Passes.gems(data, pay.gems)
+	data.gems += gems
 	data.scrolls[pay.scroll] += pay.scrolls
 	data.ore += pay.ore
 	data.emblemTokens += pay.tokens
-	result.gems, result.scrolls, result.ore, result.tokens = pay.gems, pay.scrolls, pay.ore, pay.tokens
-	local item = run.forced or Rules.rollDrop(boss, index, rng)
+	result.gems, result.scrolls, result.ore, result.tokens = gems, pay.scrolls, pay.ore, pay.tokens
+	local item = run.forced or Rules.rollDrop(boss, index, rng, Passes.dropTimes(data))
 	if item then
 		local quality = Armory.rollQuality(rng)
 		if GearDefinitions[item] == nil or (run.repeated and RaidsProgress.bagFull(data)) then

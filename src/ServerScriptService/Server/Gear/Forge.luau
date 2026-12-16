@@ -13,6 +13,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
@@ -144,7 +145,7 @@ end
 -- (Mythic and rarer), the player doesn't have the material, or the bag is full.
 function Forge.craft(data: SaveData, gearId: string, rng: Random): GearSave?
 	local cost, material = GearUpgrade.craftCost(gearId)
-	if cost == nil or material == nil or #data.gear >= GearConfig.BAG then
+	if cost == nil or material == nil or #data.gear >= Passes.gearBag(data) then
 		return nil
 	end
 	local have = data.materials[material.id] or 0

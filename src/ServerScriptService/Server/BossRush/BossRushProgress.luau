@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BossRushConfig = require(ReplicatedStorage.Features.BossRush.BossRushConfig)
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
-local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -21,9 +21,10 @@ export type Ending = "Cleared" | "Banked" | "Defeated"
 local BossRushProgress = {}
 
 -- Roll the piece and its grade once, without touching the inventory or gear log.
-function BossRushProgress.drop(number: number, rng: Random): StoryDrop?
+-- `times`: 2x DROPS (Passes.dropTimes).
+function BossRushProgress.drop(number: number, rng: Random, times: number?): StoryDrop?
 	local boss = BossRushDefinitions.get(number)
-	local gearId = if boss then BossRushRules.rollDrop(rng, boss) else nil
+	local gearId = if boss then BossRushRules.rollDrop(rng, boss, times) else nil
 	return if gearId then { gearId = gearId, quality = Armory.rollQuality(rng) } else nil
 end
 
@@ -64,7 +65,11 @@ function BossRushProgress.finish(
 			end
 		end
 	end
+	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), the first clear's too.
 	local kept = BossRushRules.pile(if cleared or banked then beaten else 0)
+	kept.gems = Passes.gems(data, kept.gems)
+	local pile = BossRushRules.pile(beaten)
+	pile.gems = Passes.gems(data, pile.gems)
 	data.gems += kept.gems
 	data.ore += kept.ore
 	data.emblemTokens += kept.emblemTokens
@@ -74,9 +79,10 @@ function BossRushProgress.finish(
 	end
 	local firstClear = cleared and not rush.firstCleared
 	local bonus = BossRushConfig.FIRST_CLEAR
+	local bonusGems = Passes.gems(data, bonus.gems)
 	if firstClear then
 		rush.firstCleared = true
-		data.gems += bonus.gems
+		data.gems += bonusGems
 		data.emblemTokens += bonus.emblemTokens
 		data.ore += bonus.ore
 	end
@@ -87,10 +93,10 @@ function BossRushProgress.finish(
 		beaten = beaten,
 		best = rush.best,
 		improved = improved,
-		pile = BossRushRules.pile(beaten),
+		pile = pile,
 		kept = kept,
 		firstClear = firstClear,
-		firstClearGems = if firstClear then bonus.gems else 0,
+		firstClearGems = if firstClear then bonusGems else 0,
 		firstClearTokens = if firstClear then bonus.emblemTokens else 0,
 		firstClearOre = if firstClear then bonus.ore else 0,
 		seeds = seeds,
@@ -118,7 +124,7 @@ function BossRushProgress.craft(data: SaveData, number: number, rng: Random): (G
 	if rush.seeds < BossRushConfig.CRAFT_SEEDS then
 		return nil, "NOT ENOUGH SEEDS"
 	end
-	if #data.gear >= GearConfig.BAG then
+	if #data.gear >= Passes.gearBag(data) then
 		return nil, "YOUR BAG IS FULL"
 	end
 	local piece = Armory.give(data, gearId, Armory.rollQuality(rng))

@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
@@ -2061,13 +2062,13 @@ local function refresh(menu: PetsMenu)
 	end
 
 	-- Top resource pills + Hatchery notification dot
-	local room = PetConfig.STORAGE - #view.pets
+	local room = Passes.petStorage(view) - #view.pets
 	local canHatch = math.max(math.min(view.eggs, room), 0)
 	menu.manyCount = math.min(PetConfig.HATCH_MANY, canHatch)
 	menu.eggCount.Text = `x{SuperheroTheme.withCommas(view.eggs)}`
 	menu.eggCount.TextColor3 = if view.eggs > 0 then COLORS.GoldLight else COLORS.Muted
 	menu.hatchNotify.Visible = canHatch >= 1
-	menu.storage.Text = `{#view.pets}/{PetConfig.STORAGE}`
+	menu.storage.Text = `{#view.pets}/{Passes.petStorage(view)}`
 	menu.storage.TextColor3 = if room <= 0 then COLORS.CrimsonLight else COLORS.White
 	menu.gems.Text = SuperheroTheme.withCommas(view.gems)
 
@@ -2224,7 +2225,7 @@ local function hatch(menu: PetsMenu, count: number)
 	if view == nil or menu.busy then
 		return
 	end
-	local canHatch = math.min(view.eggs, PetConfig.STORAGE - #view.pets)
+	local canHatch = math.min(view.eggs, Passes.petStorage(view) - #view.pets)
 	if canHatch < (if count == 1 then 1 else 2) then
 		SoundPlayer.play("ui_error")
 		return

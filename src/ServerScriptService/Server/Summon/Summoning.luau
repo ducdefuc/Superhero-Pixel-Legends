@@ -1,24 +1,28 @@
 --!strict
 -- Summons, worked out on plain save data (no Roblox instances) so they can be tested on their own:
--- paying for an x1 or x10, the free recruits, the pity counter, duplicates and the summon log. The
--- rolls themselves are SummonOdds'.
+-- paying for an x1 or x10, the free recruits, the pity counter, duplicates, crafting a Mythic with
+-- mythic tokens and the summon log. The rolls themselves are SummonOdds'.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
+local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
 
 type SaveData = PlayerDataTypes.SaveData
 type SummonResult = SummonTypes.SummonResult
 
 local Summoning = {}
 
--- Gives the player the hero: new to the collection, a grade, or sold for gems at the top grade.
+-- Gives the player the hero: new to the collection, or a grade. At the top grade a Mythic
+-- (SummonConfig.TOKEN_RARITY) gives a mythic token instead, and any other hero gives nothing.
 local function give(data: SaveData, heroId: string, pity: boolean): SummonResult
 	local hero = data.heroes[heroId]
 	if hero == nil then
@@ -27,9 +31,11 @@ local function give(data: SaveData, heroId: string, pity: boolean): SummonResult
 	elseif hero.grade < SummonConfig.MAX_GRADE then
 		hero.grade += 1
 		return { heroId = heroId, outcome = "Grade", grade = hero.grade, pity = pity }
+	elseif HeroDefinitions[heroId].rarity == SummonConfig.TOKEN_RARITY then
+		data.mythicTokens += 1
+		return { heroId = heroId, outcome = "Token", grade = hero.grade, pity = pity }
 	end
-	data.gems += SummonConfig.SOLD_GEMS
-	return { heroId = heroId, outcome = "Sold", grade = hero.grade, pity = pity }
+	return { heroId = heroId, outcome = "Maxed", grade = hero.grade, pity = pity }
 end
 
 -- One summon on tier `banner` and pool `pool` (Standard/Standard if nil): counts it toward the
@@ -47,9 +53,10 @@ local function summonOne(
 	data.pity += step
 	local pity = data.pity >= SummonConfig.PITY_SUMMONS
 	local rarity = if pity then SummonOdds.pityRarity(pool, now) else nil
-	local heroId = SummonOdds.roll(rng, rarity, exclude, banner, pool, now)
-		or SummonOdds.roll(rng, rarity, nil, banner, pool, now)
-		or SummonOdds.roll(rng, nil, nil, banner, pool, now)
+	local lucky = Passes.has(data, "DoubleLuck")
+	local heroId = SummonOdds.roll(rng, rarity, exclude, banner, pool, now, lucky)
+		or SummonOdds.roll(rng, rarity, nil, banner, pool, now, lucky)
+		or SummonOdds.roll(rng, nil, nil, banner, pool, now, lucky)
 	if heroId == nil then
 		-- No heroes in the game at all.
 		data.pity -= step
@@ -75,9 +82,10 @@ local function log(data: SaveData, kind: string, gems: number, results: { Summon
 end
 
 -- Summons `count` heroes (SummonConfig.COUNTS: 1, 10 or 50) on tier `banner` (SummonConfig.BANNERS;
--- Standard if nil) and pool `pool` (SummonConfig.POOL_ORDER; Standard if nil) for gems. Nil, and
--- nothing changes, if the player can't pay, the Event banner isn't active, or they haven't taken
--- their free recruits yet.
+-- Standard if nil) and pool `pool` (SummonConfig.POOL_ORDER; Standard if nil) for gems, or for
+-- Infinity Gems on the INFINITY tier (x10 only; whether the player may buy paid random items is
+-- SummonService's to check). Nil, and nothing changes, if the player can't pay, the Event banner
+-- isn't active, or they haven't taken their free recruits yet.
 function Summoning.summon(
 	data: SaveData,
 	count: number,
@@ -100,8 +108,16 @@ function Summoning.summon(
 	if poolName == "Event" and not SummonOdds.eventState(t).active then
 		return nil
 	end
+	local infinity = tierName == SummonConfig.INFINITY_BANNER
+	if infinity and count ~= SummonConfig.INFINITY_COUNT then
+		return nil
+	end
 	local cost = entry.cost * count
-	if data.gems < cost or not data.starterGiven then
+	local infinityCost = if infinity then ShopConfig.INFINITY_TEN_COST * count // SummonConfig.INFINITY_COUNT else 0
+	if data.gems < cost or data.infinityGems < infinityCost or not data.starterGiven then
+		return nil
+	end
+	if infinity and not InfinitySpend.spend(data, infinityCost, "Recruit", `{poolName} x{count}`) then
 		return nil
 	end
 	data.gems -= cost
@@ -122,6 +138,32 @@ function Summoning.summon(
 	table.insert(labelParts, `x{count}`)
 	log(data, table.concat(labelParts, " "), cost, results)
 	return results
+end
+
+-- Whether `heroId` (anything) can be crafted with mythic tokens: a Mythic (SummonConfig.TOKEN_RARITY)
+-- in the game, any of them (event heroes too), that the player doesn't have at the top grade.
+function Summoning.canCraft(data: SaveData, heroId: unknown): boolean
+	if typeof(heroId) ~= "string" then
+		return false
+	end
+	local definition = HeroDefinitions[heroId]
+	local hero = data.heroes[heroId]
+	return definition ~= nil
+		and definition.rarity == SummonConfig.TOKEN_RARITY
+		and (hero == nil or hero.grade < SummonConfig.MAX_GRADE)
+end
+
+-- Crafts the Mythic `heroId` (anything) for SummonConfig.CRAFT_TOKENS mythic tokens, the way a summon
+-- gives it: new to the collection, or a grade on one the player has. It doesn't count toward pity.
+-- Nil, and nothing changes, if the player hasn't enough tokens or it can't be crafted (canCraft).
+function Summoning.craft(data: SaveData, heroId: unknown): SummonResult?
+	if data.mythicTokens < SummonConfig.CRAFT_TOKENS or not Summoning.canCraft(data, heroId) then
+		return nil
+	end
+	data.mythicTokens -= SummonConfig.CRAFT_TOKENS
+	local result = give(data, heroId :: string, false)
+	log(data, "Craft", 0, { result })
+	return result
 end
 
 -- A new player's free recruits: FREE_RECRUITS summons, at least FREE_RECRUITS_DIFFERENT of them

@@ -10,7 +10,8 @@
 -- - DROP RATES: Live hero-by-hero odds for the selected banner & Normal/Gold/Diamond tier, plus
 --   the Vault Rules dossier.
 -- Normal / Gold / Diamond tier buttons sit cleanly above the x1 / x10 / x50 recruit deck and apply
--- across all three recruit tabs, sharing one 5,000 Mythic pity gauge.
+-- across all three recruit tabs, sharing one 5,000 Mythic pity gauge. A fourth, INFINITY, is an x10
+-- paid in Infinity Gems (docs/MONETIZATION.md), shown only where paid random items aren't restricted.
 -- A brand-new player first receives the Comic-Tech Welcome Recruit screen for their free team.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +21,8 @@ local TweenService = game:GetService("TweenService")
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
@@ -89,7 +92,26 @@ local TIER_PALETTES: { [string]: SuperheroTheme.ButtonPalette } = {
 		text = COLORS.White,
 		slice = SLICES.Buttons.Purple,
 	},
+	-- Paid in Infinity Gems: deep blue under the rainbow label.
+	Infinity = {
+		top = COLORS.CobaltLight,
+		mid = COLORS.Cobalt,
+		deep = COLORS.CobaltDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Cobalt,
+	},
 }
+
+-- Infinity Gems' rainbow (the HUD counter's and the shop's).
+local RAINBOW = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 92, 120)),
+	ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 170, 64)),
+	ColorSequenceKeypoint.new(0.34, Color3.fromRGB(255, 236, 92)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 240, 120)),
+	ColorSequenceKeypoint.new(0.67, Color3.fromRGB(80, 220, 255)),
+	ColorSequenceKeypoint.new(0.84, Color3.fromRGB(120, 140, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 92, 120)),
+})
 
 local TIER_INACTIVE: SuperheroTheme.ButtonPalette = {
 	top = COLORS.SlateLight,
@@ -128,16 +150,28 @@ export type Callbacks = {
 	onClose: () -> (),
 	-- The free recruits' reveal closed: the player has their team now.
 	onRecruited: () -> (),
+	-- A locked button was tapped: the shop opens at the pass it needs (SKIP: Skip Recruit Animation).
+	onOffer: (passId: string) -> (),
+	-- INFINITY RECRUIT without enough Infinity Gems: the shop's Infinity Gems tab.
+	onGetInfinity: (() -> ())?,
 }
 
 type SummonActionButton = {
 	root: TextButton,
 	face: ImageLabel,
+	label: TextLabel,
+	-- The label's rainbow, on for the INFINITY tier.
+	rainbow: UIGradient,
+	tray: Frame,
+	gemIcon: ImageLabel,
 	price: TextLabel,
 	count: number,
 	cost: number,
 	activeSlice: string,
 	affordable: boolean,
+	-- Where it sits on the gem tiers (the INFINITY tier's x10 spreads over the deck).
+	home: UDim2,
+	homeSize: UDim2,
 }
 
 type OddsView = {
@@ -180,6 +214,11 @@ export type SummonMenu = {
 	-- The free recruits were asked for: their results open the battle once revealed.
 	recruiting: boolean,
 	skipReveal: boolean,
+	-- SKIP has been switched on for the player the first time they had its pass.
+	skipDefaulted: boolean,
+	-- Paid random items are restricted for the player (PolicyService, via the shop's "State"), so
+	-- the INFINITY tier is hidden. True until the server says otherwise.
+	restricted: boolean,
 	animConn: RBXScriptConnection?,
 	animStart: number,
 }
@@ -227,7 +266,7 @@ local function buildSummonButton(
 	face.ZIndex = 2
 	face.Parent = root
 
-	SuperheroTheme.text(
+	local label = SuperheroTheme.text(
 		"Text",
 		`RECRUIT x{count}`,
 		COLORS.White,
@@ -236,6 +275,10 @@ local function buildSummonButton(
 		face,
 		{ strokeThickness = 2.4, zIndex = 4 }
 	)
+	local rainbow = Instance.new("UIGradient")
+	rainbow.Color = RAINBOW
+	rainbow.Enabled = false
+	rainbow.Parent = label
 
 	local priceTray = Instance.new("Frame")
 	priceTray.Name = "PriceTray"
@@ -273,11 +316,17 @@ local function buildSummonButton(
 	local button: SummonActionButton = {
 		root = root,
 		face = face,
+		label = label,
+		rainbow = rainbow,
+		tray = priceTray,
+		gemIcon = gemIcon,
 		price = price,
 		count = count,
 		cost = cost,
 		activeSlice = activeSlice,
 		affordable = false,
+		home = pos,
+		homeSize = size,
 	}
 
 	root.MouseEnter:Connect(function()
@@ -405,21 +454,29 @@ local function buildRecruitPage(
 
 	local bannerButtons: { [string]: SuperheroTheme.ArcadeButton } = {}
 	for index, name in SummonConfig.BANNER_ORDER do
-		bannerButtons[name] = SuperheroTheme.arcadeButton({
+		local button = SuperheroTheme.arcadeButton({
 			name = `{name}Tier`,
 			text = SummonConfig.BANNERS[name].label,
-			position = UDim2.fromScale(0.074 + (index - 1) * 0.148, 0.10),
-			size = UDim2.fromScale(0.140, 0.80),
+			position = UDim2.fromScale(0.074 + (index - 1) * 0.121, 0.10),
+			size = UDim2.fromScale(0.115, 0.80),
 			parent = tierBar,
 			palette = if name == "Standard" then TIER_PALETTES[name] else TIER_INACTIVE,
 			zIndex = 7,
 		})
+		if name == SummonConfig.INFINITY_BANNER then
+			local rainbow = Instance.new("UIGradient")
+			rainbow.Color = RAINBOW
+			rainbow.Parent = button.label
+			-- Hidden until the server says paid random items aren't restricted for the player.
+			button.root.Visible = false
+		end
+		bannerButtons[name] = button
 	end
 
 	local ratePill = Instance.new("Frame")
 	ratePill.Name = "MythicRatePill"
-	ratePill.Position = UDim2.fromScale(0.574, 0.12)
-	ratePill.Size = UDim2.fromScale(0.240, 0.76)
+	ratePill.Position = UDim2.fromScale(0.562, 0.12)
+	ratePill.Size = UDim2.fromScale(0.252, 0.76)
 	ratePill.BackgroundColor3 = COLORS.Ink
 	ratePill.BackgroundTransparency = 0.24
 	ratePill.BorderSizePixel = 0
@@ -592,12 +649,13 @@ local function rebuildOddsList(
 	pool: string,
 	tier: string,
 	now: number,
+	lucky: boolean,
 	onInspectHero: (heroId: string) -> ()
 )
 	local ev = SummonOdds.eventState(now)
 	local feat = SummonOdds.featuredState(now)
 	local featId = if pool == "Featured" then (feat.current or "") else ""
-	local key = `{pool}:{tier}:{if ev.active then "1" else "0"}:{featId}`
+	local key = `{pool}:{tier}:{if ev.active then "1" else "0"}:{featId}:{if lucky then "L" else ""}`
 	if oddsView.lastKey == key then
 		return
 	end
@@ -610,10 +668,10 @@ local function rebuildOddsList(
 
 	local tierLabel = if SummonConfig.BANNERS[tier] then SummonConfig.BANNERS[tier].label else "NORMAL"
 	local poolLabel = POOL_LABELS[pool] or "STANDARD"
-	oddsView.title.Text = `SHOWING: {poolLabel} BANNER • {tierLabel} TIER`
+	oddsView.title.Text = `SHOWING: {poolLabel} BANNER • {tierLabel} TIER{if lucky then " • 2X LUCK" else ""}`
 
-	local rarityOdds = SummonOdds.rarityOdds(tier, pool, now)
-	local heroOdds = SummonOdds.heroOdds(tier, pool, now)
+	local rarityOdds = SummonOdds.rarityOdds(tier, pool, now, lucky)
+	local heroOdds = SummonOdds.heroOdds(tier, pool, now, lucky)
 	local byRarity = SummonOdds.heroesByRarity(pool, now)
 	local excluded = SummonOdds.eventExcluded(now)
 
@@ -936,7 +994,7 @@ local function buildRules(page: Frame)
 		{
 			title = "DUPLICATES",
 			color = COLORS.EmeraldLight,
-			body = `+1 GRADE (+5% STATS, MAX +{SummonConfig.MAX_GRADE}) • MAXED: +{SummonConfig.SOLD_GEMS} GEMS`,
+			body = `+1 GRADE (+5% STATS, MAX +{SummonConfig.MAX_GRADE}) • MAXED MYTHIC: +1 MYTHIC TOKEN`,
 		},
 	}
 
@@ -1140,7 +1198,7 @@ end
 
 local function inspectHero(menu: SummonMenu, heroId: string)
 	local now = SummonOdds.now()
-	local heroOdds = SummonOdds.heroOdds(menu.banner, menu.pool, now)
+	local heroOdds = SummonOdds.heroOdds(menu.banner, menu.pool, now, Passes.has(menu.view, "DoubleLuck"))
 	local chance = heroOdds[heroId]
 	local poolLabel = POOL_LABELS[menu.pool] or "STANDARD"
 	local oddsLabel = if chance and chance > 0
@@ -1151,7 +1209,17 @@ end
 
 local function refresh(menu: SummonMenu)
 	local now = SummonOdds.now()
-	SummonBanners.refresh(menu.banners, menu.pool, menu.banner, now)
+	-- INFINITY isn't offered where paid random items are restricted (docs/MONETIZATION.md).
+	local infinityButton = menu.bannerButtons[SummonConfig.INFINITY_BANNER]
+	if infinityButton then
+		infinityButton.root.Visible = not menu.restricted
+	end
+	if menu.restricted and menu.banner == SummonConfig.INFINITY_BANNER then
+		menu.banner = "Standard"
+	end
+	-- 2x RECRUIT LUCK: every rate the menu shows is the lucky one the server rolls with.
+	local lucky = Passes.has(menu.view, "DoubleLuck")
+	SummonBanners.refresh(menu.banners, menu.pool, menu.banner, now, lucky)
 
 	for tabName, tab in menu.tabs do
 		local selected = tabName == menu.activeTab
@@ -1166,7 +1234,7 @@ local function refresh(menu: SummonMenu)
 	menu.recruitPage.Visible = not onOdds
 	menu.oddsPage.Visible = onOdds
 	if onOdds then
-		rebuildOddsList(menu.oddsView, menu.pool, menu.banner, now, function(heroId: string)
+		rebuildOddsList(menu.oddsView, menu.pool, menu.banner, now, lucky, function(heroId: string)
 			inspectHero(menu, heroId)
 		end)
 	end
@@ -1175,7 +1243,7 @@ local function refresh(menu: SummonMenu)
 	for name, button in menu.bannerButtons do
 		button.setPalette(if name == menu.banner then (TIER_PALETTES[name] or TAB_ACTIVE) else TIER_INACTIVE)
 	end
-	local poolOdds = SummonOdds.rarityOdds(menu.banner, menu.pool, now)
+	local poolOdds = SummonOdds.rarityOdds(menu.banner, menu.pool, now, lucky)
 	local mythicRate = poolOdds[SummonConfig.PITY_RARITY] or 0
 	menu.tierRateLabel.Text = `MYTHIC {MenuKit.percent(mythicRate)}`
 	menu.tierPityLabel.Text = `+{banner.pity} PITY`
@@ -1193,13 +1261,33 @@ local function refresh(menu: SummonMenu)
 	menu.pityMeter.setValue(math.clamp(view.pity / SummonConfig.PITY_SUMMONS, 0, 1), 0.3)
 
 	local eventBlocked = menu.pool == "Event" and not SummonOdds.eventState(now).active
+	-- The INFINITY tier is x10 only, paid in Infinity Gems: its x10 spreads over the x1 and x50.
+	local infinity = menu.banner == SummonConfig.INFINITY_BANNER
 	for _, summon in menu.summonButtons do
-		summon.cost = banner.cost * summon.count
+		local shown = not infinity or summon.count == SummonConfig.INFINITY_COUNT
+		summon.root.Visible = shown
+		summon.rainbow.Enabled = infinity
+		if infinity then
+			summon.root.Position = UDim2.fromScale(0, summon.home.Y.Scale)
+			summon.root.Size = UDim2.fromScale(0.736, summon.homeSize.Y.Scale)
+			summon.label.Text = `INFINITY RECRUIT x{summon.count}`
+			summon.tray.Size = UDim2.fromScale(0.24, 0.32)
+			summon.gemIcon.Image = UiIcons.InfinityGem
+			summon.cost = ShopConfig.INFINITY_TEN_COST * summon.count // SummonConfig.INFINITY_COUNT
+		else
+			summon.root.Position = summon.home
+			summon.root.Size = summon.homeSize
+			summon.label.Text = `RECRUIT x{summon.count}`
+			summon.tray.Size = UDim2.fromScale(0.62, 0.32)
+			summon.gemIcon.Image = UiIcons.Gem
+			summon.cost = banner.cost * summon.count
+		end
 		summon.price.Text = SuperheroTheme.withCommas(summon.cost)
-		local hasGems = view.gems >= summon.cost
+		local hasGems = (if infinity then view.infinityGems else view.gems) >= summon.cost
 		local affordable = hasGems and not menu.busy and not eventBlocked
 		summon.affordable = affordable
-		summon.face.Image = if affordable then summon.activeSlice else SLICES.Buttons.Slate
+		local active = if infinity then SLICES.Buttons.Cobalt else summon.activeSlice
+		summon.face.Image = if affordable then active else SLICES.Buttons.Slate
 		summon.face.ImageColor3 = if affordable then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
 		summon.price.TextColor3 = if eventBlocked
 			then COLORS.Muted
@@ -1207,8 +1295,14 @@ local function refresh(menu: SummonMenu)
 			else COLORS.CrimsonLight
 	end
 
-	menu.skipToggle.setText(if menu.skipReveal then "SKIP: ON" else "SKIP: OFF")
-	menu.skipToggle.setPalette(if menu.skipReveal then SKIP_ON else SKIP_OFF)
+	-- SKIP needs the Skip Recruit Animation pass: without it the toggle says so and points at it.
+	if not Passes.has(view, "SkipReveal") then
+		menu.skipToggle.setText("SKIP: LOCKED")
+		menu.skipToggle.setPalette(SKIP_OFF)
+	else
+		menu.skipToggle.setText(if menu.skipReveal then "SKIP: ON" else "SKIP: OFF")
+		menu.skipToggle.setPalette(if menu.skipReveal then SKIP_ON else SKIP_OFF)
+	end
 
 	local showWelcome = view.freeRecruits and not menu.recruiting
 	if showWelcome and not menu.welcome.Visible then
@@ -1427,6 +1521,8 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		busy = false,
 		recruiting = false,
 		skipReveal = false,
+		skipDefaulted = false,
+		restricted = true,
 		animConn = nil,
 		animStart = 0,
 	}
@@ -1458,8 +1554,13 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 				refresh(menu)
 				return
 			end
-			if view.gems < summon.cost then
+			local infinity = menu.banner == SummonConfig.INFINITY_BANNER
+			if (if infinity then view.infinityGems else view.gems) < summon.cost then
 				SoundPlayer.play("ui_error")
+				local getInfinity = callbacks.onGetInfinity
+				if infinity and getInfinity then
+					getInfinity()
+				end
 				return
 			end
 			SoundPlayer.play("summon_open")
@@ -1470,6 +1571,11 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 	end
 
 	skipToggle.root.Activated:Connect(function()
+		if not Passes.has(menu.view, "SkipReveal") then
+			SoundPlayer.play("ui_error")
+			callbacks.onOffer("SkipReveal")
+			return
+		end
 		menu.skipReveal = not menu.skipReveal
 		SoundPlayer.play(if menu.skipReveal then "ui_toggle_on" else "ui_toggle_off")
 		refresh(menu)
@@ -1511,7 +1617,23 @@ end
 -- The player's latest data from the server.
 function SummonMenu.setData(menu: SummonMenu, view: PlayerView)
 	menu.view = view
+	-- Skip Recruit Animation: SKIP starts on the first time the pass is there.
+	if not Passes.has(view, "SkipReveal") then
+		menu.skipReveal = false
+	elseif not menu.skipDefaulted then
+		menu.skipReveal = true
+		menu.skipDefaulted = true
+	end
 	refresh(menu)
+end
+
+-- Whether paid random items are restricted for the player (the shop's "State" from the server):
+-- the INFINITY tier shows only when they aren't.
+function SummonMenu.setRestricted(menu: SummonMenu, restricted: boolean)
+	if menu.restricted ~= restricted then
+		menu.restricted = restricted
+		refresh(menu)
+	end
 end
 
 -- The server's results for the summon asked for: reveals them.
@@ -1519,7 +1641,7 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 	local recruiting = menu.recruiting
 	local view = menu.view
 	SummonReveal.play(menu.revealLayer, results, {
-		skip = menu.skipReveal,
+		skip = menu.skipReveal and Passes.has(view, "SkipReveal"),
 		title = if recruiting then "YOUR FIRST RECRUITS" else "RECRUIT RESULTS",
 		team = if recruiting and view then view.team else nil,
 	}, function()

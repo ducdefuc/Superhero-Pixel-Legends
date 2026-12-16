@@ -6,7 +6,7 @@
 --    24-shard pixel explosion, tilted CutIn-style comic impact banner slamming behind the hero,
 --    and the full-body pixel character bursting straight out of the rift!
 -- 3. Staggered Dopamine Stamps: pixel stars popping in one-by-one, massive superhero name + ult
---    callout, and explosive NEW HERO! / GRADE +N / +20 GEMS comic action badges.
+--    callout, and explosive NEW HERO! / GRADE +N / +1 MYTHIC TOKEN / MAXED comic action badges.
 -- 4. x10 / Free Recruits Summary: 5x2 lineup of full-body standing pixel heroes floating over
 --    luminous rarity cosmic galaxy halos (with animated spotlight rings on Legendary/Mythic drops!)
 --    and a chunky golden 9-slice COLLECT! button.
@@ -17,7 +17,6 @@ local TweenService = game:GetService("TweenService")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
-local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -28,6 +27,10 @@ type SummonResult = SummonTypes.SummonResult
 
 local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices
+-- A mythic token's outcome badge, in Mythic's color, with the token's coin (UiIcons.MythicToken).
+local MYTHIC = COLORS.Rarity.Mythic
+local MYTHIC_LIGHT = MYTHIC:Lerp(COLORS.White, 0.4)
+local MYTHIC_DEEP = MYTHIC:Lerp(COLORS.Ink, 0.45)
 local BIG_RARITIES: { [string]: boolean } = { Legendary = true, Mythic = true, Secret = true, Divine = true }
 local RARITY_TIER: { [string]: number } = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
 -- The alert over the rift before a big hero shows, and the stamp over the hero once it does.
@@ -423,17 +426,20 @@ local function buildLineupSlot(
 	local outText: string
 	local topC: Color3
 	local botC: Color3
-	local showGem = false
+	local showToken = false
 	if result.outcome == "New" then
 		outText = "NEW HERO!"
 		topC, botC = COLORS.GoldLight, COLORS.Amber
 	elseif result.outcome == "Grade" then
 		outText = `GRADE +{result.grade}`
 		topC, botC = COLORS.EmeraldLight, COLORS.Emerald
+	elseif result.outcome == "Token" then
+		outText = "+1 TOKEN"
+		topC, botC = MYTHIC_LIGHT, MYTHIC
+		showToken = true
 	else
-		outText = `+{SummonConfig.SOLD_GEMS} GEMS`
-		topC, botC = COLORS.CyanLight, COLORS.Cobalt
-		showGem = true
+		outText = "MAXED"
+		topC, botC = COLORS.SlateLight, COLORS.Slate
 	end
 
 	local strip = Instance.new("Frame")
@@ -449,17 +455,17 @@ local function buildLineupSlot(
 	SuperheroTheme.gradient(strip, topC, botC, 90)
 	SuperheroTheme.stroke(strip, COLORS.Ink, 1.6)
 
-	if showGem then
-		local gem = SuperheroTheme.icon(
-			"Gem",
-			UiIcons.Gem,
+	if showToken then
+		local token = SuperheroTheme.icon(
+			"Token",
+			UiIcons.MythicToken,
 			UDim2.fromScale(0.06, 0.5),
 			UDim2.fromScale(0.22, 0.78),
 			strip,
 			true
 		)
-		gem.AnchorPoint = Vector2.new(0, 0.5)
-		gem.ZIndex = 7
+		token.AnchorPoint = Vector2.new(0, 0.5)
+		token.ZIndex = 7
 		SuperheroTheme.text(
 			"Outcome",
 			outText,
@@ -1109,22 +1115,25 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			subText.TextColor3 = rarityColor:Lerp(COLORS.White, 0.55)
 			popScale(subRow, 0.20, 0.14, 0.6, 1)
 
-			-- Explosive Comic Outcome Stamp (NEW HERO! / GRADE +N / +20 GEMS)
+			-- Explosive Comic Outcome Stamp (NEW HERO! / GRADE +N / +1 MYTHIC TOKEN / MAXED)
 			local badgeText: string
 			local topCol: Color3
 			local midCol: Color3
 			local botCol: Color3
-			local showGemIcon = false
+			local showTokenIcon = false
 			if result.outcome == "New" then
 				badgeText = "NEW HERO!"
 				topCol, midCol, botCol = COLORS.GoldLight, COLORS.Gold, COLORS.AmberDeep
 			elseif result.outcome == "Grade" then
 				badgeText = `GRADE +{result.grade}!`
 				topCol, midCol, botCol = COLORS.EmeraldLight, COLORS.Emerald, COLORS.EmeraldDeep
+			elseif result.outcome == "Token" then
+				badgeText = "+1 MYTHIC TOKEN"
+				topCol, midCol, botCol = MYTHIC_LIGHT, MYTHIC, MYTHIC_DEEP
+				showTokenIcon = true
 			else
-				badgeText = `+{SummonConfig.SOLD_GEMS} GEMS`
-				topCol, midCol, botCol = COLORS.CyanLight, COLORS.Cyan, COLORS.CobaltDeep
-				showGemIcon = true
+				badgeText = "MAXED"
+				topCol, midCol, botCol = COLORS.SlateLight, COLORS.Slate, COLORS.SlateDeep
 			end
 
 			local outcomeBadge = Instance.new("Frame")
@@ -1141,17 +1150,17 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			SuperheroTheme.triGradient(outcomeBadge, topCol, midCol, botCol)
 			SuperheroTheme.stroke(outcomeBadge, COLORS.Ink, 2.6)
 
-			if showGemIcon then
-				local gemIcon = SuperheroTheme.icon(
-					"Gem",
-					UiIcons.Gem,
+			if showTokenIcon then
+				local tokenIcon = SuperheroTheme.icon(
+					"Token",
+					UiIcons.MythicToken,
 					UDim2.fromScale(0.08, 0.5),
 					UDim2.fromScale(0.20, 0.72),
 					outcomeBadge,
 					true
 				)
-				gemIcon.AnchorPoint = Vector2.new(0, 0.5)
-				gemIcon.ZIndex = 12
+				tokenIcon.AnchorPoint = Vector2.new(0, 0.5)
+				tokenIcon.ZIndex = 12
 				SuperheroTheme.text(
 					"Text",
 					badgeText,
@@ -1177,10 +1186,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				if beat.Parent then
 					if result.outcome == "New" then
 						SoundPlayer.play("reveal_outcome_new")
-					elseif result.outcome == "Grade" then
+					elseif result.outcome == "Grade" or result.outcome == "Token" then
 						SoundPlayer.play("reveal_outcome_grade")
-					else
-						SoundPlayer.play("prog_gems_clink")
 					end
 				end
 			end)

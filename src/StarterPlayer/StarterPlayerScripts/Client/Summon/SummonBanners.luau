@@ -1772,7 +1772,8 @@ local function syncFeaturedHero(showcase: FeaturedShowcase, now: number, animate
 end
 
 -- Updates tier-dependent drop rate labels and active showcase visibility.
-function SummonBanners.refresh(deck: BannerDeck, pool: string, tier: string, now: number?)
+-- `lucky`: the player has 2x RECRUIT LUCK, so the rates shown are its (SummonOdds).
+function SummonBanners.refresh(deck: BannerDeck, pool: string, tier: string, now: number?, lucky: boolean?)
 	local t = now or SummonOdds.now()
 	deck.activePool = pool
 	deck.activeTier = tier
@@ -1802,7 +1803,7 @@ function SummonBanners.refresh(deck: BannerDeck, pool: string, tier: string, now
 			setSpriteHero(sprite, heroId, rimColor)
 		end
 	end
-	local stdOdds = SummonOdds.rarityOdds(tier, "Standard", t)
+	local stdOdds = SummonOdds.rarityOdds(tier, "Standard", t, lucky)
 	for rarity, label in deck.standard.rateLabels do
 		label.Text = MenuKit.percent(stdOdds[rarity] or 0)
 	end

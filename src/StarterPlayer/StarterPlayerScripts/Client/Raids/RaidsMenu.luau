@@ -30,7 +30,7 @@ local Sheets = require(F.Sprites.SpriteSheets)
 local HeroArt = require(F.Sprites.HeroArt)
 local Icons = require(F.UI.UiIcons)
 local ResultKit = require(Client.UI.ResultKit)
-local GearConfig = require(F.Gear.GearConfig)
+local Passes = require(F.Shop.Passes)
 local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
 local Sound = require(Client.Audio.SoundPlayer)
@@ -2071,9 +2071,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		refreshPower(data)
 		updatePower = refreshPower
 
+		-- The gems with VIP and 2x GEMS counted, as a win pays them (RaidsProgress).
 		local pay = Rules.pay(boss, tier)
 		local curSpecs = {
-			{ icon = Icons.Gem, val = shortNum(pay.gems), color = C.CyanLight },
+			{ icon = Icons.Gem, val = shortNum(Passes.gems(data, pay.gems)), color = C.CyanLight },
 			{
 				icon = Icons.Scrolls[pay.scroll] or Icons.Scrolls.medium,
 				val = tostring(pay.scrolls),
@@ -2129,7 +2130,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			local id = item.id
 			local def = Gear[id]
 			local rColor = if def then (C.Rarity[def.rarity] or C.OffWhite) else C.OffWhite
-			local odds = chances[id] or 0
+			local odds = Passes.dropChance(data, chances[id] or 0)
 			local cx = 0.022 + (i - 1) * (dW + dGap) + dW * 0.5
 
 			local btn = Instance.new("TextButton")
@@ -2431,7 +2432,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	local function resultActions(r: any, data: View?)
 		local p = party
 		local repeating = deadline > 0
-		local full = data and #data.gear + #data.raids.pending >= GearConfig.BAG
+		local full = data and #data.gear + #data.raids.pending >= Passes.gearBag(data)
 		local held = r.pending or full
 		local message = notice
 		if message == "" and not repeating then

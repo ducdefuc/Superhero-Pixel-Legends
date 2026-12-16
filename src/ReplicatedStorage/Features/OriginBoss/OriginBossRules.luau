@@ -98,7 +98,8 @@ function Rules.normalize(raw: any, owned: { [string]: PlayerDataTypes.HeroSave }
 		for _, tier in Config.TIERS do
 			local key = id .. "/" .. tier.name
 			if
-				field("firstPaid", key) == true or (tier.name == "Easy" and field("firstPaid", id .. "/Normal") == true)
+				field("firstPaid", key) == true
+				or (tier.name == "Easy" and field("firstPaid", id .. "/Normal") == true)
 			then
 				save.firstPaid[key] = true
 			end
@@ -139,9 +140,10 @@ function Rules.plan(boss: Boss, index: number): BattleTypes.StagePlan
 	}
 end
 
-function Rules.rollDrop(boss: Boss, index: number, rng: Random): string?
+-- `times` (2x DROPS: Passes.dropTimes, 1 if nil) multiplies every chance.
+function Rules.rollDrop(boss: Boss, index: number, rng: Random, times: number?): string?
 	local tier = Config.TIERS[index]
-	local roll = rng:NextNumber()
+	local roll = rng:NextNumber() / (times or 1)
 	if roll < tier.secret then
 		return boss.items[5]
 	end

@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
@@ -88,7 +89,7 @@ function Hatching.hatch(data: SaveData, count: number, rng: Random): { HatchResu
 	if count ~= 1 and count ~= PetConfig.HATCH_MANY then
 		return nil
 	end
-	local room = PetConfig.STORAGE - #data.pets
+	local room = Passes.petStorage(data) - #data.pets
 	local hatching = math.min(count, data.eggs, room)
 	if hatching <= 0 then
 		return nil
@@ -130,7 +131,7 @@ end
 -- Sells the pets with these ids for gems (PetConfig.SELL_GEMS, by rarity). Returns the gems. Nil,
 -- and nothing is sold, if any id isn't an owned pet, is listed twice or is the equipped pet.
 function Hatching.sell(data: SaveData, ids: { number }): number?
-	if #ids == 0 or #ids > PetConfig.STORAGE then
+	if #ids == 0 or #ids > Passes.petStorage(data) then
 		return nil
 	end
 	local seen: { [number]: boolean } = {}

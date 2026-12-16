@@ -30,6 +30,8 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local AbilitySquares = require(script.Parent.AbilitySquares)
@@ -65,6 +67,8 @@ local PlayersList = require(script.Parent.Parent.Players.PlayersList)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local MoreMenu = require(script.Parent.Parent.More.MoreMenu)
+local ShopMenu = require(script.Parent.Parent.Shop.ShopMenu)
+local RevivePrompt = require(script.Parent.Parent.Shop.RevivePrompt)
 local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
 local AdminPanel = require(script.Parent.Parent.Admin.AdminPanel)
 local TestLab = require(script.Parent.Parent.Admin.TestLab)
@@ -982,6 +986,8 @@ function BattleView.start()
 	local raids: RaidsMenu.Menu? = nil
 	-- The MORE menu (rewards, codes, settings), from the left rail's MORE tile.
 	local moreMenu: MoreMenu.MoreMenu? = nil
+	-- The SHOP (docs/MONETIZATION.md), from the left rail's SHOP tile and the currency panel's +.
+	local shopMenu: ShopMenu.ShopMenu? = nil
 	-- Whether the last stage asked for was a Boss Rush run (a StageRefused goes to its menu).
 	local rushAsked = false
 	local rushDecision = RushDecision.create(menuLayer, battleRequest, function()
@@ -1004,6 +1010,11 @@ function BattleView.start()
 	local storyAuto: "Off" | "Next" | "Repeat" = "Off"
 	local guestRaid = false
 	local raidAuto = false
+	-- A party raid is being fought (not just its lobby): a REVIVE there is anyone's to pay for,
+	-- and the battle can't be paused.
+	local partyFight = false
+	-- Who paid for the party's last REVIVE, for its banner (RevivePaid comes just before it).
+	local revivedBy: string? = nil
 	-- Preserve the exact squad for direct manual retries.
 	local lastOrigin: { boss: string, tier: string, squad: { string } }? = nil
 	local refreshModeBar: () -> ()
@@ -1018,9 +1029,13 @@ function BattleView.start()
 		SoundPlayer.setBossFight(rushing or hud.bossId ~= nil)
 	end
 
+	-- Closes MORE and the SHOP (every other menu calls this as it opens).
 	local function closeMore()
 		if moreMenu and MoreMenu.isOpen(moreMenu) then
 			MoreMenu.close(moreMenu)
+		end
+		if shopMenu and ShopMenu.isOpen(shopMenu) then
+			ShopMenu.close(shopMenu)
 		end
 	end
 	local function closeAdmin()
@@ -1051,6 +1066,88 @@ function BattleView.start()
 			OriginBossMenu.close(originBossMenu)
 		end
 	end
+	-- Opens the SHOP on `tab` (the last one shown if nil), closing the other menus. With `toggle`
+	-- (the SHOP tile) a second tap closes it. With `offer` it opens at that pass's card.
+	local function openShop(tab: string?, toggle: boolean, offer: string?)
+		if shopMenu == nil then
+			return
+		end
+		if ShopMenu.isOpen(shopMenu) then
+			if toggle then
+				ShopMenu.close(shopMenu)
+			elseif offer then
+				ShopMenu.offer(shopMenu, offer)
+			end
+			return
+		end
+		closeAdmin()
+		closeStory()
+		closeBag()
+		if moreMenu and MoreMenu.isOpen(moreMenu) then
+			MoreMenu.close(moreMenu)
+		end
+		if playMenu and PlayMenu.isOpen(playMenu) then
+			PlayMenu.close(playMenu)
+		end
+		if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+			HeroesMenu.close(heroesMenu)
+		end
+		if petsMenu and PetsMenu.isOpen(petsMenu) then
+			PetsMenu.close(petsMenu)
+		end
+		if summonMenu and SummonMenu.isOpen(summonMenu) then
+			SummonMenu.close(summonMenu)
+		end
+		if offer then
+			ShopMenu.offer(shopMenu, offer)
+		else
+			ShopMenu.open(shopMenu, tab)
+		end
+		BattleHud.setActiveTab(hud, "Shop")
+	end
+	-- A locked button (3X, SKIP, EQUIP BEST...) points at its pass: the shop opens on it the first
+	-- time each session, a hint over the battle says which pass after that.
+	local offered: { [string]: boolean } = {}
+	local function offerPass(passId: string, hint: string)
+		if shopMenu == nil then
+			return
+		end
+		if offered[passId] then
+			ShopMenu.hint(shopMenu, hint)
+			return
+		end
+		offered[passId] = true
+		openShop("Passes", false, passId)
+	end
+	-- The REVIVE offer when the whole team falls (docs/MONETIZATION.md). Short on gems, GET GEMS
+	-- holds a solo battle (and with it the offer's clock) while the player shops; paying resumes it.
+	local revivePrompt = RevivePrompt.create(menuLayer, {
+		revive = function()
+			if paused then
+				battleRequest:FireServer("SetPaused", false)
+			end
+			battleRequest:FireServer("Revive")
+		end,
+		giveUp = function()
+			battleRequest:FireServer("GiveUp")
+			-- Held for GET GEMS: the defeat plays out now rather than on a later resume.
+			if paused then
+				battleRequest:FireServer("SetPaused", false)
+			end
+		end,
+		getGems = function(cost: number)
+			if not partyFight and not paused then
+				battleRequest:FireServer("SetPaused", true)
+			end
+			openShop("Infinity", false)
+			if shopMenu then
+				ShopMenu.hint(shopMenu, `A REVIVE NEEDS {cost} INFINITY GEMS`)
+			end
+		end,
+		isPaused = function()
+			return paused
+		end,
+	})
 
 	SoundPlayer.preload()
 
@@ -1200,6 +1297,9 @@ function BattleView.start()
 			if summonMenu and SummonMenu.isOpen(summonMenu) then
 				SummonMenu.close(summonMenu)
 			end
+			if shopMenu and ShopMenu.isOpen(shopMenu) then
+				ShopMenu.close(shopMenu)
+			end
 			if moreMenu then
 				if MoreMenu.isOpen(moreMenu) then
 					MoreMenu.close(moreMenu)
@@ -1210,7 +1310,7 @@ function BattleView.start()
 			end
 		end,
 		onShop = function()
-			BattleHud.comingSoon(hud, "Shop")
+			openShop(nil, true)
 		end,
 		onSummon = function()
 			closeAdmin()
@@ -1307,6 +1407,25 @@ function BattleView.start()
 			BattleHud.setActiveTab(hud, "Play")
 		end,
 	})
+	shopMenu = ShopMenu.create(menuLayer, {
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		-- Paid random items restricted or not: the recruit menu's INFINITY tier follows.
+		onState = function(restricted: boolean)
+			if summonMenu then
+				SummonMenu.setRestricted(summonMenu, restricted)
+			end
+		end,
+	})
+	playerHud.plusButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		openShop("Infinity", false)
+	end)
+	playerHud.infinityButton.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		openShop("Infinity", false)
+	end)
 	playMenu = PlayMenu.create(menuLayer, {
 		onReturnToBattle = function()
 			BattleHud.setActiveTab(hud, "Play")
@@ -1529,6 +1648,21 @@ function BattleView.start()
 			rushAsked = false
 			battleRequest:FireServer("StartStage", key, difficulty)
 		end,
+		-- SKIP or BEAT: the server wins the stage at once (StageResult) or says why not (StageRefused).
+		onInstant = function(key: string, difficulty: StoryConfig.Difficulty, how: string)
+			rushAsked = false
+			battleRequest:FireServer("InstantStage", key, difficulty, how)
+		end,
+		onShop = function(passId: string?, hint: string)
+			if passId then
+				offerPass(passId, hint)
+			else
+				openShop("Infinity", false)
+				if shopMenu then
+					ShopMenu.hint(shopMenu, hint)
+				end
+			end
+		end,
 		-- Closing the map after a stage ended goes back to the Infinite run; closing it mid-stage
 		-- goes back to the stage.
 		onClose = function()
@@ -1647,11 +1781,11 @@ function BattleView.start()
 		onAscend = function(heroId: string)
 			playerData:FireServer("Ascend", heroId)
 		end,
-		-- The server restarts the wave if the team, its levels, its gear or its emblems changed
-		-- (TeamChanged).
-		onClose = function(team: { string })
+		-- The saved teams and the one that fights; the server restarts the wave if the team, its
+		-- levels, its gear or its emblems changed (TeamChanged).
+		onClose = function(teams: { { string } }, active: number)
 			BattleHud.setActiveTab(hud, "Play")
-			battleRequest:FireServer("SetTeam", team)
+			battleRequest:FireServer("SetTeams", teams, active)
 		end,
 		onGearEquip = function(id: number, heroId: string)
 			gearRemote:FireServer("Equip", id, heroId)
@@ -1662,8 +1796,17 @@ function BattleView.start()
 		onGearSell = function(ids: { number })
 			gearRemote:FireServer("Sell", ids)
 		end,
+		onEquipBest = function(team: { string })
+			gearRemote:FireServer("EquipBest", team)
+		end,
+		onOffer = function(passId: string)
+			offerPass(passId, "THAT NEEDS A GAMEPASS: SEE THE SHOP")
+		end,
 		onEmblemRoll = function(heroId: string, minRarity: string?)
 			emblemsRemote:FireServer("Roll", heroId, minRarity)
+		end,
+		onEmblemInstant = function(heroId: string, count: number)
+			emblemsRemote:FireServer("Instant", heroId, count)
 		end,
 		onSetBondHero = function(heroId: string)
 			playerData:FireServer("SetBondHero", heroId)
@@ -1694,9 +1837,9 @@ function BattleView.start()
 			end,
 		},
 	})
-	emblemsRemote.OnClientEvent:Connect(function(kind: string, heroId: any, emblemId: any, kept: any)
+	emblemsRemote.OnClientEvent:Connect(function(kind: string, heroId: any, emblemId: any, kept: any, rolls: any)
 		if heroesMenu then
-			HeroesMenu.emblemAnswered(heroesMenu, kind, heroId, emblemId, kept)
+			HeroesMenu.emblemAnswered(heroesMenu, kind, heroId, emblemId, kept, rolls)
 		end
 	end)
 	gearRemote.OnClientEvent:Connect(function(kind: string, value: any)
@@ -1723,6 +1866,15 @@ function BattleView.start()
 		onSummon = function(count: number, banner: string, pool: string)
 			summon:FireServer("Summon", count, banner, pool)
 		end,
+		onOffer = function(passId: string)
+			offerPass(passId, "SKIP NEEDS THE SKIP RECRUIT ANIMATION PASS")
+		end,
+		onGetInfinity = function()
+			openShop("Infinity", false)
+			if shopMenu then
+				ShopMenu.hint(shopMenu, `INFINITY RECRUIT NEEDS {ShopConfig.INFINITY_TEN_COST} INFINITY GEMS`)
+			end
+		end,
 		onFreeRecruits = function()
 			summon:FireServer("Free")
 		end,
@@ -1736,6 +1888,10 @@ function BattleView.start()
 			battleRequest:FireServer("Ready")
 		end,
 	})
+	-- The shop may have heard the policy already (ShopMenu's onState).
+	if shopMenu then
+		SummonMenu.setRestricted(summonMenu, ShopMenu.restricted(shopMenu))
+	end
 	petsMenu = PetsMenu.create(menuLayer, revealLayer, {
 		onHatch = function(count: number)
 			petsRemote:FireServer("Hatch", count)
@@ -1808,7 +1964,11 @@ function BattleView.start()
 		onOpenBag = function(bagId: string, all: boolean)
 			worldBossRemote:FireServer("Open", bagId, all)
 		end,
-	})
+		-- Mythic tokens' CRAFT MYTHIC (SummonService), answered by BagMenu.craftAnswered.
+		onCraft = function(heroId: string)
+			summon:FireServer("Craft", heroId)
+		end,
+	}, revealLayer)
 	local loot = LootReveal.create(revealLayer)
 	local worldBanner = WorldBossBanner.create(hudLayer, revealLayer, {
 		onPlay = function()
@@ -1948,6 +2108,12 @@ function BattleView.start()
 		end
 	end)
 	summon.OnClientEvent:Connect(function(kind: string, results: any)
+		if kind == "Crafted" or kind == "CraftRefused" then
+			if bagMenu then
+				BagMenu.craftAnswered(bagMenu, kind, results)
+			end
+			return
+		end
 		if summonMenu == nil then
 			return
 		end
@@ -1966,6 +2132,15 @@ function BattleView.start()
 				MoreMenu.setData(moreMenu, view)
 				-- The MORE tile's red dot: something in MORE > REWARDS can be claimed.
 				hud.moreTile.setNotify(view.rewards ~= nil and view.rewards.claimable > 0)
+			end
+			RevivePrompt.setGems(revivePrompt, if typeof(view.infinityGems) == "number" then view.infinityGems else 0)
+			if worldMenu then
+				worldMenu.dropTimes(Passes.dropTimes(view))
+			end
+			if shopMenu then
+				ShopMenu.setData(shopMenu, view)
+				-- The SHOP tile's red dot: VIP's daily gift is waiting.
+				hud.shopTile.setNotify(view.vipGiftReady == true)
 			end
 			if playMenu then
 				PlayMenu.setData(playMenu, view)
@@ -2300,6 +2475,7 @@ function BattleView.start()
 
 	local function load(snapshot: Snapshot)
 		LimboStep.clear()
+		RevivePrompt.finish(revivePrompt)
 		if battleStats then
 			BattleStats.load(battleStats, snapshot)
 		end
@@ -5532,6 +5708,7 @@ function BattleView.start()
 			if leap then
 				leap.waveOver = true
 			end
+			RevivePrompt.finish(revivePrompt)
 			stageDone = true
 			syncBossMusic()
 			rushDecision.reset()
@@ -5718,7 +5895,28 @@ function BattleView.start()
 				DAMAGE_TO_HERO_COLOR,
 				"FINISH IT FAST!"
 			)
+		elseif event.kind == "ReviveOffer" then
+			RevivePrompt.show(
+				revivePrompt,
+				{ cost = event.cost, used = event.used, most = event.most, seconds = event.seconds },
+				partyFight
+			)
+		elseif event.kind == "ReviveOver" then
+			RevivePrompt.finish(revivePrompt)
+			if event.revived then
+				SoundPlayer.play("combat_revive", { force = true })
+				Effects.banner(
+					effectLayer,
+					"REVIVED!",
+					GOLD,
+					if revivedBy
+						then `{string.upper(revivedBy)} PAID FOR IT`
+						else `REVIVE {event.used} OF {#ShopConfig.REVIVE_COSTS}`
+				)
+			end
+			revivedBy = nil
 		elseif event.kind == "Defeat" then
+			RevivePrompt.finish(revivePrompt)
 			if not stage then
 				summary.finish(event.wave, hud.bestWave)
 			end
@@ -5812,6 +6010,8 @@ function BattleView.start()
 			table.clear(prism)
 			playPetSkill()
 			playAbilities()
+		elseif kind == "SpeedLocked" then
+			offerPass("TripleSpeed", "3X SPEED NEEDS THE 3X SPEED PASS")
 		elseif kind == "Speed" and typeof(payload) == "number" then
 			speed = payload
 			ClientSettings.setBattle(speed, nil)
@@ -5825,13 +6025,25 @@ function BattleView.start()
 			paused = payload
 			BattleHud.setPaused(hud, paused)
 			AbilitySquares.setPaused(abilitySquares, paused)
+			-- Back from the shop (GET GEMS held the battle): the REVIVE offer is still open.
+			if not paused then
+				RevivePrompt.reopen(revivePrompt)
+			end
+		elseif kind == "ReviveRefused" and typeof(payload) == "string" then
+			if shopMenu then
+				ShopMenu.hint(shopMenu, payload)
+			end
+			RevivePrompt.reopen(revivePrompt)
+		elseif kind == "RevivePaid" and typeof(payload) == "string" then
+			revivedBy = payload
 		elseif kind == "StageResult" and typeof(payload) == "table" then
-			-- After the stage's banner (StageOver).
+			-- After the stage's banner (StageOver); a SKIP or BEAT has no banner, so it shows at once,
+			-- and AUTO doesn't carry on from it.
 			local result = payload :: PlayerDataTypes.StoryResult
 			local loaded = loadCount
-			task.delay(RESULT_DELAY, function()
+			task.delay(if result.instant then 0 else RESULT_DELAY, function()
 				if loaded == loadCount and storyMenu then
-					local mode = storyAuto
+					local mode: "Off" | "Next" | "Repeat" = if result.instant then "Off" else storyAuto
 					StoryMenu.showResult(storyMenu, result)
 					if mode ~= "Off" then
 						StoryMenu.autoContinue(storyMenu, mode, AUTO_SECONDS)
@@ -5868,6 +6080,7 @@ function BattleView.start()
 				refreshModeBar()
 			end
 			if kind == "RaidParty" then
+				partyFight = payload ~= false and payload.phase ~= "Lobby"
 				guestRaid = payload ~= false
 					and payload.phase ~= "Lobby"
 					and payload.leader ~= game:GetService("Players").LocalPlayer.UserId
