@@ -991,6 +991,46 @@
     "assetId": "rbxassetid://71803477241326",
     "sha256": "9098b16e62c62fe84d3d6923ac27979faa5e6948fc2663f218335dbc631530bd"
   },
+  "CelestialArishMap.png": {
+    "assetId": "rbxassetid://82131535592676",
+    "sha256": "6eeb8d4a35c04737983c234e12a76269c70758155701fb83aeb42f4a95e3dd13"
+  },
+  "CelestialEzzonMap.png": {
+    "assetId": "rbxassetid://83913320874787",
+    "sha256": "f741cf8ed909d8301c31edab2b80bcfa3045e58162941221ae3f7bcebc90ff3a"
+  },
+  "CelestialGameonMap.png": {
+    "assetId": "rbxassetid://123200279648664",
+    "sha256": "4a0bee28795903e21a7a03a13faba336baa94a7b8a139deac7c87de4dc4a8520"
+  },
+  "CelestialHargenderMap.png": {
+    "assetId": "rbxassetid://120935965780344",
+    "sha256": "02b1b5c0586e12fb7c39aebdd6a6cfb6fd89c4ff6ed61fd05fa3c10305820941"
+  },
+  "CelestialNezzranMap.png": {
+    "assetId": "rbxassetid://102251824522150",
+    "sha256": "539e58d36a57047f4491170655b12061ceb8f56b657469fa53b18a9502e02352"
+  },
+  "CelestialOnegeMap.png": {
+    "assetId": "rbxassetid://138041808224512",
+    "sha256": "d3c63567393d2e9473234353d8be96e72e10ae841b4b8380c89f74e0a3b1e7f9"
+  },
+  "CelestialScataanMap.png": {
+    "assetId": "rbxassetid://120910651390191",
+    "sha256": "611cb464d785609bbffecc704adc820c15409cf37e97f5f91fe9ebfa7b5779e8"
+  },
+  "CelestialTeflanMap.png": {
+    "assetId": "rbxassetid://128805135726695",
+    "sha256": "62d1d12754a004b6162aa4e85dd13698f46d867ad9b6f71773ba38601f4e561f"
+  },
+  "CelestialTiamoutMap.png": {
+    "assetId": "rbxassetid://119018726105061",
+    "sha256": "d08572834ce4aefc446572ee3021b5617338bf48c7d8ba0fd91a4c942e70cd89"
+  },
+  "CelestialZyraanMap.png": {
+    "assetId": "rbxassetid://83081106210816",
+    "sha256": "d003ef0d73a7998421207f38e9bd093dcff20c24a4cfd0d97291725cd8cb8a35"
+  },
   "Chinatown.png": {
     "assetId": "rbxassetid://73964402882192",
     "sha256": "2dceaea21c30efd87928deccc25782ac9846b39ff0a2446f680a4958a165392b"
@@ -6672,28 +6712,28 @@
     "sha256": "85cfc1e64bd678b747aa56c3cbb809f0ac7ef07d32771b56937cae06dae1b2bd"
   },
   "Onege.png": {
-    "assetId": "rbxassetid://100193748846640",
-    "sha256": "099bd0f0abb63e6e346a4fa7dd204f4f3aec6d1c57d589f11273d099fd67b594"
+    "assetId": "rbxassetid://104185758881380",
+    "sha256": "91929ce23769619e6a97410071be629681f42f335b2abb17d6bbd847f6b35250"
   },
   "OnegeCard.png": {
-    "assetId": "rbxassetid://117422493393694",
-    "sha256": "a52be674576d761ff8bbdb407d648fd7add5e1e5149042d640898b8f452bce12"
+    "assetId": "rbxassetid://112842804725706",
+    "sha256": "54cec38f30dc6cdb0f9c40713f20aa38be8d20d56fe88f40f749cee20a24c68b"
   },
   "OnegeEffect.png": {
-    "assetId": "rbxassetid://86519934124596",
-    "sha256": "67ac8e354c1c7882a1403e7760b2726c4ef4488b322fadaff6f853d5a9b6ec30"
+    "assetId": "rbxassetid://100724349617871",
+    "sha256": "cbc1f2c054097eee4901e4f767c4c163304639f0a22c365303db2fe72e932d42"
   },
   "OnegeIcon.png": {
-    "assetId": "rbxassetid://79957367680850",
-    "sha256": "f48647851e7590393381eec3991d4934bee6f8738ad6d51a9d0a7d2b856d1d09"
+    "assetId": "rbxassetid://82170567746590",
+    "sha256": "f3a9dd9558c897c319bd325def9530c2c4121bdebe18c996dc70d5243bd91590"
   },
   "OnegeUltFan.png": {
-    "assetId": "rbxassetid://104772358807102",
-    "sha256": "a2ed9a48db8a67759216fe890458bf2e16c683992159a14bb03d80fc7c875119"
+    "assetId": "rbxassetid://133800461236504",
+    "sha256": "1e271279c3f248acd88f46d477613c2065af013f5b944b732bac65d8e463283f"
   },
   "OnegeUltSlam.png": {
-    "assetId": "rbxassetid://103381781886756",
-    "sha256": "687add70ddd3b69edd0a924dee2d75d2187a2ea8aa0afafb226a2c7d2e1a57d2"
+    "assetId": "rbxassetid://129066160702074",
+    "sha256": "5b39b9f03b58689bc8024abe98b7a94a2f70e555ca31da645c95fe76502fcd5d"
   },
   "Onslay.png": {
     "assetId": "rbxassetid://120158890782304",
@@ -11216,28 +11256,28 @@
     "sha256": "fea4ecc824182bb36ab030d049bce237560bac55918b03ea47296a660d3222f9"
   },
   "Tiamout.png": {
-    "assetId": "rbxassetid://74737326136839",
-    "sha256": "db6f7c117570cacf13d568d02fbabd9e9a9b7f1e5c6002246cd944148e28a7c3"
+    "assetId": "rbxassetid://104401847212974",
+    "sha256": "874a38c57e188717444a7a5a7c11ba8d8956cf2aa32dfc0a41588d9ef3c54127"
   },
   "TiamoutCard.png": {
-    "assetId": "rbxassetid://139252449411546",
-    "sha256": "6a13daddcc615d41ec63dd1cdf6be135659e3e19c7d18698256814347c833a46"
+    "assetId": "rbxassetid://96634297690605",
+    "sha256": "7f4a171f4521cd09e5e43228af68c43bb64b815c7e5b694cb1368cc108f6d1a0"
   },
   "TiamoutEffect.png": {
-    "assetId": "rbxassetid://78766247336132",
-    "sha256": "cdb260e8984a6ddd8c393ef4d7582f0e3ca4f41873b70bbde47bf0940cce3a93"
+    "assetId": "rbxassetid://95327851831278",
+    "sha256": "6be8a1ee4c90c928754ba84827a6affd1cf8e8b8001d47ebee01d9f66b7b4ddf"
   },
   "TiamoutIcon.png": {
-    "assetId": "rbxassetid://88255636449992",
-    "sha256": "32a9dd0fdc86f9bf201fc16f1a4c113977bff81cbf23899a490c4c6d076e7e18"
+    "assetId": "rbxassetid://102982015556549",
+    "sha256": "d4f9d8d7e751875e1af1dc418e5a14a7faeeacc472fd893e453527c60b855c8b"
   },
   "TiamoutUltFan.png": {
-    "assetId": "rbxassetid://133909270908705",
-    "sha256": "329c22e915308a3252e9deea5985b7552f603dc74654037f64d262fd206198d4"
+    "assetId": "rbxassetid://91277379465231",
+    "sha256": "1f7ec16870004cf6069c35a0ff4377308634dc5b9a5e3346f689ba86576d47cb"
   },
   "TiamoutUltSlam.png": {
-    "assetId": "rbxassetid://133259704955954",
-    "sha256": "2ae098b725c54156549ce55ebdf9cd0bd4d1cebaf4a4d3aaa3888115ce06bec2"
+    "assetId": "rbxassetid://85033032000981",
+    "sha256": "d7b87472d806cfcb4cfa04d6a7235ebcfb22c35e2df2d7233fb4503b0fb6c9f1"
   },
   "Trunk.png": {
     "assetId": "rbxassetid://139240911588658",

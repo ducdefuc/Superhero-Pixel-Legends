@@ -2640,8 +2640,9 @@ function BattleView.start()
 				world = true,
 			}
 		elseif current and current.rush then
-			-- A Boss Rush run: BOSS n/10 and its pile so far on the wave panel, in the Celestial arena.
-			background = BossRushConfig.BACKGROUND
+			-- A Boss Rush run: BOSS n/10 and its pile so far on the wave panel, in each Celestial's arena.
+			local rushBoss = BossRushDefinitions.get(snapshot.wave)
+			background = if rushBoss then rushBoss.background else BossRushConfig.BACKGROUND
 			stageHud = {
 				label = "BOSS RUSH",
 				difficulty = "CELESTIAL RUSH",
@@ -3398,8 +3399,11 @@ function BattleView.start()
 			return
 		end
 		if current.rush then
-			-- Boss Rush: each boss's cut-in as it arrives.
+			-- Boss Rush: switch into each Celestial's unique arena and play its cut-in as it arrives.
 			local rushBoss = BossRushDefinitions.get(round)
+			if rushBoss then
+				setBackground(rushBoss.background)
+			end
 			local enemy = if rushBoss then EnemyDefinitions[rushBoss.id] else nil
 			if rushBoss and enemy then
 				local art = SpriteSheets.enemies[rushBoss.id]

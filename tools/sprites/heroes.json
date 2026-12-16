@@ -13557,13 +13557,23 @@
       "attack": 3,
       "ultimate": 4,
       "hit": 5,
-      "death": 9,
-      "effect": 19,
+      "death": 17,
+      "looseParts": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        15,
+        16,
+        18
+      ],
+      "effect": 33,
       "effectWidth": 0.85,
       "effectHeightScale": 1,
       "ultimateEffects": {
-        "slam": 37,
-        "fan": 38
+        "slam": 66,
+        "fan": 67
       },
       "ultimateEffectHeights": {
         "slam": 1.0,
@@ -13610,12 +13620,17 @@
       "ultimate": 4,
       "hit": 5,
       "death": 6,
-      "effect": 38,
+      "effect": [
+        41,
+        42,
+        43,
+        44
+      ],
       "effectWidth": 0.85,
       "effectHeightScale": 1,
       "ultimateEffects": {
-        "slam": 32,
-        "fan": 40
+        "slam": 35,
+        "fan": 47
       },
       "ultimateEffectHeights": {
         "slam": 1.0,
@@ -16646,6 +16661,36 @@
     },
     "OriginElevatedEvolusionaryMap": {
       "source": "src/assets/Origin_Mode/origin_elevatedevolusionary_map.png"
+    },
+    "CelestialTeflanMap": {
+      "source": "src/assets/Boss_Rush/celestial_teflan_map.png"
+    },
+    "CelestialHargenderMap": {
+      "source": "src/assets/Boss_Rush/celestial_hargender_map.png"
+    },
+    "CelestialGameonMap": {
+      "source": "src/assets/Boss_Rush/celestial_gameon_map.png"
+    },
+    "CelestialEzzonMap": {
+      "source": "src/assets/Boss_Rush/celestial_ezzon_map.png"
+    },
+    "CelestialNezzranMap": {
+      "source": "src/assets/Boss_Rush/celestial_nezzran_map.png"
+    },
+    "CelestialOnegeMap": {
+      "source": "src/assets/Boss_Rush/celestial_onege_map.png"
+    },
+    "CelestialZyraanMap": {
+      "source": "src/assets/Boss_Rush/celestial_zyraan_map.png"
+    },
+    "CelestialTiamoutMap": {
+      "source": "src/assets/Boss_Rush/celestial_tiamout_map.png"
+    },
+    "CelestialScataanMap": {
+      "source": "src/assets/Boss_Rush/celestial_scataan_map.png"
+    },
+    "CelestialArishMap": {
+      "source": "src/assets/Boss_Rush/celestial_arish_map.png"
     }
   }
 }
