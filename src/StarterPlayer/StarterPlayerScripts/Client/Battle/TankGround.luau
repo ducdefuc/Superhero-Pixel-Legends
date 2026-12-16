@@ -1,6 +1,7 @@
 --!strict
 -- Long-lived art is removed by fighting-time events or by the end of the wave.
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 local TankGround = {}
 local feet = Vector2.new(0.5, 1)
 local tag = "TankZone"
@@ -23,7 +24,7 @@ function TankGround.aura(scene: FX.Scene, piece: FX.Piece, height: number)
 	art.Position = UDim2.fromScale(0.5, 1 - height * 0.42)
 	art.Size = UDim2.fromScale(1.46, height)
 	art.ImageTransparency = 0.16
-	local info = TweenInfo.new(0.48, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local info = SceneClock.tweenInfo(0.48, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	game:GetService("TweenService"):Create(art, info, { ImageTransparency = 0.66 }):Play()
 end
 
@@ -40,7 +41,7 @@ function TankGround.plant(scene: FX.Scene): Frame
 	layer:SetAttribute(tag, scene.source)
 	-- A lethal cast can clear the wave in the same event batch.
 	if scene.waveOver then
-		task.delay(1.55, layer.Destroy, layer)
+		SceneClock.delay(1.55, layer.Destroy, layer)
 	end
 	return layer
 end

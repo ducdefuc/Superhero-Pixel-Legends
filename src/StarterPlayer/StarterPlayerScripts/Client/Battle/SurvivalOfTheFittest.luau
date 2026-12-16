@@ -2,6 +2,7 @@
 -- The core opens above Crisis. The fault travels along the floor, then the slabs lift
 -- under each enemy in turn. Only their individual impacts release the queued hits.
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 local SurvivalOfTheFittest = {}
 local GOLD = Color3.fromRGB(255, 213, 99)
@@ -46,7 +47,7 @@ local function guard(spot: FX.Spot)
 	halo.BackgroundTransparency = 0.34
 	halo.ZIndex = 4
 	halo.Parent = root
-	task.delay(1.05, halo.Destroy, halo)
+	SceneClock.delay(1.05, halo.Destroy, halo)
 	local round = Instance.new("UICorner")
 	round.CornerRadius = UDim.new(0.5, 0)
 	round.Parent = halo

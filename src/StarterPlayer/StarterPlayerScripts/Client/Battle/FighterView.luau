@@ -22,6 +22,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 type FighterInfo = BattleTypes.FighterInfo
 type FighterSprite = SpriteSheets.FighterSprite
@@ -1135,9 +1136,9 @@ local function afterimage(view: FighterView, x: number, y: number, behind: numbe
 	copy.ImageTransparency = math.max(sprite.ImageTransparency, AFTERIMAGE_TRANSPARENCY + tail)
 	copy.Parent = ghost
 	ghost.Parent = layer
-	local fade = TweenInfo.new(AFTERIMAGE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local fade = SceneClock.tweenInfo(AFTERIMAGE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	TweenService:Create(copy, fade, { ImageTransparency = 1 }):Play()
-	task.delay(AFTERIMAGE_TIME, function()
+	SceneClock.delay(AFTERIMAGE_TIME, function()
 		ghost:Destroy()
 	end)
 end
@@ -1172,17 +1173,23 @@ local function kickDust(view: FighterView, direction: number)
 	dust.ZIndex = 0
 	dust.Parent = layer
 
-	local drift = TweenInfo.new(DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local drift = SceneClock.tweenInfo(DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(dust, drift, {
 		Position = start + UDim2.fromScale(back * view.height * DUST_DRIFT / ASPECT, -view.height * 0.025),
 	}):Play()
-	local fade =
-		TweenInfo.new(DUST_TIME * 0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, DUST_TIME * 0.35)
+	local fade = SceneClock.tweenInfo(
+		DUST_TIME * 0.65,
+		Enum.EasingStyle.Quad,
+		Enum.EasingDirection.In,
+		0,
+		false,
+		DUST_TIME * 0.35
+	)
 	TweenService:Create(dust, fade, { ImageTransparency = 1 }):Play()
 
 	local frameTime = DUST_TIME / DUST_FRAMES
 	for frame = 2, DUST_FRAMES do
-		task.delay(frameTime * (frame - 1), function()
+		SceneClock.delay(frameTime * (frame - 1), function()
 			if dust.Parent == nil then
 				return
 			end
@@ -1190,7 +1197,7 @@ local function kickDust(view: FighterView, direction: number)
 			dust.ImageRectOffset = Vector2.new(offsetX, 0)
 		end)
 	end
-	task.delay(DUST_TIME, function()
+	SceneClock.delay(DUST_TIME, function()
 		dust:Destroy()
 	end)
 end
@@ -1333,14 +1340,14 @@ function FighterView.animate(view: FighterView, now: number)
 	end
 end
 
--- Shows the attack pose for `duration` seconds.
+-- Shows the attack pose for `duration` seconds (on the scene's clock inside an ultimate, SceneClock).
 function FighterView.attack(view: FighterView, duration: number)
-	view.attackUntil = math.max(view.attackUntil, os.clock() + duration)
+	view.attackUntil = math.max(view.attackUntil, os.clock() + SceneClock.seconds(duration))
 end
 
 -- Shows the ultimate pose for `duration` seconds (the attack pose on sheets without one).
 function FighterView.ultimatePose(view: FighterView, duration: number)
-	view.ultimateUntil = math.max(view.ultimateUntil, os.clock() + duration)
+	view.ultimateUntil = math.max(view.ultimateUntil, os.clock() + SceneClock.seconds(duration))
 end
 
 -- One of the fighter's poses as its own picture: the sheet, which cell of it, and how big the cell
@@ -1413,7 +1420,8 @@ function FighterView.setGiant(view: FighterView, on: boolean)
 			local scale = Instance.new("UIScale")
 			scale.Scale = 0.6
 			scale.Parent = label
-			TweenService:Create(scale, TweenInfo.new(GIANT_GROW_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			TweenService:Create(scale, SceneClock.tweenInfo(GIANT_GROW_TIME, Enum.EasingStyle.Back), { Scale = 1 })
+				:Play()
 			state.label = label
 			tall = idle.size.Y.Scale / view.root.Size.Y.Scale
 			local sprite = view.sprite
@@ -1427,13 +1435,17 @@ function FighterView.setGiant(view: FighterView, on: boolean)
 				scale.Scale = 1
 				scale.Parent = sprite
 				TweenService
-					:Create(scale, TweenInfo.new(GIANT_GROW_TIME, Enum.EasingStyle.Back), { Scale = GIANT_SCALE })
+					:Create(
+						scale,
+						SceneClock.tweenInfo(GIANT_GROW_TIME, Enum.EasingStyle.Back),
+						{ Scale = GIANT_SCALE }
+					)
 					:Play()
 				state.grow = scale
 			end
 		end
 		view.giant = state
-		TweenService:Create(overhead, TweenInfo.new(GIANT_GROW_TIME), {
+		TweenService:Create(overhead, SceneClock.tweenInfo(GIANT_GROW_TIME), {
 			Position = state.barHome - UDim2.fromScale(0, tall - 1),
 		}):Play()
 		return
@@ -1442,11 +1454,11 @@ function FighterView.setGiant(view: FighterView, on: boolean)
 		return
 	end
 	view.giant = nil
-	TweenService:Create(overhead, TweenInfo.new(GIANT_SHRINK_TIME), { Position = giant.barHome }):Play()
+	TweenService:Create(overhead, SceneClock.tweenInfo(GIANT_SHRINK_TIME), { Position = giant.barHome }):Play()
 	local grow = giant.grow
 	if grow then
-		TweenService:Create(grow, TweenInfo.new(GIANT_SHRINK_TIME, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
-		task.delay(GIANT_SHRINK_TIME, grow.Destroy, grow)
+		TweenService:Create(grow, SceneClock.tweenInfo(GIANT_SHRINK_TIME, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+		SceneClock.delay(GIANT_SHRINK_TIME, grow.Destroy, grow)
 	end
 	local label = giant.label
 	if label then
@@ -1464,13 +1476,13 @@ function FighterView.setGiant(view: FighterView, on: boolean)
 		if sink then
 			show(sink)
 		end
-		task.delay(GIANT_SHRINK_TIME * 0.5, function()
+		SceneClock.delay(GIANT_SHRINK_TIME * 0.5, function()
 			if pile and label.Parent then
 				show(pile)
 			end
-			TweenService:Create(label, TweenInfo.new(GIANT_SHRINK_TIME), { ImageTransparency = 1 }):Play()
+			TweenService:Create(label, SceneClock.tweenInfo(GIANT_SHRINK_TIME), { ImageTransparency = 1 }):Play()
 		end)
-		task.delay(GIANT_SHRINK_TIME * 1.6, label.Destroy, label)
+		SceneClock.delay(GIANT_SHRINK_TIME * 1.6, label.Destroy, label)
 		local sprite = view.sprite
 		if sprite then
 			sprite.Visible = true
@@ -1536,7 +1548,7 @@ function FighterView.fade(view: FighterView, transparency: number, duration: num
 	if sprite == nil then
 		return
 	end
-	TweenService:Create(sprite, TweenInfo.new(duration), { ImageTransparency = transparency }):Play()
+	TweenService:Create(sprite, SceneClock.tweenInfo(duration), { ImageTransparency = transparency }):Play()
 end
 
 -- The fighter's attack effect image at `scale` times its normal size (1 if left out), or nil for
@@ -1691,14 +1703,14 @@ end
 -- `hold` seconds (the hit's stop), then back in `backTime`.
 function FighterView.lunge(view: FighterView, towardX: number, outTime: number, hold: number, backTime: number)
 	local direction = if towardX >= FighterView.arenaX(view) then 1 else -1
-	local out = TweenInfo.new(outTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local out = SceneClock.tweenInfo(outTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(view.body, out, { Position = UDim2.fromScale(LUNGE_DISTANCE * direction, 0) }):Play()
-	task.delay(outTime + hold, function()
+	SceneClock.delay(outTime + hold, function()
 		-- A fallen block's body is falling (FighterView.die).
 		if not view.alive and view.art == nil then
 			return
 		end
-		local back = TweenInfo.new(backTime, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+		local back = SceneClock.tweenInfo(backTime, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 		TweenService:Create(view.body, back, { Position = UDim2.fromScale(0, 0) }):Play()
 	end)
 end
@@ -1715,15 +1727,15 @@ function FighterView.knockBack(view: FighterView, direction: number, distance: n
 	local away = (distance or KNOCKBACK_DISTANCE) * direction
 	local overhead = view.overhead
 	local barHome = UDim2.fromScale(overhead.Position.X.Scale, overhead.Position.Y.Scale)
-	local out = TweenInfo.new(KNOCKBACK_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local out = SceneClock.tweenInfo(KNOCKBACK_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(view.body, out, { Position = UDim2.fromScale(away, 0) }):Play()
 	TweenService:Create(overhead, out, { Position = barHome + UDim2.fromScale(away, 0) }):Play()
-	task.delay(KNOCKBACK_TIME + KNOCKBACK_HOLD, function()
+	SceneClock.delay(KNOCKBACK_TIME + KNOCKBACK_HOLD, function()
 		-- A fighter that fell meanwhile falls where it is.
 		if not view.alive then
 			return
 		end
-		local back = TweenInfo.new(KNOCKBACK_RETURN_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+		local back = SceneClock.tweenInfo(KNOCKBACK_RETURN_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 		TweenService:Create(view.body, back, { Position = UDim2.fromScale(0, 0) }):Play()
 		TweenService:Create(overhead, back, { Position = barHome }):Play()
 	end)
@@ -1741,16 +1753,17 @@ local function setHp(view: FighterView, hp: number, instant: boolean?, restoreTi
 		view.hpTrail.Size = goal.Size
 		return
 	end
-	TweenService:Create(view.hpFill, TweenInfo.new(restoreTime or 0.10, Enum.EasingStyle.Quad), goal):Play()
+	TweenService:Create(view.hpFill, SceneClock.tweenInfo(restoreTime or 0.10, Enum.EasingStyle.Quad), goal):Play()
 	if hp < previous then
 		-- Punchy white flash on impact + delayed golden damage catch-up trail
 		view.hpFlash.BackgroundColor3 = Color3.new(1, 1, 1)
 		view.hpFlash.BackgroundTransparency = 0.35
-		TweenService:Create(view.hpFlash, TweenInfo.new(0.11, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+		TweenService
+			:Create(view.hpFlash, SceneClock.tweenInfo(0.11, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
 			:Play()
 		TweenService:Create(
 			view.hpTrail,
-			TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.08),
+			SceneClock.tweenInfo(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.08),
 			goal
 		):Play()
 	else
@@ -1758,10 +1771,10 @@ local function setHp(view: FighterView, hp: number, instant: boolean?, restoreTi
 			view.hpFlash.BackgroundColor3 = HEAL_FLASH_COLOR
 			view.hpFlash.BackgroundTransparency = 0.42
 			TweenService
-				:Create(view.hpFlash, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+				:Create(view.hpFlash, SceneClock.tweenInfo(0.16, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
 				:Play()
 		end
-		TweenService:Create(view.hpTrail, TweenInfo.new(restoreTime or 0.12, Enum.EasingStyle.Quad), goal):Play()
+		TweenService:Create(view.hpTrail, SceneClock.tweenInfo(restoreTime or 0.12, Enum.EasingStyle.Quad), goal):Play()
 	end
 end
 
@@ -1798,7 +1811,7 @@ function FighterView.setEnergy(view: FighterView, energy: number)
 	if view.energyTip then
 		view.energyTip.Visible = share > 0.02 and not ready
 	end
-	TweenService:Create(fill, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+	TweenService:Create(fill, SceneClock.tweenInfo(0.14, Enum.EasingStyle.Quad), {
 		Size = UDim2.new(share, 0, 1, -1),
 	}):Play()
 end
@@ -1831,7 +1844,7 @@ function FighterView.takeHit(view: FighterView, hpAfter: number)
 	else
 		view.body.BackgroundColor3 = BLOCK_FLASH_COLOR
 	end
-	task.delay(FLASH_TIME, restoreColor, view)
+	SceneClock.delay(FLASH_TIME, restoreColor, view)
 end
 
 function FighterView.heal(view: FighterView, hp: number, restoreTime: number?)
@@ -1887,7 +1900,7 @@ local function setOverdrive(view: FighterView, on: boolean, tile: EffectArt?, me
 		view.boost = floor
 		TweenService:Create(
 			floor,
-			TweenInfo.new(TILE_CYCLE / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			SceneClock.tweenInfo(TILE_CYCLE / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 			{ ImageTransparency = TILE_LIT }
 		):Play()
 		local label = Instance.new("ImageLabel")
@@ -1902,21 +1915,21 @@ local function setOverdrive(view: FighterView, on: boolean, tile: EffectArt?, me
 		label.ZIndex = 3
 		label.Parent = view.root
 		view.boostMeter = label
-		TweenService:Create(label, TweenInfo.new(0.16, Enum.EasingStyle.Back), {
+		TweenService:Create(label, SceneClock.tweenInfo(0.16, Enum.EasingStyle.Back), {
 			Position = UDim2.fromScale(0.5, 1 - METER_UP),
 		}):Play()
 	elseif not on and boost then
 		view.boost = nil
 		view.boostMeter = nil
-		TweenService:Create(boost, TweenInfo.new(0.2), { ImageTransparency = 1 }):Play()
-		task.delay(0.2, boost.Destroy, boost)
+		TweenService:Create(boost, SceneClock.tweenInfo(0.2), { ImageTransparency = 1 }):Play()
+		SceneClock.delay(0.2, boost.Destroy, boost)
 		if gauge then
 			-- The meter flattens and goes out.
-			TweenService:Create(gauge, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			TweenService:Create(gauge, SceneClock.tweenInfo(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 				Size = UDim2.fromScale(gauge.Size.X.Scale, 0),
 				ImageTransparency = 1,
 			}):Play()
-			task.delay(0.2, gauge.Destroy, gauge)
+			SceneClock.delay(0.2, gauge.Destroy, gauge)
 		end
 	end
 end
@@ -1929,7 +1942,7 @@ function FighterView.pingBoost(view: FighterView, glint: EffectArt?)
 		return
 	end
 	gauge.ImageTransparency = 0
-	TweenService:Create(gauge, TweenInfo.new(0.16), { ImageTransparency = METER_TRANSPARENCY }):Play()
+	TweenService:Create(gauge, SceneClock.tweenInfo(0.16), { ImageTransparency = METER_TRANSPARENCY }):Play()
 	if glint then
 		local half = gauge.Size.X.Scale * 0.4
 		local spark = Instance.new("ImageLabel")
@@ -1943,11 +1956,11 @@ function FighterView.pingBoost(view: FighterView, glint: EffectArt?)
 		spark.Position = gauge.Position + UDim2.fromScale(half, 0)
 		spark.ZIndex = 4
 		spark.Parent = view.root
-		TweenService:Create(spark, TweenInfo.new(0.16, Enum.EasingStyle.Linear), {
+		TweenService:Create(spark, SceneClock.tweenInfo(0.16, Enum.EasingStyle.Linear), {
 			Position = gauge.Position - UDim2.fromScale(half, 0),
 			ImageTransparency = 0.6,
 		}):Play()
-		task.delay(0.16, spark.Destroy, spark)
+		SceneClock.delay(0.16, spark.Destroy, spark)
 	end
 end
 
@@ -1976,23 +1989,24 @@ local function setBrace(view: FighterView, on: boolean, rim: EffectArt?)
 		label:SetAttribute("Brace", true)
 		label.Parent = view.root
 		view.shield = label
-		TweenService:Create(label, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = full, Rotation = 0 }):Play()
-		task.delay(0.18, function()
+		TweenService:Create(label, SceneClock.tweenInfo(0.18, Enum.EasingStyle.Back), { Size = full, Rotation = 0 })
+			:Play()
+		SceneClock.delay(0.18, function()
 			if view.shield == label then
 				TweenService:Create(
 					label,
-					TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					SceneClock.tweenInfo(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 					{ Rotation = BRACE_FLEX }
 				):Play()
 			end
 		end)
 	elseif not on and shield then
 		view.shield = nil
-		TweenService:Create(shield, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		TweenService:Create(shield, SceneClock.tweenInfo(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 			Size = UDim2.fromScale(shield.Size.X.Scale, 0.08),
 			ImageTransparency = 1,
 		}):Play()
-		task.delay(0.2, shield.Destroy, shield)
+		SceneClock.delay(0.2, shield.Destroy, shield)
 	end
 end
 
@@ -2006,13 +2020,13 @@ function FighterView.pressBrace(view: FighterView, glint: EffectArt?)
 	local home = braceHome(view)
 	local full = UDim2.fromScale(across(view, BRACE_SIZE.X), BRACE_SIZE.Y)
 	brace.ImageTransparency = 0
-	TweenService:Create(brace, TweenInfo.new(0.05, Enum.EasingStyle.Quad), {
+	TweenService:Create(brace, SceneClock.tweenInfo(0.05, Enum.EasingStyle.Quad), {
 		Position = home - UDim2.fromScale(across(view, BRACE_PRESS), 0),
 		Size = UDim2.fromScale(full.X.Scale * 0.7, full.Y.Scale),
 	}):Play()
-	task.delay(0.05, function()
+	SceneClock.delay(0.05, function()
 		if view.shield == brace then
-			TweenService:Create(brace, TweenInfo.new(0.12, Enum.EasingStyle.Back), {
+			TweenService:Create(brace, SceneClock.tweenInfo(0.12, Enum.EasingStyle.Back), {
 				Position = home,
 				Size = full,
 				ImageTransparency = BRACE_TRANSPARENCY,
@@ -2030,8 +2044,8 @@ function FighterView.pressBrace(view: FighterView, glint: EffectArt?)
 		spark.Position = UDim2.fromScale(0.5 + across(view, BRACE_FORWARD + 0.08), 1 - BRACE_UP)
 		spark.ZIndex = 4
 		spark.Parent = view.root
-		TweenService:Create(spark, TweenInfo.new(0.18), { ImageTransparency = 1 }):Play()
-		task.delay(0.18, spark.Destroy, spark)
+		TweenService:Create(spark, SceneClock.tweenInfo(0.18), { ImageTransparency = 1 }):Play()
+		SceneClock.delay(0.18, spark.Destroy, spark)
 	end
 end
 
@@ -2061,7 +2075,7 @@ function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?,
 		local pop = Instance.new("UIScale")
 		pop.Scale = 0.3
 		pop.Parent = cover
-		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		TweenService:Create(pop, SceneClock.tweenInfo(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	elseif on and shield == nil and view.alive then
 		local bubble = Instance.new("Frame")
 		bubble.Name = "Shield"
@@ -2085,7 +2099,7 @@ function FighterView.setShield(view: FighterView, on: boolean, dome: EffectArt?,
 		local pop = Instance.new("UIScale")
 		pop.Scale = 0.3
 		pop.Parent = bubble
-		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		TweenService:Create(pop, SceneClock.tweenInfo(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	elseif not on and shield then
 		shield:Destroy()
 		view.shield = nil
@@ -2118,12 +2132,12 @@ function FighterView.setBoost(view: FighterView, on: boolean, aura: EffectArt?, 
 		local pulse = Instance.new("UIScale")
 		pulse.Scale = 0.3
 		pulse.Parent = circle
-		TweenService:Create(pulse, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		task.delay(0.3, function()
+		TweenService:Create(pulse, SceneClock.tweenInfo(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		SceneClock.delay(0.3, function()
 			if pulse.Parent then
 				TweenService:Create(
 					pulse,
-					TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					SceneClock.tweenInfo(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 					{ Scale = 0.85 }
 				):Play()
 			end
@@ -2175,7 +2189,7 @@ local function swayDecoy(view: FighterView, decoy: ImageLabel)
 	decoy.Position = home
 	TweenService:Create(
 		decoy,
-		TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		SceneClock.tweenInfo(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ Position = home - UDim2.fromScale(0, DECOY_SWAY) }
 	):Play()
 end
@@ -2218,12 +2232,12 @@ function FighterView.setDecoy(view: FighterView, on: boolean)
 		view.decoy = label
 		-- It slides out from behind the fighter.
 		label.Position = UDim2.fromScale(0.5, 1)
-		TweenService:Create(label, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
+		TweenService:Create(label, SceneClock.tweenInfo(0.18, Enum.EasingStyle.Quad), {
 			Position = decoyHome(view),
 			ImageTransparency = DECOY_TRANSPARENCY,
 		}):Play()
 		local misses = view.decoyMisses
-		task.delay(0.18, function()
+		SceneClock.delay(0.18, function()
 			if view.decoy == label and view.decoyMisses == misses then
 				swayDecoy(view, label)
 			end
@@ -2232,10 +2246,10 @@ function FighterView.setDecoy(view: FighterView, on: boolean)
 		view.decoy = nil
 		TweenService:Create(
 			decoy,
-			TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			SceneClock.tweenInfo(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 			{ Position = UDim2.fromScale(0.5, 1), ImageTransparency = 1 }
 		):Play()
-		task.delay(0.2, decoy.Destroy, decoy)
+		SceneClock.delay(0.2, decoy.Destroy, decoy)
 	end
 end
 
@@ -2254,12 +2268,12 @@ function FighterView.decoyMiss(view: FighterView, direction: number, wink: Effec
 	local slip = home + UDim2.fromScale(direction * across(view, DECOY_SLIP), 0)
 	decoy.ZIndex = 3
 	decoy.Size = full
-	TweenService:Create(decoy, TweenInfo.new(0.08), { Position = slip, ImageTransparency = 0.25 }):Play()
-	task.delay(0.08, function()
+	TweenService:Create(decoy, SceneClock.tweenInfo(0.08), { Position = slip, ImageTransparency = 0.25 }):Play()
+	SceneClock.delay(0.08, function()
 		if view.decoy == decoy and view.decoyMisses == miss then
 			TweenService:Create(
 				decoy,
-				TweenInfo.new(DECOY_FOLD_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				SceneClock.tweenInfo(DECOY_FOLD_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 				{ Size = UDim2.fromScale(0, full.Y.Scale), ImageTransparency = 0.6 }
 			):Play()
 		end
@@ -2278,15 +2292,19 @@ function FighterView.decoyMiss(view: FighterView, direction: number, wink: Effec
 		local grow = Instance.new("UIScale")
 		grow.Scale = 0.3
 		grow.Parent = spark
-		TweenService:Create(grow, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = 1.2 }):Play()
+		TweenService:Create(grow, SceneClock.tweenInfo(0.12, Enum.EasingStyle.Back), { Scale = 1.2 }):Play()
 		TweenService
-			:Create(spark, TweenInfo.new(0.14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.12), {
-				ImageTransparency = 1,
-			})
+			:Create(
+				spark,
+				SceneClock.tweenInfo(0.14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.12),
+				{
+					ImageTransparency = 1,
+				}
+			)
 			:Play()
-		task.delay(0.3, spark.Destroy, spark)
+		SceneClock.delay(0.3, spark.Destroy, spark)
 	end
-	task.delay(0.08 + DECOY_FOLD_TIME + 0.04, function()
+	SceneClock.delay(0.08 + DECOY_FOLD_TIME + 0.04, function()
 		if view.decoy ~= decoy or view.decoyMisses ~= miss then
 			return
 		end
@@ -2294,7 +2312,8 @@ function FighterView.decoyMiss(view: FighterView, direction: number, wink: Effec
 		decoy.Size = full
 		decoy.ImageTransparency = 1
 		swayDecoy(view, decoy)
-		TweenService:Create(decoy, TweenInfo.new(DECOY_FORM_TIME), { ImageTransparency = DECOY_TRANSPARENCY }):Play()
+		TweenService:Create(decoy, SceneClock.tweenInfo(DECOY_FORM_TIME), { ImageTransparency = DECOY_TRANSPARENCY })
+			:Play()
 	end)
 	local feet = FighterView.feet(view)
 	return UDim2.fromScale(
@@ -2325,12 +2344,12 @@ function FighterView.setBubble(view: FighterView, on: boolean, shell: EffectArt?
 		local scale = Instance.new("UIScale")
 		scale.Scale = 0.3
 		scale.Parent = label
-		TweenService:Create(scale, TweenInfo.new(0.24, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		task.delay(0.24, function()
+		TweenService:Create(scale, SceneClock.tweenInfo(0.24, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		SceneClock.delay(0.24, function()
 			if scale.Parent then
 				TweenService:Create(
 					scale,
-					TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					SceneClock.tweenInfo(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 					{ Scale = 1 + SHELL_BREATHE }
 				):Play()
 			end
@@ -2352,13 +2371,13 @@ function FighterView.squeezeBubble(view: FighterView, direction: number)
 	local home = UDim2.fromScale(0.5, 1 - SHELL_UP)
 	local dent = size.X.Scale * SHELL_SQUEEZE
 	bubble.ImageTransparency = 0
-	TweenService:Create(bubble, TweenInfo.new(0.05, Enum.EasingStyle.Quad), {
+	TweenService:Create(bubble, SceneClock.tweenInfo(0.05, Enum.EasingStyle.Quad), {
 		Size = UDim2.fromScale(size.X.Scale - dent, size.Y.Scale),
 		Position = home - UDim2.fromScale(direction * dent / 2, 0),
 	}):Play()
-	task.delay(0.05, function()
+	SceneClock.delay(0.05, function()
 		if view.bubble == bubble then
-			TweenService:Create(bubble, TweenInfo.new(0.13, Enum.EasingStyle.Back), {
+			TweenService:Create(bubble, SceneClock.tweenInfo(0.13, Enum.EasingStyle.Back), {
 				Size = size,
 				Position = home,
 				ImageTransparency = SHELL_TRANSPARENCY,
@@ -2377,13 +2396,13 @@ function FighterView.popBubble(view: FighterView, rims: { EffectArt }?)
 	end
 	view.bubble = nil
 	local size = bubble.Size
-	TweenService:Create(bubble, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+	TweenService:Create(bubble, SceneClock.tweenInfo(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 		Size = UDim2.fromScale(size.X.Scale * 0.88, size.Y.Scale * 0.88),
 	}):Play()
-	task.delay(0.06, function()
+	SceneClock.delay(0.06, function()
 		if rims == nil or bubble.Parent == nil or bubble.Parent ~= view.root then
-			TweenService:Create(bubble, TweenInfo.new(0.15), { ImageTransparency = 1 }):Play()
-			task.delay(0.15, bubble.Destroy, bubble)
+			TweenService:Create(bubble, SceneClock.tweenInfo(0.15), { ImageTransparency = 1 }):Play()
+			SceneClock.delay(0.15, bubble.Destroy, bubble)
 			return
 		end
 		bubble:Destroy()
@@ -2404,12 +2423,12 @@ function FighterView.popBubble(view: FighterView, rims: { EffectArt }?)
 			arc.ZIndex = 3
 			arc.Parent = view.root
 			local out = reach + SHELL_SHARDS_OUT
-			TweenService:Create(arc, TweenInfo.new(SHELL_POP_TIME, Enum.EasingStyle.Quad), {
+			TweenService:Create(arc, SceneClock.tweenInfo(SHELL_POP_TIME, Enum.EasingStyle.Quad), {
 				Position = middle + UDim2.fromScale(x * across(view, out), y * out),
 				Rotation = x * y * 35,
 				ImageTransparency = 1,
 			}):Play()
-			task.delay(SHELL_POP_TIME, arc.Destroy, arc)
+			SceneClock.delay(SHELL_POP_TIME, arc.Destroy, arc)
 		end
 	end)
 end
@@ -2444,7 +2463,7 @@ function FighterView.setReceiver(view: FighterView, on: boolean, arcs: { EffectA
 			label.Parent = frame
 			table.insert(labels, label)
 		end
-		task.spawn(function()
+		SceneClock.spawn(function()
 			local lit = 0
 			while view.receiver == frame do
 				if os.clock() >= view.receiverPingUntil then
@@ -2453,7 +2472,7 @@ function FighterView.setReceiver(view: FighterView, on: boolean, arcs: { EffectA
 						label.ImageTransparency = if index == lit then RECEIVER_LIT else RECEIVER_DIM
 					end
 				end
-				task.wait(RECEIVER_STEP)
+				SceneClock.wait(RECEIVER_STEP)
 			end
 		end)
 	elseif not on and receiver then
@@ -2465,11 +2484,18 @@ function FighterView.setReceiver(view: FighterView, on: boolean, arcs: { EffectA
 		for index, label in labels do
 			TweenService:Create(
 				label,
-				TweenInfo.new(0.05, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, (index - 1) * 0.05),
+				SceneClock.tweenInfo(
+					0.05,
+					Enum.EasingStyle.Linear,
+					Enum.EasingDirection.In,
+					0,
+					false,
+					(index - 1) * 0.05
+				),
 				{ ImageTransparency = 1 }
 			):Play()
 		end
-		task.delay(0.2, receiver.Destroy, receiver)
+		SceneClock.delay(0.2, receiver.Destroy, receiver)
 	end
 end
 
@@ -2483,9 +2509,9 @@ function FighterView.pingReceiver(view: FighterView)
 	for _, label in receiver:GetChildren() do
 		if label:IsA("ImageLabel") then
 			local index = tonumber(string.sub(label.Name, 4)) or 1
-			task.delay((index - 1) * 0.04, function()
+			SceneClock.delay((index - 1) * 0.04, function()
 				label.ImageTransparency = 0
-				TweenService:Create(label, TweenInfo.new(0.12), { ImageTransparency = RECEIVER_DIM }):Play()
+				TweenService:Create(label, SceneClock.tweenInfo(0.12), { ImageTransparency = RECEIVER_DIM }):Play()
 			end)
 		end
 	end
@@ -2524,28 +2550,28 @@ function FighterView.glitch(view: FighterView, duration: number)
 		local home = slice.Position
 		local drift = UDim2.fromScale(0.14 + (i * 7 % 11) * 0.052, -0.05 - (i * 3 % 7) * 0.022)
 		local delay = i * duration * 0.018
-		task.delay(delay, function()
+		SceneClock.delay(delay, function()
 			if not slice.Parent then
 				return
 			end
-			TweenService:Create(slice, TweenInfo.new(duration * 0.34), { Position = home + drift }):Play()
-			task.delay(duration * 0.34, function()
+			TweenService:Create(slice, SceneClock.tweenInfo(duration * 0.34), { Position = home + drift }):Play()
+			SceneClock.delay(duration * 0.34, function()
 				if not slice.Parent then
 					return
 				end
 				slice.Visible = false
-				task.delay(duration * 0.18, function()
+				SceneClock.delay(duration * 0.18, function()
 					if not slice.Parent then
 						return
 					end
 					slice.Visible = true
-					TweenService:Create(slice, TweenInfo.new(duration * 0.28), { Position = home }):Play()
+					TweenService:Create(slice, SceneClock.tweenInfo(duration * 0.28), { Position = home }):Play()
 				end)
 			end)
 		end)
 	end
 	body.Visible = false
-	task.delay(duration, function()
+	SceneClock.delay(duration, function()
 		holder:Destroy()
 		if body.Parent then
 			body.Visible = true
@@ -2572,7 +2598,7 @@ local function stunLabel(view: FighterView, name: string, art: EffectArt, zIndex
 end
 
 local function play(object: Instance, duration: number, goal: { [string]: any }, style: Enum.EasingStyle?)
-	TweenService:Create(object, TweenInfo.new(duration, style or Enum.EasingStyle.Quad), goal):Play()
+	TweenService:Create(object, SceneClock.tweenInfo(duration, style or Enum.EasingStyle.Quad), goal):Play()
 end
 
 -- The web over the fighter, or Web Barrage's binding at `place`. A placed web cinches on, and when
@@ -2599,14 +2625,14 @@ local function showWeb(view: FighterView, web: EffectArt, place: Vector2?): (aga
 			return
 		end
 		play(label, 0.05, { Size = UDim2.fromScale(wide * 0.96, place.Y * 0.96) })
-		task.delay(0.05, function()
+		SceneClock.delay(0.05, function()
 			TweenService:Create(
 				label,
-				TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				SceneClock.tweenInfo(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 				{ Size = UDim2.fromScale(0, 0), ImageTransparency = 1 }
 			):Play()
 		end)
-		task.delay(0.21, label.Destroy, label)
+		SceneClock.delay(0.21, label.Destroy, label)
 	end
 end
 
@@ -2634,11 +2660,11 @@ local function showClock(view: FighterView, clock: EffectArt, ring: EffectArt): 
 	behind.ImageTransparency = 0.15
 	play(behind, 0.1, { Rotation = 0 }, Enum.EasingStyle.Back)
 	return function()
-		local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local info = SceneClock.tweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		TweenService:Create(behind, info, { Size = UDim2.fromScale(0, 0), Rotation = behind.Rotation + 90 }):Play()
 		TweenService:Create(face, info, { Size = UDim2.fromScale(0, 0) }):Play()
-		task.delay(0.14, behind.Destroy, behind)
-		task.delay(0.14, face.Destroy, face)
+		SceneClock.delay(0.14, behind.Destroy, behind)
+		SceneClock.delay(0.14, face.Destroy, face)
 	end
 end
 
@@ -2664,11 +2690,11 @@ local function showBrain(view: FighterView, brain: EffectArt): (again: boolean) 
 	-- It starts breathing once it has settled (a tween takes its start size when it's played).
 	local breath = TweenService:Create(
 		label,
-		TweenInfo.new(BRAIN_BREATH / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		SceneClock.tweenInfo(BRAIN_BREATH / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ Size = UDim2.fromScale(size.X.Scale * BRAIN_BIG, size.Y.Scale * BRAIN_BIG) }
 	)
 	local ended = false
-	task.delay(0.12, function()
+	SceneClock.delay(0.12, function()
 		if not ended and label.Parent then
 			label.Size = small
 			breath:Play()
@@ -2683,7 +2709,7 @@ local function showBrain(view: FighterView, brain: EffectArt): (again: boolean) 
 			Position = UDim2.fromScale(0.5, above - lift),
 			ImageTransparency = 1,
 		})
-		task.delay(0.16, label.Destroy, label)
+		SceneClock.delay(0.16, label.Destroy, label)
 	end
 end
 
@@ -2705,7 +2731,7 @@ local function showWeights(view: FighterView, plate: EffectArt, bootRing: Effect
 	ring.ImageTransparency = 0.3
 	local glow = TweenService:Create(
 		ring,
-		TweenInfo.new(WEIGHT_TUG / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		SceneClock.tweenInfo(WEIGHT_TUG / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ ImageTransparency = 0.02 }
 	)
 	glow:Play()
@@ -2719,7 +2745,7 @@ local function showWeights(view: FighterView, plate: EffectArt, bootRing: Effect
 		label.Rotation = if side < 0 then 0 else 180
 		local tug = TweenService:Create(
 			label,
-			TweenInfo.new(WEIGHT_TUG / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			SceneClock.tweenInfo(WEIGHT_TUG / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 			{ Position = UDim2.fromScale(0.5 + side * across(view, WEIGHT_OUT - WEIGHT_PULL), y) }
 		)
 		tug:Play()
@@ -2732,7 +2758,7 @@ local function showWeights(view: FighterView, plate: EffectArt, bootRing: Effect
 			tug:Cancel()
 		end
 		play(ring, 0.18, { Size = UDim2.fromScale(0, 0), ImageTransparency = 1 })
-		task.delay(0.18, ring.Destroy, ring)
+		SceneClock.delay(0.18, ring.Destroy, ring)
 		for k, label in plates do
 			local side = if k == 1 then -1 else 1
 			play(label, 0.18, {
@@ -2740,7 +2766,7 @@ local function showWeights(view: FighterView, plate: EffectArt, bootRing: Effect
 				Rotation = label.Rotation + side * 40,
 				ImageTransparency = 1,
 			})
-			task.delay(0.18, label.Destroy, label)
+			SceneClock.delay(0.18, label.Destroy, label)
 		end
 	end
 end
@@ -2819,15 +2845,16 @@ function FighterView.setStatus(view: FighterView, effect: StatusEffects.Effect, 
 		flash.Size = UDim2.fromScale(1, 1)
 		flash.ZIndex = 4
 		flash.Parent = chip
-		TweenService:Create(flash, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
-		task.delay(0.16, flash.Destroy, flash)
+		TweenService:Create(flash, SceneClock.tweenInfo(0.16, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+			:Play()
+		SceneClock.delay(0.16, flash.Destroy, flash)
 
 		local pop = Instance.new("UIScale")
 		pop.Name = "Pop"
 		pop.Scale = STATUS_POP_SCALE
 		pop.Parent = chip
 		chip.Parent = view.statusRow
-		TweenService:Create(pop, TweenInfo.new(STATUS_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		TweenService:Create(pop, SceneClock.tweenInfo(STATUS_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		view.statusIcons[effect] = chip
 		if effect == "Hex" then
 			local rune = Instance.new("ImageLabel")
@@ -2842,7 +2869,7 @@ function FighterView.setStatus(view: FighterView, effect: StatusEffects.Effect, 
 			rune.Parent = view.root
 			TweenService:Create(
 				rune,
-				TweenInfo.new(0.68, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				SceneClock.tweenInfo(0.68, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 				{ ImageTransparency = 0.72 }
 			):Play()
 			chip.Destroying:Once(function()
@@ -2864,7 +2891,7 @@ function FighterView.setStatus(view: FighterView, effect: StatusEffects.Effect, 
 				glaiveGlow.Parent = view.root
 				TweenService:Create(
 					glaiveGlow,
-					TweenInfo.new(0.34, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					SceneClock.tweenInfo(0.34, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 					{ ImageTransparency = 0.57 }
 				):Play()
 				chip.Destroying:Once(function()
@@ -2876,10 +2903,12 @@ function FighterView.setStatus(view: FighterView, effect: StatusEffects.Effect, 
 		view.statusIcons[effect] = nil
 		local pop = icon:FindFirstChild("Pop")
 		if pop and pop:IsA("UIScale") then
-			TweenService:Create(pop, TweenInfo.new(STATUS_FADE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-				Scale = 0.01,
-			}):Play()
-			task.delay(STATUS_FADE_TIME, icon.Destroy, icon)
+			TweenService
+				:Create(pop, SceneClock.tweenInfo(STATUS_FADE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+					Scale = 0.01,
+				})
+				:Play()
+			SceneClock.delay(STATUS_FADE_TIME, icon.Destroy, icon)
 		else
 			icon:Destroy()
 		end
@@ -2959,7 +2988,7 @@ function FighterView.die(view: FighterView)
 		showFrame(view, art.death)
 		if view.info.side == "Enemy" then
 			-- Fallen enemies lie there a moment, then fade away.
-			local fadeInfo = TweenInfo.new(
+			local fadeInfo = SceneClock.tweenInfo(
 				ENEMY_FADE_TIME,
 				Enum.EasingStyle.Linear,
 				Enum.EasingDirection.In,
@@ -2968,7 +2997,7 @@ function FighterView.die(view: FighterView)
 				ENEMY_LIE_TIME
 			)
 			TweenService:Create(sprite, fadeInfo, { ImageTransparency = 1 }):Play()
-			task.delay(ENEMY_LIE_TIME + ENEMY_FADE_TIME, function()
+			SceneClock.delay(ENEMY_LIE_TIME + ENEMY_FADE_TIME, function()
 				view.root:Destroy()
 			end)
 		end
@@ -2976,7 +3005,7 @@ function FighterView.die(view: FighterView)
 		return
 	end
 
-	local tweenInfo = TweenInfo.new(DEATH_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local tweenInfo = SceneClock.tweenInfo(DEATH_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	view.deathTweens = {
 		TweenService:Create(view.body, tweenInfo, { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.4) }),
 	}
@@ -2990,7 +3019,7 @@ function FighterView.die(view: FighterView)
 	for _, tween in view.deathTweens do
 		tween:Play()
 	end
-	task.delay(DEATH_TIME, function()
+	SceneClock.delay(DEATH_TIME, function()
 		if view.alive then
 			return
 		end
@@ -3063,7 +3092,7 @@ function FighterView.setGrow(view: FighterView, scale: number)
 		grow = made
 	end
 	if grow then
-		TweenService:Create(grow, TweenInfo.new(GROW_TIME, Enum.EasingStyle.Back), { Scale = scale }):Play()
+		TweenService:Create(grow, SceneClock.tweenInfo(GROW_TIME, Enum.EasingStyle.Back), { Scale = scale }):Play()
 	end
 end
 
@@ -3132,7 +3161,7 @@ function FighterView.setStars(view: FighterView, count: number)
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.4
 	pop.Parent = display
-	TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(pop, SceneClock.tweenInfo(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
 return FighterView

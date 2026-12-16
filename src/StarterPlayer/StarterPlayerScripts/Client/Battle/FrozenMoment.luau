@@ -1,5 +1,6 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 local m = {}
 function m.ghost(root: Frame, piece: FX.Piece?)
 	local old = root:FindFirstChild("SpeedEcho")
@@ -17,7 +18,7 @@ function m.ghost(root: Frame, piece: FX.Piece?)
 	game:GetService("TweenService")
 		:Create(
 			echo,
-			TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			SceneClock.tweenInfo(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 			{ ImageTransparency = 0.64 }
 		)
 		:Play()

@@ -5,11 +5,14 @@ local Config = {
 	-- Multiples of base HP at 30k and factors on the shared attack curve.
 	-- The first encounter must also work without gear. The Snap already
 	-- removes two damage dealers, so the Titan needs less extra health.
+	-- HP cut on 2026-12-16 (was 74, 76, 58 and 77) so a raid at its recommended power takes about
+	-- 16 to 18 real seconds at 2x, under the owner's 20 s ceiling (docs/CODEX_TALK.md, Problem 1).
+	-- The first encounter (FIRST_SCALE) and every attack factor are unchanged.
 	SCALE = {
-		RaidDeceptiveGod = { hp = 74, attack = 0.76 },
-		RaidMadRobot = { hp = 76, attack = 0.81 },
-		RaidGauntletTitan = { hp = 58, attack = 0.90 },
-		RaidDrDemise = { hp = 77, attack = 0.79 },
+		RaidDeceptiveGod = { hp = 60, attack = 0.76 },
+		RaidMadRobot = { hp = 67, attack = 0.81 },
+		RaidGauntletTitan = { hp = 46, attack = 0.90 },
+		RaidDrDemise = { hp = 64, attack = 0.79 },
 	} :: { [string]: { hp: number, attack: number } },
 	FIRST_SCALE = { hp = 52, attack = 0.77 },
 	ATTACK_LOW = 60,

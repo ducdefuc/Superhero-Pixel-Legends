@@ -11,6 +11,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -78,7 +79,7 @@ local function deployShield(spot: Spot, pieces: { [string]: Piece }, passed: num
 	-- Keep the hexes visible after the impact flash clears.
 	local untilBoost = BOOST_TIME - passed
 	FighterScene.fade(cover, 0.42, untilBoost + 1.15)
-	task.delay(untilBoost + 1.6, cover.Destroy, cover)
+	SceneClock.delay(untilBoost + 1.6, cover.Destroy, cover)
 	local shield = pieces.shield
 	if shield then
 		FighterScene.after(cover, untilBoost, function()
@@ -87,7 +88,7 @@ local function deployShield(spot: Spot, pieces: { [string]: Piece }, passed: num
 			badge.Size = UDim2.fromScale(shield.size.X.Scale / spot.width, shield.size.Y.Scale / spot.height)
 			FighterScene.grow(badge, 0.3, 1, 0.18, Enum.EasingStyle.Back)
 			FighterScene.fade(badge, 0.27, 0.25)
-			task.delay(0.54, badge.Destroy, badge)
+			SceneClock.delay(0.54, badge.Destroy, badge)
 		end)
 	end
 end
@@ -148,7 +149,7 @@ function PulseOverdrive.play(scene: Scene)
 					Enum.EasingDirection.In
 				)
 				FighterScene.tweenLater(MEET_TIME - beat, glow, 0.1, { ImageTransparency = 1 })
-				task.delay(MEET_TIME - beat + 0.1, frame.Destroy, frame)
+				SceneClock.delay(MEET_TIME - beat + 0.1, frame.Destroy, frame)
 			end)
 		end
 		-- They wink out together at the end.
@@ -178,7 +179,7 @@ function PulseOverdrive.play(scene: Scene)
 				Enum.EasingDirection.In
 			)
 			FighterScene.tweenLater(WINK_TIME - MEET_TIME - 0.1, label, 0.15, { ImageTransparency = 1 })
-			task.delay(WINK_TIME - MEET_TIME + 0.1, label.Destroy, label)
+			SceneClock.delay(WINK_TIME - MEET_TIME + 0.1, label.Destroy, label)
 		end)
 	end
 
@@ -202,7 +203,7 @@ function PulseOverdrive.play(scene: Scene)
 				DONE_TIME - CLOSE_TIME,
 				{ ImageTransparency = 1, Size = sized(SCAN * 0.4, height) }
 			)
-			task.delay(DONE_TIME - MEET_TIME, scan.Destroy, scan)
+			SceneClock.delay(DONE_TIME - MEET_TIME, scan.Destroy, scan)
 		end)
 	end
 	local tile = pieces.tile
@@ -221,7 +222,7 @@ function PulseOverdrive.play(scene: Scene)
 				-- Lit at the boost (BattleView's tile takes over), then gone under it.
 				FighterScene.tweenLater(BOOST_TIME - passed, label, 0.08, { ImageTransparency = 0 })
 				FighterScene.tweenLater(BOOST_TIME - passed + 0.1, label, 0.2, { ImageTransparency = 1 })
-				task.delay(BOOST_TIME - passed + 0.3, label.Destroy, label)
+				SceneClock.delay(BOOST_TIME - passed + 0.3, label.Destroy, label)
 			end)
 		end
 	end

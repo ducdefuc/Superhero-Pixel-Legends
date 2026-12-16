@@ -11,6 +11,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 -- One frame of the hero's sheet.
@@ -69,7 +70,7 @@ local function tween(
 	style: Enum.EasingStyle?,
 	direction: Enum.EasingDirection?
 )
-	local info = TweenInfo.new(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
+	local info = SceneClock.tweenInfo(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
 	TweenService:Create(object, info, goal):Play()
 end
 
@@ -80,7 +81,7 @@ local function hop(frame: Frame, picture: ImageLabel, goal: UDim2, duration: num
 	local half = duration / 2
 	local rise = height / frame.Size.Y.Scale
 	tween(picture, half, { Position = UDim2.fromScale(0, -rise) })
-	task.delay(half, function()
+	SceneClock.delay(half, function()
 		tween(picture, half, { Position = UDim2.fromScale(0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	end)
 end
@@ -150,7 +151,7 @@ function HeroLeap.play(effectLayer: Frame, options: Options)
 	if trailArt and options.style ~= "Jump" then
 		trail = makeTrail(flyer, trailArt, options.style)
 	end
-	task.delay(impact, function()
+	SceneClock.delay(impact, function()
 		if trail then
 			trail.Visible = false
 		end
@@ -166,7 +167,7 @@ function HeroLeap.play(effectLayer: Frame, options: Options)
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
-		task.delay(LEAP_TIME, function()
+		SceneClock.delay(LEAP_TIME, function()
 			-- Straight down onto the enemies.
 			flyer.Position = UDim2.fromScale(landing.X.Scale, SKY_Y)
 			if trail then
@@ -184,18 +185,18 @@ function HeroLeap.play(effectLayer: Frame, options: Options)
 		hop(flyer, picture, landing, JUMP_TIME, JUMP_HEIGHT)
 	end
 
-	task.delay(impact, function()
+	SceneClock.delay(impact, function()
 		show(picture, options.landPose)
 		options.onImpact()
 	end)
 
 	local stay = options.stay or STAY_TIME
-	task.delay(impact + stay, function()
+	SceneClock.delay(impact + stay, function()
 		show(picture, options.returnPose)
 		hop(flyer, picture, options.home(), RETURN_TIME, RETURN_HEIGHT)
 	end)
 
-	task.delay(impact + stay + RETURN_TIME, function()
+	SceneClock.delay(impact + stay + RETURN_TIME, function()
 		flyer:Destroy()
 		options.onDone()
 	end)

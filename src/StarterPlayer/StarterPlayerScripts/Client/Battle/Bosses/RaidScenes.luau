@@ -6,6 +6,7 @@ local View = require(script.Parent.Parent.FighterView)
 local Kit = require(script.Parent.BossKit)
 local Frames = require(script.Parent.RaidFrames)
 local Sound = require(script.Parent.Parent.Parent.Audio.SoundPlayer)
+local SceneClock = require(script.Parent.Parent.SceneClock)
 type Fighter = View.FighterView
 type Point = Frames.Point
 local Raid = {}
@@ -86,11 +87,11 @@ local function animate(
 		end)
 	else
 		-- A telegraph can outlast the nominal cast time during pauses.
-		local start = os.clock()
+		local start = SceneClock.clock()
 		update(0)
-		local clock = game:GetService("RunService").Heartbeat:Connect(function()
+		local clock = SceneClock.connect(game:GetService("RunService").Heartbeat, function()
 			if layer.Parent then
-				update(os.clock() - start)
+				update(SceneClock.clock() - start)
 			end
 		end)
 		layer.Destroying:Once(function()

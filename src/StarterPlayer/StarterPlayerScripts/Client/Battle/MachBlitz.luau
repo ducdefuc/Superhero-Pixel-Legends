@@ -5,6 +5,7 @@
 -- runner, streak, afterimage, burst.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -77,7 +78,7 @@ function MachBlitz.play(scene: Scene)
 			local share = (hit.spot.feet.X.Scale - startX) / (endX - startX)
 			local at = start + share * RUN_TIME
 			FighterScene.pop(holder, "Burst", pieces.burst, hit.spot.center, at, { time = 0.25 })
-			task.delay(at, function()
+			SceneClock.delay(at, function()
 				if number == 1 and hit == run[1] then
 					scene.impact(hit.spot.center)
 				end
@@ -85,7 +86,7 @@ function MachBlitz.play(scene: Scene)
 			end)
 		end
 	end
-	task.delay(#runs * (RUN_TIME + RUN_GAP), function()
+	SceneClock.delay(#runs * (RUN_TIME + RUN_GAP), function()
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)

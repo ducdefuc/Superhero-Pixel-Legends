@@ -1,5 +1,6 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 local feet = Vector2.new(0.5, 1)
 local m = {}
 -- The arm stays charged until the server spends the last Bionic Arm strike.
@@ -18,7 +19,7 @@ function m.glow(root: Frame, piece: FX.Piece?)
 	game:GetService("TweenService")
 		:Create(
 			glow,
-			TweenInfo.new(0.29, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			SceneClock.tweenInfo(0.29, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 			{ ImageTransparency = 0.72 }
 		)
 		:Play()

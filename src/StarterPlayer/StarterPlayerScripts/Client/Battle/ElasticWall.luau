@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -140,10 +141,10 @@ function ElasticWall.play(scene: Scene)
 			labels[number] = label
 		end
 	end
-	local started = os.clock()
+	local started = SceneClock.clock()
 	local connection: RBXScriptConnection? = nil
-	connection = RunService.Heartbeat:Connect(function()
-		local now = os.clock() - started
+	connection = SceneClock.connect(RunService.Heartbeat, function()
+		local now = SceneClock.clock() - started
 		if holder.Parent == nil or now > HOME_TIME then
 			if connection then
 				connection:Disconnect()

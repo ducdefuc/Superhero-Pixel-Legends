@@ -8,6 +8,7 @@
 -- dust, puff.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -47,7 +48,7 @@ local function sweepCut(holder: Frame, piece: Piece?, spot: Spot, at: number, fl
 			Rotation = cut.Rotation + 35 * side,
 		})
 		FighterScene.fade(cut, CUT_TIME * 0.5, CUT_TIME * 0.5)
-		task.delay(CUT_TIME, cut.Destroy, cut)
+		SceneClock.delay(CUT_TIME, cut.Destroy, cut)
 	end)
 end
 
@@ -182,7 +183,7 @@ function DestroyersSpin.play(scene: Scene)
 		scene.setHidden(false)
 	end)
 	-- If the scene is cut short, he still shows again.
-	task.delay(back + HOME_TIME + 0.05, function()
+	SceneClock.delay(back + HOME_TIME + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

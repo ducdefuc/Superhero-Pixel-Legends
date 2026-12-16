@@ -6,6 +6,7 @@
 local TweenService = game:GetService("TweenService")
 
 local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
+local SceneClock = require(script.Parent.SceneClock)
 
 local ASPECT = 16 / 9
 -- The band, in canvas fractions. It's wider than the canvas so its tilted ends stay off screen.
@@ -50,7 +51,8 @@ local function tween(
 	style: Enum.EasingStyle?,
 	delay: number?
 )
-	local info = TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, delay or 0)
+	local info =
+		SceneClock.tweenInfo(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, delay or 0)
 	TweenService:Create(object, info, goal):Play()
 end
 
@@ -226,7 +228,7 @@ function CutIn.play(layer: Frame, options: Options)
 	)
 
 	-- Close: the band folds shut and everything fades.
-	task.delay(duration * 0.82, function()
+	SceneClock.delay(duration * 0.82, function()
 		if current ~= root then
 			return
 		end
@@ -239,7 +241,7 @@ function CutIn.play(layer: Frame, options: Options)
 			tween(pictureLabel, closing, { ImageTransparency = 1 })
 		end
 	end)
-	task.delay(duration, function()
+	SceneClock.delay(duration, function()
 		if current == root then
 			current = nil
 		end

@@ -100,6 +100,7 @@ local ObsidianEruption = require(script.Parent.ObsidianEruption)
 local FrozenMoment = require(script.Parent.FrozenMoment)
 local FighterEffects = require(script.Parent.FighterEffects)
 local WinterProtocol = require(script.Parent.WinterProtocol)
+local SceneClock = require(script.Parent.SceneClock)
 local SCENES: { [string]: { play: (FighterScene.Scene) -> (), noHits: boolean? } } = {
 	ShockChain = require(script.Parent.ShockChain),
 	TalonDive = require(script.Parent.TalonDive),
@@ -377,7 +378,8 @@ local HIT_STOP_TIME = 0.07
 local CRIT_STOP_TIME = 0.11
 local MIN_HIT_STOP = 0.035
 
--- Ultimates (real seconds: the cut-in pause is the same at every speed). Rage Smash, Boulder Crash
+-- Ultimates (seconds at 1x: every cut-in and ultimate plays on SceneClock, at the battle's speed,
+-- as the server runs it). Rage Smash, Boulder Crash
 -- and Shield Charge take the hero to the enemies they hit (HeroLeap) when the sheet has the art, and
 -- his ground smash (GroundSmash), boulder landing (BoulderCrash) or shield impact (ShieldCharge)
 -- goes off where he lands; other ultimates' hits use the hero's attack effect, this many times
@@ -2224,7 +2226,7 @@ function BattleView.start()
 		end
 		shakeCount += 1
 		local mine = shakeCount
-		task.spawn(function()
+		SceneClock.spawn(function()
 			for step = 1, SHAKE_STEPS do
 				if mine ~= shakeCount then
 					return
@@ -2232,7 +2234,7 @@ function BattleView.start()
 				local size = SHAKE_SIZE * (strength or 1) * (1 - (step - 1) / SHAKE_STEPS)
 				shakeOffset = Vector2.new((math.random() * 2 - 1) * size, (math.random() * 2 - 1) * size)
 				placeWorld()
-				task.wait(SHAKE_TIME / SHAKE_STEPS)
+				SceneClock.wait(SHAKE_TIME / SHAKE_STEPS)
 			end
 			shakeOffset = Vector2.zero
 			placeWorld()
@@ -2249,12 +2251,13 @@ function BattleView.start()
 			worldFocus = Vector2.new(focus.X.Scale, focus.Y.Scale)
 			placeWorld()
 		end
-		TweenService:Create(worldScale, TweenInfo.new(ZOOM_IN_TIME, Enum.EasingStyle.Quad), { Scale = ZOOM }):Play()
-		task.delay(ZOOM_IN_TIME + ZOOM_HOLD_TIME, function()
+		TweenService:Create(worldScale, SceneClock.tweenInfo(ZOOM_IN_TIME, Enum.EasingStyle.Quad), { Scale = ZOOM })
+			:Play()
+		SceneClock.delay(ZOOM_IN_TIME + ZOOM_HOLD_TIME, function()
 			if mine ~= zoomCount then
 				return
 			end
-			local info = TweenInfo.new(ZOOM_OUT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+			local info = SceneClock.tweenInfo(ZOOM_OUT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 			TweenService:Create(worldScale, info, { Scale = 1 }):Play()
 		end)
 	end
@@ -2291,7 +2294,7 @@ function BattleView.start()
 		-- Lights Out dims the enemy formation only.
 		if kind ~= "LightsOut" then
 			Effects.flash(effectLayer, Color3.new(1, 1, 1), WHITE_FLASH_TIME, 0)
-			task.delay(COLOR_FLASH_DELAY, function()
+			SceneClock.delay(COLOR_FLASH_DELAY, function()
 				Effects.flash(effectLayer, color, COLOR_FLASH_TIME, 0.25)
 			end)
 			Effects.dim(effectLayer, DIM_DARKNESS, DIM_HOLD_TIME, DIM_FADE_TIME)
@@ -2844,7 +2847,7 @@ function BattleView.start()
 		landHit: () -> ()
 	)
 		local onArrive = incoming(target, landHit)
-		task.delay(delay, function()
+		SceneClock.delay(delay, function()
 			if fighters[target.info.id] ~= target then
 				return
 			end
@@ -3214,7 +3217,9 @@ function BattleView.start()
 				if ultimateData.delayedBlast or ultimateData.limbo or ultimateData.pool or ultimateData.zone then
 					landHit()
 				else
-					ultimateHit(attacker, target, landHit)
+					SceneClock.run(speed, function()
+						ultimateHit(attacker, target, landHit)
+					end)
 				end
 			end
 			return
@@ -3658,7 +3663,7 @@ function BattleView.start()
 		-- The Titan's initial cast has no hits. A later Ruin cue selects
 		-- the heroes still present and respects shields applied meanwhile.
 		if hero.info.defId == "RaidGauntletTitan" then
-			RaidFinales.charge(effectLayer, hero, fighters, speed)
+			RaidFinales.charge(effectLayer, hero, fighters)
 			return
 		end
 		-- Custom boss scenes hold their hits until the animation lands.
@@ -4058,7 +4063,8 @@ function BattleView.start()
 		if not ok then
 			warn(`{leap.sceneKind} failed: {problem}`)
 		end
-		task.delay(if ok then SCENE_TIMEOUT else 0, function()
+		-- On the scene's clock: SCENE_TIMEOUT at 1x, a third of it at 3x.
+		SceneClock.delay(if ok then SCENE_TIMEOUT else 0, function()
 			for _, hit in hits do
 				hit.land()
 			end
@@ -4132,7 +4138,7 @@ function BattleView.start()
 					if tip and pieces.reach then
 						local trail = FighterScene.stretch(effectLayer, "ClawReach", pieces.reach, tip, contact, 1, 1)
 						FighterScene.fade(trail, 0.17, 0.05)
-						task.delay(0.23, trail.Destroy, trail)
+						SceneClock.delay(0.23, trail.Destroy, trail)
 					end
 					FeralLunge.play(effectLayer, pieces, contact)
 				elseif haymaker and contact then
@@ -5420,7 +5426,9 @@ function BattleView.start()
 				FighterView.setEnergy(fighter, event.energy)
 			end
 		elseif event.kind == "UltimateStart" then
-			onUltimateStart(event.id)
+			SceneClock.run(speed, function()
+				onUltimateStart(event.id)
+			end)
 		elseif event.kind == "BossCharge" then
 			BattleHud.setBossCharge(hud, event.id, event.timer, event.cooldown, event.pace)
 		elseif event.kind == "Limbo" then
@@ -5442,7 +5450,9 @@ function BattleView.start()
 			end
 			local caster = fighters[event.source]
 			if caster and caster.alive then
-				onUltimate(event.source, true)
+				SceneClock.run(speed, function()
+					onUltimate(event.source, true)
+				end)
 			end
 		elseif event.kind == "Bounty" then
 			local marked = fighters[event.target]
@@ -5621,7 +5631,9 @@ function BattleView.start()
 				AcidMire.tick(effectLayer, FighterView.ultimatePieces(hero), spots)
 			end
 		elseif event.kind == "Ultimate" then
-			onUltimate(event.id, nil, event.celestial, nil, event.copied, event.hand)
+			SceneClock.run(speed, function()
+				onUltimate(event.id, nil, event.celestial, nil, event.copied, event.hand)
+			end)
 		elseif event.kind == "Miss" then
 			onMiss(event.source, event.target)
 		elseif event.kind == "Status" then
@@ -5826,7 +5838,7 @@ function BattleView.start()
 		elseif event.kind == "WorldState" then
 			-- The urgent state closes the judgement volley before any other attacks.
 			if pendingLeap and pendingLeap.judgement then
-				playPendingLeap()
+				SceneClock.run(speed, playPendingLeap)
 			end
 			worldState(event.id, event.state)
 		elseif event.kind == "WorldHp" then
@@ -5857,7 +5869,9 @@ function BattleView.start()
 			end
 		elseif event.kind == "WorldTwist" then
 			if event.what == "JudgementFalls" then
-				onUltimate(event.id, nil, nil, true)
+				SceneClock.run(speed, function()
+					onUltimate(event.id, nil, nil, true)
+				end)
 			end
 			if event.what == "TitanForm" then
 				local id = event.id
@@ -6018,7 +6032,7 @@ function BattleView.start()
 			for _, event in payload :: { BattleEvent } do
 				handle(event)
 			end
-			playPendingLeap()
+			SceneClock.run(speed, playPendingLeap)
 			table.clear(raidContacts)
 			table.clear(prism)
 			playPetSkill()

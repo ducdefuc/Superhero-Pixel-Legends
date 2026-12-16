@@ -3,6 +3,7 @@
 -- with its HP and status plate visible above the lower disc while submerged.
 local TweenService = game:GetService("TweenService")
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 local LimboStep = {}
 type Passage = { close: () -> (), exit: () -> (), count: number }
 local active: { [Frame]: Passage } = {}
@@ -73,7 +74,7 @@ function LimboStep.open(layer: Frame, p: { [string]: FX.Piece }, root: Frame, bo
 	glint.Position = feet
 	local pulse = TweenService:Create(
 		glint,
-		TweenInfo.new(0.36, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		SceneClock.tweenInfo(0.36, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ ImageTransparency = 0.77, Rotation = 90 }
 	)
 	pulse:Play()
@@ -124,7 +125,7 @@ function LimboStep.open(layer: Frame, p: { [string]: FX.Piece }, root: Frame, bo
 			FX.tween(copy, 0.29, { Position = UDim2.fromScale(0.5, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			FX.tween(plate, 0.24, { Position = home })
 			FX.fade(disc, 0.23, 0)
-			task.delay(0.3, function()
+			SceneClock.delay(0.3, function()
 				if active[root] == passage then
 					LimboStep.cancel(root)
 				end

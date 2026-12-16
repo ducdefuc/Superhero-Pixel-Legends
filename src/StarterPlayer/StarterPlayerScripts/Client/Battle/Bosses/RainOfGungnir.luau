@@ -81,18 +81,20 @@ function RainOfGungnir.play(scene: FX.Scene, cast: Kit.Cast)
 		end)
 	end
 	if finisher then
-		-- The rune contracts to a single mark over the chosen fighter.
-		FX.after(front, 1.16, function()
+		-- The rune contracts to a single mark over the chosen fighter. The great spear lands by 1.48 s,
+		-- inside the server's 1.5 s ULTIMATE_GAP (it landed at 1.73 before 2026-12-16, after the next
+		-- cut-in could start).
+		FX.after(front, 1.0, function()
 			local mark = Kit.center(finisher.spot) - xy(0, 0.31)
-			FX.tween(rune, 0.28, { Position = mark, Size = Kit.sized(p.runeCircle, 0.28).size })
+			FX.tween(rune, 0.2, { Position = mark, Size = Kit.sized(p.runeCircle, 0.28).size })
 			local lock = Kit.follow(front, finisher.spot, 1.01)
 			Kit.hold(lock, "Sentence", Kit.sized(p.runeCircle, 0.17), xy(0.5, 0.5), 0, 0.62, { spin = -120 })
 			Kit.burst(front, mark, 0.19, colors, 16)
 		end)
-		FX.after(front, 1.39, function()
+		FX.after(front, 1.18, function()
 			local start = Kit.center(finisher.spot) - xy(0, 0.36)
 			local height = if cast.awakened then 0.52 else 0.43
-			plunge(front, finisher, Kit.sized(p.greatSpear, height), start, 0.34, function(pos)
+			plunge(front, finisher, Kit.sized(p.greatSpear, height), start, 0.3, function(pos)
 				local feet = pos + xy(0, finisher.spot.height / 2)
 				FX.pop(
 					front,

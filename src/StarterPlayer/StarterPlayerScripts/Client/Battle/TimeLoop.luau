@@ -6,6 +6,7 @@
 -- glow, burst, sparkle.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -62,7 +63,7 @@ function TimeLoop.play(scene: Scene)
 				label.ImageColor3 = Color3.fromRGB(48, 255, 115)
 				label.Position = UDim2.fromScale(0.5, 0.5)
 				label.Size = UDim2.fromScale(spot.height * ring.size.X.Scale / (spot.width * ring.size.Y.Scale), 1)
-				task.delay(0.77, label.Destroy, label)
+				SceneClock.delay(0.77, label.Destroy, label)
 				FighterScene.grow(label, 1.3, 0.86, 0.68)
 				FighterScene.tween(label, 0.68, { Rotation = -360 }, Enum.EasingStyle.Linear)
 				FighterScene.fade(label, 0.25, 0.47)

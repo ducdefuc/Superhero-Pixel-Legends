@@ -13,6 +13,7 @@
 local TweenService = game:GetService("TweenService")
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -66,7 +67,7 @@ local function puff(ground: Frame, piece: Piece?, spot: Spot, delay: number, sca
 			Position = onSpot(spot, Vector2.new(0.25 + drift, 0.1)),
 			ImageTransparency = 1,
 		}, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-		task.delay(0.7, label.Destroy, label)
+		SceneClock.delay(0.7, label.Destroy, label)
 	end)
 end
 
@@ -113,7 +114,7 @@ function PumpkinBombs.play(scene: Scene)
 		frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -132,11 +133,11 @@ function PumpkinBombs.play(scene: Scene)
 			FighterScene.tween(label, 0.36, { Position = jetAt + up }, Enum.EasingStyle.Sine)
 			local flicker = TweenService:Create(
 				label,
-				TweenInfo.new(0.07, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true),
+				SceneClock.tweenInfo(0.07, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true),
 				{ ImageTransparency = 0.5 }
 			)
 			flicker:Play()
-			task.delay(settleAt, function()
+			SceneClock.delay(settleAt, function()
 				flicker:Cancel()
 				if label.Parent then
 					FighterScene.tween(label, 0.3, {
@@ -146,7 +147,7 @@ function PumpkinBombs.play(scene: Scene)
 					})
 				end
 			end)
-			task.delay(settleAt + 0.3, label.Destroy, label)
+			SceneClock.delay(settleAt + 0.3, label.Destroy, label)
 		end)
 	end
 
@@ -159,7 +160,7 @@ function PumpkinBombs.play(scene: Scene)
 			label.ImageTransparency = 1
 			FighterScene.tween(label, 0.36, { Position = hand }, Enum.EasingStyle.Sine)
 			FighterScene.tween(label, 0.3, { ImageTransparency = 0 }, Enum.EasingStyle.Linear)
-			task.delay(0.36, label.Destroy, label)
+			SceneClock.delay(0.36, label.Destroy, label)
 		end)
 	end
 
@@ -207,7 +208,7 @@ function PumpkinBombs.play(scene: Scene)
 					Position = UDim2.fromScale(0.5, 0.5),
 				}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 				FighterScene.tween(art, FLIGHT_TIME, { Rotation = 360 }, Enum.EasingStyle.Quad)
-				task.delay(FLIGHT_TIME, box.Destroy, box)
+				SceneClock.delay(FLIGHT_TIME, box.Destroy, box)
 			end)
 		end
 
@@ -219,7 +220,7 @@ function PumpkinBombs.play(scene: Scene)
 				label.Position = feet
 				FighterScene.grow(label, 0.5, 1, 0.08)
 				FighterScene.fade(label, 0.1, 0.05)
-				task.delay(0.15, label.Destroy, label)
+				SceneClock.delay(0.15, label.Destroy, label)
 			end)
 		end
 		if bomb then
@@ -232,16 +233,16 @@ function PumpkinBombs.play(scene: Scene)
 					lit.Visible = false
 				end
 				for _, at in BLINKS do
-					task.delay(at, function()
+					SceneClock.delay(at, function()
 						if lit and lit.Parent then
 							lit.Visible = true
-							task.delay(BLINK_TIME, function()
+							SceneClock.delay(BLINK_TIME, function()
 								lit.Visible = false
 							end)
 						end
 					end)
 				end
-				task.delay(FUSE, function()
+				SceneClock.delay(FUSE, function()
 					label:Destroy()
 					if lit then
 						lit:Destroy()

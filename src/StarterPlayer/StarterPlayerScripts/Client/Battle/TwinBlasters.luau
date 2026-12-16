@@ -12,6 +12,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -66,7 +67,7 @@ local function run(holder: Frame, piece: Piece?, points: { UDim2 }, times: { num
 		label.Position = points[1]
 		label.Size = UDim2.fromScale(piece.size.X.Scale * scale, piece.size.Y.Scale * scale)
 		for leg = 1, #points - 1 do
-			task.delay(times[leg] - times[1], function()
+			SceneClock.delay(times[leg] - times[1], function()
 				if label.Parent then
 					label.Rotation = FighterScene.angle(holder, points[leg], points[leg + 1]) + turn
 					FighterScene.tween(
@@ -78,7 +79,7 @@ local function run(holder: Frame, piece: Piece?, points: { UDim2 }, times: { num
 				end
 			end)
 		end
-		task.delay(times[#times] - times[1], label.Destroy, label)
+		SceneClock.delay(times[#times] - times[1], label.Destroy, label)
 	end)
 end
 
@@ -100,7 +101,7 @@ function TwinBlasters.play(scene: Scene)
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(back + 0.05, function()
+	SceneClock.delay(back + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -114,7 +115,7 @@ function TwinBlasters.play(scene: Scene)
 			label.Position = muzzles[1]
 			FighterScene.grow(label, 0.3, 1.6, 0.16, Enum.EasingStyle.Back)
 			FighterScene.tweenLater(0.18, label, 0.1, { ImageTransparency = 1 })
-			task.delay(0.28, label.Destroy, label)
+			SceneClock.delay(0.28, label.Destroy, label)
 		end)
 	end
 	if jet then
@@ -125,7 +126,7 @@ function TwinBlasters.play(scene: Scene)
 			label.Size = UDim2.fromScale(jet.size.X.Scale * CHARGE_JET, jet.size.Y.Scale * CHARGE_JET)
 			FighterScene.grow(label, 0.3, 1, 0.1)
 			FighterScene.tweenLater(0.1, label, 0.07, { ImageTransparency = 1 })
-			task.delay(0.17, label.Destroy, label)
+			SceneClock.delay(0.17, label.Destroy, label)
 		end)
 	end
 
@@ -231,7 +232,7 @@ function TwinBlasters.play(scene: Scene)
 							Enum.EasingDirection.In
 						)
 						FighterScene.tweenLater(0.14, label, 0.08, { ImageTransparency = 1 })
-						task.delay(0.22, label.Destroy, label)
+						SceneClock.delay(0.22, label.Destroy, label)
 					end)
 				end
 			end
@@ -252,7 +253,7 @@ function TwinBlasters.play(scene: Scene)
 					label.Size = UDim2.fromScale(wide.X.Scale, -wide.Y.Scale)
 					FighterScene.grow(label, 0.4, 1, 0.25)
 					FighterScene.tweenLater(0.15, label, 0.25, { ImageTransparency = 1 })
-					task.delay(0.4, label.Destroy, label)
+					SceneClock.delay(0.4, label.Destroy, label)
 				end)
 			end
 		end
@@ -273,7 +274,7 @@ function TwinBlasters.play(scene: Scene)
 				),
 				ImageTransparency = 1,
 			}, Enum.EasingStyle.Sine)
-			task.delay(0.4, label.Destroy, label)
+			SceneClock.delay(0.4, label.Destroy, label)
 		end)
 	end
 	FighterScene.after(holder, lastHit, function()

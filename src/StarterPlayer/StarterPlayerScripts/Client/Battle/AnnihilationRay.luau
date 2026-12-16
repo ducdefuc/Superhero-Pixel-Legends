@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -98,10 +99,10 @@ function AnnihilationRay.play(scene: Scene)
 		if beam then
 			local ray = FighterScene.stretch(holder, "Beam", beam, chest, target, 1, 3)
 			local full = ray.Size
-			local started = os.clock()
+			local started = SceneClock.clock()
 			local connection: RBXScriptConnection
-			connection = RunService.Heartbeat:Connect(function()
-				local time = os.clock() - started
+			connection = SceneClock.connect(RunService.Heartbeat, function()
+				local time = SceneClock.clock() - started
 				if ray.Parent == nil or time >= BEAM_TIME then
 					connection:Disconnect()
 					ray:Destroy()

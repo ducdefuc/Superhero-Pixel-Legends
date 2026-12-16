@@ -10,6 +10,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -71,7 +72,7 @@ local function ripple(
 		label.Size = UDim2.fromScale(size.X * height / ASPECT, size.Y * height)
 		FighterScene.grow(label, 0.4, 1, time * 0.4)
 		FighterScene.fade(label, time * 0.5, time * 0.5)
-		task.delay(time, label.Destroy, label)
+		SceneClock.delay(time, label.Destroy, label)
 	end)
 end
 
@@ -151,7 +152,7 @@ function WingStorm.play(scene: Scene)
 		frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -190,7 +191,7 @@ function WingStorm.play(scene: Scene)
 					Enum.EasingStyle.Linear
 				)
 				FighterScene.fade(label, 0.16, 0.06)
-				task.delay(0.22, label.Destroy, label)
+				SceneClock.delay(0.22, label.Destroy, label)
 			end)
 		end
 	end

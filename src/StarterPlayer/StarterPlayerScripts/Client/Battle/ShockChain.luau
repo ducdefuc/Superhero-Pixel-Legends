@@ -2,6 +2,7 @@
 -- The raised grapple anchors the swing. The line stays attached to her moving hand.
 local RunService = game:GetService("RunService")
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 local ShockChain = {}
 
@@ -27,10 +28,10 @@ function ShockChain.play(scene: FX.Scene)
 		scene.setHidden(true)
 		flyer.frame.Visible = true
 		local cable = FX.stretch(layer, "Grapple", p.cable, anchor, start, 0.23, 1)
-		local began = os.clock()
+		local began = SceneClock.clock()
 		local connection: RBXScriptConnection
-		connection = RunService.Heartbeat:Connect(function()
-			local t = math.min((os.clock() - began) / 1.04, 1)
+		connection = SceneClock.connect(RunService.Heartbeat, function()
+			local t = math.min((SceneClock.clock() - began) / 1.04, 1)
 			if not layer.Parent or t >= 1 then
 				connection:Disconnect()
 				cable:Destroy()

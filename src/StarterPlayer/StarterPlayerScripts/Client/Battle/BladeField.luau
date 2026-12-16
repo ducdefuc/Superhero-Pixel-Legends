@@ -11,6 +11,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -74,7 +75,7 @@ local function lay(
 			Size = UDim2.fromScale(piece.size.X.Scale * scale, piece.size.Y.Scale * flat * scale),
 		}, Enum.EasingStyle.Back)
 		FighterScene.tweenLater(gone - delay - 0.2, made, 0.2, { ImageTransparency = 1 })
-		task.delay(gone - delay, made.Destroy, made)
+		SceneClock.delay(gone - delay, made.Destroy, made)
 	end)
 end
 
@@ -114,7 +115,7 @@ function BladeField.play(scene: Scene)
 		frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -137,7 +138,7 @@ function BladeField.play(scene: Scene)
 				Size = UDim2.fromScale(0, fan.size.Y.Scale * 0.9),
 				ImageTransparency = 1,
 			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.delay(RELEASE_TIME + 0.14, label.Destroy, label)
+			SceneClock.delay(RELEASE_TIME + 0.14, label.Destroy, label)
 		end)
 	end
 	if count == 0 then
@@ -170,7 +171,7 @@ function BladeField.play(scene: Scene)
 				Enum.EasingStyle.Sine,
 				Enum.EasingDirection.In
 			)
-			task.delay(TURN_TIME - RELEASE_TIME, label.Destroy, label)
+			SceneClock.delay(TURN_TIME - RELEASE_TIME, label.Destroy, label)
 		end)
 	end
 	local sword = pieces.sword
@@ -218,7 +219,7 @@ function BladeField.play(scene: Scene)
 					}, Enum.EasingStyle.Back)
 				end
 				FighterScene.tweenLater(sinkAt - riseAt, label, 0.25, { ImageTransparency = 1 })
-				task.delay(sinkAt - riseAt + 0.25, label.Destroy, label)
+				SceneClock.delay(sinkAt - riseAt + 0.25, label.Destroy, label)
 			end)
 		end
 		FighterScene.rise(
@@ -256,7 +257,7 @@ function BladeField.play(scene: Scene)
 				Size = UDim2.fromScale(0, label.Size.Y.Scale * 0.6),
 				ImageTransparency = 1,
 			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.delay(0.18, label.Destroy, label)
+			SceneClock.delay(0.18, label.Destroy, label)
 		end
 	end)
 	local last = scene.targets[order[count]]

@@ -104,6 +104,10 @@ local StoryConfig = {
 	-- uses that fixed recommendation and these multipliers at 30k power.
 	BOSS_HP_SCALE = 24,
 	BOSS_ATTACK_SCALE = 89,
+	-- An Elite stage's enemies have this share of the HP their level gives (StoryRules.plan), so the
+	-- stage takes about 15 real seconds at 2x instead of 18 (2026-12-16, docs/CODEX_TALK.md,
+	-- Problem 1). Its rounds, drops, pay and time star stay as they are.
+	ELITE_STAGE_HP = 0.81,
 	RECOMMENDED_POWER = 240,
 	POWER_GROWTH = 1.056,
 

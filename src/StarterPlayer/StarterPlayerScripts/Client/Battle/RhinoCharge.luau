@@ -8,6 +8,7 @@
 -- icon). Pieces: lines, push, burst, burst2, burst3, dust, trail, skid, rock.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -154,7 +155,7 @@ function RhinoCharge.play(scene: Scene)
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(leave + HOME_TIME + 0.05, function()
+	SceneClock.delay(leave + HOME_TIME + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

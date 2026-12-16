@@ -6,6 +6,7 @@
 -- flash, poof, streak, heal, cross, ring.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -141,7 +142,7 @@ function KatanaCyclone.play(scene: Scene)
 		scene.heal()
 	end)
 	-- If the scene is cut short, he still heals and shows again.
-	task.delay(back + 0.05, function()
+	SceneClock.delay(back + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 			scene.heal()

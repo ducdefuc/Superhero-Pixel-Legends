@@ -9,6 +9,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Piece = FighterScene.Piece
@@ -51,7 +52,7 @@ local function bolt(holder: Frame, pieces: { [string]: Piece }, from: UDim2, to:
 	local angle = label.Rotation
 	local flips = math.floor(BOLT_TIME / FLICKER)
 	for step = 1, flips do
-		task.delay(step * FLICKER, function()
+		SceneClock.delay(step * FLICKER, function()
 			if label.Parent then
 				local shape = shapes[step % #shapes + 1]
 				label.Image = shape.image
@@ -60,7 +61,7 @@ local function bolt(holder: Frame, pieces: { [string]: Piece }, from: UDim2, to:
 		end)
 	end
 	FighterScene.fade(label, BOLT_FADE, BOLT_TIME)
-	task.delay(BOLT_TIME + BOLT_FADE, label.Destroy, label)
+	SceneClock.delay(BOLT_TIME + BOLT_FADE, label.Destroy, label)
 end
 
 function ChainLightning.play(scene: Scene)
@@ -83,14 +84,14 @@ function ChainLightning.play(scene: Scene)
 		label.Position = core
 		FighterScene.grow(label, 0.4, 1.1, CHARGE_TIME, Enum.EasingStyle.Quad)
 		for step = 1, math.floor(CHARGE_TIME / 0.05) do
-			task.delay(step * 0.05, function()
+			SceneClock.delay(step * 0.05, function()
 				if label.Parent then
 					label.Rotation = (step * 67) % 360
 				end
 			end)
 		end
 		FighterScene.fade(label, 0.12, CHARGE_TIME)
-		task.delay(CHARGE_TIME + 0.12, label.Destroy, label)
+		SceneClock.delay(CHARGE_TIME + 0.12, label.Destroy, label)
 	end
 	for spark = 1, SPARKS do
 		local angle = spark / SPARKS * math.pi * 2
@@ -113,7 +114,7 @@ function ChainLightning.play(scene: Scene)
 		FighterScene.grow(label, 0.3, 1.3, CHARGE_TIME, Enum.EasingStyle.Quad)
 		FighterScene.tweenLater(CHARGE_TIME, label, 0.1, { Position = hand })
 		FighterScene.fade(label, 0.12, CHARGE_TIME + 0.05)
-		task.delay(CHARGE_TIME + 0.2, label.Destroy, label)
+		SceneClock.delay(CHARGE_TIME + 0.2, label.Destroy, label)
 	end
 
 	-- The jumps, in the order the battle dealt the hits.
@@ -139,7 +140,7 @@ function ChainLightning.play(scene: Scene)
 					label.Position = hit.spot.feet
 					label.Size = UDim2.fromScale(strike.size.X.Scale * grow, SKY * height)
 					FighterScene.fade(label, 0.18, 0.12)
-					task.delay(0.3, label.Destroy, label)
+					SceneClock.delay(0.3, label.Destroy, label)
 				end
 				bolt(holder, pieces, from, target, 1.2)
 			else
@@ -166,7 +167,7 @@ function ChainLightning.play(scene: Scene)
 				label.Size = UDim2.fromScale(ring.size.X.Scale * 0.7, ring.size.Y.Scale * 0.7)
 				FighterScene.grow(label, 1.4, 0.8, 0.25, Enum.EasingStyle.Quad)
 				FighterScene.fade(label, 0.2, 0.3)
-				task.delay(0.5, label.Destroy, label)
+				SceneClock.delay(0.5, label.Destroy, label)
 			end)
 		end
 		if isLast then

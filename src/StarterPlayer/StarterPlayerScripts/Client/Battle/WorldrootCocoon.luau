@@ -6,6 +6,7 @@
 -- its hit lands, sprouts bursting up at their feet. Pieces: tree, wrap, cage, vine, vine2, sprout.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -80,7 +81,7 @@ function WorldrootCocoon.play(scene: Scene)
 			art.Position = front.feet
 			FighterScene.grow(art, 0.3, 1, 0.15, Enum.EasingStyle.Back)
 			FighterScene.fade(art, 0.3, CAGE_HOLD)
-			task.delay(CAGE_HOLD + 0.35, art.Destroy, art)
+			SceneClock.delay(CAGE_HOLD + 0.35, art.Destroy, art)
 		end)
 	end
 

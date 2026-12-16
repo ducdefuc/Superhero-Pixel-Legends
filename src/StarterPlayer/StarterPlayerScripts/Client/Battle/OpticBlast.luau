@@ -12,6 +12,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -117,7 +118,7 @@ function OpticBlast.play(scene: Scene)
 		frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -132,7 +133,7 @@ function OpticBlast.play(scene: Scene)
 			label.Position = hand
 			FighterScene.tween(label, 0.2, { Position = lens }, Enum.EasingStyle.Sine)
 			FighterScene.tweenLater(0.18, label, 0.04, { ImageTransparency = 1 })
-			task.delay(0.22, label.Destroy, label)
+			SceneClock.delay(0.22, label.Destroy, label)
 		end)
 	end
 	local ring = pieces.lensRing
@@ -146,7 +147,7 @@ function OpticBlast.play(scene: Scene)
 				Rotation = 90,
 			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			FighterScene.tweenLater(0.28, label, 0.06, { ImageTransparency = 1 })
-			task.delay(0.34, label.Destroy, label)
+			SceneClock.delay(0.34, label.Destroy, label)
 		end)
 	end
 	local ruby = pieces.ruby
@@ -166,7 +167,7 @@ function OpticBlast.play(scene: Scene)
 			FighterScene.tweenLater(closeAt - 0.12, label, 0.2, {
 				Size = UDim2.fromScale(0, ruby.size.Y.Scale * SLIT.Y),
 			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.delay(closeAt + 0.08 - 0.12, label.Destroy, label)
+			SceneClock.delay(closeAt + 0.08 - 0.12, label.Destroy, label)
 		end)
 	end
 	FighterScene.pop(
@@ -224,7 +225,7 @@ function OpticBlast.play(scene: Scene)
 			Position = points[2],
 		}, Enum.EasingStyle.Linear)
 		for leg = 2, #points - 1 do
-			task.delay(times[leg] - RELEASE_TIME, function()
+			SceneClock.delay(times[leg] - RELEASE_TIME, function()
 				if beam.Parent then
 					local goal: { [string]: any } = { Position = points[leg + 1] }
 					if leg == 2 then
@@ -234,7 +235,7 @@ function OpticBlast.play(scene: Scene)
 				end
 			end)
 		end
-		task.delay(OVER_AT - RELEASE_TIME, function()
+		SceneClock.delay(OVER_AT - RELEASE_TIME, function()
 			if beam.Parent and holder.Parent then
 				beam.Parent = holder
 			end
@@ -242,7 +243,7 @@ function OpticBlast.play(scene: Scene)
 		-- It pinches at each contact and opens again.
 		for rank = 1, count do
 			local at = FIRST_HIT + (rank - 1) * HIT_GAP
-			task.delay(at - RELEASE_TIME, function()
+			SceneClock.delay(at - RELEASE_TIME, function()
 				if beam.Parent then
 					FighterScene.tween(beam, 0.035, { Size = UDim2.fromScale(length, thick * PINCH) })
 					FighterScene.tweenLater(0.035, beam, 0.055, { Size = full }, Enum.EasingStyle.Back)
@@ -257,7 +258,7 @@ function OpticBlast.play(scene: Scene)
 		FighterScene.tweenLater(lastHit + RUN_TIME - RELEASE_TIME, beam, 0.08, {
 			Size = UDim2.fromScale(tipLength * 0.3, 0),
 		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(lastHit + RUN_TIME + 0.08 - RELEASE_TIME, beam.Destroy, beam)
+		SceneClock.delay(lastHit + RUN_TIME + 0.08 - RELEASE_TIME, beam.Destroy, beam)
 	end)
 
 	-- Each contact: the hit, ripples off it, a hollow ring opening behind and light across the floor.
@@ -284,7 +285,7 @@ function OpticBlast.play(scene: Scene)
 					label.Position = contact + UDim2.fromScale((k - 1) * 0.12 * height / ASPECT, 0)
 					label.ImageTransparency = 0.05
 					FighterScene.tweenLater(0.04, label, 0.04, { ImageTransparency = 1 })
-					task.delay(0.08, label.Destroy, label)
+					SceneClock.delay(0.08, label.Destroy, label)
 				end)
 			end
 		end
@@ -301,7 +302,7 @@ function OpticBlast.play(scene: Scene)
 					Rotation = 20,
 				}, Enum.EasingStyle.Quad)
 				FighterScene.tweenLater(0.15, label, 0.25, { ImageTransparency = 1 })
-				task.delay(0.4, label.Destroy, label)
+				SceneClock.delay(0.4, label.Destroy, label)
 			end)
 		end
 		local reflection = pieces.reflection
@@ -316,7 +317,7 @@ function OpticBlast.play(scene: Scene)
 					Size = UDim2.fromScale(reflection.size.X.Scale, reflection.size.Y.Scale * REFLECTION_FLAT),
 				})
 				FighterScene.tweenLater(0.08, label, 0.18, { ImageTransparency = 1 })
-				task.delay(0.26, label.Destroy, label)
+				SceneClock.delay(0.26, label.Destroy, label)
 			end)
 		end
 		if finisher then

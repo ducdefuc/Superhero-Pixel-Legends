@@ -8,6 +8,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name.
@@ -40,7 +41,7 @@ local function tween(
 	style: Enum.EasingStyle?,
 	direction: Enum.EasingDirection?
 )
-	local info = TweenInfo.new(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
+	local info = SceneClock.tweenInfo(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
 	TweenService:Create(object, info, goal):Play()
 end
 
@@ -52,7 +53,7 @@ local function grow(object: GuiObject, from: number, to: number, duration: numbe
 end
 
 local function fade(object: ImageLabel, duration: number, delay: number)
-	local info = TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, delay)
+	local info = SceneClock.tweenInfo(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, delay)
 	TweenService:Create(object, info, { ImageTransparency = 1 }):Play()
 end
 
@@ -68,7 +69,7 @@ function ShieldCharge.play(effectLayer: Frame, pieces: Pieces, contact: UDim2, f
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 1
 	holder.Parent = effectLayer
-	task.delay(math.max(BURST_TIME, WAVE_TIME, DUST_TIME), holder.Destroy, holder)
+	SceneClock.delay(math.max(BURST_TIME, WAVE_TIME, DUST_TIME), holder.Destroy, holder)
 
 	local dust = pieces.dust
 	if dust then

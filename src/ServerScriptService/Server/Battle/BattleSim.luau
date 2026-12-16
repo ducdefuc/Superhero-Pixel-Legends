@@ -884,6 +884,7 @@ local function spawnTeam(battle: Battle)
 		hero.ascended = member.ascended
 		hero.idle = member.idle
 		hero.origin = HeroDefinitions[member.id].origin
+		hero.energy = BattleConfig.ENERGY_START
 		-- Attacks sped up charge as much energy each, so they charge ultimates faster.
 		hero.chargeInterval = HeroDefinitions[member.id].stats.attackInterval
 		hero.energyRate = 1 + sheet.energyGain.value
@@ -5943,8 +5944,10 @@ function BattleSim.requestAbility(battle: Battle, fighterId: number, slot: strin
 end
 
 -- True while an ultimate plays: during its cut-in the fight stands still, and while its animation
--- plays (ULTIMATE_GAP) the fight goes on. BattleService runs these ticks at 1x speed, so an
--- ultimate takes the same real time at every battle speed and the battle goes the same way.
+-- plays (ULTIMATE_GAP) the fight goes on. These ticks run at the battle's speed like any other
+-- (advance), and the client plays the cut-in and the ultimate's scene at that speed too
+-- (Client/Battle/SceneClock), so a fight is the same at every speed, only quicker. They ran at 1x
+-- until 2026-12-16, when that made AUTO boss fights at 2x play mostly at 1x (docs/CODEX_TALK.md).
 function BattleSim.ultimatePlaying(battle: Battle): boolean
 	return battle.cutIn ~= nil or battle.ultimateGap > 0
 end
@@ -6217,7 +6220,7 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 	local events: { BattleEvent } = battle.queued
 	battle.queued = {}
 	local moved: { Fighter } = {}
-	-- The wait after an ultimate. BattleService runs the battle at 1x meanwhile (ultimatePlaying).
+	-- The wait after an ultimate, while its scene plays (ultimatePlaying).
 	battle.ultimateGap = math.max(0, battle.ultimateGap - dt)
 
 	if battle.phase == "Fighting" then
@@ -6239,7 +6242,8 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 		end
 		if cutIn then
 			cutIn.timer -= dt
-			if cutIn.timer <= 0 then
+			-- TIMER_DONE: ten 0.1 s steps leave a hair above 0, which used to cost an 11th tick.
+			if cutIn.timer <= TIMER_DONE then
 				battle.cutIn = nil
 				if cutIn.fighter.side == "Enemy" then
 					fireSpecial(battle, cutIn.fighter, events)
@@ -6394,13 +6398,9 @@ function BattleSim.advance(
 	deltaTime: number
 ): ({ BattleEvent }, number)
 	local tickLength = 1 / BattleConfig.TICK_RATE
-	-- An ultimate (its cut-in pause, then its animation), a Boss Rush break between bosses and the
-	-- wait for a REVIVE last the same real time at every speed.
-	local rate = if BattleSim.ultimatePlaying(run.battle)
-			or BattleSim.rushBreak(run.battle)
-			or BattleSim.reviveOffered(run.battle)
-		then 1
-		else run.speed
+	-- A Boss Rush break between bosses and the wait for a REVIVE last the same real time at every
+	-- speed. Ultimates go at the battle's speed (ultimatePlaying).
+	local rate = if BattleSim.rushBreak(run.battle) or BattleSim.reviveOffered(run.battle) then 1 else run.speed
 	run.owed += deltaTime * rate
 	local events: { BattleTypes.BattleEvent } = {}
 	local ticks = 0

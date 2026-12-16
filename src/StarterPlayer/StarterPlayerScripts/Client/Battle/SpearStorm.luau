@@ -9,6 +9,7 @@
 -- risingJab, fallingJab, spark, finisher, bloom.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -147,7 +148,7 @@ function SpearStorm.play(scene: Scene)
 			wake.Position = from
 			FighterScene.tween(wake, 0.35, { Position = from - UDim2.fromScale(0.04, 0) })
 			FighterScene.fade(wake, 0.25, 0.1)
-			task.delay(0.36, wake.Destroy, wake)
+			SceneClock.delay(0.36, wake.Destroy, wake)
 		end
 	end)
 
@@ -185,7 +186,7 @@ function SpearStorm.play(scene: Scene)
 					thrust.Position = point - UDim2.fromScale(THRUST_SLIDE, 0)
 					FighterScene.tween(thrust, THRUST_TIME * 0.4, { Position = point })
 					FighterScene.fade(thrust, THRUST_TIME / 2, THRUST_TIME / 2)
-					task.delay(THRUST_TIME, thrust.Destroy, thrust)
+					SceneClock.delay(THRUST_TIME, thrust.Destroy, thrust)
 				end
 			end)
 			FighterScene.after(holder, at, function()
@@ -231,7 +232,7 @@ function SpearStorm.play(scene: Scene)
 					thrust.Position = point - UDim2.fromScale(THRUST_SLIDE * 2, 0)
 					FighterScene.tween(thrust, THRUST_TIME * 0.4, { Position = point })
 					FighterScene.fade(thrust, 0.2, 0.22)
-					task.delay(0.45, thrust.Destroy, thrust)
+					SceneClock.delay(0.45, thrust.Destroy, thrust)
 				end
 			end)
 			FighterScene.after(holder, at, function()
@@ -280,7 +281,7 @@ function SpearStorm.play(scene: Scene)
 		scene.holdPose(0.25)
 	end)
 	-- If the scene is cut short, she still shows again.
-	task.delay(back + 0.2 + HOME_TIME, function()
+	SceneClock.delay(back + 0.2 + HOME_TIME, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

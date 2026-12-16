@@ -10,6 +10,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -65,7 +66,7 @@ local function puff(ground: Frame, piece: Piece?, spot: Spot, delay: number, sca
 			Position = onSpot(spot, Vector2.new(0.55, 0.15)),
 			ImageTransparency = 1,
 		}, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-		task.delay(life, label.Destroy, label)
+		SceneClock.delay(life, label.Destroy, label)
 	end)
 end
 
@@ -83,7 +84,7 @@ local function fling(
 )
 	FighterScene.after(holder, delay, function()
 		if piece == nil then
-			task.delay(duration, onArrive)
+			SceneClock.delay(duration, onArrive)
 			return
 		end
 		local slope = FighterScene.angle(holder, from, to)
@@ -109,7 +110,7 @@ local function fling(
 		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		FighterScene.tween(art, duration, { Rotation = slope + steep }, Enum.EasingStyle.Linear)
 		FighterScene.tween(frame, duration, { Position = to }, Enum.EasingStyle.Linear)
-		task.delay(duration, function()
+		SceneClock.delay(duration, function()
 			frame:Destroy()
 			onArrive()
 		end)
@@ -135,7 +136,7 @@ function ExplosiveArrow.play(scene: Scene)
 			FighterScene.grow(label, 0.4, 1, 0.08)
 			FighterScene.tween(label, FUSE_TIME, { Position = tip }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
 			FighterScene.tweenLater(FUSE_TIME, label, 0.1, { ImageTransparency = 1 })
-			task.delay(FUSE_TIME + 0.1, label.Destroy, label)
+			SceneClock.delay(FUSE_TIME + 0.1, label.Destroy, label)
 		end)
 	end
 	FighterScene.pop(holder, "Fuse", pieces.flash, tip, FUSE_TIME, {
@@ -157,7 +158,7 @@ function ExplosiveArrow.play(scene: Scene)
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(STRIKE_TIME + 0.05, function()
+	SceneClock.delay(STRIKE_TIME + 0.05, function()
 		-- In case the battle reloaded meanwhile.
 		if holder.Parent == nil then
 			scene.setHidden(false)
@@ -183,7 +184,7 @@ function ExplosiveArrow.play(scene: Scene)
 			tail.Rotation = turn
 			tail.Position = tip - back
 			FighterScene.tween(tail, flight, { Position = strike - back }, Enum.EasingStyle.Linear)
-			task.delay(flight, tail.Destroy, tail)
+			SceneClock.delay(flight, tail.Destroy, tail)
 		end
 		if arrow then
 			local shot = FighterScene.image("Arrow", arrow, 4, holder)
@@ -191,7 +192,7 @@ function ExplosiveArrow.play(scene: Scene)
 			shot.Rotation = turn
 			shot.Position = tip
 			FighterScene.tween(shot, flight, { Position = strike }, Enum.EasingStyle.Linear)
-			task.delay(flight, shot.Destroy, shot)
+			SceneClock.delay(flight, shot.Destroy, shot)
 		end
 	end)
 
@@ -256,7 +257,7 @@ function ExplosiveArrow.play(scene: Scene)
 					Position = onSpot(front, Vector2.new(0.4 + side * 0.35, 0.45)),
 					ImageTransparency = 1,
 				}, Enum.EasingStyle.Sine)
-				task.delay(DONE_TIME - 1.6, label.Destroy, label)
+				SceneClock.delay(DONE_TIME - 1.6, label.Destroy, label)
 			end)
 		end
 	end

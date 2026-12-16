@@ -12,6 +12,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -103,7 +104,7 @@ local function lob(holder: Frame, piece: Piece?, from: UDim2, to: UDim2, rise: n
 			Enum.EasingDirection.In
 		)
 		FighterScene.tween(art, duration, { Rotation = SPIN }, Enum.EasingStyle.Linear)
-		task.delay(duration, frame.Destroy, frame)
+		SceneClock.delay(duration, frame.Destroy, frame)
 	end)
 end
 
@@ -132,7 +133,7 @@ local function puff(
 			Position = offset(at, height, drift, rise),
 			ImageTransparency = 1,
 		}, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-		task.delay(0.38, label.Destroy, label)
+		SceneClock.delay(0.38, label.Destroy, label)
 	end)
 end
 
@@ -175,7 +176,7 @@ function GrenadeBarrage.play(scene: Scene)
 		frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -192,7 +193,7 @@ function GrenadeBarrage.play(scene: Scene)
 				label.Position = scene.onHero(at)
 				label.Size = scaled(chamber, CHAMBER)
 				FighterScene.grow(label, 0.3, 1, 0.06, Enum.EasingStyle.Back)
-				task.delay(FIRE_TIME - lightAt + 0.02, label.Destroy, label)
+				SceneClock.delay(FIRE_TIME - lightAt + 0.02, label.Destroy, label)
 			end)
 		end
 	end
@@ -249,7 +250,7 @@ function GrenadeBarrage.play(scene: Scene)
 				label.Size = UDim2.fromScale(flat.X * height / ASPECT, flat.Y * height)
 				FighterScene.grow(label, 0.3, 1, 0.14)
 				FighterScene.fade(label, 0.16, 0.12)
-				task.delay(0.3, label.Destroy, label)
+				SceneClock.delay(0.3, label.Destroy, label)
 			end)
 		end
 		local behind = offset(spot.feet, height, 0.25, 0)

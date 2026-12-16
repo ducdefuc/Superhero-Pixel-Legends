@@ -10,6 +10,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -82,7 +83,7 @@ function FieldOrders.play(scene: Scene)
 			Size = UDim2.fromScale(0, card.size.Y.Scale * 0.4),
 			ImageTransparency = 0.6,
 		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(DONE_TIME, label.Destroy, label)
+		SceneClock.delay(DONE_TIME, label.Destroy, label)
 	end
 
 	-- The radio checks, back to front.
@@ -111,7 +112,7 @@ function FieldOrders.play(scene: Scene)
 					Position = spot.feet - UDim2.fromScale(0.4 * spot.height / ASPECT, 0),
 					ImageTransparency = 1,
 				})
-				task.delay(0.35, echo.Destroy, echo)
+				SceneClock.delay(0.35, echo.Destroy, echo)
 			end)
 		end
 	end
@@ -131,7 +132,7 @@ function FieldOrders.play(scene: Scene)
 				FighterScene.grow(label, 0.3, 1, 0.12, Enum.EasingStyle.Back)
 				FighterScene.tween(label, 0.5, { Position = head - UDim2.fromScale(0, ENERGY_RISE * spot.height) })
 				FighterScene.fade(label, 0.25, 0.3)
-				task.delay(0.55, label.Destroy, label)
+				SceneClock.delay(0.55, label.Destroy, label)
 			end)
 		end
 	end

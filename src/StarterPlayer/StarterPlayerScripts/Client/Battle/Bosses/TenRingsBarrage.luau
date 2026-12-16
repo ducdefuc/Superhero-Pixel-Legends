@@ -25,12 +25,14 @@ local PER_ROW = 5
 -- The circle's height, in canvas heights.
 local CIRCLE = 0.2
 -- When the rows leave the circle (the second one later), and how long one takes to cross.
-local ROWS_AT = 0.76
-local ROW_GAP = 0.2
-local ROW_TIME = 0.36
+-- Everything lands by 1.5 s, inside the server's ULTIMATE_GAP (the shockwave reached the back of
+-- the squad at 1.82 s before 2026-12-16, after the next cut-in could start).
+local ROWS_AT = 0.66
+local ROW_GAP = 0.16
+local ROW_TIME = 0.32
 -- When the shockwave leaves his feet, and how long it takes to cross the squad.
-local WAVE_AT = 1.36
-local WAVE_TIME = 0.46
+local WAVE_AT = 1.12
+local WAVE_TIME = 0.38
 
 -- Moves `label` from `from` to `to` over `duration`, landing each of `stops` (a share of the way
 -- and what to do there) as it gets there.
@@ -182,7 +184,7 @@ function TenRingsBarrage.play(scene: FX.Scene, _cast: BossKit.Cast)
 	FX.after(front, WAVE_AT + WAVE_TIME + 0.15, function()
 		FX.landAll(scene)
 	end)
-	FX.after(front, 1.9, scene.heal)
+	FX.after(front, 1.5, scene.heal)
 end
 
 return TenRingsBarrage

@@ -9,6 +9,7 @@
 -- landingRim.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -56,7 +57,7 @@ local function scoot(holder: Instance, piece: Piece?, feet: UDim2, distance: num
 		FighterScene.grow(cloud, scale * 0.5, scale, 0.15)
 		FighterScene.tween(cloud, 0.4, { Position = feet + UDim2.fromScale(distance, 0) })
 		FighterScene.fade(cloud, 0.25, 0.15)
-		task.delay(0.4, cloud.Destroy, cloud)
+		SceneClock.delay(0.4, cloud.Destroy, cloud)
 	end)
 end
 
@@ -80,7 +81,7 @@ local function closeHooks(holder: Frame, scene: Scene, spot: Spot, at: number, o
 					Enum.EasingDirection.In
 				)
 				FighterScene.fade(hook, 0.12, HOOK_TIME + 0.08)
-				task.delay(HOOK_TIME + 0.2, hook.Destroy, hook)
+				SceneClock.delay(HOOK_TIME + 0.2, hook.Destroy, hook)
 			end)
 		end
 	end
@@ -124,7 +125,7 @@ function BoundingFury.play(scene: Scene)
 				hook.Size = UDim2.fromScale(piece.size.X.Scale * FLEX_SIZE, piece.size.Y.Scale * FLEX_SIZE)
 				FighterScene.tween(hook, 0.25, { Position = at })
 				FighterScene.fade(hook, 0.1, 0.22)
-				task.delay(0.33, hook.Destroy, hook)
+				SceneClock.delay(0.33, hook.Destroy, hook)
 			end)
 		end
 	end
@@ -213,7 +214,7 @@ function BoundingFury.play(scene: Scene)
 	end)
 	scoot(ground, pieces.dust, home, 0, back + HOME_TIME, 0.6)
 	-- If the scene is cut short, he still shows again.
-	task.delay(back + HOME_TIME + 0.05, function()
+	SceneClock.delay(back + HOME_TIME + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

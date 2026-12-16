@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -81,7 +82,7 @@ end
 local function spin(label: ImageLabel, turn: number)
 	local tween = TweenService:Create(
 		label,
-		TweenInfo.new(360 / math.abs(turn), Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
+		SceneClock.tweenInfo(360 / math.abs(turn), Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
 		{ Rotation = label.Rotation + (if turn > 0 then 360 else -360) }
 	)
 	tween:Play()
@@ -115,7 +116,7 @@ local function spiral(
 			{ Position = offset(at, height, skate, 0), ImageTransparency = 1 },
 			Enum.EasingStyle.Sine
 		)
-		task.delay(0.26, label.Destroy, label)
+		SceneClock.delay(0.26, label.Destroy, label)
 	end)
 end
 
@@ -146,7 +147,7 @@ function ThunderSquall.play(scene: Scene)
 		frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -170,7 +171,7 @@ function ThunderSquall.play(scene: Scene)
 					CLOSE_TIME * 0.6,
 					{ ImageTransparency = 1, Size = scaled(curl, PALM_TO * 1.5) }
 				)
-				task.delay(closeAt + CLOSE_TIME * 0.6, label.Destroy, label)
+				SceneClock.delay(closeAt + CLOSE_TIME * 0.6, label.Destroy, label)
 			end)
 			FighterScene.pop(holder, "Unravel", pieces.streak, palm, closeAt + 0.05, {
 				from = 0.3,
@@ -204,7 +205,7 @@ function ThunderSquall.play(scene: Scene)
 				Enum.EasingStyle.Quad,
 				Enum.EasingDirection.In
 			)
-			task.delay(doneTime, label.Destroy, label)
+			SceneClock.delay(doneTime, label.Destroy, label)
 		end)
 	end
 
@@ -261,7 +262,7 @@ function ThunderSquall.play(scene: Scene)
 					Enum.EasingStyle.Quad,
 					Enum.EasingDirection.In
 				)
-				task.delay(LAUNCH, label.Destroy, label)
+				SceneClock.delay(LAUNCH, label.Destroy, label)
 			end)
 		end
 		-- Two wind streaks trail it.
@@ -300,7 +301,7 @@ function ThunderSquall.play(scene: Scene)
 					Enum.EasingDirection.In,
 					BOLT_TIME
 				)
-				task.delay(BOLT_TIME * 3, label.Destroy, label)
+				SceneClock.delay(BOLT_TIME * 3, label.Destroy, label)
 			end)
 		elseif pieces.sideBolt then
 			local bolt = pieces.sideBolt :: Piece
@@ -314,7 +315,7 @@ function ThunderSquall.play(scene: Scene)
 					BOLT_THICK * height / bolt.size.Y.Scale,
 					6
 				)
-				task.delay(BOLT_TIME, label.Destroy, label)
+				SceneClock.delay(BOLT_TIME, label.Destroy, label)
 			end)
 		end
 		FighterScene.pop(holder, "Contact", if last then pieces.squallBurst else pieces.contactStar, middle, landAt, {
@@ -333,7 +334,7 @@ function ThunderSquall.play(scene: Scene)
 				label.ImageTransparency = 0.2
 				spin(label, turn)
 				FighterScene.tween(label, BLOW_TIME, { Position = past, ImageTransparency = 1 }, Enum.EasingStyle.Quad)
-				task.delay(BLOW_TIME, label.Destroy, label)
+				SceneClock.delay(BLOW_TIME, label.Destroy, label)
 			end)
 		end
 		spiral(

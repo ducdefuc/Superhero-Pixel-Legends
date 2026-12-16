@@ -10,6 +10,7 @@
 -- Pieces (his redrawn sheet): spark, flare, beam, burst.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -75,7 +76,7 @@ local function fly(
 		label.Position = from
 		label.Size = scaled(piece, scale)
 		FighterScene.tween(label, duration, { Position = to }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(duration, label.Destroy, label)
+		SceneClock.delay(duration, label.Destroy, label)
 	end)
 end
 
@@ -98,7 +99,7 @@ local function beam(ground: Frame, piece: Piece?, muzzle: UDim2, to: UDim2, dela
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
-		task.delay(BEAM_OPEN + BEAM_HOLD + BEAM_FADE, label.Destroy, label)
+		SceneClock.delay(BEAM_OPEN + BEAM_HOLD + BEAM_FADE, label.Destroy, label)
 	end)
 end
 
@@ -129,7 +130,7 @@ function CubeSurge.play(scene: Scene)
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

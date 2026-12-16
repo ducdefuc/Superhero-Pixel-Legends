@@ -7,6 +7,7 @@
 -- where his Regen shows (its status icon). Pieces: arc, arc2, streak, burst, spark, dust, crack.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -84,7 +85,7 @@ function TailSweep.play(scene: Scene)
 			FighterScene.grow(sweep, 0.5, 1, 0.1, Enum.EasingStyle.Back)
 			FighterScene.tween(sweep, SWEEP_TIME, { Position = endAt }, Enum.EasingStyle.Quad)
 			FighterScene.fade(sweep, 0.15, SWEEP_TIME - 0.05)
-			task.delay(SWEEP_TIME + 0.15, sweep.Destroy, sweep)
+			SceneClock.delay(SWEEP_TIME + 0.15, sweep.Destroy, sweep)
 		end)
 	end
 	local arc2 = pieces.arc2
@@ -97,7 +98,7 @@ function TailSweep.play(scene: Scene)
 			FighterScene.grow(sweep, 0.5, 0.75, 0.1)
 			FighterScene.tween(sweep, RETURN_TIME, { Position = startAt }, Enum.EasingStyle.Quad)
 			FighterScene.fade(sweep, 0.12, RETURN_TIME - 0.05)
-			task.delay(RETURN_TIME + 0.12, sweep.Destroy, sweep)
+			SceneClock.delay(RETURN_TIME + 0.12, sweep.Destroy, sweep)
 		end)
 	end
 
@@ -152,7 +153,7 @@ function TailSweep.play(scene: Scene)
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(leave + HOME_TIME + 0.05, function()
+	SceneClock.delay(leave + HOME_TIME + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

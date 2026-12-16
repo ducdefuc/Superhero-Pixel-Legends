@@ -9,6 +9,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name.
@@ -55,7 +56,7 @@ local function tween(
 	direction: Enum.EasingDirection?,
 	delay: number?
 )
-	local info = TweenInfo.new(
+	local info = SceneClock.tweenInfo(
 		duration,
 		style or Enum.EasingStyle.Quad,
 		direction or Enum.EasingDirection.Out,
@@ -69,7 +70,7 @@ end
 -- A second tween on the same property, started once the first is done (a tween started while
 -- another one is playing on that property cancels it). Eases in: it speeds up as it goes.
 local function tweenLater(delay: number, object: Instance, duration: number, goal: { [string]: any })
-	task.delay(delay, function()
+	SceneClock.delay(delay, function()
 		if object.Parent then
 			tween(object, duration, goal, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end
@@ -94,7 +95,7 @@ local function holderIn(name: string, parent: Instance, lifetime: number): Frame
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 1
 	holder.Parent = parent
-	task.delay(lifetime, holder.Destroy, holder)
+	SceneClock.delay(lifetime, holder.Destroy, holder)
 	return holder
 end
 
@@ -203,7 +204,7 @@ function QuantumQuake.play(
 	end
 
 	for i, feet in targets do
-		task.delay(math.max(0, feet.X.Scale - from.X.Scale) / WAVE_SPEED, function()
+		SceneClock.delay(math.max(0, feet.X.Scale - from.X.Scale) / WAVE_SPEED, function()
 			if effects.Parent == nil then
 				return
 			end

@@ -12,6 +12,7 @@ local BossKit = require(script.Parent.BossKit)
 
 local Raid = require(script.Parent.RaidScenes)
 local Finale = require(script.Parent.RaidFinales)
+local SceneClock = require(script.Parent.Parent.SceneClock)
 local OriginScenes = {}
 
 export type Cast = BossKit.Cast
@@ -66,7 +67,7 @@ function OriginScenes.preload(bossId: string, layer: Frame?)
 		return
 	end
 	preloaded[bossId] = true
-	task.spawn(function()
+	SceneClock.spawn(function()
 		local labels = {}
 		-- World Boss casts swap textures faster than a cold GUI upload. Keep
 		-- those textures resident until BattleView clears this arena on load.

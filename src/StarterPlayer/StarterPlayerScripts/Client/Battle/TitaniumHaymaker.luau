@@ -9,6 +9,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name.
@@ -50,7 +51,7 @@ local function tween(
 	direction: Enum.EasingDirection?,
 	delay: number?
 )
-	local info = TweenInfo.new(
+	local info = SceneClock.tweenInfo(
 		duration,
 		style or Enum.EasingStyle.Quad,
 		direction or Enum.EasingDirection.Out,
@@ -83,7 +84,7 @@ function TitaniumHaymaker.play(effectLayer: Frame, pieces: Pieces, center: UDim2
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 1
 	holder.Parent = effectLayer
-	task.delay(
+	SceneClock.delay(
 		math.max(WAVE_TIME, BURST_TIME, BLAST_DELAY + BLAST_TIME, SHARDS_TIME, DUST_TIME),
 		holder.Destroy,
 		holder
@@ -91,7 +92,7 @@ function TitaniumHaymaker.play(effectLayer: Frame, pieces: Pieces, center: UDim2
 
 	local blast = pieces.blast
 	if blast then
-		task.delay(BLAST_DELAY, function()
+		SceneClock.delay(BLAST_DELAY, function()
 			if holder.Parent == nil then
 				return
 			end

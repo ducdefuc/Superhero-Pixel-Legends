@@ -9,6 +9,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -80,12 +81,12 @@ function Mirage.play(scene: Scene)
 			flash.Position = palm
 			FighterScene.grow(flash, 1, 1.4, 0.2)
 			FighterScene.fade(flash, 0.2, 0)
-			task.delay(0.2, flash.Destroy, flash)
+			SceneClock.delay(0.2, flash.Destroy, flash)
 		end)
 		FighterScene.tweenLater(ACTIVE_TIME + 0.1, label, VANISH_TIME - ACTIVE_TIME, {
 			Size = UDim2.fromScale(0, open.Y.Scale * 0.8),
 		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(VANISH_TIME + 0.15, label.Destroy, label)
+		SceneClock.delay(VANISH_TIME + 0.15, label.Destroy, label)
 	end
 	FighterScene.pop(holder, "Wink", pieces.wink, palm, CATCH_TIME, { from = 0.3, to = 1.3, time = 0.3, zIndex = 5 })
 
@@ -116,7 +117,7 @@ function Mirage.play(scene: Scene)
 			)
 			FighterScene.tween(ribbon, SWEEP_TIME * 0.3, { ImageTransparency = 0.1 })
 			FighterScene.tweenLater(SWEEP_TIME * 0.6, ribbon, SWEEP_TIME * 0.4, { ImageTransparency = 1 })
-			task.delay(SWEEP_TIME, ribbon.Destroy, ribbon)
+			SceneClock.delay(SWEEP_TIME, ribbon.Destroy, ribbon)
 		end)
 	end
 	sweep(holder, VEIL, feetY - SHOULDERS * height, CATCH_TIME)
@@ -139,7 +140,7 @@ function Mirage.play(scene: Scene)
 					ImageTransparency = 1,
 					Rotation = -20,
 				})
-				task.delay(0.3, curl.Destroy, curl)
+				SceneClock.delay(0.3, curl.Destroy, curl)
 			end)
 		end
 		FighterScene.pop(holder, "CopyWink", pieces.wink, fromFeet(spot, COPY_SHOULDER), ACTIVE_TIME, {

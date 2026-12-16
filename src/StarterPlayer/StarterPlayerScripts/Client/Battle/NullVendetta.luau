@@ -7,6 +7,7 @@
 -- he Taunts is his attack's slash. Pieces: knives, x, crescent, burst, spin.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -48,12 +49,12 @@ function NullVendetta.play(scene: Scene)
 			local pair = FighterScene.image("Knives", knives, 5, holder)
 			pair.Position = from
 			FighterScene.tween(pair, OUT_TIME, { Position = far }, Enum.EasingStyle.Linear)
-			task.delay(OUT_TIME + TURN, function()
+			SceneClock.delay(OUT_TIME + TURN, function()
 				pair.Rotation = 180
 				FighterScene.tween(pair, BACK_TIME, { Position = from }, Enum.EasingStyle.Linear)
 				FighterScene.fade(pair, 0.1, BACK_TIME - 0.05)
 			end)
-			task.delay(OUT_TIME + TURN + BACK_TIME + 0.1, pair.Destroy, pair)
+			SceneClock.delay(OUT_TIME + TURN + BACK_TIME + 0.1, pair.Destroy, pair)
 		end)
 	end
 	FighterScene.pop(holder, "Burst", pieces.burst, far, turn, { from = 0.3, to = 0.8, time = 0.35, zIndex = 4 })

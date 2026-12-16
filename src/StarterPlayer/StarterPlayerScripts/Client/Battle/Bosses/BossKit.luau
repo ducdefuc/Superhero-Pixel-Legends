@@ -4,6 +4,7 @@
 -- server's hits wait for the scene, which lands each one (hit.land) when its animation gets there.
 
 local FX = require(script.Parent.Parent.FighterScene)
+local SceneClock = require(script.Parent.Parent.SceneClock)
 local ASPECT = require(script.Parent.Parent.BattleLayout).ASPECT
 
 local BossKit = {}
@@ -93,7 +94,7 @@ function BossKit.hold(
 		end
 		FX.tweenLater(life - out, scale, out, { Scale = 0.2 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		FX.fade(label, out, life - out)
-		task.delay(life, label.Destroy, label)
+		SceneClock.delay(life, label.Destroy, label)
 	end)
 end
 

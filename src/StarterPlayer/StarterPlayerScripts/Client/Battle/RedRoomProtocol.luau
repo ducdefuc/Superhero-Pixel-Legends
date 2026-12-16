@@ -1,5 +1,6 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 local m = {}
 local function charge(root: Frame, p: FX.Piece)
 	local old = root:FindFirstChild("BatonGlow")
@@ -13,7 +14,7 @@ local function charge(root: Frame, p: FX.Piece)
 	game:GetService("TweenService")
 		:Create(
 			glow,
-			TweenInfo.new(0.32, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			SceneClock.tweenInfo(0.32, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 			{ ImageTransparency = 0.72 }
 		)
 		:Play()

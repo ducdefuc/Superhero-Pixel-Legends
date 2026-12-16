@@ -6,6 +6,7 @@ local Kit = require(script.Parent.BossKit)
 local ASPECT = require(script.Parent.Parent.BattleLayout).ASPECT
 local Config = require(game:GetService("ReplicatedStorage").Features.WorldBoss.WorldBossConfig)
 local Sound = require(script.Parent.Parent.Parent.Audio.SoundPlayer)
+local SceneClock = require(script.Parent.Parent.SceneClock)
 
 local PlanetEater = {}
 local xy = UDim2.fromScale
@@ -22,7 +23,7 @@ function PlanetEater.afterCast(layer: Frame, show: () -> ())
 	local cast = layer:FindFirstChild("PlanetEater")
 	local release = if cast then cast:GetAttribute("ReleaseAt") else nil
 	if cast and typeof(release) == "number" and release > os.clock() then
-		FX.after(cast, release - os.clock(), show)
+		FX.after(cast, (release - os.clock()) * SceneClock.rate(), show)
 	else
 		show()
 	end
@@ -193,7 +194,7 @@ end
 function PlanetEater.play(scene: FX.Scene, cast: Kit.Cast)
 	local sky = FX.holder(scene.groundLayer, "Eclipse", LIFE)
 	local front = FX.holder(scene.effectLayer, "PlanetEater", LIFE)
-	front:SetAttribute("ReleaseAt", os.clock() + THROW + TRAVEL + 0.32)
+	front:SetAttribute("ReleaseAt", os.clock() + SceneClock.seconds(THROW + TRAVEL + 0.32))
 	scene.holdPose(THROW + TRAVEL)
 	Kit.wash(sky, Color3.fromRGB(9, 3, 33), 0.84, 1.55)
 	local size = if cast.awakened then Config.TITAN_SCALE else 1

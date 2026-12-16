@@ -64,15 +64,23 @@ local BattleConfig = {
 	-- A cast spends one full bar. Extra charge while waiting carries into the next bar.
 	ENERGY_MAX = 100,
 	ENERGY_RESERVE = 20,
+	-- Every hero starts a fight with this much: half a bar, so the first ultimate comes about twice as
+	-- soon (owner, 2026-12-16: "it also takes too long before you get ult", docs/CODEX_TALK.md).
+	-- So does a team that starts over (Infinite after a defeat). Start-of-fight passives add to it.
+	ENERGY_START = 50,
 	ENERGY_FILL_SECONDS = 12,
 	ENERGY_FROM_DAMAGE = 50,
-	-- Seconds the fight stands still for the cut-in before an ultimate hits. These are real seconds
-	-- at every battle speed, so the cut-in never gets rushed.
+	-- Seconds the fight stands still for the cut-in before an ultimate hits, at 1x. Like
+	-- ULTIMATE_GAP, it goes by at the battle's speed (half a second at 2x), and the client plays the
+	-- cut-in and the ultimate's scene at that speed (SceneClock). Until 2026-12-16 both were real
+	-- seconds at every speed, so AUTO boss fights at 2x ran mostly at 1x (docs/CODEX_TALK.md).
 	ULTIMATE_PAUSE = 1,
 	-- Seconds after an ultimate hits before the next cut-in can start, tapped or AUTO, so the
 	-- ultimate's animation (a hero flying to the enemies and back) plays out before another cut-in
-	-- covers it. A card tapped meanwhile fires right after. The fight goes on, at 1x whatever the
-	-- speed button says: these are real seconds, and the battle goes the same at every speed.
+	-- covers it. A card tapped meanwhile fires right after. The fight goes on meanwhile, at the
+	-- battle's speed, and the scene plays at that speed too, so the battle goes the same at every
+	-- speed. These are battle seconds: they also hold attack timers, the pet and gear back, so
+	-- changing this changes balance (ULTIMATE_PAUSE doesn't: the fight stands still then).
 	ULTIMATE_GAP = 1.5,
 
 	CRIT_MULTIPLIER = 1.5,

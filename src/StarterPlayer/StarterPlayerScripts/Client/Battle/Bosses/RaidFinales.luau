@@ -9,6 +9,7 @@ local Raid = require(script.Parent.RaidScenes)
 local F = require(script.Parent.RaidFinaleFrames)
 local Frames = require(script.Parent.RaidFrames)
 local Sound = require(script.Parent.Parent.Parent.Audio.SoundPlayer)
+local SceneClock = require(script.Parent.Parent.SceneClock)
 local stones = require(game:GetService("ReplicatedStorage").Features.Raids.RaidsConfig).KITS.STONES
 type Fighter = View.FighterView
 type Point = Frames.Point
@@ -33,20 +34,19 @@ local function persistent(layer: Frame, name: string): Frame
 	return frame
 end
 local function spin(label: ImageLabel, seconds: number)
-	TweenService
-		:Create(
-			label,
-			TweenInfo.new(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
-			{ Rotation = 360 }
-		)
-		:Play()
+	TweenService:Create(
+		label,
+		SceneClock.tweenInfo(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+		{ Rotation = 360 }
+	):Play()
 end
 local function ringPoint(team: { Point }): Point
 	local field = F.field(team)
 	return { x = math.max(256, (field.front + field.back) / 2), y = math.max(365, field.floor - 384), h = 417 }
 end
 
-function Finale.charge(layer: Frame, boss: Fighter, fighters: { [number]: Fighter }, speed: number)
+-- Runs inside the cast's SceneClock (BattleView), so its times are written at 1x.
+function Finale.charge(layer: Frame, boss: Fighter, fighters: { [number]: Fighter })
 	local team: { Point } = {}
 	for _, v in fighters do
 		if v.info.side == "Hero" and v.alive and v.root.Visible then
@@ -58,10 +58,10 @@ function Finale.charge(layer: Frame, boss: Fighter, fighters: { [number]: Fighte
 	holder:SetAttribute("RingX", ring.x)
 	holder:SetAttribute("RingY", ring.y)
 	local b = center(boss)
-	View.ultimatePose(boss, 1.08 / speed)
+	View.ultimatePose(boss, 1.08)
 	Sound.playUltimateCast(boss.info.defId)
 	Raid.animate(holder, View.ultimatePieces(boss), nil, nil, function(draw, t)
-		F.charge(draw, t * speed, b, ring, stones)
+		F.charge(draw, t, b, ring, stones)
 	end)
 end
 
@@ -87,7 +87,9 @@ end
 local function dust(layer: Frame, v: Fighter, pieces: { [string]: FX.Piece }, back: boolean)
 	local name = "SnapDust" .. v.info.id
 	local old = layer:FindFirstChild(name)
-	local elapsed = if old and back then math.clamp(os.clock() - old:GetAttribute("Start"), 0, 1.24) else 1.24
+	local elapsed = if old and back
+		then math.clamp((os.clock() - old:GetAttribute("Start")) * SceneClock.rate(), 0, 1.24)
+		else 1.24
 	if old then
 		old:Destroy()
 	end
@@ -210,7 +212,7 @@ function Finale.stone(boss: Fighter, index: number)
 	jewel.Size = xy(0.16, 0.129)
 	TweenService:Create(
 		jewel,
-		TweenInfo.new(0.43, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		SceneClock.tweenInfo(0.43, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ ImageTransparency = 0.54 }
 	):Play()
 end

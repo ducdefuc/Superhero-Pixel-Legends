@@ -10,6 +10,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -113,7 +114,7 @@ function ReactorBarrier.play(scene: Scene)
 			ray.Size = UDim2.new(full.X, UDim.new(0, 0))
 			FighterScene.tween(ray, 0.06, { Size = full })
 			FighterScene.tweenLater(BEAM_TIME - 0.12, ray, 0.12, { Size = UDim2.new(full.X, UDim.new(0, 0)) })
-			task.delay(BEAM_TIME, ray.Destroy, ray)
+			SceneClock.delay(BEAM_TIME, ray.Destroy, ray)
 		end)
 	end
 	local built = CHARGE_TIME + BEAM_TIME * 0.5

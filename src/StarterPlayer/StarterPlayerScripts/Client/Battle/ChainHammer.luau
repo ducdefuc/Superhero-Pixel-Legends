@@ -7,6 +7,7 @@
 -- Pieces: hammer, drop, slam, slash, spark, ring, erupt, crack, dust, rock.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -65,7 +66,7 @@ function ChainHammer.play(scene: Scene)
 			label.Position = hand
 			FighterScene.tween(label, swing, { Position = far }, Enum.EasingStyle.Linear)
 			FighterScene.tween(label, swing, { Rotation = 360 * TURNS }, Enum.EasingStyle.Linear)
-			task.delay(swing, label.Destroy, label)
+			SceneClock.delay(swing, label.Destroy, label)
 		end)
 	end
 

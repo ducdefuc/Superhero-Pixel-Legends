@@ -70,7 +70,10 @@ The teams, all from `Progress`, as in the other balance scripts:
 How to read the table:
 
 - **Fight seconds** don't count cut-ins. The median and range are over the 8 fights.
-- **Real seconds** add the cut-ins and ultimate scenes, which run at 1x at every speed.
+- **Real seconds** add the cut-ins and ultimate scenes, which ran at 1x at every speed until
+  2026-12-16. They now run at the battle's speed (`docs/CODEX_TALK.md`, Problem 1): a fight's
+  real length at 3x is its 1x figure divided by 3, and damage per hour at 3x rises by about 90 to
+  145% (with the 10 s between fights). Damage per fight is unchanged.
 - **"In s of a full team's"** is the damage in seconds of an average team's damage at that power
   (W1's model planned 54 to 56). Geared teams deal far more than power's average, which is why
   the twists now use the team's own damage.

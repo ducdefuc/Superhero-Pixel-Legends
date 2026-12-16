@@ -7,6 +7,7 @@
 -- rock.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -91,7 +92,7 @@ function RoarOfTheJabari.play(scene: Scene)
 				Size = UDim2.fromScale(size.X.Scale * 1.6, size.Y.Scale * 1.6),
 			}, Enum.EasingStyle.Quad)
 			FighterScene.fade(wave, ROAR_TIME * 0.5, ROAR_TIME * 0.5)
-			task.delay(ROAR_TIME + 0.05, wave.Destroy, wave)
+			SceneClock.delay(ROAR_TIME + 0.05, wave.Destroy, wave)
 		end)
 	end
 end

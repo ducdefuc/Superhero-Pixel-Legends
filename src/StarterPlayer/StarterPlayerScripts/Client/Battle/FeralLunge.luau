@@ -8,6 +8,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name.
@@ -49,7 +50,7 @@ local function tween(
 	direction: Enum.EasingDirection?,
 	delay: number?
 )
-	local info = TweenInfo.new(
+	local info = SceneClock.tweenInfo(
 		duration,
 		style or Enum.EasingStyle.Quad,
 		direction or Enum.EasingDirection.Out,
@@ -74,7 +75,7 @@ end
 -- A slash that rakes across `center`: it shows after `delay`, moving down-right through the
 -- target as it fades.
 local function slash(name: string, piece: Piece, center: UDim2, delay: number, parent: Instance)
-	task.delay(delay, function()
+	SceneClock.delay(delay, function()
 		if parent.Parent == nil then
 			return
 		end
@@ -97,7 +98,7 @@ function FeralLunge.play(effectLayer: Frame, pieces: Pieces, center: UDim2)
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 1
 	holder.Parent = effectLayer
-	task.delay(X_DELAY + math.max(X_TIME, BURST_TIME, SHARDS_TIME), holder.Destroy, holder)
+	SceneClock.delay(X_DELAY + math.max(X_TIME, BURST_TIME, SHARDS_TIME), holder.Destroy, holder)
 
 	local silver = pieces.slash
 	if silver then
@@ -108,7 +109,7 @@ function FeralLunge.play(effectLayer: Frame, pieces: Pieces, center: UDim2)
 		slash("GoldSlash", gold, center, SLASH_GAP, holder)
 	end
 
-	task.delay(X_DELAY, function()
+	SceneClock.delay(X_DELAY, function()
 		if holder.Parent == nil then
 			return
 		end

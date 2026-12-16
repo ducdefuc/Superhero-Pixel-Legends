@@ -9,6 +9,7 @@
 -- Pieces: latch, rearBand, middleBand, crest, bootScrape, dust, punchFlash, punchShape.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -85,7 +86,7 @@ local function band(
 	FighterScene.after(holder, finish - FADE_TIME + 0.05, function()
 		FighterScene.tween(label, FADE_TIME - 0.05, { ImageTransparency = 1, Size = thin }, Enum.EasingStyle.Linear)
 	end)
-	task.delay(finish + 0.05, label.Destroy, label)
+	SceneClock.delay(finish + 0.05, label.Destroy, label)
 end
 
 function ArmShockwave.play(scene: Scene)
@@ -129,7 +130,7 @@ function ArmShockwave.play(scene: Scene)
 				lock.Size = UDim2.fromScale(size.X.Scale * 0.5, size.Y.Scale * 0.5)
 				FighterScene.tween(lock, 0.08, { Size = UDim2.fromScale(size.X.Scale * 0.15, size.Y.Scale * 0.45) })
 				FighterScene.fade(lock, 0.1, 0.06)
-				task.delay(0.17, lock.Destroy, lock)
+				SceneClock.delay(0.17, lock.Destroy, lock)
 			end)
 		end
 	end
@@ -192,7 +193,7 @@ function ArmShockwave.play(scene: Scene)
 			blast.Position = contact
 			FighterScene.grow(blast, 0.5, 1, 0.08)
 			FighterScene.fade(blast, 0.18, 0)
-			task.delay(0.2, blast.Destroy, blast)
+			SceneClock.delay(0.2, blast.Destroy, blast)
 		end
 	end)
 	FighterScene.pop(
@@ -281,7 +282,7 @@ function ArmShockwave.play(scene: Scene)
 		)
 	end)
 	-- If the scene is cut short, he still shows again.
-	task.delay(back + HOME_TIME + 0.05, function()
+	SceneClock.delay(back + HOME_TIME + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

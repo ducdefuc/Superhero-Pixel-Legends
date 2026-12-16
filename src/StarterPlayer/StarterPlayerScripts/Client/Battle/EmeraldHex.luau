@@ -14,6 +14,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FX.Scene
 type Piece = FX.Piece
@@ -191,7 +192,7 @@ function EmeraldHex.play(scene: Scene)
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
-		task.delay(fall, falling.Destroy, falling)
+		SceneClock.delay(fall, falling.Destroy, falling)
 	end)
 	FX.pop(front, "Burst", pieces.burst, runeAt, EMERGE, { from = 0.5, to = 1.5, time = 0.35, zIndex = 5 })
 	-- The mark on the ground where it will land, glowing brighter as it comes down.
@@ -203,7 +204,7 @@ function EmeraldHex.play(scene: Scene)
 			mark.ImageTransparency = 0.6
 			FX.grow(mark, 0.3, 1.2, fall)
 			FX.tween(mark, fall, { ImageTransparency = 0.1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.delay(fall, mark.Destroy, mark)
+			SceneClock.delay(fall, mark.Destroy, mark)
 		end)
 	end
 	-- Sparks left along its path.

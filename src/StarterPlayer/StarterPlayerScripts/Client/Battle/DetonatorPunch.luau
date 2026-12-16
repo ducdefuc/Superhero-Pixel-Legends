@@ -3,6 +3,7 @@
 -- It stays where the target fell if the target is gone before detonation.
 local TweenService = game:GetService("TweenService")
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 local DetonatorPunch = {}
 local TAG = "DetonatorCharge"
@@ -76,7 +77,7 @@ function DetonatorPunch.play(scene: FX.Scene)
 		if marker.Parent then
 			follow()
 			marker.Visible = true
-			local pulse = TweenInfo.new(0.17, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+			local pulse = SceneClock.tweenInfo(0.17, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 			TweenService:Create(marker, pulse, { ImageColor3 = Color3.fromRGB(255, 45, 20), ImageTransparency = 0.38 })
 				:Play()
 		end

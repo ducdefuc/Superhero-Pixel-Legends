@@ -11,6 +11,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -167,7 +168,7 @@ function RoyalFlush.play(scene: Scene)
 					Enum.EasingStyle.Sine
 				)
 				FighterScene.fade(label, SUIT_TIME * 0.4, SUIT_TIME * 0.6)
-				task.delay(SUIT_TIME, label.Destroy, label)
+				SceneClock.delay(SUIT_TIME, label.Destroy, label)
 			end)
 		end
 	end

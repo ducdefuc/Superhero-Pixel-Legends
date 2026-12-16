@@ -8,6 +8,7 @@
 -- (its status icon). Pieces: push, trail, crack, rocks, burst, burst2, dust.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Flyer = FighterScene.Flyer
@@ -182,7 +183,7 @@ function IronhornCharge.play(scene: Scene)
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(arrive + 0.05, function()
+	SceneClock.delay(arrive + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

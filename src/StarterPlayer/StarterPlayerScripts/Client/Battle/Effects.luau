@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
+local SceneClock = require(script.Parent.SceneClock)
 
 -- The canvas is 16:9: a width w is as long as a height w * ASPECT.
 local ASPECT = 16 / 9
@@ -95,18 +96,20 @@ function Effects.number(layer: Frame, position: UDim2, text: string, color: Colo
 		local scale = Instance.new("UIScale")
 		scale.Scale = if huge then HUGE_NUMBER_POP else 1.7
 		scale.Parent = label
-		TweenService:Create(scale, TweenInfo.new(if huge then 0.22 else 0.15, Enum.EasingStyle.Back), { Scale = 1 })
+		TweenService
+			:Create(scale, SceneClock.tweenInfo(if huge then 0.22 else 0.15, Enum.EasingStyle.Back), { Scale = 1 })
 			:Play()
 	end
 
 	local duration = if huge then HUGE_NUMBER_TIME else NUMBER_TIME
 	local riseGoal = { Position = label.Position - UDim2.fromScale(0, NUMBER_RISE) }
-	TweenService:Create(label, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), riseGoal)
+	TweenService
+		:Create(label, SceneClock.tweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), riseGoal)
 		:Play()
 	local fadeInfo =
-		TweenInfo.new(duration * 0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.6)
+		SceneClock.tweenInfo(duration * 0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.6)
 	TweenService:Create(label, fadeInfo, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	task.delay(duration, function()
+	SceneClock.delay(duration, function()
 		label:Destroy()
 	end)
 end
@@ -125,7 +128,8 @@ end
 
 -- Moves an effect to `to`, then destroys it. onArrive runs only if it gets there.
 local function fly(object: GuiObject, to: UDim2, duration: number, onArrive: () -> ())
-	local tween = TweenService:Create(object, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Position = to })
+	local tween =
+		TweenService:Create(object, SceneClock.tweenInfo(duration, Enum.EasingStyle.Linear), { Position = to })
 	tween.Completed:Connect(function(state)
 		object:Destroy()
 		if state == Enum.PlaybackState.Completed then
@@ -187,11 +191,11 @@ function Effects.impact(layer: Frame, image: string, size: UDim2, position: UDim
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.6
 	scale.Parent = burst
-	TweenService:Create(scale, TweenInfo.new(duration * 0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(scale, SceneClock.tweenInfo(duration * 0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	local fadeInfo =
-		TweenInfo.new(duration * 0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.5)
+		SceneClock.tweenInfo(duration * 0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.5)
 	TweenService:Create(burst, fadeInfo, { ImageTransparency = 1 }):Play()
-	task.delay(duration, function()
+	SceneClock.delay(duration, function()
 		burst:Destroy()
 	end)
 end
@@ -209,16 +213,16 @@ function Effects.strike(layer: Frame, image: string, size: UDim2, position: UDim
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.5
 	scale.Parent = burst
-	local grow = TweenInfo.new(duration * 0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	local grow = SceneClock.tweenInfo(duration * 0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	TweenService:Create(scale, grow, { Scale = STRIKE_GROW }):Play()
-	local swing = TweenInfo.new(duration * 0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	local swing = SceneClock.tweenInfo(duration * 0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	TweenService:Create(burst, swing, { Rotation = STRIKE_SETTLE * direction }):Play()
-	local drift = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local drift = SceneClock.tweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(burst, drift, { Position = position + UDim2.fromScale(STRIKE_DRIFT * direction, 0) }):Play()
 	local fadeInfo =
-		TweenInfo.new(duration * 0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.5)
+		SceneClock.tweenInfo(duration * 0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, duration * 0.5)
 	TweenService:Create(burst, fadeInfo, { ImageTransparency = 1 }):Play()
-	task.delay(duration, function()
+	SceneClock.delay(duration, function()
 		burst:Destroy()
 	end)
 end
@@ -255,11 +259,11 @@ function Effects.loot(layer: Frame, position: UDim2, options: LootOptions)
 	local round = Instance.new("UICorner")
 	round.CornerRadius = UDim.new(0.5, 0)
 	round.Parent = dust
-	TweenService:Create(dust, TweenInfo.new(LOOT_DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+	TweenService:Create(dust, SceneClock.tweenInfo(LOOT_DUST_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Size = UDim2.fromScale(LOOT_DUST_SIZE / ASPECT, LOOT_DUST_SIZE),
 		BackgroundTransparency = 1,
 	}):Play()
-	task.delay(LOOT_DUST_TIME, function()
+	SceneClock.delay(LOOT_DUST_TIME, function()
 		dust:Destroy()
 	end)
 
@@ -308,15 +312,15 @@ function Effects.loot(layer: Frame, position: UDim2, options: LootOptions)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.3
 	scale.Parent = box
-	TweenService:Create(scale, TweenInfo.new(LOOT_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(scale, SceneClock.tweenInfo(LOOT_POP_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	local hover = position - UDim2.fromScale(0, LOOT_RISE)
-	TweenService:Create(box, TweenInfo.new(LOOT_POP_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+	TweenService:Create(box, SceneClock.tweenInfo(LOOT_POP_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Position = hover,
 	}):Play()
 
 	-- Drifts up and fades where it is.
 	local function fadeOut()
-		local fade = TweenInfo.new(LOOT_FADE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local fade = SceneClock.tweenInfo(LOOT_FADE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		TweenService:Create(box, fade, {
 			Position = hover - UDim2.fromScale(0, LOOT_RISE * 0.4),
 			BackgroundTransparency = 1,
@@ -326,7 +330,7 @@ function Effects.loot(layer: Frame, position: UDim2, options: LootOptions)
 		if label then
 			TweenService:Create(label, fade, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 		end
-		task.delay(LOOT_FADE_TIME, function()
+		SceneClock.delay(LOOT_FADE_TIME, function()
 			box:Destroy()
 		end)
 	end
@@ -348,7 +352,7 @@ function Effects.loot(layer: Frame, position: UDim2, options: LootOptions)
 		end)
 		local flight = TweenService:Create(
 			progress,
-			TweenInfo.new(LOOT_JUMP_TIME, Enum.EasingStyle.Sine, Enum.EasingDirection.In),
+			SceneClock.tweenInfo(LOOT_JUMP_TIME, Enum.EasingStyle.Sine, Enum.EasingDirection.In),
 			{ Value = 1 }
 		)
 		flight.Completed:Connect(function(state)
@@ -365,7 +369,7 @@ function Effects.loot(layer: Frame, position: UDim2, options: LootOptions)
 	end
 
 	local target = options.target
-	task.delay(LOOT_POP_TIME + (if target then LOOT_HOLD_TIME else LOOT_SOLD_HOLD_TIME), function()
+	SceneClock.delay(LOOT_POP_TIME + (if target then LOOT_HOLD_TIME else LOOT_SOLD_HOLD_TIME), function()
 		if box.Parent == nil then
 			return
 		end
@@ -395,8 +399,9 @@ function Effects.flash(layer: Frame, color: Color3, duration: number, transparen
 	flash.BorderSizePixel = 0
 	flash.ZIndex = 4
 	flash.Parent = layer
-	TweenService:Create(flash, TweenInfo.new(duration, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
-	task.delay(duration, function()
+	TweenService:Create(flash, SceneClock.tweenInfo(duration, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+		:Play()
+	SceneClock.delay(duration, function()
 		flash:Destroy()
 	end)
 end
@@ -415,9 +420,9 @@ function Effects.dim(layer: Frame, darkness: number, hold: number, fade: number)
 	-- Under the effect images (1) and the numbers (2, 3).
 	dim.ZIndex = 0
 	dim.Parent = layer
-	local fadeInfo = TweenInfo.new(fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, hold)
+	local fadeInfo = SceneClock.tweenInfo(fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, hold)
 	TweenService:Create(dim, fadeInfo, { BackgroundTransparency = 1 }):Play()
-	task.delay(hold + fade, function()
+	SceneClock.delay(hold + fade, function()
 		dim:Destroy()
 	end)
 end
@@ -425,7 +430,7 @@ end
 -- A ring bursting out from position across the whole screen, thinning and fading as it goes.
 -- delay holds it back a moment, for rings following each other.
 function Effects.shockwave(layer: Frame, position: UDim2, color: Color3, delay: number)
-	task.delay(delay, function()
+	SceneClock.delay(delay, function()
 		if layer.Parent == nil then
 			return
 		end
@@ -448,10 +453,10 @@ function Effects.shockwave(layer: Frame, position: UDim2, color: Color3, delay: 
 		edge.Thickness = layer.AbsoluteSize.Y * RING_THICKNESS
 		edge.Parent = ring
 
-		local info = TweenInfo.new(RING_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		local info = SceneClock.tweenInfo(RING_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		TweenService:Create(ring, info, { Size = UDim2.fromScale(RING_SIZE, RING_SIZE * ASPECT) }):Play()
 		TweenService:Create(edge, info, { Thickness = 1, Transparency = 1 }):Play()
-		task.delay(RING_TIME, function()
+		SceneClock.delay(RING_TIME, function()
 			ring:Destroy()
 		end)
 	end)
@@ -506,13 +511,13 @@ function Effects.impactWord(layer: Frame, text: string, color: Color3, position:
 	local scale = Instance.new("UIScale")
 	scale.Scale = if small then SMALL_WORD_POP else WORD_POP
 	scale.Parent = holder
-	TweenService:Create(scale, TweenInfo.new(WORD_IN_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(scale, SceneClock.tweenInfo(WORD_IN_TIME, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 
-	task.delay(WORD_IN_TIME + WORD_HOLD_TIME, function()
+	SceneClock.delay(WORD_IN_TIME + WORD_HOLD_TIME, function()
 		if holder.Parent == nil then
 			return
 		end
-		local info = TweenInfo.new(WORD_OUT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local info = SceneClock.tweenInfo(WORD_OUT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		TweenService:Create(scale, info, { Scale = 1.4 }):Play()
 		for _, label in labels do
 			TweenService:Create(label, info, { TextTransparency = 1 }):Play()
@@ -521,7 +526,7 @@ function Effects.impactWord(layer: Frame, text: string, color: Color3, position:
 			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
 		end
 	end)
-	task.delay(WORD_IN_TIME + WORD_HOLD_TIME + WORD_OUT_TIME, function()
+	SceneClock.delay(WORD_IN_TIME + WORD_HOLD_TIME + WORD_OUT_TIME, function()
 		holder:Destroy()
 	end)
 end
@@ -552,9 +557,9 @@ function Effects.banner(layer: Frame, text: string, color: Color3, subtext: stri
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.4
 	scale.Parent = banner
-	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(scale, SceneClock.tweenInfo(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 
-	task.delay(BANNER_TIME, function()
+	SceneClock.delay(BANNER_TIME, function()
 		if currentBanner == banner then
 			currentBanner = nil
 		end

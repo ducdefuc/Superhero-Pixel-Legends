@@ -8,6 +8,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name: crater, burst, rocks, debris and dust.
@@ -47,7 +48,7 @@ local function tween(
 	style: Enum.EasingStyle?,
 	direction: Enum.EasingDirection?
 )
-	local info = TweenInfo.new(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
+	local info = SceneClock.tweenInfo(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
 	TweenService:Create(object, info, goal):Play()
 end
 
@@ -60,7 +61,7 @@ local function tweenLater(
 	goal: { [string]: any },
 	direction: Enum.EasingDirection
 )
-	task.delay(delay, function()
+	SceneClock.delay(delay, function()
 		if object.Parent then
 			tween(object, duration, goal, Enum.EasingStyle.Quad, direction)
 		end
@@ -75,7 +76,7 @@ local function grow(object: GuiObject, from: number, to: number, duration: numbe
 end
 
 local function fade(object: ImageLabel, duration: number, delay: number)
-	local info = TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, delay)
+	local info = SceneClock.tweenInfo(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, delay)
 	TweenService:Create(object, info, { ImageTransparency = 1 }):Play()
 end
 
@@ -90,7 +91,7 @@ function GroundSmash.play(groundLayer: Frame, effectLayer: Frame, pieces: Pieces
 		hole.Position = position
 		grow(hole, 0.4, 1, 0.15, Enum.EasingStyle.Back)
 		fade(hole, CRATER_FADE_TIME, CRATER_TIME - CRATER_FADE_TIME)
-		task.delay(CRATER_TIME, hole.Destroy, hole)
+		SceneClock.delay(CRATER_TIME, hole.Destroy, hole)
 		floor = position + UDim2.fromScale(0, crater.size.Y.Scale * CRATER_DEPTH)
 	end
 
@@ -102,7 +103,7 @@ function GroundSmash.play(groundLayer: Frame, effectLayer: Frame, pieces: Pieces
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 1
 	holder.Parent = effectLayer
-	task.delay(math.max(BURST_TIME, ROCKS_TIME, DEBRIS_TIME, DUST_TIME), holder.Destroy, holder)
+	SceneClock.delay(math.max(BURST_TIME, ROCKS_TIME, DEBRIS_TIME, DUST_TIME), holder.Destroy, holder)
 
 	local burst = pieces.burst
 	if burst then

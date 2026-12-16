@@ -7,6 +7,7 @@ local View = require(script.Parent.Parent.FighterView)
 local Sound = require(script.Parent.Parent.Parent.Audio.SoundPlayer)
 local ASPECT = require(script.Parent.Parent.BattleLayout).ASPECT
 local Sheets = require(game:GetService("ReplicatedStorage").Features.Sprites.SpriteSheets)
+local SceneClock = require(script.Parent.Parent.SceneClock)
 
 local Galaxy = {}
 local xy = UDim2.fromScale
@@ -122,7 +123,7 @@ local function collapse(front: Frame, p: { [string]: FX.Piece }, at: UDim2, twin
 			else
 				FX.grow(hole, 1, if i == 2 then 0.55 else 0.025, lifetime, linear)
 			end
-			task.delay(lifetime, hole.Destroy, hole)
+			SceneClock.delay(lifetime, hole.Destroy, hole)
 		end)
 	end
 end
@@ -189,10 +190,12 @@ end
 local due: { [Frame]: number } = setmetatable({}, { __mode = "k" }) :: any
 function Galaxy.mark(view: View.FighterView, count: number, fromCast: boolean, flight: number)
 	local root = view.root
+	-- `due` holds real times (os.clock); the scene's own seconds go at its SceneClock rate.
 	local now = os.clock()
-	local time = math.max(now + (if fromCast then NOVA else flight), due[root] or 0)
-	due[root] = time + (if count == 0 then BURST else 0.012)
-	FX.after(root, time - now, function()
+	local rate = SceneClock.rate()
+	local time = math.max(now + (if fromCast then NOVA else flight) / rate, due[root] or 0)
+	due[root] = time + (if count == 0 then BURST else 0.012) / rate
+	FX.after(root, (time - now) * rate, function()
 		if not view.alive then
 			return
 		end
@@ -213,7 +216,7 @@ function Galaxy.mark(view: View.FighterView, count: number, fromCast: boolean, f
 		end)
 		-- A Twin bolt may replace the glyph on this very frame. The nova
 		-- belongs to the target, so that replacement cannot cancel it.
-		FX.after(root, math.max(0, time + BURST - os.clock()), function()
+		FX.after(root, math.max(0, time + BURST / rate - os.clock()) * rate, function()
 			if diamond.Parent then
 				diamond:Destroy()
 			end
@@ -224,7 +227,7 @@ function Galaxy.mark(view: View.FighterView, count: number, fromCast: boolean, f
 			flash.Position = xy(0.5, -0.05 / view.height)
 			FX.grow(flash, 0.09, 1, 0.085)
 			FX.fade(flash, 0.21, 0.08)
-			task.delay(0.31, flash.Destroy, flash)
+			SceneClock.delay(0.31, flash.Destroy, flash)
 		end)
 	end)
 end

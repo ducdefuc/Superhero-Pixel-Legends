@@ -7,6 +7,7 @@
 -- (BattleView's stun art).
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -73,7 +74,7 @@ function RootSnare.play(scene: Scene)
 			{ from = 0.5, to = 1.4, time = 0.6, zIndex = 4 }
 		)
 		FighterScene.pop(holder, "Dust", pieces.dust, spot.feet, at, { anchor = Vector2.new(0.5, 1), time = 0.5 })
-		task.delay(at, function()
+		SceneClock.delay(at, function()
 			if index == 1 then
 				scene.impact(spot.center)
 			end

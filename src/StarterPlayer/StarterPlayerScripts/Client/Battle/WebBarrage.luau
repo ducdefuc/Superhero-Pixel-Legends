@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -68,7 +69,7 @@ local function coil(holder: Instance, piece: Piece?, at: UDim2, delay: number, d
 		FighterScene.grow(loop, 1.4, 0.4, duration)
 		FighterScene.tween(loop, duration, { Rotation = 200 })
 		FighterScene.fade(loop, duration * 0.4, duration * 0.6)
-		task.delay(duration, loop.Destroy, loop)
+		SceneClock.delay(duration, loop.Destroy, loop)
 	end)
 end
 
@@ -147,15 +148,15 @@ function WebBarrage.play(scene: Scene)
 			return
 		end
 		local line = FighterScene.image("Towline", towline, 3, holder)
-		local started = os.clock()
+		local started = SceneClock.clock()
 		local connection: RBXScriptConnection
-		connection = RunService.Heartbeat:Connect(function()
+		connection = SceneClock.connect(RunService.Heartbeat, function()
 			if line.Parent == nil or flyer.frame.Parent == nil then
 				connection:Disconnect()
 				line:Destroy()
 				return
 			end
-			local now = os.clock() - started + CHARGE_TIME
+			local now = SceneClock.clock() - started + CHARGE_TIME
 			local from = onFlyer(RAISED_WRIST)
 			local out = math.clamp((now - CHARGE_TIME) / (CATCH_TIME - CHARGE_TIME), 0, 1)
 			local reel = math.clamp((now - back) / REEL_TIME, 0, 1)
@@ -179,7 +180,7 @@ function WebBarrage.play(scene: Scene)
 			label.Position = anchor
 			local scale = FighterScene.grow(label, 0.3, 1, 0.12, Enum.EasingStyle.Back)
 			FighterScene.tweenLater(back - CATCH_TIME, scale, 0.3, { Scale = 0 })
-			task.delay(back - CATCH_TIME + 0.3, label.Destroy, label)
+			SceneClock.delay(back - CATCH_TIME + 0.3, label.Destroy, label)
 		end)
 	end
 
@@ -228,7 +229,7 @@ function WebBarrage.play(scene: Scene)
 				pin.Size = heights(PIN)
 				FighterScene.grow(pin, 0.4, 1, 0.1, Enum.EasingStyle.Back)
 				FighterScene.fade(pin, 0.16, finish - at)
-				task.delay(finish - at + 0.16, pin.Destroy, pin)
+				SceneClock.delay(finish - at + 0.16, pin.Destroy, pin)
 			end)
 		end
 
@@ -256,7 +257,7 @@ function WebBarrage.play(scene: Scene)
 					label.Size = heights(STAMP)
 					FighterScene.grow(label, 0.3, 1, 0.12, Enum.EasingStyle.Back)
 					FighterScene.fade(label, 0.3, finish - at - 0.3)
-					task.delay(finish - at, label.Destroy, label)
+					SceneClock.delay(finish - at, label.Destroy, label)
 				end)
 			end
 		end
@@ -277,7 +278,7 @@ function WebBarrage.play(scene: Scene)
 	end)
 	coil(holder, pieces.coil, scene.onHero(RAISED_WRIST), done, finish - done + 0.1)
 	-- If the scene is cut short, he still shows again.
-	task.delay(done + 0.05, function()
+	SceneClock.delay(done + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

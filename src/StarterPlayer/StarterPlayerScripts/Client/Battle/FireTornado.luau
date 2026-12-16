@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -92,7 +93,7 @@ function FireTornado.play(scene: Scene)
 		flyer.frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(LAND_TIME + 0.05, function()
+	SceneClock.delay(LAND_TIME + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -109,7 +110,7 @@ function FireTornado.play(scene: Scene)
 				FighterScene.grow(label, 0.4, 1, 0.1)
 				FighterScene.tween(label, 0.3, { Position = coilAt, Rotation = 200 }, Enum.EasingStyle.Sine)
 				FighterScene.tweenLater(0.26, label, 0.06, { ImageTransparency = 1 })
-				task.delay(0.32, label.Destroy, label)
+				SceneClock.delay(0.32, label.Destroy, label)
 			end)
 		end
 	end
@@ -131,7 +132,7 @@ function FireTornado.play(scene: Scene)
 			FighterScene.tween(label, SWAP_TIME - 0.1, { Rotation = -720 }, Enum.EasingStyle.Linear)
 			FighterScene.tweenLater(RELEASE_TIME - 0.1, label, SWAP_TIME - RELEASE_TIME, { Position = apex })
 			FighterScene.tweenLater(SWAP_TIME - 0.14, label, 0.04, { ImageTransparency = 1 })
-			task.delay(SWAP_TIME - 0.1, label.Destroy, label)
+			SceneClock.delay(SWAP_TIME - 0.1, label.Destroy, label)
 		end)
 	end
 	if first == nil then
@@ -165,7 +166,7 @@ function FireTornado.play(scene: Scene)
 	-- It sways a little as it spins.
 	local sway = TweenService:Create(
 		funnel,
-		TweenInfo.new(0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		SceneClock.tweenInfo(0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ Rotation = 4 }
 	)
 	funnel.Rotation = -4
@@ -230,7 +231,7 @@ function FireTornado.play(scene: Scene)
 					label.Position = onSpot(spot, Vector2.new(0, 0.02))
 					label.ImageTransparency = 0.1
 					FighterScene.fade(label, 0.22, 0)
-					task.delay(0.22, label.Destroy, label)
+					SceneClock.delay(0.22, label.Destroy, label)
 				end)
 			end
 		else
@@ -241,7 +242,7 @@ function FireTornado.play(scene: Scene)
 					label.Position = onSpot(spot, Vector2.new(0, 0.02))
 					FighterScene.grow(label, 0.3, 1, 0.3)
 					FighterScene.tweenLater(0.25, label, 0.3, { ImageTransparency = 1 })
-					task.delay(0.55, label.Destroy, label)
+					SceneClock.delay(0.55, label.Destroy, label)
 				end)
 			end
 		end
@@ -284,7 +285,7 @@ function FireTornado.play(scene: Scene)
 			Position = raised(lastSpot.feet, height, PULL_UP),
 			Size = sized(0, 1),
 		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(VANISH_TIME, function()
+		SceneClock.delay(VANISH_TIME, function()
 			sway:Cancel()
 			funnel:Destroy()
 		end)
@@ -300,7 +301,7 @@ function FireTornado.play(scene: Scene)
 					Position = raised(crown, height, 0.4),
 					ImageTransparency = 1,
 				}, Enum.EasingStyle.Sine)
-				task.delay(0.4, label.Destroy, label)
+				SceneClock.delay(0.4, label.Destroy, label)
 			end)
 		end
 	end

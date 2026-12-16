@@ -10,6 +10,7 @@
 -- Pieces: pin, muzzle, bullet, tracer, nearShell, farShell, burst, missile, puff, fireball, smoke.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -73,7 +74,7 @@ local function run(holder: Frame, name: string, piece: Piece?, points: { UDim2 }
 		for leg = 1, #points - 1 do
 			local start = times[leg] - times[1]
 			local duration = times[leg + 1] - times[leg]
-			task.delay(start, function()
+			SceneClock.delay(start, function()
 				if label.Parent then
 					label.Rotation = FighterScene.angle(holder, points[leg], points[leg + 1])
 					FighterScene.tween(label, duration, { Position = points[leg + 1] }, Enum.EasingStyle.Linear)
@@ -82,7 +83,7 @@ local function run(holder: Frame, name: string, piece: Piece?, points: { UDim2 }
 		end
 		local total = times[#times] - times[1]
 		FighterScene.tweenLater(total - 0.08, label, 0.08, { ImageTransparency = 1 })
-		task.delay(total, label.Destroy, label)
+		SceneClock.delay(total, label.Destroy, label)
 	end)
 end
 
@@ -128,7 +129,7 @@ function FullArsenal.play(scene: Scene)
 		label.Size = UDim2.fromScale(pin.size.X.Scale * SPARK, pin.size.Y.Scale * SPARK)
 		FighterScene.tween(label, CHARGE_TIME, { Rotation = 360 }, Enum.EasingStyle.Linear)
 		FighterScene.fade(label, 0.1, CHARGE_TIME - 0.1)
-		task.delay(CHARGE_TIME, label.Destroy, label)
+		SceneClock.delay(CHARGE_TIME, label.Destroy, label)
 	end)
 	FighterScene.pop(holder, "Blink", pieces.muzzle, muzzles[1], 0.18, { time = 0.14, from = 0.3, zIndex = 4 })
 	FighterScene.pop(holder, "Blink", pieces.muzzle, muzzles[2], 0.27, { time = 0.14, from = 0.3, zIndex = 4 })
@@ -278,7 +279,7 @@ function FullArsenal.play(scene: Scene)
 						Position = onSpot(entry.spot, Vector2.new(0.9, 0.05)),
 						ImageTransparency = 1,
 					}, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-					task.delay(0.7, label.Destroy, label)
+					SceneClock.delay(0.7, label.Destroy, label)
 				end)
 			end
 		end

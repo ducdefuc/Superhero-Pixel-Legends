@@ -7,6 +7,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name.
@@ -39,7 +40,7 @@ local function tween(
 	style: Enum.EasingStyle?,
 	direction: Enum.EasingDirection?
 )
-	local info = TweenInfo.new(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
+	local info = SceneClock.tweenInfo(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
 	TweenService:Create(object, info, goal):Play()
 end
 
@@ -51,7 +52,7 @@ local function grow(object: GuiObject, from: number, to: number, duration: numbe
 end
 
 local function fade(object: ImageLabel, duration: number, delay: number)
-	local info = TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, delay)
+	local info = SceneClock.tweenInfo(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, delay)
 	TweenService:Create(object, info, { ImageTransparency = 1 }):Play()
 end
 
@@ -65,7 +66,7 @@ function BoulderCrash.play(effectLayer: Frame, pieces: Pieces, ground: UDim2)
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 1
 	holder.Parent = effectLayer
-	task.delay(math.max(BLAST_TIME, ROCKS_TIME, DUST_TIME), holder.Destroy, holder)
+	SceneClock.delay(math.max(BLAST_TIME, ROCKS_TIME, DUST_TIME), holder.Destroy, holder)
 
 	local blast = pieces.blast
 	if blast then
@@ -94,7 +95,7 @@ function BoulderCrash.play(effectLayer: Frame, pieces: Pieces, ground: UDim2)
 		grow(stones, 0.4, 1.3, ROCKS_TIME)
 		local rise = ROCKS_TIME * 0.45
 		tween(stones, rise, { Position = ground - UDim2.fromScale(0, ROCKS_RISE) })
-		task.delay(rise, function()
+		SceneClock.delay(rise, function()
 			if stones.Parent then
 				tween(stones, ROCKS_TIME - rise, { Position = ground }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			end

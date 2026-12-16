@@ -1,5 +1,12 @@
 # RD11 · Raid balance
 
+> **Changed 2026-12-16 (`docs/CODEX_TALK.md`, Problem 1).** Ultimates now play at the battle's
+> speed, and the four bosses' HP multipliers were cut so a raid at its recommended power takes
+> about 15 to 17.5 real seconds at 2x (longest 20.2 s in 144 fights, all won): Deceptive God
+> Hard and Nightmare 74 -> 60, Mad Robot 76 -> 67, Gauntlet Titan 58 -> 46, Dr Demise 77 -> 64.
+> The entry raid (52) and every attack factor are unchanged. The tables below are the RD11
+> measurements on the old settings.
+
 Local measurements · 15 December 2026
 
 **The first raid is more forgiving.** At 30,101 power with no gear, the entry squad beat Deceptive God on Normal in 10 of 12 attempts, up from 2 of 12 on the original settings. The 25,929-power squad won once. The introductory fight has its own scale.
@@ -35,10 +42,10 @@ The common attack curve rises from 60 at 95k power to 77 at 225k, clamped outsid
 | --- | ---: | ---: |
 | Original, all | 48 | 1.00 |
 | Deceptive God Normal | 52 | 0.77 |
-| Deceptive God Hard and Nightmare | 74 | 0.76 |
-| Mad Robot | 76 | 0.81 |
-| Gauntlet Titan | 58 | 0.90 |
-| Dr Demise | 77 | 0.79 |
+| Deceptive God Hard and Nightmare | 60 (74 before 2026-12-16) | 0.76 |
+| Mad Robot | 67 (76) | 0.81 |
+| Gauntlet Titan | 46 (58) | 0.90 |
+| Dr Demise | 64 (77) | 0.79 |
 
 ## Progression and parties
 

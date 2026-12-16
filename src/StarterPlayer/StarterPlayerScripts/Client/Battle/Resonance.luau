@@ -1,6 +1,7 @@
 --!strict
 local FX = require(script.Parent.FighterScene)
 local Art = require(script.Parent.FighterEffects)
+local SceneClock = require(script.Parent.SceneClock)
 local m = {}
 function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "Resonance", 2.5)
@@ -32,7 +33,7 @@ function m.play(scene: FX.Scene)
 			FX.tween(mark, 0.24, { ImageTransparency = 0.37 }, nil, nil, t)
 			FX.tween(mark, 3, { Rotation = 180 }, Enum.EasingStyle.Linear, nil, t)
 			FX.fade(mark, 0.38, 3.54)
-			task.delay(4, mark.Destroy, mark)
+			SceneClock.delay(4, mark.Destroy, mark)
 		end
 	end
 	FX.after(h, 0.86, function()

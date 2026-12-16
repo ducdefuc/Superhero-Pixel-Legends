@@ -10,6 +10,7 @@
 -- Pieces: orb, glint, tick, cursor, oval, bar, flash, clock (the clock is drawn by BattleView).
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -71,7 +72,7 @@ local function run(
 			label.ImageColor3 = color
 		end
 		for leg = 1, #points - 1 do
-			task.delay(times[leg] - times[1], function()
+			SceneClock.delay(times[leg] - times[1], function()
 				if label.Parent then
 					label.Rotation = FighterScene.angle(holder, points[leg], points[leg + 1])
 					FighterScene.tween(
@@ -85,7 +86,7 @@ local function run(
 		end
 		local total = times[#times] - times[1]
 		FighterScene.tweenLater(total - 0.06, label, 0.06, { ImageTransparency = 1 })
-		task.delay(total, label.Destroy, label)
+		SceneClock.delay(total, label.Destroy, label)
 	end)
 end
 
@@ -109,7 +110,7 @@ local function glide(
 		FighterScene.tween(label, duration, { Position = to }, Enum.EasingStyle.Sine)
 		FighterScene.tween(label, duration, { Rotation = 180 }, Enum.EasingStyle.Linear)
 		FighterScene.tweenLater(duration - 0.05, label, 0.05, { ImageTransparency = 1 })
-		task.delay(duration, label.Destroy, label)
+		SceneClock.delay(duration, label.Destroy, label)
 	end)
 end
 
@@ -133,7 +134,7 @@ function TimeRift.play(scene: Scene)
 			label.ImageTransparency = 0.1
 			FighterScene.grow(label, 0.3, 1.15, 0.3, Enum.EasingStyle.Back)
 			FighterScene.tweenLater(1.0, label, 0.3, { ImageTransparency = 1 })
-			task.delay(1.3, label.Destroy, label)
+			SceneClock.delay(1.3, label.Destroy, label)
 		end)
 	end
 	for _, hand in hands do
@@ -149,7 +150,7 @@ function TimeRift.play(scene: Scene)
 			FighterScene.grow(label, 1.3, 1, 0.28)
 			FighterScene.tween(label, 0.28, { Rotation = 90 }, Enum.EasingStyle.Back)
 			FighterScene.tweenLater(0.28, label, 0.1, { Rotation = 180, ImageTransparency = 1 })
-			task.delay(0.4, label.Destroy, label)
+			SceneClock.delay(0.4, label.Destroy, label)
 		end)
 	end
 
@@ -218,7 +219,7 @@ function TimeRift.play(scene: Scene)
 					Size = UDim2.fromScale(oval.size.X.Scale * 1.15, 0),
 					ImageTransparency = 1,
 				})
-				task.delay(0.86 - openAt + 0.3, label.Destroy, label)
+				SceneClock.delay(0.86 - openAt + 0.3, label.Destroy, label)
 			end)
 		end
 		local bar = pieces.bar
@@ -236,7 +237,7 @@ function TimeRift.play(scene: Scene)
 						Position = middle,
 					}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 					FighterScene.tweenLater(LEAD, label, 0.08, { ImageTransparency = 1 })
-					task.delay(LEAD + 0.08, label.Destroy, label)
+					SceneClock.delay(LEAD + 0.08, label.Destroy, label)
 				end)
 			end
 		end

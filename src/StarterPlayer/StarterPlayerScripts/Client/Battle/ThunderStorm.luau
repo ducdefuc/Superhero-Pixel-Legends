@@ -5,6 +5,7 @@
 -- skyBolt, cloud, bolt, bolt2, bolt3, bolt4, burst, cracks.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -60,7 +61,7 @@ function ThunderStorm.play(scene: Scene)
 		})
 		FighterScene.pop(holder, "Burst", pieces.burst, spot.feet, at, { anchor = Vector2.new(0.5, 1), time = 0.45 })
 		FighterScene.pop(ground, "Cracks", pieces.cracks, spot.feet, at, { from = 0.5, to = 1, time = 0.8 })
-		task.delay(at, function()
+		SceneClock.delay(at, function()
 			if index == 1 then
 				scene.impact(spot.center)
 			end

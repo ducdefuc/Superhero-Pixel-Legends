@@ -14,6 +14,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FX = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FX.Scene
 type Spot = FX.Spot
@@ -168,7 +169,7 @@ function IronSphere.play(scene: Scene)
 				Rotation = bit.Rotation + random:NextNumber(300, 540) * (if k % 2 == 0 then 1 else -1),
 			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			FX.tweenLater(time - 0.06, bit, 0.06, { ImageTransparency = 1 })
-			task.delay(time, bit.Destroy, bit)
+			SceneClock.delay(time, bit.Destroy, bit)
 		end)
 	end
 
@@ -205,7 +206,7 @@ function IronSphere.play(scene: Scene)
 			})
 			FX.tweenLater(SLAM_AT - SPHERE_AT + 0.08, scale, 0.2, { Scale = 1.15 })
 			FX.tweenLater(SLAM_AT - SPHERE_AT + 0.08, ball, 0.2, { ImageTransparency = 1 })
-			task.delay(SLAM_AT - SPHERE_AT + 0.3, ball.Destroy, ball)
+			SceneClock.delay(SLAM_AT - SPHERE_AT + 0.3, ball.Destroy, ball)
 		end)
 	end
 	-- A ring of field round it while it gathers.

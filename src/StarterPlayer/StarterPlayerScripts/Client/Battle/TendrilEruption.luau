@@ -10,6 +10,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 -- The hero's pieces by name.
@@ -57,7 +58,7 @@ local function tween(
 	direction: Enum.EasingDirection?,
 	delay: number?
 )
-	local info = TweenInfo.new(
+	local info = SceneClock.tweenInfo(
 		duration,
 		style or Enum.EasingStyle.Quad,
 		direction or Enum.EasingDirection.Out,
@@ -71,7 +72,7 @@ end
 -- A second tween on the same property, started once the first is done (a tween started while
 -- another one is playing on that property cancels it). Eases in: it speeds up as it goes.
 local function tweenLater(delay: number, object: Instance, duration: number, goal: { [string]: any })
-	task.delay(delay, function()
+	SceneClock.delay(delay, function()
 		if object.Parent then
 			tween(object, duration, goal, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end
@@ -138,7 +139,7 @@ function TendrilEruption.play(
 	holder.ZIndex = 1
 	holder.Parent = effectLayer
 	local erupted = TENDRIL_RISE_TIME + TENDRIL_HOLD_TIME + TENDRIL_SINK_TIME
-	task.delay(TRAVEL_TIME + math.max(erupted, BURST_TIME, SPLATTER_TIME), holder.Destroy, holder)
+	SceneClock.delay(TRAVEL_TIME + math.max(erupted, BURST_TIME, SPLATTER_TIME), holder.Destroy, holder)
 
 	-- The ripple: spikes pop up one after another along the ground, from his feet to the front enemy.
 	local spikes = pieces.spikes
@@ -164,7 +165,7 @@ function TendrilEruption.play(
 		end
 	end
 
-	task.delay(TRAVEL_TIME, function()
+	SceneClock.delay(TRAVEL_TIME, function()
 		if holder.Parent == nil then
 			return
 		end

@@ -4,6 +4,7 @@
 -- She stays in her place. Pieces: rings, beam, burst, star.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -49,7 +50,7 @@ function BinaryBeam.play(scene: Scene)
 			at,
 			{ from = 0.3, to = 1.1, time = 0.45, zIndex = 3 }
 		)
-		task.delay(at, function()
+		SceneClock.delay(at, function()
 			if index == 1 then
 				scene.impact(spot.center)
 			end

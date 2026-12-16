@@ -10,6 +10,7 @@
 local TweenService = game:GetService("TweenService")
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -155,13 +156,14 @@ function ThornLash.play(scene: Scene)
 					Enum.EasingStyle.Linear
 				)
 				-- Swaying side to side, tilting as it goes.
-				local sway = TweenInfo.new(LEAF_TIME / 4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true)
+				local sway =
+					SceneClock.tweenInfo(LEAF_TIME / 4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true)
 				local side = if random:NextNumber() < 0.5 then -1 else 1
 				TweenService
 					:Create(art, sway, { Position = UDim2.fromScale(0.5 + side * 1.5, 0.5), Rotation = side * 40 })
 					:Play()
 				FighterScene.fade(art, LEAF_TIME * 0.4, LEAF_TIME * 0.6)
-				task.delay(LEAF_TIME, frame.Destroy, frame)
+				SceneClock.delay(LEAF_TIME, frame.Destroy, frame)
 			end)
 		end
 	end

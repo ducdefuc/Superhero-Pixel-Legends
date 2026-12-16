@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local HeroLeap = require(script.Parent.HeroLeap)
+local SceneClock = require(script.Parent.SceneClock)
 
 export type Piece = { image: string, size: UDim2 }
 export type Pose = HeroLeap.Pose
@@ -162,7 +163,7 @@ function FighterScene.holder(layer: Frame, name: string, lifetime: number): Fram
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 1
 	holder.Parent = layer
-	task.delay(lifetime, holder.Destroy, holder)
+	SceneClock.delay(lifetime, holder.Destroy, holder)
 	return holder
 end
 
@@ -200,7 +201,7 @@ function FighterScene.tween(
 	direction: Enum.EasingDirection?,
 	delay: number?
 )
-	local info = TweenInfo.new(
+	local info = SceneClock.tweenInfo(
 		duration,
 		style or Enum.EasingStyle.Quad,
 		direction or Enum.EasingDirection.Out,
@@ -220,7 +221,7 @@ function FighterScene.tweenLater(
 	style: Enum.EasingStyle?,
 	direction: Enum.EasingDirection?
 )
-	task.delay(delay, function()
+	SceneClock.delay(delay, function()
 		if object.Parent then
 			FighterScene.tween(object, duration, goal, style, direction)
 		end
@@ -229,7 +230,7 @@ end
 
 -- Runs fn after `delay` if `holder` is still up (the battle can reload meanwhile).
 function FighterScene.after(holder: Instance, delay: number, fn: () -> ())
-	task.delay(delay, function()
+	SceneClock.delay(delay, function()
 		if holder.Parent then
 			fn()
 		end
@@ -342,7 +343,7 @@ function FighterScene.rise(
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
-		task.delay(times.rise + times.hold + times.sink, box.Destroy, box)
+		SceneClock.delay(times.rise + times.hold + times.sink, box.Destroy, box)
 	end)
 end
 
@@ -397,7 +398,7 @@ function FighterScene.arc(
 			Enum.EasingDirection.In,
 			duration * 0.6
 		)
-		task.delay(duration, frame.Destroy, frame)
+		SceneClock.delay(duration, frame.Destroy, frame)
 	end)
 end
 
@@ -459,13 +460,13 @@ function FighterScene.throw(
 	onArrive: () -> (),
 	spin: number?
 )
-	task.delay(delay, function()
+	SceneClock.delay(delay, function()
 		if holder.Parent == nil then
 			onArrive()
 			return
 		end
 		if piece == nil then
-			task.delay(duration, onArrive)
+			SceneClock.delay(duration, onArrive)
 			return
 		end
 		local label = FighterScene.image(name, piece, 3, holder)
@@ -475,7 +476,7 @@ function FighterScene.throw(
 		if spin then
 			FighterScene.tween(label, duration, { Rotation = spin }, Enum.EasingStyle.Linear)
 		end
-		task.delay(duration, function()
+		SceneClock.delay(duration, function()
 			label:Destroy()
 			onArrive()
 		end)
@@ -486,10 +487,12 @@ end
 -- skips several contacts, the scene lands them in order before moving on.
 function FighterScene.travel(layer: GuiObject, duration: number, update: (number) -> ())
 	local start = os.clock()
+	-- On the scene's clock (SceneClock): `duration` scene seconds, and update keeps the rate.
+	local seconds = SceneClock.seconds(duration)
 	update(0)
 	local connection: RBXScriptConnection
-	connection = RunService.Heartbeat:Connect(function()
-		local t = math.min(1, (os.clock() - start) / duration)
+	connection = SceneClock.connect(RunService.Heartbeat, function()
+		local t = math.min(1, (os.clock() - start) / seconds)
 		if not layer.Parent or t >= 1 then
 			connection:Disconnect()
 		end

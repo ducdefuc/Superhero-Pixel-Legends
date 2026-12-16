@@ -12,6 +12,7 @@
 -- slamBurst, rock, pebble.
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -65,7 +66,7 @@ local function floorRing(ground: Frame, piece: Piece?, feet: UDim2, delay: numbe
 		label.Position = feet
 		FighterScene.grow(label, 0.3, 1, 0.14)
 		FighterScene.fade(label, 0.16, 0.14)
-		task.delay(0.32, label.Destroy, label)
+		SceneClock.delay(0.32, label.Destroy, label)
 	end)
 end
 
@@ -127,7 +128,7 @@ function VibroShockwave.play(scene: Scene)
 		frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -161,7 +162,7 @@ function VibroShockwave.play(scene: Scene)
 				Enum.EasingStyle.Quad,
 				Enum.EasingDirection.In
 			)
-			task.delay(SLAM_TIME - CHEVRON_AT, label.Destroy, label)
+			SceneClock.delay(SLAM_TIME - CHEVRON_AT, label.Destroy, label)
 		end)
 	end
 
@@ -200,7 +201,7 @@ function VibroShockwave.play(scene: Scene)
 			label.Position = FighterScene.fromFeet(floor, height, Vector2.new(0, CRESCENT_UP))
 			FighterScene.grow(label, 0.4, 1, 0.12)
 			FighterScene.tweenLater(travel, label, FADE, { ImageTransparency = 1 })
-			task.delay(travel + FADE, label.Destroy, label)
+			SceneClock.delay(travel + FADE, label.Destroy, label)
 			crest = label
 		end
 		if spikes then
@@ -209,7 +210,7 @@ function VibroShockwave.play(scene: Scene)
 			label.Position = floor
 			FighterScene.grow(label, 0.3, 1, 0.12)
 			FighterScene.tweenLater(travel, label, FADE, { ImageTransparency = 1 })
-			task.delay(travel + FADE, label.Destroy, label)
+			SceneClock.delay(travel + FADE, label.Destroy, label)
 			curl = label
 		end
 	end)
@@ -267,7 +268,7 @@ function VibroShockwave.play(scene: Scene)
 				echo.Size = scaled(wave, 0.85)
 				echo.ImageTransparency = 0.45
 				FighterScene.tween(echo, 0.16, { ImageTransparency = 1 }, Enum.EasingStyle.Linear)
-				task.delay(0.16, echo.Destroy, echo)
+				SceneClock.delay(0.16, echo.Destroy, echo)
 			end
 			while reached < #order and scene.targets[order[reached + 1]].feet.X.Scale <= x do
 				reached += 1

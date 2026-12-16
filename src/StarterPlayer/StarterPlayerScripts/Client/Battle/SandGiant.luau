@@ -8,6 +8,7 @@
 -- and BattleView for the form itself).
 
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -68,7 +69,7 @@ function SandGiant.play(scene: Scene)
 		scene.heal()
 		scene.setHidden(false)
 	end)
-	task.delay(takeOver + 0.05, function()
+	SceneClock.delay(takeOver + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end

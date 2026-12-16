@@ -733,9 +733,10 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   every wave does. He arrives with a comic cut-in, and his HP shows in a big bar under the wave
   panel, which counts down "BOSS IN n" before that. Beating him is the checkpoint: after a defeat the
   run restarts at the wave after the last boss beaten ("BOSS DEFEATED!  CHECKPOINT: WAVE 11").
-- **Ultimates:** energy fills in about 12 seconds of attacking, faster when the hero gets hit. The
+- **Ultimates:** energy fills in about 12 seconds of attacking, faster when the hero gets hit. Since
+  2026-12-16 every hero starts a fight with half a bar (`ENERGY_START`, owner). The
   four hero cards along the bottom show HP, energy and a pulsing READY; tap a card to fire, or turn
-  on AUTO. The fight stands still for 1 second (real time at every speed) for a comic cut-in with
+  on AUTO. The fight stands still for 1 second (at the battle's speed since 2026-12-16) for a comic cut-in with
   the hero's card picture and the ultimate's name, then the ultimate hits with the hero's attack
   effect 2.5 times bigger, a flash and a screen shake. A tap while no enemy is on the screen yet
   waits and fires when one arrives.
@@ -858,6 +859,10 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 - **Same at every speed:** the cut-in and the wait run at 1x even when the speed button says 2x or
   3x, then the fight speeds up again. So an ultimate takes the same real time at every speed, and
   the battle goes the same way at every speed.
+  - **Changed 2026-12-16 (owner: "a fight takes too long", `docs/CODEX_TALK.md`, Problem 1):**
+    the cut-in, the wait and the ultimate's scene now run at the speed button's speed
+    (`BattleSim.advance`, `Client/Battle/SceneClock`). Only a rush break and a revive offer stay
+    at 1x. The battle still goes the same way at every speed: same ticks, same events.
 - **The hero's own turn:** the ultimate takes the place of his next attack. His attack timer starts
   over and doesn't run out before the wait is over, and if he was dashing over to attack, he turns
   back.

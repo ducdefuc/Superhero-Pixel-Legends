@@ -10,6 +10,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Piece = FighterScene.Piece
@@ -136,7 +137,7 @@ function DebrisStorm.play(scene: Scene)
 					Enum.EasingStyle.Quad,
 					Enum.EasingDirection.In
 				)
-				task.delay(FLIGHT, label.Destroy, label)
+				SceneClock.delay(FLIGHT, label.Destroy, label)
 			end
 		end)
 		FighterScene.after(holder, landAt, function()

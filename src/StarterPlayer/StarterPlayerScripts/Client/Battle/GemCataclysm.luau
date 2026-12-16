@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local FighterScene = require(script.Parent.FighterScene)
 local BattleLayout = require(script.Parent.BattleLayout)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 
@@ -87,10 +88,10 @@ function GemCataclysm.play(scene: Scene)
 		end
 	end
 	local radius = scene.hero.height * ORBIT_RADIUS
-	local started = os.clock()
+	local started = SceneClock.clock()
 	local orbit: RBXScriptConnection? = nil
-	orbit = RunService.Heartbeat:Connect(function()
-		local time = os.clock() - started
+	orbit = SceneClock.connect(RunService.Heartbeat, function()
+		local time = SceneClock.clock() - started
 		if holder.Parent == nil or time >= FREEZE then
 			if orbit then
 				orbit:Disconnect()

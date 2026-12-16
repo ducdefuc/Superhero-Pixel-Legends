@@ -10,6 +10,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -49,14 +50,14 @@ local function lightning(holder: Frame, scene: Scene, from: UDim2, to: UDim2)
 	line.Size =
 		UDim2.fromScale(bolt.size.X.Scale * BOLT_THICKNESS, FighterScene.length(holder, from, to) * BattleLayout.ASPECT)
 	line.Rotation = FighterScene.angle(holder, from, to) - 90
-	task.delay(0.05, function()
+	SceneClock.delay(0.05, function()
 		line.Visible = false
 	end)
-	task.delay(0.08, function()
+	SceneClock.delay(0.08, function()
 		line.Visible = true
 	end)
 	FighterScene.fade(line, 0.15, 0.12)
-	task.delay(0.3, line.Destroy, line)
+	SceneClock.delay(0.3, line.Destroy, line)
 end
 
 function ChaosPortal.play(scene: Scene)
@@ -148,7 +149,7 @@ function ChaosPortal.play(scene: Scene)
 				Enum.EasingStyle.Back,
 				Enum.EasingDirection.In
 			)
-			task.delay(close + CLOSE_TIME, vortex.Destroy, vortex)
+			SceneClock.delay(close + CLOSE_TIME, vortex.Destroy, vortex)
 		end)
 	end
 

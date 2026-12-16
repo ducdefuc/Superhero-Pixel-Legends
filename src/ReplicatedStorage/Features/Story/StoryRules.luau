@@ -275,6 +275,9 @@ function StoryRules.plan(key: string, difficulty: Difficulty): BattleTypes.Stage
 	end
 	local level = StoryRules.level(key, difficulty)
 	local hp, attack = StoryRules.statScale(level)
+	if stage.kind == "Elite" then
+		hp *= StoryConfig.ELITE_STAGE_HP
+	end
 	local plan: BattleTypes.StagePlan = {
 		key = key,
 		difficulty = difficulty,

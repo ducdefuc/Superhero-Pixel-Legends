@@ -12,6 +12,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -71,7 +72,7 @@ local function sendArc(
 		label.Size = sized(start)
 		label.ImageTransparency = transparency
 		for leg = 1, #points - 1 do
-			task.delay(times[leg] - times[1], function()
+			SceneClock.delay(times[leg] - times[1], function()
 				if label.Parent then
 					FighterScene.tween(
 						label,
@@ -87,7 +88,7 @@ local function sendArc(
 			Position = last - UDim2.fromScale(0, PEEL * height),
 			ImageTransparency = 1,
 		})
-		task.delay(peelAt - times[1] + 0.2, label.Destroy, label)
+		SceneClock.delay(peelAt - times[1] + 0.2, label.Destroy, label)
 	end)
 end
 
@@ -129,7 +130,7 @@ function MindLock.play(scene: Scene)
 				label.Size = UDim2.fromScale(glint.size.X.Scale * 0.8, glint.size.Y.Scale * 0.8)
 				FighterScene.tween(label, 0.15, { Position = head }, Enum.EasingStyle.Sine)
 				FighterScene.tweenLater(0.13, label, 0.04, { ImageTransparency = 1 })
-				task.delay(0.17, label.Destroy, label)
+				SceneClock.delay(0.17, label.Destroy, label)
 			end)
 		end
 	end
@@ -149,7 +150,7 @@ function MindLock.play(scene: Scene)
 				Size = UDim2.fromScale(ellipse.size.X.Scale * 1.5, ellipse.size.Y.Scale * 1.5),
 				ImageTransparency = 1,
 			})
-			task.delay(RELEASE_TIME + 0.07, label.Destroy, label)
+			SceneClock.delay(RELEASE_TIME + 0.07, label.Destroy, label)
 		end)
 	end
 	-- The glints go back into his fingertips at the end.
@@ -162,7 +163,7 @@ function MindLock.play(scene: Scene)
 				label.Size = UDim2.fromScale(glint.size.X.Scale * 0.7, glint.size.Y.Scale * 0.7)
 				FighterScene.tween(label, 0.2, { Position = temple }, Enum.EasingStyle.Sine)
 				FighterScene.tweenLater(0.2, label, 0.09, { Size = UDim2.fromScale(0, 0) })
-				task.delay(0.29, label.Destroy, label)
+				SceneClock.delay(0.29, label.Destroy, label)
 			end)
 		end
 	end
@@ -219,7 +220,7 @@ function MindLock.play(scene: Scene)
 					Size = UDim2.fromScale(waveform.size.X.Scale, waveform.size.Y.Scale * 0.04 / 0.32),
 				}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 				FighterScene.tweenLater(0.12, label, 0.08, { ImageTransparency = 1 })
-				task.delay(0.2, label.Destroy, label)
+				SceneClock.delay(0.2, label.Destroy, label)
 			end)
 		end
 		if rank == 1 then

@@ -11,6 +11,7 @@
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FighterScene = require(script.Parent.FighterScene)
+local SceneClock = require(script.Parent.SceneClock)
 
 type Scene = FighterScene.Scene
 type Spot = FighterScene.Spot
@@ -116,7 +117,7 @@ function PowerCosmic.play(scene: Scene)
 			FighterScene.tween(swell, 0.08, { Scale = 1.4 })
 			FighterScene.fade(label, 0.1, 0)
 		end)
-		task.delay(CHARGE_TIME + 0.12, label.Destroy, label)
+		SceneClock.delay(CHARGE_TIME + 0.12, label.Destroy, label)
 	end
 	frame.Position = home - UDim2.fromScale(0, RIDE * height * 0.3)
 
@@ -159,7 +160,7 @@ function PowerCosmic.play(scene: Scene)
 		frame:Destroy()
 		scene.setHidden(false)
 	end)
-	task.delay(doneTime + 0.05, function()
+	SceneClock.delay(doneTime + 0.05, function()
 		if holder.Parent == nil then
 			scene.setHidden(false)
 		end
@@ -183,7 +184,7 @@ function PowerCosmic.play(scene: Scene)
 				label.Size = UDim2.fromScale(long, thick)
 			end)
 			FighterScene.fade(label, 0.2, passTime)
-			task.delay(passTime + 0.2, label.Destroy, label)
+			SceneClock.delay(passTime + 0.2, label.Destroy, label)
 		end)
 		for drop = 0, math.floor(passTime / DROP_GAP) do
 			local at = passStart + drop * DROP_GAP
@@ -243,7 +244,7 @@ function PowerCosmic.play(scene: Scene)
 					Enum.EasingDirection.Out
 				)
 				FighterScene.fade(label, 0.12, 0.18)
-				task.delay(0.3, label.Destroy, label)
+				SceneClock.delay(0.3, label.Destroy, label)
 			end)
 		end
 	end
