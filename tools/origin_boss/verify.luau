@@ -140,7 +140,8 @@ local function testEconomy()
 	d.gear = table.create(bag, d.gear[1])
 	local fixed = {
 		NextNumber = function()
-			return 0.001
+			-- Choose a Legendary above the combined Secret and Mythic bands.
+			return 0.01
 		end,
 		NextInteger = function(_, _lo, hi)
 			return hi
@@ -150,7 +151,7 @@ local function testEconomy()
 	assert(full.drop.gearId == a.items[3] and full.soldGems > 0 and not full.autoSold, "full bag fallback")
 	d.gear = {}
 	local gear = require(r.Gear.GearStats)
-	d.gearAutoSell = { "Legendary/" .. gear.grade(0.001) }
+	d.gearAutoSell = { "Legendary/" .. gear.grade(0.01) }
 	now += 3600
 	local auto = awards.finish(d, assert(prep("Easy", nil)), true, 1, 0, fixed, now)
 	assert(auto.autoSold and auto.soldGems > 0 and #d.gear == 0, "auto sell")
@@ -228,6 +229,7 @@ local function testRush()
 	assert(loss.gearSold == 0 and daily.gems == before, "full bag sold a lost drop")
 	local full = assert(rewards.finish(daily, "Cleared", count, { drop }, 20, 0, midnight + 86400))
 	assert(not full.firstClear and full.gearSold == 1 and full.gearSoldGems > 0 and #full.gear == 0, "full bag sale")
+	assert(#full.sales == 1 and not full.sales[1].auto and full.sales[1].gems == full.gearSoldGems, "overflow receipt")
 	local rarity = require(r.Gear.GearDefinitions)[drop.gearId].rarity
 	local grade = require(r.Gear.GearStats).grade(drop.quality)
 	local auto = make()
@@ -237,6 +239,7 @@ local function testRush()
 	assert(bank.gearSold == 0 and #auto.gearLog == 0, "cash-out auto sale")
 	local sold = assert(rewards.finish(auto, "Cleared", count, { drop }, 20, 0, midnight))
 	assert(sold.gearSold == 1 and #auto.gear == 0, "clear auto sale")
+	assert(sold.sales[1].auto and sold.sales[1].gearId == drop.gearId, "automatic sale receipt")
 end
 testRush()
 

@@ -77,8 +77,6 @@ export type Callbacks = {
 	onShop: () -> (),
 	onSummon: () -> (),
 	onAdmin: () -> (),
-	-- Boss Rush's CASH OUT, between bosses.
-	onBank: (() -> ())?,
 	-- The LEAVE row outside Infinite (setModeBar): LEAVE (after a second tap) and AUTO.
 	onModeLeave: (() -> ())?,
 	onModeAuto: (() -> ())?,
@@ -87,6 +85,7 @@ export type Callbacks = {
 -- The LEAVE row on the battle screen outside Infinite (owner, 2026-12-16), under the level box: the
 -- mode's red LEAVE and its AUTO toggle (none in Boss Rush, whose run goes on by itself).
 export type ModeBar = {
+	hasLeaveDialog: boolean?,
 	leave: string,
 	auto: string?,
 	autoOn: boolean?,
@@ -229,11 +228,8 @@ export type Hud = {
 	bossLine: TextLabel,
 	powerLabel: TextLabel,
 	isBossWave: boolean,
-	-- Boss Rush: the run's gem pile so far, and the CASH OUT panel shown between bosses.
 	-- Boss Rush: the wave panel's line for the run's pile (setRushPile).
 	rushPile: string,
-	bankPanel: Frame,
-	bankLabel: TextLabel,
 	-- The story stage being fought (nil in Infinite), and the player's best wave in Infinite.
 	stage: StageHud?,
 	bestWave: number,
@@ -539,57 +535,6 @@ local function placeModeBar(bar: Frame, layout: BattleLayout.HudLayout)
 	local width = math.clamp(right - left, layout.levelW, math.round(layout.levelW * 1.5))
 	bar.Position = UDim2.fromOffset(left, layout.topY + layout.levelH + gap)
 	bar.Size = UDim2.fromOffset(width, layout.controlsH)
-end
-
--- Boss Rush's CASH OUT, shown between bosses: a button, and a line with the next boss's countdown
--- and the pile.
-local function buildBankPanel(hudLayer: Frame, layout: BattleLayout.HudLayout, onBank: () -> ()): (Frame, TextLabel)
-	local holder = Instance.new("Frame")
-	holder.Name = "BankPanel"
-	holder.BackgroundTransparency = 1
-	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, 0.3)
-	holder.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
-	holder.Visible = false
-	holder.ZIndex = 7
-	holder.Parent = hudLayer
-	local label = SuperheroTheme.text(
-		"Line",
-		"",
-		COLORS.GoldLight,
-		UDim2.fromScale(0, 0),
-		UDim2.fromScale(1, 0.34),
-		holder,
-		{ strokeThickness = 2, zIndex = 8 }
-	)
-	local button = SuperheroTheme.arcadeButton({
-		name = "Bank",
-		text = "CASH OUT",
-		position = UDim2.fromScale(0.1, 0.4),
-		size = UDim2.fromScale(0.8, 0.6),
-		parent = holder,
-		palette = {
-			top = COLORS.EmeraldLight,
-			mid = COLORS.Emerald,
-			deep = COLORS.EmeraldDeep,
-			text = COLORS.White,
-		},
-		zIndex = 8,
-	})
-	SuperheroTheme.text(
-		"CashOutWarning",
-		"ENDS TODAY'S RUN  •  NO GEAR",
-		COLORS.GoldLight,
-		UDim2.fromScale(-0.1, 1.03),
-		UDim2.fromScale(1.2, 0.25),
-		holder,
-		{ strokeThickness = 2, zIndex = 8 }
-	)
-	button.root.Activated:Connect(function()
-		SoundPlayer.play("ui_click")
-		onBank()
-	end)
-	return holder, label
 end
 
 local function buildPausedBanner(hudLayer: Frame, layout: BattleLayout.HudLayout, onResume: () -> ()): Frame
@@ -1748,12 +1693,6 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local petTile = buildPetTile(layer, initial)
 	local modeBar, modeLeave, modeAuto, modeHintLabel = buildModeBar(layer)
 	placeModeBar(modeBar, initial)
-	local bankPanel, bankLabel = buildBankPanel(layer, initial, function()
-		local onBank = callbacks.onBank
-		if onBank then
-			onBank()
-		end
-	end)
 
 	local hud: Hud = {
 		callbacks = callbacks,
@@ -1766,8 +1705,6 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		isBossWave = false,
 		party = false,
 		rushPile = "",
-		bankPanel = bankPanel,
-		bankLabel = bankLabel,
 		stage = nil,
 		bestWave = 0,
 		pauseButton = pauseButton,
@@ -1857,7 +1794,6 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
 		summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
 		pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
-		bankPanel.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
 		placeModeBar(modeBar, layout)
 		for _, card in hud.cards do
 			card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
@@ -1910,7 +1846,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 			return
 		end
 		SoundPlayer.play("ui_click")
-		if os.clock() > hud.modeArmedUntil then
+		if not spec.hasLeaveDialog and os.clock() > hud.modeArmedUntil then
 			local armedUntil = os.clock() + LEAVE_CONFIRM
 			hud.modeArmedUntil = armedUntil
 			modeLeave.setText("TAP AGAIN")
@@ -1987,12 +1923,6 @@ function BattleHud.setRushPile(hud: Hud, pile: PlayerDataTypes.BossRushPile)
 	if stage and stage.rush then
 		hud.bossLine.Text = hud.rushPile
 	end
-end
-
--- Boss Rush's CASH OUT between bosses: shown with `line` (the next boss's countdown), or hidden.
-function BattleHud.showBank(hud: Hud, visible: boolean, line: string?)
-	hud.bankPanel.Visible = visible
-	hud.bankLabel.Text = line or ""
 end
 
 -- Shows or hides the ADMIN button (the server says whether this player may use admin mode).

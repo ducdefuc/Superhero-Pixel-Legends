@@ -46,6 +46,7 @@ type Lobby = {
 	petOwner: number?,
 	petKey: number?,
 	bots: { [number]: Save },
+	rematch: boolean?,
 	fight: Fight?,
 }
 
@@ -135,6 +136,7 @@ function Party.new(api: Adapter)
 			free = Config.TEAM_SIZE - #slots,
 			petOwner = p.petOwner,
 			autoRaid = leaderSave ~= nil and leaderSave.raids.auto,
+			rematch = p.rematch,
 			phase = phase(p),
 			remaining = if p.fight then p.fight.remaining else nil,
 		}
@@ -201,6 +203,7 @@ function Party.new(api: Adapter)
 			return
 		end
 		membership[id] = nil
+		p.rematch = nil
 		local index = assert(table.find(p.members, id), "Missing party member")
 		table.remove(p.members, index)
 		for i, slot in p.slots do
@@ -252,6 +255,7 @@ function Party.new(api: Adapter)
 			names = names,
 			interrupted = false,
 		}
+		p.rematch = nil
 		p.fight = f
 		update(p)
 		for _, id in p.members do
@@ -279,6 +283,9 @@ function Party.new(api: Adapter)
 				return false, "MEMBER BUSY"
 			end
 			local data = save(p, id)
+			if p.rematch and Rewards.bagFull(data) then
+				return false, "A MEMBER'S GEAR BAG IS FULL"
+			end
 			local equipped = Progress.battlePet(data)
 			if equipped then
 				offered = true
@@ -334,14 +341,27 @@ function Party.new(api: Adapter)
 			if won and not p.bots[id] then
 				spec.forced = api.force(id)
 			end
-			local result = assert(Rewards.finish(save(p, id), spec, won, seconds, falls, rng), "Raid already paid")
+			local result = assert(
+				Rewards.finish(
+					save(p, id),
+					spec,
+					won,
+					seconds,
+					falls,
+					rng,
+					if f.battle.raid then f.battle.raid.boss else nil
+				),
+				"Raid already paid"
+			)
 			f.results[id] = result
 			if not p.bots[id] then
 				api.changed(id)
 				api.send(id, "RaidResult", result)
 			end
 		end
-		if won and repeatAllowed(p, f) then
+		if f.interrupted then
+			stop(p, f, "A MEMBER LEFT")
+		elseif won and repeatAllowed(p, f) then
 			f.remaining = Config.PARTY_COUNTDOWN
 			broadcast(p, "RaidAgain", f.remaining)
 		end
@@ -458,9 +478,23 @@ function Party.new(api: Adapter)
 		if verb == "Leave" then
 			manager.leave(id, true)
 			return true, ""
-		elseif verb == "Lobby" and leader and phase(p) == "Result" then
+		elseif (verb == "Lobby" or verb == "Rematch") and leader and phase(p) == "Result" then
+			if verb == "Rematch" then
+				if #p.members < 2 then
+					return false, "RETURN TO LOBBY AND INVITE A MEMBER"
+				end
+				for _, uid in p.members do
+					if Rewards.bagFull(save(p, uid)) then
+						return false, "A MEMBER'S GEAR BAG IS FULL"
+					end
+				end
+			end
+			p.rematch = verb == "Rematch"
 			p.fight = nil
 			resetReady(p)
+			if p.rematch then
+				p.ready[id] = true
+			end
 			update(p)
 			for _, uid in p.members do
 				if not p.bots[uid] then
@@ -542,6 +576,7 @@ function Party.new(api: Adapter)
 		else
 			return false, "UNKNOWN PARTY REQUEST"
 		end
+		p.rematch = nil
 		resetReady(p)
 		update(p)
 		return true, ""

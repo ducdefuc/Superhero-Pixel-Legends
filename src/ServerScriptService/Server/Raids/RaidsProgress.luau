@@ -28,6 +28,7 @@ export type Run = {
 export type Result = {
 	boss: string,
 	difficulty: string,
+	bossLeft: number?,
 	won: boolean,
 	gems: number,
 	scroll: string,
@@ -89,7 +90,15 @@ end
 
 -- Settles the raid once, on the server: a win pays, rolls for gear, counts and opens what it opens.
 -- A loss costs nothing. Returns what to tell the player (nil if it was settled already).
-function RaidsProgress.finish(data: Save, run: Run, won: boolean, seconds: number, falls: number, rng: Random): Result?
+function RaidsProgress.finish(
+	data: Save,
+	run: Run,
+	won: boolean,
+	seconds: number,
+	falls: number,
+	rng: Random,
+	bossHealth: { hp: number, maxHp: number }?
+): Result?
 	if run.settled then
 		return nil
 	end
@@ -102,6 +111,9 @@ function RaidsProgress.finish(data: Save, run: Run, won: boolean, seconds: numbe
 		boss = boss.id,
 		difficulty = Config.DIFFICULTIES[index],
 		won = won,
+		bossLeft = if not won and bossHealth
+			then math.clamp(math.ceil(bossHealth.hp * 100 / math.max(1, bossHealth.maxHp)), 1, 100)
+			else nil,
 		gems = 0,
 		scroll = pay.scroll,
 		scrolls = 0,

@@ -29,6 +29,8 @@ local Stats = require(F.Gear.GearStats)
 local Sheets = require(F.Sprites.SpriteSheets)
 local HeroArt = require(F.Sprites.HeroArt)
 local Icons = require(F.UI.UiIcons)
+local ResultKit = require(Client.UI.ResultKit)
+local GearConfig = require(F.Gear.GearConfig)
 local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
 local Sound = require(Client.Audio.SoundPlayer)
@@ -53,8 +55,10 @@ type Callbacks = {
 	auto: (boolean) -> (),
 	leave: () -> (),
 	back: () -> (),
+	bag: (() -> ())?,
 }
 export type Menu = {
+	confirmExit: () -> (),
 	open: () -> (),
 	close: () -> (),
 	data: (View) -> (),
@@ -1214,7 +1218,9 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 			sub = "FALLS",
 			color = if result.falls == 0 then C.EmeraldLight else C.AmberLight,
 		},
-		{ label = commas(result.raidsWon), sub = "WINS", color = C.GoldLight },
+		if not won and result.bossLeft
+			then { label = `{result.bossLeft}%`, sub = "BOSS HP", color = C.AmberLight }
+			else { label = commas(result.raidsWon), sub = "WINS", color = C.GoldLight },
 	}
 	for i, chip in statChips do
 		local cBox = UI.box(root, `Stat{i}`, 0.365 + (i - 1) * 0.213, 0.198, 0.198, 0.112, C.SteelDeep, C.Track)
@@ -1256,13 +1262,13 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 			root,
 			"Loot",
 			0.365,
-			0.482,
+			0.478,
 			0.625,
-			0.200,
-			if roll then (C.Rarity[Gear[roll.gearId].rarity] or C.Gold) else C.SteelDeep,
+			0.173,
+			if roll and Gear[roll.gearId] then (C.Rarity[Gear[roll.gearId].rarity] or C.Gold) else C.SteelDeep,
 			C.Inset
 		)
-		if roll then
+		if roll and Gear[roll.gearId] then
 			local item = Gear[roll.gearId]
 			local rColor = C.Rarity[item.rarity] or C.Steel
 			local cardHolder = Instance.new("Frame")
@@ -1303,7 +1309,7 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 				}
 			)
 			local status = if result.pending
-				then "HELD UNTIL BAG HAS ROOM"
+				then "HELD • FREE A SLOT TO RECEIVE IT"
 				elseif
 					result.soldGems > 0
 				then `{if result.autoSold then "AUTO-SOLD" else "BAG FULL • SOLD"}  +{result.soldGems} GEMS`
@@ -1314,34 +1320,21 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 				zIndex = 8,
 			})
 		else
-			Theme.text("NoDrop", "NO GEAR DROP THIS RUN", C.Muted, scale(0.05, 0.25), scale(0.90, 0.50), loot, {
-				strokeThickness = 1.4,
-				zIndex = 8,
-			})
-		end
-
-		local opened = {}
-		for _, key in result.opened do
-			local parts = string.split(key, "/")
-			table.insert(
-				opened,
-				string.upper(if parts[1] == boss.id then parts[2] else Defs.byId[parts[1]].name .. " " .. parts[2])
-			)
-		end
-		if #opened > 0 then
-			local unBox = UI.box(root, "Unlocked", 0.365, 0.698, 0.625, 0.088, C.Emerald, Color3.fromRGB(16, 48, 34))
 			Theme.text(
-				"Text",
-				`UNLOCKED: {table.concat(opened, "  •  ")}`,
-				C.EmeraldLight,
-				scale(0.03, 0.12),
-				scale(0.94, 0.76),
-				unBox,
-				{ strokeThickness = 1.5, zIndex = 8 }
+				"NoDrop",
+				if roll then "GEAR HELD FOR DELIVERY" else "NO GEAR DROP THIS RUN",
+				C.Muted,
+				scale(0.05, 0.25),
+				scale(0.90, 0.50),
+				loot,
+				{
+					strokeThickness = 1.4,
+					zIndex = 8,
+				}
 			)
 		end
 	else
-		local tipBox = UI.box(root, "TipBox", 0.365, 0.335, 0.625, 0.360, C.GoldDeep, C.Inset)
+		local tipBox = UI.box(root, "TipBox", 0.365, 0.335, 0.625, 0.315, C.GoldDeep, C.Inset)
 		Theme.text("TipHead", "BATTLE TIP", C.GoldLight, scale(0.04, 0.08), scale(0.92, 0.20), tipBox, {
 			align = left,
 			strokeThickness = 1.6,
@@ -1353,12 +1346,18 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 		tip.Position = scale(0.04, 0.30)
 		tip.Size = scale(0.92, 0.64)
 		tip.Font = Enum.Font.Arcade
-		tip.Text = boss.tip
+		local instructions: { [string]: string } = {
+			RaidDeceptiveGod = "Hit both fakes with one area ultimate.",
+			RaidMadRobot = "Protect his target. Burst when he overheats.",
+			RaidGauntletTitan = "Shield the squad as the ring forms.",
+			RaidDrDemise = "Stagger ultimates so the pillars never stack.",
+		}
+		tip.Text = instructions[boss.id] or boss.tip
 		tip.TextColor3 = C.OffWhite
 		tip.TextWrapped = true
 		tip.TextXAlignment = left
 		tip.TextYAlignment = Enum.TextYAlignment.Top
-		tip.TextSize = 16
+		tip.TextScaled = true
 		tip.ZIndex = 8
 		tip.Parent = tipBox
 		Theme.stroke(tip, C.Ink, 1.3)
@@ -1395,8 +1394,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	local result: any = nil
 	local pending = false
 	local auto = false
+	local bagAfterLeave = false
 	local notice = ""
 	local countdown: TextLabel? = nil
+	local confirmLeave: (() -> ())? = nil
 	local deadline = 0
 	local render: () -> ()
 	local updatePower: ((View) -> ())? = nil
@@ -1426,6 +1427,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	end)
 
 	local function hide()
+		if confirmLeave then
+			confirmLeave()
+			confirmLeave = nil
+		end
 		modal.shade.Visible = false
 		closeItemPopup()
 		closeIntelPopup()
@@ -1463,7 +1468,48 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		render()
 	end
 
+	local function requestLeave(manage: boolean?)
+		if not party or confirmLeave then
+			return
+		end
+		local function stay()
+			confirmLeave = nil
+		end
+		local closeDialog, dialog = ResultKit.dialog(
+			layer,
+			"LEAVE PARTY?",
+			"Your awarded loot stays yours. Leaving stops the group's repeat.",
+			{},
+			{
+				{ label = "STAY", palette = P.SpeedNormal, go = stay },
+				{
+					label = "LEAVE PARTY",
+					palette = P.Leave,
+					go = function()
+						bagAfterLeave = manage == true
+						stay()
+						send("Leave")
+					end,
+				},
+			},
+			stay
+		)
+		confirmLeave = closeDialog
+		if deadline > 0 then
+			task.spawn(function()
+				while confirmLeave == closeDialog and deadline > 0 do
+					dialog.titleLabel.Text = "LEAVE PARTY?  •  "
+						.. math.max(0, math.ceil(deadline - os.clock()))
+						.. "S"
+					task.wait(0.1)
+				end
+			end)
+		end
+	end
 	local function leave()
+		if not modal.shade.Visible then
+			return
+		end
 		if pending then
 			return
 		end
@@ -1471,7 +1517,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			if party.phase == "Fighting" and not result then
 				hide()
 			else
-				send("Leave")
+				requestLeave()
 			end
 			return
 		end
@@ -1513,7 +1559,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				if party.leader == me then
 					send("Lobby")
 				else
-					send("Leave")
+					requestLeave()
 				end
 			elseif page ~= "Party" then
 				navigate("Party")
@@ -2301,7 +2347,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				end
 			end, if spot then "REMOVE" else "CANCEL")
 		elseif page == "Confirm" then
-			modal.titleLabel.Text = "LEAVE RAID?"
+			modal.titleLabel.Text = "LEAVE PARTY?"
 			local warnBox = UI.box(root, "WarnBox", 0.08, 0.14, 0.84, 0.42, C.Crimson, C.Inset)
 			Theme.text(
 				"Warning",
@@ -2328,12 +2374,21 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				}
 			)
 			button(root, "Stay", "KEEP FIGHTING", 0.105, 0.651, 0.378, 0.186, P.AutoOn, hide)
-			button(root, "Forfeit", "LEAVE RAID", 0.522, 0.651, 0.369, 0.186, FIGHT_PALETTE, function()
+			button(root, "Forfeit", "LEAVE PARTY", 0.522, 0.651, 0.369, 0.186, P.Leave, function()
 				send("Leave")
 			end)
 		else
-			modal.titleLabel.Text = if p.phase == "Fighting" then "RAID IN PROGRESS" else "RAID PARTY"
-			Panel.lobby(root, p, notice, send, navigate)
+			modal.titleLabel.Text = if p.phase == "Fighting"
+				then "RAID IN PROGRESS"
+				elseif p.rematch then "REMATCH REQUEST"
+				else "RAID PARTY"
+			Panel.lobby(root, p, notice, function(verb, a, b)
+				if verb == "Leave" then
+					requestLeave()
+				else
+					send(verb, a, b)
+				end
+			end, navigate)
 		end
 	end
 
@@ -2343,11 +2398,190 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			task.spawn(function()
 				while label.Parent and deadline > 0 do
 					local n = math.ceil(deadline - os.clock())
-					label.Text = if n > 0 then `NEXT RAID IN {n}S` else "STARTING..."
+					label.Text = if n <= 0
+						then "STARTING..."
+						elseif party and party.leader ~= me then `{string.upper(boss.name)} • {string.upper(
+							result.difficulty
+						)} IN {n}S`
+						else `STOP REPEAT ({n})`
 					task.wait(0.1)
 				end
 			end)
 		end
+	end
+
+	local function setup(id: string, index: number, edit: boolean)
+		if party or pending or not result then
+			return
+		end
+		callbacks.leave()
+		result = nil
+		deadline = 0
+		notice = ""
+		boss = Defs.byId[id]
+		tier = index
+		if edit then
+			slot = 1
+			navigate("Picker")
+		else
+			showBossPage()
+		end
+	end
+
+	local function resultActions(r: any, data: View?)
+		local p = party
+		local repeating = deadline > 0
+		local full = data and #data.gear + #data.raids.pending >= GearConfig.BAG
+		local held = r.pending or full
+		local message = notice
+		if message == "" and not repeating then
+			local enabled = if p then p.autoRaid else auto
+			message = if held
+				then "BAG FULL • FREE SPACE BEFORE REPEATING"
+				elseif not r.won then (if enabled then "REPEAT STOPPED • LOST RAID" else "FREE RETRY")
+				elseif enabled then "REPEAT AFTER NEXT WIN"
+				else ""
+		end
+		if not r.won then
+			button(root, "Intel", "BOSS INTEL", 0.365, 0.668, 0.25, 0.123, P.SpeedNormal, function()
+				openIntelPopup(boss)
+			end)
+		elseif #r.opened > 0 then
+			local count = #r.opened
+			local w = (0.625 - 0.012 * (count - 1)) / count
+			for i, key in r.opened do
+				local parts = string.split(key, "/")
+				local target = Defs.byId[parts[1]]
+				local title = if parts[1] == boss.id then parts[2] else target.name
+				local x = 0.365 + (i - 1) * (w + 0.012)
+				if p then
+					UI.text(
+						root,
+						"Unlocked",
+						"UNLOCKED • " .. string.upper(title),
+						x,
+						0.665,
+						w,
+						0.074,
+						C.EmeraldLight
+					)
+				else
+					button(
+						root,
+						"Unlock" .. i,
+						"VIEW " .. string.upper(title) .. " >",
+						x,
+						0.662,
+						w,
+						0.088,
+						P.SpeedNormal,
+						function()
+							setup(parts[1], Rules.difficultyIndex(parts[2]) or 1, false)
+						end
+					)
+				end
+			end
+		end
+		if held and callbacks.bag then
+			local bossFrame = root:FindFirstChild("BossRim")
+			if bossFrame and bossFrame:IsA("Frame") then
+				bossFrame.Size = scale(0.335, 0.595)
+			end
+			button(root, "Manage", "MANAGE BAG", 0.026, 0.65, 0.303, 0.126, P.SpeedNormal, function()
+				if p then
+					requestLeave(true)
+					return
+				end
+				hide()
+				callbacks.bag()
+			end)
+		end
+		if message ~= "" then
+			local x = if r.won then 0.365 else 0.63
+			Theme.text(
+				"Notice",
+				message,
+				C.GoldLight,
+				scale(x, if r.won then 0.758 else 0.685),
+				scale(0.99 - x, if r.won then 0.05 else 0.085),
+				root,
+				{ strokeThickness = 1.3, zIndex = 8 }
+			)
+		end
+		if p then
+			button(root, "Leave", "LEAVE PARTY", 0.01, 0.822, 0.199, 0.156, P.Leave, leave)
+			if p.leader == me then
+				button(root, "Lobby", "LOBBY", 0.224, 0.822, 0.176, 0.156, P.SpeedNormal, function()
+					send("Lobby")
+				end)
+				if not repeating then
+					button(root, "Rematch", "REQUEST REMATCH", 0.635, 0.822, 0.355, 0.156, P.AutoOn, function()
+						send("Rematch")
+					end)
+				end
+				local b = button(
+					root,
+					"PartyAuto",
+					if p.autoRaid then "AUTO ON" else "AUTO OFF",
+					0.414,
+					0.822,
+					if repeating then 0.576 else 0.206,
+					0.156,
+					if repeating then P.SpeedFast elseif p.autoRaid then P.AutoOn else P.AutoOff,
+					function()
+						callbacks.auto(not p.autoRaid)
+					end
+				)
+				if repeating then
+					countdown = b.label
+				end
+			else
+				countdown = Theme.text(
+					"Waiting",
+					"WAITING FOR THE LEADER",
+					C.CyanLight,
+					scale(0.24, 0.84),
+					scale(0.72, 0.108),
+					root,
+					{ zIndex = 8 }
+				)
+			end
+		else
+			button(root, "Leave", "LEAVE", 0.010, 0.822, 0.172, 0.156, P.Leave, leave)
+			button(
+				root,
+				"Change",
+				if r.won then "SETUP" else "EDIT SQUAD",
+				0.196,
+				0.822,
+				0.215,
+				0.156,
+				P.SpeedNormal,
+				function()
+					setup(boss.id, tier, not r.won)
+				end
+			)
+			autoButton(0.426, 0.822, 0.218, 0.156)
+			local b = button(
+				root,
+				"Again",
+				if r.won then "PLAY AGAIN" else "RETRY",
+				0.66,
+				0.822,
+				0.33,
+				0.156,
+				if repeating then P.SpeedFast else P.AutoOn,
+				if repeating
+					then function()
+						callbacks.auto(false)
+					end
+					else fight
+			)
+			if repeating then
+				countdown = b.label
+			end
+		end
+		showCountdown()
 	end
 
 	render = function()
@@ -2364,54 +2598,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		if result then
 			modal.titleLabel.Text = if result.won then "RAID VICTORY" else "RAID DEFEAT"
 			summary(root, boss, result, registerSpinner)
-			button(root, "Leave", "LEAVE", 0.010, 0.822, 0.172, 0.156, P.Leave, leave)
-			local p = party
-			if p then
-				if p.leader == me then
-					button(root, "Lobby", "BACK TO LOBBY", 0.205, 0.822, 0.365, 0.156, P.SpeedNormal, function()
-						send("Lobby")
-					end)
-					button(
-						root,
-						"PartyAuto",
-						if deadline > 0 then "STOP REPEAT" elseif p.autoRaid then "AUTO: ON" else "AUTO: OFF",
-						0.592,
-						0.822,
-						0.398,
-						0.156,
-						if deadline > 0 then FIGHT_PALETTE elseif p.autoRaid then P.AutoOn else P.AutoOff,
-						function()
-							callbacks.auto(not p.autoRaid)
-						end
-					)
-				else
-					UI.text(root, "Waiting", "WAITING FOR THE LEADER", 0.24, 0.84, 0.704, 0.11, C.CyanLight)
-				end
-			else
-				button(root, "Change", "RAIDS", 0.200, 0.822, 0.176, 0.156, P.SpeedNormal, back)
-				autoButton(0.396, 0.822, 0.268, 0.156)
-				local repeating = deadline > 0
-				button(
-					root,
-					"Again",
-					if repeating then "STOP REPEAT" elseif result.won then "PLAY AGAIN" else "RETRY",
-					0.684,
-					0.822,
-					0.306,
-					0.156,
-					if repeating then FIGHT_PALETTE else P.AutoOn,
-					if repeating
-						then function()
-							callbacks.auto(false)
-						end
-						else fight
-				)
-			end
-			countdown = Theme.text("Notice", notice, C.GoldLight, scale(0.365, 0.730), scale(0.625, 0.068), root, {
-				strokeThickness = 1.5,
-				zIndex = 8,
-			})
-			showCountdown()
+			resultActions(result, data)
 		elseif not data then
 			Theme.text("Wait", "LOADING RAID DATA...", C.White, scale(0.1, 0.4), scale(0.8, 0.2), root, {
 				strokeThickness = 1.8,
@@ -2546,6 +2733,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			elseif before then
 				hide()
 				page = "Hub"
+				if bagAfterLeave and callbacks.bag then
+					bagAfterLeave = false
+					callbacks.bag()
+				end
 			end
 		elseif kind == "RaidParties" then
 			parties = value
@@ -2564,6 +2755,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			notice = "INVITED  " .. value
 			render()
 		elseif kind == "RaidPartyRefused" then
+			bagAfterLeave = false
 			pending = false
 			notice = value
 			if party and page ~= "Invite" then
@@ -2582,7 +2774,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			notice = ""
 			UI.show(modal)
 			render()
-		elseif kind == "RaidAgain" and result then
+		elseif kind == "RaidAgain" and result and result.won then
 			deadline = os.clock() + value
 			render()
 		elseif kind == "AutoRaid" then
@@ -2607,7 +2799,21 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	modal.closeButton.root.Activated:Connect(leave)
 	modal.shade.Activated:Connect(leave)
 
-	return { open = open, close = leave, data = data, loaded = loaded, event = event }
+	return {
+		open = open,
+		confirmExit = function()
+			if party and party.phase == "Fighting" then
+				UI.show(modal)
+				navigate("Confirm")
+			else
+				requestLeave()
+			end
+		end,
+		close = leave,
+		data = data,
+		loaded = loaded,
+		event = event,
+	}
 end
 
 return Menu

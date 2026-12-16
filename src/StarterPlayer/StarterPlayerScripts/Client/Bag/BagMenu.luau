@@ -1695,7 +1695,12 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks): BagMenu
 	return menu
 end
 
-function BagMenu.open(menu: BagMenu)
+function BagMenu.open(menu: BagMenu, tab: ("Gear" | "Misc")?)
+	if tab then
+		menu.tab = tab
+		menu.list.CanvasPosition = Vector2.zero
+		menu.search.Text = ""
+	end
 	showScreen(menu, "Bag")
 	refresh(menu)
 	sizeGrid(menu)

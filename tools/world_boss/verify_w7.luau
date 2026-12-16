@@ -64,9 +64,18 @@ local function run()
 	menu.result({ window = window, boss = s.boss, ending = "Time", damage = 500, total = 5e6 })
 	menu.state(s)
 	local summary = content.Summary
-	assert(not summary.Again.Interactable and summary["THIS FIGHT"].ValueRow.Value.Text == "500", "closed result")
-	menu.paid({ window = window, rank = 4, bags = 4, fell = true })
-	assert(summary.AutoFight ~= nil and summary.Leave ~= nil, "auto fight and leave buttons")
+	assert(
+		not summary.Again.Visible and not summary.AutoFight.Visible and summary.ThisFight.Value.Text == "500",
+		"closed result"
+	)
+	assert(summary.Total.Value.Text == "5,000,000" and summary.Progress.Text == "FINAL RANKS PENDING", "await payment")
+	menu.paid({ window = window - 1, damage = 20, rank = 1, bags = 42 })
+	assert(not summary.ViewBags.Visible, "wrong window")
+	menu.paid({ window = window, damage = 5e6, rank = 4, bags = 4, fell = true })
+	assert(
+		summary.ViewBags.Visible and summary.Bags.Value.Text == "4" and summary.Rank.Value.Text == "#4",
+		"paid result"
+	)
 	menu.close()
 	assert(left and watches == 0, "leave and unwatch")
 	local loot = Loot.create(root)

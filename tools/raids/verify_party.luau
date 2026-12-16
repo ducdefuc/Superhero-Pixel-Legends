@@ -182,6 +182,24 @@ do
 end
 
 do
+	local p, d, last, count, _, ask, setup, ready, finish = fixture()
+	setup({ 2, 2 }, first)
+	ready(2)
+	ask(1, "Start")
+	assert(finish(2, 1).won, "leader win missing")
+	assert(not p.request(2, "Rematch"), "guest requested rematch")
+	ask(1, "Rematch")
+	assert(last[2].RaidParty.rematch and last[2].RaidParty.phase == "Lobby", "guest did not receive rematch")
+	assert(not p.request(1, "Start"), "guest consent required")
+	ask(2, "Ready", true)
+	local old = d[2].gear
+	d[2].gear = table.create(bag, old[1])
+	assert(not p.request(1, "Start"), "bag filled during vote")
+	d[2].gear = old
+	ask(1, "Start")
+	assert(finish(2, 2).won and count[1].Snapshot == 2, "manual rematch")
+end
+do
 	local p, d, last, count, restored, ask, setup, ready, finish = fixture()
 	setup({ 3, 1 }, first)
 	ready(2)
@@ -228,7 +246,14 @@ for _, mode in { "Bag", "Disable", "Loss" } do
 	ask(1, "Start")
 	local result = finish(2, 1)
 	if mode == "Loss" then
-		assert(not result.won and not last[2].RaidAgain and d[1].raids.won == 0, "loss")
+		assert(
+			not result.won
+				and result.bossLeft > 0
+				and result.bossLeft <= 100
+				and not last[2].RaidAgain
+				and d[1].raids.won == 0,
+			"loss"
+		)
 	else
 		assert(result.won and last[1].RaidAgain, "repeat pending")
 		if mode == "Bag" then

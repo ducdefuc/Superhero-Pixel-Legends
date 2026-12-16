@@ -49,12 +49,16 @@ function BossRushProgress.finish(
 
 	local gear: { StoryDrop } = {}
 	local sold, soldGems = 0, 0
+	local sales = {}
 	if cleared then
 		for _, drop in drops do
 			local id, quality = drop.gearId, drop.quality
-			if GearUpgrade.autoSells(data.gearAutoSell, id, quality) or not Armory.give(data, id, quality) then
+			local auto = GearUpgrade.autoSells(data.gearAutoSell, id, quality)
+			if auto or not Armory.give(data, id, quality) then
 				sold += 1
-				soldGems += Armory.sellDrop(data, id, quality)
+				local value = Armory.sellDrop(data, id, quality)
+				soldGems += value
+				table.insert(sales, { gearId = id, quality = quality, gems = value, auto = auto })
 			else
 				table.insert(gear, drop)
 			end
@@ -93,6 +97,7 @@ function BossRushProgress.finish(
 		seedsOwned = rush.seeds,
 		gear = gear,
 		forfeitedGear = if cleared then {} else drops,
+		sales = sales,
 		gearSold = sold,
 		gearSoldGems = soldGems,
 		seconds = seconds,

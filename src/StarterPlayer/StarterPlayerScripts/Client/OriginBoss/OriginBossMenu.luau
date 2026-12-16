@@ -58,6 +58,7 @@ export type Callbacks = {
 	onBack: () -> (),
 	-- The result's LEAVE: back to the Infinite run.
 	onLeave: () -> (),
+	onRetry: ((string, string) -> boolean)?,
 }
 
 -- The menu's parts and what it shows; built once (create), filled in by refresh.
@@ -236,7 +237,7 @@ local TAB_OFF: SuperheroTheme.ButtonPalette = {
 
 local OriginBossMenu = {}
 
--- Counts each result shown or hidden, so AUTO's countdown (autoAgain) stops with its result.
+-- Stop the reset clock as soon as the result is dismissed.
 local resultShows: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Building blocks ---------------------------------------------------------------------------------
@@ -3182,7 +3183,7 @@ local function buildResult(menu: OriginBossMenu, menuLayer: Frame)
 		name = "OriginBossResult",
 		title = "ORIGIN BOSS",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.60, 0.68),
+		size = UDim2.fromScale(0.72, 0.79),
 	})
 	local content = result.content
 
@@ -3449,28 +3450,48 @@ local function buildResult(menu: OriginBossMenu, menuLayer: Frame)
 	tipStroke.Parent = tipBody
 	menu.resultTipBody = tipBody
 
-	local function syncResultSizes()
-		local absSize = content.AbsoluteSize
-		if absSize.Y <= 0 then
+	tipBody.TextScaled = true
+	local function candidate(): Boss?
+		local view = menu.view
+		if not view then
+			return nil
+		end
+		local bosses = OriginBossDefinitions.BOSSES
+		local index = table.find(bosses, OriginBossDefinitions.byId[menu.resultBoss]) or 0
+		for offset = 1, #bosses - 1 do
+			local target = bosses[(index + offset - 1) % #bosses + 1]
+			if
+				winsLeft(menu, target.id) > 0
+				and OriginBossRules.squad(target, view.heroes, squadOf(menu, target.origin))
+			then
+				return target
+			end
+		end
+		return nil
+	end
+	menu.nextEligible = candidate
+	local palette = SuperheroTheme.PALETTES
+	local leave =
+		button("Leave", "LEAVE", UDim2.fromScale(0.03, 0.81), UDim2.fromScale(0.245, 0.16), content, palette.Leave)
+	local setup = button(
+		"Setup",
+		"EDIT SQUAD",
+		UDim2.fromScale(0.295, 0.81),
+		UDim2.fromScale(0.29, 0.16),
+		content,
+		palette.SpeedNormal
+	)
+	local again =
+		button("Again", "RETRY", UDim2.fromScale(0.605, 0.81), UDim2.fromScale(0.365, 0.16), content, FIGHT_PALETTE)
+	menu.resultSetup = setup
+	menu.resultAgain = again
+	setup.root.Activated:Connect(function()
+		if not result.shade.Visible then
 			return
 		end
-		tipBody.TextSize = math.clamp(math.floor(absSize.Y * 0.044), 13, 22)
-	end
-	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncResultSizes)
-	syncResultSizes()
-
-	-- Bottom Action Buttons
-	local again =
-		button("Again", "VIEW BOSS", UDim2.fromScale(0.03, 0.81), UDim2.fromScale(0.45, 0.16), content, FIGHT_PALETTE)
-	local leave = button(
-		"Leave",
-		"LEAVE",
-		UDim2.fromScale(0.52, 0.81),
-		UDim2.fromScale(0.45, 0.16),
-		content,
-		SuperheroTheme.PALETTES.Leave
-	)
-	menu.resultAgain = again
+		result.shade.Visible = false
+		OriginBossMenu.open(menu, menu.resultBoss, menu.resultTier)
+	end)
 
 	local function leaveFight()
 		if not result.shade.Visible then
@@ -3481,9 +3502,17 @@ local function buildResult(menu: OriginBossMenu, menuLayer: Frame)
 		menu.callbacks.onLeave()
 	end
 	again.root.Activated:Connect(function()
+		if not result.shade.Visible then
+			return
+		end
 		result.shade.Visible = false
 		SoundPlayer.play("ui_click")
-		OriginBossMenu.open(menu, menu.resultBoss, menu.resultTier)
+		if menu.resultWon then
+			local target = candidate()
+			OriginBossMenu.open(menu, if target then target.id else nil)
+		elseif not menu.callbacks.onRetry or not menu.callbacks.onRetry(menu.resultBoss, menu.resultTier) then
+			OriginBossMenu.open(menu, menu.resultBoss, menu.resultTier)
+		end
 	end)
 	leave.root.Activated:Connect(leaveFight)
 	result.closeButton.root.Activated:Connect(leaveFight)
@@ -3633,7 +3662,8 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 	end
 	menu.resultBoss = boss.id
 	menu.resultTier = shown.tier
-
+	menu.resultWon = shown.won
+	menu.resultSetup.setText(if shown.won then "VIEW BOSS" else "EDIT SQUAD")
 	local originColor = Origins.COLORS[boss.origin]
 	local tierName = string.upper(shown.tier)
 	menu.result.titleLabel.Text = string.upper(boss.name)
@@ -3692,27 +3722,32 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 			local name = if definition then string.upper(definition.name) else drop.gearId
 			showOnRarityCard(menu.resultDropCard, drop.gearId)
 			menu.resultDropGrade.Text = GearStats.grade(drop.quality)
-			if shown.soldGems > 0 then
-				menu.resultDropName.Text = `SOLD +{SuperheroTheme.withCommas(shown.soldGems)}`
-				menu.resultDropName.TextColor3 = COLORS.GoldLight
-			else
-				menu.resultDropName.Text = name
-				menu.resultDropName.TextColor3 = COLORS.White
+			menu.resultDropName.Text = name
+			menu.resultDropName.TextColor3 = COLORS.White
+		end
+
+		local delivery = if not shown.paid
+			then "ALREADY CLEARED THIS HOUR"
+			elseif not drop then "NO GEAR THIS WIN"
+			elseif shown.soldGems > 0 then (if shown.autoSold then "AUTO-SOLD" else "BAG FULL • SOLD")
+				.. ` +{shown.soldGems} GEMS`
+			else "ADDED TO BAG"
+		menu.resultWinNote.TextColor3 = if shown.soldGems > 0 then COLORS.GoldLight else COLORS.CyanLight
+		menu.resultAgain.setPalette(SuperheroTheme.PALETTES.AutoOn)
+		local generation = (resultShows[menu] or 0) + 1
+		task.defer(function()
+			while generation == resultShows[menu] and menu.result.shade.Visible and menu.result.shade.Parent do
+				local target = menu.nextEligible()
+				menu.resultAgain.setText(if target then "NEXT • " .. string.upper(target.name) else "BOSS LIST")
+				local waitText = if winsLeft(menu, boss.id) > 0 and menu.view
+					then "AVAILABLE"
+					else (if unlockedNext then "PLAYABLE IN " else "RESET IN ") .. clock(
+						OriginBossRules.secondsToReset(now())
+					)
+				menu.resultWinNote.Text = delivery .. "  •  " .. waitText
+				task.wait(1)
 			end
-		end
-
-		if not shown.paid then
-			menu.resultWinNote.Text = "ALREADY CLEARED THIS HOUR"
-			menu.resultWinNote.TextColor3 = COLORS.Muted
-		elseif shown.winsLeft <= 0 then
-			menu.resultWinNote.Text = "NEXT WIN ON THE HOUR"
-			menu.resultWinNote.TextColor3 = COLORS.Muted
-		else
-			menu.resultWinNote.Text = ""
-		end
-
-		menu.resultAgain.setText("VIEW BOSS")
-		menu.resultAgain.setPalette(GOLD_PALETTE)
+		end)
 	else
 		menu.resultTitle.Text = "DEFEATED"
 		menu.resultTitle.TextColor3 = COLORS.CrimsonLight
@@ -3750,29 +3785,6 @@ end
 function OriginBossMenu.hideResult(menu: OriginBossMenu)
 	resultShows[menu] = (resultShows[menu] or 0) + 1
 	menu.result.shade.Visible = false
-end
-
--- The battle screen's AUTO (BattleView, owner 2026-12-16): the result shown starts the same fight
--- again after seconds (go), counting down on its first button. Closing the result stops it.
-function OriginBossMenu.autoAgain(menu: OriginBossMenu, seconds: number, go: () -> ())
-	local shows = resultShows[menu] or 0
-	local again = menu.resultAgain
-	local before = again.label.Text
-	local deadline = os.clock() + seconds
-	task.spawn(function()
-		while resultShows[menu] == shows and menu.result.shade.Visible do
-			local left = deadline - os.clock()
-			if left <= 0 then
-				again.setText(before)
-				OriginBossMenu.hideResult(menu)
-				go()
-				return
-			end
-			again.setText(`FIGHT AGAIN ({math.ceil(left)})`)
-			task.wait(0.1)
-		end
-		again.setText(before)
-	end)
 end
 
 return OriginBossMenu

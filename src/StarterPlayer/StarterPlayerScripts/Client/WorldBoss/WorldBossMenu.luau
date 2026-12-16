@@ -34,7 +34,13 @@ type State = {
 	top: { { name: string, userId: number, damage: number } },
 }
 type Result = { window: number, boss: string, damage: number, total: number, ending: string }
-type Callbacks = { watch: (boolean, number?) -> (), fight: (number) -> (), back: () -> (), leave: () -> () }
+type Callbacks = {
+	watch: (boolean, number?) -> (),
+	fight: (number) -> (),
+	back: () -> (),
+	leave: () -> (),
+	bags: (() -> ())?,
+}
 export type Menu = {
 	open: () -> (),
 	close: () -> (),
@@ -620,7 +626,7 @@ local function resultPage(parent: Frame)
 	bossRim.BackgroundColor3 = C.White
 	bossRim.BorderSizePixel = 0
 	bossRim.Position = scale(0.015, 0.03)
-	bossRim.Size = scale(0.30, 0.94)
+	bossRim.Size = scale(0.30, 0.72)
 	bossRim.ZIndex = 5
 	bossRim.Parent = parent
 	Theme.corner(bossRim, 5)
@@ -654,35 +660,103 @@ local function resultPage(parent: Frame)
 		zIndex = 8,
 	})
 
-	-- Right Center: Heroic Single Stat Card — DAMAGE THIS FIGHT ONLY
-	local dmgCard = UI.box(parent, "THIS FIGHT", 0.34, 0.245, 0.645, 0.495, C.Cyan, C.Inset)
-	Theme.gradient(dmgCard, C.PlateBottom, C.Track, 90)
-	Theme.text("Heading", "DAMAGE THIS FIGHT", C.Muted, scale(0.05, 0.12), scale(0.90, 0.20), dmgCard, {
-		strokeThickness = 1.6,
-		zIndex = 7,
-	})
-
-	local valRow = Instance.new("Frame")
-	valRow.Name = "ValueRow"
-	valRow.BackgroundTransparency = 1
-	valRow.Position = scale(0.06, 0.38)
-	valRow.Size = scale(0.88, 0.44)
-	valRow.ZIndex = 7
-	valRow.Parent = dmgCard
-
-	local dmgIcon = Theme.icon("Icon", Icons.Atk, scale(0.06, 0.5), scale(0.18, 0.84), valRow, true)
-	dmgIcon.AnchorPoint = Vector2.new(0, 0.5)
-	dmgIcon.ZIndex = 8
-	local dmgValue = Theme.text("Value", "0", C.CyanLight, scale(0.24, 0.06), scale(0.72, 0.88), valRow, {
-		align = left,
-		strokeThickness = 2.6,
-		zIndex = 8,
-	})
-
-	-- Right Bottom: LEAVE | AUTO FIGHT | FIGHT AGAIN
-	local leave = UI.button(parent, "Leave", "LEAVE", 0.340, 0.785, 0.195, 0.185, P.Leave)
-	local autoBtn = UI.button(parent, "AutoFight", "AUTO FIGHT", 0.548, 0.785, 0.220, 0.185, AUTO_PALETTE)
-	local again = UI.button(parent, "Again", "FIGHT AGAIN", 0.781, 0.785, 0.204, 0.185, P.AutoOn)
+	local function metric(key: string, label: string, x: number, y: number, tint: Color3)
+		local box = UI.box(parent, key, x, y, 0.314, 0.174, tint, C.Inset)
+		Theme.gradient(box, C.PlateTop, C.Track, 90)
+		local heading = Theme.text(
+			"Heading",
+			label,
+			C.Muted,
+			scale(0.05, 0.08),
+			scale(0.9, 0.32),
+			box,
+			{ strokeThickness = 1.3, zIndex = 7 }
+		)
+		local amount = Theme.text(
+			"Value",
+			"—",
+			tint,
+			scale(0.04, 0.44),
+			scale(0.92, 0.48),
+			box,
+			{ strokeThickness = 1.8, zIndex = 8 }
+		)
+		return amount, heading
+	end
+	local dmgValue = metric("ThisFight", "THIS FIGHT", 0.34, 0.23, C.CyanLight)
+	local total = metric("Total", "EVENT TOTAL", 0.671, 0.23, C.GoldLight)
+	local rank, rankTitle = metric("Rank", "CURRENT RANK", 0.34, 0.43, C.PurpleLight)
+	local bags, bagTitle = metric("Bags", "PROJECTED BAGS", 0.671, 0.43, C.EmeraldLight)
+	local status = Theme.text(
+		"Progress",
+		"",
+		C.GoldLight,
+		scale(0.34, 0.62),
+		scale(0.645, 0.062),
+		parent,
+		{ zIndex = 8, strokeThickness = 1.4 }
+	)
+	local track = UI.box(parent, "BagTrack", 0.34, 0.70, 0.645, 0.043, C.Steel, C.Inset)
+	local fill = Kit.frame("Progress", C.White, scale(0, 0), scale(0, 1), track)
+	fill.ZIndex = 9
+	Theme.gradient(fill, C.CyanLight, C.Emerald, 0)
+	local leave = UI.button(parent, "Leave", "LEAVE", 0.015, 0.79, 0.19, 0.175, P.Leave)
+	local event = UI.button(parent, "Event", "VIEW EVENT", 0.22, 0.79, 0.233, 0.175, P.SpeedNormal)
+	local autoBtn = UI.button(parent, "AutoFight", "AUTO FIGHT", 0.47, 0.79, 0.223, 0.175, AUTO_PALETTE)
+	local again = UI.button(parent, "Again", "FIGHT AGAIN", 0.71, 0.79, 0.275, 0.175, P.AutoOn)
+	local viewBags = UI.button(parent, "ViewBags", "VIEW BAGS", 0.71, 0.79, 0.275, 0.175, P.AutoOn)
+	local nextSpawn = Theme.text(
+		"NextSpawn",
+		"",
+		C.Muted,
+		scale(0.465, 0.80),
+		scale(0.23, 0.14),
+		parent,
+		{ zIndex = 8, strokeThickness = 1.5 }
+	)
+	local function receipt(r: Result, s: State?, paid: any, seconds: number?, live: boolean)
+		local you = if s then s.you else nil
+		local count = if paid then paid.bags elseif you then you.paid else nil
+		local damage = if paid and paid.damage
+			then paid.damage
+			else math.max(r.total or r.damage, if you then you.damage else 0)
+		local position = if paid then paid.rank elseif you then you.rank else nil
+		local base = Rules.damageBags(damage)
+		local bonus = if damage > 0 then Rules.rankBags(position) else 0
+		total.Text = commas(damage)
+		rankTitle.Text = if count ~= nil then "FINAL RANK" else "CURRENT RANK"
+		rank.Text = if position
+			then `#{position}`
+			elseif damage == 0 then "UNRANKED"
+			elseif not you and count == nil then "AWAITING RANK"
+			else "OUTSIDE TOP " .. tostring(if count ~= nil then #Config.TOP_EXTRA else Config.BOARD_SIZE)
+		bagTitle.Text = if count ~= nil then "BAGS PAID" else "PROJECTED BAGS"
+		bags.Text = if count ~= nil then tostring(count) else `{base} + {bonus} RANK`
+		local closed = (s ~= nil and not live) or count ~= nil or r.ending == "Fell" or r.ending == "Closed"
+		local progress = 1
+		status.Text = "ALL DAMAGE MILESTONES REACHED"
+		for _, step in Config.BAG_STEPS do
+			if step.damage > damage then
+				status.Text = commas(step.damage - damage) .. " DAMAGE TO NEXT BAG"
+				progress = damage / step.damage
+				break
+			end
+		end
+		fill.Size = scale(progress, 1)
+		if count ~= nil then
+			status.Text = if count > 0 then "DELIVERED TO BAG • MISC" else "NO BAGS EARNED"
+		elseif closed then
+			status.Text = if damage > 0 then "FINAL RANKS PENDING" else "NO DAMAGE CREDITED"
+		elseif not s then
+			status.Text = "UPDATING STANDINGS..."
+		end
+		autoBtn.root.Visible = not closed
+		again.root.Visible = not closed
+		viewBags.root.Visible = count ~= nil and count > 0
+		nextSpawn.Visible = closed
+		nextSpawn.Size = scale(if viewBags.root.Visible then 0.226 else 0.505, 0.14)
+		nextSpawn.Text = if seconds and seconds > 0 then "NEXT BOSS IN " .. clock(seconds) else "VIEW CURRENT EVENT"
+	end
 
 	local function update(result: Result)
 		local boss = Bosses.byId[result.boss]
@@ -707,7 +781,7 @@ local function resultPage(parent: Frame)
 
 		dmgValue.Text = commas(result.damage)
 	end
-	return again, autoBtn, leave, update
+	return again, autoBtn, leave, update, event, viewBags, receipt
 end
 
 -- =============================================================================
@@ -923,7 +997,8 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	-- Fight Result Page
 	local summary = UI.box(root, "Summary", 0.01, 0, 0.98, 1)
 	summary.BackgroundTransparency = 1
-	local again, autoBtn, leave, updateResult = resultPage(summary)
+	local again, autoBtn, leave, updateResult, eventBtn, viewBags, receipt = resultPage(summary)
+	local payments: { [number]: any } = {}
 
 	-- Floating Toast Notice
 	local notice = Theme.text("Notice", "", C.GoldLight, scale(0.12, 0.42), scale(0.76, 0.14), root, {
@@ -953,7 +1028,13 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	end
 
 	local function canFight(s: State?)
-		return s ~= nil and s.open and not s.fell and now(s) < (s.escapesAt or s.endsAt) and not pending
+		return s ~= nil
+			and s.open
+			and not s.fell
+			and now(s) < (s.escapesAt or s.endsAt)
+			and not pending
+			and not payments[s.window]
+			and (not result or (result.window == s.window and result.ending ~= "Closed" and result.ending ~= "Fell"))
 	end
 
 	local start: () -> ()
@@ -973,6 +1054,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 				else "ESCAPED"
 		)
 		if result then
+			receipt(result, s, payments[result.window], if s then s.endsAt - now(s) else nil, live or pending)
 			if s and s.open and now(s) >= (s.escapesAt or s.endsAt) then
 				s.open = false
 			end
@@ -990,10 +1072,10 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 						return
 					end
 					autoBtn.setPalette(P.AutoOn)
-					autoBtn.setText(`AUTO ({math.ceil(waitLeft)}S)`)
+					autoBtn.setText(`STOP ({math.ceil(waitLeft)}S)`)
 				else
 					autoBtn.setPalette(P.AutoOn)
-					autoBtn.setText("AUTO: ON")
+					autoBtn.setText("STOP")
 				end
 			else
 				autoBtn.setPalette(if live then AUTO_PALETTE else P.AutoOff)
@@ -1225,6 +1307,24 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 		callbacks.watch(true, if finished then finished.window else nil)
 	end
 
+	eventBtn.root.Activated:Connect(function()
+		if pending or not result then
+			return
+		end
+		close()
+		show(nil)
+	end)
+	viewBags.root.Activated:Connect(function()
+		if pending or not result then
+			return
+		end
+		autoFight = false
+		autoTriggerAt = nil
+		hide()
+		if callbacks.bags then
+			callbacks.bags()
+		end
+	end)
 	return {
 		open = function()
 			show(nil)
@@ -1257,7 +1357,19 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			local r = result
 			callbacks.watch(true, if r then r.window else nil)
 		end,
-		paid = function(_p) end,
+		paid = function(p)
+			payments[p.window] = p
+			for window in payments do
+				if window < p.window - 2 then
+					payments[window] = nil
+				end
+			end
+			if result and p.window == result.window then
+				autoFight = false
+				autoTriggerAt = nil
+				tickUI()
+			end
+		end,
 		autoOn = function()
 			return autoFight
 		end,

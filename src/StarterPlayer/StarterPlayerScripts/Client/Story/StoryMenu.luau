@@ -28,6 +28,9 @@ local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local ResultKit = require(script.Parent.Parent.UI.ResultKit)
+local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
+type AutoMode = "Off" | "Next" | "Repeat"
 local GearPreview = require(script.Parent.Parent.UI.GearPreview)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -51,6 +54,9 @@ export type Callbacks = {
 	onBack: (() -> ())?,
 	-- The result's LEAVE: back to the Infinite run.
 	onInfinite: () -> (),
+	onAuto: ((AutoMode) -> ())?,
+	onEdit: (() -> ())?,
+	onBag: (() -> ())?,
 }
 
 type ChapterCard = {
@@ -153,6 +159,17 @@ type Result = {
 	-- The result shown, and the stage its NEXT STAGE starts (nil if none).
 	shown: StoryResult?,
 	nextKey: string?,
+	edit: SuperheroTheme.ArcadeButton,
+	auto: SuperheroTheme.ArcadeButton,
+	stop: SuperheroTheme.ArcadeButton,
+	loss: SuperheroTheme.ArcadeButton,
+	inspect: TextButton,
+	timer: number,
+	autoMode: AutoMode,
+	exitOnLoss: boolean,
+	bagFull: boolean,
+	unlock: Difficulty?,
+	dismiss: (() -> ())?,
 	version: number,
 }
 
@@ -1268,7 +1285,7 @@ local function buildResult(menuLayer: Frame): Result
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Position = UDim2.fromScale(0.5, 0.5)
-	holder.Size = UDim2.fromScale(0.58 / 3, 0.78 / 3)
+	holder.Size = UDim2.fromScale(0.72 / 3, 0.88 / 3)
 	holder.ZIndex = 21
 	holder.Parent = shade
 	local scale = Instance.new("UIScale")
@@ -1326,13 +1343,13 @@ local function buildResult(menuLayer: Frame): Result
 	local starHolder = Instance.new("Frame")
 	starHolder.Name = "Stars"
 	starHolder.BackgroundTransparency = 1
-	starHolder.Position = UDim2.fromScale(0.28, 0.185)
-	starHolder.Size = UDim2.fromScale(0.44, 0.135)
+	starHolder.Position = UDim2.fromScale(0.045, 0.195)
+	starHolder.Size = UDim2.fromScale(0.32, 0.132)
 	starHolder.ZIndex = 24
 	starHolder.Parent = body
 	local stars = starRow("Row", starHolder, 3, 24, 0.06)
 
-	local newBest = frame("NewBest", COLORS.White, UDim2.fromScale(0.74, 0.22), UDim2.fromScale(0.21, 0.068), body, 25)
+	local newBest = frame("NewBest", COLORS.White, UDim2.fromScale(0.09, 0.338), UDim2.fromScale(0.23, 0.054), body, 25)
 	SuperheroTheme.corner(newBest, 3)
 	SuperheroTheme.gradient(newBest, COLORS.GoldLight, COLORS.Amber, 90)
 	SuperheroTheme.stroke(newBest, COLORS.Ink, 1.6)
@@ -1348,7 +1365,7 @@ local function buildResult(menuLayer: Frame): Result
 
 	-- Recessed Star Checklist Card
 	local checklist =
-		frame("Checklist", COLORS.Inset, UDim2.fromScale(0.08, 0.335), UDim2.fromScale(0.84, 0.18), body, 23)
+		frame("Checklist", COLORS.Inset, UDim2.fromScale(0.395, 0.194), UDim2.fromScale(0.56, 0.196), body, 23)
 	SuperheroTheme.corner(checklist, 4)
 	SuperheroTheme.stroke(checklist, COLORS.SteelDeep, 1.5)
 
@@ -1408,8 +1425,8 @@ local function buildResult(menuLayer: Frame): Result
 		"RewardsTitle",
 		"REWARDS EARNED",
 		COLORS.Muted,
-		UDim2.fromScale(0.05, 0.525),
-		UDim2.fromScale(0.9, 0.036),
+		UDim2.fromScale(0.05, 0.399),
+		UDim2.fromScale(0.9, 0.046),
 		body,
 		{ strokeThickness = 1.2, zIndex = 24 }
 	)
@@ -1432,16 +1449,16 @@ local function buildResult(menuLayer: Frame): Result
 		return strip
 	end
 
-	local rewards = chipRow("Rewards", 0.57, 0.095, body)
+	local rewards = chipRow("Rewards", 0.452, 0.097, body)
 
 	-- Gear Drops section (framed tray)
 	local dropsSection =
-		frame("DropsSection", COLORS.Inset, UDim2.fromScale(0.05, 0.68), UDim2.fromScale(0.90, 0.115), body, 23)
+		frame("DropsSection", COLORS.Inset, UDim2.fromScale(0.05, 0.568), UDim2.fromScale(0.90, 0.103), body, 23)
 	SuperheroTheme.corner(dropsSection, 4)
 	SuperheroTheme.stroke(dropsSection, COLORS.SteelDeep, 1.4)
 	SuperheroTheme.text(
 		"DropsLabel",
-		"GEAR DROPPED",
+		"VIEW LOOT  >",
 		COLORS.Muted,
 		UDim2.fromScale(0.025, 0.06),
 		UDim2.fromScale(0.24, 0.88),
@@ -1467,8 +1484,8 @@ local function buildResult(menuLayer: Frame): Result
 		"Note",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.05, 0.805),
-		UDim2.fromScale(0.90, 0.045),
+		UDim2.fromScale(0.04, 0.676),
+		UDim2.fromScale(0.92, 0.052),
 		body,
 		{ strokeThickness = 1.3, zIndex = 24 }
 	)
@@ -1508,9 +1525,16 @@ local function buildResult(menuLayer: Frame): Result
 		return made
 	end
 	local infinite = actionBtn("Infinite", "LEAVE", 1, SuperheroTheme.PALETTES.Leave)
+	local edit = actionBtn("Edit", "EDIT TEAM", 3, MAP_PALETTE)
+	local auto = ResultKit.button(body, "Auto", "AUTO OFF", 0.038, 0.742, 0.29, 0.098, MAP_PALETTE, nil)
+	local loss = ResultKit.button(body, "OnLoss", "LOSS • STAY", 0.347, 0.742, 0.305, 0.098, MAP_PALETTE, nil)
+	local stop = ResultKit.button(body, "Stop", "STOP", 0.67, 0.742, 0.29, 0.098, REPLAY_PALETTE, nil)
+	local inspect = MenuKit.blankButton("Inspect", COLORS.Ink, UDim2.new(), UDim2.fromScale(1, 1), dropsSection)
+	inspect.BackgroundTransparency = 1
+	inspect.ZIndex = 29
 	local map = actionBtn("Map", "MAP", 2, MAP_PALETTE)
-	local replay = actionBtn("Replay", "REPLAY", 3, REPLAY_PALETTE)
-	local nextStage = actionBtn("Next", "NEXT STAGE", 4, NEXT_PALETTE)
+	local replay = actionBtn("Replay", "REPLAY", 4, REPLAY_PALETTE)
+	local nextStage = actionBtn("Next", "NEXT STAGE", 5, NEXT_PALETTE)
 
 	return {
 		shade = shade,
@@ -1539,6 +1563,15 @@ local function buildResult(menuLayer: Frame): Result
 		nextStage = nextStage,
 		shown = nil,
 		nextKey = nil,
+		edit = edit,
+		stop = stop,
+		auto = auto,
+		loss = loss,
+		inspect = inspect,
+		timer = 0,
+		autoMode = "Off",
+		exitOnLoss = false,
+		bagFull = false,
 		version = 0,
 	}
 end
@@ -2350,13 +2383,89 @@ local function lockedReason(menu: StoryMenu): string?
 	return nil
 end
 
+local function setAuto(menu: StoryMenu, mode: AutoMode)
+	local result = menu.result
+	result.timer += 1
+	result.autoMode = mode
+	result.auto.setText("AUTO • " .. string.upper(mode))
+	local action = mode ~= "Off" or result.bagFull
+	local shown = result.shown
+	local enabled = shown ~= nil and shown.won and not result.bagFull
+	result.auto.root.Visible = enabled
+	result.loss.root.Visible = enabled
+	result.auto.setPalette(if mode == "Off" then MAP_PALETTE else NEXT_PALETTE)
+	result.auto.root.Size = UDim2.fromScale(if action then 0.29 else 0.45, 0.098)
+	result.loss.root.Position = UDim2.fromScale(if action then 0.347 else 0.51, 0.742)
+	result.loss.root.Size = UDim2.fromScale(if action then 0.305 else 0.45, 0.098)
+	result.stop.root.Visible = action
+	result.stop.root.Position = UDim2.fromScale(if enabled then 0.67 else 0.275, 0.742)
+	result.stop.root.Size = UDim2.fromScale(if enabled then 0.29 else 0.45, 0.098)
+	result.stop.setText(if result.bagFull then "MANAGE BAG" else "STOP")
+	result.stop.root.Interactable = action
+	result.stop.setPalette(if result.bagFull then MAP_PALETTE else REPLAY_PALETTE)
+	result.buttonRow.Size = UDim2.fromScale(0.93, if enabled or action then 0.115 else 0.155)
+	result.buttonRow.Position = UDim2.fromScale(0.035, if enabled or action then 0.862 else 0.802)
+	local changed = menu.callbacks.onAuto
+	if changed then
+		changed(mode)
+	end
+end
+
+local function route(menu: StoryMenu)
+	local result = menu.result
+	local shown = result.shown
+	if not shown then
+		return
+	end
+	local difficulty = StoryRules.readDifficulty(shown.difficulty)
+	if not difficulty then
+		return
+	end
+	local progress = progressOf(menu)
+	local following = StoryRules.following(shown.key)
+	local act = StoryDefinitions.numbers(shown.key)
+	result.nextKey = if shown.won
+			and following
+			and StoryRules.unlocked(progress, difficulty, following)
+		then following
+		else nil
+	local higher = if difficulty == "Normal" then "Hard" elseif difficulty == "Hard" then "Nightmare" else nil
+	result.unlock = if shown.won
+			and not following
+			and higher
+			and StoryRules.difficultyCleared(progress, difficulty, act)
+		then higher
+		else nil
+	result.nextStage.root.Visible = result.nextKey ~= nil or result.unlock ~= nil
+	result.nextStage.setText(if result.unlock then "VIEW " .. string.upper(result.unlock) else "NEXT STAGE")
+	result.edit.root.Visible = not shown.won
+	result.replay.setText(if shown.won then "REPLAY" else "RETRY")
+	result.replay.setPalette(if result.nextStage.root.Visible then REPLAY_PALETTE else NEXT_PALETTE)
+	local width = if result.nextStage.root.Visible or not shown.won then 0.232 else 0.31
+	for _, b in { result.infinite, result.map, result.edit, result.replay, result.nextStage } do
+		b.root.Size = UDim2.fromScale(width, 1)
+	end
+	local view = menu.view
+	local before = result.bagFull
+	result.bagFull = view ~= nil and #view.gear >= GearConfig.BAG
+	if before ~= result.bagFull then
+		setAuto(menu, "Off")
+	end
+end
 -- The result's LEAVE, REPLAY (or RETRY) and NEXT STAGE, from a tap or from AUTO (autoContinue).
 local function resultLeave(menu: StoryMenu)
+	if not menu.result.shade.Visible then
+		return
+	end
+	setAuto(menu, "Off")
 	StoryMenu.hideResult(menu)
 	menu.callbacks.onInfinite()
 end
 
 local function resultReplay(menu: StoryMenu)
+	if not menu.result.shade.Visible then
+		return
+	end
 	local shown = menu.result.shown
 	local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
 	StoryMenu.hideResult(menu)
@@ -2366,11 +2475,16 @@ local function resultReplay(menu: StoryMenu)
 end
 
 local function resultNext(menu: StoryMenu)
+	if not menu.result.shade.Visible then
+		return
+	end
 	local shown = menu.result.shown
 	local nextKey = menu.result.nextKey
 	local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
 	StoryMenu.hideResult(menu)
-	if nextKey and difficulty then
+	if shown and menu.result.unlock then
+		StoryMenu.open(menu, StoryDefinitions.key(StoryDefinitions.numbers(shown.key), 1, 1), menu.result.unlock)
+	elseif nextKey and difficulty then
 		menu.callbacks.onFight(nextKey, difficulty)
 	end
 end
@@ -2514,12 +2628,70 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		end)
 	end
 
+	result.auto.root.Activated:Connect(function()
+		local mode = result.autoMode
+		local nextMode: AutoMode = if mode == "Off" and result.nextKey
+			then "Next"
+			elseif mode == "Repeat" then "Off"
+			else "Repeat"
+		StoryMenu.autoContinue(menu, nextMode, 3)
+	end)
+	result.stop.root.Activated:Connect(function()
+		setAuto(menu, "Off")
+		if result.bagFull and callbacks.onBag then
+			StoryMenu.hideResult(menu)
+			callbacks.onBag()
+		end
+	end)
+	result.loss.root.Activated:Connect(function()
+		result.exitOnLoss = not result.exitOnLoss
+		result.loss.setText(if result.exitOnLoss then "LOSS • LEAVE" else "LOSS • STAY")
+		result.loss.setPalette(if result.exitOnLoss then REPLAY_PALETTE else MAP_PALETTE)
+		StoryMenu.autoContinue(menu, result.autoMode, 3)
+	end)
+	result.edit.root.Activated:Connect(function()
+		setAuto(menu, "Off")
+		StoryMenu.hideResult(menu)
+		if callbacks.onEdit then
+			callbacks.onEdit()
+		end
+	end)
+	result.inspect.Activated:Connect(function()
+		local s = result.shown
+		if not s or result.dismiss then
+			return
+		end
+		setAuto(menu, "Off")
+		local items = table.clone(s.gear)
+		for _, sale in s.sales or {} do
+			table.insert(items, sale)
+		end
+		result.dismiss = ResultKit.dialog(
+			menuLayer,
+			"LOOT DETAILS",
+			`{#s.gear} KEPT   •   {#items - #s.gear} SOLD`,
+			items,
+			{
+				{
+					label = "BACK TO RESULTS",
+					palette = MAP_PALETTE,
+					go = function()
+						result.dismiss = nil
+					end,
+				},
+			},
+			function()
+				result.dismiss = nil
+			end
+		)
+	end)
 	result.infinite.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
 		resultLeave(menu)
 	end)
 	result.map.root.Activated:Connect(function()
 		local shown = result.shown
+		setAuto(menu, "Off")
 		SoundPlayer.play("ui_click")
 		StoryMenu.hideResult(menu)
 		if shown then
@@ -2580,6 +2752,9 @@ end
 
 function StoryMenu.setData(menu: StoryMenu, view: PlayerView)
 	menu.view = view
+	if menu.result.shade.Visible then
+		route(menu)
+	end
 	if menu.modal.shade.Visible then
 		refresh(menu)
 	end
@@ -2710,10 +2885,13 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		then "0 HEROES FELL"
 		elseif shown.falls == 1 then "1 HERO FELL"
 		else `{shown.falls} HEROES FELL`
-	result.lines[3].Text = `{string.format("%.1f", shown.seconds)}S / {limit}S TIME LIMIT`
+	result.lines[3].Text = `{string.format("%.1f", shown.seconds)}S / {limit}S STAR TARGET`
 	for index = 1, 3 do
 		result.checks[index].Visible = met[index]
-		result.crosses[index].Visible = not met[index]
+		result.crosses[index].Visible = not met[index] and (index ~= 3 or shown.won)
+		if index == 3 and not shown.won then
+			result.lines[index].Text = "TIME STAR REQUIRES A WIN"
+		end
 		result.lines[index].TextColor3 = if met[index] then COLORS.OffWhite else COLORS.Muted
 	end
 
@@ -2730,9 +2908,13 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		rewardChip(result.rewards, order, icon, text, color, rimColor, width)
 	end
 	local notes = {}
-	result.rewardsLabel.Visible = shown.won
+	result.rewardsLabel.Visible = true
+	result.rewardsLabel.Text = if shown.won then "REWARDS EARNED" else "TEAM DEFEATED"
+	if not shown.won then
+		add(nil, "EDIT YOUR TEAM OR TRY AGAIN", COLORS.GoldLight, COLORS.GoldDeep, 0.72)
+	end
 	if shown.won then
-		add(UiIcons.Gem, `+{shown.gems}`, COLORS.CyanLight, COLORS.CyanDeep, 0.145)
+		add(UiIcons.Gem, `+{shown.gems}`, COLORS.CyanLight, COLORS.CyanDeep, 0.165)
 		add(nil, `+{shown.xp}\u{00A0}XP`, COLORS.EmeraldLight, COLORS.EmeraldDeep, 0.175)
 		if shown.smallScrolls > 0 then
 			add(UiIcons.Scrolls.small, `+{shown.smallScrolls}`, COLORS.OffWhite, COLORS.Steel, 0.125)
@@ -2754,7 +2936,7 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 			add(UiIcons.Materials[material.id], `+{shown.materials}`, material.color, material.color, 0.13)
 		end
 		if shown.firstClear and shown.firstClearGems > 0 then
-			add(UiIcons.Gem, `+{shown.firstClearGems}\u{00A0}1ST`, COLORS.GoldLight, COLORS.Gold, 0.175)
+			result.rewardsLabel.Text = `INCLUDES {shown.firstClearGems} FIRST-CLEAR GEMS`
 		end
 		if shown.levelsGained > 0 then
 			table.insert(notes, "LEVEL UP!")
@@ -2771,16 +2953,26 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	elseif #shown.gear > 0 then
 		table.insert(notes, "DROPPED GEAR KEPT")
 	else
-		table.insert(notes, "UPGRADE TEAM & RETRY")
+		table.insert(notes, "NO GEAR KEPT")
 	end
 
 	local drops = table.clone(shown.gear)
+	for _, sale in shown.sales or {} do
+		table.insert(drops, sale)
+	end
 	table.sort(drops, function(a, b)
 		local rankA = RARITY_RANK[GearDefinitions[a.gearId].rarity] or 0
 		local rankB = RARITY_RANK[GearDefinitions[b.gearId].rarity] or 0
 		return rankA > rankB
 	end)
-	result.dropsSection.Visible = #drops > 0
+	result.dropsSection.Visible = true
+	result.inspect.Interactable = #drops > 0
+	if #drops == 0 then
+		rewardChip(result.drops, 1, nil, "NO GEAR THIS RUN", COLORS.Muted, COLORS.SteelDeep, 0.86)
+	end
+	local heading = result.dropsSection:FindFirstChild("DropsLabel") :: TextLabel
+	heading.Text = if #drops == 0 then "DROPS" else "VIEW LOOT >"
+	heading.TextColor3 = if #drops == 0 then COLORS.Muted else COLORS.CyanLight
 	for index, drop in drops do
 		if index > RESULT_GEAR then
 			rewardChip(result.drops, index, nil, `+{#drops - RESULT_GEAR}`, COLORS.PurpleLight, COLORS.Purple, 0.12)
@@ -2788,10 +2980,11 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 		end
 		gearChip(result.drops, index, drop.gearId)
 	end
-	local soldCount = shown.gearSold + (shown.gearAutoSold or 0)
-	local soldGemsTotal = shown.gearSoldGems + (shown.gearAutoSoldGems or 0)
-	if soldCount > 0 then
-		table.insert(notes, `SOLD {soldCount}: +{SuperheroTheme.withCommas(soldGemsTotal)} GEMS`)
+	if shown.gearSold > 0 then
+		table.insert(notes, `BAG FULL • SOLD {shown.gearSold} +{shown.gearSoldGems} GEMS`)
+	end
+	if (shown.gearAutoSold or 0) > 0 then
+		table.insert(notes, `AUTO-SOLD {shown.gearAutoSold} +{shown.gearAutoSoldGems} GEMS`)
 	end
 
 	-- Auto-fit reward chips if a big boss/first-clear win produces many chips
@@ -2812,25 +3005,8 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	result.note.Text = table.concat(notes, "  •  ")
 	result.note.TextColor3 = if shown.won then COLORS.GoldLight else COLORS.Muted
 
-	local progress = progressOf(menu)
-	local following = StoryRules.following(shown.key)
-	local nextKey: string? = nil
-	if shown.won and following then
-		local _, nextChapter = StoryDefinitions.find(following)
-		if nextChapter and nextChapter.playable and StoryRules.unlocked(progress, difficulty, following) then
-			nextKey = following
-		end
-	end
-	result.nextKey = nextKey
-	result.nextStage.root.Visible = nextKey ~= nil
-	result.replay.setText(if shown.won then "REPLAY" else "RETRY")
-
-	-- Symmetrical button widths (3 buttons vs 4 buttons)
-	local btnWidth = if nextKey ~= nil then 0.232 else 0.30
-	result.infinite.root.Size = UDim2.fromScale(btnWidth, 1)
-	result.map.root.Size = UDim2.fromScale(btnWidth, 1)
-	result.replay.root.Size = UDim2.fromScale(btnWidth, 1)
-	result.nextStage.root.Size = UDim2.fromScale(btnWidth, 1)
+	route(menu)
+	setAuto(menu, "Off")
 
 	lightStars(result.stars, 0)
 	result.shade.Visible = true
@@ -2857,42 +3033,77 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	end
 end
 
--- The battle screen's AUTO (BattleView, owner 2026-12-16): the result shown goes on by itself after
--- seconds, counting down on the button it will press. After a win, "Next" plays the next stage
--- (or this one again when there's none) and "Repeat" this one again; after a loss it LEAVES for the
--- Infinite run ("map after map until you lose"). Any tap that hides the result stops it.
-function StoryMenu.autoContinue(menu: StoryMenu, mode: "Next" | "Repeat", seconds: number)
-	local result = menu.result
-	local shown = result.shown
-	if shown == nil or not result.shade.Visible then
+function StoryMenu.autoContinue(menu: StoryMenu, mode: AutoMode, seconds: number)
+	local r = menu.result
+	local shown = r.shown
+	if not shown or not r.shade.Visible then
 		return
 	end
-	local version = result.version
-	local button, label, go
-	if not shown.won then
-		button, label, go = result.infinite, "LEAVE", resultLeave
-	elseif mode == "Next" and result.nextKey then
-		button, label, go = result.nextStage, "NEXT STAGE", resultNext
-	else
-		button, label, go = result.replay, "REPLAY", resultReplay
+	setAuto(menu, if r.bagFull then "Off" else mode)
+	if r.autoMode == "Off" then
+		return
 	end
-	local deadline = os.clock() + seconds
-	task.spawn(function()
-		while result.version == version and result.shade.Visible do
-			local left = deadline - os.clock()
-			if left <= 0 then
-				button.setText(label)
-				go(menu)
+	if not shown.won and not r.exitOnLoss then
+		setAuto(menu, "Off")
+		return
+	end
+	if shown.won and mode == "Next" and not r.nextKey then
+		local token = r.timer
+		local deadline = os.clock() + seconds
+		r.stop.setText("STOP • CHECKING")
+		task.spawn(function()
+			-- The progress event can arrive after the battle result on a different remote.
+			while
+				r.timer == token
+				and r.shade.Visible
+				and not r.nextKey
+				and StoryRules.following(shown.key)
+				and os.clock() < deadline
+			do
+				task.wait(0.1)
+			end
+			if r.timer ~= token or not r.shade.Visible then
 				return
 			end
-			button.setText(`{label} ({math.ceil(left)})`)
+			if r.nextKey then
+				StoryMenu.autoContinue(menu, "Next", seconds)
+				return
+			end
+			setAuto(menu, "Off")
+			r.note.Text = if r.unlock then "DIFFICULTY UNLOCKED" else "AUTO STOPPED • CHECK THE MAP"
+		end)
+		return
+	end
+	local token = r.timer
+	local deadline = os.clock() + seconds
+	local action = if not shown.won then resultLeave elseif mode == "Next" then resultNext else resultReplay
+	local label = if not shown.won then "EXIT" elseif mode == "Next" then "NEXT" else "REPLAY"
+	r.stop.root.Interactable = true
+	r.stop.setPalette(REPLAY_PALETTE)
+	task.spawn(function()
+		while r.timer == token and r.shade.Visible do
+			local left = deadline - os.clock()
+			if left <= 0 then
+				if mode == "Next" and shown.won and not r.nextKey then
+					setAuto(menu, "Off")
+					return
+				end
+				action(menu)
+				return
+			end
+			r.stop.setText(`STOP {label} ({math.ceil(left)})`)
 			task.wait(0.1)
 		end
-		button.setText(label)
 	end)
 end
 
 function StoryMenu.hideResult(menu: StoryMenu)
+	local r = menu.result
+	r.timer += 1
+	if r.dismiss then
+		r.dismiss()
+		r.dismiss = nil
+	end
 	menu.result.version += 1
 	menu.result.shade.Visible = false
 end

@@ -322,6 +322,7 @@ export type StoryDrop = {
 	gearId: string,
 	quality: number,
 }
+export type GearSale = { gearId: string, quality: number, gems: number, auto: boolean }
 
 -- How a story stage ended and what it gave (BattleService sends it to the screen).
 export type StoryResult = {
@@ -350,6 +351,7 @@ export type StoryResult = {
 	material: string,
 	materials: number,
 	gear: { StoryDrop },
+	sales: { GearSale }?,
 	-- Gear that dropped while the bag was full (GearConfig.BAG), and so was sold on the spot: how
 	-- many pieces, and the gems they made (not in `gems`).
 	gearSold: number,
@@ -389,6 +391,7 @@ export type BossRushResult = {
 	seedsOwned: number,
 	-- Only gear from a clear can enter the bag or be sold. Forfeited drops are for the result UI.
 	forfeitedGear: { StoryDrop },
+	sales: { GearSale }?,
 	gear: { StoryDrop },
 	gearSold: number,
 	gearSoldGems: number,

@@ -45,6 +45,7 @@ export type Party = {
 	free: number,
 	petOwner: number?,
 	autoRaid: boolean,
+	rematch: boolean?,
 	remaining: number?,
 }
 export type Send = (string, any?, any?) -> ()
@@ -630,6 +631,7 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			else "WAITING FOR THE LEADER TO PICK A PET")
 		elseif #p.members < 2 then "INVITE A PLAYER OR WAIT FOR SOMEONE TO JOIN"
 		elseif p.free > 0 then "TAP AN OPEN SLOT TO ADD A HERO"
+		elseif p.rematch and not mine then "REMATCH REQUESTED • READY UP OR LEAVE"
 		elseif not mine then "CHECK YOUR TEAM AND TAP READY"
 		elseif not ready then "WAITING FOR EVERYONE TO READY UP"
 		elseif leader then "EVERYONE IS READY!"
@@ -639,7 +641,7 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 		zIndex = 8,
 	})
 
-	button(root, "LeaveParty", "LEAVE", 0.010, 0.822, 0.172, 0.150, FIGHT_PALETTE, function()
+	button(root, "LeaveParty", "LEAVE PARTY", 0.010, 0.822, 0.172, 0.150, P.Leave, function()
 		if fighting then
 			navigate("Confirm")
 		else
@@ -695,7 +697,7 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			local start = button(
 				root,
 				"Start",
-				"START RAID",
+				if p.rematch then "REMATCH" else "START RAID",
 				0.725,
 				0.822,
 				0.265,

@@ -32,6 +32,7 @@ local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local ResultKit = require(script.Parent.Parent.UI.ResultKit)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -87,6 +88,7 @@ export type Callbacks = {
 	onBack: (() -> ())?,
 	-- The result's LEAVE: back to the Infinite run.
 	onLeave: () -> (),
+	onEdit: (() -> ())?,
 	-- CRAFT on boss `number`'s Divine piece (the server answers: crafted, craftRefused).
 	onCraft: (number: number) -> (),
 }
@@ -219,11 +221,14 @@ export type BossRushMenu = {
 	resultSeedSub: TextLabel,
 	resultGearTray: Frame,
 	resultGearHeader: TextLabel,
-	resultGear: { RarityCard },
+	resultGear: RarityCard,
+	resultGearName: TextLabel,
 	resultDefeatCard: Frame,
 	resultDefeatTitle: TextLabel,
 	resultDefeatSub: TextLabel,
 	resultNote: TextLabel,
+	resultClock: TextLabel,
+	dismiss: (() -> ())?,
 	setResultActions: (BossRushResult) -> (),
 }
 
@@ -2294,7 +2299,7 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 		name = "BossRushResult",
 		title = "CELESTIAL RUSH",
 		parent = menuLayer,
-		size = UDim2.fromScale(0.62, 0.70),
+		size = UDim2.fromScale(0.73, 0.81),
 	})
 	CelestialTheme.dressModal(result)
 	local content = result.content
@@ -2362,6 +2367,20 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 		UDim2.fromScale(0.06, 0.08),
 		UDim2.fromScale(0.88, 0.84),
 		tagPill,
+		{ strokeThickness = 1.4, zIndex = 9 }
+	)
+
+	local clockBox = box("ResetClock", UDim2.new(), UDim2.fromScale(0.34, 0.92), pillRow, 8, BASE_COLORS.Track)
+	clockBox.LayoutOrder = 3
+	SuperheroTheme.corner(clockBox, 3)
+	SuperheroTheme.stroke(clockBox, COLORS.CyanLight, 1.4)
+	menu.resultClock = SuperheroTheme.text(
+		"Time",
+		"",
+		COLORS.CyanLight,
+		UDim2.fromScale(0.025, 0.08),
+		UDim2.fromScale(0.95, 0.84),
+		clockBox,
 		{ strokeThickness = 1.4, zIndex = 9 }
 	)
 
@@ -2474,42 +2493,30 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 	SuperheroTheme.stroke(gearTray, COLORS.Ink, 1.8)
 	menu.resultGearTray = gearTray
 
+	local holder = box("Featured", UDim2.fromScale(0.017, 0.08), UDim2.fromScale(0.12, 0.84), gearTray, 7, COLORS.Ink)
+	SuperheroTheme.corner(holder, 3)
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = 1
+	aspect.Parent = holder
+	menu.resultGear = buildRarityCard(holder, 7, 0.055)
 	menu.resultGearHeader = SuperheroTheme.text(
 		"GearHeader",
-		"GEAR EARNED",
+		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.02, 0.04),
-		UDim2.fromScale(0.96, 0.22),
+		UDim2.fromScale(0.15, 0.06),
+		UDim2.fromScale(0.82, 0.36),
 		gearTray,
-		{ strokeThickness = 1.3, zIndex = 8 }
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 12 }
 	)
-
-	local gearStrip = Instance.new("Frame")
-	gearStrip.Name = "Strip"
-	gearStrip.BackgroundTransparency = 1
-	gearStrip.Position = UDim2.fromScale(0.02, 0.28)
-	gearStrip.Size = UDim2.fromScale(0.96, 0.66)
-	gearStrip.ZIndex = 7
-	gearStrip.Parent = gearTray
-	local gearLayout = Instance.new("UIListLayout")
-	gearLayout.FillDirection = Enum.FillDirection.Horizontal
-	gearLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	gearLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	gearLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	gearLayout.Padding = UDim.new(0.015, 0)
-	gearLayout.Parent = gearStrip
-
-	menu.resultGear = {}
-	for index = 1, totalBosses do
-		local holder = box(`Gear{index}`, UDim2.new(), UDim2.fromScale(0.088, 0.94), gearStrip, 7, COLORS.Ink)
-		holder.LayoutOrder = index
-		holder.Visible = false
-		SuperheroTheme.corner(holder, 3)
-		local gAspect = Instance.new("UIAspectRatioConstraint")
-		gAspect.AspectRatio = 1
-		gAspect.Parent = holder
-		table.insert(menu.resultGear, buildRarityCard(holder, 7, 0.06))
-	end
+	menu.resultGearName = SuperheroTheme.text(
+		"GearName",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.15, 0.47),
+		UDim2.fromScale(0.82, 0.44),
+		gearTray,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 12 }
+	)
 
 	-- =========================================================================
 	-- CLEAN DEFEAT / LEAVE-CONFIRM CARD (centered when defeated or confirming)
@@ -2546,100 +2553,150 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 		"",
 		COLORS.Muted,
 		UDim2.fromScale(0.04, 0.755),
-		UDim2.fromScale(0.92, 0.042),
+		UDim2.fromScale(0.92, 0.054),
 		content,
 		{ strokeThickness = 1.2, zIndex = 7 }
 	)
 
-	local again = SuperheroTheme.arcadeButton({
-		name = "Again",
-		text = "VIEW RUSH",
-		position = UDim2.fromScale(0.04, 0.82),
-		size = UDim2.fromScale(0.44, 0.15),
-		parent = content,
-		palette = CelestialTheme.START_PALETTE,
-		zIndex = 6,
-	})
-	local leave = SuperheroTheme.arcadeButton({
-		name = "Leave",
-		text = "LEAVE",
-		position = UDim2.fromScale(0.52, 0.82),
-		size = UDim2.fromScale(0.44, 0.15),
-		parent = content,
-		palette = SuperheroTheme.PALETTES.Leave,
-		zIndex = 6,
-	})
-
-	local retry = false
-	local hasForfeited = false
-	local confirming = false
-	local restoreDefeatTitle = ""
-	local restoreDefeatSub = ""
-	local restoreHeaderTitle = ""
-
-	menu.setResultActions = function(shown: BossRushResult)
-		retry = shown.ending == "Defeated"
-		hasForfeited = retry and #shown.forfeitedGear > 0
-		confirming = false
-		restoreHeaderTitle = menu.resultTitle.Text
-		restoreDefeatTitle = menu.resultDefeatTitle.Text
-		restoreDefeatSub = menu.resultDefeatSub.Text
-		again.setText(if retry then "RETRY" else "VIEW RUSH")
-		leave.setText("LEAVE")
-	end
-
-	local function cancelLeave()
-		confirming = false
-		menu.resultTitle.Text = restoreHeaderTitle
-		menu.resultDefeatTitle.Text = restoreDefeatTitle
-		menu.resultDefeatSub.Text = restoreDefeatSub
-		again.setText("RETRY")
-		leave.setText("LEAVE")
-	end
-
-	local function leaveRush()
-		if not result.shade.Visible then
-			return
-		end
-		SoundPlayer.play("ui_click")
-		if hasForfeited and not confirming then
-			confirming = true
-			menu.resultTitle.Text = "LEAVE RUSH?"
-			menu.resultDefeatTitle.Text = "DROPPED GEAR WILL BE LOST"
-			menu.resultDefeatSub.Text = "CLEAR ALL 10 TO KEEP GEAR  •  RETRIES START FRESH"
-			again.setText("CANCEL")
-			leave.setText("YES, LEAVE")
-			return
-		end
+	local P = SuperheroTheme.PALETTES
+	local current: BossRushResult? = nil
+	local function exit()
 		result.shade.Visible = false
 		menu.callbacks.onLeave()
 	end
-	local function dismiss()
-		if confirming then
-			cancelLeave()
-		else
-			leaveRush()
-		end
+	local function stay()
+		menu.dismiss = nil
 	end
-	again.root.Activated:Connect(function()
-		if not result.shade.Visible then
+	local function leaveRush()
+		local s = current
+		if not result.shade.Visible or not s or menu.dismiss then
 			return
 		end
-		SoundPlayer.play("ui_click")
-		if confirming then
-			cancelLeave()
+		if s.ending == "Defeated" and #s.forfeitedGear > 0 then
+			local first = ResultKit.name(s.forfeitedGear[1])
+			local more = if #s.forfeitedGear > 1 then ` +{#s.forfeitedGear - 1} more` else ""
+			menu.dismiss = ResultKit.dialog(
+				menuLayer,
+				"LEAVE RUSH?",
+				`You dropped {first}{more}. Gear was lost on defeat. Leave now? You can still retry today.`,
+				s.forfeitedGear,
+				{
+					{ label = "STAY", palette = P.SpeedNormal, go = stay },
+					{
+						label = "LEAVE",
+						palette = P.Leave,
+						go = function()
+							stay()
+							exit()
+						end,
+					},
+				},
+				stay
+			)
+		else
+			exit()
+		end
+	end
+	local leave = ResultKit.button(content, "Leave", "LEAVE", 0.03, 0.82, 0.26, 0.15, P.Leave, leaveRush)
+	local extra = ResultKit.button(content, "Setup", "EDIT TEAM", 0.31, 0.82, 0.31, 0.15, P.SpeedNormal, function()
+		local s = current
+		if not s or not result.shade.Visible then
 			return
 		end
 		result.shade.Visible = false
-		if retry then
-			menu.callbacks.onStart()
+		if s.ending == "Defeated" then
+			if menu.callbacks.onEdit then
+				menu.callbacks.onEdit()
+			else
+				menu.callbacks.onLeave()
+			end
 		else
 			BossRushMenu.open(menu)
+			local boss = BossRushDefinitions.BOSSES[1]
+			selectBoss(menu, 1, true)
+			local item = BossRushRules.divine(boss)
+			if item then
+				openItem(menu, boss, item, BossRushRules.dropChances(boss)[#boss.items])
+			end
 		end
 	end)
-	leave.root.Activated:Connect(leaveRush)
-	result.closeButton.root.Activated:Connect(dismiss)
-	result.shade.Activated:Connect(dismiss)
+	local again = ResultKit.button(
+		content,
+		"Again",
+		"VIEW RUSH",
+		0.64,
+		0.82,
+		0.33,
+		0.15,
+		CelestialTheme.START_PALETTE,
+		function()
+			if not current or not result.shade.Visible then
+				return
+			end
+			result.shade.Visible = false
+			if current.ending == "Defeated" then
+				menu.callbacks.onStart()
+			else
+				BossRushMenu.open(menu)
+			end
+		end
+	)
+	local inspect = MenuKit.blankButton("Inspect", COLORS.Ink, UDim2.new(), UDim2.fromScale(1, 1), gearTray)
+	inspect.BackgroundTransparency = 1
+	inspect.ZIndex = 22
+	inspect.Activated:Connect(function()
+		local s = current
+		if not s or menu.dismiss then
+			return
+		end
+		local clear = s.ending == "Cleared"
+		local pieces = table.clone(if clear then s.gear else s.forfeitedGear)
+		for _, sale in s.sales or {} do
+			table.insert(pieces, sale)
+		end
+		if #pieces == 0 then
+			return
+		end
+		menu.dismiss = ResultKit.dialog(
+			menuLayer,
+			"GEAR DETAILS",
+			if clear then "KEPT UNLESS MARKED SOLD" else "LOST THIS ATTEMPT",
+			pieces,
+			{ { label = "BACK TO RESULTS", palette = P.SpeedNormal, go = stay } },
+			stay
+		)
+	end)
+	menu.setResultActions = function(s: BossRushResult)
+		if menu.dismiss then
+			menu.dismiss()
+			stay()
+		end
+		current = s
+		local retry = s.ending == "Defeated"
+		local canCraft = s.seedsOwned >= BossRushConfig.CRAFT_SEEDS
+		extra.root.Visible = retry or canCraft
+		extra.setText(if retry then "EDIT TEAM" else "CRAFT DIVINE")
+		again.setText(if retry then "RETRY BOSS 1" else "VIEW RUSH")
+		again.root.Position = UDim2.fromScale(if extra.root.Visible then 0.64 else 0.52, 0.82)
+		again.root.Size = UDim2.fromScale(if extra.root.Visible then 0.33 else 0.45, 0.15)
+		leave.root.Size = UDim2.fromScale(if extra.root.Visible then 0.26 else 0.45, 0.15)
+		clockBox.Visible = not retry
+		menu.resultClock.Text = ""
+		if not retry then
+			task.defer(function()
+				while current == s and result.shade.Visible and result.shade.Parent do
+					local waitLeft = cooldownLeft(menu)
+					local reset = if waitLeft > 0
+						then "NEXT " .. BossRushRules.formatCooldown(waitLeft)
+						else "RESET 00:00 UTC"
+					menu.resultClock.Text = reset
+					task.wait(1)
+				end
+			end)
+		end
+	end
+	result.closeButton.root.Activated:Connect(leaveRush)
+	result.shade.Activated:Connect(leaveRush)
 	menu.result = result
 end
 
@@ -2863,7 +2920,7 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 	menu.resultTokensVal.Text = `+{SuperheroTheme.withCommas(totalTokens)}`
 	menu.resultSeedTile.Visible = shown.seeds > 0
 	menu.resultSeedVal.Text = `+{shown.seeds}`
-	menu.resultSeedSub.Text = `SEED ({shown.seedsOwned})`
+	menu.resultSeedSub.Text = `SEEDS {shown.seedsOwned}/{BossRushConfig.CRAFT_SEEDS}`
 
 	-- Defeat Card
 	menu.resultDefeatCard.Visible = isDefeated
@@ -2872,37 +2929,58 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 		menu.resultDefeatSub.Text = "NO REWARDS KEPT  •  FRESH DROPS EACH RUN"
 	end
 
-	-- Gear Tray (kept gear on Cleared, forfeited/unclaimed gear on Banked/Defeated)
-	local pieces = if isCleared then shown.gear else shown.forfeitedGear
-	menu.resultGearTray.Visible = #pieces > 0
-	if #pieces > 0 then
-		if isCleared then
-			menu.resultGearHeader.Text = "GEAR EARNED"
-			menu.resultGearHeader.TextColor3 = COLORS.GoldLight
-		elseif isDefeated then
-			menu.resultGearHeader.Text = "UNCLAIMED GEAR (CLEAR ALL 10 TO KEEP)"
-			menu.resultGearHeader.TextColor3 = COLORS.CrimsonLight
-		else
-			menu.resultGearHeader.Text = "UNCLAIMED GEAR"
-			menu.resultGearHeader.TextColor3 = COLORS.Muted
-		end
+	-- Feature one item. The tray opens the complete, scrollable receipt.
+	local pieces = table.clone(if isCleared then shown.gear else shown.forfeitedGear)
+	for _, sale in shown.sales or {} do
+		table.insert(pieces, sale)
 	end
-	for index, rarityCard in menu.resultGear do
-		local drop = pieces[index]
-		local holder = rarityCard.plate.Parent :: Frame
-		holder.Visible = drop ~= nil
-		if drop then
-			showOnCard(rarityCard, drop.gearId)
-		end
+	local first = pieces[1]
+	local header = menu.resultGearHeader
+	local name = menu.resultGearName
+	local holder = menu.resultGear.plate.Parent :: Frame
+	menu.resultGearTray.Visible = true
+	holder.Visible = first ~= nil
+	name.Visible = first ~= nil
+	if first then
+		showOnCard(menu.resultGear, first.gearId)
+		local more = if #pieces > 1 then `  +{#pieces - 1} MORE` else ""
+		local sale = if isCleared and #shown.gear == 0 and shown.sales then shown.sales[1] else nil
+		local status = if isDefeated
+			then "LOST THIS ATTEMPT"
+			elseif not isCleared then "FORFEITED ON CASH-OUT"
+			elseif sale then (if sale.auto then "AUTO-SOLD" else "BAG FULL • SOLD") .. ` +{sale.gems} GEMS`
+			else "ADDED TO BAG"
+		header.Position = UDim2.fromScale(0.15, 0.06)
+		header.Size = UDim2.fromScale(0.82, 0.36)
+		header.Text = status .. more .. "  >"
+		header.TextColor3 = if isDefeated
+			then COLORS.CrimsonLight
+			elseif isCleared then COLORS.GoldLight
+			else COLORS.Muted
+		name.Text = `{string.upper(ResultKit.name(first))}  •  {GearStats.grade(first.quality)}`
+	else
+		header.Position = UDim2.fromScale(0.16, 0.27)
+		header.Size = UDim2.fromScale(0.82, 0.46)
+		header.Text = "NO GEAR DROPPED THIS ATTEMPT"
+		header.TextColor3 = COLORS.Muted
 	end
 
 	-- Compact bottom note (sold gear gems or daily reset)
 	local notes: { string } = {}
-	if shown.gearSold > 0 then
+	if shown.gearSold > 0 and (#pieces > 1 or not shown.sales) and not shown.firstClear then
 		table.insert(notes, `SOLD {shown.gearSold} GEAR: +{SuperheroTheme.withCommas(shown.gearSoldGems)} GEMS`)
 	end
-	if isBanked or isCleared then
-		table.insert(notes, "RESETS 00:00 UTC")
+	if shown.firstClear then
+		table.insert(
+			notes,
+			`BONUS INCLUDED  +{shown.firstClearGems} GEMS • +{shown.firstClearOre} ORE • +{shown.firstClearTokens} TOKENS`
+		)
+	end
+	if #notes == 0 and not isDefeated then
+		table.insert(
+			notes,
+			if isBanked then "CURRENCIES KEPT  •  RUN SPENT" else "RUN COMPLETE  •  RESETS 00:00 UTC"
+		)
 	end
 	menu.resultNote.Text = table.concat(notes, "  •  ")
 
@@ -2920,6 +2998,10 @@ function BossRushMenu.resultOpen(menu: BossRushMenu): boolean
 end
 
 function BossRushMenu.hideResult(menu: BossRushMenu)
+	if menu.dismiss then
+		menu.dismiss()
+		menu.dismiss = nil
+	end
 	menu.result.shade.Visible = false
 end
 

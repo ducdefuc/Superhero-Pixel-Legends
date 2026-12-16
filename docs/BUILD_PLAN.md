@@ -8,6 +8,13 @@ how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in 
 
 ## Where it stands
 
+- **Battle results, 2026-12-16.** Implemented the six modes in [the results audit](RESULTS_AUDIT.md)
+  in the Codex worktree. Story stops at route boundaries and full bags. Infinite keeps an in-session
+  run summary. Origin can retry the same squad. Rush confirms the current break before banking.
+  Raid rematches require the guests to ready up. World Boss receipts follow their event through payment.
+  Run `tools/verify_results.luau` on the Studio client alongside the Origin, raid and World Boss checks.
+  Live multi-client parties, cross-server payment and physical touch still need a release check.
+
 - **Done:** the boss rule and Despair; the passive system (`Passives`, `PassiveRunner`) and its menu
   switch; all 88 passives drafted (`PassiveDrafts.luau`); the variety pass's passive mechanics
   (`docs/VARIETY_AUDIT.md`, "Status"); the gear passives; the pets' rules, menus and their Rare
