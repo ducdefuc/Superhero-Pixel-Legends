@@ -22,6 +22,7 @@ local BattleTypes = require(F.Battle.BattleTypes)
 local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
 local UI = require(Client.WorldBoss.WorldUI)
+local Chrome = require(script.Parent.RaidChrome)
 local Sound = require(Client.Audio.SoundPlayer)
 
 local C, P = Theme.COLORS, Theme.PALETTES
@@ -146,8 +147,8 @@ local function bossIcon(parent: Instance, id: string, x: number, w: number)
 end
 
 local function rowList(root: Frame, n: number)
-	local box = UI.box(root, "ListBox", 0.008, 0.165, 0.984, 0.820, C.SteelDeep, C.Inset)
-	local list = UI.list(box, "List", 0.01, 0.02, 0.98, 0.96)
+	local box = Chrome.plate(root, "ListBox", 0.008, 0.165, 0.984, 0.820, 5)
+	local list = UI.list(box, "List", 0.006, 0.01, 0.988, 0.98)
 	list.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	list.ScrollBarImageColor3 = C.Gold
 	local function resize()
@@ -156,30 +157,32 @@ local function rowList(root: Frame, n: number)
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
 	return function(i: number, border: Color3?)
-		local row =
-			UI.box(list, "Row" .. i, 0.006, 0.015 + (i - 1) * 0.315, 0.978, 0.285, border or C.SteelDeep, C.Track)
-		Theme.gradient(row, C.PlateBottom, C.Track, 90)
+		local row = Chrome.tray(list, "Row" .. i, 0.006, 0.015 + (i - 1) * 0.315, 0.978, 0.285, 6, border or C.Steel)
 		return row
 	end
 end
 
 function Panel.browser(root: Frame, parties: { Party }?, send: Send, notice: string)
-	local top = UI.box(root, "BrowserHead", 0.008, 0.012, 0.984, 0.132, C.SteelDeep, C.Inset)
+	local top = Chrome.plate(root, "BrowserHead", 0.008, 0.012, 0.984, 0.132, 5, {
+		sliceScale = 0.64,
+		insetX = 8,
+		insetY = 6,
+	})
 	Theme.text(
 		"Heading",
 		if notice ~= "" then notice else "OPEN PARTIES  •  THIS SERVER",
 		C.GoldLight,
-		scale(0.02, 0.14),
-		scale(0.70, 0.72),
+		scale(0.016, 0.14),
+		scale(0.71, 0.72),
 		top,
 		{ align = left, strokeThickness = 1.6, zIndex = 8 }
 	)
-	button(top, "Refresh", "REFRESH", 0.755, 0.12, 0.230, 0.76, P.SpeedNormal, function()
+	button(top, "Refresh", "REFRESH", 0.755, 0.10, 0.236, 0.80, P.SpeedNormal, function()
 		send("List")
 	end)
 
 	if not parties or #parties == 0 then
-		local emptyBox = UI.box(root, "EmptyBox", 0.008, 0.165, 0.984, 0.820, C.SteelDeep, C.Inset)
+		local emptyBox = Chrome.plate(root, "EmptyBox", 0.008, 0.165, 0.984, 0.820, 5)
 		local ic = Theme.icon("PartyArt", Icons.Heroes, scale(0.5, 0.35), scale(0.18, 0.32), emptyBox, true)
 		ic.AnchorPoint = Vector2.new(0.5, 0.5)
 		ic.ZIndex = 7
@@ -230,8 +233,8 @@ function Panel.browser(root: Frame, parties: { Party }?, send: Send, notice: str
 			strokeThickness = 1.2,
 			zIndex = 8,
 		})
-		local freePill = UI.box(item, "FreePill", 0.605, 0.16, 0.145, 0.68, C.CyanDeep, C.Inset)
-		Theme.text("Free", `{p.free} OPEN`, C.CyanLight, scale(0.06, 0.10), scale(0.88, 0.80), freePill, {
+		local freePill = Chrome.plaque(item, "FreePill", 0.605, 0.16, 0.148, 0.68, 8, C.Cyan)
+		Theme.text("Free", `{p.free} OPEN`, C.CyanLight, scale(0.14, 0.10), scale(0.80, 0.80), freePill, {
 			strokeThickness = 1.3,
 			zIndex = 9,
 		})
@@ -248,18 +251,22 @@ function Panel.inviteList(root: Frame, p: Party, send: Send, notice: string)
 			table.insert(others, player)
 		end
 	end
-	local top = UI.box(root, "InviteHead", 0.008, 0.012, 0.984, 0.132, C.SteelDeep, C.Inset)
+	local top = Chrome.plate(root, "InviteHead", 0.008, 0.012, 0.984, 0.132, 5, {
+		sliceScale = 0.64,
+		insetX = 8,
+		insetY = 6,
+	})
 	Theme.text(
 		"Heading",
 		if notice ~= "" then notice else "INVITE PLAYERS IN THIS SERVER",
 		C.GoldLight,
-		scale(0.02, 0.14),
+		scale(0.016, 0.14),
 		scale(0.96, 0.72),
 		top,
 		{ align = left, strokeThickness = 1.6, zIndex = 8 }
 	)
 	if #others == 0 then
-		local emptyBox = UI.box(root, "EmptyBox", 0.008, 0.165, 0.984, 0.820, C.SteelDeep, C.Inset)
+		local emptyBox = Chrome.plate(root, "EmptyBox", 0.008, 0.165, 0.984, 0.820, 5)
 		Theme.text(
 			"Empty",
 			"NO OTHER PLAYERS IN THIS SERVER",
@@ -294,10 +301,21 @@ function Panel.inviteList(root: Frame, p: Party, send: Send, notice: string)
 end
 
 function Panel.invite(layer: Frame, p: Party, join: () -> ()): Frame
-	local accent = bossAccent(p.boss)
-	local panel = UI.box(layer, "RaidInvitation", 0.22, 0.06, 0.56, 0.135, accent, C.NavyBottom)
+	local inv = Chrome.armorFrame({
+		parent = layer,
+		name = "RaidInvitation",
+		position = scale(0.22, 0.06),
+		size = scale(0.56, 0.135),
+		sliceId = Chrome.bossFrameId(p.boss),
+		sliceScale = 0.68,
+		insetPixels = 7,
+		zIndex = 90,
+		overlayZ = 95,
+	})
+	local rootFrame = inv.root :: Frame
+	local panel = inv.stage
+	panel.BackgroundColor3 = C.NavyBottom
 	Theme.gradient(panel, C.PlateTop, C.NavyBottom, 0)
-	panel.ZIndex = 90
 	panel.Active = true
 	bossIcon(panel, p.boss, 0.02, 0.12)
 	Theme.text(
@@ -307,7 +325,7 @@ function Panel.invite(layer: Frame, p: Party, join: () -> ()): Frame
 		scale(0.155, 0.10),
 		scale(0.49, 0.40),
 		panel,
-		{ align = left, strokeThickness = 1.6, zIndex = 91 }
+		{ align = left, strokeThickness = 1.6, zIndex = 92 }
 	)
 	Theme.text(
 		"BossName",
@@ -316,27 +334,41 @@ function Panel.invite(layer: Frame, p: Party, join: () -> ()): Frame
 		scale(0.155, 0.54),
 		scale(0.49, 0.34),
 		panel,
-		{ align = left, strokeThickness = 1.5, zIndex = 91 }
+		{ align = left, strokeThickness = 1.5, zIndex = 92 }
 	)
-	button(panel, "Accept", "JOIN", 0.665, 0.15, 0.195, 0.70, P.AutoOn, function()
-		panel:Destroy()
+	local acceptBtn = button(panel, "Accept", "JOIN", 0.665, 0.15, 0.195, 0.70, P.AutoOn, function()
+		rootFrame:Destroy()
 		join()
 	end)
-	button(panel, "Dismiss", "X", 0.878, 0.15, 0.100, 0.70, FIGHT_PALETTE, function()
-		panel:Destroy()
+	acceptBtn.root.ZIndex = 93
+	local dismissBtn = button(panel, "Dismiss", "X", 0.878, 0.15, 0.100, 0.70, FIGHT_PALETTE, function()
+		rootFrame:Destroy()
 	end)
+	dismissBtn.root.ZIndex = 93
 	task.delay(18, function()
-		if panel.Parent then
-			panel:Destroy()
+		if rootFrame.Parent then
+			rootFrame:Destroy()
 		end
 	end)
-	return panel
+	return rootFrame
 end
 
 function Panel.configure(root: Frame, p: Party, data: Data.PlayerView, send: Send)
 	for i, boss in Defs.BOSSES do
 		local accent = bossAccent(boss.id)
-		local row = UI.box(root, boss.id, 0.010, 0.016 + (i - 1) * 0.246, 0.980, 0.220, accent, C.Inset)
+		local frame = Chrome.armorFrame({
+			parent = root,
+			name = boss.id,
+			position = scale(0.010, 0.016 + (i - 1) * 0.246),
+			size = scale(0.980, 0.220),
+			sliceId = Chrome.bossFrameId(boss.id),
+			sliceScale = 0.68,
+			insetPixels = 7,
+			zIndex = 5,
+			overlayZ = 14,
+		})
+		local row = frame.stage
+		row.BackgroundColor3 = C.Inset
 		Theme.gradient(row, accent:Lerp(C.Track, 0.84), C.Inset, 0)
 		bossIcon(row, boss.id, 0.014, 0.105)
 		Theme.text("BossName", string.upper(boss.name), C.White, scale(0.130, 0.16), scale(0.24, 0.40), row, {
@@ -369,9 +401,11 @@ function Panel.configure(root: Frame, p: Party, data: Data.PlayerView, send: Sen
 			)
 			btn.root.Interactable = open
 			if not open then
-				local lock = Theme.icon("Lock", Icons.Lock, scale(0.08, 0.5), scale(0.18, 0.54), btn.root, true)
+				local lock = Theme.icon("Lock", Icons.Lock, scale(0.06, 0.46), scale(0.16, 0.50), btn.root, true)
 				lock.AnchorPoint = Vector2.new(0, 0.5)
 				lock.ZIndex = 12
+				btn.label.Position = scale(0.24, 0.12)
+				btn.label.Size = scale(0.70, 0.64)
 			end
 		end
 	end
@@ -381,16 +415,25 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 	local leader = p.leader == me
 	local fighting = p.phase == "Fighting"
 	local boss = Defs.byId[p.boss]
-	local accent = bossAccent(p.boss)
 	local tier = Rules.difficultyIndex(p.difficulty) or 1
 
-	-- Top Boss Banner Header (with arena map strip + borderless boss icon + recommended power)
-	local header = UI.box(root, "Raid", 0.010, 0.012, 0.620, 0.155, accent, C.Track)
-	header.ClipsDescendants = true
+	-- Top Boss Banner Header (in hand-pixelled Boss Armor Frame)
+	local headerFrame = Chrome.armorFrame({
+		parent = root,
+		name = "Raid",
+		position = scale(0.010, 0.012),
+		size = scale(0.620, 0.155),
+		sliceId = Chrome.bossFrameId(p.boss),
+		sliceScale = 0.68,
+		insetPixels = 7,
+		zIndex = 5,
+		overlayZ = 12,
+	})
+	local header = headerFrame.stage
 	local mapBg = UI.image(header, "Map", Sheets.backgrounds[boss.background].image, 0, 0, 1, 1)
 	mapBg.ScaleType = Enum.ScaleType.Crop
 	mapBg.ImageTransparency = 0.58
-	mapBg.ZIndex = 5
+	mapBg.ZIndex = 6
 
 	bossIcon(header, p.boss, 0.018, 0.125)
 	Theme.text(
@@ -434,12 +477,16 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 		)
 		invite.root.Interactable = p.free > 0 and #p.members < Config.PARTY_SIZE
 	else
-		local leadBox = UI.box(root, "LeaderBox", 0.645, 0.012, 0.345, 0.155, C.SteelDeep, C.Inset)
-		Theme.text("Lbl", "PARTY LEADER", C.Muted, scale(0.06, 0.14), scale(0.88, 0.30), leadBox, {
+		local leadBox = Chrome.plate(root, "LeaderBox", 0.645, 0.012, 0.345, 0.155, 5, {
+			sliceScale = 0.62,
+			insetX = 8,
+			insetY = 6,
+		})
+		Theme.text("Lbl", "PARTY LEADER", C.Muted, scale(0.06, 0.12), scale(0.88, 0.30), leadBox, {
 			strokeThickness = 1.2,
 			zIndex = 8,
 		})
-		Theme.text("Leader", p.members[1].name, C.CyanLight, scale(0.06, 0.46), scale(0.88, 0.42), leadBox, {
+		Theme.text("Leader", p.members[1].name, C.CyanLight, scale(0.06, 0.46), scale(0.88, 0.44), leadBox, {
 			strokeThickness = 1.6,
 			zIndex = 8,
 		})
@@ -465,23 +512,22 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			mine = m.ready
 		end
 		local picked = p.petOwner == m.userId
-		local row = UI.box(
+		local row = Chrome.tray(
 			root,
 			"Member" .. i,
 			0.010,
 			0.190 + (i - 1) * 0.136,
 			0.478,
 			0.120,
-			if picked then C.GoldLight elseif m.ready then C.Emerald else C.SteelDeep,
-			if picked then Color3.fromRGB(24, 52, 84) else C.Inset
+			6,
+			if picked then C.Gold elseif m.ready then C.Emerald else C.Steel
 		)
-		Theme.gradient(row, if picked then Color3.fromRGB(28, 62, 100) else C.PlateBottom, C.Track, 0)
 		Theme.text(
 			"Name",
 			m.name,
 			if m.userId == me then C.CyanLight else C.White,
-			scale(0.03, 0.08),
-			scale(0.52, 0.44),
+			scale(0.04, 0.08),
+			scale(0.51, 0.44),
 			row,
 			{ align = left, strokeThickness = 1.5, zIndex = 8 }
 		)
@@ -493,8 +539,8 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			"Status",
 			status,
 			if m.ready then C.EmeraldLight else C.Muted,
-			scale(0.03, 0.56),
-			scale(0.52, 0.32),
+			scale(0.04, 0.56),
+			scale(0.51, 0.32),
 			row,
 			{ align = left, strokeThickness = 1.2, zIndex = 8 }
 		)
@@ -539,38 +585,38 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 		end
 	end
 	if #p.members == 1 then
-		local waitBox = UI.box(root, "WaitSlot", 0.010, 0.326, 0.478, 0.120, C.SteelDeep, C.Track)
+		local waitBox = Chrome.tray(root, "WaitSlot", 0.010, 0.326, 0.478, 0.120, 6)
 		Theme.text("Wait", "WAITING FOR A TEAMMATE...", C.Muted, scale(0.05, 0.24), scale(0.90, 0.52), waitBox, {
 			strokeThickness = 1.3,
 			zIndex = 8,
 		})
 	end
 
-	-- Right Column: 2×2 Formation Grid (FL | FR | BL | BR) with Rarity-Framed Portraits
+	-- Right Column: 2×2 Formation Grid (FL | FR | BL | BR) with Chunky Rarity-Framed Portraits
 	local canAdd = not represented[me] or free > (if #p.members == 1 then 1 else 0)
 	for i = 1, Config.TEAM_SIZE do
 		local slot = Panel.spot(p, i)
 		local own = slot and slot.ownerId == me
 		local hDef = if slot then HeroDefs[slot.heroId] else nil
 		local rColor = if hDef then (C.Rarity[hDef.rarity] or C.Steel) else C.SteelDeep
-		local tile = UI.box(
+		local card = Chrome.rarityTile(
 			root,
 			"Slot" .. i,
 			0.506 + ((i - 1) % 2) * 0.248,
 			0.190 + math.floor((i - 1) / 2) * 0.274,
 			0.236,
 			0.256,
-			if own then C.CyanLight elseif slot then rColor else C.SteelDeep,
-			C.Track
+			6,
+			if hDef then hDef.rarity else nil,
+			own == true
 		)
-		Theme.gradient(tile, if slot then rColor:Lerp(C.Track, 0.78) else C.Inset, C.Track, 90)
+		local tile = card.plate
 
-		-- Crisp FL / FR / BL / BR Badge
-		local posPill = UI.box(tile, "PosPill", 0.04, 0.05, 0.22, 0.20, C.GoldDeep, C.Ink)
-		posPill.ZIndex = 9
-		Theme.text("Code", Slots.SHORT[i], C.GoldLight, scale(0.05, 0.06), scale(0.90, 0.88), posPill, {
-			strokeThickness = 1.2,
-			zIndex = 10,
+		-- Chunky 9-Slice Gold FL / FR / BL / BR Badge
+		local posPill = Chrome.slicePill(tile, "PosPill", 0.04, 0.05, 0.24, 0.22, 10, Icons.Slices.Buttons.Gold)
+		Theme.text("Code", Slots.SHORT[i], C.White, scale(0.05, 0.04), scale(0.90, 0.72), posPill, {
+			strokeThickness = 1.5,
+			zIndex = 11,
 		})
 
 		if slot then

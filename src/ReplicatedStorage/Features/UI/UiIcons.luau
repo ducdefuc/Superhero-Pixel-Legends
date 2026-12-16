@@ -186,6 +186,19 @@ local UiIcons = {
 			-- The CELESTIAL RUSH screen's gilded cosmic-steel plate (SliceCenter 30, 30, 66, 66).
 			Celestial = "rbxassetid://78437473211556",
 		},
+		-- The RAIDS screens' hand-pixelled 16-bit armored boss frames, riveted steel plates,
+		-- recessed tactical display trays, and embossed metallic plaques (tools/ui/make_raid_slices.py).
+		Raid = {
+			Deceptive = "rbxassetid://130241124588880",
+			Robot = "rbxassetid://106339127613832",
+			Titan = "rbxassetid://130098925588583",
+			Demise = "rbxassetid://91854677874361",
+			Gold = "rbxassetid://120712683392737",
+			Steel = "rbxassetid://88278367603243",
+			Plate = "rbxassetid://125757663945317",
+			Tray = "rbxassetid://140034911655425",
+			Plaque = "rbxassetid://124641106173896",
+		},
 	},
 	-- Celestial Rush (owner, 2026-12-13): the Celestial Seed and each Celestial's custom galaxy icon.
 	CelestialSeed = "rbxassetid://127392374290968",

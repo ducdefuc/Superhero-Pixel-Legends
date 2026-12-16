@@ -1514,9 +1514,9 @@ function BattleView.start()
 			end
 			BattleHud.setActiveTab(hud, "Play")
 		end,
-		fight = function(id, tier, squad)
+		fight = function(id, tier)
 			BattleHud.setActiveTab(hud, "Play")
-			battleRequest:FireServer("StartRaid", id, tier, squad)
+			battleRequest:FireServer("StartRaid", id, tier)
 		end,
 		auto = function(on)
 			battleRequest:FireServer("SetAutoRaid", on)

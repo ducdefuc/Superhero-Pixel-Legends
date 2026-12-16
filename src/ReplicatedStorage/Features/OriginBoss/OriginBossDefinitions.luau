@@ -22,7 +22,7 @@ local Definitions = {}
 Definitions.BOSSES = {
 	{
 		id = "Dormama",
-		background = "BossRush",
+		background = "OriginDormamaMap",
 		name = "Dormama",
 		title = "LORD OF THE DARK DIMENSION",
 		origin = "Mystic",
@@ -43,7 +43,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "XuWenxu",
-		background = "Chinatown",
+		background = "OriginXuWenxuMap",
 		name = "Xu Wenxu",
 		title = "THE IMMORTAL WARLORD",
 		origin = "Skill",
@@ -64,7 +64,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "TheCreator",
-		background = "RoboticsLab",
+		background = "OriginTheCreatorMap",
 		name = "The Creator",
 		title = "THE MAKER OF WORLDS",
 		origin = "Tech",
@@ -85,7 +85,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "Odin",
-		background = "BossRush",
+		background = "OriginOdinMap",
 		name = "Odin",
 		title = "THE ALL-FATHER",
 		origin = "Cosmic",
@@ -100,7 +100,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "MisterWicked",
-		background = "HydraLab",
+		background = "OriginMisterWickedMap",
 		name = "Mister Wicked",
 		title = "THE GENE THIEF",
 		origin = "Mutant",
@@ -121,7 +121,7 @@ Definitions.BOSSES = {
 	},
 	{
 		id = "ElevatedEvolusionary",
-		background = "OscorpLab",
+		background = "OriginElevatedEvolusionaryMap",
 		name = "Elevated Evolusionary",
 		title = "THE PERFECTIONIST",
 		origin = "Science",

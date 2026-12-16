@@ -202,7 +202,7 @@ local function newRun(
 	raid: RaidsProgress.Run?
 ): Running?
 	local team: { BattleTypes.TeamMember } = {}
-	local squad = if origin then origin.squad elseif raid then raid.squad else nil
+	local squad = if origin then origin.squad elseif raid and not raid.useActiveTeam then raid.squad else nil
 	if squad then
 		for slot, id in squad do
 			local member = Progress.battleMember(save, id, slot)
@@ -928,7 +928,9 @@ function BattleService.startRaid(
 	if before then
 		run.speed = before.speed
 	end
-	save.raids.squad = table.clone(spec.squad)
+	if not spec.useActiveTeam then
+		save.raids.squad = table.clone(spec.squad)
+	end
 	leaving(player, before)
 	running[player] = run
 	PlayerDataService.changed(player)
@@ -968,8 +970,13 @@ local function raidAgain(player: Player, run: Running)
 			return
 		end
 		run.raidCountdown = nil
-		local ok, reason =
-			BattleService.startRaid(player, raid.boss.id, RaidsConfig.DIFFICULTIES[raid.difficulty], raid.squad, true)
+		local ok, reason = BattleService.startRaid(
+			player,
+			raid.boss.id,
+			RaidsConfig.DIFFICULTIES[raid.difficulty],
+			if raid.useActiveTeam then nil else raid.squad,
+			true
+		)
 		if not ok and eventsRemote then
 			eventsRemote:FireClient(player, "AutoRaidStopped", reason)
 		end

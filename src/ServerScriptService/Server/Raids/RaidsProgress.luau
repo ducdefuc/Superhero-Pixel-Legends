@@ -10,7 +10,6 @@ local GearDefinitions = require(Features.Gear.GearDefinitions)
 local GearUpgrade = require(Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Parent.Gear.Armory)
-local Progress = require(script.Parent.Parent.PlayerData.Progress)
 type Save = PlayerDataTypes.SaveData
 type Boss = Definitions.Boss
 
@@ -20,6 +19,7 @@ export type Run = {
 	boss: Boss,
 	difficulty: number,
 	squad: { string },
+	useActiveTeam: boolean?,
 	settled: boolean,
 	forced: string?,
 	repeated: boolean?,
@@ -67,8 +67,8 @@ function RaidsProgress.prepare(data: Save, id: unknown, difficulty: unknown, squ
 	if not open then
 		return nil, reason
 	end
-	-- Only an omitted team picks a default: the last raid team, else the main team (its open places
-	-- left out), else the best team. Never silently replace a bad request.
+	-- Solo raids follow the player's active team (`data.team`) when `squad` is omitted, preserving
+	-- slot positions and allowing partial teams just like Story, World Boss, and Infinite.
 	if squad == nil then
 		local main = {}
 		for _, heroId in data.team do
@@ -76,10 +76,10 @@ function RaidsProgress.prepare(data: Save, id: unknown, difficulty: unknown, squ
 				table.insert(main, heroId)
 			end
 		end
-		squad = if #data.raids.squad > 0
-			then data.raids.squad
-			elseif #main == Config.TEAM_SIZE then main
-			else Progress.bestTeam(data)
+		if #main == 0 then
+			return nil, "RECRUIT YOUR TEAM FIRST"
+		end
+		return { boss = boss, difficulty = index, squad = main, useActiveTeam = true, settled = false }, ""
 	end
 	local ids, why = Rules.squad(data.heroes, squad)
 	if not ids then
