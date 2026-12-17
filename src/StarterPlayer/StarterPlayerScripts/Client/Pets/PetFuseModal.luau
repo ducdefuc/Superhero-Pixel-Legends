@@ -51,6 +51,7 @@ local DISABLED_PALETTE: ButtonPalette = {
 }
 
 type PreviewCard = {
+	trim: ImageLabel,
 	portrait: ImageLabel,
 	gradeBadge: Frame,
 	gradeText: TextLabel,
@@ -64,6 +65,7 @@ type FodderTile = {
 	id: number,
 	button: TextButton,
 	stroke: UIStroke,
+	trim: ImageLabel,
 }
 
 export type PetFuseModal = {
@@ -106,6 +108,7 @@ local function buildPreviewCard(
 	card.Parent = parent
 	SuperheroTheme.corner(card, 4)
 	SuperheroTheme.stroke(card, accent, 1.8)
+	local trim = SuperheroTheme.cardBevel(card, SLICES.Raid.Steel, 14, 0.4)
 
 	SuperheroTheme.text(
 		"Heading",
@@ -216,6 +219,7 @@ local function buildPreviewCard(
 	end
 
 	return {
+		trim = trim,
 		portrait = portrait,
 		gradeBadge = gradeBadge,
 		gradeText = gradeText,
@@ -262,6 +266,10 @@ local function refreshPreview(modal: PetFuseModal)
 	local curGrade = PetStats.grade(target.quality)
 	local curBoost = math.round(curStars * PetConfig.STAR_BONUS * 100)
 
+	local definition = PetDefinitions[target.petId]
+	local rarity = if definition then definition.rarity else nil
+	SuperheroTheme.rarityTrim(modal.beforeCard.trim, rarity)
+	SuperheroTheme.rarityTrim(modal.afterCard.trim, rarity)
 	modal.beforeCard.portrait.Image = portraitImg
 	modal.beforeCard.gradeBadge.BackgroundColor3 = GRADE_COLORS[curGrade]
 	modal.beforeCard.gradeText.Text = curGrade
@@ -298,6 +306,7 @@ local function refreshPreview(modal: PetFuseModal)
 		local selected = tile.id == modal.selectedFodderId
 		tile.stroke.Color = if selected then COLORS.GoldLight else COLORS.SteelDeep
 		tile.stroke.Thickness = if selected then 2.6 else 1.5
+		SuperheroTheme.setTrim(tile.trim, selected)
 	end
 
 	local canConfirm = fodder ~= nil and curStars < PetConfig.MAX_STARS
@@ -343,6 +352,7 @@ local function rebuildPicker(modal: PetFuseModal)
 		btn.Parent = modal.pickerList
 		SuperheroTheme.corner(btn, 4)
 		local stroke = SuperheroTheme.stroke(btn, COLORS.SteelDeep, 1.6)
+		local trim = SuperheroTheme.cardBevel(btn, SLICES.Raid.Steel, 15, 0.3)
 
 		local icon = SuperheroTheme.icon(
 			"Portrait",
@@ -427,7 +437,7 @@ local function rebuildPicker(modal: PetFuseModal)
 			end
 		end)
 
-		table.insert(modal.tiles, { id = fodderId, button = btn, stroke = stroke })
+		table.insert(modal.tiles, { id = fodderId, button = btn, stroke = stroke, trim = trim })
 	end
 
 	local totalRows = math.max(1, math.ceil(#modal.fodders / perRow))

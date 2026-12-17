@@ -351,6 +351,8 @@ export type PlayerView = {
 	packsBought: { string },
 	beatFloorUsed: number,
 	vipGiftReady: boolean,
+	-- Friends in the same server for the gems bonus (Passes.friendsHere, 0 to ShopConfig.FRIEND_MAX).
+	friendsHere: number,
 }
 
 -- One hero on a player card (the PLAYERS list's INSPECT): its level, grade, emblem (nil for none)

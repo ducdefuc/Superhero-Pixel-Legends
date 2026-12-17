@@ -852,9 +852,9 @@ local ADMIN_PALETTE: SuperheroTheme.ButtonPalette = {
 	slice = UiIcons.Slices.Buttons.Slate,
 }
 
--- Top-right, under PLAYERS and STATS (BattleLayout.rightColumnRow's third row).
+-- Top-right, under PLAYERS, FRIENDS and STATS (BattleLayout.rightColumnRow's fourth row).
 local function placeAdminButton(button: SuperheroTheme.ArcadeButton, layout: BattleLayout.HudLayout)
-	local x, y, width, height = BattleLayout.rightColumnRow(layout, 3)
+	local x, y, width, height = BattleLayout.rightColumnRow(layout, 4)
 	button.root.Position = UDim2.fromOffset(x, y)
 	button.root.Size = UDim2.fromOffset(width, height)
 end

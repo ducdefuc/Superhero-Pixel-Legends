@@ -178,6 +178,7 @@ type Details = {
 	empty: TextLabel,
 	slashGradient: UIGradient,
 	stageSunburst: ImageLabel,
+	stageTrim: ImageLabel,
 	stageNest: ImageLabel,
 	picture: ImageLabel,
 	pictureScale: UIScale,
@@ -899,6 +900,7 @@ local function buildHatcheryPage(
 			tg.Parent = tierRow
 		end
 		table.insert(rateRows, tierRow)
+		SuperheroTheme.rarityTrim(SuperheroTheme.cardBevel(tierRow, UiIcons.Slices.Raid.Steel, 8, 0.25), rarity)
 
 		local stripe = Instance.new("Frame")
 		stripe.BackgroundColor3 = if isDual then COLORS.White else color
@@ -1342,18 +1344,17 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 	glowFade.Parent = glow
 	SuperheroTheme.styleRarityGlow(glow, rarity, true)
 
-	if art then
-		local portrait = SuperheroTheme.icon(
-			"Portrait",
-			art.portrait.image,
-			UDim2.fromScale(0.5, 0.43),
-			UDim2.fromScale(0.82, 0.62),
-			plate,
-			true
-		)
-		portrait.AnchorPoint = Vector2.new(0.5, 0.5)
-		portrait.ZIndex = 8
-	end
+	local portrait = SuperheroTheme.icon(
+		"Portrait",
+		if art then art.portrait.image else "",
+		UDim2.fromScale(0.5, 0.43),
+		UDim2.fromScale(0.82, 0.62),
+		plate,
+		true
+	)
+	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
+	portrait.ZIndex = 8
+	SuperheroTheme.styleCard(glow, portrait, rarity, "Item")
 
 	local gradeBadge = Instance.new("Frame")
 	gradeBadge.Name = "Grade"
@@ -1572,6 +1573,17 @@ local function buildDetails(parent: Frame): Details
 	stage.Parent = filled
 	SuperheroTheme.corner(stage, 3)
 	SuperheroTheme.stroke(stage, COLORS.Ink, 2)
+
+	-- The cards' metal trim, outside the stage so its clipping keeps the whole edge; under the
+	-- grade and rarity badges.
+	local stageFrame = Instance.new("Frame")
+	stageFrame.Name = "StageFrame"
+	stageFrame.BackgroundTransparency = 1
+	stageFrame.Position = stage.Position
+	stageFrame.Size = stage.Size
+	stageFrame.ZIndex = 9
+	stageFrame.Parent = filled
+	local stageTrim = SuperheroTheme.cardBevel(stageFrame, UiIcons.Slices.Raid.Steel, 9, 0.5)
 
 	local slash = Instance.new("Frame")
 	slash.Name = "RaritySlash"
@@ -1858,6 +1870,7 @@ local function buildDetails(parent: Frame): Details
 		empty = empty,
 		slashGradient = slashGradient,
 		stageSunburst = stageSunburst,
+		stageTrim = stageTrim,
 		stageNest = stageNest,
 		picture = picture,
 		pictureScale = pictureScale,
@@ -1955,6 +1968,7 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 	local roleColor = ROLE_COLORS[definition.role] or COLORS.OffWhite
 	local art = SpriteSheets.pets[pet.petId]
 	details.picture.Image = if art then art.picture.image else ""
+	SuperheroTheme.rarityTrim(details.stageTrim, definition.rarity)
 	if definition.rarity == "Secret" then
 		details.slashGradient.Rotation = 135
 		details.slashGradient.Color = ColorSequence.new({

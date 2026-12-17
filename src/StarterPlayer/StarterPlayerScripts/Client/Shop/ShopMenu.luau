@@ -28,6 +28,7 @@ local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 type PlayerView = PlayerDataTypes.PlayerView
 
 local COLORS = SuperheroTheme.COLORS
+local RAID_SLICES = UiIcons.Slices.Raid
 
 export type Callbacks = {
 	onClose: () -> (),
@@ -46,6 +47,7 @@ type PackCard = {
 
 type PassCard = {
 	root: Frame,
+	trim: ImageLabel,
 	buy: SuperheroTheme.ArcadeButton,
 	gift: SuperheroTheme.ArcadeButton,
 }
@@ -162,7 +164,7 @@ local function card(
 	parent: Instance,
 	top: Color3,
 	deep: Color3
-): (Frame, UIStroke)
+): (Frame, UIStroke, ImageLabel)
 	local root = Instance.new("Frame")
 	root.Name = name
 	root.BackgroundColor3 = COLORS.White
@@ -174,7 +176,9 @@ local function card(
 	SuperheroTheme.corner(root, 4)
 	SuperheroTheme.gradient(root, top, deep, 90)
 	local stroke = SuperheroTheme.stroke(root, COLORS.Gold, 2.5)
-	return root, stroke
+	-- The hero cards' metal trim: gold for something on sale.
+	local trim = SuperheroTheme.cardBevel(root, RAID_SLICES.Gold, 8, 0.4)
+	return root, stroke, trim
 end
 
 -- Refreshes every button from the latest data.
@@ -212,6 +216,13 @@ local function refresh(menu: ShopMenu)
 			passCard.buy.setPalette(MoreKit.PALETTES.Green)
 		end
 		passCard.gift.root.Visible = not blocked
+		-- Gold while it's on sale (or VIP's gift waits), steel tinted green once it's theirs.
+		local claimable = passId == "VIP" and owned and view ~= nil and view.vipGiftReady == true
+		if owned and not claimable then
+			SuperheroTheme.setTrim(passCard.trim, false, COLORS.EmeraldLight)
+		else
+			SuperheroTheme.setTrim(passCard.trim, not blocked)
+		end
 	end
 end
 
@@ -224,7 +235,7 @@ local function showTab(menu: ShopMenu, tab: string)
 end
 
 local function buildInfinity(menu: ShopMenu, page: Frame)
-	local header = MoreKit.plate("Header", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.2), page, 6)
+	local header = MoreKit.card("Header", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.2), page, 6)
 	local icon = SuperheroTheme.icon(
 		"Gem",
 		UiIcons.InfinityGem,
@@ -273,7 +284,7 @@ local function buildInfinity(menu: ShopMenu, page: Frame)
 	local gap = 0.014
 	local width = (1 - gap * (count - 1)) / count
 	for index, pack in ShopConfig.PACKS do
-		local root, stroke = card(
+		local root, stroke, trim = card(
 			pack.id,
 			UDim2.fromScale((index - 1) * (width + gap), 0.27),
 			UDim2.fromScale(width, 0.72),
@@ -285,6 +296,9 @@ local function buildInfinity(menu: ShopMenu, page: Frame)
 			addRainbow(menu, stroke)
 			stroke.Color = COLORS.White
 			stroke.Thickness = 3
+			-- Its trim in the drifting rainbow too: steel, so the colors come through.
+			SuperheroTheme.setTrim(trim, false)
+			addRainbow(menu, trim)
 			local tag = Instance.new("Frame")
 			tag.Name = "Tag"
 			tag.BackgroundColor3 = COLORS.Ink
@@ -421,6 +435,7 @@ local function openGift(menu: ShopMenu, passId: string)
 		SuperheroTheme.corner(row, 3)
 		SuperheroTheme.gradient(row, COLORS.PlateTop, COLORS.PlateBottom, 90)
 		local stroke = SuperheroTheme.stroke(row, COLORS.Steel, 2)
+		local trim = SuperheroTheme.cardBevel(row, RAID_SLICES.Steel, 24, 0.28)
 		SuperheroTheme.text(
 			"Name",
 			string.upper(player.DisplayName),
@@ -441,9 +456,11 @@ local function openGift(menu: ShopMenu, passId: string)
 		)
 		row.MouseEnter:Connect(function()
 			stroke.Color = COLORS.GoldLight
+			SuperheroTheme.setTrim(trim, true)
 		end)
 		row.MouseLeave:Connect(function()
 			stroke.Color = COLORS.Steel
+			SuperheroTheme.setTrim(trim, false)
 		end)
 		row.Activated:Connect(function()
 			SoundPlayer.play("ui_click")
@@ -526,7 +543,7 @@ end
 
 local function buildPassCard(menu: ShopMenu, passId: string, order: number, parent: Instance)
 	local pass = ShopConfig.PASSES[passId]
-	local root = card(passId, UDim2.new(), UDim2.new(), parent, pass.top, pass.deep)
+	local root, _, trim = card(passId, UDim2.new(), UDim2.new(), parent, pass.top, pass.deep)
 	root.LayoutOrder = order
 	local badge = SuperheroTheme.icon(
 		"Badge",
@@ -589,7 +606,7 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 		SoundPlayer.play("ui_click")
 		openGift(menu, passId)
 	end)
-	menu.passes[passId] = { root = root, buy = buy, gift = gift }
+	menu.passes[passId] = { root = root, trim = trim, buy = buy, gift = gift }
 end
 
 local function buildPasses(menu: ShopMenu, page: Frame)
@@ -642,7 +659,9 @@ local function buildGift(menu: ShopMenu, parent: Instance)
 	layer.ZIndex = 20
 	layer.Parent = parent
 	menu.giftLayer = layer
-	local plate = MoreKit.plate("Plate", UDim2.fromScale(0.22, 0.06), UDim2.fromScale(0.56, 0.88), layer, 21)
+	local plate = MoreKit.card("Plate", UDim2.fromScale(0.22, 0.06), UDim2.fromScale(0.56, 0.88), layer, 21)
+	-- A popup's panel, in gold like the loyalty reward's.
+	SuperheroTheme.cardBevel(plate, RAID_SLICES.Gold, 22, 0.6)
 	plate.Active = true
 	menu.giftTitle = SuperheroTheme.text(
 		"Title",

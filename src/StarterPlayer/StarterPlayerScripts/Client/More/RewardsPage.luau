@@ -97,7 +97,7 @@ local function buildDaily(page: RewardsPage, parent: Frame)
 	local width = (1 - gap * (count - 1)) / count
 	for day, reward in RewardsConfig.DAILY do
 		local card, stroke =
-			MoreKit.plate(`Day{day}`, UDim2.fromScale((day - 1) * (width + gap), 0), UDim2.fromScale(width, 1), row, 7)
+			MoreKit.card(`Day{day}`, UDim2.fromScale((day - 1) * (width + gap), 0), UDim2.fromScale(width, 1), row, 7)
 		SuperheroTheme.text(
 			"Day",
 			`DAY {day}`,
@@ -418,6 +418,11 @@ function RewardsPage.setData(page: RewardsPage, view: RewardsView)
 		card.root.BackgroundTransparency = if claimed then 0.45 else 0
 		card.stroke.Color = if isToday then COLORS.Gold elseif isTomorrow then COLORS.Cyan else COLORS.Steel
 		card.stroke.Thickness = if isToday then 3 else 2
+		MoreKit.trim(
+			card.root,
+			isToday,
+			if isTomorrow then COLORS.CyanLight elseif claimed then COLORS.EmeraldLight else nil
+		)
 		card.tag.Text = if isToday then "TODAY!" elseif isTomorrow then "TOMORROW" elseif claimed then "CLAIMED" else ""
 		card.tag.TextColor3 = if isToday then COLORS.GoldLight else COLORS.EmeraldLight
 	end

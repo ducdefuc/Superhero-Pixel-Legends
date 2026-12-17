@@ -112,6 +112,18 @@ MoreKit.MEASURE_ICONS = {
 	divineGear = UiIcons.Hammer,
 	mythicPets = UiIcons.PetsNav,
 	secretPets = UiIcons.PetsNav,
+	mythicCrafts = UiIcons.MythicToken,
+	ascended = UiIcons.DivineStar,
+	ascendedMythic = UiIcons.DivineStar,
+	raidsWon = UiIcons.Boss,
+	raidBosses = UiIcons.Boss,
+	raidTop = UiIcons.Boss,
+	originBosses = UiIcons.Origins.Cosmic,
+	originTop = UiIcons.Origins.Cosmic,
+	originWins = UiIcons.Origins.Cosmic,
+	worldBosses = UiIcons.WorldBossBags.CosmicLootBag,
+	worldBossKills = UiIcons.WorldBossBags.CosmicLootBag,
+	lootBags = UiIcons.WorldBossBags.CosmicLootBag,
 } :: { [string]: string }
 
 -- One part of a reward: its picture, its short amount and its name.
@@ -186,6 +198,21 @@ function MoreKit.plate(name: string, position: UDim2, size: UDim2, parent: Insta
 	SuperheroTheme.gradient(made, COLORS.PlateTop, COLORS.PlateBottom, 90)
 	local stroke = SuperheroTheme.stroke(made, COLORS.Steel, 2)
 	return made, stroke
+end
+
+-- A card: a plate in the hero cards' metal trim (its "Bevel"; MoreKit.trim restyles it).
+function MoreKit.card(name: string, position: UDim2, size: UDim2, parent: Instance, zIndex: number?): (Frame, UIStroke)
+	local made, stroke = MoreKit.plate(name, position, size, parent, zIndex)
+	SuperheroTheme.cardBevel(made, SLICES.Raid.Steel, made.ZIndex + 1, 0.32)
+	return made, stroke
+end
+
+-- A plate's trim: gold where it's picked or ready to claim, steel otherwise, with an optional tint.
+function MoreKit.trim(plate: Frame, gold: boolean, tint: Color3?)
+	local trim = plate:FindFirstChild("Bevel")
+	if trim and trim:IsA("ImageLabel") then
+		SuperheroTheme.setTrim(trim, gold, tint)
+	end
 end
 
 function MoreKit.button(
@@ -374,7 +401,7 @@ function MoreKit.progressRow(
 	reward: RewardsConfig.Reward,
 	onClaim: () -> ()
 ): ProgressRow
-	local root, stroke = MoreKit.plate(`Row{order}`, UDim2.new(), UDim2.fromOffset(10, 10), list.frame, 6)
+	local root, stroke = MoreKit.card(`Row{order}`, UDim2.new(), UDim2.fromOffset(10, 10), list.frame, 6)
 	root.LayoutOrder = order
 	local picture = SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.012, 0.5), UDim2.fromScale(0.09, 0.7), root)
 	picture.AnchorPoint = Vector2.new(0, 0.5)
@@ -432,6 +459,7 @@ function MoreKit.progressRow(
 		percent.Visible = not done
 		percent.Text = `{math.floor(progress / math.max(goal, 1) * 100)}%`
 		stroke.Color = if done and not claimed then COLORS.Gold else COLORS.Steel
+		MoreKit.trim(root, done and not claimed, if claimed then COLORS.EmeraldLight else nil)
 		root.BackgroundTransparency = if claimed then 0.35 else 0
 	end
 

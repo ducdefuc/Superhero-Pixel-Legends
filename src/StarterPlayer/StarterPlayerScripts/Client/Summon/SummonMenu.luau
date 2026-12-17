@@ -203,6 +203,7 @@ export type SummonMenu = {
 	pityMeter: SuperheroTheme.Meter,
 	summonButtons: { SummonActionButton },
 	skipToggle: SuperheroTheme.ArcadeButton,
+	autoToggle: SuperheroTheme.ArcadeButton,
 	oddsView: OddsView,
 	heroPreview: HeroPreviewModal.HeroPreviewModal,
 	welcome: TextButton,
@@ -216,6 +217,12 @@ export type SummonMenu = {
 	skipReveal: boolean,
 	-- SKIP has been switched on for the player the first time they had its pass.
 	skipDefaulted: boolean,
+	-- AUTO RECRUIT is switched on: the next recruit tapped repeats by itself.
+	autoRecruit: boolean,
+	-- The recruit AUTO RECRUIT repeats (its count, tier and pool), nil while it isn't running.
+	autoRun: { count: number, banner: string, pool: string }?,
+	-- Asks for autoRun's recruit again; false when it can't (no gems, the event ended).
+	recruitAgain: () -> boolean,
 	-- Paid random items are restricted for the player (PolicyService, via the shop's "State"), so
 	-- the INFINITY tier is hidden. True until the server says otherwise.
 	restricted: boolean,
@@ -369,6 +376,8 @@ local function buildRecruitPage(
 	showcaseHost.Parent = page
 
 	local banners = SummonBanners.create(showcaseHost, onRotationChanged, onInspectHero)
+	-- The cards' gold trim around whichever banner shows, over its art.
+	SuperheroTheme.cardBevel(showcaseHost, SLICES.Raid.Gold, 20, 0.5)
 
 	-- 2. Sleek Shared Mythic Pity Bar (minimal text, wide super-meter)
 	local pityPanel = SuperheroTheme.panel({
@@ -441,6 +450,7 @@ local function buildRecruitPage(
 	tierBar.Parent = page
 	SuperheroTheme.corner(tierBar, 4)
 	SuperheroTheme.stroke(tierBar, COLORS.SteelDeep, 1.6)
+	SuperheroTheme.cardBevel(tierBar, SLICES.Raid.Steel, 7, 0.3)
 
 	SuperheroTheme.text(
 		"TierLabel",
@@ -553,17 +563,36 @@ local function buildRecruitPage(
 		)
 	)
 
+	-- The last column is split: SKIP on top, AUTO RECRUIT under it.
 	local skipToggle = SuperheroTheme.arcadeButton({
 		name = "SkipReveal",
 		text = "SKIP: OFF",
 		position = UDim2.fromScale(0.748, 0.792),
-		size = UDim2.fromScale(0.252, 0.204),
+		size = UDim2.fromScale(0.252, 0.098),
+		parent = page,
+		palette = SKIP_OFF,
+		zIndex = 7,
+	})
+	local autoToggle = SuperheroTheme.arcadeButton({
+		name = "AutoRecruit",
+		text = "AUTO RECRUIT: OFF",
+		position = UDim2.fromScale(0.748, 0.898),
+		size = UDim2.fromScale(0.252, 0.098),
 		parent = page,
 		palette = SKIP_OFF,
 		zIndex = 7,
 	})
 
-	return banners, pityText, pityCounter, pityMeter, bannerButtons, tierRateLabel, tierPityLabel, buttons, skipToggle
+	return banners,
+		pityText,
+		pityCounter,
+		pityMeter,
+		bannerButtons,
+		tierRateLabel,
+		tierPityLabel,
+		buttons,
+		skipToggle,
+		autoToggle
 end
 
 -- Builds the DROP RATES tab left column (rebuilt dynamically for the selected pool, tier, and rotation).
@@ -697,6 +726,7 @@ local function rebuildOddsList(
 			else color
 		local header = makeRow(rarity, if isDual then COLORS.White else COLORS.PlateTop, 0.05)
 		SuperheroTheme.stroke(header, headerAccent, if isDual then 1.8 else 1.5)
+		SuperheroTheme.rarityTrim(SuperheroTheme.cardBevel(header, SLICES.Raid.Steel, 8, 0.25), rarity)
 		if rarity == "Secret" then
 			local hg = Instance.new("UIGradient")
 			hg.Rotation = 10
@@ -1018,6 +1048,7 @@ local function buildRules(page: Frame)
 		card.Parent = box
 		SuperheroTheme.corner(card, 3)
 		SuperheroTheme.stroke(card, COLORS.SteelDeep, 1.5)
+		SuperheroTheme.cardBevel(card, SLICES.Raid.Steel, 7, 0.3)
 
 		local accent = Instance.new("Frame")
 		accent.Name = "Accent"
@@ -1312,6 +1343,8 @@ local function refresh(menu: SummonMenu)
 		menu.skipToggle.setText(if menu.skipReveal then "SKIP: ON" else "SKIP: OFF")
 		menu.skipToggle.setPalette(if menu.skipReveal then SKIP_ON else SKIP_OFF)
 	end
+	menu.autoToggle.setText(if menu.autoRecruit then "AUTO RECRUIT: ON" else "AUTO RECRUIT: OFF")
+	menu.autoToggle.setPalette(if menu.autoRecruit then SKIP_ON else SKIP_OFF)
 
 	local showWelcome = view.freeRecruits and not menu.recruiting
 	if showWelcome and not menu.welcome.Visible then
@@ -1483,7 +1516,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 	oddsPage.Parent = content
 
 	local menu: SummonMenu
-	local banners, pityText, pityCounter, pityMeter, bannerButtons, tierRateLabel, tierPityLabel, summonButtons, skipToggle = buildRecruitPage(
+	local banners, pityText, pityCounter, pityMeter, bannerButtons, tierRateLabel, tierPityLabel, summonButtons, skipToggle, autoToggle = buildRecruitPage(
 		recruitPage,
 		function()
 			if menu then
@@ -1521,6 +1554,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		pityMeter = pityMeter,
 		summonButtons = summonButtons,
 		skipToggle = skipToggle,
+		autoToggle = autoToggle,
 		oddsView = oddsView,
 		heroPreview = heroPreview,
 		welcome = welcome,
@@ -1531,6 +1565,11 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		recruiting = false,
 		skipReveal = false,
 		skipDefaulted = false,
+		autoRecruit = false,
+		autoRun = nil,
+		recruitAgain = function(): boolean
+			return false
+		end,
 		restricted = true,
 		animConn = nil,
 		animStart = 0,
@@ -1552,32 +1591,64 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		end)
 	end
 
+	-- Asks for `summon`'s recruit; false (with the error sound) when it can't go ahead.
+	local function recruitWith(summon: SummonActionButton): boolean
+		local view = menu.view
+		if view == nil or menu.busy then
+			return false
+		end
+		if menu.pool == "Event" and not SummonOdds.eventState().active then
+			SoundPlayer.play("ui_error")
+			refresh(menu)
+			return false
+		end
+		local infinity = menu.banner == SummonConfig.INFINITY_BANNER
+		if (if infinity then view.infinityGems else view.gems) < summon.cost then
+			SoundPlayer.play("ui_error")
+			local getInfinity = callbacks.onGetInfinity
+			if infinity and getInfinity then
+				getInfinity(summon.cost)
+			end
+			return false
+		end
+		SoundPlayer.play("summon_open")
+		menu.busy = true
+		refresh(menu)
+		callbacks.onSummon(summon.count, menu.banner, menu.pool)
+		return true
+	end
+	menu.recruitAgain = function(): boolean
+		local run = menu.autoRun
+		if run == nil then
+			return false
+		end
+		menu.banner = run.banner
+		menu.pool = run.pool
+		refresh(menu)
+		for _, summon in summonButtons do
+			if summon.count == run.count and summon.root.Visible then
+				return recruitWith(summon)
+			end
+		end
+		return false
+	end
+
 	for _, summon in summonButtons do
 		summon.root.Activated:Connect(function()
-			local view = menu.view
-			if view == nil or menu.busy then
-				return
+			if recruitWith(summon) and menu.autoRecruit then
+				menu.autoRun = { count = summon.count, banner = menu.banner, pool = menu.pool }
 			end
-			if menu.pool == "Event" and not SummonOdds.eventState().active then
-				SoundPlayer.play("ui_error")
-				refresh(menu)
-				return
-			end
-			local infinity = menu.banner == SummonConfig.INFINITY_BANNER
-			if (if infinity then view.infinityGems else view.gems) < summon.cost then
-				SoundPlayer.play("ui_error")
-				local getInfinity = callbacks.onGetInfinity
-				if infinity and getInfinity then
-					getInfinity(summon.cost)
-				end
-				return
-			end
-			SoundPlayer.play("summon_open")
-			menu.busy = true
-			refresh(menu)
-			callbacks.onSummon(summon.count, menu.banner, menu.pool)
 		end)
 	end
+
+	autoToggle.root.Activated:Connect(function()
+		menu.autoRecruit = not menu.autoRecruit
+		if not menu.autoRecruit then
+			menu.autoRun = nil
+		end
+		SoundPlayer.play(if menu.autoRecruit then "ui_toggle_on" else "ui_toggle_off")
+		refresh(menu)
+	end)
 
 	skipToggle.root.Activated:Connect(function()
 		if not Passes.has(menu.view, "SkipReveal") then
@@ -1649,8 +1720,14 @@ end
 function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 	local recruiting = menu.recruiting
 	local view = menu.view
+	local auto = menu.autoRun ~= nil and not recruiting
 	SummonReveal.play(menu.revealLayer, results, {
 		skip = menu.skipReveal and Passes.has(view, "SkipReveal"),
+		canSkip = Passes.has(view, "SkipReveal"),
+		auto = auto,
+		onCancelAuto = function()
+			menu.autoRun = nil
+		end,
 		title = if recruiting then "YOUR FIRST RECRUITS" else "RECRUIT RESULTS",
 		team = if recruiting and view then view.team else nil,
 	}, function()
@@ -1660,12 +1737,17 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 		if recruiting then
 			menu.callbacks.onRecruited()
 		end
+		-- AUTO RECRUIT: the same recruit again, until it's cancelled or can't be paid for.
+		if auto and menu.autoRun and not menu.recruitAgain() then
+			menu.autoRun = nil
+		end
 	end)
 end
 
 -- The server turned the summon down (not enough gems, say): the buttons work again.
 function SummonMenu.refused(menu: SummonMenu)
 	SoundPlayer.play("ui_error")
+	menu.autoRun = nil
 	menu.busy = false
 	if menu.recruiting then
 		menu.recruiting = false

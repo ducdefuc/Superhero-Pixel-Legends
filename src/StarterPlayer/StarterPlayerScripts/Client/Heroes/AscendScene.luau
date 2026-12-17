@@ -23,7 +23,6 @@ local LEGENDARY = { glow = rgb(255, 139, 12), light = rgb(255, 231, 125) }
 local BLOOM = "rbxasset://textures/glow.png"
 local GLOW = "rbxasset://textures/particles/sparkles_main.dds"
 local HAZE = "rbxasset://textures/particles/smoke_main.dds"
-local SKIP_AFTER = 1.6
 local BLACKOUT = 4
 local RETURN = 4.5
 local FLASH = 5.04
@@ -517,12 +516,10 @@ function Scene.play(scene: TextButton, id: string, rewardGrade: number?)
 	table.insert(
 		connections,
 		scene.Activated:Connect(function()
-			local t = os.clock() - started
-			if t >= READY then
+			-- Ascensions and the like-and-join gift play in full: a tap only closes them once
+			-- they're done.
+			if os.clock() - started >= READY then
 				finish()
-			elseif t >= SKIP_AFTER then
-				started = os.clock() - READY
-				draw(READY)
 			end
 		end)
 	)

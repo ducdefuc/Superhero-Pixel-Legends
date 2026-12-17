@@ -194,6 +194,10 @@ local ShopConfig = {
 	VIP_GIFT_GEMS = 2000,
 	VIP_GIFT_INFINITY = 5,
 	DOUBLE_GEMS = 2,
+	-- Friends in the same server: each adds FRIEND_GEMS to the gems a fight pays, counting up to
+	-- FRIEND_MAX of them (+25%). Not a pass, but it stacks with them the same way (Passes.gemTimes).
+	FRIEND_GEMS = 0.05,
+	FRIEND_MAX = 5,
 	DOUBLE_HERO_XP = 2,
 	-- 2x Recruit Luck multiplies these rarities' chances; Rare gives up the difference.
 	LUCK_TIMES = 2,

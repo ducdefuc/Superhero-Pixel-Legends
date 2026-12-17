@@ -8,11 +8,17 @@
 -- and a wave's 8 to 200, for the owner to change. Second pass from the owner's video of another
 -- game's menus (2026-12-14): every daily quest pays 1,000 gems (the owner's call, in place of that
 -- game's random gem bag), four more daily quests, WEEKLY quests, and 22 more achievements (the
--- owner took Claude's list and numbers).
+-- owner took Claude's list and numbers). Third pass from the owner's next video (2026-12-17): 25
+-- achievements for the modes added since (ASCENSION, RAIDS, ORIGIN BOSS, WORLD BOSS) and higher
+-- rungs on the old ones, Claude's list and numbers again.
 
 local StoryConfig = require(script.Parent.Parent.Story.StoryConfig)
 local StoryDefinitions = require(script.Parent.Parent.Story.StoryDefinitions)
 local HeroDefinitions = require(script.Parent.Parent.Heroes.HeroDefinitions)
+local RaidsConfig = require(script.Parent.Parent.Raids.RaidsConfig)
+local RaidsDefinitions = require(script.Parent.Parent.Raids.RaidsDefinitions)
+local OriginBossConfig = require(script.Parent.Parent.OriginBoss.OriginBossConfig)
+local OriginBossDefinitions = require(script.Parent.Parent.OriginBoss.OriginBossDefinitions)
 
 -- What a reward pays: any of these, missing means none. Scrolls by size (HeroStats.SCROLL_XP).
 export type Reward = {
@@ -67,7 +73,10 @@ RewardsConfig.DAY_SECONDS = 86400
 -- rushBosses: a Boss Rush boss beaten. dailyClaims: a login calendar day claimed. ultimates: a
 -- hero's ultimate fired (any battle but the TEST LAB). hardWins: a story stage won on Hard or
 -- Nightmare. fuses: a pet FUSE. divineCrafts: a Divine crafted with CELESTIAL SEEDS. seeds: a
--- CELESTIAL SEED earned. secretEmblems: an emblem roll that came up Secret.
+-- CELESTIAL SEED earned. secretEmblems: an emblem roll that came up Secret. originWins: an Origin
+-- Boss fight won (and paid). worldBosses: a World Boss window the player hit him in, counted when it
+-- pays. worldBossKills: one of those where he fell. lootBags: a World Boss loot bag opened.
+-- mythicCrafts: a Mythic crafted with mythic tokens.
 RewardsConfig.STATS = {
 	"waves",
 	"bossWaves",
@@ -87,13 +96,20 @@ RewardsConfig.STATS = {
 	"divineCrafts",
 	"seeds",
 	"secretEmblems",
+	"originWins",
+	"worldBosses",
+	"worldBossKills",
+	"lootBags",
+	"mythicCrafts",
 } :: { string }
 
 -- Measures read from the rest of the save rather than counted: the best Infinite wave, the player
 -- level, heroes owned, the best hero grade (+0 to +5), story stars on every difficulty, the most
 -- Boss Rush bosses beaten in one run, and heroes at the top Bond level. Then: Act 1's chapters
 -- whose last stage was won on each difficulty; heroes, gear pieces and pets owned of at least
--- Mythic, Secret or Divine; and the best grade of a Mythic (or rarer) hero.
+-- Mythic, Secret or Divine; and the best grade of a Mythic (or rarer) hero. Then: heroes ascended
+-- (any, and of at least Mythic); RAIDS WON, raid bosses beaten and raid bosses beaten on their
+-- hardest difficulty; Origin Bosses beaten, and beaten on their top tier.
 RewardsConfig.MEASURES = {
 	"bestWave",
 	"level",
@@ -114,7 +130,20 @@ RewardsConfig.MEASURES = {
 	"divineGear",
 	"mythicPets",
 	"secretPets",
+	"ascended",
+	"ascendedMythic",
+	"raidsWon",
+	"raidBosses",
+	"raidTop",
+	"originBosses",
+	"originTop",
 } :: { string }
+
+-- The raid bosses and Origin Bosses there are, and their hardest difficulty or tier (its index).
+RewardsConfig.RAID_BOSSES = #RaidsDefinitions.BOSSES
+RewardsConfig.RAID_TOP = #RaidsConfig.DIFFICULTIES
+RewardsConfig.ORIGIN_BOSSES = #OriginBossDefinitions.BOSSES
+RewardsConfig.ORIGIN_TOP = #OriginBossConfig.TIERS
 
 -- What a rarity measure counts: things of at least this rarity.
 RewardsConfig.RARITY_MEASURES = {
@@ -221,11 +250,15 @@ RewardsConfig.CATEGORIES = {
 	"STORY",
 	"SUMMONING",
 	"HEROES",
+	"ASCENSION",
 	"BOND",
 	"PETS",
 	"GEAR",
 	"EMBLEMS",
 	"BOSS RUSH",
+	"RAIDS",
+	"ORIGIN BOSS",
+	"WORLD BOSS",
 } :: { string }
 
 local function achievement(category: string, id: string, measure: string, goal: number, text: string, reward: Reward)
@@ -240,9 +273,19 @@ RewardsConfig.ACHIEVEMENTS = {
 	achievement("WAVES", "wave200", "bestWave", 200, "REACH WAVE 200", { gems = 4000, eggs = 10 }),
 	achievement("WAVES", "bossWaves100", "bossWaves", 100, "BEAT 100 BOSS WAVES", { gems = 1500, large = 1 }),
 	achievement("WAVES", "enemies5000", "enemies", 5000, "DEFEAT 5,000 ENEMIES", { gems = 2000, eggs = 3 }),
+	achievement("WAVES", "enemies25000", "enemies", 25000, "DEFEAT 25,000 ENEMIES", { gems = 4000, eggs = 5 }),
+	achievement("WAVES", "enemies100000", "enemies", 100000, "DEFEAT 100,000 ENEMIES", { gems = 8000, eggs = 10 }),
 	achievement("PLAYER", "level10", "level", 10, "REACH PLAYER LEVEL 10", { gems = 300 }),
 	achievement("PLAYER", "level25", "level", 25, "REACH PLAYER LEVEL 25", { gems = 800 }),
 	achievement("PLAYER", "level50", "level", 50, "REACH PLAYER LEVEL 50", { gems = 2000, emblemTokens = 3 }),
+	achievement(
+		"PLAYER",
+		"level100",
+		"level",
+		100,
+		"REACH PLAYER LEVEL 100",
+		{ gems = 6000, eggs = 10, emblemTokens = 5 }
+	),
 	achievement("PLAYER", "daily7", "dailyClaims", 7, "CLAIM 7 LOGIN DAYS", { gems = 500, eggs = 2 }),
 	achievement("PLAYER", "daily30", "dailyClaims", 30, "CLAIM 30 LOGIN DAYS", { gems = 2500, eggs = 5 }),
 	achievement("SUMMONING", "summon10", "summons", 10, "SUMMON 10 HEROES", { gems = 200 }),
@@ -265,9 +308,23 @@ RewardsConfig.ACHIEVEMENTS = {
 		{ gems = 6000, eggs = 10 }
 	),
 	achievement("HEROES", "mythicGrade5", "mythicGrade", 5, "GET A MYTHIC HERO TO +5", { gems = 4000, large = 2 }),
+	achievement("HEROES", "mythicHeroes5", "mythicHeroes", 5, "OWN 5 MYTHIC HEROES", { gems = 3000, eggs = 3 }),
+	achievement(
+		"HEROES",
+		"mythicCraft",
+		"mythicCrafts",
+		1,
+		"CRAFT A MYTHIC WITH MYTHIC TOKENS",
+		{ gems = 3000, eggs = 3 }
+	),
+	achievement("ASCENSION", "ascend1", "ascended", 1, "ASCEND A HERO", { gems = 2000 }),
+	achievement("ASCENSION", "ascend5", "ascended", 5, "ASCEND 5 HEROES", { gems = 4000, eggs = 3 }),
+	achievement("ASCENSION", "ascendMythic", "ascendedMythic", 1, "ASCEND A MYTHIC HERO", { gems = 5000, eggs = 5 }),
+	achievement("ASCENSION", "ascend20", "ascended", 20, "ASCEND 20 HEROES", { gems = 8000, eggs = 10 }),
 	achievement("BOND", "bond", "maxBonds", 1, "MAX A HERO'S BOND", { gems = 1500 }),
 	achievement("BOND", "bond5", "maxBonds", 5, "MAX THE BOND OF 5 HEROES", { gems = 3000, eggs = 2 }),
 	achievement("BOND", "bond20", "maxBonds", 20, "MAX THE BOND OF 20 HEROES", { gems = 6000, eggs = 5 }),
+	achievement("BOND", "bond50", "maxBonds", 50, "MAX THE BOND OF 50 HEROES", { gems = 10000, eggs = 10 }),
 	achievement("PETS", "hatch10", "hatches", 10, "HATCH 10 EGGS", { gems = 300 }),
 	achievement("PETS", "hatch100", "hatches", 100, "HATCH 100 EGGS", { gems = 1500, eggs = 3 }),
 	achievement("PETS", "hatch500", "hatches", 500, "HATCH 500 EGGS", { gems = 4000, eggs = 10 }),
@@ -314,6 +371,8 @@ RewardsConfig.ACHIEVEMENTS = {
 	achievement("GEAR", "powerUp25", "powerUps", 25, "POWER UP GEAR 25 TIMES", { gems = 800 }),
 	achievement("GEAR", "reforge25", "reforges", 25, "REFORGE GEAR 25 TIMES", { gems = 800, ore = 200 }),
 	achievement("GEAR", "craft10", "crafts", 10, "CRAFT 10 PIECES", { gems = 1000 }),
+	achievement("GEAR", "reforge100", "reforges", 100, "REFORGE GEAR 100 TIMES", { gems = 2500, ore = 500 }),
+	achievement("GEAR", "craft50", "crafts", 50, "CRAFT 50 PIECES", { gems = 3000, ore = 500 }),
 	achievement("GEAR", "mythicGear", "mythicGear", 1, "OWN A MYTHIC GEAR PIECE", { gems = 1500, ore = 200 }),
 	achievement("GEAR", "secretGear", "secretGear", 1, "OWN A SECRET GEAR PIECE", { gems = 3000, ore = 500 }),
 	achievement("GEAR", "divineGear", "divineGear", 1, "OWN A DIVINE GEAR PIECE", { gems = 6000, ore = 1000 }),
@@ -332,6 +391,54 @@ RewardsConfig.ACHIEVEMENTS = {
 	achievement("BOSS RUSH", "rush10", "rushBest", 10, "BEAT ALL 10 IN ONE RUN", { gems = 3000, eggs = 5 }),
 	achievement("BOSS RUSH", "rushBosses50", "rushBosses", 50, "BEAT 50 BOSS RUSH BOSSES", { gems = 2000 }),
 	achievement("BOSS RUSH", "seeds5", "seeds", 5, "EARN 5 CELESTIAL SEEDS", { gems = 4000, eggs = 5 }),
+	achievement("RAIDS", "raid1", "raidsWon", 1, "WIN A RAID", { gems = 600 }),
+	achievement("RAIDS", "raid10", "raidsWon", 10, "WIN 10 RAIDS", { gems = 2000, eggs = 2 }),
+	achievement(
+		"RAIDS",
+		"raidAll",
+		"raidBosses",
+		RewardsConfig.RAID_BOSSES,
+		`BEAT ALL {RewardsConfig.RAID_BOSSES} RAID BOSSES`,
+		{ gems = 4000, eggs = 3 }
+	),
+	achievement("RAIDS", "raidTop", "raidTop", 1, "WIN A NIGHTMARE RAID", { gems = 5000, eggs = 5 }),
+	achievement("RAIDS", "raid50", "raidsWon", 50, "WIN 50 RAIDS", { gems = 6000, eggs = 10 }),
+	achievement("ORIGIN BOSS", "origin1", "originBosses", 1, "BEAT AN ORIGIN BOSS", { gems = 1000, eggs = 1 }),
+	achievement(
+		"ORIGIN BOSS",
+		"originAll",
+		"originBosses",
+		RewardsConfig.ORIGIN_BOSSES,
+		`BEAT ALL {RewardsConfig.ORIGIN_BOSSES} ORIGIN BOSSES`,
+		{ gems = 5000, eggs = 5 }
+	),
+	achievement(
+		"ORIGIN BOSS",
+		"originTop",
+		"originTop",
+		1,
+		"BEAT AN ORIGIN BOSS ON NIGHTMARE",
+		{ gems = 4000, eggs = 3 }
+	),
+	achievement(
+		"ORIGIN BOSS",
+		"originWins25",
+		"originWins",
+		25,
+		"WIN 25 ORIGIN BOSS FIGHTS",
+		{ gems = 6000, eggs = 5 }
+	),
+	achievement("WORLD BOSS", "worldBoss1", "worldBosses", 1, "FIGHT A WORLD BOSS", { gems = 500 }),
+	achievement("WORLD BOSS", "worldBoss10", "worldBosses", 10, "FIGHT 10 WORLD BOSSES", { gems = 2500, eggs = 2 }),
+	achievement(
+		"WORLD BOSS",
+		"worldBossKills5",
+		"worldBossKills",
+		5,
+		"BE THERE FOR 5 WORLD BOSS KILLS",
+		{ gems = 5000, eggs = 5 }
+	),
+	achievement("WORLD BOSS", "lootBags25", "lootBags", 25, "OPEN 25 LOOT BAGS", { gems = 3000, ore = 500 }),
 } :: { Achievement }
 
 -- Quests (daily and weekly) and achievements by id.

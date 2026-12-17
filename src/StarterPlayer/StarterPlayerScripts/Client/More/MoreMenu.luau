@@ -215,6 +215,8 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 	SuperheroTheme.corner(tile, 4)
 	SuperheroTheme.gradient(tile, spec.top, spec.deep, 90)
 	local stroke = SuperheroTheme.stroke(tile, if spec.live then COLORS.Gold else COLORS.SlateLight, 2.5)
+	local trim = SuperheroTheme.cardBevel(tile, UiIcons.Slices.Raid.Steel, 8, 0.5)
+	SuperheroTheme.setTrim(trim, spec.live)
 	local scale = Instance.new("UIScale")
 	scale.Parent = tile
 
@@ -250,11 +252,13 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 	tile.MouseEnter:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.03 }):Play()
 		stroke.Color = COLORS.GoldLight
+		SuperheroTheme.setTrim(trim, true)
 		SoundPlayer.play("ui_hover")
 	end)
 	tile.MouseLeave:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
 		stroke.Color = if spec.live then COLORS.Gold else COLORS.SlateLight
+		SuperheroTheme.setTrim(trim, spec.live)
 	end)
 	tile.Activated:Connect(function()
 		SoundPlayer.play(if spec.live then "ui_click" else "ui_tab")
@@ -291,7 +295,7 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 end
 
 local function buildCodes(menu: MoreMenu, parent: Frame)
-	local card = MoreKit.plate("Card", UDim2.fromScale(0.12, 0.06), UDim2.fromScale(0.76, 0.84), parent, 6)
+	local card = MoreKit.card("Card", UDim2.fromScale(0.12, 0.06), UDim2.fromScale(0.76, 0.84), parent, 6)
 	SuperheroTheme.text(
 		"Title",
 		"GOT A CODE? TYPE IT IN FOR FREE REWARDS!",
@@ -374,7 +378,7 @@ local function buildCodes(menu: MoreMenu, parent: Frame)
 end
 
 local function buildSoon(menu: MoreMenu, parent: Frame)
-	local card = MoreKit.plate("Card", UDim2.fromScale(0.15, 0.08), UDim2.fromScale(0.7, 0.8), parent, 6)
+	local card = MoreKit.card("Card", UDim2.fromScale(0.15, 0.08), UDim2.fromScale(0.7, 0.8), parent, 6)
 	menu.soonIcon =
 		SuperheroTheme.icon("Icon", UiIcons.Lock, UDim2.fromScale(0.5, 0.24), UDim2.fromScale(0.3, 0.26), card)
 	menu.soonIcon.AnchorPoint = Vector2.new(0.5, 0.5)

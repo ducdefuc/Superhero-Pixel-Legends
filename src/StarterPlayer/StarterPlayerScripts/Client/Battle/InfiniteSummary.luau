@@ -14,7 +14,6 @@ end
 function Summary.create(layer: Frame, statsPanel: Frame, edit: () -> ())
 	local active = empty()
 	local last = empty()
-	local serial = 0
 	local dismiss: (() -> ())? = nil
 	local function review()
 		if dismiss then
@@ -85,12 +84,8 @@ function Summary.create(layer: Frame, statsPanel: Frame, edit: () -> ())
 		}, done)
 	end
 	local button = Kit.button(statsPanel, "LastRun", "LAST RUN", 0.56, 0.012, 0.405, 0.091, P.SpeedNormal, review)
-	local toast = Kit.button(layer, "ReviewRun", "REVIEW RUN", 0.33, 0.635, 0.34, 0.078, P.SpeedNormal, review)
-	toast.root.Visible = false
 	button.root.Visible = false
 	local function hide()
-		serial += 1
-		toast.root.Visible = false
 		if dismiss then
 			dismiss()
 			dismiss = nil
@@ -101,16 +96,7 @@ function Summary.create(layer: Frame, statsPanel: Frame, edit: () -> ())
 		active.best = best
 		last = active
 		active = empty()
-		serial += 1
-		local token = serial
 		button.root.Visible = true
-		toast.setText(`WAVE {wave}  •  BEST {best}  >`)
-		toast.root.Visible = true
-		task.delay(5, function()
-			if serial == token then
-				toast.root.Visible = false
-			end
-		end)
 	end
 	local function credit(r: Types.WaveRewards)
 		active.gems += r.gems

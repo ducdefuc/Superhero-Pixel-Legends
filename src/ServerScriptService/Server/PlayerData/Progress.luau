@@ -960,6 +960,7 @@ function Progress.view(data: SaveData): PlayerView
 		packsBought = table.clone(data.packsBought),
 		beatFloorUsed = if data.beatFloorDay == RewardsConfig.dayOf(os.time()) then data.beatFloorUsed else 0,
 		vipGiftReady = Passes.has(data, "VIP") and data.vipGiftDay < RewardsConfig.dayOf(os.time()),
+		friendsHere = Passes.friendsHere(data),
 	}
 end
 

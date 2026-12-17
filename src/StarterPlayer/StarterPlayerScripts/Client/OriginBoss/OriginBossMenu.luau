@@ -2,7 +2,6 @@
 -- One hourly win per boss across all tiers. The hub shows all six origin bosses
 -- in a radial comic-panel layout around the reset hex, the dossier shows
 -- per-piece rates, and the server settles each fight.
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -409,46 +408,6 @@ local function showOnRarityCard(card: RarityCard, gearId: string)
 	SuperheroTheme.styleRarityRim(card.rimGradient, rarity)
 	SuperheroTheme.styleRarityPlate(card.plateGradient, rarity)
 	SuperheroTheme.styleRarityGlow(card.glow, rarity, true)
-end
-
--- Converts an InputObject.Position into the same screen space as GuiObject.AbsolutePosition.
-local function screenPos(gui: GuiObject, pos: Vector3): (number, number)
-	local screenGui = gui:FindFirstAncestorOfClass("ScreenGui")
-	local px, py = pos.X, pos.Y
-	if screenGui and screenGui.IgnoreGuiInset then
-		local inset = GuiService:GetGuiInset()
-		px += inset.X
-		py += inset.Y
-	end
-	return px, py
-end
-
--- Classifies a normalized (u, v) point inside the radial hub into one of the 6 wedge slots,
--- or nil when inside the central hexagon or outside [0, 1]^2.
-local function classifyHubSlot(u: number, v: number): string?
-	if u < 0 or u > 1 or v < 0 or v > 1 then
-		return nil
-	end
-	local dx = math.abs(u - HUB_CX)
-	local dy = math.abs(v - HUB_CY)
-	if dx <= HUB_HX and dy <= HUB_HY - (HUB_HY - HUB_HF) * (dx / HUB_HX) then
-		return nil
-	end
-	if u < HUB_CX then
-		if v < HUB_SLOPE * u then
-			return "tl"
-		elseif v > 1 - HUB_SLOPE * u then
-			return "bl"
-		end
-		return "ml"
-	else
-		if v < HUB_SLOPE * (1 - u) then
-			return "tr"
-		elseif v > 1 - HUB_SLOPE * (1 - u) then
-			return "br"
-		end
-		return "mr"
-	end
 end
 
 -- The player's data ------------------------------------------------------------------------------
@@ -1622,69 +1581,72 @@ local function buildRingPage(menu: OriginBossMenu, content: Frame)
 	page:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncHubTextSizes)
 	syncHubTextSizes()
 
-	-- 4) Pixel-exact polygon hit layer (zero overlapping rectangular button bugs on desktop or touch)
-	local hitLayer = Instance.new("TextButton")
+	-- 4) Hit strips: each wedge is built from thin invisible buttons, one per row band, that follow
+	-- its slanted edges, so Roblox's own hit testing picks the slot on mouse and touch alike (no
+	-- screen-position math, which phones' notch and top-bar insets threw off).
+	local hitLayer = Instance.new("Frame")
 	hitLayer.Name = "HubHitLayer"
-	hitLayer.Text = ""
-	hitLayer.AutoButtonColor = false
 	hitLayer.BackgroundTransparency = 1
-	hitLayer.BorderSizePixel = 0
 	hitLayer.Size = UDim2.fromScale(1, 1)
 	hitLayer.ZIndex = Z + 15
 	hitLayer.Parent = page
 
-	local function slotFromInput(input: InputObject): string?
-		local absPos = hitLayer.AbsolutePosition
-		local absSize = hitLayer.AbsoluteSize
-		if absSize.X <= 0 or absSize.Y <= 0 then
-			return nil
+	-- How many strips of each slot the pointer is over, so moving between two strips of one wedge
+	-- doesn't flicker its hover.
+	local over: { [string]: number } = {}
+	local function strip(slotId: string, u0: number, u1: number, v0: number, v1: number)
+		if u1 - u0 <= 0 then
+			return
 		end
-		local px, py = screenPos(hitLayer, input.Position)
-		return classifyHubSlot((px - absPos.X) / absSize.X, (py - absPos.Y) / absSize.Y)
+		local hit = Instance.new("TextButton")
+		hit.Name = `Hit_{slotId}`
+		hit.Text = ""
+		hit.AutoButtonColor = false
+		hit.BackgroundTransparency = 1
+		hit.BorderSizePixel = 0
+		hit.Position = UDim2.fromScale(u0, v0)
+		hit.Size = UDim2.fromScale(u1 - u0, v1 - v0)
+		hit.ZIndex = Z + 15
+		hit.Parent = hitLayer
+		hit.MouseEnter:Connect(function()
+			over[slotId] = (over[slotId] or 0) + 1
+			setHoveredSlot(menu, slotId)
+		end)
+		hit.MouseLeave:Connect(function()
+			over[slotId] = math.max(0, (over[slotId] or 0) - 1)
+			if over[slotId] == 0 and menu.hoveredSlot == slotId then
+				setHoveredSlot(menu, nil)
+			end
+		end)
+		hit.Activated:Connect(function()
+			local node = menu.slotNodes[slotId]
+			if node then
+				SoundPlayer.play("ui_click")
+				table.clear(over)
+				setHoveredSlot(menu, nil)
+				showDossier(menu, node.boss.id)
+			end
+		end)
 	end
 
-	hitLayer.InputChanged:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.MouseMovement then
-			setHoveredSlot(menu, slotFromInput(input))
-		end
-	end)
-
-	hitLayer.MouseLeave:Connect(function()
-		menu.pressedSlot = nil
-		setHoveredSlot(menu, nil)
-	end)
-
-	hitLayer.InputBegan:Connect(function(input: InputObject)
-		if
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
-		then
-			local slotId = slotFromInput(input)
-			menu.pressedSlot = slotId
-			if slotId then
-				setHoveredSlot(menu, slotId)
-			end
-		end
-	end)
-
-	hitLayer.InputEnded:Connect(function(input: InputObject)
-		if
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
-		then
-			local slotId = slotFromInput(input)
-			local startedOn = menu.pressedSlot
-			menu.pressedSlot = nil
-			if slotId and slotId == startedOn then
-				local node = menu.slotNodes[slotId]
-				if node then
-					SoundPlayer.play("ui_click")
-					setHoveredSlot(menu, nil)
-					showDossier(menu, node.boss.id)
-				end
-			end
-		end
-	end)
+	-- The wedges' shapes (as in make_origin_boss_hub.py), row band by row band: the middle wedge
+	-- out to the slanted edge, the top or bottom wedge from there to the center hexagon, mirrored
+	-- on the right.
+	local ROWS = 60
+	for row = 1, ROWS do
+		local v0, v1 = (row - 1) / ROWS, row / ROWS
+		local v = (v0 + v1) / 2
+		local edge = math.min(math.min(v, 1 - v) / HUB_SLOPE, HUB_CX)
+		local dy = math.abs(v - HUB_CY)
+		local hex = if dy > HUB_HY then 0 else math.min(HUB_HX, (HUB_HY - dy) * HUB_HX / (HUB_HY - HUB_HF))
+		local inner = HUB_CX - hex
+		local middle = math.min(edge, inner)
+		local top = v < HUB_CY
+		strip("ml", 0, middle, v0, v1)
+		strip(if top then "tl" else "bl", middle, inner, v0, v1)
+		strip("mr", 1 - middle, 1, v0, v1)
+		strip(if top then "tr" else "br", HUB_CX + hex, 1 - middle, v0, v1)
+	end
 end
 
 local function buildDossierPage(menu: OriginBossMenu, content: Frame)

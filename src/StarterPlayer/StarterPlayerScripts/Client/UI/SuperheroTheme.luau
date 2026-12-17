@@ -1362,15 +1362,35 @@ end
 type CardLayout = "Item" | "Team" | "Hero" | "Index" | "Preview"
 local cardDivider: { [string]: number } = { Index = 0.45, Item = 0.779, Team = 0.75, Hero = 0.82, Preview = 0.9 }
 
--- Hero card trim also fits larger panels without stretching its pixel corners.
+-- Hero card trim also fits larger panels without stretching its pixel corners. A parent that
+-- already has one (MoreKit.plate makes one) gets it back restyled rather than a second.
 function SuperheroTheme.cardBevel(parent: Instance, asset: string, z: number, scale: number): ImageLabel
-	local trim = cardImage(parent, "Bevel", asset, z)
+	local found = parent:FindFirstChild("Bevel")
+	local trim = if found and found:IsA("ImageLabel") then found else cardImage(parent, "Bevel", asset, z)
+	trim.Image = asset
+	trim.ZIndex = z
 	trim.Position = UDim2.fromOffset(-2, -2)
 	trim.Size = UDim2.new(1, 4, 1, 4)
 	trim.ScaleType = Enum.ScaleType.Slice
 	trim.SliceCenter = Rect.new(36, 36, 72, 72)
 	trim.SliceScale = scale
 	return trim
+end
+
+-- A plain box's trim: steel, or gold where the box is picked or ready to claim, with an optional
+-- tint (green once done, as on the loyalty steps).
+function SuperheroTheme.setTrim(trim: ImageLabel, gold: boolean, tint: Color3?)
+	trim.Image = if gold then SLICES.Raid.Gold else SLICES.Raid.Steel
+	trim.ImageColor3 = tint or COLORS.White
+end
+
+-- A rarity card's trim, as styleCard colors it: gold metal for Legendary and Divine, steel tinted
+-- the rarity's color otherwise (nil: locked).
+function SuperheroTheme.rarityTrim(trim: ImageLabel, rarity: string?)
+	local key = rarity or "Locked"
+	local gold = key == "Divine" or key == "Legendary"
+	local color = COLORS.Rarity[key] or COLORS.Steel
+	SuperheroTheme.setTrim(trim, gold, if gold then nil else color:Lerp(COLORS.White, 0.23))
 end
 
 local function buildFinish(glow: Frame, art: ImageLabel, layout: CardLayout)
@@ -1463,10 +1483,7 @@ function SuperheroTheme.styleCard(glow: Frame, art: ImageLabel, rarity: string?,
 	end
 	glow:SetAttribute("Finish", key)
 	local color = COLORS.Rarity[key] or COLORS.Steel
-	local metal = plate:FindFirstChild("Bevel") :: ImageLabel
-	local gold = key == "Divine" or key == "Legendary"
-	metal.Image = if gold then SLICES.Raid.Gold else SLICES.Raid.Steel
-	metal.ImageColor3 = if gold then COLORS.White else color:Lerp(COLORS.White, 0.23)
+	SuperheroTheme.rarityTrim(plate:FindFirstChild("Bevel") :: ImageLabel, rarity)
 	local light = glow:FindFirstChild("Light") :: Frame
 	light.Visible = rarity ~= nil
 	local rays = light:FindFirstChild("Rays") :: ImageLabel

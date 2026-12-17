@@ -4,9 +4,12 @@
 -- power. Tapping a row opens it: INSPECT shows the player's card (PlayerCard); CHALLENGE and TRADE
 -- say COMING SOON until duels and trading are built (PLAN.md, "Other players"). The cards come from
 -- the server (PlayersService) when the list opens, and again every few seconds while it's open.
+-- Under it, the FRIENDS button: the friends bonus (+5% gems for every friend in the server, up to
+-- +25%, FriendBonus on the server) with Roblox's invite-friends prompt on a tap.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
 local TweenService = game:GetService("TweenService")
 
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -15,6 +18,7 @@ local BattleLayout = require(script.Parent.Parent.Battle.BattleLayout)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local PlayerCard = require(script.Parent.PlayerCard)
+local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
@@ -55,9 +59,14 @@ local TRADE_PALETTE: SuperheroTheme.ButtonPalette = {
 	slice = UiIcons.Slices.Buttons.Emerald,
 }
 
+-- The FRIENDS button's bonus: green with friends here, grey without.
+local BONUS_ON = COLORS.EmeraldLight:ToHex()
+local BONUS_OFF = "B4B4C8"
+
 export type PlayersList = {
 	remote: RemoteEvent,
 	button: SuperheroTheme.ArcadeButton,
+	friends: SuperheroTheme.ArcadeButton,
 	-- Holds the drop-down above the rest of the HUD.
 	holder: Frame,
 	panel: SuperheroTheme.Panel,
@@ -122,6 +131,77 @@ local function toast(parent: GuiObject, message: string)
 		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
 	end
 	task.delay(0.95, note.Destroy, note)
+end
+
+-- Friends here that count (FriendBonus puts the number on the Player).
+local function friendsHere(): number
+	local here = Players.LocalPlayer:GetAttribute("FriendsHere")
+	return if typeof(here) == "number" then math.clamp(here, 0, ShopConfig.FRIEND_MAX) else 0
+end
+
+-- "FRIENDS +n%" with the bonus green while it's on; the label pops when it rises.
+local function showFriends(list: PlayersList, shown: number?): number
+	local here = friendsHere()
+	local percent = math.round(here * ShopConfig.FRIEND_GEMS * 100)
+	local color = if here > 0 then BONUS_ON else BONUS_OFF
+	list.friends.setText(`FRIENDS <font color="#{color}">+{percent}%</font>`)
+	if shown and here > shown then
+		SoundPlayer.play("ui_click")
+		local pop = list.friends.label:FindFirstChildOfClass("UIScale")
+		if pop then
+			pop.Scale = 1.25
+			TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+	end
+	return here
+end
+
+-- The FRIENDS button: the players icon, "FRIENDS +n%" and a gem.
+local function buildFriends(hudLayer: Frame): SuperheroTheme.ArcadeButton
+	local button = SuperheroTheme.arcadeButton({
+		name = "FriendsButton",
+		text = "FRIENDS",
+		position = UDim2.fromOffset(0, 0),
+		size = UDim2.fromOffset(1, 1),
+		parent = hudLayer,
+		palette = PALETTES.PauseIdle,
+		icon = UiIcons.Players,
+		zIndex = 4,
+	})
+	-- Sized like the PLAYERS button's icon, with room on the right for the gem.
+	if button.icon then
+		button.icon.Size = UDim2.fromScale(0.24, 0.72)
+	end
+	button.label.RichText = true
+	button.label.Position = UDim2.fromScale(0.3, 0.12)
+	button.label.Size = UDim2.fromScale(0.55, 0.64)
+	Instance.new("UIScale").Parent = button.label
+	local gem = SuperheroTheme.icon(
+		"Gem",
+		UiIcons.Gem,
+		UDim2.fromScale(0.86, 0.44),
+		UDim2.fromScale(0.1, 0.62),
+		button.face,
+		true
+	)
+	gem.AnchorPoint = Vector2.new(0, 0.5)
+	gem.ZIndex = 4
+	return button
+end
+
+-- Roblox's invite-friends prompt, or a note when it can't open (Studio, or invites are off).
+local function invite(list: PlayersList)
+	SoundPlayer.play("ui_click")
+	local player = Players.LocalPlayer
+	task.spawn(function()
+		local ok, can = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
+		if ok and can then
+			pcall(SocialService.PromptGameInvite, SocialService, player)
+		else
+			SoundPlayer.play("ui_error")
+			toast(list.friends.root, "INVITES AREN'T AVAILABLE")
+		end
+	end)
 end
 
 local function rebuild(list: PlayersList)
@@ -236,6 +316,9 @@ local function place(list: PlayersList, viewW: number, viewH: number, topbarRigh
 	local x, y, width, height = BattleLayout.rightColumnRow(layout, 1)
 	list.button.root.Position = UDim2.fromOffset(x, y)
 	list.button.root.Size = UDim2.fromOffset(width, height)
+	local fx, fy, fw, fh = BattleLayout.rightColumnRow(layout, 2)
+	list.friends.root.Position = UDim2.fromOffset(fx, fy)
+	list.friends.root.Size = UDim2.fromOffset(fw, fh)
 
 	local panelW = math.round(math.min(viewH * 0.62, viewW * 0.46))
 	local panelTop = y + height + math.max(4, math.round(viewH * 0.009))
@@ -377,6 +460,7 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 	local list: PlayersList = {
 		remote = remote,
 		button = button,
+		friends = buildFriends(hudLayer),
 		holder = holder,
 		panel = panel,
 		header = header,
@@ -393,6 +477,13 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 	}
 
 	showCount(list)
+	local shownFriends = showFriends(list)
+	Players.LocalPlayer:GetAttributeChangedSignal("FriendsHere"):Connect(function()
+		shownFriends = showFriends(list, shownFriends)
+	end)
+	list.friends.root.Activated:Connect(function()
+		invite(list)
+	end)
 	Players.PlayerAdded:Connect(function()
 		showCount(list)
 	end)

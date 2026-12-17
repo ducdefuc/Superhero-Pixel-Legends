@@ -343,7 +343,7 @@ end
 
 local function place(stats: BattleStats, viewW: number, viewH: number, topbarRightPx: number, topbarBottomPx: number)
 	local layout = BattleLayout.adaptiveHudLayout(viewW, viewH, topbarRightPx, topbarBottomPx)
-	local x, y, width, height = BattleLayout.rightColumnRow(layout, 2)
+	local x, y, width, height = BattleLayout.rightColumnRow(layout, 3)
 	stats.button.root.Position = UDim2.fromOffset(x, y)
 	stats.button.root.Size = UDim2.fromOffset(width, height)
 

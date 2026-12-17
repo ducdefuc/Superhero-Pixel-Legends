@@ -12,6 +12,7 @@ local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Rules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
 local Armory = require(script.Parent.Parent.Gear.Armory)
+local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 local WorldBossStore = require(script.Parent.WorldBossStore)
 
 type Save = PlayerDataTypes.SaveData
@@ -91,6 +92,11 @@ function WorldBossProgress.pay(data: Save, userId: number, results: { [number]: 
 		if bags > 0 then
 			save.bags[boss.bag] = (save.bags[boss.bag] or 0) + bags
 		end
+		-- MORE > REWARDS: a boss fought, and whether he fell (once per window, as it pays).
+		RewardsProgress.track(data, "worldBosses", 1)
+		if result.fell then
+			RewardsProgress.track(data, "worldBossKills", 1)
+		end
 		table.insert(payouts, {
 			window = entry.window,
 			boss = boss.id,
@@ -166,6 +172,7 @@ function WorldBossProgress.open(data: Save, bagId: string, count: number, rng: R
 	if opened.opened == 0 then
 		return nil, opened.stopped
 	end
+	RewardsProgress.track(data, "lootBags", opened.opened)
 	return opened, ""
 end
 

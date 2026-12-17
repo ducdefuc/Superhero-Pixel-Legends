@@ -82,6 +82,7 @@ export type HeroPreviewModal = {
 	stars: { ImageLabel },
 	rarityBadge: Frame,
 	rarityStroke: UIStroke,
+	stageTrim: ImageLabel,
 	rarityText: TextLabel,
 	roleIcon: ImageLabel,
 	roleText: TextLabel,
@@ -214,6 +215,7 @@ local function refresh(modal: HeroPreviewModal)
 	modal.rarityText.Text = string.upper(def.rarity)
 	modal.rarityText.TextColor3 = rarityColor:Lerp(COLORS.White, 0.25)
 	modal.rarityStroke.Color = rarityColor
+	SuperheroTheme.rarityTrim(modal.stageTrim, def.rarity)
 
 	modal.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Fighter
 	modal.roleText.Text = string.upper(def.role)
@@ -370,6 +372,17 @@ function HeroPreviewModal.create(parent: Frame): HeroPreviewModal
 	heroStage.Parent = body
 	SuperheroTheme.corner(heroStage, 4)
 	SuperheroTheme.stroke(heroStage, COLORS.Gold, 2.0)
+
+	-- The hero cards' metal trim, in the hero's rarity, outside the stage so its clipping keeps
+	-- the whole edge.
+	local stageFrame = Instance.new("Frame")
+	stageFrame.Name = "HeroStageFrame"
+	stageFrame.BackgroundTransparency = 1
+	stageFrame.Position = heroStage.Position
+	stageFrame.Size = heroStage.Size
+	stageFrame.ZIndex = 30
+	stageFrame.Parent = body
+	local stageTrim = SuperheroTheme.cardBevel(stageFrame, UiIcons.Slices.Raid.Steel, 30, 0.55)
 
 	local arenaBg = Instance.new("ImageLabel")
 	arenaBg.Name = "ArenaBg"
@@ -767,6 +780,7 @@ function HeroPreviewModal.create(parent: Frame): HeroPreviewModal
 		stars = stars,
 		rarityBadge = rarityBadge,
 		rarityStroke = rarityStroke,
+		stageTrim = stageTrim,
 		rarityText = rarityText,
 		roleIcon = roleIcon,
 		roleText = roleText,

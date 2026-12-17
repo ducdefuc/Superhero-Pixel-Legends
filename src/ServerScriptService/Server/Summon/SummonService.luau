@@ -46,6 +46,7 @@ function SummonService.start()
 					remote:FireClient(player, "CraftRefused")
 					return
 				end
+				RewardsProgress.track(data, "mythicCrafts", 1)
 				PlayerDataService.changed(player)
 				remote:FireClient(player, "Crafted", result)
 				return

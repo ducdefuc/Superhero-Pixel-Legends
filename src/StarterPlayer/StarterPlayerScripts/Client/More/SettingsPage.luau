@@ -40,7 +40,7 @@ local SettingsPage = {}
 
 -- A settings row: its picture, name and what it does, with the right part left for its control.
 local function row(list: MoreKit.List, order: number, icon: string, name: string, text: string): Frame
-	local root = MoreKit.plate(`Row{order}`, UDim2.new(), UDim2.fromOffset(10, 10), list.frame, 6)
+	local root = MoreKit.card(`Row{order}`, UDim2.new(), UDim2.fromOffset(10, 10), list.frame, 6)
 	root.LayoutOrder = order
 	local picture = SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.012, 0.5), UDim2.fromScale(0.09, 0.66), root)
 	picture.AnchorPoint = Vector2.new(0, 0.5)

@@ -2143,6 +2143,385 @@ local function addWinRewardChip(
 	end
 end
 
+type RewardSpec = { icon: string?, text: string, textColor: Color3, rimColor: Color3, weight: number }
+
+-- The chips for what a win pays (`pay`, StoryRules.winPay), the gems with VIP and 2x GEMS counted as
+-- the win pays them (StoryProgress.finish).
+local function winRewardSpecs(
+	view: PlayerView?,
+	act: number,
+	chapterNumber: number,
+	pay: StoryRules.WinPay
+): { RewardSpec }
+	local rewardSpecs: { RewardSpec } = {
+		{
+			icon = UiIcons.Gem,
+			text = `+{Passes.gems(view, pay.gems)}`,
+			textColor = COLORS.CyanLight,
+			rimColor = COLORS.CyanDeep,
+			weight = 1.05,
+		},
+		{
+			icon = nil,
+			text = `+{pay.xp}\u{00A0}XP`,
+			textColor = COLORS.EmeraldLight,
+			rimColor = COLORS.EmeraldDeep,
+			weight = 1.45,
+		},
+	}
+	if pay.smallScrolls > 0 then
+		table.insert(rewardSpecs, {
+			icon = UiIcons.Scrolls.small,
+			text = `+{pay.smallScrolls}`,
+			textColor = COLORS.OffWhite,
+			rimColor = COLORS.Steel,
+			weight = 0.9,
+		})
+	end
+	if pay.mediumScrolls > 0 then
+		table.insert(rewardSpecs, {
+			icon = UiIcons.Scrolls.medium,
+			text = `+{pay.mediumScrolls}`,
+			textColor = COLORS.CobaltLight,
+			rimColor = COLORS.Cobalt,
+			weight = 0.9,
+		})
+	end
+	local material = GearMaterials.forChapter(act, chapterNumber)
+	if material and pay.materials > 0 then
+		table.insert(rewardSpecs, {
+			icon = UiIcons.Materials[material.id],
+			text = `+{pay.materials}`,
+			textColor = material.color,
+			rimColor = material.color,
+			weight = 0.95,
+		})
+	end
+	if pay.ore > 0 then
+		table.insert(rewardSpecs, {
+			icon = UiIcons.Ore,
+			text = `+{pay.ore}`,
+			textColor = COLORS.OffWhite,
+			rimColor = COLORS.SteelLight,
+			weight = 0.9,
+		})
+	end
+	return rewardSpecs
+end
+
+-- Lays `specs` out in `row` (a horizontal UIListLayout), replacing what was there.
+local function fillRewardRow(row: Frame, specs: { RewardSpec })
+	for _, child in row:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	local totalWeight = 0
+	for _, spec in specs do
+		totalWeight += spec.weight
+	end
+	local available = 1 - 0.018 * math.max(#specs - 1, 0)
+	for order, spec in specs do
+		addWinRewardChip(
+			row,
+			order,
+			spec.icon,
+			spec.text,
+			spec.textColor,
+			spec.rimColor,
+			available * (spec.weight / totalWeight)
+		)
+	end
+end
+
+-- A horizontal row for reward chips (fillRewardRow / addWinRewardChip).
+local function rewardRow(name: string, position: UDim2, size: UDim2, parent: Instance, zIndex: number): Frame
+	local row = Instance.new("Frame")
+	row.Name = name
+	row.BackgroundTransparency = 1
+	row.Position = position
+	row.Size = size
+	row.ZIndex = zIndex
+	row.Parent = parent
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0.018, 0)
+	list.Parent = row
+	return row
+end
+
+-- The body of BEAT FLOOR's "are you sure" popup: the stage on a framed card at the left, and at the
+-- right what the instant win pays (StoryProgress.finish: one star, the win's rewards and first-clear
+-- gems, the drops rolled), how many BEAT FLOORs are left today and what the gems come to after.
+local function buildBeatConfirm(
+	body: Frame,
+	act: number,
+	key: string,
+	difficulty: Difficulty,
+	view: PlayerView,
+	left: number
+)
+	local _, chapter, stage = StoryDefinitions.find(key)
+	if chapter == nil or stage == nil then
+		return
+	end
+	local cost = ShopConfig.BEAT_FLOOR_COST
+	local perDay = ShopConfig.BEAT_FLOOR_PER_DAY
+	local accent = StoryMenu.difficultyColor(difficulty)
+
+	-- The stage card.
+	local card = frame("StageCard", COLORS.Ink, UDim2.fromScale(0.03, 0.03), UDim2.fromScale(0.34, 0.72), body, 21)
+	card.ClipsDescendants = true
+	local background = StoryDefinitions.background(chapter, stage)
+	local picture = if background then SpriteSheets.backgrounds[background] else nil
+	local art = Instance.new("ImageLabel")
+	art.Name = "Art"
+	art.BackgroundTransparency = 1
+	art.Image = (picture or SpriteSheets.backgrounds.NewYork).image
+	art.ScaleType = Enum.ScaleType.Crop
+	art.ResampleMode = Enum.ResamplerMode.Pixelated
+	art.Size = UDim2.fromScale(1, 1)
+	art.ZIndex = 22
+	art.Parent = card
+	local scrim = frame("Scrim", COLORS.Ink, UDim2.fromScale(0, 0.38), UDim2.fromScale(1, 0.62), card, 23)
+	local fade = Instance.new("UIGradient")
+	fade.Rotation = 90
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.45, 0.25),
+		NumberSequenceKeypoint.new(1, 0.05),
+	})
+	fade.Parent = scrim
+	SuperheroTheme.cardBevel(card, UiIcons.Slices.Raid.Gold, 27, 0.45)
+
+	local code = frame("Code", COLORS.Gold, UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.36, 0.12), card, 24)
+	SuperheroTheme.corner(code, 2)
+	SuperheroTheme.stroke(code, COLORS.Ink, 1.5)
+	SuperheroTheme.text(
+		"Text",
+		StoryDefinitions.label(key),
+		COLORS.Ink,
+		UDim2.fromScale(0.08, 0.14),
+		UDim2.fromScale(0.84, 0.72),
+		code,
+		{ strokeThickness = 0, zIndex = 25 }
+	)
+	local kindColor, kindText = COLORS.Cobalt, "GOONS"
+	if stage.kind == "Boss" then
+		kindColor, kindText = COLORS.Crimson, "BOSS"
+	elseif stage.kind == "Elite" then
+		kindColor, kindText = COLORS.Purple, "ELITE"
+	end
+	local kind = frame("Kind", kindColor, UDim2.fromScale(0.95, 0.04), UDim2.fromScale(0.4, 0.12), card, 24)
+	kind.AnchorPoint = Vector2.new(1, 0)
+	SuperheroTheme.corner(kind, 2)
+	SuperheroTheme.stroke(kind, COLORS.Ink, 1.5)
+	SuperheroTheme.text(
+		"Text",
+		kindText,
+		COLORS.White,
+		UDim2.fromScale(0.08, 0.14),
+		UDim2.fromScale(0.84, 0.72),
+		kind,
+		{ strokeThickness = 1.2, zIndex = 25 }
+	)
+
+	local instant = frame("Instant", COLORS.Purple, UDim2.fromScale(0.5, 0.58), UDim2.fromScale(0.78, 0.11), card, 24)
+	instant.AnchorPoint = Vector2.new(0.5, 0)
+	SuperheroTheme.corner(instant, 2)
+	SuperheroTheme.gradient(instant, COLORS.PurpleLight, COLORS.PurpleDeep, 90)
+	SuperheroTheme.stroke(instant, COLORS.Ink, 1.5)
+	SuperheroTheme.text(
+		"Text",
+		"INSTANT WIN",
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.14),
+		UDim2.fromScale(0.88, 0.72),
+		instant,
+		{ strokeThickness = 1.4, zIndex = 25 }
+	)
+	local title = SuperheroTheme.text(
+		"Name",
+		string.upper(stage.name),
+		COLORS.White,
+		UDim2.fromScale(0.05, 0.71),
+		UDim2.fromScale(0.9, 0.14),
+		card,
+		{ strokeThickness = 2, zIndex = 25 }
+	)
+	title.TextWrapped = true
+	SuperheroTheme.text(
+		"Difficulty",
+		`LV {math.round(StoryRules.level(key, difficulty))}  •  {StoryConfig.RULES[difficulty].name}`,
+		accent,
+		UDim2.fromScale(0.05, 0.86),
+		UDim2.fromScale(0.9, 0.09),
+		card,
+		{ strokeThickness = 1.4, zIndex = 25 }
+	)
+
+	-- What it pays.
+	local x, w = 0.4, 0.57
+	SuperheroTheme.text(
+		"YouGet",
+		"YOU GET",
+		COLORS.GoldLight,
+		UDim2.fromScale(x, 0.03),
+		UDim2.fromScale(0.3, 0.07),
+		body,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 22 }
+	)
+	local rewards = rewardRow("Rewards", UDim2.fromScale(x, 0.11), UDim2.fromScale(w, 0.13), body, 22)
+	fillRewardRow(rewards, winRewardSpecs(view, act, chapter.number, StoryRules.winPay(key, difficulty, true)))
+
+	-- One star, the first-clear gems and the drops: chips whose text takes all the room the icon
+	-- leaves (`iconShare` of the width).
+	local bonus = Instance.new("Frame")
+	bonus.Name = "Bonus"
+	bonus.BackgroundTransparency = 1
+	bonus.Position = UDim2.fromScale(x, 0.27)
+	bonus.Size = UDim2.fromScale(w, 0.13)
+	bonus.ZIndex = 22
+	bonus.Parent = body
+	local function bonusChip(
+		name: string,
+		at: number,
+		width: number,
+		image: string,
+		text: string,
+		textColor: Color3,
+		rim: Color3,
+		iconShare: number
+	): ImageLabel
+		local chip =
+			frame(name, Color3.fromRGB(16, 24, 48), UDim2.fromScale(at, 0.04), UDim2.fromScale(width, 0.92), bonus, 23)
+		SuperheroTheme.corner(chip, 3)
+		SuperheroTheme.stroke(chip, rim, 1.5)
+		local icon =
+			SuperheroTheme.icon("Icon", image, UDim2.fromScale(0.05, 0.5), UDim2.fromScale(iconShare, 0.74), chip)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.ZIndex = 24
+		SuperheroTheme.text(
+			"Text",
+			text,
+			textColor,
+			UDim2.fromScale(0.07 + iconShare, 0.16),
+			UDim2.fromScale(0.88 - iconShare, 0.68),
+			chip,
+			{ strokeThickness = 1.3, zIndex = 24 }
+		)
+		return icon
+	end
+	local firstGems = Passes.gems(view, StoryRules.firstClearGems(stage, difficulty))
+	local gear = StoryRules.chapterGear(act, chapter.number)
+	local rarest = gear[#gear]
+	bonusChip("Star", 0, 0.235, UiIcons.Star, "1\u{00A0}STAR", COLORS.GoldLight, COLORS.Gold, 0.3)
+	bonusChip(
+		"FirstClear",
+		0.253,
+		if rarest then 0.494 else 0.747,
+		UiIcons.Gem,
+		`+{firstGems}\u{00A0}1ST\u{00A0}CLEAR`,
+		COLORS.GoldLight,
+		COLORS.Gold,
+		0.15
+	)
+	if rarest then
+		local icon = bonusChip(
+			"Drops",
+			0.765,
+			0.235,
+			"",
+			"DROPS",
+			COLORS.OffWhite,
+			COLORS.Rarity[GearDefinitions[rarest].rarity] or COLORS.Steel,
+			0.3
+		)
+		MenuKit.showGear(icon, rarest)
+	end
+
+	-- Today's BEAT FLOORs: a pip each, the one this spends blinking.
+	local uses = frame("Uses", COLORS.Inset, UDim2.fromScale(x, 0.45), UDim2.fromScale(w, 0.15), body, 22)
+	SuperheroTheme.corner(uses, 3)
+	SuperheroTheme.stroke(uses, COLORS.Steel, 1.5)
+	SuperheroTheme.text(
+		"Label",
+		"BEATS LEFT TODAY",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.03, 0.08),
+		UDim2.fromScale(0.6, 0.4),
+		uses,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.3, zIndex = 23 }
+	)
+	SuperheroTheme.text(
+		"Count",
+		`{left} / {perDay}`,
+		COLORS.PurpleLight,
+		UDim2.fromScale(0.6, 0.08),
+		UDim2.fromScale(0.37, 0.4),
+		uses,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 23 }
+	)
+	local gap = 0.008
+	local pipWidth = (0.94 - gap * (perDay - 1)) / perDay
+	for index = 1, perDay do
+		local lit = index <= left
+		local pip = frame(
+			`Pip{index}`,
+			if lit then COLORS.PurpleLight else COLORS.SlateDeep,
+			UDim2.fromScale(0.03 + (index - 1) * (pipWidth + gap), 0.58),
+			UDim2.fromScale(pipWidth, 0.26),
+			uses,
+			23
+		)
+		SuperheroTheme.corner(pip, 2)
+		SuperheroTheme.stroke(pip, COLORS.Ink, 1.2)
+		if index == left then
+			local blink = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+			TweenService:Create(pip, blink, { BackgroundTransparency = 0.7 }):Play()
+		end
+	end
+
+	-- The wallet: what they have, and what's left after.
+	local wallet = frame("Wallet", COLORS.Inset, UDim2.fromScale(x, 0.63), UDim2.fromScale(w, 0.12), body, 22)
+	SuperheroTheme.corner(wallet, 3)
+	SuperheroTheme.stroke(wallet, COLORS.Steel, 1.5)
+	local gemIcon =
+		SuperheroTheme.icon("Gem", UiIcons.InfinityGem, UDim2.fromScale(0.03, 0.5), UDim2.fromScale(0.1, 0.78), wallet)
+	gemIcon.AnchorPoint = Vector2.new(0, 0.5)
+	gemIcon.ZIndex = 23
+	SuperheroTheme.text(
+		"Have",
+		SuperheroTheme.withCommas(view.infinityGems),
+		COLORS.White,
+		UDim2.fromScale(0.13, 0.18),
+		UDim2.fromScale(0.36, 0.64),
+		wallet,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 23 }
+	)
+	SuperheroTheme.text(
+		"AfterLabel",
+		"AFTER",
+		COLORS.Muted,
+		UDim2.fromScale(0.5, 0.28),
+		UDim2.fromScale(0.13, 0.44),
+		wallet,
+		{ strokeThickness = 1.2, zIndex = 23 }
+	)
+	SuperheroTheme.text(
+		"After",
+		SuperheroTheme.withCommas(view.infinityGems - cost),
+		COLORS.GoldLight,
+		UDim2.fromScale(0.64, 0.18),
+		UDim2.fromScale(0.33, 0.64),
+		wallet,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 23 }
+	)
+end
+
 local function refreshDetails(menu: StoryMenu)
 	local details = menu.details
 	local _, chapter, stage = StoryDefinitions.find(menu.selected)
@@ -2255,80 +2634,7 @@ local function refreshDetails(menu: StoryMenu)
 		details.firstClearText.TextColor3 = COLORS.Ink
 	end
 
-	for _, child in details.winRewardsRow:GetChildren() do
-		if child:IsA("Frame") then
-			child:Destroy()
-		end
-	end
-	local rewardSpecs: { { icon: string?, text: string, textColor: Color3, rimColor: Color3, weight: number } } = {
-		{
-			icon = UiIcons.Gem,
-			text = `+{Passes.gems(view, pay.gems)}`,
-			textColor = COLORS.CyanLight,
-			rimColor = COLORS.CyanDeep,
-			weight = 1.05,
-		},
-		{
-			icon = nil,
-			text = `+{pay.xp}\u{00A0}XP`,
-			textColor = COLORS.EmeraldLight,
-			rimColor = COLORS.EmeraldDeep,
-			weight = 1.45,
-		},
-	}
-	if pay.smallScrolls > 0 then
-		table.insert(rewardSpecs, {
-			icon = UiIcons.Scrolls.small,
-			text = `+{pay.smallScrolls}`,
-			textColor = COLORS.OffWhite,
-			rimColor = COLORS.Steel,
-			weight = 0.9,
-		})
-	end
-	if pay.mediumScrolls > 0 then
-		table.insert(rewardSpecs, {
-			icon = UiIcons.Scrolls.medium,
-			text = `+{pay.mediumScrolls}`,
-			textColor = COLORS.CobaltLight,
-			rimColor = COLORS.Cobalt,
-			weight = 0.9,
-		})
-	end
-	local material = GearMaterials.forChapter(menu.act, chapter.number)
-	if material and pay.materials > 0 then
-		table.insert(rewardSpecs, {
-			icon = UiIcons.Materials[material.id],
-			text = `+{pay.materials}`,
-			textColor = material.color,
-			rimColor = material.color,
-			weight = 0.95,
-		})
-	end
-	if pay.ore > 0 then
-		table.insert(rewardSpecs, {
-			icon = UiIcons.Ore,
-			text = `+{pay.ore}`,
-			textColor = COLORS.OffWhite,
-			rimColor = COLORS.SteelLight,
-			weight = 0.9,
-		})
-	end
-	local totalWeight = 0
-	for _, spec in rewardSpecs do
-		totalWeight += spec.weight
-	end
-	local available = 1 - 0.018 * math.max(#rewardSpecs - 1, 0)
-	for order, spec in rewardSpecs do
-		addWinRewardChip(
-			details.winRewardsRow,
-			order,
-			spec.icon,
-			spec.text,
-			spec.textColor,
-			spec.rimColor,
-			available * (spec.weight / totalWeight)
-		)
-	end
+	fillRewardRow(details.winRewardsRow, winRewardSpecs(view, menu.act, chapter.number, pay))
 
 	-- Chapter Gear Drops tray (drop rates + gear strip of up to GEAR_SLOTS pieces, worst first and the
 	-- rarest last, as the World Boss loot)
@@ -2679,30 +2985,23 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		end
 		-- Infinity Gems are bought with Robux: ask first.
 		SoundPlayer.play("ui_click")
-		local _, _, stage = StoryDefinitions.find(key)
-		local name = if stage then `{StoryDefinitions.label(key)} {stage.name}` else StoryDefinitions.label(key)
 		local function closed()
 			menu.confirmClose = nil
 		end
-		menu.confirmClose = ResultKit.dialog(
-			menuLayer,
-			"BEAT FLOOR",
-			`WIN {name} ({StoryConfig.RULES[difficulty].name}) NOW FOR {cost} INFINITY GEMS? `
-				.. `1 STAR, ITS REWARDS, DROPS AND FIRST-CLEAR BONUS. {left} OF {ShopConfig.BEAT_FLOOR_PER_DAY} LEFT TODAY.`,
-			{},
+		menu.confirmClose = ResultKit.dialog(menuLayer, "BEAT FLOOR", function(body: Frame)
+			buildBeatConfirm(body, menu.act, key, difficulty, view, left)
+		end, {}, {
+			{ label = "CANCEL", palette = SLATE, go = closed },
 			{
-				{ label = "CANCEL", palette = SLATE, go = closed },
-				{
-					label = `BEAT FOR {cost}`,
-					palette = INSTANT_PALETTE,
-					go = function()
-						closed()
-						onInstant(key, difficulty, "Beat")
-					end,
-				},
+				label = `BEAT FOR {cost}`,
+				palette = INSTANT_PALETTE,
+				icon = UiIcons.InfinityGem,
+				go = function()
+					closed()
+					onInstant(key, difficulty, "Beat")
+				end,
 			},
-			closed
-		)
+		}, closed)
 	end)
 
 	local footer = SuperheroTheme.text(

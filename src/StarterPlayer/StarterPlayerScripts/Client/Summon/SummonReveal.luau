@@ -58,10 +58,20 @@ local ORBIT_SPARKS = 10
 local CONVERGE_SHARDS = 14
 local BURST_SHARDS = 24
 local HERO_EMBERS = 8
+-- AUTO RECRUIT: seconds each revealed hero holds, and the summary before the next recruit.
+local AUTO_HOLD = 2.5
+local AUTO_SUMMARY = 3
 
 export type Options = {
 	-- Straight to the lineup summary, without the hero-by-hero rift reveals.
 	skip: boolean,
+	-- Shows the SKIP button during an x10 / x50: only with the Skip Recruit Animation pass.
+	canSkip: boolean?,
+	-- AUTO RECRUIT is running: each hero and the summary move on by themselves (a tap still moves
+	-- on sooner), and CANCEL AUTO shows top-right. `onCancelAuto` is called when it's pressed; the
+	-- rest of this recruit then goes on tap by tap as usual.
+	auto: boolean?,
+	onCancelAuto: (() -> ())?,
 	title: string,
 	-- Heroes to mark TEAM on the results (the free recruits' starting squad).
 	team: { string }?,
@@ -715,7 +725,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		},
 		zIndex = 14,
 	})
-	skipButton.root.Visible = not skipped and #results > 1
+	local canSkip = options.canSkip == true
+	skipButton.root.Visible = canSkip and not skipped and #results > 1
 	skipButton.root.Activated:Connect(function()
 		SoundPlayer.play("ui_tab")
 		skipped = true
@@ -730,7 +741,54 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	root.Activated:Connect(onTap)
 	backdropFill.Activated:Connect(onTap)
 
+	-- AUTO RECRUIT: CANCEL AUTO takes the top-right corner and SKIP moves to its left.
+	local auto = options.auto == true
+	local cancelAuto = SuperheroTheme.arcadeButton({
+		name = "CancelAuto",
+		text = "CANCEL AUTO",
+		position = UDim2.fromScale(0.975, 0.026),
+		size = UDim2.fromScale(0.17, 0.068),
+		anchor = Vector2.new(1, 0),
+		parent = root,
+		palette = {
+			top = Color3.fromRGB(255, 110, 116),
+			mid = COLORS.Crimson,
+			deep = COLORS.CrimsonDeep,
+			text = COLORS.White,
+			slice = SLICES.Buttons.Crimson,
+		},
+		zIndex = 14,
+	})
+	cancelAuto.root.Visible = auto
+	if auto then
+		skipButton.root.Position = UDim2.fromScale(0.795, 0.026)
+	end
+	cancelAuto.root.Activated:Connect(function()
+		if not auto then
+			return
+		end
+		SoundPlayer.play("ui_toggle_off")
+		auto = false
+		cancelAuto.root.Visible = false
+		skipButton.root.Position = UDim2.fromScale(0.975, 0.026)
+		local cancelled = options.onCancelAuto
+		if cancelled then
+			cancelled()
+		end
+	end)
+
 	local finished = false
+	-- While AUTO RECRUIT runs, a wait for a tap also ends by itself after `seconds`.
+	local waits = 0
+	local function autoAdvance(seconds: number)
+		waits += 1
+		local this = waits
+		task.delay(seconds, function()
+			if auto and not finished and waitingForTap and waits == this then
+				tapped:Fire()
+			end
+		end)
+	end
 	local function finish()
 		if finished then
 			return
@@ -830,11 +888,30 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			SoundPlayer.play("reveal_collect")
 			finish()
 		end)
+		-- AUTO RECRUIT collects by itself after a countdown (CANCEL AUTO stops it).
+		task.spawn(function()
+			for left = AUTO_SUMMARY, 1, -1 do
+				if not auto or finished then
+					break
+				end
+				ok.setText(`COLLECT! ({left})`)
+				task.wait(1)
+			end
+			if finished then
+				return
+			elseif auto then
+				SoundPlayer.play("reveal_collect")
+				finish()
+			else
+				ok.setText("COLLECT!")
+			end
+		end)
 	end
 
 	local function waitForNext(index: number)
 		hint.Text = if #results == 1 then "TAP TO CONTINUE" else `{index} / {#results}   •   TAP FOR NEXT HERO`
 		waitingForTap = true
+		autoAdvance(AUTO_HOLD)
 		tapped.Event:Wait()
 		waitingForTap = false
 	end
@@ -842,8 +919,10 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	-- Full-screen character-by-character cosmic portal detonation reveal!
 	task.spawn(function()
 		for index, result in results do
-			if skipped then
-				break
+			-- SKIP (the pass or the button) passes over the other heroes, but Secret and Divine
+			-- pulls (sealed items) always play their cinematic.
+			if skipped and result.outcome ~= "Item" then
+				continue
 			end
 			local def = HeroDefinitions[result.heroId]
 			local rarity = def.rarity
@@ -865,6 +944,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			-- Secret+ rolls arrive as sealed hero items. Redeeming one from the bag
 			-- has its own New / Grade result and shouldn't replay the cinematic.
 			if result.outcome == "Item" then
+				-- Unskippable: no SKIP while it plays, and a tap only moves on once it's done.
+				skipButton.root.Visible = false
 				hint.Text = ""
 				stage.Position = UDim2.fromScale(0.5, 0.5)
 				local reveal = if rarity == "Divine" then DivineReveal else SecretReveal
@@ -877,10 +958,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				end
 				repeat
 					RunService.RenderStepped:Wait()
-				until skipped or ready
-				if not skipped then
-					waitForNext(index)
-				end
+				until ready
+				waitForNext(index)
 				cinematic = nil
 				releaseAudio()
 				beat:Destroy()
@@ -888,6 +967,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 					finish()
 					return
 				end
+				skipButton.root.Visible = canSkip and not skipped and index < #results
 				continue
 			end
 
@@ -976,7 +1056,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 			if skipped then
 				beat:Destroy()
-				break
+				continue
 			end
 
 			-- === PHASE 2: PORTAL DETONATION & FULL-BODY HERO LANDING (NO CARD!) ===
@@ -1275,10 +1355,11 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 			task.wait(0.28)
 			if skipped then
+				-- On to the rest: a Secret or Divine pull further on still plays.
 				activeHero = nil
 				table.clear(activeEmbers)
 				beat:Destroy()
-				break
+				continue
 			end
 
 			waitForNext(index)

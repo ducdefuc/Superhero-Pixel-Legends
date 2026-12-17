@@ -11,7 +11,8 @@ local C, scale = Theme.COLORS, UDim2.fromScale
 
 local ResultKit = {}
 export type Piece = { gearId: string, quality: number }
-export type Action = { label: string, palette: Theme.ButtonPalette, go: () -> () }
+-- `icon` shows a picture on the button's left (the Infinity Gem on a button that spends them).
+export type Action = { label: string, palette: Theme.ButtonPalette, go: () -> (), icon: string? }
 
 function ResultKit.button(
 	parent: Instance,
@@ -22,7 +23,8 @@ function ResultKit.button(
 	w: number,
 	h: number,
 	palette: Theme.ButtonPalette,
-	go: (() -> ())?
+	go: (() -> ())?,
+	icon: string?
 )
 	local b = Theme.arcadeButton({
 		name = name,
@@ -31,6 +33,7 @@ function ResultKit.button(
 		position = scale(x, y),
 		size = scale(w, h),
 		palette = palette,
+		icon = icon,
 		zIndex = 32,
 	})
 	if go then
@@ -176,7 +179,8 @@ function ResultKit.dialog(
 			a.palette,
 			function()
 				choose(a.go)
-			end
+			end,
+			a.icon
 		)
 	end
 	local function dismiss()

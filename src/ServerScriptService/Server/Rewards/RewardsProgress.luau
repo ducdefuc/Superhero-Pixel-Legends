@@ -275,6 +275,35 @@ function RewardsProgress.measure(data: SaveData, measure: string): number
 		return stars
 	elseif measure == "rushBest" then
 		return data.bossRush.best
+	elseif measure == "ascended" or measure == "ascendedMythic" then
+		local count = 0
+		for heroId, hero in data.heroes do
+			local definition = HeroDefinitions[heroId]
+			if definition and hero.ascended and (measure == "ascended" or atLeast(definition.rarity, "Mythic")) then
+				count += 1
+			end
+		end
+		return count
+	elseif measure == "raidsWon" then
+		return if data.raids then data.raids.won else 0
+	elseif measure == "raidBosses" or measure == "raidTop" then
+		local floor = if measure == "raidTop" then RewardsConfig.RAID_TOP else 1
+		local count = 0
+		for _, best in if data.raids then data.raids.highest else {} do
+			if best >= floor then
+				count += 1
+			end
+		end
+		return count
+	elseif measure == "originBosses" or measure == "originTop" then
+		local floor = if measure == "originTop" then RewardsConfig.ORIGIN_TOP else 1
+		local count = 0
+		for _, best in if data.originBoss then data.originBoss.highest else {} do
+			if best >= floor then
+				count += 1
+			end
+		end
+		return count
 	end
 	return data.rewards.stats[measure] or 0
 end

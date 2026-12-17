@@ -33,10 +33,32 @@ function Passes.petStorage(owner: Owner?): number
 	return PetConfig.STORAGE + (if Passes.has(owner, "BiggerPetBag") then ShopConfig.BIGGER_PET_BAG else 0)
 end
 
--- What the gems a fight pays are multiplied by: VIP's +25% and 2x Gems, one after the other (2.5x
--- with both).
+-- How many of the player's friends are in the same server. The client's PlayerView carries it as
+-- `friendsHere`; on the server FriendBonus sets this to count them for a save.
+Passes.friendsOf = nil :: ((owner: Owner) -> number)?
+
+-- Friends in the same server that count for the gems bonus (0 to ShopConfig.FRIEND_MAX).
+function Passes.friendsHere(owner: Owner?): number
+	if owner == nil then
+		return 0
+	end
+	local count = (owner :: any).friendsHere
+	if typeof(count) ~= "number" then
+		local lookup = Passes.friendsOf
+		count = if lookup then lookup(owner) else 0
+	end
+	return math.clamp(math.floor(count), 0, ShopConfig.FRIEND_MAX)
+end
+
+-- The friends bonus as a share (0.05 a friend, 0.25 at most).
+function Passes.friendGems(owner: Owner?): number
+	return Passes.friendsHere(owner) * ShopConfig.FRIEND_GEMS
+end
+
+-- What the gems a fight pays are multiplied by: VIP's +25%, 2x Gems and the friends bonus (+5% a
+-- friend in the server, up to +25%), one after the other (3.125x with all three at most).
 function Passes.gemTimes(owner: Owner?): number
-	local times = 1
+	local times = 1 + Passes.friendGems(owner)
 	if Passes.has(owner, "VIP") then
 		times *= 1 + ShopConfig.VIP_GEMS
 	end
