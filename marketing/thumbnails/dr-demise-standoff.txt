@@ -1,0 +1,24 @@
+Built-in image generation
+
+First pass, saved as dr-demise-sky-bridge.png
+
+Create a gorgeous original arcade pixel-art fantasy game thumbnail, landscape widescreen 16:9 edge to edge. Superhero Pixel Legends. The scene is a seven-against-one standoff across a broken sky bridge in a floating city at sunset. All costume designs are new and original to this illustration. No text. Striking clear silhouettes and bold jewel colors that pop even at thumbnail size. A 32-bit console RPG boss reveal with chunky stepped outlines, beautifully clustered square pixels, dramatic perspective, saturated sky, stylized short stocky sprite proportions.
+
+The lone villain Dr Demise dominates the right third, a gigantic mysterious emerald mage in a sweeping tattered hooded cloak studded with small golden constellations. A smooth dark obsidian mask with a single golden glowing diamond eye floats inside his hood. A crown of levitating green crystals. His open hand holding a tiny green sun reaches left, as he gazes down at the seven assembled champions with an air of supreme confidence. Behind him a cool green eclipse.
+
+All seven heroes face right towards him, with visible faces in profile. Their united formation fills the left two thirds in three layers.
+High in the open indigo sky one airborne Flame Hero with bright blond flame-shaped hair in cobalt flight armor, flying with a brilliant sweeping comet trail of gold and tangerine fire curling across the top left.
+Middle tier: Professor Magnet is an inventor wearing purple cloak, red goggles and red iron gauntlets surrounded by orbiting horseshoe magnets. Next to him the massive Rock Hero is a friendly bulky orange sandstone golem with bright blue rune carvings. Stretchy Hero wears a blue jumpsuit with dark hair streaked silver, one springy elastic blue arm curving out ahead.
+Front tier: blonde Invisible Hero in teal crystal armor with a luminous translucent cyan hexagonal barrier. Shield Hero wears a navy winged knight helm holding a huge red kite shield with a silver sun. Thunder God in golden braids and a flowing red scarf holding a massive sky-blue rune hammer outlined by white-blue lightning stands closest to the edge of the gap. A luminous strip of sunset divides the sides.
+One unified poster, powerful graphic composition, dynamic wind, vivid rim light. Exactly seven distinct small heroes on the left and one giant wizard to the right. No logos, lettering, banners, captions or UI.
+
+Final pass, with references
+
+marketing/thumbnails/dr-demise-sky-bridge.png
+src/assets/Heroes/Range/Divine/dr_demise.png
+src/assets/Heroes/Range/Secret/professor_magnet.webp
+src/assets/Heroes/Tanks/Epic/shield_hero.png
+src/assets/Heroes/Fighters/Mythic/thunder_god.png
+
+Edit image 1, our new sky bridge illustration. Keep this exact beautiful pixel art scene, composition, placement, poses, lighting, sunset and all eight characters. For the launch art, simplify the costumes so they are closer to the supplied in-game sprite designs. Preserve the same chibi aesthetic as image 1. Change only the costume and character details as follows.
+On the right the floating green wizard should have the faceted SILVER mask with two glowing golden eyes, emerald hood and gold-trimmed silver shoulder plates from game sprite sheet 2. Keep the majestic flowing green cloak, little green sun and gesture. The professor at far left with the floating magnets should wear the red helmet, red uniform and purple cape from sheet 3. The hero with the shield should have a round shield and dark blue helmet with tiny white wings as in sheet 4. The blond hero with the hammer should have loose shoulder length blond hair and sleeveless dark armor with silver disks paired with the flying red cape, as in sheet 5. Remove the glowing runes from the orange stone shoulders. Give the heroine in teal armor a short blond bob. Keep the blond flying hero soaring above with fire and the blue elastic hero reaching forward. Keep all seven heroes distinct, grouped in their current positions facing the giant robed boss. No writing or UI. Landscape widescreen 16:9 full-bleed pixel art.
