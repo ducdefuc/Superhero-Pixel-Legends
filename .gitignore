@@ -67,6 +67,13 @@ logs/
 *.pfx
 *.p12
 
+# Videos (trailers and recordings are kept outside the repo)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+
 # Scratch
 .cache/
 .temp/
