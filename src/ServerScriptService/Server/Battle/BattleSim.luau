@@ -406,6 +406,8 @@ type WorldRun = {
 }
 
 export type Battle = {
+	-- Paired AUTO fights share fighters but each has its own team effects and pet clock.
+	rival: Battle?,
 	team: { TeamMember },
 	rng: Random,
 	-- Whether origins make hits worth more or less (see Origins). Not in Infinite.
@@ -1014,6 +1016,9 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	battle.rangeEffects = nil
 	table.clear(battle.blasts)
 	for _, fighter in battle.fighters do
+		if battle.rival and fighter.side == "Enemy" then
+			continue
+		end
 		fighter.kineticHits = nil
 		fighter.mirageGuard = nil
 		fighter.mirrorSigil = nil
@@ -1023,7 +1028,7 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	-- Drop the enemies that fell in the last wave; fallen heroes stay until they're revived.
 	local kept = {}
 	for _, fighter in battle.fighters do
-		if fighter.side == "Hero" or fighter.alive then
+		if battle.rival or fighter.side == "Hero" or fighter.alive then
 			table.insert(kept, fighter)
 		end
 	end
@@ -1044,6 +1049,10 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	end
 	battle.wave = wave
 	battle.phase = "Fighting"
+	if battle.rival then
+		PassiveRunner.waveStart(battle, events)
+		return
+	end
 	-- Infinite: the revives start again at each new checkpoint reached.
 	if battle.plan == nil then
 		local checkpoint = Waves.checkpointFor(wave)
@@ -1236,7 +1245,7 @@ local function nearestOpponent(battle: Battle, fighter: Fighter): Fighter?
 	local nearest: Fighter? = nil
 	local nearestGap = math.huge
 	local nearestTaunts = false
-	local back = fighter.side == "Enemy" and EnemyDefinitions[fighter.defId].targetBack
+	local back = not battle.rival and fighter.side == "Enemy" and EnemyDefinitions[fighter.defId].targetBack
 	for _, other in battle.fighters do
 		if other.side ~= fighter.side and inFight(other) and not PassiveRunner.hidden(battle, other) then
 			local gap = if back then -other.slot else math.abs(other.x - fighter.x)
@@ -1711,6 +1720,17 @@ end
 -- the energy the damage charges. Undying keeps it at 1 HP, and so does admin mode's UNKILLABLE for
 -- heroes; a hero's passive may save it from falling (PassiveRunner.wouldFall). `passive` marks a
 -- passive's hit, for the screen. Returns the HP it lost.
+-- A duel reuses the hero rules from each side's point of view. Flipping is
+-- synchronous and involutive. References held by passives, casts and projectiles
+-- keep pointing at the same live fighters. No PvE wave or rewards run here.
+function BattleSim.flipDuel(battle: Battle)
+	for _, unit in battle.fighters do
+		unit.side = if unit.side == "Hero" then "Enemy" else "Hero"
+		unit.x = BattleConfig.ARENA_WIDTH - unit.x
+		unit.homeX = BattleConfig.ARENA_WIDTH - unit.homeX
+	end
+end
+
 local function applyLoss(
 	battle: Battle,
 	target: Fighter,
@@ -1724,6 +1744,24 @@ local function applyLoss(
 	status: Effect?,
 	passive: boolean?
 ): number
+	local defender = battle.rival
+	if defender and target.side == "Enemy" then
+		-- Death prevention, damage energy, revival and ally falls belong to the
+		-- defender, kill triggers to the attacker.
+		local alive = target.alive
+		local had = target.statuses
+		if damage >= target.hp then
+			had = table.clone(had)
+		end
+		BattleSim.flipDuel(battle)
+		local lost =
+			applyLoss(defender, target, damage, events, sourceId, crit, ultimate, matchup, pet, status, passive)
+		BattleSim.flipDuel(battle)
+		if alive and not target.alive then
+			PassiveRunner.fell(battle, target, sourceId, had, events, ultimate)
+		end
+		return lost
+	end
 	if target.dust then
 		return 0
 	end
@@ -1980,7 +2018,7 @@ local function dealDamage(
 	end
 	-- Only ordinary attacks check Blind and the warlord's footwork.
 	if not ultimate and not passive and not trueHits then
-		if target.side == "Enemy" then
+		if target.side == "Enemy" and not battle.rival then
 			local dodge = EnemyDefinitions[target.defId].dodge
 			if dodge and battle.rng:NextNumber() < dodge then
 				emit(events, { kind = "Miss", source = attacker.id, target = target.id })
@@ -2049,7 +2087,35 @@ local function dealDamage(
 	end
 	-- An enemy's attack or special landing on a hero counts for its passive (Bosspin halves every
 	-- 5th hit).
-	local enemyHit = attacker.side == "Enemy" and target.side == "Hero"
+	local defender = if target.side == "Enemy" then battle.rival else nil
+	local enemyHit = (attacker.side == "Enemy" and target.side == "Hero") or defender ~= nil
+	local defense = 1
+	if defender then
+		if target.sanctuary or target.dust then
+			return false
+		end
+		BattleSim.flipDuel(battle)
+		local dodged = false
+		if not ultimate and not (passive and attacker.defId == "XuWenxu") then
+			local allyPet = defender.pet
+			local roll = if allyPet and allyPet.dodgeTimer > 0 then allyPet.dodge else 0
+			local miss = 1 - (1 - roll) * (1 - target.dodge) * (1 - PassiveRunner.dodge(defender, target))
+			dodged = (not passive and PassiveRunner.consumeAfterimage(target, events))
+				or (miss > 0 and battle.rng:NextNumber() < miss)
+		end
+		if dodged then
+			emit(events, { kind = "Miss", source = attacker.id, target = target.id })
+			PassiveRunner.dodged(defender, target, attacker, events)
+		else
+			defense = PassiveRunner.damageScale(defender, attacker, target, ultimate)
+				* PassiveRunner.beforeHit(defender, target, attacker, ultimate)
+		end
+		BattleSim.flipDuel(battle)
+		if dodged then
+			return false
+		end
+		damage = math.max(1, math.round(damage * defense))
+	end
 	local mirage = target.mirageGuard
 	if enemyHit and mirage then
 		target.mirageGuard = nil
@@ -2057,7 +2123,7 @@ local function dealDamage(
 		emit(events, { kind = "Miss", source = attacker.id, target = target.id })
 		return false
 	end
-	if enemyHit then
+	if enemyHit and not defender then
 		damage = math.max(1, math.round(damage * PassiveRunner.beforeHit(battle, target, attacker, ultimate)))
 	end
 	local matchup: Origins.Matchup = if battle.origins then Origins.matchup(attacker.origin, target.origin) else "Even"
@@ -2127,7 +2193,13 @@ local function dealDamage(
 		end
 		PassiveRunner.dealt(battle, attacker, target, events)
 		if enemyHit then
-			PassiveRunner.afterHit(battle, target, attacker, events)
+			if defender then
+				BattleSim.flipDuel(battle)
+			end
+			PassiveRunner.afterHit(defender or battle, target, attacker, events)
+			if defender then
+				BattleSim.flipDuel(battle)
+			end
 		end
 		return true
 	end
@@ -2136,7 +2208,13 @@ local function dealDamage(
 	local reflectStatus = target.statuses.Reflect
 	local reflect = if reflectStatus then reflectStatus.value else 0
 	if enemyHit then
-		reflect = math.max(reflect, PassiveRunner.reflect(battle, target))
+		if defender then
+			BattleSim.flipDuel(battle)
+		end
+		reflect = math.max(reflect, PassiveRunner.reflect(defender or battle, target))
+		if defender then
+			BattleSim.flipDuel(battle)
+		end
 	end
 	-- Noted before the hit, so "when an enemy it hit falls" counts the hit that fells it.
 	PassiveRunner.dealt(battle, attacker, target, events)
@@ -2169,7 +2247,13 @@ local function dealDamage(
 		loseHp(battle, target, target.hp, events, attacker.id, false, ultimate, nil, nil, nil, true)
 	end
 	if enemyHit then
-		PassiveRunner.afterHit(battle, target, attacker, events)
+		if defender then
+			BattleSim.flipDuel(battle)
+		end
+		PassiveRunner.afterHit(defender or battle, target, attacker, events)
+		if defender then
+			BattleSim.flipDuel(battle)
+		end
 	end
 	return true
 end
@@ -3062,6 +3146,9 @@ local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 		pet.hasteTimer = countDownPetEffect(pet.hasteTimer, "Haste", dt, events)
 	end
 	for _, fighter in battle.fighters do
+		if battle.rival and fighter.side == "Enemy" then
+			continue
+		end
 		if #fighter.shields > 0 then
 			local kept = {}
 			for _, shield in fighter.shields do
@@ -3078,6 +3165,9 @@ local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 		end
 	end
 	for _, fighter in battle.fighters do
+		if battle.rival and fighter.side == "Enemy" then
+			continue
+		end
 		if fighter.barrierTimer > 0 then
 			fighter.barrierTimer -= dt
 			if fighter.barrierTimer <= 0 then
@@ -3089,6 +3179,9 @@ local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
 		end
 	end
 	for _, fighter in battle.fighters do
+		if battle.rival and fighter.side == "Enemy" then
+			continue
+		end
 		-- A hero turned to dust is out of the fight: its effects wait for it.
 		if fighter.alive and not fighter.dust and next(fighter.statuses) ~= nil then
 			tickFighterStatuses(battle, fighter, dt, events)
@@ -3100,6 +3193,9 @@ end
 -- are: not during cut-ins or wave breaks.
 local function tickGiants(battle: Battle, dt: number, events: { BattleEvent })
 	for _, fighter in battle.fighters do
+		if battle.rival and fighter.side == "Enemy" then
+			continue
+		end
 		local refuge = fighter.sanctuary
 		if refuge then
 			refuge.remaining -= dt
@@ -3171,7 +3267,7 @@ local function startReadyUltimate(battle: Battle, events: { BattleEvent })
 		local oldest = math.huge
 		for _, fighter in battle.fighters do
 			local since = fighter.readySince
-			if since and since < oldest and BattleSim.autoFor(battle, fighter.ownerId) then
+			if fighter.side == "Hero" and since and since < oldest and BattleSim.autoFor(battle, fighter.ownerId) then
 				chosen = fighter
 				oldest = since
 			end
@@ -4081,7 +4177,10 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 			for i = 1, math.ceil(#onScreen / 2) do
 				local target = onScreen[i]
 				local def = EnemyDefinitions[target.defId]
-				local share = if def.boss then loss.boss elseif def.elite then loss.elite else loss.normal
+				local share = if def and def.boss
+					then loss.boss
+					elseif def and def.elite then loss.elite
+					else loss.normal
 				losses[i] = math.ceil(target.hp * share)
 			end
 			-- HP loss has no attack roll, crit, origin multiplier, lifesteal or reflect.
@@ -5731,7 +5830,8 @@ function BattleSim.new(
 	firstWave: number?,
 	origins: boolean?,
 	pet: BattlePet?,
-	plan: BattleTypes.StagePlan?
+	plan: BattleTypes.StagePlan?,
+	duelOffset: number?
 ): Battle
 	local battle: Battle = {
 		team = team,
@@ -5741,8 +5841,8 @@ function BattleSim.new(
 		phase = "Fighting",
 		phaseTimer = 0,
 		fighters = {},
-		nextId = 1,
-		auto = false,
+		nextId = 1 + (duelOffset or 0),
+		auto = duelOffset ~= nil,
 		requested = {},
 		cutIn = nil,
 		ultimateGap = 0,
@@ -5765,7 +5865,9 @@ function BattleSim.new(
 		rush = nil,
 	}
 	spawnTeam(battle)
-	startWave(battle, if plan then 1 else firstWave or 1, {})
+	if not duelOffset then
+		startWave(battle, if plan then 1 else firstWave or 1, {})
+	end
 	return battle
 end
 
@@ -6414,6 +6516,106 @@ function BattleSim.advance(
 		run.owed = 0
 	end
 	return events, tickLength / rate
+end
+
+-- Each side owns the front of its fighter list. Coordinates in outbound
+-- moves are always relative to the moving hero's own side.
+function BattleSim.duel(a: { TeamMember }, b: { TeamMember }, petA: BattlePet?, petB: BattlePet?, rng: Random)
+	local left = BattleSim.new(a, rng, nil, false, petA, nil, 0)
+	local right = BattleSim.new(b, rng, nil, false, petB, nil, #a)
+	BattleSim.flipDuel(right)
+	table.move(right.fighters, 1, #b, #a + 1, left.fighters)
+	table.move(left.fighters, 1, #a, #b + 1, right.fighters)
+	left.rival, right.rival = right, left
+	startWave(left, 1, left.queued)
+	BattleSim.flipDuel(left)
+	startWave(right, 1, right.queued)
+	BattleSim.flipDuel(left)
+	local roster: { FighterInfo } = {}
+	for _, side in { left, right } do
+		for i = 1, #side.team do
+			table.insert(roster, info(side.fighters[i]))
+		end
+		BattleSim.flipDuel(side)
+	end
+	return left, roster
+end
+
+function BattleSim.duelStep(left: Battle, dt: number, secondFirst: boolean)
+	local right = assert(left.rival, "Missing opponent")
+	local events: { BattleEvent } = {}
+	local function turn(side: Battle)
+		if side == right then
+			BattleSim.flipDuel(left)
+		end
+		table.move(side.queued, 1, #side.queued, #events + 1, events)
+		table.clear(side.queued)
+		side.elapsed += dt
+		side.ultimateGap = math.max(0, side.ultimateGap - dt)
+		for _, unit in side.fighters do
+			local bounty = unit.bounty
+			if unit.side == "Enemy" and bounty and side.elapsed >= bounty.expires then
+				unit.bounty = nil
+			end
+		end
+		tickRange(side, dt, events)
+		tickBlasts(side, dt, events)
+		tickPetSteps(side, dt, events)
+		tickStatuses(side, dt, events)
+		PassiveRunner.tick(side, dt, events)
+		tickGiants(side, dt, events)
+		-- Only one team starts a cut-in per tick. The other gets first
+		-- priority on the next tick, without advancing during the scene.
+		if not left.cutIn and not right.cutIn then
+			startReadyUltimate(side, events)
+		end
+		if not side.cutIn then
+			tickPetTimer(side, dt, events)
+			tickAbilities(side, dt, events)
+			local moved: { Fighter } = {}
+			for i = 1, #side.team do
+				local hero = side.fighters[i]
+				if hero.alive then
+					act(side, hero, dt, events, moved)
+				end
+			end
+			for _, hero in moved do
+				if hero.alive then
+					emit(events, moveEvent(hero))
+				end
+			end
+		end
+		rememberHp(side)
+		if side == right then
+			BattleSim.flipDuel(left)
+		end
+	end
+	-- Pause both clocks for a cut-in. An interrupted caster cannot fire.
+	local casting = if left.cutIn then left elseif right.cutIn then right else nil
+	if casting and casting.cutIn then
+		local cast = casting.cutIn
+		cast.timer -= dt
+		if cast.timer <= TIMER_DONE then
+			casting.cutIn = nil
+			if casting == right then
+				BattleSim.flipDuel(left)
+			end
+			if cast.fighter.alive then
+				useUltimate(casting, cast.fighter, events)
+			end
+			if casting == right then
+				BattleSim.flipDuel(left)
+			end
+		end
+	else
+		turn(if secondFirst then right else left)
+		turn(if secondFirst then left else right)
+	end
+	local a = anyAlive(left, "Hero") or PassiveRunner.reviving(left)
+	BattleSim.flipDuel(left)
+	local b = anyAlive(right, "Hero") or PassiveRunner.reviving(right)
+	BattleSim.flipDuel(left)
+	return events, a, b
 end
 
 return BattleSim

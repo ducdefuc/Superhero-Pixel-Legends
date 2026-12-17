@@ -121,7 +121,7 @@ function BagArt.showEntry(picture: Picture, entry: Entry)
 end
 
 -- A word that pops up at `y` (a share of `parent`'s height) and floats up as it fades.
-function BagArt.popUp(parent: Instance, text: string, color: Color3, y: number)
+function BagArt.popUp(parent: Instance, text: string, color: Color3, y: number, grade: number?)
 	local pop = SuperheroTheme.text(
 		"PopUp",
 		text,
@@ -131,6 +131,9 @@ function BagArt.popUp(parent: Instance, text: string, color: Color3, y: number)
 		parent,
 		{ strokeThickness = 2.4, zIndex = 30 }
 	)
+	if grade then
+		SuperheroTheme.styleHeroGrade(pop, grade, color)
+	end
 	pop.AnchorPoint = Vector2.new(0.5, 0.5)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.4

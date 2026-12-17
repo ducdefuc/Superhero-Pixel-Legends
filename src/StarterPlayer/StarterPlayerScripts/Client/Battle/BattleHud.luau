@@ -29,6 +29,7 @@ local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
+local CardMeters = require(script.Parent.CardMeters)
 local BattleLayout = require(script.Parent.BattleLayout)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -104,6 +105,7 @@ type Card = {
 	auraInner: Frame,
 	rim: Frame,
 	rimGradient: UIGradient,
+	trim: ImageLabel,
 	rimStroke: UIStroke,
 	plate: Frame,
 	plateGradient: UIGradient,
@@ -115,7 +117,7 @@ type Card = {
 	emblemShadow: ImageLabel,
 	syncEmblem: () -> (),
 	koBadge: TextLabel,
-	gradeBadge: TextLabel,
+	setGrade: (number) -> (),
 	ultBadge: Frame,
 	ultBadgeLabel: TextLabel,
 	ultBadgeScale: UIScale,
@@ -158,6 +160,7 @@ type PetTile = {
 	root: Frame,
 	pulse: UIScale,
 	rimGradient: UIGradient,
+	trim: ImageLabel,
 	plate: Frame,
 	portrait: ImageLabel,
 	gradeBadge: TextLabel,
@@ -888,6 +891,24 @@ local function flashCard(plate: Frame, heroColor: Color3)
 	task.delay(0.3, flash.Destroy, flash)
 end
 
+-- Use the same sliced metal corners as the Heroes collection. Leave some
+-- of the animated rarity current visible through the metal when charged.
+local function cardTrim(rim: Frame, well: Frame): ImageLabel
+	local trim = SuperheroTheme.cardBevel(rim, UiIcons.Slices.Raid.Steel, 6, 0.62)
+	local inset = SuperheroTheme.cardBevel(well, UiIcons.Slices.Raid.Steel, 9, 0.22)
+	inset.Position = UDim2.new()
+	inset.Size = UDim2.fromScale(1, 1)
+	inset.ImageColor3 = COLORS.SteelLight
+	local function fit()
+		local height = rim.AbsoluteSize.Y
+		trim.SliceScale = math.clamp(height / 210, 0.3, 0.72)
+		inset.SliceScale = math.clamp(height / 540, 0.1, 0.28)
+	end
+	rim:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return trim
+end
+
 local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.HudLayout): Card
 	local baseX = layout.cardsLeftX + (slot - 1) * (layout.cardW + layout.cardGap)
 
@@ -1007,6 +1028,7 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 	square.AspectRatio = 1
 	square.Parent = portraitWell
 
+	local trim = cardTrim(rim, portraitWell)
 	local portraitGlow = Instance.new("Frame")
 	portraitGlow.Name = "Glow"
 	portraitGlow.BackgroundColor3 = COLORS.Steel
@@ -1044,20 +1066,8 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		table.insert(portraitSparks, spark)
 	end
 
-	local gradeBadge = SuperheroTheme.text(
-		"Grade",
-		"",
-		COLORS.Ink,
-		UDim2.fromScale(0.04, 0.04),
-		UDim2.fromScale(0.42, 0.25),
-		portraitWell,
-		{ strokeThickness = 0, zIndex = 4 }
-	)
-	gradeBadge.BackgroundTransparency = 0
-	gradeBadge.BackgroundColor3 = COLORS.Gold
-	gradeBadge.Visible = false
-	SuperheroTheme.corner(gradeBadge, 2)
-	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.2)
+	local setGrade =
+		SuperheroTheme.heroGradeBadge(portraitWell, UDim2.fromScale(0.045, 0.05), UDim2.fromScale(0.44, 0.25), 4)
 
 	local koBadge = SuperheroTheme.text(
 		"KO",
@@ -1265,6 +1275,9 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		zIndex = 5,
 	})
 
+	CardMeters.finish(hpMeter, false)
+	CardMeters.finish(energyMeter, true)
+
 	-- Animated light sweep gliding left-to-right across the charged READY! energy bar
 	local energySweep = Instance.new("Frame")
 	energySweep.Name = "EnergySweep"
@@ -1296,6 +1309,7 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		auraInner = auraInner,
 		rim = rim,
 		rimGradient = rimGradient,
+		trim = trim,
 		rimStroke = rimStroke,
 		plate = plate,
 		plateGradient = plateGradient,
@@ -1307,7 +1321,7 @@ local function buildCard(slot: number, hudLayer: Frame, layout: BattleLayout.Hud
 		emblemShadow = emblemShadow,
 		syncEmblem = syncEmblem,
 		koBadge = koBadge,
-		gradeBadge = gradeBadge,
+		setGrade = setGrade,
 		ultBadge = ultBadge,
 		ultBadgeLabel = ultBadgeLabel,
 		ultBadgeScale = ultBadgeScale,
@@ -1407,6 +1421,7 @@ local function buildPetTile(hudLayer: Frame, layout: BattleLayout.HudLayout): Pe
 	square.AspectRatio = 1
 	square.Parent = well
 
+	local trim = cardTrim(rim, well)
 	local portrait =
 		SuperheroTheme.icon("Portrait", "", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.94, 0.94), well, true)
 	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1470,6 +1485,7 @@ local function buildPetTile(hudLayer: Frame, layout: BattleLayout.HudLayout): Pe
 		text = "",
 		zIndex = 5,
 	})
+	CardMeters.finish(meter, true)
 	local readyScale = Instance.new("UIScale")
 	readyScale.Name = "Pulse"
 	if meter.label then
@@ -1480,6 +1496,7 @@ local function buildPetTile(hudLayer: Frame, layout: BattleLayout.HudLayout): Pe
 		root = root,
 		pulse = pulse,
 		rimGradient = rimGradient,
+		trim = trim,
 		plate = plate,
 		portrait = portrait,
 		gradeBadge = gradeBadge,
@@ -2073,6 +2090,10 @@ local function refreshCard(card: Card, restoreTime: number?)
 	card.icon.ImageColor3 = if card.alive then COLORS.White else Color3.fromRGB(95, 95, 110)
 	card.emblemIcon.ImageColor3 = if card.alive then COLORS.White else Color3.fromRGB(115, 115, 130)
 	card.koBadge.Visible = not card.alive
+	card.trim.ImageTransparency = if not card.alive
+		then 0.72
+		elseif charged or card.rarity == "Divine" or card.rarity == "Secret" then 0.38
+		else 0
 
 	-- Hero-color overcharge VFX (NO flat white box!)
 	card.auraOuter.Visible = charged
@@ -2132,40 +2153,13 @@ local function refreshCard(card: Card, restoreTime: number?)
 		Position = UDim2.new(0, card.baseX, targetY, 0),
 	}):Play()
 
-	-- HP bar with dynamic thresholds + live numbers
-	local hpShare = math.clamp(card.hp / math.max(card.maxHp, 1), 0, 1)
-	if hpShare <= 0.25 then
-		card.hpMeter.setFillColor(COLORS.CrimsonLight, COLORS.Crimson)
-	elseif hpShare <= 0.5 then
-		card.hpMeter.setFillColor(COLORS.AmberLight, COLORS.Amber)
-	else
-		card.hpMeter.setFillColor(COLORS.EmeraldLight, COLORS.Emerald)
-	end
-	card.hpMeter.setValue(hpShare, restoreTime or 0.12)
-	if card.hpMeter.label then
-		card.hpMeter.label.Text =
-			`{SuperheroTheme.withCommas(math.max(card.hp, 0))} / {SuperheroTheme.withCommas(card.maxHp)}`
-	end
-
-	-- Energy bar becomes a blazing Gold-Orange action strip with sweeping shine when READY!
-	local energyShare = math.clamp(card.energy / BattleConfig.ENERGY_MAX, 0, 1)
-	if charged then
-		card.energyMeter.setFillColor(COLORS.GoldLight, Color3.fromRGB(242, 126, 22))
-		card.energyMeter.setValue(1, 0.12)
-		if card.energyMeter.label then
-			local reserve = card.energy - BattleConfig.ENERGY_MAX
-			card.energyMeter.label.Text = if card.requested
-				then "GO!"
-				elseif reserve > 0 then `READY +{reserve}`
-				else "READY!"
-			card.energyMeter.label.TextColor3 = COLORS.White
-		end
-	else
-		card.energyMeter.setFillColor(COLORS.CyanLight, COLORS.Cyan)
-		card.energyMeter.setValue(energyShare, 0.15)
-		if card.energyMeter.label then
-			card.energyMeter.label.Text = ""
-		end
+	CardMeters.health(card.hpMeter, card.hp, card.maxHp, restoreTime or 0.12)
+	CardMeters.ultimate(
+		card.energyMeter,
+		card.energy,
+		if not charged then "Idle" elseif card.requested then "Requested" else "Ready"
+	)
+	if not charged then
 		card.readyScale.Scale = 1
 	end
 end
@@ -2174,8 +2168,7 @@ local function refreshGradeBadges(hud: Hud)
 	for _, card in hud.cards do
 		if card.defId ~= "" then
 			local grade = card.ownerGrade or hud.grades[card.defId] or 0
-			card.gradeBadge.Visible = grade > 0
-			card.gradeBadge.Text = `+{grade}`
+			card.setGrade(grade)
 		end
 	end
 end
@@ -2227,6 +2220,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			card.starsRow.Visible = not party
 			card.defId = info.defId
 			card.rarity = definition.rarity
+			SuperheroTheme.rarityTrim(card.trim, definition.rarity)
 			card.rarityColor = rarityColor
 			card.heroColor = definition.color
 			card.hp = info.hp
@@ -2692,6 +2686,7 @@ function BattleHud.setPet(hud: Hud, pet: PetInfo?)
 		tile.rarityLabel.TextColor3 = rarityColor
 		tile.rarityColor = rarityColor
 		SuperheroTheme.styleRarityRim(tile.rimGradient, rarity)
+		SuperheroTheme.rarityTrim(tile.trim, rarity)
 		tile.cooldown = math.max(pet.cooldown, 0.1)
 		tile.timer = pet.timer
 		tile.timerAt = os.clock()

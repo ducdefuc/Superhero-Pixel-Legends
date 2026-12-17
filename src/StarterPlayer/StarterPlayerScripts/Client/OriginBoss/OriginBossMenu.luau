@@ -984,6 +984,7 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 
 	local grade = hero.grade or 0
 	menu.pickerDetailGrade.Visible = grade > 0
+	SuperheroTheme.styleHeroGrade(menu.pickerDetailGrade, grade, COLORS.GoldLight)
 	if grade > 0 then
 		menu.pickerDetailGrade.Text = `+{grade}`
 	end

@@ -20,6 +20,7 @@ local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local Armory = require(script.Parent.Parent.Gear.Armory)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local TradeJournal = require(script.Parent.Parent.Trade.TradeJournal)
 local Progress = require(script.Parent.Progress)
 local StoryProgress = require(script.Parent.Parent.Story.StoryProgress)
 local BossRushProgress = require(script.Parent.Parent.BossRush.BossRushProgress)
@@ -135,6 +136,14 @@ local function onPlayerAdded(player: Player)
 	profile:AddUserId(player.UserId)
 	-- Saves made before a field existed get it now.
 	profile:Reconcile()
+	-- Resolve any interrupted exchange before another system can use this inventory.
+	if profile.Data.pendingTrade and not TradeJournal.recover(profile.Data) then
+		profile:EndSession()
+		if player.Parent == Players then
+			player:Kick("Your trade is still being verified. Please rejoin in a moment.")
+		end
+		return
+	end
 	Progress.normalize(profile.Data)
 	if testSave then
 		Progress.giveAllHeroes(profile.Data)
@@ -230,6 +239,15 @@ function PlayerDataService.profileOf(player: Player): Profile?
 		task.wait()
 	end
 	return profiles[player]
+end
+
+-- Non-yielding snapshot for a trade. Never mix a temporary admin inventory with a real save.
+function PlayerDataService.tradeProfile(player: Player): Profile?
+	local profile = profiles[player]
+	if profile and profile:IsActive() and not adminSaves[player] and player.Parent == Players then
+		return profile
+	end
+	return nil
 end
 
 -- The player's save, waiting for it to load. Nil if they leave first or it can't be loaded. Don't

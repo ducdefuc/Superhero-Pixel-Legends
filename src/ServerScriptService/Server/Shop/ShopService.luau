@@ -46,6 +46,7 @@ local ShopService = {}
 local remote: RemoteEvent? = nil
 -- Whether paid random items are restricted for each player in the server (PolicyService). A
 -- player not in here yet counts as restricted.
+local paidTrades: { [Player]: boolean } = {}
 local restrictedFor: { [Player]: boolean } = {}
 
 local pendingGift: { [Player]: PlayerDataTypes.GiftTarget } = {}
@@ -94,12 +95,17 @@ local function sendState(player: Player)
 	tell(player, "State", { restricted = ShopService.restricted(player) })
 end
 
+function ShopService.canTradePaid(player: Player): boolean
+	return paidTrades[player] == true
+end
+
 local function checkPolicy(player: Player)
 	local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
 	if player.Parent ~= Players then
 		return
 	end
 	-- If the policy can't be read, play safe: treat paid random items as restricted.
+	paidTrades[player] = ok and (info :: any).IsPaidItemTradingAllowed == true
 	restrictedFor[player] = not ok or (info :: any).ArePaidRandomItemsRestricted == true
 	sendState(player)
 end
@@ -367,8 +373,12 @@ local function gift(player: Player, passId: unknown, userId: unknown)
 		refuse(player, "NOT AVAILABLE IN YOUR REGION")
 	elseif pass.giftProductId == 0 then
 		refuse(player, "GIFTS OF THIS PASS AREN'T ON SALE YET")
-	elseif data.giftTarget.userId ~= 0
-		and (pendingGift[player] == data.giftTarget or os.time() - (tonumber(data.giftTarget.time) or 0) < GIFT_RECOVERY_SECONDS)
+	elseif
+		data.giftTarget.userId ~= 0
+		and (
+			pendingGift[player] == data.giftTarget
+			or os.time() - (tonumber(data.giftTarget.time) or 0) < GIFT_RECOVERY_SECONDS
+		)
 	then
 		refuse(player, "WAIT FOR YOUR PREVIOUS GIFT TO FINISH")
 	else
@@ -418,6 +428,7 @@ function ShopService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		restrictedFor[player] = nil
+		paidTrades[player] = nil
 		pendingGift[player] = nil
 	end)
 

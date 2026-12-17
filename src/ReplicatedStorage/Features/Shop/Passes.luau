@@ -6,11 +6,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local TradeConfig = require(ReplicatedStorage.Features.Trade.TradeConfig)
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local ShopConfig = require(script.Parent.ShopConfig)
 
-export type Owner = { passes: { [string]: string } }
+export type Owner = { passes: { [string]: string }, pendingTrade: TradeConfig.Pending? }
 
 local Passes = {}
 
@@ -25,12 +26,14 @@ end
 
 -- How many pieces the gear bag holds (Bigger Bag adds ShopConfig.BIGGER_BAG).
 function Passes.gearBag(owner: Owner?): number
-	return GearConfig.BAG + (if Passes.has(owner, "BiggerBag") then ShopConfig.BIGGER_BAG else 0)
+	local reserved = if owner and owner.pendingTrade then owner.pendingTrade.gearSlots else 0
+	return GearConfig.BAG + (if Passes.has(owner, "BiggerBag") then ShopConfig.BIGGER_BAG else 0) - reserved
 end
 
 -- How many pets fit (Bigger Pet Bag adds ShopConfig.BIGGER_PET_BAG).
 function Passes.petStorage(owner: Owner?): number
-	return PetConfig.STORAGE + (if Passes.has(owner, "BiggerPetBag") then ShopConfig.BIGGER_PET_BAG else 0)
+	local reserved = if owner and owner.pendingTrade then owner.pendingTrade.petSlots else 0
+	return PetConfig.STORAGE + (if Passes.has(owner, "BiggerPetBag") then ShopConfig.BIGGER_PET_BAG else 0) - reserved
 end
 
 -- How many of the player's friends are in the same server. The client's PlayerView carries it as

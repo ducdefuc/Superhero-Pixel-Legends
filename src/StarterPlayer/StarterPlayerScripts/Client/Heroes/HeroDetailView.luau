@@ -24,6 +24,7 @@ local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -173,7 +174,7 @@ export type HeroDetailView = {
 	scrollCounts: { [string]: TextLabel },
 	-- Left identity + Ultimate
 	rarityTag: SuperheroTheme.RarityBadge,
-	gradeTag: TextLabel,
+	setGrade: (number) -> (),
 	stars: { ImageLabel },
 	nameLabel: TextLabel,
 	subLabel: TextLabel,
@@ -455,8 +456,7 @@ local function refresh(detail: HeroDetailView)
 
 	-- Left identity block
 	SuperheroTheme.setRarityBadge(detail.rarityTag, def.rarity)
-	detail.gradeTag.Visible = isOwned and grade > 0
-	detail.gradeTag.Text = `+{grade}`
+	detail.setGrade(if isOwned then grade else 0)
 
 	MenuKit.showStars(detail.stars, def.rarity, STAR_WIDTH)
 	for _, star in detail.stars do
@@ -489,7 +489,8 @@ local function refresh(detail: HeroDetailView)
 	detail.specOrigin.TextColor3 = Origins.COLORS[def.origin]
 	detail.specOriginIcon.Image = UiIcons.Origins[def.origin]
 	detail.specRange.Text = rangeText
-	detail.specGrade.Text = `+{grade} / +5`
+	detail.specGrade.Text = `+{grade} / +{SummonConfig.MAX_GRADE}`
+	SuperheroTheme.styleHeroGrade(detail.specGrade, grade)
 
 	-- The ultimate (or, with its switch, the passive: the ascended one in the ascended preview).
 	AbilitySwitch.show(detail.abilitySwitch, def, ascendedPreview)
@@ -1000,19 +1001,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		zIndex = 7,
 	})
 
-	local gradeTag = SuperheroTheme.text(
-		"GradeTag",
-		"+1",
-		COLORS.Ink,
-		UDim2.fromScale(0.49, 0.0),
-		UDim2.fromScale(0.16, 0.062),
-		leftCol,
-		{ strokeThickness = 0, zIndex = 7 }
-	)
-	gradeTag.BackgroundTransparency = 0
-	gradeTag.BackgroundColor3 = COLORS.GoldLight
-	gradeTag.Visible = false
-	SuperheroTheme.stroke(gradeTag, COLORS.Ink, 2)
+	local setGrade = SuperheroTheme.heroGradeBadge(leftCol, UDim2.fromScale(0.49, 0), UDim2.fromScale(0.16, 0.062), 7)
 
 	local starsRow = Instance.new("Frame")
 	starsRow.Name = "Stars"
@@ -1715,7 +1704,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		gemsLabel = gemsLabel,
 		scrollCounts = scrollCounts,
 		rarityTag = rarityTag,
-		gradeTag = gradeTag,
+		setGrade = setGrade,
 		stars = stars,
 		nameLabel = nameLabel,
 		subLabel = subLabel,

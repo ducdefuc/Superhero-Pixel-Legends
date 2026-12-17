@@ -12,6 +12,7 @@
 --    and a chunky golden 9-slice COLLECT! button.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -467,7 +468,11 @@ local function buildLineupSlot(
 	strip.ZIndex = 6
 	strip.Parent = slot
 	SuperheroTheme.corner(strip, 3)
-	SuperheroTheme.gradient(strip, topC, botC, 90)
+	if result.outcome == "Grade" and result.grade >= SummonConfig.MAX_GRADE then
+		SuperheroTheme.styleHeroGrade(strip, result.grade)
+	else
+		SuperheroTheme.gradient(strip, topC, botC, 90)
+	end
 	SuperheroTheme.stroke(strip, COLORS.Ink, 1.6)
 
 	if showToken then
@@ -1276,7 +1281,11 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			outcomeBadge.ZIndex = 11
 			outcomeBadge.Parent = beat
 			SuperheroTheme.corner(outcomeBadge, 4)
-			SuperheroTheme.triGradient(outcomeBadge, topCol, midCol, botCol)
+			if result.outcome == "Grade" and result.grade >= SummonConfig.MAX_GRADE then
+				SuperheroTheme.styleHeroGrade(outcomeBadge, result.grade)
+			else
+				SuperheroTheme.triGradient(outcomeBadge, topCol, midCol, botCol)
+			end
 			SuperheroTheme.stroke(outcomeBadge, COLORS.Ink, 2.6)
 
 			if showTokenIcon then

@@ -67,6 +67,7 @@ local BagItems: { BagItem } = {
 			return view.eggs
 		end,
 		use = "Hatch",
+		tradeable = true,
 	},
 	{
 		id = "SmallScroll",
@@ -199,6 +200,7 @@ for _, boss in WorldBossDefinitions.BOSSES do
 			return view.worldBoss.bags[bagId] or 0
 		end,
 		use = "LootBag",
+		tradeable = true,
 	})
 end
 

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -342,6 +343,40 @@ end
 -- Stops holographic rotation on a rim gradient (e.g. when a card switches to a selected/locked state).
 function SuperheroTheme.stopRarityShimmer(gradient: UIGradient)
 	shimmerGradients[gradient] = nil
+end
+
+-- Max grade shares the rarity animation clock. Keep the gradient on the metal
+-- behind the numerals for badges, or on the text itself for inline grade values.
+local GRADE_SPECTRUM = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 58, 112)),
+	ColorSequenceKeypoint.new(0.19, Color3.fromRGB(255, 206, 45)),
+	ColorSequenceKeypoint.new(0.37, Color3.fromRGB(80, 255, 149)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(44, 229, 255)),
+	ColorSequenceKeypoint.new(0.76, Color3.fromRGB(138, 97, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 67, 207)),
+})
+
+function SuperheroTheme.styleHeroGrade(target: GuiObject, grade: number, normal: Color3?)
+	local maxed = grade >= SummonConfig.MAX_GRADE
+	if target:IsA("TextLabel") then
+		target.TextColor3 = if maxed then COLORS.White else normal or COLORS.White
+	else
+		target.BackgroundColor3 = if maxed then COLORS.White else normal or COLORS.Gold
+	end
+	local gradient = target:FindFirstChild("MaxGrade")
+	if not maxed then
+		if gradient and gradient:IsA("UIGradient") then
+			SuperheroTheme.stopRarityShimmer(gradient)
+			gradient:Destroy()
+		end
+	elseif not gradient then
+		local shine = Instance.new("UIGradient")
+		shine.Name = "MaxGrade"
+		shine.Color = GRADE_SPECTRUM
+		shine.Parent = target
+		shimmerGradients[shine] = { base = 24, speed = 80 }
+		ensureShimmerLoop()
+	end
 end
 
 -- Applies a rarity's card rim gradient: high-contrast animated Pitch Black <-> Neon Purple for
@@ -1377,6 +1412,44 @@ function SuperheroTheme.cardBevel(parent: Instance, asset: string, z: number, sc
 	return trim
 end
 
+-- The same enamel badge on battle portraits, roster cards and the detail header.
+function SuperheroTheme.heroGradeBadge(parent: Instance, position: UDim2, size: UDim2, z: number): (number) -> ()
+	local face = Instance.new("Frame")
+	face.Name = "HeroGrade"
+	face.Position = position
+	face.Size = size
+	face.ZIndex = z
+	face.BorderSizePixel = 0
+	face.Visible = false
+	face.Parent = parent
+	SuperheroTheme.stroke(face, COLORS.Ink, 1.5)
+
+	local trim = SuperheroTheme.cardBevel(face, SLICES.Raid.Gold, 2, 0.2)
+	local lip = cardLayer(face, "Highlight", 1)
+	lip.Size = UDim2.fromScale(1, 0.18)
+	lip.BackgroundTransparency = 0.54
+	local shade = cardLayer(face, "Shadow", 1)
+	shade.Position = UDim2.fromScale(0, 0.75)
+	shade.Size = UDim2.fromScale(1, 0.25)
+	shade.BackgroundColor3 = COLORS.Ink
+	shade.BackgroundTransparency = 0.68
+	local label = SuperheroTheme.text(
+		"Value",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.06, 0.03),
+		UDim2.fromScale(0.88, 0.9),
+		face,
+		{ strokeThickness = 1.6, zIndex = 3 }
+	)
+	return function(grade: number)
+		face.Visible = grade > 0
+		trim.Visible = grade >= SummonConfig.MAX_GRADE
+		label.Text = `+{grade}`
+		SuperheroTheme.styleHeroGrade(face, grade)
+	end
+end
+
 -- A plain box's trim: steel, or gold where the box is picked or ready to claim, with an optional
 -- tint (green once done, as on the loyalty steps).
 function SuperheroTheme.setTrim(trim: ImageLabel, gold: boolean, tint: Color3?)
@@ -1403,9 +1476,14 @@ local function buildFinish(glow: Frame, art: ImageLabel, layout: CardLayout)
 	reflect.Rotation = 38
 	local point = NumberSequenceKeypoint.new
 	reflect.Transparency = NumberSequence.new({
-		point(0, 0.67), point(0.18, 0.89), point(0.181, 0.97),
-		point(0.225, 0.97), point(0.226, 0.87), point(0.262, 0.87),
-		point(0.263, 1), point(1, 1),
+		point(0, 0.67),
+		point(0.18, 0.89),
+		point(0.181, 0.97),
+		point(0.225, 0.97),
+		point(0.226, 0.87),
+		point(0.262, 0.87),
+		point(0.263, 1),
+		point(1, 1),
 	})
 	reflect.Parent = field
 	local rays = cardImage(field, "Rays", UiIcons.Pets.Sunburst, z)
@@ -1420,8 +1498,12 @@ local function buildFinish(glow: Frame, art: ImageLabel, layout: CardLayout)
 	shade.BackgroundColor3 = COLORS.Ink
 	local sides = Instance.new("UIGradient")
 	sides.Transparency = NumberSequence.new({
-		point(0, 0.45), point(0.055, 0.72), point(0.3, 1),
-		point(0.65, 1), point(0.95, 0.67), point(1, 0.38),
+		point(0, 0.45),
+		point(0.055, 0.72),
+		point(0.3, 1),
+		point(0.65, 1),
+		point(0.95, 0.67),
+		point(1, 0.38),
 	})
 	sides.Parent = shade
 
@@ -1431,9 +1513,14 @@ local function buildFinish(glow: Frame, art: ImageLabel, layout: CardLayout)
 	local depth = Instance.new("UIGradient")
 	depth.Rotation = if wide then 0 else 90
 	depth.Transparency = NumberSequence.new({
-		point(0, 0.68), point(0.1, 1), point(edge - 0.2, 1),
-		point(edge - 0.014, 0.3), point(edge - 0.012, 0.17), point(edge, 0.17),
-		point(edge + 0.002, 0.02), point(1, 0),
+		point(0, 0.68),
+		point(0.1, 1),
+		point(edge - 0.2, 1),
+		point(edge - 0.014, 0.3),
+		point(edge - 0.012, 0.17),
+		point(edge, 0.17),
+		point(edge + 0.002, 0.02),
+		point(1, 0),
 	})
 	depth.Parent = footer
 
@@ -1470,7 +1557,11 @@ function SuperheroTheme.styleCard(glow: Frame, art: ImageLabel, rarity: string?,
 	end
 	local shadow = glow:FindFirstChild("Cast") :: ImageLabel
 	local source = if rarity then art.Image else ""
-	if shadow.Image ~= source or shadow.ImageRectOffset ~= art.ImageRectOffset or shadow.ImageRectSize ~= art.ImageRectSize then
+	if
+		shadow.Image ~= source
+		or shadow.ImageRectOffset ~= art.ImageRectOffset
+		or shadow.ImageRectSize ~= art.ImageRectSize
+	then
 		shadow.Image = source
 		shadow.ImageRectOffset = art.ImageRectOffset
 		shadow.ImageRectSize = art.ImageRectSize
@@ -1493,9 +1584,12 @@ function SuperheroTheme.styleCard(glow: Frame, art: ImageLabel, rarity: string?,
 	local edge = cardDivider[layout]
 	local stop = ColorSequenceKeypoint.new
 	grad.Color = ColorSequence.new({
-		stop(0, COLORS.Ink), stop(edge - 0.014, COLORS.Ink),
-		stop(edge - 0.012, color:Lerp(COLORS.White, 0.23)), stop(edge, color),
-		stop(edge + 0.002, color:Lerp(COLORS.Ink, 0.73)), stop(1, COLORS.Ink),
+		stop(0, COLORS.Ink),
+		stop(edge - 0.014, COLORS.Ink),
+		stop(edge - 0.012, color:Lerp(COLORS.White, 0.23)),
+		stop(edge, color),
+		stop(edge + 0.002, color:Lerp(COLORS.Ink, 0.73)),
+		stop(1, COLORS.Ink),
 	})
 end
 

@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -338,7 +339,9 @@ function StatsPanel.show(
 	showLine(cells.defense, sheet.defense, percent)
 	showLine(cells.dodge, sheet.dodge, percent)
 
-	cells.grade.value.Text = withCap(`+{grade}`, "+5", grade >= 5)
+	local cap = SummonConfig.MAX_GRADE
+	cells.grade.value.Text = if grade >= cap then `+{grade} / +{cap}` else withCap(`+{grade}`, `+{cap}`, false)
+	SuperheroTheme.styleHeroGrade(cells.grade.value, grade)
 	cells.grade.bonus.Text = ""
 	cells.grade.over.Text = ""
 	cells.power.value.Text = SuperheroTheme.withCommas(power)

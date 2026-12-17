@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local TradeConfig = require(script.Parent.Parent.Trade.TradeConfig)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
@@ -157,6 +158,7 @@ export type GiftTarget = {
 -- Everything saved for a player. Only plain values (numbers, strings, booleans, tables of them):
 -- the DataStore can't keep anything else.
 export type SaveData = {
+	pendingTrade: TradeConfig.Pending?,
 	gems: number,
 	scrolls: { small: number, medium: number, large: number },
 	-- Player level and the XP gathered toward the next one.
@@ -186,7 +188,7 @@ export type SaveData = {
 	-- Mythic tokens: a Mythic duplicate at the top grade gives one, and SummonConfig.CRAFT_TOKENS of
 	-- them craft a Mythic the player picks (the BAG's USE). 0 in saves from before them.
 	mythicTokens: number,
-	-- Unused Secret+ copies. Keep paid rolls distinct for future trade eligibility checks.
+	-- Unused Secret+ copies. Paid rolls retain their trade restrictions after transfer.
 	heroItems: { [string]: { earned: number, paid: number } },
 	-- Unhatched eggs (PetConfig: they drop from boss waves and first-time milestones).
 	eggs: number,
@@ -355,10 +357,11 @@ export type PlayerView = {
 	friendsHere: number,
 }
 
--- One hero on a player card (the PLAYERS list's INSPECT): its level, grade, emblem (nil for none)
--- and the gear it wears.
+-- Only the equipped build needed to inspect this hero and calculate its battle stats.
 export type CardHero = {
 	heroId: string,
+	ascended: boolean?,
+	bondLevel: number,
 	level: number,
 	grade: number,
 	emblem: string?,

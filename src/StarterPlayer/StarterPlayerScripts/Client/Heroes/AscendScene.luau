@@ -421,6 +421,9 @@ local function titles(stage: Frame, id: string, palette: Palette, grade: number?
 	end
 	local rank = label("Rank", rarity, -144, 432, 22, palette.light)
 	local title = label("Title", name, 121, 560, 31, WHITE)
+	if grade then
+		Theme.styleHeroGrade(title, grade)
+	end
 	local hint = label("Continue", "TAP TO CONTINUE", 158, 288, 11, palette.light)
 	return function(t: number)
 		local appear = ease(t, 5.45, 5.85)

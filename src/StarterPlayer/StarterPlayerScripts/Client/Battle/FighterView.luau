@@ -524,11 +524,14 @@ end
 -- Unified Comic-Tech overhead unit plate (forged Origin medallion + metallic beveled HP bar with
 -- live HP numbers + hero Special/Energy bar + glowing status badges). `_showOrigin` is kept for
 -- call-site compatibility; fighters with an origin now always show their medallion left of the bars.
-function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: boolean): FighterView
+function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: boolean, opponent: boolean?): FighterView
 	local name, color = nameAndColor(info)
 	local art, mirrored = fighterArt(info)
+	if opponent then
+		mirrored = true
+	end
 	local boss = FighterView.isBoss(info)
-	local facesRight = info.side == "Hero"
+	local facesRight = info.side == "Hero" and not opponent
 
 	local width, height = BLOCK_WIDTH, BLOCK_HEIGHT
 	if art then

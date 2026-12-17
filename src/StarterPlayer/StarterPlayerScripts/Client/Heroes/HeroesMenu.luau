@@ -199,6 +199,7 @@ type TabName = "Team" | "Upgrade" | "Index"
 type Screen = "Heroes" | "Upgrade" | "Emblems" | "Gear"
 
 type TeamSlot = {
+	setGrade: (number) -> (),
 	button: TextButton,
 	rimGradient: UIGradient,
 	rimStroke: UIStroke,
@@ -230,6 +231,7 @@ type Drag = {
 }
 
 type GridTile = {
+	setGrade: (number) -> (),
 	heroId: string,
 	button: TextButton,
 	rimGradient: UIGradient,
@@ -255,7 +257,7 @@ type Dossier = {
 	roleIcon: ImageLabel,
 	nameLabel: TextLabel,
 	rarityBadge: SuperheroTheme.RarityBadge,
-	gradeBadge: TextLabel,
+	setGrade: (number) -> (),
 	stageGlow: Frame,
 	picture: ImageLabel,
 	-- The hero's origin, in the picture's corner; tapping it opens the origins ring.
@@ -569,6 +571,7 @@ local function buildTeamSlot(index: number, parent: Frame): TeamSlot
 	)
 
 	return {
+		setGrade = SuperheroTheme.heroGradeBadge(plate, UDim2.fromScale(0.06, 0.585), UDim2.fromScale(0.32, 0.13), 10),
 		button = button,
 		rimGradient = rimGradient,
 		rimStroke = rimStroke,
@@ -832,6 +835,12 @@ local function buildGridTile(heroId: string, list: ScrollingFrame, showName: boo
 
 	return {
 		heroId = heroId,
+		setGrade = SuperheroTheme.heroGradeBadge(
+			plate,
+			if showName then UDim2.fromScale(0.045, 0.05) else UDim2.fromScale(0.06, 0.655),
+			if showName then UDim2.fromScale(0.17, 0.135) else UDim2.fromScale(0.32, 0.135),
+			10
+		),
 		button = button,
 		rimGradient = rimGradient,
 		rimStroke = rimStroke,
@@ -996,20 +1005,7 @@ local function buildDossier(content: Frame): Dossier
 	roleAspect.AspectRatio = 1
 	roleAspect.Parent = roleIcon
 
-	local gradeBadge = SuperheroTheme.text(
-		"Grade",
-		"",
-		COLORS.Ink,
-		UDim2.fromScale(0.05, 0.27),
-		UDim2.fromScale(0.32, 0.15),
-		stage,
-		{ strokeThickness = 0, zIndex = 9 }
-	)
-	gradeBadge.BackgroundTransparency = 0
-	gradeBadge.BackgroundColor3 = COLORS.Gold
-	gradeBadge.Visible = false
-	SuperheroTheme.corner(gradeBadge, 2)
-	SuperheroTheme.stroke(gradeBadge, COLORS.Ink, 1.4)
+	local setGrade = SuperheroTheme.heroGradeBadge(stage, UDim2.fromScale(0.05, 0.27), UDim2.fromScale(0.32, 0.15), 9)
 
 	local originButton = Instance.new("ImageButton")
 	originButton.Name = "Origin"
@@ -1201,7 +1197,7 @@ local function buildDossier(content: Frame): Dossier
 		roleIcon = roleIcon,
 		nameLabel = nameLabel,
 		rarityBadge = rarityBadge,
-		gradeBadge = gradeBadge,
+		setGrade = setGrade,
 		stageGlow = stageGlow,
 		picture = picture,
 		originButton = originButton,
@@ -1339,9 +1335,15 @@ local function applyTileStyle(tile: GridTile, hero: HeroSave?, slotIndex: number
 	tile.emblemIcon.Position = if onTeam then UDim2.fromScale(0.05, 0.23) else UDim2.fromScale(0.05, 0.04)
 	tile.lockIcon.Visible = not isOwned
 	tile.checkBadge.Visible = onTeam
+	tile.setGrade(if hero then hero.grade else 0)
 
 	SuperheroTheme.styleRarityGlow(tile.glow, def.rarity, isOwned)
-	SuperheroTheme.styleCard(tile.glow, tile.art, if isOwned then def.rarity else nil, if tile.nameLabel then "Index" else "Hero")
+	SuperheroTheme.styleCard(
+		tile.glow,
+		tile.art,
+		if isOwned then def.rarity else nil,
+		if tile.nameLabel then "Index" else "Hero"
+	)
 	if isOwned then
 		SuperheroTheme.styleRarityPlate(tile.plateGradient, def.rarity)
 	else
@@ -1411,6 +1413,7 @@ local function refreshSlots(menu: HeroesMenu)
 		local heroId = heroAt(menu, index)
 		local hero = if heroId then owned(menu, heroId) else nil
 		local selected = heroId ~= nil and menu.selectedHero == heroId
+		slot.setGrade(if hero then hero.grade else 0)
 		showCardArt(slot.art, heroId, true, hero ~= nil and hero.ascended)
 		if heroId then
 			local def = HeroDefinitions[heroId]
@@ -1650,8 +1653,7 @@ local function refreshDossier(menu: HeroesMenu)
 	SuperheroTheme.styleCard(d.stageGlow, d.picture, if isOwned then def.rarity else nil, "Preview")
 	setStarRow(d.stars, heroId, not isOwned)
 
-	d.gradeBadge.Visible = isOwned and grade > 0
-	d.gradeBadge.Text = `+{grade}`
+	d.setGrade(if isOwned then grade else 0)
 	showEmblemBadge(d.emblemIcon, if isOwned then view.emblems[heroId] else nil)
 
 	local maxed = level >= HeroStats.MAX_LEVEL

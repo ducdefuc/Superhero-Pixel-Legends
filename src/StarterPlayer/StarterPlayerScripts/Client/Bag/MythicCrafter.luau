@@ -64,6 +64,7 @@ type Tile = {
 	tagText: TextLabel,
 	status: TextLabel,
 	maxed: Frame,
+	maxLabel: TextLabel,
 }
 
 export type MythicCrafter = {
@@ -209,7 +210,7 @@ local function buildTile(heroId: string, list: ScrollingFrame): Tile
 	maxed.ZIndex = 12
 	maxed.Parent = button
 	SuperheroTheme.corner(maxed, 4)
-	SuperheroTheme.text(
+	local maxLabel = SuperheroTheme.text(
 		"Word",
 		`MAX +{MAX_GRADE}`,
 		COLORS.GoldLight,
@@ -226,6 +227,7 @@ local function buildTile(heroId: string, list: ScrollingFrame): Tile
 		tagText = tagText,
 		status = status,
 		maxed = maxed,
+		maxLabel = maxLabel,
 	}
 end
 
@@ -254,6 +256,8 @@ local function refreshBar(crafter: MythicCrafter, view: PlayerView)
 	local have = tokens(crafter)
 	crafter.barCost.Text = `COSTS {COST}  •  YOU HAVE {MenuKit.withCommas(have)}`
 	crafter.barCost.TextColor3 = if have >= COST then COLORS.GoldLight else COLORS.CrimsonLight
+	local hero = if heroId then view.heroes[heroId] else nil
+	SuperheroTheme.styleHeroGrade(crafter.barGain, if hero then hero.grade + 1 else 0, COLORS.EmeraldLight)
 	if heroId == nil then
 		crafter.barName.Text = "PICK A MYTHIC"
 		crafter.barGain.Text = "A NEW ONE JOINS AT +0  •  ONE YOU HAVE GETS +1 GRADE"
@@ -261,14 +265,12 @@ local function refreshBar(crafter: MythicCrafter, view: PlayerView)
 		setButton(crafter.craftButton, "CRAFT", false)
 		return
 	end
-	local hero = view.heroes[heroId]
 	crafter.barName.Text = BagArt.heroName(heroId)
 	if hero == nil then
 		crafter.barGain.Text = "NEW HERO!  JOINS YOUR COLLECTION AT +0"
 		crafter.barGain.TextColor3 = COLORS.GoldLight
 	else
 		crafter.barGain.Text = `GRADE +{hero.grade} → +{hero.grade + 1}  (+5% HP AND ATTACK)`
-		crafter.barGain.TextColor3 = COLORS.EmeraldLight
 	end
 	if crafter.busy then
 		setButton(crafter.craftButton, "CRAFTING...", false)
@@ -313,7 +315,7 @@ local function refresh(crafter: MythicCrafter)
 				end
 				if isMaxed(current, id) then
 					SoundPlayer.play("ui_error")
-					BagArt.popUp(crafter.modal.content, `ALREADY +{MAX_GRADE}`, COLORS.GoldLight, 0.8)
+					BagArt.popUp(crafter.modal.content, `ALREADY +{MAX_GRADE}`, COLORS.GoldLight, 0.8, MAX_GRADE)
 					return
 				end
 				if crafter.selected ~= id then
@@ -328,6 +330,7 @@ local function refresh(crafter: MythicCrafter)
 		local maxed = hero ~= nil and hero.grade >= MAX_GRADE
 		tile.button.LayoutOrder = index
 		tile.maxed.Visible = maxed
+		SuperheroTheme.styleHeroGrade(tile.maxLabel, if maxed then MAX_GRADE else 0)
 		tile.tag.Visible = not maxed
 		if hero == nil then
 			tile.tagText.Text = "NEW"
@@ -340,6 +343,11 @@ local function refresh(crafter: MythicCrafter)
 			tile.status.Text = if maxed then "MAXED" else `+{hero.grade} → +{hero.grade + 1}`
 			tile.status.TextColor3 = if maxed then COLORS.Muted else COLORS.EmeraldLight
 		end
+		SuperheroTheme.styleHeroGrade(
+			tile.status,
+			if hero and not maxed then hero.grade + 1 else 0,
+			tile.status.TextColor3
+		)
 		local picked = crafter.selected == heroId
 		tile.stroke.Color = if picked then COLORS.GoldLight else COLORS.Ink
 		tile.stroke.Thickness = if picked then 3.5 else 2

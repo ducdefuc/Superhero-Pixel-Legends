@@ -69,6 +69,8 @@ local StageSkips = require(script.Parent.Parent.Shop.StageSkips)
 local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local BattleSim = require(script.Parent.BattleSim)
+local DuelSession = require(script.Parent.DuelSession)
+local TradeService = require(script.Parent.Parent.Trade.TradeService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 
@@ -294,7 +296,9 @@ local parties = RaidParty.new({
 	end,
 	available = function(id)
 		local run = running[partyPlayer(id)]
-		return run ~= nil and not (run.story or run.raid or run.rush or run.world or run.origin or run.battle.lab)
+		return run ~= nil
+			and not BattleService.inChallenge(partyPlayer(id))
+			and not (run.story or run.raid or run.rush or run.world or run.origin or run.battle.lab)
 	end,
 	name = function(id)
 		return partyPlayer(id).DisplayName
@@ -332,6 +336,42 @@ local parties = RaidParty.new({
 	end,
 })
 local nextInvite: { [Player]: number } = {}
+local challenge = ReplicatedStorage.Remotes:WaitForChild("Challenge") :: RemoteEvent
+local duels = DuelSession.new({
+	now = function()
+		return workspace:GetServerTimeNow()
+	end,
+	guid = function()
+		return game:GetService("HttpService"):GenerateGUID(false)
+	end,
+	find = function(id)
+		return Players:GetPlayerByUserId(id)
+	end,
+	available = function(player)
+		local run = running[player]
+		if player.Parent ~= Players or not DuelSession.infinite(run) or parties.contains(player.UserId) then
+			return "BOTH PLAYERS MUST BE IN INFINITE MODE"
+		end
+		if TradeService.busy(player) then
+			return "FINISH TRADING FIRST"
+		end
+		if not PlayerDataService.get(player) then
+			return "PLAYER UNAVAILABLE"
+		end
+		return nil
+	end,
+	team = function(player)
+		local save = assert(PlayerDataService.get(player), "Missing player profile")
+		return Progress.battleTeam(save), Progress.battlePet(save)
+	end,
+	send = function(player, action, message)
+		if player.Parent == Players then
+			challenge:FireClient(player, action, message)
+		end
+	end,
+})
+BattleService.inChallenge = duels.busy
+local challengeThrottle: { [Player]: number } = {}
 
 -- Sends the World Boss fight's damage so far to the shared HP (yields). With `last`, everything left,
 -- waiting for a send already on its way; otherwise only if none is, and the fight hears the HP left
@@ -449,6 +489,8 @@ end
 -- simulation cannot produce more damage while the outstanding sends are being drained.
 function BattleService.playerRemoving(player: Player)
 	nextInvite[player] = nil
+	challengeThrottle[player] = nil
+	duels.remove(player)
 	local run = running[player]
 	running[player] = nil
 	unkillable[player] = nil
@@ -1073,6 +1115,9 @@ function BattleService.startWorldBoss(player: Player, expected: unknown?): (bool
 	if parties.active(player.UserId) then
 		return false, "LEAVE THE PARTY FIRST"
 	end
+	if duels.active(player) then
+		return false, "FINISH YOUR DUEL FIRST"
+	end
 	local run = newRun(player, save, WorldBossRules.plan(boss, teamPowerOf(save), maxHp, left))
 	if run == nil then
 		return false, "RECRUIT YOUR TEAM FIRST"
@@ -1281,6 +1326,9 @@ export type LabSpec = {
 --   "Exit" ends it: the battle starts over on the save's checkpoint, with its team, pet and AUTO.
 -- Returns whether it did it, and what to tell the player.
 function BattleService.lab(player: Player, command: string, value: any): (boolean, string)
+	if duels.active(player) then
+		return false, "FINISH YOUR DUEL FIRST"
+	end
 	if parties.contains(player.UserId) then
 		return false, "LEAVE THE PARTY FIRST"
 	end
@@ -1407,9 +1455,21 @@ function BattleService.start()
 		makeStudioHook()
 	end
 
+	challenge.OnServerEvent:Connect(function(player, action, id)
+		if action == "Request" then
+			if os.clock() < (challengeThrottle[player] or 0) then
+				return
+			end
+			challengeThrottle[player] = os.clock() + 0.5
+		end
+		duels.handle(player, action, id)
+	end)
 	battleRequest.OnServerEvent:Connect(
 		function(player: Player, action: unknown, value: unknown, extra: unknown, squad: unknown)
 			local id = player.UserId
+			if duels.active(player) then
+				return
+			end
 			if action == "RaidParty" then
 				if value == "Invite" then
 					if os.clock() < (nextInvite[player] or 0) then
@@ -1590,9 +1650,10 @@ function BattleService.start()
 	)
 
 	RunService.Heartbeat:Connect(function(deltaTime)
+		duels.step(deltaTime)
 		parties.step(deltaTime)
 		for player, run in running do
-			if parties.active(player.UserId) then
+			if duels.active(player) or parties.active(player.UserId) then
 				continue
 			end
 			local world = run.world

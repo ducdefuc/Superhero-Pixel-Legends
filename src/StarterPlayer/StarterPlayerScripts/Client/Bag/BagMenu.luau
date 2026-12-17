@@ -1777,6 +1777,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 			BagArt.showEntry(portrait, entry)
 			heroName.Text = string.upper(entry.name)
 			heroName.TextColor3 = if entry.rarity == "Divine" then COLORS.CyanLight else Color3.fromRGB(228, 166, 255)
+			SuperheroTheme.styleHeroGrade(effect, if hero then hero.grade + 1 else 0, COLORS.GoldLight)
 			effect.Text = if hero then `GRADE +{hero.grade}  >  +{hero.grade + 1}` else "UNLOCK IN HEROES"
 			showScreen(menu, "ConfirmHero")
 			return
@@ -1958,7 +1959,7 @@ function BagMenu.craftAnswered(menu: BagMenu, kind: string, value: any)
 	SummonReveal.play(layer, { result }, { skip = false, title = "MYTHIC CRAFTED!" }, function()
 		if menu.screen == "Craft" then
 			local word = if result.outcome == "New" then "NEW HERO!" else `GRADE +{result.grade}!`
-			BagArt.popUp(menu.crafter.modal.content, word, COLORS.GoldLight, 0.8)
+			BagArt.popUp(menu.crafter.modal.content, word, COLORS.GoldLight, 0.8, result.grade)
 		end
 	end)
 end

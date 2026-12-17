@@ -49,6 +49,8 @@ local function cardOf(player: Player, data: SaveData): PlayerCard
 				heroId = heroId,
 				level = hero.level,
 				grade = hero.grade,
+				ascended = hero.ascended,
+				bondLevel = hero.bondLevel or 1,
 				emblem = data.emblems[heroId],
 				gear = worn,
 			})

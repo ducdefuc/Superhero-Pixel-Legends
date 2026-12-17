@@ -424,9 +424,19 @@ Until the owner says otherwise, the plan's decisions stand.
   each Roblox friend in the server, up to +20%, shown on the HUD. Tapping a player shows their level,
   team power, best wave, raid wins, duels won, lost and drawn, playtime, their team (grade, level,
   awakening, gear) and pet, with CHALLENGE and TRADE.
-- **Duels:** a challenge sends a request; the fight runs on AUTO with each player's PvP team.
-- **Trading:** from player level 25. Legendary and better gear, pets, eggs and guild loot bags can
-  be traded; heroes can't. Requests can be turned off in Settings.
+- **Duels** use each player's active team on AUTO on the Infinite map. Both players must be
+  in Infinite when the challenge is sent and accepted. The server parks each wave while the
+  duel runs. A player can decline, cancel a pending request, or confirm a forfeit during play.
+  The current design gives players 25 seconds to accept and 90 seconds of fighting time.
+  At time, the higher share of team HP remaining wins and equal shares draw. Disconnecting
+  during play forfeits. Each player can leave the result screen independently. The duel
+  grants no wave progress or rewards.
+- **Trading** unlocks at player level 30 for both players in the same server (owner, 2026-12-17).
+  Trade unopened Secret and Divine hero copies, unequipped gear and pets of any rarity, eggs and
+  unopened World Boss loot bags. Requests can be turned off in Settings. Paid copies keep their
+  source and require paid trading eligibility for both players.
+  The current design allows six slots per player, stack quantities and gifts. Both players lock
+  their offers and confirm after a four-second review. Changes clear both approvals.
 - **Auction house:** from player level 50. Bid gems, raising the top bid by 10%, 20% or 30%, or BUY
   NOW. Your gems are held while you're on top and come back if someone outbids you. One auction at
   a time, for 15 or 30 minutes or 1 or 2 hours, then a 15-minute wait. What you win and the gems
@@ -4198,10 +4208,10 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 ### Secret and Divine hero items (2026-12-16)
 
 - Every Secret or higher recruit gives one item in BAG > HEROES, including duplicates at max
-  grade. Only unopened copies are marked tradeable. Player-to-player trading is still pending.
+  grade. Only unopened copies are marked tradeable. Trading unlocks at level 30.
 - USE ONE consumes a copy to unlock the hero at level 1 or add one grade up to +5. KEEP ITEM
   cancels. Existing roster heroes stay bound. New players still get four playable starters.
-- The save separates earned copies from Infinity and Double Luck pulls for future trade checks.
+- The save separates earned copies from Infinity and Double Luck pulls for trade eligibility checks.
   USE spends those paid or boosted copies first. The Bag shows one total per hero.
 - Tested in Studio with the cases in `tools/tests/Summoning_Test.luau` and a temporary test save.
   Confirmed cancel, unlock, grade up and keeping a max-grade copy.

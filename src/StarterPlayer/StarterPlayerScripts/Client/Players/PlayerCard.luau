@@ -2,8 +2,7 @@
 -- A player's card, opened from the PLAYERS list's INSPECT (PlayersList): their name, level and
 -- @username; their team power, best wave and time played; their team (each hero's picture, grade,
 -- stars, level, gear and emblem) and their pet with its passive. Another player's card has
--- CHALLENGE and TRADE, which say COMING SOON until duels and trading are built (PLAN.md, "Other
--- players"); your own card says it's yours.
+-- CHALLENGE and TRADE. Your own card says it's yours.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -11,7 +10,7 @@ local TweenService = game:GetService("TweenService")
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
-local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
@@ -19,6 +18,9 @@ local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local DuelMenu = require(script.Parent.DuelMenu)
+local TradeMenu = require(script.Parent.TradeMenu)
+local PlayerInspect = require(script.Parent.PlayerInspect)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -46,10 +48,17 @@ local TRADE_PALETTE: SuperheroTheme.ButtonPalette = {
 -- The widest a star may be in a hero card's row of stars (MenuKit.showStars).
 local STAR_WIDEST = 0.14
 
+-- Shared top edge for the portrait and team, and bottom edge for stats and actions.
+local CARD_TOP = 0.07
+local FOOTER_BOTTOM = 0.96
+local STAT_HEIGHT = 0.085
+local STAT_GAP = 0.018
+
 export type PlayerCard = {
 	modal: SuperheroTheme.Modal,
 	-- Everything that shows one player; rebuilt for each card.
 	body: Frame,
+	inspect: PlayerInspect.Inspector,
 }
 
 local PlayerCardModule = {}
@@ -129,93 +138,126 @@ local function starRow(rarity: string, position: UDim2, size: UDim2, parent: Ins
 	MenuKit.showStars(stars, rarity, STAR_WIDEST)
 end
 
--- One of the team's heroes: picture with its grade, name, stars, level, and its gear and emblem.
-local function heroCard(hero: CardHero, position: UDim2, size: UDim2, parent: Instance)
-	local definition = HeroDefinitions[hero.heroId]
-	local rarity = if definition then definition.rarity else "Rare"
-	local rarityColor = MenuKit.RARITY_COLORS[rarity] or COLORS.Steel
-	local card = box("Hero", MenuKit.TILE_COLOR, position, size, parent, rarityColor)
+-- All portraits follow the form this player actually has equipped.
+function PlayerCardModule.showPortrait(picture: ImageLabel, hero: CardHero?)
+	local art = if hero then HeroArt.of(hero.heroId, hero.ascended) else nil
+	picture.Image = if art then art.icon.image else ""
+end
 
-	local picture = MenuKit.portrait("Picture", UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.9, 0.46), card, true)
+-- Keep the crest and the three gear buttons separate from the hero hit area.
+local function tap(parent: GuiObject, name: string, callback: () -> (), height: number?)
+	local button = MenuKit.blankButton(name, COLORS.White, UDim2.new(), UDim2.fromScale(1, height or 1), parent)
+	button.BackgroundTransparency = 1
+	button.ZIndex = 10
+	button.MouseEnter:Connect(function()
+		button.BackgroundTransparency = 0.9
+	end)
+	button.MouseLeave:Connect(function()
+		button.BackgroundTransparency = 1
+	end)
+	button.Activated:Connect(callback)
+end
+
+local function heroCard(
+	hero: CardHero,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	inspect: PlayerInspect.Inspector
+)
+	local id = hero.heroId
+	local rarity = HeroDefinitions[id].rarity
+	local card = box("Hero", COLORS.White, position, size, parent, COLORS.Ink)
+	SuperheroTheme.styleRarityPlate(SuperheroTheme.gradient(card, COLORS.White, COLORS.White), rarity)
+	local glow = MenuKit.frame("Glow", COLORS.White, UDim2.new(), UDim2.fromScale(1, 1), card)
+	glow.ZIndex = 3
+	local picture = MenuKit.portrait("Picture", UDim2.fromScale(0.5, 0.035), UDim2.fromScale(0.9, 0.45), card, true)
 	picture.AnchorPoint = Vector2.new(0.5, 0)
 	picture.ZIndex = 7
-	MenuKit.showArt(picture, hero.heroId, true, false)
-	if hero.grade > 0 then
-		local grade =
-			box("Grade", COLORS.EmeraldDeep, UDim2.fromScale(0.62, 0.36), UDim2.fromScale(0.34, 0.11), card, COLORS.Ink)
-		grade.ZIndex = 8
-		local label = text("Text", `+{hero.grade}`, COLORS.White, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), grade)
-		label.ZIndex = 9
+	PlayerCardModule.showPortrait(picture, hero)
+	SuperheroTheme.styleRarityGlow(glow, rarity, true)
+	SuperheroTheme.styleCard(glow, picture, rarity, "Team")
+	local setGrade = SuperheroTheme.heroGradeBadge(card, UDim2.fromScale(0.59, 0.368), UDim2.fromScale(0.35, 0.102), 9)
+	setGrade(hero.grade)
+	tap(card, "InspectHero", function()
+		inspect.open({ heroId = id })
+	end, 0.75)
+
+	local emblem = hero.emblem
+	if emblem then
+		local crest = MenuKit.portrait("Emblem", UDim2.fromScale(0.045, 0.48), UDim2.fromScale(0.34, 0.19), card, true)
+		crest.AnchorPoint = Vector2.new(0, 1)
+		crest.ZIndex = 11
+		MenuKit.showEmblem(crest, emblem)
+		tap(crest, "InspectEmblem", function()
+			inspect.open({ heroId = id, emblem = emblem })
+		end)
 	end
 
-	local name = if definition then string.upper(definition.name) else string.upper(hero.heroId)
-	text("Name", name, COLORS.White, UDim2.fromScale(0.04, 0.5), UDim2.fromScale(0.92, 0.09), card)
-	starRow(rarity, UDim2.fromScale(0.05, 0.6), UDim2.fromScale(0.9, 0.07), card)
-	text("Level", `LV {hero.level}`, COLORS.GoldLight, UDim2.fromScale(0.1, 0.68), UDim2.fromScale(0.8, 0.07), card)
+	local name = string.upper(HeroStats.displayName(id, hero.ascended))
+	text("Name", name, COLORS.White, UDim2.fromScale(0.04, 0.495), UDim2.fromScale(0.92, 0.084), card)
+	starRow(rarity, UDim2.fromScale(0.05, 0.588), UDim2.fromScale(0.9, 0.066), card)
+	text("Level", `LV {hero.level}`, COLORS.GoldLight, UDim2.fromScale(0.1, 0.665), UDim2.fromScale(0.8, 0.069), card)
 
-	-- Gear in slot order, then the emblem: one small box each.
-	local bySlot: { [string]: GearTypes.GearSave } = {}
-	for _, piece in hero.gear do
-		local gearDefinition = GearDefinitions[piece.gearId]
-		if gearDefinition then
-			bySlot[gearDefinition.slot] = piece
-		end
-	end
-	local count = #GearConfig.SLOTS + 1
-	local cell = 0.9 / count
-	for index = 1, count do
-		local slot = GearConfig.SLOTS[index]
-		local piece = if slot then bySlot[slot] else nil
-		local gearDefinition = if piece then GearDefinitions[piece.gearId] else nil
-		local edge = if gearDefinition then MenuKit.RARITY_COLORS[gearDefinition.rarity] or COLORS.Steel else COLORS.Ink
-		local itemBox = box(
-			if slot then slot else "Emblem",
-			MenuKit.TRACK_COLOR,
-			UDim2.fromScale(0.05 + (index - 1) * cell + cell * 0.06, 0.78),
-			UDim2.fromScale(cell * 0.88, 0.19),
+	local worn = GearStats.worn(hero.gear, id)
+	local cell = 0.92 / #GearConfig.SLOTS
+	for index, slot in GearConfig.SLOTS do
+		local piece = worn[slot]
+		local item = box(
+			slot,
+			COLORS.Inset,
+			UDim2.fromScale(0.04 + (index - 1) * cell + cell * 0.055, 0.786),
+			UDim2.fromScale(cell * 0.89, 0.17),
 			card,
-			edge
+			COLORS.Ink
 		)
-		local icon = Instance.new("ImageLabel")
-		icon.Name = "Icon"
-		icon.BackgroundTransparency = 1
-		icon.Position = UDim2.fromScale(0.08, 0.08)
-		icon.Size = UDim2.fromScale(0.84, 0.84)
-		icon.ZIndex = 7
-		icon.Parent = itemBox
-		if slot == nil then
-			MenuKit.showEmblem(icon, hero.emblem)
-		elseif piece then
+		local border = SuperheroTheme.cardBevel(item, UiIcons.Slices.Raid.Steel, 7, 0.21)
+		if piece then
+			SuperheroTheme.rarityTrim(border, GearDefinitions[piece.gearId].rarity)
+			local icon = MenuKit.portrait("Icon", UDim2.fromScale(0.08, 0.08), UDim2.fromScale(0.84, 0.84), item, false)
+			icon.ZIndex = 7
 			MenuKit.showGear(icon, piece.gearId)
 			if piece.level > 0 then
-				local plus = text(
+				text(
 					"Level",
 					`+{piece.level}`,
 					COLORS.GoldLight,
-					UDim2.fromScale(0.3, 0.58),
-					UDim2.fromScale(0.7, 0.42),
-					itemBox,
+					UDim2.fromScale(0.22, 0.58),
+					UDim2.fromScale(0.74, 0.38),
+					item,
 					Enum.TextXAlignment.Right
-				)
-				plus.ZIndex = 8
+				).ZIndex =
+					8
 			end
 			local grade = GearStats.grade(piece.quality)
-			local gradeLabel = text(
+			text(
 				"Grade",
 				grade,
 				MenuKit.GRADE_COLORS[grade] or COLORS.White,
-				UDim2.fromScale(0, 0),
-				UDim2.fromScale(0.42, 0.42),
-				itemBox,
+				UDim2.fromScale(0.055, 0.025),
+				UDim2.fromScale(0.42, 0.4),
+				item,
 				Enum.TextXAlignment.Left
-			)
-			gradeLabel.ZIndex = 8
+			).ZIndex =
+				8
+			tap(item, "InspectGear", function()
+				inspect.open({ heroId = id, pieceId = piece.id })
+			end)
+		else
+			border.ImageTransparency = 0.56
+			text("Empty", "-", COLORS.Slate, UDim2.fromScale(0.2, 0.28), UDim2.fromScale(0.6, 0.44), item)
 		end
 	end
 end
 
 -- The pet's row: its picture, name and stars, grade, and what its passive gives the team.
-local function petRow(pet: PlayerCardData, position: UDim2, size: UDim2, parent: Instance)
+local function petRow(
+	pet: PlayerCardData,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	inspect: PlayerInspect.Inspector
+)
 	local owned = pet.pet
 	local row = box("Pet", MenuKit.BOX_COLOR, position, size, parent, COLORS.PurpleLight)
 	if owned == nil then
@@ -231,6 +273,11 @@ local function petRow(pet: PlayerCardData, position: UDim2, size: UDim2, parent:
 		return
 	end
 	local definition = PetDefinitions[owned.petId]
+	local trim = SuperheroTheme.cardBevel(row, UiIcons.Slices.Raid.Steel, 6, 0.4)
+	SuperheroTheme.rarityTrim(trim, definition.rarity)
+	tap(row, "InspectPet", function()
+		inspect.open({ petId = owned.id })
+	end)
 	local art = SpriteSheets.pets[owned.petId]
 	local picture = MenuKit.portrait("Picture", UDim2.fromScale(0.015, 0.08), UDim2.fromScale(0.12, 0.84), row, true)
 	picture.ZIndex = 7
@@ -274,16 +321,19 @@ local function petRow(pet: PlayerCardData, position: UDim2, size: UDim2, parent:
 end
 
 -- A line on the left: icon, what it is, and its value.
-local function statRow(icon: string, label: string, value: string, y: number, parent: Instance)
-	local row = box("Stat", MenuKit.BOX_COLOR, UDim2.fromScale(0, y), UDim2.fromScale(1, 0.07), parent, COLORS.Ink)
-	local image = SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.03, 0.12), UDim2.fromScale(0.18, 0.76), row)
+local function statRow(icon: string, label: string, value: string, index: number, parent: Instance)
+	local y = FOOTER_BOTTOM - STAT_HEIGHT - (4 - index) * (STAT_HEIGHT + STAT_GAP)
+	local row =
+		box("Stat", MenuKit.BOX_COLOR, UDim2.fromScale(0, y), UDim2.fromScale(1, STAT_HEIGHT), parent, COLORS.Ink)
+	local image = SuperheroTheme.icon("Icon", icon, UDim2.fromScale(0.09, 0.5), UDim2.fromScale(0.12, 0.68), row)
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
 	image.ZIndex = 7
 	text(
 		"Label",
 		label,
 		MenuKit.MUTED,
-		UDim2.fromScale(0.16, 0.18),
-		UDim2.fromScale(0.44, 0.64),
+		UDim2.fromScale(0.17, 0.22),
+		UDim2.fromScale(0.435, 0.56),
 		row,
 		Enum.TextXAlignment.Left
 	)
@@ -291,37 +341,18 @@ local function statRow(icon: string, label: string, value: string, y: number, pa
 		"Value",
 		value,
 		COLORS.GoldLight,
-		UDim2.fromScale(0.56, 0.16),
-		UDim2.fromScale(0.41, 0.68),
+		UDim2.fromScale(0.62, 0.22),
+		UDim2.fromScale(0.345, 0.56),
 		row,
 		Enum.TextXAlignment.Right
 	)
-end
-
--- A small note that rises over a button and fades (COMING SOON).
-local function toast(parent: GuiObject, message: string)
-	local note = SuperheroTheme.text(
-		"Toast",
-		message,
-		COLORS.GoldLight,
-		UDim2.fromScale(0, -0.75),
-		UDim2.fromScale(1, 0.6),
-		parent,
-		{ strokeThickness = 2, zIndex = 14 }
-	)
-	local fade = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	TweenService:Create(note, fade, { Position = UDim2.fromScale(0, -1.15), TextTransparency = 1 }):Play()
-	local stroke = note:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
-	end
-	task.delay(0.95, note.Destroy, note)
 end
 
 local function close(card: PlayerCard)
 	if not card.modal.shade.Visible then
 		return
 	end
+	card.inspect.close()
 	card.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 end
@@ -341,7 +372,8 @@ function PlayerCardModule.create(menuLayer: Frame): PlayerCard
 	body.ZIndex = 5
 	body.Parent = modal.content
 
-	local card: PlayerCard = { modal = modal, body = body }
+	SuperheroTheme.cardBevel(modal.panel.root, UiIcons.Slices.Raid.Gold, 8, 0.85)
+	local card: PlayerCard = { modal = modal, body = body, inspect = PlayerInspect.create(menuLayer) }
 	modal.closeButton.root.Activated:Connect(function()
 		close(card)
 	end)
@@ -352,7 +384,8 @@ function PlayerCardModule.create(menuLayer: Frame): PlayerCard
 end
 
 -- Shows `data`'s card. `mine` says it's the local player's own.
-function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boolean)
+function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boolean, locked: boolean?)
+	card.inspect.update(data)
 	local body = card.body
 	body:ClearAllChildren()
 	card.modal.titleLabel.Text = string.upper(data.displayName)
@@ -365,12 +398,17 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	left.ZIndex = 5
 	left.Parent = body
 
+	text("ProfileTitle", "PROFILE", COLORS.GoldLight, UDim2.new(), UDim2.fromScale(1, 0.055), left)
 	local lead = data.team[1]
-	local frameColor = if lead and HeroDefinitions[lead.heroId]
-		then MenuKit.RARITY_COLORS[HeroDefinitions[lead.heroId].rarity] or COLORS.Crimson
-		else COLORS.Crimson
-	local portraitBox =
-		box("Portrait", MenuKit.TILE_COLOR, UDim2.fromScale(0.5, 0.01), UDim2.fromScale(0.62, 0.36), left, frameColor)
+	local rarity = if lead then HeroDefinitions[lead.heroId].rarity else nil
+	local portraitBox = box(
+		"Portrait",
+		MenuKit.TILE_COLOR,
+		UDim2.fromScale(0.5, CARD_TOP),
+		UDim2.fromScale(0.62, 0.32),
+		left,
+		COLORS.Ink
+	)
 	portraitBox.AnchorPoint = Vector2.new(0.5, 0)
 	local square = Instance.new("UIAspectRatioConstraint")
 	square.AspectRatio = 1
@@ -378,13 +416,20 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	local portrait =
 		MenuKit.portrait("Picture", UDim2.fromScale(0.05, 0.05), UDim2.fromScale(0.9, 0.9), portraitBox, true)
 	portrait.ZIndex = 7
-	MenuKit.showArt(portrait, if lead then lead.heroId else nil, true, false)
+	PlayerCardModule.showPortrait(portrait, lead)
+	local trim = SuperheroTheme.cardBevel(portraitBox, UiIcons.Slices.Raid.Steel, 8, 0.45)
+	SuperheroTheme.rarityTrim(trim, rarity)
+	if lead then
+		tap(portraitBox, "InspectHero", function()
+			card.inspect.open({ heroId = lead.heroId })
+		end)
+	end
 
 	local nameLabel = text(
 		"Name",
 		string.upper(data.displayName),
 		COLORS.White,
-		UDim2.fromScale(0, 0.39),
+		UDim2.fromScale(0, 0.408),
 		UDim2.fromScale(1, 0.07),
 		left
 	)
@@ -397,14 +442,14 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 		"Who",
 		`LEVEL {data.level}   @{string.upper(data.name)}`,
 		MenuKit.MUTED,
-		UDim2.fromScale(0, 0.465),
+		UDim2.fromScale(0, 0.484),
 		UDim2.fromScale(1, 0.045),
 		left
 	)
-	statRow(UiIcons.Power, "TEAM POWER", PlayerCardModule.short(data.power), 0.54, left)
-	statRow(UiIcons.Boss, "BEST WAVE", MenuKit.withCommas(data.bestWave), 0.625, left)
-	statRow(UiIcons.Speed, "PLAYTIME", playtimeText(data.playtime), 0.71, left)
-	statRow(UiIcons.Emblem, "RAIDS WON", MenuKit.withCommas(data.raidsWon), 0.795, left)
+	statRow(UiIcons.Power, "TEAM POWER", PlayerCardModule.short(data.power), 1, left)
+	statRow(UiIcons.Boss, "BEST WAVE", MenuKit.withCommas(data.bestWave), 2, left)
+	statRow(UiIcons.Speed, "PLAYTIME", playtimeText(data.playtime), 3, left)
+	statRow(UiIcons.Emblem, "RAIDS WON", MenuKit.withCommas(data.raidsWon), 4, left)
 
 	-- Right: the team, the pet, and what you can do with them.
 	local right = Instance.new("Frame")
@@ -424,22 +469,31 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 		right,
 		Enum.TextXAlignment.Left
 	)
+	text(
+		"Hint",
+		"TAP A HERO, ITEM, EMBLEM OR PET TO INSPECT",
+		COLORS.Muted,
+		UDim2.fromScale(0.20, 0.006),
+		UDim2.fromScale(0.80, 0.042),
+		right,
+		Enum.TextXAlignment.Right
+	)
 	local slots = 4
 	local gap = 0.015
 	local width = (1 - gap * (slots - 1)) / slots
 	for index = 1, slots do
 		local hero = data.team[index]
-		local position = UDim2.fromScale((index - 1) * (width + gap), 0.07)
+		local position = UDim2.fromScale((index - 1) * (width + gap), CARD_TOP)
 		local size = UDim2.fromScale(width, 0.56)
 		if hero then
-			heroCard(hero, position, size, right)
+			heroCard(hero, position, size, right, card.inspect)
 		else
 			local empty = box("Empty", MenuKit.LOCKED_COLOR, position, size, right, COLORS.Ink)
 			text("Text", "EMPTY", MenuKit.MUTED, UDim2.fromScale(0.1, 0.45), UDim2.fromScale(0.8, 0.1), empty)
 		end
 	end
 
-	petRow(data, UDim2.fromScale(0, 0.66), UDim2.fromScale(1, 0.15), right)
+	petRow(data, UDim2.fromScale(0, 0.66), UDim2.fromScale(1, 0.15), right, card.inspect)
 
 	if mine then
 		text(
@@ -454,16 +508,22 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 		for index, which in { "CHALLENGE", "TRADE" } do
 			local button = SuperheroTheme.arcadeButton({
 				name = which,
-				text = which,
-				position = UDim2.fromScale(0.02 + (index - 1) * 0.36, 0.85),
+				text = if which == "TRADE" and locked then TradeMenu.LOCK_TEXT else which,
+				position = UDim2.fromScale(0.02 + (index - 1) * 0.36, FOOTER_BOTTOM - 0.11),
 				size = UDim2.fromScale(0.32, 0.11),
 				parent = right,
-				palette = if which == "CHALLENGE" then CHALLENGE_PALETTE else TRADE_PALETTE,
+				palette = if which == "CHALLENGE"
+					then CHALLENGE_PALETTE
+					elseif locked then SuperheroTheme.PALETTES.AutoOff
+					else TRADE_PALETTE,
 				zIndex = 8,
 			})
 			button.root.Activated:Connect(function()
-				SoundPlayer.play("ui_error")
-				toast(button.root, if which == "CHALLENGE" then "DUELS: COMING SOON" else "TRADING: COMING SOON")
+				if which == "TRADE" then
+					TradeMenu.request(data.userId)
+				else
+					DuelMenu.request(data.userId)
+				end
 			end)
 		end
 	end

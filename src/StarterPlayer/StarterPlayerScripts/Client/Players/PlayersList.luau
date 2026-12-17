@@ -1,8 +1,8 @@
 --!strict
 -- The PLAYERS button beside the battle (top-right, under the gems) and its drop-down: IN THIS
 -- SERVER (n), a row for everyone here (you first) with their team's lead hero, name, level and team
--- power. Tapping a row opens it: INSPECT shows the player's card (PlayerCard); CHALLENGE and TRADE
--- say COMING SOON until duels and trading are built (PLAN.md, "Other players"). The cards come from
+-- power. Tapping a row opens it: INSPECT shows the player's card (PlayerCard). The TRADE button sends an invite.
+-- The cards come from
 -- the server (PlayersService) when the list opens, and again every few seconds while it's open.
 -- Under it, the FRIENDS button: the friends bonus (+5% gems for every friend in the server, up to
 -- +25%, FriendBonus on the server) with Roblox's invite-friends prompt on a tap.
@@ -17,6 +17,8 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.Parent.Battle.BattleLayout)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
+local DuelMenu = require(script.Parent.DuelMenu)
+local TradeMenu = require(script.Parent.TradeMenu)
 local PlayerCard = require(script.Parent.PlayerCard)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -204,6 +206,15 @@ local function invite(list: PlayersList)
 	end)
 end
 
+local function tradeLocked(list: PlayersList, data: PlayerCardData): boolean
+	for _, card in list.cards do
+		if card.userId == Players.LocalPlayer.UserId then
+			return math.min(card.level, data.level) < TradeMenu.LEVEL
+		end
+	end
+	return true
+end
+
 local function rebuild(list: PlayersList)
 	for _, child in list.list:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -240,7 +251,7 @@ local function rebuild(list: PlayersList)
 		local picture = MenuKit.portrait("Picture", UDim2.new(0, 4, 0.1, 0), UDim2.fromScale(0.8, 0.8), top, true)
 		picture.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		picture.ZIndex = 5
-		MenuKit.showArt(picture, if lead then lead.heroId else nil, true, false)
+		PlayerCard.showPortrait(picture, lead)
 
 		local name = string.upper(data.displayName) .. (if mine then "  (YOU)" else "")
 		-- VIP's gold tag in front of the name.
@@ -267,6 +278,7 @@ local function rebuild(list: PlayersList)
 		)
 
 		if isOpen then
+			local locked = tradeLocked(list, data)
 			local buttons: { { text: string, palette: SuperheroTheme.ButtonPalette } } = {}
 			if not mine then
 				table.insert(buttons, { text = "CHALLENGE", palette = CHALLENGE_PALETTE })
@@ -279,25 +291,25 @@ local function rebuild(list: PlayersList)
 				local column = if #buttons == 1 then slots else slot
 				local button = SuperheroTheme.arcadeButton({
 					name = choice.text,
-					text = choice.text,
+					text = if choice.text == "TRADE" and locked then TradeMenu.LOCK_TEXT else choice.text,
 					position = UDim2.new((column - 1) * width + 0.015, 0, 0, list.rowH),
 					size = UDim2.new(width - 0.03, 0, 0, list.openExtra - 6),
 					parent = row,
-					palette = choice.palette,
+					palette = if choice.text == "TRADE" and locked
+						then SuperheroTheme.PALETTES.AutoOff
+						else choice.palette,
 					zIndex = 6,
 				})
 				button.root.Activated:Connect(function()
 					if choice.text == "INSPECT" then
 						SoundPlayer.play("ui_click")
 						list.inspecting = data.userId
-						PlayerCard.open(list.card, data, mine)
+						PlayerCard.open(list.card, data, mine, locked)
 						list.remote:FireServer("List")
+					elseif choice.text == "TRADE" then
+						TradeMenu.request(data.userId)
 					else
-						SoundPlayer.play("ui_error")
-						toast(
-							button.root,
-							if choice.text == "CHALLENGE" then "DUELS: COMING SOON" else "TRADING: COMING SOON"
-						)
+						DuelMenu.request(data.userId)
 					end
 				end)
 			end
@@ -360,6 +372,7 @@ end
 
 -- `onOpened` is called when the drop-down opens (the STATS drop-down closes then).
 function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> ()): PlayersList
+	TradeMenu.create(menuLayer)
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Players") :: RemoteEvent
 
 	local button = SuperheroTheme.arcadeButton({
@@ -476,6 +489,11 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 		onOpened = onOpened,
 	}
 
+	DuelMenu.create(menuLayer, function()
+		list.inspecting = nil
+		PlayerCard.close(list.card)
+		close(list)
+	end)
 	showCount(list)
 	local shownFriends = showFriends(list)
 	Players.LocalPlayer:GetAttributeChangedSignal("FriendsHere"):Connect(function()
@@ -488,6 +506,10 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 		showCount(list)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
+		if list.inspecting == player.UserId then
+			PlayerCard.close(list.card)
+			list.inspecting = nil
+		end
 		-- The count drops once they're gone.
 		task.defer(showCount, list)
 		for index, data in list.cards do
@@ -511,7 +533,12 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 			if list.inspecting and PlayerCard.isOpen(list.card) then
 				for _, data in list.cards do
 					if data.userId == list.inspecting then
-						PlayerCard.open(list.card, data, data.userId == Players.LocalPlayer.UserId)
+						PlayerCard.open(
+							list.card,
+							data,
+							data.userId == Players.LocalPlayer.UserId,
+							tradeLocked(list, data)
+						)
 						break
 					end
 				end

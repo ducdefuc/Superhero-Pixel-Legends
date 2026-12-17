@@ -21,6 +21,7 @@ export type Settings = {
 	flashes: boolean,
 	comicWords: boolean,
 	banners: boolean,
+	tradeRequests: boolean,
 	-- INFINITE: RESTART AT WAVE: on, clearing wave `restartWave` (or later) sends the Infinite run
 	-- back to wave 1 (BattleService; the best wave stays).
 	restartOn: boolean,
@@ -72,6 +73,7 @@ SettingsConfig.TOGGLES = {
 		name = "ULTIMATE BANNERS",
 		text = "OFF: NO BANNER ACROSS THE SCREEN WHEN AN ULTIMATE FIRES OR A BOSS ARRIVES",
 	},
+	{ id = "tradeRequests", name = "TRADE REQUESTS", text = "ALLOW TRADE INVITES FROM OTHER PLAYERS" },
 } :: { Toggle }
 
 -- The AUDIO tab's volumes, in order.
@@ -91,6 +93,7 @@ function SettingsConfig.defaults(): Settings
 		flashes = true,
 		comicWords = true,
 		banners = true,
+		tradeRequests = true,
 		restartOn = false,
 		restartWave = SettingsConfig.RESTART_WAVE,
 		music = SettingsConfig.VOLUME_STEPS,
