@@ -440,7 +440,7 @@ Until the owner says otherwise, the plan's decisions stand.
 - **Auction house:** from player level 50. Bid gems, raising the top bid by 10%, 20% or 30%, or BUY
   NOW. Your gems are held while you're on top and come back if someone outbids you. One auction at
   a time, for 15 or 30 minutes or 1 or 2 hours, then a 15-minute wait. What you win and the gems
-  from a sale wait in a MAIL tab.
+  from a sale wait in a MAIL tab. Replaced 2026-12-17 by the owner's spec: `docs/AUCTION_HOUSE.md`.
 - **Guilds:** founding one costs 3,000 gems: a name of 3 to 18 letters (through Roblox's text
   filter, and it can't be changed), a banner colour, an emblem and its colour. Join one by its exact
   name. The leader invites players, sets who can join and ranks members. The guild boss is fought by

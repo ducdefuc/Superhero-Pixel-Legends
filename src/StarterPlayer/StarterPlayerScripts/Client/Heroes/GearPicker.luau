@@ -105,6 +105,9 @@ type Tile = {
 	level: TextLabel,
 	rarity: string,
 	rarityColor: Color3,
+	-- The gear the tile was drawn for. A piece id can come back as other gear (admin mode swaps in
+	-- its own save, whose ids start over), so a tile whose gear differs is drawn again.
+	gearId: string,
 }
 
 type StatChip = {
@@ -453,6 +456,7 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 		level = level,
 		rarity = definition.rarity,
 		rarityColor = rarityColor,
+		gearId = piece.gearId,
 	}
 end
 
@@ -1248,6 +1252,11 @@ local function refresh(picker: GearPicker)
 	for _, piece in view.gear do
 		if GearDefinitions[piece.gearId] then
 			owned[piece.id] = piece
+			local old = picker.tiles[piece.id]
+			if old and old.gearId ~= piece.gearId then
+				old.button:Destroy()
+				picker.tiles[piece.id] = nil
+			end
 			if picker.tiles[piece.id] == nil then
 				local tile = buildTile(piece, picker.list)
 				picker.tiles[piece.id] = tile

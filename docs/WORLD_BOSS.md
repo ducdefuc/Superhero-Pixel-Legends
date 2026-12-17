@@ -656,9 +656,35 @@ owner approves W1 and W2 before W4 starts (both approved 2026-12-14). W3 can go 
 | W10 | **Ultimate scene:** The Above All. | One scene, one video. |
 | W11 | **The balance check:** each boss against teams from new to maxed, headless: fight length, damage per fight and per hour, the bags that gives, what 25 billion HP means in fights. The owner's numbers (HP, steps, bags) are reported, not changed. | Numbers for the kits in `WorldBossConfig`, a report for scaling the HP. |
 | G5 | **Optional:** the 12 gear ability scenes, on the boss sheets' effects. | Twelve scenes. |
+| W12 | **MemoryStore clean-up** (added 2026-12-17, see "W12: MemoryStore clean-up" below): once a window's result is written, its leaderboard and shared HP are deleted from MemoryStore. The 7-day expiry stays as the backstop. | MemoryStore holds only the windows not yet settled. Checked with two stand-in servers and the live Memory Usage chart. |
 
 About 11 sessions, 12 with G5. A proposal for where it goes: right after the Origin Boss and
 before the balance pass, so its gear and bosses are balanced with everything else.
+
+### W12: MemoryStore clean-up (planned 2026-12-17)
+
+Found while sizing the Auction House (`AUCTION_HOUSE.md`, "The quotas"), which shares the game's
+MemoryStore allowance:
+
+- **Today:** each window's leaderboard keeps one row per player who hit him, and they're kept 7
+  days (`WorldBossConfig.KEEP_SECONDS`). A window comes every 4 hours, so a player who fights often
+  has dozens of rows at once.
+- **The risk:** Roblox's memory allowance is 64 KB + 1.2 KB per player **online**. The rows grow
+  with players **in a week**, usually many times more. Once the allowance is full, every
+  MemoryStore write that adds memory fails, in the whole game: World Boss damage, and Auction House
+  listings once it's built.
+- **Why not just a shorter expiry:** a quiet game needs it. If no server is running when a window
+  closes, the next one to start still reads that window's leaderboard and HP to write its result.
+- **The fix (proposal):** the server that writes a window's result deletes that window's leaderboard
+  rows and shared HP right after. The rows go in batches, slowly, to keep requests low. The 7-day
+  expiry stays as the backstop. Then a busy game, where results are written as windows close,
+  holds only the open window. A quiet game, which keeps old windows longer, has few rows.
+- **First, check what reads a closed window from MemoryStore:** the TOP 10 screen, paying late,
+  the admin commands. Anything that does reads the result (DataStore) instead.
+- **Tests:** two stand-in servers. A window closes and is cleaned up, with players paid exactly as
+  before. A window that closes with no server running is settled by the next server, then cleaned.
+  On the live game, the Memory Usage chart in the observability dashboard.
+- **When:** before the Auction House goes live (its AH7 live check).
 
 ### Testing (each batch)
 

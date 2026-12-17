@@ -259,7 +259,8 @@ local function entries(view: PlayerView): { Entry }
 		local definition = GearDefinitions[piece.gearId]
 		if definition then
 			table.insert(list, {
-				key = `gear:{piece.id}`,
+				-- With the gear in it: admin mode swaps in its own save, whose piece ids start over.
+				key = `gear:{piece.id}:{piece.gearId}`,
 				name = definition.name,
 				rarity = definition.rarity,
 				tab = "Gear",

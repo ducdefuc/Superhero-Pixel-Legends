@@ -34,6 +34,9 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Monetization:** for the Robux shop, Infinity Gems, gamepasses, gem packs, SKIP / BEAT, the
   INFINITY recruit tier and revives, read `docs/MONETIZATION.md` first; its batches are M1 to M6
   and its Status table is there.
+- **Auction House:** for the Auction House (listing, bidding, MAIL, the shared store, what's
+  tradeable), read `docs/AUCTION_HOUSE.md` first; its batches are AH1 to AH7 and its Status table
+  is there.
 - **Building in batches:** the order of the build (hero kits, gear abilities, pet scenes), one batch
   per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
   batch.

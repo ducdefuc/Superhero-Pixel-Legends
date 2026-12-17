@@ -156,6 +156,7 @@ any time.
 | W7 | The menus: PLAY card, World Boss screen, leaderboard, result, OPEN and its reveal (playable from here) |
 | W8 to W10 | The three ultimate scenes, one a session |
 | W11 | The balance check: fight length and damage per fight from new to maxed teams, a report for scaling the HP |
+| W12 | MemoryStore clean-up: once a window's result is written, delete its leaderboard and shared HP from MemoryStore. Keep the 7-day expiry as the backstop for a quiet game. Needed before the Auction House goes live (it shares the memory) |
 | G5 | Optional: the 12 World Boss gear ability scenes, on the boss sheets' effects |
 
 ## Phase 7: Ascension (about 21 sessions)
@@ -197,6 +198,23 @@ win. Each boss has his own trait, ultimate and half-HP twist, with new scenes fr
 | RD9, RD10 | The four bosses' new ultimate scenes and half-HP moments, two bosses a session |
 | RD11 | The balance check: bosses and difficulties against real squads, wins an hour, pay and odds |
 | G6 | Optional: the 17 Raids gear ability scenes |
+
+## Phase 9: Auction House (about 7 sessions)
+
+The owner's Auction House (2026-12-17): from level 30, players list tradeable things for 30
+minutes and others bid gems; every server shares it, and wins and sales wait in MAIL. One listing
+slot, more at R$ 50 each; a 5% house cut on sales. The spec, Claude's proposals and the open questions are in
+`docs/AUCTION_HOUSE.md`, which holds the batches' status.
+
+| Batch | What |
+|---|---|
+| AH1 | Config, types, the tradeable rules, the auction rules, the save fields, headless tests |
+| AH2 | The shared store (stand-in and Roblox), settling, results, deliveries, the load check |
+| AH3 | The service and its remote: list, cancel, bid, claim; the admin-mode lock |
+| AH4 | The panel, the MORE tile's lock, AUCTIONS and the BID screen |
+| AH5 | SELL and MY LISTINGS |
+| AH6 | CURRENT BIDS, MAIL, LOGS, HOW TO, red dots and toasts |
+| AH7 | Extra slots, a two-client Studio test, a live check on two servers (owner) |
 
 ## The order (proposal)
 
@@ -275,6 +293,7 @@ each class, the owner plays it before the next class starts (proposal).
 | W9 | done 2026-12-14. Infinity’s Galaxy Collapse, Constellation marks and Star Twin entrance and defeat. Studio checks passed. Video in `build/w9/infinity-galaxy-collapse.mp4` (`WORLD_BOSS.md`, “Done in W9”). |
 | W10 | done 2026-12-14. The Above All’s Pillars of Creation, Prism Light and both Final Judgement outcomes. Studio checks passed. Video in `build/w10/the-above-all-pillars-of-creation.mp4` (`WORLD_BOSS.md`, “Done in W10”). |
 | W11 | done 2026-12-14. `tools/world_boss/balance.luau`: 144 fights, from new to maxed teams. The twists now use the team's own damage, and the Planetbreaker Gauntlet and Ring of Absolute Infinity were repriced (owner). Fight lengths are kept, and 25B HP is reported, not changed. Report in `WORLD_BOSS_BALANCE.md` (`WORLD_BOSS.md`, "Done in W11"). |
+| W12 | planned 2026-12-17 (owner: add it to the plan), not started. Found while sizing the Auction House: each 4-hour window's leaderboard keeps one MemoryStore row per player for 7 days (`WorldBossConfig.KEEP_SECONDS`). With many players a week, those rows can fill the game's MemoryStore allowance, which grows with players online, not players a week. When it's full, every MemoryStore write that adds memory fails: World Boss damage and Auction House listings. See `WORLD_BOSS.md`, W12 |
 | G5 | planned 2026-12-14 (`WORLD_BOSS.md`) |
 | Ascension | planned 2026-12-15 (`ASCENSION.md`); the owner's four questions answered, all 74 sheets in at full size. A1 (the system) done 2026-12-15, on stand-in kits. A2 (the Rare and Epic kits) designed and approved 2026-12-15. A3 (the Legendary and Mythic kits) designed 2026-12-15: 34 kits, 28 new and 6 bigger, all within 15%, approved the same day. AT1 (the six Rare Tanks) built 2026-12-15: their sheets, scenes and kits; Invisible Warrior reads low. Reordered the same day (owner): the other 68 sheets first (AA1 to AA3), then the kits. AA1 done 2026-12-15. All 21 Tank and Support sets are uploaded and tested. AA2 done 2026-12-15. All 24 Fighters are uploaded and tested. AA3 done 2026-12-15. All 23 Range heroes are uploaded and tested. All 74 ascended forms have art. AT2 built 2026-12-15. Five Epic Tank kits tested. Cull Obsi reads low in waves. AT3 built 2026-12-15. Seven Legendary and Mythic Tank kits tested. Jugg Titan, Rock Hero and Stone Giant read low in waves, Steel Mutant high. AF1 built 2026-12-15. Six Rare Fighter kits tested. Agent Hero, Dare Demon and Stinger read low in waves. AF2 built 2026-12-15. Five Epic Fighter kits tested. Cold Soldier, Death Monger and Mister Positive read low in waves. AF3 built 2026-12-15. Four Epic Fighter kits tested. America Maria reads high in waves and Proxima Night high against dummies. AF4 and AF5 built 2026-12-15. All nine tested. Eight read low in waves. All 24 Fighters are built. AR1 and AR2 built 2026-12-15. Eleven Range kits tested. Zapper, Battle Machine, Winged Hero and Laser Eye read low in waves. AR3 through AR5 tested 2026-12-15. All 23 Range kits are playable. All 83 remaining Range effects are registered. Nine read low and Hellene high in waves. AS1 and AS2 built and tested locally 2026-12-15. Nine Support kits and 72 effects. Nicholas Furios, Shukri, Deceptive God and Sorcerer Hero read low in waves. All 74 ascended kits are implemented. |
 | Balance, first pass | 2026-12-15. All 162 forms screened, six heroes adjusted, 54 teams tested with gear and pets. All 43 Normal stages cleared with Rare heroes, including a Tech substitution on 9-5. See `KIT_BALANCE.md`. |
@@ -285,3 +304,4 @@ each class, the owner plays it before the next class starts (proposal).
 | Secret+ hero items | 2026-12-16. Every Secret and Divine pull stacks in BAG > HEROES. Confirm one copy to unlock or grade up. 23 Studio tests passed. |
 | Player trading | 2026-12-17. Built locally for level 30 and up. Unopened Secret and Divine copies, all unequipped gear and pets, eggs and all three World Boss loot bags. Passed 14 Studio tests, an exchange with a simulated partner, and recovery after reopening temporary profiles. Two real clients and live DataStore saves remain unverified. |
 | Player duels | 2026-12-17. Built locally. CHALLENGE from the player list or inspect card, Infinite-only invites, AUTO duels and independent result screens. Each side has two rows of hero portraits with live HP and ultimate meters. Verified the numbers fit all eight cards in a Studio duel. Eight duel cases and 14 trading cases passed in Studio. Tested decline, victory, defeat, forfeit and return with a simulated partner. Two live clients remain unverified. |
+| Auction House | 2026-12-17: spec written from the owner's list (`AUCTION_HOUSE.md`). The owner answered its five questions the same day (+1 slot for R$ 50 each, a 5% house cut, a 5% minimum raise, a 30-second extension, all loot bags), and a second round after Claude's check for gaps (closed where Roblox doesn't allow trading, no taking bids back, RELIST, WON and SOLD notifications), and a third: the cap on live auctions grows with players (200 + 5 per player online, up to 3,000) and AUCTIONS always shows pages. AH1 to AH7 not started |

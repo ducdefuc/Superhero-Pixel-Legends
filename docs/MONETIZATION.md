@@ -24,7 +24,9 @@ Everything marked **proposal** is Claude's and can change; prices and numbers li
 
 The rule used: a thing you buy **once and keep forever** is a gamepass; a thing you **use up** is
 paid in Infinity Gems, and Infinity Gems are the only developer products (plus the gift products,
-which Roblox needs because a gamepass can't be bought for someone else).
+which Roblox needs because a gamepass can't be bought for someone else). One exception, the owner's
+(2026-12-17): the Auction House's "+1 Auction Slot" is a developer product for R$ 50, bought again
+for each slot ("Developer products: other" below).
 
 ### Gamepasses (one-time, permanent)
 
@@ -56,6 +58,12 @@ Every pass also has a **gift product** at the same price (owner: yes to GIFT).
 | Infinity Vault (BEST VALUE) | 1,400 | 2,800 | R$ 999 |
 
 The first buy of each pack is doubled, once per pack per player.
+
+### Developer products: other
+
+| Product | What it does | Price |
+|---|---|---|
+| +1 Auction Slot | One more Auction House listing slot, kept for good; bought again for each slot, up to 10 slots in all (1 free; the cap is a proposal). See `docs/AUCTION_HOUSE.md`, "Extra slots" | R$ 50 (owner, 2026-12-17) |
 
 ### What Infinity Gems buy (proposal for the numbers)
 
@@ -117,7 +125,7 @@ The first buy of each pack is doubled, once per pack per player.
 | M3 | The deeper passes: 2x recruit luck (with the odds pages), 2x drops, auto equip best, instant emblem roll, skip fight |
 | M4 | Infinity Gem spending: the Infinity x10 recruit tier, Beat Floor |
 | M5 | Revives in every mode but World Boss (the battle waits for a REVIVE choice when the team falls) |
-| M6 | On Roblox: creating the passes and products (owner's yes; icons for each), the ids in `ShopConfig`, a Studio test of every purchase |
+| M6 | On Roblox: creating the passes and products (owner's yes; icons for each), the ids in `ShopConfig`, a Studio test of every purchase. The +1 Auction Slot product joins them once the Auction House is built (AH7) |
 
 ## Status
 

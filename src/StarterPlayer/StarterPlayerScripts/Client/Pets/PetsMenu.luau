@@ -154,6 +154,9 @@ type PetTile = {
 	starIcons: { ImageLabel },
 	rarity: string,
 	rarityColor: Color3,
+	-- The pet the tile was drawn for. A pet id can come back as another pet (admin mode swaps in
+	-- its own save, whose ids start over), so a tile whose pet differs is drawn again.
+	petId: string,
 }
 
 type BioBubble = {
@@ -1454,6 +1457,7 @@ local function buildTile(pet: PetSave, list: ScrollingFrame): PetTile
 		starIcons = starIcons,
 		rarity = rarity,
 		rarityColor = rarityColor,
+		petId = pet.petId,
 	}
 end
 
@@ -2120,6 +2124,11 @@ local function refresh(menu: PetsMenu)
 	for _, pet in view.pets do
 		ownedById[pet.id] = pet
 		ownedKinds[pet.petId] = true
+		local old = menu.tiles[pet.id]
+		if old and old.petId ~= pet.petId then
+			old.button:Destroy()
+			menu.tiles[pet.id] = nil
+		end
 		if menu.tiles[pet.id] == nil then
 			local tile = buildTile(pet, menu.list)
 			menu.tiles[pet.id] = tile
