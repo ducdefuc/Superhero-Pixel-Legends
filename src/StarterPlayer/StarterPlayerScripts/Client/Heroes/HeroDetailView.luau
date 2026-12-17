@@ -420,6 +420,7 @@ local function refresh(detail: HeroDetailView)
 	-- Form toggle tab visuals
 	detail.baseTab.setPalette(if not ascendedPreview then PAL_FORM_ACTIVE else PAL_BACK)
 	detail.ascendTab.setPalette(if ascendedPreview then PAL_ASCEND_ACTIVE else PAL_BACK)
+	detail.ascendTab.setIcon(if ascended then UiIcons.Check else UiIcons.Lock)
 
 	-- Dynamic comic Ult-banner palette (hero signature color for Base Form, electric cosmic purple for Ascended!)
 	local slabColor = if ascendedPreview then COLORS.Purple else def.color

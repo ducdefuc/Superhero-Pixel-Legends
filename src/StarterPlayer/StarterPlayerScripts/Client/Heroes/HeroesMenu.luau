@@ -1174,8 +1174,7 @@ local function buildDossier(content: Frame): Dossier
 		end,
 	})
 
-	-- Side-by-side ASCEND (opens Ascended preview) + DETAILS (opens Base Form detail view); DETAILS
-	-- alone for a hero that doesn't ascend (refreshDossier).
+	-- ASCEND opens the preview. DETAILS opens the hero's current form.
 	local ascendButton = SuperheroTheme.arcadeButton({
 		name = "AscendButton",
 		text = "ASCEND",
@@ -1636,15 +1635,14 @@ local function refreshDossier(menu: HeroesMenu)
 	local level = if hero then hero.level else 1
 	local grade = if hero then hero.grade else 0
 
-	-- Secret and Divine heroes don't ascend: no ASCEND button, and DETAILS takes the whole row.
-	local ascends = HeroStats.canAscend(heroId)
-	d.ascendButton.root.Visible = ascends
-	d.detailsButton.root.Position = UDim2.fromScale(if ascends then 0.51 else 0.03, 0.878)
-	d.detailsButton.root.Size = UDim2.fromScale(if ascends then 0.46 else 0.94, 0.104)
+	local ascended = hero ~= nil and hero.ascended == true
+	local showAscend = not ascended and HeroStats.canAscend(heroId)
+	d.ascendButton.root.Visible = showAscend
+	d.detailsButton.root.Position = UDim2.fromScale(if showAscend then 0.51 else 0.03, 0.878)
+	d.detailsButton.root.Size = UDim2.fromScale(if showAscend then 0.46 else 0.94, 0.104)
 
 	d.roleIcon.Image = UiIcons.Roles[def.role] or UiIcons.Roles.Tank
 	d.originButton.Image = UiIcons.Origins[def.origin]
-	local ascended = hero ~= nil and hero.ascended == true
 	d.nameLabel.Text = string.upper(HeroStats.displayName(heroId, ascended))
 	SuperheroTheme.setRarityBadge(d.rarityBadge, def.rarity)
 	SuperheroTheme.styleRarityGlow(d.stageGlow, def.rarity, isOwned)
@@ -2599,7 +2597,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			menu.selectedHero = heroId
 			refresh(menu)
 			if menu.view then
-				HeroDetailView.open(menu.detailView, heroId, menu.view, menu.draft, "Base")
+				HeroDetailView.open(menu.detailView, heroId, menu.view, menu.draft)
 			end
 		end)
 	end
@@ -2795,7 +2793,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	dossier.detailsButton.root.Activated:Connect(function()
 		local heroId = menu.selectedHero
 		if heroId and menu.view then
-			HeroDetailView.open(menu.detailView, heroId, menu.view, menu.draft, "Base")
+			HeroDetailView.open(menu.detailView, heroId, menu.view, menu.draft)
 		end
 	end)
 

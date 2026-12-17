@@ -23,6 +23,7 @@ export type PlayOptions = {
 	volume: number?,
 	pitch: number?,
 	force: boolean?,
+	reveal: Instance?,
 }
 
 type VoicePool = {
@@ -77,6 +78,7 @@ local lastPlayedAt: { [string]: number } = {}
 -- The soundtrack: its fader (the MUSIC volume), its two players and which of them is the one
 -- playing now (the other is silent or fading out).
 local musicFader: AudioFader? = nil
+local activeReveal: Instance? = nil
 local musicPlayers: { AudioPlayer } = {}
 local musicCurrent = 1
 -- The player's pick (a MusicCatalog id), the track playing (or loading) now, and whether a boss is
@@ -115,7 +117,7 @@ end
 local function applyMusicVolume()
 	local fader = musicFader
 	if fader then
-		fader.Volume = MUSIC_BASE_VOLUME * (groupVolumes.music or 1)
+		fader.Volume = if activeReveal then 0 else MUSIC_BASE_VOLUME * (groupVolumes.music or 1)
 	end
 end
 
@@ -290,6 +292,32 @@ function SoundPlayer.preload()
 	ensureInit()
 end
 
+-- Only cues from this Secret+ reveal may play until it closes. Keep the
+-- soundtrack running silently so track changes and player settings still apply.
+function SoundPlayer.focusReveal(owner: Instance): () -> ()
+	ensureInit()
+	activeReveal = owner
+	applyMusicVolume()
+	-- Stop overlapping one-shots, including earlier results in the same pull.
+	for _, pool in pools do
+		for _, player in pool.players do
+			player:Stop()
+		end
+	end
+	for _, player in directPlayers do
+		player:Stop()
+	end
+
+	local function release()
+		if activeReveal == owner then
+			activeReveal = nil
+			applyMusicVolume()
+		end
+	end
+	owner.Destroying:Once(release)
+	return release
+end
+
 function SoundPlayer.setVolume(volume: number)
 	masterVolume = math.clamp(volume, 0, 2)
 	if masterFader and not muted then
@@ -375,7 +403,7 @@ function SoundPlayer.isMuted(): boolean
 end
 
 function SoundPlayer.play(cueId: string, options: PlayOptions?)
-	if muted then
+	if muted or activeReveal ~= (if options then options.reveal else nil) then
 		return
 	end
 	local cue = SoundCatalog.CUES[cueId]
@@ -495,10 +523,10 @@ function SoundPlayer.playStatus(effect: string)
 	SoundPlayer.play(cueId)
 end
 
-function SoundPlayer.playStar(index: number, isStory: boolean?)
+function SoundPlayer.playStar(index: number, isStory: boolean?, reveal: Instance?)
 	local clamped = math.clamp(index, 1, #STAR_PITCHES)
 	local cueId = if isStory then "battle_story_star" else "reveal_star_pop"
-	SoundPlayer.play(cueId, { pitch = STAR_PITCHES[clamped], force = true })
+	SoundPlayer.play(cueId, { pitch = STAR_PITCHES[clamped], force = true, reveal = reveal })
 end
 
 function SoundPlayer.playEggHop(step: number)
@@ -521,11 +549,11 @@ function SoundPlayer.playReforgeLand(grade: string)
 	SoundPlayer.play("prog_reforge_land", { pitch = pitch, force = true })
 end
 
-function SoundPlayer.playSummonBurst(rarity: string)
+function SoundPlayer.playSummonBurst(rarity: string, reveal: Instance?)
 	if rarity == "Divine" then
-		SoundPlayer.play("summon_burst_divine", { force = true })
+		SoundPlayer.play("summon_burst_divine", { force = true, reveal = reveal })
 	elseif rarity == "Secret" then
-		SoundPlayer.play("summon_burst_secret", { force = true })
+		SoundPlayer.play("summon_burst_secret", { force = true, reveal = reveal })
 	elseif rarity == "Mythic" then
 		SoundPlayer.play("summon_burst_mythic", { force = true })
 	elseif rarity == "Legendary" then

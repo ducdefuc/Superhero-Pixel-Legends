@@ -22,6 +22,8 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local SecretReveal = require(script.Parent.SecretReveal)
+local DivineReveal = require(script.Parent.DivineReveal)
 
 type SummonResult = SummonTypes.SummonResult
 
@@ -601,7 +603,12 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		shakeEnd = math.max(shakeEnd, os.clock() + duration)
 	end
 
+	local cinematic: (() -> ())? = nil
 	local animating = RunService.RenderStepped:Connect(function()
+		if cinematic then
+			cinematic()
+			return
+		end
 		local now = os.clock()
 		local elapsed = now - startTime
 
@@ -825,6 +832,13 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		end)
 	end
 
+	local function waitForNext(index: number)
+		hint.Text = if #results == 1 then "TAP TO CONTINUE" else `{index} / {#results}   •   TAP FOR NEXT HERO`
+		waitingForTap = true
+		tapped.Event:Wait()
+		waitingForTap = false
+	end
+
 	-- Full-screen character-by-character cosmic portal detonation reveal!
 	task.spawn(function()
 		for index, result in results do
@@ -847,6 +861,35 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			beat.Size = UDim2.fromScale(1, 1)
 			beat.ZIndex = 4
 			beat.Parent = stage
+
+			-- Secret+ rolls arrive as sealed hero items. Redeeming one from the bag
+			-- has its own New / Grade result and shouldn't replay the cinematic.
+			if result.outcome == "Item" then
+				hint.Text = ""
+				stage.Position = UDim2.fromScale(0.5, 0.5)
+				local reveal = if rarity == "Divine" then DivineReveal else SecretReveal
+				local draw = reveal.create(beat, result.heroId)
+				local releaseAudio = SoundPlayer.focusReveal(beat)
+				local started = os.clock()
+				local ready = draw(0)
+				cinematic = function()
+					ready = draw(os.clock() - started)
+				end
+				repeat
+					RunService.RenderStepped:Wait()
+				until skipped or ready
+				if not skipped then
+					waitForNext(index)
+				end
+				cinematic = nil
+				releaseAudio()
+				beat:Destroy()
+				if #results == 1 and not skipped then
+					finish()
+					return
+				end
+				continue
+			end
 
 			-- === PHASE 1: DIMENSIONAL RIFT CHARGE-UP & RARITY ESCALATION ===
 			local orb = SuperheroTheme.icon(
@@ -1238,10 +1281,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				break
 			end
 
-			hint.Text = if #results == 1 then "TAP TO CONTINUE" else `{index} / {#results}   •   TAP FOR NEXT HERO`
-			waitingForTap = true
-			tapped.Event:Wait()
-			waitingForTap = false
+			waitForNext(index)
 
 			activeHero = nil
 			table.clear(activeEmbers)
