@@ -661,30 +661,19 @@ owner approves W1 and W2 before W4 starts (both approved 2026-12-14). W3 can go 
 About 11 sessions, 12 with G5. A proposal for where it goes: right after the Origin Boss and
 before the balance pass, so its gear and bosses are balanced with everything else.
 
-### W12: MemoryStore clean-up (planned 2026-12-17)
+### W12: MemoryStore clean-up (implemented 2026-12-17)
 
-Found while sizing the Auction House (`AUCTION_HOUSE.md`, "The quotas"), which shares the game's
-MemoryStore allowance:
+The Auction House shares the MemoryStore allowance with World Boss. A leaderboard per four-hour
+window kept for seven days can use that allowance long after rewards have been paid.
 
-- **Today:** each window's leaderboard keeps one row per player who hit him, and they're kept 7
-  days (`WorldBossConfig.KEEP_SECONDS`). A window comes every 4 hours, so a player who fights often
-  has dozens of rows at once.
-- **The risk:** Roblox's memory allowance is 64 KB + 1.2 KB per player **online**. The rows grow
-  with players **in a week**, usually many times more. Once the allowance is full, every
-  MemoryStore write that adds memory fails, in the whole game: World Boss damage, and Auction House
-  listings once it's built.
-- **Why not just a shorter expiry:** a quiet game needs it. If no server is running when a window
-  closes, the next one to start still reads that window's leaderboard and HP to write its result.
-- **The fix (proposal):** the server that writes a window's result deletes that window's leaderboard
-  rows and shared HP right after. The rows go in batches, slowly, to keep requests low. The 7-day
-  expiry stays as the backstop. Then a busy game, where results are written as windows close,
-  holds only the open window. A quiet game, which keeps old windows longer, has few rows.
-- **First, check what reads a closed window from MemoryStore:** the TOP 10 screen, paying late,
-  the admin commands. Anything that does reads the result (DataStore) instead.
-- **Tests:** two stand-in servers. A window closes and is cleaned up, with players paid exactly as
-  before. A window that closes with no server running is settled by the next server, then cleaned.
-  On the live game, the Memory Usage chart in the observability dashboard.
-- **When:** before the Auction House goes live (its AH7 live check).
+Only the server that first saves a result removes the settled leaderboard, in batches of 25.
+The result holds the top ten for the final board and late payouts. The shared HP record retains
+the closed state until rollover so a defeated boss cannot respawn early on another server.
+The seven-day expiry still protects an unsettled window when the game is empty and bounds the
+lifetime of leftover rows if cleanup is interrupted.
+
+The two-server stand-in check in `tools/world_boss/verify_w4.luau` passed, including the final board,
+the closed window and reward checks. The live memory chart still needs verification before AH7.
 
 ### Testing (each batch)
 

@@ -10,6 +10,7 @@ export type Item = {
 	quality: number?,
 	rank: number?,
 	paid: boolean?,
+	equipped: string?,
 }
 export type Pending = {
 	id: string,

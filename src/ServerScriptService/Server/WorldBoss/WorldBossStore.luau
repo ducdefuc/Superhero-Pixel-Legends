@@ -51,6 +51,8 @@ export type Result = {
 	at: number,
 	-- The top RESULT_TOP's user ids, highest damage first.
 	top: { number },
+	-- Snapshot for the final board once the live rows are retired.
+	rows: { Row }?,
 }
 
 -- What the screen is sent (WorldBossService adds the player's own row).
@@ -73,6 +75,7 @@ export type Backend = {
 	updateTotal: (window: number, transform: (old: Total?) -> Total?) -> Total?,
 	updateRow: (window: number, userId: number, transform: (old: Row?) -> Row?) -> Row?,
 	top: (window: number, count: number) -> { Row },
+	cleanup: (window: number) -> (),
 	getResult: (window: number) -> Result?,
 	-- Writes the transform's record unless it returns nil; returns what's stored after.
 	updateResult: (window: number, transform: (old: Result?) -> Result?) -> Result?,
@@ -126,6 +129,28 @@ function WorldBossStore.roblox(): Backend
 				end
 			end
 			return rows
+		end,
+		cleanup = function(window: number)
+			local map = board(window)
+			-- Keep the kill marker through the last possible fight on other servers.
+			local remaining = Rules.windowEnd(window) + Config.LATE_SECONDS + Config.CLOSE_AFTER - os.time()
+			if remaining <= 0 then
+				totals:RemoveAsync(key(window))
+			else
+				totals:UpdateAsync(key(window), function(old)
+					return old
+				end, remaining)
+			end
+			while true do
+				local rows = map:GetRangeAsync(Enum.SortDirection.Ascending, 25)
+				for _, entry in rows do
+					map:RemoveAsync(entry.key)
+				end
+				if #rows < 25 then
+					break
+				end
+				task.wait(2)
+			end
 		end,
 		getResult = function(window: number): Result?
 			return (results:GetAsync(key(window)))
@@ -186,6 +211,10 @@ function WorldBossStore.standIn(): Backend
 			end
 			return list
 		end,
+		cleanup = function(window: number)
+			-- Simulated time may still be inside a defeated window.
+			boards[window] = nil
+		end,
 		getResult = function(window: number): Result?
 			local result = results[window]
 			return if result then table.clone(result) else nil
@@ -243,6 +272,30 @@ function WorldBossStore.state(store: Store, window: number, count: number?): Sta
 	end)
 	if not ok then
 		return nil
+	end
+	local result = store.results[window]
+	if not result and store.now() >= WorldBossStore.stopsAt(window, total) + Config.CLOSE_AFTER then
+		result = WorldBossStore.result(store, window)
+	end
+	if result and result.rows then
+		local final = {}
+		for i, row in result.rows do
+			if i > (count or Config.BOARD_SIZE) then
+				break
+			end
+			table.insert(final, row)
+		end
+		return {
+			window = window,
+			boss = result.boss,
+			hp = result.hp,
+			damage = result.damage,
+			fell = result.fell,
+			open = false,
+			escapesAt = Rules.escapeAt(window),
+			endsAt = Rules.windowEnd(window),
+			top = final,
+		}
 	end
 	local okTop, top = try("reading the leaderboard", function()
 		return store.backend.top(window, count or Config.BOARD_SIZE)
@@ -407,9 +460,12 @@ function WorldBossStore.result(store: Store, window: number): Result?
 		fell = shown.fellAt ~= nil,
 		at = math.min(stop, Rules.escapeAt(window)),
 		top = top,
+		rows = rows,
 	}
+	local created = false
 	local okWrite, stored = try("writing a result", function()
 		return store.backend.updateResult(window, function(old: Result?): Result?
+			created = old == nil
 			if old then
 				return nil
 			end
@@ -420,6 +476,16 @@ function WorldBossStore.result(store: Store, window: number): Result?
 		return nil
 	end
 	store.results[window] = stored
+	-- W12: only the winning writer reclaims shared memory. The original TTL
+	-- remains the fallback if this server stops partway through cleanup.
+	if created then
+		task.spawn(function()
+			try("cleaning up the settled window", function()
+				store.backend.cleanup(window)
+				return true
+			end)
+		end)
+	end
 	return stored
 end
 

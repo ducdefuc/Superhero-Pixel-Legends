@@ -17,7 +17,7 @@ the batches and what's still open. The numbers will live in `Features/Auction/Au
 4. **One listing slot for everyone.** More are bought one at a time for **R$ 50 each** (see
    "Extra slots").
 5. **Seven tabs:** AUCTIONS, CURRENT BIDS, SELL, MY LISTINGS, MAIL, LOGS, HOW TO.
-6. **Every auction row shows** the name, type, quantity, who listed it, the time left, the current
+6. **Every auction row shows** the name, type, quantity where applicable, who listed it, the time left, the current
    bid, how many bids it has, and a BID button.
 7. **BID opens its own screen** with a field for any amount and a RAISE 10% button.
 8. **AUCTIONS has** a search field (by name), a filter (ALL, GEAR, HEROES, PETS, ITEMS) and a
@@ -75,7 +75,7 @@ trading uses the same rules when it's built.
 | Filter | What | Stacks | Notes |
 |---|---|---|---|
 | GEAR | Legendary, Mythic, Secret and Divine pieces | No | Keeps its quality, grade and power-up level. A worn piece is taken off its hero when listed (the confirm says so, **proposal**). A piece waiting on a REFORGE choice can't be listed |
-| HEROES | Unopened Secret and Divine hero copies (BAG > HEROES) | Yes | Only **earned** copies. Copies from INFINITY recruits and 2x Recruit Luck are kept apart in the save (`heroItems[hero].paid`) and can't be listed, so nothing bought with Robux changes hands (**proposal**, following the save's comment). Copies won at auction count as earned, so they can be listed again (owner). Heroes on the roster can never be listed |
+| HEROES | Unopened Secret and Divine hero copies (BAG > HEROES) | No | List one copy at a time. Only **earned** copies. Copies from INFINITY recruits and 2x Recruit Luck are kept apart in the save (`heroItems[hero].paid`) and can't be listed, so nothing bought with Robux changes hands (**proposal**, following the save's comment). Copies won at auction count as earned, so they can be listed again (owner). Heroes on the roster can never be listed |
 | PETS | Any pet | No | Keeps its quality, grade and stars. The equipped pet is taken off when listed (**proposal**) |
 | ITEMS | Eggs and every loot bag, unopened | Yes | The World Boss's three bags now, and guild loot bags when guilds exist (owner: all loot bags) |
 
@@ -171,7 +171,7 @@ The time left counts down every second on the client from each auction's end tim
   |---|---|
   | Picture and NAME | In its rarity's color; gear with its grade letter and +level, pets with stars |
   | TYPE | GEAR · WEAPON (the slot), HERO, PET, EGG, LOOT BAG |
-  | QTY | x1 for gear and pets, the stack size otherwise |
+  | QTY | Hidden for gear and heroes. Pets show x1. Eggs and loot bags show the stack size. |
   | LISTED BY | The seller's display name |
   | ENDS IN | m:ss, red under 30 seconds |
   | CURRENT BID | The top bid, or the starting price marked START when there are none |
@@ -376,7 +376,7 @@ Each server keeps its own copy of the live auctions, in its memory:
   empty list. A full memory allowance refuses LIST, and bids, cancels and settling still work.
 - Studio uses the stand-in, so tests never touch the quotas.
 
-### Files (planned)
+### Files
 
 | File | What |
 |---|---|
@@ -389,7 +389,7 @@ Each server keeps its own copy of the live auctions, in its memory:
 | `Server/Auction/AuctionMirror.luau` | The server's copy: kept up to date from the feed, with search, the filter and pages |
 | `Server/Auction/AuctionProgress.luau` | The save side: taking and returning things, holds, mail, log, the load check |
 | `Server/Auction/AuctionService.luau` | The "Auction" remote, the sweep, deliveries |
-| `Client/More/AuctionPage.luau` (and `AuctionBid.luau`, `AuctionSell.luau`) | The panel, its tabs and the BID screen |
+| `Client/More/AuctionPage.luau` (and `AuctionForms.luau`, `AuctionKit.luau`) | The panel, its tabs and the BID screen |
 | `tools/tests/Auction_Test.luau` | Headless tests: racing bids from two stand-in servers, settling once, a server stopping mid-move, full bags, the tradeable rules |
 
 ## The batches
@@ -435,4 +435,13 @@ inside the owner's "grow with players, up to 3,000".
 | Batch | Status |
 |---|---|
 | Spec | 2026-12-17: written from the owner's list. The owner answered the five open questions the same day: +1 slot for R$ 50 each, a 5% house cut, refunds straight back (Claude's pick), a 5% minimum raise, a 30-second extension, all loot bags. The second round the same day: closed where Roblox doesn't allow trading, a cap on live auctions, no taking bids back, won hero copies can be relisted, RELIST in MAIL, WON and SOLD notifications, auctions end on the clock. The third round: the cap grows with players (200 + 5 per player online, up to 3,000) and AUCTIONS always shows pages |
-| AH1 to AH7 | Not started |
+| AH1–AH3 | 2026-12-17 implemented. Nine auction tests on in-memory stores and 14 direct trade tests passed. Checked competing bids, interrupted writes, expired indexes, duplicate messages, storage limits and recovery. |
+| AH4–AH6 | 2026-12-17 implemented. Tested all seven tabs in the local Studio file with temporary sample data. Confirmed the real level lock on both the tile and server after removing the sample data. |
+| AH7 | Prompt and receipt handling wired. The product ID stays zero until the 50 Robux product is created in M6. Two simultaneous Studio clients, live cross-server delivery and the purchase flow still need verification. |
+
+### Implementation notes
+
+- The authority for a lot is one DataStore record. Every bid, cancellation and settlement uses that key's `UpdateAsync`. A separate ordered store tracks deadlines so a server can settle overdue lots even after a shutdown longer than the MemoryStore lifetime. The shared MemoryStore index and change feed serve browsing, search and paging. The live capacity check uses the index size plus temporary reservations.
+- Before a listing or bid becomes visible, the seller's item or bidder's gems must appear in `LastSavedData` as reserved. A unique listing ID and a fresh token for each bid make delivery and refund receipts single-use. Reconciliation on load and during play resolves interrupted writes against the durable lot. A profile holds only its own listings, bids, mail, history and purchase receipts.
+- The shared inventory code retains the broader direct-trade rules. Auctions allow equipped pets and Legendary or better gear with an unequip warning. Paid copies cannot be listed. The store uses a stand-in in Studio.
+- Run `tools/tests/Auction_Test.luau` and `tools/tests/Trade_Test.luau` on a Studio test save. Verify the live quotas, real server handoff, paid slot retry and World Boss memory chart before release.

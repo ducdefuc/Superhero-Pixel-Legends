@@ -3,11 +3,7 @@ local F = game:GetService("ReplicatedStorage").Features
 local Data = require(F.PlayerData.PlayerDataTypes)
 local Config = require(F.Trade.TradeConfig)
 local Passes = require(F.Shop.Passes)
-local Heroes = require(F.Heroes.HeroDefinitions)
-local Summon = require(F.Summon.SummonConfig)
-local Bosses = require(F.WorldBoss.WorldBossDefinitions)
-local Gear = require(F.Gear.GearDefinitions)
-local Pets = require(F.Pets.PetDefinitions)
+local Tradeable = require(F.Auction.Tradeable)
 type Save = Data.SaveData
 type Item = Config.Item
 
@@ -30,53 +26,7 @@ function Inventory.eligible(data: Save?): string?
 end
 
 function Inventory.list(data: Save, allowPaid: boolean): { Item }
-	local items: { Item } = {}
-	for id, stack in data.heroItems do
-		local def = Heroes[id]
-		if def and Summon.isHeroItem(def.rarity) then
-			if stack.earned > 0 then
-				table.insert(items, { key = "H" .. id, kind = "Heroes", id = id, count = stack.earned })
-			end
-			if allowPaid and stack.paid > 0 then
-				table.insert(items, { key = "B" .. id, kind = "Heroes", id = id, count = stack.paid, paid = true })
-			end
-		end
-	end
-	for _, g in data.gear do
-		if g.hero == "" and Gear[g.gearId] then
-			table.insert(items, {
-				key = "G" .. g.id,
-				kind = "Gear",
-				id = g.gearId,
-				uid = g.id,
-				quality = g.quality,
-				rank = g.level,
-				count = 1,
-			})
-		end
-	end
-	for _, p in data.pets do
-		if p.id ~= data.equippedPet and Pets[p.petId] then
-			table.insert(items, {
-				key = "P" .. p.id,
-				kind = "Pets",
-				id = p.petId,
-				uid = p.id,
-				quality = p.quality,
-				rank = p.stars,
-				count = 1,
-			})
-		end
-	end
-	if data.eggs > 0 then
-		table.insert(items, { key = "Egg", kind = "Eggs", id = "Egg", count = data.eggs })
-	end
-	for id, n in data.worldBoss.bags do
-		if n > 0 and Bosses.byBag[id] then
-			table.insert(items, { key = "L" .. id, kind = "Bags", id = id, count = n })
-		end
-	end
-	return items
+	return Tradeable.list(data, allowPaid, false)
 end
 
 local function find(items: { Item }, key: string): (Item?, number?)
@@ -164,6 +114,75 @@ function Inventory.check(data: Save, offer: { Item }, incoming: { Item }, paid: 
 	return nil
 end
 
+function Inventory.take(data: Save, item: Item)
+	if item.kind == "Gear" then
+		for i, g in data.gear do
+			if g.id == item.uid then
+				table.remove(data.gear, i)
+				break
+			end
+		end
+	elseif item.kind == "Pets" then
+		for i, p in data.pets do
+			if p.id == item.uid then
+				table.remove(data.pets, i)
+				break
+			end
+		end
+	elseif item.kind == "Bags" then
+		local bags = data.worldBoss.bags
+		local left = bags[item.id] - item.count
+		bags[item.id] = if left > 0 then left else nil
+	elseif item.kind == "Eggs" then
+		data.eggs -= item.count
+	else
+		local stack = data.heroItems[item.id]
+		if item.paid then
+			stack.paid -= item.count
+		else
+			stack.earned -= item.count
+		end
+		if stack.paid + stack.earned == 0 then
+			data.heroItems[item.id] = nil
+		end
+	end
+end
+
+function Inventory.grant(data: Save, item: Item, commit: boolean)
+	if item.kind == "Gear" then
+		local uid = if commit then data.nextGearId else item.uid :: number
+		if commit then
+			data.nextGearId += 1
+		end
+		table.insert(
+			data.gear,
+			{ id = uid, gearId = item.id, hero = "", quality = item.quality :: number, level = item.rank :: number }
+		)
+	elseif item.kind == "Pets" then
+		local uid = if commit then data.nextPetId else item.uid :: number
+		if commit then
+			data.nextPetId += 1
+		end
+		table.insert(
+			data.pets,
+			{ id = uid, petId = item.id, quality = item.quality :: number, stars = item.rank :: number }
+		)
+	elseif item.kind == "Bags" then
+		local bags = data.worldBoss.bags
+		bags[item.id] = (bags[item.id] or 0) + item.count
+	elseif item.kind == "Eggs" then
+		data.eggs += item.count
+	else
+		local stack = data.heroItems[item.id] or { paid = 0, earned = 0 }
+		if item.paid then
+			stack.paid += item.count
+		else
+			stack.earned += item.count
+		end
+		data.heroItems[item.id] = stack
+	end
+end
+
 -- Both saves have been checked without yielding. Keep the two possible
 -- outcomes on each save and remove the outgoing assets before saving either.
 function Inventory.reserve(data: Save, id: string, give: { Item }, get: { Item })
@@ -175,37 +194,7 @@ function Inventory.reserve(data: Save, id: string, give: { Item }, get: { Item }
 		petSlots = math.max(slots(give, "Pets"), slots(get, "Pets")),
 	}
 	for _, item in give do
-		if item.kind == "Gear" then
-			for i, g in data.gear do
-				if g.id == item.uid then
-					table.remove(data.gear, i)
-					break
-				end
-			end
-		elseif item.kind == "Pets" then
-			for i, p in data.pets do
-				if p.id == item.uid then
-					table.remove(data.pets, i)
-					break
-				end
-			end
-		elseif item.kind == "Bags" then
-			local bags = data.worldBoss.bags
-			local left = bags[item.id] - item.count
-			bags[item.id] = if left > 0 then left else nil
-		elseif item.kind == "Eggs" then
-			data.eggs -= item.count
-		else
-			local stack = data.heroItems[item.id]
-			if item.paid then
-				stack.paid -= item.count
-			else
-				stack.earned -= item.count
-			end
-			if stack.paid + stack.earned == 0 then
-				data.heroItems[item.id] = nil
-			end
-		end
+		Inventory.take(data, item)
 	end
 	data.pendingTrade = pending
 end
@@ -219,38 +208,7 @@ function Inventory.resolve(data: Save, id: string, commit: boolean): boolean
 	end
 	local contents = if commit then pending.incoming else pending.outgoing
 	for _, item in contents do
-		if item.kind == "Gear" then
-			local uid = if commit then data.nextGearId else item.uid :: number
-			if commit then
-				data.nextGearId += 1
-			end
-			table.insert(
-				data.gear,
-				{ id = uid, gearId = item.id, hero = "", quality = item.quality :: number, level = item.rank :: number }
-			)
-		elseif item.kind == "Pets" then
-			local uid = if commit then data.nextPetId else item.uid :: number
-			if commit then
-				data.nextPetId += 1
-			end
-			table.insert(
-				data.pets,
-				{ id = uid, petId = item.id, quality = item.quality :: number, stars = item.rank :: number }
-			)
-		elseif item.kind == "Bags" then
-			local bags = data.worldBoss.bags
-			bags[item.id] = (bags[item.id] or 0) + item.count
-		elseif item.kind == "Eggs" then
-			data.eggs += item.count
-		else
-			local stack = data.heroItems[item.id] or { paid = 0, earned = 0 }
-			if item.paid then
-				stack.paid += item.count
-			else
-				stack.earned += item.count
-			end
-			data.heroItems[item.id] = stack
-		end
+		Inventory.grant(data, item, commit)
 	end
 	data.pendingTrade = nil
 	return true

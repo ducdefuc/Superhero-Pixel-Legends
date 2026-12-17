@@ -2163,7 +2163,7 @@ function BattleView.start()
 			if moreMenu then
 				MoreMenu.setData(moreMenu, view)
 				-- The MORE tile's red dot: something in MORE > REWARDS can be claimed.
-				hud.moreTile.setNotify(view.rewards ~= nil and view.rewards.claimable > 0)
+				hud.moreTile.setNotify(view.auctionMail > 0 or (view.rewards ~= nil and view.rewards.claimable > 0))
 			end
 			RevivePrompt.setGems(revivePrompt, if typeof(view.infinityGems) == "number" then view.infinityGems else 0)
 			if worldMenu then

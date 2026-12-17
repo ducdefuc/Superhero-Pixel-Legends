@@ -106,6 +106,7 @@ local function checkPolicy(player: Player)
 	end
 	-- If the policy can't be read, play safe: treat paid random items as restricted.
 	paidTrades[player] = ok and (info :: any).IsPaidItemTradingAllowed == true
+	player:SetAttribute("AuctionAllowed", paidTrades[player])
 	restrictedFor[player] = not ok or (info :: any).ArePaidRandomItemsRestricted == true
 	sendState(player)
 end
@@ -219,13 +220,21 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 	end
 	local purchaseId = tostring(receipt.PurchaseId)
 	local data = profile.Data
-	if table.find(data.receipts, purchaseId) == nil then
+	local slot = ShopConfig.AUCTION_SLOT_PRODUCT > 0 and receipt.ProductId == ShopConfig.AUCTION_SLOT_PRODUCT
+	if table.find(data.receipts, purchaseId) == nil and not (slot and data.auction.slotReceipts[purchaseId]) then
 		local pack, giftPass = ShopConfig.product(receipt.ProductId)
-		if pack == nil and giftPass == nil then
+		if not slot and pack == nil and giftPass == nil then
 			warn(`[Shop] {player.UserId} bought product {receipt.ProductId}, which isn't in ShopConfig`)
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		local ok, granted = pcall(function(): boolean
+			if slot then
+				data.auction.slots += 1
+				player:SetAttribute("AuctionSlotsBought", data.auction.slots)
+				data.auction.slotReceipts[purchaseId] = true
+				log(data, "AuctionSlot", "AuctionSlot", 0, player.UserId)
+				return true
+			end
 			if pack then
 				return grantPack(player, data, pack)
 			end
@@ -244,6 +253,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 	end
 	-- Granted only once a save that holds it has gone through.
 	local function saved(last: any): boolean
+		if slot then
+			return last and last.auction and last.auction.slotReceipts[purchaseId] == true or false
+		end
 		return typeof(last) == "table"
 			and typeof(last.receipts) == "table"
 			and table.find(last.receipts, purchaseId) ~= nil

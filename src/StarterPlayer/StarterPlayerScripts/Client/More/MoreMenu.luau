@@ -1,7 +1,7 @@
 --!strict
 -- The MORE menu, opened from the left rail's MORE tile. It opens on a grid of six tiles: REWARDS
 -- (RewardsPage: the login calendar, daily quests and achievements), CODES, SETTINGS (SettingsPage),
--- and LEADERBOARD, AUCTION HOUSE and GUILD, which show a coming-soon panel. Each tile opens its page
+-- AUCTION HOUSE, and LEADERBOARD and GUILD, which show a coming-soon panel. Each tile opens its page
 -- in the same window, with "<" back to the grid. Built on SuperheroTheme's Comic-Tech Arcade modal.
 --
 -- It talks to the server itself, on the "Rewards" remote (Server/Rewards/RewardsService): claims and
@@ -19,6 +19,10 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local ClientSettings = require(script.Parent.ClientSettings)
+local AuctionPage = require(script.Parent.AuctionPage)
+local AuctionConfig = require(ReplicatedStorage.Features.Auction.AuctionConfig)
+local AuctionKit = require(script.Parent.AuctionKit)
+local player = game:GetService("Players").LocalPlayer
 local MoreKit = require(script.Parent.MoreKit)
 local RewardsPage = require(script.Parent.RewardsPage)
 local SettingsPage = require(script.Parent.SettingsPage)
@@ -84,11 +88,11 @@ local TILES: { TileSpec } = {
 	{
 		page = "Auction",
 		title = "AUCTION HOUSE",
-		subtitle = "COMING SOON",
+		subtitle = "LIST ITEMS AND BID WITH GEMS",
 		icon = UiIcons.MoreMenu.Auction,
-		top = COLORS.Slate,
-		deep = COLORS.SlateDeep,
-		live = false,
+		top = Color3.fromRGB(142, 80, 22),
+		deep = Color3.fromRGB(73, 32, 14),
+		live = true,
 	},
 	{
 		page = "Guild",
@@ -106,10 +110,6 @@ local SOON: { [string]: { title: string, text: string } } = {
 	Leaderboard = {
 		title = "LEADERBOARD",
 		text = "THE TOP PLAYERS BY BEST WAVE, TEAM POWER, SUMMONS AND BOSS RUSH RUNS.",
-	},
-	Auction = {
-		title = "AUCTION HOUSE",
-		text = "BID GEMS ON OTHER PLAYERS' GEAR AND PETS, OR PUT UP YOUR OWN.",
 	},
 	Guild = {
 		title = "GUILD",
@@ -133,6 +133,8 @@ export type MoreMenu = {
 	remote: RemoteEvent?,
 	page: Page,
 	pages: { [string]: Frame },
+	auction: any,
+	updateAuction: () -> (),
 	rewards: RewardsPage.RewardsPage,
 	settings: SettingsPage.SettingsPage,
 	rewardsBadge: Frame,
@@ -170,6 +172,7 @@ end
 
 local function showPage(menu: MoreMenu, page: Page)
 	menu.page = page
+	menu.auction.setOpen(page == "Auction")
 	for name, frame in menu.pages do
 		frame.Visible = name == page or (SOON[page] ~= nil and name == "Soon")
 	end
@@ -224,7 +227,7 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.ZIndex = 8
 	icon.ImageColor3 = if spec.live then COLORS.White else Color3.fromRGB(186, 194, 214)
-	if not spec.live then
+	if not spec.live or spec.page == "Auction" then
 		local lock =
 			SuperheroTheme.icon("Lock", UiIcons.Lock, UDim2.fromScale(0.94, 0.06), UDim2.fromScale(0.16, 0.18), tile)
 		lock.AnchorPoint = Vector2.new(1, 0)
@@ -239,7 +242,7 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 		tile,
 		{ strokeThickness = 2, zIndex = 8 }
 	)
-	SuperheroTheme.text(
+	local subtitle = SuperheroTheme.text(
 		"Subtitle",
 		spec.subtitle,
 		if spec.live then COLORS.GoldLight else COLORS.Muted,
@@ -249,6 +252,27 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 		{ strokeThickness = 1.3, zIndex = 8 }
 	)
 
+	local lockReason: string? = nil
+	if spec.page == "Auction" then
+		local dot = AuctionKit.dot(tile)
+		dot.Position = UDim2.fromScale(0.88, 0.04)
+		dot.Size = UDim2.fromScale(0.096, 0.14)
+		menu.updateAuction = function()
+			local data = menu.view
+			local n = if data then data.auctionMail else 0
+			dot.Visible = n > 0
+			menu.auction.setMail(n, if data then data.gems else 0)
+			lockReason = if not data or data.level < AuctionConfig.LEVEL
+				then "REACH LV " .. AuctionConfig.LEVEL
+				elseif not player:GetAttribute("AuctionAllowed") and n == 0 then "NOT AVAILABLE IN YOUR REGION"
+				else nil
+			subtitle.Text = lockReason or (if n > 0 then "MAIL WAITING  •  " .. n else spec.subtitle)
+			local iconLock = tile:FindFirstChild("Lock") :: ImageLabel
+			iconLock.Visible = lockReason ~= nil
+		end
+		player:GetAttributeChangedSignal("AuctionAllowed"):Connect(menu.updateAuction)
+		menu.updateAuction()
+	end
 	tile.MouseEnter:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = 1.03 }):Play()
 		stroke.Color = COLORS.GoldLight
@@ -262,6 +286,10 @@ local function buildTile(menu: MoreMenu, spec: TileSpec, index: number, parent: 
 	end)
 	tile.Activated:Connect(function()
 		SoundPlayer.play(if spec.live then "ui_click" else "ui_tab")
+		if lockReason then
+			showToast(menu, lockReason, false)
+			return
+		end
 		showPage(menu, spec.page)
 	end)
 
@@ -430,7 +458,7 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 
 	local menu: MoreMenu
 	local pages: { [string]: Frame } = {}
-	for _, name in { "Hub", "Rewards", "Codes", "Settings", "Soon" } do
+	for _, name in { "Hub", "Rewards", "Codes", "Settings", "Auction", "Soon" } do
 		local frame = MoreKit.frame(name, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), modal.content, 6)
 		frame.Visible = name == "Hub"
 		pages[name] = frame
@@ -448,6 +476,10 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 		remote = remote,
 		page = "Hub",
 		pages = pages,
+		auction = AuctionPage.create(pages.Auction, menuLayer, modal.panelScale, function()
+			showPage(menu, "Hub")
+		end),
+		updateAuction = function() end,
 		rewards = RewardsPage.create(pages.Rewards, modal.panelScale, claim),
 		settings = SettingsPage.create(pages.Settings, modal.panelScale),
 		rewardsBadge = nil :: any,
@@ -528,6 +560,7 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 			return
 		end
 		last = now
+		menu.auction.tick()
 		RewardsPage.tick(menu.rewards, now)
 		local view = menu.view
 		local today = RewardsConfig.dayOf(now)
@@ -553,6 +586,7 @@ function MoreMenu.close(menu: MoreMenu)
 	if not menu.modal.shade.Visible then
 		return
 	end
+	menu.auction.setOpen(false)
 	menu.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
@@ -564,6 +598,7 @@ end
 
 function MoreMenu.setData(menu: MoreMenu, view: PlayerView)
 	menu.view = view
+	menu.updateAuction()
 	ClientSettings.load(view.settings)
 	local rewards = view.rewards
 	if rewards == nil then

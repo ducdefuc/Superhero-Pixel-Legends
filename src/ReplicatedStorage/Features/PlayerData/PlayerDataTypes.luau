@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AuctionTypes = require(script.Parent.Parent.Auction.AuctionTypes)
 local TradeConfig = require(script.Parent.Parent.Trade.TradeConfig)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
@@ -159,6 +160,7 @@ export type GiftTarget = {
 -- the DataStore can't keep anything else.
 export type SaveData = {
 	pendingTrade: TradeConfig.Pending?,
+	auction: AuctionTypes.Save,
 	gems: number,
 	scrolls: { small: number, medium: number, large: number },
 	-- Player level and the XP gathered toward the next one.
@@ -296,6 +298,7 @@ export type HeroLevelUp = {
 
 -- What the client is told: the numbers the HUD and the Heroes menu show.
 export type PlayerView = {
+	auctionMail: number,
 	gems: number,
 	scrolls: { small: number, medium: number, large: number },
 	level: number,

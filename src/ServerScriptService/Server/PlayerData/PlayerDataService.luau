@@ -54,6 +54,7 @@ local remote: RemoteEvent
 -- The Robux shop's hooks (ShopService): called with each player once their own save is loaded, and
 -- for each message another server or player sent to their save (ProfileStore:MessageAsync: gifts).
 local loadedHandlers: { (Player, SaveData) -> () } = {}
+local auctionHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 local messageHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 -- Rolls story drops (StoryProgress).
 local storyRandom = Random.new()
@@ -106,7 +107,13 @@ local function listenForMessages(player: Player, profile: Profile)
 	end
 	profile:MessageHandler(function(message: any, processed: () -> ())
 		if profiles[player] == profile and profile:IsActive() then
-			handler(player, profile.Data, message, processed)
+			if type(message) == "table" and message.kind == "Auction" then
+				if auctionHandler then
+					auctionHandler(player, profile.Data, message, processed)
+				end
+			else
+				handler(player, profile.Data, message, processed)
+			end
 		end
 	end)
 end
@@ -203,6 +210,9 @@ end
 -- The Robux shop (ShopService): `handler` gets every message sent to a player's save
 -- (PlayerDataService.message), with their own save; it calls `processed` once it has dealt with it,
 -- or the message comes again.
+function PlayerDataService.setAuctionHandler(handler: (Player, SaveData, any, () -> ()) -> ())
+	auctionHandler = handler
+end
 function PlayerDataService.setMessageHandler(handler: (Player, SaveData, any, () -> ()) -> ())
 	messageHandler = handler
 	for player, profile in profiles do

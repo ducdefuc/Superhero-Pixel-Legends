@@ -5,6 +5,7 @@
 -- gear in Gear/Armory, and rolling emblems in Emblems/EmblemRolls.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AuctionRules = require(ReplicatedStorage.Features.Auction.AuctionRules)
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
@@ -68,6 +69,7 @@ function Progress.template(): SaveData
 		bestWave = 0,
 		checkpoint = 1,
 		settings = SettingsConfig.defaults(),
+		auction = AuctionRules.new(),
 		starterGiven = false,
 		pity = 0,
 		summonLog = {},
@@ -914,6 +916,7 @@ function Progress.view(data: SaveData): PlayerView
 		heroItems[id] = stack.earned + stack.paid
 	end
 	return {
+		auctionMail = #data.auction.mail,
 		gems = data.gems,
 		scrolls = table.clone(data.scrolls),
 		level = data.level,

@@ -123,6 +123,10 @@ if resultA and resultB then
 	eq(resultB.damage, 1e9, "B gets the record A wrote, not a new one")
 	eq(table.concat(resultB.top, ","), "2,1", "result's top")
 end
+eq(#backend.top(w, 10), 0, "the closed board was cleared")
+local final = Store.state(B, w)
+eq(final.top[1].userId, 2, "the final board survives cleanup")
+eq(final.open, false, "the defeated boss stays closed")
 local results = { [w] = resultA }
 local paidTwo = Progress.pay(saveTwo, 2, results, true)
 eq(#paidTwo, 1, "two is paid")
@@ -219,7 +223,7 @@ local one = Progress.open(opener, "CosmicLootBag", 1, rng)
 check(one ~= nil, "OPEN opens")
 if one then
 	eq(opener.gems - gems, 5000, "gems")
-	eq(opener.ore - ore, 500, "ore")
+	eq(opener.ore - ore, Config.BAG_ORE, "ore")
 	eq(opener.emblemTokens - tokens, 20, "emblem tokens")
 	eq(#opener.gear - gear, 1, "a piece in the gear bag")
 	eq(opener.worldBoss.bags.CosmicLootBag, 2, "a bag used")

@@ -35,6 +35,9 @@ export type Pack = {
 }
 
 local ShopConfig = {
+	-- Created with the rest of the developer products in M6.
+	AUCTION_SLOT_PRODUCT = 0,
+	AUCTION_SLOT_PRICE = 50,
 	-- The shop's tabs, left to right.
 	TABS = { "Infinity", "Passes" },
 
