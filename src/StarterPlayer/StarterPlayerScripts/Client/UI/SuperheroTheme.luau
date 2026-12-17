@@ -1362,6 +1362,17 @@ end
 type CardLayout = "Item" | "Team" | "Hero" | "Index" | "Preview"
 local cardDivider: { [string]: number } = { Index = 0.45, Item = 0.779, Team = 0.75, Hero = 0.82, Preview = 0.9 }
 
+-- Hero card trim also fits larger panels without stretching its pixel corners.
+function SuperheroTheme.cardBevel(parent: Instance, asset: string, z: number, scale: number): ImageLabel
+	local trim = cardImage(parent, "Bevel", asset, z)
+	trim.Position = UDim2.fromOffset(-2, -2)
+	trim.Size = UDim2.new(1, 4, 1, 4)
+	trim.ScaleType = Enum.ScaleType.Slice
+	trim.SliceCenter = Rect.new(36, 36, 72, 72)
+	trim.SliceScale = scale
+	return trim
+end
+
 local function buildFinish(glow: Frame, art: ImageLabel, layout: CardLayout)
 	local plate = glow.Parent :: Frame
 	local wide = layout == "Index"
@@ -1417,12 +1428,7 @@ local function buildFinish(glow: Frame, art: ImageLabel, layout: CardLayout)
 		aspect:Clone().Parent = shadow
 	end
 
-	local trim = cardImage(plate, "Bevel", SLICES.Raid.Steel, z + 1)
-	trim.Position = UDim2.fromOffset(-2, -2)
-	trim.Size = UDim2.new(1, 4, 1, 4)
-	trim.ScaleType = Enum.ScaleType.Slice
-	trim.SliceCenter = Rect.new(36, 36, 72, 72)
-	trim.SliceScale = 0.37
+	SuperheroTheme.cardBevel(plate, SLICES.Raid.Steel, z + 1, 0.37)
 	local badge = plate:FindFirstChild("Grade") or plate:FindFirstChild("EquippedBadge")
 	if badge and badge:IsA("Frame") then
 		local bevel = Instance.new("UIGradient")

@@ -23,7 +23,6 @@ local SLICES = UiIcons.Slices
 
 -- Above LevelUpModal (45).
 local MODAL_Z = 47
-local SCENE_Z = 80
 local PAL_ASCEND: SuperheroTheme.ButtonPalette = {
 	top = COLORS.PurpleLight,
 	mid = COLORS.Purple,
@@ -194,19 +193,7 @@ function AscendModal.create(parent: Frame, callbacks: Callbacks): AscendModal
 	)
 
 	-- The ascending scene, over everything in the menu layer.
-	local scene = Instance.new("TextButton")
-	scene.Name = "AscendScene"
-	scene.Text = ""
-	scene.AutoButtonColor = false
-	scene.BackgroundColor3 = COLORS.Ink
-	scene.BackgroundTransparency = 1
-	scene.BorderSizePixel = 0
-	scene.AnchorPoint = Vector2.new(0.5, 0.5)
-	scene.Position = UDim2.fromScale(0.5, 0.5)
-	scene.Size = UDim2.fromScale(3, 3)
-	scene.Visible = false
-	scene.ZIndex = SCENE_Z
-	scene.Parent = parent
+	local scene = AscendScene.create(parent)
 
 	local popup: AscendModal = {
 		modal = modal,

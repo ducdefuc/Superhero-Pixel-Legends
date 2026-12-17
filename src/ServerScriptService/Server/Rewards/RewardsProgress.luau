@@ -90,6 +90,9 @@ function RewardsProgress.normalize(data: SaveData)
 		return progress
 	end
 	data.rewards = {
+		loyaltyHero = if typeof(loose.loyaltyHero) == "string" and loose.loyaltyHero ~= ""
+			then loose.loyaltyHero
+			else nil,
 		dailyNext = wholeNumber(loose.dailyNext, 1, #RewardsConfig.DAILY),
 		dailyLast = wholeNumber(loose.dailyLast, 0),
 		questDay = wholeNumber(loose.questDay, 0),
@@ -437,6 +440,7 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 	end
 	return {
 		day = today,
+		loyaltyHero = rewards.loyaltyHero,
 		dailyNext = rewards.dailyNext,
 		dailyClaimed = dailyClaimed,
 		quests = lists[1],

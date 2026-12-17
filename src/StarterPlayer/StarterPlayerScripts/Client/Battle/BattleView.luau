@@ -67,6 +67,7 @@ local PlayersList = require(script.Parent.Parent.Players.PlayersList)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local MoreMenu = require(script.Parent.Parent.More.MoreMenu)
+local LoyaltyReward = require(script.Parent.LoyaltyReward)
 local ShopMenu = require(script.Parent.Parent.Shop.ShopMenu)
 local RevivePrompt = require(script.Parent.Parent.Shop.RevivePrompt)
 local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
@@ -988,6 +989,7 @@ function BattleView.start()
 	local raids: RaidsMenu.Menu? = nil
 	-- The MORE menu (rewards, codes, settings), from the left rail's MORE tile.
 	local moreMenu: MoreMenu.MoreMenu? = nil
+	local loyalty: LoyaltyReward.Controller? = nil
 	-- The SHOP (docs/MONETIZATION.md), from the left rail's SHOP tile and the currency panel's +.
 	local shopMenu: ShopMenu.ShopMenu? = nil
 	-- Whether the last stage asked for was a Boss Rush run (a StageRefused goes to its menu).
@@ -1033,6 +1035,9 @@ function BattleView.start()
 
 	-- Closes MORE and the SHOP (every other menu calls this as it opens).
 	local function closeMore()
+		if loyalty then
+			loyalty.close()
+		end
 		if moreMenu and MoreMenu.isOpen(moreMenu) then
 			MoreMenu.close(moreMenu)
 		end
@@ -1085,9 +1090,7 @@ function BattleView.start()
 		closeAdmin()
 		closeStory()
 		closeBag()
-		if moreMenu and MoreMenu.isOpen(moreMenu) then
-			MoreMenu.close(moreMenu)
-		end
+		closeMore()
 		if playMenu and PlayMenu.isOpen(playMenu) then
 			PlayMenu.close(playMenu)
 		end
@@ -1284,6 +1287,9 @@ function BattleView.start()
 			end
 		end,
 		onMore = function()
+			if loyalty then
+				loyalty.close()
+			end
 			closeAdmin()
 			closeStory()
 			closeBag()
@@ -1404,6 +1410,18 @@ function BattleView.start()
 		end
 	end
 	local summary = InfiniteSummary.create(menuLayer, battleStats.panel.body, editTeam)
+	loyalty = LoyaltyReward.create(hudLayer, menuLayer, revealLayer, function()
+		closeMore()
+		closeAdmin()
+		closeStory()
+		closeBag()
+		if playersList then
+			PlayersList.close(playersList)
+		end
+		if battleStats then
+			BattleStats.close(battleStats)
+		end
+	end)
 	moreMenu = MoreMenu.create(menuLayer, {
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
@@ -2139,6 +2157,9 @@ function BattleView.start()
 			savedTeam = view.team
 			PlayerHud.show(playerHud, view, rewards)
 			BattleHud.setPlayerData(hud, view)
+			if loyalty and view.rewards then
+				loyalty.setClaim(view.rewards.loyaltyHero)
+			end
 			if moreMenu then
 				MoreMenu.setData(moreMenu, view)
 				-- The MORE tile's red dot: something in MORE > REWARDS can be claimed.

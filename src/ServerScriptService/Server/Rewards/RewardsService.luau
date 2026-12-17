@@ -1,24 +1,44 @@
 --!strict
 -- MORE menu's server side, on the "Rewards" remote: claims (the login calendar, daily quests,
--- achievements), codes and settings. The client only asks; every claim is checked and paid here
--- (RewardsProgress), and the screen gets its new numbers from PlayerDataService.
+-- achievements and loyalty), codes and settings. The server checks and pays claims
+-- through RewardsProgress and Summoning. PlayerDataService sends updated numbers.
 --
 -- From the client: ("ClaimDaily"), ("ClaimQuest", id or nil for all), ("ClaimAchievement", id or nil
 -- for all), ("Redeem", code), ("Setting", key, value), ("Refresh") at a new day.
 -- To the client: ("Claimed", reward, what) after a claim or a code, ("Refused", reason, what).
+-- CheckLoyaltyGroup and VerifyLoyaltyLike advance the two steps. Only ClaimLoyalty grants a hero.
 
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local RewardsProgress = require(script.Parent.RewardsProgress)
+local Summoning = require(script.Parent.Parent.Summon.Summoning)
 
 local RewardsService = {}
 
 -- Codes: at most one try every REDEEM_GAP seconds, so codes can't be guessed by flooding the remote.
 local REDEEM_GAP = 2
 local lastRedeem: { [Player]: number } = {}
+local loyaltyBusy: { [Player]: boolean } = {}
+local loyaltyNext: { [Player]: number } = {}
+-- Temporary progress belongs to the current save. Only the awarded hero persists.
+local loyalty: { [Player]: { save: PlayerDataTypes.SaveData, readyAt: number? } } = {}
+local rng = Random.new()
+
+-- PromptJoinAsync refreshes the client's membership cache only. Check the
+-- actual group list on the server, including when someone has just joined.
+local function inCommunity(userId: number): boolean
+	for _, group in GroupService:GetGroupsAsync(userId) do
+		if group.Id == RewardsConfig.LOYALTY_GROUP_ID then
+			return true
+		end
+	end
+	return false
+end
 
 local function optionalId(value: unknown): (boolean, string?)
 	if value == nil then
@@ -41,7 +61,69 @@ function RewardsService.start()
 		local now = os.time()
 		local reward: RewardsConfig.Reward? = nil
 		local reason = ""
-		if action == "ClaimDaily" then
+		if action == "CheckLoyaltyGroup" or action == "VerifyLoyaltyLike" or action == "ClaimLoyalty" then
+			if loyaltyBusy[player] then
+				return
+			end
+			if data.rewards.loyaltyHero then
+				remote:FireClient(player, "LoyaltyResult", nil, "REWARD ALREADY CLAIMED")
+				return
+			end
+			local state = loyalty[player]
+			if action ~= "CheckLoyaltyGroup" then
+				if not state or state.save ~= data then
+					remote:FireClient(player, "LoyaltyResult", nil, "CheckGroup")
+					return
+				end
+				-- Experiences can't read a player's vote. Verify records their
+				-- confirmation and starts the timer, without spending the claim.
+				if action == "VerifyLoyaltyLike" and value == true then
+					state.readyAt = state.readyAt
+						or os.clock()
+							+ RewardsConfig.LOYALTY_FILL
+							+ RewardsConfig.LOYALTY_SLOW
+							+ RewardsConfig.LOYALTY_FINISH
+					remote:FireClient(player, "LoyaltyStep", "Like")
+					return
+				end
+				if action ~= "ClaimLoyalty" or not state.readyAt then
+					remote:FireClient(player, "LoyaltyResult", nil, "CONFIRM STEP 2 FIRST")
+					return
+				end
+				if os.clock() < state.readyAt then
+					remote:FireClient(player, "LoyaltyResult", nil, "PLEASE WAIT FOR THE TIMER")
+					return
+				end
+			end
+			if os.clock() < (loyaltyNext[player] or 0) then
+				remote:FireClient(player, "LoyaltyResult", nil, "PLEASE WAIT A MOMENT AND RETRY")
+				return
+			end
+			loyaltyNext[player] = os.clock() + 3
+			loyaltyBusy[player] = true
+			local ok, member = pcall(inCommunity, player.UserId)
+			loyaltyBusy[player] = nil
+			if PlayerDataService.get(player) ~= data or player.Parent ~= Players then
+				return
+			end
+			if not ok then
+				remote:FireClient(player, "LoyaltyResult", nil, "CHECK FAILED. PLEASE RETRY.")
+			elseif not member then
+				loyalty[player] = nil
+				remote:FireClient(player, "LoyaltyResult", nil, "NotMember")
+			elseif action == "CheckLoyaltyGroup" then
+				loyalty[player] = { save = data, readyAt = nil }
+				remote:FireClient(player, "LoyaltyStep", "Group")
+			else
+				local result, problem = Summoning.claimLoyalty(data, rng, os.time())
+				if result then
+					loyalty[player] = nil
+					PlayerDataService.changed(player)
+				end
+				remote:FireClient(player, "LoyaltyResult", result, problem)
+			end
+			return
+		elseif action == "ClaimDaily" then
 			reward, reason = RewardsProgress.claimDaily(data, now)
 		elseif action == "ClaimQuest" then
 			local ok, id = optionalId(value)
@@ -86,6 +168,9 @@ function RewardsService.start()
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastRedeem[player] = nil
+		loyaltyBusy[player] = nil
+		loyaltyNext[player] = nil
+		loyalty[player] = nil
 	end)
 end
 

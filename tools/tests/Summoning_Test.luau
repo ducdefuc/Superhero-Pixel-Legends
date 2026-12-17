@@ -40,6 +40,42 @@ return function(t)
 		return data
 	end
 
+	t.test("loyalty grants one free Legendary and survives reloading", function()
+		local data = save()
+		data.pity = 9
+		local rng = Random.new(123)
+		local reward = Summoning.claimLoyalty(data, rng, now)
+		expect.equal(Heroes[reward.heroId].rarity, "Legendary")
+		expect.equal(reward.outcome, "New")
+		expect.equal(data.heroes[reward.heroId].grade, 0)
+		expect.equal(data.gems, 100000)
+		expect.equal(data.pity, 9)
+		expect.equal(#data.summonLog, 0)
+		expect.falsy(Summoning.claimLoyalty(data, rng, now))
+		Progress.normalize(data)
+		expect.equal(Progress.view(data).rewards.loyaltyHero, reward.heroId)
+		expect.falsy(Summoning.claimLoyalty(data, rng, now))
+		expect.equal(data.heroes[reward.heroId].grade, 0)
+	end)
+
+	t.test("loyalty never wastes a claim on a maxed hero", function()
+		local data = save()
+		local pool = Odds.heroesByRarity("Standard", now).Legendary
+		for _, id in pool do
+			data.heroes[id] = { level = 30, xp = 0, grade = Config.MAX_GRADE, bondLevel = 1, bondXp = 0 }
+		end
+		local rng = Random.new(456)
+		expect.falsy(Summoning.claimLoyalty(data, rng, now))
+		expect.equal(data.rewards.loyaltyHero, nil)
+		local last = pool[#pool]
+		data.heroes[last].grade -= 1
+		local reward = Summoning.claimLoyalty(data, rng, now)
+		expect.equal(reward.heroId, last)
+		expect.equal(reward.outcome, "Grade")
+		expect.equal(data.heroes[last].grade, Config.MAX_GRADE)
+		expect.equal(data.heroes[last].level, 30)
+	end)
+
 	-- Every current Secret and Divine has a matching tradeable item. Lower rarities never do.
 	local items = {}
 	for _, item in BagItems do

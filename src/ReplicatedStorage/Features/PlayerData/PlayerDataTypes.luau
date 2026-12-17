@@ -86,6 +86,8 @@ export type BossRushPile = {
 
 -- MORE > REWARDS' part of the save (Server/Rewards/RewardsProgress, RewardsConfig).
 export type RewardsSave = {
+	-- The awarded hero doubles as the permanent loyalty claim receipt.
+	loyaltyHero: string?,
 	-- The login calendar: the day (1 to 7) the next claim pays, and the day number
 	-- (RewardsConfig.dayOf) of the last claim, 0 for never.
 	dailyNext: number,
@@ -112,6 +114,7 @@ export type RewardsSave = {
 
 -- What the menu is told about MORE > REWARDS (RewardsProgress.view).
 export type RewardsView = {
+	loyaltyHero: string?,
 	-- Today's day number (RewardsConfig.dayOf).
 	day: number,
 	dailyNext: number,

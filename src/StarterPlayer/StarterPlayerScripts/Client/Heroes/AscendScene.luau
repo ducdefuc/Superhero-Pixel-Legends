@@ -1,6 +1,6 @@
 --!strict
 -- Awakening. Portrait changes, light and audio all follow the same heartbeat.
--- AscendModal plays this only on a server-confirmed change of form.
+-- Server-confirmed ascensions use violet. Loyalty reveals use gold and the awarded base card.
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Stats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Art = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local Sheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local Icons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
 local Sound = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -16,8 +17,9 @@ local V = Vector2.new
 local rgb = Color3.fromRGB
 local BLACK = rgb(0, 0, 0)
 local WHITE = rgb(255, 255, 255)
-local VIOLET = rgb(137, 55, 255)
-local LILAC = rgb(219, 170, 255)
+type Palette = { glow: Color3, light: Color3 }
+local ASCENSION = { glow = rgb(137, 55, 255), light = rgb(219, 170, 255) }
+local LEGENDARY = { glow = rgb(255, 139, 12), light = rgb(255, 231, 125) }
 local BLOOM = "rbxasset://textures/glow.png"
 local GLOW = "rbxasset://textures/particles/sparkles_main.dds"
 local HAZE = "rbxasset://textures/particles/smoke_main.dds"
@@ -106,8 +108,26 @@ local eyes: { [string]: { Vector2 } } = {
 	ZapperHero = { V(92, 41), V(116, 43) },
 }
 
-function Scene.preload(id: string)
-	local assets = { Sheets.heroes[id].card.image, Sheets.heroes[Art.id(id, true)].card.image, BLOOM, GLOW, HAZE }
+function Scene.create(parent: Frame): TextButton
+	local scene = Instance.new("TextButton")
+	scene.Name = "AscendScene"
+	scene.Text = ""
+	scene.AutoButtonColor = false
+	scene.BackgroundColor3 = BLACK
+	scene.BackgroundTransparency = 1
+	scene.BorderSizePixel = 0
+	scene.AnchorPoint = V(0.5, 0.5)
+	scene.Position = UDim2.fromScale(0.5, 0.5)
+	scene.Size = UDim2.fromScale(3, 3)
+	scene.Visible = false
+	scene.ZIndex = 80
+	scene.Parent = parent
+	return scene
+end
+
+function Scene.preload(id: string, legendary: boolean?)
+	local alternate = if legendary then Icons.MoreMenu.Rewards else Sheets.heroes[Art.id(id, true)].card.image
+	local assets = { Sheets.heroes[id].card.image, alternate, BLOOM, GLOW, HAZE }
 	task.spawn(function()
 		local labels = {}
 		for _, src in assets do
@@ -235,13 +255,13 @@ local function heartbeat(stage: Frame)
 	end
 end
 
-local function portraits(world: Frame, id: string)
-	local ascended = Sheets.heroes[Art.id(id, true)].card
+local function portraits(world: Frame, id: string, palette: Palette)
+	local card = Sheets.heroes[Art.id(id, true)].card
 	local function form(name: string, asset: string)
 		local primary = sprite(world, name, asset, 5, BLACK)
 		local edges = {}
 		for i = 1, 4 do
-			local edge = sprite(world, "Rim", asset, 4, if i % 2 == 0 then VIOLET else LILAC)
+			local edge = sprite(world, "Rim", asset, 4, if i % 2 == 0 then palette.glow else palette.light)
 			table.insert(edges, edge)
 		end
 		return function(on: boolean, diameter: number, intensity: number, color: number)
@@ -263,14 +283,14 @@ local function portraits(world: Frame, id: string)
 			primary
 	end
 	local base = form("Base", Sheets.heroes[id].card.image)
-	local final, art = form("Ascended", ascended.image)
+	local final, art = form("Ascended", card.image)
 	local glints = {}
 	local anchors = eyes[id] or {}
 	for _, point in anchors do
 		local dot = frame(world, "Eye", 8, WHITE)
-		local halo = light(world, GLOW, 7, LILAC)
-		local flare = light(world, GLOW, 6, VIOLET)
-		local norm = (point - ascended.size * 0.5) / math.max(ascended.size.X, ascended.size.Y)
+		local halo = light(world, GLOW, 7, palette.light)
+		local flare = light(world, GLOW, 6, palette.glow)
+		local norm = (point - card.size * 0.5) / math.max(card.size.X, card.size.Y)
 		table.insert(glints, { dot = dot, halo = halo, flare = flare, norm = norm })
 	end
 	return function(t: number, transformed: boolean, diameter: number, pulse: number)
@@ -290,11 +310,63 @@ local function portraits(world: Frame, id: string)
 	end
 end
 
-local function particles(stage: Frame)
+-- The present stays intact until impact. Both the rocking frequency and the
+-- lateral travel build continuously, independent of the render frame rate.
+local function giftReveal(stage: Frame, world: Frame, id: string)
+	local gift = sprite(world, "Gift", Icons.MoreMenu.Rewards, 5, WHITE)
+	local hero = sprite(world, "Reward", Sheets.heroes[id].card.image, 5, WHITE)
+	local ticks = { 1.03, 1.87, 2.54, 3.09, 3.54, 3.92, 4.23, 4.49, 4.71 }
+	local nextTick = 1
+	local popped = false
+	return function(t: number, _transformed: boolean, diameter: number, _pulse: number)
+		local age = t - FLASH
+		local open = age >= 0
+		gift.Visible = not open
+		hero.ImageTransparency = if open then 0 else 0.996
+		hero.Size = size(diameter, diameter)
+		if open then
+			if not popped and age < 0.18 then
+				Sound.play("hatch_pop_big", { reveal = stage, force = true })
+				Sound.play("summon_burst_legendary", { reveal = stage, force = true, pitch = 0.94 })
+			end
+			popped = true
+			return
+		end
+		while nextTick <= #ticks and t >= ticks[nextTick] do
+			if t - ticks[nextTick] < 0.1 then
+				Sound.play(if nextTick == #ticks then "hatch_crack_rumble" else "hatch_egg_hop", {
+					reveal = stage,
+					force = true,
+					pitch = 0.72 + nextTick * 0.075,
+					volume = 0.44 + nextTick * 0.06,
+				})
+			end
+			nextTick += 1
+		end
+		local u = ramp(t, 0.72, FLASH)
+		local phase = math.pi * 2 * (4 * u + 11 * u ^ 3)
+		local strength = u * (0.25 + 0.75 * u)
+		local rock = math.sin(phase)
+		local x = (rock * 13 + math.sin(phase * 1.73) * 3) * strength
+		local y = 38 * (1 - ease(t, 0.63, 1.14)) - math.abs(math.cos(phase)) * 10 * strength
+		local expand = 1 - 0.13 * ease(age, -0.29, -0.13) + 0.49 * ease(age, -0.13, 0)
+		local side = (115 + 26 * ease(t, 0.63, 1.17) + 40 * u * u) * expand
+		gift.Position = pos(V(x, y))
+		gift.Rotation = (18 * rock + 3 * math.cos(phase * 1.35)) * strength
+		gift.Size = size(side, side)
+	end
+end
+
+local function particles(stage: Frame, palette: Palette)
 	local rng = Random.new(771)
 	local pixels = {}
+	local gift = palette == LEGENDARY
+	local fadeStart = if gift then FLASH else BLACKOUT
 	for i = 1, 129 do
-		local tint = if i % 7 == 0 then WHITE elseif i % 3 == 0 then LILAC else VIOLET
+		local tint = if i % 7 == 0 then WHITE elseif i % 3 == 0 then palette.light else palette.glow
+		if gift and i > 44 and i % 4 == 0 then
+			tint = rgb(255, 54, 76)
+		end
 		local dot = frame(stage, "Pixel", if i % 9 == 0 then 5 else 2, tint)
 		local theta = rng:NextNumber(0, math.pi * 2)
 		table.insert(pixels, {
@@ -307,7 +379,7 @@ local function particles(stage: Frame)
 	end
 	return function(t: number, pulse: number)
 		local age = t - FLASH
-		local drift = ease(t, 1.72, 3.54) * (1 - ease(t, 3.86, BLACKOUT)) + 0.55 * ease(age, 0.12, 0.95)
+		local drift = ease(t, 1.72, 3.54) * (1 - ease(t, fadeStart - 0.14, fadeStart)) + 0.55 * ease(age, 0.12, 0.95)
 		for i, p in pixels do
 			local dot = p.dot
 			if i <= 44 then
@@ -323,7 +395,13 @@ local function particles(stage: Frame)
 					local r = 40 + (1 - (1 - v) ^ 4) * p.speed * 344
 					dot.Position = pos(p.axis * r - V(0, 68 * v))
 					local w = math.ceil(p.side * (1.9 - 1.6 * v))
-					dot.Size = size(w, w)
+					if gift and i % 4 == 0 then
+						-- Strips of the red wrapping tumble out among the gold sparks.
+						dot.Rotation = i * 31 + v * 540
+						dot.Size = size(w, 2 * w)
+					else
+						dot.Size = size(w, w)
+					end
 					dot.BackgroundTransparency = ease(v, 0.32, 1)
 				end
 			end
@@ -331,15 +409,20 @@ local function particles(stage: Frame)
 	end
 end
 
-local function titles(stage: Frame, id: string)
+local function titles(stage: Frame, id: string, palette: Palette, grade: number?)
 	local function label(name: string, str: string, y: number, w: number, h: number, tint: Color3)
 		local txt = Theme.text(name, str, tint, pos(V(0, y)), size(w, h), stage, { strokeThickness = 2, zIndex = 8 })
 		txt.AnchorPoint = V(0.5, 0.5)
 		return txt
 	end
-	local rank = label("Rank", "A S C E N D E D", -144, 432, 22, LILAC)
-	local title = label("Title", string.upper(Stats.displayName(id, true)), 121, 560, 31, WHITE)
-	local hint = label("Continue", "TAP TO CONTINUE", 158, 288, 11, LILAC)
+	local rarity = if grade then "L E G E N D A R Y" else "A S C E N D E D"
+	local name = string.upper(Stats.displayName(id, grade == nil))
+	if grade and grade > 0 then
+		name ..= " +" .. grade
+	end
+	local rank = label("Rank", rarity, -144, 432, 22, palette.light)
+	local title = label("Title", name, 121, 560, 31, WHITE)
+	local hint = label("Continue", "TAP TO CONTINUE", 158, 288, 11, palette.light)
 	return function(t: number)
 		local appear = ease(t, 5.45, 5.85)
 		rank.Visible = t >= 5.45
@@ -350,18 +433,21 @@ local function titles(stage: Frame, id: string)
 	end
 end
 
-function Scene.play(scene: TextButton, id: string)
+-- A reward's grade is zero for a new hero and positive for an upgrade.
+function Scene.play(scene: TextButton, id: string, rewardGrade: number?)
+	local legendary = rewardGrade ~= nil
+	local palette = if legendary then LEGENDARY else ASCENSION
 	local stage = frame(scene, "Stage", 1)
 	stage.Size = UDim2.fromScale(1 / 3, 1 / 3)
 	local world = frame(stage, "World", 4)
-	local bloom = light(world, BLOOM, 1, VIOLET)
-	local haze = light(world, HAZE, 2, VIOLET)
-	local core = light(world, BLOOM, 3, LILAC)
-	local upper = light(world, BLOOM, 3, VIOLET)
-	local lower = light(world, BLOOM, 3, VIOLET)
-	local drawHero = portraits(world, id)
-	local drawPixels = particles(stage)
-	local drawTitle = titles(stage, id)
+	local bloom = light(world, BLOOM, 1, palette.glow)
+	local haze = light(world, HAZE, 2, palette.glow)
+	local core = light(world, BLOOM, 3, palette.light)
+	local upper = light(world, BLOOM, 3, palette.glow)
+	local lower = light(world, BLOOM, 3, palette.glow)
+	local drawHero = if legendary then giftReveal(stage, world, id) else portraits(world, id, palette)
+	local drawPixels = particles(stage, palette)
+	local drawTitle = titles(stage, id, palette, rewardGrade)
 	local flash = frame(stage, "Flash", 7, WHITE)
 	flash.Size = UDim2.fromScale(4, 4)
 	local curtain = frame(stage, "Curtain", 9, BLACK)
@@ -371,16 +457,23 @@ function Scene.play(scene: TextButton, id: string)
 	local started = os.clock()
 	scene.BackgroundColor3 = BLACK
 	local function draw(t: number)
-		local transformed, pulse = beat(t)
 		local age = t - FLASH
-		local arrival = ease(t, 0.89, 1.54)
-		local tension = ease(t, 1.64, 4)
+		local arrival = if legendary then ease(t, 0.63, 1.12) else ease(t, 0.89, 1.54)
+		local tension = if legendary then ramp(t, 0.8, FLASH) ^ 2 else ease(t, 1.64, 4)
+		local transformed, pulse = false, 0
+		if legendary then
+			pulse = if age < 0 then tension else 0
+		else
+			transformed, pulse = beat(t)
+		end
 		local impact = (1 - ramp(age, 0, 0.57)) ^ 3
 		local shake = pulse * tension * 3.2
 		local reveal = ease(t, FLASH - 0.045, FLASH)
 		local y = (-12 + 2.7 * math.sin(t * 2.7)) * reveal
 		world.Position = pos(V(math.sin(78 * t) * shake, y + math.cos(65 * t) * shake))
-		local diameter = if t < RETURN then 175 + arrival * 17 + 46 * tension + 14 * pulse else 207 + impact * 78
+		local diameter = if t < (if legendary then FLASH else RETURN)
+			then 175 + arrival * 17 + 46 * tension + 14 * pulse
+			else 207 + impact * 78
 		local power = if age >= 0 then 0.40 + impact * 0.46 else 0.59 + 0.12 * tension + pulse * 0.27
 		bloom.Size = size(diameter * 2.15, diameter * 2.1)
 		bloom.ImageTransparency = 1 - power
@@ -401,7 +494,10 @@ function Scene.play(scene: TextButton, id: string)
 		drawPixels(t, pulse)
 		drawTitle(t)
 		flash.BackgroundTransparency = 1 - reveal * (1 - ease(age, 0, 0.33))
-		local brightness = if t < BLACKOUT then arrival * (1 - ease(t, 3.94, BLACKOUT)) else ease(t, RETURN, 4.65)
+		local brightness = if legendary
+			then arrival
+			elseif t < BLACKOUT then arrival * (1 - ease(t, 3.94, BLACKOUT))
+			else ease(t, RETURN, 4.65)
 		-- Fade the menu to black first. The curtain also hides all preloaded
 		-- sprites during the pause, including any leftover particles.
 		local fade = ease(t, 0, 0.63)

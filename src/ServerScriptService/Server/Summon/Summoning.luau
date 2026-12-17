@@ -38,6 +38,28 @@ local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonRe
 	return { heroId = heroId, outcome = "Maxed", grade = hero.grade, pity = pity }
 end
 
+-- One free Legendary per save. The membership check yields in RewardsService,
+-- so check the receipt again here and bind the hero without yielding. This
+-- grant never spends currency, changes pity or counts toward summon quests.
+function Summoning.claimLoyalty(data: SaveData, rng: Random, now: number): (SummonResult?, string)
+	if data.rewards.loyaltyHero then
+		return nil, "REWARD ALREADY CLAIMED"
+	end
+	local maxed = {}
+	for id, hero in data.heroes do
+		if hero.grade >= SummonConfig.MAX_GRADE then
+			maxed[id] = true
+		end
+	end
+	local id = SummonOdds.roll(rng, "Legendary", maxed, nil, nil, now)
+	if not id then
+		return nil, "ALL LEGENDARIES MAXED. REWARD SAVED."
+	end
+	local result = bindHero(data, id, false)
+	data.rewards.loyaltyHero = id
+	return result, ""
+end
+
 -- The client confirms a particular unlock or grade. A repeated/stale request cannot
 -- spend the next copy. There is no yield between checking, consuming and binding it.
 function Summoning.useHeroItem(data: SaveData, heroId: unknown, expectedGrade: unknown): SummonResult?

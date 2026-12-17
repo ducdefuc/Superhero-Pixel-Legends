@@ -48,6 +48,14 @@ export type Achievement = {
 
 local RewardsConfig = {}
 
+-- SIAR STUDIOS, the experience's owning community. Also used in local Studio files.
+RewardsConfig.LOYALTY_GROUP_ID = 599093611
+RewardsConfig.LOYALTY_GROUP_NAME = "SIAR STUDIOS"
+-- Both ends use the same timing for the like confirmation ring.
+RewardsConfig.LOYALTY_FILL = 1.2
+RewardsConfig.LOYALTY_SLOW = 5
+RewardsConfig.LOYALTY_FINISH = 0.45
+
 -- The days start at 00:00 UTC, for everyone at once.
 RewardsConfig.DAY_SECONDS = 86400
 
