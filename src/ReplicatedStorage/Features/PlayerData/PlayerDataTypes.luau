@@ -237,8 +237,9 @@ export type SaveData = {
 	-- Story mode: the best stars (1 to 3) on every stage won, by difficulty ("Normal", "Hard",
 	-- "Nightmare") and stage key (StoryDefinitions.key, such as "1-1-3"). See StoryRules.
 	story: { [string]: { [string]: number } },
-	-- Hero Bonding: the hero currently growing Bond XP in battle ("" = none), plus the heroes whose
-	-- unlocked Bond Title (Lv 5/10) and Bond Border (Lv 7/10) are equipped on the player's card.
+	-- Hero Bonding: the hero currently growing Bond XP on the equipped team (auto-picks the first
+	-- unmaxed hero on `team` and advances at max Bond; "" if everyone on `team` is maxed), plus the
+	-- heroes whose unlocked Bond Title (Lv 5/10) and Bond Border (Lv 7/10) are equipped on the player's card.
 	bondingHero: string,
 	equippedTitleHero: string,
 	equippedBorderHero: string,

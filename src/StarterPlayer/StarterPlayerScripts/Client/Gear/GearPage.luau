@@ -134,7 +134,9 @@ type Details = {
 	levelBadge: Frame,
 	levelText: TextLabel,
 	levelScale: UIScale,
+	heroBadge: MenuKit.HeroBadge,
 	rarityBadge: SuperheroTheme.RarityBadge,
+	kindPillStroke: UIStroke,
 	kindText: TextLabel,
 	name: TextLabel,
 	gearMeta: Frame,
@@ -581,6 +583,9 @@ local function buildDetails(body: Frame): Details
 	local levelScale = Instance.new("UIScale")
 	levelScale.Parent = levelBadge
 
+	local heroBadge =
+		MenuKit.heroBadge(stage, UDim2.fromScale(0.95, 0.05), UDim2.fromScale(0.34, 0.34), 10, COLORS.Cyan)
+
 	-- Right Header Identity Column
 	local headerRight = Instance.new("Frame")
 	headerRight.Name = "HeaderRight"
@@ -609,7 +614,7 @@ local function buildDetails(body: Frame): Details
 	kindPill.ZIndex = 8
 	kindPill.Parent = headerRight
 	SuperheroTheme.corner(kindPill, 3)
-	SuperheroTheme.stroke(kindPill, FORGE.Iron, 1.3)
+	local kindPillStroke = SuperheroTheme.stroke(kindPill, FORGE.Iron, 1.3)
 	local kindText = SuperheroTheme.text(
 		"Text",
 		"",
@@ -1109,7 +1114,9 @@ local function buildDetails(body: Frame): Details
 		levelBadge = levelBadge,
 		levelText = levelText,
 		levelScale = levelScale,
+		heroBadge = heroBadge,
 		rarityBadge = rarityBadge,
+		kindPillStroke = kindPillStroke,
 		kindText = kindText,
 		name = name,
 		gearMeta = gearMeta,
@@ -1359,10 +1366,14 @@ local function showPieceGrid(page: GearPage, view: PlayerView)
 		if note == "" and piece.hero ~= "" then
 			note = `ON {heroName(piece.hero)}`
 		end
+		local heroId = if piece.hero ~= "" then piece.hero else nil
+		local heroSave = if heroId then view.heroes[heroId] else nil
 		GearTile.show(page.tiles[index], {
 			gearId = piece.gearId,
 			grade = GearStats.grade(piece.quality),
 			level = piece.level,
+			heroId = heroId,
+			heroAscended = if heroSave then heroSave.ascended else nil,
 			note = note,
 			noteColor = noteColor,
 			selected = id == page.selected,
@@ -1432,7 +1443,15 @@ local function showCraftGrid(page: GearPage, view: PlayerView)
 end
 
 -- The top of the details: the rarity-framed forge pedestal, grade, level, name, and telemetry.
-local function showHeader(page: GearPage, gearId: string, quality: number?, level: number, craftOwned: number?)
+local function showHeader(
+	page: GearPage,
+	gearId: string,
+	quality: number?,
+	level: number,
+	craftOwned: number?,
+	heroId: string?,
+	heroAscended: boolean?
+)
 	local details = page.details
 	local definition = GearDefinitions[gearId]
 	local grade = if quality ~= nil then GearStats.grade(quality) else nil
@@ -1452,7 +1471,16 @@ local function showHeader(page: GearPage, gearId: string, quality: number?, leve
 	details.levelBadge.Visible = level > 0
 	details.levelText.Text = if level > 0 then `+{level}` else ""
 	details.levelText.TextColor3 = if level > GearConfig.GEM_LEVELS then COLORS.CyanLight else COLORS.GoldLight
-	details.kindText.Text = SLOT_WORDS[definition.slot] or "GEAR"
+	MenuKit.showHeroBadge(details.heroBadge, heroId, heroAscended)
+	if heroId and heroId ~= "" then
+		details.kindText.Text = `ON {heroName(heroId)}`
+		details.kindText.TextColor3 = COLORS.CyanLight
+		details.kindPillStroke.Color = COLORS.Cyan
+	else
+		details.kindText.Text = SLOT_WORDS[definition.slot] or "GEAR"
+		details.kindText.TextColor3 = COLORS.OffWhite
+		details.kindPillStroke.Color = FORGE.Iron
+	end
 	details.name.Text = string.upper(definition.name)
 
 	if quality ~= nil and grade ~= nil then
@@ -1775,7 +1803,7 @@ function GearPage.refresh(page: GearPage)
 					ownedCount += 1
 				end
 			end
-			showHeader(page, gearId, nil, 0, ownedCount)
+			showHeader(page, gearId, nil, 0, ownedCount, nil, nil)
 			showCraft(page, view, gearId)
 		end
 		return
@@ -1797,7 +1825,17 @@ function GearPage.refresh(page: GearPage)
 	if piece == nil then
 		return
 	end
-	showHeader(page, piece.gearId, piece.quality, piece.level, nil)
+	local equippedHero = if piece.hero ~= "" then piece.hero else nil
+	local heroSave = if equippedHero then view.heroes[equippedHero] else nil
+	showHeader(
+		page,
+		piece.gearId,
+		piece.quality,
+		piece.level,
+		nil,
+		equippedHero,
+		if heroSave then heroSave.ascended else nil
+	)
 	if tab == "PowerUp" then
 		showPowerUp(page, view, piece)
 	else

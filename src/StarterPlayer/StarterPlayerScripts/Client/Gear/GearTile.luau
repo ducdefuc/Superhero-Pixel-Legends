@@ -21,6 +21,7 @@ export type GearTile = {
 	icon: ImageLabel,
 	gradeBadge: Frame,
 	gradeLetter: TextLabel,
+	heroBadge: MenuKit.HeroBadge,
 	level: TextLabel,
 	note: TextLabel,
 	name: TextLabel,
@@ -34,6 +35,8 @@ export type Look = {
 	-- The grade letter, or nil to hide the badge.
 	grade: string?,
 	level: number,
+	heroId: string?,
+	heroAscended: boolean?,
 	note: string,
 	noteColor: Color3,
 	selected: boolean,
@@ -102,15 +105,19 @@ function GearTile.create(name: string, parent: Instance): GearTile
 		{ strokeThickness = 1.4, zIndex = 11 }
 	)
 
-	-- Top right: the power-up level, once it has one.
+	-- Top right: the equipped hero's portrait icon.
+	local heroBadge =
+		MenuKit.heroBadge(plate, UDim2.fromScale(0.96, 0.03), UDim2.fromScale(0.32, 0.32), 10, COLORS.Cyan)
+
+	-- Under the grade: the power-up level, once it has one.
 	local level = SuperheroTheme.text(
 		"Level",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.5, 0.03),
-		UDim2.fromScale(0.46, 0.17),
+		UDim2.fromScale(0.04, 0.23),
+		UDim2.fromScale(0.34, 0.13),
 		plate,
-		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = 10 }
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 10 }
 	)
 
 	local note = SuperheroTheme.text(
@@ -152,6 +159,7 @@ function GearTile.create(name: string, parent: Instance): GearTile
 		icon = icon,
 		gradeBadge = gradeBadge,
 		gradeLetter = gradeLetter,
+		heroBadge = heroBadge,
 		level = level,
 		note = note,
 		name = nameLabel,
@@ -174,6 +182,7 @@ function GearTile.show(tile: GearTile, look: Look)
 		tile.gradeLetter.Text = grade
 	end
 	tile.level.Text = if look.level > 0 then `+{look.level}` else ""
+	MenuKit.showHeroBadge(tile.heroBadge, look.heroId, look.heroAscended)
 	tile.note.Text = look.note
 	tile.note.TextColor3 = look.noteColor
 	tile.name.Text = string.upper(if definition then definition.name else look.gearId)

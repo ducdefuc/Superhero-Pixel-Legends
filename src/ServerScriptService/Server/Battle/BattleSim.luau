@@ -3111,32 +3111,33 @@ end
 -- Counts down every fighter's status effects, and Shield Wall's, Pulse Overdrive's and the orders'
 -- art, Trickster's Mirage, the pet's effects and shields, and force bubbles.
 local function tickStatuses(battle: Battle, dt: number, events: { BattleEvent })
+	local teamId = if battle.rival and battle.fighters[1] then battle.fighters[1].id else nil
 	if battle.shieldTimer > 0 then
 		battle.shieldTimer -= dt
 		if battle.shieldTimer <= 0 then
 			battle.shieldTimer = 0
-			emit(events, { kind = "TeamShield", active = false })
+			emit(events, { kind = "TeamShield", active = false, id = teamId })
 		end
 	end
 	if battle.boostTimer > 0 then
 		battle.boostTimer -= dt
 		if battle.boostTimer <= 0 then
 			battle.boostTimer = 0
-			emit(events, { kind = "TeamBoost", active = false })
+			emit(events, { kind = "TeamBoost", active = false, id = teamId })
 		end
 	end
 	if battle.dodgeTimer > 0 then
 		battle.dodgeTimer -= dt
 		if battle.dodgeTimer <= 0 then
 			battle.dodgeTimer = 0
-			emit(events, { kind = "TeamDodge", active = false })
+			emit(events, { kind = "TeamDodge", active = false, id = teamId })
 		end
 	end
 	if battle.hasteTimer > 0 then
 		battle.hasteTimer -= dt
 		if battle.hasteTimer <= 0 then
 			battle.hasteTimer = 0
-			emit(events, { kind = "TeamHaste", active = false })
+			emit(events, { kind = "TeamHaste", active = false, id = teamId })
 		end
 	end
 	local pet = battle.pet
@@ -4541,11 +4542,12 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	end
 
 	-- What it does for the team, after its hits.
+	local teamId = if battle.rival then hero.id else nil
 	local damageDealt = ultimate.damageDealt
 	if damageDealt then
 		-- Every hero's Might (damageDealt 1.5 is a 50% Might), and Pulse Overdrive's art.
 		if battle.boostTimer <= 0 then
-			emit(events, { kind = "TeamBoost", active = true })
+			emit(events, { kind = "TeamBoost", active = true, id = teamId })
 		end
 		battle.boostTimer = ultimate.seconds or 0
 		teamStatus("Might", damageDealt - 1)
@@ -4554,7 +4556,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	if damageTaken then
 		-- Every hero's Guard (damageTaken 0.5 is a 50% Guard), and Shield Wall's art.
 		if battle.shieldTimer <= 0 then
-			emit(events, { kind = "TeamShield", active = true })
+			emit(events, { kind = "TeamShield", active = true, id = teamId })
 		end
 		battle.shieldTimer = ultimate.seconds or 0
 		teamStatus("Guard", 1 - damageTaken)
@@ -4563,7 +4565,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	if attackSpeed then
 		-- Every hero's Haste (attackSpeed 1.5 is a 50% Haste), and the orders' art.
 		if battle.hasteTimer <= 0 then
-			emit(events, { kind = "TeamHaste", active = true })
+			emit(events, { kind = "TeamHaste", active = true, id = teamId })
 		end
 		battle.hasteTimer = ultimate.seconds or 0
 		teamStatus("Haste", attackSpeed - 1)
@@ -4571,7 +4573,7 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 	if ultimate.decoys then
 		-- The decoys' art; what makes the enemies miss is the Blind in its statuses.
 		if battle.dodgeTimer <= 0 then
-			emit(events, { kind = "TeamDodge", active = true })
+			emit(events, { kind = "TeamDodge", active = true, id = teamId })
 		end
 		battle.dodgeTimer = ultimate.seconds or 0
 	end

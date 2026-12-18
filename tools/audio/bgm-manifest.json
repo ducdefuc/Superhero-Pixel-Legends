@@ -652,6 +652,114 @@
           "endSec": 77.838
         }
       ]
+    },
+    {
+      "id": "bgm_triad",
+      "fileStem": "BgmTriad",
+      "title": "Triad of Legends",
+      "subtitle": "Continuous 3-Passage Retro RPG Medley (8-Bit Forward Hybrid)",
+      "bpm": 136.0,
+      "bars": 60,
+      "loopStartBar": 0,
+      "loopStartSec": 0.0,
+      "key": "Cm \u2192 Dm \u2192 Em \u2192 C#m / E Maj \u2192 Cm",
+      "whereUsed": "Signature Continuous Retro RPG Boss Medley & Story Climax",
+      "description": "Continuous 60-bar (~104s) retro RPG medley uniting three distinct musical passages with seamless harmonic, rhythmic, and tempo bridges (136 \u2192 146 \u2192 126 \u2192 136 BPM) and a consistent 8-bit-forward palette of bright pulse-wave leads, crunchy square-wave synthesizers, expressive digital basslines, and dry crunchy electronic percussion.",
+      "duration": 104.1086,
+      "wav": "BgmTriad.wav",
+      "ogg": "BgmTriad.ogg",
+      "mp3": "BgmTriad.mp3",
+      "oggBytes": 2779186,
+      "oggSha256": "fc5391045f4802f72f436a426518bde8847473d3930c3e533e114001307d2f01",
+      "stats": {
+        "peak": 0.87,
+        "peakDb": -1.21,
+        "rmsDb": -13.07,
+        "seamJump": 0.20858,
+        "stereoCorr": 0.962
+      },
+      "sections": [
+        {
+          "name": "Passage I \u00b7 Stage I (Cm)",
+          "mood": "Urgent Heroic Charge \u00b7 136 BPM",
+          "startBar": 0,
+          "endBar": 6,
+          "startSec": 0.0,
+          "endSec": 10.588
+        },
+        {
+          "name": "Passage I \u00b7 Stage II (Dm)",
+          "mood": "Upward Modulation & Dual Lead",
+          "startBar": 6,
+          "endBar": 12,
+          "startSec": 10.588,
+          "endSec": 21.176
+        },
+        {
+          "name": "Passage I \u00b7 Stage III (Em)",
+          "mood": "Octave Climax & Peak Drive",
+          "startBar": 12,
+          "endBar": 18,
+          "startSec": 21.176,
+          "endSec": 31.765
+        },
+        {
+          "name": "Bridge I \u2192 II",
+          "mood": "8-Bit Cadence & Funk Bass Pickup",
+          "startBar": 18,
+          "endBar": 20,
+          "startSec": 31.765,
+          "endSec": 35.234
+        },
+        {
+          "name": "Passage II-A \u00b7 Anthem",
+          "mood": "Glamorous Disco-Funk \u00b7 146 BPM",
+          "startBar": 20,
+          "endBar": 35,
+          "startSec": 35.234,
+          "endSec": 59.891
+        },
+        {
+          "name": "Bridge II-A \u2192 II-B",
+          "mood": "Glitchy 8-Bit Square Arp Fill",
+          "startBar": 35,
+          "endBar": 36,
+          "startSec": 59.891,
+          "endSec": 61.535
+        },
+        {
+          "name": "Passage II-B \u00b7 Groove",
+          "mood": "High-Octane Dorian Funk Riff",
+          "startBar": 36,
+          "endBar": 47,
+          "startSec": 61.535,
+          "endSec": 79.617
+        },
+        {
+          "name": "Bridge II \u2192 III",
+          "mood": "Syncopated Ensemble Hits \u00b7 G#7\u2192G7",
+          "startBar": 47,
+          "endBar": 48,
+          "startSec": 79.617,
+          "endSec": 81.392
+        },
+        {
+          "name": "Passage III \u00b7 Trickster",
+          "mood": "Staccato 8-Bit Dance \u00b7 126 BPM",
+          "startBar": 48,
+          "endBar": 56,
+          "startSec": 81.392,
+          "endSec": 96.63
+        },
+        {
+          "name": "Loop Bridge III \u2192 I",
+          "mood": "Foreshadowing & Seamless Accelerando",
+          "startBar": 56,
+          "endBar": 60,
+          "startSec": 96.63,
+          "endSec": 104.109
+        }
+      ]
     }
   ]
 }

@@ -1770,6 +1770,16 @@ local function showPreset(menu: HeroesMenu, index: number)
 	end
 end
 
+local function activeTeamOf(menu: HeroesMenu): { string }?
+	if menu.screen ~= nil then
+		if menu.shownPreset == menu.activePreset then
+			return menu.draft
+		end
+		return menu.presets[menu.activePreset]
+	end
+	return if menu.view then menu.view.team else nil
+end
+
 local function refresh(menu: HeroesMenu)
 	refreshTabs(menu)
 	refreshPresets(menu)
@@ -2480,7 +2490,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		end,
 		onOpenBond = function(heroId: string)
 			if menu.view then
-				BondModal.open(menu.bondModal, heroId, menu.view)
+				BondModal.open(menu.bondModal, heroId, menu.view, activeTeamOf(menu))
 			end
 		end,
 	})
@@ -2892,7 +2902,7 @@ function HeroesMenu.setData(menu: HeroesMenu, view: PlayerView)
 	LevelUpModal.setData(menu.levelUpModal, view)
 	AscendModal.setData(menu.ascendModal, view)
 	AscensionsList.setData(menu.ascensionsList, view)
-	BondModal.setData(menu.bondModal, view)
+	BondModal.setData(menu.bondModal, view, activeTeamOf(menu))
 	if menu.screen == nil then
 		return
 	end

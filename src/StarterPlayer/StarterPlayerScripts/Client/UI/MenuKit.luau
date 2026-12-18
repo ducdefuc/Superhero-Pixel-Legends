@@ -6,8 +6,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+
+export type HeroBadge = {
+	root: Frame,
+	stroke: UIStroke,
+	icon: ImageLabel,
+}
 
 local MenuKit = {
 	PANEL_COLOR = Color3.fromRGB(28, 18, 50),
@@ -243,6 +250,68 @@ function MenuKit.showArt(image: ImageLabel, heroId: string?, owned: boolean, car
 	image.BackgroundTransparency = if source == "" then 0 else 1
 	image.BackgroundColor3 = if owned then HeroDefinitions[heroId].color else MenuKit.LOCKED_COLOR
 	image.ImageColor3 = if owned then MenuKit.WHITE else MenuKit.BLACK
+end
+
+-- A small square portrait badge showing which hero wears a piece of gear.
+function MenuKit.heroBadge(
+	parent: Instance,
+	position: UDim2,
+	size: UDim2,
+	zIndex: number,
+	borderColor: Color3?
+): HeroBadge
+	local root = Instance.new("Frame")
+	root.Name = "EquippedHero"
+	root.AnchorPoint = Vector2.new(1, 0)
+	root.Position = position
+	root.Size = size
+	root.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	root.BackgroundColor3 = Color3.fromRGB(11, 16, 32)
+	root.BorderSizePixel = 0
+	root.ClipsDescendants = true
+	root.Visible = false
+	root.ZIndex = zIndex
+	root.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 3)
+	corner.Parent = root
+
+	local stroke = MenuKit.stroke(root, borderColor or Color3.fromRGB(44, 200, 255), 1.6)
+
+	local icon = MenuKit.portrait("HeroIcon", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.9, 0.9), root, false)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.ZIndex = zIndex + 1
+
+	return {
+		root = root,
+		stroke = stroke,
+		icon = icon,
+	}
+end
+
+-- Updates a HeroBadge for the equipping hero, or hides it when nil/empty.
+function MenuKit.showHeroBadge(badge: HeroBadge, heroId: string?, ascended: boolean?, borderColor: Color3?)
+	if heroId == nil or heroId == "" then
+		badge.root.Visible = false
+		badge.icon.Image = ""
+		return
+	end
+	badge.root.Visible = true
+	if borderColor then
+		badge.stroke.Color = borderColor
+	end
+	local art = HeroArt.of(heroId, ascended)
+	local source = if art then art.icon.image else ""
+	badge.icon.Image = source
+	badge.icon.ImageColor3 = MenuKit.WHITE
+	if source == "" then
+		local definition = HeroDefinitions[heroId]
+		badge.icon.BackgroundTransparency = 0
+		badge.icon.BackgroundColor3 = if definition then definition.color else MenuKit.TILE_COLOR
+	else
+		badge.icon.BackgroundTransparency = 1
+	end
 end
 
 -- The gem mark: a small diamond, as on the gems counter.

@@ -92,6 +92,7 @@ export type BondModal = {
 	-- State
 	heroId: string?,
 	view: PlayerView?,
+	activeTeam: { string }?,
 	canPickBond: boolean,
 	canToggleTitle: boolean,
 	canToggleBorder: boolean,
@@ -144,10 +145,15 @@ local function refresh(popup: BondModal)
 	popup.bondLevelLabel.Text = if maxed then "BOND MAX" else `BOND LEVEL {bondLevel}`
 	popup.bondLevelLabel.TextColor3 = if maxed then COLORS.GoldLight else COLORS.OffWhite
 
-	-- Top-right BOND WITH HERO / BONDING NOW / BOND MAX button
-	popup.canPickBond = not maxed and not isBonding
+	-- Top-right BOND WITH HERO / BONDING NOW / EQUIP ON TEAM / BOND MAX button
+	local team = popup.activeTeam or view.team
+	local onTeam = table.find(team, heroId) ~= nil
+	popup.canPickBond = not maxed and onTeam and not isBonding
 	if maxed then
 		popup.bondActionButton.setText("BOND MAX")
+		popup.bondActionButton.setPalette(PAL_DISABLED)
+	elseif not onTeam then
+		popup.bondActionButton.setText("EQUIP ON TEAM")
 		popup.bondActionButton.setPalette(PAL_DISABLED)
 	elseif isBonding then
 		popup.bondActionButton.setText("BONDING NOW")
@@ -377,7 +383,7 @@ function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
 	)
 	SuperheroTheme.text(
 		"Rule",
-		"ONE HERO'S BOND GROWS AT A TIME: THE ONE YOU PICK, WHILE IT FIGHTS ON YOUR TEAM",
+		"AUTO-BONDS YOUR EQUIPPED TEAM ONE AT A TIME — MOVES TO THE NEXT AT MAX BOND",
 		COLORS.Muted,
 		UDim2.fromScale(0.02, 0.304),
 		UDim2.fromScale(0.96, 0.036),
@@ -540,6 +546,7 @@ function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
 		equippedSummary = equippedSummary,
 		heroId = nil,
 		view = nil,
+		activeTeam = nil,
 		canPickBond = false,
 		canToggleTitle = false,
 		canToggleBorder = false,
@@ -586,9 +593,10 @@ function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
 	return popup
 end
 
-function BondModal.open(popup: BondModal, heroId: string, view: PlayerView)
+function BondModal.open(popup: BondModal, heroId: string, view: PlayerView, activeTeam: { string }?)
 	popup.heroId = heroId
 	popup.view = view
+	popup.activeTeam = activeTeam
 	popup.feedbackLabel.Visible = false
 	refresh(popup)
 	popup.modal.shade.Visible = true
@@ -609,8 +617,9 @@ function BondModal.isOpen(popup: BondModal): boolean
 	return popup.modal.shade.Visible
 end
 
-function BondModal.setData(popup: BondModal, view: PlayerView)
+function BondModal.setData(popup: BondModal, view: PlayerView, activeTeam: { string }?)
 	popup.view = view
+	popup.activeTeam = activeTeam
 	if popup.modal.shade.Visible and popup.heroId then
 		refresh(popup)
 	end
