@@ -2990,7 +2990,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		end
 		menu.confirmClose = ResultKit.dialog(menuLayer, "BEAT FLOOR", function(body: Frame)
 			buildBeatConfirm(body, menu.act, key, difficulty, view, left)
-		end, {}, {
+		end, {
 			{ label = "CANCEL", palette = SLATE, go = closed },
 			{
 				label = `BEAT FOR {cost}`,
@@ -3100,24 +3100,19 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		for _, sale in s.sales or {} do
 			table.insert(items, sale)
 		end
-		result.dismiss = ResultKit.dialog(
-			menuLayer,
-			"LOOT DETAILS",
-			`{#s.gear} KEPT   •   {#items - #s.gear} SOLD`,
-			items,
+		result.dismiss = ResultKit.dialog(menuLayer, "LOOT DETAILS", function(body)
+			ResultKit.loot(body, items, #s.gear)
+		end, {
 			{
-				{
-					label = "BACK TO RESULTS",
-					palette = MAP_PALETTE,
-					go = function()
-						result.dismiss = nil
-					end,
-				},
+				label = "BACK TO RESULTS",
+				palette = MAP_PALETTE,
+				go = function()
+					result.dismiss = nil
+				end,
 			},
-			function()
-				result.dismiss = nil
-			end
-		)
+		}, function()
+			result.dismiss = nil
+		end)
 	end)
 	result.infinite.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")

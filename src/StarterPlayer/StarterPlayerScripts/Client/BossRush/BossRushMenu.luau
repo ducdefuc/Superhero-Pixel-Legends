@@ -236,7 +236,8 @@ export type BossRushMenu = {
 	resultGearName: TextLabel,
 	resultDefeatCard: Frame,
 	resultDefeatTitle: TextLabel,
-	resultDefeatSub: TextLabel,
+	resultDefeatPortrait: ImageLabel,
+	resultEmptyBag: ImageLabel,
 	resultNote: TextLabel,
 	resultClock: TextLabel,
 	dismiss: (() -> ())?,
@@ -2540,6 +2541,15 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 	SuperheroTheme.corner(gearTray, 4)
 	SuperheroTheme.stroke(gearTray, COLORS.Ink, 1.8)
 	menu.resultGearTray = gearTray
+	menu.resultEmptyBag = SuperheroTheme.icon(
+		"EmptyBag",
+		UiIcons.Bag,
+		UDim2.fromScale(0.02, 0.12),
+		UDim2.fromScale(0.115, 0.76),
+		gearTray,
+		false
+	)
+	menu.resultEmptyBag.ZIndex = 8
 
 	local holder = box("Featured", UDim2.fromScale(0.017, 0.08), UDim2.fromScale(0.12, 0.84), gearTray, 7, COLORS.Ink)
 	SuperheroTheme.corner(holder, 3)
@@ -2567,32 +2577,24 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 	)
 
 	-- =========================================================================
-	-- CLEAN DEFEAT / LEAVE-CONFIRM CARD (centered when defeated or confirming)
+	-- Show the last opponent in place of the reward tiles on a loss.
 	-- =========================================================================
-	local defeatCard =
-		box("DefeatCard", UDim2.fromScale(0.03, 0.32), UDim2.fromScale(0.94, 0.22), content, 6, BASE_COLORS.Inset)
+	local at = UDim2.fromScale
+	local defeatCard = box("DefeatCard", at(0.03, 0.32), at(0.94, 0.22), content, 6)
 	defeatCard.Visible = false
-	SuperheroTheme.corner(defeatCard, 4)
-	SuperheroTheme.stroke(defeatCard, COLORS.Crimson, 1.8)
 	menu.resultDefeatCard = defeatCard
-
-	menu.resultDefeatTitle = SuperheroTheme.text(
-		"DefeatTitle",
-		"FREE RETRY FROM BOSS 1",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.04, 0.14),
-		UDim2.fromScale(0.92, 0.36),
+	defeatCard.BackgroundTransparency = 1
+	menu.resultDefeatTitle, menu.resultDefeatPortrait =
+		ResultKit.tile(defeatCard, "Opponent", at(0, 0), at(0.49, 1), UiIcons.Boss, "FELL TO", "", COLORS.CrimsonLight)
+	ResultKit.tile(
 		defeatCard,
-		{ strokeThickness = 1.6, zIndex = 8 }
-	)
-	menu.resultDefeatSub = SuperheroTheme.text(
-		"DefeatSub",
-		"NO REWARDS KEPT  •  FRESH DROPS EACH RUN",
-		COLORS.Muted,
-		UDim2.fromScale(0.04, 0.56),
-		UDim2.fromScale(0.92, 0.30),
-		defeatCard,
-		{ strokeThickness = 1.2, zIndex = 8 }
+		"Rewards",
+		at(0.51, 0),
+		at(0.49, 1),
+		UiIcons.Lock,
+		"REWARDS KEPT",
+		"NONE",
+		COLORS.GoldLight
 	)
 
 	-- Subtle bottom micro-caption (e.g., SOLD +500 GEMS or RESETS 00:00 UTC)
@@ -2621,26 +2623,40 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 			return
 		end
 		if s.ending == "Defeated" and #s.forfeitedGear > 0 then
-			local first = ResultKit.name(s.forfeitedGear[1])
-			local more = if #s.forfeitedGear > 1 then ` +{#s.forfeitedGear - 1} more` else ""
-			menu.dismiss = ResultKit.dialog(
-				menuLayer,
-				"LEAVE RUSH?",
-				`You dropped {first}{more}. Gear was lost on defeat. Leave now? You can still retry today.`,
-				s.forfeitedGear,
+			menu.dismiss = ResultKit.dialog(menuLayer, "LEAVE RUSH?", function(body, modal)
+				CelestialTheme.dressModal(modal)
+				ResultKit.tile(
+					body,
+					"Lost",
+					UDim2.fromScale(0.03, 0.04),
+					UDim2.fromScale(0.46, 0.22),
+					UiIcons.Bag,
+					"LOST ON DEFEAT",
+					tostring(#s.forfeitedGear),
+					COLORS.CrimsonLight
+				)
+				ResultKit.tile(
+					body,
+					"Retry",
+					UDim2.fromScale(0.51, 0.04),
+					UDim2.fromScale(0.46, 0.22),
+					UiIcons.Play,
+					"RETRY TODAY",
+					"FREE",
+					COLORS.EmeraldLight
+				)
+				ResultKit.list(body, s.forfeitedGear, 0.025, 0.30, 0.97, 0.45, 2)
+			end, {
+				{ label = "STAY", palette = P.SpeedNormal, go = stay },
 				{
-					{ label = "STAY", palette = P.SpeedNormal, go = stay },
-					{
-						label = "LEAVE",
-						palette = P.Leave,
-						go = function()
-							stay()
-							exit()
-						end,
-					},
+					label = "LEAVE",
+					palette = P.Leave,
+					go = function()
+						stay()
+						exit()
+					end,
 				},
-				stay
-			)
+			}, stay)
 		else
 			exit()
 		end
@@ -2705,14 +2721,24 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 		if #pieces == 0 then
 			return
 		end
-		menu.dismiss = ResultKit.dialog(
-			menuLayer,
-			"GEAR DETAILS",
-			if clear then "KEPT UNLESS MARKED SOLD" else "LOST THIS ATTEMPT",
-			pieces,
-			{ { label = "BACK TO RESULTS", palette = P.SpeedNormal, go = stay } },
-			stay
-		)
+		menu.dismiss = ResultKit.dialog(menuLayer, "GEAR DETAILS", function(body, modal)
+			CelestialTheme.dressModal(modal)
+			if clear then
+				ResultKit.loot(body, pieces, #s.gear)
+			else
+				ResultKit.tile(
+					body,
+					"Lost",
+					UDim2.fromScale(0.03, 0.04),
+					UDim2.fromScale(0.94, 0.22),
+					UiIcons.Bag,
+					"GEAR LOST",
+					if s.ending == "Defeated" then "ON DEFEAT" else "ON CASH OUT",
+					COLORS.CrimsonLight
+				)
+				ResultKit.list(body, pieces, 0.025, 0.30, 0.97, 0.45, 2)
+			end
+		end, { { label = "BACK TO RESULTS", palette = P.SpeedNormal, go = stay } }, stay)
 	end)
 	menu.setResultActions = function(s: BossRushResult)
 		if menu.dismiss then
@@ -2973,8 +2999,10 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 	-- Defeat Card
 	menu.resultDefeatCard.Visible = isDefeated
 	if isDefeated then
-		menu.resultDefeatTitle.Text = "FREE RETRY FROM BOSS 1"
-		menu.resultDefeatSub.Text = "NO REWARDS KEPT  •  FRESH DROPS EACH RUN"
+		local boss = BossRushDefinitions.get(shown.beaten + 1)
+		local sprite = if boss then SpriteSheets.enemies[boss.id] else nil
+		menu.resultDefeatTitle.Text = if boss then boss.name else "CELESTIAL"
+		menu.resultDefeatPortrait.Image = if sprite then sprite.card.image else UiIcons.Boss
 	end
 
 	-- Feature one item. The tray opens the complete, scrollable receipt.
@@ -2987,6 +3015,7 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 	local name = menu.resultGearName
 	local holder = menu.resultGear.plate.Parent :: Frame
 	menu.resultGearTray.Visible = true
+	menu.resultEmptyBag.Visible = first == nil
 	holder.Visible = first ~= nil
 	name.Visible = first ~= nil
 	if first then
@@ -3009,7 +3038,7 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 	else
 		header.Position = UDim2.fromScale(0.16, 0.27)
 		header.Size = UDim2.fromScale(0.82, 0.46)
-		header.Text = "NO GEAR DROPPED THIS ATTEMPT"
+		header.Text = "NO GEAR DROPS"
 		header.TextColor3 = COLORS.Muted
 	end
 
@@ -3023,6 +3052,9 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 			notes,
 			`BONUS INCLUDED  +{shown.firstClearGems} GEMS • +{shown.firstClearOre} ORE • +{shown.firstClearTokens} TOKENS`
 		)
+	end
+	if isDefeated then
+		table.insert(notes, "FRESH DROPS ON EVERY RETRY")
 	end
 	if #notes == 0 and not isDefeated then
 		table.insert(

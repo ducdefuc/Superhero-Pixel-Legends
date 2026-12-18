@@ -94,7 +94,16 @@ local function run()
 	end)
 	local items =
 		{ { gearId = "MeridianRiftLance", quality = 0.9 }, { gearId = "AbsoluteCosmosAstrolabe", quality = 0.75 } }
-	decision.show({ id = 16, wave = 3, items = items, seconds = 1 })
+	decision.show({ id = 16, wave = 3, items = {}, seconds = 1 })
+	task.wait(0.22)
+	local panel = layer:FindFirstChild("Decision")
+	local banner = panel:FindFirstChild("NextBoss", true)
+	assert(banner.Portrait.Image ~= "" and banner:FindFirstChild("Name").Text == "EZZON", "missing next boss")
+	for name, amount in { Gems = "470", Ore = "11", Tokens = "3" } do
+		local tile = panel:FindFirstChild(name, true)
+		assert(tile.Icon.Image ~= "" and tile.Value.Text == amount and tile.Value.TextFits, "bad Rush tile " .. name)
+	end
+	assert(not panel:FindFirstChild("GearDetails", true), "empty pile showed gear rows")
 	decision.show({ id = 17, wave = 3, items = items, seconds = 0.6 })
 	decision.expired(16)
 	task.wait(0.25)
@@ -117,7 +126,8 @@ local function run()
 		})
 		task.wait(0.2)
 		local box = layer:FindFirstChild("TipBox", true)
-		assert(box and box.Tip.TextFits, "clipped raid tip " .. id)
+		local tip = box and box:FindFirstChild("Tip", true)
+		assert(tip and tip.TextFits, "clipped raid tip " .. id)
 	end
 	return "Story timers, Rush expiration and compact raid tips passed"
 end

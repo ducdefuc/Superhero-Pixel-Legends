@@ -71,7 +71,7 @@ function Summary.create(layer: Frame, statsPanel: Frame, edit: () -> ())
 			addTile("SMALL SCROLLS", s.small, Icons.Scrolls.small, C.OffWhite, 1, 2)
 			addTile("MEDIUM SCROLLS", s.medium, Icons.Scrolls.medium, C.CobaltLight, 2, 2)
 		end
-		dismiss = Kit.dialog(layer, "LAST INFINITE RUN", receipt, {}, {
+		dismiss = Kit.dialog(layer, "LAST INFINITE RUN", receipt, {
 			{ label = "BACK", palette = P.SpeedNormal, go = done },
 			{
 				label = "EDIT TEAM",

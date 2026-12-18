@@ -2,6 +2,7 @@
 -- Shared controls for result screens. A receipt belongs to its parent result and
 -- disappears with it, including when a new battle arrives during inspection.
 local Features = game:GetService("ReplicatedStorage").Features
+local Icons = require(Features.UI.UiIcons)
 local Gear = require(Features.Gear.GearDefinitions)
 local Stats = require(Features.Gear.GearStats)
 local Theme = require(script.Parent.SuperheroTheme)
@@ -67,6 +68,8 @@ function ResultKit.list(
 	list.ScrollBarImageColor3 = C.Gold
 	list.ZIndex = 24
 	list.Parent = parent
+	-- Fill the tray for a single drop, and scroll only past the row limit.
+	visibleRows = math.min(visibleRows, math.max(1, #pieces))
 	local rows = math.max(#pieces, visibleRows)
 	-- CanvasSize scale is relative to the list's parent, including both axes.
 	list.CanvasSize = scale(0, h * rows / visibleRows)
@@ -75,27 +78,35 @@ function ResultKit.list(
 		local sale = piece :: any
 		local rarity = if def then def.rarity else "Rare"
 		local tint = C.Rarity[rarity] or C.Steel
-		local row = Kit.frame("Piece", C.Inset, scale(0.012, (i - 0.94) / rows), scale(0.95, 0.86 / rows), list)
+		local row = Kit.frame(
+			"Piece",
+			C.White,
+			scale(0.012, (i - 0.94) / rows),
+			scale(if #pieces > visibleRows then 0.95 else 0.976, 0.86 / rows),
+			list
+		)
 		row.ZIndex = 25
 		Theme.stroke(row, tint, 1.3)
-		Theme.gradient(row, Color3.new(1, 1, 1), tint:Lerp(Color3.new(1, 1, 1), 0.6), 0)
-		local icon = Theme.icon("Gear", "", scale(0.018, 0.07), scale(0.115, 0.86), row, true)
+		Theme.gradient(row, C.Inset:Lerp(tint, 0.21), C.Track, 0)
+		local icon = Theme.icon("Gear", "", scale(0.018, 0.07), scale(0.115, 0.86), row, false)
 		icon.ZIndex = 26
 		Kit.showGear(icon, piece.gearId)
 		Theme.text(
 			"Name",
 			string.upper(ResultKit.name(piece)),
 			C.OffWhite,
-			scale(0.15, if sale.gems then 0.04 else 0.16),
-			scale(0.67, if sale.gems then 0.45 else 0.68),
+			scale(0.15, if sale.gems or #pieces == 1 then 0.08 else 0.16),
+			scale(0.67, if sale.gems or #pieces == 1 then 0.42 else 0.68),
 			row,
 			{ align = Enum.TextXAlignment.Left, zIndex = 26, strokeThickness = 1.4 }
 		)
-		if sale.gems then
+		if sale.gems or #pieces == 1 then
 			Theme.text(
-				"Sale",
-				(if sale.auto then "AUTO-SOLD" else "BAG FULL • SOLD") .. " +" .. sale.gems .. " GEMS",
-				C.GoldLight,
+				if sale.gems then "Sale" else "Rarity",
+				if sale.gems
+					then (if sale.auto then "AUTO-SOLD" else "BAG FULL • SOLD") .. " +" .. sale.gems .. " GEMS"
+					else string.upper(rarity),
+				if sale.gems then C.GoldLight else tint,
 				scale(0.15, 0.55),
 				scale(0.67, 0.36),
 				row,
@@ -115,21 +126,100 @@ function ResultKit.list(
 	return list
 end
 
--- Parent is a canvas-sized layer or a result's full-screen shade.
+-- A horizontal icon tile for rewards, loot totals and the consequences of a choice.
+function ResultKit.tile(
+	parent: Frame,
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	image: string,
+	tag: string,
+	value: string,
+	tint: Color3
+)
+	local tile = Kit.frame(name, C.White, position, size, parent)
+	tile.ZIndex = 22
+	Theme.corner(tile, 4)
+	Theme.stroke(tile, tint, 1.5)
+	Theme.gradient(tile, C.Inset:Lerp(tint, 0.22), C.Track, 90)
+	local icon = Theme.icon("Icon", image, scale(0.035, 0.13), scale(0.30, 0.74), tile, false)
+	icon.ZIndex = 23
+	Theme.text("Tag", tag, tint, scale(0.36, 0.12), scale(0.60, 0.29), tile, { strokeThickness = 1.3, zIndex = 23 })
+	local amount = Theme.text(
+		"Value",
+		value,
+		C.White,
+		scale(0.36, 0.45),
+		scale(0.60, 0.44),
+		tile,
+		{ strokeThickness = 1.7, zIndex = 23 }
+	)
+	return amount, icon
+end
+
+-- Match the challenge and trade requests. Keep both names visible for
+-- identity checks, and leave the timer independent of long display names.
+function ResultKit.invite(body: Frame, image: string, action: string, display: string, handle: string, tint: Color3)
+	local panel = Kit.frame("PartnerCard", C.White, scale(0.035, 0.06), scale(0.93, 0.51), body)
+	panel.ZIndex = 7
+	Theme.stroke(panel, tint, 1.4)
+	Theme.gradient(panel, C.PlateTop, C.Inset, 0)
+	local icon = Theme.icon("Icon", image, scale(0.025, 0.12), scale(0.21, 0.76), panel, false)
+	icon.ZIndex = 8
+	local opts = { align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
+	Theme.text("Action", action, tint, scale(0.265, 0.065), scale(0.52, 0.20), panel, opts)
+	Theme.text("Partner", string.upper(display), C.White, scale(0.265, 0.29), scale(0.70, 0.37), panel, opts)
+	Theme.text("Handle", "@" .. handle, C.CyanLight, scale(0.265, 0.70), scale(0.70, 0.21), panel, opts)
+	return Theme.text(
+		"Time",
+		"",
+		C.GoldLight,
+		scale(0.79, 0.06),
+		scale(0.19, 0.21),
+		panel,
+		{ zIndex = 8, strokeThickness = 1.4 }
+	)
+end
+
+function ResultKit.loot(body: Frame, pieces: { Piece }, kept: number)
+	ResultKit.tile(
+		body,
+		"Kept",
+		scale(0.03, 0.04),
+		scale(0.46, 0.22),
+		Icons.Bag,
+		"KEPT",
+		tostring(kept),
+		C.EmeraldLight
+	)
+	ResultKit.tile(
+		body,
+		"Sold",
+		scale(0.51, 0.04),
+		scale(0.46, 0.22),
+		Icons.Gem,
+		"SOLD",
+		tostring(#pieces - kept),
+		C.GoldLight
+	)
+	ResultKit.list(body, pieces, 0.025, 0.30, 0.97, 0.45, 2)
+end
+
+-- Custom artwork occupies the area above the action row. Keep confirmation
+-- callbacks and the one-shot close guard shared by every result.
 function ResultKit.dialog(
 	layer: Instance,
 	title: string,
-	message: string | ((Frame) -> ()),
-	pieces: { Piece },
+	render: (Frame, Theme.Modal) -> (),
 	actions: { Action },
-	cancel: () -> ()
+	cancel: () -> (),
+	size: UDim2?
 )
-	local tall = #pieces > 0 or type(message) == "function"
 	local m = Theme.modal({
 		name = "Decision",
 		parent = layer,
 		title = title,
-		size = scale(0.68, if tall then 0.69 else 0.46),
+		size = size or scale(0.68, 0.69),
 	})
 	m.shade.ZIndex = 80
 	local active = true
@@ -148,24 +238,7 @@ function ResultKit.dialog(
 		go()
 	end
 	local body = m.content
-	if type(message) == "function" then
-		message(body)
-	else
-		local height = if #pieces > 0 then 0.26 else 0.52
-		local copy = Theme.text(
-			"Message",
-			message,
-			C.OffWhite,
-			scale(0.04, 0.04),
-			scale(0.92, height),
-			body,
-			{ strokeThickness = 1.5, zIndex = 21 }
-		)
-		copy.TextWrapped = true
-	end
-	if #pieces > 0 then
-		ResultKit.list(body, pieces, 0.045, 0.32, 0.91, 0.425, 2)
-	end
+	render(body, m)
 	local width = (0.94 - 0.022 * (#actions - 1)) / #actions
 	for i, a in actions do
 		ResultKit.button(
@@ -173,9 +246,9 @@ function ResultKit.dialog(
 			"Choice" .. i,
 			a.label,
 			0.03 + (i - 1) * (width + 0.022),
-			if tall then 0.785 else 0.64,
+			0.785,
 			width,
-			if tall then 0.18 else 0.29,
+			0.18,
 			a.palette,
 			function()
 				choose(a.go)

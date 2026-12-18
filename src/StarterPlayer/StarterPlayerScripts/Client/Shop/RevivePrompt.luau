@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local ResultKit = require(script.Parent.Parent.UI.ResultKit)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 
@@ -97,25 +98,36 @@ function RevivePrompt.reopen(prompt: Prompt)
 	prompt.title = m.titleLabel
 
 	local body = m.content
-	local message = Theme.text(
-		"Message",
-		if prompt.party
-			then "Every hero gets back up at full HP. Anyone in the party can pay, from their own gems."
-			else "Every hero gets back up at full HP and the fight goes on.",
-		C.OffWhite,
-		UDim2.fromScale(0.04, 0.04),
-		UDim2.fromScale(0.92, 0.3),
-		body,
-		{ strokeThickness = 1.5, zIndex = 21 }
-	)
-	message.TextWrapped = true
 	local short = prompt.gems < offer.cost
-	Theme.text(
+	local scale = UDim2.fromScale
+	local tileSize = scale(0.30, 0.335)
+	ResultKit.tile(body, "Health", scale(0.03, 0.055), tileSize, UiIcons.Hp, "FULL TEAM", "100% HP", C.EmeraldLight)
+	ResultKit.tile(
+		body,
 		"Count",
-		`REVIVE {offer.used + 1} OF {offer.most}  •  YOU HAVE {Theme.withCommas(prompt.gems)}`,
-		if short then C.OffWhite else C.GoldLight,
-		UDim2.fromScale(0.04, 0.38),
-		UDim2.fromScale(0.92, 0.15),
+		scale(0.35, 0.055),
+		tileSize,
+		UiIcons.Power,
+		"REVIVE",
+		`{offer.used + 1}/{offer.most}`,
+		C.GoldLight
+	)
+	ResultKit.tile(
+		body,
+		"Balance",
+		scale(0.67, 0.055),
+		tileSize,
+		UiIcons.InfinityGem,
+		if short then `COST {offer.cost}` else "YOU HAVE",
+		if short then `HAVE {Theme.withCommas(prompt.gems)}` else Theme.withCommas(prompt.gems),
+		if short then C.CrimsonLight else C.CyanLight
+	)
+	Theme.text(
+		"Rule",
+		if prompt.party then "ANY PLAYER CAN PAY WITH THEIR OWN GEMS" else "REVIVE THE TEAM AND KEEP FIGHTING",
+		C.OffWhite,
+		scale(0.03, 0.44),
+		scale(0.94, 0.105),
 		body,
 		{ strokeThickness = 1.5, zIndex = 21 }
 	)

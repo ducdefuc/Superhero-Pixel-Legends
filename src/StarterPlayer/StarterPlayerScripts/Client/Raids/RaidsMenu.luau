@@ -1380,25 +1380,39 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		local function stay()
 			confirmLeave = nil
 		end
-		local closeDialog, dialog = ResultKit.dialog(
-			layer,
-			"LEAVE PARTY?",
-			"Your awarded loot stays yours. Leaving stops the group's repeat.",
-			{},
+		local closeDialog, dialog = ResultKit.dialog(layer, "LEAVE PARTY?", function(body)
+			ResultKit.tile(
+				body,
+				"Loot",
+				scale(0.03, 0.085),
+				scale(0.455, 0.59),
+				Icons.Bag,
+				"EARNED LOOT",
+				"KEPT",
+				C.EmeraldLight
+			)
+			ResultKit.tile(
+				body,
+				"Repeat",
+				scale(0.515, 0.085),
+				scale(0.455, 0.59),
+				Icons.Players,
+				"PARTY REPEAT",
+				"STOPS",
+				C.CrimsonLight
+			)
+		end, {
+			{ label = "STAY", palette = P.SpeedNormal, go = stay },
 			{
-				{ label = "STAY", palette = P.SpeedNormal, go = stay },
-				{
-					label = "LEAVE PARTY",
-					palette = P.Leave,
-					go = function()
-						bagAfterLeave = manage == true
-						stay()
-						send("Leave")
-					end,
-				},
+				label = "LEAVE PARTY",
+				palette = P.Leave,
+				go = function()
+					bagAfterLeave = manage == true
+					stay()
+					send("Leave")
+				end,
 			},
-			stay
-		)
+		}, stay, scale(0.59, 0.46))
 		confirmLeave = closeDialog
 		if deadline > 0 then
 			task.spawn(function()
@@ -2312,30 +2326,27 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			end, if spot then "REMOVE" else "CANCEL")
 		elseif page == "Confirm" then
 			modal.titleLabel.Text = "LEAVE PARTY?"
-			local warnBox = Chrome.alertPlate(root, "WarnBox", 0.08, 0.14, 0.84, 0.42, Icons.Slices.Panels.Crimson, 6)
-			Theme.text(
-				"Warning",
-				"YOU WILL LOSE THIS RAID'S REWARDS",
-				C.GoldLight,
-				scale(0.04, 0.18),
-				scale(0.92, 0.34),
+			local warnBox = Chrome.alertPlate(root, "WarnBox", 0.08, 0.115, 0.84, 0.465, Icons.Slices.Panels.Crimson, 6)
+			local size = scale(0.455, 0.72)
+			ResultKit.tile(
 				warnBox,
-				{
-					strokeThickness = 2.0,
-					zIndex = 8,
-				}
+				"ForfeitLoot",
+				scale(0.03, 0.14),
+				size,
+				Icons.Bag,
+				"THIS RAID'S LOOT",
+				"LOST",
+				C.CrimsonLight
 			)
-			Theme.text(
-				"Tip",
-				"YOUR HEROES WILL KEEP FIGHTING ON AUTO",
-				C.OffWhite,
-				scale(0.04, 0.58),
-				scale(0.92, 0.24),
+			ResultKit.tile(
 				warnBox,
-				{
-					strokeThickness = 1.4,
-					zIndex = 8,
-				}
+				"FightOn",
+				scale(0.515, 0.14),
+				size,
+				Icons.Play,
+				"YOUR HEROES",
+				"FIGHT ON AUTO",
+				C.GoldLight
 			)
 			button(root, "Stay", "KEEP FIGHTING", 0.105, 0.651, 0.378, 0.186, P.AutoOn, hide)
 			button(root, "Forfeit", "LEAVE PARTY", 0.522, 0.651, 0.369, 0.186, P.Leave, function()
