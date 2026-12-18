@@ -8,6 +8,12 @@ how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in 
 
 ## Where it stands
 
+- **Battle prompts, 2026-12-18.** Celestial Rush shows the next boss, countdown, reward icons and
+  gear during breaks. The HUD, defeat screen, loot receipts, party warnings, revives, duel and trade
+  prompts use existing pixel art. `tools/verify_results.luau` passed in the local Studio client.
+  Checked all nine Rush breaks on a simulated landscape iPhone 17 Pro. Multiplayer prompts used
+  local test data. Physical touch and live multi-client play remain unverified.
+
 - **Battle results, 2026-12-16.** Implemented the six modes in [the results audit](RESULTS_AUDIT.md)
   in the Codex worktree. Story stops at route boundaries and full bags. Infinite keeps an in-session
   run summary. Origin can retry the same squad. Rush confirms the current break before banking.

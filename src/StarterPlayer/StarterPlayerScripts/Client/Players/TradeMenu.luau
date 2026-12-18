@@ -14,6 +14,7 @@ local Bosses = require(F.WorldBoss.WorldBossDefinitions)
 local Sheets = require(F.Sprites.SpriteSheets)
 local Icons = require(F.UI.UiIcons)
 local Kit = require(script.Parent.Parent.UI.MenuKit)
+local ResultKit = require(script.Parent.Parent.UI.ResultKit)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
 local Sound = require(script.Parent.Parent.Audio.SoundPlayer)
 local Remote = RS.Remotes:WaitForChild("Trade") :: RemoteEvent
@@ -162,7 +163,7 @@ function Menu.request(userId: number)
 end
 
 function Menu.create(parent: Frame)
-	local invite = window(parent, "TradeRequest", "TRADE REQUEST", at(0.45, 0.34))
+	local invite = window(parent, "TradeRequest", "TRADE REQUEST", at(0.49, 0.40))
 	local trade = window(parent, "Trade", "TRADE", at(0.83, 0.81))
 	local toast = label(parent, "TradeNotice", "", C.GoldLight, 0.14, 0.02, 0.72, 0.06)
 	toast.ZIndex = 60
@@ -240,10 +241,14 @@ function Menu.create(parent: Frame)
 	local function showInvite()
 		local body = invite.content
 		body:ClearAllChildren()
-		label(body, "Action", if state.sent then "WAITING FOR" else "TRADE WITH", muted, 0.15, 0.10, 0.70, 0.11)
-		label(body, "Partner", string.upper(state.display), C.White, 0.06, 0.25, 0.88, 0.18)
-		label(body, "Handle", "@" .. state.partner, blue, 0.06, 0.47, 0.88, 0.11)
-		timer = label(body, "Time", "", muted, 0.83, 0.10, 0.15, 0.1)
+		timer = ResultKit.invite(
+			body,
+			Icons.Players,
+			if state.sent then "WAITING FOR" else "TRADE WITH",
+			state.display,
+			state.partner,
+			blue
+		)
 		if state.sent then
 			button(body, "Cancel", "CANCEL", P.Leave, 0.28, 0.69, 0.44, 0.24, cancel)
 		else

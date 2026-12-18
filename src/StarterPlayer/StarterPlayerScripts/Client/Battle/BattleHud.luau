@@ -220,6 +220,8 @@ type WorldMeters = {
 	judgement: SuperheroTheme.Meter,
 }
 
+type PileView = { root: Frame, gems: TextLabel, ore: TextLabel, tokens: TextLabel }
+
 export type Hud = {
 	party: boolean,
 	callbacks: Callbacks,
@@ -232,7 +234,7 @@ export type Hud = {
 	powerLabel: TextLabel,
 	isBossWave: boolean,
 	-- Boss Rush: the wave panel's line for the run's pile (setRushPile).
-	rushPile: string,
+	rushPile: PileView,
 	-- The story stage being fought (nil in Infinite), and the player's best wave in Infinite.
 	stage: StageHud?,
 	bestWave: number,
@@ -294,7 +296,7 @@ local BattleHud = {}
 local function buildWavePanel(
 	hudLayer: Frame,
 	layout: BattleLayout.HudLayout
-): (SuperheroTheme.Panel, TextLabel, TextLabel, ImageLabel, TextLabel, TextLabel)
+): (SuperheroTheme.Panel, TextLabel, TextLabel, ImageLabel, TextLabel, TextLabel, PileView)
 	local panel = SuperheroTheme.panel({
 		name = "WavePanel",
 		position = UDim2.fromOffset(layout.waveCenterX, layout.topY),
@@ -412,7 +414,37 @@ local function buildWavePanel(
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 5 }
 	)
 
-	return panel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel
+	local pile = MenuKit.frame("RushPile", COLORS.Inset, UDim2.new(), UDim2.fromScale(1, 1), bossGroup)
+	pile.BackgroundTransparency = 1
+	pile.Visible = false
+	pile.ZIndex = 5
+	local function amount(name: string, image: string, color: Color3, x: number, width: number)
+		local icon = SuperheroTheme.icon(
+			name .. "Icon",
+			image,
+			UDim2.fromScale(x, 0.12),
+			UDim2.fromScale(0.115, 0.76),
+			pile,
+			false
+		)
+		icon.ZIndex = 6
+		return SuperheroTheme.text(
+			name,
+			"0",
+			color,
+			UDim2.fromScale(x + 0.12, 0.13),
+			UDim2.fromScale(width - 0.13, 0.74),
+			pile,
+			{ zIndex = 6, strokeThickness = 1.1 }
+		)
+	end
+	local pileView = {
+		root = pile,
+		gems = amount("Gems", UiIcons.Gem, COLORS.CyanLight, 0, 0.405),
+		ore = amount("Ore", UiIcons.Ore, COLORS.OffWhite, 0.41, 0.29),
+		tokens = amount("Tokens", UiIcons.Emblem, COLORS.PurpleLight, 0.705, 0.29),
+	}
+	return panel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel, pileView
 end
 
 local function buildControlStrip(
@@ -1700,7 +1732,7 @@ end
 
 function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local initial = BattleLayout.adaptiveHudLayout(PixelCanvas.hudMetrics(layer))
-	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel = buildWavePanel(layer, initial)
+	local wavePanel, waveLabel, bestLabel, bossIcon, bossLine, powerLabel, rushPile = buildWavePanel(layer, initial)
 	local controlStrip, pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer, initial)
 	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter, bossCharge = buildBossBar(layer, initial)
 	local playTile, heroesTile, bagTile, petsTile, moreTile, shopTile = buildLeftRail(layer, initial)
@@ -1721,7 +1753,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		powerLabel = powerLabel,
 		isBossWave = false,
 		party = false,
-		rushPile = "",
+		rushPile = rushPile,
 		stage = nil,
 		bestWave = 0,
 		pauseButton = pauseButton,
@@ -1931,15 +1963,9 @@ end
 -- Boss Rush: the run's pile so far (gems, ore and emblem tokens), on the wave panel in place of
 -- the boss line.
 function BattleHud.setRushPile(hud: Hud, pile: PlayerDataTypes.BossRushPile)
-	hud.rushPile =
-		`PILE {SuperheroTheme.withCommas(pile.gems)} GEMS • {pile.ore} ORE • {pile.emblemTokens} {if pile.emblemTokens
-				== 1
-			then "TOKEN"
-			else "TOKENS"}`
-	local stage = hud.stage
-	if stage and stage.rush then
-		hud.bossLine.Text = hud.rushPile
-	end
+	hud.rushPile.gems.Text = tostring(pile.gems)
+	hud.rushPile.ore.Text = tostring(pile.ore)
+	hud.rushPile.tokens.Text = tostring(pile.emblemTokens)
 end
 
 -- Shows or hides the ADMIN button (the server says whether this player may use admin mode).
@@ -1968,6 +1994,10 @@ end
 -- (setWave) and the difficulty in place of the best wave.
 function BattleHud.setStage(hud: Hud, stage: StageHud?)
 	hud.stage = stage
+	local rush = stage ~= nil and stage.rush == true
+	hud.rushPile.root.Visible = rush
+	hud.bossIcon.Visible = not rush
+	hud.bossLine.Visible = not rush
 	-- Leave room for the ramp and Judgement even when the fight is paused.
 	local world = stage ~= nil and stage.world == true
 	hud.pausedBanner.Position = UDim2.fromScale(0.5, if world then 0.46 else 0.37)
@@ -2015,7 +2045,6 @@ function BattleHud.setWave(hud: Hud, wave: number)
 	elseif stage and stage.rush then
 		hud.waveLabel.Text = `BOSS {wave}/{stage.rounds}`
 		isBoss = true
-		hud.bossLine.Text = hud.rushPile
 	elseif stage then
 		hud.waveLabel.Text = if stage.origin then stage.label else `STAGE {stage.label}`
 		isBoss = stage.bossLast and wave >= stage.rounds

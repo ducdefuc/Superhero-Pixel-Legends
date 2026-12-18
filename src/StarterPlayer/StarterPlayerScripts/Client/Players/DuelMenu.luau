@@ -14,6 +14,7 @@ local Art = require(F.Sprites.HeroArt)
 local Icons = require(F.UI.UiIcons)
 local Client = script.Parent.Parent
 local Sound = require(Client.Audio.SoundPlayer)
+local ResultKit = require(Client.UI.ResultKit)
 local Theme = require(Client.UI.SuperheroTheme)
 local Kit = require(Client.UI.MenuKit)
 local Fighter = require(Client.Battle.FighterView)
@@ -349,7 +350,7 @@ function Duel.request(userId: number)
 	Remote:FireServer("Request", userId)
 end
 function Duel.create(parent: Frame, onStart: () -> ())
-	local prompt = modal(parent, "ChallengePrompt", "CHALLENGE", at(0.49, 0.39))
+	local prompt = modal(parent, "ChallengePrompt", "CHALLENGE", at(0.52, 0.46))
 	local result = modal(parent, "DuelResult", "DUEL RESULT", at(0.588, 0.62))
 	local note = text(parent, "DuelNotice", "", C.GoldLight, 0.135, 0.12, 0.73, 0.065)
 	note.ZIndex = 75
@@ -407,7 +408,16 @@ function Duel.create(parent: Frame, onStart: () -> ())
 		local body = prompt.content
 		body:ClearAllChildren()
 		prompt.titleLabel.Text = "FORFEIT?"
-		text(body, "Warning", "LEAVING COUNTS AS A DEFEAT", coral, 0.06, 0.24, 0.88, 0.14)
+		ResultKit.tile(
+			body,
+			"ForfeitWarning",
+			at(0.042, 0.07),
+			at(0.916, 0.45),
+			Icons.Play,
+			"LEAVING COUNTS AS",
+			"DEFEAT",
+			coral
+		)
 		button(body, "Forfeit", "FORFEIT", P.Leave, 0.042, 0.62, 0.43, 0.236, function()
 			send("Forfeit")
 		end)
@@ -418,20 +428,15 @@ function Duel.create(parent: Frame, onStart: () -> ())
 		local body = prompt.content
 		body:ClearAllChildren()
 		prompt.titleLabel.Text = "CHALLENGE"
-		text(
+		remaining = ResultKit.invite(
 			body,
-			"Action",
+			Icons.Play,
 			if data.sent then "WAITING FOR" else "DUEL REQUEST FROM",
-			C.GoldLight,
-			0.055,
-			0.10,
-			0.89,
-			0.103
+			data.display,
+			data.name,
+			C.GoldLight
 		)
-		text(body, "Player", string.upper(data.display), C.White, 0.04, 0.235, 0.92, 0.16)
-		text(body, "Handle", "@" .. data.name, C.CyanLight, 0.045, 0.43, 0.91, 0.09)
-		text(body, "Rule", "INFINITE MAP  •  AUTO BATTLE", C.White, 0.05, 0.563, 0.90, 0.079)
-		remaining = text(body, "Time", "", C.White, 0.825, 0.105, 0.15, 0.082)
+		text(body, "Rule", "INFINITE MAP  •  AUTO BATTLE", C.White, 0.05, 0.598, 0.90, 0.085)
 		if data.sent then
 			button(body, "Cancel", "CANCEL", P.Leave, 0.26, 0.735, 0.48, 0.2, cancel)
 		else
