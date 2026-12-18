@@ -205,22 +205,7 @@ local function buildGemsPanel(
 	divider.ZIndex = 5
 	divider.Parent = panel.body
 
-	-- Gems: a subtle cyan glow behind the gem icon.
-	local glow = Instance.new("Frame")
-	glow.Name = "GemGlow"
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.45, 0.5)
-	glow.Size = UDim2.fromScale(0.15, 0.72)
-	glow.BackgroundColor3 = COLORS.Cyan
-	glow.BackgroundTransparency = 0.82
-	glow.BorderSizePixel = 0
-	glow.ZIndex = 4
-	glow.Parent = panel.body
-	SuperheroTheme.corner(glow, 8)
-	local glowAspect = Instance.new("UIAspectRatioConstraint")
-	glowAspect.AspectRatio = 1
-	glowAspect.Parent = glow
-
+	-- Gems: the icon sits straight on the panel, with no backing behind it.
 	local gemIcon = SuperheroTheme.icon(
 		"GemIcon",
 		UiIcons.Gem,

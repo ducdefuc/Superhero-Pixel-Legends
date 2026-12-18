@@ -4309,6 +4309,71 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   of the way to 50; the first stage's 90 XP takes a new save to level 3; a save at level 200 stays
   there. The HUD showed "30 / 108 XP" at level 3. No script errors.
 
+### Status colors (2026-12-18)
+
+- **The owner:** every status effect needs its own color, and the texts and descriptions that name
+  one should show it in that color. The owner approved the palette below ("Yes, build it").
+- **The colors** (`StatusEffects.<effect>.color`, also the icon tint): each one reads on the dark
+  navy panels and differs from the others and from white. The closest pairs (still apart) are
+  Freeze and Haste, Confuse and Reflect, Stun and Undying, Hex and Regen.
+
+  | Debuffs | | Buffs | |
+  |---|---|---|---|
+  | Burn | 255, 140, 40 | Shield | 60, 160, 255 |
+  | Poison | 175, 230, 40 | Regen | 120, 250, 150 |
+  | Bleed | 235, 30, 65 | Haste | 40, 215, 255 |
+  | Freeze | 175, 235, 255 | Might | 255, 100, 45 |
+  | Stun | 255, 230, 60 | Guard | 175, 198, 240 |
+  | Time stop | 60, 235, 210 | Taunt | 255, 95, 125 |
+  | Slow | 175, 140, 255 | Undying | 255, 245, 170 |
+  | Weaken | 170, 160, 125 | Reflect | 235, 155, 255 |
+  | Armor break | 255, 170, 130 | | |
+  | Confuse | 255, 100, 215 | | |
+  | Blind | 130, 140, 170 | | |
+  | Seal | 255, 185, 40 | | |
+  | Despair | 105, 120, 250 | | |
+  | Moonless | 165, 80, 245 | | |
+  | Hex | 40, 195, 100 | | |
+  | Flattened | 225, 195, 150 | | |
+
+- **How text names an effect:** with a capital, as its name or one of the forms in
+  `StatusEffects` `FORMS` ("Stuns", "Burning", "Armor break", "Time stopped"). A lowercase word stays
+  plain on purpose: "the ground burns" isn't Burn. A kit's team boost, cut and haste are written as
+  the effects they are: "Every hero gets Might and Guard for 6s (20% more damage, 15% less damage
+  taken)". Old wording was brought in line in `HeroStats`, `Passives`, `PetDefinitions` and three
+  boss tips (for example "breaks armor by 20%" is now "gives it 20% Armor break").
+- **The helper:** `StatusEffects.richText(text, upper?)` wraps each named effect in a RichText
+  `<font color>` tag (and puts the text in capitals when `upper` is set). It keeps tags and entities
+  already in the text, leaves a name inside another color tag alone and escapes a stray `<`, `>` or
+  `&`. `StatusEffects.escape` escapes a plain name. `StatusEffects.hex` gives an effect's color.
+- **Where it shows:** every screen with ability text turns on `RichText` and goes through the helper:
+  the hero dossier (`AbilitySwitch`, so the Heroes menu, hero details and the recruit preview), the
+  BAG and GEAR pages, the gear picker, the gear preview, pets (skill), Boss Rush, Origin Boss and
+  Raids (boss info, traits, specials, tips and their gear drops), player inspect and the auction
+  forms. `AbilitySwitch` measures `ContentText`, so the tags don't count toward the scroll height.
+- **Left out:** pet passives (stat lines that never name an effect), battle popups (one color each)
+  and the admin TEST LAB.
+- **Tested in Studio:** all 733 texts (88 heroes with their ascended lines, every gear piece, pet
+  and boss text) went through the helper in both cases with matched tags and unchanged words, and
+  every effect a kit gives is named in its text (two known exceptions: Infinity Mad Robot's Blind
+  is in its passive, and Job Master's copied Armor break comes from the copied ultimate). In a
+  playtest the dossier (Job Master's COPYCAT COMBO, Red Witch's CHAOS MAGIC), the BAG, two pet skills
+  and the Raid I INTEL showed the names in color with no raw tags and nothing cut off. No script
+  errors.
+- **Tap a name to read it** (the owner, same day, instead of a STATUS EFFECTS page: "make it so its
+  clickable, and if they click they can read what it does"). `Client/UI/StatusTip.luau`: tapping a
+  colored name opens a small tip above it (below when there's no room) with the effect's icon, its
+  name in its color, BUFF or DEBUFF and what it does (`StatusEffects.<effect>.tip`). A tap anywhere
+  closes it, a tap on another name opens that one, and it goes when the label changes or its menu
+  closes. The tip has no numbers on purpose: the text the name is in gives them ("20% Armor
+  break"), so the tip says what the effect is ("Takes more damage").
+  - A label can't make one word a button, so `StatusTip.attach(label)` listens for taps on the
+    whole label and finds the word from its layout: `StatusEffects.find` gives where each name is in
+    the label's `ContentText`, and `TextService` measures which line each name wraps onto and where
+    it starts and ends there (with the label's alignment, padding and, for a `TextScaled` label, the
+    size it drew at). A press that moves (a scroll) opens nothing. Every label above that goes
+    through `richText` is attached.
+
 ## After the first release
 
 The three boss modes come first: the owner wants them right after the first release. Their order

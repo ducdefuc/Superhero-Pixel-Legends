@@ -134,6 +134,9 @@ export type RewardsView = {
 	achievementsClaimed: { string },
 	-- How many things can be claimed right now (the MORE tile's red dot).
 	claimable: number,
+	-- The codes that still work, A to Z, and whether this player used each (the CODES page's buttons).
+	-- Only their names: what they pay stays on the server.
+	codes: { { code: string, used: boolean } },
 }
 
 -- One Robux purchase or gift, for support questions (ShopService): when, what (a pack id, "Pass",

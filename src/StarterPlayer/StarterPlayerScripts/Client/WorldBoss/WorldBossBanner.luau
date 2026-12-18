@@ -148,7 +148,7 @@ function WorldBossBanner.create(hudLayer: Frame, alertLayer: Frame, callbacks: C
 	})
 
 	-- =========================================================================
-	-- 2) WORLDWIDE BOSS ENDED ALERT (on alertLayer — visible everywhere)
+	-- 2) WORLDWIDE BOSS ENDED ALERT (on alertLayer — the HUD, so it sits under menus too)
 	-- =========================================================================
 	local alertBtn = Instance.new("TextButton")
 	alertBtn.Name = "WorldBossEndAlert"

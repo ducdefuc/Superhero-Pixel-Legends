@@ -6,8 +6,10 @@ local C = require(F.Auction.AuctionConfig)
 local Shop = require(F.Shop.ShopConfig)
 local Heroes = require(F.Heroes.HeroDefinitions)
 local Icons = require(F.UI.UiIcons)
+local StatusEffects = require(F.Battle.StatusEffects)
 local More = require(script.Parent.MoreKit)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
+local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local K = require(script.Parent.AuctionKit)
 local text, button, fmt = K.text, K.button, K.format
 local at = UDim2.fromScale
@@ -23,9 +25,9 @@ function Forms.details(panel, item, close)
 	local lines = K.details(item)
 	text(panel, string.upper(lines[1]), 0.32, 0.288, 0.625, 0.059, P.White, true)
 	for i = 2, #lines do
-		text(
+		local line = text(
 			panel,
-			string.upper(lines[i]),
+			StatusEffects.richText(lines[i], true),
 			0.055,
 			0.399 + (i - 2) * 0.128,
 			0.89,
@@ -33,6 +35,8 @@ function Forms.details(panel, item, close)
 			if i == 2 then P.CyanLight else P.White,
 			true
 		)
+		line.RichText = true
+		StatusTip.attach(line)
 	end
 	button(panel, "BACK", 0.32, 0.803, 0.36, 0.136, "Slate", close)
 end
@@ -107,9 +111,9 @@ function Forms.sell(root, v, inspect, submit)
 		text(panel, name, x, if single then 0.084 else 0.057, width, 0.083, color, true)
 		text(panel, kind, x, if single then 0.205 else 0.16, width, 0.052, P.Muted, true)
 		local lines = K.details(item)
-		text(
+		local detail = text(
 			panel,
-			string.upper(lines[2] or lines[1]),
+			StatusEffects.richText(lines[2] or lines[1], true),
 			x,
 			if single then 0.305 else 0.231,
 			width,
@@ -117,6 +121,8 @@ function Forms.sell(root, v, inspect, submit)
 			P.White,
 			true
 		)
+		detail.RichText = true
+		StatusTip.attach(detail)
 		local count = 1
 		if not single then
 			local qty = text(panel, "", 0.04, 0.345, 0.406, 0.076, P.White)

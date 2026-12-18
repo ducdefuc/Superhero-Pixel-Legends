@@ -796,10 +796,10 @@ end
 -- Where each class stands in a team picked for the player: tanks in front, ranged at the back.
 local ROLE_PLACE: { [string]: number } = { Tank = 1, Fighter = 2, Support = 3, Range = 4 }
 
--- The strongest team the player can field: their most powerful heroes (HeroStats.power, at their
--- level and grade, with their gear, emblem and pet), as many as a team holds, tanks in front and ranged heroes at
--- the back. Empty if they own no heroes.
-function Progress.bestTeam(data: SaveData, origin: string?): { string }
+-- The player's most powerful heroes (HeroStats.power, at their level and grade, with their gear,
+-- emblem and pet), only `origin`'s when one is given, as many as a team holds, strongest first; and
+-- the order a team picked for the player puts them in: tanks in front, ranged heroes at the back.
+local function strongest(data: SaveData, origin: string?): ({ string }, (a: string, b: string) -> boolean)
 	local power: { [string]: number } = {}
 	local ids: { string } = {}
 	local bonuses = EmblemStats.heroBonuses(
@@ -821,16 +821,60 @@ function Progress.bestTeam(data: SaveData, origin: string?): { string }
 		return a < b
 	end
 	table.sort(ids, stronger)
-	local team = table.move(ids, 1, math.min(#ids, #BattleConfig.HERO_HOME_X), 1, {})
-	table.sort(team, function(a: string, b: string): boolean
+	local function inLine(a: string, b: string): boolean
 		local placeA = ROLE_PLACE[HeroDefinitions[a].role] or 0
 		local placeB = ROLE_PLACE[HeroDefinitions[b].role] or 0
 		if placeA ~= placeB then
 			return placeA < placeB
 		end
 		return stronger(a, b)
-	end)
+	end
+	return table.move(ids, 1, math.min(#ids, TeamSlots.SIZE), 1, {}), inLine
+end
+
+-- The strongest team the player can field: their most powerful heroes, as many as a team holds,
+-- tanks in front and ranged heroes at the back. Empty if they own no heroes.
+function Progress.bestTeam(data: SaveData, origin: string?): { string }
+	local team, inLine = strongest(data, origin)
+	table.sort(team, inLine)
 	return team
+end
+
+-- EQUIP BEST (the Auto Equip Best pass; owner 2026-12-18: the strongest heroes, not gear): `team`
+-- (one entry per place, TeamSlots) filled with the player's most powerful heroes, as many as a team
+-- holds. One already on the team keeps its place; the others take the open places front first,
+-- tanks before ranged heroes (as bestTeam). The save doesn't change: the Heroes menu shows the team
+-- and saves it with its other teams when it closes.
+function Progress.equipBest(data: SaveData, team: { string }): { string }
+	local best, inLine = strongest(data, nil)
+	local picked: { [string]: boolean } = {}
+	for _, heroId in best do
+		picked[heroId] = true
+	end
+	local places = TeamSlots.padded(team)
+	local kept: { [string]: boolean } = {}
+	for index, heroId in places do
+		if picked[heroId] and not kept[heroId] then
+			kept[heroId] = true
+		else
+			places[index] = TeamSlots.OPEN
+		end
+	end
+	local newcomers: { string } = {}
+	for _, heroId in best do
+		if not kept[heroId] then
+			table.insert(newcomers, heroId)
+		end
+	end
+	table.sort(newcomers, inLine)
+	for _, heroId in newcomers do
+		local open = TeamSlots.firstOpen(places)
+		if open == nil then
+			break
+		end
+		places[open] = heroId
+	end
+	return places
 end
 
 -- The team to fight with, each hero in its place (TeamSlots), with its level, grade and what its gear

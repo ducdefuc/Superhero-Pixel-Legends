@@ -10,7 +10,7 @@ and 4x nearest-neighbour upscaling so the art stays sharp with `ResampleMode = P
   - Packs: piles of 1, 2, 3, 5 and 8 Infinity Gems with sparkles, bigger pack, bigger pile.
   - Pass badges: a round medallion in the pass's colours (ShopConfig.PASSES top/deep), a symbol
     (the game's own icons where one fits: gem, speed, scroll, sword, boss, shield, emblem, bag,
-    pets; a crown, a clover and a skip mark drawn here) and a tag in a 3x5 pixel font (2X, 3X,
+    pets, heroes; a crown, a clover and a skip mark drawn here) and a tag in a 3x5 pixel font (2X, 3X,
     VIP, SKIP, AUTO, +200, +100).
 
 Outputs (base size -> upload size):
@@ -318,32 +318,6 @@ CHEST = [
     ".kkkkkkkkkkkkkkk..",
 ]
 
-ARMOR_COLORS = {
-    "k": INK,
-    "W": WHITE,
-    "s": (220, 234, 255, 255),
-    "S": (150, 170, 204, 255),
-    "d": (86, 104, 140, 255),
-    "D": (48, 60, 88, 255),
-    "y": (255, 206, 52, 255),
-    "g": (236, 148, 24, 255),
-}
-# A chestplate with gold trim.
-ARMOR = [
-    "..kkk......kkk..",
-    ".kssSk....kSdDk.",
-    "kssSSdkkkkdSdDDk",
-    "ksSSdykyykydSdDk",
-    "kSSdddyggydddDDk",
-    ".kSSddyggyddDDk.",
-    ".kSSdddyydddDDk.",
-    "..kSdddyydddDk..",
-    "..kSdddyydddDk..",
-    "..kSSddyyddDDk..",
-    "..kgSSdyydDDgk..",
-    "...kggggggggk...",
-    "....kkkkkkkk....",
-]
 CHECK_COLORS = {"k": INK, "L": (178, 255, 170, 255), "l": (86, 224, 104, 255), "e": (34, 160, 70, 255)}
 CHECK = [
     ".......kk",
@@ -496,9 +470,10 @@ PASSES: dict[str, dict] = {
     "AutoEquip": {
         "top": (96, 110, 136),
         "deep": (36, 42, 60),
-        "symbol": lambda: from_rows(ARMOR, ARMOR_COLORS),
-        "symbol_y": 16,
-        "extras": [lambda: (from_rows(CHECK, CHECK_COLORS), 24, 14)],
+        # EQUIP BEST picks the strongest heroes (owner, 2026-12-18): a hero, ticked.
+        "symbol": lambda: game_icon("icon_heroes"),
+        "symbol_y": 15,
+        "extras": [lambda: (from_rows(CHECK, CHECK_COLORS), 25, 14)],
         "tag": "AUTO",
     },
     "InstantEmblem": {

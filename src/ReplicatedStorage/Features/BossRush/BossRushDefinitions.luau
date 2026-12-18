@@ -219,7 +219,7 @@ BossRushDefinitions.BOSSES = {
 		ability = "Sentence of Extinction",
 		word = "DOOM!",
 		special = "65% ATK, then 95–175% as his HP falls. Flattens all for 6s and Seals the most charged.",
-		info = "Arish crushes a dying sun. The less life he has, the harder its core hits. Save shields for the last stretch. Melee.",
+		info = "Arish crushes a dying sun. The less life he has, the harder its core hits. Save Shields for the last stretch. Melee.",
 		items = {
 			"PlanetbreakerScepter",
 			"ArmorOfTheFinalVerdict",

@@ -155,7 +155,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 					status = { effect = "Regen", seconds = 4, strength = 0.025 },
 				},
 			},
-			text = "Slices go to the two heroes with the least HP left: each heals {1.heal}% of their max HP, and {1.status.strength}% more every second for {1.status.seconds}s",
+			text = "Slices go to the two heroes with the least HP left: each heals {1.heal}% of their max HP and gets Regen, {1.status.strength}% more every second for {1.status.seconds}s",
 		},
 	},
 	-- A flying ant that sends a swarm at the enemy.
@@ -200,7 +200,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 					status = { effect = "Might", seconds = 4, strength = 0.1 },
 				},
 			},
-			text = "Every hero gets {1.energy} energy, heals {1.heal}% of their max HP and deals {1.status.strength}% more damage for {1.status.seconds}s",
+			text = "Every hero gets {1.energy} energy, heals {1.heal}% of their max HP and gets Might for {1.status.seconds}s: {1.status.strength}% more damage",
 		},
 	},
 	-- A big walrus on wheels, with round shields among its effects.
@@ -215,7 +215,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "HUB-LOCK!",
 			cooldown = 15,
 			steps = { { target = "Team", shield = 0.13, seconds = 6 } },
-			text = "Every hero gets a shield of {1.shield}% of their max HP for {1.seconds}s",
+			text = "Every hero gets a Shield of {1.shield}% of their max HP for {1.seconds}s",
 		},
 	},
 	-- A robot rabbit on spider legs that blasts sound waves.
@@ -230,7 +230,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "KRRR-EEP!",
 			cooldown = 15,
 			steps = { { target = "AllInReach", damage = 0.6, stun = 0.6, status = { effect = "Seal", seconds = 3 } } },
-			text = "{1.damage}x the team's average attack to every enemy, stuns them for {1.stun}s and Seals them for {1.status.seconds}s: no specials",
+			text = "{1.damage}x the team's average attack to every enemy, Stuns them for {1.stun}s and Seals them for {1.status.seconds}s: no specials",
 		},
 	},
 
@@ -251,7 +251,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				{ target = "Back", damage = 2.5, hits = 3, status = { effect = "Bleed", seconds = 4, strength = 0.1 } },
 				{ target = "LeastHpHit", status = { effect = "Moonless", seconds = 5, strength = 0.2 } },
 			},
-			text = "{1.hits} quills of {1.damage}x the team's average attack, each on the enemy at the back: it Bleeds for {1.status.seconds}s, and for {2.status.seconds}s it takes {2.status.strength}% more damage and can't be healed",
+			text = "{1.hits} quills of {1.damage}x the team's average attack, each on the enemy at the back: it Bleeds for {1.status.seconds}s, and is Moonless for {2.status.seconds}s: it takes {2.status.strength}% more damage and can't be healed",
 		},
 	},
 	-- A ghost dog: hits pass through it, and its effects include a shield.
@@ -281,7 +281,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "STAY BACK!",
 			cooldown = 10,
 			steps = { { target = "Team", damageTaken = 0.74, seconds = 4 } },
-			text = "The team takes {1.damageTaken}% less damage for {1.seconds}s",
+			text = "The team gets Guard for {1.seconds}s: {1.damageTaken}% less damage taken",
 		},
 	},
 	-- A white ram that charges horns first.
@@ -298,7 +298,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			steps = {
 				{ target = "Front", damage = 5, status = { effect = "ArmorBreak", seconds = 5, strength = 0.2 } },
 			},
-			text = "{1.damage}x the team's average attack to the enemy at the front, and breaks its armor: it takes {1.status.strength}% more damage for {1.status.seconds}s",
+			text = "{1.damage}x the team's average attack to the enemy at the front, and gives it Armor break: it takes {1.status.strength}% more damage for {1.status.seconds}s",
 		},
 	},
 	-- Toothlasher's dark partner, with a rainbow and lightning that speed the team up.
@@ -313,7 +313,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			word = "GO-GO-GO!",
 			cooldown = 15,
 			steps = { { target = "Team", haste = 1.22, seconds = 5 } },
-			text = "The team attacks {1.haste}x as fast for {1.seconds}s",
+			text = "The team gets Haste for {1.seconds}s: attacks {1.haste}x as fast",
 		},
 	},
 
@@ -371,7 +371,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				{ target = "AllInReach", stun = 1 },
 				{ target = "Team", status = { effect = "Regen", seconds = 7, strength = 0.02 } },
 			},
-			text = "Roots hold every enemy in reach for {1.stun}s, and every hero heals {2.status.strength}% of their max HP every second for {2.status.seconds}s",
+			text = "Roots Stun every enemy in reach for {1.stun}s, and every hero gets Regen: {2.status.strength}% of their max HP every second for {2.status.seconds}s",
 		},
 	},
 	-- A purple dragon that breathes fire.
@@ -422,7 +422,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				{ target = "Back", stun = 2 },
 				{ target = "AllVisible", status = { effect = "Weaken", seconds = 4, strength = 0.3 } },
 			},
-			text = "Lifts the back enemy in reach for {1.stun}s, and every enemy on the screen deals {2.status.strength}% less damage for {2.status.seconds}s (Weaken)",
+			text = "Lifts the back enemy in reach and Stuns it for {1.stun}s, and every enemy on the screen deals {2.status.strength}% less damage for {2.status.seconds}s (Weaken)",
 		},
 	},
 
@@ -443,7 +443,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				{ target = "MostHp", damage = 13, status = { effect = "Weaken", seconds = 5, strength = 0.3 } },
 				{ target = "LeastHpHit", status = { effect = "Seal", seconds = 4 } },
 			},
-			text = "{1.damage}x the team's average attack to the enemy with the most HP: it deals {1.status.strength}% less damage for {1.status.seconds}s and is Sealed for {2.status.seconds}s (no special)",
+			text = "{1.damage}x the team's average attack to the enemy with the most HP: it is Weakened ({1.status.strength}% less damage) for {1.status.seconds}s and Sealed for {2.status.seconds}s (no special)",
 		},
 	},
 	-- A caped frog with a hammer whose lightning charges the team's ultimates.
@@ -461,7 +461,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				{ target = "AllVisible", damage = 2 },
 				{ target = "Team", haste = 1.2, seconds = 5 },
 			},
-			text = "Lightning strikes every enemy on the screen for {1.damage}x the team's average attack, and the team attacks {2.haste}x as fast for {2.seconds}s",
+			text = "Lightning strikes every enemy on the screen for {1.damage}x the team's average attack, and the team gets Haste for {2.seconds}s: attacks {2.haste}x as fast",
 		},
 	},
 	-- A black wolf with a green spirit wolf.
@@ -498,7 +498,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 			steps = {
 				{ target = "AllVisible", damage = 4, status = { effect = "ArmorBreak", seconds = 4, strength = 0.2 } },
 			},
-			text = "{1.damage}x the team's average attack to every enemy on the screen, and the roar cracks their armor: they take {1.status.strength}% more damage for {1.status.seconds}s",
+			text = "{1.damage}x the team's average attack to every enemy on the screen, and the roar gives them Armor break: they take {1.status.strength}% more damage for {1.status.seconds}s",
 		},
 	},
 	-- An armored beast covered in plates, with shields among its effects.
@@ -516,7 +516,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				{ target = "Team", damageTaken = 0.5, seconds = 2 },
 				{ target = "Team", delay = 2, status = { effect = "Reflect", seconds = 8, strength = 0.6 } },
 			},
-			text = "Its plates close over the team, which takes {1.damageTaken}% less damage for {1.seconds}s; then they open into spikes, and every hero sends {2.status.strength}% of the damage they take back for {2.status.seconds}s",
+			text = "Its plates close over the team, which gets Guard for {1.seconds}s ({1.damageTaken}% less damage); then they open into spikes, and every hero gets Reflect for {2.status.seconds}s: they send {2.status.strength}% of the damage they take back",
 		},
 	},
 
@@ -537,7 +537,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				{ target = "Team", damageTaken = 0.52, seconds = 3 },
 				{ target = "Team", damageTaken = 0.7, seconds = 6, delay = 3 },
 			},
-			text = "The team takes {1.damageTaken}% less damage for {1.seconds}s, then {2.damageTaken}% less for {2.seconds}s",
+			text = "The team gets Guard: {1.damageTaken}% less damage taken for {1.seconds}s, then {2.damageTaken}% less for {2.seconds}s",
 		},
 	},
 	-- A giant green dragon that fires green energy.
@@ -555,7 +555,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				{ target = "MostHp", damage = 10, status = { effect = "ArmorBreak", seconds = 5, strength = 0.25 } },
 				{ target = "AllInReach", damage = 4, status = { effect = "Slow", seconds = 3, strength = 0.2 } },
 			},
-			text = "{1.damage}x the team's average attack to the enemy with the most HP, breaking its armor {1.status.strength}% for {1.status.seconds}s, then {2.damage}x to every enemy, Slowing them {2.status.strength}% for {2.status.seconds}s",
+			text = "{1.damage}x the team's average attack to the enemy with the most HP, giving it {1.status.strength}% Armor break for {1.status.seconds}s, then {2.damage}x to every enemy, Slowing them {2.status.strength}% for {2.status.seconds}s",
 		},
 	},
 
@@ -599,7 +599,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
 				},
 			},
 			revive = { hpPerHero = 0.25, hpCap = 0.25, heal = 0.2, energy = 15 },
-			text = "Every hero heals {1.heal}% of their max HP, gets {1.energy} energy, and heals {1.status.strength}% more every second for {1.status.seconds}s. Once a wave, if a hero is down, the last to fall gets back up with {revive.hpCap}% of their max HP",
+			text = "Every hero heals {1.heal}% of their max HP, gets {1.energy} energy, and gets Regen, {1.status.strength}% more every second for {1.status.seconds}s. Once a wave, if a hero is down, the last to fall gets back up with {revive.hpCap}% of their max HP",
 		},
 	},
 }

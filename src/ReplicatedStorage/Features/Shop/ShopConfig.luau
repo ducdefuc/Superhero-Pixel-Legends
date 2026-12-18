@@ -1,11 +1,14 @@
 --!strict
 -- The Robux shop (docs/MONETIZATION.md, owner 2026-12-16): the gamepasses, the Infinity Gem packs
--- (the only developer products besides each pass's gift product), what Infinity Gems buy and the
--- limits. Prices and numbers are Claude's proposals.
+-- (the only developer products besides each pass's gift product and the +1 Auction Slot), what
+-- Infinity Gems buy and the limits. The Robux prices are the owner's (2026-12-18); the pack amounts
+-- are Claude's proposal for those prices, which the owner chose (2026-12-18: each bigger pack gives
+-- more gems per Robux); the rest are proposals.
 --
--- The Roblox ids are 0 until the passes and products are created on the Creator Dashboard (M6);
--- the shop shows a thing with a 0 id as not on sale yet. `price` is what the shop shows until it
--- has read the real price from Roblox (MarketplaceService:GetProductInfo); keep them the same.
+-- The Roblox ids are the game passes and developer products created on the experience (M6,
+-- 2026-12-18, universe 10782365548); a 0 id would show as not on sale yet. `price` is what the shop
+-- shows until it has read the real price from Roblox (MarketplaceService:GetProductInfo); keep them
+-- the same as the Creator Dashboard's.
 
 export type Pass = {
 	id: string,
@@ -35,8 +38,8 @@ export type Pack = {
 }
 
 local ShopConfig = {
-	-- Created with the rest of the developer products in M6.
-	AUCTION_SLOT_PRODUCT = 0,
+	-- The +1 Auction Slot developer product (docs/AUCTION_HOUSE.md, "Extra slots").
+	AUCTION_SLOT_PRODUCT = 3747383675,
 	AUCTION_SLOT_PRICE = 50,
 	-- The shop's tabs, left to right.
 	TABS = { "Infinity", "Passes" },
@@ -62,9 +65,9 @@ local ShopConfig = {
 			id = "VIP",
 			name = "VIP",
 			blurb = "+25% GEMS, A DAILY 2,000 GEMS + 5 INFINITY GEMS AND A GOLD VIP TAG",
-			price = 349,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 199,
+			gamePassId = 2128964462,
+			giftProductId = 3747383794,
 			top = Color3.fromRGB(186, 128, 24),
 			deep = Color3.fromRGB(92, 52, 8),
 		},
@@ -72,9 +75,9 @@ local ShopConfig = {
 			id = "DoubleGems",
 			name = "2X GEMS",
 			blurb = "DOUBLE THE GEMS EVERY FIGHT PAYS, OFFLINE LOOT TOO",
-			price = 399,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 249,
+			gamePassId = 2132306345,
+			giftProductId = 3747383810,
 			top = Color3.fromRGB(32, 138, 236),
 			deep = Color3.fromRGB(14, 48, 112),
 		},
@@ -82,9 +85,9 @@ local ShopConfig = {
 			id = "DoubleLuck",
 			name = "2X RECRUIT LUCK",
 			blurb = "DOUBLE THE CHANCE OF LEGENDARY AND BETTER ON EVERY RECRUIT",
-			price = 449,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 199,
+			gamePassId = 2130356460,
+			giftProductId = 3747383827,
 			top = Color3.fromRGB(44, 164, 92),
 			deep = Color3.fromRGB(14, 70, 38),
 			randomItem = true,
@@ -93,9 +96,9 @@ local ShopConfig = {
 			id = "TripleSpeed",
 			name = "3X SPEED",
 			blurb = "FIGHT AT 3X SPEED (2X IS FREE)",
-			price = 149,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 49,
+			gamePassId = 2130284468,
+			giftProductId = 3747383923,
 			top = Color3.fromRGB(24, 170, 206),
 			deep = Color3.fromRGB(10, 66, 102),
 		},
@@ -103,9 +106,9 @@ local ShopConfig = {
 			id = "SkipReveal",
 			name = "SKIP RECRUIT ANIMATION",
 			blurb = "GO STRAIGHT TO THE RESULTS OF EVERY RECRUIT",
-			price = 99,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 49,
+			gamePassId = 2132312356,
+			giftProductId = 3747383946,
 			top = Color3.fromRGB(196, 44, 150),
 			deep = Color3.fromRGB(84, 14, 70),
 		},
@@ -113,9 +116,9 @@ local ShopConfig = {
 			id = "DoubleHeroXp",
 			name = "2X HERO XP",
 			blurb = "HEROES EARN DOUBLE XP BY FIGHTING",
-			price = 249,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 29,
+			gamePassId = 2129128467,
+			giftProductId = 3747383967,
 			top = Color3.fromRGB(124, 72, 214),
 			deep = Color3.fromRGB(50, 24, 104),
 		},
@@ -123,9 +126,9 @@ local ShopConfig = {
 			id = "DoubleDrops",
 			name = "2X GEAR & BOSS DROPS",
 			blurb = "DOUBLE THE CHANCE OF EVERY GEAR DROP AND DOUBLE WORLD BOSS LOOT BAGS",
-			price = 399,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 199,
+			gamePassId = 2130506446,
+			giftProductId = 3747384053,
 			top = Color3.fromRGB(214, 84, 30),
 			deep = Color3.fromRGB(100, 30, 10),
 		},
@@ -133,19 +136,19 @@ local ShopConfig = {
 			id = "SkipFight",
 			name = "SKIP FIGHT",
 			blurb = "WIN ANY STORY STAGE YOU'VE CLEARED BEFORE INSTANTLY, WITH ITS FULL PAY",
-			price = 299,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 99,
+			gamePassId = 2132162395,
+			giftProductId = 3747384067,
 			top = Color3.fromRGB(200, 40, 56),
 			deep = Color3.fromRGB(88, 12, 24),
 		},
 		AutoEquip = {
 			id = "AutoEquip",
 			name = "AUTO EQUIP BEST",
-			blurb = "ONE TAP PUTS YOUR STRONGEST GEAR ON EVERY HERO IN THE TEAM",
-			price = 149,
-			gamePassId = 0,
-			giftProductId = 0,
+			blurb = "ONE TAP FILLS THE TEAM WITH YOUR 4 STRONGEST HEROES BY POWER",
+			price = 49,
+			gamePassId = 2130350454,
+			giftProductId = 3747384092,
 			top = Color3.fromRGB(96, 110, 136),
 			deep = Color3.fromRGB(36, 42, 60),
 		},
@@ -153,9 +156,9 @@ local ShopConfig = {
 			id = "InstantEmblem",
 			name = "INSTANT EMBLEM ROLL",
 			blurb = "ROLL MANY EMBLEMS AT ONCE, INSTANTLY: THE BEST ONE IS KEPT",
-			price = 249,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 69,
+			gamePassId = 2130098482,
+			giftProductId = 3747384174,
 			top = Color3.fromRGB(168, 36, 46),
 			deep = Color3.fromRGB(72, 10, 18),
 		},
@@ -163,9 +166,9 @@ local ShopConfig = {
 			id = "BiggerBag",
 			name = "BIGGER BAG",
 			blurb = "+200 GEAR BAG SLOTS (300 IN ALL)",
-			price = 199,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 39,
+			gamePassId = 2132810268,
+			giftProductId = 3747384180,
 			top = Color3.fromRGB(150, 92, 44),
 			deep = Color3.fromRGB(68, 36, 14),
 		},
@@ -173,9 +176,9 @@ local ShopConfig = {
 			id = "BiggerPetBag",
 			name = "BIGGER PET BAG",
 			blurb = "+100 PET SLOTS (200 IN ALL)",
-			price = 199,
-			gamePassId = 0,
-			giftProductId = 0,
+			price = 39,
+			gamePassId = 2132648285,
+			giftProductId = 3747384190,
 			top = Color3.fromRGB(24, 160, 140),
 			deep = Color3.fromRGB(8, 66, 60),
 		},
@@ -183,11 +186,18 @@ local ShopConfig = {
 
 	-- The Infinity Gem packs, smallest first.
 	PACKS = {
-		{ id = "Pouch", name = "INFINITY POUCH", gems = 100, price = 49, productId = 0 },
-		{ id = "Handful", name = "INFINITY HANDFUL", gems = 1000, price = 99, productId = 0 },
-		{ id = "Stack", name = "INFINITY STACK", gems = 2500, price = 249, productId = 0, tag = "POPULAR" },
-		{ id = "Chest", name = "INFINITY CHEST", gems = 5000, price = 499, productId = 0 },
-		{ id = "Vault", name = "INFINITY VAULT", gems = 10000, price = 999, productId = 0, tag = "BEST VALUE" },
+		{ id = "Pouch", name = "INFINITY POUCH", gems = 200, price = 19, productId = 3747383500 },
+		{ id = "Handful", name = "INFINITY HANDFUL", gems = 1100, price = 99, productId = 3747383517 },
+		{ id = "Stack", name = "INFINITY STACK", gems = 2400, price = 199, productId = 3747383537, tag = "POPULAR" },
+		{ id = "Chest", name = "INFINITY CHEST", gems = 5200, price = 399, productId = 3747383635 },
+		{
+			id = "Vault",
+			name = "INFINITY VAULT",
+			gems = 10000,
+			price = 699,
+			productId = 3747383659,
+			tag = "BEST VALUE",
+		},
 	} :: { Pack },
 	-- The first buy of each pack gives this many times its gems.
 	FIRST_BUY_TIMES = 2,

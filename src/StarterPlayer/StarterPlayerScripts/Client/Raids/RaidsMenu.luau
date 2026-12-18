@@ -26,6 +26,7 @@ local Emblems = require(F.Emblems.EmblemStats)
 local Pets = require(F.Pets.PetStats)
 local Gear = require(F.Gear.GearDefinitions)
 local Stats = require(F.Gear.GearStats)
+local StatusEffects = require(F.Battle.StatusEffects)
 local Sheets = require(F.Sprites.SpriteSheets)
 local HeroArt = require(F.Sprites.HeroArt)
 local Icons = require(F.UI.UiIcons)
@@ -33,6 +34,7 @@ local ResultKit = require(Client.UI.ResultKit)
 local Passes = require(F.Shop.Passes)
 local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
+local StatusTip = require(Client.UI.StatusTip)
 local Sound = require(Client.Audio.SoundPlayer)
 local UI = require(Client.WorldBoss.WorldUI)
 local Chrome = require(script.Parent.RaidChrome)
@@ -609,7 +611,9 @@ local function buildItemPopup(parent: Frame)
 		if pName then
 			passiveTitle.Text = string.upper(pName)
 			passiveMeta.Text = "PASSIVE"
-			passiveBody.Text = pDesc or ""
+			passiveBody.RichText = true
+			StatusTip.attach(passiveBody)
+			passiveBody.Text = StatusEffects.richText(pDesc or "")
 		end
 
 		local aName, aDesc, cd = Stats.describeAbility(gearId, 1)
@@ -617,7 +621,9 @@ local function buildItemPopup(parent: Frame)
 		if aName then
 			abilityTitle.Text = string.upper(aName)
 			abilityMeta.Text = `CD {cd}S`
-			abilityBody.Text = aDesc or ""
+			abilityBody.RichText = true
+			StatusTip.attach(abilityBody)
+			abilityBody.Text = StatusEffects.richText(aDesc or "")
 		end
 
 		descScroll.CanvasPosition = Vector2.zero
@@ -826,13 +832,17 @@ local function buildIntelPopup(parent: Frame)
 		subLabel.Text = `{boss.title}  •  {string.upper(boss.origin)}`
 
 		sections[1].title.Text = "STRATEGY"
-		sections[1].body.Text = boss.tip
+		for _, section in sections do
+			section.body.RichText = true
+			StatusTip.attach(section.body)
+		end
+		sections[1].body.Text = StatusEffects.richText(boss.tip)
 		sections[2].title.Text = string.upper(boss.traitName)
-		sections[2].body.Text = boss.trait
+		sections[2].body.Text = StatusEffects.richText(boss.trait)
 		sections[3].title.Text = string.upper(boss.specialName)
-		sections[3].body.Text = boss.special
+		sections[3].body.Text = StatusEffects.richText(boss.special)
 		sections[4].title.Text = string.upper(boss.twistName)
-		sections[4].body.Text = boss.twist
+		sections[4].body.Text = StatusEffects.richText(boss.twist)
 
 		scroll.CanvasPosition = Vector2.zero
 		panelScale.Scale = 0.94
@@ -1246,7 +1256,9 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 			RaidGauntletTitan = "Shield the squad as the ring forms.",
 			RaidDrDemise = "Stagger ultimates so the pillars never stack.",
 		}
-		tip.Text = instructions[boss.id] or boss.tip
+		tip.RichText = true
+		StatusTip.attach(tip)
+		tip.Text = StatusEffects.richText(instructions[boss.id] or boss.tip)
 		tip.TextColor3 = C.OffWhite
 		tip.TextWrapped = true
 		tip.TextXAlignment = left

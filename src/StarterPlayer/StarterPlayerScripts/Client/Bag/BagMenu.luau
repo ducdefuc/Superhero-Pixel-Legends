@@ -16,6 +16,9 @@
 --     (MythicCrafter), and the hero a craft gives gets the summon reveal (owner, 2026-12-16).
 -- - The GEAR tab's AUTO SELL opens the AUTO SELL screen: the rarity-by-grade grid (AutoSellGrid) of
 --   story drops sold the moment they drop (owner, 2026-12-11: "auto sell should ... be in bag").
+-- - The GEAR tab's SELL (owner, 2026-12-18): a tap starts picking; taps on pieces pick them (a worn
+--   piece can't be); SELL again sells the picked pieces (GearService "Sell"), or stops picking when
+--   none are. While some are picked, AUTO SELL becomes CANCEL.
 -- Back arrows go one screen back; X closes the BAG. Items without art yet show a letter on their
 -- rarity's color.
 
@@ -27,12 +30,14 @@ local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local AutoSellGrid = require(script.Parent.Parent.Gear.AutoSellGrid)
 local BagArt = require(script.Parent.BagArt)
@@ -60,15 +65,16 @@ local MAX_STAT_CHIPS = 3
 local DESC_TEXT_RATIO = 0.034
 
 local TABS: { { key: TabName, title: string } } = {
+	-- Owner, 2026-12-18: gear, eggs, misc, scrolls, heroes.
 	{ key = "All", title = "ALL" },
-	{ key = "Heroes", title = "HEROES" },
-	{ key = "Eggs", title = "EGGS" },
-	{ key = "Scrolls", title = "SCROLLS" },
 	{ key = "Gear", title = "GEAR" },
+	{ key = "Eggs", title = "EGGS" },
 	{ key = "Misc", title = "MISC" },
+	{ key = "Scrolls", title = "SCROLLS" },
+	{ key = "Heroes", title = "HEROES" },
 }
--- Within a rarity, the ALL tab lists the tabs' things in this order.
-local TAB_ORDER: { [string]: number } = { Heroes = 0, Eggs = 1, Scrolls = 2, Gear = 3, Misc = 4 }
+-- Within a rarity, the ALL tab lists the tabs' things in this order (the tabs' order).
+local TAB_ORDER: { [string]: number } = { Gear = 0, Eggs = 1, Misc = 2, Scrolls = 3, Heroes = 4 }
 local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
 
@@ -99,6 +105,14 @@ local ACTION_LOCKED: SuperheroTheme.ButtonPalette = {
 	text = COLORS.Muted,
 	slice = UiIcons.Slices.Buttons.Slate,
 }
+-- The GEAR tab's AUTO SELL and SELL.
+local SELL_PALETTE: SuperheroTheme.ButtonPalette = {
+	top = COLORS.CrimsonLight,
+	mid = COLORS.Crimson,
+	deep = COLORS.CrimsonDeep,
+	text = COLORS.White,
+	slice = UiIcons.Slices.Buttons.Crimson,
+}
 local FORGE_ACTION: SuperheroTheme.ButtonPalette = {
 	top = Color3.fromRGB(255, 166, 76),
 	mid = Color3.fromRGB(218, 92, 32),
@@ -123,6 +137,8 @@ export type Callbacks = {
 	onGear: (tab: "Reforge" | "Craft", act: number?, chapter: number?) -> (),
 	-- AUTO SELL's ticked boxes changed: every ticked box. autoSellAnswered passes the answer back.
 	onAutoSell: (keys: { string }) -> (),
+	-- SELL on the picked pieces. gearAnswered passes the server's answer back ("Sold" or "Refused").
+	onSell: (ids: { number }) -> (),
 	-- Loot is granted by the server, once per accepted request.
 	onOpenBag: (bagId: string, all: boolean) -> (),
 	-- CRAFT MYTHIC's CRAFT on a hero. craftAnswered passes the server's answer back.
@@ -141,6 +157,8 @@ type Tile = {
 	-- A piece's grade badge and letter (a reforge can change them).
 	gradeBadge: Frame?,
 	gradeLetter: TextLabel?,
+	-- A piece's red SELL cover while it's picked to sell.
+	sellMark: Frame?,
 }
 
 type StatChip = {
@@ -222,6 +240,12 @@ export type BagMenu = {
 	autoSellModal: SuperheroTheme.Modal,
 	autoSell: AutoSellGrid.AutoSellGrid,
 	autoSellPending: number,
+	-- SELL: its button, whether pieces are being picked, the picked tiles' keys and their pieces'
+	-- ids, and whether a sale waits for the server.
+	sellButton: SuperheroTheme.ArcadeButton,
+	selling: boolean,
+	sellPicks: { [string]: number },
+	sellPending: boolean,
 	view: PlayerView?,
 	-- The chosen tile's key.
 	selected: string?,
@@ -237,8 +261,8 @@ export type BagMenu = {
 
 local BagMenu = {}
 
--- Everything to show, rarest first: within a rarity eggs, scrolls, gear then the rest, gear by
--- grade, then by name.
+-- Everything to show, rarest first: within a rarity in the tabs' order (TAB_ORDER), gear by grade,
+-- then by name.
 local function entries(view: PlayerView): { Entry }
 	local list: { Entry } = {}
 	for _, item in BagItems do
@@ -426,6 +450,30 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 		{ strokeThickness = 1.3, zIndex = 9 }
 	)
 
+	-- A piece picked to sell: a red cover that says SELL.
+	local sellMark: Frame? = nil
+	if piece then
+		local mark = Instance.new("Frame")
+		sellMark = mark
+		mark.Name = "SellMark"
+		mark.BackgroundColor3 = COLORS.Crimson
+		mark.BackgroundTransparency = 0.45
+		mark.BorderSizePixel = 0
+		mark.Size = UDim2.fromScale(1, 1)
+		mark.Visible = false
+		mark.ZIndex = 12
+		mark.Parent = plate
+		SuperheroTheme.text(
+			"Sell",
+			"SELL",
+			COLORS.White,
+			UDim2.fromScale(0.08, 0.3),
+			UDim2.fromScale(0.84, 0.22),
+			mark,
+			{ strokeThickness = 2, zIndex = 13 }
+		)
+	end
+
 	return {
 		button = button,
 		rimGradient = rimGradient,
@@ -436,10 +484,11 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 		rarityColor = rarityColor,
 		gradeBadge = tileGrade,
 		gradeLetter = tileLetter,
+		sellMark = sellMark,
 	}
 end
 
-local function styleTile(tile: Tile, entry: Entry, selected: boolean)
+local function styleTile(tile: Tile, entry: Entry, selected: boolean, picked: boolean)
 	local piece = entry.piece
 	-- A piece shows its power-up level (+0 shows nothing); a stack, how many.
 	tile.count.Text = if piece
@@ -454,7 +503,17 @@ local function styleTile(tile: Tile, entry: Entry, selected: boolean)
 		gradeLetter.Text = grade
 	end
 	tile.wornBy.Text = if piece and piece.hero ~= "" then `ON {BagArt.heroName(piece.hero)}` else ""
-	if selected then
+	local sellMark = tile.sellMark
+	if sellMark then
+		sellMark.Visible = picked
+	end
+	if picked then
+		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
+		tile.rimGradient.Rotation = 90
+		tile.rimGradient.Color = ColorSequence.new(COLORS.CrimsonLight, COLORS.Crimson)
+		tile.rimStroke.Color = COLORS.CrimsonLight
+		tile.rimStroke.Thickness = 2.5
+	elseif selected then
 		SuperheroTheme.stopRarityShimmer(tile.rimGradient)
 		tile.rimGradient.Rotation = 90
 		tile.rimGradient.Color = ColorSequence.new(COLORS.GoldLight, COLORS.Gold)
@@ -1241,7 +1300,9 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.passiveCard.Visible = passiveName ~= nil
 		if passiveName and passiveDesc then
 			details.passiveName.Text = string.upper(passiveName)
-			details.passiveDesc.Text = passiveDesc
+			details.passiveDesc.RichText = true
+			StatusTip.attach(details.passiveDesc)
+			details.passiveDesc.Text = StatusEffects.richText(passiveDesc)
 		end
 
 		-- Card 3: Active Ability (Mythic / Secret / Divine)
@@ -1249,7 +1310,9 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		if hasAbility and abilityName and abilityDesc then
 			details.abilityName.Text = string.upper(abilityName)
 			details.abilityCooldown.Text = `{abilityCd or 0}S CD`
-			details.abilityDesc.Text = abilityDesc
+			details.abilityDesc.RichText = true
+			StatusTip.attach(details.abilityDesc)
+			details.abilityDesc.Text = StatusEffects.richText(abilityDesc)
 			details.abilityAccent.BackgroundColor3 = rarityColor
 			details.abilityStroke.Color = rarityColor
 			details.passiveCard.Position = UDim2.fromScale(0, 0.244)
@@ -1344,9 +1407,16 @@ local function refresh(menu: BagMenu)
 	for key, btn in menu.tabs do
 		btn.setPalette(if key == menu.tab then TAB_ACTIVE else TAB_IDLE)
 	end
-	-- The GEAR tab has AUTO SELL where the others say how they're sorted.
+	-- The GEAR tab has AUTO SELL and SELL where the others say how they're sorted.
 	local gearTab = menu.tab == "Gear"
+	if not gearTab then
+		menu.selling = false
+	end
+	if not menu.selling then
+		menu.sellPicks = {}
+	end
 	menu.autoSellButton.root.Visible = gearTab
+	menu.sellButton.root.Visible = gearTab
 	menu.sortLabel.Visible = not gearTab
 	local view = menu.view
 	if view == nil then
@@ -1357,13 +1427,38 @@ local function refresh(menu: BagMenu)
 	local list = shown(menu, all)
 
 	-- Tiles for new things, none for things gone.
-	local present: { [string]: boolean } = {}
+	local present: { [string]: Entry } = {}
 	for _, entry in all do
-		present[entry.key] = true
+		present[entry.key] = entry
 		if menu.tiles[entry.key] == nil then
 			local tile = buildTile(entry, menu.list)
 			local key = entry.key
 			tile.button.Activated:Connect(function()
+				local nowView = menu.view
+				local current = if nowView then findEntry(nowView, key) else nil
+				local piece = if current then current.piece else nil
+				if menu.selling and piece then
+					-- Picking to sell: a tap picks or unpicks the piece (a worn one can't be sold).
+					if menu.sellPending then
+						return
+					end
+					menu.selected = key
+					if piece.hero ~= "" then
+						SoundPlayer.play("ui_error")
+						refresh(menu)
+						BagArt.popUp(menu.details.body, "TAKE IT OFF FIRST", COLORS.CrimsonLight, 0.8)
+						return
+					end
+					if menu.sellPicks[key] then
+						menu.sellPicks[key] = nil
+						SoundPlayer.play("ui_click")
+					else
+						menu.sellPicks[key] = piece.id
+						SoundPlayer.play("ui_arm_sell")
+					end
+					refresh(menu)
+					return
+				end
 				if menu.selected ~= key then
 					SoundPlayer.play("ui_click")
 				end
@@ -1372,6 +1467,40 @@ local function refresh(menu: BagMenu)
 			end)
 			menu.tiles[entry.key] = tile
 		end
+	end
+	-- Picks of pieces sold, gone or now worn drop out.
+	local picked = 0
+	local pickedGems = 0
+	for key in menu.sellPicks do
+		local entry = present[key]
+		local piece = if entry then entry.piece else nil
+		if piece == nil or piece.hero ~= "" then
+			menu.sellPicks[key] = nil
+		else
+			picked += 1
+			local definition = GearDefinitions[piece.gearId]
+			pickedGems += if definition then GearConfig.SELL_GEMS[definition.rarity] or 0 else 0
+		end
+	end
+	if menu.sellPending then
+		menu.sellButton.setText("SELLING...")
+		menu.sellButton.setPalette(ACTION_LOCKED)
+	elseif menu.selling and picked > 0 then
+		menu.sellButton.setText(`SELL {picked}`)
+		menu.sellButton.setPalette(ACTION)
+	elseif menu.selling then
+		menu.sellButton.setText("PICK GEAR")
+		menu.sellButton.setPalette(ACTION_LOCKED)
+	else
+		menu.sellButton.setText("SELL")
+		menu.sellButton.setPalette(SELL_PALETTE)
+	end
+	if menu.selling and picked > 0 then
+		menu.autoSellButton.setText("CANCEL")
+		menu.autoSellButton.setPalette(TAB_IDLE)
+	else
+		menu.autoSellButton.setText("AUTO SELL")
+		menu.autoSellButton.setPalette(SELL_PALETTE)
 	end
 	for key, tile in menu.tiles do
 		if not present[key] then
@@ -1401,12 +1530,15 @@ local function refresh(menu: BagMenu)
 		local index = visible[entry.key]
 		tile.button.Visible = index ~= nil
 		tile.button.LayoutOrder = index or 0
-		styleTile(tile, entry, entry.key == menu.selected)
+		styleTile(tile, entry, entry.key == menu.selected, menu.sellPicks[entry.key] ~= nil)
 	end
 	menu.listEmpty.Visible = #list == 0
 	menu.listEmpty.Text = if menu.search.Text ~= "" then "NOTHING MATCHES" else "NOTHING HERE YET"
 
-	if menu.tab == "All" or menu.tab == "Gear" then
+	menu.countLabel.TextColor3 = if menu.selling then COLORS.CyanLight else COLORS.GoldLight
+	if menu.selling then
+		menu.countLabel.Text = if picked > 0 then `+{MenuKit.withCommas(pickedGems)} GEMS` else "TAP GEAR TO PICK"
+	elseif menu.tab == "All" or menu.tab == "Gear" then
 		menu.countLabel.Text = `GEAR {#view.gear} / {Passes.gearBag(view)}`
 	else
 		local total = 0
@@ -1498,19 +1630,23 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		name = "AutoSell",
 		text = "AUTO SELL",
 		position = UDim2.fromScale(0.44, 0),
-		size = UDim2.fromScale(0.27, 0.075),
+		size = UDim2.fromScale(0.135, 0.075),
 		parent = left,
-		palette = {
-			top = COLORS.CrimsonLight,
-			mid = COLORS.Crimson,
-			deep = COLORS.CrimsonDeep,
-			text = COLORS.White,
-			slice = UiIcons.Slices.Buttons.Crimson,
-		},
-		icon = UiIcons.Gem,
+		palette = SELL_PALETTE,
 		zIndex = 6,
 	})
 	autoSellButton.root.Visible = false
+	local sellButton = SuperheroTheme.arcadeButton({
+		name = "Sell",
+		text = "SELL",
+		position = UDim2.fromScale(0.585, 0),
+		size = UDim2.fromScale(0.115, 0.075),
+		parent = left,
+		palette = SELL_PALETTE,
+		icon = UiIcons.Gem,
+		zIndex = 6,
+	})
+	sellButton.root.Visible = false
 	local countLabel = SuperheroTheme.text(
 		"Count",
 		"",
@@ -1715,6 +1851,10 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		autoSellModal = autoSellModal,
 		autoSell = autoSell,
 		autoSellPending = 0,
+		sellButton = sellButton,
+		selling = false,
+		sellPicks = {},
+		sellPending = false,
 		view = nil,
 		selected = nil,
 		screen = nil,
@@ -1824,12 +1964,46 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 	modal.closeButton.root.Activated:Connect(close)
 	modal.shade.Activated:Connect(close)
 
+	-- SELL: the first tap starts picking; with pieces picked it sells them, with none it stops.
+	sellButton.root.Activated:Connect(function()
+		if menu.view == nil or menu.sellPending then
+			return
+		end
+		if not menu.selling then
+			SoundPlayer.play("ui_click")
+			menu.selling = true
+			menu.sellPicks = {}
+			refresh(menu)
+			return
+		end
+		local ids: { number } = {}
+		for _, id in menu.sellPicks do
+			table.insert(ids, id)
+		end
+		if #ids == 0 then
+			SoundPlayer.play("ui_click")
+			menu.selling = false
+			refresh(menu)
+			return
+		end
+		menu.sellPending = true
+		refresh(menu)
+		callbacks.onSell(ids)
+	end)
+
 	autoSellButton.root.Activated:Connect(function()
 		local view = menu.view
-		if view == nil then
+		if view == nil or menu.sellPending then
 			return
 		end
 		SoundPlayer.play("ui_click")
+		-- With pieces picked to sell, this is CANCEL.
+		local cancel = menu.selling and next(menu.sellPicks) ~= nil
+		menu.selling = false
+		if cancel then
+			refresh(menu)
+			return
+		end
 		if menu.autoSellPending == 0 then
 			AutoSellGrid.setData(autoSell, view.gearAutoSell)
 		end
@@ -1845,6 +2019,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 end
 
 function BagMenu.open(menu: BagMenu, tab: ("Gear" | "Misc")?)
+	menu.selling = false
 	if tab then
 		menu.tab = tab
 		menu.list.CanvasPosition = Vector2.zero
@@ -1862,6 +2037,8 @@ function BagMenu.close(menu: BagMenu)
 	SoundPlayer.play("ui_modal_close")
 	showScreen(menu, nil)
 	menu.equipping = false
+	menu.selling = false
+	menu.sellPicks = {}
 	menu.callbacks.onClose()
 end
 
@@ -1966,7 +2143,26 @@ function BagMenu.craftAnswered(menu: BagMenu, kind: string, value: any)
 end
 
 -- The server's answer to the compare screen's EQUIP: back to the BAG, on the piece.
-function BagMenu.gearAnswered(menu: BagMenu, kind: string)
+function BagMenu.gearAnswered(menu: BagMenu, kind: string, value: any)
+	if menu.sellPending and (kind == "Sold" or kind == "Refused") then
+		menu.sellPending = false
+		if kind == "Sold" then
+			menu.selling = false
+			menu.sellPicks = {}
+		end
+		if menu.screen == "Bag" then
+			refresh(menu)
+			if kind == "Sold" then
+				SoundPlayer.play("prog_gems_clink")
+				local gems = if typeof(value) == "number" then value else 0
+				BagArt.popUp(menu.details.body, `+{MenuKit.withCommas(gems)} GEMS`, COLORS.CyanLight, 0.8)
+			else
+				SoundPlayer.play("ui_error")
+				BagArt.popUp(menu.details.body, "COULDN'T SELL THAT", COLORS.CrimsonLight, 0.8)
+			end
+		end
+		return
+	end
 	if not menu.equipping then
 		return
 	end

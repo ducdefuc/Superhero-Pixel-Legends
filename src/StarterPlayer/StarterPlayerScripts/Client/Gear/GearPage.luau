@@ -24,6 +24,7 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
@@ -37,6 +38,7 @@ local ReforgeAutoModal = require(script.Parent.ReforgeAutoModal)
 local BagArt = require(script.Parent.Parent.Bag.BagArt)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type GearSave = GearTypes.GearSave
@@ -986,6 +988,7 @@ local function buildDetails(body: Frame): Details
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 10 }
 	)
 	effectDesc.RichText = true
+	StatusTip.attach(effectDesc)
 	effectDesc.TextScaled = false
 	effectDesc.TextSize = 14
 	effectDesc.TextWrapped = true
@@ -1526,15 +1529,15 @@ local function showEffectCard(details: Details, gearId: string, quality: number)
 		details.abilityPillText.Text = `ULT • {abilityCd or 0}S`
 		details.effectAccent.BackgroundColor3 = rarityColor
 		details.passiveName.Size = UDim2.fromScale(0.41, 0.24)
-		local pText = passiveDesc or ""
-		local aLine =
-			`{colored(`{string.upper(abilityName)}:`, COLORS.GoldLight)} {colored(abilityDesc, COLORS.AmberLight)}`
+		local pText = StatusEffects.richText(passiveDesc or "")
+		local aText = StatusEffects.richText(abilityDesc)
+		local aLine = `{colored(`{string.upper(abilityName)}:`, COLORS.GoldLight)} {colored(aText, COLORS.AmberLight)}`
 		details.effectDesc.Text = if pText ~= "" then `{pText}\n{aLine}` else aLine
 	else
 		details.abilityPill.Visible = false
 		details.effectAccent.BackgroundColor3 = COLORS.Cyan
 		details.passiveName.Size = UDim2.fromScale(0.70, 0.24)
-		details.effectDesc.Text = passiveDesc or ""
+		details.effectDesc.Text = StatusEffects.richText(passiveDesc or "")
 	end
 end
 

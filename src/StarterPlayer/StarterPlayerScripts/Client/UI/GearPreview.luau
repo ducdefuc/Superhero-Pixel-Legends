@@ -8,10 +8,12 @@ local TweenService = game:GetService("TweenService")
 local Features = game:GetService("ReplicatedStorage").Features
 
 local Theme = require(script.Parent.SuperheroTheme)
+local StatusTip = require(script.Parent.StatusTip)
 local Kit = require(script.Parent.MenuKit)
 local Sound = require(script.Parent.Parent.Audio.SoundPlayer)
 local Gear = require(Features.Gear.GearDefinitions)
 local Stats = require(Features.Gear.GearStats)
+local StatusEffects = require(Features.Battle.StatusEffects)
 
 local C = Theme.COLORS
 local scale = UDim2.fromScale
@@ -454,7 +456,9 @@ function GearPreview.create(parent: Frame): Preview
 		if pName then
 			passiveTitle.Text = string.upper(pName)
 			passiveMeta.Text = "PASSIVE"
-			passiveBody.Text = pDesc or ""
+			passiveBody.RichText = true
+			StatusTip.attach(passiveBody)
+			passiveBody.Text = StatusEffects.richText(pDesc or "")
 		end
 
 		local aName, aDesc, cd = Stats.describeAbility(gearId, 1)
@@ -462,7 +466,9 @@ function GearPreview.create(parent: Frame): Preview
 		if aName then
 			abilityTitle.Text = string.upper(aName)
 			abilityMeta.Text = `CD {cd}S`
-			abilityBody.Text = aDesc or ""
+			abilityBody.RichText = true
+			StatusTip.attach(abilityBody)
+			abilityBody.Text = StatusEffects.richText(aDesc or "")
 		end
 
 		descScroll.CanvasPosition = Vector2.zero

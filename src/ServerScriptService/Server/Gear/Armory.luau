@@ -14,7 +14,6 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
-local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -116,64 +115,6 @@ function Armory.equip(data: SaveData, id: number, heroId: string): boolean
 	end
 	piece.hero = heroId
 	return true
-end
-
--- EQUIP BEST (the Auto Equip Best pass): the heroes in `team`, first to last, get the strongest
--- pieces the player owns, slot by slot. A piece's strength for a hero is the hero's power wearing it
--- (HeroStats.power), so it counts the hero's own stats. The team's pieces are shared out again and
--- a benched hero's piece can be taken; on a tie a hero keeps what it wore. Returns how many pieces
--- changed hands (0: nothing to do).
-function Armory.equipBest(data: SaveData, team: { string }): number
-	local heroes: { string } = {}
-	local inTeam: { [string]: boolean } = {}
-	for _, heroId in team do
-		if HeroDefinitions[heroId] and data.heroes[heroId] and not inTeam[heroId] then
-			table.insert(heroes, heroId)
-			inTeam[heroId] = true
-		end
-	end
-	local before: { [GearSave]: string } = {}
-	for _, piece in data.gear do
-		before[piece] = piece.hero
-		if inTeam[piece.hero] then
-			piece.hero = ""
-		end
-	end
-	for _, slot in GearConfig.SLOTS do
-		for _, heroId in heroes do
-			local hero = data.heroes[heroId]
-			local best: GearSave? = nil
-			local bestPower = -math.huge
-			for _, piece in data.gear do
-				local definition = GearDefinitions[piece.gearId]
-				if definition == nil or definition.slot ~= slot or inTeam[piece.hero] then
-					continue
-				end
-				local wearing = table.clone(piece)
-				wearing.hero = heroId
-				local power = HeroStats.power(
-					heroId,
-					hero.level,
-					hero.grade,
-					GearStats.bonus({ wearing }, heroId),
-					hero.ascended == true
-				)
-				if power > bestPower or (power == bestPower and before[piece] == heroId) then
-					best, bestPower = piece, power
-				end
-			end
-			if best then
-				best.hero = heroId
-			end
-		end
-	end
-	local moved = 0
-	for piece, hero in before do
-		if piece.hero ~= hero then
-			moved += 1
-		end
-	end
-	return moved
 end
 
 -- Takes the piece with this id off its hero, back to the bag. False if no hero wears it.

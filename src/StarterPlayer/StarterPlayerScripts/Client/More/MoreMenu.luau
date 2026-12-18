@@ -6,7 +6,8 @@
 --
 -- It talks to the server itself, on the "Rewards" remote (Server/Rewards/RewardsService): claims and
 -- codes go up, and "Claimed" or "Refused" come back. The numbers come with the player's data
--- (setData).
+-- (setData), and so do the working codes, shown as buttons under REDEEM that fill in the box
+-- (owner, 2026-12-18).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -144,6 +145,10 @@ export type MoreMenu = {
 	soonIcon: ImageLabel,
 	codeBox: TextBox,
 	codeStatus: TextLabel,
+	-- The working codes' buttons under REDEEM (a tap fills the box), and the list they were made for.
+	codeRow: Frame,
+	codeButtons: { SuperheroTheme.ArcadeButton },
+	codeKey: string,
 	toast: TextLabel,
 	toastVersion: number,
 	view: PlayerView?,
@@ -346,8 +351,8 @@ local function buildCodes(menu: MoreMenu, parent: Frame)
 	boxFrame.Name = "BoxFrame"
 	boxFrame.BackgroundColor3 = COLORS.Inset
 	boxFrame.BorderSizePixel = 0
-	boxFrame.Position = UDim2.fromScale(0.08, 0.34)
-	boxFrame.Size = UDim2.fromScale(0.84, 0.2)
+	boxFrame.Position = UDim2.fromScale(0.08, 0.31)
+	boxFrame.Size = UDim2.fromScale(0.84, 0.18)
 	boxFrame.ZIndex = 8
 	boxFrame.Parent = card
 	SuperheroTheme.corner(boxFrame, 3)
@@ -373,7 +378,7 @@ local function buildCodes(menu: MoreMenu, parent: Frame)
 		end
 	end)
 	local redeem =
-		MoreKit.button("Redeem", "REDEEM", UDim2.fromScale(0.3, 0.62), UDim2.fromScale(0.4, 0.17), card, "Green", 9)
+		MoreKit.button("Redeem", "REDEEM", UDim2.fromScale(0.3, 0.53), UDim2.fromScale(0.4, 0.15), card, "Green", 9)
 	local function send()
 		local remote = menu.remote
 		if remote == nil then
@@ -398,11 +403,64 @@ local function buildCodes(menu: MoreMenu, parent: Frame)
 		"Status",
 		"",
 		COLORS.EmeraldLight,
-		UDim2.fromScale(0.05, 0.84),
-		UDim2.fromScale(0.9, 0.09),
+		UDim2.fromScale(0.05, 0.7),
+		UDim2.fromScale(0.9, 0.07),
 		card,
 		{ strokeThickness = 1.5, zIndex = 8 }
 	)
+	-- The working codes, one button each (made in setCodes).
+	menu.codeRow = MoreKit.frame("CodeButtons", UDim2.fromScale(0.05, 0.79), UDim2.fromScale(0.9, 0.15), card, 8)
+end
+
+-- The CODES page's buttons, one per working code, five to a row: a tap fills the box. Used codes
+-- are grey.
+local CODE_COLUMNS = 5
+local CODE_GAP = 0.02
+local function setCodes(menu: MoreMenu, codes: { { code: string, used: boolean } })
+	local parts = {}
+	for _, entry in codes do
+		table.insert(parts, `{entry.code}={entry.used}`)
+	end
+	local key = table.concat(parts, ",")
+	if key == menu.codeKey then
+		return
+	end
+	menu.codeKey = key
+	for _, button in menu.codeButtons do
+		button.root:Destroy()
+	end
+	table.clear(menu.codeButtons)
+	local count = #codes
+	if count == 0 then
+		return
+	end
+	local columns = math.min(count, CODE_COLUMNS)
+	local rows = math.ceil(count / CODE_COLUMNS)
+	local width = (1 - CODE_GAP * (CODE_COLUMNS - 1)) / CODE_COLUMNS
+	local height = (1 - CODE_GAP * 2 * (rows - 1)) / rows
+	for index, entry in codes do
+		local column = (index - 1) % CODE_COLUMNS
+		local row = (index - 1) // CODE_COLUMNS
+		-- A short last row (or a single row) sits in the middle.
+		local inRow = if row == rows - 1 then count - row * CODE_COLUMNS else columns
+		local left = (1 - inRow * width - (inRow - 1) * CODE_GAP) / 2
+		local button = MoreKit.button(
+			`Code{entry.code}`,
+			entry.code,
+			UDim2.fromScale(left + column * (width + CODE_GAP), row * (height + CODE_GAP * 2)),
+			UDim2.fromScale(width, height),
+			menu.codeRow,
+			if entry.used then "Slate" else "Gold",
+			9
+		)
+		local code = entry.code
+		button.root.Activated:Connect(function()
+			SoundPlayer.play("ui_click")
+			menu.codeBox.Text = code
+			menu.codeStatus.Text = ""
+		end)
+		table.insert(menu.codeButtons, button)
+	end
 end
 
 local function buildSoon(menu: MoreMenu, parent: Frame)
@@ -489,6 +547,9 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 		soonIcon = nil :: any,
 		codeBox = nil :: any,
 		codeStatus = nil :: any,
+		codeRow = nil :: any,
+		codeButtons = {},
+		codeKey = "",
 		toast = nil :: any,
 		toastVersion = 0,
 		view = nil,
@@ -605,6 +666,7 @@ function MoreMenu.setData(menu: MoreMenu, view: PlayerView)
 		return
 	end
 	RewardsPage.setData(menu.rewards, rewards)
+	setCodes(menu, rewards.codes or {})
 	menu.rewardsBadge.Visible = rewards.claimable > 0
 	menu.rewardsBadgeLabel.Text = tostring(math.min(rewards.claimable, 99))
 end

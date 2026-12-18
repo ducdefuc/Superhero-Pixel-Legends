@@ -27,6 +27,7 @@ local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
@@ -36,6 +37,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local ResultKit = require(script.Parent.Parent.UI.ResultKit)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local CelestialTheme = require(script.Parent.CelestialTheme)
 
@@ -478,10 +480,16 @@ local function refreshLeftColumn(menu: BossRushMenu)
 		end
 
 		menu.traitIcon.Image = UiIcons.Status[style.traitStatus] or ""
-		menu.traitLabel.Text = boss.trait
+		menu.traitLabel.RichText = true
+		StatusTip.attach(menu.traitLabel)
+		menu.traitLabel.Text = StatusEffects.richText(boss.trait)
 		menu.specialIcon.Image = UiIcons.Status[style.specialStatus] or ""
-		menu.specialLabel.Text = `{boss.ability}: {boss.special}`
-		menu.infoLabel.Text = boss.info
+		menu.specialLabel.RichText = true
+		StatusTip.attach(menu.specialLabel)
+		menu.specialLabel.Text = `{StatusEffects.escape(boss.ability)}: {StatusEffects.richText(boss.special)}`
+		menu.infoLabel.RichText = true
+		StatusTip.attach(menu.infoLabel)
+		menu.infoLabel.Text = StatusEffects.richText(boss.info)
 
 		local added = BossRushRules.bossPile(boss.number)
 		menu.pileGemsLabel.Text = `+{SuperheroTheme.withCommas(Passes.gems(menu.view, added.gems))}`
@@ -692,13 +700,18 @@ local function openItem(menu: BossRushMenu, boss: Boss, gearId: string, chance: 
 	menu.itemStats.Text = "AT GRADE S:  " .. string.upper(table.concat(GearStats.describe(gearId, 1), "   •   "))
 
 	local passiveName, passiveText = GearStats.describePassive(gearId, 1)
+	menu.itemPassive.RichText = true
+	StatusTip.attach(menu.itemPassive)
 	menu.itemPassive.Text = if passiveName
-		then `PASSIVE — {string.upper(passiveName)}\n{passiveText}`
+		then `PASSIVE — {StatusEffects.escape(string.upper(passiveName))}\n{StatusEffects.richText(passiveText or "")}`
 		else "NO PASSIVE"
 
 	local abilityName, abilityText, cooldown = GearStats.describeAbility(gearId, 1)
+	local abilityLine = StatusEffects.richText(abilityText or "")
+	menu.itemAbility.RichText = true
+	StatusTip.attach(menu.itemAbility)
 	menu.itemAbility.Text = if abilityName
-		then `ACTIVE ABILITY — {string.upper(abilityName)} (EVERY {cooldown}S)\n{abilityText}`
+		then `ACTIVE ABILITY — {StatusEffects.escape(string.upper(abilityName))} (EVERY {cooldown}S)\n{abilityLine}`
 		else "NO ACTIVE ABILITY"
 
 	menu.itemGearId = gearId

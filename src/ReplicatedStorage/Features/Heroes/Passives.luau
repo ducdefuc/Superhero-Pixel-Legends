@@ -373,11 +373,11 @@ local ADJECTIVE: { [string]: string } = {
 	TimeStop = "Time stopped",
 	Slow = "Slowed",
 	Weaken = "Weakened",
-	ArmorBreak = "armor-broken",
+	ArmorBreak = "Armor-broken",
 	Blind = "Blinded",
 	Confuse = "Confused",
 	Seal = "Sealed",
-	Despair = "despairing",
+	Despair = "Despairing",
 	Moonless = "Moonless",
 	Flattened = "Flattened",
 }

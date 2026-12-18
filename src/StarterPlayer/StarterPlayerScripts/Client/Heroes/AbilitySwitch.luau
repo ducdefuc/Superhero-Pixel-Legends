@@ -5,17 +5,20 @@
 -- highlights, press feedback, and tab sound.
 --
 -- The description sits in a scroll box: its text is as big as fits (as TextScaled would make it),
--- but never smaller than a readable size; a longer text (Gauntlet Titan's six stones) scrolls.
+-- but never smaller than a readable size; a longer text (Gauntlet Titan's six stones) scrolls. The
+-- status effects it names show in their colors (StatusEffects.richText).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 
 local COLORS = SuperheroTheme.COLORS
 local SCROLL_BAR = 4
@@ -61,7 +64,8 @@ local function fit(switch: Switch)
 	local width = box.X - SCROLL_BAR - 2
 	local smallest = math.max(SMALLEST_TEXT, math.floor(box.Y / FEWEST_LINES_SMALL))
 	local function height(size: number): number
-		return TextService:GetTextSize(desc.Text, size, desc.Font, Vector2.new(width, math.huge)).Y
+		-- ContentText: the text without its color tags.
+		return TextService:GetTextSize(desc.ContentText, size, desc.Font, Vector2.new(width, math.huge)).Y
 	end
 	local chosen, fits = smallest, false
 	for size = math.floor(box.Y / MOST_LINES_BIG), smallest, -1 do
@@ -101,6 +105,8 @@ local function makeScroll(desc: TextLabel): ScrollingFrame
 	desc.Size = UDim2.new(1, -(SCROLL_BAR + 2), 1, 0)
 	desc.TextScaled = false
 	desc.TextWrapped = true
+	desc.RichText = true
+	StatusTip.attach(desc)
 	return scroll
 end
 
@@ -150,13 +156,13 @@ local function fill(switch: Switch)
 		switch.nameLabel.Text = if passive then string.upper(passive.name) else "PASSIVE"
 		switch.nameLabel.TextColor3 = COLORS.PurpleLight
 		switch.descLabel.Text = if passive
-			then string.upper(Passives.describe(passive, switch.ascended))
+			then StatusEffects.richText(Passives.describe(passive, switch.ascended), true)
 			else "THIS HERO'S PASSIVE IS COMING SOON."
 	else
 		local ultimate = if switch.ascended then HeroStats.ascendedUltimate(definition) else definition.ultimate
 		switch.nameLabel.Text = switch.ultimatePrefix .. string.upper(ultimate.name)
 		switch.nameLabel.TextColor3 = COLORS.GoldLight
-		switch.descLabel.Text = string.upper(HeroStats.describeUltimate(ultimate))
+		switch.descLabel.Text = StatusEffects.richText(HeroStats.describeUltimate(ultimate), true)
 	end
 	fit(switch)
 end

@@ -1,10 +1,11 @@
 --!strict
 -- Takes gear requests from the hero details' gear picker (Gear remote): "Equip" with a piece's id
--- and a hero id, "Unequip" with a piece's id, "Sell" with a list of pieces' ids, and "EquipBest"
--- with the team shown (the Auto Equip Best pass). The server does it (Armory), tells the screen the
--- new numbers (PlayerDataService), then answers "Equipped", "Unequipped", "Sold" with the gems,
--- "BestEquipped" with how many pieces moved, or "Refused" if it couldn't, so the picker can be used
--- again.
+-- and a hero id, "Unequip" with a piece's id and "Sell" with a list of pieces' ids. The server does
+-- it (Armory), tells the screen the new numbers (PlayerDataService), then answers "Equipped",
+-- "Unequipped", "Sold" with the gems, or "Refused" if it couldn't, so the picker can be used again.
+-- EQUIP BEST (the Auto Equip Best pass) comes here too, as it began as a gear button: "EquipBest"
+-- with the team shown is answered "BestTeam" with that team filled with the player's strongest
+-- heroes (Progress.equipBest; owner 2026-12-18), which the Heroes menu saves with its other teams.
 -- Like a level-up, new gear joins the battle when the Heroes menu closes (its SetTeam restarts the
 -- wave if a hero's gear changed).
 
@@ -14,6 +15,7 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Armory = require(script.Parent.Armory)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local Progress = require(script.Parent.Parent.PlayerData.Progress)
 
 local GearService = {}
 
@@ -70,15 +72,9 @@ function GearService.start()
 			local team: { string } = {}
 			for index = 1, TeamSlots.SIZE do
 				local member = (value :: { [number]: unknown })[index]
-				if typeof(member) == "string" then
-					table.insert(team, member)
-				end
+				team[index] = if typeof(member) == "string" then member else TeamSlots.OPEN
 			end
-			local moved = Armory.equipBest(data, team)
-			if moved > 0 then
-				PlayerDataService.changed(player)
-			end
-			remote:FireClient(player, "BestEquipped", moved)
+			remote:FireClient(player, "BestTeam", Progress.equipBest(data, team))
 			return
 		elseif action == "Sell" then
 			local ids = readIds(value)

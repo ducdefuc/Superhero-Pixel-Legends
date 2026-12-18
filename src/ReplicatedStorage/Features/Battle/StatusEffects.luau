@@ -56,7 +56,12 @@ export type Definition = {
 	text: string,
 	-- The same in a few words, for a line that lists effects (an ultimate's text).
 	brief: string,
-	-- Its color: its icon's, and the color of the damage or healing it does.
+	-- What it does without numbers, for the tip a tap on its name opens (StatusTip): the text the
+	-- name is in gives the numbers.
+	tip: string,
+	-- Its color: its icon's, the color of the damage or healing it does, and the color of its name in
+	-- the menus' text (StatusEffects.richText). Each one reads on the navy panels and stands apart
+	-- from the others and from white (owner, 2026-12-18).
 	color: Color3,
 }
 
@@ -102,6 +107,7 @@ local StatusEffects = {
 			strength = 0.05,
 			text = "Takes {strength} of the caster's attack as fire damage every second",
 			brief = "{strength} of attack a second",
+			tip = "Takes fire damage every second: a share of the caster's attack.",
 			color = Color3.fromRGB(255, 140, 40),
 		},
 		Poison = {
@@ -111,7 +117,8 @@ local StatusEffects = {
 			strength = 0.01,
 			text = "Loses {strength} of its max HP every second (at most 60% of the caster's attack a tick)",
 			brief = "{strength} of max HP a second",
-			color = Color3.fromRGB(120, 230, 70),
+			tip = "Loses a share of its max HP every second (at most 60% of the caster's attack each time).",
+			color = Color3.fromRGB(175, 230, 40),
 		},
 		Bleed = {
 			name = "Bleed",
@@ -120,7 +127,8 @@ local StatusEffects = {
 			strength = 0.08,
 			text = "Takes {strength} of the caster's attack every second",
 			brief = "{strength} of attack a second",
-			color = Color3.fromRGB(220, 30, 50),
+			tip = "Takes damage every second: a share of the caster's attack.",
+			color = Color3.fromRGB(235, 30, 65),
 		},
 		Freeze = {
 			name = "Freeze",
@@ -129,7 +137,8 @@ local StatusEffects = {
 			strength = 0,
 			text = "Frozen solid, can't act. A boss resists: its special comes later instead",
 			brief = "can't act",
-			color = Color3.fromRGB(140, 220, 255),
+			tip = "Frozen solid: can't attack or use its special. A boss resists: its special comes later instead.",
+			color = Color3.fromRGB(175, 235, 255),
 		},
 		Stun = {
 			name = "Stun",
@@ -138,7 +147,8 @@ local StatusEffects = {
 			strength = 0,
 			text = "Can't act. A boss resists: its special comes later instead",
 			brief = "can't act",
-			color = Color3.fromRGB(255, 220, 60),
+			tip = "Can't attack or use its special. A boss resists: its special comes later instead.",
+			color = Color3.fromRGB(255, 230, 60),
 		},
 		Slow = {
 			name = "Slow",
@@ -147,7 +157,8 @@ local StatusEffects = {
 			strength = 0.4,
 			text = "Attacks {strength} slower",
 			brief = "{strength} slower attacks",
-			color = Color3.fromRGB(150, 120, 220),
+			tip = "Attacks slower.",
+			color = Color3.fromRGB(175, 140, 255),
 		},
 		Weaken = {
 			name = "Weaken",
@@ -156,7 +167,8 @@ local StatusEffects = {
 			strength = 0.25,
 			text = "Deals {strength} less damage",
 			brief = "{strength} less damage",
-			color = Color3.fromRGB(170, 170, 190),
+			tip = "Deals less damage.",
+			color = Color3.fromRGB(170, 160, 125),
 		},
 		ArmorBreak = {
 			name = "Armor break",
@@ -165,7 +177,8 @@ local StatusEffects = {
 			strength = 0.2,
 			text = "Takes {strength} more damage",
 			brief = "{strength} more damage taken",
-			color = Color3.fromRGB(235, 110, 70),
+			tip = "Takes more damage.",
+			color = Color3.fromRGB(255, 170, 130),
 		},
 		Confuse = {
 			name = "Confuse",
@@ -174,7 +187,8 @@ local StatusEffects = {
 			strength = 0.3,
 			text = "Redirects {strength} of normal attacks to a neighboring enemy",
 			brief = "redirects {strength} of attacks",
-			color = Color3.fromRGB(57, 201, 138),
+			tip = "Some of its normal attacks hit the nearest fighter on its own side instead (alone, it just misses).",
+			color = Color3.fromRGB(255, 100, 215),
 		},
 		Blind = {
 			name = "Blind",
@@ -183,7 +197,8 @@ local StatusEffects = {
 			strength = 0.5,
 			text = "Misses {strength} of its normal attacks",
 			brief = "misses {strength} of attacks",
-			color = Color3.fromRGB(120, 120, 140),
+			tip = "Misses some of its normal attacks.",
+			color = Color3.fromRGB(130, 140, 170),
 		},
 		Seal = {
 			name = "Seal",
@@ -192,7 +207,8 @@ local StatusEffects = {
 			strength = 0,
 			text = "Can't gain energy or use its special",
 			brief = "no energy or special",
-			color = Color3.fromRGB(255, 200, 60),
+			tip = "Can't gain energy or use its special.",
+			color = Color3.fromRGB(255, 185, 40),
 		},
 		Despair = {
 			name = "Despair",
@@ -201,7 +217,8 @@ local StatusEffects = {
 			strength = 0.25,
 			text = "Deals {strength} less damage and can't gain energy (an enemy's special charges at half speed)",
 			brief = "{strength} less damage, no energy",
-			color = Color3.fromRGB(110, 120, 200),
+			tip = "Deals less damage and can't gain energy. An enemy's special charges at half speed.",
+			color = Color3.fromRGB(105, 120, 250),
 		},
 		Moonless = {
 			name = "Moonless",
@@ -210,7 +227,8 @@ local StatusEffects = {
 			strength = 0.2,
 			text = "Takes {strength} more damage and can't be healed",
 			brief = "no healing, {strength} more damage taken",
-			color = Color3.fromRGB(150, 70, 220),
+			tip = "Takes more damage and can't be healed.",
+			color = Color3.fromRGB(165, 80, 245),
 		},
 		-- Dr Demise's Doom's Dominion (docs/RAIDS.md, RD4).
 		Hex = {
@@ -220,7 +238,8 @@ local StatusEffects = {
 			strength = 0.5,
 			text = "Healing and Shields it gets are cut by {strength}",
 			brief = "{strength} less healing and Shields",
-			color = Color3.fromRGB(110, 230, 120),
+			tip = "Healing and Shields it gets are weaker.",
+			color = Color3.fromRGB(40, 195, 100),
 		},
 		Flattened = {
 			name = "Flattened",
@@ -229,7 +248,8 @@ local StatusEffects = {
 			strength = 0.2,
 			text = "Pressed flat into a drawing: takes {strength} more damage and attacks {strength} slower",
 			brief = "{strength} more damage taken, {strength} slower attacks",
-			color = Color3.fromRGB(240, 220, 160),
+			tip = "Pressed flat into a drawing: takes more damage and attacks slower.",
+			color = Color3.fromRGB(225, 195, 150),
 		},
 		TimeStop = {
 			name = "Time stop",
@@ -238,7 +258,8 @@ local StatusEffects = {
 			strength = 0.2,
 			text = "Can't act and takes {strength} more damage. A boss still takes the damage, and its special comes later",
 			brief = "can't act, {strength} more damage taken",
-			color = Color3.fromRGB(110, 230, 220),
+			tip = "Can't act and takes more damage. A boss still takes the damage, and its special comes later.",
+			color = Color3.fromRGB(60, 235, 210),
 		},
 		Shield = {
 			name = "Shield",
@@ -247,7 +268,8 @@ local StatusEffects = {
 			strength = 0.2,
 			text = "A barrier of {strength} of its max HP soaks up damage before HP",
 			brief = "soaks {strength} of max HP",
-			color = Color3.fromRGB(90, 190, 255),
+			tip = "A barrier that soaks up damage before HP.",
+			color = Color3.fromRGB(60, 160, 255),
 		},
 		Regen = {
 			name = "Regen",
@@ -256,7 +278,8 @@ local StatusEffects = {
 			strength = 0.03,
 			text = "Heals {strength} of its max HP every second",
 			brief = "heals {strength} of max HP a second",
-			color = Color3.fromRGB(90, 240, 130),
+			tip = "Heals a share of its max HP every second.",
+			color = Color3.fromRGB(120, 250, 150),
 		},
 		Haste = {
 			name = "Haste",
@@ -265,7 +288,8 @@ local StatusEffects = {
 			strength = 0.3,
 			text = "Attacks {strength} faster",
 			brief = "{strength} faster attacks",
-			color = Color3.fromRGB(80, 230, 255),
+			tip = "Attacks faster.",
+			color = Color3.fromRGB(40, 215, 255),
 		},
 		Might = {
 			name = "Might",
@@ -274,7 +298,8 @@ local StatusEffects = {
 			strength = 0.25,
 			text = "Deals {strength} more damage",
 			brief = "{strength} more damage",
-			color = Color3.fromRGB(255, 90, 70),
+			tip = "Deals more damage.",
+			color = Color3.fromRGB(255, 100, 45),
 		},
 		Guard = {
 			name = "Guard",
@@ -283,7 +308,8 @@ local StatusEffects = {
 			strength = 0.3,
 			text = "Takes {strength} less damage",
 			brief = "{strength} less damage taken",
-			color = Color3.fromRGB(200, 215, 240),
+			tip = "Takes less damage.",
+			color = Color3.fromRGB(175, 198, 240),
 		},
 		Taunt = {
 			name = "Taunt",
@@ -292,7 +318,8 @@ local StatusEffects = {
 			strength = 0,
 			text = "Every enemy has to attack this fighter",
 			brief = "enemies have to attack them",
-			color = Color3.fromRGB(255, 70, 70),
+			tip = "Every enemy has to attack this fighter.",
+			color = Color3.fromRGB(255, 95, 125),
 		},
 		Undying = {
 			name = "Undying",
@@ -301,7 +328,8 @@ local StatusEffects = {
 			strength = 0,
 			text = "HP can't drop below 1",
 			brief = "can't drop below 1 HP",
-			color = Color3.fromRGB(255, 225, 110),
+			tip = "HP can't drop below 1.",
+			color = Color3.fromRGB(255, 245, 170),
 		},
 		Reflect = {
 			name = "Reflect",
@@ -310,7 +338,8 @@ local StatusEffects = {
 			strength = 0.3,
 			text = "Sends {strength} of the damage it takes back at the attacker",
 			brief = "sends back {strength} of damage taken",
-			color = Color3.fromRGB(220, 130, 255),
+			tip = "Sends a share of the damage it takes back at the attacker.",
+			color = Color3.fromRGB(235, 155, 255),
 		},
 	} :: { [Effect]: Definition },
 	-- Effects the fighter can't act under (no moving, no attacking, no ultimate).
@@ -342,6 +371,163 @@ function StatusEffects.brief(effect: Effect, strength: number?, onEnemy: boolean
 		return fill("{strength} less damage, specials charge at half speed", effect, strength)
 	end
 	return fill(StatusEffects.DEFINITIONS[effect].brief, effect, strength)
+end
+
+-- The effect's color as RichText writes it: "#FF8C28".
+function StatusEffects.hex(effect: Effect): string
+	local color = StatusEffects.DEFINITIONS[effect].color
+	return string.format(
+		"#%02X%02X%02X",
+		math.round(color.R * 255),
+		math.round(color.G * 255),
+		math.round(color.B * 255)
+	)
+end
+
+-- The words that name each effect in a text: its name and the forms a sentence bends it into
+-- ("Stunned", "Burns"). Only a capitalized word counts (or one all in capitals), so a plain word
+-- stays plain: "the ground burns" isn't Burn, "every hero Burns" is. Text that names an effect writes
+-- it this way (docs/PLAN.md, "Status colors").
+local FORMS: { [Effect]: { string } } = {
+	Burn = { "Burn", "Burns", "Burning", "Burned" },
+	Poison = { "Poison", "Poisons", "Poisoned", "Poisoning" },
+	Bleed = { "Bleed", "Bleeds", "Bleeding" },
+	Freeze = { "Freeze", "Freezes", "Frozen", "Freezing" },
+	Stun = { "Stun", "Stuns", "Stunned", "Stunning" },
+	Slow = { "Slow", "Slows", "Slowed", "Slowing" },
+	Weaken = { "Weaken", "Weakens", "Weakened" },
+	ArmorBreak = { "Armor break", "Armor Break", "Armor-broken", "Armor broken" },
+	Confuse = { "Confuse", "Confuses", "Confused" },
+	Blind = { "Blind", "Blinds", "Blinded" },
+	Seal = { "Seal", "Seals", "Sealed" },
+	Despair = { "Despair", "Despairs", "Despairing" },
+	Moonless = { "Moonless" },
+	Hex = { "Hex", "Hexes", "Hexed", "Hexing" },
+	Flattened = { "Flattened", "Flatten", "Flattens" },
+	TimeStop = { "Time stop", "Time Stop", "Time stopped", "Time-stopped" },
+	Shield = { "Shield", "Shields", "Shielded" },
+	Regen = { "Regen" },
+	Haste = { "Haste", "Hastes", "Hasted" },
+	Might = { "Might" },
+	Guard = { "Guard", "Guards", "Guarded" },
+	Taunt = { "Taunt", "Taunts", "Taunted", "Taunting" },
+	Undying = { "Undying" },
+	Reflect = { "Reflect", "Reflects", "Reflected", "Reflecting" },
+}
+
+type Form = { word: string, hex: string, effect: Effect }
+
+-- Every form, by its first letter, longest first (so "Burning" wins over "Burn").
+local formsByLetter: { [string]: { Form } } = {}
+local seen: { [string]: boolean } = {}
+for _, effect in StatusEffects.ORDER do
+	local hex = StatusEffects.hex(effect)
+	for _, form in FORMS[effect] do
+		for _, word in { form, string.upper(form) } do
+			if not seen[word] then
+				seen[word] = true
+				local letter = string.sub(word, 1, 1)
+				local list = formsByLetter[letter] or {}
+				formsByLetter[letter] = list
+				table.insert(list, { word = word, hex = hex, effect = effect })
+			end
+		end
+	end
+end
+for _, list in formsByLetter do
+	table.sort(list, function(a, b)
+		return #a.word > #b.word
+	end)
+end
+
+-- The effect a word at `at` in `text` names, if any: its form there (the word, its color, the effect).
+local function formAt(text: string, at: number): Form?
+	local list = formsByLetter[string.sub(text, at, at)]
+	if list == nil then
+		return nil
+	end
+	for _, form in list do
+		local word = form.word
+		if string.sub(text, at, at + #word - 1) == word and not string.find(text, "^%w", at + #word) then
+			return form
+		end
+	end
+	return nil
+end
+
+-- `text` as RichText, with every effect it names in that effect's color ("<font color=...>Burn</font>"),
+-- in capitals if `upper` (outside the tags). Tags already in the text stay as they are, and a name
+-- already inside a <font> keeps that color. A stray <, > or & is escaped. The label needs RichText.
+function StatusEffects.richText(text: string, upper: boolean?): string
+	local out: { string } = {}
+	local fonts = 0
+	local at = 1
+	local length = #text
+	while at <= length do
+		local char = string.sub(text, at, at)
+		local tag = if char == "<" then string.match(text, "^</?%a[^<>]*>", at) else nil
+		local entity = if char == "&" then string.match(text, "^&#?%w+;", at) else nil
+		if tag then
+			if string.match(tag, "^<font[%s>]") then
+				fonts += 1
+			elseif tag == "</font>" then
+				fonts = math.max(fonts - 1, 0)
+			end
+			table.insert(out, tag)
+			at += #tag
+		elseif entity then
+			table.insert(out, entity)
+			at += #entity
+		elseif char == "<" or char == ">" or char == "&" then
+			table.insert(out, if char == "<" then "&lt;" elseif char == ">" then "&gt;" else "&amp;")
+			at += 1
+		elseif string.find(char, "%w") then
+			-- A whole word (or a name of two words) at once.
+			local form = if fonts == 0 then formAt(text, at) else nil
+			local word: string
+			if form then
+				word = form.word
+				local shown = if upper then string.upper(word) else word
+				table.insert(out, `<font color="{form.hex}">{shown}</font>`)
+			else
+				word = string.match(text, "^%w+", at) :: string
+				table.insert(out, if upper then string.upper(word) else word)
+			end
+			at += #word
+		else
+			table.insert(out, char)
+			at += 1
+		end
+	end
+	return table.concat(out)
+end
+
+export type Found = { effect: Effect, first: number, last: number }
+
+-- Every effect plain `text` (a label's ContentText) names and where: the same words richText colors,
+-- for the tip a tap on one opens (StatusTip).
+function StatusEffects.find(text: string): { Found }
+	local found: { Found } = {}
+	local at = 1
+	while true do
+		local first = string.find(text, "%w", at)
+		if first == nil then
+			break
+		end
+		local form = formAt(text, first)
+		local word = if form then form.word else string.match(text, "^%w+", first) :: string
+		if form then
+			table.insert(found, { effect = form.effect, first = first, last = first + #word - 1 })
+		end
+		at = first + #word
+	end
+	return found
+end
+
+-- Plain `text` made safe for a RichText label next to richText's (a name with "&" in it), with no
+-- colors: <, > and & escaped.
+function StatusEffects.escape(text: string): string
+	return (string.gsub(text, "[<>&]", { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;" }))
 end
 
 return StatusEffects

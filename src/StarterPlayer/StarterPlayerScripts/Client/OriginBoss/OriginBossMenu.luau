@@ -11,6 +11,7 @@ local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefin
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
@@ -27,6 +28,7 @@ local AbilitySwitch = require(script.Parent.Parent.Heroes.AbilitySwitch)
 local RaidChrome = require(script.Parent.Parent.Raids.RaidChrome)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -714,14 +716,18 @@ local function openItemPopup(menu: OriginBossMenu, boss: Boss, gearId: string)
 	if passiveName then
 		menu.itemPassiveTitle.Text = string.upper(passiveName)
 		menu.itemPassiveTitle.TextSize = bodyPx + 2
-		menu.itemPassiveBody.Text = passiveText or ""
+		menu.itemPassiveBody.RichText = true
+		StatusTip.attach(menu.itemPassiveBody)
+		menu.itemPassiveBody.Text = StatusEffects.richText(passiveText or "")
 		menu.itemPassiveBody.TextSize = bodyPx
 	end
 	menu.itemAbilityBox.Visible = abilityName ~= nil
 	if abilityName then
 		menu.itemAbilityTitle.Text = `{string.upper(abilityName)}  •  {cooldown}S`
 		menu.itemAbilityTitle.TextSize = bodyPx + 2
-		menu.itemAbilityBody.Text = abilityText or ""
+		menu.itemAbilityBody.RichText = true
+		StatusTip.attach(menu.itemAbilityBody)
+		menu.itemAbilityBody.Text = StatusEffects.richText(abilityText or "")
 		menu.itemAbilityBody.TextSize = bodyPx
 	end
 
@@ -856,7 +862,9 @@ local function refreshDossier(menu: OriginBossMenu)
 			`{boss.tip}\n\nAfter 75s: FURY increases boss damage & speed every 10s. Bosses can't be stunned. Losses cost no win.`
 	end
 	menu.infoHeading.Text = heading
-	menu.infoBody.Text = body
+	menu.infoBody.RichText = true
+	StatusTip.attach(menu.infoBody)
+	menu.infoBody.Text = StatusEffects.richText(body)
 	menu.infoScroll.CanvasPosition = Vector2.zero
 
 	for index, card in menu.pieceCards do
@@ -3742,7 +3750,9 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 		menu.resultWinBody.Visible = false
 		menu.resultLoseBody.Visible = true
 		menu.resultLoseAccent.BackgroundColor3 = originColor
-		menu.resultTipBody.Text = boss.tip
+		menu.resultTipBody.RichText = true
+		StatusTip.attach(menu.resultTipBody)
+		menu.resultTipBody.Text = StatusEffects.richText(boss.tip)
 
 		-- Gold, so it doesn't read as a second red LEAVE.
 		menu.resultAgain.setText("RETRY")

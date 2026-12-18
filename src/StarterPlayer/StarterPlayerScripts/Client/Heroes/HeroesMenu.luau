@@ -187,7 +187,8 @@ export type Callbacks = {
 	onToggleBondBorder: (heroId: string) -> (),
 	-- The GEAR screen (GearPage); forgeAnswered passes the server's answer back.
 	onForge: GearPage.Callbacks,
-	-- EQUIP BEST (the Auto Equip Best pass) on the team shown; gearAnswered passes the answer back.
+	-- EQUIP BEST (the Auto Equip Best pass) on the team shown; gearAnswered passes back the team
+	-- filled with the strongest heroes.
 	onEquipBest: (team: { string }) -> (),
 	-- A locked button was tapped: the shop opens at the pass it needs.
 	onOffer: (passId: string) -> (),
@@ -352,6 +353,9 @@ export type HeroesMenu = {
 	activePreset: number,
 	shownPreset: number,
 	selectedHero: string?,
+	-- The selected hero was tapped in the roster grid, so its gold rim shows there and not on its
+	-- team place. Otherwise the rim shows on its team place (or in the grid when it isn't on the team).
+	selectedInGrid: boolean,
 	drag: Drag?,
 	-- When the last drag was dropped (os.clock).
 	droppedAt: number,
@@ -1412,7 +1416,7 @@ local function refreshSlots(menu: HeroesMenu)
 	for index, slot in menu.slots do
 		local heroId = heroAt(menu, index)
 		local hero = if heroId then owned(menu, heroId) else nil
-		local selected = heroId ~= nil and menu.selectedHero == heroId
+		local selected = heroId ~= nil and menu.selectedHero == heroId and not menu.selectedInGrid
 		slot.setGrade(if hero then hero.grade else 0)
 		showCardArt(slot.art, heroId, true, hero ~= nil and hero.ascended)
 		if heroId then
@@ -1540,7 +1544,7 @@ local function refreshTeamGrid(menu: HeroesMenu)
 				tile,
 				view.heroes[heroId],
 				table.find(menu.draft, heroId),
-				menu.selectedHero == heroId,
+				menu.selectedHero == heroId and (menu.selectedInGrid or table.find(menu.draft, heroId) == nil),
 				view.emblems[heroId]
 			)
 		end
@@ -1762,6 +1766,7 @@ local function showPreset(menu: HeroesMenu, index: number)
 	local members = TeamSlots.members(menu.draft)
 	if #members > 0 and table.find(members, menu.selectedHero or "") == nil then
 		menu.selectedHero = members[1]
+		menu.selectedInGrid = false
 	end
 end
 
@@ -1848,6 +1853,7 @@ local function swapInto(menu: HeroesMenu, heroId: string, index: number)
 	end
 	menu.draft[index] = heroId
 	menu.selectedHero = heroId
+	menu.selectedInGrid = false
 	menu.activeTab = "Team"
 	HeroDetailView.close(menu.detailView)
 	refresh(menu)
@@ -1966,6 +1972,7 @@ local function dropDrag(menu: HeroesMenu, drag: Drag)
 		end
 		draft[target] = heroId
 		menu.selectedHero = heroId
+		menu.selectedInGrid = false
 		SoundPlayer.play("ui_drag_drop")
 	elseif drag.fromSlot and drag.overGrid and at then
 		if TeamSlots.count(draft) > 1 then
@@ -2101,6 +2108,7 @@ local function open(menu: HeroesMenu)
 	end
 	loadTeams(menu, view)
 	menu.selectedHero = TeamSlots.members(menu.draft)[1] or menu.order[1]
+	menu.selectedInGrid = false
 	menu.activeTab = "Team"
 	HeroDetailView.close(menu.detailView)
 	LevelUpModal.close(menu.levelUpModal)
@@ -2263,7 +2271,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		)
 	end
 
-	-- EQUIP BEST: the Auto Equip Best pass puts the strongest gear on the team shown.
+	-- EQUIP BEST: the Auto Equip Best pass fills the team shown with the strongest heroes (owner,
+	-- 2026-12-18: by hero power, not gear).
 	local equipBestButton = SuperheroTheme.arcadeButton({
 		name = "EquipBest",
 		text = "EQUIP BEST",
@@ -2499,6 +2508,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			if view then
 				showScreen(menu, "Heroes")
 				menu.selectedHero = heroId
+				menu.selectedInGrid = false
 				HeroDetailView.open(menu.detailView, heroId, view, menu.draft, "Ascended")
 			end
 		end,
@@ -2564,6 +2574,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		activePreset = 1,
 		shownPreset = 1,
 		selectedHero = nil,
+		selectedInGrid = false,
 		canLevelUp = false,
 		teamRoleIdx = 1,
 		teamSortIdx = 1,
@@ -2583,10 +2594,11 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			if os.clock() - menu.droppedAt < DROP_GRACE then
 				return
 			end
-			if menu.selectedHero ~= heroId then
+			if menu.selectedHero ~= heroId or not menu.selectedInGrid then
 				SoundPlayer.play("ui_click")
 			end
 			menu.selectedHero = heroId
+			menu.selectedInGrid = true
 			refresh(menu)
 		end)
 		teamTile.button.InputBegan:Connect(function(input: InputObject)
@@ -2597,6 +2609,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		menu.indexTiles[heroId] = indexTile
 		indexTile.button.Activated:Connect(function()
 			menu.selectedHero = heroId
+			menu.selectedInGrid = false
 			refresh(menu)
 			if menu.view then
 				HeroDetailView.open(menu.detailView, heroId, menu.view, menu.draft)
@@ -2704,10 +2717,11 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			end
 			local heroId = heroAt(menu, index)
 			if heroId then
-				if menu.selectedHero ~= heroId then
+				if menu.selectedHero ~= heroId or menu.selectedInGrid then
 					SoundPlayer.play("ui_click")
 				end
 				menu.selectedHero = heroId
+				menu.selectedInGrid = false
 				refresh(menu)
 			end
 		end)
@@ -2898,6 +2912,7 @@ end
 -- the details.
 function HeroesMenu.openEmblems(menu: HeroesMenu, heroId: string)
 	menu.selectedHero = heroId
+	menu.selectedInGrid = false
 	openEmblems(menu, heroId)
 end
 
@@ -2909,6 +2924,7 @@ function HeroesMenu.openEmblemsFrom(menu: HeroesMenu, heroId: string, onBack: ()
 		return
 	end
 	menu.selectedHero = heroId
+	menu.selectedInGrid = false
 	if menu.screen == nil then
 		loadTeams(menu, view)
 		menu.activeTab = "Team"
@@ -2954,13 +2970,23 @@ function HeroesMenu.forgeAnswered(menu: HeroesMenu, kind: string, first: any, se
 	GearPage.answered(menu.gearPage, kind, first, second, third)
 end
 
--- The server's answer to the gear picker (GearService).
+-- The server's answer to the gear picker and EQUIP BEST (GearService).
 function HeroesMenu.gearAnswered(menu: HeroesMenu, kind: string, value: any)
-	if kind == "BestEquipped" then
+	if kind == "BestTeam" then
 		menu.equipBestBusy = false
-		local moved = if typeof(value) == "number" then value else 0
-		SoundPlayer.play(if moved > 0 then "prog_auto_best" else "ui_click")
-		popUp(menu, if moved > 0 then "BEST GEAR EQUIPPED!" else "THE TEAM ALREADY WEARS ITS BEST GEAR")
+		-- The team shown, filled with the strongest heroes; it's saved with the others on close.
+		local best = TeamSlots.padded(if typeof(value) == "table" then value else {})
+		local changed = false
+		for index = 1, TeamSlots.SIZE do
+			local heroId = best[index]
+			if typeof(heroId) == "string" and heroId ~= menu.draft[index] then
+				menu.draft[index] = heroId
+				changed = true
+			end
+		end
+		SoundPlayer.play(if changed then "prog_auto_best" else "ui_click")
+		popUp(menu, if changed then "STRONGEST TEAM SET!" else "THIS IS ALREADY YOUR STRONGEST TEAM")
+		refresh(menu)
 		return
 	elseif kind == "Refused" and menu.equipBestBusy then
 		menu.equipBestBusy = false

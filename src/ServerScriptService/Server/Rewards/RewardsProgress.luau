@@ -431,6 +431,8 @@ function RewardsProgress.redeem(data: SaveData, text: string, now: number): (Rew
 		return nil, "THAT CODE HAS EXPIRED"
 	elseif table.find(data.rewards.codes, code) then
 		return nil, "YOU ALREADY USED THAT CODE"
+	elseif entry.minLevel and data.level < entry.minLevel then
+		return nil, `REACH LEVEL {entry.minLevel} TO USE THAT CODE`
 	end
 	table.insert(data.rewards.codes, code)
 	RewardsProgress.grant(data, entry.reward)
@@ -467,6 +469,16 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 			claimable += 1
 		end
 	end
+	-- The CODES page's buttons: the codes that haven't expired, A to Z.
+	local codes: { { code: string, used: boolean } } = {}
+	for code, entry in RewardCodes do
+		if entry.expires == nil or now <= entry.expires then
+			table.insert(codes, { code = code, used = table.find(rewards.codes, code) ~= nil })
+		end
+	end
+	table.sort(codes, function(a, b)
+		return a.code < b.code
+	end)
 	return {
 		day = today,
 		loyaltyHero = rewards.loyaltyHero,
@@ -480,6 +492,7 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 		achievements = achievements,
 		achievementsClaimed = table.clone(rewards.achievements),
 		claimable = claimable,
+		codes = codes,
 	}
 end
 

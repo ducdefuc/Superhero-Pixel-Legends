@@ -19,6 +19,7 @@ local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
@@ -28,6 +29,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 
 type GearSave = GearTypes.GearSave
 type Slot = GearTypes.Slot
@@ -1199,14 +1201,18 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 				else `   <font color="#{COLORS.Steel:ToHex()}">+{percent}% ON {string.upper(pieceOrigin)}</font>`
 		end
 		details.passiveName.Text = passiveLine
-		details.passiveDesc.Text = passiveDesc
+		details.passiveDesc.RichText = true
+		StatusTip.attach(details.passiveDesc)
+		details.passiveDesc.Text = StatusEffects.richText(passiveDesc)
 	end
 
 	details.abilityCard.Visible = hasAbility
 	if hasAbility and abilityName and abilityDesc then
 		details.abilityName.Text = string.upper(abilityName)
 		details.abilityCooldown.Text = `{abilityCd or 0}S CD`
-		details.abilityDesc.Text = abilityDesc
+		details.abilityDesc.RichText = true
+		StatusTip.attach(details.abilityDesc)
+		details.abilityDesc.Text = StatusEffects.richText(abilityDesc)
 		details.abilityAccent.BackgroundColor3 = rarityColor
 		details.abilityStroke.Color = rarityColor
 		details.passiveCard.Position = UDim2.fromScale(0, 0.248)

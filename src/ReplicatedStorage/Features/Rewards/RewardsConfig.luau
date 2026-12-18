@@ -1,8 +1,8 @@
 --!strict
 -- MORE > REWARDS: the 7-day login calendar, the daily and weekly quests and the achievements, and
 -- what each pays. The server pays them (Server/Rewards/RewardsProgress); the menu shows them
--- (Client/More/MoreMenu). Codes live on the server only (Server/Rewards/RewardCodes), so a client
--- can't read them.
+-- (Client/More/MoreMenu). Codes live on the server (Server/Rewards/RewardCodes), so a client can't
+-- read what they pay; only the working codes' names are sent, for the CODES page's buttons.
 --
 -- Every list and number here is Claude's proposal (2026-12-13), sized against a summon's 100 gems
 -- and a wave's 8 to 200, for the owner to change. Second pass from the owner's video of another

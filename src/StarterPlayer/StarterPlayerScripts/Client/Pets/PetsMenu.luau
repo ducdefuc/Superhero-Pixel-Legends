@@ -18,12 +18,14 @@ local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local PetFuseModal = require(script.Parent.PetFuseModal)
 local PetHatchReveal = require(script.Parent.PetHatchReveal)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -2038,7 +2040,9 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 	details.passive.Text = string.upper(PetStats.describePassive(pet.petId, pet.quality, petStars))
 	details.skillName.Text = string.upper(definition.skill.name)
 	details.skillCooldown.Text = `EVERY {string.format("%g", definition.skill.cooldown)}S`
-	details.skillText.Text = string.upper(PetStats.describeSkill(pet.petId, pet.quality, petStars))
+	details.skillText.RichText = true
+	StatusTip.attach(details.skillText)
+	details.skillText.Text = StatusEffects.richText(PetStats.describeSkill(pet.petId, pet.quality, petStars), true)
 
 	local equipped = pet.id == view.equippedPet
 	if equipped then

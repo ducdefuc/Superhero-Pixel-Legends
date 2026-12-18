@@ -413,7 +413,7 @@ local function describeShape(ultimate: Ultimate): string
 	local holdEffect = ultimate.hold
 	local hold = if holdEffect == nil
 		then nil
-		elseif holdEffect == "Stun" then "stuns"
+		elseif holdEffect == "Stun" then "Stuns"
 		else `puts {StatusEffects.DEFINITIONS[holdEffect].name} ({StatusEffects.brief(holdEffect)}) on`
 	local whom: string? = if shape == "One" then PICK_TEXT[pick] else REACH_TEXT[shape]
 	-- Who the hold goes to (holdTo): every enemy hit, or only the first one or the others.
@@ -434,7 +434,7 @@ local function describeShape(ultimate: Ultimate): string
 		for i = 1, ultimate.hits or 1 do
 			table.insert(pulses, number(ultimate.power + ultimate.growth * (i - 1)) .. "x")
 		end
-		return `Hits every enemy on screen for {table.concat(pulses, ", ")} attack. The last hit stuns for {seconds}s`
+		return `Hits every enemy on screen for {table.concat(pulses, ", ")} attack. The last hit Stuns for {seconds}s`
 	end
 	local zone = ultimate.zone
 	if zone and zone.growth then
@@ -442,7 +442,7 @@ local function describeShape(ultimate: Ultimate): string
 		for i = 1, zone.seconds do
 			table.insert(pulses, number(ultimate.power + zone.growth * (i - 1)) .. "x")
 		end
-		return `For {zone.seconds}s, slows enemies in place by {percent(zone.slow)}% and hits them every second for {table.concat(
+		return `For {zone.seconds}s, Slows enemies in place by {percent(zone.slow)}% and hits them every second for {table.concat(
 			pulses,
 			", "
 		)} attack`
@@ -547,7 +547,7 @@ local function describeShape(ultimate: Ultimate): string
 	if finish then
 		text ..= `, then {number(finish.power)}x to {PICK_TEXT[finish.pick]}`
 		if finish.stun then
-			text ..= ` and stuns it for {number(finish.stun)}s`
+			text ..= ` and Stuns it for {number(finish.stun)}s`
 		end
 		if finish.energyOnKill then
 			text ..= `. If that hit defeats it, the hero gets {number(finish.energyOnKill)} energy back`
@@ -604,17 +604,25 @@ local function describeEffects(ultimate: Ultimate): string
 	if main ~= "" then
 		table.insert(parts, main)
 	end
+	-- The team's boost, cut and haste are Might, Guard and Haste on every hero (BattleSim).
 	local dealt, taken = ultimate.damageDealt, ultimate.damageTaken
-	local cut = if taken then math.round((1 - taken) * 100) else 0
+	local more = if dealt then percent(dealt - 1) else "0"
+	local cut = if taken then percent(1 - taken) else "0"
 	if dealt and taken then
-		table.insert(parts, `The team deals {number(dealt)}x damage and takes {cut}% less for {seconds}s`)
+		table.insert(
+			parts,
+			`Every hero gets Might and Guard for {seconds}s ({more}% more damage, {cut}% less damage taken)`
+		)
 	elseif dealt then
-		table.insert(parts, `The team deals {number(dealt)}x damage for {seconds}s`)
+		table.insert(parts, `Every hero gets Might for {seconds}s ({more}% more damage)`)
 	elseif taken then
-		table.insert(parts, `The team takes {cut}% less damage for {seconds}s`)
+		table.insert(parts, `Every hero gets Guard for {seconds}s ({cut}% less damage taken)`)
 	end
 	if ultimate.attackSpeed then
-		table.insert(parts, `The team attacks {number(ultimate.attackSpeed)}x as fast for {seconds}s`)
+		table.insert(
+			parts,
+			`Every hero gets Haste for {seconds}s ({percent(ultimate.attackSpeed - 1)}% faster attacks)`
+		)
 	end
 	if ultimate.decoys then
 		table.insert(parts, `Every hero gets a decoy for {seconds}s`)
@@ -622,7 +630,7 @@ local function describeEffects(ultimate: Ultimate): string
 	if ultimate.absorb then
 		table.insert(
 			parts,
-			`Every hero gets a bubble that soaks up {percent(ultimate.absorb)}% of their max HP in damage, for up to {seconds}s`
+			`Every hero gets a Shield bubble that soaks up {percent(ultimate.absorb)}% of their max HP in damage, for up to {seconds}s`
 		)
 	end
 	if ultimate.cleanse then
@@ -688,23 +696,23 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	elseif ultimate.kind == "NovaOutlaw" then
 		return "Fires six shots for 1.7x attack each at the front enemy, moving on if it falls. A nova hits the line for 1.3x."
 	elseif ultimate.kind == "MissileSwarm" then
-		return "Nine missiles strike random enemies for 1.3x attack each, breaking armor by 15% for 4s."
+		return "Nine missiles strike random enemies for 1.3x attack each, giving 15% Armor break for 4s."
 	elseif ultimate.kind == "TesseractCage" then
-		return "Cages the highest-HP enemy for 2s and breaks its armor by 25% for 4s. Two beams hit for 2x attack each. The team gains 15% Might for 4s."
+		return "Cages the highest-HP enemy for 2s and gives it 25% Armor break for 4s. Two beams hit for 2x attack each. The team gains 15% Might for 4s."
 	elseif ultimate.kind == "TrickShot" then
 		return "A card bounces six times, from 1.4x to 2.45x attack in steps of 0.21x. Hits double below 30% HP."
 	elseif ultimate.kind == "Resonance" then
 		return "Hits the line for 1.5x attack and Slows by 25% for 4s. During that time, each hit echoes 10% of its damage to adjacent enemies."
 	elseif ultimate.kind == "Warforge" then
-		return "Three sweeps hit for 1.1x attack each and break armor by 15% for 4s. A 3x salvo finishes on the enemy with the most HP."
+		return "Three sweeps hit for 1.1x attack each and give 15% Armor break for 4s. A 3x salvo finishes on the enemy with the most HP."
 	elseif ultimate.kind == "AllIn" then
 		return "Five cards hit random enemies for 1x each. The hand hits the line for 2.5x (30%), 3.5x (35%), 4x (18%), 5x (10%), 6.5x (5%), 8x (1.5%) or 12x (0.5%)."
 	elseif ultimate.kind == "ShieldDive" then
-		return "Dives on the front enemy for 6.5x attack and stuns for 1s. The rest take 3x and Slow by 25% for 3s. Gains 25% Guard for 4s."
+		return "Dives on the front enemy for 6.5x attack and Stuns for 1s. The rest take 3x and Slow by 25% for 3s. Gains 25% Guard for 4s."
 	elseif ultimate.kind == "CrimsonGaze" then
-		return "Three pulses hit the line for 1x, 1.5x and 2.2x attack. The last stuns the front enemy for 1s and breaks armor by 15% for 3s."
+		return "Three pulses hit the line for 1x, 1.5x and 2.2x attack. The last Stuns the front enemy for 1s and gives it 15% Armor break for 3s."
 	elseif ultimate.kind == "NanoArsenal" then
-		return "Five beams hit the highest-HP enemy for 1.8x attack each and break armor by 15% for 4s. Blades hit the others for 1.5x. The unibeam hits for 4x, switching if the target fell."
+		return "Five beams hit the highest-HP enemy for 1.8x attack each and give it 15% Armor break for 4s. Blades hit the others for 1.5x. The unibeam hits for 4x, switching if the target fell."
 	elseif ultimate.kind == "VoidWhisper" then
 		return "Turns the highest-HP enemy against its allies for 3s, then hits it for 4.5x attack. Bosses get 40% Despair for 3s and take 9x instead, or 14x if alone in place. Other enemies in place take 2.5x and 20% Despair for 3s."
 	elseif ultimate.kind == "SovereignStorm" then
@@ -714,19 +722,19 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	elseif ultimate.kind == "HallowOverlord" then
 		return "Drops 15 bombs in five growing volleys for 1.15x attack each. For 4s even new arrivals are Poisoned for 1.5% max HP per second."
 	elseif ultimate.kind == "TemporalEcho" then
-		return "Hits the screen for 2.5x attack and stops time for 1s (+20% damage taken). After 4s each hit the team landed in the loop repeats at 35%."
+		return "Hits the screen for 2.5x attack and puts every enemy in Time stop for 1s (+20% damage taken). After 4s each hit the team landed in the loop repeats at 35%."
 	elseif ultimate.kind == "ArmyOfHel" then
 		return "Hits the screen for 3.5x attack and applies Moonless for 4s (+20% damage taken, no healing). For 6s fallen non-boss enemies fight for her for 4s. The sword hits the highest-HP foe for 3x."
 	elseif ultimate.kind == "DominionOmega" then
-		return "Fires 12 random rays for 1.3x attack each. The portal blasts the highest-HP enemy for 8x and breaks armor by 25% for 5s."
+		return "Fires 12 random rays for 1.3x attack each. The portal blasts the highest-HP enemy for 8x and gives it 25% Armor break for 5s."
 	elseif ultimate.kind == "Tempest" then
 		return "Eleven random lightning strikes deal 1.2x attack each over 5s. Slows the screen by 15% and grants the team 25% Haste for 5s."
 	elseif ultimate.kind == "CometRun" then
 		return "Three dives hit the line for 1.3x attack each and Slow by 25% for 3s. The board crosses the screen twice for 1.2x each way."
 	elseif ultimate.kind == "ContainmentGrid" then
-		return "For 4s the grid Seals enemies and breaks armor by 15%, including new arrivals. Two beam sweeps hit the line for 2.8x attack each."
+		return "For 4s the grid Seals enemies and gives them 15% Armor break, including new arrivals. Two beam sweeps hit the line for 2.8x attack each."
 	elseif ultimate.kind == "HellfireJudgment" then
-		return "Chains stun the screen for 1s and Burn for 15% of attack per second for 5s. Ten random bullets deal 1.4x each, plus 0.5x against Burning targets."
+		return "Chains Stun the screen for 1s and Burn for 15% of attack per second for 5s. Ten random bullets deal 1.4x each, plus 0.5x against Burning targets."
 	elseif ultimate.kind == "Overmind" then
 		return "Hits the screen for 2x attack and inflicts 20% Despair for 4s. Grants the team 20% dodge for 5s."
 	elseif ultimate.kind == "DirectorsStrike" then
@@ -734,37 +742,37 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	elseif ultimate.kind == "SlingRingSanctuary" then
 		return "Protects the lowest-health hero from attacks for 2s and restores 20% max HP. Cleanses the team, heals 5% max HP and grants 20% Guard for 4s."
 	elseif ultimate.kind == "EdenLullaby" then
-		return "Lulls the enemy line to sleep for 1.5s, delaying boss specials. Heals the team for 10% max HP plus 2% per second for 3s."
+		return "Lulls the enemy line to sleep (Stun) for 1.5s, delaying boss specials. Heals the team for 10% max HP, then Regen of 2% per second for 3s."
 	elseif ultimate.kind == "IllusionDome" then
 		return "Confuses the line for 4s. Enemies have a 30% chance to hit a neighbor instead of a hero. Four drone beams each deal 1.5x attack to a random enemy."
 	elseif ultimate.kind == "SpiritOfBast" then
 		return "The panther strikes the line for 1.5x attack. The team gains 20% Might for 5s and other heroes gain 17 energy."
 	elseif ultimate.kind == "Yggdrasil" then
-		return "Illusions grant 20% Might while the tree heals each hero for 2% max HP per second for 5s. Roots Slow all enemies on screen by 25% for 4s."
+		return "Illusions grant 20% Might while the tree gives each hero Regen of 2% max HP per second for 5s. Roots Slow all enemies on screen by 25% for 4s."
 	elseif ultimate.kind == "BoundlessDome" then
 		return "Heals the team for 4% max HP. Grants 35% Guard and 30% Reflect for 5s, then snaps back for 1x attack to the enemy line."
 	elseif ultimate.kind == "DreadPact" then
-		return "Weakens all enemies on screen by 25% for 5s and stuns the first for 1.5s. Grants the team 35% Might and 15% lifesteal for 5s. Other heroes gain 12 energy. Costs 15% max HP, leaving at least 1."
+		return "Weakens all enemies on screen by 25% for 5s and Stuns the first for 1.5s. Grants the team 35% Might and 15% lifesteal for 5s. Other heroes gain 12 energy. Costs 15% max HP, leaving at least 1."
 	elseif ultimate.kind == "PhoenixEternal" then
 		return "Cleanses the team, heals standing heroes for 18% max HP and revives every fallen ally at 30%. Hits the screen for 2x attack and Burns for 15% per second for 5s."
 	elseif ultimate.kind == "BerserkerFrenzy" then
 		return "Slashes back and forth 8 times for 1.5x attack each, plus one slash per 10% missing HP (up to 5 extra). Each slash causes Bleed for 4s at 8% attack per second. Finishes the enemy with the most HP for 5x attack."
 	elseif ultimate.kind == "Shatterweb" then
-		return "Hits the line for 1x attack and stuns for 1s. The web then shatters on those enemies for 3.2x attack, making them take 10% more damage for 4s."
+		return "Hits the line for 1x attack and Stuns for 1s. The web then shatters on those enemies for 3.2x attack and gives them 10% Armor break for 4s."
 	elseif ultimate.kind == "PhotonCaptain" then
-		return "Sweeps the line and back for 2.4x attack each way. Enemies Burn for 10% attack per second for 5s. Gains 30% attack speed for 4s."
+		return "Sweeps the line and back for 2.4x attack each way. Enemies Burn for 10% attack per second for 5s. Gains 30% Haste for 4s."
 	elseif ultimate.kind == "VibraniumAbsorption" then
 		return "Taunts and absorbs all hits for 3s. Releases 2x attack to every enemy in place plus 0.4x per hit absorbed. Other heroes gain 12 energy on release."
 	elseif ultimate.kind == "DevouringVortex" then
-		return "Drains the line for 1x attack each second for 3s, weakening enemies by 25%. Heals the team for 5% max HP once and gains 10% damage per enemy drained for 6s."
+		return "Drains the line for 1x attack each second for 3s and Weakens them by 25%. Heals the team for 5% max HP once and gains 10% damage per enemy drained for 6s."
 	elseif ultimate.kind == "KrakenProtocol" then
-		return "Stuns the enemy with the most HP for 1.5s and breaks its armor by 20% for 4s. Hits the line for 2.4x attack, then hits the weakest enemy three times for 1.5x each. Takes 30% less damage for 4s."
+		return "Stuns the enemy with the most HP for 1.5s and gives it 20% Armor break for 4s. Hits the line for 2.4x attack, then hits the weakest enemy three times for 1.5x each. Gains 30% Guard for 4s."
 	elseif ultimate.kind == "LimboGates" then
-		return "Fires volleys of 1, 2 and 3 swords at random enemies, then 5 at the enemy with the most HP. Each deals 1.5x attack. The final volley stuns for 1s and seals specials for 4s."
+		return "Fires volleys of 1, 2 and 3 swords at random enemies, then 5 at the enemy with the most HP. Each deals 1.5x attack. The final volley Stuns for 1s and Seals specials for 4s."
 	elseif ultimate.kind == "RingDominion" then
 		return "Grants the team 20% Guard for 4s. Sweeps every enemy on screen three times for 1.65x attack each and Slows them by 30% for 3s."
 	elseif ultimate.kind == "Ragnarok" then
-		return "Strikes every enemy on screen twice for 2.2x attack each and stuns for 0.5s. Three hammers each hit a different enemy with the most HP for 1.5x attack. Gains 25% damage for 5s."
+		return "Strikes every enemy on screen twice for 2.2x attack each and Stuns for 0.5s. Three hammers each hit a different enemy with the most HP for 1.5x attack. Gains 25% Might for 5s."
 	elseif ultimate.kind == "Mimic" then
 		return "Copies the last ultimate another hero used this battle. Its damage and enemy effects scale to his budget. He skips heals and buffs. With nothing to copy, he uses Copycat Combo."
 	elseif ultimate.kind == "ConvergingSpears" then

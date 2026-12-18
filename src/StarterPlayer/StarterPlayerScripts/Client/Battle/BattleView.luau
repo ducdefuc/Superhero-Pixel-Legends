@@ -1867,7 +1867,7 @@ function BattleView.start()
 			HeroesMenu.gearAnswered(heroesMenu, kind, value)
 		end
 		if bagMenu then
-			BagMenu.gearAnswered(bagMenu, kind)
+			BagMenu.gearAnswered(bagMenu, kind, value)
 		end
 	end)
 	forgeRemote.OnClientEvent:Connect(function(kind: string, first: any, second: any, third: any)
@@ -1981,6 +1981,10 @@ function BattleView.start()
 		onAutoSell = function(keys: { string })
 			forgeRemote:FireServer("AutoSell", keys)
 		end,
+		-- The GEAR tab's SELL on the picked pieces (GearService), answered by BagMenu.gearAnswered.
+		onSell = function(ids: { number })
+			gearRemote:FireServer("Sell", ids)
+		end,
 		onOpenBag = function(bagId: string, all: boolean)
 			worldBossRemote:FireServer("Open", bagId, all)
 		end,
@@ -1993,7 +1997,8 @@ function BattleView.start()
 		end,
 	}, revealLayer)
 	local loot = LootReveal.create(revealLayer)
-	local worldBanner = WorldBossBanner.create(hudLayer, revealLayer, {
+	-- Both World Boss notices sit on the HUD, under the menus: the DIED / ESCAPED alert doesn't cover them.
+	local worldBanner = WorldBossBanner.create(hudLayer, hudLayer, {
 		onPlay = function()
 			if stage and stage.rush and not stageDone then
 				rushDecision.abandon()

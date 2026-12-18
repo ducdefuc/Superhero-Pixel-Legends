@@ -12,6 +12,7 @@ local HeroStats = require(Features.Heroes.HeroStats)
 local Pets = require(Features.Pets.PetDefinitions)
 local PetStats = require(Features.Pets.PetStats)
 local PetTypes = require(Features.Pets.PetTypes)
+local StatusEffects = require(Features.Battle.StatusEffects)
 local Data = require(Features.PlayerData.PlayerDataTypes)
 local HeroArt = require(Features.Sprites.HeroArt)
 local Sheets = require(Features.Sprites.SpriteSheets)
@@ -22,6 +23,7 @@ local AbilitySwitch = require(Client.Heroes.AbilitySwitch)
 local StatsPanel = require(Client.Heroes.StatsPanel)
 local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
+local StatusTip = require(Client.UI.StatusTip)
 
 local C = Theme.COLORS
 local at = UDim2.fromScale
@@ -168,7 +170,9 @@ function PlayerInspect.create(parent: Frame): Inspector
 				block.row.Position = at(0.36, 0.26 + (i - 1) * step)
 				block.row.Size = at(0.615, step - 0.03)
 				block.heading.Text = string.upper(line[1])
-				block.description.Text = string.upper(line[2])
+				block.description.RichText = true
+				StatusTip.attach(block.description)
+				block.description.Text = StatusEffects.richText(line[2], true)
 			end
 		end
 	end

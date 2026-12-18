@@ -30,32 +30,35 @@ for each slot ("Developer products: other" below).
 
 ### Gamepasses (one-time, permanent)
 
-| Pass | What it does (proposal where not the owner's) | Price (proposal) |
+| Pass | What it does (proposal where not the owner's) | Price (owner, 2026-12-18) |
 |---|---|---|
-| VIP | +25% gems from fights and offline loot, a daily VIP gift (2,000 gems and 5 Infinity Gems, claimed in the shop), a gold VIP tag in the PLAYERS list and on the player card | R$ 349 |
-| 2x Gems | Doubles the gems fights pay: waves, offline loot, Story, Boss Rush, Origin Boss, Raids, World Boss. Stacks with VIP (x2.5 with both) | R$ 399 |
-| 2x Hero XP | Doubles the hero XP heroes earn by fighting (`HERO_XP_SHARE`) | R$ 249 |
-| 2x Recruit Luck | On every recruit (gem tiers and Infinity), the chances of Legendary, Mythic, Secret and Divine are doubled; Rare gives up the difference. Pity is unchanged. The odds pages show the lucky odds while it's owned. Not sold where paid random items are restricted | R$ 449 |
-| 3x Fight Speed | The speed button's 3x. 1x and 2x stay free | R$ 149 |
-| Skip Recruit Animation | The recruit reveal goes straight to the results (a switch on the Summon menu, so it can be turned off) | R$ 99 |
-| Auto Equip Best | EQUIP BEST in the Heroes menu: the strongest gear in the bag goes onto every team hero, slot by slot | R$ 149 |
-| 2x Gear & Boss Drops | Doubles every gear drop chance (Story enemies, Boss Rush, Origin Boss, Raids; capped at 100%) and the World Boss's loot bags | R$ 399 |
-| Skip Fight | SKIP on any Story stage already cleared on that difficulty: an instant win at the stage's best stars, with a normal win's pay and drops (no first-clear bonus again). No daily limit | R$ 299 |
-| Bigger Bag | +200 gear slots (100 to 300) | R$ 199 |
-| Bigger Pet Bag | +100 pet slots (100 to 200) | R$ 199 |
-| Instant Emblem Roll | The emblem menu's INSTANT tab: spend many emblem tokens at once and keep the best roll (it still spends tokens) | R$ 249 |
+| VIP | +25% gems from fights and offline loot, a daily VIP gift (2,000 gems and 5 Infinity Gems, claimed in the shop), a gold VIP tag in the PLAYERS list and on the player card | R$ 199 |
+| 2x Gems | Doubles the gems fights pay: waves, offline loot, Story, Boss Rush, Origin Boss, Raids, World Boss. Stacks with VIP (x2.5 with both) | R$ 249 |
+| 2x Hero XP | Doubles the hero XP heroes earn by fighting (`HERO_XP_SHARE`) | R$ 29 |
+| 2x Recruit Luck | On every recruit (gem tiers and Infinity), the chances of Legendary, Mythic, Secret and Divine are doubled; Rare gives up the difference. Pity is unchanged. The odds pages show the lucky odds while it's owned. Not sold where paid random items are restricted | R$ 199 |
+| 3x Speed | The speed button's 3x. 1x and 2x stay free | R$ 49 |
+| Skip Recruit Animation | The recruit reveal goes straight to the results (a switch on the Summon menu, so it can be turned off) | R$ 49 |
+| Auto Equip Best | EQUIP BEST in the Heroes menu fills the team shown with the player's 4 strongest heroes by power (with gear, emblems and pet), not gear (owner, 2026-12-18). A hero already on the team keeps its place; the others take the open places front first, tanks before ranged heroes (proposal, as the team picked for new players). The menu saves it with its other teams on close | R$ 49 |
+| 2x Gear & Boss Drops | Doubles every gear drop chance (Story enemies, Boss Rush, Origin Boss, Raids; capped at 100%) and the World Boss's loot bags | R$ 199 |
+| Skip Fight | SKIP on any Story stage already cleared on that difficulty: an instant win at the stage's best stars, with a normal win's pay and drops (no first-clear bonus again). No daily limit | R$ 99 |
+| Bigger Bag | +200 gear slots (100 to 300) | R$ 39 |
+| Bigger Pet Bag | +100 pet slots (100 to 200) | R$ 39 |
+| Instant Emblem Roll | The emblem menu's INSTANT tab: spend many emblem tokens at once and keep the best roll (it still spends tokens) | R$ 69 |
 
 Every pass also has a **gift product** at the same price (owner: yes to GIFT).
 
-### Developer products: Infinity Gem packs (proposal)
+### Developer products: Infinity Gem packs
 
-| Pack | Infinity Gems | First buy | Price |
-|---|---|---|---|
-| Infinity Pouch | 50 | 100 | R$ 49 |
-| Infinity Handful | 110 | 220 | R$ 99 |
-| Infinity Stack (POPULAR) | 300 | 600 | R$ 249 |
-| Infinity Chest | 650 | 1,300 | R$ 499 |
-| Infinity Vault (BEST VALUE) | 1,400 | 2,800 | R$ 999 |
+Prices: the owner's (2026-12-18). Amounts: Claude's proposal for those prices, chosen by the owner
+(2026-12-18) so each bigger pack gives more gems per Robux.
+
+| Pack | Infinity Gems | First buy | Price | Gems per Robux |
+|---|---|---|---|---|
+| Infinity Pouch | 200 | 400 | R$ 19 | 10.5 |
+| Infinity Handful | 1,100 | 2,200 | R$ 99 | 11.1 |
+| Infinity Stack (POPULAR) | 2,400 | 4,800 | R$ 199 | 12.1 |
+| Infinity Chest | 5,200 | 10,400 | R$ 399 | 13.0 |
+| Infinity Vault (BEST VALUE) | 10,000 | 20,000 | R$ 699 | 14.3 |
 
 The first buy of each pack is doubled, once per pack per player.
 
@@ -69,7 +72,7 @@ The first buy of each pack is doubled, once per pack per player.
 
 | Use | Cost | Rules |
 |---|---|---|
-| Infinity x10 recruit | 100 per x10 | A fourth tier on every recruit pool (next to NORMAL, GOLD, DIAMOND), x10 only. Odds: Rare 43.889%, Epic 35%, Legendary 20%, Mythic 1%, Secret 0.1%, Divine 0.011%. Each pull adds 100 to pity. Hidden where paid random items are restricted |
+| Infinity x10 recruit | 100 per hero (1,000 per x10) | A fourth tier on every recruit pool (next to NORMAL, GOLD, DIAMOND), x10 only. Odds: Rare 43.889%, Epic 35%, Legendary 20%, Mythic 1%, Secret 0.1%, Divine 0.011%. Each pull adds 100 to pity. Hidden where paid random items are restricted |
 | Revive | 15, then 30, then 60 | When the whole team falls, the battle stands still for 8 seconds (`REVIVE_WAIT`) on a REVIVE offer: paying brings every hero back at full HP where they stand and the fight goes on; GIVE UP, closing the panel or the clock running out is the normal defeat. At most 3 a run: a Story stage, Raid, Boss Rush or Origin Boss fight, or an Infinite run (Infinite's count starts again when a defeat starts the run over). Not in World Boss or the TEST LAB. In a party Raid any member can pay from their own gems and the whole team gets back up; the offer ends early only once every player in the party has given up. Heroes a raid boss's Snap took still come back with his fall, not with a revive |
 | Beat Floor | 25 | BEAT on a Story stage: an instant win with 1 star (a plain clear), with the first-clear bonus if it's the first win. At most 10 a day (UTC) |
 
@@ -91,7 +94,7 @@ The first buy of each pack is doubled, once per pack per player.
 
 ## How it's built
 
-- `Features/Shop/ShopConfig.luau`: every pass, pack and price, the Roblox ids (0 until created),
+- `Features/Shop/ShopConfig.luau`: every pass, pack and price, the Roblox ids ("On Roblox" below),
   the Infinity costs and limits. `ShopTypes.luau`: the shop's part of the player view.
 - The save (`PlayerDataTypes.SaveData`): `infinityGems`, `passes` (pass id to "Bought" or "Gift"),
   `packsBought` (first-buy doubles used), `receipts` (the last purchase ids), `giftTarget` (the
@@ -116,6 +119,39 @@ The first buy of each pack is doubled, once per pack per player.
   `BattleService.revive` (solo) and `RaidParty`'s input (parties). On the client,
   `Client/Shop/RevivePrompt.luau` shows the offer with its countdown.
 
+## On Roblox (M6, 2026-12-18)
+
+Created on universe 10782365548 with Open Cloud, all on sale (the experience was still private).
+Icons: each pass's badge (its gift product uses the same badge), each pack's gem pile, and a gavel
+badge for the Auction Slot, all from `tools/ui/make_shop_icons.py`'s art at 512x512. The Auto Equip
+Best badge became a hero with a tick when the pass changed to heroes (re-uploaded for the shop too).
+Developer products and game passes can't be deleted; prices, names, descriptions, icons and on-sale
+can be changed in Creator Hub or with Open Cloud.
+
+| Pass | Game pass id | Gift product id |
+|---|---|---|
+| VIP | 2128964462 | 3747383794 |
+| 2x Gems | 2132306345 | 3747383810 |
+| 2x Recruit Luck | 2130356460 | 3747383827 |
+| 3x Speed | 2130284468 | 3747383923 |
+| Skip Recruit Animation | 2132312356 | 3747383946 |
+| 2x Hero XP | 2129128467 | 3747383967 |
+| 2x Gear & Boss Drops | 2130506446 | 3747384053 |
+| Skip Fight | 2132162395 | 3747384067 |
+| Auto Equip Best | 2130350454 | 3747384092 |
+| Instant Emblem Roll | 2130098482 | 3747384174 |
+| Bigger Bag | 2132810268 | 3747384180 |
+| Bigger Pet Bag | 2132648285 | 3747384190 |
+
+| Developer product | Id |
+|---|---|
+| Infinity Pouch | 3747383500 |
+| Infinity Handful | 3747383517 |
+| Infinity Stack | 3747383537 |
+| Infinity Chest | 3747383635 |
+| Infinity Vault | 3747383659 |
+| +1 Auction Slot | 3747383675 |
+
 ## Batches
 
 | Batch | What |
@@ -137,4 +173,4 @@ The first buy of each pack is doubled, once per pack per player.
 | M3 | Built 2026-12-16 and tested in Studio the same day. Without the passes the server refuses EQUIP BEST and the instant roll. With them: 2x Luck in the odds (Normal Mythic 0.04%) and in 15,000 Diamond recruits on test saves (Legendary 19% to 38%, paid for by Rare), 2x drops (a Story goon 35% to 70%; 6 drops from BEAT on 1-1, 10 from SKIP), EQUIP BEST (12 pieces on the team), the instant roll of 100 (the best kept and equipped), and SKIP on a cleared Story stage (your best stars, full pay, no Infinity Gems). The menus' reward previews count the passes since 2026-12-16 (VIP and 2x Gems on the gems, 2x Drops on the drop chances and the World Boss bags), as the server pays them; checked in Studio on a save with every pass and on one without: Story 1-1 +15 to +37, first clear +50 to +125, goons R 30% to 60%; Origin Boss Easy 50 to 125 gems, +300 to +750 first clear, Legendary 5% to 10%; Raid I Normal 60 to 150 gems, 1.5% to 3%; Boss Rush boss 1 +200 to +500, the first-clear chip +2,500 to +6,250, SECRET 0.5% to 1%; World Boss rank bags #1 +10 to +20 (the TOP 10 REWARDS popup and the board's rank tags), milestones +1..+5 to +2..+10, the fight screen x11 to x22 at 1M damage (and back to x11 at once when a save without 2x Drops loads), the result page's PROJECTED BAGS 1 + 10 RANK to 2 + 20 RANK; ending that boss paid exactly the 22 bags the menu promised |
 | M4 | Built 2026-12-16: SKIP and BEAT on the Story menu (a locked SKIP points at the Skip Fight pass; BEAT asks to confirm, and says when the day's 10 are used or the gems fall short), the INFINITY recruit tier. Tested in Studio the same day: BEAT on 1-1 (confirm, FLOOR BEATEN! at 1 star with the first-clear gems, 25 gems taken), the locked SKIP opening the shop at the pass, the SKIP and BEAT rules on test saves (10 a day, refused on locked or cleared stages, SKIP at the best stars with the pass), and an INFINITY x10 (100 gems, 10 heroes, +100 pity each). Not seen: SKIP with the pass owned in the menu (passes can't be bought before M6), and the tier hidden where paid random items are restricted |
 | M5 | Built 2026-12-16 and tested in Studio the same day. Solo, in Infinite: the prompt and its countdown, REVIVE (15 gems, the team back up, the REVIVED! banner), the second offer at 30, the clock running out, GIVE UP, the costs starting again after a defeat, and GET GEMS (the battle held, the shop on its Infinity tab with a hint, the prompt back on RESUME with the time it had left). Party raids, through `RaidParty` with a stand-in adapter: both members get each offer, a member without the gems is refused, the other pays and all four heroes get up, and the offer ends only once both give up. Not seen: a party revive with two real clients. Proposals: the 8-second wait; Infinite gets revives too; closing the panel is GIVE UP; GET GEMS pauses a solo battle while the shop is open, and REVIVE or GIVE UP resumes it; a party's offer ends early only when every player has given up |
-| M6 | Waiting for the owner's yes to create the passes and products on Roblox |
+| M6 | 2026-12-18, the owner's yes and prices: the 12 game passes and 18 developer products created on Roblox, on sale ("On Roblox" above), their ids in `ShopConfig`; pack amounts set for the new prices; Auto Equip Best changed to the strongest heroes (`Progress.equipBest`; the gear EQUIP BEST is gone). Tested in Studio the same day: the shop shows Roblox's prices; test purchases of the Infinity Pouch (0 to 400, first buy doubled), the +1 Auction Slot (`AuctionSlotsBought` 1) and a gift with nobody picked (2x Hero XP: the buyer has it, so 29 Infinity Gems); EQUIP BEST refilled an open place, swapped a level 1 hero out for the stronger one in the same place, and said "already your strongest team" on a second tap; no errors. A pass purchase can't be tried on the owner's account: Roblox says it owns all 12 (the game's owner), so they show OWNED, which also confirms the 12 pass ids. Not tested: a gift to a second player (needs two players in a server) |
