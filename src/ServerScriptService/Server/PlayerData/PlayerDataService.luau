@@ -164,7 +164,9 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	Progress.normalize(profile.Data)
-	if testSave then
+	if testSave and PlayerDataConfig.STUDIO_NEW_PLAYER then
+		warn(`[dev] {player.Name} starts as a brand-new player (PlayerDataConfig.STUDIO_NEW_PLAYER)`)
+	elseif testSave then
 		Progress.giveAllHeroes(profile.Data)
 		warn(
 			`[dev] {player.Name} is on Studio's test save: every hero owned, nothing is kept after the playtest (PlayerDataConfig.STUDIO_TEST_SAVE)`
@@ -589,6 +591,12 @@ function PlayerDataService.start(beforeRelease: (Player) -> ())
 			elseif action == "ToggleBondBorder" then
 				local data = dataOf(player)
 				if data and typeof(value) == "string" and Progress.toggleBondBorder(data, value) then
+					push(player)
+				end
+			elseif action == "FinishTutorial" then
+				-- START PLAYING at the end of the first-time tutorial: its gems, once per save.
+				local data = dataOf(player)
+				if data and Progress.finishTutorial(data) then
 					push(player)
 				end
 			end

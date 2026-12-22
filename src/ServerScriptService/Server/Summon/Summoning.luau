@@ -13,6 +13,7 @@ local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
+local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
 
@@ -223,13 +224,14 @@ end
 
 -- A new player's free recruits: FREE_RECRUITS summons, at least FREE_RECRUITS_DIFFERENT of them
 -- different heroes (when a summon is needed for that, it skips heroes they already got), and the
--- best of them become the team. Once per save; nil after that.
+-- best of them become the team. The tutorial's tips come next. Once per save; nil after that.
 function Summoning.freeRecruits(data: SaveData, rng: Random, now: number?): { SummonResult }?
 	if data.starterGiven then
 		return nil
 	end
 	local t = now or SummonOdds.now()
 	data.starterGiven = true
+	data.tutorial = TutorialConfig.PENDING
 	local results = {}
 	for index = 1, SummonConfig.FREE_RECRUITS do
 		local different = 0

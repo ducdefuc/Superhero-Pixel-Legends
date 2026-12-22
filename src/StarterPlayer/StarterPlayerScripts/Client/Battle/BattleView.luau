@@ -86,6 +86,7 @@ local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local RaidsMenu = require(script.Parent.Parent.Raids.RaidsMenu)
 local RaidBosses = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
+local Tutorial = require(script.Parent.Parent.Tutorial.Tutorial)
 local IdleWatch = require(script.Parent.Parent.Idle.IdleWatch)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
@@ -1537,6 +1538,34 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			task.defer(callback, latestView)
 		end
 	end
+	-- The first-time tutorial: a new player's welcome starts it, and its tips come once their first
+	-- fight is on screen (or the fight they come back to, if they left before the reward).
+	local tutorial = Tutorial.create({
+		cards = function(): { GuiObject }
+			local cards: { GuiObject } = {}
+			for _, card in hud.cards do
+				table.insert(cards, card.root)
+			end
+			return cards
+		end,
+		heroes = hud.heroesTile.root,
+		play = hud.playTile.root,
+		more = hud.moreTile.root,
+		recruit = hud.summonCard.root,
+		gems = playerHud.gemsPanel.root:FindFirstChild("GemIcon", true) :: GuiObject?,
+	}, {
+		isCovered = function(): boolean
+			return RevivePrompt.covered(revivePrompt)
+		end,
+		onFinish = function()
+			playerData:FireServer("FinishTutorial")
+		end,
+	})
+	local function checkTutorial()
+		if gotSnapshot and gotData and latestView.tutorial == true then
+			tutorial.run()
+		end
+	end
 	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
 		holdAuto = IdleWatch.hold,
 		onSummon = function(count: number, banner: string, pool: string)
@@ -1559,6 +1588,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onFreeRecruits = function()
 			summon:FireServer("Free")
 		end,
+		onWelcome = tutorial.pointAtRecruit,
 		-- Summons may have given team heroes a grade: the server restarts the wave with them if so.
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
@@ -1834,6 +1864,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			latestView = view
 			gotData = true
 			task.defer(checkFirstScreen)
+			task.defer(checkTutorial)
 			-- The team's next fight: its art loads ahead of the rest (a new player's team arrives
 			-- with the free recruits' results, so it loads while they're revealed).
 			AssetLoader.want(BattleArt.team(view), AssetLoader.NEXT_FIGHT)
@@ -5758,6 +5789,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			load(payload :: Snapshot)
 			gotSnapshot = true
 			task.defer(checkFirstScreen)
+			task.defer(checkTutorial)
 			-- A story stage starts with a snapshot rather than a WaveStart, so its first round's
 			-- banner shows here (also after a restart or a rejoin, on the round it's on).
 			local current = stage

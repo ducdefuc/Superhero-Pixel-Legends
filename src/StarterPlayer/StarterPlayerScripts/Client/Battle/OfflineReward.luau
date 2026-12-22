@@ -14,6 +14,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Icons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Sound = require(script.Parent.Parent.Audio.SoundPlayer)
+local GemFlight = require(script.Parent.Parent.UI.GemFlight)
 local Kit = require(script.Parent.Parent.UI.MenuKit)
 local ResultKit = require(script.Parent.Parent.UI.ResultKit)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -28,7 +29,6 @@ local PILE_ROWS =
 local GEM_SIZE = { 0.62, 0.44, 0.35, 0.29 }
 local COUNT_TIME = 1.1
 local COUNT_CLINKS = 7
-local FLYING_GEMS = 9
 -- Over the menus' own windows, as the result screens are.
 local Z_INDEX = 80
 
@@ -122,38 +122,6 @@ local function buildCard(body: Frame, view: PlayerDataTypes.PlayerView, hours: n
 		Kit.showHeroBadge(badge, heroId, hero ~= nil and hero.ascended == true)
 	end
 	return stage, scales, loops
-end
-
--- Gems burst out of the pile and fly to the gems counter, clinking as they land.
-local function flyGems(layer: Frame, from: Vector2, target: GuiObject)
-	local origin, size = layer.AbsolutePosition, layer.AbsoluteSize
-	if size.X <= 0 or size.Y <= 0 then
-		return
-	end
-	local goal = target.AbsolutePosition + target.AbsoluteSize / 2
-	local function place(point: Vector2): UDim2
-		return at((point.X - origin.X) / size.X, (point.Y - origin.Y) / size.Y)
-	end
-	for index = 1, FLYING_GEMS do
-		local gem = centered(Theme.icon("FlyingGem", Icons.Gem, place(from), at(0.05, 0.07), layer), Z_INDEX + 1)
-		local angle = index / FLYING_GEMS * math.pi * 2
-		local spread = Vector2.new(math.cos(angle), math.sin(angle)) * size.Y * 0.11
-		TweenService:Create(gem, TweenInfo.new(0.22, Enum.EasingStyle.Quad), { Position = place(from + spread) }):Play()
-		task.delay(0.22 + index * 0.045, function()
-			local flight = TweenService:Create(
-				gem,
-				TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-				{ Position = place(goal), Size = at(0.022, 0.032) }
-			)
-			flight.Completed:Once(function()
-				gem:Destroy()
-				if index % 3 == 1 then
-					Sound.play("prog_gems_clink", { volume = 0.6, pitch = 1 + index * 0.04 })
-				end
-			end)
-			flight:Play()
-		end)
-	end
 end
 
 -- Waits for the loading screen to lift, so the count-up isn't played behind it.
@@ -261,7 +229,7 @@ function OfflineReward.show(
 		modal.shade:Destroy()
 		Sound.play("reveal_collect")
 		if counter then
-			flyGems(layer, from, counter)
+			GemFlight.play(layer, from, counter, Z_INDEX + 1)
 		end
 	end
 	collect.root.Activated:Connect(close)

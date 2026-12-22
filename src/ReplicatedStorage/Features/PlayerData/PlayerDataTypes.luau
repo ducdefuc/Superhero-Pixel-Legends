@@ -189,6 +189,9 @@ export type SaveData = {
 	-- Whether the free recruits were given (once, to a new save). Saves from before summoning
 	-- got the four stand-in starting heroes instead and have this set.
 	starterGiven: boolean,
+	-- The first-time tutorial (TutorialConfig): "" for a save that isn't in it, "Pending" from the free
+	-- recruits until its reward is paid, "Done" after that.
+	tutorial: string,
 	-- Summons since the last Mythic (or what the pity counter gave): SummonConfig.PITY_SUMMONS.
 	pity: number,
 	-- The latest summons, oldest first (SummonConfig.LOG_LENGTH).
@@ -334,6 +337,8 @@ export type PlayerView = {
 	heroItems: { [string]: number },
 	-- Whether the free recruits are waiting: a new player, before their first team.
 	freeRecruits: boolean,
+	-- Whether the first-time tutorial's tips and reward are still to come.
+	tutorial: boolean,
 	eggs: number,
 	pets: { PetTypes.PetSave },
 	-- The equipped pet's id, or 0 for none.

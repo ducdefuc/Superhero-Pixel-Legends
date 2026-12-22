@@ -74,7 +74,8 @@ the World boss came later from the owner (see "Game modes").
 - Story mode: chapters of stages, each chapter a place in the city with its own background,
   villains and a boss at the end (this replaces the earlier plan of two districts). See "Game modes".
 - The DPS dummy: a practice fight that measures the team's damage. See "Game modes".
-- A first-time flow: 10 free recruits (built in step 5) and a short guided first battle.
+- A first-time flow: 10 free recruits (built in step 5) and a short click-through tutorial that pays
+  5,000 gems (built 2026-12-22, see "First-time tutorial").
 - Developer tools: give gems, jump to a wave, reset data (Studio and developers only).
 
 **Not in (later updates):** raids (with parties), boss rush, the World boss, sidekicks, limited
@@ -693,7 +694,7 @@ Each step ends with something you can play in Studio.
 | 5 | Summoning: standard banner, odds, pity, duplicates, reveal, odds page | Summons work and a 1,000,000-roll test matches the odds | Done, tested in Studio 2026-12-09 |
 | 6 | Your first art batch in game, HUD in the trailer's layout, phone layout check | Battle and menus look like the trailer on PC and phone | Started: the boss Demise and the New York background are in the battle; the redrawn heroes are coming in one at a time: Angry Hero, Rock Hero, Shield Hero, Symbiote Vigilante, Claw Mutant, Insect Man (2026-12-08), Steel Mutant, then Gauntlet Titan, Giant Buster, Stone Giant and Trunk King (2026-12-09): every Tank is in; then all 17 Fighters, then the 8 Supports (2026-12-09) |
 | 7 | Content: Story mode (the first chapters with their stages, villains and bosses), the DPS dummy, a Play menu, 12+ heroes, enemy sets, balance pass | A new player can play for an hour without running out of things to do, and can clear the first story chapters | Started: Story mode's Act 1, all nine chapters (2026-12-11) |
-| 8 | First-time flow, sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
+| 8 | First-time flow (tutorial built 2026-12-22), sounds, developer tools, bug fixing, playtest with friends | Friends play without help; no data or reward bugs | Not started |
 | 9 | First release: the birthday version | The player can join the private game and play | Not started |
 
 Steps 1 and 2 don't need any art, so art can be made at the same time.
@@ -4446,6 +4447,28 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     BREAK wrapped onto the next line each opened the ARMOR BREAK tip over that word, and a tap on
     another name switched to it. The BAG, pets and boss screens, closing on scroll, and the navy
     background fix are not tested yet: the main place's Studio closed during the test.
+
+### First-time tutorial (2026-12-22)
+
+From the owner's prototype video: short, clicked through, with 5,000 gems at the end.
+
+1. **WELCOME, HERO!** (`Summon/SummonMenu.luau`): LET'S GO! closes it and lights up the RECRUIT
+   portal. Tapping the portal calls the 10 free recruits. They're always shown one by one, with no
+   SKIP, even with the Skip Recruit Animation pass (owner, 2026-12-22).
+2. **Five tips** once the first fight is on screen, each lighting up one part of it: YOUR TEAM,
+   ULTIMATES, HEROES, MORE TO PLAY and FREE REWARDS. NEXT or a tap on the lit part goes on; SKIP TIPS
+   goes straight to the reward. The battle keeps going behind them.
+3. **YOU'RE READY!**: START PLAYING pays `TutorialConfig.REWARD_GEMS` and the gems fly to the counter.
+
+- **Who gets it:** saves that take their free recruits from now on (`SaveData.tutorial` goes "" ->
+  "Pending" -> "Done"). Older saves stay "" and get neither the tips nor the gems.
+- **Paid once:** the server pays only from "Pending" (`Progress.finishTutorial`). A player who leaves
+  halfway sees the tips again on their next visit and is paid then.
+- **Where:** `Client/Tutorial/Tutorial.luau` (the steps, texts and layout),
+  `Features/Tutorial/TutorialConfig.luau` (the reward). `Client/UI/GemFlight.luau` is the flying
+  gems, shared with the offline reward.
+- **To see it in Studio:** set `PlayerDataConfig.STUDIO_NEW_PLAYER` to true and press Play. Set it
+  back to false afterwards. `tools/tests/Tutorial_Test.luau` checks who gets it and the payment.
 
 ## After the first release
 

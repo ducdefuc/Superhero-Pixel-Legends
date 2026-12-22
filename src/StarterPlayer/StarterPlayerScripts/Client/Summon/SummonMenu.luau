@@ -146,6 +146,9 @@ local POOL_LABELS: { [string]: string } = {
 export type Callbacks = {
 	onSummon: (count: number, banner: string, pool: string) -> (),
 	onFreeRecruits: () -> (),
+	-- LET'S GO! on a new player's welcome: points them at the RECRUIT portal (Tutorial), whose tap
+	-- calls `recruit`, which asks for the free recruits.
+	onWelcome: (recruit: () -> ()) -> (),
 	-- The menu closed. Heroes it gave may have new grades, which the battle should get.
 	onClose: () -> (),
 	-- The free recruits' reveal closed: the player has their team now.
@@ -1230,7 +1233,7 @@ local function buildWelcome(menuLayer: Frame): (TextButton, UIScale, SuperheroTh
 
 	local recruit = SuperheroTheme.arcadeButton({
 		name = "Recruit",
-		text = "RECRUIT TEAM!",
+		text = "LET'S GO!",
 		position = UDim2.fromScale(0.5, 0.805),
 		size = UDim2.fromScale(0.58, 0.155),
 		anchor = Vector2.new(0.5, 0),
@@ -1673,14 +1676,21 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 	end)
 
 	recruit.root.Activated:Connect(function()
-		if menu.busy then
+		if menu.busy or menu.recruiting then
 			return
 		end
-		SoundPlayer.play("summon_open")
-		menu.busy = true
+		SoundPlayer.play("ui_click")
+		-- Keeps the welcome down from here on (refresh), unless the server refuses.
 		menu.recruiting = true
 		welcome.Visible = false
-		callbacks.onFreeRecruits()
+		callbacks.onWelcome(function()
+			if menu.busy then
+				return
+			end
+			SoundPlayer.play("summon_open")
+			menu.busy = true
+			callbacks.onFreeRecruits()
+		end)
 	end)
 
 	modal.closeButton.root.Activated:Connect(function()
@@ -1739,10 +1749,12 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 	local recruiting = menu.recruiting
 	local view = menu.view
 	local auto = menu.autoRun ~= nil and not recruiting
+	-- A new player's first heroes are always shown one by one, even with the pass (owner, 2026-12-22).
+	local canSkip = not recruiting and Passes.has(view, "SkipReveal")
 	SummonReveal.play(menu.revealLayer, results, {
-		skip = menu.skipReveal and Passes.has(view, "SkipReveal"),
-		canSkip = Passes.has(view, "SkipReveal"),
-		-- A new player's free recruits don't open with something to buy.
+		skip = menu.skipReveal and canSkip,
+		canSkip = canSkip,
+		-- Nor do they open with something to buy.
 		skipPass = if recruiting
 			then nil
 			else {

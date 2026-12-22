@@ -42,6 +42,7 @@ local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitio
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
+local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
@@ -74,6 +75,7 @@ function Progress.template(): SaveData
 		settings = SettingsConfig.defaults(),
 		auction = AuctionRules.new(),
 		starterGiven = false,
+		tutorial = TutorialConfig.NONE,
 		pity = 0,
 		summonLog = {},
 		mythicTokens = 0,
@@ -169,6 +171,10 @@ function Progress.normalize(data: SaveData)
 		if hero.ascended and not HeroStats.canAscend(heroId) then
 			hero.ascended = nil
 		end
+	end
+	-- The tutorial only waits for a player who got their free recruits with it in the game.
+	if data.tutorial ~= TutorialConfig.PENDING and data.tutorial ~= TutorialConfig.DONE then
+		data.tutorial = TutorialConfig.NONE
 	end
 	-- When the best wave was reached: now, for a save from before it was kept.
 	local reached = (data :: any).bestWaveAt
@@ -1068,6 +1074,17 @@ local function presetsView(data: SaveData): { { string } }
 	return presets
 end
 
+-- The end of the first-time tutorial: pays its gems, once per save. Returns them, or nil if the
+-- tutorial isn't waiting (never started, or paid already).
+function Progress.finishTutorial(data: SaveData): number?
+	if data.tutorial ~= TutorialConfig.PENDING then
+		return nil
+	end
+	data.tutorial = TutorialConfig.DONE
+	data.gems += TutorialConfig.REWARD_GEMS
+	return TutorialConfig.REWARD_GEMS
+end
+
 function Progress.view(data: SaveData): PlayerView
 	local heroItems: { [string]: number } = {}
 	for id, stack in data.heroItems do
@@ -1089,6 +1106,7 @@ function Progress.view(data: SaveData): PlayerView
 		mythicTokens = data.mythicTokens,
 		heroItems = heroItems,
 		freeRecruits = not data.starterGiven,
+		tutorial = data.tutorial == TutorialConfig.PENDING,
 		eggs = data.eggs,
 		pets = table.clone(data.pets),
 		equippedPet = data.equippedPet,

@@ -71,8 +71,8 @@ function RevivePrompt.create(layer: Frame, revealLayer: Frame, callbacks: Callba
 	}
 end
 
--- Whether a menu, another prompt or a reveal is open over the battle.
-local function covered(prompt: Prompt): boolean
+-- Whether a menu, another prompt or a reveal is open over the battle (the tutorial waits for it too).
+function RevivePrompt.covered(prompt: Prompt): boolean
 	for _, layer in { prompt.layer, prompt.revealLayer } do
 		for _, child in layer:GetChildren() do
 			if
@@ -118,7 +118,7 @@ function RevivePrompt.reopen(prompt: Prompt)
 	if offer == nil or prompt.close or prompt.left <= 0 then
 		return
 	end
-	prompt.waiting = covered(prompt)
+	prompt.waiting = RevivePrompt.covered(prompt)
 	if prompt.waiting then
 		return
 	end

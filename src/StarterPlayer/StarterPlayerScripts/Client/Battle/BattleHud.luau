@@ -378,7 +378,7 @@ local function buildWavePanel(
 
 	local bossLine = SuperheroTheme.text(
 		"BossLine",
-		"BOSS IN 9",
+		`BOSS IN {Waves.wavesToBoss(1)}`,
 		COLORS.AmberLight,
 		UDim2.fromScale(0.21, 0.08),
 		UDim2.fromScale(0.79, 0.84),
@@ -2359,7 +2359,8 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 
 	-- Update standalone Cosmic Galaxy Summon orb glow & affordable red xN! burst badge
 	local summon = hud.summonCard
-	summon.root.Visible = not view.freeRecruits
+	-- For a new player too: the tutorial points at it for their free recruits.
+	summon.root.Visible = true
 	local pulls = math.floor(view.gems / SummonConfig.COST_ONE)
 	local affordable = pulls >= 1
 	summon.affordable = affordable

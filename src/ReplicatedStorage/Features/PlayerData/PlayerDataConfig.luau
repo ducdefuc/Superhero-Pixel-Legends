@@ -9,9 +9,11 @@ local PlayerDataConfig = {
 
 	-- Studio playtests use a throwaway test save that owns every hero, so new heroes can be tried
 	-- without summoning them. It's kept only until the playtest stops and never touches the real
-	-- saves. Set to false to playtest in Studio with your real save, e.g. to test a new player's
-	-- free recruits. The live game never uses it.
+	-- saves. Set to false to playtest in Studio with your real save. The live game never uses it.
 	STUDIO_TEST_SAVE = true,
+	-- Set to true to start every Studio playtest as a brand-new player instead (still a throwaway test
+	-- save): the welcome, the free recruits and the tutorial. The live game never uses it.
+	STUDIO_NEW_PLAYER = true,
 
 	-- Gems for clearing a wave (PlayerDataConfig.waveGems): WAVE_GEMS plus WAVE_GEMS_PER_WAVE times
 	-- the wave number, and a boss wave BOSS_GEMS_TIMES as many. Matched to the owner's recordings of
