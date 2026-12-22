@@ -4,6 +4,10 @@
 -- the XP is only saved up, and buying the pass (or getting it as a gift) opens every level it has
 -- reached. The owner picked the pass as the key and R$ 50,000 for VIP 15, and approved the levels in
 -- between, their names, rewards and boosts. The rules are in VipRules.
+--
+-- The Infinity Gems a level gives once follow the shop's packs (owner, 2026-12-22: the first ones were
+-- far too many): at most GEMS_BACK of what the Robux from the level before would buy at the best
+-- pack's rate. tools/tests/Vip_Test.luau checks it. The daily gifts are the first ones (owner).
 
 export type Level = {
 	name: string,
@@ -46,13 +50,14 @@ export type VipSave = {
 
 local VipConfig = {
 	XP_PER_ROBUX = 1,
+	GEMS_BACK = 0.05,
 	-- VIP 15's title, on the player's card and in PLAYERS.
 	TITLE = "PIXEL LEGEND",
 	LEVELS = {
 		{
 			name = "ROOKIE",
 			xp = 0,
-			gems = 500,
+			gems = 100,
 			heroXp = 0.05,
 			playerXp = 0.02,
 			gemsBoost = 0.25,
@@ -68,7 +73,7 @@ local VipConfig = {
 		{
 			name = "SIDEKICK",
 			xp = 400,
-			gems = 1000,
+			gems = 200,
 			heroXp = 0.08,
 			playerXp = 0.03,
 			gemsBoost = 0.26,
@@ -84,7 +89,7 @@ local VipConfig = {
 		{
 			name = "VIGILANTE",
 			xp = 800,
-			gems = 1200,
+			gems = 250,
 			heroXp = 0.11,
 			playerXp = 0.04,
 			gemsBoost = 0.27,
@@ -100,7 +105,7 @@ local VipConfig = {
 		{
 			name = "DEFENDER",
 			xp = 1400,
-			gems = 1800,
+			gems = 400,
 			heroXp = 0.14,
 			playerXp = 0.05,
 			gemsBoost = 0.28,
@@ -116,7 +121,7 @@ local VipConfig = {
 		{
 			name = "CHAMPION",
 			xp = 2200,
-			gems = 2500,
+			gems = 550,
 			heroXp = 0.17,
 			playerXp = 0.06,
 			gemsBoost = 0.30,
@@ -132,7 +137,7 @@ local VipConfig = {
 		{
 			name = "GUARDIAN",
 			xp = 3500,
-			gems = 4000,
+			gems = 900,
 			heroXp = 0.20,
 			playerXp = 0.08,
 			gemsBoost = 0.32,
@@ -148,7 +153,7 @@ local VipConfig = {
 		{
 			name = "SENTINEL",
 			xp = 5000,
-			gems = 5000,
+			gems = 1050,
 			heroXp = 0.24,
 			playerXp = 0.10,
 			gemsBoost = 0.34,
@@ -164,7 +169,7 @@ local VipConfig = {
 		{
 			name = "TITAN",
 			xp = 7000,
-			gems = 6500,
+			gems = 1400,
 			heroXp = 0.28,
 			playerXp = 0.12,
 			gemsBoost = 0.36,
@@ -180,7 +185,7 @@ local VipConfig = {
 		{
 			name = "PARAGON",
 			xp = 9500,
-			gems = 8000,
+			gems = 1750,
 			heroXp = 0.32,
 			playerXp = 0.14,
 			gemsBoost = 0.38,
@@ -196,7 +201,7 @@ local VipConfig = {
 		{
 			name = "NOVA",
 			xp = 13000,
-			gems = 12000,
+			gems = 2500,
 			heroXp = 0.36,
 			playerXp = 0.16,
 			gemsBoost = 0.40,
@@ -212,7 +217,7 @@ local VipConfig = {
 		{
 			name = "INFERNO",
 			xp = 17500,
-			gems = 14000,
+			gems = 3200,
 			heroXp = 0.40,
 			playerXp = 0.18,
 			gemsBoost = 0.42,
@@ -228,7 +233,7 @@ local VipConfig = {
 		{
 			name = "COSMIC",
 			xp = 23000,
-			gems = 17000,
+			gems = 3900,
 			heroXp = 0.45,
 			playerXp = 0.20,
 			gemsBoost = 0.44,
@@ -244,7 +249,7 @@ local VipConfig = {
 		{
 			name = "CELESTIAL",
 			xp = 30000,
-			gems = 22000,
+			gems = 5000,
 			heroXp = 0.50,
 			playerXp = 0.22,
 			gemsBoost = 0.46,
@@ -260,7 +265,7 @@ local VipConfig = {
 		{
 			name = "OMEGA",
 			xp = 39000,
-			gems = 28000,
+			gems = 6400,
 			heroXp = 0.55,
 			playerXp = 0.24,
 			gemsBoost = 0.48,
@@ -276,7 +281,7 @@ local VipConfig = {
 		{
 			name = "INFINITY",
 			xp = 50000,
-			gems = 50000,
+			gems = 7850,
 			heroXp = 0.60,
 			playerXp = 0.25,
 			gemsBoost = 0.50,

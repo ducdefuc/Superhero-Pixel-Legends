@@ -218,7 +218,8 @@ type RateEntry = {
 	iconSlot: Frame,
 	nameLabel: TextLabel,
 	rarityColor: Color3,
-	owned: boolean,
+	-- Whether the player has ever had this pet (PlayerView.unlockedPets).
+	unlocked: boolean,
 }
 
 type Details = {
@@ -1126,7 +1127,7 @@ local function buildHatcheryPage(
 				iconSlot = iconSlot,
 				nameLabel = nameLabel,
 				rarityColor = color,
-				owned = false,
+				unlocked = false,
 			}
 			rateEntries[petId] = entry
 
@@ -1153,7 +1154,7 @@ local function buildHatcheryPage(
 						art.picture.image,
 						`{string.upper(def.name)}  •  {MenuKit.percent(eachChance)}`,
 						color,
-						not entry.owned,
+						not entry.unlocked,
 						rarity
 					)
 				end
@@ -2033,7 +2034,7 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 		details.empty.Visible = true
 		details.empty.Text = if view.eggs > 0
 			then "OPEN THE HATCHERY TAB TO HATCH YOUR FIRST PET!"
-			else "NO PETS YET. BEAT BOSS WAVES TO EARN EGGS!"
+			else "NO PETS YET. BOSS WAVES CAN DROP EGGS!"
 		return
 	end
 	details.filled.Visible = true
@@ -2313,7 +2314,7 @@ local function refresh(menu: PetsMenu)
 		menu.hatchStatus.Text = "STORAGE FULL — SELL PETS!"
 		menu.hatchStatus.TextColor3 = COLORS.CrimsonLight
 	elseif view.eggs <= 0 then
-		menu.hatchStatus.Text = "BEAT BOSSES TO EARN EGGS!"
+		menu.hatchStatus.Text = "BOSS WAVES CAN DROP EGGS!"
 		menu.hatchStatus.TextColor3 = COLORS.AmberLight
 	else
 		menu.hatchStatus.Text = "TAP ANY PET OR EGG TO PREVIEW"
@@ -2322,10 +2323,8 @@ local function refresh(menu: PetsMenu)
 
 	-- My Pets grid
 	local ownedById: { [number]: PetSave } = {}
-	local ownedKinds: { [string]: boolean } = {}
 	for _, pet in view.pets do
 		ownedById[pet.id] = pet
-		ownedKinds[pet.petId] = true
 		local old = menu.tiles[pet.id]
 		if old and old.petId ~= pet.petId then
 			old.button:Destroy()
@@ -2365,13 +2364,14 @@ local function refresh(menu: PetsMenu)
 		end
 	end
 
-	-- Embedded Drop Rates silhouette shadowing, owned checkmarks & collected count
-	local ownedTotal = 0
+	-- Embedded Drop Rates silhouette shadowing, checkmarks & collected count: a pet the player has ever
+	-- had stays lit after it's sold, fused or traded away (owner, 2026-12-22)
+	local unlockedTotal = 0
 	local totalKinds = 0
 	for petId, entry in menu.rateEntries do
 		totalKinds += 1
-		local hasIt = ownedKinds[petId] == true
-		entry.owned = hasIt
+		local hasIt = view.unlockedPets[petId] == true
+		entry.unlocked = hasIt
 		entry.ownedCheck.Visible = hasIt
 		entry.nameLabel.TextColor3 = if hasIt then COLORS.White else COLORS.Muted
 		entry.iconSlot.BackgroundColor3 = if hasIt then entry.rarityColor:Lerp(COLORS.Inset, 0.78) else UNOWNED_SLOT_BG
@@ -2379,10 +2379,10 @@ local function refresh(menu: PetsMenu)
 			entry.icon.ImageColor3 = if hasIt then COLORS.White else SILHOUETTE_COLOR
 		end
 		if hasIt then
-			ownedTotal += 1
+			unlockedTotal += 1
 		end
 	end
-	menu.rateOwnedCount.Text = `{ownedTotal}/{totalKinds}`
+	menu.rateOwnedCount.Text = `{unlockedTotal}/{totalKinds}`
 
 	-- A ticked pet that was sold, fused away or equipped since isn't for sale any more.
 	for id in menu.marked do

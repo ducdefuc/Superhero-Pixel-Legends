@@ -208,6 +208,9 @@ export type SaveData = {
 	nextPetId: number,
 	-- The latest hatches and sales, oldest first (PetConfig.LOG_LENGTH).
 	petLog: { PetTypes.PetLogEntry },
+	-- Every pet the player has ever had, by its id in PetDefinitions: it stays when the pet is sold,
+	-- fused, traded or auctioned away. The HATCHERY shows these lit, the rest as dark shapes.
+	unlockedPets: { [string]: boolean },
 	-- Owned gear, worn or in the bag, in the order it came (at most GearConfig.BAG).
 	gear: { GearTypes.GearSave },
 	-- The id the next piece of gear gets.
@@ -285,7 +288,8 @@ export type WaveRewards = {
 	mediumScrolls: number,
 	-- The first-time bonus gems in `gems`, if this wave is a milestone cleared for the first time.
 	milestoneGems: number,
-	-- Eggs: one for a boss wave, and the first-time milestone eggs in `milestoneEggs`.
+	-- Eggs: a boss wave's, if one dropped (PetConfig.BOSS_EGG_CHANCE), and the first-time milestone
+	-- eggs in `milestoneEggs`.
 	eggs: number,
 	milestoneEggs: number,
 	-- Emblem tokens the wave's enemies dropped (EmblemConfig.TOKEN_CHANCE).
@@ -333,6 +337,8 @@ export type PlayerView = {
 	pets: { PetTypes.PetSave },
 	-- The equipped pet's id, or 0 for none.
 	equippedPet: number,
+	-- Every pet unlocked so far (SaveData.unlockedPets).
+	unlockedPets: { [string]: boolean },
 	-- Owned gear; each piece says which hero wears it ("" in the bag).
 	gear: { GearTypes.GearSave },
 	-- Ore, crafting materials and AUTO SELL's ticked boxes, as in the save, and the reforge waiting

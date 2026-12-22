@@ -38,11 +38,11 @@ local NAME_TRIES = 3
 -- How long a message stands in the line over the list.
 local MESSAGE_TIME = 2.6
 
--- Each board's button and the line over its list.
+-- Each board's button and the line over its list (empty for none).
 local LOOKS: { [string]: { tab: string, icon: string, note: string } } = {
 	Power = { tab = "POWER", icon = UiIcons.Power, note = "TEAM POWER WITH GEAR, EMBLEMS, BOND AND PET" },
-	Level = { tab = "LEVEL", icon = UiIcons.Boards.Level, note = "MORE XP WINS A TIE" },
-	Wave = { tab = "WAVE", icon = UiIcons.Boards.Wave, note = "BEST INFINITE WAVE. FIRST TO GET THERE WINS A TIE" },
+	Level = { tab = "LEVEL", icon = UiIcons.Boards.Level, note = "" },
+	Wave = { tab = "WAVE", icon = UiIcons.Boards.Wave, note = "BEST INFINITE WAVE" },
 	Hero = { tab = "HERO", icon = UiIcons.Heroes, note = "EVERY PLAYER'S STRONGEST HERO" },
 	Summons = { tab = "SUMMONS", icon = UiIcons.Summon, note = "HEROES SUMMONED ON EVERY BANNER" },
 	Playtime = { tab = "PLAYTIME", icon = UiIcons.Boards.Playtime, note = "TIME SPENT IN THE GAME" },

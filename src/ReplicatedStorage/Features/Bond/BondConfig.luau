@@ -51,16 +51,17 @@ local BondConfig = {
 		[9] = 680,
 	} :: { [number]: number },
 
-	-- Ordered milestone rewards for Bond Levels 2 through 10.
+	-- Ordered milestone rewards for Bond Levels 2 through 10. (Eggs were 3 and 5 until 2026-12-22, about
+	-- 8 an hour while farming: owner.)
 	MILESTONES = {
 		{ level = 2, gems = 500 },
 		{ level = 3, emblemTokens = 50 },
 		{ level = 4, gems = 1500 },
 		{ level = 5, hpAtkBonus = 0.05, unlockTitle = 5 },
-		{ level = 6, eggs = 3 },
+		{ level = 6, eggs = 1 },
 		{ level = 7, unlockBorder = true },
 		{ level = 8, gems = 2500 },
-		{ level = 9, eggs = 5, largeScrolls = 10 },
+		{ level = 9, eggs = 2, largeScrolls = 10 },
 		{
 			level = 10,
 			hpAtkBonus = 0.10,
@@ -259,7 +260,7 @@ function BondConfig.describeMilestone(heroId: string, level: number): string
 		table.insert(parts, `+{withCommas(reward.emblemTokens)} EMBLEM TOKENS`)
 	end
 	if reward.eggs then
-		table.insert(parts, `+{withCommas(reward.eggs)} PET EGGS`)
+		table.insert(parts, `+{withCommas(reward.eggs)} PET {if reward.eggs == 1 then "EGG" else "EGGS"}`)
 	end
 	if reward.largeScrolls then
 		table.insert(parts, `+{withCommas(reward.largeScrolls)} LARGE XP SCROLLS`)

@@ -4047,8 +4047,8 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   quarter of that there (headless, at 2x: 10,600 for four Rare heroes at level 1, about 20,000 for
   115k to 206k, 8,600 for the maxed squad, whose waves are the slowest).
 - **Bosses every 5 waves** (`BattleConfig.BOSS_EVERY`, owner, 2026-12-13; was 10), as in the
-  reference game. The checkpoints follow (1, 6, 11...), and a pet egg comes from every boss, so
-  twice as many eggs from bosses. Walls with it (headless, seeds 303/404, 2 retries a checkpoint; before, with
+  reference game. The checkpoints follow (1, 6, 11...), and a pet egg came from every boss, so
+  twice as many eggs from bosses (a 5% chance since 2026-12-22: "Egg rate" in `PETS.md`). Walls with it (headless, seeds 303/404, 2 retries a checkpoint; before, with
   bosses every 10): four Rare heroes at level 1 (1,806) 29/34 (37/29); level 50 (34,705) 84/84
   (89); level 75, Legendary +5 (115,285) 118/114 (118); level 100, Mythic +5 (206,160) 129/129
   (132/129); maxed (501,186) 144/139 (147/145); four Divine heroes maxed (589,952) 144/139 (146).
@@ -4068,8 +4068,10 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   124/123/124, maxed 134: the same walls as with checkpoints.
 - **Offline rewards** (`PlayerDataConfig.offlineGems`): when a player comes back after at least 5
   minutes, they get 21 normal waves' gems an hour at their best wave, for up to 48 hours (4,284 an
-  hour at best wave 124; the reference game 4,248). The save keeps `lastSeen`; "WELCOME BACK!" and
-  the gems show over the battle.
+  hour at best wave 124; the reference game 4,248). The save keeps `lastSeen`. A
+  "WELCOME BACK!" window (`Client/Battle/OfflineReward`, 2026-12-22) shows the gems, the team, the
+  time away out of 48 hours, the rate and any gem boost; the gems are paid on joining, so COLLECT
+  only flies them to the counter.
 - **Summons** (`SummonConfig`), the reference game's prices and odds:
   - Normal: 100 a pull (x1 100, x10 1,000, x50 5,000), Secret 0.002%, Divine 0.0001%.
   - Gold: 1,500 a pull, Mythic 0.15%, Secret 0.015%, Legendary 9.85% (the owner checked), Rare

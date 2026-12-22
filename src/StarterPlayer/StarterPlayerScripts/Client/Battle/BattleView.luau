@@ -69,6 +69,7 @@ local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local MoreMenu = require(script.Parent.Parent.More.MoreMenu)
 local LoyaltyReward = require(script.Parent.LoyaltyReward)
+local OfflineReward = require(script.Parent.OfflineReward)
 local ShopMenu = require(script.Parent.Parent.Shop.ShopMenu)
 local RevivePrompt = require(script.Parent.Parent.Shop.RevivePrompt)
 local ClientSettings = require(script.Parent.Parent.More.ClientSettings)
@@ -1876,7 +1877,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				BattleHud.emblemTokensDropped(hud, rewards.emblemTokens)
 			end
 		elseif kind == "Offline" then
-			BattleHud.offlineGems(hud, view :: number, rewards :: number)
+			local counter = playerHud.gemsPanel.root:FindFirstChild("GemIcon", true) :: GuiObject?
+			OfflineReward.show(menuLayer, counter, latestView, view :: number, rewards :: number)
 		end
 	end)
 

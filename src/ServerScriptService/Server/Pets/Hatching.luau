@@ -102,6 +102,7 @@ function Hatching.hatch(data: SaveData, count: number, rng: Random): { HatchResu
 		data.nextPetId += 1
 		data.eggs -= 1
 		table.insert(data.pets, pet)
+		data.unlockedPets[pet.petId] = true
 		table.insert(hatched, pet)
 		local equipped = data.equippedPet == 0
 		if equipped then

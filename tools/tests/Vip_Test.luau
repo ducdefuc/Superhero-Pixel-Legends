@@ -43,6 +43,24 @@ return function(t)
 		end
 	end)
 
+	t.test("the one-time Infinity Gems stay small next to the shop's packs", function()
+		local rate = 0
+		for _, pack in ShopConfig.PACKS do
+			rate = math.max(rate, pack.gems / pack.price)
+		end
+		local total = 0
+		for n, info in LEVELS do
+			-- VIP 1 comes with the pass, so its Robux are the pass's price.
+			local robux = if n == 1 then ShopConfig.PASSES.VIP.price else info.xp - LEVELS[n - 1].xp
+			local most = robux * rate * VipConfig.GEMS_BACK
+			if info.gems > most then
+				error(`VIP {n} gives {info.gems}, over the {math.floor(most)} its Robux allow`)
+			end
+			total += info.gems
+		end
+		same("in all", total, 35450)
+	end)
+
 	t.test("XP is saved up without the pass and opens every level with it", function()
 		local d = save(9500)
 		same("level without the pass", VipRules.level(d), 0)

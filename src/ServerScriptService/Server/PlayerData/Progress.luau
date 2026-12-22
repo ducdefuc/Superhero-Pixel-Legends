@@ -82,6 +82,7 @@ function Progress.template(): SaveData
 		equippedPet = 0,
 		nextPetId = 1,
 		petLog = {},
+		unlockedPets = {},
 		gear = {},
 		nextGearId = 1,
 		gearLog = {},
@@ -190,6 +191,28 @@ function Progress.normalize(data: SaveData)
 	if not equipped then
 		data.equippedPet = 0
 	end
+	-- Unlocked pets: only pets in the game, plus the ones the player has and the ones in the pet log
+	-- (so a save from before they were kept gets back pets it hatched and sold, as far as the log goes).
+	local unlocked: { [string]: boolean } = {}
+	local function unlock(petId: unknown)
+		if typeof(petId) == "string" and PetDefinitions[petId] then
+			unlocked[petId] = true
+		end
+	end
+	if typeof(data.unlockedPets) == "table" then
+		for petId in data.unlockedPets do
+			unlock(petId)
+		end
+	end
+	for _, pet in data.pets do
+		unlock(pet.petId)
+	end
+	for _, entry in data.petLog do
+		for _, petId in entry.pets do
+			unlock(petId)
+		end
+	end
+	data.unlockedPets = unlocked
 	-- Gear: a piece goes back to the bag if it isn't in the game (any more), its hero isn't owned or
 	-- isn't in the game (any more: Heroes/HeroVault), or its hero already wears a piece in its slot
 	-- (the first one stays).
@@ -443,6 +466,7 @@ function Progress.giveAllHeroes(data: SaveData)
 	table.sort(petIds)
 	for _, petId in petIds do
 		table.insert(data.pets, { id = data.nextPetId, petId = petId, quality = 1, stars = 0 })
+		data.unlockedPets[petId] = true
 		data.nextPetId += 1
 	end
 	if data.eggs == 0 then
@@ -678,6 +702,7 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	local baseXp = PlayerDataConfig.XP_PER_WAVE_NUMBER * wave
 	local milestone = Passes.gems(data, if firstTime then PlayerDataConfig.MILESTONE_GEMS[wave] or 0 else 0)
 	local milestoneEggs = if firstTime then PetConfig.MILESTONE_EGGS[wave] or 0 else 0
+	local bossEggs = if boss and random:NextNumber() < PetConfig.BOSS_EGG_CHANCE then PetConfig.BOSS_EGGS else 0
 	local rewards: WaveRewards = {
 		gems = Passes.gems(data, PlayerDataConfig.waveGems(wave, boss)) + milestone,
 		xp = Passes.playerXp(data, baseXp),
@@ -685,7 +710,7 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		mediumScrolls = (if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0)
 			+ (if wave >= PlayerDataConfig.WAVE_MEDIUM_FROM then PlayerDataConfig.WAVE_MEDIUM_SCROLLS else 0),
 		milestoneGems = milestone,
-		eggs = (if boss then PetConfig.BOSS_EGGS else 0) + milestoneEggs,
+		eggs = bossEggs + milestoneEggs,
 		milestoneEggs = milestoneEggs,
 		emblemTokens = 0,
 		levelsGained = 0,
@@ -1047,6 +1072,7 @@ function Progress.view(data: SaveData): PlayerView
 		eggs = data.eggs,
 		pets = table.clone(data.pets),
 		equippedPet = data.equippedPet,
+		unlockedPets = table.clone(data.unlockedPets),
 		gear = table.clone(data.gear),
 		ore = data.ore,
 		materials = table.clone(data.materials),

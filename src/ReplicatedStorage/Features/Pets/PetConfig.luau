@@ -1,6 +1,6 @@
 --!strict
 -- Numbers for pets: grades, eggs, storage and selling. The owner settled that eggs only drop (from
--- boss waves and first-time milestones) and that every pet rolls a grade from D to S when it
+-- some boss waves and first-time milestones) and that every pet rolls a grade from D to S when it
 -- hatches (2026-12-10). The numbers below are Claude's proposals in docs/PETS.md, starting values
 -- for the balance pass.
 
@@ -38,7 +38,10 @@ local PetConfig = {
 		Secret = 0.004,
 		Divine = 0.001,
 	} :: { [string]: number },
-	-- Eggs for clearing a boss wave (every BattleConfig.BOSS_EVERY waves), every time.
+	-- A cleared boss wave (every BattleConfig.BOSS_EVERY waves) drops BOSS_EGGS with this chance (owner,
+	-- 2026-12-22; it was every time). On AUTO at 2x any team clears about 250 boss waves an hour, so
+	-- that's about 12 eggs an hour.
+	BOSS_EGG_CHANCE = 0.05,
 	BOSS_EGGS = 1,
 	-- Eggs for clearing these waves for the first time: the waves that give milestone gems
 	-- (PlayerDataConfig.MILESTONE_GEMS).

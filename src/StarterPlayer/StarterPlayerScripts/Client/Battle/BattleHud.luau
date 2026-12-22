@@ -2376,33 +2376,6 @@ function BattleHud.emblemTokensDropped(hud: Hud, tokens: number)
 	task.delay(1.7, label.Destroy, label)
 end
 
--- Offline rewards on joining: "WELCOME BACK!" and the gems earned while away, over the battle for
--- a few seconds (PlayerDataConfig.offlineGems).
-function BattleHud.offlineGems(hud: Hud, gems: number, seconds: number)
-	local hours = seconds // 3600
-	local minutes = (seconds % 3600) // 60
-	local away = if hours > 0 then `{hours}h {minutes}m` else `{minutes}m`
-	SoundPlayer.play("battle_drop_special", { volume = 0.9, pitch = 0.9 })
-	local layer: Instance = hud.heroesTile.root:FindFirstAncestorWhichIsA("ScreenGui") or hud.heroesTile.root
-	local label = SuperheroTheme.text(
-		"OfflineGems",
-		`WELCOME BACK! AWAY {away}\n+{SuperheroTheme.withCommas(gems)} GEMS`,
-		COLORS.GoldLight,
-		UDim2.fromScale(0.5, 0.3),
-		UDim2.fromScale(0.6, 0.14),
-		layer,
-		{ strokeThickness = 3, zIndex = 50 }
-	)
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	local stroke = label:FindFirstChildOfClass("UIStroke")
-	local fade = TweenInfo.new(0.8, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 4)
-	TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
-	if stroke then
-		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
-	end
-	task.delay(5, label.Destroy, label)
-end
-
 -- Eggs dropped (a boss wave, a first-time milestone): Codex's drop (docs/PET_CONCEPTS.md, Part A).
 -- The plain egg pops up beside the WAVE CLEARED banner, hops once with "+1 EGG" (and a line for a
 -- milestone's), then flies into the PETS tile.

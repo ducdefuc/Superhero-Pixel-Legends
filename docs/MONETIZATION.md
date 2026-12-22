@@ -104,34 +104,41 @@ answers are the owner's:
 2. **VIP 15 takes R$ 50,000.**
 
 Everything else here (the names, the steps in between, the rewards and the boosts) was Claude's
-proposal, and the owner approved it the same day ("yes keep them"). The numbers are in
+proposal, and the owner approved it the same day ("yes keep them"), then had the one-time Infinity
+Gems cut ("The one-time Infinity Gems follow the packs" below). The numbers are in
 `Features/Shop/VipConfig.luau`.
 
 - **1 Robux spent = 1 VIP XP**, at the list price: packs, gamepasses, gifts and auction slots. A gift
   counts for the player who paid, not the one who gets it. A pass that's refunded stops counting.
 - **Purchases from before the levels are counted once**, as far as the save still knows them
   (`shopLog`, `packsBought`, the bought auction slots and passes).
-- **Each level gives its Infinity Gems once** (CLAIM in the shop's VIP tab; 173,500 in all) and its
+- **Each level gives its Infinity Gems once** (CLAIM in the shop's VIP tab; 35,450 in all) and its
   boosts while it's the player's level. The boosts don't add up from level to level.
+- **The one-time Infinity Gems follow the packs** (owner, 2026-12-22: the first numbers, 173,500 in
+  all, were far too many; "scale it based off the infinity gems Robux tab"). Claude's rule: a level
+  gives at most 5% (`GEMS_BACK`) of what the Robux from the level before would buy at the best pack's
+  rate (the Vault's 14.3 per Robux; VIP 1 counts the pass's R$ 199). If the packs change, `Vip_Test`
+  says which levels no longer fit. The daily gifts were cut too, and the owner put them back the same
+  day (5 to 50 a day).
 - Buying everything there is once (about R$ 2,700) lands on VIP 5; the pass alone gives VIP 1.
 
 | Level | VIP XP | Infinity Gems, once | Gems | Ore | Hero XP | Player XP | Gear / pet bag | Auction slots | Daily gift (gems + Infinity Gems) |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 ROOKIE | 0 | 500 | 25% | 5% | 5% | 2% | 10 / 5 | 1 | 2,000 + 5 |
-| 2 SIDEKICK | 400 | 1,000 | 26% | 6% | 8% | 3% | 10 / 5 | 1 | 2,500 + 6 |
-| 3 VIGILANTE | 800 | 1,200 | 27% | 7% | 11% | 4% | 15 / 10 | 1 | 3,000 + 7 |
-| 4 DEFENDER | 1,400 | 1,800 | 28% | 8% | 14% | 5% | 15 / 10 | 2 | 3,500 + 8 |
-| 5 CHAMPION | 2,200 | 2,500 | 30% | 10% | 17% | 6% | 20 / 15 | 2 | 4,000 + 10 |
-| 6 GUARDIAN | 3,500 | 4,000 | 32% | 12% | 20% | 8% | 25 / 15 | 2 | 4,500 + 12 |
-| 7 SENTINEL | 5,000 | 5,000 | 34% | 14% | 24% | 10% | 30 / 20 | 3 | 5,000 + 14 |
-| 8 TITAN | 7,000 | 6,500 | 36% | 16% | 28% | 12% | 35 / 20 | 3 | 5,500 + 16 |
-| 9 PARAGON | 9,500 | 8,000 | 38% | 18% | 32% | 14% | 40 / 25 | 3 | 6,000 + 18 |
-| 10 NOVA | 13,000 | 12,000 | 40% | 20% | 36% | 16% | 50 / 30 | 4 | 7,000 + 20 |
-| 11 INFERNO | 17,500 | 14,000 | 42% | 23% | 40% | 18% | 60 / 35 | 4 | 8,000 + 25 |
-| 12 COSMIC | 23,000 | 17,000 | 44% | 26% | 45% | 20% | 70 / 40 | 4 | 9,000 + 30 |
-| 13 CELESTIAL | 30,000 | 22,000 | 46% | 29% | 50% | 22% | 80 / 45 | 5 | 10,000 + 35 |
-| 14 OMEGA | 39,000 | 28,000 | 48% | 32% | 55% | 24% | 90 / 50 | 5 | 12,000 + 40 |
-| 15 INFINITY | 50,000 | 50,000 | 50% | 35% | 60% | 25% | 100 / 60 | 5 | 15,000 + 50 |
+| 1 ROOKIE | 0 | 100 | 25% | 5% | 5% | 2% | 10 / 5 | 1 | 2,000 + 5 |
+| 2 SIDEKICK | 400 | 200 | 26% | 6% | 8% | 3% | 10 / 5 | 1 | 2,500 + 6 |
+| 3 VIGILANTE | 800 | 250 | 27% | 7% | 11% | 4% | 15 / 10 | 1 | 3,000 + 7 |
+| 4 DEFENDER | 1,400 | 400 | 28% | 8% | 14% | 5% | 15 / 10 | 2 | 3,500 + 8 |
+| 5 CHAMPION | 2,200 | 550 | 30% | 10% | 17% | 6% | 20 / 15 | 2 | 4,000 + 10 |
+| 6 GUARDIAN | 3,500 | 900 | 32% | 12% | 20% | 8% | 25 / 15 | 2 | 4,500 + 12 |
+| 7 SENTINEL | 5,000 | 1,050 | 34% | 14% | 24% | 10% | 30 / 20 | 3 | 5,000 + 14 |
+| 8 TITAN | 7,000 | 1,400 | 36% | 16% | 28% | 12% | 35 / 20 | 3 | 5,500 + 16 |
+| 9 PARAGON | 9,500 | 1,750 | 38% | 18% | 32% | 14% | 40 / 25 | 3 | 6,000 + 18 |
+| 10 NOVA | 13,000 | 2,500 | 40% | 20% | 36% | 16% | 50 / 30 | 4 | 7,000 + 20 |
+| 11 INFERNO | 17,500 | 3,200 | 42% | 23% | 40% | 18% | 60 / 35 | 4 | 8,000 + 25 |
+| 12 COSMIC | 23,000 | 3,900 | 44% | 26% | 45% | 20% | 70 / 40 | 4 | 9,000 + 30 |
+| 13 CELESTIAL | 30,000 | 5,000 | 46% | 29% | 50% | 22% | 80 / 45 | 5 | 10,000 + 35 |
+| 14 OMEGA | 39,000 | 6,400 | 48% | 32% | 55% | 24% | 90 / 50 | 5 | 12,000 + 40 |
+| 15 INFINITY | 50,000 | 7,850 | 50% | 35% | 60% | 25% | 100 / 60 | 5 | 15,000 + 50 |
 
 - Ore and player XP boosts round up, so small pays grow too. Hero XP is worked out from the wave's XP
   before the player XP boost, so the two don't multiply.
@@ -242,4 +249,4 @@ can be changed in Creator Hub or with Open Cloud.
 | M4 | Built 2026-12-16: SKIP and BEAT on the Story menu (a locked SKIP points at the Skip Fight pass; BEAT asks to confirm, and says when the day's 10 are used or the gems fall short), the INFINITY recruit tier. Tested in Studio the same day: BEAT on 1-1 (confirm, FLOOR BEATEN! at 1 star with the first-clear gems, 25 gems taken), the locked SKIP opening the shop at the pass, the SKIP and BEAT rules on test saves (10 a day, refused on locked or cleared stages, SKIP at the best stars with the pass), and an INFINITY x10 (100 gems, 10 heroes, +100 pity each). Not seen: SKIP with the pass owned in the menu (passes can't be bought before M6), and the tier hidden where paid random items are restricted |
 | M5 | Built 2026-12-16 and tested in Studio the same day. Solo, in Infinite: the prompt and its countdown, REVIVE (15 gems, the team back up, the REVIVED! banner), the second offer at 30, the clock running out, GIVE UP, the costs starting again after a defeat, and GET GEMS (the battle held, the shop on its Infinity tab with a hint, the prompt back on RESUME with the time it had left). Party raids, through `RaidParty` with a stand-in adapter: both members get each offer, a member without the gems is refused, the other pays and all four heroes get up, and the offer ends only once both give up. Not seen: a party revive with two real clients. Proposals: the 8-second wait; Infinite gets revives too; closing the panel is GIVE UP; GET GEMS pauses a solo battle while the shop is open, and REVIVE or GIVE UP resumes it; a party's offer ends early only when every player has given up |
 | M6 | 2026-12-18, the owner's yes and prices: the 12 game passes and 18 developer products created on Roblox, on sale ("On Roblox" above), their ids in `ShopConfig`; pack amounts set for the new prices; Auto Equip Best changed to the strongest heroes (`Progress.equipBest`; the gear EQUIP BEST is gone). Tested in Studio the same day: the shop shows Roblox's prices; test purchases of the Infinity Pouch (0 to 400, first buy doubled), the +1 Auction Slot (`AuctionSlotsBought` 1) and a gift with nobody picked (2x Hero XP: the buyer has it, so 29 Infinity Gems); EQUIP BEST refilled an open place, swapped a level 1 hero out for the stronger one in the same place, and said "already your strongest team" on a second tap; no errors. A pass purchase can't be tried on the owner's account: Roblox says it owns all 12 (the game's owner), so they show OWNED, which also confirms the 12 pass ids. Not tested: a gift to a second player (needs two players in a server) |
-| VIP levels | Built 2026-12-22 and tested in Studio the same day. The rules: `Vip_Test.luau`'s 12 tests pass. In the running game, with receipts sent straight to `processReceipt`: packs count without the pass (level 0), a repeated receipt counts once, the pass then opens VIP 3 at once, each reward pays once, and claims without the pass, too early or twice are refused; crossing 1,400 XP gives VIP 4. Seen on screen: the VIP tab with and without the pass and at VIP 15, a claim and the daily gift, the red dots, the PLAYERS list, the player card, the chat tag, and a phone-sized shop. Picking a border and crown: seen at VIP 3, 9 and 15, without the pass and phone-sized, on the card and in PLAYERS; the server refused higher levels, levels without the pass and broken requests. World Boss bags show 150 ore without VIP and 203 at VIP 15. Not tested: a real Robux purchase, a gift between two players, and another player's border, crown and tag as seen from a second screen |
+| VIP levels | Built 2026-12-22 and tested in Studio the same day. The rules: `Vip_Test.luau`'s 13 tests pass. In the running game, with receipts sent straight to `processReceipt`: packs count without the pass (level 0), a repeated receipt counts once, the pass then opens VIP 3 at once, each reward pays once, and claims without the pass, too early or twice are refused; crossing 1,400 XP gives VIP 4. Seen on screen: the VIP tab with and without the pass and at VIP 15, a claim and the daily gift, the red dots, the PLAYERS list, the player card, the chat tag, and a phone-sized shop. Picking a border and crown: seen at VIP 3, 9 and 15, without the pass and phone-sized, on the card and in PLAYERS; the server refused higher levels, levels without the pass and broken requests. World Boss bags show 150 ore without VIP and 203 at VIP 15. The smaller one-time Infinity Gems (same day): VIP 1's claim paid 100 in the running game, and VIP 3's daily gift 7. Not tested: a real Robux purchase, a gift between two players, and another player's border, crown and tag as seen from a second screen |

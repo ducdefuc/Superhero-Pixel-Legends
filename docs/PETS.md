@@ -22,8 +22,8 @@ this file. The owner shouldn't have to explain the why or the standard again.
     tap it, and it doesn't stop the battle the way a hero's ultimate does.
 - **Grades D to S.** Each pet rolls a grade when it hatches, and the grade scales all its numbers.
   Two copies of the same pet can differ.
-- **Eggs only drop.** An egg comes from every boss wave cleared and from first-time wave milestones.
-  There's no gem price.
+- **Eggs only drop.** An egg comes from boss waves and from first-time wave milestones. There's no gem
+  price. Until 2026-12-22 every boss wave gave one; now each has a 5% chance ("Egg rate" below).
 
 ## Proposals (mine; the owner decides)
 
@@ -32,13 +32,24 @@ These fill in what the owner's answers left open. They're starting values for th
 - **Grades:** each hatch rolls a quality from 0 to 100%. Its grade is the band it lands in, the same
   bands as gear: S 90% or more, A 70%, B 45%, C 20%, D under 20%. So the chances are S 10%, A 20%,
   B 25%, C 25%, D 20%. A pet's numbers go from half its S numbers (0%) to all of them (100%).
-- **Egg odds:** eggs are few (about one every 10 waves), so the hero summon's odds would almost never
+- **Egg odds:** eggs are few ("Egg rate" below), so the hero summon's odds would almost never
   give a Mythic. Eggs roll Rare 55%, Epic 28%, Legendary 13%, Mythic 3.5%, Secret 0.4%, Divine 0.1%,
   then a pet of that rarity, each equally likely. There's no pity.
+- **Egg rate (owner, 2026-12-22: "right now you basically gain infinite pets"):** a cleared boss wave
+  drops an egg 5% of the time (`PetConfig.BOSS_EGG_CHANCE`). It was every time, set when bosses came
+  every 10 waves and waves were 3 to 4 times slower. Measured headless on AUTO at 2x, an hour of
+  Infinite clears about 250 boss waves, whatever the team (241 for four Rares at level 1, 256 for a
+  maxed squad), because a defeat goes back to the quick early waves. So 250 eggs an hour became about
+  12: from bosses alone, a Mythic pet about every 2 hours, a Secret every 20, a Divine every 80. Bond
+  6 and 9 give 1 and 2 eggs (were 3 and 5), about 3 an hour while farming instead of 8. If wave
+  speed or `BOSS_EVERY` changes, work the chance out again. `tools/tests/Eggs_Test.luau` checks it.
 - **Milestone eggs:** one egg on top of the gems at the waves that already give milestone gems (10,
   25, 50 and 100), the first time each is cleared.
 - **Copies:** each hatch is its own pet with its own grade, so a second Jeffy isn't merged into the
   first. Storage holds 100 pets. When it's full, eggs wait unhatched; none are lost.
+- **Unlocked pets (owner, 2026-12-22):** a pet the player has ever had stays lit, ticked and counted in
+  the HATCHERY after it's sold, fused, traded or auctioned away (`SaveData.unlockedPets`). Saves from
+  before that get back what they own and what's in the pet log (the last 200 hatches and sales).
 - **Selling:** SELL turns pets into gems: Rare 10, Epic 20, Legendary 40, Mythic 100, Secret 250,
   Divine 500, whatever the grade. The equipped pet can't be sold. Fusing copies into stars (the
   trailer has it) comes later.
@@ -352,3 +363,5 @@ playing first, make sure Rojo synced, use the test save, record and look at the 
   (`SecondSunrise`). A scene's contacts now say which hero a step brought back (`revived`). Every
   pet's skill has its scene: step 5 is done. Write-up: "Pets: step 5, the Secret and Divine batch"
   in `docs/PLAN.md`.
+- **2026-12-22, fewer eggs (owner):** boss waves drop an egg 5% of the time instead of always, and a
+  hero's Bond gives 3 eggs instead of 8. Numbers and why: "Egg rate" above.

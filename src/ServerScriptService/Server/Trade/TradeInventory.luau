@@ -167,6 +167,7 @@ function Inventory.grant(data: Save, item: Item, commit: boolean)
 			data.pets,
 			{ id = uid, petId = item.id, quality = item.quality :: number, stars = item.rank :: number }
 		)
+		data.unlockedPets[item.id] = true
 	elseif item.kind == "Bags" then
 		local bags = data.worldBoss.bags
 		bags[item.id] = (bags[item.id] or 0) + item.count
