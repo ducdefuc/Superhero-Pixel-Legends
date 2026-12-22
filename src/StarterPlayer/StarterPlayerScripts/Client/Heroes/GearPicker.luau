@@ -27,6 +27,7 @@ local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local StatChips = require(script.Parent.Parent.UI.StatChips)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local StatusTip = require(script.Parent.Parent.UI.StatusTip)
@@ -52,9 +53,9 @@ local TILE_ASPECT = 0.82
 local SELL_CONFIRM_TIME = 3
 -- How long the "EQUIPPED!" and "+10 GEMS" pop-ups float.
 local POP_TIME = 1.1
--- How many stat chips the details have room for.
-local MAX_STAT_CHIPS = 3
 local DESC_TEXT_RATIO = 0.034
+-- The gap between the details' STATS, PASSIVE and ability cards, a share of their height.
+local CARD_GAP = 0.024
 
 local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_TITLES: { [string]: string } = { Weapon = "WEAPONS", Armor = "ARMOR", Accessory = "ACCESSORIES" }
@@ -113,12 +114,6 @@ type Tile = {
 	gearId: string,
 }
 
-type StatChip = {
-	root: Frame,
-	stroke: UIStroke,
-	label: TextLabel,
-}
-
 type Details = {
 	panelRimGradient: UIGradient,
 	body: Frame,
@@ -142,7 +137,7 @@ type Details = {
 	rollLabel: TextLabel,
 	rollFill: Frame,
 	statsBonusLabel: TextLabel,
-	statChips: { StatChip },
+	statChips: StatChips.StatChips,
 	passiveCard: Frame,
 	passiveName: TextLabel,
 	passiveDesc: TextLabel,
@@ -871,7 +866,7 @@ local function buildDetails(parent: Frame): Details
 
 	local statsCard =
 		makeSubCard("StatsCard", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.225), COLORS.Gold, gearBody, 7)
-	SuperheroTheme.text(
+	local statsHeader = SuperheroTheme.text(
 		"Header",
 		"STATS",
 		COLORS.GoldLight,
@@ -889,44 +884,7 @@ local function buildDetails(parent: Frame): Details
 		statsCard,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 9 }
 	)
-	local statsRow = Instance.new("Frame")
-	statsRow.Name = "Row"
-	statsRow.BackgroundTransparency = 1
-	statsRow.Position = UDim2.fromScale(0.035, 0.39)
-	statsRow.Size = UDim2.fromScale(0.935, 0.51)
-	statsRow.ZIndex = 8
-	statsRow.Parent = statsCard
-	local statsList = Instance.new("UIListLayout")
-	statsList.FillDirection = Enum.FillDirection.Horizontal
-	statsList.VerticalAlignment = Enum.VerticalAlignment.Center
-	statsList.SortOrder = Enum.SortOrder.LayoutOrder
-	statsList.Padding = UDim.new(0.025, 0)
-	statsList.Parent = statsRow
-
-	local statChips: { StatChip } = {}
-	for i = 1, MAX_STAT_CHIPS do
-		local chip = Instance.new("Frame")
-		chip.Name = `Stat{i}`
-		chip.LayoutOrder = i
-		chip.BackgroundColor3 = COLORS.Track
-		chip.BorderSizePixel = 0
-		chip.Size = UDim2.fromScale(0.485, 1)
-		chip.Visible = false
-		chip.ZIndex = 9
-		chip.Parent = statsRow
-		SuperheroTheme.corner(chip, 3)
-		local chipStroke = SuperheroTheme.stroke(chip, COLORS.SteelDeep, 1.3)
-		local chipLabel = SuperheroTheme.text(
-			"Text",
-			"",
-			if i == 1 then COLORS.EmeraldLight else COLORS.CyanLight,
-			UDim2.fromScale(0.06, 0.12),
-			UDim2.fromScale(0.88, 0.76),
-			chip,
-			{ strokeThickness = 1.3, zIndex = 10 }
-		)
-		table.insert(statChips, { root = chip, stroke = chipStroke, label = chipLabel })
-	end
+	local statChips = StatChips.create(statsCard, 9, { 1, 1.4, 1.75 }, { statsHeader, statsBonusLabel })
 
 	local passiveCard =
 		makeSubCard("PassiveCard", UDim2.fromScale(0, 0.248), UDim2.fromScale(1, 0.360), COLORS.Cyan, gearBody, 7)
@@ -1191,17 +1149,7 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	local levelPct = math.round(level * GearConfig.LEVEL_GAIN * 100)
 	details.statsBonusLabel.Text = if levelPct > 0 then `+{levelPct}% FROM LV` else "GRADE SCALED"
 	details.statsBonusLabel.TextColor3 = if levelPct > 0 then COLORS.EmeraldLight else COLORS.Muted
-	local shownStats = math.min(#statLines, MAX_STAT_CHIPS)
-	local chipWidth = if shownStats > 0 then (1 - 0.025 * (shownStats - 1)) / shownStats else 1
-	for i, chip in details.statChips do
-		local line = statLines[i]
-		chip.root.Visible = line ~= nil
-		if line then
-			chip.root.Size = UDim2.fromScale(chipWidth, 1)
-			chip.label.Text = line
-			chip.stroke.Color = if i == 1 then COLORS.EmeraldDeep else COLORS.CyanDeep
-		end
-	end
+	local statsHeight = StatChips.show(details.statChips, statLines)
 
 	-- On a hero of an Origin Boss piece's origin, the passive shows with its bonus, and its name says
 	-- ORIGIN BONUS; on any other hero it says which origin would get it.
@@ -1236,12 +1184,14 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 		details.abilityDesc.Text = StatusEffects.richText(abilityDesc)
 		details.abilityAccent.BackgroundColor3 = rarityColor
 		details.abilityStroke.Color = rarityColor
-		details.passiveCard.Position = UDim2.fromScale(0, 0.248)
-		details.passiveCard.Size = UDim2.fromScale(1, 0.360)
-	else
-		details.passiveCard.Position = UDim2.fromScale(0, 0.252)
-		details.passiveCard.Size = UDim2.fromScale(1, 0.748)
 	end
+	-- The three cards share the height: PASSIVE and the ability split what STATS leaves.
+	local left = 1 - statsHeight - CARD_GAP
+	local half = (left - CARD_GAP) / 2
+	details.passiveCard.Position = UDim2.fromScale(0, statsHeight + CARD_GAP)
+	details.passiveCard.Size = UDim2.fromScale(1, if hasAbility then half else left)
+	details.abilityCard.Position = UDim2.fromScale(0, 1 - half)
+	details.abilityCard.Size = UDim2.fromScale(1, half)
 
 	if wornHere then
 		setButton(details.equipButton, "UNEQUIP", GOLD, not picker.busy)

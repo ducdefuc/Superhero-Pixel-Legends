@@ -3,7 +3,6 @@ local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Data = require(script.Parent.Parent.PlayerData.PlayerDataService)
-local Shop = require(script.Parent.Parent.Shop.ShopService)
 local Journal = require(script.Parent.TradeJournal)
 local Session = require(script.Parent.TradeSession)
 local TradeService = {}
@@ -24,7 +23,6 @@ function TradeService.start(challenged: (Player) -> boolean)
 		end,
 		profile = Data.tradeProfile,
 		challenged = challenged,
-		paid = Shop.canTradePaid,
 		changed = Data.changed,
 		settle = Journal.settle,
 		send = function(player, action, value)

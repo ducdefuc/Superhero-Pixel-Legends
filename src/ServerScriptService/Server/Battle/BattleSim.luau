@@ -81,6 +81,7 @@ local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 
@@ -323,6 +324,8 @@ type Fighter = {
 	chargePace: number,
 	-- Heroes with a passive: its state (PassiveRunner).
 	passive: any?,
+	-- Heroes only: the id of its team-up while its partner is on the team (TeamUps).
+	teamUp: string?,
 	-- Heroes only: its worn pieces' abilities, weapon first, and the seconds until the next may fire
 	-- (ABILITY_SCENE).
 	abilities: { AbilityRun },
@@ -861,23 +864,33 @@ local function livingHeroes(battle: Battle): { Fighter }
 	return heroes
 end
 
+-- The hero ids of a team, for its team-ups (TeamUps).
+local function teamIds(team: { TeamMember }): { string }
+	local ids = {}
+	for _, member in team do
+		table.insert(ids, member.id)
+	end
+	return ids
+end
+
 local function spawnTeam(battle: Battle)
 	local pet = battle.pet
 	local passive = if pet then pet.passive else nil
 	local totalAttack = 0
+	local ids = teamIds(battle.team)
 	for _, member in battle.team do
 		assert(HeroDefinitions[member.id], `Unknown hero id "{member.id}" in the team`)
 		-- Each hero stands in its own place; an open place stays empty (TeamSlots).
 		local slot = member.slot
-		-- The hero's stat sheet: its gear and the pet's passive add to every stat, each capped, and
-		-- what's past a cap gives some ATK or HP (HeroStats.sheet, the STATS panel).
+		-- The hero's stat sheet: its gear, the pet's passive and its team-up add to every stat, each
+		-- capped, and what's past a cap gives some ATK or HP (HeroStats.sheet, the STATS panel).
 		local gear = member.gear
-		local bonus = HeroStats.addBonuses(gear :: any, passive :: any)
+		local bonus = HeroStats.addBonuses(gear :: any, passive :: any, TeamUps.bonus(ids, member.id))
 		local sheet = HeroStats.sheet(member.id, member.level, member.grade, bonus, member.ascended)
 		local stats = HeroStats.stats(member.id, member.level, member.grade, bonus, member.ascended)
 		-- The stand-in boost on top of the levels, until balancing (see BattleConfig).
 		local power = BattleConfig.TEST_TEAM_POWER
-		-- The pet's skill goes by the team's attack before its passive.
+		-- The pet's skill goes by the team's attack before its passive and the team-ups.
 		totalAttack += HeroStats.stats(member.id, member.level, member.grade, gear, member.ascended).attack * power
 		local x = BattleConfig.HERO_HOME_X[slot]
 		local hero = addFighter(battle, "Hero", member.id, slot, x, x, stats, power, power)
@@ -895,10 +908,12 @@ local function spawnTeam(battle: Battle)
 		hero.special = sheet.special.value
 		hero.lifesteal = sheet.lifesteal.value
 		hero.dodge = sheet.dodge.value
-		-- Its passive and its gear's, and the stats their "Always" blocks give. A TEST LAB ally that
-		-- idles has neither.
+		-- Its passive, its gear's and its team-up's, and the stats their "Always" blocks give. A TEST
+		-- LAB ally that idles has none.
 		if not member.idle then
-			PassiveRunner.setup(hero, member.pieces)
+			local teamUp = TeamUps.activeFor(ids, member.id)
+			hero.teamUp = if teamUp then teamUp.id else nil
+			PassiveRunner.setup(hero, member.pieces, teamUp)
 		end
 		-- Its pieces' abilities, each on a full cooldown, weapon first.
 		for _, piece in if member.idle then {} else member.pieces or {} do
@@ -5974,6 +5989,7 @@ function BattleSim.setLevels(battle: Battle, team: { TeamMember }): { BattleEven
 	local pet = battle.pet
 	local passive = if pet then pet.passive else nil
 	local power = BattleConfig.TEST_TEAM_POWER
+	local ids = teamIds(battle.team)
 	for index, member in battle.team do
 		local other = team[index]
 		if
@@ -5985,7 +6001,7 @@ function BattleSim.setLevels(battle: Battle, team: { TeamMember }): { BattleEven
 		then
 			continue
 		end
-		local bonus = HeroStats.addBonuses(member.gear :: any, passive :: any)
+		local bonus = HeroStats.addBonuses(member.gear :: any, passive :: any, TeamUps.bonus(ids, member.id))
 		local before = HeroStats.stats(member.id, member.level, member.grade, bonus, member.ascended)
 		local after = HeroStats.stats(member.id, other.level, member.grade, bonus, member.ascended)
 		if pet and #battle.team > 0 then

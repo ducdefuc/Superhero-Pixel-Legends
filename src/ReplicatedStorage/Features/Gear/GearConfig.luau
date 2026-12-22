@@ -31,9 +31,8 @@ local GearConfig = {
 	-- evenly in between (GearStats.strength), as a pet's does.
 	WORST_STRENGTH = 0.5,
 
-	-- What a piece is worth at quality 1, in points, by rarity, whatever its act. A piece's stats
-	-- share them out by their weights in GearDefinitions: a weapon's attack has weight 1, so a Rare
-	-- weapon gives +10% attack.
+	-- What a piece is worth at quality 1, in points, by rarity, whatever its act. Its stats share out
+	-- STAT_TOTAL times these (below); its passive is worth half of them (docs/GEAR_PLAN.md).
 	RARITY_POINTS = {
 		Rare = 10,
 		Epic = 15,
@@ -42,6 +41,59 @@ local GearConfig = {
 		Secret = 38,
 		Divine = 46,
 	} :: { [string]: number },
+	-- STATS (owner, 2026-12-22): a stat more for each rarity, the main one fixed and the others random
+	-- (GearRolls), with the same strength in all as when every piece had two: STAT_TOTAL times
+	-- RARITY_POINTS at quality 1. That was 1.3 for every rarity. From Legendary up it's a little more,
+	-- set so an average full set gives a hero the POWER it did before: rarer pieces have more of their
+	-- points in stats that POWER counts for less, such as energy gain and special.
+	STAT_TOTAL = {
+		Rare = 1.3,
+		Epic = 1.3,
+		Legendary = 1.35,
+		Mythic = 1.37,
+		Secret = 1.44,
+		Divine = 1.39,
+	} :: { [string]: number },
+	STAT_COUNT = {
+		Rare = 1,
+		Epic = 2,
+		Legendary = 3,
+		Mythic = 4,
+		Secret = 5,
+		Divine = 6,
+	} :: { [string]: number },
+	-- The share of those points the main stat gets; the extra stats split the rest evenly. Set so the
+	-- main stat and each extra one still grow with every rarity (Claude): at quality 1 the main stat
+	-- is worth 13, 14.6, 17.8, 20.6, 24.6 and 25.6 points and each extra 4.9, 5.9, 6.9, 7.5 and 7.7.
+	MAIN_SHARE = {
+		Rare = 1,
+		Epic = 0.75,
+		Legendary = 0.6,
+		Mythic = 0.5,
+		Secret = 0.45,
+		Divine = 0.4,
+	} :: { [string]: number },
+	-- The extra stats each slot can roll (Claude): no DEFENSE or DODGE on a weapon and no CRIT DMG or
+	-- SPECIAL on armor. A piece's main stat never comes twice.
+	EXTRA_POOL = {
+		Weapon = { "maxHp", "attackSpeed", "critChance", "critDamage", "energyGain", "special", "lifesteal" },
+		Armor = { "attack", "attackSpeed", "critChance", "energyGain", "lifesteal", "damageReduction", "dodge" },
+		Accessory = {
+			"attack",
+			"maxHp",
+			"attackSpeed",
+			"critChance",
+			"critDamage",
+			"energyGain",
+			"special",
+			"lifesteal",
+			"damageReduction",
+			"dodge",
+		},
+	} :: { [GearTypes.Slot]: { GearTypes.Stat } },
+	-- How many times as likely as another a piece's favored stat (GearDefinitions.favored) is to be
+	-- one of its extra stats (Claude).
+	FAVORED_WEIGHT = 3,
 	-- What one point buys of each stat (the pets' budget, docs/PETS.md): +1% attack, max HP or
 	-- energy gain, +0.8% attack speed, 0.5 points of crit chance, 0.6 of defense,
 	-- +2% crit damage, +1% special, 0.3 of lifesteal or 0.4 of dodge.
@@ -84,8 +136,9 @@ local GearConfig = {
 	-- Gems for the power up to each gem level, +1 to +GEM_LEVELS, any rarity (owner, 2026-12-11:
 	-- "160 -> 320 -> 480 -> 640 -> 800"). +0 to +5 costs 2,400.
 	POWER_UP_GEMS = { 160, 320, 480, 640, 800 } :: { number },
-	-- REFORGE (owner): ore rolls a piece's quality again, anywhere from D to S,
-	-- and the player keeps the old roll or takes the new one. Ore a reforge costs, by the piece's
+	-- REFORGE (owner): ore rolls a piece's quality again, anywhere from D to S, and with it which
+	-- extra stats it has and every stat's number (GearRolls; owner, 2026-12-22). The player keeps the
+	-- old roll or takes the new one. Ore a reforge costs, by the piece's
 	-- rarity (owner, 2026-12-14: "should not be 50 all the way, it should scale depending on item
 	-- rarity": 15, 30, 60, 150, 300, 500).
 	REFORGE_ORE = {

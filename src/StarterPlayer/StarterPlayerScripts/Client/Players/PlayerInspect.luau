@@ -13,6 +13,7 @@ local Pets = require(Features.Pets.PetDefinitions)
 local PetStats = require(Features.Pets.PetStats)
 local PetTypes = require(Features.Pets.PetTypes)
 local StatusEffects = require(Features.Battle.StatusEffects)
+local TeamUps = require(Features.TeamUps.TeamUps)
 local Data = require(Features.PlayerData.PlayerDataTypes)
 local HeroArt = require(Features.Sprites.HeroArt)
 local Sheets = require(Features.Sprites.SpriteSheets)
@@ -64,8 +65,13 @@ local function heroName(hero: Data.CardHero): string
 	return string.upper(HeroStats.displayName(hero.heroId, hero.ascended))
 end
 
--- Use exactly the same sources as the team power on the player card, for one wearer.
-local function heroBonus(hero: Data.CardHero, pet: PetTypes.PetSave?, emblem: string?): GearTypes.Bonus?
+-- Use exactly the same sources as the team power on the player card, for one wearer on `team`.
+local function heroBonus(
+	hero: Data.CardHero,
+	pet: PetTypes.PetSave?,
+	emblem: string?,
+	team: { string }
+): GearTypes.Bonus?
 	local id = hero.heroId
 	local emblems: { [string]: string } = {}
 	if emblem then
@@ -73,7 +79,8 @@ local function heroBonus(hero: Data.CardHero, pet: PetTypes.PetSave?, emblem: st
 	end
 	local passive = if pet then PetStats.passive(pet.petId, pet.quality, pet.stars) else nil
 	local heroes = { [id] = { bondLevel = hero.bondLevel or 1 } }
-	return EmblemStats.heroBonuses(hero.gear, emblems, heroes, passive)[id]
+	local bonus = EmblemStats.heroBonuses(hero.gear, emblems, heroes, passive)[id]
+	return HeroStats.addBonuses(bonus :: any, TeamUps.bonus(team, id))
 end
 
 local function roll(grade: string, quality: number): string
@@ -204,7 +211,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 		end
 	end
 
-	local function showHero(hero: Data.CardHero, pet: PetTypes.PetSave?)
+	local function showHero(hero: Data.CardHero, pet: PetTypes.PetSave?, team: { string })
 		local id = hero.heroId
 		local def = Heroes[id]
 		local sprite = HeroArt.of(id, hero.ascended)
@@ -220,7 +227,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 			`BOND LV {bond}`,
 			hero.grade
 		)
-		local bonus = heroBonus(hero, pet, hero.emblem)
+		local bonus = heroBonus(hero, pet, hero.emblem, team)
 		local sheet = HeroStats.sheet(id, hero.level, hero.grade, bonus, hero.ascended)
 		local power = HeroStats.power(id, hero.level, hero.grade, bonus, hero.ascended)
 		values[1].Text = Kit.withCommas(power)
@@ -228,7 +235,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 		values[3].Text = Kit.withCommas(sheet.attack)
 		StatsPanel.show(stats, id, sheet, hero.grade, power, hero.ascended)
 		if switch.definition ~= def or switch.ascended ~= (hero.ascended == true) then
-			AbilitySwitch.show(switch, def, hero.ascended)
+			AbilitySwitch.show(switch, id, hero.ascended, team)
 		end
 	end
 
@@ -258,7 +265,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 		sections(lines)
 	end
 
-	local function showEmblem(hero: Data.CardHero, id: string, pet: PetTypes.PetSave?)
+	local function showEmblem(hero: Data.CardHero, id: string, pet: PetTypes.PetSave?, team: { string })
 		local def = Emblems[id]
 		Kit.showEmblem(art, id)
 		finish(
@@ -271,7 +278,8 @@ function PlayerInspect.create(parent: Frame): Inspector
 		)
 		local lines = EmblemStats.describe(id)
 		local function power(emblem: string?): number
-			return HeroStats.power(hero.heroId, hero.level, hero.grade, heroBonus(hero, pet, emblem), hero.ascended)
+			local bonus = heroBonus(hero, pet, emblem, team)
+			return HeroStats.power(hero.heroId, hero.level, hero.grade, bonus, hero.ascended)
 		end
 		local equippedPower = power(id)
 		local without = power(nil)
@@ -335,6 +343,10 @@ function PlayerInspect.create(parent: Frame): Inspector
 			end
 			return false
 		end
+		local team = {}
+		for _, hero in card.team do
+			table.insert(team, hero.heroId)
+		end
 		for _, hero in card.team do
 			if hero.heroId ~= target.heroId then
 				continue
@@ -351,9 +363,9 @@ function PlayerInspect.create(parent: Frame): Inspector
 				if hero.emblem ~= target.emblem then
 					return false
 				end
-				showEmblem(hero, target.emblem, card.pet)
+				showEmblem(hero, target.emblem, card.pet, team)
 			else
-				showHero(hero, card.pet)
+				showHero(hero, card.pet, team)
 			end
 			return true
 		end
@@ -370,7 +382,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 			art.ImageRectOffset = Vector2.zero
 			art.ImageRectSize = Vector2.zero
 			art.ResampleMode = Enum.ResamplerMode.Pixelated
-			switch.showingPassive = false
+			switch.side = "Ultimate"
 			switch.definition = nil
 			if render(card, target) then
 				selected = target

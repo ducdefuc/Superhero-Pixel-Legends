@@ -36,6 +36,7 @@ local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local StatChips = require(script.Parent.Parent.UI.StatChips)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -61,8 +62,9 @@ local GRADE_COLORS = MenuKit.GRADE_COLORS
 local GRID_COLUMNS = 5
 local GRID_GAP = 8
 local TILE_ASPECT = 0.82
-local MAX_STAT_CHIPS = 3
 local DESC_TEXT_RATIO = 0.034
+-- The gap between the details' STATS, PASSIVE and ability cards, a share of their height.
+local CARD_GAP = 0.024
 
 local TABS: { { key: TabName, title: string } } = {
 	-- Owner, 2026-12-18: gear, eggs, misc, scrolls, heroes.
@@ -163,12 +165,6 @@ type Tile = {
 	sellMark: Frame?,
 }
 
-type StatChip = {
-	root: Frame,
-	stroke: UIStroke,
-	label: TextLabel,
-}
-
 type Details = {
 	panelRimGradient: UIGradient,
 	filled: Frame,
@@ -197,7 +193,7 @@ type Details = {
 	itemMetaText: TextLabel,
 	gearBody: Frame,
 	statsBonusLabel: TextLabel,
-	statChips: { StatChip },
+	statChips: StatChips.StatChips,
 	passiveCard: Frame,
 	passiveName: TextLabel,
 	passiveDesc: TextLabel,
@@ -393,7 +389,14 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 	glowFade.Parent = glow
 	SuperheroTheme.styleRarityGlow(glow, entry.rarity, true)
 
-	local picture = BagArt.buildPicture(plate, UDim2.fromScale(0.5, 0.37), UDim2.fromScale(0.68, 0.48), 8)
+	-- A hero stands on the name's divider, as big as the tile allows; anything else floats above it.
+	local isHero = entry.item ~= nil and entry.item.heroId ~= nil
+	local picture = BagArt.buildPicture(
+		plate,
+		UDim2.fromScale(0.5, if isHero then 0.41 else 0.37),
+		if isHero then UDim2.fromScale(0.9, 0.72) else UDim2.fromScale(0.68, 0.48),
+		8
+	)
 	BagArt.showEntry(picture, entry)
 	SuperheroTheme.styleCard(glow, picture.image, entry.rarity, "Item")
 
@@ -925,7 +928,7 @@ local function buildDetails(parent: Frame): Details
 	-- Card 1: STATS
 	local statsCard =
 		makeSubCard("StatsCard", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.22), COLORS.Gold, gearBody, 7)
-	SuperheroTheme.text(
+	local statsHeader = SuperheroTheme.text(
 		"Header",
 		"STATS",
 		COLORS.GoldLight,
@@ -943,44 +946,7 @@ local function buildDetails(parent: Frame): Details
 		statsCard,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 9 }
 	)
-	local statsRow = Instance.new("Frame")
-	statsRow.Name = "Row"
-	statsRow.BackgroundTransparency = 1
-	statsRow.Position = UDim2.fromScale(0.035, 0.39)
-	statsRow.Size = UDim2.fromScale(0.935, 0.51)
-	statsRow.ZIndex = 8
-	statsRow.Parent = statsCard
-	local statsList = Instance.new("UIListLayout")
-	statsList.FillDirection = Enum.FillDirection.Horizontal
-	statsList.VerticalAlignment = Enum.VerticalAlignment.Center
-	statsList.SortOrder = Enum.SortOrder.LayoutOrder
-	statsList.Padding = UDim.new(0.025, 0)
-	statsList.Parent = statsRow
-
-	local statChips: { StatChip } = {}
-	for i = 1, MAX_STAT_CHIPS do
-		local chip = Instance.new("Frame")
-		chip.Name = `Stat{i}`
-		chip.LayoutOrder = i
-		chip.BackgroundColor3 = COLORS.Track
-		chip.BorderSizePixel = 0
-		chip.Size = UDim2.fromScale(0.485, 1)
-		chip.Visible = false
-		chip.ZIndex = 9
-		chip.Parent = statsRow
-		SuperheroTheme.corner(chip, 3)
-		local chipStroke = SuperheroTheme.stroke(chip, COLORS.SteelDeep, 1.3)
-		local chipLabel = SuperheroTheme.text(
-			"Text",
-			"",
-			if i == 1 then COLORS.EmeraldLight else COLORS.CyanLight,
-			UDim2.fromScale(0.06, 0.12),
-			UDim2.fromScale(0.88, 0.76),
-			chip,
-			{ strokeThickness = 1.3, zIndex = 10 }
-		)
-		table.insert(statChips, { root = chip, stroke = chipStroke, label = chipLabel })
-	end
+	local statChips = StatChips.create(statsCard, 9, { 1, 1.4, 1.75 }, { statsHeader, statsBonusLabel })
 
 	-- Card 2: PASSIVE
 	local passiveCard =
@@ -1314,17 +1280,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		local levelPct = math.round(level * GearConfig.LEVEL_GAIN * 100)
 		details.statsBonusLabel.Text = if levelPct > 0 then `+{levelPct}% FROM LV` else "GRADE SCALED"
 		details.statsBonusLabel.TextColor3 = if levelPct > 0 then COLORS.EmeraldLight else COLORS.Muted
-		local shownStats = math.min(#statLines, MAX_STAT_CHIPS)
-		local chipWidth = if shownStats > 0 then (1 - 0.025 * (shownStats - 1)) / shownStats else 1
-		for i, chip in details.statChips do
-			local line = statLines[i]
-			chip.root.Visible = line ~= nil
-			if line then
-				chip.root.Size = UDim2.fromScale(chipWidth, 1)
-				chip.label.Text = line
-				chip.stroke.Color = if i == 1 then COLORS.EmeraldDeep else COLORS.CyanDeep
-			end
-		end
+		local statsHeight = StatChips.show(details.statChips, statLines)
 
 		-- Card 2: Passive
 		local passiveName, passiveDesc = GearStats.describePassive(piece.gearId, piece.quality)
@@ -1349,12 +1305,14 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 			details.abilityDesc.Text = StatusEffects.richText(abilityDesc)
 			details.abilityAccent.BackgroundColor3 = rarityColor
 			details.abilityStroke.Color = rarityColor
-			details.passiveCard.Position = UDim2.fromScale(0, 0.244)
-			details.passiveCard.Size = UDim2.fromScale(1, 0.362)
-		else
-			details.passiveCard.Position = UDim2.fromScale(0, 0.248)
-			details.passiveCard.Size = UDim2.fromScale(1, 0.752)
 		end
+		-- The three cards share the height: PASSIVE and the ability split what STATS leaves.
+		local left = 1 - statsHeight - CARD_GAP
+		local half = (left - CARD_GAP) / 2
+		details.passiveCard.Position = UDim2.fromScale(0, statsHeight + CARD_GAP)
+		details.passiveCard.Size = UDim2.fromScale(1, if hasAbility then half else left)
+		details.abilityCard.Position = UDim2.fromScale(0, 1 - half)
+		details.abilityCard.Size = UDim2.fromScale(1, half)
 
 		details.action.root.Position = UDim2.fromScale(0.032, 0.876)
 		details.action.root.Size = UDim2.fromScale(0.57, 0.106)
@@ -2055,7 +2013,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 	return menu
 end
 
-function BagMenu.open(menu: BagMenu, tab: ("Gear" | "Misc")?)
+function BagMenu.open(menu: BagMenu, tab: ("Heroes" | "Gear" | "Misc")?)
 	menu.selling = false
 	if tab then
 		menu.tab = tab

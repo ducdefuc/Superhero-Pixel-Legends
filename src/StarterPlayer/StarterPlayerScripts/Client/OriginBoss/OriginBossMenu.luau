@@ -15,6 +15,7 @@ local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
+local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
@@ -414,18 +415,22 @@ end
 
 -- The player's data ------------------------------------------------------------------------------
 
--- Each owned hero's power, with its gear, emblem, Bond and pet (as HeroStats.teamPower counts it).
-local function heroPowers(view: PlayerView): { [string]: number }
-	local bonuses = EmblemStats.heroBonuses(
+local function heroBonuses(view: PlayerView)
+	return EmblemStats.heroBonuses(
 		view.gear,
 		view.emblems,
 		view.heroes,
 		PetStats.equippedPassive(view.pets, view.equippedPet)
 	)
+end
+
+-- Each owned hero's power, with its gear, emblem, Bond and pet (as HeroStats.teamPower counts it).
+local function heroPowers(view: PlayerView): { [string]: number }
+	local bonuses = heroBonuses(view)
 	local powers: { [string]: number } = {}
 	for heroId, hero in view.heroes do
 		if HeroDefinitions[heroId] then
-			powers[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId])
+			powers[heroId] = HeroStats.power(heroId, hero.level, hero.grade, bonuses[heroId], hero.ascended)
 		end
 	end
 	return powers
@@ -484,11 +489,8 @@ local function squadOf(menu: OriginBossMenu, origin: Origin): { string }
 end
 
 local function squadPower(menu: OriginBossMenu, squad: { string }): number
-	local total = 0
-	for _, heroId in squad do
-		total += menu.powers[heroId] or 0
-	end
-	return total
+	local view: PlayerView? = menu.view
+	return if view then HeroStats.teamPower(squad, view.heroes, heroBonuses(view)) else 0
 end
 
 local function winsLeft(menu: OriginBossMenu, bossId: string): number
@@ -667,14 +669,14 @@ local function openItemPopup(menu: OriginBossMenu, boss: Boss, gearId: string)
 	menu.itemOriginBonus.TextColor3 = originColor:Lerp(COLORS.White, 0.2)
 	menu.itemOriginStroke.Color = originColor
 
-	-- Grade S base stats chips
+	-- Its main stat at grade S, and how many random ones it rolls
 	local statsRow: Frame = menu.itemStatsRow
 	for _, child in statsRow:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
-	local statLines = GearStats.describe(gearId, 1, 0)
+	local statLines = GearStats.preview(gearId)
 	for order, statText in statLines do
 		local chip = Instance.new("Frame")
 		chip.Name = `Stat{order}`
@@ -1000,7 +1002,11 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 	local level = hero.level or 1
 	local bondLevel = hero.bondLevel or 1
 	local bonus = EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel)
-	bonus = HeroStats.addBonuses(bonus :: any, PetStats.equippedPassive(view.pets, view.equippedPet) :: any)
+	bonus = HeroStats.addBonuses(
+		bonus :: any,
+		PetStats.equippedPassive(view.pets, view.equippedPet) :: any,
+		TeamUps.bonus(squad, heroId)
+	)
 	local stats = HeroStats.stats(heroId, level, grade, bonus, hero.ascended)
 	local power = HeroStats.power(heroId, level, grade, bonus, hero.ascended)
 	local rangeKind = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
@@ -1022,7 +1028,7 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 		menu.pickerDetailSlotBadge.Visible = false
 	end
 
-	AbilitySwitch.show(menu.pickerAbilitySwitch, def, hero.ascended)
+	AbilitySwitch.show(menu.pickerAbilitySwitch, heroId, hero.ascended, squad)
 
 	if at == target then
 		menu.pickerAction.setText(`REMOVE ({shortTarget})`)

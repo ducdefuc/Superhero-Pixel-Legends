@@ -17,7 +17,7 @@ local help = {
 	{ "GEAR & PETS", "Legendary gear or better and all pets keep their stats. Finish reforging first." },
 	{ "EQUIPPED ITEMS", "Listing a worn piece or your active pet unequips it." },
 	{ "SEALED ITEMS", "Sell eggs, loot bags and earned, unopened Secret or Divine hero copies." },
-	{ "HEROES", "List one unopened copy at a time. Paid copies and roster heroes stay with you." },
+	{ "HEROES", "List one unopened copy at a time. Roster heroes stay with you." },
 	{ "LISTINGS", "One free slot. Buy up to nine more at R$ 50 each. No fee to list." },
 	{ "STARTING PRICE", "1 to 1,000,000,000 gems for the whole stack. Tap 1 GEM for a quick start." },
 	{ "30 MINUTES", "Cancel only before the first bid. The item returns to MAIL." },

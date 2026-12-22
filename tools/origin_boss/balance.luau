@@ -11,6 +11,7 @@ local rules = require(r.OriginBoss.OriginBossRules)
 local config = require(r.OriginBoss.OriginBossConfig)
 local sim = require(server.Battle.BattleSim)
 local progress = require(server.PlayerData.Progress)
+local armory = require(server.Gear.Armory)
 local stats = require(r.Heroes.HeroStats)
 local pets = require(r.Pets.PetStats)
 local rush = require(r.BossRush.BossRushRules)
@@ -32,6 +33,10 @@ local function squad(origin, n, level, grade, bond, upgrade, maxed, roster)
 	if maxed then
 		progress.maxEverything(data)
 	end
+	if upgrade then
+		-- The test save holds only the first 100 pieces, not all of the kits' ones.
+		data.gear = {}
+	end
 	local team, power = {}, 0
 	for k, id in roster or progress.bestTeam(data, origin) do
 		if k > n then
@@ -42,12 +47,10 @@ local function squad(origin, n, level, grade, bond, upgrade, maxed, roster)
 		h.grade = grade or 0
 		h.bondLevel = bond or 1
 		if upgrade then
-			for _, piece in data.gear do
-				if table.find(kits[k], piece.gearId) and piece.hero == "" then
-					piece.hero = id
-					piece.level = upgrade
-					piece.quality = 1
-				end
+			for _, gearId in kits[k] do
+				local piece = assert(armory.give(data, gearId, 1), "Missing benchmark gear " .. gearId)
+				piece.hero = id
+				piece.level = upgrade
 			end
 		end
 		if maxed then

@@ -3,8 +3,9 @@
 -- so it can be tested on its own:
 -- - POWER UP: +0 to +5 with gems, then LIMIT BREAK to +10, each level using up a copy of the same
 --   piece (GearUpgrade.nextStep, spareCopy).
--- - REFORGE: ore rolls a piece's quality again (D to S); the new roll waits in
---   the save until the player keeps the old one or takes the new one.
+-- - REFORGE: ore rolls a piece's quality again (D to S), and with it its extra stats and every
+--   stat's number (GearRolls); the new roll waits in the save until the player keeps the old one or
+--   takes the new one.
 -- - CRAFT: a chapter's material makes the piece of its gear the player picks, Rare to Legendary,
 --   with its grade rolled as a drop's is.
 -- - AUTO SELL: which rarities and grades story drops sell on the spot (PlayerDataService.storyDrop).
@@ -15,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearRolls = require(ReplicatedStorage.Features.Gear.GearRolls)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local GearUpgrade = require(ReplicatedStorage.Features.Gear.GearUpgrade)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
@@ -83,6 +85,12 @@ function Forge.powerUp(data: SaveData, id: number): number?
 	return piece.level
 end
 
+-- Puts a new roll on the piece: its quality, and the stats that quality rolls (GearRolls).
+local function setQuality(piece: GearSave, quality: number)
+	piece.quality = quality
+	piece.rolls = GearRolls.roll(piece.gearId, quality)
+end
+
 -- A reforge's new quality for `piece`, by the reforge odds or, on its rarity's REFORGE_PITY-th
 -- reforge without an S, an S; moves that rarity's pity (an S empties it).
 local function rollQuality(data: SaveData, piece: GearSave, rng: Random): number
@@ -133,7 +141,7 @@ function Forge.autoReforge(data: SaveData, id: number, rng: Random): (number?, b
 	local quality = rollQuality(data, piece, rng)
 	local kept = quality > piece.quality
 	if kept then
-		piece.quality = quality
+		setQuality(piece, quality)
 	end
 	return quality, kept
 end
@@ -146,7 +154,7 @@ function Forge.choose(data: SaveData, takeNew: boolean): GearSave?
 		return nil
 	end
 	if takeNew then
-		piece.quality = quality
+		setQuality(piece, quality)
 	end
 	data.reforgeId = 0
 	data.reforgeQuality = 0

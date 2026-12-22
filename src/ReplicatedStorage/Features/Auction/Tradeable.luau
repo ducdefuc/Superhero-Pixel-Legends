@@ -31,20 +31,15 @@ function Tradeable.describe(item: Item): (string, string, string)
 		return "Pet Egg", "Rare", "EGG"
 	end
 end
-function Tradeable.list(data: Save, allowPaid: boolean, auction: boolean): { Item }
+function Tradeable.list(data: Save, auction: boolean): { Item }
 	local items: { Item } = {}
 	for id, stack in data.heroItems do
 		local def = Heroes[id]
-		if def and Summon.isHeroItem(def.rarity) then
-			if stack.earned > 0 then
-				table.insert(
-					items,
-					{ key = "H" .. id, kind = "Heroes", id = id, count = if auction then 1 else stack.earned }
-				)
-			end
-			if allowPaid and not auction and stack.paid > 0 then
-				table.insert(items, { key = "B" .. id, kind = "Heroes", id = id, count = stack.paid, paid = true })
-			end
+		if def and Summon.isHeroItem(def.rarity) and stack.earned > 0 then
+			table.insert(
+				items,
+				{ key = "H" .. id, kind = "Heroes", id = id, count = if auction then 1 else stack.earned }
+			)
 		end
 	end
 	for _, g in data.gear do
@@ -58,6 +53,7 @@ function Tradeable.list(data: Save, allowPaid: boolean, auction: boolean): { Ite
 				equipped = if g.hero ~= "" then g.hero else nil,
 				quality = g.quality,
 				rank = g.level,
+				rolls = if g.rolls then table.clone(g.rolls) else nil,
 				count = 1,
 			})
 		end

@@ -32,7 +32,7 @@ return function(t)
 			d.worldBoss.bags[id] = 7
 		end
 		for _, id in { secret, divine } do
-			d.heroItems[id] = { earned = 1, paid = 2 }
+			d.heroItems[id] = { earned = 3 }
 		end
 		return d
 	end
@@ -50,7 +50,7 @@ return function(t)
 		local a = { Name = "Alice", UserId = 1 }
 		local b = { Name = "Bo", UserId = 2 }
 		local profiles = { [a] = mock(), [b] = mock() }
-		local h = { a = a, b = b, x = profiles[a].Data, y = profiles[b].Data, now = 10, paid = true, settled = 0 }
+		local h = { a = a, b = b, x = profiles[a].Data, y = profiles[b].Data, now = 10, settled = 0 }
 		local session = Session.new({
 			now = function()
 				return h.now
@@ -58,9 +58,6 @@ return function(t)
 			guid = guid,
 			profile = function(p)
 				return profiles[p]
-			end,
-			paid = function()
-				return h.paid
 			end,
 			find = function(id)
 				return if id == 2 then b elseif id == 1 then a else nil
@@ -128,7 +125,7 @@ return function(t)
 		h.start()
 	end)
 	t.test("reject spoofed keys, fractional, negative and oversized stacks and repeated slots", function()
-		local bag = Inventory.list(save(), true)
+		local bag = Inventory.list(save())
 		local offer = {}
 		for _, n in { -1, 1.5, 11, 0 / 0, math.huge, "1", {} } do
 			t.expect.truthy(not Inventory.edit(offer, bag, "Egg", n))
@@ -143,18 +140,35 @@ return function(t)
 		t.expect.truthy(Inventory.edit(offer, bag, bag[1].key, 0))
 		t.expect.truthy(#offer == Config.SLOTS - 1)
 	end)
-	t.test("equipped gear and pets, bound heroes and restricted copies stay out", function()
+	t.test("equipped gear and pets, and bound heroes stay out", function()
 		local d = save()
 		d.gear[1].hero = secret
 		d.equippedPet = 1
-		d.heroItems[heroes.Legendary] = { earned = 1, paid = 1 }
-		local bag = Inventory.list(d, false)
+		d.heroItems[heroes.Legendary] = { earned = 1 }
+		local bag = Inventory.list(d)
 		local keys = {}
 		for _, item in bag do
 			keys[item.key] = true
 		end
 		t.expect.truthy(not keys.G1 and not keys.P1 and not keys["H" .. heroes.Legendary])
-		t.expect.truthy(keys["H" .. secret] and keys["H" .. divine] and not keys["B" .. secret])
+		t.expect.truthy(keys["H" .. secret] and keys["H" .. divine])
+	end)
+	t.test("a trade saved while paid copies were kept apart still pays out every copy", function()
+		local d = save()
+		d.heroItems[secret] = { earned = 1, paid = 1 }
+		d.pendingTrade = {
+			id = "old",
+			outgoing = {},
+			incoming = {
+				{ key = "B" .. secret, kind = "Heroes", id = secret, count = 2, paid = true },
+				{ key = "B" .. divine, kind = "Heroes", id = divine, count = 1, paid = true },
+			},
+			gearSlots = 0,
+			petSlots = 0,
+		}
+		t.expect.truthy(Inventory.resolve(d, "old", true))
+		Progress.normalize(d)
+		t.expect.truthy(d.heroItems[secret].earned == 4 and d.heroItems[divine].earned == 4)
 	end)
 	t.test("a partner only sees offers and edits invalidate both votes", function()
 		local h, a, b = pair()
@@ -193,7 +207,7 @@ return function(t)
 			h.send(a, "Edit", "L" .. id, 3)
 		end
 		h.send(a, "Edit", "H" .. secret, 1)
-		h.send(a, "Edit", "B" .. divine, 2)
+		h.send(a, "Edit", "H" .. divine, 2)
 		h.send(a, "Edit", "Egg", 4)
 		h.send(b, "Edit", "G1", 1)
 		h.send(b, "Edit", "P1", 1)
@@ -208,13 +222,13 @@ return function(t)
 		for id in bags do
 			t.expect.truthy(h.x.worldBoss.bags[id] == 4 and h.y.worldBoss.bags[id] == 10)
 		end
-		t.expect.truthy(h.y.heroItems[secret].earned == 2 and h.y.heroItems[divine].paid == 4)
+		t.expect.truthy(h.y.heroItems[secret].earned == 4 and h.y.heroItems[divine].earned == 5)
 		t.expect.truthy(#h.y.gear == 0 and #h.y.pets == 0)
 		t.expect.truthy(h.x.gear[2].id == 2 and h.x.gear[2].quality == 0.93 and h.x.gear[2].level == 4)
 		t.expect.truthy(h.x.pets[2].id == 2 and h.x.pets[2].stars == 3 and h.x.pets[2].quality == 0.77)
 	end)
-	t.test("ownership and policy are rechecked on final confirmation", function()
-		for _, key in { "G1", "P1", "Egg", "B" .. secret } do
+	t.test("ownership is rechecked on final confirmation", function()
+		for _, key in { "G1", "P1", "Egg", "H" .. secret } do
 			local h, a, b = pair()
 			h.start()
 			h.send(b, "Edit", key, 1)
@@ -224,7 +238,7 @@ return function(t)
 			h.y.gear[1].quality = 0.4
 			h.y.equippedPet = 1
 			h.y.eggs = 0
-			h.paid = false
+			h.y.heroItems[secret] = nil
 			h.send(b, "Confirm")
 			t.expect.truthy(a.End and h.settled == 0 and h.x.eggs == 10)
 		end
@@ -234,12 +248,12 @@ return function(t)
 		d.gear = table.create(Passes.gearBag(d), d.gear[1])
 		d.pets = table.create(Passes.petStorage(d), d.pets[1])
 		local offer = {}
-		local bag = Inventory.list(save(), true)
+		local bag = Inventory.list(save())
 		for _, key in { "G1", "P1" } do
 			table.clear(offer)
 			t.expect.truthy(Inventory.edit(offer, bag, key, 1))
-			t.expect.truthy(Inventory.check(d, {}, offer, true))
-			t.expect.truthy(not Inventory.check(d, offer, offer, true))
+			t.expect.truthy(Inventory.check(d, {}, offer))
+			t.expect.truthy(not Inventory.check(d, offer, offer))
 		end
 	end)
 	t.test("expiry, cancel and disconnect do not debit either player", function()
@@ -288,7 +302,7 @@ return function(t)
 	end)
 	t.test("an interrupted exchange refunds once, retaining original ids and reserved slots", function()
 		local d = save()
-		local items = Inventory.list(d, true)
+		local items = Inventory.list(d)
 		local n = Passes.gearBag(d)
 		Inventory.reserve(d, "refund", items, {})
 		t.expect.truthy(#d.gear == 0 and Passes.gearBag(d) == n - 1)
@@ -301,7 +315,7 @@ return function(t)
 			for _, commit in { true, false } do
 				local id, a, b = guid(), mock(), mock()
 				local offer = {}
-				t.expect.truthy(Inventory.edit(offer, Inventory.list(a.Data, true), "Egg", 2))
+				t.expect.truthy(Inventory.edit(offer, Inventory.list(a.Data), "Egg", 2))
 				Inventory.reserve(a.Data, id, offer, {})
 				Inventory.reserve(b.Data, id, {}, offer)
 				if not commit then

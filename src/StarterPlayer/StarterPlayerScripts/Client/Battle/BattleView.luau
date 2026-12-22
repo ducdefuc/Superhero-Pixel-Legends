@@ -18,6 +18,7 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
+local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
@@ -333,6 +334,9 @@ local BLOCKED_COLOR = Color3.fromRGB(90, 190, 255)
 local RESIST_COLOR = Color3.fromRGB(255, 190, 80)
 -- A hero's passive firing: its name over the hero, at most once in this many seconds for each hero.
 local PASSIVE_COLOR = Color3.fromRGB(255, 225, 120)
+-- A team-up's name over both its heroes (TeamUps), this many seconds into a battle.
+local TEAM_UP_COLOR = Color3.fromRGB(120, 235, 255)
+local TEAM_UP_WAIT = 0.8
 local PASSIVE_WORD_GAP = 0.8
 -- A new debuff's name rises this far (canvas heights) over the fighter's middle.
 local STATUS_WORD_LIFT = 0.06
@@ -1446,6 +1450,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onOffer = function(passId: string)
 			offerPass(passId, "THAT NEEDS A GAMEPASS: SEE THE SHOP")
 		end,
+		onBagHeroes = function()
+			if bagMenu then
+				BagMenu.open(bagMenu, "Heroes")
+				BattleHud.setActiveTab(hud, "Bag")
+			end
+		end,
 		onEmblemRoll = function(heroId: string, minRarity: string?)
 			emblemsRemote:FireServer("Roll", heroId, minRarity)
 		end,
@@ -2173,6 +2183,35 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 	end
 
+	-- When each hero last said each passive's name (os.clock, by "id name"), so a quick one doesn't
+	-- print over itself. A hero's gear passives say their own names.
+	local passiveSaid: { [string]: number } = {}
+
+	-- The team-ups the team has say their names over both their heroes as a battle starts. One whose
+	-- wave-start effect just said it (onPassive) doesn't again.
+	local function sayTeamUps(heroes: { FighterInfo })
+		local ids: { string } = {}
+		for _, info in heroes do
+			table.insert(ids, info.defId)
+		end
+		local count = loadCount
+		SceneClock.delay(TEAM_UP_WAIT, function()
+			if loadCount ~= count then
+				return
+			end
+			for _, info in heroes do
+				local teamUp = TeamUps.activeFor(ids, info.defId)
+				local view = fighters[info.id]
+				local said = if teamUp then passiveSaid[`{info.id} {teamUp.name}`] else nil
+				local again = said ~= nil and os.clock() - said < TEAM_UP_WAIT * 2
+				if teamUp and view and view.alive and not again then
+					local at = FighterView.center(view) - UDim2.fromScale(0, STATUS_WORD_LIFT * 1.6)
+					Effects.number(effectLayer, at, `{string.upper(teamUp.name)}!`, TEAM_UP_COLOR, true)
+				end
+			end
+		end)
+	end
+
 	local function load(snapshot: Snapshot)
 		AssetLoader.rush(BattleArt.snapshot(snapshot))
 		LimboStep.clear()
@@ -2253,6 +2292,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 		BattleHud.showBoss(hud, boss)
 		loadCount += 1
+		sayTeamUps(heroes)
 		stage = snapshot.stage
 		stageDone = false
 		syncBossMusic()
@@ -4765,10 +4805,6 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		showStatus(view, effect)
 	end
 
-	-- When each hero last said each passive's name (os.clock, by "id name"), so a quick one doesn't
-	-- print over itself. A hero's gear passives say their own names.
-	local passiveSaid: { [string]: number } = {}
-
 	-- A hero's passive fired: its name (or `text`, an Infinity Stone's) rises over the hero.
 	local function onPassive(id: number, text: string?)
 		local view = fighters[id]
@@ -4788,7 +4824,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 		passiveSaid[key] = now
 		local at = FighterView.center(view) - UDim2.fromScale(0, STATUS_WORD_LIFT * 1.6)
-		Effects.number(effectLayer, at, string.upper(words), PASSIVE_COLOR, false)
+		local teamUp = TeamUps.of(view.info.defId)
+		local color = if teamUp and teamUp.name == words then TEAM_UP_COLOR else PASSIVE_COLOR
+		Effects.number(effectLayer, at, string.upper(words), color, false)
 	end
 
 	-- A hero levelled up by fighting (BattleSim.setLevels): its HP bar and card take the new HP and

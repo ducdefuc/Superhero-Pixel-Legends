@@ -15,6 +15,7 @@ local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 
 type FighterStats = BattleTypes.FighterStats
 type GearBonus = GearTypes.Bonus
@@ -200,7 +201,7 @@ export type Sheet = {
 	overHp: number,
 }
 
--- Adds bonuses together (gear and the pet's passive, whose stats may be missing).
+-- Adds bonuses together (gear, the pet's passive and a team-up's, whose stats may be missing).
 function HeroStats.addBonuses(...: { [string]: number? }?): GearBonus
 	local total: { [string]: number } = {
 		attack = 0,
@@ -325,18 +326,23 @@ function HeroStats.power(heroId: string, level: number, grade: number, bonus: Ge
 	return HeroStats.powerOf(HeroStats.strength(heroId, level, grade, bonus, ascended))
 end
 -- The team's power: the sum of its heroes' power, each with its gear, emblem, Bond and pet in `gear`
--- (by hero id, from EmblemStats.heroBonuses) if given. Heroes without an entry in `heroes` count at
--- level 1.
+-- (by hero id, from EmblemStats.heroBonuses) if given, and its team-up when its partner is on `team`
+-- too (TeamUps). Heroes without an entry in `heroes` count at level 1.
 function HeroStats.teamPower(team: { string }, heroes: { [string]: Progress }, gear: { [string]: GearBonus }?): number
 	local total = 0
 	for _, heroId in team do
 		if HeroDefinitions[heroId] then
 			local hero = heroes[heroId]
+			local bonus = if gear then gear[heroId] else nil
+			local teamUp = TeamUps.bonus(team, heroId)
+			if teamUp then
+				bonus = HeroStats.addBonuses(bonus :: any, teamUp)
+			end
 			total += HeroStats.power(
 				heroId,
 				if hero then hero.level else 1,
 				if hero then hero.grade else 0,
-				if gear then gear[heroId] else nil,
+				bonus,
 				hero ~= nil and hero.ascended == true
 			)
 		end

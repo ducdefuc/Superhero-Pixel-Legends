@@ -438,7 +438,7 @@ function GearPreview.create(parent: Frame): Preview
 				child:Destroy()
 			end
 		end
-		local statLines = Stats.describe(gearId, 1)
+		local statLines = Stats.preview(gearId)
 		local count = math.max(#statLines, 1)
 		local gap = 0.016
 		local slotW = (1 - gap * (count - 1)) / count

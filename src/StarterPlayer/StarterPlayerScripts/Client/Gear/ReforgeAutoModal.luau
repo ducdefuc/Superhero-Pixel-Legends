@@ -108,7 +108,7 @@ local function refresh(popup: ReforgeAutoModal)
 	popup.haveLabel.Text = `YOU HAVE {MenuKit.withCommas(ore)} ORE`
 	local cost = if piece then GearUpgrade.reforgeCost(piece.gearId) else 0
 	-- The cost goes by the piece's rarity (GearConfig.REFORGE_ORE).
-	popup.costLabel.Text = `{MenuKit.withCommas(cost)} ORE A ROLL  •  ONLY A BETTER GRADE IS KEPT`
+	popup.costLabel.Text = `{MenuKit.withCommas(cost)} ORE A ROLL  •  A BETTER GRADE IS KEPT WITH ITS STATS`
 	local reached = GRADE_RANK[grade] >= GRADE_RANK[popup.selected]
 	local text, ready
 	if piece == nil then

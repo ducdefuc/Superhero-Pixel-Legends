@@ -69,13 +69,13 @@ allowance, which grows with every player online, plus small listings and pages. 
 
 This follows `PLAN.md`'s trading rules ("Trading: Legendary and better gear, pets, eggs and guild
 loot bags can be traded; heroes can't") and the Secret+ hero items (2026-12-16: only unopened,
-earned copies are tradeable). The check lives in one shared module (`Tradeable.luau`), so player
+copies are tradeable). The check lives in one shared module (`Tradeable.luau`), so player
 trading uses the same rules when it's built.
 
 | Filter | What | Stacks | Notes |
 |---|---|---|---|
-| GEAR | Legendary, Mythic, Secret and Divine pieces | No | Keeps its quality, grade and power-up level. A worn piece is taken off its hero when listed (the confirm says so, **proposal**). A piece waiting on a REFORGE choice can't be listed |
-| HEROES | Unopened Secret and Divine hero copies (BAG > HEROES) | No | List one copy at a time. Only **earned** copies. Copies from INFINITY recruits and 2x Recruit Luck are kept apart in the save (`heroItems[hero].paid`) and can't be listed, so nothing bought with Robux changes hands (**proposal**, following the save's comment). Copies won at auction count as earned, so they can be listed again (owner). Heroes on the roster can never be listed |
+| GEAR | Legendary, Mythic, Secret and Divine pieces | No | Keeps its quality, grade, stats and their rolls, and power-up level. A worn piece is taken off its hero when listed (the confirm says so, **proposal**). A piece waiting on a REFORGE choice can't be listed |
+| HEROES | Unopened Secret and Divine hero copies (BAG > HEROES) | No | List one copy at a time. Any copy, however it was pulled (owner, 2026-12-22: no more telling paid copies apart). Copies won at auction can be listed again (owner). Heroes on the roster can never be listed |
 | PETS | Any pet | No | Keeps its quality, grade and stars. The equipped pet is taken off when listed (**proposal**) |
 | ITEMS | Eggs and every loot bag, unopened | Yes | The World Boss's three bags now, and guild loot bags when guilds exist (owner: all loot bags) |
 
@@ -445,5 +445,5 @@ inside the owner's "grow with players, up to 3,000".
 
 - The authority for a lot is one DataStore record. Every bid, cancellation and settlement uses that key's `UpdateAsync`. A separate ordered store tracks deadlines so a server can settle overdue lots even after a shutdown longer than the MemoryStore lifetime. The shared MemoryStore index and change feed serve browsing, search and paging. The live capacity check uses the index size plus temporary reservations.
 - Before a listing or bid becomes visible, the seller's item or bidder's gems must appear in `LastSavedData` as reserved. A unique listing ID and a fresh token for each bid make delivery and refund receipts single-use. Reconciliation on load and during play resolves interrupted writes against the durable lot. A profile holds only its own listings, bids, mail, history and purchase receipts.
-- The shared inventory code retains the broader direct-trade rules. Auctions allow equipped pets and Legendary or better gear with an unequip warning. Paid copies cannot be listed. The store uses a stand-in in Studio.
+- The shared inventory code retains the broader direct-trade rules. Auctions allow equipped pets and Legendary or better gear with an unequip warning. Any hero copy can be listed (2026-12-22). The store uses a stand-in in Studio.
 - Run `tools/tests/Auction_Test.luau` and `tools/tests/Trade_Test.luau` on a Studio test save. Verify the live quotas, real server handoff, paid slot retry and World Boss memory chart before release.

@@ -14,6 +14,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -30,8 +31,8 @@ local GRADE_COLORS = MenuKit.GRADE_COLORS
 local SLICES = UiIcons.Slices
 
 local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
--- How many stat rows fit (two columns of four).
-local ROWS = 8
+-- Up to this many stat rows take one wide column; more take two.
+local COLUMN_ROWS = 4
 
 local GOLD: SuperheroTheme.ButtonPalette = {
 	top = COLORS.GoldLight,
@@ -172,7 +173,8 @@ export type GearCompare = {
 
 local GearCompare = {}
 
--- What the hero's gear, emblem and the equipped pet add, with `gear` as what everyone wears.
+-- What the hero's gear, emblem, the equipped pet and its team-up add, with `gear` as what everyone
+-- wears.
 local function bonusOf(view: PlayerView, gear: { GearSave }, heroId: string): Bonus
 	local petPassive = nil
 	for _, pet in view.pets do
@@ -182,7 +184,11 @@ local function bonusOf(view: PlayerView, gear: { GearSave }, heroId: string): Bo
 	end
 	local hero = view.heroes[heroId]
 	local bondLevel = if hero then hero.bondLevel else nil
-	return HeroStats.addBonuses(EmblemStats.heroBonus(gear, view.emblems, heroId, bondLevel) :: any, petPassive :: any)
+	return HeroStats.addBonuses(
+		EmblemStats.heroBonus(gear, view.emblems, heroId, bondLevel) :: any,
+		petPassive :: any,
+		TeamUps.bonus(view.team, heroId)
+	)
 end
 
 -- Everyone's gear once `piece` is on `heroId`: what the hero wore in that slot goes back in the bag.
@@ -324,7 +330,16 @@ local function showCard(card: Card, piece: GearSave?)
 	card.name.Text = GearStats.title(piece)
 	card.info.Text =
 		`<font color="#{rarityColor:ToHex()}">{string.upper(definition.rarity)}</font>   GRADE <font color="#{GRADE_COLORS[grade]:ToHex()}">{grade}</font>`
-	card.stats.Text = table.concat(GearStats.describePiece(piece), "\n")
+	-- Three lines fit: more stats than that go two to a line.
+	local lines = GearStats.describePiece(piece)
+	if #lines > 3 then
+		local pairs = {}
+		for index = 1, #lines, 2 do
+			table.insert(pairs, table.concat(lines, "   ", index, math.min(index + 1, #lines)))
+		end
+		lines = pairs
+	end
+	card.stats.Text = table.concat(lines, "\n")
 end
 
 -- "1,200 > 1,260 (+60)", the new number green when it's more and red when it's less; just the
@@ -384,13 +399,16 @@ local function refresh(compare: GearCompare)
 			table.insert(lines, `<font color="#{COLORS.Muted:ToHex()}">{row.name}</font>  {text}`)
 		end
 	end
-	-- One column across the box when the rows fit in it, two when there are more.
-	local wide = #lines <= ROWS // 2
+	-- One column across the box when the rows fit in it, two when there are more. Two pieces with six
+	-- stats each can change all ten, and then the two columns have five closer rows.
+	local wide = #lines <= COLUMN_ROWS
+	local deep = math.max(COLUMN_ROWS, math.ceil(#lines / 2))
+	local pitch = 0.88 / deep
 	for index, label in compare.rows do
-		local column = if wide then 0 else (index - 1) // (ROWS // 2)
-		local line = (index - 1) % (ROWS // 2)
-		label.Position = UDim2.fromScale(0.02 + column * 0.5, 0.07 + line * 0.22)
-		label.Size = UDim2.fromScale(if wide then 0.96 else 0.47, 0.18)
+		local column = if wide then 0 else (index - 1) // deep
+		local line = (index - 1) % deep
+		label.Position = UDim2.fromScale(0.02 + column * 0.5, 0.07 + line * pitch)
+		label.Size = UDim2.fromScale(if wide then 0.96 else 0.47, pitch * 0.82)
 		label.TextScaled = not wide
 		label.Text = lines[index] or ""
 	end
@@ -500,15 +518,14 @@ function GearCompare.create(menuLayer: Frame, callbacks: Callbacks): GearCompare
 	SuperheroTheme.corner(statsBox, 3)
 	SuperheroTheme.stroke(statsBox, COLORS.Steel, 1.8)
 	local rows: { TextLabel } = {}
-	for index = 1, ROWS do
-		local column = (index - 1) // (ROWS // 2)
-		local line = (index - 1) % (ROWS // 2)
+	-- A label for every stat; `refresh` places the ones it shows.
+	for index = 1, #STAT_ROWS do
 		local label = SuperheroTheme.text(
 			`Row{index}`,
 			"",
 			COLORS.White,
-			UDim2.fromScale(0.02 + column * 0.5, 0.07 + line * 0.22),
-			UDim2.fromScale(0.47, 0.18),
+			UDim2.fromScale(0.02, 0.07),
+			UDim2.fromScale(0.96, 0.18),
 			statsBox,
 			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 7 }
 		)

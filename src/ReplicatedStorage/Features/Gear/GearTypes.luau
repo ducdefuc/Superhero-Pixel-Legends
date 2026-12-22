@@ -23,6 +23,9 @@ export type Stat =
 	| "damageReduction"
 	| "dodge"
 
+-- The stats a piece has and how well each one rolled, 0 to 1 (GearRolls).
+export type Rolls = { [Stat]: number }
+
 -- What all of a hero's gear adds up to (GearStats.bonus). Zero for a stat no piece raises.
 export type Bonus = {
 	attack: number,
@@ -46,6 +49,9 @@ export type GearSave = {
 	-- 0 to 1, rolled when it dropped (or reforged): its grade and strength (GearStats). 1 is the
 	-- best roll, the top of S.
 	quality: number,
+	-- Its stats and their rolls, whose average is its quality. Nil only before the save is loaded
+	-- (Progress.normalize): GearRolls.roll gives a piece without them its own.
+	rolls: Rolls?,
 	-- The hero wearing it (a hero id), or "" while it's in the bag.
 	hero: string,
 	-- Its power-up level, +0 to GearConfig.MAX_LEVEL: each adds GearConfig.LEVEL_GAIN of its stats.

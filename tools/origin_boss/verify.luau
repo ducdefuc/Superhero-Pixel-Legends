@@ -5,6 +5,7 @@ local server = game.ServerScriptService.Server
 local defs = require(r.OriginBoss.OriginBossDefinitions)
 local rules = require(r.OriginBoss.OriginBossRules)
 local config = require(r.OriginBoss.OriginBossConfig)
+local energyStart = require(r.Battle.BattleConfig).ENERGY_START
 local sim = require(server.Battle.BattleSim)
 local progress = require(server.PlayerData.Progress)
 local awards = require(server.OriginBoss.OriginBossProgress)
@@ -315,7 +316,8 @@ local function testSpecials()
 				elseif i == 2 then
 					assert(s.Slow and s.Slow.value == 0.3, "Slow")
 				elseif i == 3 then
-					assert(s.Seal and h.energy == 0, "Seal before hit")
+					-- Sealed before the hit: it gives no energy, so they still have what they started with.
+					assert(s.Seal and h.energy == energyStart, "Seal before hit")
 				elseif i == 4 then
 					if s.ArmorBreak then
 						cracked += 1

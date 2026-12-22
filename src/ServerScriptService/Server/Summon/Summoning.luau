@@ -76,15 +76,11 @@ function Summoning.useHeroItem(data: SaveData, heroId: unknown, expectedGrade: u
 	if expectedGrade ~= grade or grade >= SummonConfig.MAX_GRADE then
 		return nil
 	end
-	-- Spend paid copies first so the most flexible copies stay in the bag.
-	if stack.paid >= 1 then
-		stack.paid -= 1
-	elseif stack.earned >= 1 then
-		stack.earned -= 1
-	else
+	if stack.earned < 1 then
 		return nil
 	end
-	if stack.earned + stack.paid == 0 then
+	stack.earned -= 1
+	if stack.earned == 0 then
 		data.heroItems[heroId] = nil
 	end
 	return bindHero(data, heroId, false)
@@ -118,12 +114,8 @@ local function summonOne(
 		data.pity = 0
 	end
 	if SummonConfig.isHeroItem(HeroDefinitions[heroId].rarity) then
-		local stack = data.heroItems[heroId] or { earned = 0, paid = 0 }
-		if banner == SummonConfig.INFINITY_BANNER or lucky then
-			stack.paid += 1
-		else
-			stack.earned += 1
-		end
+		local stack = data.heroItems[heroId] or { earned = 0 }
+		stack.earned += 1
 		data.heroItems[heroId] = stack
 		local hero = data.heroes[heroId]
 		return { heroId = heroId, outcome = "Item", grade = if hero then hero.grade else 0, pity = pity }

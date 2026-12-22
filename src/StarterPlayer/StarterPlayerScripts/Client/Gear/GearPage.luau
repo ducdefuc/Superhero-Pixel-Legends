@@ -5,8 +5,9 @@
 --   break levels), its stats now and at the next level, and what the next level takes: gems up to
 --   +5 (160, 320, 480, 640, 800), then a spare copy of the same piece (LIMIT BREAK) up to +10
 --   (GearUpgrade).
--- - REFORGE: pick a piece; ore rolls its grade again (D to S). The new roll waits next to
---   the old one until the player keeps one (KEEP OLD or TAKE NEW). While a choice waits, REFORGE
+-- - REFORGE: pick a piece; ore rolls its grade and its stats again (D to S). The new roll spins, with
+--   its stats and numbers, and lands next to the old one, where it waits until the player keeps one
+--   (KEEP OLD or TAKE NEW). While a choice waits, REFORGE
 --   shows it. AUTO (ReforgeAutoModal, like the emblems' AUTO ROLL) rolls again and again until a
 --   chosen grade, keeping only better rolls; STOP ends it.
 -- - CRAFT: pick an act and a chapter (each chapter with its own material, GearMaterials) and one of
@@ -17,12 +18,14 @@
 -- A stronger piece joins the battle when the Heroes menu closes, like a level-up.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
+local GearRolls = require(ReplicatedStorage.Features.Gear.GearRolls)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
@@ -37,6 +40,7 @@ local GearTile = require(script.Parent.GearTile)
 local ReforgeAutoModal = require(script.Parent.ReforgeAutoModal)
 local BagArt = require(script.Parent.Parent.Bag.BagArt)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local StatChips = require(script.Parent.Parent.UI.StatChips)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -64,13 +68,21 @@ local GRID_COLUMNS = 5
 local GRID_GAP = 6
 local GRID_PAD = 6
 local TILE_ASPECT = 0.82
--- How many stat chips the details have room for.
-local MAX_STAT_CHIPS = 3
 local DESC_TEXT_RATIO = 0.034
 -- A request the server never answered stops blocking the buttons after this long.
 local BUSY_TIMEOUT = 5
--- How long a reforge's new grade flickers before it lands.
+-- A reforge's new roll spins (its grade, its percentage and its stats with their numbers) this long
+-- before the first stat lands; the others land one by one after it, and the grade last.
 local REFORGE_FLICKER = 0.45
+local REFORGE_LAND_STEP = 0.09
+-- How often the spinning numbers change.
+local SPIN_TICK = 0.05
+-- The size of a reforge card's stats, which is what their longest line fits on one row, and about the
+-- longest one there is, which sets it while they spin (so the size holds still).
+local COMPARE_TEXT_MIN, COMPARE_TEXT_MAX = 6, 15
+local COMPARE_LONGEST = "+99.9%\u{00A0}ENERGY\u{00A0}GAIN"
+-- How long AUTO REFORGE shows a roll before the numbers spin again for the next one.
+local AUTO_SHOWN = 0.2
 local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
 
@@ -104,20 +116,24 @@ type ChapterButton = {
 	chapter: number,
 }
 
+-- The numbers a reforge shows while it spins: a made-up roll, and how many of the real one's stats
+-- have landed.
+type Spin = {
+	quality: number,
+	rolls: GearTypes.Rolls,
+	landed: number,
+}
+
 type CompareCard = {
 	root: Frame,
 	stroke: UIStroke,
 	title: TextLabel,
 	badge: Frame,
+	badgeScale: UIScale,
 	letter: TextLabel,
 	rollText: TextLabel,
 	stats: TextLabel,
-}
-
-type StatChip = {
-	root: Frame,
-	stroke: UIStroke,
-	label: TextLabel,
+	statsLimit: UITextSizeConstraint,
 }
 
 type Details = {
@@ -157,7 +173,7 @@ type Details = {
 	craftNote: TextLabel,
 	statsCard: Frame,
 	statsRightTag: TextLabel,
-	statChips: { StatChip },
+	statChips: StatChips.StatChips,
 	effectCard: Frame,
 	effectAccent: Frame,
 	passiveName: TextLabel,
@@ -212,7 +228,8 @@ export type GearPage = {
 	-- A request was sent and the server hasn't answered, and when it was sent.
 	busy: boolean,
 	busySince: number,
-	-- Bumped by each reforge answer, so an older flicker stops.
+	-- The reforge that spins now, and a count bumped when it ends, so its loop stops.
+	spin: Spin?,
 	flickerVersion: number,
 	-- Whether the GEAR screen shows (new data only redraws it then).
 	open: boolean,
@@ -223,6 +240,8 @@ export type GearPage = {
 	autoTarget: string?,
 	autoRolls: number,
 	autoVersion: number,
+	-- Its last roll, and whether that was better and kept.
+	autoRolled: { quality: number, kept: boolean }?,
 }
 
 local GearPage = {}
@@ -263,42 +282,66 @@ local function setButton(button: ArcadeButton, text: string, palette: ButtonPale
 	button.face.ImageColor3 = if enabled then Color3.fromRGB(242, 242, 248) else Color3.fromRGB(190, 194, 208)
 end
 
--- The piece's stats as rich text lines: `now`'s values, and `after`'s after an arrow where they
--- differ (green if more).
-local function statLines(gearId: string, quality: number, level: number, after: number?): { string }
-	local now = GearStats.stats(gearId, quality, level)
-	local later = if after then GearStats.stats(gearId, quality, after) else nil
+-- The piece's stats as rich text lines. With `after`, a power-up level, what they become there: after
+-- an arrow for one or two stats, or in place of the values they have now, so more still fit.
+local function statLines(piece: GearSave, after: number?): { string }
+	local now = GearStats.stats(piece.gearId, piece.quality, piece.level, piece.rolls)
+	local later = if after then GearStats.stats(piece.gearId, piece.quality, after, piece.rolls) else nil
+	local order = GearStats.order(piece.gearId, now)
 	local lines = {}
-	for _, stat in GearStats.STAT_ORDER do
-		local value = now[stat]
-		if value then
-			local line = GearStats.describeStat(stat, value)
-			local next = if later then later[stat] else nil
-			if next and math.abs(next - value) > 1e-9 then
-				line ..= `  >  {colored(`+{percent(next)}%`, COLORS.EmeraldLight)}`
-			end
-			table.insert(lines, line)
+	for _, stat in order do
+		if later == nil then
+			table.insert(lines, GearStats.describeStat(stat, now[stat]))
+		elseif #order <= 2 then
+			local next = colored(`+{percent(later[stat])}%`, COLORS.EmeraldLight)
+			table.insert(lines, `{GearStats.describeStat(stat, now[stat])}  >  {next}`)
+		else
+			table.insert(lines, colored(GearStats.describeStat(stat, later[stat]), COLORS.EmeraldLight))
 		end
 	end
 	return lines
 end
 
--- A quality's stats compared with `other`'s, as one rich text block: green where they're more,
--- red where less.
-local function compareText(gearId: string, quality: number, level: number, other: number): string
-	local mine = GearStats.stats(gearId, quality, level)
-	local theirs = GearStats.stats(gearId, other, level)
+-- One of a reforge's two rolls as a rich text block, compared with the `other`: green where a stat is
+-- more than the other's, red where it's less, and cyan for a stat only this roll has (all plain
+-- without `other`). While it spins, the stats that haven't landed are the spin's.
+local function compareText(
+	gearId: string,
+	level: number,
+	rolls: GearTypes.Rolls,
+	other: GearTypes.Rolls?,
+	spin: Spin?
+): string
+	local mine = GearStats.stats(gearId, 0, level, rolls)
+	local theirs = if other then GearStats.stats(gearId, 0, level, other) else nil
+	local spun = if spin then GearStats.stats(gearId, 0, level, spin.rolls) else {}
+	local order = GearStats.order(gearId, mine)
+	-- The spin's stats without the ones that landed, so no stat shows twice. Both rolls have the same
+	-- number of stats, so there are always enough.
+	local spinning = {}
+	for _, stat in GearStats.order(gearId, spun) do
+		local landed = table.find(order, stat)
+		if spin and (landed == nil or landed > spin.landed) then
+			table.insert(spinning, stat)
+		end
+	end
 	local lines = {}
-	for _, stat in GearStats.STAT_ORDER do
-		local value = mine[stat]
-		if value then
-			local base = theirs[stat] or value
-			local color = if value > base + 1e-9
-				then COLORS.EmeraldLight
+	for index, landedStat in order do
+		local stat, value, color = landedStat, mine[landedStat], COLORS.OffWhite
+		local spunStat = if spin and index > spin.landed then spinning[index - spin.landed] else nil
+		if spunStat then
+			stat, value = spunStat, spun[spunStat]
+		elseif theirs then
+			local base = theirs[stat]
+			color = if base == nil
+				then COLORS.CyanLight
+				elseif value > base + 1e-9 then COLORS.EmeraldLight
 				elseif value < base - 1e-9 then COLORS.CrimsonLight
 				else COLORS.OffWhite
-			table.insert(lines, colored(GearStats.describeStat(stat, value), color))
 		end
+		-- No-break spaces keep a stat on one line ("+7.2% ENERGY GAIN") in the narrow card.
+		local text = string.gsub(GearStats.describeStat(stat, value), " ", "\u{00A0}")
+		table.insert(lines, colored(text, color))
 	end
 	return table.concat(lines, "\n")
 end
@@ -377,9 +420,8 @@ local function buildCompareCard(name: string, title: string, x: number, parent: 
 	)
 	local badge = Instance.new("Frame")
 	badge.Name = "Grade"
-	badge.AnchorPoint = Vector2.new(0.5, 0)
-	badge.Position = UDim2.fromScale(0.5, 0.19)
-	badge.Size = UDim2.fromScale(0.32, 0.28)
+	badge.Position = UDim2.fromScale(0.09, 0.18)
+	badge.Size = UDim2.fromScale(0.22, 0.20)
 	badge.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	badge.BackgroundColor3 = GRADE_COLORS.S
 	badge.BorderSizePixel = 0
@@ -388,6 +430,8 @@ local function buildCompareCard(name: string, title: string, x: number, parent: 
 	badge.Parent = root
 	SuperheroTheme.corner(badge, 3)
 	SuperheroTheme.stroke(badge, COLORS.Ink, 2)
+	local badgeScale = Instance.new("UIScale")
+	badgeScale.Parent = badge
 	local letter = SuperheroTheme.text(
 		"Letter",
 		"S",
@@ -401,8 +445,8 @@ local function buildCompareCard(name: string, title: string, x: number, parent: 
 		"Roll",
 		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.06, 0.50),
-		UDim2.fromScale(0.88, 0.11),
+		UDim2.fromScale(0.41, 0.22),
+		UDim2.fromScale(0.55, 0.12),
 		root,
 		{ strokeThickness = 1.3, zIndex = 9 }
 	)
@@ -410,8 +454,8 @@ local function buildCompareCard(name: string, title: string, x: number, parent: 
 		"Stats",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.06, 0.63),
-		UDim2.fromScale(0.88, 0.34),
+		UDim2.fromScale(0.02, 0.43),
+		UDim2.fromScale(0.96, 0.54),
 		root,
 		{ strokeThickness = 1.3, zIndex = 9 }
 	)
@@ -419,17 +463,19 @@ local function buildCompareCard(name: string, title: string, x: number, parent: 
 	stats.TextWrapped = true
 	stats.TextYAlignment = Enum.TextYAlignment.Top
 	local statsLimit = Instance.new("UITextSizeConstraint")
-	statsLimit.MinTextSize = 9
-	statsLimit.MaxTextSize = 15
+	statsLimit.MinTextSize = COMPARE_TEXT_MIN
+	statsLimit.MaxTextSize = COMPARE_TEXT_MAX
 	statsLimit.Parent = stats
 	return {
 		root = root,
 		stroke = stroke,
 		title = titleLabel,
 		badge = badge,
+		badgeScale = badgeScale,
 		letter = letter,
 		rollText = rollText,
 		stats = stats,
+		statsLimit = statsLimit,
 	}
 end
 
@@ -856,7 +902,7 @@ local function buildDetails(body: Frame): Details
 	-- Card B: Stats Chips
 	local statsCard =
 		makeForgeCard("StatsCard", UDim2.fromScale(0, 0.295), UDim2.fromScale(1, 0.285), COLORS.Gold, middle)
-	SuperheroTheme.text(
+	local statsHeader = SuperheroTheme.text(
 		"Header",
 		"STATS",
 		COLORS.GoldLight,
@@ -874,45 +920,7 @@ local function buildDetails(body: Frame): Details
 		statsCard,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.2, zIndex = 9 }
 	)
-	local statsRow = Instance.new("Frame")
-	statsRow.Name = "Row"
-	statsRow.BackgroundTransparency = 1
-	statsRow.Position = UDim2.fromScale(0.035, 0.40)
-	statsRow.Size = UDim2.fromScale(0.935, 0.50)
-	statsRow.ZIndex = 9
-	statsRow.Parent = statsCard
-	local statsList = Instance.new("UIListLayout")
-	statsList.FillDirection = Enum.FillDirection.Horizontal
-	statsList.VerticalAlignment = Enum.VerticalAlignment.Center
-	statsList.SortOrder = Enum.SortOrder.LayoutOrder
-	statsList.Padding = UDim.new(0.025, 0)
-	statsList.Parent = statsRow
-
-	local statChips: { StatChip } = {}
-	for i = 1, MAX_STAT_CHIPS do
-		local chip = Instance.new("Frame")
-		chip.Name = `Stat{i}`
-		chip.LayoutOrder = i
-		chip.BackgroundColor3 = COLORS.Track
-		chip.BorderSizePixel = 0
-		chip.Size = UDim2.fromScale(0.485, 1)
-		chip.Visible = false
-		chip.ZIndex = 9
-		chip.Parent = statsRow
-		SuperheroTheme.corner(chip, 3)
-		local chipStroke = SuperheroTheme.stroke(chip, FORGE.Iron, 1.3)
-		local chipLabel = SuperheroTheme.text(
-			"Text",
-			"",
-			if i == 1 then COLORS.EmeraldLight else COLORS.CyanLight,
-			UDim2.fromScale(0.05, 0.12),
-			UDim2.fromScale(0.90, 0.76),
-			chip,
-			{ strokeThickness = 1.3, zIndex = 10 }
-		)
-		chipLabel.RichText = true
-		table.insert(statChips, { root = chip, stroke = chipStroke, label = chipLabel })
-	end
+	local statChips = StatChips.create(statsCard, 9, { 1, 1.2, 1.45 }, { statsHeader, statsRightTag })
 
 	-- Card C: Passive & Ability Summary
 	local effectCard, effectAccent =
@@ -1177,9 +1185,37 @@ local function pop(page: GearPage, text: string, color: Color3)
 	BagArt.popUp(page.details.body, text, color, 0.3)
 end
 
+-- === A REFORGE'S SPIN ===
+
+local spinRandom = Random.new()
+
+-- Starts a spin; its loop ends when page.flickerVersion moves on.
+local function startSpin(page: GearPage): Spin
+	page.flickerVersion += 1
+	local spin: Spin = { quality = 0, rolls = {}, landed = 0 }
+	page.spin = spin
+	return spin
+end
+
+-- Ends the spin, so the next refresh shows the real numbers.
+local function stopSpin(page: GearPage)
+	page.flickerVersion += 1
+	page.spin = nil
+end
+
+-- The next made-up roll it shows: never the same grade twice in a row, so the letter always moves.
+local function turnSpin(spin: Spin, gearId: string)
+	local before = GearStats.grade(spin.quality)
+	repeat
+		spin.quality = spinRandom:NextNumber()
+	until GearStats.grade(spin.quality) ~= before
+	spin.rolls = GearRolls.roll(gearId, spin.quality)
+end
+
 -- === AUTO REFORGE ===
 -- Like the emblems' auto roll: one roll is sent, its answer ("AutoReforged") lands, and the next
 -- goes after GearConfig.AUTO_REFORGE_INTERVAL, until the grade is reached or something stops it.
+-- The STATS card shows each roll, and its stats and numbers spin until the next one lands.
 
 -- Stops AUTO REFORGE; `why` pops up if the screen shows.
 local function stopAuto(page: GearPage, why: string?, color: Color3?)
@@ -1189,13 +1225,61 @@ local function stopAuto(page: GearPage, why: string?, color: Color3?)
 	page.auto = false
 	page.autoId = nil
 	page.autoTarget = nil
+	page.autoRolled = nil
 	page.autoVersion += 1
+	stopSpin(page)
 	if page.open then
 		GearPage.refresh(page)
 		if why then
 			pop(page, why, color or FORGE.BrassLight)
 		end
 	end
+end
+
+-- The STATS card's lines and tag while AUTO REFORGE rolls the piece: the numbers that spin, or the
+-- roll that just landed (dimmed if it wasn't kept). Nothing before its first roll.
+local function autoChips(page: GearPage, piece: GearSave): ({ string }?, string, Color3)
+	local spin = page.spin
+	local rolled = page.autoRolled
+	if spin then
+		return GearStats.describe(piece.gearId, spin.quality, piece.level, spin.rolls), "ROLLING...", FORGE.EmberLight
+	elseif rolled then
+		local lines = GearStats.describe(piece.gearId, rolled.quality, piece.level)
+		if not rolled.kept then
+			for index, line in lines do
+				lines[index] = colored(line, COLORS.Muted)
+			end
+		end
+		local grade = GearStats.grade(rolled.quality)
+		local percentage = math.round(math.clamp(rolled.quality, 0, 1) * 100)
+		return lines,
+			`{if rolled.kept then "BETTER" else "ROLLED"}: {grade} {percentage}%`,
+			GRADE_COLORS[grade] or COLORS.White
+	end
+	return nil, "", COLORS.Muted
+end
+
+-- Spins AUTO REFORGE's stats until its next roll lands or it stops.
+local function spinAuto(page: GearPage)
+	local spin = startSpin(page)
+	local mine = page.flickerVersion
+	task.spawn(function()
+		while page.flickerVersion == mine do
+			local view = page.view
+			local piece = if view then findPiece(view, page.autoId) else nil
+			if piece == nil then
+				return
+			end
+			turnSpin(spin, piece.gearId)
+			local lines, tag, color = autoChips(page, piece)
+			if lines then
+				StatChips.show(page.details.statChips, lines)
+				page.details.statsRightTag.Text = tag
+				page.details.statsRightTag.TextColor3 = color
+			end
+			task.wait(SPIN_TICK)
+		end
+	end)
 end
 
 -- Sends AUTO REFORGE's next roll, or stops it if it can't go on.
@@ -1235,9 +1319,11 @@ local function startAuto(page: GearPage, id: number, target: string)
 	page.autoId = id
 	page.autoTarget = target
 	page.autoRolls = 0
+	page.autoRolled = nil
 	page.autoVersion += 1
 	page.tab = "Reforge"
 	page.selected = id
+	spinAuto(page)
 	autoRoll(page)
 end
 
@@ -1529,17 +1615,10 @@ end
 local function showStatChips(details: Details, lines: { string }, rightTag: string, rightColor: Color3?)
 	details.statsRightTag.Text = rightTag
 	details.statsRightTag.TextColor3 = rightColor or COLORS.Muted
-	local shown = math.min(#lines, MAX_STAT_CHIPS)
-	local width = if shown > 0 then (1 - 0.025 * (shown - 1)) / shown else 1
-	for i, chip in details.statChips do
-		local line = lines[i]
-		chip.root.Visible = line ~= nil
-		if line then
-			chip.root.Size = UDim2.fromScale(width, 1)
-			chip.label.Text = line
-			chip.stroke.Color = if i == 1 then COLORS.EmeraldDeep else COLORS.CyanDeep
-		end
-	end
+	-- The passive's card gets what the stats leave.
+	local below = details.statsCard.Position.Y.Scale + StatChips.show(details.statChips, lines) + 0.028
+	details.effectCard.Position = UDim2.fromScale(0, below)
+	details.effectCard.Size = UDim2.fromScale(1, 1 - below)
 end
 
 local function showEffectCard(details: Details, gearId: string, quality: number)
@@ -1599,7 +1678,7 @@ local function showPowerUp(page: GearPage, view: PlayerView, piece: GearSave)
 
 	showStatChips(
 		details,
-		statLines(piece.gearId, piece.quality, level, if step == "Max" then nil else level + 1),
+		statLines(piece, if step == "Max" then nil else level + 1),
 		if step == "Max" then "MAX LEVEL" else `AT +{level + 1}`,
 		if step == "Max" then COLORS.EmeraldLight else COLORS.GoldLight
 	)
@@ -1634,6 +1713,59 @@ local function showPowerUp(page: GearPage, view: PlayerView, piece: GearSave)
 	end
 end
 
+-- The biggest text size a reforge card's stats can have with `lines` on one row each.
+local function compareSize(label: TextLabel, lines: { string }): number
+	for size = COMPARE_TEXT_MAX, COMPARE_TEXT_MIN + 1, -1 do
+		local widest = 0
+		for _, line in lines do
+			widest = math.max(widest, TextService:GetTextSize(line, size, label.Font, Vector2.new(1e5, 1e5)).X)
+		end
+		if widest < label.AbsoluteSize.X then
+			return size
+		end
+	end
+	return COMPARE_TEXT_MIN
+end
+
+-- One card of the choice: a roll's grade, percentage and stats, or the `spin`'s while it spins.
+local function fillCompareCard(
+	card: CompareCard,
+	piece: GearSave,
+	quality: number,
+	rolls: GearTypes.Rolls,
+	other: GearTypes.Rolls?,
+	spin: Spin?
+)
+	local shown = if spin then spin.quality else quality
+	local grade = GearStats.grade(shown)
+	local gradeColor = GRADE_COLORS[grade] or COLORS.Steel
+	card.badge.BackgroundColor3 = gradeColor
+	card.letter.Text = grade
+	card.rollText.Text = `ROLL {math.round(math.clamp(shown, 0, 1) * 100)}%`
+	card.rollText.TextColor3 = gradeColor
+	card.stats.Text = compareText(piece.gearId, piece.level, rolls, other, spin)
+	local lines = if spin then { COMPARE_LONGEST } else string.split(card.stats.ContentText, "\n")
+	card.statsLimit.MaxTextSize = compareSize(card.stats, lines)
+end
+
+-- The two cards. While the new roll spins, neither the borders nor the old roll's colors give away
+-- how it ends.
+local function showCompare(page: GearPage, piece: GearSave, newQuality: number)
+	local details = page.details
+	local spin = page.spin
+	-- The new roll's stats are the ones its quality rolls, as the server gives them (GearRolls).
+	local oldRolls = piece.rolls or GearRolls.roll(piece.gearId, piece.quality)
+	local newRolls = GearRolls.roll(piece.gearId, newQuality)
+	fillCompareCard(details.oldCard, piece, piece.quality, oldRolls, if spin then nil else newRolls, nil)
+	fillCompareCard(details.newCard, piece, newQuality, newRolls, oldRolls, spin)
+	local better = newQuality > piece.quality
+	details.newCard.stroke.Color = if spin
+		then FORGE.EmberLight
+		elseif better then COLORS.EmeraldLight
+		else COLORS.CrimsonLight
+	details.oldCard.stroke.Color = if spin or better then FORGE.Iron else FORGE.BrassLight
+end
+
 local function showReforge(page: GearPage, view: PlayerView, piece: GearSave)
 	local details = page.details
 	local grade = GearStats.grade(piece.quality)
@@ -1645,20 +1777,7 @@ local function showReforge(page: GearPage, view: PlayerView, piece: GearSave)
 		details.statsCard.Visible = false
 		details.effectCard.Visible = false
 		details.compare.Visible = true
-		local function fill(card: CompareCard, quality: number, other: number)
-			local shownGrade = GearStats.grade(quality)
-			local gradeColor = GRADE_COLORS[shownGrade] or COLORS.Steel
-			card.badge.BackgroundColor3 = gradeColor
-			card.letter.Text = shownGrade
-			card.rollText.Text = `ROLL {math.round(math.clamp(quality, 0, 1) * 100)}%`
-			card.rollText.TextColor3 = gradeColor
-			card.stats.Text = compareText(piece.gearId, quality, piece.level, other)
-		end
-		fill(details.oldCard, piece.quality, waiting.quality)
-		fill(details.newCard, waiting.quality, piece.quality)
-		local better = waiting.quality > piece.quality
-		details.newCard.stroke.Color = if better then COLORS.EmeraldLight else COLORS.CrimsonLight
-		details.oldCard.stroke.Color = if better then FORGE.Iron else FORGE.BrassLight
+		showCompare(page, piece, waiting.quality)
 		details.costText.Text = colored("THE ORE IS SPENT: KEEP ONE OF THE TWO ROLLS", COLORS.GoldLight)
 		details.mainButton.root.Visible = false
 		details.autoButton.root.Visible = false
@@ -1682,7 +1801,15 @@ local function showReforge(page: GearPage, view: PlayerView, piece: GearSave)
 	details.modeSub.TextColor3 = COLORS.GoldLight
 	details.oddsRow.Visible = true
 
-	showStatChips(details, statLines(piece.gearId, piece.quality, piece.level, nil), "CURRENT STATS", COLORS.Muted)
+	local autoLines, autoTag, autoColor = nil, "", COLORS.Muted
+	if page.auto then
+		autoLines, autoTag, autoColor = autoChips(page, piece)
+	end
+	if autoLines then
+		showStatChips(details, autoLines, autoTag, autoColor)
+	else
+		showStatChips(details, statLines(piece), "CURRENT STATS", COLORS.Muted)
+	end
 	showEffectCard(details, piece.gearId, piece.quality)
 
 	local cost = GearUpgrade.reforgeCost(piece.gearId)
@@ -1726,15 +1853,13 @@ local function showCraft(page: GearPage, view: PlayerView, gearId: string)
 		else `{string.upper(definition.rarity)} GEAR ONLY DROPS IN STORY STAGES`
 	details.craftNote.TextColor3 = if cost then COLORS.OffWhite else COLORS.CrimsonLight
 
-	local rangeLines = {}
-	local worst = GearStats.stats(gearId, 0)
-	local best = GearStats.stats(gearId, 1)
-	for _, stat in GearStats.STAT_ORDER do
-		local low = worst[stat]
-		local high = best[stat]
-		if low and high then
-			table.insert(rangeLines, `+{percent(low)}–{percent(high)}% {GearStats.STAT_NAMES[stat]}`)
-		end
+	local main = definition.main
+	local worst = GearStats.stats(gearId, 0)[main]
+	local best = GearStats.stats(gearId, 1)[main]
+	local rangeLines = { `+{percent(worst)}–{percent(best)}% {GearStats.STAT_NAMES[main]}` }
+	local extras = GearStats.describeExtras(gearId)
+	if extras then
+		table.insert(rangeLines, extras)
 	end
 	showStatChips(details, rangeLines, "GRADE D TO S", COLORS.GoldLight)
 	showEffectCard(details, gearId, 1)
@@ -1841,6 +1966,57 @@ function GearPage.refresh(page: GearPage)
 	else
 		showReforge(page, view, piece)
 	end
+end
+
+-- The new roll lands: its real grade, percentage and stats, and the two cards' colors.
+local function landReforge(page: GearPage)
+	stopSpin(page)
+	GearPage.refresh(page)
+	local view = page.view
+	local waiting = if view then view.reforge else nil
+	if waiting == nil then
+		return
+	end
+	local grade = GearStats.grade(waiting.quality)
+	local scale = page.details.newCard.badgeScale
+	scale.Scale = 1.4
+	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.playReforgeLand(grade)
+	pop(page, `NEW ROLL: {grade}!`, GRADE_COLORS[grade] or COLORS.White)
+end
+
+-- Spins the NEW ROLL card's grade, percentage, stats and numbers. The stats land one by one from the
+-- top, then the grade with its percentage.
+local function spinReforge(page: GearPage)
+	local view = page.view
+	local waiting = if view then view.reforge else nil
+	local piece = if view and waiting then findPiece(view, waiting.id) else nil
+	if waiting == nil or piece == nil then
+		GearPage.refresh(page)
+		return
+	end
+	local spin = startSpin(page)
+	local mine = page.flickerVersion
+	turnSpin(spin, piece.gearId)
+	GearPage.refresh(page)
+	local count = GearRolls.count(GearDefinitions[piece.gearId].rarity)
+	local started = os.clock()
+	task.spawn(function()
+		while page.flickerVersion == mine do
+			local past = os.clock() - started - REFORGE_FLICKER
+			local landed = if past < 0 then 0 else math.floor(past / REFORGE_LAND_STEP) + 1
+			if landed > count then
+				landReforge(page)
+				return
+			end
+			turnSpin(spin, piece.gearId)
+			spin.landed = landed
+			showCompare(page, piece, waiting.quality)
+			-- (A little higher with each stat that lands.)
+			SoundPlayer.play("prog_reforge_tick", { pitch = 1 + 0.06 * landed })
+			task.wait(SPIN_TICK)
+		end
+	end)
 end
 
 -- CRAFT's chapters for the act on show: one button a chapter, with its material and how much of it
@@ -2085,6 +2261,7 @@ function GearPage.create(parent: Frame, overlay: Instance, callbacks: Callbacks)
 		craftSelected = nil,
 		busy = false,
 		busySince = 0,
+		spin = nil,
 		flickerVersion = 0,
 		open = false,
 		auto = false,
@@ -2092,6 +2269,7 @@ function GearPage.create(parent: Frame, overlay: Instance, callbacks: Callbacks)
 		autoTarget = nil,
 		autoRolls = 0,
 		autoVersion = 0,
+		autoRolled = nil,
 	}
 
 	-- One tab an act; narrower when there are many.
@@ -2125,6 +2303,7 @@ function GearPage.create(parent: Frame, overlay: Instance, callbacks: Callbacks)
 			if page.tab ~= key then
 				SoundPlayer.play("ui_tab")
 				stopAuto(page, "AUTO STOPPED")
+				stopSpin(page)
 				page.tab = key
 				GearPage.refresh(page)
 			end
@@ -2217,14 +2396,20 @@ function GearPage.create(parent: Frame, overlay: Instance, callbacks: Callbacks)
 		ReforgeAutoModal.open(page.autoModal, piece.id, view)
 	end)
 	details.keepButton.root.Activated:Connect(function()
-		if page.view and page.view.reforge and not isBusy(page) then
+		if page.spin then
+			-- Not a choice yet: a tap while it spins lands the roll at once.
+			landReforge(page)
+		elseif page.view and page.view.reforge and not isBusy(page) then
 			send(page)
 			callbacks.onChoose(false)
 			GearPage.refresh(page)
 		end
 	end)
 	details.takeButton.root.Activated:Connect(function()
-		if page.view and page.view.reforge and not isBusy(page) then
+		if page.spin then
+			-- Not a choice yet: a tap while it spins lands the roll at once.
+			landReforge(page)
+		elseif page.view and page.view.reforge and not isBusy(page) then
 			send(page)
 			callbacks.onChoose(true)
 			GearPage.refresh(page)
@@ -2254,7 +2439,7 @@ function GearPage.hide(page: GearPage)
 	stopAuto(page)
 	ReforgeAutoModal.close(page.autoModal)
 	page.open = false
-	page.flickerVersion += 1
+	stopSpin(page)
 end
 
 -- New numbers from the server.
@@ -2266,39 +2451,12 @@ function GearPage.setData(page: GearPage, view: PlayerView)
 	end
 end
 
--- The NEW ROLL card's grade flickers through the grades, then lands on the roll.
-local function flicker(page: GearPage)
-	page.flickerVersion += 1
-	local mine = page.flickerVersion
-	local card = page.details.newCard
-	local grades = { "D", "C", "B", "A", "S" }
-	local started = os.clock()
-	task.spawn(function()
-		local index = 0
-		while page.flickerVersion == mine and os.clock() - started < REFORGE_FLICKER do
-			index = index % #grades + 1
-			card.letter.Text = grades[index]
-			card.badge.BackgroundColor3 = GRADE_COLORS[grades[index]]
-			SoundPlayer.play("prog_reforge_tick")
-			task.wait(0.05)
-		end
-		if page.flickerVersion == mine then
-			GearPage.refresh(page)
-			local view = page.view
-			local waiting = if view then view.reforge else nil
-			if waiting then
-				local grade = GearStats.grade(waiting.quality)
-				SoundPlayer.playReforgeLand(grade)
-				pop(page, `NEW ROLL: {grade}!`, GRADE_COLORS[grade] or COLORS.White)
-			end
-		end
-	end)
-end
-
 -- One roll of AUTO REFORGE landed: `quality` was rolled, and `kept` if it was better. Stops at the
 -- grade it rolls until, otherwise sends the next roll after a moment.
 local function autoLanded(page: GearPage, quality: number, kept: boolean)
 	page.autoRolls += 1
+	page.autoRolled = { quality = quality, kept = kept }
+	stopSpin(page)
 	GearPage.refresh(page)
 	local details = page.details
 	local grade = GearStats.grade(quality)
@@ -2322,6 +2480,11 @@ local function autoLanded(page: GearPage, quality: number, kept: boolean)
 		ForgeTheme.sparks(details.stage, Vector2.new(0.5, 0.55), 4, EFFECT_Z)
 	end
 	local version = page.autoVersion
+	task.delay(AUTO_SHOWN, function()
+		if page.auto and page.autoVersion == version then
+			spinAuto(page)
+		end
+	end)
 	task.delay(GearConfig.AUTO_REFORGE_INTERVAL, function()
 		if page.auto and page.autoVersion == version then
 			autoRoll(page)
@@ -2352,9 +2515,8 @@ function GearPage.answered(page: GearPage, kind: string, first: any, second: any
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	elseif kind == "Reforged" then
 		page.tab = "Reforge"
-		GearPage.refresh(page)
+		spinReforge(page)
 		ForgeTheme.sparks(details.stage, Vector2.new(0.5, 0.55), 10, EFFECT_Z)
-		flicker(page)
 	elseif kind == "AutoReforged" and typeof(second) == "number" then
 		if page.auto and first == page.autoId then
 			autoLanded(page, second, third == true)
@@ -2362,12 +2524,12 @@ function GearPage.answered(page: GearPage, kind: string, first: any, second: any
 			GearPage.refresh(page)
 		end
 	elseif kind == "Chosen" then
-		page.flickerVersion += 1
+		stopSpin(page)
 		GearPage.refresh(page)
 		SoundPlayer.play("prog_reforge_keep", { pitch = if second == true then 1.08 else 0.94 })
 		pop(
 			page,
-			if second == true then "NEW GRADE TAKEN!" else "OLD GRADE KEPT",
+			if second == true then "NEW ROLL TAKEN!" else "OLD ROLL KEPT",
 			if second == true then FORGE.EmberGlow else FORGE.BrassLight
 		)
 	elseif kind == "Crafted" and typeof(second) == "number" then

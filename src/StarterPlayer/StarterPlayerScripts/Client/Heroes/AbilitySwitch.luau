@@ -1,8 +1,8 @@
 --!strict
--- A tactile 2-tab Comic-Tech segmented switch (`ULTIMATE` | `PASSIVE`) for a hero's ability card
--- (used in both HeroDetailView and the Heroes menu dossier). Makes it immediately obvious that both
--- Ultimate and Passive can be viewed by clicking either tab, with 3D beveled active styling, hover
--- highlights, press feedback, and tab sound.
+-- A tactile Comic-Tech segmented switch (`ULTIMATE` | `PASSIVE`, and `TEAM-UP` for a hero who has
+-- one, TeamUps) for a hero's ability card (used in both HeroDetailView and the Heroes menu dossier).
+-- Makes it immediately obvious that each side can be viewed by clicking its tab, with 3D beveled
+-- active styling, hover highlights, press feedback, and tab sound.
 --
 -- The description sits in a scroll box: its text is as big as fits (as TextScaled would make it),
 -- but never smaller than a readable size; a longer text (Gauntlet Titan's six stones) scrolls. The
@@ -15,6 +15,7 @@ local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
+local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -25,6 +26,11 @@ local SCROLL_BAR = 4
 local MOST_LINES_BIG = 2.2
 local FEWEST_LINES_SMALL = 4.4
 local SMALLEST_TEXT = 9
+-- The gap between two tabs, as a share of the switch.
+local TAB_GAP = 0.03
+-- With three tabs, the room beside each word, in letters: a short word (ULT) still makes a tab wide
+-- enough to tap.
+local TAB_PADDING = 1.5
 
 type TabVisual = {
 	button: TextButton,
@@ -36,18 +42,25 @@ type TabVisual = {
 	hovered: boolean,
 }
 
+export type Side = "Ultimate" | "Passive" | "TeamUp"
+
 export type Switch = {
 	root: Frame,
 	ultTab: TabVisual,
 	passiveTab: TabVisual,
+	teamUpTab: TabVisual,
 	nameLabel: TextLabel,
 	descLabel: TextLabel,
 	scroll: ScrollingFrame,
 	ultimatePrefix: string,
-	showingPassive: boolean,
+	-- The side last picked. A hero without a team-up shows its ultimate for "TeamUp" (sideShown).
+	side: Side,
+	heroId: string?,
 	definition: HeroDefinitions.HeroDefinition?,
 	ascended: boolean,
-	onChange: ((showingPassive: boolean) -> ())?,
+	-- The team the hero would fight in, to say whether its team-up is on. Nil: it isn't said.
+	team: { string }?,
+	onChange: ((side: Side) -> ())?,
 }
 
 local AbilitySwitch = {}
@@ -135,23 +148,69 @@ local function styleTab(tab: TabVisual, active: boolean, topColor: Color3, botto
 	end
 end
 
+local function sideShown(switch: Switch): Side
+	local heroId = switch.heroId
+	if switch.side == "TeamUp" and (heroId == nil or TeamUps.of(heroId) == nil) then
+		return "Ultimate"
+	end
+	return switch.side
+end
+
 local function refreshTabs(switch: Switch)
-	local onPassive = switch.showingPassive
-	styleTab(switch.ultTab, not onPassive, Color3.fromRGB(255, 96, 108), COLORS.CrimsonDeep)
-	styleTab(switch.passiveTab, onPassive, COLORS.PurpleLight, COLORS.PurpleDeep)
+	local side = sideShown(switch)
+	styleTab(switch.ultTab, side == "Ultimate", Color3.fromRGB(255, 96, 108), COLORS.CrimsonDeep)
+	styleTab(switch.passiveTab, side == "Passive", COLORS.PurpleLight, COLORS.PurpleDeep)
+	styleTab(switch.teamUpTab, side == "TeamUp", COLORS.Cyan, COLORS.CyanDeep)
 	if switch.onChange then
-		switch.onChange(onPassive)
+		switch.onChange(side)
 	end
 end
 
--- Fills the card with the active tab (Ultimate or Passive).
+-- Two even tabs, or three for a hero with a team-up, across the whole switch. The three go by their
+-- words' lengths, so the words come out the same size.
+local function layoutTabs(switch: Switch)
+	local heroId = switch.heroId
+	local hasTeamUp = heroId ~= nil and TeamUps.of(heroId) ~= nil
+	local tabs = { switch.ultTab, switch.passiveTab }
+	switch.teamUpTab.button.Visible = hasTeamUp
+	if hasTeamUp then
+		table.insert(tabs, switch.teamUpTab)
+	end
+	local letters = 0
+	for _, tab in tabs do
+		letters += #tab.label.Text + TAB_PADDING
+	end
+	local x = 0
+	for _, tab in tabs do
+		local room = #tab.label.Text + TAB_PADDING
+		local share = if hasTeamUp then room / letters else 1 / #tabs
+		local word = if hasTeamUp then #tab.label.Text / room else 0.88
+		local width = (1 - TAB_GAP * (#tabs - 1)) * share
+		tab.button.Position = UDim2.fromScale(x, 0)
+		tab.button.Size = UDim2.fromScale(width, 1)
+		tab.label.Position = UDim2.fromScale((1 - word) / 2, 0.12)
+		tab.label.Size = UDim2.fromScale(word, 0.76)
+		x += width + TAB_GAP
+	end
+end
+
+-- Fills the card with the active tab (Ultimate, Passive or Team-up).
 local function fill(switch: Switch)
 	refreshTabs(switch)
 	local definition = switch.definition
 	if definition == nil then
 		return
 	end
-	if switch.showingPassive then
+	local side = sideShown(switch)
+	local heroId = switch.heroId
+	local teamUp = if heroId then TeamUps.of(heroId) else nil
+	if side == "TeamUp" and heroId and teamUp then
+		local team = switch.team
+		local on = team ~= nil and TeamUps.activeFor(team, heroId) ~= nil
+		switch.nameLabel.Text = string.upper(teamUp.name) .. (if on then "  •  ON" else "")
+		switch.nameLabel.TextColor3 = if on then COLORS.EmeraldLight else COLORS.CyanLight
+		switch.descLabel.Text = StatusEffects.richText(TeamUps.describe(heroId) or "", true)
+	elseif side == "Passive" then
 		local passive = definition.passive
 		switch.nameLabel.Text = if passive then string.upper(passive.name) else "PASSIVE"
 		switch.nameLabel.TextColor3 = COLORS.PurpleLight
@@ -227,8 +286,8 @@ local function makeTab(
 	}
 end
 
--- Builds the 2-tab `[ ULTIMATE | PASSIVE ]` segmented switcher inside `options.card` (or any header
--- container) at `position` and `size`, wired to `nameLabel` and `descLabel`.
+-- Builds the `[ ULTIMATE | PASSIVE | TEAM-UP ]` segmented switcher inside `options.card` (or any
+-- header container) at `position` and `size`, wired to `nameLabel` and `descLabel`.
 function AbilitySwitch.new(options: {
 	card: GuiObject,
 	nameLabel: TextLabel,
@@ -239,7 +298,7 @@ function AbilitySwitch.new(options: {
 	ultimatePrefix: string?,
 	ultimateLabel: string?,
 	passiveLabel: string?,
-	onChange: ((showingPassive: boolean) -> ())?,
+	onChange: ((side: Side) -> ())?,
 }): Switch
 	local root = Instance.new("Frame")
 	root.Name = "AbilitySwitch"
@@ -266,25 +325,30 @@ function AbilitySwitch.new(options: {
 		root,
 		options.zIndex + 1
 	)
+	local teamUpTab =
+		makeTab("TeamUpTab", "TEAM-UP", UDim2.fromScale(0.68, 0), UDim2.fromScale(0.32, 1), root, options.zIndex + 1)
 
 	local switch: Switch = {
 		root = root,
 		ultTab = ultTab,
 		passiveTab = passiveTab,
+		teamUpTab = teamUpTab,
 		nameLabel = options.nameLabel,
 		descLabel = options.descLabel,
 		scroll = makeScroll(options.descLabel),
 		ultimatePrefix = options.ultimatePrefix or "",
-		showingPassive = false,
+		side = "Ultimate",
+		heroId = nil,
 		definition = nil,
 		ascended = false,
+		team = nil,
 		onChange = options.onChange,
 	}
 
-	local function wireTab(tab: TabVisual, targetPassive: boolean)
+	local function wireTab(tab: TabVisual, side: Side)
 		tab.button.MouseEnter:Connect(function()
 			tab.hovered = true
-			if switch.showingPassive ~= targetPassive then
+			if sideShown(switch) ~= side then
 				SoundPlayer.play("ui_hover")
 			end
 			refreshTabs(switch)
@@ -301,16 +365,18 @@ function AbilitySwitch.new(options: {
 			tab.face.Position = UDim2.fromOffset(0, 0)
 		end)
 		tab.button.Activated:Connect(function()
-			if switch.showingPassive ~= targetPassive then
+			if sideShown(switch) ~= side then
 				SoundPlayer.play("ui_tab")
-				switch.showingPassive = targetPassive
+				switch.side = side
 				fill(switch)
 			end
 		end)
 	end
 
-	wireTab(ultTab, false)
-	wireTab(passiveTab, true)
+	wireTab(ultTab, "Ultimate")
+	wireTab(passiveTab, "Passive")
+	wireTab(teamUpTab, "TeamUp")
+	layoutTabs(switch)
 
 	switch.scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		fit(switch)
@@ -320,10 +386,13 @@ function AbilitySwitch.new(options: {
 end
 
 -- Shows this hero on the card (its ascended passive and ultimate with `ascended`), on the side last
--- picked.
-function AbilitySwitch.show(switch: Switch, definition: HeroDefinitions.HeroDefinition, ascended: boolean?)
-	switch.definition = definition
+-- picked. With `team` (hero ids), the TEAM-UP side says whether its partner is on it.
+function AbilitySwitch.show(switch: Switch, heroId: string, ascended: boolean?, team: { string }?)
+	switch.heroId = heroId
+	switch.definition = HeroDefinitions[heroId]
 	switch.ascended = ascended == true
+	switch.team = team
+	layoutTabs(switch)
 	fill(switch)
 end
 

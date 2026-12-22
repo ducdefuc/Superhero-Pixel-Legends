@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearRolls = require(ReplicatedStorage.Features.Gear.GearRolls)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
@@ -49,14 +50,21 @@ function Armory.rollQuality(rng: Random): number
 	return rng:NextNumber()
 end
 
--- Puts a new piece in the bag. Returns it, or nil (and nothing changes) if the piece isn't in the
--- game or the bag is full.
+-- Puts a new piece in the bag, with the stats its quality rolls (GearRolls). Returns it, or nil (and
+-- nothing changes) if the piece isn't in the game or the bag is full.
 function Armory.give(data: SaveData, gearId: string, quality: number): GearSave?
 	if GearDefinitions[gearId] == nil or #data.gear >= Passes.gearBag(data) then
 		return nil
 	end
-	local piece: GearSave =
-		{ id = data.nextGearId, gearId = gearId, quality = math.clamp(quality, 0, 1), hero = "", level = 0 }
+	local rolled = math.clamp(quality, 0, 1)
+	local piece: GearSave = {
+		id = data.nextGearId,
+		gearId = gearId,
+		quality = rolled,
+		rolls = GearRolls.roll(gearId, rolled),
+		hero = "",
+		level = 0,
+	}
 	data.nextGearId += 1
 	table.insert(data.gear, piece)
 	Armory.log(data, "Gain", { piece }, 0)

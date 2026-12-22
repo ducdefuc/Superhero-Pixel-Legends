@@ -700,7 +700,7 @@ local function openItem(menu: BossRushMenu, boss: Boss, gearId: string, chance: 
 	menu.itemChance.Text = if divine
 		then `DROP CHANCE {shown}  •  OR CRAFT WITH {BossRushConfig.CRAFT_SEEDS} CELESTIAL SEEDS`
 		else `DROP CHANCE {shown}  •  BOSS RUSH EXCLUSIVE`
-	menu.itemStats.Text = "AT GRADE S:  " .. string.upper(table.concat(GearStats.describe(gearId, 1), "   •   "))
+	menu.itemStats.Text = "AT GRADE S:  " .. string.upper(table.concat(GearStats.preview(gearId), "   •   "))
 
 	local passiveName, passiveText = GearStats.describePassive(gearId, 1)
 	menu.itemPassive.RichText = true

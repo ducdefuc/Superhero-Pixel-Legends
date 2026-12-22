@@ -220,7 +220,7 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
 | The twist | at 40 fight seconds |
 | The cap | 180 fight seconds |
 | His attack | 20x his base (58) at 30,000 power, times his multiple, through `BossScaling.forPower` with the team's power |
-| The team's damage a second | The team's own, over the fight's first 40 s (W11). The Star Twin's HP is 8 seconds of it and the JUDGEMENT bar 6 seconds. If the team dealt nothing by then, 20,954 DPS at 30,000 power, scaled with team power, stands in. |
+| The team's damage a second | The team's own, over the fight's first 40 s (W11). The Star Twin's HP is 8 seconds of it and the JUDGEMENT bar 6 seconds. If the team dealt nothing by then, 22,123 DPS at 30,000 power, scaled with team power, stands in. |
 
 ### Damage, the leaderboard and the bags
 
@@ -445,7 +445,8 @@ Studio playtest, and once on Roblox's real MemoryStore and DataStore under test-
 - The HUD shows shared HP, damage this fight, one pip per 10-second damage increase, and a gold
   Judgement meter with a countdown. The pause banner leaves the meter visible.
 - `tools/world_boss/verify_w5.luau` measures damage before the first twist for four team profiles
-  against all three bosses with three seeds each. The 36 trials averaged 20,954 DPS at 30,000 power.
+  against all three bosses with three seeds each. The 36 trials averaged 20,954 DPS at 30,000 power
+  (22,123 since 2026-12-22, after the later kit changes and the gear stats by rarity).
   Run this again after kit changes and review the calibration before changing it.
 - Studio on port 34784 passed all 31 W5 checks, including delayed saves, both Judgement outcomes,
   the fight cap and a shared kill. W4's two-server stand-in tests and the Origin Boss and Celestial

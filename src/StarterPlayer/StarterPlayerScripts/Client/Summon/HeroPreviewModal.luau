@@ -238,7 +238,7 @@ local function refresh(modal: HeroPreviewModal)
 	modal.spdValue.Text = string.format("%.2f/S", sheet.speed.value)
 	modal.critValue.Text = string.format("%d%%", math.round(sheet.critChance.value * 100))
 
-	AbilitySwitch.show(modal.ability, def, modal.ascended)
+	AbilitySwitch.show(modal.ability, heroId, modal.ascended)
 end
 
 local function makeStatTile(

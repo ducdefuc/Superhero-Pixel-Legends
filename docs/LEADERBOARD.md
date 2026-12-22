@@ -19,7 +19,7 @@ Every number is already in the save, so players start with what they've earned.
 
 | Tab | Ranked by | Where it comes from | A tie |
 |---|---|---|---|
-| POWER | Team power, as the battle screen shows it | `HeroStats.teamPower` with gear, emblems, Bond and pet | Shares the rank |
+| POWER | Team power, as the battle screen shows it | `HeroStats.teamPower` with gear, emblems, Bond, pet and team-ups | Shares the rank |
 | LEVEL | Player level | `data.level` | More XP toward the next level is higher |
 | WAVE | Best Infinite wave cleared | `data.bestWave` | Whoever got there first is higher |
 | HERO | Strongest owned hero's power | `HeroStats.power` over every owned hero, as the Heroes menu shows it | Shares the rank |

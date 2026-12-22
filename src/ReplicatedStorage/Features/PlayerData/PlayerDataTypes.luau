@@ -196,8 +196,9 @@ export type SaveData = {
 	-- Mythic tokens: a Mythic duplicate at the top grade gives one, and SummonConfig.CRAFT_TOKENS of
 	-- them craft a Mythic the player picks (the BAG's USE). 0 in saves from before them.
 	mythicTokens: number,
-	-- Unused Secret+ copies. Paid rolls retain their trade restrictions after transfer.
-	heroItems: { [string]: { earned: number, paid: number } },
+	-- Unused Secret+ copies, all alike however they were pulled. A table with `earned` because saves
+	-- used to count paid copies apart in `paid` (until 2026-12-22): Progress.normalize adds those in.
+	heroItems: { [string]: { earned: number } },
 	-- Unhatched eggs (PetConfig: they drop from boss waves and first-time milestones).
 	eggs: number,
 	-- Owned pets, in the order they hatched (at most PetConfig.STORAGE).

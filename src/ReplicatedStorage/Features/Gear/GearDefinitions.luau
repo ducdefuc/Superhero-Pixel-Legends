@@ -11,11 +11,12 @@
 -- passive; Mythic and rarer pieces also have an ability (Ability). Claude plans them all in docs/GEAR_PLAN.md
 -- (numbers in tools/gear/gear_plan.py; the owner gave the gear design to Claude, 2026-12-12).
 --
--- `stats` share the piece's points (GearConfig.RARITY_POINTS by rarity; the act doesn't change
--- them, owner 2026-12-10) out by weight. A weapon's main stat is attack (weight 1) and an armor's
--- max HP (weight 1), each with one extra stat that fits the piece (weight 0.3); an accessory has two
--- stats that fit it (weight 0.65 each). So every piece is worth the same 1.3 times its points.
--- Between them the pieces use all ten stats. A piece's grade scales its stats (GearStats).
+-- A piece has one stat more for each rarity, Rare 1 to Divine 6 (owner, 2026-12-22). `main` is the
+-- one it always has: attack on a weapon, max HP on armor (but dodge on the two Rare armors whose
+-- passive needs a dodge), and the stat that fits it best on an accessory. The others are random, and
+-- its `favored` stat comes more often than the rest (GearRolls); a Rare piece has no others, so no
+-- `favored`. Its rarity and grade set how much they give (GearStats), its act doesn't (owner,
+-- 2026-12-10).
 --
 -- `passive` is made like a hero's (Features/Heroes/Passives) and worth half the piece's points
 -- (owner, 2026-12-12). The numbers here are at the best roll (quality 1, the top of S); a piece's
@@ -48,8 +49,11 @@ export type GearDefinition = {
 	-- Story chapter 1 to 9, or 0 for Celestial Rush, Origin Boss, World Boss and raid gear.
 	-- The chapter doesn't affect a piece's strength.
 	act: number,
-	-- Each stat's weight (see above).
-	stats: { [GearTypes.Stat]: number },
+	-- The stat it always has, and the extra one it rolls most often (see above).
+	main: GearTypes.Stat,
+	favored: GearTypes.Stat?,
+	-- Its favored stat is always one of its extra stats, because its passive needs it.
+	always: boolean?,
 	-- What it does in battle for the hero wearing it, at the best roll (see above).
 	passive: Passives.Passive?,
 	-- Mythic and rarer pieces: its ability (see Ability).
@@ -65,7 +69,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 1,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Sweet Spot",
 			blocks = {
@@ -82,7 +86,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 1,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Double Tap",
 			blocks = {
@@ -95,7 +99,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 1,
-		stats = { maxHp = 1, dodge = 0.3 },
+		main = "dodge",
 		passive = {
 			name = "Duck and Weave",
 			blocks = { { on = "Dodge", effects = { { kind = "Empower", attacks = 1, value = 1.1 } } } },
@@ -106,7 +110,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 1,
-		stats = { critChance = 0.65, energyGain = 0.65 },
+		main = "critChance",
 		passive = {
 			name = "Street Cred",
 			blocks = {
@@ -119,7 +123,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 1,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Pry Open",
 			blocks = {
@@ -136,7 +141,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Epic",
 		act = 1,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Step In",
 			blocks = {
@@ -158,7 +164,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 1,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Stacked Deck",
 			blocks = {
@@ -175,7 +182,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 1,
-		stats = { maxHp = 1, critChance = 0.3 },
+		main = "maxHp",
+		favored = "critChance",
 		passive = {
 			name = "Center the Sight",
 			blocks = {
@@ -193,7 +201,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 1,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Pin Down",
 			blocks = {
@@ -226,7 +235,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 2,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Long Burst",
 			blocks = {
@@ -239,7 +248,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 2,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Keep It Buttoned",
 			blocks = { { on = "Hit", cooldown = 6, effects = { { kind = "Halve" } } } },
@@ -250,7 +259,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 2,
-		stats = { attackSpeed = 0.65, energyGain = 0.65 },
+		main = "attackSpeed",
 		passive = {
 			name = "On the Minute",
 			blocks = {
@@ -263,7 +272,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 2,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Under the Jacket",
 			blocks = {
@@ -281,7 +290,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 2,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Shakedown",
 			blocks = {
@@ -298,7 +308,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Epic",
 		act = 2,
-		stats = { attack = 0.65, special = 0.65 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Pay Up",
 			blocks = { { on = "Kill", effects = { { kind = "Energy", to = "Team", amount = 3.5 } } } },
@@ -309,7 +320,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 2,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Untouchable Entrance",
 			blocks = {
@@ -328,7 +340,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 2,
-		stats = { critChance = 0.65, critDamage = 0.65 },
+		main = "critChance",
+		favored = "critDamage",
 		passive = {
 			name = "Diamond Due",
 			blocks = {
@@ -346,7 +359,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 2,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Collect on Contact",
 			blocks = {
@@ -376,7 +390,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 3,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Find the Seam",
 			blocks = {
@@ -392,7 +406,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 3,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Radio Check",
 			blocks = {
@@ -411,7 +425,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 3,
-		stats = { damageReduction = 0.65, maxHp = 0.65 },
+		main = "damageReduction",
 		passive = {
 			name = "Visor Down",
 			blocks = {
@@ -429,7 +443,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 3,
-		stats = { maxHp = 0.65, energyGain = 0.65 },
+		main = "maxHp",
 		passive = {
 			name = "Field Dressing",
 			blocks = { { on = "Always", when = { selfBelow = 0.5 }, effects = { { kind = "Regen", share = 0.012 } } } },
@@ -440,7 +454,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 3,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Three-Round Burst",
 			blocks = {
@@ -461,7 +476,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Epic",
 		act = 3,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Last Plate",
 			blocks = {
@@ -481,7 +497,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 3,
-		stats = { attack = 0.65, critDamage = 0.65 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Last Rites",
 			blocks = {
@@ -497,7 +514,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 3,
-		stats = { maxHp = 1, attack = 0.3 },
+		main = "maxHp",
+		favored = "attack",
 		passive = {
 			name = "Load-Bearing Frame",
 			blocks = {
@@ -513,7 +531,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 3,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Redline",
 			blocks = { { on = "WaveStart", effects = { { kind = "Empower", attacks = 3, value = 1.1 } } } },
@@ -535,7 +554,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 4,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Tracer Paint",
 			blocks = {
@@ -554,7 +573,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 4,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Dig In",
 			blocks = {
@@ -571,7 +590,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 4,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Rally Plate",
 			blocks = {
@@ -587,7 +606,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 4,
-		stats = { energyGain = 0.65, special = 0.65 },
+		main = "energyGain",
 		passive = {
 			name = "Chain of Command",
 			blocks = {
@@ -600,7 +619,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 4,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Bore Charge",
 			blocks = {
@@ -619,7 +639,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 4,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Parry",
 			blocks = {
@@ -643,7 +664,9 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 4,
-		stats = { damageReduction = 0.65, dodge = 0.65 },
+		main = "damageReduction",
+		favored = "dodge",
+		always = true,
 		passive = {
 			name = "Counter Read",
 			blocks = {
@@ -662,7 +685,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 4,
-		stats = { critChance = 0.65, dodge = 0.65 },
+		main = "critChance",
+		favored = "dodge",
 		passive = {
 			name = "Cold Start",
 			blocks = {
@@ -682,7 +706,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 4,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Bullet Catch",
 			blocks = {
@@ -710,7 +735,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 5,
-		stats = { attack = 1, energyGain = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Return Current",
 			blocks = {
@@ -723,7 +748,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 5,
-		stats = { critChance = 0.65, critDamage = 0.65 },
+		main = "critChance",
 		passive = {
 			name = "Weak Point",
 			blocks = {
@@ -739,7 +764,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 5,
-		stats = { maxHp = 1, lifesteal = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Stress Test",
 			blocks = {
@@ -752,7 +777,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 5,
-		stats = { energyGain = 0.65, special = 0.65 },
+		main = "energyGain",
 		passive = {
 			name = "Charge Ramp",
 			blocks = {
@@ -768,7 +793,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 5,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Overexposed",
 			blocks = {
@@ -785,7 +811,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Epic",
 		act = 5,
-		stats = { maxHp = 1, attackSpeed = 0.3 },
+		main = "maxHp",
+		favored = "attackSpeed",
 		passive = {
 			name = "Powered Joints",
 			blocks = {
@@ -801,7 +828,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 5,
-		stats = { maxHp = 0.65, attack = 0.65 },
+		main = "maxHp",
+		favored = "attack",
 		passive = {
 			name = "Second Wind Dose",
 			blocks = {
@@ -821,7 +849,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 5,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Field Directive",
 			blocks = {
@@ -834,7 +863,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 5,
-		stats = { attack = 1, energyGain = 0.3 },
+		main = "attack",
+		favored = "energyGain",
 		passive = {
 			name = "Three Bright Faces",
 			blocks = {
@@ -860,7 +890,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 6,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Ringing Blow",
 			blocks = {
@@ -873,7 +903,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 6,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Hard-Hat Reflex",
 			blocks = {
@@ -890,7 +920,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 6,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Angled Ribs",
 			blocks = {
@@ -903,7 +933,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 6,
-		stats = { attack = 0.65, attackSpeed = 0.65 },
+		main = "attack",
 		passive = {
 			name = "Pressure Release",
 			blocks = {
@@ -919,7 +949,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 6,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Tremor",
 			blocks = { { on = "Kill", by = "Hit", effects = { { kind = "Strike", to = "AllInPlace", power = 0.37 } } } },
@@ -930,7 +961,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Epic",
 		act = 6,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Ground Fault",
 			blocks = {
@@ -958,7 +990,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 6,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Resonance",
 			blocks = {
@@ -974,7 +1007,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 6,
-		stats = { maxHp = 1, attack = 0.3 },
+		main = "maxHp",
+		favored = "attack",
 		passive = {
 			name = "Thick Hide",
 			blocks = {
@@ -991,7 +1025,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 6,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Armor Plated",
 			blocks = {
@@ -1020,7 +1055,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 7,
-		stats = { attack = 1, energyGain = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Static Build",
 			blocks = {
@@ -1041,7 +1076,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 7,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Grounded",
 			blocks = {
@@ -1054,7 +1089,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 7,
-		stats = { energyGain = 0.65, critChance = 0.65 },
+		main = "energyGain",
 		passive = {
 			name = "Peak Charge",
 			blocks = {
@@ -1067,7 +1102,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 7,
-		stats = { maxHp = 1, dodge = 0.3 },
+		main = "dodge",
 		passive = {
 			name = "Quick Step",
 			blocks = {
@@ -1083,7 +1118,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Epic",
 		act = 7,
-		stats = { maxHp = 1, critChance = 0.3 },
+		main = "maxHp",
+		favored = "critChance",
 		passive = {
 			name = "Dive Sight",
 			blocks = {
@@ -1100,7 +1136,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 7,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Grit in the Eyes",
 			blocks = {
@@ -1117,7 +1154,9 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 7,
-		stats = { maxHp = 1, dodge = 0.3 },
+		main = "maxHp",
+		favored = "dodge",
+		always = true,
 		passive = {
 			name = "Slipstream",
 			blocks = {
@@ -1133,7 +1172,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 7,
-		stats = { maxHp = 0.65, damageReduction = 0.65 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Shifting Sands",
 			blocks = { { on = "Always", effects = { { kind = "Regen", share = 0.008 } } } },
@@ -1144,7 +1184,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Mythic",
 		act = 7,
-		stats = { attackSpeed = 0.65, special = 0.65 },
+		main = "attackSpeed",
+		favored = "special",
 		passive = {
 			name = "Arc Relay",
 			blocks = {
@@ -1175,7 +1216,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 8,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Grip Check",
 			blocks = {
@@ -1192,7 +1233,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 8,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Panel Reset",
 			blocks = {
@@ -1213,7 +1254,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 8,
-		stats = { critChance = 0.65, attack = 0.65 },
+		main = "critChance",
 		passive = {
 			name = "Lock On",
 			blocks = {
@@ -1226,7 +1267,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 8,
-		stats = { maxHp = 0.65, lifesteal = 0.65 },
+		main = "maxHp",
 		passive = {
 			name = "Salvage",
 			blocks = { { on = "Kill", effects = { { kind = "Heal", to = "Self", share = 0.055 } } } },
@@ -1237,7 +1278,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Epic",
 		act = 8,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Carapace Snap",
 			blocks = {
@@ -1257,7 +1299,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Epic",
 		act = 8,
-		stats = { dodge = 0.65, energyGain = 0.65 },
+		main = "dodge",
+		favored = "energyGain",
 		passive = {
 			name = "Mirror Trick",
 			blocks = {
@@ -1284,7 +1327,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 8,
-		stats = { attack = 1, lifesteal = 0.3 },
+		main = "attack",
+		favored = "lifesteal",
 		passive = {
 			name = "Nerve Drain",
 			blocks = {
@@ -1303,7 +1347,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 8,
-		stats = { maxHp = 1, dodge = 0.3 },
+		main = "maxHp",
+		favored = "dodge",
 		passive = {
 			name = "Wrong Silhouettes",
 			blocks = {
@@ -1322,7 +1367,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 8,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Extra Hands",
 			blocks = {
@@ -1356,7 +1402,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Rare",
 		act = 9,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
 		passive = {
 			name = "Heat Sink",
 			blocks = {
@@ -1372,7 +1418,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Rare",
 		act = 9,
-		stats = { critDamage = 0.65, lifesteal = 0.65 },
+		main = "critDamage",
 		passive = {
 			name = "Bared Teeth",
 			blocks = {
@@ -1389,7 +1435,7 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Rare",
 		act = 9,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
 		passive = {
 			name = "Reactive Lining",
 			blocks = {
@@ -1409,7 +1455,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Epic",
 		act = 9,
-		stats = { energyGain = 0.65, special = 0.65 },
+		main = "energyGain",
+		favored = "special",
 		passive = {
 			name = "Fault Line",
 			blocks = {
@@ -1422,7 +1469,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Epic",
 		act = 9,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Wildfire",
 			blocks = {
@@ -1444,7 +1492,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 9,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Three Mean Grins",
 			blocks = {
@@ -1464,7 +1513,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 9,
-		stats = { attack = 1, lifesteal = 0.3 },
+		main = "attack",
+		favored = "lifesteal",
 		passive = {
 			name = "Negative Edge",
 			blocks = {
@@ -1481,7 +1531,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Mythic",
 		act = 9,
-		stats = { attackSpeed = 0.65, dodge = 0.65 },
+		main = "attackSpeed",
+		favored = "dodge",
 		passive = {
 			name = "Pedal Down",
 			blocks = {
@@ -1508,7 +1559,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 9,
-		stats = { maxHp = 1, lifesteal = 0.3 },
+		main = "maxHp",
+		favored = "lifesteal",
 		passive = {
 			name = "Feed and Cling",
 			blocks = {
@@ -1534,7 +1586,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Epic",
 		act = 9,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Shed Skin",
 			blocks = {
@@ -1562,7 +1615,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Rift Line",
 			blocks = {
@@ -1584,7 +1638,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Plate Tectonics",
 			blocks = {
@@ -1614,7 +1669,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Severed Worldline",
 			blocks = { { on = "Crit", effects = { { kind = "Strike", to = "AllInPlace", power = 0.9 } } } },
@@ -1633,7 +1689,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Divine",
 		act = 0,
-		stats = { critChance = 0.65, special = 0.65 },
+		main = "critChance",
+		favored = "special",
 		passive = {
 			name = "Star Chart",
 			blocks = {
@@ -1662,7 +1719,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Axis Sweep",
 			blocks = {
@@ -1690,7 +1748,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Measured Guard",
 			blocks = {
@@ -1719,7 +1778,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { attackSpeed = 0.65, special = 0.65 },
+		main = "attackSpeed",
+		favored = "special",
 		passive = {
 			name = "Coordinate Lock",
 			blocks = {
@@ -1747,7 +1807,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Divine",
 		act = 0,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Measure of All",
 			blocks = {
@@ -1774,7 +1835,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, lifesteal = 0.3 },
+		main = "attack",
+		favored = "lifesteal",
 		passive = {
 			name = "Reaping Arc",
 			blocks = {
@@ -1803,7 +1865,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { special = 0.65, energyGain = 0.65 },
+		main = "special",
+		favored = "energyGain",
 		passive = {
 			name = "Crucible Melt",
 			blocks = {
@@ -1827,7 +1890,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Collected Light",
 			blocks = {
@@ -1856,7 +1920,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Divine",
 		act = 0,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Assimilate",
 			blocks = {
@@ -1884,7 +1949,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Inquiry",
 			blocks = {
@@ -1915,7 +1981,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Omniscan",
 			blocks = {
@@ -1948,7 +2015,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Event Horizon",
 			blocks = { { on = "AnyUltimate", effects = { { kind = "Strike", to = "AllInPlace", power = 0.35 } } } },
@@ -1968,7 +2036,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Divine",
 		act = 0,
-		stats = { critChance = 0.65, dodge = 0.65 },
+		main = "critChance",
+		favored = "dodge",
 		passive = {
 			name = "All-Seeing",
 			blocks = {
@@ -1993,7 +2062,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Solve for X",
 			blocks = {
@@ -2022,7 +2092,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Matrix Lattice",
 			blocks = {
@@ -2051,7 +2122,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { attackSpeed = 0.65, energyGain = 0.65 },
+		main = "attackSpeed",
+		favored = "energyGain",
 		passive = {
 			name = "Paradox Loop",
 			blocks = {
@@ -2080,7 +2152,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Divine",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Q.E.D.",
 			blocks = {
@@ -2109,7 +2182,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Fracture",
 			blocks = {
@@ -2139,7 +2213,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 1, dodge = 0.3 },
+		main = "maxHp",
+		favored = "dodge",
 		passive = {
 			name = "Examined",
 			blocks = {
@@ -2169,7 +2244,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Infinite Probe",
 			blocks = {
@@ -2206,7 +2282,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Divine",
 		act = 0,
-		stats = { maxHp = 0.65, special = 0.65 },
+		main = "maxHp",
+		favored = "special",
 		passive = {
 			name = "Specimen Jar",
 			blocks = {
@@ -2236,7 +2313,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Cosmic Trial",
 			blocks = {
@@ -2266,7 +2344,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Event Shell",
 			blocks = {
@@ -2294,7 +2373,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { dodge = 0.65, damageReduction = 0.65 },
+		main = "dodge",
+		favored = "damageReduction",
 		passive = {
 			name = "Null Field",
 			blocks = {
@@ -2321,7 +2401,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Divine",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Perfect Form",
 			blocks = {
@@ -2352,7 +2433,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Herald's Call",
 			blocks = {
@@ -2380,7 +2462,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { energyGain = 0.65, maxHp = 0.65 },
+		main = "energyGain",
+		favored = "maxHp",
 		passive = {
 			name = "Chorus",
 			blocks = {
@@ -2410,7 +2493,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "First Word",
 			blocks = {
@@ -2438,7 +2522,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Divine",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Silence",
 			blocks = {
@@ -2468,7 +2553,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Consensus",
 			blocks = {
@@ -2490,7 +2576,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 0.65, special = 0.65 },
+		main = "maxHp",
+		favored = "special",
 		passive = {
 			name = "Approval Engine",
 			blocks = {
@@ -2519,7 +2606,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "One Above All",
 			blocks = {
@@ -2544,7 +2632,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Divine",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Shared Load",
 			blocks = {
@@ -2575,7 +2664,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Crust Cracker",
 			blocks = {
@@ -2601,7 +2691,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 1, attack = 0.3 },
+		main = "maxHp",
+		favored = "attack",
 		passive = {
 			name = "Final Appeal",
 			blocks = {
@@ -2624,7 +2715,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 0.65, critChance = 0.65 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Sentenced",
 			blocks = {
@@ -2646,7 +2738,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Divine",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Judgment Day",
 			blocks = {
@@ -2678,7 +2771,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Dark Kindling",
 			blocks = {
@@ -2696,7 +2790,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Dread Silence",
 			blocks = {
@@ -2714,7 +2809,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 0,
-		stats = { critChance = 0.65, critDamage = 0.65 },
+		main = "critChance",
+		favored = "critDamage",
 		passive = {
 			name = "Ember Leap",
 			blocks = {
@@ -2735,7 +2831,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Sovereign's Pyre",
 			blocks = {
@@ -2763,7 +2860,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 0.65, special = 0.65 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Burning Realm",
 			blocks = {
@@ -2795,7 +2893,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Warlord's Opening",
 			blocks = { { on = "WaveStart", effects = { { kind = "Empower", attacks = 3, value = 0.8 } } } },
@@ -2807,7 +2906,9 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 1, dodge = 0.3 },
+		main = "maxHp",
+		favored = "dodge",
+		always = true,
 		passive = {
 			name = "Flowing Counter",
 			blocks = {
@@ -2827,7 +2928,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 0.65, energyGain = 0.65 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Undying Dynasty",
 			blocks = {
@@ -2845,7 +2947,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, critChance = 0.3 },
+		main = "maxHp",
+		favored = "critChance",
 		passive = {
 			name = "Conqueror's Wrath",
 			blocks = {
@@ -2871,7 +2974,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Tenth Ring",
 			blocks = {
@@ -2903,7 +3007,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Full Extension",
 			blocks = { { on = "Attack", every = 3, effects = { { kind = "Strike", to = "Back", power = 0.75 } } } },
@@ -2915,7 +3020,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Self-Repair",
 			blocks = {
@@ -2934,7 +3040,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 0,
-		stats = { critChance = 0.65, special = 0.65 },
+		main = "critChance",
+		favored = "special",
 		passive = {
 			name = "Calculated Follow-Up",
 			blocks = {
@@ -2948,7 +3055,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Precomputed Defense",
 			blocks = {
@@ -2974,7 +3082,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { special = 0.65, energyGain = 0.65 },
+		main = "special",
+		favored = "energyGain",
 		passive = {
 			name = "Rewrite Cycle",
 			blocks = {
@@ -3006,7 +3115,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Return to Hand",
 			blocks = { { on = "Kill", by = "Hit", effects = { { kind = "Strike", to = "MostHp", power = 1.6 } } } },
@@ -3018,7 +3128,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "All-Father's Shelter",
 			blocks = { { on = "Always", effects = { { kind = "Aura", stat = "damageTaken", value = -0.03 } } } },
@@ -3030,7 +3141,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 0,
-		stats = { critChance = 0.65, critDamage = 0.65 },
+		main = "critChance",
+		favored = "critDamage",
 		passive = {
 			name = "Wisdom of the Eye",
 			blocks = { { on = "Crit", effects = { { kind = "Energy", to = "Team", amount = 2.5 } } } },
@@ -3042,7 +3154,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Mythic",
 		act = 0,
-		stats = { attack = 0.65, energyGain = 0.65 },
+		main = "attack",
+		favored = "energyGain",
 		passive = {
 			name = "Ninth Night",
 			blocks = {
@@ -3069,7 +3182,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 0.65, attack = 0.65 },
+		main = "maxHp",
+		favored = "attack",
 		passive = {
 			name = "Odinforce",
 			blocks = {
@@ -3100,7 +3214,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, lifesteal = 0.3 },
+		main = "attack",
+		favored = "lifesteal",
 		passive = {
 			name = "Gene Splice",
 			blocks = {
@@ -3129,7 +3244,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 1, lifesteal = 0.3 },
+		main = "maxHp",
+		favored = "lifesteal",
 		passive = {
 			name = "Harvested Vigor",
 			blocks = { { on = "Kill", by = "Hit", effects = { { kind = "Heal", to = "Self", share = 0.07 } } } },
@@ -3141,7 +3257,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 0,
-		stats = { critChance = 0.65, lifesteal = 0.65 },
+		main = "critChance",
+		favored = "lifesteal",
 		passive = {
 			name = "DNA Sample",
 			blocks = {
@@ -3162,7 +3279,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Genome Rend",
 			blocks = {
@@ -3192,7 +3310,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { lifesteal = 0.65, maxHp = 0.65 },
+		main = "lifesteal",
+		favored = "maxHp",
 		passive = {
 			name = "Prime Strain",
 			blocks = { { on = "Always", effects = { { kind = "Aura", stat = "lifesteal", value = 0.025 } } } },
@@ -3225,7 +3344,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Heavy Hand",
 			blocks = {
@@ -3243,7 +3363,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Adaptive Plating",
 			blocks = {
@@ -3263,7 +3384,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 0.65, energyGain = 0.65 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Reconstruct",
 			blocks = {
@@ -3284,7 +3406,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Graviton Crescent",
 			blocks = {
@@ -3306,7 +3429,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { special = 0.65, attack = 0.65 },
+		main = "special",
+		favored = "attack",
 		passive = {
 			name = "Perfect Evolution",
 			blocks = {
@@ -3337,7 +3461,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, energyGain = 0.3 },
+		main = "attack",
+		favored = "energyGain",
 		passive = {
 			name = "Devouring Bite",
 			blocks = {
@@ -3357,7 +3482,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Planetbreaker",
 			blocks = {
@@ -3374,7 +3500,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Endless Hunger",
 			blocks = {
@@ -3400,7 +3527,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Titan's Growth",
 			blocks = {
@@ -3431,7 +3559,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 0.65, energyGain = 0.65 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Heartbeat",
 			blocks = { { on = "AnyUltimate", effects = { { kind = "Heal", to = "Team", share = 0.02 } } } },
@@ -3451,7 +3580,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { special = 0.65, attack = 0.65 },
+		main = "special",
+		favored = "attack",
 		passive = {
 			name = "Overflow",
 			blocks = {
@@ -3480,7 +3610,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Constellation",
 			blocks = { { on = "Attack", effects = { { kind = "Stars", count = 4, power = 1 } } } },
@@ -3491,7 +3622,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Comet Trail",
 			blocks = {
@@ -3508,7 +3640,9 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, dodge = 0.3 },
+		main = "maxHp",
+		favored = "dodge",
+		always = true,
 		passive = {
 			name = "Starlight Body",
 			blocks = {
@@ -3537,7 +3671,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, critChance = 0.3 },
+		main = "maxHp",
+		favored = "critChance",
 		passive = {
 			name = "Cosmic Order",
 			blocks = { { on = "Always", effects = { { kind = "Aura", stat = "special", value = 0.04 } } } },
@@ -3556,7 +3691,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { energyGain = 0.65, special = 0.65 },
+		main = "energyGain",
+		favored = "special",
 		passive = {
 			name = "Eternal Turn",
 			blocks = {
@@ -3584,7 +3720,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { critChance = 0.65, critDamage = 0.65 },
+		main = "critChance",
+		favored = "critDamage",
 		passive = {
 			name = "Falling Star",
 			blocks = {
@@ -3607,7 +3744,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Act of Creation",
 			blocks = {
@@ -3623,7 +3761,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Prism Ray",
 			blocks = {
@@ -3640,7 +3779,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Undying Light",
 			blocks = {
@@ -3663,7 +3803,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Eternal Reign",
 			blocks = {
@@ -3688,7 +3829,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 0.65, special = 0.65 },
+		main = "maxHp",
+		favored = "special",
 		passive = {
 			name = "Living Light",
 			blocks = {
@@ -3716,7 +3858,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 0.65, critChance = 0.65 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Untouched",
 			blocks = {
@@ -3744,7 +3887,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Glorious Purpose",
 			blocks = {
@@ -3777,7 +3921,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, critDamage = 0.3 },
+		main = "attack",
+		favored = "critDamage",
 		passive = {
 			name = "Hidden Blade",
 			blocks = {
@@ -3803,7 +3948,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, dodge = 0.3 },
+		main = "maxHp",
+		favored = "dodge",
 		passive = {
 			name = "Silver Tongue",
 			blocks = {
@@ -3828,7 +3974,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Legendary",
 		act = 0,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Trickster's Exit",
 			blocks = {
@@ -3846,7 +3993,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { energyGain = 0.65, special = 0.65 },
+		main = "energyGain",
+		favored = "special",
 		passive = {
 			name = "Grand Deception",
 			blocks = {
@@ -3881,7 +4029,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Overheat",
 			blocks = {
@@ -3907,7 +4056,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Legendary",
 		act = 0,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Red Edge",
 			blocks = {
@@ -3926,7 +4076,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Deflector Plating",
 			blocks = {
@@ -3952,7 +4103,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 0.65, energyGain = 0.65 },
+		main = "attack",
+		favored = "energyGain",
 		passive = {
 			name = "Power Grid",
 			blocks = { { on = "Always", effects = {
@@ -3973,7 +4125,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Threat Assessment",
 			blocks = {
@@ -4013,7 +4166,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, attackSpeed = 0.3 },
+		main = "attack",
+		favored = "attackSpeed",
 		passive = {
 			name = "Perfect Balance",
 			blocks = {
@@ -4040,7 +4194,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Secret",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "The Six Stones",
 			blocks = {
@@ -4114,7 +4269,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Inevitable",
 			blocks = {
@@ -4148,7 +4304,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Mythic",
 		act = 0,
-		stats = { maxHp = 1, energyGain = 0.3 },
+		main = "maxHp",
+		favored = "energyGain",
 		passive = {
 			name = "Unbowed",
 			blocks = {
@@ -4174,7 +4331,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Mythic",
 		act = 0,
-		stats = { critChance = 0.65, critDamage = 0.65 },
+		main = "critChance",
+		favored = "critDamage",
 		passive = {
 			name = "Power Stone",
 			blocks = {
@@ -4203,7 +4361,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 0,
-		stats = { attack = 1, critChance = 0.3 },
+		main = "attack",
+		favored = "critChance",
 		passive = {
 			name = "Emerald Lightning",
 			blocks = { { on = "Attack", effects = { { kind = "Strike", to = "SecondOrTarget", power = 0.35 } } } },
@@ -4219,7 +4378,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Weapon",
 		rarity = "Mythic",
 		act = 0,
-		stats = { attack = 1, special = 0.3 },
+		main = "attack",
+		favored = "special",
 		passive = {
 			name = "Forbidden Arts",
 			blocks = {
@@ -4247,7 +4407,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Divine",
 		act = 0,
-		stats = { maxHp = 1, lifesteal = 0.3 },
+		main = "maxHp",
+		favored = "lifesteal",
 		passive = {
 			name = "Doom's Retort",
 			blocks = {
@@ -4275,7 +4436,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Armor",
 		rarity = "Secret",
 		act = 0,
-		stats = { maxHp = 1, damageReduction = 0.3 },
+		main = "maxHp",
+		favored = "damageReduction",
 		passive = {
 			name = "Doombot",
 			blocks = {
@@ -4297,7 +4459,8 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		slot = "Accessory",
 		rarity = "Secret",
 		act = 0,
-		stats = { special = 0.65, critChance = 0.65 },
+		main = "special",
+		favored = "critChance",
 		passive = {
 			name = "Emerald Malice",
 			blocks = {

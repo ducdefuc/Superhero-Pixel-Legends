@@ -161,6 +161,9 @@ do
 	local hero = snap.fighters[2]
 	assert(hero.ascended and hero.level == 78 and #hero.abilities == 1, "equipped hero")
 	assert(not p.input(2, "SetSpeed", 3) and not p.input(2, "SetAutoRaid", true), "leader controls")
+	-- 3x needs the leader's 3X SPEED pass.
+	assert(p.input(1, "SetSpeed", 3) and last[1].SpeedLocked == 3 and last[4].Speed == 1, "3x without the pass")
+	d[1].passes.TripleSpeed = true
 	assert(p.input(1, "SetSpeed", 3) and last[4].Speed == 3 and d[4].settings.speed == 1, "shared speed")
 	assert(p.input(2, "SetPaused", true) and last[2].Paused == false, "no pause")
 	assert(p.input(2, "SetAuto", false) and not d[2].settings.auto and d[1].settings.auto, "separate auto")

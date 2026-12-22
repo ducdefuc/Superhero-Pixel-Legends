@@ -36,7 +36,7 @@ return function(t)
 
 	local function copies(n)
 		local data = save()
-		data.heroItems.GodKiller = { earned = n, paid = 0 }
+		data.heroItems.GodKiller = { earned = n }
 		return data
 	end
 
@@ -156,15 +156,15 @@ return function(t)
 		expect.equal(data.heroItems.GodKiller.earned, 1)
 	end)
 
-	-- Even paid x10 duplicates stack when maxed. Use at cap must not destroy them.
-	t.test("max grade keeps all copies and tracks source", function()
+	-- Even INFINITY x10 duplicates stack when maxed. Use at cap must not destroy them.
+	t.test("max grade keeps all copies, however they were pulled", function()
 		local data = copies(2)
 		Summoning.useHeroItem(data, "GodKiller", -1)
 		data.heroes.GodKiller.grade = Config.MAX_GRADE
 		data.infinityGems = 1000
 		Summoning.summon(data, 10, target("GodKiller", "Infinity"), "Infinity", "Standard", now)
 		expect.falsy(Summoning.useHeroItem(data, "GodKiller", Config.MAX_GRADE))
-		expect.equal(data.heroItems.GodKiller.paid, 10)
+		expect.equal(data.heroItems.GodKiller.earned, 11)
 		expect.equal(Progress.view(data).heroItems.GodKiller, 11)
 	end)
 
@@ -172,7 +172,7 @@ return function(t)
 	t.test("rejects malformed, missing and ineligible requests", function()
 		local data = copies(0)
 		local id = Odds.heroesByRarity("Standard", now).Rare[1]
-		data.heroItems[id] = { earned = 1, paid = 0 }
+		data.heroItems[id] = { earned = 1 }
 		for _, bad in { {}, false, "Unknown", id, "GodKiller", "GauntletTitan" } do
 			expect.falsy(Summoning.useHeroItem(data, bad, -1))
 		end
@@ -196,5 +196,16 @@ return function(t)
 		data.heroItems.GauntletTitan = { earned = -1, paid = 0 / 0 }
 		Progress.normalize(data)
 		expect.deepEqual(Progress.view(data).heroItems, { GodKiller = 3 })
+	end)
+
+	-- Saves from before 2026-12-22 counted paid copies apart. None may be lost, or counted twice.
+	t.test("old paid copies join the rest once", function()
+		local data = copies(1)
+		data.heroItems.GodKiller = { earned = 2, paid = 3 }
+		data.heroItems.Crisis = { earned = 0, paid = 1 }
+		Progress.normalize(data)
+		Progress.normalize(data)
+		expect.deepEqual(data.heroItems, { GodKiller = { earned = 5 }, Crisis = { earned = 1 } })
+		expect.equal(Summoning.useHeroItem(data, "Crisis", -1).outcome, "New")
 	end)
 end

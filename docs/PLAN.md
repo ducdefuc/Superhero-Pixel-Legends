@@ -433,8 +433,7 @@ Until the owner says otherwise, the plan's decisions stand.
   grants no wave progress or rewards.
 - **Trading** unlocks at player level 30 for both players in the same server (owner, 2026-12-17).
   Trade unopened Secret and Divine hero copies, unequipped gear and pets of any rarity, eggs and
-  unopened World Boss loot bags. Requests can be turned off in Settings. Paid copies keep their
-  source and require paid trading eligibility for both players.
+  unopened World Boss loot bags. Requests can be turned off in Settings.
   The current design allows six slots per player, stack quantities and gifts. Both players lock
   their offers and confirm after a four-second review. Changes clear both approvals.
 - **Auction house:** from player level 50. Bid gems, raising the top bid by 10%, 20% or 30%, or BUY
@@ -537,6 +536,8 @@ The four classes match the art folders (`src/assets/Tanks`, `Fighters`, `Range`,
 
 Stats from level and grade, for HP and attack: `stat = base × (1 + 0.1 × (level - 1)) × (1 + 0.05 × grade)`.
 Team power is the sum of the four heroes' power, shown on the HUD. See "Step 4 results".
+
+Some pairs of heroes are stronger on the same team: `docs/TEAM_UPS.md` (2026-12-22).
 
 ### Summoning
 
@@ -2426,6 +2427,9 @@ three times finer than the earlier batches' first cuts.
   Gauntlets, Amor → Armor, "fight helmet" → Flight Helmet (a guess), crossskeleton's → Cross
   Skeleton's, dr.squid's → Dr. Squid's.
 - **Stats** (`GearConfig`, `GearStats`; my proposals, starting values for the balance pass):
+  - *How a piece's points are shared out changed on 2026-12-22: one stat on a Rare piece up to six on a
+    Divine one, the extra ones random. See "Gear stats by rarity, and reforges that roll them". The
+    second point below is the old way.*
   - A piece is worth points by rarity: Rare 10, Epic 15, Legendary 22, Mythic 30 (Secret 38,
     Divine 46 for later).
   - A weapon puts them into attack (weight 1) and one extra stat that fits it (0.3). Armor puts
@@ -3330,9 +3334,13 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     "LimitBreak".
   - **Reforge** (`Forge.reforge`, `Forge.choose`): costs ore by rarity (`GearConfig.REFORGE_ORE`).
     The new grade is a fresh roll, D 20%, C 25%, B 25%, A 20%, S 10%, never X. The screen shows
-    NOW and NEW ROLL side by side (the new grade flickers, then lands), and KEEP OLD or TAKE NEW
-    decides. The waiting choice is in the save, so it survives leaving the game; no other reforge
-    can start until it's made.
+    NOW and NEW ROLL side by side, and KEEP OLD or TAKE NEW decides. The new roll spins first (owner,
+    2026-12-22: "i want it to be the numbers/stats aswell"): its grade, its percentage and its stats with
+    their numbers, for 0.45 s. Then the stats land one by one from the top, 0.09 s apart, and the grade
+    last (`REFORGE_FLICKER`, `REFORGE_LAND_STEP` in `GearPage`). A tap on either button while it spins
+    lands it at once instead of choosing. In AUTO the STATS card shows each roll with its grade (dimmed
+    if it wasn't kept) for 0.2 s, and its stats spin until the next one lands. The waiting choice is in
+    the save, so it survives leaving the game; no other reforge can start until it's made.
   - **Craft** (`Forge.craft`): nine materials, one for each Act 1 chapter, which only that
     chapter's wins give (`GearMaterials`). A chapter strip picks the chapter; its nine pieces show
     their costs, Rare 20, Epic 60, Legendary 150 (`GearConfig.CRAFT_MATERIALS`). Mythics say DROP
@@ -3531,7 +3539,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   - TEAM roster: 5 cards a row (`GRID_COLUMNS`). A hero on the team gets a small square emerald
     checkmark in the card's top right corner; the place's name (FR and so on) is gone from it. The
     emblem sits under the origin icon, in the column of role and origin icons.
-  - INDEX cards: no team badge, no emblem and no level. The owned line says OWNED or NOT RECRUITED.
+  - INDEX cards: no team badge, no emblem and no level. The owned line says OWNED or NOT RECRUITED (or READY TO USE since 2026-12-22, see "Secret and Divine hero items").
     The badge row above the art is gone, and the art may be 0.9 of the card tall again (still
     standing on the card's floor).
   - Checked in a playtest: 5 a row; checkmarks on Deathpool and Death Monger; Deathpool's emblem
@@ -4221,8 +4229,15 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   grade. Only unopened copies are marked tradeable. Trading unlocks at level 30.
 - USE ONE consumes a copy to unlock the hero at level 1 or add one grade up to +5. KEEP ITEM
   cancels. Existing roster heroes stay bound. New players still get four playable starters.
-- The save separates earned copies from Infinity and Double Luck pulls for trade eligibility checks.
-  USE spends those paid or boosted copies first. The Bag shows one total per hero.
+- Every copy is the same, however it was pulled (owner, 2026-12-22: "remove the paid tracking").
+  Before that the save kept Infinity and Double Luck pulls apart; `Progress.normalize` adds those old
+  `paid` counts to the rest. Direct trades don't check `IsPaidItemTradingAllowed`: the owner's legal
+  team handles that side (owner, 2026-12-22).
+- Where they went (owner, 2026-12-22: "i missed the fact that secret and divins becomes bag items so
+  i thought he dissapeared"): INDEX tags a hero with copies in the BAG IN BAG x2, and one not unlocked
+  yet shows in color with READY TO USE instead of the padlock. TEAM's first card is one shared SECRET &
+  DIVINE card, a big bag with how many copies there are in all; a tap opens BAG > HEROES. It's gone at 0, and
+  filters don't hide it. A locked hero's details say IN BAG and the team button is USE IN BAG.
 - Tested in Studio with the cases in `tools/tests/Summoning_Test.luau` and a temporary test save.
   Confirmed cancel, unlock, grade up and keeping a max-grade copy.
 
@@ -4268,6 +4283,48 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     Boss bag 150.
   - On screen: REFORGE showed "DIVINE S PITY 0/500"; one REFORGE (500 ore) and KEEP OLD made it
     1/500 and kept the S; the Secret piece still showed 0/500. No script errors.
+
+### Gear stats by rarity, and reforges that roll them (2026-12-22)
+
+- **The owner:** items get stats by rarity (Rare 1, Epic 2, Legendary 3, Mythic 4, Secret 5, Divine 6),
+  and "right now reforge doesn't really do anything except up a %, I want it to have a bit of
+  randomization in it as well for different numbers". The owner's answers: a reforge changes the
+  numbers and which extra stats a piece has, a piece is worth the same in total as before, and there's
+  no stat lock for now.
+- **The rules and numbers** are in `docs/GEAR_PLAN.md`, "Stats and rolls". Reforge odds, prices, the S
+  pity, auto sell, passives and abilities are unchanged.
+- **Main stats are lower** on Epic and rarer pieces, since the total is split over more stats: a best
+  Mythic weapon gives 20.6% attack and three extras (it was 30% and one). A Rare piece's one stat is
+  higher (13%, was 10% and a second stat). The full-set table moves a little: Rare 1.35x, Epic 1.57x,
+  Legendary 1.91x, Mythic 3.18x at +0 (they were 1.36, 1.55, 1.85 and 3.02).
+- **Code:** `GearRolls` rolls a piece's stats, `GearSave.rolls` keeps them, and `StatChips` shows them
+  in the BAG, the hero's gear picker and the forge. The BAG's compare screen has room for all ten stats.
+- **Tested in Studio** (main place, test save): `tools/tests/GearStats_Test.luau` (12 cases), and the
+  trade, auction, leaderboard, VIP and duel tests again (72 cases). The World Boss and raid gear scripts
+  pass (`verify_w6.luau`; `verify_gear.luau`, after a fix to the script's own dice roll). 15 bad forge
+  requests were refused and spent no ore. Seen on screen: the BAG with 1 to 6 stats, REFORGE, TAKE NEW, AUTO REFORGE to grade
+  A, POWER UP, CRAFT, the gear picker, the compare screen with all ten stats changing, the trade window,
+  the auction's details and sell form, and a player's gear in PLAYERS; the picker and the reforge choice
+  also at a small phone's size. Not tested: a trade or an auction between two real players.
+- **Checked everywhere gear is used** (2026-12-22, same day): fights, POWER, saves, drops, parties, duels,
+  trades, the auction, the leaderboards, the boss and story previews, and the scripts in `tools`.
+  - POWER in random full sets against the old stats was Rare and Epic +1 to 2%, Legendary -1 to -2%, Mythic
+    -2 to -3%, Secret -5 to -6%, Divine -4 to -5%. The points were the same, but POWER doesn't count energy
+    gain and counts special for little, and more of them now go to stats like those. So
+    `GearConfig.STAT_TOTAL` is now by rarity (the owner: "fix whatever u need"): 1.3 for Rare and Epic, then
+    1.35, 1.37, 1.44 and 1.39. Every rarity is now within about 2% at +0, +5 and +10. An average team's
+    damage in 90 World Boss fights a rarity is within 1 to 2.5% of before.
+  - Story fights at the recommended power: 337 of 344 won (336 with the old stats).
+  - Fixed: the ore's text in the BAG, and three measuring scripts (`origin_boss/balance.luau`,
+    `world_boss/balance.luau`, `world_boss/verify_w5.luau`) that set a piece's quality to 1 but kept its old
+    rolls. Code that changes `quality` on an owned piece must also set `rolls` (or clear it). The three
+    also looked for their gear in the test save, which holds only the first 100 of the 190 pieces, so
+    their teams were missing some; they now give each hero its exact pieces.
+  - Origin Boss, five benchmark teams, 30 fights a tier: the same wins with the old and the new stats,
+    but for one (28 of 30, was 26). Best-roll Mythic kits show 2 to 6% more POWER than with the old stats.
+  - Out of date before this, fixed too: `raids/verify.luau` (a solo raid follows the active team),
+    `raids/verify_party.luau` (3x speed needs a pass), `origin_boss/verify.luau` (heroes start with 50
+    energy) and the World Boss's `TEAM_DPS_AT_30K` (22,123, was 20,954).
 
 ### Best farm per mode (2026-12-16)
 

@@ -139,7 +139,8 @@ export type Stat =
 --     screen, also those still walking in: Tesseract Fragment's Blue Room).
 --   Status, Heal, Energy, Cleanse: "Target", "Self", "Team", "Others" (every other hero),
 --     "LeastHpHero", "Ally" (AllyBelow's hero), "Attacker", "Caster" (the hero using its ultimate),
---     "NotCaster", "RandomEnemy", "AllEnemies", and for a Status any of the Strike's enemies, or
+--     "NotCaster", "Pair" (the hero and its team-up partner, TeamUps), "RandomEnemy", "AllEnemies",
+--     and for a Status any of the Strike's enemies, or
 --     "Struck": the enemies the block's Strike before it just hit (Hellene's blade and its wound).
 --   Aura: "Team" (the default), "LeastHpHero" (the hero with the least HP) or "Below" (every hero
 --     below `share`).
@@ -167,6 +168,7 @@ export type Who =
 	| "Ally"
 	| "Caster"
 	| "NotCaster"
+	| "Pair"
 	| "RandomEnemy"
 	| "AllEnemies"
 	| "Below"
@@ -496,6 +498,7 @@ local WHO: { [string]: string } = {
 	Attacker = "the attacker",
 	Caster = "that hero",
 	NotCaster = "every other hero",
+	Pair = "both heroes",
 	RandomEnemy = "a random enemy",
 	AllEnemies = "every enemy",
 	Struck = "that enemy",

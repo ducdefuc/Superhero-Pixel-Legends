@@ -30,6 +30,7 @@ local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
+local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
@@ -465,8 +466,8 @@ local function refresh(detail: HeroDetailView)
 
 	-- Once ascended the hero goes by its ascended name; the BASE FORM tab keeps the old one.
 	detail.nameLabel.Text = string.upper(HeroStats.displayName(heroId, ascendedPreview))
-	-- What the hero wears, its Bond passive, and the equipped pet's passive count in its stats, as in
-	-- battle (only a recruited hero wears anything).
+	-- What the hero wears, its Bond passive, the equipped pet's passive and, on the team with its
+	-- partner, its team-up count in its stats, as in battle (only a recruited hero wears anything).
 	local bondLevel = if hero then hero.bondLevel or 1 else 1
 	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel) else nil
 	local petPassive = nil
@@ -475,7 +476,7 @@ local function refresh(detail: HeroDetailView)
 			petPassive = PetStats.passive(pet.petId, pet.quality)
 		end
 	end
-	gear = HeroStats.addBonuses(gear :: any, petPassive :: any)
+	gear = HeroStats.addBonuses(gear :: any, petPassive :: any, TeamUps.bonus(detail.draftTeam, heroId))
 	local stats = HeroStats.stats(heroId, level, grade, gear, ascended)
 	local rangeText = if stats.range > BattleConfig.MELEE_RANGE then "RANGED" else "MELEE"
 	detail.subLabel.Text = if lockedPreview
@@ -492,8 +493,15 @@ local function refresh(detail: HeroDetailView)
 	detail.specGrade.Text = `+{grade} / +{SummonConfig.MAX_GRADE}`
 	SuperheroTheme.styleHeroGrade(detail.specGrade, grade)
 
-	-- The ultimate (or, with its switch, the passive: the ascended one in the ascended preview).
-	AbilitySwitch.show(detail.abilitySwitch, def, ascendedPreview)
+	-- The ultimate (or, with its switch, the passive: the ascended one in the ascended preview; or the
+	-- team-up).
+	AbilitySwitch.show(detail.abilitySwitch, heroId, ascendedPreview, detail.draftTeam)
+	-- Three tabs need more of the row, so the Bond button beside them gets a little narrower.
+	local switchWidth = if TeamUps.of(heroId) then 0.59 else 0.52
+	local bondWidth = 0.98 - switchWidth
+	detail.abilitySwitch.root.Size = UDim2.fromScale(switchWidth, 0.96)
+	detail.bondButton.Size = UDim2.fromScale(bondWidth, 0.96)
+	detail.bondButton.Position = UDim2.fromScale(1 - bondWidth / 2, 0.5)
 
 	-- Tactile 3D Bond arcade button beside the [ULTIMATE | PASSIVE] switcher
 	detail.bondButton.Visible = isOwned
@@ -534,7 +542,9 @@ local function refresh(detail: HeroDetailView)
 	detail.heroImage.Image = img
 	detail.heroImage.BackgroundTransparency = if img == "" then 0 else 1
 	detail.heroImage.BackgroundColor3 = def.color
-	if lockedPreview or not isOwned then
+	-- Unused Secret and Divine copies wait in the BAG; the team button goes there.
+	local inBag = view.heroItems[heroId] or 0
+	if lockedPreview or (not isOwned and inBag == 0) then
 		detail.heroImage.ImageColor3 = Color3.fromRGB(10, 12, 22)
 	else
 		detail.heroImage.ImageColor3 = COLORS.White
@@ -547,7 +557,7 @@ local function refresh(detail: HeroDetailView)
 	local xp = if hero then hero.xp else 0
 	detail.levelLabel.Text = `LV. {level}`
 	detail.xpText.Text = if not isOwned
-		then "NOT RECRUITED"
+		then if inBag > 0 then `IN BAG x{inBag}` else "NOT RECRUITED"
 		elseif maxed then "MAX LEVEL"
 		else `{SuperheroTheme.withCommas(xp)} / {SuperheroTheme.withCommas(toNext)} XP`
 	detail.xpMeter.setValue(if maxed then 1 elseif isOwned then xp / math.max(toNext, 1) else 0, 0.2)
@@ -654,7 +664,10 @@ local function refresh(detail: HeroDetailView)
 	-- REMOVE / EQUIP / SWAP team button (SWAP opens the SWAP screen over the details). The team has
 	-- one entry per place (TeamSlots).
 	local inTeam = table.find(detail.draftTeam, heroId) ~= nil
-	if not isOwned then
+	if not isOwned and inBag > 0 then
+		detail.teamButton.setText("USE IN BAG")
+		detail.teamButton.setPalette(PAL_EQUIP)
+	elseif not isOwned then
 		detail.teamButton.setText("LOCKED")
 		detail.teamButton.setPalette(PAL_DISABLED)
 	elseif inTeam then
@@ -681,7 +694,7 @@ local function refresh(detail: HeroDetailView)
 	if not isOwned then
 		detail.levelUpButton.setText("LOCKED")
 		detail.levelUpButton.setPalette(PAL_DISABLED)
-		detail.costLabel.Text = "RECRUIT IN THE VAULT"
+		detail.costLabel.Text = if inBag > 0 then "USE THE COPY IN YOUR BAG" else "RECRUIT IN THE VAULT"
 		detail.costLabel.TextColor3 = COLORS.Muted
 	elseif maxed then
 		detail.levelUpButton.setText("MAX LEVEL")
@@ -1299,9 +1312,15 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		zIndex = 8,
 		ultimateLabel = "ULT",
 		passiveLabel = "PASSIVE",
-		onChange = function(showingPassive: boolean)
-			ultCardStroke.Color = if showingPassive then COLORS.PurpleLight else COLORS.Gold
-			ultBolt.Image = if showingPassive then UiIcons.Spark else UiIcons.Power
+		onChange = function(side: AbilitySwitch.Side)
+			ultCardStroke.Color = if side == "Passive"
+				then COLORS.PurpleLight
+				elseif side == "TeamUp" then COLORS.Cyan
+				else COLORS.Gold
+			ultBolt.Image = if side == "Passive"
+				then UiIcons.Spark
+				elseif side == "TeamUp" then UiIcons.Bond
+				else UiIcons.Power
 		end,
 	})
 

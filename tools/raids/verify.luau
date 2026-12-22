@@ -42,8 +42,13 @@ local hero = data.heroes.Mpaku
 data.heroes.Mpaku = nil
 assert(not prog.prepare(data, it, "Normal", squad), "unowned hero")
 data.heroes.Mpaku = hero
+-- Without a squad, a solo raid follows the active team, even one with empty places.
 data.team = { "Mpaku", "", "", "" }
-assert(#assert(prog.prepare(data, it, "Normal", nil), "Fallback roster").squad == 4, "default team")
+assert(#assert(prog.prepare(data, it, "Normal", nil), "Partial team").squad == 1, "partial team")
+data.team = { "", "", "", "" }
+assert(not prog.prepare(data, it, "Normal", nil), "empty team")
+data.team = table.clone(squad)
+assert(#assert(prog.prepare(data, it, "Normal", nil), "Active team").squad == 4, "active team")
 local rng = Random.new(94)
 local trials = 0
 local checks = 0

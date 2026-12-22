@@ -1,6 +1,7 @@
 --!strict
 -- Runs the heroes' passives (HeroDefinitions' passive, and the passives of the gear pieces each wears,
--- GearDefinitions; what a passive is made of is in Features/Heroes/Passives) inside a battle. BattleSim calls it at the moments that matter: a hero
+-- GearDefinitions, and the status effect of its team-up, TeamUps; what a passive is made of is in
+-- Features/Heroes/Passives) inside a battle. BattleSim calls it at the moments that matter: a hero
 -- joining a battle (setup), a wave starting, an attack (before and after it lands), a hit landing
 -- on a hero, a dodge, a hero hurt, a hero about to fall, anyone falling, an ultimate, and each
 -- tick. It asks it for what passives change: damage, attack speed, energy, dodge, targets, which
@@ -25,8 +26,11 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+local TeamUpDefinitions = require(ReplicatedStorage.Features.TeamUps.TeamUpDefinitions)
+local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
 
+type TeamUp = TeamUpDefinitions.TeamUp
 type Block = Passives.Block
 type Effect = Passives.Effect
 type Condition = Passives.Condition
@@ -81,8 +85,8 @@ type Empower = { attacks: number, value: number, origin: Effect? }
 type State = {
 	blocks: { Block },
 	per: { BlockState },
-	-- For a gear piece's block, the piece's passive's name (the screen says it when it fires); nil for
-	-- the hero's own.
+	-- For a gear piece's block, the piece's passive's name, and for its team-up's, the team-up's (the
+	-- screen says it when it fires); nil for the hero's own.
 	names: { [number]: string },
 	-- Normal attacks: in the battle, and in this wave.
 	attacks: number,
@@ -438,6 +442,15 @@ local function receivers(battle: Battle, owner: Fighter, to: Passives.Who, conte
 		local list = {}
 		for _, hero in api.livingHeroes(battle) do
 			if hero ~= skip then
+				table.insert(list, hero)
+			end
+		end
+		return list
+	elseif to == "Pair" then
+		-- The owner and its team-up partner, whichever of them stand.
+		local list = {}
+		for _, hero in api.livingHeroes(battle) do
+			if hero == owner or (owner.teamUp ~= nil and hero.teamUp == owner.teamUp) then
 				table.insert(list, hero)
 			end
 		end
@@ -1007,8 +1020,9 @@ end
 
 -- Sets up the hero's passives as it joins a battle: its own, then each worn piece's at the piece's
 -- grade (and with an Origin Boss piece's origin bonus on a hero of its origin, GearStats), with the
--- stats their "Always" blocks give.
-function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?)
+-- stats their "Always" blocks give, then its team-up's status effect (TeamUps) if its partner is on
+-- the team.
+function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?, teamUp: TeamUp?)
 	local definition = HeroDefinitions[hero.defId]
 	local blocks: { Block } = {}
 	local names: { [number]: string } = {}
@@ -1034,6 +1048,10 @@ function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?)
 				names[#blocks] = passive.name
 			end
 		end
+	end
+	if teamUp then
+		table.insert(blocks, TeamUps.block(teamUp))
+		names[#blocks] = teamUp.name
 	end
 	if #blocks == 0 then
 		hero.passive = nil

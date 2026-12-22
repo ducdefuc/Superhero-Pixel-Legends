@@ -39,6 +39,7 @@ local function pack(l: Lot)
 		l.bids,
 		l.ends,
 		l.version,
+		i.rolls or false,
 	})
 end
 local function unpackLot(id: string, value: string): Lot
@@ -53,6 +54,8 @@ local function unpackLot(id: string, value: string): Lot
 			count = v[4],
 			quality = if v[5] >= 0 then v[5] else nil,
 			rank = v[6],
+			-- (Listings from before pieces had rolls have none.)
+			rolls = v[13] or nil,
 		},
 		start = v[7],
 		bid = v[8],

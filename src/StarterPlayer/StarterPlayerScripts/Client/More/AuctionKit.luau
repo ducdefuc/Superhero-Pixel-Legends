@@ -117,7 +117,7 @@ function K.details(item)
 	local id, q, r = item.id, item.quality, item.rank
 	local lines = {}
 	if item.kind == "Gear" then
-		table.insert(lines, table.concat(Gear.describe(id, q, r), " • "))
+		table.insert(lines, table.concat(Gear.describe(id, q, r, item.rolls), " • "))
 		local passive, effect = Gear.describePassive(id, q, nil)
 		if passive then
 			table.insert(lines, passive .. " • " .. (effect or ""))
@@ -153,7 +153,7 @@ function K.picture(parent: GuiObject, item, x: number, y: number, w: number, h: 
 	if item.kind == "Gear" then
 		Kit.showGear(art, id)
 	elseif item.kind == "Heroes" then
-		Kit.showArt(art, id, true, false)
+		Kit.showArt(art, id, true, true)
 	elseif item.kind == "Pets" then
 		art.Image = Sheets.pets[id].portrait.image
 	elseif item.kind == "Bags" then

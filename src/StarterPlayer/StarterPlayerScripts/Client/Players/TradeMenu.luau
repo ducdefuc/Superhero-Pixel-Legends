@@ -91,18 +91,20 @@ local function describe(item: Item): (string, string, string, string)
 	local id, q, r = item.id, item.quality or 0, item.rank or 0
 	local roll = string.format("%.2f%%", q * 100)
 	if item.kind == "Gear" then
-		return Gear[id].name,
-			Gear[id].rarity,
-			`{GearStats.grade(q)}  +{r}`,
-			roll .. "   " .. table.concat(GearStats.describe(id, q, r), "  •  ")
+		-- More than three stats take a second line.
+		local stats = GearStats.describe(id, q, r, item.rolls)
+		local text = roll .. "   " .. table.concat(stats, "  •  ", 1, math.min(#stats, 3))
+		if #stats > 3 then
+			text ..= "\n" .. table.concat(stats, "  •  ", 4)
+		end
+		return Gear[id].name, Gear[id].rarity, `{GearStats.grade(q)}  +{r}`, text
 	elseif item.kind == "Pets" then
 		return Pets[id].name,
 			Pets[id].rarity,
 			`{PetStats.grade(q)}  {r}★`,
 			roll .. "   " .. PetStats.describePassive(id, q, r)
 	elseif item.kind == "Heroes" then
-		local source = if item.paid then "PAID" else "EARNED"
-		return Heroes[id].name, Heroes[id].rarity, `x{item.count}`, source .. "   •   UNOPENED COPY"
+		return Heroes[id].name, Heroes[id].rarity, `x{item.count}`, "UNOPENED HERO COPY"
 	elseif item.kind == "Bags" then
 		return Bosses.byBag[id].bagName, "Legendary", `x{item.count}`, "UNOPENED WORLD BOSS LOOT BAG"
 	end
@@ -136,7 +138,7 @@ local function tile(
 	if item.kind == "Gear" then
 		Kit.showGear(art, id)
 	elseif item.kind == "Heroes" then
-		Kit.showArt(art, id, true, false)
+		Kit.showArt(art, id, true, true)
 	elseif item.kind == "Pets" then
 		local pet = Sheets.pets[id]
 		art.Image = if pet then pet.portrait.image else ""
@@ -146,9 +148,6 @@ local function tile(
 		art.Image = Icons.Pets.EggIcon
 	end
 	label(root, "Amount", badge, C.GoldLight, 0.06, 0.74, 0.88, 0.195)
-	if item.paid then
-		label(root, "Source", "PAID", blue, 0.08, 0.06, 0.84, 0.16)
-	end
 	if marked then
 		local flag = Kit.frame("Selected", Color3.fromRGB(18, 118, 78), at(0.06, 0.34), at(0.88, 0.26), root)
 		flag.ZIndex = 10
@@ -348,16 +347,26 @@ function Menu.create(parent: Frame)
 		local item = selected
 		if not item then
 			label(body, "Hint", "TAP AN ITEM TO VIEW OR ADD IT", C.White, 0.02, 0.725, 0.96, 0.041)
-			local hint = if tab == "Heroes" and not state.paid
-				then "PAID COPIES UNAVAILABLE FOR THIS TRADE"
-				else "CHANGING EITHER OFFER RESETS BOTH LOCKS"
-			label(body, "Rule", hint, muted, 0.02, 0.783, 0.96, 0.032)
+			label(body, "Rule", "CHANGING EITHER OFFER RESETS BOTH LOCKS", muted, 0.02, 0.783, 0.96, 0.032)
 			return
 		end
 		local name, rarity, badge, details = describe(item)
 		local info = if fromPartner then "RECEIVE" else string.upper(rarity)
 		label(body, "Item", string.upper(name) .. "  " .. badge, C.White, 0.01, 0.715, 0.515, 0.043, true)
-		label(body, "Details", info .. "  •  " .. string.upper(details), blue, 0.01, 0.777, 0.515, 0.035, true)
+		-- Gear is one of a kind, so its stats can use the room the quantity buttons take for a stack.
+		local wide = if item.kind == "Gear" then 0.8 else 0.515
+		local tall = string.find(details, "\n", 1, true) ~= nil
+		label(
+			body,
+			"Details",
+			info .. "  •  " .. string.upper(details),
+			blue,
+			0.01,
+			if tall then 0.766 else 0.777,
+			wide,
+			if tall then 0.08 else 0.035,
+			true
+		)
 		if fromPartner then
 			return
 		end
@@ -422,10 +431,7 @@ function Menu.create(parent: Frame)
 			end
 			for j, item in items do
 				local name, _, badge = describe(item)
-				local extra = if item.quality
-					then string.format(" %.2f%%", item.quality * 100)
-					elseif item.paid then " PAID"
-					else ""
+				local extra = if item.quality then string.format(" %.2f%%", item.quality * 100) else ""
 				local y = 0.063 + (j - 1) * 0.15
 				label(frame, "Name", string.upper(name), C.White, 0.035, y, 0.57, 0.092, true)
 				label(frame, "Amount", badge .. extra, C.GoldLight, 0.62, y, 0.35, 0.092)

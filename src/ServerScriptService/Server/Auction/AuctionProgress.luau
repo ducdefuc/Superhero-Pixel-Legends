@@ -63,7 +63,7 @@ function Progress.reserve(
 		if not Rules.amount(price) or not Rules.amount(count) then
 			return nil, "ENTER A WHOLE PRICE AND QUANTITY"
 		end
-		for _, pick in Tradeable.list(data, false, true) do
+		for _, pick in Tradeable.list(data, true) do
 			if pick.key == key and count <= pick.count and pick.equipped == wearer then
 				item = pick
 				pick.count = count

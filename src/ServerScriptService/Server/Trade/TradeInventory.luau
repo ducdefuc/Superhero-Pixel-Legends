@@ -3,6 +3,7 @@ local F = game:GetService("ReplicatedStorage").Features
 local Data = require(F.PlayerData.PlayerDataTypes)
 local Config = require(F.Trade.TradeConfig)
 local Passes = require(F.Shop.Passes)
+local GearRolls = require(F.Gear.GearRolls)
 local Tradeable = require(F.Auction.Tradeable)
 type Save = Data.SaveData
 type Item = Config.Item
@@ -25,8 +26,8 @@ function Inventory.eligible(data: Save?): string?
 	return nil
 end
 
-function Inventory.list(data: Save, allowPaid: boolean): { Item }
-	return Tradeable.list(data, allowPaid, false)
+function Inventory.list(data: Save): { Item }
+	return Tradeable.list(data, false)
 end
 
 local function find(items: { Item }, key: string): (Item?, number?)
@@ -78,8 +79,8 @@ local function slots(items: { Item }, kind: string): number
 	return n
 end
 
-function Inventory.check(data: Save, offer: { Item }, incoming: { Item }, paid: boolean): string?
-	local bag = Inventory.list(data, paid)
+function Inventory.check(data: Save, offer: { Item }, incoming: { Item }): string?
+	local bag = Inventory.list(data)
 	local seen: { [string]: boolean } = {}
 	if #offer > Config.SLOTS then
 		return "TOO MANY ITEMS"
@@ -92,7 +93,6 @@ function Inventory.check(data: Save, offer: { Item }, incoming: { Item }, paid: 
 			or live.id ~= item.id
 			or live.kind ~= item.kind
 			or live.uid ~= item.uid
-			or live.paid ~= item.paid
 			or live.quality ~= item.quality
 			or live.rank ~= item.rank
 			or item.count % 1 ~= 0
@@ -137,12 +137,8 @@ function Inventory.take(data: Save, item: Item)
 		data.eggs -= item.count
 	else
 		local stack = data.heroItems[item.id]
-		if item.paid then
-			stack.paid -= item.count
-		else
-			stack.earned -= item.count
-		end
-		if stack.paid + stack.earned == 0 then
+		stack.earned -= item.count
+		if stack.earned == 0 then
 			data.heroItems[item.id] = nil
 		end
 	end
@@ -154,10 +150,15 @@ function Inventory.grant(data: Save, item: Item, commit: boolean)
 		if commit then
 			data.nextGearId += 1
 		end
-		table.insert(
-			data.gear,
-			{ id = uid, gearId = item.id, hero = "", quality = item.quality :: number, level = item.rank :: number }
-		)
+		table.insert(data.gear, {
+			id = uid,
+			gearId = item.id,
+			hero = "",
+			quality = item.quality :: number,
+			-- (An item put up for auction before pieces had rolls gets the ones its quality rolls.)
+			rolls = if item.rolls then table.clone(item.rolls) else GearRolls.roll(item.id, item.quality :: number),
+			level = item.rank :: number,
+		})
 	elseif item.kind == "Pets" then
 		local uid = if commit then data.nextPetId else item.uid :: number
 		if commit then
@@ -174,12 +175,8 @@ function Inventory.grant(data: Save, item: Item, commit: boolean)
 	elseif item.kind == "Eggs" then
 		data.eggs += item.count
 	else
-		local stack = data.heroItems[item.id] or { paid = 0, earned = 0 }
-		if item.paid then
-			stack.paid += item.count
-		else
-			stack.earned += item.count
-		end
+		local stack = data.heroItems[item.id] or { earned = 0 }
+		stack.earned += item.count
 		data.heroItems[item.id] = stack
 	end
 end

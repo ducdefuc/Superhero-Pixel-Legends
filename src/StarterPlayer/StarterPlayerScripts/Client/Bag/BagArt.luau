@@ -109,7 +109,9 @@ function BagArt.showEntry(picture: Picture, entry: Entry)
 	image.ScaleType = Enum.ScaleType.Fit
 	image.ResampleMode = Enum.ResamplerMode.Pixelated
 	if item and item.heroId then
-		MenuKit.showArt(image, item.heroId, true, false)
+		-- The whole hero, as on the hero cards: the icon is a crop for boxed portraits, and its cut
+		-- edges show on an open tile.
+		MenuKit.showArt(image, item.heroId, true, true)
 	elseif item and item.icon then
 		image.Image = item.icon
 	else

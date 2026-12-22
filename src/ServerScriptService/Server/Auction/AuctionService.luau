@@ -92,7 +92,7 @@ local function show(p: Player)
 	elseif v.tab ~= "HOW TO" then
 		local source = {}
 		if v.tab == "SELL" then
-			for _, item in Tradeable.list(d, false, true) do
+			for _, item in Tradeable.list(d, true) do
 				if v.filter == "ALL" or Tradeable.filter(item) == v.filter then
 					table.insert(source, item)
 				end

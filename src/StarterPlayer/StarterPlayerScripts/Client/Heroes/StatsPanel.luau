@@ -57,7 +57,7 @@ local HELP: { { text: string, color: Color3 } } = {
 		color = COLORS.GoldLight,
 	},
 	{
-		text = "THE GREEN +NUMBER IS WHAT GEAR AND YOUR PET ADD ON TOP OF THE HERO.",
+		text = "THE GREEN +NUMBER IS WHAT GEAR, YOUR PET AND A TEAM-UP ADD ON TOP OF THE HERO.",
 		color = COLORS.EmeraldLight,
 	},
 	{

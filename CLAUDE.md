@@ -42,6 +42,8 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   is there.
 - **Leaderboard:** for the leaderboards (the six boards, the shared stores, the page), read
   `docs/LEADERBOARD.md` first; its batches are LB1 to LB3 and its Status table is there.
+- **Team-ups:** for the 23 hero pairs (their stat bonus and status effect), read `docs/TEAM_UPS.md`
+  first.
 - **Building in batches:** use the `build-batch` skill. The build order and the Status table are in
   `docs/BUILD_PLAN.md`; one batch per session, and update the Status table after each batch.
 - **Checks:** Selene and StyLua on changed files plus a Rojo build run automatically when you finish

@@ -2,15 +2,17 @@
 -- What a piece of gear gives, for the server's battle and the menus alike: its stats at its
 -- quality, its grade's letter, what a hero's gear adds up to, and the words the menus show.
 --
--- A piece is worth GearConfig.RARITY_POINTS for its rarity (its act doesn't change it), times its
--- strength: from GearConfig.WORST_STRENGTH at quality 0 to 1 at quality 1, times its power-up
--- level's scale (GearConfig.LEVEL_GAIN a level). Its stats share those points out by their weights
--- (GearDefinitions), and each point buys GearConfig.POINT of its stat.
+-- A piece's stats are worth GearConfig.RARITY_POINTS times STAT_TOTAL for its rarity (its act
+-- doesn't change it). They share those points out (GearRolls.shares), and each gets its share times
+-- the strength of its own roll, from GearConfig.WORST_STRENGTH at 0 to 1 at 1, and its power-up
+-- level's scale (GearConfig.LEVEL_GAIN a level). Each point buys GearConfig.POINT of its stat. The
+-- rolls average the piece's quality, so two pieces of the same quality are worth the same in all.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearRolls = require(ReplicatedStorage.Features.Gear.GearRolls)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
@@ -18,6 +20,7 @@ local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 type Bonus = GearTypes.Bonus
 type GearSave = GearTypes.GearSave
 type Grade = GearConfig.Grade
+type Rolls = GearTypes.Rolls
 type Slot = GearTypes.Slot
 type Stat = GearTypes.Stat
 
@@ -71,20 +74,40 @@ function GearStats.levelScale(level: number?): number
 	return 1 + GearConfig.LEVEL_GAIN * math.clamp(level or 0, 0, GearConfig.MAX_LEVEL)
 end
 
--- The piece's stats at this quality and power-up level (+0 if not given; only the stats it raises).
-function GearStats.stats(gearId: string, quality: number, level: number?): { [Stat]: number }
+-- The piece's stats at this quality and power-up level (+0 if not given; only the stats it has).
+-- `rolls` are an owned piece's own; without them they're the ones this quality rolls (GearRolls.roll).
+function GearStats.stats(gearId: string, quality: number, level: number?, rolls: Rolls?): { [Stat]: number }
 	local definition = GearDefinitions[gearId]
 	local stats: { [Stat]: number } = {}
 	if definition == nil then
 		return stats
 	end
 	local points = (GearConfig.RARITY_POINTS[definition.rarity] or 0)
-		* GearStats.strength(quality)
+		* (GearConfig.STAT_TOTAL[definition.rarity] or 1)
 		* GearStats.levelScale(level)
-	for stat, weight in definition.stats do
-		stats[stat] = points * weight * (GearConfig.POINT[stat] or 0)
+	local mainShare, extraShare = GearRolls.shares(definition.rarity)
+	for stat, roll in rolls or GearRolls.roll(gearId, quality) do
+		local share = if stat == definition.main then mainShare else extraShare
+		stats[stat] = points * share * GearStats.strength(roll) * (GearConfig.POINT[stat] or 0)
 	end
 	return stats
+end
+
+-- The stats in `stats` in the order the menus list them: the piece's main stat first, then the
+-- others in STAT_ORDER.
+function GearStats.order(gearId: string, stats: { [Stat]: number }): { Stat }
+	local definition = GearDefinitions[gearId]
+	local main = if definition then definition.main else nil
+	local order: { Stat } = {}
+	if main and stats[main] then
+		table.insert(order, main)
+	end
+	for _, stat in GearStats.STAT_ORDER do
+		if stat ~= main and stats[stat] then
+			table.insert(order, stat)
+		end
+	end
+	return order
 end
 
 -- Nothing: a hero with no gear.
@@ -106,7 +129,7 @@ end
 -- Adds the piece's stats to `bonus`.
 local function addPiece(bonus: Bonus, piece: GearSave)
 	local total = bonus :: any
-	for stat, value in GearStats.stats(piece.gearId, piece.quality, piece.level) do
+	for stat, value in GearStats.stats(piece.gearId, piece.quality, piece.level, piece.rolls) do
 		total[stat] += value
 	end
 end
@@ -160,22 +183,46 @@ function GearStats.describeStat(stat: Stat, value: number): string
 	return `+{number(value * 100)}% {GearStats.STAT_NAMES[stat]}`
 end
 
--- The piece's stats at this quality and power-up level, one line each, in STAT_ORDER.
-function GearStats.describe(gearId: string, quality: number, level: number?): { string }
-	local stats = GearStats.stats(gearId, quality, level)
+-- The piece's stats at this quality and power-up level (and with these rolls, see GearStats.stats),
+-- one line each, its main stat first.
+function GearStats.describe(gearId: string, quality: number, level: number?, rolls: Rolls?): { string }
+	local stats = GearStats.stats(gearId, quality, level, rolls)
 	local lines = {}
-	for _, stat in GearStats.STAT_ORDER do
-		local value = stats[stat]
-		if value then
-			table.insert(lines, GearStats.describeStat(stat, value))
-		end
+	for _, stat in GearStats.order(gearId, stats) do
+		table.insert(lines, GearStats.describeStat(stat, stats[stat]))
 	end
 	return lines
 end
 
--- An owned piece's stats, one line each: its quality and its power-up level.
+-- An owned piece's stats, one line each: its rolls and its power-up level.
 function GearStats.describePiece(piece: GearSave): { string }
-	return GearStats.describe(piece.gearId, piece.quality, piece.level)
+	return GearStats.describe(piece.gearId, piece.quality, piece.level, piece.rolls)
+end
+
+-- "+3 RANDOM STATS": the extra stats a piece that isn't owned yet will roll, or nil for a piece with
+-- only its main stat.
+function GearStats.describeExtras(gearId: string): string?
+	local definition = GearDefinitions[gearId]
+	local extras = if definition then GearRolls.count(definition.rarity) - 1 else 0
+	if extras <= 0 then
+		return nil
+	end
+	return `+{extras} RANDOM STAT{if extras == 1 then "" else "S"}`
+end
+
+-- What the menus say a piece that isn't owned yet gives, at the best roll: its main stat, then how
+-- many random ones.
+function GearStats.preview(gearId: string): { string }
+	local definition = GearDefinitions[gearId]
+	if definition == nil then
+		return {}
+	end
+	local lines = { GearStats.describeStat(definition.main, GearStats.stats(gearId, 1)[definition.main]) }
+	local extras = GearStats.describeExtras(gearId)
+	if extras then
+		table.insert(lines, extras)
+	end
+	return lines
 end
 
 -- Whether the piece's origin bonus works for a hero of `origin`: an Origin Boss piece on a hero of

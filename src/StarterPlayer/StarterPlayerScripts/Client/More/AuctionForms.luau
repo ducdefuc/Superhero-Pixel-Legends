@@ -111,13 +111,16 @@ function Forms.sell(root, v, inspect, submit)
 		text(panel, name, x, if single then 0.084 else 0.057, width, 0.083, color, true)
 		text(panel, kind, x, if single then 0.205 else 0.16, width, 0.052, P.Muted, true)
 		local lines = K.details(item)
+		local about = lines[2] or lines[1]
+		-- A piece of gear's four to six stats take the whole space down to the price.
+		local long = single and #about > 48
 		local detail = text(
 			panel,
-			StatusEffects.richText(lines[2] or lines[1], true),
+			StatusEffects.richText(about, true),
 			x,
-			if single then 0.305 else 0.231,
+			if long then 0.28 elseif single then 0.305 else 0.231,
 			width,
-			if single then 0.084 else 0.056,
+			if long then 0.16 elseif single then 0.084 else 0.056,
 			P.White,
 			true
 		)

@@ -14,7 +14,6 @@ type Trade = {
 	version: number,
 	expires: number,
 	unlock: number,
-	paid: boolean,
 }
 type Adapter = {
 	now: () -> number,
@@ -22,7 +21,6 @@ type Adapter = {
 	find: (number) -> Player?,
 	profile: (Player) -> any,
 	challenged: ((Player) -> boolean)?,
-	paid: (Player) -> boolean,
 	send: (Player, string, any) -> (),
 	changed: (Player) -> (),
 	settle: (string, any, any) -> boolean?,
@@ -58,7 +56,6 @@ function Session.new(api: Adapter)
 			partner = other.player.Name,
 			display = other.player.DisplayName,
 			sent = me == t.a,
-			paid = t.paid,
 			mine = me.offer,
 			theirs = other.offer,
 			ready = me.ready,
@@ -134,16 +131,13 @@ function Session.new(api: Adapter)
 			version = 1,
 			expires = now + Config.INVITE_SECONDS,
 			unlock = 0,
-			paid = false,
 		}
 		active[player], active[partner] = t, t
 		sync(t)
 	end
 	local function check(t: Trade): string?
 		local a, b = t.a, t.b
-		local paid = t.paid and api.paid(a.player) and api.paid(b.player)
-		return Inventory.check(a.profile.Data, a.offer, b.offer, paid)
-			or Inventory.check(b.profile.Data, b.offer, a.offer, paid)
+		return Inventory.check(a.profile.Data, a.offer, b.offer) or Inventory.check(b.profile.Data, b.offer, a.offer)
 	end
 	local function exchange(t: Trade)
 		local a, b = t.a, t.b
@@ -207,10 +201,9 @@ function Session.new(api: Adapter)
 			if action ~= "Accept" or me ~= t.b then
 				return
 			end
-			t.paid = api.paid(p) and api.paid(other.player)
 			t.phase = "Offer"
 			for _, s in { me, other } do
-				s.bag = Inventory.list(s.profile.Data, t.paid)
+				s.bag = Inventory.list(s.profile.Data)
 			end
 		elseif action == "Edit" and t.phase == "Offer" then
 			if not Inventory.edit(me.offer, me.bag, key, count) then

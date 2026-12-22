@@ -11,6 +11,7 @@ local r = game.ReplicatedStorage.Features
 local server = game.ServerScriptService.Server
 local sim = require(server.Battle.BattleSim)
 local progress = require(server.PlayerData.Progress)
+local armory = require(server.Gear.Armory)
 local stats = require(r.Heroes.HeroStats)
 local pets = require(r.Pets.PetStats)
 local config = require(r.WorldBoss.WorldBossConfig)
@@ -31,6 +32,10 @@ local function squad(level, grade, bond, upgrade, maxed)
 	if maxed then
 		progress.maxEverything(data)
 	end
+	if upgrade then
+		-- The test save holds only the first 100 pieces, not all of the kits' ones.
+		data.gear = {}
+	end
 	local team, power = {}, 0
 	for k, id in progress.bestTeam(data, nil) do
 		if k > 4 then
@@ -41,12 +46,10 @@ local function squad(level, grade, bond, upgrade, maxed)
 		h.grade = grade or 0
 		h.bondLevel = bond or 1
 		if upgrade then
-			for _, piece in data.gear do
-				if table.find(kits[k], piece.gearId) and piece.hero == "" then
-					piece.hero = id
-					piece.level = upgrade
-					piece.quality = 1
-				end
+			for _, gearId in kits[k] do
+				local piece = assert(armory.give(data, gearId, 1), "Missing benchmark gear " .. gearId)
+				piece.hero = id
+				piece.level = upgrade
 			end
 		end
 		if maxed then

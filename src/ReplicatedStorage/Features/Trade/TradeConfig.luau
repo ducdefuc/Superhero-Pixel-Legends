@@ -1,6 +1,9 @@
 --!strict
+local GearTypes = require(script.Parent.Parent.Gear.GearTypes)
+
 -- The client only sends the key of one of its own items and the requested count.
--- quality and rank are snapshots of the specific copy both players review.
+-- quality, rank and rolls (a piece of gear's stats) are snapshots of the specific copy both players
+-- review.
 export type Item = {
 	key: string,
 	kind: string,
@@ -9,7 +12,7 @@ export type Item = {
 	uid: number?,
 	quality: number?,
 	rank: number?,
-	paid: boolean?,
+	rolls: GearTypes.Rolls?,
 	equipped: string?,
 }
 export type Pending = {

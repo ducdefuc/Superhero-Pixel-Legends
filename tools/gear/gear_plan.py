@@ -145,20 +145,39 @@ ORIGIN_BONUS = 1.25
 # batch W2, implemented in W6.
 WORLD_BOSSES = ["Galaxus", "Infinity", "The Above All"]
 
-# Weapons: attack (weight 1) and one stat that fits (0.3). Armor: max HP (1) and one (0.3). Accessories: two
-# stats (0.65 each). Every piece is worth 1.3 times its points, as now.
-W = lambda extra: {"attack": 1, extra: 0.3}  # noqa: E731
-A = lambda extra: {"maxHp": 1, extra: 0.3}  # noqa: E731
-C = lambda a, b: {a: 0.65, b: 0.65}  # noqa: E731
+# A piece's stats (owner, 2026-12-22): one more for each rarity, a fixed main stat and random extra ones, worth
+# STAT_TOTAL times its points in all: 1.3 as when every piece had two, and a little more from Legendary up, so an average
+# full set still gives the POWER it did (measured in Studio, 2026-12-22). The numbers are GearConfig's.
+STAT_TOTAL = {"Rare": 1.3, "Epic": 1.3, "Legendary": 1.35, "Mythic": 1.37, "Secret": 1.44, "Divine": 1.39}
+STAT_COUNT = {"Rare": 1, "Epic": 2, "Legendary": 3, "Mythic": 4, "Secret": 5, "Divine": 6}
+MAIN_SHARE = {"Rare": 1, "Epic": 0.75, "Legendary": 0.6, "Mythic": 0.5, "Secret": 0.45, "Divine": 0.4}
+FAVORED_WEIGHT = 3
+EXTRA_POOL = {
+    "Weapon": ["maxHp", "attackSpeed", "critChance", "critDamage", "energyGain", "special", "lifesteal"],
+    "Armor": ["attack", "attackSpeed", "critChance", "energyGain", "lifesteal", "damageReduction", "dodge"],
+    "Accessory": ["attack", "maxHp", "attackSpeed", "critChance", "critDamage", "energyGain", "special", "lifesteal",
+                  "damageReduction", "dodge"],
+}
+
+
+def S(main, favored=None, always=False):
+    """A piece's main stat, the extra stat it rolls most often (none for a Rare piece, which has no extras), and
+    whether it always rolls that one (a passive that needs a dodge)."""
+    return {"main": main, "favored": favored, "always": always}
+
+
+# A weapon's main stat is attack and an armor's max HP.
+W = lambda favored=None, always=False: S("attack", favored, always)  # noqa: E731
+A = lambda favored=None, always=False: S("maxHp", favored, always)  # noqa: E731
 
 # ---------------------------------------------------------------- Act 1 · Cowseye
-G(1, "BaseballBat", W("critDamage"),
+G(1, "BaseballBat", W(),
   Passive("Sweet Spot", "Each attack has a 20% chance to deal 55% more damage.", bp=ATTACKS * 0.2 * hit(0.55)))
-G(1, "BrassKnuckles", W("attackSpeed"),
+G(1, "BrassKnuckles", W(),
   Passive("Double Tap", "Every 3rd attack strikes its target again for 0.35x attack.", bp=ATTACKS / 3 * hit(0.35)))
-G(1, "StreetFighterJacket", A("dodge"),
+G(1, "StreetFighterJacket", S("dodge"),
   Passive("Duck and Weave", "After it dodges, its next attack deals 110% more damage.", bp=DODGES * hit(1.1)))
-G(1, "GangBandana", C("critChance", "energyGain"),
+G(1, "GangBandana", S("critChance"),
   Passive("Street Cred", "Each enemy it finishes gives it 10 energy.", bp=KILLS * energy(10)))
 G(1, "ReinforcedCrowbar", W("critChance"),
   Passive("Pry Open", "Its first attack on each enemy breaks its armor 10% for 2 s.", bp=NEW_ENEMIES * debuff("ArmorBreak", 2, 0.1, focus=True)))
@@ -178,24 +197,24 @@ G(1, "CowseyesAdamantiumSai", W("critDamage"),
           "Three spinning sai streak out one after another, each leaving a red slash on its enemy."))
 
 # ---------------------------------------------------------------- Act 2 · Bosspin
-G(2, "TommyGun", W("attackSpeed"),
+G(2, "TommyGun", W(),
   Passive("Long Burst", "Every 5th attack sprays every enemy in place for 0.2x attack each.",
           bp=ATTACKS / 5 * hit(0.2, 3)))
-G(2, "MafiaSuit", A("damageReduction"),
+G(2, "MafiaSuit", A(),
   Passive("Keep It Buttoned", "When it's hit (at most once every 6 s), that hit is halved.", bp=12 / 6 * heal(HIT_SIZE / 2)))
-G(2, "GoldenWatch", C("attackSpeed", "energyGain"),
+G(2, "GoldenWatch", S("attackSpeed"),
   Passive("On the Minute", "Every 12 s in a fight, it gains 8 energy.", bp=energy(8)))
-G(2, "BodyguardVest", A("damageReduction"),
+G(2, "BodyguardVest", A(),
   Passive("Under the Jacket", "When another hero drops below 40% HP (once each a wave), that hero gets a Shield of "
           "6% of its max HP.", bp=0.3 * 60 * 0.06))
 G(2, "EnforcersKnuckles", W("critDamage"),
   Passive("Shakedown", "It deals 30% more damage to Elites and Bosses.", points=stat("attack", 0.3, TOUGH)))
-G(2, "SyndicateSignetRing", C("attack", "special"),
+G(2, "SyndicateSignetRing", S("attack", "special"),
   Passive("Pay Up", "Each enemy it finishes gives every hero 3.5 energy.", bp=KILLS * energy(3.5, 4)))
 G(2, "BosspinsWhiteSuit", A("damageReduction"),
   Passive("Untouchable Entrance", "At the start of each wave: a Shield of 8% of its max HP, and Guard 10% for 3 s.",
           bp=shield(0.08) + buff("Guard", 3, 0.1)))
-G(2, "BosspinsDiamondRing", C("critChance", "critDamage"),
+G(2, "BosspinsDiamondRing", S("critChance", "critDamage"),
   Passive("Diamond Due", "Its ultimate breaks the armor of every enemy in place 10% for 4 s.",
           bp=debuff("ArmorBreak", 4, 0.1, enemies=3)))
 G(2, "BosspinsEnergyCane", W("special"),
@@ -206,15 +225,15 @@ G(2, "BosspinsEnergyCane", W("special"),
           "The cane strikes the ground in a gold ring; diamond-bright shields close over the heroes."))
 
 # ---------------------------------------------------------------- Act 3 · Cross Skeleton
-G(3, "CombatKnife", W("critChance"),
+G(3, "CombatKnife", W(),
   Passive("Find the Seam", "Its crits make the target Bleed (18% of attack a second, 4 s).", bp=CRITS * debuff("Bleed", 4, 0.18)))
-G(3, "TacticalHelmet", A("damageReduction"),
+G(3, "TacticalHelmet", A(),
   Passive("Radio Check", "Every 8 s it calls a target: the enemy with the most HP is Armor broken 12% for 3 s.",
           bp=12 / 8 * debuff("ArmorBreak", 3, 0.12)))
-G(3, "RiotShield", C("damageReduction", "maxHp"),
+G(3, "RiotShield", S("damageReduction"),
   Passive("Visor Down", "It takes 8% less damage from ranged enemies.",
           points=stat("damageReduction", 0.08, RANGED_HITS)))
-G(3, "CombatMedicPouch", C("maxHp", "energyGain"),
+G(3, "CombatMedicPouch", S("maxHp"),
   Passive("Field Dressing", "While below 50% HP, it regenerates 1.2% of its max HP a second.", bp=heal(LOW * 12 * 0.012)))
 G(3, "MercenaryAssaultRifle", W("attackSpeed"),
   Passive("Three-Round Burst", "Each attack has an 18% chance to fire three 0.35x attack shots at random enemies.", bp=ATTACKS * 0.18 * hit(0.35 * 3 * 0.9)))
@@ -222,7 +241,7 @@ G(3, "ReinforcedTacticalArmor", A("damageReduction"),
   Passive("Last Plate", "The first time each wave it drops below 30% HP, a plate breaks off and strikes the front "
           "enemy for 0.35x attack, and it gets Guard 15% for 3 s.", bp=hit(0.35) + buff("Guard", 3, 0.15),
           note="a guess: about once a round"))
-G(3, "CrossSkeletonsSkullMask", C("attack", "critDamage"),
+G(3, "CrossSkeletonsSkullMask", S("attack", "critDamage"),
   Passive("Last Rites", "It deals 40% more damage to enemies below 40% HP.", points=stat("attack", 0.4, LOW_TARGETS)))
 G(3, "CrossSkeletonsExoskeleton", A("attack"),
   Passive("Load-Bearing Frame", "Each hit it takes: 2% less damage taken until the wave ends (up to 10%).",
@@ -235,23 +254,23 @@ G(3, "CrossSkeletonsPowerGauntlets", W("critDamage"),
           "The gauntlets flare red; the punch cracks the ground in a blast, and a second blow lands with a flash."))
 
 # ---------------------------------------------------------------- Act 4 · Jobmaster, Cold Soldier
-G(4, "HydraRifle", W("critChance"),
+G(4, "HydraRifle", W(),
   Passive("Tracer Paint", "Its first attack each wave breaks its target's armor 10% for 3.5 s.",
           bp=debuff("ArmorBreak", 3.5, 0.1, focus=True)))
-G(4, "HydraCombatHelmet", A("damageReduction"),
+G(4, "HydraCombatHelmet", A(),
   Passive("Dig In", "Below 50% HP: it takes 10% less damage.", points=stat("damageReduction", 0.1, LOW)))
-G(4, "HydraBattleVest", A("energyGain"),
+G(4, "HydraBattleVest", A(),
   Passive("Rally Plate", "When it uses its ultimate, it gets a Shield of 6% of its max HP.", bp=shield(0.06)))
-G(4, "OfficersInsignia", C("energyGain", "special"),
+G(4, "OfficersInsignia", S("energyGain"),
   Passive("Chain of Command", "When another hero uses its ultimate, it gains 2.5 energy.", bp=OTHER_ULTS * energy(2.5)))
 G(4, "HydraHeavyCannon", W("special"),
   Passive("Bore Charge", "Its ultimate also fires a shell: 0.4x attack to every enemy in place and 0.5x to the enemy with the most HP.", bp=hit(0.4, 3) + hit(0.5)))
 G(4, "JobmastersSword", W("attackSpeed"),
   Passive("Parry", "When it's hit (at most once every 4 s), its next attack that lands Weakens its target 13% for "
           "2 s.", bp=12 / 4 * debuff("Weaken", 2, 0.13)))
-G(4, "JobmastersShield", C("damageReduction", "dodge"),
+G(4, "JobmastersShield", S("damageReduction", "dodge", always=True),
   Passive("Counter Read", "After it dodges, it strikes the attacker for 1.3x attack and gets a Shield of 6% of its max HP.", bp=DODGES * (hit(1.3) + shield(0.06))))
-G(4, "ColdSoldiersMask", C("critChance", "dodge"),
+G(4, "ColdSoldiersMask", S("critChance", "dodge"),
   Passive("Cold Start", "In the first 5 s of each wave: +10% crit chance and 6% faster attacks.", points=stat("critChance", 0.1, 5 / 12) + stat("attackSpeed", 0.06, 5 / 12)))
 G(4, "ColdSoldiersBionicArm", W("attackSpeed"),
   Passive("Bullet Catch", "When a ranged enemy's shot lands, half the time the arm catches it: half damage, and it "
@@ -262,14 +281,14 @@ G(4, "ColdSoldiersBionicArm", W("attackSpeed"),
           "The arm's plates shift and whir and its red star glows; the piston punch sends rings out."))
 
 # ---------------------------------------------------------------- Act 5 · Red Skeleton
-G(5, "HydraEnergyPistol", W("energyGain"),
+G(5, "HydraEnergyPistol", W(),
   Passive("Return Current", "Every 3rd attack gives it 2.5 energy.", bp=ATTACKS / 3 * energy(2.5)))
-G(5, "ScientistsGoggles", C("critChance", "critDamage"),
+G(5, "ScientistsGoggles", S("critChance"),
   Passive("Weak Point", "Its attacks deal 20% more damage to enemies with a debuff.",
           points=0.2 * 0.5 * 0.55 * 100))
-G(5, "ExperimentalCombatSuit", A("lifesteal"),
+G(5, "ExperimentalCombatSuit", A(),
   Passive("Stress Test", "The first time each wave it drops below 60% HP, it gains 8 energy.", bp=energy(8)))
-G(5, "EnergyCell", C("energyGain", "special"),
+G(5, "EnergyCell", S("energyGain"),
   Passive("Charge Ramp", "Each attack: +1% energy gain until the wave ends (up to 8%).",
           points=stat("energyGain", 0.052)))
 G(5, "TesseractPoweredRifle", W("special"),
@@ -277,7 +296,7 @@ G(5, "TesseractPoweredRifle", W("special"),
 G(5, "SuperSoldierArmor", A("attackSpeed"),
   Passive("Powered Joints", "Each hit it takes: +3% attack speed until the wave ends (up to 9%).",
           points=stat("attackSpeed", 0.065)))
-G(5, "SuperSoldierSerum", C("maxHp", "attack"),
+G(5, "SuperSoldierSerum", S("maxHp", "attack"),
   Passive("Second Wind Dose", "The first time each wave it drops below 50% HP: it heals 6% of its max HP and gets "
           "Haste 10% for 4 s.", bp=heal(0.06) + buff("Haste", 4, 0.1)))
 G(5, "RedSkeletonsCommandCoat", A("energyGain"),
@@ -291,13 +310,13 @@ G(5, "TesseractFragment", W("energyGain"),
           "A blue cube unfolds over the enemies, they flicker inside it, and it folds shut with a flash."))
 
 # ---------------------------------------------------------------- Act 6 · Zapper, Rino
-G(6, "SteelSledgehammer", W("critDamage"),
+G(6, "SteelSledgehammer", W(),
   Passive("Ringing Blow", "Its crits Stun their target for 0.4 s.", bp=CRITS * debuff("Stun", 0.4)))
-G(6, "IndustrialHelmet", A("damageReduction"),
+G(6, "IndustrialHelmet", A(),
   Passive("Hard-Hat Reflex", "The first hit it takes each wave: Guard 10% for 4 s.", bp=buff("Guard", 4, 0.1)))
-G(6, "ReinforcedSteelVest", A("damageReduction"),
+G(6, "ReinforcedSteelVest", A(),
   Passive("Angled Ribs", "Every hit it takes deals 0.14x its attack back to the attacker.", bp=HITS * hit(0.14)))
-G(6, "HydraulicBracers", C("attack", "attackSpeed"),
+G(6, "HydraulicBracers", S("attack"),
   Passive("Pressure Release", "Each enemy it finishes: Haste 20% for 3 s.", bp=KILLS * buff("Haste", 3, 0.2)))
 G(6, "SeismicHammer", W("critChance"),
   Passive("Tremor", "When an enemy it hit falls, a quake hits every enemy in place for 0.37x attack.", bp=HIT_KILLS * hit(0.37, 3)))
@@ -317,23 +336,23 @@ G(6, "RinosArmoredExoskeleton", A("damageReduction"),
           "His plates slam shut and bristle with spikes; grey spikes flick up on every hero's outline."))
 
 # ---------------------------------------------------------------- Act 7 · Condor, Gravelman, Electric
-G(7, "ShockBaton", W("energyGain"),
+G(7, "ShockBaton", W(),
   Passive("Static Build", "When any enemy falls, its next attack Seals its target for 1.2 s (no specials).", bp=TEAM_KILLS * debuff("Seal", 1.2)))
-G(7, "InsulatedArmor", A("damageReduction"),
+G(7, "InsulatedArmor", A(),
   Passive("Grounded", "It can't be Stunned.", bp=1.1, note="a guess: about 0.8 s of stun a round avoided"))
-G(7, "HighVoltageCapacitor", C("energyGain", "critChance"),
+G(7, "HighVoltageCapacitor", S("energyGain"),
   Passive("Peak Charge", "Its first crit each wave gives it 7 energy.", bp=energy(7)))
-G(7, "ElectricalResistanceBoots", A("dodge"),
+G(7, "ElectricalResistanceBoots", S("dodge"),
   Passive("Quick Step", "After it dodges: Haste 15% for 3 s.", bp=DODGES * buff("Haste", 3, 0.15)))
 G(7, "CondorsFlightHelmet", A("critChance"),
   Passive("Dive Sight", "For 4 s after its ultimate: +12% crit chance.", points=stat("critChance", 0.12, 4 / 12)))
 G(7, "GravelmansSandstoneFist", W("critChance"),
   Passive("Grit in the Eyes", "Each attack has a 20% chance to Blind its target 20% for 2 s.", bp=ATTACKS * 0.2 * debuff("Blind", 2, 0.2)))
-G(7, "CondorsMechanicalWings", A("dodge"),
+G(7, "CondorsMechanicalWings", A("dodge", always=True),
   Passive("Slipstream", "After it dodges, every hero gets Haste 9% for 3 s.", bp=DODGES * team("Haste", 3, 0.09)))
-G(7, "GravelmansLivingSandCore", C("maxHp", "damageReduction"),
+G(7, "GravelmansLivingSandCore", S("maxHp", "damageReduction"),
   Passive("Shifting Sands", "It regenerates 0.8% of its max HP a second.", bp=heal(12 * 0.008)))
-G(7, "ElectricsLightningCore", C("attackSpeed", "special"),
+G(7, "ElectricsLightningCore", S("attackSpeed", "special"),
   Passive("Arc Relay", "When any hero uses its ultimate, lightning jumps to three random enemies (one can be hit "
           "twice): 0.3x attack each.", bp=(OTHER_ULTS + 1) * hit(3 * 0.3 * 0.9)),
   Ability("Circuit Breaker", "The core discharges into the enemy with the most HP: 3.5x attack, and it's Sealed for "
@@ -342,20 +361,20 @@ G(7, "ElectricsLightningCore", C("attackSpeed", "special"),
           "The core crackles; one thick yellow bolt slams the strongest enemy, and sparks jump back to the heroes."))
 
 # ---------------------------------------------------------------- Act 8 · Stinger, Enigma, Dr. Squid
-G(8, "RoboticClaw", W("critChance"),
+G(8, "RoboticClaw", W(),
   Passive("Grip Check", "Its first attack each wave Slows its target 20% for 2.5 s.",
           bp=debuff("Slow", 2.5, 0.2)))
-G(8, "TitaniumPlating", A("damageReduction"),
+G(8, "TitaniumPlating", A(),
   Passive("Panel Reset", "At the start of each wave and every 10 s, its panels reset: a Shield of 3% of its max HP.",
           bp=(1 + 12 / 10) * shield(0.03)))
-G(8, "TargetingVisor", C("critChance", "attack"),
+G(8, "TargetingVisor", S("critChance"),
   Passive("Lock On", "Its first attack on each enemy is a crit.", bp=NEW_ENEMIES * 0.85 * hit(0.5)))
-G(8, "RepairModule", C("maxHp", "lifesteal"),
+G(8, "RepairModule", S("maxHp"),
   Passive("Salvage", "Each enemy it finishes heals it 5.5% of its max HP.", bp=KILLS * heal(0.055)))
 G(8, "StingersArmoredSuit", A("damageReduction"),
   Passive("Carapace Snap", "Every 4th hit it takes deals 0.4x its attack back to the attacker and Slows it 10% for "
           "2 s.", bp=HITS / 4 * (hit(0.4) + debuff("Slow", 2, 0.1))))
-G(8, "EnigmasHolographicProjector", C("dodge", "energyGain"),
+G(8, "EnigmasHolographicProjector", S("dodge", "energyGain"),
   Passive("Mirror Trick", "After it dodges, the attacker gets a random curse for 3.5 s: Armor break 20%, Slow 25% or "
           "Moonless 20%.", bp=DODGES * curse([("ArmorBreak", 0.2), ("Slow", 0.25), ("Moonless", 0.2)], 3.5)))
 G(8, "StingersMechanicalTail", W("lifesteal"),
@@ -372,13 +391,13 @@ G(8, "DrSquidsMechanicalArms", W("attackSpeed"),
           "Four steel arms shoot out, two slam each enemy, and the claws drag at them as they pull back."))
 
 # ---------------------------------------------------------------- Act 9 · Hob, Green Imp, Mister Positive, the Symbiote
-G(9, "OscorpPlasmaRifle", W("special"),
+G(9, "OscorpPlasmaRifle", W(),
   Passive("Heat Sink", "Each enemy it finishes: +1% damage until the battle ends (up to 5%).", points=stat("attack", 0.045), note="about +4.5% on average over a battle"))
-G(9, "InnerDemonMask", C("critDamage", "lifesteal"),
+G(9, "InnerDemonMask", S("critDamage"),
   Passive("Bared Teeth", "Below 50% HP: +8% crit chance.", points=stat("critChance", 0.08, LOW)))
-G(9, "OscorpExperimentalArmor", A("damageReduction"),
+G(9, "OscorpExperimentalArmor", A(),
   Passive("Reactive Lining", "Every 4th hit it takes ends a debuff on it and heals it 1.2% of its max HP.", bp=HITS / 4 * (heal(0.012) + CLEANSE), note="a guess: what ending a debuff is worth"))
-G(9, "CorruptedEnergyCrystal", C("energyGain", "special"),
+G(9, "CorruptedEnergyCrystal", S("energyGain", "special"),
   Passive("Fault Line", "When another hero uses its ultimate, the enemy with the most HP takes 0.55x attack.", bp=OTHER_ULTS * hit(0.55)))
 G(9, "HobsFlamingSword", W("critChance"),
   Passive("Wildfire", "Every 5th attack Burns its target (10% of attack a second, 4 s), and when a Burning enemy falls, every enemy in place Burns (10%, 3 s).", bp=ATTACKS / 5 * debuff("Burn", 4, 0.1) + BURNING_KILLS * debuff("Burn", 3, 0.1, enemies=3)))
@@ -388,7 +407,7 @@ G(9, "GreenImpsPumpkinBombs", W("special"),
 G(9, "MisterPositivesDarkEnergyBlade", W("lifesteal"),
   Passive("Negative Edge", "Its first attack on each enemy Weakens it 15% for 3 s.",
           bp=NEW_ENEMIES * debuff("Weaken", 3, 0.15)))
-G(9, "GreenImpsGlider", C("attackSpeed", "dodge"),
+G(9, "GreenImpsGlider", S("attackSpeed", "dodge"),
   Passive("Pedal Down", "At the start of each wave: Haste 20% for 4 s and 8 energy.", bp=buff("Haste", 4, 0.2) + energy(8)),
   Ability("Buzzsaw Flyby", "The glider sweeps the line: 2x attack to every enemy in place, and the wearer rides the "
           "slipstream: Haste 20% for 3 s.", 20, hit(2, 3) + buff("Haste", 3, 0.2),
@@ -425,7 +444,7 @@ G(0, "WorldlineSeveranceCannon", W("critDamage"),
   Ability("Worldline Severance", 'The cannon charges and fires across the screen: every enemy on it takes 1.9x attack and is Weakened 20% for 4 s.', 26,
           hit(1.9, price.SCREEN) + debuff("Weaken", 4, 0.2, enemies=price.SCREEN),
           'The barrel glows white-pink and a beam cuts the whole screen in two.'), boss="Teflan")
-G(0, "AbsoluteCosmosAstrolabe", C("critChance", "special"),
+G(0, "AbsoluteCosmosAstrolabe", S("critChance", "special"),
   Passive("Star Chart", 'At the start of each wave it charts the stars: every hero gets Might 8% for 6 s, and the enemy with the most HP is Armor broken 12% for 5 s.', bp=team("Might", 6, 0.08) + debuff("ArmorBreak", 5, 0.12, focus=True)),
   Ability("Absolute Cosmos", 'The astrolabe turns the cosmos: every enemy on the screen takes 2.2x attack, and every hero gets 5 energy and Haste 15% for 5 s.', 32,
           hit(2.2, price.SCREEN) + energy(5, 4) + team("Haste", 5, 0.15),
@@ -441,7 +460,7 @@ G(0, "WorldMetricAegis", A("damageReduction"),
   Ability("World Metric", 'It measures the whole battlefield: every hero gets a Shield of 10% of its max HP, and every enemy in place is Weakened 15% for 4 s.', 22,
           60 * 0.1 + debuff("Weaken", 4, 0.15, enemies=3),
           'A grid of gold lines unrolls over the field; it hardens around the heroes and weighs on the enemies.'), boss="Hargender")
-G(0, "InfiniteCoordinateEngine", C("attackSpeed", "special"),
+G(0, "InfiniteCoordinateEngine", S("attackSpeed", "special"),
   Passive("Coordinate Lock", 'Every 6 s it locks coordinates: the enemy with the most HP takes 1.2x attack and is Armor broken 12% for 3 s.', bp=12 / 6 * (hit(1.2) + debuff("ArmorBreak", 3, 0.12, focus=True))),
   Ability("Infinite Grid", 'A grid of light drops over the screen: every enemy on it takes 1.8x attack and is Slowed 15% for 3 s.', 20,
           hit(1.8, price.SCREEN) + debuff("Slow", 3, 0.15, enemies=price.SCREEN),
@@ -457,7 +476,7 @@ G(0, "WorldHarvesterGlaive", W("lifesteal"),
   Ability("Planet Harvest", 'The glaive reaps the line: 1.5x attack to every enemy in place, then it heals 12% of its max HP.', 16,
           hit(1.5, 3) + heal(0.12),
           'The glaive swings a burning crescent across the line, and golden motes drift back into the wearer.'), boss="Gameon")
-G(0, "SingularityCrucible", C("special", "energyGain"),
+G(0, "SingularityCrucible", S("special", "energyGain"),
   Passive("Crucible Melt", 'When any enemy falls, the crucible flares: the enemy with the most HP Burns (35% of attack a second, 4 s).', bp=TEAM_KILLS * debuff("Burn", 4, 0.35)),
   Ability("Singularity Forge", 'The crucible collapses on the enemy with the most HP: 5x attack, then it bursts over every enemy in place: they Burn (40% of attack a second, 4 s).', 21,
           hit(5) + debuff("Burn", 4, 0.4, enemies=3),
@@ -488,7 +507,7 @@ G(0, "GenesisHorizonScepter", W("special"),
   Ability("Genesis Horizon", 'It opens a horizon behind the enemies: every enemy on the screen takes 2.6x attack and is Slowed 15% for 3 s, and every hero gets 6 energy.', 34,
           hit(2.6, price.SCREEN) + debuff("Slow", 3, 0.15, enemies=price.SCREEN) + energy(6, 4),
           'A green dawn line opens behind the enemies and drags at them as it flares.'), boss="Ezzon")
-G(0, "EyeOfInfiniteWorlds", C("critChance", "dodge"),
+G(0, "EyeOfInfiniteWorlds", S("critChance", "dodge"),
   Passive("All-Seeing", '+6% crit chance, and its first attack on each enemy is a crit. It also gives +3% crit chance.', points=stat("critChance", 0.03) + stat("critChance", 0.06), bp=NEW_ENEMIES * 0.85 * hit(0.5)),
   Ability("Infinite Worlds", "The eye opens on every world: every enemy on the screen takes 1.8x attack and is Armor broken 15% for 4 s, and the wearer's next 3 attacks deal 60% more damage.", 22,
           hit(1.8, price.SCREEN) + debuff("ArmorBreak", 4, 0.15, enemies=price.SCREEN) + hit(3 * 0.6),
@@ -504,7 +523,7 @@ G(0, "InfiniteMatrixAegis", A("damageReduction"),
   Ability("Infinite Matrix", 'A lattice of light locks the line: every enemy in place is Slowed 20% for 4 s, and every hero gets Guard 15% for 4 s.', 20,
           debuff("Slow", 4, 0.2, enemies=3) + team("Guard", 4, 0.15),
           'A blue cube lattice snaps shut over the enemies while blue panels light up on the heroes.'), boss="Nezzran")
-G(0, "ParadoxEngine", C("attackSpeed", "energyGain"),
+G(0, "ParadoxEngine", S("attackSpeed", "energyGain"),
   Passive("Paradox Loop", 'Every 7 s, the enemy with the most HP is caught in a loop: Slowed 25% and Weakened 12% for 3 s.', bp=12 / 7 * (debuff("Slow", 3, 0.25) + debuff("Weaken", 3, 0.12))),
   Ability("Folded Second", 'Time folds back: every hero heals 6% of its max HP and gets 8 energy, and the enemy with the most HP is Stunned for 1.2 s.', 22,
           50 * 0.06 + energy(8, 4) + debuff("Stun", 1.2),
@@ -530,7 +549,7 @@ G(0, "GenesisProbeOfInfiniteWorlds", W("special"),
   Ability("Probe of Infinite Worlds", 'Probes rain over the screen: every enemy on it takes 2x attack and is Moonless 15% and Weakened 15% for 4 s.', 33,
           hit(2, price.SCREEN) + debuff("Moonless", 4, 0.15, enemies=price.SCREEN) + debuff("Weaken", 4, 0.15, enemies=price.SCREEN),
           'Dozens of tiny purple probes streak down onto the enemies and pin glowing tags on each.'), boss="Onege")
-G(0, "SingularitySpecimenVault", C("maxHp", "special"),
+G(0, "SingularitySpecimenVault", S("maxHp", "special"),
   Passive("Specimen Jar", 'When an enemy it hit falls, it bottles a sample: the enemy with the most HP is Poisoned (2% of its max HP a second, 4 s) and every hero heals 3% of its max HP. It also gives +5% max HP.', bp=HIT_KILLS * (debuff("Poison", 4, 0.02) + 50 * 0.03), points=stat("maxHp", 0.05)),
   Ability("Singularity Vault", 'The vault opens: every enemy on the screen is Poisoned (1.5% of its max HP a second, 5 s) and Weakened 20% for 5 s.', 20,
           debuff("Poison", 5, 0.015, enemies=price.SCREEN) + debuff("Weaken", 5, 0.2, enemies=price.SCREEN),
@@ -546,7 +565,7 @@ G(0, "SingularityAegis", A("damageReduction"),
   Ability("Singularity Bulwark", 'It becomes the center of gravity: it Taunts for 5 s and gets a Shield of 15% of its max HP, and every enemy in place is Slowed 20% for 3 s.', 19,
           price.buff("Taunt", 5) + shield(0.15) + debuff("Slow", 3, 0.2, enemies=3),
           'The aegis folds into a dark magenta point that pulls the enemies in and wraps the wearer in a shell.'), boss="Zyraan")
-G(0, "ZiransNullHalo", C("dodge", "damageReduction"),
+G(0, "ZiransNullHalo", S("dodge", "damageReduction"),
   Passive("Null Field", "It can't be Stunned or Sealed, and after it dodges every hero gets Guard 12% for 3 s. It also gives +0.5% dodge.", bp=1.1 + 0.4 + DODGES * team("Guard", 3, 0.12), points=stat("dodge", 0.005), note="a guess: the stuns and Seals it avoids"),
   Ability("Null Halo", 'The halo nulls the field: every hero ends 2 debuffs and gets a Shield of 10% of its max HP, and every enemy in place is Sealed for 4 s.', 25,
           4 * 2 * CLEANSE + 60 * 0.1 + debuff("Seal", 4, enemies=3),
@@ -562,7 +581,7 @@ G(0, "HeraldOfTheInfinite", W("special"),
   Ability("Herald's Fanfare", 'It heralds the charge: every hero gets 6 energy and Haste 15% for 3 s.', 17,
           energy(6, 4) + team("Haste", 3, 0.15),
           'A crescent of teal light rings out from the blade and passes through every hero.'), boss="Tiamout")
-G(0, "NexusOfAllVoices", C("energyGain", "maxHp"),
+G(0, "NexusOfAllVoices", S("energyGain", "maxHp"),
   Passive("Chorus", 'Every 8 s, every hero gets 3 energy and heals 1.5% of its max HP. It also gives +2% max HP.', bp=12 / 8 * (energy(3, 4) + 50 * 0.015), points=stat("maxHp", 0.02)),
   Ability("All Voices Answer", 'Every voice answers: every hero gets 10 energy, heals 8% of its max HP and ends a debuff.', 24,
           energy(10, 4) + 50 * 0.08 + 4 * CLEANSE,
@@ -583,7 +602,7 @@ G(0, "ScepterOfCelestialConsensus", W("special"),
   Ability("Celestial Consensus", 'The council agrees: every hero heals 10% of its max HP and gets Regen 1.5% a second for 4 s.', 17,
           50 * 0.1 + team("Regen", 4, 0.015),
           'A green-gold check mark lights over each hero and rains soft light.'), boss="Scataan")
-G(0, "OmniversalApprovalEngine", C("maxHp", "special"),
+G(0, "OmniversalApprovalEngine", S("maxHp", "special"),
   Passive("Approval Engine", 'Every 10 s, the hero with the least HP heals 8% of its max HP and gets a Shield of 6%. It also gives +2% max HP.', bp=12 / 10 * (heal(0.08) + shield(0.06)), points=stat("maxHp", 0.02)),
   Ability("Omniversal Approval", 'It approves every hero: each heals 12% of its max HP and gets Might 12% for 5 s.', 22,
           50 * 0.12 + team("Might", 5, 0.12),
@@ -609,7 +628,7 @@ G(0, "ArmorOfTheFinalVerdict", A("attack"),
   Ability("Final Verdict", 'The armor passes the final verdict: every enemy in place takes 2x attack and is in Despair 15% for 3 s (weaker, and its special charges slower).', 22,
           hit(2, 3) + debuff("Despair", 3, 0.15, enemies=3),
           "Red bars of light fall over the enemies like a cage, and the armor's crest flares."), boss="Arish")
-G(0, "WorldSentenceCore", C("attack", "critChance"),
+G(0, "WorldSentenceCore", S("attack", "critChance"),
   Passive("Sentenced", 'Every 6 s, the enemy with the least HP takes 2x attack. It also gives +1% attack.', bp=12 / 6 * hit(2), points=stat("attack", 0.01)),
   Ability("World Sentence", 'The core sentences the world: every enemy on the screen takes 2.2x attack, and the enemy with the least HP takes 4x more.', 25,
           hit(2.2, price.SCREEN) + hit(4),
@@ -633,7 +652,7 @@ G(0, "DarkDimensionScepter", W("special"),
 G(0, "DreadLordsCuirass", A("damageReduction"),
   Passive("Dread Silence", "The first time each wave it drops below 50% HP, every enemy in place is Sealed for 3 s "
           "(no specials).", bp=debuff("Seal", 3, enemies=3)), boss="Dormama", origin="Mystic")
-G(0, "EmberOfTheDarkDimension", C("critChance", "critDamage"),
+G(0, "EmberOfTheDarkDimension", S("critChance", "critDamage"),
   Passive("Ember Leap", "When a Burning enemy falls, its ember leaps to the enemy with the most HP (Burn, 35% of attack "
           "a second, 4 s), and it gets 6 energy.", bp=BURNING_KILLS * (debuff("Burn", 4, 0.35) + energy(6))),
   boss="Dormama", origin="Mystic")
@@ -645,7 +664,7 @@ G(0, "InfernalSovereignsCrown", A("energyGain"),
           debuff("Seal", 4, enemies=3) + 60 * 0.06,
           "The crown's red gem flares; a ring of dark flame closes around the enemies and mutes them while violet "
           "plates rise around the heroes."), boss="Dormama", origin="Mystic")
-G(0, "HeartOfTheDarkDimension", C("attack", "special"),
+G(0, "HeartOfTheDarkDimension", S("attack", "special"),
   Passive("Burning Realm", "Every 10 s, the realm burns every enemy in place (Burn, 20% of attack a second, 4 s), and it "
           "deals 15% more damage to Burning enemies.",
           bp=12 / 10 * debuff("Burn", 4, 0.2, enemies=3), points=stat("attack", 0.15, BURNING_SHARE)),
@@ -659,10 +678,10 @@ G(0, "HeartOfTheDarkDimension", C("attack", "special"),
 G(0, "TenRingsWarlordBlade", W("critDamage"),
   Passive("Warlord's Opening", "At the start of each wave, its first 3 attacks deal 80% more damage.",
           bp=3 * hit(0.8)), boss="Xu Wenxu", origin="Skill")
-G(0, "ImmortalWarlordsBattleArmor", A("dodge"),
+G(0, "ImmortalWarlordsBattleArmor", A("dodge", always=True),
   Passive("Flowing Counter", "After it dodges, it gets Guard 20% for 3 s and counters the attacker for 0.6x attack.",
           bp=DODGES * (buff("Guard", 3, 0.2) + hit(0.6))), boss="Xu Wenxu", origin="Skill")
-G(0, "ImmortalDynastyJadePendant", C("maxHp", "energyGain"),
+G(0, "ImmortalDynastyJadePendant", S("maxHp", "energyGain"),
   Passive("Undying Dynasty", "Once a wave, when it would fall, it's left at 25% HP instead and gets 6 energy.",
           bp=FALL_SAVE + energy(6), note="a guess: how often it saves the hero"), boss="Xu Wenxu", origin="Skill")
 G(0, "CrimsonConquerorsGauntlet", A("critChance"),
@@ -690,7 +709,7 @@ G(0, "ElasticDisruptor", W("critChance"),
 G(0, "MakersBlackCarapace", A("damageReduction"),
   Passive("Self-Repair", "When it's hit while it has no Shield (at most once every 6 s), it gets a Shield of 7% of its "
           "max HP.", bp=12 / 6 * shield(0.07)), boss="The Creator", origin="Tech")
-G(0, "DimensionalCalculator", C("critChance", "special"),
+G(0, "DimensionalCalculator", S("critChance", "special"),
   Passive("Calculated Follow-Up", "When another hero uses its ultimate, it follows up: 0.8x attack to the enemy with "
           "the most HP.", bp=OTHER_ULTS * hit(0.8)), boss="The Creator", origin="Tech")
 G(0, "MakersCerebralHelmet", A("energyGain"),
@@ -701,7 +720,7 @@ G(0, "MakersCerebralHelmet", A("energyGain"),
           hit(3) + debuff("Seal", 4) + debuff("ArmorBreak", 4, 0.2, focus=True),
           "The visor's cyan slit flares; a targeting grid frames the enemy at the back and snaps shut on it."),
   boss="The Creator", origin="Tech")
-G(0, "RealityRewriteEngine", C("special", "energyGain"),
+G(0, "RealityRewriteEngine", S("special", "energyGain"),
   Passive("Rewrite Cycle", "Every 8 s, it rewrites the squad: every hero ends one debuff and gets 3 energy.",
           bp=12 / 8 * (4 * CLEANSE + energy(3, 4))),
   Ability("Grid Collapse", "Grid frames lock every enemy on the screen (Sealed for 3 s), then shatter: 1.8x attack to "
@@ -718,17 +737,17 @@ G(0, "Gungnir", W("critDamage"),
 G(0, "AllFathersBattleplate", A("damageReduction"),
   Passive("All-Father's Shelter", "While it stands, every hero takes 3% less damage.", bp=team("Guard", 12, 0.03)),
   boss="Odin", origin="Cosmic")
-G(0, "OdinsGoldenEyepatch", C("critChance", "critDamage"),
+G(0, "OdinsGoldenEyepatch", S("critChance", "critDamage"),
   Passive("Wisdom of the Eye", "Its crits give every hero 2.5 energy.", bp=CRITS * energy(2.5, 4),
           note="more with its CRIT"), boss="Odin", origin="Cosmic")
-G(0, "Draupnir", C("attack", "energyGain"),
+G(0, "Draupnir", S("attack", "energyGain"),
   Passive("Ninth Night", "Whenever any hero uses its ultimate, every hero gets 2% more damage until the wave ends, up to "
           "8%.", bp=team("Might", 12, 0.045), note="about +4.5% on average over a wave"),
   Ability("Ring of Plenty", "Draupnir drips its golden rings: every hero gets 6 energy and Might 12% for 5 s.", 20,
           energy(6, 4) + team("Might", 5, 0.12),
           "The ring spins and eight golden rings drop from it, one landing on each hero in a gold flash."),
   boss="Odin", origin="Cosmic")
-G(0, "OdinforceHeart", C("maxHp", "attack"),
+G(0, "OdinforceHeart", S("maxHp", "attack"),
   Passive("Odinforce", "While it stands, every hero deals 5% more damage. It also gives +2% max HP.",
           bp=team("Might", 12, 0.05), points=stat("maxHp", 0.02)),
   Ability("Spear Rain", "Spears rain on every enemy on the screen for 1.8x attack, the great spear hits the enemy with "
@@ -747,7 +766,7 @@ G(0, "EssexGeneticScepter", W("lifesteal"),
 G(0, "SinistersCeremonialCuirass", A("lifesteal"),
   Passive("Harvested Vigor", "When an enemy it hit falls, it heals 7% of its max HP.", bp=HIT_KILLS * heal(0.07)),
   boss="Mister Wicked", origin="Mutant")
-G(0, "EssexDnaSignet", C("critChance", "lifesteal"),
+G(0, "EssexDnaSignet", S("critChance", "lifesteal"),
   Passive("DNA Sample", "Its first attack on each enemy takes a sample: it heals 2.5% of its max HP and gets 2 energy.",
           bp=NEW_ENEMIES * (heal(0.025) + energy(2))), boss="Mister Wicked", origin="Mutant")
 G(0, "CrimsonGenomeGauntlet", W("critDamage"),
@@ -758,7 +777,7 @@ G(0, "CrimsonGenomeGauntlet", W("critDamage"),
           hit(2.2) + debuff("Weaken", 4, 0.2) + debuff("ArmorBreak", 4, 0.15, focus=True) + heal(0.05),
           "The claws rake the strongest enemy in three red streaks, and red helix motes drift back into the wearer."),
   boss="Mister Wicked", origin="Mutant")
-G(0, "ThePrimeGenome", C("lifesteal", "maxHp"),
+G(0, "ThePrimeGenome", S("lifesteal", "maxHp"),
   Passive("Prime Strain", "While it stands, every hero has 2.5% more lifesteal.", points=4 * 2.5 * LIFESTEAL),
   Ability("Helix Curse", "Helixes rise under the enemies: every enemy on the screen takes 1.6x attack and gets a random "
           "curse for 4 s: Weakened 25%, Slowed 25%, Armor broken 20%, Blinded 25% or Sealed.", 24,
@@ -776,7 +795,7 @@ G(0, "EvolutionaryCarapace", A("damageReduction"),
   Passive("Adaptive Plating", "Every 10 s in a fight, it adapts: 2.5% less damage taken until the battle ends, up to "
           "12.5%.", points=stat("damageReduction", 0.0625), note="about 6% on average over a battle"),
   boss="Elevated Evolusionary", origin="Science")
-G(0, "GeneticReconstructor", C("maxHp", "energyGain"),
+G(0, "GeneticReconstructor", S("maxHp", "energyGain"),
   Passive("Reconstruct", "The first time each wave it drops below 50% HP, it heals 8% of its max HP and ends 2 debuffs.",
           bp=heal(0.08) + 2 * CLEANSE), boss="Elevated Evolusionary", origin="Science")
 G(0, "CrimsonGravitonScepter", W("special"),
@@ -788,7 +807,7 @@ G(0, "CrimsonGravitonScepter", W("special"),
           "The scepter's red orb drops among the enemies and swells into a dark well; chevrons drag them in, then it "
           "collapses."),
   boss="Elevated Evolusionary", origin="Science")
-G(0, "SingularityOfPerfectEvolution", C("special", "attack"),
+G(0, "SingularityOfPerfectEvolution", S("special", "attack"),
   Passive("Perfect Evolution", "When it uses its ultimate, it evolves: 6% more damage until the battle ends (up to 30%), "
           "and every other hero gets 3 energy.", points=stat("attack", 0.12), bp=energy(3, 3),
           note="about +12% on average over a battle"),
@@ -841,7 +860,7 @@ G(0, "CosmicTitanChestplate", A("damageReduction"),
           "The wearer grows (as Galaxus's Titan Form) with the three purple pillars (his sheet, row 3) rising behind it; "
           "each attack while it's big lands in a purple ground ring under the enemies."),
   boss="Galaxus")
-G(0, "WorldHeartPendant", C("maxHp", "energyGain"),
+G(0, "WorldHeartPendant", S("maxHp", "energyGain"),
   Passive("Heartbeat", "Whenever any hero uses its ultimate, the world's heart beats: every hero heals 2% of its max HP.",
           bp=(OTHER_ULTS + 1) * 50 * 0.02),
   Ability("Living World", "The world in the pendant blooms: every hero regenerates 2.5% of its max HP a second for 5 s "
@@ -850,7 +869,7 @@ G(0, "WorldHeartPendant", C("maxHp", "energyGain"),
           "The pendant's blue-and-pink world swells and spins over the team, and green-blue light rains from it onto "
           "each hero."),
   boss="Galaxus")
-G(0, "PowerCosmicRing", C("special", "attack"),
+G(0, "PowerCosmicRing", S("special", "attack"),
   Passive("Overflow", "When it uses its ultimate, the Power Cosmic overflows: every other hero gets 6 energy, and its "
           "next 3 attacks deal 60% more damage.", bp=energy(6, 3) + hit(3 * 0.6)),
   Ability("Power Cosmic", "The ring pours out the Power Cosmic: every enemy on the screen takes 2x attack, and the wearer "
@@ -869,7 +888,7 @@ G(0, "CelestialScepter", W("special"),
   Passive("Comet Trail", "For 6 s after its ultimate, each of its attacks also throws a comet at a random enemy for "
           "0.55x attack.", bp=5 * hit(0.55 * 0.9)),
   boss="Infinity")
-G(0, "EternalGalaxyArmor", A("dodge"),
+G(0, "EternalGalaxyArmor", A("dodge", always=True),
   Passive("Starlight Body", "It dodges 1.5% more, and after it dodges, a star falls on the attacker for 0.8x attack and "
           "every hero gets 3 energy.", points=stat("dodge", 0.015), bp=DODGES * (hit(0.8) + energy(3, 4))),
   Ability("Black Hole", "A black hole opens among the enemies and collapses: every enemy in place takes 1x attack, then it "
@@ -885,14 +904,14 @@ G(0, "CrownOfTheCosmos", A("critChance"),
           hit(1.2, price.SCREEN) + debuff("Blind", 3, 0.15, enemies=price.SCREEN),
           "Stars (Infinity's sheet, rows 2 and 6) streak down onto every enemy, each landing in a small white burst."),
   boss="Infinity")
-G(0, "OrbOfEternity", C("energyGain", "special"),
+G(0, "OrbOfEternity", S("energyGain", "special"),
   Passive("Eternal Turn", "Every 10 s in a fight: 3% more damage and 3% faster energy until the battle ends, up to 6 "
           "times.", points=stat("attack", 0.09) + stat("energyGain", 0.09), note="about +9% of each on average over a battle"),
   Ability("Eternity", "Time turns over: every hero gets 15 energy and Haste 10% for 4 s.", 26,
           energy(15, 4) + team("Haste", 4, 0.1),
           "The orb's galaxy spins out into a ring of blue light that turns once around the team."),
   boss="Infinity")
-G(0, "PendantOfTheInfinite", C("critChance", "critDamage"),
+G(0, "PendantOfTheInfinite", S("critChance", "critDamage"),
   Passive("Falling Star", "+5% crit chance, and each crit throws a falling star at a random enemy for 1.4x attack.",
           points=stat("critChance", 0.05), bp=CRITS * hit(1.4 * 0.9), note="more with its CRIT"),
   Ability("Supernova", "A star goes supernova over the enemies: every enemy on the screen takes 2.8x attack and is Armor "
@@ -927,7 +946,7 @@ G(0, "CrownOfEternity", A("energyGain"),
           "The sun burst (The Above All's sheet, row 3) opens over the strongest enemy and a tall gold pillar comes down "
           "on it."),
   boss="The Above All")
-G(0, "HeartOfCreation", C("maxHp", "special"),
+G(0, "HeartOfCreation", S("maxHp", "special"),
   Passive("Living Light", "While it stands, every hero regenerates 0.5% of its max HP a second. It also gives +5% max "
           "HP.", bp=team("Regen", 12, 0.005), points=stat("maxHp", 0.05)),
   Ability("Let There Be Light", "Light floods the field: every hero heals 10% of its max HP and gets Might 10% for 5 s, "
@@ -935,7 +954,7 @@ G(0, "HeartOfCreation", C("maxHp", "special"),
           50 * 0.1 + team("Might", 5, 0.1) + debuff("Blind", 3, 0.2, enemies=price.SCREEN),
           "The heart's orb rises and opens into a gold sun; its rays touch each hero and flash in the enemies' eyes."),
   boss="The Above All")
-G(0, "RingOfAbsoluteInfinity", C("attack", "critChance"),
+G(0, "RingOfAbsoluteInfinity", S("attack", "critChance"),
   Passive("Untouched", "For each second it isn't hit, it deals 3.5% more damage, up to 35%. It also gives +8% crit "
           "damage.", points=stat("attack", 0.35 * UNHIT) + stat("critDamage", 0.08),
           note="W11: a hero keeps about 45% of it"),
@@ -1010,7 +1029,7 @@ G(0, "DeceptiveCape", A("energyGain"),
           "can't attack it for 2 s, and it heals 4% of its max HP.",
           bp=heal(0.04) + heal(2 * HITS / 12 * HIT_SIZE), note="once a wave, priced as once a round"),
   boss="Deceptive God")
-G(0, "DeceptiveCube", C("energyGain", "special"),
+G(0, "DeceptiveCube", S("energyGain", "special"),
   Passive("Grand Deception", "Once a wave, when any hero would fall, it was only an illusion: that hero is left at 30% "
           "of its max HP, and the enemy that struck it is Confused 30% for 3 s.",
           bp=ANY_SAVE + confuse(3, 0.3), note="a guess: how often it saves a hero"),
@@ -1048,7 +1067,7 @@ G(0, "MadRobotsPlate", A("damageReduction"),
           "The plate's red core flares, the twin bursts (Mad Robot's raid sheet, row 3) ring out around the wearer, the "
           "red debris (row 2) sprays over the enemies, and a red Shield hums on it."),
   boss="Mad Robot")
-G(0, "MadRobotsHeart", C("attack", "energyGain"),
+G(0, "MadRobotsHeart", S("attack", "energyGain"),
   Passive("Power Grid", "While it stands, every hero's energy charges 5% faster.", points=4 * stat("energyGain", 0.05)),
   Ability("Overload", "Its core overloads: it attacks 40% faster for 6 s, then vents a red blast: every enemy in place "
           "takes 1.5x attack.", 24,
@@ -1104,7 +1123,7 @@ G(0, "TitansHelmet", A("energyGain"),
           "The sparkle ring (Gauntlet Titan's raid sheet, row 2) opens over the team and purple and gold light falls on "
           "each hero; the gold ring (row 4) settles on the hero with the least HP."),
   boss="Gauntlet Titan")
-G(0, "TitansGem", C("critChance", "critDamage"),
+G(0, "TitansGem", S("critChance", "critDamage"),
   Passive("Power Stone", "Every 2nd crit charges the stone to bursting: 2.5x attack more to the target, and it's Armor "
           "broken 15% for 4 s.", bp=CRITS / 2 * (hit(2.5) + debuff("ArmorBreak", 4, 0.15, focus=True)),
           note="more with its CRIT"),
@@ -1156,7 +1175,7 @@ G(0, "DemisesPlate", A("damageReduction"),
           "The big rune circle (Dr Demise's raid sheet, row 3) rises over each hero into an emerald dome that glows while "
           "its Shield holds."),
   boss="Dr Demise")
-G(0, "DemisesAmulet", C("special", "critChance"),
+G(0, "DemisesAmulet", S("special", "critChance"),
   Passive("Emerald Malice", "It deals 9% more damage for each debuff on its target, up to 4.",
           points=stat("attack", 0.09 * DEBUFFS), note="a guess: 2 debuffs on its target on average"),
   Ability("Chains of Doom", "Emerald chains bind the enemy with the most HP for 4 s: it's Slowed 40% and Armor broken "
@@ -1172,10 +1191,11 @@ def read_gear():
     text = open(path, encoding="utf-8").read()
     out = {}
     for m in re.finditer(r'\t(\w+) = \{\n\t\tname = "([^"]+)",\n\t\tslot = "(\w+)",\n\t\trarity = "(\w+)",\n'
-                         r'\t\tact = (\d),\n\t\tstats = \{([^}]*)\},\n(?:\t\tpassive = \{\n\t\t\tname = "([^"]+)")?', text):
-        stats = {k: float(v) for k, v in re.findall(r"(\w+) = ([0-9.]+)", m.group(6))}
+                         r'\t\tact = (\d),\n\t\tmain = "(\w+)",\n(?:\t\tfavored = "(\w+)",\n)?(\t\talways = true,\n)?'
+                         r'(?:\t\tpassive = \{\n\t\t\tname = "([^"]+)")?', text):
+        stats = S(m.group(6), m.group(7), m.group(8) is not None)
         out[m.group(1)] = {"name": m.group(2), "slot": m.group(3), "rarity": m.group(4), "act": int(m.group(5)),
-                           "stats": stats, "passive": m.group(7), "ability": None}
+                           "stats": stats, "passive": m.group(9), "ability": None}
     # Each piece's ability (its name and cooldown), inside the piece's entry.
     for m in re.finditer(r'\n\t(\w+) = \{\n(.*?)\n\t\},', text, re.S):
         a = re.search(r'\t\tability = \{\n\t\t\tname = "([^"]+)",\n\t\t\tcooldown = ([0-9.]+),', m.group(2))
@@ -1188,11 +1208,31 @@ def pct(x):
     return f"{x * 100:.1f}".rstrip("0").rstrip(".") + "%"
 
 
-def stats_text(item, rarity, scale=1.0):
-    pts = RARITY_POINTS[rarity] * scale
-    order = list(STAT_NAME)
-    return ", ".join(f"+{pct(pts * w * POINT[s])} {STAT_NAME[s]}"
-                     for s, w in sorted(item["stats"].items(), key=lambda kv: order.index(kv[0])))
+def stat_points(rarity):
+    """The points its main stat and each extra stat are worth at best S."""
+    total, extras = RARITY_POINTS[rarity] * STAT_TOTAL[rarity], STAT_COUNT[rarity] - 1
+    main = total * MAIN_SHARE[rarity]
+    return main, (total - main) / extras if extras else 0
+
+
+def stats_text(item, rarity):
+    main, extra = stat_points(rarity)
+    st, extras = item["stats"], STAT_COUNT[rarity] - 1
+    text = f"+{pct(main * POINT[st['main']])} {STAT_NAME[st['main']]}"
+    if extras:
+        text += f", {extras} random ({'always' if st['always'] else 'often'} {STAT_NAME[st['favored']]})"
+    return text
+
+
+def check_stats(i, slot, rarity):
+    st, pool = i["stats"], EXTRA_POOL[slot]
+    if (st["favored"] is None) != (STAT_COUNT[rarity] == 1):
+        return [f"{i['id']}: a {rarity} piece with favored stat {st['favored']}"]
+    if st["favored"] and (st["favored"] not in pool or st["favored"] == st["main"]):
+        return [f"{i['id']}: favored stat {st['favored']} isn't one of its extra stats"]
+    if st["always"] and not st["favored"]:
+        return [f"{i['id']}: always, with no favored stat"]
+    return []
 
 
 def piece(i, gear):
@@ -1212,8 +1252,7 @@ def check(gear):
         if i["planned"] and i["id"] not in gear:
             # Designed, not built yet: only its budgets.
             rarity = i["planned"][2]
-            if abs(sum(i["stats"].values()) - 1.3) > 1e-9:
-                problems.append(f"{i['id']}: stat weights add to {sum(i['stats'].values())}")
+            problems += check_stats(i, i["planned"][1], rarity)
             r = i["passive"].points / (RARITY_POINTS[rarity] * PASSIVE_SHARE)
             if abs(r - 1) > TOLERANCE:
                 problems.append(f"{i['id']}: passive {r:.2f} of its budget")
@@ -1232,9 +1271,8 @@ def check(gear):
             problems.append(f"{i['id']}: origin {i['origin']} isn't {i['boss']}'s")
         if g["act"] != i["act"]:
             problems.append(f"{i['id']}: act {i['act']} in the plan, {g['act']} in the game")
-        if abs(sum(i["stats"].values()) - 1.3) > 1e-9:
-            problems.append(f"{i['id']}: stat weights add to {sum(i['stats'].values())}")
-        if g["stats"] != {k: float(v) for k, v in i["stats"].items()}:
+        problems += check_stats(i, g["slot"], g["rarity"])
+        if g["stats"] != i["stats"]:
             problems.append(f"{i['id']}: stats {g['stats']} in the game, {i['stats']} in the plan")
         if g["passive"] != i["passive"].name:
             problems.append(f"{i['id']}: passive {g['passive']!r} in the game, {i['passive'].name!r} in the plan")
@@ -1252,6 +1290,29 @@ def check(gear):
             if abs(ra - 1) > TOLERANCE:
                 problems.append(f"{i['id']}: ability {ra:.2f} of its budget")
     return problems
+
+
+def read_config():
+    """GearConfig's stat numbers, to check this file's against."""
+    path = os.path.join(ROOT, "src", "ReplicatedStorage", "Features", "Gear", "GearConfig.luau")
+    text = open(path, encoding="utf-8").read()
+
+    def table(name):
+        return re.search(r"\t" + name + r" = \{(.*?)\n\t\}", text, re.S).group(1)
+
+    def numbers(name):
+        return {k: float(v) for k, v in re.findall(r"(\w+) = ([0-9.]+)", table(name))}
+
+    pools = {k: re.findall(r'"(\w+)"', v) for k, v in re.findall(r"(\w+) = \{([^}]*)\}", table("EXTRA_POOL"))}
+    return {"RARITY_POINTS": numbers("RARITY_POINTS"), "POINT": numbers("POINT"), "STAT_COUNT": numbers("STAT_COUNT"),
+            "MAIN_SHARE": numbers("MAIN_SHARE"), "EXTRA_POOL": pools,
+            "STAT_TOTAL": numbers("STAT_TOTAL"),
+            "FAVORED_WEIGHT": float(re.search(r"\tFAVORED_WEIGHT = ([0-9.]+)", text).group(1))}
+
+
+def check_config():
+    return [f"{name}: {value} in GearConfig, {globals()[name]} in the plan"
+            for name, value in read_config().items() if value != globals()[name]]
 
 
 def doc_items(gear):
@@ -1293,16 +1354,26 @@ def doc_abilities(gear):
 
 
 def doc_coverage(gear):
-    counts = {s: {"Weapon": 0, "Armor": 0, "Accessory": 0} for s in STAT_NAME}
+    main = {s: {"Weapon": 0, "Armor": 0, "Accessory": 0} for s in STAT_NAME}
+    favored = {s: 0 for s in STAT_NAME}
     for i in ITEMS:
-        for s in i["stats"]:
-            counts[s][piece(i, gear)["slot"]] += 1
-    out = ["| Stat | Weapons | Armor | Accessories | Pieces | Before |", "|---|---|---|---|---|---|"]
-    before = {"attack": 41, "maxHp": 34, "attackSpeed": 20, "critChance": 24, "damageReduction": 20,
-              "energyGain": 23}
-    for s, c in counts.items():
-        out.append(f"| {STAT_NAME[s]} | {c['Weapon']} | {c['Armor']} | {c['Accessory']} | {sum(c.values())} | "
-                   f"{before.get(s, 0)} |")
+        main[i["stats"]["main"]][piece(i, gear)["slot"]] += 1
+        if i["stats"]["favored"]:
+            favored[i["stats"]["favored"]] += 1
+    out = ["| Stat | Main on weapons | Main on armor | Main on accessories | Favored extra on | Can roll on |",
+           "|---|---|---|---|---|---|"]
+    for s, c in main.items():
+        slots = ", ".join(slot.lower() for slot, pool in EXTRA_POOL.items() if s in pool)
+        out.append(f"| {STAT_NAME[s]} | {c['Weapon']} | {c['Armor']} | {c['Accessory']} | {favored[s]} | {slots} |")
+    return out
+
+
+def doc_stats():
+    out = ["| Rarity | Stats | Main stat | Each extra stat | In all |", "|---|---|---|---|---|"]
+    for r, count in STAT_COUNT.items():
+        main, extra = stat_points(r)
+        out.append(f"| {r} | {count} | {main:.1f} points | {f'{extra:.1f} points' if count > 1 else 'none'} | "
+                   f"{RARITY_POINTS[r] * STAT_TOTAL[r]:.1f} points |")
     return out
 
 
@@ -1312,7 +1383,10 @@ ROUND = 12 * (1 + 0.15 * 0.5) + 12 + 12 / POINTS_PER_BP  # a Rare hero's damage 
 def set_index(rarity, level=0):
     """A Rare hero's damage a round in a full set of one rarity at best S, against the same hero bare."""
     pts = RARITY_POINTS[rarity] * (1 + 0.1 * level)
-    offense = 2.1 * pts / 100  # attack from the weapon, and about 1.1 points in 1.9 of the rest that attack
+    # The share of the three pieces' stats that attack: the weapon's main one, and of the random ones 5 in 7 on a
+    # weapon and 4 in 7 on armor; about 6 in 10 on an accessory.
+    main = MAIN_SHARE[rarity]
+    offense = STAT_TOTAL[rarity] * (main + (1 - main) * (5 / 7 + 4 / 7) + 0.6) * pts / 100
     passives = 3 * RARITY_POINTS[rarity] * PASSIVE_SHARE / POINTS_PER_BP
     abilities = 3 * ABILITY_BP.get(rarity, 0)
     return (ROUND + passives + abilities) * (1 + offense) / ROUND
@@ -1330,7 +1404,7 @@ def write_doc(gear):
     path = os.path.join(ROOT, "docs", "GEAR_PLAN.md")
     text = open(path, encoding="utf-8").read()
     for tag, lines in (("ITEMS", doc_items(gear)), ("ABILITIES", doc_abilities(gear)),
-                       ("COVERAGE", doc_coverage(gear)), ("SETS", doc_sets())):
+                       ("COVERAGE", doc_coverage(gear)), ("SETS", doc_sets()), ("STATS", doc_stats())):
         start, end = f"<!-- {tag} START -->", f"<!-- {tag} END -->"
         block = start + "\n\n" + "\n".join(lines).rstrip() + "\n\n" + end
         text, n = re.subn(re.escape(start) + r".*?" + re.escape(end), lambda _: block, text, flags=re.S)
@@ -1343,7 +1417,7 @@ if __name__ == "__main__":
     gear = read_gear()
     if len(sys.argv) > 1 and sys.argv[1] == "doc":
         write_doc(gear)
-    misses = check(gear)
+    misses = check(gear) + check_config()
     ratios = [i["passive"].points / (RARITY_POINTS[piece(i, gear)["rarity"]] * PASSIVE_SHARE) for i in ITEMS]
     print(f"{len(ITEMS)} pieces, passives at {min(ratios):.2f} to "
           f"{max(ratios):.2f} of budget; {len(misses)} problems")

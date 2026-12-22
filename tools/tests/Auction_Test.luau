@@ -158,7 +158,7 @@ return function(t)
 		P.claim(d, "All", 1900)
 		eq(d.eggs, 20)
 	end)
-	t.test("eligible gear, equipped pet, earned copies only and loot bags", function()
+	t.test("eligible gear, equipped pet, hero copies and loot bags", function()
 		local d = save()
 		local gear, heroes = {}, {}
 		for id, g in require(F.Gear.GearDefinitions) do
@@ -175,13 +175,12 @@ return function(t)
 		d.reforgeId = 3
 		d.pets = { { id = 1, petId = next(require(F.Pets.PetDefinitions)), stars = 3, quality = 0.91 } }
 		d.equippedPet = 1
-		d.heroItems[heroes.Secret] = { earned = 2, paid = 8 }
-		d.heroItems[heroes.Divine] = { earned = 0, paid = 1 }
+		d.heroItems[heroes.Secret] = { earned = 2 }
 		for id in require(F.WorldBoss.WorldBossDefinitions).byBag do
 			d.worldBoss.bags[id] = 1
 		end
 		local items = {}
-		for _, item in Tradeable.list(d, false, true) do
+		for _, item in Tradeable.list(d, true) do
 			items[item.key] = item
 		end
 		eq(items.G1.equipped, "H")
@@ -199,7 +198,7 @@ return function(t)
 		P.published(d, "a", false, 2)
 		eq(d.equippedPet, 1)
 	end)
-	t.test("one hero copy per auction, earned stacks remain available in direct trades", function()
+	t.test("one hero copy per auction, stacks remain available in direct trades", function()
 		local d = save()
 		local id
 		for key, h in require(F.Heroes.HeroDefinitions) do
@@ -209,9 +208,9 @@ return function(t)
 			end
 		end
 		local key = "H" .. id
-		d.heroItems[id] = { earned = 3, paid = 2 }
+		d.heroItems[id] = { earned = 3 }
 		local stack
-		for _, item in Tradeable.list(d, false, false) do
+		for _, item in Tradeable.list(d, false) do
 			if item.key == key then
 				stack = item.count
 			end
@@ -222,7 +221,6 @@ return function(t)
 		local lot = P.reserve(d, 1, "single", key, 1, 10, false, 1)
 		eq(lot.item.count, 1)
 		eq(d.heroItems[id].earned, 2)
-		eq(d.heroItems[id].paid, 2)
 	end)
 	t.test("claim all leaves gear that does not fit, preserved quality and level", function()
 		local d = save()

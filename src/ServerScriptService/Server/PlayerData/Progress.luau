@@ -21,6 +21,7 @@ local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefin
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearRolls = require(ReplicatedStorage.Features.Gear.GearRolls)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
@@ -225,6 +226,11 @@ function Progress.normalize(data: SaveData)
 		loose.level = if typeof(loose.level) == "number"
 			then math.clamp(math.floor(loose.level), 0, GearConfig.MAX_LEVEL)
 			else 0
+		-- Pieces from before their stats were rolled one by one (2026-12-22) get the ones their quality
+		-- rolls, the same every time, and so does a piece whose stats don't fit the game any more.
+		if not GearRolls.valid(piece.gearId, loose.rolls) then
+			loose.rolls = GearRolls.roll(piece.gearId, piece.quality)
+		end
 		local definition = GearDefinitions[piece.gearId]
 		if piece.hero ~= "" then
 			local key = if definition then `{piece.hero}/{definition.slot}` else ""
@@ -305,9 +311,10 @@ function Progress.normalize(data: SaveData)
 		for id, stack in savedItems do
 			local definition = if typeof(id) == "string" then HeroDefinitions[id] else nil
 			if definition and SummonConfig.isHeroItem(definition.rarity) and typeof(stack) == "table" then
-				local earned, paid = copies(stack.earned), copies(stack.paid)
-				if earned + paid > 0 then
-					data.heroItems[id] = { earned = earned, paid = paid }
+				-- Older saves counted the copies pulled with Robux's help apart, in `paid`.
+				local count = copies(stack.earned) + copies(stack.paid)
+				if count > 0 then
+					data.heroItems[id] = { earned = count }
 				end
 			end
 		end
@@ -489,7 +496,14 @@ function Progress.giveAllHeroes(data: SaveData)
 			break
 		end
 		local quality = qualities[(index - 1) % #qualities + 1]
-		table.insert(data.gear, { id = data.nextGearId, gearId = gearId, quality = quality, hero = "", level = 0 })
+		table.insert(data.gear, {
+			id = data.nextGearId,
+			gearId = gearId,
+			quality = quality,
+			rolls = GearRolls.roll(gearId, quality),
+			hero = "",
+			level = 0,
+		})
 		data.nextGearId += 1
 	end
 	if data.emblemTokens == 0 then
@@ -526,7 +540,13 @@ function Progress.maxEverything(data: SaveData)
 		pet.quality = 1
 	end
 	for _, piece in data.gear do
+		-- The same stats, each at its best.
+		local rolls = table.clone(piece.rolls or GearRolls.roll(piece.gearId, 1))
+		for stat in rolls do
+			rolls[stat] = 1
+		end
 		piece.quality = 1
+		piece.rolls = rolls
 	end
 end
 
@@ -1051,7 +1071,7 @@ end
 function Progress.view(data: SaveData): PlayerView
 	local heroItems: { [string]: number } = {}
 	for id, stack in data.heroItems do
-		heroItems[id] = stack.earned + stack.paid
+		heroItems[id] = stack.earned
 	end
 	return {
 		auctionMail = #data.auction.mail,

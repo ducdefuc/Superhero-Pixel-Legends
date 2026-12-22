@@ -34,7 +34,7 @@ local Config = {
 	-- growing with power as BossScaling does. The Star Twin's HP and the JUDGEMENT bar come from the
 	-- team's own damage a second over the fight's first TWIST_AT seconds (W11); this is only the
 	-- stand-in for a team that dealt nothing by then.
-	TEAM_DPS_AT_30K = 20954,
+	TEAM_DPS_AT_30K = 22123,
 
 	-- Galaxus's Titan Form: every bolt also strikes every other hero for this share, and he grows
 	-- this much on the screen.

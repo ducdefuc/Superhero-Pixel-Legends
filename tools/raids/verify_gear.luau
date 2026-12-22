@@ -90,10 +90,12 @@ local function verifyDrops()
 					continue
 				end
 				local n = 0
+				-- The middle of this item's slice, read before `start` moves on to the next.
+				local roll = start + chance / 2
 				local rng = {
 					NextNumber = function()
 						n += 1
-						return if n == 1 then start + chance / 2 else 1
+						return if n == 1 then roll else 1
 					end,
 				}
 				start += chance
