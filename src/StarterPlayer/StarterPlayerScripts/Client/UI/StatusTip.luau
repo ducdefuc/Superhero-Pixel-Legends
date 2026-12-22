@@ -27,12 +27,12 @@ local TAP_SECONDS = 0.6
 local REACH = 4
 -- The tip's sizes on a 16:9 screen 720 pixels high; they grow and shrink with the screen.
 local DESIGN_HEIGHT = 720
-local WIDTH = 300
+local WIDTH = 320
 local PAD = 10
 local ICON = 22
-local NAME_TEXT = 19
+local NAME_TEXT = 20
 local CHIP_TEXT = 12
-local BODY_TEXT = 15
+local BODY_TEXT = 17
 -- Between the name in the text and the tip, and between the tip and the screen's edge.
 local GAP = 6
 local MARGIN = 8
@@ -373,7 +373,8 @@ local function tipIn(gui: ScreenGui): Tip
 
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
-	panel.BackgroundColor3 = COLORS.PlateBottom
+	-- White under the gradient, so the gradient's own navy shows.
+	panel.BackgroundColor3 = COLORS.White
 	panel.BorderSizePixel = 0
 	panel.ZIndex = TOP_Z + 2
 	-- Not Active: a tap on the tip itself reaches the catcher and closes it.

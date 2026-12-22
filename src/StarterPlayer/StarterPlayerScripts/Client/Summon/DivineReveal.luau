@@ -38,8 +38,16 @@ local galaxies = {
 -- Request the flight textures before the reveal can start, independently of
 -- BattleView's much larger art queue. Private images need ImageLabel instances.
 task.spawn(function()
-	local assets =
-		{ goldenSpark, comet, shard, space.starBurst.image, Icons.SummonGalaxy, Icons.DivineStar, Icons.ShockwaveRing }
+	local assets = {
+		goldenSpark,
+		comet,
+		shard,
+		space.starBurst.image,
+		space.star.image,
+		Icons.SummonGalaxy,
+		Icons.DivineStar,
+		Icons.ShockwaveRing,
+	}
 	table.move(galaxies, 1, #galaxies, #assets + 1, assets)
 	local labels = {}
 	for _, asset in assets do

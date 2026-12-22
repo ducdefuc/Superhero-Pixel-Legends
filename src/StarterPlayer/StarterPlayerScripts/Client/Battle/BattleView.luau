@@ -4,7 +4,6 @@
 -- menu. It plays back the events the server's battle sends; it never decides anything about the
 -- fight itself. Taps on the cards and buttons go to the server as requests.
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -18,6 +17,7 @@ local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinit
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local OriginBossDefinitions = require(ReplicatedStorage.Features.OriginBoss.OriginBossDefinitions)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
@@ -32,7 +32,6 @@ local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitio
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
-local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local AbilitySquares = require(script.Parent.AbilitySquares)
 local BattleHud = require(script.Parent.BattleHud)
@@ -53,6 +52,8 @@ local Effects = require(script.Parent.Effects)
 local FighterScene = require(script.Parent.FighterScene)
 local FeralLunge = require(script.Parent.FeralLunge)
 local FighterView = require(script.Parent.FighterView)
+local BattleArt = require(script.Parent.BattleArt)
+local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
 local GroundSmash = require(script.Parent.GroundSmash)
 local HeroLeap = require(script.Parent.HeroLeap)
 local PetMarkers = require(script.Parent.Pets.PetMarkers)
@@ -365,6 +366,10 @@ type PetBatch = { skill: boolean, steps: { PetStep } }
 -- A gear ability from one batch of events (see Gear/GearScene): whose it is, which piece fired it,
 -- and its steps (one per AbilityStep, held back like a pet skill's), the open one taking what comes.
 type AbilityBatch = { heroId: number, gearId: string, steps: { PetStep }, open: PetStep? }
+
+-- At most this many seconds the free recruits' lineup waits after COLLECT for the team's battle
+-- art (a guess, docs/CODEX_TALK.md Problem 2).
+local FIRST_FIGHT_WAIT = 4
 
 -- Seconds at 1x speed; faster speeds shorten them.
 local PROJECTILE_TIME = 0.18
@@ -798,69 +803,12 @@ local function buildBackground(world: Frame, canvas: Frame): (name: string?) -> 
 	return setPicture
 end
 
--- Loads every battle image up front, so nothing pops in, and says in the output if one doesn't
--- load (a new upload can take a few minutes to pass moderation).
-local function preloadArt()
-	local images = {}
-	for _, sheets in { SpriteSheets.heroes, SpriteSheets.enemies } do
-		for _, art in sheets do
-			table.move(art.images, 1, #art.images, #images + 1, images)
-			table.insert(images, art.effect.image)
-			if art.hitEffect then
-				table.insert(images, art.hitEffect.image)
-			end
-			for _, piece in art.ultimateEffects do
-				table.insert(images, piece.image)
-			end
-			table.insert(images, art.icon.image)
-			table.insert(images, art.card.image)
-		end
-	end
-	-- The Celestials project their drops. All four items share one atlas per boss.
-	for _, boss in BossRushDefinitions.BOSSES do
-		table.insert(images, SpriteSheets.gear[boss.items[4]].image)
-	end
-	for _, art in SpriteSheets.pets do
-		table.move(art.images, 1, #art.images, #images + 1, images)
-		for _, piece in art.skillEffects do
-			table.insert(images, piece.image)
-		end
-		table.insert(images, art.portrait.image)
-	end
-	for _, picture in SpriteSheets.backgrounds do
-		table.insert(images, picture.image)
-	end
-	local function collectStrings(tbl: { [any]: any })
-		for _, value in tbl do
-			if typeof(value) == "string" then
-				table.insert(images, value)
-			elseif typeof(value) == "table" then
-				collectStrings(value)
-			end
-		end
-	end
-	collectStrings(UiIcons :: any)
-	-- Preloaded through image labels: preloading the bare ids fails for the game's own private
-	-- uploads, even though they show fine.
-	local labels = {}
-	for _, image in images do
-		if image ~= "" then
-			local label = Instance.new("ImageLabel")
-			label.Image = image
-			table.insert(labels, label)
-		end
-	end
-	ContentProvider:PreloadAsync(labels, function(image: string, status: Enum.AssetFetchStatus)
-		if status ~= Enum.AssetFetchStatus.Success then
-			warn(`[Battle] image {image} didn't load ({status.Name})`)
-		end
-	end)
-	for _, label in labels do
-		label:Destroy()
-	end
-end
-
-function BattleView.start()
+-- `onFirstScreen` runs once the first player data and the first battle are on screen, with the
+-- player data (init.client lifts the loading screen from there).
+function BattleView.start(onFirstScreen: ((view: any) -> ())?)
+	-- Every battle picture still gets preloaded, now behind what's needed sooner (AssetLoader; the
+	-- UI icons and hero cards were queued before this module loaded, in init.client).
+	AssetLoader.want(BattleArt.everything(), AssetLoader.BACKGROUND)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local battleEvents = remotes:WaitForChild("BattleEvents") :: RemoteEvent
 	local battleRequest = remotes:WaitForChild("BattleRequest") :: RemoteEvent
@@ -1882,6 +1830,21 @@ function BattleView.start()
 	end)
 	-- The saved team, as the server last said.
 	local savedTeam: { string } = {}
+	-- The player's data as the server last sent it (nil until it has).
+	local latestView: any = nil
+	local gotData = false
+	local gotSnapshot = false
+	local function checkFirstScreen()
+		local callback = onFirstScreen
+		-- A new player (free recruits waiting) or a save with no team has no fight until they pick
+		-- one, so their first screen is up once the data is (CODEX_TALK Problem 3, Turn 2, A).
+		local noFight = gotData and (latestView.freeRecruits == true or TeamSlots.count(latestView.team) == 0)
+		if callback and gotData and (gotSnapshot or noFight) then
+			onFirstScreen = nil
+			-- After this frame's other handlers, so what they show is on screen.
+			task.defer(callback, latestView)
+		end
+	end
 	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
 		onSummon = function(count: number, banner: string, pool: string)
 			summon:FireServer("Summon", count, banner, pool)
@@ -1902,6 +1865,11 @@ function BattleView.start()
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
 			battleRequest:FireServer("SetTeam", savedTeam)
+		end,
+		-- The free recruits' lineup stays up after COLLECT until the team's battle art has loaded
+		-- (or FIRST_FIGHT_WAIT has passed), so the first fight doesn't open on missing fighters.
+		beforeFirstFight = function()
+			AssetLoader.need(BattleArt.team(latestView), FIRST_FIGHT_WAIT)
 		end,
 		-- A new player's battle starts once they have their team.
 		onRecruited = function()
@@ -2160,6 +2128,12 @@ function BattleView.start()
 	playerData.OnClientEvent:Connect(function(kind: string, view: any, rewards: any)
 		if kind == "Data" then
 			savedTeam = view.team
+			latestView = view
+			gotData = true
+			task.defer(checkFirstScreen)
+			-- The team's next fight: its art loads ahead of the rest (a new player's team arrives
+			-- with the free recruits' results, so it loads while they're revealed).
+			AssetLoader.want(BattleArt.team(view), AssetLoader.NEXT_FIGHT)
 			PlayerHud.show(playerHud, view, rewards)
 			BattleHud.setPlayerData(hud, view)
 			if loyalty and view.rewards then
@@ -2512,6 +2486,7 @@ function BattleView.start()
 	end
 
 	local function load(snapshot: Snapshot)
+		AssetLoader.rush(BattleArt.snapshot(snapshot))
 		LimboStep.clear()
 		RevivePrompt.finish(revivePrompt)
 		if battleStats then
@@ -5316,6 +5291,7 @@ function BattleView.start()
 			end
 		end
 		if event.kind == "Spawn" then
+			AssetLoader.rush(BattleArt.fighter(event.fighter))
 			fighters[event.fighter.id] = FighterView.create(event.fighter, fighterLayer, originsCount)
 			if FighterView.isBoss(event.fighter) then
 				BattleHud.showBoss(hud, event.fighter)
@@ -6047,6 +6023,8 @@ function BattleView.start()
 			BattleHud.setPaused(hud, paused)
 			AbilitySquares.setPaused(abilitySquares, paused)
 			load(payload :: Snapshot)
+			gotSnapshot = true
+			task.defer(checkFirstScreen)
 			-- A story stage starts with a snapshot rather than a WaveStart, so its first round's
 			-- banner shows here (also after a restart or a rejoin, on the round it's on).
 			local current = stage
@@ -6218,7 +6196,6 @@ function BattleView.start()
 		AbilitySquares.animate(abilitySquares, now)
 	end)
 
-	task.spawn(preloadArt)
 	battleRequest:FireServer("Ready")
 	playerData:FireServer("Get")
 	adminRemote:FireServer("Hello")

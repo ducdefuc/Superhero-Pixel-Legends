@@ -149,6 +149,9 @@ export type Callbacks = {
 	-- The menu closed. Heroes it gave may have new grades, which the battle should get.
 	onClose: () -> (),
 	-- The free recruits' reveal closed: the player has their team now.
+	-- After COLLECT on the free recruits, before the lineup closes: may wait (for the first
+	-- fight's art).
+	beforeFirstFight: (() -> ())?,
 	onRecruited: () -> (),
 	-- A locked button was tapped: the shop opens at the pass it needs (SKIP: Skip Recruit Animation).
 	onOffer: (passId: string) -> (),
@@ -1730,6 +1733,7 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 		end,
 		title = if recruiting then "YOUR FIRST RECRUITS" else "RECRUIT RESULTS",
 		team = if recruiting and view then view.team else nil,
+		beforeCollect = if recruiting then menu.callbacks.beforeFirstFight else nil,
 	}, function()
 		menu.busy = false
 		menu.recruiting = false

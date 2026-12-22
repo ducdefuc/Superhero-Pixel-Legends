@@ -52,37 +52,20 @@ These fill in what the owner's answers left open. They're starting values for th
 
 ## Ask only what's really open
 
-- **Don't ask** about anything this file or Codex's concepts settle. Build it.
+- **Don't ask** about anything this file, `docs/PET_PLAN.md` or Codex's looks settle. Build it.
 - **Do ask** when the owner's message changes a rule but leaves the details open (a different
   cooldown, a pet that should work another way). One AskUserQuestion, one question per pet (at most
   four), 2 to 4 concrete options with the numbers, recommendation first and marked "(Recommended)".
 - **Don't ask the owner** about the look. Codex's looks settle it, and Claude decides what they leave open.
-- Mark any idea beyond the owner's words as a proposal in the report. Codex names the skills; say
-  the owner can rename them.
+- Mark any idea beyond the owner's words as a proposal in the report. Claude names new
+  skills; say the owner can rename them.
 
-## Codex was the creative director (until 2026-12-12)
+## Codex's concepts (2026-12-10)
 
-Kept for the record: Claude designs the pets now (see the note at the top). As for the ultimates
-(owner, 2026-12-09; for pets, 2026-12-10): **Codex designed, Claude built.**
-Codex is read-only and never edits files. There's no approval step and no review round. The
-briefing, the command (always GPT-6.2-Sol on high reasoning) and the resume command are in
-`docs/ULTIMATE_REWORK.md`, "Codex is the creative director".
-
-**What Codex decides for pets** (more than for the ultimates, because the owner asked for unique
-abilities and left them open):
-- each pet's passive and skill, with their numbers at grade S, inside the strength budget below;
-- the look: the skill's beats and timings, which sheet pieces, their sizes and layers, the comic
-  word, and the skill's name;
-- how pets look in battle, on the HUD, as eggs and when hatching (done once, below).
-
-**What Codex doesn't decide:** roles and rarities (settled), and anything the owner says (the owner
-wins). Claude checks every concept against the budget and sends back any pet that breaks it.
-
-**Its concepts are in:** `docs/PET_CONCEPTS.md`, its whole answer (2026-12-10), copied out of
-`build/` so git keeps it; the brief is `build/codex-pets-brief.md`. The summary is under "How pets
-look" and "The 25 pets" below. At build time, each batch gets a short follow-up for the part
-numbers (step 5), in the same Codex session if it's still there (`codex exec resume --last`), or a
-new one pointed at `docs/PET_CONCEPTS.md`.
+Codex designed the first version of the pets. Its whole answer is in `docs/PET_CONCEPTS.md`, copied
+out of `build/` so git keeps it; the brief is `build/codex-pets-brief.md`. The summary is under "How
+pets look" and "The 25 pets" below. Its looks still hold; `docs/PET_PLAN.md` has the passives and
+skills.
 
 ## The strength budget
 
@@ -282,9 +265,8 @@ follow it.
    - Cut, check and upload the poses of all 25 and the eggs (the upload steps are in
      `docs/ULTIMATE_REWORK.md`, step 7).
 5. **Pet skills on screen (client), in batches.** Like the ultimates, four to six pets at a time:
-   - Number each pet's sheet parts (`find_parts.py`), and ask Codex in a short follow-up for the part
-     numbers of the pieces it described in `docs/PET_CONCEPTS.md`. Check them with
-     `crop_parts.py`, set them in `heroes.json`, cut and upload. They go under the pet's
+   - Number each pet's sheet parts (`find_parts.py`) and pick the parts for the pieces described
+     in `docs/PET_CONCEPTS.md`. Check them with `crop_parts.py`, set them in `heroes.json`, cut and upload. They go under the pet's
      `skillEffects` (name to part numbers), sized by `skillEffectHeights` or `skillEffectWidths` in
      hero heights, the H that Codex's sizes use. They come out as `SpriteSheets.pets.<id>.skillEffects`.
    - `Client/Battle/Pets/<Skill>.luau`, one scene module per skill, built from the `FighterScene`

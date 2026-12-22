@@ -4373,6 +4373,12 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     it starts and ends there (with the label's alignment, padding and, for a `TextScaled` label, the
     size it drew at). A press that moves (a scroll) opens nothing. Every label above that goes
     through `richText` is attached.
+  - A tap's position and a label's `AbsolutePosition` both count from below the top bar, even in a
+    ScreenGui that ignores the inset, so no inset is added (an inset put every tap 58 px off).
+  - **Tested in Studio:** in the Heroes dossier, tapping ARMOR on Job Master's COPYCAT COMBO and
+    BREAK wrapped onto the next line each opened the ARMOR BREAK tip over that word, and a tap on
+    another name switched to it. The BAG, pets and boss screens, closing on scroll, and the navy
+    background fix are not tested yet: the main place's Studio closed during the test.
 
 ## After the first release
 

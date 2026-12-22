@@ -31,8 +31,7 @@ holds how they're built and tested.
 ## Who decides what
 
 - **The owner:** approves the rules and the kits (`docs/KIT_PLAN.md`), names, rarities.
-- Claude wrote the approved kit plan. From T4 onward, Codex implements and tests the hero
-  batches against that plan. Claude handles the pet batches separately.
+- **Claude:** plans the kits (`docs/KIT_PLAN.md`). All 88 are built (`docs/BUILD_PLAN.md`).
 - **The owner's usage is limited:** keep batches to about 4 to 6 heroes, and do one step per
   session if needed. This file says where things stand (Status, at the end).
 

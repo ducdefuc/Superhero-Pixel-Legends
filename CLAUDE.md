@@ -11,7 +11,7 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   in `docs/KIT_PLAN.md` (next item), not by Codex.
 - **Hero kits:** for hero passives, ultimates, ascensions, the new characters or wiring a redrawn
   hero's sheet, read `docs/HERO_KITS.md` first and follow it; every hero's planned kit is in
-  `docs/KIT_PLAN.md`. Codex implements the planned hero batches from T4 onward. Claude handles pets.
+  `docs/KIT_PLAN.md`. All 88 kits are built (`docs/BUILD_PLAN.md`).
 - **Gear:** for gear passives, Mythic (and rarer) abilities or gear stats, read `docs/GEAR_PLAN.md`
   first; its numbers are in `tools/gear/gear_plan.py`. Claude designs the gear too: the owner took it
   off Codex (2026-12-12). `docs/GEAR_CONCEPTS.md` is Codex's earlier design, kept for the record.
@@ -23,7 +23,7 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   their ultimate scenes), read `docs/ORIGIN_BOSS.md` first; its batches are O1 to O10 in
   `docs/BUILD_PLAN.md`.
 - **World Boss:** for the World Boss mode (the three rotating bosses, the shared HP and leaderboard,
-  the loot bags and their gear), read `docs/WORLD_BOSS.md` first; its batches are W1 to W11 in
+  the loot bags and their gear), read `docs/WORLD_BOSS.md` first; its batches are W1 to W12 in
   `docs/BUILD_PLAN.md`.
 - **Ascension:** for ascending heroes (the ASCEND flow, the ascended sheets, each hero's ascended
   ultimate and passive line), read `docs/ASCENSION.md` first; the names are in
@@ -41,7 +41,7 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
   per session, is in `docs/BUILD_PLAN.md`. Start from its Status table and update it after each
   batch.
 - **Git:** the owner handles it. Don't commit, stage, push or merge unless they say so. For parallel
-  batches, Claude uses main for pets and Codex uses a separate hero worktree and local Studio
-  file. Keep their Rojo servers separate (34872 for main and 34873 for T4).
+  batches, Claude uses main and Codex uses its own worktree and local Studio file (`AGENTS.md`).
+  Keep their Rojo servers separate (34872 for main and 34874 for Codex).
 - **Questions:** ask when a request is really open rather than guessing, and mark ideas of your own
   as proposals.

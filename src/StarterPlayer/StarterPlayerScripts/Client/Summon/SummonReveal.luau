@@ -18,11 +18,13 @@ local TweenService = game:GetService("TweenService")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local AssetLoader = require(script.Parent.Parent.UI.AssetLoader)
 local SecretReveal = require(script.Parent.SecretReveal)
 local DivineReveal = require(script.Parent.DivineReveal)
 
@@ -62,6 +64,22 @@ local HERO_EMBERS = 8
 -- AUTO RECRUIT: seconds each revealed hero holds, and the summary before the next recruit.
 local AUTO_HOLD = 2.5
 local AUTO_SUMMARY = 3
+-- The most a whole reveal waits, all told, for its pictures to load (a guess, docs/CODEX_TALK.md
+-- Problem 2). Only the time added by waiting counts. Once it's used up the reveal goes on, and a
+-- picture still loading shows the moment it arrives.
+local LOAD_BUDGET = 6
+-- The pictures every reveal shows: the portal, its effects and its buttons.
+local REVEAL_ICONS = {
+	UiIcons.PortalBg,
+	UiIcons.SummonGalaxy,
+	UiIcons.ShockwaveRing,
+	UiIcons.Summon,
+	UiIcons.Star,
+	UiIcons.MythicToken,
+	SLICES.Buttons.Gold,
+	SLICES.Buttons.Slate,
+	SLICES.Buttons.Crimson,
+}
 
 export type Options = {
 	-- Straight to the lineup summary, without the hero-by-hero rift reveals.
@@ -76,6 +94,9 @@ export type Options = {
 	title: string,
 	-- Heroes to mark TEAM on the results (the free recruits' starting squad).
 	team: { string }?,
+	-- Runs after COLLECT, before the reveal closes, and may wait (the free recruits wait there for
+	-- the first fight's art). The lineup stays up meanwhile.
+	beforeCollect: (() -> ())?,
 }
 
 local SummonReveal = {}
@@ -510,8 +531,29 @@ local function buildLineupSlot(
 	return slot
 end
 
+-- The card picture a result shows ("" without one).
+local function cardOf(result: SummonResult): string
+	local art = SpriteSheets.heroes[result.heroId]
+	return if art then art.card.image else ""
+end
+
 -- Plays the full high-dopamine summon experience (x1, x10, or new-player free recruits).
 function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Options, onDone: () -> ())
+	-- Every picture this reveal shows is asked for now, ahead of the background loading. The
+	-- reveal waits for them only where they're about to show, out of one LOAD_BUDGET.
+	local cards = table.create(#results)
+	for _, result in results do
+		table.insert(cards, cardOf(result))
+	end
+	AssetLoader.rush(REVEAL_ICONS)
+	AssetLoader.rush(cards)
+	local budget = LOAD_BUDGET
+	-- A one-pixel, all but see-through copy of each card behind the backdrop. A loaded picture
+	-- still has to be read into memory once it's on screen (0.3 s or so), and a label that's hidden,
+	-- see-through or scaled to nothing never is (measured in Studio, 2026-12-21). With a copy on
+	-- screen, the hero, its silhouette and the lineup show their pictures from their first frame.
+	local warm: { [string]: ImageLabel } = {}
+
 	local root = Instance.new("TextButton")
 	root.Name = "Reveal"
 	root.Text = ""
@@ -522,6 +564,35 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	root.ClipsDescendants = false
 	root.ZIndex = 1
 	root.Parent = layer
+
+	for _, card in cards do
+		if card ~= "" and warm[card] == nil then
+			local copy = Instance.new("ImageLabel")
+			copy.Name = "Warm"
+			copy.BackgroundTransparency = 1
+			copy.Size = UDim2.fromOffset(1, 1)
+			copy.ImageTransparency = 0.99
+			copy.Image = card
+			copy.ZIndex = 0
+			copy.Parent = root
+			warm[card] = copy
+		end
+	end
+	-- Waits, out of what's left of the budget, until these cards have loaded and their copies are on
+	-- screen. Only the time added by waiting counts against the budget.
+	local function waitFor(images: { string })
+		local started = os.clock()
+		local missing = AssetLoader.need(images, budget)
+		budget = math.max(0, budget - (os.clock() - started))
+		for _, image in images do
+			local copy = warm[image]
+			if copy and budget > 0 and not table.find(missing, image) then
+				started = os.clock()
+				AssetLoader.shown(copy, budget)
+				budget = math.max(0, budget - (os.clock() - started))
+			end
+		end
+	end
 
 	local backdropFill = Instance.new("TextButton")
 	backdropFill.Name = "BackdropFill"
@@ -808,6 +879,12 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	-- x10 / Free Recruits summary screen: NO rectangular cards — 10 standing pixel heroes over cosmic halos!
 	local function showResults()
 		skipButton.root.Visible = false
+		-- The lineup pops in all at once, so it waits for every picture first (the hero-by-hero
+		-- reveal is skipped on SKIP, so its waits may not have run).
+		waitFor(cards)
+		if finished then
+			return
+		end
 		title.Visible = true
 		hint.Text = ""
 		activeHero = nil
@@ -889,24 +966,34 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			zIndex = 14,
 		})
 		popScale(ok.root, 0.22, math.min(count * 0.05, 0.45), 0.7, 1)
-		ok.root.Activated:Connect(function()
+		local collecting = false
+		local function collect()
+			if collecting or finished then
+				return
+			end
+			collecting = true
 			SoundPlayer.play("reveal_collect")
+			local before = options.beforeCollect
+			if before then
+				ok.setText("LOADING...")
+				before()
+			end
 			finish()
-		end)
+		end
+		ok.root.Activated:Connect(collect)
 		-- AUTO RECRUIT collects by itself after a countdown (CANCEL AUTO stops it).
 		task.spawn(function()
 			for left = AUTO_SUMMARY, 1, -1 do
-				if not auto or finished then
+				if not auto or finished or collecting then
 					break
 				end
 				ok.setText(`COLLECT! ({left})`)
 				task.wait(1)
 			end
-			if finished then
+			if finished or collecting then
 				return
 			elseif auto then
-				SoundPlayer.play("reveal_collect")
-				finish()
+				collect()
 			else
 				ok.setText("COLLECT!")
 			end
@@ -998,6 +1085,9 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				Size = UDim2.fromScale(0.24, 0.24),
 			}):Play()
 			task.wait(0.32)
+			-- This hero's picture shows next (as a silhouette for the big ones): the charge holds
+			-- here until it has loaded, out of the reveal's budget.
+			waitFor({ cards[index] })
 
 			-- Tier 2+: Escalate to Electric Violet (Epic) with shockwave snap!
 			if tier >= 2 and not skipped then
