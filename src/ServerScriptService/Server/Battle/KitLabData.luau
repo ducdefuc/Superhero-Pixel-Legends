@@ -38,32 +38,32 @@ return {
 	STEP = {
 		Rare = 1,
 		Epic = 1.08,
-		Legendary = 1.17,
-		Mythic = 1.32,
-		Secret = 1.45,
-		Divine = 1.6,
+		Legendary = 1.27179,
+		Mythic = 1.782,
+		Secret = 2.5375,
+		Divine = 2.96,
 	},
 	-- Each rarity's damage a round, a Rare's being 1 (KIT_PLAN.md, "The power ladder").
 	TARGET = {
 		Rare = 1,
 		Epic = 1.18447,
-		Legendary = 1.41758,
-		Mythic = 1.87865,
-		Secret = 2.29452,
-		Divine = 2.78662,
+		Legendary = 1.54091,
+		Mythic = 2.53617,
+		Secret = 4.01541,
+		Divine = 5.15524,
 	},
 	-- Ascended stats and damage targets by original rarity, including the intermediate Legendary step.
 	ASCENDED_STEP = {
 		Rare = 1.1,
 		Epic = 1.188,
-		Legendary = 1.287,
-		Mythic = 1.452,
+		Legendary = 1.39897,
+		Mythic = 1.9602,
 	},
 	ASCENDED_TARGET = {
 		Rare = 1.20641,
 		Epic = 1.43939,
-		Legendary = 1.68384,
-		Mythic = 2.29768,
+		Legendary = 1.83033,
+		Mythic = 3.10187,
 	},
 	-- Each rarity's passive budget in points (a Support's is SUPPORT_PASSIVE times it); POINTS_PER_BP
 	-- points are worth 1 BP a round.

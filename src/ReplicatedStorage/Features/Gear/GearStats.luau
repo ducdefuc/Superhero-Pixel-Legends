@@ -15,7 +15,9 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearRolls = require(ReplicatedStorage.Features.Gear.GearRolls)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local OriginBossConfig = require(ReplicatedStorage.Features.OriginBoss.OriginBossConfig)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
+local PowerConfig = require(ReplicatedStorage.Features.Heroes.PowerConfig)
 
 type Bonus = GearTypes.Bonus
 type GearSave = GearTypes.GearSave
@@ -123,15 +125,39 @@ function GearStats.emptyBonus(): Bonus
 		special = 0,
 		lifesteal = 0,
 		dodge = 0,
+		abilities = 0,
 	}
 end
 
--- Adds the piece's stats to `bonus`.
+-- What the piece's passive and ability are worth on a hero of `origin`, in hits a round
+-- (PowerConfig), for the power number. Like them, it goes by the grade and not the power-up level.
+function GearStats.abilityWorth(gearId: string, quality: number, origin: string?): number
+	local definition = GearDefinitions[gearId]
+	if definition == nil then
+		return 0
+	end
+	local worth = 0
+	if definition.passive then
+		worth += (PowerConfig.GEAR_PASSIVE[definition.rarity] or 0) / PowerConfig.POINTS_PER_HIT * GearStats.passiveStrength(
+			gearId,
+			quality,
+			origin
+		)
+	end
+	if definition.ability then
+		worth += (PowerConfig.GEAR_ABILITY[definition.rarity] or 0) * GearStats.strength(quality)
+	end
+	return worth
+end
+
+-- Adds the piece's stats, and what its passive and ability are worth, to `bonus`.
 local function addPiece(bonus: Bonus, piece: GearSave)
 	local total = bonus :: any
 	for stat, value in GearStats.stats(piece.gearId, piece.quality, piece.level, piece.rolls) do
 		total[stat] += value
 	end
+	local hero = HeroDefinitions[piece.hero]
+	bonus.abilities += GearStats.abilityWorth(piece.gearId, piece.quality, if hero then hero.origin else nil)
 end
 
 -- What the gear `heroId` wears adds up to. Stats add together, and so do the damage cuts.

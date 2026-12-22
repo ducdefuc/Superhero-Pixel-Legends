@@ -39,7 +39,7 @@ boss shows up. The goal is to beat your best wave, collect every hero and build 
 | Ultimates with a full-width cut-in banner | Same, styled as a comic panel (halftone background, "KA-POW" style text) | First release |
 | Summon: standard banner, x1/x10, odds page, pity, reveal animation | Same | First release |
 | Rarities: Rare 3★, Epic 4★, Legendary 5★, Mythic 6★ (rainbow) | Same, plus Secret 7★ and Divine (7 galaxy stars) above Mythic (owner, 2026-12-10; see "Rarities") | First release |
-| Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same up to +5; then a Mythic gives a mythic token (10 craft any Mythic) and others give nothing (owner, 2026-12-16) | First release |
+| Duplicates: +1 grade (+5% HP/ATK) up to +5, then sell for 20 gems | Same up to +5 (since 2026-12-22 +3% for a Legendary and +2% for a Mythic or rarer); then a Mythic gives a mythic token (10 craft any Mythic) and others give nothing (owner, 2026-12-16) | First release |
 | Hero levels from XP scrolls, team power, player level | Same | First release |
 | 1x/2x/3x battle speed | Same, free | First release |
 | Raid bosses: solo or party, Normal/Nightmare, gear drops, medals | Same, with party play from the start (see "Game modes") | Update 1 |
@@ -1860,7 +1860,8 @@ three times finer than the earlier batches' first cuts.
   too). The 5,000th summon without a Mythic is a Mythic, and any Mythic, lucky or not, empties the
   counter. While there's no Mythic hero, pity gives the best rarity there is (Legendary now), and the
   menu says so.
-- **Duplicates:** a hero the player already has adds a grade, up to +5 (+5% HP and attack each).
+- **Duplicates:** a hero the player already has adds a grade, up to +5 (+5% HP and attack each;
+  since 2026-12-22 +3% for a Legendary and +2% for a Mythic or rarer, `HeroStats.GRADE_BONUS`).
   After +5 it was sold for 20 gems; since 2026-12-16 a Mythic gives a mythic token instead and
   others give nothing (see "Summoning" above).
 - **Free recruits** (owner: build them now): a new save starts with no heroes and opens on a
@@ -3045,6 +3046,8 @@ playable shows on the map, locked, as COMING SOON.
   - Per act (owner, 2026-12-15): an act's Hard opens once every Normal stage in it is won, and its
     Nightmare once every Hard stage in it is. The next act's Normal opens once this act's Normal is
     cleared, so a new act never locks anything a player already has.
+    (To change, owner 2026-12-22: Story is one climb, so the next act opens with this act's Nightmare.
+    Not built yet; `CONTENT_REBALANCE.md`, batch CB6.)
 - **Pay:**
   - Every win pays gems (15 for goons, 25 elite, 40 boss), XP (20 plus 10 a level) and 2 small
     scrolls; a boss also pays 1 medium scroll. All of it is doubled on Hard and tripled on Nightmare.
@@ -4116,7 +4119,8 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   | Four Divine heroes maxed the same way | 79,659 | 589,952 |
 
   1,000,000 then needs about half as much strength again as today's maxed team: room for Secret and
-  Divine gear and stronger pets (proposal; their numbers aren't planned yet).
+  Divine gear and stronger pets (proposal; their numbers aren't planned yet). (Changed by the owner,
+  2026-12-22: no ceiling, and power counts abilities too, `CONTENT_REBALANCE.md`.)
 - **The pet counts:** the equipped pet's passive is in every power number now (the battle HUD, the
   Heroes menu and its team, the SWAP screen, the story menu and the best-team pick), as it already
   was in the hero detail and the gear compare (`EmblemStats.heroBonuses` takes it). The story
@@ -4284,6 +4288,54 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     Boss bag 150.
   - On screen: REFORGE showed "DIVINE S PITY 0/500"; one REFORGE (500 ore) and KEEP OLD made it
     1/500 and kept the S; the Secret piece still showed 0/500. No script errors.
+
+### A rarer pull is always one to equip (2026-12-22)
+
+- **Why (owner):** a player with four Secrets saw less power than one with +5 ascended Legendaries
+  and Mythics. "When a player pulls a higher rarity then that is something they want to equip", without
+  needing 5 more copies first. The owner gave the scaling as example powers; the numbers are Claude's.
+- **What changed:** a player's hero has more HP and attack by rarity (Legendary x1.087, Mythic x1.35,
+  Secret x1.75, Divine x1.85; `HeroStats.RARITY_STATS`), and a duplicate adds less for the rarer ones
+  (Legendary 3%, Mythic, Secret and Divine 2%, was 5%; `HeroStats.GRADE_BONUS`). The recruit rules and
+  the Mythic crafter say the new shares.
+- **Power counts everything (owner, the same day):** ultimates, passives, gear abilities and the pet's
+  skill are in the number too, and the 1,000,000 ceiling is gone. How it works, how it fits real fights
+  and what it means for the modes: `docs/CONTENT_REBALANCE.md`.
+- **Average power at level 100 before that,** every hero in the same gear (+60% HP and attack, 20%
+  defense, +15% crit chance and attack speed). It's how the scaling was fitted to the owner's examples,
+  with Secret at x1.6 and Divine at x1.7; today's powers are in `CONTENT_REBALANCE.md`, "The new power":
+
+  | Hero | Owner's example | Before the scaling | After it |
+  |---|---|---|---|
+  | Legendary, new | 33K | 29.7K | 33.1K |
+  | Legendary, +5 and ascended | 45K | 45.0K | 45.0K |
+  | Mythic, new | 43K | 32.2K | 47.6K |
+  | Mythic, +5 and ascended | 55K | 48.7K | 61.0K |
+  | Secret, new | 65K | 37.2K | 68.5K |
+  | Secret, +5 | 75K | 49.7K | 77.5K |
+  | Divine, new | 85K | 46.1K | 91.9K |
+  | Divine, +5 | 95K | 61.6K | 104.0K |
+
+  A new Mythic is above the example on purpose: at 43K it would lose to a maxed Legendary (45K). The
+  rarities above it moved up with it.
+- **Within a class** the rarer new pull has more power in every pair: Mythic over Legendary 72 of 72,
+  Secret over Mythic 25 of 25, Divine over Secret 13 of 13. Across classes it's 172 of 273, 73 of 91 and
+  43 of 49, as Supports show less power than Fighters.
+- **What didn't change:** Rare and Epic heroes (a maxed Epic still has more power than a new Legendary
+  of its class), and the same heroes as enemies and bosses. Nobody's hero got weaker.
+- **Power of a maxed team on the old formula** (Bond 10, X-Men emblems, a 5-star S Fon Fong Fan, +10 S
+  gear), before and after the scaling. On the new one, four maxed Divines in Divine gear show about
+  3,650,000:
+
+  | Team | Mythic gear | Divine gear |
+  |---|---|---|
+  | 4 Divines | 503,068 -> 849,251 | 672,402 -> 1,135,114 |
+  | 4 Secrets | 418,374 -> 652,747 | 558,848 -> 871,918 |
+  | 4 Mythics | 434,366 -> 543,394 | 580,416 -> 726,108 |
+  | 4 Legendaries | 384,560 -> 384,580 | 515,537 -> 515,569 |
+
+- **Fights:** in `KIT_BALANCE.md`, "New and maxed". New Secrets don't beat maxed Mythics as clearly in a
+  fight as in power.
 
 ### Gear stats by rarity, and reforges that roll them (2026-12-22)
 

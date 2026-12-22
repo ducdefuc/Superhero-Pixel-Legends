@@ -29,6 +29,15 @@ TEMPLATE = {
 }
 LADDER = {"Rare": 1.00, "Epic": 1.08, "Legendary": 1.17, "Mythic": 1.32, "Secret": 1.45, "Divine": 1.60}
 ASCENDED_STATS = 1.10
+# On top of the ladder for a player's own heroes, so a new pull beats a maxed hero of the rarity below
+# (HeroStats.RARITY_STATS). Not in HeroDefinitions, so those heroes as enemies don't have it.
+PLAYER_STATS = {"Legendary": 1.087, "Mythic": 1.35, "Secret": 1.75, "Divine": 1.85}
+
+
+def player_step(rarity):
+    return LADDER[rarity] * PLAYER_STATS.get(rarity, 1)
+
+
 BUILDS = {
     "Standard": {},
     "Wall": {"hp": 1.10, "atk": 0.90},
@@ -272,7 +281,7 @@ ODDS = {"Rare": "80%", "Epic": "15%", "Legendary": "5%", "Mythic": "1 in 5,000",
 def damage_index(rarity, ascended=False):
     ult = (price.ASCENDED_BUDGET if ascended else price.BUDGET)[rarity]
     passive = (price.ASCENDED_PASSIVE if ascended else price.PASSIVE)[rarity]
-    step = LADDER[rarity] * (ASCENDED_STATS if ascended else 1)
+    step = player_step(rarity) * (ASCENDED_STATS if ascended else 1)
     return step * (ROUND_ATTACKS + ult + passive / POINTS_PER_BP)
 
 
@@ -281,10 +290,10 @@ def ladder():
     out = ["| Rarity | Summon odds | Stats | Ultimate (BP) | Passive (points) | Damage a round | Ascended: stats, "
            "ultimate, passive | Ascended damage a round |", "|---|---|---|---|---|---|---|---|"]
     for r in price.RARITIES:
-        row = (f"| {r} | {ODDS[r]} | {LADDER[r]:.2f}x | {price.BUDGET[r]:g} | {price.PASSIVE[r]:g} | "
+        row = (f"| {r} | {ODDS[r]} | {player_step(r):.2f}x | {price.BUDGET[r]:g} | {price.PASSIVE[r]:g} | "
                f"{damage_index(r) / base:.2f} |")
         if r in price.ASCENDED_BUDGET:
-            row += (f" {LADDER[r] * ASCENDED_STATS:.2f}x, {price.ASCENDED_BUDGET[r]:g}, {price.ASCENDED_PASSIVE[r]:g} | "
+            row += (f" {player_step(r) * ASCENDED_STATS:.2f}x, {price.ASCENDED_BUDGET[r]:g}, {price.ASCENDED_PASSIVE[r]:g} | "
                     f"{damage_index(r, True) / base:.2f} |")
         else:
             row += " doesn't ascend | |"
@@ -321,9 +330,9 @@ def lab_data(heroes):
     data = {
         "TEMPLATE": {cls: {"maxHp": t["hp"], "attack": t["atk"], "attackInterval": t["interval"],
                            "critChance": t["crit"], "range": t["range"]} for cls, t in TEMPLATE.items()},
-        "STEP": {r: float(LADDER[r]) for r in price.RARITIES},
+        "STEP": {r: float(player_step(r)) for r in price.RARITIES},
         "TARGET": {r: damage_index(r) / base for r in price.RARITIES},
-        "ASCENDED_STEP": {r: LADDER[r] * ASCENDED_STATS for r in price.ASCENDED_BUDGET},
+        "ASCENDED_STEP": {r: player_step(r) * ASCENDED_STATS for r in price.ASCENDED_BUDGET},
         "ASCENDED_TARGET": {r: damage_index(r, True) / base for r in price.ASCENDED_BUDGET},
         "PASSIVE": {r: float(price.PASSIVE[r]) for r in price.RARITIES},
         "SUPPORT_PASSIVE": price.SUPPORT_PASSIVE,

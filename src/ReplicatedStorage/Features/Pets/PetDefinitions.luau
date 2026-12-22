@@ -47,6 +47,9 @@ export type Passive = {
 	special: number?,
 	lifesteal: number?,
 	dodge: number?,
+	-- Not a stat, and not in the definitions: each hero's share of what the pet's skill is worth
+	-- (PetStats.passive fills it in, for the power number).
+	abilities: number?,
 }
 
 -- Who a skill step reaches. "In reach" means enemies that have walked to their place; "Visible"

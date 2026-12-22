@@ -10,6 +10,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PowerConfig = require(ReplicatedStorage.Features.Heroes.PowerConfig)
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
@@ -50,7 +51,8 @@ local function scale(value: number?, strength: number): number?
 	return if value then value * strength else nil
 end
 
--- The pet's passive at this quality and star level.
+-- The pet's passive at this quality and star level, and each hero's share of what its skill is worth
+-- (`abilities`, for the power number).
 function PetStats.passive(petId: string, quality: number, stars: number?): Passive
 	local passive = PetDefinitions[petId].passive
 	local strength = PetStats.strength(quality, stars)
@@ -67,6 +69,7 @@ function PetStats.passive(petId: string, quality: number, stars: number?): Passi
 		special = scale(passive.special, strength),
 		lifesteal = scale(passive.lifesteal, strength),
 		dodge = if dodge then math.min(dodge, 0.9) else nil,
+		abilities = (PowerConfig.PET_SKILL[PetDefinitions[petId].rarity] or 0) * strength / PowerConfig.PET_SHARED_BY,
 	}
 end
 

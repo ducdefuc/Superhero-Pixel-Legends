@@ -13,6 +13,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -270,7 +271,8 @@ local function refreshBar(crafter: MythicCrafter, view: PlayerView)
 		crafter.barGain.Text = "NEW HERO!  JOINS YOUR COLLECTION AT +0"
 		crafter.barGain.TextColor3 = COLORS.GoldLight
 	else
-		crafter.barGain.Text = `GRADE +{hero.grade} → +{hero.grade + 1}  (+5% HP AND ATTACK)`
+		local gain = math.round(HeroStats.GRADE_BONUS[RARITY] * 100)
+		crafter.barGain.Text = `GRADE +{hero.grade} → +{hero.grade + 1}  (+{gain}% HP AND ATTACK)`
 	end
 	if crafter.busy then
 		setButton(crafter.craftButton, "CRAFTING...", false)

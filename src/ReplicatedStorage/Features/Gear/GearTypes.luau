@@ -38,6 +38,9 @@ export type Bonus = {
 	special: number,
 	lifesteal: number,
 	dodge: number,
+	-- Not a stat: what the pieces' passives and abilities (and, once added, the pet's skill) are worth,
+	-- in hits a round (Heroes/PowerConfig). Only the power number uses it.
+	abilities: number,
 }
 
 -- One owned piece. Every piece is its own, so two copies of a piece can have different grades.

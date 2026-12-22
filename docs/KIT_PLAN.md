@@ -74,19 +74,33 @@ about one rarity.
 |---|---|---|---|---|---|---|---|
 | Rare | 80% | 1.00x | 12 | 12 | 1.00 | 1.10x, 14, 15 | 1.21 |
 | Epic | 15% | 1.08x | 14 | 15 | 1.18 | 1.19x, 16.5, 18 | 1.44 |
-| Legendary | 5% | 1.17x | 16.5 | 18 | 1.42 | 1.29x, 18.5, 21 | 1.68 |
-| Mythic | 1 in 5,000 | 1.32x | 21 | 24 | 1.88 | 1.45x, 24.5, 28 | 2.30 |
-| Secret | 1 in 20,000 | 1.45x | 24.5 | 28 | 2.29 | doesn't ascend | |
-| Divine | 1 in 100,000 | 1.60x | 28 | 32 | 2.79 | doesn't ascend | |
+| Legendary | 5% | 1.27x | 16.5 | 18 | 1.54 | 1.40x, 18.5, 21 | 1.83 |
+| Mythic | 1 in 5,000 | 1.78x | 21 | 24 | 2.54 | 1.96x, 24.5, 28 | 3.10 |
+| Secret | 1 in 20,000 | 2.54x | 24.5 | 28 | 4.02 | doesn't ascend | |
+| Divine | 1 in 100,000 | 2.96x | 28 | 32 | 5.16 | doesn't ascend | |
 
 <!-- LADDER END -->
 
 - **Damage a round:** what a hero deals in one 12 s round (one ultimate): its normal attacks, its
   ultimate's budget and its passive's (4.5 passive points are worth 1 BP a round), times its stats.
   A Rare is 1.00. HP climbs by the same stat step.
-- **What it gives:** an ascended Rare matches an Epic, an ascended Epic a Legendary, and an ascended
-  Mythic a Secret. An ascended Legendary lands halfway to a Mythic: the Mythic step is the biggest,
-  as a Mythic is 1 pull in 5,000. A Divine stays alone on top.
+- **What it gives:** an ascended Rare matches an Epic, and an ascended Epic comes close to a Legendary.
+  An ascended Legendary stays below a Mythic, and an ascended Mythic below a Secret.
+- **A rarer pull is one to equip (owner, 2026-12-22):** a new Mythic (+0, not ascended) has more power
+  than a Legendary of its class at +5 and ascended, a new Secret more than such a Mythic, and a new
+  Divine more than a +5 Secret. Two numbers do it, both in `HeroStats` and for players only:
+
+  | Rarity | HP and attack (`RARITY_STATS`) | Each grade (`GRADE_BONUS`) |
+  |---|---|---|
+  | Rare, Epic | x1 | +5% |
+  | Legendary | x1.087 | +3% |
+  | Mythic | x1.35 | +2% |
+  | Secret | x1.75 | +2% |
+  | Divine | x1.85 | +2% |
+
+  The ladder above has the first (`PLAYER_STATS` in `tools/kits/kits.py`). The base stats in
+  `HeroDefinitions`, and in the kits below, don't, so the same heroes as enemies and raid bosses are
+  unchanged. A +5 ascended Legendary is as strong as before.
 - **Budgets** are in BP (an ultimate) and points (a passive), below in "How a kit is priced". A kit
   may be up to 15% off its budget either way. All 88 are within it: each rarity averages 0.99 to
   1.06 of its budgets.
@@ -108,8 +122,9 @@ the batches; the lines below still hold where it doesn't say otherwise.
     one more rider), with the next rarity's budget: a Rare's is an Epic's (14), an Epic's a
     Legendary's (16.5), a Legendary's 18.5, a Mythic's a Secret's (24.5).
   - **Its ascended passive:** one more line, or one number raised.
-- **Why x1.10:** an ascended Mythic and a Secret "should be about the same strong" (owner). x1.10
-  gives 2.30 a round against a Secret's 2.29; `docs/PLAN.md`'s x1.2 would give 2.51.
+- **Why x1.10:** an ascended Mythic and a Secret "should be about the same strong" (owner,
+  2026-12-12). x1.10 gave 2.30 a round against a Secret's 2.29. Since 2026-12-22 a Secret is stronger
+  (4.02 against 3.10, "A rarer pull is one to equip" above); ascending stays x1.10.
 - **When and what it costs:** as `docs/PLAN.md`'s awakening has it: at level 60, 20 more levels (to
   80), gems, and a medal for a Mythic.
 - **Look:** no hero has ascended art for now (owner): the owner will send ascended sheets when they
@@ -1685,6 +1700,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 The owner's answers (2026-12-12):
 
 1. **Ascension stats:** x1.10, so an ascended Mythic and a Secret are "about the same strong".
+   (Changed by the owner, 2026-12-22: a new Secret beats a +5 ascended Mythic, "The power ladder".)
 2. **Ascension's level and cost:** as `docs/PLAN.md`'s awakening (at level 60, to 80, gems, a
    medal for a Mythic).
 3. **Ascended art:** none for now; the owner sends the sheets when they exist.

@@ -179,7 +179,7 @@ local function bonusOf(view: PlayerView, gear: { GearSave }, heroId: string): Bo
 	local petPassive = nil
 	for _, pet in view.pets do
 		if pet.id == view.equippedPet then
-			petPassive = PetStats.passive(pet.petId, pet.quality)
+			petPassive = PetStats.passive(pet.petId, pet.quality, pet.stars)
 		end
 	end
 	local hero = view.heroes[heroId]
@@ -385,10 +385,10 @@ local function refresh(compare: GearCompare)
 	-- The stats, before and after.
 	local before = bonusOf(view, view.gear, heroId)
 	local after = if already then before else bonusOf(view, gearAfter(view.gear, piece, heroId), heroId)
-	local sheetBefore = HeroStats.sheet(heroId, hero.level, hero.grade, before)
-	local sheetAfter = HeroStats.sheet(heroId, hero.level, hero.grade, after)
-	local powerBefore = HeroStats.power(heroId, hero.level, hero.grade, before)
-	local powerAfter = HeroStats.power(heroId, hero.level, hero.grade, after)
+	local sheetBefore = HeroStats.sheet(heroId, hero.level, hero.grade, before, hero.ascended)
+	local sheetAfter = HeroStats.sheet(heroId, hero.level, hero.grade, after, hero.ascended)
+	local powerBefore = HeroStats.power(heroId, hero.level, hero.grade, before, hero.ascended)
+	local powerAfter = HeroStats.power(heroId, hero.level, hero.grade, after, hero.ascended)
 	compare.power.Text = `POWER {change(powerBefore, powerAfter, SuperheroTheme.withCommas, true)}`
 
 	local lines: { string } = {}

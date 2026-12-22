@@ -476,7 +476,7 @@ local function refresh(detail: HeroDetailView)
 	local petPassive = nil
 	for _, pet in view.pets do
 		if pet.id == view.equippedPet then
-			petPassive = PetStats.passive(pet.petId, pet.quality)
+			petPassive = PetStats.passive(pet.petId, pet.quality, pet.stars)
 		end
 	end
 	gear = HeroStats.addBonuses(gear :: any, petPassive :: any, TeamUps.bonus(detail.draftTeam, heroId))

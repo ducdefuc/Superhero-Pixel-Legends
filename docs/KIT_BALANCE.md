@@ -195,3 +195,41 @@ Hellene's ascended team cleared 157 waves against ascended Mad Robot's
 158, with slower boss wins (59.1s versus 35.4s). Symbiote Father's
 team cleared 167 against Athena's 151. Rock Hero's base team dropped
 from 90 to 82 clears in a trial with a stronger opening hit.
+
+## New and maxed, 2026-12-22 (the standard comparison)
+
+**Compare heroes at level 100, new (+0, not ascended) and maxed (+5, and ascended if they can) (owner,
+2026-12-22).** Run `tools/kits/balance_maxed.luau` on a playtest server: one hero at a time in its class's
+place beside maxed Rares, no gear, all 88 heroes. Waves: the mean last wave cleared from wave 80 to the
+first defeat, 24 seeds (each mean within about 0.5). Boss: mean seconds to beat it, 8 seeds, all won.
+Power is the new number, which counts ultimates and passives too (`CONTENT_REBALANCE.md`). Waves and boss
+times for Secret and Divine are from earlier the same day, at x1.6 and x1.7 stats; they're x1.75 and x1.85
+now, so those two rows are a little better today.
+
+| Rarity | Heroes | New: power | Waves | Boss | Maxed: power | Waves | Boss |
+|---|---|---|---|---|---|---|---|
+| Rare | 20 | 10.3K | 90.1 | 103 s | 16.6K | 91.8 | 95 s |
+| Epic | 20 | 12.1K | 90.5 | 103 s | 19.7K | 92.8 | 92 s |
+| Legendary | 21 | 16.2K | 91.7 | 95 s | 23.4K | 93.9 | 87 s |
+| Mythic | 13 | 28.8K | 94.5 | 87 s | 40.9K | 96.7 | 79 s |
+| Secret | 7 | 48.9K | 96.5 | 82 s | 55.3K | 97.3 | 80 s |
+| Divine | 7 | 70.5K | 98.3 | 65 s | 79.9K | 99.1 | 62 s |
+
+How often a new hero beats a maxed one of the rarity below, same class, with today's stats:
+
+| New against maxed | Power | Waves | Boss |
+|---|---|---|---|
+| Mythic against Legendary | 72 of 72 | 54 of 72 | 34 of 72 |
+| Secret against Mythic | 25 of 25 | 16 of 25 | 12 of 25 |
+| Divine against Secret | 13 of 13 | 9 of 13 | 8 of 13 |
+
+- **Power is where the owner wants it, fights are closer.** An ascended Mythic's ultimate has a Secret's
+  budget, and heroes of one rarity differ in a fight by more than their power does.
+- **The weak spot is new Secrets against maxed Mythics.** (Figures at x1.6.) Saber beats both
+  Mythic Fighters on both. Crisis wins on waves and God Killer on the boss. Professor Magnet (95.6, 83 s)
+  and Red Witch (95.2, 77 s) are just under the average maxed Mythic Range hero (96.0, 71 s). Oracle
+  (93.6) loses to both Mythic Supports on waves but beats them on the boss; Invisible Hero loses to both
+  on the boss. At x1.75, Invisible Hero, Professor Magnet and Red Witch still lose both to some maxed
+  Mythics.
+- **Outlier:** Jean Gravy, a Mythic, gets further maxed (102.8) than any Divine (100.0 at most). Her
+  ultimate revives fallen heroes, which is probably why.

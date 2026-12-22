@@ -234,6 +234,25 @@ the proposals are in `docs/LEADERBOARD.md`, which holds the batches' status.
 | LB2 | The page: six boards, podium, list, your row, player cards |
 | LB3 | A live check on two servers (owner) |
 
+## Phase 11: Content rebalance (8 batches)
+
+The owner made rarer heroes stronger on 2026-12-22, so the content follows. Only numbers change: no new
+difficulties or modes above Nightmare, everything gets harder, and a maxed Legendary team can't beat
+Celestial Rush (owner). Power counts everything a team has built up and has no ceiling (owner). The
+measurements, the numbers and each batch's "done when" are in `docs/CONTENT_REBALANCE.md`, which holds
+the batches' status. CB1 to CB8 are published together.
+
+| Batch | What |
+|---|---|
+| CB1 | The new power number, and the World Boss numbers that follow it |
+| CB2 | World Boss: Gauntlet Titan's Snap no longer takes a tenth of the shared HP (a live bug) |
+| CB3 | Celestial Rush's recommended powers, and the daily quest WIN A RAID in place of BEAT 3 CELESTIALS |
+| CB4 | Raids: recommended powers, attack ramp, Mad Robot's and Dr Demise's scales, levels |
+| CB5 | Origin Boss: the three tiers' powers and levels |
+| CB6 | Story act 1's powers, the ranges for the planned acts 2 to 5, and the next act opening with this act's Nightmare |
+| CB7 | World Boss: +50% damage every 5 s and the bag steps (his HP stays the owner's). Infinite: more gems past wave 100, REACH WAVE 150 |
+| CB8 | The whole-game check: pay and drops an hour, every test script, small power text |
+
 ## The order (proposal)
 
 1. Phase 0 (0a to 0c).
@@ -324,3 +343,4 @@ each class, the owner plays it before the next class starts (proposal).
 | Player duels | 2026-12-17. Built locally. CHALLENGE from the player list or inspect card, Infinite-only invites, AUTO duels and independent result screens. Each side has two rows of hero portraits with live HP and ultimate meters. Verified the numbers fit all eight cards in a Studio duel. Eight duel cases and 14 trading cases passed in Studio. Tested decline, victory, defeat, forfeit and return with a simulated partner. Two live clients remain unverified. |
 | Auction House | 2026-12-17 AH1–AH6 implemented and tested locally. AH7 slot receipts and purchase prompt wired. Product creation in M6, a two-client session and the live two-server check remain. See `AUCTION_HOUSE.md`. |
 | Leaderboard | planned 2026-12-22 (`LEADERBOARD.md`). LB1 (server side) and LB2 (the page) done 2026-12-22. Next: LB3 (the owner's live check on two servers). |
+| Content rebalance | CB1 (the new power) built 2026-12-22, not published. CB3 to CB7: numbers tested and approved by the owner 2026-12-22, not in the game files (`CONTENT_REBALANCE.md`, "The new numbers"). CB2 and CB8 not started. |

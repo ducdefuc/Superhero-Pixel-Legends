@@ -220,7 +220,7 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
 | The twist | at 40 fight seconds |
 | The cap | 180 fight seconds |
 | His attack | 20x his base (58) at 30,000 power, times his multiple, through `BossScaling.forPower` with the team's power |
-| The team's damage a second | The team's own, over the fight's first 40 s (W11). The Star Twin's HP is 8 seconds of it and the JUDGEMENT bar 6 seconds. If the team dealt nothing by then, 22,123 DPS at 30,000 power, scaled with team power, stands in. |
+| The team's damage a second | The team's own, over the fight's first 40 s (W11). The Star Twin's HP is 8 seconds of it and the JUDGEMENT bar 6 seconds. If the team dealt nothing by then, 10,993 DPS at 30,000 power, scaled with team power, stands in. |
 
 ### Damage, the leaderboard and the bags
 
@@ -446,7 +446,8 @@ Studio playtest, and once on Roblox's real MemoryStore and DataStore under test-
   Judgement meter with a countdown. The pause banner leaves the meter visible.
 - `tools/world_boss/verify_w5.luau` measures damage before the first twist for four team profiles
   against all three bosses with three seeds each. The 36 trials averaged 20,954 DPS at 30,000 power
-  (22,123 since 2026-12-22, after the later kit changes and the gear stats by rarity).
+  (22,123 on 2026-12-22, after the later kit changes and the gear stats by rarity; 10,993 later that
+  day, when power began to count abilities: `CONTENT_REBALANCE.md`, "The new power").
   Run this again after kit changes and review the calibration before changing it.
 - Studio on port 34784 passed all 31 W5 checks, including delayed saves, both Judgement outcomes,
   the fight cap and a shared kill. W4's two-server stand-in tests and the Origin Boss and Celestial
@@ -547,6 +548,8 @@ Studio playtest, and once on Roblox's real MemoryStore and DataStore under test-
   - New players' Rares last 92 to 117 s.
   - Teams with level-10 Mythics last 86 to 97 s, and maxed teams with a pet 133 to 153 s.
   - No fight reaches the cap. `ATTACK_AT_30K` and `ATTACK_BY_BOSS` are unchanged.
+    (`ATTACK_AT_30K` is 15 since 2026-12-22, was 20: the new power number shows built-up teams higher,
+    and his attack follows it.)
   - Damage per hour is within 1 to 6% across the bosses, and 11% for maxed teams (Galaxus
     behind).
 - **The twists use the team's own damage (owner 2026-12-14):** the Star Twin's HP and the

@@ -13,6 +13,7 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local PowerConfig = require(ReplicatedStorage.Features.Heroes.PowerConfig)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
@@ -31,8 +32,16 @@ local HeroStats = {
 	MAX_LEVEL = 100,
 	-- Each level after the first adds this share of the base HP and attack.
 	LEVEL_GROWTH = 0.1,
-	-- Each grade (+1 to +5, from duplicates in summoning) adds this share on top.
-	GRADE_BONUS = 0.05,
+	-- Each grade (+1 to +5, from duplicates in summoning) adds this share on top, by rarity. Less for
+	-- the rarer ones, so duplicates don't lift a hero past the next rarity (RARITY_STATS).
+	GRADE_BONUS = {
+		Rare = 0.05,
+		Epic = 0.05,
+		Legendary = 0.03,
+		Mythic = 0.02,
+		Secret = 0.02,
+		Divine = 0.02,
+	} :: { [string]: number },
 	-- Hero XP from one scroll of each size.
 	SCROLL_XP = { small = 100, medium = 1000, large = 10000 } :: { [string]: number },
 	-- The order scrolls get used in when a hero levels up: smallest first, so little goes to waste
@@ -53,6 +62,13 @@ local HeroStats = {
 	ASCEND_LEVEL = 60,
 	ASCEND_COST = 10000,
 	ASCENDED_STATS = 1.1,
+	-- How many times its base HP and attack a player's hero has, by rarity (owner, 2026-12-22: whoever
+	-- pulls a higher rarity should want to equip it). Set with GRADE_BONUS so that within a class a new
+	-- Mythic (+0, not ascended) beats a Legendary at +5 and ascended, a new Secret a Mythic at +5 and
+	-- ascended, and a new Divine a Secret at +5. A +5 ascended Legendary is as strong as before it. It
+	-- isn't in the base stats, so the same heroes fighting as enemies (EnemyDefinitions) stay as they
+	-- were. tools/kits/kits.py has the same numbers (PLAYER_STATS).
+	RARITY_STATS = { Legendary = 1.087, Mythic = 1.35, Secret = 1.75, Divine = 1.85 } :: { [string]: number },
 	-- The stand-in ascended ultimate's damage, until each hero's own (HeroStats.ultimateOf): its
 	-- rarity's ascended ultimate budget over its base budget (docs/KIT_PLAN.md, the ladder).
 	ASCENDED_ULTIMATE = { Rare = 14 / 12, Epic = 16.5 / 14, Legendary = 18.5 / 16.5, Mythic = 24.5 / 21 } :: {
@@ -75,12 +91,11 @@ local HeroStats = {
 	OVERCAP_STEP = 0.1,
 	OVERCAP_GAIN = 0.01,
 	OVERCAP_MAX = 0.1,
-	-- The power number is on the owner's reference game's scale (owner, 2026-12-13): a new team
-	-- (the best 4 of the free recruits, level 1) shows about 2,000, a team maxed on what's in the
-	-- game today (4 Divine heroes at level 100 and grade 5, Mythic gear +10, a Secret emblem, Bond
-	-- 10 and the best pet) about 600,000, and 1,000,000 is left for gear and pets still to come.
-	-- So a hero's power is POWER_SCALE x (its strength)^POWER_CURVE, its strength being a tenth of
-	-- its HP and twice its damage a second (HeroStats.strength). Fights don't use it.
+	-- The power number started on the owner's reference game's scale (owner, 2026-12-13): a new team
+	-- (the best 4 of the free recruits, level 1) shows about 2,000. It has no ceiling (owner,
+	-- 2026-12-22): it counts everything the team has built up (PowerConfig), so a team maxed on today's
+	-- game shows about 3,650,000. A hero's power is POWER_SCALE x (its strength)^POWER_CURVE
+	-- (HeroStats.strength). Fights don't use it, but bosses are scaled by it (BossScaling).
 	POWER_SCALE = 0.38,
 	POWER_CURVE = 1.3,
 }
@@ -96,11 +111,13 @@ function HeroStats.canAscend(heroId: string): boolean
 	return definition ~= nil and HeroStats.ASCENDS[definition.rarity] == true
 end
 
--- How many times the base HP and attack a hero has at this level and grade (and ascended or not).
-function HeroStats.multiplier(level: number, grade: number, ascended: boolean?): number
+-- How many times the base HP and attack a hero of this rarity has at this level and grade (and
+-- ascended or not).
+function HeroStats.multiplier(rarity: string, level: number, grade: number, ascended: boolean?): number
 	return (1 + HeroStats.LEVEL_GROWTH * (level - 1))
-		* (1 + HeroStats.GRADE_BONUS * grade)
+		* (1 + (HeroStats.GRADE_BONUS[rarity] or 0) * grade)
 		* (if ascended then HeroStats.ASCENDED_STATS else 1)
+		* (HeroStats.RARITY_STATS[rarity] or 1)
 end
 
 -- Why the hero can't ascend now, as the ASCEND button says it, or nil if it can: the server checks
@@ -214,6 +231,7 @@ function HeroStats.addBonuses(...: { [string]: number? }?): GearBonus
 		lifesteal = 0,
 		damageReduction = 0,
 		dodge = 0,
+		abilities = 0,
 	}
 	for index = 1, select("#", ...) do
 		local bonus = select(index, ...)
@@ -243,7 +261,8 @@ end
 
 -- The hero's full stat sheet at this level and grade, with `bonus` (gear and pet, from addBonuses).
 function HeroStats.sheet(heroId: string, level: number, grade: number, bonus: GearBonus?, ascended: boolean?): Sheet
-	local base = HeroDefinitions[heroId].stats
+	local definition = HeroDefinitions[heroId]
+	local base = definition.stats
 	local b = bonus or HeroStats.addBonuses()
 	local caps = HeroStats.CAPS
 	local baseSpeed = 1 / base.attackInterval
@@ -260,7 +279,7 @@ function HeroStats.sheet(heroId: string, level: number, grade: number, bonus: Ge
 		+ overGain(speed.over / baseSpeed)
 		+ overGain(energyGain.over)
 	local overHp = overGain(lifesteal.over) + overGain(defense.over) + overGain(dodge.over)
-	local multiplier = HeroStats.multiplier(level, grade, ascended)
+	local multiplier = HeroStats.multiplier(definition.rarity, level, grade, ascended)
 	local plainHp = math.round(base.maxHp * multiplier)
 	local plainAttack = math.round(base.attack * multiplier * 10) / 10
 	local maxHp = math.round(base.maxHp * multiplier * (1 + b.maxHp + overHp))
@@ -306,12 +325,21 @@ function HeroStats.stats(
 end
 
 -- How strong the hero is: a tenth of its HP (more with defense, dodge and lifesteal) plus twice its
--- damage per second (crits counted in, and a little for special). Twice as strong is twice this.
+-- damage per second, crits counted in. The damage is its attacks and what everything else it brings
+-- is worth in attacks (PowerConfig): its ultimate and passive, its gear's passives and abilities, and
+-- its share of the pet's skill. Twice as strong is twice this.
 function HeroStats.strength(heroId: string, level: number, grade: number, bonus: GearBonus?, ascended: boolean?): number
 	local sheet = HeroStats.sheet(heroId, level, grade, bonus, ascended)
 	local critBonus = 1 + sheet.critChance.value * (sheet.critDamage.value - 1)
-	local damagePerSecond = sheet.attack * critBonus / sheet.attackInterval
-	damagePerSecond *= 1 + (sheet.special.value - 1) * 0.3
+	local definition = HeroDefinitions[heroId]
+	local worth = PowerConfig.kit(
+		definition.rarity,
+		definition.role,
+		ascended,
+		sheet.special.value,
+		sheet.energyGain.value
+	) + (if bonus then bonus.abilities or 0 else 0)
+	local damagePerSecond = sheet.attack * critBonus * PowerConfig.hitsPerSecond(1 / sheet.attackInterval, worth)
 	local toughness = 1 / ((1 - sheet.defense.value) * (1 - sheet.dodge.value)) * (1 + sheet.lifesteal.value)
 	return sheet.maxHp * toughness / 10 + damagePerSecond * 2
 end

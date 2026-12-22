@@ -30,8 +30,9 @@ ascended, stays in `docs/KIT_PLAN.md` and `tools/kits/`; this file holds the rul
 Settled by the owner on 2026-12-12 (`KIT_PLAN.md`, "Ascension"):
 
 - Rare, Epic, Legendary and Mythic heroes ascend (74). Secret and Divine heroes don't.
-- **Stats x1.10.** An ascended Rare matches an Epic, an ascended Epic a Legendary, and an ascended
-  Mythic a Secret ("should be about the same strong").
+- **Stats x1.10.** An ascended Rare matches an Epic. An ascended Epic matched a Legendary and an
+  ascended Mythic a Secret until 2026-12-22, when the owner made a new pull of a higher rarity
+  stronger than a maxed hero of the one below, from Mythic up (`KIT_PLAN.md`, "The power ladder").
 - **Budgets:** an ascended ultimate has the next rarity's budget (Rare 14 BP, Epic 16.5, Legendary
   18.5, Mythic 24.5); an ascended passive has the ascended column of the ladder (15, 18, 21, 28
   points; x1.25 for a Support).

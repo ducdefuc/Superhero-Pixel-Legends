@@ -1042,7 +1042,9 @@ local function buildRules(page: Frame)
 		{
 			title = "OTHER DUPLICATES",
 			color = COLORS.EmeraldLight,
-			body = `+1 GRADE (+5% STATS, MAX +{SummonConfig.MAX_GRADE}) • MAXED MYTHIC: +1 MYTHIC TOKEN`,
+			body = `+1 GRADE (+{math.round(HeroStats.GRADE_BONUS.Mythic * 100)}-{math.round(
+				HeroStats.GRADE_BONUS.Rare * 100
+			)}% STATS, MAX +{SummonConfig.MAX_GRADE}) • MAXED MYTHIC: +1 MYTHIC TOKEN`,
 		},
 	}
 
