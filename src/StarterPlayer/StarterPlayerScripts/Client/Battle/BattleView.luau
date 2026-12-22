@@ -86,6 +86,7 @@ local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local RaidsMenu = require(script.Parent.Parent.Raids.RaidsMenu)
 local RaidBosses = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
+local IdleWatch = require(script.Parent.Parent.Idle.IdleWatch)
 local ShieldCharge = require(script.Parent.ShieldCharge)
 local TendrilEruption = require(script.Parent.TendrilEruption)
 local TitaniumHaymaker = require(script.Parent.TitaniumHaymaker)
@@ -293,6 +294,11 @@ local RESULT_DELAY = 1.4
 -- The battle screen's AUTO outside Infinite: how long a result waits before going on by itself (as AUTO
 -- RAID's RaidsConfig.AUTO_COUNTDOWN).
 local AUTO_SECONDS = 3
+-- After an idle rejoin, AUTO RECRUIT goes on this long after the battle screen starts: the loading screen
+-- is up for 5 s at most (LoadingScreen's LIMIT).
+local RESUME_WAIT = 6
+-- How long the line that says so stays.
+local REJOINED_TIME = 8
 -- Gear an enemy drops pops out once the enemy falls on screen, or after LOOT_WAIT seconds at most;
 -- if the enemy can't be found, mid-field (LOOT_FALLBACK).
 local LOOT_WAIT = 1.5
@@ -1532,6 +1538,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 	end
 	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
+		holdAuto = IdleWatch.hold,
 		onSummon = function(count: number, banner: string, pool: string)
 			summon:FireServer("Summon", count, banner, pool)
 		end,
@@ -5791,6 +5798,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				ShopMenu.hint(shopMenu, payload)
 			end
 			RevivePrompt.reopen(revivePrompt)
+		elseif kind == "StoryAuto" and (payload == "Next" or payload == "Repeat") then
+			-- After an idle rejoin: the stage goes on with AUTO as it was.
+			storyAuto = payload
+			refreshModeBar()
 		elseif kind == "RevivePaid" and typeof(payload) == "string" then
 			revivedBy = payload
 		elseif kind == "StageResult" and typeof(payload) == "table" then
@@ -5921,6 +5932,43 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		BattleHud.animate(hud, now)
 		AbilitySquares.animate(abilitySquares, now)
 	end)
+
+	-- An idle player is rejoined before Roblox's 20 minute kick (docs/IDLE_REJOIN.md).
+	IdleWatch.start({
+		state = function(): IdleWatch.State
+			local recruit, revealing = nil, false
+			if summonMenu then
+				recruit, revealing = SummonMenu.autoState(summonMenu)
+			end
+			return { story = storyAuto, recruit = recruit, revealing = revealing }
+		end,
+		onDue = function()
+			BattleHud.idleNotice(hud, "IDLE: REJOINING SOON")
+		end,
+		onBack = function()
+			BattleHud.idleNotice(hud, nil)
+			if summonMenu then
+				SummonMenu.release(summonMenu)
+			end
+		end,
+		onResume = function(recruit: IdleWatch.Recruit?)
+			-- The loading screen has gone and the first pictures are in by then.
+			task.wait(RESUME_WAIT)
+			while not gotData do
+				task.wait()
+			end
+			BattleHud.idleNotice(hud, "REJOINED: YOU WERE IDLE")
+			task.delay(REJOINED_TIME, function()
+				-- Not a later "rejoining soon".
+				if hud.idleLabel.Text == "REJOINED: YOU WERE IDLE" then
+					BattleHud.idleNotice(hud, nil)
+				end
+			end)
+			if recruit and summonMenu and SummonMenu.resumeAuto(summonMenu, recruit) then
+				BattleHud.setActiveTab(hud, "Summon")
+			end
+		end,
+	})
 
 	battleRequest:FireServer("Ready")
 	playerData:FireServer("Get")

@@ -21,6 +21,8 @@ export type Run = {
 	squad: { string },
 	useActiveTeam: boolean?,
 	settled: boolean,
+	-- How it ended, nil while it's being fought.
+	won: boolean?,
 	forced: string?,
 	repeated: boolean?,
 }
@@ -103,6 +105,7 @@ function RaidsProgress.finish(
 		return nil
 	end
 	run.settled = true
+	run.won = won
 	local boss = run.boss
 	local index = run.difficulty
 	local save = data.raids

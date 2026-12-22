@@ -2,6 +2,7 @@
 local battle = game.ServerScriptService.Server.Battle
 local sim = require(battle.BattleSim)
 local passives = require(battle.PassiveRunner)
+local energyStart = require(game.ReplicatedStorage.Features.Battle.BattleConfig).ENERGY_START
 local ids = { "BosspinHero", "CullObsi", "GravelmanHero", "InsectMan", "ShieldHero" }
 local function cast(index, lethal)
 	local id = ids[index]
@@ -71,22 +72,25 @@ end
 advance(b, 179)
 assert(enemies[3].bounty, "Bounty expired early")
 advance(b, 1)
-assert(not enemies[3].bounty and a.energy == 0, "Bounty must expire after six fighting seconds")
+assert(not enemies[3].bounty and a.energy == energyStart, "Bounty must expire after six fighting seconds")
 -- An expired mark pays nothing, even when the target is killed on the next step.
 b.lab = nil
 enemies[3].hp = 1
 sim.applyStatus(b, enemies[3].id, "Burn", 2, 1, h.id)
 advance(b, 31)
-assert(not enemies[3].alive and a.energy == 0, "Expired bounty awarded energy")
+assert(not enemies[3].alive and a.energy == energyStart, "Expired bounty awarded energy")
 -- An ally's damage over time can claim the mark too.
 b, h, a, enemies = cast(1, false)
 b.lab = nil
 enemies[3].hp = 1
 sim.applyStatus(b, enemies[3].id, "Burn", 2, 1, a.id)
 advance(b, 31)
-assert(not enemies[3].alive and a.energy == 20 and h.energy == 0, "Damage over time should pay just the ally")
+assert(
+	not enemies[3].alive and a.energy == energyStart + 20 and h.energy == 0,
+	"Damage over time should pay just the ally"
+)
 b, h, a = cast(1, true)
-assert(a.energy == 20 and h.energy == 0, "bounty award")
+assert(a.energy == energyStart + 20 and h.energy == 0, "bounty award")
 b, h, a, enemies, hits = cast(2, false)
 assert(
 	#hits == 3 and h.statuses.Guard.value == 0.35 and h.statuses.Taunt,

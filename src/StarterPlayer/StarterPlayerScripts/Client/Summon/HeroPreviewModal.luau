@@ -15,6 +15,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local AbilitySwitch = require(script.Parent.Parent.Heroes.AbilitySwitch)
+local TeamUpModal = require(script.Parent.Parent.Heroes.TeamUpModal)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
@@ -755,6 +756,7 @@ function HeroPreviewModal.create(parent: Frame): HeroPreviewModal
 	)
 	abilityDesc.TextYAlignment = Enum.TextYAlignment.Top
 
+	local teamUpModal = TeamUpModal.create(parent)
 	local ability = AbilitySwitch.new({
 		card = abilityCard,
 		nameLabel = abilityName,
@@ -762,6 +764,9 @@ function HeroPreviewModal.create(parent: Frame): HeroPreviewModal
 		position = UDim2.fromScale(0.035, 0.05),
 		size = UDim2.fromScale(0.58, 0.175),
 		zIndex = 28,
+		onTeamUp = function(teamUp)
+			TeamUpModal.open(teamUpModal, teamUp)
+		end,
 	})
 
 	local modal: HeroPreviewModal = {

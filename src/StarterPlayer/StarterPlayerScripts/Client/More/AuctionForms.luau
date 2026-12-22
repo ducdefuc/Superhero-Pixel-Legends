@@ -2,7 +2,6 @@
 local F = game:GetService("ReplicatedStorage").Features
 local Tradeable = require(F.Auction.Tradeable)
 local Rules = require(F.Auction.AuctionRules)
-local C = require(F.Auction.AuctionConfig)
 local Shop = require(F.Shop.ShopConfig)
 local Heroes = require(F.Heroes.HeroDefinitions)
 local Icons = require(F.UI.UiIcons)

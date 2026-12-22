@@ -11,7 +11,11 @@
 --   the UPGRADE pop-up. The hero details' EMBLEM slot opens EMBLEMS on its hero.
 -- - INDEX: Separate full Hero Encyclopedia with collection progress bar, class & rarity filters,
 --   and owned/locked silhouette cards, across the full width. Tapping a card opens that hero's
---   details (HeroDetailView) (owner, 2026-12-11).
+--   details (HeroDetailView) (owner, 2026-12-11). Its second page, TEAM-UPS, lists every team-up
+--   (TeamUpsPage) (owner, 2026-12-22).
+-- A team-up's underlined name (the TEAM-UP tab, the line under the team's cards) and its INDEX card
+-- open the TEAM-UP screen (TeamUpModal). Now and then, tapping a hero who has one pops a callout on
+-- the TEAM-UP tab (TeamUpCallout).
 -- Secret and Divine recruits wait in BAG > HEROES until they're used (owner, 2026-12-22): INDEX tags
 -- them IN BAG, and TEAM's first card is one shared card with how many there are, which opens the BAG.
 -- TEAM has the right-side Comic Hero Dossier inspector with stats, ultimate,
@@ -25,11 +29,11 @@
 -- origin in the dossier (or in the hero's details) opens the origins ring (OriginRing).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
@@ -41,6 +45,7 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
+local TeamUpDefinitions = require(ReplicatedStorage.Features.TeamUps.TeamUpDefinitions)
 local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -53,6 +58,9 @@ local LevelUpModal = require(script.Parent.LevelUpModal)
 local AscendModal = require(script.Parent.AscendModal)
 local AscensionsList = require(script.Parent.AscensionsList)
 local TeamSwap = require(script.Parent.TeamSwap)
+local TeamUpCallout = require(script.Parent.TeamUpCallout)
+local TeamUpModal = require(script.Parent.TeamUpModal)
+local TeamUpsPage = require(script.Parent.TeamUpsPage)
 local UpgradeHub = require(script.Parent.UpgradeHub)
 local ForgeTheme = require(script.Parent.Parent.Gear.ForgeTheme)
 local GearPage = require(script.Parent.Parent.Gear.GearPage)
@@ -203,6 +211,8 @@ export type Callbacks = {
 }
 
 type TabName = "Team" | "Upgrade" | "Index"
+-- INDEX's pages.
+type IndexPage = "Heroes" | "TeamUps"
 -- The menu's screens: the Heroes window, the Heroes window with the UPGRADE pop-up over it,
 -- EMBLEMS and GEAR. One shows at a time.
 type Screen = "Heroes" | "Upgrade" | "Emblems" | "Gear"
@@ -322,6 +332,8 @@ export type HeroesMenu = {
 	emblemsModal: SuperheroTheme.Modal,
 	emblemAutoModal: EmblemAutoModal.EmblemAutoModal,
 	teamSwap: TeamSwap.TeamSwap,
+	teamUpModal: TeamUpModal.TeamUpModal,
+	teamUpCallout: TeamUpCallout.TeamUpCallout,
 	emblemsPage: EmblemsPage.EmblemsPage,
 	screen: Screen?,
 	-- The hero details EMBLEMS was opened from, which its back arrow goes back to (else UPGRADE).
@@ -350,11 +362,20 @@ export type HeroesMenu = {
 	teamSortButton: SuperheroTheme.ArcadeButton,
 	teamOriginButton: SuperheroTheme.ArcadeButton,
 	teamHintLabel: TextLabel,
+	-- Over the hint while it names the team's team-ups (`hintTeamUps`, from the left).
+	teamHintLink: TextButton,
+	-- Whether the screen is a phone's or a small tablet's (layoutHintLine).
+	smallScreen: boolean,
+	hintTeamUps: { TeamUpDefinitions.TeamUp },
 	teamCountLabel: TextLabel,
 	teamGrid: ScrollingFrame,
 	teamTiles: { [string]: GridTile },
 	bagCard: BagCard,
 	-- INDEX widgets
+	indexPage: IndexPage,
+	indexPageTabs: { [IndexPage]: SuperheroTheme.ArcadeButton },
+	indexPages: { [IndexPage]: Frame },
+	teamUpsPage: TeamUpsPage.TeamUpsPage,
 	collectionBar: CollectionBar.CollectionBar,
 	indexSearch: TextBox,
 	indexClassButton: SuperheroTheme.ArcadeButton,
@@ -1047,7 +1068,7 @@ local function buildStatRow(
 	)
 end
 
-local function buildDossier(content: Frame): Dossier
+local function buildDossier(content: Frame, onTeamUp: (teamUp: TeamUpDefinitions.TeamUp) -> ()): Dossier
 	local panel = SuperheroTheme.panel({
 		name = "HeroDossier",
 		position = UDim2.fromScale(0.652, 0.082),
@@ -1315,6 +1336,7 @@ local function buildDossier(content: Frame): Dossier
 				elseif side == "TeamUp" then UiIcons.Bond
 				else UiIcons.Power
 		end,
+		onTeamUp = onTeamUp,
 	})
 
 	-- ASCEND opens the preview. DETAILS opens the hero's current form.
@@ -1367,40 +1389,6 @@ local function buildDossier(content: Frame): Dossier
 	}
 end
 
--- Gives `labels` (one kind of label, one per card, all the same box) one text size: the largest at
--- which every one fits its box in at most `lines` lines. Every hero's card counts, not just the
--- shown ones, so filtering doesn't change it.
-local function fitSharedText(labels: { TextLabel }, plateW: number, plateH: number, lines: number)
-	local first = labels[1]
-	if first == nil then
-		return
-	end
-	-- Leave a little room for the text's outline.
-	local boxW = plateW * first.Size.X.Scale - 4
-	local boxH = plateH * first.Size.Y.Scale
-	if boxW <= 0 or boxH <= 0 then
-		return
-	end
-	local size = math.max(math.floor(boxH / lines), 6)
-	while size > 6 do
-		local fits = true
-		for _, label in labels do
-			local bounds = TextService:GetTextSize(label.Text, size, label.Font, Vector2.new(boxW, math.huge))
-			if bounds.X > boxW or bounds.Y > boxH then
-				fits = false
-				break
-			end
-		end
-		if fits then
-			break
-		end
-		size -= 1
-	end
-	for _, label in labels do
-		label.TextSize = size
-	end
-end
-
 -- The INDEX cards' text: names in up to two lines; class, origin, and owned lines in one compact size.
 local function fitIndexCards(tiles: { [string]: GridTile }, tileW: number, tileH: number)
 	local names, roles, origins, owns = {}, {}, {}, {}
@@ -1414,10 +1402,10 @@ local function fitIndexCards(tiles: { [string]: GridTile }, tileW: number, tileH
 	end
 	-- The plate is inset 3px on each side.
 	local plateW, plateH = tileW - 6, tileH - 6
-	fitSharedText(names, plateW, plateH, 2)
-	fitSharedText(roles, plateW, plateH, 1)
-	fitSharedText(origins, plateW, plateH, 1)
-	fitSharedText(owns, plateW, plateH, 1)
+	MenuKit.fitShared(names, plateW, plateH, 2)
+	MenuKit.fitShared(roles, plateW, plateH, 1)
+	MenuKit.fitShared(origins, plateW, plateH, 1)
+	MenuKit.fitShared(owns, plateW, plateH, 1)
 	-- Class, origin, and owned lines all share a smaller compact size below the hero's name.
 	if names[1] and roles[1] and origins[1] and owns[1] then
 		local maxSub = math.max(math.floor(names[1].TextSize * 0.78), 8)
@@ -1569,6 +1557,10 @@ local function refreshTabs(menu: HeroesMenu)
 	menu.indexLeft.Visible = menu.activeTab == "Index"
 	-- INDEX has no dossier: its grid takes the full width, and a tap opens the hero's details.
 	menu.dossier.root.Visible = menu.activeTab ~= "Index"
+	for page, frame in menu.indexPages do
+		frame.Visible = page == menu.indexPage
+		menu.indexPageTabs[page].setPalette(if page == menu.indexPage then DETAILS_PALETTE else DISABLED_PALETTE)
+	end
 end
 
 -- The hero in team place `index`, or nil when it's open.
@@ -1766,8 +1758,16 @@ local function refreshTeamGrid(menu: HeroesMenu)
 	local teamUps = TeamUps.active(menu.draft)
 	local teamUpWords = {}
 	for _, teamUp in teamUps do
-		table.insert(teamUpWords, `{string.upper(teamUp.name)}: {TeamUps.statText(teamUp)}`)
+		-- Underlined: a tap on it opens the TEAM-UP screen.
+		local name = StatusEffects.escape(string.upper(teamUp.name))
+		-- Two with their stats would be tiny on a phone, so there it's just the names.
+		local short = menu.smallScreen and #teamUps > 1
+		table.insert(teamUpWords, if short then `<u>{name}</u>` else `<u>{name}</u>: {TeamUps.statText(teamUp)}`)
 	end
+	local dragging = drag ~= nil and drag.started
+	menu.hintTeamUps = teamUps
+	menu.teamHintLink.Visible = #teamUps > 0 and not dragging
+	menu.teamHintLabel.RichText = menu.teamHintLink.Visible
 	if drag and drag.started then
 		if drag.target then
 			menu.teamHintLabel.Text = `LET GO TO PUT THEM IN {TeamSlots.NAMES[drag.target]}`
@@ -1785,10 +1785,14 @@ local function refreshTeamGrid(menu: HeroesMenu)
 		menu.teamHintLabel.Text = table.concat(teamUpWords, "   •   ")
 		menu.teamHintLabel.TextColor3 = COLORS.CyanLight
 	elseif members < TEAM_SIZE then
-		menu.teamHintLabel.Text = "OPEN SLOT: DRAG A HERO IN, OR PICK ONE AND TAP EQUIP"
+		menu.teamHintLabel.Text = if menu.smallScreen
+			then "OPEN SLOT: DRAG A HERO IN"
+			else "OPEN SLOT: DRAG A HERO IN, OR PICK ONE AND TAP EQUIP"
 		menu.teamHintLabel.TextColor3 = COLORS.EmeraldLight
 	else
-		menu.teamHintLabel.Text = "DRAG HEROES ONTO THE TEAM, OR TAP ONE TO INSPECT"
+		menu.teamHintLabel.Text = if menu.smallScreen
+			then "DRAG OR TAP A HERO"
+			else "DRAG HEROES ONTO THE TEAM, OR TAP ONE TO INSPECT"
 		menu.teamHintLabel.TextColor3 = COLORS.Muted
 	end
 	menu.teamCountLabel.Text = `TEAM {members}/{TEAM_SIZE}  •  OWNED {ownedCount}/{#menu.order}`
@@ -2009,8 +2013,15 @@ local function refresh(menu: HeroesMenu)
 	refreshTeamGrid(menu)
 	refreshIndexGrid(menu)
 	refreshDossier(menu)
-	if menu.view then
-		HeroDetailView.sync(menu.detailView, menu.view, menu.draft)
+	local view = menu.view
+	if view then
+		HeroDetailView.sync(menu.detailView, view, menu.draft)
+		TeamUpsPage.refresh(menu.teamUpsPage, view, menu.draft)
+		TeamUpModal.sync(menu.teamUpModal, view, menu.draft)
+	end
+	-- The callout is about the hero on the dossier.
+	if menu.activeTab ~= "Team" or menu.teamUpCallout.heroId ~= menu.selectedHero then
+		TeamUpCallout.hide(menu.teamUpCallout)
 	end
 end
 
@@ -2040,6 +2051,21 @@ local function toggleTeamMember(menu: HeroesMenu, heroId: string)
 		return
 	end
 	refresh(menu)
+end
+
+local function playIndexBar(menu: HeroesMenu)
+	if menu.indexPage == "TeamUps" then
+		TeamUpsPage.play(menu.teamUpsPage)
+	else
+		CollectionBar.play(menu.collectionBar)
+	end
+end
+
+-- A hero was tapped: now and then the callout says it has a team-up, unless that tab is open.
+local function offerTeamUp(menu: HeroesMenu, heroId: string)
+	if menu.dossier.abilitySwitch.side ~= "TeamUp" then
+		TeamUpCallout.offer(menu.teamUpCallout, heroId)
+	end
 end
 
 local function popUp(menu: HeroesMenu, text: string)
@@ -2298,6 +2324,8 @@ local function showScreen(menu: HeroesMenu, screen: Screen?)
 		EmblemAutoModal.close(menu.emblemAutoModal)
 	end
 	if screen ~= "Heroes" then
+		TeamUpCallout.hide(menu.teamUpCallout)
+		TeamUpModal.close(menu.teamUpModal)
 		HeroDetailView.close(menu.detailView)
 		OriginRing.close(menu.originRing)
 	end
@@ -2342,6 +2370,7 @@ local function open(menu: HeroesMenu)
 	menu.selectedHero = TeamSlots.members(menu.draft)[1] or menu.order[1]
 	menu.selectedInGrid = false
 	menu.activeTab = "Team"
+	menu.indexPage = "Heroes"
 	HeroDetailView.close(menu.detailView)
 	LevelUpModal.close(menu.levelUpModal)
 	BondModal.close(menu.bondModal)
@@ -2392,6 +2421,35 @@ local function openGear(menu: HeroesMenu, tab: GearPage.Tab, act: number?, chapt
 	menu.gearBack = nil
 	showScreen(menu, "Gear")
 	GearPage.show(menu.gearPage, tab, act, chapter)
+end
+
+-- The line under the filters (the hint or the team's team-ups, and the counts) with the roster below
+-- it. On phones and small tablets the line is as tall as the filter buttons: at its usual share its
+-- words were 4 pixels high there, and too thin to tap (owner, 2026-12-22).
+local HINT_TOP = 0.529
+local HINT_ROW = 0.03
+local HINT_ROW_SMALL = 0.062
+-- TEAM's height, in pixels, under which a screen counts as small, and its words' size there.
+local SMALL_TEAM = 410
+local HINT_TEXT_SMALL = 0.042
+
+local function layoutHintLine(menu: HeroesMenu)
+	local height = menu.teamLeft.AbsoluteSize.Y / math.max(menu.modal.panelScale.Scale, 0.01)
+	if height <= 0 then
+		return
+	end
+	local small = height < SMALL_TEAM
+	local row = if small then HINT_ROW_SMALL else HINT_ROW
+	for _, label in { menu.teamHintLabel, menu.teamCountLabel } do
+		label.Size = UDim2.fromScale(label.Size.X.Scale, row)
+		local limit = label:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = if small then math.max(math.floor(height * HINT_TEXT_SMALL), 9) else 100
+		limit.Parent = label
+	end
+	local top = HINT_TOP + row + 0.005
+	menu.smallScreen = small
+	menu.teamGrid.Position = UDim2.fromScale(0, top)
+	menu.teamGrid.Size = UDim2.fromScale(1, 1 - top)
 end
 
 local function buildScrollingList(name: string, position: UDim2, size: UDim2, parent: Frame): ScrollingFrame
@@ -2594,6 +2652,14 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		teamLeft,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 6 }
 	)
+	local teamHintLink = Instance.new("TextButton")
+	teamHintLink.Name = "TeamUpLink"
+	teamHintLink.BackgroundTransparency = 1
+	teamHintLink.Text = ""
+	teamHintLink.AutoButtonColor = false
+	teamHintLink.Size = UDim2.fromScale(1, 1)
+	teamHintLink.Visible = false
+	teamHintLink.Parent = teamHintLabel
 	local teamCountLabel = SuperheroTheme.text(
 		"Count",
 		"",
@@ -2617,16 +2683,43 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	indexLeft.ZIndex = 5
 	indexLeft.Parent = content
 
-	local order = MenuKit.heroOrder()
-	local collectionBar = CollectionBar.create(indexLeft, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.105), #order)
+	-- INDEX's two pages, HEROES and TEAM-UPS, with their tabs over them.
+	local indexPageTabs: { [IndexPage]: SuperheroTheme.ArcadeButton } = {}
+	local indexPages: { [IndexPage]: Frame } = {}
+	local indexPageDefs: { { key: IndexPage, title: string } } =
+		{ { key = "Heroes", title = "HEROES" }, { key = "TeamUps", title = "TEAM-UPS" } }
+	for idx, def in indexPageDefs do
+		indexPageTabs[def.key] = SuperheroTheme.arcadeButton({
+			name = `{def.key}PageTab`,
+			text = def.title,
+			position = UDim2.fromScale((idx - 1) * 0.505, 0),
+			size = UDim2.fromScale(0.495, 0.064),
+			parent = indexLeft,
+			palette = if def.key == "Heroes" then DETAILS_PALETTE else DISABLED_PALETTE,
+			zIndex = 6,
+		})
+		local page = Instance.new("Frame")
+		page.Name = `{def.key}Page`
+		page.BackgroundTransparency = 1
+		page.Position = UDim2.fromScale(0, 0.076)
+		page.Size = UDim2.fromScale(1, 0.924)
+		page.Visible = def.key == "Heroes"
+		page.ZIndex = 5
+		page.Parent = indexLeft
+		indexPages[def.key] = page
+	end
+	local indexHeroes = indexPages.Heroes
 
-	local indexSearch = makeSearchBox(indexLeft, UDim2.fromScale(0, 0.118), UDim2.fromScale(0.25, 0.062))
+	local order = MenuKit.heroOrder()
+	local collectionBar = CollectionBar.create(indexHeroes, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.105), #order)
+
+	local indexSearch = makeSearchBox(indexHeroes, UDim2.fromScale(0, 0.118), UDim2.fromScale(0.25, 0.062))
 	local indexClassButton = SuperheroTheme.arcadeButton({
 		name = "IndexClassFilter",
 		text = "CLASS: ALL",
 		position = UDim2.fromScale(0.26, 0.118),
 		size = UDim2.fromScale(0.24, 0.062),
-		parent = indexLeft,
+		parent = indexHeroes,
 		palette = FILTER_PALETTE,
 		zIndex = 6,
 	})
@@ -2635,7 +2728,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		text = "ORIGIN: ALL",
 		position = UDim2.fromScale(0.51, 0.118),
 		size = UDim2.fromScale(0.24, 0.062),
-		parent = indexLeft,
+		parent = indexHeroes,
 		palette = FILTER_PALETTE,
 		zIndex = 6,
 	})
@@ -2644,12 +2737,23 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		text = "RARITY: ALL",
 		position = UDim2.fromScale(0.76, 0.118),
 		size = UDim2.fromScale(0.24, 0.062),
-		parent = indexLeft,
+		parent = indexHeroes,
 		palette = FILTER_PALETTE,
 		zIndex = 6,
 	})
 
-	local indexGrid = buildScrollingList("IndexGrid", UDim2.fromScale(0, 0.194), UDim2.fromScale(1, 0.806), indexLeft)
+	local indexGrid = buildScrollingList("IndexGrid", UDim2.fromScale(0, 0.194), UDim2.fromScale(1, 0.806), indexHeroes)
+
+	local menu: HeroesMenu
+	local function showTeamUp(teamUp: TeamUpDefinitions.TeamUp)
+		TeamUpModal.open(menu.teamUpModal, teamUp, menu.view, menu.draft)
+	end
+	local teamUpsPage = TeamUpsPage.create(
+		indexPages.TeamUps,
+		buildScrollingList("TeamUpList", UDim2.fromScale(0, 0.178), UDim2.fromScale(1, 0.822), indexPages.TeamUps),
+		modal.panelScale,
+		showTeamUp
+	)
 
 	-- === THE UPGRADE, EMBLEMS AND GEAR SCREENS ===
 	local upgradeHub = UpgradeHub.create(menuLayer)
@@ -2669,7 +2773,6 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		size = UDim2.fromScale(0.9, 0.84),
 		showBack = true,
 	})
-	local menu: HeroesMenu
 	local emblemsPage = EmblemsPage.create(emblemsModal.content, order, {
 		onRoll = callbacks.onEmblemRoll,
 		onOpenAuto = function(heroId: string)
@@ -2688,17 +2791,21 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	})
 
 	-- === RIGHT COLUMN: SHARED HERO DOSSIER ===
-	local dossier = buildDossier(content)
+	local dossier = buildDossier(content, showTeamUp)
+	local teamUpCallout =
+		TeamUpCallout.create(modal.panel.root.Parent :: Frame, dossier.abilitySwitch.teamUpTab.button, showTeamUp)
 
+	-- Puts a hero on the team shown (or takes it off); one whose copy waits in the BAG is used there.
+	local function equipOrUse(heroId: string)
+		local view = menu.view
+		if view and not view.heroes[heroId] and (view.heroItems[heroId] or 0) > 0 then
+			goToBag(menu)
+			return
+		end
+		toggleTeamMember(menu, heroId)
+	end
 	local detailView = HeroDetailView.create(menuLayer, {
-		onEquipToggle = function(heroId: string)
-			local view = menu.view
-			if view and not view.heroes[heroId] and (view.heroItems[heroId] or 0) > 0 then
-				goToBag(menu)
-				return
-			end
-			toggleTeamMember(menu, heroId)
-		end,
+		onEquipToggle = equipOrUse,
 		onLevelUp = function(heroId: string)
 			if menu.view then
 				LevelUpModal.open(menu.levelUpModal, heroId, menu.view)
@@ -2715,6 +2822,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		onShowOrigin = function(origin)
 			OriginRing.open(menu.originRing, origin)
 		end,
+		onShowTeamUp = showTeamUp,
 		onGearEquip = callbacks.onGearEquip,
 		onGearUnequip = callbacks.onGearUnequip,
 		onGearSell = callbacks.onGearSell,
@@ -2729,6 +2837,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	})
 	-- Over the hero's details (which sit at ZIndex 20).
 	local originRing = OriginRing.create(menuLayer, 30)
+	-- A team-up's details, over all of those.
+	local teamUpModal = TeamUpModal.create(menuLayer, { onEquip = equipOrUse })
 	-- SWAP, over all of those.
 	local teamSwap = TeamSwap.create(menuLayer, {
 		onSwap = function(heroId: string, index: number)
@@ -2773,6 +2883,8 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		bondModal = bondModal,
 		originRing = originRing,
 		teamSwap = teamSwap,
+		teamUpModal = teamUpModal,
+		teamUpCallout = teamUpCallout,
 		tabs = tabs,
 		activeTab = "Team",
 		teamLeft = teamLeft,
@@ -2799,10 +2911,17 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		teamSortButton = teamSortButton,
 		teamOriginButton = teamOriginButton,
 		teamHintLabel = teamHintLabel,
+		teamHintLink = teamHintLink,
+		smallScreen = false,
+		hintTeamUps = {},
 		teamCountLabel = teamCountLabel,
 		teamGrid = teamGrid,
 		teamTiles = {},
 		bagCard = buildBagCard(teamGrid),
+		indexPage = "Heroes",
+		indexPageTabs = indexPageTabs,
+		indexPages = indexPages,
+		teamUpsPage = teamUpsPage,
 		collectionBar = collectionBar,
 		indexSearch = indexSearch,
 		indexClassButton = indexClassButton,
@@ -2850,6 +2969,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			menu.selectedHero = heroId
 			menu.selectedInGrid = true
 			refresh(menu)
+			offerTeamUp(menu, heroId)
 		end)
 		teamTile.button.InputBegan:Connect(function(input: InputObject)
 			pressHero(menu, heroId, nil, input)
@@ -2883,10 +3003,33 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			refresh(menu)
 			if switched and tabName == "Index" then
 				-- The COLLECTED bar fills up from empty each time INDEX opens.
-				CollectionBar.play(menu.collectionBar)
+				playIndexBar(menu)
 			end
 		end)
 	end
+	for page, btn in indexPageTabs do
+		btn.root.Activated:Connect(function()
+			if menu.indexPage == page then
+				return
+			end
+			SoundPlayer.play("ui_tab")
+			menu.indexPage = page
+			refresh(menu)
+			playIndexBar(menu)
+		end)
+	end
+	-- With two team-ups on the line, the one under the tap: its half of the words.
+	teamHintLink.Activated:Connect(function(input: InputObject)
+		local first, second = menu.hintTeamUps[1], menu.hintTeamUps[2]
+		if first then
+			local middle = teamHintLabel.AbsolutePosition.X + teamHintLabel.TextBounds.X / 2
+			showTeamUp(if second and input.Position.X > middle then second else first)
+		end
+	end)
+	-- The callout has done its job once the tab is open.
+	dossier.abilitySwitch.teamUpTab.button.Activated:Connect(function()
+		TeamUpCallout.hide(teamUpCallout)
+	end)
 	watchDrags(menu)
 
 	-- The UPGRADE pop-up: X, or a tap outside it, closes just the pop-up.
@@ -2973,6 +3116,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 				menu.selectedHero = heroId
 				menu.selectedInGrid = false
 				refresh(menu)
+				offerTeamUp(menu, heroId)
 			end
 		end)
 		slot.button.InputBegan:Connect(function(input: InputObject)
@@ -3102,11 +3246,20 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		refreshIndexGrid(menu)
 	end)
 
+	teamLeft:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		layoutHintLine(menu)
+	end)
+	layoutHintLine(menu)
 	teamGrid:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		refreshTeamGrid(menu)
 	end)
 	indexGrid:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		refreshIndexGrid(menu)
+	end)
+	teamUpsPage.list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if menu.view then
+			TeamUpsPage.refresh(teamUpsPage, menu.view, menu.draft)
+		end
 	end)
 
 	modal.closeButton.root.Activated:Connect(function()

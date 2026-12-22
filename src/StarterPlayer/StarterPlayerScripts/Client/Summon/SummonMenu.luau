@@ -159,6 +159,9 @@ export type Callbacks = {
 	onBuyPass: (passId: string) -> (),
 	-- INFINITY RECRUIT without enough Infinity Gems: the shop's Infinity Gems tab.
 	onGetInfinity: ((cost: number) -> ())?,
+	-- AUTO RECRUIT is about to recruit again: true to wait instead, until SummonMenu.release (an
+	-- idle player is about to be rejoined).
+	holdAuto: (() -> boolean)?,
 }
 
 type SummonActionButton = {
@@ -226,6 +229,8 @@ export type SummonMenu = {
 	autoRecruit: boolean,
 	-- The recruit AUTO RECRUIT repeats (its count, tier and pool), nil while it isn't running.
 	autoRun: { count: number, banner: string, pool: string }?,
+	-- AUTO RECRUIT waits between two recruits (Callbacks.holdAuto).
+	held: boolean,
 	-- Asks for autoRun's recruit again; false when it can't (no gems, the event ended).
 	recruitAgain: () -> boolean,
 	-- Paid random items are restricted for the player (PolicyService, via the shop's "State"), so
@@ -1572,6 +1577,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		skipDefaulted = false,
 		autoRecruit = false,
 		autoRun = nil,
+		held = false,
 		recruitAgain = function(): boolean
 			return false
 		end,
@@ -1721,6 +1727,13 @@ function SummonMenu.setRestricted(menu: SummonMenu, restricted: boolean)
 	end
 end
 
+-- AUTO RECRUIT's next recruit; it ends if that can't be done.
+local function goOn(menu: SummonMenu)
+	if menu.autoRun and not menu.recruitAgain() then
+		menu.autoRun = nil
+	end
+end
+
 -- The server's results for the summon asked for: reveals them.
 function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 	local recruiting = menu.recruiting
@@ -1755,10 +1768,45 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 			menu.callbacks.onRecruited()
 		end
 		-- AUTO RECRUIT: the same recruit again, until it's cancelled or can't be paid for.
-		if auto and menu.autoRun and not menu.recruitAgain() then
-			menu.autoRun = nil
+		if auto and menu.autoRun then
+			local holdAuto = menu.callbacks.holdAuto
+			if holdAuto and holdAuto() then
+				menu.held = true
+			else
+				goOn(menu)
+			end
 		end
 	end)
+end
+
+-- AUTO RECRUIT goes on after a hold (Callbacks.holdAuto): the player is back.
+function SummonMenu.release(menu: SummonMenu)
+	if menu.held then
+		menu.held = false
+		goOn(menu)
+	end
+end
+
+-- AUTO RECRUIT as it was before an idle rejoin: opens the menu and repeats `run`, if it can still be
+-- paid for. Returns whether it does.
+function SummonMenu.resumeAuto(menu: SummonMenu, run: { count: number, banner: string, pool: string }): boolean
+	local view = menu.view
+	local banner = SummonConfig.BANNERS[run.banner]
+	if view == nil or banner == nil or menu.busy or view.gems < banner.cost * run.count then
+		return false
+	end
+	open(menu)
+	setTab(menu, run.pool)
+	menu.autoRecruit = true
+	menu.autoRun = run
+	goOn(menu)
+	return menu.autoRun ~= nil
+end
+
+-- What AUTO RECRUIT repeats (nil while it isn't running), and whether a recruit is being asked for
+-- or revealed.
+function SummonMenu.autoState(menu: SummonMenu): ({ count: number, banner: string, pool: string }?, boolean)
+	return menu.autoRun, menu.busy
 end
 
 -- The server turned the summon down (not enough gems, say): the buttons work again.

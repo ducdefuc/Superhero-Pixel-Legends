@@ -30,6 +30,7 @@ local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
+local TeamUpDefinitions = require(ReplicatedStorage.Features.TeamUps.TeamUpDefinitions)
 local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -113,6 +114,8 @@ export type Callbacks = {
 	onClose: () -> (),
 	-- The hero's origin was tapped: show the origins ring on it.
 	onShowOrigin: (origin: Origins.Origin) -> (),
+	-- The team-up's name was tapped: open its screen (TeamUpModal).
+	onShowTeamUp: (teamUp: TeamUpDefinitions.TeamUp) -> (),
 	-- The gear picker asks the server (GearService); gearAnswered passes its answer back.
 	onGearEquip: (id: number, heroId: string) -> (),
 	onGearUnequip: (id: number) -> (),
@@ -1322,6 +1325,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 				elseif side == "TeamUp" then UiIcons.Bond
 				else UiIcons.Power
 		end,
+		onTeamUp = callbacks.onShowTeamUp,
 	})
 
 	-- Bottom-left REMOVE / EQUIP button

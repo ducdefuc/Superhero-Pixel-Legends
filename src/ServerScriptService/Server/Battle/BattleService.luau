@@ -48,6 +48,10 @@
 -- off: "AutoRaid" answers), a win starts the same raid again after AUTO_COUNTDOWN seconds
 -- ("RaidAgain", the seconds), unless the player left it or turned AUTO RAID off meanwhile; a full
 -- gear bag stops it ("AutoRaidStopped", why). A loss ends it.
+--
+-- Idle rejoin (docs/IDLE_REJOIN.md): AutoRejoin asks what an idle player's battle is doing
+-- (idleState) and what to go on with after their rejoin (resumePoint). On their first "Ready" back,
+-- that stage or raid starts in place of Infinite, with Story's AUTO as it was ("StoryAuto").
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -86,6 +90,7 @@ local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local RaidsProgress = require(script.Parent.Parent.Raids.RaidsProgress)
 local RaidParty = require(script.Parent.Parent.Raids.RaidParty)
+local ResumeData = require(script.Parent.Parent.Idle.ResumeData)
 local originRandom = Random.new()
 local raidRandom = Random.new()
 
@@ -130,6 +135,8 @@ type Running = {
 		soldGems: number,
 		autoSold: number,
 		autoSoldGems: number,
+		-- How it ended, nil while it's being fought.
+		won: boolean?,
 	}?,
 	-- Pending drops live only on this attempt, never on a player save.
 	rush: {
@@ -153,6 +160,8 @@ local eventsRemote: RemoteEvent? = nil
 local unkillable: { [Player]: boolean } = {}
 -- A piece admin mode forced for each player's next raid win (forceRaidPiece).
 local forcedPiece: { [Player]: string } = {}
+-- Players whose first "Ready" of the visit came (resumeFight).
+local greeted: { [Player]: boolean } = {}
 
 -- The hero ids a client sent as its team, if that's what they are: a list of strings (one per place,
 -- "" for an open one: TeamSlots), no longer than a full team. Whether the player can field them is
@@ -495,6 +504,7 @@ function BattleService.playerRemoving(player: Player)
 	running[player] = nil
 	unkillable[player] = nil
 	forcedPiece[player] = nil
+	greeted[player] = nil
 	leaving(player, run)
 	while settling[player] do
 		task.wait()
@@ -663,6 +673,7 @@ local function stageOver(player: Player, run: Running, won: boolean, seconds: nu
 	if story == nil or remote == nil then
 		return
 	end
+	story.won = won
 	local result = PlayerDataService.stageOver(
 		player,
 		story.key,
@@ -1073,6 +1084,65 @@ function BattleService.setAutoRaid(player: Player, on: boolean)
 	if eventsRemote then
 		eventsRemote:FireClient(player, "AutoRaid", on)
 	end
+end
+
+-- What the player's battle is doing, for the idle rejoin (AutoRejoin):
+--   "Rest"      nothing is being fought: the break between two Infinite waves, a fight that ended, or
+--               no team yet
+--   "Fighting"  an Infinite wave, a story stage or a solo raid, which can be started again
+--   "Busy"      a fight that can't (Boss Rush, Origin Boss, World Boss), one with other players (a
+--               raid party, a challenge), one the player paused, or a TEST LAB
+function BattleService.idleState(player: Player): "Rest" | "Fighting" | "Busy"
+	if duels.busy(player) or parties.contains(player.UserId) then
+		return "Busy"
+	end
+	local run = running[player]
+	if run == nil or run.battle.phase == "Over" then
+		return "Rest"
+	end
+	if run.paused or run.battle.lab or run.rush or run.origin or run.world then
+		return "Busy"
+	end
+	return if run.battle.phase == "WaveBreak" then "Rest" else "Fighting"
+end
+
+-- The story stage or solo raid to go on with after an idle rejoin, both nil for Infinite. `auto` is
+-- Story's AUTO, which only the client knows.
+function BattleService.resumePoint(player: Player, auto: unknown): (ResumeData.Story?, ResumeData.Raid?)
+	local run = running[player]
+	local save = PlayerDataService.get(player)
+	if run == nil or save == nil then
+		return nil, nil
+	end
+	if run.story then
+		return ResumeData.story(save, run.story.key, run.story.difficulty, run.story.won, auto), nil
+	elseif run.raid then
+		return nil, ResumeData.raid(save, run.raid)
+	end
+	return nil, nil
+end
+
+-- The player's first "Ready" after an idle rejoin: starts the stage or raid they were on, and says
+-- whether it did (its snapshot is sent). If it can't start any more, Infinite goes on.
+local function resumeFight(player: Player): boolean
+	local resume = ResumeData.of(player)
+	if resume == nil then
+		return false
+	end
+	local story, raid = resume.story, resume.raid
+	if story and BattleService.startStage(player, story.key, story.difficulty) then
+		if eventsRemote then
+			eventsRemote:FireClient(player, "StoryAuto", story.auto)
+		end
+		return true
+	elseif raid and BattleService.startRaid(player, raid.id, raid.difficulty, raid.squad, true) then
+		local save = PlayerDataService.get(player)
+		if eventsRemote and save then
+			eventsRemote:FireClient(player, "AutoRaid", save.raids.auto)
+		end
+		return true
+	end
+	return false
 end
 
 -- The team's power, as the Heroes menu shows it (gear, emblems, Bond and the pet's passive).
@@ -1495,6 +1565,11 @@ function BattleService.start()
 				-- Also covers a client that reopens its screen: it gets the battle as it is now.
 				local run = getOrStart(player)
 				if run == nil then
+					return
+				end
+				local first = not greeted[player]
+				greeted[player] = true
+				if first and resumeFight(player) then
 					return
 				end
 				sendSnapshot(player, run)

@@ -21,6 +21,7 @@ local Icons = require(Features.UI.UiIcons)
 local Client = script.Parent.Parent
 local SoundPlayer = require(Client.Audio.SoundPlayer)
 local AbilitySwitch = require(Client.Heroes.AbilitySwitch)
+local TeamUpModal = require(Client.Heroes.TeamUpModal)
 local StatsPanel = require(Client.Heroes.StatsPanel)
 local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
@@ -123,6 +124,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 	heroPage.BackgroundTransparency = 1
 	heroPage.ZIndex = 6
 	local stats = StatsPanel.create(parent)
+	local teamUpModal = TeamUpModal.create(parent)
 	local values: { TextLabel } = {}
 	for i, entry in { { "POWER", Icons.Power }, { "HEALTH", Icons.Hp }, { "ATTACK", Icons.Atk } } do
 		local box = plate(heroPage, entry[1], at((i - 1) * 0.342, 0), at(0.316, 0.253))
@@ -150,6 +152,9 @@ function PlayerInspect.create(parent: Frame): Inspector
 		zIndex = 9,
 		nameLabel = label(ability, "Name", C.GoldLight, at(0.04, 0.075), at(0.92, 0.21)),
 		descLabel = label(ability, "Description", C.White, at(0.04, 0.325), at(0.92, 0.58)),
+		onTeamUp = function(teamUp, team)
+			TeamUpModal.open(teamUpModal, teamUp, nil, team)
+		end,
 	})
 
 	-- A gear piece can have both a passive and an active ability. Emblems

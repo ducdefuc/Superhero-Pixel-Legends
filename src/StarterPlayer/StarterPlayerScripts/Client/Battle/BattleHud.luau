@@ -286,6 +286,7 @@ export type Hud = {
 	modeLeave: SuperheroTheme.ArcadeButton,
 	modeAuto: SuperheroTheme.ArcadeButton,
 	modeHintLabel: TextLabel,
+	idleLabel: TextLabel,
 	modeSpec: ModeBar?,
 	modeArmedUntil: number,
 	modeHintCount: number,
@@ -570,6 +571,28 @@ local function placeModeBar(bar: Frame, layout: BattleLayout.HudLayout)
 	local width = math.clamp(right - left, layout.levelW, math.round(layout.levelW * 1.5))
 	bar.Position = UDim2.fromOffset(left, layout.topY + layout.levelH + gap)
 	bar.Size = UDim2.fromOffset(width, layout.controlsH)
+end
+
+-- The idle rejoin's line (docs/IDLE_REJOIN.md), in every mode: on the floor between the fighters' feet
+-- and the hero cards, clear of the cards' ULT! badges.
+local function buildIdleLabel(hudLayer: Frame): TextLabel
+	local label = SuperheroTheme.text(
+		"IdleNotice",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.5, 0),
+		UDim2.fromOffset(0, 0),
+		hudLayer,
+		{ strokeThickness = 2, zIndex = 6 }
+	)
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.Visible = false
+	return label
+end
+
+local function placeIdleLabel(label: TextLabel, layout: BattleLayout.HudLayout)
+	label.Position = UDim2.new(0.5, 0, 0, layout.viewH - layout.cardH - math.round(layout.viewH * 0.045))
+	label.Size = UDim2.fromOffset(layout.waveW, math.max(12, math.round(layout.viewH * 0.03)))
 end
 
 local function buildPausedBanner(hudLayer: Frame, layout: BattleLayout.HudLayout, onResume: () -> ()): Frame
@@ -1742,6 +1765,8 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local petTile = buildPetTile(layer, initial)
 	local modeBar, modeLeave, modeAuto, modeHintLabel = buildModeBar(layer)
 	placeModeBar(modeBar, initial)
+	local idleLabel = buildIdleLabel(layer)
+	placeIdleLabel(idleLabel, initial)
 
 	local hud: Hud = {
 		callbacks = callbacks,
@@ -1790,6 +1815,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		modeLeave = modeLeave,
 		modeAuto = modeAuto,
 		modeHintLabel = modeHintLabel,
+		idleLabel = idleLabel,
 		modeSpec = nil,
 		modeArmedUntil = 0,
 		modeHintCount = 0,
@@ -1844,6 +1870,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
 		pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
 		placeModeBar(modeBar, layout)
+		placeIdleLabel(idleLabel, layout)
 		for _, card in hud.cards do
 			card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
 			local charged = card.root.Interactable and card.alive and card.energy >= BattleConfig.ENERGY_MAX
@@ -1958,6 +1985,12 @@ function BattleHud.modeHint(hud: Hud, text: string)
 			hud.modeHintLabel.Visible = false
 		end
 	end)
+end
+
+-- The idle rejoin's line; nil takes it away.
+function BattleHud.idleNotice(hud: Hud, text: string?)
+	hud.idleLabel.Text = text or ""
+	hud.idleLabel.Visible = text ~= nil
 end
 
 -- Boss Rush: the run's pile so far (gems, ore and emblem tokens), on the wave panel in place of

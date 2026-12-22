@@ -7,6 +7,9 @@
 -- The description sits in a scroll box: its text is as big as fits (as TextScaled would make it),
 -- but never smaller than a readable size; a longer text (Gauntlet Titan's six stones) scrolls. The
 -- status effects it names show in their colors (StatusEffects.richText).
+--
+-- On the TEAM-UP side the name is underlined, and a tap on it opens the team-up's own screen
+-- (`onTeamUp`, TeamUpModal).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -15,6 +18,7 @@ local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Passives = require(ReplicatedStorage.Features.Heroes.Passives)
+local TeamUpDefinitions = require(ReplicatedStorage.Features.TeamUps.TeamUpDefinitions)
 local TeamUps = require(ReplicatedStorage.Features.TeamUps.TeamUps)
 
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -61,6 +65,8 @@ export type Switch = {
 	-- The team the hero would fight in, to say whether its team-up is on. Nil: it isn't said.
 	team: { string }?,
 	onChange: ((side: Side) -> ())?,
+	-- Over the name while it's a team-up's.
+	link: TextButton,
 }
 
 local AbilitySwitch = {}
@@ -204,10 +210,14 @@ local function fill(switch: Switch)
 	local side = sideShown(switch)
 	local heroId = switch.heroId
 	local teamUp = if heroId then TeamUps.of(heroId) else nil
+	-- Only the team-up's name has tags.
+	switch.nameLabel.RichText = side == "TeamUp"
+	switch.link.Visible = side == "TeamUp"
 	if side == "TeamUp" and heroId and teamUp then
 		local team = switch.team
 		local on = team ~= nil and TeamUps.activeFor(team, heroId) ~= nil
-		switch.nameLabel.Text = string.upper(teamUp.name) .. (if on then "  •  ON" else "")
+		local name = StatusEffects.escape(string.upper(teamUp.name))
+		switch.nameLabel.Text = `<u>{name}</u>{if on then "  •  ON" else ""}`
 		switch.nameLabel.TextColor3 = if on then COLORS.EmeraldLight else COLORS.CyanLight
 		switch.descLabel.Text = StatusEffects.richText(TeamUps.describe(heroId) or "", true)
 	elseif side == "Passive" then
@@ -288,18 +298,22 @@ end
 
 -- Builds the `[ ULTIMATE | PASSIVE | TEAM-UP ]` segmented switcher inside `options.card` (or any
 -- header container) at `position` and `size`, wired to `nameLabel` and `descLabel`.
-function AbilitySwitch.new(options: {
-	card: GuiObject,
-	nameLabel: TextLabel,
-	descLabel: TextLabel,
-	position: UDim2,
-	size: UDim2,
-	zIndex: number,
-	ultimatePrefix: string?,
-	ultimateLabel: string?,
-	passiveLabel: string?,
-	onChange: ((side: Side) -> ())?,
-}): Switch
+function AbilitySwitch.new(
+	options: {
+		card: GuiObject,
+		nameLabel: TextLabel,
+		descLabel: TextLabel,
+		position: UDim2,
+		size: UDim2,
+		zIndex: number,
+		ultimatePrefix: string?,
+		ultimateLabel: string?,
+		passiveLabel: string?,
+		onChange: ((side: Side) -> ())?,
+		-- The team-up's name was tapped. `team` is the one the hero is shown on, if any.
+		onTeamUp: (teamUp: TeamUpDefinitions.TeamUp, team: { string }?) -> (),
+	}
+): Switch
 	local root = Instance.new("Frame")
 	root.Name = "AbilitySwitch"
 	root.BackgroundTransparency = 1
@@ -328,6 +342,15 @@ function AbilitySwitch.new(options: {
 	local teamUpTab =
 		makeTab("TeamUpTab", "TEAM-UP", UDim2.fromScale(0.68, 0), UDim2.fromScale(0.32, 1), root, options.zIndex + 1)
 
+	local link = Instance.new("TextButton")
+	link.Name = "TeamUpLink"
+	link.BackgroundTransparency = 1
+	link.Text = ""
+	link.AutoButtonColor = false
+	link.Size = UDim2.fromScale(1, 1)
+	link.Visible = false
+	link.Parent = options.nameLabel
+
 	local switch: Switch = {
 		root = root,
 		ultTab = ultTab,
@@ -343,6 +366,7 @@ function AbilitySwitch.new(options: {
 		ascended = false,
 		team = nil,
 		onChange = options.onChange,
+		link = link,
 	}
 
 	local function wireTab(tab: TabVisual, side: Side)
@@ -376,6 +400,20 @@ function AbilitySwitch.new(options: {
 	wireTab(ultTab, "Ultimate")
 	wireTab(passiveTab, "Passive")
 	wireTab(teamUpTab, "TeamUp")
+	link.MouseEnter:Connect(function()
+		SoundPlayer.play("ui_hover")
+		options.nameLabel.TextColor3 = COLORS.White
+	end)
+	link.MouseLeave:Connect(function()
+		fill(switch)
+	end)
+	link.Activated:Connect(function()
+		local heroId = switch.heroId
+		local teamUp = if heroId then TeamUps.of(heroId) else nil
+		if teamUp then
+			options.onTeamUp(teamUp, switch.team)
+		end
+	end)
 	layoutTabs(switch)
 
 	switch.scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

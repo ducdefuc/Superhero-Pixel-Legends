@@ -26,6 +26,7 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local AbilitySwitch = require(script.Parent.Parent.Heroes.AbilitySwitch)
+local TeamUpModal = require(script.Parent.Parent.Heroes.TeamUpModal)
 local RaidChrome = require(script.Parent.Parent.Raids.RaidChrome)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -2704,7 +2705,8 @@ local function buildItemPopup(menu: OriginBossMenu, content: Frame)
 	hint.ZIndex = Z + 28
 end
 
-local function buildPicker(menu: OriginBossMenu, content: Frame)
+-- `menuLayer` holds the TEAM-UP screen, over the whole menu.
+local function buildPicker(menu: OriginBossMenu, content: Frame, menuLayer: Frame)
 	local shade = Instance.new("TextButton")
 	shade.Name = "PickerShade"
 	shade.Text = ""
@@ -3112,6 +3114,7 @@ local function buildPicker(menu: OriginBossMenu, content: Frame)
 	abilDesc.TextYAlignment = Enum.TextYAlignment.Top
 	abilDesc.ZIndex = Z + 25
 
+	local teamUpModal = TeamUpModal.create(menuLayer)
 	menu.pickerAbilitySwitch = AbilitySwitch.new({
 		card = abilityCard,
 		nameLabel = abilName,
@@ -3119,6 +3122,9 @@ local function buildPicker(menu: OriginBossMenu, content: Frame)
 		position = UDim2.fromScale(0.03, 0.04),
 		size = UDim2.fromScale(0.94, 0.175),
 		zIndex = Z + 25,
+		onTeamUp = function(teamUp, team)
+			TeamUpModal.open(teamUpModal, teamUp, nil, team)
+		end,
 	})
 
 	-- Primary Action Button: ASSIGN TO FL / SWAP BR → FL / REMOVE (FL)
@@ -3544,7 +3550,7 @@ function OriginBossMenu.create(menuLayer: Frame, callbacks: Callbacks): OriginBo
 	buildRingPage(menu, content)
 	buildDossierPage(menu, content)
 	buildItemPopup(menu, content)
-	buildPicker(menu, content)
+	buildPicker(menu, content, menuLayer)
 	buildResult(menu, menuLayer)
 
 	local function closeMenu()

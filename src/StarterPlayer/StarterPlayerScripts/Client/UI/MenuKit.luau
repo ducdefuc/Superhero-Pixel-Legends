@@ -3,6 +3,7 @@
 -- colors, panels, labels, buttons and hero pictures, so every menu looks the same.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
@@ -351,6 +352,40 @@ end
 
 function MenuKit.stars(heroId: string): string
 	return string.rep("★", HeroStats.STARS[HeroDefinitions[heroId].rarity] or 0)
+end
+
+-- Gives `labels` (one kind of label, one per card, all the same box) one text size: the largest at
+-- which every one fits its box in at most `lines` lines. Every hero's card counts, not just the
+-- shown ones, so filtering doesn't change it.
+function MenuKit.fitShared(labels: { TextLabel }, plateW: number, plateH: number, lines: number)
+	local first = labels[1]
+	if first == nil then
+		return
+	end
+	-- Leave a little room for the text's outline.
+	local boxW = plateW * first.Size.X.Scale - 4
+	local boxH = plateH * first.Size.Y.Scale
+	if boxW <= 0 or boxH <= 0 then
+		return
+	end
+	local size = math.max(math.floor(boxH / lines), 6)
+	while size > 6 do
+		local fits = true
+		for _, label in labels do
+			local bounds = TextService:GetTextSize(label.Text, size, label.Font, Vector2.new(boxW, math.huge))
+			if bounds.X > boxW or bounds.Y > boxH then
+				fits = false
+				break
+			end
+		end
+		if fits then
+			break
+		end
+		size -= 1
+	end
+	for _, label in labels do
+		label.TextSize = size
+	end
 end
 
 -- Every hero id, best rarity first, then by name.
