@@ -957,7 +957,7 @@ local function buildDossierPage(menu: BossRushMenu, dossierPage: Frame, leftBody
 	)
 	menu.levelLabel = SuperheroTheme.text(
 		"Level",
-		"LV. 72",
+		"LV. 115",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.25, 0.094),
 		UDim2.fromScale(0.45, 0.048),
@@ -996,12 +996,13 @@ local function buildDossierPage(menu: BossRushMenu, dossierPage: Frame, leftBody
 		powerBox
 	)
 	pIcon.ZIndex = 9
+	-- Both powers can have seven digits: each label keeps to its own half of the line.
 	menu.recommendedLabel = SuperheroTheme.text(
 		"Recommended",
 		"",
 		COLORS.GoldLight,
 		UDim2.fromScale(0.13, 0.08),
-		UDim2.fromScale(0.45, 0.36),
+		UDim2.fromScale(0.41, 0.36),
 		powerBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
 	)
@@ -1009,8 +1010,8 @@ local function buildDossierPage(menu: BossRushMenu, dossierPage: Frame, leftBody
 		"Team",
 		"",
 		COLORS.EmeraldLight,
-		UDim2.fromScale(0.55, 0.08),
-		UDim2.fromScale(0.42, 0.36),
+		UDim2.fromScale(0.565, 0.08),
+		UDim2.fromScale(0.405, 0.36),
 		powerBox,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 9 }
 	)

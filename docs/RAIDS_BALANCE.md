@@ -1,5 +1,10 @@
 # RD11 · Raid balance
 
+> **Changed 2026-12-22 (`CONTENT_REBALANCE.md`, CB4).** The recommended powers are now 40,000 to 1,000,000, the
+> attack curve climbs from 60 at 120k to 95 at 500k, and Mad Robot (HP 56, attack 0.78) and Dr Demise (58, 0.90)
+> have new scales. The tables below, gems and pieces an hour included, are the old measurements. What raids pay an
+> hour now, next to the other modes, is in `CONTENT_REBALANCE.md`, "Pay and drops an hour".
+
 > **Changed 2026-12-16 (`docs/CODEX_TALK.md`, Problem 1).** Ultimates now play at the battle's
 > speed, and the four bosses' HP multipliers were cut so a raid at its recommended power takes
 > about 15 to 17.5 real seconds at 2x (longest 20.2 s in 144 fights, all won): Deceptive God

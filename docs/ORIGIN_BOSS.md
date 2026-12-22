@@ -228,7 +228,9 @@ defends, and Elevated Evolusionary's highest (1.58x) because he never stops grow
 Three tiers share the boss's hourly win. The displayed level matches Story's power scale.
 O10 scales HP and attack with the strength behind each tier's fixed power recommendation.
 The table includes Xu Wenxu's 0.8 attack multiplier, Mister Wicked's 1.3 and Elevated
-Evolusionary's 1.15. The earlier danger table compares the original base kits.
+Evolusionary's 1.15. On Nightmare only, Odin's attack is also x0.6 and Xu Wenxu's, Mister Wicked's and
+Elevated Evolusionary's x0.7 (owner, 2026-12-22; `CONTENT_REBALANCE.md`, CB5). The earlier danger table
+compares the original base kits.
 
 | Tier | Opens |
 |---|---|
@@ -240,27 +242,28 @@ Evolusionary's 1.15. The earlier danger table compares the original base kits.
 
 | Tier | Recommended power | Display level | HP x | Base attack x |
 |---|---|---|---|---|
-| Easy | 30,000 | 65 | 30 | 105.0 |
-| Hard | 95,000 | 82 | 73 | 254.8 |
-| Nightmare | 225,000 | 94 | 141 | 636.0 |
+| Easy | 60,000 | 75 | 51 | 179.0 |
+| Hard | 250,000 | 95 | 153 | 536.4 |
+| Nightmare | 750,000 | 111 | 357 | 1605.7 |
 
 | Boss | Base HP | Base attack | Easy HP / attack | Hard HP / attack | Nightmare HP / attack |
 |---|---|---|---|---|---|
-| Dormama | 6,600 | 58 | 198,000 / 6,090 | 480,556 / 14,781 | 932,802 / 36,888 |
-| Xu Wenxu | 6,000 | 58 | 180,000 / 4,872 | 436,869 / 11,825 | 848,001 / 29,510 |
-| The Creator | 6,800 | 60 | 204,000 / 6,300 | 495,118 / 15,290 | 961,068 / 38,160 |
-| Odin | 7,400 | 56 | 222,000 / 5,880 | 538,805 / 14,271 | 1,045,868 / 35,616 |
-| Mister Wicked | 6,200 | 58 | 186,000 / 7,917 | 451,431 / 19,215 | 876,268 / 47,954 |
-| Elevated Evolusionary | 6,600 | 55 | 198,000 / 6,641 | 480,556 / 16,119 | 932,802 / 40,227 |
+| Dormama | 6,600 | 58 | 337,463 / 10,380 | 1,011,550 / 31,113 | 2,355,069 / 93,132 |
+| Xu Wenxu | 6,000 | 58 | 306,785 / 8,304 | 919,591 / 24,890 | 2,140,972 / 52,154 |
+| The Creator | 6,800 | 60 | 347,690 / 10,737 | 1,042,203 / 32,186 | 2,426,435 / 96,344 |
+| Odin | 7,400 | 56 | 378,368 / 10,022 | 1,134,162 / 30,040 | 2,640,532 / 53,952 |
+| Mister Wicked | 6,200 | 58 | 317,011 / 13,493 | 950,244 / 40,447 | 2,212,338 / 84,750 |
+| Elevated Evolusionary | 6,600 | 55 | 337,463 / 11,319 | 1,011,550 / 33,929 | 2,355,069 / 71,094 |
 
-For scale, Boss Rush's first Celestial (Teflan, 350,000) has 1,111,828 HP and 29,252 attack, and its last (Arish, 450,000) 1,686,184 and 42,315.
+For scale, Boss Rush's first Celestial (Teflan, 1,000,000) has 2,493,185 HP and 65,595 attack, and its last (Arish, 1,500,000) 4,257,153 and 106,834.
 
 <!-- TIERS END -->
 
 For scale (`PLAN.md`, "Power on the reference game's scale"): story at level 80 recommends 84,000, a
-maxed Mythic team is about 260,000, and Boss Rush asks for 350,000 to 450,000. A single-origin squad
-can be weaker than a player's best team, so the tiers sit below Boss Rush. See [O10](ORIGIN_BALANCE.md)
-for timings and wins.
+maxed Mythic team in the best Mythic gear is about 1,020,000, and Celestial Rush asks for 1,000,000 to
+1,500,000. A single-origin squad can be weaker than a player's best team, so the tiers sit below Rush. The
+powers were approved by the owner on 2026-12-22 (30,000, 95,000 and 225,000 before); `CONTENT_REBALANCE.md`,
+"Origin Boss with squads he lets in", has the wins. [O10](ORIGIN_BALANCE.md) has the first numbers' timings.
 
 ### Event rewards
 

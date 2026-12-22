@@ -293,6 +293,18 @@ function SuperheroTheme.withCommas(value: number): string
 	return (result:gsub("^,", ""))
 end
 
+-- A team's power where there's little room (the battle's HUD, a Story stage's card), or its text gets too
+-- small to read: 1.02M from a million up, and with short also 614K from 100,000. Rounded down, so a power
+-- just under a recommended one never looks the same as it.
+function SuperheroTheme.powerText(power: number, short: boolean?): string
+	if power >= 1e6 then
+		return string.format("%.2fM", math.floor(power / 1e4) / 100)
+	elseif short and power >= 1e5 then
+		return `{math.floor(power / 1e3)}K`
+	end
+	return SuperheroTheme.withCommas(power)
+end
+
 function SuperheroTheme.gradient(parent: Instance, top: Color3, bottom: Color3, rotation: number?): UIGradient
 	local grad = Instance.new("UIGradient")
 	grad.Color = ColorSequence.new(top, bottom)

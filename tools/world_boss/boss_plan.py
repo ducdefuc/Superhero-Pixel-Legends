@@ -42,7 +42,8 @@ TARGET_SECONDS = 75  # a fight's length for any team (decided range: 60 to 90)
 TANKY, FRAGILE = 2.0, 0.5  # a team twice as hard to kill, and half as hard, for the spread
 CUT_IN = 2.0  # seconds of cut-in in O10's Teflan fight, taken off its 15.1 s
 
-# The World Boss's shared rules (WorldBossConfig, W5).
+# The World Boss's shared rules as W1 priced him. The game's own have moved on since (WorldBossConfig,
+# 2026-12-22: +50% every 5 s, attack 15x), so don't regenerate the doc's PRICE table from here.
 RAMP_EVERY = 10  # seconds
 RAMP_STEP = 0.25  # +25% of his damage each step, added up: x1.25 at 10 s, x2.5 at 60 s, x3 at 80 s
 TWIST_AT = 40  # fight seconds

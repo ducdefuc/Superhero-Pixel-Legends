@@ -161,7 +161,8 @@ one team of four heroes between its members, not a team of four each).
 - **Built (2026-12-13) as Celestial Rush:** `src/ReplicatedStorage/Features/BossRush` (the ten
   Celestials, the rules' numbers, the drops), the run in `BattleSim`/`BattleService`, the pay in
   `Server/BossRush/BossRushProgress`, the menu in `Client/BossRush/BossRushMenu` (PLAY > BOSS RUSH).
-  Owner's second pass (2026-12-13): recommended power 350,000 to 450,000; four pieces per boss
+  Owner's second pass (2026-12-13): recommended power 350,000 to 450,000 (1,000,000 to 1,500,000 since
+  2026-12-22, `CONTENT_REBALANCE.md`); four pieces per boss
   (three Secret, one Divine) that a win only rarely drops; each win adds gems, ore and emblem
   tokens to the run's pile. Cashing out pays only the pile. Defeat pays nothing and allows a
   fresh attempt. Only cashing out or clearing spends the day. A full clear awards gear and a
@@ -3044,10 +3045,8 @@ playable shows on the map, locked, as COMING SOON.
   - A stage needs the one before it won. A chapter's first stage needs the chapter before it cleared
     on the same difficulty.
   - Per act (owner, 2026-12-15): an act's Hard opens once every Normal stage in it is won, and its
-    Nightmare once every Hard stage in it is. The next act's Normal opens once this act's Normal is
-    cleared, so a new act never locks anything a player already has.
-    (To change, owner 2026-12-22: Story is one climb, so the next act opens with this act's Nightmare.
-    Not built yet; `CONTENT_REBALANCE.md`, batch CB6.)
+    Nightmare once every Hard stage in it is. Story is one climb (owner, 2026-12-22): the next act's
+    Normal opens once this act's Nightmare is cleared (`StoryConfig.NEXT_ACT_AFTER`).
 - **Pay:**
   - Every win pays gems (15 for goons, 25 elite, 40 boss), XP (20 plus 10 a level) and 2 small
     scrolls; a boss also pays 1 medium scroll. All of it is doubled on Hard and tripled on Nightmare.
@@ -3060,11 +3059,10 @@ playable shows on the map, locked, as COMING SOON.
     piece 10, 20 or 30% of the time, and goon and elite stages only Rare and Epic ones.)
 - **Power by act** (StoryConfig.ACT_POWER), the recommended team power from a difficulty's first
   stage to its last:
-  - Act 1 (owner, 2026-12-16, steeper than the first try): Normal 2K to 40K, Hard 40K to 100K,
-    Nightmare 100K to 200K.
-  - Acts 2 to 5, not built yet: the owner set their whole climbs (3K to 300K, 4K to 400K, 5K to
-    500K, 6K to 600K), and Claude split them like act 1 (proposal), e.g. act 2 Normal 3K to 60K,
-    Hard 60K to 150K, Nightmare 150K to 300K.
+  - Act 1 (2026-12-22, `CONTENT_REBALANCE.md`): Normal 2K to 60K, Hard 60K to 140K, Nightmare 140K to
+    250K. It was 2K to 40K, 40K to 100K and 100K to 200K.
+  - Acts 2 to 5, not built yet, go on from there and never drop back: act 2 is 250K to 500K, act 3 500K
+    to 1.0M, act 4 1.0M to 1.9M and act 5 1.9M to 3.5M ("Story over five acts" there has every step).
   - A stage keeps its place in its difficulty's range by its own level (1 to 54 in act 1), by ratio,
     so boss stages still stand out. The enemies' level is the level that recommends that power
     (StoryRules.level); enemies grow like waves do: HP times 1.08 and attack times 1.05 a level.
@@ -4051,7 +4049,9 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   owner's recordings of the reference game): 6 + 1.6 × the wave for a wave, ×2 for a boss wave.
   The reference game pays in a straight line (13 on wave 4, 21 on 9, about 155 on 95, 190 on 117,
   196 on 121; bosses about twice: 29 on wave 5, 46 on 10, 390 on 120). Ours: 8 on wave 1, 20 on 9,
-  the wave 10 boss 44, 158 on 95, the wave 120 boss 396, 200 on 121. The first-time milestones are
+  the wave 10 boss 44, 158 on 95, the wave 120 boss 396, 200 on 121. Since 2026-12-22 each wave past
+  100 adds 3% (110 pays 237, 149 pays 604, bosses twice that; not the offline gems:
+  `CONTENT_REBALANCE.md`, CB7). The first-time milestones are
   unchanged. Its 4,248 an hour is the offline rate (see Offline rewards); while playing at 2x its
   waves take about 9 s, so its 134.8k team earned about 65,000 to 80,000 an hour on waves 94 to 97.
   At that pace, gems an hour by the wave farmed: wave 10 about 9,000, 50 about 34,000, 95 about

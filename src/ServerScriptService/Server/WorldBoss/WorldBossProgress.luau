@@ -87,8 +87,8 @@ function WorldBossProgress.pay(data: Save, userId: number, results: { [number]: 
 		end
 		local boss = Definitions.byId[result.boss] or Rules.bossOf(entry.window)
 		local rank = WorldBossStore.rankIn(result, userId)
-		-- 2x DROPS doubles the bags (Passes.dropTimes).
-		local bags = Rules.bagsFor(entry.damage, rank, result.fell) * Passes.dropTimes(data)
+		-- 2x DROPS doubles the bags (Passes.dropTimes). A fight from before 2026-12-22 pays the old amounts.
+		local bags = Rules.bagsFor(entry.damage, rank, result.fell, entry.rates == nil) * Passes.dropTimes(data)
 		if bags > 0 then
 			save.bags[boss.bag] = (save.bags[boss.bag] or 0) + bags
 		end

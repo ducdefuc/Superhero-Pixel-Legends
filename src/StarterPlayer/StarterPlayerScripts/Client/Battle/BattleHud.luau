@@ -2313,7 +2313,7 @@ end
 function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	hud.bestWave = view.bestWave
 	showBest(hud)
-	hud.powerLabel.Text = SuperheroTheme.withCommas(
+	hud.powerLabel.Text = SuperheroTheme.powerText(
 		HeroStats.teamPower(
 			view.team,
 			view.heroes,

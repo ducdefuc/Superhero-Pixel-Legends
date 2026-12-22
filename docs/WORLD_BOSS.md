@@ -22,7 +22,7 @@ Claude's proposals (marked), the art, the engine and the batches. The batches ar
    Claude's. None of them is taken in `EnemyDefinitions`, `GearDefinitions` or `heroes.json`.
 2. **The owner's screenshot is the model** (the WORLD BOSS screen with the Abyssal Devil):
    - one boss shared by every server, with one HP pool;
-   - fight him as often as you like. He hits your whole team, harder every 10 seconds, and all
+   - fight him as often as you like. He hits your whole team, harder every 5 seconds, and all
      your damage adds up;
    - TOP DAMAGE (ALL SERVERS), a leaderboard of everyone's damage on this boss;
    - loot bags when he falls, half if he escapes;
@@ -33,13 +33,13 @@ Claude's proposals (marked), the art, the engine and the batches. The batches ar
 
    | Loot bags when he falls (half if he escapes) | |
    |---|---|
-   | Bags by your damage | 500K: 1, 5M: 2, 25M: 3, 100M: 4, 250M: 5 |
-   | Top 10: extra bags | #1: +5, #2: +4, #3: +3, #4 to #10: +2 |
+   | Bags by your damage | 1M: 1, 20M: 2, 75M: 3, 225M: 4, 650M: 5 (since 2026-12-22, `CONTENT_REBALANCE.md`; the screenshot's were 500K, 5M, 25M, 100M, 250M) |
+   | Top 10: extra bags | #1: +5, #2: +4, #3: +3, #4 to #10: +2 (the game gave +10, +8, +6, +4 and +3 until the owner halved it 2026-12-22) |
    | Every bag | 5,000 gems + 150 ore (500 before the 2026-12-16 ore cut) + 20 crest tokens + 1 piece |
    | A bag's piece | Legendary 99.79%, Mythic 0.2%, Secret 0.01% |
 
    Crest tokens are our emblem tokens (`PLAN.md`, "Crests (built as emblems)"). Bags by damage
-   are the total at that much damage, not added up: 250M gives 5 bags. So a kill gives at most 10.
+   are the total at that much damage, not added up: 650M gives 5 bags. So a kill gives at most 10.
 5. **Each boss gets his own kit and his own ultimate scene,** built from his sheet's drawn effects
    and aimed right to left at the team, as the six Origin Bosses have.
 6. **Loot bags are BAG items.** Each boss has his own bag with its own art. Bags wait in the BAG
@@ -100,8 +100,9 @@ the top row, the two accessories under them.
 - **The boss alone,** like a Celestial or an Origin Boss: no goons, no waves. The battle's boss bar
   shows the shared HP (for example 24,958,112,004 / 25,000,000,000), which goes down as anyone
   anywhere hits him.
-- **Harder every 10 seconds** (decided 2): his damage grows by 25% of its start every 10 s, added
-  up (x1.25 at 10 s, x2.5 at 60 s, x3 at 80 s), shown as pips on his bar (W1).
+- **Harder every 5 seconds** (decided 2; owner, 2026-12-22): his damage grows by 50% of its start every
+  5 s, added up (x2 at 10 s, x5 at 40 s, x7 at 60 s), shown as pips on his bar. It was 25% every 10 s
+  (W1), and W1's and W11's fight lengths below were measured with that.
 - **His strength follows the team's power** (proposal): his attack is scaled from the team's power,
   so any team's fight lasts about the same, 60 to 90 seconds (W1: about 75). With fixed stats, a new
   team would fall in two seconds and a maxed one would last minutes. This way the damage dealt
@@ -216,11 +217,11 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
 
 | Rule | Number |
 |---|---|
-| The ramp | +25% of his starting damage every 10 s, added up |
+| The ramp | +50% of his starting damage every 5 s, added up (since 2026-12-22; was +25% every 10 s) |
 | The twist | at 40 fight seconds |
 | The cap | 180 fight seconds |
 | His attack | 20x his base (58) at 30,000 power, times his multiple, through `BossScaling.forPower` with the team's power |
-| The team's damage a second | The team's own, over the fight's first 40 s (W11). The Star Twin's HP is 8 seconds of it and the JUDGEMENT bar 6 seconds. If the team dealt nothing by then, 10,993 DPS at 30,000 power, scaled with team power, stands in. |
+| The team's damage a second | The team's own, over the fight's first 40 s (W11). The Star Twin's HP is 8 seconds of it and the JUDGEMENT bar 6 seconds. If the team dealt nothing by then, 10,684 DPS at 30,000 power, scaled with team power, stands in. |
 
 ### Damage, the leaderboard and the bags
 
@@ -231,12 +232,17 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
 - **TOP DAMAGE (ALL SERVERS)** lists the top 50 (proposal) with rank, name and damage, the player's
   own row highlighted, and YOUR RANK under it.
 - **When he falls or escapes,** each player who hit him gets:
-  - the bags for their damage (decided 4);
+  - the bags for their damage (decided 4). A fight from before 2026-12-22 pays the amounts of that time
+    (`OLD_BAG_STEPS`, `OLD_TOP_EXTRA`; entries in the save without `rates`);
   - the extra bags for their final rank, top 10 only;
-  - halved, rounded up, if he escaped (proposal: rounded up, so 500K always gives at least 1).
+  - halved, rounded up, if he escaped (proposal: rounded up, so the first step always gives at least 1).
 - **Players who aren't online** when his window closes are paid when they next join. The window's
   final result (fell or escaped, and the top 10) is kept in a DataStore, so it can still be read
   weeks later.
+- **2x Gear & Boss Drops doubles all of a player's bags,** and the menu shows that only for the player: on their own
+  row of the TOP 10 (as "+4+(4)", the pass's part in green), in their bag count and on the result page. The
+  other rows and the TOP 10 REWARDS box list what everyone gets, and the box tells a player with the pass
+  that they get twice that (owner, 2026-12-22).
 - **The bags go into the BAG** (decided 6). A banner tells online players: GALAXUS HAS FALLEN!
   +8 COSMIC LOOT BAGS, or GALAXUS ESCAPED: +4 COSMIC LOOT BAGS (HALF).
 
@@ -262,7 +268,7 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
   HE ESCAPES) with the four boxes as in the screenshot.
 - **Added to the screenshot** (proposals):
   - YOUR BAGS: how many bags your damage and rank give right now, and the next step (NEXT BAG AT
-    25M);
+    75M);
   - tapping A BAG'S PIECE shows the boss's six pieces with their odds, passives and abilities;
   - NEXT UP: the next two bosses' portraits and the time each comes.
 - **The battle's result:** THIS FIGHT's damage, YOUR TOTAL, YOUR RANK and YOUR BAGS, then FIGHT
@@ -442,12 +448,13 @@ Studio playtest, and once on Roblox's real MemoryStore and DataStore under test-
   including a previous fight that is still settling.
 - At 180 fight seconds combat stops before any more hits can land. A shared kill ends the fight
   immediately on receipt. The result shows the damage accepted by the shared pool.
-- The HUD shows shared HP, damage this fight, one pip per 10-second damage increase, and a gold
+- The HUD shows shared HP, damage this fight, one pip per 5-second damage increase, and a gold
   Judgement meter with a countdown. The pause banner leaves the meter visible.
 - `tools/world_boss/verify_w5.luau` measures damage before the first twist for four team profiles
   against all three bosses with three seeds each. The 36 trials averaged 20,954 DPS at 30,000 power
   (22,123 on 2026-12-22, after the later kit changes and the gear stats by rarity; 10,993 later that
-  day, when power began to count abilities: `CONTENT_REBALANCE.md`, "The new power").
+  day, when power began to count abilities: `CONTENT_REBALANCE.md`, "The new power"; 10,684 with his
+  faster growth, CB7).
   Run this again after kit changes and review the calibration before changing it.
 - Studio on port 34784 passed all 31 W5 checks, including delayed saves, both Judgement outcomes,
   the fight cap and a shared kill. W4's two-server stand-in tests and the Origin Boss and Celestial

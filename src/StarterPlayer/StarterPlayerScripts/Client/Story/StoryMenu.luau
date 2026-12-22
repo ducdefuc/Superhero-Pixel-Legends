@@ -2564,7 +2564,7 @@ local function refreshDetails(menu: StoryMenu)
 			)
 		)
 		else 0
-	details.power.Text = `{SuperheroTheme.withCommas(yours)} / {SuperheroTheme.withCommas(recommended)}`
+	details.power.Text = `{SuperheroTheme.powerText(yours, true)} / {SuperheroTheme.powerText(recommended, true)}`
 	local powerColor: Color3, statusLabel: string
 	if yours >= recommended then
 		powerColor, statusLabel = COLORS.EmeraldLight, "READY"
@@ -2744,7 +2744,7 @@ local function lockedReason(menu: StoryMenu): string?
 	if not StoryRules.unlocked(progress, menu.difficulty, menu.selected) then
 		local _, _, index = StoryDefinitions.numbers(menu.selected)
 		if index == 1 and chapter.number == 1 then
-			return `CLEAR ACT {menu.act - 1} ON NORMAL FIRST`
+			return `CLEAR ACT {menu.act - 1} ON {StoryConfig.RULES[StoryConfig.NEXT_ACT_AFTER].name} FIRST`
 		elseif index == 1 then
 			return `BEAT CHAPTER {chapter.number - 1}'S BOSS FIRST`
 		end

@@ -10,6 +10,7 @@ local GearDefinitions = require(Features.Gear.GearDefinitions)
 local GearUpgrade = require(Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Parent.Gear.Armory)
+local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 type Save = PlayerDataTypes.SaveData
 type Boss = Definitions.Boss
 
@@ -140,6 +141,7 @@ function RaidsProgress.finish(
 	save.highest[boss.id] = math.max(index, save.highest[boss.id] or 0)
 	save.won += 1
 	result.raidsWon = save.won
+	RewardsProgress.track(data, "raidWins", 1)
 	for opened in Rules.openKeys(save) do
 		if not before[opened] then
 			table.insert(result.opened, opened)

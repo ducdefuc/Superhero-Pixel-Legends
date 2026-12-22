@@ -1922,7 +1922,7 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 
 	menu.powerTarget = label(
 		"PowerTarget",
-		"/ 30K",
+		"/ 60K",
 		COLORS.Muted,
 		UDim2.fromScale(0.255, 0.12),
 		UDim2.fromScale(0.22, 0.40),

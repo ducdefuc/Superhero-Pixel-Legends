@@ -1538,7 +1538,7 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 - **Verdict: Retune.** Gem Cataclysm fits Thanos (Gauntlet Titan) but was 0.78 of a Divine's budget, and he's a Tank now: the snap reaches the whole screen, and the gauntlet's light guards the team.
 - **Now:** Snap (GemCataclysm: Guard to team), worth 9.8 of 28.
 - **Stats** (Standard: the class's usual stats): 2400 HP, 83 attack, an attack every 1.3 s, 8% crit, range 6 (in the game).
-- **Ultimate: Snap** (24.8 of 28). Snaps his fingers: half the enemies on the screen (rounded up, the ones with the most HP first) lose half their HP; an Elite loses a quarter and a Boss a tenth. Every hero takes 30% less damage (Guard) for 5 s.
+- **Ultimate: Snap** (24.8 of 28). Snaps his fingers: half the enemies on the screen (rounded up, the ones with the most HP first) lose half their HP; an Elite loses a quarter and a Boss a tenth. A World Boss, whose HP every server shares, takes 7x attack instead. Every hero takes 30% less damage (Guard) for 5 s.
 - **Look:** Big (Divine): the redrawn sheet's gauntlet. He raises it and the six gems flare; the screen freezes for a beat, and at the snap a gold and purple wave of gem light washes across the screen; half the enemies flake half away as it passes.
 - **Passive: Infinity Stones** (31.6 of 32). At the start of each wave one stone glows, in turn, and its effect lasts the wave: Power (every hero deals 9% more damage), Space (every hero takes 9% less damage), Reality (every enemy is Blinded 15%), Soul (every hero regenerates 0.5% of its max HP a second), Time (every hero attacks 9% faster), Mind (every hero charges energy 12% faster).
 

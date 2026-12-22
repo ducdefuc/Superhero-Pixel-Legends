@@ -112,7 +112,7 @@ end
 -- Whether the player can fight this stage: the difficulty is open, and the stage before it is won.
 -- A chapter's first stage needs the chapter before it won on the same difficulty, so every
 -- difficulty is played through from the act's 1-1. An act's first stage on Normal needs the act
--- before it cleared on Normal.
+-- before it cleared on StoryConfig.NEXT_ACT_AFTER.
 function StoryRules.unlocked(progress: Progress, difficulty: Difficulty, key: string): boolean
 	local act, chapter, stage = StoryDefinitions.find(key)
 	if act == nil or chapter == nil or stage == nil then
@@ -129,7 +129,7 @@ function StoryRules.unlocked(progress: Progress, difficulty: Difficulty, key: st
 		return StoryRules.chapterCleared(progress, difficulty, act.number, chapter.number - 1)
 	end
 	if difficulty == "Normal" and act.number > 1 then
-		return StoryRules.difficultyCleared(progress, "Normal", act.number - 1)
+		return StoryRules.difficultyCleared(progress, StoryConfig.NEXT_ACT_AFTER, act.number - 1)
 	end
 	return true
 end

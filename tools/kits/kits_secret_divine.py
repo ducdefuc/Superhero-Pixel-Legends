@@ -84,7 +84,8 @@ H("GauntletTitan", "Standard", "Retune",
   "Gem Cataclysm fits Thanos (Gauntlet Titan) but was 0.78 of a Divine's budget, and he's a Tank now: the snap "
   "reaches the whole screen, and the gauntlet's light guards the team.",
   U("Snap", "Snaps his fingers: half the enemies on the screen (rounded up, the ones with the most HP first) lose "
-    "half their HP; an Elite loses a quarter and a Boss a tenth. Every hero takes 30% less damage (Guard) for 5 s.",
+    "half their HP; an Elite loses a quarter and a Boss a tenth. A World Boss, whose HP every server shares, takes "
+    "7x attack instead. Every hero takes 30% less damage (Guard) for 5 s.",
     team=[("Guard", 5, 0.3)],
     extra=[(15, "half the enemies lose half their HP (a guess: two enemies of 15x attack)")]),
   "Big (Divine): the redrawn sheet's gauntlet. He raises it and the six gems flare; the screen freezes for a beat, "

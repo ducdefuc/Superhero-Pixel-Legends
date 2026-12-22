@@ -448,8 +448,9 @@ export type Ultimate = {
 		spades: number,
 	}?,
 	-- Screen: pick the half with the highest current HP, then remove this share of each
-	-- target's HP. Shields can absorb the loss and it cannot finish an enemy.
-	hpLoss: { normal: number, elite: number, boss: number }?,
+	-- target's HP. Shields can absorb the loss and it cannot finish an enemy. A World Boss's HP is
+	-- the pool every server shares, so he takes a hit of `worldBoss` times attack instead.
+	hpLoss: { normal: number, elite: number, boss: number, worldBoss: number }?,
 	-- What holds each enemy it hits for `seconds`, after the hit: a Stun, or Conqueror's Time stop.
 	-- None if left out.
 	hold: StatusEffects.Effect?,
@@ -1070,7 +1071,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			kind = "GemCataclysm",
 			shape = "Screen",
 			power = 0,
-			hpLoss = { normal = 0.5, elite = 0.25, boss = 0.1 },
+			hpLoss = { normal = 0.5, elite = 0.25, boss = 0.1, worldBoss = 7 },
 			statuses = { { effect = "Guard", to = "Team", strength = 0.3, seconds = 5 } },
 		},
 		passive = {

@@ -56,17 +56,17 @@ end
 eq(slotCount, 18, "over 3 days each boss comes at every hour")
 
 -- 2. The bags.
-eq(Rules.bagsFor(499_999, nil, true), 0, "under 500K")
-eq(Rules.bagsFor(500_000, nil, true), 1, "500K")
-eq(Rules.bagsFor(5_000_000, nil, true), 2, "5M")
-eq(Rules.bagsFor(249_999_999, nil, true), 4, "just under 250M")
-eq(Rules.bagsFor(250_000_000, nil, true), 5, "250M")
-eq(Rules.bagsFor(250_000_000, 1, true), 15, "250M and #1")
-eq(Rules.bagsFor(250_000_000, 1, false), 15, "250M and #1, full bags even if escaped")
-eq(Rules.bagsFor(500_000, nil, false), 1, "500K escaped keeps full bags")
-eq(Rules.bagsFor(5_000_000, nil, false), 2, "5M escaped keeps full bags")
-eq(Rules.bagsFor(25_000_000, 4, false), 7, "25M and #4, full bags: 3+4")
-eq(Rules.bagsFor(1, 10, true), 3, "#10 with little damage gets the extra")
+eq(Rules.bagsFor(999_999, nil, true), 0, "under 1M")
+eq(Rules.bagsFor(1_000_000, nil, true), 1, "1M")
+eq(Rules.bagsFor(20_000_000, nil, true), 2, "20M")
+eq(Rules.bagsFor(649_999_999, nil, true), 4, "just under 650M")
+eq(Rules.bagsFor(650_000_000, nil, true), 5, "650M")
+eq(Rules.bagsFor(650_000_000, 1, true), 10, "650M and #1")
+eq(Rules.bagsFor(650_000_000, 1, false), 10, "650M and #1, full bags even if escaped")
+eq(Rules.bagsFor(1_000_000, nil, false), 1, "1M escaped keeps full bags")
+eq(Rules.bagsFor(20_000_000, nil, false), 2, "20M escaped keeps full bags")
+eq(Rules.bagsFor(75_000_000, 4, false), 5, "75M and #4, full bags: 3+2")
+eq(Rules.bagsFor(1, 10, true), 2, "#10 with little damage gets the extra")
 eq(Rules.bagsFor(1, 11, true), 0, "#11 gets nothing extra")
 eq(Rules.bagsFor(0, 1, true), 0, "no damage, no bags")
 
@@ -130,12 +130,12 @@ eq(final.open, false, "the defeated boss stays closed")
 local results = { [w] = resultA }
 local paidTwo = Progress.pay(saveTwo, 2, results, true)
 eq(#paidTwo, 1, "two is paid")
-eq(paidTwo[1].bags, 15, "600M and #1: 5 + 10")
-eq(saveTwo.worldBoss.bags[Rules.bossOf(w).bag], 15, "bags in the save")
+eq(paidTwo[1].bags, 9, "600M and #1: 4 + 5")
+eq(saveTwo.worldBoss.bags[Rules.bossOf(w).bag], 9, "bags in the save")
 local paidOne = Progress.pay(saveOne, 1, results, true)
-eq(paidOne[1].bags, 13, "400M and #2: 5 + 8")
+eq(paidOne[1].bags, 8, "400M and #2: 4 + 4")
 eq(#Progress.pay(saveOne, 1, results, true), 0, "paid once")
-eq(saveOne.worldBoss.bags[Rules.bossOf(w).bag], 13, "still 13 after a second pay")
+eq(saveOne.worldBoss.bags[Rules.bossOf(w).bag], 8, "still 8 after a second pay")
 
 -- 4. The 1-hour alive timer expires mid-fight: he escapes; late damage counts only up to LATE_SECONDS.
 local w2 = w + 1
@@ -154,7 +154,7 @@ check(escaped ~= nil and escaped.fell == false, "he escaped after 1 hour")
 local saveThree = save()
 Progress.credit(saveThree, w2, 1_200_000, true)
 local paidThree = Progress.pay(saveThree, 3, { [w2] = escaped :: any }, true)
-eq(paidThree[1].bags, 11, "1.2M and #1, escaped: 1 + 10")
+eq(paidThree[1].bags, 6, "1.2M and #1, escaped: 1 + 5")
 
 -- A window ends while a fight runs: the next window's damage goes to the next boss.
 clock = Rules.windowStart(w2 + 1) + 5
@@ -213,6 +213,53 @@ for i = 1, Config.OWED_MAX + 5 do
 end
 eq(#capped.worldBoss.owed, Config.OWED_MAX, "owed list capped")
 eq(capped.worldBoss.owed[1].window, 6, "the oldest went first")
+
+-- Fights saved before the 2026-12-22 update (no `rates` on the entry) pay the amounts the game showed then.
+-- Every save goes through normalize on its way in, so a new fight's mark must come through it too.
+do
+	local OLD = { { 499_999, 0 }, { 5e5, 1 }, { 5e6, 2 }, { 25e6, 3 }, { 100e6, 4 }, { 250e6, 5 } }
+	local NEW = { { 999_999, 0 }, { 1e6, 1 }, { 20e6, 2 }, { 75e6, 3 }, { 225e6, 4 }, { 650e6, 5 } }
+	local OLD_TOP, NEW_TOP = { 10, 8, 6, 4, 3, 3, 3, 3, 3, 3 }, { 5, 4, 3, 2, 2, 2, 2, 2, 2, 2 }
+	local top = {}
+	for i = 1, 10 do
+		top[i] = i
+	end
+	local closed: any = table.clone(resultA :: any)
+	closed.top = top
+	local function paid(damage: number, userId: number, old: boolean): number
+		local data = save()
+		if old then
+			data.worldBoss.owed = { { window = w, boss = Rules.bossOf(w).id, damage = damage, studio = true } }
+		else
+			Progress.credit(data, w, damage, true)
+		end
+		SaveProgress.normalize(data)
+		SaveProgress.normalize(data)
+		return Progress.pay(data, userId, { [w] = closed }, true)[1].bags
+	end
+	for _, step in OLD do
+		eq(paid(step[1], 99, true), step[2], `an old fight's bags at {step[1]}`)
+	end
+	for _, step in NEW do
+		eq(paid(step[1], 99, false), step[2], `a new fight's bags at {step[1]}`)
+	end
+	for rank = 1, 10 do
+		eq(paid(1, rank, true), OLD_TOP[rank], `an old fight's extra for #{rank}`)
+		eq(paid(1, rank, false), NEW_TOP[rank], `a new fight's extra for #{rank}`)
+	end
+	-- A window fought on both sides of the update keeps the old amounts.
+	local both = save()
+	both.worldBoss.owed = { { window = w, boss = Rules.bossOf(w).id, damage = 200e6, studio = true } }
+	SaveProgress.normalize(both)
+	Progress.credit(both, w, 60e6, true)
+	eq(#both.worldBoss.owed, 1, "still one entry")
+	eq(Progress.pay(both, 1, { [w] = closed }, true)[1].bags, 15, "260M and #1 across the update: 5 + 10")
+	-- A mark nobody writes counts as none.
+	local odd = save()
+	odd.worldBoss.owed = { { window = w, boss = Rules.bossOf(w).id, damage = 5e5, studio = true, rates = "x" } :: any }
+	SaveProgress.normalize(odd)
+	eq(odd.worldBoss.owed[1].rates, nil, "a bad mark is dropped")
+end
 
 -- 7. Opening bags.
 local rng = Random.new(7)

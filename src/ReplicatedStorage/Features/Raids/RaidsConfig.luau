@@ -7,31 +7,34 @@ local Config = {
 	-- removes two damage dealers, so the Titan needs less extra health.
 	-- HP cut on 2026-12-16 (was 74, 76, 58 and 77) so a raid at its recommended power takes about
 	-- 16 to 18 real seconds at 2x, under the owner's 20 s ceiling (docs/CODEX_TALK.md, Problem 1).
-	-- The first encounter (FIRST_SCALE) and every attack factor are unchanged.
+	-- 2026-12-22 (docs/CONTENT_REBALANCE.md, CB4): Mad Robot was harder than Gauntlet Titan, who comes
+	-- after him, and Dr Demise's long fight made him harder than his number said, so both have less HP
+	-- (were 67 and 64; attack 0.81 and 0.79). The attack curve climbs further, for the higher powers.
 	SCALE = {
 		RaidDeceptiveGod = { hp = 60, attack = 0.76 },
-		RaidMadRobot = { hp = 67, attack = 0.81 },
+		RaidMadRobot = { hp = 56, attack = 0.78 },
 		RaidGauntletTitan = { hp = 46, attack = 0.90 },
-		RaidDrDemise = { hp = 64, attack = 0.79 },
+		RaidDrDemise = { hp = 58, attack = 0.90 },
 	} :: { [string]: { hp: number, attack: number } },
 	FIRST_SCALE = { hp = 52, attack = 0.77 },
 	ATTACK_LOW = 60,
-	ATTACK_HIGH = 77,
-	ATTACK_FROM = 95000,
-	ATTACK_TO = 225000,
-	-- Each boss's recommended power on Normal, Hard and Nightmare (the owner's), and the level the
-	-- screen shows there (from the power, as for Origin Boss: RAIDS.md, "Tiers").
+	ATTACK_HIGH = 95,
+	ATTACK_FROM = 120000,
+	ATTACK_TO = 500000,
+	-- Each boss's recommended power on Normal, Hard and Nightmare (approved by the owner 2026-12-22: each
+	-- raid is about a third harder than the one before, and Celestial Rush starts where they end), and the
+	-- level the screen shows there (from the power, as for Origin Boss: RAIDS.md, "Tiers").
 	POWERS = {
-		RaidDeceptiveGod = { 30000, 60000, 120000 },
-		RaidMadRobot = { 50000, 100000, 140000 },
-		RaidGauntletTitan = { 70000, 140000, 180000 },
-		RaidDrDemise = { 90000, 180000, 240000 },
+		RaidDeceptiveGod = { 40000, 130000, 410000 },
+		RaidMadRobot = { 55000, 170000, 550000 },
+		RaidGauntletTitan = { 75000, 230000, 750000 },
+		RaidDrDemise = { 100000, 310000, 1000000 },
 	} :: { [string]: { number } },
 	LEVELS = {
-		RaidDeceptiveGod = { 65, 75, 85 },
-		RaidMadRobot = { 73, 82, 87 },
-		RaidGauntletTitan = { 77, 87, 91 },
-		RaidDrDemise = { 81, 91, 95 },
+		RaidDeceptiveGod = { 70, 86, 102 },
+		RaidMadRobot = { 74, 90, 107 },
+		RaidGauntletTitan = { 78, 94, 111 },
+		RaidDrDemise = { 82, 98, 115 },
 	} :: { [string]: { number } },
 	-- What every win pays every member, by difficulty: gems, XP scrolls (how many, of which size),
 	-- ore and emblem tokens. Gems and ore grow up the ladder (LADDER). Ore cut on 2026-12-16 with

@@ -4199,9 +4199,15 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 					else loss.normal
 				losses[i] = math.ceil(target.hp * share)
 			end
-			-- HP loss has no attack roll, crit, origin multiplier, lifesteal or reflect.
+			-- HP loss has no attack roll, crit, origin multiplier, lifesteal or reflect. A World Boss
+			-- takes a normal hit instead: his HP is the pool every server shares.
+			local world = battle.world
 			for i, amount in losses do
 				local target = onScreen[i]
+				if world and target == world.boss then
+					hit(target, loss.worldBoss)
+					continue
+				end
 				local remaining, blocked = absorbDamage(hero, target, amount, events)
 				if not blocked then
 					local lost = math.min(remaining, math.max(0, target.hp - 1))

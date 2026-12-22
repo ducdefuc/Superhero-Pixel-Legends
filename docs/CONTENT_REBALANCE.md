@@ -60,13 +60,14 @@ So the old number showed a fully built team at less than half of what it could b
 - **A brand-new team** still shows about 1,800.
 - **Bosses are as strong as before at the same recommended power.** Only the World Boss reads the team's
   own power, so his attack number went from 20 to 15 to keep his fights as they were, and the stand-in for
-  a team's damage (`TEAM_DPS_AT_30K`) from 22,123 to 10,993, measured.
+  a team's damage (`TEAM_DPS_AT_30K`) from 22,123 to 10,993, measured (10,684 since CB7's faster growth).
 - **On screen:** seven-digit powers fit everywhere they were tried (battle, Play, Story, Heroes, hero
-  detail, Origin, Rush). The text gets small in the battle HUD and the Story stage card (about 12 pixels).
+  detail, Origin, Rush). Where there's little room they're short (CB8, `SuperheroTheme.powerText`): 1.02M in the
+  battle HUD, and 614K / 250K on the Story stage card, which was 6 to 7 pixels high on a phone and is now 10 to 11.
 
 ## The new numbers
 
-**Approved by the owner, 2026-12-22.** Tested, not in the game files yet: batches CB3 to CB7 put them in.
+**Approved by the owner, 2026-12-22,** and all in the game files (CB3 to CB7).
 
 | Mode | Setting | Today | New |
 |---|---|---|---|
@@ -84,6 +85,7 @@ So the old number showed a fully built team at less than half of what it could b
 | Celestial Rush | boss 1 to boss 10 | 350K to 450K | 1.0M to 1.5M |
 | World Boss | his damage grows | 25% every 10 s | 50% every 5 s |
 | World Boss | damage for 1 / 2 / 3 / 4 / 5 bags | 0.5M / 5M / 25M / 100M / 250M | 1M / 20M / 75M / 225M / 650M |
+| World Boss | extra bags for #1 / #2 / #3 / #4 / #5 to #10 (owner, after CB7) | 10 / 8 / 6 / 4 / 3 | 5 / 4 / 3 / 2 / 2 |
 
 **The same rule as Story: no big jumps.** Each raid is about a third harder than the one before it, from the
 first Normal to the last Nightmare, and Celestial Rush starts where the raids end. Raids keep their unlocks:
@@ -150,6 +152,9 @@ fights each; Origin: 18, three for each boss. World Boss bags are for one hour o
 | Divines, new, best Mythic gear | 1.82M | all | 100% | 5 of 8 clears | 927M | 5 -> 5 | 140 |
 | Divines, max, best Divine gear | 3.65M | all | 100% | 8 of 8 clears | 1,127M | 5 -> 5 | 149 |
 
+- **The Origin columns are wrong** (both tables; found in CB5). They were measured with the mixed squads of the
+  first column, but each Origin boss only lets in heroes of his own origin. See "Origin Boss with squads he lets
+  in" below.
 - **The last two Divine squads** had Symbiote Father in Gauntlet Titan's place for the World Boss and
   Infinite, because of the Snap bug.
 - **Squads matter in raids.** Four Legendaries beat Dr Demise at half his number, and maxed Epics or a
@@ -158,12 +163,44 @@ fights each; Origin: 18, three for each boss. World Boss bags are for one hour o
   figures, with about 10% less damage in an hour, are in "World Boss, Infinite and what else uses power".
 - **The start of the game is nearly the same.** With Rares at level 1, 5, 10 and 15, Story Normal is won up
   to the same stage as today. At level 25 it's stage 1-6-3 instead of 1-7-4.
-- **Hard and Nightmare get harder for Rare to Legendary players than today.** Someone who clears act 1's
-  Nightmare now with +3 Legendaries would stop in its last chapter. That is rule 2, but players will notice
-  it, in Raids and Origin Boss most of all.
+- **Hard and Nightmare get harder for Rare to Legendary players than today.** That is rule 2, but players will
+  notice it, in Raids and Origin Boss most of all. Corrected 2026-12-22, from the game's own files: +3
+  Legendaries at 191K still clear act 1's last Nightmare chapter (8 to 10 wins of 10 on each stage).
 - **New Divines do a little worse than new Secrets** in Rush. When they win they're faster, but they
-  fall more often. Probably that squad's mix of heroes; CB3 looks at it.
+  fall more often. It's the mix of heroes (CB3): in 12 more runs each, new Secrets cleared 10, new Divines 8,
+  and the Divines with Symbiote Father in Gauntlet Titan's place 2.
 - **One squad per row.** Other heroes of the same rarity will do somewhat better or worse.
+
+### Origin Boss with squads he lets in
+
+Measured 2026-12-22 from the game's own files, 20 fights a boss. Each squad is the origin's strongest four up to
+that rarity, in the gear named above ("Who beats what"). Power is the average over the six origins; it differs a
+lot between them, because some origins have only one or two Rares or Mythics.
+
+| Squad | Power | Easy (60K) | Hard (250K) | Nightmare (750K) | Nightmare wins of 20: Dormama, Xu Wenxu, The Creator, Odin, Mister Wicked, Elevated Evolusionary |
+|---|---|---|---|---|---|
+| Rares, max | 81K | 50% | 0% | 0% | 0, 0, 0, 0, 0, 0 |
+| Epics, max | 130K | 99% | 3% | 0% | 0, 0, 0, 0, 0, 0 |
+| Legendaries, new | 108K | 100% | 0% | 0% | 0, 0, 0, 0, 0, 0 |
+| Legendaries +3 | 197K | 100% | 15% | 0% | 0, 0, 0, 0, 0, 0 |
+| Legendaries, max | 643K | 100% | 100% | 18% | 4, 2, 2, 13, 0, 1 |
+| Mythics, new | 662K | 100% | 100% | 18% | 17, 0, 0, 0, 4, 0 |
+| Mythics, max | 930K | 100% | 100% | 78% | 20, 7, 19, 13, 20, 15 |
+| Secrets, new | 918K | 100% | 100% | 85% | 20, 17, 19, 18, 20, 8 |
+| Secrets, max | 1.18M | 100% | 100% | 100% | all |
+| Divines, new | 1.33M | 100% | 100% | 100% | all |
+| Divines, max | 2.74M | 100% | 100% | 100% | all |
+
+**Four bosses hit softer on Nightmare (approved by the owner 2026-12-22, `OriginBossConfig.NIGHTMARE_ATTACK`):**
+Odin x0.6, Xu Wenxu, Mister Wicked and Elevated Evolusionary x0.7. Dormama and The Creator, the powers, HP, Easy
+and Hard stay.
+
+- **Why:** without it Nightmare was much harder than the owner had approved from the wrong table: maxed
+  Legendaries won 7% (33% approved), maxed Mythics 42% (72%), new Secrets 50% (100%).
+- **Odin was the worst.** Of 210 squads of maxed Cosmic heroes, Mythic at most, none beat his Nightmare half the
+  time. Xu Wenxu fell to 4 of 210 of his origin's, Elevated Evolusionary to 5, Mister Wicked to 12.
+- **The live game hides it.** The Mythic Cosmic squads (913K new, 1.27M maxed) won half their fights when his
+  Nightmare asked about 360K and 460K. The live game asks 225K, so they pass; 750K is far past it.
 
 ## World Boss, Infinite and what else uses power
 
@@ -267,6 +304,42 @@ Divine gear from raids also falls to about half for most of these teams. Best My
 - **Also checked, no change needed:** the Story stars' time limits (chapter 9's boss falls in 25 to 29 s at about the
   recommended power, the limit is 60), the tutorial's reward, duels, leaderboards and SKIP.
 
+## Pay and drops an hour (CB8)
+
+Measured 2026-12-22 with `tools/battle/farm.luau`, from the game's own files: the 13 squads of `modes.luau` in every
+mode, at 2x with AUTO on, 5 s between fights (the win's banner, then AUTO's 3 s), no passes, no first-clear bonuses.
+"Before" is the live game's numbers. Each cell is the most an hour of that mode gives of that reward. The table above
+used 15 s between fights, so its numbers are lower.
+
+| Squad | Power | Raids: Mythic gear, before | Raids: Mythic gear, new | Story: Mythic gear, new | Infinite: gems, before | Infinite: gems, new | Raids: gems, new | Story: XP, new |
+|---|---|---|---|---|---|---|---|---|
+| RareMid | 20K | none | none | 0.26 | 70K | 70K | none | 198K |
+| RareMax | 124K | 0.68 | 0.52 | 0.41 | 93K | 93K | 5K | 440K |
+| EpicMax | 144K | 1.75 | 0.78 | 0.45 | 97K | 99K | 7K | 585K |
+| LegendaryNew | 107K | 1.39 | 0.66 | 0.39 | 84K | 85K | 8K | 441K |
+| LegendaryBuilt | 191K | 1.80 | 0.85 | 0.51 | 104K | 109K | 10K | 609K |
+| LegendaryMax | 614K | 2.50 | 1.34 | 0.76 | 97K | 114K | 18K | 853K |
+| LegendaryMaxDivineGear | 1.10M | 2.87 | 1.64 | 0.80 | 81K | 105K | 22K | 988K |
+| MythicNew | 741K | 2.73 | 1.16 | 1.05 | 76K | 96K | 15K | 986K |
+| MythicMax | 1.02M | 2.75 | 1.43 | 0.95 | 80K | 103K | 18K | 1,244K |
+| SecretNew | 1.40M | 5.62 | 2.89 | 1.22 | 82K | 108K | 39K | 1,213K |
+| SecretMax | 1.58M | 5.89 | 2.94 | 1.25 | 80K | 106K | 40K | 1,329K |
+| DivineNew | 1.82M | 4.38 | 2.21 | 1.03 | 120K | 155K | 34K | 1,192K |
+| DivineMax | 3.65M | 6.56 | 2.84 | 1.22 | 119K | 166K | 38K | 1,467K |
+
+- **Raid Mythic gear is 42% to 57% of before** for every squad but maxed Rares (77%), as the owner wants. Secret and
+  Divine gear from raids: 45% to 67%, maxed Rares 84%.
+- **Raids stay the best place for Mythic gear** for every squad that can win one. New Mythics are the closest: 1.16
+  against Story's 1.05.
+- **Story leads in ore, materials and XP** for all 13. The one tie is XP for RareMid: 198K against Infinite's 200K.
+- **Infinite leads in gems and scroll XP** for all 13. Before, raids gave Secret squads more gems than Infinite (86K
+  and 90K against 82K and 80K), and Secrets and maxed Divines more scroll XP.
+- **Emblem tokens: Story leads, and that stays** (owner, 2026-12-22). It was so before the rebalance too: Story gives
+  850 to 1,130 an hour, Infinite 540 to 880, and only RareMid gets more in Infinite. Both roll the same 20% an enemy
+  (`EmblemConfig.TOKEN_CHANCE`), and Story's short fights have more enemies an hour.
+- **Origin, World Boss and Rush** pay little an hour by design (their limits): at most 0.06 Mythic pieces from an
+  hour's six Origin wins, 5 bags from an hour of World Boss, 0.36 Secret or Divine pieces from a day's Rush.
+
 ## Story over five acts
 
 Story will have five acts, and it's **one climb that never drops back** (owner, 2026-12-22): all three
@@ -296,7 +369,7 @@ needs a check of its own when it's built.
 | Rares +2, level 75, basic Legendary gear | 55K | Act 1 Normal |
 | Rares, max, basic Legendary gear | 116K | Act 1 Normal |
 | Legendaries, new, basic Legendary gear | 106K | Act 1 Hard |
-| Legendaries +3, basic Mythic gear | 190K | Act 1 Hard |
+| Legendaries +3, basic Mythic gear | 190K | Act 1 Hard (Nightmare too at 191K, see CB6 in Status) |
 | Epics, max, good Legendary gear | 213K | Act 1 Hard |
 | Legendaries, max, good Mythic gear | 337K | Act 2 Normal |
 | Mythics, new, good Mythic gear | 410K | Act 3 Normal |
@@ -338,6 +411,16 @@ squad dealt 6.8 billion in one fight, and with Divine gear 20 to 23 billion agai
 bosses. Maxed teams without him deal about 25M to 80M. One such player gets every bag step and the top of the
 board in one fight. It's older than the rarity scaling, and it's in the live game.
 
+**The fix (CB2, built 2026-12-22).** On a World Boss, Snap is a normal hit of 7x attack (`hpLoss.worldBoss`), like
+Antimatter Burst's; it can benefit from Might and Armor break, and it's subject to his origin and Shields. Job
+Master's copy gets 4.1x. Everywhere else Snap is unchanged, and the Star Twin, whose HP comes from the team's
+damage, still loses half. The other effects that read an enemy's HP were safe already: Poison is capped by the
+hero's attack, and Annihilate and the devouring ultimate never take a share of a boss.
+
+`tools/world_boss/verify_pool.luau` checks it: teams covering all 88 heroes (and the ascended forms), all 190 gear
+pieces and all 25 pets fight for up to 75 s, against 25 billion HP and 1,000 times that, full and nearly beaten.
+Before the fix only the fights with Gauntlet Titan failed. After it, every team deals the same damage at both sizes.
+
 ## Not in the plan
 
 - **The Secrets' ultimates and passives.** In fights a new Secret beats a maxed Mythic of its class in 16
@@ -352,6 +435,10 @@ board in one fight. It's older than the rarity scaling, and it's in the live gam
 | Batch | Status |
 |---|---|
 | CB1 | built 2026-12-22, not published. Checked: Selene, StyLua and the Rojo build; the design budgets; the fit above; the leaderboard shows the same power as the menus; all 23 team-ups raise power; seven-digit powers on screen. Not run: the full `_Test` and `verify_*` scripts (CB8) |
-| CB2 | not started |
-| CB3 to CB7 | numbers tested and approved by the owner 2026-12-22, not in the game files. So are the World Boss's faster damage, Infinite's gems, REACH WAVE 150 and WIN A RAID |
-| CB8 | not started |
+| CB2 | built 2026-12-22, not published. `verify_pool.luau`: 182 comparisons, 0 failed (18 failures before the fix, in 45 s fights, all with Gauntlet Titan). Snap deals a World Boss 7 to 9 times his attack and still takes exactly a tenth of a raid boss's HP. `check.ps1` OK. Not run: `verify_w5.luau`, which CB7 updates; the look of the scene in a live World Boss fight |
+| CB3 | built 2026-12-22, not published. Rush at 1.0M to 1.5M, levels 115 to 121; WIN A RAID counts solo and party raids (`raidWins`). `tools/battle/verify_rebalance.luau`: 9 of 9 settings checks pass (it failed on the old files). Twelve runs a squad: maxed Legendaries beat 0 bosses in the best Mythic gear and 3.5 in Divine gear, 0 clears; maxed Mythics 7.1 and 1 clear; new Secrets 10 clears, new Divines 8, maxed Divines 12. Seen in Studio: the Rush menu (its two power numbers overlapped with seven digits; fixed) and the quest, 1 of 1 with CLAIM. A solo raid fought headless to its end counts once and the claim pays 1,000 gems once. Not run: a party raid with several players |
+| CB4 | built 2026-12-22, not published. `verify_rebalance.luau`: 16 of 16 settings checks pass (on the old files 4 of the 6 tried failed); drop chances and pay unchanged. Fights from the game's own files, ten each, match "Who beats what": maxed Legendaries (614K) win all Hard, God's Nightmare 10, Demise's 5, Robot's and Titan's 2; maxed Mythics 10, 10, 8, 8 on Nightmare. At the recommended power 29 of 32 squad and raid pairs win at least 6 of 10; not Legendaries at 161K against Mad Robot Hard (3), and not maxed Legendaries at 557K against his Nightmare (0) or Rares at 100K against Demise Normal (0, but 10 of 10 at 124K). The first raid works without gear: Rares +2 at level 100 (45K) win 10 of 10. The same squad split between 2 or 4 players fights exactly as it does solo. Seen in Studio: the hub and Dr Demise's Nightmare page (LV 115, 1.0M). Not run: a live party with several players; `RAIDS_BALANCE.md`'s tables (gems an hour), which are CB8's |
+| CB5 | built 2026-12-22, not published, at the approved powers and levels; the same checks. The plan's Origin table used squads the mode doesn't let in: see "Origin Boss with squads he lets in". Easy and Hard fit. Nightmare was harder than approved, so four bosses' Nightmare attack is lower (owner, the same day): maxed Mythics now win 78% (72% approved), maxed Legendaries 18% (33%). `modes.luau` now uses squads each boss lets in, and its switch for planned numbers is gone. Seen in Studio: Odin's Nightmare page and the PLAY menu's REC. MIN 60K |
+| CB6 | built 2026-12-22, not published. Story act 1 at 2K to 250K, the ranges of acts 2 to 5, the next act after Nightmare. Every stage of act 1 on all three difficulties, four fights each by a team at its recommended power (205K at most, so a little under it in the last two Nightmare chapters): all won at least 3 of 4, but for 1-9-5 and 1-9-7 on Normal. 1-9-5 beats that one Rare squad on the old numbers too (0 of 12) and falls to it with one hero swapped (12 of 12). 1-9-7 asks 60K, and Rares at +0 in ordinary gear stop at 50K; at +2 they win 10 to 12 of 12. The unlock was checked with a stand-in act 2, as act 2 isn't in the game |
+| CB7 | built 2026-12-22, not published. World Boss: +50% every 5 s, bags at 1M, 20M, 75M, 225M and 650M; `TEAM_DPS_AT_30K` measured again (10,684). Infinite: +3% gems a wave past 100 (110 pays 237, 149 pays 604, a boss twice that), offline gems as before; REACH WAVE 150 (4,000 gems, 10 eggs), refused at 149 and paid once. `verify_rebalance.luau`'s five CB7 checks pass (4 failed on the old files; the fifth guards the offline gems). All 13 squads get the approved bags from the game's own files, nine fights each; no fight reached the 180 s limit. `verify_w5.luau`: 32 of 32 checks; its disconnect check now runs at any time of day (it needed him alive, the first hour of four). Seen in Studio at computer and phone size: the damage strip with 35 marks and DMG x18.5, the menu's steps and the DAMAGE MILESTONES box. Not run: a live World Boss fight on screen; Infinite's runs again (the waves didn't change). **Then, the same day:** the top 10's extra bags halved (owner, `TOP_EXTRA`), seen in the menu; and a fight from before the update, paid after it, keeps the old bags. Bags are worked out when they're paid, so each new fight in the save carries a mark (`rates`, `WorldBossConfig.BAG_RATES`), and one without it pays `OLD_BAG_STEPS` and `OLD_TOP_EXTRA`. The whole of `verify_w4.luau` passes, 164 checks |
+| CB8 | done 2026-12-22, not published. **Scripts:** all 40 pass (29 `verify` scripts and 11 `_Test` scripts with 136 tests), 38 of them as they were. Two were out of date: `verify_w7.luau` still expected the bags from before the owner halved the top 10's (8, now 4), and `verify_w10.luau`'s stand-in boss lacked the `info` every fighter in the game has. **Pay:** "Pay and drops an hour"; each mode leads where it should but for emblem tokens, which Story already led before (the owner leaves it so). **Who beats what** measured once more, ten fights each: maxed Legendaries clear Rush 0 of 10, in Divine gear too; maxed Mythics 1; new Secrets 8, maxed Secrets 10; new Divines 6, maxed Divines 10. **Power text:** shorter in the battle HUD and on the Story card, seen at phone and computer size. Not run: a live World Boss fight on screen, a party raid with several players, a real save from the live game |

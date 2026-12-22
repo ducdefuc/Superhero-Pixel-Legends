@@ -48,22 +48,22 @@ SNAP_RISK = 1.5  # damage taken by two heroes holding alone counts this much (th
 # RD11. Keep these aligned with RaidsConfig and RaidsRules.statScale.
 REFERENCE_POWER = origin.REFERENCE_POWER
 SCALE = {
-    "DeceptiveGod": (74, .76),
-    "MadRobot": (76, .81),
-    "GauntletTitan": (58, .90),
-    "DrDemise": (77, .79),
+    "DeceptiveGod": (60, .76),
+    "MadRobot": (56, .78),
+    "GauntletTitan": (46, .90),
+    "DrDemise": (58, .90),
 }
 FIRST_SCALE = (52, .77)
-ATTACK_LOW, ATTACK_HIGH = 60, 77
-ATTACK_FROM, ATTACK_TO = 95000, 225000
+ATTACK_LOW, ATTACK_HIGH = 60, 95
+ATTACK_FROM, ATTACK_TO = 120000, 500000
 
-# The owner's recommended powers (2026-12-15), by rung.
+# The recommended powers, by rung (approved by the owner 2026-12-22, docs/CONTENT_REBALANCE.md).
 DIFFICULTIES = ["Normal", "Hard", "Nightmare"]
 POWERS = {
-    "DeceptiveGod": (30000, 60000, 120000),
-    "MadRobot": (50000, 100000, 140000),
-    "GauntletTitan": (70000, 140000, 180000),
-    "DrDemise": (90000, 180000, 240000),
+    "DeceptiveGod": (40000, 130000, 410000),
+    "MadRobot": (55000, 170000, 550000),
+    "GauntletTitan": (75000, 230000, 750000),
+    "DrDemise": (100000, 310000, 1000000),
 }
 
 # Titan's six stones, in the order the gauntlet fires them (every 5th attack).
@@ -356,7 +356,7 @@ BOSSES = [
 
 
 def attack_scale(power):
-    """The base attack multiple at a power: 60 up to 95,000, rising to 77 at 225,000."""
+    """The base attack multiple at a power: 60 up to 120,000, rising to 95 at 500,000."""
     t = min(max((power - ATTACK_FROM) / (ATTACK_TO - ATTACK_FROM), 0), 1)
     return ATTACK_LOW + (ATTACK_HIGH - ATTACK_LOW) * t
 

@@ -49,7 +49,7 @@ export type Menu = {
 	result: (Result) -> (),
 	refused: (string) -> (),
 	paid: (any) -> (),
-	-- The player's 2x DROPS (Passes.dropTimes): the bags the menu promises are multiplied by it, as
+	-- The player's 2x DROPS (Passes.dropTimes): the bags the menu promises them are multiplied by it, as
 	-- the server pays them (WorldBossProgress).
 	dropTimes: (number) -> (),
 	-- The ore each bag gives this player (Passes.ore: their VIP level counts), for the bag's chips.
@@ -164,6 +164,8 @@ local showOnRarityCard = GearPreview.showOnRarityCard
 -- =============================================================================
 -- TOP 10 REWARDS INFO POPUP (icon-driven tier ladder + damage milestone strip)
 -- =============================================================================
+local CLOSE_HINT = "TAP OUTSIDE TO CLOSE"
+
 local function buildTop10Popup(parent: Frame)
 	local shade = Instance.new("TextButton")
 	shade.Name = "Top10Shade"
@@ -218,25 +220,25 @@ local function buildTop10Popup(parent: Frame)
 
 	-- 5 Rank Tier Rows (#1, #2, #3, #4, #5-10) reading live from Config.TOP_EXTRA
 	local tiers = {
-		{ label = "#1", extra = Config.TOP_EXTRA[1] or 10, badge = C.Gold, text = C.GoldLight, fill = C.GoldDeep },
+		{ label = "#1", extra = Config.TOP_EXTRA[1], badge = C.Gold, text = C.GoldLight, fill = C.GoldDeep },
 		{
 			label = "#2",
-			extra = Config.TOP_EXTRA[2] or 8,
+			extra = Config.TOP_EXTRA[2],
 			badge = Color3.fromRGB(206, 218, 238),
 			text = Color3.fromRGB(232, 240, 252),
 			fill = C.SteelDeep,
 		},
 		{
 			label = "#3",
-			extra = Config.TOP_EXTRA[3] or 6,
+			extra = Config.TOP_EXTRA[3],
 			badge = Color3.fromRGB(224, 146, 86),
 			text = Color3.fromRGB(252, 188, 128),
 			fill = Color3.fromRGB(88, 48, 24),
 		},
-		{ label = "#4", extra = Config.TOP_EXTRA[4] or 4, badge = C.Cyan, text = C.CyanLight, fill = C.CyanDeep },
+		{ label = "#4", extra = Config.TOP_EXTRA[4], badge = C.Cyan, text = C.CyanLight, fill = C.CyanDeep },
 		{
 			label = "#5 - #10",
-			extra = Config.TOP_EXTRA[5] or 3,
+			extra = Config.TOP_EXTRA[5],
 			badge = C.Steel,
 			text = C.OffWhite,
 			fill = C.Track,
@@ -244,8 +246,6 @@ local function buildTop10Popup(parent: Frame)
 	}
 
 	local tierBagIcons: { ImageLabel } = {}
-	-- The bag counts in this popup and what they are before 2x DROPS, for setBagTimes.
-	local bagLabels: { { label: TextLabel, bags: number, suffix: string } } = {}
 	local tiersBox = UI.box(card, "TiersBox", 0.038, 0.145, 0.924, 0.525, C.SteelDeep, C.Inset)
 	tiersBox.ZIndex = 32
 
@@ -270,13 +270,11 @@ local function buildTop10Popup(parent: Frame)
 		bagIc.ZIndex = 34
 		tierBagIcons[i] = bagIc
 
-		local reward =
-			Theme.text("Reward", `+{tier.extra} BAGS`, C.GoldLight, scale(0.68, 0.12), scale(0.295, 0.76), row, {
-				align = right,
-				strokeThickness = 1.6,
-				zIndex = 34,
-			})
-		table.insert(bagLabels, { label = reward, bags = tier.extra, suffix = " BAGS" })
+		Theme.text("Reward", `+{tier.extra} BAGS`, C.GoldLight, scale(0.68, 0.12), scale(0.295, 0.76), row, {
+			align = right,
+			strokeThickness = 1.6,
+			zIndex = 34,
+		})
 	end
 
 	-- Bottom Damage Milestones Strip (stacks with Top 10 bonus!)
@@ -298,15 +296,13 @@ local function buildTop10Popup(parent: Frame)
 			strokeThickness = 1.2,
 			zIndex = 34,
 		})
-		local stepBags =
-			Theme.text("Bags", `+{step.bags}`, C.EmeraldLight, scale(0.06, 0.50), scale(0.88, 0.44), chip, {
-				strokeThickness = 1.4,
-				zIndex = 34,
-			})
-		table.insert(bagLabels, { label = stepBags, bags = step.bags, suffix = "" })
+		Theme.text("Bags", `+{step.bags}`, C.EmeraldLight, scale(0.06, 0.50), scale(0.88, 0.44), chip, {
+			strokeThickness = 1.4,
+			zIndex = 34,
+		})
 	end
 
-	Theme.text("CloseHint", "TAP OUTSIDE TO CLOSE", C.Muted, scale(0.038, 0.926), scale(0.924, 0.052), card, {
+	local hint = Theme.text("CloseHint", CLOSE_HINT, C.Muted, scale(0.038, 0.926), scale(0.924, 0.052), card, {
 		strokeThickness = 1.3,
 		zIndex = 33,
 	})
@@ -334,11 +330,10 @@ local function buildTop10Popup(parent: Frame)
 		TweenService:Create(panelScale, TweenInfo.new(0.14, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	end
 
-	-- The bags with the player's 2x DROPS counted.
+	-- The popup lists what everyone gets; a player with 2x DROPS is told what it does for them.
 	local function setBagTimes(times: number)
-		for _, entry in bagLabels do
-			entry.label.Text = `+{entry.bags * times}{entry.suffix}`
-		end
+		hint.Text = if times > 1 then `YOUR DROPS PASS GIVES YOU {times}X THESE BAGS` else CLOSE_HINT
+		hint.TextColor3 = if times > 1 then C.EmeraldLight else C.Muted
 	end
 
 	return shade, openPopup, closePopup, setBagTimes
@@ -455,16 +450,27 @@ local function buildBoard(parent: Frame, onOpenInfo: () -> (), bagTimes: () -> n
 				end
 				UI.text(r, "Damage", "", 0.70, 0.10, 0.28, 0.80, C.White, right)
 			end
-			-- The rank's bonus bags with the player's 2x DROPS, like the TOP 10 REWARDS popup.
-			local bonus = r:FindFirstChild("Bonus")
+			-- The rank's bonus bags. The player's 2x DROPS shows on their own row only (the others may not
+			-- have it), as "+4+(4)" with the pass's part in green (owner, 2026-12-22). That needs a
+			-- wider tag, so the name gives way.
+			local player = r:FindFirstChild("Player") :: TextLabel
+			local bonus = r:FindFirstChild("Bonus") :: Frame?
 			local extra = Config.TOP_EXTRA[index]
 			if bonus and extra then
-				(bonus:FindFirstChild("Text") :: TextLabel).Text = `+{extra * bagTimes()}`
+				local fromPass = if own then extra * (bagTimes() - 1) else 0
+				local split = fromPass > 0
+				local tag = bonus:FindFirstChild("Text") :: TextLabel
+				tag.RichText = split
+				tag.Text = if split
+					then `+{extra}+<font color="#{C.EmeraldLight:ToHex()}">({fromPass})</font>`
+					else `+{extra}`
+				bonus.Position = scale(if split then 0.515 else 0.575, 0.16)
+				bonus.Size = scale(if split then 0.175 else 0.115, 0.68)
+				player.Size = scale(if split then 0.36 else 0.42, 0.80)
 			end
 			r.Position = scale(0, (index - 1) / (4 * height))
 			r.Size = UDim2.new(1, -8, 0.232 / height, 0)
 			r.BackgroundColor3 = if own then C.CyanDeep elseif index % 2 == 1 then C.PlateTop else C.PlateBottom
-			local player = r:FindFirstChild("Player") :: TextLabel
 			player.Text = row.name
 			player.TextColor3 = if own then C.GoldLight else C.White
 			local amount = r:FindFirstChild("Damage") :: TextLabel
@@ -958,7 +964,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 		zIndex = 9,
 	})
 
-	-- 5 Visual Damage Bag Milestones (500K / 5M / 25M / 100M / 250M)
+	-- 5 Visual Damage Bag Milestones (WorldBossConfig.BAG_STEPS)
 	local stepHolder = Instance.new("Frame")
 	stepHolder.Name = "Steps"
 	stepHolder.BackgroundTransparency = 1
@@ -1011,7 +1017,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 	local side = UI.box(lobby, "Standings", 0.578, 0, 0.414, 1)
 	side.BackgroundTransparency = 1
 	local top10Shade, openTop10Popup, closeTop10Popup, setTop10BagTimes = buildTop10Popup(root)
-	-- The player's 2x DROPS (the dropTimes call below): what every promised bag is multiplied by.
+	-- The player's 2x DROPS (the dropTimes call below): what their own promised bags are multiplied by.
 	local bagTimes = 1
 	local updateBoard = buildBoard(side, function()
 		local boss = if state then Bosses.byId[state.boss] else nil

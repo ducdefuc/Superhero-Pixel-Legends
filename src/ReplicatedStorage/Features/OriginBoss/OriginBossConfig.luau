@@ -12,13 +12,22 @@ local Config = {
 		MisterWicked = 1.3,
 		ElevatedEvolusionary = 1.15,
 	} :: { [string]: number },
-	-- One roll per win. The Legendary chance is split evenly across three pieces.
+	-- On Nightmare only, on top of ATTACK_BY_BOSS (owner, 2026-12-22): a boss only lets in heroes of his
+	-- own origin, and at 750k these four beat nearly every maxed Mythic squad of theirs.
+	NIGHTMARE_ATTACK = {
+		XuWenxu = 0.7,
+		Odin = 0.6,
+		MisterWicked = 0.7,
+		ElevatedEvolusionary = 0.7,
+	} :: { [string]: number },
+	-- One roll per win. The Legendary chance is split evenly across three pieces. Powers approved by the
+	-- owner 2026-12-22 (docs/CONTENT_REBALANCE.md, CB5; were 30k, 95k and 225k); `level` is only shown.
 	TIERS = {
 		{
 			name = "Easy",
-			power = 30000,
+			power = 60000,
 			attackScale = 105,
-			level = 65,
+			level = 75,
 			gems = 50,
 			-- Ore cut on 2026-12-16 with Story's (x0.5, x0.4, x0.3 by tier: 20, 45, 90 before).
 			ore = 10,
@@ -29,9 +38,9 @@ local Config = {
 		},
 		{
 			name = "Hard",
-			power = 95000,
+			power = 250000,
 			attackScale = 105,
-			level = 82,
+			level = 95,
 			gems = 100,
 			ore = 18,
 			first = 600,
@@ -41,10 +50,10 @@ local Config = {
 		},
 		{
 			name = "Nightmare",
-			power = 225000,
+			power = 750000,
 			-- Nightmare assumes upgraded gear and its defensive passives.
 			attackScale = 135,
-			level = 94,
+			level = 111,
 			gems = 150,
 			ore = 27,
 			first = 1000,

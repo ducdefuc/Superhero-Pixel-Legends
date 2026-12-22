@@ -1,5 +1,8 @@
 # W11 · World Boss balance
 
+> **Changed 2026-12-22 (`CONTENT_REBALANCE.md`, CB1 and CB7).** His damage now grows 50% every 5 s, his attack is
+> 15x at 30,000 power, and the bags come at 1M, 20M, 75M, 225M and 650M. The tables below are from the first numbers.
+
 14 December 2026 · Studio server · Rojo 34872 · Synthetic saves · `tools/world_boss/balance.luau`
 
 Each boss fought six teams, from a new player's free Rares to a maxed team with Allyoth.

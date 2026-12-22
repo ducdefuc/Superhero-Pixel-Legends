@@ -37,12 +37,14 @@ export type RaidsSave = {
 -- The World Boss's part of the save (WorldBossRules, Server/WorldBoss/WorldBossProgress).
 -- A window fought and not yet paid: its number (WorldBossRules.windowOf), its boss and the damage
 -- the store accepted from this player. `studio` marks damage on Studio's stand-in store, which the
--- live game never pays.
+-- live game never pays. `rates` is the bag amounts it pays by (WorldBossConfig.BAG_RATES); nil is a
+-- fight from before 2026-12-22, which pays the old ones.
 export type WorldBossOwed = {
 	window: number,
 	boss: string,
 	damage: number,
 	studio: boolean?,
+	rates: number?,
 }
 
 export type WorldBossSave = {

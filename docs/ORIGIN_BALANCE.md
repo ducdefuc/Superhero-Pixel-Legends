@@ -1,5 +1,8 @@
 # O10 · Boss pacing and Origin rewards
 
+> **Changed 2026-12-22 (`CONTENT_REBALANCE.md`).** Origin now asks 60,000, 250,000 and 750,000, Celestial Rush
+> 1,000,000 to 1,500,000. The scaling is the same; the timings and wins below are from the first numbers.
+
 14 December 2026 · Studio server · Rojo 34784 · Synthetic saves
 
 ## Findings

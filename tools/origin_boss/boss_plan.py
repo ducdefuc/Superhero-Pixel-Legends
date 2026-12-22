@@ -70,7 +70,9 @@ POWER_CURVE = 1.3
 REFERENCE_POWER = 30000
 HP_SCALE = 30
 ATTACK_BY_BOSS = {"Xu Wenxu": 0.8, "Mister Wicked": 1.3, "Elevated Evolusionary": 1.15}
-TIERS = [("Easy", 30000, 105), ("Hard", 95000, 105), ("Nightmare", 225000, 135)]
+# On Nightmare only, on top of ATTACK_BY_BOSS.
+NIGHTMARE_ATTACK = {"Xu Wenxu": 0.7, "Odin": 0.6, "Mister Wicked": 0.7, "Elevated Evolusionary": 0.7}
+TIERS = [("Easy", 60000, 105), ("Hard", 250000, 105), ("Nightmare", 750000, 135)]
 CELESTIAL_ATTACK_SCALE = 85
 
 
@@ -566,17 +568,20 @@ def tier_table():
     out.append("|---|---|---|---|---|---|")
     for boss in BOSSES:
         cells = []
-        for _, power, attack_scale in TIERS:
-            hp, attack = stat_scale(power, attack_scale * ATTACK_BY_BOSS.get(boss["name"], 1))
+        for tier, power, attack_scale in TIERS:
+            factor = ATTACK_BY_BOSS.get(boss["name"], 1)
+            if tier == "Nightmare":
+                factor *= NIGHTMARE_ATTACK.get(boss["name"], 1)
+            hp, attack = stat_scale(power, attack_scale * factor)
             cells.append(f"{fmt(boss['hp'] * hp)} / {fmt(boss['attack_stat'] * attack)}")
         out.append(f"| {boss['name']} | {fmt(boss['hp'])} | {boss['attack_stat']} | " + " | ".join(cells) + " |")
     first, last = CELESTIALS[0], CELESTIALS[-1]
-    hp_first, attack_first = stat_scale(350000, CELESTIAL_ATTACK_SCALE)
-    hp_last, attack_last = stat_scale(450000, CELESTIAL_ATTACK_SCALE)
+    hp_first, attack_first = stat_scale(1000000, CELESTIAL_ATTACK_SCALE)
+    hp_last, attack_last = stat_scale(1500000, CELESTIAL_ATTACK_SCALE)
     out.append("")
-    out.append(f"For scale, Boss Rush's first Celestial ({first['name']}, 350,000) has "
+    out.append(f"For scale, Boss Rush's first Celestial ({first['name']}, 1,000,000) has "
                f"{fmt(first['hp'] * hp_first)} HP and {fmt(first['attack_stat'] * attack_first)} attack, and its last "
-               f"({last['name']}, 450,000) {fmt(last['hp'] * hp_last)} and {fmt(last['attack_stat'] * attack_last)}.")
+               f"({last['name']}, 1,500,000) {fmt(last['hp'] * hp_last)} and {fmt(last['attack_stat'] * attack_last)}.")
     return "\n".join(out)
 
 

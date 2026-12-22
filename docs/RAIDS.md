@@ -272,46 +272,46 @@ RD4's headless fights replace them, and RD11 checks every boss and difficulty, a
 ### Difficulties and the ladder
 
 Three difficulties, Normal, Hard and Nightmare (story's names; proposal). **The recommended powers
-are the owner's (2026-12-15):**
+were approved by the owner on 2026-12-22 (`CONTENT_REBALANCE.md`, CB4; the first ones were 30,000 to
+240,000). Each raid is about a third harder than the one before:**
 
 | Boss | Normal | Hard | Nightmare |
 |---|---|---|---|
-| 1. Deceptive God | 30,000 | 60,000 | 120,000 |
-| 2. Mad Robot | 50,000 | 100,000 | 140,000 |
-| 3. Gauntlet Titan | 70,000 | 140,000 | 180,000 |
-| 4. Dr Demise | 90,000 | 180,000 | 240,000 |
+| 1. Deceptive God | 40,000 | 130,000 | 410,000 |
+| 2. Mad Robot | 55,000 | 170,000 | 550,000 |
+| 3. Gauntlet Titan | 75,000 | 230,000 | 750,000 |
+| 4. Dr Demise | 100,000 | 310,000 | 1,000,000 |
 
-**The stats after RD11**
+**The stats** (RD11's, retuned 2026-12-16 and 2026-12-22)
 
 Bosses use the recommendation for the selected encounter on the shared
 `BossScaling` curve. Each has a separate HP multiplier and attack factor.
 The opening fight has its own settings to accommodate heroes without gear.
-The other eleven encounters averaged 44.4 seconds at 1× across three geared
-squads. See [Raid balance](RAIDS_BALANCE.md) for the full results.
+See `CONTENT_REBALANCE.md` for who beats what, and [Raid balance](RAIDS_BALANCE.md) for RD11's
+measurements on the first numbers.
 
 <!-- TIERS START -->
 
 | Boss | | Normal | Hard | Nightmare |
 |---|---|---|---|---|
-| **Deceptive God** | Power | 30,000 | 60,000 | 120,000 |
-| | Level shown | 65 | 75 | 85 |
-| | HP / attack | 343,200 / 2,680 | 832,410 / 4,508 | 1,418,727 / 8,101 |
-| **Mad Robot** | Power | 50,000 | 100,000 | 140,000 |
-| | Level shown | 73 | 82 | 87 |
-| | HP / attack | 765,553 / 4,176 | 1,304,779 / 7,194 | 1,690,219 / 10,123 |
-| **Gauntlet Titan** | Power | 70,000 | 140,000 | 180,000 |
-| | Level shown | 77 | 87 | 91 |
-| | HP / attack | 823,605 / 6,425 | 1,403,719 / 12,024 | 1,703,090 / 15,746 |
-| **Dr Demise** | Power | 90,000 | 180,000 | 240,000 |
-| | Level shown | 81 | 91 | 95 |
-| | HP / attack | 1,219,034 / 6,621 | 2,077,675 / 13,376 | 2,592,294 / 18,070 |
+| **Deceptive God** | Power | 40,000 | 130,000 | 410,000 |
+| | Level shown | 70 | 86 | 102 |
+| | HP / attack | 428,207 / 3,343 | 1,223,371 / 8,296 | 2,959,932 / 28,569 |
+| **Mad Robot** | Power | 55,000 | 170,000 | 550,000 |
+| | Level shown | 74 | 90 | 107 |
+| | HP / attack | 607,002 / 4,327 | 1,446,038 / 11,099 | 3,567,969 / 40,269 |
+| **Gauntlet Titan** | Power | 75,000 | 230,000 | 750,000 |
+| | Level shown | 78 | 94 | 111 |
+| | HP / attack | 688,807 / 6,775 | 1,631,008 / 18,751 | 4,048,816 / 63,052 |
+| **Dr Demise** | Power | 100,000 | 310,000 | 1,000,000 |
+| | Level shown | 82 | 98 | 115 |
+| | HP / attack | 995,752 / 8,180 | 2,377,507 / 25,228 | 5,853,048 / 76,131 |
 
 <!-- TIERS END -->
 
 For scale (`PLAN.md`, "Power on the reference game's scale"; `ORIGIN_BOSS.md`, "Tiers"): Origin
-Boss asks 30,000, 95,000 and 225,000; a maxed Mythic team is about 260,000; Boss Rush asks 350,000
-to 450,000. So Normal on Deceptive God matches Origin Boss's Easy, and Nightmare on Dr Demise sits
-just above Origin Boss's Nightmare.
+Boss asks 60,000, 250,000 and 750,000; a maxed Mythic team in the best Mythic gear is about 1,020,000;
+Celestial Rush asks 1,000,000 to 1,500,000, so it starts where Nightmare on Dr Demise ends.
 
 ### Rewards after RD11
 

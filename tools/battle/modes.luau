@@ -1,19 +1,17 @@
 -- Who beats what (docs/CONTENT_REBALANCE.md). Run on a Studio playtest server; synthetic saves only. Puts
--- twelve squads, from Rares at level 50 to maxed Divines, through every difficulty with the game's own
+-- thirteen squads, from Rares at level 50 to maxed Divines, through every difficulty with the game's own
 -- numbers, AUTO on. Returns one line per squad: its power, then wins of TRIALS (mean fight seconds of
 -- the wins) for
 --   story: act 1's chapter 1, 5 and 9 bosses' stages, on Normal, Hard and Nightmare;
---   origin: Normal, Hard and Nightmare, over the six bosses;
+--   origin: Easy, Hard and Nightmare, over the six bosses. Each boss only lets in heroes of his own
+--     origin, so there the squad is that origin's strongest four up to the row's rarity
+--     (wins of TRIALS for each boss, in the order of OriginBossDefinitions.BOSSES);
 --   raid: Deceptive God, Mad Robot, Gauntlet Titan and Dr Demise, on each difficulty;
 --   rush: the mean bosses beaten of ten, and the full clears.
 -- SQUADS picks some of them by name (nil: all). World Boss and Infinite have no winner: see
 -- tools/world_boss/balance.luau and tools/kits/balance_maxed.luau.
--- With PROPOSED on, the fights use the numbers planned in docs/CONTENT_REBALANCE.md instead of the
--- game's. The files stay as they are, but Studio keeps the changed numbers loaded for later scripts in the
--- same session: start a new playtest before a run with it off. Batch CB8 takes it out.
 local SQUADS: { string }? = nil
 local TRIALS = 10
-local PROPOSED = false
 
 local f = game.ReplicatedStorage.Features
 local server = game.ServerScriptService.Server
@@ -21,6 +19,7 @@ local sim = require(server.Battle.BattleSim)
 local progress = require(server.PlayerData.Progress)
 local armory = require(server.Gear.Armory)
 local stats = require(f.Heroes.HeroStats)
+local heroes = require(f.Heroes.HeroDefinitions)
 local pets = require(f.Pets.PetStats)
 local story = require(f.Story.StoryRules)
 local stages = require(f.Story.StoryDefinitions)
@@ -30,30 +29,6 @@ local origins = require(f.OriginBoss.OriginBossDefinitions)
 local raidRules = require(f.Raids.RaidsRules)
 local raids = require(f.Raids.RaidsDefinitions)
 local dt = 1 / require(f.Battle.BattleConfig).TICK_RATE
-
-if PROPOSED then
-	require(f.Story.StoryConfig).ACT_POWER[1] = {
-		Normal = { 2000, 60000 },
-		Hard = { 60000, 140000 },
-		Nightmare = { 140000, 250000 },
-	}
-	for tier, power in { 60000, 250000, 750000 } do
-		require(f.OriginBoss.OriginBossConfig).TIERS[tier].power = power
-	end
-	local raidConfig = require(f.Raids.RaidsConfig)
-	raidConfig.POWERS = {
-		RaidDeceptiveGod = { 40000, 130000, 410000 },
-		RaidMadRobot = { 55000, 170000, 550000 },
-		RaidGauntletTitan = { 75000, 230000, 750000 },
-		RaidDrDemise = { 100000, 310000, 1000000 },
-	}
-	raidConfig.SCALE.RaidMadRobot = { hp = 56, attack = 0.78 }
-	raidConfig.SCALE.RaidDrDemise = { hp = 58, attack = 0.9 }
-	raidConfig.ATTACK_FROM, raidConfig.ATTACK_TO, raidConfig.ATTACK_HIGH = 120000, 500000, 95
-	for index, boss in require(f.BossRush.BossRushDefinitions).BOSSES do
-		boss.power = 1000000 + 500000 * (index - 1) / 9
-	end
-end
 
 -- The gear: twelve Legendaries, the balance scripts' ten benchmark Mythics, the raids' twelve Divines.
 local LEGENDARY = {
@@ -99,19 +74,31 @@ local PROFILES = {
 	{ name = "DivineMax", ids = DIVINES, grade = 5, gear = DIVINE, full = true },
 }
 local PET = { petId = "Allyoth", quality = 1, stars = 5 }
+local RANK = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Secret = 7, Divine = 8 }
 
-local function squad(profile)
+-- The profile's team, or with `origin` the strongest four of that origin (fewer if it hasn't four) that
+-- are no rarer than the profile's own heroes.
+local function squad(profile, origin: string?)
 	local data = progress.template()
 	progress.giveAllHeroes(data)
 	data.gear = {}
-	local passive = if profile.full then pets.passive(PET.petId, PET.quality, PET.stars) else nil
-	local team, power = {}, 0
-	for slot, id in profile.ids do
-		local hero = data.heroes[id]
+	local cap = RANK[heroes[profile.ids[1]].rarity]
+	for id, hero in data.heroes do
 		hero.level = profile.level or stats.MAX_LEVEL
 		hero.grade = profile.grade
 		hero.bondLevel = if profile.full then 10 else profile.bond
-		hero.ascended = profile.ascended
+		hero.ascended = if profile.ascended and stats.ascendProblem(id, hero, 1e6) == nil then true else nil
+	end
+	if origin then
+		for id in data.heroes do
+			if RANK[heroes[id].rarity] > cap then
+				data.heroes[id] = nil
+			end
+		end
+	end
+	local passive = if profile.full then pets.passive(PET.petId, PET.quality, PET.stars) else nil
+	local team, power = {}, 0
+	for slot, id in if origin then progress.bestTeam(data, origin) else profile.ids do
 		if profile.full then
 			data.emblems[id] = "Avengers"
 		end
@@ -147,10 +134,10 @@ local function fight(team, pet, plan, seed)
 	return false, 500, battle.wave - 1
 end
 
--- "wins/fights(seconds)" and the mean rounds beaten, each plan TRIALS / per times.
-local function rate(team, pet, plans, per: number?)
+-- "wins/fights(seconds)" and the mean rounds beaten, each plan TRIALS times.
+local function rate(team, pet, plans)
 	local wins, seconds, fights, rounds = 0, 0, 0, 0
-	for seed = 1, math.max(1, TRIALS // (per or 1)) do
+	for seed = 1, TRIALS do
 		for index, plan in plans do
 			local won, took, beaten = fight(team, pet, plan, seed * 17 + index)
 			fights += 1
@@ -190,13 +177,14 @@ for _, profile in PROFILES do
 		end
 		local bits = {}
 		for tier = 1, 3 do
-			local plans = {}
+			local wins = {}
 			for _, boss in origins.BOSSES do
-				table.insert(plans, originRules.plan(boss, tier))
+				local own = squad(profile, boss.origin)
+				table.insert(wins, (string.match(rate(own, pet, { originRules.plan(boss, tier) }), "^%d+")))
 			end
-			table.insert(bits, (rate(team, pet, plans, 2)))
+			table.insert(bits, table.concat(wins, ","))
 		end
-		table.insert(row, "origin " .. table.concat(bits, " "))
+		table.insert(row, "origin " .. table.concat(bits, " / "))
 		for index = 1, 3 do
 			bits = {}
 			for _, boss in raids.BOSSES do

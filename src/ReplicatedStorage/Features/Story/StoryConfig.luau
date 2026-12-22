@@ -29,23 +29,25 @@ export type DifficultyRules = {
 }
 
 local StoryConfig = {
-	-- Easiest first. Each act on its own (owner, 2026-12-15): its Hard opens once every Normal stage in
-	-- it is won, and its Nightmare once every Hard stage in it is. The next act's Normal opens once this
-	-- act's Normal is cleared, so the story never waits on Hard or Nightmare (StoryRules.difficultyOpen).
+	-- Easiest first. An act's Hard opens once every Normal stage in it is won, and its Nightmare once
+	-- every Hard stage in it is (StoryRules.difficultyOpen).
 	DIFFICULTIES = { "Normal", "Hard", "Nightmare" } :: { Difficulty },
+	-- The difficulty an act has to be cleared on before the next act opens. The story is one climb
+	-- (owner, 2026-12-22): all three difficulties of an act, then the next act (StoryRules.unlocked).
+	NEXT_ACT_AFTER = "Nightmare" :: Difficulty,
 
-	-- The recommended team power of each act on each difficulty, from its first stage to its last. Act 1
-	-- is the owner's (2026-12-16: Normal 2K to 40K, Hard 40K to 100K, Nightmare 100K to 200K). Acts 2
-	-- to 5 aren't built yet: the owner set their whole climbs (3K to 300K, 4K to 400K, 5K to 500K, 6K
-	-- to 600K) and Claude split them like act 1 (proposal). A stage keeps its place in its difficulty's
-	-- range by its own level (StoryDefinitions), by ratio, so boss stages still stand out. The enemies'
-	-- level is whatever level recommends that power (StoryRules.level).
+	-- The recommended team power of each act on each difficulty, from its first stage to its last. One
+	-- climb that never drops back (owner, 2026-12-22): each step starts where the last one ended
+	-- (docs/CONTENT_REBALANCE.md, "Story over five acts"). Acts 2 to 5 aren't built yet; each needs a
+	-- check of its own then. A stage keeps its place in its difficulty's range by its own level
+	-- (StoryDefinitions), by ratio, so boss stages still stand out. The enemies' level is whatever level
+	-- recommends that power (StoryRules.level).
 	ACT_POWER = {
-		{ Normal = { 2000, 40000 }, Hard = { 40000, 100000 }, Nightmare = { 100000, 200000 } },
-		{ Normal = { 3000, 60000 }, Hard = { 60000, 150000 }, Nightmare = { 150000, 300000 } },
-		{ Normal = { 4000, 80000 }, Hard = { 80000, 200000 }, Nightmare = { 200000, 400000 } },
-		{ Normal = { 5000, 100000 }, Hard = { 100000, 250000 }, Nightmare = { 250000, 500000 } },
-		{ Normal = { 6000, 120000 }, Hard = { 120000, 300000 }, Nightmare = { 300000, 600000 } },
+		{ Normal = { 2000, 60000 }, Hard = { 60000, 140000 }, Nightmare = { 140000, 250000 } },
+		{ Normal = { 250000, 320000 }, Hard = { 320000, 400000 }, Nightmare = { 400000, 500000 } },
+		{ Normal = { 500000, 620000 }, Hard = { 620000, 780000 }, Nightmare = { 780000, 1000000 } },
+		{ Normal = { 1000000, 1250000 }, Hard = { 1250000, 1500000 }, Nightmare = { 1500000, 1900000 } },
+		{ Normal = { 1900000, 2400000 }, Hard = { 2400000, 2900000 }, Nightmare = { 2900000, 3500000 } },
 	} :: { { [Difficulty]: { number } } },
 
 	RULES = {

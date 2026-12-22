@@ -511,7 +511,9 @@ local function describeShape(ultimate: Ultimate): string
 	if loss then
 		return `Half the enemies on screen (rounded up, highest HP first) lose {percent(loss.normal)}% of current HP ({percent(
 			loss.elite
-		)}% for Elites, {percent(loss.boss)}% for Bosses). Leaves at least 1 HP`
+		)}% for Elites, {percent(loss.boss)}% for Bosses). Leaves at least 1 HP. A World Boss takes {number(
+			loss.worldBoss
+		)}x attack instead`
 	end
 	if ultimate.power <= 0 then
 		-- It only holds the enemies it reaches.

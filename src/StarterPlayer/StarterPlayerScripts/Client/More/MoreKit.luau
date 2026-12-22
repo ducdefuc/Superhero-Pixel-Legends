@@ -118,6 +118,7 @@ MoreKit.MEASURE_ICONS = {
 	ascended = UiIcons.DivineStar,
 	ascendedMythic = UiIcons.DivineStar,
 	raidsWon = UiIcons.Boss,
+	raidWins = UiIcons.Boss,
 	raidBosses = UiIcons.Boss,
 	raidTop = UiIcons.Boss,
 	originBosses = UiIcons.Origins.Cosmic,

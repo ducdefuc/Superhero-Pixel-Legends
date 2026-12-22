@@ -376,7 +376,12 @@ function Mimic.copy(u: Ultimate): Ultimate?
 	end
 	if u.hpLoss then
 		local loss = u.hpLoss
-		result.hpLoss = { normal = loss.normal * scale, elite = loss.elite * scale, boss = loss.boss * scale }
+		result.hpLoss = {
+			normal = loss.normal * scale,
+			elite = loss.elite * scale,
+			boss = loss.boss * scale,
+			worldBoss = loss.worldBoss * scale,
+		}
 	end
 	return result
 end

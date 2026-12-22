@@ -51,10 +51,10 @@ local function run()
 	ranks.CanvasPosition = Vector2.new(0, 100)
 	menu.state(s)
 	assert(ranks.CanvasPosition.Y > 0, "scroll reset during refresh")
-	assert(lobby.Arena.Bags.Text:find("8  ") and lobby.Arena.Fight.Interactable, "rank bonus or start")
+	assert(lobby.Arena.Bags.Text:find("4  ") and lobby.Arena.Fight.Interactable, "rank bonus or start")
 	s.open = false
 	menu.state(s)
-	assert(lobby.Arena.Bags.Text:find("8  ") and not lobby.Arena.Fight.Interactable, "full bags when closed")
+	assert(lobby.Arena.Bags.Text:find("4  ") and not lobby.Arena.Fight.Interactable, "full bags when closed")
 	s.fell = true
 	s.damage = s.hp
 	menu.state(s)

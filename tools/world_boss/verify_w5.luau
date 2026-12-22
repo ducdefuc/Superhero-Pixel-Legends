@@ -187,7 +187,11 @@ end
 if mode == "checks" or mode == "all" then
 	local team, power, pet = squad(100, 5, 10)
 	local byId = defs.byId
+	-- He's alive for only the first hour of his window: keep him up, so this runs at any time of day.
+	local alive = config.ALIVE_SECONDS
+	config.ALIVE_SECONDS = config.WINDOW_SECONDS
 	local disconnected, err = pcall(testDisconnect)
+	config.ALIVE_SECONDS = alive
 	check("disconnect drains active and replaced fights", disconnected, err)
 
 	-- Galaxus: Hunger, Planet Eater, Titan Form, the ramp, the cap.
@@ -229,7 +233,7 @@ if mode == "checks" or mode == "all" then
 		check("galaxus drains energy", drained > 0, drained)
 		check("galaxus titan form grows", grew, "no Grow")
 		check("galaxus titan splash", splashes > 0, splashes)
-		check("ramp is 2.5 at 60 s", ramp60 == 2.5, ramp60)
+		check("ramp is 7 at 60 s", ramp60 == 7, ramp60)
 		check(
 			"cap ends at 180 s as Time",
 			over and over.ending == "Time" and math.abs(over.seconds - 180) < 0.2,

@@ -129,6 +129,9 @@ end
 function Rules.plan(boss: Boss, index: number): BattleTypes.StagePlan
 	local tier = Config.TIERS[index]
 	local attackScale = tier.attackScale * (Config.ATTACK_BY_BOSS[boss.id] or 1)
+	if tier.name == "Nightmare" then
+		attackScale *= Config.NIGHTMARE_ATTACK[boss.id] or 1
+	end
 	local hp, attack = BossScaling.forPower(tier.power, Config.HP_SCALE, attackScale)
 	return {
 		key = "OriginBoss",

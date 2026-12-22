@@ -77,10 +77,11 @@ function Rules.plan(boss: Boss, power: number, maxHp: number, hp: number): Battl
 	}
 end
 
--- Bags by damage alone (the highest step reached).
-function Rules.damageBags(damage: number): number
+-- Bags by damage alone (the highest step reached). `old`: by the amounts from before 2026-12-22, for a
+-- fight saved without WorldBossConfig.BAG_RATES.
+function Rules.damageBags(damage: number, old: boolean?): number
 	local bags = 0
-	for _, step in Config.BAG_STEPS do
+	for _, step in if old then Config.OLD_BAG_STEPS else Config.BAG_STEPS do
 		if damage >= step.damage then
 			bags = step.bags
 		end
@@ -89,16 +90,17 @@ function Rules.damageBags(damage: number): number
 end
 
 -- Extra bags for a final rank (1 to 10; nil or anything else gives none).
-function Rules.rankBags(rank: number?): number
-	return if rank then Config.TOP_EXTRA[rank] or 0 else 0
+function Rules.rankBags(rank: number?, old: boolean?): number
+	local extra = if old then Config.OLD_TOP_EXTRA else Config.TOP_EXTRA
+	return if rank then extra[rank] or 0 else 0
 end
 
 -- The bags a player gets for a window: their damage's plus their rank's extras (always full bags).
-function Rules.bagsFor(damage: number, rank: number?, fell: boolean): number
+function Rules.bagsFor(damage: number, rank: number?, fell: boolean, old: boolean?): number
 	if damage <= 0 then
 		return 0
 	end
-	local bags = Rules.damageBags(damage) + Rules.rankBags(rank)
+	local bags = Rules.damageBags(damage, old) + Rules.rankBags(rank, old)
 	if not fell and Config.ESCAPE_SHARE < 1 then
 		bags = math.ceil(bags * Config.ESCAPE_SHARE)
 	end
@@ -155,6 +157,7 @@ function Rules.normalize(raw: any): Save
 					boss = entry.boss,
 					damage = damage,
 					studio = if entry.studio == true then true else nil,
+					rates = if entry.rates == Config.BAG_RATES then Config.BAG_RATES else nil,
 				})
 			end
 		end
@@ -198,7 +201,13 @@ function Rules.addOwed(save: Save, window: number, boss: string, damage: number,
 		entry.damage += damage
 		return
 	end
-	table.insert(save.owed, { window = window, boss = boss, damage = damage, studio = if studio then true else nil })
+	table.insert(save.owed, {
+		window = window,
+		boss = boss,
+		damage = damage,
+		studio = if studio then true else nil,
+		rates = Config.BAG_RATES,
+	})
 	while #save.owed > Config.OWED_MAX do
 		table.remove(save.owed, 1)
 	end

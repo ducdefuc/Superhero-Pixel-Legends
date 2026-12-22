@@ -103,7 +103,12 @@ local function run()
 	layer.Size = scale(1, 1)
 	layer.Parent = root
 	local rest = scale(0.68, 0.71)
-	local boss = { art = sheets.enemies.TheAboveAll, root = Instance.new("Frame"), height = 0.25 }
+	local boss = {
+		art = sheets.enemies.TheAboveAll,
+		info = { side = "Enemy", defId = "TheAboveAll" },
+		root = Instance.new("Frame"),
+		height = 0.25,
+	}
 	boss.root.Parent = root
 	boss.root.Position = rest
 	pillars.charge(layer, boss, 0.35)

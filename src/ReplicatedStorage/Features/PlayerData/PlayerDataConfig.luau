@@ -25,6 +25,11 @@ local PlayerDataConfig = {
 	WAVE_GEMS = 6,
 	WAVE_GEMS_PER_WAVE = 1.6,
 	BOSS_GEMS_TIMES = 2,
+	-- Past wave WAVE_GEMS_BONUS_FROM, each wave adds this share to its gems (wave 110 pays 1.3 times,
+	-- wave 149 about 2.5 times), so stronger teams keep earning more an hour although the last waves are
+	-- slow (owner, 2026-12-22: docs/CONTENT_REBALANCE.md, CB7). Not in the offline gems.
+	WAVE_GEMS_BONUS_FROM = 100,
+	WAVE_GEMS_BONUS = 0.03,
 	-- Offline rewards (PlayerDataConfig.offlineGems): while away, a player earns OFFLINE_WAVES_PER_HOUR
 	-- normal waves' gems an hour at their best wave, for up to OFFLINE_MAX_HOURS, paid when they come
 	-- back after at least OFFLINE_MIN_MINUTES. The reference game's offline rate is 4,248 an hour at
@@ -70,15 +75,21 @@ local PlayerDataConfig = {
 	-- first heroes, and the best of them its team.
 }
 
+-- A wave's gems before the bonus past WAVE_GEMS_BONUS_FROM.
+local function straightGems(wave: number): number
+	return PlayerDataConfig.WAVE_GEMS + PlayerDataConfig.WAVE_GEMS_PER_WAVE * wave
+end
+
 -- Gems for clearing `wave` (a boss wave if `boss`).
 function PlayerDataConfig.waveGems(wave: number, boss: boolean): number
-	local gems = math.round(PlayerDataConfig.WAVE_GEMS + PlayerDataConfig.WAVE_GEMS_PER_WAVE * wave)
+	local past = math.max(wave - PlayerDataConfig.WAVE_GEMS_BONUS_FROM, 0)
+	local gems = math.round(straightGems(wave) * (1 + PlayerDataConfig.WAVE_GEMS_BONUS * past))
 	return if boss then gems * PlayerDataConfig.BOSS_GEMS_TIMES else gems
 end
 
 -- Gems an hour while offline, for a best wave of `bestWave`.
 function PlayerDataConfig.offlineRate(bestWave: number): number
-	return PlayerDataConfig.waveGems(math.max(bestWave, 1), false) * PlayerDataConfig.OFFLINE_WAVES_PER_HOUR
+	return math.round(straightGems(math.max(bestWave, 1))) * PlayerDataConfig.OFFLINE_WAVES_PER_HOUR
 end
 
 -- Gems for `seconds` away (0 if under OFFLINE_MIN_MINUTES), capped at OFFLINE_MAX_HOURS.

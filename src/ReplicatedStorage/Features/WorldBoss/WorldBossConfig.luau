@@ -20,10 +20,10 @@ local Config = {
 	} :: { [string]: number },
 
 	-- The fight (W5). His damage grows by RAMP_STEP of its start every RAMP_EVERY fight seconds, added
-	-- up (x1.25 at 10 s, x2.5 at 60 s); his twist comes at TWIST_AT; the fight ends at CAP fight
-	-- seconds (cut-ins don't count) if the team still stands.
-	RAMP_EVERY = 10,
-	RAMP_STEP = 0.25,
+	-- up (x2 at 10 s, x5 at 40 s, x7 at 60 s; owner, 2026-12-22, was +25% every 10 s); his twist comes
+	-- at TWIST_AT; the fight ends at CAP fight seconds (cut-ins don't count) if the team still stands.
+	RAMP_EVERY = 5,
+	RAMP_STEP = 0.5,
 	TWIST_AT = 40,
 	CAP = 180,
 	-- His attack: ATTACK_AT_30K times his base attack (58) against a team of 30,000 power, times his
@@ -34,7 +34,7 @@ local Config = {
 	-- growing with power as BossScaling does. The Star Twin's HP and the JUDGEMENT bar come from the
 	-- team's own damage a second over the fight's first TWIST_AT seconds (W11); this is only the
 	-- stand-in for a team that dealt nothing by then.
-	TEAM_DPS_AT_30K = 10993,
+	TEAM_DPS_AT_30K = 10684,
 
 	-- Galaxus's Titan Form: every bolt also strikes every other hero for this share, and he grows
 	-- this much on the screen.
@@ -58,16 +58,30 @@ local Config = {
 	HUMBLED_SECONDS = 8,
 	JUDGEMENT_BLOW = 3,
 
-	-- Bags by the player's damage on one boss: the total at that much damage, not added up.
+	-- Bags by the player's damage on one boss: the total at that much damage, not added up. Approved by
+	-- the owner 2026-12-22 for the new hero stats (docs/CONTENT_REBALANCE.md, CB7; were 500K, 5M, 25M,
+	-- 100M and 250M).
 	BAG_STEPS = {
+		{ damage = 1_000_000, bags = 1 },
+		{ damage = 20_000_000, bags = 2 },
+		{ damage = 75_000_000, bags = 3 },
+		{ damage = 225_000_000, bags = 4 },
+		{ damage = 650_000_000, bags = 5 },
+	},
+	-- Extra bags for the final rank, top 10 only (#1: +5, #2: +4, #3: +3, #4-10: +2). Halved by the owner
+	-- 2026-12-22 (were 10, 8, 6, 4 and 3).
+	TOP_EXTRA = { 5, 4, 3, 2, 2, 2, 2, 2, 2, 2 },
+	-- The amounts above are number BAG_RATES, marked on each fight in the save. A fight without the mark
+	-- was fought before 2026-12-22 and pays what the game showed then: OLD_BAG_STEPS and OLD_TOP_EXTRA.
+	BAG_RATES = 2,
+	OLD_BAG_STEPS = {
 		{ damage = 500_000, bags = 1 },
 		{ damage = 5_000_000, bags = 2 },
 		{ damage = 25_000_000, bags = 3 },
 		{ damage = 100_000_000, bags = 4 },
 		{ damage = 250_000_000, bags = 5 },
 	},
-	-- Extra bags for the final rank, top 10 only (#1: +10, #2: +8, #3: +6, #4: +4, #5-10: +3).
-	TOP_EXTRA = { 10, 8, 6, 4, 3, 3, 3, 3, 3, 3 },
+	OLD_TOP_EXTRA = { 10, 8, 6, 4, 3, 3, 3, 3, 3, 3 },
 	-- Players always receive 100% of their deserved bags whether the boss falls or escapes.
 	ESCAPE_SHARE = 1,
 

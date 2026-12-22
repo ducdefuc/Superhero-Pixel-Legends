@@ -74,9 +74,9 @@ RewardsConfig.DAY_SECONDS = 86400
 -- hero's ultimate fired (any battle but the TEST LAB). hardWins: a story stage won on Hard or
 -- Nightmare. fuses: a pet FUSE. divineCrafts: a Divine crafted with CELESTIAL SEEDS. seeds: a
 -- CELESTIAL SEED earned. secretEmblems: an emblem roll that came up Secret. originWins: an Origin
--- Boss fight won (and paid). worldBosses: a World Boss window the player hit him in, counted when it
--- pays. worldBossKills: one of those where he fell. lootBags: a World Boss loot bag opened.
--- mythicCrafts: a Mythic crafted with mythic tokens.
+-- Boss fight won (and paid). raidWins: a raid won, alone or in a party. worldBosses: a World Boss
+-- window the player hit him in, counted when it pays. worldBossKills: one of those where he fell.
+-- lootBags: a World Boss loot bag opened. mythicCrafts: a Mythic crafted with mythic tokens.
 RewardsConfig.STATS = {
 	"waves",
 	"bossWaves",
@@ -97,6 +97,7 @@ RewardsConfig.STATS = {
 	"seeds",
 	"secretEmblems",
 	"originWins",
+	"raidWins",
 	"worldBosses",
 	"worldBossKills",
 	"lootBags",
@@ -217,7 +218,7 @@ RewardsConfig.QUEST_POOL = {
 	daily("reforges", "reforges", 3, "REFORGE GEAR 3 TIMES"),
 	daily("ultimates", "ultimates", 10, "FIRE 10 ULTIMATES"),
 	daily("hardWins", "hardWins", 1, "WIN A HARD OR NIGHTMARE STAGE"),
-	daily("celestials", "rushBosses", 3, "BEAT 3 CELESTIALS IN BOSS RUSH"),
+	daily("raidWins", "raidWins", 1, "WIN A RAID"),
 	daily("fuses", "fuses", 1, "FUSE A PET"),
 } :: { Quest }
 -- Paid once a day, when every quest of the day is claimed.
@@ -270,7 +271,8 @@ RewardsConfig.ACHIEVEMENTS = {
 	achievement("WAVES", "wave25", "bestWave", 25, "REACH WAVE 25", { gems = 600 }),
 	achievement("WAVES", "wave50", "bestWave", 50, "REACH WAVE 50", { gems = 1000, eggs = 2 }),
 	achievement("WAVES", "wave100", "bestWave", 100, "REACH WAVE 100", { gems = 2000, eggs = 5 }),
-	achievement("WAVES", "wave200", "bestWave", 200, "REACH WAVE 200", { gems = 4000, eggs = 10 }),
+	-- Was wave 200, which no team can reach: the best one gets to about 149 (owner, 2026-12-22).
+	achievement("WAVES", "wave150", "bestWave", 150, "REACH WAVE 150", { gems = 4000, eggs = 10 }),
 	achievement("WAVES", "bossWaves100", "bossWaves", 100, "BEAT 100 BOSS WAVES", { gems = 1500, large = 1 }),
 	achievement("WAVES", "enemies5000", "enemies", 5000, "DEFEAT 5,000 ENEMIES", { gems = 2000, eggs = 3 }),
 	achievement("WAVES", "enemies25000", "enemies", 25000, "DEFEAT 25,000 ENEMIES", { gems = 4000, eggs = 5 }),
