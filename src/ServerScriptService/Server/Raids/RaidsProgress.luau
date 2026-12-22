@@ -143,12 +143,12 @@ function RaidsProgress.finish(
 		end
 	end
 	table.sort(result.opened)
-	local gems = Passes.gems(data, pay.gems)
+	local gems, ore = Passes.gems(data, pay.gems), Passes.ore(data, pay.ore)
 	data.gems += gems
 	data.scrolls[pay.scroll] += pay.scrolls
-	data.ore += pay.ore
+	data.ore += ore
 	data.emblemTokens += pay.tokens
-	result.gems, result.scrolls, result.ore, result.tokens = gems, pay.scrolls, pay.ore, pay.tokens
+	result.gems, result.scrolls, result.ore, result.tokens = gems, pay.scrolls, ore, pay.tokens
 	local item = run.forced or Rules.rollDrop(boss, index, rng, Passes.dropTimes(data))
 	if item then
 		local quality = Armory.rollQuality(rng)

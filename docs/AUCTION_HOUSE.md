@@ -307,6 +307,8 @@ refuses. That's the same idea as the shop's receipts.
 - **Up to 10 slots in all** (1 free and 9 bought, R$ 450) (**proposal** for the cap). The +1 SLOT
   card and button aren't offered at the cap. A receipt that still arrives there counts anyway, as
   Roblox has already charged for it.
+- **VIP levels add 1 to 5 more** (`MONETIZATION.md`, "VIP levels"; owner approved, 2026-12-22), on top of
+  the 10. They last while it's the player's level; auctions already listed run to their end.
 - It goes through `ShopService`'s `ProcessReceipt` like the Infinity Gem packs: the receipt id and
   the new slot land in the save in the same change (`auction.slots`), so a slot is never lost or
   doubled. The purchase is logged in `shopLog`.

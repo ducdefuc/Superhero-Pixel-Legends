@@ -155,10 +155,11 @@ function WorldBossProgress.open(data: Save, bagId: string, count: number, rng: R
 		end
 		table.insert(opened.pieces, { gearId = gearId, quality = quality, soldGems = soldGems })
 		data.gems += Config.BAG_GEMS
-		data.ore += Config.BAG_ORE
+		local ore = Passes.ore(data, Config.BAG_ORE)
+		data.ore += ore
 		data.emblemTokens += Config.BAG_EMBLEM_TOKENS
 		opened.gems += Config.BAG_GEMS
-		opened.ore += Config.BAG_ORE
+		opened.ore += ore
 		opened.emblemTokens += Config.BAG_EMBLEM_TOKENS
 		opened.opened += 1
 		held -= 1

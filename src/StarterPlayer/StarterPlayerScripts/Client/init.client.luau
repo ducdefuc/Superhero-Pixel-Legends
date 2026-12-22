@@ -101,4 +101,5 @@ local function liftLoadingScreen(view: any)
 	end
 end
 
+require(script.Players.VipChat).start()
 BattleView.start(liftLoadingScreen)

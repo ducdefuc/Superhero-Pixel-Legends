@@ -8,6 +8,7 @@ local C = require(F.Auction.AuctionConfig)
 local T = require(F.Auction.AuctionTypes)
 local Tradeable = require(F.Auction.Tradeable)
 local Passes = require(F.Shop.Passes)
+local VipRules = require(F.Shop.VipRules)
 local Inventory = require(script.Parent.Parent.Trade.TradeInventory)
 type Save = Data.SaveData
 local Progress = {}
@@ -42,7 +43,7 @@ function Progress.reserve(
 	if a.pending or data.pendingTrade then
 		return nil, "WAIT FOR THE PREVIOUS SAVE"
 	end
-	if Rules.used(a) >= Rules.slots(a) then
+	if Rules.used(a) >= Rules.slots(a, VipRules.auctionSlots(data)) then
 		return nil, "ALL SLOTS IN USE"
 	end
 	local item: T.Item? = nil

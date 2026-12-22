@@ -749,7 +749,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	end
 	-- The REVIVE offer when the whole team falls (docs/MONETIZATION.md). Short on gems, GET GEMS
 	-- holds a solo battle (and with it the offer's clock) while the player shops; paying resumes it.
-	local revivePrompt = RevivePrompt.create(menuLayer, {
+	local revivePrompt = RevivePrompt.create(menuLayer, revealLayer, {
 		revive = function()
 			if paused then
 				battleRequest:FireServer("SetPaused", false)
@@ -1527,6 +1527,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onOffer = function(passId: string)
 			offerPass(passId, "SKIP NEEDS THE SKIP RECRUIT ANIMATION PASS")
 		end,
+		onBuyPass = function(passId: string)
+			if shopMenu then
+				ShopMenu.buyPass(shopMenu, passId)
+			end
+		end,
 		onGetInfinity = function(cost: number)
 			openShop("Infinity", false)
 			if shopMenu then
@@ -1565,6 +1570,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 		onSell = function(ids: { number })
 			petsRemote:FireServer("Sell", ids)
+		end,
+		onBuyPass = function(passId: string)
+			if shopMenu then
+				ShopMenu.buyPass(shopMenu, passId)
+			end
 		end,
 		onFuse = function(targetId: number, fodderId: number)
 			petsRemote:FireServer("Fuse", targetId, fodderId)
@@ -1822,11 +1832,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			RevivePrompt.setGems(revivePrompt, if typeof(view.infinityGems) == "number" then view.infinityGems else 0)
 			if worldMenu then
 				worldMenu.dropTimes(Passes.dropTimes(view))
+				worldMenu.bagOre(Passes.ore(view, WorldBossConfig.BAG_ORE))
 			end
 			if shopMenu then
 				ShopMenu.setData(shopMenu, view)
-				-- The SHOP tile's red dot: VIP's daily gift is waiting.
-				hud.shopTile.setNotify(view.vipGiftReady == true)
+				-- The SHOP tile's red dot: VIP's daily gift or a VIP level's reward is waiting.
+				hud.shopTile.setNotify(Passes.vipWaiting(view))
 			end
 			if playMenu then
 				PlayMenu.setData(playMenu, view)

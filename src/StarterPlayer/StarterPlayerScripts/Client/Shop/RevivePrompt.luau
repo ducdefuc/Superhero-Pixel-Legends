@@ -4,6 +4,9 @@
 -- everyone back up. The server owns the offer and its clock: this only shows it, and asks.
 -- Short on gems, the REVIVE button reads GET GEMS; the prompt steps aside while the player shops
 -- and comes back (reopen) when they can pay or the battle resumes.
+-- It never opens over another menu (owner, 2026-12-22): the battle runs on behind them, so the offer
+-- waits, and shows once they're all closed if it still has a moment left. Otherwise it runs out
+-- quietly and the defeat plays out as usual.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +18,11 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local C, P = Theme.COLORS, Theme.PALETTES
 
 local REVIVE_PALETTE: Theme.ButtonPalette = { top = C.PurpleLight, mid = C.Purple, deep = C.PurpleDeep, text = C.White }
+
+-- The least time (seconds) an offer that waited for a menu to close needs left to be worth showing.
+local LEAST_LEFT = 1.5
+-- What can show on the menu layer without covering the battle: small notices at the top.
+local NOTICES = { AuctionToast = true, DuelNotice = true, TradeNotice = true }
 
 export type Offer = { cost: number, used: number, most: number, seconds: number }
 
@@ -29,6 +37,8 @@ export type Callbacks = {
 
 export type Prompt = {
 	layer: Frame,
+	-- Where recruits, eggs and loot are revealed, over the menus.
+	revealLayer: Frame,
 	callbacks: Callbacks,
 	offer: Offer?,
 	-- Seconds the offer has left, as last counted here (the server's clock decides).
@@ -37,13 +47,18 @@ export type Prompt = {
 	gems: number,
 	close: (() -> ())?,
 	title: TextLabel?,
+	-- The offer is waiting for the open menu to close.
+	waiting: boolean,
+	-- The player went to the shop from GET GEMS, so the offer may come back over the shop.
+	shopping: boolean,
 }
 
 local RevivePrompt = {}
 
-function RevivePrompt.create(layer: Frame, callbacks: Callbacks): Prompt
+function RevivePrompt.create(layer: Frame, revealLayer: Frame, callbacks: Callbacks): Prompt
 	return {
 		layer = layer,
+		revealLayer = revealLayer,
 		callbacks = callbacks,
 		offer = nil,
 		left = 0,
@@ -51,7 +66,27 @@ function RevivePrompt.create(layer: Frame, callbacks: Callbacks): Prompt
 		gems = 0,
 		close = nil,
 		title = nil,
+		waiting = false,
+		shopping = false,
 	}
+end
+
+-- Whether a menu, another prompt or a reveal is open over the battle.
+local function covered(prompt: Prompt): boolean
+	for _, layer in { prompt.layer, prompt.revealLayer } do
+		for _, child in layer:GetChildren() do
+			if
+				child:IsA("GuiObject")
+				and child.Visible
+				and child.Name ~= "RevivePrompt"
+				and not NOTICES[child.Name]
+				and not (prompt.shopping and child.Name == "ShopMenu")
+			then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 local function titleText(prompt: Prompt): string
@@ -71,13 +106,20 @@ end
 -- The offer is over (revived, given up, lost or left).
 function RevivePrompt.finish(prompt: Prompt)
 	prompt.offer = nil
+	prompt.waiting = false
+	prompt.shopping = false
 	RevivePrompt.hide(prompt)
 end
 
--- Puts the panel up for the open offer, if there is one and it isn't up already.
+-- Puts the panel up for the open offer, if there is one and it isn't up already. With a menu open
+-- it waits for that to close instead (show's loop looks).
 function RevivePrompt.reopen(prompt: Prompt)
 	local offer = prompt.offer
 	if offer == nil or prompt.close or prompt.left <= 0 then
+		return
+	end
+	prompt.waiting = covered(prompt)
+	if prompt.waiting then
 		return
 	end
 	local m = Theme.modal({
@@ -169,6 +211,7 @@ function RevivePrompt.reopen(prompt: Prompt)
 		end
 		RevivePrompt.hide(prompt)
 		if prompt.gems < offer.cost then
+			prompt.shopping = true
 			prompt.callbacks.getGems(offer.cost)
 		else
 			prompt.callbacks.revive()
@@ -196,6 +239,9 @@ function RevivePrompt.show(prompt: Prompt, offer: Offer, party: boolean)
 			local title = prompt.title
 			if title and prompt.offer == offer then
 				title.Text = titleText(prompt)
+			end
+			if prompt.waiting and prompt.offer == offer and prompt.left >= LEAST_LEFT then
+				RevivePrompt.reopen(prompt)
 			end
 		end
 		-- The server's ReviveOver normally lands first; this only tidies up if it's late.

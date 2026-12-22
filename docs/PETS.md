@@ -42,6 +42,11 @@ These fill in what the owner's answers left open. They're starting values for th
 - **Selling:** SELL turns pets into gems: Rare 10, Epic 20, Legendary 40, Mythic 100, Secret 250,
   Divine 500, whatever the grade. The equipped pet can't be sold. Fusing copies into stars (the
   trailer has it) comes later.
+  In MY PETS, the bar above the grid has SELL (the pet shown, free) and MULTI SELL (the R$ 39 Multi
+  Sell Pets pass: tick pets, then SELL sells them all); one ROLE button turns through all, attack,
+  defense and support (owner, 2026-12-22). SELL asks "SURE?" first either way. During MULTI SELL a
+  row of rarity buttons ticks every pet of that rarity at once (in the role showing, never the
+  equipped pet), and a second tap unticks them (owner, 2026-12-22).
 - **In battle:** the pet can't be hit and isn't a fighter. Its skill timer runs only while enemies
   are on the screen, waits while a hero's ultimate plays, and carries over from wave to wave. A
   skill fires only if it has something to do (an Attack skill needs an enemy in reach).

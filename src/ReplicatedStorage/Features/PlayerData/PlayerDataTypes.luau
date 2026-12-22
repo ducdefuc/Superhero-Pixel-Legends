@@ -9,6 +9,7 @@ local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local PetTypes = require(ReplicatedStorage.Features.Pets.PetTypes)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
+local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
 
 -- Keys are boss ids for progression and origin names for squads.
 export type OriginBossSave = {
@@ -177,8 +178,10 @@ export type SaveData = {
 	-- and which one is active. The active one is always `team` (Progress keeps them the same).
 	teamPresets: { { string } },
 	activePreset: number,
-	-- The highest wave cleared.
+	-- The highest wave cleared, and when it last went up (os.time, 0 for none): of two players with
+	-- the same best wave, the leaderboard puts the one who got there first higher.
 	bestWave: number,
+	bestWaveAt: number,
 	-- The wave the run starts from when the player comes back: the wave after the last boss beaten.
 	checkpoint: number,
 	-- The battle speed button and AUTO, and MORE > SETTINGS (SettingsConfig).
@@ -243,6 +246,9 @@ export type SaveData = {
 	bondingHero: string,
 	equippedTitleHero: string,
 	equippedBorderHero: string,
+	-- The owned hero picked as the player's icon in PLAYERS and on their card, or "" to follow the
+	-- team's lead hero (Progress.setIconHero).
+	iconHero: string,
 	-- When the player was last here (os.time), for offline rewards; 0 for a new save.
 	lastSeen: number,
 	-- Seconds played in all, for the player card (PlayerDataService counts it while they're here).
@@ -257,7 +263,8 @@ export type SaveData = {
 	-- The Robux shop (docs/MONETIZATION.md, ShopService): Infinity Gems (bought with Robux only),
 	-- the gamepasses owned by ShopConfig pass id ("Bought" or "Gift"), the packs whose doubled first
 	-- buy was used, the latest purchase ids (receipts), the gift being bought, the purchase log, Beat
-	-- Floor's uses on its day (RewardsConfig.dayOf) and the day VIP's daily gift was last claimed.
+	-- Floor's uses on its day (RewardsConfig.dayOf), the day VIP's daily gift was last claimed, and
+	-- the Robux spent and the VIP level rewards claimed (VipRules).
 	infinityGems: number,
 	passes: { [string]: string },
 	packsBought: { string },
@@ -267,6 +274,7 @@ export type SaveData = {
 	beatFloorDay: number,
 	beatFloorUsed: number,
 	vipGiftDay: number,
+	vip: VipConfig.VipSave,
 }
 
 -- What one cleared wave gave.
@@ -360,6 +368,7 @@ export type PlayerView = {
 	packsBought: { string },
 	beatFloorUsed: number,
 	vipGiftReady: boolean,
+	vip: VipConfig.VipSave,
 	-- Friends in the same server for the gems bonus (Passes.friendsHere, 0 to ShopConfig.FRIEND_MAX).
 	friendsHere: number,
 }
@@ -375,6 +384,25 @@ export type CardHero = {
 	gear: { GearTypes.GearSave },
 }
 
+-- A hero as a player's icon: which one, and whether it shows its ascended art.
+export type CardIcon = { heroId: string, ascended: boolean? }
+
+-- What a player can pick for their own picture (PlayersService sends it only to them).
+export type IconChoices = {
+	-- The hero picked ("" for the team's lead hero), every hero they own, and that lead hero.
+	picked: string,
+	heroes: { CardIcon },
+	leader: CardIcon?,
+	-- Their VIP level (0 without the VIP pass): they can pick any border and crown up to it.
+	vip: number,
+	-- The levels whose border and crown they picked, 0 to follow their own level.
+	border: number,
+	crown: number,
+}
+
+-- A player's picture as others see it: PlayersService's answer to a pick.
+export type CardLook = { icon: CardIcon?, vipBorder: number, vipCrown: number }
+
 -- A player in the server, as the PLAYERS list and its player card show them (PlayersService).
 export type PlayerCard = {
 	userId: number,
@@ -387,11 +415,17 @@ export type PlayerCard = {
 	raidsWon: number,
 	-- Seconds played in all.
 	playtime: number,
+	-- Their picture: the hero they picked, or their team's lead hero (nil for an empty team).
+	icon: CardIcon?,
 	team: { CardHero },
 	-- The equipped pet, nil for none.
 	pet: PetTypes.PetSave?,
-	-- Owns the VIP pass: the name shows a gold VIP tag.
-	vip: boolean,
+	-- Their VIP level (VipRules.level), 0 without the VIP pass.
+	vip: number,
+	-- The VIP levels whose border and crown they show (VipRules.look). A leaderboard card from before
+	-- these could be picked has none: their own level's.
+	vipBorder: number?,
+	vipCrown: number?,
 }
 
 -- A gear piece a story win dropped.

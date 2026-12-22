@@ -842,7 +842,7 @@ local function refreshDossier(menu: OriginBossMenu)
 	local firstPaid = menu.view and menu.view.originBoss.firstPaid[key]
 	-- The gems with VIP and 2x GEMS counted, as a win pays them (OriginBossProgress).
 	menu.rewardGems.Text = tostring(Passes.gems(menu.view, tier.gems))
-	menu.rewardOre.Text = tostring(tier.ore)
+	menu.rewardOre.Text = tostring(Passes.ore(menu.view, tier.ore))
 	menu.rewardFirstChip.Visible = not firstPaid
 	menu.rewardFirstLabel.Text = `+{Passes.gems(menu.view, tier.first)} 1ST`
 

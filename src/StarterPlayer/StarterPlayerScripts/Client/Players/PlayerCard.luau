@@ -1,8 +1,10 @@
 --!strict
--- A player's card, opened from the PLAYERS list's INSPECT (PlayersList): their name, level and
+-- A player's card, opened from the PLAYERS list's INSPECT (PlayersList) and from a leaderboard row
+-- (LeaderboardPage, as it was when they were last here): their name, level and
 -- @username; their team power, best wave and time played; their team (each hero's picture, grade,
 -- stars, level, gear and emblem) and their pet with its passive. Another player's card has
--- CHALLENGE and TRADE. Your own card says it's yours.
+-- CHALLENGE and TRADE. Your own card says it's yours, and tapping its portrait changes your picture:
+-- the hero, and a VIP's border and crown (HeroIconPicker).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -10,7 +12,6 @@ local TweenService = game:GetService("TweenService")
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
-local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
@@ -20,10 +21,13 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local DuelMenu = require(script.Parent.DuelMenu)
 local TradeMenu = require(script.Parent.TradeMenu)
+local HeroIconPicker = require(script.Parent.HeroIconPicker)
 local PlayerInspect = require(script.Parent.PlayerInspect)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local PlayerPortrait = require(script.Parent.Parent.UI.PlayerPortrait)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
 
 type PlayerCardData = PlayerDataTypes.PlayerCard
 type CardHero = PlayerDataTypes.CardHero
@@ -59,6 +63,7 @@ export type PlayerCard = {
 	-- Everything that shows one player; rebuilt for each card.
 	body: Frame,
 	inspect: PlayerInspect.Inspector,
+	picker: HeroIconPicker.HeroIconPicker,
 }
 
 local PlayerCardModule = {}
@@ -138,12 +143,6 @@ local function starRow(rarity: string, position: UDim2, size: UDim2, parent: Ins
 	MenuKit.showStars(stars, rarity, STAR_WIDEST)
 end
 
--- All portraits follow the form this player actually has equipped.
-function PlayerCardModule.showPortrait(picture: ImageLabel, hero: CardHero?)
-	local art = if hero then HeroArt.of(hero.heroId, hero.ascended) else nil
-	picture.Image = if art then art.icon.image else ""
-end
-
 -- Keep the crest and the three gear buttons separate from the hero hit area.
 local function tap(parent: GuiObject, name: string, callback: () -> (), height: number?)
 	local button = MenuKit.blankButton(name, COLORS.White, UDim2.new(), UDim2.fromScale(1, height or 1), parent)
@@ -174,7 +173,7 @@ local function heroCard(
 	local picture = MenuKit.portrait("Picture", UDim2.fromScale(0.5, 0.035), UDim2.fromScale(0.9, 0.45), card, true)
 	picture.AnchorPoint = Vector2.new(0.5, 0)
 	picture.ZIndex = 7
-	PlayerCardModule.showPortrait(picture, hero)
+	PlayerPortrait.showHero(picture, { heroId = id, ascended = hero.ascended })
 	SuperheroTheme.styleRarityGlow(glow, rarity, true)
 	SuperheroTheme.styleCard(glow, picture, rarity, "Team")
 	local setGrade = SuperheroTheme.heroGradeBadge(card, UDim2.fromScale(0.59, 0.368), UDim2.fromScale(0.35, 0.102), 9)
@@ -353,11 +352,16 @@ local function close(card: PlayerCard)
 		return
 	end
 	card.inspect.close()
+	card.picker.close()
 	card.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 end
 
-function PlayerCardModule.create(menuLayer: Frame): PlayerCard
+-- `onPick` gets what the local player picks for their own picture (HeroIconPicker).
+function PlayerCardModule.create(
+	menuLayer: Frame,
+	onPick: (pick: HeroIconPicker.Pick, value: string | number) -> ()
+): PlayerCard
 	local modal = SuperheroTheme.modal({
 		name = "PlayerCard",
 		title = "PLAYER",
@@ -373,7 +377,12 @@ function PlayerCardModule.create(menuLayer: Frame): PlayerCard
 	body.Parent = modal.content
 
 	SuperheroTheme.cardBevel(modal.panel.root, UiIcons.Slices.Raid.Gold, 8, 0.85)
-	local card: PlayerCard = { modal = modal, body = body, inspect = PlayerInspect.create(menuLayer) }
+	local card: PlayerCard = {
+		modal = modal,
+		body = body,
+		inspect = PlayerInspect.create(menuLayer),
+		picker = HeroIconPicker.create(menuLayer, onPick),
+	}
 	modal.closeButton.root.Activated:Connect(function()
 		close(card)
 	end)
@@ -383,8 +392,10 @@ function PlayerCardModule.create(menuLayer: Frame): PlayerCard
 	return card
 end
 
--- Shows `data`'s card. `mine` says it's the local player's own.
-function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boolean, locked: boolean?)
+-- Shows `data`'s card. `mine` says it's the local player's own. `seen` is for a card from a
+-- leaderboard, whoever's it is: that line about their last visit takes the buttons' place, since the
+-- player may not be here.
+function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boolean, locked: boolean?, seen: string?)
 	card.inspect.update(data)
 	local body = card.body
 	body:ClearAllChildren()
@@ -398,34 +409,40 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	left.ZIndex = 5
 	left.Parent = body
 
-	text("ProfileTitle", "PROFILE", COLORS.GoldLight, UDim2.new(), UDim2.fromScale(1, 0.055), left)
-	local lead = data.team[1]
-	local rarity = if lead then HeroDefinitions[lead.heroId].rarity else nil
-	local portraitBox = box(
-		"Portrait",
-		MenuKit.TILE_COLOR,
-		UDim2.fromScale(0.5, CARD_TOP),
-		UDim2.fromScale(0.62, 0.32),
-		left,
-		COLORS.Ink
-	)
+	-- A VIP's heading is their own level (VIP 15's title), whatever border and crown they picked.
+	local vip = VipConfig.LEVELS[data.vip]
+	local heading = if vip == nil
+		then "PROFILE"
+		elseif data.vip == #VipConfig.LEVELS then VipConfig.TITLE
+		else `VIP {data.vip}  {vip.name}`
+	local headingColor = if vip then vip.light else COLORS.GoldLight
+	text("ProfileTitle", heading, headingColor, UDim2.new(), UDim2.fromScale(1, 0.055), left)
+	local shown = data.icon
+	local portrait = PlayerPortrait.create(UDim2.fromScale(0.5, CARD_TOP), UDim2.fromScale(0.62, 0.32), left, 0.45)
+	local portraitBox = portrait.root
 	portraitBox.AnchorPoint = Vector2.new(0.5, 0)
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.AspectRatio = 1
-	square.Parent = portraitBox
-	local portrait =
-		MenuKit.portrait("Picture", UDim2.fromScale(0.05, 0.05), UDim2.fromScale(0.9, 0.9), portraitBox, true)
-	portrait.ZIndex = 7
-	PlayerCardModule.showPortrait(portrait, lead)
-	local trim = SuperheroTheme.cardBevel(portraitBox, UiIcons.Slices.Raid.Steel, 8, 0.45)
-	SuperheroTheme.rarityTrim(trim, rarity)
-	if lead then
-		tap(portraitBox, "InspectHero", function()
-			card.inspect.open({ heroId = lead.heroId })
-		end)
+	portrait.show(shown, data.vipBorder or data.vip, data.vipCrown or data.vip)
+	if mine and seen == nil then
+		-- A strip along the bottom of the picture, under a VIP's metal trim.
+		local strip =
+			MenuKit.frame("Change", COLORS.Ink, UDim2.fromScale(0, 0.78), UDim2.fromScale(1, 0.22), portraitBox)
+		strip.BackgroundTransparency = 0.2
+		strip.ZIndex = 7
+		text("Label", "CHANGE LOOK", COLORS.GoldLight, UDim2.fromScale(0.09, 0.12), UDim2.fromScale(0.82, 0.56), strip)
+		tap(portraitBox, "ChangeLook", card.picker.open)
+	elseif shown then
+		-- Only a hero on the team has a build to inspect.
+		for _, hero in data.team do
+			if hero.heroId == shown.heroId then
+				tap(portraitBox, "InspectHero", function()
+					card.inspect.open({ heroId = shown.heroId })
+				end)
+				break
+			end
+		end
 	end
 
-	local nameLabel = text(
+	text(
 		"Name",
 		string.upper(data.displayName),
 		COLORS.White,
@@ -433,11 +450,6 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 		UDim2.fromScale(1, 0.07),
 		left
 	)
-	if data.vip then
-		-- VIP's gold tag in front of the name.
-		nameLabel.RichText = true
-		nameLabel.Text = `<font color="#FFD24A">[VIP]</font> {nameLabel.Text}`
-	end
 	text(
 		"Who",
 		`LEVEL {data.level}   @{string.upper(data.name)}`,
@@ -495,7 +507,17 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 
 	petRow(data, UDim2.fromScale(0, 0.66), UDim2.fromScale(1, 0.15), right, card.inspect)
 
-	if mine then
+	if seen then
+		text("Seen", seen, COLORS.CyanLight, UDim2.fromScale(0, 0.85), UDim2.fromScale(1, 0.055), right)
+		text(
+			"SeenHint",
+			"TEAM, GEAR AND PET AS OF THEIR LAST VISIT",
+			MenuKit.MUTED,
+			UDim2.fromScale(0, 0.915),
+			UDim2.fromScale(1, 0.038),
+			right
+		)
+	elseif mine then
 		text(
 			"Mine",
 			"THIS IS YOUR CARD - EVERYONE IN THE SERVER CAN SEE IT IN PLAYERS",

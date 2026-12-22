@@ -10,6 +10,7 @@ local C = require(A.AuctionConfig)
 local Rules = require(A.AuctionRules)
 local Tradeable = require(A.Tradeable)
 local Products = require(RS.Features.Shop.ShopConfig)
+local VipRules = require(RS.Features.Shop.VipRules)
 local Server = script.Parent.Parent
 local Data = require(Server.PlayerData.PlayerDataService)
 local Shop = require(Server.Shop.ShopService)
@@ -117,7 +118,8 @@ local function show(p: Player)
 		page = page,
 		pages = pages,
 		used = Rules.used(a),
-		slots = Rules.slots(a),
+		slots = Rules.slots(a, VipRules.auctionSlots(d)),
+		canBuySlot = Rules.slots(a) < C.MAX_SLOTS,
 		mail = #a.mail,
 		gems = d.gems,
 	})

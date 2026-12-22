@@ -279,7 +279,7 @@ function Page.create(root: Frame, layer: Frame, scale: UIScale, back: () -> ())
 						choose(3)
 					end)
 				end
-				if v.slots < C.MAX_SLOTS then
+				if v.canBuySlot then
 					local card = rowCard(v.slots + 1)
 					More.trim(card, true)
 					text(card, "ADD A PERMANENT LISTING SLOT", 0.05, 0.34, 0.525, 0.307, P.GoldLight, true)

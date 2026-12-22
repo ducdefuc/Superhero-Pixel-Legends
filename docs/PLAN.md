@@ -4160,15 +4160,23 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 - **Where:** a column under the gems, top-right (`BattleLayout.rightColumnRow`): PLAYERS (with how
   many are in the server), STATS, then ADMIN for those who have it. One drop-down is open at a time.
 - **PLAYERS** (`Client/Players/PlayersList`, `Server/Players/PlayersService`, the `Players` remote):
-  IN THIS SERVER (n), a row each (you first, then the strongest team) with the team's lead hero,
-  name, level and team power. Tapping a row opens CHALLENGE, TRADE and INSPECT (only INSPECT on your
-  own). The server sends everyone's card when the list opens and every 5 s while it's open (at most
-  once a second for each player).
+  IN THIS SERVER (n), a row each (you first, then the strongest team) with the player's picture in
+  their VIP border, their crown and name, VIP level, level and team power. Yours has a YOU tag. The
+  rows have a plain thin outline (owner, 2026-12-22: no brown for your own row, and no metal frames).
+  Tapping a row opens CHALLENGE, TRADE and INSPECT (only INSPECT on your own). The server sends
+  everyone's card when the list opens and every 5 s while it's open (at most once a second for each
+  player).
 - **The player card** (`Client/Players/PlayerCard`, `PlayerDataTypes.PlayerCard`): the lead hero's
   picture, name, level and @username; TEAM POWER (as the battle screen counts it), BEST WAVE and
   PLAYTIME; the four heroes with their grade, stars, level, three gear pieces (grade and +level) and
   emblem; the pet with its stars, grade and passive. Raid wins and duels aren't on it until those
   exist.
+- **Your icon** (2026-12-22, asked for by the owner): on your own card, tapping the portrait (CHANGE
+  LOOK) opens CHOOSE YOUR LOOK (`Client/Players/HeroIconPicker`). Its HERO tab has the heroes you own,
+  in the art of the form you have them in; BORDER and CROWN are for VIPs (`docs/MONETIZATION.md`, "VIP
+  levels"). The window stays open while you pick. The hero is saved (`iconHero`, checked by
+  `Progress.setIconHero`) and shows on your row and your card for everyone. TEAM LEADER, the default,
+  follows the team's first hero as before.
 - **Playtime** is new in the save (`playtime`, seconds): `PlayerDataService` counts the time each
   player is here into their own save every minute and when they leave (admin mode's save doesn't
   get it).

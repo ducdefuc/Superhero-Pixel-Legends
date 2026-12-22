@@ -17,7 +17,8 @@ Everything marked **proposal** is Claude's and can change; prices and numbers li
 2. **Infinity Gems pay for everything repeatable:** the Infinity x10 recruit, revives and Beat Floor.
    Robux buys only Infinity Gem packs and the gamepasses.
 3. **Revives work in every mode except World Boss** (Infinite, Story, Boss Rush, Origin Boss, solo
-   and party Raids).
+   and party Raids). The offer never opens over another menu (owner, 2026-12-22): it waits until the
+   menus are closed, and runs out quietly if they stay open.
 4. **Gamepasses get a GIFT button**: buy a pass for another player in the same server.
 
 ## The split
@@ -32,17 +33,18 @@ for each slot ("Developer products: other" below).
 
 | Pass | What it does (proposal where not the owner's) | Price (owner, 2026-12-18) |
 |---|---|---|
-| VIP | +25% gems from fights and offline loot, a daily VIP gift (2,000 gems and 5 Infinity Gems, claimed in the shop), a gold VIP tag in the PLAYERS list and on the player card | R$ 199 |
-| 2x Gems | Doubles the gems fights pay: waves, offline loot, Story, Boss Rush, Origin Boss, Raids, World Boss. Stacks with VIP (x2.5 with both) | R$ 249 |
+| VIP | Unlocks the 15 VIP levels ("VIP levels" below): +25% to +50% gems from fights and offline loot, more ore and XP, bigger bags, auction slots, a daily gift, Infinity Gems for each level reached, and a crown others can see | R$ 199 |
+| 2x Gems | Doubles the gems fights pay: waves, offline loot, Story, Boss Rush, Origin Boss, Raids, World Boss. Stacks with VIP (x2.5 with both at VIP 1, x3 at VIP 15) | R$ 249 |
 | 2x Hero XP | Doubles the hero XP heroes earn by fighting (`HERO_XP_SHARE`) | R$ 29 |
 | 2x Recruit Luck | On every recruit (gem tiers and Infinity), the chances of Legendary, Mythic, Secret and Divine are doubled; Rare gives up the difference. Pity is unchanged. The odds pages show the lucky odds while it's owned. Not sold where paid random items are restricted | R$ 199 |
 | 3x Speed | The speed button's 3x. 1x and 2x stay free | R$ 49 |
-| Skip Recruit Animation | The recruit reveal goes straight to the results (a switch on the Summon menu, so it can be turned off) | R$ 49 |
+| Skip Recruit Animation | The recruit reveal goes straight to the results (a switch on the Summon menu, so it can be turned off). During a recruit SKIP ROLL shows top-right for everyone (owner, 2026-12-22): without the pass it has a lock, and a tap opens the purchase over the reveal; bought there, it skips that roll too. Not on a new player's free recruits | R$ 49 |
 | Auto Equip Best | EQUIP BEST in the Heroes menu fills the team shown with the player's 4 strongest heroes by power (with gear, emblems and pet), not gear (owner, 2026-12-18). A hero already on the team keeps its place; the others take the open places front first, tanks before ranged heroes (proposal, as the team picked for new players). The menu saves it with its other teams on close | R$ 49 |
 | 2x Gear & Boss Drops | Doubles every gear drop chance (Story enemies, Boss Rush, Origin Boss, Raids; capped at 100%) and the World Boss's loot bags | R$ 199 |
 | Skip Fight | SKIP on any Story stage already cleared on that difficulty: an instant win at the stage's best stars, with a normal win's pay and drops (no first-clear bonus again). No daily limit | R$ 99 |
 | Bigger Bag | +200 gear slots (100 to 300) | R$ 39 |
 | Bigger Pet Bag | +100 pet slots (100 to 200) | R$ 39 |
+| Multi Sell Pets | MULTI SELL in the Pets menu's MY PETS tab: tick any number of pets, or a whole rarity with one tap, and sell them in one go. Without the pass the button has a lock, and a tap opens the pass's purchase right there; selling one pet at a time stays free, and the server refuses more than one without the pass (owner, 2026-12-22) | R$ 39 |
 | Instant Emblem Roll | The emblem menu's INSTANT tab: spend many emblem tokens at once and keep the best roll (it still spends tokens) | R$ 69 |
 
 Every pass also has a **gift product** at the same price (owner: yes to GIFT).
@@ -92,6 +94,70 @@ The first buy of each pack is doubled, once per pack per player.
   receiver leaves before the purchase finishes.
 - Products can't be deleted on Roblox, so they're created only with the owner's yes.
 
+## VIP levels (2026-12-22)
+
+The owner asked for "a vip system for spenders", with a recording of another game's VIP page. Two
+answers are the owner's:
+
+1. **Who gets it: owners of the VIP pass.** Everyone's spending is counted and saved up, and the pass
+   opens the levels. Buying it later (or getting it as a gift) opens every level already reached.
+2. **VIP 15 takes R$ 50,000.**
+
+Everything else here (the names, the steps in between, the rewards and the boosts) was Claude's
+proposal, and the owner approved it the same day ("yes keep them"). The numbers are in
+`Features/Shop/VipConfig.luau`.
+
+- **1 Robux spent = 1 VIP XP**, at the list price: packs, gamepasses, gifts and auction slots. A gift
+  counts for the player who paid, not the one who gets it. A pass that's refunded stops counting.
+- **Purchases from before the levels are counted once**, as far as the save still knows them
+  (`shopLog`, `packsBought`, the bought auction slots and passes).
+- **Each level gives its Infinity Gems once** (CLAIM in the shop's VIP tab; 173,500 in all) and its
+  boosts while it's the player's level. The boosts don't add up from level to level.
+- Buying everything there is once (about R$ 2,700) lands on VIP 5; the pass alone gives VIP 1.
+
+| Level | VIP XP | Infinity Gems, once | Gems | Ore | Hero XP | Player XP | Gear / pet bag | Auction slots | Daily gift (gems + Infinity Gems) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 ROOKIE | 0 | 500 | 25% | 5% | 5% | 2% | 10 / 5 | 1 | 2,000 + 5 |
+| 2 SIDEKICK | 400 | 1,000 | 26% | 6% | 8% | 3% | 10 / 5 | 1 | 2,500 + 6 |
+| 3 VIGILANTE | 800 | 1,200 | 27% | 7% | 11% | 4% | 15 / 10 | 1 | 3,000 + 7 |
+| 4 DEFENDER | 1,400 | 1,800 | 28% | 8% | 14% | 5% | 15 / 10 | 2 | 3,500 + 8 |
+| 5 CHAMPION | 2,200 | 2,500 | 30% | 10% | 17% | 6% | 20 / 15 | 2 | 4,000 + 10 |
+| 6 GUARDIAN | 3,500 | 4,000 | 32% | 12% | 20% | 8% | 25 / 15 | 2 | 4,500 + 12 |
+| 7 SENTINEL | 5,000 | 5,000 | 34% | 14% | 24% | 10% | 30 / 20 | 3 | 5,000 + 14 |
+| 8 TITAN | 7,000 | 6,500 | 36% | 16% | 28% | 12% | 35 / 20 | 3 | 5,500 + 16 |
+| 9 PARAGON | 9,500 | 8,000 | 38% | 18% | 32% | 14% | 40 / 25 | 3 | 6,000 + 18 |
+| 10 NOVA | 13,000 | 12,000 | 40% | 20% | 36% | 16% | 50 / 30 | 4 | 7,000 + 20 |
+| 11 INFERNO | 17,500 | 14,000 | 42% | 23% | 40% | 18% | 60 / 35 | 4 | 8,000 + 25 |
+| 12 COSMIC | 23,000 | 17,000 | 44% | 26% | 45% | 20% | 70 / 40 | 4 | 9,000 + 30 |
+| 13 CELESTIAL | 30,000 | 22,000 | 46% | 29% | 50% | 22% | 80 / 45 | 5 | 10,000 + 35 |
+| 14 OMEGA | 39,000 | 28,000 | 48% | 32% | 55% | 24% | 90 / 50 | 5 | 12,000 + 40 |
+| 15 INFINITY | 50,000 | 50,000 | 50% | 35% | 60% | 25% | 100 / 60 | 5 | 15,000 + 50 |
+
+- Ore and player XP boosts round up, so small pays grow too. Hero XP is worked out from the wave's XP
+  before the player XP boost, so the two don't multiply.
+- The auction slots come on top of the 10-slot cap (`docs/AUCTION_HOUSE.md`, "Extra slots").
+- **Seen by others:** the level's crown and "VIP 5" in the PLAYERS list, the crown and heading on the
+  player card, and [VIP 5] in the chat, all in the level's color. VIP 15's title is PIXEL LEGEND. The
+  card's picture has a metal border in the level's color. Without VIP it has none: the same plain
+  grey with a thin edge for everyone, whatever the hero (owner, 2026-12-22).
+- **Picking the look** (owner, 2026-12-22: "so higher vips can also choose different aesthetics"): on
+  your own card, CHANGE LOOK opens CHOOSE YOUR LOOK with HERO, BORDER and CROWN tabs and a preview.
+  A VIP can wear any border and any crown up to their level, mixed as they like. The heading, "VIP 5"
+  in PLAYERS and the chat tag always show the true level. Claude's choices, for the owner to change:
+  picking your own level's follows your level as it goes up, higher levels show locked, and without
+  the pass every one is locked with a line about the VIP pass.
+- Left out from the recording: guild perks, because the game has no guilds.
+
+How it's built: `Features/Shop/VipRules.luau` (levels, claims, counting; plain functions on the save's
+`vip` part), `Passes.luau` (the boosts, so the menus' previews and the pay agree), `ShopService`
+(XP lands in the same change as the receipt; the "ClaimVipLevel" action; the player's "VipLevel"
+attribute), `Client/Shop/VipPage.luau` (the tab), `Client/UI/VipCrown.luau` and
+`Client/Players/VipChat.luau`. The picked look is `vip.border` and `vip.crown` in the save (0 follows
+the player's level): `VipRules.setLook` checks each pick, `VipRules.look` says which level's to show,
+and `PlayersService` takes the "Border" and "Crown" requests. `Client/UI/PlayerPortrait.luau` draws the
+picture on the card and in the window (`Client/Players/HeroIconPicker.luau`). The 15 crowns are one sheet drawn by `tools/ui/make_vip_crowns.py`
+(`UiIcons.VipCrowns`). Tests: `tools/tests/Vip_Test.luau`. No new product was needed on Roblox.
+
 ## How it's built
 
 - `Features/Shop/ShopConfig.luau`: every pass, pack and price, the Roblox ids ("On Roblox" below),
@@ -99,13 +165,13 @@ The first buy of each pack is doubled, once per pack per player.
 - The save (`PlayerDataTypes.SaveData`): `infinityGems`, `passes` (pass id to "Bought" or "Gift"),
   `packsBought` (first-buy doubles used), `receipts` (the last purchase ids), `giftTarget` (the
   player a gift is for, kept until its receipt is done), `shopLog` (purchases, for support),
-  `beatFloorDay`/`beatFloorUsed`, `vipGiftDay`.
+  `beatFloorDay`/`beatFloorUsed`, `vipGiftDay`, `vip` (VIP XP and claimed levels).
 - `Server/Shop/ShopService.luau`: `ProcessReceipt`, gamepass ownership (checked on join and after a
   purchase; Studio's test purchases count for the session), gifts, PolicyService, and the "Shop"
   remote (buy, gift, claim the VIP gift). Other code asks `Passes.has(save, "VIP")`
   (`Features/Shop/Passes.luau`) on plain save data, so the rules stay testable.
 - The client: the HUD's Infinity Gem counter (rainbow) with a + that opens the shop, and the SHOP
-  menu (INFINITY GEMS and GAMEPASSES tabs, GIFT with a player picker).
+  menu (INFINITY GEMS, GAMEPASSES and VIP tabs, GIFT with a player picker).
 - Spending Infinity Gems goes through `Server/Shop/InfinitySpend.luau` (checked, and logged in
   `shopLog` as a negative amount). SKIP and BEAT are `Server/Shop/StageSkips.luau` (rules on plain
   save data) and `BattleService.instantStage`; the Story menu's stage details show them as a
@@ -117,7 +183,8 @@ The first buy of each pack is doubled, once per pack per player.
   `declineRevive`; only battles marked `revivable` by `BattleService` and `RaidParty` get one, so
   the kit lab never waits on one). The battle request's "Revive" and "GiveUp" are handled by
   `BattleService.revive` (solo) and `RaidParty`'s input (parties). On the client,
-  `Client/Shop/RevivePrompt.luau` shows the offer with its countdown.
+  `Client/Shop/RevivePrompt.luau` shows the offer with its countdown, and holds it back while
+  anything but a small notice is open on the menu or reveal layer.
 
 ## On Roblox (M6, 2026-12-18)
 
@@ -142,6 +209,7 @@ can be changed in Creator Hub or with Open Cloud.
 | Instant Emblem Roll | 2130098482 | 3747384174 |
 | Bigger Bag | 2132810268 | 3747384180 |
 | Bigger Pet Bag | 2132648285 | 3747384190 |
+| Multi Sell Pets (2026-12-22) | 2132748113 | 3749742875 |
 
 | Developer product | Id |
 |---|---|
@@ -174,3 +242,4 @@ can be changed in Creator Hub or with Open Cloud.
 | M4 | Built 2026-12-16: SKIP and BEAT on the Story menu (a locked SKIP points at the Skip Fight pass; BEAT asks to confirm, and says when the day's 10 are used or the gems fall short), the INFINITY recruit tier. Tested in Studio the same day: BEAT on 1-1 (confirm, FLOOR BEATEN! at 1 star with the first-clear gems, 25 gems taken), the locked SKIP opening the shop at the pass, the SKIP and BEAT rules on test saves (10 a day, refused on locked or cleared stages, SKIP at the best stars with the pass), and an INFINITY x10 (100 gems, 10 heroes, +100 pity each). Not seen: SKIP with the pass owned in the menu (passes can't be bought before M6), and the tier hidden where paid random items are restricted |
 | M5 | Built 2026-12-16 and tested in Studio the same day. Solo, in Infinite: the prompt and its countdown, REVIVE (15 gems, the team back up, the REVIVED! banner), the second offer at 30, the clock running out, GIVE UP, the costs starting again after a defeat, and GET GEMS (the battle held, the shop on its Infinity tab with a hint, the prompt back on RESUME with the time it had left). Party raids, through `RaidParty` with a stand-in adapter: both members get each offer, a member without the gems is refused, the other pays and all four heroes get up, and the offer ends only once both give up. Not seen: a party revive with two real clients. Proposals: the 8-second wait; Infinite gets revives too; closing the panel is GIVE UP; GET GEMS pauses a solo battle while the shop is open, and REVIVE or GIVE UP resumes it; a party's offer ends early only when every player has given up |
 | M6 | 2026-12-18, the owner's yes and prices: the 12 game passes and 18 developer products created on Roblox, on sale ("On Roblox" above), their ids in `ShopConfig`; pack amounts set for the new prices; Auto Equip Best changed to the strongest heroes (`Progress.equipBest`; the gear EQUIP BEST is gone). Tested in Studio the same day: the shop shows Roblox's prices; test purchases of the Infinity Pouch (0 to 400, first buy doubled), the +1 Auction Slot (`AuctionSlotsBought` 1) and a gift with nobody picked (2x Hero XP: the buyer has it, so 29 Infinity Gems); EQUIP BEST refilled an open place, swapped a level 1 hero out for the stronger one in the same place, and said "already your strongest team" on a second tap; no errors. A pass purchase can't be tried on the owner's account: Roblox says it owns all 12 (the game's owner), so they show OWNED, which also confirms the 12 pass ids. Not tested: a gift to a second player (needs two players in a server) |
+| VIP levels | Built 2026-12-22 and tested in Studio the same day. The rules: `Vip_Test.luau`'s 12 tests pass. In the running game, with receipts sent straight to `processReceipt`: packs count without the pass (level 0), a repeated receipt counts once, the pass then opens VIP 3 at once, each reward pays once, and claims without the pass, too early or twice are refused; crossing 1,400 XP gives VIP 4. Seen on screen: the VIP tab with and without the pass and at VIP 15, a claim and the daily gift, the red dots, the PLAYERS list, the player card, the chat tag, and a phone-sized shop. Picking a border and crown: seen at VIP 3, 9 and 15, without the pass and phone-sized, on the card and in PLAYERS; the server refused higher levels, levels without the pass and broken requests. World Boss bags show 150 ore without VIP and 203 at VIP 15. Not tested: a real Robux purchase, a gift between two players, and another player's border, crown and tag as seen from a second screen |

@@ -11,8 +11,10 @@ end
 function Rules.cap(players: number): number
 	return math.min(C.CAP, C.BASE + C.PER_PLAYER * players)
 end
-function Rules.slots(a: T.Save): number
-	return C.FREE + a.slots
+-- Listing slots: the free one, the bought ones and the VIP level's (`vip`, VipRules.auctionSlots), which
+-- come on top of C.MAX_SLOTS.
+function Rules.slots(a: T.Save, vip: number?): number
+	return C.FREE + a.slots + (vip or 0)
 end
 function Rules.used(a: T.Save): number
 	local n = 0

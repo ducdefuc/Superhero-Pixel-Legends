@@ -52,6 +52,8 @@ export type Menu = {
 	-- The player's 2x DROPS (Passes.dropTimes): the bags the menu promises are multiplied by it, as
 	-- the server pays them (WorldBossProgress).
 	dropTimes: (number) -> (),
+	-- The ore each bag gives this player (Passes.ore: their VIP level counts), for the bag's chips.
+	bagOre: (number) -> (),
 	-- AUTO FIGHT, for the battle screen's AUTO (BattleView): whether it's on, and turning it on or
 	-- off (on, the next fight starts by itself once this one's result is in).
 	autoOn: () -> boolean,
@@ -512,17 +514,21 @@ local function buildLootShowcase(parent: Frame, onInspect: (Bosses.Boss, string,
 		{ icon = Icons.Ore, text = tostring(Config.BAG_ORE), color = C.OffWhite, x = 0.71 },
 		{ icon = Icons.Emblem, text = tostring(Config.BAG_EMBLEM_TOKENS), color = C.PurpleLight, x = 0.86 },
 	}
+	local oreValue: TextLabel? = nil
 	for idx, spec in chipSpecs do
 		local chip = UI.box(header, `BagChip{idx}`, spec.x, 0.16, 0.135, 0.68, C.SteelDeep, C.Inset)
 		chip.ZIndex = 7
 		local ic = Theme.icon("Ic", spec.icon, scale(0.06, 0.5), scale(0.36, 0.72), chip, true)
 		ic.AnchorPoint = Vector2.new(0, 0.5)
 		ic.ZIndex = 8
-		Theme.text("Val", spec.text, spec.color, scale(0.42, 0.10), scale(0.54, 0.80), chip, {
+		local value = Theme.text("Val", spec.text, spec.color, scale(0.42, 0.10), scale(0.54, 0.80), chip, {
 			align = left,
 			strokeThickness = 1.3,
 			zIndex = 8,
 		})
+		if spec.icon == Icons.Ore then
+			oreValue = value
+		end
 	end
 
 	-- 6 Clickable Shimmering Gear Cards (2 rows × 3 columns: Legendary, Mythic, Secret)
@@ -634,6 +640,10 @@ local function buildLootShowcase(parent: Frame, onInspect: (Bosses.Boss, string,
 					tile.button.Visible = false
 				end
 			end
+		end
+	end, function(ore: number)
+		if oreValue then
+			oreValue.Text = tostring(ore)
 		end
 	end
 end
@@ -1019,7 +1029,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 			chance = string.format("%g%% / BAG", chance * 100),
 		})
 	end
-	local updateLoot = buildLootShowcase(side, openItemPopup)
+	local updateLoot, setBagOre = buildLootShowcase(side, openItemPopup)
 
 	-- Fight Result Page
 	local summary = UI.box(root, "Summary", 0.01, 0, 0.98, 1)
@@ -1404,6 +1414,7 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 				tickUI()
 			end
 		end,
+		bagOre = setBagOre,
 		dropTimes = function(times: number)
 			if times == bagTimes then
 				return

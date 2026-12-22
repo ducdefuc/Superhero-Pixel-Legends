@@ -2163,7 +2163,7 @@ local function winRewardSpecs(
 		},
 		{
 			icon = nil,
-			text = `+{pay.xp}\u{00A0}XP`,
+			text = `+{Passes.playerXp(view, pay.xp)}\u{00A0}XP`,
 			textColor = COLORS.EmeraldLight,
 			rimColor = COLORS.EmeraldDeep,
 			weight = 1.45,
@@ -2200,7 +2200,7 @@ local function winRewardSpecs(
 	if pay.ore > 0 then
 		table.insert(rewardSpecs, {
 			icon = UiIcons.Ore,
-			text = `+{pay.ore}`,
+			text = `+{Passes.ore(view, pay.ore)}`,
 			textColor = COLORS.OffWhite,
 			rimColor = COLORS.SteelLight,
 			weight = 0.9,

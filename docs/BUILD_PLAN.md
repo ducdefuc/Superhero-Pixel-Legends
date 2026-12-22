@@ -222,6 +222,18 @@ slot, more at R$ 50 each; a 5% house cut on sales. The spec, Claude's proposals 
 | AH6 | CURRENT BIDS, MAIL, LOGS, HOW TO, red dots and toasts |
 | AH7 | Extra slots, a two-client Studio test, a live check on two servers (owner) |
 
+## Phase 10: Leaderboard (3 batches)
+
+The owner's six all-time boards shared by every server (2026-12-22): team power, player level, best
+Infinite wave, summons, strongest hero and playtime, in MORE > LEADERBOARD. No rewards. The spec and
+the proposals are in `docs/LEADERBOARD.md`, which holds the batches' status.
+
+| Batch | What |
+|---|---|
+| LB1 | The boards, server side: rules, the shared store, sending and reading scores, headless tests |
+| LB2 | The page: six boards, podium, list, your row, player cards |
+| LB3 | A live check on two servers (owner) |
+
 ## The order (proposal)
 
 1. Phase 0 (0a to 0c).
@@ -311,3 +323,4 @@ each class, the owner plays it before the next class starts (proposal).
 | Player trading | 2026-12-17. Built locally for level 30 and up. Unopened Secret and Divine copies, all unequipped gear and pets, eggs and all three World Boss loot bags. Passed 14 Studio tests, an exchange with a simulated partner, and recovery after reopening temporary profiles. Two real clients and live DataStore saves remain unverified. |
 | Player duels | 2026-12-17. Built locally. CHALLENGE from the player list or inspect card, Infinite-only invites, AUTO duels and independent result screens. Each side has two rows of hero portraits with live HP and ultimate meters. Verified the numbers fit all eight cards in a Studio duel. Eight duel cases and 14 trading cases passed in Studio. Tested decline, victory, defeat, forfeit and return with a simulated partner. Two live clients remain unverified. |
 | Auction House | 2026-12-17 AH1–AH6 implemented and tested locally. AH7 slot receipts and purchase prompt wired. Product creation in M6, a two-client session and the live two-server check remain. See `AUCTION_HOUSE.md`. |
+| Leaderboard | planned 2026-12-22 (`LEADERBOARD.md`). LB1 (server side) and LB2 (the page) done 2026-12-22. Next: LB3 (the owner's live check on two servers). |

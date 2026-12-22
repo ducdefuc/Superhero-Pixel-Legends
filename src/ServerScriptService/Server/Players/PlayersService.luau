@@ -3,7 +3,10 @@
 -- card (PlayerDataTypes.PlayerCard) with their level, team power, best wave, raid wins, time played, team and
 -- pet. The screen asks with "List" when the list opens (and again while it stays open) and gets the
 -- cards back as "List". Cards are built from what the game plays with (admin mode's save while it's
--- on), except the time played, which is always their own save's.
+-- on), except the time played, which is always their own save's. "Icon" with a hero's id (or "" for
+-- the team's lead hero) picks the player's own icon, if they own that hero; "Border" and "Crown" with
+-- a VIP level (or 0 for their own) pick that level's border or crown for it, if they reach it. The
+-- answer to each is "Look" with their picture as it is now (CardLook) and their choices.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,12 +16,16 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local Progress = require(script.Parent.Parent.PlayerData.Progress)
 
 type SaveData = PlayerDataTypes.SaveData
 type PlayerCard = PlayerDataTypes.PlayerCard
 type CardHero = PlayerDataTypes.CardHero
+type CardIcon = PlayerDataTypes.CardIcon
+type CardLook = PlayerDataTypes.CardLook
+type IconChoices = PlayerDataTypes.IconChoices
 
 -- The least time between two lists for one player, so the screen can't flood the server.
 local MIN_GAP = 1
@@ -27,8 +34,71 @@ local PlayersService = {}
 
 local lastAsked: { [Player]: number } = {}
 
--- The player's card from the save the game plays with.
-local function cardOf(player: Player, data: SaveData): PlayerCard
+local function iconFor(data: SaveData, heroId: string?): CardIcon?
+	local hero = if heroId then data.heroes[heroId] else nil
+	if heroId == nil or hero == nil or HeroDefinitions[heroId] == nil then
+		return nil
+	end
+	return { heroId = heroId, ascended = hero.ascended }
+end
+
+-- The player's picture: the hero they picked, if it's still theirs, or their team's lead hero.
+local function iconOf(data: SaveData): CardIcon?
+	return iconFor(data, data.iconHero) or iconFor(data, data.team[1])
+end
+
+local function lookOf(data: SaveData): CardLook
+	return {
+		icon = iconOf(data),
+		vipBorder = VipRules.look(data, "border"),
+		vipCrown = VipRules.look(data, "crown"),
+	}
+end
+
+-- What the player can pick for their picture.
+local function choicesOf(data: SaveData): IconChoices
+	local heroes: { CardIcon } = {}
+	for heroId in data.heroes do
+		local icon = iconFor(data, heroId)
+		if icon then
+			table.insert(heroes, icon)
+		end
+	end
+	return {
+		picked = data.iconHero,
+		heroes = heroes,
+		leader = iconFor(data, data.team[1]),
+		vip = VipRules.level(data),
+		border = VipRules.pickedLook(data, "border"),
+		crown = VipRules.pickedLook(data, "crown"),
+	}
+end
+
+-- One of the save's heroes with what it wears, nil if it isn't owned or in the game.
+function PlayersService.heroCard(data: SaveData, heroId: string): CardHero?
+	local hero = data.heroes[heroId]
+	if hero == nil or HeroDefinitions[heroId] == nil then
+		return nil
+	end
+	local worn = {}
+	for _, piece in data.gear do
+		if piece.hero == heroId then
+			table.insert(worn, table.clone(piece))
+		end
+	end
+	return {
+		heroId = heroId,
+		level = hero.level,
+		grade = hero.grade,
+		ascended = hero.ascended,
+		bondLevel = hero.bondLevel or 1,
+		emblem = data.emblems[heroId],
+		gear = worn,
+	}
+end
+
+-- The player's card from `data`: the save the game plays with, or their own (the leaderboards).
+function PlayersService.cardOf(player: Player, data: SaveData): PlayerCard
 	local bonuses = EmblemStats.heroBonuses(
 		data.gear,
 		data.emblems,
@@ -37,23 +107,9 @@ local function cardOf(player: Player, data: SaveData): PlayerCard
 	)
 	local team: { CardHero } = {}
 	for _, heroId in data.team do
-		local hero = data.heroes[heroId]
-		if hero and HeroDefinitions[heroId] then
-			local worn = {}
-			for _, piece in data.gear do
-				if piece.hero == heroId then
-					table.insert(worn, table.clone(piece))
-				end
-			end
-			table.insert(team, {
-				heroId = heroId,
-				level = hero.level,
-				grade = hero.grade,
-				ascended = hero.ascended,
-				bondLevel = hero.bondLevel or 1,
-				emblem = data.emblems[heroId],
-				gear = worn,
-			})
+		local hero = PlayersService.heroCard(data, heroId)
+		if hero then
+			table.insert(team, hero)
 		end
 	end
 	local pet = nil
@@ -63,6 +119,7 @@ local function cardOf(player: Player, data: SaveData): PlayerCard
 			break
 		end
 	end
+	local look = lookOf(data)
 	return {
 		userId = player.UserId,
 		name = player.Name,
@@ -72,9 +129,12 @@ local function cardOf(player: Player, data: SaveData): PlayerCard
 		bestWave = data.bestWave,
 		raidsWon = data.raids.won,
 		playtime = PlayerDataService.playtime(player),
+		icon = look.icon,
 		team = team,
 		pet = pet,
-		vip = Passes.has(data, "VIP"),
+		vip = VipRules.level(data),
+		vipBorder = look.vipBorder,
+		vipCrown = look.vipCrown,
 	}
 end
 
@@ -84,7 +144,7 @@ function PlayersService.cards(): { PlayerCard }
 	for _, player in Players:GetPlayers() do
 		local data = PlayerDataService.get(player)
 		if data then
-			table.insert(cards, cardOf(player, data))
+			table.insert(cards, PlayersService.cardOf(player, data))
 		end
 	end
 	return cards
@@ -92,8 +152,19 @@ end
 
 function PlayersService.start()
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Players") :: RemoteEvent
-	remote.OnServerEvent:Connect(function(player: Player, action: unknown)
-		if action ~= "List" then
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+		local data = PlayerDataService.get(player)
+		if action == "Icon" or action == "Border" or action == "Crown" then
+			if data then
+				if action ~= "Icon" then
+					VipRules.setLook(data, if action == "Border" then "border" else "crown", value)
+				elseif typeof(value) == "string" then
+					Progress.setIconHero(data, value)
+				end
+				remote:FireClient(player, "Look", lookOf(data), choicesOf(data))
+			end
+			return
+		elseif action ~= "List" then
 			return
 		end
 		local now = os.clock()
@@ -102,7 +173,7 @@ function PlayersService.start()
 			return
 		end
 		lastAsked[player] = now
-		remote:FireClient(player, "List", PlayersService.cards())
+		remote:FireClient(player, "List", PlayersService.cards(), if data then choicesOf(data) else nil)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsked[player] = nil

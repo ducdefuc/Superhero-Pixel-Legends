@@ -68,10 +68,10 @@ function OriginBossProgress.finish(
 	end
 	local paid = won and Rules.allowed(save, id, run.tier, time)
 	local first = paid and not save.firstPaid[id .. "/" .. tier.name]
-	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), first wins too.
+	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), first wins too, and VIP its ore.
 	local bonus = if first then Passes.gems(data, tier.first) else 0
 	local gems = if paid then Passes.gems(data, tier.gems) else 0
-	local ore = if paid then tier.ore else 0
+	local ore = if paid then Passes.ore(data, tier.ore) else 0
 	local drop: PlayerDataTypes.StoryDrop? = nil
 	local soldGems, autoSold = 0, false
 	if paid then

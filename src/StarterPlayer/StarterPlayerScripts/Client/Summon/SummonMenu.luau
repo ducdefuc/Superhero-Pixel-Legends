@@ -155,6 +155,8 @@ export type Callbacks = {
 	onRecruited: () -> (),
 	-- A locked button was tapped: the shop opens at the pass it needs (SKIP: Skip Recruit Animation).
 	onOffer: (passId: string) -> (),
+	-- The locked SKIP ROLL during a recruit was tapped: opens the pass's Roblox purchase right there.
+	onBuyPass: (passId: string) -> (),
 	-- INFINITY RECRUIT without enough Infinity Gems: the shop's Infinity Gems tab.
 	onGetInfinity: ((cost: number) -> ())?,
 }
@@ -1727,6 +1729,17 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 	SummonReveal.play(menu.revealLayer, results, {
 		skip = menu.skipReveal and Passes.has(view, "SkipReveal"),
 		canSkip = Passes.has(view, "SkipReveal"),
+		-- A new player's free recruits don't open with something to buy.
+		skipPass = if recruiting
+			then nil
+			else {
+				owned = function()
+					return Passes.has(menu.view, "SkipReveal")
+				end,
+				buy = function()
+					menu.callbacks.onBuyPass("SkipReveal")
+				end,
+			},
 		auto = auto,
 		onCancelAuto = function()
 			menu.autoRun = nil

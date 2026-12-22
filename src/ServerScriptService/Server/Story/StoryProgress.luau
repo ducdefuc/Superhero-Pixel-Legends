@@ -146,14 +146,15 @@ function StoryProgress.finish(
 	stars[key] = result.best
 
 	local pay = StoryRules.winPay(key, difficulty, result.firstClear)
-	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), first clears too.
+	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), first clears too, and VIP its ore and
+	-- player XP.
 	result.firstClearGems =
 		Passes.gems(data, if result.firstClear then StoryRules.firstClearGems(stage, difficulty) else 0)
 	result.gems = Passes.gems(data, pay.gems) + result.firstClearGems
-	result.xp = pay.xp
+	result.xp = Passes.playerXp(data, pay.xp)
 	result.smallScrolls = pay.smallScrolls
 	result.mediumScrolls = pay.mediumScrolls
-	result.ore = pay.ore
+	result.ore = Passes.ore(data, pay.ore)
 	local material = GearMaterials.forChapter(act.number, chapter.number)
 	if material and pay.materials > 0 then
 		result.material = material.id
@@ -182,8 +183,8 @@ function StoryProgress.finish(
 		data.materials[result.material] = (data.materials[result.material] or 0) + result.materials
 	end
 	result.levelsGained = Progress.addXp(data, result.xp)
-	-- The team's heroes level by fighting too.
-	result.heroXp = math.floor(result.xp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
+	-- The team's heroes level by fighting too, from the XP before VIP's player XP.
+	result.heroXp = math.floor(pay.xp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
 	result.heroLevels = Progress.teamXp(data, result.heroXp)
 	return result
 end

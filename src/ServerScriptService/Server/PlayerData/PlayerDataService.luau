@@ -54,6 +54,8 @@ local remote: RemoteEvent
 -- The Robux shop's hooks (ShopService): called with each player once their own save is loaded, and
 -- for each message another server or player sent to their save (ProfileStore:MessageAsync: gifts).
 local loadedHandlers: { (Player, SaveData) -> () } = {}
+-- Called with each player who leaves and their own save, just before it's let go (onLeaving).
+local leavingHandlers: { (Player, SaveData) -> () } = {}
 local auctionHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 local messageHandler: ((Player, SaveData, any, () -> ()) -> ())? = nil
 -- Rolls story drops (StoryProgress).
@@ -96,6 +98,16 @@ local function push(player: Player, rewards: WaveRewards?)
 	local data = dataOf(player)
 	if data then
 		remote:FireClient(player, "Data", Progress.view(data), rewards)
+	end
+end
+
+-- Runs the onLeaving handlers with the player's own save.
+local function runLeaving(player: Player, profile: Profile)
+	for _, handler in leavingHandlers do
+		local ok, err = pcall(handler, player, profile.Data)
+		if not ok then
+			warn(`[PlayerData] A leaving handler failed for {player.UserId}: {err}`)
+		end
 	end
 end
 
@@ -159,6 +171,11 @@ local function onPlayerAdded(player: Player)
 		)
 	end
 	profile.OnSessionEnd:Connect(function()
+		-- A closing server ends every session itself, maybe before PlayerRemoving gets here. (When
+		-- PlayerRemoving came first the profile is already gone from the list.)
+		if ProfileStore.IsClosing and profiles[player] == profile then
+			runLeaving(player, profile)
+		end
 		profiles[player] = nil
 		-- Ends while they're still here only if their save was opened on another server.
 		if player.Parent == Players then
@@ -205,6 +222,13 @@ function PlayerDataService.onLoaded(handler: (Player, SaveData) -> ())
 	for player, profile in profiles do
 		task.spawn(handler, player, profile.Data)
 	end
+end
+
+-- The leaderboards (LeaderboardService): `handler` runs with the own save of each player who leaves,
+-- complete with their last fight and time played, just before it's let go. It mustn't yield: the save
+-- waits for it.
+function PlayerDataService.onLeaving(handler: (Player, SaveData) -> ())
+	table.insert(leavingHandlers, handler)
 end
 
 -- The Robux shop (ShopService): `handler` gets every message sent to a player's save
@@ -591,8 +615,11 @@ function PlayerDataService.start(beforeRelease: (Player) -> ())
 			warn(`[PlayerData] Battle cleanup failed for {player.UserId}: {err}`)
 		end
 		countPlaytime(player)
-		counted[player] = nil
 		local profile = profiles[player]
+		if profile then
+			runLeaving(player, profile)
+		end
+		counted[player] = nil
 		profiles[player] = nil
 		adminSaves[player] = nil
 		if profile then

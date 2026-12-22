@@ -17,13 +17,17 @@
 -- - Paid random items (Roblox's rules): PolicyService says per player whether they're restricted;
 --   if so (or if it can't be asked), the Infinity recruit and 2x Recruit Luck aren't sold to them
 --   (ShopService.restricted, which the recruit server asks too).
--- - VIP's daily gift is claimed here ("ClaimVip").
+-- - VIP (VipRules, VipConfig): every Robux spent is VIP XP, added in the same change of the save as the
+--   receipt, or worked out from the gamepasses bought. VIP's daily gift ("ClaimVip") and each VIP
+--   level's Infinity Gems ("ClaimVipLevel") are claimed here. The player's "VipLevel" attribute tells
+--   every screen their level (the chat tag).
 --
 -- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "Gift" (pass id,
--- the receiver's user id), "ClaimVip" and "State"; it hears "State" ({ restricted }), "Bought"
+-- the receiver's user id), "ClaimVip", "ClaimVipLevel" (level) and "State"; it hears "State" ({ restricted }), "Bought"
 -- (pack id, gems, first buy), "PassGot" (pass id), "GiftSent" (pass id, name), "GiftReceived" (pass
 -- id, from name, Infinity Gems if they had it already), "GiftRefunded" (pass id, gems), "VipClaimed"
--- (gems, Infinity Gems) and "Refused" (why).
+-- (gems, Infinity Gems), "VipLevel" (the level just reached), "VipLevelClaimed" (level, Infinity
+-- Gems) and "Refused" (why).
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -35,6 +39,7 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -83,6 +88,17 @@ local function givePass(data: SaveData, passId: string, how: string): boolean
 	end
 	data.passes[passId] = how
 	return true
+end
+
+-- Brings the player's VIP up to date after their own save's passes or VIP XP changed: the gamepasses'
+-- VIP XP and the "VipLevel" attribute. `before` is the level they had, to tell them of a new one.
+local function vipChanged(player: Player, data: SaveData, before: number?)
+	VipRules.syncPasses(data)
+	local level = VipRules.level(data)
+	player:SetAttribute("VipLevel", level)
+	if before and level > before then
+		tell(player, "VipLevel", level)
+	end
 end
 
 -- Whether paid random items are restricted for the player (PolicyService); true until known.
@@ -138,6 +154,7 @@ local function checkGamePasses(player: Player, data: SaveData)
 				if loading or PlayerDataService.ownSave(player) == data then
 					data.passes[passId] = "Bought"
 					if not loading then
+						vipChanged(player, data)
 						PlayerDataService.changed(player)
 					end
 				end
@@ -150,6 +167,7 @@ local function checkGamePasses(player: Player, data: SaveData)
 		task.wait()
 	end
 	loading = false
+	vipChanged(player, data)
 	if not Passes.speedAllowed(data, data.settings.speed) then
 		data.settings.speed = ShopConfig.FREE_SPEED
 	end
@@ -227,6 +245,7 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			warn(`[Shop] {player.UserId} bought product {receipt.ProductId}, which isn't in ShopConfig`)
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
+		local vipBefore = VipRules.level(data)
 		local ok, granted = pcall(function(): boolean
 			if slot then
 				data.auction.slots += 1
@@ -248,6 +267,12 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		rememberReceipt(data, purchaseId)
+		-- The Robux it cost are VIP XP (a gift's too, for the buyer).
+		VipRules.addRobux(
+			data,
+			if slot then ShopConfig.AUCTION_SLOT_PRICE elseif pack then pack.price else (giftPass :: Pass).price
+		)
+		vipChanged(player, data, vipBefore)
 		PlayerDataService.changed(player)
 		profile:Save()
 	end
@@ -286,6 +311,7 @@ local function onMessage(player: Player, data: SaveData, message: any, processed
 		return
 	end
 	rememberReceipt(data, purchaseId)
+	local vipBefore = VipRules.level(data)
 	local from = if typeof(message.from) == "number" then message.from else 0
 	local fromName = if typeof(message.fromName) == "string" then message.fromName else "A FRIEND"
 	if givePass(data, pass.id, "Gift") then
@@ -297,6 +323,7 @@ local function onMessage(player: Player, data: SaveData, message: any, processed
 		log(data, "GiftInRefund", pass.id, gems, from)
 		tell(player, "GiftReceived", pass.id, fromName, gems)
 	end
+	vipChanged(player, data, vipBefore)
 	PlayerDataService.changed(player)
 	processed()
 end
@@ -310,11 +337,13 @@ local function onGamePassPurchased(player: Player, gamePassId: number, purchased
 	if pass == nil or profile == nil then
 		return
 	end
+	local vipBefore = VipRules.level(profile.Data)
 	if givePass(profile.Data, pass.id, "Bought") then
 		log(profile.Data, "Pass", pass.id, 0, 0)
 	end
-	PlayerDataService.changed(player)
 	tell(player, "PassGot", pass.id)
+	vipChanged(player, profile.Data, vipBefore)
+	PlayerDataService.changed(player)
 end
 
 -- Whether the player may buy `pass` for anyone (a paid random item isn't sold where restricted).
@@ -412,17 +441,37 @@ local function claimVip(player: Player)
 		return
 	end
 	local today = RewardsConfig.dayOf(os.time())
-	if not Passes.has(data, "VIP") then
+	local perks = VipRules.perks(data)
+	if perks == nil then
 		refuse(player, "VIP'S DAILY GIFT NEEDS THE VIP PASS")
 	elseif data.vipGiftDay >= today then
 		refuse(player, "COME BACK TOMORROW FOR THE NEXT GIFT")
 	else
 		data.vipGiftDay = today
-		data.gems += ShopConfig.VIP_GIFT_GEMS
-		data.infinityGems += ShopConfig.VIP_GIFT_INFINITY
+		data.gems += perks.dailyGems
+		data.infinityGems += perks.dailyInfinity
 		PlayerDataService.changed(player)
-		tell(player, "VipClaimed", ShopConfig.VIP_GIFT_GEMS, ShopConfig.VIP_GIFT_INFINITY)
+		tell(player, "VipClaimed", perks.dailyGems, perks.dailyInfinity)
 	end
+end
+
+local function claimVipLevel(player: Player, level: unknown)
+	local data = PlayerDataService.get(player)
+	if data == nil or typeof(level) ~= "number" or level % 1 ~= 0 then
+		return
+	end
+	if VipRules.level(data) == 0 then
+		refuse(player, "VIP REWARDS NEED THE VIP PASS")
+		return
+	end
+	local gems = VipRules.claim(data, level)
+	if gems == 0 then
+		refuse(player, "THAT REWARD ISN'T READY")
+		return
+	end
+	log(data, "VipLevel", tostring(level), gems, 0)
+	PlayerDataService.changed(player)
+	tell(player, "VipLevelClaimed", level, gems)
 end
 
 function ShopService.start()
@@ -453,6 +502,8 @@ function ShopService.start()
 			gift(player, value, extra)
 		elseif action == "ClaimVip" then
 			claimVip(player)
+		elseif action == "ClaimVipLevel" then
+			claimVipLevel(player, value)
 		elseif action == "State" then
 			sendState(player)
 		end

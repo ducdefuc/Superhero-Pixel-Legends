@@ -1,10 +1,11 @@
 --!strict
 -- The SHOP menu (docs/MONETIZATION.md, owner 2026-12-16), opened from the left rail's SHOP tile and
--- the + on the currency panel. Two tabs:
+-- the + on the currency panel. Three tabs:
 -- - INFINITY GEMS: the balance, what Infinity Gems are for, and the five packs (the first buy of
 --   each doubled).
--- - GAMEPASSES: a card per pass with its badge, what it does, BUY (OWNED once owned; VIP's CLAIM
---   GIFT when its daily gift is ready) and GIFT, which opens a picker of the other players here.
+-- - GAMEPASSES: a card per pass with its badge, what it does, BUY (OWNED once owned; VIP's opens the
+--   VIP tab) and GIFT, which opens a picker of the other players here.
+-- - VIP: the 15 VIP levels, their rewards and the daily gift (VipPage).
 --
 -- It talks to the server itself on the "Shop" remote (Server/Shop/ShopService): every purchase is
 -- prompted by the server, which checks it first (a pass already owned, a paid random item where
@@ -20,10 +21,12 @@ local TweenService = game:GetService("TweenService")
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local VipPage = require(script.Parent.VipPage)
 
 type PlayerView = PlayerDataTypes.PlayerView
 
@@ -62,6 +65,7 @@ export type ShopMenu = {
 	balance: TextLabel,
 	packs: { [string]: PackCard },
 	passes: { [string]: PassCard },
+	vip: VipPage.VipPage,
 	giftLayer: TextButton,
 	giftTitle: TextLabel,
 	giftList: ScrollingFrame,
@@ -78,7 +82,7 @@ export type ShopMenu = {
 
 local ShopMenu = {}
 
-local TAB_LABELS = { Infinity = "INFINITY GEMS", Passes = "GAMEPASSES" }
+local TAB_LABELS = { Infinity = "INFINITY GEMS", Passes = "GAMEPASSES", Vip = "VIP" }
 
 local function rainbow(): ColorSequence
 	return ColorSequence.new({
@@ -202,8 +206,8 @@ local function refresh(menu: ShopMenu)
 		local passCard = menu.passes[passId]
 		local owned = Passes.has(view, passId)
 		local blocked = pass.randomItem == true and menu.restricted
-		if passId == "VIP" and owned and view and view.vipGiftReady then
-			passCard.buy.setText("CLAIM GIFT")
+		if passId == "VIP" and owned then
+			passCard.buy.setText("OPEN VIP")
 			passCard.buy.setPalette(MoreKit.PALETTES.Gold)
 		elseif owned then
 			passCard.buy.setText(if view and view.passes[passId] == "Gift" then "GIFTED" else "OWNED")
@@ -216,14 +220,16 @@ local function refresh(menu: ShopMenu)
 			passCard.buy.setPalette(MoreKit.PALETTES.Green)
 		end
 		passCard.gift.root.Visible = not blocked
-		-- Gold while it's on sale (or VIP's gift waits), steel tinted green once it's theirs.
-		local claimable = passId == "VIP" and owned and view ~= nil and view.vipGiftReady == true
-		if owned and not claimable then
+		-- Gold while it's on sale (or something waits in the VIP tab), steel tinted green once it's theirs.
+		if owned and not (passId == "VIP" and Passes.vipWaiting(view)) then
 			SuperheroTheme.setTrim(passCard.trim, false, COLORS.EmeraldLight)
 		else
 			SuperheroTheme.setTrim(passCard.trim, not blocked)
 		end
 	end
+
+	menu.vip.refresh(view, price(menu, "Pass:VIP", ShopConfig.PASSES.VIP.price))
+	menu.tabs.setNotify(table.find(ShopConfig.TABS, "Vip") or 0, Passes.vipWaiting(view))
 end
 
 local function showTab(menu: ShopMenu, tab: string)
@@ -232,6 +238,9 @@ local function showTab(menu: ShopMenu, tab: string)
 		page.Visible = name == tab
 	end
 	menu.tabs.select(table.find(ShopConfig.TABS, tab) or 1)
+	if tab == "Vip" then
+		menu.vip.focus()
+	end
 end
 
 local function buildInfinity(menu: ShopMenu, page: Frame)
@@ -488,6 +497,7 @@ local PASS_ART: { [string]: { x: number, y: number, w: number, h: number, captio
 	InstantEmblem = { x = 8, y = 5, w = 24, h = 24, caption = 0 },
 	BiggerBag = { x = 12, y = 7, w = 16, h = 18, caption = 17 },
 	BiggerPetBag = { x = 12, y = 6, w = 16, h = 19, caption = 17 },
+	MultiSell = { x = 12, y = 7, w = 20, h = 19, caption = 17 },
 }
 
 local function centerPassArt(badge: ImageLabel, passId: string)
@@ -516,7 +526,14 @@ local function centerPassArt(badge: ImageLabel, passId: string)
 	SuperheroTheme.stroke(face, COLORS.Ink, 2).LineJoinMode = Enum.LineJoinMode.Round
 
 	local function crop(name: string, x: number, y: number, w: number, h: number, centerY: number)
-		local part = SuperheroTheme.icon(name, image, UDim2.fromScale(0.5, centerY), UDim2.fromScale(w / 40, h / 40), badge, false)
+		local part = SuperheroTheme.icon(
+			name,
+			image,
+			UDim2.fromScale(0.5, centerY),
+			UDim2.fromScale(w / 40, h / 40),
+			badge,
+			false
+		)
 		part.AnchorPoint = Vector2.new(0.5, 0.5)
 		part.ScaleType = Enum.ScaleType.Stretch
 		part.ImageRectOffset = Vector2.new(x * 4, y * 4)
@@ -528,7 +545,7 @@ local function centerPassArt(badge: ImageLabel, passId: string)
 	local gap, labelHeight = 4, 5
 	local iconY = if art.caption > 0 then 0.5 - (gap + labelHeight) / 80 else 0.5
 	local icon = crop("Icon", art.x, art.y, art.w, art.h, iconY)
-	if passId == "AutoEquip" or passId == "BiggerPetBag" or passId == "InstantEmblem" then
+	if passId == "AutoEquip" or passId == "BiggerPetBag" or passId == "MultiSell" or passId == "InstantEmblem" then
 		-- Trim the original ring at the corners of the wider crops.
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(if passId == "InstantEmblem" then 0.36 else 0.28, 0)
@@ -588,11 +605,9 @@ local function buildPassCard(menu: ShopMenu, passId: string, order: number, pare
 		MoreKit.button("Gift", "GIFT", UDim2.fromScale(0.67, 0.8), UDim2.fromScale(0.28, 0.15), root, "Purple", 9)
 	buy.root.Activated:Connect(function()
 		local view = menu.view
-		if passId == "VIP" and Passes.has(view, "VIP") and view and view.vipGiftReady then
-			SoundPlayer.play("ui_click")
-			if menu.remote then
-				menu.remote:FireServer("ClaimVip")
-			end
+		if passId == "VIP" and Passes.has(view, "VIP") then
+			SoundPlayer.play("ui_tab")
+			showTab(menu, "Vip")
 		elseif Passes.has(view, passId) then
 			SoundPlayer.play("ui_tab")
 		else
@@ -780,6 +795,20 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 	elseif kind == "VipClaimed" then
 		SoundPlayer.play("prog_gems_clink")
 		tell(menu, `VIP GIFT: +{SuperheroTheme.withCommas(tonumber(a) or 0)} GEMS, +{tostring(b)} INFINITY GEMS`, true)
+	elseif kind == "VipLevel" then
+		-- After the purchase's own message.
+		task.delay(3.1, function()
+			local info = VipConfig.LEVELS[a]
+			if info then
+				SoundPlayer.play("battle_drop_special")
+				tell(menu, `VIP {a} {info.name}! REWARD IN SHOP > VIP`, true)
+			end
+		end)
+	elseif kind == "VipLevelClaimed" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		tell(menu, `VIP {tostring(a)} REWARD: +{SuperheroTheme.withCommas(tonumber(b) or 0)} INFINITY GEMS!`, true)
+		menu.vip.focus()
 	elseif kind == "Refused" then
 		SoundPlayer.play("ui_error")
 		showToast(menu, if typeof(a) == "string" then a else "CAN'T DO THAT RIGHT NOW", false)
@@ -818,6 +847,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		balance = nil :: any,
 		packs = {},
 		passes = {},
+		vip = nil :: any,
 		giftLayer = nil :: any,
 		giftTitle = nil :: any,
 		giftList = nil :: any,
@@ -833,8 +863,8 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 	menu.tabs = MoreKit.tabBar(
 		modal.content,
 		labels,
-		UDim2.fromScale(0.18, 0.015),
-		UDim2.fromScale(0.64, 0.085),
+		UDim2.fromScale(0.11, 0.015),
+		UDim2.fromScale(0.78, 0.085),
 		function(index: number)
 			SoundPlayer.play("ui_tab")
 			showTab(menu, ShopConfig.TABS[index])
@@ -842,6 +872,21 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 	)
 	buildInfinity(menu, pages.Infinity)
 	buildPasses(menu, pages.Passes)
+	menu.vip = VipPage.create(pages.Vip, {
+		buyPass = function()
+			ShopMenu.buyPass(menu, "VIP")
+		end,
+		claimDaily = function()
+			if remote then
+				remote:FireServer("ClaimVip")
+			end
+		end,
+		claimLevel = function(level: number)
+			if remote then
+				remote:FireServer("ClaimVipLevel", level)
+			end
+		end,
+	})
 	buildGift(menu, modal.content)
 
 	menu.toast = SuperheroTheme.text(
@@ -887,7 +932,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 	return menu
 end
 
--- Opens the shop on `tab` ("Infinity" or "Passes"; the last one shown if nil).
+-- Opens the shop on `tab` ("Infinity", "Passes" or "Vip"; the last one shown if nil).
 function ShopMenu.open(menu: ShopMenu, tab: string?)
 	showTab(menu, tab or menu.tab)
 	menu.giftLayer.Visible = false
@@ -905,6 +950,14 @@ function ShopMenu.close(menu: ShopMenu)
 	menu.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
+end
+
+-- Opens Roblox's purchase for `passId` without the shop (SKIP ROLL during a recruit,
+-- MULTI SELL in the Pets menu).
+function ShopMenu.buyPass(menu: ShopMenu, passId: string)
+	if menu.remote then
+		menu.remote:FireServer("BuyPass", passId)
+	end
 end
 
 function ShopMenu.isOpen(menu: ShopMenu): boolean

@@ -195,6 +195,8 @@ local UiIcons = {
 			Demise = "rbxassetid://91854677874361",
 			Gold = "rbxassetid://120712683392737",
 			Steel = "rbxassetid://88278367603243",
+			-- Gold's shape without its color, to tint (a VIP level's border on the player card).
+			Silver = "rbxassetid://82507787418937",
 			Plate = "rbxassetid://125757663945317",
 			Tray = "rbxassetid://140034911655425",
 			Plaque = "rbxassetid://124641106173896",
@@ -223,6 +225,12 @@ local UiIcons = {
 		Auction = "rbxassetid://105486842271824",
 		Guild = "rbxassetid://81008630280854",
 	} :: { [string]: string },
+	-- The LEADERBOARD page's boards without an icon of their own (tools/ui/make_leaderboard_icons.py).
+	Boards = {
+		Level = "rbxassetid://110105322388975",
+		Wave = "rbxassetid://70935953768482",
+		Playtime = "rbxassetid://99054497716985",
+	},
 	Settings = {
 		Damage = "rbxassetid://81100615101112",
 		Shake = "rbxassetid://110924076031258",
@@ -278,8 +286,12 @@ local UiIcons = {
 			InstantEmblem = "rbxassetid://88919701903687",
 			BiggerBag = "rbxassetid://104312029483500",
 			BiggerPetBag = "rbxassetid://103029579607470",
+			MultiSell = "rbxassetid://112418133809046",
 		} :: { [string]: string },
 	},
+	-- The 15 VIP crowns in one sheet, VIP 1 top-left and row by row (tools/ui/make_vip_crowns.py);
+	-- the client's UI/VipCrown shows one.
+	VipCrowns = { image = "rbxassetid://138134591909609", cell = Vector2.new(176, 144), columns = 5 },
 }
 
 return UiIcons

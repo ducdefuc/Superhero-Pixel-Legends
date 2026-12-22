@@ -1,8 +1,8 @@
 --!strict
 -- The MORE menu, opened from the left rail's MORE tile. It opens on a grid of six tiles: REWARDS
 -- (RewardsPage: the login calendar, daily quests and achievements), CODES, SETTINGS (SettingsPage),
--- AUCTION HOUSE, and LEADERBOARD and GUILD, which show a coming-soon panel. Each tile opens its page
--- in the same window, with "<" back to the grid. Built on SuperheroTheme's Comic-Tech Arcade modal.
+-- LEADERBOARD (LeaderboardPage), AUCTION HOUSE, and GUILD, which shows a coming-soon panel. Each tile
+-- opens its page in the same window, with "<" back to the grid. Built on SuperheroTheme's Comic-Tech Arcade modal.
 --
 -- It talks to the server itself, on the "Rewards" remote (Server/Rewards/RewardsService): claims and
 -- codes go up, and "Claimed" or "Refused" come back. The numbers come with the player's data
@@ -24,6 +24,7 @@ local AuctionPage = require(script.Parent.AuctionPage)
 local AuctionConfig = require(ReplicatedStorage.Features.Auction.AuctionConfig)
 local AuctionKit = require(script.Parent.AuctionKit)
 local player = game:GetService("Players").LocalPlayer
+local LeaderboardPage = require(script.Parent.LeaderboardPage)
 local MoreKit = require(script.Parent.MoreKit)
 local RewardsPage = require(script.Parent.RewardsPage)
 local SettingsPage = require(script.Parent.SettingsPage)
@@ -80,11 +81,11 @@ local TILES: { TileSpec } = {
 	{
 		page = "Leaderboard",
 		title = "LEADERBOARD",
-		subtitle = "COMING SOON",
+		subtitle = "THE TOP PLAYERS OF EVERY SERVER",
 		icon = UiIcons.MoreMenu.Leaderboard,
-		top = COLORS.Slate,
-		deep = COLORS.SlateDeep,
-		live = false,
+		top = Color3.fromRGB(26, 122, 112),
+		deep = Color3.fromRGB(10, 50, 58),
+		live = true,
 	},
 	{
 		page = "Auction",
@@ -108,10 +109,6 @@ local TILES: { TileSpec } = {
 
 -- The coming-soon pages: their title and what they'll be (Claude's proposal for the blurbs).
 local SOON: { [string]: { title: string, text: string } } = {
-	Leaderboard = {
-		title = "LEADERBOARD",
-		text = "THE TOP PLAYERS BY BEST WAVE, TEAM POWER, SUMMONS AND BOSS RUSH RUNS.",
-	},
 	Guild = {
 		title = "GUILD",
 		text = "TEAM UP WITH OTHER HEROES, FIGHT GUILD BOSSES AND EARN GUILD REWARDS.",
@@ -136,6 +133,7 @@ export type MoreMenu = {
 	pages: { [string]: Frame },
 	auction: any,
 	updateAuction: () -> (),
+	leaderboard: LeaderboardPage.LeaderboardPage,
 	rewards: RewardsPage.RewardsPage,
 	settings: SettingsPage.SettingsPage,
 	rewardsBadge: Frame,
@@ -178,6 +176,7 @@ end
 local function showPage(menu: MoreMenu, page: Page)
 	menu.page = page
 	menu.auction.setOpen(page == "Auction")
+	menu.leaderboard.setOpen(page == "Leaderboard")
 	for name, frame in menu.pages do
 		frame.Visible = name == page or (SOON[page] ~= nil and name == "Soon")
 	end
@@ -516,7 +515,7 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 
 	local menu: MoreMenu
 	local pages: { [string]: Frame } = {}
-	for _, name in { "Hub", "Rewards", "Codes", "Settings", "Auction", "Soon" } do
+	for _, name in { "Hub", "Rewards", "Codes", "Settings", "Leaderboard", "Auction", "Soon" } do
 		local frame = MoreKit.frame(name, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), modal.content, 6)
 		frame.Visible = name == "Hub"
 		pages[name] = frame
@@ -538,6 +537,7 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 			showPage(menu, "Hub")
 		end),
 		updateAuction = function() end,
+		leaderboard = LeaderboardPage.create(pages.Leaderboard, menuLayer, modal.panelScale),
 		rewards = RewardsPage.create(pages.Rewards, modal.panelScale, claim),
 		settings = SettingsPage.create(pages.Settings, modal.panelScale),
 		rewardsBadge = nil :: any,
@@ -648,6 +648,7 @@ function MoreMenu.close(menu: MoreMenu)
 		return
 	end
 	menu.auction.setOpen(false)
+	menu.leaderboard.setOpen(false)
 	menu.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()

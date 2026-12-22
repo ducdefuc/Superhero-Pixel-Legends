@@ -79,13 +79,19 @@ local REVEAL_ICONS = {
 	SLICES.Buttons.Gold,
 	SLICES.Buttons.Slate,
 	SLICES.Buttons.Crimson,
+	SLICES.Buttons.Purple,
+	UiIcons.Lock,
 }
 
 export type Options = {
 	-- Straight to the lineup summary, without the hero-by-hero rift reveals.
 	skip: boolean,
-	-- Shows the SKIP button during an x10 / x50: only with the Skip Recruit Animation pass.
+	-- SKIP ROLL works, top-right: the player has the Skip Recruit Animation pass.
 	canSkip: boolean?,
+	-- Without the pass SKIP ROLL still shows, with a lock (owner, 2026-12-22): a tap calls `buy`, which
+	-- opens Roblox's purchase over the reveal. `owned` says whether the player has the pass by now;
+	-- bought from here, it skips this roll too.
+	skipPass: { owned: () -> boolean, buy: () -> () }?,
 	-- AUTO RECRUIT is running: each hero and the summary move on by themselves (a tap still moves
 	-- on sooner), and CANCEL AUTO shows top-right. `onCancelAuto` is called when it's pressed; the
 	-- rest of this recruit then goes on tap by tap as usual.
@@ -758,7 +764,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		end
 	end
 
-	-- Top title + bottom tap prompt + chunky 9-slice SKIP button
+	-- Top title + bottom tap prompt + chunky 9-slice SKIP ROLL button
 	local title = SuperheroTheme.text(
 		"Title",
 		options.title,
@@ -785,25 +791,47 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	local skipped = options.skip or #results == 0
 	local waitingForTap = false
 
+	local canSkip = options.canSkip == true
+	local skipPass = options.skipPass
+	local skipPalette: SuperheroTheme.ButtonPalette = {
+		top = COLORS.SlateLight,
+		mid = COLORS.Slate,
+		deep = COLORS.SlateDeep,
+		text = COLORS.White,
+		slice = SLICES.Buttons.Slate,
+	}
 	local skipButton = SuperheroTheme.arcadeButton({
 		name = "Skip",
-		text = "SKIP",
+		text = "SKIP ROLL",
 		position = UDim2.fromScale(0.975, 0.026),
-		size = UDim2.fromScale(0.105, 0.068),
+		size = UDim2.fromScale(0.17, 0.068),
 		anchor = Vector2.new(1, 0),
 		parent = root,
-		palette = {
-			top = COLORS.SlateLight,
-			mid = COLORS.Slate,
-			deep = COLORS.SlateDeep,
-			text = COLORS.White,
-			slice = SLICES.Buttons.Slate,
-		},
+		palette = if canSkip
+			then skipPalette
+			else {
+				top = COLORS.PurpleLight,
+				mid = COLORS.Purple,
+				deep = COLORS.PurpleDeep,
+				text = COLORS.White,
+				slice = SLICES.Buttons.Purple,
+			},
+		icon = if canSkip then nil else UiIcons.Lock,
 		zIndex = 14,
 	})
-	local canSkip = options.canSkip == true
-	skipButton.root.Visible = canSkip and not skipped and #results > 1
+	local offersSkip = canSkip or skipPass ~= nil
+	skipButton.root.Visible = offersSkip and not skipped
+	-- The purchase was opened from this reveal.
+	local buying = false
 	skipButton.root.Activated:Connect(function()
+		if not canSkip then
+			SoundPlayer.play("ui_click")
+			if skipPass then
+				buying = true
+				skipPass.buy()
+			end
+			return
+		end
 		SoundPlayer.play("ui_tab")
 		skipped = true
 		tapped:Fire()
@@ -817,7 +845,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	root.Activated:Connect(onTap)
 	backdropFill.Activated:Connect(onTap)
 
-	-- AUTO RECRUIT: CANCEL AUTO takes the top-right corner and SKIP moves to its left.
+	-- AUTO RECRUIT: CANCEL AUTO takes the top-right corner and SKIP ROLL moves under it.
 	local auto = options.auto == true
 	local cancelAuto = SuperheroTheme.arcadeButton({
 		name = "CancelAuto",
@@ -837,7 +865,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 	})
 	cancelAuto.root.Visible = auto
 	if auto then
-		skipButton.root.Position = UDim2.fromScale(0.795, 0.026)
+		skipButton.root.Position = UDim2.fromScale(0.975, 0.106)
 	end
 	cancelAuto.root.Activated:Connect(function()
 		if not auto then
@@ -874,6 +902,29 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		tapped:Destroy()
 		root:Destroy()
 		onDone()
+	end
+
+	-- Watches for the pass while SKIP ROLL is locked: it unlocks, and if it was bought from here the
+	-- rest of this roll is skipped at once (never a Secret or Divine cinematic).
+	if skipPass and not canSkip and not skipped then
+		task.spawn(function()
+			while not finished and not skipPass.owned() do
+				task.wait(0.2)
+			end
+			if finished then
+				return
+			end
+			canSkip = true
+			skipButton.setPalette(skipPalette)
+			skipButton.setIcon("")
+			if buying then
+				skipped = true
+				skipButton.root.Visible = false
+				if waitingForTap and cinematic == nil then
+					tapped:Fire()
+				end
+			end
+		end)
 	end
 
 	-- x10 / Free Recruits summary screen: NO rectangular cards — 10 standing pixel heroes over cosmic halos!
@@ -1002,6 +1053,10 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 	local function waitForNext(index: number)
 		hint.Text = if #results == 1 then "TAP TO CONTINUE" else `{index} / {#results}   •   TAP FOR NEXT HERO`
+		-- A single recruit that has landed has nothing left to skip.
+		if canSkip and #results == 1 then
+			skipButton.root.Visible = false
+		end
 		waitingForTap = true
 		autoAdvance(AUTO_HOLD)
 		tapped.Event:Wait()
@@ -1036,7 +1091,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			-- Secret+ rolls arrive as sealed hero items. Redeeming one from the bag
 			-- has its own New / Grade result and shouldn't replay the cinematic.
 			if result.outcome == "Item" then
-				-- Unskippable: no SKIP while it plays, and a tap only moves on once it's done.
+				-- Unskippable: no SKIP ROLL while it plays, and a tap only moves on once it's done.
 				skipButton.root.Visible = false
 				hint.Text = ""
 				stage.Position = UDim2.fromScale(0.5, 0.5)
@@ -1059,7 +1114,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 					finish()
 					return
 				end
-				skipButton.root.Visible = canSkip and not skipped and index < #results
+				skipButton.root.Visible = offersSkip and not skipped and index < #results
 				continue
 			end
 

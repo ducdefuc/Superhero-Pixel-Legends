@@ -1,4 +1,4 @@
-"""Draws the Robux shop's art: the rainbow Infinity Gem, the five pack pictures and the 12 pass badges.
+"""Draws the Robux shop's art: the rainbow Infinity Gem, the five pack pictures and the 13 pass badges.
 
 Drawn by Claude (2026-12-16) for the owner's monetization request (docs/MONETIZATION.md): a separate
 rainbow-themed currency called Infinity Gems, and a badge for every gamepass. Same look as
@@ -11,7 +11,7 @@ and 4x nearest-neighbour upscaling so the art stays sharp with `ResampleMode = P
   - Pass badges: a round medallion in the pass's colours (ShopConfig.PASSES top/deep), a symbol
     (the game's own icons where one fits: gem, speed, scroll, sword, boss, shield, emblem, bag,
     pets, heroes; a crown, a clover and a skip mark drawn here) and a tag in a 3x5 pixel font (2X, 3X,
-    VIP, SKIP, AUTO, +200, +100).
+    VIP, SKIP, AUTO, +200, +100, SELL).
 
 Outputs (base size -> upload size):
   src/assets/UI/icon_infinity_gem.png        18x16 -> 72x64
@@ -174,6 +174,8 @@ FONT = {
     "U": ["#.#", "#.#", "#.#", "#.#", "###"],
     "T": ["###", ".#.", ".#.", ".#.", ".#."],
     "O": ["###", "#.#", "#.#", "#.#", "###"],
+    "E": ["###", "#..", "##.", "#..", "###"],
+    "L": ["#..", "#..", "#..", "#..", "###"],
 }
 
 
@@ -346,6 +348,25 @@ BOLT = [
 ]
 
 
+# A small gem, for badges about selling.
+MINI_GEM = [
+    ".kkkkkkk.",
+    "kWWccbbBk",
+    "kWccbbBBk",
+    ".kcbbBBk.",
+    "..kbBBk..",
+    "...kBk...",
+    "....k....",
+]
+MINI_GEM_COLORS = {
+    "k": INK,
+    "W": WHITE,
+    "c": (120, 236, 255, 255),
+    "b": (44, 162, 250, 255),
+    "B": (22, 92, 200, 255),
+}
+
+
 def shade(color: tuple[int, int, int], amount: float) -> tuple[int, int, int, int]:
     """Mixes the colour toward white (amount > 0) or black (amount < 0)."""
     r, g, b = color
@@ -496,6 +517,18 @@ PASSES: dict[str, dict] = {
         "symbol": lambda: game_icon("icon_nav_pets"),
         "symbol_y": 16,
         "tag": "+100",
+    },
+    "MultiSell": {
+        "top": (210, 66, 104),
+        "deep": (88, 16, 46),
+        # A pet with the gems it sells for.
+        "symbol": lambda: game_icon("icon_nav_pets"),
+        "symbol_y": 17,
+        "extras": [
+            lambda: (from_rows(MINI_GEM, MINI_GEM_COLORS), 22, 11),
+            lambda: (from_rows(MINI_GEM, MINI_GEM_COLORS), 23, 19),
+        ],
+        "tag": "SELL",
     },
 }
 

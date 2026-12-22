@@ -129,9 +129,13 @@ function Hatching.equip(data: SaveData, id: number): boolean
 end
 
 -- Sells the pets with these ids for gems (PetConfig.SELL_GEMS, by rarity). Returns the gems. Nil,
--- and nothing is sold, if any id isn't an owned pet, is listed twice or is the equipped pet.
+-- and nothing is sold, if any id isn't an owned pet, is listed twice or is the equipped pet, or if
+-- there's more than one without the Multi Sell pass.
 function Hatching.sell(data: SaveData, ids: { number }): number?
 	if #ids == 0 or #ids > Passes.petStorage(data) then
+		return nil
+	end
+	if #ids > 1 and not Passes.has(data, "MultiSell") then
 		return nil
 	end
 	local seen: { [number]: boolean } = {}

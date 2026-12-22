@@ -1,6 +1,6 @@
 --!strict
 -- The PLAYERS button beside the battle (top-right, under the gems) and its drop-down: IN THIS
--- SERVER (n), a row for everyone here (you first) with their team's lead hero, name, level and team
+-- SERVER (n), a row for everyone here (you first) with their icon, name, level and team
 -- power. Tapping a row opens it: INSPECT shows the player's card (PlayerCard). The TRADE button sends an invite.
 -- The cards come from
 -- the server (PlayersService) when the list opens, and again every few seconds while it's open.
@@ -17,12 +17,15 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.Parent.Battle.BattleLayout)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
+local PlayerPortrait = require(script.Parent.Parent.UI.PlayerPortrait)
 local DuelMenu = require(script.Parent.DuelMenu)
 local TradeMenu = require(script.Parent.TradeMenu)
 local PlayerCard = require(script.Parent.PlayerCard)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local VipCrown = require(script.Parent.Parent.UI.VipCrown)
 
 type PlayerCardData = PlayerDataTypes.PlayerCard
 
@@ -34,10 +37,11 @@ local REFRESH_EVERY = 5
 -- Where the drop-down may reach down to, as a share of the screen's height (above the hero cards).
 local PANEL_BOTTOM = 0.79
 
-local ROW_COLOR = Color3.fromRGB(46, 34, 92)
-local VIP_GOLD = "#FFD24A"
-local MINE_COLOR = Color3.fromRGB(74, 50, 30)
-local OPEN_COLOR = Color3.fromRGB(40, 56, 120)
+-- A row's plate, top and bottom, and the open one's.
+local ROW_TOP, ROW_BOTTOM = Color3.fromRGB(58, 48, 116), Color3.fromRGB(30, 25, 66)
+local OPEN_TOP, OPEN_BOTTOM = Color3.fromRGB(72, 68, 152), Color3.fromRGB(36, 34, 88)
+-- Pixels kept free at a row's sides.
+local ROW_EDGE = 8
 
 local INSPECT_PALETTE: SuperheroTheme.ButtonPalette = {
 	top = Color3.fromRGB(94, 140, 255),
@@ -215,6 +219,104 @@ local function tradeLocked(list: PlayersList, data: PlayerCardData): boolean
 	return true
 end
 
+-- What a row says about its player: their picture in the border they picked, their crown and name,
+-- their VIP level (VIP 15's title) and level, and their power on the right. Yours is tagged YOU.
+local function fillRow(top: Frame, data: PlayerCardData, mine: boolean, rowH: number)
+	local vip = VipConfig.LEVELS[data.vip]
+	local picture = PlayerPortrait.create(UDim2.new(0, ROW_EDGE, 0.13, 0), UDim2.fromScale(0.5, 0.74), top, 0.24)
+	-- The crown stands before the name instead, where it's large enough to see.
+	picture.show(data.icon, data.vipBorder or data.vip, 0)
+
+	local left = ROW_EDGE + math.round(rowH * 0.74) + 8
+	local nameX = left
+	if vip then
+		local crownW = math.floor(rowH * 0.5)
+		VipCrown.create(
+			data.vipCrown or data.vip,
+			UDim2.new(0, nameX + crownW / 2, 0.32, 0),
+			UDim2.new(0, crownW, 0.42, 0),
+			top,
+			7
+		)
+		nameX += crownW + 4
+	end
+
+	local tagW = 0
+	if mine then
+		tagW = math.round(rowH * 0.72)
+		local tag =
+			MenuKit.frame("You", COLORS.White, UDim2.new(1, -ROW_EDGE, 0.16, 0), UDim2.new(0, tagW, 0.3, 0), top)
+		tag.AnchorPoint = Vector2.new(1, 0)
+		tag.ZIndex = 7
+		SuperheroTheme.gradient(tag, COLORS.Gold, COLORS.GoldDeep, 90)
+		SuperheroTheme.stroke(tag, COLORS.Ink, 1.5)
+		SuperheroTheme.text(
+			"Text",
+			"YOU",
+			COLORS.White,
+			UDim2.fromScale(0.08, 0.12),
+			UDim2.fromScale(0.86, 0.76),
+			tag,
+			{ strokeThickness = 1.3, zIndex = 8 }
+		)
+		tagW += 6
+	end
+	SuperheroTheme.text(
+		"Name",
+		string.upper(data.displayName),
+		COLORS.White,
+		UDim2.new(0, nameX, 0.13, 0),
+		UDim2.new(1, -nameX - ROW_EDGE - tagW, 0.37, 0),
+		top,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
+	)
+
+	local level = `<font color="#{COLORS.SteelLight:ToHex()}">LV {data.level}</font>`
+	if vip then
+		local called = if data.vip == #VipConfig.LEVELS then VipConfig.TITLE else `VIP {data.vip}`
+		level = `<font color="#{vip.light:ToHex()}">{called}</font>   {level}`
+	end
+	local levels = SuperheroTheme.text(
+		"Levels",
+		level,
+		COLORS.White,
+		UDim2.new(0, left, 0.57, 0),
+		UDim2.new(0.71, -left, 0.29, 0),
+		top,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
+	)
+	levels.RichText = true
+
+	-- The icon stands right before the number, however long that is.
+	local power =
+		MenuKit.frame("Power", COLORS.White, UDim2.new(0.73, 0, 0.55, 0), UDim2.new(0.27, -ROW_EDGE, 0.33, 0), top)
+	power.BackgroundTransparency = 1
+	power.ZIndex = 7
+	local line = Instance.new("UIListLayout")
+	line.FillDirection = Enum.FillDirection.Horizontal
+	line.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	line.VerticalAlignment = Enum.VerticalAlignment.Center
+	line.SortOrder = Enum.SortOrder.LayoutOrder
+	line.Padding = UDim.new(0, 4)
+	line.Parent = power
+	local icon = SuperheroTheme.icon("Icon", UiIcons.Power, UDim2.new(), UDim2.fromScale(1, 1), power, true)
+	icon.LayoutOrder = 1
+	icon.ZIndex = 7
+	local number = SuperheroTheme.text(
+		"Number",
+		PlayerCard.short(data.power),
+		COLORS.GoldLight,
+		UDim2.new(),
+		UDim2.fromScale(0, 1),
+		power,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.5, zIndex = 7 }
+	)
+	number.LayoutOrder = 2
+	number.TextScaled = false
+	number.TextSize = math.floor(rowH * 0.27)
+	number.AutomaticSize = Enum.AutomaticSize.X
+end
+
 local function rebuild(list: PlayersList)
 	for _, child in list.list:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -231,53 +333,40 @@ local function rebuild(list: PlayersList)
 
 		local row = MenuKit.blankButton(
 			`Player{index}`,
-			if mine then MINE_COLOR elseif isOpen then OPEN_COLOR else ROW_COLOR,
+			COLORS.White,
 			UDim2.fromScale(0, 0),
 			UDim2.new(1, -8, 0, height),
 			list.list
 		)
 		row.LayoutOrder = index
 		row.ZIndex = 4
+		SuperheroTheme.gradient(
+			row,
+			if isOpen then OPEN_TOP else ROW_TOP,
+			if isOpen then OPEN_BOTTOM else ROW_BOTTOM,
+			90
+		)
+		-- A plain outline, no metal frame (owner, 2026-12-22). The open row's is lit.
 		SuperheroTheme.stroke(row, if isOpen then COLORS.CyanLight else COLORS.Ink, 2)
 
 		local top = Instance.new("Frame")
 		top.Name = "Top"
 		top.BackgroundTransparency = 1
 		top.Size = UDim2.new(1, 0, 0, list.rowH)
-		top.ZIndex = 4
+		top.ZIndex = 6
 		top.Parent = row
-
-		local lead = data.team[1]
-		local picture = MenuKit.portrait("Picture", UDim2.new(0, 4, 0.1, 0), UDim2.fromScale(0.8, 0.8), top, true)
-		picture.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		picture.ZIndex = 5
-		PlayerCard.showPortrait(picture, lead)
-
-		local name = string.upper(data.displayName) .. (if mine then "  (YOU)" else "")
-		-- VIP's gold tag in front of the name.
-		local vip = if data.vip then `<font color="{VIP_GOLD}">[VIP]</font> ` else ""
-		local nameLabel = SuperheroTheme.text(
-			"Name",
-			vip .. name,
-			COLORS.White,
-			UDim2.new(0, list.rowH + 6, 0.1, 0),
-			UDim2.new(1, -list.rowH - 14, 0.42, 0),
-			top,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 5 }
-		)
-		nameLabel.TextScaled = true
-		nameLabel.RichText = true
-		SuperheroTheme.text(
-			"Numbers",
-			`LV {data.level}     POWER {PlayerCard.short(data.power)}`,
-			COLORS.GoldLight,
-			UDim2.new(0, list.rowH + 6, 0.56, 0),
-			UDim2.new(1, -list.rowH - 14, 0.32, 0),
-			top,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 5 }
-		)
+		fillRow(top, data, mine, list.rowH)
 
 		if isOpen then
+			local actions = MenuKit.frame(
+				"Actions",
+				COLORS.White,
+				UDim2.new(0, ROW_EDGE, 0, list.rowH - 2),
+				UDim2.new(1, -ROW_EDGE * 2, 0, list.openExtra - 6),
+				row
+			)
+			actions.BackgroundTransparency = 1
+			actions.ZIndex = 6
 			local locked = tradeLocked(list, data)
 			local buttons: { { text: string, palette: SuperheroTheme.ButtonPalette } } = {}
 			if not mine then
@@ -285,16 +374,16 @@ local function rebuild(list: PlayersList)
 				table.insert(buttons, { text = "TRADE", palette = TRADE_PALETTE })
 			end
 			table.insert(buttons, { text = "INSPECT", palette = INSPECT_PALETTE })
-			local slots = 3
-			local width = 1 / slots
+			-- Side by side across the row; your own row's one button takes all of it.
+			local gap = 6
+			local width = 1 / #buttons
 			for slot, choice in buttons do
-				local column = if #buttons == 1 then slots else slot
 				local button = SuperheroTheme.arcadeButton({
 					name = choice.text,
 					text = if choice.text == "TRADE" and locked then TradeMenu.LOCK_TEXT else choice.text,
-					position = UDim2.new((column - 1) * width + 0.015, 0, 0, list.rowH),
-					size = UDim2.new(width - 0.03, 0, 0, list.openExtra - 6),
-					parent = row,
+					position = UDim2.fromScale((slot - 1) * width, 0),
+					size = UDim2.new(width, if slot < #buttons then -gap else 0, 1, 0),
+					parent = actions,
 					palette = if choice.text == "TRADE" and locked
 						then SuperheroTheme.PALETTES.AutoOff
 						else choice.palette,
@@ -338,8 +427,8 @@ local function place(list: PlayersList, viewW: number, viewH: number, topbarRigh
 	list.panel.root.Position = UDim2.fromOffset(layout.gemsRightX - panelW, panelTop)
 	list.panel.root.Size = UDim2.fromOffset(panelW, panelH)
 
-	list.rowH = math.max(30, math.round(viewH * 0.085))
-	list.openExtra = math.max(24, math.round(viewH * 0.065))
+	list.rowH = math.max(34, math.round(viewH * 0.095))
+	list.openExtra = math.max(30, math.round(viewH * 0.065))
 	if list.panel.root.Visible then
 		rebuild(list)
 	end
@@ -467,8 +556,14 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 	scroll.Parent = panel.body
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 5)
+	layout.Padding = UDim.new(0, 7)
 	layout.Parent = scroll
+	-- Room for the rows' outlines, which reach a little past them.
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 3)
+	padding.PaddingBottom = UDim.new(0, 3)
+	padding.PaddingLeft = UDim.new(0, 3)
+	padding.Parent = scroll
 
 	local list: PlayersList = {
 		remote = remote,
@@ -479,7 +574,9 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 		header = header,
 		hint = hint,
 		list = scroll,
-		card = PlayerCard.create(menuLayer),
+		card = PlayerCard.create(menuLayer, function(pick, value)
+			remote:FireServer(pick, value)
+		end),
 		cards = {},
 		openRow = nil,
 		inspecting = nil,
@@ -523,9 +620,24 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 		end
 	end)
 
-	remote.OnClientEvent:Connect(function(kind: string, cards: any)
-		if kind == "List" and typeof(cards) == "table" then
-			list.cards = cards :: { PlayerCardData }
+	-- "List" brings everyone's cards, "Look" your own picture (CardLook) after you change it. Both
+	-- bring what you can pick.
+	remote.OnClientEvent:Connect(function(kind: string, value: any, choices: any)
+		if typeof(choices) == "table" then
+			list.card.picker.update(choices)
+		end
+		if kind == "Look" and typeof(value) == "table" then
+			for _, data in list.cards do
+				if data.userId == Players.LocalPlayer.UserId then
+					data.icon = value.icon
+					data.vipBorder = value.vipBorder
+					data.vipCrown = value.vipCrown
+				end
+			end
+		elseif kind == "List" and typeof(value) == "table" then
+			list.cards = value :: { PlayerCardData }
+		end
+		if kind == "Look" or kind == "List" then
 			if list.panel.root.Visible then
 				rebuild(list)
 			end

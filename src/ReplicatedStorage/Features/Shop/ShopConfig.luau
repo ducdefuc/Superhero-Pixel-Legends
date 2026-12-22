@@ -42,7 +42,7 @@ local ShopConfig = {
 	AUCTION_SLOT_PRODUCT = 3747383675,
 	AUCTION_SLOT_PRICE = 50,
 	-- The shop's tabs, left to right.
-	TABS = { "Infinity", "Passes" },
+	TABS = { "Infinity", "Passes", "Vip" },
 
 	-- The order the passes show in. Ids are what the save keeps (SaveData.passes).
 	PASS_ORDER = {
@@ -58,13 +58,14 @@ local ShopConfig = {
 		"InstantEmblem",
 		"BiggerBag",
 		"BiggerPetBag",
+		"MultiSell",
 	},
 
 	PASSES = {
 		VIP = {
 			id = "VIP",
 			name = "VIP",
-			blurb = "+25% GEMS, A DAILY 2,000 GEMS + 5 INFINITY GEMS AND A GOLD VIP TAG",
+			blurb = "UNLOCKS 15 VIP LEVELS: MORE GEMS, XP AND ORE, A DAILY GIFT AND A CROWN",
 			price = 199,
 			gamePassId = 2128964462,
 			giftProductId = 3747383794,
@@ -182,6 +183,16 @@ local ShopConfig = {
 			top = Color3.fromRGB(24, 160, 140),
 			deep = Color3.fromRGB(8, 66, 60),
 		},
+		MultiSell = {
+			id = "MultiSell",
+			name = "MULTI SELL PETS",
+			blurb = "SELL MANY PETS IN ONE GO",
+			price = 39,
+			gamePassId = 2132748113,
+			giftProductId = 3749742875,
+			top = Color3.fromRGB(210, 66, 104),
+			deep = Color3.fromRGB(88, 16, 46),
+		},
 	} :: { [string]: Pass },
 
 	-- The Infinity Gem packs, smallest first.
@@ -202,10 +213,7 @@ local ShopConfig = {
 	-- The first buy of each pack gives this many times its gems.
 	FIRST_BUY_TIMES = 2,
 
-	-- What the passes change.
-	VIP_GEMS = 0.25,
-	VIP_GIFT_GEMS = 2000,
-	VIP_GIFT_INFINITY = 5,
+	-- What the passes change (VIP's part grows with the VIP level: VipConfig.LEVELS).
 	DOUBLE_GEMS = 2,
 	-- Friends in the same server: each adds FRIEND_GEMS to the gems a fight pays, counting up to
 	-- FRIEND_MAX of them (+25%). Not a pass, but it stacks with them the same way (Passes.gemTimes).

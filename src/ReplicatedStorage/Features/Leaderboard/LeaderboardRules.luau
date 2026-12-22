@@ -1,0 +1,360 @@
+--!strict
+-- The leaderboards' rules on plain data (docs/LEADERBOARD.md), for the server, the page and the
+-- tests: a score is one whole number (all an OrderedDataStore holds), so LEVEL and WAVE pack their
+-- tie-break under the number shown. Also the ranks, this server's own players put into a board, and
+-- the numbers as text.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
+local LeaderboardConfig = require(script.Parent.LeaderboardConfig)
+local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+
+-- What a save scores with (LeaderboardProgress.numbers).
+export type Numbers = {
+	power: number,
+	level: number,
+	-- XP toward the next level.
+	xp: number,
+	wave: number,
+	-- When the best wave last went up (os.time).
+	waveAt: number,
+	-- The strongest hero's power.
+	hero: number,
+	summons: number,
+	playtime: number,
+}
+
+-- A player's score on each board, by board id.
+export type Scores = { [string]: number }
+
+export type Row = { userId: number, score: number }
+
+-- What the boards show about a player, kept in a DataStore for when they're away: their player card,
+-- their strongest hero, and when they were last here (os.time).
+export type Card = {
+	player: PlayerDataTypes.PlayerCard,
+	hero: PlayerDataTypes.CardHero?,
+	seen: number,
+}
+
+-- What a row's picture and name need from a card.
+export type RowHero = { heroId: string, ascended: boolean?, level: number, grade: number }
+
+-- A row as the page gets it. Without a name its card isn't in (yet).
+export type RowView = {
+	rank: number,
+	userId: number,
+	value: number,
+	name: string?,
+	-- Their picture as they made it: the hero, border and crown.
+	look: PlayerDataTypes.CardLook?,
+	-- The HERO board only.
+	hero: RowHero?,
+}
+
+-- The player's own number and picture, and their rank (nil outside the board).
+export type You = {
+	rank: number?,
+	value: number,
+	look: PlayerDataTypes.CardLook?,
+	-- The HERO board only.
+	hero: RowHero?,
+}
+
+-- Part of a board as the page gets it (LeaderboardService's "Board").
+export type BoardView = {
+	board: string,
+	-- The place the first row has in the list, and how many rows the board has.
+	from: number,
+	total: number,
+	rows: { RowView },
+	-- Whether some rows' cards are still being read: the same rows come again with them.
+	waiting: boolean,
+	-- The player's own row, nil until their save is loaded.
+	you: You?,
+	-- The last place's number on a full board: what it takes to get in.
+	last: number?,
+}
+
+local LeaderboardRules = {}
+
+-- Room under a level for its XP, and under a wave for the time it was reached.
+local XP_SPAN = 1e9
+local TIME_SPAN = 1e10
+-- The largest whole number Luau keeps exact.
+local MAX_SCORE = 2 ^ 53 - 1
+
+local boards: { [string]: LeaderboardConfig.Board } = {}
+for _, board in LeaderboardConfig.BOARDS do
+	boards[board.id] = board
+end
+
+-- The board with this id, nil if there isn't one (ids come from the client too).
+function LeaderboardRules.board(id: unknown): LeaderboardConfig.Board?
+	return if typeof(id) == "string" then boards[id] else nil
+end
+
+-- `value` as a whole number from 0 to `most`; 0 for anything that isn't a number.
+local function whole(value: unknown, most: number): number
+	if typeof(value) ~= "number" or value ~= value then
+		return 0
+	end
+	return math.clamp(math.floor(value), 0, most)
+end
+
+-- The player's score on every board. A 0 isn't sent.
+function LeaderboardRules.scores(numbers: Numbers): Scores
+	local level = whole(numbers.level, MAX_SCORE // XP_SPAN - 1)
+	local wave = whole(numbers.wave, MAX_SCORE // TIME_SPAN - 1)
+	-- An earlier time leaves more under the wave. At least 1, so it never reaches the next wave.
+	local at = math.max(whole(numbers.waveAt, TIME_SPAN - 1), 1)
+	return {
+		Power = whole(numbers.power, MAX_SCORE),
+		Level = if level > 0 then level * XP_SPAN + whole(numbers.xp, XP_SPAN - 1) else 0,
+		Wave = if wave > 0 then wave * TIME_SPAN + (TIME_SPAN - at) else 0,
+		Hero = whole(numbers.hero, MAX_SCORE),
+		Summons = whole(numbers.summons, MAX_SCORE),
+		Playtime = whole(numbers.playtime, MAX_SCORE),
+	}
+end
+
+-- The number a board shows for a score: the level or wave without its tie-break.
+function LeaderboardRules.value(boardId: string, score: number): number
+	if boardId == "Level" then
+		return score // XP_SPAN
+	elseif boardId == "Wave" then
+		return score // TIME_SPAN
+	end
+	return score
+end
+
+-- Highest score first; equal scores in the order of their user ids, so every server agrees.
+local function above(a: Row, b: Row): boolean
+	if a.score ~= b.score then
+		return a.score > b.score
+	end
+	return a.userId < b.userId
+end
+
+-- `rows` as read from the store (at most `size`), with `here`'s newer scores (by user id) in place
+-- of the stored ones. On a full board a player whose score fell below the last place read drops off:
+-- others who weren't read may be above them.
+function LeaderboardRules.merge(rows: { Row }, here: { [number]: number }, size: number): { Row }
+	local floor = 0
+	if #rows >= size then
+		floor = math.huge
+		for _, row in rows do
+			floor = math.min(floor, row.score)
+		end
+	end
+	local merged: { Row } = {}
+	for _, row in rows do
+		if here[row.userId] == nil then
+			table.insert(merged, { userId = row.userId, score = row.score })
+		end
+	end
+	for userId, score in here do
+		if score > 0 and score >= floor then
+			table.insert(merged, { userId = userId, score = score })
+		end
+	end
+	table.sort(merged, above)
+	while #merged > size do
+		table.remove(merged)
+	end
+	return merged
+end
+
+-- Each row's rank: equal scores share one, and the next rank skips past them (1, 2, 2, 4).
+function LeaderboardRules.ranks(rows: { Row }): { number }
+	local ranks: { number } = {}
+	for index, row in rows do
+		local before = rows[index - 1]
+		ranks[index] = if before and before.score == row.score then ranks[index - 1] else index
+	end
+	return ranks
+end
+
+local function commas(value: number): string
+	local text = string.format("%.0f", value)
+	local grouped = text:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return if grouped:sub(1, 1) == "," then grouped:sub(2) else grouped
+end
+
+-- A board's number as the page shows it: 1,234,567, LV 57, WAVE 124 or 123H 45M.
+function LeaderboardRules.text(boardId: string, value: number): string
+	if boardId == "Level" then
+		return `LV {commas(value)}`
+	elseif boardId == "Wave" then
+		return `WAVE {commas(value)}`
+	elseif boardId == "Playtime" then
+		local minutes = value // 60
+		return if minutes >= 60 then `{commas(minutes // 60)}H {minutes % 60}M` else `{minutes}M`
+	end
+	return commas(value)
+end
+
+-- Seconds since a player was last here, in words.
+function LeaderboardRules.ago(seconds: number): string
+	local minutes = seconds // 60
+	if minutes < 1 then
+		return "JUST NOW"
+	end
+	local value, unit = minutes, "MINUTE"
+	if minutes >= 60 * 24 then
+		value, unit = minutes // (60 * 24), "DAY"
+	elseif minutes >= 60 then
+		value, unit = minutes // 60, "HOUR"
+	end
+	return `{commas(value)} {unit}{if value == 1 then "" else "S"} AGO`
+end
+
+-- A player's picture. Cards from before the border and crown could be picked have their own level's.
+local function look(card: Card?): PlayerDataTypes.CardLook?
+	if card == nil then
+		return nil
+	end
+	local player = card.player
+	return {
+		icon = player.icon,
+		vipBorder = player.vipBorder or player.vip,
+		vipCrown = player.vipCrown or player.vip,
+	}
+end
+
+-- The strongest hero for a row, on the HERO board.
+local function rowHero(boardId: string, card: Card?): RowHero?
+	local hero = if card and boardId == "Hero" then card.hero else nil
+	return if hero
+		then { heroId = hero.heroId, ascended = hero.ascended, level = hero.level, grade = hero.grade }
+		else nil
+end
+
+-- The rows from place `from` of a board, for the player `userId` whose own score on it is `score`
+-- (nil until their save is loaded). `cards` are the ones in so far, by user id: the rows' and
+-- the player's own.
+function LeaderboardRules.view(
+	boardId: string,
+	rows: { Row },
+	from: number,
+	cards: { [number]: Card },
+	userId: number,
+	score: number?
+): BoardView
+	local ranks = LeaderboardRules.ranks(rows)
+	local shown: { RowView } = {}
+	for index = from, math.min(from + LeaderboardConfig.PAGE - 1, #rows) do
+		local row = rows[index]
+		local card = cards[row.userId]
+		table.insert(shown, {
+			rank = ranks[index],
+			userId = row.userId,
+			value = LeaderboardRules.value(boardId, row.score),
+			name = if card then card.player.displayName else nil,
+			look = look(card),
+			hero = rowHero(boardId, card),
+		})
+	end
+	local mine = cards[userId]
+	local rank: number? = nil
+	for index, row in rows do
+		if row.userId == userId then
+			rank = ranks[index]
+			break
+		end
+	end
+	return {
+		board = boardId,
+		from = from,
+		total = #rows,
+		rows = shown,
+		waiting = false,
+		you = if score
+			then {
+				rank = rank,
+				value = LeaderboardRules.value(boardId, score),
+				look = look(mine),
+				hero = rowHero(boardId, mine),
+			}
+			else nil,
+		last = if #rows >= LeaderboardConfig.SIZE then LeaderboardRules.value(boardId, rows[#rows].score) else nil,
+	}
+end
+
+-- A stored hero with only what's in the game now, nil if the hero isn't.
+local function cleanHero(raw: any): PlayerDataTypes.CardHero?
+	if typeof(raw) ~= "table" or typeof(raw.heroId) ~= "string" or HeroDefinitions[raw.heroId] == nil then
+		return nil
+	end
+	local gear = {}
+	for _, piece in if typeof(raw.gear) == "table" then raw.gear else {} do
+		if typeof(piece) == "table" and typeof(piece.gearId) == "string" and GearDefinitions[piece.gearId] then
+			table.insert(gear, piece)
+		end
+	end
+	return {
+		heroId = raw.heroId,
+		ascended = if raw.ascended == true then true else nil,
+		bondLevel = math.max(whole(raw.bondLevel, 1000), 1),
+		level = math.max(whole(raw.level, 1000), 1),
+		grade = whole(raw.grade, 1000),
+		emblem = if typeof(raw.emblem) == "string" and EmblemDefinitions[raw.emblem] then raw.emblem else nil,
+		gear = gear,
+	}
+end
+
+-- A card as read from the DataStore, or nil if it's no good. Cards can be old: heroes, gear and pets
+-- that have left the game since are taken out, so the page never meets one.
+function LeaderboardRules.cleanCard(raw: any): Card?
+	if typeof(raw) ~= "table" or typeof(raw.player) ~= "table" then
+		return nil
+	end
+	local player = raw.player
+	if typeof(player.userId) ~= "number" or typeof(player.name) ~= "string" then
+		return nil
+	end
+	local team = {}
+	for _, saved in if typeof(player.team) == "table" then player.team else {} do
+		local hero = cleanHero(saved)
+		if hero then
+			table.insert(team, hero)
+		end
+	end
+	local pet = player.pet
+	local icon = player.icon
+	local vip = whole(player.vip, 1000)
+	return {
+		player = {
+			userId = player.userId,
+			name = player.name,
+			displayName = if typeof(player.displayName) == "string" then player.displayName else player.name,
+			level = whole(player.level, MAX_SCORE),
+			power = whole(player.power, MAX_SCORE),
+			bestWave = whole(player.bestWave, MAX_SCORE),
+			raidsWon = whole(player.raidsWon, MAX_SCORE),
+			playtime = whole(player.playtime, MAX_SCORE),
+			icon = if typeof(icon) == "table"
+					and typeof(icon.heroId) == "string"
+					and HeroDefinitions[icon.heroId]
+				then { heroId = icon.heroId, ascended = if icon.ascended == true then true else nil }
+				else nil,
+			team = team,
+			pet = if typeof(pet) == "table"
+					and typeof(pet.petId) == "string"
+					and PetDefinitions[pet.petId]
+				then pet
+				else nil,
+			vip = vip,
+			vipBorder = if player.vipBorder == nil then nil else whole(player.vipBorder, vip),
+			vipCrown = if player.vipCrown == nil then nil else whole(player.vipCrown, vip),
+		},
+		hero = cleanHero(raw.hero),
+		seen = whole(raw.seen, MAX_SCORE),
+	}
+end
+
+return LeaderboardRules

@@ -2014,7 +2014,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				val = tostring(pay.scrolls),
 				color = C.GoldLight,
 			},
-			{ icon = Icons.Ore, val = tostring(pay.ore), color = C.OffWhite },
+			{ icon = Icons.Ore, val = tostring(Passes.ore(data, pay.ore)), color = C.OffWhite },
 			{ icon = Icons.Emblem, val = tostring(pay.tokens), color = C.PurpleLight },
 		}
 		local curAreaX = 0.370

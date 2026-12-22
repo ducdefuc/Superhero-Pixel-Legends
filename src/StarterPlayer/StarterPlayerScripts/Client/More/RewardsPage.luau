@@ -59,6 +59,11 @@ export type RewardsPage = {
 
 local RewardsPage = {}
 
+-- The tabs' places in the tab bar. Each has a red dot while something in it can be claimed.
+local DAILY_TAB = 1
+local QUESTS_TAB = 2
+local ACHIEVEMENTS_TAB = 3
+
 -- List places in the QUESTS tab: the daily header, its rows and bonus, then the weekly ones.
 local DAILY_ORDER = 0
 local WEEKLY_ORDER = 100
@@ -427,6 +432,7 @@ function RewardsPage.setData(page: RewardsPage, view: RewardsView)
 		card.tag.TextColor3 = if isToday then COLORS.GoldLight else COLORS.EmeraldLight
 	end
 	page.dailyClaim.root.Visible = not view.dailyClaimed
+	page.tabs.setNotify(DAILY_TAB, not view.dailyClaimed)
 
 	-- QUESTS: rebuilt when the day's or week's quests change.
 	local ids = {}
@@ -475,6 +481,7 @@ function RewardsPage.setData(page: RewardsPage, view: RewardsView)
 		page.weekBonusRow.claim.root.Visible = false
 	end
 	page.questClaimAll.root.Visible = ready > 0
+	page.tabs.setNotify(QUESTS_TAB, ready > 0)
 
 	-- ACHIEVEMENTS.
 	local claimedTotal, readyTotal = 0, 0
@@ -502,6 +509,7 @@ function RewardsPage.setData(page: RewardsPage, view: RewardsView)
 	end
 	page.achievementFooter.Text = `ACHIEVEMENTS CLAIMED {claimedTotal} / {#RewardsConfig.ACHIEVEMENTS}`
 	page.achievementClaimAll.root.Visible = readyTotal > 0
+	page.tabs.setNotify(ACHIEVEMENTS_TAB, readyTotal > 0)
 end
 
 -- Updates the countdowns to the next day (`now`: the server's time).

@@ -452,6 +452,20 @@ ARMOR_FRAME_PALETTES = {
         rgba(126, 148, 188),
         rgba(64, 78, 110),
     ),
+    # Silver: the gold frame's light and shade without its color, for tinting (a VIP level's color on
+    # the player card). Steel is half as bright, so a tint on it goes dull.
+    "slice_raid_frame_silver": (
+        rgba(255, 255, 255),
+        rgba(222, 222, 226),
+        rgba(150, 150, 160),
+        rgba(94, 94, 106),
+        rgba(255, 255, 255),
+        rgba(236, 236, 240),
+        rgba(128, 128, 140),
+        rgba(255, 255, 255),
+        rgba(246, 246, 250),
+        rgba(156, 156, 166),
+    ),
 }
 
 

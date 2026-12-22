@@ -202,6 +202,7 @@ export type BossRushMenu = {
 	firstClearTitle: TextLabel,
 	firstClearIcons: Frame,
 	firstClearGems: TextLabel,
+	firstClearOre: TextLabel,
 	rulesGearTitle: TextLabel,
 	footer: TextLabel,
 	start: SuperheroTheme.ArcadeButton,
@@ -494,7 +495,7 @@ local function refreshLeftColumn(menu: BossRushMenu)
 
 		local added = BossRushRules.bossPile(boss.number)
 		menu.pileGemsLabel.Text = `+{SuperheroTheme.withCommas(Passes.gems(menu.view, added.gems))}`
-		menu.pileOreLabel.Text = `+{added.ore}`
+		menu.pileOreLabel.Text = `+{Passes.ore(menu.view, added.ore)}`
 		menu.pileTokensLabel.Text = `+{added.emblemTokens}`
 	end
 
@@ -645,6 +646,7 @@ local function refreshBottomBar(menu: BossRushMenu)
 	menu.seedSubLabel.Text = `+{BossRushConfig.SEEDS_PER_CLEAR} PER FULL CLEAR  •  {need} CRAFT DIVINE`
 
 	menu.firstClearGems.Text = `+{SuperheroTheme.withCommas(Passes.gems(view, BossRushConfig.FIRST_CLEAR.gems))}`
+	menu.firstClearOre.Text = `+{Passes.ore(view, BossRushConfig.FIRST_CLEAR.ore)}`
 	menu.rulesGearTitle.Text = gearRulesTitle(view)
 	if view and view.bossRush.firstCleared then
 		menu.firstClearTitle.Text = "FIRST CLEAR: CLAIMED"
@@ -2013,9 +2015,11 @@ local function buildBottomRow(menu: BossRushMenu, content: Frame)
 			bonusRow,
 			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
 		)
-		-- refreshBottomBar shows the gems with VIP and 2x GEMS counted.
+		-- refreshBottomBar shows the gems with VIP and 2x GEMS counted, and the ore with VIP's.
 		if spec.icon == UiIcons.Gem then
 			menu.firstClearGems = value
+		elseif spec.icon == UiIcons.Ore then
+			menu.firstClearOre = value
 		end
 	end
 

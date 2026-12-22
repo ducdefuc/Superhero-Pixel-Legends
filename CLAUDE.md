@@ -40,6 +40,8 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Auction House:** for the Auction House (listing, bidding, MAIL, the shared store, what's
   tradeable), read `docs/AUCTION_HOUSE.md` first; its batches are AH1 to AH7 and its Status table
   is there.
+- **Leaderboard:** for the leaderboards (the six boards, the shared stores, the page), read
+  `docs/LEADERBOARD.md` first; its batches are LB1 to LB3 and its Status table is there.
 - **Building in batches:** use the `build-batch` skill. The build order and the Status table are in
   `docs/BUILD_PLAN.md`; one batch per session, and update the Status table after each batch.
 - **Checks:** Selene and StyLua on changed files plus a Rojo build run automatically when you finish

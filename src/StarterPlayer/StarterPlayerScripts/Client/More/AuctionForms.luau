@@ -162,7 +162,7 @@ function Forms.sell(root, v, inspect, submit)
 			)
 		end
 		if v.used >= v.slots then
-			if v.slots < C.MAX_SLOTS then
+			if v.canBuySlot then
 				text(panel, "ALL SLOTS IN USE", 0.04, 0.855, 0.39, 0.057, P.CrimsonLight)
 				button(panel, Forms.price, 0.45, 0.822, 0.5, 0.122, "Gold", function()
 					submit("Slot", { id = "" })

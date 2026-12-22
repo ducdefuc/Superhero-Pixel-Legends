@@ -18,6 +18,8 @@ export type TabBar = {
 	root: Frame,
 	buttons: { SuperheroTheme.ArcadeButton },
 	select: (index: number) -> (),
+	-- Shows or hides the red dot on a tab's corner (something in it can be claimed).
+	setNotify: (index: number, visible: boolean) -> (),
 }
 
 export type List = {
@@ -245,6 +247,7 @@ function MoreKit.tabBar(
 ): TabBar
 	local root = MoreKit.frame("Tabs", position, size, parent, 7)
 	local buttons: { SuperheroTheme.ArcadeButton } = {}
+	local dots: { ImageLabel } = {}
 	local gap = 0.012
 	local width = (1 - gap * (#labels - 1)) / #labels
 	local function choose(index: number)
@@ -267,8 +270,28 @@ function MoreKit.tabBar(
 			onSelect(index)
 		end)
 		table.insert(buttons, button)
+		-- The game's red dot, on the tab's left corner like the UPGRADE cards': a menu's X covers the
+		-- last tab's right one.
+		local dot = SuperheroTheme.icon(
+			"NotifyDot",
+			UiIcons.NotifyBadge,
+			UDim2.fromOffset(4, 4),
+			UDim2.fromOffset(16, 16),
+			button.root,
+			true
+		)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Visible = false
+		dot.ZIndex = 12
+		table.insert(dots, dot)
 	end
-	return { root = root, buttons = buttons, select = choose }
+	local function setNotify(index: number, visible: boolean)
+		local dot = dots[index]
+		if dot then
+			dot.Visible = visible
+		end
+	end
+	return { root = root, buttons = buttons, select = choose, setNotify = setNotify }
 end
 
 -- A scrolling list whose rows are stacked by a UIListLayout and sized by `layout`: each row as tall

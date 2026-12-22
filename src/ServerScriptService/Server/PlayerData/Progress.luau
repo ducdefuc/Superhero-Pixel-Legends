@@ -35,6 +35,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
@@ -67,6 +68,7 @@ function Progress.template(): SaveData
 		teamPresets = {},
 		activePreset = 1,
 		bestWave = 0,
+		bestWaveAt = 0,
 		checkpoint = 1,
 		settings = SettingsConfig.defaults(),
 		auction = AuctionRules.new(),
@@ -97,6 +99,7 @@ function Progress.template(): SaveData
 		bondingHero = "",
 		equippedTitleHero = "",
 		equippedBorderHero = "",
+		iconHero = "",
 		lastSeen = 0,
 		playtime = 0,
 		bossRush = BossRushRules.newSave(),
@@ -113,6 +116,7 @@ function Progress.template(): SaveData
 		beatFloorDay = 0,
 		beatFloorUsed = 0,
 		vipGiftDay = 0,
+		vip = VipRules.newSave(),
 	}
 end
 
@@ -164,6 +168,13 @@ function Progress.normalize(data: SaveData)
 			hero.ascended = nil
 		end
 	end
+	-- When the best wave was reached: now, for a save from before it was kept.
+	local reached = (data :: any).bestWaveAt
+	local now = os.time()
+	data.bestWaveAt = if data.bestWave <= 0
+		then 0
+		elseif typeof(reached) == "number" and reached >= 1 then math.min(math.floor(reached), now)
+		else now
 	-- The equipped pet has to be one the player owns.
 	local equipped = false
 	for _, pet in data.pets do
@@ -342,6 +353,14 @@ function Progress.normalize(data: SaveData)
 	end
 	data.equippedBorderHero = borderHero
 
+	-- The player's icon must be a hero they own; saves from before it follow the team's lead hero.
+	local iconHero = looseData.iconHero
+	data.iconHero = if typeof(iconHero) == "string"
+			and data.heroes[iconHero]
+			and HeroDefinitions[iconHero]
+		then iconHero
+		else ""
+
 	-- MORE: settings from before a setting existed get its default, and the rewards' tables are
 	-- filled in (SettingsConfig, RewardsProgress).
 	data.settings = SettingsConfig.normalize((data :: any).settings)
@@ -356,6 +375,7 @@ function Progress.normalize(data: SaveData)
 		end
 	end
 	data.passes = cleanPasses
+	VipRules.normalize(data)
 	if typeof(data.infinityGems) ~= "number" or data.infinityGems ~= data.infinityGems then
 		data.infinityGems = 0
 	end
@@ -633,6 +653,16 @@ function Progress.toggleBondBorder(data: SaveData, heroId: string): boolean
 	return true
 end
 
+-- Picks `heroId`, which must be owned, as the player's icon ("" follows the team's lead hero).
+-- Returns whether it could.
+function Progress.setIconHero(data: SaveData, heroId: string): boolean
+	if heroId ~= "" and (data.heroes[heroId] == nil or HeroDefinitions[heroId] == nil) then
+		return false
+	end
+	data.iconHero = heroId
+	return true
+end
+
 -- The Infinite run was lost on `wave`: it starts again from its checkpoint (wave 1 without
 -- checkpoints).
 function Progress.runLost(data: SaveData, wave: number)
@@ -643,12 +673,14 @@ end
 function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	local boss = Waves.isBossWave(wave)
 	local firstTime = wave > data.bestWave
-	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), milestones too.
+	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), milestones too. The hero XP comes from
+	-- the XP before VIP's player XP, which has its own VIP boost.
+	local baseXp = PlayerDataConfig.XP_PER_WAVE_NUMBER * wave
 	local milestone = Passes.gems(data, if firstTime then PlayerDataConfig.MILESTONE_GEMS[wave] or 0 else 0)
 	local milestoneEggs = if firstTime then PetConfig.MILESTONE_EGGS[wave] or 0 else 0
 	local rewards: WaveRewards = {
 		gems = Passes.gems(data, PlayerDataConfig.waveGems(wave, boss)) + milestone,
-		xp = PlayerDataConfig.XP_PER_WAVE_NUMBER * wave,
+		xp = Passes.playerXp(data, baseXp),
 		smallScrolls = PlayerDataConfig.WAVE_SMALL_SCROLLS,
 		mediumScrolls = (if boss then PlayerDataConfig.BOSS_MEDIUM_SCROLLS else 0)
 			+ (if wave >= PlayerDataConfig.WAVE_MEDIUM_FROM then PlayerDataConfig.WAVE_MEDIUM_SCROLLS else 0),
@@ -675,7 +707,7 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	data.scrolls.medium += rewards.mediumScrolls
 	rewards.levelsGained = Progress.addXp(data, rewards.xp)
 	-- The team's heroes level by fighting too.
-	rewards.heroXp = math.floor(rewards.xp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
+	rewards.heroXp = math.floor(baseXp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
 	rewards.heroLevels = Progress.teamXp(data, rewards.heroXp)
 	-- Bond XP: grows the active bonded hero on the equipped team, auto-picking the first unmaxed
 	-- hero on the team when none is set (and moving on to the next one as soon as it hits max).
@@ -694,7 +726,10 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 		rewards.bondXp = bondGain
 		rewards.bondLevelsGained = Progress.addBondXp(data, bondHero, bondGain)
 	end
-	data.bestWave = math.max(data.bestWave, wave)
+	if firstTime then
+		data.bestWave = wave
+		data.bestWaveAt = os.time()
+	end
 	-- The wave a defeat (or coming back later) restarts from.
 	-- Without checkpoints (BattleConfig.CHECKPOINTS) the save keeps the run's next wave, so coming
 	-- back or leaving story mode resumes it; a defeat puts it back to 1 (Progress.runLost).
@@ -1041,6 +1076,7 @@ function Progress.view(data: SaveData): PlayerView
 		packsBought = table.clone(data.packsBought),
 		beatFloorUsed = if data.beatFloorDay == RewardsConfig.dayOf(os.time()) then data.beatFloorUsed else 0,
 		vipGiftReady = Passes.has(data, "VIP") and data.vipGiftDay < RewardsConfig.dayOf(os.time()),
+		vip = VipRules.view(data),
 		friendsHere = Passes.friendsHere(data),
 	}
 end
