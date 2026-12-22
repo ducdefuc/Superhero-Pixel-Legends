@@ -108,15 +108,9 @@ Fighting time at 3x to reach each bag step (damage bags only, in one window):
 A window is 4 hours, so a new player reaches 2 bags at most and a Middle team about 4. Strong
 and maxed teams reach the top step within the hour.
 
-**One player alone.** Whoever is alone on the leaderboard is #1, worth 5 extra bags. He always
-escapes, so the bags are halved and rounded up:
-
-- one fight of any damage pays 3 bags;
-- 5M damage pays 4;
-- 100M pays 5, the most one player alone gets from a window.
-
-With six windows a day, that is 18 to 30 bags a day for a player who plays every window. If he
-fell, the same player would get his damage bags plus 5, up to 10.
+**One player alone.** Whoever is alone on the leaderboard is #1, worth 10 extra bags (`TOP_EXTRA`). Bags are paid
+in full even when he escapes, so with today's steps (2026-12-22) one fight of any damage pays 10 bags, 1M pays
+11 and 650M pays 15, the most without the 2x DROPS pass.
 
 ## What 25 billion HP means
 

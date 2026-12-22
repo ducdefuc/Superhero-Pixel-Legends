@@ -18,12 +18,13 @@ class P:
 KITS = {}
 
 
-def H(hero_id, build, verdict, why, ult, look, passive, asc_ult=None, asc_passive=None):
-    """One hero's kit. Secret and Divine heroes don't ascend, so they leave asc_ult and asc_passive out."""
+def H(hero_id, build, verdict, why, ult, look, passive, asc_ult=None, asc_passive=None, attack=1):
+    """One hero's kit. Secret and Divine heroes don't ascend, so they leave asc_ult and asc_passive out.
+    attack: how many times its build's attack this one hero has."""
     if hero_id in KITS:
         raise ValueError(f"{hero_id} has two kits")
     KITS[hero_id] = {"build": build, "verdict": verdict, "why": why, "ult": ult, "look": look,
-                     "passive": passive, "asc_ult": asc_ult, "asc_passive": asc_passive}
+                     "passive": passive, "asc_ult": asc_ult, "asc_passive": asc_passive, "attack": attack}
 
 
 def A(hero_id, kind, why, ult, look, line):

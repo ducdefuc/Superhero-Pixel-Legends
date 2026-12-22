@@ -44,7 +44,9 @@ H("ProfessorMagnet", "Caster", "Retune",
     shape="front", power=4.2, hold=1.5, enemy=[("ArmorBreak", "hit", 5, 0.2)]),
   "Kept as it is (the owner's review, 2026-12-13: good already, so no Big set piece): Iron Sphere's scrap sphere over the front enemies.",
   P("Master of Magnetism", "Ranged enemies deal 15% less damage to every hero. Every 4th attack sends metal shards "
-    "through every enemy in place for 35%.", 32.1))
+    "through every enemy in place for 35%.", 32.1),
+  # Owner, 2026-12-22: a new Secret Range beats a maxed Mythic Sniper (Hellene, Mad Robot) in the same gear.
+  attack=1.12)
 
 H("RedWitch", "Standard", "Retune",
   "Chaos Portal (the whole screen held 2 s) is Scarlet Witch (Red Witch) and near budget, but a long hold on every "
@@ -55,7 +57,8 @@ H("RedWitch", "Standard", "Retune",
   "Big (Secret): kept, the Chaos Portal filling the sky (3.8 of her heights) with its red veil over the screen, "
   "and the redrawn sheet's red chaos magic erupting under every enemy.",
   P("Chaos Magic", "Each attack has a 25% chance to hex its target with a random curse for 3 s (as Chaos Hex). Enemies with 2 or "
-    "more debuffs take 12% more damage from every hero.", 29.6))
+    "more debuffs take 12% more damage from every hero.", 29.6),
+  attack=1.08)
 
 H("InvisibleHero", "Standard", "Retune",
   "Force Bubbles (a 25% shield on each hero) is Invisible Woman (Invisible Hero), but 0.61 of a Secret's budget. "

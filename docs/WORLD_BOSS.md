@@ -34,7 +34,7 @@ Claude's proposals (marked), the art, the engine and the batches. The batches ar
    | Loot bags when he falls (half if he escapes) | |
    |---|---|
    | Bags by your damage | 1M: 1, 20M: 2, 75M: 3, 225M: 4, 650M: 5 (since 2026-12-22, `CONTENT_REBALANCE.md`; the screenshot's were 500K, 5M, 25M, 100M, 250M) |
-   | Top 10: extra bags | #1: +5, #2: +4, #3: +3, #4 to #10: +2 (the game gave +10, +8, +6, +4 and +3 until the owner halved it 2026-12-22) |
+   | Top 10: extra bags | #1: +10, #2: +8, #3: +6, #4: +4, #5 to #10: +2, before the 2x DROPS pass (owner, 2026-12-22; #5 to #10 got +3 until then) |
    | Every bag | 5,000 gems + 150 ore (500 before the 2026-12-16 ore cut) + 20 crest tokens + 1 piece |
    | A bag's piece | Legendary 99.79%, Mythic 0.2%, Secret 0.01% |
 

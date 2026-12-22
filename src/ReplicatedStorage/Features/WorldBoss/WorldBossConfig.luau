@@ -68,9 +68,9 @@ local Config = {
 		{ damage = 225_000_000, bags = 4 },
 		{ damage = 650_000_000, bags = 5 },
 	},
-	-- Extra bags for the final rank, top 10 only (#1: +5, #2: +4, #3: +3, #4-10: +2). Halved by the owner
-	-- 2026-12-22 (were 10, 8, 6, 4 and 3).
-	TOP_EXTRA = { 5, 4, 3, 2, 2, 2, 2, 2, 2, 2 },
+	-- Extra bags for the final rank, top 10 only (#1: +10, #2: +8, #3: +6, #4: +4, #5-10: +2), before the
+	-- 2x DROPS pass (owner, 2026-12-22).
+	TOP_EXTRA = { 10, 8, 6, 4, 2, 2, 2, 2, 2, 2 },
 	-- The amounts above are number BAG_RATES, marked on each fight in the save. A fight without the mark
 	-- was fought before 2026-12-22 and pays what the game showed then: OLD_BAG_STEPS and OLD_TOP_EXTRA.
 	BAG_RATES = 2,

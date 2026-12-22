@@ -231,5 +231,19 @@ How often a new hero beats a maxed one of the rarity below, same class, with tod
   (93.6) loses to both Mythic Supports on waves but beats them on the boss; Invisible Hero loses to both
   on the boss. At x1.75, Invisible Hero, Professor Magnet and Red Witch still lose both to some maxed
   Mythics.
+- **In gear, two Secrets fell short, and are stronger since (owner, 2026-12-22).** The power column above is
+  without gear. In the same Mythic gear a new Red Witch only tied a maxed Hellene (155.6K against 156.0K) and
+  Professor Magnet was 5% behind; with Doom's Team on both, 0% and 4% behind. Hellene and Mad Robot are Snipers:
+  each hit is 21% bigger, so ultimates and gear abilities, which count in hits, are worth more on them. Base
+  attack: Red Witch 110 to 119, Professor Magnet 105 to 117 (`attack` in `tools/kits/kits_secret_divine.py`).
+  Now a new Secret has more power than a maxed Mythic of its class in all seven outfits of
+  `tools/kits/verify_rarity.luau`, 25 of 25. In fights in the same Mythic gear, waves from 100 (48 seeds) and a boss
+  (16): maxed Hellene 111.9 and 89 s, maxed Mad Robot 114.0 and 57 s, new Red Witch 112.9 and 91 s, new Professor
+  Magnet 112.2 and 99 s.
+- **Still short:** a new Storm Mutant is 1% to 3% behind a maxed Green Imp and Laser Eye, both Snipers, in the best
+  gear only. Not changed; the owner decides.
+- **Power is generous to Doom's Team.** With no gear, Bond 10 and a pet, the emblem takes a maxed Hellene from 67K to
+  110K and Guardians of the Galaxy to 93K, but against a boss they're about even (105 s and 100 s, 124 s without).
+  Special and energy multiply the whole ultimate budget, which assumes several enemies hit. Not changed.
 - **Outlier:** Jean Gravy, a Mythic, gets further maxed (102.8) than any Divine (100.0 at most). Her
   ultimate revives fallen heroes, which is probably why.

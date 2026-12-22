@@ -100,7 +100,8 @@ about one rarity.
 
   The ladder above has the first (`PLAYER_STATS` in `tools/kits/kits.py`). The base stats in
   `HeroDefinitions`, and in the kits below, don't, so the same heroes as enemies and raid bosses are
-  unchanged. A +5 ascended Legendary is as strong as before.
+  unchanged. A +5 ascended Legendary is as strong as before. `tools/kits/verify_rarity.luau` checks the rule with and
+  without gear. Red Witch and Professor Magnet have a little more attack than their builds to keep it.
 - **Budgets** are in BP (an ultimate) and points (a passive), below in "How a kit is priced". A kit
   may be up to 15% off its budget either way. All 88 are within it: each rarity averages 0.99 to
   1.06 of its budgets.
@@ -369,7 +370,8 @@ HP.
 | Melee | +30% HP, -10% attack, fights at range 6 |
 
 A build trades a little of one thing for another: HP for damage, damage for speed, crits or reach.
-None is stronger overall. Each hero's stats are in its section. They're in the game since 2026-12-12:
+None is meant to be stronger overall, but Sniper is a little: ultimates and gear abilities count in hits, and its
+hits are bigger (`KIT_BALANCE.md`). Each hero's stats are in its section. They're in the game since 2026-12-12:
 `python tools/kits/kits.py stats` writes them into `HeroDefinitions` (change a build in the kit files,
 then run it), and `check` says if any hero's stats in the game differ from the plan.
 
@@ -1497,7 +1499,7 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 
 - **Verdict: Retune.** The iron sphere crushing the front enemies is Magneto (Professor Magnet), but it was 0.86 of a Secret's budget; it breaks their armor now.
 - **Now:** Iron Sphere (IronSphere: 4.2x, 1.5 s, Armor break to hit), worth 28.1 of 24.5.
-- **Stats** (Caster: +8% HP, -5% attack): 1190 HP, 105 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
+- **Stats** (Caster: +8% HP, -5% attack; +12% attack of its own): 1190 HP, 117 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Iron Sphere** (28.1 of 24.5). Crushes the front enemies in a sphere of scrap metal: 4.2x attack, held for 1.5 s, and Armor broken 20% for 5 s.
 - **Look:** Kept as it is (the owner's review, 2026-12-13: good already, so no Big set piece): Iron Sphere's scrap sphere over the front enemies.
 - **Passive: Master of Magnetism** (32.1 of 28). Ranged enemies deal 15% less damage to every hero. Every 4th attack sends metal shards through every enemy in place for 35%.
@@ -1506,7 +1508,7 @@ Budgets: Ultimate 24.5, passive 28 (35 for a Support). Stats: 1.45x the class's 
 
 - **Verdict: Retune.** Chaos Portal (the whole screen held 2 s) is Scarlet Witch (Red Witch) and near budget, but a long hold on every enemy is what bosses now shrug off. A shorter hold, and the chaos curses them.
 - **Now:** Chaos Hex (ChaosPortal: 3.5x, 1 s), worth 25.4 of 24.5.
-- **Stats** (Standard: the class's usual stats): 1100 HP, 110 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
+- **Stats** (Standard: the class's usual stats; +8% attack of its own): 1100 HP, 119 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Chaos Hex** (25.4 of 24.5). Chaos magic erupts under every enemy on the screen: 3.5x attack, each held for 1 s, and each gets a random curse for 4 s (Weaken, Slow, Armor break, Blind or Seal).
 - **Look:** Big (Secret): kept, the Chaos Portal filling the sky (3.8 of her heights) with its red veil over the screen, and the redrawn sheet's red chaos magic erupting under every enemy.
 - **Passive: Chaos Magic** (29.6 of 28). Each attack has a 25% chance to hex its target with a random curse for 3 s (as Chaos Hex). Enemies with 2 or more debuffs take 12% more damage from every hero.

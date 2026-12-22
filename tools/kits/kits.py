@@ -68,11 +68,11 @@ BUILD_TEXT = {
 }
 
 
-def stats(cls, rarity, build):
+def stats(cls, rarity, build, attack=1):
     t, b, step = TEMPLATE[cls], BUILDS[build], LADDER[rarity]
     return {
         "hp": round(t["hp"] * step * b.get("hp", 1) / 10) * 10,
-        "atk": round(t["atk"] * step * b.get("atk", 1)),
+        "atk": round(t["atk"] * step * b.get("atk", 1) * attack),
         "interval": b.get("interval", t["interval"]),
         "crit": b.get("crit", t["crit"]),
         "range": b.get("range", t["range"]),
@@ -102,7 +102,7 @@ def write_stats(heroes):
     entry = re.compile(r"^\t([A-Za-z_][A-Za-z0-9_]*) = \{\n", re.M)
     changed = []
     for hid, d in heroes.items():
-        s = stats(d["role"], d["rarity"], KITS[hid]["build"])
+        s = stats(d["role"], d["rarity"], KITS[hid]["build"], KITS[hid]["attack"])
         m = re.search(r"^\t" + re.escape(hid) + r" = \{\n", text, flags=re.M)
         if not m:
             raise ValueError(f"{hid}: no entry in HeroDefinitions.luau")
@@ -182,7 +182,7 @@ def check(heroes):
         for what, got, budget in rows:
             if abs(got / budget - 1) > 0.15:
                 misses.append(f"{hid} {what}: {got:.1f} of {budget:g} ({got / budget:.2f})")
-        if not game_stats_match(d, stats(cls, r, k["build"])):
+        if not game_stats_match(d, stats(cls, r, k["build"], k["attack"])):
             misses.append(f"{hid}: its stats in the game aren't the plan's (python tools/kits/kits.py stats)")
     for hid in KITS:
         if hid not in heroes:
@@ -192,7 +192,8 @@ def check(heroes):
 
 def hero_block(hid, d):
     k, r, cls = KITS[hid], d["rarity"], d["role"]
-    s = stats(cls, r, k["build"])
+    s = stats(cls, r, k["build"], k["attack"])
+    extra = f"; {(k['attack'] - 1) * 100:+.0f}% attack of its own" if k["attack"] != 1 else ""
     now_total = price.price(price.current_spec(d), cls)[0]
     ult_total = price.price(k["ult"].spec, cls)[0]
     g = d["stats"]
@@ -203,7 +204,7 @@ def hero_block(hid, d):
         "",
         f"- **Verdict: {k['verdict']}.** {k['why']}",
         f"- **Now:** {now_text(d)}, worth {ratio_text(now_total, price.BUDGET[r])}.",
-        f"- **Stats** ({k['build']}: {BUILD_TEXT[k['build']]}): {s['hp']} HP, {s['atk']} attack, "
+        f"- **Stats** ({k['build']}: {BUILD_TEXT[k['build']]}{extra}): {s['hp']} HP, {s['atk']} attack, "
         f"an attack every {s['interval']:g} s, {round(s['crit'] * 100)}% crit, range {s['range']} "
         f"({now_stats}).",
         f"- **Ultimate: {k['ult'].name}** ({ratio_text(ult_total, price.BUDGET[r])}). {k['ult'].text}",
