@@ -3979,14 +3979,18 @@ def _triad_midi_name(midi_num: int) -> str:
     return f"{names[midi_num % 12]}{(midi_num // 12) - 1}"
 
 
-def _triad_transpose_events(events: Sequence[tuple], semitones: int) -> list[tuple]:
+def _triad_transpose_events(events: Sequence[tuple], semitones: int, max_oct_midi: int = 81) -> list[tuple]:
     out: list[tuple] = []
     for ev in events:
         lst = list(ev)
         if lst[0] is not None:
             lst[0] = _transpose_note(lst[0], semitones)
-        if len(lst) > 3 and lst[3] is not None:
+        if len(lst) > 3 and isinstance(lst[3], str):
             lst[3] = _transpose_note(lst[3], semitones)
+        # Prevent octave doubler from pushing above C7 (shrill/fatiguing range)
+        if len(lst) > 4 and lst[0] is not None and isinstance(lst[4], (int, float)) and lst[4] > 0.0:
+            if note_to_midi(lst[0]) > max_oct_midi:
+                lst[4] = 0.0
         out.append(tuple(lst))
     return out
 
@@ -4613,8 +4617,8 @@ def build_bgm_triad() -> np.ndarray:
             else:
                 # Bar 19: Overlapping rising 8-bit transitional square arpeggio over solo funk bass!
                 bridge_arp = [
-                    "B5", "D#6", "F#6", "B5", "E6", "G#6", "B6", "G#6",
-                    "A5", "C#6", "E6", "G#6", "B5", "D#6", "F#6", "G#6",
+                    "B4", "D#5", "F#5", "B4", "E5", "G#5", "B5", "G#5",
+                    "A4", "C#5", "E5", "G#5", "B4", "D#5", "F#5", "G#5",
                 ]
                 for i, p in enumerate(bridge_arp):
                     m.play_thin_square(
@@ -4645,8 +4649,8 @@ def build_bgm_triad() -> np.ndarray:
                 m.play_crunchy_square_chord(pad_notes, b + 0.0, dur_beats=0.45, vel=0.86, staccato=True, duty=0.125)
                 m.play_sf_brass(pad_notes, b + 0.0, dur_beats=0.45, vel=0.84, staccato=True)
                 glitch_seq = [
-                    "G#5", "B5", "D#6", "F#6", "G#6", "D#6", "C#6", "B5",
-                    "D#6", "E6", "F6", "F#6", "G6", "G#6", "B6", "C#7",
+                    "G#4", "B4", "D#5", "F#5", "G#5", "D#5", "C#5", "B4",
+                    "D#5", "E5", "F5", "F#5", "G5", "G#5", "B5", "C#6",
                 ]
                 for i, p in enumerate(glitch_seq):
                     m.play_thin_square(
@@ -4719,8 +4723,8 @@ def build_bgm_triad() -> np.ndarray:
                     m.play_sf_brass(pad_notes, b + 0.0, dur_beats=0.70, vel=0.84, staccato=True)
                     m.play_sf_brass(pad_notes, b + 2.0, dur_beats=0.70, vel=0.88, staccato=True)
                     turn_arp = [
-                        "G5", "B5", "D6", "F6", "G5", "B5", "D6", "G6",
-                        "D6", "F6", "G6", "B6", "G6", "F6", "D6", "B5",
+                        "G4", "B4", "D5", "F5", "G4", "B4", "D5", "G5",
+                        "D5", "F5", "G5", "B5", "G5", "F5", "D5", "B4",
                     ]
                     for i, p in enumerate(turn_arp):
                         m.play_thin_square(
@@ -4835,34 +4839,34 @@ def build_bgm_triad() -> np.ndarray:
         ("E6", 1.0, 0.94), ("C6", 0.5, 0.86), ("G5", 0.5, 0.82), ("A5", 0.5, 0.84), ("D6", 0.5, 0.90), ("F#6", 1.0, 0.94),
         ("E6", 0.5, 0.88), ("D6", 0.5, 0.86), ("C6", 0.5, 0.84), ("A5", 0.5, 0.82), ("F#5", 0.5, 0.84), ("B5", 0.5, 0.88), ("D#6", 0.5, 0.92), ("B5", 0.5, 0.88),
     ]
-    _render_nasal_lead(m, 48.0, p1_stage3_lead, expected_beats=24.0, duty_start=0.125, duty_end=0.20, vib_cents=18.0)
-    _render_nasal_lead(m, 48.0, p1_stage3_harm, expected_beats=24.0, duty_start=0.25, duty_end=0.35, vib_cents=13.0, pan=0.28, bus="harmony", gain_scale=0.76)
+    _render_nasal_lead(m, 48.0, _triad_transpose_events(p1_stage3_lead, 0, max_oct_midi=79), expected_beats=24.0, duty_start=0.14, duty_end=0.24, vib_cents=17.0)
+    _render_nasal_lead(m, 48.0, _triad_transpose_events(p1_stage3_harm, 0, max_oct_midi=76), expected_beats=24.0, duty_start=0.25, duty_end=0.35, vib_cents=13.0, pan=0.28, bus="harmony", gain_scale=0.78)
 
     # -------------------------------------------------------------------------
     # TRANSITION 1 -> 2 (Bar 18, Beats 72-76): Crisp 8-Bit Chiptune Cadence!
     # -------------------------------------------------------------------------
     p1_cadence_hi: list[tuple] = [
-        ("E6", 0.25, 1.10, 0.65), ("G6", 0.25, 1.08, 0.65), ("B6", 0.25, 1.14, 0.65), ("G6", 0.25, 1.04, 0.65),
-        ("F#6", 0.25, 1.10, 0.65), ("A6", 0.25, 1.14, 0.65), ("D6", 0.25, 1.04, 0.65), ("F#6", 0.25, 1.06, 0.65),
-        ("E6", 0.25, 1.10, 0.65), ("G6", 0.25, 1.12, 0.65), ("C6", 0.25, 1.04, 0.65), ("E6", 0.25, 1.06, 0.65),
-        ("D#6", 0.25, 1.12, 0.65), ("F#6", 0.25, 1.14, 0.65), ("B5", 0.50, 1.16, 0.82),
+        ("E5", 0.25, 1.10, 0.65), ("G5", 0.25, 1.08, 0.65), ("B5", 0.25, 1.14, 0.65), ("G5", 0.25, 1.04, 0.65),
+        ("F#5", 0.25, 1.10, 0.65), ("A5", 0.25, 1.14, 0.65), ("D5", 0.25, 1.04, 0.65), ("F#5", 0.25, 1.06, 0.65),
+        ("E5", 0.25, 1.10, 0.65), ("G5", 0.25, 1.12, 0.65), ("C5", 0.25, 1.04, 0.65), ("E5", 0.25, 1.06, 0.65),
+        ("D#5", 0.25, 1.12, 0.65), ("F#5", 0.25, 1.14, 0.65), ("B4", 0.50, 1.16, 0.82),
     ]
     p1_cadence_lo: list[tuple] = [
-        ("B5", 0.25, 0.90, 0.65), ("E6", 0.25, 0.88, 0.65), ("G6", 0.25, 0.92, 0.65), ("E6", 0.25, 0.86, 0.65),
-        ("D6", 0.25, 0.90, 0.65), ("F#6", 0.25, 0.92, 0.65), ("A5", 0.25, 0.86, 0.65), ("D6", 0.25, 0.88, 0.65),
-        ("C6", 0.25, 0.90, 0.65), ("E6", 0.25, 0.92, 0.65), ("G5", 0.25, 0.86, 0.65), ("C6", 0.25, 0.88, 0.65),
-        ("B5", 0.25, 0.92, 0.65), ("D#6", 0.25, 0.94, 0.65), ("F#5", 0.50, 0.96, 0.82),
+        ("B4", 0.25, 0.90, 0.65), ("E5", 0.25, 0.88, 0.65), ("G5", 0.25, 0.92, 0.65), ("E5", 0.25, 0.86, 0.65),
+        ("D5", 0.25, 0.90, 0.65), ("F#5", 0.25, 0.92, 0.65), ("A4", 0.25, 0.86, 0.65), ("D5", 0.25, 0.88, 0.65),
+        ("C5", 0.25, 0.90, 0.65), ("E5", 0.25, 0.92, 0.65), ("G4", 0.25, 0.86, 0.65), ("C5", 0.25, 0.88, 0.65),
+        ("B4", 0.25, 0.92, 0.65), ("D#5", 0.25, 0.94, 0.65), ("F#4", 0.50, 0.96, 0.82),
     ]
     _render_thin_square_line(m, 72.0, p1_cadence_hi, expected_beats=4.0, pan=-0.16, duty=0.25, gain_scale=1.18, bus="lead")
     _render_thin_square_line(m, 72.0, p1_cadence_lo, expected_beats=4.0, pan=0.22, duty=0.50, gain_scale=0.95, bus="harmony")
-    # Bar 19 (Beats 76-80): Solo funk bass takes spotlight while high square pickup cues Passage 2!
+    # Bar 19 (Beats 76-80): Solo funk bass takes spotlight while crisp pulse pickup cues Passage 2!
     _render_nasal_lead(
         m,
         78.5,
-        [("B5", 0.25, 1.02, None, 0.0, 0.72), ("C#6", 0.25, 1.06, None, 0.0, 0.72), ("D#6", 0.50, 1.12, None, 0.0, 0.80), ("E6", 0.50, 1.18, "D#6", 0.30, 0.88)],
+        [("B4", 0.25, 1.02, None, 0.0, 0.72), ("C#5", 0.25, 1.06, None, 0.0, 0.72), ("D#5", 0.50, 1.12, None, 0.0, 0.80), ("E5", 0.50, 1.18, "D#5", 0.25, 0.88)],
         expected_beats=1.5,
-        duty_start=0.14,
-        duty_end=0.24,
+        duty_start=0.16,
+        duty_end=0.26,
         vib_cents=16.0,
     )
 
@@ -4895,13 +4899,14 @@ def build_bgm_triad() -> np.ndarray:
         ("D#6", 0.50, 1.10, None, 0.0, 0.82), ("F#6", 0.50, 1.14, None, 0.0, 0.84), ("G#6", 1.25, 1.20, "G6", 0.40, 0.90),
         ("F#6", 0.25, 1.08, None, 0.0, 0.78), ("D#6", 0.50, 1.08, None, 0.0, 0.82), ("C6", 0.50, 1.06, None, 0.0, 0.80), ("D#6", 0.50, 1.12, None, 0.0, 0.84),
     ]
-    # Reedy synth-sax shadow tucked underneath Passage 2A lead for soulful warmth!
+    # Render Passage 2A in the rich, punchy, soulful midrange/upper-midrange (E5-C#6)!
+    p2a_lead_1_mid = _triad_transpose_events(p2a_lead_1, -12, max_oct_midi=81)
     p2a_sax_shadow: list[NoteEvent] = [
-        (ev[0], ev[1], ev[2] * 0.76, ev[3]) if ev[3] is not None else (ev[0], ev[1], ev[2] * 0.76)
-        for ev in p2a_lead_1
+        (ev[0], ev[1], ev[2] * 0.84, ev[3]) if ev[3] is not None else (ev[0], ev[1], ev[2] * 0.84)
+        for ev in p2a_lead_1_mid
     ]
-    _render_nasal_lead(m, 80.0, p2a_lead_1, expected_beats=32.0, duty_start=0.14, duty_end=0.25, vib_cents=19.0)
-    _render_melody(m, 80.0, p2a_sax_shadow, wave_mode="sax", vib_cents=22.0, pan=0.14, bus="harmony", gain_scale=0.52, gate=0.90)
+    _render_nasal_lead(m, 80.0, p2a_lead_1_mid, expected_beats=32.0, duty_start=0.16, duty_end=0.28, vib_cents=19.0)
+    _render_melody(m, 80.0, p2a_sax_shadow, wave_mode="sax", vib_cents=22.0, pan=0.14, bus="harmony", gain_scale=0.62, gate=0.90)
 
     # Bars 28-34 (28 beats): Elevated second chorus phrase with full dual harmony!
     p2a_lead_2: list[tuple] = [
@@ -4937,8 +4942,8 @@ def build_bgm_triad() -> np.ndarray:
         ("F#6", 1.00, 0.90), ("E6", 0.50, 0.84), ("D#6", 0.50, 0.84), ("B5", 0.50, 0.82), ("D#6", 0.50, 0.84), ("F#6", 0.50, 0.88), ("F#6", 0.50, 0.90),
         ("E6", 1.25, 0.92), ("D#6", 0.25, 0.84), ("B5", 0.50, 0.84), ("B5", 0.50, 0.82), ("B5", 0.50, 0.84), ("E6", 1.00, 0.90),
     ]
-    _render_nasal_lead(m, 112.0, p2a_lead_2, expected_beats=28.0, duty_start=0.13, duty_end=0.22, vib_cents=20.0)
-    _render_melody(m, 112.0, p2a_harm_2, wave_mode="sax", vib_cents=20.0, pan=0.26, bus="harmony", gain_scale=0.66, gate=0.88)
+    _render_nasal_lead(m, 112.0, _triad_transpose_events(p2a_lead_2, -12, max_oct_midi=81), expected_beats=28.0, duty_start=0.15, duty_end=0.26, vib_cents=20.0)
+    _render_melody(m, 112.0, _triad_transpose_events(p2a_harm_2, -12), wave_mode="sax", vib_cents=20.0, pan=0.26, bus="harmony", gain_scale=0.72, gate=0.88)
 
     # -------------------------------------------------------------------------
     # PASSAGE 2B (Bars 36-46, Beats 144-188): High-Octane Syncopated Funk Groove
@@ -4990,27 +4995,27 @@ def build_bgm_triad() -> np.ndarray:
         ("B6", 0.50, 1.20, None, 0.45, 0.84), ("C#7", 0.50, 1.24, None, 0.52, 0.86),
         ("A6", 0.50, 1.18, None, 0.40, 0.84), ("F#6", 0.50, 1.14, None, 0.30, 0.82), ("A6", 0.50, 1.18, None, 0.40, 0.84), ("C#7", 0.50, 1.24, None, 0.55, 0.88),
     ]
-    _render_nasal_lead(m, 144.0, p2b_lead, expected_beats=44.0, duty_start=0.115, duty_end=0.18, vib_cents=18.0)
+    _render_nasal_lead(m, 144.0, _triad_transpose_events(p2b_lead, -12, max_oct_midi=81), expected_beats=44.0, duty_start=0.14, duty_end=0.22, vib_cents=18.0)
 
     # Crisp thin-square call-and-response answers inside Passage 2B's pockets!
     p2b_calls = [
-        (147.0, [("C#6", 0.125, 0.96), ("E6", 0.125, 1.00), ("G#6", 0.25, 1.06)]),
-        (151.5, [("F#6", 0.125, 0.96), ("A#6", 0.125, 1.02), ("C#7", 0.25, 1.08)]),
-        (163.0, [("G#6", 0.25, 1.00), ("F#6", 0.25, 0.96), ("E6", 0.25, 1.00), ("G#6", 0.25, 1.06)]),
-        (179.0, [("A6", 0.25, 1.04), ("G#6", 0.25, 1.00), ("F#6", 0.25, 1.02), ("E6", 0.25, 1.04)]),
+        (147.0, [("C#5", 0.125, 0.96), ("E5", 0.125, 1.00), ("G#5", 0.25, 1.06)]),
+        (151.5, [("F#5", 0.125, 0.96), ("A#5", 0.125, 1.02), ("C#6", 0.25, 1.08)]),
+        (163.0, [("G#5", 0.25, 1.00), ("F#5", 0.25, 0.96), ("E5", 0.25, 1.00), ("G#5", 0.25, 1.06)]),
+        (179.0, [("A5", 0.25, 1.04), ("G#5", 0.25, 1.00), ("F#5", 0.25, 1.02), ("E5", 0.25, 1.04)]),
     ]
     for start_b, seq in p2b_calls:
         _render_thin_square_line(m, start_b, seq, pan=0.30, alt_pan=True, duty=0.25, gain_scale=1.08, bus="harmony")
 
     # Bar 47 (Beats 188-192): Lead punches the 5 syncopated ensemble hits (G#7 -> G7)!
     p2b_hits_lead: list[tuple] = [
-        ("G#6", 0.50, 1.24, None, 0.55, 0.72), (None, 0.25),
-        ("F#6", 0.50, 1.18, None, 0.40, 0.70), (None, 0.25),
-        ("D#6", 0.50, 1.22, None, 0.45, 0.72), (None, 0.25),
-        ("D6", 0.50, 1.22, None, 0.45, 0.72), (None, 0.25),
-        ("G6", 0.25, 1.24, None, 0.50, 0.68), (None, 0.75),
+        ("G#5", 0.50, 1.24, None, 0.45, 0.72), (None, 0.25),
+        ("F#5", 0.50, 1.18, None, 0.35, 0.70), (None, 0.25),
+        ("D#5", 0.50, 1.22, None, 0.40, 0.72), (None, 0.25),
+        ("D5", 0.50, 1.22, None, 0.40, 0.72), (None, 0.25),
+        ("G5", 0.25, 1.24, None, 0.45, 0.68), (None, 0.75),
     ]
-    _render_nasal_lead(m, 188.0, p2b_hits_lead, expected_beats=4.0, duty_start=0.125, duty_end=0.20, vib_cents=0.0)
+    _render_nasal_lead(m, 188.0, p2b_hits_lead, expected_beats=4.0, duty_start=0.14, duty_end=0.22, vib_cents=0.0)
 
     # -------------------------------------------------------------------------
     # PASSAGE 3 (Bars 48-59, Beats 192-240): Mischievous Staccato 8-Bit Dance
@@ -5038,11 +5043,11 @@ def build_bgm_triad() -> np.ndarray:
         ("G6", 0.50, 1.20, None, 0.30, 0.58), (None, 0.50),
         ("B5", 0.25, 1.04, None, 0.0, 0.54), ("C6", 0.25, 1.06, None, 0.0, 0.54), ("C#6", 0.25, 1.10, None, 0.0, 0.54), ("D6", 0.25, 1.14, None, 0.0, 0.58),
     ]
-    _render_nasal_lead(m, 192.0, p3_lead_1, expected_beats=16.0, duty_start=0.125, duty_end=0.16, vib_cents=8.0)
+    _render_nasal_lead(m, 192.0, _triad_transpose_events(p3_lead_1, -12, max_oct_midi=79), expected_beats=16.0, duty_start=0.15, duty_end=0.22, vib_cents=8.0)
 
     # Crisp square chirp answering Bar 48's micro-rest & Bar 51's stop!
-    _render_thin_square_line(m, 194.5, [("C7", 0.125, 1.02), ("B6", 0.125, 0.96), ("G6", 0.25, 1.04)], pan=0.28, duty=0.25, gain_scale=1.10, bus="harmony")
-    _render_thin_square_line(m, 206.5, [("D6", 0.125, 1.00), ("F6", 0.125, 1.04), ("B6", 0.25, 1.10)], pan=-0.28, duty=0.25, gain_scale=1.12, bus="harmony")
+    _render_thin_square_line(m, 194.5, [("C6", 0.125, 1.02), ("B5", 0.125, 0.96), ("G5", 0.25, 1.04)], pan=0.28, duty=0.25, gain_scale=1.10, bus="harmony")
+    _render_thin_square_line(m, 206.5, [("D5", 0.125, 1.00), ("F5", 0.125, 1.04), ("B5", 0.25, 1.10)], pan=-0.28, duty=0.25, gain_scale=1.12, bus="harmony")
 
     # Bars 52-55 (Beats 208-224): Interlocking 3-Voice Chiptune Counterpoint!
     p3_lead_2: list[tuple] = [
@@ -5086,8 +5091,8 @@ def build_bgm_triad() -> np.ndarray:
         ("D6", 0.25, 0.88, 0.54), ("B5", 0.25, 0.86, 0.54), ("G5", 0.25, 0.84, 0.54), ("B5", 0.25, 0.86, 0.54),
         ("D6", 0.50, 0.94, 0.60), ("B5", 0.50, 0.88, 0.60),
     ]
-    _render_nasal_lead(m, 208.0, p3_lead_2, expected_beats=16.0, duty_start=0.125, duty_end=0.16, vib_cents=10.0)
-    _render_thin_square_line(m, 208.0, p3_counter_2, expected_beats=16.0, pan=0.26, duty=0.50, gain_scale=1.02, bus="harmony")
+    _render_nasal_lead(m, 208.0, _triad_transpose_events(p3_lead_2, -12, max_oct_midi=79), expected_beats=16.0, duty_start=0.15, duty_end=0.22, vib_cents=10.0)
+    _render_thin_square_line(m, 208.0, _triad_transpose_events(p3_counter_2, -12), expected_beats=16.0, pan=0.26, duty=0.50, gain_scale=1.02, bus="harmony")
 
     # Bars 56-59 (Beats 224-240): Thematic Foreshadowing -> Seamless Accelerando Loop Bridge!
     p3_bridge_lead: list[tuple] = [
@@ -5108,20 +5113,22 @@ def build_bgm_triad() -> np.ndarray:
         ("G6", 1.00, 1.24, "F6", 0.52, 0.90), ("F6", 0.50, 1.14, None, 0.30, 0.82), ("D6", 0.50, 1.12, None, 0.25, 0.82),
         ("B5", 0.50, 1.12, None, 0.25, 0.82), ("D6", 0.50, 1.14, None, 0.30, 0.84), ("F6", 0.50, 1.18, None, 0.40, 0.86), ("G6", 0.50, 1.22, None, 0.48, 0.88),
     ]
-    _render_nasal_lead(m, 224.0, p3_bridge_lead, expected_beats=16.0, duty_start=0.13, duty_end=0.22, vib_cents=16.0)
+    # Keep Bars 56-59 in the rich midrange so Bar 59 lands seamlessly on Bar 0's C5!
+    p3_bridge_shaped = _triad_transpose_events(p3_bridge_lead, -12, max_oct_midi=79)
+    _render_nasal_lead(m, 224.0, p3_bridge_shaped, expected_beats=16.0, duty_start=0.14, duty_end=0.24, vib_cents=16.0)
 
     # Crisp circular retro echo (tight & dry so staccato passages stay razor-sharp!)
-    m.apply_ping_pong_echo("lead", delay_beats=0.50, feedback=0.16, wet=0.13, taps=2, lpf_hz=6400.0)
-    m.apply_ping_pong_echo("arp", delay_beats=0.50, feedback=0.14, wet=0.12, taps=2, lpf_hz=6800.0)
+    m.apply_ping_pong_echo("lead", delay_beats=0.50, feedback=0.16, wet=0.14, taps=2, lpf_hz=5600.0)
+    m.apply_ping_pong_echo("arp", delay_beats=0.50, feedback=0.14, wet=0.12, taps=2, lpf_hz=5800.0)
 
     return m.master_stereo(
         bus_gains={
-            "lead": 1.20,
-            "harmony": 0.98,
-            "arp": 0.92,
-            "pad": 0.94,
-            "bass": 1.02,
-            "drums": 0.98,
+            "lead": 1.08,
+            "harmony": 0.96,
+            "arp": 0.74,
+            "pad": 1.02,
+            "bass": 1.18,
+            "drums": 1.12,
         },
         target_rms_db=-12.8,
         peak_ceiling=0.87,

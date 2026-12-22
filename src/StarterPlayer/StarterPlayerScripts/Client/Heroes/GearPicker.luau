@@ -100,6 +100,7 @@ type Tile = {
 	rimGradient: UIGradient,
 	rimStroke: UIStroke,
 	wornBadge: Frame,
+	heroBadge: MenuKit.HeroBadge,
 	wornBy: TextLabel,
 	-- The grade and power-up level (HEROES > UPGRADE > GEAR can change them).
 	gradeBadge: Frame,
@@ -131,6 +132,7 @@ type Details = {
 	gradeText: TextLabel,
 	levelBadge: Frame,
 	levelBadgeText: TextLabel,
+	heroBadge: MenuKit.HeroBadge,
 	rarityBadge: SuperheroTheme.RarityBadge,
 	kindPillStroke: UIStroke,
 	kindText: TextLabel,
@@ -403,29 +405,31 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 10 }
 	)
 
-	-- Top right: a check while this hero wears it.
+	-- Top right: the equipped hero's portrait icon, with a check pip when this hero wears it.
+	local heroBadge =
+		MenuKit.heroBadge(plate, UDim2.fromScale(0.96, 0.03), UDim2.fromScale(0.32, 0.32), 10, COLORS.Cyan)
 	local wornBadge = Instance.new("Frame")
 	wornBadge.Name = "Worn"
-	wornBadge.AnchorPoint = Vector2.new(1, 0)
-	wornBadge.Position = UDim2.fromScale(0.96, 0.03)
-	wornBadge.Size = UDim2.fromScale(0.26, 0.19)
+	wornBadge.AnchorPoint = Vector2.new(1, 1)
+	wornBadge.Position = UDim2.fromScale(1, 1)
+	wornBadge.Size = UDim2.fromScale(0.42, 0.42)
 	wornBadge.BackgroundColor3 = COLORS.Emerald
 	wornBadge.BorderSizePixel = 0
 	wornBadge.Visible = false
-	wornBadge.ZIndex = 10
-	wornBadge.Parent = plate
+	wornBadge.ZIndex = 12
+	wornBadge.Parent = heroBadge.root
 	SuperheroTheme.corner(wornBadge, 2)
-	SuperheroTheme.stroke(wornBadge, COLORS.Ink, 1.4)
+	SuperheroTheme.stroke(wornBadge, COLORS.Ink, 1.2)
 	local check = SuperheroTheme.icon(
 		"Check",
 		UiIcons.Check,
 		UDim2.fromScale(0.5, 0.5),
-		UDim2.fromScale(0.8, 0.8),
+		UDim2.fromScale(0.82, 0.82),
 		wornBadge,
 		true
 	)
 	check.AnchorPoint = Vector2.new(0.5, 0.5)
-	check.ZIndex = 11
+	check.ZIndex = 13
 
 	-- Who else wears it, if anyone.
 	local wornBy = SuperheroTheme.text(
@@ -452,6 +456,7 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 		rimGradient = rimGradient,
 		rimStroke = rimStroke,
 		wornBadge = wornBadge,
+		heroBadge = heroBadge,
 		wornBy = wornBy,
 		gradeBadge = gradeBadge,
 		gradeLetter = gradeLetter,
@@ -462,7 +467,11 @@ local function buildTile(piece: GearSave, list: ScrollingFrame): Tile
 	}
 end
 
-local function styleTile(tile: Tile, piece: GearSave, heroId: string, selected: boolean)
+local function styleTile(tile: Tile, piece: GearSave, heroId: string, view: PlayerView, selected: boolean)
+	local wornHero = if piece.hero ~= "" then piece.hero else nil
+	local heroSave = if wornHero then view.heroes[wornHero] else nil
+	local border = if piece.hero == heroId then COLORS.EmeraldLight else COLORS.Cyan
+	MenuKit.showHeroBadge(tile.heroBadge, wornHero, if heroSave then heroSave.ascended else nil, border)
 	tile.wornBadge.Visible = piece.hero == heroId
 	tile.wornBy.Text = if piece.hero ~= "" and piece.hero ~= heroId then `ON {heroName(piece.hero)}` else ""
 	local grade = GearStats.grade(piece.quality)
@@ -729,6 +738,9 @@ local function buildDetails(parent: Frame): Details
 		levelBadge,
 		{ strokeThickness = 1.4, zIndex = 12 }
 	)
+
+	local heroBadge =
+		MenuKit.heroBadge(pedestalPlate, UDim2.fromScale(0.95, 0.05), UDim2.fromScale(0.34, 0.34), 11, COLORS.Cyan)
 
 	local headerRight = Instance.new("Frame")
 	headerRight.Name = "HeaderRight"
@@ -1058,6 +1070,7 @@ local function buildDetails(parent: Frame): Details
 		gradeText = gradeText,
 		levelBadge = levelBadge,
 		levelBadgeText = levelBadgeText,
+		heroBadge = heroBadge,
 		rarityBadge = rarityBadge,
 		kindPillStroke = kindPillStroke,
 		kindText = kindText,
@@ -1128,6 +1141,14 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	details.name.Text = string.upper(definition.name)
 
 	local wornHere = piece.hero == heroId
+	local wornHero = if piece.hero ~= "" then piece.hero else nil
+	local heroSave = if wornHero then view.heroes[wornHero] else nil
+	MenuKit.showHeroBadge(
+		details.heroBadge,
+		wornHero,
+		if heroSave then heroSave.ascended else nil,
+		if wornHere then COLORS.EmeraldLight else COLORS.Gold
+	)
 	if wornHere then
 		details.kindText.Text = "EQUIPPED"
 		details.kindText.TextColor3 = COLORS.EmeraldLight
@@ -1290,7 +1311,7 @@ local function refresh(picker: GearPicker)
 		picker.sellArmed = nil
 	end
 	for _, id in picker.order do
-		styleTile(picker.tiles[id], owned[id], heroId, id == picker.selected)
+		styleTile(picker.tiles[id], owned[id], heroId, view, id == picker.selected)
 	end
 	layoutGrid(picker)
 	picker.listEmpty.Visible = #picker.order == 0

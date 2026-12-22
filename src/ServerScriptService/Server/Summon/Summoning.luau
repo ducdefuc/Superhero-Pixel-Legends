@@ -268,6 +268,7 @@ function Summoning.freeRecruits(data: SaveData, rng: Random, now: number?): { Su
 	if TeamSlots.count(data.team) == 0 then
 		data.team = Progress.bestTeam(data)
 	end
+	Progress.syncBondingHero(data)
 	log(data, "Free", 0, results)
 	return results
 end

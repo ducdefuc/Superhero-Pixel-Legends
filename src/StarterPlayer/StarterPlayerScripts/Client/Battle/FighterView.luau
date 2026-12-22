@@ -1592,7 +1592,8 @@ end
 function FighterView.front(view: FighterView): UDim2
 	local position = view.root.Position
 	local halfWidth = view.root.Size.X.Scale / 2
-	local x = position.X.Scale + if view.info.side == "Hero" then halfWidth else -halfWidth
+	local facingRight = view.info.side == "Hero" and not view.mirrored
+	local x = position.X.Scale + if facingRight then halfWidth else -halfWidth
 	return UDim2.fromScale(x, position.Y.Scale - view.height * 0.6)
 end
 

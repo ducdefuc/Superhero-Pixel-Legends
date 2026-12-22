@@ -40,6 +40,7 @@ Generates seamless-looping stereo 8-bit / 16-bit superhero chiptune tracks (`too
 - **`BgmGlamour.ogg`** (*Starlight Showtime* — 148 BPM, B Minor / D Major, 48 bars / 77.8s loop): four-on-the-floor disco-funk & synth-sax *Death by Glamour*–inspired showstopper.
 - **`BgmMedley.ogg`** (*Justice by Glamour* — 140 BPM, C Minor / Eb Major, 44 bars / 75.4s loop): 3-part superhero fusion medley blending *Spear of Justice* (0:00–0:27), *Death by Glamour* 1:00–1:50 chorus & sax solo (0:27–0:55 & 1:02–1:15), and a cheeky 7s *Spider Dance* 0:19–0:26 break (0:55–1:02).
 - **`BgmParadox.ogg`** (*Prism Paradox* — 148 BPM, F# Minor / A Major, 48 bars / 77.8s loop): intensely melodic 8-bit × 16-bit hybrid retro RPG boss funk with a bright nasal metallic pulse lead, rapid thin square-wave arps & chromatic call-and-response, hyper-melodic buzzy triangle-funk bass, 16-bit brass & clav stabs, and dry crunchy drums with short noise-channel percussion.
+- **`BgmTriad.ogg`** (*Triad of Legends* — 136 → 146 → 126 → 136 BPM, Cm/Dm/Em → C#m/E Maj → Cm, 60 bars / ~103.8s seamless loop): continuous 3-passage retro RPG medley preserving the distinct character and order of all three reference passages with an 8-bit-forward palette, seamless harmonic/rhythmic/tempo bridges, and a natural loop turnaround.
 
 ```powershell
 # 1. Generate stereo WAV, Roblox-ready OGG, MP3, bgm-manifest.json, and bgm_audition.html

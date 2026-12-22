@@ -2,13 +2,13 @@
 -- The soundtrack (tools/audio/build_bgm.py makes the tracks; tools/audio/bgm-manifest.json has their
 -- titles). SoundPlayer loops one at a time at MORE > SETTINGS > MUSIC's volume, under MASTER VOLUME.
 --
--- What plays (owner, 2026-12-14): the player's pick, Prism Paradox (DEFAULT) unless they picked
+-- What plays (owner, 2026-12-18): the player's pick, Triad of Legends (DEFAULT) unless they picked
 -- another with MORE > SETTINGS > AUDIO > NOW PLAYING's < and >; a fight with a boss on the field
 -- (an Infinite boss wave, a Story boss, Celestial Boss Rush, an Origin Boss) plays Cosmic Showdown
 -- (BOSS) instead, its loop-only file (BgmBoss_LoopOnly.ogg: the full track's intro left out so it
 -- loops clean). The pick is saved (SettingsConfig's `track`).
 --
--- Uploaded 2026-12-14 to the game's group (build/audio/bgm/*.ogg; the boss track is
+-- Uploaded 2026-12-14 & 2026-12-18 to the game's group (build/audio/bgm/*.ogg; the boss track is
 -- BgmBoss_LoopOnly.ogg). A track whose asset is "" plays nothing.
 
 export type Track = {
@@ -20,11 +20,17 @@ export type Track = {
 
 local MusicCatalog = {}
 
-MusicCatalog.DEFAULT = "bgm_paradox"
+MusicCatalog.DEFAULT = "bgm_triad"
 MusicCatalog.BOSS = "bgm_boss"
 
 -- In the order NOW PLAYING's < and > step through them.
 MusicCatalog.TRACKS = {
+	{
+		id = "bgm_triad",
+		title = "TRIAD OF LEGENDS",
+		subtitle = "RETRO RPG INSTRUMENTAL MEDLEY",
+		asset = "rbxassetid://88543596072479",
+	},
 	{
 		id = "bgm_paradox",
 		title = "PRISM PARADOX",

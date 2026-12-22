@@ -1,0 +1,36 @@
+{
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "powershell.exe",
+                        "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/.claude/hooks/post-edit.ps1"],
+                        "timeout": 30
+                    }
+                ]
+            }
+        ],
+        "Stop": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "powershell.exe",
+                        "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/.claude/hooks/check.ps1", "-Hook"],
+                        "timeout": 180
+                    }
+                ]
+            }
+        ]
+    },
+    "permissions": {
+        "deny": [
+            "Edit(/.claude/hooks/**)",
+            "Edit(/.claude/settings.json)",
+            "Edit(/.claude/settings.local.json)"
+        ]
+    }
+}

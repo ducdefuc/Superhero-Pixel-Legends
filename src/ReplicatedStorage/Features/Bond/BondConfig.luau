@@ -1,7 +1,7 @@
 --!strict
 -- Hero Bonding system rules, level XP curve, milestone rewards, combat stat bonuses, and hero-specific
--- Lv 5 & Lv 10 Titles. One hero's bond grows at a time: the one the player picks, while it fights on
--- their active team.
+-- Lv 5 & Lv 10 Titles. One hero's bond grows at a time while fighting on the equipped team: it
+-- auto-picks the first unmaxed hero on the team (or the player's pick) and moves on at max bond.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

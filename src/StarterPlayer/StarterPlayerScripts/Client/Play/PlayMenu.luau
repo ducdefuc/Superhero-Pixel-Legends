@@ -478,6 +478,8 @@ local function buildArtWindow(image: string, position: UDim2, size: UDim2, paren
 	return window
 end
 
+local COVER_TINT = Color3.fromRGB(236, 220, 226)
+
 -- Build each cover out of the same art as its encounters.
 local function figure(parent: Frame, id: string, x: number, bottom: number, width: number, height: number, z: number, faceLeft: boolean): ImageLabel?
 	local sprite = SpriteSheets.enemies[id]
@@ -493,15 +495,671 @@ local function figure(parent: Frame, id: string, x: number, bottom: number, widt
 	return art
 end
 
-local function celestialCover(window: Frame)
+-- Draws a specific packed pose frame (e.g. an enemy's ultimate pose) from SpriteSheets.enemies,
+-- tightly cropped inside its cell so it matches card-sprite sizing.
+local function poseFigure(
+	parent: Frame,
+	id: string,
+	frameIndex: number,
+	cropOffset: Vector2,
+	cropSize: Vector2,
+	x: number,
+	bottom: number,
+	width: number,
+	height: number,
+	z: number,
+	faceLeft: boolean
+): ImageLabel?
+	local sprite = SpriteSheets.enemies[id]
+	if not sprite or #sprite.images == 0 then
+		return nil
+	end
+	local zero = frameIndex - 1
+	local page = zero // sprite.perImage + 1
+	local inPage = zero % sprite.perImage
+	local col = inPage % sprite.columns
+	local row = inPage // sprite.columns
+	local image = sprite.images[page]
+	if not image then
+		return nil
+	end
+	local art = SuperheroTheme.icon(id, image, UDim2.fromScale(x, bottom), UDim2.fromScale(width, height), parent, false)
+	art.AnchorPoint = Vector2.new(0.5, 1)
+	art.ZIndex = z
+	local ox = col * sprite.cellSize.X + cropOffset.X
+	local oy = row * sprite.cellSize.Y + cropOffset.Y
+	if faceLeft then
+		art.ImageRectOffset = Vector2.new(ox + cropSize.X, oy)
+		art.ImageRectSize = Vector2.new(-cropSize.X, cropSize.Y)
+	else
+		art.ImageRectOffset = Vector2.new(ox, oy)
+		art.ImageRectSize = cropSize
+	end
+	return art
+end
+
+-- Soft vertical gradient shade across a cover window.
+local function coverShade(parent: Frame, color: Color3, topAlpha: number, bottomAlpha: number, z: number)
+	local shade = Instance.new("Frame")
+	shade.Name = "Shade"
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundColor3 = color
+	shade.BorderSizePixel = 0
+	shade.ZIndex = z
+	shade.Parent = parent
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, topAlpha),
+		NumberSequenceKeypoint.new(1, bottomAlpha),
+	})
+	grad.Parent = shade
+end
+
+-- Draws a pixel-art VFX sprite (e.g. from SpriteSheets.enemies[id].ultimateEffects) centered at
+-- `(x, y)` in scale coordinates.
+local function vfxImage(
+	parent: Instance,
+	name: string,
+	image: string,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	z: number,
+	transparency: number?,
+	tint: Color3?
+): ImageLabel
+	local fx = Instance.new("ImageLabel")
+	fx.Name = name
+	fx.BackgroundTransparency = 1
+	fx.AnchorPoint = Vector2.new(0.5, 0.5)
+	fx.Position = UDim2.fromScale(x, y)
+	fx.Size = UDim2.fromScale(width, height)
+	fx.Image = image
+	fx.ImageTransparency = transparency or 0
+	if tint then
+		fx.ImageColor3 = tint
+	end
+	fx.ResampleMode = Enum.ResamplerMode.Pixelated
+	fx.ScaleType = Enum.ScaleType.Fit
+	fx.ZIndex = z
+	fx.Parent = parent
+	return fx
+end
+
+type SpinVfx = {
+	image: ImageLabel,
+	speed: number,
+	pulseBase: number?,
+	pulseAmp: number?,
+	pulseFreq: number?,
+	pulsePhase: number?,
+}
+
+-- World Boss: The Above All center-front in his wide-arms ascending pose (ultimate) surrounded by
+-- his golden creation VFX (light pillar, spinning sacred rune ring, pulsing starburst, halo),
+-- flanked by Infinity on the left and Galaxus on the right over the black-hole arena.
+local function worldBossCover(window: Frame, spinners: { SpinVfx })
+	local art = window:FindFirstChild("Art") :: ImageLabel
+	art.Image = SpriteSheets.backgrounds.CelestialZyraanMap.image
+	art.ImageColor3 = Color3.fromRGB(215, 200, 235)
+	coverShade(window, Color3.fromRGB(10, 6, 22), 0.90, 0.55, 8)
+	figure(window, "Infinity", 0.14, 1.10, 0.48, 0.94, 9, false)
+	figure(window, "Galaxus", 0.86, 1.16, 0.48, 0.96, 9, true)
+
+	local effects = SpriteSheets.enemies.TheAboveAll.ultimateEffects
+	if effects then
+		if effects.pillarLarge then
+			vfxImage(window, "GoldPillar", effects.pillarLarge.image, 0.48, 0.52, 0.46, 1.12, 9, 0.34)
+		end
+		if effects.runeTarget then
+			local ring = vfxImage(window, "GoldRune", effects.runeTarget.image, 0.48, 0.56, 0.62, 0.88, 9, 0.24)
+			table.insert(spinners, { image = ring, speed = 18 })
+		end
+		if effects.sunBurst then
+			local burst = vfxImage(window, "GoldBurst", effects.sunBurst.image, 0.48, 0.54, 0.72, 0.98, 9, 0.26)
+			table.insert(spinners, {
+				image = burst,
+				speed = -12,
+				pulseBase = 0.28,
+				pulseAmp = 0.14,
+				pulseFreq = 2.6,
+			})
+		end
+		if effects.halo then
+			local halo = vfxImage(window, "GoldHalo", effects.halo.image, 0.48, 0.16, 0.28, 0.18, 10, 0.12)
+			table.insert(spinners, {
+				image = halo,
+				speed = 0,
+				pulseBase = 0.14,
+				pulseAmp = 0.10,
+				pulseFreq = 3.2,
+			})
+		end
+	end
+
+	poseFigure(
+		window,
+		"TheAboveAll",
+		4,
+		Vector2.new(35, 0),
+		Vector2.new(294, 281),
+		0.48,
+		1.24,
+		0.72,
+		1.08,
+		10,
+		false
+	)
+end
+
+-- Raid Battle: rotates through each Raid boss one at a time inside their own battle arena with
+-- their signature pixel-art ultimate VFX. Returns a callback to advance to the next boss.
+local function raidsCover(window: Frame, spinners: { SpinVfx }): () -> ()
+	local art = window:FindFirstChild("Art") :: ImageLabel
+	local bossSlides = {
+		{
+			id = "RaidDrDemise",
+			bg = "RaidDrDemiseMap",
+			bgTint = Color3.fromRGB(236, 246, 236),
+			shade = Color3.fromRGB(8, 16, 12),
+			accent = Color3.fromRGB(54, 236, 124),
+		},
+		{
+			id = "RaidGauntletTitan",
+			bg = "RaidGauntletTitanMap",
+			bgTint = Color3.fromRGB(240, 224, 234),
+			shade = Color3.fromRGB(16, 8, 22),
+			accent = Color3.fromRGB(184, 88, 255),
+		},
+		{
+			id = "RaidMadRobot",
+			bg = "RaidMadRobotMap",
+			bgTint = Color3.fromRGB(244, 222, 224),
+			shade = Color3.fromRGB(18, 6, 10),
+			accent = Color3.fromRGB(244, 58, 86),
+		},
+		{
+			id = "RaidDeceptiveGod",
+			bg = "RaidDeceptiveGodMap",
+			bgTint = Color3.fromRGB(224, 238, 246),
+			shade = Color3.fromRGB(8, 14, 22),
+			accent = Color3.fromRGB(70, 206, 255),
+		},
+	}
+
+	-- Four small dot indicators at the bottom center so the player sees the 4-boss rotation.
+	local dots: { Frame } = {}
+	local dotRow = Instance.new("Frame")
+	dotRow.Name = "SlideDots"
+	dotRow.BackgroundTransparency = 1
+	dotRow.AnchorPoint = Vector2.new(0.5, 1)
+	dotRow.Position = UDim2.new(0.5, 0, 1, -5)
+	dotRow.Size = UDim2.fromOffset(54, 8)
+	dotRow.ZIndex = 12
+	dotRow.Parent = window
+	for i = 1, #bossSlides do
+		local dot = Instance.new("Frame")
+		dot.Name = `Dot{i}`
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromOffset(9 + (i - 1) * 12, 4)
+		dot.Size = UDim2.fromOffset(6, 6)
+		dot.BackgroundColor3 = COLORS.White
+		dot.BackgroundTransparency = 0.65
+		dot.BorderSizePixel = 0
+		dot.ZIndex = 12
+		dot.Parent = dotRow
+		SuperheroTheme.corner(dot, 3)
+		SuperheroTheme.stroke(dot, COLORS.Ink, 1)
+		table.insert(dots, dot)
+	end
+
+	local slideSpinners: { SpinVfx } = {}
+	local current = 0
+
+	local function showSlide(index: number)
+		current = index
+		local slide = bossSlides[index]
+		local bg = SpriteSheets.backgrounds[slide.bg]
+		if bg then
+			art.Image = bg.image
+		end
+		art.ImageColor3 = slide.bgTint
+
+		-- Remove spinners belonging to the previous slide before destroying its container.
+		for i = #spinners, 1, -1 do
+			if table.find(slideSpinners, spinners[i]) then
+				table.remove(spinners, i)
+			end
+		end
+		table.clear(slideSpinners)
+
+		local old = window:FindFirstChild("RaidSlide")
+		if old then
+			old:Destroy()
+		end
+		local stage = Instance.new("Frame")
+		stage.Name = "RaidSlide"
+		stage.BackgroundTransparency = 1
+		stage.Size = UDim2.fromScale(1, 1)
+		stage.ZIndex = 8
+		stage.Parent = window
+		coverShade(stage, slide.shade, 0.92, 0.52, 8)
+
+		local function track(entry: SpinVfx)
+			table.insert(slideSpinners, entry)
+			table.insert(spinners, entry)
+		end
+
+		local sprite = SpriteSheets.enemies[slide.id]
+		local fx = if sprite then sprite.ultimateEffects else nil
+		if slide.id == "RaidDrDemise" then
+			if fx then
+				if fx.pillarA then
+					vfxImage(stage, "PillarL", fx.pillarA.image, 0.16, 0.54, 0.34, 0.92, 8, 0.20)
+				end
+				if fx.pillarC then
+					vfxImage(stage, "PillarR", fx.pillarC.image, 0.84, 0.54, 0.34, 0.92, 8, 0.20)
+				end
+				if fx.runeCircle then
+					local ring = vfxImage(stage, "RuneRing", fx.runeCircle.image, 0.48, 0.54, 0.72, 0.96, 9, 0.22)
+					track({ image = ring, speed = 22 })
+				end
+				if fx.circleRising then
+					vfxImage(stage, "GroundCircle", fx.circleRising.image, 0.48, 0.86, 0.70, 0.44, 9, 0.24)
+				end
+			end
+			poseFigure(
+				stage,
+				"RaidDrDemise",
+				4,
+				Vector2.new(24, 0),
+				Vector2.new(348, 286),
+				0.48,
+				1.22,
+				0.86,
+				1.06,
+				10,
+				false
+			)
+		elseif slide.id == "RaidGauntletTitan" then
+			if fx then
+				if fx.stoneRing then
+					local ring = vfxImage(stage, "StoneRing", fx.stoneRing.image, 0.46, 0.52, 0.76, 1.02, 8, 0.18)
+					track({ image = ring, speed = 20 })
+				end
+				if fx.slashRing then
+					local slash = vfxImage(stage, "SlashRing", fx.slashRing.image, 0.46, 0.54, 0.86, 1.08, 9, 0.34)
+					track({ image = slash, speed = -28 })
+				end
+				if fx.nova then
+					local nova = vfxImage(stage, "Nova", fx.nova.image, 0.62, 0.58, 0.48, 0.64, 9, 0.22)
+					track({ image = nova, speed = 14, pulseBase = 0.24, pulseAmp = 0.14, pulseFreq = 3.0 })
+				end
+			end
+			figure(stage, "RaidGauntletTitan", 0.46, 1.18, 0.68, 1.06, 10, false)
+		elseif slide.id == "RaidMadRobot" then
+			if fx then
+				if fx.forkBeam then
+					vfxImage(stage, "BeamL", fx.forkBeam.image, 0.24, 0.54, 0.58, 0.36, 8, 0.16)
+				end
+				if fx.twinBeams then
+					local beamR = vfxImage(stage, "BeamR", fx.twinBeams.image, 0.78, 0.54, 0.54, 0.32, 8, 0.16)
+					beamR.Rotation = 180
+				end
+				if fx.burst then
+					local burst = vfxImage(stage, "RedBurst", fx.burst.image, 0.46, 0.52, 0.64, 0.86, 9, 0.22)
+					track({ image = burst, speed = 24, pulseBase = 0.24, pulseAmp = 0.14, pulseFreq = 3.4 })
+				end
+				if fx.twinOrbs then
+					vfxImage(stage, "Orbs", fx.twinOrbs.image, 0.72, 0.56, 0.36, 0.56, 9, 0.24)
+				end
+			end
+			figure(stage, "RaidMadRobot", 0.46, 1.18, 0.60, 1.06, 10, false)
+		else
+			if fx then
+				if fx.swirl then
+					local swirl = vfxImage(stage, "Swirl", fx.swirl.image, 0.48, 0.50, 0.62, 0.88, 8, 0.20)
+					track({ image = swirl, speed = -26 })
+				end
+				if fx.copyCast then
+					local cloneL = vfxImage(
+						stage,
+						"CloneL",
+						fx.copyCast.image,
+						0.22,
+						0.62,
+						0.42,
+						0.84,
+						9,
+						0.36,
+						Color3.fromRGB(165, 255, 200)
+					)
+					cloneL.AnchorPoint = Vector2.new(0.5, 0.5)
+				end
+				if fx.copyIdle then
+					local cloneR = vfxImage(
+						stage,
+						"CloneR",
+						fx.copyIdle.image,
+						0.78,
+						0.62,
+						0.40,
+						0.84,
+						9,
+						0.36,
+						Color3.fromRGB(165, 255, 200)
+					)
+					cloneR.AnchorPoint = Vector2.new(0.5, 0.5)
+				end
+				if fx.star then
+					local star = vfxImage(stage, "ScepterStar", fx.star.image, 0.36, 0.50, 0.36, 0.48, 9, 0.18)
+					track({ image = star, speed = 18, pulseBase = 0.20, pulseAmp = 0.12, pulseFreq = 3.0 })
+				end
+			end
+			figure(stage, "RaidDeceptiveGod", 0.48, 1.18, 0.60, 1.06, 10, false)
+		end
+
+		for i, dot in dots do
+			local active = i == index
+			dot.BackgroundColor3 = if active then slide.accent else COLORS.White
+			dot.BackgroundTransparency = if active then 0 else 0.65
+			dot.Size = if active then UDim2.fromOffset(8, 8) else UDim2.fromOffset(6, 6)
+		end
+	end
+
+	showSlide(1)
+	return function()
+		showSlide(current % #bossSlides + 1)
+	end
+end
+
+-- Origin Fight: exact polygon-clipped 6-wedge Origin Hub held at a fixed landscape aspect ratio
+-- inside a centered cover-fitted canvas (so characters are never squished/distorted — excess outer
+-- edges simply clip cleanly at the art window border), with a sweeping 6-origin wedge glow wave and
+-- pulsing golden center hexagon VFX.
+local function originBossCover(window: Frame, spinners: { SpinVfx })
+	local art = window:FindFirstChild("Art") :: ImageLabel
+	art.Visible = false
+
+	local hubCanvas = Instance.new("Frame")
+	hubCanvas.Name = "HubCanvas"
+	hubCanvas.AnchorPoint = Vector2.new(0.5, 0.5)
+	hubCanvas.Position = UDim2.fromScale(0.5, 0.5)
+	hubCanvas.Size = UDim2.fromScale(1.5, 1)
+	hubCanvas.BackgroundTransparency = 1
+	hubCanvas.BorderSizePixel = 0
+	hubCanvas.ZIndex = 7
+	hubCanvas.Parent = window
+
+	local TARGET_ASPECT = 1.68
+	local function fitHub()
+		local size = window.AbsoluteSize
+		if size.X <= 0 or size.Y <= 0 then
+			return
+		end
+		local ar = size.X / size.Y
+		if ar < TARGET_ASPECT then
+			hubCanvas.Size = UDim2.fromScale(TARGET_ASPECT / ar, 1)
+		else
+			hubCanvas.Size = UDim2.fromScale(1, ar / TARGET_ASPECT)
+		end
+	end
+	window:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHub)
+	fitHub()
+
+	local backdrop = Instance.new("ImageLabel")
+	backdrop.Name = "HubBackdrop"
+	backdrop.BackgroundTransparency = 1
+	backdrop.Image = UiIcons.OriginHub.Backdrop
+	backdrop.ImageColor3 = Color3.fromRGB(245, 245, 255)
+	backdrop.ScaleType = Enum.ScaleType.Stretch
+	backdrop.ResampleMode = Enum.ResamplerMode.Pixelated
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.ZIndex = 7
+	backdrop.Parent = hubCanvas
+
+	local hubSlots = {
+		{
+			slot = "ml",
+			color = Color3.fromRGB(78, 178, 255),
+			maskBox = { 0.003906, 0.019531, 0.369141, 0.960938 },
+			bossBox = { 0.001953, 0.011719, 0.373047, 0.976562 },
+		},
+		{
+			slot = "tl",
+			color = Color3.fromRGB(255, 212, 72),
+			maskBox = { 0.021484, 0.007812, 0.472656, 0.378906 },
+			bossBox = { 0.013672, 0.003906, 0.482422, 0.386719 },
+		},
+		{
+			slot = "tr",
+			color = Color3.fromRGB(255, 84, 96),
+			maskBox = { 0.505859, 0.007812, 0.472656, 0.378906 },
+			bossBox = { 0.503906, 0.003906, 0.482422, 0.386719 },
+		},
+		{
+			slot = "mr",
+			color = Color3.fromRGB(122, 244, 78),
+			maskBox = { 0.626953, 0.019531, 0.369141, 0.960938 },
+			bossBox = { 0.625000, 0.011719, 0.373047, 0.976562 },
+		},
+		{
+			slot = "br",
+			color = Color3.fromRGB(224, 102, 255),
+			maskBox = { 0.505859, 0.613281, 0.472656, 0.378906 },
+			bossBox = { 0.503906, 0.609375, 0.482422, 0.386719 },
+		},
+		{
+			slot = "bl",
+			color = Color3.fromRGB(82, 236, 255),
+			maskBox = { 0.021484, 0.613281, 0.472656, 0.378906 },
+			bossBox = { 0.013672, 0.609375, 0.482422, 0.386719 },
+		},
+	}
+	for index, entry in hubSlots do
+		local wedgeMask = UiIcons.OriginHub.Wedges[entry.slot]
+		if wedgeMask then
+			local m = entry.maskBox
+			local wash = Instance.new("ImageLabel")
+			wash.Name = `WedgeGlow_{entry.slot}`
+			wash.BackgroundTransparency = 1
+			wash.Position = UDim2.fromScale(m[1], m[2])
+			wash.Size = UDim2.fromScale(m[3], m[4])
+			wash.Image = wedgeMask
+			wash.ImageColor3 = entry.color
+			wash.ImageTransparency = 0.72
+			wash.ScaleType = Enum.ScaleType.Stretch
+			wash.ResampleMode = Enum.ResamplerMode.Pixelated
+			wash.ZIndex = 8
+			wash.Parent = hubCanvas
+			table.insert(spinners, {
+				image = wash,
+				speed = 0,
+				pulseBase = 0.72,
+				pulseAmp = 0.24,
+				pulseFreq = 2.4,
+				pulsePhase = (index - 1) * (math.pi / 3),
+			})
+		end
+		local bossImage = UiIcons.OriginHub.Bosses[entry.slot]
+		if bossImage then
+			local b = entry.bossBox
+			local bust = Instance.new("ImageLabel")
+			bust.Name = `HubBoss_{entry.slot}`
+			bust.BackgroundTransparency = 1
+			bust.Position = UDim2.fromScale(b[1], b[2])
+			bust.Size = UDim2.fromScale(b[3], b[4])
+			bust.Image = bossImage
+			bust.ScaleType = Enum.ScaleType.Stretch
+			bust.ResampleMode = Enum.ResamplerMode.Default
+			bust.ZIndex = 9
+			bust.Parent = hubCanvas
+		end
+	end
+
+	local frame = Instance.new("ImageLabel")
+	frame.Name = "HubFrame"
+	frame.BackgroundTransparency = 1
+	frame.Image = UiIcons.OriginHub.Frame
+	frame.ResampleMode = Enum.ResamplerMode.Pixelated
+	frame.ScaleType = Enum.ScaleType.Stretch
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.ZIndex = 10
+	frame.Parent = hubCanvas
+
+	local hexRing = vfxImage(
+		hubCanvas,
+		"HexRing",
+		UiIcons.ShockwaveRing,
+		0.50,
+		0.50,
+		0.28,
+		0.48,
+		10,
+		0.52,
+		COLORS.GoldLight
+	)
+	table.insert(spinners, {
+		image = hexRing,
+		speed = 24,
+		pulseBase = 0.56,
+		pulseAmp = 0.16,
+		pulseFreq = 2.8,
+	})
+
+	local hexGlow = Instance.new("ImageLabel")
+	hexGlow.Name = "HexGlow"
+	hexGlow.BackgroundTransparency = 1
+	hexGlow.Position = UDim2.fromScale(0.388672, 0.324219)
+	hexGlow.Size = UDim2.fromScale(0.222656, 0.351562)
+	hexGlow.Image = UiIcons.OriginHub.HexGlow
+	hexGlow.ImageColor3 = COLORS.Gold
+	hexGlow.ImageTransparency = 0.38
+	hexGlow.ScaleType = Enum.ScaleType.Stretch
+	hexGlow.ResampleMode = Enum.ResamplerMode.Pixelated
+	hexGlow.ZIndex = 11
+	hexGlow.Parent = hubCanvas
+	table.insert(spinners, {
+		image = hexGlow,
+		speed = 0,
+		pulseBase = 0.36,
+		pulseAmp = 0.22,
+		pulseFreq = 3.0,
+	})
+
+	local emblems = {
+		{ origin = "Tech", x = 0.456, y = 0.50 },
+		{ origin = "Mutant", x = 0.478, y = 0.436 },
+		{ origin = "Skill", x = 0.522, y = 0.436 },
+		{ origin = "Science", x = 0.544, y = 0.50 },
+		{ origin = "Mystic", x = 0.522, y = 0.564 },
+		{ origin = "Cosmic", x = 0.478, y = 0.564 },
+	}
+	for _, entry in emblems do
+		local icon = UiIcons.Origins[entry.origin]
+		if icon then
+			local badge = SuperheroTheme.icon(
+				`Origin{entry.origin}`,
+				icon,
+				UDim2.fromScale(entry.x, entry.y),
+				UDim2.fromScale(0.056, 0.088),
+				hubCanvas,
+				true
+			)
+			badge.AnchorPoint = Vector2.new(0.5, 0.5)
+			badge.ZIndex = 12
+		end
+	end
+end
+
+-- Celestial Rush: 5-boss Colossal Celestial Council towering edge-to-edge before the dying sun,
+-- backed by spinning fiery solar corona, sunburst, and Arish's solar flare VFX.
+local function celestialCover(window: Frame, spinners: { SpinVfx })
 	local bosses = BossRushDefinitions.BOSSES
 	local art = window:FindFirstChild("Art") :: ImageLabel
-	art.ImageColor3 = Color3.fromRGB(152, 126, 207)
-	-- Leave the upper-right corner open for the minimum power tag.
-	figure(window, bosses[#bosses].id, 0.36, 0.99, 0.47, 0.94, 8, false)
-	figure(window, bosses[#bosses - 1].id, 0.78, 1.06, 0.40, 0.82, 8, false)
-	figure(window, bosses[3].id, 0.57, 1.21, 0.38, 0.76, 8, false)
-	figure(window, bosses[1].id, 0.15, 1.18, 0.34, 0.73, 8, false)
+	art.Image = SpriteSheets.backgrounds.CelestialArishMap.image
+	art.ImageColor3 = Color3.fromRGB(232, 212, 218)
+	coverShade(window, Color3.fromRGB(12, 5, 16), 0.92, 0.49, 8)
+
+	local galaxy = vfxImage(
+		window,
+		"SolarGalaxy",
+		UiIcons.SummonGalaxy,
+		0.49,
+		0.40,
+		0.92,
+		1.06,
+		8,
+		0.36,
+		Color3.fromRGB(255, 138, 62)
+	)
+	table.insert(spinners, { image = galaxy, speed = 12 })
+
+	local sunburst = vfxImage(
+		window,
+		"SolarBurst",
+		UiIcons.Pets.Sunburst,
+		0.49,
+		0.42,
+		0.86,
+		0.98,
+		8,
+		0.38,
+		Color3.fromRGB(255, 174, 72)
+	)
+	table.insert(spinners, {
+		image = sunburst,
+		speed = -16,
+		pulseBase = 0.40,
+		pulseAmp = 0.16,
+		pulseFreq = 2.6,
+	})
+
+	local arishFx = SpriteSheets.enemies.Arish.ultimateEffects
+	if arishFx and arishFx.fan then
+		local flare = vfxImage(window, "ArishFlare", arishFx.fan.image, 0.49, 0.44, 0.72, 0.88, 9, 0.28)
+		table.insert(spinners, {
+			image = flare,
+			speed = 20,
+			pulseBase = 0.30,
+			pulseAmp = 0.14,
+			pulseFreq = 3.2,
+		})
+	end
+
+	local ring = vfxImage(
+		window,
+		"SolarRing",
+		UiIcons.ShockwaveRing,
+		0.49,
+		0.40,
+		0.68,
+		0.76,
+		9,
+		0.42,
+		Color3.fromRGB(255, 198, 86)
+	)
+	table.insert(spinners, {
+		image = ring,
+		speed = -24,
+		pulseBase = 0.44,
+		pulseAmp = 0.18,
+		pulseFreq = 2.9,
+	})
+
+	local farLeft = figure(window, bosses[3].id, 0.10, 1.04, 0.38, 0.86, 8, false)
+	if farLeft then
+		farLeft.ImageColor3 = Color3.fromRGB(210, 195, 220)
+	end
+	local farRight = figure(window, bosses[5].id, 0.91, 1.04, 0.38, 0.86, 8, true)
+	if farRight then
+		farRight.ImageColor3 = Color3.fromRGB(210, 195, 220)
+	end
+	figure(window, bosses[1].id, 0.27, 1.18, 0.44, 0.98, 9, false)
+	figure(window, bosses[#bosses - 1].id, 0.74, 1.18, 0.44, 0.98, 9, true)
+	figure(window, bosses[#bosses].id, 0.49, 1.38, 0.58, 1.30, 10, false)
 end
 
 local function paintStory(window: Frame, tag: TextLabel, title: TextLabel, key: string)
@@ -513,7 +1171,7 @@ local function paintStory(window: Frame, tag: TextLabel, title: TextLabel, key: 
 	local bg = if map then SpriteSheets.backgrounds[map] else nil
 	local art = window:FindFirstChild("Art") :: ImageLabel
 	art.Image = if bg then bg.image else SpriteSheets.backgrounds.HellsKitchen.image
-	art.ImageColor3 = Color3.fromRGB(236, 220, 226)
+	art.ImageColor3 = COVER_TINT
 	tag.Text = `CHAPTER {chapter.number}`
 	local old = window:FindFirstChild("Encounter")
 	if old then old:Destroy() end
@@ -644,7 +1302,7 @@ local function buildPowerTag(window: Frame): PowerTag
 	tag.Size = UDim2.fromScale(TAG_W, TAG_H)
 	tag.BackgroundColor3 = COLORS.EmeraldDeep
 	tag.BorderSizePixel = 0
-	tag.ZIndex = 9
+	tag.ZIndex = 13
 	tag.Parent = window
 	SuperheroTheme.stroke(tag, COLORS.Ink, 1.5)
 
@@ -655,7 +1313,7 @@ local function buildPowerTag(window: Frame): PowerTag
 		UDim2.fromScale(0.05, 0.1),
 		UDim2.fromScale(0.9, 0.8),
 		tag,
-		{ strokeThickness = 1.2, zIndex = 11 }
+		{ strokeThickness = 1.2, zIndex = 14 }
 	)
 	return { frame = tag, value = value }
 end
@@ -666,8 +1324,9 @@ end
 local function buildModeCard(
 	spec: ModeCardSpec,
 	grid: ScrollingFrame,
+	spinners: { SpinVfx },
 	onSelect: () -> ()
-): (Frame, TextLabel, TextLabel, TextLabel, PowerTag)
+): (Frame, TextLabel, TextLabel, TextLabel, PowerTag, (() -> ())?)
 	local card, face = buildTile(spec.name, spec.tile, grid, 1.03)
 	local inner = 1 - 2 * CARD_INSET
 
@@ -682,8 +1341,15 @@ local function buildModeCard(
 	)
 
 	local window = buildArtWindow(spec.banner, UDim2.fromScale(CARD_INSET, ART_Y), UDim2.fromScale(inner, ART_H), face)
-	if spec.action == "BossRush" then
-		celestialCover(window)
+	local nextSlide: (() -> ())? = nil
+	if spec.action == "WorldBoss" then
+		worldBossCover(window, spinners)
+	elseif spec.action == "Raids" then
+		nextSlide = raidsCover(window, spinners)
+	elseif spec.action == "OriginBoss" then
+		originBossCover(window, spinners)
+	elseif spec.action == "BossRush" then
+		celestialCover(window, spinners)
 	end
 	local tag = buildPowerTag(window)
 
@@ -709,7 +1375,7 @@ local function buildModeCard(
 	widenLabel(cta)
 	cta.root.Activated:Connect(onSelect)
 
-	return card, title, line, cta.label, tag
+	return card, title, line, cta.label, tag, nextSlide
 end
 
 -- Places the cards four to a row with gaps equal to the side margins, each row a little shorter
@@ -796,7 +1462,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		{
 			name = "WorldBossCard",
 			title = "WORLD BOSS",
-			banner = UiIcons.Banners.WorldBoss,
+			banner = SpriteSheets.backgrounds.CelestialZyraanMap.image,
 			subtitle = "",
 			lineColor = COLORS.CyanLight,
 			buttonText = "PLAY WORLD BOSS",
@@ -812,7 +1478,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		{
 			name = "RaidsCard",
 			title = "RAID BATTLE",
-			banner = UiIcons.Banners.Raids,
+			banner = SpriteSheets.backgrounds.RaidDrDemiseMap.image,
 			subtitle = "SOLO • PARTY",
 			lineColor = COLORS.OffWhite,
 			buttonText = "PLAY RAID",
@@ -824,7 +1490,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		{
 			name = "OriginBossCard",
 			title = "ORIGIN FIGHT",
-			banner = UiIcons.Banners.OriginBoss,
+			banner = UiIcons.OriginHub.Backdrop,
 			subtitle = "HOURLY",
 			lineColor = COLORS.AmberLight,
 			buttonText = "PLAY ORIGIN",
@@ -840,7 +1506,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		{
 			name = "BossRushCard",
 			title = "CELESTIAL RUSH",
-			banner = SpriteSheets.backgrounds.BossRush.image,
+			banner = SpriteSheets.backgrounds.CelestialArishMap.image,
 			subtitle = "DAILY EVENT",
 			lineColor = COLORS.CrimsonLight,
 			buttonText = "PLAY RUSH",
@@ -889,8 +1555,10 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	local bossRushMetaLabel: TextLabel
 	local originBossMetaLabel: TextLabel
 	local worldBossMetaLabel: TextLabel
+	local spinners: { SpinVfx } = {}
+	local nextRaidSlide: (() -> ())? = nil
 	for _, spec in modeSpecs do
-		local card, title, line, button, tag = buildModeCard(spec, grid, function()
+		local card, title, line, button, tag, onNextSlide = buildModeCard(spec, grid, spinners, function()
 			if spec.action == "Infinite" then
 				if menu.stage then
 					-- Leaves the story stage (or boss fight) for the Infinite run.
@@ -902,6 +1570,9 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				go(onAction[spec.action])
 			end
 		end)
+		if onNextSlide then
+			nextRaidSlide = onNextSlide
+		end
 		powerTags[spec.action] = tag
 		table.insert(cards, card)
 		table.insert(titles, title)
@@ -989,6 +1660,47 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 
 	modal.closeButton.root.Activated:Connect(closeMenu)
 	modal.shade.Activated:Connect(closeMenu)
+
+	-- Animate cover VFX rings/bursts and rotate the Raid Battle boss showcase while open.
+	local vfxElapsed = 0
+	local raidElapsed = 0
+	local RAID_ROTATE_SECONDS = 3.5
+	local vfxConn: RBXScriptConnection? = nil
+	vfxConn = RunService.RenderStepped:Connect(function(dt: number)
+		if not modal.shade.Parent then
+			if vfxConn then
+				vfxConn:Disconnect()
+				vfxConn = nil
+			end
+			return
+		end
+		if not modal.shade.Visible then
+			return
+		end
+		vfxElapsed += dt
+		for _, fx in spinners do
+			if fx.image.Parent then
+				if fx.speed ~= 0 then
+					fx.image.Rotation = (fx.image.Rotation + fx.speed * dt) % 360
+				end
+				if fx.pulseBase and fx.pulseAmp and fx.pulseFreq then
+					local phase = fx.pulsePhase or 0
+					fx.image.ImageTransparency = math.clamp(
+						fx.pulseBase + math.sin(vfxElapsed * fx.pulseFreq + phase) * fx.pulseAmp,
+						0,
+						1
+					)
+				end
+			end
+		end
+		if nextRaidSlide then
+			raidElapsed += dt
+			if raidElapsed >= RAID_ROTATE_SECONDS then
+				raidElapsed -= RAID_ROTATE_SECONDS
+				nextRaidSlide()
+			end
+		end
+	end)
 
 	task.spawn(function()
 		while modal.shade.Parent do

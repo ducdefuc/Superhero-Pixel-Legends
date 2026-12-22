@@ -305,10 +305,10 @@ export type BattleEvent =
 	| { kind: "Bounty", source: number, target: number, active: boolean, paid: { number }? }
 	-- One tick of a pool ultimate (Acid Mire): the enemies it reaches this tick.
 	| { kind: "PoolTick", source: number, final: boolean?, targets: { number } }
-	| { kind: "TeamShield", active: boolean }
-	| { kind: "TeamBoost", active: boolean }
-	| { kind: "TeamDodge", active: boolean }
-	| { kind: "TeamHaste", active: boolean }
+	| { kind: "TeamShield", active: boolean, id: number? }
+	| { kind: "TeamBoost", active: boolean, id: number? }
+	| { kind: "TeamDodge", active: boolean, id: number? }
+	| { kind: "TeamHaste", active: boolean, id: number? }
 	| { kind: "Miss", source: number, target: number, blind: boolean? }
 	| { kind: "Status", id: number, effect: StatusEffects.Effect, active: boolean }
 	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean? }

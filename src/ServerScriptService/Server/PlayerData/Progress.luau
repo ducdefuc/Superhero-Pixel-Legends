@@ -319,16 +319,10 @@ function Progress.normalize(data: SaveData)
 			else 0,
 	}
 
-	-- Bonding: active hero and equipped cosmetics must belong to owned heroes meeting the level req.
+	-- Bonding: active hero (synced to the equipped team after the team is cleaned below) and equipped
+	-- cosmetics must belong to owned heroes meeting the level req.
 	local looseData = data :: any
-	local bondHero = if typeof(looseData.bondingHero) == "string" then looseData.bondingHero else ""
-	if bondHero ~= "" then
-		local h = data.heroes[bondHero]
-		if h == nil or HeroDefinitions[bondHero] == nil or h.bondLevel >= BondConfig.MAX_LEVEL then
-			bondHero = ""
-		end
-	end
-	data.bondingHero = bondHero
+	data.bondingHero = if typeof(looseData.bondingHero) == "string" then looseData.bondingHero else ""
 
 	local titleHero = if typeof(looseData.equippedTitleHero) == "string" then looseData.equippedTitleHero else ""
 	if titleHero ~= "" then
@@ -395,6 +389,7 @@ function Progress.normalize(data: SaveData)
 	end
 	data.teamPresets = savedTeams
 	syncActivePreset(data)
+	Progress.syncBondingHero(data)
 end
 
 -- For Studio's test save (PlayerDataConfig.STUDIO_TEST_SAVE): the save owns every hero in the game
@@ -414,6 +409,7 @@ function Progress.giveAllHeroes(data: SaveData)
 	if TeamSlots.count(data.team) == 0 then
 		data.team = Progress.bestTeam(data)
 	end
+	Progress.syncBondingHero(data)
 	local owned: { [string]: boolean } = {}
 	for _, pet in data.pets do
 		owned[pet.petId] = true
@@ -481,6 +477,7 @@ function Progress.maxEverything(data: SaveData)
 		hero.bondLevel = BondConfig.MAX_LEVEL
 		hero.bondXp = 0
 	end
+	Progress.syncBondingHero(data)
 	for _, pet in data.pets do
 		pet.quality = 1
 	end
@@ -537,6 +534,34 @@ function Progress.teamXp(data: SaveData, xp: number): { PlayerDataTypes.HeroLeve
 	return levelled
 end
 
+-- First owned, unmaxed hero on the equipped team (front slot first), or "" when everyone on the
+-- equipped team is already at max Bond (or the team is empty).
+local function firstUnmaxedOnTeam(data: SaveData): string
+	for _, heroId in TeamSlots.members(data.team) do
+		local hero = data.heroes[heroId]
+		if hero and HeroDefinitions[heroId] and hero.bondLevel < BondConfig.MAX_LEVEL then
+			return heroId
+		end
+	end
+	return ""
+end
+
+-- Keeps `data.bondingHero` on an owned, unmaxed hero in the equipped team: preserves the current
+-- pick if it is still on `data.team` and below MAX_LEVEL, otherwise auto-picks the first unmaxed
+-- hero on `data.team` (or "" when everyone on the team is maxed).
+function Progress.syncBondingHero(data: SaveData): string
+	local current = data.bondingHero
+	if current ~= "" and table.find(data.team, current) ~= nil then
+		local hero = data.heroes[current]
+		if hero and HeroDefinitions[current] and hero.bondLevel < BondConfig.MAX_LEVEL then
+			return current
+		end
+	end
+	local picked = firstUnmaxedOnTeam(data)
+	data.bondingHero = picked
+	return picked
+end
+
 -- Grants Bond XP to `heroId`, auto-awarding any crossed Lv 2..10 milestone rewards. Returns levels gained.
 function Progress.addBondXp(data: SaveData, heroId: string, xp: number): number
 	local hero: HeroSave? = data.heroes[heroId]
@@ -572,7 +597,7 @@ function Progress.addBondXp(data: SaveData, heroId: string, xp: number): number
 	if hero.bondLevel >= BondConfig.MAX_LEVEL then
 		hero.bondXp = 0
 		if data.bondingHero == heroId then
-			data.bondingHero = ""
+			data.bondingHero = firstUnmaxedOnTeam(data)
 		end
 	end
 	return gained
@@ -652,15 +677,22 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 	-- The team's heroes level by fighting too.
 	rewards.heroXp = math.floor(rewards.xp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
 	rewards.heroLevels = Progress.teamXp(data, rewards.heroXp)
-	if data.bondingHero ~= "" and table.find(data.team, data.bondingHero) ~= nil then
+	-- Bond XP: grows the active bonded hero on the equipped team, auto-picking the first unmaxed
+	-- hero on the team when none is set (and moving on to the next one as soon as it hits max).
+	local bondHero = data.bondingHero
+	local bondSave = if bondHero ~= "" then data.heroes[bondHero] else nil
+	if bondSave == nil or HeroDefinitions[bondHero] == nil or bondSave.bondLevel >= BondConfig.MAX_LEVEL then
+		bondHero = Progress.syncBondingHero(data)
+		bondSave = if bondHero ~= "" then data.heroes[bondHero] else nil
+	elseif table.find(data.team, bondHero) == nil then
+		bondHero = firstUnmaxedOnTeam(data)
+		bondSave = if bondHero ~= "" then data.heroes[bondHero] else nil
+	end
+	if bondHero ~= "" and bondSave and bondSave.bondLevel < BondConfig.MAX_LEVEL then
 		local bondGain = if boss then BondConfig.BOSS_WAVE_XP else BondConfig.WAVE_XP
-		local heroId = data.bondingHero
-		local heroSave = data.heroes[heroId]
-		if heroSave and heroSave.bondLevel < BondConfig.MAX_LEVEL then
-			rewards.bondHero = heroId
-			rewards.bondXp = bondGain
-			rewards.bondLevelsGained = Progress.addBondXp(data, heroId, bondGain)
-		end
+		rewards.bondHero = bondHero
+		rewards.bondXp = bondGain
+		rewards.bondLevelsGained = Progress.addBondXp(data, bondHero, bondGain)
 	end
 	data.bestWave = math.max(data.bestWave, wave)
 	-- The wave a defeat (or coming back later) restarts from.
@@ -770,6 +802,7 @@ function Progress.setTeam(data: SaveData, team: { string }): boolean
 	end
 	data.team = TeamSlots.padded(team)
 	syncActivePreset(data)
+	Progress.syncBondingHero(data)
 	return true
 end
 
@@ -790,6 +823,7 @@ function Progress.setTeams(data: SaveData, teams: { { string } }, active: number
 	data.teamPresets = cleaned
 	data.activePreset = active
 	data.team = table.clone(cleaned[active])
+	Progress.syncBondingHero(data)
 	return true
 end
 

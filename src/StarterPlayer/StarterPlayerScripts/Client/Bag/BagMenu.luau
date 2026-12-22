@@ -157,6 +157,8 @@ type Tile = {
 	-- A piece's grade badge and letter (a reforge can change them).
 	gradeBadge: Frame?,
 	gradeLetter: TextLabel?,
+	-- A piece's equipped hero portrait icon in the top-right corner.
+	heroBadge: MenuKit.HeroBadge?,
 	-- A piece's red SELL cover while it's picked to sell.
 	sellMark: Frame?,
 }
@@ -179,8 +181,10 @@ type Details = {
 	gradeText: TextLabel,
 	levelBadge: Frame,
 	levelBadgeText: TextLabel,
+	heroBadge: MenuKit.HeroBadge,
 	rarityBadge: SuperheroTheme.RarityBadge,
 	kindPill: Frame,
+	kindPillStroke: UIStroke,
 	kindText: TextLabel,
 	name: TextLabel,
 	gearMeta: Frame,
@@ -393,10 +397,11 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 	BagArt.showEntry(picture, entry)
 	SuperheroTheme.styleCard(glow, picture.image, entry.rarity, "Item")
 
-	-- Top left: a piece's grade.
+	-- Top left: a piece's grade; top right: the equipped hero's icon.
 	local piece = entry.piece
 	local tileGrade: Frame? = nil
 	local tileLetter: TextLabel? = nil
+	local tileHeroBadge: MenuKit.HeroBadge? = nil
 	if piece then
 		local grade = GearStats.grade(piece.quality)
 		local gradeBadge = Instance.new("Frame")
@@ -419,17 +424,23 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 			gradeBadge,
 			{ strokeThickness = 1.4, zIndex = 11 }
 		)
+		tileHeroBadge =
+			MenuKit.heroBadge(plate, UDim2.fromScale(0.96, 0.03), UDim2.fromScale(0.32, 0.32), 10, COLORS.Cyan)
 	end
 
-	-- How many (a stack), or who wears it (a piece).
+	-- How many (a stack), or power-up level under grade (a piece).
 	local count = SuperheroTheme.text(
 		"Count",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.3, 0.635),
-		UDim2.fromScale(0.66, 0.14),
+		if piece then UDim2.fromScale(0.04, 0.23) else UDim2.fromScale(0.3, 0.635),
+		if piece then UDim2.fromScale(0.35, 0.13) else UDim2.fromScale(0.66, 0.14),
 		plate,
-		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = 10 }
+		{
+			align = if piece then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
+			strokeThickness = if piece then 1.4 else 1.6,
+			zIndex = 10,
+		}
 	)
 	local wornBy = SuperheroTheme.text(
 		"WornBy",
@@ -484,11 +495,12 @@ local function buildTile(entry: Entry, list: ScrollingFrame): Tile
 		rarityColor = rarityColor,
 		gradeBadge = tileGrade,
 		gradeLetter = tileLetter,
+		heroBadge = tileHeroBadge,
 		sellMark = sellMark,
 	}
 end
 
-local function styleTile(tile: Tile, entry: Entry, selected: boolean, picked: boolean)
+local function styleTile(tile: Tile, entry: Entry, view: PlayerView, selected: boolean, picked: boolean)
 	local piece = entry.piece
 	-- A piece shows its power-up level (+0 shows nothing); a stack, how many.
 	tile.count.Text = if piece
@@ -501,6 +513,12 @@ local function styleTile(tile: Tile, entry: Entry, selected: boolean, picked: bo
 		local grade = GearStats.grade(piece.quality)
 		gradeBadge.BackgroundColor3 = GRADE_COLORS[grade]
 		gradeLetter.Text = grade
+	end
+	local heroBadge = tile.heroBadge
+	if heroBadge then
+		local heroId = if piece and piece.hero ~= "" then piece.hero else nil
+		local heroSave = if heroId then view.heroes[heroId] else nil
+		MenuKit.showHeroBadge(heroBadge, heroId, if heroSave then heroSave.ascended else nil)
 	end
 	tile.wornBy.Text = if piece and piece.hero ~= "" then `ON {BagArt.heroName(piece.hero)}` else ""
 	local sellMark = tile.sellMark
@@ -748,6 +766,9 @@ local function buildDetails(parent: Frame): Details
 		{ strokeThickness = 1.4, zIndex = 12 }
 	)
 
+	local heroBadge =
+		MenuKit.heroBadge(pedestalPlate, UDim2.fromScale(0.95, 0.05), UDim2.fromScale(0.34, 0.34), 11, COLORS.Cyan)
+
 	-- Right Identity Column
 	local headerRight = Instance.new("Frame")
 	headerRight.Name = "HeaderRight"
@@ -777,7 +798,7 @@ local function buildDetails(parent: Frame): Details
 	kindPill.ZIndex = 8
 	kindPill.Parent = headerRight
 	SuperheroTheme.corner(kindPill, 3)
-	SuperheroTheme.stroke(kindPill, COLORS.Steel, 1.3)
+	local kindPillStroke = SuperheroTheme.stroke(kindPill, COLORS.Steel, 1.3)
 	local kindText = SuperheroTheme.text(
 		"Text",
 		"",
@@ -1161,8 +1182,10 @@ local function buildDetails(parent: Frame): Details
 		gradeText = gradeText,
 		levelBadge = levelBadge,
 		levelBadgeText = levelBadgeText,
+		heroBadge = heroBadge,
 		rarityBadge = rarityBadge,
 		kindPill = kindPill,
+		kindPillStroke = kindPillStroke,
 		kindText = kindText,
 		name = name,
 		gearMeta = gearMeta,
@@ -1242,7 +1265,18 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.levelBadge.Visible = level > 0
 		details.levelBadgeText.Text = `+{level}`
 		details.levelBadgeText.TextColor3 = if level > GearConfig.GEM_LEVELS then COLORS.CyanLight else COLORS.GoldLight
-		details.kindText.Text = SLOT_WORDS[definition.slot] or "GEAR"
+		local equippedHero = if piece.hero ~= "" then piece.hero else nil
+		local heroSave = if equippedHero and menu.view then menu.view.heroes[equippedHero] else nil
+		MenuKit.showHeroBadge(details.heroBadge, equippedHero, if heroSave then heroSave.ascended else nil)
+		if equippedHero then
+			details.kindText.Text = `ON {BagArt.heroName(equippedHero)}`
+			details.kindText.TextColor3 = COLORS.CyanLight
+			details.kindPillStroke.Color = COLORS.Cyan
+		else
+			details.kindText.Text = SLOT_WORDS[definition.slot] or "GEAR"
+			details.kindText.TextColor3 = COLORS.OffWhite
+			details.kindPillStroke.Color = COLORS.Steel
+		end
 
 		-- Header gear telemetry: level pill + quality roll bar
 		details.gearMeta.Visible = true
@@ -1330,7 +1364,10 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 	elseif item then
 		details.gradeBadge.Visible = false
 		details.levelBadge.Visible = false
+		MenuKit.showHeroBadge(details.heroBadge, nil)
 		details.kindText.Text = string.upper(item.tab)
+		details.kindText.TextColor3 = COLORS.OffWhite
+		details.kindPillStroke.Color = COLORS.Steel
 		details.gearMeta.Visible = false
 		details.itemMeta.Visible = true
 		details.itemMetaText.Text = `OWNED  x{MenuKit.withCommas(entry.count)}`
@@ -1530,7 +1567,7 @@ local function refresh(menu: BagMenu)
 		local index = visible[entry.key]
 		tile.button.Visible = index ~= nil
 		tile.button.LayoutOrder = index or 0
-		styleTile(tile, entry, entry.key == menu.selected, menu.sellPicks[entry.key] ~= nil)
+		styleTile(tile, entry, view, entry.key == menu.selected, menu.sellPicks[entry.key] ~= nil)
 	end
 	menu.listEmpty.Visible = #list == 0
 	menu.listEmpty.Text = if menu.search.Text ~= "" then "NOTHING MATCHES" else "NOTHING HERE YET"
