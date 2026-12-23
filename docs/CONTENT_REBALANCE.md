@@ -15,7 +15,8 @@ the batches' status. One batch per session, with the `build-batch` skill.
 5. **Power has no ceiling.** The old 1,000,000 mark is gone, and recommended powers go as high as needed.
 
 Unchanged from before: Story is for ore, materials and XP, Infinite for gems, emblems and scrolls, the
-boss modes for items.
+boss modes for items. (Since 2026-12-23 Story's player XP is held to about Infinite's rate: `PLAN.md`,
+"Story pays player XP at Infinite's rate".)
 
 ## The new power (CB1, built)
 
@@ -332,6 +333,8 @@ used 15 s between fights, so its numbers are lower.
 - **Raids stay the best place for Mythic gear** for every squad that can win one. New Mythics are the closest: 1.16
   against Story's 1.05.
 - **Story leads in ore, materials and XP** for all 13. The one tie is XP for RareMid: 198K against Infinite's 200K.
+  Player XP was cut to about Infinite's rate the day after (`PLAN.md`, "Story pays player XP at Infinite's rate"), so
+  the table's last column is out of date; Story still leads in the hero XP that fighting gives.
 - **Infinite leads in gems and scroll XP** for all 13. Before, raids gave Secret squads more gems than Infinite (86K
   and 90K against 82K and 80K), and Secrets and maxed Divines more scroll XP.
 - **Emblem tokens: Story leads, and that stays** (owner, 2026-12-22). It was so before the rebalance too: Story gives

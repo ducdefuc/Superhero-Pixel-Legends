@@ -2695,7 +2695,8 @@ local function refreshDetails(menu: StoryMenu)
 	end
 
 	-- SKIP / BEAT beside FIGHT (docs/MONETIZATION.md): SKIP on a stage cleared on this difficulty
-	-- (the Skip Fight pass; locked without it), BEAT on an open stage not cleared yet (Infinity Gems).
+	-- (the Skip Fight pass; locked without it, and gray with none left today), BEAT on an open stage not
+	-- cleared yet (Infinity Gems).
 	local how: string? = nil
 	if chapter.playable and #stage.rounds > 0 and StoryRules.unlocked(progress, difficulty, key) then
 		how = if cleared then "Skip" else "Beat"
@@ -2706,8 +2707,10 @@ local function refreshDetails(menu: StoryMenu)
 	fight.root.Size = UDim2.fromScale(if how then 0.5 else 0.92, 0.315)
 	if how == "Skip" then
 		local owned = Passes.has(view, "SkipFight")
-		instant.setText("SKIP")
-		instant.setPalette(if owned then INSTANT_PALETTE else SLATE)
+		-- With none left it still asks: the server knows if a new day has begun, and says so if not.
+		local left = math.max(0, ShopConfig.SKIPS_PER_DAY - (if view then view.skipsUsed else 0))
+		instant.setText(if owned then `SKIP {left}/{ShopConfig.SKIPS_PER_DAY}` else "SKIP")
+		instant.setPalette(if owned and left > 0 then INSTANT_PALETTE else SLATE)
 		instant.setIcon(if owned then UiIcons.ShopArt.Passes.SkipFight else UiIcons.Lock)
 	elseif how == "Beat" then
 		instant.setText("BEAT")
@@ -3337,10 +3340,12 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	end
 	if instant then
 		local stars = if shown.stars == 1 then "1 STAR" else `{shown.stars} STARS`
-		result.lines[1].Text = if instant == "Skip" then "WON WITH SKIP FIGHT" else "WON WITH BEAT FLOOR"
+		result.lines[1].Text = if instant == "Skip"
+			then `SKIPPED, {shown.skipsLeft or 0} LEFT TODAY`
+			else "WON WITH BEAT FLOOR"
 		result.lines[2].Text = if instant == "Skip" then `{stars}, YOUR BEST` else stars
 		result.lines[3].Text = if instant == "Skip"
-			then "NO FIGHT NEEDED"
+			then "NO FIGHT, NO PLAYER XP"
 			else `{ShopConfig.BEAT_FLOOR_COST} INFINITY GEMS SPENT`
 		for index = 1, 3 do
 			result.checks[index].Visible = index < 3
@@ -3369,7 +3374,10 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	end
 	if shown.won then
 		add(UiIcons.Gem, `+{shown.gems}`, COLORS.CyanLight, COLORS.CyanDeep, 0.165)
-		add(nil, `+{shown.xp}\u{00A0}XP`, COLORS.EmeraldLight, COLORS.EmeraldDeep, 0.175)
+		-- SKIP pays no player XP.
+		if shown.xp > 0 then
+			add(nil, `+{shown.xp}\u{00A0}XP`, COLORS.EmeraldLight, COLORS.EmeraldDeep, 0.175)
+		end
 		if shown.smallScrolls > 0 then
 			add(UiIcons.Scrolls.small, `+{shown.smallScrolls}`, COLORS.OffWhite, COLORS.Steel, 0.125)
 		end

@@ -46,11 +46,13 @@ local PlayerDataConfig = {
 	} :: { [number]: number },
 
 	-- Player XP for clearing a wave: this many times the wave number.
-	-- Was 10 until 2026-12-16: Story is the best XP farm (owner's rule), Infinite a good second.
+	-- Was 10 until 2026-12-16. Story pays about the same player XP an hour (owner, 2026-12-23:
+	-- StoryConfig.PLAYER_XP_MAX), so a change here needs one there.
 	XP_PER_WAVE_NUMBER = 6,
 	-- Heroes level by fighting too, not only from scrolls (owner, 2026-12-14; PLAN.md's "Heroes level
-	-- by fighting"): every hero on the team gets this share of the player XP a cleared wave or a won
-	-- story stage gives, so 3 times the wave number in Infinite. Claude's proposal, to be tuned: a
+	-- by fighting"): every hero on the team gets this share of the player XP a cleared wave gives, so 3
+	-- times the wave number in Infinite, and of a won story stage's XP before its player XP is held
+	-- down (StoryConfig.PLAYER_XP_MAX). Claude's proposal, to be tuned: a
 	-- hero levels half as fast as a player of the same level (both took 100 x level XP then; the player's curve is steeper since 2026-12-16), and from
 	-- wave 60 on, each of the four gets more a wave than the wave's scrolls give one hero (300 a
 	-- wave: a small one, and a medium one every fifth wave). (Written before 2026-12-16, when wave XP

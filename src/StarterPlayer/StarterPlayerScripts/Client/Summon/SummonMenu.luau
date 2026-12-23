@@ -112,6 +112,8 @@ local POOL_LABELS: { [string]: string } = {
 export type Callbacks = {
 	onSummon: (count: number, banner: string, pool: string) -> (),
 	onFreeRecruits: () -> (),
+	-- The reveal has shown a Secret or Divine: the server may announce it now.
+	onCinematicShown: () -> (),
 	-- LET'S GO! on a new player's welcome: points them at the RECRUIT portal (Tutorial), whose tap
 	-- calls `recruit`, which asks for the free recruits.
 	onWelcome: (recruit: () -> ()) -> (),
@@ -1168,6 +1170,7 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 		title = if recruiting then "YOUR FIRST RECRUITS" else "RECRUIT RESULTS",
 		team = if recruiting and view then view.team else nil,
 		beforeCollect = if recruiting then menu.callbacks.beforeFirstFight else nil,
+		onCinematicShown = menu.callbacks.onCinematicShown,
 	}, function()
 		menu.busy = false
 		menu.recruiting = false

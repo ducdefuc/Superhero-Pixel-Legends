@@ -41,7 +41,7 @@ for each slot ("Developer products: other" below).
 | Skip Recruit Animation | The recruit reveal goes straight to the results (a switch on the Summon menu, so it can be turned off). During a recruit SKIP ROLL shows top-right for everyone (owner, 2026-12-22): without the pass it has a lock, and a tap opens the purchase over the reveal; bought there, it skips that roll too. A new player's 10 free recruits always play one by one, with no SKIP, even with the pass (owner, 2026-12-22) | R$ 49 |
 | Auto Equip Best | EQUIP BEST in the Heroes menu fills the team shown with the player's 4 strongest heroes by power (with gear, emblems and pet), not gear (owner, 2026-12-18). A hero already on the team keeps its place; the others take the open places front first, tanks before ranged heroes (proposal, as the team picked for new players). The menu saves it with its other teams on close | R$ 49 |
 | 2x Gear & Boss Drops | Doubles every gear drop chance (Story enemies, Boss Rush, Origin Boss, Raids; capped at 100%) and the World Boss's loot bags | R$ 199 |
-| Skip Fight | SKIP on any Story stage already cleared on that difficulty: an instant win at the stage's best stars, with a normal win's pay and drops (no first-clear bonus again). No daily limit | R$ 99 |
+| Skip Fight | SKIP on any Story stage already cleared on that difficulty: an instant win at the stage's best stars, with a normal win's pay and drops (no first-clear bonus again) but no player XP (owner, 2026-12-23: `PLAN.md`, "Story pays player XP at Infinite's rate"). At most 20 a day (UTC; owner, 2026-12-23, it had no limit before) | R$ 99 |
 | Bigger Bag | +200 gear slots (100 to 300) | R$ 39 |
 | Bigger Pet Bag | +100 pet slots (100 to 200) | R$ 39 |
 | Multi Sell Pets | MULTI SELL in the Pets menu's MY PETS tab: tick any number of pets, or a whole rarity with one tap, and sell them in one go. Without the pass the button has a lock, and a tap opens the pass's purchase right there; selling one pet at a time stays free, and the server refuses more than one without the pass (owner, 2026-12-22) | R$ 39 |
@@ -172,7 +172,7 @@ picture on the card and in the window (`Client/Players/HeroIconPicker.luau`). Th
 - The save (`PlayerDataTypes.SaveData`): `infinityGems`, `passes` (pass id to "Bought" or "Gift"),
   `packsBought` (first-buy doubles used), `receipts` (the last purchase ids), `giftTarget` (the
   player a gift is for, kept until its receipt is done), `shopLog` (purchases, for support),
-  `beatFloorDay`/`beatFloorUsed`, `vipGiftDay`, `vip` (VIP XP and claimed levels).
+  `beatFloorDay`/`beatFloorUsed`, `skipDay`/`skipsUsed`, `vipGiftDay`, `vip` (VIP XP and claimed levels).
 - `Server/Shop/ShopService.luau`: `ProcessReceipt`, gamepass ownership (checked on join and after a
   purchase; Studio's test purchases count for the session), gifts, PolicyService, and the "Shop"
   remote (buy, gift, claim the VIP gift). Other code asks `Passes.has(save, "VIP")`
@@ -201,7 +201,8 @@ Icons: each pass's badge (its gift product uses the same badge), each pack's gem
 badge for the Auction Slot, all from `tools/ui/make_shop_icons.py`'s art at 512x512. The Auto Equip
 Best badge became a hero with a tick when the pass changed to heroes (re-uploaded for the shop too).
 Developer products and game passes can't be deleted; prices, names, descriptions, icons and on-sale
-can be changed in Creator Hub or with Open Cloud.
+can be changed in Creator Hub or with Open Cloud. Skip Fight's description was
+changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily limit).
 
 | Pass | Game pass id | Gift product id |
 |---|---|---|

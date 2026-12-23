@@ -577,8 +577,8 @@ end
 
 -- SKIP (the Skip Fight pass, on a stage cleared before) or BEAT FLOOR (Infinity Gems, on one not
 -- cleared yet): the stage `key` on `difficulty` is won at once, and whatever the player is fighting
--- goes on. Its enemies roll their drops as if they fell, then it pays as a win (Shop/StageSkips).
--- Returns whether it did, and why not.
+-- goes on. Its enemies roll their drops as if they fell, then it pays as a win (Shop/StageSkips), though
+-- SKIP gives no player XP. Returns whether it did, and why not.
 function BattleService.instantStage(player: Player, key: unknown, difficulty: unknown, how: unknown): (boolean, string)
 	local save = PlayerDataService.get(player)
 	local remote = eventsRemote
@@ -633,11 +633,13 @@ function BattleService.instantStage(player: Player, key: unknown, difficulty: un
 		soldGems,
 		autoSold,
 		autoSoldGems,
-		stars
+		stars,
+		way == "Skip"
 	)
 	if result then
 		result.sales = sales
 		result.instant = way
+		result.skipsLeft = if way == "Skip" then StageSkips.skipsLeft(save, now) else nil
 		remote:FireClient(player, "StageResult", result)
 	end
 	return true, ""

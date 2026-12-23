@@ -15,6 +15,7 @@ local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinit
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local StoryConfig = require(script.Parent.StoryConfig)
 local StoryDefinitions = require(script.Parent.StoryDefinitions)
 
@@ -24,10 +25,12 @@ type Chapter = StoryDefinitions.Chapter
 
 export type Progress = { [string]: { [string]: number } }
 
--- What a win pays before drops: gems, player XP and XP scrolls.
+-- What a win pays before drops: gems, player XP, the hero XP each hero on the team gets, and XP
+-- scrolls.
 export type WinPay = {
 	gems: number,
 	xp: number,
+	heroXp: number,
 	smallScrolls: number,
 	mediumScrolls: number,
 	-- Ore, and how much of the chapter's crafting material (GearMaterials.forChapter).
@@ -330,6 +333,7 @@ function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: bool
 	local _, _, stage = StoryDefinitions.find(key)
 	assert(stage, `no stage {key}`)
 	local scale = StoryConfig.RULES[difficulty].rewardScale
+	local xp = StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * stage.level
 	local boss = stage.kind == "Boss"
 	local step = StoryRules.payStep(key)
 	local act, chapter = StoryDefinitions.numbers(key)
@@ -341,7 +345,8 @@ function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: bool
 	end
 	return {
 		gems = StoryConfig.WIN_GEMS[stage.kind] * scale,
-		xp = (StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * stage.level) * scale,
+		xp = math.round(math.min(xp, StoryConfig.PLAYER_XP_MAX) * StoryConfig.RULES[difficulty].playerXpScale),
+		heroXp = xp * scale * PlayerDataConfig.HERO_XP_SHARE,
 		smallScrolls = StoryConfig.WIN_SMALL_SCROLLS * scale,
 		mediumScrolls = if boss then StoryConfig.BOSS_MEDIUM_SCROLLS else 0,
 		ore = math.round((StoryConfig.WIN_ORE[step] + oreBonus) * oreScale),

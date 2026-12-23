@@ -119,6 +119,8 @@ function Progress.template(): SaveData
 		shopLog = {},
 		beatFloorDay = 0,
 		beatFloorUsed = 0,
+		skipDay = 0,
+		skipsUsed = 0,
 		vipGiftDay = 0,
 		vip = VipRules.newSave(),
 	}
@@ -1139,6 +1141,7 @@ function Progress.view(data: SaveData): PlayerView
 		passes = table.clone(data.passes),
 		packsBought = table.clone(data.packsBought),
 		beatFloorUsed = if data.beatFloorDay == RewardsConfig.dayOf(os.time()) then data.beatFloorUsed else 0,
+		skipsUsed = if data.skipDay == RewardsConfig.dayOf(os.time()) then data.skipsUsed else 0,
 		vipGiftReady = Passes.has(data, "VIP") and data.vipGiftDay < RewardsConfig.dayOf(os.time()),
 		vip = VipRules.view(data),
 		friendsHere = Passes.friendsHere(data),

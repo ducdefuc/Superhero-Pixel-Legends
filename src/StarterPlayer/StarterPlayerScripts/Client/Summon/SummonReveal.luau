@@ -104,6 +104,8 @@ export type Options = {
 	-- Runs after COLLECT, before the reveal closes, and may wait (the free recruits wait there for
 	-- the first fight's art). The lineup stays up meanwhile.
 	beforeCollect: (() -> ())?,
+	-- A Secret or Divine cinematic has shown its hero (called once for each, in order).
+	onCinematicShown: (() -> ())?,
 }
 
 local SummonReveal = {}
@@ -1108,6 +1110,10 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				repeat
 					RunService.RenderStepped:Wait()
 				until ready
+				local shown = options.onCinematicShown
+				if shown then
+					shown()
+				end
 				waitForNext(index, 0)
 				cinematic = nil
 				releaseAudio()

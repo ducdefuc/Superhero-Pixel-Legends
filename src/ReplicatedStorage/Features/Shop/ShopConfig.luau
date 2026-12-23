@@ -136,7 +136,7 @@ local ShopConfig = {
 		SkipFight = {
 			id = "SkipFight",
 			name = "SKIP FIGHT",
-			blurb = "WIN ANY STORY STAGE YOU'VE CLEARED BEFORE INSTANTLY, WITH ITS FULL PAY",
+			blurb = "WIN A CLEARED STORY STAGE INSTANTLY, 20 TIMES A DAY",
 			price = 99,
 			gamePassId = 2132162395,
 			giftProductId = 3747384067,
@@ -235,6 +235,9 @@ local ShopConfig = {
 	REVIVE_COSTS = { 15, 30, 60 },
 	-- How long (real seconds, at any battle speed) a fallen team waits for REVIVE before it loses.
 	REVIVE_WAIT = 8,
+	-- How often SKIP (the Skip Fight pass) works in a UTC day. It had no limit until 2026-12-23, when the
+	-- owner stopped gear being farmed by skipping non-stop. The pass's blurb above says the number too.
+	SKIPS_PER_DAY = 20,
 	BEAT_FLOOR_COST = 25,
 	BEAT_FLOOR_PER_DAY = 10,
 

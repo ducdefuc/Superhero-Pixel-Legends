@@ -273,7 +273,7 @@ export type SaveData = {
 	-- The Robux shop (docs/MONETIZATION.md, ShopService): Infinity Gems (bought with Robux only),
 	-- the gamepasses owned by ShopConfig pass id ("Bought" or "Gift"), the packs whose doubled first
 	-- buy was used, the latest purchase ids (receipts), the gift being bought, the purchase log, Beat
-	-- Floor's uses on its day (RewardsConfig.dayOf), the day VIP's daily gift was last claimed, and
+	-- Floor's and SKIP's uses on their days (RewardsConfig.dayOf), the day VIP's daily gift was last claimed, and
 	-- the Robux spent and the VIP level rewards claimed (VipRules).
 	infinityGems: number,
 	passes: { [string]: string },
@@ -283,6 +283,8 @@ export type SaveData = {
 	shopLog: { ShopLogEntry },
 	beatFloorDay: number,
 	beatFloorUsed: number,
+	skipDay: number,
+	skipsUsed: number,
 	vipGiftDay: number,
 	vip: VipConfig.VipSave,
 }
@@ -377,11 +379,12 @@ export type PlayerView = {
 	rewards: RewardsView,
 	settings: SettingsConfig.Settings,
 	-- The Robux shop, as in the save: Infinity Gems, the passes owned, the packs whose doubled first
-	-- buy was used, Beat Floor's uses today and whether VIP's daily gift can be claimed.
+	-- buy was used, Beat Floor's and SKIP's uses today and whether VIP's daily gift can be claimed.
 	infinityGems: number,
 	passes: { [string]: string },
 	packsBought: { string },
 	beatFloorUsed: number,
+	skipsUsed: number,
 	vipGiftReady: boolean,
 	vip: VipConfig.VipSave,
 	-- Friends in the same server for the gems bonus (Passes.friendsHere, 0 to ShopConfig.FRIEND_MAX).
@@ -467,6 +470,7 @@ export type StoryResult = {
 	-- What it gave. `gems` has the first-clear bonus in it (firstClearGems).
 	gems: number,
 	firstClearGems: number,
+	-- Player XP (0 for a SKIP).
 	xp: number,
 	smallScrolls: number,
 	mediumScrolls: number,
@@ -480,6 +484,8 @@ export type StoryResult = {
 	sales: { GearSale }?,
 	-- Won without a fight: "Skip" (the Skip Fight pass) or "Beat" (BEAT FLOOR); nil when fought.
 	instant: string?,
+	-- After a SKIP: how many are left today (ShopConfig.SKIPS_PER_DAY).
+	skipsLeft: number?,
 	-- Gear that dropped while the bag was full (GearConfig.BAG), and so was sold on the spot: how
 	-- many pieces, and the gems they made (not in `gems`).
 	gearSold: number,

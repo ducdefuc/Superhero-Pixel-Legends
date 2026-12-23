@@ -418,7 +418,8 @@ end
 -- and tells the player's screen. `drops` is the gear its enemies dropped into the bag on the way
 -- (storyDrop), `sold` and `soldGems` the pieces a full bag sold and their gems, and `autoSold` and
 -- `autoSoldGems` the pieces AUTO SELL sold. `stars` overrides what the falls and time earn (SKIP and
--- BEAT FLOOR). Returns what it gave, or nil if the save isn't loaded or there's no such stage.
+-- BEAT FLOOR), and `skipped` (SKIP) pays no player XP. Returns what it gave, or nil if the save isn't
+-- loaded or there's no such stage.
 function PlayerDataService.stageOver(
 	player: Player,
 	key: string,
@@ -431,14 +432,27 @@ function PlayerDataService.stageOver(
 	soldGems: number,
 	autoSold: number,
 	autoSoldGems: number,
-	stars: number?
+	stars: number?,
+	skipped: boolean?
 ): StoryResult?
 	local data = dataOf(player)
 	if data == nil then
 		return nil
 	end
-	local result =
-		StoryProgress.finish(data, key, difficulty, won, falls, seconds, storyRandom, drops, sold, soldGems, stars)
+	local result = StoryProgress.finish(
+		data,
+		key,
+		difficulty,
+		won,
+		falls,
+		seconds,
+		storyRandom,
+		drops,
+		sold,
+		soldGems,
+		stars,
+		skipped
+	)
 	if result then
 		result.gearAutoSold = autoSold
 		result.gearAutoSoldGems = autoSoldGems

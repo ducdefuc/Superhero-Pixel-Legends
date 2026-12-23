@@ -294,8 +294,9 @@ Until the owner says otherwise, the plan's decisions stand.
   ("ORANGE NINJA LEVEL 52!"), as well as from XP scrolls (a large scroll is 6,000 XP there).
   Built on 2026-12-14 (owner: "so we dont just level from scrolls"). Every hero on the team, fallen
   ones too, gets `PlayerDataConfig.HERO_XP_SHARE` (0.5, Claude's proposal) of the player XP a
-  cleared Infinite wave or a won story stage gives, so 5 x the wave number a wave
-  (`Progress.teamXp`). A hero that levels mid-battle takes its new level at once, with no restart:
+  cleared Infinite wave gives, so 3 x the wave number a wave (`Progress.teamXp`), and of a won story
+  stage's XP (since 2026-12-23 not held down as its player XP is: "Story pays player XP at Infinite's
+  rate"). A hero that levels mid-battle takes its new level at once, with no restart:
   HP and attack grow by the level's share and it keeps its share of HP (`BattleSim.setLevels`, the
   `HeroLevel` event). LEVEL n! rises over it, and its card shows the new LV. A story stage's results
   say which heroes levelled up. Boss Rush gives no hero XP (it gives no player XP either). The cap
@@ -573,7 +574,7 @@ Some pairs of heroes are stronger on the same team: `docs/TEAM_UPS.md` (2026-12-
 
 - **Gems:** from waves (more for bosses) and first-time milestones (wave 10, 25, 50...).
 - **XP scrolls:** small, medium, large; dropped by waves and bosses; spent in the Heroes menu.
-- **Player XP:** from waves; player level shows on the HUD and will unlock modes later.
+- **Player XP:** from waves and Story wins, at about the same rate; player level shows on the HUD and will unlock modes later.
 - The numbers are in "Step 3 results" below.
 
 ### Saving
@@ -4270,6 +4271,89 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 - Tested in Studio with the cases in `tools/tests/Summoning_Test.luau` and a temporary test save.
   Confirmed cancel, unlock, grade up and keeping a max-grade copy.
 
+### Chat line for Secret and Divine recruits (2026-12-23)
+
+- **The owner:** "can we add chat announcements for when secret and divines are pulled". Everyone in
+  the same server sees a chat line, such as "[DIVINE] Duc recruited GAUNTLET TITAN!": neon purple for
+  Secret, a gold tag and a blue name for Divine. Every other rarity stays silent.
+- **What counts:** every real recruit: x1, x10, x50, AUTO RECRUIT, a new player's free recruits and
+  the INFINITY tier. Using a hero item from the BAG, crafting a Mythic, FREE HERO, trades and anything
+  on admin mode's throwaway save don't.
+- **When:** the server queues the Secrets and Divines it rolled (`Server/Summon/PullAnnouncer`), and
+  the player's reveal says "Revealed" once a cinematic has shown its hero (SKIP never skips those).
+  The server then announces the next one in its queue, so an x10 with three says them one reveal at
+  a time. "Revealed" names nothing, so a client can't invent a pull. What was never shown goes out
+  when the player leaves or recruits again.
+- **The line** is made in `Client/Summon/PullChat` with `TextChannel:DisplaySystemMessage`, which only
+  works on a client.
+- Tests: `tools/tests/PullAnnouncer_Test.luau`. To force a rarity in a playtest, change the odds
+  before the first roll on a banner: `SummonOdds` keeps each banner's roll table once it's made.
+- **Not built (proposals):** telling every server, and the same line for Secret and Divine pets.
+
+### Story pays player XP at Infinite's rate (2026-12-23)
+
+- **The owner:** first "remove player xp gain from there. only infinite should give player xp", then
+  "it can still give, but make it only give the same rate as infinte". This replaces the player XP half
+  of "Best farm per mode" below: Story is no longer the best place for player XP.
+- **Before**, the best an hour of Story paid was 0.7 to 1.0 times Infinite for Rare teams up to level
+  50, 1.6 to 2.0 times for maxed Rares up to well-built Legendaries, and 2.9 to 5.8 times for stronger
+  teams, which win the last stages in about 7 seconds.
+- **Now** a win pays the player the same line as before (60 + 30 x the stage's level), but never more
+  than `StoryConfig.PLAYER_XP_MAX` (660, what a level 20 stage pays), times the difficulty's
+  `playerXpScale` (1 / 1.2 / 1.3, was 2 on Hard and 3 on Nightmare). So 1-1-1 pays 90 / 108 / 117, and
+  every stage from 1-5-1 on pays 660 / 792 / 858. Infinite is unchanged (6 x the wave), and VIP's boost
+  is the same in both.
+- **Hero XP is unchanged:** half of the old XP, still times 2 and 3 on Hard and Nightmare
+  (`StoryRules.winPay` gives it as `heroXp`). Gems, ore, materials, scrolls and drops are unchanged.
+- **Measured** (the squads and method of `tools/battle/farm.luau`, plus two weaker Rare teams, 4 runs
+  each; 2x speed, 5 s between fights, no passes). Player XP an hour, Story at its best stage:
+
+  | Squad | Infinite | Story | Story / Infinite |
+  |---|---|---|---|
+  | Rares, level 10 | 124K | 85K | 0.69 |
+  | Rares, level 25 | 162K | 125K | 0.77 |
+  | RareMid | 199K | 176K | 0.88 |
+  | RareMax | 274K | 259K | 0.95 |
+  | EpicMax | 288K | 263K | 0.91 |
+  | LegendaryNew | 251K | 249K | 0.99 |
+  | LegendaryBuilt | 305K | 290K | 0.95 |
+  | LegendaryMax | 307K | 270K | 0.88 |
+  | LegendaryMaxDivineGear | 276K | 298K | 1.08 |
+  | MythicNew | 249K | 277K | 1.12 |
+  | MythicMax | 252K | 289K | 1.15 |
+  | SecretNew | 236K | 306K | 1.30 |
+  | SecretMax | 221K | 306K | 1.38 |
+  | DivineNew | 362K | 276K | 0.76 |
+  | DivineMax | 353K | 318K | 0.90 |
+
+  The average is 0.98. One number a stage can't match every team: Secrets are slow in Infinite's last
+  waves, Divines are fast there. The best Story stage is mostly around 1-5-1 on Normal; farming the
+  hardest stage a team wins pays less.
+- **SKIP FIGHT pays no player XP** (owner, asked the same day: "Yes, stop it"). It wins with no fight
+  and had no daily limit then, so its player XP went around the cap: 20 skips in a row paid 13,740 XP
+  in 2.3 s from a script. Everything else it paid stays, hero XP too. The results screen says so ("NO
+  FIGHT, NO PLAYER XP"); the pass's text in the shop and on Roblox leaves it out (owner, the same day).
+  It also has a daily limit now (next section). BEAT FLOOR still pays player XP: it costs Infinity Gems,
+  works once a stage and at most 10 times a day.
+- **Tested in Studio** (main place): `tools/tests/StoryPay_Test.luau` (the pay cases), and real Normal wins from
+  1-1-1 to 1-5-4 on admin's save (VIP adds 4%): 94 XP on the first, 687 from 1-5-1 on, with the results
+  screen and the player level right.
+
+### SKIP FIGHT has 20 uses a day (2026-12-23)
+
+- **The owner:** "thats so stupid because then they can farm gear with just skipping non stop", then
+  "yes make it 20 skips/day". A skip rolls the stage's full drops and pays its gems, ore, materials,
+  scrolls and hero XP, and nothing limited it.
+- **The rule:** `ShopConfig.SKIPS_PER_DAY` (20) a player a UTC day, counted over every stage and
+  difficulty together, on the server (`Server/Shop/StageSkips`, saved as `skipDay` and `skipsUsed`).
+  BEAT FLOOR keeps its own 10 a day.
+- **On screen:** the map's button says SKIP 20/20 and turns gray at 0/20, where a tap says NO SKIPS LEFT
+  TODAY: 20 MORE AT MIDNIGHT UTC. The results screen says how many are left, and the shop's text for the
+  pass says 20 TIMES A DAY.
+- **On Roblox:** the pass's own page said "with full pay and drops. No daily limit."; changed with Open
+  Cloud on 2026-12-23 to "an instant win at your best stars, 20 times a day."
+- Tests: `tools/tests/StoryPay_Test.luau`.
+
 ### Ore cut and reforge pity by rarity (2026-12-16)
 
 - **The owner:** "we're kinda giving too much": act 1's last boss should pay 10 ore a clear on
@@ -4405,6 +4489,8 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 
 ### Best farm per mode (2026-12-16)
 
+- **Changed on 2026-12-23:** Story now pays player XP at about Infinite's rate ("Story pays player XP
+  at Infinite's rate"). The hero XP it pays is unchanged.
 - **The owner's rule:** Story is the best farm for materials (ore) and XP, Infinite for gems,
   emblems and scrolls, and the modes for items. Story dropping the most gear is right; the modes
   lead on the high tiers (Mythic and rarer). Other places still pay a little of everything: "we
@@ -4443,7 +4529,8 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 - **The curve** (`PlayerDataConfig.xpToNext`): 12 x level squared to the next level (was 100 x
   level; 27 x level squared for 5 hours first). Level 1 needs 12, 10 needs 1,200, 50 needs 30,000 and
   100 needs 120,000. The same model: level 10 after about 4 minutes, 25 after 31, 50 after 2.5 hours,
-  75 after 7.3 and 100 after about 17. The planned trading (level 25) and auction house (level 50)
+  75 after 7.3 and 100 after about 17. (Before 2026-12-23, when Story's player XP came down to
+  Infinite's rate; not modelled again since.) The planned trading (level 25) and auction house (level 50)
   come at about half an hour and 2.5 hours.
 - Hero levels keep their own curve (`HeroStats.XP_PER_LEVEL`, 100 x level): the same model maxes a
   team of four at level 100 in about 2.5 to 4 hours, and the owner is happy with that. Saves keep

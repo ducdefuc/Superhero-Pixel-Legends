@@ -13,7 +13,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
-local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
@@ -85,7 +84,9 @@ end
 -- battle. Gives what it's worth and keeps the best stars. `drops` is the gear its enemies dropped
 -- (already in the bag), and `sold` and `soldGems` the pieces a full bag sold and their gems (already
 -- given); the result shows them. `forcedStars`, if given, is what the win earns in place of the falls and
--- time (SKIP and BEAT FLOOR: Shop/StageSkips). Nil if there's no such stage.
+-- time (SKIP and BEAT FLOOR: Shop/StageSkips). `skipped` (SKIP) pays no player XP: it takes no
+-- time, and Story pays player XP at Infinite's rate (owner, 2026-12-23). Nil if there's no
+-- such stage.
 function StoryProgress.finish(
 	data: SaveData,
 	key: string,
@@ -97,7 +98,8 @@ function StoryProgress.finish(
 	drops: { PlayerDataTypes.StoryDrop },
 	sold: number,
 	soldGems: number,
-	forcedStars: number?
+	forcedStars: number?,
+	skipped: boolean?
 ): StoryResult?
 	local act, chapter, stage = StoryDefinitions.find(key)
 	if act == nil or chapter == nil or stage == nil or StoryConfig.RULES[difficulty] == nil then
@@ -151,7 +153,7 @@ function StoryProgress.finish(
 	result.firstClearGems =
 		Passes.gems(data, if result.firstClear then StoryRules.firstClearGems(stage, difficulty) else 0)
 	result.gems = Passes.gems(data, pay.gems) + result.firstClearGems
-	result.xp = Passes.playerXp(data, pay.xp)
+	result.xp = if skipped then 0 else Passes.playerXp(data, pay.xp)
 	result.smallScrolls = pay.smallScrolls
 	result.mediumScrolls = pay.mediumScrolls
 	result.ore = Passes.ore(data, pay.ore)
@@ -183,8 +185,8 @@ function StoryProgress.finish(
 		data.materials[result.material] = (data.materials[result.material] or 0) + result.materials
 	end
 	result.levelsGained = Progress.addXp(data, result.xp)
-	-- The team's heroes level by fighting too, from the XP before VIP's player XP.
-	result.heroXp = math.floor(pay.xp * PlayerDataConfig.HERO_XP_SHARE * Passes.heroXpTimes(data))
+	-- The team's heroes level by fighting too, with their own VIP and 2x Hero XP boosts.
+	result.heroXp = math.floor(pay.heroXp * Passes.heroXpTimes(data))
 	result.heroLevels = Progress.teamXp(data, result.heroXp)
 	return result
 end

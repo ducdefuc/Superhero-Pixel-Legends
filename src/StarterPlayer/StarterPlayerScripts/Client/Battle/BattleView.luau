@@ -85,6 +85,7 @@ local LootReveal = require(script.Parent.Parent.WorldBoss.LootReveal)
 local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local RaidsMenu = require(script.Parent.Parent.Raids.RaidsMenu)
 local RaidBosses = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
+local PullChat = require(script.Parent.Parent.Summon.PullChat)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local Tutorial = require(script.Parent.Parent.Tutorial.Tutorial)
 local IdleWatch = require(script.Parent.Parent.Idle.IdleWatch)
@@ -1598,6 +1599,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onFreeRecruits = function()
 			summon:FireServer("Free")
 		end,
+		onCinematicShown = function()
+			summon:FireServer("Revealed")
+		end,
 		onWelcome = tutorial.pointAtRecruit,
 		-- Summons may have given team heroes a grade: the server restarts the wave with them if so.
 		onClose = function()
@@ -1846,7 +1850,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			PetsMenu.refused(petsMenu)
 		end
 	end)
-	summon.OnClientEvent:Connect(function(kind: string, results: any)
+	summon.OnClientEvent:Connect(function(kind: string, results: any, heroId: string?)
+		if kind == "Announced" and heroId then
+			PullChat.show(results, heroId)
+			return
+		end
 		if kind == "HeroItemUsed" or kind == "HeroItemRefused" then
 			if bagMenu then
 				BagMenu.heroItemAnswered(bagMenu, kind, results)

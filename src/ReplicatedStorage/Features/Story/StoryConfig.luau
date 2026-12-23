@@ -13,9 +13,11 @@ export type EnemyRank = "Goon" | "Elite" | "Boss"
 
 export type DifficultyRules = {
 	name: string,
-	-- What every win pays is multiplied by this (gems, XP, scrolls, material), and so is the
+	-- What every win pays is multiplied by this (gems, hero XP, scrolls, material), and so is the
 	-- first-clear bonus.
 	rewardScale: number,
+	-- What every win pays in player XP is multiplied by this instead (PLAYER_XP_MAX).
+	playerXpScale: number,
 	-- What every win pays in ore is multiplied by this instead: the harder difficulties drop pricier
 	-- gear to reforge (GearConfig.REFORGE_ORE), so their ore climbs faster than their gems.
 	oreScale: number,
@@ -54,6 +56,7 @@ local StoryConfig = {
 		Normal = {
 			name = "NORMAL",
 			rewardScale = 1,
+			playerXpScale = 1,
 			oreScale = 1,
 			drops = {
 				Boss = { Mythic = 0.001, Legendary = 0.05, Epic = 0.05 },
@@ -64,6 +67,7 @@ local StoryConfig = {
 		Hard = {
 			name = "HARD",
 			rewardScale = 2,
+			playerXpScale = 1.2,
 			oreScale = 2,
 			drops = {
 				Boss = { Mythic = 0.002, Legendary = 0.15, Epic = 0.1 },
@@ -74,6 +78,7 @@ local StoryConfig = {
 		Nightmare = {
 			name = "NIGHTMARE",
 			rewardScale = 3,
+			playerXpScale = 1.3,
 			oreScale = 3,
 			drops = {
 				Boss = { Mythic = 0.003, Legendary = 0.25, Epic = 0.15 },
@@ -118,15 +123,20 @@ local StoryConfig = {
 	-- don't count). A stage keeps its best stars.
 	TIME_LIMIT = { Goons = 45, Elite = 55, Boss = 60 } :: { [string]: number },
 
-	-- What every win pays on Normal (times the difficulty's rewardScale): gems and player XP by the
-	-- kind of stage, and XP scrolls.
+	-- What every win pays on Normal (times the difficulty's rewardScale): gems by the kind of stage,
+	-- XP by its level, and XP scrolls.
 	WIN_GEMS = { Goons = 15, Elite = 25, Boss = 40 } :: { [string]: number },
-	-- Player XP: this many times the stage's own level (its StoryDefinitions level, not its enemies'),
-	-- plus WIN_XP, times the difficulty's rewardScale like the rest of the pay.
-	-- Tripled on 2026-12-16 (was 20 and 10): Story is the best XP farm (owner's rule: Story for
-	-- materials and XP, Infinite for gems, emblems and scrolls, the modes for high-tier items).
+	-- A win's XP: this many times the stage's own level (its StoryDefinitions level, not its enemies'),
+	-- plus WIN_XP. The team's heroes get PlayerDataConfig.HERO_XP_SHARE of it, times the difficulty's
+	-- rewardScale. Tripled on 2026-12-16 (was 20 and 10).
 	WIN_XP = 60,
 	XP_PER_LEVEL = 30,
+	-- The player gets that XP too, but never more than this, times the difficulty's playerXpScale: an
+	-- hour of Story pays about the player XP an hour of Infinite does (owner, 2026-12-23; it was up to
+	-- 5.8 times as much for strong teams). 660 is what a level 20 stage pays, so on Normal the stages up
+	-- to that one pay what they did. If fights get faster or slower, measure again with
+	-- tools/battle/farm.luau (docs/PLAN.md, "Story pays player XP at Infinite's rate").
+	PLAYER_XP_MAX = 660,
 	-- Small scrolls a win (times rewardScale), and a boss win's medium scrolls (not scaled). Cut on
 	-- 2026-12-16 (was 2, and the medium times rewardScale) so Infinite is the scroll farm.
 	WIN_SMALL_SCROLLS = 1,
