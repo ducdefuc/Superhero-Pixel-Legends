@@ -10,8 +10,8 @@ local UiIcons = {
 	Gem = "rbxassetid://122557780830148",
 	Power = "rbxassetid://76827765555711",
 	Star = "rbxassetid://98577914185478",
-	-- Secret rarity's black-and-purple void star (7 shown for Secret).
-	SecretStar = "rbxassetid://73839869472931",
+	-- Secret rarity's neon-purple star with a black heart (7 shown for Secret; tools/ui/make_icons.py).
+	SecretStar = "rbxassetid://76781802787123",
 	-- Divine rarity's sweeping Challenger gold/blue spiral galaxy emblem (1 shown for Divine).
 	DivineStar = "rbxassetid://94413889422878",
 	Speed = "rbxassetid://111011563186493",

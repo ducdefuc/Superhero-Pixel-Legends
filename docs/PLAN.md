@@ -4201,6 +4201,15 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   PLAYTIME; the four heroes with their grade, stars, level, three gear pieces (grade and +level) and
   emblem; the pet with its stars, grade and passive. Raid wins and duels aren't on it until those
   exist.
+- **INSPECT on a piece of gear** (`Client/Players/GearDetails`; the owner, 2026-12-23: the old one
+  "looks to cheap", and it should show "the item source (where to get)"): a bigger window with the
+  picture, the grade and roll as a bar, and every stat with its icon on the left; the name, slot,
+  level and wearer, the passive and ability, and WHERE TO GET on the right. WHERE TO GET is a poster
+  of the map and boss that give the piece: the mode, the chapter or boss, how to win it and the best
+  difficulty, and what crafts it if anything does. It's worked out from the modes' own drop tables
+  (`Features/Gear/GearSources`), so it follows any change to them. The text is as big as fits; on a
+  phone a long passive and ability scroll and the poster stays. HERO, EMBLEM and PET keep the shared
+  layout (`Client/Players/PlayerInspect`).
 - **Your icon** (2026-12-22, asked for by the owner): on your own card, tapping the portrait (CHANGE
   LOOK) opens CHOOSE YOUR LOOK (`Client/Players/HeroIconPicker`). Its HERO tab has the heroes you own,
   in the art of the form you have them in; BORDER and CROWN are for VIPs (`docs/MONETIZATION.md`, "VIP

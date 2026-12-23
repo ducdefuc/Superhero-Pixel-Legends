@@ -89,7 +89,7 @@ function MenuKit.showEmblem(label: ImageLabel, emblemId: string?)
 	label.ResampleMode = Enum.ResamplerMode.Default
 end
 
--- The star emblem a rarity is drawn with: Secret uses its black/purple void star, Divine uses a
+-- The star emblem a rarity is drawn with: Secret uses its neon-purple star, Divine uses a
 -- single wide Challenger gold/blue spiral galaxy emblem.
 local DIVINE_GALAXY_ASPECT = 36 / 16
 

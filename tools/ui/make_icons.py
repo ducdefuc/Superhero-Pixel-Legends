@@ -271,21 +271,22 @@ ICONS: dict[str, list[str]] = {
         ".kkk.....kkk.",
         ".............",
     ],
-    # 13x13 SECRET STAR: Blazing neon-purple outer points framing a pitch-black void center
-    # with a piercing white-violet heart spark (shown as 7 stars for Secret rarity).
+    # 13x13 SECRET STAR: solid neon-purple hero star with a small black void heart and a bright violet
+    # rim (shown as 7 stars for Secret rarity). Secret cards are black and 7 stars leave each one about
+    # 9 px wide, so only the 5-pixel heart is black: dark arms or a dark outline vanish into the card.
     "icon_star_secret": [
-        "......k......",
-        ".....kPk.....",
-        "....kPppk....",
-        "....kpZZk....",
-        "kkkkppZZpkkkk",
-        "kPPpZZWZZppvk",
-        ".kPpZZPZZpvk.",
-        "..kpZZZZvvk..",
-        "..kppZkZvvk..",
-        ".kppZk.kZvvk.",
-        ".kvvk...kvvk.",
-        ".kkk.....kkk.",
+        "......v......",
+        ".....vPv.....",
+        "....vPPpv....",
+        "....vPppv....",
+        "vvvvPppppvvvv",
+        "vPPPppZpppppv",
+        ".vPPpZZZpppv.",
+        "..vPppZpppv..",
+        "..vPppvpppv..",
+        ".vPppv.vpppv.",
+        ".vppv...vppv.",
+        ".vvv.....vvv.",
         ".............",
     ],
     # 36x16 DIVINE GALAXY EMBLEM: One sweeping Challenger Gold + Electric Sapphire-Blue spiral

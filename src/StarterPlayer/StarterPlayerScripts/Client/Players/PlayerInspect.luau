@@ -1,11 +1,10 @@
 --!strict
 -- Read-only inspection. The PLAYERS snapshot is the only source of owned items
 -- and bonuses, even when the viewer owns a copy of the same hero or gear.
+-- Gear has a page of its own (GearDetails) in a bigger window; heroes, emblems and pets share one layout.
 local Features = game:GetService("ReplicatedStorage").Features
 local Emblems = require(Features.Emblems.EmblemDefinitions)
 local EmblemStats = require(Features.Emblems.EmblemStats)
-local Gear = require(Features.Gear.GearDefinitions)
-local GearStats = require(Features.Gear.GearStats)
 local GearTypes = require(Features.Gear.GearTypes)
 local Heroes = require(Features.Heroes.HeroDefinitions)
 local HeroStats = require(Features.Heroes.HeroStats)
@@ -23,12 +22,17 @@ local SoundPlayer = require(Client.Audio.SoundPlayer)
 local AbilitySwitch = require(Client.Heroes.AbilitySwitch)
 local TeamUpModal = require(Client.Heroes.TeamUpModal)
 local StatsPanel = require(Client.Heroes.StatsPanel)
+local GearDetails = require(script.Parent.GearDetails)
 local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
 local StatusTip = require(Client.UI.StatusTip)
 
 local C = Theme.COLORS
 local at = UDim2.fromScale
+
+-- The window's size, and for a piece of gear.
+local WINDOW = at(0.66, 0.71)
+local GEAR_WINDOW = at(0.82, 0.84)
 
 type Target = { heroId: string?, pieceId: number?, emblem: string?, petId: number? }
 export type Inspector = {
@@ -93,7 +97,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 		name = "PlayerInspect",
 		title = "INSPECT",
 		parent = parent,
-		size = at(0.66, 0.71),
+		size = WINDOW,
 		showBack = true,
 	})
 	modal.shade.ZIndex = 20
@@ -157,10 +161,14 @@ function PlayerInspect.create(parent: Frame): Inspector
 		end,
 	})
 
-	-- A gear piece can have both a passive and an active ability. Emblems
-	-- and pets use the same space for their bonuses and skill.
+	-- A piece of gear's page, and what it takes the place of.
+	local gearPage = GearDetails.create(content)
+	local holder = modal.panel.root.Parent :: Frame
+	local shared: { GuiObject } = { owner, stage, caption, sub, title, meta }
+
+	-- Emblems and pets show their bonuses and skill here.
 	local effects = {}
-	for i = 1, 3 do
+	for i = 1, 2 do
 		local row = plate(content, `Effect{i}`, at(0, 0), at(1, 1))
 		local heading = label(row, "Heading", C.GoldLight, at(0.035, 0.09), at(0.93, 0.28))
 		local titleLimit = Instance.new("UITextSizeConstraint")
@@ -189,6 +197,22 @@ function PlayerInspect.create(parent: Frame): Inspector
 		end
 	end
 
+	local function showPage(kind: string)
+		local gear = kind == "GEAR"
+		modal.titleLabel.Text = kind
+		holder.Size = if gear then GEAR_WINDOW else WINDOW
+		gearPage.root.Visible = gear
+		for _, part in shared do
+			part.Visible = not gear
+		end
+		heroPage.Visible = kind == "HERO"
+		if gear or heroPage.Visible then
+			for _, block in effects do
+				block.row.Visible = false
+			end
+		end
+	end
+
 	local function finish(
 		kind: string,
 		name: string,
@@ -198,7 +222,7 @@ function PlayerInspect.create(parent: Frame): Inspector
 		source: string,
 		grade: number?
 	)
-		modal.titleLabel.Text = kind
+		showPage(kind)
 		title.Text = name
 		meta.Text = info
 		caption.Text = build
@@ -208,12 +232,6 @@ function PlayerInspect.create(parent: Frame): Inspector
 		Theme.setRarityBadge(rarity, tier)
 		Theme.styleRarityGlow(glow, tier, true)
 		Theme.styleCard(glow, art, tier, "Preview")
-		heroPage.Visible = kind == "HERO"
-		if heroPage.Visible then
-			for _, block in effects do
-				block.row.Visible = false
-			end
-		end
 	end
 
 	local function showHero(hero: Data.CardHero, pet: PetTypes.PetSave?, team: { string })
@@ -245,29 +263,8 @@ function PlayerInspect.create(parent: Frame): Inspector
 	end
 
 	local function showGear(hero: Data.CardHero, piece: GearTypes.GearSave)
-		local id, quality = piece.gearId, piece.quality
-		local def = Gear[id]
-		local origin = Heroes[hero.heroId].origin
-		Kit.showGear(art, id)
-		finish(
-			"GEAR",
-			GearStats.title(piece),
-			def.rarity,
-			string.upper(def.slot) .. "   •   " .. roll(GearStats.grade(quality), quality),
-			"EQUIPPED BY",
-			heroName(hero)
-		)
-		local lines = { { "STATS", table.concat(GearStats.describePiece(piece), "   •   ") } }
-		local name, desc = GearStats.describePassive(id, quality, origin)
-		if name and desc then
-			local active = if GearStats.originBonus(id, origin) then "   •   ORIGIN BONUS" else ""
-			table.insert(lines, { `PASSIVE   /   {name}{active}`, desc })
-		end
-		local skill, effect, cd = GearStats.describeAbility(id, quality)
-		if skill and effect then
-			table.insert(lines, { `{skill}   •   {cd}S COOLDOWN`, effect })
-		end
-		sections(lines)
+		showPage("GEAR")
+		gearPage.show(owner.Text, hero, piece)
 	end
 
 	local function showEmblem(hero: Data.CardHero, id: string, pet: PetTypes.PetSave?, team: { string })

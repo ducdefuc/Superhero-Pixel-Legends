@@ -49,7 +49,7 @@ local HeroStats = {
 	SCROLL_ORDER = { "small", "medium", "large" } :: { ScrollKind },
 	-- Hero XP from level n to n + 1: this many times n.
 	XP_PER_LEVEL = 100,
-	-- Stars shown for each rarity: Secret uses 7 black/purple void stars; Divine uses 1 galaxy emblem.
+	-- Stars shown for each rarity: Secret uses 7 neon-purple stars; Divine uses 1 galaxy emblem.
 	STARS = { Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Secret = 7, Divine = 1 } :: { [string]: number },
 	-- The most stars any rarity has: star rows are built with this many.
 	MAX_STARS = 7,
