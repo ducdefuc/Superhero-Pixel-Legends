@@ -343,17 +343,16 @@ end
 
 local function place(stats: BattleStats, viewW: number, viewH: number, topbarRightPx: number, topbarBottomPx: number)
 	local layout = BattleLayout.adaptiveHudLayout(viewW, viewH, topbarRightPx, topbarBottomPx)
-	local x, y, width, height = BattleLayout.rightColumnRow(layout, 3)
-	stats.button.root.Position = UDim2.fromOffset(x, y)
-	stats.button.root.Size = UDim2.fromOffset(width, height)
+	local corner = BattleLayout.topRight(layout)
+	BattleLayout.put(stats.button.root, corner.stats)
 
 	local panelW = math.round(math.min(viewH * 0.6, viewW * 0.44))
-	local panelTop = y + height + math.max(4, math.round(viewH * 0.009))
+	local panelTop = corner.below
 	local panelH = math.max(
 		math.round(viewH * 0.3),
 		math.min(math.round(viewH * 0.52), math.round(viewH * PANEL_BOTTOM) - panelTop)
 	)
-	stats.panel.root.Position = UDim2.fromOffset(layout.gemsRightX - panelW, panelTop)
+	stats.panel.root.Position = UDim2.fromOffset(layout.cornerRightX - panelW, panelTop)
 	stats.panel.root.Size = UDim2.fromOffset(panelW, panelH)
 end
 
@@ -377,21 +376,13 @@ end
 -- `clock` gives the battle's speed and whether it's paused; `onOpened` is called when the drop-down
 -- opens (the PLAYERS drop-down closes then).
 function BattleStats.create(hudLayer: Frame, clock: () -> (number, boolean), onOpened: () -> ()): BattleStats
-	local button = SuperheroTheme.arcadeButton({
+	local button = SuperheroTheme.iconButton({
 		name = "StatsButton",
-		text = "STATS",
-		position = UDim2.fromOffset(0, 0),
-		size = UDim2.fromOffset(1, 1),
+		icon = UiIcons.Stats,
 		parent = hudLayer,
 		palette = SuperheroTheme.PALETTES.PauseIdle,
-		icon = UiIcons.Stats,
 		zIndex = 4,
 	})
-	-- As tall as the label (arcadeButton's default is 0.58): the HUD button is short, and smaller
-	-- than its 20 px grid the icon drops pixel rows.
-	if button.icon then
-		button.icon.Size = UDim2.fromScale(0.24, 0.72)
-	end
 
 	local holder = Instance.new("Frame")
 	holder.Name = "StatsDropDown"

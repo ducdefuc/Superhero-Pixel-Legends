@@ -59,13 +59,13 @@ function Tradeable.list(data: Save, auction: boolean): { Item }
 		end
 	end
 	for _, p in data.pets do
-		if (auction or p.id ~= data.equippedPet) and Pets[p.petId] then
+		-- The equipped pet can't be auctioned or traded, as it can't be sold (owner, 2026-12-23).
+		if p.id ~= data.equippedPet and Pets[p.petId] then
 			table.insert(items, {
 				key = "P" .. p.id,
 				kind = "Pets",
 				id = p.petId,
 				uid = p.id,
-				equipped = if data.equippedPet == p.id then "PET" else nil,
 				quality = p.quality,
 				rank = p.stars,
 				count = 1,

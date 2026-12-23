@@ -816,7 +816,7 @@ local function handleRewards(player: Player, run: Running, events: { BattleTypes
 		then
 			PlayerDataService.waveCleared(player, event.wave)
 			syncLevels(player, run)
-			-- MORE > SETTINGS' INFINITE: RESTART AT WAVE: the break ends back on wave 1.
+			-- SETTINGS' INFINITE: RESTART AT WAVE: the break ends back on wave 1.
 			if run.battle.lab == nil and PlayerDataService.restartsAfter(player, event.wave) then
 				run.battle.restartNext = true
 				if eventsRemote then

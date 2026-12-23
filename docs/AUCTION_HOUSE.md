@@ -76,7 +76,7 @@ trading uses the same rules when it's built.
 |---|---|---|---|
 | GEAR | Legendary, Mythic, Secret and Divine pieces | No | Keeps its quality, grade, stats and their rolls, and power-up level. A worn piece is taken off its hero when listed (the confirm says so, **proposal**). A piece waiting on a REFORGE choice can't be listed |
 | HEROES | Unopened Secret and Divine hero copies (BAG > HEROES) | No | List one copy at a time. Any copy, however it was pulled (owner, 2026-12-22: no more telling paid copies apart). Copies won at auction can be listed again (owner). Heroes on the roster can never be listed |
-| PETS | Any pet | No | Keeps its quality, grade and stars. The equipped pet is taken off when listed (**proposal**) |
+| PETS | Any pet but the equipped one | No | Keeps its quality, grade and stars. The equipped pet can't be listed and doesn't show in SELL (owner, 2026-12-23) |
 | ITEMS | Eggs and every loot bag, unopened | Yes | The World Boss's three bags now, and guild loot bags when guilds exist (owner: all loot bags) |
 
 Never auctioned: gems, Infinity Gems, scrolls, ore, emblem tokens, mythic tokens, crafting
@@ -211,7 +211,7 @@ leave this tab when the auction ends (the result is in MAIL and LOGS). Empty: "Y
 - Picking one fills the side panel: the picture, name and details; a QUANTITY counter (−, +, MAX)
   for stacks; a STARTING PRICE field and the 1 GEM button; "ENDS 30 MINUTES AFTER LISTING";
   "YOU GET THE WINNING BID LESS A 5% HOUSE CUT"; LIST.
-- A worn piece or the equipped pet shows "TAKEN OFF AZURE MARVEL WHEN LISTED" above LIST.
+- A worn piece shows "TAKEN OFF AZURE MARVEL WHEN LISTED" above LIST. The equipped pet isn't in the grid.
 - With no free slot, LIST says "ALL SLOTS IN USE" and a +1 SLOT button (R$ 50) buys one.
 
 ### MY LISTINGS
@@ -445,5 +445,5 @@ inside the owner's "grow with players, up to 3,000".
 
 - The authority for a lot is one DataStore record. Every bid, cancellation and settlement uses that key's `UpdateAsync`. A separate ordered store tracks deadlines so a server can settle overdue lots even after a shutdown longer than the MemoryStore lifetime. The shared MemoryStore index and change feed serve browsing, search and paging. The live capacity check uses the index size plus temporary reservations.
 - Before a listing or bid becomes visible, the seller's item or bidder's gems must appear in `LastSavedData` as reserved. A unique listing ID and a fresh token for each bid make delivery and refund receipts single-use. Reconciliation on load and during play resolves interrupted writes against the durable lot. A profile holds only its own listings, bids, mail, history and purchase receipts.
-- The shared inventory code retains the broader direct-trade rules. Auctions allow equipped pets and Legendary or better gear with an unequip warning. Any hero copy can be listed (2026-12-22). The store uses a stand-in in Studio.
+- The shared inventory code retains the broader direct-trade rules. Auctions allow Legendary or better gear, worn pieces with an unequip warning, and never the equipped pet (owner, 2026-12-23). Any hero copy can be listed (2026-12-22). The store uses a stand-in in Studio.
 - Run `tools/tests/Auction_Test.luau` and `tools/tests/Trade_Test.luau` on a Studio test save. Verify the live quotas, real server handoff, paid slot retry and World Boss memory chart before release.

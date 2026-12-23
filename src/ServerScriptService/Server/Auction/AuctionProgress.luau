@@ -67,9 +67,6 @@ function Progress.reserve(
 			if pick.key == key and count <= pick.count and pick.equipped == wearer then
 				item = pick
 				pick.count = count
-				if pick.equipped and pick.kind == "Pets" then
-					data.equippedPet = 0
-				end
 				Inventory.take(data, pick)
 				break
 			end
@@ -97,9 +94,6 @@ function Progress.published(data: Save, id: string, accepted: boolean, now: numb
 			table.insert(a.mail, 1, a.relist)
 		elseif room(data, lot.item) then
 			Inventory.grant(data, lot.item, false)
-			if lot.item.kind == "Pets" and lot.item.equipped and data.equippedPet == 0 then
-				data.equippedPet = lot.item.uid :: number
-			end
 			if lot.item.kind == "Gear" and lot.item.equipped then
 				local gear = data.gear[#data.gear]
 				local defs = require(F.Gear.GearDefinitions)

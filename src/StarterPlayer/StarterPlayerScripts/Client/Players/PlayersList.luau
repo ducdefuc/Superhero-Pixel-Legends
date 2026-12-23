@@ -1,11 +1,12 @@
 --!strict
--- The PLAYERS button beside the battle (top-right, under the gems) and its drop-down: IN THIS
+-- The PLAYERS button beside the battle (top-right, under the gems), with how many are here and the
+-- friends bonus (+5% gems for every friend in the server, up to +25%, FriendBonus on the server), and
+-- its drop-down: IN THIS
 -- SERVER (n), a row for everyone here (you first) with their icon, name, level and team
 -- power. Tapping a row opens it: INSPECT shows the player's card (PlayerCard). The TRADE button sends an invite.
 -- The cards come from
 -- the server (PlayersService) when the list opens, and again every few seconds while it's open.
--- Under it, the FRIENDS button: the friends bonus (+5% gems for every friend in the server, up to
--- +25%, FriendBonus on the server) with Roblox's invite-friends prompt on a tap.
+-- INVITE FRIENDS under the rows opens Roblox's invite-friends prompt.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65,14 +66,14 @@ local TRADE_PALETTE: SuperheroTheme.ButtonPalette = {
 	slice = UiIcons.Slices.Buttons.Emerald,
 }
 
--- The FRIENDS button's bonus: green with friends here, grey without.
-local BONUS_ON = COLORS.EmeraldLight:ToHex()
-local BONUS_OFF = "B4B4C8"
-
 export type PlayersList = {
 	remote: RemoteEvent,
 	button: SuperheroTheme.ArcadeButton,
-	friends: SuperheroTheme.ArcadeButton,
+	-- On the button: how many are here, and the friends bonus.
+	countLabel: TextLabel,
+	boostLabel: TextLabel,
+	-- INVITE FRIENDS, at the drop-down's foot.
+	inviteButton: SuperheroTheme.ArcadeButton,
 	-- Holds the drop-down above the rest of the HUD.
 	holder: Frame,
 	panel: SuperheroTheme.Panel,
@@ -100,7 +101,7 @@ local function count(): number
 end
 
 local function showCount(list: PlayersList)
-	list.button.setText(`PLAYERS  {count()}`)
+	list.countLabel.Text = tostring(count())
 end
 
 -- You first, then the strongest team first.
@@ -125,13 +126,13 @@ local function toast(parent: GuiObject, message: string)
 		"Toast",
 		message,
 		COLORS.GoldLight,
-		UDim2.fromScale(-0.5, -0.9),
-		UDim2.fromScale(2, 0.7),
+		UDim2.fromScale(0, -0.9),
+		UDim2.fromScale(1, 0.7),
 		parent,
 		{ strokeThickness = 2, zIndex = 14 }
 	)
 	local fade = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	TweenService:Create(note, fade, { Position = UDim2.fromScale(-0.5, -1.3), TextTransparency = 1 }):Play()
+	TweenService:Create(note, fade, { Position = UDim2.fromScale(0, -1.3), TextTransparency = 1 }):Play()
 	local stroke = note:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
@@ -145,15 +146,14 @@ local function friendsHere(): number
 	return if typeof(here) == "number" then math.clamp(here, 0, ShopConfig.FRIEND_MAX) else 0
 end
 
--- "FRIENDS +n%" with the bonus green while it's on; the label pops when it rises.
+-- "+n% FRIEND BOOST" on the PLAYERS button; it pops when it rises.
 local function showFriends(list: PlayersList, shown: number?): number
 	local here = friendsHere()
 	local percent = math.round(here * ShopConfig.FRIEND_GEMS * 100)
-	local color = if here > 0 then BONUS_ON else BONUS_OFF
-	list.friends.setText(`FRIENDS <font color="#{color}">+{percent}%</font>`)
+	list.boostLabel.Text = `+{percent}% FRIEND BOOST`
 	if shown and here > shown then
 		SoundPlayer.play("ui_click")
-		local pop = list.friends.label:FindFirstChildOfClass("UIScale")
+		local pop = list.boostLabel:FindFirstChildOfClass("UIScale")
 		if pop then
 			pop.Scale = 1.25
 			TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -162,11 +162,12 @@ local function showFriends(list: PlayersList, shown: number?): number
 	return here
 end
 
--- The FRIENDS button: the players icon, "FRIENDS +n%" and a gem.
-local function buildFriends(hudLayer: Frame): SuperheroTheme.ArcadeButton
+-- The PLAYERS button: the players icon, its name over the friends bonus, and how many are here on a
+-- gold plate.
+local function buildButton(hudLayer: Frame): (SuperheroTheme.ArcadeButton, TextLabel, TextLabel)
 	local button = SuperheroTheme.arcadeButton({
-		name = "FriendsButton",
-		text = "FRIENDS",
+		name = "PlayersButton",
+		text = "PLAYERS",
 		position = UDim2.fromOffset(0, 0),
 		size = UDim2.fromOffset(1, 1),
 		parent = hudLayer,
@@ -174,25 +175,39 @@ local function buildFriends(hudLayer: Frame): SuperheroTheme.ArcadeButton
 		icon = UiIcons.Players,
 		zIndex = 4,
 	})
-	-- Sized like the PLAYERS button's icon, with room on the right for the gem.
 	if button.icon then
-		button.icon.Size = UDim2.fromScale(0.24, 0.72)
+		button.icon.Position = UDim2.fromScale(0.035, 0.46)
+		button.icon.Size = UDim2.fromScale(0.2, 0.72)
 	end
-	button.label.RichText = true
-	button.label.Position = UDim2.fromScale(0.3, 0.12)
-	button.label.Size = UDim2.fromScale(0.55, 0.64)
-	Instance.new("UIScale").Parent = button.label
-	local gem = SuperheroTheme.icon(
-		"Gem",
-		UiIcons.Gem,
-		UDim2.fromScale(0.86, 0.44),
-		UDim2.fromScale(0.1, 0.62),
+	button.label.Position = UDim2.fromScale(0.2, 0.1)
+	button.label.Size = UDim2.fromScale(0.6, 0.37)
+	local boost = SuperheroTheme.text(
+		"FriendBoost",
+		"",
+		COLORS.EmeraldLight,
+		UDim2.fromScale(0.2, 0.49),
+		UDim2.fromScale(0.6, 0.33),
 		button.face,
-		true
+		{ strokeThickness = 1.5, zIndex = 4 }
 	)
-	gem.AnchorPoint = Vector2.new(0, 0.5)
-	gem.ZIndex = 4
-	return button
+	Instance.new("UIScale").Parent = boost
+
+	local plate =
+		MenuKit.frame("Count", COLORS.White, UDim2.fromScale(0.96, 0.45), UDim2.fromScale(0.15, 0.6), button.face)
+	plate.AnchorPoint = Vector2.new(1, 0.5)
+	plate.ZIndex = 4
+	SuperheroTheme.gradient(plate, COLORS.Gold, COLORS.GoldDeep, 90)
+	SuperheroTheme.stroke(plate, COLORS.Ink, 2)
+	local number = SuperheroTheme.text(
+		"Number",
+		"",
+		COLORS.White,
+		UDim2.fromScale(0.08, 0.14),
+		UDim2.fromScale(0.86, 0.72),
+		plate,
+		{ strokeThickness = 2, zIndex = 5 }
+	)
+	return button, number, boost
 end
 
 -- Roblox's invite-friends prompt, or a note when it can't open (Studio, or invites are off).
@@ -205,7 +220,7 @@ local function invite(list: PlayersList)
 			pcall(SocialService.PromptGameInvite, SocialService, player)
 		else
 			SoundPlayer.play("ui_error")
-			toast(list.friends.root, "INVITES AREN'T AVAILABLE")
+			toast(list.inviteButton.root, "INVITES AREN'T AVAILABLE")
 		end
 	end)
 end
@@ -414,17 +429,13 @@ end
 
 local function place(list: PlayersList, viewW: number, viewH: number, topbarRightPx: number, topbarBottomPx: number)
 	local layout = BattleLayout.adaptiveHudLayout(viewW, viewH, topbarRightPx, topbarBottomPx)
-	local x, y, width, height = BattleLayout.rightColumnRow(layout, 1)
-	list.button.root.Position = UDim2.fromOffset(x, y)
-	list.button.root.Size = UDim2.fromOffset(width, height)
-	local fx, fy, fw, fh = BattleLayout.rightColumnRow(layout, 2)
-	list.friends.root.Position = UDim2.fromOffset(fx, fy)
-	list.friends.root.Size = UDim2.fromOffset(fw, fh)
+	local corner = BattleLayout.topRight(layout)
+	BattleLayout.put(list.button.root, corner.players)
 
 	local panelW = math.round(math.min(viewH * 0.62, viewW * 0.46))
-	local panelTop = y + height + math.max(4, math.round(viewH * 0.009))
+	local panelTop = corner.below
 	local panelH = math.max(math.round(viewH * 0.3), math.round(viewH * PANEL_BOTTOM) - panelTop)
-	list.panel.root.Position = UDim2.fromOffset(layout.gemsRightX - panelW, panelTop)
+	list.panel.root.Position = UDim2.fromOffset(layout.cornerRightX - panelW, panelTop)
 	list.panel.root.Size = UDim2.fromOffset(panelW, panelH)
 
 	list.rowH = math.max(34, math.round(viewH * 0.095))
@@ -464,21 +475,7 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 	TradeMenu.create(menuLayer)
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Players") :: RemoteEvent
 
-	local button = SuperheroTheme.arcadeButton({
-		name = "PlayersButton",
-		text = "PLAYERS",
-		position = UDim2.fromOffset(0, 0),
-		size = UDim2.fromOffset(1, 1),
-		parent = hudLayer,
-		palette = PALETTES.PauseIdle,
-		icon = UiIcons.Players,
-		zIndex = 4,
-	})
-	-- As tall as the label (arcadeButton's default is 0.58): the HUD button is short, and smaller
-	-- than its 20 px grid the icon drops pixel rows.
-	if button.icon then
-		button.icon.Size = UDim2.fromScale(0.24, 0.72)
-	end
+	local button, countLabel, boostLabel = buildButton(hudLayer)
 
 	local holder = Instance.new("Frame")
 	holder.Name = "PlayersDropDown"
@@ -546,7 +543,7 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
 	scroll.Position = UDim2.fromScale(0.03, 0.12)
-	scroll.Size = UDim2.fromScale(0.95, 0.86)
+	scroll.Size = UDim2.fromScale(0.95, 0.755)
 	scroll.CanvasSize = UDim2.fromScale(0, 0)
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.ScrollBarThickness = 6
@@ -565,10 +562,22 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 	padding.PaddingLeft = UDim.new(0, 3)
 	padding.Parent = scroll
 
+	local inviteButton = SuperheroTheme.arcadeButton({
+		name = "InviteFriends",
+		text = `INVITE FRIENDS: +{math.round(ShopConfig.FRIEND_GEMS * 100)}% GEMS EACH`,
+		position = UDim2.fromScale(0.03, 0.89),
+		size = UDim2.fromScale(0.94, 0.09),
+		parent = panel.body,
+		palette = TRADE_PALETTE,
+		zIndex = 6,
+	})
+
 	local list: PlayersList = {
 		remote = remote,
 		button = button,
-		friends = buildFriends(hudLayer),
+		countLabel = countLabel,
+		boostLabel = boostLabel,
+		inviteButton = inviteButton,
 		holder = holder,
 		panel = panel,
 		header = header,
@@ -596,7 +605,7 @@ function PlayersList.create(hudLayer: Frame, menuLayer: Frame, onOpened: () -> (
 	Players.LocalPlayer:GetAttributeChangedSignal("FriendsHere"):Connect(function()
 		shownFriends = showFriends(list, shownFriends)
 	end)
-	list.friends.root.Activated:Connect(function()
+	list.inviteButton.root.Activated:Connect(function()
 		invite(list)
 	end)
 	Players.PlayerAdded:Connect(function()

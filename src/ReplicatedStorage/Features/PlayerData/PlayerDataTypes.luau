@@ -72,8 +72,9 @@ export type HeroSave = {
 }
 
 -- Boss Rush's part of the save (BossRushRules): the most bosses beaten in one run (0 to 10),
--- whether all ten were beaten in one run (its first-clear bonus was paid), and the CELESTIAL SEEDS
--- the player has (a full clear gives one; they craft a boss's Divine piece).
+-- whether all ten were ever beaten in one run (kept as a record: the bonus it paid is gone, owner,
+-- 2026-12-23), and the CELESTIAL SEEDS the player has (a full clear gives one; they craft a boss's
+-- Divine piece).
 export type BossRushSave = {
 	best: number,
 	firstCleared: boolean,
@@ -186,7 +187,7 @@ export type SaveData = {
 	bestWaveAt: number,
 	-- The wave the run starts from when the player comes back: the wave after the last boss beaten.
 	checkpoint: number,
-	-- The battle speed button and AUTO, and MORE > SETTINGS (SettingsConfig).
+	-- The battle speed button and AUTO, and SETTINGS (SettingsConfig).
 	settings: SettingsConfig.Settings,
 	-- Whether the free recruits were given (once, to a new save). Saves from before summoning
 	-- got the four stand-in starting heroes instead and have this set.
@@ -262,7 +263,7 @@ export type SaveData = {
 	lastSeen: number,
 	-- Seconds played in all, for the player card (PlayerDataService counts it while they're here).
 	playtime: number,
-	-- Boss Rush's best run, first clear and CELESTIAL SEEDS.
+	-- Boss Rush's best run, whether it was ever cleared, and CELESTIAL SEEDS.
 	bossRush: BossRushSave,
 	originBoss: OriginBossSave,
 	worldBoss: WorldBossSave,
@@ -372,7 +373,7 @@ export type PlayerView = {
 	originBoss: OriginBossSave,
 	worldBoss: WorldBossSave,
 	raids: RaidsSave,
-	-- MORE > REWARDS and MORE > SETTINGS.
+	-- MORE > REWARDS and SETTINGS.
 	rewards: RewardsView,
 	settings: SettingsConfig.Settings,
 	-- The Robux shop, as in the save: Infinity Gems, the passes owned, the packs whose doubled first
@@ -504,15 +505,9 @@ export type BossRushResult = {
 	beaten: number,
 	best: number,
 	improved: boolean,
-	-- The run's pile, and what was kept of it (all of it, or nothing after a defeat; the first-clear
-	-- bonus isn't in it).
+	-- The run's pile, and what was kept of it (all of it, or nothing after a defeat).
 	pile: BossRushPile,
 	kept: BossRushPile,
-	-- The first-clear bonus, if this run was the first to beat all ten (0s otherwise).
-	firstClear: boolean,
-	firstClearGems: number,
-	firstClearTokens: number,
-	firstClearOre: number,
 	-- CELESTIAL SEEDS this run gave (a full clear), and how many the player has now.
 	seeds: number,
 	seedsOwned: number,

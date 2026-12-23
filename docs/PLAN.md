@@ -156,11 +156,13 @@ one team of four heroes between its members, not a team of four each).
   - A boss gets stronger at half HP.
   - It goes into a fury if the fight drags on.
   - Surviving heroes get part of their HP back between bosses.
-- Gems pile up as you go, and you can give up to keep what you have. The best run is saved, the
-  first full clear gives a big reward, and there's a bonus reward once per hour.
+- Gems pile up as you go, and you can give up to keep what you have. The best run is saved, and
+  there's a bonus reward once per hour. (The one-time first full clear reward is gone: owner,
+  2026-12-23.)
 - **Built (2026-12-13) as Celestial Rush:** `src/ReplicatedStorage/Features/BossRush` (the ten
   Celestials, the rules' numbers, the drops), the run in `BattleSim`/`BattleService`, the pay in
-  `Server/BossRush/BossRushProgress`, the menu in `Client/BossRush/BossRushMenu` (PLAY > BOSS RUSH).
+  `Server/BossRush/BossRushProgress`, the menu in `Client/BossRush/BossRushMenu` (PLAY > BOSS RUSH),
+  and its CELESTIAL CRAFTING window in `Client/BossRush/CelestialCrafting`.
   Owner's second pass (2026-12-13): recommended power 350,000 to 450,000 (1,000,000 to 1,500,000 since
   2026-12-22, `CONTENT_REBALANCE.md`); four pieces per boss
   (three Secret, one Divine) that a win only rarely drops; each win adds gems, ore and emblem
@@ -412,8 +414,9 @@ Until the owner says otherwise, the plan's decisions stand.
   owner's call in place of that game's random gem bag, and 3 WEEKLY ones that reset Monday 00:00 UTC,
   each set with an all-claimed bonus) and 57 ACHIEVEMENTS in 10 categories, among them story
   chapters and difficulties, Mythic/Secret/Divine heroes, gear and pets, Bond, Divine crafts,
-  CELESTIAL SEEDS and Secret emblems (Claude's list and numbers, which the owner took). MORE >
-  SETTINGS (`Features/Settings/SettingsConfig`, `Client/More/SettingsPage`): GAME has BATTLE SPEED
+  CELESTIAL SEEDS and Secret emblems (Claude's list and numbers, which the owner took).
+  SETTINGS (`Features/Settings/SettingsConfig`, `Client/More/SettingsPage`; opened from the HUD's
+  gear, not from MORE, since 2026-12-23): GAME has BATTLE SPEED
   and AUTO (the battle's own, asked for like its buttons), INFINITE: RESTART AT WAVE (clear that
   wave and the run starts again at wave 1; the best wave stays), and switches for damage numbers,
   screen shake, flashes, comic words and ULTIMATE BANNERS; AUDIO has MUSIC, master, battle and menu
@@ -4089,8 +4092,16 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   - Gold: 1,500 a pull, Mythic 0.15%, Secret 0.015%, Legendary 9.85% (the owner checked), Rare
     59.98% (what makes 100%), pity +15 a pull.
   - Diamond: 7,500 a pull, Mythic 0.5%, Secret 0.05%, Legendary 19.5%, pity +75 a pull.
-  - The banner picker (NORMAL, GOLD, DIAMOND) is beside the tabs; the price on x1, x10 and x50 and
-    the pity line follow it. The odds chips on the banner art still show the Normal odds.
+  - **Recruit menu layout** (owner, 2026-12-23, after the reference game's; the art stayed ours):
+    one tab a banner, the limited one under its own title and STANDARD. The FEATURED banner is gone:
+    STANDARD features its rotating Mythic (half of its Mythics, the server refuses the old
+    "Featured" pool). The banner fills the page, with its timer and the Mythic pity top right. LUCK
+    opens the NORMAL / GOLD / DIAMOND picker with each one's prices, pity and rates; SHOW ODDS
+    (once the DROP RATES tab) lists every hero's chance, for gem or INFINITY recruits. The INFINITY
+    x1 and x10 have their own card beside x1, x10 and x50; SKIP ANIMATION and AUTO RECRUIT are under
+    the page. AUTO RECRUIT moves on 0.5 seconds after a hero has fully opened, and the
+    lineup counts down from 3.
+    Code: `Client/Summon` (`SummonMenu`, `SummonBanners`, `SummonPanels`).
   - A 2,000-pull test of each: 0, 7 and 33 Mythics.
 - **Emblem tokens:** the rolls per wave follow its size (`Progress.clearWave`).
 - **Checked** (main place, synced and hash-checked against disk): StyLua and Selene; wave sizes;
@@ -4172,8 +4183,12 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   STATS drop-down and asked for them. The owner chose the list with an INSPECT card (CHALLENGE and
   TRADE say COMING SOON until duels and trading are built), no friend boost and no title line, and
   the STATS panel as planned in "The owner's prototype". Built by Claude; the layout is Claude's.
-- **Where:** a column under the gems, top-right (`BattleLayout.rightColumnRow`): PLAYERS (with how
-  many are in the server), STATS, then ADMIN for those who have it. One drop-down is open at a time.
+- **Where:** the top-right corner (`BattleLayout.topRight`), rearranged after the reference game's
+  (owner, 2026-12-23): the gems with a SETTINGS gear beside them (no longer a tile in MORE), and under
+  them PLAYERS (with how many are in the server and the friends bonus, "+n% FRIEND BOOST") with
+  STATS as an icon beside it. ADMIN, for those who have it, is under STATS, then FREE HERO. The
+  FRIENDS button is gone: INVITE FRIENDS is at the foot of the PLAYERS list. One drop-down is open
+  at a time.
 - **PLAYERS** (`Client/Players/PlayersList`, `Server/Players/PlayersService`, the `Players` remote):
   IN THIS SERVER (n), a row each (you first, then the strongest team) with the player's picture in
   their VIP border, their crown and name, VIP level, level and team power. Yours has a YOU tag. The

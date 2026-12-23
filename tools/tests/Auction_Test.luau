@@ -173,7 +173,11 @@ return function(t)
 			{ id = 3, gearId = gear.Mythic, hero = "", quality = 0.9, level = 9 },
 		}
 		d.reforgeId = 3
-		d.pets = { { id = 1, petId = next(require(F.Pets.PetDefinitions)), stars = 3, quality = 0.91 } }
+		local petId = next(require(F.Pets.PetDefinitions))
+		d.pets = {
+			{ id = 1, petId = petId, stars = 3, quality = 0.91 },
+			{ id = 2, petId = petId, stars = 2, quality = 0.5 },
+		}
 		d.equippedPet = 1
 		d.heroItems[heroes.Secret] = { earned = 2 }
 		for id in require(F.WorldBoss.WorldBossDefinitions).byBag do
@@ -191,11 +195,17 @@ return function(t)
 		for id in d.worldBoss.bags do
 			eq(items["L" .. id].count, 1)
 		end
+		-- The equipped pet can't be listed, whatever the client says; another pet can.
+		eq(items.P1, nil)
 		eq(P.reserve(d, 1, "a", "P1", 1, 1, false, 1), nil)
-		local pet = P.reserve(d, 1, "a", "P1", 1, 1, false, 1, "PET")
-		eq(d.equippedPet, 0)
-		eq(pet.item.rank, 3)
+		eq(P.reserve(d, 1, "a", "P1", 1, 1, false, 1, "PET"), nil)
+		eq(#d.pets, 2)
+		local pet = P.reserve(d, 1, "a", "P2", 1, 1, false, 1)
+		eq(d.equippedPet, 1)
+		eq(pet.item.rank, 2)
+		eq(#d.pets, 1)
 		P.published(d, "a", false, 2)
+		eq(#d.pets, 2)
 		eq(d.equippedPet, 1)
 	end)
 	t.test("one hero copy per auction, stacks remain available in direct trades", function()

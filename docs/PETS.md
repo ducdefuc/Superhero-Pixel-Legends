@@ -51,8 +51,8 @@ These fill in what the owner's answers left open. They're starting values for th
   the HATCHERY after it's sold, fused, traded or auctioned away (`SaveData.unlockedPets`). Saves from
   before that get back what they own and what's in the pet log (the last 200 hatches and sales).
 - **Selling:** SELL turns pets into gems: Rare 10, Epic 20, Legendary 40, Mythic 100, Secret 250,
-  Divine 500, whatever the grade. The equipped pet can't be sold. Fusing copies into stars (the
-  trailer has it) comes later.
+  Divine 500, whatever the grade. The equipped pet can't be sold, traded or listed in the Auction
+  House (owner, 2026-12-23). Fusing copies into stars (the trailer has it) comes later.
   In MY PETS, the bar above the grid has SELL (the pet shown, free) and MULTI SELL (the R$ 39 Multi
   Sell Pets pass: tick pets, then SELL sells them all); one ROLE button turns through all, attack,
   defense and support (owner, 2026-12-22). SELL asks "SURE?" first either way. During MULTI SELL a

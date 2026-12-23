@@ -40,7 +40,7 @@ local POOL_SIZES: { [string]: number } = {
 	SfxUltimates = 6,
 }
 
--- MORE > SETTINGS > AUDIO's groups (SettingsConfig.VOLUMES): which atlas is a battle sound and
+-- SETTINGS > AUDIO's groups (SettingsConfig.VOLUMES): which atlas is a battle sound and
 -- which a menu sound. Each group's volume (0 to 1) scales its cues on top of the master volume. The
 -- "music" group is the soundtrack's (MusicCatalog), which has a player of its own.
 local ATLAS_GROUPS: { [string]: string } = {
@@ -325,12 +325,12 @@ function SoundPlayer.setVolume(volume: number)
 	end
 end
 
--- MORE > SETTINGS > MASTER VOLUME: `share` (0 to 1) of the usual master volume.
+-- SETTINGS > MASTER VOLUME: `share` (0 to 1) of the usual master volume.
 function SoundPlayer.setMasterShare(share: number)
 	SoundPlayer.setVolume(DEFAULT_MASTER_VOLUME * math.clamp(share, 0, 1))
 end
 
--- MORE > SETTINGS > MUSIC, BATTLE SOUNDS or MENU SOUNDS ("music", "battle" or "menu"): that
+-- SETTINGS > MUSIC, BATTLE SOUNDS or MENU SOUNDS ("music", "battle" or "menu"): that
 -- group's volume, 0 to 1.
 function SoundPlayer.setGroupVolume(group: string, volume: number)
 	groupVolumes[group] = math.clamp(volume, 0, 1)
@@ -339,7 +339,7 @@ function SoundPlayer.setGroupVolume(group: string, volume: number)
 	end
 end
 
--- MORE > SETTINGS > AUDIO > NOW PLAYING: the player's pick (a MusicCatalog id), which plays when no
+-- SETTINGS > AUDIO > NOW PLAYING: the player's pick (a MusicCatalog id), which plays when no
 -- boss is on the field. `byPlayer` (they pressed < or >): it plays at once, in a boss fight too.
 function SoundPlayer.setMusicPick(id: string, byPlayer: boolean?)
 	if MusicCatalog.get(id) == nil then

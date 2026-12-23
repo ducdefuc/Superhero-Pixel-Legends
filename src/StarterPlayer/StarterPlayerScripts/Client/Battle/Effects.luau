@@ -76,7 +76,7 @@ end
 -- A number (or short text) that pops up at position and floats away. Big ones are for crits; huge
 -- ones, bigger still and slower, for ultimates.
 function Effects.number(layer: Frame, position: UDim2, text: string, color: Color3, big: boolean, huge: boolean?)
-	-- MORE > SETTINGS > DAMAGE NUMBERS.
+	-- SETTINGS > DAMAGE NUMBERS.
 	if not ClientSettings.on("damageNumbers") then
 		return
 	end
@@ -385,7 +385,7 @@ end
 -- The whole screen flashes color and fades back, for an ultimate landing. transparency is how
 -- see-through it starts (0.35 if not given).
 function Effects.flash(layer: Frame, color: Color3, duration: number, transparency: number?)
-	-- MORE > SETTINGS > FLASHING LIGHTS.
+	-- SETTINGS > FLASHING LIGHTS.
 	if not ClientSettings.on("flashes") then
 		return
 	end
@@ -466,7 +466,7 @@ end
 -- fades. Its shadow is in color. It stays on the screen however close to the edge position is.
 -- A `small` one (a pet's skill) is a third the size and shows right at position.
 function Effects.impactWord(layer: Frame, text: string, color: Color3, position: UDim2, small: boolean?)
-	-- MORE > SETTINGS > COMIC WORDS.
+	-- SETTINGS > COMIC WORDS.
 	if not ClientSettings.on("comicWords") then
 		return
 	end

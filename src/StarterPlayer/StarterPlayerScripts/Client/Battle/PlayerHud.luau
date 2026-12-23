@@ -1,7 +1,8 @@
 --!strict
 -- The player's own Comic-Tech HUD readouts from their save:
 -- - Top-left (clear of Roblox topbar icons): Player Level crest + beveled XP bar with live XP/next text.
--- - Top-right: the currency panel: rainbow Infinity Gems (bought with Robux), gems, and the shop's +.
+-- - Top-right: the currency panel: rainbow Infinity Gems (bought with Robux), gems, and the shop's +,
+--   with the SETTINGS gear beside it.
 -- Floating comic pop-ups fire when a cleared wave pays out gems or grants a level up.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,15 +41,24 @@ export type PlayerHud = {
 	infinityLabel: TextLabel,
 	infinityButton: TextButton,
 	plusButton: SuperheroTheme.ArcadeButton,
+	-- The gear beside the gems: SETTINGS (MoreMenu's page; BattleView connects it).
+	settingsButton: SuperheroTheme.ArcadeButton,
 	lastInfinity: number?,
 	levelPopupX: number,
 	gemsPopupX: number,
 	infinityPopupX: number,
+	-- Where the gems' pop-ups start, as a share of the screen's height: under PLAYERS, so they don't
+	-- cover it.
+	gemsPopupY: number,
 	viewH: number,
 	movingBorder: boolean,
 }
 
 local PlayerHud = {}
+
+local function gemsPopupY(layout: BattleLayout.HudLayout): number
+	return BattleLayout.topRight(layout).below / layout.viewH + POPUP_RISE
+end
 
 -- Top bar (dynamically positioned right of Roblox CoreGui icons on both PC and mobile).
 local function buildLevelPanel(
@@ -138,7 +148,7 @@ type CurrencyParts = {
 	plusButton: SuperheroTheme.ArcadeButton,
 }
 
--- Top-right: the currency panel pinned to the right safe edge: Infinity Gems (rainbow, bought with
+-- Top-right: the currency panel, left of the SETTINGS gear: Infinity Gems (rainbow, bought with
 -- Robux, docs/MONETIZATION.md) on the left, gems on the right, and a green + that opens the shop.
 local function buildGemsPanel(
 	layer: Frame,
@@ -262,6 +272,14 @@ function PlayerHud.create(layer: Frame): PlayerHud
 	local initial = BattleLayout.adaptiveHudLayout(PixelCanvas.hudMetrics(layer))
 	local levelPanel, levelLabel, xpMeter = buildLevelPanel(layer, initial)
 	local gemsPanel, gemsLabel, currency = buildGemsPanel(layer, initial)
+	local settingsButton = SuperheroTheme.iconButton({
+		name = "SettingsButton",
+		icon = UiIcons.MoreMenu.Settings,
+		parent = layer,
+		palette = SuperheroTheme.PALETTES.AutoOff,
+		zIndex = 4,
+	})
+	settingsButton.root.Visible = false
 
 	-- Equipped Bond Title pill tucked neatly below the top-left Player Level panel
 	local titleTag = SuperheroTheme.text(
@@ -286,10 +304,12 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		infinityLabel = currency.infinityLabel,
 		infinityButton = currency.infinityButton,
 		plusButton = currency.plusButton,
+		settingsButton = settingsButton,
 		lastInfinity = nil,
 		levelPopupX = initial.levelPopupX,
 		gemsPopupX = initial.gemsPopupX,
 		infinityPopupX = initial.infinityPopupX,
+		gemsPopupY = gemsPopupY(initial),
 		viewH = initial.viewH,
 		movingBorder = false,
 	}
@@ -315,9 +335,11 @@ function PlayerHud.create(layer: Frame): PlayerHud
 			levelPanel.root.Size = UDim2.fromOffset(layout.levelW, layout.levelH)
 			gemsPanel.root.Position = UDim2.fromOffset(layout.gemsRightX, panelY)
 			gemsPanel.root.Size = UDim2.fromOffset(layout.gemsW, layout.gemsH)
+			BattleLayout.put(settingsButton.root, BattleLayout.topRight(layout).settings)
 			hud.levelPopupX = layout.levelPopupX
 			hud.gemsPopupX = layout.gemsPopupX
 			hud.infinityPopupX = layout.infinityPopupX
+			hud.gemsPopupY = gemsPopupY(layout)
 			hud.viewH = layout.viewH
 		end
 	)
@@ -354,6 +376,7 @@ end
 function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 	hud.levelPanel.root.Visible = true
 	hud.gemsPanel.root.Visible = true
+	hud.settingsButton.root.Visible = true
 	hud.levelLabel.Text = tostring(view.level)
 	hud.gemsLabel.Text = SuperheroTheme.withCommas(view.gems)
 	local infinity = view.infinityGems or 0
@@ -366,7 +389,7 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 			hud,
 			`+{SuperheroTheme.withCommas(infinity - lastInfinity)}`,
 			Color3.fromRGB(255, 170, 236),
-			UDim2.new(0, hud.infinityPopupX, 0.098, 0),
+			UDim2.new(0, hud.infinityPopupX, hud.gemsPopupY, 0),
 			UDim2.fromOffset(math.round(hud.viewH * 0.18), math.round(hud.viewH * 0.042)),
 			POPUP_TIME
 		)
@@ -433,7 +456,7 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 			hud,
 			`+{SuperheroTheme.withCommas(rewards.gems)}`,
 			COLORS.CyanLight,
-			UDim2.new(0, hud.gemsPopupX, 0.098, 0),
+			UDim2.new(0, hud.gemsPopupX, hud.gemsPopupY, 0),
 			UDim2.fromOffset(math.round(hud.viewH * 0.22), math.round(hud.viewH * 0.042)),
 			POPUP_TIME
 		)

@@ -425,7 +425,7 @@ export type Battle = {
 	auto: boolean,
 	ownerAuto: { [number]: boolean }?, -- Party members control their own heroes.
 	-- Infinite: the wave break going on ends with the run starting over at wave 1, not the next wave
-	-- (MORE > SETTINGS' INFINITE: RESTART AT WAVE; BattleService sets it as the wave is cleared).
+	-- (SETTINGS' INFINITE: RESTART AT WAVE; BattleService sets it as the wave is cleared).
 	restartNext: boolean?,
 	-- Heroes (by fighter id) whose card was tapped: each fires as soon as it can.
 	requested: { [number]: boolean },

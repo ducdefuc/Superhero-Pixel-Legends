@@ -1,25 +1,24 @@
 --!strict
 -- The Comic-Tech Arcade Recruit Vault modal, opened from the HUD's Cosmic Portal Gate.
--- The battle keeps running live behind it. Four tabs:
--- - LIMITED: 2-week dual-Mythic banner (Thunder Hero vs Hellene, 50/50 when Mythic hits;
---   excluded from all other banners until the 2-week timer ends).
--- - FEATURED: Rotating Featured Mythic banner (new Mythic every 20 minutes, never twice in a row,
---   NEXT UP preview + countdown, 50/50 between featured Mythic and another eligible Mythic).
--- - STANDARD: Cosmic Recruit banner with dynamic animated V-formation trio & live tier drop-rate
---   chips (equal odds per rarity, excluding active event-exclusive heroes).
--- - DROP RATES: Live hero-by-hero odds for the selected banner & Normal/Gold/Diamond tier, plus
---   the Vault Rules dossier.
--- Normal / Gold / Diamond tier buttons sit cleanly above the x1 / x10 / x50 recruit deck and apply
--- across all three recruit tabs, sharing one 5,000 Mythic pity gauge. A fourth, INFINITY, offers x1 and x10
--- paid in Infinity Gems (docs/MONETIZATION.md), shown only where paid random items aren't restricted.
+-- The battle keeps running live behind it. Laid out like the reference game's summon menu (owner's
+-- recording, 2026-12-23), one tab a banner (SummonConfig.POOL_ORDER):
+-- - LIMITED, under its own title: the 2-week dual-Mythic banner (Thunder Hero vs Hellene, 50/50 when
+--   Mythic hits; excluded from Standard until the timer ends).
+-- - STANDARD: every other hero, with a featured Mythic (a new one every 20 minutes, never twice in a
+--   row, NEXT UP preview) that is half of its Mythics.
+-- Each banner fills the page (SummonBanners), with its title top left and its timer and the shared
+-- 5,000 Mythic pity top right. Over its floor lie:
+-- - LUCK: the Normal / Gold / Diamond tier the gem recruits use, and SHOW ODDS: every hero's chance.
+--   Both open a panel over the heroes (SummonPanels).
+-- - x1 / x10 / x50 for gems, and beside them the INFINITY card: its x1 and x10, paid in Infinity Gems
+--   (docs/MONETIZATION.md) and shown only where paid random items aren't restricted.
+-- SKIP ANIMATION and AUTO RECRUIT are under the page.
 -- A brand-new player first receives the Comic-Tech Welcome Recruit screen for their free team.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
-local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
@@ -31,6 +30,7 @@ local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local HeroPreviewModal = require(script.Parent.HeroPreviewModal)
 local SummonBanners = require(script.Parent.SummonBanners)
+local SummonPanels = require(script.Parent.SummonPanels)
 local SummonReveal = require(script.Parent.SummonReveal)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -40,11 +40,29 @@ type SummonResult = SummonTypes.SummonResult
 local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices
 local BTN_SLICE_CENTER = Rect.new(21, 18, 51, 51)
+local TIER_PALETTES = SummonPanels.TIER_PALETTES
 
--- The DROP RATES list row height as a share of the list's width.
-local ROW_HEIGHT = 0.088
--- A star's width in a DROP RATES header, as a share of its star box.
-local STAR_WIDTH = 0.15
+-- The deck over the banner's floor, in the page's scale: the LUCK row, and the recruit buttons under
+-- it. The INFINITY card is as tall as both, so its buttons line up with the gem recruits'.
+local DECK = {
+	left = 0.011,
+	right = 0.989,
+	-- Where the gem recruits end and the INFINITY card starts.
+	gemRight = 0.621,
+	infinityLeft = 0.633,
+	rowTop = 0.715,
+	rowHeight = 0.074,
+	plateTop = 0.803,
+	bottom = 0.986,
+	buttonTop = 0.818,
+	buttonHeight = 0.155,
+	-- Between two buttons, and between a button and its plate's side.
+	gap = 0.008,
+	oddsWidth = 0.150,
+	luckWidth = 0.225,
+}
+-- How wide a character of the Arcade font is, as a share of its height (every one is the same).
+local ARCADE_CHAR = 0.57
 
 local TAB_ACTIVE: SuperheroTheme.ButtonPalette = {
 	top = COLORS.GoldLight,
@@ -70,57 +88,6 @@ local TAB_INACTIVE: SuperheroTheme.ButtonPalette = {
 	slice = SLICES.Buttons.Cobalt,
 }
 
-local TIER_PALETTES: { [string]: SuperheroTheme.ButtonPalette } = {
-	Standard = {
-		top = COLORS.CyanLight,
-		mid = COLORS.Cyan,
-		deep = COLORS.CyanDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Cyan,
-	},
-	Gold = {
-		top = COLORS.GoldLight,
-		mid = COLORS.Gold,
-		deep = COLORS.GoldDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Gold,
-	},
-	Diamond = {
-		top = COLORS.PurpleLight,
-		mid = COLORS.Purple,
-		deep = COLORS.PurpleDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Purple,
-	},
-	-- Paid in Infinity Gems: deep blue under the rainbow label.
-	Infinity = {
-		top = COLORS.CobaltLight,
-		mid = COLORS.Cobalt,
-		deep = COLORS.CobaltDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Cobalt,
-	},
-}
-
--- Infinity Gems' rainbow (the HUD counter's and the shop's).
-local RAINBOW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 92, 120)),
-	ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 170, 64)),
-	ColorSequenceKeypoint.new(0.34, Color3.fromRGB(255, 236, 92)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 240, 120)),
-	ColorSequenceKeypoint.new(0.67, Color3.fromRGB(80, 220, 255)),
-	ColorSequenceKeypoint.new(0.84, Color3.fromRGB(120, 140, 255)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 92, 120)),
-})
-
-local TIER_INACTIVE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.OffWhite,
-	slice = SLICES.Buttons.Slate,
-}
-
 local SKIP_ON: SuperheroTheme.ButtonPalette = {
 	top = COLORS.EmeraldLight,
 	mid = COLORS.Emerald,
@@ -139,7 +106,6 @@ local SKIP_OFF: SuperheroTheme.ButtonPalette = {
 
 local POOL_LABELS: { [string]: string } = {
 	Event = "LIMITED",
-	Featured = "FEATURED",
 	Standard = "STANDARD",
 }
 
@@ -170,52 +136,52 @@ export type Callbacks = {
 type SummonActionButton = {
 	root: TextButton,
 	face: ImageLabel,
-	label: TextLabel,
-	-- The label's rainbow, on for the INFINITY tier.
-	rainbow: UIGradient,
-	tray: Frame,
-	gemIcon: ImageLabel,
 	price: TextLabel,
+	-- Keeps the price as wide as its text, so the gem and the price are centered together.
+	priceShape: UIAspectRatioConstraint,
 	count: number,
+	-- Paid in Infinity Gems, on the INFINITY tier; the others use the picked gem tier.
+	infinity: boolean,
 	cost: number,
 	activeSlice: string,
-	affordable: boolean,
-	-- Restore these dimensions when leaving the two-button Infinity tier.
-	home: UDim2,
-	homeSize: UDim2,
+	-- A tap does something: recruits, or opens the shop for more Infinity Gems.
+	usable: boolean,
 }
 
-type OddsView = {
-	title: TextLabel,
-	list: ScrollingFrame,
-	rows: { Frame },
-	layout: () -> (),
-	lastKey: string,
+-- What lies over the banner's floor: the LUCK row and the recruit buttons.
+type Deck = {
+	luckButton: SuperheroTheme.ArcadeButton,
+	hint: TextLabel,
+	oddsButton: SuperheroTheme.ArcadeButton,
+	-- The gem recruits' plate: the page's full width while the INFINITY card is hidden.
+	gemPlate: Frame,
+	infinityBox: Frame,
+	infinityTag: TextLabel,
+	-- The INFINITY card's border, which sways while the menu is open.
+	rainbows: { UIGradient },
+	gemSummons: { SummonActionButton },
+	-- The gem and the INFINITY recruits.
+	summons: { SummonActionButton },
 }
 
 export type SummonMenu = {
 	callbacks: Callbacks,
 	modal: SuperheroTheme.Modal,
 	gems: TextLabel,
+	infinityGems: Frame,
+	infinityCount: TextLabel,
 	tabs: { [string]: SuperheroTheme.ArcadeButton },
-	recruitPage: Frame,
-	oddsPage: Frame,
-	-- Active top tab ("Event", "Featured", "Standard", or "AllHeroes") and last-selected summon pool.
-	activeTab: string,
+	-- The open banner ("Event" or "Standard").
 	pool: string,
-	-- Selected summon tier ("Standard" = Normal, "Gold", "Diamond") and its selector buttons.
+	-- The gem recruits' tier ("Standard" = Normal, "Gold" or "Diamond").
 	banner: string,
-	bannerButtons: { [string]: SuperheroTheme.ArcadeButton },
-	tierRateLabel: TextLabel,
-	tierPityLabel: TextLabel,
 	banners: SummonBanners.BannerDeck,
-	pityText: TextLabel,
-	pityCounter: TextLabel,
+	panels: SummonPanels.Panels,
+	pityTitle: TextLabel,
 	pityMeter: SuperheroTheme.Meter,
-	summonButtons: { SummonActionButton },
+	deck: Deck,
 	skipToggle: SuperheroTheme.ArcadeButton,
 	autoToggle: SuperheroTheme.ArcadeButton,
-	oddsView: OddsView,
 	heroPreview: HeroPreviewModal.HeroPreviewModal,
 	welcome: TextButton,
 	welcomeScale: UIScale,
@@ -237,7 +203,7 @@ export type SummonMenu = {
 	-- Asks for autoRun's recruit again; false when it can't (no gems, the event ended).
 	recruitAgain: () -> boolean,
 	-- Paid random items are restricted for the player (PolicyService, via the shop's "State"), so
-	-- the INFINITY tier is hidden. True until the server says otherwise.
+	-- the INFINITY recruits are hidden. True until the server says otherwise.
 	restricted: boolean,
 	animConn: RBXScriptConnection?,
 	animStart: number,
@@ -245,22 +211,18 @@ export type SummonMenu = {
 
 local SummonMenu = {}
 
--- Builds a chunky 16-bit 9-slice RECRUIT x1 / x10 / x50 button with title + recessed Gem price pill.
+-- Builds a chunky 16-bit 9-slice recruit button: how many heroes, over a recessed price tray.
 local function buildSummonButton(
 	parent: Frame,
 	count: number,
-	cost: number,
-	pos: UDim2,
-	size: UDim2,
+	infinity: boolean,
 	activeSlice: string
 ): SummonActionButton
 	local root = Instance.new("TextButton")
-	root.Name = `Summon{count}`
+	root.Name = if infinity then `Infinity{count}` else `Summon{count}`
 	root.Text = ""
 	root.AutoButtonColor = false
 	root.BackgroundTransparency = 1
-	root.Position = pos
-	root.Size = size
 	root.ZIndex = 7
 	root.Parent = parent
 
@@ -286,25 +248,21 @@ local function buildSummonButton(
 	face.ZIndex = 2
 	face.Parent = root
 
-	local label = SuperheroTheme.text(
+	SuperheroTheme.text(
 		"Text",
-		`RECRUIT x{count}`,
+		`x{count}`,
 		COLORS.White,
-		UDim2.fromScale(0.06, 0.10),
-		UDim2.fromScale(0.88, 0.40),
+		UDim2.fromScale(0.06, 0.08),
+		UDim2.fromScale(0.88, 0.36),
 		face,
 		{ strokeThickness = 2.4, zIndex = 4 }
 	)
-	local rainbow = Instance.new("UIGradient")
-	rainbow.Color = RAINBOW
-	rainbow.Enabled = false
-	rainbow.Parent = label
 
 	local priceTray = Instance.new("Frame")
 	priceTray.Name = "PriceTray"
 	priceTray.AnchorPoint = Vector2.new(0.5, 0)
-	priceTray.Position = UDim2.fromScale(0.5, 0.51)
-	priceTray.Size = UDim2.fromScale(0.62, 0.32)
+	priceTray.Position = UDim2.fromScale(0.5, 0.46)
+	priceTray.Size = UDim2.fromScale(0.84, 0.38)
 	priceTray.BackgroundColor3 = COLORS.Ink
 	priceTray.BackgroundTransparency = 0.34
 	priceTray.BorderSizePixel = 0
@@ -312,54 +270,61 @@ local function buildSummonButton(
 	priceTray.Parent = face
 	SuperheroTheme.corner(priceTray, 3)
 
+	local row = Instance.new("UIListLayout")
+	row.FillDirection = Enum.FillDirection.Horizontal
+	row.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	row.VerticalAlignment = Enum.VerticalAlignment.Center
+	row.SortOrder = Enum.SortOrder.LayoutOrder
+	row.Padding = UDim.new(0.04, 0)
+	row.Parent = priceTray
+
 	local gemIcon = SuperheroTheme.icon(
 		"Gem",
-		UiIcons.Gem,
-		UDim2.fromScale(0.08, 0.5),
-		UDim2.fromScale(0.24, 0.80),
+		if infinity then UiIcons.InfinityGem else UiIcons.Gem,
+		UDim2.new(),
+		UDim2.fromScale(1, 0.84),
 		priceTray,
 		true
 	)
-	gemIcon.AnchorPoint = Vector2.new(0, 0.5)
+	gemIcon.LayoutOrder = 1
 	gemIcon.ZIndex = 5
 
 	local price = SuperheroTheme.text(
 		"Price",
-		SuperheroTheme.withCommas(cost),
+		"",
 		COLORS.White,
-		UDim2.fromScale(0.32, 0.08),
-		UDim2.fromScale(0.62, 0.84),
+		UDim2.new(),
+		UDim2.fromScale(1, 0.80),
 		priceTray,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 5 }
+		{ strokeThickness = 1.6, zIndex = 5 }
 	)
+	price.LayoutOrder = 2
+	local priceShape = Instance.new("UIAspectRatioConstraint")
+	priceShape.Parent = price
 
 	local button: SummonActionButton = {
 		root = root,
 		face = face,
-		label = label,
-		rainbow = rainbow,
-		tray = priceTray,
-		gemIcon = gemIcon,
 		price = price,
+		priceShape = priceShape,
 		count = count,
-		cost = cost,
+		infinity = infinity,
+		cost = 0,
 		activeSlice = activeSlice,
-		affordable = false,
-		home = pos,
-		homeSize = size,
+		usable = false,
 	}
 
 	root.MouseEnter:Connect(function()
-		if button.affordable then
+		if button.usable then
 			face.ImageColor3 = COLORS.White
 		end
 	end)
 	root.MouseLeave:Connect(function()
-		face.ImageColor3 = if button.affordable then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
+		face.ImageColor3 = if button.usable then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
 		face.Position = UDim2.fromOffset(0, 0)
 	end)
 	root.MouseButton1Down:Connect(function()
-		if button.affordable then
+		if button.usable then
 			face.Position = UDim2.fromOffset(0, 2)
 		end
 	end)
@@ -370,736 +335,211 @@ local function buildSummonButton(
 	return button
 end
 
--- Builds the shared Recruit page: oversized showcase host + sleek pity gauge + tier selector
--- (Normal / Gold / Diamond + live Mythic % & pity boost) + flush x1 / x10 / x50 + Skip deck.
-local function buildRecruitPage(
-	page: Frame,
-	onRotationChanged: () -> (),
-	onInspectHero: (heroId: string) -> ()
-): (SummonBanners.BannerDeck, TextLabel, TextLabel, SuperheroTheme.Meter, {
-	[string]: SuperheroTheme.ArcadeButton,
-}, TextLabel, TextLabel, { SummonActionButton }, SuperheroTheme.ArcadeButton)
-	-- 1. Dynamic Banner Showcase container (expanded for dramatic hero framing)
-	local showcaseHost = Instance.new("Frame")
-	showcaseHost.Name = "ShowcaseHost"
-	showcaseHost.BackgroundTransparency = 1
-	showcaseHost.Position = UDim2.fromScale(0, 0)
-	showcaseHost.Size = UDim2.fromScale(1, 0.618)
-	showcaseHost.ZIndex = 5
-	showcaseHost.Parent = page
+-- Lays `buttons` out side by side in `plate`, which covers `left` to `right` and starts at `top`.
+local function layOutSummons(plate: Frame, buttons: { SummonActionButton }, left: number, right: number, top: number)
+	local width = right - left
+	local height = DECK.bottom - top
+	plate.Position = UDim2.fromScale(left, top)
+	plate.Size = UDim2.fromScale(width, height)
+	local each = (width - DECK.gap * (#buttons + 1)) / #buttons
+	for index, button in buttons do
+		button.root.Position =
+			UDim2.fromScale((DECK.gap + (index - 1) * (each + DECK.gap)) / width, (DECK.buttonTop - top) / height)
+		button.root.Size = UDim2.fromScale(each / width, DECK.buttonHeight / height)
+	end
+end
 
-	local banners = SummonBanners.create(showcaseHost, onRotationChanged, onInspectHero)
-	-- The cards' gold trim around whichever banner shows, over its art.
-	SuperheroTheme.cardBevel(showcaseHost, SLICES.Raid.Gold, 20, 0.5)
-
-	-- 2. Sleek Shared Mythic Pity Bar (minimal text, wide super-meter)
-	local pityPanel = SuperheroTheme.panel({
-		name = "PityStrip",
-		position = UDim2.fromScale(0, 0.628),
-		size = UDim2.fromScale(1, 0.068),
+-- Builds the LUCK row and the recruit buttons over the banner's floor (placed by layOutDeck).
+local function buildDeck(page: Frame): Deck
+	local luckButton = SuperheroTheme.arcadeButton({
+		name = "Luck",
+		text = "LUCK: NORMAL",
+		position = UDim2.fromScale(DECK.left, DECK.rowTop),
+		size = UDim2.fromScale(DECK.luckWidth, DECK.rowHeight),
 		parent = page,
-		rimLight = COLORS.PurpleLight,
-		rimMid = COLORS.Purple,
-		rimDeep = COLORS.PurpleDeep,
-		bodyTop = Color3.fromRGB(28, 22, 62),
-		bodyBottom = Color3.fromRGB(14, 14, 38),
+		palette = TIER_PALETTES.Standard,
+		zIndex = 22,
+	})
+	local oddsButton = SuperheroTheme.arcadeButton({
+		name = "Odds",
+		text = "SHOW ODDS",
+		position = UDim2.fromScale(DECK.right - DECK.oddsWidth, DECK.rowTop),
+		size = UDim2.fromScale(DECK.oddsWidth, DECK.rowHeight),
+		parent = page,
+		palette = TAB_INACTIVE,
+		zIndex = 22,
+	})
+	local hint = SuperheroTheme.text(
+		"Hint",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(DECK.left + DECK.luckWidth + DECK.gap, 0.730),
+		UDim2.fromScale(0.21, 0.044),
+		page,
+		{ strokeThickness = 1.5, zIndex = 22 }
+	)
+
+	local gemPlate = Instance.new("Frame")
+	gemPlate.Name = "GemRecruits"
+	gemPlate.BackgroundColor3 = COLORS.Inset
+	gemPlate.BackgroundTransparency = 0.16
+	gemPlate.BorderSizePixel = 0
+	gemPlate.ZIndex = 22
+	gemPlate.Parent = page
+	SuperheroTheme.corner(gemPlate, 4)
+	SuperheroTheme.stroke(gemPlate, COLORS.SteelDeep, 1.6)
+	SuperheroTheme.cardBevel(gemPlate, SLICES.Raid.Steel, 6, 0.3)
+
+	local gemSummons: { SummonActionButton } = {}
+	for index, count in SummonConfig.COUNTS do
+		table.insert(
+			gemSummons,
+			buildSummonButton(gemPlate, count, false, if index == 1 then SLICES.Buttons.Cyan else SLICES.Buttons.Gold)
+		)
+	end
+
+	-- Hidden until the server says paid random items aren't restricted for the player.
+	local infinityBox = Instance.new("Frame")
+	infinityBox.Name = "InfinityRecruits"
+	infinityBox.BackgroundColor3 = COLORS.Inset
+	infinityBox.BackgroundTransparency = 0.08
+	infinityBox.BorderSizePixel = 0
+	infinityBox.Visible = false
+	infinityBox.ZIndex = 22
+	infinityBox.Parent = page
+	SuperheroTheme.corner(infinityBox, 4)
+
+	-- The gem plate's border, in Infinity Gems' colors.
+	local rainbows: { UIGradient } = {}
+	local function rainbow(target: Instance): UIGradient
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = SummonPanels.RAINBOW
+		gradient.Parent = target
+		return gradient
+	end
+	table.insert(rainbows, rainbow(SuperheroTheme.stroke(infinityBox, COLORS.White, 1.6)))
+	table.insert(rainbows, rainbow(SuperheroTheme.cardBevel(infinityBox, SLICES.Raid.Silver, 6, 0.3)))
+
+	local infinitySummons: { SummonActionButton } = {}
+	for _, count in SummonConfig.INFINITY_COUNTS do
+		table.insert(
+			infinitySummons,
+			buildSummonButton(infinityBox, count, true, TIER_PALETTES.Infinity.slice :: string)
+		)
+	end
+	layOutSummons(infinityBox, infinitySummons, DECK.infinityLeft, DECK.right, DECK.rowTop)
+
+	-- The card's title, and what the tier is worth, over its buttons.
+	local title = SuperheroTheme.text(
+		"Title",
+		"INFINITY",
+		COLORS.White,
+		UDim2.fromScale(0.035, 0.10),
+		UDim2.fromScale(0.33, 0.21),
+		infinityBox,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 8 }
+	)
+	rainbow(title)
+	local infinityTag = SuperheroTheme.text(
+		"Tag",
+		"",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.40, 0.125),
+		UDim2.fromScale(0.565, 0.16),
+		infinityBox,
+		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.5, zIndex = 8 }
+	)
+
+	local summons = table.clone(gemSummons)
+	table.move(infinitySummons, 1, #infinitySummons, #summons + 1, summons)
+
+	return {
+		luckButton = luckButton,
+		hint = hint,
+		oddsButton = oddsButton,
+		gemPlate = gemPlate,
+		infinityBox = infinityBox,
+		infinityTag = infinityTag,
+		rainbows = rainbows,
+		gemSummons = gemSummons,
+		summons = summons,
+	}
+end
+
+-- Places the gem recruits and the row over them: beside the INFINITY card, or over the page's full
+-- width while it's hidden.
+local function layOutDeck(deck: Deck, restricted: boolean)
+	local right = if restricted then DECK.right else DECK.gemRight
+	deck.infinityBox.Visible = not restricted
+	layOutSummons(deck.gemPlate, deck.gemSummons, DECK.left, right, DECK.plateTop)
+	local odds = right - DECK.oddsWidth
+	deck.oddsButton.root.Position = UDim2.fromScale(odds, DECK.rowTop)
+	local hintLeft = DECK.left + DECK.luckWidth + DECK.gap
+	deck.hint.Size = UDim2.fromScale(odds - DECK.gap - hintLeft, deck.hint.Size.Y.Scale)
+end
+
+-- The Mythic pity both banners share, under their timer.
+local function buildPity(page: Frame): (TextLabel, SuperheroTheme.Meter)
+	local box = SummonBanners.infoBox(page, "Pity", "GUARANTEED MYTHIC", 0.174, COLORS.Purple)
+	-- The timer sits inside the banner's rim (3 pixels a side) and this box over it: lines them up.
+	box.Position += UDim2.fromOffset(-3, 0)
+	box.Size += UDim2.fromOffset(-1, -1)
+	local meter = SuperheroTheme.meter({
+		name = "PityMeter",
+		position = UDim2.fromScale(0.05, 0.50),
+		size = UDim2.fromScale(0.90, 0.38),
+		parent = box,
+		fillLight = Color3.fromRGB(255, 168, 236),
+		fillMain = Color3.fromRGB(224, 62, 168),
+		text = "",
+		zIndex = 12,
+	})
+	meter.setValue(0, 0)
+	return box:FindFirstChild("Caption") :: TextLabel, meter
+end
+
+-- The window's gems and Infinity Gems, right of the tabs.
+local function buildWallet(content: Frame): (TextLabel, Frame, TextLabel)
+	local panel = SuperheroTheme.panel({
+		name = "GemsBox",
+		position = UDim2.fromScale(0.742, 0.002),
+		size = UDim2.fromScale(0.258, 0.078),
+		parent = content,
+		rimLight = COLORS.GoldLight,
+		rimMid = COLORS.Gold,
+		rimDeep = COLORS.GoldDeep,
+		bodyTop = COLORS.Inset,
+		bodyBottom = COLORS.Track,
 		rimPixels = 2,
 		rivets = false,
 		zIndex = 6,
 	})
-	local pityBody = pityPanel.body
-
-	local sparkIcon = SuperheroTheme.icon(
-		"PityIcon",
-		UiIcons.Spark,
-		UDim2.fromScale(0.010, 0.5),
-		UDim2.fromScale(0.036, 0.76),
-		pityBody,
-		true
-	)
-	sparkIcon.AnchorPoint = Vector2.new(0, 0.5)
-	sparkIcon.ZIndex = 7
-
-	local pityText = SuperheroTheme.text(
-		"Text",
-		"MYTHIC PITY",
-		COLORS.White,
-		UDim2.fromScale(0.048, 0.14),
-		UDim2.fromScale(0.165, 0.72),
-		pityBody,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
-	)
-
-	local pityMeter = SuperheroTheme.meter({
-		name = "PityMeter",
-		position = UDim2.fromScale(0.220, 0.22),
-		size = UDim2.fromScale(0.585, 0.56),
-		parent = pityBody,
-		fillLight = Color3.fromRGB(255, 168, 236),
-		fillMain = Color3.fromRGB(224, 62, 168),
-		zIndex = 7,
-	})
-	pityMeter.setValue(0, 0)
-
-	local pityCounter = SuperheroTheme.text(
-		"Counter",
-		`0 / {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)}`,
-		COLORS.PurpleLight,
-		UDim2.fromScale(0.818, 0.14),
-		UDim2.fromScale(0.170, 0.72),
-		pityBody,
-		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 7 }
-	)
-
-	-- 3. Clean Tier Selector Strip: NORMAL / GOLD / DIAMOND + compact Mythic % & Pity pills
-	local tierBar = Instance.new("Frame")
-	tierBar.Name = "TierBar"
-	tierBar.Position = UDim2.fromScale(0, 0.706)
-	tierBar.Size = UDim2.fromScale(1, 0.074)
-	tierBar.BackgroundColor3 = COLORS.Inset
-	tierBar.BackgroundTransparency = 0.16
-	tierBar.BorderSizePixel = 0
-	tierBar.ZIndex = 6
-	tierBar.Parent = page
-	SuperheroTheme.corner(tierBar, 4)
-	SuperheroTheme.stroke(tierBar, COLORS.SteelDeep, 1.6)
-	SuperheroTheme.cardBevel(tierBar, SLICES.Raid.Steel, 7, 0.3)
-
-	SuperheroTheme.text(
-		"TierLabel",
-		"TIER",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.012, 0.16),
-		UDim2.fromScale(0.056, 0.68),
-		tierBar,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 7 }
-	)
-
-	local bannerButtons: { [string]: SuperheroTheme.ArcadeButton } = {}
-	for index, name in SummonConfig.BANNER_ORDER do
-		local button = SuperheroTheme.arcadeButton({
-			name = `{name}Tier`,
-			text = SummonConfig.BANNERS[name].label,
-			position = UDim2.fromScale(0.074 + (index - 1) * 0.121, 0.10),
-			size = UDim2.fromScale(0.115, 0.80),
-			parent = tierBar,
-			palette = if name == "Standard" then TIER_PALETTES[name] else TIER_INACTIVE,
-			zIndex = 7,
-		})
-		if name == SummonConfig.INFINITY_BANNER then
-			local rainbow = Instance.new("UIGradient")
-			rainbow.Color = RAINBOW
-			rainbow.Parent = button.label
-			-- Hidden until the server says paid random items aren't restricted for the player.
-			button.root.Visible = false
-		end
-		bannerButtons[name] = button
-	end
-
-	local ratePill = Instance.new("Frame")
-	ratePill.Name = "MythicRatePill"
-	ratePill.Position = UDim2.fromScale(0.562, 0.12)
-	ratePill.Size = UDim2.fromScale(0.252, 0.76)
-	ratePill.BackgroundColor3 = COLORS.Ink
-	ratePill.BackgroundTransparency = 0.24
-	ratePill.BorderSizePixel = 0
-	ratePill.ZIndex = 7
-	ratePill.Parent = tierBar
-	SuperheroTheme.corner(ratePill, 3)
-	SuperheroTheme.stroke(ratePill, COLORS.Rarity.Mythic, 1.4)
-
-	local tierRateLabel = SuperheroTheme.text(
-		"Rate",
-		"MYTHIC 0.02%",
-		COLORS.Rarity.Mythic:Lerp(COLORS.White, 0.35),
-		UDim2.fromScale(0.06, 0.12),
-		UDim2.fromScale(0.88, 0.76),
-		ratePill,
-		{ strokeThickness = 1.4, zIndex = 8 }
-	)
-
-	local pityPill = Instance.new("Frame")
-	pityPill.Name = "PityBoostPill"
-	pityPill.Position = UDim2.fromScale(0.824, 0.12)
-	pityPill.Size = UDim2.fromScale(0.166, 0.76)
-	pityPill.BackgroundColor3 = COLORS.Ink
-	pityPill.BackgroundTransparency = 0.24
-	pityPill.BorderSizePixel = 0
-	pityPill.ZIndex = 7
-	pityPill.Parent = tierBar
-	SuperheroTheme.corner(pityPill, 3)
-	SuperheroTheme.stroke(pityPill, COLORS.PurpleLight, 1.4)
-
-	local tierPityLabel = SuperheroTheme.text(
-		"Boost",
-		"+1 PITY",
-		COLORS.PurpleLight,
-		UDim2.fromScale(0.06, 0.12),
-		UDim2.fromScale(0.88, 0.76),
-		pityPill,
-		{ strokeThickness = 1.4, zIndex = 8 }
-	)
-
-	-- 4. Flush Bottom Summon Action Deck (RECRUIT x1, x10, x50 + full-height SKIP toggle)
-	local buttons: { SummonActionButton } = {}
-	table.insert(
-		buttons,
-		buildSummonButton(
-			page,
-			1,
-			SummonConfig.COST_ONE,
-			UDim2.fromScale(0.0, 0.792),
-			UDim2.fromScale(0.236, 0.204),
-			SLICES.Buttons.Cyan
+	local function counter(name: string, image: string, x: number, width: number): (Frame, TextLabel)
+		local holder = Instance.new("Frame")
+		holder.Name = name
+		holder.BackgroundTransparency = 1
+		holder.Position = UDim2.fromScale(x, 0)
+		holder.Size = UDim2.fromScale(width, 1)
+		holder.ZIndex = 7
+		holder.Parent = panel.body
+		local icon =
+			SuperheroTheme.icon("Icon", image, UDim2.fromScale(0, 0.5), UDim2.fromScale(0.3, 0.74), holder, true)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.ZIndex = 7
+		local count = SuperheroTheme.text(
+			"Count",
+			"0",
+			COLORS.White,
+			UDim2.fromScale(0.27, 0.16),
+			UDim2.fromScale(0.71, 0.68),
+			holder,
+			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 7 }
 		)
-	)
-	table.insert(
-		buttons,
-		buildSummonButton(
-			page,
-			10,
-			SummonConfig.COST_TEN,
-			UDim2.fromScale(0.248, 0.792),
-			UDim2.fromScale(0.238, 0.204),
-			SLICES.Buttons.Gold
-		)
-	)
-	table.insert(
-		buttons,
-		buildSummonButton(
-			page,
-			50,
-			SummonConfig.COST_FIFTY,
-			UDim2.fromScale(0.498, 0.792),
-			UDim2.fromScale(0.238, 0.204),
-			SLICES.Buttons.Gold
-		)
-	)
-
-	-- The last column is split: SKIP on top, AUTO RECRUIT under it.
-	local skipToggle = SuperheroTheme.arcadeButton({
-		name = "SkipReveal",
-		text = "SKIP: OFF",
-		position = UDim2.fromScale(0.748, 0.792),
-		size = UDim2.fromScale(0.252, 0.098),
-		parent = page,
-		palette = SKIP_OFF,
-		zIndex = 7,
-	})
-	local autoToggle = SuperheroTheme.arcadeButton({
-		name = "AutoRecruit",
-		text = "AUTO RECRUIT: OFF",
-		position = UDim2.fromScale(0.748, 0.898),
-		size = UDim2.fromScale(0.252, 0.098),
-		parent = page,
-		palette = SKIP_OFF,
-		zIndex = 7,
-	})
-
-	return banners,
-		pityText,
-		pityCounter,
-		pityMeter,
-		bannerButtons,
-		tierRateLabel,
-		tierPityLabel,
-		buttons,
-		skipToggle,
-		autoToggle
-end
-
--- Builds the DROP RATES tab left column (rebuilt dynamically for the selected pool, tier, and rotation).
-local function buildOddsView(page: Frame, panelScale: UIScale): OddsView
-	local listPanel = SuperheroTheme.panel({
-		name = "OddsPanel",
-		position = UDim2.fromScale(0, 0),
-		size = UDim2.fromScale(0.585, 1),
-		parent = page,
-		rimLight = COLORS.SteelLight,
-		rimMid = COLORS.Steel,
-		rimDeep = COLORS.SteelDeep,
-		bodyTop = COLORS.Inset,
-		bodyBottom = COLORS.Track,
-		rimPixels = 3,
-		rivets = false,
-		zIndex = 5,
-	})
-
-	local headerBar = Instance.new("Frame")
-	headerBar.Name = "OddsContext"
-	headerBar.Position = UDim2.fromScale(0.015, 0.014)
-	headerBar.Size = UDim2.fromScale(0.970, 0.068)
-	headerBar.BackgroundColor3 = COLORS.PlateTop
-	headerBar.BackgroundTransparency = 0.10
-	headerBar.BorderSizePixel = 0
-	headerBar.ZIndex = 7
-	headerBar.Parent = listPanel.body
-	SuperheroTheme.corner(headerBar, 3)
-	SuperheroTheme.stroke(headerBar, COLORS.Gold, 1.4)
-
-	local title = SuperheroTheme.text(
-		"Title",
-		"SHOWING: STANDARD • NORMAL TIER",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.03, 0.12),
-		UDim2.fromScale(0.94, 0.76),
-		headerBar,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
-	)
-
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "Odds"
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.Position = UDim2.fromScale(0.012, 0.094)
-	list.Size = UDim2.fromScale(0.976, 0.892)
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.ScrollBarThickness = 7
-	list.ScrollBarImageColor3 = COLORS.Gold
-	list.ZIndex = 6
-	list.Parent = listPanel.body
-
-	local rows: { Frame } = {}
-
-	local function layout()
-		local scale = math.max(panelScale.Scale, 0.01)
-		local width = (list.AbsoluteSize.X - list.ScrollBarThickness - 4) / scale
-		if width <= 0 then
-			return
-		end
-		local height = math.max(26, width * ROW_HEIGHT)
-		local gap = math.max(3, math.floor(height * 0.10))
-		for index, made in rows do
-			made.Position = UDim2.fromOffset(0, (index - 1) * (height + gap))
-			made.Size = UDim2.fromOffset(width, height)
-		end
-		list.CanvasSize = UDim2.fromOffset(0, #rows * (height + gap))
+		return holder, count
 	end
-	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-
-	return {
-		title = title,
-		list = list,
-		rows = rows,
-		layout = layout,
-		lastKey = "",
-	}
-end
-
-local function rebuildOddsList(
-	oddsView: OddsView,
-	pool: string,
-	tier: string,
-	now: number,
-	lucky: boolean,
-	onInspectHero: (heroId: string) -> ()
-)
-	local ev = SummonOdds.eventState(now)
-	local feat = SummonOdds.featuredState(now)
-	local featId = if pool == "Featured" then (feat.current or "") else ""
-	local key = `{pool}:{tier}:{if ev.active then "1" else "0"}:{featId}:{if lucky then "L" else ""}`
-	if oddsView.lastKey == key then
-		return
-	end
-	oddsView.lastKey = key
-
-	for _, row in oddsView.rows do
-		row:Destroy()
-	end
-	table.clear(oddsView.rows)
-
-	local tierLabel = if SummonConfig.BANNERS[tier] then SummonConfig.BANNERS[tier].label else "NORMAL"
-	local poolLabel = POOL_LABELS[pool] or "STANDARD"
-	oddsView.title.Text = `SHOWING: {poolLabel} BANNER • {tierLabel} TIER{if lucky then " • 2X LUCK" else ""}`
-
-	local rarityOdds = SummonOdds.rarityOdds(tier, pool, now, lucky)
-	local heroOdds = SummonOdds.heroOdds(tier, pool, now, lucky)
-	local byRarity = SummonOdds.heroesByRarity(pool, now)
-	local excluded = SummonOdds.eventExcluded(now)
-
-	local function makeRow(name: string, color: Color3, alpha: number): Frame
-		local made = Instance.new("Frame")
-		made.Name = name
-		made.BackgroundColor3 = color
-		made.BackgroundTransparency = alpha
-		made.BorderSizePixel = 0
-		made.ZIndex = 7
-		made.Parent = oddsView.list
-		table.insert(oddsView.rows, made)
-		return made
-	end
-
-	for index = #SummonConfig.RARITY_ORDER, 1, -1 do
-		local rarity = SummonConfig.RARITY_ORDER[index]
-		local color = COLORS.Rarity[rarity] or COLORS.White
-		local isDual = rarity == "Secret" or rarity == "Divine"
-		local headerAccent = if rarity == "Divine"
-			then Color3.fromRGB(255, 224, 88)
-			elseif rarity == "Secret" then Color3.fromRGB(212, 84, 255)
-			else color
-		local header = makeRow(rarity, if isDual then COLORS.White else COLORS.PlateTop, 0.05)
-		SuperheroTheme.stroke(header, headerAccent, if isDual then 1.8 else 1.5)
-		SuperheroTheme.rarityTrim(SuperheroTheme.cardBevel(header, SLICES.Raid.Steel, 8, 0.25), rarity)
-		if rarity == "Secret" then
-			local hg = Instance.new("UIGradient")
-			hg.Rotation = 10
-			hg.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 5, 18)),
-				ColorSequenceKeypoint.new(0.45, Color3.fromRGB(28, 10, 52)),
-				ColorSequenceKeypoint.new(0.82, Color3.fromRGB(132, 26, 212)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(186, 54, 255)),
-			})
-			hg.Parent = header
-		elseif rarity == "Divine" then
-			local hg = Instance.new("UIGradient")
-			hg.Rotation = 10
-			hg.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(218, 158, 22)),
-				ColorSequenceKeypoint.new(0.36, Color3.fromRGB(142, 98, 20)),
-				ColorSequenceKeypoint.new(0.60, Color3.fromRGB(24, 108, 224)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(52, 204, 255)),
-			})
-			hg.Parent = header
-		end
-
-		local headerStripe = Instance.new("Frame")
-		headerStripe.Name = "Stripe"
-		headerStripe.BackgroundColor3 = if isDual then COLORS.White else headerAccent
-		if rarity == "Secret" then
-			SuperheroTheme.gradient(headerStripe, Color3.fromRGB(224, 72, 255), Color3.fromRGB(8, 4, 14), 90)
-		elseif rarity == "Divine" then
-			SuperheroTheme.gradient(headerStripe, Color3.fromRGB(255, 228, 86), Color3.fromRGB(48, 208, 255), 90)
-		end
-		headerStripe.BorderSizePixel = 0
-		headerStripe.Size = UDim2.new(0, 4, 1, 0)
-		headerStripe.ZIndex = 8
-		headerStripe.Parent = header
-
-		local starCount = HeroStats.STARS[rarity] or 0
-		local starsBox = Instance.new("Frame")
-		starsBox.Name = "Stars"
-		starsBox.BackgroundTransparency = 1
-		starsBox.Position = UDim2.fromScale(0.025, 0.16)
-		starsBox.Size = UDim2.fromScale(0.24, 0.68)
-		starsBox.ZIndex = 8
-		starsBox.Parent = header
-
-		local starsLayout = Instance.new("UIListLayout")
-		starsLayout.FillDirection = Enum.FillDirection.Horizontal
-		starsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-		starsLayout.Padding = UDim.new(0, 2)
-		starsLayout.Parent = starsBox
-
-		for sIdx = 1, starCount do
-			local star = SuperheroTheme.icon(
-				`Star{sIdx}`,
-				UiIcons.Star,
-				UDim2.new(),
-				UDim2.fromScale(STAR_WIDTH, 0.90),
-				starsBox,
-				true
-			)
-			MenuKit.configureStar(star, rarity, STAR_WIDTH)
-			star.ZIndex = 9
-		end
-
-		local headerTextColor = if rarity == "Divine"
-			then Color3.fromRGB(255, 246, 186)
-			elseif rarity == "Secret" then Color3.fromRGB(242, 188, 255)
-			else color
-
-		local rarityTitle = string.upper(rarity)
-		if rarity == SummonConfig.PITY_RARITY then
-			if pool == "Event" then
-				rarityTitle = "MYTHIC (50/50 SPLIT)"
-			elseif pool == "Featured" then
-				rarityTitle = "MYTHIC (50/50 FEATURED)"
-			end
-		end
-
-		SuperheroTheme.text(
-			"Rarity",
-			rarityTitle,
-			headerTextColor,
-			UDim2.fromScale(0.27, 0.14),
-			UDim2.fromScale(0.45, 0.72),
-			header,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 8 }
-		)
-
-		SuperheroTheme.text(
-			"Chance",
-			MenuKit.percent(rarityOdds[rarity] or 0),
-			headerTextColor,
-			UDim2.fromScale(0.73, 0.14),
-			UDim2.fromScale(0.24, 0.72),
-			header,
-			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = 8 }
-		)
-
-		local heroes = table.clone(byRarity[rarity] or {})
-		table.sort(heroes, function(a: string, b: string): boolean
-			if pool == "Featured" and rarity == SummonConfig.PITY_RARITY then
-				if a == featId then
-					return true
-				elseif b == featId then
-					return false
-				end
-			end
-			return HeroDefinitions[a].name < HeroDefinitions[b].name
-		end)
-
-		if #heroes == 0 then
-			local empty = makeRow(`{rarity}Empty`, COLORS.NavyBottom, 0.25)
-			SuperheroTheme.text(
-				"Text",
-				`NO {string.upper(rarity)} HEROES YET — {MenuKit.percent(SummonConfig.ODDS[rarity])} SHARED TO OTHERS`,
-				COLORS.Muted,
-				UDim2.fromScale(0.04, 0.18),
-				UDim2.fromScale(0.92, 0.64),
-				empty,
-				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
-			)
-		end
-
-		for hIdx, heroId in heroes do
-			local isFeatured = pool == "Featured" and rarity == SummonConfig.PITY_RARITY and heroId == featId
-			local isEventHero = pool == "Event" and rarity == SummonConfig.PITY_RARITY
-			local rowColor = if isFeatured
-				then Color3.fromRGB(58, 42, 24)
-				elseif hIdx % 2 == 0 then COLORS.PlateBottom
-				else COLORS.NavyBottom
-			local heroRow = makeRow(heroId, rowColor, if isFeatured then 0.08 else 0.18)
-			if isFeatured or isEventHero then
-				SuperheroTheme.stroke(heroRow, COLORS.Gold, 1.3)
-			end
-
-			local accent = Instance.new("Frame")
-			accent.Name = "Accent"
-			accent.BackgroundColor3 = if isFeatured or isEventHero then COLORS.Gold else color
-			accent.BackgroundTransparency = if isFeatured or isEventHero then 0 else 0.25
-			accent.BorderSizePixel = 0
-			accent.Size = UDim2.new(0, 3, 1, 0)
-			accent.ZIndex = 8
-			accent.Parent = heroRow
-
-			local icon =
-				MenuKit.portrait("Icon", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.11, 0.84), heroRow, true)
-			icon.ZIndex = 8
-			MenuKit.showArt(icon, heroId, true, false)
-
-			local definition = HeroDefinitions[heroId]
-			local displayName = string.upper(definition.name)
-			if isFeatured or isEventHero then
-				displayName ..= " ★ 50%"
-			end
-			SuperheroTheme.text(
-				"HeroName",
-				displayName,
-				if isFeatured or isEventHero then COLORS.GoldLight else COLORS.White,
-				UDim2.fromScale(0.145, 0.18),
-				UDim2.fromScale(0.41, 0.64),
-				heroRow,
-				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
-			)
-
-			local roleIcon = SuperheroTheme.icon(
-				"RoleIcon",
-				UiIcons.Roles[definition.role] or UiIcons.Roles.Tank,
-				UDim2.fromScale(0.56, 0.5),
-				UDim2.fromScale(0.058, 0.60),
-				heroRow,
-				true
-			)
-			roleIcon.AnchorPoint = Vector2.new(0, 0.5)
-			roleIcon.ZIndex = 8
-
-			SuperheroTheme.text(
-				"Role",
-				string.upper(definition.role),
-				COLORS.Muted,
-				UDim2.fromScale(0.625, 0.26),
-				UDim2.fromScale(0.14, 0.48),
-				heroRow,
-				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.1, zIndex = 8 }
-			)
-
-			SuperheroTheme.text(
-				"Chance",
-				MenuKit.percent(heroOdds[heroId] or 0),
-				if isFeatured or isEventHero then COLORS.GoldLight else COLORS.OffWhite,
-				UDim2.fromScale(0.77, 0.18),
-				UDim2.fromScale(0.20, 0.64),
-				heroRow,
-				{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 8 }
-			)
-
-			local hit = Instance.new("TextButton")
-			hit.Name = "InspectHit"
-			hit.Text = ""
-			hit.AutoButtonColor = false
-			hit.BackgroundTransparency = 1
-			hit.Size = UDim2.fromScale(1, 1)
-			hit.ZIndex = 9
-			hit.Parent = heroRow
-			local baseAlpha = heroRow.BackgroundTransparency
-			hit.MouseEnter:Connect(function()
-				heroRow.BackgroundTransparency = math.max(0, baseAlpha - 0.10)
-			end)
-			hit.MouseLeave:Connect(function()
-				heroRow.BackgroundTransparency = baseAlpha
-			end)
-			hit.Activated:Connect(function()
-				onInspectHero(heroId)
-			end)
-		end
-
-		if rarity == SummonConfig.PITY_RARITY and pool ~= "Event" and next(excluded) ~= nil then
-			local names = {}
-			for _, exId in ev.heroes do
-				local def = HeroDefinitions[exId]
-				if def then
-					table.insert(names, string.upper(def.name))
-				end
-			end
-			local noteRow = makeRow("EventExclusiveNote", COLORS.Inset, 0.10)
-			SuperheroTheme.text(
-				"Text",
-				`{table.concat(names, " & ")}: LIMITED BANNER EXCLUSIVE UNTIL TIMER ENDS`,
-				COLORS.CrimsonLight,
-				UDim2.fromScale(0.03, 0.18),
-				UDim2.fromScale(0.94, 0.64),
-				noteRow,
-				{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 8 }
-			)
-		end
-	end
-
-	oddsView.layout()
-end
-
--- Builds the DROP RATES tab right column: structured Comic-Tech Vault Rules dossier.
-local function buildRules(page: Frame)
-	local panel = SuperheroTheme.panel({
-		name = "RulesPanel",
-		position = UDim2.fromScale(0.602, 0),
-		size = UDim2.fromScale(0.398, 1),
-		parent = page,
-		rimLight = COLORS.GoldLight,
-		rimMid = COLORS.Gold,
-		rimDeep = COLORS.GoldDeep,
-		bodyTop = Color3.fromRGB(26, 36, 70),
-		bodyBottom = Color3.fromRGB(13, 19, 40),
-		rimPixels = 3,
-		rivets = true,
-		zIndex = 5,
-	})
-	local box = panel.body
-
-	local header = Instance.new("Frame")
-	header.Name = "RulesTag"
-	header.Position = UDim2.fromScale(0.04, 0.03)
-	header.Size = UDim2.fromScale(0.46, 0.075)
-	header.BackgroundColor3 = COLORS.White
-	header.BorderSizePixel = 0
-	header.ZIndex = 6
-	header.Parent = box
-	SuperheroTheme.corner(header, 3)
-	SuperheroTheme.gradient(header, COLORS.CrimsonLight, COLORS.CrimsonDeep, 90)
-	SuperheroTheme.stroke(header, COLORS.Ink, 1.5)
-
-	SuperheroTheme.text(
-		"Title",
-		"VAULT RULES",
-		COLORS.White,
-		UDim2.fromScale(0.06, 0.10),
-		UDim2.fromScale(0.88, 0.80),
-		header,
-		{ strokeThickness = 1.5, zIndex = 7 }
-	)
-
-	local cards = {
-		{
-			title = "LIMITED BANNER",
-			color = COLORS.CrimsonLight,
-			body = "50/50 THUNDER HERO OR HELLENE • 2-WEEK EXCLUSIVE",
-		},
-		{
-			title = "FEATURED ROTATION",
-			color = COLORS.GoldLight,
-			body = "NEW MYTHIC EVERY 20M • 50% CHANCE ON MYTHIC",
-		},
-		{
-			title = "SHARED PITY",
-			color = Color3.fromRGB(255, 148, 224),
-			body = `{SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)} ACROSS ALL BANNERS • +1 / +15 / +75 PER TIER`,
-		},
-		{
-			title = "SECRET & DIVINE",
-			color = COLORS.CyanLight,
-			body = "EVERY COPY GOES TO BAG > HEROES. USE TO UNLOCK OR GRADE UP.",
-		},
-		{
-			title = "OTHER DUPLICATES",
-			color = COLORS.EmeraldLight,
-			body = `+1 GRADE (+{math.round(HeroStats.GRADE_BONUS.Mythic * 100)}-{math.round(
-				HeroStats.GRADE_BONUS.Rare * 100
-			)}% STATS, MAX +{SummonConfig.MAX_GRADE}) • MAXED MYTHIC: +1 MYTHIC TOKEN`,
-		},
-	}
-
-	local y = 0.128
-	local cardGap = 0.014
-	local cardH = (0.974 - y - (#cards - 1) * cardGap) / #cards
-	for idx, entry in cards do
-		local card = Instance.new("Frame")
-		card.Name = `Rule{idx}`
-		card.Position = UDim2.fromScale(0.04, y)
-		card.Size = UDim2.fromScale(0.92, cardH)
-		card.BackgroundColor3 = COLORS.Inset
-		card.BackgroundTransparency = 0.14
-		card.BorderSizePixel = 0
-		card.ZIndex = 6
-		card.Parent = box
-		SuperheroTheme.corner(card, 3)
-		SuperheroTheme.stroke(card, COLORS.SteelDeep, 1.5)
-		SuperheroTheme.cardBevel(card, SLICES.Raid.Steel, 7, 0.3)
-
-		local accent = Instance.new("Frame")
-		accent.Name = "Accent"
-		accent.BackgroundColor3 = entry.color
-		accent.BorderSizePixel = 0
-		accent.Size = UDim2.new(0, 4, 1, 0)
-		accent.ZIndex = 7
-		accent.Parent = card
-
-		SuperheroTheme.text(
-			"Heading",
-			entry.title,
-			entry.color,
-			UDim2.fromScale(0.05, 0.10),
-			UDim2.fromScale(0.91, 0.28),
-			card,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 7 }
-		)
-
-		local bodyLabel = SuperheroTheme.text(
-			"Body",
-			string.upper(entry.body),
-			COLORS.OffWhite,
-			UDim2.fromScale(0.05, 0.40),
-			UDim2.fromScale(0.91, 0.52),
-			card,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 7 }
-		)
-		bodyLabel.TextWrapped = true
-		bodyLabel.TextYAlignment = Enum.TextYAlignment.Center
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 18
-		limit.Parent = bodyLabel
-
-		y += cardH + cardGap
-	end
+	local _, gems = counter("Gems", UiIcons.Gem, 0.03, 0.52)
+	local infinityGems, infinityCount = counter("InfinityGems", UiIcons.InfinityGem, 0.57, 0.41)
+	return gems, infinityGems, infinityCount
 end
 
 -- Comic-Tech Arcade first-time welcome screen for new players' 10 free recruits.
@@ -1247,103 +687,91 @@ local function buildWelcome(menuLayer: Frame): (TextButton, UIScale, SuperheroTh
 	return shade, scale, recruit
 end
 
-local function inspectHero(menu: SummonMenu, heroId: string)
+-- `tier`: the tier whose chance the details quote.
+local function inspectHero(menu: SummonMenu, heroId: string, tier: string)
 	local now = SummonOdds.now()
-	local heroOdds = SummonOdds.heroOdds(menu.banner, menu.pool, now, Passes.has(menu.view, "DoubleLuck"))
+	local heroOdds = SummonOdds.heroOdds(tier, menu.pool, now, Passes.has(menu.view, "DoubleLuck"))
 	local chance = heroOdds[heroId]
 	local poolLabel = POOL_LABELS[menu.pool] or "STANDARD"
+	local tierLabel = if tier == "Standard" then "" else ` {SummonConfig.BANNERS[tier].label}`
 	local oddsLabel = if chance and chance > 0
-		then `{poolLabel} RATE • {MenuKit.percent(chance)}`
+		then `{poolLabel}{tierLabel} RATE • {MenuKit.percent(chance)}`
 		else `{poolLabel} BANNER`
 	HeroPreviewModal.open(menu.heroPreview, heroId, oddsLabel)
 end
 
 local function refresh(menu: SummonMenu)
 	local now = SummonOdds.now()
-	-- INFINITY isn't offered where paid random items are restricted (docs/MONETIZATION.md).
-	local infinityButton = menu.bannerButtons[SummonConfig.INFINITY_BANNER]
-	if infinityButton then
-		infinityButton.root.Visible = not menu.restricted
-	end
-	if menu.restricted and menu.banner == SummonConfig.INFINITY_BANNER then
-		menu.banner = "Standard"
-	end
 	-- 2x RECRUIT LUCK: every rate the menu shows is the lucky one the server rolls with.
 	local lucky = Passes.has(menu.view, "DoubleLuck")
-	SummonBanners.refresh(menu.banners, menu.pool, menu.banner, now, lucky)
+	SummonBanners.refresh(menu.banners, menu.pool, now)
 
-	for tabName, tab in menu.tabs do
-		local selected = tabName == menu.activeTab
-		if selected then
-			tab.setPalette(if tabName == "Event" then EVENT_TAB_ACTIVE else TAB_ACTIVE)
-		else
-			tab.setPalette(TAB_INACTIVE)
-		end
+	for name, tab in menu.tabs do
+		tab.setPalette(
+			if name ~= menu.pool then TAB_INACTIVE elseif name == "Event" then EVENT_TAB_ACTIVE else TAB_ACTIVE
+		)
 	end
-
-	local onOdds = menu.activeTab == "AllHeroes"
-	menu.recruitPage.Visible = not onOdds
-	menu.oddsPage.Visible = onOdds
-	if onOdds then
-		rebuildOddsList(menu.oddsView, menu.pool, menu.banner, now, lucky, function(heroId: string)
-			inspectHero(menu, heroId)
-		end)
-	end
-
-	local banner = SummonConfig.BANNERS[menu.banner]
-	for name, button in menu.bannerButtons do
-		button.setPalette(if name == menu.banner then (TIER_PALETTES[name] or TAB_ACTIVE) else TIER_INACTIVE)
-	end
-	local poolOdds = SummonOdds.rarityOdds(menu.banner, menu.pool, now, lucky)
-	local mythicRate = poolOdds[SummonConfig.PITY_RARITY] or 0
-	menu.tierRateLabel.Text = `MYTHIC {MenuKit.percent(mythicRate)}`
-	menu.tierPityLabel.Text = `+{banner.pity} PITY`
 
 	local view = menu.view
+	local panels = menu.panels
+	SummonPanels.refresh(panels, {
+		pool = menu.pool,
+		banner = menu.banner,
+		now = now,
+		lucky = lucky,
+		restricted = menu.restricted,
+		pity = if view then view.pity else 0,
+	})
+	SummonBanners.setCovered(menu.banners, panels.open ~= nil)
+
+	local deck = menu.deck
+	local banner = SummonConfig.BANNERS[menu.banner]
+	local eventBlocked = menu.pool == "Event" and not SummonOdds.eventState(now).active
+	deck.luckButton.setText(`LUCK: {banner.label}  {if panels.open == "Luck" then "v" else "^"}`)
+	deck.luckButton.setPalette(TIER_PALETTES[menu.banner])
+	deck.oddsButton.setText(if panels.open == "Odds" then "HIDE ODDS" else "SHOW ODDS")
+	deck.hint.Text = if eventBlocked
+		then "THIS BANNER HAS ENDED"
+		elseif panels.open == "Luck" then "PICK YOUR LUCK"
+		elseif menu.autoRecruit then "AUTO ON: TAP A RECRUIT"
+		else "TAP A HERO FOR DETAILS"
+	deck.hint.TextColor3 = if menu.autoRecruit then COLORS.EmeraldLight else COLORS.GoldLight
+
+	-- INFINITY isn't offered where paid random items are restricted (docs/MONETIZATION.md).
+	layOutDeck(deck, menu.restricted)
+	menu.infinityGems.Visible = not menu.restricted
+	local infinityMythic = SummonOdds.rarityOdds(SummonConfig.INFINITY_BANNER, menu.pool, now, lucky).Mythic
+	local normalMythic = SummonOdds.rarityOdds("Standard", menu.pool, now, lucky).Mythic
+	deck.infinityTag.Text = if normalMythic > 0
+		then `{math.round(infinityMythic / normalMythic)}X LUCK! MYTHIC {MenuKit.percent(infinityMythic)}`
+		else `MYTHIC {MenuKit.percent(infinityMythic)}`
+
 	if view == nil then
 		return
 	end
 	menu.gems.Text = SuperheroTheme.withCommas(view.gems)
+	menu.infinityCount.Text = SuperheroTheme.withCommas(view.infinityGems)
 
 	local best = SummonOdds.pityRarity(menu.pool, now) or SummonConfig.PITY_RARITY
-	menu.pityText.Text = `{string.upper(best)} PITY`
-	menu.pityCounter.Text =
-		`{SuperheroTheme.withCommas(view.pity)} / {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)}`
+	menu.pityTitle.Text = `GUARANTEED {string.upper(best)}`
+	if menu.pityMeter.label then
+		menu.pityMeter.label.Text =
+			`{SuperheroTheme.withCommas(view.pity)} / {SuperheroTheme.withCommas(SummonConfig.PITY_SUMMONS)}`
+	end
 	menu.pityMeter.setValue(math.clamp(view.pity / SummonConfig.PITY_SUMMONS, 0, 1), 0.3)
 
-	local eventBlocked = menu.pool == "Event" and not SummonOdds.eventState(now).active
-	-- Infinity uses the same deck width and gutter as the regular tiers.
-	local infinity = menu.banner == SummonConfig.INFINITY_BANNER
-	for _, summon in menu.summonButtons do
-		local slot = table.find(SummonConfig.INFINITY_COUNTS, summon.count)
-		summon.root.Visible = not infinity or slot ~= nil
-		summon.rainbow.Enabled = infinity
-		if infinity then
-			if not slot then
-				continue
-			end
-			local stride = (0.736 + 0.012) / #SummonConfig.INFINITY_COUNTS
-			summon.root.Position = UDim2.fromScale((slot - 1) * stride, summon.home.Y.Scale)
-			summon.root.Size = UDim2.fromScale(stride - 0.012, summon.homeSize.Y.Scale)
-			summon.label.Text = `INFINITY RECRUIT x{summon.count}`
-			summon.tray.Size = UDim2.fromScale(0.47, 0.32)
-			summon.gemIcon.Image = UiIcons.InfinityGem
-			summon.cost = ShopConfig.INFINITY_RECRUIT_COST * summon.count
-		else
-			summon.root.Position = summon.home
-			summon.root.Size = summon.homeSize
-			summon.label.Text = `RECRUIT x{summon.count}`
-			summon.tray.Size = UDim2.fromScale(0.62, 0.32)
-			summon.gemIcon.Image = UiIcons.Gem
-			summon.cost = banner.cost * summon.count
-		end
+	for _, summon in deck.summons do
+		summon.cost = summon.count * (if summon.infinity then ShopConfig.INFINITY_RECRUIT_COST else banner.cost)
 		summon.price.Text = SuperheroTheme.withCommas(summon.cost)
-		local hasGems = (if infinity then view.infinityGems else view.gems) >= summon.cost
+		summon.priceShape.AspectRatio = #summon.price.Text * ARCADE_CHAR
+		local hasGems = (if summon.infinity then view.infinityGems else view.gems) >= summon.cost
 		local affordable = hasGems and not menu.busy and not eventBlocked
-		summon.affordable = affordable
-		local active = if infinity then SLICES.Buttons.Cobalt else summon.activeSlice
-		summon.face.Image = if affordable then active else SLICES.Buttons.Slate
-		summon.face.ImageColor3 = if affordable then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
+		-- An INFINITY recruit the player can't pay for yet opens the shop's Infinity Gems, so it stays lit.
+		local usable = affordable
+			or (summon.infinity and menu.callbacks.onGetInfinity ~= nil and not menu.busy and not eventBlocked)
+		summon.usable = usable
+		summon.face.Image = if usable then summon.activeSlice else SLICES.Buttons.Slate
+		summon.face.ImageColor3 = if usable then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
 		summon.price.TextColor3 = if eventBlocked
 			then COLORS.Muted
 			elseif hasGems then COLORS.White
@@ -1352,10 +780,10 @@ local function refresh(menu: SummonMenu)
 
 	-- SKIP needs the Skip Recruit Animation pass: without it the toggle says so and points at it.
 	if not Passes.has(view, "SkipReveal") then
-		menu.skipToggle.setText("SKIP: LOCKED")
-		menu.skipToggle.setPalette(SKIP_OFF)
+		menu.skipToggle.setText("SKIP ANIMATION: GET THE PASS")
+		menu.skipToggle.setPalette(TAB_ACTIVE)
 	else
-		menu.skipToggle.setText(if menu.skipReveal then "SKIP: ON" else "SKIP: OFF")
+		menu.skipToggle.setText(if menu.skipReveal then "SKIP ANIMATION: ON" else "SKIP ANIMATION: OFF")
 		menu.skipToggle.setPalette(if menu.skipReveal then SKIP_ON else SKIP_OFF)
 	end
 	menu.autoToggle.setText(if menu.autoRecruit then "AUTO RECRUIT: ON" else "AUTO RECRUIT: OFF")
@@ -1371,12 +799,22 @@ local function refresh(menu: SummonMenu)
 	end
 end
 
-local function setTab(menu: SummonMenu, name: string)
-	menu.activeTab = name
-	if table.find(SummonConfig.POOL_ORDER, name) then
-		menu.pool = name
-	end
+-- Opens the "Luck" or "Odds" panel over the banner, or closes them with nil.
+local function showPanel(menu: SummonMenu, name: string?)
+	SummonPanels.show(menu.panels, name)
 	refresh(menu)
+end
+
+-- Opens the banner of `pool`.
+local function setTab(menu: SummonMenu, pool: string)
+	if table.find(SummonConfig.POOL_ORDER, pool) then
+		menu.pool = pool
+	end
+	showPanel(menu, nil)
+end
+
+local function defaultPool(): string
+	return if SummonOdds.eventState().active then "Event" else "Standard"
 end
 
 local function stopAnimating(menu: SummonMenu)
@@ -1394,8 +832,10 @@ local function startAnimating(menu: SummonMenu)
 			stopAnimating(menu)
 			return
 		end
-		if menu.activeTab ~= "AllHeroes" then
-			SummonBanners.tick(menu.banners, os.clock() - menu.animStart, SummonOdds.now())
+		local elapsed = os.clock() - menu.animStart
+		SummonBanners.tick(menu.banners, elapsed, SummonOdds.now())
+		for _, rainbow in menu.deck.rainbows do
+			rainbow.Rotation = math.sin(elapsed * 1.6) * 24
 		end
 	end)
 end
@@ -1404,8 +844,7 @@ local function open(menu: SummonMenu)
 	if menu.view == nil then
 		return
 	end
-	local defaultTab = if SummonOdds.eventState().active then "Event" else "Featured"
-	setTab(menu, defaultTab)
+	setTab(menu, defaultPool())
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
 	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -1435,118 +874,69 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 	})
 	local content = modal.content
 
-	-- Top 4-tab strip (LIMITED, FEATURED, STANDARD, DROP RATES) + live Gems counter pill
-	local tabs: { [string]: SuperheroTheme.ArcadeButton } = {
-		Event = SuperheroTheme.arcadeButton({
-			name = "EventTab",
-			text = POOL_LABELS.Event,
-			position = UDim2.fromScale(0.0, 0.0),
-			size = UDim2.fromScale(0.174, 0.082),
-			parent = content,
-			palette = EVENT_TAB_ACTIVE,
-			zIndex = 6,
-		}),
-		Featured = SuperheroTheme.arcadeButton({
-			name = "FeaturedTab",
-			text = "FEATURED",
-			position = UDim2.fromScale(0.182, 0.0),
-			size = UDim2.fromScale(0.178, 0.082),
+	local tabs: { [string]: SuperheroTheme.ArcadeButton } = {}
+	for index, pool in SummonConfig.POOL_ORDER do
+		tabs[pool] = SuperheroTheme.arcadeButton({
+			name = `{pool}Tab`,
+			text = if pool == "Event" then SummonConfig.EVENT_BANNER.title else POOL_LABELS[pool],
+			position = UDim2.fromScale((index - 1) * 0.371, 0),
+			size = UDim2.fromScale(0.363, 0.082),
 			parent = content,
 			palette = TAB_INACTIVE,
 			zIndex = 6,
-		}),
-		Standard = SuperheroTheme.arcadeButton({
-			name = "StandardTab",
-			text = "STANDARD",
-			position = UDim2.fromScale(0.368, 0.0),
-			size = UDim2.fromScale(0.178, 0.082),
-			parent = content,
-			palette = TAB_INACTIVE,
-			zIndex = 6,
-		}),
-		AllHeroes = SuperheroTheme.arcadeButton({
-			name = "AllHeroesTab",
-			text = "DROP RATES",
-			position = UDim2.fromScale(0.554, 0.0),
-			size = UDim2.fromScale(0.176, 0.082),
-			parent = content,
-			palette = TAB_INACTIVE,
-			zIndex = 6,
-		}),
-	}
+		})
+	end
+	local gems, infinityGems, infinityCount = buildWallet(content)
 
-	local gemsPanel = SuperheroTheme.panel({
-		name = "GemsBox",
-		position = UDim2.fromScale(0.742, 0.002),
-		size = UDim2.fromScale(0.258, 0.078),
-		parent = content,
-		rimLight = COLORS.GoldLight,
-		rimMid = COLORS.Gold,
-		rimDeep = COLORS.GoldDeep,
-		bodyTop = COLORS.Inset,
-		bodyBottom = COLORS.Track,
-		rimPixels = 2,
-		rivets = false,
-		zIndex = 6,
-	})
-
-	local gemIcon = SuperheroTheme.icon(
-		"GemIcon",
-		UiIcons.Gem,
-		UDim2.fromScale(0.06, 0.5),
-		UDim2.fromScale(0.22, 0.78),
-		gemsPanel.body,
-		true
-	)
-	gemIcon.AnchorPoint = Vector2.new(0, 0.5)
-	gemIcon.ZIndex = 7
-
-	local gems = SuperheroTheme.text(
-		"Count",
-		"0",
-		COLORS.White,
-		UDim2.fromScale(0.28, 0.10),
-		UDim2.fromScale(0.66, 0.80),
-		gemsPanel.body,
-		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.8, zIndex = 7 }
-	)
-
-	-- Shared Recruit Page (hosts Event, Featured, and Standard showcases + shared deck)
-	local recruitPage = Instance.new("Frame")
-	recruitPage.Name = "RecruitPage"
-	recruitPage.BackgroundTransparency = 1
-	recruitPage.Position = UDim2.fromScale(0, 0.098)
-	recruitPage.Size = UDim2.fromScale(1, 0.902)
-	recruitPage.ZIndex = 5
-	recruitPage.Parent = content
-
-	-- Drop Rates Page
-	local oddsPage = Instance.new("Frame")
-	oddsPage.Name = "AllHeroesPage"
-	oddsPage.BackgroundTransparency = 1
-	oddsPage.Position = UDim2.fromScale(0, 0.098)
-	oddsPage.Size = UDim2.fromScale(1, 0.902)
-	oddsPage.Visible = false
-	oddsPage.ZIndex = 5
-	oddsPage.Parent = content
+	-- The open banner, and everything over it.
+	local page = Instance.new("Frame")
+	page.Name = "RecruitPage"
+	page.BackgroundTransparency = 1
+	page.Position = UDim2.fromScale(0, 0.096)
+	page.Size = UDim2.fromScale(1, 0.812)
+	page.ZIndex = 5
+	page.Parent = content
 
 	local menu: SummonMenu
-	local banners, pityText, pityCounter, pityMeter, bannerButtons, tierRateLabel, tierPityLabel, summonButtons, skipToggle, autoToggle = buildRecruitPage(
-		recruitPage,
-		function()
-			if menu then
-				refresh(menu)
-			end
-		end,
-		function(heroId: string)
-			if menu then
-				inspectHero(menu, heroId)
-			end
+	local banners = SummonBanners.create(page, function()
+		if menu then
+			refresh(menu)
 		end
-	)
+	end, function(heroId: string)
+		if menu then
+			inspectHero(menu, heroId, menu.banner)
+		end
+	end)
+	-- The cards' gold trim around whichever banner shows, over its art.
+	SuperheroTheme.cardBevel(page, SLICES.Raid.Gold, 20, 0.5)
+	local pityTitle, pityMeter = buildPity(page)
+	local deck = buildDeck(page)
+	local panels = SummonPanels.create(page, modal.panelScale, function(tier: string)
+		menu.banner = tier
+		showPanel(menu, nil)
+	end, function(heroId: string, tier: string)
+		inspectHero(menu, heroId, tier)
+	end)
 
-	local oddsView = buildOddsView(oddsPage, modal.panelScale)
-	buildRules(oddsPage)
+	local skipToggle = SuperheroTheme.arcadeButton({
+		name = "SkipReveal",
+		text = "SKIP ANIMATION: OFF",
+		position = UDim2.fromScale(0, 0.918),
+		size = UDim2.fromScale(0.496, 0.082),
+		parent = content,
+		palette = SKIP_OFF,
+		zIndex = 7,
+	})
+	local autoToggle = SuperheroTheme.arcadeButton({
+		name = "AutoRecruit",
+		text = "AUTO RECRUIT: OFF",
+		position = UDim2.fromScale(0.504, 0.918),
+		size = UDim2.fromScale(0.496, 0.082),
+		parent = content,
+		palette = SKIP_OFF,
+		zIndex = 7,
+	})
+
 	local heroPreview = HeroPreviewModal.create(menuLayer)
 	local welcome, welcomeScale, recruit = buildWelcome(menuLayer)
 
@@ -1554,23 +944,18 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		callbacks = callbacks,
 		modal = modal,
 		gems = gems,
+		infinityGems = infinityGems,
+		infinityCount = infinityCount,
 		tabs = tabs,
-		recruitPage = recruitPage,
-		oddsPage = oddsPage,
-		activeTab = "Event",
-		pool = "Event",
+		pool = "Standard",
 		banner = "Standard",
-		bannerButtons = bannerButtons,
-		tierRateLabel = tierRateLabel,
-		tierPityLabel = tierPityLabel,
 		banners = banners,
-		pityText = pityText,
-		pityCounter = pityCounter,
+		panels = panels,
+		pityTitle = pityTitle,
 		pityMeter = pityMeter,
-		summonButtons = summonButtons,
+		deck = deck,
 		skipToggle = skipToggle,
 		autoToggle = autoToggle,
-		oddsView = oddsView,
 		heroPreview = heroPreview,
 		welcome = welcome,
 		welcomeScale = welcomeScale,
@@ -1590,7 +975,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		animConn = nil,
 		animStart = 0,
 	}
-	setTab(menu, if SummonOdds.eventState().active then "Event" else "Featured")
+	setTab(menu, defaultPool())
 
 	for name, tab in tabs do
 		tab.root.Activated:Connect(function()
@@ -1599,14 +984,18 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		end)
 	end
 
-	for name, button in bannerButtons do
+	local function toggles(button: SuperheroTheme.ArcadeButton, name: string)
 		button.root.Activated:Connect(function()
 			SoundPlayer.play("ui_tab")
-			menu.banner = name
-			refresh(menu)
+			showPanel(menu, if menu.panels.open == name then nil else name)
 		end)
 	end
+	toggles(deck.luckButton, "Luck")
+	toggles(deck.oddsButton, "Odds")
 
+	local function tierOf(summon: SummonActionButton): string
+		return if summon.infinity then SummonConfig.INFINITY_BANNER else menu.banner
+	end
 	-- Asks for `summon`'s recruit; false (with the error sound) when it can't go ahead.
 	local function recruitWith(summon: SummonActionButton): boolean
 		local view = menu.view
@@ -1618,7 +1007,7 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 			refresh(menu)
 			return false
 		end
-		local infinity = menu.banner == SummonConfig.INFINITY_BANNER
+		local infinity = summon.infinity
 		if (if infinity then view.infinityGems else view.gems) < summon.cost then
 			SoundPlayer.play("ui_error")
 			local getInfinity = callbacks.onGetInfinity
@@ -1629,8 +1018,8 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		end
 		SoundPlayer.play("summon_open")
 		menu.busy = true
-		refresh(menu)
-		callbacks.onSummon(summon.count, menu.banner, menu.pool)
+		showPanel(menu, nil)
+		callbacks.onSummon(summon.count, tierOf(summon), menu.pool)
 		return true
 	end
 	menu.recruitAgain = function(): boolean
@@ -1638,21 +1027,26 @@ function SummonMenu.create(_hudLayer: Frame, menuLayer: Frame, revealLayer: Fram
 		if run == nil then
 			return false
 		end
-		menu.banner = run.banner
-		menu.pool = run.pool
-		refresh(menu)
-		for _, summon in summonButtons do
-			if summon.count == run.count and summon.root.Visible then
+		local infinity = run.banner == SummonConfig.INFINITY_BANNER
+		if infinity and menu.restricted then
+			return false
+		end
+		if not infinity then
+			menu.banner = run.banner
+		end
+		setTab(menu, run.pool)
+		for _, summon in deck.summons do
+			if summon.count == run.count and summon.infinity == infinity then
 				return recruitWith(summon)
 			end
 		end
 		return false
 	end
 
-	for _, summon in summonButtons do
+	for _, summon in deck.summons do
 		summon.root.Activated:Connect(function()
 			if recruitWith(summon) and menu.autoRecruit then
-				menu.autoRun = { count = summon.count, banner = menu.banner, pool = menu.pool }
+				menu.autoRun = { count = summon.count, banner = tierOf(summon), pool = menu.pool }
 			end
 		end)
 	end
@@ -1731,7 +1125,7 @@ function SummonMenu.setData(menu: SummonMenu, view: PlayerView)
 end
 
 -- Whether paid random items are restricted for the player (the shop's "State" from the server):
--- the INFINITY tier shows only when they aren't.
+-- the INFINITY recruits show only when they aren't.
 function SummonMenu.setRestricted(menu: SummonMenu, restricted: boolean)
 	if menu.restricted ~= restricted then
 		menu.restricted = restricted

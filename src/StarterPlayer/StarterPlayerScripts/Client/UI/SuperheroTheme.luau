@@ -961,6 +961,33 @@ function SuperheroTheme.arcadeButton(options: {
 	}
 end
 
+-- A square arcade button with an icon and no words (the HUD's SETTINGS and STATS). Its owner places it.
+function SuperheroTheme.iconButton(options: {
+	name: string,
+	icon: string,
+	parent: Instance,
+	palette: ButtonPalette,
+	zIndex: number?,
+}): ArcadeButton
+	local button = SuperheroTheme.arcadeButton({
+		name = options.name,
+		text = "",
+		position = UDim2.new(),
+		size = UDim2.fromOffset(1, 1),
+		parent = options.parent,
+		palette = options.palette,
+		icon = options.icon,
+		zIndex = options.zIndex,
+	})
+	button.label.Visible = false
+	if button.icon then
+		button.icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		button.icon.Position = UDim2.fromScale(0.5, 0.46)
+		button.icon.Size = UDim2.fromScale(0.68, 0.68)
+	end
+	return button
+end
+
 -- True 16-bit 9-slice pixel-art left-rail navigation tile (PLAY, HEROES):
 -- stepped pixel tile sprite + crisp high-detail 16-bit emblem + dark bottom label bar
 -- + true pixel-art circular notification badge (zero black-corner clipping artifacts!).

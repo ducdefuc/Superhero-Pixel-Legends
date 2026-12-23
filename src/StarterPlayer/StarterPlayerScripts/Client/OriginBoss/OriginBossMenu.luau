@@ -867,8 +867,12 @@ local function refreshDossier(menu: OriginBossMenu)
 	menu.infoHeading.Text = heading
 	menu.infoBody.RichText = true
 	StatusTip.attach(menu.infoBody)
-	menu.infoBody.Text = StatusEffects.richText(body)
-	menu.infoScroll.CanvasPosition = Vector2.zero
+	-- Only another text starts at the top: every save update comes through here too.
+	local infoText = StatusEffects.richText(body)
+	if menu.infoBody.Text ~= infoText then
+		menu.infoBody.Text = infoText
+		menu.infoScroll.CanvasPosition = Vector2.zero
+	end
 
 	for index, card in menu.pieceCards do
 		local gearId = boss.items[index]

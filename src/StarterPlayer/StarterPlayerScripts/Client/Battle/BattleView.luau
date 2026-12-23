@@ -791,6 +791,40 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 
 	SoundPlayer.preload()
 
+	-- MORE, or with `page` the gear's SETTINGS in the same window: opens it, or closes it if it's open.
+	local function toggleMore(page: MoreMenu.Page?)
+		if loyalty then
+			loyalty.close()
+		end
+		closeAdmin()
+		closeStory()
+		closeBag()
+		if playMenu and PlayMenu.isOpen(playMenu) then
+			PlayMenu.close(playMenu)
+		end
+		if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+			HeroesMenu.close(heroesMenu)
+		end
+		if petsMenu and PetsMenu.isOpen(petsMenu) then
+			PetsMenu.close(petsMenu)
+		end
+		if summonMenu and SummonMenu.isOpen(summonMenu) then
+			SummonMenu.close(summonMenu)
+		end
+		if shopMenu and ShopMenu.isOpen(shopMenu) then
+			ShopMenu.close(shopMenu)
+		end
+		local menu = moreMenu
+		if menu == nil then
+			return
+		end
+		if MoreMenu.isOpen(menu) and (menu.page == "Settings") == (page == "Settings") then
+			MoreMenu.close(menu)
+		else
+			MoreMenu.open(menu, page)
+			BattleHud.setActiveTab(hud, if page == "Settings" then "Play" else "More")
+		end
+	end
 	hud = BattleHud.create(hudLayer, {
 		onModeLeave = function()
 			modeLeave()
@@ -922,35 +956,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 		end,
 		onMore = function()
-			if loyalty then
-				loyalty.close()
-			end
-			closeAdmin()
-			closeStory()
-			closeBag()
-			if playMenu and PlayMenu.isOpen(playMenu) then
-				PlayMenu.close(playMenu)
-			end
-			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
-				HeroesMenu.close(heroesMenu)
-			end
-			if petsMenu and PetsMenu.isOpen(petsMenu) then
-				PetsMenu.close(petsMenu)
-			end
-			if summonMenu and SummonMenu.isOpen(summonMenu) then
-				SummonMenu.close(summonMenu)
-			end
-			if shopMenu and ShopMenu.isOpen(shopMenu) then
-				ShopMenu.close(shopMenu)
-			end
-			if moreMenu then
-				if MoreMenu.isOpen(moreMenu) then
-					MoreMenu.close(moreMenu)
-				else
-					MoreMenu.open(moreMenu)
-					BattleHud.setActiveTab(hud, "More")
-				end
-			end
+			toggleMore()
 		end,
 		onShop = function()
 			openShop(nil, true)
@@ -1076,6 +1082,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	playerHud.plusButton.root.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
 		openShop("Infinity", false)
+	end)
+	playerHud.settingsButton.root.Activated:Connect(function()
+		SoundPlayer.play("ui_click")
+		toggleMore("Settings")
 	end)
 	playerHud.infinityButton.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
@@ -1956,7 +1966,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 
 	local shakeCount = 0
 	local function shake(strength: number?)
-		-- MORE > SETTINGS > SCREEN SHAKE.
+		-- SETTINGS > SCREEN SHAKE.
 		if not ClientSettings.on("screenShake") then
 			return
 		end

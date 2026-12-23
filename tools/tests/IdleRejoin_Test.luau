@@ -97,16 +97,16 @@ return function(t)
 
 	-- AUTO RECRUIT.
 	t.test("a gem recruit carries over, the INFINITY tier never does", function()
-		local recruit = { count = 10, banner = "Gold", pool = "Featured" }
+		local recruit = { count = 10, banner = "Gold", pool = "Standard" }
 		expect.deepEqual(ResumeData.recruit(recruit), recruit)
-		expect.equal(ResumeData.recruit({ count = 10, banner = "Infinity", pool = "Featured" }), nil)
+		expect.equal(ResumeData.recruit({ count = 10, banner = "Infinity", pool = "Standard" }), nil)
 	end)
 	t.test("a recruit that isn't one is dropped", function()
 		expect.equal(ResumeData.recruit(nil), nil)
 		expect.equal(ResumeData.recruit("Gold"), nil)
-		expect.equal(ResumeData.recruit({ count = 7, banner = "Gold", pool = "Featured" }), nil)
-		expect.equal(ResumeData.recruit({ count = 0 / 0, banner = "Gold", pool = "Featured" }), nil)
-		expect.equal(ResumeData.recruit({ count = 1, banner = "Free", pool = "Featured" }), nil)
+		expect.equal(ResumeData.recruit({ count = 7, banner = "Gold", pool = "Standard" }), nil)
+		expect.equal(ResumeData.recruit({ count = 0 / 0, banner = "Gold", pool = "Standard" }), nil)
+		expect.equal(ResumeData.recruit({ count = 1, banner = "Free", pool = "Standard" }), nil)
 		expect.equal(ResumeData.recruit({ count = 1, banner = "Gold", pool = {} }), nil)
 	end)
 

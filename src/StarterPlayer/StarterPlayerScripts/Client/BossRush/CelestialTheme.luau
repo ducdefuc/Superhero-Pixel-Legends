@@ -9,14 +9,24 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type ButtonPalette = SuperheroTheme.ButtonPalette
 
 local SLICES = UiIcons.Slices
 local BASE_COLORS = SuperheroTheme.COLORS
+
+export type RarityCard = {
+	plate: Frame,
+	rimGradient: UIGradient,
+	plateGradient: UIGradient,
+	glow: Frame,
+	icon: ImageLabel,
+}
 
 export type BossStyle = {
 	accent: Color3,
@@ -305,6 +315,89 @@ function CelestialTheme.plate(
 	body.ZIndex = zIndex + 1
 	body.Parent = frame
 	return frame, body
+end
+
+-- A dark inset box, the cell the Celestial Rush screens are built from.
+function CelestialTheme.box(
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	parent: Instance,
+	zIndex: number,
+	color: Color3?
+): Frame
+	local made = Instance.new("Frame")
+	made.Name = name
+	made.BackgroundColor3 = color or COLORS.Cell
+	made.BorderSizePixel = 0
+	made.Position = position
+	made.Size = size
+	made.ZIndex = zIndex
+	made.Parent = parent
+	SuperheroTheme.corner(made, 3)
+	return made
+end
+
+-- Wraps a label's text, up to `maxSize`.
+function CelestialTheme.wrapped(label: TextLabel, maxSize: number): TextLabel
+	label.TextWrapped = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = maxSize
+	limit.Parent = label
+	return label
+end
+
+-- Turns `holder` into a gear card (rim, plate, glow and picture); showOnCard puts a piece on it.
+function CelestialTheme.rarityCard(
+	holder: GuiObject,
+	zIndex: number,
+	iconInset: number,
+	bottomReserve: number?
+): RarityCard
+	holder.BackgroundColor3 = COLORS.White
+	holder.BackgroundTransparency = 0
+	local rimGradient = SuperheroTheme.gradient(holder, COLORS.White, COLORS.White, 90)
+	SuperheroTheme.stroke(holder, COLORS.Ink, 2)
+
+	local plate = Instance.new("Frame")
+	plate.Name = "Plate"
+	plate.BackgroundColor3 = COLORS.White
+	plate.BorderSizePixel = 0
+	plate.Position = UDim2.fromOffset(3, 3)
+	plate.Size = UDim2.new(1, -6, 1, -6)
+	plate.ClipsDescendants = true
+	plate.ZIndex = zIndex + 1
+	plate.Parent = holder
+	SuperheroTheme.corner(plate, 3)
+	local plateGradient = SuperheroTheme.gradient(plate, BASE_COLORS.PlateTop, BASE_COLORS.Inset, 90)
+	SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
+
+	local glow = Instance.new("Frame")
+	glow.Name = "Glow"
+	glow.BorderSizePixel = 0
+	glow.Size = UDim2.fromScale(1, 1)
+	glow.ZIndex = zIndex + 1
+	glow.Parent = plate
+
+	local reserve = bottomReserve or 0
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "Icon"
+	icon.BackgroundTransparency = 1
+	icon.Position = UDim2.fromScale(iconInset, iconInset)
+	icon.Size = UDim2.fromScale(1 - iconInset * 2, 1 - iconInset * 2 - reserve)
+	icon.ZIndex = zIndex + 2
+	icon.Parent = plate
+
+	return { plate = plate, rimGradient = rimGradient, plateGradient = plateGradient, glow = glow, icon = icon }
+end
+
+function CelestialTheme.showOnCard(card: RarityCard, gearId: string)
+	MenuKit.showGear(card.icon, gearId)
+	local definition = GearDefinitions[gearId]
+	local rarity = if definition then definition.rarity else "Rare"
+	SuperheroTheme.styleRarityRim(card.rimGradient, rarity)
+	SuperheroTheme.styleRarityPlate(card.plateGradient, rarity)
+	SuperheroTheme.styleRarityGlow(card.glow, rarity, true)
 end
 
 -- Single shared RenderStepped loop to gently rotate cosmic galaxies/halos and twinkle card stars.

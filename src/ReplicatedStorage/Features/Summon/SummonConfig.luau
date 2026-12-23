@@ -74,18 +74,19 @@ local SummonConfig = {
 	-- The buttons shown for Infinity and the counts accepted by the server.
 	INFINITY_BANNER = "Infinity",
 	INFINITY_COUNTS = { 1, 10 },
-	-- The recruit menu's three summon tabs (Event, Featured, Standard). Each uses any of the
-	-- Normal / Gold / Diamond / Infinity tiers in BANNERS above and shares the same 5,000 Mythic pity.
-	POOL_ORDER = { "Event", "Featured", "Standard" },
-	-- Rotating Featured Mythic banner: a new Mythic every 20 minutes (never twice in a row), with
-	-- a 50/50 split between the featured Mythic and another eligible Mythic whenever Mythic hits.
+	-- The recruit menu's two banners. Each uses any of the Normal / Gold / Diamond / Infinity tiers in
+	-- BANNERS above and shares the same 5,000 Mythic pity.
+	POOL_ORDER = { "Event", "Standard" },
+	-- Standard's featured Mythic (its own banner until the owner put it in Standard, 2026-12-23): a
+	-- new one every 20 minutes (never twice in a row), with a 50/50 split between it and another
+	-- eligible Mythic whenever Mythic hits.
 	FEATURED = {
 		INTERVAL = 20 * 60,
 		RATE_UP_CHANCE = 0.5,
 	},
 	-- Limited 2-week dual-Mythic Event banner: 50/50 between the two featured Mythics whenever
-	-- Mythic hits. While active, these heroes are excluded from Standard, Featured and Free pulls;
-	-- once the 2 weeks end, they automatically join the normal Mythic pool and Featured rotation.
+	-- Mythic hits. While active, these heroes are excluded from Standard and Free pulls; once the 2
+	-- weeks end, they automatically join Standard's Mythics and its featured rotation.
 	-- Change `startTime` to the exact UTC launch timestamp when releasing.
 	EVENT_BANNER = {
 		id = "AsgardianRivals",

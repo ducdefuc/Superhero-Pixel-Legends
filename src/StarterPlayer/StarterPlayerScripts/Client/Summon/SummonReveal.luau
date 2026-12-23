@@ -61,8 +61,9 @@ local ORBIT_SPARKS = 10
 local CONVERGE_SHARDS = 14
 local BURST_SHARDS = 24
 local HERO_EMBERS = 8
--- AUTO RECRUIT: seconds each revealed hero holds, and the summary before the next recruit.
-local AUTO_HOLD = 2.5
+-- AUTO RECRUIT: seconds each hero stays once it has fully opened (owner, 2026-12-23), and the
+-- summary before the next recruit.
+local AUTO_HOLD = 0.5
 local AUTO_SUMMARY = 3
 -- The most a whole reveal waits, all told, for its pictures to load (a guess, docs/CODEX_TALK.md
 -- Problem 2). Only the time added by waiting counts. Once it's used up the reveal goes on, and a
@@ -1051,14 +1052,15 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		end)
 	end
 
-	local function waitForNext(index: number)
+	-- `opening`: seconds until the hero has fully opened, which AUTO RECRUIT waits for first.
+	local function waitForNext(index: number, opening: number)
 		hint.Text = if #results == 1 then "TAP TO CONTINUE" else `{index} / {#results}   •   TAP FOR NEXT HERO`
 		-- A single recruit that has landed has nothing left to skip.
 		if canSkip and #results == 1 then
 			skipButton.root.Visible = false
 		end
 		waitingForTap = true
-		autoAdvance(AUTO_HOLD)
+		autoAdvance(opening + AUTO_HOLD)
 		tapped.Event:Wait()
 		waitingForTap = false
 	end
@@ -1106,7 +1108,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				repeat
 					RunService.RenderStepped:Wait()
 				until ready
-				waitForNext(index)
+				waitForNext(index, 0)
 				cinematic = nil
 				releaseAudio()
 				beat:Destroy()
@@ -1516,7 +1518,9 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 				continue
 			end
 
-			waitForNext(index)
+			-- The outcome badge or the last star is the last to pop in.
+			local opened = math.max(0.18 + 0.24, 0.08 + (starCount - 1) * 0.065 + 0.22)
+			waitForNext(index, opened - 0.28)
 
 			activeHero = nil
 			table.clear(activeEmbers)

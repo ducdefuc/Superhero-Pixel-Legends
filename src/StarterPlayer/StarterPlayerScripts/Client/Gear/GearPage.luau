@@ -191,7 +191,7 @@ type Details = {
 	takeButton: ArcadeButton,
 	autoButton: ArcadeButton,
 	fitDescriptions: () -> (),
-	resetScroll: () -> (),
+	resetScroll: (shown: string) -> (),
 }
 
 export type GearPage = {
@@ -1103,7 +1103,14 @@ local function buildDetails(body: Frame): Details
 		end
 		effectDesc.TextSize = math.max(10, math.floor(height * DESC_TEXT_RATIO))
 	end
-	local function resetScroll()
+	-- Back to the top for another piece only: the details are filled again on every save update (every
+	-- few seconds in a fight), which must not take a reader back up.
+	local lastShown = ""
+	local function resetScroll(shown: string)
+		if shown == lastShown then
+			return
+		end
+		lastShown = shown
 		effectScroll.CanvasPosition = Vector2.zero
 	end
 	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDescriptions)
@@ -1623,7 +1630,7 @@ end
 
 local function showEffectCard(details: Details, gearId: string, quality: number)
 	details.fitDescriptions()
-	details.resetScroll()
+	details.resetScroll(gearId)
 	local definition = GearDefinitions[gearId]
 	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.Cyan
 	local passiveName, passiveDesc = GearStats.describePassive(gearId, quality)

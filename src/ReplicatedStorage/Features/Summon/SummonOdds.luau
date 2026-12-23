@@ -3,9 +3,9 @@
 -- Shared so the server rolls with the same numbers the odds page shows. Supports:
 -- - Tiers (SummonConfig.BANNERS): Standard (Normal), Gold, Diamond.
 -- - Pools (SummonConfig.POOL_ORDER):
---   * "Standard": all eligible heroes, equal odds within each rarity.
---   * "Featured": rotates one eligible Mythic every 20 minutes (never twice in a row); hitting
---     Mythic gives a 50/50 split between the featured Mythic and another eligible Mythic.
+--   * "Standard": all eligible heroes, equal odds within each rarity, except Mythic: one eligible
+--     Mythic is featured, a new one every 20 minutes (never twice in a row), and hitting Mythic
+--     gives a 50/50 split between it and another eligible Mythic.
 --   * "Event": 2-week limited dual-Mythic banner; hitting Mythic gives a 50/50 split between the
 --     two event Mythics, which are excluded from all other pools until the event ends.
 -- - `lucky` (the 2x RECRUIT LUCK pass, Passes.luckyOdds): every function that gives odds or rolls
@@ -68,7 +68,7 @@ function SummonOdds.eventState(now: number?): EventState
 	}
 end
 
--- Heroes currently locked exclusively to the Event banner (excluded from Standard/Featured/Free).
+-- Heroes currently locked exclusively to the Event banner (excluded from Standard/Free).
 function SummonOdds.eventExcluded(now: number?): { [string]: boolean }
 	local excluded: { [string]: boolean } = {}
 	if not SummonConfig.EVENT_BANNER.exclusive then
@@ -84,7 +84,7 @@ function SummonOdds.eventExcluded(now: number?): { [string]: boolean }
 	return excluded
 end
 
--- Sorted list of Mythic heroes eligible for the rotating Featured banner at time `now`.
+-- Sorted list of Mythic heroes eligible for Standard's featured rotation at time `now`.
 function SummonOdds.featuredPool(now: number?): { string }
 	local excluded = SummonOdds.eventExcluded(now)
 	local pool = {}
@@ -154,8 +154,8 @@ function SummonOdds.featuredState(now: number?): FeaturedState
 	}
 end
 
--- Hero ids by rarity for `pool` ("Standard", "Featured", or "Event"), each list sorted by id so
--- rolls don't depend on table order.
+-- Hero ids by rarity for `pool` ("Standard" or "Event"), each list sorted by id so rolls don't
+-- depend on table order.
 function SummonOdds.heroesByRarity(pool: string?, now: number?): { [string]: { string } }
 	local poolName = pool or "Standard"
 	local excluded = SummonOdds.eventExcluded(now)
@@ -223,14 +223,14 @@ function SummonOdds.heroOdds(banner: string?, pool: string?, now: number?, lucky
 	local byRarity = SummonOdds.heroesByRarity(poolName, now)
 	local rarityOdds = SummonOdds.rarityOdds(banner, poolName, now, lucky)
 	local odds: { [string]: number } = {}
-	local featuredId = if poolName == "Featured" then SummonOdds.featuredState(now).current else nil
+	local featuredId = if poolName == "Standard" then SummonOdds.featuredState(now).current else nil
 
 	for rarity, list in byRarity do
 		local count = #list
 		if count == 0 then
 			continue
 		end
-		if poolName == "Featured" and rarity == SummonConfig.PITY_RARITY and featuredId and count > 1 then
+		if rarity == SummonConfig.PITY_RARITY and featuredId and count > 1 then
 			local hasFeatured = table.find(list, featuredId) ~= nil
 			if hasFeatured then
 				local rateUp = SummonConfig.FEATURED.RATE_UP_CHANCE
@@ -274,7 +274,7 @@ local function getRollTable(
 	local tierKey = if banner and SummonConfig.BANNERS[banner] then banner else "Standard"
 	local poolKey = if pool and table.find(SummonConfig.POOL_ORDER, pool) then pool else "Standard"
 	local eventActive = SummonOdds.eventState(now).active
-	local featuredId = if poolKey == "Featured" then (SummonOdds.featuredState(now).current or "") else ""
+	local featuredId = if poolKey == "Standard" then (SummonOdds.featuredState(now).current or "") else ""
 	local cacheKey = `{tierKey}:{poolKey}:{if eventActive then "1" else "0"}:{featuredId}:{if lucky then "L" else ""}`
 
 	local cached = rollTables[cacheKey]
@@ -295,8 +295,9 @@ local function getRollTable(
 end
 
 -- One hero, by tier `banner` and pool `pool`'s odds (Standard/Standard if nil). With `rarity`, a
--- hero of that rarity (preserving Featured 50/50 and Event 50/50 splits on Mythic). With `exclude`,
--- never one of those heroes (their chances are shared out among the rest); nil if nothing is left.
+-- hero of that rarity (preserving Standard's featured 50/50 and Event's 50/50 on Mythic). With
+-- `exclude`, never one of those heroes (their chances are shared out among the rest); nil if nothing
+-- is left.
 function SummonOdds.roll(
 	rng: Random,
 	rarity: string?,

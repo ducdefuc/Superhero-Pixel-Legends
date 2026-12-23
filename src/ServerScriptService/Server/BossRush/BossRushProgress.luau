@@ -65,8 +65,7 @@ function BossRushProgress.finish(
 			end
 		end
 	end
-	-- 2x GEMS and VIP raise every fight's gems (Passes.gems) and VIP its ore (Passes.ore), the first
-	-- clear's too.
+	-- 2x GEMS and VIP raise every fight's gems (Passes.gems) and VIP its ore (Passes.ore).
 	local kept = BossRushRules.pile(if cleared or banked then beaten else 0)
 	kept.gems = Passes.gems(data, kept.gems)
 	kept.ore = Passes.ore(data, kept.ore)
@@ -80,15 +79,8 @@ function BossRushProgress.finish(
 	if improved then
 		rush.best = beaten
 	end
-	local firstClear = cleared and not rush.firstCleared
-	local bonus = BossRushConfig.FIRST_CLEAR
-	local bonusGems = Passes.gems(data, bonus.gems)
-	local bonusOre = Passes.ore(data, bonus.ore)
-	if firstClear then
+	if cleared then
 		rush.firstCleared = true
-		data.gems += bonusGems
-		data.emblemTokens += bonus.emblemTokens
-		data.ore += bonusOre
 	end
 	local seeds = if cleared then BossRushConfig.SEEDS_PER_CLEAR else 0
 	rush.seeds += seeds
@@ -99,10 +91,6 @@ function BossRushProgress.finish(
 		improved = improved,
 		pile = pile,
 		kept = kept,
-		firstClear = firstClear,
-		firstClearGems = if firstClear then bonusGems else 0,
-		firstClearTokens = if firstClear then bonus.emblemTokens else 0,
-		firstClearOre = if firstClear then bonusOre else 0,
 		seeds = seeds,
 		seedsOwned = rush.seeds,
 		gear = gear,

@@ -1,5 +1,5 @@
 --!strict
--- MORE > SETTINGS on this screen: the settings in use (SettingsConfig), applied the moment they
+-- SETTINGS on this screen: the settings in use (SettingsConfig), applied the moment they
 -- change. The battle's effects ask `ClientSettings.on` before drawing a damage number, a screen
 -- shake, a flash, a comic word or a cut-in banner; the volumes and AUDIO's NOW PLAYING track go to
 -- SoundPlayer. The battle speed

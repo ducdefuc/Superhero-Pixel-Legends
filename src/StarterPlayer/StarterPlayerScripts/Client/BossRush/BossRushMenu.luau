@@ -13,8 +13,10 @@
 --     full-body pixel portrait, and inlaid 4-cell Secret/Divine Reliquary Pedestal. Supports direct
 --     drag-to-scroll (mouse & touch with inertia), mouse wheel, AND a chunky 16-bit clickable &
 --     draggable pixel-art scrollbar cleanly below the cards.
---   • Bottom 16-bit Telemetry Plate (BEST RUN + 10 pips, pixel-art CELESTIAL SEED count, FIRST
---     FULL CLEAR BONUS) + START RUSH (transforms into a locked daily countdown after a cash-out or clear).
+--   • Bottom 16-bit Telemetry Plate (BEST RUN + 10 pips, what a clear gives in CELESTIAL SEEDS, the
+--     CELESTIAL CRAFTING button) + START RUSH (transforms into a locked daily countdown after a
+--     cash-out or clear).
+--   • CELESTIAL CRAFTING (CelestialCrafting) is its own window over this one: seeds into a Divine.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,6 +41,7 @@ local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local CelestialCrafting = require(script.Parent.CelestialCrafting)
 local CelestialTheme = require(script.Parent.CelestialTheme)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -92,17 +95,12 @@ export type Callbacks = {
 	-- The result's LEAVE: back to the Infinite run.
 	onLeave: () -> (),
 	onEdit: (() -> ())?,
-	-- CRAFT on boss `number`'s Divine piece (the server answers: crafted, craftRefused).
+	-- CELESTIAL CRAFTING's CRAFT on boss `number`'s Divine piece (the server answers: crafted,
+	-- craftRefused).
 	onCraft: (number: number) -> (),
 }
 
-type RarityCard = {
-	plate: Frame,
-	rimGradient: UIGradient,
-	plateGradient: UIGradient,
-	glow: Frame,
-	icon: ImageLabel,
-}
+type RarityCard = CelestialTheme.RarityCard
 
 type DropSlot = {
 	button: TextButton,
@@ -180,7 +178,7 @@ export type BossRushMenu = {
 	scrollThumb: TextButton,
 	scrollThumbFace: ImageLabel,
 	scrollTween: Tween?,
-	-- Overlays: Rules popup + Item Inspect & Craft Divine popup.
+	-- Overlays: Rules popup + Item Inspect popup (a Divine's has a button to CELESTIAL CRAFTING).
 	rulesShade: TextButton,
 	itemShade: TextButton,
 	itemCard: RarityCard,
@@ -191,18 +189,13 @@ export type BossRushMenu = {
 	itemStats: TextLabel,
 	itemPassive: TextLabel,
 	itemAbility: TextLabel,
-	itemGearId: string?,
 	itemBossNumber: number?,
-	craft: SuperheroTheme.ArcadeButton,
+	itemCraft: SuperheroTheme.ArcadeButton,
 	-- Bottom Telemetry Plate & Start/Locked Cooldown CTA.
 	bestLabel: TextLabel,
 	bestPips: { Frame },
-	seedTitleLabel: TextLabel,
-	seedSubLabel: TextLabel,
-	firstClearTitle: TextLabel,
-	firstClearIcons: Frame,
-	firstClearGems: TextLabel,
-	firstClearOre: TextLabel,
+	craftOpen: SuperheroTheme.ArcadeButton,
+	crafting: CelestialCrafting.CelestialCrafting,
 	rulesGearTitle: TextLabel,
 	footer: TextLabel,
 	start: SuperheroTheme.ArcadeButton,
@@ -247,26 +240,10 @@ export type BossRushMenu = {
 
 local BossRushMenu = {}
 
-local function box(name: string, position: UDim2, size: UDim2, parent: Instance, zIndex: number, color: Color3?): Frame
-	local made = Instance.new("Frame")
-	made.Name = name
-	made.BackgroundColor3 = color or COLORS.Cell
-	made.BorderSizePixel = 0
-	made.Position = position
-	made.Size = size
-	made.ZIndex = zIndex
-	made.Parent = parent
-	SuperheroTheme.corner(made, 3)
-	return made
-end
-
-local function wrapped(label: TextLabel, maxSize: number): TextLabel
-	label.TextWrapped = true
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = maxSize
-	limit.Parent = label
-	return label
-end
+local box = CelestialTheme.box
+local wrapped = CelestialTheme.wrapped
+local buildRarityCard = CelestialTheme.rarityCard
+local showOnCard = CelestialTheme.showOnCard
 
 local function compactPower(power: number): string
 	if power >= 1000000 then
@@ -275,53 +252,6 @@ local function compactPower(power: number): string
 		return `{math.round(power / 1000)}K`
 	end
 	return tostring(power)
-end
-
-local function buildRarityCard(holder: GuiObject, zIndex: number, iconInset: number, bottomReserve: number?): RarityCard
-	holder.BackgroundColor3 = COLORS.White
-	holder.BackgroundTransparency = 0
-	local rimGradient = SuperheroTheme.gradient(holder, COLORS.White, COLORS.White, 90)
-	SuperheroTheme.stroke(holder, COLORS.Ink, 2)
-
-	local plate = Instance.new("Frame")
-	plate.Name = "Plate"
-	plate.BackgroundColor3 = COLORS.White
-	plate.BorderSizePixel = 0
-	plate.Position = UDim2.fromOffset(3, 3)
-	plate.Size = UDim2.new(1, -6, 1, -6)
-	plate.ClipsDescendants = true
-	plate.ZIndex = zIndex + 1
-	plate.Parent = holder
-	SuperheroTheme.corner(plate, 3)
-	local plateGradient = SuperheroTheme.gradient(plate, BASE_COLORS.PlateTop, BASE_COLORS.Inset, 90)
-	SuperheroTheme.stroke(plate, COLORS.Ink, 1.2)
-
-	local glow = Instance.new("Frame")
-	glow.Name = "Glow"
-	glow.BorderSizePixel = 0
-	glow.Size = UDim2.fromScale(1, 1)
-	glow.ZIndex = zIndex + 1
-	glow.Parent = plate
-
-	local reserve = bottomReserve or 0
-	local icon = Instance.new("ImageLabel")
-	icon.Name = "Icon"
-	icon.BackgroundTransparency = 1
-	icon.Position = UDim2.fromScale(iconInset, iconInset)
-	icon.Size = UDim2.fromScale(1 - iconInset * 2, 1 - iconInset * 2 - reserve)
-	icon.ZIndex = zIndex + 2
-	icon.Parent = plate
-
-	return { plate = plate, rimGradient = rimGradient, plateGradient = plateGradient, glow = glow, icon = icon }
-end
-
-local function showOnCard(card: RarityCard, gearId: string)
-	MenuKit.showGear(card.icon, gearId)
-	local definition = GearDefinitions[gearId]
-	local rarity = if definition then definition.rarity else "Rare"
-	SuperheroTheme.styleRarityRim(card.rimGradient, rarity)
-	SuperheroTheme.styleRarityPlate(card.plateGradient, rarity)
-	SuperheroTheme.styleRarityGlow(card.glow, rarity, true)
 end
 
 local function teamPower(view: PlayerView): number
@@ -639,24 +569,10 @@ local function refreshBottomBar(menu: BossRushMenu)
 		end
 	end
 
-	local have = seeds(menu)
-	local need = BossRushConfig.CRAFT_SEEDS
-	menu.seedTitleLabel.Text = `CELESTIAL SEEDS: {have} / {need}`
-	menu.seedTitleLabel.TextColor3 = if have >= need then COLORS.EmeraldLight else COLORS.AstralBright
-	menu.seedSubLabel.Text = `+{BossRushConfig.SEEDS_PER_CLEAR} PER FULL CLEAR  •  {need} CRAFT DIVINE`
-
-	menu.firstClearGems.Text = `+{SuperheroTheme.withCommas(Passes.gems(view, BossRushConfig.FIRST_CLEAR.gems))}`
-	menu.firstClearOre.Text = `+{Passes.ore(view, BossRushConfig.FIRST_CLEAR.ore)}`
+	-- Gold once there are seeds enough to craft with.
+	local ready = seeds(menu) >= BossRushConfig.CRAFT_SEEDS
+	menu.craftOpen.setPalette(if ready then SuperheroTheme.PALETTES.Summon else CelestialTheme.INTEL_PALETTE)
 	menu.rulesGearTitle.Text = gearRulesTitle(view)
-	if view and view.bossRush.firstCleared then
-		menu.firstClearTitle.Text = "FIRST CLEAR: CLAIMED"
-		menu.firstClearTitle.TextColor3 = COLORS.Muted
-		menu.firstClearIcons.Visible = false
-	else
-		menu.firstClearTitle.Text = "FIRST FULL CLEAR BONUS"
-		menu.firstClearTitle.TextColor3 = COLORS.GoldLight
-		menu.firstClearIcons.Visible = true
-	end
 
 	refreshStartButton(menu)
 end
@@ -717,16 +633,19 @@ local function openItem(menu: BossRushMenu, boss: Boss, gearId: string, chance: 
 		then `ACTIVE ABILITY — {StatusEffects.escape(string.upper(abilityName))} (EVERY {cooldown}S)\n{abilityLine}`
 		else "NO ACTIVE ABILITY"
 
-	menu.itemGearId = gearId
 	menu.itemBossNumber = boss.number
-	menu.craft.root.Visible = divine
-	if divine then
-		local have = seeds(menu)
-		local need = BossRushConfig.CRAFT_SEEDS
-		menu.craft.setText(`CRAFT DIVINE: {need} SEEDS ({have}/{need})`)
-		menu.craft.setPalette(if have >= need then CelestialTheme.START_PALETTE else CelestialTheme.MUTED_PALETTE)
-	end
+	menu.itemCraft.root.Visible = divine
 	menu.itemShade.Visible = true
+end
+
+-- Hides this window and opens CELESTIAL CRAFTING in its place, on boss `number`'s Divine if given.
+local function openCrafting(menu: BossRushMenu, number: number?)
+	SoundPlayer.play("ui_click")
+	menu.itemShade.Visible = false
+	menu.infoShade.Visible = false
+	menu.rulesShade.Visible = false
+	menu.modal.shade.Visible = false
+	CelestialCrafting.open(menu.crafting, number)
 end
 
 local function buildGalaxyMap(menu: BossRushMenu, mapPage: Frame)
@@ -1946,20 +1865,21 @@ local function buildBottomRow(menu: BossRushMenu, content: Frame)
 		div.Parent = bar
 	end
 
-	-- Zone 2: CELESTIAL SEEDS + the owner's uploaded pixel-art Celestial Seed icon.
+	-- Zone 2: the owner's pixel-art Celestial Seed and what a clear gives. How many the player has is
+	-- in CELESTIAL CRAFTING (owner, 2026-12-23: cleaner without the count here).
 	CelestialTheme.seedCrystal(UDim2.fromScale(0.368, 0.08), UDim2.fromScale(0.072, 0.84), bar, 9)
-	menu.seedTitleLabel = SuperheroTheme.text(
+	SuperheroTheme.text(
 		"SeedTitle",
-		"CELESTIAL SEEDS: 0 / 5",
+		"CELESTIAL SEEDS",
 		COLORS.AstralBright,
 		UDim2.fromScale(0.440, 0.12),
 		UDim2.fromScale(0.242, 0.36),
 		bar,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.5, zIndex = 8 }
 	)
-	menu.seedSubLabel = SuperheroTheme.text(
+	SuperheroTheme.text(
 		"SeedSub",
-		"",
+		`+{BossRushConfig.SEEDS_PER_CLEAR} PER FULL CLEAR`,
 		COLORS.OffWhite,
 		UDim2.fromScale(0.440, 0.54),
 		UDim2.fromScale(0.242, 0.32),
@@ -1967,62 +1887,19 @@ local function buildBottomRow(menu: BossRushMenu, content: Frame)
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.1, zIndex = 8 }
 	)
 
-	-- Zone 3: FIRST FULL CLEAR BONUS with real pixel currency icons.
-	menu.firstClearTitle = SuperheroTheme.text(
-		"FirstClearTitle",
-		"FIRST FULL CLEAR BONUS",
-		COLORS.GoldLight,
-		UDim2.fromScale(0.702, 0.12),
-		UDim2.fromScale(0.288, 0.32),
-		bar,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
-	)
-	local bonusRow = Instance.new("Frame")
-	bonusRow.Name = "FirstClearIcons"
-	bonusRow.BackgroundTransparency = 1
-	bonusRow.Position = UDim2.fromScale(0.702, 0.48)
-	bonusRow.Size = UDim2.fromScale(0.288, 0.42)
-	bonusRow.ZIndex = 8
-	bonusRow.Parent = bar
-	menu.firstClearIcons = bonusRow
-
-	local bonus = BossRushConfig.FIRST_CLEAR
-	local bonusChips = {
-		{
-			icon = UiIcons.Gem,
-			text = `+{SuperheroTheme.withCommas(bonus.gems)}`,
-			color = COLORS.CyanLight,
-			x = 0,
-			w = 0.38,
-		},
-		{ icon = UiIcons.Emblem, text = `+{bonus.emblemTokens}`, color = COLORS.GoldLight, x = 0.39, w = 0.28 },
-		{ icon = UiIcons.Ore, text = `+{bonus.ore}`, color = COLORS.AmberLight, x = 0.68, w = 0.32 },
-	}
-	for index, spec in bonusChips do
-		local ico = SuperheroTheme.icon(
-			`Icon{index}`,
-			spec.icon,
-			UDim2.fromScale(spec.x, 0.08),
-			UDim2.fromScale(0.11, 0.84),
-			bonusRow
-		)
-		ico.ZIndex = 9
-		local value = SuperheroTheme.text(
-			`Val{index}`,
-			spec.text,
-			spec.color,
-			UDim2.fromScale(spec.x + 0.095, 0.08),
-			UDim2.fromScale(spec.w - 0.09, 0.84),
-			bonusRow,
-			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
-		)
-		-- refreshBottomBar shows the gems with VIP and 2x GEMS counted, and the ore with VIP's.
-		if spec.icon == UiIcons.Gem then
-			menu.firstClearGems = value
-		elseif spec.icon == UiIcons.Ore then
-			menu.firstClearOre = value
-		end
-	end
+	-- Zone 3: the way into CELESTIAL CRAFTING.
+	menu.craftOpen = SuperheroTheme.arcadeButton({
+		name = "CelestialCrafting",
+		text = "CELESTIAL CRAFTING",
+		position = UDim2.fromScale(0.700, 0.08),
+		size = UDim2.fromScale(0.292, 0.86),
+		parent = bar,
+		palette = CelestialTheme.INTEL_PALETTE,
+		zIndex = 9,
+	})
+	menu.craftOpen.root.Activated:Connect(function()
+		openCrafting(menu, menu.selected)
+	end)
 
 	-- Bottom-Right chunky START RUSH CTA (transforms into locked daily countdown after a cash-out or clear).
 	menu.start = SuperheroTheme.arcadeButton({
@@ -2137,7 +2014,7 @@ local function buildRulesPopup(menu: BossRushMenu, content: Frame, modalHolder: 
 		},
 		{
 			title = gearRulesTitle(nil),
-			body = `Every full clear grants +{BossRushConfig.SEEDS_PER_CLEAR} Celestial Seed. Spend {BossRushConfig.CRAFT_SEEDS} Seeds on any boss's Divine drop to craft it guaranteed.`,
+			body = `Every full clear grants +{BossRushConfig.SEEDS_PER_CLEAR} Celestial Seed. Spend {BossRushConfig.CRAFT_SEEDS} Seeds in CELESTIAL CRAFTING to craft the Divine you pick.`,
 			color = COLORS.CyanLight,
 		},
 	}
@@ -2322,7 +2199,7 @@ local function buildItemPopup(menu: BossRushMenu, content: Frame)
 	)
 	local craft = SuperheroTheme.arcadeButton({
 		name = "Craft",
-		text = "CRAFT DIVINE",
+		text = "CELESTIAL CRAFTING",
 		position = UDim2.fromScale(0.54, 0.872),
 		size = UDim2.fromScale(0.435, 0.11),
 		parent = card,
@@ -2331,15 +2208,9 @@ local function buildItemPopup(menu: BossRushMenu, content: Frame)
 	})
 	craft.root.Visible = false
 	craft.root.Activated:Connect(function()
-		local bossNum = menu.itemBossNumber
-		if menu.itemGearId == nil or bossNum == nil or seeds(menu) < BossRushConfig.CRAFT_SEEDS then
-			SoundPlayer.play("ui_error")
-			return
-		end
-		SoundPlayer.play("ui_click")
-		menu.callbacks.onCraft(bossNum)
+		openCrafting(menu, menu.itemBossNumber)
 	end)
-	menu.craft = craft
+	menu.itemCraft = craft
 
 	shade.Activated:Connect(function()
 		SoundPlayer.play("ui_click")
@@ -2378,7 +2249,7 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 		{ strokeThickness = 2.6, zIndex = 8 }
 	)
 
-	-- Compact Pills Row: [7 / 10]  [NEW BEST! / FREE RETRY / 1ST CLEAR!]
+	-- Compact Pills Row: [7 / 10]  [NEW BEST! / FREE RETRY]
 	local pillRow = Instance.new("Frame")
 	pillRow.Name = "Pills"
 	pillRow.BackgroundTransparency = 1
@@ -2680,13 +2551,7 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 				menu.callbacks.onLeave()
 			end
 		else
-			BossRushMenu.open(menu)
-			local boss = BossRushDefinitions.BOSSES[1]
-			selectBoss(menu, 1, true)
-			local item = BossRushRules.divine(boss)
-			if item then
-				openItem(menu, boss, item, BossRushRules.dropChances(boss)[#boss.items])
-			end
+			openCrafting(menu, nil)
 		end
 	end)
 	local again = ResultKit.button(
@@ -2779,6 +2644,17 @@ local function buildResult(menu: BossRushMenu, menuLayer: Frame)
 	menu.result = result
 end
 
+-- Shows the window as it was left (BossRushMenu.open starts it afresh).
+local function reveal(menu: BossRushMenu)
+	refresh(menu)
+	menu.modal.shade.Visible = true
+	menu.modal.panelScale.Scale = 0.92
+	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.defer(function()
+		syncScrollbar(menu)
+	end)
+end
+
 function BossRushMenu.create(menuLayer: Frame, callbacks: Callbacks): BossRushMenu
 	local modal = SuperheroTheme.modal({
 		name = "BossRushMenu",
@@ -2808,6 +2684,13 @@ function BossRushMenu.create(menuLayer: Frame, callbacks: Callbacks): BossRushMe
 	buildRulesPopup(menu, content, modalHolder)
 	buildItemPopup(menu, content)
 	buildResult(menu, menuLayer)
+	menu.crafting = CelestialCrafting.create(menuLayer, {
+		onCraft = callbacks.onCraft,
+		onBack = function()
+			reveal(menu)
+		end,
+		onClose = callbacks.onClose,
+	})
 
 	local function closeMenu()
 		if not modal.shade.Visible then
@@ -2872,32 +2755,30 @@ function BossRushMenu.open(menu: BossRushMenu)
 	menu.infoShade.Visible = false
 	menu.rulesShade.Visible = false
 	menu.selected = nil
-	refresh(menu)
-	menu.modal.shade.Visible = true
-	menu.modal.panelScale.Scale = 0.92
-	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	CelestialCrafting.hide(menu.crafting)
+	reveal(menu)
 	SoundPlayer.play("ui_modal_open")
-	task.defer(function()
-		syncScrollbar(menu)
-	end)
 end
 
+-- Closes the window, or CELESTIAL CRAFTING if that's the one showing.
 function BossRushMenu.close(menu: BossRushMenu)
-	if not menu.modal.shade.Visible then
+	if not BossRushMenu.isOpen(menu) then
 		return
 	end
+	CelestialCrafting.hide(menu.crafting)
 	menu.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
 end
 
 function BossRushMenu.isOpen(menu: BossRushMenu): boolean
-	return menu.modal.shade.Visible
+	return menu.modal.shade.Visible or CelestialCrafting.isOpen(menu.crafting)
 end
 
 function BossRushMenu.setData(menu: BossRushMenu, view: PlayerView)
 	menu.view = view
 	refresh(menu)
+	CelestialCrafting.setData(menu.crafting, view)
 end
 
 function BossRushMenu.setRunning(menu: BossRushMenu, running: boolean)
@@ -2911,10 +2792,14 @@ function BossRushMenu.refused(menu: BossRushMenu, reason: string)
 	showToast(menu, reason)
 end
 
+-- The server's answers to CRAFT. CELESTIAL CRAFTING shows them; if it was closed meanwhile, the line
+-- at the bottom of this window does.
 function BossRushMenu.crafted(menu: BossRushMenu, gearId: string, quality: number)
-	menu.itemShade.Visible = false
-	local definition = GearDefinitions[gearId]
 	SoundPlayer.play("prog_craft", { force = true })
+	if CelestialCrafting.crafted(menu.crafting, gearId, quality) then
+		return
+	end
+	local definition = GearDefinitions[gearId]
 	showToast(
 		menu,
 		`CRAFTED {if definition then string.upper(definition.name) else gearId} (GRADE {GearStats.grade(quality)}): IN YOUR BAG`,
@@ -2924,7 +2809,9 @@ end
 
 function BossRushMenu.craftRefused(menu: BossRushMenu, reason: string)
 	SoundPlayer.play("ui_error")
-	showToast(menu, reason)
+	if not CelestialCrafting.refused(menu.crafting, reason) then
+		showToast(menu, reason)
+	end
 end
 
 function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
@@ -2958,13 +2845,8 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 
 	menu.resultCountPill.Text = `{shown.beaten} / {total}`
 
-	-- Highlight tag pill (1ST CLEAR / NEW BEST / FREE RETRY)
-	if shown.firstClear then
-		menu.resultTagPill.Visible = true
-		menu.resultTagText.Text = "1ST CLEAR BONUS!"
-		menu.resultTagText.TextColor3 = COLORS.GoldLight
-		menu.resultTagStroke.Color = COLORS.Gold
-	elseif shown.improved then
+	-- Highlight tag pill (NEW BEST / FREE RETRY)
+	if shown.improved then
 		menu.resultTagPill.Visible = true
 		menu.resultTagText.Text = "NEW BEST!"
 		menu.resultTagText.TextColor3 = COLORS.GoldLight
@@ -2986,17 +2868,14 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 
 	-- Reward Tiles (shown on Cleared / Banked; hidden on Defeated)
 	local kept = shown.kept
-	local totalGems = kept.gems + (if shown.firstClear then shown.firstClearGems else 0)
-	local totalOre = kept.ore + (if shown.firstClear then shown.firstClearOre else 0)
-	local totalTokens = kept.emblemTokens + (if shown.firstClear then shown.firstClearTokens else 0)
 
 	menu.resultRewardsRow.Visible = not isDefeated
-	menu.resultGemsTile.Visible = totalGems > 0
-	menu.resultGemsVal.Text = `+{SuperheroTheme.withCommas(totalGems)}`
-	menu.resultOreTile.Visible = totalOre > 0
-	menu.resultOreVal.Text = `+{SuperheroTheme.withCommas(totalOre)}`
-	menu.resultTokensTile.Visible = totalTokens > 0
-	menu.resultTokensVal.Text = `+{SuperheroTheme.withCommas(totalTokens)}`
+	menu.resultGemsTile.Visible = kept.gems > 0
+	menu.resultGemsVal.Text = `+{SuperheroTheme.withCommas(kept.gems)}`
+	menu.resultOreTile.Visible = kept.ore > 0
+	menu.resultOreVal.Text = `+{SuperheroTheme.withCommas(kept.ore)}`
+	menu.resultTokensTile.Visible = kept.emblemTokens > 0
+	menu.resultTokensVal.Text = `+{SuperheroTheme.withCommas(kept.emblemTokens)}`
 	menu.resultSeedTile.Visible = shown.seeds > 0
 	menu.resultSeedVal.Text = `+{shown.seeds}`
 	menu.resultSeedSub.Text = `SEEDS {shown.seedsOwned}/{BossRushConfig.CRAFT_SEEDS}`
@@ -3049,14 +2928,8 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 
 	-- Compact bottom note (sold gear gems or daily reset)
 	local notes: { string } = {}
-	if shown.gearSold > 0 and (#pieces > 1 or not shown.sales) and not shown.firstClear then
+	if shown.gearSold > 0 and (#pieces > 1 or not shown.sales) then
 		table.insert(notes, `SOLD {shown.gearSold} GEAR: +{SuperheroTheme.withCommas(shown.gearSoldGems)} GEMS`)
-	end
-	if shown.firstClear then
-		table.insert(
-			notes,
-			`BONUS INCLUDED  +{shown.firstClearGems} GEMS • +{shown.firstClearOre} ORE • +{shown.firstClearTokens} TOKENS`
-		)
 	end
 	if isDefeated then
 		table.insert(notes, "FRESH DROPS ON EVERY RETRY")
@@ -3072,6 +2945,7 @@ function BossRushMenu.showResult(menu: BossRushMenu, shown: BossRushResult)
 	menu.setResultActions(shown)
 	menu.running = false
 	menu.modal.shade.Visible = false
+	CelestialCrafting.hide(menu.crafting)
 	menu.result.shade.Visible = true
 	menu.result.panelScale.Scale = 0.92
 	TweenService:Create(menu.result.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()

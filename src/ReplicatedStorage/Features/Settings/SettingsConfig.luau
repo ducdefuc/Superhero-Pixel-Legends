@@ -1,5 +1,5 @@
 --!strict
--- MORE > SETTINGS: what the player can set, kept in the save (SaveData.settings) and applied on
+-- SETTINGS: what the player can set, kept in the save (SaveData.settings) and applied on
 -- their screen (Client/More/ClientSettings). The battle's speed and AUTO are set on the battle
 -- screen and saved here too (PlayerDataService.saveSettings).
 --

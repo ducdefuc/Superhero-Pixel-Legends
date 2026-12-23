@@ -1,9 +1,9 @@
 --!strict
 -- The soundtrack (tools/audio/build_bgm.py makes the tracks; tools/audio/bgm-manifest.json has their
--- titles). SoundPlayer loops one at a time at MORE > SETTINGS > MUSIC's volume, under MASTER VOLUME.
+-- titles). SoundPlayer loops one at a time at SETTINGS > MUSIC's volume, under MASTER VOLUME.
 --
 -- What plays (owner, 2026-12-18): the player's pick, Triad of Legends (DEFAULT) unless they picked
--- another with MORE > SETTINGS > AUDIO > NOW PLAYING's < and >; a fight with a boss on the field
+-- another with SETTINGS > AUDIO > NOW PLAYING's < and >; a fight with a boss on the field
 -- (an Infinite boss wave, a Story boss, Celestial Boss Rush, an Origin Boss) plays Cosmic Showdown
 -- (BOSS) instead, its loop-only file (BgmBoss_LoopOnly.ogg: the full track's intro left out so it
 -- loops clean). The pick is saved (SettingsConfig's `track`).

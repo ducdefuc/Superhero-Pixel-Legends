@@ -151,11 +151,11 @@ function Forms.sell(root, v, inspect, submit)
 			price.Text = "1"
 		end)
 		text(panel, "30 MINUTES   /   5% HOUSE CUT", 0.056, 0.664, 0.888, 0.052, P.Muted)
-		if item.equipped then
-			local hero = Heroes[item.equipped]
+		local wearer = if item.equipped then Heroes[item.equipped] else nil
+		if wearer then
 			text(
 				panel,
-				if hero then "TAKEN OFF " .. string.upper(hero.name) .. " WHEN LISTED" else "PET UNEQUIPPED WHEN LISTED",
+				"TAKEN OFF " .. string.upper(wearer.name) .. " WHEN LISTED",
 				0.05,
 				0.74,
 				0.9,

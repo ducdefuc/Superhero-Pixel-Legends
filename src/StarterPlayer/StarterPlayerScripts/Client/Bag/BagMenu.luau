@@ -210,7 +210,7 @@ type Details = {
 	openAll: SuperheroTheme.ArcadeButton,
 	forgeButton: SuperheroTheme.ArcadeButton,
 	fitDescriptions: () -> (),
-	resetScroll: () -> (),
+	resetScroll: (shown: string) -> (),
 	body: Frame,
 }
 
@@ -1129,7 +1129,14 @@ local function buildDetails(parent: Frame): Details
 			label.TextSize = size
 		end
 	end
-	local function resetScroll()
+	-- Back to the top for another item only: the details are filled again on every save update (every
+	-- few seconds in a fight), which must not take a reader back up.
+	local lastShown = ""
+	local function resetScroll(shown: string)
+		if shown == lastShown then
+			return
+		end
+		lastShown = shown
 		for _, scroller in descScrollers do
 			scroller.CanvasPosition = Vector2.zero
 		end
@@ -1204,7 +1211,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 	details.filled.Visible = true
 	details.empty.Visible = false
 	details.fitDescriptions()
-	details.resetScroll()
+	details.resetScroll(entry.key)
 
 	local rarityColor = COLORS.Rarity[entry.rarity] or COLORS.Steel
 	SuperheroTheme.styleRarityRim(details.panelRimGradient, entry.rarity)

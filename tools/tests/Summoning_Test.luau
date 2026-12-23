@@ -98,6 +98,46 @@ return function(t)
 		end
 	end
 
+	-- STANDARD took over the FEATURED banner (owner, 2026-12-23): its featured Mythic is half of its
+	-- Mythics, whatever the tier or luck.
+	t.test("Standard's featured Mythic is half of its Mythics", function()
+		local featured = Odds.featuredState(now).current
+		expect.equal(Heroes[featured].rarity, "Mythic")
+		for tier in Config.BANNERS do
+			for _, lucky in { false, true } do
+				local odds = Odds.heroOdds(tier, "Standard", now, lucky)
+				local mythic = Odds.rarityOdds(tier, "Standard", now, lucky).Mythic
+				expect.truthy(math.abs(odds[featured] - mythic / 2) < 1e-12)
+				local total, mythics = 0, 0
+				for id, chance in odds do
+					total += chance
+					mythics += if Heroes[id].rarity == "Mythic" then chance else 0
+				end
+				expect.truthy(math.abs(total - 1) < 1e-9)
+				expect.truthy(math.abs(mythics - mythic) < 1e-12)
+			end
+		end
+	end)
+
+	t.test("a guaranteed Mythic on Standard is the featured one half the time", function()
+		local featured = Odds.featuredState(now).current
+		local rng = Random.new(2026)
+		local hits = 0
+		for _ = 1, 4000 do
+			local id = Odds.roll(rng, "Mythic", nil, "Standard", "Standard", now)
+			expect.equal(Heroes[id].rarity, "Mythic")
+			hits += if id == featured then 1 else 0
+		end
+		expect.truthy(hits > 1850 and hits < 2150)
+	end)
+
+	t.test("the old Featured banner is refused and costs nothing", function()
+		local data = save()
+		expect.falsy(Summoning.summon(data, 1, Random.new(1), "Standard", "Featured", now))
+		expect.equal(data.gems, 100000)
+		expect.equal(#data.summonLog, 0)
+	end)
+
 	-- The reward for lower rarities still binds immediately.
 	t.test("ordinary pulls still unlock then grade", function()
 		local data = save()

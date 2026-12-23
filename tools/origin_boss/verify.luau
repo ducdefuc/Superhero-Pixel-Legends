@@ -205,9 +205,17 @@ local function testRush()
 		"daily reset"
 	)
 	assert(not rewards.finish(daily, "Cleared", count, { drop }, 20, 0, now), "duplicate daily claim")
+	gems, ore, tokens = daily.gems, daily.ore, daily.emblemTokens
 	local clear = assert(rewards.finish(daily, "Cleared", count, { drop }, 20, 0, midnight))
+	local whole = rush.pile(count)
 	assert(
-		clear.firstClear
+		daily.gems == gems + whole.gems
+			and daily.ore == ore + whole.ore
+			and daily.emblemTokens == tokens + whole.emblemTokens,
+		"a full clear pays the pile and nothing on top"
+	)
+	assert(
+		daily.bossRush.firstCleared
 			and clear.seeds == 1
 			and #clear.gear == 1
 			and #daily.gear == 1
@@ -229,7 +237,7 @@ local function testRush()
 	local loss = assert(rewards.finish(daily, "Defeated", 1, { drop }, 20, 1, midnight + 86400))
 	assert(loss.gearSold == 0 and daily.gems == before, "full bag sold a lost drop")
 	local full = assert(rewards.finish(daily, "Cleared", count, { drop }, 20, 0, midnight + 86400))
-	assert(not full.firstClear and full.gearSold == 1 and full.gearSoldGems > 0 and #full.gear == 0, "full bag sale")
+	assert(full.gearSold == 1 and full.gearSoldGems > 0 and #full.gear == 0, "full bag sale")
 	assert(#full.sales == 1 and not full.sales[1].auto and full.sales[1].gems == full.gearSoldGems, "overflow receipt")
 	local rarity = require(r.Gear.GearDefinitions)[drop.gearId].rarity
 	local grade = require(r.Gear.GearStats).grade(drop.quality)
@@ -241,6 +249,26 @@ local function testRush()
 	local sold = assert(rewards.finish(auto, "Cleared", count, { drop }, 20, 0, midnight))
 	assert(sold.gearSold == 1 and #auto.gear == 0, "clear auto sale")
 	assert(sold.sales[1].auto and sold.sales[1].gearId == drop.gearId, "automatic sale receipt")
+	-- CELESTIAL CRAFTING: CRAFT_SEEDS seeds make the picked boss's Divine, and a refusal takes nothing.
+	local need = require(r.BossRush.BossRushConfig).CRAFT_SEEDS
+	local crafter = make()
+	crafter.gear = {}
+	crafter.bossRush.seeds = need - 1
+	local none, why = rewards.craft(crafter, 2, Random.new(1))
+	assert(none == nil and why == "NOT ENOUGH SEEDS" and crafter.bossRush.seeds == need - 1, "craft without seeds")
+	crafter.bossRush.seeds = need + 1
+	none, why = rewards.craft(crafter, count + 1, Random.new(1))
+	assert(none == nil and why == "NO SUCH BOSS" and crafter.bossRush.seeds == need + 1, "craft for no boss")
+	for number, boss in require(r.BossRush.BossRushDefinitions).BOSSES do
+		crafter.bossRush.seeds = need + 1
+		local piece = assert(rewards.craft(crafter, number, Random.new(number)))
+		assert(piece.gearId == rush.divine(boss) and crafter.bossRush.seeds == 1, "crafted the wrong piece")
+		assert(#crafter.gear == number, "crafted piece isn't in the bag")
+	end
+	crafter.gear = table.create(require(r.Shop.Passes).gearBag(crafter), crafter.gear[1])
+	crafter.bossRush.seeds = need
+	none, why = rewards.craft(crafter, 1, Random.new(1))
+	assert(none == nil and why == "YOUR BAG IS FULL" and crafter.bossRush.seeds == need, "craft with a full bag")
 end
 testRush()
 

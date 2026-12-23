@@ -423,8 +423,9 @@ abilities are Claude's proposals, priced like every other piece (`G(0, ..., boss
   gear. Cashing out between bosses pays gems, ore and emblem tokens only. Leaving or losing
   pays nothing. Retrying starts from boss one with an empty pile and fresh rolls.
 - Every run that beats all ten gives a CELESTIAL SEED (owner), and 5 seeds (proposal,
-  `BossRushConfig.CRAFT_SEEDS`) craft the Divine of the boss the player picks, from its piece in
-  the BOSS RUSH menu.
+  `BossRushConfig.CRAFT_SEEDS`) craft the Divine of the boss the player picks. That's done in
+  CELESTIAL CRAFTING (owner, 2026-12-23), a window of its own behind a button in the BOSS RUSH menu:
+  the steps, the ten Divines, the seeds as five slots, and a CRAFT that asks before it spends them.
 - Origin bosses also drop Secret gear. Celestial gear passives use the Secret (19) and Divine (23)
   budgets and their abilities 5.5 and 6.5 BP a round. The pieces that moved up a rarity in the
   second pass got a flat stat on their passive (weapons attack, armors max HP, accessories their

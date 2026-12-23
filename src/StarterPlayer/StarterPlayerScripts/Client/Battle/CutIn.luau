@@ -71,7 +71,7 @@ local function text(name: string, value: string, color: Color3): TextLabel
 end
 
 -- Plays a cut-in on layer (a full-canvas frame above everything else). A new one replaces the one
--- showing. Nothing shows with MORE > SETTINGS' ULTIMATE BANNERS off.
+-- showing. Nothing shows with SETTINGS' ULTIMATE BANNERS off.
 function CutIn.play(layer: Frame, options: Options)
 	if not ClientSettings.on("banners") then
 		return

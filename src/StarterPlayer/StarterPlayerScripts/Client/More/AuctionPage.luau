@@ -15,7 +15,7 @@ local Page = {}
 local help = {
 	{ "ENTER AT LV 30", "Trading must be available in your region. Admin saves cannot trade." },
 	{ "GEAR & PETS", "Legendary gear or better and all pets keep their stats. Finish reforging first." },
-	{ "EQUIPPED ITEMS", "Listing a worn piece or your active pet unequips it." },
+	{ "EQUIPPED ITEMS", "Listing a worn piece takes it off. Your equipped pet can't be listed." },
 	{ "SEALED ITEMS", "Sell eggs, loot bags and earned, unopened Secret or Divine hero copies." },
 	{ "HEROES", "List one unopened copy at a time. Roster heroes stay with you." },
 	{ "LISTINGS", "One free slot. Buy up to nine more at R$ 50 each. No fee to list." },

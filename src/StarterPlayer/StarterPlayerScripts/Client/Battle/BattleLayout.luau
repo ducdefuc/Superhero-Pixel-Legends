@@ -13,6 +13,9 @@ local PET_TILE_SHARE = 2 / 3
 -- the pixel grid.
 local CARD_BAR_HEIGHT = (SpriteSheets.canvasPixels // 6) / SpriteSheets.canvasPixels
 
+-- Where a button goes on the HUD, in pixels.
+export type HudBox = { x: number, y: number, w: number, h: number }
+
 export type HudLayout = {
 	viewH: number,
 	topY: number,
@@ -34,6 +37,9 @@ export type HudLayout = {
 	gemsRightX: number,
 	gemsW: number,
 	gemsH: number,
+	-- The square buttons right of the gems (SETTINGS, STATS): their right edge, the safe edge, and side.
+	cornerRightX: number,
+	cornerSize: number,
 	levelPopupX: number,
 	gemsPopupX: number,
 	infinityPopupX: number,
@@ -95,9 +101,14 @@ function BattleLayout.resampleMode(): Enum.ResamplerMode
 	return if canvas >= SpriteSheets.canvasPixels then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
 end
 
+-- Between the top-right corner's buttons, on a screen `viewH` tall.
+local function cornerGap(viewH: number): number
+	return math.max(4, math.round(viewH * 0.012))
+end
+
 -- Computes a responsive, height-proportional HUD layout inside the full DeviceSafeInsets viewport:
 -- - Left rail (PLAY, HEROES, BAG, PETS) pins to the left safe edge below Roblox's topbar icon.
--- - Gems and Summon pin to the right safe edge.
+-- - SETTINGS and Summon pin to the right safe edge, with the gems left of SETTINGS (topRight).
 -- - Level/XP sits immediately right of Roblox's topbar pill (compact on PC, shifted right on mobile).
 -- - Wave, Controls, and BossBar stay dead-center whenever they fit (PC), and nudge right only as
 --   much as needed to stay clear of Level/XP on narrower mobile viewports.
@@ -137,7 +148,10 @@ function BattleLayout.adaptiveHudLayout(
 	local fallbackTopbar = math.round(h * 0.175)
 	local leftStart = math.max(pad, (if topbarRightPx > 0 then math.round(topbarRightPx) else fallbackTopbar) + gap)
 	local rightEnd = w - pad
-	local avail = math.max(120, rightEnd - leftStart)
+	-- The square SETTINGS button right of the gems, as tall as they are.
+	local cornerSize = gemsH
+	local cornerSpace = cornerSize + cornerGap(h)
+	local avail = math.max(120, rightEnd - leftStart - cornerSpace)
 	local totalDesired = levelW + waveW + gemsW
 	if totalDesired + gap * 2 > avail then
 		local shrink = math.max(0.45, (avail - gap * 2) / totalDesired)
@@ -147,7 +161,7 @@ function BattleLayout.adaptiveHudLayout(
 	end
 
 	local levelX = leftStart
-	local gemsRightX = rightEnd
+	local gemsRightX = rightEnd - cornerSpace
 	local gemsLeftX = gemsRightX - gemsW
 
 	local minWaveCenter = levelX + levelW + gap + waveW * 0.5
@@ -206,6 +220,8 @@ function BattleLayout.adaptiveHudLayout(
 		gemsRightX = gemsRightX,
 		gemsW = gemsW,
 		gemsH = gemsH,
+		cornerRightX = rightEnd,
+		cornerSize = cornerSize,
 		levelPopupX = math.round(levelX + levelW * 0.5),
 		gemsPopupX = math.round(gemsRightX - gemsW * 0.36),
 		infinityPopupX = math.round(gemsRightX - gemsW * 0.78),
@@ -228,18 +244,41 @@ function BattleLayout.adaptiveHudLayout(
 	}
 end
 
--- The column of buttons under the gems counter, top-right: row 1 PLAYERS and row 2 FRIENDS (as wide
--- as the gems), row 3 STATS and row 4 ADMIN (narrower, against the right edge). Returns the row's
--- left x, top y, width and height.
-function BattleLayout.rightColumnRow(layout: HudLayout, row: number): (number, number, number, number)
-	local height = math.round(layout.viewH * 0.048)
-	local gap = math.max(4, math.round(layout.viewH * 0.009))
+-- The top-right corner (owner, 2026-12-23, after the reference game's): SETTINGS beside the gems, and
+-- under them PLAYERS with STATS beside it. ADMIN, for those who have it, is under STATS. `below` is
+-- where the PLAYERS and STATS drop-downs start.
+function BattleLayout.topRight(layout: HudLayout): {
+	settings: HudBox,
+	players: HudBox,
+	stats: HudBox,
+	admin: HudBox,
+	below: number,
+}
+	local gap = cornerGap(layout.viewH)
+	local size = layout.cornerSize
+	local cornerX = layout.cornerRightX - size
 	local gemsY = layout.topY + math.round(layout.viewH * 0.004)
-	local width = if row <= 2
-		then math.min(layout.gemsW, math.round(layout.viewH * 0.295))
-		else math.min(layout.gemsW, math.round(layout.viewH * 0.17))
-	local y = gemsY + layout.gemsH + gap + (row - 1) * (height + gap)
-	return layout.gemsRightX - width, y, width, height
+	local rowY = gemsY + layout.gemsH + gap
+	local below = rowY + size + gap
+	-- Clear of the battle's controls on a narrow screen, where they reach out under the gems.
+	local controlsRight = layout.controlsCenterX + layout.controlsW * 0.5
+	local free = math.floor(layout.gemsRightX - gap - controlsRight)
+	local playersW =
+		math.min(layout.gemsW, math.round(layout.viewH * 0.36), math.max(free, math.round(layout.gemsW * 0.6)))
+	local adminW = math.round(layout.viewH * 0.17)
+	return {
+		settings = { x = cornerX, y = gemsY, w = size, h = size },
+		players = { x = layout.gemsRightX - playersW, y = rowY, w = playersW, h = size },
+		stats = { x = cornerX, y = rowY, w = size, h = size },
+		admin = { x = layout.cornerRightX - adminW, y = below, w = adminW, h = math.round(layout.viewH * 0.048) },
+		below = below,
+	}
+end
+
+-- Puts `button` at `box`.
+function BattleLayout.put(button: GuiObject, box: HudBox)
+	button.Position = UDim2.fromOffset(box.x, box.y)
+	button.Size = UDim2.fromOffset(box.w, box.h)
 end
 
 return BattleLayout

@@ -1,5 +1,5 @@
 --!strict
--- MORE > SETTINGS: GAME (the battle speed, AUTO, INFINITE: RESTART AT WAVE and the battle's
+-- SETTINGS: GAME (the battle speed, AUTO, INFINITE: RESTART AT WAVE and the battle's
 -- switches) and AUDIO (the volumes, each with - and + and a bar of steps). A change applies at once
 -- and is saved (ClientSettings); the speed and AUTO are the battle's, asked for like its buttons.
 

@@ -130,7 +130,7 @@ local function shine(parent: Instance, x: number, y: number, diameter: number)
 	end
 end
 
--- Keep clear of the three rows below the gems and the bottom recruit portal.
+-- Keep clear of the rows at the top right (ADMIN is the lowest) and the bottom recruit portal.
 local function shortcut(hud: Frame)
 	local button = Instance.new("TextButton")
 	button.Name = "FreeHero"
@@ -139,7 +139,7 @@ local function shortcut(hud: Frame)
 	button.AnchorPoint = Vector2.new(1, 0.5)
 	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	button.Size = at(0.18, 0.21)
-	button.Position = at(0.99, 0.425)
+	button.Position = at(0.99, 0.36)
 	button.ZIndex = 5
 	button.Visible = false
 	button.Parent = hud

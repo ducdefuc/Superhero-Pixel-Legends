@@ -183,9 +183,10 @@ picture on the card and in the window (`Client/Players/HeroIconPicker.luau`). Th
   `shopLog` as a negative amount). SKIP and BEAT are `Server/Shop/StageSkips.luau` (rules on plain
   save data) and `BattleService.instantStage`; the Story menu's stage details show them as a
   purple button next to FIGHT.
-- The INFINITY recruit tier is `SummonConfig`'s fourth banner (`INFINITY_BANNER`), x10 only;
-  `Summoning` charges it and `SummonService` refuses it where paid random items are restricted. The
-  Summon menu hides the tier there and spreads its x10 button with a rainbow label elsewhere.
+- The INFINITY recruit tier is `SummonConfig`'s fourth banner (`INFINITY_BANNER`), x1 and x10
+  (`INFINITY_COUNTS`); `Summoning` charges it and `SummonService` refuses it where paid random items
+  are restricted. The recruit menu hides it there. Elsewhere its two buttons have their own
+  rainbow-edged card beside the gem recruits (since 2026-12-23), and SHOW ODDS has its odds.
 - Revives: `BattleSim` has a `ReviveOffer` phase (`reviveCost`, `reviveOffered`, `revive`,
   `declineRevive`; only battles marked `revivable` by `BattleService` and `RaidParty` get one, so
   the kit lab never waits on one). The battle request's "Revive" and "GiveUp" are handled by

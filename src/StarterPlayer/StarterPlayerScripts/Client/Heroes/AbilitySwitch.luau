@@ -72,7 +72,7 @@ export type Switch = {
 local AbilitySwitch = {}
 
 -- Sizes the description's text: the biggest that fits the box, down to the readable smallest
--- (past which it scrolls), and goes back to the top.
+-- (past which it scrolls). The scroll stays where it is.
 local function fit(switch: Switch)
 	local scroll = switch.scroll
 	local desc = switch.descLabel
@@ -102,7 +102,6 @@ local function fit(switch: Switch)
 		desc.Size = UDim2.new(1, -(SCROLL_BAR + 2), 0, tall)
 		scroll.CanvasSize = UDim2.fromOffset(0, tall)
 	end
-	scroll.CanvasPosition = Vector2.zero
 end
 
 -- Moves the description label into a scroll box in its place.
@@ -210,6 +209,7 @@ local function fill(switch: Switch)
 	local side = sideShown(switch)
 	local heroId = switch.heroId
 	local teamUp = if heroId then TeamUps.of(heroId) else nil
+	local before = switch.descLabel.Text
 	-- Only the team-up's name has tags.
 	switch.nameLabel.RichText = side == "TeamUp"
 	switch.link.Visible = side == "TeamUp"
@@ -234,6 +234,11 @@ local function fill(switch: Switch)
 		switch.descLabel.Text = StatusEffects.richText(HeroStats.describeUltimate(ultimate), true)
 	end
 	fit(switch)
+	-- Only another description starts at the top: the menus fill the card again on every save update
+	-- (every few seconds in a fight), which must not take a reader back up.
+	if switch.descLabel.Text ~= before then
+		switch.scroll.CanvasPosition = Vector2.zero
+	end
 end
 
 local function makeTab(

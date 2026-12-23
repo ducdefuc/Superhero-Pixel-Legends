@@ -1,8 +1,10 @@
 --!strict
--- The MORE menu, opened from the left rail's MORE tile. It opens on a grid of six tiles: REWARDS
--- (RewardsPage: the login calendar, daily quests and achievements), CODES, SETTINGS (SettingsPage),
--- LEADERBOARD (LeaderboardPage), AUCTION HOUSE, and GUILD, which shows a coming-soon panel. Each tile
--- opens its page in the same window, with "<" back to the grid. Built on SuperheroTheme's Comic-Tech Arcade modal.
+-- The MORE menu, opened from the left rail's MORE tile. It opens on a grid of five tiles: REWARDS
+-- (RewardsPage: the login calendar, daily quests and achievements), CODES, LEADERBOARD
+-- (LeaderboardPage), AUCTION HOUSE, and GUILD, which shows a coming-soon panel. Each tile opens its
+-- page in the same window, with "<" back to the grid. SETTINGS (SettingsPage) opens in this window
+-- too, but only from the HUD's gear (owner, 2026-12-23), so it has no "<".
+-- Built on SuperheroTheme's Comic-Tech Arcade modal.
 --
 -- It talks to the server itself, on the "Rewards" remote (Server/Rewards/RewardsService): claims and
 -- codes go up, and "Claimed" or "Refused" come back. The numbers come with the player's data
@@ -37,7 +39,7 @@ export type Callbacks = {
 	onClose: () -> (),
 }
 
-type Page = "Hub" | "Rewards" | "Codes" | "Settings" | "Leaderboard" | "Auction" | "Guild"
+export type Page = "Hub" | "Rewards" | "Codes" | "Settings" | "Leaderboard" | "Auction" | "Guild"
 
 type TileSpec = {
 	page: Page,
@@ -67,15 +69,6 @@ local TILES: { TileSpec } = {
 		icon = UiIcons.MoreMenu.Codes,
 		top = Color3.fromRGB(132, 52, 160),
 		deep = Color3.fromRGB(58, 20, 82),
-		live = true,
-	},
-	{
-		page = "Settings",
-		title = "SETTINGS",
-		subtitle = "SPEED, AUTO, EFFECTS, MUSIC AND SOUND",
-		icon = UiIcons.MoreMenu.Settings,
-		top = Color3.fromRGB(52, 82, 148),
-		deep = Color3.fromRGB(22, 34, 72),
 		live = true,
 	},
 	{
@@ -182,7 +175,7 @@ local function showPage(menu: MoreMenu, page: Page)
 	end
 	menu.modal.titleLabel.Text = TITLES[page] or "MORE"
 	if menu.modal.backButton then
-		menu.modal.backButton.root.Visible = page ~= "Hub"
+		menu.modal.backButton.root.Visible = page ~= "Hub" and page ~= "Settings"
 	end
 	local soon = SOON[page]
 	if soon then
@@ -635,8 +628,9 @@ function MoreMenu.create(menuLayer: Frame, callbacks: Callbacks): MoreMenu
 	return menu
 end
 
-function MoreMenu.open(menu: MoreMenu)
-	showPage(menu, "Hub")
+-- Opens on `page` (the gear's "Settings"), or on the hub.
+function MoreMenu.open(menu: MoreMenu, page: Page?)
+	showPage(menu, page or "Hub")
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
 	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()

@@ -5,8 +5,8 @@
 -- Only a full clear awards gear. Each win adds
 -- gems, ore and emblem tokens to the run's pile and only rarely drops gear: each boss has three
 -- Secret pieces and one Divine (DROP_ODDS). Beating all ten gives a CELESTIAL SEED every time, and
--- seeds craft any boss's Divine (CRAFT_SEEDS). The first full clear pays FIRST_CLEAR once. Numbers
--- marked as proposals are Claude's, starting values for the balance pass.
+-- seeds craft any boss's Divine (CRAFT_SEEDS) in CELESTIAL CRAFTING. Numbers marked as proposals are
+-- Claude's, starting values for the balance pass.
 
 local BossRushConfig = {
 	-- The StagePlan key and difficulty a run is fought with (BattleTypes.StagePlan).
@@ -45,9 +45,6 @@ local BossRushConfig = {
 	-- Ore cut to about 0.3 times on 2026-12-16 with Story's Nightmare (was 10 to 28, by 2).
 	BOSS_ORE = { 3, 4, 4, 5, 5, 6, 7, 7, 8, 8 } :: { number },
 	BOSS_TOKENS = { 1, 1, 1, 1, 2, 2, 2, 2, 3, 3 } :: { number },
-
-	-- Paid once, the first time all ten bosses are beaten in one run (owner).
-	FIRST_CLEAR = { gems = 2500, emblemTokens = 10, ore = 200 },
 
 	-- CELESTIAL SEED (owner): every run that beats all ten gives SEEDS_PER_CLEAR, guaranteed, and
 	-- CRAFT_SEEDS of them craft the Divine piece of the boss the player picks (proposal: 5), its

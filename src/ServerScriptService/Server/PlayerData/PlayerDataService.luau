@@ -510,7 +510,7 @@ function PlayerDataService.track(player: Player, stat: string, amount: number)
 	end
 end
 
--- MORE > SETTINGS' INFINITE: RESTART AT WAVE: whether clearing `wave` sends the player's Infinite
+-- SETTINGS' INFINITE: RESTART AT WAVE: whether clearing `wave` sends the player's Infinite
 -- run back to wave 1. If it does, the save's checkpoint goes back to wave 1 too (the best wave
 -- stays).
 function PlayerDataService.restartsAfter(player: Player, wave: number): boolean
@@ -531,7 +531,7 @@ function PlayerDataService.saveSettings(player: Player, speed: number, auto: boo
 	end
 end
 
--- MORE > SETTINGS: keeps one GAME switch or AUDIO volume (SettingsConfig.set) for next time.
+-- SETTINGS: keeps one GAME switch or AUDIO volume (SettingsConfig.set) for next time.
 -- Returns whether it did.
 function PlayerDataService.saveSetting(player: Player, key: unknown, value: unknown): boolean
 	local data = dataOf(player)
