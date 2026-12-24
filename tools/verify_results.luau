@@ -65,7 +65,7 @@ local function run()
 	task.wait(0.2)
 	assert(#fights == 2 and fights[2] == win.key, "repeat changed stage")
 	local last = table.clone(win)
-	last.key = "1-9-7"
+	last.key = "1-10-6"
 	Story.showResult(menu, last)
 	Story.autoContinue(menu, "Next", 0.06)
 	task.wait(0.2)

@@ -1,4 +1,4 @@
-"""Claude's plan for the gear pieces (story Act 1's 81 and Reptile's Scaly Plate, story Act 2's 63, the 40 Boss Rush pieces,
+"""Claude's plan for the gear pieces (story Act 1's 90, story Act 2's 70, the 40 Boss Rush pieces,
 the 30 Origin Boss pieces, the 18 World Boss pieces and the 20 Raid pieces, planned in RD2): their stats, their passives and the
 Mythic pieces' abilities (docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
 
@@ -64,6 +64,8 @@ SAME_TARGET = 0.13  # what a same-target stack of 6% a hit, up to 24%, averages
 FALL_SAVE = 1.6  # a once-a-wave save from falling: a front hero would fall about every other round
 CLEANSE = 0.25  # ending one debuff on the front hero
 IMMUNE_SLOW = 0.6  # Slows avoided a round
+BURN_COST = 0.045  # max HP a front hero loses to Burns and Poisons a round, where the enemies use them
+BACK_DAMAGE = 0.2  # share of a front hero's damage taken that a damage dealer behind it takes
 
 
 # Pricers: each returns BP for one use.
@@ -129,7 +131,7 @@ def G(act, gear_id, stats, passive, ability=None, boss=None, origin=None, planne
 
 ACTS = {1: "Cowseye", 2: "Bosspin", 3: "Cross Skeleton", 4: "Jobmaster, Cold Soldier", 5: "Red Skeleton",
         6: "Zapper, Rino", 7: "Condor, Gravelman, Electric", 8: "Stinger, Enigma, Dr. Squid",
-        9: "Hob, Green Imp, Mister Positive, the Symbiote"}
+        9: "Mister Positive, the Symbiote", 10: "Reptile, Hob, Green Imp"}
 # Boss Rush (act 0, owner 2026-12-13): its ten bosses in order, four pieces each (three Secret, one Divine).
 BOSS_RUSH = ["Teflan", "Hargender", "Gameon", "Ezzon", "Nezzran", "Onege", "Zyraan", "Tiamout", "Scataan", "Arish"]
 
@@ -390,39 +392,66 @@ G(8, "DrSquidsMechanicalArms", W("attackSpeed"),
           "enemies are Slowed 15% for 4 s.", 24, hit(6.4) + debuff("Slow", 4, 0.15, enemies=2),
           "Four steel arms shoot out, two slam each enemy, and the claws drag at them as they pull back."))
 
-# ---------------------------------------------------------------- Act 9 · Hob, Green Imp, Mister Positive, the Symbiote
-G(9, "OscorpPlasmaRifle", W(),
-  Passive("Heat Sink", "Each enemy it finishes: +1% damage until the battle ends (up to 5%).", points=stat("attack", 0.045), note="about +4.5% on average over a battle"))
+# ---------------------------------------------------------------- Act 9 · Mister Positive and the Symbiote: Chinatown
 G(9, "InnerDemonMask", S("critDamage"),
   Passive("Bared Teeth", "Below 50% HP: +8% crit chance.", points=stat("critChance", 0.08, LOW)))
-G(9, "OscorpExperimentalArmor", A(),
-  Passive("Reactive Lining", "Every 4th hit it takes ends a debuff on it and heals it 1.2% of its max HP.", bp=HITS / 4 * (heal(0.012) + CLEANSE), note="a guess: what ending a debuff is worth"))
 G(9, "CorruptedEnergyCrystal", S("energyGain", "special"),
   Passive("Fault Line", "When another hero uses its ultimate, the enemy with the most HP takes 0.55x attack.", bp=OTHER_ULTS * hit(0.55)))
-G(9, "HobsFlamingSword", W("critChance"),
-  Passive("Wildfire", "Every 5th attack Burns its target (10% of attack a second, 4 s), and when a Burning enemy falls, every enemy in place Burns (10%, 3 s).", bp=ATTACKS / 5 * debuff("Burn", 4, 0.1) + BURNING_KILLS * debuff("Burn", 3, 0.1, enemies=3)))
-G(9, "GreenImpsPumpkinBombs", W("special"),
-  Passive("Three Mean Grins", "Its ultimate also throws three pumpkin bombs at random enemies, 0.9x attack each.",
-          bp=hit(3 * 0.9 * 0.9)))
 G(9, "MisterPositivesDarkEnergyBlade", W("lifesteal"),
   Passive("Negative Edge", "Its first attack on each enemy Weakens it 15% for 3 s.",
           bp=NEW_ENEMIES * debuff("Weaken", 3, 0.15)))
-G(9, "GreenImpsGlider", S("attackSpeed", "dodge"),
-  Passive("Pedal Down", "At the start of each wave: Haste 20% for 4 s and 8 energy.", bp=buff("Haste", 4, 0.2) + energy(8)),
-  Ability("Buzzsaw Flyby", "The glider sweeps the line: 2x attack to every enemy in place, and the wearer rides the "
-          "slipstream: Haste 20% for 3 s.", 20, hit(2, 3) + buff("Haste", 3, 0.2),
-          "The glider screams across the line trailing buzzsaw blades, then swings back under the wearer in a green "
-          "streak."))
 G(9, "SymbiotesLivingArmor", A("lifesteal"),
   Passive("Feed and Cling", "It heals 4.5% of the damage it deals (lifesteal), and once a wave, when it would fall, it's left at 10% HP instead.", points=4.5 * LIFESTEAL, bp=FALL_SAVE, note="a guess: how often it saves the hero"),
   Ability("Black Graft", "Tendrils lash every enemy in place for 1.5x attack, then wrap the wearer: it heals 10% of "
           "its max HP and gets a Shield of 7%.", 20, hit(1.5, 3) + heal(0.1) + shield(0.07),
           "Black tendrils burst out of the armor, whip across the enemies and pull back around the wearer."))
+# The chapter split (owner, 2026-12-24): chapter 9 had two places and became chapters 9 and 10. These are new.
+G(9, "InnerDemonsDao", W(),
+  Passive("Masked Rush", "Its first attack each wave also cuts every other enemy in place: 0.55x attack each.",
+          bp=hit(0.55, 2)))
+G(9, "InnerDemonSuit", A(),
+  Passive("No Witnesses", "Each enemy it finishes gives it Guard 16% for 3 s.", bp=KILLS * buff("Guard", 3, 0.16)))
+G(9, "DemonLanternCharm", S("special"),
+  Passive("Lantern Light", "At the start of each wave, it heals the hero with the least HP 4.5% of its max HP.",
+          bp=heal(0.045)))
+G(9, "DemonMaskStaff", W("critChance"),
+  Passive("Hollow Eyes", "Its crits leave their target in Despair for 1.6 s (25% less damage, and its special charges at "
+          "half speed).", bp=CRITS * debuff("Despair", 1.6)))
+G(9, "MisterPositivesSuit", A("attack"),
+  Passive("Light and Dark", "Above 50% HP, it deals 10% more damage. Below 50% HP, it takes 8% less damage.",
+          points=stat("attack", 0.1, 1 - LOW) + stat("damageReduction", 0.08, LOW)))
+
+# ---------------------------------------------------------------- Act 10 · Hob, Reptile and Green Imp: Oscorp
+G(10, "OscorpPlasmaRifle", W(),
+  Passive("Heat Sink", "Each enemy it finishes: +1% damage until the battle ends (up to 5%).", points=stat("attack", 0.045), note="about +4.5% on average over a battle"))
+G(10, "OscorpExperimentalArmor", A(),
+  Passive("Reactive Lining", "Every 4th hit it takes ends a debuff on it and heals it 1.2% of its max HP.", bp=HITS / 4 * (heal(0.012) + CLEANSE), note="a guess: what ending a debuff is worth"))
+G(10, "HobsFlamingSword", W("critChance"),
+  Passive("Wildfire", "Every 5th attack Burns its target (10% of attack a second, 4 s), and when a Burning enemy falls, every enemy in place Burns (10%, 3 s).", bp=ATTACKS / 5 * debuff("Burn", 4, 0.1) + BURNING_KILLS * debuff("Burn", 3, 0.1, enemies=3)))
+G(10, "GreenImpsPumpkinBombs", W("special"),
+  Passive("Three Mean Grins", "Its ultimate also throws three pumpkin bombs at random enemies, 0.9x attack each.",
+          bp=hit(3 * 0.9 * 0.9)))
+G(10, "GreenImpsGlider", S("attackSpeed", "dodge"),
+  Passive("Pedal Down", "At the start of each wave: Haste 20% for 4 s and 8 energy.", bp=buff("Haste", 4, 0.2) + energy(8)),
+  Ability("Buzzsaw Flyby", "The glider sweeps the line: 2x attack to every enemy in place, and the wearer rides the "
+          "slipstream: Haste 20% for 3 s.", 20, hit(2, 3) + buff("Haste", 3, 0.2),
+          "The glider screams across the line trailing buzzsaw blades, then swings back under the wearer in a green "
+          "streak."))
 # Added after the sheet (owner, 2026-12-13: an Epic armor for the last chapter, its own picture).
-G(9, "ReptilesScalyPlate", A("damageReduction"),
+G(10, "ReptilesScalyPlate", A("damageReduction"),
   Passive("Shed Skin", "The first time each wave it drops below 50% HP, it sheds its outer scales: it ends one debuff "
           "on itself and gets a Shield of 3% of its max HP and Guard 10% for 3 s.",
           bp=CLEANSE + shield(0.03) + buff("Guard", 3, 0.1)))
+# New with the chapter split (owner, 2026-12-24).
+G(10, "OscorpHazardSuit", A(),
+  Passive("Sealed Seams", "It can't be Burned or Poisoned.", bp=heal(BURN_COST),
+          note="a guess: what Burns and Poisons cost a front hero a round"))
+G(10, "OscorpKeycard", S("dodge"),
+  Passive("Slip Past Security", "Each attack it dodges gives it 7 energy.", bp=DODGES * energy(7)))
+G(10, "GreenImpsSerum", S("attack", "critDamage"),
+  Passive("Mad Genius", "It deals 13% more damage, but takes 8% more damage.",
+          points=stat("attack", 0.13) - stat("damageReduction", 0.08, BACK_DAMAGE),
+          note="priced on a damage dealer, who takes a fifth of what a front hero does"))
 
 
 # ---------------------------------------------------------------- Boss Rush (act 0)
@@ -1190,8 +1219,9 @@ G(0, "DemisesAmulet", S("special", "critChance"),
 # Epic, then two Legendary and one Mythic (Claude's reading: the owner's tables give no rarity). A piece's act doesn't
 # make it stronger (owner, 2026-12-10), so the budgets are Act 1's.
 ACT2 = {1: "Klav", 2: "Mpaku", 3: "Death Monger", 4: "Whirlgust, Whip Hero", 5: "Beatle Hero, Phantom",
-        6: "Vasp Hero, Yellowcoat", 7: "Snow Tempest, Titanium Guy, Red Dynamo",
-        8: "Living Beam, Fire Force, Metal Monger", 9: "Radioactive Guy, Aldich Kian, Ezzkil Sten, Canto"}
+        6: "Barber, Yellowcoat", 7: "Snow Tempest, Titanium Guy, Red Dynamo",
+        8: "Living Beam, Fire Force, Metal Monger", 9: "Radioactive Guy, Ezzkil Sten, Aldich Kian",
+        10: "Canto"}
 # Guesses for the new parts, for the balance pass:
 STORY_SPECIALS = 2.0  # enemy specials used a round in a story stage (three enemies in place, each every 8 to 12 s)
 ABOVE_75 = 0.3  # share of the hits a front hero takes while above 75% HP
@@ -1199,6 +1229,7 @@ BELOW_30 = 0.2  # share of its damage dealt to enemies below 30% HP
 NEXT_ALIVE = 0.9  # a late or second strike still finds its enemy
 BATTLE_ROUNDS = 3  # rounds in a story battle, for what happens once at its start
 LEAST_HP_SHARE = 0.55  # share of the enemies' damage that goes to the hero with the least HP
+SHIELDED = 0.25  # share of a round a front hero keeps a small Shield up
 LOW_HEROES = 0.6  # heroes below 40% HP at any time, on average, when the team needs it
 
 
@@ -1334,7 +1365,7 @@ G2(5, "RealitySeverer", W("critDamage"),
            "Everything goes still; a thin white line crosses the screen from edge to edge, the world slips along it for "
            "a moment, and it snaps back as the cut lands on everyone."))
 
-# --- Chapter 6 · Vasp Hero and Yellowcoat: growing, shrinking and stingers
+# --- Chapter 6 · Barber and Yellowcoat: growing, shrinking and stingers
 G2(6, "PymParticleCapsule", S("maxHp"),
    Passive("Crack the Capsule", "The first time each wave it drops below 40% HP, it gets a Shield of 6% of its max HP.",
            bp=shield(0.06)))
@@ -1412,15 +1443,7 @@ G2(8, "IronMongerWarplate", A("energyGain"),
            "Racks open on the suit: six rockets corkscrew up and drop on the enemies one by one, then the chest cannon "
            "fires one thick beam through the strongest."))
 
-# --- Chapter 9 · Radioactive Guy, Aldich Kian, Ezzkil Sten and Canto: Extremis and the Ten Rings
-G2(9, "InitiatesSignet", S("energyGain"),
-   Passive("First Lesson", "It starts each battle with 20 energy.", bp=energy(20) / BATTLE_ROUNDS,
-           note="a guess: a battle of three rounds"))
-G2(9, "JadeExecutionBlade", W(),
-   Passive("Final Cut", "It deals 25% more damage to enemies below 30% HP.", points=stat("attack", 0.25, BELOW_30)))
-G2(9, "TenRingsSentinelArmor", A("damageReduction"),
-   Passive("Sentinel's Oath", "While it stands, the hero with the least HP takes 8% less damage.",
-           points=stat("damageReduction", 0.08, LEAST_HP_SHARE)))
+# --- Chapter 9 · Radioactive Guy, Ezzkil Sten and Aldich Kian: Extremis
 G2(9, "ExtremisReactorCore", S("critDamage", "attack"),
    Passive("Runaway Heat", "It deals 1.7% more damage for each second it isn't hit (up to 17%).",
            points=stat("attack", 0.17, UNHIT)))
@@ -1431,13 +1454,51 @@ G2(9, "ExtremisOverlordArmor", A("lifesteal"),
    Passive("Too Hot to Touch", "When it's hit (at most once every 3 s), its attacker Burns (12% of attack a second, "
            "3 s). While below 50% HP, it regenerates 1.2% of its max HP a second.",
            bp=12 / 3 * debuff("Burn", 3, 0.12) + heal(LOW * 12 * 0.012)))
-G2(9, "SovereignsTenRings", S("special", "energyGain"),
+# New with the chapter split (owner, 2026-12-24). The Mythic's picture, a pair of molten dragon heads, is the owner's pick.
+G2(9, "ExtremisInjector", W(),
+   Passive("Hot Dose", "Every 5th attack heals it 2.2% of its max HP.", bp=ATTACKS / 5 * heal(0.022)))
+G2(9, "ScorchedDogTags", S("maxHp"),
+   Passive("Got Your Back", "When another hero drops below 50% HP (once per hero each wave), that hero regenerates 2.8% "
+           "of its max HP a second for 4 s.", bp=ALLY_LOW * heal(0.028 * 4)))
+G2(9, "ContainmentVest", A("lifesteal"),
+   Passive("Vent the Heat", "Every 6th hit it takes vents its heat: every enemy in place Burns (14% of attack a second, "
+           "3 s).", bp=HITS / 6 * debuff("Burn", 3, 0.14, enemies=3)))
+G2(9, "DragonfireFists", W("attackSpeed"),
+   Passive("Second Bite", "Every 3rd attack, the other fist bites too: 0.55x attack to the target, and it Burns (15% of "
+           "attack a second, 3 s).", bp=ATTACKS / 3 * (hit(0.55) + debuff("Burn", 3, 0.15))),
+   Ability("Twin Dragon Dance", "The two dragons fly off the fists and cross the line one after the other, 1x attack to "
+           "every enemy in place each, and leave it on fire: every enemy in place Burns (30% of attack a second, 4 s).",
+           26, hit(1, 3) * 2 + debuff("Burn", 4, 0.3, enemies=3),
+           "The fists roar and two molten dragons fly out of them. The first sweeps low through the enemies from the "
+           "front, the second dives back over them, and where they cross, columns of fire shoot up under every enemy."))
+
+# --- Chapter 10 · Canto: the Ten Rings
+G2(10, "InitiatesSignet", S("energyGain"),
+   Passive("First Lesson", "It starts each battle with 20 energy.", bp=energy(20) / BATTLE_ROUNDS,
+           note="a guess: a battle of three rounds"))
+G2(10, "JadeExecutionBlade", W(),
+   Passive("Final Cut", "It deals 25% more damage to enemies below 30% HP.", points=stat("attack", 0.25, BELOW_30)))
+G2(10, "TenRingsSentinelArmor", A("damageReduction"),
+   Passive("Sentinel's Oath", "While it stands, the hero with the least HP takes 8% less damage.",
+           points=stat("damageReduction", 0.08, LEAST_HP_SHARE)))
+G2(10, "SovereignsTenRings", S("special", "energyGain"),
    Passive("All Ten", "Its ultimate also sends out all ten rings: each strikes a random enemy for 0.35x attack.",
            bp=hit(0.35, 10) * 0.95),
    Ability("Ten as One", "The ten rings sweep the line as one, 2.4x attack to every enemy in place, then close around "
            "the team: every hero gets a Shield of 6% of its max HP.", 30, hit(2.4, 3) + price.SHIELD * 0.06,
            "Ten rings fly out spinning in a line and sweep over the enemies in one whirl of gold and blue light, then "
            "each hero is closed in a bright ring."))
+# New with the chapter split (owner, 2026-12-24).
+G2(10, "TempleGuardHalberd", W("critDamage"),
+   Passive("Hold the Gate", "When an enemy uses its special, it answers with a 0.85x attack strike.",
+           bp=STORY_SPECIALS * hit(0.85)))
+G2(10, "JadeDragonStaff", W("energyGain"),
+   Passive("Jade Spirit", "Every 7 s, the jade dragon strikes the enemy with the most HP for 0.9x attack and heals the "
+           "hero with the least HP 2% of its max HP.", bp=12 / 7 * (hit(0.9) + heal(0.02))))
+G2(10, "CantosRoyalRobe", A("energyGain"),
+   Passive("Ring Ward", "At the start of each wave and each time it uses its ultimate, it gets a Shield of 5% of its max "
+           "HP. While it has a Shield, it takes 8% less damage.", bp=shield(0.05) * 2,
+           points=stat("damageReduction", 0.08, SHIELDED), note="a guess: how long the Shields last"))
 
 # ---------------------------------------------------------------- checks and the doc
 def read_gear():
@@ -1445,7 +1506,7 @@ def read_gear():
     text = open(path, encoding="utf-8").read()
     out = {}
     for m in re.finditer(r'\t(\w+) = \{\n\t\tname = "([^"]+)",\n\t\tslot = "(\w+)",\n\t\trarity = "(\w+)",\n'
-                         r'\t\tact = (\d),\n(?:\t\tstoryAct = (\d),\n)?\t\tmain = "(\w+)",\n(?:\t\tfavored = "(\w+)",\n)?(\t\talways = true,\n)?'
+                         r'\t\tact = (\d+),\n(?:\t\tstoryAct = (\d),\n)?\t\tmain = "(\w+)",\n(?:\t\tfavored = "(\w+)",\n)?(\t\talways = true,\n)?'
                          r'(?:\t\tpassive = \{\n\t\t\tname = "([^"]+)")?', text):
         stats = S(m.group(7), m.group(8), m.group(9) is not None)
         out[m.group(1)] = {"name": m.group(2), "slot": m.group(3), "rarity": m.group(4), "act": int(m.group(5)),

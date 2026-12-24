@@ -167,8 +167,8 @@ special's `fan` or `slam`, so name the ones of those that point somewhere in `mi
 (`"mirror": ["effect", "hitEffect", "fan"]`) and the cut turns them round, to point the way the enemy strikes.
 Enemies without art stay colored blocks.
 
-Act 2's (2026-12-24) are cut from `src/assets/Story_Mode/Act_2/Chapter_1/` to `Chapter_9/` the same way. Chapter 9 has
-two sets of goons, one for each of its maps. Five were redrawn the same day; the first sheets that still give
+Act 2's (2026-12-24) are cut from `src/assets/Story_Mode/Act_2/Chapter_1/` to `Chapter_9/` the same way. `Chapter_9/`
+holds chapter 10's enemies and map too: the two were one chapter until later that day (act 1's as well). Five were redrawn the same day; the first sheets that still give
 effects (`effectsSheet`, `oldEffects`) are in `Act_2/Old_effects/`.
 
 An enemy's id can't be a hero's id: the cut images share one folder (`{id}.png`, `{id}Effect.png`
@@ -192,7 +192,7 @@ front of the enemy as it fires (Cowseye's), `card` is what flies at each hero it
 a card or a slam, the enemy's `hitEffect` bursts on the hero if it has one.
 A story chapter's map is a background (`backgrounds` in `heroes.json`, such as `HellsKitchen`): the
 battle's background in its stages and the map in the story menu. A stage can have its own
-(`background` on the stage in StoryDefinitions): chapter 9's Oscorp stages use `OscorpLab`.
+(`background` on the stage in StoryDefinitions); none has one since chapter 9 was split (2026-12-24).
 
 **Where a map's floor begins (2026-12-24):** the fighters' upper row stands 69% of the way down the picture and the
 lower one 80% (`BattleLayout.ROW_FEET_Y`), on every map. **A map's floor should begin 61 to 66% of the way down**, like
@@ -249,7 +249,8 @@ pieces. A piece drawn later on a picture of its own goes in its act's `extras`
 (`{"source", "item"}`): the cut takes the whole picture as the piece and puts it in its own
 `cell`-pixel square, `Gear_<id>.png` (Reptile's Scaly Plate, chapter 9, 2026-12-13).
 The `sheets` block cuts boss item sheets (Boss Rush, Origin Boss, World Boss, Raids) and act 2's nine item sheets
-(atlases `Act2Chapter1` to `Act2Chapter9`, seven pieces each) the same way, a
+(atlases `Act2Chapter1` to `Act2Chapter9`, seven pieces each) and the four sheets of new pieces from the chapter split
+(`Act1Chapter9New`, `Act1Chapter10New`, `Act2Chapter9New`, `Act2Chapter10New`) the same way, a
 `columns` x `rows` grid in the order of its `items`. A `null` item is a cell that isn't a piece (a
 World Boss sheet's loot bag, cut for the BAG by `tools/ui/make_world_boss_art.py`), and it gets no square. An item
 named in two cells is one piece drawn in two halves (Thunderlash Gauntlets).

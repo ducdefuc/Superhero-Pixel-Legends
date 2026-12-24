@@ -251,6 +251,18 @@
     "assetId": "rbxassetid://133161055804131",
     "sha256": "3d6dac57f406890083e9fbd526cd9cd1ce85cd477fa606a5bff0e556e2874fe2"
   },
+  "AldichKianUltDragon.png": {
+    "assetId": "rbxassetid://113951257155638",
+    "sha256": "c5e6dc945845098c1bb7ba58ba9b9971e4e6f08214c22afddb9370c2e93640ad"
+  },
+  "AldichKianUltDragonBurst.png": {
+    "assetId": "rbxassetid://94614247662694",
+    "sha256": "6783bfeaafa5c1ec00d50e9b74c41b19927211a620a8f11819b5119a8c093a8f"
+  },
+  "AldichKianUltDragonPillar.png": {
+    "assetId": "rbxassetid://113969422750744",
+    "sha256": "729a11e0f260e8ca7d94b1aee6d69b10cc504668d2f1ed30435991a45370fd86"
+  },
   "AldichKianUltFan.png": {
     "assetId": "rbxassetid://113361867056975",
     "sha256": "0d826c6fa781cfe8af62d44371cbb7ba26b2895d153a9d6431d9d7f006f7e02f"
@@ -702,6 +714,34 @@
   "AzureMarvelUltStar.png": {
     "assetId": "rbxassetid://112734529126962",
     "sha256": "d6a5397ee494ebdb9579e9c6966bd1e74e5c4eea1d2ad5e8f939c7de0d9ab999"
+  },
+  "BarberElite.png": {
+    "assetId": "rbxassetid://75222341752720",
+    "sha256": "fde2572eb88ad15e12f4eb7d1677431982d9a12a1d16202fb74ca29cd7374625"
+  },
+  "BarberEliteCard.png": {
+    "assetId": "rbxassetid://83874539425595",
+    "sha256": "0ce981942b533efbc863a949ce48aeb1d7f81c093e4a1ad84783e6be9faa82d1"
+  },
+  "BarberEliteEffect.png": {
+    "assetId": "rbxassetid://109090998611410",
+    "sha256": "83416e105ca1ece90bca70eadd99a3a8a4ae53b9b8501aa0da749a616144b096"
+  },
+  "BarberEliteHitEffect.png": {
+    "assetId": "rbxassetid://130944011112306",
+    "sha256": "0a4c049dbd87a196fa340edb0c9a7f1d26a728410c78b5b6abde73faf81778ec"
+  },
+  "BarberEliteIcon.png": {
+    "assetId": "rbxassetid://114394707308464",
+    "sha256": "b3289be89beb4cf85f1f826d8c6463c6f226e2028cb9a61177a472edff1ea7da"
+  },
+  "BarberEliteUltBurst.png": {
+    "assetId": "rbxassetid://128901105275994",
+    "sha256": "4796c661c71cadb36ba42a47b7d289a4ad7a24b3d82183eb90245ad1355832df"
+  },
+  "BarberEliteUltCard.png": {
+    "assetId": "rbxassetid://140594844214587",
+    "sha256": "3a3f01f6f53e76b9a947a2ee975d655d37d79acf827234564493742ce5507278"
   },
   "BatonThug.png": {
     "assetId": "rbxassetid://75996828619949",
@@ -4251,9 +4291,21 @@
     "assetId": "rbxassetid://126660508697791",
     "sha256": "1c8586f43ddfce6bbc717894a6b70d91bdbf9a2890476f8ede815f9cbb801143"
   },
+  "Gear_Act1Chapter10New.png": {
+    "assetId": "rbxassetid://98144574541091",
+    "sha256": "b8e4179b66a56a4fb4b5a2381421ee2213e637cb05dd2d0a67fe5fe2f10c28bf"
+  },
+  "Gear_Act1Chapter9New.png": {
+    "assetId": "rbxassetid://121818472753488",
+    "sha256": "d76c8d622508e49916a9ea529af36b8a89d5b159e7d8cd5a31ae3251056ba4ae"
+  },
   "Gear_Act2Chapter1.png": {
     "assetId": "rbxassetid://129004689143685",
     "sha256": "29524403d71d639388ca0b5d6272b196e7512a9ca45182a940559e0967ec1f9a"
+  },
+  "Gear_Act2Chapter10New.png": {
+    "assetId": "rbxassetid://97725120335741",
+    "sha256": "db52e4fae236dc7c87bfbb2316ef09098c04efd3d64d2c02a5a9e7fa6bcca641"
   },
   "Gear_Act2Chapter2.png": {
     "assetId": "rbxassetid://118381340738518",
@@ -4286,6 +4338,10 @@
   "Gear_Act2Chapter9.png": {
     "assetId": "rbxassetid://76085409390411",
     "sha256": "3546f6d7320591ae76bbbe9e5e0e0e939ea219788751ff70971ce7277bde0304"
+  },
+  "Gear_Act2Chapter9New.png": {
+    "assetId": "rbxassetid://85216841105710",
+    "sha256": "22ba83182774c4340e031b1faead5ad9dc817e59da7298bcc4a31d1709f59b7d"
   },
   "Gear_BossRushArish.png": {
     "assetId": "rbxassetid://108154325509759",
@@ -12570,34 +12626,6 @@
   "TurbinePlant.png": {
     "assetId": "rbxassetid://121804671201748",
     "sha256": "b48a69c898548ec76b00eca0fb17c152ff311e6f8234b118ca9f5194d32a5063"
-  },
-  "VaspHero.png": {
-    "assetId": "rbxassetid://75222341752720",
-    "sha256": "fde2572eb88ad15e12f4eb7d1677431982d9a12a1d16202fb74ca29cd7374625"
-  },
-  "VaspHeroCard.png": {
-    "assetId": "rbxassetid://83874539425595",
-    "sha256": "0ce981942b533efbc863a949ce48aeb1d7f81c093e4a1ad84783e6be9faa82d1"
-  },
-  "VaspHeroEffect.png": {
-    "assetId": "rbxassetid://109090998611410",
-    "sha256": "83416e105ca1ece90bca70eadd99a3a8a4ae53b9b8501aa0da749a616144b096"
-  },
-  "VaspHeroHitEffect.png": {
-    "assetId": "rbxassetid://130944011112306",
-    "sha256": "0a4c049dbd87a196fa340edb0c9a7f1d26a728410c78b5b6abde73faf81778ec"
-  },
-  "VaspHeroIcon.png": {
-    "assetId": "rbxassetid://114394707308464",
-    "sha256": "b3289be89beb4cf85f1f826d8c6463c6f226e2028cb9a61177a472edff1ea7da"
-  },
-  "VaspHeroUltBurst.png": {
-    "assetId": "rbxassetid://128901105275994",
-    "sha256": "4796c661c71cadb36ba42a47b7d289a4ad7a24b3d82183eb90245ad1355832df"
-  },
-  "VaspHeroUltCard.png": {
-    "assetId": "rbxassetid://140594844214587",
-    "sha256": "3a3f01f6f53e76b9a947a2ee975d655d37d79acf827234564493742ce5507278"
   },
   "VibraniumGuardian.png": {
     "assetId": "rbxassetid://117599378954255",

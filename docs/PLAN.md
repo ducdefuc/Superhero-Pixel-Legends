@@ -124,8 +124,8 @@ only changes which enemies come, when the fight ends and what it rewards.
 - **Hard mode:** proposal: each chapter gets a Hard version with stronger enemies and better rewards,
   unlocked by clearing its Normal version. It could come after the first release if time is short.
 - **Saved:** cleared stages, stars per stage, the chapters unlocked.
-- **Built:** all of Act 1, its nine chapters playable, with three difficulties (owner, 2026-12-11):
-  see "Story mode: Chapter 1" and "Story mode: chapters 2 to 9" under the build order.
+- **Built:** all of Acts 1 and 2, ten chapters each, with three difficulties: see "Story mode: Chapter 1", "Story
+  mode: chapters 2 to 9", "Story mode: Act 2" and "Ten chapters an act" under the build order.
 
 ### DPS dummy (first release)
 
@@ -3009,7 +3009,7 @@ panel.
 The owner's plan: Act 1, STREET LEGENDS, has nine chapters (1 STREET JUSTICE, 2 CRIMINAL EMPIRE,
 3 WAR FOR HIRE, 4 HYDRA RISING, 5 HYDRA SUPREMACY, 6 HEAVY HITTERS, 7 HIGH VOLTAGE, 8 MECHANICAL
 MADNESS, 9 OSCORP NIGHTMARES). Each chapter's stages follow the owner's sketch, read as a path left
-to right: chapters 1 to 3 goons, goons, boss; 4 to 6 goons, goons, elite, goons, boss; 7 and 8
+to right (chapter 9 is chapters 9 and 10 since 2026-12-24: "Ten chapters an act"): chapters 1 to 3 goons, goons, boss; 4 to 6 goons, goons, elite, goons, boss; 7 and 8
 goons, elite, goons, elite, goons, boss; 9 goons, elite, goons, boss, elite, elite, boss (43
 stages). Every stage has 3 rounds:
 
@@ -3129,7 +3129,8 @@ playable shows on the map, locked, as COMING SOON.
 
 The owner added the art for the rest of Act 1: in `src/assets/Story_Mode/Act_1/Chapter_2` to
 `Chapter_9`, each chapter's map, goons, elites, bosses and item sheet (the item sheets moved there
-from `src/assets/Items`). All nine chapters can be played now, 43 stages.
+from `src/assets/Items`). All nine chapters can be played now, 43 stages. (Chapter 9 was split on 2026-12-24 and the
+act has 46 stages: "Ten chapters an act".)
 
 - **The chapters** (goons: the tank, the damage dealer, the support; levels on Normal):
 
@@ -4699,7 +4700,8 @@ lines, and the hint under the row stays inside the row's width.
 
 ### Story mode: Act 2 (2026-12-24)
 
-Act 2, TECHNOLOGICAL WARFARE: nine chapters and 42 stages (43 at first), after act 1's Nightmare. The owner gave the
+Act 2, TECHNOLOGICAL WARFARE, after act 1's Nightmare. It was built with nine chapters and has ten and 46 stages since
+the same day ("Ten chapters an act" below, which replaces chapter 9 in the table here). The owner gave the
 cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter) and the art in
 `src/assets/Story_Mode/Act_2`, and the powers of acts 2 to 5 the same day (`CONTENT_REBALANCE.md`,
 "Story over five acts"). Its rules are act 1's (chapter 1's section above).
@@ -4714,7 +4716,7 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   | 3 THE USURPER | `WakandanGate` | Rogue Wakandan Soldier, Vibranium Guardian, Wakandan Technician | DUSK PATROL (63), CRYSTAL SPIRE (64), GOLDEN CLAWS (66, boss Death Monger) |
   | 4 LIVE WIRE | `TurbinePlant` | Industrial Trooper, Powered Exosuit, Armor Engineer | LOADING DOCK (67), TURBINE HALL (68), EYE OF THE STORM (69, elite Whirlgust), COIL DECK (70), CRACK OF THE WHIP (72, boss Whip Hero) |
   | 5 PHASE SHIFT | `QuantumLab` | Phase Operative, Quantum Guardian, Quantum Technician | PARTICLE HALL (73), FLICKER ROOM (74), BEATLE STRIKE (75, elite Beatle Hero), BROKEN CORE (76), OUT OF PHASE (78, boss Phantom) |
-  | 6 SMALL WARS | `PymReactor` | Pym Soldier, Enlarged Trooper, Pym Scientist | SHRINK CHAMBER (79), GROWTH TANKS (80), SWARM WARNING (81, elite Vasp Hero), RED REACTOR (82), THE BIG STING (84, boss Yellowcoat) |
+  | 6 SMALL WARS | `PymReactor` | Pym Soldier, Enlarged Trooper, Pym Scientist | SHRINK CHAMBER (79), GROWTH TANKS (80), SWARM WARNING (81, elite Barber), RED REACTOR (82), THE BIG STING (84, boss Yellowcoat) |
   | 7 COLD WAR MACHINES | `ArmsFactory` | Armored Soldier, Heavy Assault Armor, Energy Technician | ASSEMBLY LINE (85), COLD SNAP (86, elite Snow Tempest), WEAPONS FLOOR (87), TITANIUM WALL (88, elite Titanium Guy), REACTOR ROW (89), RED THUNDER (91, boss Red Dynamo) |
   | 8 HOSTILE TAKEOVER | `DroneFactory` | Hammer Combat Drone, Heavy Hammer Drone, Maintenance Drone | DRONE BAY (92), LASER GRID (93, elite Living Beam), TEST RANGE (94), FIREPOWER DEMO (95, elite Fire Force), HEAVY DIVISION (96), THE LAST BID (98, boss Metal Monger) |
   | 9 MASTER OF THE RINGS | `ExtremisLab`, then `TenRingsTemple` | Extremis Soldier, Brute and Scientist; in the temple Ten Rings Warrior, Guardian and Mystic | INJECTION WARD (99), FALLOUT (100, elite Radioactive Guy), STOLEN ARMOR (101, elite Ezzkil Sten), MELTDOWN (103, boss Aldich Kian), JADE COURTYARD (105), THE TEN RINGS (107, boss Canto) |
@@ -4748,10 +4750,9 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   boss, and 100 at act 5 Nightmare's. Player XP stays at act 1 Nightmare's 858 at most (Infinite's
   rate), and the drop chances are unchanged, so act 2 Normal's are lower than act 1 Nightmare's. That's
   for the owner to judge.
-- **Achievements** (proposal): chapters 3, 6 and 9 of act 2, the act on Hard and on Nightmare, and its 378
-  stars. `RewardsConfig.STAR_MEASURES` counts each act's stars on their own, so a new act never moves an
+- **Achievements** (proposal): chapters 3 and 6 of act 2, the whole act on each difficulty, and all its stars. `RewardsConfig.STAR_MEASURES` counts each act's stars on their own, so a new act never moves an
   older one's goal.
-- **Gear:** seven pieces a chapter, 63 in all, and a material for each chapter (Vibranium Shard, Ironwood
+- **Gear:** seven pieces a chapter, 63 in all (70 with chapter 10), and a material for each chapter (Vibranium Shard, Ironwood
   Splinter, Kinetic Bead, Turbine Blade, Phase Prism, Pym Dust, Titanium Ingot, Targeting Chip, Ring
   Fragment; `GearMaterials`, icons from `tools/ui/make_icons.py`). See `GEAR_PLAN.md`, "Story Act 2".
 - **The maps' floors:** the owner saw heroes "flying" on five maps. Their floors began 68 to 74% of the way
@@ -4774,7 +4775,9 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   - The chapters' and stages' names, every stat and special, the round mixes and the levels.
   - The order inside chapters 7, 8 and 9, taken from the numbers in the art's file names. In chapter 9 the
     Extremis half comes first and Canto is the last boss; the owner's table names the Ten Rings first.
-  - Chapter 6's elite is Vasp Hero (owner, 2026-12-24). The table's Barber is in no stage.
+  - Chapter 6's elite is Barber, as in the owner's table (`BarberElite`). It was called Vasp Hero for part of
+    2026-12-24, until the owner told the two apart: the purple one is Barber, the yellow one Vasp Hero, who is in no
+    stage.
 - **First hit bursts (owner, 2026-12-24: "fix the hitburst"):** the first time a picture shows it takes
   about 0.33 s to appear, though it's preloaded, and a hit burst lasts 0.3 s, so 15 of 29 first bursts were
   never seen. `Client/Battle/WarmPictures.luau` now shows a one-pixel, nearly clear copy of each of a
@@ -4795,7 +4798,7 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
     down.
   - Everything Must Go and Whiplash still play the first sheets' bursts (`gearBlast`, `gearBurst`), so the
     gear looks as it did. The sheets those come from are in `src/assets/Story_Mode/Act_2/Old_effects/`.
-- **Chapter 9 has six stages (owner, 2026-12-24: "stage 2-9-6 elite is not apart of that story", "that storyline
+- **Chapter 9 had six stages before the split below (owner, 2026-12-24: "stage 2-9-6 elite is not apart of that story", "that storyline
   doesnt have an elite"):**
   - Ezzkil Sten is 2-9-3's elite now, in the Extremis lab with Extremis goons, in place of the goon stage
     BURNING HALLS. The old 2-9-6 is gone and Canto went from 2-9-7 to 2-9-6. The temple is stages 5 and 6.
@@ -4804,6 +4807,43 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
     Ezzkil Sten or Canto goes with him, so nobody has Canto as beaten who only beat the old 2-9-6.
     `tools/tests/StoryLayout_Test.luau` checks it.
 - **For act 3's art:** a map's floor should begin about 61 to 66% of the way down its picture.
+
+### Ten chapters an act (2026-12-24)
+
+Chapter 9 was in two places in both acts: Chinatown and Oscorp, the Extremis lab and the temple. The owner made each
+place a chapter of its own ("Would it be smarter to make 10 chapters instead of 9", then "lets do it"). Both acts now
+have 10 chapters and 46 stages: 138 stars a difficulty, 414 an act.
+
+- **The chapters** (in brackets each stage's level; **new** stages are goon stages between two old ones):
+
+  | Chapter | Map | Stages |
+  |---|---|---|
+  | 1-9 CHINATOWN DEMONS | `Chinatown` | DRAGON GATE (46), INNER DEMONS (47, elite Mister Positive), LANTERN STREET (48), BLACK TIDE (50, boss Symbiote) |
+  | 1-10 OSCORP NIGHTMARES | `OscorpLab` | **new** SECURITY LOBBY (50.5), SPECIMEN WING (51, elite), **new** HYBRID LAB (51.5), GLIDER HANGAR (52, elite Hob), **new** EXECUTIVE FLOOR (53), PUMPKIN NIGHT (54, boss Green Imp) |
+  | 2-9 EXTREMIS OUTBREAK | `ExtremisLab` | INJECTION WARD (99), FALLOUT (100, elite Radioactive Guy), **new** BURNING HALLS (100.5), STOLEN ARMOR (101, elite Ezzkil Sten), **new** CORE ACCESS (102), MELTDOWN (103, boss Aldich Kian) |
+  | 2-10 MASTER OF THE RINGS | `TenRingsTemple` | **new** THOUSAND STEPS (104), JADE COURTYARD (105), **new** INCENSE HALL (106), THE TEN RINGS (107, boss Canto) |
+
+- **Older stages kept their level,** and with it their power and their enemies.
+- **Gear:** 15 new pieces, 8 in act 1 and 7 in act 2, so every new chapter drops 7 to 9. The owner approved the art and
+  picked the Mythic, the Dragonfire Fists. The old chapter 9's pieces went to the chapter whose villain carries them. Two
+  new materials: Mask Shard (1-9) and Extremis Ember (2-9). See `GEAR_PLAN.md`, "Chapters 9 and 10".
+- **Pay:** chapter 10 pays ore like chapter 9 (`StoryConfig.ORE_CHAPTERS`), so the last bosses still pay 10 / 16 / 23 ore
+  in act 1 and 29 / 36 / 42 in act 2. A stage's place in its chapter sets its other pay (`StoryRules.payStep`), so
+  some moved stages pay a little more or less than before.
+- **Saves** move over once as they load (`SaveData.storyLayout` 2, `Progress.normalize`). A new goon stage takes the
+  stars of the old stage after it, so a finished act stays finished and nobody is locked out of a stage they had won.
+  Those players get no first-clear gems for it. A save starts with as much of a new material as it had of the old one.
+- **When publishing: restart all servers.** An older server deletes what it doesn't know as a save loads. A player who goes
+  from a new server back to one still on an older version would lose their chapter 10 wins and the two new materials for
+  good, and the older code can't be changed to prevent it. The same goes for any later change to the story's numbering.
+- **Achievements** count the chapters and stars from the story (`RewardsConfig`), so they followed by themselves.
+- **Tested in Studio:** `tools/tests/StoryLayout_Test.luau` (layout and saves), `tools/tests/StoryPay_Test.luau`,
+  `tools/gear/verify_act2.luau` and `tools/battle/verify_rebalance.luau`; 480 fights on the four chapters at the
+  recommended power, AUTO on, all won; the ability scene, the story map and CRAFT at computer size, the last two at
+  phone size too. Stages that don't exist are refused.
+- **Claude's proposals (the owner decides):** the new stages' names and levels, how stars and materials move, and the new
+  pieces' names, rarities, stats and passives.
+- **Acts 3 to 5:** plan ten chapters with one place, one gang and one story each.
 
 ## After the first release
 
@@ -4830,7 +4870,7 @@ Decide these before the step that needs them:
 |---|---|
 | The next heroes (art, names, roles, ultimates). (The heroes' rarities are answered: the owner's sheet, 2026-12-10, in "Rarities".) | Step 7 |
 | Henchmen art: Thug, Drone and Brute are still blocks (no wave uses them since 2026-12-13: "Infinite: random waves") | Step 6 |
-| Story mode: the shape is answered (Act 1, nine chapters, the owner's stage layouts and round rules, Normal, Hard and Nightmare: "Story mode: Chapter 1"). Chapters 2 to 9 are in (Claude's proposals for their names, stats and levels are in "Story mode: chapters 2 to 9"). Still open: whether Hard should be harder for a new team (a fresh team clears Chapter 1 on Hard with 3 stars; +30 and +60 levels would make Hard need some levelling), and whether the recommended power should grow faster past level 40 | Before the release |
+| Story mode: the shape is answered (Act 1, ten chapters, the owner's stage layouts and round rules, Normal, Hard and Nightmare: "Story mode: Chapter 1"). Chapters 2 to 9 are in (Claude's proposals for their names, stats and levels are in "Story mode: chapters 2 to 9"). Still open: whether Hard should be harder for a new team (a fresh team clears Chapter 1 on Hard with 3 stars; +30 and +60 levels would make Hard need some levelling), and whether the recommended power should grow faster past level 40 | Before the release |
 | Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time). The rarity sheet gives 22 villain sheets a rarity (see "Rarities"): are some of them meant to be summonable heroes? | Step 7 |
 | Gear: the slots and stats are answered (see "Gear: the item system"), and story stages drop it (proposal in "Story mode: Chapter 1"); still open: each piece's passive and the Mythic abilities (Codex) | The release passives go in |
 | Parties: answered 2026-12-15 (the same server, up to 4 players, who make one team of four heroes and pick one pet): see `docs/RAIDS.md` | Boss raids |

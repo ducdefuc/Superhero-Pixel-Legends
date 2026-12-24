@@ -267,7 +267,7 @@ end
 check("Story: each act's menus show its own powers, never lower than the stage before", function()
 	for act in stages.ACTS do
 		local keys = actKeys(act)
-		same(#keys, if act == 2 then 42 else 43, `act {act}'s stages`)
+		same(#keys, 46, `act {act}'s stages`)
 		for index, difficulty in storyConfig.DIFFICULTIES do
 			local last = 0
 			for number, key in keys do

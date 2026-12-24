@@ -58,7 +58,68 @@ local Progress = {}
 local random = Random.new()
 
 -- The stage numbering the game has now (SaveData.storyLayout).
-local STORY_LAYOUT = 1
+local STORY_LAYOUT = 2
+-- What the last move (1 to 2) did, when chapter 9 of both acts became chapters 9 and 10 (owner, 2026-12-24):
+-- each stage now, by the stage whose stars it takes. The goon stages that came in between take the stars of the
+-- old stage after them, so whoever had won that one is still past them, and a finished act stays finished.
+local SPLIT_STARS = {
+	["1-10-1"] = "1-9-5",
+	["1-10-2"] = "1-9-5",
+	["1-10-3"] = "1-9-6",
+	["1-10-4"] = "1-9-6",
+	["1-10-5"] = "1-9-7",
+	["1-10-6"] = "1-9-7",
+	["2-9-3"] = "2-9-3",
+	["2-9-4"] = "2-9-3",
+	["2-9-5"] = "2-9-4",
+	["2-9-6"] = "2-9-4",
+	["2-10-1"] = "2-9-5",
+	["2-10-2"] = "2-9-5",
+	["2-10-3"] = "2-9-6",
+	["2-10-4"] = "2-9-6",
+}
+-- The new chapter 9 materials, by the one chapter 9 gave before: a save starts with as many of the new one.
+local SPLIT_MATERIALS = { MaskShard = "OscorpIsotope", ExtremisEmber = "RingFragment" }
+
+-- Moves a save's stars and materials to the stages the game has now, one step for each time they changed.
+local function moveStory(data: SaveData, story: { [string]: any })
+	local layout = if typeof(data.storyLayout) == "number" then data.storyLayout else 0
+	-- Nothing to move, or a save from a newer version: marking that one as this numbering would have the newer
+	-- version move it a second time.
+	if layout >= STORY_LAYOUT then
+		return
+	end
+	for _, difficulty in StoryConfig.DIFFICULTIES do
+		local saved = story[difficulty]
+		if typeof(saved) ~= "table" then
+			continue
+		end
+		-- 0 to 1: act 2's chapter 9 had seven stages at first. Its sixth, the elite Ezzkil Sten, became the
+		-- third, in place of a goon stage, and its last boss went from seventh to sixth (owner, 2026-12-24). A
+		-- win over either goes with them.
+		if layout < 1 then
+			saved["2-9-3"] = saved["2-9-6"] or saved["2-9-3"]
+			saved["2-9-6"] = saved["2-9-7"]
+			saved["2-9-7"] = nil
+		end
+		if layout < 2 then
+			local before = table.clone(saved)
+			for _, old in SPLIT_STARS do
+				saved[old] = nil
+			end
+			for new, old in SPLIT_STARS do
+				saved[new] = before[old]
+			end
+		end
+	end
+	if layout < 2 then
+		for new, old in SPLIT_MATERIALS do
+			local count = math.max(data.materials[new] or 0, data.materials[old] or 0)
+			data.materials[new] = if count > 0 then count else nil
+		end
+	end
+	data.storyLayout = STORY_LAYOUT
+end
 
 -- An empty save. New saves start as a copy of this; saves made before a field existed get that
 -- field from here when they load.
@@ -336,20 +397,7 @@ function Progress.normalize(data: SaveData)
 	data.mythicTokens = if typeof(tokens) == "number" and tokens == tokens then math.max(math.floor(tokens), 0) else 0
 	-- Story stars: a table for every difficulty, and only stages that are in the game, with 1 to 3.
 	local story = (if typeof(data.story) == "table" then data.story else {}) :: { [string]: any }
-	-- Act 2's chapter 9 had seven stages at first. Its sixth, the elite Ezzkil Sten, is the third now, in
-	-- place of a goon stage, and its last boss went from seventh to sixth (owner, 2026-12-24). A win over
-	-- either goes with them.
-	if data.storyLayout ~= STORY_LAYOUT then
-		for _, difficulty in StoryConfig.DIFFICULTIES do
-			local saved = story[difficulty]
-			if typeof(saved) == "table" then
-				saved["2-9-3"] = saved["2-9-6"] or saved["2-9-3"]
-				saved["2-9-6"] = saved["2-9-7"]
-				saved["2-9-7"] = nil
-			end
-		end
-		data.storyLayout = STORY_LAYOUT
-	end
+	moveStory(data, story)
 	local cleaned: { [string]: { [string]: number } } = {}
 	for _, difficulty in StoryConfig.DIFFICULTIES do
 		local stars: { [string]: number } = {}

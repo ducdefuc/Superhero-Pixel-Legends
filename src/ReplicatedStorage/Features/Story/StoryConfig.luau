@@ -148,9 +148,9 @@ local StoryConfig = {
 	--   wins, about 4 on Hard and 3 on Nightmare; a Rare (20) about 1. About 19 a Normal win.
 	-- - Ore: one reforge of what a difficulty usually drops (GearConfig.REFORGE_ORE: Normal's Rare
 	--   and Epic, Hard's Epic and Legendary, Nightmare's Legendary and Mythic) takes about 2 wins.
-	--   Normal pays about 8 a win in chapter 1 to 16 in chapter 9, Hard 2.5 times that and Nightmare
+	--   Normal pays about 8 a win in chapter 1 to 16 in the last two chapters, Hard 2.5 times that and Nightmare
 	--   5 times, so a Mythic reforge (150) takes about 4 Nightmare wins in chapter 1 and 2 in
-	--   chapter 9. Getting a piece to grade A (about 20 rolls) takes about 40 wins.
+	--   the last two. Getting a piece to grade A (about 20 rolls) takes about 40 wins.
 	-- Ore was halved on 2026-12-16 (owner: "we're kinda giving too much"), and since 2026-12-24 the
 	-- last bosses climb in even steps through all five acts (owner: "so we can have a more even
 	-- chart"): 10, 16 and 23 in act 1 (Hard and Nightmare were 20 and 30), 29, 36 and 42 in act 2, and
@@ -163,6 +163,9 @@ local StoryConfig = {
 	-- count act 1's last chapter, and grow by the times instead (StoryRules.oreTimes).
 	WIN_ORE = { 2.5, 3, 3.5, 4.5, 6 } :: { number },
 	ORE_PER_CHAPTER = 0.5,
+	-- The chapter ore stops growing at. Chapter 10 was half of chapter 9 until 2026-12-24 and pays as much, so
+	-- the owner's chart of the last bosses' ore (above) didn't move with the split.
+	ORE_CHAPTERS = 9,
 	-- The most ore a win ever pays: the last boss of the last act (ACT_POWER) on Nightmare (owner,
 	-- 2026-12-24: "act 5 nightmare to be 100 as the final and highest").
 	TOP_ORE = 100,

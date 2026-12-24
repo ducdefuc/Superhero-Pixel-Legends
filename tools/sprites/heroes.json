@@ -16098,7 +16098,7 @@
       "displayScale": 0.94,
       "flip": true
     },
-    "VaspHero": {
+    "BarberElite": {
       "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter6_elite.png",
       "alpha": 128,
       "dilate": 1,
@@ -16824,7 +16824,44 @@
         "effect"
       ],
       "displayScale": 1.3,
-      "flip": true
+      "flip": true,
+      "extraEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Ability_Scenes/twin_dragon_dance.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "dragon": [
+            1,
+            2
+          ],
+          "dragonBurst": [
+            8,
+            5,
+            9,
+            10,
+            14,
+            16,
+            17
+          ],
+          "dragonPillar": [
+            11,
+            3,
+            4,
+            6,
+            7,
+            12,
+            13,
+            15
+          ]
+        },
+        "ultimateEffectHeights": {
+          "dragonBurst": 1.0,
+          "dragonPillar": 1.45
+        },
+        "ultimateEffectWidths": {
+          "dragon": 4.3
+        }
+      }
     },
     "EzzkilSten": {
       "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_elite_2.png",
@@ -18526,6 +18563,53 @@
           "InfernoGauntlet",
           "ExtremisOverlordArmor",
           "SovereignsTenRings"
+        ]
+      },
+      {
+        "atlas": "Act1Chapter9New",
+        "source": "src/assets/Story_Mode/Act_1/Chapter_9/chapter9_items_2.png",
+        "columns": 3,
+        "rows": 2,
+        "items": [
+          "InnerDemonsDao",
+          "InnerDemonSuit",
+          "DemonLanternCharm",
+          "DemonMaskStaff",
+          "MisterPositivesSuit"
+        ]
+      },
+      {
+        "atlas": "Act1Chapter10New",
+        "source": "src/assets/Story_Mode/Act_1/Chapter_10/chapter10_items.png",
+        "columns": 3,
+        "rows": 1,
+        "items": [
+          "OscorpHazardSuit",
+          "OscorpKeycard",
+          "GreenImpsSerum"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter9New",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_items_2.png",
+        "columns": 2,
+        "rows": 2,
+        "items": [
+          "ExtremisInjector",
+          "ScorchedDogTags",
+          "ContainmentVest",
+          "DragonfireFists"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter10New",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_10/chapter10_items.png",
+        "columns": 3,
+        "rows": 1,
+        "items": [
+          "TempleGuardHalberd",
+          "JadeDragonStaff",
+          "CantosRoyalRobe"
         ]
       }
     ]

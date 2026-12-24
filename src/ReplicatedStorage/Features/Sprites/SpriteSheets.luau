@@ -6057,7 +6057,7 @@ local SpriteSheets: SpriteSheets = {
 			icon = { image = "rbxassetid://111515692261110", size = Vector2.new(76, 76) },
 			card = { image = "rbxassetid://118091851663370", size = Vector2.new(99, 123) },
 		},
-		VaspHero = {
+		BarberElite = {
 			images = { "rbxassetid://75222341752720" },
 			perImage = 8,
 			cellSize = Vector2.new(394, 217),
@@ -6457,6 +6457,9 @@ local SpriteSheets: SpriteSheets = {
 			ultimateEffects = {
 				fan = { image = "rbxassetid://113361867056975", size = Vector2.new(298, 269) },
 				slam = { image = "rbxassetid://86538968051047", size = Vector2.new(265, 234) },
+				dragon = { image = "rbxassetid://113951257155638", size = Vector2.new(1006, 201) },
+				dragonBurst = { image = "rbxassetid://94614247662694", size = Vector2.new(234, 234) },
+				dragonPillar = { image = "rbxassetid://113969422750744", size = Vector2.new(312, 339) },
 			},
 			icon = { image = "rbxassetid://133161055804131", size = Vector2.new(136, 136) },
 			card = { image = "rbxassetid://73232111623490", size = Vector2.new(160, 220) },
@@ -8489,6 +8492,81 @@ local SpriteSheets: SpriteSheets = {
 			image = "rbxassetid://76085409390411",
 			offset = Vector2.new(11, 666),
 			size = Vector2.new(297, 268),
+		},
+		InnerDemonsDao = {
+			image = "rbxassetid://121818472753488",
+			offset = Vector2.new(19, 8),
+			size = Vector2.new(281, 304),
+		},
+		InnerDemonSuit = {
+			image = "rbxassetid://121818472753488",
+			offset = Vector2.new(328, 29),
+			size = Vector2.new(304, 262),
+		},
+		DemonLanternCharm = {
+			image = "rbxassetid://121818472753488",
+			offset = Vector2.new(721, 8),
+			size = Vector2.new(158, 304),
+		},
+		DemonMaskStaff = {
+			image = "rbxassetid://121818472753488",
+			offset = Vector2.new(18, 328),
+			size = Vector2.new(283, 304),
+		},
+		MisterPositivesSuit = {
+			image = "rbxassetid://121818472753488",
+			offset = Vector2.new(328, 346),
+			size = Vector2.new(304, 268),
+		},
+		OscorpHazardSuit = {
+			image = "rbxassetid://98144574541091",
+			offset = Vector2.new(8, 33),
+			size = Vector2.new(304, 254),
+		},
+		OscorpKeycard = {
+			image = "rbxassetid://98144574541091",
+			offset = Vector2.new(374, 8),
+			size = Vector2.new(211, 304),
+		},
+		GreenImpsSerum = {
+			image = "rbxassetid://98144574541091",
+			offset = Vector2.new(8, 331),
+			size = Vector2.new(304, 297),
+		},
+		ExtremisInjector = {
+			image = "rbxassetid://85216841105710",
+			offset = Vector2.new(8, 13),
+			size = Vector2.new(304, 294),
+		},
+		ScorchedDogTags = {
+			image = "rbxassetid://85216841105710",
+			offset = Vector2.new(353, 8),
+			size = Vector2.new(253, 304),
+		},
+		ContainmentVest = {
+			image = "rbxassetid://85216841105710",
+			offset = Vector2.new(25, 328),
+			size = Vector2.new(270, 304),
+		},
+		DragonfireFists = {
+			image = "rbxassetid://85216841105710",
+			offset = Vector2.new(328, 335),
+			size = Vector2.new(304, 290),
+		},
+		TempleGuardHalberd = {
+			image = "rbxassetid://97725120335741",
+			offset = Vector2.new(8, 11),
+			size = Vector2.new(304, 297),
+		},
+		JadeDragonStaff = {
+			image = "rbxassetid://97725120335741",
+			offset = Vector2.new(328, 12),
+			size = Vector2.new(304, 296),
+		},
+		CantosRoyalRobe = {
+			image = "rbxassetid://97725120335741",
+			offset = Vector2.new(19, 328),
+			size = Vector2.new(281, 304),
 		},
 	},
 	emblems = {

@@ -246,7 +246,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 	},
 
-	-- Story mode, act 1 chapters 2 to 9 (StoryDefinitions), from the owner's sheets in
+	-- Story mode, act 1 chapters 2 to 10 (StoryDefinitions), from the owner's sheets in
 	-- src/assets/Story_Mode/Act_1/Chapter_2 to Chapter_9 (2026-12-11). The villains' names come from
 	-- the item sheets; the goons' names, every stat and move, and the origins of villains who aren't
 	-- also heroes are Claude's proposals. Each chapter has a tank, a fighter and a helper at the back,
@@ -680,8 +680,8 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		stats = { maxHp = 5600, attack = 52, attackInterval = 1.5, range = 10, moveSpeed = 8, critChance = 0.12 },
 	},
 
-	-- Chapter 9, Oscorp Nightmares: the Inner Demons in Chinatown (stages 1 to 4), then Oscorp
-	-- (stages 5 to 7).
+	-- Chapter 9, Chinatown Demons (the Inner Demons and the Symbiote), and chapter 10, Oscorp Nightmares.
+	-- One chapter until 2026-12-24, so their sheets are all in Chapter_9.
 	-- Oscorp's guards: plasma rifles, a quarter of the shots Burn.
 	OscorpTrooper = {
 		name = "Oscorp Trooper",
@@ -740,7 +740,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 200, attack = 16, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
 	},
-	-- Chapter 9's first elite, the Inner Demons' leader: a dark blade, every 3rd cut Bleeds. 3 s in
+	-- Chapter 9's elite, the Inner Demons' leader: a dark blade, every 3rd cut Bleeds. 3 s in
 	-- and then every 9 s he throws it at every hero (1.3 times his attack) and they fall into Despair
 	-- for 4 s.
 	MisterPositive = {
@@ -757,7 +757,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 2600, attack = 46, attackInterval = 1.3, range = 6, moveSpeed = 10, critChance = 0.12 },
 	},
-	-- Chapter 9's second elite, an Oscorp experiment gone wild: every 2nd claw Bleeds. 3 s in and then
+	-- Chapter 10's first elite, an Oscorp experiment gone wild: every 2nd claw Bleeds. 3 s in and then
 	-- every 9 s he sweeps his tail at every hero (1.2 times his attack, and Bleed) and regrows (every
 	-- enemy heals 2% of its max HP a second for 4 s).
 	Gecko = {
@@ -777,7 +777,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 2800, attack = 44, attackInterval = 1.4, range = 6, moveSpeed = 9, critChance = 0.08 },
 	},
-	-- Chapter 9's third elite, on a bat glider: throws pumpkin bombs from the back, almost a third of
+	-- Chapter 10's second elite, on a bat glider: throws pumpkin bombs from the back, almost a third of
 	-- them Burn. 3 s in and then every 9 s a bombing run: every hero takes 1.3 times his attack and
 	-- Burns.
 	Hob = {
@@ -794,7 +794,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 2500, attack = 46, attackInterval = 1.4, range = 30, moveSpeed = 10, critChance = 0.12 },
 	},
-	-- Act 1's last boss (chapter 9, stage 7, in the Oscorp lab; the owner swapped him with the
+	-- Act 1's last boss (chapter 10, in the Oscorp lab; the owner swapped him with the
 	-- Symbiote, 2026-12-11): pumpkin bombs from his glider, every 3rd one Burns. 4 s in and then
 	-- every 9 s a volley of pumpkins: every hero takes 1.4 times his attack and Burns.
 	GreenImpBoss = {
@@ -813,7 +813,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 5000, attack = 52, attackInterval = 1.3, range = 32, moveSpeed = 8, critChance = 0.15 },
 	},
-	-- Chapter 9's first boss (stage 4, in Chinatown): claws, and a third of them Bleed. 4 s in and
+	-- Chapter 9's boss, in Chinatown: claws, and a third of them Bleed. 4 s in and
 	-- then every 9 s tendrils burst up under every hero (1.4 times his attack): they take 20% more
 	-- damage and can't be healed for 6 s (Moonless).
 	Symbiote = {
@@ -1158,8 +1158,8 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 	},
 	-- Chapter 6's elite, a winged stinger: every 2nd sting Poisons. 3 s in and then every 8 s a swarm
 	-- of stings at every hero (1.2 times her attack, and Poison).
-	VaspHero = {
-		name = "Vasp Hero",
+	BarberElite = {
+		name = "Barber",
 		color = Color3.fromRGB(160, 90, 220),
 		origin = "Science",
 		elite = true,
@@ -1354,7 +1354,8 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		stats = { maxHp = 6600, attack = 53, attackInterval = 1.8, range = 32, moveSpeed = 7, critChance = 0.1 },
 	},
 
-	-- Chapter 9: the Extremis lab (stages 1 to 4), then the temple of the Ten Rings (stages 5 and 6).
+	-- Chapter 9, the Extremis lab, and chapter 10, the temple of the Ten Rings. One chapter until
+	-- 2026-12-24, so their sheets are all in Chapter_9.
 	-- Fists of fire: a quarter of the punches Burn.
 	ExtremisSoldier = {
 		name = "Extremis Soldier",
@@ -1402,7 +1403,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 2900, attack = 46, attackInterval = 1.5, range = 30, moveSpeed = 9, critChance = 0.1 },
 	},
-	-- Chapter 9's first boss (stage 4, in the lab): every 2nd punch Burns. 4 s in and then every 10 s
+	-- Chapter 9's boss, in the lab: every 2nd punch Burns. 4 s in and then every 10 s
 	-- fire bursts up under every hero (1.4 times his attack, and Burn) and he regrows (2% of his max
 	-- HP a second for 4 s: Regen).
 	AldichKian = {
@@ -1454,7 +1455,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 200, attack = 16, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
 	},
-	-- Chapter 9's second elite (stage 3, in the lab), a stolen suit: some of his repulsor shots stun for
+	-- Chapter 9's second elite, a stolen suit: some of his repulsor shots stun for
 	-- 0.5 s. 3 s in and then every 9 s an overload through every hero (1.3 times his attack) that Slows them, and the
 	-- hero closest to an ultimate is Sealed.
 	EzzkilSten = {
@@ -1474,7 +1475,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 2700, attack = 46, attackInterval = 1.3, range = 30, moveSpeed = 10, critChance = 0.12 },
 	},
-	-- Chapter 9's last boss and act 2's, the master of the ten rings: every 3rd ring Weakens. 4 s in
+	-- Chapter 10's boss and act 2's last, the master of the ten rings: every 3rd ring Weakens. 4 s in
 	-- and then every 9 s all ten fly (1.5 times his attack on every hero) and the team falls into
 	-- Despair (25% less damage and no energy) for 4 s.
 	Canto = {

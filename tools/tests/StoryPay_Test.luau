@@ -13,7 +13,7 @@ return function(t)
 	local StoryDefinitions = require(F.Story.StoryDefinitions)
 	local StoryRules = require(F.Story.StoryRules)
 	local DIFFICULTIES = StoryConfig.DIFFICULTIES
-	local FIRST, LAST = "1-1-1", "1-9-7"
+	local FIRST, LAST = "1-1-1", "1-10-6"
 
 	local function same(what, got, want)
 		if got ~= want then
@@ -149,7 +149,8 @@ return function(t)
 				same(
 					`{difficulty} {key}`,
 					finish(save(), key, difficulty, true).heroXp,
-					math.floor(before(key, difficulty) * 0.5)
+					-- (The stages at half a level, such as 1-10-1, round up.)
+					math.round(before(key, difficulty) * 0.5)
 				)
 			end
 		end

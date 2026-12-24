@@ -2,7 +2,8 @@
 -- server (execute_luau, Server) with controlled fights: the wearer's own passive is taken off for the
 -- run, enemies stand still, and each piece's passive is set off on purpose and checked against the
 -- numbers in its text. Then every Mythic ability is cast, step by step, and each chapter's seven pieces
--- (rarities, icons, material) are looked up. Returns what failed, and every text as the menus show it.
+-- (rarities, icons, material) are looked up. Act 1's eight pieces from the chapter split (2026-12-24) are
+-- checked here too, with its chapters 9 and 10. Returns what failed, and every text as the menus show it.
 local f = game.ReplicatedStorage.Features
 local server = game.ServerScriptService.Server
 local Definitions = require(f.Gear.GearDefinitions)
@@ -25,22 +26,26 @@ local function expect(ok: any, what: string)
 end
 
 -- The catalog.
-local WANT = { Rare = 2, Epic = 2, Legendary = 2, Mythic = 1 }
+local WANT = {
+	{ Rare = 4, Epic = 2, Legendary = 2, Mythic = 1 },
+	{ Rare = 2, Epic = 2, Legendary = 2, Mythic = 1 },
+}
+local COUNT = { 9, 7 }
 local pieces: { [string]: boolean } = {}
-for chapter = 1, 9 do
-	local ids = Rules.chapterGear(2, chapter)
-	expect(#ids == 7, `chapter {chapter} has {#ids} pieces`)
+local function catalog(storyAct: number, chapter: number)
+	local ids = Rules.chapterGear(storyAct, chapter)
+	expect(#ids == COUNT[storyAct], `chapter {storyAct}-{chapter} has {#ids} pieces`)
 	local count = {}
 	for _, id in ids do
 		local gear = Definitions[id]
-		pieces[id] = true
+		pieces[id] = if storyAct == 2 then true else nil
 		count[gear.rarity] = (count[gear.rarity] or 0) + 1
 		expect(SpriteSheets.gear[id] ~= nil, `{id} has no picture`)
 		expect((gear.ability ~= nil) == (gear.rarity == "Mythic"), `{id}'s ability doesn't fit its rarity`)
 		local act, itsChapter = Materials.gearChapter(id)
-		expect(act == 2 and itsChapter == chapter, `{id} is of {act}-{itsChapter}`)
+		expect(act == storyAct and itsChapter == chapter, `{id} is of {act}-{itsChapter}`)
 		local passiveName, passiveText = GearStats.describePassive(id, 1)
-		local line = `2-{chapter} {gear.name} ({gear.rarity} {gear.slot}): {passiveName}. {passiveText}`
+		local line = `{storyAct}-{chapter} {gear.name} ({gear.rarity} {gear.slot}): {passiveName}. {passiveText}`
 		local abilityName, abilityText, cooldown = GearStats.describeAbility(id, 1)
 		if abilityName then
 			line ..= ` || {abilityName} ({cooldown}s): {abilityText}`
@@ -48,12 +53,20 @@ for chapter = 1, 9 do
 		expect(passiveText and not string.find(line, "nil"), `{id}'s text: {line}`)
 		table.insert(texts, line)
 	end
-	for rarity, want in WANT do
-		expect(count[rarity] == want, `chapter {chapter} has {count[rarity] or 0} {rarity} pieces`)
+	for rarity, want in WANT[storyAct] do
+		expect(count[rarity] == want, `chapter {storyAct}-{chapter} has {count[rarity] or 0} {rarity} pieces`)
 	end
-	local material = Materials.forChapter(2, chapter)
-	expect(material ~= nil and UiIcons.Materials[material.id] ~= nil, `chapter {chapter}'s material or its icon`)
+	local material = Materials.forChapter(storyAct, chapter)
+	expect(
+		material ~= nil and UiIcons.Materials[material.id] ~= nil,
+		`chapter {storyAct}-{chapter}'s material or its icon`
+	)
 end
+for chapter = 1, 10 do
+	catalog(2, chapter)
+end
+catalog(1, 9)
+catalog(1, 10)
 
 -- The fight: the wearer, an ally, and four enemies in a row that can't fall by accident. The last
 -- one has the most HP.
@@ -626,7 +639,7 @@ check("IronMongerWarplate", function(b, h, m, e, g)
 	near(h.hp - before, 2 * math.round(h.maxHp * 0.02), "HP after two")
 end)
 
--- Chapter 9.
+-- The pieces of the old chapter 9, now in 9 and 10.
 check("InitiatesSignet", function()
 	near(startEnergy[1] - startEnergy[2], 20, "the energy it starts with over the ally's")
 end)
@@ -679,6 +692,141 @@ check("SovereignsTenRings", function(b, h)
 	local events = {}
 	runner.ultimate(b, h, events)
 	struck(events, h, 0.35, table.create(10, "any"))
+end)
+
+-- Act 1's new pieces, from when chapter 9 was split.
+check("InnerDemonsDao", function(b, h, _, e, g, i, most)
+	runner.waveStart(b, {})
+	local _, events = attack(b, h, e)
+	struck(events, h, 0.55, { g, i, most })
+	_, events = attack(b, h, e)
+	struck(events, h, 0.55, {})
+	runner.waveStart(b, {})
+	_, events = attack(b, h, g)
+	struck(events, h, 0.55, { e, i, most })
+end)
+check("InnerDemonSuit", function(b, h, m, e, g)
+	kill(b, m, e)
+	none(h, "Guard")
+	kill(b, h, g)
+	status(h, "Guard", 3, 0.16)
+end)
+check("DemonLanternCharm", function(b, h, m)
+	h.hp, m.hp = math.floor(h.maxHp / 2), math.floor(m.maxHp / 4)
+	local before = { h.hp, m.hp }
+	runner.waveStart(b, {})
+	near(m.hp - before[2], math.round(m.maxHp * 0.045), "the heal on the hero with the least HP")
+	near(h.hp, before[1], "the other's HP")
+end)
+check("DemonMaskStaff", function(b, h, _, e, g)
+	attack(b, h, e)
+	none(e, "Despair")
+	attack(b, h, e, true)
+	status(e, "Despair", 1.6, 0.25)
+	none(g, "Despair")
+end)
+check("MisterPositivesSuit", function(b, h, m, e)
+	near(runner.damageScale(b, h, e, false), 1.1, "its damage at full HP")
+	near(runner.damageScale(b, e, h, false), 1, "what it takes at full HP")
+	near(runner.damageScale(b, m, e, false), 1, "the ally's damage")
+	h.hp = h.maxHp * 0.4
+	near(runner.damageScale(b, h, e, false), 1, "its damage at 40%")
+	near(runner.damageScale(b, e, h, false), 0.92, "what it takes at 40%")
+end)
+check("OscorpHazardSuit", function(b, h, m)
+	for _, effect in { "Burn", "Poison", "Bleed" } do
+		sim.applyStatus(b, h.id, effect :: any, 2, 1)
+		sim.applyStatus(b, m.id, effect :: any, 2, 1)
+		status(m, effect)
+	end
+	none(h, "Burn")
+	none(h, "Poison")
+	status(h, "Bleed")
+end)
+check("OscorpKeycard", function(b, h, m, e)
+	runner.dodged(b, m, e, {})
+	near(h.energy, 0, "energy after an ally's dodge")
+	runner.dodged(b, h, e, {})
+	near(h.energy, 7, "energy after its own")
+end)
+check("GreenImpsSerum", function(b, h, m, e)
+	near(runner.damageScale(b, h, e, false), 1.13, "its damage")
+	near(runner.damageScale(b, e, h, false), 1.08, "what it takes")
+	near(runner.damageScale(b, e, m, false), 1, "what the ally takes")
+end)
+
+-- Act 2's new pieces, chapter 9.
+check("ExtremisInjector", function(b, h, _, e)
+	h.hp = math.floor(h.maxHp / 2)
+	local before = h.hp
+	for i = 1, 5 do
+		near(h.hp, before, `HP before attack {i}`)
+		attack(b, h, e)
+	end
+	near(h.hp - before, math.round(h.maxHp * 0.022), "the 5th attack's heal")
+end)
+check("ScorchedDogTags", function(b, h, m)
+	h.hp = h.maxHp * 0.4
+	runner.hurt(b, h, {})
+	none(h, "Regen")
+	m.hp = m.maxHp * 0.6
+	runner.hurt(b, m, {})
+	none(m, "Regen")
+	m.hp = m.maxHp * 0.4
+	runner.hurt(b, m, {})
+	status(m, "Regen", 4)
+	none(h, "Regen")
+	m.statuses.Regen = nil
+	runner.hurt(b, m, {})
+	none(m, "Regen")
+end)
+check("ContainmentVest", function(b, h, _, e, g, i, most)
+	for count = 1, 6 do
+		none(g, "Burn")
+		hit(b, h, e)
+		none(h, `Burn {count}`)
+	end
+	for _, enemy in { e, g, i, most } do
+		status(enemy, "Burn", 3, math.round(h.attack * 0.14))
+	end
+end)
+check("DragonfireFists", function(b, h, _, e, g)
+	for count = 1, 3 do
+		none(e, "Burn")
+		local _, events = attack(b, h, e)
+		struck(events, h, 0.55, if count == 3 then { e } else {})
+	end
+	status(e, "Burn", 3, math.round(h.attack * 0.15))
+	none(g, "Burn")
+end)
+
+-- Chapter 10.
+check("TempleGuardHalberd", function(b, h, _, _, g)
+	local events = {}
+	runner.enemySpecial(b, g, events)
+	struck(events, h, 0.85, { g })
+end)
+check("JadeDragonStaff", function(b, h, m, _, _, _, most)
+	h.hp, m.hp = math.floor(h.maxHp / 2), math.floor(m.maxHp / 4)
+	local before = { h.hp, m.hp }
+	struck(tick(b, 6.9), h, 0.9, {})
+	near(m.hp, before[2], "HP before 7 s")
+	struck(tick(b, 0.2), h, 0.9, { most })
+	near(m.hp - before[2], math.round(m.maxHp * 0.02), "the heal on the hero with the least HP")
+	near(h.hp, before[1], "the wearer's HP")
+end)
+check("CantosRoyalRobe", function(b, h, m, e)
+	h.statuses.Shield = nil
+	near(runner.damageScale(b, e, h, false), 1, "what it takes without a shield")
+	runner.ultimate(b, m, {})
+	none(h, "Shield")
+	runner.ultimate(b, h, {})
+	status(h, "Shield", nil, math.round(h.maxHp * 0.05))
+	near(runner.damageScale(b, e, h, false), 0.92, "what it takes with one")
+	h.statuses.Shield = nil
+	runner.waveStart(b, {})
+	status(h, "Shield", nil, math.round(h.maxHp * 0.05))
+	none(m, "Shield")
 end)
 
 -- The abilities, cast through the battle as the AUTO button does.
@@ -774,6 +922,12 @@ cast("SovereignsTenRings", function(events, h, m, enemies)
 		status(hero, "Shield", nil, math.round(hero.maxHp * 0.06))
 	end
 end)
+cast("DragonfireFists", function(events, h, _, enemies)
+	local twice = table.clone(enemies)
+	table.move(enemies, 1, 4, 5, twice)
+	struck(events, h, 1, twice)
+	all(enemies, "Burn", 4, math.round(h.attack * 0.3))
+end)
 
 for _, id in { WEARER, ALLY } do
 	(Heroes[id] :: any).passive = own[id]
@@ -785,6 +939,6 @@ end
 for id in pieces do
 	expect(checked[id], `{id} has no check`)
 end
-expect(count == 72, `{count} checks, not 72`)
+expect(count == 88, `{count} checks, not 88`)
 
 return `{count} checks, {#failed} failed\n{table.concat(failed, "\n")}\n\n{table.concat(texts, "\n")}`
