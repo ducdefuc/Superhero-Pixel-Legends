@@ -56,6 +56,11 @@ function Session.new(api: Adapter)
 		local m = matches[p]
 		return (m ~= nil and m.battle ~= nil) or results[p] ~= nil
 	end
+	-- In the duel itself, not on its result.
+	local function fighting(p: Player): boolean
+		local m = matches[p]
+		return m ~= nil and m.battle ~= nil
+	end
 	local function close(m: Match, message: string)
 		matches[m.a], matches[m.b] = nil, nil
 		for _, p in { m.a, m.b } do
@@ -252,6 +257,6 @@ function Session.new(api: Adapter)
 		end
 		invites[p], results[p] = nil, nil
 	end
-	return { active = active, busy = busy, step = step, handle = handle, remove = remove }
+	return { active = active, busy = busy, fighting = fighting, step = step, handle = handle, remove = remove }
 end
 return Session

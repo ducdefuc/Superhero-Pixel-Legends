@@ -53,6 +53,13 @@ local function fixture(weak)
 		force = function(id)
 			return first.items[id].id
 		end,
+		began = function(id)
+			count[id].began = (count[id].began or 0) + 1
+		end,
+		ended = function(id, won)
+			count[id].ended = (count[id].ended or 0) + 1
+			last[id].won = won
+		end,
 	})
 	local function ask(id, verb, a, b)
 		local ok, why = party.request(id, verb, a, b)
@@ -150,6 +157,7 @@ do
 	ready(4)
 	assert(not p.request(2, "Start"), "guest cannot start")
 	ask(1, "Start")
+	assert(p.active(1) and p.fighting(1) and not p.fighting(5), "fighting")
 	local snap = last[1].Snapshot
 	assert(
 		snap.partyId == 1 and snap.pet.petId == pet.petId and snap.pet.quality == pet.quality and snap.pet.stars == 2,
@@ -178,6 +186,8 @@ do
 		assert(award.scrolls == pay.scrolls and award.drop.gearId == first.items[i].id, "individual drop")
 		assert(Rules.open(d[i].raids, second.id, 2) and Rules.open(d[i].raids, Defs.BOSSES[3].id, 1), "guest unlocks")
 		assert(count[i].Events == count[1].Events and last[i].Events == last[1].Events, "one stream")
+		assert(count[i].began == 1 and count[i].ended == 1 and last[i].won, "start and end told once")
+		assert(p.active(i) and not p.fighting(i), "still fighting on the result")
 	end
 	assert(p.input(3, "Ready") and d[3].raids.won == 1, "reopen without repaying")
 	ask(1, "Lobby")
@@ -215,6 +225,7 @@ do
 	p.step(0.11)
 	assert(count[2].Snapshot == 2 and last[2].Snapshot.fighters[1].level > 1, "frozen team")
 	assert(finish(1, 2).won, "repeat won")
+	assert(count[2].began == 2 and count[2].ended == 2, "repeat told")
 	ask(2, "Leave")
 	p.step(6)
 	assert(restored[2] and last[1].AutoRaidStopped and count[1].Snapshot == 2, "exit cancels")
@@ -239,6 +250,7 @@ do
 	)
 	assert(last[2].Snapshot.fighters[1].ownerName == "Member1", "kept departed owner")
 	assert(not last[2].RaidAgain, "interrupted")
+	assert(count[1].began == 1 and not count[1].ended and count[2].ended == 1, "only present told")
 end
 
 for _, mode in { "Bag", "Disable", "Loss" } do

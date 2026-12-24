@@ -25,6 +25,9 @@ type Adapter = {
 	changed: (number) -> (),
 	ultimate: (number) -> (),
 	force: (number) -> string?,
+	-- A member's raid started (each AUTO RAID one too), and ran to its end, won or not.
+	began: (number) -> (),
+	ended: (number, boolean) -> (),
 }
 
 type Fight = {
@@ -183,6 +186,12 @@ function Party.new(api: Adapter)
 		return p ~= nil and p.fight ~= nil
 	end
 
+	-- In the raid itself, not on its result.
+	function manager.fighting(id: number): boolean
+		local p = membership[id]
+		return p ~= nil and phase(p) == "Fighting"
+	end
+
 	function manager.contains(id: number): boolean
 		return membership[id] ~= nil
 	end
@@ -267,6 +276,7 @@ function Party.new(api: Adapter)
 		for _, id in p.members do
 			if not p.bots[id] then
 				snapshot(p, id, f)
+				api.began(id)
 			end
 		end
 	end
@@ -363,6 +373,7 @@ function Party.new(api: Adapter)
 			if not p.bots[id] then
 				api.changed(id)
 				api.send(id, "RaidResult", result)
+				api.ended(id, won)
 			end
 		end
 		if f.interrupted then

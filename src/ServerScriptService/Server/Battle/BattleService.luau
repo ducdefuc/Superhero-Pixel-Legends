@@ -52,6 +52,9 @@
 -- Idle rejoin (docs/IDLE_REJOIN.md): AutoRejoin asks what an idle player's battle is doing
 -- (idleState) and what to go on with after their rejoin (resumePoint). On their first "Ready" back,
 -- that stage or raid starts in place of Infinite, with Story's AUTO as it was ("StoryAuto").
+--
+-- Analytics: every fight's start and end, and the time spent in each mode, go to Roblox's analytics
+-- (ModeAnalytics), to see which modes are played most.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -74,6 +77,7 @@ local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local BattleSim = require(script.Parent.BattleSim)
 local DuelSession = require(script.Parent.DuelSession)
+local ModeAnalytics = require(script.Parent.ModeAnalytics)
 local TradeService = require(script.Parent.Parent.Trade.TradeService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
@@ -149,9 +153,10 @@ type Running = {
 local BattleService = {}
 local breakSequence = 0
 
--- Defined below (with the World Boss fight's sending, and the raids).
+-- Defined below (with the World Boss fight's sending, the raids, and the idle rejoin).
 local flushQueued: (Player, any) -> ()
 local raidOver: (Player, Running, boolean, number, number) -> ()
+local playing: (Player) -> ModeAnalytics.Mode?
 
 local running: { [Player]: Running } = {}
 -- The BattleEvents remote, once start has found it.
@@ -289,6 +294,23 @@ local function sendSnapshot(player: Player, run: Running)
 	end
 end
 
+local modes = ModeAnalytics.new({
+	now = os.clock,
+	guid = function()
+		return game:GetService("HttpService"):GenerateGUID(false)
+	end,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	playing = function(player)
+		return playing(player)
+	end,
+	own = function(player)
+		local save = PlayerDataService.get(player)
+		return save ~= nil and save == PlayerDataService.ownSave(player)
+	end,
+})
+
 -- Party runs own a separate clock. Infinite stays parked, including its pause and wave.
 local function partyPlayer(id: number): Player
 	return assert(Players:GetPlayerByUserId(id), "Missing party player")
@@ -343,6 +365,12 @@ local parties = RaidParty.new({
 		forcedPiece[player] = nil
 		return piece
 	end,
+	began = function(id)
+		modes.started(partyPlayer(id), "Raids")
+	end,
+	ended = function(id, won)
+		modes.ended(partyPlayer(id), won)
+	end,
 })
 local nextInvite: { [Player]: number } = {}
 local challenge = ReplicatedStorage.Remotes:WaitForChild("Challenge") :: RemoteEvent
@@ -374,6 +402,11 @@ local duels = DuelSession.new({
 		return Progress.battleTeam(save), Progress.battlePet(save)
 	end,
 	send = function(player, action, message)
+		if action == "Start" then
+			modes.started(player, "Duel")
+		elseif action == "Result" then
+			modes.ended(player, message.outcome == "VICTORY")
+		end
 		if player.Parent == Players then
 			challenge:FireClient(player, action, message)
 		end
@@ -500,6 +533,7 @@ function BattleService.playerRemoving(player: Player)
 	nextInvite[player] = nil
 	challengeThrottle[player] = nil
 	duels.remove(player)
+	modes.remove(player)
 	local run = running[player]
 	running[player] = nil
 	unkillable[player] = nil
@@ -541,6 +575,7 @@ function BattleService.startStage(player: Player, key: unknown, difficulty: unkn
 	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
+	modes.started(player, "Story")
 	return true, ""
 end
 
@@ -809,6 +844,9 @@ end
 
 local function handleRewards(player: Player, run: Running, events: { BattleTypes.BattleEvent })
 	for _, event in events do
+		if event.kind == "StageOver" then
+			modes.ended(player, event.won)
+		end
 		if
 			event.kind == "WaveCleared"
 			and run.story == nil
@@ -920,6 +958,7 @@ function BattleService.startBossRush(player: Player): (boolean, string)
 	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
+	modes.started(player, "Boss Rush")
 	return true, ""
 end
 
@@ -951,6 +990,7 @@ function BattleService.startOriginBoss(
 	running[player] = run
 	PlayerDataService.changed(player)
 	sendSnapshot(player, run)
+	modes.started(player, "Origin Boss")
 	return true, ""
 end
 
@@ -990,6 +1030,7 @@ function BattleService.startRaid(
 	running[player] = run
 	PlayerDataService.changed(player)
 	sendSnapshot(player, run)
+	modes.started(player, "Raids")
 	return true, ""
 end
 
@@ -1108,6 +1149,31 @@ function BattleService.idleState(player: Player): "Rest" | "Fighting" | "Busy"
 	return if run.battle.phase == "WaveBreak" then "Rest" else "Fighting"
 end
 
+-- The mode the player is fighting in at this moment, for the analytics' minutes: nil on a result,
+-- while paused, in the TEST LAB or before their first team. A parked Infinite run doesn't count.
+function playing(player: Player): ModeAnalytics.Mode?
+	if duels.active(player) then
+		return if duels.fighting(player) then "Duel" else nil
+	elseif parties.active(player.UserId) then
+		return if parties.fighting(player.UserId) then "Raids" else nil
+	end
+	local run = running[player]
+	if run == nil or run.paused or run.battle.lab or run.battle.phase == "Over" then
+		return nil
+	elseif run.story then
+		return "Story"
+	elseif run.raid then
+		return "Raids"
+	elseif run.rush then
+		return "Boss Rush"
+	elseif run.origin then
+		return "Origin Boss"
+	elseif run.world then
+		return "World Boss"
+	end
+	return "Infinite"
+end
+
 -- The story stage or solo raid to go on with after an idle rejoin, both nil for Infinite. `auto` is
 -- Story's AUTO, which only the client knows.
 function BattleService.resumePoint(player: Player, auto: unknown): (ResumeData.Story?, ResumeData.Raid?)
@@ -1211,6 +1277,7 @@ function BattleService.startWorldBoss(player: Player, expected: unknown?): (bool
 	leaving(player, before)
 	running[player] = run
 	sendSnapshot(player, run)
+	modes.started(player, "World Boss")
 	return true, ""
 end
 
@@ -1729,6 +1796,7 @@ function BattleService.start()
 	RunService.Heartbeat:Connect(function(deltaTime)
 		duels.step(deltaTime)
 		parties.step(deltaTime)
+		modes.step(deltaTime)
 		for player, run in running do
 			if duels.active(player) or parties.active(player.UserId) then
 				continue
