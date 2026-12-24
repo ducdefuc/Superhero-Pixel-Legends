@@ -2,8 +2,9 @@
 -- The first-time tutorial (owner, 2026-12-22, from the owner's prototype video): short, and clicked
 -- through. The Summon menu's welcome comes first, then:
 --   1. pointAtRecruit: the RECRUIT portal lit up; a tap on it calls the 10 free recruits.
---   2. run, once their first fight has started: five tips, each lighting up one part of the battle
---      screen, with NEXT (or a tap on the lit part) and SKIP TIPS.
+--   2. run, once their first fight has started: six tips, each lighting up one part of the battle
+--      screen, with NEXT (or a tap on the lit part) and SKIP TIPS. A tap on the lit AUTO button turns
+--      AUTO on too; NEXT leaves it as it is.
 --   3. YOU'RE READY!: the reward (TutorialConfig.REWARD_GEMS). START PLAYING asks the server for it
 --      and the gems fly to the counter.
 -- It's drawn over the battle screen and its menus and blocks taps on them until it's done. The battle
@@ -27,12 +28,12 @@ local C = Theme.COLORS
 local at = UDim2.fromScale
 local CENTER = Vector2.new(0.5, 0.5)
 
-type Target = "Cards" | "Heroes" | "Play" | "More" | "Recruit"
+type Target = "Cards" | "Auto" | "Heroes" | "Play" | "More" | "Recruit"
 
 type Step = {
 	target: Target,
 	-- Where the text box goes, seen from the lit part.
-	side: "Above" | "Right",
+	side: "Above" | "Below" | "Right",
 	title: string,
 	body: string,
 }
@@ -55,7 +56,13 @@ local TIPS: { Step } = {
 		target = "Cards",
 		side = "Above",
 		title = "ULTIMATES",
-		body = "WHEN A CARD SAYS ULT!, TAP IT. OR TURN ON AUTO UP TOP.",
+		body = "WHEN A CARD SAYS ULT!, TAP IT TO FIRE THE ULTIMATE.",
+	},
+	{
+		target = "Auto",
+		side = "Below",
+		title = "AUTO MODE",
+		body = "TAP AUTO AND YOUR HEROES USE THEIR ULTIMATES BY THEMSELVES!",
 	},
 	{
 		target = "Heroes",
@@ -97,11 +104,14 @@ local ARROW_GAP = 0.012
 local FOLLOW = 0.012
 -- Seconds the first fight shows before the tips start.
 local START_DELAY = 0.9
+-- Seconds the AUTO button shows green after a tap on it, before the next tip.
+local AUTO_SHOWN = 0.7
 local COUNT_TIME = 0.8
 
 -- What the tutorial points at on the battle screen.
 export type Targets = {
 	cards: () -> { GuiObject },
+	auto: GuiObject,
 	heroes: GuiObject,
 	play: GuiObject,
 	more: GuiObject,
@@ -113,6 +123,8 @@ export type Targets = {
 export type Callbacks = {
 	-- Whether a menu or a reveal is open over the battle: the tips wait for it to close.
 	isCovered: () -> boolean,
+	-- A tap on the lit AUTO button: turns AUTO on, or leaves it on.
+	turnOnAuto: () -> (),
 	-- START PLAYING: asks the server for the reward.
 	onFinish: () -> (),
 }
@@ -377,6 +389,11 @@ local function place(ui: Ui, step: Step, area: Area?, short: boolean)
 		ui.arrow.Position = UDim2.fromOffset(middleX, lit.top - gap * 2 - arrow // 2)
 		x = middleX
 		y = lit.top - reach - gap - boxH / 2
+	elseif step.side == "Below" then
+		ui.arrow.Rotation = 180
+		ui.arrow.Position = UDim2.fromOffset(middleX, lit.bottom + gap * 2 + arrow // 2)
+		x = middleX
+		y = lit.bottom + reach + gap + boxH / 2
 	else
 		ui.arrow.Rotation = 90
 		ui.arrow.Position = UDim2.fromOffset(lit.right + gap * 2 + arrow // 2, middleY)
@@ -495,9 +512,11 @@ end
 -- Nothing is built until the tutorial is needed, so a returning player never pays for it.
 function Tutorial.create(targets: Targets, callbacks: Callbacks): Controller
 	local ui: Ui? = nil
-	-- The step on screen, what a tap on its lit part does, and what its layout was worked out from.
+	-- The step on screen, what a tap on its lit part and on NEXT does, and what its layout was worked
+	-- out from.
 	local step: Step? = nil
 	local onLit: (() -> ())? = nil
+	local onNext: (() -> ())? = nil
 	local onSkip: (() -> ())? = nil
 	local placedArea: Area? = nil
 	local placedSize = Vector2.zero
@@ -507,6 +526,8 @@ function Tutorial.create(targets: Targets, callbacks: Callbacks): Controller
 	local function objectsOf(target: Target): { GuiObject }
 		if target == "Cards" then
 			return targets.cards()
+		elseif target == "Auto" then
+			return { targets.auto }
 		elseif target == "Heroes" then
 			return { targets.heroes }
 		elseif target == "Play" then
@@ -548,6 +569,7 @@ function Tutorial.create(targets: Targets, callbacks: Callbacks): Controller
 	local function clearStep(keepShade: boolean)
 		step = nil
 		onLit = nil
+		onNext = nil
 		onSkip = nil
 		if follow then
 			follow:Disconnect()
@@ -569,7 +591,7 @@ function Tutorial.create(targets: Targets, callbacks: Callbacks): Controller
 		end
 	end
 
-	local function show(shown: Step, tip: number?, lit: () -> (), skip: (() -> ())?)
+	local function show(shown: Step, tip: number?, lit: () -> (), nextTip: (() -> ())?, skip: (() -> ())?)
 		local made = ui
 		if made == nil then
 			local built = build()
@@ -579,8 +601,8 @@ function Tutorial.create(targets: Targets, callbacks: Callbacks): Controller
 				end
 			end)
 			built.next.root.Activated:Connect(function()
-				if onLit then
-					onLit()
+				if onNext then
+					onNext()
 				end
 			end)
 			built.skip.Activated:Connect(function()
@@ -593,6 +615,7 @@ function Tutorial.create(targets: Targets, callbacks: Callbacks): Controller
 		end
 		step = shown
 		onLit = lit
+		onNext = nextTip
 		onSkip = skip
 		made.gui.Enabled = true
 		made.box.Visible = true
@@ -648,10 +671,26 @@ function Tutorial.create(targets: Targets, callbacks: Callbacks): Controller
 			reward()
 			return
 		end
-		show(tip, index, function()
+		local function goOn()
 			Sound.play("ui_click")
 			showTip(index + 1)
-		end, function()
+		end
+		local tapped = false
+		local function tapAuto()
+			if tapped then
+				return
+			end
+			tapped = true
+			Sound.play("ui_toggle_on")
+			callbacks.turnOnAuto()
+			task.delay(AUTO_SHOWN, function()
+				-- Unless NEXT or SKIP TIPS was tapped meanwhile.
+				if step == tip then
+					showTip(index + 1)
+				end
+			end)
+		end
+		show(tip, index, if tip.target == "Auto" then tapAuto else goOn, goOn, function()
 			Sound.play("ui_click")
 			reward()
 		end)

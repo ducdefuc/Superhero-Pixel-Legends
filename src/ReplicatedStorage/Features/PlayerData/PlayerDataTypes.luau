@@ -251,11 +251,8 @@ export type SaveData = {
 	-- "Nightmare") and stage key (StoryDefinitions.key, such as "1-1-3"). See StoryRules.
 	story: { [string]: { [string]: number } },
 	-- Hero Bonding: the hero currently growing Bond XP on the equipped team (auto-picks the first
-	-- unmaxed hero on `team` and advances at max Bond; "" if everyone on `team` is maxed), plus the
-	-- heroes whose unlocked Bond Title (Lv 5/10) and Bond Border (Lv 7/10) are equipped on the player's card.
+	-- unmaxed hero on `team` and advances at max Bond; "" if everyone on `team` is maxed).
 	bondingHero: string,
-	equippedTitleHero: string,
-	equippedBorderHero: string,
 	-- The owned hero picked as the player's icon in PLAYERS and on their card, or "" to follow the
 	-- team's lead hero (Progress.setIconHero).
 	iconHero: string,
@@ -368,8 +365,6 @@ export type PlayerView = {
 	-- Story mode's best stars, as in the save.
 	story: { [string]: { [string]: number } },
 	bondingHero: string,
-	equippedTitleHero: string,
-	equippedBorderHero: string,
 	-- Boss Rush, as in the save.
 	bossRush: BossRushSave,
 	originBoss: OriginBossSave,

@@ -11,6 +11,7 @@ local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 
 type GearSave = GearTypes.GearSave
 
@@ -127,13 +128,20 @@ function GearUpgrade.isAutoSellKey(key: string): boolean
 	return false
 end
 
--- Whether AUTO SELL (its ticked boxes, `ticked`) sells a piece that just dropped.
-function GearUpgrade.autoSells(ticked: { string }, gearId: string, quality: number): boolean
+-- Whether AUTO SELL sells a piece that just dropped for `owner` (the save): they have the Auto Sell
+-- pass (owner, 2026-12-24) and its box is ticked. Boxes ticked before the pass existed stay in the
+-- save and work again once it's bought.
+function GearUpgrade.autoSells(
+	owner: Passes.Owner & { gearAutoSell: { string } },
+	gearId: string,
+	quality: number
+): boolean
 	local definition = GearDefinitions[gearId]
-	if definition == nil then
+	if definition == nil or not Passes.has(owner, "AutoSell") then
 		return false
 	end
-	return table.find(ticked, GearUpgrade.autoSellKey(definition.rarity, GearStats.grade(quality))) ~= nil
+	local key = GearUpgrade.autoSellKey(definition.rarity, GearStats.grade(quality))
+	return table.find(owner.gearAutoSell, key) ~= nil
 end
 
 return GearUpgrade

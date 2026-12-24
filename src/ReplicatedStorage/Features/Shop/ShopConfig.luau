@@ -58,6 +58,7 @@ local ShopConfig = {
 		"InstantEmblem",
 		"BiggerBag",
 		"BiggerPetBag",
+		"AutoSell",
 		"MultiSell",
 	},
 
@@ -182,6 +183,17 @@ local ShopConfig = {
 			giftProductId = 3747384190,
 			top = Color3.fromRGB(24, 160, 140),
 			deep = Color3.fromRGB(8, 66, 60),
+		},
+		-- Gear's AUTO SELL in the BAG; selling gear by hand, one or many, is free (owner, 2026-12-24).
+		AutoSell = {
+			id = "AutoSell",
+			name = "AUTO SELL GEAR",
+			blurb = "PICK RARITIES AND GRADES: THAT GEAR IS SOLD FOR GEMS THE MOMENT IT DROPS",
+			price = 39,
+			gamePassId = 2129717656,
+			giftProductId = 3750981051,
+			top = Color3.fromRGB(156, 180, 40),
+			deep = Color3.fromRGB(58, 72, 12),
 		},
 		MultiSell = {
 			id = "MultiSell",

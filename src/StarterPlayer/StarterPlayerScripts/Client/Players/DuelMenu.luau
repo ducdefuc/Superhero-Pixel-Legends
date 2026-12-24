@@ -964,6 +964,22 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			playScene(leap)
 			return
 		end
+		-- Each hit shows once, and by SCENE_TIMEOUT at the latest: an enemy felled by a hit that never
+		-- shows would stand there for good (see incoming).
+		for index, landHit in leap.hits do
+			local landed = false
+			leap.hits[index] = function()
+				if not landed then
+					landed = true
+					landHit()
+				end
+			end
+		end
+		SceneClock.delay(SCENE_TIMEOUT, function()
+			for _, landHit in leap.hits do
+				landHit()
+			end
+		end)
 		local hero = leap.hero
 		local heroMine = isMine(hero)
 		local mirrored = not heroMine
@@ -1066,6 +1082,11 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			QuantumQuake.play(sceneGround, sceneEffects, pieces, stomp, spots, function(index)
 				Sound.playUltimateHit("QuantumQuake", index)
 				local target = reached[index]
+				for contact, landHit in leap.hits do
+					if leap.hitTargets[contact] == target then
+						landHit()
+					end
+				end
 				local id = target.info.id
 				if stunsOnLanding[id] then
 					stunsOnLanding[id] = nil

@@ -334,7 +334,7 @@ by rarity" and "Best farm per mode").
 A win drops at most one piece. The odds are per piece (`RaidsConfig.ODDS`), rolled rarest first,
 so a boss with three Mythic pieces has three times the Mythic chance of one piece. Only Deceptive
 God and Mad Robot have Legendary drops. Only Dr Demise has a Divine drop. AUTO SELL can sell
-Legendary raid drops.
+Legendary raid drops (with the Auto Sell Gear pass, since 2026-12-24).
 
 | Difficulty | Legendary | Mythic | Secret | Divine |
 |---|---:|---:|---:|---:|

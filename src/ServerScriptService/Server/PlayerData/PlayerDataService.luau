@@ -399,7 +399,7 @@ function PlayerDataService.storyDrop(
 		return nil, 0, false
 	end
 	local quality = Armory.rollQuality(storyRandom)
-	if GearUpgrade.autoSells(data.gearAutoSell, gearId, quality) then
+	if GearUpgrade.autoSells(data, gearId, quality) then
 		local gems = Armory.sellDrop(data, gearId, quality)
 		push(player)
 		return { gearId = gearId, quality = quality }, gems, true
@@ -595,16 +595,6 @@ function PlayerDataService.start(beforeRelease: (Player) -> ())
 			elseif action == "SetBondHero" then
 				local data = dataOf(player)
 				if data and typeof(value) == "string" and Progress.setBondingHero(data, value) then
-					push(player)
-				end
-			elseif action == "ToggleBondTitle" then
-				local data = dataOf(player)
-				if data and typeof(value) == "string" and Progress.toggleBondTitle(data, value) then
-					push(player)
-				end
-			elseif action == "ToggleBondBorder" then
-				local data = dataOf(player)
-				if data and typeof(value) == "string" and Progress.toggleBondBorder(data, value) then
 					push(player)
 				end
 			elseif action == "FinishTutorial" then

@@ -150,7 +150,7 @@ batch, and which engine parts each batch builds, is in `docs/BUILD_PLAN.md` (Cla
      effects). Its ultimate uses the new effect pieces; where a piece it needs is gone (Giant
      Buster's beam, Mpaku's gorilla), the plan's new ultimate replaces it.
    - A new hero: its `HeroDefinitions` entry (its stats are already the plan's, from `kits.py
-     stats`), `heroes.json`, sprites, `HeroAudioMap`, `BondConfig` titles, its ultimate scene.
+     stats`), `heroes.json`, sprites, `HeroAudioMap`, its ultimate scene.
    - A hero whose ultimate still fits: keep its scene, change only the rule if the concept does.
    - A Secret or Divine hero: its ultimate is a battlefield-sized set piece (`KIT_PLAN.md`'s "Big
      ultimates", and its look line), even where its scene is kept: a kept scene that's small gets

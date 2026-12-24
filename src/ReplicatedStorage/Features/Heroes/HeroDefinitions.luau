@@ -1584,7 +1584,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			statuses = { { effect = "Bleed", to = "OpeningHit", strength = 0.08, seconds = 4 } },
 		},
 		passive = {
-			name = "Bloodletter",
+			name = "Withering Edge",
 			blocks = {
 				{
 					on = "Crit",
@@ -1694,7 +1694,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			statuses = { { effect = "Moonless", to = "Hit" } },
 		},
 		passive = {
-			name = "Butcher of Gods",
+			name = "Bane of Gods",
 			blocks = {
 				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.05 } } },
 				{
@@ -5335,7 +5335,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 				{
 					on = "Hit",
 					when = { chance = 0.15 },
-					label = "Acid Blood",
+					label = "Acid Hide",
 					effects = {
 						{ kind = "Status", effect = "ArmorBreak", to = "Attacker", seconds = 3, strength = 0.1 },
 					},

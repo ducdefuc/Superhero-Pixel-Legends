@@ -153,6 +153,7 @@ local function testEconomy()
 	d.gear = {}
 	local gear = require(r.Gear.GearStats)
 	d.gearAutoSell = { "Legendary/" .. gear.grade(0.01) }
+	d.passes.AutoSell = "Gift"
 	now += 3600
 	local auto = awards.finish(d, assert(prep("Easy", nil)), true, 1, 0, fixed, now)
 	assert(auto.autoSold and auto.soldGems > 0 and #d.gear == 0, "auto sell")
@@ -244,6 +245,7 @@ local function testRush()
 	local auto = make()
 	auto.gear = {}
 	auto.gearAutoSell = { rarity .. "/" .. grade }
+	auto.passes.AutoSell = "Gift"
 	local bank = assert(rewards.finish(auto, "Banked", 1, { drop }, 20, 0, now))
 	assert(bank.gearSold == 0 and #auto.gearLog == 0, "cash-out auto sale")
 	local sold = assert(rewards.finish(auto, "Cleared", count, { drop }, 20, 0, midnight))

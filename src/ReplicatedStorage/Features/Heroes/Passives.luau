@@ -369,7 +369,7 @@ end
 local ADJECTIVE: { [string]: string } = {
 	Burn = "Burning",
 	Poison = "Poisoned",
-	Bleed = "Bleeding",
+	Bleed = "Withering",
 	Freeze = "Frozen",
 	Stun = "Stunned",
 	TimeStop = "Time stopped",

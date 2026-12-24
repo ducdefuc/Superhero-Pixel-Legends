@@ -101,8 +101,6 @@ function Progress.template(): SaveData
 		emblemPity = 0,
 		story = { Normal = {}, Hard = {}, Nightmare = {} },
 		bondingHero = "",
-		equippedTitleHero = "",
-		equippedBorderHero = "",
 		iconHero = "",
 		lastSeen = 0,
 		playtime = 0,
@@ -368,28 +366,12 @@ function Progress.normalize(data: SaveData)
 			else 0,
 	}
 
-	-- Bonding: active hero (synced to the equipped team after the team is cleaned below) and equipped
-	-- cosmetics must belong to owned heroes meeting the level req.
+	-- Bonding: active hero (synced to the equipped team after the team is cleaned below). Bond titles and
+	-- borders are gone (owner, 2026-12-24), so what older saves had equipped is dropped.
 	local looseData = data :: any
 	data.bondingHero = if typeof(looseData.bondingHero) == "string" then looseData.bondingHero else ""
-
-	local titleHero = if typeof(looseData.equippedTitleHero) == "string" then looseData.equippedTitleHero else ""
-	if titleHero ~= "" then
-		local h = data.heroes[titleHero]
-		if h == nil or HeroDefinitions[titleHero] == nil or h.bondLevel < BondConfig.TITLE_LEVEL then
-			titleHero = ""
-		end
-	end
-	data.equippedTitleHero = titleHero
-
-	local borderHero = if typeof(looseData.equippedBorderHero) == "string" then looseData.equippedBorderHero else ""
-	if borderHero ~= "" then
-		local h = data.heroes[borderHero]
-		if h == nil or HeroDefinitions[borderHero] == nil or h.bondLevel < BondConfig.BORDER_LEVEL then
-			borderHero = ""
-		end
-	end
-	data.equippedBorderHero = borderHero
+	looseData.equippedTitleHero = nil
+	looseData.equippedBorderHero = nil
 
 	-- The player's icon must be a hero they own; saves from before it follow the team's lead hero.
 	local iconHero = looseData.iconHero
@@ -682,26 +664,6 @@ function Progress.setBondingHero(data: SaveData, heroId: string): boolean
 		return false
 	end
 	data.bondingHero = heroId
-	return true
-end
-
--- Equips or unequips `heroId`'s unlocked Bond Title (Lv 5 / Lv 10).
-function Progress.toggleBondTitle(data: SaveData, heroId: string): boolean
-	local hero = data.heroes[heroId]
-	if hero == nil or HeroDefinitions[heroId] == nil or hero.bondLevel < BondConfig.TITLE_LEVEL then
-		return false
-	end
-	data.equippedTitleHero = if data.equippedTitleHero == heroId then "" else heroId
-	return true
-end
-
--- Equips or unequips `heroId`'s unlocked Bond Border (Lv 7 static / Lv 10 moving).
-function Progress.toggleBondBorder(data: SaveData, heroId: string): boolean
-	local hero = data.heroes[heroId]
-	if hero == nil or HeroDefinitions[heroId] == nil or hero.bondLevel < BondConfig.BORDER_LEVEL then
-		return false
-	end
-	data.equippedBorderHero = if data.equippedBorderHero == heroId then "" else heroId
 	return true
 end
 
@@ -1129,8 +1091,6 @@ function Progress.view(data: SaveData): PlayerView
 			Nightmare = table.clone(data.story.Nightmare),
 		},
 		bondingHero = data.bondingHero,
-		equippedTitleHero = data.equippedTitleHero,
-		equippedBorderHero = data.equippedBorderHero,
 		bossRush = table.clone(data.bossRush),
 		originBoss = OriginBossRules.normalize(data.originBoss, data.heroes),
 		worldBoss = WorldBossRules.normalize(data.worldBoss),

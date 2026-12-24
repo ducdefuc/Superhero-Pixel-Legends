@@ -1,0 +1,674 @@
+{
+  "Saber.png": {
+    "original": "rbxassetid://94878825295278",
+    "sha256": "9481b54a9bb92f62bceb31107e9ae279c05c4b12f0b904db90649d9a41de8cae",
+    "replacement": "rbxassetid://76307264402887"
+  },
+  "SaberCard.png": {
+    "original": "rbxassetid://119966039700526",
+    "sha256": "b21952df8c588e6055d32350ba4e82a44df944327f3c81db1b7aa018acc1004e",
+    "replacement": "rbxassetid://126599384973771"
+  },
+  "SaberEffect.png": {
+    "original": "rbxassetid://115601263484576",
+    "sha256": "07a0b0a358ebf8ad5b04ca53fc7c1bdc695c72868d408aea448db7f8d2e72ec8",
+    "replacement": "rbxassetid://119897733096111"
+  },
+  "SaberIcon.png": {
+    "original": "rbxassetid://85302603546467",
+    "sha256": "cdca60a14010c76bfb0eb68656edc84d9dae3425e39e13ca54a992a92e921ae2",
+    "replacement": "rbxassetid://135759665185542"
+  },
+  "SaberUltArc.png": {
+    "original": "rbxassetid://71771318427902",
+    "sha256": "2ce6a2cd6a0b21d86c8eeb922c16349d7d22d9e245d03f426be567787a5741d9",
+    "replacement": "rbxassetid://108729224215415"
+  },
+  "SaberUltBurst.png": {
+    "original": "rbxassetid://138697873705417",
+    "sha256": "4a48f3ee95e512de60c7dbff0a9a5578e9ac62800f89f927f04cda79d6a4a8d1",
+    "replacement": "rbxassetid://129963271486638"
+  },
+  "SaberUltCross.png": {
+    "original": "rbxassetid://112812875030444",
+    "sha256": "c2c42a5c33f3e397e84f7147a0849d2bebc4bd891d4842a1cbbd2c7fc2c16495",
+    "replacement": "rbxassetid://78639089156877"
+  },
+  "SaberUltSpark.png": {
+    "original": "rbxassetid://92057981595359",
+    "sha256": "2fb10040290263ecd6e1ec5a9a73d7e0dc92580d15bcb7e4312adbb862ed8705",
+    "replacement": "rbxassetid://78460667567866"
+  },
+  "SaberUltSword.png": {
+    "original": "rbxassetid://126471904419254",
+    "sha256": "4c0a12af2bebf3c21ab1a0245bce0077b6dbd3f5505fe71700e82c5e9dee68ac",
+    "replacement": "rbxassetid://72784461223314"
+  },
+  "InvisibleWarrior_A.png": {
+    "original": "rbxassetid://117369987263702",
+    "sha256": "193b92c8130a768dc22f0482e51152bee2921b50553bff3c6d065cb2aea6f617",
+    "replacement": "rbxassetid://125318061133632"
+  },
+  "InvisibleWarrior_ACard.png": {
+    "original": "rbxassetid://124775815394349",
+    "sha256": "ec99344ab4beb9879696917b37a197cadf1c8de535a3a9aa50a49b844fc10538",
+    "replacement": "rbxassetid://100967478213247"
+  },
+  "InvisibleWarrior_AEffect.png": {
+    "original": "rbxassetid://73039518521273",
+    "sha256": "151a4932d272f0bf834486097a78a5b540f767e888b55780c602309546b3e462",
+    "replacement": "rbxassetid://97479402368549"
+  },
+  "InvisibleWarrior_AIcon.png": {
+    "original": "rbxassetid://82683498566351",
+    "sha256": "39f0038c02726ea1bcbdbe543f39e55d43a8bbe5f729176c001c1ceebe81ba7e",
+    "replacement": "rbxassetid://101479508070960"
+  },
+  "InvisibleWarrior_AUltBurst.png": {
+    "original": "rbxassetid://114794634221561",
+    "sha256": "8765afe3ede610e4c0c81c16f2b3ac6b979f391b665ad90f5401df045aa47af9",
+    "replacement": "rbxassetid://81437314647234"
+  },
+  "InvisibleWarrior_AUltCrescent.png": {
+    "original": "rbxassetid://99990739350286",
+    "sha256": "c14b5212b8f7629853d1c83d0129710f26e4d32ae3b09c73c51af479f5fef0d2",
+    "replacement": "rbxassetid://74920501079930"
+  },
+  "InvisibleWarrior_AUltKnives.png": {
+    "original": "rbxassetid://82150897929582",
+    "sha256": "3a9341cf80ab955917e5fe435f9c631fafafac6db0434cb8a7ef9e9657381c0e",
+    "replacement": "rbxassetid://126045425588309"
+  },
+  "InvisibleWarrior_AUltSpin.png": {
+    "original": "rbxassetid://120950447111164",
+    "sha256": "86b5f3c2d5d2522ef84d3486f0d0967f1e7148f1d52968bf6433ab1748b90342",
+    "replacement": "rbxassetid://93609889795804"
+  },
+  "InvisibleWarrior_AUltX.png": {
+    "original": "rbxassetid://123983470203304",
+    "sha256": "54df0a3819bf0ce6389f2b0c3612800029291ba6e032ed6d56fa5230652b13b8",
+    "replacement": "rbxassetid://88016845141883"
+  },
+  "SymbioteFather.png": {
+    "original": "rbxassetid://109867064059027",
+    "sha256": "fb73627ede0067f039c3eb24c4cef2400bf0bc5d3990220773ae2a8ba8706a45",
+    "replacement": "rbxassetid://103908194018161"
+  },
+  "SymbioteFatherCard.png": {
+    "original": "rbxassetid://125062772316047",
+    "sha256": "1d4dd7cb2726bf0fbab26706c92f288ea860424965be32d9690d7b79b60b4bee",
+    "replacement": "rbxassetid://140610990548655"
+  },
+  "SymbioteFatherEffect.png": {
+    "original": "rbxassetid://120384687811877",
+    "sha256": "06e557fe1d98013dccc4cd4cb42d4638cc1e6e1cf943357736f364637db0cd24",
+    "replacement": "rbxassetid://120403103521687"
+  },
+  "SymbioteFatherIcon.png": {
+    "original": "rbxassetid://122035961432025",
+    "sha256": "df8a81f3ff1c6b1da2d2fb4a395d5c8b0831990923b2e2f78e00a81d42abb063",
+    "replacement": "rbxassetid://98962498616041"
+  },
+  "SymbioteFatherUltBurst.png": {
+    "original": "rbxassetid://117937115259380",
+    "sha256": "e7fff1c1a5c41f4a75a8d4a45164e916209c9f9257573a923ee4432b77683207",
+    "replacement": "rbxassetid://86236856758138"
+  },
+  "SymbioteFatherUltPool.png": {
+    "original": "rbxassetid://109318867485761",
+    "sha256": "de9456d12a35392b8964ecb51674cc1c28b48a33128c2e83eb1604f031236d0a",
+    "replacement": "rbxassetid://96012490936039"
+  },
+  "SymbioteFatherUltTendril.png": {
+    "original": "rbxassetid://81749819388740",
+    "sha256": "c90d79cc43a6575d7a5f247d9d50f2029cacd9bb4e980a10ea853c3d8e849e03",
+    "replacement": "rbxassetid://73122025358630"
+  },
+  "SymbioteFatherUltWhorl.png": {
+    "original": "rbxassetid://138043363104770",
+    "sha256": "6870e87606373f85e9173456cda0d4fb5825b54d3ae6caea0f1d1ce77b0d22e4",
+    "replacement": "rbxassetid://106565819733206"
+  },
+  "SymbioteFatherUltWisp.png": {
+    "original": "rbxassetid://107818974587116",
+    "sha256": "9c947af1f0b1b4c4d976c19a2287c91e56fcd4ba98f36f9d2760778564117081",
+    "replacement": "rbxassetid://123985320132500"
+  },
+  "DeathpoolEffect.png": {
+    "original": "rbxassetid://137899729728513",
+    "sha256": "735cedf4f39447f79cd6e6b927d0286aaf1c3a0d86577abe6c493ab64b909769",
+    "replacement": "rbxassetid://70432440293889"
+  },
+  "DeathpoolUltPoof.png": {
+    "original": "rbxassetid://112598491473714",
+    "sha256": "1e5dbb2d9b46c3b597bf99b598e8235853caf367a95de292ab7809bc91cbfd9c",
+    "replacement": "rbxassetid://120304996269518"
+  },
+  "DeathpoolUltSlash.png": {
+    "original": "rbxassetid://135568838380488",
+    "sha256": "4e86d717414ef34c3bc996775a969e0f6fdf3690333bcb1d7c576357eb667f33",
+    "replacement": "rbxassetid://81001857352625"
+  },
+  "DeathpoolUltSlash2.png": {
+    "original": "rbxassetid://75584472874124",
+    "sha256": "9b3e490e68acb55f33ec2490cbc8f35373afeecda95b745a1122db2eb2765be5",
+    "replacement": "rbxassetid://89590658316845"
+  },
+  "DeathpoolUltStreak.png": {
+    "original": "rbxassetid://117952583108972",
+    "sha256": "c10affb7c00fca4cb5db403f738272556165170127d5605e7bef9d8105248a39",
+    "replacement": "rbxassetid://116691535595895"
+  },
+  "DeathpoolUltX.png": {
+    "original": "rbxassetid://80488411497735",
+    "sha256": "1f0d67ad7ccbe75e65af5509082e29897463b33515f9ca1c7e3db78e424cde8d",
+    "replacement": "rbxassetid://93960374558956"
+  },
+  "Deathpool_AEffect.png": {
+    "original": "rbxassetid://78751012394814",
+    "sha256": "fe4cca629b6cc430b6f0e1074de220837569fcf70710ac5d62aaac4705205dd8",
+    "replacement": "rbxassetid://124645384180253"
+  },
+  "Deathpool_AUltSlash.png": {
+    "original": "rbxassetid://92842325392759",
+    "sha256": "8bd51a68e392603c17153d384447e7d7c561d0c6d7eb0ff447c9fd577f114289",
+    "replacement": "rbxassetid://112216540642511"
+  },
+  "Deathpool_AUltSpin.png": {
+    "original": "rbxassetid://85303770393861",
+    "sha256": "549a28df778359a0dbe4dc0396186d03cd8f3b3756707c6127c63fe06d9f47c3",
+    "replacement": "rbxassetid://115054016339805"
+  },
+  "DareDemonEffect.png": {
+    "original": "rbxassetid://115998456165185",
+    "sha256": "3c16eba6049a402a28c0d194ad6a71bcfe67d301b0c53fb8bdeebf851d5821d5",
+    "replacement": "rbxassetid://85196004974577"
+  },
+  "DareDemonUltSlash.png": {
+    "original": "rbxassetid://84436360454170",
+    "sha256": "846b360e7dd7de7f37e78e546e9ba6248180eb2ddcc0263b1dcb739da4ae8914",
+    "replacement": "rbxassetid://82646639941919"
+  },
+  "DareDemonUltStar.png": {
+    "original": "rbxassetid://134295468929972",
+    "sha256": "5cf396757dd31e7c8df9a7f345f76e72d63c4372f048afe7652a79904ef3b2f3",
+    "replacement": "rbxassetid://95303599624500"
+  },
+  "DareDemon_AEffect.png": {
+    "original": "rbxassetid://97540206200420",
+    "sha256": "1efd510268024d3434880789b1212ea6ddd3cf4cc247a4bd028b393e00a77ddb",
+    "replacement": "rbxassetid://75995390434363"
+  },
+  "DareDemon_AUltChain.png": {
+    "original": "rbxassetid://139610627834493",
+    "sha256": "432e2d3aa3e716db8fc03cc8a2ecee4a987b0e7ff7e5040097ac338a9387f2e4",
+    "replacement": "rbxassetid://94849667268406"
+  },
+  "DareDemon_AUltCross.png": {
+    "original": "rbxassetid://119442049468223",
+    "sha256": "c4e15d85ce803f2a51f0ae4d815a2651b75e5f1fd0f57c35b43a6b68d0abb5cd",
+    "replacement": "rbxassetid://115818467170784"
+  },
+  "DareDemon_AUltStrike.png": {
+    "original": "rbxassetid://131498631844490",
+    "sha256": "1e1d808e49c4894bd920c4bc5c072a3d9da421aea1635a5a01055fe85f200292",
+    "replacement": "rbxassetid://91221370427562"
+  },
+  "DareDemon_AUltSweep.png": {
+    "original": "rbxassetid://73448868938257",
+    "sha256": "1dcee503ccdf8a6de0debf48f5cc159661f31825e44910cdad096c158186b8aa",
+    "replacement": "rbxassetid://115151620592666"
+  },
+  "DareDemon_AUltTrail.png": {
+    "original": "rbxassetid://132488677688153",
+    "sha256": "3b5f4f441d70e0e7d927474e6d62af4cc5660ace1dc5775197c55c24d57071ee",
+    "replacement": "rbxassetid://85109489494426"
+  },
+  "InsectManUltSlam.png": {
+    "original": "rbxassetid://116785657895137",
+    "sha256": "ad566430c8e8830df0b7205726670b19d268aa986b2a0b1237498f085de3ef58",
+    "replacement": "rbxassetid://104382869431966"
+  },
+  "InsectManUltWave.png": {
+    "original": "rbxassetid://70838470905373",
+    "sha256": "732656833eb3658b27567993c821973c9e1b1c9982369e4d23a6cd60115c8fe5",
+    "replacement": "rbxassetid://83290591440425"
+  },
+  "InsectMan_AEffect.png": {
+    "original": "rbxassetid://118562252424403",
+    "sha256": "42a99e6ecf2aa8d10deac5823dd370969c2f81238d13ca6a9595f51462788965",
+    "replacement": "rbxassetid://132239163162487"
+  },
+  "InsectMan_AUltStomp.png": {
+    "original": "rbxassetid://102452316809815",
+    "sha256": "af842c9fa88532d85d0f56886068e01b80521fe3d4d8677361a0c62ac7d60e8d",
+    "replacement": "rbxassetid://93107556637808"
+  },
+  "InsectMan_AUltZip.png": {
+    "original": "rbxassetid://82010458582085",
+    "sha256": "1e4b2fd110ecb66f7d5c6609a10eafdf649606cc7e3cc33a71fb9607c24c4416",
+    "replacement": "rbxassetid://113072348972377"
+  },
+  "CowseyeHero_AEffect.png": {
+    "original": "rbxassetid://140230211927201",
+    "sha256": "9ae63c0fab275d4aa116253ec7fe03bd9eef59852f41eb476f997ee4160258ac",
+    "replacement": "rbxassetid://123690877401627"
+  },
+  "CowseyeHero_AHitEffect.png": {
+    "original": "rbxassetid://127009867076609",
+    "sha256": "f7f4c7e7299c529cf78bfbd2b1fb18586970301b1d92f03b31e3402cc14adc83",
+    "replacement": "rbxassetid://75234410154703"
+  },
+  "CowseyeHero_AUltBurst.png": {
+    "original": "rbxassetid://124151279101736",
+    "sha256": "504fd3df458de4a82da79d060e2677f24a9d967112c1bf219439726f596e991a",
+    "replacement": "rbxassetid://89167859102509"
+  },
+  "CowseyeHero_AUltHit.png": {
+    "original": "rbxassetid://74771494339707",
+    "sha256": "335bafc8b5da7daed6d031aa6bb87a27b8267773555d22b6369b7ad79dba6aea",
+    "replacement": "rbxassetid://136881916833821"
+  },
+  "CowseyeHero_AUltShot.png": {
+    "original": "rbxassetid://136532524251683",
+    "sha256": "1f28804ea1a79bdb12ed17272d370a78b69e79beebf58357ba1b8292b64a711c",
+    "replacement": "rbxassetid://139302913971426"
+  },
+  "CowseyeHero_AUltTrail.png": {
+    "original": "rbxassetid://75200706154093",
+    "sha256": "0d3bcf8cf292843cce8f70a201b4d73392331a40339b15ed029d275733d9ac43",
+    "replacement": "rbxassetid://112077832585711"
+  },
+  "ColdSoldier_AEffect.png": {
+    "original": "rbxassetid://121508168931823",
+    "sha256": "73fdcbc07b509b37530801c3333c7c1558ca3e3ffbf4337a3763cc8c147ca869",
+    "replacement": "rbxassetid://136783915376922"
+  },
+  "ColdSoldier_AUltFist.png": {
+    "original": "rbxassetid://77751817546258",
+    "sha256": "53a268a08c8b0e06d49bc51f8e56e6efc90ddf8a3a484860e65941f2db9972c8",
+    "replacement": "rbxassetid://119468690375876"
+  },
+  "ColdSoldier_AUltFlare.png": {
+    "original": "rbxassetid://85552582667030",
+    "sha256": "a9445a6abdce802a2a8c0f21523f6175aa1849df27a0884f647f43864276e15e",
+    "replacement": "rbxassetid://95779168291285"
+  },
+  "ColdSoldier_AUltGround.png": {
+    "original": "rbxassetid://89530283818164",
+    "sha256": "701f4c4b2a5428a6233e44362781f64b5b8f25a2b71d92bd584ebed538a5b9b5",
+    "replacement": "rbxassetid://126607955110976"
+  },
+  "ColdSoldier_AUltImpact.png": {
+    "original": "rbxassetid://86558598749547",
+    "sha256": "8e8774962fa18cb882f79a6bd40be7e3a686599d4bd509ad6fa50419cc3e4140",
+    "replacement": "rbxassetid://91835140302120"
+  },
+  "ColdSoldier_AUltWake.png": {
+    "original": "rbxassetid://130776658784495",
+    "sha256": "1d28021908508f6f8cb44e32ebdbc05226781f5adde8938d461afac401351cd3",
+    "replacement": "rbxassetid://106296347515786"
+  },
+  "ColdSoldier_AUltWave.png": {
+    "original": "rbxassetid://121023647588727",
+    "sha256": "5be692f4f0184836a42b5a956abc6f1b724ad911dcdf2b38f3bbad2d660003c4",
+    "replacement": "rbxassetid://88623797237316"
+  },
+  "InfinityMadRobotEffect.png": {
+    "original": "rbxassetid://107821903946923",
+    "sha256": "c7ac223e10029473f0fb5142f64fe0abffd2a9b7a0c7bd5b85e24fc472aa83f9",
+    "replacement": "rbxassetid://110740477887121"
+  },
+  "InfinityMadRobotUltThrust.png": {
+    "original": "rbxassetid://107448768256238",
+    "sha256": "c98e5b76d7296398a1f4a47daf5a9fc43c67e8b1b3471f84b424c22f31f92595",
+    "replacement": "rbxassetid://108466901035501"
+  },
+  "MisterWickedEffect.png": {
+    "original": "rbxassetid://123153317387693",
+    "sha256": "418bb74ba54f415979d1c5c8f49d7fa66c154d30317467e00491f1ee5709e21b",
+    "replacement": "rbxassetid://129733590094100"
+  },
+  "MisterWickedHitEffect.png": {
+    "original": "rbxassetid://74840940478497",
+    "sha256": "4d6dcb9253b7393557d68ecb9ee0d4238edad5746aa32407d3633f06abf18b1a",
+    "replacement": "rbxassetid://102138075039282"
+  },
+  "MisterWickedUltBurst.png": {
+    "original": "rbxassetid://120205063470740",
+    "sha256": "e00dc3d5be06a125c2b505ec4ea40471c51b3d057fd65c01736c33809465a35a",
+    "replacement": "rbxassetid://100537699037101"
+  },
+  "MisterWickedUltFan.png": {
+    "original": "rbxassetid://109512672222427",
+    "sha256": "c3f9fae9438a0d9da0968fd59793f79aa199e22423fa22dc5d48e3e6d76b08a5",
+    "replacement": "rbxassetid://119634018076764"
+  },
+  "MisterWickedUltHelix.png": {
+    "original": "rbxassetid://115383612769352",
+    "sha256": "0bd43036f000b08fe7bbe1965b6f194f86335657c027d71773c4cf20321a0bb8",
+    "replacement": "rbxassetid://117466839376483"
+  },
+  "MisterWickedUltHelixLarge.png": {
+    "original": "rbxassetid://105548977272595",
+    "sha256": "0fc24ba263a8fe2d0cdba9e60108372f4805c13e868dbacccfcce4089dacf0e3",
+    "replacement": "rbxassetid://72838344935426"
+  },
+  "MisterWickedUltHelixSmall.png": {
+    "original": "rbxassetid://86717133048249",
+    "sha256": "1d4362e08d18e63499d04af4b8cf2f58dd7dcda61aa968f65e164dd1b210bb3f",
+    "replacement": "rbxassetid://89989648475809"
+  },
+  "MisterWickedUltOctBottom.png": {
+    "original": "rbxassetid://128998747200646",
+    "sha256": "6e7f6ae53875af2d87283fa183800d9da2e7bbd84e90552c95e1de8d9242c02a",
+    "replacement": "rbxassetid://129816355118435"
+  },
+  "MisterWickedUltOctHelix.png": {
+    "original": "rbxassetid://94533722518934",
+    "sha256": "fc20945e0c3caebfb623faf84cc6c12bd8c644ea886c2e5726de6e0c5e8c828d",
+    "replacement": "rbxassetid://121465234416380"
+  },
+  "MisterWickedUltOctTop.png": {
+    "original": "rbxassetid://133874403284509",
+    "sha256": "13fde6f7f30b6a42ab922c74adbe8ba70bbb43c05d07bd36c8dc5eeeeb2e3a7e",
+    "replacement": "rbxassetid://104748393439599"
+  },
+  "MisterWickedUltSlam.png": {
+    "original": "rbxassetid://81906833430466",
+    "sha256": "4b9d4fbe3966e4536f1a184da2fac5328f2bc7387c94659b814e74f43446e15a",
+    "replacement": "rbxassetid://98326081896669"
+  },
+  "MadRobot_AHitEffect.png": {
+    "original": "rbxassetid://89626279527850",
+    "sha256": "83b7117c42d732163b34a94c9cbed20d7d63f60c2e4d19def8a5646ad8c275e2",
+    "replacement": "rbxassetid://130439882845795"
+  },
+  "MadRobot_AUltBurst.png": {
+    "original": "rbxassetid://81903087469374",
+    "sha256": "d1948b34d8c838d52299524e770457c502002d5a388d7d9c2fdea3a03eb5ad16",
+    "replacement": "rbxassetid://138957120941454"
+  },
+  "RaidMadRobotHitEffect.png": {
+    "original": "rbxassetid://90304403336357",
+    "sha256": "ef009745aa9064863d8d40208489a62558af995228b2edd29930b07ef31074e7",
+    "replacement": "rbxassetid://84920286184116"
+  },
+  "RaidMadRobotUltBurst.png": {
+    "original": "rbxassetid://81623653580073",
+    "sha256": "f93384d8510cbbe31ea5df15a1026291e2a1381481db9d91ef51b0705cdfaba8",
+    "replacement": "rbxassetid://119093483516287"
+  },
+  "RaidMadRobotUltBurstBig.png": {
+    "original": "rbxassetid://101065105860541",
+    "sha256": "6f66d2b0010903f2d8115545b1e2143722c30418d49c544dfdfdf73bf31bcde9",
+    "replacement": "rbxassetid://107315394026238"
+  },
+  "RaidMadRobotUltBurstSmall.png": {
+    "original": "rbxassetid://98690533893827",
+    "sha256": "6a8674d81158dd52a02968262d92ccbfc151408b5699839ccd79e94365c2487b",
+    "replacement": "rbxassetid://105627733246403"
+  },
+  "RaidMadRobotUltShards.png": {
+    "original": "rbxassetid://123320802131531",
+    "sha256": "117ae5e30e6c5790773a296ed34fa6622c9b05e2669afe2c8858417df31d673c",
+    "replacement": "rbxassetid://136101003901297"
+  },
+  "RaidMadRobotUltSlam.png": {
+    "original": "rbxassetid://108211007519556",
+    "sha256": "7dbc9270363f39a834adcafe1c09be2da06cd3a089dc7de37cbc75a132807ce9",
+    "replacement": "rbxassetid://97729898346128"
+  },
+  "RaidMadRobotUltVent.png": {
+    "original": "rbxassetid://118072474966225",
+    "sha256": "f69bbd0669d49c4229444e4b63a69d2e1f90fc6ec44b282a226e2968ed5257d7",
+    "replacement": "rbxassetid://73378537792831"
+  },
+  "WarMechEffect.png": {
+    "original": "rbxassetid://89686569065649",
+    "sha256": "aedc839f2523c7415cba89dc32cdf71ff8ef1057d0305becd06c3db688910883",
+    "replacement": "rbxassetid://107925161157394"
+  },
+  "SymbioteVigilanteUltSplatter.png": {
+    "original": "rbxassetid://81533364484696",
+    "sha256": "104a7cc4321ce377ca3aee8351a73deb815343cc600766a5be4a24b57e1fb1c9",
+    "replacement": "rbxassetid://125756523310521"
+  },
+  "icon_status_wither.png": {
+    "original": "rbxassetid://74347559052010",
+    "replacement": "rbxassetid://116402097415470"
+  },
+  "OriginMisterWickedMap.png": {
+    "original": "rbxassetid://122734970720788",
+    "sha256": "c6d8a2ca63b242feb902816e70b78dcf997edfd50ed25582c4133df93734e474",
+    "replacement": "rbxassetid://97817856541156"
+  },
+  "InvisibleWarrior.png": {
+    "original": "rbxassetid://91789601618306",
+    "sha256": "30cd7eadb3d13bbe510736cce304827c3d94323b6ff524496d8b8dd92fc220ff",
+    "replacement": "rbxassetid://85833108274396"
+  },
+  "InvisibleWarriorCard.png": {
+    "original": "rbxassetid://119719257841952",
+    "sha256": "a6f31348554226aa830ed92c76a480d9c396d98c299ff95522a30028ce19b6a7",
+    "replacement": "rbxassetid://108783689322159"
+  },
+  "InvisibleWarriorIcon.png": {
+    "original": "rbxassetid://107115637399409",
+    "sha256": "523749d867ab9988adfbf7067113a069849ed44a0b73479a82b921a2c1e55849",
+    "replacement": "rbxassetid://115195078020476"
+  },
+  "ColdSoldier_A.png": {
+    "original": "rbxassetid://97282427128155",
+    "sha256": "2f1ef5fcedc18df15b8ac08c35a507836d610e0558ccd9205be64bf97db41913",
+    "replacement": "rbxassetid://129481207086904"
+  },
+  "ColdSoldier_ACard.png": {
+    "original": "rbxassetid://95599420605797",
+    "sha256": "13c8b25099929e55f8999fa99cf64d9d363ab81fac7b767728a1a43d04ee886a",
+    "replacement": "rbxassetid://100785610543903"
+  },
+  "ColdSoldier_AIcon.png": {
+    "original": "rbxassetid://121445573350903",
+    "sha256": "cbcacc453d28c4c798bb21dd2829f29d2d0e4671bf04890f3bf3e81594c5db90",
+    "replacement": "rbxassetid://83093546738706"
+  },
+  "CowseyeHero_A.png": {
+    "original": "rbxassetid://134318673399863",
+    "sha256": "5304765088e21168f1f931e9dfc85ca6be4c57ca4ab6ea253d9cc6e47c093806",
+    "replacement": "rbxassetid://115157075874085"
+  },
+  "CowseyeHero_ACard.png": {
+    "original": "rbxassetid://133660842780175",
+    "sha256": "3372c0c2b6d8e6127fc713e82fa30cceb48fe7f92a56cae534a7ac84fab1e810",
+    "replacement": "rbxassetid://117507217246787"
+  },
+  "CowseyeHero_AIcon.png": {
+    "original": "rbxassetid://91664166686371",
+    "sha256": "aa78b9d2a1cd251c203cd2c83a9dbf6a81673289c1576e7c041d8c5244ee06c3",
+    "replacement": "rbxassetid://119100124887282"
+  },
+  "Deathpool_A.png": {
+    "original": "rbxassetid://124827886065826",
+    "sha256": "86f8b39bc422644c1f0c8fa259dc5d1036672abb6c69417515ae8041509d5b98",
+    "replacement": "rbxassetid://130118193826923"
+  },
+  "Deathpool_ACard.png": {
+    "original": "rbxassetid://117145603842914",
+    "sha256": "65b92de7fdf4a8e541f8a3579be2e8d6ae7ad19e6b54cdc8d76f06f3012e413f",
+    "replacement": "rbxassetid://82225300985647"
+  },
+  "Deathpool_AIcon.png": {
+    "original": "rbxassetid://80064330337343",
+    "sha256": "c59c8417f009cca0ed50f72e7537ef3d33cd8d987f5082ec1b447bf228a4c29c",
+    "replacement": "rbxassetid://119774972794403"
+  },
+  "InsectMan_A.png": {
+    "original": "rbxassetid://118381593375950",
+    "sha256": "e542d5ca2b78ecad8cf1c9b5426294b75faf7cee96d5d8532a2f622eb6bce44d",
+    "replacement": "rbxassetid://126466135263407"
+  },
+  "InsectMan_ACard.png": {
+    "original": "rbxassetid://136846895918106",
+    "sha256": "81a46611cc2462268b473f741bcf059a744f5924f8688ba88b4d7987356219c1",
+    "replacement": "rbxassetid://98749848780444"
+  },
+  "InsectMan_AIcon.png": {
+    "original": "rbxassetid://71267774500010",
+    "sha256": "f8b3a753d60c1cc2ce9aca44e53a54d4292fde226de46c73c34fef7fcbebcd0a",
+    "replacement": "rbxassetid://119333302240028"
+  },
+  "JuggTitan_A.png": {
+    "original": "rbxassetid://93500262959530",
+    "sha256": "6f0295d599af0e12b72ce96c3288be948cae9073bf0872450b91b464f286734f",
+    "replacement": "rbxassetid://102314485911269"
+  },
+  "JuggTitan_ACard.png": {
+    "original": "rbxassetid://78245689640064",
+    "sha256": "0896e4bb0ccff8590dfa98531e4346f6418d999b2dfda3a57ed315335d34a3fd",
+    "replacement": "rbxassetid://119969606671404"
+  },
+  "JuggTitan_AIcon.png": {
+    "original": "rbxassetid://93632096995553",
+    "sha256": "d789da605c4cf41dbc2fcf4810d050b357bec33fb888a680db0cf98471bab936",
+    "replacement": "rbxassetid://122494309751128"
+  },
+  "LaserEye_A.png": {
+    "original": "rbxassetid://133749549191557",
+    "sha256": "0b0a1cf8a4e7b9b8e9d0881c904aff6dc0792b41587240d2425c3f04671f663f",
+    "replacement": "rbxassetid://114887661180203"
+  },
+  "LaserEye_ACard.png": {
+    "original": "rbxassetid://84632282629120",
+    "sha256": "9c3319841c0f7e39a51fff44fb7956ed99a7cf784c4788419eb8c84324afa84f",
+    "replacement": "rbxassetid://110940518689486"
+  },
+  "LaserEye_AIcon.png": {
+    "original": "rbxassetid://113833803674579",
+    "sha256": "dc980a6ed3354e1800d0e599be8160baa6e441fa8645b51a19a3fc1a073e6d3a",
+    "replacement": "rbxassetid://113565344380858"
+  },
+  "MadRobot_A.png": {
+    "original": "rbxassetid://71178323465557",
+    "sha256": "7eaef357629ef8fc98eeac9368e99b0ae827662fa7b3637088a48dd06cffed83",
+    "replacement": "rbxassetid://102233250427623"
+  },
+  "MadRobot_ACard.png": {
+    "original": "rbxassetid://111834159964682",
+    "sha256": "7fda118b8f08b65fb553a3d913505d2d2342afdc15878062768b2b864074a808",
+    "replacement": "rbxassetid://130635441883714"
+  },
+  "MadRobot_AIcon.png": {
+    "original": "rbxassetid://106718987604593",
+    "sha256": "0b58058dd525b97f3a0b1e0af4fc53b97f17ccc5f3a3a9cd18052e412d977de8",
+    "replacement": "rbxassetid://137669735764934"
+  },
+  "MisterWicked.png": {
+    "original": "rbxassetid://119189968523859",
+    "sha256": "d0010bfc1bbb2863cb7fcd15d87f9877d712a32b9afa4f9a52437ca3e0166796",
+    "replacement": "rbxassetid://74944878461423"
+  },
+  "MisterWickedCard.png": {
+    "original": "rbxassetid://113055687882852",
+    "sha256": "55926e6f267f19c58bae3b952bbf0029993b107ddbdc9b0a988f8ef0f22ee89e",
+    "replacement": "rbxassetid://122302802587073"
+  },
+  "MisterWickedIcon.png": {
+    "original": "rbxassetid://85898753596871",
+    "sha256": "e186524facb83f6d1174991ab22d6720dcccef8694b02c5943cf1a8db3d7b601",
+    "replacement": "rbxassetid://114985009296942"
+  },
+  "RedWitch.png": {
+    "original": "rbxassetid://130059111814315",
+    "sha256": "411c1b1b12575a51a473a1206b57f411e885fb4d2365ba599f276cee8e113e21",
+    "replacement": "rbxassetid://78619894041960"
+  },
+  "RedWitchCard.png": {
+    "original": "rbxassetid://137377180674847",
+    "sha256": "44302940671b8a860e47ac4adfc5f6627ea982da3a8a72ac7507b6fae39b758f",
+    "replacement": "rbxassetid://102703023910348"
+  },
+  "RedWitchIcon.png": {
+    "original": "rbxassetid://124068183446249",
+    "sha256": "e42515af8b6164650aafefb03e785dde5357069e60e3a3410d59c2514f4d63dc",
+    "replacement": "rbxassetid://112234016910357"
+  },
+  "InsectMan_AUltUppercut.png": {
+    "original": "rbxassetid://134266033296472",
+    "sha256": "79d1a97d319b7851f17a627e210f2e8a7d31608c75d0dd0afbdea9c4d1f80ea5",
+    "replacement": "rbxassetid://130683565073351"
+  },
+  "MadRobotUltCracks.png": {
+    "original": "rbxassetid://114841334907826",
+    "sha256": "db1f35d3a3b874963666819daf46659e03361bcb80b17d6aac4c18f90fae9595",
+    "replacement": "rbxassetid://83145559665911"
+  },
+  "MadRobot_AUltEdge.png": {
+    "original": "rbxassetid://110167743746595",
+    "sha256": "d0db0a370706cfa7d9bb9e898bef18dbe9770dd0f6dedbb81531e63baa4fc8ee",
+    "replacement": "rbxassetid://104010098926917"
+  },
+  "MadRobot_AUltPortal.png": {
+    "original": "rbxassetid://108725228811066",
+    "sha256": "92634cf0bc60e16dc5219b0d3d39a802fa829de56c53f0bfbb15f05c910b6a42",
+    "replacement": "rbxassetid://118848021367955"
+  },
+  "ArishEffect.png": {
+    "original": "rbxassetid://107899795686628",
+    "sha256": "726e7fda26be45f0f3b08ef09687178895f39e755e878f80d2caa0ea68057054",
+    "replacement": "rbxassetid://88516327972882"
+  },
+  "JuggTitanUltLines.png": {
+    "original": "rbxassetid://74087732138637",
+    "sha256": "8459dd2ac5a8a1a408e069aac3cb4b9783cf227e30e80da4fbc3efe3345b6bdc",
+    "replacement": "rbxassetid://132853862863356"
+  },
+  "JuggTitan_AEffect.png": {
+    "original": "rbxassetid://134888128102963",
+    "sha256": "d652999bc54da6c06cb6645f6746e86178a8051d651df3e9412c8e9f9911a932",
+    "replacement": "rbxassetid://122413439842117"
+  },
+  "JuggTitan_AUltCrag.png": {
+    "original": "rbxassetid://88953521736343",
+    "sha256": "508685798faba7fe330c508649eb186e1e78536c0110a4bbac9e2e93e66bffc7",
+    "replacement": "rbxassetid://126263814333124"
+  },
+  "JuggTitan_AUltCrescent.png": {
+    "original": "rbxassetid://90897931303746",
+    "sha256": "4edbabd64ef42f8582b7a0cf1b74e8fdbf6c23f3d459565a594e98f918a32665",
+    "replacement": "rbxassetid://101582435300665"
+  },
+  "JuggTitan_AUltRush.png": {
+    "original": "rbxassetid://127772022934505",
+    "sha256": "5a867fe6f96db3bfa9fdd61babd7fa34aa42c0bf550119469c2a05ac8e12e9e5",
+    "replacement": "rbxassetid://74834686312262"
+  },
+  "JuggTitan_AUltShock.png": {
+    "original": "rbxassetid://70477873995001",
+    "sha256": "e84e49070c96240607b167450517a5e7220ef23013639d2ad8613e8165e131e2",
+    "replacement": "rbxassetid://85283037343319"
+  },
+  "JuggTitan_AUltTrail.png": {
+    "original": "rbxassetid://130706822544742",
+    "sha256": "37326c132685a63de4769c39a66f79ee86eeed64e0648f4cb6aa32ccf0432a63",
+    "replacement": "rbxassetid://98067732345734"
+  },
+  "InsectMan_AUltGrowing.png": {
+    "original": "rbxassetid://83176795006952",
+    "sha256": "dae83890134cfdfa06820e94e0dc5947b0cc58b935d38d91b23d925dfac744b4",
+    "replacement": "rbxassetid://132843360154918"
+  },
+  "InsectMan_AUltTiny.png": {
+    "original": "rbxassetid://139257544977224",
+    "sha256": "feae28ee53d77ebcca90bf5ad6aab5a54ab2b94fc43ae47a8f86e8e9ff7dee97",
+    "replacement": "rbxassetid://87183325234148"
+  },
+  "banner_origin_boss.png": {
+    "original": "rbxassetid://111911722773283",
+    "replacement": "rbxassetid://99829616835691"
+  },
+  "origin_hub_boss_tl.png": {
+    "original": "rbxassetid://86998266080166",
+    "replacement": "rbxassetid://83928996493093"
+  }
+}

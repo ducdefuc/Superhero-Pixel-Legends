@@ -6,8 +6,8 @@ local DaywalkerCross = {}
 function DaywalkerCross.play(scene: FX.Scene)
 	local p = scene.pieces
 	local layer = FX.holder(scene.effectLayer, "DaywalkerCross", 2.85)
-	local ground = FX.holder(scene.groundLayer, "CrimsonSky", 2.85)
-	local tint = FX.shade(ground, Color3.fromRGB(66, 0, 9))
+	local ground = FX.holder(scene.groundLayer, "PaleSky", 2.85)
+	local tint = FX.shade(ground, Color3.fromRGB(118, 124, 142))
 	FX.tween(tint, 0.34, { BackgroundTransparency = 0.14 })
 	FX.tweenLater(1.86, tint, 0.71, { BackgroundTransparency = 1 })
 	scene.holdPose(2.2)
@@ -35,7 +35,7 @@ function DaywalkerCross.play(scene: FX.Scene)
 			FX.tween(blade, 0.31, { Position = b }, Enum.EasingStyle.Linear)
 			FX.fade(blade, 0.12, 0.29)
 			local length = FX.length(layer, a, b)
-			for i, color in { Color3.fromRGB(169, 0, 14), Color3.fromRGB(255, 33, 45), Color3.fromRGB(255, 232, 218) } do
+			for i, color in { Color3.fromRGB(12, 13, 19), Color3.fromRGB(38, 41, 54), Color3.fromRGB(240, 244, 255) } do
 				local stripe = Instance.new("Frame")
 				stripe.Name = "Slash"
 				stripe.BorderSizePixel = 0

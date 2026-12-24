@@ -1,4 +1,4 @@
-"""Draws the Robux shop's art: the rainbow Infinity Gem, the five pack pictures and the 13 pass badges.
+"""Draws the Robux shop's art: the rainbow Infinity Gem, the five pack pictures and the 14 pass badges.
 
 Drawn by Claude (2026-12-16) for the owner's monetization request (docs/MONETIZATION.md): a separate
 rainbow-themed currency called Infinity Gems, and a badge for every gamepass. Same look as
@@ -517,6 +517,18 @@ PASSES: dict[str, dict] = {
         "symbol": lambda: game_icon("icon_nav_pets"),
         "symbol_y": 16,
         "tag": "+100",
+    },
+    "AutoSell": {
+        "top": (156, 180, 40),
+        "deep": (58, 72, 12),
+        # A sword (gear) with the gems it sells for, clear of its blade.
+        "symbol": lambda: Image.new("RGBA", (1, 1), CLEAR),
+        "extras": [
+            lambda: (game_icon("icon_atk"), 10, 7),
+            lambda: (from_rows(MINI_GEM, MINI_GEM_COLORS), 23, 14),
+            lambda: (from_rows(MINI_GEM, MINI_GEM_COLORS), 17, 20),
+        ],
+        "tag": "AUTO",
     },
     "MultiSell": {
         "top": (210, 66, 104),

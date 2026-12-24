@@ -1038,7 +1038,10 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   blast and rings at his feet, and a red shockwave rolls along the ground; as it reaches each enemy
   the ground cracks under it, rocks burst up, dust puffs and its stun shows. Its word is KA-THOOM!.
   The client code is `QuantumQuake`. Since it sends no hits, the client learns which enemies it
-  reached from their stuns.
+  reached from their stuns. (Since T2, 2026-12-12, it does 1.5x damage and stuns for 1.5 seconds.
+  Until 2026-12-24 the client never showed those hits, so an enemy it had hit stayed on the screen
+  after falling, wave after wave. Now each hit lands as the shockwave reaches its enemy, in duels
+  too, and every leap ultimate's hits show by `SCENE_TIMEOUT` at the latest.)
 - **No balance runs** (owner, 2026-12-08: balancing waits until more heroes and levelling are in).
 - **Tested in HeroLab** (a local copy of the place for hero work, nothing saved): his images load.
   A test battle run on its own stunned all three enemies on the screen for 2.5 seconds with no
@@ -3351,7 +3354,8 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     chapter's wins give (`GearMaterials`). A chapter strip picks the chapter; its nine pieces show
     their costs, Rare 20, Epic 60, Legendary 150 (`GearConfig.CRAFT_MATERIALS`). Mythics say DROP
     ONLY. A crafted piece goes to the bag ("Craft" in the gear log); a full bag can't craft.
-  - **Auto sell** (`AutoSellGrid`, `Forge.setAutoSell`): rows Rare, Epic and Legendary, columns D
+  - **Auto sell** (needs the Auto Sell Gear pass since 2026-12-24: "Selling gear" below;
+    `AutoSellGrid`, `Forge.setAutoSell`): rows Rare, Epic and Legendary, columns D
     to S; tapping a row's name or a column's letter ticks the whole row or column. A ticked drop is
     sold the moment it drops, for the bag's SELL price (`GearUpgrade.autoSells`, in
     `PlayerDataService.storyDrop`, before the bag-full check). The battle's drop says "SOLD +N",
@@ -3420,7 +3424,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     `StoryRules.chapterGear` uses it. CRAFT now has a row of act tabs over the chapter strip, both
     built from the materials, so a new act's materials bring their tab and chapters. The BAG's
     materials open CRAFT on their act and chapter.
-  - **AUTO SELL in the BAG:** GEAR lost its AUTO SELL tab. The BAG's GEAR tab has an AUTO SELL
+  - **AUTO SELL in the BAG** (a gamepass since 2026-12-24: "Selling gear" below): GEAR lost its AUTO SELL tab. The BAG's GEAR tab has an AUTO SELL
     button where the other tabs say RAREST FIRST; it opens an AUTO SELL screen with the same grid,
     whose back arrow returns to the BAG.
   - **The forge look** (`ForgeTheme`, Claude's design): the GEAR window and AUTO REFORGE have an
@@ -4487,6 +4491,28 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     `raids/verify_party.luau` (3x speed needs a pass), `origin_boss/verify.luau` (heroes start with 50
     energy) and the World Boss's `TEAM_DPS_AT_30K` (22,123, was 20,954).
 
+### Selling gear, and AUTO SELL as a pass (2026-12-24)
+
+- **Asked for by the owner:** "Make autosell the monetization. Rework the normal sell to be like the pet
+  sellings monetzation (but its free)".
+- **Selling by hand is free** and works like MY PETS. The BAG's GEAR tab has SEARCH, AUTO SELL, SELL and
+  MULTI SELL. SELL sells the piece shown and asks "SURE?" first (3 seconds). MULTI SELL gives every
+  piece a tick box and shows a row of rarities (`Client/UI/RarityTicks`, shared with the Pets menu): a tap
+  on one ticks all of that rarity and scrolls to it, a second tap unticks them. With a search, the row
+  covers only what it finds; pieces ticked before stay ticked. MULTI SELL becomes CANCEL, and SELL takes
+  AUTO SELL's place too, with the count and the gems. Worn gear can't be ticked ("TAKE IT OFF FIRST").
+- **After a sale** the piece that takes the sold one's place is chosen, not the best piece at the top, so
+  quick taps can't sell a top piece.
+- **AUTO SELL needs the Auto Sell Gear pass** (R$ 39, `MONETIZATION.md`). Without it the button has a lock,
+  and a tap opens the purchase there. The server refuses the boxes (`Forge.setAutoSell`), and
+  `GearUpgrade.autoSells` sells nothing, in every mode. Boxes ticked before the pass existed stay in the
+  save and work again once the pass is owned. Drops into a full bag are still sold for everyone.
+- **Tested in Studio:** `tools/tests/GearSell_Test.luau` (5 tests), `tools/world_boss/verify_w4.luau` and
+  `tools/origin_boss/verify.luau`. On screen: one piece and 19 Epics sold, "SURE?" running out, CANCEL, a
+  worn piece, a search with ticks, AUTO SELL locked and unlocked, MULTI SELL for pets, the shop card, and
+  the BAG on the smallest phone. Bad requests to the server were refused.
+- **Not tested:** buying the pass (Roblox says the owner's account owns it) and a real gift.
+
 ### Best farm per mode (2026-12-16)
 
 - **Changed on 2026-12-23:** Story now pays player XP at about Infinite's rate ("Story pays player XP
@@ -4552,7 +4578,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   |---|---|---|---|
   | Burn | 255, 140, 40 | Shield | 60, 160, 255 |
   | Poison | 175, 230, 40 | Regen | 120, 250, 150 |
-  | Bleed | 235, 30, 65 | Haste | 40, 215, 255 |
+  | Bleed (shown as Wither) | 178, 120, 40 | Haste | 40, 215, 255 |
   | Freeze | 175, 235, 255 | Might | 255, 100, 45 |
   | Stun | 255, 230, 60 | Guard | 175, 198, 240 |
   | Time stop | 60, 235, 210 | Taunt | 255, 95, 125 |
@@ -4618,9 +4644,11 @@ From the owner's prototype video: short, clicked through, with 5,000 gems at the
 1. **WELCOME, HERO!** (`Summon/SummonMenu.luau`): LET'S GO! closes it and lights up the RECRUIT
    portal. Tapping the portal calls the 10 free recruits. They're always shown one by one, with no
    SKIP, even with the Skip Recruit Animation pass (owner, 2026-12-22).
-2. **Five tips** once the first fight is on screen, each lighting up one part of it: YOUR TEAM,
-   ULTIMATES, HEROES, MORE TO PLAY and FREE REWARDS. NEXT or a tap on the lit part goes on; SKIP TIPS
-   goes straight to the reward. The battle keeps going behind them.
+2. **Six tips** once the first fight is on screen, each lighting up one part of it: YOUR TEAM,
+   ULTIMATES, AUTO MODE, HEROES, MORE TO PLAY and FREE REWARDS. NEXT or a tap on the lit part goes on;
+   SKIP TIPS goes straight to the reward. The battle keeps going behind them. AUTO MODE (owner,
+   2026-12-24) lights up the AUTO button: a tap on it turns AUTO on for real, shows it green for a
+   moment and goes on; NEXT leaves AUTO as it is.
 3. **YOU'RE READY!**: START PLAYING pays `TutorialConfig.REWARD_GEMS` and the gems fly to the counter.
 
 - **Who gets it:** saves that take their free recruits from now on (`SaveData.tutorial` goes "" ->
@@ -4632,6 +4660,26 @@ From the owner's prototype video: short, clicked through, with 5,000 gems at the
   gems, shared with the offline reward.
 - **To see it in Studio:** set `PlayerDataConfig.STUDIO_NEW_PLAYER` to true and press Play. Set it
   back to false afterwards. `tools/tests/Tutorial_Test.luau` checks who gets it and the payment.
+
+### Bond without titles and borders (2026-12-24)
+
+The owner took the Bond titles (levels 5 and 10) and borders (levels 7 and 10) out. Level 5 now gives
+only +5% HP and ATK, level 7 gives 50 emblem tokens, and level 10 only +10% HP and ATK and +3% energy.
+The other levels are as they were (`BondConfig.MILESTONES`).
+
+- The BOND screen has no title and border buttons, so its list of levels is taller. The player's level
+  panel always has its gold rim.
+- What older saves had equipped is dropped when they load (`Progress.normalize`). Heroes already past
+  level 7 don't get its tokens afterwards. New heroes no longer need titles.
+- `tools/tests/Bond_Test.luau` checks the pay, the stats and an older save.
+
+### LEAVE row clear of PAUSE (2026-12-24)
+
+The owner found LEAVE STAGE / AUTO: REPEAT lying over PAUSE on their phone. The row
+(`placeModeBar` in `BattleHud.luau`, shared by Story, Raids, Origin Boss, World Boss and Boss Rush)
+was never narrower than the level box, even with less room than that before PAUSE. Now it always
+stops short of PAUSE. Where that makes it narrower than the level box, the buttons' words go on two
+lines, and the hint under the row stays inside the row's width.
 
 ## After the first release
 

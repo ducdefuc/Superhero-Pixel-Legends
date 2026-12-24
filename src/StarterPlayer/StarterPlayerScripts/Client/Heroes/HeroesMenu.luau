@@ -197,8 +197,6 @@ export type Callbacks = {
 	onEmblemInstant: (heroId: string, count: number) -> (),
 	-- Hero Bonding (BondModal).
 	onSetBondHero: (heroId: string) -> (),
-	onToggleBondTitle: (heroId: string) -> (),
-	onToggleBondBorder: (heroId: string) -> (),
 	-- The GEAR screen (GearPage); forgeAnswered passes the server's answer back.
 	onForge: GearPage.Callbacks,
 	-- EQUIP BEST (the Auto Equip Best pass) on the team shown; gearAnswered passes back the team
@@ -2869,8 +2867,6 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	-- BOND sub-screen, over Heroes and Hero Details.
 	local bondModal = BondModal.create(menuLayer, {
 		onSetBondHero = callbacks.onSetBondHero,
-		onToggleTitle = callbacks.onToggleBondTitle,
-		onToggleBorder = callbacks.onToggleBondBorder,
 	})
 
 	menu = {

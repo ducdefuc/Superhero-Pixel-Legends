@@ -28,6 +28,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local StatusTip = require(script.Parent.Parent.UI.StatusTip)
+local RarityTicks = require(script.Parent.Parent.UI.RarityTicks)
 local PetFuseModal = require(script.Parent.PetFuseModal)
 local PetHatchReveal = require(script.Parent.PetHatchReveal)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -60,9 +61,7 @@ local ROLE_FILTER_LABELS: { [string]: string } = {
 	Support = "SUPPORT",
 }
 
--- MULTI SELL's rarity row, most often sold first.
-local SELL_RARITIES = { "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" }
--- The pet grid's top, and with the rarity row above it.
+-- The pet grid's top, and with MULTI SELL's rarity row (RarityTicks) above it.
 local LIST_TOP = 0.095
 local LIST_TOP_MULTI = 0.222
 
@@ -142,19 +141,6 @@ local FILTER_ACTIVE: ButtonPalette = {
 	slice = SLICES.Buttons.Cyan,
 }
 
--- MULTI SELL's rarity buttons.
-local function rarityPalette(name: string, text: Color3): ButtonPalette
-	return { top = COLORS.White, mid = COLORS.White, deep = COLORS.Ink, text = text, slice = SLICES.Buttons[name] }
-end
-local RARITY_BUTTONS: { [string]: ButtonPalette } = {
-	Rare = rarityPalette("Cobalt", COLORS.White),
-	Epic = rarityPalette("Purple", COLORS.White),
-	Legendary = rarityPalette("Gold", COLORS.White),
-	Mythic = rarityPalette("Crimson", COLORS.White),
-	Secret = rarityPalette("Purple", COLORS.White),
-	Divine = rarityPalette("Cyan", COLORS.White),
-}
-
 export type Callbacks = {
 	-- HATCH: 1 or PetConfig.HATCH_MANY (the server hatches as many as there are eggs and room for).
 	onHatch: (count: number) -> (),
@@ -200,16 +186,6 @@ type BioBubble = {
 	baseX: number,
 	speed: number,
 	phase: number,
-}
-
--- One button of MULTI SELL's rarity row: ticks every pet of its rarity, or unticks them.
-type RarityChip = {
-	button: ArcadeButton,
-	palette: ButtonPalette,
-	outline: Frame,
-	box: Frame,
-	tick: ImageLabel,
-	count: TextLabel,
 }
 
 type RateEntry = {
@@ -277,8 +253,7 @@ export type PetsMenu = {
 	activeFilter: string,
 	sellButton: ArcadeButton,
 	multiButton: ArcadeButton,
-	rarityRow: Frame,
-	rarityChips: { [string]: RarityChip },
+	rarityTicks: RarityTicks.RarityTicks,
 	listPanel: Frame,
 	list: ScrollingFrame,
 	listEmpty: TextLabel,
@@ -2187,26 +2162,16 @@ end
 -- MULTI SELL's rarity row: ticked and outlined when all of that rarity's pets
 -- showing are, grey with none to sell.
 local function refreshRarityRow(menu: PetsMenu, view: PlayerView)
-	menu.rarityRow.Visible = menu.multi
+	menu.rarityTicks.root.Visible = menu.multi
 	local top = if menu.multi then LIST_TOP_MULTI else LIST_TOP
 	menu.listPanel.Position = UDim2.fromScale(0, top)
 	menu.listPanel.Size = UDim2.fromScale(0.585, 1 - top)
 	if not menu.multi then
 		return
 	end
-	for rarity, chip in menu.rarityChips do
+	for _, rarity in RarityTicks.ORDER do
 		local ids = rarityIds(menu, view, rarity)
-		local lit = allMarked(menu, ids)
-		local some = #ids > 0
-		setButton(chip.button, string.upper(rarity), chip.palette, some and not menu.busy)
-		chip.outline.Visible = lit
-		chip.box.BackgroundColor3 = if lit then COLORS.Crimson else COLORS.Ink
-		chip.box.Visible = some
-		chip.tick.Visible = lit
-		chip.count.Text = if some then `ALL {#ids}` else "NONE"
-		chip.count.TextColor3 = if some then COLORS.White else COLORS.Muted
-		chip.count.Position = UDim2.fromScale(if some then 0.36 else 0.1, 0.48)
-		chip.count.Size = UDim2.fromScale(if some then 0.54 else 0.8, 0.28)
+		RarityTicks.show(menu.rarityTicks, rarity, #ids, allMarked(menu, ids), menu.busy)
 	end
 end
 
@@ -2461,74 +2426,6 @@ local function hatch(menu: PetsMenu, count: number)
 end
 
 -- Builds the Pet Vault modal (hidden) on menuLayer; hatches play on revealLayer, over everything.
-local function buildRarityRow(parent: Frame): (Frame, { [string]: RarityChip })
-	local row = Instance.new("Frame")
-	row.Name = "RarityRow"
-	row.BackgroundTransparency = 1
-	row.Position = UDim2.fromScale(0, 0.094)
-	row.Size = UDim2.fromScale(0.585, 0.114)
-	row.Visible = false
-	row.ZIndex = 6
-	row.Parent = parent
-	local chips: { [string]: RarityChip } = {}
-	local gap = 0.012
-	local width = (1 - gap * (#SELL_RARITIES - 1)) / #SELL_RARITIES
-	for index, rarity in SELL_RARITIES do
-		local palette = RARITY_BUTTONS[rarity]
-		local button = SuperheroTheme.arcadeButton({
-			name = rarity,
-			text = string.upper(rarity),
-			position = UDim2.fromScale((index - 1) * (width + gap), 0),
-			size = UDim2.fromScale(width, 1),
-			parent = row,
-			palette = palette,
-			zIndex = 6,
-		})
-		button.label.Position = UDim2.fromScale(0.07, 0.09)
-		button.label.Size = UDim2.fromScale(0.86, 0.3)
-		if rarity == "Secret" then
-			-- Black into purple, as Secret is everywhere else (and unlike Epic's plain purple).
-			SuperheroTheme.gradient(button.face, Color3.fromRGB(70, 48, 96), Color3.fromRGB(226, 176, 255), 0)
-		end
-		-- The same tick box the pets have, so it reads as "tick all of these".
-		local box = Instance.new("Frame")
-		box.Name = "Box"
-		box.AnchorPoint = Vector2.new(0, 0.5)
-		box.Position = UDim2.fromScale(0.13, 0.62)
-		box.Size = UDim2.fromScale(0.27, 0.27)
-		box.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		box.BorderSizePixel = 0
-		box.ZIndex = 4
-		box.Parent = button.face
-		SuperheroTheme.corner(box, 2)
-		SuperheroTheme.stroke(box, COLORS.White, 1.4)
-		local tick =
-			SuperheroTheme.icon("Tick", UiIcons.Check, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.9, 0.9), box, true)
-		tick.AnchorPoint = Vector2.new(0.5, 0.5)
-		tick.ZIndex = 5
-		local count = SuperheroTheme.text(
-			"Count",
-			"",
-			COLORS.White,
-			UDim2.fromScale(0.36, 0.47),
-			UDim2.fromScale(0.54, 0.3),
-			button.face,
-			{ strokeThickness = 1.6, zIndex = 4 }
-		)
-		local outline = Instance.new("Frame")
-		outline.Name = "Outline"
-		outline.BackgroundTransparency = 1
-		outline.Size = UDim2.fromScale(1, 1)
-		outline.Visible = false
-		outline.ZIndex = 6
-		outline.Parent = button.face
-		SuperheroTheme.corner(outline, 4)
-		SuperheroTheme.stroke(outline, COLORS.White, 2.5)
-		chips[rarity] = { button = button, palette = palette, outline = outline, box = box, tick = tick, count = count }
-	end
-	return row, chips
-end
-
 function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callbacks): PetsMenu
 	local modal = SuperheroTheme.modal({
 		name = "Pets",
@@ -2650,7 +2547,6 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		zIndex = 6,
 	})
 
-	local rarityRow, rarityChips = buildRarityRow(pages.MyPets)
 	local listPanel = SuperheroTheme.panel({
 		name = "PetListPanel",
 		position = UDim2.fromScale(0, LIST_TOP),
@@ -2691,6 +2587,39 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 
 	local details = buildDetails(pages.MyPets)
 	local menu: PetsMenu
+	-- A rarity's button ticks every pet of that rarity in the role showing, or unticks them.
+	local rarityTicks = RarityTicks.create(
+		pages.MyPets,
+		UDim2.fromScale(0, 0.094),
+		UDim2.fromScale(0.585, 0.114),
+		function(rarity: string)
+			local view = menu.view
+			if view == nil or menu.busy or not menu.multi then
+				return
+			end
+			local ids = rarityIds(menu, view, rarity)
+			if #ids == 0 then
+				SoundPlayer.play("ui_error")
+				return
+			end
+			local ticking = not allMarked(menu, ids)
+			for _, id in ids do
+				menu.marked[id] = if ticking then true else nil
+			end
+			menu.sellArmed = nil
+			SoundPlayer.play(if ticking then "ui_toggle_on" else "ui_toggle_off")
+			refresh(menu)
+			-- The best pets come first, so the ones just ticked are often further down: show them.
+			local first = menu.tiles[ids[1]]
+			if ticking and first then
+				local panelScale = math.max(menu.modal.panelScale.Scale, 0.01)
+				local y = first.button.Position.Y.Offset * panelScale
+				TweenService:Create(menu.list, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+					CanvasPosition = Vector2.new(0, y),
+				}):Play()
+			end
+		end
+	)
 	local fuseModal = PetFuseModal.create(menuLayer, function(targetId: number, fodderId: number)
 		if menu == nil or menu.busy then
 			return
@@ -2728,8 +2657,7 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		activeFilter = "All",
 		sellButton = sellButton,
 		multiButton = multiButton,
-		rarityRow = rarityRow,
-		rarityChips = rarityChips,
+		rarityTicks = rarityTicks,
 		listPanel = listPanel.root,
 		list = list,
 		listEmpty = listEmpty,
@@ -2844,36 +2772,6 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		refresh(menu)
 		callbacks.onSell(ids)
 	end)
-
-	for rarity, chip in rarityChips do
-		chip.button.root.Activated:Connect(function()
-			local view = menu.view
-			if view == nil or menu.busy or not menu.multi then
-				return
-			end
-			local ids = rarityIds(menu, view, rarity)
-			if #ids == 0 then
-				SoundPlayer.play("ui_error")
-				return
-			end
-			local ticking = not allMarked(menu, ids)
-			for _, id in ids do
-				menu.marked[id] = if ticking then true else nil
-			end
-			menu.sellArmed = nil
-			SoundPlayer.play(if ticking then "ui_toggle_on" else "ui_toggle_off")
-			refresh(menu)
-			-- The best pets come first, so the ones just ticked are often further down: show them.
-			local first = menu.tiles[ids[1]]
-			if ticking and first then
-				local panelScale = math.max(menu.modal.panelScale.Scale, 0.01)
-				local y = first.button.Position.Y.Offset * panelScale
-				TweenService:Create(menu.list, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
-					CanvasPosition = Vector2.new(0, y),
-				}):Play()
-			end
-		end)
-	end
 
 	multiButton.root.Activated:Connect(function()
 		if menu.busy then

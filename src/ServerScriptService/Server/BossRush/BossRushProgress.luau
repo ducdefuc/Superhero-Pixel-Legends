@@ -54,7 +54,7 @@ function BossRushProgress.finish(
 	if cleared then
 		for _, drop in drops do
 			local id, quality = drop.gearId, drop.quality
-			local auto = GearUpgrade.autoSells(data.gearAutoSell, id, quality)
+			local auto = GearUpgrade.autoSells(data, id, quality)
 			if auto or not Armory.give(data, id, quality) then
 				sold += 1
 				local value = Armory.sellDrop(data, id, quality)

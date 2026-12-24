@@ -497,8 +497,12 @@ local PASS_ART: { [string]: { x: number, y: number, w: number, h: number, captio
 	InstantEmblem = { x = 8, y = 5, w = 24, h = 24, caption = 0 },
 	BiggerBag = { x = 12, y = 7, w = 16, h = 18, caption = 17 },
 	BiggerPetBag = { x = 12, y = 6, w = 16, h = 19, caption = 17 },
+	AutoSell = { x = 11, y = 7, w = 21, h = 20, caption = 17 },
 	MultiSell = { x = 12, y = 7, w = 20, h = 19, caption = 17 },
 }
+
+-- The wider crops, whose corners would show the badge's ring.
+local TRIMMED_ART = { "AutoEquip", "BiggerPetBag", "AutoSell", "MultiSell", "InstantEmblem" }
 
 local function centerPassArt(badge: ImageLabel, passId: string)
 	local art = PASS_ART[passId]
@@ -545,7 +549,7 @@ local function centerPassArt(badge: ImageLabel, passId: string)
 	local gap, labelHeight = 4, 5
 	local iconY = if art.caption > 0 then 0.5 - (gap + labelHeight) / 80 else 0.5
 	local icon = crop("Icon", art.x, art.y, art.w, art.h, iconY)
-	if passId == "AutoEquip" or passId == "BiggerPetBag" or passId == "MultiSell" or passId == "InstantEmblem" then
+	if table.find(TRIMMED_ART, passId) then
 		-- Trim the original ring at the corners of the wider crops.
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(if passId == "InstantEmblem" then 0.36 else 0.28, 0)
@@ -953,7 +957,7 @@ function ShopMenu.close(menu: ShopMenu)
 end
 
 -- Opens Roblox's purchase for `passId` without the shop (SKIP ROLL during a recruit,
--- MULTI SELL in the Pets menu).
+-- MULTI SELL in the Pets menu, AUTO SELL in the BAG).
 function ShopMenu.buyPass(menu: ShopMenu, passId: string)
 	if menu.remote then
 		menu.remote:FireServer("BuyPass", passId)

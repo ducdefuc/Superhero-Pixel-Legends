@@ -85,7 +85,7 @@ function OriginBossProgress.finish(
 		if item then
 			local quality = Armory.rollQuality(rng)
 			drop = { gearId = item, quality = quality }
-			autoSold = GearUpgrade.autoSells(data.gearAutoSell, item, quality)
+			autoSold = GearUpgrade.autoSells(data, item, quality)
 			if autoSold or not Armory.give(data, item, quality) then
 				soldGems = Armory.sellDrop(data, item, quality)
 			end

@@ -187,8 +187,11 @@ function Forge.craft(data: SaveData, gearId: string, rng: Random): GearSave?
 end
 
 -- Sets AUTO SELL's ticked boxes to `keys` (GearUpgrade.autoSellKey). False, and nothing changes, if
--- any key isn't a box that can be ticked.
+-- the player doesn't have the Auto Sell pass or any key isn't a box that can be ticked.
 function Forge.setAutoSell(data: SaveData, keys: { string }): boolean
+	if not Passes.has(data, "AutoSell") then
+		return false
+	end
 	local ticked: { string } = {}
 	for _, key in keys do
 		if not GearUpgrade.isAutoSellKey(key) then

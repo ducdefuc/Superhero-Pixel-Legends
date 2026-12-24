@@ -1483,12 +1483,6 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onSetBondHero = function(heroId: string)
 			playerData:FireServer("SetBondHero", heroId)
 		end,
-		onToggleBondTitle = function(heroId: string)
-			playerData:FireServer("ToggleBondTitle", heroId)
-		end,
-		onToggleBondBorder = function(heroId: string)
-			playerData:FireServer("ToggleBondBorder", heroId)
-		end,
 		-- The GEAR screen (ForgeService). A level or grade change on a team hero's gear restarts the
 		-- wave when the menu closes (SetTeam).
 		onForge = {
@@ -1559,6 +1553,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 			return cards
 		end,
+		auto = hud.autoButton.root,
 		heroes = hud.heroesTile.root,
 		play = hud.playTile.root,
 		more = hud.moreTile.root,
@@ -1567,6 +1562,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	}, {
 		isCovered = function(): boolean
 			return RevivePrompt.covered(revivePrompt)
+		end,
+		turnOnAuto = function()
+			if not auto then
+				battleRequest:FireServer("SetAuto", true)
+			end
 		end,
 		onFinish = function()
 			playerData:FireServer("FinishTutorial")
@@ -1696,7 +1696,14 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onAutoSell = function(keys: { string })
 			forgeRemote:FireServer("AutoSell", keys)
 		end,
-		-- The GEAR tab's SELL on the picked pieces (GearService), answered by BagMenu.gearAnswered.
+		-- AUTO SELL without its pass.
+		onBuyPass = function(passId: string)
+			if shopMenu then
+				ShopMenu.buyPass(shopMenu, passId)
+			end
+		end,
+		-- The GEAR tab's SELL on one piece or the ticked ones (GearService), answered by
+		-- BagMenu.gearAnswered.
 		onSell = function(ids: { number })
 			gearRemote:FireServer("Sell", ids)
 		end,
@@ -3881,6 +3888,22 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			playScene(leap)
 			return
 		end
+		-- Each hit shows once, and by SCENE_TIMEOUT at the latest: an enemy felled by a hit that never
+		-- shows would stand there for good (see incoming).
+		for index, landHit in leap.hits do
+			local landed = false
+			leap.hits[index] = function()
+				if not landed then
+					landed = true
+					landHit()
+				end
+			end
+		end
+		SceneClock.delay(SCENE_TIMEOUT, function()
+			for _, landHit in leap.hits do
+				landHit()
+			end
+		end)
 		local hero = leap.hero
 		local pieces = FighterView.ultimatePieces(hero)
 		local charge = leap.kind == "ShieldCharge"
@@ -3941,8 +3964,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 		if leap.kind == "QuantumQuake" then
 			-- He stays in his place, giant, and stomps. The shockwave goes through every enemy on the
-			-- screen (one already stunned too, though its stun isn't new), and each new stun shows as
-			-- it gets there.
+			-- screen (one already stunned too, though its stun isn't new), and each one's damage and
+			-- new stun show as it gets there.
 			local reached = table.clone(leap.targets)
 			for _, view in fighters do
 				if
@@ -3972,6 +3995,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			QuantumQuake.play(groundLayer, effectLayer, pieces, stomp, spots, function(index)
 				SoundPlayer.playUltimateHit("QuantumQuake", index)
 				local target = reached[index]
+				for contact, landHit in leap.hits do
+					if leap.hitTargets[contact] == target then
+						landHit()
+					end
+				end
 				local id = target.info.id
 				if stunsOnLanding[id] then
 					stunsOnLanding[id] = nil
@@ -4950,7 +4978,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			return
 		end
 		if active and leap and leap.kind == "QuantumQuake" and not table.find(leap.targets, view) then
-			-- Quantum Quake does no damage, so its stuns say which enemies it reaches.
+			-- A stun whose damage was blocked still says the shockwave reaches this enemy.
 			table.insert(leap.targets, view)
 		elseif active and leap and leap.kind == "Scene" and not table.find(leap.targets, view) then
 			-- A stun without damage: a hit that only stuns, for the scene.

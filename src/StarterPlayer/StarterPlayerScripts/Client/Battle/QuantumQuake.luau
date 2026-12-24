@@ -2,7 +2,7 @@
 -- Quantum Quake: the hero stays in his place, grown giant, and stomps. A red blast goes off at his
 -- feet with rings spreading out on the ground, and a red shockwave rolls along the ground away from
 -- him. As it passes each enemy the ground cracks under it, rocks burst up and dust puffs out, and
--- that enemy's stun shows. It does no damage. Every piece is the hero's own art (its sheet's
+-- that enemy's damage and stun show. Every piece is the hero's own art (its sheet's
 -- ultimateEffects: slam, rings, wave, crack, rocks, dust) at its normal grid size; a missing piece
 -- is skipped. Times are real seconds: it looks the same at every battle speed.
 
@@ -144,7 +144,7 @@ end
 -- Plays the quake on the battle's layers: groundLayer is drawn under the fighters, effectLayer over
 -- them. `from` is where the hero stomps (canvas scale, on the ground at his front foot), `targets`
 -- the feet of the enemies it reaches. When the shockwave gets to targets[i], `onReach(i)` runs (its
--- stun shows then). Returns how long the shockwave takes to reach the last of them.
+-- damage and stun show then). Returns how long the shockwave takes to reach the last of them.
 function QuantumQuake.play(
 	groundLayer: Frame,
 	effectLayer: Frame,

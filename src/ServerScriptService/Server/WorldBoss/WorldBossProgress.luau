@@ -146,7 +146,7 @@ function WorldBossProgress.open(data: Save, bagId: string, count: number, rng: R
 		local gearId = Rules.rollPiece(boss, rng)
 		local quality = Armory.rollQuality(rng)
 		local soldGems = 0
-		if GearUpgrade.autoSells(data.gearAutoSell, gearId, quality) then
+		if GearUpgrade.autoSells(data, gearId, quality) then
 			soldGems = Armory.sellDrop(data, gearId, quality)
 		elseif Armory.give(data, gearId, quality) == nil then
 			-- If a piece is missing from the catalog, keep the bag unopened.

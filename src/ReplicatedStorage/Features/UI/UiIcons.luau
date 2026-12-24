@@ -109,7 +109,7 @@ local UiIcons = {
 	Status = {
 		Burn = "rbxassetid://124529102357520",
 		Poison = "rbxassetid://140521539168954",
-		Bleed = "rbxassetid://74347559052010",
+		Bleed = "rbxassetid://116402097415470",
 		Freeze = "rbxassetid://112835091445655",
 		Stun = "rbxassetid://96141212845698",
 		TimeStop = "rbxassetid://74074473010243",
@@ -140,7 +140,7 @@ local UiIcons = {
 		BossRush = "rbxassetid://89217439914912",
 		Crisis = "rbxassetid://129881275084763",
 		-- The ORIGIN BOSS card (tools/ui/make_origin_boss_art.py): the six bosses before the origin ring.
-		OriginBoss = "rbxassetid://111911722773283",
+		OriginBoss = "rbxassetid://99829616835691",
 		-- The WORLD BOSS card (tools/ui/make_world_boss_art.py): the three bosses before a ring in their colors.
 		WorldBoss = "rbxassetid://72426486445561",
 	} :: { [string]: string },
@@ -255,7 +255,7 @@ local UiIcons = {
 		} :: { [string]: string },
 		Bosses = {
 			ml = "rbxassetid://132174731615707",
-			tl = "rbxassetid://86998266080166",
+			tl = "rbxassetid://83928996493093",
 			tr = "rbxassetid://120852655636913",
 			mr = "rbxassetid://132919959438908",
 			br = "rbxassetid://74579354782806",
@@ -286,6 +286,7 @@ local UiIcons = {
 			InstantEmblem = "rbxassetid://88919701903687",
 			BiggerBag = "rbxassetid://104312029483500",
 			BiggerPetBag = "rbxassetid://103029579607470",
+			AutoSell = "rbxassetid://87323912769307",
 			MultiSell = "rbxassetid://112418133809046",
 		} :: { [string]: string },
 	},

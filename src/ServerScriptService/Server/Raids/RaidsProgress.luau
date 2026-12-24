@@ -164,7 +164,7 @@ function RaidsProgress.finish(
 			return result
 		end
 		result.drop = { gearId = item, quality = quality }
-		result.autoSold = GearUpgrade.autoSells(data.gearAutoSell, item, quality)
+		result.autoSold = GearUpgrade.autoSells(data, item, quality)
 		if result.autoSold or not Armory.give(data, item, quality) then
 			result.soldGems = Armory.sellDrop(data, item, quality)
 		end

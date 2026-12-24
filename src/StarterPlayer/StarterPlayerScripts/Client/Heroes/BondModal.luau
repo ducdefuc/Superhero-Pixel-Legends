@@ -1,7 +1,7 @@
 --!strict
 -- The BOND sub-screen popped up from the small Bond icon in Heroes Dossier or the Bond button in
--- Hero Details. Shows the hero's Bond level (1..10), progress bar, active bonding toggle, Lv 2..10
--- milestone rewards, and Title / Border cosmetic toggles.
+-- Hero Details. Shows the hero's Bond level (1..10), progress bar, active bonding toggle and the
+-- Lv 2..10 milestone rewards.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -42,13 +42,6 @@ local PAL_GOLD: SuperheroTheme.ButtonPalette = {
 	text = COLORS.White,
 	slice = SLICES.Buttons.Gold,
 }
-local PAL_CYAN: SuperheroTheme.ButtonPalette = {
-	top = COLORS.CyanLight,
-	mid = COLORS.Cyan,
-	deep = COLORS.CyanDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Cyan,
-}
 local PAL_DISABLED: SuperheroTheme.ButtonPalette = {
 	top = COLORS.SlateLight,
 	mid = COLORS.Slate,
@@ -67,8 +60,6 @@ type MilestoneRow = {
 
 export type Callbacks = {
 	onSetBondHero: (heroId: string) -> (),
-	onToggleTitle: (heroId: string) -> (),
-	onToggleBorder: (heroId: string) -> (),
 }
 
 export type BondModal = {
@@ -85,17 +76,12 @@ export type BondModal = {
 	xpFillGrad: UIGradient?,
 	bonusLabel: TextLabel,
 	rows: { MilestoneRow },
-	titleButton: ArcadeButton,
-	borderButton: ArcadeButton,
 	feedbackLabel: TextLabel,
-	equippedSummary: TextLabel,
 	-- State
 	heroId: string?,
 	view: PlayerView?,
 	activeTeam: { string }?,
 	canPickBond: boolean,
-	canToggleTitle: boolean,
-	canToggleBorder: boolean,
 	feedbackVersion: number,
 }
 
@@ -133,7 +119,7 @@ local function refresh(popup: BondModal)
 	local maxed = bondLevel >= BondConfig.MAX_LEVEL
 	local isBonding = view.bondingHero == heroId
 
-	-- Portrait & Rarity / Moving Border showcase
+	-- Portrait & rarity
 	local art = SpriteSheets.heroes[heroId]
 	popup.portrait.Image = if art then art.card.image else ""
 	SuperheroTheme.styleRarityRim(popup.rimGradient, def.rarity)
@@ -188,7 +174,7 @@ local function refresh(popup: BondModal)
 	if bondLevel >= BondConfig.MAX_LEVEL then
 		popup.bonusLabel.Text = "THIS HERO: +10% HP AND ATK, +3% ENERGY"
 		popup.bonusLabel.TextColor3 = COLORS.CyanLight
-	elseif bondLevel >= BondConfig.TITLE_LEVEL then
+	elseif bondLevel >= BondConfig.STAT_LEVEL then
 		popup.bonusLabel.Text = "THIS HERO: +5% HP AND ATK  •  LEVEL 10 GIVES +10% HP & ATK, +3% ENERGY"
 		popup.bonusLabel.TextColor3 = COLORS.EmeraldLight
 	else
@@ -200,60 +186,11 @@ local function refresh(popup: BondModal)
 	for _, row in popup.rows do
 		local unlocked = bondLevel >= row.level
 		row.icon.Image = if unlocked then UiIcons.Check else UiIcons.Lock
-		row.rewardLabel.Text = BondConfig.describeMilestone(heroId, row.level)
+		row.rewardLabel.Text = BondConfig.describeMilestone(row.level)
 		row.rewardLabel.TextColor3 = if unlocked then COLORS.White else COLORS.OffWhite
 		row.stroke.Color = if unlocked then COLORS.Emerald else COLORS.SteelDeep
 		row.frame.BackgroundColor3 = if unlocked then COLORS.PlateTop else COLORS.PlateBottom
 	end
-
-	-- Bottom Title & Border buttons
-	local titleUnlocked = bondLevel >= BondConfig.TITLE_LEVEL
-	local titleEquipped = view.equippedTitleHero == heroId
-	popup.canToggleTitle = titleUnlocked
-	if not titleUnlocked then
-		popup.titleButton.setText(`TITLE: BOND LEVEL {BondConfig.TITLE_LEVEL}`)
-		popup.titleButton.setPalette(PAL_DISABLED)
-	elseif titleEquipped then
-		popup.titleButton.setText("TITLE ON  •  TAP TO TAKE OFF")
-		popup.titleButton.setPalette(PAL_ACTIVE_GREEN)
-	else
-		popup.titleButton.setText("EQUIP TITLE")
-		popup.titleButton.setPalette(PAL_CYAN)
-	end
-
-	local borderUnlocked = bondLevel >= BondConfig.BORDER_LEVEL
-	local borderEquipped = view.equippedBorderHero == heroId
-	popup.canToggleBorder = borderUnlocked
-	if not borderUnlocked then
-		popup.borderButton.setText(`BORDER: BOND LEVEL {BondConfig.BORDER_LEVEL}`)
-		popup.borderButton.setPalette(PAL_DISABLED)
-	elseif borderEquipped then
-		popup.borderButton.setText("BORDER ON  •  TAP TO TAKE OFF")
-		popup.borderButton.setPalette(PAL_ACTIVE_GREEN)
-	elseif bondLevel >= BondConfig.MOVING_BORDER_LEVEL then
-		popup.borderButton.setText("EQUIP MOVING BORDER")
-		popup.borderButton.setPalette(PAL_GOLD)
-	else
-		popup.borderButton.setText("EQUIP BORDER")
-		popup.borderButton.setPalette(PAL_CYAN)
-	end
-
-	-- Footer equipped summary
-	local activeTitle = "NONE"
-	if view.equippedTitleHero ~= "" then
-		local titleHero = view.heroes[view.equippedTitleHero]
-		if titleHero then
-			activeTitle = BondConfig.unlockedTitle(view.equippedTitleHero, titleHero.bondLevel) or "NONE"
-		end
-	end
-	local activeBorder = "NONE"
-	if view.equippedBorderHero ~= "" then
-		local borderDef = HeroDefinitions[view.equippedBorderHero]
-		if borderDef then
-			activeBorder = string.upper(borderDef.name)
-		end
-	end
-	popup.equippedSummary.Text = `YOUR TITLE NOW: {activeTitle}     •     BORDER: {activeBorder}`
 end
 
 function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
@@ -398,7 +335,7 @@ function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
 	list.BackgroundTransparency = 0.25
 	list.BorderSizePixel = 0
 	list.Position = UDim2.fromScale(0, 0.348)
-	list.Size = UDim2.fromScale(1, 0.42)
+	list.Size = UDim2.fromScale(1, 0.58)
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.ScrollBarThickness = 8
 	list.ScrollBarImageColor3 = COLORS.Gold
@@ -475,56 +412,17 @@ function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
 		})
 	end
 
-	-- === BOTTOM COSMETIC TOGGLES (TITLE & BORDER) ===
-	local titleButton = SuperheroTheme.arcadeButton({
-		name = "TitleToggle",
-		text = "TITLE: BOND LEVEL 5",
-		position = UDim2.fromScale(0, 0.782),
-		size = UDim2.fromScale(0.488, 0.112),
-		parent = content,
-		palette = PAL_DISABLED,
-		zIndex = 7,
-	})
-	local borderButton = SuperheroTheme.arcadeButton({
-		name = "BorderToggle",
-		text = "BORDER: BOND LEVEL 7",
-		position = UDim2.fromScale(0.512, 0.782),
-		size = UDim2.fromScale(0.488, 0.112),
-		parent = content,
-		palette = PAL_DISABLED,
-		zIndex = 7,
-	})
-
-	-- === FOOTER FEEDBACK & EQUIPPED SUMMARY ===
+	-- === FOOTER FEEDBACK ===
 	local feedbackLabel = SuperheroTheme.text(
 		"Feedback",
 		"",
 		BOND_PINK_LIGHT,
-		UDim2.fromScale(0.02, 0.900),
-		UDim2.fromScale(0.96, 0.036),
+		UDim2.fromScale(0.02, 0.942),
+		UDim2.fromScale(0.96, 0.042),
 		content,
 		{ strokeThickness = 1.5, zIndex = 7 }
 	)
 	feedbackLabel.Visible = false
-
-	local equippedSummary = SuperheroTheme.text(
-		"Equipped",
-		"YOUR TITLE NOW: NONE     •     BORDER: NONE",
-		COLORS.OffWhite,
-		UDim2.fromScale(0.02, 0.938),
-		UDim2.fromScale(0.96, 0.032),
-		content,
-		{ strokeThickness = 1.2, zIndex = 7 }
-	)
-	SuperheroTheme.text(
-		"SubNote",
-		"BOTH SHOW ON YOUR PLAYER LEVEL BAR & PROFILE",
-		COLORS.Muted,
-		UDim2.fromScale(0.02, 0.970),
-		UDim2.fromScale(0.96, 0.028),
-		content,
-		{ strokeThickness = 1.0, zIndex = 7 }
-	)
 
 	local popup: BondModal = {
 		modal = modal,
@@ -540,16 +438,11 @@ function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
 		xpFillGrad = xpFillGrad,
 		bonusLabel = bonusLabel,
 		rows = rows,
-		titleButton = titleButton,
-		borderButton = borderButton,
 		feedbackLabel = feedbackLabel,
-		equippedSummary = equippedSummary,
 		heroId = nil,
 		view = nil,
 		activeTeam = nil,
 		canPickBond = false,
-		canToggleTitle = false,
-		canToggleBorder = false,
 		feedbackVersion = 0,
 	}
 
@@ -565,25 +458,6 @@ function BondModal.create(parent: Frame, callbacks: Callbacks): BondModal
 			SoundPlayer.play("ui_error")
 		end
 	end)
-	titleButton.root.Activated:Connect(function()
-		local heroId = popup.heroId
-		if heroId and popup.canToggleTitle then
-			SoundPlayer.play("prog_bond_select", { pitch = 1.08 })
-			callbacks.onToggleTitle(heroId)
-		else
-			SoundPlayer.play("ui_error")
-		end
-	end)
-	borderButton.root.Activated:Connect(function()
-		local heroId = popup.heroId
-		if heroId and popup.canToggleBorder then
-			SoundPlayer.play("prog_bond_select", { pitch = 1.12 })
-			callbacks.onToggleBorder(heroId)
-		else
-			SoundPlayer.play("ui_error")
-		end
-	end)
-
 	local function closePopup()
 		BondModal.close(popup)
 	end

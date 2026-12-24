@@ -145,11 +145,11 @@ local READY_GOLD = Color3.fromRGB(250, 198, 52)
 local HEAL_FLASH_COLOR = Color3.fromRGB(140, 255, 176)
 local FACE_COLOR = Color3.fromRGB(255, 236, 205)
 local BLOCK_FLASH_COLOR = Color3.new(1, 1, 1)
--- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them red, a fallen hero is dimmed
--- and a webbed enemy turns pale.
+-- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them dark (red until 2026-12-24:
+-- stash/blood), a fallen hero is dimmed and a webbed enemy turns pale.
 local SPRITE_COLOR = Color3.new(1, 1, 1)
 local GHOST_COLOR = Color3.fromRGB(190, 225, 255)
-local SPRITE_FLASH_COLOR = Color3.fromRGB(255, 90, 90)
+local SPRITE_FLASH_COLOR = Color3.fromRGB(88, 92, 112)
 local FALLEN_COLOR = Color3.fromRGB(150, 150, 165)
 local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
 -- A frozen fighter is icy blue, a time-stopped one teal.

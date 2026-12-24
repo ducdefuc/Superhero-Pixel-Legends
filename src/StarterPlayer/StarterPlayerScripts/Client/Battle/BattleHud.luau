@@ -290,6 +290,8 @@ export type Hud = {
 	modeSpec: ModeBar?,
 	modeArmedUntil: number,
 	modeHintCount: number,
+	-- Whether the row is narrow (placeModeBar), so its buttons' words take two lines.
+	modeNarrow: boolean,
 }
 
 local BattleHud = {}
@@ -520,8 +522,8 @@ end
 local LEAVE_CONFIRM = 3
 local MODE_HINT_TIME = 3.5
 
--- The LEAVE row (BattleHud.setModeBar): a red LEAVE and an AUTO toggle side by side, and a hint line
--- under them.
+-- The LEAVE row (BattleHud.setModeBar): a red LEAVE and an AUTO toggle side by side, and a hint
+-- under them. placeModeBar places and sizes them.
 local function buildModeBar(
 	hudLayer: Frame
 ): (Frame, SuperheroTheme.ArcadeButton, SuperheroTheme.ArcadeButton, TextLabel)
@@ -553,24 +555,48 @@ local function buildModeBar(
 		"Hint",
 		"",
 		COLORS.EmeraldLight,
-		UDim2.fromScale(0, 1.12),
-		UDim2.fromScale(1.5, 0.5),
+		UDim2.fromScale(0, 1),
+		UDim2.fromScale(1, 0),
 		bar,
-		{ strokeThickness = 2, zIndex = 5 }
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 5 }
 	)
-	hint.TextXAlignment = Enum.TextXAlignment.Left
+	hint.TextYAlignment = Enum.TextYAlignment.Top
 	hint.Visible = false
 	return bar, leave, auto, hint
 end
 
--- Under the level box, right of the rail, and short of the controls.
-local function placeModeBar(bar: Frame, layout: BattleLayout.HudLayout)
+-- A LEAVE row button's words: on a narrow row the last one goes on a second line, so they stay
+-- readable ("AUTO:" over "REPEAT").
+local function setModeText(hud: Hud, button: SuperheroTheme.ArcadeButton, text: string)
+	button.setText(if hud.modeNarrow then (string.gsub(text, " (%S+)$", "\n%1")) else text)
+end
+
+-- Under the level box, right of the rail, and always short of PAUSE. On phones and tablets that's
+-- narrower than the level box (owner, 2026-12-24: the row ran over PAUSE on their phone), so the
+-- buttons get two lines. The hint has the space under the row, down to the boss bar.
+local function placeModeBar(hud: Hud, layout: BattleLayout.HudLayout)
 	local gap = math.max(6, math.round(layout.viewH * 0.012))
 	local left = math.max(layout.levelX, layout.railX + layout.tileW + gap)
 	local right = layout.controlsCenterX - layout.controlsW * 0.5 - gap
-	local width = math.clamp(right - left, layout.levelW, math.round(layout.levelW * 1.5))
-	bar.Position = UDim2.fromOffset(left, layout.topY + layout.levelH + gap)
-	bar.Size = UDim2.fromOffset(width, layout.controlsH)
+	local width = math.clamp(math.floor(right - left), 0, math.round(layout.levelW * 1.5))
+	local top = layout.topY + layout.levelH + gap
+	hud.modeBar.Position = UDim2.fromOffset(left, top)
+	hud.modeBar.Size = UDim2.fromOffset(width, layout.controlsH)
+	local hintGap = math.max(2, math.round(layout.viewH * 0.006))
+	local hintTop = layout.controlsH + hintGap
+	hud.modeHintLabel.Position = UDim2.fromOffset(0, hintTop)
+	hud.modeHintLabel.Size = UDim2.fromOffset(width, layout.bossY - hintGap - top - hintTop)
+
+	local narrow = width < layout.levelW
+	for _, button in { hud.modeLeave, hud.modeAuto } do
+		button.label.Position = if narrow then UDim2.fromScale(0.04, 0.05) else UDim2.fromScale(0.08, 0.12)
+		button.label.Size = if narrow then UDim2.fromScale(0.92, 0.78) else UDim2.fromScale(0.84, 0.64)
+	end
+	if narrow ~= hud.modeNarrow then
+		hud.modeNarrow = narrow
+		-- The words again, on one line or two.
+		BattleHud.setModeBar(hud, hud.modeSpec)
+	end
 end
 
 -- The idle rejoin's line (docs/IDLE_REJOIN.md), in every mode: on the floor between the fighters' feet
@@ -1762,7 +1788,6 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
 	local petTile = buildPetTile(layer, initial)
 	local modeBar, modeLeave, modeAuto, modeHintLabel = buildModeBar(layer)
-	placeModeBar(modeBar, initial)
 	local idleLabel = buildIdleLabel(layer)
 	placeIdleLabel(idleLabel, initial)
 
@@ -1817,6 +1842,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		modeSpec = nil,
 		modeArmedUntil = 0,
 		modeHintCount = 0,
+		modeNarrow = false,
 	}
 
 	for slot = 1, #BattleConfig.HERO_HOME_X do
@@ -1867,7 +1893,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		summonCard.root.Position = UDim2.new(0, layout.summonCenterX, 0.812, 0)
 		summonCard.root.Size = UDim2.fromOffset(layout.summonW, layout.summonH)
 		pausedBanner.Size = UDim2.fromOffset(layout.pausedW, layout.pausedH)
-		placeModeBar(modeBar, layout)
+		placeModeBar(hud, layout)
 		placeIdleLabel(idleLabel, layout)
 		for _, card in hud.cards do
 			card.baseX = layout.cardsLeftX + (card.slot - 1) * (layout.cardW + layout.cardGap)
@@ -1923,17 +1949,17 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		if not spec.hasLeaveDialog and os.clock() > hud.modeArmedUntil then
 			local armedUntil = os.clock() + LEAVE_CONFIRM
 			hud.modeArmedUntil = armedUntil
-			modeLeave.setText("TAP AGAIN")
+			setModeText(hud, modeLeave, "TAP AGAIN")
 			task.delay(LEAVE_CONFIRM, function()
 				if hud.modeSpec == spec and hud.modeArmedUntil == armedUntil then
 					hud.modeArmedUntil = 0
-					modeLeave.setText(spec.leave)
+					setModeText(hud, modeLeave, spec.leave)
 				end
 			end)
 			return
 		end
 		hud.modeArmedUntil = 0
-		modeLeave.setText(spec.leave)
+		setModeText(hud, modeLeave, spec.leave)
 		local onLeave = callbacks.onModeLeave
 		if onLeave then
 			onLeave()
@@ -1963,11 +1989,11 @@ function BattleHud.setModeBar(hud: Hud, spec: ModeBar?)
 		hud.modeHintLabel.Visible = false
 		return
 	end
-	hud.modeLeave.setText(spec.leave)
+	setModeText(hud, hud.modeLeave, spec.leave)
 	local auto = spec.auto
 	hud.modeAuto.root.Visible = auto ~= nil
 	if auto then
-		hud.modeAuto.setText(auto)
+		setModeText(hud, hud.modeAuto, auto)
 		hud.modeAuto.setPalette(if spec.autoOn then PALETTES.AutoOn else PALETTES.AutoOff)
 	end
 end

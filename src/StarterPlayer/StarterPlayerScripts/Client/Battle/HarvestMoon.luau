@@ -51,12 +51,12 @@ function m.play(scene: FX.Scene)
 		FX.after(h, t, function()
 			hit.land()
 			if hit.pass == 3 then
-				local blood = FX.image("Bloodletter", p.harvest, 6, h)
-				blood.ImageColor3 = Color3.fromRGB(255, 32, 28)
-				blood.Position = pos
-				FX.grow(blood, 0.47, 1.07, 0.24, Enum.EasingStyle.Back)
-				FX.tween(blood, 0.37, { Rotation = 215 })
-				FX.fade(blood, 0.23, 0.13)
+				local wither = FX.image("WitherBurst", p.harvest, 6, h)
+				wither.ImageColor3 = Color3.fromRGB(62, 66, 84)
+				wither.Position = pos
+				FX.grow(wither, 0.47, 1.07, 0.24, Enum.EasingStyle.Back)
+				FX.tween(wither, 0.37, { Rotation = 215 })
+				FX.fade(wither, 0.23, 0.13)
 			else
 				FX.pop(h, "Glint", p.spark, pos, 0, { time = 0.29 })
 			end

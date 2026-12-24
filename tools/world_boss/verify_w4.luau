@@ -301,6 +301,7 @@ eq(noBags, "NO BAGS TO OPEN", "no bags")
 local _, notBag = Progress.open(save(), "Egg", 1, rng)
 eq(notBag, "NOT A LOOT BAG", "not a loot bag")
 local seller = save()
+seller.passes.AutoSell = "Gift"
 seller.worldBoss.bags.EternitysLootBag = 20
 for _, grade in GearConfig.AUTO_SELL_GRADES do
 	table.insert(seller.gearAutoSell, GearUpgrade.autoSellKey("Legendary", grade))

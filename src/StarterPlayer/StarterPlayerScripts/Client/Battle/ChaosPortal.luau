@@ -26,7 +26,7 @@ local SKY_TOP = 0.36
 local OPEN_TIME = 0.35
 -- How dark the sky goes while it's open (0 is black).
 local VEIL_TRANSPARENCY = 0.45
-local VEIL_COLOR = Color3.fromRGB(60, 0, 12)
+local VEIL_COLOR = Color3.fromRGB(14, 15, 23)
 -- The first bolt strikes this long after it opens, then the rest within the one-second hold.
 local FIRST_BOLT = 0.235
 local BOLT_GAP = 0.065

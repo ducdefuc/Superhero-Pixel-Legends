@@ -61,11 +61,11 @@ function EmblemStats.heroBonuses(
 	if heroes then
 		for heroId, hero in heroes do
 			local bonus = bonuses[heroId]
-			if bonus == nil and (petPassive or (hero.bondLevel and hero.bondLevel >= BondConfig.TITLE_LEVEL)) then
+			if bonus == nil and (petPassive or (hero.bondLevel and hero.bondLevel >= BondConfig.STAT_LEVEL)) then
 				bonus = GearStats.emptyBonus()
 				bonuses[heroId] = bonus
 			end
-			if bonus and hero.bondLevel and hero.bondLevel >= BondConfig.TITLE_LEVEL then
+			if bonus and hero.bondLevel and hero.bondLevel >= BondConfig.STAT_LEVEL then
 				BondConfig.addBonus(bonus, hero.bondLevel)
 			end
 			if bonus and petPassive then

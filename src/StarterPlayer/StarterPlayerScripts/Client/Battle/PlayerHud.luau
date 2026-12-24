@@ -9,8 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
-local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
@@ -33,7 +31,6 @@ export type PlayerHud = {
 	levelPanel: SuperheroTheme.Panel,
 	levelLabel: TextLabel,
 	xpMeter: SuperheroTheme.Meter,
-	titleTag: TextLabel,
 	gemsPanel: SuperheroTheme.Panel,
 	gemsLabel: TextLabel,
 	-- Infinity Gems (docs/MONETIZATION.md): the rainbow count, the button over it and the shop's +
@@ -51,7 +48,6 @@ export type PlayerHud = {
 	-- cover it.
 	gemsPopupY: number,
 	viewH: number,
-	movingBorder: boolean,
 }
 
 local PlayerHud = {}
@@ -281,24 +277,11 @@ function PlayerHud.create(layer: Frame): PlayerHud
 	})
 	settingsButton.root.Visible = false
 
-	-- Equipped Bond Title pill tucked neatly below the top-left Player Level panel
-	local titleTag = SuperheroTheme.text(
-		"BondTitle",
-		"",
-		COLORS.GoldLight,
-		UDim2.new(0, 0, 1, 2),
-		UDim2.new(1, 0, 0, 16),
-		levelPanel.root,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.6, zIndex = 6 }
-	)
-	titleTag.Visible = false
-
 	local hud: PlayerHud = {
 		layer = layer,
 		levelPanel = levelPanel,
 		levelLabel = levelLabel,
 		xpMeter = xpMeter,
-		titleTag = titleTag,
 		gemsPanel = gemsPanel,
 		gemsLabel = gemsLabel,
 		infinityLabel = currency.infinityLabel,
@@ -311,14 +294,10 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		infinityPopupX = initial.infinityPopupX,
 		gemsPopupY = gemsPopupY(initial),
 		viewH = initial.viewH,
-		movingBorder = false,
 	}
 
 	local rainbowDrift = 0
 	RunService.RenderStepped:Connect(function(dt: number)
-		if hud.movingBorder and levelPanel.root.Visible then
-			levelPanel.rimGradient.Rotation = (levelPanel.rimGradient.Rotation + 90 * dt) % 360
-		end
 		-- The Infinity Gem count's rainbow drifts across it.
 		if gemsPanel.root.Visible then
 			rainbowDrift = (rainbowDrift + dt * 0.25) % 1
@@ -400,48 +379,6 @@ function PlayerHud.show(hud: PlayerHud, view: PlayerView, rewards: WaveRewards?)
 	hud.xpMeter.setValue(share, 0.3)
 	if hud.xpMeter.label then
 		hud.xpMeter.label.Text = `{SuperheroTheme.withCommas(view.xp)} / {SuperheroTheme.withCommas(xpToNext)} XP`
-	end
-
-	-- Apply equipped Bond Title & Bond Border (static Lv 7 or moving shimmer Lv 10) to the Player Level HUD
-	local titleText = ""
-	if view.equippedTitleHero ~= "" then
-		local tHero = view.heroes[view.equippedTitleHero]
-		if tHero then
-			titleText = BondConfig.unlockedTitle(view.equippedTitleHero, tHero.bondLevel) or ""
-		end
-	end
-	hud.titleTag.Text = titleText
-	hud.titleTag.Visible = titleText ~= ""
-
-	local borderHeroId = view.equippedBorderHero
-	local borderHero = if borderHeroId ~= "" then view.heroes[borderHeroId] else nil
-	local borderDef = if borderHeroId ~= "" then HeroDefinitions[borderHeroId] else nil
-	if borderHero and borderDef and borderHero.bondLevel >= BondConfig.BORDER_LEVEL then
-		local isMoving = borderHero.bondLevel >= BondConfig.MOVING_BORDER_LEVEL
-		hud.movingBorder = isMoving
-		local c = borderDef.color
-		if borderDef.rarity == "Secret" or borderDef.rarity == "Divine" then
-			SuperheroTheme.styleRarityRim(hud.levelPanel.rimGradient, borderDef.rarity)
-		else
-			SuperheroTheme.stopRarityShimmer(hud.levelPanel.rimGradient)
-			hud.levelPanel.rimGradient.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, c:Lerp(COLORS.White, 0.45)),
-				ColorSequenceKeypoint.new(0.5, c),
-				ColorSequenceKeypoint.new(1, c:Lerp(COLORS.GoldLight, 0.35)),
-			})
-			if not isMoving then
-				hud.levelPanel.rimGradient.Rotation = 90
-			end
-		end
-	else
-		hud.movingBorder = false
-		SuperheroTheme.stopRarityShimmer(hud.levelPanel.rimGradient)
-		hud.levelPanel.rimGradient.Rotation = 90
-		hud.levelPanel.rimGradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, COLORS.GoldLight),
-			ColorSequenceKeypoint.new(0.5, COLORS.Gold),
-			ColorSequenceKeypoint.new(1, COLORS.GoldDeep),
-		})
 	end
 
 	if rewards == nil then

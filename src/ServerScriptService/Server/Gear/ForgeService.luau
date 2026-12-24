@@ -7,7 +7,7 @@
 -- - "AutoReforge", a piece's id: one roll of AUTO REFORGE, kept only if better: "AutoReforged"
 --   with the id, the roll's quality and whether it was kept. The screen sends the next roll.
 -- - "Craft", a gear id: "Crafted" with the new piece's id and quality.
--- - "AutoSell", the ticked boxes: "AutoSellSet".
+-- - "AutoSell", the ticked boxes: "AutoSellSet" (refused without the Auto Sell pass).
 -- Anything it can't do is answered "Refused" with the action, so the screen can be used again. Like a
 -- level-up, a stronger piece joins the battle when the Heroes menu closes (SetTeam).
 

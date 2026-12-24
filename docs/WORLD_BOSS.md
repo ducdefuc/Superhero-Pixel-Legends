@@ -257,7 +257,8 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
   piece's card fly out. OPEN ALL shows the total and lists the pieces.
 - **A full gear bag:** OPEN is refused with YOUR BAG IS FULL, and OPEN ALL stops there (proposal).
   A bag is opened when the player chooses, so a Secret is never sold by accident. AUTO SELL's
-  ticked boxes apply to the Legendary pieces, as for story drops.
+  ticked boxes apply to the Legendary pieces, as for story drops (with the Auto Sell Gear pass, since
+  2026-12-24).
 
 ### The World Boss screen (the screenshot's layout)
 

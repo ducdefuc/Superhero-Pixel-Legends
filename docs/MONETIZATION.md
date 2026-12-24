@@ -44,6 +44,7 @@ for each slot ("Developer products: other" below).
 | Skip Fight | SKIP on any Story stage already cleared on that difficulty: an instant win at the stage's best stars, with a normal win's pay and drops (no first-clear bonus again) but no player XP (owner, 2026-12-23: `PLAN.md`, "Story pays player XP at Infinite's rate"). At most 20 a day (UTC; owner, 2026-12-23, it had no limit before) | R$ 99 |
 | Bigger Bag | +200 gear slots (100 to 300) | R$ 39 |
 | Bigger Pet Bag | +100 pet slots (100 to 200) | R$ 39 |
+| Auto Sell Gear | AUTO SELL in the BAG's GEAR tab: tick rarities (Rare to Legendary) and grades, and that gear is sold for its gems the moment it drops, in every mode. It was free until 2026-12-24. Without the pass the button has a lock, a tap opens the pass's purchase right there, the server refuses the boxes and boxes ticked before do nothing (they stay saved). Selling gear by hand, one piece or many, is free (owner, 2026-12-24; `PLAN.md`, "Selling gear") | R$ 39 |
 | Multi Sell Pets | MULTI SELL in the Pets menu's MY PETS tab: tick any number of pets, or a whole rarity with one tap, and sell them in one go. Without the pass the button has a lock, and a tap opens the pass's purchase right there; selling one pet at a time stays free, and the server refuses more than one without the pass (owner, 2026-12-22) | R$ 39 |
 | Instant Emblem Roll | The emblem menu's INSTANT tab: spend many emblem tokens at once and keep the best roll (it still spends tokens) | R$ 69 |
 
@@ -219,6 +220,7 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | Bigger Bag | 2132810268 | 3747384180 |
 | Bigger Pet Bag | 2132648285 | 3747384190 |
 | Multi Sell Pets (2026-12-22) | 2132748113 | 3749742875 |
+| Auto Sell Gear (2026-12-24; its icon is the 160x160 badge) | 2129717656 | 3750981051 |
 
 | Developer product | Id |
 |---|---|

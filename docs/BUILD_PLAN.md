@@ -45,7 +45,7 @@ One batch is one session (the owner's usage is limited). In order:
    - its passive moves from `PassiveDrafts.luau` into `HeroDefinitions`, with the ascended blocks;
    - its ultimate's rule and numbers, and the menu text checked against `KIT_PLAN.md`;
    - a redrawn hero's parts numbered again in `tools/sprites/heroes.json`;
-   - a new hero's `HeroAudioMap` entry and `BondConfig` titles (the 35 new heroes have neither yet);
+   - a new hero's `HeroAudioMap` entry (the 35 new heroes have none yet);
    - its look. **Kept:** the scene it has, with the new rule. **New:** a new scene from its sheet.
      **Big:** a battlefield-sized set piece (Secrets and Divines, `KIT_PLAN.md` "Big ultimates").
 3. **Tests:**

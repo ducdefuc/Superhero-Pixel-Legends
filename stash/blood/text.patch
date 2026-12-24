@@ -1,0 +1,402 @@
+diff --git a/docs/PLAN.md b/docs/PLAN.md
+index 2ce8d6f..86400c9 100644
+--- a/docs/PLAN.md
++++ b/docs/PLAN.md
+@@ -4552,7 +4552,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
+   |---|---|---|---|
+   | Burn | 255, 140, 40 | Shield | 60, 160, 255 |
+   | Poison | 175, 230, 40 | Regen | 120, 250, 150 |
+-  | Bleed | 235, 30, 65 | Haste | 40, 215, 255 |
++  | Bleed (shown as Wither) | 178, 120, 40 | Haste | 40, 215, 255 |
+   | Freeze | 175, 235, 255 | Might | 255, 100, 45 |
+   | Stun | 255, 230, 60 | Guard | 175, 198, 240 |
+   | Time stop | 60, 235, 210 | Taunt | 255, 95, 125 |
+diff --git a/src/ReplicatedStorage/Features/Battle/StatusEffects.luau b/src/ReplicatedStorage/Features/Battle/StatusEffects.luau
+index 23088b3..fdfecfc 100644
+--- a/src/ReplicatedStorage/Features/Battle/StatusEffects.luau
++++ b/src/ReplicatedStorage/Features/Battle/StatusEffects.luau
+@@ -120,15 +120,16 @@ local StatusEffects = {
+ 			tip = "Loses a share of its max HP every second (at most 60% of the caster's attack each time).",
+ 			color = Color3.fromRGB(175, 230, 40),
+ 		},
++		-- Players see "Wither" (owner, 2026-12-24: no blood in the game); the old look is in stash/blood.
+ 		Bleed = {
+-			name = "Bleed",
++			name = "Wither",
+ 			buff = false,
+ 			seconds = 4,
+ 			strength = 0.08,
+ 			text = "Takes {strength} of the caster's attack every second",
+ 			brief = "{strength} of attack a second",
+ 			tip = "Takes damage every second: a share of the caster's attack.",
+-			color = Color3.fromRGB(235, 30, 65),
++			color = Color3.fromRGB(178, 120, 40),
+ 		},
+ 		Freeze = {
+ 			name = "Freeze",
+@@ -391,7 +392,7 @@ end
+ local FORMS: { [Effect]: { string } } = {
+ 	Burn = { "Burn", "Burns", "Burning", "Burned" },
+ 	Poison = { "Poison", "Poisons", "Poisoned", "Poisoning" },
+-	Bleed = { "Bleed", "Bleeds", "Bleeding" },
++	Bleed = { "Wither", "Withers", "Withering", "Withered" },
+ 	Freeze = { "Freeze", "Freezes", "Frozen", "Freezing" },
+ 	Stun = { "Stun", "Stuns", "Stunned", "Stunning" },
+ 	Slow = { "Slow", "Slows", "Slowed", "Slowing" },
+diff --git a/src/ReplicatedStorage/Features/Bond/BondConfig.luau b/src/ReplicatedStorage/Features/Bond/BondConfig.luau
+index 9ab4149..7a51a66 100644
+--- a/src/ReplicatedStorage/Features/Bond/BondConfig.luau
++++ b/src/ReplicatedStorage/Features/Bond/BondConfig.luau
+@@ -85,7 +85,7 @@ local BondConfig = {
+ 		StoneGiant = { lv5 = "GLADIATOR'S ROCK", lv10 = "REVOLUTION CHAMPION" },
+ 		TrunkKing = { lv5 = "ANCIENT ROOTS", lv10 = "MONARCH OF THE GROVE" },
+ 		-- The new heroes get theirs with their kit batch (Claude's proposals, for the owner to change).
+-		Reptile = { lv5 = "COLD-BLOODED", lv10 = "REGROWN AND RISEN" },
++		Reptile = { lv5 = "COLD SCALES", lv10 = "REGROWN AND RISEN" },
+ 		RinoHero = { lv5 = "HORN FIRST", lv10 = "UNSTOPPABLE STAMPEDE" },
+ 		BosspinHero = { lv5 = "HEAVYWEIGHT", lv10 = "KINGPIN OF CRIME" },
+ 		CullObsi = { lv5 = "OBSIDIAN HIDE", lv10 = "HAMMER OF THE BLACK ORDER" },
+diff --git a/src/ReplicatedStorage/Features/BossRush/BossRushDefinitions.luau b/src/ReplicatedStorage/Features/BossRush/BossRushDefinitions.luau
+index cf1b331..e671fca 100644
+--- a/src/ReplicatedStorage/Features/BossRush/BossRushDefinitions.luau
++++ b/src/ReplicatedStorage/Features/BossRush/BossRushDefinitions.luau
+@@ -80,7 +80,7 @@ BossRushDefinitions.BOSSES = {
+ 		ability = "Star Tithe",
+ 		word = "GULP!",
+ 		special = "120% ATK and Moonless for 6s. Each hero who loses HP shields him for 4% max HP.",
+-		info = "Gameon gathers stars from wounds. A full block denies him that star. Shield before the harvest and heal after Moonless ends. Ranged.",
++		info = "Gameon gathers stars from lost HP. A full block denies him that star. Shield before the harvest and heal after Moonless ends. Ranged.",
+ 		items = {
+ 			"WorldHarvesterGlaive",
+ 			"SingularityCrucible",
+@@ -116,7 +116,7 @@ BossRushDefinitions.BOSSES = {
+ 		background = "CelestialNezzranMap",
+ 		level = 118,
+ 		power = 1222000,
+-		trait = "A third of his cuts make the hero Bleed",
++		trait = "A third of his cuts make the hero Wither",
+ 		ability = "Borrowed Tomorrow",
+ 		word = "TICK!",
+ 		special = "130% ATK and Slow for 4s. Gains 8% attack speed for 6s per hero Slowed.",
+diff --git a/src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau b/src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau
+index f28ef82..4bfd587 100644
+--- a/src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau
++++ b/src/ReplicatedStorage/Features/Heroes/HeroDefinitions.luau
+@@ -1584,7 +1584,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
+ 			statuses = { { effect = "Bleed", to = "OpeningHit", strength = 0.08, seconds = 4 } },
+ 		},
+ 		passive = {
+-			name = "Bloodletter",
++			name = "Withering Edge",
+ 			blocks = {
+ 				{
+ 					on = "Crit",
+@@ -1694,7 +1694,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
+ 			statuses = { { effect = "Moonless", to = "Hit" } },
+ 		},
+ 		passive = {
+-			name = "Butcher of Gods",
++			name = "Bane of Gods",
+ 			blocks = {
+ 				{ on = "Always", effects = { { kind = "Stat", stat = "critChance", value = 0.05 } } },
+ 				{
+@@ -5335,7 +5335,7 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
+ 				{
+ 					on = "Hit",
+ 					when = { chance = 0.15 },
+-					label = "Acid Blood",
++					label = "Acid Hide",
+ 					effects = {
+ 						{ kind = "Status", effect = "ArmorBreak", to = "Attacker", seconds = 3, strength = 0.1 },
+ 					},
+diff --git a/src/ReplicatedStorage/Features/Heroes/HeroStats.luau b/src/ReplicatedStorage/Features/Heroes/HeroStats.luau
+index 1b09880..21ca428 100644
+--- a/src/ReplicatedStorage/Features/Heroes/HeroStats.luau
++++ b/src/ReplicatedStorage/Features/Heroes/HeroStats.luau
+@@ -728,7 +728,7 @@ end
+ -- What the ultimate does, in a few words, for the Heroes menu.
+ function HeroStats.describeUltimate(ultimate: Ultimate): string
+ 	if ultimate.kind == "GhostIaido" then
+-		return "Draws a golden crescent through the line for 2x attack and Bleed (8% per second for 4s). After 1s, the cuts reopen for 2.5x on survivors."
++		return "Draws a golden crescent through the line for 2x attack and Wither (8% per second for 4s). After 1s, the cuts strike again for 2.5x on survivors."
+ 	elseif ultimate.kind == "NovaOutlaw" then
+ 		return "Fires six shots for 1.7x attack each at the front enemy, moving on if it falls. A nova hits the line for 1.3x."
+ 	elseif ultimate.kind == "MissileSwarm" then
+@@ -792,7 +792,7 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
+ 	elseif ultimate.kind == "PhoenixEternal" then
+ 		return "Cleanses the team, heals standing heroes for 18% max HP and revives every fallen ally at 30%. Hits the screen for 2x attack and Burns for 15% per second for 5s."
+ 	elseif ultimate.kind == "BerserkerFrenzy" then
+-		return "Slashes back and forth 8 times for 1.5x attack each, plus one slash per 10% missing HP (up to 5 extra). Each slash causes Bleed for 4s at 8% attack per second. Finishes the enemy with the most HP for 5x attack."
++		return "Slashes back and forth 8 times for 1.5x attack each, plus one slash per 10% missing HP (up to 5 extra). Each slash causes Wither for 4s at 8% attack per second. Finishes the enemy with the most HP for 5x attack."
+ 	elseif ultimate.kind == "Shatterweb" then
+ 		return "Hits the line for 1x attack and Stuns for 1s. The web then shatters on those enemies for 3.2x attack and gives them 10% Armor break for 4s."
+ 	elseif ultimate.kind == "PhotonCaptain" then
+diff --git a/src/ReplicatedStorage/Features/Heroes/Passives.luau b/src/ReplicatedStorage/Features/Heroes/Passives.luau
+index 2857788..02e70dc 100644
+--- a/src/ReplicatedStorage/Features/Heroes/Passives.luau
++++ b/src/ReplicatedStorage/Features/Heroes/Passives.luau
+@@ -369,7 +369,7 @@ end
+ local ADJECTIVE: { [string]: string } = {
+ 	Burn = "Burning",
+ 	Poison = "Poisoned",
+-	Bleed = "Bleeding",
++	Bleed = "Withering",
+ 	Freeze = "Frozen",
+ 	Stun = "Stunned",
+ 	TimeStop = "Time stopped",
+diff --git a/src/ReplicatedStorage/Features/Pets/PetDefinitions.luau b/src/ReplicatedStorage/Features/Pets/PetDefinitions.luau
+index 84e4f8a..a5fb065 100644
+--- a/src/ReplicatedStorage/Features/Pets/PetDefinitions.luau
++++ b/src/ReplicatedStorage/Features/Pets/PetDefinitions.luau
+@@ -254,7 +254,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
+ 				{ target = "Back", damage = 2.5, hits = 3, status = { effect = "Bleed", seconds = 4, strength = 0.1 } },
+ 				{ target = "LeastHpHit", status = { effect = "Moonless", seconds = 5, strength = 0.2 } },
+ 			},
+-			text = "{1.hits} quills of {1.damage}x the team's average attack, each on the enemy at the back: it Bleeds for {1.status.seconds}s, and is Moonless for {2.status.seconds}s: it takes {2.status.strength}% more damage and can't be healed",
++			text = "{1.hits} quills of {1.damage}x the team's average attack, each on the enemy at the back: it Withers for {1.status.seconds}s, and is Moonless for {2.status.seconds}s: it takes {2.status.strength}% more damage and can't be healed",
+ 		},
+ 	},
+ 	-- A ghost dog: hits pass through it, and its effects include a shield.
+@@ -484,7 +484,7 @@ local PetDefinitions: { [string]: PetDefinition } = {
+ 				{ target = "Front", status = { effect = "Slow", seconds = 4, strength = 0.3 } },
+ 				{ target = "Back", status = { effect = "Slow", seconds = 4, strength = 0.3 } },
+ 			},
+-			text = "{1.damage}x the team's average attack to the enemy at the front, and {2.damage}x to the one at the back; both Bleed for {1.status.seconds}s and are Slowed {3.status.strength}% for {3.status.seconds}s",
++			text = "{1.damage}x the team's average attack to the enemy at the front, and {2.damage}x to the one at the back; both Wither for {1.status.seconds}s and are Slowed {3.status.strength}% for {3.status.seconds}s",
+ 		},
+ 	},
+ 	-- A red T-rex that roars fire.
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Bosses/GenomeRewrite.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Bosses/GenomeRewrite.luau
+index 28fc838..5cf7a1f 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Bosses/GenomeRewrite.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Bosses/GenomeRewrite.luau
+@@ -7,7 +7,7 @@ local Kit = require(script.Parent.BossKit)
+ local GenomeRewrite = {}
+ local xy = UDim2.fromScale
+ local center = xy(0.5, 0.5)
+-local colors = { Color3.fromRGB(253, 21, 53), Color3.fromRGB(255, 190, 207), Color3.fromRGB(205, 59, 255) }
++local colors = { Color3.fromRGB(44, 47, 60), Color3.fromRGB(226, 230, 242), Color3.fromRGB(205, 59, 255) }
+ local LIFE = 2.45
+ 
+ local function trap(layer: Frame, p: { [string]: FX.Piece }, height: number)
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Bosses/RaidScenes.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Bosses/RaidScenes.luau
+index f25d7c8..4659ed8 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Bosses/RaidScenes.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Bosses/RaidScenes.luau
+@@ -12,7 +12,7 @@ type Point = Frames.Point
+ local Raid = {}
+ local xy = UDim2.fromScale
+ local green = Color3.fromRGB(4, 39, 26)
+-local red = Color3.fromRGB(43, 3, 17)
++local red = Color3.fromRGB(12, 13, 20)
+ 
+ local function point(at: UDim2, h: number): Point
+ 	return { x = at.X.Scale * 1920, y = at.Y.Scale * 1080, h = h * 1080 }
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/ChaosPortal.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/ChaosPortal.luau
+index e1144d5..c19cff8 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/ChaosPortal.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/ChaosPortal.luau
+@@ -26,7 +26,7 @@ local SKY_TOP = 0.36
+ local OPEN_TIME = 0.35
+ -- How dark the sky goes while it's open (0 is black).
+ local VEIL_TRANSPARENCY = 0.45
+-local VEIL_COLOR = Color3.fromRGB(60, 0, 12)
++local VEIL_COLOR = Color3.fromRGB(14, 15, 23)
+ -- The first bolt strikes this long after it opens, then the rest within the one-second hold.
+ local FIRST_BOLT = 0.235
+ local BOLT_GAP = 0.065
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/CrimsonGaze.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/CrimsonGaze.luau
+index 220a027..791b0b1 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/CrimsonGaze.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/CrimsonGaze.luau
+@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
+ 	local h = FX.holder(scene.effectLayer, "CrimsonGaze", 2.5)
+ 	local p = scene.pieces
+ 	scene.holdPose(1.45)
+-	Art.wash(h, Color3.fromRGB(67, 3, 14), 0.54, 1.2)
++	Art.wash(h, Color3.fromRGB(14, 15, 23), 0.54, 1.2)
+ 	local eye = scene.onHero(Vector2.new(0.19, 0.729))
+ 	local front = scene.hits[1].spot.center
+ 	local far = scene.targets[#scene.targets].center + UDim2.fromScale(0.14, 0)
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/DaywalkerCross.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/DaywalkerCross.luau
+index 4772df9..cffca42 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/DaywalkerCross.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/DaywalkerCross.luau
+@@ -6,8 +6,8 @@ local DaywalkerCross = {}
+ function DaywalkerCross.play(scene: FX.Scene)
+ 	local p = scene.pieces
+ 	local layer = FX.holder(scene.effectLayer, "DaywalkerCross", 2.85)
+-	local ground = FX.holder(scene.groundLayer, "CrimsonSky", 2.85)
+-	local tint = FX.shade(ground, Color3.fromRGB(66, 0, 9))
++	local ground = FX.holder(scene.groundLayer, "PaleSky", 2.85)
++	local tint = FX.shade(ground, Color3.fromRGB(118, 124, 142))
+ 	FX.tween(tint, 0.34, { BackgroundTransparency = 0.14 })
+ 	FX.tweenLater(1.86, tint, 0.71, { BackgroundTransparency = 1 })
+ 	scene.holdPose(2.2)
+@@ -35,7 +35,7 @@ function DaywalkerCross.play(scene: FX.Scene)
+ 			FX.tween(blade, 0.31, { Position = b }, Enum.EasingStyle.Linear)
+ 			FX.fade(blade, 0.12, 0.29)
+ 			local length = FX.length(layer, a, b)
+-			for i, color in { Color3.fromRGB(169, 0, 14), Color3.fromRGB(255, 33, 45), Color3.fromRGB(255, 232, 218) } do
++			for i, color in { Color3.fromRGB(12, 13, 19), Color3.fromRGB(38, 41, 54), Color3.fromRGB(240, 244, 255) } do
+ 				local stripe = Instance.new("Frame")
+ 				stripe.Name = "Slash"
+ 				stripe.BorderSizePixel = 0
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/DominionOmega.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/DominionOmega.luau
+index b21a88d..13dc14e 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/DominionOmega.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/DominionOmega.luau
+@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
+ 	local h = FX.holder(scene.effectLayer, "DominionOmega", 2.5)
+ 	local p = scene.pieces
+ 	scene.holdPose(1.45)
+-	Art.wash(h, Color3.fromRGB(75, 0, 9), 0.67, 1.56)
++	Art.wash(h, Color3.fromRGB(14, 15, 23), 0.67, 1.56)
+ 	local gate = UDim2.fromScale(0.52, 0.3)
+ 	Art.spin(h, p.edge, gate, 1.26, -174, 1.53)
+ 	FX.pop(h, "Rift", p.portal, gate, 0, { to = 1.24, time = 1.52 })
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/FighterView.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/FighterView.luau
+index c7988d3..964ee84 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/FighterView.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/FighterView.luau
+@@ -145,11 +145,11 @@ local READY_GOLD = Color3.fromRGB(250, 198, 52)
+ local HEAL_FLASH_COLOR = Color3.fromRGB(140, 255, 176)
+ local FACE_COLOR = Color3.fromRGB(255, 236, 205)
+ local BLOCK_FLASH_COLOR = Color3.new(1, 1, 1)
+--- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them red, a fallen hero is dimmed
+--- and a webbed enemy turns pale.
++-- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them dark (red until 2026-12-24:
++-- stash/blood), a fallen hero is dimmed and a webbed enemy turns pale.
+ local SPRITE_COLOR = Color3.new(1, 1, 1)
+ local GHOST_COLOR = Color3.fromRGB(190, 225, 255)
+-local SPRITE_FLASH_COLOR = Color3.fromRGB(255, 90, 90)
++local SPRITE_FLASH_COLOR = Color3.fromRGB(88, 92, 112)
+ local FALLEN_COLOR = Color3.fromRGB(150, 150, 165)
+ local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
+ -- A frozen fighter is icy blue, a time-stopped one teal.
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/HarvestMoon.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/HarvestMoon.luau
+index 6a0d522..acccf3e 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/HarvestMoon.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/HarvestMoon.luau
+@@ -51,12 +51,12 @@ function m.play(scene: FX.Scene)
+ 		FX.after(h, t, function()
+ 			hit.land()
+ 			if hit.pass == 3 then
+-				local blood = FX.image("Bloodletter", p.harvest, 6, h)
+-				blood.ImageColor3 = Color3.fromRGB(255, 32, 28)
+-				blood.Position = pos
+-				FX.grow(blood, 0.47, 1.07, 0.24, Enum.EasingStyle.Back)
+-				FX.tween(blood, 0.37, { Rotation = 215 })
+-				FX.fade(blood, 0.23, 0.13)
++				local wither = FX.image("WitherBurst", p.harvest, 6, h)
++				wither.ImageColor3 = Color3.fromRGB(62, 66, 84)
++				wither.Position = pos
++				FX.grow(wither, 0.47, 1.07, 0.24, Enum.EasingStyle.Back)
++				FX.tween(wither, 0.37, { Rotation = 215 })
++				FX.fade(wither, 0.23, 0.13)
+ 			else
+ 				FX.pop(h, "Glint", p.spark, pos, 0, { time = 0.29 })
+ 			end
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/KingInBlack.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/KingInBlack.luau
+index f8cea69..345a0d4 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/KingInBlack.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/KingInBlack.luau
+@@ -9,7 +9,7 @@ function KingInBlack.play(scene: FX.Scene)
+ 	local ground = FX.holder(scene.groundLayer, "Hive", 2.96)
+ 	local front = FX.holder(scene.effectLayer, "KingInBlack", 2.96)
+ 	scene.holdPose(2.42)
+-	local shade = FX.shade(ground, Color3.fromRGB(9, 0, 10))
++	local shade = FX.shade(ground, Color3.fromRGB(58, 60, 74))
+ 	FX.tween(shade, 0.68, { BackgroundTransparency = 0.03 })
+ 	FX.tweenLater(2.19, shade, 0.65, { BackgroundTransparency = 1 })
+ 	local vortex = FX.image("Whorl", p.whorl, 2, ground)
+@@ -40,7 +40,7 @@ function KingInBlack.play(scene: FX.Scene)
+ 			local curl = FX.image("Wisp", p.wisp, 1, wing)
+ 			curl.Position = UDim2.fromScale(0.5 - sign * (0.39 + 0.036 * (i % 2)), i * 0.2)
+ 			curl.Rotation = sign * 90
+-			curl.ImageColor3 = Color3.fromRGB(125, 68, 88)
++			curl.ImageColor3 = Color3.fromRGB(170, 174, 196)
+ 			FX.grow(curl, 0.65, 1.75, 0.87)
+ 		end
+ 		FX.tween(
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/TrickShot.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/TrickShot.luau
+index c2fac32..2351aa1 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/TrickShot.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/TrickShot.luau
+@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
+ 	local h = FX.holder(scene.effectLayer, "TrickShot", 2.5)
+ 	local p = scene.pieces
+ 	scene.holdPose(1.45)
+-	Art.wash(h, Color3.fromRGB(57, 4, 14), 0.38, 1.22)
++	Art.wash(h, Color3.fromRGB(12, 13, 20), 0.38, 1.22)
+ 	local from = scene.heroFront
+ 	FX.pop(h, "Deal", p.card, from, 0, { time = 0.22 })
+ 	for i, hit in scene.hits do
+diff --git a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Warforge.luau b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Warforge.luau
+index faf2678..9ad7bd5 100644
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Warforge.luau
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/Battle/Warforge.luau
+@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
+ 	local h = FX.holder(scene.effectLayer, "Warforge", 2.5)
+ 	local p = scene.pieces
+ 	scene.holdPose(1.45)
+-	Art.wash(h, Color3.fromRGB(54, 0, 8), 0.4, 1.15)
++	Art.wash(h, Color3.fromRGB(12, 13, 20), 0.4, 1.15)
+ 	local barrel = scene.onHero(Vector2.new(0.31, 0.77))
+ 	local endPoint = FX.middle(scene.targets)
+ 	for _, hit in scene.hits do
+diff --git a/tools/ui/make_icons.py b/tools/ui/make_icons.py
+index 9b0a01b..778cdd4 100644
+--- a/tools/ui/make_icons.py
++++ b/tools/ui/make_icons.py
+@@ -862,20 +862,20 @@ STATUS_ICONS: dict[str, tuple[bool, list[str]]] = {
+         "....ffff....",
+         "............",
+     ]),
+-    # BLEED: drops of blood
+-    "bleed": (False, [
+-        "..R.........",
+-        "..r......R..",
+-        ".rRr.....r..",
+-        ".rrr....rRr.",
+-        "rRrrm...rrrm",
+-        "rrrrm....m..",
+-        ".rmm........",
+-        "............",
+-        "....R.......",
+-        "...rRr......",
+-        "...rrm......",
+-        "....m.......",
++    # WITHER: a wilted flower dropping its petals (it stands in for Bleed's drops, see stash/blood)
++    "wither": (False, [
++        "...11111....",
++        "..11...11...",
++        "..1.....1...",
++        ".31....tAt..",
++        "331...tAaAt.",
++        "..1...TtAtT.",
++        "..13..T.t.T.",
++        "..133.......",
++        "..1.....t...",
++        "..1...T..tT.",
++        "..1.........",
++        ".111.tT..t..",
+     ]),
+     # FREEZE: a snowflake
+     "freeze": (False, [
+@@ -1510,6 +1510,15 @@ ICON_PALETTES: dict[str, dict[str, tuple[int, int, int, int]]] = {
+         "2": (222, 122, 60, 255),
+         "3": (140, 64, 28, 255),
+     },
++    # Wither's stem, leaf and dry petals.
++    "icon_status_wither": {
++        "1": (150, 152, 70, 255),
++        "3": (104, 98, 40, 255),
++        "a": (246, 206, 132, 255),
++        "A": (214, 158, 78, 255),
++        "t": (178, 120, 40, 255),
++        "T": (120, 76, 28, 255),
++    },
+ }
+ 
+ 
