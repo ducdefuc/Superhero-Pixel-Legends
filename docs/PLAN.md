@@ -3068,15 +3068,17 @@ playable shows on the map, locked, as COMING SOON.
   stage to its last:
   - Act 1 (2026-12-22, `CONTENT_REBALANCE.md`): Normal 2K to 60K, Hard 60K to 140K, Nightmare 140K to
     250K. It was 2K to 40K, 40K to 100K and 100K to 200K.
-  - Acts 2 to 5, not built yet, go on from there and never drop back: act 2 is 250K to 500K, act 3 500K
-    to 1.0M, act 4 1.0M to 1.9M and act 5 1.9M to 3.5M ("Story over five acts" there has every step).
+  - Acts 2 to 5 go on from there and never drop back (the owner's ranges of 2026-12-24): act 2, built
+    ("Story mode: Act 2" below), is 250K to 750K; act 3 750K to 1.45M, act 4 1.45M to 2.35M and act 5
+    2.35M to 3.5M aren't built yet ("Story over five acts" there has every step).
   - A stage keeps its place in its difficulty's range by its own level (1 to 54 in act 1), by ratio,
     so boss stages still stand out. The enemies' level is the level that recommends that power
     (StoryRules.level); enemies grow like waves do: HP times 1.08 and attack times 1.05 a level.
   - XP follows the stage's own level times the difficulty's 1x/2x/3x, like the rest of the pay.
 - **Screens:**
-  - The PLAY menu's story banner shows the next stage and the stars so far. PLAY STORY opens the
-    STORY menu, laid out like the owner's first reference:
+  - The PLAY menu's story banner shows the next stage and the stars so far. PLAY STORY opens the act
+    select ("Story mode: Act 2" below), and an act there opens the STORY menu, laid out like the
+    owner's first reference:
     - the chapters down the left;
     - the chapter's map, with its path, nodes, ELITE and BOSS tags, NEXT, locks and stars;
     - NORMAL, HARD and NIGHTMARE;
@@ -4364,20 +4366,34 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   Normal, 20 on Hard and 30 on Nightmare, everything else scaled to match, and Story should be the
   best ore farm ("you can nerf other places"). Reforge prices stay. Reforge gets a pity for each
   rarity: "Mythic pity 23/500 … Secret item stays 0/500", and "they don't have a shared pity pool".
-- **Story** (`StoryConfig.WIN_ORE` 2.5, 3, 3.5, 4.5, 6; `ORE_PER_CHAPTER` 0.5; `oreScale` 1, 2, 3):
-  half the old steps and chapter growth. Act 1 pays, first stage to last boss:
+- **Story** (`StoryConfig.WIN_ORE` 2.5, 3, 3.5, 4.5, 6; `ORE_PER_CHAPTER` 0.5): half the old steps and
+  chapter growth. On 2026-12-24 the owner made act 5 Nightmare's last boss the highest at 100
+  (`StoryConfig.TOP_ORE`) and had act 1 cut, "so we can have a more even chart". Every difficulty of
+  every act is now one even step of about 6.4 at the last boss (`StoryRules.oreTimes`):
 
-  | Chapter | Normal | Hard | Nightmare | Was (boss) |
-  |---|---|---|---|---|
-  | 1 | 3 to 6 | 5 to 12 | 8 to 18 | 12 / 30 / 60 |
-  | 5 | 5 to 8 | 9 to 16 | 14 to 24 | 16 / 40 / 80 |
-  | 9 | 7 to 10 | 13 to 20 | 20 to 30 | 20 / 50 / 100 |
+  | Last boss | Normal | Hard | Nightmare |
+  |---|---|---|---|
+  | Act 1 | 10 | 16 (was 20) | 23 (was 30) |
+  | Act 2 | 29 | 36 | 42 |
+  | Act 3 | 49 | 55 | 61 |
+  | Act 4 | 68 | 74 | 81 |
+  | Act 5 | 87 | 94 | 100 |
 
-  Later acts keep growing by 0.5 a chapter (owner): act 2's last boss would pay about 15 / 29 / 44.
-  A Mythic reforge (150) is now 5 last-boss Nightmare clears.
+  Act 1 pays, first stage to last boss:
+
+  | Chapter | Normal | Hard | Nightmare |
+  |---|---|---|---|
+  | 1 | 3 to 6 | 4 to 10 | 6 to 14 |
+  | 5 | 5 to 8 | 7 to 13 | 10 to 18 |
+  | 9 | 7 to 10 | 11 to 16 | 15 to 23 |
+
+  A Mythic reforge (150) is 7 clears of act 1's last boss on Nightmare, or 4 of act 2's. Story still
+  leads (`tools/battle/farm.luau`, ore an hour against the best raid): EpicMax 2.9K to 0.5K, MythicMax
+  4.6K to 0.9K, DivineMax 8.2K to 2.3K.
 - **The other modes** pay less ore a minute than Story (proposal, owner: "you can nerf other places"):
   - Raids: 2 / 4 / 5 a win (was 6 / 14 / 28), times the ladder (up to x1.5). A raid is short, so
-    this keeps the top Nightmare raid near 18 ore a minute, against about 36 for Story's last boss.
+    this keeps the top Nightmare raid near 18 ore a minute, against about 36 for Story's last boss
+    (about 28 since act 1's cut on 2026-12-24).
   - Origin Boss: 10 / 18 / 27 a win (was 20 / 45 / 90).
   - Celestial Rush: 3 to 8 a boss, 57 a full run (was 10 to 28, 190). The first full clear still
     pays 200 once.
@@ -4578,7 +4594,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   |---|---|---|---|
   | Burn | 255, 140, 40 | Shield | 60, 160, 255 |
   | Poison | 175, 230, 40 | Regen | 120, 250, 150 |
-  | Bleed (shown as Wither) | 178, 120, 40 | Haste | 40, 215, 255 |
+  | Bleed | 235, 30, 65 | Haste | 40, 215, 255 |
   | Freeze | 175, 235, 255 | Might | 255, 100, 45 |
   | Stun | 255, 230, 60 | Guard | 175, 198, 240 |
   | Time stop | 60, 235, 210 | Taunt | 255, 95, 125 |
@@ -4680,6 +4696,89 @@ The owner found LEAVE STAGE / AUTO: REPEAT lying over PAUSE on their phone. The 
 was never narrower than the level box, even with less room than that before PAUSE. Now it always
 stops short of PAUSE. Where that makes it narrower than the level box, the buttons' words go on two
 lines, and the hint under the row stays inside the row's width.
+
+### Story mode: Act 2 (2026-12-24)
+
+Act 2, TECHNOLOGICAL WARFARE: nine chapters and 43 stages, after act 1's Nightmare. The owner gave the
+cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter) and the art in
+`src/assets/Story_Mode/Act_2`, and the powers of acts 2 to 5 the same day (`CONTENT_REBALANCE.md`,
+"Story over five acts"). Its rules are act 1's (chapter 1's section above).
+
+- **The chapters** (goons: the fighter, the tank, the support; in brackets each stage's level, which sets
+  its place in the act's powers):
+
+  | Chapter | Map | Goons | Stages |
+  |---|---|---|---|
+  | 1 SONIC HEIST | `VibraniumVault` | Vibranium Smuggler, Smuggler Enforcer, Arms Dealer | VAULT DOORS (55), CRYSTAL STORE (56), THE SOUND CANNON (58, boss Klav) |
+  | 2 THE MOUNTAIN THRONE | `JabariGate` | Jabari Warrior, Jabari Brute, Jabari Shaman | SNOWBOUND PASS (59), IRONWOOD GATE (60), THE GREAT GORILLA (62, boss Mpaku) |
+  | 3 THE USURPER | `WakandanGate` | Rogue Wakandan Soldier, Vibranium Guardian, Wakandan Technician | DUSK PATROL (63), CRYSTAL SPIRE (64), GOLDEN CLAWS (66, boss Death Monger) |
+  | 4 LIVE WIRE | `TurbinePlant` | Industrial Trooper, Powered Exosuit, Armor Engineer | LOADING DOCK (67), TURBINE HALL (68), EYE OF THE STORM (69, elite Whirlgust), COIL DECK (70), CRACK OF THE WHIP (72, boss Whip Hero) |
+  | 5 PHASE SHIFT | `QuantumLab` | Phase Operative, Quantum Guardian, Quantum Technician | PARTICLE HALL (73), FLICKER ROOM (74), BEATLE STRIKE (75, elite Beatle Hero), BROKEN CORE (76), OUT OF PHASE (78, boss Phantom) |
+  | 6 SMALL WARS | `PymReactor` | Pym Soldier, Enlarged Trooper, Pym Scientist | SHRINK CHAMBER (79), GROWTH TANKS (80), SWARM WARNING (81, elite Vasp Hero), RED REACTOR (82), THE BIG STING (84, boss Yellowcoat) |
+  | 7 COLD WAR MACHINES | `ArmsFactory` | Armored Soldier, Heavy Assault Armor, Energy Technician | ASSEMBLY LINE (85), COLD SNAP (86, elite Snow Tempest), WEAPONS FLOOR (87), TITANIUM WALL (88, elite Titanium Guy), REACTOR ROW (89), RED THUNDER (91, boss Red Dynamo) |
+  | 8 HOSTILE TAKEOVER | `DroneFactory` | Hammer Combat Drone, Heavy Hammer Drone, Maintenance Drone | DRONE BAY (92), LASER GRID (93, elite Living Beam), TEST RANGE (94), FIREPOWER DEMO (95, elite Fire Force), HEAVY DIVISION (96), THE LAST BID (98, boss Metal Monger) |
+  | 9 MASTER OF THE RINGS | `ExtremisLab`, then `TenRingsTemple` | Extremis Soldier, Brute and Scientist; in the temple Ten Rings Warrior, Guardian and Mystic | INJECTION WARD (99), FALLOUT (100, elite Radioactive Guy), BURNING HALLS (101), MELTDOWN (103, boss Aldich Kian), JADE COURTYARD (104), STOLEN ARMOR (105, elite Ezzkil Sten), THE TEN RINGS (107, boss Canto) |
+
+- **Act select (owner, 2026-12-24: "a menu before the story mode that display act 1-5 (3-5 coming soon)"):**
+  `Client/Story/ActSelect.luau`. PLAY STORY opens it, before the map.
+  - Five comic covers side by side. The open one shows the act's map, three of its villains in their
+    ultimate poses, its stars on each difficulty, the next stage and ENTER ACT. The others are narrow
+    strips, and a tap opens one.
+  - It opens on the act with the next stage, or with the stage being fought (IN BATTLE). ENTER goes to that
+    stage. An act just opened says NEW!.
+  - A locked act shows its villains as dark shapes and what opens it. LOOK INSIDE shows its map.
+  - Acts 3 to 5 say COMING SOON under hazard tape, on darkened maps from other modes.
+  - The map's "<" tab goes back to the covers, and the covers' to PLAY. A result's MAP still opens the map.
+  - A new act needs its cover in `COVERS` (map, color, villains) besides its place in `StoryDefinitions.ACTS`.
+  - Check it with `tools/verify_act_select.luau` in a playtest (client).
+  - Claude's proposals: which villains and maps are on the covers, the colors and the wording.
+- **Two acts in the menus:**
+  - The map has arrows for the act above its chapters too. The last Nightmare win's button is VIEW ACT 2.
+  - PLAY's story card follows the climb: Normal, Hard and Nightmare of an act, then the next act. (Before,
+    it followed Normal only and then said ALL STAGES CLEARED!) With every stage won it shows the story's
+    last boss.
+  - CRAFT has a tab for each act. BAG > MISC lists the materials by act, then chapter; it sorted by chapter
+    alone, which would have mixed the two acts.
+- **Pay in a straight line (owner, 2026-12-24: "scale it linearly"; `StoryRules.winPay`):** act 1 pays 1,
+  2 and 3 times its Normal pay. Act 2 climbs from 3 to 4 times on Normal, to 5 on Hard and to 6 on
+  Nightmare, and act 5 ends at 15. It counts for gems, material, hero XP, small scrolls and the
+  first-clear gems, on what act 1's last stages pay. Ore climbs slower: 29 / 36 / 42 at act 2's last
+  boss, and 100 at act 5 Nightmare's. Player XP stays at act 1 Nightmare's 858 at most (Infinite's
+  rate), and the drop chances are unchanged, so act 2 Normal's are lower than act 1 Nightmare's. That's
+  for the owner to judge.
+- **Achievements** (proposal): chapters 3, 6 and 9 of act 2, the act on Hard and on Nightmare, and its 387
+  stars. `RewardsConfig.STAR_MEASURES` counts each act's stars on their own, so a new act never moves an
+  older one's goal.
+- **Gear:** seven pieces a chapter, 63 in all, and a material for each chapter (Vibranium Shard, Ironwood
+  Splinter, Kinetic Bead, Turbine Blade, Phase Prism, Pym Dust, Titanium Ingot, Targeting Chip, Ring
+  Fragment; `GearMaterials`, icons from `tools/ui/make_icons.py`). See `GEAR_PLAN.md`, "Story Act 2".
+- **The maps' floors:** the owner saw heroes "flying" on five maps. Their floors began 68 to 74% of the way
+  down, and the upper row stands at 69%. The cut now raises those five floors
+  (`tools/sprites/README.md`, "Where a map's floor begins"). No map had to be drawn again.
+- **Red splashes** of four enemies are red again since 2026-12-24 (owner), like the rest of the red art
+  (`stash/blood/README.md`).
+- **Testing it:** in admin mode, `Remotes.Admin:FireServer("StoryOpen", 2)` from the client's command bar
+  wins every stage before act 2 on the throwaway save, so act 2 starts fresh. Without a number it wins
+  every stage. Scripts: `tools/battle/verify_rebalance.luau` (powers and unlocks),
+  `tools/battle/story_act.luau` (every stage at its recommended power), `tools/battle/story_reach.luau`
+  (how far each team gets) and `tools/gear/verify_act2.luau`.
+- **Tested in Studio (2026-12-24):**
+  - Every enemy's attack and special on its own map; all ten maps with both rows filled.
+  - Real stages played: 2-1-1, 2-1-3, 2-2-1 and 2-5-5, with AUTO going on from chapter 1's boss into
+    chapter 2. SKIP, BEAT and a craft too. Locked stages are refused.
+  - The Story menu, a win card, PLAY, BAG, CRAFT and the achievements at phone and computer size.
+  - The balance: `CONTENT_REBALANCE.md`, "Act 2, measured".
+- **Claude's proposals (the owner decides):**
+  - The chapters' and stages' names, every stat and special, the round mixes and the levels.
+  - The order inside chapters 7, 8 and 9, taken from the numbers in the art's file names. In chapter 9 the
+    Extremis half comes first and Canto is the last boss; the owner's table names the Ten Rings first.
+  - Chapter 6's elite is Vasp Hero (owner, 2026-12-24). The table's Barber is in no stage.
+- **First hit bursts (owner, 2026-12-24: "fix the hitburst"):** the first time a picture shows it takes
+  about 0.33 s to appear, though it's preloaded, and a hit burst lasts 0.3 s, so 15 of 29 first bursts were
+  never seen. `Client/Battle/WarmPictures.luau` now shows a one-pixel, nearly clear copy of each of a
+  fight's pictures until it has loaded, in every mode. `WaveCleared` names the next wave's enemies
+  (`coming`), so theirs load during the break.
+- **For act 3's art:** a map's floor should begin about 61 to 66% of the way down its picture.
 
 ## After the first release
 

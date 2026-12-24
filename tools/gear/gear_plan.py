@@ -1,6 +1,6 @@
-"""Claude's plan for the gear pieces (81 story pieces, Reptile's Scaly Plate, the 40 Boss Rush pieces, the 30 Origin Boss
-pieces, the 18 World Boss pieces and the 20 Raid pieces, planned in RD2): their stats, their passives and the Mythic pieces' abilities
-(docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
+"""Claude's plan for the gear pieces (story Act 1's 81 and Reptile's Scaly Plate, story Act 2's 63, the 40 Boss Rush pieces,
+the 30 Origin Boss pieces, the 18 World Boss pieces and the 20 Raid pieces, planned in RD2): their stats, their passives and the
+Mythic pieces' abilities (docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
 
     python tools/gear/gear_plan.py          checks every piece against its budget
     python tools/gear/gear_plan.py doc      also rewrites the generated parts of docs/GEAR_PLAN.md
@@ -119,12 +119,12 @@ class Ability:
 ITEMS = []
 
 
-def G(act, gear_id, stats, passive, ability=None, boss=None, origin=None, planned=None):
-    """`act` 0 is a boss's piece: `boss` says which Boss Rush, Origin Boss or World Boss boss drops it, and `origin` is
+def G(act, gear_id, stats, passive, ability=None, boss=None, origin=None, planned=None, story=1):
+    """`act` is a story piece's chapter, in the story act `story`. `act` 0 is a boss's piece: `boss` says which Boss Rush, Origin Boss or World Boss boss drops it, and `origin` is
     an Origin Boss piece's origin (its passive is 1.25x on a hero of that origin). `planned` is (name, slot, rarity) for
     a piece designed but not in GearDefinitions yet: it's checked against its budget but not against the game."""
     ITEMS.append({"act": act, "id": gear_id, "stats": stats, "passive": passive, "ability": ability, "boss": boss,
-                  "origin": origin, "planned": planned})
+                  "origin": origin, "planned": planned, "story": story})
 
 
 ACTS = {1: "Cowseye", 2: "Bosspin", 3: "Cross Skeleton", 4: "Jobmaster, Cold Soldier", 5: "Red Skeleton",
@@ -1185,17 +1185,271 @@ G(0, "DemisesAmulet", S("special", "critChance"),
           "it until the chains fade."),
   boss="Dr Demise")
 
+# ---------------------------------------------------------------- Story Act 2 (Technological Warfare, Claude 2026-12-24)
+# The owner's 63 pieces, seven for each of its nine chapters: the first two of a chapter's list are Rare, the next two
+# Epic, then two Legendary and one Mythic (Claude's reading: the owner's tables give no rarity). A piece's act doesn't
+# make it stronger (owner, 2026-12-10), so the budgets are Act 1's.
+ACT2 = {1: "Klav", 2: "Mpaku", 3: "Death Monger", 4: "Whirlgust, Whip Hero", 5: "Beatle Hero, Phantom",
+        6: "Vasp Hero, Yellowcoat", 7: "Snow Tempest, Titanium Guy, Red Dynamo",
+        8: "Living Beam, Fire Force, Metal Monger", 9: "Radioactive Guy, Aldich Kian, Ezzkil Sten, Canto"}
+# Guesses for the new parts, for the balance pass:
+STORY_SPECIALS = 2.0  # enemy specials used a round in a story stage (three enemies in place, each every 8 to 12 s)
+ABOVE_75 = 0.3  # share of the hits a front hero takes while above 75% HP
+BELOW_30 = 0.2  # share of its damage dealt to enemies below 30% HP
+NEXT_ALIVE = 0.9  # a late or second strike still finds its enemy
+BATTLE_ROUNDS = 3  # rounds in a story battle, for what happens once at its start
+LEAST_HP_SHARE = 0.55  # share of the enemies' damage that goes to the hero with the least HP
+LOW_HEROES = 0.6  # heroes below 40% HP at any time, on average, when the team needs it
+
+
+def G2(chapter, gear_id, stats, passive, ability=None):
+    """A piece of story Act 2. Its `act` is its chapter, as in GearDefinitions, where `storyAct` is 2."""
+    G(chapter, gear_id, stats, passive, ability, story=2)
+
+
+# --- Chapter 1 · Klav: sound and stolen vibranium
+G2(1, "VibraniumPulseRifle", W(),
+   Passive("Echo Round", "Every 4th attack echoes: 1 s later its target takes 0.5x attack.",
+           bp=ATTACKS / 4 * hit(0.5) * NEXT_ALIVE))
+G2(1, "VibraniumAegisArmor", A(),
+   Passive("Sound Dampening", "Stun, Freeze and Slow last half as long on it.", bp=(1.1 + 0.2 + IMMUNE_SLOW) / 2,
+           note="a guess: the holds it shakes off"))
+G2(1, "SonicAmplifier", S("special", "attack"),
+   Passive("Turn It Up", "When another hero uses its ultimate, it deals 10% more damage for 4 s.",
+           points=stat("attack", 0.1, OTHER_ULTS * 4 / 12 * 0.75), note="a guess: some of them overlap"))
+G2(1, "ResonanceWarplate", A("energyGain"),
+   Passive("Live Conduits", "Every 3rd hit it takes gives it 4 energy.", bp=HITS / 3 * energy(4)))
+G2(1, "SonicRuptureGauntlet", W("critChance"),
+   Passive("Shattering Note", "Its crits ring through the two enemies nearest the target: 0.5x attack each, and Armor "
+           "broken 10% for 2 s.", bp=CRITS * NEXT_ALIVE * (hit(0.5, 2) + debuff("ArmorBreak", 2, 0.1, enemies=2))))
+G2(1, "SingularityResonator", S("attack", "energyGain"),
+   Passive("Standing Wave", "Every 6 s, a standing wave holds the enemy with the most HP: 0.45x attack, and it's "
+           "Stunned for 0.4 s.", bp=12 / 6 * (hit(0.45) + debuff("Stun", 0.4))))
+G2(1, "OmegaResonanceCannon", W("special"),
+   Passive("Encore", "Its ultimate echoes: 2 s later every enemy in place takes 1.1x attack.", bp=hit(1.1, 3)),
+   Ability("White Noise", "Two walls of sound roll over the line: every enemy in place takes 0.9x attack from each, "
+           "and is Sealed for 3 s (no specials).", 22, hit(2 * 0.9, 3) + debuff("Seal", 3, enemies=3),
+           "The cannon's white-hot chamber bursts: two walls of white sound rings roll over the line one after the "
+           "other, and static crackles over every enemy as its voice is cut."))
+
+# --- Chapter 2 · Mpaku: ironwood, snow and the mountain's great gorilla
+G2(2, "IronwoodWarSpear", W(),
+   Passive("Through the Ranks", "Every 4th attack also runs through the enemy behind the target: 0.45x attack.",
+           bp=ATTACKS / 4 * hit(0.45)))
+G2(2, "FrostguardCuirass", A(),
+   Passive("Cold to the Touch", "The first enemy to hit it each wave is Slowed 25% for 2 s.",
+           bp=debuff("Slow", 2, 0.25)))
+G2(2, "AvalancheFangPendant", S("attack", "critDamage"),
+   Passive("Rolling Downhill", "When any enemy falls: +5% damage until the wave ends (up to 15%).",
+           points=stat("attack", 0.15, 0.5), note="a guess: half of its best on average"))
+G2(2, "MountainbreakerMaul", W("critDamage"),
+   Passive("Bring Down the Mountain", "Each enemy it finishes brings rocks down on the next: the enemy at the front "
+           "takes 1.2x attack and is Stunned for 0.4 s.", bp=KILLS * (hit(1.2) + debuff("Stun", 0.4))))
+G2(2, "ApexWarMask", A("damageReduction"),
+   Passive("Stare Down", "When it's hit (at most once every 3 s), the attacker is Weakened 15% for 2 s.",
+           bp=12 / 3 * debuff("Weaken", 2, 0.15)))
+G2(2, "HeartOfTheMountain", S("maxHp", "damageReduction"),
+   Passive("Mountain's Shelter", "Every hero below 40% HP regenerates 1.3% of its max HP a second.",
+           bp=heal(LOW_HEROES * 12 * 0.013), note="a guess: how many heroes are that low"))
+G2(2, "GodpeakCleaver", W("special"),
+   Passive("Opening Rite", "The first time it hits each enemy, it strikes again for 0.8x attack and Slows it 15% for "
+           "1.5 s.", bp=NEW_ENEMIES * (hit(0.8) + debuff("Slow", 1.5, 0.15)),
+           note="an ultimate that hits the whole line opens on all of it"),
+   Ability("Godpeak Falls", "The mountain's peak drops on the line: every enemy in place takes 1.5x attack and is "
+           "Frozen for 0.75 s.", 24, hit(1.5, 3) + debuff("Freeze", 0.75, enemies=3),
+           "Snow blows across the screen, the crystal peak of a mountain drops on the line tip first and shatters, and "
+           "its blue shards lock every enemy in ice."))
+
+# --- Chapter 3 · Death Monger: kinetic charge, claws, and a throne's gold
+G2(3, "KineticFang", W(),
+   Passive("Stored Bite", "When it's hit (at most once every 4 s), its next attack deals 37% more damage.",
+           bp=12 / 4 * hit(0.37)))
+G2(3, "VibraniumAegis", A(),
+   Passive("Perfect Weave", "While above 75% HP, it takes 10% less damage.",
+           points=stat("damageReduction", 0.1, ABOVE_75)))
+G2(3, "PulseConduit", S("energyGain", "maxHp"),
+   Passive("Shared Pulse", "Every 10 s, every other hero gets 3 energy.", bp=12 / 10 * energy(3, 3)))
+G2(3, "Thunderclaw", W("attackSpeed"),
+   Passive("Pounce", "Its first attack each wave also leaps at the enemy at the back: 1.65x attack.", bp=hit(1.65)))
+G2(3, "TyrantsCarapace", A("energyGain"),
+   Passive("Tyrant's Due", "When an enemy uses its special, it gains 4 energy and a Shield of 3.5% of its max HP.",
+           bp=STORY_SPECIALS * (energy(4) + shield(0.035)), note="a guess: two enemy specials a round"))
+G2(3, "HeartOfTheEclipse", S("damageReduction", "maxHp"),
+   Passive("Totality", "Every 12 s the light goes out: every enemy in place misses 13% of its attacks (Blind) for 3 s.",
+           bp=debuff("Blind", 3, 0.13, enemies=3)))
+G2(3, "SpearOfTheEternalDawn", W("energyGain"),
+   Passive("First Light", "Its first attack each wave deals 150% more damage, and its light heals every hero 3.5% of "
+           "its max HP.", bp=hit(1.5) + 50 * 0.035),
+   Ability("Daybreak", "The spear flies as the sun's first ray: every enemy in place takes 1.7x attack, and every hero "
+           "heals 6% of its max HP.", 22, hit(1.7, 3) + 50 * 0.06,
+           "The sun rises behind the heroes in a gold half-disc; the spear crosses the line as its first ray, and the "
+           "light washes warm over the team."))
+
+# --- Chapter 4 · Whirlgust and Whip Hero: forges, turbines and high voltage
+G2(4, "ForgeGuardVest", A(),
+   Passive("Heat Shield", "For 5 s after its ultimate, it takes 7% less damage.",
+           points=stat("damageReduction", 0.07, 5 / 12)))
+G2(4, "Rivetbreaker", W(),
+   Passive("Impact Driver", "Every 4th attack deals 45% more damage.", bp=ATTACKS / 4 * hit(0.45)))
+G2(4, "ArcCapacitor", S("critChance", "critDamage"),
+   Passive("Arc Jump", "Its crits arc to a second enemy for 1.1x attack.", bp=CRITS * hit(1.1)))
+G2(4, "TitanframeArmor", A("attack"),
+   Passive("Counterweight", "It deals 0.4% more damage for every 2% of HP it's missing (up to 20%).",
+           points=stat("attack", 0.2, MISSING)))
+G2(4, "CycloneBlades", W("critChance"),
+   Passive("Spin Up", "Each attack: +2% attack speed until the wave ends (up to 12%).",
+           points=stat("attackSpeed", 0.086)))
+G2(4, "OverdriveReactor", S("attackSpeed", "lifesteal"),
+   Passive("Overdrive", "While below 50% HP, it attacks 28% faster.", points=stat("attackSpeed", 0.28, LOW)))
+G2(4, "ThunderlashGauntlets", W("attackSpeed"),
+   Passive("Second Lash", "Each attack has a 30% chance that the other whip follows: 1.1x attack.",
+           bp=ATTACKS * 0.3 * hit(1.1)),
+   Ability("Whiplash", "One whip takes the front enemy and the other the back one: 2.1x attack each, and both are "
+           "Stunned for 0.6 s.", 18, hit(2.1, 2) + debuff("Stun", 0.6, enemies=2),
+           "Two live blue whips crack out, one round the front enemy and one round the back one; a jolt runs down both "
+           "and they snap back."))
+
+# --- Chapter 5 · Beatle Hero and Phantom: phasing, gravity and the space between
+G2(5, "PhaseVisor", S("critChance"),
+   Passive("See-Through", "It has 10% more crit chance against Elites and Bosses.",
+           points=stat("critChance", 0.1, TOUGH)))
+G2(5, "QuantumDagger", W(),
+   Passive("In Two Places", "Every 5th attack also lands on another random enemy: 0.55x attack.",
+           bp=ATTACKS / 5 * hit(0.55)))
+G2(5, "PhaseweaveSuit", A("dodge"),
+   Passive("Phase Out", "Every 6th hit passes through it and deals no damage.", bp=HITS / 6 * heal(HIT_SIZE)))
+G2(5, "GravimetricGauntlet", W("special"),
+   Passive("Collapse", "When any enemy falls, the space it leaves collapses onto the enemy at the front: 0.55x attack.",
+           bp=TEAM_KILLS * hit(0.55)))
+G2(5, "DimensionalAnchor", S("damageReduction", "energyGain"),
+   Passive("Drop Anchor", "It can't be Stunned, Frozen or Slowed, and each time one is stopped it gains 6 energy.",
+           bp=1.1 + 0.2 + IMMUNE_SLOW + 0.7 * energy(6), note="a guess: the holds it avoids"))
+G2(5, "PhantomExosuit", A("dodge"),
+   Passive("Phantom Double", "Every 6 s it leaves an afterimage that takes the next attack in its place.",
+           bp=12 / 6 * heal(HIT_SIZE)))
+G2(5, "RealitySeverer", W("critDamage"),
+   Passive("One Clean Cut", "Every 8th attack deals 270% more damage.", bp=ATTACKS / 8 * hit(2.7)),
+   Ability("Cut the World", "One cut through everything: every enemy on the screen takes 2.2x attack, and its armor is "
+           "broken 10% for 3 s.", 26, hit(2.2, price.SCREEN) + debuff("ArmorBreak", 3, 0.1, enemies=price.SCREEN),
+           "Everything goes still; a thin white line crosses the screen from edge to edge, the world slips along it for "
+           "a moment, and it snaps back as the cut lands on everyone."))
+
+# --- Chapter 6 · Vasp Hero and Yellowcoat: growing, shrinking and stingers
+G2(6, "PymParticleCapsule", S("maxHp"),
+   Passive("Crack the Capsule", "The first time each wave it drops below 40% HP, it gets a Shield of 6% of its max HP.",
+           bp=shield(0.06)))
+G2(6, "QuantumPulsePistol", W(),
+   Passive("Quick Draw", "Its first attack each wave deals 110% more damage.", bp=hit(1.1)))
+G2(6, "MolecularWeaveSuit", A("lifesteal"),
+   Passive("Reweave", "Every 8 s it mends: it ends a debuff on itself and heals 3.5% of its max HP.",
+           bp=12 / 8 * (CLEANSE + heal(0.035))))
+G2(6, "PymParticleRegulator", S("attack", "special"),
+   Passive("Growth Dial", "At the start of each wave: +4% damage until the battle ends (up to 8%).",
+           points=stat("attack", 0.074), note="about +7.4% on average over a battle"))
+G2(6, "StingerGauntlet", W("attackSpeed"),
+   Passive("Double Sting", "Each attack has a 25% chance to fire both emitters: 0.5x attack to its target and 0.5x to "
+           "a second enemy.", bp=ATTACKS * 0.25 * hit(0.5, 2)))
+G2(6, "ColossusExosuit", A("attack"),
+   Passive("Grow Big", "Its ultimate makes it grow for 4 s: each attack also strikes every other enemy in place for "
+           "0.37x attack.", bp=ATTACKS * 4 / 12 * hit(0.37, 2)))
+G2(6, "QuantumHornetStinger", W("critChance"),
+   Passive("Pressure Points", "Every 6th attack stings its target five more times for 0.4x attack.",
+           bp=ATTACKS / 6 * hit(0.4, 5)),
+   Ability("Shrink and Sting", "The wearer shrinks out of reach (enemies can't target it for 1.5 s) and stings five "
+           "times: 1.1x attack each at random enemies.", 18,
+           hit(1.1, 5) * 0.95 + heal(1.5 * HITS / 12 * HIT_SIZE),
+           "Rings of red light close on the wearer and it shrinks out of sight; the golden stinger zigzags through the "
+           "enemies with it, trailing gold specks, stings five times and flies home, and the wearer grows back in a "
+           "gold burst."))
+
+# --- Chapter 7 · Snow Tempest, Titanium Guy and Red Dynamo: cold, titanium and the old war's reactors
+G2(7, "SteelCombatVest", A(),
+   Passive("Fresh Plates", "At the start of each wave, it gets a Shield of 6% of its max HP.", bp=shield(0.06)))
+G2(7, "PulseCarbine", W(),
+   Passive("Heads Down", "Every 4th attack Weakens its target 10% for 2 s.",
+           bp=ATTACKS / 4 * debuff("Weaken", 2, 0.1)))
+G2(7, "CryogenicCapacitor", S("energyGain", "special"),
+   Passive("Cold Discharge", "Its ultimate also Freezes the enemy with the most HP for 0.8 s.",
+           bp=debuff("Freeze", 0.8)))
+G2(7, "TitaniumWarplate", A("damageReduction"),
+   Passive("Titanium Frame", "It can't be Frozen or Slowed, and it has 4% more max HP.", bp=0.2 + IMMUNE_SLOW,
+           points=stat("maxHp", 0.04), note="a guess: the holds it avoids"))
+G2(7, "AbsoluteZeroCannon", W("attackSpeed"),
+   Passive("Brittle Cold", "Every 6th attack Slows its target 20% for 2 s, and it deals 16% more damage to Slowed or "
+           "Frozen enemies.", bp=ATTACKS / 6 * debuff("Slow", 2, 0.2), points=stat("attack", 0.16, 10 / 6 * 2 / 12),
+           note="counting only its own Slows"))
+G2(7, "DynamoReactor", S("energyGain", "attackSpeed"),
+   Passive("Keep It Turning", "Each time it uses its ultimate, it keeps 16 energy for the next.", bp=energy(16)))
+G2(7, "CrimsonOverlordArmor", A("damageReduction"),
+   Passive("Return Volley", "Every 4th hit it takes fires its chest cannons: 0.55x attack to every enemy in place.",
+           bp=HITS / 4 * hit(0.55, 3)),
+   Ability("Crimson Curtain", "A curtain of red plates drops in front of the team: every hero takes 25% less damage "
+           "(Guard) for 4 s and gets a Shield of 4% of its max HP.", 24, team("Guard", 4, 0.25) + price.SHIELD * 0.04,
+           "A curtain of red plates unrolls from the top of the screen in front of the team and hums there, a gold star "
+           "flaring on it for each hero, until the Guard ends."))
+
+# --- Chapter 8 · Living Beam, Fire Force and Metal Monger: drones, lasers and a war for sale
+G2(8, "HammerTacticalVest", A(),
+   Passive("Field Plate", "The first hit it takes each wave deals no damage.", bp=heal(HIT_SIZE)))
+G2(8, "HammerPulseCarbine", W(),
+   Passive("Hot Reload", "Each enemy it finishes: its next 2 attacks deal 70% more damage.", bp=KILLS * hit(0.7, 2)))
+G2(8, "DroneCommandModule", S("attack", "critChance"),
+   Passive("Drone Support", "Every 4 s, a drone shoots a random enemy for 0.55x attack.", bp=12 / 4 * hit(0.55)))
+G2(8, "TitanAssaultPlating", A("attack"),
+   Passive("Brace for It", "When an enemy special hits it, that hit deals only 40% of its damage.",
+           bp=heal(HITS * HIT_SIZE * SPECIAL_SHARE * 0.6)))
+G2(8, "FirepowerSiegeCannon", W("special"),
+   Passive("Siege Fire", "Every 5th attack lobs a shell at the enemy at the back: 0.6x attack, and it Burns (15% of "
+           "attack a second, 4 s).", bp=ATTACKS / 5 * (hit(0.6) + debuff("Burn", 4, 0.15))))
+G2(8, "LivingLaserCore", S("attack", "special"),
+   Passive("Light Sweep", "Every 5 s, a beam sweeps the line: 0.34x attack to every enemy in place.",
+           bp=12 / 5 * hit(0.34, 3)))
+G2(8, "IronMongerWarplate", A("energyGain"),
+   Passive("Market Share", "When any enemy falls, it takes its cut: 4 energy, and it heals 2% of its max HP.",
+           bp=TEAM_KILLS * (energy(4) + heal(0.02))),
+   Ability("Everything Must Go", "The suit empties its racks: six rockets at random enemies for 1x attack each, then "
+           "its chest cannon hits the enemy with the most HP for 3x.", 25, hit(1, 6) * 0.95 + hit(3),
+           "Racks open on the suit: six rockets corkscrew up and drop on the enemies one by one, then the chest cannon "
+           "fires one thick beam through the strongest."))
+
+# --- Chapter 9 · Radioactive Guy, Aldich Kian, Ezzkil Sten and Canto: Extremis and the Ten Rings
+G2(9, "InitiatesSignet", S("energyGain"),
+   Passive("First Lesson", "It starts each battle with 20 energy.", bp=energy(20) / BATTLE_ROUNDS,
+           note="a guess: a battle of three rounds"))
+G2(9, "JadeExecutionBlade", W(),
+   Passive("Final Cut", "It deals 25% more damage to enemies below 30% HP.", points=stat("attack", 0.25, BELOW_30)))
+G2(9, "TenRingsSentinelArmor", A("damageReduction"),
+   Passive("Sentinel's Oath", "While it stands, the hero with the least HP takes 8% less damage.",
+           points=stat("damageReduction", 0.08, LEAST_HP_SHARE)))
+G2(9, "ExtremisReactorCore", S("critDamage", "attack"),
+   Passive("Runaway Heat", "It deals 1.7% more damage for each second it isn't hit (up to 17%).",
+           points=stat("attack", 0.17, UNHIT)))
+G2(9, "InfernoGauntlet", W("critChance"),
+   Passive("Set Alight", "Its crits Burn their target (40% of attack a second, 4 s).",
+           bp=CRITS * debuff("Burn", 4, 0.4)))
+G2(9, "ExtremisOverlordArmor", A("lifesteal"),
+   Passive("Too Hot to Touch", "When it's hit (at most once every 3 s), its attacker Burns (12% of attack a second, "
+           "3 s). While below 50% HP, it regenerates 1.2% of its max HP a second.",
+           bp=12 / 3 * debuff("Burn", 3, 0.12) + heal(LOW * 12 * 0.012)))
+G2(9, "SovereignsTenRings", S("special", "energyGain"),
+   Passive("All Ten", "Its ultimate also sends out all ten rings: each strikes a random enemy for 0.35x attack.",
+           bp=hit(0.35, 10) * 0.95),
+   Ability("Ten as One", "The ten rings sweep the line as one, 2.4x attack to every enemy in place, then close around "
+           "the team: every hero gets a Shield of 6% of its max HP.", 30, hit(2.4, 3) + price.SHIELD * 0.06,
+           "Ten rings fly out spinning in a line and sweep over the enemies in one whirl of gold and blue light, then "
+           "each hero is closed in a bright ring."))
+
 # ---------------------------------------------------------------- checks and the doc
 def read_gear():
     path = os.path.join(ROOT, "src", "ReplicatedStorage", "Features", "Gear", "GearDefinitions.luau")
     text = open(path, encoding="utf-8").read()
     out = {}
     for m in re.finditer(r'\t(\w+) = \{\n\t\tname = "([^"]+)",\n\t\tslot = "(\w+)",\n\t\trarity = "(\w+)",\n'
-                         r'\t\tact = (\d),\n\t\tmain = "(\w+)",\n(?:\t\tfavored = "(\w+)",\n)?(\t\talways = true,\n)?'
+                         r'\t\tact = (\d),\n(?:\t\tstoryAct = (\d),\n)?\t\tmain = "(\w+)",\n(?:\t\tfavored = "(\w+)",\n)?(\t\talways = true,\n)?'
                          r'(?:\t\tpassive = \{\n\t\t\tname = "([^"]+)")?', text):
-        stats = S(m.group(6), m.group(7), m.group(8) is not None)
+        stats = S(m.group(7), m.group(8), m.group(9) is not None)
         out[m.group(1)] = {"name": m.group(2), "slot": m.group(3), "rarity": m.group(4), "act": int(m.group(5)),
-                           "stats": stats, "passive": m.group(9), "ability": None}
+                           "story": int(m.group(6) or 1), "stats": stats, "passive": m.group(10), "ability": None}
     # Each piece's ability (its name and cooldown), inside the piece's entry.
     for m in re.finditer(r'\n\t(\w+) = \{\n(.*?)\n\t\},', text, re.S):
         a = re.search(r'\t\tability = \{\n\t\t\tname = "([^"]+)",\n\t\t\tcooldown = ([0-9.]+),', m.group(2))
@@ -1269,8 +1523,8 @@ def check(gear):
             continue
         if i["origin"] and ORIGIN_BOSSES.get(i["boss"]) != i["origin"]:
             problems.append(f"{i['id']}: origin {i['origin']} isn't {i['boss']}'s")
-        if g["act"] != i["act"]:
-            problems.append(f"{i['id']}: act {i['act']} in the plan, {g['act']} in the game")
+        if (g["story"], g["act"]) != (i["story"], i["act"]):
+            problems.append(f"{i['id']}: act {i['story']}-{i['act']} in the plan, {g['story']}-{g['act']} in the game")
         problems += check_stats(i, g["slot"], g["rarity"])
         if g["stats"] != i["stats"]:
             problems.append(f"{i['id']}: stats {g['stats']} in the game, {i['stats']} in the plan")
@@ -1317,7 +1571,8 @@ def check_config():
 
 def doc_items(gear):
     out = []
-    groups = [(f"Act {act} · {title}", lambda i, act=act: i["act"] == act) for act, title in ACTS.items()]
+    groups = [(f"Act {story}, chapter {act} · {title}", lambda i, story=story, act=act: (i["story"], i["act"]) == (story, act))
+              for story, chapters in ((1, ACTS), (2, ACT2)) for act, title in chapters.items()]
     groups += [(f"Boss Rush {n} · {b}", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
                for n, b in enumerate(BOSS_RUSH, 1)]
     groups += [(f"Origin Boss · {b} ({o}: passives 1.25x on a {o} hero)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)

@@ -75,6 +75,11 @@ PIECES = {
     "Arish": ["Effect"],
     "JuggTitan": ["UltLines"],
     "JuggTitan_A": ["Effect", "UltCrag", "UltCrescent", "UltRush", "UltShock", "UltTrail"],
+    # Story act 2.
+    "PymSoldier": ["HitEffect"],
+    "EnlargedTrooper": ["Effect", "HitEffect"],
+    "ArmoredSoldier": ["HitEffect"],
+    "HeavyAssaultArmor": ["Effect", "HitEffect"],
 }
 # Pieces with a thing in them that keeps its color (batons, a glove): it has an ink outline.
 KEEP_INKED = {
@@ -83,6 +88,7 @@ KEEP_INKED = {
     "DareDemon_AUltChain",
     "DareDemon_AUltSweep",
     "InsectMan_AUltUppercut",
+    "EnlargedTrooperEffect",
 }
 # Pieces with brown rocks in the burst: only the strong reds, not the browns.
 ROCKS = {"JuggTitan_AUltCrag", "JuggTitan_AUltTrail"}
@@ -235,7 +241,8 @@ def repaint(image: Image.Image, stem: str, body: bool, only_flecks: bool) -> Ima
 
 def jobs() -> dict[str, str]:
     """How each picture is redrawn: "body", "flecks" or "piece"."""
-    known = json.loads(SPRITE_IDS.read_text())
+    # Uploaded pictures, and new cuts that aren't uploaded yet.
+    known = {*json.loads(SPRITE_IDS.read_text()), *(path.name for path in CUTS.glob("*.png"))}
     out: dict[str, str] = {}
     for how, fighters in (("body", BODIES), ("flecks", FLECKS)):
         for fighter in fighters:
@@ -333,7 +340,11 @@ def make() -> None:
     for name in [*work, f"{DROPS}.png"]:
         if not (ORIGINALS / name).exists():
             shutil.copy2(CUTS / name, ORIGINALS / name)
-        ids.setdefault(name, {"original": known[name]["assetId"], "sha256": known[name]["sha256"]})
+        if name in known:
+            ids.setdefault(name, {"original": known[name]["assetId"], "sha256": known[name]["sha256"]})
+        else:
+            # Never uploaded in red: `restore` can't put it back until someone uploads the original.
+            ids.setdefault(name, {})
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(redraw, work.items(), chunksize=4))
     shards().save(REPLACEMENTS / f"{DROPS}.png")
@@ -381,10 +392,14 @@ def apply(uploaded_path: str) -> None:
     if missing:
         raise SystemExit(f"not uploaded yet, nothing changed: {missing}")
     fresh = {name: entry for name, entry in ids.items() if name in uploaded}
-    pairs = {entry.get("replacement", entry["original"]): uploaded[name] for name, entry in fresh.items()}
+    pairs = {
+        entry.get("replacement", entry.get("original")): uploaded[name]
+        for name, entry in fresh.items()
+        if "replacement" in entry or "original" in entry
+    }
     for name, entry in fresh.items():
         entry["replacement"] = uploaded[name]
-        if name in known:
+        if name in known or "original" not in entry:
             shutil.copy2(REPLACEMENTS / name, CUTS / name)
             digest = hashlib.sha256((REPLACEMENTS / name).read_bytes()).hexdigest()
             known[name] = {"assetId": uploaded[name], "sha256": digest}
@@ -398,6 +413,9 @@ def apply(uploaded_path: str) -> None:
 def restore() -> None:
     ids = json.loads(IDS.read_text())
     known = json.loads(SPRITE_IDS.read_text())
+    for name in sorted(name for name, entry in ids.items() if "original" not in entry):
+        print(f"left as it is, its original was never uploaded: {name} (upload it and put its id in ids.json)")
+    ids = {name: entry for name, entry in ids.items() if "original" in entry}
     swap_ids({entry["replacement"]: entry["original"] for entry in ids.values() if "replacement" in entry})
     for name, entry in ids.items():
         if name in known:

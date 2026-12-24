@@ -427,6 +427,9 @@ export type Battle = {
 	-- Infinite: the wave break going on ends with the run starting over at wave 1, not the next wave
 	-- (SETTINGS' INFINITE: RESTART AT WAVE; BattleService sets it as the wave is cleared).
 	restartNext: boolean?,
+	-- Infinite: the next wave's enemies, front first, and its boss, picked as the wave before it was
+	-- cleared (comingWave).
+	coming: { wave: number, enemies: { string }, boss: string? }?,
 	-- Heroes (by fighter id) whose card was tapped: each fires as soon as it can.
 	requested: { [number]: boolean },
 	cutIn: CutIn?,
@@ -1027,6 +1030,23 @@ local function leaveSanctuary(fighter: Fighter, events: { BattleEvent })
 	end
 end
 
+-- The enemies of a wave, or of a stage's round, front first, and an Infinite boss wave's boss.
+-- Infinite picks them at random the first time it's asked for a wave, and keeps them for its start.
+local function comingWave(battle: Battle, wave: number): ({ string }, string?)
+	if battle.plan then
+		return battle.plan.rounds[wave] or {}, nil
+	elseif battle.lab or battle.rival then
+		return {}, nil
+	end
+	local coming = battle.coming
+	if coming and coming.wave == wave then
+		return coming.enemies, coming.boss
+	end
+	local enemies, boss = Waves.enemiesFor(wave, battle.rng)
+	battle.coming = { wave = wave, enemies = enemies, boss = boss }
+	return enemies, boss
+end
+
 local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 	battle.rangeEffects = nil
 	table.clear(battle.blasts)
@@ -1076,15 +1096,10 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 			battle.revives = 0
 		end
 	end
-	-- Infinite's enemies are picked now, so the boss wave's cut-in can name its boss.
+	-- Infinite's enemies are picked by now, so the boss wave's cut-in can name its boss.
 	local plan, lab = battle.plan, battle.lab
-	local enemyIds: { string } = {}
-	local bossId: string? = nil
-	if plan then
-		enemyIds = plan.rounds[wave] or {}
-	elseif lab == nil then
-		enemyIds, bossId = Waves.enemiesFor(wave, battle.rng)
-	end
+	local enemyIds, bossId = comingWave(battle, wave)
+	battle.coming = nil
 	emit(events, { kind = "WaveStart", wave = wave, boss = bossId })
 
 	-- A fresh start for every hero's rhythm, so they don't all go at the first enemy together.
@@ -5265,7 +5280,7 @@ local function clearWave(battle: Battle, events: { BattleEvent })
 	local rush = battle.plan ~= nil and battle.plan.rush == true
 	battle.phase = "WaveBreak"
 	battle.phaseTimer = if rush then BossRushConfig.BREAK else BattleConfig.WAVE_BREAK
-	emit(events, { kind = "WaveCleared", wave = battle.wave })
+	emit(events, { kind = "WaveCleared", wave = battle.wave, coming = (comingWave(battle, battle.wave + 1)) })
 	-- Boss Rush: the heroes still standing heal SURVIVOR_HEAL, and the fallen stay down.
 	local heal = if rush then BossRushConfig.SURVIVOR_HEAL else BattleConfig.HEAL_ON_WAVE_CLEAR
 	for _, fighter in battle.fighters do

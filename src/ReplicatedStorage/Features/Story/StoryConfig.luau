@@ -13,14 +13,14 @@ export type EnemyRank = "Goon" | "Elite" | "Boss"
 
 export type DifficultyRules = {
 	name: string,
-	-- What every win pays is multiplied by this (gems, hero XP, scrolls, material), and so is the
-	-- first-clear bonus.
+	-- What every win pays in act 1 is multiplied by this (gems, hero XP, small scrolls, material; ore has
+	-- its own, StoryRules.oreTimes), and so is the first-clear bonus. The later acts go on from it in a straight line: act 2 climbs
+	-- from 3 to 4 on Normal, to 5 on Hard and to 6 on Nightmare, act 3 to 9, and so on (owner,
+	-- 2026-12-24; StoryRules.winPay).
 	rewardScale: number,
-	-- What every win pays in player XP is multiplied by this instead (PLAYER_XP_MAX).
+	-- What every win pays in player XP is multiplied by this instead (PLAYER_XP_MAX). The later acts
+	-- use Nightmare's on every difficulty.
 	playerXpScale: number,
-	-- What every win pays in ore is multiplied by this instead: the harder difficulties drop pricier
-	-- gear to reforge (GearConfig.REFORGE_ORE), so their ore climbs faster than their gems.
-	oreScale: number,
 	-- The chance an enemy drops a piece of the chapter's gear of each rarity when it falls, by what
 	-- it is (a goon, an elite or a boss): one roll, so at most one piece, of that rarity. Any of the
 	-- chapter's nine pieces can drop on any of its stages. The owner's table from their prototype
@@ -40,16 +40,16 @@ local StoryConfig = {
 
 	-- The recommended team power of each act on each difficulty, from its first stage to its last. One
 	-- climb that never drops back (owner, 2026-12-22): each step starts where the last one ended
-	-- (docs/CONTENT_REBALANCE.md, "Story over five acts"). Acts 2 to 5 aren't built yet; each needs a
-	-- check of its own then. A stage keeps its place in its difficulty's range by its own level
-	-- (StoryDefinitions), by ratio, so boss stages still stand out. The enemies' level is whatever level
-	-- recommends that power (StoryRules.level).
+	-- (docs/CONTENT_REBALANCE.md, "Story over five acts"). The ranges of acts 2 to 5 are the owner's
+	-- (2026-12-24). Acts 3 to 5 aren't built yet; each needs a check of its own then. A stage keeps its
+	-- place in its difficulty's range by its own level (StoryDefinitions), by ratio, so boss stages
+	-- still stand out. The enemies' level is whatever level recommends that power (StoryRules.level).
 	ACT_POWER = {
 		{ Normal = { 2000, 60000 }, Hard = { 60000, 140000 }, Nightmare = { 140000, 250000 } },
-		{ Normal = { 250000, 320000 }, Hard = { 320000, 400000 }, Nightmare = { 400000, 500000 } },
-		{ Normal = { 500000, 620000 }, Hard = { 620000, 780000 }, Nightmare = { 780000, 1000000 } },
-		{ Normal = { 1000000, 1250000 }, Hard = { 1250000, 1500000 }, Nightmare = { 1500000, 1900000 } },
-		{ Normal = { 1900000, 2400000 }, Hard = { 2400000, 2900000 }, Nightmare = { 2900000, 3500000 } },
+		{ Normal = { 250000, 400000 }, Hard = { 400000, 575000 }, Nightmare = { 575000, 750000 } },
+		{ Normal = { 750000, 950000 }, Hard = { 950000, 1200000 }, Nightmare = { 1200000, 1450000 } },
+		{ Normal = { 1450000, 1750000 }, Hard = { 1750000, 2050000 }, Nightmare = { 2050000, 2350000 } },
+		{ Normal = { 2350000, 2700000 }, Hard = { 2700000, 3100000 }, Nightmare = { 3100000, 3500000 } },
 	} :: { { [Difficulty]: { number } } },
 
 	RULES = {
@@ -57,7 +57,6 @@ local StoryConfig = {
 			name = "NORMAL",
 			rewardScale = 1,
 			playerXpScale = 1,
-			oreScale = 1,
 			drops = {
 				Boss = { Mythic = 0.001, Legendary = 0.05, Epic = 0.05 },
 				Elite = { Legendary = 0.05, Epic = 0.05 },
@@ -68,7 +67,6 @@ local StoryConfig = {
 			name = "HARD",
 			rewardScale = 2,
 			playerXpScale = 1.2,
-			oreScale = 2,
 			drops = {
 				Boss = { Mythic = 0.002, Legendary = 0.15, Epic = 0.1 },
 				Elite = { Mythic = 0.0005, Legendary = 0.1, Epic = 0.1 },
@@ -79,7 +77,6 @@ local StoryConfig = {
 			name = "NIGHTMARE",
 			rewardScale = 3,
 			playerXpScale = 1.3,
-			oreScale = 3,
 			drops = {
 				Boss = { Mythic = 0.003, Legendary = 0.25, Epic = 0.15 },
 				Elite = { Mythic = 0.002, Legendary = 0.15, Epic = 0.15 },
@@ -142,10 +139,10 @@ local StoryConfig = {
 	WIN_SMALL_SCROLLS = 1,
 	BOSS_MEDIUM_SCROLLS = 1,
 	-- What every win pays toward Heroes > UPGRADE > GEAR on Normal: the chapter's own crafting
-	-- material (GearMaterials) for CRAFT, times the difficulty's rewardScale, and ore for REFORGE,
-	-- times its oreScale. Five steps, as in the owner's first video (2026-12-11), where a chapter has
-	-- 5 stages: goons, goons, elite, elite, boss. Each of our stages takes the step of its place in
-	-- its chapter (StoryRules.payStep), and a boss always takes the last.
+	-- material (GearMaterials) for CRAFT, times the difficulty's rewardScale, and ore for REFORGE, times
+	-- StoryRules.oreTimes. Five steps, as in the owner's first video (2026-12-11), where a chapter has
+	-- 5 stages: goons, goons, elite, elite, boss. Each of our stages takes the step of its place in its
+	-- chapter (StoryRules.payStep), and a boss always takes the last.
 	-- Rebalanced on 2026-12-14 (the owner: "I got it wrong the first time"), to their answers:
 	-- - Material: a chapter's Legendary craft (150, GearConfig.CRAFT_MATERIALS) takes about 8 Normal
 	--   wins, about 4 on Hard and 3 on Nightmare; a Rare (20) about 1. About 19 a Normal win.
@@ -154,17 +151,21 @@ local StoryConfig = {
 	--   Normal pays about 8 a win in chapter 1 to 16 in chapter 9, Hard 2.5 times that and Nightmare
 	--   5 times, so a Mythic reforge (150) takes about 4 Nightmare wins in chapter 1 and 2 in
 	--   chapter 9. Getting a piece to grade A (about 20 rolls) takes about 40 wins.
-	-- Cut on 2026-12-16 (owner: "we're kinda giving too much"): act 1's last boss pays 10 ore on
-	-- Normal, 20 on Hard and 30 on Nightmare (was 20, 50 and 100), and every other stage scales with
-	-- it: half of the steps and chapter growth below, oreScale 1, 2 and 3. Later acts keep growing by
-	-- ORE_PER_CHAPTER (owner). Story stays the best ore farm; the other modes pay less an hour.
+	-- Ore was halved on 2026-12-16 (owner: "we're kinda giving too much"), and since 2026-12-24 the
+	-- last bosses climb in even steps through all five acts (owner: "so we can have a more even
+	-- chart"): 10, 16 and 23 in act 1 (Hard and Nightmare were 20 and 30), 29, 36 and 42 in act 2, and
+	-- so on to TOP_ORE. Every other stage scales with its last boss. Story stays the best ore farm;
+	-- the other modes pay less an hour.
 	-- The material by step, the same in every chapter (each chapter's material only crafts its own
 	-- gear, and gear is as strong in every chapter).
 	WIN_MATERIALS = { 11, 13, 15, 19, 30 } :: { number },
-	-- Ore by step, plus ORE_PER_CHAPTER for every chapter before this one, counted through every act
-	-- (StoryRules.chapterIndex), so later chapters and acts keep growing.
+	-- Ore by step, plus ORE_PER_CHAPTER for every chapter before this one in act 1. The later acts all
+	-- count act 1's last chapter, and grow by the times instead (StoryRules.oreTimes).
 	WIN_ORE = { 2.5, 3, 3.5, 4.5, 6 } :: { number },
 	ORE_PER_CHAPTER = 0.5,
+	-- The most ore a win ever pays: the last boss of the last act (ACT_POWER) on Nightmare (owner,
+	-- 2026-12-24: "act 5 nightmare to be 100 as the final and highest").
+	TOP_ORE = 100,
 	-- A boss's first win on a difficulty pays this many times its material.
 	BOSS_FIRST_CLEAR_MATERIALS = 2,
 	-- Extra gems the first time a stage is won on a difficulty (times its rewardScale).

@@ -728,7 +728,7 @@ end
 -- What the ultimate does, in a few words, for the Heroes menu.
 function HeroStats.describeUltimate(ultimate: Ultimate): string
 	if ultimate.kind == "GhostIaido" then
-		return "Draws a golden crescent through the line for 2x attack and Wither (8% per second for 4s). After 1s, the cuts strike again for 2.5x on survivors."
+		return "Draws a golden crescent through the line for 2x attack and Bleed (8% per second for 4s). After 1s, the cuts reopen for 2.5x on survivors."
 	elseif ultimate.kind == "NovaOutlaw" then
 		return "Fires six shots for 1.7x attack each at the front enemy, moving on if it falls. A nova hits the line for 1.3x."
 	elseif ultimate.kind == "MissileSwarm" then
@@ -792,7 +792,7 @@ function HeroStats.describeUltimate(ultimate: Ultimate): string
 	elseif ultimate.kind == "PhoenixEternal" then
 		return "Cleanses the team, heals standing heroes for 18% max HP and revives every fallen ally at 30%. Hits the screen for 2x attack and Burns for 15% per second for 5s."
 	elseif ultimate.kind == "BerserkerFrenzy" then
-		return "Slashes back and forth 8 times for 1.5x attack each, plus one slash per 10% missing HP (up to 5 extra). Each slash causes Wither for 4s at 8% attack per second. Finishes the enemy with the most HP for 5x attack."
+		return "Slashes back and forth 8 times for 1.5x attack each, plus one slash per 10% missing HP (up to 5 extra). Each slash causes Bleed for 4s at 8% attack per second. Finishes the enemy with the most HP for 5x attack."
 	elseif ultimate.kind == "Shatterweb" then
 		return "Hits the line for 1x attack and Stuns for 1s. The web then shatters on those enemies for 3.2x attack and gives them 10% Armor break for 4s."
 	elseif ultimate.kind == "PhotonCaptain" then

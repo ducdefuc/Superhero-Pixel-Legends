@@ -333,6 +333,11 @@ local function entries(view: PlayerView): { Entry }
 		local piece = entry.piece
 		return if piece then GRADE_RANK[GearStats.grade(piece.quality)] else 0
 	end
+	-- A crafting material's place in the story, act by act; 0 for anything else, which goes first.
+	local function storyPlace(entry: Entry): number
+		local item = entry.item
+		return if item and item.chapter then (item.act or 1) * 100 + item.chapter else 0
+	end
 	table.sort(list, function(a: Entry, b: Entry): boolean
 		local aRarity = MenuKit.RARITY_RANK[a.rarity] or 0
 		local bRarity = MenuKit.RARITY_RANK[b.rarity] or 0
@@ -345,11 +350,8 @@ local function entries(view: PlayerView): { Entry }
 		if grade(a) ~= grade(b) then
 			return grade(a) > grade(b)
 		end
-		-- Crafting materials in story order.
-		local aChapter = if a.item then a.item.chapter else nil
-		local bChapter = if b.item then b.item.chapter else nil
-		if aChapter and bChapter and aChapter ~= bChapter then
-			return aChapter < bChapter
+		if storyPlace(a) ~= storyPlace(b) then
+			return storyPlace(a) < storyPlace(b)
 		end
 		if a.name ~= b.name then
 			return a.name < b.name

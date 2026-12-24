@@ -235,10 +235,11 @@ end)
 -- CB6.
 local CLIMB = {
 	{ { 2000, 60000 }, { 60000, 140000 }, { 140000, 250000 } },
-	{ { 250000, 320000 }, { 320000, 400000 }, { 400000, 500000 } },
-	{ { 500000, 620000 }, { 620000, 780000 }, { 780000, 1000000 } },
-	{ { 1000000, 1250000 }, { 1250000, 1500000 }, { 1500000, 1900000 } },
-	{ { 1900000, 2400000 }, { 2400000, 2900000 }, { 2900000, 3500000 } },
+	-- Acts 2 to 5: the owner's ranges of 2026-12-24.
+	{ { 250000, 400000 }, { 400000, 575000 }, { 575000, 750000 } },
+	{ { 750000, 950000 }, { 950000, 1200000 }, { 1200000, 1450000 } },
+	{ { 1450000, 1750000 }, { 1750000, 2050000 }, { 2050000, 2350000 } },
+	{ { 2350000, 2700000 }, { 2700000, 3100000 }, { 3100000, 3500000 } },
 }
 check("Story: five acts, one climb that never drops back", function()
 	local last = nil
@@ -253,48 +254,71 @@ check("Story: five acts, one climb that never drops back", function()
 	end
 	same(#storyConfig.ACT_POWER, #CLIMB, "acts")
 end)
-check("Story: act 1's menus show 2,000 to 250,000", function()
-	local function shown(key: string, difficulty: any): number
-		return story.recommendedPower(story.level(key, difficulty))
+-- An act's stages, first to last.
+local function actKeys(act: number): { string }
+	local keys = {}
+	for _, key in stages.playableKeys() do
+		if string.sub(key, 1, 2) == `{act}-` then
+			table.insert(keys, key)
+		end
 	end
-	local keys = stages.playableKeys()
-	same(shown(keys[1], "Normal"), 2000, "1-1-1 Normal")
-	same(shown(keys[#keys], "Normal"), 60000, "the last Normal stage")
-	same(shown(keys[1], "Hard"), 60000, "1-1-1 Hard")
-	same(shown(keys[#keys], "Nightmare"), 250000, "the last Nightmare stage")
+	return keys
+end
+check("Story: each act's menus show its own powers, never lower than the stage before", function()
+	for act in stages.ACTS do
+		local keys = actKeys(act)
+		same(#keys, 43, `act {act}'s stages`)
+		for index, difficulty in storyConfig.DIFFICULTIES do
+			local last = 0
+			for number, key in keys do
+				local power = story.recommendedPower(story.level(key, difficulty))
+				assert(power >= last, `{key} {difficulty} shows {power}, the stage before {last}`)
+				last = power
+				if number == 1 then
+					same(power, CLIMB[act][index][1], `act {act} {difficulty}'s first stage`)
+				end
+			end
+			same(last, CLIMB[act][index][2], `act {act} {difficulty}'s last stage`)
+		end
+	end
 	same(#story.problems(), 0, "problems")
 end)
-check("Story: act 2 opens with act 1's Nightmare", function()
-	-- Act 2 isn't in the game yet: act 1 stands in for it, for this check only.
-	assert(stages.ACTS[2] == nil, "act 2 is built: check its own stages here")
-	local first = stages.key(2, 1, 1)
+check("Story: act 2 opens with act 1's Nightmare, and climbs the same way", function()
+	-- A save with these acts and difficulties won, each named "1 Normal".
 	local function won(...: string): any
 		local save: any = { Normal = {}, Hard = {}, Nightmare = {} }
-		for _, difficulty in { ... } do
-			for _, key in stages.playableKeys() do
-				if string.sub(key, 1, 2) == "1-" then
-					save[difficulty][key] = 1
-				end
+		for _, name in { ... } do
+			for _, key in actKeys(tonumber(string.sub(name, 1, 1)) :: number) do
+				save[string.sub(name, 3)][key] = 1
 			end
 		end
 		return save
 	end
-	local standIn = table.clone(stages.ACTS[1])
-	standIn.number = 2
-	stages.ACTS[2] = standIn
-	local ok, why = pcall(function()
-		same(story.unlocked(won(), "Normal", first), false, "with nothing won")
-		same(story.unlocked(won("Normal"), "Normal", first), false, "after Normal")
-		same(story.unlocked(won("Normal", "Hard"), "Normal", first), false, "after Hard")
-		same(story.unlocked(won("Normal", "Hard", "Nightmare"), "Normal", first), true, "after Nightmare")
-		same(story.unlocked(won("Normal", "Hard", "Nightmare"), "Hard", first), false, "act 2 Hard")
-	end)
-	stages.ACTS[2] = nil
-	assert(ok, why)
-	same(story.unlocked(won("Normal"), "Hard", "1-1-1"), true, "act 1 Hard after Normal")
+	local first = stages.key(2, 1, 1)
+	local ACT1 = { "1 Normal", "1 Hard", "1 Nightmare" }
+	same(story.unlocked(won(), "Normal", first), false, "with nothing won")
+	same(story.unlocked(won("1 Normal"), "Normal", first), false, "after Normal")
+	same(story.unlocked(won("1 Normal", "1 Hard"), "Normal", first), false, "after Hard")
+	same(story.unlocked(won(table.unpack(ACT1)), "Normal", first), true, "after Nightmare")
+	same(story.unlocked(won(table.unpack(ACT1)), "Normal", stages.key(2, 1, 2)), false, "2-1-2 before 2-1-1")
+	same(story.unlocked(won(table.unpack(ACT1)), "Hard", first), false, "act 2 Hard after act 1")
+	local act2 = { "1 Normal", "1 Hard", "1 Nightmare", "2 Normal" }
+	same(story.unlocked(won(table.unpack(act2)), "Hard", first), true, "act 2 Hard after its Normal")
+	same(story.unlocked(won(table.unpack(act2)), "Nightmare", first), false, "act 2 Nightmare after its Normal")
+	same(story.unlocked(won("1 Normal"), "Hard", "1-1-1"), true, "act 1 Hard after Normal")
 	same(story.unlocked(won(), "Hard", "1-1-1"), false, "act 1 Hard at the start")
 	same(story.unlocked(won(), "Normal", "1-1-1"), true, "the first stage")
-	same(story.unlocked(won("Normal", "Hard", "Nightmare"), "Normal", "9-9-9"), false, "a stage that isn't there")
+	same(story.unlocked(won(table.unpack(act2)), "Normal", "9-9-9"), false, "a stage that isn't there")
+	-- PLAY's next stage follows the same climb, to its end.
+	local function nextIs(save: any, wantKey: string?, wantDifficulty: string?, what: string)
+		local key, difficulty = story.nextStage(save)
+		same(key, wantKey, `{what}: the next stage`)
+		same(difficulty, wantDifficulty, `{what}: its difficulty`)
+	end
+	nextIs(won(), "1-1-1", "Normal", "a new save")
+	nextIs(won("1 Normal"), "1-1-1", "Hard", "after act 1 Normal")
+	nextIs(won(table.unpack(ACT1)), first, "Normal", "after act 1 Nightmare")
+	nextIs(won(table.unpack(act2)), first, "Hard", "after act 2 Normal")
 end)
 
 -- CB7.

@@ -6,7 +6,7 @@ function m.play(scene: FX.Scene)
 	local h = FX.holder(scene.effectLayer, "DominionOmega", 2.5)
 	local p = scene.pieces
 	scene.holdPose(1.45)
-	Art.wash(h, Color3.fromRGB(14, 15, 23), 0.67, 1.56)
+	Art.wash(h, Color3.fromRGB(75, 0, 9), 0.67, 1.56)
 	local gate = UDim2.fromScale(0.52, 0.3)
 	Art.spin(h, p.edge, gate, 1.26, -174, 1.53)
 	FX.pop(h, "Rift", p.portal, gate, 0, { to = 1.24, time = 1.52 })

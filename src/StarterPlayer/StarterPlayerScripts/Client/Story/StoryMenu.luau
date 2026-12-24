@@ -1,5 +1,7 @@
 --!strict
--- The STORY menu, opened from the PLAY menu's story banner (and from a finished stage's result).
+-- The STORY menu. The PLAY menu's story banner opens its act select (ActSelect: the acts' covers),
+-- and ENTER ACT there opens this campaign map, whose "<" tab goes back to the covers. A finished
+-- stage's result opens the map itself.
 -- Comic-Tech Arcade campaign map:
 --   • Top-left Act dossier with overall star progress bar; top-right Difficulty switcher (NORMAL,
 --     HARD, NIGHTMARE) paired with a live difficulty reward/level modifier pill.
@@ -32,6 +34,7 @@ local ResultKit = require(script.Parent.Parent.UI.ResultKit)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 type AutoMode = "Off" | "Next" | "Repeat"
+local ActSelect = require(script.Parent.ActSelect)
 local GearPreview = require(script.Parent.Parent.UI.GearPreview)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -49,9 +52,9 @@ local COLORS = SuperheroTheme.COLORS
 export type Callbacks = {
 	-- FIGHT on the map, or NEXT STAGE or REPLAY on a result: start that stage.
 	onFight: (key: string, difficulty: Difficulty) -> (),
-	-- The map closed without starting a fight.
+	-- The map or the act select closed without starting a fight.
 	onClose: () -> (),
-	-- Left-edge "<" back tab: return to PlayMenu (falls back to onClose if omitted).
+	-- The act select's left-edge "<" tab: return to PlayMenu (falls back to onClose if omitted).
 	onBack: (() -> ())?,
 	-- The result's LEAVE: back to the Infinite run.
 	onInfinite: () -> (),
@@ -177,23 +180,39 @@ type Result = {
 	autoMode: AutoMode,
 	exitOnLoss: boolean,
 	bagFull: boolean,
-	unlock: Difficulty?,
+	-- What the last win of a difficulty opened, for its VIEW button: the act's next difficulty, or the
+	-- next act.
+	unlock: { act: number, difficulty: Difficulty, label: string }?,
 	dismiss: (() -> ())?,
 	version: number,
 }
 
+-- The act shown: its name, number and stars, with "<" and ">" to the other acts.
+type Dossier = {
+	title: TextLabel,
+	number: TextLabel,
+	icon: ImageLabel,
+	stars: TextLabel,
+	track: Frame,
+	fill: Frame,
+	fillGrad: UIGradient,
+	previous: SuperheroTheme.ArcadeButton,
+	following: SuperheroTheme.ArcadeButton,
+}
+
 export type StoryMenu = {
 	callbacks: Callbacks,
+	-- The acts' covers, before the map.
+	acts: ActSelect.ActSelect,
+	-- The story stage being fought while the covers and the map are up, if there is one.
+	fighting: { key: string, difficulty: Difficulty }?,
 	modal: SuperheroTheme.Modal,
 	view: PlayerView?,
 	act: number,
 	chapter: number,
 	difficulty: Difficulty,
 	selected: string,
-	actTitle: TextLabel,
-	actStars: TextLabel,
-	actFill: Frame,
-	actFillGrad: UIGradient,
+	dossier: Dossier,
 	diffPill: Frame,
 	diffPillStroke: UIStroke,
 	diffPillText: TextLabel,
@@ -214,7 +233,13 @@ export type StoryMenu = {
 
 local StoryMenu = {}
 
-local DEFAULT_FOOTER = "CLEAR AN ACT ON NORMAL TO UNLOCK ITS HARD, AND ON HARD TO UNLOCK ITS NIGHTMARE"
+local DEFAULT_FOOTER =
+	"CLEAR AN ACT ON NORMAL TO OPEN ITS HARD, ON HARD FOR ITS NIGHTMARE, AND ON NIGHTMARE FOR THE NEXT ACT"
+-- The most chapters an act has: the cards down the left side.
+local CHAPTER_CARDS = 0
+for _, act in StoryDefinitions.ACTS do
+	CHAPTER_CARDS = math.max(CHAPTER_CARDS, #act.chapters)
+end
 
 local DIFFICULTY_PALETTES: { [Difficulty]: ButtonPalette } = {
 	Normal = { top = COLORS.EmeraldLight, mid = COLORS.Emerald, deep = COLORS.EmeraldDeep, text = COLORS.White },
@@ -235,10 +260,13 @@ local REPLAY_PALETTE: ButtonPalette =
 local INSTANT_PALETTE: ButtonPalette =
 	{ top = COLORS.PurpleLight, mid = COLORS.Purple, deep = COLORS.PurpleDeep, text = COLORS.White }
 
--- Background zone display names (used for multi-zone chapters like Chapter 9: Chinatown -> Oscorp Lab).
+-- Background zone display names, for chapters fought in two places: act 1's chapter 9 (Chinatown,
+-- then the Oscorp lab) and act 2's (the Extremis lab, then the temple).
 local ZONE_NAMES: { [string]: string } = {
 	Chinatown = "CHINATOWN",
 	OscorpLab = "OSCORP LAB",
+	ExtremisLab = "EXTREMIS LAB",
+	TenRingsTemple = "TEN RINGS TEMPLE",
 }
 
 local DROP_ORDER = { "Rare", "Epic", "Legendary", "Mythic" }
@@ -467,11 +495,65 @@ local function defaultStage(menu: StoryMenu, chapter: Chapter): string
 	return chosen
 end
 
+-- Turns the menu to an act: on the difficulty chosen if it's open there, else on the hardest one
+-- that is (Normal for a locked act), and on the first chapter still to clear.
+local function chooseAct(menu: StoryMenu, number: number)
+	local progress = progressOf(menu)
+	menu.act = number
+	if not StoryRules.difficultyOpen(progress, menu.difficulty, number, 1) then
+		menu.difficulty = "Normal"
+		for index = #StoryConfig.DIFFICULTIES, 1, -1 do
+			if StoryRules.difficultyOpen(progress, StoryConfig.DIFFICULTIES[index], number, 1) then
+				menu.difficulty = StoryConfig.DIFFICULTIES[index]
+				break
+			end
+		end
+	end
+	menu.chapter = 1
+	for _, chapter in StoryDefinitions.ACTS[number].chapters do
+		local first = StoryDefinitions.key(number, chapter.number, 1)
+		if not StoryRules.unlocked(progress, menu.difficulty, first) then
+			break
+		end
+		menu.chapter = chapter.number
+		if not StoryRules.chapterCleared(progress, menu.difficulty, number, chapter.number) then
+			break
+		end
+	end
+	menu.selected = defaultStage(menu, chapterOf(menu, menu.chapter))
+end
+
+-- The team's power with its gear, emblems and pet.
+local function teamPower(view: PlayerView?): number
+	return if view
+		then HeroStats.teamPower(
+			view.team,
+			view.heroes,
+			EmblemStats.heroBonuses(
+				view.gear,
+				view.emblems,
+				view.heroes,
+				PetStats.equippedPassive(view.pets, view.equippedPet)
+			)
+		)
+		else 0
+end
+
+-- What the act select's covers show.
+local function actsState(menu: StoryMenu): ActSelect.State
+	local fighting = menu.fighting
+	return {
+		progress = progressOf(menu),
+		power = teamPower(menu.view),
+		fighting = if fighting then fighting.key else nil,
+	}
+end
+
 ------------------------------------------------------------------------------------------------
 -- Building
 ------------------------------------------------------------------------------------------------
 
-local function buildHeader(content: Frame): (TextLabel, TextLabel, Frame, UIGradient, Frame, Frame, UIStroke, TextLabel)
+local function buildHeader(content: Frame): (Dossier, Frame, Frame, UIStroke, TextLabel)
 	-- Top-left Act Dossier card
 	local actBox = frame("ActDossier", COLORS.White, UDim2.fromScale(0, 0), UDim2.fromScale(0.268, 0.095), content, 6)
 	SuperheroTheme.corner(actBox, 4)
@@ -481,21 +563,45 @@ local function buildHeader(content: Frame): (TextLabel, TextLabel, Frame, UIGrad
 	local actAccent = frame("Accent", COLORS.Gold, UDim2.fromScale(0, 0), UDim2.fromOffset(4, 0), actBox, 7)
 	actAccent.Size = UDim2.new(0, 4, 1, 0)
 
+	-- "<" and ">" at its ends turn to the act before and after this one, going round.
+	local function turn(name: string, text: string, x: number): SuperheroTheme.ArcadeButton
+		return SuperheroTheme.arcadeButton({
+			name = name,
+			text = text,
+			position = UDim2.fromScale(x, 0.1),
+			size = UDim2.fromScale(0.125, 0.8),
+			parent = actBox,
+			palette = MAP_PALETTE,
+			zIndex = 9,
+		})
+	end
+	local previous = turn("PreviousAct", "<", 0.025)
+	local following = turn("NextAct", ">", 0.855)
+
 	local actTitle = SuperheroTheme.text(
 		"ActTitle",
-		"ACT 1: STREET LEGENDS",
+		"",
 		COLORS.GoldLight,
-		UDim2.fromScale(0.055, 0.08),
-		UDim2.fromScale(0.91, 0.44),
+		UDim2.fromScale(0.17, 0.08),
+		UDim2.fromScale(0.665, 0.44),
 		actBox,
-		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.8, zIndex = 8 }
+		{ strokeThickness = 1.8, zIndex = 8 }
+	)
+	local actNumber = SuperheroTheme.text(
+		"ActNumber",
+		"ACT 1",
+		COLORS.OffWhite,
+		UDim2.fromScale(0.17, 0.56),
+		UDim2.fromScale(0.17, 0.34),
+		actBox,
+		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
 	)
 
 	local starIcon = SuperheroTheme.icon(
 		"ActStarIcon",
 		UiIcons.Star,
-		UDim2.fromScale(0.055, 0.56),
-		UDim2.fromScale(0.10, 0.34),
+		UDim2.fromScale(0.35, 0.56),
+		UDim2.fromScale(0.08, 0.34),
 		actBox
 	)
 	starIcon.ZIndex = 8
@@ -504,8 +610,8 @@ local function buildHeader(content: Frame): (TextLabel, TextLabel, Frame, UIGrad
 		"ActStars",
 		"0/129",
 		COLORS.EmeraldLight,
-		UDim2.fromScale(0.16, 0.56),
-		UDim2.fromScale(0.38, 0.34),
+		UDim2.fromScale(0.44, 0.56),
+		UDim2.fromScale(0.19, 0.34),
 		actBox,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 8 }
 	)
@@ -513,8 +619,8 @@ local function buildHeader(content: Frame): (TextLabel, TextLabel, Frame, UIGrad
 	local actTrack = frame(
 		"ProgressTrack",
 		Color3.fromRGB(6, 9, 18),
-		UDim2.fromScale(0.55, 0.63),
-		UDim2.fromScale(0.41, 0.22),
+		UDim2.fromScale(0.65, 0.63),
+		UDim2.fromScale(0.185, 0.22),
 		actBox,
 		7
 	)
@@ -548,12 +654,25 @@ local function buildHeader(content: Frame): (TextLabel, TextLabel, Frame, UIGrad
 		{ strokeThickness = 1.5, zIndex = 7 }
 	)
 
-	return actTitle, actStars, actFill, actFillGrad, switch, diffPill, diffPillStroke, diffPillText
+	return {
+		title = actTitle,
+		number = actNumber,
+		icon = starIcon,
+		stars = actStars,
+		track = actTrack,
+		fill = actFill,
+		fillGrad = actFillGrad,
+		previous = previous,
+		following = following,
+	},
+		switch,
+		diffPill,
+		diffPillStroke,
+		diffPillText
 end
 
 local function buildChapterCard(index: number, column: Frame, onSelect: () -> ()): ChapterCard
-	local count = #StoryDefinitions.ACTS[1].chapters
-	local step = 1 / count
+	local step = 1 / CHAPTER_CARDS
 	local root = Instance.new("TextButton")
 	root.Name = `Chapter{index}`
 	root.Text = ""
@@ -1631,9 +1750,10 @@ local function refreshDifficulty(menu: StoryMenu)
 		setButtonIconVisible(button, not open)
 	end
 
-	local rules = StoryConfig.RULES[menu.difficulty]
+	-- From act 2 on the times grow through the difficulty, up to this.
+	local times = StoryRules.topPayScale(menu.act, menu.difficulty)
 	local color = StoryMenu.difficultyColor(menu.difficulty)
-	menu.diffPillText.Text = `{rules.rewardScale}X REWARDS`
+	menu.diffPillText.Text = if menu.act > 1 then `UP TO {times}X REWARDS` else `{times}X REWARDS`
 	menu.diffPillText.TextColor3 = color
 	menu.diffPillStroke.Color = color
 end
@@ -1641,17 +1761,18 @@ end
 local function refreshChapters(menu: StoryMenu)
 	local progress = progressOf(menu)
 	local act = StoryDefinitions.ACTS[menu.act]
-	local total, most = 0, 0
 	for index, card in menu.chapterCards do
 		local chapter = act.chapters[index]
+		card.root.Visible = chapter ~= nil
+		if chapter == nil then
+			continue
+		end
 		local have, max = StoryRules.chapterStars(progress, menu.difficulty, menu.act, chapter)
 		local playable = chapter.playable
 		local firstKey = StoryDefinitions.key(menu.act, chapter.number, 1)
 		local chapterUnlocked = playable and StoryRules.unlocked(progress, menu.difficulty, firstKey)
 		local chapterDone = playable and StoryRules.chapterCleared(progress, menu.difficulty, menu.act, chapter.number)
 		local selected = index == menu.chapter
-		total += have
-		most += max
 
 		card.name.Text = if playable then chapter.name else "???"
 		card.name.TextColor3 = if selected
@@ -1706,13 +1827,21 @@ local function refreshChapters(menu: StoryMenu)
 		card.progressTrack.Visible = chapterUnlocked
 	end
 
-	menu.actTitle.Text = `ACT {act.number}: {act.name}`
-	menu.actStars.Text = `{total}/{most}`
+	-- The act: its stars on this difficulty, or that it's still locked.
+	local dossier = menu.dossier
+	local open = StoryRules.actOpen(progress, act.number)
+	local total, most = StoryRules.actStars(progress, menu.difficulty, act.number)
 	local diffColor = StoryMenu.difficultyColor(menu.difficulty)
-	menu.actStars.TextColor3 = diffColor
+	dossier.title.Text = act.name
+	dossier.title.TextColor3 = if open then COLORS.GoldLight else COLORS.Muted
+	dossier.number.Text = `ACT {act.number}`
+	dossier.icon.Image = if open then UiIcons.Star else UiIcons.Lock
+	dossier.stars.Text = if open then `{total}/{most}` else "LOCKED"
+	dossier.stars.TextColor3 = if open then diffColor else COLORS.CrimsonLight
+	dossier.track.Visible = open
 	local actRatio = if most > 0 then math.clamp(total / most, 0, 1) else 0
-	menu.actFill.Size = UDim2.fromScale(actRatio, 1)
-	menu.actFillGrad.Color = ColorSequence.new(diffColor, diffColor:Lerp(COLORS.Ink, 0.35))
+	dossier.fill.Size = UDim2.fromScale(actRatio, 1)
+	dossier.fillGrad.Color = ColorSequence.new(diffColor, diffColor:Lerp(COLORS.Ink, 0.35))
 end
 
 -- Draws a clean comic-styled route connector between two normalized stage positions using
@@ -2415,7 +2544,7 @@ local function buildBeatConfirm(
 		)
 		return icon
 	end
-	local firstGems = Passes.gems(view, StoryRules.firstClearGems(stage, difficulty))
+	local firstGems = Passes.gems(view, StoryRules.firstClearGems(key, difficulty))
 	local gear = StoryRules.chapterGear(act, chapter.number)
 	local rarest = gear[#gear]
 	bonusChip("Star", 0, 0.235, UiIcons.Star, "1\u{00A0}STAR", COLORS.GoldLight, COLORS.Gold, 0.3)
@@ -2552,18 +2681,7 @@ local function refreshDetails(menu: StoryMenu)
 
 	local view = menu.view
 	local recommended = StoryRules.recommendedPower(level)
-	local yours = if view
-		then HeroStats.teamPower(
-			view.team,
-			view.heroes,
-			EmblemStats.heroBonuses(
-				view.gear,
-				view.emblems,
-				view.heroes,
-				PetStats.equippedPassive(view.pets, view.equippedPet)
-			)
-		)
-		else 0
+	local yours = teamPower(view)
 	details.power.Text = `{SuperheroTheme.powerText(yours, true)} / {SuperheroTheme.powerText(recommended, true)}`
 	local powerColor: Color3, statusLabel: string
 	if yours >= recommended then
@@ -2629,8 +2747,7 @@ local function refreshDetails(menu: StoryMenu)
 		details.firstClearText.TextColor3 = COLORS.Muted
 	else
 		details.firstClearBadge.BackgroundColor3 = COLORS.Gold
-		details.firstClearText.Text =
-			`1ST CLEAR +{Passes.gems(view, StoryRules.firstClearGems(stage, difficulty))} GEMS`
+		details.firstClearText.Text = `1ST CLEAR +{Passes.gems(view, StoryRules.firstClearGems(key, difficulty))} GEMS`
 		details.firstClearText.TextColor3 = COLORS.Ink
 	end
 
@@ -2740,18 +2857,21 @@ local function lockedReason(menu: StoryMenu): string?
 		return "THIS CHAPTER IS COMING SOON!"
 	end
 	local progress = progressOf(menu)
+	if not StoryRules.actOpen(progress, menu.act) then
+		local last = StoryConfig.RULES[StoryConfig.NEXT_ACT_AFTER].name
+		return `CLEAR ACT {menu.act - 1} ON {last} TO OPEN ACT {menu.act}`
+	end
 	if not StoryRules.difficultyOpen(progress, menu.difficulty, menu.act, chapter.number) then
 		local previous = StoryRules.previousDifficulty(menu.difficulty) or "Normal"
 		return `CLEAR ACT {menu.act} ON {StoryConfig.RULES[previous].name} TO OPEN {StoryConfig.RULES[menu.difficulty].name}`
 	end
 	if not StoryRules.unlocked(progress, menu.difficulty, menu.selected) then
 		local _, _, index = StoryDefinitions.numbers(menu.selected)
-		if index == 1 and chapter.number == 1 then
-			return `CLEAR ACT {menu.act - 1} ON {StoryConfig.RULES[StoryConfig.NEXT_ACT_AFTER].name} FIRST`
-		elseif index == 1 then
+		if index == 1 then
 			return `BEAT CHAPTER {chapter.number - 1}'S BOSS FIRST`
 		end
-		return `WIN STAGE {chapter.number}-{index - 1} FIRST`
+		local before = StoryDefinitions.key(menu.act, chapter.number, index - 1)
+		return `WIN STAGE {StoryDefinitions.label(before)} FIRST`
 	end
 	return nil
 end
@@ -2802,15 +2922,21 @@ local function route(menu: StoryMenu)
 			and StoryRules.unlocked(progress, difficulty, following)
 		then following
 		else nil
-	local higher = if difficulty == "Normal" then "Hard" elseif difficulty == "Hard" then "Nightmare" else nil
-	result.unlock = if shown.won
-			and not following
-			and higher
-			and StoryRules.difficultyCleared(progress, difficulty, act)
-		then higher
+	local higher: Difficulty? = if difficulty == "Normal"
+		then "Hard"
+		elseif difficulty == "Hard" then "Nightmare"
 		else nil
-	result.nextStage.root.Visible = result.nextKey ~= nil or result.unlock ~= nil
-	result.nextStage.setText(if result.unlock then "VIEW " .. string.upper(result.unlock) else "NEXT STAGE")
+	result.unlock = nil
+	if shown.won and not following then
+		if higher and StoryRules.difficultyCleared(progress, difficulty, act) then
+			result.unlock = { act = act, difficulty = higher, label = string.upper(higher) }
+		elseif difficulty == StoryConfig.NEXT_ACT_AFTER and StoryRules.actOpen(progress, act + 1) then
+			result.unlock = { act = act + 1, difficulty = "Normal", label = `ACT {act + 1}` }
+		end
+	end
+	local unlock = result.unlock
+	result.nextStage.root.Visible = result.nextKey ~= nil or unlock ~= nil
+	result.nextStage.setText(if unlock then `VIEW {unlock.label}` else "NEXT STAGE")
 	result.edit.root.Visible = not shown.won
 	result.replay.setText(if shown.won then "REPLAY" else "RETRY")
 	result.replay.setPalette(if result.nextStage.root.Visible then REPLAY_PALETTE else NEXT_PALETTE)
@@ -2861,8 +2987,9 @@ local function resultNext(menu: StoryMenu)
 	local nextKey = menu.result.nextKey
 	local difficulty = if shown then StoryRules.readDifficulty(shown.difficulty) else nil
 	StoryMenu.hideResult(menu)
-	if shown and menu.result.unlock then
-		StoryMenu.open(menu, StoryDefinitions.key(StoryDefinitions.numbers(shown.key), 1, 1), menu.result.unlock)
+	local unlock = menu.result.unlock
+	if shown and unlock then
+		StoryMenu.open(menu, StoryDefinitions.key(unlock.act, 1, 1), unlock.difficulty)
 	elseif nextKey and difficulty then
 		menu.callbacks.onFight(nextKey, difficulty)
 	end
@@ -2883,8 +3010,17 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 	local content = modal.content
 	local menu: StoryMenu
 
-	local actTitle, actStars, actFill, actFillGrad, switch, diffPill, diffPillStroke, diffPillText =
-		buildHeader(content)
+	local dossier, switch, diffPill, diffPillStroke, diffPillText = buildHeader(content)
+	for step, button in
+		{ [-1] = dossier.previous, [1] = dossier.following } :: { [number]: SuperheroTheme.ArcadeButton }
+	do
+		button.root.Visible = #StoryDefinitions.ACTS > 1
+		button.root.Activated:Connect(function()
+			SoundPlayer.play("ui_tab")
+			chooseAct(menu, (menu.act - 1 + step) % #StoryDefinitions.ACTS + 1)
+			refresh(menu)
+		end)
+	end
 	local difficultyButtons: { [Difficulty]: SuperheroTheme.ArcadeButton } = {} :: any
 	for index, difficulty in StoryConfig.DIFFICULTIES do
 		local button = SuperheroTheme.arcadeButton({
@@ -2916,7 +3052,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 	column.ZIndex = 6
 	column.Parent = content
 	local chapterCards = {}
-	for index in StoryDefinitions.ACTS[1].chapters do
+	for index = 1, CHAPTER_CARDS do
 		table.insert(
 			chapterCards,
 			buildChapterCard(index, column, function()
@@ -3019,18 +3155,32 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 
 	local result = buildResult(menuLayer)
 
+	local function leave()
+		if callbacks.onBack then
+			callbacks.onBack()
+		else
+			callbacks.onClose()
+		end
+	end
+	local acts = ActSelect.create(menuLayer, {
+		onEnter = function(act: number)
+			StoryMenu.enterAct(menu, act)
+		end,
+		onBack = leave,
+		onClose = callbacks.onClose,
+	})
+
 	menu = {
 		callbacks = callbacks,
+		acts = acts,
+		fighting = nil,
 		modal = modal,
 		view = nil,
 		act = 1,
 		chapter = 1,
 		difficulty = "Normal",
 		selected = StoryDefinitions.key(1, 1, 1),
-		actTitle = actTitle,
-		actStars = actStars,
-		actFill = actFill,
-		actFillGrad = actFillGrad,
+		dossier = dossier,
 		diffPill = diffPill,
 		diffPillStroke = diffPillStroke,
 		diffPillText = diffPillText,
@@ -3055,13 +3205,10 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 			if not modal.shade.Visible then
 				return
 			end
+			-- Back to the covers, on the act the map was showing.
+			menu.preview.close()
 			modal.shade.Visible = false
-			SoundPlayer.play("ui_click")
-			if callbacks.onBack then
-				callbacks.onBack()
-			else
-				callbacks.onClose()
-			end
+			ActSelect.open(menu.acts, actsState(menu), menu.act)
 		end)
 	end
 
@@ -3144,12 +3291,54 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 end
 
 -- Opens the map on a stage (and difficulty), or on the next stage to play.
+local function showMap(menu: StoryMenu)
+	ActSelect.close(menu.acts)
+	refresh(menu)
+	menu.modal.shade.Visible = true
+	menu.modal.panelScale.Scale = 0.92
+	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	SoundPlayer.play("ui_modal_open")
+end
+
+-- PLAY STORY: the acts' covers. `key` and `difficulty` are the stage being fought, if there is one
+-- (anything but a story stage is passed over).
+function StoryMenu.openActs(menu: StoryMenu, key: string?, difficulty: Difficulty?)
+	menu.fighting = if key
+			and difficulty
+			and StoryDefinitions.find(key)
+		then { key = key, difficulty = difficulty }
+		else nil
+	menu.modal.shade.Visible = false
+	ActSelect.open(menu.acts, actsState(menu))
+end
+
+-- ENTER ACT: the map on the stage being fought if it's in that act, else on the act's next stage.
+function StoryMenu.enterAct(menu: StoryMenu, act: number)
+	local fighting = menu.fighting
+	if fighting and StoryDefinitions.numbers(fighting.key) == act then
+		StoryMenu.open(menu, fighting.key, fighting.difficulty)
+		return
+	end
+	local key, difficulty = StoryRules.nextStage(progressOf(menu), act)
+	if key then
+		StoryMenu.open(menu, key, difficulty)
+	else
+		-- Everything in it is won, or it isn't open yet (a look around).
+		chooseAct(menu, act)
+		showMap(menu)
+	end
+end
+
 function StoryMenu.open(menu: StoryMenu, key: string?, difficulty: Difficulty?)
 	local progress = progressOf(menu)
-	if difficulty then
-		menu.difficulty = difficulty
+	local chosen, on = key, difficulty
+	if chosen == nil then
+		local nextKey, nextDifficulty = StoryRules.nextStage(progress)
+		chosen, on = nextKey, difficulty or nextDifficulty
 	end
-	local chosen = key or StoryRules.nextStage(progress)
+	if on then
+		menu.difficulty = on
+	end
 	local act, chapter
 	if chosen then
 		act, chapter = StoryDefinitions.find(chosen)
@@ -3161,13 +3350,10 @@ function StoryMenu.open(menu: StoryMenu, key: string?, difficulty: Difficulty?)
 	else
 		menu.selected = defaultStage(menu, chapterOf(menu, menu.chapter))
 	end
-	refresh(menu)
-	menu.modal.shade.Visible = true
-	menu.modal.panelScale.Scale = 0.92
-	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	SoundPlayer.play("ui_modal_open")
+	showMap(menu)
 end
 
+-- Closes the map or the act select, whichever is up.
 function StoryMenu.close(menu: StoryMenu)
 	menu.preview.close()
 	local confirmClose = menu.confirmClose
@@ -3175,16 +3361,17 @@ function StoryMenu.close(menu: StoryMenu)
 		menu.confirmClose = nil
 		confirmClose()
 	end
-	if not menu.modal.shade.Visible then
+	if not StoryMenu.isOpen(menu) then
 		return
 	end
+	ActSelect.close(menu.acts)
 	menu.modal.shade.Visible = false
 	SoundPlayer.play("ui_modal_close")
 	menu.callbacks.onClose()
 end
 
 function StoryMenu.isOpen(menu: StoryMenu): boolean
-	return menu.modal.shade.Visible
+	return menu.modal.shade.Visible or ActSelect.isOpen(menu.acts)
 end
 
 function StoryMenu.setData(menu: StoryMenu, view: PlayerView)
@@ -3194,6 +3381,9 @@ function StoryMenu.setData(menu: StoryMenu, view: PlayerView)
 	end
 	if menu.modal.shade.Visible then
 		refresh(menu)
+	end
+	if ActSelect.isOpen(menu.acts) then
+		ActSelect.update(menu.acts, actsState(menu))
 	end
 end
 
@@ -3283,9 +3473,9 @@ function StoryMenu.showResult(menu: StoryMenu, shown: StoryResult)
 	result.version += 1
 	local version = result.version
 	result.shown = shown
-	if menu.modal.shade.Visible then
-		menu.modal.shade.Visible = false
-	end
+	menu.fighting = nil
+	ActSelect.close(menu.acts)
+	menu.modal.shade.Visible = false
 
 	-- Dynamic Victory vs Defeat mood on panel rim & header banner
 	if shown.won then
@@ -3532,7 +3722,7 @@ function StoryMenu.autoContinue(menu: StoryMenu, mode: AutoMode, seconds: number
 				return
 			end
 			setAuto(menu, "Off")
-			r.note.Text = if r.unlock then "DIFFICULTY UNLOCKED" else "AUTO STOPPED • CHECK THE MAP"
+			r.note.Text = if r.unlock then `{r.unlock.label} UNLOCKED` else "AUTO STOPPED • CHECK THE MAP"
 		end)
 		return
 	end

@@ -151,7 +151,7 @@ function StoryProgress.finish(
 	-- 2x GEMS and VIP raise every fight's gems (Passes.gems), first clears too, and VIP its ore and
 	-- player XP.
 	result.firstClearGems =
-		Passes.gems(data, if result.firstClear then StoryRules.firstClearGems(stage, difficulty) else 0)
+		Passes.gems(data, if result.firstClear then StoryRules.firstClearGems(key, difficulty) else 0)
 	result.gems = Passes.gems(data, pay.gems) + result.firstClearGems
 	result.xp = if skipped then 0 else Passes.playerXp(data, pay.xp)
 	result.smallScrolls = pay.smallScrolls

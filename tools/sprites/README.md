@@ -129,8 +129,11 @@ pictures are for menus and keep their full resolution.
    `"ultimateEffectWidths"` does the same by width (for wide, flat pieces like cracks or a beam).
    Pieces without one keep `ultimateEffectScale`. Gauntlet Titan is a full example. `displayScale` sizes the hero against the others (the owner's rule since 2026-12-12: the top of the head, without horns, crowns, tails or flames, is `heroHeight` above the feet; since 2026-12-15 also without helmet spikes, antennae, sparks, auras or a raised weapon, and the feet are the soles, with nothing hanging below them in the pose (owner: "I dont want accessories to be included in the sizing"); a hero whose first idle frame is taller than its head gets the scale that brings its head up to that line; heroes the owner calls naturally bigger get 1.1 or 1.2 on top). In `heroes.json`, Akoya is a full
    example of a melee hero and Oracle of a ranged one.
-3. **Cut:** `python tools/sprites/build.py cut`. Check `build/sprites/preview.png`: every frame should
-   be whole, with the feet on the bottom line of its cell. Check `build/sprites/scene.png` for size.
+3. **Cut:** `python tools/sprites/build.py cut <id> <id> ...` cuts only those fighters, pets and backgrounds (and
+   `gear`, `eggs` or `emblems` by those words); every other file stays as it is. `cut` alone cuts everything, which
+   also undoes the pictures swapped by hand since (`stash/blood/README.md`), so use it only when the grid changes.
+   Check `build/sprites/preview.png`: every frame should
+   be whole, with the feet on the bottom line of its cell. Check `build/sprites/scene.png` for size (a full cut).
 4. **Upload** the changed images from `build/sprites/` through Roblox Studio (Claude does this with
    the Studio MCP `upload_image` tool, from a local web server on 127.0.0.1). Save the result as JSON
    (`{"<url or file name>": "rbxassetid://..."}`) and record it:
@@ -158,20 +161,27 @@ Enemies with art (the boss Demise, and story mode's Act 1 from
 with the same fields as heroes, and end up in `SpriteSheets.enemies`; the id must match the one in
 `src/ReplicatedStorage/Features/Enemies/EnemyDefinitions.luau`. Enemies face left, so a sheet drawn
 facing right gets `"flip": true`, which mirrors the battle frames. The effect isn't mirrored: the
-game turns effects toward their target and expects them to point right. Enemies without art stay
-colored blocks.
+game turns shots toward their target and expects them to point right. It doesn't turn a melee strike, a hit burst or a
+special's `fan` or `slam`, so name the ones of those that point somewhere in `mirror`
+(`"mirror": ["effect", "hitEffect", "fan"]`) and the cut turns them round, to point the way the enemy strikes.
+Enemies without art stay colored blocks.
+
+Act 2's (2026-12-24) are cut from `src/assets/Story_Mode/Act_2/Chapter_1/` to `Chapter_9/` the same way. Chapter 9 has
+two sets of goons, one for each of its maps.
 
 An enemy's id can't be a hero's id: the cut images share one folder (`{id}.png`, `{id}Effect.png`
 ...), so the enemy's would overwrite the hero's. Cold Soldier, Red Skeleton and Green Imp are
 playable heroes too, so as bosses they're `ColdSoldierBoss`, `RedSkeletonBoss` and `GreenImpBoss`
-(their names in the game are the same).
+(their names in the game are the same), and so are act 2's `MpakuBoss` and `DeathMongerBoss`.
 
 The four raid bosses (`RaidDeceptiveGod`, `RaidMadRobot`, `RaidGauntletTitan`, `RaidDrDemise`,
 `docs/RAIDS.md`) are cut from `src/assets/Raids_Mode/`, whose sheets are their heroes' own, byte for
 byte. They use their heroes' poses, flipped, at 1.55 times the hero's `displayScale` (the Celestials'
 size by the head rule, keeping a naturally bigger hero's 1.1 or 1.2), and cut the pieces their
 scenes name at that scale. Pieces the sheets don't have are drawn by `tools/raids/draw_pieces.py`
-(Mad Robot's reticle and brackets, Deceptive God's question mark) and come in through `extraEffects`.
+(Mad Robot's reticle and brackets, Deceptive God's question mark) and come in through `extraEffects`. So do the
+pieces of act 2's Mythic scenes that no sheet has, drawn by `tools/gear/draw_pieces.py` and kept with the boss whose
+Mythic plays them (Klav, Mpaku, Death Monger, Whip Hero, Phantom, Red Dynamo; `docs/GEAR_PLAN.md`, "Story Act 2").
 
 An enemy's special (EnemyDefinitions) shows with the `ultimateEffects` pieces the battle knows by
 name: `buff` is drawn at every enemy's feet (a call for backup, the Lookout's), `fan` bursts in
@@ -181,6 +191,15 @@ a card or a slam, the enemy's `hitEffect` bursts on the hero if it has one.
 A story chapter's map is a background (`backgrounds` in `heroes.json`, such as `HellsKitchen`): the
 battle's background in its stages and the map in the story menu. A stage can have its own
 (`background` on the stage in StoryDefinitions): chapter 9's Oscorp stages use `OscorpLab`.
+
+**Where a map's floor begins (2026-12-24):** the fighters' upper row stands 69% of the way down the picture and the
+lower one 80% (`BattleLayout.ROW_FEET_Y`), on every map. **A map's floor should begin 61 to 66% of the way down**, like
+act 1's; if it begins lower, the upper row stands on the wall and looks like it's floating. Tell whoever draws the
+next maps. A map that came out lower doesn't have to be drawn again: `"floor"` in `backgrounds` says how far down its
+floor begins (`0.708`), and the cut raises it to `FLOOR_TOP` (0.625), or to the map's own `"floorTop"`. What stands on
+the floor moves up as it is, losing a strip at the top, and the floor is stretched down to the bottom edge. Five of
+act 2's maps are raised like this (`JabariGate`, `WakandanGate`, `TurbinePlant`, `PymReactor`, `TenRingsTemple`).
+Check one in a fight with both rows filled, heroes and enemies.
 
 ## Pets and eggs
 
@@ -227,9 +246,11 @@ inside `padding`, or grown by whole pixels if it's small), so nine uploads cover
 pieces. A piece drawn later on a picture of its own goes in its act's `extras`
 (`{"source", "item"}`): the cut takes the whole picture as the piece and puts it in its own
 `cell`-pixel square, `Gear_<id>.png` (Reptile's Scaly Plate, chapter 9, 2026-12-13).
-The `sheets` block cuts boss item sheets (Boss Rush, Origin Boss, World Boss) the same way, a
+The `sheets` block cuts boss item sheets (Boss Rush, Origin Boss, World Boss, Raids) and act 2's nine item sheets
+(atlases `Act2Chapter1` to `Act2Chapter9`, seven pieces each) the same way, a
 `columns` x `rows` grid in the order of its `items`. A `null` item is a cell that isn't a piece (a
-World Boss sheet's loot bag, cut for the BAG by `tools/ui/make_world_boss_art.py`), and it gets no square.
+World Boss sheet's loot bag, cut for the BAG by `tools/ui/make_world_boss_art.py`), and it gets no square. An item
+named in two cells is one piece drawn in two halves (Thunderlash Gauntlets).
 They end up in `SpriteSheets.gear`, by gear id: the atlas and the piece's square on it, for
 `ImageRectOffset` and `ImageRectSize`. A piece is every part whose middle falls in its third of the
 sheet; specks under `minPixels` are left out.

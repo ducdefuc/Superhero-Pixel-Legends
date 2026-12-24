@@ -1,10 +1,11 @@
 --!strict
 -- Every piece of gear in the game, by id: the owner's 81 items, nine for each of their nine item
 -- sheets (2026-12-10), and Reptile's Scaly Plate, a tenth for chapter 9 drawn on its own
--- (2026-12-13). Story mode's Act 1 has nine chapters (owner, 2026-12-11), and a piece's `act` is the
--- chapter that drops it (StoryRules.chapterGear; Claude's reading of the sheets). Their art is on
--- the owner's item sheets, one per chapter in src/assets/Story_Mode/Act_1/Chapter_N, in the same
--- order as the lists below, or for a piece added later its own picture there (tools/sprites cuts
+-- (2026-12-13); then Act 2's 63, seven for each of its nine chapters (2026-12-24). Story mode's acts
+-- have nine chapters (owner, 2026-12-11), and a piece's `act` is the chapter that drops it
+-- (StoryRules.chapterGear; Claude's reading of the sheets), in the story act `storyAct`. Their art is on
+-- the owner's item sheets, one per chapter in src/assets/Story_Mode (Act_1/Chapter_N, Act_2), in the
+-- same order as the lists below, or for a piece added later its own picture there (tools/sprites cuts
 -- them; SpriteSheets.gear).
 --
 -- A hero wears one piece in each slot: a weapon, armor and an accessory. Every piece has stats and a
@@ -49,6 +50,8 @@ export type GearDefinition = {
 	-- Story chapter 1 to 9, or 0 for Celestial Rush, Origin Boss, World Boss and raid gear.
 	-- The chapter doesn't affect a piece's strength.
 	act: number,
+	-- The story act that chapter is in; left out for Act 1's (and for the modes' gear).
+	storyAct: number?,
 	-- The stat it always has, and the extra one it rolls most often (see above).
 	main: GearTypes.Stat,
 	favored: GearTypes.Stat?,
@@ -1600,6 +1603,1241 @@ local GearDefinitions: { [string]: GearDefinition } = {
 						{ kind = "Status", effect = "Guard", to = "Self", seconds = 3, strength = 0.1 },
 					},
 				},
+			},
+		},
+	},
+	-- Story Act 2, Technological Warfare (owner, 2026-12-24): the owner's 63 pieces, seven for each of its nine
+	-- chapters in the order of their lists. Their lists give no rarity: Claude reads a chapter's seven as two Rare,
+	-- two Epic, two Legendary and one Mythic. Passives and abilities are Claude's (docs/GEAR_PLAN.md).
+	-- Act 2, chapter 1 (Klav).
+	VibraniumPulseRifle = {
+		name = "Vibranium Pulse Rifle",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 1,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Echo Round",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = {
+						{
+							kind = "Delay",
+							to = "Target",
+							seconds = 1,
+							effects = { { kind = "Strike", to = "Target", power = 0.5 } },
+						},
+					},
+				},
+			},
+		},
+	},
+	VibraniumAegisArmor = {
+		name = "Vibranium Aegis Armor",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 1,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Sound Dampening",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "HoldTime", value = 0.5, list = { "Stun", "Freeze", "Slow" } } },
+				},
+			},
+		},
+	},
+	SonicAmplifier = {
+		name = "Sonic Amplifier",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 1,
+		storyAct = 2,
+		main = "special",
+		favored = "attack",
+		passive = {
+			name = "Turn It Up",
+			blocks = {
+				{
+					on = "AnyUltimate",
+					others = true,
+					effects = { { kind = "Buff", stat = "damage", value = 0.1, seconds = 4 } },
+				},
+			},
+		},
+	},
+	ResonanceWarplate = {
+		name = "Resonance Warplate",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 1,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "energyGain",
+		passive = {
+			name = "Live Conduits",
+			blocks = {
+				{ on = "Hit", every = 3, effects = { { kind = "Energy", to = "Self", amount = 4 } } },
+			},
+		},
+	},
+	SonicRuptureGauntlet = {
+		name = "Sonic Rupture Gauntlet",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 1,
+		storyAct = 2,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Shattering Note",
+			blocks = {
+				{
+					on = "Crit",
+					effects = {
+						{ kind = "Strike", to = "TwoNear", power = 0.5 },
+						{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.1, seconds = 2 },
+					},
+				},
+			},
+		},
+	},
+	SingularityResonator = {
+		name = "Singularity Resonator",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 1,
+		storyAct = 2,
+		main = "attack",
+		favored = "energyGain",
+		passive = {
+			name = "Standing Wave",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 6,
+					effects = {
+						{ kind = "Strike", to = "MostHp", power = 0.45 },
+						{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.4 },
+					},
+				},
+			},
+		},
+	},
+	OmegaResonanceCannon = {
+		name = "Omega Resonance Cannon",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 1,
+		storyAct = 2,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Encore",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = {
+						{
+							kind = "Delay",
+							seconds = 2,
+							effects = { { kind = "Strike", to = "AllInPlace", power = 1.1 } },
+						},
+					},
+				},
+			},
+		},
+		ability = {
+			name = "White Noise",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 0.9 },
+				{ kind = "Strike", to = "AllInPlace", power = 0.9 },
+				{ kind = "Status", effect = "Seal", to = "Struck", seconds = 3 },
+			},
+		},
+	},
+	-- Act 2, chapter 2 (Mpaku).
+	IronwoodWarSpear = {
+		name = "Ironwood War Spear",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 2,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Through the Ranks",
+			blocks = {
+				{ on = "Attack", every = 4, effects = { { kind = "Strike", to = "Behind", power = 0.45 } } },
+			},
+		},
+	},
+	FrostguardCuirass = {
+		name = "Frostguard Cuirass",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 2,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Cold to the Touch",
+			blocks = {
+				{
+					on = "Hit",
+					once = "Wave",
+					effects = { { kind = "Status", effect = "Slow", to = "Attacker", strength = 0.25, seconds = 2 } },
+				},
+			},
+		},
+	},
+	AvalancheFangPendant = {
+		name = "Avalanche Fang Pendant",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 2,
+		storyAct = 2,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "Rolling Downhill",
+			blocks = {
+				{
+					on = "AnyKill",
+					effects = { { kind = "Stack", stat = "damage", value = 0.05, max = 0.15, scope = "Wave" } },
+				},
+			},
+		},
+	},
+	MountainbreakerMaul = {
+		name = "Mountainbreaker Maul",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 2,
+		storyAct = 2,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "Bring Down the Mountain",
+			blocks = {
+				{
+					on = "Kill",
+					effects = {
+						{ kind = "Strike", to = "Front", power = 1.2 },
+						{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.4 },
+					},
+				},
+			},
+		},
+	},
+	ApexWarMask = {
+		name = "Apex War Mask",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 2,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Stare Down",
+			blocks = {
+				{
+					on = "Hit",
+					cooldown = 3,
+					effects = { { kind = "Status", effect = "Weaken", to = "Attacker", strength = 0.15, seconds = 2 } },
+				},
+			},
+		},
+	},
+	HeartOfTheMountain = {
+		name = "Heart of the Mountain",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 2,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Mountain's Shelter",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Aura", stat = "regen", value = 0.013, to = "Below", share = 0.4 } },
+				},
+			},
+		},
+	},
+	GodpeakCleaver = {
+		name = "Godpeak Cleaver",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 2,
+		storyAct = 2,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Opening Rite",
+			blocks = {
+				{
+					on = "FirstContact",
+					effects = {
+						{ kind = "Strike", to = "Target", power = 0.8 },
+						{ kind = "Status", effect = "Slow", to = "Target", strength = 0.15, seconds = 1.5 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Godpeak Falls",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.5 },
+				{ kind = "Status", effect = "Freeze", to = "Struck", seconds = 0.75 },
+			},
+		},
+	},
+	-- Act 2, chapter 3 (Death Monger).
+	KineticFang = {
+		name = "Kinetic Fang",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 3,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Stored Bite",
+			blocks = {
+				{ on = "Hit", cooldown = 4, effects = { { kind = "Empower", attacks = 1, value = 0.37 } } },
+			},
+		},
+	},
+	VibraniumAegis = {
+		name = "Vibranium Aegis",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 3,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Perfect Weave",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfAbove = 0.75 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.1 } },
+				},
+			},
+		},
+	},
+	PulseConduit = {
+		name = "Pulse Conduit",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 3,
+		storyAct = 2,
+		main = "energyGain",
+		favored = "maxHp",
+		passive = {
+			name = "Shared Pulse",
+			blocks = {
+				{ on = "Timer", seconds = 10, effects = { { kind = "Energy", to = "Others", amount = 3 } } },
+			},
+		},
+	},
+	Thunderclaw = {
+		name = "Thunderclaw",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 3,
+		storyAct = 2,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Pounce",
+			blocks = {
+				{ on = "Attack", first = true, effects = { { kind = "Strike", to = "Back", power = 1.65 } } },
+			},
+		},
+	},
+	TyrantsCarapace = {
+		name = "Tyrant's Carapace",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 3,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "energyGain",
+		passive = {
+			name = "Tyrant's Due",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					effects = {
+						{ kind = "Energy", to = "Self", amount = 4 },
+						{ kind = "Status", effect = "Shield", to = "Self", strength = 0.035 },
+					},
+				},
+			},
+		},
+	},
+	HeartOfTheEclipse = {
+		name = "Heart of the Eclipse",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 3,
+		storyAct = 2,
+		main = "damageReduction",
+		favored = "maxHp",
+		passive = {
+			name = "Totality",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 12,
+					effects = { { kind = "Status", effect = "Blind", to = "AllInPlace", strength = 0.13, seconds = 3 } },
+				},
+			},
+		},
+	},
+	SpearOfTheEternalDawn = {
+		name = "Spear of the Eternal Dawn",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 3,
+		storyAct = 2,
+		main = "attack",
+		favored = "energyGain",
+		passive = {
+			name = "First Light",
+			blocks = {
+				{
+					on = "Attack",
+					first = true,
+					effects = {
+						{ kind = "Mod", stat = "damage", value = 1.5 },
+						{ kind = "Heal", to = "Team", share = 0.035 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Daybreak",
+			cooldown = 22,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 1.7 },
+				{ kind = "Heal", to = "Team", share = 0.06 },
+			},
+		},
+	},
+	-- Act 2, chapter 4 (Whirlgust, Whip Hero).
+	ForgeGuardVest = {
+		name = "Forge Guard Vest",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 4,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Heat Shield",
+			blocks = {
+				{
+					on = "Always",
+					when = { afterUltimate = 5 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.07 } },
+				},
+			},
+		},
+	},
+	Rivetbreaker = {
+		name = "Rivetbreaker",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 4,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Impact Driver",
+			blocks = {
+				{ on = "Attack", every = 4, effects = { { kind = "Mod", stat = "damage", value = 0.45 } } },
+			},
+		},
+	},
+	ArcCapacitor = {
+		name = "Arc Capacitor",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 4,
+		storyAct = 2,
+		main = "critChance",
+		favored = "critDamage",
+		passive = {
+			name = "Arc Jump",
+			blocks = {
+				{ on = "Crit", effects = { { kind = "Strike", to = "Second", power = 1.1 } } },
+			},
+		},
+	},
+	TitanframeArmor = {
+		name = "Titanframe Armor",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 4,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Counterweight",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.2, scaling = "MissingHp", max = 0.2 } },
+				},
+			},
+		},
+	},
+	CycloneBlades = {
+		name = "Cyclone Blades",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 4,
+		storyAct = 2,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Spin Up",
+			blocks = {
+				{
+					on = "Attack",
+					effects = { { kind = "Stack", stat = "attackSpeed", value = 0.02, max = 0.12, scope = "Wave" } },
+				},
+			},
+		},
+	},
+	OverdriveReactor = {
+		name = "Overdrive Reactor",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 4,
+		storyAct = 2,
+		main = "attackSpeed",
+		favored = "lifesteal",
+		passive = {
+			name = "Overdrive",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "attackSpeed", value = 0.28 } },
+				},
+			},
+		},
+	},
+	ThunderlashGauntlets = {
+		name = "Thunderlash Gauntlets",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 4,
+		storyAct = 2,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Second Lash",
+			blocks = {
+				{
+					on = "Attack",
+					when = { chance = 0.3 },
+					effects = { { kind = "Strike", to = "Target", power = 1.1 } },
+				},
+			},
+		},
+		ability = {
+			name = "Whiplash",
+			cooldown = 18,
+			effects = {
+				{ kind = "Strike", to = "Front", power = 2.1 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.6 },
+				{ kind = "Strike", to = "Back", power = 2.1 },
+				{ kind = "Status", effect = "Stun", to = "Struck", seconds = 0.6 },
+			},
+		},
+	},
+	-- Act 2, chapter 5 (Beatle Hero, Phantom).
+	PhaseVisor = {
+		name = "Phase Visor",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 5,
+		storyAct = 2,
+		main = "critChance",
+		passive = {
+			name = "See-Through",
+			blocks = {
+				{
+					on = "Always",
+					when = { targetTough = true },
+					effects = { { kind = "Mod", stat = "critChance", value = 0.1 } },
+				},
+			},
+		},
+	},
+	QuantumDagger = {
+		name = "Quantum Dagger",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 5,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "In Two Places",
+			blocks = {
+				{ on = "Attack", every = 5, effects = { { kind = "Strike", to = "RandomOther", power = 0.55 } } },
+			},
+		},
+	},
+	PhaseweaveSuit = {
+		name = "Phaseweave Suit",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 5,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "dodge",
+		passive = {
+			name = "Phase Out",
+			blocks = {
+				{ on = "Hit", every = 6, effects = { { kind = "Halve", share = 0 } } },
+			},
+		},
+	},
+	GravimetricGauntlet = {
+		name = "Gravimetric Gauntlet",
+		slot = "Weapon",
+		rarity = "Epic",
+		act = 5,
+		storyAct = 2,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Collapse",
+			blocks = {
+				{ on = "AnyKill", effects = { { kind = "Strike", to = "Front", power = 0.55 } } },
+			},
+		},
+	},
+	DimensionalAnchor = {
+		name = "Dimensional Anchor",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 5,
+		storyAct = 2,
+		main = "damageReduction",
+		favored = "energyGain",
+		passive = {
+			name = "Drop Anchor",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Immune", list = { "Stun", "Freeze", "Slow" } } } },
+				{ on = "Resist", effects = { { kind = "Energy", to = "Self", amount = 6 } } },
+			},
+		},
+	},
+	PhantomExosuit = {
+		name = "Phantom Exosuit",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 5,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "dodge",
+		passive = {
+			name = "Phantom Double",
+			blocks = {
+				-- The afterimage shows itself, and one that's still standing isn't replaced: no name every 6 s.
+				{ on = "Timer", seconds = 6, loud = false, effects = { { kind = "Afterimage" } } },
+			},
+		},
+	},
+	RealitySeverer = {
+		name = "Reality Severer",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 5,
+		storyAct = 2,
+		main = "attack",
+		favored = "critDamage",
+		passive = {
+			name = "One Clean Cut",
+			blocks = {
+				{ on = "Attack", every = 8, effects = { { kind = "Mod", stat = "damage", value = 2.7 } } },
+			},
+		},
+		ability = {
+			name = "Cut the World",
+			cooldown = 26,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 2.2 },
+				{ kind = "Status", effect = "ArmorBreak", to = "Struck", strength = 0.1, seconds = 3 },
+			},
+		},
+	},
+	-- Act 2, chapter 6 (Vasp Hero, Yellowcoat).
+	PymParticleCapsule = {
+		name = "Pym Particle Capsule",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 6,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Crack the Capsule",
+			blocks = {
+				{
+					on = "HpBelow",
+					share = 0.4,
+					effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.06 } },
+				},
+			},
+		},
+	},
+	QuantumPulsePistol = {
+		name = "Quantum Pulse Pistol",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 6,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Quick Draw",
+			blocks = {
+				{ on = "Attack", first = true, effects = { { kind = "Mod", stat = "damage", value = 1.1 } } },
+			},
+		},
+	},
+	MolecularWeaveSuit = {
+		name = "Molecular Weave Suit",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 6,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Reweave",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{ kind = "Cleanse", to = "Self", count = 1 },
+						{ kind = "Heal", to = "Self", share = 0.035 },
+					},
+				},
+			},
+		},
+	},
+	PymParticleRegulator = {
+		name = "Pym Particle Regulator",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 6,
+		storyAct = 2,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Growth Dial",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = { { kind = "Stack", stat = "damage", value = 0.04, max = 0.08, scope = "Battle" } },
+				},
+			},
+		},
+	},
+	StingerGauntlet = {
+		name = "Stinger Gauntlet",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 6,
+		storyAct = 2,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Double Sting",
+			blocks = {
+				{
+					on = "Attack",
+					when = { chance = 0.25 },
+					effects = {
+						{ kind = "Strike", to = "Target", power = 0.5 },
+						{ kind = "Strike", to = "Second", power = 0.5 },
+					},
+				},
+			},
+		},
+	},
+	ColossusExosuit = {
+		name = "Colossus Exosuit",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 6,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Grow Big",
+			blocks = {
+				{ on = "OwnUltimate", effects = { { kind = "Titan", seconds = 4, power = 0.37 } } },
+			},
+		},
+	},
+	QuantumHornetStinger = {
+		name = "Quantum Hornet Stinger",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 6,
+		storyAct = 2,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Pressure Points",
+			blocks = {
+				{
+					on = "Attack",
+					every = 6,
+					effects = {
+						{ kind = "Strike", to = "Target", power = 0.4 },
+						{ kind = "Strike", to = "Target", power = 0.4 },
+						{ kind = "Strike", to = "Target", power = 0.4 },
+						{ kind = "Strike", to = "Target", power = 0.4 },
+						{ kind = "Strike", to = "Target", power = 0.4 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Shrink and Sting",
+			cooldown = 18,
+			effects = {
+				{ kind = "Hide", seconds = 1.5 },
+				{ kind = "Strike", to = "Random", power = 1.1 },
+				{ kind = "Strike", to = "Random", power = 1.1 },
+				{ kind = "Strike", to = "Random", power = 1.1 },
+				{ kind = "Strike", to = "Random", power = 1.1 },
+				{ kind = "Strike", to = "Random", power = 1.1 },
+			},
+		},
+	},
+	-- Act 2, chapter 7 (Snow Tempest, Titanium Guy, Red Dynamo).
+	SteelCombatVest = {
+		name = "Steel Combat Vest",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 7,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Fresh Plates",
+			blocks = {
+				{
+					on = "WaveStart",
+					effects = { { kind = "Status", effect = "Shield", to = "Self", strength = 0.06 } },
+				},
+			},
+		},
+	},
+	PulseCarbine = {
+		name = "Pulse Carbine",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 7,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Heads Down",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					effects = { { kind = "Status", effect = "Weaken", to = "Target", strength = 0.1, seconds = 2 } },
+				},
+			},
+		},
+	},
+	CryogenicCapacitor = {
+		name = "Cryogenic Capacitor",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 7,
+		storyAct = 2,
+		main = "energyGain",
+		favored = "special",
+		passive = {
+			name = "Cold Discharge",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = { { kind = "Status", effect = "Freeze", to = "MostHp", seconds = 0.8 } },
+				},
+			},
+		},
+	},
+	TitaniumWarplate = {
+		name = "Titanium Warplate",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 7,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Titanium Frame",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{ kind = "Immune", list = { "Freeze", "Slow" } },
+						{ kind = "Stat", stat = "maxHp", value = 0.04 },
+					},
+				},
+			},
+		},
+	},
+	AbsoluteZeroCannon = {
+		name = "Absolute Zero Cannon",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 7,
+		storyAct = 2,
+		main = "attack",
+		favored = "attackSpeed",
+		passive = {
+			name = "Brittle Cold",
+			blocks = {
+				{
+					on = "Attack",
+					every = 6,
+					effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.2, seconds = 2 } },
+				},
+				{
+					on = "Always",
+					when = { targetHas = { "Slow", "Freeze" } },
+					effects = { { kind = "Mod", stat = "damage", value = 0.16 } },
+				},
+			},
+		},
+	},
+	DynamoReactor = {
+		name = "Dynamo Reactor",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 7,
+		storyAct = 2,
+		main = "energyGain",
+		favored = "attackSpeed",
+		passive = {
+			name = "Keep It Turning",
+			blocks = {
+				{ on = "OwnUltimate", effects = { { kind = "Energy", to = "Self", amount = 16 } } },
+			},
+		},
+	},
+	CrimsonOverlordArmor = {
+		name = "Crimson Overlord Armor",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 7,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Return Volley",
+			blocks = {
+				{ on = "Hit", every = 4, effects = { { kind = "Strike", to = "AllInPlace", power = 0.55 } } },
+			},
+		},
+		ability = {
+			name = "Crimson Curtain",
+			cooldown = 24,
+			effects = {
+				{ kind = "Status", effect = "Guard", to = "Team", strength = 0.25, seconds = 4 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.04 },
+			},
+		},
+	},
+	-- Act 2, chapter 8 (Living Beam, Fire Force, Metal Monger).
+	HammerTacticalVest = {
+		name = "Hammer Tactical Vest",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 8,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Field Plate",
+			blocks = {
+				{ on = "Hit", once = "Wave", effects = { { kind = "Halve", share = 0 } } },
+			},
+		},
+	},
+	HammerPulseCarbine = {
+		name = "Hammer Pulse Carbine",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 8,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Hot Reload",
+			blocks = {
+				{ on = "Kill", effects = { { kind = "Empower", attacks = 2, value = 0.7 } } },
+			},
+		},
+	},
+	DroneCommandModule = {
+		name = "Drone Command Module",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 8,
+		storyAct = 2,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Drone Support",
+			blocks = {
+				{ on = "Timer", seconds = 4, effects = { { kind = "Strike", to = "Random", power = 0.55 } } },
+			},
+		},
+	},
+	TitanAssaultPlating = {
+		name = "Titan Assault Plating",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 8,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "attack",
+		passive = {
+			name = "Brace for It",
+			blocks = {
+				{ on = "Hit", when = { specialHit = true }, effects = { { kind = "Halve", share = 0.4 } } },
+			},
+		},
+	},
+	FirepowerSiegeCannon = {
+		name = "Firepower Siege Cannon",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 8,
+		storyAct = 2,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Siege Fire",
+			blocks = {
+				{
+					on = "Attack",
+					every = 5,
+					effects = {
+						{ kind = "Strike", to = "Back", power = 0.6 },
+						{ kind = "Status", effect = "Burn", to = "Struck", strength = 0.15, seconds = 4 },
+					},
+				},
+			},
+		},
+	},
+	LivingLaserCore = {
+		name = "Living Laser Core",
+		slot = "Accessory",
+		rarity = "Legendary",
+		act = 8,
+		storyAct = 2,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Light Sweep",
+			blocks = {
+				{ on = "Timer", seconds = 5, effects = { { kind = "Strike", to = "AllInPlace", power = 0.34 } } },
+			},
+		},
+	},
+	IronMongerWarplate = {
+		name = "Iron Monger Warplate",
+		slot = "Armor",
+		rarity = "Mythic",
+		act = 8,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "energyGain",
+		passive = {
+			name = "Market Share",
+			blocks = {
+				{
+					on = "AnyKill",
+					effects = {
+						{ kind = "Energy", to = "Self", amount = 4 },
+						{ kind = "Heal", to = "Self", share = 0.02 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Everything Must Go",
+			cooldown = 25,
+			effects = {
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "Random", power = 1 },
+				{ kind = "Strike", to = "MostHp", power = 3 },
+			},
+		},
+	},
+	-- Act 2, chapter 9 (Radioactive Guy, Aldich Kian, Ezzkil Sten, Canto).
+	InitiatesSignet = {
+		name = "Initiate's Signet",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 9,
+		storyAct = 2,
+		main = "energyGain",
+		passive = {
+			name = "First Lesson",
+			blocks = {
+				{ on = "BattleStart", effects = { { kind = "Energy", to = "Self", amount = 20 } } },
+			},
+		},
+	},
+	JadeExecutionBlade = {
+		name = "Jade Execution Blade",
+		slot = "Weapon",
+		rarity = "Rare",
+		act = 9,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Final Cut",
+			blocks = {
+				{
+					on = "Always",
+					when = { targetBelow = 0.3 },
+					effects = { { kind = "Mod", stat = "damage", value = 0.25 } },
+				},
+			},
+		},
+	},
+	TenRingsSentinelArmor = {
+		name = "Ten Rings Sentinel Armor",
+		slot = "Armor",
+		rarity = "Epic",
+		act = 9,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Sentinel's Oath",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Aura", stat = "damageTaken", value = -0.08, to = "LeastHpHero" } },
+				},
+			},
+		},
+	},
+	ExtremisReactorCore = {
+		name = "Extremis Reactor Core",
+		slot = "Accessory",
+		rarity = "Epic",
+		act = 9,
+		storyAct = 2,
+		main = "critDamage",
+		favored = "attack",
+		passive = {
+			name = "Runaway Heat",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.017, scaling = "Unhit", max = 0.17 } },
+				},
+			},
+		},
+	},
+	InfernoGauntlet = {
+		name = "Inferno Gauntlet",
+		slot = "Weapon",
+		rarity = "Legendary",
+		act = 9,
+		storyAct = 2,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Set Alight",
+			blocks = {
+				{
+					on = "Crit",
+					effects = { { kind = "Status", effect = "Burn", to = "Target", strength = 0.4, seconds = 4 } },
+				},
+			},
+		},
+	},
+	ExtremisOverlordArmor = {
+		name = "Extremis Overlord Armor",
+		slot = "Armor",
+		rarity = "Legendary",
+		act = 9,
+		storyAct = 2,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Too Hot to Touch",
+			blocks = {
+				{
+					on = "Hit",
+					cooldown = 3,
+					effects = { { kind = "Status", effect = "Burn", to = "Attacker", strength = 0.12, seconds = 3 } },
+				},
+				{ on = "Always", when = { selfBelow = 0.5 }, effects = { { kind = "Regen", share = 0.012 } } },
+			},
+		},
+	},
+	SovereignsTenRings = {
+		name = "Sovereign's Ten Rings",
+		slot = "Accessory",
+		rarity = "Mythic",
+		act = 9,
+		storyAct = 2,
+		main = "special",
+		favored = "energyGain",
+		passive = {
+			name = "All Ten",
+			blocks = {
+				{
+					on = "OwnUltimate",
+					effects = {
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+						{ kind = "Strike", to = "Random", power = 0.35 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Ten as One",
+			cooldown = 30,
+			effects = {
+				{ kind = "Strike", to = "AllInPlace", power = 2.4 },
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.06 },
 			},
 		},
 	},

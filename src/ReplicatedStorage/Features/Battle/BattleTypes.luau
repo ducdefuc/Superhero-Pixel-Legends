@@ -337,7 +337,8 @@ export type BattleEvent =
 	| { kind: "AbilityTimer", id: number, slot: GearTypes.Slot, timer: number, running: boolean }
 	-- `boss`: on an Infinite boss wave, the boss's enemy id (its cut-in names it).
 	| { kind: "WaveStart", wave: number, boss: string? }
-	| { kind: "WaveCleared", wave: number }
+	-- `coming`: the next wave's enemy ids, so the client can have their pictures ready.
+	| { kind: "WaveCleared", wave: number, coming: { string } }
 	| { kind: "Defeat", wave: number, restartWave: number }
 	-- Revives (docs/MONETIZATION.md): the whole team fell and the battle waits up to `seconds` for a
 	-- REVIVE costing `cost` Infinity Gems (`used` of `most` revives had so far); then how it ended.

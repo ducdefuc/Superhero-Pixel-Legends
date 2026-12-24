@@ -2,6 +2,8 @@
 reads them from.
 
     python tools/sprites/build.py cut               cut frames into build/sprites/ (+ preview.png)
+    python tools/sprites/build.py cut Klav gear     cut only these fighters, pets and backgrounds (and "gear",
+                                                    "eggs" or "emblems"); the rest keep their last cut
     python tools/sprites/build.py record <map.json> save uploaded asset ids ({"<url or file>": "rbxassetid://..."})
     python tools/sprites/build.py luau              write src/ReplicatedStorage/Features/Sprites/SpriteSheets.luau
 
@@ -57,6 +59,11 @@ MAX_IMAGE = 1024
 HERO_COLORS = 64
 EFFECT_COLORS = 32
 BACKGROUND_COLORS = 96
+# Where a background's "floor" line is moved up to, as a share of its height from the top, unless it
+# says its own "floorTop". The fighters' upper row stands at 0.693 (BattleLayout.ROW_FEET_Y): on a map
+# whose floor begins lower than about 0.67 they stand on the wall and look like they're floating. Act
+# 1's maps, drawn for those rows, begin theirs at 0.61 to 0.67.
+FLOOR_TOP = 0.625
 # Pixels with less alpha than this become fully transparent, the rest fully solid.
 SOLID_ALPHA = 128
 # Whether the fighters', pets' and effects' battle images go through the pixel filter (hard edges,
@@ -430,6 +437,18 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
         # game turns them toward the target, and it expects effects to point right.
         pieces = [np.ascontiguousarray(piece[:, ::-1]) for piece in pieces]
     effect = cut(fx_rgba, fx_labels, ids_of(hero["effect"]))
+    # Shots are turned toward their target in the game; a melee strike, a burst and a special's fan
+    # or slam are shown as they are. `mirror` names the ones of those that point somewhere, for a
+    # fighter facing left ("effect", "hitEffect" or an ultimate piece).
+    mirror = hero.get("mirror", [])
+    unknown = sorted(set(mirror) - {"effect", "hitEffect", *hero.get("ultimateEffects", {})})
+    if unknown:
+        raise ValueError(f"{hero_id}: mirror names {unknown}, which it doesn't have")
+
+    def turned(name: str, piece: np.ndarray) -> np.ndarray:
+        return np.ascontiguousarray(piece[:, ::-1]) if name in mirror else piece
+
+    effect = turned("effect", effect)
 
     # Scale that makes the first idle frame heroHeight pixels tall (times the hero's displayScale).
     display_scale = hero.get("displayScale", 1.0)
@@ -471,7 +490,7 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     }
     if "hitEffect" in hero:
         # A ranged hero's burst on the target when the shot lands.
-        hit = cut(fx_rgba, fx_labels, ids_of(hero["hitEffect"]))
+        hit = turned("hitEffect", cut(fx_rgba, fx_labels, ids_of(hero["hitEffect"])))
         hit_palette = palette_of(solid_pixels([hit]), EFFECT_COLORS)
         hit = repixelate(hit, fx_factor * effect_scale(hero, "hitEffect", hit, fx_factor, body, 1.0), hit_palette)
         entry["hitEffect"] = save(hit, out, f"{hero_id}HitEffect.png")
@@ -479,7 +498,7 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
         heights = spec.get("ultimateEffectHeights", {})
         widths = spec.get("ultimateEffectWidths", {})
         for name, value in spec.get("ultimateEffects", {}).items():
-            piece = cut_value(sheet_rgba, sheet_labels, value)
+            piece = turned(name, cut_value(sheet_rgba, sheet_labels, value))
             piece_palette = palette_of(solid_pixels([piece]), EFFECT_COLORS)
             # A piece listed in ultimateEffectHeights (or ultimateEffectWidths) is drawn that many
             # times the hero's height tall (or wide) in the battle, however big the sheet draws it;
@@ -772,14 +791,19 @@ def cut_gear(gear: dict, out: Path) -> dict:
             cells[row * columns + column].append(part.id)
         # A null item is a cell that isn't a gear piece (a World Boss sheet's loot bag, which
         # tools/ui/make_world_boss_art.py cuts for the BAG): it's skipped and takes no square.
-        placed = [(index, item_id) for index, item_id in enumerate(items) if item_id is not None]
+        # An item named in two cells is one piece drawn in two halves (a pair of gauntlets).
+        placed: dict[str, list[int]] = {}
+        for index, item_id in enumerate(items):
+            if item_id is not None:
+                placed.setdefault(item_id, []).append(index)
         atlas_cols = math.ceil(math.sqrt(len(placed)))
         atlas_rows = math.ceil(len(placed) / atlas_cols)
         atlas = np.zeros((cell * atlas_rows, cell * atlas_cols, 4), dtype=np.uint8)
-        for square, (index, item_id) in enumerate(placed):
-            if not cells[index]:
-                raise ValueError(f"gear sheet {atlas_name}: nothing drawn in cell {index + 1} ({item_id})")
-            art = fit(cut(rgba, labels, cells[index]))
+        for square, (item_id, drawn) in enumerate(placed.items()):
+            for index in drawn:
+                if not cells[index]:
+                    raise ValueError(f"gear sheet {atlas_name}: nothing drawn in cell {index + 1} ({item_id})")
+            art = fit(cut(rgba, labels, [part for index in drawn for part in cells[index]]))
             art_height, art_width = art.shape[:2]
             x = (square % atlas_cols) * cell + (cell - art_width) // 2
             y = (square // atlas_cols) * cell + (cell - art_height) // 2
@@ -845,19 +869,43 @@ def cut_emblems(emblems: dict, out: Path) -> dict:
     return entry
 
 
-def cut_background(source: str, grid: dict) -> np.ndarray:
+def raise_floor(image: Image.Image, floor: float, top: float, size: tuple[int, int]) -> Image.Image:
+    """The picture at `size` with its floor, which begins `floor` of the way down, beginning `top` of the
+    way down instead: what stands on it moves up unscaled (its top edge is cut off), and the floor is
+    stretched down to the bottom edge."""
+    width, height = image.size
+    line = floor * height
+    cut = round(top * size[1])
+    above = line - cut * height / size[1]
+    if above < 0:
+        raise ValueError(f"the floor begins at {floor}, already higher than {top}")
+    raised = Image.new("RGB", size)
+    raised.paste(image.resize((size[0], cut), Image.BOX, box=(0, above, width, line)), (0, 0))
+    raised.paste(image.resize((size[0], size[1] - cut), Image.BOX, box=(0, line, width, height)), (0, cut))
+    return raised
+
+
+def cut_background(background: dict, grid: dict) -> np.ndarray:
     """The background at the grid's size (canvasHeight tall and 16:9, cropped to fit), or at a whole
     fraction of it when that would be wider than MAX_IMAGE, so each of its pixels covers a whole
-    number of grid pixels."""
+    number of grid pixels. One with a "floor" (how far down its picture the floor begins) has that
+    floor raised to FLOOR_TOP, or to its own "floorTop", so the fighters stand on it."""
     height = next(grid["canvasHeight"] // n for n in range(1, 100) if round(grid["canvasHeight"] // n * 16 / 9) <= MAX_IMAGE)
     size = (round(height * 16 / 9), height)
-    image = ImageOps.fit(Image.open(ROOT / source).convert("RGB"), size, method=Image.BOX)
+    image = Image.open(ROOT / background["source"]).convert("RGB")
+    if "floor" in background:
+        image = raise_floor(image, background["floor"], background.get("floorTop", FLOOR_TOP), size)
+    else:
+        image = ImageOps.fit(image, size, method=Image.BOX)
     pixels = np.asarray(image).reshape(-1, 3)
     snapped = snap(pixels, palette_of(pixels, BACKGROUND_COLORS))
     return snapped.reshape(size[1], size[0], 3)
 
 
-def cut_all(config: dict, out: Path) -> None:
+def cut_all(config: dict, out: Path, only: set[str] | None = None) -> None:
+    """Cuts everything in heroes.json. With `only`, cuts just the fighters, pets and backgrounds it
+    names (and "gear", "eggs" or "emblems" if it names them): the others keep their last cut and their
+    files aren't touched, so pictures swapped by hand after a cut (stash/blood) stay as they are."""
     global PIXEL_FILTER
     grid = config["pixelGrid"]
     PIXEL_FILTER = grid.get("filter", True)
@@ -877,7 +925,28 @@ def cut_all(config: dict, out: Path) -> None:
     ratio = grid["canvasHeight"] / previous.get("canvasPixels", grid["canvasHeight"])
     if ratio != 1 and (ratio < 1 or ratio != int(ratio)):
         raise ValueError(f"pixelGrid can only grow by a whole number of times while cuts are kept (x{ratio:g})")
+    if only is not None:
+        known = {"gear", "eggs", "emblems"}
+        for group in ("heroes", "enemies", "pets", "backgrounds"):
+            known |= set(config.get(group, {}))
+        if only - known:
+            raise ValueError(f"nothing in heroes.json is called {sorted(only - known)}")
+        if ratio != 1:
+            raise ValueError("pixelGrid changed: cut everything, not only some")
     first_frames: list[np.ndarray] = []
+
+    def keeps(group: str, item_id: str | None = None) -> bool:
+        """Whether this one keeps its last cut because `only` doesn't name it (then it's copied)."""
+        if only is None or (item_id or group) in only:
+            return False
+        kept = previous.get(group, {})
+        if item_id is not None and item_id not in kept or not kept:
+            raise ValueError(f"{item_id or group} was never cut: name it too")
+        if item_id is None:
+            manifest[group] = kept
+        else:
+            manifest[group][item_id] = kept[item_id]
+        return True
 
     def last_cut(group: str, item_id: str, source: str) -> dict:
         kept = previous.get(group, {}).get(item_id)
@@ -888,6 +957,8 @@ def cut_all(config: dict, out: Path) -> None:
 
     for group in ("heroes", "enemies"):
         for fighter_id, fighter in config.get(group, {}).items():
+            if keeps(group, fighter_id):
+                continue
             if (ROOT / fighter["source"]).exists():
                 entry, sheets, frames = cut_fighter(fighter_id, fighter, grid, out)
                 first = frames[0]
@@ -904,6 +975,8 @@ def cut_all(config: dict, out: Path) -> None:
     pet_previews: list[tuple[str, list[np.ndarray], dict]] = []
     pet_frames: list[tuple[str, np.ndarray, bool]] = []
     for pet_id, pet in config.get("pets", {}).items():
+        if keeps("pets", pet_id):
+            continue
         if (ROOT / pet["source"]).exists():
             entry, sheets, frames = cut_pet(pet_id, pet, grid, config["petSize"], out)
             first = frames[0]
@@ -917,7 +990,7 @@ def cut_all(config: dict, out: Path) -> None:
         pet_previews.append((pet_id, sheets, entry))
         pet_frames.append((pet_id, first, entry["flies"]))
 
-    if "eggs" in config:
+    if "eggs" in config and not keeps("eggs"):
         eggs = config["eggs"]
         if (ROOT / eggs["source"]).exists() and (ROOT / eggs["plain"]).exists():
             manifest["eggs"] = cut_eggs(eggs, out)
@@ -928,7 +1001,7 @@ def cut_all(config: dict, out: Path) -> None:
             print(f"WARNING: eggs: {missing} is gone, so the eggs' last cut (and upload) is kept")
             manifest["eggs"] = previous["eggs"]
 
-    if "gear" in config:
+    if "gear" in config and not keeps("gear"):
         gear = config["gear"]
         missing = [act["source"] for act in gear["acts"] if not (ROOT / act["source"]).exists()]
         if not missing:
@@ -939,7 +1012,7 @@ def cut_all(config: dict, out: Path) -> None:
             print(f"WARNING: gear: {missing[0]} is gone, so the gear's last cut (and upload) is kept")
             manifest["gear"] = previous["gear"]
 
-    if "emblems" in config:
+    if "emblems" in config and not keeps("emblems"):
         emblems = config["emblems"]
         if (ROOT / emblems["source"]).exists():
             manifest["emblems"] = cut_emblems(emblems, out)
@@ -951,8 +1024,10 @@ def cut_all(config: dict, out: Path) -> None:
 
     backgrounds: list[np.ndarray] = []
     for background_id, background in config["backgrounds"].items():
+        if keeps("backgrounds", background_id):
+            continue
         if (ROOT / background["source"]).exists():
-            image = cut_background(background["source"], grid)
+            image = cut_background(background, grid)
             manifest["backgrounds"][background_id] = {"image": save(image, out, f"{background_id}.png")}
         else:
             entry = last_cut("backgrounds", background_id, background["source"])
@@ -962,7 +1037,10 @@ def cut_all(config: dict, out: Path) -> None:
         print(f"{background_id}: {image.shape[1]}x{image.shape[0]}")
 
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
-    write_preview(previews, out)
+    if previews:
+        write_preview(previews, out)
+    if only is not None:
+        return
     if pet_previews:
         write_preview(pet_previews, out, "pets-preview.png")
     if backgrounds:
@@ -1312,7 +1390,7 @@ def write_luau() -> None:
 def main() -> None:
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     if command == "cut":
-        cut_all(json.loads(CONFIG.read_text()), OUT)
+        cut_all(json.loads(CONFIG.read_text()), OUT, set(sys.argv[2:]) or None)
     elif command == "record" and len(sys.argv) == 3:
         record(sys.argv[2])
     elif command == "luau":

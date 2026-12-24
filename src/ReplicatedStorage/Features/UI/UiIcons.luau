@@ -53,6 +53,16 @@ local UiIcons = {
 		LiveWire = "rbxassetid://75974550407453",
 		ServoCore = "rbxassetid://95500699242827",
 		OscorpIsotope = "rbxassetid://76379284013859",
+		-- Act 2.
+		VibraniumShard = "rbxassetid://92996703207388",
+		IronwoodSplinter = "rbxassetid://131779487162810",
+		KineticBead = "rbxassetid://82769220770257",
+		TurbineBlade = "rbxassetid://105477251505493",
+		PhasePrism = "rbxassetid://119814814246647",
+		PymDust = "rbxassetid://81492268801833",
+		TitaniumIngot = "rbxassetid://96758603396719",
+		TargetingChip = "rbxassetid://88566849601346",
+		RingFragment = "rbxassetid://128732586816903",
 	} :: { [string]: string },
 	-- The owner's dap-up, copied pixel for pixel (tools/ui/make_icons.py): Hero Bond buttons.
 	Bond = "rbxassetid://101542324141659",
@@ -109,7 +119,7 @@ local UiIcons = {
 	Status = {
 		Burn = "rbxassetid://124529102357520",
 		Poison = "rbxassetid://140521539168954",
-		Bleed = "rbxassetid://116402097415470",
+		Bleed = "rbxassetid://74347559052010",
 		Freeze = "rbxassetid://112835091445655",
 		Stun = "rbxassetid://96141212845698",
 		TimeStop = "rbxassetid://74074473010243",
@@ -140,7 +150,7 @@ local UiIcons = {
 		BossRush = "rbxassetid://89217439914912",
 		Crisis = "rbxassetid://129881275084763",
 		-- The ORIGIN BOSS card (tools/ui/make_origin_boss_art.py): the six bosses before the origin ring.
-		OriginBoss = "rbxassetid://99829616835691",
+		OriginBoss = "rbxassetid://111911722773283",
 		-- The WORLD BOSS card (tools/ui/make_world_boss_art.py): the three bosses before a ring in their colors.
 		WorldBoss = "rbxassetid://72426486445561",
 	} :: { [string]: string },
@@ -255,7 +265,7 @@ local UiIcons = {
 		} :: { [string]: string },
 		Bosses = {
 			ml = "rbxassetid://132174731615707",
-			tl = "rbxassetid://83928996493093",
+			tl = "rbxassetid://86998266080166",
 			tr = "rbxassetid://120852655636913",
 			mr = "rbxassetid://132919959438908",
 			br = "rbxassetid://74579354782806",

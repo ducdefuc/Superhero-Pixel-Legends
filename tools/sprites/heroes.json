@@ -6843,7 +6843,7 @@
         "drones": 1.08
       }
     },
-    "Shukri_A": {
+    "PantherHero_A": {
       "source": "src/assets/Ascended_Heroes/shukri_A.png",
       "alpha": 128,
       "dilate": 1,
@@ -8958,7 +8958,7 @@
       },
       "ultimateEffectWidths": {}
     },
-    "PantherHero_A": {
+    "Shukri_A": {
       "source": "src/assets/Ascended_Heroes/panther_hero_A.png",
       "alpha": 128,
       "dilate": 1,
@@ -15095,6 +15095,1753 @@
       },
       "displayScale": 1.55,
       "flip": true
+    },
+    "VibraniumSmuggler": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_1/chapter1_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectHeight": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "SmugglerEnforcer": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_1/chapter1_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 13,
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.1,
+      "flip": true
+    },
+    "ArmsDealer": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_1/chapter1_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        15,
+        16
+      ],
+      "attack": 17,
+      "hit": 18,
+      "death": 19,
+      "effect": 20,
+      "effectWidth": 0.4,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": 21
+      },
+      "ultimateEffectWidths": {
+        "buff": 1.0
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "Klav": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_1/chapter1_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        10,
+        9,
+        11,
+        20,
+        21
+      ],
+      "effectWidth": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": 15,
+      "hitEffectHeight": 0.7,
+      "ultimateEffects": {
+        "fan": [
+          28,
+          29
+        ],
+        "card": 43,
+        "burst": 47
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.0,
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 0.6
+      },
+      "mirror": [
+        "hitEffect",
+        "burst"
+      ],
+      "displayScale": 1.3,
+      "flip": true,
+      "extraEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Ability_Scenes/white_noise.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "wall": [
+            2,
+            3,
+            4
+          ],
+          "static": [
+            1,
+            5
+          ]
+        },
+        "ultimateEffectHeights": {
+          "wall": 1.1026,
+          "static": 0.3333
+        }
+      }
+    },
+    "JabariWarrior": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_2/chapter2_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.98,
+      "flip": true
+    },
+    "JabariBrute": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_2/chapter2_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 13,
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        14,
+        15
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.15,
+      "flip": true
+    },
+    "JabariShaman": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_2/chapter2_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        16,
+        17
+      ],
+      "attack": 18,
+      "hit": 19,
+      "death": 20,
+      "effect": [
+        21,
+        22
+      ],
+      "effectWidth": 0.32,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": 23
+      },
+      "ultimateEffectWidths": {
+        "buff": 1.0
+      },
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "MpakuBoss": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_2/chapter2_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "fan": [
+          33,
+          39
+        ],
+        "slam": 37
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.25
+      },
+      "ultimateEffectWidths": {
+        "slam": 0.85
+      },
+      "mirror": [
+        "effect",
+        "fan"
+      ],
+      "displayScale": 1.4,
+      "flip": true,
+      "extraEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Ability_Scenes/godpeak_falls.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "peak": 17,
+          "snow": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            18
+          ]
+        },
+        "ultimateEffectHeights": {
+          "peak": 1.1786,
+          "snow": 0.5595
+        }
+      }
+    },
+    "RogueWakandan": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_3/chapter3_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.55,
+      "mirror": [
+        "effect",
+        "hitEffect"
+      ],
+      "displayScale": 0.97,
+      "flip": true
+    },
+    "VibraniumGuardian": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_3/chapter3_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 14,
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        15,
+        13,
+        16,
+        17,
+        18,
+        19
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect",
+        "hitEffect"
+      ],
+      "displayScale": 1.1,
+      "flip": true
+    },
+    "WakandanTechnician": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_3/chapter3_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        20,
+        21
+      ],
+      "attack": 22,
+      "hit": 23,
+      "death": 24,
+      "effect": [
+        26,
+        27
+      ],
+      "effectWidth": 0.45,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.45,
+      "ultimateEffects": {
+        "buff": [
+          25,
+          28,
+          29,
+          30
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "mirror": [
+        "hitEffect"
+      ],
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "DeathMongerBoss": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_3/chapter3_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          8,
+          1,
+          9,
+          10,
+          11,
+          12,
+          35,
+          36,
+          37,
+          38
+        ],
+        [
+          13,
+          2,
+          14,
+          15,
+          16,
+          17,
+          39,
+          40,
+          41
+        ]
+      ],
+      "attack": [
+        18,
+        3,
+        19,
+        20,
+        21,
+        22,
+        42,
+        43
+      ],
+      "ultimate": [
+        23,
+        4,
+        5,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "hit": [
+        31,
+        6,
+        7,
+        30,
+        32,
+        33,
+        34,
+        49,
+        50
+      ],
+      "death": 51,
+      "effect": 61,
+      "effectHeight": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": 62,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "fan": [
+          87,
+          88
+        ],
+        "card": [
+          89,
+          90
+        ],
+        "burst": [
+          97,
+          85,
+          86,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fan": 0.9,
+        "burst": 0.95
+      },
+      "ultimateEffectWidths": {
+        "card": 0.7
+      },
+      "mirror": [
+        "effect",
+        "hitEffect",
+        "fan"
+      ],
+      "displayScale": 1.3,
+      "flip": true,
+      "extraEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Ability_Scenes/daybreak.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "dawn": 1
+        },
+        "ultimateEffectHeights": {
+          "dawn": 1.0
+        }
+      }
+    },
+    "IndustrialTrooper": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_4/chapter4_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 7,
+      "effectWidth": 0.35,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        8,
+        6,
+        9,
+        10
+      ],
+      "hitEffectHeight": 0.5,
+      "displayScale": 0.98,
+      "flip": true
+    },
+    "PoweredExosuit": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_4/chapter4_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        11,
+        12
+      ],
+      "attack": 13,
+      "hit": 14,
+      "death": 15,
+      "effect": 16,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        17,
+        18
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.18,
+      "flip": true
+    },
+    "ArmorEngineer": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_4/chapter4_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        19,
+        20
+      ],
+      "attack": 21,
+      "hit": 22,
+      "death": 23,
+      "effect": [
+        27,
+        26
+      ],
+      "effectWidth": 0.36,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        8,
+        6,
+        9,
+        10
+      ],
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": [
+          28,
+          24,
+          25,
+          29,
+          30
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.85
+      },
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "Whirlgust": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_4/chapter4_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 23,
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 39,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "slam": 14
+      },
+      "ultimateEffectHeights": {
+        "slam": 1.1
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.25,
+      "flip": true
+    },
+    "WhipHero": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_4/chapter4_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        11,
+        7,
+        8,
+        12
+      ],
+      "effectWidth": 1.0,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        17,
+        16,
+        18
+      ],
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "fan": 45,
+        "card": [
+          47,
+          48
+        ],
+        "burst": 46
+      },
+      "ultimateEffectHeights": {
+        "fan": 0.9,
+        "burst": 0.65
+      },
+      "ultimateEffectWidths": {
+        "card": 0.6
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.35,
+      "flip": true,
+      "extraEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Ability_Scenes/whiplash.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "whip": 1,
+          "coil": 2
+        },
+        "ultimateEffectHeights": {
+          "whip": 0.3333,
+          "coil": 0.6173
+        }
+      }
+    },
+    "PhaseOperative": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_5/chapter5_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        2,
+        3
+      ],
+      "attack": 4,
+      "hit": [
+        5,
+        1,
+        6
+      ],
+      "death": 7,
+      "effect": 8,
+      "effectHeight": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        9,
+        10,
+        11
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "QuantumGuardian": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_5/chapter5_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        13,
+        14
+      ],
+      "attack": 15,
+      "hit": [
+        16,
+        12,
+        17
+      ],
+      "death": 18,
+      "effect": 21,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        22,
+        19,
+        20,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "hitEffectHeight": 0.6,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.12,
+      "flip": true
+    },
+    "QuantumTechnician": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_5/chapter5_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        29,
+        30
+      ],
+      "attack": 31,
+      "hit": [
+        32,
+        28,
+        33
+      ],
+      "death": 34,
+      "effect": [
+        36,
+        35
+      ],
+      "effectWidth": 0.36,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        9,
+        10,
+        11
+      ],
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": 37
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "BeatleHero": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_5/chapter5_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        18,
+        16,
+        17,
+        19,
+        20
+      ],
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "card": [
+          53,
+          60
+        ],
+        "burst": [
+          48,
+          45,
+          49,
+          50,
+          61,
+          64,
+          65
+        ]
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 0.8
+      },
+      "mirror": [
+        "burst"
+      ],
+      "displayScale": 1.2,
+      "flip": true
+    },
+    "Phantom": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_5/chapter5_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        13,
+        12,
+        14
+      ],
+      "effectWidth": 0.45,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        19,
+        7,
+        20,
+        21,
+        22
+      ],
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "fan": [
+          31,
+          32
+        ],
+        "card": [
+          45,
+          37,
+          39,
+          40,
+          44,
+          55,
+          56,
+          59
+        ],
+        "burst": [
+          48,
+          49,
+          61
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.2,
+        "burst": 0.6
+      },
+      "ultimateEffectWidths": {
+        "card": 0.6
+      },
+      "mirror": [
+        "hitEffect"
+      ],
+      "displayScale": 1.3,
+      "flip": true,
+      "extraEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Ability_Scenes/cut_the_world.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "rift": 1
+        },
+        "ultimateEffectHeights": {
+          "rift": 0.2692
+        }
+      }
+    },
+    "PymSoldier": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter6_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectWidth": 0.35,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.5,
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "EnlargedTrooper": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter6_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 13,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.45,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.2,
+      "flip": true
+    },
+    "PymScientist": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter6_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        15,
+        16
+      ],
+      "attack": 17,
+      "hit": 18,
+      "death": 19,
+      "effect": 20,
+      "effectWidth": 0.28,
+      "effectHeightScale": 1,
+      "hitEffect": 20,
+      "hitEffectHeight": 0.45,
+      "ultimateEffects": {
+        "buff": 21
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "VaspHero": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter6_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        15,
+        13,
+        14,
+        25
+      ],
+      "effectWidth": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": 18,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "card": 41,
+        "burst": 79
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.75
+      },
+      "ultimateEffectWidths": {
+        "card": 0.55
+      },
+      "mirror": [
+        "hitEffect",
+        "burst"
+      ],
+      "displayScale": 1.2,
+      "flip": true
+    },
+    "Yellowcoat": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter6_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectWidth": 0.45,
+      "effectHeightScale": 1,
+      "hitEffect": 13,
+      "hitEffectHeight": 0.55,
+      "ultimateEffects": {
+        "card": [
+          24,
+          22,
+          23,
+          28
+        ],
+        "burst": 41
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.75
+      },
+      "ultimateEffectWidths": {
+        "card": 0.65
+      },
+      "displayScale": 1.45,
+      "flip": true
+    },
+    "ArmoredSoldier": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_7/chapter7_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectWidth": 0.35,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.5,
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "HeavyAssaultArmor": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_7/chapter7_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 13,
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.18,
+      "flip": true
+    },
+    "EnergyTechnician": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_7/chapter7_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        15,
+        16
+      ],
+      "attack": 17,
+      "hit": 18,
+      "death": 19,
+      "effect": 20,
+      "effectWidth": 0.25,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "buff": 21
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "SnowTempest": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_7/chapter7_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        11,
+        10
+      ],
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        13,
+        7,
+        14,
+        15,
+        16,
+        20
+      ],
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "fan": [
+          35,
+          28,
+          29,
+          30,
+          42,
+          45,
+          50,
+          52
+        ],
+        "slam": 31
+      },
+      "ultimateEffectHeights": {
+        "fan": 0.9,
+        "slam": 0.95
+      },
+      "displayScale": 1.25,
+      "flip": true
+    },
+    "TitaniumGuy": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_7/chapter7_elite_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectHeight": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "slam": [
+          26,
+          27,
+          33
+        ]
+      },
+      "ultimateEffectWidths": {
+        "slam": 1.1
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.4,
+      "flip": true
+    },
+    "RedDynamo": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_7/chapter7_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectWidth": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 11,
+      "hitEffectHeight": 0.7,
+      "ultimateEffects": {
+        "fan": 20,
+        "card": 18,
+        "burst": 31
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.15,
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 0.6
+      },
+      "displayScale": 1.45,
+      "flip": true,
+      "extraEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Ability_Scenes/crimson_curtain.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "plate": 1
+        },
+        "ultimateEffectHeights": {
+          "plate": 0.3908
+        }
+      }
+    },
+    "HammerCombatDrone": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_8/chapter8_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectWidth": 0.38,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.48,
+      "displayScale": 0.95,
+      "flip": true
+    },
+    "HeavyHammerDrone": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_8/chapter8_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": 13,
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.55,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.18,
+      "flip": true
+    },
+    "MaintenanceDrone": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_8/chapter8_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        15,
+        16
+      ],
+      "attack": 17,
+      "hit": 18,
+      "death": 19,
+      "effect": 20,
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.42,
+      "ultimateEffects": {
+        "buff": [
+          21,
+          22
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.85
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "LivingBeam": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_8/chapter8_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        10,
+        11
+      ],
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "fan": 26,
+        "card": 30,
+        "burst": 32
+      },
+      "ultimateEffectHeights": {
+        "fan": 0.9,
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 1.0
+      },
+      "mirror": [
+        "fan"
+      ],
+      "displayScale": 1.25,
+      "flip": true
+    },
+    "FireForce": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_8/chapter8_elite_2.png",
+      "alpha": 128,
+      "dilate": 0,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 15,
+      "effectWidth": 0.42,
+      "effectHeightScale": 1,
+      "hitEffect": 20,
+      "hitEffectHeight": 0.55,
+      "ultimateEffects": {
+        "card": 39,
+        "burst": [
+          53,
+          54,
+          64,
+          65
+        ]
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.85
+      },
+      "ultimateEffectWidths": {
+        "card": 0.55
+      },
+      "displayScale": 1.4,
+      "flip": true
+    },
+    "MetalMonger": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_8/chapter8_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        9,
+        8,
+        12
+      ],
+      "effectWidth": 0.9,
+      "effectHeightScale": 1,
+      "hitEffect": 15,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "card": 43,
+        "burst": 45
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.65
+      },
+      "ultimateEffectWidths": {
+        "card": 0.65
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.5,
+      "flip": true
+    },
+    "ExtremisSoldier": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.55,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "ExtremisBrute": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        8,
+        9
+      ],
+      "attack": 10,
+      "hit": 11,
+      "death": 12,
+      "effect": [
+        15,
+        16
+      ],
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        21,
+        13,
+        14,
+        17,
+        18,
+        19,
+        20
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.15,
+      "flip": true
+    },
+    "ExtremisScientist": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_enemies.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        22,
+        23
+      ],
+      "attack": 24,
+      "hit": 25,
+      "death": 26,
+      "effect": [
+        29,
+        30,
+        31
+      ],
+      "effectWidth": 0.3,
+      "effectHeightScale": 1,
+      "hitEffect": 7,
+      "hitEffectHeight": 0.45,
+      "ultimateEffects": {
+        "buff": [
+          27,
+          28,
+          32,
+          33,
+          34,
+          35
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "displayScale": 0.94,
+      "flip": true
+    },
+    "TenRingsWarrior": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter_9_enemies_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "hit": 4,
+      "death": 5,
+      "effect": 6,
+      "effectHeight": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "hitEffectHeight": 0.5,
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.0,
+      "flip": true
+    },
+    "TenRingsGuardian": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter_9_enemies_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        12,
+        13
+      ],
+      "attack": 14,
+      "hit": 15,
+      "death": 16,
+      "effect": 17,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 18,
+      "hitEffectHeight": 0.6,
+      "mirror": [
+        "effect",
+        "hitEffect"
+      ],
+      "displayScale": 1.12,
+      "flip": true
+    },
+    "TenRingsMystic": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter_9_enemies_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        19,
+        20
+      ],
+      "attack": 21,
+      "hit": 22,
+      "death": 23,
+      "effect": 24,
+      "effectWidth": 0.28,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "hitEffectHeight": 0.45,
+      "ultimateEffects": {
+        "buff": [
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
+        ]
+      },
+      "ultimateEffectHeights": {
+        "buff": 0.9
+      },
+      "displayScale": 0.96,
+      "flip": true
+    },
+    "RadioactiveGuy": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_elite.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "fan": 22,
+        "card": [
+          25,
+          23,
+          24
+        ],
+        "burst": 48
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.0,
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 0.5
+      },
+      "displayScale": 1.3,
+      "flip": true
+    },
+    "AldichKian": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_boss.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 11,
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        16,
+        8
+      ],
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "fan": 29,
+        "slam": [
+          36,
+          33,
+          34,
+          35,
+          37,
+          41,
+          42
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.15,
+        "slam": 1.0
+      },
+      "mirror": [
+        "effect"
+      ],
+      "displayScale": 1.3,
+      "flip": true
+    },
+    "EzzkilSten": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_elite_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 9,
+      "effectWidth": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "card": 20,
+        "burst": 25
+      },
+      "ultimateEffectHeights": {
+        "burst": 0.9
+      },
+      "ultimateEffectWidths": {
+        "card": 0.75
+      },
+      "displayScale": 1.2,
+      "flip": true
+    },
+    "Canto": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_boss_2.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 10,
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        20,
+        7,
+        8,
+        18,
+        19,
+        21,
+        31,
+        32,
+        35,
+        36
+      ],
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "fan": [
+          50,
+          51
+        ],
+        "card": [
+          52,
+          53,
+          68,
+          89
+        ],
+        "burst": [
+          73,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          71,
+          72,
+          74,
+          75,
+          91,
+          92,
+          93,
+          94,
+          95
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fan": 1.15,
+        "burst": 0.8
+      },
+      "ultimateEffectWidths": {
+        "card": 0.7
+      },
+      "displayScale": 1.35,
+      "flip": true
     }
   },
   "petSize": {
@@ -16563,6 +18310,142 @@
           "DemisesPlate",
           "DemisesAmulet"
         ]
+      },
+      {
+        "atlas": "Act2Chapter1",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_1/chapter1_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "VibraniumPulseRifle",
+          "VibraniumAegisArmor",
+          "SonicAmplifier",
+          "ResonanceWarplate",
+          "SonicRuptureGauntlet",
+          "SingularityResonator",
+          "OmegaResonanceCannon"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter2",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_2/chapter2_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "IronwoodWarSpear",
+          "FrostguardCuirass",
+          "AvalancheFangPendant",
+          "MountainbreakerMaul",
+          "ApexWarMask",
+          "HeartOfTheMountain",
+          "GodpeakCleaver"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter3",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_3/chapter3_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "KineticFang",
+          "VibraniumAegis",
+          "PulseConduit",
+          "Thunderclaw",
+          "TyrantsCarapace",
+          "HeartOfTheEclipse",
+          "SpearOfTheEternalDawn"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter4",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_4/chapter4_items.png",
+        "columns": 4,
+        "rows": 2,
+        "items": [
+          "ForgeGuardVest",
+          "Rivetbreaker",
+          "ArcCapacitor",
+          "TitanframeArmor",
+          "CycloneBlades",
+          "OverdriveReactor",
+          "ThunderlashGauntlets",
+          "ThunderlashGauntlets"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter5",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_5/chapter5_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "PhaseVisor",
+          "QuantumDagger",
+          "PhaseweaveSuit",
+          "GravimetricGauntlet",
+          "DimensionalAnchor",
+          "PhantomExosuit",
+          "RealitySeverer"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter6",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter6_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "PymParticleCapsule",
+          "QuantumPulsePistol",
+          "MolecularWeaveSuit",
+          "PymParticleRegulator",
+          "StingerGauntlet",
+          "ColossusExosuit",
+          "QuantumHornetStinger"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter7",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_7/chapter7_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "SteelCombatVest",
+          "PulseCarbine",
+          "CryogenicCapacitor",
+          "TitaniumWarplate",
+          "AbsoluteZeroCannon",
+          "DynamoReactor",
+          "CrimsonOverlordArmor"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter8",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_8/chapter8_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "HammerTacticalVest",
+          "HammerPulseCarbine",
+          "DroneCommandModule",
+          "TitanAssaultPlating",
+          "FirepowerSiegeCannon",
+          "LivingLaserCore",
+          "IronMongerWarplate"
+        ]
+      },
+      {
+        "atlas": "Act2Chapter9",
+        "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_items.png",
+        "columns": 5,
+        "rows": 2,
+        "items": [
+          "InitiatesSignet",
+          "JadeExecutionBlade",
+          "TenRingsSentinelArmor",
+          "ExtremisReactorCore",
+          "InfernoGauntlet",
+          "ExtremisOverlordArmor",
+          "SovereignsTenRings"
+        ]
       }
     ]
   },
@@ -16691,6 +18574,42 @@
     },
     "CelestialArishMap": {
       "source": "src/assets/Boss_Rush/celestial_arish_map.png"
+    },
+    "VibraniumVault": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_1/chapter1_map.png"
+    },
+    "JabariGate": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_2/chapter2_map.png",
+      "floor": 0.692
+    },
+    "WakandanGate": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_3/chapter3_map.png",
+      "floor": 0.708
+    },
+    "TurbinePlant": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_4/chapter4_map.png",
+      "floor": 0.712
+    },
+    "QuantumLab": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_5/chapter5_map.png"
+    },
+    "PymReactor": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter_6.png",
+      "floor": 0.677
+    },
+    "ArmsFactory": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_7/chapter7_map.png"
+    },
+    "DroneFactory": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_8/chapter8_map.png"
+    },
+    "ExtremisLab": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_map.png"
+    },
+    "TenRingsTemple": {
+      "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_map_2.png",
+      "floor": 0.74,
+      "floorTop": 0.64
     }
   }
 }

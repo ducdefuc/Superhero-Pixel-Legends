@@ -120,16 +120,15 @@ local StatusEffects = {
 			tip = "Loses a share of its max HP every second (at most 60% of the caster's attack each time).",
 			color = Color3.fromRGB(175, 230, 40),
 		},
-		-- Players see "Wither" (owner, 2026-12-24: no blood in the game); the old look is in stash/blood.
 		Bleed = {
-			name = "Wither",
+			name = "Bleed",
 			buff = false,
 			seconds = 4,
 			strength = 0.08,
 			text = "Takes {strength} of the caster's attack every second",
 			brief = "{strength} of attack a second",
 			tip = "Takes damage every second: a share of the caster's attack.",
-			color = Color3.fromRGB(178, 120, 40),
+			color = Color3.fromRGB(235, 30, 65),
 		},
 		Freeze = {
 			name = "Freeze",
@@ -392,7 +391,7 @@ end
 local FORMS: { [Effect]: { string } } = {
 	Burn = { "Burn", "Burns", "Burning", "Burned" },
 	Poison = { "Poison", "Poisons", "Poisoned", "Poisoning" },
-	Bleed = { "Wither", "Withers", "Withering", "Withered" },
+	Bleed = { "Bleed", "Bleeds", "Bleeding" },
 	Freeze = { "Freeze", "Freezes", "Frozen", "Freezing" },
 	Stun = { "Stun", "Stuns", "Stunned", "Stunning" },
 	Slow = { "Slow", "Slows", "Slowed", "Slowing" },

@@ -1,6 +1,6 @@
 --!strict
--- What a story win pays in XP, and SKIP's daily limit (docs/PLAN.md, "Story pays player XP at
--- Infinite's rate" and "SKIP FIGHT has 20 uses a day"). Run in
+-- What a story win pays, and SKIP's daily limit (docs/PLAN.md, "Story pays player XP at Infinite's
+-- rate", "SKIP FIGHT has 20 uses a day" and "Story pay in a straight line"). Run in
 -- Studio's UnitTest runner or on a playtest server; everything runs on plain saves.
 return function(t)
 	local server = game.ServerScriptService.Server
@@ -36,7 +36,7 @@ return function(t)
 			"no result"
 		)
 	end
-	-- What a win paid the player before 2026-12-23. Its heroes still get half of it.
+	-- What a win in act 1 paid the player before 2026-12-23. Its heroes still get half of it.
 	local function before(key, difficulty)
 		local _, _, stage = StoryDefinitions.find(key)
 		return (60 + 30 * assert(stage).level) * StoryConfig.RULES[difficulty].rewardScale
@@ -51,9 +51,15 @@ return function(t)
 		end
 	end)
 
+	-- The stages of act 1, and those of every later act in the order they're climbed.
+	local actOne, later = {}, {}
+	for _, key in StoryDefinitions.playableKeys() do
+		table.insert(if StoryDefinitions.numbers(key) == 1 then actOne else later, key)
+	end
+
 	t.test("no stage pays more player XP than it did, and the early Normal ones pay the same", function()
 		for _, difficulty in DIFFICULTIES do
-			for _, key in StoryDefinitions.playableKeys() do
+			for _, key in actOne do
 				local _, _, stage = StoryDefinitions.find(key)
 				local xp, old = StoryRules.winPay(key, difficulty, false).xp, before(key, difficulty)
 				t.expect.truthy(xp <= old and xp == math.floor(xp))
@@ -64,9 +70,82 @@ return function(t)
 		end
 	end)
 
-	t.test("the team's hero XP is what it was on every stage", function()
+	t.test("act 1 pays the even ore line, and what it always did of the rest", function()
+		local WANT = {
+			Normal = { [FIRST] = "15 3 11 1 50", [LAST] = "40 10 30 1 150" },
+			Hard = { [FIRST] = "30 4 22 2 100", [LAST] = "80 16 60 2 300" },
+			Nightmare = { [FIRST] = "45 6 33 3 150", [LAST] = "120 23 90 3 450" },
+		}
+		for difficulty, stages in WANT do
+			for key, want in stages do
+				local pay = StoryRules.winPay(key, difficulty, false)
+				local first = StoryRules.firstClearGems(key, difficulty)
+				local got = `{pay.gems} {pay.ore} {pay.materials} {pay.smallScrolls} {first}`
+				same(`{key} {difficulty}`, got, want)
+			end
+		end
+	end)
+
+	t.test("the later acts go on in a straight line, and never pay less than act 1 on Nightmare", function()
+		local top = StoryRules.winPay(LAST, "Nightmare", false)
+		local steps = #DIFFICULTIES
+		for _, act in StoryDefinitions.ACTS do
+			local count = #act.chapters
+			local last = StoryDefinitions.key(act.number, count, #act.chapters[count].stages)
+			for index, difficulty in DIFFICULTIES do
+				-- Every step's last boss pays the same amount more than the step before it.
+				local step = steps * (act.number - 1) + index
+				local pay = StoryRules.winPay(last, difficulty, false)
+				same(`{last} {difficulty} gems`, pay.gems, 40 * step)
+				same(`{last} {difficulty} material`, pay.materials, 30 * step)
+				same(`{last} {difficulty} hero XP`, pay.heroXp, 840 * step)
+				same(`{last} {difficulty} small scrolls`, pay.smallScrolls, step)
+				same(`{last} {difficulty} first clear`, StoryRules.firstClearGems(last, difficulty), 150 * step)
+				same(`act {act.number} {difficulty}'s times`, StoryRules.topPayScale(act.number, difficulty), step)
+			end
+		end
+		-- Ore climbs slower, in even steps up to 100 at the end of act 5 (owner, 2026-12-24).
+		local ORE = { 10, 16, 23, 29, 36, 42, 49, 55, 61, 68, 74, 81, 87, 94, 100 }
+		for step, want in ORE do
+			same(`step {step}'s last boss ore`, math.round(10 * StoryRules.oreTimes(step)), want)
+			local act = StoryDefinitions.ACTS[(step - 1) // steps + 1]
+			if act then
+				local count = #act.chapters
+				local last = StoryDefinitions.key(act.number, count, #act.chapters[count].stages)
+				local pay = StoryRules.winPay(last, DIFFICULTIES[(step - 1) % steps + 1], false)
+				same(`{last} step {step} ore`, pay.ore, want)
+			end
+		end
+		-- Between those, no kind of stage ever pays less than the one before it on the climb.
+		local best: { [string]: { [string]: number } } = {}
+		for _, act in StoryDefinitions.ACTS do
+			for _, difficulty in if act.number > 1 then DIFFICULTIES else {} do
+				for _, key in later do
+					if StoryDefinitions.numbers(key) ~= act.number then
+						continue
+					end
+					local _, _, stage = StoryDefinitions.find(key)
+					local pay = StoryRules.winPay(key, difficulty, false) :: any
+					local kind = `{assert(stage).kind} {StoryRules.payStep(key)}`
+					local was = best[kind] or {}
+					for name, amount in pay do
+						local label = `{key} {difficulty} {name}`
+						assert(amount == math.floor(amount), `{label} isn't whole: {amount}`)
+						assert(amount >= (was[name] or 0), `{label} drops from {was[name]} to {amount}`)
+						if assert(stage).kind == "Boss" then
+							assert(amount >= (top :: any)[name], `{label} is below act 1's Nightmare: {amount}`)
+						end
+					end
+					same(`{key} {difficulty} player XP`, pay.xp, 858)
+					best[kind] = pay
+				end
+			end
+		end
+	end)
+
+	t.test("the team's hero XP in act 1 is what it was on every stage", function()
 		for _, difficulty in DIFFICULTIES do
-			for _, key in StoryDefinitions.playableKeys() do
+			for _, key in actOne do
 				same(
 					`{difficulty} {key}`,
 					finish(save(), key, difficulty, true).heroXp,

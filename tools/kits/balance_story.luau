@@ -1,5 +1,6 @@
 -- Story re-check from KIT_PLAN.md. Run on a local playtest server.
--- Four unascended Rare heroes, a slot each. Only prior chapters supply gear.
+-- Four unascended Rare heroes, a slot each. Only prior chapters supply gear. Act 1 only: this team can't
+-- reach the later acts' powers (tools/battle/story_act.luau fights those).
 local f = game.ReplicatedStorage.Features
 local defs = require(f.Story.StoryDefinitions)
 local rules = require(f.Story.StoryRules)
@@ -85,7 +86,9 @@ end
 assert(#rules.problems() == 0, "Invalid stage data")
 local results = { stages = {}, matchup = {} }
 for _, key in defs.playableKeys() do
-	table.insert(results.stages, check(key, 8))
+	if defs.numbers(key) == 1 then
+		table.insert(results.stages, check(key, 8))
+	end
 end
 
 -- Gecko is a Mutant. Compare the all-Skill squad with one Rare Tech swap.

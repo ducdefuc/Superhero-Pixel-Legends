@@ -100,8 +100,18 @@ function StoryRules.previousDifficulty(difficulty: Difficulty): Difficulty?
 	return StoryConfig.DIFFICULTIES[index - 1]
 end
 
--- Whether the chapter can be played on this difficulty at all: it has to be playable, and the act
--- beaten in full on the difficulty before this one.
+-- Whether the player may play the act at all: act 1 always, any other once the act before it is
+-- cleared on StoryConfig.NEXT_ACT_AFTER.
+function StoryRules.actOpen(progress: Progress, act: number): boolean
+	if act <= 1 then
+		return StoryDefinitions.ACTS[act] ~= nil
+	end
+	return StoryDefinitions.ACTS[act] ~= nil
+		and StoryRules.difficultyCleared(progress, StoryConfig.NEXT_ACT_AFTER, act - 1)
+end
+
+-- Whether the chapter can be played on this difficulty at all: it has to be playable, its act open,
+-- and the act beaten in full on the difficulty before this one.
 function StoryRules.difficultyOpen(progress: Progress, difficulty: Difficulty, act: number, chapter: number): boolean
 	local definition = StoryDefinitions.ACTS[act]
 	local found = if definition then definition.chapters[chapter] else nil
@@ -109,13 +119,14 @@ function StoryRules.difficultyOpen(progress: Progress, difficulty: Difficulty, a
 		return false
 	end
 	local previous = StoryRules.previousDifficulty(difficulty)
-	return previous == nil or StoryRules.difficultyCleared(progress, previous, act)
+	return StoryRules.actOpen(progress, act)
+		and (previous == nil or StoryRules.difficultyCleared(progress, previous, act))
 end
 
 -- Whether the player can fight this stage: the difficulty is open, and the stage before it is won.
 -- A chapter's first stage needs the chapter before it won on the same difficulty, so every
 -- difficulty is played through from the act's 1-1. An act's first stage on Normal needs the act
--- before it cleared on StoryConfig.NEXT_ACT_AFTER.
+-- before it cleared on StoryConfig.NEXT_ACT_AFTER (difficultyOpen checks that, with actOpen).
 function StoryRules.unlocked(progress: Progress, difficulty: Difficulty, key: string): boolean
 	local act, chapter, stage = StoryDefinitions.find(key)
 	if act == nil or chapter == nil or stage == nil then
@@ -130,9 +141,6 @@ function StoryRules.unlocked(progress: Progress, difficulty: Difficulty, key: st
 	end
 	if chapter.number > 1 then
 		return StoryRules.chapterCleared(progress, difficulty, act.number, chapter.number - 1)
-	end
-	if difficulty == "Normal" and act.number > 1 then
-		return StoryRules.difficultyCleared(progress, StoryConfig.NEXT_ACT_AFTER, act.number - 1)
 	end
 	return true
 end
@@ -154,15 +162,43 @@ function StoryRules.following(key: string): string?
 	return nil
 end
 
--- "Continue story": the first stage on Normal that's open and not won yet, or nil when every
--- playable stage is won.
-function StoryRules.nextStage(progress: Progress): string?
-	for _, key in StoryDefinitions.playableKeys() do
-		if not StoryRules.cleared(progress, "Normal", key) and StoryRules.unlocked(progress, "Normal", key) then
-			return key
+-- "Continue story": the first stage on the one climb (an act's Normal, Hard and Nightmare, then the
+-- next act) that's open and not won yet, and its difficulty. Nil when every playable stage is won on
+-- every difficulty. With `only`, the first one in that act.
+function StoryRules.nextStage(progress: Progress, only: number?): (string?, Difficulty?)
+	for _, act in StoryDefinitions.ACTS do
+		if only and act.number ~= only then
+			continue
+		end
+		for _, difficulty in StoryConfig.DIFFICULTIES do
+			for _, chapter in act.chapters do
+				for index in chapter.stages do
+					local key = StoryDefinitions.key(act.number, chapter.number, index)
+					if
+						not StoryRules.cleared(progress, difficulty, key)
+						and StoryRules.unlocked(progress, difficulty, key)
+					then
+						return key, difficulty
+					end
+				end
+			end
 		end
 	end
-	return nil
+	return nil, nil
+end
+
+-- Stars the player has in the whole act on a difficulty, and the most it can have.
+function StoryRules.actStars(progress: Progress, difficulty: Difficulty, act: number): (number, number)
+	local total, most = 0, 0
+	local definition = StoryDefinitions.ACTS[act]
+	for _, chapter in if definition then definition.chapters else {} do
+		if chapter.playable then
+			local have, max = StoryRules.chapterStars(progress, difficulty, act, chapter)
+			total += have
+			most += max
+		end
+	end
+	return total, most
 end
 
 -- Stars the player has in the chapter on a difficulty, and the most it can have.
@@ -242,6 +278,12 @@ local function levelsOf(act: number): { number }
 	return found
 end
 
+-- Where the stage's own level puts it in its act: 0 for the act's first stage, 1 for its last.
+local function placeInAct(act: number, stage: Stage): number
+	local levels = levelsOf(act)
+	return if levels[2] > levels[1] then (stage.level - levels[1]) / (levels[2] - levels[1]) else 0
+end
+
 -- The team power a stage is built for on a difficulty (StoryConfig.ACT_POWER): the act's range on
 -- that difficulty, with the stage at its own level's place in it, by ratio.
 function StoryRules.stagePower(key: string, difficulty: Difficulty): number
@@ -249,9 +291,7 @@ function StoryRules.stagePower(key: string, difficulty: Difficulty): number
 	assert(act and stage, `no stage {key}`)
 	local ranges = StoryConfig.ACT_POWER[act.number] or StoryConfig.ACT_POWER[#StoryConfig.ACT_POWER]
 	local span = ranges[difficulty]
-	local levels = levelsOf(act.number)
-	local place = if levels[2] > levels[1] then (stage.level - levels[1]) / (levels[2] - levels[1]) else 0
-	return span[1] * (span[2] / span[1]) ^ place
+	return span[1] * (span[2] / span[1]) ^ placeInAct(act.number, stage)
 end
 
 -- The enemies' level on the stage on a difficulty: the level that recommends its power (not whole;
@@ -316,15 +356,31 @@ function StoryRules.payStep(key: string): number
 	return math.clamp(step, 1, steps - 1)
 end
 
--- The chapter's place in the whole story, counting every chapter of the acts before it: 1 for act
--- 1's first chapter.
-function StoryRules.chapterIndex(act: number, chapter: number): number
-	local before = 0
-	for number = 1, act - 1 do
-		local earlier = StoryDefinitions.ACTS[number]
-		before += if earlier then #earlier.chapters else 0
+-- What the pay of the stage `key` is worked out from on the difficulty: how many times the Normal pay
+-- it gives, the chapter its ore counts and the level its XP counts. Act 1 has its own numbers (its
+-- difficulties' scales, and pay that grows with the chapter and level). Every later act pays what act
+-- 1's last stages do, and the times go on from act 1's 1, 2 and 3 in a straight line (owner,
+-- 2026-12-24): each difficulty of each act is one step, it starts where the step before it ended,
+-- and a stage has the same place in it as in the step's powers (StoryRules.stagePower).
+local function payBasis(key: string, difficulty: Difficulty): (number, number, number)
+	local act, chapter, stage = StoryDefinitions.find(key)
+	assert(act and chapter and stage, `no stage {key}`)
+	if act.number <= 1 then
+		return StoryConfig.RULES[difficulty].rewardScale, chapter.number, stage.level
 	end
-	return before + chapter
+	local steps = #StoryConfig.DIFFICULTIES
+	local before = steps * (act.number - 1) + (table.find(StoryConfig.DIFFICULTIES, difficulty) or 1) - 1
+	return before + placeInAct(act.number, stage), #StoryDefinitions.ACTS[1].chapters, levelsOf(1)[2]
+end
+
+-- How many times act 1's Normal ore a stage pays that gives `times` the rest of that pay. Ore climbs in
+-- its own, slower line: even steps from act 1 on Normal to StoryConfig.TOP_ORE for the last boss of
+-- the last act on Nightmare.
+function StoryRules.oreTimes(times: number): number
+	local boss = StoryConfig.WIN_ORE[#StoryConfig.WIN_ORE]
+		+ (#StoryDefinitions.ACTS[1].chapters - 1) * StoryConfig.ORE_PER_CHAPTER
+	local last = #StoryConfig.ACT_POWER * #StoryConfig.DIFFICULTIES
+	return 1 + (times - 1) * (StoryConfig.TOP_ORE / boss - 1) / (last - 1)
 end
 
 -- What every win of the stage `key` pays on the difficulty, before drops. `firstClear` is whether
@@ -332,31 +388,44 @@ end
 function StoryRules.winPay(key: string, difficulty: Difficulty, firstClear: boolean): WinPay
 	local _, _, stage = StoryDefinitions.find(key)
 	assert(stage, `no stage {key}`)
-	local scale = StoryConfig.RULES[difficulty].rewardScale
-	local xp = StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * stage.level
+	local scale, chapter, level = payBasis(key, difficulty)
+	local xp = StoryConfig.WIN_XP + StoryConfig.XP_PER_LEVEL * level
+	-- Player XP stays at Infinite's rate however far the story goes (StoryConfig.PLAYER_XP_MAX): a
+	-- later act pays act 1's Nightmare amount on every difficulty.
+	local later = StoryDefinitions.numbers(key) > 1
+	local xpRules = StoryConfig.RULES[if later then StoryConfig.DIFFICULTIES[#StoryConfig.DIFFICULTIES] else difficulty]
 	local boss = stage.kind == "Boss"
 	local step = StoryRules.payStep(key)
-	local act, chapter = StoryDefinitions.numbers(key)
-	local oreBonus = (StoryRules.chapterIndex(act, chapter) - 1) * StoryConfig.ORE_PER_CHAPTER
-	local oreScale = StoryConfig.RULES[difficulty].oreScale
-	local materials = StoryConfig.WIN_MATERIALS[step] * scale
+	local ore = StoryConfig.WIN_ORE[step] + (chapter - 1) * StoryConfig.ORE_PER_CHAPTER
+	local materials = math.round(StoryConfig.WIN_MATERIALS[step] * scale)
 	if boss and firstClear then
 		materials *= StoryConfig.BOSS_FIRST_CLEAR_MATERIALS
 	end
 	return {
-		gems = StoryConfig.WIN_GEMS[stage.kind] * scale,
-		xp = math.round(math.min(xp, StoryConfig.PLAYER_XP_MAX) * StoryConfig.RULES[difficulty].playerXpScale),
-		heroXp = xp * scale * PlayerDataConfig.HERO_XP_SHARE,
-		smallScrolls = StoryConfig.WIN_SMALL_SCROLLS * scale,
+		gems = math.round(StoryConfig.WIN_GEMS[stage.kind] * scale),
+		xp = math.round(math.min(xp, StoryConfig.PLAYER_XP_MAX) * xpRules.playerXpScale),
+		heroXp = math.round(xp * scale * PlayerDataConfig.HERO_XP_SHARE),
+		smallScrolls = math.round(StoryConfig.WIN_SMALL_SCROLLS * scale),
 		mediumScrolls = if boss then StoryConfig.BOSS_MEDIUM_SCROLLS else 0,
-		ore = math.round((StoryConfig.WIN_ORE[step] + oreBonus) * oreScale),
+		ore = math.round(ore * StoryRules.oreTimes(scale)),
 		materials = materials,
 	}
 end
 
--- Extra gems for the first win of the stage on the difficulty.
-function StoryRules.firstClearGems(stage: Stage, difficulty: Difficulty): number
-	return StoryConfig.FIRST_CLEAR_GEMS[stage.kind] * StoryConfig.RULES[difficulty].rewardScale
+-- Extra gems for the first win of the stage `key` on the difficulty.
+function StoryRules.firstClearGems(key: string, difficulty: Difficulty): number
+	local _, _, stage = StoryDefinitions.find(key)
+	assert(stage, `no stage {key}`)
+	return math.round(StoryConfig.FIRST_CLEAR_GEMS[stage.kind] * (payBasis(key, difficulty)))
+end
+
+-- The most times the Normal pay that a stage of the act gives on the difficulty (act 1: 1, 2 and 3;
+-- act 2: 4, 5 and 6).
+function StoryRules.topPayScale(act: number, difficulty: Difficulty): number
+	local steps = #StoryConfig.DIFFICULTIES
+	return if act <= 1
+		then StoryConfig.RULES[difficulty].rewardScale
+		else steps * (act - 1) + (table.find(StoryConfig.DIFFICULTIES, difficulty) or 1)
 end
 
 -- What the enemy `enemyId` is, for its drops: a boss, an elite or a goon.
@@ -413,8 +482,9 @@ function StoryRules.enemiesIn(stage: Stage): { string }
 	return list
 end
 
--- What a chapter's stages should be, by its number (the owner's sketch).
-local function layoutFor(chapter: number): string
+-- What a chapter's stages should be, by its number (the owner's sketch; act 2's last chapter has
+-- two elites instead of three).
+local function layoutFor(act: number, chapter: number): string
 	if chapter <= 3 then
 		return "Short"
 	elseif chapter <= 6 then
@@ -422,7 +492,7 @@ local function layoutFor(chapter: number): string
 	elseif chapter <= 8 then
 		return "Long"
 	end
-	return "Finale"
+	return if act == 1 then "Finale" else "TwinFinale"
 end
 
 -- Everything in StoryDefinitions that breaks the owner's rules, as sentences (none if it's right):
@@ -456,7 +526,7 @@ function StoryRules.problems(): { string }
 			if chapter.number ~= chapterIndex then
 				report(`{where} says it's number {chapter.number}`)
 			end
-			local layout = StoryDefinitions.LAYOUTS[layoutFor(chapterIndex)]
+			local layout = StoryDefinitions.LAYOUTS[layoutFor(actIndex, chapterIndex)]
 			if #layout.nodes ~= #layout.kinds then
 				report(`{where}'s layout has {#layout.kinds} stages but {#layout.nodes} map spots`)
 			end

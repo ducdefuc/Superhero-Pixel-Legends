@@ -80,7 +80,7 @@ BossRushDefinitions.BOSSES = {
 		ability = "Star Tithe",
 		word = "GULP!",
 		special = "120% ATK and Moonless for 6s. Each hero who loses HP shields him for 4% max HP.",
-		info = "Gameon gathers stars from lost HP. A full block denies him that star. Shield before the harvest and heal after Moonless ends. Ranged.",
+		info = "Gameon gathers stars from wounds. A full block denies him that star. Shield before the harvest and heal after Moonless ends. Ranged.",
 		items = {
 			"WorldHarvesterGlaive",
 			"SingularityCrucible",
@@ -116,7 +116,7 @@ BossRushDefinitions.BOSSES = {
 		background = "CelestialNezzranMap",
 		level = 118,
 		power = 1222000,
-		trait = "A third of his cuts make the hero Wither",
+		trait = "A third of his cuts make the hero Bleed",
 		ability = "Borrowed Tomorrow",
 		word = "TICK!",
 		special = "130% ATK and Slow for 4s. Gains 8% attack speed for 6s per hero Slowed.",

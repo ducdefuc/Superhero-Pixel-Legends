@@ -131,7 +131,7 @@ local function story(gearId: string, rarity: string): Source?
 	local cost, material = GearUpgrade.craftCost(gearId)
 	return {
 		mode = "STORY",
-		place = `CHAPTER {chapterNumber}: {string.upper(chapter.name)}`,
+		place = `CHAPTER {actNumber}-{chapterNumber}: {string.upper(chapter.name)}`,
 		how = storyDrops(rarity, StoryRules.chapterGear(actNumber, chapterNumber)),
 		background = chapter.background,
 		boss = boss,

@@ -4,7 +4,8 @@
 -- ... unique to each chapter"). They work as a pity: drops are luck, but every win adds material
 -- toward the exact piece the player wants (Heroes > UPGRADE > GEAR > CRAFT, GearConfig.CRAFT_MATERIALS).
 -- What a win pays is in StoryConfig.WIN_MATERIALS (to the owner's pace, 2026-12-14). The names and colors are Claude's
--- proposals, from each chapter's place and villains (docs/PLAN.md, "Story mode: Act 1"). Their icons are in UiIcons.Materials.
+-- proposals, from each chapter's place and villains (docs/PLAN.md, "Story mode: Act 1" and "Story mode: Act 2"). Their icons are
+-- in UiIcons.Materials.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,8 +15,8 @@ export type Material = {
 	-- Its key in the save (SaveData.materials).
 	id: string,
 	name: string,
-	-- The story act and chapter whose wins give it. A gear piece's `act` is its chapter in Act 1
-	-- (GearDefinitions), so a piece's material is the one whose `chapter` is its `act`.
+	-- The story act and chapter whose wins give it. A gear piece's `act` is its chapter, in the story
+	-- act `storyAct` (GearDefinitions), so a piece's material is the one of both (gearChapter).
 	act: number,
 	chapter: number,
 	-- What the BAG says it is.
@@ -97,6 +98,79 @@ local LIST: { Material } = {
 		about = "A sealed capsule of glowing isotope from Oscorp's lab.",
 		color = Color3.fromRGB(182, 92, 255),
 	},
+	-- Act 2, Technological Warfare (Claude's proposals, 2026-12-24).
+	{
+		id = "VibraniumShard",
+		name = "Vibranium Shard",
+		act = 2,
+		chapter = 1,
+		about = "A shard of stolen vibranium. It hums when you hold it.",
+		color = Color3.fromRGB(150, 120, 255),
+	},
+	{
+		id = "IronwoodSplinter",
+		name = "Ironwood Splinter",
+		act = 2,
+		chapter = 2,
+		about = "A splinter of the mountain tribe's ironwood, harder than steel.",
+		color = Color3.fromRGB(214, 150, 92),
+	},
+	{
+		id = "KineticBead",
+		name = "Kinetic Bead",
+		act = 2,
+		chapter = 3,
+		about = "A bead that remembers every knock it takes.",
+		color = Color3.fromRGB(255, 196, 84),
+	},
+	{
+		id = "TurbineBlade",
+		name = "Turbine Blade",
+		act = 2,
+		chapter = 4,
+		about = "A blade snapped off the power plant's great turbine.",
+		color = Color3.fromRGB(120, 214, 230),
+	},
+	{
+		id = "PhasePrism",
+		name = "Phase Prism",
+		act = 2,
+		chapter = 5,
+		about = "A prism that's only half here. Hold on to it.",
+		color = Color3.fromRGB(110, 140, 255),
+	},
+	{
+		id = "PymDust",
+		name = "Pym Dust",
+		act = 2,
+		chapter = 6,
+		about = "A pinch of red particles. Don't sneeze.",
+		color = Color3.fromRGB(255, 72, 88),
+	},
+	{
+		id = "TitaniumIngot",
+		name = "Titanium Ingot",
+		act = 2,
+		chapter = 7,
+		about = "A bar of titanium from the old war's arms factory.",
+		color = Color3.fromRGB(206, 214, 226),
+	},
+	{
+		id = "TargetingChip",
+		name = "Targeting Chip",
+		act = 2,
+		chapter = 8,
+		about = "The chip that tells a combat drone where to aim.",
+		color = Color3.fromRGB(96, 232, 128),
+	},
+	{
+		id = "RingFragment",
+		name = "Ring Fragment",
+		act = 2,
+		chapter = 9,
+		about = "A broken piece of a ring of power, still warm.",
+		color = Color3.fromRGB(255, 160, 48),
+	},
 }
 
 local byId: { [string]: Material } = {}
@@ -121,15 +195,15 @@ function GearMaterials.forChapter(act: number, chapter: number): Material?
 end
 
 -- The story act and chapter a gear piece belongs to (its drops and its craft), or nil. The one place
--- that says so: Act 1's gear keeps only its chapter (GearDefinitions' `act`), so this is where a
--- later act's gear gets its act (owner, 2026-12-11: CRAFT must scale as acts are added). Boss Rush
+-- that says so: a piece keeps its chapter as `act`, and its story act as `storyAct` unless that's
+-- Act 1 (GearDefinitions; owner, 2026-12-11: CRAFT must scale as acts are added). Boss Rush
 -- pieces (`act` 0) belong to no chapter: no story stage drops them and no material crafts them.
 function GearMaterials.gearChapter(gearId: string): (number?, number?)
 	local definition = GearDefinitions[gearId]
 	if definition == nil or definition.act < 1 then
 		return nil, nil
 	end
-	return 1, definition.act
+	return definition.storyAct or 1, definition.act
 end
 
 -- The material that crafts the piece, if any: its chapter's.

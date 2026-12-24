@@ -188,19 +188,32 @@ local function atLeast(rarity: string, least: string): boolean
 	return (table.find(RewardsConfig.RARITY_ORDER, rarity) or 0) >= (table.find(RewardsConfig.RARITY_ORDER, least) or 0)
 end
 
--- Act 1's playable chapters whose last stage was won on `difficulty`.
-local function chaptersCleared(data: SaveData, difficulty: string): number
+-- The act's playable chapters whose last stage was won on `difficulty`.
+local function chaptersCleared(data: SaveData, act: number, difficulty: string): number
 	local stars = data.story[difficulty]
 	if stars == nil then
 		return 0
 	end
 	local count = 0
-	for _, chapter in StoryDefinitions.ACTS[1].chapters do
-		if chapter.playable and (stars[StoryDefinitions.key(1, chapter.number, #chapter.stages)] or 0) > 0 then
+	for _, chapter in StoryDefinitions.ACTS[act].chapters do
+		if chapter.playable and (stars[StoryDefinitions.key(act, chapter.number, #chapter.stages)] or 0) > 0 then
 			count += 1
 		end
 	end
 	return count
+end
+
+-- The save's story stars on every difficulty: the act's, or every act's if it's nil.
+local function storyStars(data: SaveData, act: number?): number
+	local total = 0
+	for _, stages in data.story do
+		for key, stars in stages do
+			if act == nil or StoryDefinitions.numbers(key) == act then
+				total += stars
+			end
+		end
+	end
+	return total
 end
 
 -- A rarity measure (RewardsConfig.RARITY_MEASURES): heroes, gear or pets owned of at least its
@@ -245,9 +258,13 @@ function RewardsProgress.measure(data: SaveData, measure: string): number
 	if least then
 		return rarityMeasure(data, measure, least)
 	end
-	local difficulty = RewardsConfig.CHAPTER_MEASURES[measure]
-	if difficulty then
-		return chaptersCleared(data, difficulty)
+	local chapters = RewardsConfig.CHAPTER_MEASURES[measure]
+	if chapters then
+		return chaptersCleared(data, chapters.act, chapters.difficulty)
+	end
+	local starsOf = RewardsConfig.STAR_MEASURES[measure]
+	if starsOf then
+		return storyStars(data, starsOf)
 	end
 	if measure == "bestWave" then
 		return data.bestWave
@@ -266,13 +283,7 @@ function RewardsProgress.measure(data: SaveData, measure: string): number
 		end
 		return if measure == "heroes" then count elseif measure == "bestGrade" then best else bonds
 	elseif measure == "stars" then
-		local stars = 0
-		for _, stages in data.story do
-			for _, value in stages do
-				stars += value
-			end
-		end
-		return stars
+		return storyStars(data, nil)
 	elseif measure == "rushBest" then
 		return data.bossRush.best
 	elseif measure == "ascended" or measure == "ascendedMythic" then

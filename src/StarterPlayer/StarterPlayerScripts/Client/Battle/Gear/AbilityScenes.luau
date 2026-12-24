@@ -1,7 +1,8 @@
 --!strict
 -- The gear abilities' scenes (see GearScene), by the piece whose ability each shows
 -- (GearDefinitions). BattleView plays them. A piece without one here lands its ability at once.
--- G2 (2026-12-13): the first five, acts 1 to 5. G3 (2026-12-13): the other five, acts 6 to 9.
+-- G2 (2026-12-13): the first five, Act 1's chapters 1 to 5. G3 (2026-12-13): the other five, its
+-- chapters 6 to 9. Act 2 (2026-12-24): nine more, one a chapter.
 
 local GearScene = require(script.Parent.GearScene)
 
@@ -16,6 +17,16 @@ local AbilityScenes: { [string]: GearScene.Module } = {
 	DrSquidsMechanicalArms = require(script.Parent.FourPointLock),
 	GreenImpsGlider = require(script.Parent.BuzzsawFlyby),
 	SymbiotesLivingArmor = require(script.Parent.BlackGraft),
+	-- Act 2.
+	OmegaResonanceCannon = require(script.Parent.WhiteNoise),
+	GodpeakCleaver = require(script.Parent.GodpeakFalls),
+	SpearOfTheEternalDawn = require(script.Parent.Daybreak),
+	ThunderlashGauntlets = require(script.Parent.Whiplash),
+	RealitySeverer = require(script.Parent.CutTheWorld),
+	QuantumHornetStinger = require(script.Parent.ShrinkAndSting),
+	CrimsonOverlordArmor = require(script.Parent.CrimsonCurtain),
+	IronMongerWarplate = require(script.Parent.EverythingMustGo),
+	SovereignsTenRings = require(script.Parent.TenAsOne),
 }
 
 return AbilityScenes

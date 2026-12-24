@@ -75,7 +75,7 @@ So the old number showed a fully built team at less than half of what it could b
 | Story act 1 | Normal | 2K to 40K | 2K to 60K |
 | | Hard | 40K to 100K | 60K to 140K |
 | | Nightmare | 100K to 200K | 140K to 250K |
-| Story acts 2 to 5 | (not built) | see "Story over five acts" | |
+| Story acts 2 to 5 | (act 2 built 2026-12-24) | see "Story over five acts" | |
 | Origin Boss | Easy / Hard / Nightmare | 30K / 95K / 225K | 60K / 250K / 750K |
 | Raids, Normal | God / Robot / Titan / Demise | 30K / 50K / 70K / 90K | 40K / 55K / 75K / 100K |
 | Raids, Hard | | 60K / 100K / 140K / 180K | 130K / 170K / 230K / 310K |
@@ -92,7 +92,7 @@ So the old number showed a fully built team at less than half of what it could b
 first Normal to the last Nightmare, and Celestial Rush starts where the raids end. Raids keep their unlocks:
 a win opens both the next boss and the same boss's next difficulty. Origin Boss has only three tiers, so
 they sit on Story's steps: Easy at the end of act 1 Normal, Hard at the end of act 1 Nightmare, and
-Nightmare in act 3 Hard. Infinite's waves need no change: it has no end and grows a little every wave.
+Nightmare at the end of act 2 Nightmare (act 3 Hard, before the ranges of 2026-12-24). Infinite's waves need no change: it has no end and grows a little every wave.
 
 Mad Robot's scale changes because he was harder than Gauntlet Titan, who comes after him, and Dr Demise's
 because his long fight made him harder than his number said.
@@ -351,40 +351,59 @@ difficulties of an act, then the next act carries on from there. Each step start
 | Act | Normal | Hard | Nightmare |
 |---|---|---|---|
 | 1 Street Legends | 2K to 60K | 60K to 140K | 140K to 250K |
-| 2 Technological Warfare | 250K to 320K | 320K to 400K | 400K to 500K |
-| 3 Age of Evolution | 500K to 620K | 620K to 780K | 780K to 1.0M |
-| 4 Beyond Earth | 1.0M to 1.25M | 1.25M to 1.5M | 1.5M to 1.9M |
-| 5 Cosmic Ascension | 1.9M to 2.4M | 2.4M to 2.9M | 2.9M to 3.5M |
+| 2 Technological Warfare | 250K to 400K | 400K to 575K | 575K to 750K |
+| 3 Age of Evolution | 750K to 950K | 950K to 1.2M | 1.2M to 1.45M |
+| 4 Beyond Earth | 1.45M to 1.75M | 1.75M to 2.05M | 2.05M to 2.35M |
+| 5 Cosmic Ascension | 2.35M to 2.7M | 2.7M to 3.1M | 3.1M to 3.5M |
 
-- **The unlock rule changes with it.** Today the next act opens with this act's Normal (owner,
-  2026-12-15). In this order it opens with this act's Nightmare, or players would go from 60K straight to
-  250K (`StoryRules.unlocked`, and the comment on `StoryConfig.DIFFICULTIES`). Nobody notices until act 2.
+The ranges of acts 2 to 5 are the owner's of 2026-12-24. They replace the ones of 2026-12-22 (act 2 250K to
+500K, act 3 to 1.0M, act 4 to 1.9M, act 5 to 3.5M).
+
+- **The unlock rule changed with it.** An act used to open with the Normal of the one before (owner,
+  2026-12-15). It opens with its Nightmare now (`StoryConfig.NEXT_ACT_AFTER`, `StoryRules.unlocked`), or
+  players would go from 60K straight to 250K. They see it since act 2 (2026-12-24).
 - **It replaces the owner's older climbs for acts 2 to 5** (3K to 300K up to 6K to 600K, 2026-12-16).
 - **The cost (told to the owner):** acts 4 and 5 need teams of 1M and more, so few players will see them
-  with today's heroes and gear.
+  with today's heroes and gear. Since the ranges of 2026-12-24, act 4 starts at 1.45M.
 
-How far each team gets: the last step whose final boss it beats in at least 3 of 5 fights. Acts 2 to 5
-were tested on act 1's stages and bosses at these powers, as their enemies don't exist yet, so each act
-needs a check of its own when it's built.
+How far each team gets: the last step whose final boss it beats in at least 3 of 5 fights, measured again
+2026-12-24 with `tools/battle/story_reach.luau` for the new ranges and act 2's own stages. Acts 3 to 5 (*) are
+stood in for by act 1's last boss at these powers, as their enemies don't exist yet, so each act needs a check
+of its own when it's built.
 
-| Team | Power | Gets through |
-|---|---|---|
-| Rares +2, level 75, basic Legendary gear | 55K | Act 1 Normal |
-| Rares, max, basic Legendary gear | 116K | Act 1 Normal |
-| Legendaries, new, basic Legendary gear | 106K | Act 1 Hard |
-| Legendaries +3, basic Mythic gear | 190K | Act 1 Hard (Nightmare too at 191K, see CB6 in Status) |
-| Epics, max, good Legendary gear | 213K | Act 1 Hard |
-| Legendaries, max, good Mythic gear | 337K | Act 2 Normal |
-| Mythics, new, good Mythic gear | 410K | Act 3 Normal |
-| Legendaries, max, best Mythic gear | 614K | Act 3 Hard |
-| Mythics, max, best Mythic gear | 1.02M | Act 4 Nightmare |
-| Legendaries, max, best Divine gear | 1.10M | Act 4 Normal |
-| Secrets, new, best Mythic gear | 1.40M | Act 5 Hard (one of two squads also beat Nightmare) |
-| Divines, new, best Mythic gear | 1.82M | Act 5 Hard |
-| Mythics, Secrets or Divines, max, best Divine gear | 1.80M to 3.65M | Everything |
+| Team | Power | Gets through | Before (2026-12-22) |
+|---|---|---|---|
+| Rares +2, level 75, basic Legendary gear | 58K | Act 1 Normal | the same |
+| Rares, max, basic Legendary gear | 117K | Act 1 Normal | the same |
+| Legendaries, new, basic Legendary gear | 112K | Act 1 Hard | the same |
+| Legendaries +3, basic Mythic gear | 161K | Act 1 Hard | the same, at 190K |
+| Epics, max, good Legendary gear | 223K | Act 1 Nightmare | Act 1 Hard |
+| Legendaries, max, good Mythic gear | 333K | Act 2 Normal | the same |
+| Mythics, new, good Mythic gear | 404K | Act 2 Hard | Act 3 Normal* |
+| Legendaries, max, best Mythic gear | 614K | Act 2 Nightmare | Act 3 Hard* |
+| Mythics, max, best Mythic gear | 1.02M | Act 4 Hard* | Act 4 Nightmare* |
+| Legendaries, max, best Divine gear | 1.10M | Act 3 Nightmare* | Act 4 Normal* |
+| Secrets, new, best Mythic gear | 1.44M | Everything* | Act 5 Hard* |
+| Divines, new, best Mythic gear | 1.82M | Act 5 Hard* | the same |
+| Mythics, Secrets or Divines, max, best Divine gear | 1.80M to 3.65M | Everything* | the same |
 
 Basic is +5 and B grade, good is +10, A grade and a pet, best is +10, S grade, Bond 10, an emblem and a
-5-star pet.
+5-star pet. Five fights a step, so a team near a line can fall either side of it.
+
+### Act 2, measured (2026-12-24)
+
+Every stage of act 2, twelve fights each by two squads of different heroes at the stage's recommended power, AUTO on
+(`tools/battle/story_act.luau`):
+
+- **Normal (250K to 400K):** at least 9 of 12 on every stage but 2-5-5, Phantom's (8). In longer runs he loses 30%
+  (84 wins of 120). Next are 2-7-2 (36 of 48), 2-6-5 (41), 2-5-3 (42), 2-4-3 (43) and 2-4-5 (44); chapters 4 to 7's
+  other stages won 48 of 48.
+- **Hard (400K to 575K):** 12 of 12 everywhere but 2-9-6, Ezzkil Sten's (9). **Nightmare (575K to 750K):** 12 of 12.
+- **Act 1's Nightmare,** the same way, for comparison: 12 of 12 but 1-9-3 and 1-9-4 (11).
+- Fights take 11 to 28 seconds.
+- **Phantom stays as he is.** One of the two squads loses those fights: its Claw Mutant is weak to Tech. Act 1's stages
+  put at the same power beat that squad as well (1-7-2 22 of 32, 1-5-5 28 of 32), making Phantom weaker hardly changed
+  it, and with 6% more power it wins 48 of 48.
 
 ## The batches
 

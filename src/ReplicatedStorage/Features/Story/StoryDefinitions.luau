@@ -17,6 +17,12 @@
 -- helper at the back) in the same few shapes: the first goon stage starts with three fighters and
 -- the later ones bring more tanks and helpers; an elite or boss stage has 4 and then 5 goons before
 -- its last round. A melee elite stands in front of its two goons, a ranged one behind them.
+--
+-- Act 2, Technological Warfare (2026-12-24), is built the same way. The owner chose each chapter's
+-- goons, elites and bosses; the chapter and stage names, the levels (they carry on from act 1's 54)
+-- and the order inside chapter 9 are Claude's proposals. Its chapter 9 has two elites, not three:
+--   chapter 9: goons, elite, goons, boss, goons, elite, boss
+-- Stages 1 to 4 are in the Extremis lab, 5 to 7 in the temple of the Ten Rings.
 
 export type StageKind = "Goons" | "Elite" | "Boss"
 
@@ -28,8 +34,8 @@ export type Stage = {
 	level: number,
 	-- Where its node sits on the chapter's map, as a share of the map's width and height.
 	node: Vector2,
-	-- Its own map (SpriteSheets.backgrounds), if it isn't fought on the chapter's: chapter 9 moves
-	-- from Chinatown into Oscorp at stage 5, the owner's second chapter 9 map.
+	-- Its own map (SpriteSheets.backgrounds), if it isn't fought on the chapter's: act 1's chapter 9
+	-- moves from Chinatown into Oscorp at stage 5, act 2's from the lab into the temple.
 	background: string?,
 	-- The enemies of each round, front first. Empty for a chapter that isn't playable yet.
 	rounds: { { string } },
@@ -93,6 +99,11 @@ local LAYOUTS: { [string]: { kinds: { StageKind }, nodes: { Vector2 } } } = {
 			Vector2.new(0.86, 0.7),
 		},
 	},
+}
+-- Act 2's last chapter: one elite and one boss in each of its two places.
+LAYOUTS.TwinFinale = {
+	kinds = { "Goons", "Elite", "Goons", "Boss", "Goons", "Elite", "Boss" },
+	nodes = LAYOUTS.Finale.nodes,
 }
 
 local SHORT = LAYOUTS.Short.nodes
@@ -680,6 +691,795 @@ local StoryDefinitions = {
 				},
 			},
 		},
+		{
+			number = 2,
+			name = "TECHNOLOGICAL WARFARE",
+			chapters = {
+				-- Chapter 1.
+				{
+					number = 1,
+					name = "SONIC HEIST",
+					background = "VibraniumVault",
+					playable = true,
+					goons = { "SmugglerEnforcer", "VibraniumSmuggler", "ArmsDealer" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "VAULT DOORS",
+							level = 55,
+							node = SHORT[1],
+							rounds = {
+								{ "VibraniumSmuggler", "VibraniumSmuggler", "VibraniumSmuggler" },
+								{ "SmugglerEnforcer", "VibraniumSmuggler", "VibraniumSmuggler", "ArmsDealer" },
+								{
+									"SmugglerEnforcer",
+									"VibraniumSmuggler",
+									"VibraniumSmuggler",
+									"VibraniumSmuggler",
+									"ArmsDealer",
+								},
+							},
+						},
+						{
+							kind = "Goons",
+							name = "CRYSTAL STORE",
+							level = 56,
+							node = SHORT[2],
+							rounds = {
+								{ "SmugglerEnforcer", "VibraniumSmuggler", "ArmsDealer" },
+								{ "SmugglerEnforcer", "VibraniumSmuggler", "VibraniumSmuggler", "ArmsDealer" },
+								{
+									"SmugglerEnforcer",
+									"SmugglerEnforcer",
+									"VibraniumSmuggler",
+									"VibraniumSmuggler",
+									"ArmsDealer",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "THE SOUND CANNON",
+							level = 58,
+							node = SHORT[3],
+							rounds = {
+								{ "SmugglerEnforcer", "VibraniumSmuggler", "VibraniumSmuggler", "ArmsDealer" },
+								{
+									"SmugglerEnforcer",
+									"SmugglerEnforcer",
+									"VibraniumSmuggler",
+									"VibraniumSmuggler",
+									"ArmsDealer",
+								},
+								{ "Klav" },
+							},
+						},
+					},
+				},
+				-- Chapter 2.
+				{
+					number = 2,
+					name = "THE MOUNTAIN THRONE",
+					background = "JabariGate",
+					playable = true,
+					goons = { "JabariBrute", "JabariWarrior", "JabariShaman" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "SNOWBOUND PASS",
+							level = 59,
+							node = SHORT[1],
+							rounds = {
+								{ "JabariWarrior", "JabariWarrior", "JabariWarrior" },
+								{ "JabariBrute", "JabariWarrior", "JabariWarrior", "JabariShaman" },
+								{ "JabariBrute", "JabariWarrior", "JabariWarrior", "JabariWarrior", "JabariShaman" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "IRONWOOD GATE",
+							level = 60,
+							node = SHORT[2],
+							rounds = {
+								{ "JabariBrute", "JabariWarrior", "JabariShaman" },
+								{ "JabariBrute", "JabariWarrior", "JabariWarrior", "JabariShaman" },
+								{ "JabariBrute", "JabariBrute", "JabariWarrior", "JabariWarrior", "JabariShaman" },
+							},
+						},
+						{
+							kind = "Boss",
+							name = "THE GREAT GORILLA",
+							level = 62,
+							node = SHORT[3],
+							rounds = {
+								{ "JabariBrute", "JabariWarrior", "JabariWarrior", "JabariShaman" },
+								{ "JabariBrute", "JabariBrute", "JabariWarrior", "JabariWarrior", "JabariShaman" },
+								{ "MpakuBoss" },
+							},
+						},
+					},
+				},
+				-- Chapter 3.
+				{
+					number = 3,
+					name = "THE USURPER",
+					background = "WakandanGate",
+					playable = true,
+					goons = { "VibraniumGuardian", "RogueWakandan", "WakandanTechnician" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "DUSK PATROL",
+							level = 63,
+							node = SHORT[1],
+							rounds = {
+								{ "RogueWakandan", "RogueWakandan", "RogueWakandan" },
+								{ "VibraniumGuardian", "RogueWakandan", "RogueWakandan", "WakandanTechnician" },
+								{
+									"VibraniumGuardian",
+									"RogueWakandan",
+									"RogueWakandan",
+									"RogueWakandan",
+									"WakandanTechnician",
+								},
+							},
+						},
+						{
+							kind = "Goons",
+							name = "CRYSTAL SPIRE",
+							level = 64,
+							node = SHORT[2],
+							rounds = {
+								{ "VibraniumGuardian", "RogueWakandan", "WakandanTechnician" },
+								{ "VibraniumGuardian", "RogueWakandan", "RogueWakandan", "WakandanTechnician" },
+								{
+									"VibraniumGuardian",
+									"VibraniumGuardian",
+									"RogueWakandan",
+									"RogueWakandan",
+									"WakandanTechnician",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "GOLDEN CLAWS",
+							level = 66,
+							node = SHORT[3],
+							rounds = {
+								{ "VibraniumGuardian", "RogueWakandan", "RogueWakandan", "WakandanTechnician" },
+								{
+									"VibraniumGuardian",
+									"VibraniumGuardian",
+									"RogueWakandan",
+									"RogueWakandan",
+									"WakandanTechnician",
+								},
+								{ "DeathMongerBoss" },
+							},
+						},
+					},
+				},
+				-- Chapter 4.
+				{
+					number = 4,
+					name = "LIVE WIRE",
+					background = "TurbinePlant",
+					playable = true,
+					goons = { "PoweredExosuit", "IndustrialTrooper", "ArmorEngineer" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "LOADING DOCK",
+							level = 67,
+							node = MEDIUM[1],
+							rounds = {
+								{ "IndustrialTrooper", "IndustrialTrooper", "IndustrialTrooper" },
+								{ "PoweredExosuit", "IndustrialTrooper", "IndustrialTrooper", "ArmorEngineer" },
+								{
+									"PoweredExosuit",
+									"IndustrialTrooper",
+									"IndustrialTrooper",
+									"IndustrialTrooper",
+									"ArmorEngineer",
+								},
+							},
+						},
+						{
+							kind = "Goons",
+							name = "TURBINE HALL",
+							level = 68,
+							node = MEDIUM[2],
+							rounds = {
+								{ "PoweredExosuit", "IndustrialTrooper", "ArmorEngineer" },
+								{ "PoweredExosuit", "IndustrialTrooper", "IndustrialTrooper", "ArmorEngineer" },
+								{
+									"PoweredExosuit",
+									"PoweredExosuit",
+									"IndustrialTrooper",
+									"IndustrialTrooper",
+									"ArmorEngineer",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "EYE OF THE STORM",
+							level = 69,
+							node = MEDIUM[3],
+							rounds = {
+								{ "PoweredExosuit", "IndustrialTrooper", "IndustrialTrooper", "ArmorEngineer" },
+								{
+									"PoweredExosuit",
+									"PoweredExosuit",
+									"IndustrialTrooper",
+									"IndustrialTrooper",
+									"ArmorEngineer",
+								},
+								{ "Whirlgust", "IndustrialTrooper", "ArmorEngineer" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "COIL DECK",
+							level = 70,
+							node = MEDIUM[4],
+							rounds = {
+								{ "PoweredExosuit", "IndustrialTrooper", "ArmorEngineer" },
+								{ "PoweredExosuit", "PoweredExosuit", "IndustrialTrooper", "ArmorEngineer" },
+								{
+									"PoweredExosuit",
+									"PoweredExosuit",
+									"IndustrialTrooper",
+									"ArmorEngineer",
+									"ArmorEngineer",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "CRACK OF THE WHIP",
+							level = 72,
+							node = MEDIUM[5],
+							rounds = {
+								{ "PoweredExosuit", "IndustrialTrooper", "IndustrialTrooper", "ArmorEngineer" },
+								{
+									"PoweredExosuit",
+									"PoweredExosuit",
+									"IndustrialTrooper",
+									"IndustrialTrooper",
+									"ArmorEngineer",
+								},
+								{ "WhipHero" },
+							},
+						},
+					},
+				},
+				-- Chapter 5.
+				{
+					number = 5,
+					name = "PHASE SHIFT",
+					background = "QuantumLab",
+					playable = true,
+					goons = { "QuantumGuardian", "PhaseOperative", "QuantumTechnician" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "PARTICLE HALL",
+							level = 73,
+							node = MEDIUM[1],
+							rounds = {
+								{ "PhaseOperative", "PhaseOperative", "PhaseOperative" },
+								{ "QuantumGuardian", "PhaseOperative", "PhaseOperative", "QuantumTechnician" },
+								{
+									"QuantumGuardian",
+									"PhaseOperative",
+									"PhaseOperative",
+									"PhaseOperative",
+									"QuantumTechnician",
+								},
+							},
+						},
+						{
+							kind = "Goons",
+							name = "FLICKER ROOM",
+							level = 74,
+							node = MEDIUM[2],
+							rounds = {
+								{ "QuantumGuardian", "PhaseOperative", "QuantumTechnician" },
+								{ "QuantumGuardian", "PhaseOperative", "PhaseOperative", "QuantumTechnician" },
+								{
+									"QuantumGuardian",
+									"QuantumGuardian",
+									"PhaseOperative",
+									"PhaseOperative",
+									"QuantumTechnician",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "BEATLE STRIKE",
+							level = 75,
+							node = MEDIUM[3],
+							rounds = {
+								{ "QuantumGuardian", "PhaseOperative", "PhaseOperative", "QuantumTechnician" },
+								{
+									"QuantumGuardian",
+									"QuantumGuardian",
+									"PhaseOperative",
+									"PhaseOperative",
+									"QuantumTechnician",
+								},
+								{ "QuantumGuardian", "PhaseOperative", "BeatleHero" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "BROKEN CORE",
+							level = 76,
+							node = MEDIUM[4],
+							rounds = {
+								{ "QuantumGuardian", "PhaseOperative", "QuantumTechnician" },
+								{ "QuantumGuardian", "QuantumGuardian", "PhaseOperative", "QuantumTechnician" },
+								{
+									"QuantumGuardian",
+									"QuantumGuardian",
+									"PhaseOperative",
+									"QuantumTechnician",
+									"QuantumTechnician",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "OUT OF PHASE",
+							level = 78,
+							node = MEDIUM[5],
+							rounds = {
+								{ "QuantumGuardian", "PhaseOperative", "PhaseOperative", "QuantumTechnician" },
+								{
+									"QuantumGuardian",
+									"QuantumGuardian",
+									"PhaseOperative",
+									"PhaseOperative",
+									"QuantumTechnician",
+								},
+								{ "Phantom" },
+							},
+						},
+					},
+				},
+				-- Chapter 6.
+				{
+					number = 6,
+					name = "SMALL WARS",
+					background = "PymReactor",
+					playable = true,
+					goons = { "EnlargedTrooper", "PymSoldier", "PymScientist" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "SHRINK CHAMBER",
+							level = 79,
+							node = MEDIUM[1],
+							rounds = {
+								{ "PymSoldier", "PymSoldier", "PymSoldier" },
+								{ "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
+								{ "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymSoldier", "PymScientist" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "GROWTH TANKS",
+							level = 80,
+							node = MEDIUM[2],
+							rounds = {
+								{ "EnlargedTrooper", "PymSoldier", "PymScientist" },
+								{ "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
+								{ "EnlargedTrooper", "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
+							},
+						},
+						{
+							kind = "Elite",
+							name = "SWARM WARNING",
+							level = 81,
+							node = MEDIUM[3],
+							rounds = {
+								{ "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
+								{ "EnlargedTrooper", "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
+								{ "EnlargedTrooper", "PymSoldier", "VaspHero" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "RED REACTOR",
+							level = 82,
+							node = MEDIUM[4],
+							rounds = {
+								{ "EnlargedTrooper", "PymSoldier", "PymScientist" },
+								{ "EnlargedTrooper", "EnlargedTrooper", "PymSoldier", "PymScientist" },
+								{ "EnlargedTrooper", "EnlargedTrooper", "PymSoldier", "PymScientist", "PymScientist" },
+							},
+						},
+						{
+							kind = "Boss",
+							name = "THE BIG STING",
+							level = 84,
+							node = MEDIUM[5],
+							rounds = {
+								{ "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
+								{ "EnlargedTrooper", "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
+								{ "Yellowcoat" },
+							},
+						},
+					},
+				},
+				-- Chapter 7.
+				{
+					number = 7,
+					name = "COLD WAR MACHINES",
+					background = "ArmsFactory",
+					playable = true,
+					goons = { "HeavyAssaultArmor", "ArmoredSoldier", "EnergyTechnician" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "ASSEMBLY LINE",
+							level = 85,
+							node = LONG[1],
+							rounds = {
+								{ "ArmoredSoldier", "ArmoredSoldier", "ArmoredSoldier" },
+								{ "HeavyAssaultArmor", "ArmoredSoldier", "ArmoredSoldier", "EnergyTechnician" },
+								{
+									"HeavyAssaultArmor",
+									"ArmoredSoldier",
+									"ArmoredSoldier",
+									"ArmoredSoldier",
+									"EnergyTechnician",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "COLD SNAP",
+							level = 86,
+							node = LONG[2],
+							rounds = {
+								{ "HeavyAssaultArmor", "ArmoredSoldier", "ArmoredSoldier", "EnergyTechnician" },
+								{
+									"HeavyAssaultArmor",
+									"HeavyAssaultArmor",
+									"ArmoredSoldier",
+									"ArmoredSoldier",
+									"EnergyTechnician",
+								},
+								{ "HeavyAssaultArmor", "ArmoredSoldier", "SnowTempest" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "WEAPONS FLOOR",
+							level = 87,
+							node = LONG[3],
+							rounds = {
+								{ "HeavyAssaultArmor", "ArmoredSoldier", "EnergyTechnician" },
+								{ "HeavyAssaultArmor", "ArmoredSoldier", "ArmoredSoldier", "EnergyTechnician" },
+								{
+									"HeavyAssaultArmor",
+									"HeavyAssaultArmor",
+									"ArmoredSoldier",
+									"ArmoredSoldier",
+									"EnergyTechnician",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "TITANIUM WALL",
+							level = 88,
+							node = LONG[4],
+							rounds = {
+								{ "HeavyAssaultArmor", "ArmoredSoldier", "ArmoredSoldier", "EnergyTechnician" },
+								{
+									"HeavyAssaultArmor",
+									"HeavyAssaultArmor",
+									"ArmoredSoldier",
+									"ArmoredSoldier",
+									"EnergyTechnician",
+								},
+								{ "TitaniumGuy", "ArmoredSoldier", "EnergyTechnician" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "REACTOR ROW",
+							level = 89,
+							node = LONG[5],
+							rounds = {
+								{ "HeavyAssaultArmor", "ArmoredSoldier", "EnergyTechnician" },
+								{ "HeavyAssaultArmor", "HeavyAssaultArmor", "ArmoredSoldier", "EnergyTechnician" },
+								{
+									"HeavyAssaultArmor",
+									"HeavyAssaultArmor",
+									"ArmoredSoldier",
+									"EnergyTechnician",
+									"EnergyTechnician",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "RED THUNDER",
+							level = 91,
+							node = LONG[6],
+							rounds = {
+								{ "HeavyAssaultArmor", "ArmoredSoldier", "ArmoredSoldier", "EnergyTechnician" },
+								{
+									"HeavyAssaultArmor",
+									"HeavyAssaultArmor",
+									"ArmoredSoldier",
+									"ArmoredSoldier",
+									"EnergyTechnician",
+								},
+								{ "RedDynamo" },
+							},
+						},
+					},
+				},
+				-- Chapter 8.
+				{
+					number = 8,
+					name = "HOSTILE TAKEOVER",
+					background = "DroneFactory",
+					playable = true,
+					goons = { "HeavyHammerDrone", "HammerCombatDrone", "MaintenanceDrone" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "DRONE BAY",
+							level = 92,
+							node = LONG[1],
+							rounds = {
+								{ "HammerCombatDrone", "HammerCombatDrone", "HammerCombatDrone" },
+								{ "HeavyHammerDrone", "HammerCombatDrone", "HammerCombatDrone", "MaintenanceDrone" },
+								{
+									"HeavyHammerDrone",
+									"HammerCombatDrone",
+									"HammerCombatDrone",
+									"HammerCombatDrone",
+									"MaintenanceDrone",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "LASER GRID",
+							level = 93,
+							node = LONG[2],
+							rounds = {
+								{ "HeavyHammerDrone", "HammerCombatDrone", "HammerCombatDrone", "MaintenanceDrone" },
+								{
+									"HeavyHammerDrone",
+									"HeavyHammerDrone",
+									"HammerCombatDrone",
+									"HammerCombatDrone",
+									"MaintenanceDrone",
+								},
+								{ "HeavyHammerDrone", "HammerCombatDrone", "LivingBeam" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "TEST RANGE",
+							level = 94,
+							node = LONG[3],
+							rounds = {
+								{ "HeavyHammerDrone", "HammerCombatDrone", "MaintenanceDrone" },
+								{ "HeavyHammerDrone", "HammerCombatDrone", "HammerCombatDrone", "MaintenanceDrone" },
+								{
+									"HeavyHammerDrone",
+									"HeavyHammerDrone",
+									"HammerCombatDrone",
+									"HammerCombatDrone",
+									"MaintenanceDrone",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "FIREPOWER DEMO",
+							level = 95,
+							node = LONG[4],
+							rounds = {
+								{ "HeavyHammerDrone", "HammerCombatDrone", "HammerCombatDrone", "MaintenanceDrone" },
+								{
+									"HeavyHammerDrone",
+									"HeavyHammerDrone",
+									"HammerCombatDrone",
+									"HammerCombatDrone",
+									"MaintenanceDrone",
+								},
+								{ "HeavyHammerDrone", "HammerCombatDrone", "FireForce" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "HEAVY DIVISION",
+							level = 96,
+							node = LONG[5],
+							rounds = {
+								{ "HeavyHammerDrone", "HammerCombatDrone", "MaintenanceDrone" },
+								{ "HeavyHammerDrone", "HeavyHammerDrone", "HammerCombatDrone", "MaintenanceDrone" },
+								{
+									"HeavyHammerDrone",
+									"HeavyHammerDrone",
+									"HammerCombatDrone",
+									"MaintenanceDrone",
+									"MaintenanceDrone",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "THE LAST BID",
+							level = 98,
+							node = LONG[6],
+							rounds = {
+								{ "HeavyHammerDrone", "HammerCombatDrone", "HammerCombatDrone", "MaintenanceDrone" },
+								{
+									"HeavyHammerDrone",
+									"HeavyHammerDrone",
+									"HammerCombatDrone",
+									"HammerCombatDrone",
+									"MaintenanceDrone",
+								},
+								{ "MetalMonger" },
+							},
+						},
+					},
+				},
+				-- Chapter 9.
+				{
+					number = 9,
+					name = "MASTER OF THE RINGS",
+					background = "ExtremisLab",
+					playable = true,
+					goons = {
+						"ExtremisBrute",
+						"ExtremisSoldier",
+						"ExtremisScientist",
+						"TenRingsGuardian",
+						"TenRingsWarrior",
+						"TenRingsMystic",
+					},
+					stages = {
+						{
+							kind = "Goons",
+							name = "INJECTION WARD",
+							level = 99,
+							node = FINALE[1],
+							rounds = {
+								{ "ExtremisSoldier", "ExtremisSoldier", "ExtremisSoldier" },
+								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
+								{
+									"ExtremisBrute",
+									"ExtremisSoldier",
+									"ExtremisSoldier",
+									"ExtremisSoldier",
+									"ExtremisScientist",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "FALLOUT",
+							level = 100,
+							node = FINALE[2],
+							rounds = {
+								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
+								{
+									"ExtremisBrute",
+									"ExtremisBrute",
+									"ExtremisSoldier",
+									"ExtremisSoldier",
+									"ExtremisScientist",
+								},
+								{ "ExtremisBrute", "ExtremisSoldier", "RadioactiveGuy" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "BURNING HALLS",
+							level = 101,
+							node = FINALE[3],
+							rounds = {
+								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisScientist" },
+								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
+								{
+									"ExtremisBrute",
+									"ExtremisBrute",
+									"ExtremisSoldier",
+									"ExtremisSoldier",
+									"ExtremisScientist",
+								},
+							},
+						},
+						{
+							kind = "Boss",
+							name = "MELTDOWN",
+							level = 103,
+							node = FINALE[4],
+							rounds = {
+								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
+								{
+									"ExtremisBrute",
+									"ExtremisBrute",
+									"ExtremisSoldier",
+									"ExtremisSoldier",
+									"ExtremisScientist",
+								},
+								{ "AldichKian" },
+							},
+						},
+						{
+							kind = "Goons",
+							name = "JADE COURTYARD",
+							level = 104,
+							node = FINALE[5],
+							background = "TenRingsTemple",
+							rounds = {
+								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsMystic" },
+								{ "TenRingsGuardian", "TenRingsGuardian", "TenRingsWarrior", "TenRingsMystic" },
+								{
+									"TenRingsGuardian",
+									"TenRingsGuardian",
+									"TenRingsWarrior",
+									"TenRingsMystic",
+									"TenRingsMystic",
+								},
+							},
+						},
+						{
+							kind = "Elite",
+							name = "STOLEN ARMOR",
+							level = 105,
+							node = FINALE[6],
+							background = "TenRingsTemple",
+							rounds = {
+								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsWarrior", "TenRingsMystic" },
+								{
+									"TenRingsGuardian",
+									"TenRingsGuardian",
+									"TenRingsWarrior",
+									"TenRingsWarrior",
+									"TenRingsMystic",
+								},
+								{ "TenRingsGuardian", "TenRingsWarrior", "EzzkilSten" },
+							},
+						},
+						{
+							kind = "Boss",
+							name = "THE TEN RINGS",
+							level = 107,
+							node = FINALE[7],
+							background = "TenRingsTemple",
+							rounds = {
+								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsWarrior", "TenRingsMystic" },
+								{
+									"TenRingsGuardian",
+									"TenRingsGuardian",
+									"TenRingsWarrior",
+									"TenRingsWarrior",
+									"TenRingsMystic",
+								},
+								{ "Canto" },
+							},
+						},
+					},
+				},
+			},
+		},
 	} :: { Act },
 	LAYOUTS = LAYOUTS,
 }
@@ -710,10 +1510,11 @@ function StoryDefinitions.numbers(key: string): (number, number, number)
 	return tonumber(actText) or 0, tonumber(chapterText) or 0, tonumber(stageText) or 0
 end
 
--- How a stage is named on the screen: "1-3" (chapter and stage, within its act).
+-- How a stage is named on the screen: "1-3" (chapter and stage) in act 1, "2-1-3" (its act first)
+-- in the acts after it.
 function StoryDefinitions.label(key: string): string
-	local _, chapter, stage = StoryDefinitions.numbers(key)
-	return `{chapter}-{stage}`
+	local act, chapter, stage = StoryDefinitions.numbers(key)
+	return if act > 1 then `{act}-{chapter}-{stage}` else `{chapter}-{stage}`
 end
 
 -- The map a stage is fought on (SpriteSheets.backgrounds): its own, or else its chapter's.

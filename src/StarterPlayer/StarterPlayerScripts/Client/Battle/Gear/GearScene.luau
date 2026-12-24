@@ -10,9 +10,10 @@
 --
 -- An ability plays in 1 to 2 seconds while the fight goes on (GEAR_PLAN.md, "Abilities in battle"),
 -- over a wearer that can be any hero. So it's drawn with the piece itself (its gear picture,
--- GearScene.icon) and effect pieces borrowed from heroes' and pets' sheets (the module's `borrow`,
--- GEAR_PLAN.md build step 4), never the wearer's own body, which only shows its attack pose. One
--- comic word (scene.word) at the strongest beat, no zoom or shake. Times are real seconds.
+-- GearScene.iconOf) and effect pieces borrowed from heroes', pets' and enemies' sheets (the module's
+-- `borrow`, GEAR_PLAN.md build step 4), never the wearer's own body, which only shows its attack pose
+-- (and, for Shrink and Sting, shrinks: scene.shrink). One comic word (scene.word) at the strongest
+-- beat, no zoom or shake. Times are real seconds.
 --
 -- As with the pets, the fighters it reaches keep walking and dashing while it plays: each spot (the
 -- wearer's too) follows its fighter, so read it when you place something, and use PetScene.arc and
@@ -20,7 +21,10 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+local BattleLayout = require(script.Parent.Parent.BattleLayout)
 local FighterScene = require(script.Parent.Parent.FighterScene)
 local FighterView = require(script.Parent.Parent.FighterView)
 local PetScene = require(script.Parent.Parent.Pets.PetScene)
@@ -33,9 +37,10 @@ type Spot = FighterScene.Spot
 export type Contact = PetScene.Contact
 export type Step = PetScene.Step
 
--- A piece borrowed from a sheet: a hero's ultimate piece (`hero`, its id in SpriteSheets.heroes) or
--- a pet's skill piece (`pet`), by its name there, at `scale` times its size (1 if left out).
-export type Borrow = { hero: string?, pet: string?, piece: string, scale: number? }
+-- A piece borrowed from a sheet: a hero's ultimate piece (`hero`, its id in SpriteSheets.heroes), a
+-- pet's skill piece (`pet`) or an enemy's (`enemy`: an ultimate piece, or its attack's "effect" or
+-- "hitEffect"), by its name there, at `scale` times its size (1 if left out).
+export type Borrow = { hero: string?, pet: string?, enemy: string?, piece: string, scale: number? }
 
 -- The gear piece's picture: a square of its act's atlas, its size on the canvas.
 export type Icon = { image: string, size: UDim2, offset: Vector2, rect: Vector2 }
@@ -56,6 +61,13 @@ export type Scene = {
 	attackPose: (seconds: number) -> (),
 	-- Shows the ability's comic word at `at`; only the first call does.
 	word: (at: UDim2) -> (),
+	-- Shrinks the wearer's picture to `scale` times its size (from its feet) for `seconds`, then it
+	-- grows back.
+	shrink: (scale: number, seconds: number) -> (),
+	-- Whether the wearer has this status effect now, for a piece that stays while it lasts.
+	has: (effect: StatusEffects.Effect) -> boolean,
+	-- The battle's map picture, to copy, or nil if it has none.
+	map: () -> ImageLabel?,
 	-- The ability's effects that acted, in order, each with its number in the ability: one that
 	-- reached nobody has no contacts.
 	steps: { Step },
@@ -75,21 +87,39 @@ local GearScene = {}
 -- Seconds after the ability fires that BattleView lands whatever its scene hasn't.
 GearScene.TIMEOUT = 3
 
+-- Seconds the wearer takes to shrink, and to grow back (Scene.shrink).
+GearScene.SHRINK_TIME = 0.14
+
 -- A hero's height on the canvas (displayScale 1): sizes in hero heights are times this.
 GearScene.HERO_HEIGHT = PetScene.HERO_HEIGHT
+
+-- The picture a borrow means, or nil if its sheet doesn't have it.
+function GearScene.borrowed(borrow: Borrow): SpriteSheets.Image?
+	if borrow.hero then
+		local art = SpriteSheets.heroes[borrow.hero]
+		return if art then art.ultimateEffects[borrow.piece] else nil
+	elseif borrow.pet then
+		local art = SpriteSheets.pets[borrow.pet]
+		return if art then art.skillEffects[borrow.piece] else nil
+	elseif borrow.enemy then
+		local art = SpriteSheets.enemies[borrow.enemy]
+		if art == nil then
+			return nil
+		elseif borrow.piece == "effect" then
+			return art.effect
+		elseif borrow.piece == "hitEffect" then
+			return art.hitEffect
+		end
+		return art.ultimateEffects[borrow.piece]
+	end
+	return nil
+end
 
 -- A module's borrowed pieces, at their sizes on the canvas.
 function GearScene.pieces(module: Module): { [string]: Piece }
 	local pieces = {}
 	for name, borrow in module.borrow do
-		local image: SpriteSheets.Image? = nil
-		if borrow.hero then
-			local art = SpriteSheets.heroes[borrow.hero]
-			image = if art then art.ultimateEffects[borrow.piece] else nil
-		elseif borrow.pet then
-			local art = SpriteSheets.pets[borrow.pet]
-			image = if art then art.skillEffects[borrow.piece] else nil
-		end
+		local image = GearScene.borrowed(borrow)
 		local piece = if image then FighterView.imageArt(image, borrow.scale or 1) else nil
 		if piece then
 			pieces[name] = piece
@@ -232,6 +262,54 @@ function GearScene.middleOf(scene: Scene, contacts: { Contact }): UDim2
 		y += contact.spot.center.Y.Scale
 	end
 	return UDim2.fromScale(x / #contacts, y / #contacts)
+end
+
+-- Where something that sweeps the enemy line ends: `overshoot` canvas widths past the furthest of the
+-- contacts, `up` its heights up from its feet, read now (well ahead of the wearer if there are none).
+function GearScene.pastLine(scene: Scene, contacts: { Contact }, up: number, overshoot: number): UDim2
+	local last: Spot? = nil
+	for _, contact in contacts do
+		if last == nil or contact.spot.feet.X.Scale > last.feet.X.Scale then
+			last = contact.spot
+		end
+	end
+	if last == nil then
+		return FighterScene.on(scene.hero, Vector2.new(4, up))
+	end
+	return FighterScene.on(last, Vector2.new(0, up)) + UDim2.fromScale(overshoot, 0)
+end
+
+-- When something crossing from `from` to `to` at a steady speed, from `start` over `duration`,
+-- passes each contact.
+function GearScene.passTimes(contacts: { Contact }, from: UDim2, to: UDim2, start: number, duration: number): { number }
+	local across = to.X.Scale - from.X.Scale
+	local times = {}
+	for index, contact in contacts do
+		local share = if math.abs(across) < 1e-6 then 1 else (contact.spot.feet.X.Scale - from.X.Scale) / across
+		times[index] = start + duration * math.clamp(share, 0, 1)
+	end
+	return times
+end
+
+-- How wide the contacts' line is, from the outer edges of the first and last, in canvas widths (0 if
+-- there are none).
+function GearScene.lineWidth(contacts: { Contact }): number
+	local left, right = math.huge, -math.huge
+	for _, contact in contacts do
+		left = math.min(left, contact.spot.feet.X.Scale - contact.spot.width / 2)
+		right = math.max(right, contact.spot.feet.X.Scale + contact.spot.width / 2)
+	end
+	return if right > left then right - left else 0
+end
+
+-- The heroes' side of the field, for a piece that belongs to the whole team rather than to one hero:
+-- the middle of their places in X, and the far edge of the ground they stand on in Y.
+function GearScene.teamGround(): UDim2
+	local x = 0
+	for _, home in BattleConfig.HERO_HOME_X do
+		x += home / BattleConfig.ARENA_WIDTH
+	end
+	return UDim2.fromScale(x / #BattleConfig.HERO_HOME_X, BattleLayout.ROW_FEET_Y[2])
 end
 
 -- The step for effect number `index` of the ability, or nil if that effect didn't act.

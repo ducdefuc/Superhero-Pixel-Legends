@@ -670,5 +670,35 @@
   "origin_hub_boss_tl.png": {
     "original": "rbxassetid://86998266080166",
     "replacement": "rbxassetid://83928996493093"
+  },
+  "PymSoldierHitEffect.png": {
+    "original": "rbxassetid://78017447586532",
+    "sha256": "83f998680f6a2b9cde10e73870a47c5981782bab2ea77143954329f37cced5e1",
+    "replacement": "rbxassetid://90560443132431"
+  },
+  "EnlargedTrooperEffect.png": {
+    "original": "rbxassetid://132352378336603",
+    "sha256": "fb327fdb39e63124342d9cb0c35ae8bf0ad0c0999eda57741bb7a83a63f89330",
+    "replacement": "rbxassetid://83955798119002"
+  },
+  "EnlargedTrooperHitEffect.png": {
+    "original": "rbxassetid://97044951731968",
+    "sha256": "b71c9c7850a30af483da3524a487b869bb19b1b9caa5227f6d20d31cb3f46c7c",
+    "replacement": "rbxassetid://78932765832245"
+  },
+  "ArmoredSoldierHitEffect.png": {
+    "original": "rbxassetid://78182449657279",
+    "sha256": "0584fe0a0016400d5b3cdeadc00426c56a3dad1fd0200e2610fe161f6aa63792",
+    "replacement": "rbxassetid://122115863879440"
+  },
+  "HeavyAssaultArmorEffect.png": {
+    "original": "rbxassetid://78372554584406",
+    "sha256": "49bb876c7bdee80530a44b6e3922a5e6add844cbe30dc330adab258975785c5d",
+    "replacement": "rbxassetid://113575567416875"
+  },
+  "HeavyAssaultArmorHitEffect.png": {
+    "original": "rbxassetid://83516071501112",
+    "sha256": "c8df6a5e9193aabb5a84efe925f635779603fe90be6814dc48d60f3c6cbfd551",
+    "replacement": "rbxassetid://76863436101639"
   }
 }

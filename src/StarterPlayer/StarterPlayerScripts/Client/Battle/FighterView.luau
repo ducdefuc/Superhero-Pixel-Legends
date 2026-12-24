@@ -145,11 +145,11 @@ local READY_GOLD = Color3.fromRGB(250, 198, 52)
 local HEAL_FLASH_COLOR = Color3.fromRGB(140, 255, 176)
 local FACE_COLOR = Color3.fromRGB(255, 236, 205)
 local BLOCK_FLASH_COLOR = Color3.new(1, 1, 1)
--- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them dark (red until 2026-12-24:
--- stash/blood), a fallen hero is dimmed and a webbed enemy turns pale.
+-- Sprites are tinted (ImageColor3 multiplies), so a hit flashes them red, a fallen hero is dimmed
+-- and a webbed enemy turns pale.
 local SPRITE_COLOR = Color3.new(1, 1, 1)
 local GHOST_COLOR = Color3.fromRGB(190, 225, 255)
-local SPRITE_FLASH_COLOR = Color3.fromRGB(88, 92, 112)
+local SPRITE_FLASH_COLOR = Color3.fromRGB(255, 90, 90)
 local FALLEN_COLOR = Color3.fromRGB(150, 150, 165)
 local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
 -- A frozen fighter is icy blue, a time-stopped one teal.
@@ -3080,9 +3080,10 @@ end
 -- How long a World Boss takes to grow (Galaxus's Titan Form).
 local GROW_TIME = 0.6
 
--- A World Boss grows on the screen to `scale` times his size (Galaxus's Titan Form, 1.3x), from his
--- feet. 1 brings him back.
-function FighterView.setGrow(view: FighterView, scale: number)
+-- A fighter grows on the screen to `scale` times its size, from its feet, over `seconds` (GROW_TIME if
+-- left out): a World Boss (Galaxus's Titan Form, 1.3x), or a hero who shrinks (the Quantum Hornet
+-- Stinger's Shrink and Sting). 1 brings it back.
+function FighterView.setGrow(view: FighterView, scale: number, seconds: number?)
 	local sprite = view.sprite
 	if sprite == nil then
 		return
@@ -3096,7 +3097,8 @@ function FighterView.setGrow(view: FighterView, scale: number)
 		grow = made
 	end
 	if grow then
-		TweenService:Create(grow, SceneClock.tweenInfo(GROW_TIME, Enum.EasingStyle.Back), { Scale = scale }):Play()
+		local info = SceneClock.tweenInfo(seconds or GROW_TIME, Enum.EasingStyle.Back)
+		TweenService:Create(grow, info, { Scale = scale }):Play()
 	end
 end
 

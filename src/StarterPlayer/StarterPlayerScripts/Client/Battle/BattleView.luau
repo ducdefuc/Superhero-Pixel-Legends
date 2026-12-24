@@ -109,6 +109,7 @@ local FrozenMoment = UltimateCatalog.FrozenMoment
 local FighterEffects = UltimateCatalog.FighterEffects
 local WinterProtocol = UltimateCatalog.WinterProtocol
 local SceneClock = require(script.Parent.SceneClock)
+local WarmPictures = require(script.Parent.WarmPictures)
 local SCENES = UltimateCatalog.SCENES
 
 -- The pets' skills, by pet (PetDefinitions): each shows its skill and lands what it does when its
@@ -519,6 +520,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	local groundLayer = PixelCanvas.layer(world, "Ground", 2)
 	local fighterLayer = PixelCanvas.layer(world, "Fighters", 3)
 	local effectLayer = PixelCanvas.layer(world, "Effects", 4)
+	WarmPictures.start(canvas)
 	-- The comic words, over the world (so they don't shake or zoom) and under the HUD.
 	local wordLayer = PixelCanvas.layer(canvas, "Words", 2)
 	local cutInLayer = PixelCanvas.layer(overlayCanvas, "CutIn", 6)
@@ -1107,12 +1109,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if menu == nil then
 				return
 			end
-			-- On the stage being fought, if there is one.
+			-- The acts' covers, on the act of the stage being fought if there is one.
 			local current = stage
-			if current then
-				StoryMenu.open(menu, current.key, StoryRules.readDifficulty(current.difficulty))
+			if current and not stageDone then
+				StoryMenu.openActs(menu, current.key, StoryRules.readDifficulty(current.difficulty))
 			else
-				StoryMenu.open(menu)
+				StoryMenu.openActs(menu)
 			end
 		end,
 		onInfinite = function()
@@ -2277,6 +2279,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 
 	local function load(snapshot: Snapshot)
 		AssetLoader.rush(BattleArt.snapshot(snapshot))
+		WarmPictures.fight(BattleArt.snapshot(snapshot))
 		LimboStep.clear()
 		RevivePrompt.finish(revivePrompt)
 		if battleStats then
@@ -2961,9 +2964,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if ultimate and attacker.info.side ~= "Hero" and not delayedBoss then
 			-- An enemy's special. A slam (Bosspin's stomp, Electric's bolt) comes down at each hero's
 			-- feet; any other (Cowseye's card throw) flies a card at each hero, or its attack's shot
-			-- (bigger from a boss). Either bursts on it.
+			-- (bigger from a boss). Either bursts on it: with the special's own burst, or its attack's.
 			local pieces = enemyPieces(attacker)
-			local burst = FighterView.hitEffect(attacker)
+			local burst = pieces.burst or FighterView.hitEffect(attacker)
 			local slam = pieces.slam
 			if slam then
 				Effects.impact(
@@ -3109,6 +3112,18 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 						local direction = if attacker.info.side == "Hero" then 1 else -1
 						local center = FighterView.center(target)
 						Effects.strike(effectLayer, effect.image, effect.size, center, direction, IMPACT_TIME / speed)
+					end
+					local enemy = if attacker.info.side == "Enemy" then EnemyDefinitions[attacker.info.defId] else nil
+					local spark = if enemy and enemy.strikeBurst then FighterView.hitEffect(attacker) else nil
+					if spark then
+						Effects.impact(
+							effectLayer,
+							spark.image,
+							spark.size,
+							FighterView.center(target),
+							CENTER,
+							IMPACT_TIME / speed
+						)
 					end
 				end
 				if target.dying and target.incoming == 0 then
@@ -4723,6 +4738,19 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					Effects.impactWord(wordLayer, module.word, module.color, at, true)
 				end
 			end,
+			shrink = function(scale: number, seconds: number)
+				FighterView.setGrow(view, scale, GearScene.SHRINK_TIME)
+				task.delay(seconds, FighterView.setGrow, view, 1, GearScene.SHRINK_TIME)
+			end,
+			has = function(effect: StatusEffects.Effect): boolean
+				local now = statusNow[view.info.id]
+				return fighters[view.info.id] == view and now ~= nil and now[effect] == true
+			end,
+			map = function(): ImageLabel?
+				local layer = world:FindFirstChild("Background")
+				local picture = if layer then layer:FindFirstChild("Picture", true) else nil
+				return if picture and picture:IsA("ImageLabel") and picture.Visible then picture else nil
+			end,
 			steps = steps,
 		}
 	end
@@ -5102,6 +5130,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 		if event.kind == "Spawn" then
 			AssetLoader.rush(BattleArt.fighter(event.fighter))
+			WarmPictures.add(BattleArt.fighter(event.fighter))
 			fighters[event.fighter.id] = FighterView.create(event.fighter, fighterLayer, originsCount)
 			if FighterView.isBoss(event.fighter) then
 				BattleHud.showBoss(hud, event.fighter)
@@ -5539,6 +5568,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if leap then
 				leap.waveOver = true
 			end
+			AssetLoader.rush(BattleArt.enemies(event.coming))
+			WarmPictures.add(BattleArt.enemies(event.coming))
 			onWaveCleared(event.wave)
 		elseif event.kind == "StageOver" then
 			local leap = pendingLeap

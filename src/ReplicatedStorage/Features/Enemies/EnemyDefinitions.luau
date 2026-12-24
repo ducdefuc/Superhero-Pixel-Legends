@@ -86,6 +86,9 @@ export type EnemyDefinition = {
 	-- docs/STATUS_EFFECTS_REVIEW.md, "Enemies". The chances, how often and the numbers are Claude's
 	-- proposals, for the balance pass to tune.
 	attackStatus: AttackStatus?,
+	-- A melee enemy whose hit effect bursts on the hero as its strike lands (act 2's story enemies).
+	-- Without it a melee enemy's hit effect only shows with its special.
+	strikeBurst: boolean?,
 	special: Special?,
 	-- A hero fighting as an enemy (Infinite): the hero's id. It's drawn from that hero's sheet,
 	-- mirrored to face left (FighterView), and has its rarity.
@@ -827,6 +830,667 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 5600, attack = 52, attackInterval = 1.5, range = 8, moveSpeed = 8, critChance = 0.15 },
 	},
+
+	-- Story mode, act 2, Technological Warfare (StoryDefinitions), from the owner's sheets in
+	-- src/assets/Story_Mode/Act_2 (2026-12-24). The owner chose who is in which chapter and the
+	-- villains' origins; every stat and move is Claude's proposal. They're built like act 1's: a tank,
+	-- a fighter and a helper at the back in each chapter, and stats for level 1, since the act's own
+	-- power range makes them tougher (StoryConfig.ACT_POWER).
+
+	-- Chapter 1: Klav's smugglers.
+	-- A humming vibranium blade: a fifth of the cuts crack the hero's armor.
+	VibraniumSmuggler = {
+		name = "Vibranium Smuggler",
+		color = Color3.fromRGB(60, 200, 215),
+		attackStatus = { effect = "ArmorBreak", chance = 0.2 },
+		strikeBurst = true,
+		stats = { maxHp = 240, attack = 26, attackInterval = 1.1, range = 5, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- The big one with the shield in front: every 3rd shove Slows the hero.
+	SmugglerEnforcer = {
+		name = "Smuggler Enforcer",
+		color = Color3.fromRGB(120, 60, 50),
+		attackStatus = { effect = "Slow", every = 3 },
+		strikeBurst = true,
+		stats = { maxHp = 760, attack = 42, attackInterval = 1.8, range = 6, moveSpeed = 9, critChance = 0.05 },
+	},
+	-- Hands out better guns from the back: 1 s in and then every 8 s every enemy deals 25% more
+	-- damage for 5 s (Might).
+	ArmsDealer = {
+		name = "Arms Dealer",
+		color = Color3.fromRGB(240, 170, 50),
+		special = {
+			cooldown = 8,
+			first = 1,
+			statuses = { { effect = "Might", to = "Allies", seconds = 5, strength = 0.25 } },
+		},
+		stats = { maxHp = 200, attack = 16, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 1's boss, a sonic cannon for an arm: every 3rd blast Weakens the hero. 4 s in and then
+	-- every 9 s a wave of sound goes through the whole team (1.3 times his attack) and cracks their
+	-- armor.
+	Klav = {
+		name = "Klav",
+		color = Color3.fromRGB(255, 110, 30),
+		origin = "Science",
+		boss = true,
+		attackStatus = { effect = "Weaken", every = 3 },
+		special = {
+			cooldown = 9,
+			first = 4,
+			hit = 1.3,
+			statuses = { { effect = "ArmorBreak", to = "Team" } },
+		},
+		stats = { maxHp = 5200, attack = 52, attackInterval = 1.4, range = 32, moveSpeed = 8, critChance = 0.15 },
+	},
+
+	-- Chapter 2: Mpaku's mountain tribe.
+	-- A spear: a quarter of the thrusts Weaken the hero.
+	JabariWarrior = {
+		name = "Jabari Warrior",
+		color = Color3.fromRGB(150, 100, 60),
+		attackStatus = { effect = "Weaken", chance = 0.25 },
+		strikeBurst = true,
+		stats = { maxHp = 250, attack = 27, attackInterval = 1.1, range = 5, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- A war club in front: every 4th swing stuns the hero for 0.6 s.
+	JabariBrute = {
+		name = "Jabari Brute",
+		color = Color3.fromRGB(120, 80, 50),
+		attackStatus = { effect = "Stun", every = 4, seconds = 0.6 },
+		strikeBurst = true,
+		stats = { maxHp = 780, attack = 44, attackInterval = 1.9, range = 6, moveSpeed = 9, critChance = 0.05 },
+	},
+	-- The mountain's blessing: 2 s in and then every 10 s every enemy takes 20% less damage (Guard)
+	-- and heals 2% of its max HP a second (Regen) for 5 s.
+	JabariShaman = {
+		name = "Jabari Shaman",
+		color = Color3.fromRGB(170, 215, 240),
+		special = {
+			cooldown = 10,
+			first = 2,
+			statuses = {
+				{ effect = "Guard", to = "Allies", seconds = 5, strength = 0.2 },
+				{ effect = "Regen", to = "Allies", seconds = 5, strength = 0.02 },
+			},
+		},
+		stats = { maxHp = 200, attack = 14, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 2's boss (Mpaku the hero as a villain, on a story sheet of his own): every 3rd blow
+	-- cracks armor. 4 s in and then every 10 s the gorilla spirit roars: ice bursts up under every
+	-- hero (1.3 times his attack) and Slows them, and he deals 25% more damage for 5 s (Might).
+	MpakuBoss = {
+		name = "Mpaku",
+		color = Color3.fromRGB(235, 240, 250),
+		origin = "Skill",
+		boss = true,
+		attackStatus = { effect = "ArmorBreak", every = 3 },
+		strikeBurst = true,
+		special = {
+			cooldown = 10,
+			first = 4,
+			hit = 1.3,
+			statuses = {
+				{ effect = "Slow", to = "Team" },
+				{ effect = "Might", to = "Allies", seconds = 5, strength = 0.25 },
+			},
+		},
+		stats = { maxHp = 6200, attack = 53, attackInterval = 1.7, range = 8, moveSpeed = 7, critChance = 0.1 },
+	},
+
+	-- Chapter 3: Death Monger's rebels.
+	-- A kinetic spear: a quarter of the thrusts Slow the hero.
+	RogueWakandan = {
+		name = "Rogue Wakandan Soldier",
+		color = Color3.fromRGB(130, 60, 190),
+		attackStatus = { effect = "Slow", chance = 0.25 },
+		strikeBurst = true,
+		stats = { maxHp = 250, attack = 28, attackInterval = 1.1, range = 5, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- A vibranium shield in front that gives the blow back: every 3rd bash Weakens the hero.
+	VibraniumGuardian = {
+		name = "Vibranium Guardian",
+		color = Color3.fromRGB(110, 70, 170),
+		attackStatus = { effect = "Weaken", every = 3 },
+		strikeBurst = true,
+		stats = { maxHp = 780, attack = 43, attackInterval = 1.8, range = 6, moveSpeed = 9, critChance = 0.05 },
+	},
+	-- 2 s in and then every 10 s, a barrier of 15% of their max HP on every enemy for 8 s (Shield).
+	WakandanTechnician = {
+		name = "Wakandan Technician",
+		color = Color3.fromRGB(180, 90, 240),
+		special = {
+			cooldown = 10,
+			first = 2,
+			statuses = { { effect = "Shield", to = "Allies", seconds = 8, strength = 0.15 } },
+		},
+		stats = { maxHp = 200, attack = 14, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 3's boss (Death Monger the hero as a villain, on a story sheet of his own): two blades
+	-- wrapped in golden fire, and every 3rd cut Burns. 4 s in and then every 9 s he throws the fire at
+	-- every hero (1.3 times his attack, and Burn), and the hero closest to an ultimate is Sealed.
+	DeathMongerBoss = {
+		name = "Death Monger",
+		color = Color3.fromRGB(245, 185, 50),
+		origin = "Skill",
+		boss = true,
+		attackStatus = { effect = "Burn", every = 3 },
+		strikeBurst = true,
+		special = {
+			cooldown = 9,
+			first = 4,
+			hit = 1.3,
+			statuses = {
+				{ effect = "Burn", to = "Team" },
+				{ effect = "Seal", to = "MostEnergy" },
+			},
+		},
+		stats = { maxHp = 5400, attack = 52, attackInterval = 1.3, range = 6, moveSpeed = 8, critChance = 0.15 },
+	},
+
+	-- Chapter 4: the power plant.
+	-- A rivet gun: a fifth of the shots Burn.
+	IndustrialTrooper = {
+		name = "Industrial Trooper",
+		color = Color3.fromRGB(240, 140, 40),
+		attackStatus = { effect = "Burn", chance = 0.2 },
+		stats = { maxHp = 200, attack = 24, attackInterval = 1.4, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Hydraulic arms in front: every 3rd punch cracks armor.
+	PoweredExosuit = {
+		name = "Powered Exosuit",
+		color = Color3.fromRGB(130, 130, 140),
+		attackStatus = { effect = "ArmorBreak", every = 3 },
+		strikeBurst = true,
+		stats = { maxHp = 780, attack = 45, attackInterval = 1.9, range = 6, moveSpeed = 8, critChance = 0.05 },
+	},
+	-- Turns the suits up: 2 s in and then every 9 s every enemy attacks 25% faster for 5 s (Haste).
+	ArmorEngineer = {
+		name = "Armor Engineer",
+		color = Color3.fromRGB(60, 205, 235),
+		special = {
+			cooldown = 9,
+			first = 2,
+			statuses = { { effect = "Haste", to = "Allies", seconds = 5, strength = 0.25 } },
+		},
+		stats = { maxHp = 200, attack = 14, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 4's elite, saw blades on spinning arms: every 3rd cut Slows. 3 s in and then every 8 s a
+	-- tornado under every hero (1.2 times his attack): they miss 30% of their attacks for 3 s (Blind).
+	Whirlgust = {
+		name = "Whirlgust",
+		color = Color3.fromRGB(40, 170, 70),
+		origin = "Tech",
+		elite = true,
+		attackStatus = { effect = "Slow", every = 3 },
+		strikeBurst = true,
+		special = {
+			cooldown = 8,
+			first = 3,
+			hit = 1.2,
+			statuses = { { effect = "Blind", to = "Team", seconds = 3, strength = 0.3 } },
+		},
+		stats = { maxHp = 2600, attack = 46, attackInterval = 1.3, range = 6, moveSpeed = 11, critChance = 0.12 },
+	},
+	-- Chapter 4's boss: two charged whips, and every 4th lash stuns for 0.6 s. 4 s in and then every
+	-- 9 s both whips sweep the team (1.4 times his attack): everyone's armor cracks, and the hero
+	-- closest to an ultimate is stunned for 1.2 s.
+	WhipHero = {
+		name = "Whip Hero",
+		color = Color3.fromRGB(70, 200, 240),
+		origin = "Tech",
+		boss = true,
+		attackStatus = { effect = "Stun", every = 4, seconds = 0.6 },
+		strikeBurst = true,
+		special = {
+			cooldown = 9,
+			first = 4,
+			hit = 1.4,
+			statuses = {
+				{ effect = "ArmorBreak", to = "Team" },
+				{ effect = "Stun", to = "MostEnergy", seconds = 1.2 },
+			},
+		},
+		stats = { maxHp = 5800, attack = 52, attackInterval = 1.5, range = 10, moveSpeed = 8, critChance = 0.12 },
+	},
+
+	-- Chapter 5: the quantum lab.
+	-- Half out of phase: it dodges a tenth of the heroes' attacks, and a fifth of its cuts Weaken.
+	PhaseOperative = {
+		name = "Phase Operative",
+		color = Color3.fromRGB(170, 90, 230),
+		dodge = 0.1,
+		attackStatus = { effect = "Weaken", chance = 0.2 },
+		strikeBurst = true,
+		stats = { maxHp = 240, attack = 27, attackInterval = 1.1, range = 5, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Bends gravity in front: every 3rd punch Slows the hero.
+	QuantumGuardian = {
+		name = "Quantum Guardian",
+		color = Color3.fromRGB(60, 200, 220),
+		attackStatus = { effect = "Slow", every = 3 },
+		strikeBurst = true,
+		stats = { maxHp = 780, attack = 45, attackInterval = 1.9, range = 6, moveSpeed = 8, critChance = 0.05 },
+	},
+	-- 2 s in and then every 10 s, 15% more damage for 5 s (Might) and a barrier of 10% of their max HP
+	-- for 8 s (Shield) on every enemy.
+	QuantumTechnician = {
+		name = "Quantum Technician",
+		color = Color3.fromRGB(150, 80, 220),
+		special = {
+			cooldown = 10,
+			first = 2,
+			statuses = {
+				{ effect = "Might", to = "Allies", seconds = 5, strength = 0.15 },
+				{ effect = "Shield", to = "Allies", seconds = 8, strength = 0.1 },
+			},
+		},
+		stats = { maxHp = 200, attack = 14, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 5's elite: missiles from the back, and a quarter of them Burn. 3 s in and then every 9 s
+	-- a volley at every hero (1.2 times her attack, and Burn).
+	BeatleHero = {
+		name = "Beatle Hero",
+		color = Color3.fromRGB(235, 60, 130),
+		origin = "Tech",
+		elite = true,
+		attackStatus = { effect = "Burn", chance = 0.25 },
+		special = {
+			cooldown = 9,
+			first = 3,
+			hit = 1.2,
+			statuses = { { effect = "Burn", to = "Team" } },
+		},
+		stats = { maxHp = 2500, attack = 45, attackInterval = 1.4, range = 30, moveSpeed = 10, critChance = 0.12 },
+	},
+	-- Chapter 5's boss, half out of phase: dodges 15% of the heroes' attacks, and every 3rd shard
+	-- Slows. 4 s in and then every 9 s the quantum storm hits every hero (1.4 times the attack): they
+	-- miss 40% of their attacks for 4 s (Blind), and the one closest to an ultimate is Sealed.
+	Phantom = {
+		name = "Phantom",
+		color = Color3.fromRGB(110, 130, 245),
+		origin = "Tech",
+		boss = true,
+		dodge = 0.15,
+		attackStatus = { effect = "Slow", every = 3 },
+		special = {
+			cooldown = 9,
+			first = 4,
+			hit = 1.4,
+			statuses = {
+				{ effect = "Blind", to = "Team", seconds = 4, strength = 0.4 },
+				{ effect = "Seal", to = "MostEnergy" },
+			},
+		},
+		stats = { maxHp = 4800, attack = 52, attackInterval = 1.4, range = 32, moveSpeed = 8, critChance = 0.15 },
+	},
+
+	-- Chapter 6: Yellowcoat's Pym lab.
+	-- Shrinking shots: a quarter of them leave the hero dealing 25% less damage for 5 s (Weaken).
+	PymSoldier = {
+		name = "Pym Soldier",
+		color = Color3.fromRGB(235, 170, 40),
+		attackStatus = { effect = "Weaken", chance = 0.25 },
+		stats = { maxHp = 200, attack = 24, attackInterval = 1.4, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Grown to twice his size, in front: every 4th punch stuns for 0.6 s.
+	EnlargedTrooper = {
+		name = "Enlarged Trooper",
+		color = Color3.fromRGB(210, 150, 40),
+		attackStatus = { effect = "Stun", every = 4, seconds = 0.6 },
+		strikeBurst = true,
+		stats = { maxHp = 800, attack = 46, attackInterval = 1.9, range = 6, moveSpeed = 8, critChance = 0.05 },
+	},
+	-- Growth serum for the crew: 2 s in and then every 9 s every enemy deals 20% more damage (Might)
+	-- and heals 2% of its max HP a second (Regen) for 5 s.
+	PymScientist = {
+		name = "Pym Scientist",
+		color = Color3.fromRGB(225, 225, 235),
+		special = {
+			cooldown = 9,
+			first = 2,
+			statuses = {
+				{ effect = "Might", to = "Allies", seconds = 5, strength = 0.2 },
+				{ effect = "Regen", to = "Allies", seconds = 5, strength = 0.02 },
+			},
+		},
+		stats = { maxHp = 200, attack = 14, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 6's elite, a winged stinger: every 2nd sting Poisons. 3 s in and then every 8 s a swarm
+	-- of stings at every hero (1.2 times her attack, and Poison).
+	VaspHero = {
+		name = "Vasp Hero",
+		color = Color3.fromRGB(160, 90, 220),
+		origin = "Science",
+		elite = true,
+		attackStatus = { effect = "Poison", every = 2 },
+		special = {
+			cooldown = 8,
+			first = 3,
+			hit = 1.2,
+			statuses = { { effect = "Poison", to = "Team" } },
+		},
+		stats = { maxHp = 2400, attack = 44, attackInterval = 1.3, range = 30, moveSpeed = 11, critChance = 0.12 },
+	},
+	-- Chapter 6's boss, stinger arms on his back: every 3rd shot Burns. 4 s in and then every 9 s all
+	-- four fire at once (1.4 times his attack on every hero) and shrink the team: 25% less damage for
+	-- 5 s (Weaken).
+	Yellowcoat = {
+		name = "Yellowcoat",
+		color = Color3.fromRGB(250, 200, 40),
+		origin = "Science",
+		boss = true,
+		attackStatus = { effect = "Burn", every = 3 },
+		special = {
+			cooldown = 9,
+			first = 4,
+			hit = 1.4,
+			statuses = { { effect = "Weaken", to = "Team" } },
+		},
+		stats = { maxHp = 5200, attack = 53, attackInterval = 1.3, range = 32, moveSpeed = 8, critChance = 0.15 },
+	},
+
+	-- Chapter 7: Red Dynamo's arms factory.
+	-- A pulse carbine: a fifth of the shots crack armor.
+	ArmoredSoldier = {
+		name = "Armored Soldier",
+		color = Color3.fromRGB(140, 145, 155),
+		attackStatus = { effect = "ArmorBreak", chance = 0.2 },
+		stats = { maxHp = 200, attack = 24, attackInterval = 1.4, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Steel claws in front: every 3rd swipe Weakens the hero.
+	HeavyAssaultArmor = {
+		name = "Heavy Assault Armor",
+		color = Color3.fromRGB(105, 110, 80),
+		attackStatus = { effect = "Weaken", every = 3 },
+		strikeBurst = true,
+		stats = { maxHp = 800, attack = 46, attackInterval = 1.9, range = 6, moveSpeed = 8, critChance = 0.05 },
+	},
+	-- 2 s in and then every 9 s every enemy attacks 20% faster for 5 s (Haste) and gets a barrier of
+	-- 10% of its max HP for 8 s (Shield).
+	EnergyTechnician = {
+		name = "Energy Technician",
+		color = Color3.fromRGB(50, 210, 215),
+		special = {
+			cooldown = 9,
+			first = 2,
+			statuses = {
+				{ effect = "Haste", to = "Allies", seconds = 5, strength = 0.2 },
+				{ effect = "Shield", to = "Allies", seconds = 8, strength = 0.1 },
+			},
+		},
+		stats = { maxHp = 200, attack = 14, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 7's first elite: ice from the back, and every 3rd icicle Slows. 3 s in and then every 9 s
+	-- ice bursts up under every hero (1.2 times the attack) and Slows them, and the hero closest to an
+	-- ultimate is frozen for 1.5 s.
+	SnowTempest = {
+		name = "Snow Tempest",
+		color = Color3.fromRGB(120, 215, 255),
+		origin = "Tech",
+		elite = true,
+		attackStatus = { effect = "Slow", every = 3 },
+		special = {
+			cooldown = 9,
+			first = 3,
+			hit = 1.2,
+			statuses = {
+				{ effect = "Slow", to = "Team" },
+				{ effect = "Freeze", to = "MostEnergy" },
+			},
+		},
+		stats = { maxHp = 2500, attack = 44, attackInterval = 1.4, range = 30, moveSpeed = 9, critChance = 0.1 },
+	},
+	-- Chapter 7's second elite, a walking wall: every 3rd punch cracks armor. 3 s in and then every
+	-- 9 s he slams the ground: every hero takes 1.3 times his attack and is stunned for 0.8 s.
+	TitaniumGuy = {
+		name = "Titanium Guy",
+		color = Color3.fromRGB(50, 150, 70),
+		origin = "Tech",
+		elite = true,
+		attackStatus = { effect = "ArmorBreak", every = 3 },
+		strikeBurst = true,
+		special = {
+			cooldown = 9,
+			first = 3,
+			hit = 1.3,
+			statuses = { { effect = "Stun", to = "Team", seconds = 0.8 } },
+		},
+		stats = { maxHp = 3300, attack = 48, attackInterval = 1.7, range = 6, moveSpeed = 9, critChance = 0.08 },
+	},
+	-- Chapter 7's boss: lightning from his gauntlets, and some bolts stun for 0.5 s. 4 s in and then
+	-- every 9 s his net of lightning hits every hero (1.4 times his attack) and Seals them for 3 s.
+	RedDynamo = {
+		name = "Red Dynamo",
+		color = Color3.fromRGB(215, 50, 45),
+		origin = "Tech",
+		boss = true,
+		attackStatus = { effect = "Stun", chance = 0.15, seconds = 0.5 },
+		special = {
+			cooldown = 9,
+			first = 4,
+			hit = 1.4,
+			statuses = { { effect = "Seal", to = "Team", seconds = 3 } },
+		},
+		stats = { maxHp = 5600, attack = 53, attackInterval = 1.5, range = 32, moveSpeed = 7, critChance = 0.12 },
+	},
+
+	-- Chapter 8: the Hammer drone factory.
+	-- A pulse blaster: every 4th shot flashes (the hero misses 30% of their attacks for 3 s: Blind).
+	HammerCombatDrone = {
+		name = "Hammer Combat Drone",
+		color = Color3.fromRGB(110, 125, 90),
+		attackStatus = { effect = "Blind", every = 4, seconds = 3, strength = 0.3 },
+		stats = { maxHp = 200, attack = 24, attackInterval = 1.4, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Rocket fists in front: every 3rd one cracks armor.
+	HeavyHammerDrone = {
+		name = "Heavy Hammer Drone",
+		color = Color3.fromRGB(95, 105, 75),
+		attackStatus = { effect = "ArmorBreak", every = 3 },
+		strikeBurst = true,
+		stats = { maxHp = 800, attack = 46, attackInterval = 1.9, range = 6, moveSpeed = 8, critChance = 0.05 },
+	},
+	-- 2 s in and then every 9 s it repairs the drones (every enemy heals 3% of its max HP a second for
+	-- 4 s: Regen).
+	MaintenanceDrone = {
+		name = "Maintenance Drone",
+		color = Color3.fromRGB(230, 170, 50),
+		special = {
+			cooldown = 9,
+			first = 2,
+			statuses = { { effect = "Regen", to = "Allies", seconds = 4, strength = 0.03 } },
+		},
+		stats = { maxHp = 190, attack = 12, attackInterval = 1.6, range = 30, moveSpeed = 14, critChance = 0.05 },
+	},
+	-- Chapter 8's first elite, a man of light: every 3rd ray Burns. 3 s in and then every 9 s a beam
+	-- through every hero (1.3 times his attack): they miss 40% of their attacks for 3 s (Blind).
+	LivingBeam = {
+		name = "Living Beam",
+		color = Color3.fromRGB(240, 80, 230),
+		origin = "Science",
+		elite = true,
+		attackStatus = { effect = "Burn", every = 3 },
+		special = {
+			cooldown = 9,
+			first = 3,
+			hit = 1.3,
+			statuses = { { effect = "Blind", to = "Team", seconds = 3, strength = 0.4 } },
+		},
+		stats = { maxHp = 2400, attack = 45, attackInterval = 1.3, range = 30, moveSpeed = 10, critChance = 0.12 },
+	},
+	-- Chapter 8's second elite, a walking battery: a third of the shells Burn. 3 s in and then every
+	-- 8 s a missile at every hero (1.2 times his attack, and Burn).
+	FireForce = {
+		name = "Fire Force",
+		color = Color3.fromRGB(200, 70, 50),
+		origin = "Tech",
+		elite = true,
+		attackStatus = { effect = "Burn", chance = 0.3 },
+		special = {
+			cooldown = 8,
+			first = 3,
+			hit = 1.2,
+			statuses = { { effect = "Burn", to = "Team" } },
+		},
+		stats = { maxHp = 3000, attack = 46, attackInterval = 1.6, range = 30, moveSpeed = 9, critChance = 0.1 },
+	},
+	-- Chapter 8's boss, the biggest suit of the act: every 2nd punch cracks armor. 4 s in and then
+	-- every 10 s a rocket at every hero (1.5 times his attack) that stuns them for 1 s.
+	MetalMonger = {
+		name = "Metal Monger",
+		color = Color3.fromRGB(130, 150, 175),
+		origin = "Tech",
+		boss = true,
+		attackStatus = { effect = "ArmorBreak", every = 2 },
+		strikeBurst = true,
+		special = {
+			cooldown = 10,
+			first = 4,
+			hit = 1.5,
+			statuses = { { effect = "Stun", to = "Team", seconds = 1 } },
+		},
+		stats = { maxHp = 6600, attack = 53, attackInterval = 1.8, range = 8, moveSpeed = 7, critChance = 0.1 },
+	},
+
+	-- Chapter 9: the Extremis lab (stages 1 to 4), then the temple of the Ten Rings (stages 5 to 7).
+	-- Fists of fire: a quarter of the punches Burn.
+	ExtremisSoldier = {
+		name = "Extremis Soldier",
+		color = Color3.fromRGB(255, 130, 30),
+		attackStatus = { effect = "Burn", chance = 0.25 },
+		strikeBurst = true,
+		stats = { maxHp = 250, attack = 28, attackInterval = 1.1, range = 5, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Burning up in front: every 3rd punch Burns.
+	ExtremisBrute = {
+		name = "Extremis Brute",
+		color = Color3.fromRGB(230, 100, 30),
+		attackStatus = { effect = "Burn", every = 3 },
+		strikeBurst = true,
+		stats = { maxHp = 800, attack = 46, attackInterval = 1.9, range = 6, moveSpeed = 9, critChance = 0.05 },
+	},
+	-- 2 s in and then every 9 s another dose: every enemy heals 2% of its max HP a second (Regen) and
+	-- attacks 15% faster (Haste) for 5 s.
+	ExtremisScientist = {
+		name = "Extremis Scientist",
+		color = Color3.fromRGB(230, 220, 210),
+		special = {
+			cooldown = 9,
+			first = 2,
+			statuses = {
+				{ effect = "Regen", to = "Allies", seconds = 5, strength = 0.02 },
+				{ effect = "Haste", to = "Allies", seconds = 5, strength = 0.15 },
+			},
+		},
+		stats = { maxHp = 200, attack = 14, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 9's first elite: throws radiation, and every 2nd ball Poisons. 3 s in and then every 9 s
+	-- a wave of it through every hero (1.3 times his attack, and Poison).
+	RadioactiveGuy = {
+		name = "Radioactive Guy",
+		color = Color3.fromRGB(110, 225, 40),
+		origin = "Science",
+		elite = true,
+		attackStatus = { effect = "Poison", every = 2 },
+		special = {
+			cooldown = 9,
+			first = 3,
+			hit = 1.3,
+			statuses = { { effect = "Poison", to = "Team" } },
+		},
+		stats = { maxHp = 2900, attack = 46, attackInterval = 1.5, range = 30, moveSpeed = 9, critChance = 0.1 },
+	},
+	-- Chapter 9's first boss (stage 4, in the lab): every 2nd punch Burns. 4 s in and then every 10 s
+	-- fire bursts up under every hero (1.4 times his attack, and Burn) and he regrows (2% of his max
+	-- HP a second for 4 s: Regen).
+	AldichKian = {
+		name = "Aldich Kian",
+		color = Color3.fromRGB(255, 120, 25),
+		origin = "Science",
+		boss = true,
+		attackStatus = { effect = "Burn", every = 2 },
+		strikeBurst = true,
+		special = {
+			cooldown = 10,
+			first = 4,
+			hit = 1.4,
+			statuses = {
+				{ effect = "Burn", to = "Team" },
+				{ effect = "Regen", to = "Allies", seconds = 4, strength = 0.02 },
+			},
+		},
+		stats = { maxHp = 5400, attack = 52, attackInterval = 1.3, range = 6, moveSpeed = 9, critChance = 0.15 },
+	},
+	-- A jade blade: a fifth of the cuts crack armor.
+	TenRingsWarrior = {
+		name = "Ten Rings Warrior",
+		color = Color3.fromRGB(50, 150, 95),
+		attackStatus = { effect = "ArmorBreak", chance = 0.2 },
+		strikeBurst = true,
+		stats = { maxHp = 250, attack = 28, attackInterval = 1.1, range = 5, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- The temple's guard in front: every 4th strike stuns for 0.6 s.
+	TenRingsGuardian = {
+		name = "Ten Rings Guardian",
+		color = Color3.fromRGB(190, 150, 60),
+		attackStatus = { effect = "Stun", every = 4, seconds = 0.6 },
+		strikeBurst = true,
+		stats = { maxHp = 800, attack = 45, attackInterval = 1.8, range = 6, moveSpeed = 9, critChance = 0.05 },
+	},
+	-- 2 s in and then every 9 s every enemy deals 15% more damage (Might) and takes 15% less (Guard)
+	-- for 5 s.
+	TenRingsMystic = {
+		name = "Ten Rings Mystic",
+		color = Color3.fromRGB(80, 200, 130),
+		special = {
+			cooldown = 9,
+			first = 2,
+			statuses = {
+				{ effect = "Might", to = "Allies", seconds = 5, strength = 0.15 },
+				{ effect = "Guard", to = "Allies", seconds = 5, strength = 0.15 },
+			},
+		},
+		stats = { maxHp = 200, attack = 16, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
+	},
+	-- Chapter 9's second elite, a stolen suit: some of his repulsor shots stun for 0.5 s. 3 s in and
+	-- then every 9 s an overload through every hero (1.3 times his attack) that Slows them, and the
+	-- hero closest to an ultimate is Sealed.
+	EzzkilSten = {
+		name = "Ezzkil Sten",
+		color = Color3.fromRGB(110, 225, 255),
+		origin = "Tech",
+		elite = true,
+		attackStatus = { effect = "Stun", chance = 0.12, seconds = 0.5 },
+		special = {
+			cooldown = 9,
+			first = 3,
+			hit = 1.3,
+			statuses = {
+				{ effect = "Slow", to = "Team" },
+				{ effect = "Seal", to = "MostEnergy" },
+			},
+		},
+		stats = { maxHp = 2700, attack = 46, attackInterval = 1.3, range = 30, moveSpeed = 10, critChance = 0.12 },
+	},
+	-- Chapter 9's last boss and act 2's, the master of the ten rings: every 3rd ring Weakens. 4 s in
+	-- and then every 9 s all ten fly (1.5 times his attack on every hero) and the team falls into
+	-- Despair (25% less damage and no energy) for 4 s.
+	Canto = {
+		name = "Canto",
+		color = Color3.fromRGB(45, 165, 95),
+		origin = "Skill",
+		boss = true,
+		attackStatus = { effect = "Weaken", every = 3 },
+		special = {
+			cooldown = 9,
+			first = 4,
+			hit = 1.5,
+			statuses = { { effect = "Despair", to = "Team", seconds = 4 } },
+		},
+		stats = { maxHp = 5800, attack = 54, attackInterval = 1.4, range = 32, moveSpeed = 8, critChance = 0.15 },
+	},
+
 	-- Origin Boss. The vat clones share the trait but have no special.
 	Dormama = {
 		color = Origins.COLORS.Mystic,

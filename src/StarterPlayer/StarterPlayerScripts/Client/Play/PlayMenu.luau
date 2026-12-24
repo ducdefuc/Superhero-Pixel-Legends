@@ -27,6 +27,7 @@ local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -87,7 +88,7 @@ export type PlayMenu = {
 	worldBossMetaLabel: TextLabel,
 	-- The latest World Boss state from the server; until it comes, the window's own times.
 	worldBoss: WorldBossStatus?,
-	showStoryCover: (key: string) -> (),
+	showStoryCover: (key: string, beaten: boolean) -> (),
 	storyStageLabel: TextLabel,
 	storyMetaLabel: TextLabel,
 	storyPowerLabel: TextLabel,
@@ -196,12 +197,22 @@ local function teamPower(view: PlayerView): number
 	)
 end
 
--- The recommended power of the story's next stage on Normal (or of the first stage once all are
--- cleared).
+-- The stage the story card shows, and on which difficulty: the next one to win. Once every stage is
+-- won (true) it's the story's last one, on the hardest difficulty.
+local function storyCard(view: PlayerView): (string, StoryConfig.Difficulty, boolean)
+	local key, difficulty = StoryRules.nextStage(view.story)
+	if key and difficulty then
+		return key, difficulty, false
+	end
+	local keys = StoryDefinitions.playableKeys()
+	return keys[#keys] or "", StoryConfig.DIFFICULTIES[#StoryConfig.DIFFICULTIES], true
+end
+
+-- The recommended power of the stage the story card shows.
 local function storyPower(view: PlayerView): number
-	local key = StoryRules.nextStage(view.story) or StoryDefinitions.playableKeys()[1] or ""
+	local key, difficulty = storyCard(view)
 	local _, _, stage = StoryDefinitions.find(key)
-	return if stage then StoryRules.recommendedPower(StoryRules.level(key, "Normal")) else 0
+	return if stage then StoryRules.recommendedPower(StoryRules.level(key, difficulty)) else 0
 end
 
 -- Light text colour and tag colour for the team's power against `need`.
@@ -481,11 +492,23 @@ end
 local COVER_TINT = Color3.fromRGB(236, 220, 226)
 
 -- Build each cover out of the same art as its encounters.
-local function figure(parent: Frame, id: string, x: number, bottom: number, width: number, height: number, z: number, faceLeft: boolean): ImageLabel?
+local function figure(
+	parent: Frame,
+	id: string,
+	x: number,
+	bottom: number,
+	width: number,
+	height: number,
+	z: number,
+	faceLeft: boolean
+): ImageLabel?
 	local sprite = SpriteSheets.enemies[id]
-	if not sprite or not sprite.card then return nil end
+	if not sprite or not sprite.card then
+		return nil
+	end
 	local card = sprite.card
-	local art = SuperheroTheme.icon(id, card.image, UDim2.fromScale(x, bottom), UDim2.fromScale(width, height), parent, false)
+	local art =
+		SuperheroTheme.icon(id, card.image, UDim2.fromScale(x, bottom), UDim2.fromScale(width, height), parent, false)
 	art.AnchorPoint = Vector2.new(0.5, 1)
 	art.ZIndex = z
 	if faceLeft then
@@ -523,7 +546,8 @@ local function poseFigure(
 	if not image then
 		return nil
 	end
-	local art = SuperheroTheme.icon(id, image, UDim2.fromScale(x, bottom), UDim2.fromScale(width, height), parent, false)
+	local art =
+		SuperheroTheme.icon(id, image, UDim2.fromScale(x, bottom), UDim2.fromScale(width, height), parent, false)
 	art.AnchorPoint = Vector2.new(0.5, 1)
 	art.ZIndex = z
 	local ox = col * sprite.cellSize.X + cropOffset.X
@@ -639,19 +663,7 @@ local function worldBossCover(window: Frame, spinners: { SpinVfx })
 		end
 	end
 
-	poseFigure(
-		window,
-		"TheAboveAll",
-		4,
-		Vector2.new(35, 0),
-		Vector2.new(294, 281),
-		0.48,
-		1.24,
-		0.72,
-		1.08,
-		10,
-		false
-	)
+	poseFigure(window, "TheAboveAll", 4, Vector2.new(35, 0), Vector2.new(294, 281), 0.48, 1.24, 0.72, 1.08, 10, false)
 end
 
 -- Raid Battle: rotates through each Raid boss one at a time inside their own battle arena with
@@ -1009,18 +1021,8 @@ local function originBossCover(window: Frame, spinners: { SpinVfx })
 	frame.ZIndex = 10
 	frame.Parent = hubCanvas
 
-	local hexRing = vfxImage(
-		hubCanvas,
-		"HexRing",
-		UiIcons.ShockwaveRing,
-		0.50,
-		0.50,
-		0.28,
-		0.48,
-		10,
-		0.52,
-		COLORS.GoldLight
-	)
+	local hexRing =
+		vfxImage(hubCanvas, "HexRing", UiIcons.ShockwaveRing, 0.50, 0.50, 0.28, 0.48, 10, 0.52, COLORS.GoldLight)
 	table.insert(spinners, {
 		image = hexRing,
 		speed = 24,
@@ -1162,10 +1164,16 @@ local function celestialCover(window: Frame, spinners: { SpinVfx })
 	figure(window, bosses[#bosses].id, 0.49, 1.38, 0.58, 1.30, 10, false)
 end
 
-local function paintStory(window: Frame, tag: TextLabel, title: TextLabel, key: string)
-	if window:GetAttribute("StageKey") == key then return end
+-- `beaten`: the stage is won, so its boss shows its face.
+local function paintStory(window: Frame, tag: TextLabel, title: TextLabel, key: string, beaten: boolean)
+	local painted = if beaten then `{key} beaten` else key
+	if window:GetAttribute("StageKey") == painted then
+		return
+	end
 	local act, chapter, stage = StoryDefinitions.find(key)
-	if not act or not chapter or not stage then return end
+	if not act or not chapter or not stage then
+		return
+	end
 	title.Text = `STORY: {act.name}`
 	local map = StoryDefinitions.background(chapter, stage)
 	local bg = if map then SpriteSheets.backgrounds[map] else nil
@@ -1174,7 +1182,9 @@ local function paintStory(window: Frame, tag: TextLabel, title: TextLabel, key: 
 	art.ImageColor3 = COVER_TINT
 	tag.Text = `CHAPTER {chapter.number}`
 	local old = window:FindFirstChild("Encounter")
-	if old then old:Destroy() end
+	if old then
+		old:Destroy()
+	end
 	local scene = Instance.new("Frame")
 	scene.Name = "Encounter"
 	scene.BackgroundTransparency = 1
@@ -1194,25 +1204,38 @@ local function paintStory(window: Frame, tag: TextLabel, title: TextLabel, key: 
 				end
 			end
 		end
-		if #cast >= 3 then break end
+		if #cast >= 3 then
+			break
+		end
 	end
-	if cast[3] then figure(scene, cast[3], 0.889, 1.20, 0.215, 1.02, 8, true) end
-	if cast[2] then figure(scene, cast[2], 0.515, 1.21, 0.237, 1.07, 8, true) end
+	if cast[3] then
+		figure(scene, cast[3], 0.889, 1.20, 0.215, 1.02, 8, true)
+	end
+	if cast[2] then
+		figure(scene, cast[2], 0.515, 1.21, 0.237, 1.07, 8, true)
+	end
 	if cast[1] then
 		local lead = figure(scene, cast[1], 0.714, 1.33, 0.312, 1.29, 9, true)
 		-- The next stage is undefeated. Match the hidden portrait on the Story map.
-		if lead and StoryRules.enemyRank(cast[1]) ~= "Goon" then
+		if lead and not beaten and StoryRules.enemyRank(cast[1]) ~= "Goon" then
 			lead.ImageColor3 = Color3.fromRGB(13, 11, 24)
-			SuperheroTheme.text("Mystery", "?", COLORS.GoldLight, UDim2.fromScale(0.65, 0.29),
-				UDim2.fromScale(0.128, 0.42), scene, { strokeThickness = 2, zIndex = 10 })
+			SuperheroTheme.text(
+				"Mystery",
+				"?",
+				COLORS.GoldLight,
+				UDim2.fromScale(0.65, 0.29),
+				UDim2.fromScale(0.128, 0.42),
+				scene,
+				{ strokeThickness = 2, zIndex = 10 }
+			)
 		end
 	end
-	window:SetAttribute("StageKey", key)
+	window:SetAttribute("StageKey", painted)
 end
 
 type StoryBanner = {
 	root: Frame,
-	showCover: (key: string) -> (),
+	showCover: (key: string, beaten: boolean) -> (),
 	title: TextLabel,
 	stage: TextLabel,
 	stars: TextLabel,
@@ -1227,8 +1250,12 @@ local function buildStoryBanner(content: Frame, onStory: () -> ()): StoryBanner
 	local banner, face = buildTile("StoryCampaign", UiIcons.Slices.Tiles.Cobalt, content)
 
 	-- The map and lineup follow the next playable encounter.
-	local artWindow =
-		buildArtWindow(SpriteSheets.backgrounds.HellsKitchen.image, UDim2.fromOffset(14, 13), UDim2.new(0.38, -14, 1, -31), face)
+	local artWindow = buildArtWindow(
+		SpriteSheets.backgrounds.HellsKitchen.image,
+		UDim2.fromOffset(14, 13),
+		UDim2.new(0.38, -14, 1, -31),
+		face
+	)
 
 	local tag = SuperheroTheme.text(
 		"DistrictTag",
@@ -1256,10 +1283,10 @@ local function buildStoryBanner(content: Frame, onStory: () -> ()): StoryBanner
 		)
 	end
 	local title = line("Title", COLORS.White, 0.06, 0.28, 2)
-	local function showCover(key: string)
-		paintStory(artWindow, tag, title, key)
+	local function showCover(key: string, beaten: boolean)
+		paintStory(artWindow, tag, title, key, beaten)
 	end
-	showCover(StoryDefinitions.playableKeys()[1] or "")
+	showCover(StoryDefinitions.playableKeys()[1] or "", false)
 	local stage = line("Chapter", COLORS.GoldLight, 0.37, 0.17, 1.5)
 	local stars = line("Meta", COLORS.OffWhite, 0.55, 0.17, 1.5)
 	local power = line("RecPower", COLORS.EmeraldLight, 0.73, 0.17, 1.5)
@@ -1685,11 +1712,8 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				end
 				if fx.pulseBase and fx.pulseAmp and fx.pulseFreq then
 					local phase = fx.pulsePhase or 0
-					fx.image.ImageTransparency = math.clamp(
-						fx.pulseBase + math.sin(vfxElapsed * fx.pulseFreq + phase) * fx.pulseAmp,
-						0,
-						1
-					)
+					fx.image.ImageTransparency =
+						math.clamp(fx.pulseBase + math.sin(vfxElapsed * fx.pulseFreq + phase) * fx.pulseAmp, 0, 1)
 				end
 			end
 		end
@@ -1761,24 +1785,16 @@ function PlayMenu.setData(menu: PlayMenu, view: PlayerView)
 	menu.bestWave = view.bestWave
 	refreshLabels(menu)
 
-	-- The story banner: the next stage to play, and the stars so far on Normal.
-	local nextKey = StoryRules.nextStage(view.story)
-	menu.showStoryCover(nextKey or StoryDefinitions.playableKeys()[1] or "")
-	local _, _, stage = StoryDefinitions.find(nextKey or "")
-	menu.storyStageLabel.Text = if nextKey and stage
-		then `NEXT: {StoryDefinitions.label(nextKey)} {stage.name}`
+	-- The story banner: the stage it shows (storyCard), and the stars so far in its act on its
+	-- difficulty.
+	local key, difficulty, allWon = storyCard(view)
+	menu.showStoryCover(key, allWon)
+	local act, _, stage = StoryDefinitions.find(key)
+	menu.storyStageLabel.Text = if stage and not allWon
+		then `NEXT: {StoryDefinitions.label(key)} {stage.name}`
 		else "ALL STAGES CLEARED!"
-	local have, most = 0, 0
-	for _, act in StoryDefinitions.ACTS do
-		for _, chapter in act.chapters do
-			if chapter.playable then
-				local stars, max = StoryRules.chapterStars(view.story, "Normal", act.number, chapter)
-				have += stars
-				most += max
-			end
-		end
-	end
-	menu.storyMetaLabel.Text = `{have}/{most} STARS ON NORMAL`
+	local have, most = StoryRules.actStars(view.story, difficulty, if act then act.number else 1)
+	menu.storyMetaLabel.Text = `{have}/{most} STARS ON {StoryConfig.RULES[difficulty].name}`
 	menu.view = view
 	refreshEvents(menu)
 	refreshPower(menu)

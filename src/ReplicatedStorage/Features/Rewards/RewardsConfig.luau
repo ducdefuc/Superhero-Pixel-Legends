@@ -107,7 +107,8 @@ RewardsConfig.STATS = {
 -- Measures read from the rest of the save rather than counted: the best Infinite wave, the player
 -- level, heroes owned, the best hero grade (+0 to +5), story stars on every difficulty, the most
 -- Boss Rush bosses beaten in one run, and heroes at the top Bond level. Then: Act 1's chapters
--- whose last stage was won on each difficulty; heroes, gear pieces and pets owned of at least
+-- whose last stage was won on each difficulty, act 2's (`actTwo...`), and the stars of each act on
+-- its own; heroes, gear pieces and pets owned of at least
 -- Mythic, Secret or Divine; and the best grade of a Mythic (or rarer) hero. Then: heroes ascended
 -- (any, and of at least Mythic); RAIDS WON, raid bosses beaten and raid bosses beaten on their
 -- hardest difficulty; Origin Bosses beaten, and beaten on their top tier.
@@ -122,6 +123,11 @@ RewardsConfig.MEASURES = {
 	"chaptersNormal",
 	"chaptersHard",
 	"chaptersNightmare",
+	"actTwoNormal",
+	"actTwoHard",
+	"actTwoNightmare",
+	"actOneStars",
+	"actTwoStars",
 	"mythicHeroes",
 	"secretHeroes",
 	"divineHeroes",
@@ -162,23 +168,34 @@ RewardsConfig.RARITY_MEASURES = {
 -- Rarities, lowest first, for "at least".
 RewardsConfig.RARITY_ORDER = { "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" } :: { string }
 
--- The difficulty a chapters measure is for.
+-- The act and difficulty a chapters measure is for.
 RewardsConfig.CHAPTER_MEASURES = {
-	chaptersNormal = "Normal",
-	chaptersHard = "Hard",
-	chaptersNightmare = "Nightmare",
-} :: { [string]: StoryConfig.Difficulty }
+	chaptersNormal = { act = 1, difficulty = "Normal" },
+	chaptersHard = { act = 1, difficulty = "Hard" },
+	chaptersNightmare = { act = 1, difficulty = "Nightmare" },
+	actTwoNormal = { act = 2, difficulty = "Normal" },
+	actTwoHard = { act = 2, difficulty = "Hard" },
+	actTwoNightmare = { act = 2, difficulty = "Nightmare" },
+} :: { [string]: { act: number, difficulty: StoryConfig.Difficulty } }
+-- The act whose stars a stars measure counts.
+RewardsConfig.STAR_MEASURES = { actOneStars = 1, actTwoStars = 2 } :: { [string]: number }
 
--- Act 1's playable chapters (the story achievements' goals), every star there is (3 a stage on
--- every difficulty), and every hero in the game.
-local actOneChapters = 0
-for _, chapter in StoryDefinitions.ACTS[1].chapters do
-	if chapter.playable then
-		actOneChapters += 1
+-- Each act's playable chapters and every star it has (3 a stage on every difficulty): the story
+-- achievements' goals. Each act keeps its own, so a new act never moves an old one's goal.
+RewardsConfig.ACT_CHAPTERS = {} :: { number }
+RewardsConfig.ACT_STARS = {} :: { number }
+for index, act in StoryDefinitions.ACTS do
+	local chapters, stages = 0, 0
+	for _, chapter in act.chapters do
+		if chapter.playable then
+			chapters += 1
+			stages += #chapter.stages
+		end
 	end
+	RewardsConfig.ACT_CHAPTERS[index] = chapters
+	RewardsConfig.ACT_STARS[index] = stages * 3 * #StoryConfig.DIFFICULTIES
 end
-RewardsConfig.ACT_ONE_CHAPTERS = actOneChapters
-RewardsConfig.ALL_STARS = #StoryDefinitions.playableKeys() * 3 * #StoryConfig.DIFFICULTIES
+-- Every hero in the game.
 local heroCount = 0
 for _ in HeroDefinitions do
 	heroCount += 1
@@ -339,18 +356,18 @@ RewardsConfig.ACHIEVEMENTS = {
 	achievement(
 		"STORY",
 		"allStars",
-		"stars",
-		RewardsConfig.ALL_STARS,
-		`EARN ALL {RewardsConfig.ALL_STARS} STORY STARS`,
+		"actOneStars",
+		RewardsConfig.ACT_STARS[1],
+		`EARN ALL {RewardsConfig.ACT_STARS[1]} STARS OF ACT 1`,
 		{ gems = 6000, eggs = 10, large = 3 }
 	),
-	achievement("STORY", "chapter3", "chaptersNormal", 3, "CLEAR CHAPTER 3", { gems = 600 }),
-	achievement("STORY", "chapter6", "chaptersNormal", 6, "CLEAR CHAPTER 6", { gems = 1500, eggs = 1 }),
+	achievement("STORY", "chapter3", "chaptersNormal", 3, "CLEAR CHAPTER 3 OF ACT 1", { gems = 600 }),
+	achievement("STORY", "chapter6", "chaptersNormal", 6, "CLEAR CHAPTER 6 OF ACT 1", { gems = 1500, eggs = 1 }),
 	achievement(
 		"STORY",
 		"actOne",
 		"chaptersNormal",
-		RewardsConfig.ACT_ONE_CHAPTERS,
+		RewardsConfig.ACT_CHAPTERS[1],
 		"CLEAR ACT 1",
 		{ gems = 3000, eggs = 3 }
 	),
@@ -358,7 +375,7 @@ RewardsConfig.ACHIEVEMENTS = {
 		"STORY",
 		"actOneHard",
 		"chaptersHard",
-		RewardsConfig.ACT_ONE_CHAPTERS,
+		RewardsConfig.ACT_CHAPTERS[1],
 		"CLEAR ACT 1 ON HARD",
 		{ gems = 4000, eggs = 4 }
 	),
@@ -366,9 +383,44 @@ RewardsConfig.ACHIEVEMENTS = {
 		"STORY",
 		"actOneNightmare",
 		"chaptersNightmare",
-		RewardsConfig.ACT_ONE_CHAPTERS,
+		RewardsConfig.ACT_CHAPTERS[1],
 		"CLEAR ACT 1 ON NIGHTMARE",
 		{ gems = 6000, eggs = 6 }
+	),
+	-- Act 2 (2026-12-24): the same goals, and more for each.
+	achievement("STORY", "actTwoChapter3", "actTwoNormal", 3, "CLEAR CHAPTER 3 OF ACT 2", { gems = 2000, eggs = 2 }),
+	achievement("STORY", "actTwoChapter6", "actTwoNormal", 6, "CLEAR CHAPTER 6 OF ACT 2", { gems = 4000, eggs = 4 }),
+	achievement(
+		"STORY",
+		"actTwo",
+		"actTwoNormal",
+		RewardsConfig.ACT_CHAPTERS[2],
+		"CLEAR ACT 2",
+		{ gems = 6000, eggs = 6 }
+	),
+	achievement(
+		"STORY",
+		"actTwoHard",
+		"actTwoHard",
+		RewardsConfig.ACT_CHAPTERS[2],
+		"CLEAR ACT 2 ON HARD",
+		{ gems = 8000, eggs = 8 }
+	),
+	achievement(
+		"STORY",
+		"actTwoNightmare",
+		"actTwoNightmare",
+		RewardsConfig.ACT_CHAPTERS[2],
+		"CLEAR ACT 2 ON NIGHTMARE",
+		{ gems = 10000, eggs = 10 }
+	),
+	achievement(
+		"STORY",
+		"allStarsTwo",
+		"actTwoStars",
+		RewardsConfig.ACT_STARS[2],
+		`EARN ALL {RewardsConfig.ACT_STARS[2]} STARS OF ACT 2`,
+		{ gems = 10000, eggs = 10, large = 5 }
 	),
 	achievement("GEAR", "powerUp25", "powerUps", 25, "POWER UP GEAR 25 TIMES", { gems = 800 }),
 	achievement("GEAR", "reforge25", "reforges", 25, "REFORGE GEAR 25 TIMES", { gems = 800, ore = 200 }),

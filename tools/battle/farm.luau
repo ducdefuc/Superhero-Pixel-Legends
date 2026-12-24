@@ -8,8 +8,10 @@
 --     limit), and the minutes those take;
 --   world: the hour he is alive, no top 10 bags (it comes once every four hours);
 --   rush: one run (it pays once a day).
--- SQUADS picks some of them by name (nil: all).
-local SQUADS: { string }? = nil
+-- Asked for as a table: `squads` picks some of them by name (nil: all), and `quick` measures Story and
+-- Infinite only.
+local asked = (...) or {}
+local SQUADS: { string }? = asked.squads
 -- Real seconds between two fights in Story, Raids and Origin (the win's banner, then AUTO's 3 seconds),
 -- between two in World Boss, and before Infinite starts again.
 local GAP, WORLD_GAP, RESTART = 5, 10, 5
@@ -284,6 +286,9 @@ for _, profile in PROFILES do
 		rows,
 		show("infinite", pay, string.format("wave %.0f, %.0f min", last / OTHER_TRIALS, real / OTHER_TRIALS / 60))
 	)
+	if asked.quick then
+		continue
+	end
 
 	best, from = {}, ""
 	for index = 1, 3 do

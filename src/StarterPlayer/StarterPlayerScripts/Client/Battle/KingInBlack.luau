@@ -9,7 +9,7 @@ function KingInBlack.play(scene: FX.Scene)
 	local ground = FX.holder(scene.groundLayer, "Hive", 2.96)
 	local front = FX.holder(scene.effectLayer, "KingInBlack", 2.96)
 	scene.holdPose(2.42)
-	local shade = FX.shade(ground, Color3.fromRGB(58, 60, 74))
+	local shade = FX.shade(ground, Color3.fromRGB(9, 0, 10))
 	FX.tween(shade, 0.68, { BackgroundTransparency = 0.03 })
 	FX.tweenLater(2.19, shade, 0.65, { BackgroundTransparency = 1 })
 	local vortex = FX.image("Whorl", p.whorl, 2, ground)
@@ -40,7 +40,7 @@ function KingInBlack.play(scene: FX.Scene)
 			local curl = FX.image("Wisp", p.wisp, 1, wing)
 			curl.Position = UDim2.fromScale(0.5 - sign * (0.39 + 0.036 * (i % 2)), i * 0.2)
 			curl.Rotation = sign * 90
-			curl.ImageColor3 = Color3.fromRGB(170, 174, 196)
+			curl.ImageColor3 = Color3.fromRGB(125, 68, 88)
 			FX.grow(curl, 0.65, 1.75, 0.87)
 		end
 		FX.tween(

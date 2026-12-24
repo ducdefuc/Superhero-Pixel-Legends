@@ -7,7 +7,7 @@ local Kit = require(script.Parent.BossKit)
 local GenomeRewrite = {}
 local xy = UDim2.fromScale
 local center = xy(0.5, 0.5)
-local colors = { Color3.fromRGB(44, 47, 60), Color3.fromRGB(226, 230, 242), Color3.fromRGB(205, 59, 255) }
+local colors = { Color3.fromRGB(253, 21, 53), Color3.fromRGB(255, 190, 207), Color3.fromRGB(205, 59, 255) }
 local LIFE = 2.45
 
 local function trap(layer: Frame, p: { [string]: FX.Piece }, height: number)

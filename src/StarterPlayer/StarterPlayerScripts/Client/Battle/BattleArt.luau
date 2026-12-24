@@ -11,6 +11,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local FighterView = require(script.Parent.FighterView)
 local AbilityScenes = require(script.Parent.Gear.AbilityScenes)
+local GearScene = require(script.Parent.Gear.GearScene)
 
 type FighterInfo = BattleTypes.FighterInfo
 type FighterSprite = SpriteSheets.FighterSprite
@@ -80,25 +81,31 @@ local function addGear(list: { string }, gearId: string)
 		return
 	end
 	for _, borrow in module.borrow do
-		if borrow.hero then
-			local art = SpriteSheets.heroes[borrow.hero]
-			local piece = if art then art.ultimateEffects[borrow.piece] else nil
-			add(list, if piece then piece.image else nil)
-		elseif borrow.pet then
-			local art = SpriteSheets.pets[borrow.pet]
-			local piece = if art then art.skillEffects[borrow.piece] else nil
-			add(list, if piece then piece.image else nil)
-		end
+		local piece = GearScene.borrowed(borrow)
+		add(list, if piece then piece.image else nil)
 	end
 end
 
--- One fighter's pictures, hero or enemy (a hero fighting as an enemy uses its hero's sheet).
+-- One fighter's pictures, hero or enemy (a hero fighting as an enemy uses its hero's sheet), with
+-- those of the gear abilities a hero brings.
 function BattleArt.fighter(info: FighterInfo): { string }
 	local list = {}
 	if info.side == "Hero" then
 		addHero(list, info.defId, info.ascended)
+		for _, ability in info.abilities or {} do
+			addGear(list, ability.gearId)
+		end
 	else
 		addFighter(list, (FighterView.enemyArt(info.defId)))
+	end
+	return list
+end
+
+-- The pictures of the enemies with these ids: a wave that's about to start.
+function BattleArt.enemies(ids: { string }): { string }
+	local list = {}
+	for _, id in ids do
+		addFighter(list, (FighterView.enemyArt(id)))
 	end
 	return list
 end

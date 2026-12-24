@@ -25,6 +25,8 @@
 --     unlocks and RAIDS WON back to nothing). "RaidWin": the raid being fought is won now (its boss
 --     falls). "RaidForce" (a raid piece's id): the next raid win drops that piece instead of the roll
 --     (docs/RAIDS.md, RD4). "RaidFill" fills an empty admin party with three stand-ins.
+--   "StoryOpen" (an act's number, or nothing): every story stage before that act won with 3 stars on
+--     every difficulty and none from it on, so the act starts fresh; without one, every stage won.
 --   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
 --     id, dummies = 1 to 5, allies, repeats, ascended, teamActive, teamAscended }, "Fire", "Repeat"
 --     (on) and "Exit".
@@ -40,6 +42,8 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
+local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
+local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
@@ -234,6 +238,22 @@ function AdminService.start()
 			save.raids.wins, save.raids.highest, save.raids.won = fresh.wins, fresh.highest, fresh.won
 			PlayerDataService.changed(player)
 			answer(player, true, "RAIDS RESET")
+		elseif action == "StoryOpen" then
+			local act = if typeof(value) == "number" then value else nil
+			local story: any = {}
+			for _, difficulty in StoryConfig.DIFFICULTIES do
+				local stars: { [string]: number } = {}
+				for _, key in StoryDefinitions.playableKeys() do
+					local number = StoryDefinitions.numbers(key)
+					if act == nil or number < act then
+						stars[key] = 3
+					end
+				end
+				story[difficulty] = stars
+			end
+			save.story = story
+			PlayerDataService.changed(player)
+			answer(player, true, if act then `STORY OPEN UP TO ACT {act}` else "EVERY STORY STAGE OPEN")
 		elseif action == "RaidForce" then
 			if typeof(value) ~= "string" or RaidsDefinitions.byPiece[value] == nil then
 				answer(player, false, "NOT A RAID PIECE")
