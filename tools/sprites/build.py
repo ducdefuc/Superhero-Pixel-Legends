@@ -1355,7 +1355,15 @@ def write_luau() -> None:
     if gear:
         atlas_ids = {act: asset_id(ids, atlas, problems) for act, atlas in gear["atlases"].items()}
         lines.append("\tgear = {")
+        # Pieces taken out of the game stay on their sheets and atlases, so their squares don't move and
+        # nothing has to be uploaded again; the game's list leaves them out.
+        deleted = set(json.loads(CONFIG.read_text(encoding="utf-8"))["gear"].get("deleted", []))
+        unknown = sorted(deleted - set(gear["items"]))
+        if unknown:
+            raise ValueError(f"gear: deleted pieces that are on no sheet: {unknown}")
         for item_id, item in gear["items"].items():
+            if item_id in deleted:
+                continue
             lines.append(
                 f'\t\t{item_id} = {{ image = "{atlas_ids[item.get("atlas", str(item["act"]))]}", '
                 f'offset = Vector2.new({item["x"]}, {item["y"]}), size = Vector2.new({item["width"]}, {item["height"]}) }},'

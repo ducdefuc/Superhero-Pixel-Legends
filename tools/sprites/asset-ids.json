@@ -4343,6 +4343,14 @@
     "assetId": "rbxassetid://85216841105710",
     "sha256": "22ba83182774c4340e031b1faead5ad9dc817e59da7298bcc4a31d1709f59b7d"
   },
+  "Gear_Act2RareAccessories.png": {
+    "assetId": "rbxassetid://105139798106163",
+    "sha256": "a6c5e4e09be2c080d4f7d7cfc20b8050c0501dba871e1242572bb167beb524be"
+  },
+  "Gear_Act2RareArmor.png": {
+    "assetId": "rbxassetid://85007140421906",
+    "sha256": "4440855bdc5ee813e8173860475689f36a40ed23c08a616c5503257fe790d8e6"
+  },
   "Gear_BossRushArish.png": {
     "assetId": "rbxassetid://108154325509759",
     "sha256": "95f360d4e239cc04a7a27077090470d566069449f3f4f8c999cbb0a6d82943c3"

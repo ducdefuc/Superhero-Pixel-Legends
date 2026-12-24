@@ -4752,7 +4752,7 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   for the owner to judge.
 - **Achievements** (proposal): chapters 3 and 6 of act 2, the whole act on each difficulty, and all its stars. `RewardsConfig.STAR_MEASURES` counts each act's stars on their own, so a new act never moves an
   older one's goal.
-- **Gear:** seven pieces a chapter, 63 in all (70 with chapter 10), and a material for each chapter (Vibranium Shard, Ironwood
+- **Gear:** seven pieces a chapter, 63 in all (80 since chapter 10 and the third Rare), and a material for each chapter (Vibranium Shard, Ironwood
   Splinter, Kinetic Bead, Turbine Blade, Phase Prism, Pym Dust, Titanium Ingot, Targeting Chip, Ring
   Fragment; `GearMaterials`, icons from `tools/ui/make_icons.py`). See `GEAR_PLAN.md`, "Story Act 2".
 - **The maps' floors:** the owner saw heroes "flying" on five maps. Their floors began 68 to 74% of the way
@@ -4826,7 +4826,9 @@ have 10 chapters and 46 stages: 138 stars a difficulty, 414 an act.
 - **Older stages kept their level,** and with it their power and their enemies.
 - **Gear:** 15 new pieces, 8 in act 1 and 7 in act 2, so every new chapter drops 7 to 9. The owner approved the art and
   picked the Mythic, the Dragonfire Fists. The old chapter 9's pieces went to the chapter whose villain carries them. Two
-  new materials: Mask Shard (1-9) and Extremis Ember (2-9). See `GEAR_PLAN.md`, "Chapters 9 and 10".
+  new materials: Mask Shard (1-9) and Extremis Ember (2-9). See `GEAR_PLAN.md`, "Chapters 9 and 10". Later that day the
+  owner settled on 8 pieces a chapter, with one Rare for each slot: act 1 lost its fourth Rare, and players' copies
+  become one that stays; act 2 got one more a chapter (`GEAR_PLAN.md`, "Three Rares a chapter").
 - **Pay:** chapter 10 pays ore like chapter 9 (`StoryConfig.ORE_CHAPTERS`), so the last bosses still pay 10 / 16 / 23 ore
   in act 1 and 29 / 36 / 42 in act 2. A stage's place in its chapter sets its other pay (`StoryRules.payStep`), so
   some moved stages pay a little more or less than before.

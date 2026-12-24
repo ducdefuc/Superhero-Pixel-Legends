@@ -17955,6 +17955,18 @@
     "plain": "src/assets/Pets/egg_plain.png"
   },
   "gear": {
+    "deleted": [
+      "BrassKnuckles",
+      "BodyguardVest",
+      "RiotShield",
+      "HydraCombatHelmet",
+      "EnergyCell",
+      "IndustrialHelmet",
+      "ElectricalResistanceBoots",
+      "RepairModule",
+      "DemonLanternCharm",
+      "OscorpHazardSuit"
+    ],
     "alpha": 128,
     "dilate": 2,
     "minPixels": 60,
@@ -18610,6 +18622,32 @@
           "TempleGuardHalberd",
           "JadeDragonStaff",
           "CantosRoyalRobe"
+        ]
+      },
+      {
+        "atlas": "Act2RareAccessories",
+        "source": "src/assets/Story_Mode/Act_2/New_rares/accessories.png",
+        "columns": 3,
+        "rows": 2,
+        "items": [
+          "SmugglersHeadset",
+          "MountainWarHorn",
+          "KineticBeads",
+          "ForgeWeldingMask",
+          "FrostbittenUshanka",
+          "ArmsDealersCase"
+        ]
+      },
+      {
+        "atlas": "Act2RareArmor",
+        "source": "src/assets/Story_Mode/Act_2/New_rares/armor.png",
+        "columns": 2,
+        "rows": 2,
+        "items": [
+          "PhaseStriders",
+          "SizeShiftHelmet",
+          "SingedFieldJacket",
+          "InitiatesGi"
         ]
       }
     ]

@@ -1,19 +1,22 @@
 --!strict
--- Every piece of gear in the game, by id: Act 1's 90, nine for each of its ten chapters, then Act 2's
--- 70, seven a chapter, then the modes' own. Most are the owner's: 81 on nine item sheets (2026-12-10),
--- Reptile's Scaly Plate (2026-12-13) and Act 2's 63 (2026-12-24). The other 15 came when both acts went
--- from nine chapters to ten (owner, 2026-12-24). A piece's `act` is the chapter that drops it
--- (StoryRules.chapterGear; Claude's reading of the sheets), in the story act `storyAct`. Their art is on
--- the item sheets in src/assets/Story_Mode (Act_1/Chapter_N, Act_2), or for a piece added later its own
--- picture there (tools/sprites cuts them; SpriteSheets.gear). The last two chapters of an act share the
--- sheet the owner drew for its old chapter 9, and each has a sheet of new pieces.
+-- Every piece of gear in the game, by id: Act 1's 80 and Act 2's 80, eight for each of their ten
+-- chapters (a Rare weapon, armor and accessory, two Epic, two Legendary and a Mythic), then the modes'
+-- own. Most are the owner's, from item sheets (2026-12-10 and 2026-12-24) and Reptile's Scaly Plate
+-- (2026-12-13). The rest came when both acts went from nine chapters to ten (2026-12-24). Ten of Act
+-- 2's Rares came that day too, one a chapter. The same day the owner took out ten Rare pieces of Act
+-- 1, which had four a chapter: Server/Gear/ReplacedGear says what a player's copy becomes, and their
+-- ids are never used again. A piece's `act` is the chapter that drops it (StoryRules.chapterGear;
+-- Claude's reading of the sheets), in the story act `storyAct`. Their art is on the item sheets in
+-- src/assets/Story_Mode (Act_1/Chapter_N, Act_2), or for a piece added later its own picture there
+-- (tools/sprites cuts them; SpriteSheets.gear). The last two chapters of an act share the sheet the
+-- owner drew for its old chapter 9, and each has a sheet of new pieces.
 --
 -- A hero wears one piece in each slot: a weapon, armor and an accessory. Every piece has stats and a
 -- passive; Mythic and rarer pieces also have an ability (Ability). Claude plans them all in docs/GEAR_PLAN.md
 -- (numbers in tools/gear/gear_plan.py; the owner gave the gear design to Claude, 2026-12-12).
 --
 -- A piece has one stat more for each rarity, Rare 1 to Divine 6 (owner, 2026-12-22). `main` is the
--- one it always has: attack on a weapon, max HP on armor (but dodge on the two Rare armors whose
+-- one it always has: attack on a weapon, max HP on armor (but dodge on Street Fighter Jacket, whose
 -- passive needs a dodge), and the stat that fits it best on an accessory. The others are random, and
 -- its `favored` stat comes more often than the rest (GearRolls); a Rare piece has no others, so no
 -- `favored`. Its rarity and grade set how much they give (GearStats), its act doesn't (owner,
@@ -81,19 +84,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 					when = { chance = 0.2 },
 					effects = { { kind = "Mod", stat = "damage", value = 0.55 } },
 				},
-			},
-		},
-	},
-	BrassKnuckles = {
-		name = "Brass Knuckles",
-		slot = "Weapon",
-		rarity = "Rare",
-		act = 1,
-		main = "attack",
-		passive = {
-			name = "Double Tap",
-			blocks = {
-				{ on = "Attack", every = 3, effects = { { kind = "Strike", to = "Target", power = 0.35 } } },
 			},
 		},
 	},
@@ -270,24 +260,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
-	BodyguardVest = {
-		name = "Bodyguard Vest",
-		slot = "Armor",
-		rarity = "Rare",
-		act = 2,
-		main = "maxHp",
-		passive = {
-			name = "Under the Jacket",
-			blocks = {
-				{
-					on = "AllyBelow",
-					share = 0.4,
-					others = true,
-					effects = { { kind = "Status", effect = "Shield", to = "Ally", strength = 0.06 } },
-				},
-			},
-		},
-	},
 	EnforcersKnuckles = {
 		name = "Enforcer's Knuckles",
 		slot = "Weapon",
@@ -423,24 +395,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
-	RiotShield = {
-		name = "Riot Shield",
-		slot = "Accessory",
-		rarity = "Rare",
-		act = 3,
-		main = "damageReduction",
-		passive = {
-			name = "Visor Down",
-			blocks = {
-				{
-					on = "Always",
-					effects = {
-						{ kind = "Mod", stat = "damageTaken", value = -0.08, when = { attackerRanged = true } },
-					},
-				},
-			},
-		},
-	},
 	CombatMedicPouch = {
 		name = "Combat Medic Pouch",
 		slot = "Accessory",
@@ -567,23 +521,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 					effects = {
 						{ kind = "Status", effect = "ArmorBreak", to = "Target", seconds = 3.5, strength = 0.1 },
 					},
-				},
-			},
-		},
-	},
-	HydraCombatHelmet = {
-		name = "HYDRA Combat Helmet",
-		slot = "Armor",
-		rarity = "Rare",
-		act = 4,
-		main = "maxHp",
-		passive = {
-			name = "Dig In",
-			blocks = {
-				{
-					on = "Always",
-					when = { selfBelow = 0.5 },
-					effects = { { kind = "Mod", stat = "damageTaken", value = -0.1 } },
 				},
 			},
 		},
@@ -775,22 +712,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
-	EnergyCell = {
-		name = "Energy Cell",
-		slot = "Accessory",
-		rarity = "Rare",
-		act = 5,
-		main = "energyGain",
-		passive = {
-			name = "Charge Ramp",
-			blocks = {
-				{
-					on = "Attack",
-					effects = { { kind = "Stack", stat = "energy", value = 0.01, max = 0.08, scope = "Wave" } },
-				},
-			},
-		},
-	},
 	TesseractPoweredRifle = {
 		name = "Tesseract-Powered Rifle",
 		slot = "Weapon",
@@ -898,23 +819,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			name = "Ringing Blow",
 			blocks = {
 				{ on = "Crit", effects = { { kind = "Status", effect = "Stun", to = "Target", seconds = 0.4 } } },
-			},
-		},
-	},
-	IndustrialHelmet = {
-		name = "Industrial Helmet",
-		slot = "Armor",
-		rarity = "Rare",
-		act = 6,
-		main = "maxHp",
-		passive = {
-			name = "Hard-Hat Reflex",
-			blocks = {
-				{
-					on = "Hit",
-					once = "Wave",
-					effects = { { kind = "Status", effect = "Guard", to = "Self", seconds = 4, strength = 0.1 } },
-				},
 			},
 		},
 	},
@@ -1100,22 +1004,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
-	ElectricalResistanceBoots = {
-		name = "Electrical Resistance Boots",
-		slot = "Armor",
-		rarity = "Rare",
-		act = 7,
-		main = "dodge",
-		passive = {
-			name = "Quick Step",
-			blocks = {
-				{
-					on = "Dodge",
-					effects = { { kind = "Status", effect = "Haste", to = "Self", strength = 0.15, seconds = 3 } },
-				},
-			},
-		},
-	},
 	CondorsFlightHelmet = {
 		name = "Condor's Flight Helmet",
 		slot = "Armor",
@@ -1263,17 +1151,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			blocks = {
 				{ on = "Attack", when = { firstHit = true }, effects = { { kind = "Crit" } } },
 			},
-		},
-	},
-	RepairModule = {
-		name = "Repair Module",
-		slot = "Accessory",
-		rarity = "Rare",
-		act = 8,
-		main = "maxHp",
-		passive = {
-			name = "Salvage",
-			blocks = { { on = "Kill", effects = { { kind = "Heal", to = "Self", share = 0.055 } } } },
 		},
 	},
 	StingersArmoredSuit = {
@@ -1504,19 +1381,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
-	DemonLanternCharm = {
-		name = "Demon Lantern Charm",
-		slot = "Accessory",
-		rarity = "Rare",
-		act = 9,
-		main = "special",
-		passive = {
-			name = "Lantern Light",
-			blocks = {
-				{ on = "WaveStart", effects = { { kind = "Heal", to = "LeastHpHero", share = 0.045 } } },
-			},
-		},
-	},
 	DemonMaskStaff = {
 		name = "Demon Mask Staff",
 		slot = "Weapon",
@@ -1692,19 +1556,6 @@ local GearDefinitions: { [string]: GearDefinition } = {
 		},
 	},
 	-- New with the chapter split (see chapter 9).
-	OscorpHazardSuit = {
-		name = "Oscorp Hazard Suit",
-		slot = "Armor",
-		rarity = "Rare",
-		act = 10,
-		main = "maxHp",
-		passive = {
-			name = "Sealed Seams",
-			blocks = {
-				{ on = "Always", effects = { { kind = "Immune", list = { "Burn", "Poison" } } } },
-			},
-		},
-	},
 	OscorpKeycard = {
 		name = "Oscorp Keycard",
 		slot = "Accessory",
@@ -1782,6 +1633,21 @@ local GearDefinitions: { [string]: GearDefinition } = {
 					on = "Always",
 					effects = { { kind = "HoldTime", value = 0.5, list = { "Stun", "Freeze", "Slow" } } },
 				},
+			},
+		},
+	},
+
+	SmugglersHeadset = {
+		name = "Smuggler's Headset",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 1,
+		storyAct = 2,
+		main = "dodge",
+		passive = {
+			name = "On Your Cue",
+			blocks = {
+				{ on = "AnyUltimate", others = true, effects = { { kind = "Empower", attacks = 1, value = 0.37 } } },
 			},
 		},
 	},
@@ -1928,6 +1794,21 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
+
+	MountainWarHorn = {
+		name = "Mountain War Horn",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 2,
+		storyAct = 2,
+		main = "special",
+		passive = {
+			name = "Call to Arms",
+			blocks = {
+				{ on = "WaveStart", effects = { { kind = "Energy", to = "Team", amount = 2 } } },
+			},
+		},
+	},
 	AvalancheFangPendant = {
 		name = "Avalanche Fang Pendant",
 		slot = "Accessory",
@@ -2066,6 +1947,21 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
+
+	KineticBeads = {
+		name = "Kinetic Beads",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 3,
+		storyAct = 2,
+		main = "critDamage",
+		passive = {
+			name = "Let It Out",
+			blocks = {
+				{ on = "OwnUltimate", effects = { { kind = "Empower", attacks = 1, value = 1.1 } } },
+			},
+		},
+	},
 	PulseConduit = {
 		name = "Pulse Conduit",
 		slot = "Accessory",
@@ -2196,6 +2092,25 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			name = "Impact Driver",
 			blocks = {
 				{ on = "Attack", every = 4, effects = { { kind = "Mod", stat = "damage", value = 0.45 } } },
+			},
+		},
+	},
+
+	ForgeWeldingMask = {
+		name = "Forge Welding Mask",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 4,
+		storyAct = 2,
+		main = "damageReduction",
+		passive = {
+			name = "Arc Flash",
+			blocks = {
+				{
+					on = "Attack",
+					first = true,
+					effects = { { kind = "Status", effect = "Blind", to = "Target", strength = 0.25, seconds = 2 } },
+				},
 			},
 		},
 	},
@@ -2331,6 +2246,25 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
+
+	PhaseStriders = {
+		name = "Phase Striders",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 5,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Head Start",
+			blocks = {
+				{
+					on = "Always",
+					when = { waveTime = 4 },
+					effects = { { kind = "Mod", stat = "attackSpeed", value = 0.12 } },
+				},
+			},
+		},
+	},
 	PhaseweaveSuit = {
 		name = "Phaseweave Suit",
 		slot = "Armor",
@@ -2446,6 +2380,25 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			name = "Quick Draw",
 			blocks = {
 				{ on = "Attack", first = true, effects = { { kind = "Mod", stat = "damage", value = 1.1 } } },
+			},
+		},
+	},
+
+	SizeShiftHelmet = {
+		name = "Size-Shift Helmet",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 6,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Shrink Down",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfBelow = 0.5 },
+					effects = { { kind = "Mod", stat = "dodge", value = 0.07 } },
+				},
 			},
 		},
 	},
@@ -2599,6 +2552,25 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
+
+	FrostbittenUshanka = {
+		name = "Frostbitten Ushanka",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 7,
+		storyAct = 2,
+		main = "attackSpeed",
+		passive = {
+			name = "Cold Stare",
+			blocks = {
+				{
+					on = "Attack",
+					when = { firstHit = true },
+					effects = { { kind = "Status", effect = "Slow", to = "Target", strength = 0.1, seconds = 2 } },
+				},
+			},
+		},
+	},
 	CryogenicCapacitor = {
 		name = "Cryogenic Capacitor",
 		slot = "Accessory",
@@ -2726,6 +2698,25 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			name = "Hot Reload",
 			blocks = {
 				{ on = "Kill", effects = { { kind = "Empower", attacks = 2, value = 0.7 } } },
+			},
+		},
+	},
+
+	ArmsDealersCase = {
+		name = "Arms Dealer's Case",
+		slot = "Accessory",
+		rarity = "Rare",
+		act = 8,
+		storyAct = 2,
+		main = "attack",
+		passive = {
+			name = "Mint Condition",
+			blocks = {
+				{
+					on = "Always",
+					when = { selfAbove = 0.75 },
+					effects = { { kind = "Mod", stat = "damage", value = 0.07 } },
+				},
 			},
 		},
 	},
@@ -2922,6 +2913,21 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
+
+	SingedFieldJacket = {
+		name = "Singed Field Jacket",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 9,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Nothing Left to Burn",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Immune", list = { "Burn", "Poison" } } } },
+			},
+		},
+	},
 	ContainmentVest = {
 		name = "Containment Vest",
 		slot = "Armor",
@@ -3002,6 +3008,21 @@ local GearDefinitions: { [string]: GearDefinition } = {
 					when = { targetBelow = 0.3 },
 					effects = { { kind = "Mod", stat = "damage", value = 0.25 } },
 				},
+			},
+		},
+	},
+
+	InitiatesGi = {
+		name = "Initiate's Gi",
+		slot = "Armor",
+		rarity = "Rare",
+		act = 10,
+		storyAct = 2,
+		main = "maxHp",
+		passive = {
+			name = "Block Drill",
+			blocks = {
+				{ on = "Hit", every = 5, effects = { { kind = "Halve" } } },
 			},
 		},
 	},

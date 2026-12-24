@@ -274,8 +274,8 @@ local RARITY_LETTERS = { Mythic = "M", Legendary = "L", Epic = "E", Rare = "R" }
 local RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
 
 local ENEMY_SLOTS = 5
--- The most pieces a chapter drops (act 1's nine). Chapters with fewer hide the rest.
-local GEAR_SLOTS = 9
+-- The most pieces a chapter drops. A chapter with fewer hides the rest.
+local GEAR_SLOTS = 8
 -- Each gear square's share of the strip's width, so GEAR_SLOTS of them and their gaps fit.
 local GEAR_GAP = 0.012
 local GEAR_WIDTH = (1 - GEAR_GAP * (GEAR_SLOTS - 1)) / GEAR_SLOTS

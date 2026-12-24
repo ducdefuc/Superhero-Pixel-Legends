@@ -23,7 +23,7 @@ export type DifficultyRules = {
 	playerXpScale: number,
 	-- The chance an enemy drops a piece of the chapter's gear of each rarity when it falls, by what
 	-- it is (a goon, an elite or a boss): one roll, so at most one piece, of that rarity. Any of the
-	-- chapter's nine pieces can drop on any of its stages. The owner's table from their prototype
+	-- chapter's pieces can drop on any of its stages. The owner's table from their prototype
 	-- (2026-12-11); its Common is our Rare, the lowest rarity on the item sheets (Claude's reading).
 	-- The piece pops out of the enemy and goes straight to the bag, and stays there even if the
 	-- stage is lost.

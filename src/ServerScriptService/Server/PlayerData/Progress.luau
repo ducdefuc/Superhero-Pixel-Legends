@@ -14,6 +14,7 @@ local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
 local Armory = require(script.Parent.Parent.Gear.Armory)
+local ReplacedGear = require(script.Parent.Parent.Gear.ReplacedGear)
 local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
@@ -288,10 +289,12 @@ function Progress.normalize(data: SaveData)
 	data.unlockedPets = unlocked
 	-- Gear: a piece goes back to the bag if it isn't in the game (any more), its hero isn't owned or
 	-- isn't in the game (any more: Heroes/HeroVault), or its hero already wears a piece in its slot
-	-- (the first one stays).
+	-- (the first one stays). A piece taken out of the game becomes the one that replaces it first, in the
+	-- same slot, so its hero keeps wearing it.
 	local wearing: { [string]: boolean } = {}
 	for _, piece in data.gear do
 		local loose = piece :: any
+		piece.gearId = ReplacedGear[piece.gearId] or piece.gearId
 		loose.hero = if typeof(loose.hero) == "string" then loose.hero else ""
 		loose.quality = if typeof(loose.quality) == "number" then math.clamp(loose.quality, 0, 1) else 0
 		-- Pieces from before POWER UP are +0.

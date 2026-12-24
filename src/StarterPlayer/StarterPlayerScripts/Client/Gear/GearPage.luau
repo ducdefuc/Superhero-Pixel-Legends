@@ -65,6 +65,9 @@ local TABS: { { key: Tab, title: string, icon: string } } = {
 -- The grids: tiles across, the gap and padding between them (pixels before any UIScale), and a
 -- tile's width over its height.
 local GRID_COLUMNS = 5
+-- CRAFT shows a chapter's eight pieces as two rows of four, all in view without scrolling (owner, 2026-12-24).
+local CRAFT_COLUMNS = 4
+local CRAFT_ROWS = 2
 local GRID_GAP = 6
 local GRID_PAD = 6
 local TILE_ASPECT = 0.82
@@ -682,7 +685,8 @@ local function buildDetails(body: Frame): Details
 	)
 	name.TextWrapped = true
 	local nameLimit = Instance.new("UITextSizeConstraint")
-	nameLimit.MinTextSize = 10
+	-- Small enough that a long name's second line isn't cut on a small phone.
+	nameLimit.MinTextSize = 7
 	nameLimit.MaxTextSize = 18
 	nameLimit.Parent = name
 
@@ -1388,12 +1392,19 @@ end
 local function sizeGrid(page: GearPage)
 	local list = page.list
 	local scale = BagArt.scaleAbove(list)
-	local width = list.AbsoluteSize.X / scale - list.ScrollBarThickness - GRID_PAD * 2 - GRID_GAP * (GRID_COLUMNS - 1)
+	local craft = page.tab == "Craft"
+	local columns = if craft then CRAFT_COLUMNS else GRID_COLUMNS
+	local width = list.AbsoluteSize.X / scale - list.ScrollBarThickness - GRID_PAD * 2 - GRID_GAP * (columns - 1)
 	if width <= 0 then
 		return
 	end
-	local cell = width / GRID_COLUMNS
-	page.grid.CellSize = UDim2.fromOffset(cell, cell / TILE_ASPECT)
+	local cell = width / columns
+	local height = cell / TILE_ASPECT
+	if craft then
+		local room = list.AbsoluteSize.Y / scale - GRID_PAD * 2 - GRID_GAP * (CRAFT_ROWS - 1)
+		height = math.min(height, math.floor(room / CRAFT_ROWS))
+	end
+	page.grid.CellSize = UDim2.fromOffset(cell, height)
 end
 
 local function onTile(page: GearPage, index: number)
@@ -1911,6 +1922,7 @@ function GearPage.refresh(page: GearPage)
 	page.chapterStrip.Visible = craft
 	page.list.Position = if craft then UDim2.fromScale(0.03, 0.335) else UDim2.fromScale(0.03, 0.095)
 	page.list.Size = if craft then UDim2.fromScale(0.94, 0.645) else UDim2.fromScale(0.94, 0.885)
+	sizeGrid(page)
 
 	local details = page.details
 	details.pipRow.Visible = false

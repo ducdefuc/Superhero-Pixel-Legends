@@ -1,9 +1,9 @@
 -- Act 2's gear and crafting materials (docs/GEAR_PLAN.md, "Story Act 2"). Run on a Studio playtest
 -- server (execute_luau, Server) with controlled fights: the wearer's own passive is taken off for the
 -- run, enemies stand still, and each piece's passive is set off on purpose and checked against the
--- numbers in its text. Then every Mythic ability is cast, step by step, and each chapter's seven pieces
--- (rarities, icons, material) are looked up. Act 1's eight pieces from the chapter split (2026-12-24) are
--- checked here too, with its chapters 9 and 10. Returns what failed, and every text as the menus show it.
+-- numbers in its text. Then every Mythic ability is cast, step by step, and each chapter's eight pieces
+-- (rarities, icons, material) are looked up, in both acts. Act 1's six pieces from the chapter split are
+-- checked here too. Returns what failed, and every text as the menus show it.
 local f = game.ReplicatedStorage.Features
 local server = game.ServerScriptService.Server
 local Definitions = require(f.Gear.GearDefinitions)
@@ -26,15 +26,11 @@ local function expect(ok: any, what: string)
 end
 
 -- The catalog.
-local WANT = {
-	{ Rare = 4, Epic = 2, Legendary = 2, Mythic = 1 },
-	{ Rare = 2, Epic = 2, Legendary = 2, Mythic = 1 },
-}
-local COUNT = { 9, 7 }
+local WANT = { Rare = 3, Epic = 2, Legendary = 2, Mythic = 1 }
 local pieces: { [string]: boolean } = {}
 local function catalog(storyAct: number, chapter: number)
 	local ids = Rules.chapterGear(storyAct, chapter)
-	expect(#ids == COUNT[storyAct], `chapter {storyAct}-{chapter} has {#ids} pieces`)
+	expect(#ids == 8, `chapter {storyAct}-{chapter} has {#ids} pieces`)
 	local count = {}
 	for _, id in ids do
 		local gear = Definitions[id]
@@ -53,7 +49,7 @@ local function catalog(storyAct: number, chapter: number)
 		expect(passiveText and not string.find(line, "nil"), `{id}'s text: {line}`)
 		table.insert(texts, line)
 	end
-	for rarity, want in WANT[storyAct] do
+	for rarity, want in WANT do
 		expect(count[rarity] == want, `chapter {storyAct}-{chapter} has {count[rarity] or 0} {rarity} pieces`)
 	end
 	local material = Materials.forChapter(storyAct, chapter)
@@ -63,10 +59,9 @@ local function catalog(storyAct: number, chapter: number)
 	)
 end
 for chapter = 1, 10 do
+	catalog(1, chapter)
 	catalog(2, chapter)
 end
-catalog(1, 9)
-catalog(1, 10)
 
 -- The fight: the wearer, an ally, and four enemies in a row that can't fall by accident. The last
 -- one has the most HP.
@@ -694,6 +689,85 @@ check("SovereignsTenRings", function(b, h)
 	struck(events, h, 0.35, table.create(10, "any"))
 end)
 
+-- Act 2's third Rare of each chapter.
+check("SmugglersHeadset", function(b, h, m, e)
+	runner.ultimate(b, h, {})
+	near((attack(b, h, e)), 1, "after its own ultimate")
+	runner.ultimate(b, m, {})
+	near((attack(b, h, e)), 1.37, "after an ally's")
+	near((attack(b, h, e)), 1, "the one after")
+end)
+check("MountainWarHorn", function(b, h, m)
+	runner.waveStart(b, {})
+	near(h.energy, 2, "its own energy")
+	near(m.energy, 2, "the ally's energy")
+	runner.waveStart(b, {})
+	near(m.energy, 4, "the ally's energy a wave later")
+end)
+check("KineticBeads", function(b, h, m, e)
+	runner.ultimate(b, m, {})
+	near((attack(b, h, e)), 1, "after an ally's ultimate")
+	runner.ultimate(b, h, {})
+	near((attack(b, h, e)), 2.1, "after its own")
+	near((attack(b, h, e)), 1, "the one after")
+end)
+check("ForgeWeldingMask", function(b, h, _, e, g)
+	attack(b, h, e)
+	status(e, "Blind", 2, 0.25)
+	attack(b, h, g)
+	none(g, "Blind")
+	runner.waveStart(b, {})
+	attack(b, h, g)
+	status(g, "Blind", 2, 0.25)
+end)
+check("PhaseStriders", function(b, h, m)
+	runner.waveStart(b, {})
+	near(runner.speedScale(b, h), 1.12, "as the wave starts")
+	near(runner.speedScale(b, m), 1, "the ally")
+	tick(b, 3.9)
+	near(runner.speedScale(b, h), 1.12, "after 3.9 s")
+	tick(b, 0.3)
+	near(runner.speedScale(b, h), 1, "after 4.2 s")
+	runner.waveStart(b, {})
+	near(runner.speedScale(b, h), 1.12, "as the next wave starts")
+end)
+check("SizeShiftHelmet", function(b, h)
+	near(runner.dodge(b, h), 0, "at full HP")
+	h.hp = h.maxHp * 0.49
+	near(runner.dodge(b, h), 0.07, "at 49% HP")
+end)
+check("FrostbittenUshanka", function(b, h, _, e, g)
+	for _, enemy in { e, g } do
+		attack(b, h, enemy)
+		status(enemy, "Slow", 2, 0.1)
+		runner.dealt(b, h, enemy, {})
+		enemy.statuses.Slow = nil
+		attack(b, h, enemy)
+		none(enemy, "Slow")
+	end
+end)
+check("ArmsDealersCase", function(b, h, m, e)
+	near(runner.damageScale(b, h, e, false), 1.07, "at full HP")
+	near(runner.damageScale(b, m, e, false), 1, "the ally")
+	h.hp = h.maxHp * 0.75
+	near(runner.damageScale(b, h, e, false), 1, "at 75% HP")
+end)
+check("SingedFieldJacket", function(b, h, m)
+	for _, effect in { "Burn", "Poison", "Bleed" } do
+		sim.applyStatus(b, h.id, effect :: any, 2, 1)
+		sim.applyStatus(b, m.id, effect :: any, 2, 1)
+		status(m, effect)
+	end
+	none(h, "Burn")
+	none(h, "Poison")
+	status(h, "Bleed")
+end)
+check("InitiatesGi", function(b, h, _, e)
+	for i = 1, 10 do
+		near((hit(b, h, e)), if i % 5 == 0 then 0.5 else 1, `hit {i}`)
+	end
+end)
+
 -- Act 1's new pieces, from when chapter 9 was split.
 check("InnerDemonsDao", function(b, h, _, e, g, i, most)
 	runner.waveStart(b, {})
@@ -711,13 +785,6 @@ check("InnerDemonSuit", function(b, h, m, e, g)
 	kill(b, h, g)
 	status(h, "Guard", 3, 0.16)
 end)
-check("DemonLanternCharm", function(b, h, m)
-	h.hp, m.hp = math.floor(h.maxHp / 2), math.floor(m.maxHp / 4)
-	local before = { h.hp, m.hp }
-	runner.waveStart(b, {})
-	near(m.hp - before[2], math.round(m.maxHp * 0.045), "the heal on the hero with the least HP")
-	near(h.hp, before[1], "the other's HP")
-end)
 check("DemonMaskStaff", function(b, h, _, e, g)
 	attack(b, h, e)
 	none(e, "Despair")
@@ -732,16 +799,6 @@ check("MisterPositivesSuit", function(b, h, m, e)
 	h.hp = h.maxHp * 0.4
 	near(runner.damageScale(b, h, e, false), 1, "its damage at 40%")
 	near(runner.damageScale(b, e, h, false), 0.92, "what it takes at 40%")
-end)
-check("OscorpHazardSuit", function(b, h, m)
-	for _, effect in { "Burn", "Poison", "Bleed" } do
-		sim.applyStatus(b, h.id, effect :: any, 2, 1)
-		sim.applyStatus(b, m.id, effect :: any, 2, 1)
-		status(m, effect)
-	end
-	none(h, "Burn")
-	none(h, "Poison")
-	status(h, "Bleed")
 end)
 check("OscorpKeycard", function(b, h, m, e)
 	runner.dodged(b, m, e, {})
@@ -939,6 +996,6 @@ end
 for id in pieces do
 	expect(checked[id], `{id} has no check`)
 end
-expect(count == 88, `{count} checks, not 88`)
+expect(count == 96, `{count} checks, not 96`)
 
 return `{count} checks, {#failed} failed\n{table.concat(failed, "\n")}\n\n{table.concat(texts, "\n")}`

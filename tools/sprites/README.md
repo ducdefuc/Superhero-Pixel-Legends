@@ -250,10 +250,13 @@ pieces. A piece drawn later on a picture of its own goes in its act's `extras`
 `cell`-pixel square, `Gear_<id>.png` (Reptile's Scaly Plate, chapter 9, 2026-12-13).
 The `sheets` block cuts boss item sheets (Boss Rush, Origin Boss, World Boss, Raids) and act 2's nine item sheets
 (atlases `Act2Chapter1` to `Act2Chapter9`, seven pieces each) and the four sheets of new pieces from the chapter split
-(`Act1Chapter9New`, `Act1Chapter10New`, `Act2Chapter9New`, `Act2Chapter10New`) the same way, a
+(`Act1Chapter9New`, `Act1Chapter10New`, `Act2Chapter9New`, `Act2Chapter10New`) and the two of act 2's third Rares
+(`Act2RareAccessories`, `Act2RareArmor`) the same way, a
 `columns` x `rows` grid in the order of its `items`. A `null` item is a cell that isn't a piece (a
 World Boss sheet's loot bag, cut for the BAG by `tools/ui/make_world_boss_art.py`), and it gets no square. An item
 named in two cells is one piece drawn in two halves (Thunderlash Gauntlets).
+`deleted` lists the pieces taken out of the game (10 Rares of act 1, 2026-12-24). They stay in `items` and on their
+atlases, so no square moves and nothing is uploaded again, but `build.py luau` leaves them out.
 They end up in `SpriteSheets.gear`, by gear id: the atlas and the piece's square on it, for
 `ImageRectOffset` and `ImageRectSize`. A piece is every part whose middle falls in its third of the
 sheet; specks under `minPixels` are left out.

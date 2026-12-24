@@ -1,4 +1,4 @@
-"""Claude's plan for the gear pieces (story Act 1's 90, story Act 2's 70, the 40 Boss Rush pieces,
+"""Claude's plan for the gear pieces (story Act 1's 80, story Act 2's 80, the 40 Boss Rush pieces,
 the 30 Origin Boss pieces, the 18 World Boss pieces and the 20 Raid pieces, planned in RD2): their stats, their passives and the
 Mythic pieces' abilities (docs/GEAR_PLAN.md). The owner took the gear design off Codex and gave it to Claude on 2026-12-12.
 
@@ -175,8 +175,6 @@ A = lambda favored=None, always=False: S("maxHp", favored, always)  # noqa: E731
 # ---------------------------------------------------------------- Act 1 · Cowseye
 G(1, "BaseballBat", W(),
   Passive("Sweet Spot", "Each attack has a 20% chance to deal 55% more damage.", bp=ATTACKS * 0.2 * hit(0.55)))
-G(1, "BrassKnuckles", W(),
-  Passive("Double Tap", "Every 3rd attack strikes its target again for 0.35x attack.", bp=ATTACKS / 3 * hit(0.35)))
 G(1, "StreetFighterJacket", S("dodge"),
   Passive("Duck and Weave", "After it dodges, its next attack deals 110% more damage.", bp=DODGES * hit(1.1)))
 G(1, "GangBandana", S("critChance"),
@@ -206,9 +204,6 @@ G(2, "MafiaSuit", A(),
   Passive("Keep It Buttoned", "When it's hit (at most once every 6 s), that hit is halved.", bp=12 / 6 * heal(HIT_SIZE / 2)))
 G(2, "GoldenWatch", S("attackSpeed"),
   Passive("On the Minute", "Every 12 s in a fight, it gains 8 energy.", bp=energy(8)))
-G(2, "BodyguardVest", A(),
-  Passive("Under the Jacket", "When another hero drops below 40% HP (once each a wave), that hero gets a Shield of "
-          "6% of its max HP.", bp=0.3 * 60 * 0.06))
 G(2, "EnforcersKnuckles", W("critDamage"),
   Passive("Shakedown", "It deals 30% more damage to Elites and Bosses.", points=stat("attack", 0.3, TOUGH)))
 G(2, "SyndicateSignetRing", S("attack", "special"),
@@ -232,9 +227,6 @@ G(3, "CombatKnife", W(),
 G(3, "TacticalHelmet", A(),
   Passive("Radio Check", "Every 8 s it calls a target: the enemy with the most HP is Armor broken 12% for 3 s.",
           bp=12 / 8 * debuff("ArmorBreak", 3, 0.12)))
-G(3, "RiotShield", S("damageReduction"),
-  Passive("Visor Down", "It takes 8% less damage from ranged enemies.",
-          points=stat("damageReduction", 0.08, RANGED_HITS)))
 G(3, "CombatMedicPouch", S("maxHp"),
   Passive("Field Dressing", "While below 50% HP, it regenerates 1.2% of its max HP a second.", bp=heal(LOW * 12 * 0.012)))
 G(3, "MercenaryAssaultRifle", W("attackSpeed"),
@@ -259,8 +251,6 @@ G(3, "CrossSkeletonsPowerGauntlets", W("critDamage"),
 G(4, "HydraRifle", W(),
   Passive("Tracer Paint", "Its first attack each wave breaks its target's armor 10% for 3.5 s.",
           bp=debuff("ArmorBreak", 3.5, 0.1, focus=True)))
-G(4, "HydraCombatHelmet", A(),
-  Passive("Dig In", "Below 50% HP: it takes 10% less damage.", points=stat("damageReduction", 0.1, LOW)))
 G(4, "HydraBattleVest", A(),
   Passive("Rally Plate", "When it uses its ultimate, it gets a Shield of 6% of its max HP.", bp=shield(0.06)))
 G(4, "OfficersInsignia", S("energyGain"),
@@ -290,9 +280,6 @@ G(5, "ScientistsGoggles", S("critChance"),
           points=0.2 * 0.5 * 0.55 * 100))
 G(5, "ExperimentalCombatSuit", A(),
   Passive("Stress Test", "The first time each wave it drops below 60% HP, it gains 8 energy.", bp=energy(8)))
-G(5, "EnergyCell", S("energyGain"),
-  Passive("Charge Ramp", "Each attack: +1% energy gain until the wave ends (up to 8%).",
-          points=stat("energyGain", 0.052)))
 G(5, "TesseractPoweredRifle", W("special"),
   Passive("Overexposed", "Every 5 s, the enemy with the most HP Burns (18% of attack a second, 4 s).", bp=12 / 5 * debuff("Burn", 4, 0.18)))
 G(5, "SuperSoldierArmor", A("attackSpeed"),
@@ -314,8 +301,6 @@ G(5, "TesseractFragment", W("energyGain"),
 # ---------------------------------------------------------------- Act 6 · Zapper, Rino
 G(6, "SteelSledgehammer", W(),
   Passive("Ringing Blow", "Its crits Stun their target for 0.4 s.", bp=CRITS * debuff("Stun", 0.4)))
-G(6, "IndustrialHelmet", A(),
-  Passive("Hard-Hat Reflex", "The first hit it takes each wave: Guard 10% for 4 s.", bp=buff("Guard", 4, 0.1)))
 G(6, "ReinforcedSteelVest", A(),
   Passive("Angled Ribs", "Every hit it takes deals 0.14x its attack back to the attacker.", bp=HITS * hit(0.14)))
 G(6, "HydraulicBracers", S("attack"),
@@ -344,8 +329,6 @@ G(7, "InsulatedArmor", A(),
   Passive("Grounded", "It can't be Stunned.", bp=1.1, note="a guess: about 0.8 s of stun a round avoided"))
 G(7, "HighVoltageCapacitor", S("energyGain"),
   Passive("Peak Charge", "Its first crit each wave gives it 7 energy.", bp=energy(7)))
-G(7, "ElectricalResistanceBoots", S("dodge"),
-  Passive("Quick Step", "After it dodges: Haste 15% for 3 s.", bp=DODGES * buff("Haste", 3, 0.15)))
 G(7, "CondorsFlightHelmet", A("critChance"),
   Passive("Dive Sight", "For 4 s after its ultimate: +12% crit chance.", points=stat("critChance", 0.12, 4 / 12)))
 G(7, "GravelmansSandstoneFist", W("critChance"),
@@ -371,8 +354,6 @@ G(8, "TitaniumPlating", A(),
           bp=(1 + 12 / 10) * shield(0.03)))
 G(8, "TargetingVisor", S("critChance"),
   Passive("Lock On", "Its first attack on each enemy is a crit.", bp=NEW_ENEMIES * 0.85 * hit(0.5)))
-G(8, "RepairModule", S("maxHp"),
-  Passive("Salvage", "Each enemy it finishes heals it 5.5% of its max HP.", bp=KILLS * heal(0.055)))
 G(8, "StingersArmoredSuit", A("damageReduction"),
   Passive("Carapace Snap", "Every 4th hit it takes deals 0.4x its attack back to the attacker and Slows it 10% for "
           "2 s.", bp=HITS / 4 * (hit(0.4) + debuff("Slow", 2, 0.1))))
@@ -411,9 +392,6 @@ G(9, "InnerDemonsDao", W(),
           bp=hit(0.55, 2)))
 G(9, "InnerDemonSuit", A(),
   Passive("No Witnesses", "Each enemy it finishes gives it Guard 16% for 3 s.", bp=KILLS * buff("Guard", 3, 0.16)))
-G(9, "DemonLanternCharm", S("special"),
-  Passive("Lantern Light", "At the start of each wave, it heals the hero with the least HP 4.5% of its max HP.",
-          bp=heal(0.045)))
 G(9, "DemonMaskStaff", W("critChance"),
   Passive("Hollow Eyes", "Its crits leave their target in Despair for 1.6 s (25% less damage, and its special charges at "
           "half speed).", bp=CRITS * debuff("Despair", 1.6)))
@@ -443,9 +421,6 @@ G(10, "ReptilesScalyPlate", A("damageReduction"),
           "on itself and gets a Shield of 3% of its max HP and Guard 10% for 3 s.",
           bp=CLEANSE + shield(0.03) + buff("Guard", 3, 0.1)))
 # New with the chapter split (owner, 2026-12-24).
-G(10, "OscorpHazardSuit", A(),
-  Passive("Sealed Seams", "It can't be Burned or Poisoned.", bp=heal(BURN_COST),
-          note="a guess: what Burns and Poisons cost a front hero a round"))
 G(10, "OscorpKeycard", S("dodge"),
   Passive("Slip Past Security", "Each attack it dodges gives it 7 energy.", bp=DODGES * energy(7)))
 G(10, "GreenImpsSerum", S("attack", "critDamage"),
@@ -1225,6 +1200,7 @@ ACT2 = {1: "Klav", 2: "Mpaku", 3: "Death Monger", 4: "Whirlgust, Whip Hero", 5: 
 # Guesses for the new parts, for the balance pass:
 STORY_SPECIALS = 2.0  # enemy specials used a round in a story stage (three enemies in place, each every 8 to 12 s)
 ABOVE_75 = 0.3  # share of the hits a front hero takes while above 75% HP
+ABOVE_75_BACK = 0.7  # share of a round a damage dealer behind a front hero stays above 75% HP
 BELOW_30 = 0.2  # share of its damage dealt to enemies below 30% HP
 NEXT_ALIVE = 0.9  # a late or second strike still finds its enemy
 BATTLE_ROUNDS = 3  # rounds in a story battle, for what happens once at its start
@@ -1245,6 +1221,9 @@ G2(1, "VibraniumPulseRifle", W(),
 G2(1, "VibraniumAegisArmor", A(),
    Passive("Sound Dampening", "Stun, Freeze and Slow last half as long on it.", bp=(1.1 + 0.2 + IMMUNE_SLOW) / 2,
            note="a guess: the holds it shakes off"))
+G2(1, "SmugglersHeadset", S("dodge"),
+   Passive("On Your Cue", "When another hero uses its ultimate, its next attack deals 37% more damage.",
+           bp=OTHER_ULTS * hit(0.37)))
 G2(1, "SonicAmplifier", S("special", "attack"),
    Passive("Turn It Up", "When another hero uses its ultimate, it deals 10% more damage for 4 s.",
            points=stat("attack", 0.1, OTHER_ULTS * 4 / 12 * 0.75), note="a guess: some of them overlap"))
@@ -1270,6 +1249,8 @@ G2(2, "IronwoodWarSpear", W(),
 G2(2, "FrostguardCuirass", A(),
    Passive("Cold to the Touch", "The first enemy to hit it each wave is Slowed 25% for 2 s.",
            bp=debuff("Slow", 2, 0.25)))
+G2(2, "MountainWarHorn", S("special"),
+   Passive("Call to Arms", "At the start of each wave, every hero gets 2 energy.", bp=energy(2, 4)))
 G2(2, "AvalancheFangPendant", S("attack", "critDamage"),
    Passive("Rolling Downhill", "When any enemy falls: +5% damage until the wave ends (up to 15%).",
            points=stat("attack", 0.15, 0.5), note="a guess: half of its best on average"))
@@ -1298,6 +1279,8 @@ G2(3, "KineticFang", W(),
 G2(3, "VibraniumAegis", A(),
    Passive("Perfect Weave", "While above 75% HP, it takes 10% less damage.",
            points=stat("damageReduction", 0.1, ABOVE_75)))
+G2(3, "KineticBeads", S("critDamage"),
+   Passive("Let It Out", "After its ultimate, its next attack deals 110% more damage.", bp=hit(1.1)))
 G2(3, "PulseConduit", S("energyGain", "maxHp"),
    Passive("Shared Pulse", "Every 10 s, every other hero gets 3 energy.", bp=12 / 10 * energy(3, 3)))
 G2(3, "Thunderclaw", W("attackSpeed"),
@@ -1322,6 +1305,8 @@ G2(4, "ForgeGuardVest", A(),
            points=stat("damageReduction", 0.07, 5 / 12)))
 G2(4, "Rivetbreaker", W(),
    Passive("Impact Driver", "Every 4th attack deals 45% more damage.", bp=ATTACKS / 4 * hit(0.45)))
+G2(4, "ForgeWeldingMask", S("damageReduction"),
+   Passive("Arc Flash", "Its first attack each wave Blinds its target 25% for 2 s.", bp=debuff("Blind", 2, 0.25)))
 G2(4, "ArcCapacitor", S("critChance", "critDamage"),
    Passive("Arc Jump", "Its crits arc to a second enemy for 1.1x attack.", bp=CRITS * hit(1.1)))
 G2(4, "TitanframeArmor", A("attack"),
@@ -1347,6 +1332,9 @@ G2(5, "PhaseVisor", S("critChance"),
 G2(5, "QuantumDagger", W(),
    Passive("In Two Places", "Every 5th attack also lands on another random enemy: 0.55x attack.",
            bp=ATTACKS / 5 * hit(0.55)))
+G2(5, "PhaseStriders", A(),
+   Passive("Head Start", "In the first 4 s of each wave, it attacks 12% faster.",
+           points=stat("attackSpeed", 0.12, 4 / 12)))
 G2(5, "PhaseweaveSuit", A("dodge"),
    Passive("Phase Out", "Every 6th hit passes through it and deals no damage.", bp=HITS / 6 * heal(HIT_SIZE)))
 G2(5, "GravimetricGauntlet", W("special"),
@@ -1371,6 +1359,8 @@ G2(6, "PymParticleCapsule", S("maxHp"),
            bp=shield(0.06)))
 G2(6, "QuantumPulsePistol", W(),
    Passive("Quick Draw", "Its first attack each wave deals 110% more damage.", bp=hit(1.1)))
+G2(6, "SizeShiftHelmet", A(),
+   Passive("Shrink Down", "While below 50% HP, it has 7% more dodge chance.", points=stat("dodge", 0.07, LOW)))
 G2(6, "MolecularWeaveSuit", A("lifesteal"),
    Passive("Reweave", "Every 8 s it mends: it ends a debuff on itself and heals 3.5% of its max HP.",
            bp=12 / 8 * (CLEANSE + heal(0.035))))
@@ -1399,6 +1389,9 @@ G2(7, "SteelCombatVest", A(),
 G2(7, "PulseCarbine", W(),
    Passive("Heads Down", "Every 4th attack Weakens its target 10% for 2 s.",
            bp=ATTACKS / 4 * debuff("Weaken", 2, 0.1)))
+G2(7, "FrostbittenUshanka", S("attackSpeed"),
+   Passive("Cold Stare", "Its first attack on each enemy Slows it 10% for 2 s.",
+           bp=NEW_ENEMIES * debuff("Slow", 2, 0.1)))
 G2(7, "CryogenicCapacitor", S("energyGain", "special"),
    Passive("Cold Discharge", "Its ultimate also Freezes the enemy with the most HP for 0.8 s.",
            bp=debuff("Freeze", 0.8)))
@@ -1424,6 +1417,9 @@ G2(8, "HammerTacticalVest", A(),
    Passive("Field Plate", "The first hit it takes each wave deals no damage.", bp=heal(HIT_SIZE)))
 G2(8, "HammerPulseCarbine", W(),
    Passive("Hot Reload", "Each enemy it finishes: its next 2 attacks deal 70% more damage.", bp=KILLS * hit(0.7, 2)))
+G2(8, "ArmsDealersCase", S("attack"),
+   Passive("Mint Condition", "While above 75% HP, it deals 7% more damage.",
+           points=stat("attack", 0.07, ABOVE_75_BACK), note="a guess: how long a damage dealer stays that healthy"))
 G2(8, "DroneCommandModule", S("attack", "critChance"),
    Passive("Drone Support", "Every 4 s, a drone shoots a random enemy for 0.55x attack.", bp=12 / 4 * hit(0.55)))
 G2(8, "TitanAssaultPlating", A("attack"),
@@ -1460,6 +1456,9 @@ G2(9, "ExtremisInjector", W(),
 G2(9, "ScorchedDogTags", S("maxHp"),
    Passive("Got Your Back", "When another hero drops below 50% HP (once per hero each wave), that hero regenerates 2.8% "
            "of its max HP a second for 4 s.", bp=ALLY_LOW * heal(0.028 * 4)))
+G2(9, "SingedFieldJacket", A(),
+   Passive("Nothing Left to Burn", "It can't be Burned or Poisoned.",
+           bp=heal(BURN_COST), note="a guess: what Burns and Poisons cost a front hero a round"))
 G2(9, "ContainmentVest", A("lifesteal"),
    Passive("Vent the Heat", "Every 6th hit it takes vents its heat: every enemy in place Burns (14% of attack a second, "
            "3 s).", bp=HITS / 6 * debuff("Burn", 3, 0.14, enemies=3)))
@@ -1478,6 +1477,8 @@ G2(10, "InitiatesSignet", S("energyGain"),
            note="a guess: a battle of three rounds"))
 G2(10, "JadeExecutionBlade", W(),
    Passive("Final Cut", "It deals 25% more damage to enemies below 30% HP.", points=stat("attack", 0.25, BELOW_30)))
+G2(10, "InitiatesGi", A(),
+   Passive("Block Drill", "Every 5th hit it takes deals half damage.", bp=HITS / 5 * heal(HIT_SIZE / 2)))
 G2(10, "TenRingsSentinelArmor", A("damageReduction"),
    Passive("Sentinel's Oath", "While it stands, the hero with the least HP takes 8% less damage.",
            points=stat("damageReduction", 0.08, LEAST_HP_SHARE)))

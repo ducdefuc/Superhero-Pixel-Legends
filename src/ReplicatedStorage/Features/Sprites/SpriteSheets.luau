@@ -7091,11 +7091,6 @@ local SpriteSheets: SpriteSheets = {
 			offset = Vector2.new(18, 15),
 			size = Vector2.new(283, 289),
 		},
-		BrassKnuckles = {
-			image = "rbxassetid://108513026552136",
-			offset = Vector2.new(335, 46),
-			size = Vector2.new(289, 228),
-		},
 		StreetFighterJacket = {
 			image = "rbxassetid://108513026552136",
 			offset = Vector2.new(648, 25),
@@ -7142,11 +7137,6 @@ local SpriteSheets: SpriteSheets = {
 			offset = Vector2.new(696, 35),
 			size = Vector2.new(207, 249),
 		},
-		BodyguardVest = {
-			image = "rbxassetid://85852276003914",
-			offset = Vector2.new(52, 357),
-			size = Vector2.new(216, 246),
-		},
 		EnforcersKnuckles = {
 			image = "rbxassetid://85852276003914",
 			offset = Vector2.new(351, 372),
@@ -7182,11 +7172,6 @@ local SpriteSheets: SpriteSheets = {
 			offset = Vector2.new(338, 19),
 			size = Vector2.new(284, 282),
 		},
-		RiotShield = {
-			image = "rbxassetid://78173819291786",
-			offset = Vector2.new(694, 10),
-			size = Vector2.new(212, 299),
-		},
 		CombatMedicPouch = {
 			image = "rbxassetid://78173819291786",
 			offset = Vector2.new(30, 353),
@@ -7221,11 +7206,6 @@ local SpriteSheets: SpriteSheets = {
 			image = "rbxassetid://79400175836481",
 			offset = Vector2.new(11, 20),
 			size = Vector2.new(298, 280),
-		},
-		HydraCombatHelmet = {
-			image = "rbxassetid://79400175836481",
-			offset = Vector2.new(352, 27),
-			size = Vector2.new(255, 266),
 		},
 		HydraBattleVest = {
 			image = "rbxassetid://79400175836481",
@@ -7277,11 +7257,6 @@ local SpriteSheets: SpriteSheets = {
 			offset = Vector2.new(652, 20),
 			size = Vector2.new(295, 280),
 		},
-		EnergyCell = {
-			image = "rbxassetid://104669501988378",
-			offset = Vector2.new(39, 341),
-			size = Vector2.new(242, 278),
-		},
 		TesseractPoweredRifle = {
 			image = "rbxassetid://104669501988378",
 			offset = Vector2.new(328, 345),
@@ -7311,11 +7286,6 @@ local SpriteSheets: SpriteSheets = {
 			image = "rbxassetid://82971604516014",
 			offset = Vector2.new(17, 9),
 			size = Vector2.new(286, 302),
-		},
-		IndustrialHelmet = {
-			image = "rbxassetid://82971604516014",
-			offset = Vector2.new(337, 31),
-			size = Vector2.new(285, 257),
 		},
 		ReinforcedSteelVest = {
 			image = "rbxassetid://82971604516014",
@@ -7367,11 +7337,6 @@ local SpriteSheets: SpriteSheets = {
 			offset = Vector2.new(667, 15),
 			size = Vector2.new(265, 290),
 		},
-		ElectricalResistanceBoots = {
-			image = "rbxassetid://116841596213065",
-			offset = Vector2.new(11, 343),
-			size = Vector2.new(297, 273),
-		},
 		CondorsFlightHelmet = {
 			image = "rbxassetid://116841596213065",
 			offset = Vector2.new(341, 336),
@@ -7411,11 +7376,6 @@ local SpriteSheets: SpriteSheets = {
 			image = "rbxassetid://101130832003854",
 			offset = Vector2.new(654, 55),
 			size = Vector2.new(292, 209),
-		},
-		RepairModule = {
-			image = "rbxassetid://101130832003854",
-			offset = Vector2.new(21, 381),
-			size = Vector2.new(278, 198),
 		},
 		StingersArmoredSuit = {
 			image = "rbxassetid://101130832003854",
@@ -8503,11 +8463,6 @@ local SpriteSheets: SpriteSheets = {
 			offset = Vector2.new(328, 29),
 			size = Vector2.new(304, 262),
 		},
-		DemonLanternCharm = {
-			image = "rbxassetid://121818472753488",
-			offset = Vector2.new(721, 8),
-			size = Vector2.new(158, 304),
-		},
 		DemonMaskStaff = {
 			image = "rbxassetid://121818472753488",
 			offset = Vector2.new(18, 328),
@@ -8517,11 +8472,6 @@ local SpriteSheets: SpriteSheets = {
 			image = "rbxassetid://121818472753488",
 			offset = Vector2.new(328, 346),
 			size = Vector2.new(304, 268),
-		},
-		OscorpHazardSuit = {
-			image = "rbxassetid://98144574541091",
-			offset = Vector2.new(8, 33),
-			size = Vector2.new(304, 254),
 		},
 		OscorpKeycard = {
 			image = "rbxassetid://98144574541091",
@@ -8567,6 +8517,56 @@ local SpriteSheets: SpriteSheets = {
 			image = "rbxassetid://97725120335741",
 			offset = Vector2.new(19, 328),
 			size = Vector2.new(281, 304),
+		},
+		SmugglersHeadset = {
+			image = "rbxassetid://105139798106163",
+			offset = Vector2.new(8, 8),
+			size = Vector2.new(304, 304),
+		},
+		MountainWarHorn = {
+			image = "rbxassetid://105139798106163",
+			offset = Vector2.new(328, 15),
+			size = Vector2.new(304, 289),
+		},
+		KineticBeads = {
+			image = "rbxassetid://105139798106163",
+			offset = Vector2.new(648, 46),
+			size = Vector2.new(304, 228),
+		},
+		ForgeWeldingMask = {
+			image = "rbxassetid://105139798106163",
+			offset = Vector2.new(27, 328),
+			size = Vector2.new(266, 304),
+		},
+		FrostbittenUshanka = {
+			image = "rbxassetid://105139798106163",
+			offset = Vector2.new(328, 344),
+			size = Vector2.new(304, 271),
+		},
+		ArmsDealersCase = {
+			image = "rbxassetid://105139798106163",
+			offset = Vector2.new(648, 353),
+			size = Vector2.new(304, 254),
+		},
+		PhaseStriders = {
+			image = "rbxassetid://85007140421906",
+			offset = Vector2.new(8, 15),
+			size = Vector2.new(304, 289),
+		},
+		SizeShiftHelmet = {
+			image = "rbxassetid://85007140421906",
+			offset = Vector2.new(339, 8),
+			size = Vector2.new(282, 304),
+		},
+		SingedFieldJacket = {
+			image = "rbxassetid://85007140421906",
+			offset = Vector2.new(8, 345),
+			size = Vector2.new(304, 269),
+		},
+		InitiatesGi = {
+			image = "rbxassetid://85007140421906",
+			offset = Vector2.new(328, 346),
+			size = Vector2.new(304, 268),
 		},
 	},
 	emblems = {
