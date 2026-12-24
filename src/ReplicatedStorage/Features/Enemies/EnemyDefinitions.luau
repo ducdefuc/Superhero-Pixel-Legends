@@ -1354,7 +1354,7 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		stats = { maxHp = 6600, attack = 53, attackInterval = 1.8, range = 32, moveSpeed = 7, critChance = 0.1 },
 	},
 
-	-- Chapter 9: the Extremis lab (stages 1 to 4), then the temple of the Ten Rings (stages 5 to 7).
+	-- Chapter 9: the Extremis lab (stages 1 to 4), then the temple of the Ten Rings (stages 5 and 6).
 	-- Fists of fire: a quarter of the punches Burn.
 	ExtremisSoldier = {
 		name = "Extremis Soldier",
@@ -1454,8 +1454,8 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 200, attack = 16, attackInterval = 1.6, range = 30, moveSpeed = 13, critChance = 0.05 },
 	},
-	-- Chapter 9's second elite, a stolen suit: some of his repulsor shots stun for 0.5 s. 3 s in and
-	-- then every 9 s an overload through every hero (1.3 times his attack) that Slows them, and the
+	-- Chapter 9's second elite (stage 3, in the lab), a stolen suit: some of his repulsor shots stun for
+	-- 0.5 s. 3 s in and then every 9 s an overload through every hero (1.3 times his attack) that Slows them, and the
 	-- hero closest to an ultimate is Sealed.
 	EzzkilSten = {
 		name = "Ezzkil Sten",

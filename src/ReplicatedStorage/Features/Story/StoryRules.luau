@@ -483,7 +483,7 @@ function StoryRules.enemiesIn(stage: Stage): { string }
 end
 
 -- What a chapter's stages should be, by its number (the owner's sketch; act 2's last chapter has
--- two elites instead of three).
+-- one stage and one elite less).
 local function layoutFor(act: number, chapter: number): string
 	if chapter <= 3 then
 		return "Short"

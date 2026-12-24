@@ -250,6 +250,9 @@ export type SaveData = {
 	-- Story mode: the best stars (1 to 3) on every stage won, by difficulty ("Normal", "Hard",
 	-- "Nightmare") and stage key (StoryDefinitions.key, such as "1-1-3"). See StoryRules.
 	story: { [string]: { [string]: number } },
+	-- Which numbering of the stages those keys are from (Progress.normalize moves older ones over): 0 is
+	-- act 2's chapter 9 with seven stages, 1 with six.
+	storyLayout: number,
 	-- Hero Bonding: the hero currently growing Bond XP on the equipped team (auto-picks the first
 	-- unmaxed hero on `team` and advances at max Bond; "" if everyone on `team` is maxed).
 	bondingHero: string,

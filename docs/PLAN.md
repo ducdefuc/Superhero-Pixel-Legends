@@ -4699,7 +4699,7 @@ lines, and the hint under the row stays inside the row's width.
 
 ### Story mode: Act 2 (2026-12-24)
 
-Act 2, TECHNOLOGICAL WARFARE: nine chapters and 43 stages, after act 1's Nightmare. The owner gave the
+Act 2, TECHNOLOGICAL WARFARE: nine chapters and 42 stages (43 at first), after act 1's Nightmare. The owner gave the
 cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter) and the art in
 `src/assets/Story_Mode/Act_2`, and the powers of acts 2 to 5 the same day (`CONTENT_REBALANCE.md`,
 "Story over five acts"). Its rules are act 1's (chapter 1's section above).
@@ -4717,7 +4717,7 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   | 6 SMALL WARS | `PymReactor` | Pym Soldier, Enlarged Trooper, Pym Scientist | SHRINK CHAMBER (79), GROWTH TANKS (80), SWARM WARNING (81, elite Vasp Hero), RED REACTOR (82), THE BIG STING (84, boss Yellowcoat) |
   | 7 COLD WAR MACHINES | `ArmsFactory` | Armored Soldier, Heavy Assault Armor, Energy Technician | ASSEMBLY LINE (85), COLD SNAP (86, elite Snow Tempest), WEAPONS FLOOR (87), TITANIUM WALL (88, elite Titanium Guy), REACTOR ROW (89), RED THUNDER (91, boss Red Dynamo) |
   | 8 HOSTILE TAKEOVER | `DroneFactory` | Hammer Combat Drone, Heavy Hammer Drone, Maintenance Drone | DRONE BAY (92), LASER GRID (93, elite Living Beam), TEST RANGE (94), FIREPOWER DEMO (95, elite Fire Force), HEAVY DIVISION (96), THE LAST BID (98, boss Metal Monger) |
-  | 9 MASTER OF THE RINGS | `ExtremisLab`, then `TenRingsTemple` | Extremis Soldier, Brute and Scientist; in the temple Ten Rings Warrior, Guardian and Mystic | INJECTION WARD (99), FALLOUT (100, elite Radioactive Guy), BURNING HALLS (101), MELTDOWN (103, boss Aldich Kian), JADE COURTYARD (104), STOLEN ARMOR (105, elite Ezzkil Sten), THE TEN RINGS (107, boss Canto) |
+  | 9 MASTER OF THE RINGS | `ExtremisLab`, then `TenRingsTemple` | Extremis Soldier, Brute and Scientist; in the temple Ten Rings Warrior, Guardian and Mystic | INJECTION WARD (99), FALLOUT (100, elite Radioactive Guy), STOLEN ARMOR (101, elite Ezzkil Sten), MELTDOWN (103, boss Aldich Kian), JADE COURTYARD (105), THE TEN RINGS (107, boss Canto) |
 
 - **Act select (owner, 2026-12-24: "a menu before the story mode that display act 1-5 (3-5 coming soon)"):**
   `Client/Story/ActSelect.luau`. PLAY STORY opens it, before the map.
@@ -4748,7 +4748,7 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   boss, and 100 at act 5 Nightmare's. Player XP stays at act 1 Nightmare's 858 at most (Infinite's
   rate), and the drop chances are unchanged, so act 2 Normal's are lower than act 1 Nightmare's. That's
   for the owner to judge.
-- **Achievements** (proposal): chapters 3, 6 and 9 of act 2, the act on Hard and on Nightmare, and its 387
+- **Achievements** (proposal): chapters 3, 6 and 9 of act 2, the act on Hard and on Nightmare, and its 378
   stars. `RewardsConfig.STAR_MEASURES` counts each act's stars on their own, so a new act never moves an
   older one's goal.
 - **Gear:** seven pieces a chapter, 63 in all, and a material for each chapter (Vibranium Shard, Ironwood
@@ -4795,6 +4795,14 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
     down.
   - Everything Must Go and Whiplash still play the first sheets' bursts (`gearBlast`, `gearBurst`), so the
     gear looks as it did. The sheets those come from are in `src/assets/Story_Mode/Act_2/Old_effects/`.
+- **Chapter 9 has six stages (owner, 2026-12-24: "stage 2-9-6 elite is not apart of that story", "that storyline
+  doesnt have an elite"):**
+  - Ezzkil Sten is 2-9-3's elite now, in the Extremis lab with Extremis goons, in place of the goon stage
+    BURNING HALLS. The old 2-9-6 is gone and Canto went from 2-9-7 to 2-9-6. The temple is stages 5 and 6.
+  - The act's powers still end where they did. JADE COURTYARD's level went from 104 to 105, to keep the steps even.
+  - Saves from before are moved over once as they load (`SaveData.storyLayout`, `Progress.normalize`): a win over
+    Ezzkil Sten or Canto goes with him, so nobody has Canto as beaten who only beat the old 2-9-6.
+    `tools/tests/StoryLayout_Test.luau` checks it.
 - **For act 3's art:** a map's floor should begin about 61 to 66% of the way down its picture.
 
 ## After the first release

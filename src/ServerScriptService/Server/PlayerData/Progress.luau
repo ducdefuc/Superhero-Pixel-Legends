@@ -57,6 +57,9 @@ local Progress = {}
 -- Rolls the emblem tokens a wave's enemies drop.
 local random = Random.new()
 
+-- The stage numbering the game has now (SaveData.storyLayout).
+local STORY_LAYOUT = 1
+
 -- An empty save. New saves start as a copy of this; saves made before a field existed get that
 -- field from here when they load.
 function Progress.template(): SaveData
@@ -100,6 +103,8 @@ function Progress.template(): SaveData
 		emblemSkip = {},
 		emblemPity = 0,
 		story = { Normal = {}, Hard = {}, Nightmare = {} },
+		-- 0, so a save from before the field is still seen as one: normalize sets it.
+		storyLayout = 0,
 		bondingHero = "",
 		iconHero = "",
 		lastSeen = 0,
@@ -331,6 +336,20 @@ function Progress.normalize(data: SaveData)
 	data.mythicTokens = if typeof(tokens) == "number" and tokens == tokens then math.max(math.floor(tokens), 0) else 0
 	-- Story stars: a table for every difficulty, and only stages that are in the game, with 1 to 3.
 	local story = (if typeof(data.story) == "table" then data.story else {}) :: { [string]: any }
+	-- Act 2's chapter 9 had seven stages at first. Its sixth, the elite Ezzkil Sten, is the third now, in
+	-- place of a goon stage, and its last boss went from seventh to sixth (owner, 2026-12-24). A win over
+	-- either goes with them.
+	if data.storyLayout ~= STORY_LAYOUT then
+		for _, difficulty in StoryConfig.DIFFICULTIES do
+			local saved = story[difficulty]
+			if typeof(saved) == "table" then
+				saved["2-9-3"] = saved["2-9-6"] or saved["2-9-3"]
+				saved["2-9-6"] = saved["2-9-7"]
+				saved["2-9-7"] = nil
+			end
+		end
+		data.storyLayout = STORY_LAYOUT
+	end
 	local cleaned: { [string]: { [string]: number } } = {}
 	for _, difficulty in StoryConfig.DIFFICULTIES do
 		local stars: { [string]: number } = {}

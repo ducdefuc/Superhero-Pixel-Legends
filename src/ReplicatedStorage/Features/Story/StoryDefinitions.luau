@@ -20,9 +20,10 @@
 --
 -- Act 2, Technological Warfare (2026-12-24), is built the same way. The owner chose each chapter's
 -- goons, elites and bosses; the chapter and stage names, the levels (they carry on from act 1's 54)
--- and the order inside chapter 9 are Claude's proposals. Its chapter 9 has two elites, not three:
---   chapter 9: goons, elite, goons, boss, goons, elite, boss
--- Stages 1 to 4 are in the Extremis lab, 5 to 7 in the temple of the Ten Rings.
+-- and the order inside chapter 9 are Claude's proposals. Its chapter 9 has six stages, not seven
+-- (owner, 2026-12-24: both elites belong to the Extremis story, and the Ten Rings' has none):
+--   chapter 9: goons, elite, elite, boss, goons, boss
+-- Stages 1 to 4 are in the Extremis lab, 5 and 6 in the temple of the Ten Rings.
 
 export type StageKind = "Goons" | "Elite" | "Boss"
 
@@ -100,10 +101,10 @@ local LAYOUTS: { [string]: { kinds: { StageKind }, nodes: { Vector2 } } } = {
 		},
 	},
 }
--- Act 2's last chapter: one elite and one boss in each of its two places.
+-- Act 2's last chapter: both elites and a boss in the lab, then goons and the last boss in the temple.
 LAYOUTS.TwinFinale = {
-	kinds = { "Goons", "Elite", "Goons", "Boss", "Goons", "Elite", "Boss" },
-	nodes = LAYOUTS.Finale.nodes,
+	kinds = { "Goons", "Elite", "Elite", "Boss", "Goons", "Boss" },
+	nodes = LAYOUTS.Long.nodes,
 }
 
 local SHORT = LAYOUTS.Short.nodes
@@ -1358,7 +1359,7 @@ local StoryDefinitions = {
 							kind = "Goons",
 							name = "INJECTION WARD",
 							level = 99,
-							node = FINALE[1],
+							node = LONG[1],
 							rounds = {
 								{ "ExtremisSoldier", "ExtremisSoldier", "ExtremisSoldier" },
 								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
@@ -1375,7 +1376,7 @@ local StoryDefinitions = {
 							kind = "Elite",
 							name = "FALLOUT",
 							level = 100,
-							node = FINALE[2],
+							node = LONG[2],
 							rounds = {
 								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
 								{
@@ -1389,27 +1390,27 @@ local StoryDefinitions = {
 							},
 						},
 						{
-							kind = "Goons",
-							name = "BURNING HALLS",
+							kind = "Elite",
+							name = "STOLEN ARMOR",
 							level = 101,
-							node = FINALE[3],
+							node = LONG[3],
 							rounds = {
-								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisScientist" },
-								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
+								{ "ExtremisBrute", "ExtremisBrute", "ExtremisSoldier", "ExtremisScientist" },
 								{
 									"ExtremisBrute",
 									"ExtremisBrute",
 									"ExtremisSoldier",
-									"ExtremisSoldier",
+									"ExtremisScientist",
 									"ExtremisScientist",
 								},
+								{ "ExtremisBrute", "ExtremisSoldier", "EzzkilSten" },
 							},
 						},
 						{
 							kind = "Boss",
 							name = "MELTDOWN",
 							level = 103,
-							node = FINALE[4],
+							node = LONG[4],
 							rounds = {
 								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
 								{
@@ -1425,8 +1426,8 @@ local StoryDefinitions = {
 						{
 							kind = "Goons",
 							name = "JADE COURTYARD",
-							level = 104,
-							node = FINALE[5],
+							level = 105,
+							node = LONG[5],
 							background = "TenRingsTemple",
 							rounds = {
 								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsMystic" },
@@ -1441,28 +1442,10 @@ local StoryDefinitions = {
 							},
 						},
 						{
-							kind = "Elite",
-							name = "STOLEN ARMOR",
-							level = 105,
-							node = FINALE[6],
-							background = "TenRingsTemple",
-							rounds = {
-								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsWarrior", "TenRingsMystic" },
-								{
-									"TenRingsGuardian",
-									"TenRingsGuardian",
-									"TenRingsWarrior",
-									"TenRingsWarrior",
-									"TenRingsMystic",
-								},
-								{ "TenRingsGuardian", "TenRingsWarrior", "EzzkilSten" },
-							},
-						},
-						{
 							kind = "Boss",
 							name = "THE TEN RINGS",
 							level = 107,
-							node = FINALE[7],
+							node = LONG[6],
 							background = "TenRingsTemple",
 							rounds = {
 								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsWarrior", "TenRingsMystic" },
