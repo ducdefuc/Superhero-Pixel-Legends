@@ -1241,8 +1241,9 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 2500, attack = 44, attackInterval = 1.4, range = 30, moveSpeed = 9, critChance = 0.1 },
 	},
-	-- Chapter 7's second elite, a walking wall: every 3rd punch cracks armor. 3 s in and then every
-	-- 9 s he slams the ground: every hero takes 1.3 times his attack and is stunned for 0.8 s.
+	-- Chapter 7's second elite, a walking wall: every 3rd blast of his arm cannon cracks armor. 3 s in
+	-- and then every 9 s both cannons blow up the ground under the team: every hero takes 1.3 times his
+	-- attack and is stunned for 0.8 s.
 	TitaniumGuy = {
 		name = "Titanium Guy",
 		color = Color3.fromRGB(50, 150, 70),
@@ -1335,22 +1336,22 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 		},
 		stats = { maxHp = 3000, attack = 46, attackInterval = 1.6, range = 30, moveSpeed = 9, critChance = 0.1 },
 	},
-	-- Chapter 8's boss, the biggest suit of the act: every 2nd punch cracks armor. 4 s in and then
-	-- every 10 s a rocket at every hero (1.5 times his attack) that stuns them for 1 s.
+	-- Chapter 8's boss, the biggest suit of the act. He stays back and shoots: every 2nd burst of his arm
+	-- gun cracks armor. 4 s in and then every 10 s a rocket at every hero (1.5 times his attack) that
+	-- stuns them for 1 s.
 	MetalMonger = {
 		name = "Metal Monger",
 		color = Color3.fromRGB(130, 150, 175),
 		origin = "Tech",
 		boss = true,
 		attackStatus = { effect = "ArmorBreak", every = 2 },
-		strikeBurst = true,
 		special = {
 			cooldown = 10,
 			first = 4,
 			hit = 1.5,
 			statuses = { { effect = "Stun", to = "Team", seconds = 1 } },
 		},
-		stats = { maxHp = 6600, attack = 53, attackInterval = 1.8, range = 8, moveSpeed = 7, critChance = 0.1 },
+		stats = { maxHp = 6600, attack = 53, attackInterval = 1.8, range = 32, moveSpeed = 7, critChance = 0.1 },
 	},
 
 	-- Chapter 9: the Extremis lab (stages 1 to 4), then the temple of the Ten Rings (stages 5 to 7).

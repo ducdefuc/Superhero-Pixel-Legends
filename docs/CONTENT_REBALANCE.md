@@ -404,6 +404,10 @@ Every stage of act 2, twelve fights each by two squads of different heroes at th
 - **Phantom stays as he is.** One of the two squads loses those fights: its Claw Mutant is weak to Tech. Act 1's stages
   put at the same power beat that squad as well (1-7-2 22 of 32, 1-5-5 28 of 32), making Phantom weaker hardly changed
   it, and with 6% more power it wins 48 of 48.
+- **Metal Monger from a distance (2-8-6, the same day):** 24 fights up close and 24 from a distance at each of six
+  settings, 288 in all. At the recommended power he loses all of them either way, on every difficulty. With 15% less
+  power the team wins 22, 24 and 22 of 24 (Normal, Hard, Nightmare) up close and 22, 24 and 21 from a distance. The
+  fights last as long, within a second. His stats didn't change.
 
 ## The batches
 

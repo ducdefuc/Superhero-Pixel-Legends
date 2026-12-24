@@ -70,6 +70,9 @@ local function run()
 	same("act 1's stamp", acts.panels[1].stamp.Text, "NEXT UP")
 	same("act 2's stamp", acts.panels[2].stamp.Text, "LOCKED")
 	same("act 2's button", acts.panels[2].enter.label.Text, "LOOK INSIDE")
+	for number, panel in acts.panels do
+		same(`act {number} blacked out`, panel.root:FindFirstChild("Blackout") ~= nil, number > #StoryDefinitions.ACTS)
+	end
 
 	-- Act 1 won on Normal and Hard: ENTER goes to its Nightmare.
 	opened(wonBefore(1, "Nightmare"))

@@ -5,8 +5,8 @@
 --     their ultimate poses, its stars on each difficulty, its next stage and ENTER ACT. The others are
 --     narrow strips with their number and name, and a tap opens one as the last one closes.
 --   • An act that isn't open yet shows its villains as dark shapes, and what opens it.
---   • The acts still to be made (up to the five in StoryConfig.ACT_POWER) are under hazard tape: COMING
---     SOON. An act gets its real cover by being added to COVERS and StoryDefinitions.ACTS.
+--   • The acts still to be made (up to the five in StoryConfig.ACT_POWER) are blacked out under hazard
+--     tape: COMING SOON. An act gets its real cover by being added to COVERS and StoryDefinitions.ACTS.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -61,7 +61,8 @@ type Chip = { root: Frame, stroke: UIStroke, name: TextLabel, icon: ImageLabel, 
 type Panel = {
 	number: number,
 	root: TextButton,
-	rim: UIStroke,
+	-- The riveted metal frame: gold on the open cover, steel on the others.
+	trim: ImageLabel,
 	map: ImageLabel,
 	shade: Frame,
 	cast: Frame,
@@ -111,7 +112,8 @@ local COVERS: { Cover } = {
 		background = "TenRingsTemple",
 		accent = Color3.fromRGB(44, 206, 160),
 		cast = {
-			{ id = "MetalMonger", x = 0.22, y = 0.685, size = 0.92, right = true },
+			-- Low enough that the title is over his rocket racks and not his face.
+			{ id = "MetalMonger", x = 0.2, y = 0.722, size = 0.84, right = true },
 			{ id = "RedDynamo", x = 0.79, y = 0.69, size = 0.95 },
 			{ id = "Canto", x = 0.5, y = 0.72, size = 1.06 },
 		},
@@ -134,6 +136,8 @@ local OPEN_ASPECT = 1.07
 local STRIP_ASPECT = OPEN_ASPECT * STRIP_WIDTH / OPEN_WIDTH
 -- The share of the cover's height one pixel of a villain's sheet takes, at size 1.
 local PIXEL = 0.00205
+-- The frames' pixels grow with the covers: their slice scale for each pixel of the row's height.
+local TRIM_SCALE = 0.00115
 
 local TURN = TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local EMBERS = 14
@@ -143,6 +147,9 @@ local BACK_TINT = Color3.fromRGB(196, 190, 214)
 local LOCKED_MAP = Color3.fromRGB(176, 176, 204)
 local CLOSED_MAP = Color3.fromRGB(168, 164, 190)
 local SOON_MAP = Color3.fromRGB(104, 100, 128)
+-- The black over a COMING SOON act: how clear it is, and its frame's duller steel.
+local BLACKOUT_CLEAR = 0.5
+local SOON_TRIM = Color3.fromRGB(140, 142, 154)
 local ENTER_PALETTE: SuperheroTheme.ButtonPalette =
 	{ top = Color3.fromRGB(255, 110, 116), mid = COLORS.Crimson, deep = COLORS.CrimsonDeep, text = COLORS.White }
 local LOOK_PALETTE: SuperheroTheme.ButtonPalette =
@@ -318,7 +325,10 @@ local function buildPanel(number: number, row: Frame, onChoose: () -> (), onEnte
 	root.ZIndex = 6
 	root.Parent = row
 	SuperheroTheme.corner(root, 5)
-	local rim = SuperheroTheme.stroke(root, COLORS.Steel, 2)
+	local trim = SuperheroTheme.cardBevel(root, UiIcons.Slices.Raid.Steel, 10, 0.4)
+	-- The cover cuts off what's outside it, so the frame sits right on its edge.
+	trim.Position = UDim2.fromScale(0, 0)
+	trim.Size = UDim2.fromScale(1, 1)
 
 	local map = Instance.new("ImageLabel")
 	map.Name = "Map"
@@ -358,6 +368,10 @@ local function buildPanel(number: number, row: Frame, onChoose: () -> (), onEnte
 	fade(top, 0.12, 1)
 	local shade = frame("Shade", COLORS.Ink, UDim2.fromScale(0, 0.52), UDim2.fromScale(1, 0.48), root, 5)
 	fade(shade, 1, 0.02, 0.42)
+	if act == nil then
+		local blackout = frame("Blackout", Color3.new(0, 0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), root, 6)
+		blackout.BackgroundTransparency = BLACKOUT_CLEAR
+	end
 
 	-- Closed: the number, the name running up the strip, and its stars or a lock.
 	local strip = layer("Strip", STRIP_ASPECT, 0.5, root, 7)
@@ -383,15 +397,15 @@ local function buildPanel(number: number, row: Frame, onChoose: () -> (), onEnte
 	name.AnchorPoint = Vector2.new(0.5, 0.5)
 	name.Rotation = -90
 	local stripIcon =
-		SuperheroTheme.icon("Icon", UiIcons.Star, UDim2.fromScale(0.5, 0.905), UDim2.fromScale(0.27, 0.07), strip)
+		SuperheroTheme.icon("Icon", UiIcons.Star, UDim2.fromScale(0.5, 0.893), UDim2.fromScale(0.27, 0.07), strip)
 	stripIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	stripIcon.ZIndex = 2
 	local stripText = SuperheroTheme.text(
 		"Stars",
 		"",
 		COLORS.White,
-		UDim2.fromScale(0.06, 0.942),
-		UDim2.fromScale(0.88, 0.04),
+		UDim2.fromScale(0.1, 0.929),
+		UDim2.fromScale(0.8, 0.04),
 		strip,
 		{ strokeThickness = 1.5, zIndex = 2 }
 	)
@@ -418,7 +432,7 @@ local function buildPanel(number: number, row: Frame, onChoose: () -> (), onEnte
 	local panel: Panel = {
 		number = number,
 		root = root,
-		rim = rim,
+		trim = trim,
 		map = map,
 		shade = shade,
 		cast = castLayer,
@@ -565,8 +579,6 @@ local function arrange(menu: ActSelect, slide: boolean)
 		end
 		panel.open.Visible = isOpen
 		panel.strip.Visible = not isOpen
-		panel.rim.Color = if isOpen then COLORS.Gold else COLORS.Steel
-		panel.rim.Thickness = if isOpen then 3 else 2
 		for _, ember in panel.embers do
 			ember.Visible = isOpen
 		end
@@ -585,6 +597,11 @@ end
 -- Writes the player's progress on the covers.
 local function refresh(menu: ActSelect)
 	local progress = menu.state.progress
+	for _, panel in menu.panels do
+		local isOpen = panel.number == menu.chosen
+		local soon = StoryDefinitions.ACTS[panel.number] == nil
+		SuperheroTheme.setTrim(panel.trim, isOpen, if soon and not isOpen then SOON_TRIM else nil)
+	end
 	local nextKey = StoryRules.nextStage(progress)
 	local nextAct = if nextKey then (StoryDefinitions.numbers(nextKey)) else 0
 	local fighting = menu.state.fighting
@@ -775,6 +792,13 @@ function ActSelect.create(menuLayer: Frame, callbacks: Callbacks): ActSelect
 	}
 	arrange(menu, false)
 	refresh(menu)
+	local function scaleTrims()
+		for _, panel in menu.panels do
+			panel.trim.SliceScale = math.max(row.AbsoluteSize.Y * TRIM_SCALE, 0.2)
+		end
+	end
+	row:GetPropertyChangedSignal("AbsoluteSize"):Connect(scaleTrims)
+	scaleTrims()
 
 	local function close()
 		if ActSelect.isOpen(menu) then

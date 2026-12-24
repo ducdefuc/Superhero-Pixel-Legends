@@ -10,6 +10,8 @@ local SceneClock = require(script.Parent.SceneClock)
 -- The canvas is 16:9: a width w is as long as a height w * ASPECT.
 local ASPECT = 16 / 9
 local CENTER = Vector2.new(0.5, 0.5)
+-- The most a shot fired by a fighter tilts up or down (Effects.imageProjectile), in degrees.
+local MAX_SHOT_TILT = 30
 -- A normal attack's hit (Effects.strike): it swings in from STRIKE_SWING degrees to STRIKE_SETTLE
 -- past level as it grows to STRIKE_GROW times its size, drifting STRIKE_DRIFT canvas widths on in
 -- the hit's direction.
@@ -159,7 +161,9 @@ function Effects.projectile(layer: Frame, from: UDim2, to: UDim2, color: Color3,
 end
 
 -- An effect image flying from one point to another, turned to face where it's going. The art
--- points right.
+-- points right. `facing` (1 right, -1 left) keeps a shot's picture the way its shooter faces, tilted
+-- MAX_SHOT_TILT degrees at most: at a target right in front of a tall boss, the way there is nearly
+-- straight down.
 function Effects.imageProjectile(
 	layer: Frame,
 	image: string,
@@ -167,7 +171,8 @@ function Effects.imageProjectile(
 	from: UDim2,
 	to: UDim2,
 	duration: number,
-	onArrive: () -> ()
+	onArrive: () -> (),
+	facing: number?
 )
 	local shot = effectImage("Projectile", image, size)
 	shot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -175,7 +180,12 @@ function Effects.imageProjectile(
 	-- Canvas scale is stretched 16:9, so turn x into the same units as y before taking the angle.
 	local dx = (to.X.Scale - from.X.Scale) * ASPECT
 	local dy = to.Y.Scale - from.Y.Scale
-	shot.Rotation = math.deg(math.atan2(dy, dx))
+	if facing then
+		local tilt = math.min(math.deg(math.atan2(math.abs(dy), math.max(dx * facing, 0))), MAX_SHOT_TILT)
+		shot.Rotation = (if facing > 0 then 0 else 180) + tilt * math.sign(dy) * facing
+	else
+		shot.Rotation = math.deg(math.atan2(dy, dx))
+	end
 	shot.Parent = layer
 	fly(shot, to, duration, onArrive)
 end

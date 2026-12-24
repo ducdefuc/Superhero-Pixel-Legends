@@ -15696,7 +15696,13 @@
         "effect"
       ],
       "displayScale": 1.25,
-      "flip": true
+      "flip": true,
+      "effectsSheet": {
+        "source": "src/assets/Story_Mode/Act_2/Old_effects/Whirlgust.png",
+        "alpha": 128,
+        "dilate": 1,
+        "body": 1
+      }
     },
     "WhipHero": {
       "source": "src/assets/Story_Mode/Act_2/Chapter_4/chapter4_boss.png",
@@ -15710,40 +15716,79 @@
       "ultimate": 4,
       "hit": 5,
       "death": 6,
-      "effect": [
-        11,
-        7,
-        8,
-        12
-      ],
+      "effect": 12,
       "effectWidth": 1.0,
       "effectHeightScale": 1,
-      "hitEffect": [
-        17,
-        16,
-        18
-      ],
+      "hitEffect": {
+        "parts": [
+          16
+        ],
+        "box": [
+          1020,
+          280,
+          1120,
+          400
+        ]
+      },
       "hitEffectHeight": 0.65,
       "ultimateEffects": {
-        "fan": 45,
-        "card": [
-          47,
-          48
+        "fan": [
+          35,
+          36,
+          37,
+          38,
+          31
         ],
-        "burst": 46
+        "card": {
+          "parts": [
+            29
+          ],
+          "box": [
+            1003,
+            440,
+            1215,
+            500
+          ]
+        },
+        "burst": {
+          "parts": [
+            40
+          ],
+          "box": [
+            762,
+            610,
+            900,
+            780
+          ]
+        }
       },
       "ultimateEffectHeights": {
         "fan": 0.9,
         "burst": 0.65
       },
       "ultimateEffectWidths": {
-        "card": 0.6
+        "card": 0.75
       },
       "mirror": [
-        "effect"
+        "effect",
+        "hitEffect",
+        "fan",
+        "burst"
       ],
       "displayScale": 1.35,
       "flip": true,
+      "oldEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Old_effects/WhipHero.png",
+        "alpha": 128,
+        "dilate": 1,
+        "body": 1,
+        "ultimateEffects": {
+          "gearBurst": 46
+        },
+        "ultimateEffectHeights": {
+          "gearBurst": 0.65
+        }
+      },
       "extraEffects": {
         "source": "src/assets/Story_Mode/Act_2/Ability_Scenes/whiplash.png",
         "alpha": 128,
@@ -15907,7 +15952,13 @@
         "burst"
       ],
       "displayScale": 1.2,
-      "flip": true
+      "flip": true,
+      "effectsSheet": {
+        "source": "src/assets/Story_Mode/Act_2/Old_effects/BeatleHero.png",
+        "alpha": 128,
+        "dilate": 1,
+        "body": 1
+      }
     },
     "Phantom": {
       "source": "src/assets/Story_Mode/Act_2/Chapter_5/chapter5_boss.png",
@@ -16244,20 +16295,22 @@
       "ultimate": 4,
       "hit": 5,
       "death": 6,
-      "effect": 8,
+      "effect": 16,
       "effectHeight": 0.8,
       "effectHeightScale": 1,
-      "hitEffect": 12,
+      "hitEffect": 36,
       "hitEffectHeight": 0.65,
       "ultimateEffects": {
         "slam": [
-          26,
-          27,
-          33
+          39,
+          33,
+          34,
+          40,
+          41
         ]
       },
       "ultimateEffectWidths": {
-        "slam": 1.1
+        "slam": 1.0
       },
       "mirror": [
         "effect"
@@ -16463,29 +16516,57 @@
       "hit": 5,
       "death": 6,
       "effect": [
-        9,
-        8,
-        12
+        7,
+        13,
+        20
       ],
-      "effectWidth": 0.9,
+      "effectWidth": 0.7,
       "effectHeightScale": 1,
-      "hitEffect": 15,
+      "hitEffect": [
+        16,
+        8,
+        17,
+        21,
+        22,
+        23
+      ],
       "hitEffectHeight": 0.65,
       "ultimateEffects": {
-        "card": 43,
-        "burst": 45
+        "card": 27,
+        "burst": [
+          41,
+          34,
+          35,
+          36,
+          47,
+          49,
+          57,
+          58,
+          59
+        ]
       },
       "ultimateEffectHeights": {
-        "burst": 0.65
+        "burst": 0.75
       },
       "ultimateEffectWidths": {
         "card": 0.65
       },
-      "mirror": [
-        "effect"
-      ],
       "displayScale": 1.5,
-      "flip": true
+      "flip": true,
+      "oldEffects": {
+        "source": "src/assets/Story_Mode/Act_2/Old_effects/MetalMonger.png",
+        "alpha": 128,
+        "dilate": 1,
+        "body": 1,
+        "ultimateEffects": {
+          "gearBlast": 15,
+          "gearBurst": 45
+        },
+        "ultimateEffectHeights": {
+          "gearBlast": 0.65,
+          "gearBurst": 0.65
+        }
+      }
     },
     "ExtremisSoldier": {
       "source": "src/assets/Story_Mode/Act_2/Chapter_9/chapter9_enemies.png",

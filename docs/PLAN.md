@@ -4727,7 +4727,9 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   - It opens on the act with the next stage, or with the stage being fought (IN BATTLE). ENTER goes to that
     stage. An act just opened says NEW!.
   - A locked act shows its villains as dark shapes and what opens it. LOOK INSIDE shows its map.
-  - Acts 3 to 5 say COMING SOON under hazard tape, on darkened maps from other modes.
+  - Acts 3 to 5 say COMING SOON under hazard tape, on maps from other modes under a half-clear black (owner,
+    2026-12-24: a black-out, not grey, and only on the acts that aren't in the game).
+  - The covers have the riveted metal frames of the newer menus: gold on the open one, steel on the others.
   - The map's "<" tab goes back to the covers, and the covers' to PLAY. A result's MAP still opens the map.
   - A new act needs its cover in `COVERS` (map, color, villains) besides its place in `StoryDefinitions.ACTS`.
   - Check it with `tools/verify_act_select.luau` in a playtest (client).
@@ -4778,6 +4780,21 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   never seen. `Client/Battle/WarmPictures.luau` now shows a one-pixel, nearly clear copy of each of a
   fight's pictures until it has loaded, in every mode. `WaveCleared` names the next wave's enemies
   (`coming`), so theirs load during the break.
+- **Five redrawn (owner, 2026-12-24: "Some where not following our style"):** Metal Monger, Titanium Guy,
+  Whirlgust, Whip Hero and Beatle Hero have new sheets, under their old file names.
+  - The owner: the effects needn't change "as long as the color is not completly different". Whirlgust and
+    Beatle Hero keep theirs. Metal Monger (gunfire and rockets), Whip Hero (steel whips, blue sparks) and
+    Titanium Guy (his fists are arm cannons now) use their new sheets'.
+  - Sizes and stats are as before. Metal Monger's and Titanium Guy's attacks sound like a gun and a blaster
+    instead of a punch.
+  - Metal Monger shoots from a distance now (`range` 32). Titanium Guy still fires from up close, in front
+    of his two soldiers (owner, 2026-12-24: "what u think is best"). Metal Monger's fight stays as hard as it
+    was: `CONTENT_REBALANCE.md`, "Act 2, measured".
+  - A shot's picture faces the way its shooter does and tilts 30 degrees at most (`MAX_SHOT_TILT` in
+    `Battle/Effects.luau`), for every fighter. At a hero right in front of him his bullets pointed straight
+    down.
+  - Everything Must Go and Whiplash still play the first sheets' bursts (`gearBlast`, `gearBurst`), so the
+    gear looks as it did. The sheets those come from are in `src/assets/Story_Mode/Act_2/Old_effects/`.
 - **For act 3's art:** a map's floor should begin about 61 to 66% of the way down its picture.
 
 ## After the first release

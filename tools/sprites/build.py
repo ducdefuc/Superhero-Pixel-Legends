@@ -153,7 +153,7 @@ def loose_effects(hero: dict, parts: list, same_sheet_effects: bool) -> dict[str
 
 
 def cut_value(rgba: np.ndarray, labels: np.ndarray, value: int | list[int] | dict) -> np.ndarray:
-    """Cuts an ultimate piece: part numbers, or `{"parts": [...], "box": [x0, y0, x1, y1]}` for a piece
+    """Cuts an effect or an ultimate piece: part numbers, or `{"parts": [...], "box": [x0, y0, x1, y1]}` for a piece
     the sheet's haze joins to its neighbours (only those parts' pixels inside the box on the sheet)."""
     if not isinstance(value, dict):
         return cut(rgba, labels, ids_of(value))
@@ -436,7 +436,7 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
         # Art drawn facing right, for a fighter that faces left. The effects aren't mirrored: the
         # game turns them toward the target, and it expects effects to point right.
         pieces = [np.ascontiguousarray(piece[:, ::-1]) for piece in pieces]
-    effect = cut(fx_rgba, fx_labels, ids_of(hero["effect"]))
+    effect = cut_value(fx_rgba, fx_labels, hero["effect"])
     # Shots are turned toward their target in the game; a melee strike, a burst and a special's fan
     # or slam are shown as they are. `mirror` names the ones of those that point somewhere, for a
     # fighter facing left ("effect", "hitEffect" or an ultimate piece).
@@ -490,7 +490,7 @@ def cut_fighter(hero_id: str, hero: dict, grid: dict, out: Path) -> tuple[dict, 
     }
     if "hitEffect" in hero:
         # A ranged hero's burst on the target when the shot lands.
-        hit = turned("hitEffect", cut(fx_rgba, fx_labels, ids_of(hero["hitEffect"])))
+        hit = turned("hitEffect", cut_value(fx_rgba, fx_labels, hero["hitEffect"]))
         hit_palette = palette_of(solid_pixels([hit]), EFFECT_COLORS)
         hit = repixelate(hit, fx_factor * effect_scale(hero, "hitEffect", hit, fx_factor, body, 1.0), hit_palette)
         entry["hitEffect"] = save(hit, out, f"{hero_id}HitEffect.png")

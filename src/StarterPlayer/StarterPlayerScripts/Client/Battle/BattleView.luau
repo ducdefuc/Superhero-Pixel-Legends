@@ -2639,7 +2639,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		effect: EffectArt?,
 		color: Color3,
 		delay: number,
-		landHit: () -> ()
+		landHit: () -> (),
+		facing: number?
 	)
 		local onArrive = incoming(target, landHit)
 		SceneClock.delay(delay, function()
@@ -2647,7 +2648,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				return
 			end
 			if effect then
-				Effects.imageProjectile(effectLayer, effect.image, effect.size, from, to, duration, onArrive)
+				Effects.imageProjectile(effectLayer, effect.image, effect.size, from, to, duration, onArrive, facing)
 			else
 				Effects.projectile(effectLayer, from, to, color, duration, onArrive)
 			end
@@ -2999,7 +3000,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				if burst then
 					Effects.impact(effectLayer, burst.image, burst.size, to, CENTER, IMPACT_TIME / speed)
 				end
-			end)
+			end, -1)
 			return
 		end
 		if ultimate then
@@ -3071,7 +3072,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					local direction = if attacker.info.side == "Hero" then 1 else -1
 					Effects.strike(effectLayer, hit.image, hit.size, center, direction, IMPACT_TIME / speed)
 				end
-			end)
+			end, if attacker.info.side == "Hero" then 1 else -1)
 			return
 		end
 		if attacker.info.ranged then

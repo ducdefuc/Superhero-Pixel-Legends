@@ -94,6 +94,7 @@ pictures are for menus and keep their full resolution.
      (Rage Smash: `burst`, `crater`, `rocks`, `debris`, `dust`). A piece the sheet's haze joins to
      its neighbours (even at `dilate` 0) can be `{"parts": [...], "box": [x0, y0, x1, y1]}`: only
      those parts' pixels inside that box on the sheet (The Above All's pillars and targets, 2026-12-14).
+     `effect` and `hitEffect` take a box too (Whip Hero's spark, cut free of the whip's handle).
    - `icon` and `card`: only if the sheet has its own; otherwise they're made from the first idle
      pose.
    - `effectsSheet` (a redrawn hero whose ultimate still uses its old pieces, 2026-12-12):
@@ -167,7 +168,8 @@ special's `fan` or `slam`, so name the ones of those that point somewhere in `mi
 Enemies without art stay colored blocks.
 
 Act 2's (2026-12-24) are cut from `src/assets/Story_Mode/Act_2/Chapter_1/` to `Chapter_9/` the same way. Chapter 9 has
-two sets of goons, one for each of its maps.
+two sets of goons, one for each of its maps. Five were redrawn the same day; the first sheets that still give
+effects (`effectsSheet`, `oldEffects`) are in `Act_2/Old_effects/`.
 
 An enemy's id can't be a hero's id: the cut images share one folder (`{id}.png`, `{id}Effect.png`
 ...), so the enemy's would overwrite the hero's. Cold Soldier, Red Skeleton and Green Imp are

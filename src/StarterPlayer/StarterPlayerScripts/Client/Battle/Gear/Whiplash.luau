@@ -34,7 +34,7 @@ local Whiplash = {
 	borrow = {
 		whip = { enemy = "WhipHero", piece = "whip" },
 		coil = { enemy = "WhipHero", piece = "coil" },
-		burst = { enemy = "WhipHero", piece = "burst", scale = 0.85 },
+		burst = { enemy = "WhipHero", piece = "gearBurst", scale = 0.85 },
 		ring = { hero = "ShieldHero_A", piece = "ring", scale = 0.55 },
 		jolt = { hero = "MetalHero", piece = "core", scale = 0.9 },
 	},

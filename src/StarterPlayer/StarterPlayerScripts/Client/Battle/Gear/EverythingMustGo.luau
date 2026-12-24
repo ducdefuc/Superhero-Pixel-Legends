@@ -5,7 +5,7 @@
 -- its own blast (a hit each). Then the core in its chest charges and the cannon fires one thick beam
 -- through the enemy with the most HP (SOLD OUT!, the big hit). Pieces: the warplate's own picture;
 -- Battle Machine's ascended rocket, his fireball and puff; Metal Hero's core and ascended beam;
--- Metal Monger's blasts.
+-- the blasts of Metal Monger's first sheet.
 
 local FighterScene = require(script.Parent.Parent.FighterScene)
 local PetScene = require(script.Parent.Parent.Pets.PetScene)
@@ -43,10 +43,10 @@ local EverythingMustGo = {
 		rocket = { hero = "BattleMachine_A", piece = "rocket", scale = 0.55 },
 		puff = { hero = "BattleMachine", piece = "puff", scale = 0.7 },
 		fireball = { hero = "BattleMachine", piece = "fireball", scale = 0.5 },
-		blast = { enemy = "MetalMonger", piece = "hitEffect", scale = 0.7 },
+		blast = { enemy = "MetalMonger", piece = "gearBlast", scale = 0.7 },
 		core = { hero = "MetalHero", piece = "core" },
 		beam = { hero = "MetalHero_A", piece = "beam" },
-		burst = { enemy = "MetalMonger", piece = "burst", scale = 1.15 },
+		burst = { enemy = "MetalMonger", piece = "gearBurst", scale = 1.15 },
 	},
 	word = "SOLD OUT!",
 	color = Color3.fromRGB(110, 218, 255),
