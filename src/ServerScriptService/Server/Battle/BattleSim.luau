@@ -109,8 +109,9 @@ local TIMER_DONE = 1e-9
 local ABILITY_SCENE = 1.5
 -- The order a hero's ready abilities fire in.
 local SLOT_ORDER: { [GearTypes.Slot]: number } = { Weapon = 1, Armor = 2, Accessory = 3 }
--- The raid bosses' kits' numbers (RaidsConfig).
+-- The raid bosses' kits' numbers (RaidsConfig), and the event boss's, Emperor God.
 local RAID = RaidsConfig.KITS
+local EMPEROR = RAID.EMPEROR
 
 -- Admin mode's TEST LAB (startLab): one hero or pet against dummies, to look at its ultimate or
 -- skill. The dummies are this enemy (it has art), standing in their places from the start. They
@@ -199,6 +200,34 @@ type RaidRun = {
 	pillars: { { hero: Fighter, at: number } },
 }
 
+-- Emperor God's state (docs/EMPEROR_GOD.md, tickEmperor), kept on him; what the screen shows of it is in
+-- his RaidState. Times are battle seconds.
+type EmperorRun = {
+	-- A part is starting: until safeUntil nothing hurts him, he does nothing and no hero casts.
+	still: boolean,
+	safeUntil: number,
+	-- The share of his HP this part ends at (0 in the last).
+	line: number,
+	-- What the damage he takes is multiplied by: his seals, or his broken ring.
+	taken: number,
+	-- His ultimate's clock: "Own" runs as any boss's, "Count" follows the diamonds, "Stopped" stands still.
+	clock: "Own" | "Count" | "Stopped",
+	-- How long that clock is from one ultimate to the next, in this part.
+	cooldown: number,
+	-- The hits on the seal now breaking, and when the broken ring stops hurting him and closes again.
+	sealHits: number,
+	openUntil: number,
+	reformAt: number,
+	-- When the next diamond lights, until when an ultimate stopped the count, and that all are lit.
+	lightAt: number,
+	heldUntil: number,
+	judging: boolean,
+	-- The hero his next comet falls on (part 3).
+	aim: Fighter?,
+	-- Each hero's last ultimate that was counted (Fighter.casts), so one with many hits counts once.
+	counted: { [Fighter]: number },
+}
+
 type Status = {
 	wake: { owner: Fighter, strength: number, seconds: number }?,
 	applied: number?,
@@ -223,6 +252,8 @@ type Fighter = {
 	-- Heroes only: it ascended, so it fights with its ascended passive and ultimate
 	-- (HeroStats.ultimateOf, PassiveRunner.setup).
 	ascended: boolean?,
+	-- Heroes only: the skin it wears, for the client. Its stats are in the member's gear bonus.
+	skin: string?,
 	observed: { id: number, move: HeroDefinitions.Ultimate }?,
 	-- Heroes only: a TEST LAB ally that just stands there (TeamMember.idle).
 	idle: boolean?,
@@ -287,6 +318,10 @@ type Fighter = {
 	raidFake: boolean?,
 	dust: boolean?,
 	venting: boolean?,
+	-- Emperor God's three parts, on him alone.
+	emperor: EmperorRun?,
+	-- Heroes only: how many ultimates it has used in this fight.
+	casts: number?,
 	mirageGuard: Fighter?,
 	bounceBack: { owner: Fighter, spent: boolean }?,
 	mirrorSigil: { owner: Fighter, spent: boolean, share: number }?,
@@ -563,6 +598,7 @@ local function info(fighter: Fighter): FighterInfo
 		energy = math.floor(fighter.energy),
 		level = if fighter.side == "Hero" then fighter.level else nil,
 		ascended = fighter.ascended,
+		skin = fighter.skin,
 		statuses = statusList(fighter),
 		abilities = abilityViews(fighter),
 		gearStars = fighter.gearStars,
@@ -672,6 +708,11 @@ local function canAct(fighter: Fighter): boolean
 	if fighter.originFight and fighter.originFight.view.sleeping then
 		return false
 	end
+	local emperor = fighter.emperor
+	if emperor and (emperor.still or fighter.statuses.Stun) then
+		-- A part of his is starting, or his seals just broke (the one Stun a boss doesn't resist).
+		return false
+	end
 	if isBoss(fighter) then
 		return true
 	end
@@ -712,6 +753,7 @@ end
 local function damageTakenScale(fighter: Fighter): number
 	return (if fighter.humbled then 1 + WorldBossConfig.HUMBLED else 1)
 		* (if fighter.venting then 1 + RAID.VENT_TAKEN else 1)
+		* (if fighter.emperor then fighter.emperor.taken else 1)
 		* (1 - strengthOf(fighter, "Guard"))
 		* (1 + strengthOf(fighter, "ArmorBreak"))
 		* (1 + strengthOf(fighter, "Moonless"))
@@ -742,8 +784,9 @@ end
 
 -- How a status effect is given (all optional): how long (its usual time if left out), how strong
 -- (its usual strength), who gives it, and for Burn, Poison and Bleed the attack they go by (the
--- giver's if left out; the pet gives its own).
+-- giver's if left out; the pet gives its own). `force` holds a boss too (Emperor God's broken ring).
 type StatusOptions = {
+	force: boolean?,
 	seconds: number?,
 	strength: number?,
 	source: Fighter?,
@@ -763,7 +806,7 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 	local given: StatusOptions = options or {}
 	if PassiveRunner.immune(target, effect) then
 		PassiveRunner.resisted(target, events)
-		-- A hero's passive shrugs it off (Jugg Titan can't be held, Dr Demice takes no debuffs).
+		-- A hero's passive shrugs it off (Jugg Titan can't be held, Dr Demise takes no debuffs).
 		emit(events, { kind = "Resist", id = target.id })
 		return false
 	end
@@ -778,13 +821,14 @@ local function applyStatus(target: Fighter, effect: Effect, events: { BattleEven
 		emit(events, { kind = "Resist", id = target.id })
 		return false
 	end
-	if StatusEffects.HOLDS[effect] and isBoss(target) then
+	if StatusEffects.HOLDS[effect] and isBoss(target) and not given.force then
 		-- A boss resists a hold: its special comes that much later (never more than one full
 		-- cooldown away). Time stop's extra damage taken still lands; Freeze and Stun do nothing else.
 		local enemy = EnemyDefinitions[target.defId]
 		local special = if enemy then enemy.special else nil
 		if special then
-			target.specialTimer = math.min(target.specialTimer + seconds, special.cooldown)
+			local cooldown = if target.emperor then target.emperor.cooldown else special.cooldown
+			target.specialTimer = math.min(target.specialTimer + seconds, cooldown)
 		end
 		emit(events, { kind = "Resist", id = target.id })
 		if effect ~= "TimeStop" then
@@ -900,6 +944,7 @@ local function spawnTeam(battle: Battle)
 		hero.level = member.level
 		hero.ownerId = member.ownerId
 		hero.ascended = member.ascended
+		hero.skin = member.skin
 		hero.idle = member.idle
 		hero.origin = HeroDefinitions[member.id].origin
 		hero.energy = BattleConfig.ENERGY_START
@@ -1170,6 +1215,11 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 					overheated = false,
 					stone = 1,
 					dust = {},
+					part = 1,
+					tribute = 0,
+					seals = 0,
+					open = false,
+					lit = 0,
 				},
 				fakes = {},
 				fakeHits = {},
@@ -1188,6 +1238,24 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 				retortReady = {},
 				pillars = {},
 			}
+			if enemyId == "EmperorGodBoss" then
+				fighter.emperor = {
+					still = false,
+					safeUntil = 0,
+					line = EMPEROR.LINES[1],
+					taken = 1,
+					clock = "Own",
+					cooldown = if definition.special then definition.special.cooldown else 0,
+					sealHits = 0,
+					openUntil = math.huge,
+					reformAt = math.huge,
+					lightAt = math.huge,
+					heldUntil = 0,
+					judging = false,
+					aim = nil,
+					counted = {},
+				}
+			end
 		end
 		if plan and plan.worldBoss == enemyId then
 			-- The shared pool: his HP for the window, and what's left of it.
@@ -1271,6 +1339,11 @@ local function nearestOpponent(battle: Battle, fighter: Fighter): Fighter?
 		if not taunted then
 			return lock
 		end
+	end
+	-- Emperor God's Last Decree: his comets fall on a random hero, Taunt or not (tickEmperor picks).
+	local aim = if fighter.emperor then fighter.emperor.aim else nil
+	if aim and inFight(aim) and not PassiveRunner.hidden(battle, aim) then
+		return aim
 	end
 	local nearest: Fighter? = nil
 	local nearestGap = math.huge
@@ -1507,11 +1580,126 @@ local function dustBack(raid: RaidRun, events: { BattleEvent })
 	tellRaid(raid, events)
 end
 
+-- Emperor God's kit, worked out again when his part, his seals or the count change: the damage he takes
+-- and which clock his ultimate runs on. No Verdict while his ring is broken; in part 3 the diamonds are
+-- the clock, until all are lit.
+local function emperorSet(battle: Battle, raid: RaidRun, emperor: EmperorRun)
+	local view = raid.view
+	emperor.taken = if view.open then 1 + EMPEROR.BROKEN_TAKEN else 1 - EMPEROR.SEAL_GUARD * view.seals
+	if view.part == 1 or emperor.judging then
+		emperor.clock = "Own"
+	elseif view.part == 2 then
+		emperor.clock = if view.seals > 0 then "Own" else "Stopped"
+	else
+		emperor.clock = if battle.elapsed + TIMER_DONE < emperor.heldUntil then "Stopped" else "Count"
+	end
+end
+
+-- His HP reached this part's line (applyLoss stops it there): the next part starts. Nothing hurts him for
+-- SWITCH seconds while its name shows. An ultimate used before the switch no longer counts after it.
+local function emperorPart(battle: Battle, raid: RaidRun, emperor: EmperorRun, events: { BattleEvent })
+	local boss = raid.boss
+	local view = raid.view
+	if not boss.alive or emperor.line <= 0 or boss.hp > math.ceil(boss.maxHp * emperor.line) then
+		return
+	end
+	view.part += 1
+	view.twisted = true
+	emperor.line = EMPEROR.LINES[view.part] or 0
+	emperor.still = true
+	emperor.safeUntil = battle.elapsed + EMPEROR.SWITCH
+	emperor.sealHits = 0
+	emperor.openUntil = math.huge
+	emperor.reformAt = math.huge
+	view.open = false
+	for _, fighter in battle.fighters do
+		if fighter.side == "Hero" then
+			emperor.counted[fighter] = fighter.casts or 0
+		end
+	end
+	if view.part == 2 then
+		view.seals = EMPEROR.SEALS
+		emperor.cooldown = EMPEROR.SEALED_COOLDOWN
+		boss.specialTimer = math.min(boss.specialTimer, EMPEROR.SEALED_FIRST)
+	else
+		-- The ring is gone for good, and a Verdict still on its way with it.
+		view.seals = 0
+		emperor.cooldown = EMPEROR.LIGHTS * EMPEROR.LIGHT_EVERY
+		view.tribute = 0
+		raid.ruins = {}
+		endStatus(boss, "Stun", events)
+	end
+	emperorSet(battle, raid, emperor)
+	raidCue(raid, events, "Part")
+	tellRaid(raid, events)
+end
+
+-- A hero's ultimate reached him (its first hit, or its control if it does no damage): in part 2 it breaks
+-- a seal, in part 3 it puts out a lit diamond and stops the count. Once a cast.
+-- `normal` is a normal attack's hit instead: SEAL_HITS of them break a seal.
+local function emperorTook(
+	battle: Battle,
+	raid: RaidRun,
+	emperor: EmperorRun,
+	hero: Fighter,
+	normal: boolean,
+	events: { BattleEvent }
+)
+	if emperor.still then
+		return
+	end
+	local boss = raid.boss
+	local view = raid.view
+	local now = battle.elapsed
+	if normal then
+		if view.seals == 0 then
+			return
+		end
+		emperor.sealHits += 1
+		if emperor.sealHits < EMPEROR.SEAL_HITS then
+			return
+		end
+	else
+		local cast = hero.casts or 0
+		if emperor.counted[hero] == cast then
+			return
+		end
+		emperor.counted[hero] = cast
+	end
+	if view.seals > 0 then
+		view.seals -= 1
+		emperor.sealHits = 0
+		raidCue(raid, events, "SealBroke", { hero })
+		if view.seals == 0 then
+			view.open = true
+			emperor.openUntil = now + EMPEROR.BROKEN_SECONDS
+			emperor.reformAt = now + EMPEROR.REFORM
+			raidCue(raid, events, "RingBroke")
+			applyStatus(boss, "Stun", events, { seconds = EMPEROR.BROKEN_STUN, force = true })
+		end
+	elseif view.lit > 0 and not emperor.judging then
+		view.lit -= 1
+		-- The stops don't add up: a second one only moves the end of the first.
+		local untilTime = now + EMPEROR.HOLD
+		emperor.lightAt += untilTime - math.max(emperor.heldUntil, now)
+		emperor.heldUntil = untilTime
+		raidCue(raid, events, "PutOut", { hero })
+	else
+		return
+	end
+	emperorSet(battle, raid, emperor)
+	tellRaid(raid, events)
+end
+
 -- The raid boss reached half HP: his twist (RAIDS.md, "The four bosses"). Deceptive God's fakes step
 -- out after this step (spawnFakes), as the vat clones do.
 local function raidTwist(battle: Battle, raid: RaidRun, events: { BattleEvent })
 	local boss = raid.boss
 	local view = raid.view
+	if boss.emperor then
+		emperorPart(battle, raid, boss.emperor, events)
+		return
+	end
 	if view.twisted or boss.hp > boss.maxHp * 0.5 or not boss.alive then
 		return
 	end
@@ -1676,8 +1864,9 @@ local function fakeHit(
 	return 0
 end
 
--- Damage on the raid boss from a hero: Mad Robot notes it (Threat Assessment), and Dr Demise answers
--- each of its ultimates that hits him (Doom's Retort: a pillar on the caster RETORT_DELAY later).
+-- Damage on the raid boss from a hero: Mad Robot notes it (Threat Assessment), Dr Demise answers each of
+-- its ultimates that hits him (Doom's Retort: a pillar on the caster RETORT_DELAY later), and Emperor
+-- God's seals and diamonds count it (`extra`: a pet's or a passive's hit, which never does).
 local function raidTook(
 	battle: Battle,
 	raid: RaidRun,
@@ -1685,6 +1874,7 @@ local function raidTook(
 	lost: number,
 	ultimate: boolean,
 	status: Effect?,
+	extra: boolean,
 	events: { BattleEvent }
 )
 	if sourceId == raid.boss.id then
@@ -1701,7 +1891,12 @@ local function raidTook(
 		return
 	end
 	local id = raid.boss.defId
-	if id == "RaidMadRobot" and lost > 0 then
+	local emperor = raid.boss.emperor
+	if emperor then
+		if not status and not extra then
+			emperorTook(battle, raid, emperor, hero, not ultimate, events)
+		end
+	elseif id == "RaidMadRobot" and lost > 0 then
 		table.insert(raid.dealt, { time = battle.elapsed, hero = hero, amount = lost })
 	elseif
 		id == "RaidDrDemise"
@@ -1843,6 +2038,13 @@ local function applyLoss(
 	end
 	local holds = target.statuses.Undying ~= nil or (battle.unkillable and target.side == "Hero")
 	local floor = if holds then math.min(1, target.hp) else 0
+	local emperor = target.emperor
+	if emperor then
+		-- His HP stops where his next part starts, and nothing hurts him while it does.
+		floor = if emperor.still
+			then target.hp
+			else math.max(floor, math.min(math.ceil(target.maxHp * emperor.line), target.hp))
+	end
 	local hp = math.max(target.hp - damage, floor)
 	if hp <= 0 then
 		hp = PassiveRunner.wouldFall(battle, target, events, sourceId) or 0
@@ -1867,7 +2069,7 @@ local function applyLoss(
 		worldTook(battle, world, target, lost, events)
 	end
 	if raid and target == raid.boss and battle.phase == "Fighting" then
-		raidTook(battle, raid, sourceId, lost, ultimate, status, events)
+		raidTook(battle, raid, sourceId, lost, ultimate, status, (pet or passive) == true, events)
 	end
 	if hp <= 0 then
 		-- What it had as it fell (Skull Rider's hellfire goes off for a Burning enemy).
@@ -2375,7 +2577,8 @@ local function attackStatus(battle: Battle, attacker: Fighter, target: Fighter, 
 end
 
 -- How much harder the raid boss's attack hits, as it starts (it counts the bolt): Mad Robot's climb
--- (each bolt since he last picked a little harder, wherever it goes) and Gauntlet Titan's Power stone.
+-- (each bolt since he last picked a little harder, wherever it goes), Gauntlet Titan's Power stone and
+-- Emperor God's bolts, harder in each part.
 local function raidBoltScale(battle: Battle, attacker: Fighter, events: { BattleEvent }): number
 	local raid = battle.raid
 	if raid == nil or raid.boss ~= attacker then
@@ -2399,12 +2602,15 @@ local function raidBoltScale(battle: Battle, attacker: Fighter, events: { Battle
 		and RAID.STONES[view.stone] == "Power"
 	then
 		return 2
+	elseif attacker.emperor then
+		return EMPEROR.BOLT_HIT[view.part]
 	end
 	return 1
 end
 
 -- Gauntlet Titan's Six Stones: his every STONE_EVERYth blast fires the next stone, in turn (Power
--- doubled it already: raidBoltScale). Space and Soul go off even if the blast missed.
+-- doubled it already: raidBoltScale). Space and Soul go off even if the blast missed. Emperor God's
+-- Tribute, and in his last part the pick of another hero for each comet.
 local function raidAfterBolt(
 	battle: Battle,
 	attacker: Fighter,
@@ -2413,6 +2619,27 @@ local function raidAfterBolt(
 	events: { BattleEvent }
 )
 	local raid = battle.raid
+	local emperor = attacker.emperor
+	if raid and emperor then
+		local view = raid.view
+		if view.part == 3 then
+			-- The next comet picks its hero anew (tickEmperor).
+			emperor.aim = nil
+		elseif
+			view.part == 1
+			and landed
+			and attacker.attacks % EMPEROR.TRIBUTE_EVERY == 0
+			and target.alive
+			and target.energy >= 1
+		then
+			-- Tribute: a hero with an empty bar pays nothing, and it isn't counted.
+			drainEnergy(target, EMPEROR.TRIBUTE_ENERGY, events)
+			view.tribute = math.min(view.tribute + 1, EMPEROR.TRIBUTE_CAP)
+			raidCue(raid, events, "Tribute", { target })
+			tellRaid(raid, events)
+		end
+		return
+	end
 	if
 		raid == nil
 		or raid.boss ~= attacker
@@ -2755,6 +2982,39 @@ end
 local ORIGIN_CURSES: { Passives.CurseOption } =
 	{ { effect = "Weaken" }, { effect = "Slow" }, { effect = "ArmorBreak" }, { effect = "Blind" }, { effect = "Seal" } }
 
+-- Emperor God's four diamonds are lit: Doom's Judgement falls on every hero and Weakens it, and the
+-- count starts over with the diamonds dark.
+local function doomsJudgement(
+	battle: Battle,
+	raid: RaidRun,
+	emperor: EmperorRun,
+	misses: (Fighter) -> boolean,
+	events: { BattleEvent }
+)
+	local boss = raid.boss
+	local heroes = livingHeroes(battle)
+	raidCue(raid, events, "Judgement", heroes)
+	for _, hero in heroes do
+		if misses(hero) then
+			continue
+		end
+		local crit = battle.rng:NextNumber() < boss.critChance
+		local damage = rollDamage(battle, boss, EMPEROR.JUDGEMENT_HIT * (if crit then boss.critDamage else 1))
+		dealDamage(battle, boss, hero, damage, crit, true, events)
+		applyStatus(
+			hero,
+			"Weaken",
+			events,
+			{ seconds = EMPEROR.WEAKEN.seconds, strength = EMPEROR.WEAKEN.strength, source = boss }
+		)
+	end
+	emperor.judging = false
+	emperor.lightAt = battle.elapsed + EMPEROR.LIGHT_EVERY
+	raid.view.lit = 0
+	emperorSet(battle, raid, emperor)
+	tellRaid(raid, events)
+end
+
 -- An enemy's special goes off: its hit on every hero, then its effects. Its timer starts over.
 local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEvent })
 	local definition = EnemyDefinitions[fighter.defId]
@@ -2765,7 +3025,10 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	local raid = if battle.raid and battle.raid.boss == fighter then battle.raid else nil
 	-- Doom Unleashed: Doom's Dominion on its faster clock, a little weaker, and it burns him.
 	local unleashed = raid ~= nil and raid.view.twisted and fighter.defId == "RaidDrDemise"
-	fighter.specialTimer = if unleashed then RAID.UNLEASHED_COOLDOWN else move.cooldown
+	fighter.specialTimer = if unleashed
+		then RAID.UNLEASHED_COOLDOWN
+		elseif fighter.emperor then fighter.emperor.cooldown
+		else move.cooldown
 	local heroes = livingHeroes(battle)
 	if #heroes == 0 then
 		return
@@ -2798,6 +3061,11 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	emit(events, { kind = "Ultimate", id = fighter.id })
 	if battle.originBoss == fighter or raid or (battle.world and battle.world.boss == fighter) then
 		fighter.cooldown = math.max(fighter.cooldown, BattleConfig.ULTIMATE_GAP * attackRate(battle, fighter))
+	end
+	if raid and fighter.emperor and raid.view.part == 3 then
+		doomsJudgement(battle, raid, fighter.emperor, misses, events)
+		PassiveRunner.enemySpecial(battle, fighter, events)
+		return
 	end
 	if move.sealFirst then
 		for _, hero in heroes do
@@ -2857,7 +3125,8 @@ local function fireSpecial(battle: Battle, fighter: Fighter, events: { BattleEve
 	end
 	local hit = if unleashed then RAID.UNLEASHED_HIT else move.hit
 	if hit and move.delay and raid then
-		-- Stones of Ruin: the ring forms now and bursts `delay` seconds later (tickRaid).
+		-- Stones of Ruin and Emperor's Verdict: the ring forms now and bursts `delay` seconds later
+		-- (tickRaid).
 		table.insert(raid.ruins, battle.elapsed + move.delay)
 		hit = nil
 	end
@@ -2967,6 +3236,9 @@ local function bossCharged(battle: Battle, fighter: Fighter): boolean
 	if not (fighter.alive and isBoss(fighter) and canAct(fighter)) or battle.lab then
 		return false
 	end
+	if fighter.emperor and fighter.emperor.clock ~= "Own" then
+		return false
+	end
 	local special = EnemyDefinitions[fighter.defId].special
 	return special ~= nil
 		and fighter.specialTimer <= TIMER_DONE
@@ -2981,7 +3253,7 @@ end
 local function useSpecial(battle: Battle, fighter: Fighter, dt: number, events: { BattleEvent })
 	local definition = if fighter.side == "Enemy" then EnemyDefinitions[fighter.defId] else nil
 	local move = if definition then definition.special else nil
-	if move == nil or fighter.statuses.Seal then
+	if move == nil or fighter.statuses.Seal or (fighter.emperor and fighter.emperor.clock ~= "Own") then
 		return
 	end
 	fighter.specialTimer -= dt * specialPace(battle, fighter)
@@ -3279,6 +3551,11 @@ local function startReadyUltimate(battle: Battle, events: { BattleEvent })
 		end
 	end
 	if battle.ultimateGap > 0 or #enemiesInReach(battle) == 0 then
+		return
+	end
+	local emperor = if battle.raid then battle.raid.boss.emperor else nil
+	if emperor and emperor.still then
+		-- Nothing hurts Emperor God while his next part starts, so no ultimate is wasted on it.
 		return
 	end
 	for _, fighter in battle.fighters do
@@ -3747,6 +4024,7 @@ end
 -- does to them and to the team (HeroDefinitions.Ultimate). Mimic resolves the last allied cast first.
 local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent })
 	local ultimate = HeroStats.ultimateOf(hero.defId, hero.ascended)
+	hero.casts = (hero.casts or 0) + 1
 	-- A fighter persists across waves. Restarting spawns a new team with no
 	-- memory. Store the resolved cast, never a request, a boss or a pet skill.
 	local copied: number? = nil
@@ -3957,6 +4235,9 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 		elseif target.raidFake and battle.raid then
 			-- A control-only ultimate also reveals a fake, even without damage.
 			fakeHit(battle, battle.raid, target, events, hero.id, false, true, nil, nil, nil)
+		elseif target.emperor and battle.raid then
+			-- And it breaks one of Emperor God's seals, or puts out a diamond.
+			emperorTook(battle, battle.raid, target.emperor, hero, false, events)
 		end
 		tagHit(before, target)
 		if suits and suit then
@@ -5203,6 +5484,11 @@ local function reportBossCharges(battle: Battle, events: { BattleEvent })
 			and nearestOpponent(battle, fighter) ~= nil
 		then
 			pace = specialPace(battle, fighter)
+			local emperor = fighter.emperor
+			if emperor and emperor.clock ~= "Own" then
+				-- Doom's Judgement charges at the diamonds' pace (tickEmperor keeps its seconds).
+				pace = if emperor.clock == "Count" then 1 else 0
+			end
 		end
 		local seconds = math.max(0, math.ceil(fighter.specialTimer - TIMER_DONE))
 		if seconds ~= fighter.chargeShown or pace ~= fighter.chargePace then
@@ -5217,6 +5503,7 @@ local function reportBossCharges(battle: Battle, events: { BattleEvent })
 						and battle.raid.view.twisted
 						and fighter.defId == "RaidDrDemise"
 					then RAID.UNLEASHED_COOLDOWN
+					elseif fighter.emperor then fighter.emperor.cooldown
 					else special.cooldown,
 				pace = pace,
 			})
@@ -5406,23 +5693,118 @@ local function tickOrigin(battle: Battle, boss: Fighter, events: { BattleEvent }
 end
 
 -- Stones of Ruin bursts: SPECIAL.hit times his attack on every hero still here, as his ultimate's hit.
+-- So does Emperor's Verdict: harder for each Tribute, which it spends, and the hero with the most HP as
+-- it bursts is Stunned.
 local function ruinBurst(battle: Battle, raid: RaidRun, events: { BattleEvent })
 	local boss = raid.boss
+	local view = raid.view
 	local special = EnemyDefinitions[boss.defId].special
 	local hit = if special then special.hit or 0 else 0
 	local heroes = livingHeroes(battle)
-	raidCue(raid, events, "Ruin", heroes)
+	local kneels: Fighter? = nil
+	if boss.emperor then
+		hit *= 1 + EMPEROR.TRIBUTE_BONUS * view.tribute
+		for _, hero in heroes do
+			if not PassiveRunner.hidden(battle, hero) and (kneels == nil or hero.hp > kneels.hp) then
+				kneels = hero
+			end
+		end
+	end
+	raidCue(raid, events, if boss.emperor then "Verdict" else "Ruin", heroes)
 	for _, hero in heroes do
 		local crit = battle.rng:NextNumber() < boss.critChance
 		local damage = rollDamage(battle, boss, hit * (if crit then boss.critDamage else 1))
 		dealDamage(battle, boss, hero, damage, crit, true, events)
 	end
+	if boss.emperor then
+		if kneels and kneels.alive then
+			raidCue(raid, events, "Kneel", { kneels })
+			applyStatus(kneels, "Stun", events, { seconds = EMPEROR.VERDICT_STUN, source = boss })
+		end
+		if view.tribute > 0 then
+			view.tribute = 0
+			tellRaid(raid, events)
+		end
+	end
+end
+
+-- The bursts whose time has come.
+local function tickRuins(battle: Battle, raid: RaidRun, events: { BattleEvent })
+	local index = 1
+	while index <= #raid.ruins do
+		if battle.elapsed + TIMER_DONE >= raid.ruins[index] then
+			table.remove(raid.ruins, index)
+			ruinBurst(battle, raid, events)
+		else
+			index += 1
+		end
+	end
+end
+
+-- Emperor God's clock: his Verdicts bursting, a part's start ending, his broken ring closing again, and in
+-- part 3 the hero his next comet falls on and the diamonds. Returns whether his state changed.
+local function tickEmperor(battle: Battle, raid: RaidRun, emperor: EmperorRun, events: { BattleEvent }): boolean
+	local boss = raid.boss
+	local view = raid.view
+	local now = battle.elapsed
+	local changed = false
+	tickRuins(battle, raid, events)
+	if emperor.still then
+		if now + TIMER_DONE < emperor.safeUntil then
+			return false
+		end
+		emperor.still = false
+		emperor.lightAt = if view.part == 3 then now + EMPEROR.LIGHT_EVERY else math.huge
+	end
+	if view.part == 2 then
+		if view.open and now + TIMER_DONE >= emperor.openUntil then
+			view.open = false
+			changed = true
+		end
+		if view.seals == 0 and now + TIMER_DONE >= emperor.reformAt then
+			view.seals = EMPEROR.SEALS
+			emperor.sealHits = 0
+			emperor.reformAt = math.huge
+			boss.specialTimer = math.min(boss.specialTimer, EMPEROR.SEALED_FIRST)
+			raidCue(raid, events, "RingClosed")
+			changed = true
+		end
+	elseif view.part == 3 then
+		local aim = emperor.aim
+		if aim == nil or not inFight(aim) or PassiveRunner.hidden(battle, aim) then
+			local choices = {}
+			for _, hero in livingHeroes(battle) do
+				if not PassiveRunner.hidden(battle, hero) then
+					table.insert(choices, hero)
+				end
+			end
+			emperor.aim = if #choices > 0 then choices[battle.rng:NextInteger(1, #choices)] else nil
+		end
+		if not emperor.judging then
+			if now + TIMER_DONE >= emperor.lightAt then
+				view.lit += 1
+				emperor.lightAt += EMPEROR.LIGHT_EVERY
+				raidCue(raid, events, "Light")
+				changed = true
+			end
+			if view.lit >= EMPEROR.LIGHTS then
+				-- All lit: Doom's Judgement comes as any boss's ultimate, cut-in first (useSpecial), and
+				-- nothing puts a diamond out any more.
+				emperor.judging = true
+				boss.specialTimer = 0
+			else
+				boss.specialTimer = (EMPEROR.LIGHTS - view.lit - 1) * EMPEROR.LIGHT_EVERY + emperor.lightAt - now
+			end
+		end
+	end
+	emperorSet(battle, raid, emperor)
+	return changed
 end
 
 -- A raid's clock (fight seconds: cut-ins don't count): his Fury as the Origin Bosses', his twist at
 -- half HP, and his kit's timers: Deceptive God's fakes trading places and stepping out again, Mad
 -- Robot's picks and overheats, Gauntlet Titan's Stones of Ruin and the Snap's end, Dr Demise's
--- pillars.
+-- pillars, Emperor God's parts (tickEmperor).
 local function tickRaid(battle: Battle, events: { BattleEvent })
 	local raid = battle.raid
 	if raid == nil or not raid.boss.alive then
@@ -5507,15 +5889,7 @@ local function tickRaid(battle: Battle, events: { BattleEvent })
 			end
 		end
 	elseif id == "RaidGauntletTitan" then
-		local index = 1
-		while index <= #raid.ruins do
-			if now + TIMER_DONE >= raid.ruins[index] then
-				table.remove(raid.ruins, index)
-				ruinBurst(battle, raid, events)
-			else
-				index += 1
-			end
-		end
+		tickRuins(battle, raid, events)
 		-- The Snap ends after SNAP_SECONDS, or at once if every other hero fell.
 		if #raid.dust > 0 and (now + TIMER_DONE >= raid.dustUntil or #livingHeroes(battle) == 0) then
 			dustBack(raid, events)
@@ -5539,6 +5913,9 @@ local function tickRaid(battle: Battle, events: { BattleEvent })
 				index += 1
 			end
 		end
+	end
+	if boss.emperor and tickEmperor(battle, raid, boss.emperor, events) then
+		changed = true
 	end
 	boss.rushDamage = damage
 	boss.rushSpeed = speed
@@ -5947,6 +6324,7 @@ local function sameTeam(a: { TeamMember }, b: { TeamMember }): boolean
 			or other.level ~= member.level
 			or other.grade ~= member.grade
 			or (other.ascended == true) ~= (member.ascended == true)
+			or other.skin ~= member.skin
 			or (other.idle == true) ~= (member.idle == true)
 		then
 			return false
@@ -6018,6 +6396,7 @@ function BattleSim.setLevels(battle: Battle, team: { TeamMember }): { BattleEven
 			or other.slot ~= member.slot
 			or other.grade ~= member.grade
 			or (other.ascended == true) ~= (member.ascended == true)
+			or other.skin ~= member.skin
 			or other.level <= member.level
 		then
 			continue

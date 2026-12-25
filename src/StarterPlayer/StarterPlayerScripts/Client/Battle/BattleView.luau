@@ -26,6 +26,7 @@ local WorldBossDefinitions = require(ReplicatedStorage.Features.WorldBoss.WorldB
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
@@ -45,6 +46,7 @@ local CelestialScenes = require(script.Parent.CelestialScenes)
 local BossScenes = require(script.Parent.Bosses.OriginScenes)
 local RaidScenes = require(script.Parent.Bosses.RaidScenes)
 local RaidFinales = require(script.Parent.Bosses.RaidFinales)
+local EmperorScenes = require(script.Parent.Bosses.EmperorScenes)
 local PlanetEater = require(script.Parent.Bosses.PlanetEater)
 local GalaxyCollapse = require(script.Parent.Bosses.GalaxyCollapse)
 local Pillars = require(script.Parent.Bosses.PillarsOfCreation)
@@ -69,6 +71,7 @@ local PlayersList = require(script.Parent.Parent.Players.PlayersList)
 local HeroesMenu = require(script.Parent.Parent.Heroes.HeroesMenu)
 local PlayMenu = require(script.Parent.Parent.Play.PlayMenu)
 local MoreMenu = require(script.Parent.Parent.More.MoreMenu)
+local LimitedButton = require(script.Parent.LimitedButton)
 local LoyaltyReward = require(script.Parent.LoyaltyReward)
 local OfflineReward = require(script.Parent.OfflineReward)
 local ShopMenu = require(script.Parent.Parent.Shop.ShopMenu)
@@ -85,6 +88,7 @@ local LootReveal = require(script.Parent.Parent.WorldBoss.LootReveal)
 local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local RaidsMenu = require(script.Parent.Parent.Raids.RaidsMenu)
 local RaidBosses = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
+local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local PullChat = require(script.Parent.Parent.Summon.PullChat)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
 local Tutorial = require(script.Parent.Parent.Tutorial.Tutorial)
@@ -1066,6 +1070,15 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			BattleStats.close(battleStats)
 		end
 	end)
+	LimitedButton.create(hudLayer, function(bossId: string)
+		if raids then
+			raids.open(bossId)
+		end
+	end, function(shown: boolean)
+		if loyalty then
+			loyalty.setLowered(shown)
+		end
+	end)
 	moreMenu = MoreMenu.create(menuLayer, {
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
@@ -1079,6 +1092,16 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onState = function(restricted: boolean)
 			if summonMenu then
 				SummonMenu.setRestricted(summonMenu, restricted)
+			end
+		end,
+		onHero = function(heroId: string, grade: number)
+			if summonMenu then
+				SummonMenu.showBought(summonMenu, heroId, grade)
+			end
+		end,
+		onRefused = function(why: string)
+			if raids then
+				raids.event("ShopRefused", why)
 			end
 		end,
 	})
@@ -1143,6 +1166,27 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 	})
 	raids = RaidsMenu.create(menuLayer, {
+		-- The LIMITED tab is the event's banner while it runs, and the menu opens on it.
+		recruit = function()
+			if summonMenu then
+				SummonMenu.open(summonMenu)
+				BattleHud.setActiveTab(hud, "Summon")
+			end
+		end,
+		shop = function()
+			openShop("Event", false)
+		end,
+		refill = function()
+			if shopMenu then
+				ShopMenu.buyRefill(shopMenu)
+			end
+		end,
+		refillPrice = function()
+			return if shopMenu then ShopMenu.refillPrice(shopMenu) else 0
+		end,
+		refillBlocked = function()
+			return shopMenu == nil or ShopMenu.restricted(shopMenu)
+		end,
 		bag = function()
 			manageBag("Gear")
 		end,
@@ -1449,6 +1493,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onAscend = function(heroId: string)
 			playerData:FireServer("Ascend", heroId)
 		end,
+		onWearSkin = function(heroId: string, skinId: string)
+			playerData:FireServer("WearSkin", heroId, skinId)
+		end,
 		-- The saved teams and the one that fights; the server restarts the wave if the team, its
 		-- levels, its gear or its emblems changed (TeamChanged).
 		onClose = function(teams: { { string } }, active: number)
@@ -1581,8 +1628,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	end
 	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
 		holdAuto = IdleWatch.hold,
-		onSummon = function(count: number, banner: string, pool: string)
-			summon:FireServer("Summon", count, banner, pool)
+		onSummon = function(count: number, banner: string, pool: string, event: string?)
+			summon:FireServer("Summon", count, banner, pool, event)
 		end,
 		onOffer = function(passId: string)
 			offerPass(passId, "SKIP NEEDS THE SKIP RECRUIT ANIMATION PASS")
@@ -1596,6 +1643,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			openShop("Infinity", false)
 			if shopMenu then
 				ShopMenu.hint(shopMenu, `INFINITY RECRUIT NEEDS {SuperheroTheme.withCommas(cost)} INFINITY GEMS`)
+			end
+		end,
+		onSkin = function(skinId: string)
+			openShop("Event", false)
+			if shopMenu then
+				ShopMenu.showSkin(shopMenu, skinId)
 			end
 		end,
 		onFreeRecruits = function()
@@ -1859,9 +1912,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			PetsMenu.refused(petsMenu)
 		end
 	end)
-	summon.OnClientEvent:Connect(function(kind: string, results: any, heroId: string?)
+	summon.OnClientEvent:Connect(function(kind: string, results: any, heroId: string?, bossId: string?)
 		if kind == "Announced" and heroId then
-			PullChat.show(results, heroId)
+			PullChat.show(results, heroId, bossId)
 			return
 		end
 		if kind == "HeroItemUsed" or kind == "HeroItemRefused" then
@@ -2081,8 +2134,21 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			return
 		end
 		local boss = RaidBosses.byId[current.raidBoss]
-		if state.twisted and not (current.raidState and current.raidState.twisted) then
-			Effects.banner(effectLayer, string.upper(boss.twistName), view.color)
+		-- The name of the part he's in after his twist (Emperor God has one more).
+		local last = if state.part == 3 then boss.last else nil
+		local partName = string.upper(if last then last.name else boss.twistName)
+		local before = current.raidState
+		if state.twisted and not (before and before.twisted and before.part == state.part) then
+			Effects.banner(effectLayer, partName, view.color)
+		end
+		if current.raidBoss == "EmperorGodBoss" then
+			-- His counts wait for the hits that change them, so his scenes write the bar's name themselves.
+			current.raidState = state
+			SceneClock.run(speed, function()
+				EmperorScenes.state(groundLayer, state)
+			end)
+			BattleHud.markBossHp(hud, RaidsConfig.KITS.EMPEROR.LINES, state.part - 1)
+			return
 		end
 		if current.raidBoss == "RaidMadRobot" then
 			RaidScenes.lock(effectLayer, view, fighters[state.lock])
@@ -2113,7 +2179,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		elseif #state.dust > 0 then
 			label ..= "  •  SNAP"
 		elseif state.twisted then
-			label ..= "  •  " .. string.upper(boss.twistName)
+			label ..= "  •  " .. partName
 		end
 		hud.bossName.Text = label
 	end
@@ -2398,7 +2464,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			background = raidBoss.background
 			BossScenes.preload(raidBoss.id, groundLayer)
 			stageHud = {
-				label = "RAIDS",
+				label = if raidBoss.event then string.upper(raidBoss.name) else "RAIDS",
 				origin = raidBoss.origin,
 				difficulty = string.upper(current.difficulty),
 				difficultyColor = Origins.COLORS[raidBoss.origin],
@@ -2406,7 +2472,18 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				bossLast = true,
 			}
 			if boss and current.raidState then
-				raidState(boss.id, current.raidState)
+				local emperorId, state = boss.id, current.raidState
+				local emperor = if raidBoss.id == "EmperorGodBoss" then fighters[emperorId] else nil
+				if emperor then
+					SceneClock.run(speed, function()
+						EmperorScenes.begin(groundLayer, effectLayer, emperor, state, function(text)
+							if hud.bossId == emperorId then
+								hud.bossName.Text = text
+							end
+						end)
+					end)
+				end
+				raidState(emperorId, state)
 			end
 		elseif current and current.originBoss then
 			local originBoss = OriginBossDefinitions.byId[current.originBoss]
@@ -2478,7 +2555,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				playMenu,
 				if current and current.rush
 					then "BOSS RUSH"
-					elseif current and current.raidBoss then "RAIDS"
+					elseif current and current.raidBoss then (if RaidBosses.byId[current.raidBoss].event
+						then string.upper(RaidBosses.byId[current.raidBoss].name)
+						else "RAIDS")
 					elseif current and current.originBoss then "ORIGIN BOSS"
 					elseif current and current.worldBoss then "WORLD BOSS"
 					elseif current then StoryDefinitions.label(current.key)
@@ -2546,6 +2625,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			RaidScenes.lock(effectLayer, view, nil)
 		elseif view.info.defId == "RaidDrDemise" or view.info.defId == "RaidGauntletTitan" then
 			RaidFinales.clear(groundLayer, effectLayer)
+		elseif view.info.defId == "EmperorGodBoss" then
+			SceneClock.run(speed, function()
+				EmperorScenes.fall(groundLayer)
+			end)
 		elseif view.info.side == "Hero" then
 			local mark = groundLayer:FindFirstChild("DoomRetort" .. view.info.id)
 			if mark then
@@ -2806,6 +2889,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		local delayedBoss = starBurst
 			or ray
 			or ultimate and pending ~= nil and pending.celestial ~= nil and pending.hero.info.id == sourceId
+		-- The seal it breaks, or the diamond it puts out, goes as it lands.
+		local emperorHit = if target.info.defId == "EmperorGodBoss" and not passive
+			then EmperorScenes.contact(groundLayer, sourceId)
+			else nil
 		local function landHit()
 			if shieldLeft then
 				SoundPlayer.play(if shieldLeft <= 0 then "bubble_pop" else "hit_blocked")
@@ -2828,6 +2915,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				BattleHud.setHeroHp(hud, target.info.id, target.info.hp)
 			elseif target.boss then
 				BattleHud.setBossHp(hud, target.info.id, target.info.hp, target.info.maxHp)
+			end
+			if emperorHit then
+				emperorHit()
 			end
 			flushStatuses(target)
 		end
@@ -3059,9 +3149,25 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				local state = stage.raidState
 				effect = RaidScenes.bolt(effectLayer, attacker, speed, state ~= nil and state.twisted) or effect
 			end
+			-- Last Decree's comets fall from Emperor God's seal in the sky, at their own angle.
+			local comet: { from: UDim2, piece: EffectArt, time: number }? = nil
+			if attacker.info.defId == "EmperorGodBoss" then
+				SceneClock.run(speed, function()
+					comet = EmperorScenes.comet(groundLayer)
+				end)
+			end
+			local flight, facing: number? = PROJECTILE_TIME, if attacker.info.side == "Hero" then 1 else -1
+			if comet then
+				from, effect, flight, facing = comet.from, comet.piece, comet.time, nil
+			end
 			local hit = FighterView.hitEffect(attacker)
-			fire(target, from, to, PROJECTILE_TIME / speed, effect, attacker.color, 0, function()
+			fire(target, from, to, flight / speed, effect, attacker.color, 0, function()
 				land()
+				if comet and burst then
+					SceneClock.run(speed, function()
+						EmperorScenes.landed(groundLayer, FighterView.center(target))
+					end)
+				end
 				if burst then
 					FighterView.hitStop(target, hitStopTime(crit), true)
 				end
@@ -3072,7 +3178,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					local direction = if attacker.info.side == "Hero" then 1 else -1
 					Effects.strike(effectLayer, hit.image, hit.size, center, direction, IMPACT_TIME / speed)
 				end
-			end, if attacker.info.side == "Hero" then 1 else -1)
+			end, facing)
 			return
 		end
 		if attacker.info.ranged then
@@ -3203,7 +3309,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			CutIn.play(cutInLayer, {
 				title = boss.name,
 				subtitle = boss.title,
-				color = Origins.COLORS[boss.origin],
+				color = EnemyDefinitions[boss.id].color,
 				duration = BOSS_CUT_IN_TIME,
 				fromRight = true,
 				picture = if art then art.card.image else nil,
@@ -3357,12 +3463,14 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		local boss = BossRushDefinitions.find(view.info.defId)
 		local originBoss = OriginBossDefinitions.byId[view.info.defId]
 		local worldBoss = WorldBossDefinitions.byId[view.info.defId]
+		local raidBoss = RaidBosses.byId[view.info.defId]
+		local raidPart = if stage and stage.raidState then stage.raidState.part else 1
 		local art, mirrored = FighterView.enemyArt(view.info.defId)
 		FighterView.ultimatePose(view, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 		SoundPlayer.play("battle_ult_cutin", { force = true })
 		CutIn.play(cutInLayer, {
-			title = if RaidBosses.byId[view.info.defId]
-				then RaidBosses.byId[view.info.defId].specialName
+			title = if raidBoss
+				then if raidPart == 3 and raidBoss.last then raidBoss.last.specialName else raidBoss.specialName
 				elseif worldBoss then worldBoss.specialName
 				elseif originBoss then originBoss.specialName
 				elseif boss then boss.ability
@@ -3395,14 +3503,13 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			onBossUltimateStart(hero)
 			return
 		end
-		local definition = HeroDefinitions[hero.info.defId]
-		local art = HeroArt.of(hero.info.defId, hero.info.ascended)
+		local art = HeroArt.of(hero.info.defId, hero.info.ascended, hero.info.skin)
 		FighterView.ultimatePose(hero, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 		SoundPlayer.play("battle_ult_cutin", { force = true })
 		CutIn.play(cutInLayer, {
 			title = HeroStats.ultimateOf(hero.info.defId, hero.info.ascended).name,
 			subtitle = HeroStats.displayName(hero.info.defId, hero.info.ascended),
-			color = definition.color,
+			color = Skins.color(hero.info.defId, hero.info.skin),
 			duration = BattleConfig.ULTIMATE_PAUSE,
 			picture = if art then art.card.image else nil,
 			pictureSize = if art then art.card.size else nil,
@@ -3473,6 +3580,14 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if hero.info.defId == "RaidGauntletTitan" then
 			RaidFinales.charge(effectLayer, hero, fighters)
 			return
+		end
+		-- Emperor's Verdict bursts later too (its cue), but Doom's Judgement is a scene as any boss's.
+		if hero.info.defId == "EmperorGodBoss" then
+			if stage and stage.raidState and stage.raidState.part < 3 then
+				EmperorScenes.verdict(groundLayer, sideCenter("Hero"))
+				return
+			end
+			EmperorScenes.hold(groundLayer)
 		end
 		-- Custom boss scenes hold their hits until the animation lands.
 		if cast == nil and hero.info.side == "Enemy" and BossScenes.has(hero.info.defId) then
@@ -3795,9 +3910,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 		end
 		local mirror = leap.mirror
-		local reflected = if mirror then HeroArt.of(mirror.info.defId, mirror.info.ascended) else nil
+		local reflected = if mirror then HeroArt.of(mirror.info.defId, mirror.info.ascended, mirror.info.skin) else nil
 		local scene: FighterScene.Scene = {
 			hand = leap.hand,
+			skin = hero.info.skin,
 			mirrorIcon = if reflected then FighterView.imageArt(reflected.icon, 0.96) else nil,
 			mirrorColor = if mirror then mirror.color else nil,
 			source = hero.info.id,
@@ -5065,6 +5181,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if event.kind == "WaveCleared" or event.kind == "Defeat" or event.kind == "StageOver" then
 			if stage and stage.raidBoss then
 				RaidFinales.clear(groundLayer, effectLayer)
+				SceneClock.run(speed, function()
+					EmperorScenes.over(groundLayer, event.kind == "StageOver" and event.won)
+				end)
 			end
 			DetonatorPunch.clear(effectLayer)
 			TankGround.clear(groundLayer)
@@ -5664,6 +5783,34 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 								{ id = boss.info.defId, word = BossScenes.word(boss.info.defId) }
 							)
 						end
+					elseif boss.info.defId == "EmperorGodBoss" then
+						local first = group[1]
+						if event.what == "Verdict" then
+							for _, v in group do
+								raidContacts[v.info.id] = event.id
+							end
+							local at = sideCenter("Hero")
+							SceneClock.run(speed, function()
+								EmperorScenes.burst(groundLayer, at, group)
+							end)
+							bigImpact(at, boss.color, nil, { id = boss.info.defId, word = EmperorScenes.VERDICT_WORD })
+						elseif event.what == "Kneel" and first then
+							SceneClock.run(speed, function()
+								EmperorScenes.kneel(groundLayer, first)
+							end)
+						elseif event.what == "Tribute" and first then
+							SceneClock.run(speed, function()
+								EmperorScenes.tribute(groundLayer, first, PROJECTILE_TIME)
+							end)
+						elseif (event.what == "SealBroke" or event.what == "PutOut") and first then
+							-- An ultimate that only controls has no hit to carry it: its scene says when.
+							local release = EmperorScenes.broke(groundLayer, first.info.id)
+							if release and leap and leap.kind == "Scene" and not leap.waveOver then
+								table.insert(leap.heals, release)
+							elseif release then
+								task.defer(release)
+							end
+						end
 					else
 						RaidScenes.cue(
 							effectLayer,
@@ -5880,6 +6027,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				handle(event)
 			end
 			SceneClock.run(speed, playPendingLeap)
+			EmperorScenes.settle(groundLayer)
 			table.clear(raidContacts)
 			table.clear(prism)
 			playPetSkill()

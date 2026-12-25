@@ -81,8 +81,8 @@ type LuckRow = {
 	stroke: UIStroke,
 	pity: TextLabel,
 	rates: { [string]: TextLabel },
-	-- Under Mythic: the chance of each LIMITED hero, or of Standard's featured one.
-	each: TextLabel,
+	-- Under each rate: the LIMITED heroes' share of it, or the featured Mythic's on Standard.
+	notes: { [string]: TextLabel },
 }
 
 type OddsRow = {
@@ -249,7 +249,7 @@ local function buildLuck(page: Frame, onTier: (tier: string) -> ()): { root: Fra
 
 		-- One column a rarity, the best first.
 		local rates: { [string]: TextLabel } = {}
-		local each: TextLabel? = nil
+		local notes: { [string]: TextLabel } = {}
 		local count = #SummonConfig.RARITY_ORDER
 		local width = 0.828 / count
 		for column = 1, count do
@@ -274,17 +274,15 @@ local function buildLuck(page: Frame, onTier: (tier: string) -> ()): { root: Fra
 				card,
 				{ strokeThickness = 1.5, zIndex = 7 }
 			)
-			if rarity == SummonConfig.PITY_RARITY then
-				each = SuperheroTheme.text(
-					"Each",
-					"",
-					COLORS.GoldLight,
-					UDim2.fromScale(x + width * 0.04, 0.79),
-					UDim2.fromScale(width * 0.94, 0.17),
-					card,
-					{ strokeThickness = 1.2, zIndex = 7 }
-				)
-			end
+			notes[rarity] = SuperheroTheme.text(
+				`{rarity}Note`,
+				"",
+				COLORS.GoldLight,
+				UDim2.fromScale(x + width * 0.04, 0.79),
+				UDim2.fromScale(width * 0.94, 0.17),
+				card,
+				{ strokeThickness = 1.2, zIndex = 7 }
+			)
 		end
 
 		rows[name] = {
@@ -292,16 +290,24 @@ local function buildLuck(page: Frame, onTier: (tier: string) -> ()): { root: Fra
 			stroke = stroke,
 			pity = pity,
 			rates = rates,
-			each = assert(each, "No Mythic column"),
+			notes = notes,
 		}
 	end
 	return { root = root, rows = rows }
 end
 
+local function heroNames(ids: { string }, joiner: string): string
+	local names = {}
+	for _, heroId in ids do
+		table.insert(names, string.upper(HeroDefinitions[heroId].name))
+	end
+	return table.concat(names, joiner)
+end
+
 local function refreshLuck(panels: Panels, state: State)
-	-- The hero Mythic's split is quoted for: any LIMITED one (they're even), or the featured one.
 	local limited = state.pool == "Event"
-	local quoted = if limited then SummonConfig.EVENT_BANNER.heroes[1] else SummonOdds.featuredState(state.now).current
+	local only = SummonOdds.eventBanner(state.now).only
+	local featured = SummonOdds.featuredState(state.now).current
 	for name, row in panels.luck.rows do
 		local picked = name == state.banner
 		row.card.BackgroundColor3 = if picked then COLORS.PlateTop else COLORS.PlateBottom
@@ -315,8 +321,20 @@ local function refreshLuck(panels: Panels, state: State)
 		for rarity, label in row.rates do
 			label.Text = MenuKit.percent(odds[rarity] or 0)
 		end
-		local chance = if quoted then SummonOdds.heroOdds(name, state.pool, state.now, state.lucky)[quoted] else nil
-		row.each.Text = if chance then `({MenuKit.percent(chance)} {if limited then "EACH" else "FEATURED"})` else ""
+		local chances = SummonOdds.heroOdds(name, state.pool, state.now, state.lucky)
+		for rarity, label in row.notes do
+			local text = ""
+			local heroes = only[rarity]
+			if limited and heroes then
+				-- The banner's own heroes share the rarity evenly.
+				text = if #heroes > 1
+					then `({MenuKit.percent(chances[heroes[1]])} EACH)`
+					else `({heroNames(heroes, "")})`
+			elseif not limited and featured and rarity == SummonConfig.PITY_RARITY then
+				text = `({MenuKit.percent(chances[featured])} FEATURED)`
+			end
+			label.Text = text
+		end
 	end
 end
 
@@ -428,7 +446,7 @@ local function buildOdds(page: Frame, panelScale: UIScale): OddsPanel
 	}
 end
 
--- `special`: FEATURED or LIMITED, for the Mythics this banner is about.
+-- `special`: FEATURED or LIMITED, for the heroes this banner is about.
 local function buildRow(odds: OddsPanel, heroId: string, special: string?, onTap: () -> ()): OddsRow
 	local definition = HeroDefinitions[heroId]
 	local color = COLORS.Rarity[definition.rarity] or COLORS.White
@@ -508,14 +526,6 @@ local function shownTier(odds: OddsPanel, state: State): string
 	return if odds.infinity and not state.restricted then SummonConfig.INFINITY_BANNER else state.banner
 end
 
-local function heroNames(ids: { string }, joiner: string): string
-	local names = {}
-	for _, heroId in ids do
-		table.insert(names, string.upper(HeroDefinitions[heroId].name))
-	end
-	return table.concat(names, joiner)
-end
-
 local function refreshOdds(panels: Panels, state: State)
 	local odds = panels.odds
 	local tier = shownTier(odds, state)
@@ -529,7 +539,7 @@ local function refreshOdds(panels: Panels, state: State)
 	local featured = if limited then nil else SummonOdds.featuredState(state.now).current
 
 	-- The rows stay while only the tier changes.
-	local rowsKey = `{state.pool}:{event.active}:{featured}`
+	local rowsKey = `{state.pool}:{event.banner.id}:{event.active}:{featured}`
 	if odds.rowsKey ~= rowsKey then
 		odds.rowsKey = rowsKey
 		odds.chancesKey = ""
@@ -537,6 +547,8 @@ local function refreshOdds(panels: Panels, state: State)
 			row.root:Destroy()
 		end
 		table.clear(odds.rows)
+		-- An event hero that Standard has too isn't LIMITED.
+		local eventTag = if event.banner.exclusive then "LIMITED" else "FEATURED"
 		local byRarity = SummonOdds.heroesByRarity(state.pool, state.now)
 		for index = #SummonConfig.RARITY_ORDER, 1, -1 do
 			local rarity = SummonConfig.RARITY_ORDER[index]
@@ -550,7 +562,7 @@ local function refreshOdds(panels: Panels, state: State)
 			for _, heroId in heroes do
 				local special = if heroId == featured
 					then "FEATURED"
-					elseif limited and rarity == SummonConfig.PITY_RARITY then "LIMITED"
+					elseif limited and table.find(event.heroes, heroId) then eventTag
 					else nil
 				local row = buildRow(odds, heroId, special, function()
 					local latest = panels.state
@@ -590,10 +602,18 @@ local function refreshOdds(panels: Panels, state: State)
 	odds.summary.Text = `{luck}PITY x{SummonConfig.BANNERS[tier].pity} PER PULL • {pity}`
 
 	if limited then
-		odds.split.Text = `EVERY MYTHIC HERE IS {heroNames(event.heroes, " OR ")}, WITH EVEN ODDS`
+		local parts = {}
+		for rarity, heroes in event.banner.only do
+			local even = if #heroes > 1 then ", WITH EVEN ODDS" else ""
+			table.insert(parts, `EVERY {string.upper(rarity)} HERE IS {heroNames(heroes, " OR ")}{even}`)
+		end
+		for rarity, times in event.banner.boost do
+			table.insert(parts, `{string.upper(rarity)} IS {times}X AS LIKELY AS ON STANDARD`)
+		end
+		odds.split.Text = table.concat(parts, " • ")
 	else
 		local rateUp = math.round(SummonConfig.FEATURED.RATE_UP_CHANCE * 100)
-		local exclusive = event.active and SummonConfig.EVENT_BANNER.exclusive
+		local exclusive = event.active and event.banner.exclusive
 		odds.split.Text = `{rateUp}% OF MYTHICS ARE THE FEATURED ONE`
 			.. (if exclusive then ` • {heroNames(event.heroes, " & ")}: LIMITED BANNER ONLY` else "")
 	end

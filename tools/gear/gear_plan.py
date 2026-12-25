@@ -978,6 +978,8 @@ G(0, "RingOfAbsoluteInfinity", S("attack", "critChance"),
 # 17 kinds of trigger across the 20 passives; 2 of the 8 weapons fire on every Nth
 # attack.
 RAIDS = ["Deceptive God", "Mad Robot", "Gauntlet Titan", "Dr Demise"]
+# The limited events' bosses (docs/EMPEROR_GOD.md). Emperor God's five are Dr Demise's under other names.
+EVENTS = ["Emperor God"]
 # Guesses for the new parts, for RD11 to measure:
 TRICKED = 0.5  # share of its damage dealt to Blinded or Confused enemies, with its own Kneel and a team that Blinds
 SPECIAL_SHARE = 0.25  # share of the damage a hero takes that comes from enemy specials (more against a boss)
@@ -1188,6 +1190,32 @@ G(0, "DemisesAmulet", S("special", "critChance"),
           "A green sigil (Dr Demise's raid sheet, row 3) closes on the strongest enemy and green lightning (row 2) binds "
           "it until the chains fade."),
   boss="Dr Demise")
+
+# Emperor God: each of Dr Demise's five, the same numbers under another name, in ivory and gold.
+EMPEROR_PIECES = {
+    "DemisesGlove": ("EmperorsHand", "Golden Lightning", "Emperor's Dominion"),
+    "DemisesStaff": ("EmperorsScepter", "Divine Arts", "Pillar of Judgement"),
+    "DemisesMask": ("MaskOfTheEmperorGod", "Emperor's Retort", "Godhood Unleashed"),
+    "DemisesPlate": ("EmperorsRegalia", "Immortal Emperor", "Golden Aegis"),
+    "DemisesAmulet": ("GoldenCrescent", "Imperial Malice", "Chains of Heaven"),
+}
+EMPEROR_WORDS = (("Doom answers", "the Emperor answers"), ("it was a Doombot all along: the real one steps in",
+                 "it was only a decoy: the real one steps in"), ("An emerald", "A golden"), ("Emerald", "Golden"),
+                 ("emerald", "golden"))
+
+
+def emperor_text(text):
+    for old, new in EMPEROR_WORDS:
+        text = text.replace(old, new)
+    return text
+
+
+for item in [i for i in ITEMS if i["boss"] == "Dr Demise"]:
+    gear_id, passive_name, ability_name = EMPEROR_PIECES[item["id"]]
+    source, move = item["passive"], item["ability"]
+    G(0, gear_id, item["stats"], Passive(passive_name, emperor_text(source.text), points=source.points, note=source.note),
+      Ability(ability_name, emperor_text(move.text), move.cooldown, move.bp,
+              f"{move.name}'s scene (Dr Demise's set) with its green turned to ivory and gold."), boss="Emperor God")
 
 # ---------------------------------------------------------------- Story Act 2 (Technological Warfare, Claude 2026-12-24)
 # The owner's 63 pieces, seven for each of its nine chapters: the first two of a chapter's list are Rare, the next two
@@ -1643,6 +1671,8 @@ def doc_items(gear):
                for b in WORLD_BOSSES]
     groups += [(f"Raid · {b} (planned in RD2, built in RD5)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
                for b in RAIDS]
+    groups += [(f"Limited event · {b} (built in EG4)", lambda i, b=b: i["act"] == 0 and i["boss"] == b)
+               for b in EVENTS]
     for heading, belongs in groups:
         out += [f"### {heading}", "",
                 "| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |", "|---|---|---|---|---|---|"]

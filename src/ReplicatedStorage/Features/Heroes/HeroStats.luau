@@ -195,7 +195,7 @@ export type StatLine = { base: number, bonus: number, cap: number?, value: numbe
 export type Sheet = {
 	maxHp: number,
 	attack: number,
-	-- What gear, the pet and overcap add to HP and attack.
+	-- What gear, the pet, overcap and the skin add to HP and attack.
 	hpBonus: number,
 	attackBonus: number,
 	attackInterval: number,
@@ -232,6 +232,7 @@ function HeroStats.addBonuses(...: { [string]: number? }?): GearBonus
 		damageReduction = 0,
 		dodge = 0,
 		abilities = 0,
+		skin = 0,
 	}
 	for index = 1, select("#", ...) do
 		local bonus = select(index, ...)
@@ -282,8 +283,11 @@ function HeroStats.sheet(heroId: string, level: number, grade: number, bonus: Ge
 	local multiplier = HeroStats.multiplier(definition.rarity, level, grade, ascended)
 	local plainHp = math.round(base.maxHp * multiplier)
 	local plainAttack = math.round(base.attack * multiplier * 10) / 10
-	local maxHp = math.round(base.maxHp * multiplier * (1 + b.maxHp + overHp))
-	local attack = math.round(base.attack * multiplier * (1 + b.attack + overAttack) * 10) / 10
+	-- The skin multiplies last, so its share is exactly how much stronger the hero is. (Bonuses made by
+	-- hand, in tests and tools, may leave it out.)
+	local skin = 1 + (b.skin or 0)
+	local maxHp = math.round(base.maxHp * multiplier * (1 + b.maxHp + overHp) * skin)
+	local attack = math.round(base.attack * multiplier * (1 + b.attack + overAttack) * skin * 10) / 10
 	return {
 		maxHp = maxHp,
 		attack = attack,

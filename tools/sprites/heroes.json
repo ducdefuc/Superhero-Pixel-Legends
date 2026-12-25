@@ -1887,7 +1887,7 @@
       ],
       "death": 19,
       "effectsSheet": {
-        "source": "src/assets/Heroes_old_effects/DrDemice.webp",
+        "source": "src/assets/Heroes_old_effects/DrDemise.webp",
         "alpha": 128,
         "dilate": 1,
         "body": 1
@@ -1959,6 +1959,156 @@
           "fireRing": 2.6,
           "boltA": 2.2,
           "boltB": 2.0
+        }
+      }
+    },
+    "EmperorGod": {
+      "source": "src/assets/Limited_Events/emperor_god.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          14,
+          11,
+          1,
+          15,
+          29
+        ],
+        [
+          16,
+          12,
+          2,
+          17,
+          30,
+          31
+        ]
+      ],
+      "attack": [
+        18,
+        3,
+        13,
+        19,
+        25,
+        32,
+        9,
+        20
+      ],
+      "ultimate": [
+        21,
+        4,
+        22,
+        34,
+        23,
+        5,
+        7,
+        33
+      ],
+      "hit": [
+        24,
+        26,
+        6,
+        35,
+        36,
+        8,
+        10,
+        27
+      ],
+      "death": 28,
+      "effect": 49,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 52,
+      "hitEffectHeight": 0.9,
+      "ultimateEffects": {
+        "skyRune": [
+          119,
+          122,
+          118,
+          121,
+          117,
+          120,
+          123,
+          100
+        ],
+        "innerRune": 82,
+        "nova": [
+          111,
+          108,
+          116,
+          110,
+          113,
+          114,
+          112,
+          109,
+          99,
+          115
+        ],
+        "burst": 101,
+        "handSigil": [
+          74,
+          86,
+          62,
+          72,
+          76,
+          87,
+          75,
+          73,
+          85
+        ],
+        "ember": 131
+      },
+      "ultimateEffectHeights": {
+        "skyRune": 3.8,
+        "innerRune": 2.0,
+        "nova": 1.8,
+        "burst": 1.1,
+        "handSigil": 0.5,
+        "ember": 0.3
+      },
+      "ultimateEffectWidths": {},
+      "extraEffects": {
+        "source": "src/assets/Limited_Events/emperor_god_pieces.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "core": 9,
+          "flame": 10,
+          "ground": 11,
+          "splash": 12,
+          "star": 13,
+          "sparkle": 14,
+          "chunk": 15,
+          "chunk2": 16,
+          "crown": 1,
+          "pillarA": 2,
+          "pillarB": 3,
+          "pillarC": 4,
+          "quake": 5,
+          "fireRing": 6,
+          "boltA": 7,
+          "boltB": 8,
+          "meteor": 17
+        },
+        "ultimateEffectHeights": {
+          "core": 2.6,
+          "flame": 0.6,
+          "splash": 0.9,
+          "star": 0.5,
+          "sparkle": 0.6,
+          "chunk": 0.3,
+          "chunk2": 0.3,
+          "crown": 3.0,
+          "pillarA": 1.7,
+          "pillarB": 1.7,
+          "pillarC": 1.7
+        },
+        "ultimateEffectWidths": {
+          "ground": 2.0,
+          "quake": 5.0,
+          "fireRing": 2.6,
+          "boltA": 2.2,
+          "boltB": 2.0,
+          "meteor": 5.6
         }
       }
     },
@@ -15096,6 +15246,196 @@
       "displayScale": 1.55,
       "flip": true
     },
+    "EmperorGodBoss": {
+      "source": "src/assets/Limited_Events/emperor_god.webp",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          14,
+          11,
+          1,
+          15,
+          29
+        ],
+        [
+          16,
+          12,
+          2,
+          17,
+          30,
+          31
+        ]
+      ],
+      "attack": [
+        18,
+        3,
+        13,
+        19,
+        25,
+        32,
+        9,
+        20
+      ],
+      "ultimate": [
+        21,
+        4,
+        22,
+        34,
+        23,
+        5,
+        7,
+        33
+      ],
+      "hit": [
+        24,
+        26,
+        6,
+        35,
+        36,
+        8,
+        10,
+        27
+      ],
+      "death": 28,
+      "effect": 49,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 52,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "comet": 49,
+        "cometRing": [
+          51,
+          37,
+          59,
+          50
+        ],
+        "cometMotes": [
+          38,
+          53,
+          58,
+          54,
+          41,
+          57
+        ],
+        "sealSmall": [
+          74,
+          86,
+          62,
+          72,
+          76,
+          87,
+          75,
+          73,
+          85
+        ],
+        "sealForm": [
+          80,
+          91,
+          66,
+          79,
+          81,
+          65,
+          90,
+          67,
+          92
+        ],
+        "seal": 82,
+        "sealGrand": [
+          83,
+          68,
+          69,
+          93,
+          94,
+          60,
+          97,
+          98,
+          61
+        ],
+        "sealGem": 91,
+        "sealCore": 77,
+        "sealBreak": [
+          84,
+          71,
+          70,
+          96,
+          95
+        ],
+        "sealFade": [
+          127,
+          124,
+          125,
+          128,
+          129,
+          130,
+          126
+        ],
+        "starburst": [
+          111,
+          108,
+          116,
+          110,
+          113,
+          114,
+          112,
+          109,
+          99,
+          115
+        ],
+        "shards": [
+          102,
+          107,
+          103,
+          106,
+          104,
+          105
+        ],
+        "ringBurst": [
+          119,
+          122,
+          118,
+          121,
+          117,
+          120,
+          123,
+          100
+        ],
+        "sunburst": 101,
+        "mote": 131,
+        "slam": [
+          111,
+          108,
+          116,
+          110,
+          113,
+          114,
+          112,
+          109,
+          99,
+          115
+        ],
+        "fan": 101
+      },
+      "ultimateEffectScale": 2.5,
+      "ultimateEffectHeights": {
+        "slam": 1.0,
+        "fan": 0.85
+      },
+      "extraEffects": {
+        "source": "src/assets/Limited_Events/emperor_god_pieces.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "sealDark": 18
+        },
+        "ultimateEffectHeights": {
+          "sealDark": 1.85
+        }
+      },
+      "displayScale": 1.55,
+      "flip": true
+    },
     "VibraniumSmuggler": {
       "source": "src/assets/Story_Mode/Act_2/Chapter_1/chapter1_enemies.png",
       "alpha": 128,
@@ -18442,6 +18782,19 @@
         ]
       },
       {
+        "atlas": "EmperorGod",
+        "source": "src/assets/Limited_Events/emperor_god_gear.png",
+        "columns": 5,
+        "rows": 1,
+        "items": [
+          "EmperorsHand",
+          "EmperorsScepter",
+          "MaskOfTheEmperorGod",
+          "EmperorsRegalia",
+          "GoldenCrescent"
+        ]
+      },
+      {
         "atlas": "Act2Chapter1",
         "source": "src/assets/Story_Mode/Act_2/Chapter_1/chapter1_items.png",
         "columns": 5,
@@ -18728,7 +19081,10 @@
       "source": "src/assets/Maps/gauntlet_boss_map.png"
     },
     "RaidDrDemiseMap": {
-      "source": "src/assets/Maps/demice_boss_map.png"
+      "source": "src/assets/Maps/demise_boss_map.png"
+    },
+    "EmperorGodMap": {
+      "source": "src/assets/Limited_Events/emperor_god_map.png"
     },
     "OriginDormamaMap": {
       "source": "src/assets/Origin_Mode/origin_dormama_map.png"

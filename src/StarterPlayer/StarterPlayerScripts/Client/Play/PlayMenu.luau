@@ -4,7 +4,8 @@
 -- RETURN TO BATTLE, the wide Story banner (its next stage, stars and the next stage's recommended
 -- power; PLAY STORY opens the story menu), and the mode cards (INFINITE, WORLD BOSS, RAIDS, ORIGIN
 -- BOSS and BOSS RUSH, the owner's order, 2026-12-15) four to a row, further rows scrolling down with
--- the next row peeking in. The banner and the cards are drawn like the left rail's tiles, dimmed to
+-- the next row peeking in. A limited event has no card here: the battle screen's LIMITED EVENT button opens
+-- it (owner, 2026-12-25). The banner and the cards are drawn like the left rail's tiles, dimmed to
 -- soft colours (owner, 2026-12-15): the tiles' hand-pixelled 9-slice faces, hard pixel shadows and
 -- square art windows. Each card's art carries a tag with the mode's recommended minimum power,
 -- coloured against the team's power. Labels of a kind (titles, lines, buttons, tags) share one text
@@ -26,6 +27,7 @@ local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBoss
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
+local RaidsDefinitions = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
@@ -119,6 +121,16 @@ type ModeCardSpec = {
 
 local FOOTER = "MORE MODES COMING SOON"
 local FONT = Enum.Font.Arcade
+-- What the active strip says as it is; anything else being fought is a story stage.
+local MODE_STAGES: { [string]: boolean } = {
+	["BOSS RUSH"] = true,
+	["WORLD BOSS"] = true,
+	["ORIGIN BOSS"] = true,
+	["RAIDS"] = true,
+}
+for _, boss in RaidsDefinitions.EVENTS do
+	MODE_STAGES[string.upper(boss.name)] = true
+end
 
 -- The card grid (owner's sketch, 2026-12-15): at most four cards a row, more rows scroll down.
 local CARDS_PER_ROW = 4
@@ -163,8 +175,8 @@ local FILL_WIDTH = 0.94
 local MIN_POWER: { [string]: number } = {}
 do
 	local raids = math.huge
-	for _, powers in RaidsConfig.POWERS do
-		raids = math.min(raids, powers[1])
+	for _, boss in RaidsDefinitions.BOSSES do
+		raids = math.min(raids, RaidsConfig.POWERS[boss.id][1])
 	end
 	MIN_POWER.Raids = raids
 	local origin = math.huge
@@ -300,10 +312,7 @@ end
 
 local function refreshLabels(menu: PlayMenu)
 	local stage = menu.stage
-	menu.activeWaveLabel.Text = if stage == "BOSS RUSH"
-			or stage == "WORLD BOSS"
-			or stage == "ORIGIN BOSS"
-			or stage == "RAIDS"
+	menu.activeWaveLabel.Text = if stage and MODE_STAGES[stage]
 		then `{stage} — ACTIVE NOW`
 		elseif stage then `STORY {stage} — ACTIVE NOW`
 		else `WAVE {menu.currentWave} — ACTIVE NOW`
@@ -1768,7 +1777,7 @@ function PlayMenu.setWave(menu: PlayMenu, wave: number)
 	refreshLabels(menu)
 end
 
--- The story stage being fought ("1-3", or "BOSS RUSH" in a Boss Rush run), or nil when it's the
+-- The story stage being fought ("1-3", or a mode's name, MODE_STAGES), or nil when it's the
 -- Infinite run.
 function PlayMenu.setStage(menu: PlayMenu, stage: string?)
 	menu.stage = stage

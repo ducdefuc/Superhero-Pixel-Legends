@@ -14,6 +14,7 @@ local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local EmblemEffects = require(script.Parent.EmblemEffects)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
@@ -61,6 +62,7 @@ export type Callbacks = {
 type HeroTile = {
 	button: TextButton,
 	stroke: UIStroke,
+	art: ImageLabel,
 	emblem: ImageLabel,
 }
 
@@ -298,6 +300,7 @@ local function refreshHeroes(page: EmblemsPage)
 		tile.button.Visible = index ~= nil
 		if index and view then
 			tile.button.LayoutOrder = index
+			MenuKit.showArt(tile.art, heroId, true, false, view.heroes[heroId].skin)
 			local emblemId = view.emblems[heroId]
 			local definition = if emblemId then EmblemDefinitions[emblemId] else nil
 			MenuKit.showEmblem(tile.emblem, if definition then emblemId else nil)
@@ -333,10 +336,9 @@ local function refresh(page: EmblemsPage)
 	refreshButtons(page)
 	refreshShowcase(page)
 	if heroId and view then
-		local definition = HeroDefinitions[heroId]
 		local hero = view.heroes[heroId]
 		page.heroName.Text = string.upper(HeroStats.displayName(heroId, hero ~= nil and hero.ascended))
-		page.heroName.TextColor3 = definition.color:Lerp(COLORS.White, 0.35)
+		page.heroName.TextColor3 = Skins.color(heroId, if hero then hero.skin else nil):Lerp(COLORS.White, 0.35)
 		if not page.rolling then
 			showEmblem(page, view.emblems[heroId])
 		end
@@ -495,7 +497,6 @@ local function buildHeroTile(heroId: string, parent: ScrollingFrame): HeroTile
 	local stroke = SuperheroTheme.stroke(button, COLORS.SteelDeep, 1.8)
 
 	local art = MenuKit.portrait("Art", UDim2.fromScale(0.08, 0.04), UDim2.fromScale(0.84, 0.66), button, false)
-	MenuKit.showArt(art, heroId, true, false)
 
 	local emblem = MenuKit.portrait("Emblem", UDim2.fromScale(0.56, 0.42), UDim2.fromScale(0.44, 0.38), button, true)
 
@@ -508,7 +509,7 @@ local function buildHeroTile(heroId: string, parent: ScrollingFrame): HeroTile
 		button,
 		{ strokeThickness = 1, zIndex = 3 }
 	)
-	return { button = button, stroke = stroke, emblem = emblem }
+	return { button = button, stroke = stroke, art = art, emblem = emblem }
 end
 
 local function buildShowcase(right: Frame): { ShowcaseCard }

@@ -321,7 +321,7 @@ function HeroIconPicker.create(menuLayer: Frame, onPick: (pick: Pick, value: str
 			local hero = owned[heroId]
 			if hero then
 				table.insert(order, hero)
-				table.insert(keys, HeroArt.id(heroId, hero.ascended))
+				table.insert(keys, HeroArt.id(heroId, hero.ascended, hero.skin))
 			end
 		end
 		local key = table.concat(keys, ",")
@@ -337,7 +337,7 @@ function HeroIconPicker.create(menuLayer: Frame, onPick: (pick: Pick, value: str
 		table.clear(tiles)
 		addTile("", 0, UiIcons.Players, nil)
 		for index, hero in order do
-			local art = HeroArt.of(hero.heroId, hero.ascended)
+			local art = HeroArt.of(hero.heroId, hero.ascended, hero.skin)
 			addTile(hero.heroId, index, if art then art.icon.image else "", HeroDefinitions[hero.heroId].rarity)
 		end
 	end

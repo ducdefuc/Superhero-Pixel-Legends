@@ -38,6 +38,8 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
@@ -131,6 +133,7 @@ function Progress.template(): SaveData
 		level = 1,
 		xp = 0,
 		heroes = {},
+		skins = {},
 		team = {},
 		teamPresets = {},
 		activePreset = 1,
@@ -238,6 +241,21 @@ function Progress.normalize(data: SaveData)
 		if hero.ascended and not HeroStats.canAscend(heroId) then
 			hero.ascended = nil
 		end
+	end
+	-- Owned skins are paid for, so one this version doesn't know stays owned; it just can't be worn. A
+	-- hero only wears its own, and only an owned one.
+	local skins: { [string]: boolean } = {}
+	if typeof(data.skins) == "table" then
+		for skinId: unknown, has: unknown in data.skins do
+			if typeof(skinId) == "string" and has == true then
+				skins[skinId] = true
+			end
+		end
+	end
+	data.skins = skins
+	for heroId, hero in data.heroes do
+		local worn = Skins.valid(heroId, hero.skin)
+		hero.skin = if worn and skins[worn] then worn else nil
 	end
 	-- The tutorial only waits for a player who got their free recruits with it in the game.
 	if data.tutorial ~= TutorialConfig.PENDING and data.tutorial ~= TutorialConfig.DONE then
@@ -508,8 +526,12 @@ end
 -- doesn't have, at grade S (quality 1), PetConfig.TEST_SAVE_EGGS eggs if it has none, and every
 -- piece of gear it doesn't have, in the bag, with GearConfig.TEST_SAVE_QUALITIES in turn,
 -- EmblemConfig.TEST_SAVE_TOKENS emblem tokens if it has none, SummonConfig.TEST_SAVE_MYTHIC_TOKENS
--- mythic tokens if it has none, and GearConfig's test ore and materials if it has none.
+-- mythic tokens if it has none, and GearConfig's test ore and materials if it has none. It owns every
+-- skin too, and wears none until one is put on.
 function Progress.giveAllHeroes(data: SaveData)
+	for skinId in SkinDefinitions do
+		data.skins[skinId] = true
+	end
 	for heroId in HeroDefinitions do
 		if data.heroes[heroId] == nil then
 			data.heroes[heroId] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0 }
@@ -872,6 +894,44 @@ function Progress.ascendHero(data: SaveData, heroId: string): boolean
 	return true
 end
 
+-- SKINS on the hero's page: puts `skinId` on the hero, or takes its skin off with "". Only an owned
+-- skin goes on, and only on its own hero, which the player has to own. Returns whether anything
+-- changed. (Both come straight from the client.)
+function Progress.wearSkin(data: SaveData, heroId: unknown, skinId: unknown): boolean
+	if typeof(heroId) ~= "string" or typeof(skinId) ~= "string" then
+		return false
+	end
+	local hero: HeroSave? = data.heroes[heroId]
+	if hero == nil then
+		return false
+	end
+	local worn: string? = nil
+	if skinId ~= "" then
+		worn = Skins.valid(heroId, skinId)
+		if worn == nil or not data.skins[worn] then
+			return false
+		end
+	end
+	if hero.skin == worn then
+		return false
+	end
+	hero.skin = worn
+	return true
+end
+
+-- The player got `skinId` (bought it): it's theirs for good, and its hero puts it on at once, or
+-- arrives in it if they don't have the hero yet (Summoning). Returns false, changing nothing, for one
+-- they own already or that isn't in the game.
+function Progress.giveSkin(data: SaveData, skinId: string): boolean
+	local skin = SkinDefinitions[skinId]
+	if skin == nil or data.skins[skinId] then
+		return false
+	end
+	data.skins[skinId] = true
+	Progress.wearSkin(data, skin.hero, skinId)
+	return true
+end
+
 -- Uses up to `count` (default 1) of the player's `kind` scrolls ("small", "medium" or "large") on
 -- the hero, stopping as soon as the hero reaches MAX_LEVEL so no scroll is ever wasted. Returns
 -- whether at least one scroll was used.
@@ -1058,8 +1118,8 @@ function Progress.battleTeam(data: SaveData): { TeamMember }
 	return team
 end
 
--- One owned hero for the battle (BattleSim), in team place `slot`: its level, grade and what its gear
--- and emblem add. Nil if the save doesn't own it.
+-- One owned hero for the battle (BattleSim), in team place `slot`: its level, grade, skin and what its
+-- gear, emblem and skin add. Nil if the save doesn't own it.
 function Progress.battleMember(data: SaveData, heroId: string, slot: number): TeamMember?
 	local hero = data.heroes[heroId]
 	if hero == nil or HeroDefinitions[heroId] == nil then
@@ -1079,7 +1139,8 @@ function Progress.battleMember(data: SaveData, heroId: string, slot: number): Te
 		level = hero.level,
 		grade = hero.grade,
 		ascended = if hero.ascended then true else nil,
-		gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel),
+		skin = hero.skin,
+		gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel, hero.skin),
 		pieces = pieces,
 	}
 end
@@ -1133,6 +1194,7 @@ function Progress.view(data: SaveData): PlayerView
 		xpToNext = PlayerDataConfig.xpToNext(data.level),
 		bestWave = data.bestWave,
 		heroes = table.clone(data.heroes),
+		skins = table.clone(data.skins),
 		team = table.clone(data.team),
 		teamPresets = presetsView(data),
 		activePreset = data.activePreset,

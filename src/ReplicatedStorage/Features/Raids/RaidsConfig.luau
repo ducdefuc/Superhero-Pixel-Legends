@@ -2,6 +2,10 @@
 -- RD11. See docs/RAIDS_BALANCE.md for measured times and expected returns.
 local Config = {
 	DIFFICULTIES = { "Normal", "Hard", "Nightmare" },
+	-- SUPER LUCK (owner, 2026-12-25, docs/EMPEROR_GOD.md): a fourth difficulty only an event's boss has
+	-- (Definitions.superLuck). As strong as his Normal and open to everyone, with 50 times Nightmare's
+	-- chance at his hero (HERO_ODDS), for DAILY wins a day (00:00 UTC). A refill is EventOffers.REFILL.
+	LUCK = { INDEX = 4, NAME = "Super Luck", TIMES = 50, DAILY = 3 },
 	-- Multiples of base HP at 30k and factors on the shared attack curve.
 	-- The first encounter must also work without gear. The Snap already
 	-- removes two damage dealers, so the Titan needs less extra health.
@@ -15,6 +19,8 @@ local Config = {
 		RaidMadRobot = { hp = 56, attack = 0.78 },
 		RaidGauntletTitan = { hp = 46, attack = 0.90 },
 		RaidDrDemise = { hp = 58, attack = 0.90 },
+		-- The event's boss (docs/EMPEROR_GOD.md, tools/events/emperor_god_balance.luau).
+		EmperorGodBoss = { hp = 54, attack = 0.75 },
 	} :: { [string]: { hp: number, attack: number } },
 	FIRST_SCALE = { hp = 52, attack = 0.77 },
 	ATTACK_LOW = 60,
@@ -29,22 +35,26 @@ local Config = {
 		RaidMadRobot = { 55000, 170000, 550000 },
 		RaidGauntletTitan = { 75000, 230000, 750000 },
 		RaidDrDemise = { 100000, 310000, 1000000 },
+		EmperorGodBoss = { 40000, 250000, 1000000, 40000 },
 	} :: { [string]: { number } },
 	LEVELS = {
 		RaidDeceptiveGod = { 70, 86, 102 },
 		RaidMadRobot = { 74, 90, 107 },
 		RaidGauntletTitan = { 78, 94, 111 },
 		RaidDrDemise = { 82, 98, 115 },
+		EmperorGodBoss = { 70, 95, 115, 70 },
 	} :: { [string]: { number } },
 	-- What every win pays every member, by difficulty: gems, XP scrolls (how many, of which size),
 	-- ore and emblem tokens. Gems and ore grow up the ladder (LADDER). Ore cut on 2026-12-16 with
 	-- Story's (was 6, 14 and 28): a raid is short, so this keeps its ore a minute well under Story's.
 	-- Gems halved and scrolls cut the same day (were 60 / 140 / 320 gems, 1 medium / 1 large / 2
 	-- large): Infinite is the gem and scroll farm, the raids the high-tier item farm (owner's rule) (owner: Story is the ore farm).
+	-- SUPER LUCK pays and drops gear like Normal.
 	PAY = {
 		{ gems = 30, scroll = "small", scrolls = 3, ore = 2, tokens = 1 },
 		{ gems = 70, scroll = "medium", scrolls = 1, ore = 4, tokens = 1 },
 		{ gems = 160, scroll = "medium", scrolls = 2, ore = 5, tokens = 1 },
+		{ gems = 30, scroll = "small", scrolls = 3, ore = 2, tokens = 1 },
 	} :: { { gems: number, scroll: string, scrolls: number, ore: number, tokens: number } },
 	LADDER = {
 		RaidDeceptiveGod = 1,
@@ -60,7 +70,12 @@ local Config = {
 		{ Legendary = 0.015, Mythic = 0.0015, Secret = 0.0001, Divine = 0.00002 },
 		{ Legendary = 0.03, Mythic = 0.003, Secret = 0.0002, Divine = 0.00005 },
 		{ Legendary = 0.05, Mythic = 0.006, Secret = 0.0004, Divine = 0.0001 },
+		{ Legendary = 0.015, Mythic = 0.0015, Secret = 0.0001, Divine = 0.00002 },
 	} :: { { [string]: number } },
+	-- An event boss's hero (Definitions.dropHero) on a win: 1 in 999,999 / 666,666 / 333,333 (owner,
+	-- docs/EMPEROR_GOD.md), and 1 in 6,667 on SUPER LUCK. Its own roll, after the gear's; 2x Gear & Boss
+	-- Drops doesn't double it.
+	HERO_ODDS = { 1 / 999999, 1 / 666666, 1 / 333333, 50 / 333333 } :: { number },
 	-- Rolled rarest first.
 	RARITIES = { "Divine", "Secret", "Mythic", "Legendary" },
 	-- AUTO RAID: the seconds before a solo raid starts again after a win, and a party's (RD7).
@@ -114,6 +129,40 @@ local Config = {
 		UNLEASHED_COOLDOWN = 5,
 		UNLEASHED_HIT = 1.4,
 		UNLEASHED_COST = 0.01,
+		-- Emperor God, the event's boss (docs/EMPEROR_GOD.md). His three parts start at these shares of
+		-- his HP; it stops at each line and he can't be hurt for SWITCH seconds.
+		EMPEROR = {
+			LINES = { 0.5, 0.25 },
+			SWITCH = 1.5,
+			-- How hard his bolts hit in each part, in multiples of his attack.
+			BOLT_HIT = { 1, 2, 2.5 },
+			-- Part 1, Tribute: energy from every 4th bolt, each worth 8% on his next Verdict, up to 5.
+			TRIBUTE_EVERY = 4,
+			TRIBUTE_ENERGY = 10,
+			TRIBUTE_BONUS = 0.08,
+			TRIBUTE_CAP = 5,
+			-- Emperor's Verdict (EnemyDefinitions) Stuns the hero with the most HP this long.
+			VERDICT_STUN = 2,
+			-- Part 2, The Four Seals: 15% less damage for each, 10 normal hits or one ultimate each. The
+			-- broken ring: Stunned 2 s, 30% more damage for 6 s, closed again after 9 s.
+			SEALS = 4,
+			SEAL_GUARD = 0.15,
+			SEAL_HITS = 10,
+			BROKEN_STUN = 2,
+			BROKEN_TAKEN = 0.3,
+			BROKEN_SECONDS = 6,
+			REFORM = 9,
+			-- His Verdict comes this soon after the ring closes, then on this cooldown.
+			SEALED_FIRST = 1,
+			SEALED_COOLDOWN = 5,
+			-- Part 3, The Last Decree: a diamond every second, the Judgement at four, and how long an
+			-- ultimate stops the count.
+			LIGHT_EVERY = 1,
+			LIGHTS = 4,
+			HOLD = 1,
+			JUDGEMENT_HIT = 3,
+			WEAKEN = { strength = 0.3, seconds = 5 },
+		},
 	},
 }
 

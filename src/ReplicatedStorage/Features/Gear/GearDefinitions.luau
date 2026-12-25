@@ -6022,6 +6022,130 @@ local GearDefinitions: { [string]: GearDefinition } = {
 			},
 		},
 	},
+	-- Limited event gear from Emperor God (docs/EMPEROR_GOD.md): Dr Demise's five, under other names.
+	EmperorsHand = {
+		name = "Emperor's Hand",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 0,
+		main = "attack",
+		favored = "critChance",
+		passive = {
+			name = "Golden Lightning",
+			blocks = { { on = "Attack", effects = { { kind = "Strike", to = "SecondOrTarget", power = 0.35 } } } },
+		},
+		ability = {
+			name = "Emperor's Dominion",
+			cooldown = 20,
+			effects = { { kind = "Strike", to = "AllEnemies", power = 2.2 } },
+		},
+	},
+	EmperorsScepter = {
+		name = "Emperor's Scepter",
+		slot = "Weapon",
+		rarity = "Mythic",
+		act = 0,
+		main = "attack",
+		favored = "special",
+		passive = {
+			name = "Divine Arts",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Mod", stat = "damage", value = 0.2 } } },
+				{ on = "Attack", evenOnMiss = true, effects = { { kind = "SpendHp", share = 0.01, value = 0.1 } } },
+			},
+		},
+		ability = {
+			name = "Pillar of Judgement",
+			cooldown = 12,
+			effects = {
+				{
+					kind = "Delay",
+					seconds = 2,
+					to = "MostHp",
+					effects = {
+						{ kind = "Strike", to = "Target", power = 4.5 },
+					},
+				},
+			},
+		},
+	},
+	MaskOfTheEmperorGod = {
+		name = "Mask of the Emperor God",
+		slot = "Armor",
+		rarity = "Divine",
+		act = 0,
+		main = "maxHp",
+		favored = "lifesteal",
+		passive = {
+			name = "Emperor's Retort",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					effects = {
+						{ kind = "Strike", to = "Attacker", power = 2.2 },
+						{ kind = "Status", effect = "ArmorBreak", to = "Attacker", strength = 0.2, seconds = 3 },
+						{ kind = "Energy", to = "Team", amount = 2 },
+					},
+				},
+			},
+		},
+		ability = {
+			name = "Godhood Unleashed",
+			cooldown = 24,
+			effects = {
+				{ kind = "Strike", to = "AllEnemies", power = 1.5 },
+				{ kind = "Status", effect = "Might", to = "Team", strength = 0.2, seconds = 6 },
+			},
+		},
+	},
+	EmperorsRegalia = {
+		name = "Emperor's Regalia",
+		slot = "Armor",
+		rarity = "Secret",
+		act = 0,
+		main = "maxHp",
+		favored = "damageReduction",
+		passive = {
+			name = "Immortal Emperor",
+			blocks = {
+				{ on = "Fall", uses = 1, effects = { { kind = "Revive", share = 0.5, seconds = 2 } } },
+				{ on = "Always", effects = { { kind = "Stat", stat = "maxHp", value = 0.04 } } },
+			},
+		},
+		ability = {
+			name = "Golden Aegis",
+			cooldown = 18,
+			effects = {
+				{ kind = "Status", effect = "Shield", to = "Team", strength = 0.11 },
+				{ kind = "Status", effect = "Reflect", to = "Team", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
+	GoldenCrescent = {
+		name = "Golden Crescent",
+		slot = "Accessory",
+		rarity = "Secret",
+		act = 0,
+		main = "special",
+		favored = "critChance",
+		passive = {
+			name = "Imperial Malice",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.09, scaling = "Debuffs", count = 4 } },
+				},
+			},
+		},
+		ability = {
+			name = "Chains of Heaven",
+			cooldown = 14,
+			effects = {
+				{ kind = "Status", effect = "Slow", to = "MostHp", strength = 0.4, seconds = 4 },
+				{ kind = "Status", effect = "ArmorBreak", to = "MostHp", strength = 0.2, seconds = 4 },
+			},
+		},
+	},
 }
 
 return GearDefinitions

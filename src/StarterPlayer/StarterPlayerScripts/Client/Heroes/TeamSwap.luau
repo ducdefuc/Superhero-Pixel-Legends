@@ -207,7 +207,7 @@ local function refresh(swap: TeamSwap)
 	end
 	local definition = HeroDefinitions[heroId]
 	local hero = view.heroes[heroId]
-	MenuKit.showArt(swap.inArt, heroId, true, false)
+	MenuKit.showArt(swap.inArt, heroId, true, false, if hero then hero.skin else nil)
 	swap.inName.Text = string.upper(HeroStats.displayName(heroId, hero ~= nil and hero.ascended))
 	local rarityColor = COLORS.Rarity[definition.rarity] or COLORS.OffWhite
 	swap.inInfo.Text = `LV {if hero then hero.level else 1}   <font color="#{rarityColor:ToHex()}">{string.upper(
@@ -225,7 +225,7 @@ local function refresh(swap: TeamSwap)
 		card.art.ImageTransparency = if picked then 0.35 else 0
 		if member and memberId then
 			local save = view.heroes[memberId]
-			MenuKit.showArt(card.art, memberId, true, true)
+			MenuKit.showArt(card.art, memberId, true, true, if save then save.skin else nil)
 			card.nameLabel.Text = string.upper(member.name)
 			card.nameLabel.TextColor3 = COLORS.White
 			card.infoLabel.Text =

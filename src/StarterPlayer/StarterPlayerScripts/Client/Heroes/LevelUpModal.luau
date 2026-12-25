@@ -10,7 +10,7 @@ local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -140,7 +140,7 @@ local function refresh(popup: LevelUpModal)
 		return
 	end
 
-	local art = SpriteSheets.heroes[heroId]
+	local art = HeroArt.of(heroId, hero.ascended, hero.skin)
 	popup.portrait.Image = if art then art.card.image else ""
 	SuperheroTheme.styleRarityRim(popup.rimGradient, def.rarity)
 	SuperheroTheme.styleRarityPlate(popup.plateGradient, def.rarity)
@@ -155,7 +155,7 @@ local function refresh(popup: LevelUpModal)
 	local maxed = level >= HeroStats.MAX_LEVEL
 	local toNext = HeroStats.xpToNext(level)
 	local xp = hero.xp
-	local gear = EmblemStats.heroBonus(view.gear, view.emblems, heroId, hero.bondLevel)
+	local gear = EmblemStats.heroBonus(view.gear, view.emblems, heroId, hero.bondLevel, hero.skin)
 	local curStats = HeroStats.stats(heroId, level, hero.grade, gear, hero.ascended)
 
 	if maxed then

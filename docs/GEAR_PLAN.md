@@ -559,7 +559,7 @@ RD5 registered them in `GearDefinitions`. The gear checker now requires all 190 
 - **Complementing the heroes with the same sheets** (decided 8):
   - Deceptive God Blinds, and his Scepter deals more to Blinded enemies.
   - Mad Robot upgrades on his ultimate, and none of his set does.
-  - Dr Demice Weakens and Seals, and his set Armor breaks and Slows instead.
+  - Dr Demise Weakens and Seals, and his set Armor breaks and Slows instead.
   - Gauntlet Titan's own passive lights one stone a wave for the team; his gauntlet fires a stone
     on every 4th attack, for the wearer and its target. The same stones, a different rule. That's
     the one closeness, kept because the gauntlet is the stones.
@@ -720,15 +720,15 @@ as an extra.
 
 | Stat | Main on weapons | Main on armor | Main on accessories | Favored extra on | Can roll on |
 |---|---|---|---|---|---|
-| HP | 0 | 85 | 13 | 4 | weapon, accessory |
-| ATK | 102 | 0 | 15 | 13 | armor, accessory |
+| HP | 0 | 87 | 13 | 4 | weapon, accessory |
+| ATK | 104 | 0 | 15 | 13 | armor, accessory |
 | SPEED | 0 | 0 | 7 | 18 | weapon, armor, accessory |
-| CRIT | 0 | 0 | 15 | 27 | weapon, armor, accessory |
+| CRIT | 0 | 0 | 15 | 29 | weapon, armor, accessory |
 | CRIT DMG | 0 | 0 | 3 | 24 | weapon, accessory |
 | ENERGY | 0 | 0 | 10 | 30 | weapon, armor, accessory |
-| SPECIAL | 0 | 0 | 8 | 39 | weapon, accessory |
-| LIFESTEAL | 0 | 0 | 1 | 12 | weapon, armor, accessory |
-| DEFENSE | 0 | 0 | 4 | 29 | armor, accessory |
+| SPECIAL | 0 | 0 | 9 | 40 | weapon, accessory |
+| LIFESTEAL | 0 | 0 | 1 | 13 | weapon, armor, accessory |
+| DEFENSE | 0 | 0 | 4 | 30 | armor, accessory |
 | DODGE | 0 | 1 | 4 | 12 | armor, accessory |
 
 <!-- COVERAGE END -->
@@ -1222,6 +1222,16 @@ against the passive's budget.
 | Demise's Mask ★ | Armor | Divine | +25.6% HP, 5 random (often LIFESTEAL) | **Doom's Retort.** Whenever an enemy uses its special, Doom answers: a lightning pillar strikes it for 2.2x attack and Armor breaks it 20% for 3 s, and every hero gets 2 energy. | 24.0 of 23 (a guess: one enemy special a round) |
 | Demise's Plate ★ | Armor | Secret | +24.6% HP, 4 random (often DEFENSE) | **Doombot.** Once a battle, when it falls, it was a Doombot all along: the real one steps in 2 s later with 50% of its max HP. It also gives +4% max HP. | 19.0 of 19 (a guess: what a revive is worth) |
 | Demise's Amulet ★ | Accessory | Secret | +24.6% SPECIAL, 4 random (often CRIT) | **Emerald Malice.** It deals 9% more damage for each debuff on its target, up to 4. | 18.0 of 19 (a guess: 2 debuffs on its target on average) |
+
+### Limited event · Emperor God (built in EG4)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Emperor's Hand ★ | Weapon | Mythic | +20.6% ATK, 3 random (often CRIT) | **Golden Lightning.** Each attack arcs to the enemy nearest its target for 0.35x attack (or strikes its target again when it's alone). | 15.8 of 15 |
+| Emperor's Scepter ★ | Weapon | Mythic | +20.6% ATK, 3 random (often SPECIAL) | **Divine Arts.** It deals 20% more damage, but each of its attacks burns 1% of its max HP (never below 10%). | 14.6 of 15 |
+| Mask of the Emperor God ★ | Armor | Divine | +25.6% HP, 5 random (often LIFESTEAL) | **Emperor's Retort.** Whenever an enemy uses its special, the Emperor answers: a lightning pillar strikes it for 2.2x attack and Armor breaks it 20% for 3 s, and every hero gets 2 energy. | 24.0 of 23 (a guess: one enemy special a round) |
+| Emperor's Regalia ★ | Armor | Secret | +24.6% HP, 4 random (often DEFENSE) | **Immortal Emperor.** Once a battle, when it falls, it was only a decoy: the real one steps in 2 s later with 50% of its max HP. It also gives +4% max HP. | 19.0 of 19 (a guess: what a revive is worth) |
+| Golden Crescent ★ | Accessory | Secret | +24.6% SPECIAL, 4 random (often CRIT) | **Imperial Malice.** It deals 9% more damage for each debuff on its target, up to 4. | 18.0 of 19 (a guess: 2 debuffs on its target on average) |
 
 <!-- ITEMS END -->
 
@@ -1774,6 +1784,36 @@ against the passive's budget.
 - **What it does at best S:** Emerald chains bind the enemy with the most HP for 4 s: it's Slowed 40% and Armor broken 20%. Cooldown 14 s.
 - **Price:** 6.1 BP of 6.4 (5.5 BP a round over its cooldown).
 - **Look:** A green sigil (Dr Demise's raid sheet, row 3) closes on the strongest enemy and green lightning (row 2) binds it until the chains fade.
+
+#### Emperor's Hand: Emperor's Dominion
+
+- **What it does at best S:** A great rune circle opens under the enemies and three lightning pillars march across it: every enemy on the screen takes 2.2x attack. Cooldown 20 s.
+- **Price:** 7.3 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Doom's Dominion's scene (Dr Demise's set) with its green turned to ivory and gold.
+
+#### Emperor's Scepter: Pillar of Judgement
+
+- **What it does at best S:** A rune circle opens under the enemy with the most HP; 2 s later a lightning pillar erupts from it: 4.5x attack. Cooldown 12 s.
+- **Price:** 4.5 BP of 4.5 (4.5 BP a round over its cooldown).
+- **Look:** Rune Pillar's scene (Dr Demise's set) with its green turned to ivory and gold.
+
+#### Mask of the Emperor God: Godhood Unleashed
+
+- **What it does at best S:** It rises in the great rune circle: lightning strikes every enemy on the screen for 1.5x attack, and every hero deals 20% more damage (Might) for 6 s. Cooldown 24 s.
+- **Price:** 12.8 BP of 13.0 (6.5 BP a round over its cooldown).
+- **Look:** Doom Unleashed's scene (Dr Demise's set) with its green turned to ivory and gold.
+
+#### Emperor's Regalia: Golden Aegis
+
+- **What it does at best S:** A golden force field wraps the team: every hero gets a Shield of 11% of its max HP and Reflect 20% for 4 s. Cooldown 18 s.
+- **Price:** 8.2 BP of 8.2 (5.5 BP a round over its cooldown).
+- **Look:** Force Field's scene (Dr Demise's set) with its green turned to ivory and gold.
+
+#### Golden Crescent: Chains of Heaven
+
+- **What it does at best S:** Golden chains bind the enemy with the most HP for 4 s: it's Slowed 40% and Armor broken 20%. Cooldown 14 s.
+- **Price:** 6.1 BP of 6.4 (5.5 BP a round over its cooldown).
+- **Look:** Chains of Doom's scene (Dr Demise's set) with its green turned to ivory and gold.
 
 #### Omega Resonance Cannon: White Noise
 

@@ -119,7 +119,7 @@ local function buildCard(body: Frame, view: PlayerDataTypes.PlayerView, hours: n
 			9,
 			C.Gold
 		)
-		Kit.showHeroBadge(badge, heroId, hero ~= nil and hero.ascended == true)
+		Kit.showHeroBadge(badge, heroId, hero ~= nil and hero.ascended == true, nil, if hero then hero.skin else nil)
 	end
 	return stage, scales, loops
 end

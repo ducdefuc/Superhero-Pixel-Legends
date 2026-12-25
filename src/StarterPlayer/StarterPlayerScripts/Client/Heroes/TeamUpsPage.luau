@@ -562,7 +562,7 @@ local function styleCard(card: Card, view: PlayerView, team: { string })
 		local heroId = teamUp.heroes[index]
 		local hero = view.heroes[heroId]
 		local ascended = hero ~= nil and hero.ascended
-		local art = HeroArt.of(heroId, ascended)
+		local art = HeroArt.of(heroId, ascended, if hero then hero.skin else nil)
 		if art ~= side.art then
 			side.art = art
 			side.pose = nil

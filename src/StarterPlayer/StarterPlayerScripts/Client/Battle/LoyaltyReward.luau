@@ -11,6 +11,7 @@ local Scene = require(script.Parent.Parent.Heroes.AscendScene)
 local Config = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
 local Icons = require(ReplicatedStorage.Features.UI.UiIcons)
+local BattleLayout = require(script.Parent.BattleLayout)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
 local Sound = require(script.Parent.Parent.Audio.SoundPlayer)
 local Kit = require(script.Parent.Parent.More.MoreKit)
@@ -22,6 +23,8 @@ local LoyaltyReward = {}
 export type Controller = {
 	close: () -> (),
 	setClaim: (string?) -> (),
+	-- A limited event's button has the shortcut's place (LimitedButton): it goes under it.
+	setLowered: (boolean) -> (),
 }
 
 local function label(parent: Instance, name: string, str: string, tint: Color3, p: UDim2, s: UDim2, left: boolean?)
@@ -39,7 +42,7 @@ local function icon(parent: Instance, name: string, src: string, x: number, y: n
 	return img
 end
 
-local function meter(parent: Instance, p: UDim2, s: UDim2, compact: boolean?)
+local function meter(parent: Instance, p: UDim2, s: UDim2)
 	local bar = Theme.meter({
 		name = "Progress",
 		parent = parent,
@@ -51,27 +54,25 @@ local function meter(parent: Instance, p: UDim2, s: UDim2, compact: boolean?)
 		zIndex = 12,
 	})
 	-- A recessed, striped track with the step count on its own metal plate.
-	-- Both the HUD and the window use the same fill and completion colors.
 	bar.track.ClipsDescendants = false
 	bar.track.BackgroundColor3 = C.White
 	Theme.triGradient(bar.track, C.Ink, C.SteelDeep, C.Inset)
 	local stripes = Kit.frame("Stripes", at(0, 0), at(1, 1), bar.track, 3)
 	stripes.ClipsDescendants = true
-	local count = if compact then 8 else 16
-	for i = 0, count do
-		local stripe = Kit.frame("Stripe", at(i / count, 0.5), at(0.42 / count, 1.8), stripes)
+	for i = 0, 16 do
+		local stripe = Kit.frame("Stripe", at(i / 16, 0.5), at(0.42 / 16, 1.8), stripes)
 		stripe.AnchorPoint = Vector2.new(0.5, 0.5)
 		stripe.Rotation = 26
 		stripe.BackgroundColor3 = C.Ink
 		stripe.BackgroundTransparency = 0.8
 	end
-	local border = Theme.cardBevel(bar.track, Icons.Slices.Raid.Steel, 4, if compact then 0.16 else 0.36)
-	local plate = Kit.frame("Counter", at(0.5, 0.5), at(if compact then 0.42 else 0.205, 1.12), bar.track, 5)
+	local border = Theme.cardBevel(bar.track, Icons.Slices.Raid.Steel, 4, 0.36)
+	local plate = Kit.frame("Counter", at(0.5, 0.5), at(0.205, 1.12), bar.track, 5)
 	plate.AnchorPoint = Vector2.new(0.5, 0.5)
 	plate.BackgroundTransparency = 0
 	plate.BackgroundColor3 = C.White
 	Theme.triGradient(plate, C.PlateTop, C.Inset, C.Ink)
-	Theme.cardBevel(plate, Icons.Slices.Raid.Gold, 1, if compact then 0.15 else 0.36)
+	Theme.cardBevel(plate, Icons.Slices.Raid.Gold, 1, 0.36)
 	local counter = bar.label :: TextLabel
 	counter.ZIndex = 6
 	counter.Size = at(plate.Size.X.Scale * 0.82, 0.7)
@@ -130,7 +131,10 @@ local function shine(parent: Instance, x: number, y: number, diameter: number)
 	end
 end
 
--- Keep clear of the rows at the top right (ADMIN is the lowest) and the bottom recruit portal.
+-- As big as RECRUIT (BattleLayout.SIDE_PICTURE), and clear of it and of the rows at the top right (ADMIN is the
+-- lowest). While a limited event's button has its place, it goes under that one.
+local HEIGHT = 0.16
+local PLACE, LOW_PLACE = at(0.99, 0.35), at(0.99, 0.58)
 local function shortcut(hud: Frame)
 	local button = Instance.new("TextButton")
 	button.Name = "FreeHero"
@@ -138,27 +142,32 @@ local function shortcut(hud: Frame)
 	button.Text = ""
 	button.AnchorPoint = Vector2.new(1, 0.5)
 	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	button.Size = at(0.18, 0.21)
-	button.Position = at(0.99, 0.36)
+	button.Size = at(BattleLayout.SIDE_WIDTH, HEIGHT)
+	button.Position = PLACE
 	button.ZIndex = 5
 	button.Visible = false
 	button.Parent = hud
 
-	local illuminate = shine(button, 0.5, 0.365, 1.86)
-	local halo = icon(button, "Highlight", "rbxasset://textures/particles/sparkles_main.dds", 0.5, 0.365, 1.9, 1.9, 4)
+	local art = Kit.frame("Art", at(0.5, 0.36), at(1, 1), button, 1)
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	art.Size = at(BattleLayout.SIDE_PICTURE / HEIGHT, BattleLayout.SIDE_PICTURE / HEIGHT)
+	local illuminate = shine(art, 0.5, 0.5, 2.9)
+	local halo = icon(art, "Highlight", "rbxasset://textures/particles/sparkles_main.dds", 0.5, 0.5, 2.8, 2.8, 4)
 	halo.ResampleMode = Enum.ResamplerMode.Default
 	halo.ImageColor3 = C.Gold
-	local flare = pulse(halo, 0.85, { Size = at(2.65, 2.65) })
-	local glint = icon(button, "Glint", Icons.Spark, 0.79, 0.116, 0.11, 0.11, 7)
-	local twinkle = pulse(glint, 0.71, { Size = at(0.23, 0.23) })
-	local gift = icon(button, "Gift", Icons.MoreMenu.Rewards, 0.5, 0.39, 0.71, 0.58, 6)
-	local float = pulse(gift, 0.85, { Position = at(0.5, 0.325), Rotation = -6 })
-	local sparkle = icon(button, "Spark", Icons.Spark, 0.186, 0.23, 0.19, 0.19, 7)
-	icon(button, "Spark", Icons.Spark, 0.843, 0.48, 0.14, 0.14, 7)
+	local flare = pulse(halo, 0.85, { Size = at(3.9, 3.9) })
+	local glint = icon(art, "Glint", Icons.Spark, 0.96, 0, 0.17, 0.17, 7)
+	local twinkle = pulse(glint, 0.71, { Size = at(0.36, 0.36) })
+	-- The picture has a margin of its own, so its box is a little bigger.
+	local gift = icon(art, "Gift", Icons.MoreMenu.Rewards, 0.5, 0.54, 1.1, 1.1, 6)
+	local float = pulse(gift, 0.85, { Position = at(0.5, 0.45), Rotation = -6 })
+	local sparkle = icon(art, "Spark", Icons.Spark, 0, 0.2, 0.3, 0.3, 7)
+	icon(art, "Spark", Icons.Spark, 1.04, 0.67, 0.22, 0.22, 7)
 	local blink = pulse(sparkle, 0.66, { ImageTransparency = 0.85 })
-	local title = label(button, "Caption", "FREE HERO", C.GoldLight, at(-0.02, 0.62), at(1.04, 0.17))
+	local tall = BattleLayout.SIDE_TITLE / HEIGHT
+	local title = label(button, "Caption", "FREE HERO", C.GoldLight, at(0, 1 - tall), at(1, tall))
 	title.Rotation = -4
-	local progress = meter(button, at(0.06, 0.83), at(0.88, 0.146), true)
 	button:GetPropertyChangedSignal("Visible"):Connect(function()
 		illuminate(button.Visible)
 		for _, tween in { float, blink, twinkle, flare } do
@@ -169,7 +178,7 @@ local function shortcut(hud: Frame)
 			end
 		end
 	end)
-	return button, progress
+	return button
 end
 
 local function rewardCard(parent: Frame)
@@ -301,7 +310,7 @@ type Action = "Prompt" | "Group" | "Like" | "Claim"
 
 function LoyaltyReward.create(hud: Frame, menuLayer: Frame, revealLayer: Frame, onOpen: () -> ()): Controller
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Rewards") :: RemoteEvent
-	local button, hudProgress = shortcut(hud)
+	local button = shortcut(hud)
 	local modal =
 		Theme.modal({ name = "Loyalty", title = "LOYALTY REWARDS", parent = menuLayer, size = at(0.79, 0.78) })
 	Theme.cardBevel(modal.panel.root, Icons.Slices.Raid.Gold, 8, 0.92)
@@ -324,7 +333,6 @@ function LoyaltyReward.create(hud: Frame, menuLayer: Frame, revealLayer: Frame, 
 		local joined = completed >= 1
 		local done = completed == 2
 		local ready = done and not busy and not claimed
-		hudProgress(completed)
 		progress(completed)
 		groupRing(if joined then 1 else 0)
 		likeRing(if done then 1 else 0)
@@ -522,7 +530,10 @@ function LoyaltyReward.create(hud: Frame, menuLayer: Frame, revealLayer: Frame, 
 		end
 	end)
 	refresh()
-	return { close = close, setClaim = setClaim }
+	local function setLowered(low: boolean)
+		button.Position = if low then LOW_PLACE else PLACE
+	end
+	return { close = close, setClaim = setClaim, setLowered = setLowered }
 end
 
 return LoyaltyReward

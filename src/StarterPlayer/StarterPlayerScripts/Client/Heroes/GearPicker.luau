@@ -466,7 +466,13 @@ local function styleTile(tile: Tile, piece: GearSave, heroId: string, view: Play
 	local wornHero = if piece.hero ~= "" then piece.hero else nil
 	local heroSave = if wornHero then view.heroes[wornHero] else nil
 	local border = if piece.hero == heroId then COLORS.EmeraldLight else COLORS.Cyan
-	MenuKit.showHeroBadge(tile.heroBadge, wornHero, if heroSave then heroSave.ascended else nil, border)
+	MenuKit.showHeroBadge(
+		tile.heroBadge,
+		wornHero,
+		if heroSave then heroSave.ascended else nil,
+		border,
+		if heroSave then heroSave.skin else nil
+	)
 	tile.wornBadge.Visible = piece.hero == heroId
 	tile.wornBy.Text = if piece.hero ~= "" and piece.hero ~= heroId then `ON {heroName(piece.hero)}` else ""
 	local grade = GearStats.grade(piece.quality)
@@ -1112,7 +1118,8 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 		details.heroBadge,
 		wornHero,
 		if heroSave then heroSave.ascended else nil,
-		if wornHere then COLORS.EmeraldLight else COLORS.Gold
+		if wornHere then COLORS.EmeraldLight else COLORS.Gold,
+		if heroSave then heroSave.skin else nil
 	)
 	if wornHere then
 		details.kindText.Text = "EQUIPPED"

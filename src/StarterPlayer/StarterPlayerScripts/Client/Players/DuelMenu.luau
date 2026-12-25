@@ -12,6 +12,7 @@ local Stats = require(F.Heroes.HeroStats)
 local Heroes = require(F.Heroes.HeroDefinitions)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
 local Sheets = require(F.Sprites.SpriteSheets)
+local Skins = require(F.Skins.Skins)
 local Art = require(F.Sprites.HeroArt)
 local Icons = require(F.UI.UiIcons)
 local Client = script.Parent.Parent
@@ -224,7 +225,7 @@ local function portrait(parent: Frame, hero: any, x: number, y: number, w: numbe
 	local rim = Theme.cardBevel(card, Icons.Slices.Raid.Steel, 9, 0.32)
 	Theme.rarityTrim(rim, Heroes[hero.defId].rarity)
 	local image = Kit.portrait("Portrait", at(0.065, 0.055), at(0.87, 0.86), card, false)
-	local art = Art.of(hero.defId, hero.ascended)
+	local art = Art.of(hero.defId, hero.ascended, hero.skin)
 	image.Image = if art then art.icon.image else ""
 	image.ZIndex = 8
 	return card, image
@@ -853,7 +854,9 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			end
 		end
 		local mirrorHero = leap.mirror
-		local reflected = if mirrorHero then Art.of(mirrorHero.info.defId, mirrorHero.info.ascended) else nil
+		local reflected = if mirrorHero
+			then Art.of(mirrorHero.info.defId, mirrorHero.info.ascended, mirrorHero.info.skin)
+			else nil
 		local sceneEffects = if mirrored then mirrorEffects.virtual else effects
 		local sceneGround = if mirrored then mirrorGround.virtual else ground
 		local heroFront = Fighter.front(hero)
@@ -862,6 +865,7 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		end
 		local scene: FighterScene.Scene = {
 			hand = leap.hand,
+			skin = hero.info.skin,
 			mirrorIcon = if reflected then Fighter.imageArt(reflected.icon, 0.96) else nil,
 			mirrorColor = if mirrorHero then mirrorHero.color else nil,
 			source = hero.info.id,
@@ -2035,15 +2039,14 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			Sound.play(if decoyAt then "hit_mirage_dodge" else "hit_miss")
 			Fx.number(effects, decoyAt or Fighter.center(view), "MISS", C.White, false)
 		elseif e.kind == "UltimateStart" then
-			local def = Heroes[view.info.defId]
 			local ult = Stats.ultimateOf(view.info.defId, view.info.ascended)
-			local art = Art.of(view.info.defId, view.info.ascended)
+			local art = Art.of(view.info.defId, view.info.ascended, view.info.skin)
 			Fighter.ultimatePose(view, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 			Sound.play("battle_ult_cutin", { force = true })
 			CutIn.play(cutInLayer, {
 				title = ult.name,
 				subtitle = Stats.displayName(view.info.defId, view.info.ascended),
-				color = def.color,
+				color = Skins.color(view.info.defId, view.info.skin),
 				duration = BattleConfig.ULTIMATE_PAUSE,
 				picture = if art then art.card.image else nil,
 				pictureSize = if art then art.card.size else nil,

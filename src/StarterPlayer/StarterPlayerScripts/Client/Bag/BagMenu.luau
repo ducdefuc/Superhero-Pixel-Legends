@@ -559,7 +559,13 @@ local function styleTile(tile: Tile, entry: Entry, view: PlayerView, selected: b
 	if heroBadge then
 		local heroId = if piece and piece.hero ~= "" then piece.hero else nil
 		local heroSave = if heroId then view.heroes[heroId] else nil
-		MenuKit.showHeroBadge(heroBadge, heroId, if heroSave then heroSave.ascended else nil)
+		MenuKit.showHeroBadge(
+			heroBadge,
+			heroId,
+			if heroSave then heroSave.ascended else nil,
+			nil,
+			if heroSave then heroSave.skin else nil
+		)
 	end
 	tile.wornBy.Text = if piece and piece.hero ~= "" then `ON {BagArt.heroName(piece.hero)}` else ""
 	local markBox, markTick = tile.markBox, tile.markTick
@@ -1281,7 +1287,13 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.levelBadgeText.TextColor3 = if level > GearConfig.GEM_LEVELS then COLORS.CyanLight else COLORS.GoldLight
 		local equippedHero = if piece.hero ~= "" then piece.hero else nil
 		local heroSave = if equippedHero and menu.view then menu.view.heroes[equippedHero] else nil
-		MenuKit.showHeroBadge(details.heroBadge, equippedHero, if heroSave then heroSave.ascended else nil)
+		MenuKit.showHeroBadge(
+			details.heroBadge,
+			equippedHero,
+			if heroSave then heroSave.ascended else nil,
+			nil,
+			if heroSave then heroSave.skin else nil
+		)
 		if equippedHero then
 			details.kindText.Text = `ON {BagArt.heroName(equippedHero)}`
 			details.kindText.TextColor3 = COLORS.CyanLight

@@ -1,5 +1,5 @@
 --!strict
--- Dr Demice's Doom's Judgement (a Big Divine set piece, 2026-12-13; the kind keeps Emerald Hex's
+-- Dr Demise's Doom's Judgement (a Big Divine set piece, 2026-12-13; the kind keeps Emerald Hex's
 -- name): he raises his hands (his ultimate pose), green fire and small sigils burning on them, and
 -- the screen sinks into a dark green veil while embers stream up from his hands. A huge rune circle
 -- opens in the sky over the battlefield, an inner ring turning against it, emerald lightning
@@ -8,9 +8,10 @@
 -- a ring of runes sweeps out across the whole ground, chunks of rock fly, and as the blast reaches
 -- each enemy on the screen a pillar of green fire erupts under it (its hit). Then the circle in the
 -- sky spins shut into a point of light, embers drift down and the veil lifts. He stays in his
--- place. Pieces: from his old sheet meteor, core, flame, ground, splash, star, sparkle, chunk,
+-- place. Emperor God throws it the other way, at the heroes (Boss). Pieces: from his old sheet meteor, core, flame, ground, splash, star, sparkle, chunk,
 -- chunk2; from his redrawn sheet skyRune, innerRune, crown, pillarA to pillarC, quake, fireRing,
--- boltA, boltB, nova, burst, handSigil, ember.
+-- boltA, boltB, nova, burst, handSigil, ember. In his Emperor God skin every piece comes from its
+-- sheet, in gold, and so do the veil and the flash (LOOKS).
 
 local BattleLayout = require(script.Parent.BattleLayout)
 local FX = require(script.Parent.FighterScene)
@@ -24,10 +25,14 @@ local LIFETIME = 2.95
 local POSE_TIME = 2.5
 -- His raised hands in his ultimate pose, in his heights from his feet.
 local HANDS = { Vector2.new(-0.44, 0.76), Vector2.new(0.3, 0.78) }
--- The veil: its color, how dark it settles, and the flash when the meteor lands.
-local VEIL = Color3.fromRGB(4, 34, 14)
+-- The veil and the flash when the meteor lands: their colors, his own and in each skin, and how dark
+-- the veil and how bright the flash get.
+type Look = { veil: Color3, flash: Color3 }
+local LOOK: Look = { veil = Color3.fromRGB(4, 34, 14), flash = Color3.fromRGB(150, 255, 170) }
+local SKIN_LOOKS: { [string]: Look } = {
+	EmperorGod = { veil = Color3.fromRGB(30, 20, 6), flash = Color3.fromRGB(255, 232, 150) },
+}
 local VEIL_TRANSPARENCY = 0.42
-local FLASH = Color3.fromRGB(150, 255, 170)
 local FLASH_TRANSPARENCY = 0.68
 -- The rune circle in the sky: centered over the enemies' middle, a little behind the line, its
 -- middle this high on the canvas (no lower).
@@ -53,9 +58,14 @@ local CLOSE_TIME = 0.35
 local LIFT_AT = 2.25
 local EMBERS = 14
 
-local EmeraldHex = {}
+-- When the meteor leaves the circle, and when it lands, for what a boss's scene adds.
+local EmeraldHex = { EMERGE = EMERGE, LANDED = LANDED }
 
-function EmeraldHex.play(scene: Scene)
+-- A boss casts it from the right (EmperorScenes): what burns on his hands is mirrored, the circle opens
+-- at `circle` instead of over his targets, and each pillar rises under its hero wherever a dash took it.
+export type Boss = { circle: UDim2 }
+
+function EmeraldHex.play(scene: Scene, boss: Boss?)
 	local pieces = scene.pieces
 	local sky = FX.holder(scene.groundLayer, "EmeraldHexSky", LIFETIME)
 	local front = FX.holder(scene.effectLayer, "EmeraldHex", LIFETIME)
@@ -64,19 +74,20 @@ function EmeraldHex.play(scene: Scene)
 	scene.holdPose(POSE_TIME)
 
 	local impact = FX.middleFeet(scene)
-	local runeAt = UDim2.fromScale(impact.X.Scale + RUNE_BACK, RUNE_Y)
+	local runeAt = if boss then boss.circle else UDim2.fromScale(impact.X.Scale + RUNE_BACK, RUNE_Y)
 
 	-- The veil, and the flash when it lands.
-	local veil = FX.shade(sky, VEIL)
+	local look = (if scene.skin then SKIN_LOOKS[scene.skin] else nil) or LOOK
+	local veil = FX.shade(sky, look.veil)
 	FX.tween(veil, 0.35, { BackgroundTransparency = VEIL_TRANSPARENCY })
 	FX.tweenLater(LIFT_AT, veil, 0.5, { BackgroundTransparency = 1 })
-	local flash = FX.shade(sky, FLASH)
+	local flash = FX.shade(sky, look.flash)
 	FX.tweenLater(LANDED, flash, 0.05, { BackgroundTransparency = FLASH_TRANSPARENCY })
 	FX.tweenLater(LANDED + 0.08, flash, 0.35, { BackgroundTransparency = 1 })
 
 	-- Green fire and sigils on his hands, embers streaming up from them into the sky.
 	for side, at in HANDS do
-		local hand = FX.fromFeet(scene.hero.feet, height, at)
+		local hand = FX.fromFeet(scene.hero.feet, height, if boss then Vector2.new(-at.X, at.Y) else at)
 		local flame = pieces.flame
 		if flame then
 			local fire = FX.image("Flame", flame, 4, front)
@@ -277,27 +288,38 @@ function EmeraldHex.play(scene: Scene)
 	local pillars = { pieces.pillarA, pieces.pillarB, pieces.pillarC }
 	for index, spot in scene.targets do
 		local at = math.min(LANDED + math.abs(spot.feet.X.Scale - impact.X.Scale) / BLAST_SPEED, LAST_HIT)
-		FX.rise(
-			front,
-			"Pillar",
-			pillars[(index - 1) % #pillars + 1],
-			spot.feet + UDim2.fromScale(0, spot.height * 0.08),
-			at,
-			{
-				rise = 0.12,
-				hold = 0.25,
-				sink = 0.25,
-			},
-			4
-		)
-		FX.pop(front, "Splash", pieces.splash, spot.feet, at, {
-			from = 0.4,
-			to = 1.3,
-			time = 0.45,
-			anchor = Vector2.new(0.5, 1),
-			zIndex = 5,
-		})
-		FX.pop(front, "Star", pieces.star, spot.center, at + 0.03, { from = 0.5, to = 1.4, time = 0.3, zIndex = 5 })
+		local function erupt(feet: UDim2, center: UDim2, delay: number)
+			FX.rise(
+				front,
+				"Pillar",
+				pillars[(index - 1) % #pillars + 1],
+				feet + UDim2.fromScale(0, spot.height * 0.08),
+				delay,
+				{
+					rise = 0.12,
+					hold = 0.25,
+					sink = 0.25,
+				},
+				4
+			)
+			FX.pop(front, "Splash", pieces.splash, feet, delay, {
+				from = 0.4,
+				to = 1.3,
+				time = 0.45,
+				anchor = Vector2.new(0.5, 1),
+				zIndex = 5,
+			})
+			FX.pop(front, "Star", pieces.star, center, delay + 0.03, { from = 0.5, to = 1.4, time = 0.3, zIndex = 5 })
+		end
+		local root = spot.root
+		if boss and root then
+			FX.after(front, at, function()
+				local feet = if root.Parent then root.Position else spot.feet
+				erupt(feet, feet - UDim2.fromScale(0, spot.height / 2), 0)
+			end)
+		else
+			erupt(spot.feet, spot.center, at)
+		end
 		FX.after(front, at, function()
 			for _, hit in FX.hitsOn(scene, index) do
 				hit.land()

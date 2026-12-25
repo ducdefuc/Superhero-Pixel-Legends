@@ -247,7 +247,7 @@ Until the owner says otherwise, the plan's decisions stand.
   | Mutant (8) | Beasto, Claw Mutant, Deathpool, Laser Eye, Mind Professor, Professor Magnet, Steel Mutant, Storm Mutant |
   | Skill (17) | Agent Hero, Akoya, Arrow Hero, Bosspin*, Cold Soldier, Cowseye*, Cross Skeleton*, Dare Demon, Death Monger, Empathy Alien, Jobmaster*, Mpaku, Nicholas Furios, Panther Hero, Ring Hero, Stone Giant, Winged Hero |
   | Science (13) | Angry Hero, Electric*, Flame Hero, Gravelman*, Invisible Hero, Mister Positive*, Rino*, Rock Hero, Shield Hero, Speedy Silver, Spider Hero, Stinger*, Stretchy Hero |
-  | Mystic (5) | Deceptive God, Dr Demice, Ebony Mao*, Red Witch, Sorcerer Hero |
+  | Mystic (5) | Deceptive God, Dr Demise, Ebony Mao*, Red Witch, Sorcerer Hero |
 
   Every character sheet has an origin (checked against `src/assets` on 2026-12-10). The sheets in
   `Ascended_Heroes` are awakened forms of heroes in the table, so they share their hero's origin.
@@ -471,7 +471,7 @@ Until the owner says otherwise, the plan's decisions stand.
 
 - Menu buttons down the left: PLAY, HEROES, BAG, PETS, GUILD, MORE, SHOP, each with a red dot when
   something waits; SUMMON with a LIMITED! tag at the bottom right. Ours has PLAY, HEROES, BAG, PETS and SUMMON.
-- The wave panel also shows team power, and the gem counter has a + that opens the shop.
+- The wave panel also shows team power, and the Infinity Gem counter has a + that opens the shop.
 - Hero cards show the element (our origin) and class icons, the crest, stars, level, HP and TAP: ULT!.
 - **MORE:** Rewards, Codes, Settings (music, sound, speed, effects), Help, Leaderboards, Auction
   house and Friends (coming soon).
@@ -1256,7 +1256,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   Imp's pumpkin), the burst 0.9 tall. The first seven Tanks are unchanged.
 - **Re-picked:** Akoya (gold star burst), Deathpool (red slash), God Killer (bigger dark crescent),
   Invisible Warrior (red-orange burst), Spider Hero and Stretchy Hero (fuller crescents); shots
-  swapped for bigger ones for Empathy Alien, Invisible Hero (force blast only), Conqueror, Dr Demice,
+  swapped for bigger ones for Empathy Alien, Invisible Hero (force blast only), Conqueror, Dr Demise,
   Flame Hero, Galaxy Lord, Laser Eye, Mad Robot and Metal Hero (repulsor only). Every ranged hero
   got a burst from its own sheet in its own colors. Shukri's and Metal Hero's bursts reuse a piece
   of their ultimate (the sheets have no other); that can change when the ultimates are redone.
@@ -1311,7 +1311,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 ### Five more ultimates redone (part of step 6, 2026-12-09)
 
 - **Owner's list and concepts:** Death Monger leaps into the air up close and throws the daggers;
-  Deathpool teleports to every enemy one by one; Metal Hero fires a beam from his chest; Dr Demice
+  Deathpool teleports to every enemy one by one; Metal Hero fires a beam from his chest; Dr Demise
   brings down a giant green meteor; Mad Robot fires a giant beam from his chest. Each fits what the
   ultimate already does in battle, so the server side is unchanged.
 - **Death Monger, Blade Volley** (`DaggerVolley.luau`): he leaps high up close to the enemies with a
@@ -1325,7 +1325,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 - **Metal Hero, Pulse Barrage** (`PulseBarrage.luau`, new): his jets lift him off the ground with
   thrust rings dropping away, sparks stream into his chest, and a blue beam fires from it into the
   toughest enemy, swelling and blasting it once per hit; then he sets down.
-- **Dr Demice, Emerald Hex** (`EmeraldHex.luau`, new): green fire and runes on his raised hands, a
+- **Dr Demise, Emerald Hex** (`EmeraldHex.luau`, new): green fire and runes on his raised hands, a
   rune circle opens in the sky and a giant green meteor falls out of it onto the middle of the
   enemies: a pillar of green fire, the ground erupting, a shockwave ring, flying rock, and green
   fire under each enemy as the blast reaches it (its hit).
@@ -1333,7 +1333,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   ground cracks and rocks lift around him, then a giant red beam blasts from his chest into the
   toughest enemy, flickering as it holds, with a huge explosion (the hit), cracks under the enemy
   and smaller explosions until it dies down.
-- Metal Hero, Dr Demice and Mad Robot had no animation before (only the general flash); their comic
+- Metal Hero, Dr Demise and Mad Robot had no animation before (only the general flash); their comic
   words are ZZZAP!, KA-BOOOM! and VRAAAAM!. `FighterScene.fromFeet` places a point on a pose from
   its feet in hero heights (a chest, a hand).
 - **Uploaded:** 49 images (these five heroes' ultimate pieces).
@@ -1971,7 +1971,7 @@ three times finer than the earlier batches' first cuts.
   | Mutant | Beasto | Deathpool | Claw Mutant, Steel Mutant, Laser Eye | Storm Mutant | Professor Magnet, Mind Professor | |
   | Skill | Agent Hero, Akoya, Arrow Hero, Nicholas Furios, Dare Demon, Mpaku | Death Monger, Cold Soldier, Winged Hero, Empathy Alien | Panther Hero, Stone Giant | Ring Hero | | |
   | Science | | Shield Hero, Speedy Silver | Spider Hero, Flame Hero, Stretchy Hero, Rock Hero | Angry Hero, Invisible Hero | | |
-  | Mystic | | | Deceptive God | Sorcerer Hero | Dr Demice, Red Witch | |
+  | Mystic | | | Deceptive God | Sorcerer Hero | Dr Demise, Red Witch | |
 
   That's Rare 12, Epic 11, Legendary 15, Mythic 10, Secret 5 and Divine 1: all 54 heroes.
 - **Villain sheets on the owner's sheet:** it also rates 22 characters that aren't playable heroes.
@@ -2869,7 +2869,7 @@ to stop closing when a tap misses a button.
   - Deathpool dragged from FRONT 1 onto BACK 2 swapped with Death Monger.
   - Panther Hero dragged from FRONT 2 onto the grid came off (3 / 4), and God Killer dragged onto
     the open slot filled it.
-  - SWAP on Dr Demice, then a tap on Death Monger: Dr Demice in FRONT 1. SWAP INTO TEAM on Mind
+  - SWAP on Dr Demise, then a tap on Death Monger: Dr Demise in FRONT 1. SWAP INTO TEAM on Mind
     Professor's details came back to the team with every slot on SWAP OUT; CANCEL left the team as
     it was.
   - The console showed no errors.
@@ -2912,8 +2912,8 @@ front of the screen".
     battle, the three heroes stood at x 38, 22 and 14, with nobody at 30, and the bottom bar showed
     three cards side by side.
   - EQUIP then put Gauntlet Titan in FRONT LEFT.
-  - SWAP on Dr Demice opened the screen. Picking Panther Hero (BACK RIGHT) showed 1,168 > 1,101
-    (-67). SWAP put Dr Demice in BACK RIGHT, and TEAM POWER read 1,101.
+  - SWAP on Dr Demise opened the screen. Picking Panther Hero (BACK RIGHT) showed 1,168 > 1,101
+    (-67). SWAP put Dr Demise in BACK RIGHT, and TEAM POWER read 1,101.
   - SWAP INTO TEAM in Mind Professor's details opened the screen over them. X closed only the pop-up
     and the team was unchanged. A second time, Mind Professor swapped in for Deathpool in FRONT
     RIGHT, and the details closed onto the team.
@@ -3692,7 +3692,7 @@ act has 46 stages: "Ten chapters an act".)
     ArrowRain, stronger with rarity) and their class's average stats at their rarity; sounds and
     bond titles use the defaults.
   - Rarities moved to the owner's list: Symbiote Vigilante Legendary, Invisible Hero Secret, Oracle
-    Secret, Dr Demice Divine, Mind Professor Mythic. Classes and origins already matched.
+    Secret, Dr Demise Divine, Mind Professor Mythic. Classes and origins already matched.
   - Nothing more to vault: every current hero is in the final list (Trunk King stays vaulted).
 - **One height for everyone** (owner, 2026-12-12: "Lets do everyone the same, i will later hand
   pick which ones need to be larger after i do manual review"): the 13 heroes with a `displayScale`
@@ -3978,7 +3978,7 @@ act has 46 stages: "Ten chapters an act".)
   - The TEST LAB can't show them: it holds the ability timers on purpose (it's for ultimates and
     pets).
 
-### Heroes: Big set pieces for Dr Demice and Professor Magnet (2026-12-13)
+### Heroes: Big set pieces for Dr Demise and Professor Magnet (2026-12-13)
 
 - **What it is:** the owner first kept both heroes' old scenes (good already), then asked for the
   Big set pieces their kit plans had (`KIT_PLAN.md`, their "Look" lines). Rules and numbers are
@@ -3995,7 +3995,7 @@ act has 46 stages: "Ten chapters an act".)
   redrawn sheet's sphere (3.6 of his heights) over the front enemies, kept wholly on the screen; it
   lifts, slams down and bursts apart, each struck enemy's hit front to back. The plates at the
   boots (BattleView's stun art) are unchanged.
-- **The art:** 34 new pieces (18 Dr Demice, mostly from his redrawn sheet through `extraEffects`;
+- **The art:** 34 new pieces (18 Dr Demise, mostly from his redrawn sheet through `extraEffects`;
   16 Professor Magnet from his redrawn sheet), uploaded through the main place.
 - **Checked** (main place, synced): StyLua and Selene; the TEST LAB fired both against 1, 3 and 5
   dummies with the team behind, no errors or warnings; one video each, checked frame by frame.
@@ -4037,7 +4037,7 @@ act has 46 stages: "Ten chapters an act".)
   124, 370.6k to 134, 618.5k to 149, 654.2k to 156, 939.5k to 159 and 992.7k to 164 (the owner's
   recording, 2026-12-13). Enemy HP and attack grow by 1.073 and 1.0455 a wave up to wave 39 (as
   before), 1.06 and 1.0375 from wave 40, and 1.105 and 1.065 from wave 115. Headless walls of the
-  proper squad (Gauntlet Titan, Athena, Dr Demice, Oracle), from wave 1 with two retries at a
+  proper squad (Gauntlet Titan, Athena, Dr Demise, Oracle), from wave 1 with two retries at a
   checkpoint, over two to four seeds:
 
   | Team | Power | Wall |
@@ -4194,7 +4194,8 @@ act has 46 stages: "Ten chapters an act".)
 - **Where:** the top-right corner (`BattleLayout.topRight`), rearranged after the reference game's
   (owner, 2026-12-23): the gems with a SETTINGS gear beside them (no longer a tile in MORE), and under
   them PLAYERS (with how many are in the server and the friends bonus, "+n% FRIEND BOOST") with
-  STATS as an icon beside it. ADMIN, for those who have it, is under STATS, then FREE HERO. The
+  STATS as an icon beside it. ADMIN, for those who have it, is under STATS, then FREE HERO (while a
+  limited event runs, LIMITED EVENT! has its place and FREE HERO is under that). The
   FRIENDS button is gone: INVITE FRIENDS is at the foot of the PLAYERS list. One drop-down is open
   at a time.
 - **PLAYERS** (`Client/Players/PlayersList`, `Server/Players/PlayersService`, the `Players` remote):

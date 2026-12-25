@@ -3351,6 +3351,218 @@
     "assetId": "rbxassetid://86727918290206",
     "sha256": "c9d2abc4279c4761ec8b535196664c02713a7f4db1aa487f92fe6a730f038c4e"
   },
+  "EmperorGod.png": {
+    "assetId": "rbxassetid://97810489564414",
+    "sha256": "c7154a6717cb96a05143272729282885e4f029d68ba05b13c66335c5f2cfd9a2"
+  },
+  "EmperorGodBoss.png": {
+    "assetId": "rbxassetid://91467578932722",
+    "sha256": "dd0006c3aa1c312175d92c695d7147eaf9c04c721ef0a8c5bb1e39d74731f442"
+  },
+  "EmperorGodBossCard.png": {
+    "assetId": "rbxassetid://111173474899159",
+    "sha256": "c4332db8636b6e8f4a00518fec1628153f97a2a91f781023d7ca5010f3542905"
+  },
+  "EmperorGodBossEffect.png": {
+    "assetId": "rbxassetid://79836656648042",
+    "sha256": "9624abced781070d708fbf979c16475e3057eb4000b10c707792eb4084bcf25d"
+  },
+  "EmperorGodBossHitEffect.png": {
+    "assetId": "rbxassetid://104295291494982",
+    "sha256": "3f6cec666f8da6735ae0201ffcfc74005b32c55f3da8f43840856db9567dd96e"
+  },
+  "EmperorGodBossIcon.png": {
+    "assetId": "rbxassetid://121910343636473",
+    "sha256": "7a6071f838ee9b7d324f52ed0b50f7718b24cebdd4c16157ffc0e46f5fb8dd6a"
+  },
+  "EmperorGodBossUltComet.png": {
+    "assetId": "rbxassetid://127032362486884",
+    "sha256": "d068eb92ed2a4fdba987c599704cd4907f72c30a252e84c677a25110b8cf8bd2"
+  },
+  "EmperorGodBossUltCometMotes.png": {
+    "assetId": "rbxassetid://98218614406193",
+    "sha256": "17794007ab5622b1ec53543a360b525612ff3896349738818a60ceaf2be3a44b"
+  },
+  "EmperorGodBossUltCometRing.png": {
+    "assetId": "rbxassetid://118054658067205",
+    "sha256": "df72711ff6b2b38fee97bb992051c4b6b105fc54dc397aa5811bcd0e7672af36"
+  },
+  "EmperorGodBossUltFan.png": {
+    "assetId": "rbxassetid://121533180583211",
+    "sha256": "592a1651b0617c1a300628e878421a0087e2a654cf8bf7965c361ba525b893ee"
+  },
+  "EmperorGodBossUltMote.png": {
+    "assetId": "rbxassetid://75086739089549",
+    "sha256": "16d14b03d52f39fb2a3cb5fdf94f5525f37720ebf9b59be6c441daadc1bff7df"
+  },
+  "EmperorGodBossUltRingBurst.png": {
+    "assetId": "rbxassetid://112163078461298",
+    "sha256": "304d6ed7e5c72acb1e8e9e2f93448dc1a3395ec5dba1d1577289ff6125179b31"
+  },
+  "EmperorGodBossUltSeal.png": {
+    "assetId": "rbxassetid://126842371454200",
+    "sha256": "4ac99583888eefd806aec022f46771d95f80e0a83c91634800dd8e3ffd9711b9"
+  },
+  "EmperorGodBossUltSealBreak.png": {
+    "assetId": "rbxassetid://106764842431631",
+    "sha256": "bd5bc5a63e80f4a826d59f75bd43f9049a4618c2a2f210964475345cc8d67024"
+  },
+  "EmperorGodBossUltSealCore.png": {
+    "assetId": "rbxassetid://76984772166113",
+    "sha256": "cb2aa82bb7e3760324d997161f6eedb51bfbe7ab0839f71caba98f7fdbebc33d"
+  },
+  "EmperorGodBossUltSealDark.png": {
+    "assetId": "rbxassetid://97008960922338",
+    "sha256": "d3734b22f2e6090ef4c12fe7ba3bac15fc43d75ee69e53340e7014749a280943"
+  },
+  "EmperorGodBossUltSealFade.png": {
+    "assetId": "rbxassetid://136033755148170",
+    "sha256": "a79ae1470d329ea600df8d18cb1b4b4e2a61df1a88c67718626f5d91558d5093"
+  },
+  "EmperorGodBossUltSealForm.png": {
+    "assetId": "rbxassetid://113553280139431",
+    "sha256": "ca52163cff4d975de35d30e11e525a8ae1368e527035f765c11b3fe6eac64dca"
+  },
+  "EmperorGodBossUltSealGem.png": {
+    "assetId": "rbxassetid://82390255858955",
+    "sha256": "1bf233ab6d101393550b3f71f1d0424162911cfb37094bba2c60fde4e31abbef"
+  },
+  "EmperorGodBossUltSealGrand.png": {
+    "assetId": "rbxassetid://139396465038647",
+    "sha256": "6c63495a75063d67d2835806a458725e7fd6ff03af9dfa8e21d97ff15ada501c"
+  },
+  "EmperorGodBossUltSealSmall.png": {
+    "assetId": "rbxassetid://131292033765540",
+    "sha256": "a5a0279b8f087a804115917691c786f5c89d1c77482e4184c9fefc0690f8c3da"
+  },
+  "EmperorGodBossUltShards.png": {
+    "assetId": "rbxassetid://109820449004699",
+    "sha256": "fe174439104998e68e3b586a3a2d5716eeface2397dceb44d66438e781d7a3e6"
+  },
+  "EmperorGodBossUltSlam.png": {
+    "assetId": "rbxassetid://75496828726774",
+    "sha256": "6e82e6ffe3cc71b72e5b526bc877404d9d77f3d6b752710e4fd37b0a223f5705"
+  },
+  "EmperorGodBossUltStarburst.png": {
+    "assetId": "rbxassetid://81656168561658",
+    "sha256": "35fbfe30617b6bb3e22668ae6f548be73418f6d6e26aac0a72226c98c7898c0b"
+  },
+  "EmperorGodBossUltSunburst.png": {
+    "assetId": "rbxassetid://95806747499068",
+    "sha256": "20703ea4adf2201108ac80c1a56814a68c908b32eea886f25dafa079a6533e21"
+  },
+  "EmperorGodCard.png": {
+    "assetId": "rbxassetid://111173474899159",
+    "sha256": "c4332db8636b6e8f4a00518fec1628153f97a2a91f781023d7ca5010f3542905"
+  },
+  "EmperorGodEffect.png": {
+    "assetId": "rbxassetid://103442464001943",
+    "sha256": "5cff367bc202f9d9b36130fe8f89c309e8f9fe0c45b0698db5a4e60f7cda207a"
+  },
+  "EmperorGodHitEffect.png": {
+    "assetId": "rbxassetid://100374607457692",
+    "sha256": "855803ae74e1b7924325303d44d47f7a30fae7696ff5119456a2fe3fb9093630"
+  },
+  "EmperorGodIcon.png": {
+    "assetId": "rbxassetid://98248457454138",
+    "sha256": "7a6071f838ee9b7d324f52ed0b50f7718b24cebdd4c16157ffc0e46f5fb8dd6a"
+  },
+  "EmperorGodMap.png": {
+    "assetId": "rbxassetid://103135800366918",
+    "sha256": "4d443b5683443a16513abedcdff8ff5a6c3d7037b78ee6cb4dddbce3188b4c84"
+  },
+  "EmperorGodUltBoltA.png": {
+    "assetId": "rbxassetid://79242205733540",
+    "sha256": "026c3dae15c82ffc621474ce0d55ac52a33377d833c63e056aad92596df8488a"
+  },
+  "EmperorGodUltBoltB.png": {
+    "assetId": "rbxassetid://79037133329232",
+    "sha256": "1d5326eed3d6c4b81084b5b971f7def64171b4c6b5d6c5e8c35cacbbc73dc13e"
+  },
+  "EmperorGodUltBurst.png": {
+    "assetId": "rbxassetid://138588986609496",
+    "sha256": "1f4a367b6ef1b1a937efedee01d692b29a9a0c947a8978ddf73b8fe58938592b"
+  },
+  "EmperorGodUltChunk.png": {
+    "assetId": "rbxassetid://71019739128821",
+    "sha256": "4021c9509fa349c6c5a5cdc33e8844ffba1a3091863bec1139a544f2d8a7326c"
+  },
+  "EmperorGodUltChunk2.png": {
+    "assetId": "rbxassetid://124372604225345",
+    "sha256": "e37de65df189536ed35ff789da06ca2c9231c41a432164eca9c745904e616d4f"
+  },
+  "EmperorGodUltCore.png": {
+    "assetId": "rbxassetid://121730661072337",
+    "sha256": "568d4dfa8f7110b66f03778e2c1ac5b38c28937c1d92bd8e1f2a63812565fe5b"
+  },
+  "EmperorGodUltCrown.png": {
+    "assetId": "rbxassetid://136667268681674",
+    "sha256": "f597616422f500da9e0bd36f3e55694865c6e1a4c64df7ed11453b81d18e122e"
+  },
+  "EmperorGodUltEmber.png": {
+    "assetId": "rbxassetid://77734791536381",
+    "sha256": "f9c9b9b4eed8dcbd3fdf1c6278bf8d60a46d9dbc3599d32ad35303fe2a84417a"
+  },
+  "EmperorGodUltFireRing.png": {
+    "assetId": "rbxassetid://99455280788365",
+    "sha256": "0c8cf9f0489a6a4910c8b2c553c6b038af0864861ba352dec4244164f16599a7"
+  },
+  "EmperorGodUltFlame.png": {
+    "assetId": "rbxassetid://89796930402926",
+    "sha256": "15ec30a9effed816dd392b6856903b1751a7fed27b476c237d80703c7cec0b10"
+  },
+  "EmperorGodUltGround.png": {
+    "assetId": "rbxassetid://109127403293102",
+    "sha256": "7206353293ba0e624acfbc1f54d746683201461399d167e8682025584587d1ef"
+  },
+  "EmperorGodUltHandSigil.png": {
+    "assetId": "rbxassetid://97364320583509",
+    "sha256": "c2fa6c5b978f7ce0e2e38f755d57fbd78cc2a4d0a324d58f0a9d67a9c343491a"
+  },
+  "EmperorGodUltInnerRune.png": {
+    "assetId": "rbxassetid://81564543055125",
+    "sha256": "179ad36f18b18ad5abf5a4c135990407d9775e7813ba693f38d1950e28e3e4c0"
+  },
+  "EmperorGodUltMeteor.png": {
+    "assetId": "rbxassetid://85936539090755",
+    "sha256": "e18934e95cad8a075d7fdf1a4a9d318182e901335d044f63a7dbab84881838f6"
+  },
+  "EmperorGodUltNova.png": {
+    "assetId": "rbxassetid://116068731433136",
+    "sha256": "a7eaf87d6dba4146ceb4468527e7d20bb4f4b01b1639988807fd94f532195ce8"
+  },
+  "EmperorGodUltPillarA.png": {
+    "assetId": "rbxassetid://72601004556335",
+    "sha256": "eb7dd394a53b0086c3f0430785762ba74de8ae47cc7cab5c287f20011520515f"
+  },
+  "EmperorGodUltPillarB.png": {
+    "assetId": "rbxassetid://100838759469753",
+    "sha256": "182ce6f41a46c4050b2da9f0947b0d047a2f07237d10685eb6207d8d837d91d6"
+  },
+  "EmperorGodUltPillarC.png": {
+    "assetId": "rbxassetid://136001344990793",
+    "sha256": "c7789ac0e26ad35f87850f2a52a684e3bc619f871deca351e8251e6cfbb5639c"
+  },
+  "EmperorGodUltQuake.png": {
+    "assetId": "rbxassetid://92273886753116",
+    "sha256": "5fa910ef41976eb8dbfd34411b191c403adbcaa1a7c4fcfa391e35131547f5e4"
+  },
+  "EmperorGodUltSkyRune.png": {
+    "assetId": "rbxassetid://76492904764098",
+    "sha256": "e8d8e75d7daee7d7a374b68159e5a0ec413ccf745c05fd5a503c4db3ac083619"
+  },
+  "EmperorGodUltSparkle.png": {
+    "assetId": "rbxassetid://108066152958933",
+    "sha256": "04b840c805eadfb2cd9624d58eacdba1f1b34b4bc67872f5a1e4f87b97db3bf0"
+  },
+  "EmperorGodUltSplash.png": {
+    "assetId": "rbxassetid://107203731357620",
+    "sha256": "2310dc1e25adeae0fc492d7c238747b2cf8e9b73b8758d165eaf6749307e17db"
+  },
+  "EmperorGodUltStar.png": {
+    "assetId": "rbxassetid://132411632875036",
+    "sha256": "9707928abb2c6439092babad63c0f97711bbed579c686997086042938c6d0ea4"
+  },
   "EnergyTechnician.png": {
     "assetId": "rbxassetid://118540410162657",
     "sha256": "27626379b6590634b3e79bfe66227439666a9753b5c91a27aa7c0d106302c298"
@@ -4390,6 +4602,10 @@
   "Gear_BossRushZyraan.png": {
     "assetId": "rbxassetid://121890580372975",
     "sha256": "a668d4ade80c9c97d3ed8ca0ba2a884d7702d8d394782598db17e143e273560f"
+  },
+  "Gear_EmperorGod.png": {
+    "assetId": "rbxassetid://84530048671505",
+    "sha256": "623116fc2fcd7c79511242a473eb18f6b40f7d5d3cff80100fe12590f732f7ec"
   },
   "Gear_OriginDormama.png": {
     "assetId": "rbxassetid://119180069167123",

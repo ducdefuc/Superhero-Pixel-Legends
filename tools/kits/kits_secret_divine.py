@@ -145,7 +145,7 @@ H("SymbioteFather", "Brawler", "New",
     35))
 
 H("DrDemice", "Caster", "Retune",
-  "Emerald Hex (4x to every enemy in place, Weaken) is Doctor Doom (Dr Demice), but 0.72 of a Divine's budget. "
+  "Emerald Hex (4x to every enemy in place, Weaken) is Doctor Doom (Dr Demise), but 0.72 of a Divine's budget. "
   "It reaches the whole screen now and stops their specials.",
   U("Doom's Judgement", "Emerald sorcery strikes every enemy on the screen: 5x attack, Weaken 30% for 5 s, and "
     "Sealed for 4 s (no specials).",

@@ -28,6 +28,8 @@ type Adapter = {
 	-- A member's raid started (each AUTO RAID one too), and ran to its end, won or not.
 	began: (number) -> (),
 	ended: (number, boolean) -> (),
+	-- A member's win dropped the event boss's hero: the whole server hears about it.
+	heroDropped: (number, string, string) -> (),
 }
 
 type Fight = {
@@ -127,6 +129,7 @@ function Party.new(api: Adapter)
 						heroId = slot.heroId,
 						level = current.level,
 						ascended = current.ascended,
+						skin = current.skin,
 					})
 				end
 			end
@@ -137,7 +140,7 @@ function Party.new(api: Adapter)
 			id = p.id,
 			leader = leader,
 			boss = p.boss.id,
-			difficulty = Config.DIFFICULTIES[p.tier],
+			difficulty = Rules.tierName(p.tier),
 			members = members,
 			slots = slots,
 			free = Config.TEAM_SIZE - #slots,
@@ -151,6 +154,22 @@ function Party.new(api: Adapter)
 
 	local function update(p: Lobby)
 		broadcast(p, "RaidParty", view(p))
+	end
+
+	-- The boss and difficulty a leader asks for, or why a party can't fight them. SUPER LUCK is solo only.
+	local function target(data: Save, id: unknown, name: unknown): (Definitions.Boss?, number, string)
+		local boss = if typeof(id) == "string" then Definitions.byId[id] else nil
+		local tier = Rules.difficultyIndex(name)
+		if not boss or not tier then
+			return nil, 0, "NO SUCH RAID"
+		elseif tier == Config.LUCK.INDEX then
+			return nil, 0, "SUPER LUCK IS SOLO ONLY"
+		end
+		local open, why = Rules.open(data.raids, boss.id, tier)
+		if not open then
+			return nil, 0, why
+		end
+		return boss, tier, ""
 	end
 
 	local function snapshot(p: Lobby, id: number, f: Fight)
@@ -338,6 +357,12 @@ function Party.new(api: Adapter)
 		if f.interrupted or not save(p, p.members[1]).raids.auto then
 			return false
 		end
+		-- A limited event can end between two fights.
+		local open, why = Rules.open(save(p, p.members[1]).raids, p.boss.id, p.tier)
+		if not open then
+			stop(p, f, why)
+			return false
+		end
 		for _, id in p.members do
 			if Rewards.bagFull(save(p, id)) then
 				stop(p, f, "A MEMBER'S GEAR BAG IS FULL")
@@ -374,6 +399,9 @@ function Party.new(api: Adapter)
 				api.changed(id)
 				api.send(id, "RaidResult", result)
 				api.ended(id, won)
+				if result.hero then
+					api.heroDropped(id, result.hero, p.boss.id)
+				end
 			end
 		end
 		if f.interrupted then
@@ -464,13 +492,8 @@ function Party.new(api: Adapter)
 				resetReady(other)
 				update(other)
 			else
-				local boss = if typeof(a) == "string" then Definitions.byId[a] else nil
-				local tier = Rules.difficultyIndex(b)
-				if not boss or not tier then
-					return false, "NO SUCH RAID"
-				end
-				local open, why = Rules.open(data.raids, boss.id, tier)
-				if not open then
+				local boss, tier, why = target(data, a, b)
+				if not boss then
 					return false, why
 				end
 				serial += 1
@@ -571,13 +594,8 @@ function Party.new(api: Adapter)
 			api.send(id, "RaidInviteSent", api.name(a))
 			return true, ""
 		elseif verb == "Configure" then
-			local boss = if typeof(a) == "string" then Definitions.byId[a] else nil
-			local tier = Rules.difficultyIndex(b)
-			if not boss or not tier then
-				return false, "NO SUCH RAID"
-			end
-			local open, why = Rules.open(data.raids, boss.id, tier)
-			if not open then
+			local boss, tier, why = target(data, a, b)
+			if not boss then
 				return false, why
 			end
 			p.boss, p.tier = boss, tier

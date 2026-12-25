@@ -173,7 +173,7 @@ local function heroCard(
 	local picture = MenuKit.portrait("Picture", UDim2.fromScale(0.5, 0.035), UDim2.fromScale(0.9, 0.45), card, true)
 	picture.AnchorPoint = Vector2.new(0.5, 0)
 	picture.ZIndex = 7
-	PlayerPortrait.showHero(picture, { heroId = id, ascended = hero.ascended })
+	PlayerPortrait.showHero(picture, { heroId = id, ascended = hero.ascended, skin = hero.skin })
 	SuperheroTheme.styleRarityGlow(glow, rarity, true)
 	SuperheroTheme.styleCard(glow, picture, rarity, "Team")
 	local setGrade = SuperheroTheme.heroGradeBadge(card, UDim2.fromScale(0.59, 0.368), UDim2.fromScale(0.35, 0.102), 9)

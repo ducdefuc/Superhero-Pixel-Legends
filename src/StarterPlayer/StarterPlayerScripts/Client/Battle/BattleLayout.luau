@@ -101,6 +101,15 @@ function BattleLayout.resampleMode(): Enum.ResamplerMode
 	return if canvas >= SpriteSheets.canvasPixels then Enum.ResamplerMode.Pixelated else Enum.ResamplerMode.Default
 end
 
+-- RECRUIT's height as a share of the screen's, and its orb's and its title's as shares of that.
+local RECRUIT_HEIGHT = 0.184
+BattleLayout.RECRUIT_ORB, BattleLayout.RECRUIT_TITLE = 0.62, 0.21
+-- LIMITED EVENT! and FREE HERO, above it on the right, are as big as it is (owner, 2026-12-25): their picture is
+-- as tall as its orb and their letters as tall as its title's. All shares of the screen's height.
+BattleLayout.SIDE_PICTURE = RECRUIT_HEIGHT * BattleLayout.RECRUIT_ORB
+BattleLayout.SIDE_TITLE = RECRUIT_HEIGHT * BattleLayout.RECRUIT_TITLE
+BattleLayout.SIDE_WIDTH = 0.195
+
 -- Between the top-right corner's buttons, on a screen `viewH` tall.
 local function cornerGap(viewH: number): number
 	return math.max(4, math.round(viewH * 0.012))
@@ -141,7 +150,7 @@ function BattleLayout.adaptiveHudLayout(
 	local levelH = math.round(h * 0.072)
 	local waveW = math.round(h * 0.515)
 	local waveH = math.round(h * 0.118)
-	-- The currency panel: Infinity Gems, gems and the shop's + (docs/MONETIZATION.md).
+	-- The currency panel: Infinity Gems with the shop's +, then gems (docs/MONETIZATION.md).
 	local gemsW = math.round(h * 0.43)
 	local gemsH = math.round(h * 0.072)
 
@@ -180,7 +189,7 @@ function BattleLayout.adaptiveHudLayout(
 
 	-- Bottom dock: 4 hero cards centered cleanly + Summon portal pinned to bottom-right safe corner
 	local summonW = math.round(h * 0.31)
-	local summonH = math.round(h * 0.184)
+	local summonH = math.round(h * RECRUIT_HEIGHT)
 	local summonCenterX = math.round(rightEnd - summonW * 0.5)
 
 	local cardGap = math.max(6, math.round(h * 0.016))
@@ -223,7 +232,7 @@ function BattleLayout.adaptiveHudLayout(
 		cornerRightX = rightEnd,
 		cornerSize = cornerSize,
 		levelPopupX = math.round(levelX + levelW * 0.5),
-		gemsPopupX = math.round(gemsRightX - gemsW * 0.36),
+		gemsPopupX = math.round(gemsRightX - gemsW * 0.25),
 		infinityPopupX = math.round(gemsRightX - gemsW * 0.78),
 		railX = pad,
 		railY = railY,

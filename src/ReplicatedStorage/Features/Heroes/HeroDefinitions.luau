@@ -2969,9 +2969,10 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			critChance = 0.15,
 		},
 	},
-	-- Green hexfire erupting under the whole line.
+	-- Green hexfire erupting under the whole line. The id keeps its old spelling: saves, trades and
+	-- auction lots hold him under it.
 	DrDemice = {
-		name = "Dr Demice",
+		name = "Dr Demise",
 		rarity = "Divine",
 		role = "Range",
 		origin = "Mystic",

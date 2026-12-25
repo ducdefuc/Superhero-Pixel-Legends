@@ -57,10 +57,10 @@ local function addPet(list: { string }, art: PetSprite?)
 	add(list, art.portrait.image)
 end
 
--- A hero's pictures as it fights: an ascended hero's form, and the base ultimate pieces it still
--- borrows (FighterView.ultimatePieces).
-local function addHero(list: { string }, heroId: string, ascended: boolean?)
-	local art = HeroArt.of(heroId, ascended)
+-- A hero's pictures as it fights: its skin's, or an ascended hero's form and the base ultimate pieces
+-- it still borrows (FighterView.ultimatePieces).
+local function addHero(list: { string }, heroId: string, ascended: boolean?, skin: string?)
+	local art = HeroArt.of(heroId, ascended, skin)
 	addFighter(list, art)
 	local base = SpriteSheets.heroes[heroId]
 	if ascended and base and art ~= base then
@@ -91,7 +91,7 @@ end
 function BattleArt.fighter(info: FighterInfo): { string }
 	local list = {}
 	if info.side == "Hero" then
-		addHero(list, info.defId, info.ascended)
+		addHero(list, info.defId, info.ascended, info.skin)
 		for _, ability in info.abilities or {} do
 			addGear(list, ability.gearId)
 		end
@@ -135,7 +135,7 @@ function BattleArt.team(view: any): { string }
 	for _, heroId in view.team do
 		inTeam[heroId] = true
 		local save = if typeof(view.heroes) == "table" then view.heroes[heroId] else nil
-		addHero(list, heroId, if save then save.ascended else nil)
+		addHero(list, heroId, if save then save.ascended else nil, if save then save.skin else nil)
 	end
 	if typeof(view.gear) == "table" then
 		for _, piece in view.gear do

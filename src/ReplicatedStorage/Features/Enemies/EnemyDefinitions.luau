@@ -9,6 +9,7 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 
 -- A status effect the enemy's attacks give the hero they hit (StatusEffects): on every `every`th
@@ -1631,6 +1632,19 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 			hit = 1.5,
 			statuses = { { effect = "Hex", to = "Team", seconds = 5, strength = 0.5 } },
 		},
+	},
+
+	-- The limited event's boss, on the raids' engine (docs/EMPEROR_GOD.md).
+	EmperorGodBoss = {
+		-- His skin's gold: his cut-in, his parts' names and the flash of his ultimates.
+		color = SkinDefinitions.EmperorGod.color,
+		name = "Emperor God",
+		origin = "Mystic",
+		boss = true,
+		stats = { maxHp = 6800, attack = 60, range = 30, attackInterval = 1.5, critChance = 0.16, moveSpeed = 8 },
+		-- Emperor's Verdict: the seal opens over the team and bursts 2 s later, 1.6x his attack to every
+		-- hero (and a Stun: BattleSim, where his three parts change it).
+		special = { cooldown = 11, first = 6, hit = 1.6, delay = 2, statuses = {} },
 	},
 
 	-- Celestial Rush. Base hit and cadence here, targeting, follow-ups and conditional

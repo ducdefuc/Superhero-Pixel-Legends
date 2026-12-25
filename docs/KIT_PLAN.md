@@ -136,7 +136,7 @@ the batches; the lines below still hold where it doesn't say otherwise.
 ### Big ultimates: Secret, Divine and ascended
 
 The owner (2026-12-12): the strongest ultimates should sometimes be big, a set piece that takes a
-large part of the battlefield or the whole screen, not small effects on each enemy, as Dr Demice's
+large part of the battlefield or the whole screen, not small effects on each enemy, as Dr Demise's
 Emerald Hex is (a rune circle opens in the sky, a giant meteor comes down, the ground erupts). This
 is for **Secret and Divine ultimates and the ascended Mythics' ultimates** (owner, 2026-12-15: not
 every ascended ultimate, only the Mythics that ascend to a Secret's power; the other ascended
@@ -231,7 +231,7 @@ Effects that some kits apply and others feed on, so teams can be built around th
 | Armor break | Akoya, Rocket Vermin, Cull Obsi, Battle Machine, Job Master, Steel Mutant, Gamble (diamonds), Dr Squid, Spider Hero, Mad Robot, Senti Robot, Professor Magnet, Azure Marvel; Nicholas Furios's mark | Everyone (it's damage taken) |
 | Blind | Dare Demon, Enigma, Deceptive God, Invisible Hero, Symbiote Father, Infinity Mad Robot (Reality) | Dare Demon |
 | Slow and holds | Agent Hero, Mpaku (grabs), Bosspin, Zapper, Empathy Alien (sleep), Cold Soldier, Winged Hero, Stone Giant, Magika (Limbo), Spider Hero, Ring Hero, Metal Surfer, Mind Professor | Agent Hero, Cold Soldier |
-| Weaken and Despair | Mpaku, Stinger, Battle Machine, Mister Positive, Enigma, Ebony Mao, Rowg, Mind Professor, Skull Rider, Dr Demice, Onslay | Mister Positive, Onslay (Despair stops specials while he stands), Red Witch (2+ debuffs) |
+| Weaken and Despair | Mpaku, Stinger, Battle Machine, Mister Positive, Enigma, Ebony Mao, Rowg, Mind Professor, Skull Rider, Dr Demise, Onslay | Mister Positive, Onslay (Despair stops specials while he stands), Red Witch (2+ debuffs) |
 | Energy | Nicholas Furios, Galaxy Lord, Red Skeleton, Panther Hero, Metal Hero, Conqueror, Mind Professor, Sorcerer Hero | Job Master, Electric, Mad Robot, Oracle (on ultimates) |
 | Shields | Trunk, Wung, Shukri, Giant Buster, Invisible Hero | |
 
@@ -250,11 +250,11 @@ versions count.
 | Freeze | Cold Soldier | | A hold. He's the roster's only cold hero |
 | Stun (and roots, webs, grabs, sleep, Limbo) | Agent Hero, Rino, Trunk, Zapper, Bosspin, Cull Obsi, Insect Man, Shield Hero, Dr Squid, Electric, Magika, Laser Eye, Spider Hero, Symbiote Vigilante, Thunder Hero, Crisis, Professor Magnet, Red Witch | Rino, Mpaku, Empathy Alien | Tanks and controllers. Short (0.5 to 2 s) and always beside damage or a debuff; on a boss it delays its special |
 | Slow | Reptile, Zapper, Cold Soldier, Winged Hero, Stone Giant, Metal Surfer, Ring Hero, Storm Mutant | Stone Giant, Spider Hero | Wind, quakes, vibration, rings |
-| Weaken | Mpaku, Stinger, Enigma, Rowg, Dr Demice | Battle Machine, Dr Demice | The plain "hits softer", mostly Rare to Legendary |
+| Weaken | Mpaku, Stinger, Enigma, Rowg, Dr Demise | Battle Machine, Dr Demise | The plain "hits softer", mostly Rare to Legendary |
 | Despair | Mister Positive, Ebony Mao, Mind Professor, Skull Rider, Onslay | Ebony Mao, Mister Positive | Weaken's stronger form, Epic and up (below) |
 | Armor break | Akoya, Rocket Vermin, Battle Machine, Cull Obsi, Job Master, Gamble, Dr Squid, Spider Hero, Steel Mutant, Mad Robot, Senti Robot, Professor Magnet, Azure Marvel | Nicholas Furios | The widest family: every hero's damage gains from it |
 | Blind | Dare Demon, Deceptive God, Invisible Hero, Symbiote Father | Enigma, Deceptive God, Gauntlet Titan, Infinity Mad Robot | Tricksters and illusions; Dare Demon feeds on it |
-| Seal | Magika, Senti Robot, Dr Demice | Red Witch, Senti Robot | Stops an enemy's special: the answer to a boss |
+| Seal | Magika, Senti Robot, Dr Demise | Red Witch, Senti Robot | Stops an enemy's special: the answer to a boss |
 | Moonless | Hellene, God Killer | Hellene | No healing: the answer to the enemies that heal (their Regen specials) |
 | Flattened | Rock Hero | Rock Hero | His signature |
 | Time stop | Conqueror | | His signature |
@@ -275,7 +275,7 @@ enemies with two or more debuffs.
 | Undying | Deathpool | Corve Glavius, Sorcerer Hero |
 | Reflect | Invisible Warrior, Panther Hero, Stretchy Hero (team) | Stretchy Hero (team, all battle) |
 
-The effects enemies put on heroes have answers too: Wung ends the team's debuffs, Dr Demice is
+The effects enemies put on heroes have answers too: Wung ends the team's debuffs, Dr Demise is
 immune to them, Jugg Titan can't be held, Thunder Hero can't be Stunned, Dare Demon
 can't be Blinded, and holds and Slow on Stretchy Hero last half as long.
 
@@ -474,7 +474,7 @@ Tank, Mpaku's gorilla and Flame Hero's tornadoes are gone). **New 35**: the hero
 | Azure Marvel | Divine | Fighter | New | Antimatter Burst 0.98 | Antimatter Burst 0.98 | none |
 | Infinity Mad Robot | Divine | Fighter | New | Infinity Annihilation 0.65 | Infinity Annihilation 0.98 | none |
 | Symbiote Father | Divine | Fighter | New | King in Black 1.07 | King in Black 1.07 | none |
-| Dr Demice | Divine | Range | Retune | Doom's Judgement 1.11 | Doom's Judgement 1.11 | none |
+| Dr Demise | Divine | Range | Retune | Doom's Judgement 1.11 | Doom's Judgement 1.11 | none |
 | Onslay | Divine | Range | New | Psionic Cataclysm 1.12 | Psionic Cataclysm 1.12 | none |
 
 <!-- SUMMARY END -->
@@ -1580,9 +1580,9 @@ Budgets: Ultimate 28, passive 32 (40 for a Support). Stats: 1.6x the class's Rar
 - **Look:** Big (Divine): his sheet's black symbiote tendrils. Darkness creeps in from the edges and swallows the whole screen; giant tendrils rise out of it over every enemy, only their outlines and his eyes showing, before it lifts.
 - **Passive: Hive Mind** (35.0 of 32). Each enemy that falls gives every hero 3% more damage until the battle ends (up to 15% more).
 
-#### Dr Demice (`DrDemice`): Divine Range, Mystic
+#### Dr Demise (`DrDemice`): Divine Range, Mystic
 
-- **Verdict: Retune.** Emerald Hex (4x to every enemy in place, Weaken) is Doctor Doom (Dr Demice), but 0.72 of a Divine's budget. It reaches the whole screen now and stops their specials.
+- **Verdict: Retune.** Emerald Hex (4x to every enemy in place, Weaken) is Doctor Doom (Dr Demise), but 0.72 of a Divine's budget. It reaches the whole screen now and stops their specials.
 - **Now:** Doom's Judgement (EmeraldHex: 5x, Weaken to hit, Seal to hit), worth 31.2 of 28.
 - **Stats** (Caster: +8% HP, -5% attack): 1310 HP, 116 attack, an attack every 1.2 s, 15% crit, range 32 (in the game).
 - **Ultimate: Doom's Judgement** (31.2 of 28). Emerald sorcery strikes every enemy on the screen: 5x attack, Weaken 30% for 5 s, and Sealed for 4 s (no specials).
@@ -1726,11 +1726,11 @@ sorted them. The kits above carry it (each one's "Look", and three rules); the b
 `docs/BUILD_PLAN.md` follow it.
 
 - **Good already, no change to the look** (passives and the kit's statuses and numbers still go in):
-  Arrow Hero, Battle Machine, Conqueror, Cowseye, Dr Demice, Flame Hero, Galaxy Lord, Green Imp,
+  Arrow Hero, Battle Machine, Conqueror, Cowseye, Dr Demise, Flame Hero, Galaxy Lord, Green Imp,
   Hellene, Laser Eye, Mad Robot, Mind Professor, Professor Magnet, Storm Mutant.
   - Cowseye keeps the stand-in Barrage's falling knives (its `ArrowRain` drawing), now on the enemy
     with the least HP.
-  - Dr Demice and Professor Magnet first kept their scenes as they were; later the same day the
+  - Dr Demise and Professor Magnet first kept their scenes as they were; later the same day the
     owner asked for their Big set pieces after all, and both were built.
   - Three kits had planned a different move, and the owner kept today's (asked 2026-12-13, each the
     recommended option): Flame Hero keeps Fire Tornado (six touches of 2.4x, Burn 15% for 5 s,

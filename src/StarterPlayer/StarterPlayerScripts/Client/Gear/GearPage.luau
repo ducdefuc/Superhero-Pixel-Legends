@@ -1478,6 +1478,7 @@ local function showPieceGrid(page: GearPage, view: PlayerView)
 			level = piece.level,
 			heroId = heroId,
 			heroAscended = if heroSave then heroSave.ascended else nil,
+			heroSkin = if heroSave then heroSave.skin else nil,
 			note = note,
 			noteColor = noteColor,
 			selected = id == page.selected,
@@ -1554,7 +1555,8 @@ local function showHeader(
 	level: number,
 	craftOwned: number?,
 	heroId: string?,
-	heroAscended: boolean?
+	heroAscended: boolean?,
+	heroSkin: string?
 )
 	local details = page.details
 	local definition = GearDefinitions[gearId]
@@ -1575,7 +1577,7 @@ local function showHeader(
 	details.levelBadge.Visible = level > 0
 	details.levelText.Text = if level > 0 then `+{level}` else ""
 	details.levelText.TextColor3 = if level > GearConfig.GEM_LEVELS then COLORS.CyanLight else COLORS.GoldLight
-	MenuKit.showHeroBadge(details.heroBadge, heroId, heroAscended)
+	MenuKit.showHeroBadge(details.heroBadge, heroId, heroAscended, nil, heroSkin)
 	if heroId and heroId ~= "" then
 		details.kindText.Text = `ON {heroName(heroId)}`
 		details.kindText.TextColor3 = COLORS.CyanLight
@@ -1978,7 +1980,8 @@ function GearPage.refresh(page: GearPage)
 		piece.level,
 		nil,
 		equippedHero,
-		if heroSave then heroSave.ascended else nil
+		if heroSave then heroSave.ascended else nil,
+		if heroSave then heroSave.skin else nil
 	)
 	if tab == "PowerUp" then
 		showPowerUp(page, view, piece)

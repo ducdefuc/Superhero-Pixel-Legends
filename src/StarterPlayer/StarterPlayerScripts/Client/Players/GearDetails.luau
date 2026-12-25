@@ -533,7 +533,7 @@ function GearDetails.create(parent: Instance): GearDetails
 		slot.label.Text = string.upper(def.slot)
 		level.label.Text = `LV +{piece.level or 0}/{GearConfig.MAX_LEVEL}`
 		bonus.root.Visible = GearStats.originBonus(id, origin)
-		local sprite = HeroArt.of(hero.heroId, hero.ascended)
+		local sprite = HeroArt.of(hero.heroId, hero.ascended, hero.skin)
 		wearerArt.Image = if sprite then sprite.icon.image else ""
 		heroName = string.upper(HeroStats.displayName(hero.heroId, hero.ascended))
 

@@ -14,18 +14,24 @@
 --   receiver's save with ProfileStore:MessageAsync (PlayerDataService.message), so it arrives even if
 --   they leave meanwhile; the receiver keeps it as "Gift". A gift with nobody to go to goes to the
 --   buyer, or becomes Infinity Gems if they have the pass too (ShopConfig.GIFT_REFUND_PER_ROBUX).
+-- - A limited event's offers (EventOffers: the LIMITED tab) are developer products too, sold only while the
+--   event runs and once per player. A paid one always gives (OfferGrant), also after the event. Its GIFT
+--   works like a pass's: SaveData.giftTarget and the message hold the offer's id in the pass's place.
+-- - SUPER LUCK's refill (EventOffers.REFILL) is a developer product too, as often as a player likes. It buys
+--   chances at a hero, so it counts as a paid random item.
 -- - Paid random items (Roblox's rules): PolicyService says per player whether they're restricted;
---   if so (or if it can't be asked), the Infinity recruit and 2x Recruit Luck aren't sold to them
+--   if so (or if it can't be asked), the Infinity recruit, 2x Recruit Luck and the refill aren't sold to them
 --   (ShopService.restricted, which the recruit server asks too).
 -- - VIP (VipRules, VipConfig): every Robux spent is VIP XP, added in the same change of the save as the
 --   receipt, or worked out from the gamepasses bought. VIP's daily gift ("ClaimVip") and each VIP
 --   level's Infinity Gems ("ClaimVipLevel") are claimed here. The player's "VipLevel" attribute tells
 --   every screen their level (the chat tag).
 --
--- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "Gift" (pass id,
--- the receiver's user id), "ClaimVip", "ClaimVipLevel" (level) and "State"; it hears "State" ({ restricted }), "Bought"
--- (pack id, gems, first buy), "PassGot" (pass id), "GiftSent" (pass id, name), "GiftReceived" (pass
--- id, from name, Infinity Gems if they had it already), "GiftRefunded" (pass id, gems), "VipClaimed"
+-- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "BuyOffer" (offer id), "BuyLuck", "Gift"
+-- (pass or offer id, the receiver's user id), "ClaimVip", "ClaimVipLevel" (level) and "State"; it hears "State"
+-- ({ restricted }), "Bought" (pack id, gems, first buy), "PassGot" (pass id), "OfferGot" (offer id,
+-- OfferGrant.Given), "LuckGot" (SUPER LUCK fights), "GiftSent" (pass or offer id, name), "GiftReceived" (pass or offer id, from name, Infinity
+-- Gems if they had it already), "GiftRefunded" (pass or offer id, gems), "VipClaimed"
 -- (gems, Infinity Gems), "VipLevel" (the level just reached), "VipLevelClaimed" (level, Infinity
 -- Gems) and "Refused" (why).
 
@@ -35,16 +41,21 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
+local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local OfferGrant = require(script.Parent.OfferGrant)
 
 type SaveData = PlayerDataTypes.SaveData
 type Pass = ShopConfig.Pass
 type Pack = ShopConfig.Pack
+type Offer = EventOffers.Offer
 
 local ShopService = {}
 
@@ -191,14 +202,31 @@ local function refundGems(pass: Pass): number
 	return pass.price * ShopConfig.GIFT_REFUND_PER_ROBUX
 end
 
--- A gift product's receipt (the buyer's side). Returns false to have Roblox try again later (the
--- message couldn't be stored).
-local function grantGift(player: Player, data: SaveData, pass: Pass, purchaseId: string): boolean
+-- An event offer's receipt: all of it goes into the save.
+local function grantOffer(player: Player, data: SaveData, offer: Offer): boolean
+	local given = OfferGrant.give(data, offer)
+	log(data, "Offer", offer.id, given.infinityGems, 0)
+	tell(player, "OfferGot", offer.id, given)
+	return true
+end
+
+-- The refill's receipt: its SUPER LUCK fights go on top of the day's.
+local function grantLuck(player: Player, data: SaveData): boolean
+	local fights = EventOffers.REFILL.fights
+	RaidsRules.addLuck(data.raids, fights)
+	log(data, "Luck", "SuperLuck", 0, 0)
+	tell(player, "LuckGot", fights)
+	return true
+end
+
+-- A gift product's receipt (the buyer's side), for a pass or for an event offer (`offer`). Returns false to
+-- have Roblox try again later (the message couldn't be stored).
+local function grantGift(player: Player, data: SaveData, id: string, offer: Offer?, purchaseId: string): boolean
 	local target = data.giftTarget
-	if target.userId ~= 0 and target.pass == pass.id then
+	if target.userId ~= 0 and target.pass == id then
 		local stored = PlayerDataService.message(target.userId, {
 			kind = "Gift",
-			pass = pass.id,
+			pass = id,
 			from = player.UserId,
 			fromName = player.DisplayName,
 			purchase = purchaseId,
@@ -206,23 +234,27 @@ local function grantGift(player: Player, data: SaveData, pass: Pass, purchaseId:
 		if not stored then
 			return false
 		end
-		log(data, "Gift", pass.id, 0, target.userId)
+		log(data, "Gift", id, 0, target.userId)
 		if data.giftTarget == target then
 			pendingGift[player] = nil
 			data.giftTarget = table.clone(NO_TARGET)
 		end
-		tell(player, "GiftSent", pass.id, target.name)
+		tell(player, "GiftSent", id, target.name)
 		return true
 	end
 	-- Nobody to give it to: it's the buyer's, or Infinity Gems if they have it too.
-	if givePass(data, pass.id, "Gift") then
-		log(data, "GiftSelf", pass.id, 0, 0)
-		tell(player, "PassGot", pass.id)
+	if offer then
+		return grantOffer(player, data, offer)
+	end
+	local pass = ShopConfig.PASSES[id]
+	if givePass(data, id, "Gift") then
+		log(data, "GiftSelf", id, 0, 0)
+		tell(player, "PassGot", id)
 	else
 		local gems = refundGems(pass)
 		data.infinityGems += gems
-		log(data, "GiftRefund", pass.id, gems, 0)
-		tell(player, "GiftRefunded", pass.id, gems)
+		log(data, "GiftRefund", id, gems, 0)
+		tell(player, "GiftRefunded", id, gems)
 	end
 	return true
 end
@@ -241,7 +273,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 	local slot = ShopConfig.AUCTION_SLOT_PRODUCT > 0 and receipt.ProductId == ShopConfig.AUCTION_SLOT_PRODUCT
 	if table.find(data.receipts, purchaseId) == nil and not (slot and data.auction.slotReceipts[purchaseId]) then
 		local pack, giftPass = ShopConfig.product(receipt.ProductId)
-		if not slot and pack == nil and giftPass == nil then
+		local offer, offerGift = EventOffers.product(receipt.ProductId)
+		local refill = EventOffers.REFILL.productId ~= 0 and receipt.ProductId == EventOffers.REFILL.productId
+		if not slot and not refill and pack == nil and giftPass == nil and offer == nil then
 			warn(`[Shop] {player.UserId} bought product {receipt.ProductId}, which isn't in ShopConfig`)
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
@@ -254,10 +288,16 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 				log(data, "AuctionSlot", "AuctionSlot", 0, player.UserId)
 				return true
 			end
+			if refill then
+				return grantLuck(player, data)
+			end
 			if pack then
 				return grantPack(player, data, pack)
 			end
-			return grantGift(player, data, giftPass :: Pass, purchaseId)
+			if offer and not offerGift then
+				return grantOffer(player, data, offer)
+			end
+			return grantGift(player, data, if offer then offer.id else (giftPass :: Pass).id, offer, purchaseId)
 		end)
 		if not ok then
 			warn(`[Shop] Receipt {purchaseId} for {player.UserId} failed: {granted}`)
@@ -270,10 +310,20 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		-- The Robux it cost are VIP XP (a gift's too, for the buyer).
 		VipRules.addRobux(
 			data,
-			if slot then ShopConfig.AUCTION_SLOT_PRICE elseif pack then pack.price else (giftPass :: Pass).price
+			if slot
+				then ShopConfig.AUCTION_SLOT_PRICE
+				elseif refill then EventOffers.REFILL.price
+				elseif pack then pack.price
+				elseif offer then offer.price
+				else (giftPass :: Pass).price
 		)
 		vipChanged(player, data, vipBefore)
 		PlayerDataService.changed(player)
+		if offer then
+			-- The hero puts a new skin on at once: their battle shows it, and its strength. A bought hero's
+			-- grade reaches it too.
+			task.spawn(BattleService.refresh, player)
+		end
 		profile:Save()
 	end
 	-- Granted only once a save that holds it has gone through.
@@ -305,8 +355,9 @@ local function onMessage(player: Player, data: SaveData, message: any, processed
 		return
 	end
 	local pass = ShopConfig.pass(message.pass)
+	local offer = EventOffers.get(message.pass)
 	local purchaseId = `gift:{tostring(message.purchase)}`
-	if pass == nil or table.find(data.receipts, purchaseId) then
+	if (pass == nil and offer == nil) or table.find(data.receipts, purchaseId) then
 		processed()
 		return
 	end
@@ -314,10 +365,14 @@ local function onMessage(player: Player, data: SaveData, message: any, processed
 	local vipBefore = VipRules.level(data)
 	local from = if typeof(message.from) == "number" then message.from else 0
 	local fromName = if typeof(message.fromName) == "string" then message.fromName else "A FRIEND"
-	if givePass(data, pass.id, "Gift") then
+	if offer then
+		local gems = OfferGrant.give(data, offer).infinityGems
+		log(data, if gems > 0 then "GiftInRefund" else "GiftIn", offer.id, gems, from)
+		tell(player, "GiftReceived", offer.id, fromName, gems)
+	elseif pass and givePass(data, pass.id, "Gift") then
 		log(data, "GiftIn", pass.id, 0, from)
 		tell(player, "GiftReceived", pass.id, fromName, 0)
-	else
+	elseif pass then
 		local gems = refundGems(pass)
 		data.infinityGems += gems
 		log(data, "GiftInRefund", pass.id, gems, from)
@@ -326,6 +381,9 @@ local function onMessage(player: Player, data: SaveData, message: any, processed
 	vipChanged(player, data, vipBefore)
 	PlayerDataService.changed(player)
 	processed()
+	if offer then
+		BattleService.refresh(player)
+	end
 end
 
 local function onGamePassPurchased(player: Player, gamePassId: number, purchased: boolean)
@@ -380,6 +438,34 @@ local function buyPack(player: Player, packId: unknown)
 	MarketplaceService:PromptProductPurchase(player, pack.productId)
 end
 
+-- An event offer for the player themself.
+local function buyOffer(player: Player, offerId: unknown)
+	local offer = EventOffers.get(offerId)
+	local data = PlayerDataService.ownSave(player)
+	if offer == nil or data == nil then
+		return
+	end
+	local refusal = EventOffers.refusal(offer, data, nil, false)
+	if refusal then
+		refuse(player, refusal)
+	else
+		MarketplaceService:PromptProductPurchase(player, offer.productId)
+	end
+end
+
+-- SUPER LUCK's refill, for the player themself.
+local function buyLuck(player: Player)
+	if PlayerDataService.ownSave(player) == nil then
+		return
+	end
+	local refusal = EventOffers.refillRefusal(ShopService.restricted(player))
+	if refusal then
+		refuse(player, refusal)
+	else
+		MarketplaceService:PromptProductPurchase(player, EventOffers.REFILL.productId)
+	end
+end
+
 -- A gift's receipt has no recipient field. Keep the selected recipient until
 -- delivery or cancellation. Give interrupted prompts a short recovery window on rejoin.
 local GIFT_RECOVERY_SECONDS = 120
@@ -388,31 +474,39 @@ local function onProductClosed(userId: number, productId: number, purchased: boo
 		return -- Only processReceipt can deliver or confirm a purchase.
 	end
 	local _, pass = ShopConfig.product(productId)
+	local offer, offerGift = EventOffers.product(productId)
+	local id = if pass then pass.id elseif offer and offerGift then offer.id else nil
 	local player = Players:GetPlayerByUserId(userId)
 	local data = if player then PlayerDataService.ownSave(player) else nil
-	if player and data and pass and data.giftTarget.pass == pass.id then
+	if player and data and id and data.giftTarget.pass == id then
 		pendingGift[player] = nil
 		data.giftTarget = table.clone(NO_TARGET)
 	end
 end
 
-local function gift(player: Player, passId: unknown, userId: unknown)
-	local pass = ShopConfig.pass(passId)
+-- `id`: a pass's, or an event offer's.
+local function gift(player: Player, id: unknown, userId: unknown)
+	local pass = ShopConfig.pass(id)
+	local offer = EventOffers.get(id)
 	local data = PlayerDataService.ownSave(player)
-	if pass == nil or data == nil or typeof(userId) ~= "number" then
+	if (pass == nil and offer == nil) or data == nil or typeof(userId) ~= "number" then
 		return
 	end
 	local receiver = Players:GetPlayerByUserId(userId)
 	local receiverSave = if receiver then PlayerDataService.ownSave(receiver) else nil
+	local productId = if offer then offer.giftProductId else (pass :: Pass).giftProductId
+	local offerRefusal = if offer and receiverSave then EventOffers.refusal(offer, receiverSave, nil, true) else nil
 	if receiver == nil or receiverSave == nil then
 		refuse(player, "THAT PLAYER ISN'T HERE ANY MORE")
 	elseif receiver == player then
 		refuse(player, "PICK SOMEONE ELSE TO GIFT IT TO")
-	elseif Passes.has(receiverSave, pass.id) then
+	elseif offerRefusal then
+		refuse(player, offerRefusal)
+	elseif pass and Passes.has(receiverSave, pass.id) then
 		refuse(player, `{string.upper(receiver.DisplayName)} HAS THIS PASS ALREADY`)
-	elseif not maySell(player, pass) or not maySell(receiver, pass) then
+	elseif pass and (not maySell(player, pass) or not maySell(receiver, pass)) then
 		refuse(player, "NOT AVAILABLE IN YOUR REGION")
-	elseif pass.giftProductId == 0 then
+	elseif productId == 0 then
 		refuse(player, "GIFTS OF THIS PASS AREN'T ON SALE YET")
 	elseif
 		data.giftTarget.userId ~= 0
@@ -423,10 +517,15 @@ local function gift(player: Player, passId: unknown, userId: unknown)
 	then
 		refuse(player, "WAIT FOR YOUR PREVIOUS GIFT TO FINISH")
 	else
-		local target = { pass = pass.id, userId = receiver.UserId, name = receiver.DisplayName, time = os.time() }
+		local target = {
+			pass = if offer then offer.id else (pass :: Pass).id,
+			userId = receiver.UserId,
+			name = receiver.DisplayName,
+			time = os.time(),
+		}
 		data.giftTarget = target
 		pendingGift[player] = target
-		local ok = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, pass.giftProductId)
+		local ok = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, productId)
 		if not ok and data.giftTarget == target then
 			pendingGift[player] = nil
 			data.giftTarget = table.clone(NO_TARGET)
@@ -498,6 +597,10 @@ function ShopService.start()
 			buyPack(player, value)
 		elseif action == "BuyPass" then
 			buyPass(player, value)
+		elseif action == "BuyOffer" then
+			buyOffer(player, value)
+		elseif action == "BuyLuck" then
+			buyLuck(player)
 		elseif action == "Gift" then
 			gift(player, value, extra)
 		elseif action == "ClaimVip" then

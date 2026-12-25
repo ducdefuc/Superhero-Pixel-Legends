@@ -187,7 +187,7 @@ from 0.849 to 0.815 even as his team completed more runs.
 
 ### Left unchanged
 
-Onslay beat Dr Demice on both long fights (46.7s versus 52.4s and
+Onslay beat Dr Demise on both long fights (46.7s versus 52.4s and
 58.8s versus 61.7s) and faced 41 boss cut-ins against 48. Dread Pact
 beat ascended Jean Gravy on time (65.0s versus 66.4s and 71.1s versus
 75.8s), though her team completed 29 Infinite runs to his eight.

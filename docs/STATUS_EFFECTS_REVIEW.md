@@ -25,7 +25,7 @@ the build fills in what this review left open:
 - **Ultimates with the same rule.** The friend's ultimates reuse a few rules, so some heroes differ
   only in their numbers:
   - Seven heroes just hit every enemy in reach once: Gauntlet Titan, Beasto, Mpaku, Star Hero, Dr
-    Demice, Laser Eye and Winged Hero.
+    Demise, Laser Eye and Winged Hero.
   - Claw Mutant and Steel Mutant both hit the strongest enemy once for 15x.
   - Giant Buster's Reactor Barrier and Stretchy Hero's Elastic Wall are the same rule: the team
     takes half damage for 5 s.
@@ -123,7 +123,7 @@ the build fills in what this review left open:
 | Arrow Hero | Explosive Arrow: 6x to the front enemy, 1.5x to the rest | **+ Burn** on each enemy hit | The explosion sets them alight |
 | Battle Machine | Full Arsenal: 3 runs of 1.3x through the line | **+ Armor break** on each enemy hit | Armor-piercing rounds |
 | Conqueror | Time Rift: 3x and a 2 s stun to every enemy on the screen | **The stun becomes Time stop** (2 s; they also take 20% more damage) | The scene already puts a stopped clock on each enemy |
-| Dr Demice | Emerald Hex: 4x to every enemy in reach | **+ Weaken** on each enemy hit | The hex saps their strength |
+| Dr Demise | Emerald Hex: 4x to every enemy in reach | **+ Weaken** on each enemy hit | The hex saps their strength |
 | Flame Hero | Fire Tornado: 6 hits of 1.8x along the line | **+ Burn** on each enemy hit | Fire |
 | Galaxy Lord | Twin Blasters: 6 shots of 1.8x, front first | No change | A plain, early-game damage hero |
 | Green Imp | Pumpkin Bombs: 6 bombs of 2.1x at random | **+ Poison** on each enemy hit | Green gas bombs |
@@ -177,7 +177,7 @@ The other 15 pets stay as they are:
 | Stun | Shield Hero, Symbiote Vigilante, Insect Man, Trunk King, Agent Hero, Spider Hero, Trunk, Mind Professor, Professor Magnet, Red Witch | Ground |
 | Time stop | Conqueror | |
 | Slow | Stone Giant, Cold Soldier, Ring Hero, Winged Hero | |
-| Weaken | Mpaku, Dr Demice | Geese |
+| Weaken | Mpaku, Dr Demise | Geese |
 | Armor break | Steel Mutant, Akoya, Battle Machine | Toothlasher, Fon Fong Fan |
 | Blind | Dare Demon, Invisible Warrior, Deceptive God | Batty, Alliloki |
 | Seal | (none: waits for enemies that use energy) | |

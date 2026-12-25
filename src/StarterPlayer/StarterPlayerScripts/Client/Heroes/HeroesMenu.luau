@@ -42,6 +42,7 @@ local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
@@ -56,6 +57,7 @@ local EmblemsPage = require(script.Parent.EmblemsPage)
 local HeroDetailView = require(script.Parent.HeroDetailView)
 local LevelUpModal = require(script.Parent.LevelUpModal)
 local AscendModal = require(script.Parent.AscendModal)
+local SkinsModal = require(script.Parent.SkinsModal)
 local AscensionsList = require(script.Parent.AscensionsList)
 local TeamSwap = require(script.Parent.TeamSwap)
 local TeamUpCallout = require(script.Parent.TeamUpCallout)
@@ -185,6 +187,8 @@ export type Callbacks = {
 	onUseScroll: (heroId: string, kind: string, count: number) -> (),
 	-- ASCEND in the ASCEND popup (AscendModal): asks the server (PlayerData "Ascend").
 	onAscend: (heroId: string) -> (),
+	-- WEAR in the SKINS popup (SkinsModal): asks the server (PlayerData "WearSkin"), "" for no skin.
+	onWearSkin: (heroId: string, skinId: string) -> (),
 	-- The saved teams (TeamSlots.PRESETS, each one entry per place) and which one fights.
 	onClose: (teams: { { string } }, active: number) -> (),
 	-- The hero details' gear picker (HeroDetailView); gearAnswered passes the server's answer back.
@@ -317,6 +321,7 @@ export type HeroesMenu = {
 	detailView: HeroDetailView.HeroDetailView,
 	levelUpModal: LevelUpModal.LevelUpModal,
 	ascendModal: AscendModal.AscendModal,
+	skinsModal: SkinsModal.SkinsModal,
 	ascensionsList: AscensionsList.AscensionsList,
 	bondModal: BondModal.BondModal,
 	originRing: OriginRing.OriginRing,
@@ -416,18 +421,18 @@ local function owned(menu: HeroesMenu, heroId: string): HeroSave?
 	return if view then view.heroes[heroId] else nil
 end
 
-local function showCardArt(image: ImageLabel, heroId: string?, isOwned: boolean, ascended: boolean?)
+local function showCardArt(image: ImageLabel, heroId: string?, isOwned: boolean, ascended: boolean?, skin: string?)
 	if heroId == nil then
 		image.Image = ""
 		image.BackgroundTransparency = 1
 		return
 	end
-	-- An ascended hero shows its ascended form (HeroArt).
-	local art = HeroArt.of(heroId, ascended)
+	-- A hero shows its skin, or its ascended form (HeroArt).
+	local art = HeroArt.of(heroId, ascended, skin)
 	local source = if art == nil then "" else art.card.image
 	image.Image = source
 	image.BackgroundTransparency = if source == "" then 0 else 1
-	image.BackgroundColor3 = if isOwned then HeroDefinitions[heroId].color else Color3.fromRGB(24, 24, 34)
+	image.BackgroundColor3 = if isOwned then Skins.color(heroId, skin) else Color3.fromRGB(24, 24, 34)
 	image.ImageColor3 = if isOwned then COLORS.White else Color3.fromRGB(14, 16, 24)
 end
 
@@ -1475,7 +1480,8 @@ local function applyTileStyle(
 	local def = HeroDefinitions[tile.heroId]
 	local isOwned = hero ~= nil
 
-	showCardArt(tile.art, tile.heroId, isOwned or inBag > 0, hero ~= nil and hero.ascended)
+	local skin = if hero then hero.skin else nil
+	showCardArt(tile.art, tile.heroId, isOwned or inBag > 0, hero ~= nil and hero.ascended, skin)
 	if tile.bagTag and tile.bagText then
 		tile.bagTag.Visible = inBag > 0
 		tile.bagText.Text = `IN BAG x{inBag}`
@@ -1581,7 +1587,7 @@ local function refreshSlots(menu: HeroesMenu)
 		local hero = if heroId then owned(menu, heroId) else nil
 		local selected = heroId ~= nil and menu.selectedHero == heroId and not menu.selectedInGrid
 		slot.setGrade(if hero then hero.grade else 0)
-		showCardArt(slot.art, heroId, true, hero ~= nil and hero.ascended)
+		showCardArt(slot.art, heroId, true, hero ~= nil and hero.ascended, if hero then hero.skin else nil)
 		if heroId then
 			local def = HeroDefinitions[heroId]
 			slot.roleIcon.Visible = true
@@ -1872,7 +1878,8 @@ local function refreshDossier(menu: HeroesMenu)
 	d.nameLabel.Text = string.upper(HeroStats.displayName(heroId, ascended))
 	SuperheroTheme.setRarityBadge(d.rarityBadge, def.rarity)
 	SuperheroTheme.styleRarityGlow(d.stageGlow, def.rarity, isOwned)
-	showCardArt(d.picture, heroId, isOwned, ascended)
+	local skin = if hero then hero.skin else nil
+	showCardArt(d.picture, heroId, isOwned, ascended, skin)
 	SuperheroTheme.styleCard(d.stageGlow, d.picture, if isOwned then def.rarity else nil, "Preview")
 	setStarRow(d.stars, heroId, not isOwned)
 
@@ -1887,7 +1894,7 @@ local function refreshDossier(menu: HeroesMenu)
 	local bondLevel = if hero then hero.bondLevel or 1 else 1
 	-- Its gear, emblem, Bond, the equipped pet and its team-up (with its partner on the team shown)
 	-- count, as in battle and in the team's power.
-	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel) else nil
+	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel, skin) else nil
 	gear = HeroStats.addBonuses(
 		gear :: any,
 		PetStats.equippedPassive(view.pets, view.equippedPet) :: any,
@@ -2167,7 +2174,8 @@ local function liftDrag(menu: HeroesMenu, drag: Drag)
 	art.ResampleMode = Enum.ResamplerMode.Pixelated
 	art.ZIndex = 61
 	art.Parent = ghost
-	showCardArt(art, drag.heroId, true)
+	local hero = owned(menu, drag.heroId)
+	showCardArt(art, drag.heroId, true, hero ~= nil and hero.ascended, if hero then hero.skin else nil)
 	drag.ghost = ghost
 	-- The hint says to drop it on a place.
 	refreshSlots(menu)
@@ -2386,6 +2394,7 @@ local function close(menu: HeroesMenu)
 	TeamSwap.close(menu.teamSwap)
 	LevelUpModal.close(menu.levelUpModal)
 	AscendModal.close(menu.ascendModal)
+	SkinsModal.close(menu.skinsModal)
 	AscensionsList.close(menu.ascensionsList)
 	BondModal.close(menu.bondModal)
 	EmblemAutoModal.close(menu.emblemAutoModal)
@@ -2814,6 +2823,11 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 				AscendModal.open(menu.ascendModal, heroId, menu.view)
 			end
 		end,
+		onOpenSkins = function(heroId: string)
+			if menu.view then
+				SkinsModal.open(menu.skinsModal, heroId, menu.view)
+			end
+		end,
 		onClose = function()
 			refresh(menu)
 		end,
@@ -2851,6 +2865,10 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 	local ascendModal = AscendModal.create(menuLayer, {
 		onAscend = callbacks.onAscend,
 	})
+	-- SKINS popup, over Heroes and Hero Details.
+	local skinsModal = SkinsModal.create(menuLayer, {
+		onWear = callbacks.onWearSkin,
+	})
 	-- UPGRADE > ASCENSIONS: a tap on a hero opens its details on the ascended form.
 	local ascensionsList = AscensionsList.create(menuLayer, {
 		onPick = function(heroId: string)
@@ -2875,6 +2893,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		detailView = detailView,
 		levelUpModal = levelUpModal,
 		ascendModal = ascendModal,
+		skinsModal = skinsModal,
 		ascensionsList = ascensionsList,
 		bondModal = bondModal,
 		originRing = originRing,
@@ -3290,6 +3309,7 @@ function HeroesMenu.setData(menu: HeroesMenu, view: PlayerView)
 	TeamSwap.setData(menu.teamSwap, view)
 	LevelUpModal.setData(menu.levelUpModal, view)
 	AscendModal.setData(menu.ascendModal, view)
+	SkinsModal.setData(menu.skinsModal, view)
 	AscensionsList.setData(menu.ascensionsList, view)
 	BondModal.setData(menu.bondModal, view, activeTeamOf(menu))
 	if menu.screen == nil then

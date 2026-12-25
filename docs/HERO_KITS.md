@@ -154,7 +154,7 @@ batch, and which engine parts each batch builds, is in `docs/BUILD_PLAN.md` (Cla
    - A hero whose ultimate still fits: keep its scene, change only the rule if the concept does.
    - A Secret or Divine hero: its ultimate is a battlefield-sized set piece (`KIT_PLAN.md`'s "Big
      ultimates", and its look line), even where its scene is kept: a kept scene that's small gets
-     scaled up. Not Dr Demice or Professor Magnet: the owner found their scenes good as they are
+     scaled up. Not Dr Demise or Professor Magnet: the owner found their scenes good as they are
      (2026-12-13).
    - A Range hero: its look line follows the owner's review (`KIT_PLAN.md`, "The owner's review of
      the Range heroes", 2026-12-13): a scene marked kept stays exactly as it is.
@@ -215,7 +215,7 @@ Since 2026-12-12 every hero's stats are the plan's (step 2, piece 4).
 
 **Range** (27: Rare 6, Epic 3, Legendary 6, Mythic 8, Secret 2, Divine 2):
 - Redrawn: Arrow Hero, Red Skeleton, Rocket Vermin, Battle Machine, Flame Hero, Green Imp, Hellene,
-  Mad Robot, Storm Mutant, Professor Magnet, Red Witch, Dr Demice.
+  Mad Robot, Storm Mutant, Professor Magnet, Red Witch, Dr Demise.
 - Same art: Galaxy Lord, Winged Hero, Laser Eye, Metal Hero, Conqueror, Mind Professor.
 - New:
 
@@ -266,7 +266,7 @@ The counts below reflect the branch used for each batch at the time of testing.
   new ones ... no filter when doing cutout. Ignore abilities for now"). 88 heroes: 27 kept their
   art, 26 got their redrawn poses (old effects kept), 35 are new with stand-in ultimates; nothing
   more to vault. Five rarities changed to the owner's list (Symbiote Vigilante Legendary, Invisible
-  Hero Secret, Oracle Secret, Dr Demice Divine, Mind Professor Mythic). The kit rules still wait for
+  Hero Secret, Oracle Secret, Dr Demise Divine, Mind Professor Mythic). The kit rules still wait for
   the owner's approval; the roster tables above replace the proposal Codex was given (53 heroes).
 - 2026-12-12: the owner answered the kit questions and took Codex off the kits: Claude plans them.
   `docs/KIT_PLAN.md` is the whole plan, nothing built: the rules (fixed passives; a power ladder in
@@ -918,10 +918,10 @@ The counts below reflect the branch used for each batch at the time of testing.
     Both pass the 15% tolerance on dummies and fall below it on waves. Kept
     the plan's values for the combined balance pass.
 
-- **2026-12-13, R7** covers the two Divine Range heroes (Claude, on main): Dr Demice and Onslay.
+- **2026-12-13, R7** covers the two Divine Range heroes (Claude, on main): Dr Demise and Onslay.
   Codex was building R5 in its own worktree at the same time, so R7 went first; with it main has
   72 kits and 16 drafts. Divines don't ascend, so neither has ascended blocks.
-  - **Dr Demice, kept look, new rule:** Emerald Hex becomes Doom's Judgement. Its scene is unchanged
+  - **Dr Demise, kept look, new rule:** Emerald Hex becomes Doom's Judgement. Its scene is unchanged
     (the owner's review: good already, no Big rework). It now uses `shape = "Screen"`, so it also
     reaches enemies still walking in. Each enemy takes 5x, Weaken 30% for 5 s and Seal for 4 s (no
     specials). His passive is Sorcery and Science: debuffs can't touch him, +3% crit chance, and
@@ -940,7 +940,7 @@ The counts below reflect the branch used for each batch at the time of testing.
   - **"More waves"** needed no new engine code. F7's `Screen` shape already repeats its pass
     `hits` times over the same screen snapshot. `price.py` didn't count the extra passes, so it
     read Onslay at 0.60 and Athena's Sword Sun at 0.53. It counts them now: Onslay 1.12, Athena
-    1.12, Dr Demice 1.11. `kits.py doc` also refreshed the plan's stale "Now" lines for Dr Squid,
+    1.12, Dr Demise 1.11. `kits.py doc` also refreshed the plan's stale "Now" lines for Dr Squid,
     Saber and the four Divine Fighters.
   - **Sounds and titles:** Onslay's basic attack is `atk_sonic_pulse`. Psionic Cataclysm uses
     `summon_charge_big` / `ult_psychic_wave` / `ult_explosion_big`. His bond titles are proposals:
@@ -951,19 +951,19 @@ The counts below reflect the branch used for each batch at the time of testing.
     the eye. The wave is now 3.6 heights, with its bottom just below the feet, and the eye is 2.8.
     Both were uploaded again. The flashes are smaller.
   - **Verification:** the menu text for both ultimates and passives reads right. The TEST LAB ran
-    both heroes against 1, 3 and 5 dummies with no errors (Dr Demice 1 hit per dummy, Onslay 3).
+    both heroes against 1, 3 and 5 dummies with no errors (Dr Demise 1 hit per dummy, Onslay 3).
     There are two videos of Psionic Cataclysm, reviewed frame by frame. Headless fights ran from
     wave 39 with Demise on 40, each hero alone, unkillable, on 3 seeds. Every enemy still standing
     after a Doom's Judgement had Weaken and Seal, including the boss in all 4 of its casts. Enemies
     walking in were hit too. Every enemy hit by Psionic Cataclysm took 3 passes and had Despair. In
-    Despair, with Onslay up, no special timer moved over 444 enemy steps. Over 4 seeds Dr Demice
+    Despair, with Onslay up, no special timer moved over 444 enemy steps. Over 4 seeds Dr Demise
     took no debuffs at all, while Onslay and Mind Professor took Blind, Bleed, Armor break, Seal and
     Despair from the same waves. The everything-on check ran 22 battles: random teams of four with
     the 16 remaining drafts, pets and origins, R7 in 15 of them, 600 ultimates and specials, no
     errors. Selene and StyLua passed. Not on screen: a boss fight (the TEST LAB has no boss, and the
     test save's team doesn't include R7).
-  - **Balance** from the kit lab at level 1, three dummies / waves from wave 10: Dr Demice
-    0.93 / 0.72, Onslay 0.99 / 0.62. From wave 25: Dr Demice 0.71, Onslay 0.50, with Athena 0.78
+  - **Balance** from the kit lab at level 1, three dummies / waves from wave 10: Dr Demise
+    0.93 / 0.72, Onslay 0.99 / 0.62. From wave 25: Dr Demise 0.71, Onslay 0.50, with Athena 0.78
     and Symbiote Father 0.98 alongside. Both are below the 15% band in waves. The worth of their
     Weaken, Seal and Despair depends on the enemy living through them. Waves kill fast, so most of
     it goes unused. The lab doesn't price Psionic Dread's stopped specials at all. They keep the
@@ -1103,7 +1103,7 @@ The counts below reflect the branch used for each batch at the time of testing.
     against three dummies with the team behind: 88 of 88, no errors or warnings on the client.
     StyLua, Selene and a Rojo build passed. The gear and pet scenes weren't played on screen again:
     Codex's batches didn't touch their code (only an optional field in `FighterScene`).
-- **2026-12-13, Big set pieces** for Dr Demice (Doom's Judgement) and Professor Magnet (Iron
+- **2026-12-13, Big set pieces** for Dr Demise (Doom's Judgement) and Professor Magnet (Iron
   Sphere), at the owner's request after their looks were first kept. Scenes only: kits, numbers and
   scene kinds unchanged. 34 new pieces; TEST LAB against 1, 3 and 5 dummies with no errors, one
-  video each. Details: `PLAN.md`, "Heroes: Big set pieces for Dr Demice and Professor Magnet".
+  video each. Details: `PLAN.md`, "Heroes: Big set pieces for Dr Demise and Professor Magnet".

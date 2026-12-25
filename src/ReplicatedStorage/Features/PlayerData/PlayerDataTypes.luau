@@ -20,11 +20,16 @@ export type OriginBossSave = {
 	squads: { [string]: { string } },
 }
 
+-- SUPER LUCK's fights: how many of the day's were `used` on `day` (RewardsConfig.dayOf), and the bought ones
+-- left (`extra`), which wait until they're used. RaidsRules.luckLeft reads it.
+export type LuckSave = { day: number, used: number, extra: number }
+
 -- The Raids mode's part of the save (RaidsRules, Server/Raids/RaidsProgress): wins by boss and
 -- difficulty ("RaidDeceptiveGod/Normal"), the hardest difficulty won on each boss (1 Normal to 3
 -- Nightmare; what's open follows from it), RAIDS WON (every win, solo and party), AUTO RAID's switch
--- and the last solo team (hero ids, front first).
+-- and the last solo team (hero ids, front first). `luck` is SUPER LUCK's fights.
 export type RaidsSave = {
+	luck: LuckSave,
 	-- Rolled pieces waiting for their definition or a free bag slot after AUTO RAID.
 	pending: { { gearId: string, quality: number } },
 	wins: { [string]: number },
@@ -69,6 +74,8 @@ export type HeroSave = {
 	-- Whether it ascended (Progress.ascendHero, docs/ASCENSION.md). Nil for no, so old saves need
 	-- nothing new.
 	ascended: boolean?,
+	-- The skin it wears (Progress.wearSkin), always one of its own that the save owns. Nil for none.
+	skin: string?,
 }
 
 -- Boss Rush's part of the save (BossRushRules): the most bosses beaten in one run (0 to 10),
@@ -143,8 +150,8 @@ export type RewardsView = {
 	codes: { { code: string, used: boolean } },
 }
 
--- One Robux purchase or gift, for support questions (ShopService): when, what (a pack id, "Pass",
--- "Gift" or "GiftIn"), the pack or pass id, the Infinity Gems it gave, and the other player of a
+-- One Robux purchase or gift, for support questions (ShopService): when, what (a pack id, "Pass", "Offer",
+-- "Gift" or "GiftIn"), the pack, pass or event offer id, the Infinity Gems it gave, and the other player of a
 -- gift (0 for none).
 export type ShopLogEntry = {
 	time: number,
@@ -175,6 +182,8 @@ export type SaveData = {
 	xp: number,
 	-- Owned heroes by hero id.
 	heroes: { [string]: HeroSave },
+	-- Owned hero skins, by id (Skins/SkinDefinitions): kept for good, worn or not.
+	skins: { [string]: boolean },
 	-- Hero ids, front slot first: the active team, the one that fights.
 	team: { string },
 	-- The saved teams (TeamSlots.PRESETS of them, the Heroes menu's tabs 1 to 4), each like `team`,
@@ -331,6 +340,8 @@ export type PlayerView = {
 	xpToNext: number,
 	bestWave: number,
 	heroes: { [string]: HeroSave },
+	-- Owned hero skins (SaveData.skins). The one worn is on the hero.
+	skins: { [string]: boolean },
 	team: { string },
 	-- The saved teams (the active one is `team`) and which one is active (SaveData).
 	teamPresets: { { string } },
@@ -393,6 +404,7 @@ export type PlayerView = {
 export type CardHero = {
 	heroId: string,
 	ascended: boolean?,
+	skin: string?,
 	bondLevel: number,
 	level: number,
 	grade: number,
@@ -400,8 +412,8 @@ export type CardHero = {
 	gear: { GearTypes.GearSave },
 }
 
--- A hero as a player's icon: which one, and whether it shows its ascended art.
-export type CardIcon = { heroId: string, ascended: boolean? }
+-- A hero as a player's icon: which one, and whether it shows its ascended art or a skin's.
+export type CardIcon = { heroId: string, ascended: boolean?, skin: string? }
 
 -- What a player can pick for their own picture (PlayersService sends it only to them).
 export type IconChoices = {

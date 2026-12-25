@@ -45,6 +45,8 @@ export type FighterInfo = {
 	level: number?,
 	-- Heroes only: whether it ascended (its ascended name shows, HeroStats.displayName).
 	ascended: boolean?,
+	-- Heroes only: the skin it wears (Skins/SkinDefinitions), for its art and colors.
+	skin: string?,
 	-- The status effects it has (StatusEffects), if any.
 	statuses: { StatusEffects.Effect }?,
 	-- Heroes only: its worn pieces' abilities (GearDefinitions.Ability), weapon first, if any.
@@ -85,6 +87,8 @@ export type TeamMember = {
 	grade: number,
 	-- Ascended (docs/ASCENSION.md): x1.10 stats, its ascended passive and ultimate.
 	ascended: boolean?,
+	-- The skin it wears. Its stats are in `gear` already (GearTypes.Bonus.skin).
+	skin: string?,
 	gear: GearTypes.Bonus?,
 	pieces: { WornPiece }?,
 	-- The TEST LAB's allies (ALLIES on): they just stand in their places, with no attacks, ultimates,
@@ -153,7 +157,9 @@ export type OriginState = {
 -- half-HP twist came, his Fury level, how many of Deceptive God's fakes stand, Mad Robot's lock (the
 -- hero's fighter id, 0 for none), how much harder its climb makes his bolts now (0.1 is 10%) and
 -- whether he's overheating, Gauntlet Titan's next stone (1 to 6: Power, Space, Reality, Soul, Time,
--- Mind) and the heroes his Snap turned to dust (fighter ids).
+-- Mind) and the heroes his Snap turned to dust (fighter ids). Emperor God's (docs/EMPEROR_GOD.md): the
+-- part he's in (1 to 3; always 1 for the others), the Tributes on his next Verdict, the seals standing,
+-- whether his broken ring leaves him open, and the diamonds lit for Doom's Judgement.
 export type RaidState = {
 	twisted: boolean,
 	fury: number,
@@ -163,6 +169,11 @@ export type RaidState = {
 	overheated: boolean,
 	stone: number,
 	dust: { number },
+	part: number,
+	tribute: number,
+	seals: number,
+	open: boolean,
+	lit: number,
 }
 
 -- A World Boss fight's state, for the screen: his ramp (what his damage is multiplied by), whether
@@ -357,6 +368,9 @@ export type BattleEvent =
 	-- "Lock" (Mad Robot's new lock), "ShieldsBurned", "Overload", "Overheat", "Cooled", "Stone"
 	-- (`name`: the stone fired), "Ruin" (Stones of Ruin bursting), "Snap" (the heroes turned to dust),
 	-- "DustBack", "Retort" (a rune circle under the caster), "Pillar" (it strikes) and "Unleashed".
+	-- Emperor God's: "Tribute" (the hero who paid), "Verdict" (his seal bursting on the heroes), "Kneel"
+	-- (the hero it Stuns), "Part" (his next part starts), "SealBroke", "RingBroke", "RingClosed", "Light"
+	-- and "PutOut" (a diamond), and "Judgement" (Doom's Judgement landing on the heroes).
 	| { kind: "RaidState", id: number, state: RaidState }
 	| { kind: "RaidCue", id: number, what: string, targets: { number }?, name: string? }
 	| { kind: "Celestial", id: number }

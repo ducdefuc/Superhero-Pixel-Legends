@@ -273,7 +273,7 @@ local function showHero(self: TeamUpModal, card: HeroCard, heroId: string)
 	local inBag = view ~= nil and hero == nil and (view.heroItems[heroId] or 0) > 0
 
 	local ascended = hero ~= nil and hero.ascended == true
-	local art = HeroArt.of(heroId, ascended)
+	local art = HeroArt.of(heroId, ascended, if hero then hero.skin else nil)
 	card.art.Image = if art then art.card.image else ""
 	card.art.ImageColor3 = if known or inBag then COLORS.White else Color3.fromRGB(14, 16, 24)
 	card.lockIcon.Visible = not known and not inBag

@@ -14,6 +14,7 @@ local PetTypes = require(Features.Pets.PetTypes)
 local StatusEffects = require(Features.Battle.StatusEffects)
 local TeamUps = require(Features.TeamUps.TeamUps)
 local Data = require(Features.PlayerData.PlayerDataTypes)
+local SkinDefinitions = require(Features.Skins.SkinDefinitions)
 local HeroArt = require(Features.Sprites.HeroArt)
 local Sheets = require(Features.Sprites.SpriteSheets)
 local Icons = require(Features.UI.UiIcons)
@@ -83,7 +84,7 @@ local function heroBonus(
 		emblems[id] = emblem
 	end
 	local passive = if pet then PetStats.passive(pet.petId, pet.quality, pet.stars) else nil
-	local heroes = { [id] = { bondLevel = hero.bondLevel or 1 } }
+	local heroes = { [id] = { bondLevel = hero.bondLevel or 1, skin = hero.skin } }
 	local bonus = EmblemStats.heroBonuses(hero.gear, emblems, heroes, passive)[id]
 	return HeroStats.addBonuses(bonus :: any, TeamUps.bonus(team, id))
 end
@@ -237,10 +238,11 @@ function PlayerInspect.create(parent: Frame): Inspector
 	local function showHero(hero: Data.CardHero, pet: PetTypes.PetSave?, team: { string })
 		local id = hero.heroId
 		local def = Heroes[id]
-		local sprite = HeroArt.of(id, hero.ascended)
+		local sprite = HeroArt.of(id, hero.ascended, hero.skin)
 		art.Image = if sprite then sprite.card.image else ""
 		local bond = hero.bondLevel or 1
-		local form = if hero.ascended then "ASCENDED" else "BASE FORM"
+		local skin = if hero.skin then SkinDefinitions[hero.skin] else nil
+		local form = if skin then skin.name elseif hero.ascended then "ASCENDED" else "BASE FORM"
 		finish(
 			"HERO",
 			heroName(hero),
