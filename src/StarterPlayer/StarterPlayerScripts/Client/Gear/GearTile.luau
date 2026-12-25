@@ -37,6 +37,7 @@ export type Look = {
 	level: number,
 	heroId: string?,
 	heroAscended: boolean?,
+	heroSkin: string?,
 	note: string,
 	noteColor: Color3,
 	selected: boolean,
@@ -182,7 +183,7 @@ function GearTile.show(tile: GearTile, look: Look)
 		tile.gradeLetter.Text = grade
 	end
 	tile.level.Text = if look.level > 0 then `+{look.level}` else ""
-	MenuKit.showHeroBadge(tile.heroBadge, look.heroId, look.heroAscended)
+	MenuKit.showHeroBadge(tile.heroBadge, look.heroId, look.heroAscended, nil, look.heroSkin)
 	tile.note.Text = look.note
 	tile.note.TextColor3 = look.noteColor
 	tile.name.Text = string.upper(if definition then definition.name else look.gearId)

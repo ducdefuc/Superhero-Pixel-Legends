@@ -21,13 +21,13 @@ the owner approves them before anything is built.
    | 1 | Deceptive God | `RaidDeceptiveGod` | `deceptive_villain.png` | `deceptive_god_gear.webp` | Deceptive God (Legendary Support, Mystic) |
    | 2 | Mad Robot | `RaidMadRobot` | `mad_robot.png` | `mad_robot_gear.webp` | Mad Robot (Mythic Range, Tech) |
    | 3 | Gauntlet Titan | `RaidGauntletTitan` | `gauntlet_titan.png` | `gauntlet_titan_gear.png` | Gauntlet Titan (Divine Tank, Cosmic) |
-   | 4 | Dr Demise | `RaidDrDemise` | `dr_demise.png` | `dr_demise_gear.webp` | Dr Demice (Divine Range, Mystic) |
+   | 4 | Dr Demise | `RaidDrDemise` | `dr_demise.png` | `dr_demise_gear.webp` | Dr Demise (Divine Range, Mystic) |
 
    All in `src/assets/Raids_Mode/`. Each boss sheet is the same file, byte for byte, as its hero's
    sheet in `src/assets/Heroes/`, so the bosses are these heroes as villains. The order follows the
    gear: Deceptive God's set has the Legendaries, Dr Demise's the only Divine. The ids are Claude's,
    with `Raid` in front so they never clash with the heroes'. **Dr Demise** is the right spelling
-   (owner, 2026-12-15); the hero is still spelled Dr Demice in the game.
+   (owner, 2026-12-15); the hero was spelled with a c until 2026-12-24, and his id `DrDemice` still is.
 2. **Solo, or a party of up to four players in this server.** A raid team is always four heroes:
    - **solo:** your four heroes;
    - **in a party:** every member brings at least one of their own heroes, and together they make
@@ -410,7 +410,7 @@ RD3 (2026-12-15) cut and uploaded all of it; the names below are the pieces the 
   (`displayScale` 1.933, 1.705, 1.86 and 1.55). Drawing the heroes' own cuts bigger at run time was
   the first plan; a cut at the boss's size is sharper and works as the Origin and World Bosses do, for
   a few more uploads.
-- **The loose effects first:** Gauntlet Titan's hit pose had two sparks left out and Dr Demice's
+- **The loose effects first:** Gauntlet Titan's hit pose had two sparks left out and Dr Demise's
   one; both are listed with their poses now, which fixes the heroes too. `build.py cut` no longer
   warns about either.
 - **The pieces** (each boss's `ultimateEffects`, at his body's scale unless sized):
@@ -611,9 +611,8 @@ before tuning fight length, hourly pay or drop odds.
 
 ## Open for the owner
 
-- **The hero's spelling:** Dr Demise is right (owner, 2026-12-15), and the playable hero is still
-  spelled Dr Demice in the game. Renaming the hero is a change to its displayed name only (its id
-  `DrDemice` stays, so saves are safe).
+- **The hero's spelling:** settled. He is Dr Demise everywhere since 2026-12-24 (owner). Only his id
+  `DrDemice` keeps the c: players' saves, trades and auction lots hold him under it.
 - **The backgrounds:** the four unused boss maps in `src/assets/Maps/` (above, cut and uploaded in
   RD3), or others.
 - **The proposals above,** above all the lobby's rules (who picks the pet, whose unlocks count),

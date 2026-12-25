@@ -12,7 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local IdleClock = require(ReplicatedStorage.Features.Idle.IdleClock)
 local IdleConfig = require(ReplicatedStorage.Features.Idle.IdleConfig)
 
-export type Recruit = { count: number, banner: string, pool: string }
+export type Recruit = { count: number, banner: string, pool: string, event: string? }
 
 -- Story's AUTO, the recruit AUTO RECRUIT repeats (nil while it isn't running), and whether a recruit
 -- is being asked for or revealed.

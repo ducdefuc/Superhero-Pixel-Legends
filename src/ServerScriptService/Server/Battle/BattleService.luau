@@ -316,6 +316,15 @@ local function partyPlayer(id: number): Player
 	return assert(Players:GetPlayerByUserId(id), "Missing party player")
 end
 
+-- An event boss's win dropped its hero: everyone in the server gets the chat line (Client/Summon/
+-- PullChat), as for a Secret or Divine recruit. Admin mode's throwaway save never announces.
+local function announceHero(player: Player, heroId: string, bossId: string)
+	if PlayerDataService.ownSave(player) == PlayerDataService.get(player) then
+		local summon = ReplicatedStorage.Remotes:WaitForChild("Summon") :: RemoteEvent
+		summon:FireAllClients("Announced", player.DisplayName, heroId, bossId)
+	end
+end
+
 local parties = RaidParty.new({
 	get = function(id)
 		local player = Players:GetPlayerByUserId(id)
@@ -370,6 +379,9 @@ local parties = RaidParty.new({
 	end,
 	ended = function(id, won)
 		modes.ended(partyPlayer(id), won)
+	end,
+	heroDropped = function(id, heroId, bossId)
+		announceHero(partyPlayer(id), heroId, bossId)
 	end,
 })
 local nextInvite: { [Player]: number } = {}
@@ -1052,6 +1064,12 @@ local function raidAgain(player: Player, run: Running)
 		remote:FireClient(player, "AutoRaidStopped", "YOUR GEAR BAG IS FULL")
 		return
 	end
+	-- A limited event can end between two fights.
+	local open, why = RaidsRules.open(save.raids, raid.boss.id, raid.difficulty)
+	if not open then
+		remote:FireClient(player, "AutoRaidStopped", why)
+		return
+	end
 	run.raidCountdown = true
 	remote:FireClient(player, "RaidAgain", RaidsConfig.AUTO_COUNTDOWN)
 	task.delay(RaidsConfig.AUTO_COUNTDOWN, function()
@@ -1069,7 +1087,7 @@ local function raidAgain(player: Player, run: Running)
 		local ok, reason = BattleService.startRaid(
 			player,
 			raid.boss.id,
-			RaidsConfig.DIFFICULTIES[raid.difficulty],
+			RaidsRules.tierName(raid.difficulty),
 			if raid.useActiveTeam then nil else raid.squad,
 			true
 		)
@@ -1106,6 +1124,9 @@ function raidOver(player: Player, run: Running, won: boolean, seconds: number, f
 	PlayerDataService.changed(player)
 	if eventsRemote then
 		eventsRemote:FireClient(player, "RaidResult", result)
+	end
+	if result.hero then
+		announceHero(player, result.hero, raid.boss.id)
 	end
 	if won then
 		raidAgain(player, run)

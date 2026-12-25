@@ -8,7 +8,8 @@
 -- - Bottom row: Four floating rarity-framed Hero Cards with animated Hero-Color Ultimate Overcharge
 --   VFX (rotating energy border current, outer power halo, rising pixel sparks, diagonal card sheen,
 --   and tilted ULT! comic badge — no flat white box!) plus the animated Cosmic Portal SUMMON vault
---   (pixel-art vortex backdrop, orbiting sparks, live gem-charge meter, and red xN! pull burst).
+--   (pixel-art vortex backdrop, orbiting sparks, live gem-charge meter, and a red tag: LIMITED BANNER! while
+--   one runs, else xN! pulls).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -23,9 +24,11 @@ local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
+local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
 local WorldBossConfig = require(ReplicatedStorage.Features.WorldBoss.WorldBossConfig)
@@ -34,6 +37,8 @@ local BattleLayout = require(script.Parent.BattleLayout)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
+local Rainbow = require(script.Parent.Parent.UI.Rainbow)
+local ShopGlow = require(script.Parent.Parent.UI.ShopGlow)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 type FighterInfo = BattleTypes.FighterInfo
@@ -55,6 +60,8 @@ local BAG_BUMP_TIME = 0.3
 local STAR_WIDTH = 0.16
 local PORTRAIT_SPARKS = 4
 local SUMMON_SPARKS = 6
+-- How far the SHOP tile's faint light reaches (ShopGlow).
+local SHOP_GLOW_SPREAD = 0.07
 -- The pet tile's grade letter colors, shared with the Pets menu.
 local GRADE_COLORS = MenuKit.GRADE_COLORS
 -- The pet tile's rim pulse when the skill fires: how big, and how long each way.
@@ -192,9 +199,15 @@ type SummonCard = {
 	orbScale: UIScale,
 	titleLabel: TextLabel,
 	titleScale: UIScale,
+	-- The red tag on its corner: LIMITED BANNER! while one runs, else how many recruits the gems pay for.
 	pullBadge: Frame,
 	pullBadgeLabel: TextLabel,
+	pullBadgeGem: ImageLabel,
 	pullBadgeScale: UIScale,
+	-- The tag's rainbow rim, for a limited banner.
+	pullBadgeRim: UIStroke,
+	pullBadgeRainbow: UIGradient,
+	limited: boolean,
 	affordable: boolean,
 }
 
@@ -265,6 +278,7 @@ export type Hud = {
 	petsTile: SuperheroTheme.SidebarTile,
 	moreTile: SuperheroTheme.SidebarTile,
 	shopTile: SuperheroTheme.SidebarTile,
+	shopGlow: { Frame },
 	-- ADMIN: opens the admin panel (pinned top-right below Gems); only shown when admin mode allows.
 	adminButton: SuperheroTheme.ArcadeButton,
 	-- Bottom floating cards + Summon vault
@@ -1664,7 +1678,7 @@ local function buildSummonCard(hudLayer: Frame, layout: BattleLayout.HudLayout):
 		"OrbShadow",
 		UiIcons.Summon,
 		UDim2.new(0.5, 2, 0.42, 3),
-		UDim2.fromScale(0.58, 0.62),
+		UDim2.fromScale(0.58, BattleLayout.RECRUIT_ORB),
 		holder,
 		true
 	)
@@ -1677,7 +1691,7 @@ local function buildSummonCard(hudLayer: Frame, layout: BattleLayout.HudLayout):
 		"Orb",
 		UiIcons.Summon,
 		UDim2.fromScale(0.5, 0.42),
-		UDim2.fromScale(0.58, 0.62),
+		UDim2.fromScale(0.58, BattleLayout.RECRUIT_ORB),
 		holder,
 		true
 	)
@@ -1693,7 +1707,7 @@ local function buildSummonCard(hudLayer: Frame, layout: BattleLayout.HudLayout):
 		"RECRUIT",
 		COLORS.OffWhite,
 		UDim2.fromScale(0.5, 0.855),
-		UDim2.fromScale(0.76, 0.21),
+		UDim2.fromScale(0.76, BattleLayout.RECRUIT_TITLE),
 		holder,
 		{ strokeThickness = 2.6, zIndex = 8 }
 	)
@@ -1702,7 +1716,7 @@ local function buildSummonCard(hudLayer: Frame, layout: BattleLayout.HudLayout):
 	local titleScale = Instance.new("UIScale")
 	titleScale.Parent = titleLabel
 
-	-- Red-themed angled comic pull burst badge ("x1!" / "x10!") perched at upper-right of the galaxy
+	-- Red-themed angled comic badge perched at upper-right of the galaxy (showPullBadge)
 	local pullBadge = Instance.new("Frame")
 	pullBadge.Name = "PullBadge"
 	pullBadge.AnchorPoint = Vector2.new(1, 0.5)
@@ -1716,7 +1730,8 @@ local function buildSummonCard(hudLayer: Frame, layout: BattleLayout.HudLayout):
 	pullBadge.Parent = holder
 	SuperheroTheme.corner(pullBadge, 3)
 	SuperheroTheme.triGradient(pullBadge, COLORS.CrimsonLight, COLORS.Crimson, COLORS.CrimsonDeep)
-	SuperheroTheme.stroke(pullBadge, COLORS.Ink, 2)
+	local pullBadgeRim = SuperheroTheme.stroke(pullBadge, COLORS.Ink, 2)
+	local pullBadgeRainbow = Rainbow.paint(pullBadgeRim)
 
 	local pullBadgeScale = Instance.new("UIScale")
 	pullBadgeScale.Parent = pullBadge
@@ -1772,9 +1787,28 @@ local function buildSummonCard(hudLayer: Frame, layout: BattleLayout.HudLayout):
 		titleScale = titleScale,
 		pullBadge = pullBadge,
 		pullBadgeLabel = pullBadgeLabel,
+		pullBadgeGem = badgeGem,
 		pullBadgeScale = pullBadgeScale,
+		pullBadgeRim = pullBadgeRim,
+		pullBadgeRainbow = pullBadgeRainbow,
+		limited = false,
 		affordable = false,
 	}
+end
+
+-- The tag on RECRUIT: LIMITED BANNER! while one runs, else the recruits the gems pay for ("x1!" to "x10!").
+local function showPullBadge(summon: SummonCard, pulls: number)
+	local limited = SummonOdds.eventState().active
+	summon.limited = limited
+	local badge, label = summon.pullBadge, summon.pullBadgeLabel
+	badge.Visible = limited or pulls >= 1
+	badge.Size = if limited then UDim2.fromScale(0.50, 0.29) else UDim2.fromScale(0.44, 0.24)
+	badge.Position = if limited then UDim2.fromScale(0.99, 0.09) else UDim2.fromScale(0.97, 0.17)
+	summon.pullBadgeGem.Visible = not limited
+	summon.pullBadgeRim.Color = if limited then COLORS.White else COLORS.Ink
+	label.Position = if limited then UDim2.fromScale(0.05, 0.06) else UDim2.fromScale(0.32, 0.06)
+	label.Size = if limited then UDim2.fromScale(0.9, 0.88) else UDim2.fromScale(0.64, 0.88)
+	label.Text = if limited then "LIMITED\nBANNER!" else `x{math.min(pulls, 10)}!`
 end
 
 function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
@@ -1783,6 +1817,9 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 	local controlStrip, pauseButton, speedButton, autoButton, autoLed = buildControlStrip(layer, initial)
 	local bossPanel, bossPortrait, bossName, bossHpText, bossMeter, bossCharge = buildBossBar(layer, initial)
 	local playTile, heroesTile, bagTile, petsTile, moreTile, shopTile = buildLeftRail(layer, initial)
+	local shopGlow = ShopGlow.add(shopTile.root, SHOP_GLOW_SPREAD)
+	-- Under the tile above it, so the light doesn't fall on that one.
+	shopTile.root.ZIndex = 3
 	local adminButton = buildAdminButton(layer, initial)
 	local summonCard = buildSummonCard(layer, initial)
 	local pausedBanner = buildPausedBanner(layer, initial, callbacks.onPause)
@@ -1824,6 +1861,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		petsTile = petsTile,
 		moreTile = moreTile,
 		shopTile = shopTile,
+		shopGlow = shopGlow,
 		adminButton = adminButton,
 		cards = {},
 		summonCard = summonCard,
@@ -2288,8 +2326,9 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 		local card = hud.cards[index]
 		if card then
 			local definition = HeroDefinitions[info.defId]
-			local art = HeroArt.of(info.defId, info.ascended)
-			local rarityColor = COLORS.Rarity[definition.rarity] or definition.color
+			local art = HeroArt.of(info.defId, info.ascended, info.skin)
+			local heroColor = Skins.color(info.defId, info.skin)
+			local rarityColor = COLORS.Rarity[definition.rarity] or heroColor
 
 			card.fighterId = info.id
 			local party = info.ownerId ~= nil
@@ -2308,7 +2347,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 			card.rarity = definition.rarity
 			SuperheroTheme.rarityTrim(card.trim, definition.rarity)
 			card.rarityColor = rarityColor
-			card.heroColor = definition.color
+			card.heroColor = heroColor
 			card.hp = info.hp
 			card.maxHp = info.maxHp
 			card.energy = info.energy
@@ -2318,7 +2357,7 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 
 			card.icon.Image = if art then art.icon.image else ""
 			card.icon.BackgroundTransparency = if art and art.icon.image ~= "" then 1 else 0
-			card.icon.BackgroundColor3 = definition.color
+			card.icon.BackgroundColor3 = heroColor
 			card.nameLabel.Text = string.upper(HeroStats.displayName(info.defId, info.ascended))
 			card.roleIcon.Image = UiIcons.Roles[definition.role] or UiIcons.Roles.Tank
 			card.originIcon.Image = UiIcons.Origins[definition.origin]
@@ -2381,7 +2420,7 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	hud.heroesTile.setNotify(canUpgradeTeam)
 	hud.petsTile.setNotify(view.eggs > 0)
 
-	-- Update standalone Cosmic Galaxy Summon orb glow & affordable red xN! burst badge
+	-- Update standalone Cosmic Galaxy Summon orb glow & its red tag
 	local summon = hud.summonCard
 	-- For a new player too: the tutorial points at it for their free recruits.
 	summon.root.Visible = true
@@ -2389,10 +2428,9 @@ function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
 	local affordable = pulls >= 1
 	summon.affordable = affordable
 
-	summon.pullBadge.Visible = affordable
+	showPullBadge(summon, pulls)
 
 	if affordable then
-		summon.pullBadgeLabel.Text = if pulls >= 10 then "x10!" else `x{pulls}!`
 		summon.titleLabel.TextColor3 = COLORS.GoldLight
 		summon.galaxy.ImageColor3 = COLORS.White
 		summon.galaxy.ImageTransparency = 0
@@ -2640,8 +2678,54 @@ function BattleHud.originDefense(hud: Hud, rings: number, outline: Color3?)
 	end
 end
 
+-- Marks on the boss's HP bar at these shares of his HP, where his next parts start (Emperor God); the
+-- first `passed` of them are behind him. The next boss's bar starts without any (showBoss).
+function BattleHud.markBossHp(hud: Hud, shares: { number }, passed: number)
+	local track = hud.bossMeter.track
+	for index, share in shares do
+		local name = `HpMark{index}`
+		local mark = track:FindFirstChild(name) :: Frame?
+		if mark == nil then
+			local line = Instance.new("Frame")
+			line.Name = name
+			line.AnchorPoint = Vector2.new(0.5, 0)
+			line.Position = UDim2.fromScale(share, 0)
+			line.Size = UDim2.new(0, 2, 1, 0)
+			line.BorderSizePixel = 0
+			line.ZIndex = 6
+			line.Parent = track
+			SuperheroTheme.stroke(line, COLORS.Ink, 1)
+			local gem = Instance.new("Frame")
+			gem.Name = "Gem"
+			gem.AnchorPoint = Vector2.new(0.5, 0.5)
+			gem.Position = UDim2.fromScale(0.5, 0.5)
+			gem.Size = UDim2.fromScale(0.5, 0.5)
+			gem.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			gem.Rotation = 45
+			gem.BorderSizePixel = 0
+			gem.ZIndex = 7
+			gem.Parent = line
+			SuperheroTheme.stroke(gem, COLORS.Ink, 1)
+			mark = line
+		end
+		if mark then
+			local color = if index <= passed then COLORS.SlateLight else COLORS.GoldLight
+			mark.BackgroundColor3 = color
+			local gem = mark:FindFirstChild("Gem") :: Frame?
+			if gem then
+				gem.BackgroundColor3 = color
+			end
+		end
+	end
+end
+
 function BattleHud.showBoss(hud: Hud, info: FighterInfo?)
 	BattleHud.originDefense(hud, 0, nil)
+	for _, child in hud.bossMeter.track:GetChildren() do
+		if string.sub(child.Name, 1, 6) == "HpMark" then
+			child:Destroy()
+		end
+	end
 	hud.worldMeters.strip.Visible = false
 	hud.bossName.TextColor3 = COLORS.White
 	-- Its charge meter shows once the battle says how its special charges (setBossCharge).
@@ -2955,9 +3039,15 @@ function BattleHud.animate(hud: Hud, now: number)
 		if summon.affordable then
 			summon.orbScale.Scale = 1.0 + 0.06 * math.sin(now * 4.2)
 			summon.titleScale.Scale = 1.0 + 0.05 * math.sin(now * 4.6)
+		end
+		if summon.pullBadge.Visible then
 			summon.pullBadgeScale.Scale = 0.96 + 0.09 * math.sin(now * 5.2)
+			if summon.limited then
+				summon.pullBadgeRainbow.Color = Rainbow.flow(now * 0.3)
+			end
 		end
 	end
+	ShopGlow.step(hud.shopGlow, now)
 end
 
 return BattleHud

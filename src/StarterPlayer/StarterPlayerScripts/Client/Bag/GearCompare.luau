@@ -184,8 +184,9 @@ local function bonusOf(view: PlayerView, gear: { GearSave }, heroId: string): Bo
 	end
 	local hero = view.heroes[heroId]
 	local bondLevel = if hero then hero.bondLevel else nil
+	local skin = if hero then hero.skin else nil
 	return HeroStats.addBonuses(
-		EmblemStats.heroBonus(gear, view.emblems, heroId, bondLevel) :: any,
+		EmblemStats.heroBonus(gear, view.emblems, heroId, bondLevel, skin) :: any,
 		petPassive :: any,
 		TeamUps.bonus(view.team, heroId)
 	)
@@ -374,7 +375,7 @@ local function refresh(compare: GearCompare)
 	local already = wearing ~= nil and wearing.id == piece.id
 
 	-- The hero.
-	MenuKit.showArt(compare.portrait, heroId, true, false)
+	MenuKit.showArt(compare.portrait, heroId, true, false, hero.skin)
 	compare.heroName.Text = BagArt.heroName(heroId)
 	compare.heroInfo.Text = `LV {hero.level}   {SLOT_WORDS[slot] or ""} SLOT`
 

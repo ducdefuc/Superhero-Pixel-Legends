@@ -745,10 +745,10 @@ local function refreshSquad(menu: OriginBossMenu, boss: Boss)
 	for index, slot in menu.slots do
 		local heroId = squad[index]
 		local def = if heroId then HeroDefinitions[heroId] else nil
-		MenuKit.showArt(slot.art, heroId, true, false)
+		local hero = if menu.view and heroId then menu.view.heroes[heroId] else nil
+		MenuKit.showArt(slot.art, heroId, true, false, if hero then hero.skin else nil)
 		slot.plus.Visible = heroId == nil
 		if heroId and def then
-			local hero = menu.view and menu.view.heroes[heroId]
 			slot.level.Text = if hero then `LV {hero.level}` else ""
 			slot.levelBg.Visible = true
 			slot.roleIcon.Image = UiIcons.Roles[def.role] or ""
@@ -985,7 +985,7 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 	SuperheroTheme.styleRarityRim(menu.pickerDetailRimGrad, def.rarity)
 	SuperheroTheme.styleRarityPlate(menu.pickerDetailPlateGrad, def.rarity)
 	SuperheroTheme.styleRarityGlow(menu.pickerDetailGlow, def.rarity, true)
-	MenuKit.showArt(menu.pickerDetailArt, heroId, true, false)
+	MenuKit.showArt(menu.pickerDetailArt, heroId, true, false, hero.skin)
 
 	menu.pickerDetailRole.Image = UiIcons.Roles[def.role] or ""
 	menu.pickerDetailOrigin.Image = UiIcons.Origins[def.origin] or ""
@@ -1006,7 +1006,7 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 
 	local level = hero.level or 1
 	local bondLevel = hero.bondLevel or 1
-	local bonus = EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel)
+	local bonus = EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel, hero.skin)
 	bonus = HeroStats.addBonuses(
 		bonus :: any,
 		PetStats.equippedPassive(view.pets, view.equippedPet) :: any,
@@ -1136,7 +1136,7 @@ local function openPicker(menu: OriginBossMenu, slot: number)
 
 		local art = MenuKit.portrait("Art", UDim2.fromScale(0.08, 0.06), UDim2.fromScale(0.84, 0.60), plate, false)
 		art.ZIndex = Z + 25
-		MenuKit.showArt(art, heroId, true, false)
+		MenuKit.showArt(art, heroId, true, false, if hero then hero.skin else nil)
 
 		-- Top-right Role icon + optional Emblem icon underneath
 		local roleImg = SuperheroTheme.icon(

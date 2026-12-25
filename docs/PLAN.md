@@ -124,8 +124,8 @@ only changes which enemies come, when the fight ends and what it rewards.
 - **Hard mode:** proposal: each chapter gets a Hard version with stronger enemies and better rewards,
   unlocked by clearing its Normal version. It could come after the first release if time is short.
 - **Saved:** cleared stages, stars per stage, the chapters unlocked.
-- **Built:** all of Act 1, its nine chapters playable, with three difficulties (owner, 2026-12-11):
-  see "Story mode: Chapter 1" and "Story mode: chapters 2 to 9" under the build order.
+- **Built:** all of Acts 1 and 2, ten chapters each, with three difficulties: see "Story mode: Chapter 1", "Story
+  mode: chapters 2 to 9", "Story mode: Act 2" and "Ten chapters an act" under the build order.
 
 ### DPS dummy (first release)
 
@@ -247,7 +247,7 @@ Until the owner says otherwise, the plan's decisions stand.
   | Mutant (8) | Beasto, Claw Mutant, Deathpool, Laser Eye, Mind Professor, Professor Magnet, Steel Mutant, Storm Mutant |
   | Skill (17) | Agent Hero, Akoya, Arrow Hero, Bosspin*, Cold Soldier, Cowseye*, Cross Skeleton*, Dare Demon, Death Monger, Empathy Alien, Jobmaster*, Mpaku, Nicholas Furios, Panther Hero, Ring Hero, Stone Giant, Winged Hero |
   | Science (13) | Angry Hero, Electric*, Flame Hero, Gravelman*, Invisible Hero, Mister Positive*, Rino*, Rock Hero, Shield Hero, Speedy Silver, Spider Hero, Stinger*, Stretchy Hero |
-  | Mystic (5) | Deceptive God, Dr Demice, Ebony Mao*, Red Witch, Sorcerer Hero |
+  | Mystic (5) | Deceptive God, Dr Demise, Ebony Mao*, Red Witch, Sorcerer Hero |
 
   Every character sheet has an origin (checked against `src/assets` on 2026-12-10). The sheets in
   `Ascended_Heroes` are awakened forms of heroes in the table, so they share their hero's origin.
@@ -471,7 +471,7 @@ Until the owner says otherwise, the plan's decisions stand.
 
 - Menu buttons down the left: PLAY, HEROES, BAG, PETS, GUILD, MORE, SHOP, each with a red dot when
   something waits; SUMMON with a LIMITED! tag at the bottom right. Ours has PLAY, HEROES, BAG, PETS and SUMMON.
-- The wave panel also shows team power, and the gem counter has a + that opens the shop.
+- The wave panel also shows team power, and the Infinity Gem counter has a + that opens the shop.
 - Hero cards show the element (our origin) and class icons, the crest, stars, level, HP and TAP: ULT!.
 - **MORE:** Rewards, Codes, Settings (music, sound, speed, effects), Help, Leaderboards, Auction
   house and Friends (coming soon).
@@ -1256,7 +1256,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   Imp's pumpkin), the burst 0.9 tall. The first seven Tanks are unchanged.
 - **Re-picked:** Akoya (gold star burst), Deathpool (red slash), God Killer (bigger dark crescent),
   Invisible Warrior (red-orange burst), Spider Hero and Stretchy Hero (fuller crescents); shots
-  swapped for bigger ones for Empathy Alien, Invisible Hero (force blast only), Conqueror, Dr Demice,
+  swapped for bigger ones for Empathy Alien, Invisible Hero (force blast only), Conqueror, Dr Demise,
   Flame Hero, Galaxy Lord, Laser Eye, Mad Robot and Metal Hero (repulsor only). Every ranged hero
   got a burst from its own sheet in its own colors. Shukri's and Metal Hero's bursts reuse a piece
   of their ultimate (the sheets have no other); that can change when the ultimates are redone.
@@ -1311,7 +1311,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 ### Five more ultimates redone (part of step 6, 2026-12-09)
 
 - **Owner's list and concepts:** Death Monger leaps into the air up close and throws the daggers;
-  Deathpool teleports to every enemy one by one; Metal Hero fires a beam from his chest; Dr Demice
+  Deathpool teleports to every enemy one by one; Metal Hero fires a beam from his chest; Dr Demise
   brings down a giant green meteor; Mad Robot fires a giant beam from his chest. Each fits what the
   ultimate already does in battle, so the server side is unchanged.
 - **Death Monger, Blade Volley** (`DaggerVolley.luau`): he leaps high up close to the enemies with a
@@ -1325,7 +1325,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
 - **Metal Hero, Pulse Barrage** (`PulseBarrage.luau`, new): his jets lift him off the ground with
   thrust rings dropping away, sparks stream into his chest, and a blue beam fires from it into the
   toughest enemy, swelling and blasting it once per hit; then he sets down.
-- **Dr Demice, Emerald Hex** (`EmeraldHex.luau`, new): green fire and runes on his raised hands, a
+- **Dr Demise, Emerald Hex** (`EmeraldHex.luau`, new): green fire and runes on his raised hands, a
   rune circle opens in the sky and a giant green meteor falls out of it onto the middle of the
   enemies: a pillar of green fire, the ground erupting, a shockwave ring, flying rock, and green
   fire under each enemy as the blast reaches it (its hit).
@@ -1333,7 +1333,7 @@ Steps 1 and 2 don't need any art, so art can be made at the same time.
   ground cracks and rocks lift around him, then a giant red beam blasts from his chest into the
   toughest enemy, flickering as it holds, with a huge explosion (the hit), cracks under the enemy
   and smaller explosions until it dies down.
-- Metal Hero, Dr Demice and Mad Robot had no animation before (only the general flash); their comic
+- Metal Hero, Dr Demise and Mad Robot had no animation before (only the general flash); their comic
   words are ZZZAP!, KA-BOOOM! and VRAAAAM!. `FighterScene.fromFeet` places a point on a pose from
   its feet in hero heights (a chest, a hand).
 - **Uploaded:** 49 images (these five heroes' ultimate pieces).
@@ -1971,7 +1971,7 @@ three times finer than the earlier batches' first cuts.
   | Mutant | Beasto | Deathpool | Claw Mutant, Steel Mutant, Laser Eye | Storm Mutant | Professor Magnet, Mind Professor | |
   | Skill | Agent Hero, Akoya, Arrow Hero, Nicholas Furios, Dare Demon, Mpaku | Death Monger, Cold Soldier, Winged Hero, Empathy Alien | Panther Hero, Stone Giant | Ring Hero | | |
   | Science | | Shield Hero, Speedy Silver | Spider Hero, Flame Hero, Stretchy Hero, Rock Hero | Angry Hero, Invisible Hero | | |
-  | Mystic | | | Deceptive God | Sorcerer Hero | Dr Demice, Red Witch | |
+  | Mystic | | | Deceptive God | Sorcerer Hero | Dr Demise, Red Witch | |
 
   That's Rare 12, Epic 11, Legendary 15, Mythic 10, Secret 5 and Divine 1: all 54 heroes.
 - **Villain sheets on the owner's sheet:** it also rates 22 characters that aren't playable heroes.
@@ -2869,7 +2869,7 @@ to stop closing when a tap misses a button.
   - Deathpool dragged from FRONT 1 onto BACK 2 swapped with Death Monger.
   - Panther Hero dragged from FRONT 2 onto the grid came off (3 / 4), and God Killer dragged onto
     the open slot filled it.
-  - SWAP on Dr Demice, then a tap on Death Monger: Dr Demice in FRONT 1. SWAP INTO TEAM on Mind
+  - SWAP on Dr Demise, then a tap on Death Monger: Dr Demise in FRONT 1. SWAP INTO TEAM on Mind
     Professor's details came back to the team with every slot on SWAP OUT; CANCEL left the team as
     it was.
   - The console showed no errors.
@@ -2912,8 +2912,8 @@ front of the screen".
     battle, the three heroes stood at x 38, 22 and 14, with nobody at 30, and the bottom bar showed
     three cards side by side.
   - EQUIP then put Gauntlet Titan in FRONT LEFT.
-  - SWAP on Dr Demice opened the screen. Picking Panther Hero (BACK RIGHT) showed 1,168 > 1,101
-    (-67). SWAP put Dr Demice in BACK RIGHT, and TEAM POWER read 1,101.
+  - SWAP on Dr Demise opened the screen. Picking Panther Hero (BACK RIGHT) showed 1,168 > 1,101
+    (-67). SWAP put Dr Demise in BACK RIGHT, and TEAM POWER read 1,101.
   - SWAP INTO TEAM in Mind Professor's details opened the screen over them. X closed only the pop-up
     and the team was unchanged. A second time, Mind Professor swapped in for Deathpool in FRONT
     RIGHT, and the details closed onto the team.
@@ -3009,7 +3009,7 @@ panel.
 The owner's plan: Act 1, STREET LEGENDS, has nine chapters (1 STREET JUSTICE, 2 CRIMINAL EMPIRE,
 3 WAR FOR HIRE, 4 HYDRA RISING, 5 HYDRA SUPREMACY, 6 HEAVY HITTERS, 7 HIGH VOLTAGE, 8 MECHANICAL
 MADNESS, 9 OSCORP NIGHTMARES). Each chapter's stages follow the owner's sketch, read as a path left
-to right: chapters 1 to 3 goons, goons, boss; 4 to 6 goons, goons, elite, goons, boss; 7 and 8
+to right (chapter 9 is chapters 9 and 10 since 2026-12-24: "Ten chapters an act"): chapters 1 to 3 goons, goons, boss; 4 to 6 goons, goons, elite, goons, boss; 7 and 8
 goons, elite, goons, elite, goons, boss; 9 goons, elite, goons, boss, elite, elite, boss (43
 stages). Every stage has 3 rounds:
 
@@ -3129,7 +3129,8 @@ playable shows on the map, locked, as COMING SOON.
 
 The owner added the art for the rest of Act 1: in `src/assets/Story_Mode/Act_1/Chapter_2` to
 `Chapter_9`, each chapter's map, goons, elites, bosses and item sheet (the item sheets moved there
-from `src/assets/Items`). All nine chapters can be played now, 43 stages.
+from `src/assets/Items`). All nine chapters can be played now, 43 stages. (Chapter 9 was split on 2026-12-24 and the
+act has 46 stages: "Ten chapters an act".)
 
 - **The chapters** (goons: the tank, the damage dealer, the support; levels on Normal):
 
@@ -3691,7 +3692,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
     ArrowRain, stronger with rarity) and their class's average stats at their rarity; sounds and
     bond titles use the defaults.
   - Rarities moved to the owner's list: Symbiote Vigilante Legendary, Invisible Hero Secret, Oracle
-    Secret, Dr Demice Divine, Mind Professor Mythic. Classes and origins already matched.
+    Secret, Dr Demise Divine, Mind Professor Mythic. Classes and origins already matched.
   - Nothing more to vault: every current hero is in the final list (Trunk King stays vaulted).
 - **One height for everyone** (owner, 2026-12-12: "Lets do everyone the same, i will later hand
   pick which ones need to be larger after i do manual review"): the 13 heroes with a `displayScale`
@@ -3977,7 +3978,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   - The TEST LAB can't show them: it holds the ability timers on purpose (it's for ultimates and
     pets).
 
-### Heroes: Big set pieces for Dr Demice and Professor Magnet (2026-12-13)
+### Heroes: Big set pieces for Dr Demise and Professor Magnet (2026-12-13)
 
 - **What it is:** the owner first kept both heroes' old scenes (good already), then asked for the
   Big set pieces their kit plans had (`KIT_PLAN.md`, their "Look" lines). Rules and numbers are
@@ -3994,7 +3995,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   redrawn sheet's sphere (3.6 of his heights) over the front enemies, kept wholly on the screen; it
   lifts, slams down and bursts apart, each struck enemy's hit front to back. The plates at the
   boots (BattleView's stun art) are unchanged.
-- **The art:** 34 new pieces (18 Dr Demice, mostly from his redrawn sheet through `extraEffects`;
+- **The art:** 34 new pieces (18 Dr Demise, mostly from his redrawn sheet through `extraEffects`;
   16 Professor Magnet from his redrawn sheet), uploaded through the main place.
 - **Checked** (main place, synced): StyLua and Selene; the TEST LAB fired both against 1, 3 and 5
   dummies with the team behind, no errors or warnings; one video each, checked frame by frame.
@@ -4036,7 +4037,7 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
   124, 370.6k to 134, 618.5k to 149, 654.2k to 156, 939.5k to 159 and 992.7k to 164 (the owner's
   recording, 2026-12-13). Enemy HP and attack grow by 1.073 and 1.0455 a wave up to wave 39 (as
   before), 1.06 and 1.0375 from wave 40, and 1.105 and 1.065 from wave 115. Headless walls of the
-  proper squad (Gauntlet Titan, Athena, Dr Demice, Oracle), from wave 1 with two retries at a
+  proper squad (Gauntlet Titan, Athena, Dr Demise, Oracle), from wave 1 with two retries at a
   checkpoint, over two to four seeds:
 
   | Team | Power | Wall |
@@ -4193,7 +4194,8 @@ from `src/assets/Items`). All nine chapters can be played now, 43 stages.
 - **Where:** the top-right corner (`BattleLayout.topRight`), rearranged after the reference game's
   (owner, 2026-12-23): the gems with a SETTINGS gear beside them (no longer a tile in MORE), and under
   them PLAYERS (with how many are in the server and the friends bonus, "+n% FRIEND BOOST") with
-  STATS as an icon beside it. ADMIN, for those who have it, is under STATS, then FREE HERO. The
+  STATS as an icon beside it. ADMIN, for those who have it, is under STATS, then FREE HERO (while a
+  limited event runs, LIMITED EVENT! has its place and FREE HERO is under that). The
   FRIENDS button is gone: INVITE FRIENDS is at the foot of the PLAYERS list. One drop-down is open
   at a time.
 - **PLAYERS** (`Client/Players/PlayersList`, `Server/Players/PlayersService`, the `Players` remote):
@@ -4699,7 +4701,8 @@ lines, and the hint under the row stays inside the row's width.
 
 ### Story mode: Act 2 (2026-12-24)
 
-Act 2, TECHNOLOGICAL WARFARE: nine chapters and 42 stages (43 at first), after act 1's Nightmare. The owner gave the
+Act 2, TECHNOLOGICAL WARFARE, after act 1's Nightmare. It was built with nine chapters and has ten and 46 stages since
+the same day ("Ten chapters an act" below, which replaces chapter 9 in the table here). The owner gave the
 cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter) and the art in
 `src/assets/Story_Mode/Act_2`, and the powers of acts 2 to 5 the same day (`CONTENT_REBALANCE.md`,
 "Story over five acts"). Its rules are act 1's (chapter 1's section above).
@@ -4714,7 +4717,7 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   | 3 THE USURPER | `WakandanGate` | Rogue Wakandan Soldier, Vibranium Guardian, Wakandan Technician | DUSK PATROL (63), CRYSTAL SPIRE (64), GOLDEN CLAWS (66, boss Death Monger) |
   | 4 LIVE WIRE | `TurbinePlant` | Industrial Trooper, Powered Exosuit, Armor Engineer | LOADING DOCK (67), TURBINE HALL (68), EYE OF THE STORM (69, elite Whirlgust), COIL DECK (70), CRACK OF THE WHIP (72, boss Whip Hero) |
   | 5 PHASE SHIFT | `QuantumLab` | Phase Operative, Quantum Guardian, Quantum Technician | PARTICLE HALL (73), FLICKER ROOM (74), BEATLE STRIKE (75, elite Beatle Hero), BROKEN CORE (76), OUT OF PHASE (78, boss Phantom) |
-  | 6 SMALL WARS | `PymReactor` | Pym Soldier, Enlarged Trooper, Pym Scientist | SHRINK CHAMBER (79), GROWTH TANKS (80), SWARM WARNING (81, elite Vasp Hero), RED REACTOR (82), THE BIG STING (84, boss Yellowcoat) |
+  | 6 SMALL WARS | `PymReactor` | Pym Soldier, Enlarged Trooper, Pym Scientist | SHRINK CHAMBER (79), GROWTH TANKS (80), SWARM WARNING (81, elite Barber), RED REACTOR (82), THE BIG STING (84, boss Yellowcoat) |
   | 7 COLD WAR MACHINES | `ArmsFactory` | Armored Soldier, Heavy Assault Armor, Energy Technician | ASSEMBLY LINE (85), COLD SNAP (86, elite Snow Tempest), WEAPONS FLOOR (87), TITANIUM WALL (88, elite Titanium Guy), REACTOR ROW (89), RED THUNDER (91, boss Red Dynamo) |
   | 8 HOSTILE TAKEOVER | `DroneFactory` | Hammer Combat Drone, Heavy Hammer Drone, Maintenance Drone | DRONE BAY (92), LASER GRID (93, elite Living Beam), TEST RANGE (94), FIREPOWER DEMO (95, elite Fire Force), HEAVY DIVISION (96), THE LAST BID (98, boss Metal Monger) |
   | 9 MASTER OF THE RINGS | `ExtremisLab`, then `TenRingsTemple` | Extremis Soldier, Brute and Scientist; in the temple Ten Rings Warrior, Guardian and Mystic | INJECTION WARD (99), FALLOUT (100, elite Radioactive Guy), STOLEN ARMOR (101, elite Ezzkil Sten), MELTDOWN (103, boss Aldich Kian), JADE COURTYARD (105), THE TEN RINGS (107, boss Canto) |
@@ -4748,10 +4751,9 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   boss, and 100 at act 5 Nightmare's. Player XP stays at act 1 Nightmare's 858 at most (Infinite's
   rate), and the drop chances are unchanged, so act 2 Normal's are lower than act 1 Nightmare's. That's
   for the owner to judge.
-- **Achievements** (proposal): chapters 3, 6 and 9 of act 2, the act on Hard and on Nightmare, and its 378
-  stars. `RewardsConfig.STAR_MEASURES` counts each act's stars on their own, so a new act never moves an
+- **Achievements** (proposal): chapters 3 and 6 of act 2, the whole act on each difficulty, and all its stars. `RewardsConfig.STAR_MEASURES` counts each act's stars on their own, so a new act never moves an
   older one's goal.
-- **Gear:** seven pieces a chapter, 63 in all, and a material for each chapter (Vibranium Shard, Ironwood
+- **Gear:** seven pieces a chapter, 63 in all (80 since chapter 10 and the third Rare), and a material for each chapter (Vibranium Shard, Ironwood
   Splinter, Kinetic Bead, Turbine Blade, Phase Prism, Pym Dust, Titanium Ingot, Targeting Chip, Ring
   Fragment; `GearMaterials`, icons from `tools/ui/make_icons.py`). See `GEAR_PLAN.md`, "Story Act 2".
 - **The maps' floors:** the owner saw heroes "flying" on five maps. Their floors began 68 to 74% of the way
@@ -4774,7 +4776,9 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
   - The chapters' and stages' names, every stat and special, the round mixes and the levels.
   - The order inside chapters 7, 8 and 9, taken from the numbers in the art's file names. In chapter 9 the
     Extremis half comes first and Canto is the last boss; the owner's table names the Ten Rings first.
-  - Chapter 6's elite is Vasp Hero (owner, 2026-12-24). The table's Barber is in no stage.
+  - Chapter 6's elite is Barber, as in the owner's table (`BarberElite`). It was called Vasp Hero for part of
+    2026-12-24, until the owner told the two apart: the purple one is Barber, the yellow one Vasp Hero, who is in no
+    stage.
 - **First hit bursts (owner, 2026-12-24: "fix the hitburst"):** the first time a picture shows it takes
   about 0.33 s to appear, though it's preloaded, and a hit burst lasts 0.3 s, so 15 of 29 first bursts were
   never seen. `Client/Battle/WarmPictures.luau` now shows a one-pixel, nearly clear copy of each of a
@@ -4795,7 +4799,7 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
     down.
   - Everything Must Go and Whiplash still play the first sheets' bursts (`gearBlast`, `gearBurst`), so the
     gear looks as it did. The sheets those come from are in `src/assets/Story_Mode/Act_2/Old_effects/`.
-- **Chapter 9 has six stages (owner, 2026-12-24: "stage 2-9-6 elite is not apart of that story", "that storyline
+- **Chapter 9 had six stages before the split below (owner, 2026-12-24: "stage 2-9-6 elite is not apart of that story", "that storyline
   doesnt have an elite"):**
   - Ezzkil Sten is 2-9-3's elite now, in the Extremis lab with Extremis goons, in place of the goon stage
     BURNING HALLS. The old 2-9-6 is gone and Canto went from 2-9-7 to 2-9-6. The temple is stages 5 and 6.
@@ -4804,6 +4808,45 @@ cast of each chapter (their "stage 1 to 9"), the origins, 63 items (7 a chapter)
     Ezzkil Sten or Canto goes with him, so nobody has Canto as beaten who only beat the old 2-9-6.
     `tools/tests/StoryLayout_Test.luau` checks it.
 - **For act 3's art:** a map's floor should begin about 61 to 66% of the way down its picture.
+
+### Ten chapters an act (2026-12-24)
+
+Chapter 9 was in two places in both acts: Chinatown and Oscorp, the Extremis lab and the temple. The owner made each
+place a chapter of its own ("Would it be smarter to make 10 chapters instead of 9", then "lets do it"). Both acts now
+have 10 chapters and 46 stages: 138 stars a difficulty, 414 an act.
+
+- **The chapters** (in brackets each stage's level; **new** stages are goon stages between two old ones):
+
+  | Chapter | Map | Stages |
+  |---|---|---|
+  | 1-9 CHINATOWN DEMONS | `Chinatown` | DRAGON GATE (46), INNER DEMONS (47, elite Mister Positive), LANTERN STREET (48), BLACK TIDE (50, boss Symbiote) |
+  | 1-10 OSCORP NIGHTMARES | `OscorpLab` | **new** SECURITY LOBBY (50.5), SPECIMEN WING (51, elite), **new** HYBRID LAB (51.5), GLIDER HANGAR (52, elite Hob), **new** EXECUTIVE FLOOR (53), PUMPKIN NIGHT (54, boss Green Imp) |
+  | 2-9 EXTREMIS OUTBREAK | `ExtremisLab` | INJECTION WARD (99), FALLOUT (100, elite Radioactive Guy), **new** BURNING HALLS (100.5), STOLEN ARMOR (101, elite Ezzkil Sten), **new** CORE ACCESS (102), MELTDOWN (103, boss Aldich Kian) |
+  | 2-10 MASTER OF THE RINGS | `TenRingsTemple` | **new** THOUSAND STEPS (104), JADE COURTYARD (105), **new** INCENSE HALL (106), THE TEN RINGS (107, boss Canto) |
+
+- **Older stages kept their level,** and with it their power and their enemies.
+- **Gear:** 15 new pieces, 8 in act 1 and 7 in act 2, so every new chapter drops 7 to 9. The owner approved the art and
+  picked the Mythic, the Dragonfire Fists. The old chapter 9's pieces went to the chapter whose villain carries them. Two
+  new materials: Mask Shard (1-9) and Extremis Ember (2-9). See `GEAR_PLAN.md`, "Chapters 9 and 10". Later that day the
+  owner settled on 8 pieces a chapter, with one Rare for each slot: act 1 lost its fourth Rare, and players' copies
+  become one that stays; act 2 got one more a chapter (`GEAR_PLAN.md`, "Three Rares a chapter").
+- **Pay:** chapter 10 pays ore like chapter 9 (`StoryConfig.ORE_CHAPTERS`), so the last bosses still pay 10 / 16 / 23 ore
+  in act 1 and 29 / 36 / 42 in act 2. A stage's place in its chapter sets its other pay (`StoryRules.payStep`), so
+  some moved stages pay a little more or less than before.
+- **Saves** move over once as they load (`SaveData.storyLayout` 2, `Progress.normalize`). A new goon stage takes the
+  stars of the old stage after it, so a finished act stays finished and nobody is locked out of a stage they had won.
+  Those players get no first-clear gems for it. A save starts with as much of a new material as it had of the old one.
+- **When publishing: restart all servers.** An older server deletes what it doesn't know as a save loads. A player who goes
+  from a new server back to one still on an older version would lose their chapter 10 wins and the two new materials for
+  good, and the older code can't be changed to prevent it. The same goes for any later change to the story's numbering.
+- **Achievements** count the chapters and stars from the story (`RewardsConfig`), so they followed by themselves.
+- **Tested in Studio:** `tools/tests/StoryLayout_Test.luau` (layout and saves), `tools/tests/StoryPay_Test.luau`,
+  `tools/gear/verify_act2.luau` and `tools/battle/verify_rebalance.luau`; 480 fights on the four chapters at the
+  recommended power, AUTO on, all won; the ability scene, the story map and CRAFT at computer size, the last two at
+  phone size too. Stages that don't exist are refused.
+- **Claude's proposals (the owner decides):** the new stages' names and levels, how stars and materials move, and the new
+  pieces' names, rarities, stats and passives.
+- **Acts 3 to 5:** plan ten chapters with one place, one gang and one story each.
 
 ## After the first release
 
@@ -4830,7 +4873,7 @@ Decide these before the step that needs them:
 |---|---|
 | The next heroes (art, names, roles, ultimates). (The heroes' rarities are answered: the owner's sheet, 2026-12-10, in "Rarities".) | Step 7 |
 | Henchmen art: Thug, Drone and Brute are still blocks (no wave uses them since 2026-12-13: "Infinite: random waves") | Step 6 |
-| Story mode: the shape is answered (Act 1, nine chapters, the owner's stage layouts and round rules, Normal, Hard and Nightmare: "Story mode: Chapter 1"). Chapters 2 to 9 are in (Claude's proposals for their names, stats and levels are in "Story mode: chapters 2 to 9"). Still open: whether Hard should be harder for a new team (a fresh team clears Chapter 1 on Hard with 3 stars; +30 and +60 levels would make Hard need some levelling), and whether the recommended power should grow faster past level 40 | Before the release |
+| Story mode: the shape is answered (Act 1, ten chapters, the owner's stage layouts and round rules, Normal, Hard and Nightmare: "Story mode: Chapter 1"). Chapters 2 to 9 are in (Claude's proposals for their names, stats and levels are in "Story mode: chapters 2 to 9"). Still open: whether Hard should be harder for a new team (a fresh team clears Chapter 1 on Hard with 3 stars; +30 and +60 levels would make Hard need some levelling), and whether the recommended power should grow faster past level 40 | Before the release |
 | Which sheets in `src/assets/Bosses` are enemy bosses and which are playable heroes (owner: some of each; ask one sheet at a time). The rarity sheet gives 22 villain sheets a rarity (see "Rarities"): are some of them meant to be summonable heroes? | Step 7 |
 | Gear: the slots and stats are answered (see "Gear: the item system"), and story stages drop it (proposal in "Story mode: Chapter 1"); still open: each piece's passive and the Mythic abilities (Codex) | The release passives go in |
 | Parties: answered 2026-12-15 (the same server, up to 4 players, who make one team of four heroes and pick one pet): see `docs/RAIDS.md` | Boss raids |

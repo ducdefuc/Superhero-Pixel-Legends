@@ -126,6 +126,51 @@ function Scenery.limited(body: Frame)
 	accent(box, "ThunderHero", "burst", 0.30, 0.69, 0.32, 0.35, 0.38)
 end
 
+-- What the DR DEMISE banner animates.
+export type DemiseScene = { rune: ImageLabel, bolts: { ImageLabel }, sparks: { ImageLabel } }
+
+-- DR DEMISE (the EMPEROR GOD event): his castle under its green storm, and at `heroX` his rune circle, two
+-- bolts and the sparks around him.
+function Scenery.drDemise(body: Frame, heroX: number): DemiseScene
+	local bg = Sheets.backgrounds.RaidDrDemiseMap
+	-- The painting at its own shape: the page is as wide as it, and shows this many of its rows.
+	local image = picture(body, "RaidDrDemiseMap", bg.image, 0.5, 0.5, 1, 1, 1)
+	image.ImageRectOffset = Vector2.new(0, 26)
+	image.ImageRectSize = Vector2.new(bg.size.X, 410)
+	image.ImageColor3 = rgb(208, 236, 220)
+	-- Darker behind the texts and under the recruit buttons.
+	shade(body, rgb(4, 14, 16), 0, { stop(0, 0.16), stop(0.30, 0.36), stop(0.48, 0.86), stop(1, 0.80) }, 2)
+	shade(body, rgb(4, 14, 16), 90, {
+		stop(0, 0.55),
+		stop(0.35 * SCENE, 0.95),
+		stop(0.80 * SCENE, 0.95),
+		stop(SCENE, 0.45),
+		stop(0.82, 0.16),
+		stop(1, 0.08),
+	}, 2)
+
+	local box = sceneBox(body, 0)
+	box.ZIndex = 3
+	accent(box, "DrDemice", "ground", heroX, 0.905, 0.36, 0.19, 0.05)
+	local pieces = Sheets.heroes.DrDemice.ultimateEffects
+	local function piece(name: string, key: string, x: number, y: number, size: number, z: number): ImageLabel
+		local made = picture(box, name, pieces[key].image, x, y, 1, size, z)
+		made.ScaleType = Enum.ScaleType.Fit
+		return made
+	end
+	-- So big that it frames him; its top runs off the page.
+	local rune = piece("Rune", "innerRune", heroX, 0.47, 1.24, 4)
+	local bolts = {
+		piece("BoltLeft", "boltA", heroX - 0.19, 0.30, 0.30, 5),
+		piece("BoltRight", "boltB", heroX + 0.18, 0.36, 0.34, 5),
+	}
+	local sparks = {}
+	for index, at in { { -0.20, 0.20 }, { 0.17, 0.66 }, { -0.17, 0.74 }, { 0.13, 0.12 }, { -0.23, 0.48 } } do
+		table.insert(sparks, piece(`Spark{index}`, "sparkle", heroX + at[1], at[2], 0.14, 5))
+	end
+	return { rune = rune, bolts = bolts, sparks = sparks }
+end
+
 -- Each featured hero's shot has its own camera crop and accent art. Sizes are fractions of the
 -- scene, so the scenery stays aligned at every menu scale.
 type Detail = { key: string, x: number, y: number, w: number, h: number, fade: number, angle: number? }

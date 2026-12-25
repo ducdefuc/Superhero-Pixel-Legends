@@ -474,6 +474,8 @@ local HeroAudioMap = {
 		RaidDrDemise = { cast = "ult_electric_chain", hit = "atk_electric_baton", impact = "ult_thunder_bolt" },
 		RaidDeceptiveGod = { cast = "ult_portal_rip", hit = "atk_mystic_cast", impact = "ult_cosmic_snap" },
 		RaidMadRobot = { cast = "ult_metal_charge", hit = "atk_laser_zip", impact = "ult_energy_beam" },
+		-- The limited event's boss
+		EmperorGodBoss = { cast = "summon_charge_big", hit = "atk_mystic_cast", impact = "ult_thunder_bolt" },
 		-- World Boss scenes
 		Galaxus = { cast = "ult_portal_rip", hit = "atk_sonic_pulse", impact = "ult_cosmic_snap" },
 		Infinity = { cast = "ult_psychic_wave", hit = "atk_elemental_cast", impact = "ult_cosmic_snap" },

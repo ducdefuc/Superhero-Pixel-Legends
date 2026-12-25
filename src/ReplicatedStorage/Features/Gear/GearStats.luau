@@ -126,6 +126,7 @@ function GearStats.emptyBonus(): Bonus
 		lifesteal = 0,
 		dodge = 0,
 		abilities = 0,
+		skin = 0,
 	}
 end
 

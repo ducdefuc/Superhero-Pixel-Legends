@@ -33,7 +33,7 @@ local PlayerPortrait = {}
 
 -- Puts a hero's head in `picture`, in the form the player has it in.
 function PlayerPortrait.showHero(picture: ImageLabel, hero: CardIcon?)
-	local art = if hero then HeroArt.of(hero.heroId, hero.ascended) else nil
+	local art = if hero then HeroArt.of(hero.heroId, hero.ascended, hero.skin) else nil
 	picture.Image = if art then art.icon.image else ""
 end
 

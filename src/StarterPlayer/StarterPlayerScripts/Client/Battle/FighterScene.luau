@@ -60,6 +60,8 @@ export type Flyer = { frame: Frame, picture: ImageLabel }
 
 export type Scene = {
 	hand: string?,
+	-- The skin the hero wears, for a scene with colors of its own (its pieces are the skin's already).
+	skin: string?,
 	mirrorIcon: Piece?,
 	mirrorColor: Color3?,
 	source: number?,

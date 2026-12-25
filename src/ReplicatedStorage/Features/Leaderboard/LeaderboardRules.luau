@@ -12,6 +12,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local LeaderboardConfig = require(script.Parent.LeaderboardConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 
 -- What a save scores with (LeaderboardProgress.numbers).
 export type Numbers = {
@@ -42,7 +43,7 @@ export type Card = {
 }
 
 -- What a row's picture and name need from a card.
-export type RowHero = { heroId: string, ascended: boolean?, level: number, grade: number }
+export type RowHero = { heroId: string, ascended: boolean?, skin: string?, level: number, grade: number }
 
 -- A row as the page gets it. Without a name its card isn't in (yet).
 export type RowView = {
@@ -230,7 +231,13 @@ end
 local function rowHero(boardId: string, card: Card?): RowHero?
 	local hero = if card and boardId == "Hero" then card.hero else nil
 	return if hero
-		then { heroId = hero.heroId, ascended = hero.ascended, level = hero.level, grade = hero.grade }
+		then {
+			heroId = hero.heroId,
+			ascended = hero.ascended,
+			skin = hero.skin,
+			level = hero.level,
+			grade = hero.grade,
+		}
 		else nil
 end
 
@@ -299,6 +306,7 @@ local function cleanHero(raw: any): PlayerDataTypes.CardHero?
 	return {
 		heroId = raw.heroId,
 		ascended = if raw.ascended == true then true else nil,
+		skin = Skins.valid(raw.heroId, raw.skin),
 		bondLevel = math.max(whole(raw.bondLevel, 1000), 1),
 		level = math.max(whole(raw.level, 1000), 1),
 		grade = whole(raw.grade, 1000),
@@ -340,7 +348,11 @@ function LeaderboardRules.cleanCard(raw: any): Card?
 			icon = if typeof(icon) == "table"
 					and typeof(icon.heroId) == "string"
 					and HeroDefinitions[icon.heroId]
-				then { heroId = icon.heroId, ascended = if icon.ascended == true then true else nil }
+				then {
+					heroId = icon.heroId,
+					ascended = if icon.ascended == true then true else nil,
+					skin = Skins.valid(icon.heroId, icon.skin),
+				}
 				else nil,
 			team = team,
 			pet = if typeof(pet) == "table"

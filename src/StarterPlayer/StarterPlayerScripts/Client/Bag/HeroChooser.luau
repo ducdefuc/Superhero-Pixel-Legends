@@ -62,6 +62,7 @@ export type Callbacks = {
 type Tile = {
 	button: TextButton,
 	stroke: UIStroke,
+	art: ImageLabel,
 	level: TextLabel,
 	team: Frame,
 	cornerBox: Frame,
@@ -140,7 +141,6 @@ local function buildTile(heroId: string, list: ScrollingFrame): Tile
 
 	local art = MenuKit.portrait("Art", UDim2.fromScale(0.08, 0.04), UDim2.fromScale(0.84, 0.58), button, false)
 	art.ZIndex = 7
-	MenuKit.showArt(art, heroId, true, false)
 
 	SuperheroTheme.text(
 		"Name",
@@ -227,6 +227,7 @@ local function buildTile(heroId: string, list: ScrollingFrame): Tile
 	return {
 		button = button,
 		stroke = stroke,
+		art = art,
 		level = level,
 		team = team,
 		cornerBox = cornerBox,
@@ -366,6 +367,7 @@ local function refresh(chooser: HeroChooser)
 		local maxed = hero.level >= HeroStats.MAX_LEVEL
 		tile.button.Visible = true
 		tile.button.LayoutOrder = index
+		MenuKit.showArt(tile.art, heroId, true, false, hero.skin)
 		tile.level.Text = `LV {hero.level}`
 		tile.team.Visible = inTeam[heroId] == true
 		tile.xpMeter.track.Visible = mode == "Scroll"

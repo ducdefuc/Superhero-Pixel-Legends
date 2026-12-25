@@ -12,6 +12,7 @@ local BossKit = require(script.Parent.BossKit)
 
 local Raid = require(script.Parent.RaidScenes)
 local Finale = require(script.Parent.RaidFinales)
+local Emperor = require(script.Parent.EmperorScenes)
 local SceneClock = require(script.Parent.Parent.SceneClock)
 local OriginScenes = {}
 
@@ -21,6 +22,7 @@ local SCENES: { [string]: { play: (FX.Scene, Cast) -> () } } = {
 	RaidDeceptiveGod = { play = Raid.rift },
 	RaidMadRobot = { play = Raid.beam },
 	RaidDrDemise = { play = Finale.dominion },
+	EmperorGodBoss = { play = Emperor.judgement },
 	Galaxus = require(script.Parent.PlanetEater),
 	Infinity = require(script.Parent.GalaxyCollapse),
 	TheAboveAll = require(script.Parent.PillarsOfCreation),
@@ -38,6 +40,8 @@ local WORDS: { [string]: string } = {
 	RaidMadRobot = "ZAAAP!",
 	RaidDrDemise = "KRA-KOOM!",
 	RaidGauntletTitan = "RUIN!",
+	-- Short: it lands on the team, next to the menu column, which covers the start of a long word.
+	EmperorGodBoss = "THOOOM!",
 	Galaxus = "DEVOUR!",
 	Infinity = "KRAKOOM!",
 	TheAboveAll = "ASCEND!",
@@ -47,6 +51,11 @@ local WORDS: { [string]: string } = {
 	Odin = "SMITE!",
 	MisterWicked = "MUTATE!",
 	ElevatedEvolusionary = "CRUSH!",
+}
+
+-- Another sheet's pieces a boss's scene uses: Emperor God's Doom's Judgement is his skin's.
+local BORROWED: { [string]: { [string]: Sheets.Image } } = {
+	EmperorGodBoss = Sheets.heroes.EmperorGod.ultimateEffects,
 }
 
 function OriginScenes.has(bossId: string): boolean
@@ -79,17 +88,19 @@ function OriginScenes.preload(bossId: string, layer: Frame?)
 			cache.Size = UDim2.fromOffset(1, 1)
 			cache.Parent = layer
 		end
-		for name, piece in art.ultimateEffects do
-			local label = Instance.new("ImageLabel")
-			label.Image = piece.image
-			if cache then
-				label.Name = name
-				label.BackgroundTransparency = 1
-				label.Size = UDim2.fromScale(1, 1)
-				label.ImageTransparency = 0.999
-				label.Parent = cache
+		for _, sheet in { art.ultimateEffects, BORROWED[bossId] or {} } do
+			for name, piece in sheet do
+				local label = Instance.new("ImageLabel")
+				label.Image = piece.image
+				if cache then
+					label.Name = name
+					label.BackgroundTransparency = 1
+					label.Size = UDim2.fromScale(1, 1)
+					label.ImageTransparency = 0.999
+					label.Parent = cache
+				end
+				table.insert(labels, label)
 			end
-			table.insert(labels, label)
 		end
 		ContentProvider:PreloadAsync(labels)
 		if cache then

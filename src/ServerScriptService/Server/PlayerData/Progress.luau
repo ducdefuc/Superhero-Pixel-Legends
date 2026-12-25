@@ -14,6 +14,7 @@ local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local OriginBossRules = require(ReplicatedStorage.Features.OriginBoss.OriginBossRules)
 local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
 local Armory = require(script.Parent.Parent.Gear.Armory)
+local ReplacedGear = require(script.Parent.Parent.Gear.ReplacedGear)
 local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
@@ -37,6 +38,8 @@ local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local SettingsConfig = require(ReplicatedStorage.Features.Settings.SettingsConfig)
@@ -58,7 +61,68 @@ local Progress = {}
 local random = Random.new()
 
 -- The stage numbering the game has now (SaveData.storyLayout).
-local STORY_LAYOUT = 1
+local STORY_LAYOUT = 2
+-- What the last move (1 to 2) did, when chapter 9 of both acts became chapters 9 and 10 (owner, 2026-12-24):
+-- each stage now, by the stage whose stars it takes. The goon stages that came in between take the stars of the
+-- old stage after them, so whoever had won that one is still past them, and a finished act stays finished.
+local SPLIT_STARS = {
+	["1-10-1"] = "1-9-5",
+	["1-10-2"] = "1-9-5",
+	["1-10-3"] = "1-9-6",
+	["1-10-4"] = "1-9-6",
+	["1-10-5"] = "1-9-7",
+	["1-10-6"] = "1-9-7",
+	["2-9-3"] = "2-9-3",
+	["2-9-4"] = "2-9-3",
+	["2-9-5"] = "2-9-4",
+	["2-9-6"] = "2-9-4",
+	["2-10-1"] = "2-9-5",
+	["2-10-2"] = "2-9-5",
+	["2-10-3"] = "2-9-6",
+	["2-10-4"] = "2-9-6",
+}
+-- The new chapter 9 materials, by the one chapter 9 gave before: a save starts with as many of the new one.
+local SPLIT_MATERIALS = { MaskShard = "OscorpIsotope", ExtremisEmber = "RingFragment" }
+
+-- Moves a save's stars and materials to the stages the game has now, one step for each time they changed.
+local function moveStory(data: SaveData, story: { [string]: any })
+	local layout = if typeof(data.storyLayout) == "number" then data.storyLayout else 0
+	-- Nothing to move, or a save from a newer version: marking that one as this numbering would have the newer
+	-- version move it a second time.
+	if layout >= STORY_LAYOUT then
+		return
+	end
+	for _, difficulty in StoryConfig.DIFFICULTIES do
+		local saved = story[difficulty]
+		if typeof(saved) ~= "table" then
+			continue
+		end
+		-- 0 to 1: act 2's chapter 9 had seven stages at first. Its sixth, the elite Ezzkil Sten, became the
+		-- third, in place of a goon stage, and its last boss went from seventh to sixth (owner, 2026-12-24). A
+		-- win over either goes with them.
+		if layout < 1 then
+			saved["2-9-3"] = saved["2-9-6"] or saved["2-9-3"]
+			saved["2-9-6"] = saved["2-9-7"]
+			saved["2-9-7"] = nil
+		end
+		if layout < 2 then
+			local before = table.clone(saved)
+			for _, old in SPLIT_STARS do
+				saved[old] = nil
+			end
+			for new, old in SPLIT_STARS do
+				saved[new] = before[old]
+			end
+		end
+	end
+	if layout < 2 then
+		for new, old in SPLIT_MATERIALS do
+			local count = math.max(data.materials[new] or 0, data.materials[old] or 0)
+			data.materials[new] = if count > 0 then count else nil
+		end
+	end
+	data.storyLayout = STORY_LAYOUT
+end
 
 -- An empty save. New saves start as a copy of this; saves made before a field existed get that
 -- field from here when they load.
@@ -69,6 +133,7 @@ function Progress.template(): SaveData
 		level = 1,
 		xp = 0,
 		heroes = {},
+		skins = {},
 		team = {},
 		teamPresets = {},
 		activePreset = 1,
@@ -177,6 +242,21 @@ function Progress.normalize(data: SaveData)
 			hero.ascended = nil
 		end
 	end
+	-- Owned skins are paid for, so one this version doesn't know stays owned; it just can't be worn. A
+	-- hero only wears its own, and only an owned one.
+	local skins: { [string]: boolean } = {}
+	if typeof(data.skins) == "table" then
+		for skinId: unknown, has: unknown in data.skins do
+			if typeof(skinId) == "string" and has == true then
+				skins[skinId] = true
+			end
+		end
+	end
+	data.skins = skins
+	for heroId, hero in data.heroes do
+		local worn = Skins.valid(heroId, hero.skin)
+		hero.skin = if worn and skins[worn] then worn else nil
+	end
 	-- The tutorial only waits for a player who got their free recruits with it in the game.
 	if data.tutorial ~= TutorialConfig.PENDING and data.tutorial ~= TutorialConfig.DONE then
 		data.tutorial = TutorialConfig.NONE
@@ -227,10 +307,12 @@ function Progress.normalize(data: SaveData)
 	data.unlockedPets = unlocked
 	-- Gear: a piece goes back to the bag if it isn't in the game (any more), its hero isn't owned or
 	-- isn't in the game (any more: Heroes/HeroVault), or its hero already wears a piece in its slot
-	-- (the first one stays).
+	-- (the first one stays). A piece taken out of the game becomes the one that replaces it first, in the
+	-- same slot, so its hero keeps wearing it.
 	local wearing: { [string]: boolean } = {}
 	for _, piece in data.gear do
 		local loose = piece :: any
+		piece.gearId = ReplacedGear[piece.gearId] or piece.gearId
 		loose.hero = if typeof(loose.hero) == "string" then loose.hero else ""
 		loose.quality = if typeof(loose.quality) == "number" then math.clamp(loose.quality, 0, 1) else 0
 		-- Pieces from before POWER UP are +0.
@@ -336,20 +418,7 @@ function Progress.normalize(data: SaveData)
 	data.mythicTokens = if typeof(tokens) == "number" and tokens == tokens then math.max(math.floor(tokens), 0) else 0
 	-- Story stars: a table for every difficulty, and only stages that are in the game, with 1 to 3.
 	local story = (if typeof(data.story) == "table" then data.story else {}) :: { [string]: any }
-	-- Act 2's chapter 9 had seven stages at first. Its sixth, the elite Ezzkil Sten, is the third now, in
-	-- place of a goon stage, and its last boss went from seventh to sixth (owner, 2026-12-24). A win over
-	-- either goes with them.
-	if data.storyLayout ~= STORY_LAYOUT then
-		for _, difficulty in StoryConfig.DIFFICULTIES do
-			local saved = story[difficulty]
-			if typeof(saved) == "table" then
-				saved["2-9-3"] = saved["2-9-6"] or saved["2-9-3"]
-				saved["2-9-6"] = saved["2-9-7"]
-				saved["2-9-7"] = nil
-			end
-		end
-		data.storyLayout = STORY_LAYOUT
-	end
+	moveStory(data, story)
 	local cleaned: { [string]: { [string]: number } } = {}
 	for _, difficulty in StoryConfig.DIFFICULTIES do
 		local stars: { [string]: number } = {}
@@ -457,8 +526,12 @@ end
 -- doesn't have, at grade S (quality 1), PetConfig.TEST_SAVE_EGGS eggs if it has none, and every
 -- piece of gear it doesn't have, in the bag, with GearConfig.TEST_SAVE_QUALITIES in turn,
 -- EmblemConfig.TEST_SAVE_TOKENS emblem tokens if it has none, SummonConfig.TEST_SAVE_MYTHIC_TOKENS
--- mythic tokens if it has none, and GearConfig's test ore and materials if it has none.
+-- mythic tokens if it has none, and GearConfig's test ore and materials if it has none. It owns every
+-- skin too, and wears none until one is put on.
 function Progress.giveAllHeroes(data: SaveData)
+	for skinId in SkinDefinitions do
+		data.skins[skinId] = true
+	end
 	for heroId in HeroDefinitions do
 		if data.heroes[heroId] == nil then
 			data.heroes[heroId] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0 }
@@ -821,6 +894,44 @@ function Progress.ascendHero(data: SaveData, heroId: string): boolean
 	return true
 end
 
+-- SKINS on the hero's page: puts `skinId` on the hero, or takes its skin off with "". Only an owned
+-- skin goes on, and only on its own hero, which the player has to own. Returns whether anything
+-- changed. (Both come straight from the client.)
+function Progress.wearSkin(data: SaveData, heroId: unknown, skinId: unknown): boolean
+	if typeof(heroId) ~= "string" or typeof(skinId) ~= "string" then
+		return false
+	end
+	local hero: HeroSave? = data.heroes[heroId]
+	if hero == nil then
+		return false
+	end
+	local worn: string? = nil
+	if skinId ~= "" then
+		worn = Skins.valid(heroId, skinId)
+		if worn == nil or not data.skins[worn] then
+			return false
+		end
+	end
+	if hero.skin == worn then
+		return false
+	end
+	hero.skin = worn
+	return true
+end
+
+-- The player got `skinId` (bought it): it's theirs for good, and its hero puts it on at once, or
+-- arrives in it if they don't have the hero yet (Summoning). Returns false, changing nothing, for one
+-- they own already or that isn't in the game.
+function Progress.giveSkin(data: SaveData, skinId: string): boolean
+	local skin = SkinDefinitions[skinId]
+	if skin == nil or data.skins[skinId] then
+		return false
+	end
+	data.skins[skinId] = true
+	Progress.wearSkin(data, skin.hero, skinId)
+	return true
+end
+
 -- Uses up to `count` (default 1) of the player's `kind` scrolls ("small", "medium" or "large") on
 -- the hero, stopping as soon as the hero reaches MAX_LEVEL so no scroll is ever wasted. Returns
 -- whether at least one scroll was used.
@@ -1007,8 +1118,8 @@ function Progress.battleTeam(data: SaveData): { TeamMember }
 	return team
 end
 
--- One owned hero for the battle (BattleSim), in team place `slot`: its level, grade and what its gear
--- and emblem add. Nil if the save doesn't own it.
+-- One owned hero for the battle (BattleSim), in team place `slot`: its level, grade, skin and what its
+-- gear, emblem and skin add. Nil if the save doesn't own it.
 function Progress.battleMember(data: SaveData, heroId: string, slot: number): TeamMember?
 	local hero = data.heroes[heroId]
 	if hero == nil or HeroDefinitions[heroId] == nil then
@@ -1028,7 +1139,8 @@ function Progress.battleMember(data: SaveData, heroId: string, slot: number): Te
 		level = hero.level,
 		grade = hero.grade,
 		ascended = if hero.ascended then true else nil,
-		gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel),
+		skin = hero.skin,
+		gear = EmblemStats.heroBonus(data.gear, data.emblems, heroId, hero.bondLevel, hero.skin),
 		pieces = pieces,
 	}
 end
@@ -1082,6 +1194,7 @@ function Progress.view(data: SaveData): PlayerView
 		xpToNext = PlayerDataConfig.xpToNext(data.level),
 		bestWave = data.bestWave,
 		heroes = table.clone(data.heroes),
+		skins = table.clone(data.skins),
 		team = table.clone(data.team),
 		teamPresets = presetsView(data),
 		activePreset = data.activePreset,

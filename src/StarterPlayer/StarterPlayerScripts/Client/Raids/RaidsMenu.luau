@@ -7,6 +7,11 @@
 --                    & currency chips, expanded 3+2 shimmering Boss Drops vault + Item Inspect popup,
 --                    tabbed Boss Intel popup, and Solo/Party CTAs (solo follows the player's active team).
 --   Result Screen:   Boss-themed portrait card, outcome banner, currency chips, shimmering drop card.
+-- A limited event's boss (docs/EMPEROR_GOD.md) has Screen 2 to himself, opened from the battle screen's LIMITED
+-- EVENT button and going back there: his hero tops the drops, ENDS IN counts down, and RECRUIT and SHOP take the
+-- ladder arrows' place. SUPER LUCK is his fourth tab, in the event's rainbow: the fights left today and their
+-- refill stand in his arena, and with none left the refill takes PLAY SOLO's place. It's solo only: no PARTY or
+-- FIND.
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -17,6 +22,8 @@ local F = game:GetService("ReplicatedStorage").Features
 
 local Config = require(F.Raids.RaidsConfig)
 local Defs = require(F.Raids.RaidsDefinitions)
+local EventClock = require(F.Events.EventClock)
+local EventOffers = require(F.Shop.EventOffers)
 local Rules = require(F.Raids.RaidsRules)
 local Data = require(F.PlayerData.PlayerDataTypes)
 local Heroes = require(F.Heroes.HeroDefinitions)
@@ -37,6 +44,8 @@ local Theme = require(Client.UI.SuperheroTheme)
 local StatusTip = require(Client.UI.StatusTip)
 local Sound = require(Client.Audio.SoundPlayer)
 local UI = require(Client.WorldBoss.WorldUI)
+local HeroPreview = require(Client.Summon.HeroPreviewModal)
+local Rainbow = require(Client.UI.Rainbow)
 local Chrome = require(script.Parent.RaidChrome)
 local Panel = require(script.Parent.PartyPanel)
 
@@ -59,10 +68,18 @@ type Callbacks = {
 	leave: () -> (),
 	back: () -> (),
 	bag: (() -> ())?,
+	-- The event boss's buttons: the recruit banner and the shop's EVENT tab.
+	recruit: () -> (),
+	shop: () -> (),
+	-- SUPER LUCK's refill: buying it, its price in Robux, and whether it can't be sold to this player.
+	refill: () -> (),
+	refillPrice: () -> number,
+	refillBlocked: () -> boolean,
 }
 export type Menu = {
 	confirmExit: () -> (),
-	open: () -> (),
+	-- The raids, or straight to an event boss's own screen.
+	open: (eventBoss: string?) -> (),
 	close: () -> (),
 	data: (View) -> (),
 	loaded: (boolean) -> (),
@@ -144,12 +161,32 @@ local BOSS_STYLES: { [string]: BossStyle } = {
 		bustX = 0.52,
 		bustY = 0.855,
 	},
+	-- Never a hub poster, so his roman and bust go unused.
+	EmperorGodBoss = {
+		roman = "",
+		accent = Color3.fromRGB(255, 196, 64),
+		light = Color3.fromRGB(255, 236, 168),
+		deep = Color3.fromRGB(104, 62, 10),
+		tint = Color3.fromRGB(226, 208, 176),
+		vfxKey = "sealGrand",
+		spinSpeed = 8,
+		bustW = 1.97,
+		bustH = 1.66,
+		bustX = 0.52,
+		bustY = 0.855,
+	},
 }
 
 local FIGHT_PALETTE: Theme.ButtonPalette = {
 	top = Color3.fromRGB(246, 86, 98),
 	mid = C.Crimson,
 	deep = C.CrimsonDeep,
+	text = C.White,
+}
+local SHOP_PALETTE: Theme.ButtonPalette = {
+	top = C.GoldLight,
+	mid = C.Gold,
+	deep = C.AmberDeep,
 	text = C.White,
 }
 local COOP_PALETTE: Theme.ButtonPalette = {
@@ -186,7 +223,18 @@ local TIER_PALETTES: { Theme.ButtonPalette } = {
 		text = C.White,
 		slice = Icons.Slices.Buttons.Crimson,
 	},
+	-- SUPER LUCK: dark, so its rainbow reads.
+	{
+		top = C.SlateLight,
+		mid = C.Slate,
+		deep = C.SlateDeep,
+		text = C.White,
+		slice = Icons.Slices.Buttons.Slate,
+	},
 }
+local LUCK = Config.LUCK.INDEX
+-- The event's rainbows a second.
+local RAINBOW_SPEED = 0.22
 local TIER_PIP_SLICES = {
 	Icons.Slices.Buttons.Emerald,
 	Icons.Slices.Buttons.Ember,
@@ -587,7 +635,7 @@ local function buildItemPopup(parent: Frame)
 
 		local sprite = Sheets.enemies[boss.id]
 		sourceIcon.Image = if sprite and sprite.icon then sprite.icon.image else ""
-		sourceLabel.Text = `{string.upper(boss.name)}  •  {string.upper(Config.DIFFICULTIES[tier])}`
+		sourceLabel.Text = `{string.upper(boss.name)}  •  {string.upper(Rules.tierName(tier))}`
 
 		for _, child in statsRow:GetChildren() do
 			if child:IsA("GuiObject") then
@@ -711,16 +759,18 @@ local function buildIntelPopup(parent: Frame)
 	sLayout.Padding = UDim.new(0, 8)
 	sLayout.Parent = scroll
 
-	type SectionCard = { tag: TextLabel, title: TextLabel, body: TextLabel }
+	type SectionCard = { root: Frame, tag: TextLabel, title: TextLabel, body: TextLabel }
 	local sections: { SectionCard } = {}
 	local sectionSpecs = {
 		{ tag = "BATTLE TIP", accent = C.Emerald, color = C.EmeraldLight },
 		{ tag = "TRAIT", accent = C.Gold, color = C.GoldLight },
 		{ tag = "ULTIMATE", accent = C.Cyan, color = C.CyanLight },
 		{ tag = "HALF HP", accent = C.Crimson, color = C.CrimsonLight },
+		-- Only for a boss with a third part.
+		{ tag = "QUARTER HP", accent = C.Purple, color = C.PurpleLight },
 	}
 	for i, spec in sectionSpecs do
-		local _, content = Chrome.autoTray(scroll, `Sec{i}`, i, 36, spec.accent)
+		local section, content = Chrome.autoTray(scroll, `Sec{i}`, i, 36, spec.accent)
 
 		local inner = Instance.new("UIListLayout")
 		inner.FillDirection = Enum.FillDirection.Vertical
@@ -784,7 +834,7 @@ local function buildIntelPopup(parent: Frame)
 		bLbl.Parent = content
 		Theme.stroke(bLbl, C.Ink, 1.2)
 
-		sections[i] = { tag = tagLbl, title = tLbl, body = bLbl }
+		sections[i] = { root = section, tag = tagLbl, title = tLbl, body = bLbl }
 	end
 
 	Theme.text("CloseHint", "TAP OUTSIDE TO CLOSE", C.Muted, scale(0.035, 0.928), scale(0.930, 0.050), card, {
@@ -843,6 +893,12 @@ local function buildIntelPopup(parent: Frame)
 		sections[3].body.Text = StatusEffects.richText(boss.special)
 		sections[4].title.Text = string.upper(boss.twistName)
 		sections[4].body.Text = StatusEffects.richText(boss.twist)
+		local last = boss.last
+		sections[5].root.Visible = last ~= nil
+		if last then
+			sections[5].title.Text = string.upper(last.name)
+			sections[5].body.Text = StatusEffects.richText(last.text)
+		end
 
 		scroll.CanvasPosition = Vector2.zero
 		panelScale.Scale = 0.94
@@ -883,7 +939,7 @@ end
 
 local function portrait(icon: ImageLabel, data: View, id: string)
 	local owned = data.heroes[id]
-	local art = HeroArt.of(id, if owned then owned.ascended else nil)
+	local art = HeroArt.of(id, if owned then owned.ascended else nil, if owned then owned.skin else nil)
 	if art and art.icon.image ~= "" then
 		icon.Image = art.icon.image
 		icon.ImageRectSize = Vector2.zero
@@ -1107,7 +1163,7 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 	)
 	Theme.text(
 		"Ending",
-		if won then "RAID VICTORY!" else "YOUR TEAM FELL",
+		if won then (if boss.event then "VICTORY!" else "RAID VICTORY!") else "YOUR TEAM FELL",
 		if won then C.GoldLight else C.CrimsonLight,
 		scale(0.04, 0.08),
 		scale(0.92, 0.84),
@@ -1115,18 +1171,56 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 		{ strokeThickness = 2.4, zIndex = 8 }
 	)
 
+	-- The boss's hero dropped (an event boss's rarest drop): it takes the telemetry strip's place, over
+	-- slimmer rewards.
+	local hero: string? = if won then result.hero else nil
+	if hero and Heroes[hero] then
+		local plate =
+			Chrome.rarityTile(root, "HeroDrop", 0.365, 0.196, 0.625, 0.212, 6, Heroes[hero].rarity, true).plate
+		local face = Theme.icon("Face", "", scale(0.02, 0.5), scale(0.18, 0.9), plate, true)
+		face.AnchorPoint = Vector2.new(0, 0.5)
+		face.ZIndex = 10
+		Kit.showArt(face, hero, true, false)
+		Theme.text(
+			"HeroName",
+			`{string.upper(HeroStats.displayName(hero))} DROPPED!`,
+			C.GoldLight,
+			scale(0.20, 0.10),
+			scale(0.77, 0.46),
+			plate,
+			{ align = left, strokeThickness = 2.4, zIndex = 10 }
+		)
+		Theme.text(
+			"HeroWhere",
+			`{string.upper(Heroes[hero].rarity)} HERO • OPEN IT IN BAG > HEROES`,
+			C.White,
+			scale(0.20, 0.60),
+			scale(0.77, 0.26),
+			plate,
+			{ align = left, strokeThickness = 1.5, zIndex = 10 }
+		)
+	end
+	local curY, curH = 0.330, 0.132
+	local lootY, lootH = 0.478, 0.173
+	if hero then
+		curY, curH = 0.422, 0.108
+		lootY, lootH = 0.542, 0.112
+	end
+
 	-- Compact Telemetry Strip (Time | Falls | Total Wins)
-	local statChips = {
-		{ label = `{math.round(result.seconds)}S`, sub = "TIME", color = C.CyanLight },
-		{
-			label = tostring(result.falls),
-			sub = "FALLS",
-			color = if result.falls == 0 then C.EmeraldLight else C.AmberLight,
-		},
-		if not won and result.bossLeft
-			then { label = `{result.bossLeft}%`, sub = "BOSS HP", color = C.AmberLight }
-			else { label = commas(result.raidsWon), sub = "WINS", color = C.GoldLight },
-	}
+	local statChips = if hero
+		then {}
+		else {
+			{ label = `{math.round(result.seconds)}S`, sub = "TIME", color = C.CyanLight },
+			{
+				label = tostring(result.falls),
+				sub = "FALLS",
+				color = if result.falls == 0 then C.EmeraldLight else C.AmberLight,
+			},
+			if not won and result.bossLeft
+				then { label = `{result.bossLeft}%`, sub = "BOSS HP", color = C.AmberLight }
+				else { label = commas(result.bossWins or result.raidsWon), sub = "WINS", color = C.GoldLight },
+		}
 	for i, chip in statChips do
 		local cBox = Chrome.tray(root, `Stat{i}`, 0.365 + (i - 1) * 0.213, 0.198, 0.198, 0.112, 6, chip.color)
 		Theme.text("Sub", chip.sub, C.Muted, scale(0.10, 0.10), scale(0.40, 0.80), cBox, {
@@ -1150,7 +1244,7 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 			{ icon = Icons.Emblem, amt = result.tokens, color = C.PurpleLight },
 		}
 		for i, cur in curSpecs do
-			local cBox = Chrome.tray(root, `Cur{i}`, 0.365 + (i - 1) * 0.160, 0.330, 0.146, 0.132, 6)
+			local cBox = Chrome.tray(root, `Cur{i}`, 0.365 + (i - 1) * 0.160, curY, 0.146, curH, 6)
 			local ic = Theme.icon("Icon", cur.icon, scale(0.08, 0.5), scale(0.36, 0.74), cBox, true)
 			ic.AnchorPoint = Vector2.new(0, 0.5)
 			ic.ZIndex = 8
@@ -1163,7 +1257,7 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 
 		-- Shimmering Gear Drop Showcase
 		local roll = result.drop or result.pending
-		local loot = Chrome.plate(root, "Loot", 0.365, 0.478, 0.625, 0.173, 5, {
+		local loot = Chrome.plate(root, "Loot", 0.365, lootY, 0.625, lootH, 5, {
 			sliceScale = 0.64,
 			insetX = 8,
 			insetY = 6,
@@ -1255,6 +1349,7 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 			RaidMadRobot = "Protect his target. Burst when he overheats.",
 			RaidGauntletTitan = "Shield the squad as the ring forms.",
 			RaidDrDemise = "Stagger ultimates so the pillars never stack.",
+			EmperorGodBoss = "Break his seals with ultimates, then save them: each one puts out a lit diamond.",
 		}
 		tip.RichText = true
 		StatusTip.attach(tip)
@@ -1307,9 +1402,19 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	local render: () -> ()
 	local updatePower: ((View) -> ())? = nil
 	local spinners: { { img: ImageLabel, speed: number } } = {}
+	-- SUPER LUCK's flowing rainbows on the page.
+	local rainbows: { UIGradient } = {}
+	local rainbowPhase = 0
+	-- The hero an event boss drops, looked at from his screen (built the first time).
+	local heroPreview: HeroPreview.HeroPreviewModal? = nil
 
 	local function registerSpinner(img: ImageLabel, speed: number)
 		table.insert(spinners, { img = img, speed = speed })
+	end
+	-- A label's text in the event's rainbow.
+	local function rainbowText(label: TextLabel)
+		label.TextColor3 = C.White
+		table.insert(rainbows, Rainbow.paint(label))
 	end
 
 	local spinConn: RBXScriptConnection? = nil
@@ -1329,6 +1434,13 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				sp.img.Rotation = (sp.img.Rotation + sp.speed * dt) % 360
 			end
 		end
+		if #rainbows > 0 then
+			rainbowPhase = (rainbowPhase + dt * RAINBOW_SPEED) % 1
+			local flow = Rainbow.flow(rainbowPhase)
+			for _, gradient in rainbows do
+				gradient.Color = flow
+			end
+		end
 	end)
 
 	local function hide()
@@ -1339,8 +1451,12 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		modal.shade.Visible = false
 		closeItemPopup()
 		closeIntelPopup()
+		if heroPreview then
+			HeroPreview.close(heroPreview)
+		end
 		updatePower = nil
 		table.clear(spinners)
+		table.clear(rainbows)
 		root:ClearAllChildren()
 		countdown = nil
 		deadline = 0
@@ -1459,6 +1575,22 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		render()
 	end
 
+	-- The boss with his hardest open difficulty picked, or SUPER LUCK while there are fights left on it.
+	local function pick(target: Boss)
+		boss = target
+		tier = 1
+		if view and Rules.open(view.raids, target.id, LUCK) then
+			tier = LUCK
+		elseif view then
+			for t = #Config.DIFFICULTIES, 1, -1 do
+				if Rules.open(view.raids, target.id, t) then
+					tier = t
+					break
+				end
+			end
+		end
+	end
+
 	local function back()
 		if pending then
 			return
@@ -1490,11 +1622,17 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			result = nil
 			deadline = 0
 			showBossPage()
-		elseif page == "Browse" or page == "Boss" then
+		elseif page == "Browse" and boss.event then
+			showBossPage()
+		elseif page == "Browse" or (page == "Boss" and boss.event == nil) then
 			showHubPage()
 		else
+			-- An event's screen opened over the battle, the raids from PLAY.
+			local fromPlay = boss.event == nil or page == "Hub"
 			hide()
-			callbacks.back()
+			if fromPlay then
+				callbacks.back()
+			end
 		end
 	end
 
@@ -1516,7 +1654,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		pending = true
 		notice = "STARTING..."
 		render()
-		callbacks.fight(boss.id, Config.DIFFICULTIES[tier])
+		callbacks.fight(boss.id, Rules.tierName(tier))
 	end
 
 	local function toggle()
@@ -1746,16 +1884,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 					return
 				end
 				Sound.play("ui_click")
-				boss = b
-				-- Select highest unlocked difficulty by default for convenience
-				local bestTier = 1
-				for t = #Config.DIFFICULTIES, 1, -1 do
-					if Rules.open(data.raids, b.id, t) then
-						bestTier = t
-						break
-					end
-				end
-				tier = bestTier
+				pick(b)
 				showBossPage()
 			end)
 		end
@@ -1807,6 +1936,165 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			parties = nil
 			navigate("Browse")
 			send("List")
+		end)
+	end
+
+	-- An event boss's countdown: a plaque in his arena, ticking. The room is drawn again as the event ends, so
+	-- its buttons close with it.
+	local function endsIn(arena: Frame, event: string, accent: Color3)
+		local pill = Chrome.plaque(arena, "EndsIn", 0.400, 0.170, 0.552, 0.072, 9, accent)
+		local label = Theme.text("Text", "", C.White, scale(0.07, 0.12), scale(0.88, 0.76), pill, {
+			strokeThickness = 1.4,
+			zIndex = 10,
+		})
+		local function show(): boolean
+			local seconds = EventClock.left(event)
+			label.Text = if seconds > 0 then `ENDS IN {EventClock.text(seconds)}` else "THE EVENT IS OVER"
+			return seconds > 0
+		end
+		if show() then
+			task.spawn(function()
+				repeat
+					task.wait(0.5)
+				until not label.Parent or not show()
+				if label.Parent and not pending then
+					render()
+				end
+			end)
+		end
+	end
+
+	-- The refill's button text, and what it does. Where it can't be sold it isn't shown.
+	local function refillText(): string
+		return `+{EventOffers.REFILL.fights} FIGHTS  R$ {commas(callbacks.refillPrice())}`
+	end
+	local function refill()
+		if not pending then
+			callbacks.refill()
+		end
+	end
+
+	-- SUPER LUCK's fights left, over the arena's dock, with the refill beside them; with none left, when the next
+	-- ones come (the refill is the big button then). The page is drawn again when the day brings them.
+	local function luckStrip(arena: Frame, data: View, accent: Color3)
+		local fights = Rules.luckLeft(data.raids)
+		local sold = fights > 0 and not callbacks.refillBlocked()
+		local wide = if sold then 0.500 else 0.896
+		local plaque = Chrome.plaque(arena, "LuckLeft", 0.052, 0.752, wide, 0.096, 9, accent)
+		local label = Theme.text("Text", "", C.White, scale(0.08, 0.14), scale(0.87, 0.72), plaque, {
+			strokeThickness = 1.4,
+			zIndex = 10,
+		})
+		if fights > 0 then
+			label.Text = `{fights} FIGHT{if fights == 1 then "" else "S"} LEFT`
+			rainbowText(label)
+		end
+		if sold then
+			-- Roblox's own prompt shows how many and the price (owner, 2026-12-25).
+			button(arena, "RefillBtn", "GET MORE", 0.564, 0.752, 0.384, 0.096, SHOP_PALETTE, refill)
+		end
+		task.spawn(function()
+			while label.Parent do
+				if fights == 0 then
+					label.Text = `NEXT IN {EventClock.text(Rules.luckResets())}`
+				end
+				task.wait(0.5)
+				if label.Parent and Rules.luckLeft(data.raids) ~= fights and not pending then
+					render()
+				end
+			end
+		end)
+	end
+
+	-- The hero an event boss drops, across the top of his drops. A tap shows the hero.
+	local function heroDrop(dropsBox: Frame, heroId: string)
+		local rarity = Heroes[heroId].rarity
+		local odds = `1 IN {commas(math.round(1 / Rules.heroChance(boss, tier)))}`
+		local btn = Instance.new("TextButton")
+		btn.Name = "HeroDrop"
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.BackgroundTransparency = 1
+		btn.BorderSizePixel = 0
+		btn.AnchorPoint = Vector2.new(0.5, 0.5)
+		btn.Position = scale(0.5, 0.285)
+		btn.Size = scale(0.976, 0.345)
+		btn.ZIndex = 7
+		btn.Parent = dropsBox
+		local plate = Chrome.rarityTile(btn, "RarityTile", 0, 0, 1, 1, 7, rarity, true).plate
+
+		-- His arena's gold behind him, and his picture standing on the plate's edge.
+		local rays = Instance.new("ImageLabel")
+		rays.Name = "Rays"
+		rays.BackgroundTransparency = 1
+		rays.AnchorPoint = Vector2.new(0.5, 0.5)
+		rays.Position = scale(0.15, 0.5)
+		rays.Size = scale(0.42, 2.1)
+		rays.Image = bossVfxImage(boss.id, "starburst")
+		rays.ImageTransparency = 0.45
+		rays.ScaleType = Enum.ScaleType.Fit
+		rays.ResampleMode = Enum.ResamplerMode.Pixelated
+		rays.ZIndex = 10
+		rays.Parent = plate
+		registerSpinner(rays, 10)
+		local art = Theme.icon("Hero", "", scale(0.15, 1.10), scale(0.27, 1.16), plate, false)
+		art.AnchorPoint = Vector2.new(0.5, 1)
+		art.ZIndex = 11
+		Kit.showArt(art, heroId, true, true)
+
+		local badge = Theme.rarityBadge({
+			name = "RarityBadge",
+			position = scale(0.305, 0.12),
+			size = scale(0.20, 0.24),
+			parent = plate,
+			cornerPixels = 0,
+			strokeThickness = 1.6,
+			textStrokeThickness = 1.5,
+			zIndex = 11,
+		})
+		Theme.setRarityBadge(badge, rarity)
+		Theme.text(
+			"HeroName",
+			string.upper(HeroStats.displayName(heroId)),
+			C.GoldLight,
+			scale(0.305, 0.40),
+			scale(0.36, 0.30),
+			plate,
+			{ align = left, strokeThickness = 2.2, zIndex = 11 }
+		)
+		local lucky = tier == LUCK
+		local kind = Theme.text(
+			"HeroKind",
+			if lucky then `{Config.LUCK.TIMES}X LUCK` else "THE HERO HIMSELF",
+			C.OffWhite,
+			scale(0.305, if lucky then 0.70 else 0.73),
+			scale(0.36, if lucky then 0.24 else 0.17),
+			plate,
+			{ align = left, strokeThickness = if lucky then 1.8 else 1.2, zIndex = 11 }
+		)
+		local oddsLabel = Theme.text("HeroOdds", odds, C.White, scale(0.685, 0.24), scale(0.295, 0.34), plate, {
+			align = right,
+			strokeThickness = 2,
+			zIndex = 11,
+		})
+		if lucky then
+			rainbowText(kind)
+			rainbowText(oddsLabel)
+		end
+		Theme.text("HeroPer", "A WIN", C.OffWhite, scale(0.685, 0.60), scale(0.295, 0.17), plate, {
+			align = right,
+			strokeThickness = 1.2,
+			zIndex = 11,
+		})
+
+		btn.MouseEnter:Connect(function()
+			Sound.play("ui_hover")
+		end)
+		btn.Activated:Connect(function()
+			Sound.play("ui_click")
+			local preview = heroPreview or HeroPreview.create(layer)
+			heroPreview = preview
+			HeroPreview.open(preview, heroId, odds)
 		end)
 	end
 
@@ -1904,49 +2192,62 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			}
 		)
 
-		-- Bottom Dock inside Arena: [? INTEL] on left | [< RAID I >] boss cycle on right
-		button(arena, "IntelBtn", "?  INTEL", 0.052, 0.866, 0.326, 0.096, P.SpeedNormal, function()
+		-- Bottom Dock inside Arena: [? INTEL] on left | [< RAID I >] boss cycle on right, or for an event's
+		-- boss [RECRUIT] [SHOP]
+		local intelW = if boss.event then 0.290 else 0.326
+		button(arena, "IntelBtn", "?  INTEL", 0.052, 0.866, intelW, 0.096, P.SpeedNormal, function()
 			openIntelPopup(boss)
 		end)
-
-		local function stepBoss(delta: number)
-			if pending then
-				return
+		if boss.event then
+			endsIn(arena, boss.event, st.accent)
+			if tier == LUCK then
+				luckStrip(arena, data, st.accent)
 			end
-			local nextIdx = (rungIdx - 1 + delta) % #Defs.BOSSES + 1
-			boss = Defs.BOSSES[nextIdx]
-			local bestT = 1
-			for t = #Config.DIFFICULTIES, 1, -1 do
-				if Rules.open(data.raids, boss.id, t) then
-					bestT = t
-					break
+			local function leaveFor(go: () -> ())
+				if not pending then
+					hide()
+					go()
 				end
 			end
-			tier = bestT
-			showBossPage()
+			button(arena, "RecruitBtn", "RECRUIT", 0.355, 0.866, 0.290, 0.096, COOP_PALETTE, function()
+				leaveFor(callbacks.recruit)
+			end)
+			button(arena, "ShopBtn", "SHOP", 0.658, 0.866, 0.290, 0.096, SHOP_PALETTE, function()
+				leaveFor(callbacks.shop)
+			end)
+		else
+			local function stepBoss(delta: number)
+				if pending then
+					return
+				end
+				pick(Defs.BOSSES[(rungIdx - 1 + delta) % #Defs.BOSSES + 1])
+				showBossPage()
+			end
+			button(arena, "PrevBoss", "<", 0.448, 0.866, 0.112, 0.096, P.AutoOff, function()
+				stepBoss(-1)
+			end)
+			local rungBox = Chrome.plaque(arena, "RungPill", 0.570, 0.866, 0.256, 0.096, 9, st.accent)
+			Theme.text("Text", `RAID {st.roman}`, st.light, scale(0.14, 0.12), scale(0.80, 0.76), rungBox, {
+				strokeThickness = 1.5,
+				zIndex = 10,
+			})
+			button(arena, "NextBoss", ">", 0.836, 0.866, 0.112, 0.096, P.AutoOff, function()
+				stepBoss(1)
+			end)
 		end
-		button(arena, "PrevBoss", "<", 0.448, 0.866, 0.112, 0.096, P.AutoOff, function()
-			stepBoss(-1)
-		end)
-		local rungBox = Chrome.plaque(arena, "RungPill", 0.570, 0.866, 0.256, 0.096, 9, st.accent)
-		Theme.text("Text", `RAID {st.roman}`, st.light, scale(0.14, 0.12), scale(0.80, 0.76), rungBox, {
-			strokeThickness = 1.5,
-			zIndex = 10,
-		})
-		button(arena, "NextBoss", ">", 0.836, 0.866, 0.112, 0.096, P.AutoOff, function()
-			stepBoss(1)
-		end)
 
 		-- =====================================================================
 		-- RIGHT COMMAND CONSOLE (0.458 .. 0.992)
 		-- =====================================================================
 		local rx, rw = 0.458, 0.534
 
-		-- Row 1: 3 Tactile Difficulty Tabs (NORMAL | HARD | NIGHTMARE)
-		local tabGap = 0.014
-		local tabW = (rw - tabGap * 2) / 3
-		for t, diffName in Config.DIFFICULTIES do
-			local tOpen = Rules.open(data.raids, boss.id, t)
+		-- Row 1: 3 Tactile Difficulty Tabs (NORMAL | HARD | NIGHTMARE), and an event boss's SUPER LUCK
+		local tiers = Rules.tiers(boss)
+		local tabGap = if #tiers > 3 then 0.008 else 0.014
+		local tabW = (rw - tabGap * (#tiers - 1)) / #tiers
+		for t, diffName in tiers do
+			-- SUPER LUCK is never locked: with no fights left it's where the next ones are.
+			local tOpen = t == LUCK or Rules.open(data.raids, boss.id, t)
 			local isSel = tier == t
 			local pal = if isSel then TIER_PALETTES[t] elseif tOpen then TAB_INACTIVE else P.AutoOff
 			local tabBtn = button(
@@ -1972,6 +2273,14 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				lock.ZIndex = 12
 				tabBtn.label.Position = scale(0.24, 0.12)
 				tabBtn.label.Size = scale(0.70, 0.64)
+			end
+			if t == LUCK then
+				rainbowText(tabBtn.label)
+				if isSel then
+					local rim = Theme.stroke(tabBtn.root, C.White, 2.5)
+					rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+					table.insert(rainbows, Rainbow.paint(rim))
+				end
 			end
 		end
 
@@ -2043,16 +2352,29 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			strokeThickness = 1.6,
 			zIndex = 7,
 		})
-		Theme.text("DropHint", "TAP GEAR FOR INFO", C.Muted, scale(0.48, 0.014), scale(0.508, 0.082), dropsBox, {
-			align = right,
-			strokeThickness = 1.2,
-			zIndex = 7,
-		})
+		Theme.text(
+			"DropHint",
+			if boss.dropHero then "TAP A DROP FOR INFO" else "TAP GEAR FOR INFO",
+			C.Muted,
+			scale(0.48, 0.014),
+			scale(0.508, 0.082),
+			dropsBox,
+			{
+				align = right,
+				strokeThickness = 1.2,
+				zIndex = 7,
+			}
+		)
 
 		local chances = Rules.dropChances(boss, tier)
 		local orderedDrops = sortedDrops(boss)
 		local itemCount = #orderedDrops
-		local topCount = math.min(3, itemCount)
+		-- With a hero over them, all the gear goes in one row under it.
+		local dropHero = boss.dropHero
+		if dropHero then
+			heroDrop(dropsBox, dropHero)
+		end
+		local topCount = if dropHero then itemCount else math.min(3, itemCount)
 		local botCount = math.max(0, itemCount - topCount)
 
 		local function wireDropCard(btn: TextButton, id: string, odds: number, hoverAmt: number)
@@ -2075,8 +2397,8 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		-- Top Row: Items 1..topCount (3 tall showcase cards with big pixel art, name & drop odds)
 		local topGap = 0.020
 		local topW = (0.976 - topGap * math.max(0, topCount - 1)) / math.max(1, topCount)
-		local topRowH = if botCount > 0 then 0.415 else 0.840
-		local topRowCy = if botCount > 0 then 0.332 else 0.545
+		local topRowH = if dropHero then 0.505 elseif botCount > 0 then 0.415 else 0.840
+		local topRowCy = if dropHero then 0.732 elseif botCount > 0 then 0.332 else 0.545
 		for i = 1, topCount do
 			local item = orderedDrops[i]
 			local id = item.id
@@ -2103,8 +2425,8 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			icon.Name = "Icon"
 			icon.BackgroundTransparency = 1
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
-			icon.Position = scale(0.5, 0.33)
-			icon.Size = scale(0.76, 0.54)
+			icon.Position = scale(0.5, if dropHero then 0.28 else 0.33)
+			icon.Size = scale(0.76, if dropHero then 0.48 else 0.54)
 			icon.ScaleType = Enum.ScaleType.Fit
 			icon.ResampleMode = Enum.ResamplerMode.Pixelated
 			icon.ZIndex = 10
@@ -2114,15 +2436,16 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			asp.Parent = icon
 			Kit.showGear(icon, id)
 
-			Theme.text(
+			local itemName = Theme.text(
 				"ItemName",
 				if def then string.upper(def.name) else string.upper(id),
 				rColor:Lerp(C.White, 0.32),
-				scale(0.05, 0.60),
-				scale(0.90, 0.145),
+				scale(0.05, if dropHero then 0.53 else 0.60),
+				scale(0.90, if dropHero then 0.22 else 0.145),
 				tile.plate,
 				{ strokeThickness = 1.4, zIndex = 11 }
 			)
+			itemName.TextWrapped = dropHero ~= nil
 
 			local strip = Instance.new("Frame")
 			strip.Name = "OddsStrip"
@@ -2152,7 +2475,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				local def = Gear[id]
 				local rarity = if def then def.rarity else "Secret"
 				local rColor = C.Rarity[rarity] or C.OffWhite
-				local odds = chances[id] or 0
+				local odds = Passes.dropChance(data, chances[id] or 0)
 				local cx = 0.012 + (j - 1) * (botW + botGap) + botW * 0.5
 
 				local btn = Instance.new("TextButton")
@@ -2240,48 +2563,63 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			})
 		end
 
+		-- SUPER LUCK is solo only, so AUTO and PLAY SOLO share its row.
 		local btnY, btnH = 0.846, 0.138
 		local bGap = 0.011
 		local wCreate = 0.122
 		local wFind = 0.100
-		local wAuto = 0.144
-		local wSolo = rw - (wCreate + wFind + wAuto + bGap * 3)
+		local wAuto = if tier == LUCK then 0.200 else 0.144
+		local autoX = if tier == LUCK then rx else rx + wCreate + wFind + bGap * 2
+		local soloX = autoX + wAuto + bGap
+		local wSolo = rx + rw - soloX
 
-		button(
-			root,
-			"CreateParty",
-			"PARTY",
-			rx,
-			btnY,
-			wCreate,
-			btnH,
-			if open then COOP_PALETTE else P.AutoOff,
-			function()
+		if tier ~= LUCK then
+			button(
+				root,
+				"CreateParty",
+				"PARTY",
+				rx,
+				btnY,
+				wCreate,
+				btnH,
+				if open then COOP_PALETTE else P.AutoOff,
+				function()
+					if pending then
+						return
+					end
+					if not open then
+						notice = reason
+						render()
+						return
+					end
+					send("Create", boss.id, Rules.tierName(tier))
+				end
+			)
+			button(root, "FindParty", "FIND", rx + wCreate + bGap, btnY, wFind, btnH, P.SpeedNormal, function()
 				if pending then
 					return
 				end
-				if not open then
-					notice = reason
-					render()
-					return
-				end
-				send("Create", boss.id, Config.DIFFICULTIES[tier])
-			end
-		)
-		button(root, "FindParty", "FIND", rx + wCreate + bGap, btnY, wFind, btnH, P.SpeedNormal, function()
-			if pending then
-				return
-			end
-			parties = nil
-			navigate("Browse")
-			send("List")
-		end)
-		autoButton(rx + wCreate + wFind + bGap * 2, btnY, wAuto, btnH)
+				parties = nil
+				navigate("Browse")
+				send("List")
+			end)
+		end
+		autoButton(autoX, btnY, wAuto, btnH)
+		-- With no SUPER LUCK fights left the refill stands here, unless the event is over or it can't be sold.
+		local eventOver = boss.event ~= nil and not EventClock.on(boss.event)
+		local spent = tier == LUCK and not open and not eventOver
+		if spent and not callbacks.refillBlocked() then
+			button(root, "Refill", refillText(), soloX, btnY, wSolo, btnH, SHOP_PALETTE, refill)
+			return
+		end
 		button(
 			root,
 			"PlaySolo",
-			if not open then "LOCKED" elseif pending then "STARTING..." else "PLAY SOLO",
-			rx + wCreate + wFind + wAuto + bGap * 3,
+			if not open
+				then (if eventOver then "EVENT OVER" elseif spent then "NO FIGHTS LEFT" else "LOCKED")
+				elseif pending then "STARTING..."
+				else "PLAY SOLO",
+			soloX,
 			btnY,
 			wSolo,
 			btnH,
@@ -2398,6 +2736,19 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		showBossPage()
 	end
 
+	-- SUPER LUCK fights bought on a result, or back with a new day: its buttons follow, and AUTO's NO FIGHTS LEFT
+	-- goes.
+	local function refreshLuck()
+		if result and result.luckLeft and view and modal.shade.Visible and not pending then
+			local fights = Rules.luckLeft(view.raids)
+			if fights ~= result.luckLeft then
+				result.luckLeft = fights
+				notice = ""
+				render()
+			end
+		end
+	end
+
 	local function resultActions(r: any, data: View?)
 		local p = party
 		local repeating = deadline > 0
@@ -2411,6 +2762,13 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				elseif not r.won then (if enabled then "REPEAT STOPPED • LOST RAID" else "FREE RETRY")
 				elseif enabled then "REPEAT AFTER NEXT WIN"
 				else ""
+		end
+		-- SUPER LUCK: how many are left after this one, unless something needs saying first.
+		local fights: number? = r.luckLeft
+		if fights and r.won and not held and notice == "" then
+			message = if fights > 0
+				then `{fights} SUPER LUCK FIGHT{if fights == 1 then "" else "S"} LEFT`
+				else `NEXT SUPER LUCK FIGHTS IN {EventClock.text(Rules.luckResets())}`
 		end
 		if not r.won then
 			button(root, "Intel", "BOSS INTEL", 0.365, 0.668, 0.25, 0.123, P.SpeedNormal, function()
@@ -2522,23 +2880,35 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				setup(boss.id, tier)
 			end)
 			autoButton(0.426, 0.822, 0.218, 0.156)
+			local buy = fights == 0 and not callbacks.refillBlocked()
 			local b = button(
 				root,
 				"Again",
-				if r.won then "PLAY AGAIN" else "RETRY",
+				if buy then refillText() elseif r.won then "PLAY AGAIN" else "RETRY",
 				0.66,
 				0.822,
 				0.33,
 				0.156,
-				if repeating then P.SpeedFast else P.AutoOn,
+				if repeating then P.SpeedFast elseif buy then SHOP_PALETTE else P.AutoOn,
 				if repeating
 					then function()
 						callbacks.auto(false)
 					end
+					elseif buy then refill
 					else fight
 			)
 			if repeating then
 				countdown = b.label
+			end
+			if fights == 0 then
+				task.spawn(function()
+					while b.root.Parent do
+						task.wait(0.5)
+						if b.root.Parent then
+							refreshLuck()
+						end
+					end
+				end)
 			end
 		end
 		showCountdown()
@@ -2551,12 +2921,14 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		closeItemPopup()
 		closeIntelPopup()
 		table.clear(spinners)
+		table.clear(rainbows)
 		root:ClearAllChildren()
 		updatePower = nil
 		countdown = nil
 		local data = view
 		if result then
-			modal.titleLabel.Text = if result.won then "RAID VICTORY" else "RAID DEFEAT"
+			local mode = if boss.event then "EVENT" else "RAID"
+			modal.titleLabel.Text = if result.won then `{mode} VICTORY` else `{mode} DEFEAT`
 			summary(root, boss, result, registerSpinner)
 			resultActions(result, data)
 		elseif not data then
@@ -2578,20 +2950,27 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		end
 	end
 
-	local function open()
+	local function open(eventBoss: string?)
+		UI.show(modal)
 		if party then
-			UI.show(modal)
 			navigate("Party")
 			return
 		end
-		UI.show(modal)
-		showHubPage()
+		local target = if eventBoss then Defs.byId[eventBoss] else nil
+		if target then
+			pick(target)
+			showBossPage()
+		else
+			boss = Defs.BOSSES[1]
+			showHubPage()
+		end
 	end
 
 	local function data(nextView: View)
 		local previous = view
 		view = nextView
 		auto = nextView.raids.auto
+		refreshLuck()
 		if not modal.shade.Visible or (page ~= "Hub" and page ~= "Boss") or result or pending then
 			return
 		end
@@ -2600,12 +2979,13 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			and updatePower
 			and previous.raids.won == nextView.raids.won
 			and previous.raids.auto == auto
+			and Rules.luckLeft(previous.raids) == Rules.luckLeft(nextView.raids)
 			and #previous.gear == #nextView.gear
 			and #previous.raids.pending == #nextView.raids.pending
 			and (#activeTeam(previous) > 0) == (#activeTeam(nextView) > 0)
 		then
 			local same = true
-			for _, b in Defs.BOSSES do
+			for _, b in Defs.byId do
 				if previous.raids.highest[b.id] ~= nextView.raids.highest[b.id] then
 					same = false
 					break
@@ -2704,6 +3084,9 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			notice = ""
 			UI.show(modal)
 			render()
+			if value.hero then
+				Sound.play("summon_burst_divine", { force = true })
+			end
 		elseif kind == "RaidAgain" and result and result.won then
 			deadline = os.clock() + value
 			render()
@@ -2714,6 +3097,20 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			end
 			notice = ""
 			render()
+		elseif kind == "ShopRefused" then
+			-- Why the refill isn't sold, for a moment.
+			if modal.shade.Visible and not pending and not party then
+				notice = value
+				render()
+				task.delay(3, function()
+					if notice == value then
+						notice = ""
+						if not pending then
+							render()
+						end
+					end
+				end)
+			end
 		elseif kind == "RaidRefused" or kind == "AutoRaidStopped" then
 			pending = false
 			deadline = 0

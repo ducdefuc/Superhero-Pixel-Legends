@@ -187,9 +187,12 @@ function GearSources.of(gearId: string): Source?
 			odds[index] = RaidsConfig.ODDS[index][rarity] or 0
 		end
 		return {
-			mode = "RAIDS",
+			mode = if raid.event then "LIMITED EVENT" else "RAIDS",
 			place = string.upper(raid.name),
-			how = `WIN THIS RAID. BEST ODDS: {bestOf(RaidsConfig.DIFFICULTIES :: any, odds)}.`,
+			how = `{if raid.event then "BEAT THIS BOSS DURING HIS EVENT" else "WIN THIS RAID"}. BEST ODDS: {bestOf(
+				RaidsConfig.DIFFICULTIES :: any,
+				odds
+			)}.`,
 			background = raid.background,
 			boss = raid.id,
 		}

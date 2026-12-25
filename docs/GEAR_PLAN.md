@@ -3,8 +3,9 @@
 Claude's plan for the gear pieces: 81 (2026-12-12), 82 since the owner added Reptile's Scaly Plate to chapter 9, 122 with Boss Rush's 40 (2026-12-13, "Boss Rush" below), 152 with the Origin Boss's 30 (2026-12-14, built in
 batch O5; "Origin Boss" below), 170 with the World Boss's 18 (2026-12-14, designed in batch W2, built in W6;
 "World Boss" below), 190 with the Raids' 20 (2026-12-15, designed in batch RD2, built in RD5; "Raids"
-below), and 253 with story Act 2's 63 (2026-12-24; "Story Act 2" below). It covers each piece's stats, its passive, and the
-Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
+below), 253 with story Act 2's 63 (2026-12-24; "Story Act 2" below), and 268 with the 15 from when chapter 9 was split
+in both acts (the same day; "Chapters 9 and 10" below). Ten Rares were then taken out of Act 1 and ten added to
+Act 2, so it's 268 again (the same day; "Three Rares a chapter" below). It covers each piece's stats, its passive, and the Mythic (and rarer) pieces' abilities. The owner took the gear design off Codex and gave it to Claude. This plan
 replaces Codex's design in `docs/GEAR_CONCEPTS.md`, which is kept for the record.
 
 **Built so far** (2026-12-13): the stats, the passives and the abilities in battle, build steps 1 to
@@ -122,8 +123,8 @@ points marked * are Claude's proposals.
     1.39*, so an average full set gives the POWER it did before. Rarer pieces have more of their points in
     stats that POWER counts for little or nothing, such as special and energy gain.
 - **The main stat** is fixed: ATK on every weapon, HP on armor, and the piece's own on an accessory.
-  - *Street Fighter Jacket and Electrical Resistance Boots have DODGE instead of HP. They're Rare, so
-    it's their only stat, and their passives start with a dodge, which no hero has without gear.
+  - *Street Fighter Jacket has DODGE instead of HP. It's Rare, so it's its only stat, and its passive starts with a
+    dodge, which no hero has without gear.
   - *It's worth less of the total the rarer the piece is, but always more points than the rarity
     below's.
 - **The extra stats** are random, each a different one, from what the slot can have*: weapons no
@@ -558,7 +559,7 @@ RD5 registered them in `GearDefinitions`. The gear checker now requires all 190 
 - **Complementing the heroes with the same sheets** (decided 8):
   - Deceptive God Blinds, and his Scepter deals more to Blinded enemies.
   - Mad Robot upgrades on his ultimate, and none of his set does.
-  - Dr Demice Weakens and Seals, and his set Armor breaks and Slows instead.
+  - Dr Demise Weakens and Seals, and his set Armor breaks and Slows instead.
   - Gauntlet Titan's own passive lights one stone a wave for the team; his gauntlet fires a stone
     on every 4th attack, for the wearer and its target. The same stones, a different rule. That's
     the one closeness, kept because the gauntlet is the stones.
@@ -598,7 +599,9 @@ RD5 registered them in `GearDefinitions`. The gear checker now requires all 190 
 
 ## Story Act 2
 
-Act 2's nine chapters drop seven pieces each, 63 in all (2026-12-24; `PLAN.md`, "Story mode: Act 2"). The
+Act 2's ten chapters drop eight pieces each, 80 in all (2026-12-24; `PLAN.md`, "Story mode: Act 2"). The first 63 are
+the owner's; 7 came with the chapter split ("Chapters 9 and 10" below) and 10 with the third Rare ("Three Rares a
+chapter" below). For the 63, the
 owner named them, gave their slots and drew them (`src/assets/Story_Mode/Act_2`). Their rarities, stats,
 passives, abilities, scenes and materials are Claude's proposals.
 
@@ -610,11 +613,11 @@ passives, abilities, scenes and materials are Claude's proposals.
   material (`GearMaterials`), at act 1's prices. Mythics only drop.
 - **Two Pulse Carbines:** the owner's chapters 7 and 8 both have one. Chapter 8's is `HammerPulseCarbine`,
   "Hammer Pulse Carbine".
-- **Variety:** 14 kinds of trigger across the 63 passives. Everything runs on blocks and effects the engine
+- **Variety:** 14 kinds of trigger across the first 63 passives. Everything runs on blocks and effects the engine
   already had.
 - **Guesses** for a later balance pass are at the top of the Act 2 part of `gear_plan.py`, such as how many
   specials the enemies of a story stage use a round.
-- **The scenes** (all nine built). They follow the rules above: the piece's own picture, borrowed pieces, one
+- **The scenes** (all built; the tenth is under "Chapters 9 and 10"). They follow the rules above: the piece's own picture, borrowed pieces, one
   comic word, no zoom and no shake. New is that they also borrow from the enemies' sheets, and that
   `tools/gear/draw_pieces.py` draws the nine pieces no sheet has:
   - **White Noise** (KSSSHHHH!): the cannon bursts twice, two walls of white sound rings roll over the line (the
@@ -636,9 +639,77 @@ passives, abilities, scenes and materials are Claude's proposals.
   - **Ten as One** (VRINNNG!): the rings whirl round the enemies (the hits), then close round each hero (the
     Shield).
 - **Tested in Studio:** `tools/gear/verify_act2.luau` sets off every passive, casts every ability and looks up
-  each chapter's pieces, icons and material: 72 checks, none failed. All nine scenes were watched in a fight
-  at 2x.
+  each chapter's pieces, icons and material: 96 checks with every later piece, none failed. The first
+  nine scenes were watched in a fight at 2x, the tenth at normal speed.
 - Their tables are under "Every piece" (Act 2), and their nine abilities at the end of "The Mythic abilities".
+
+### Three Rares a chapter
+
+Every chapter has one Rare for each slot: a weapon, an armor and an accessory. With two Epics, two Legendaries and a
+Mythic that makes 8 pieces (owner, 2026-12-24). Act 1 had four Rares a chapter, so the spare one of each was taken out.
+Act 2 had two, so each of its chapters got one more, the slot it was missing. The owner approved those ten pictures and
+names; their stats and passives are Claude's:
+
+| Chapter | Added | Slot | Stat | Passive |
+|---|---|---|---|---|
+| 2-1 | Smuggler's Headset | Accessory | SPEED | On Your Cue: when another hero uses its ultimate, its next attack deals 37% more |
+| 2-2 | Mountain War Horn | Accessory | SPECIAL | Call to Arms: at the start of each wave, every hero gets 2 energy |
+| 2-3 | Kinetic Beads | Accessory | CRIT DMG | Let It Out: after its ultimate, its next attack deals 110% more |
+| 2-4 | Forge Welding Mask | Accessory | DEFENSE | Arc Flash: its first attack each wave Blinds its target 25% for 2 s |
+| 2-5 | Phase Striders | Armor | HP | Head Start: 12% faster attacks in the first 4 s of each wave |
+| 2-6 | Size-Shift Helmet | Armor | HP | Shrink Down: 7% dodge while below 50% HP |
+| 2-7 | Frostbitten Ushanka | Accessory | SPEED | Cold Stare: its first attack on each enemy Slows it 10% for 2 s |
+| 2-8 | Arms Dealer's Case | Accessory | ATK | Mint Condition: 7% more damage while above 75% HP |
+| 2-9 | Singed Field Jacket | Armor | HP | Nothing Left to Burn: it can't be Burned or Poisoned |
+| 2-10 | Initiate's Gi | Armor | HP | Block Drill: every 5th hit it takes deals half damage |
+
+Players' copies of the ten that were taken out of act 1 become the Rare of the same slot in the same chapter:
+
+| Chapter | Taken out | Becomes |
+|---|---|---|
+| 1-1 | Brass Knuckles | Baseball Bat |
+| 1-2 | Bodyguard Vest | Mafia Suit |
+| 1-3 | Riot Shield | Combat Medic Pouch |
+| 1-4 | Hydra Combat Helmet | Hydra Battle Vest |
+| 1-5 | Energy Cell | Scientist's Goggles |
+| 1-6 | Industrial Helmet | Reinforced Steel Vest |
+| 1-7 | Electrical Resistance Boots | Insulated Armor |
+| 1-8 | Repair Module | Targeting Visor |
+| 1-9 | Demon Lantern Charm | Inner Demon Mask |
+| 1-10 | Oscorp Hazard Suit | Oscorp Experimental Armor |
+
+- **A copy keeps** its grade, its power-up level and its wearer. Its main stat and passive become the new piece's.
+- **It runs every time a save loads** (`Server/Gear/ReplacedGear.luau`, read by `Progress.normalize`), not once: an older
+  server can still drop a deleted piece, and a trade cut short gives its pieces back just before that. The lines stay
+  for good, and the ids are never used again. It can't be undone: a swapped copy doesn't remember what it was.
+- **Drops:** a Rare drops as often as before (the rarity is rolled first), so each of the three takes a third of them.
+- **Pictures** of the ten that were taken out stay on their sheets and atlases (`deleted` in `heroes.json`), so nothing
+  was uploaded again. The ten new ones are on two sheets of their own (`Act2RareAccessories`, `Act2RareArmor`).
+- **CRAFT** shows a chapter's eight pieces as two rows of four, all in view without scrolling (owner, 2026-12-24;
+  `CRAFT_COLUMNS` in `GearPage`). POWER UP and REFORGE keep five across, for a whole bag.
+- **Tested in Studio:** `tools/tests/GearSwap_Test.luau` (8 tests) and `tools/gear/verify_act2.luau` (96 checks, now with
+  every chapter of both acts); 92 fights over act 2's Normal stages with all ten worn, without an error; the story map
+  and CRAFT at computer and phone size. Crafting a piece that was taken out is refused.
+
+### Chapters 9 and 10
+
+Both acts' chapter 9 became chapters 9 and 10 on 2026-12-24 (`PLAN.md`, "Ten chapters an act"). The old chapter's pieces
+went to the chapter whose villain carries them, and 15 new ones fill the gaps. The owner approved the art and picked the
+Mythic; names, rarities, stats, passives and the ability are Claude's proposals. Two of the 15 (Demon Lantern Charm,
+Oscorp Hazard Suit) were taken out later that day ("Three Rares a chapter" above).
+
+- **1-9 CHINATOWN DEMONS** (9 pieces, 5 new): Inner Demon's Dao, Inner Demon Suit, Demon Lantern Charm (Rare), Demon Mask
+  Staff (Epic), Mister Positive's Suit (Legendary). Material: Mask Shard.
+- **1-10 OSCORP NIGHTMARES** (9 pieces, 3 new): Oscorp Hazard Suit, Oscorp Keycard (Rare), Green Imp's Serum (Legendary).
+  Material: Oscorp Isotope, as chapter 9 had.
+- **2-9 EXTREMIS OUTBREAK** (7 pieces then, 4 new): Extremis Injector, Scorched Dog Tags (Rare), Containment Vest (Epic) and the
+  Mythic **Dragonfire Fists**. Material: Extremis Ember.
+- **2-10 MASTER OF THE RINGS** (7 pieces then, 3 new): Temple Guard Halberd (Epic), Jade Dragon Staff and Canto's Royal Robe
+  (Legendary). Material: Ring Fragment, as chapter 9 had.
+- **Twin Dragon Dance** (GRRROOOAR!), the fists' scene: the first dragon sweeps the line, the second climbs off the top of
+  the screen and dives back through it (the two hits), and columns of fire shoot up under every enemy (the Burn). It's in
+  a file of its own, `Client/Battle/Gear/TwinDragonDance.luau`, which draws each dragon as 30 strips so its body waves.
+- **Pieces are cut** from their own item sheets (`tools/sprites/README.md`, "Gear").
 
 ## Stat counts
 
@@ -649,16 +720,16 @@ as an extra.
 
 | Stat | Main on weapons | Main on armor | Main on accessories | Favored extra on | Can roll on |
 |---|---|---|---|---|---|
-| HP | 0 | 80 | 13 | 4 | weapon, accessory |
-| ATK | 97 | 0 | 13 | 12 | armor, accessory |
-| SPEED | 0 | 0 | 6 | 17 | weapon, armor, accessory |
-| CRIT | 0 | 0 | 15 | 26 | weapon, armor, accessory |
-| CRIT DMG | 0 | 0 | 2 | 22 | weapon, accessory |
-| ENERGY | 0 | 0 | 11 | 28 | weapon, armor, accessory |
-| SPECIAL | 0 | 0 | 7 | 39 | weapon, accessory |
-| LIFESTEAL | 0 | 0 | 1 | 11 | weapon, armor, accessory |
-| DEFENSE | 0 | 0 | 4 | 29 | armor, accessory |
-| DODGE | 0 | 2 | 2 | 12 | armor, accessory |
+| HP | 0 | 87 | 13 | 4 | weapon, accessory |
+| ATK | 104 | 0 | 15 | 13 | armor, accessory |
+| SPEED | 0 | 0 | 7 | 18 | weapon, armor, accessory |
+| CRIT | 0 | 0 | 15 | 29 | weapon, armor, accessory |
+| CRIT DMG | 0 | 0 | 3 | 24 | weapon, accessory |
+| ENERGY | 0 | 0 | 10 | 30 | weapon, armor, accessory |
+| SPECIAL | 0 | 0 | 9 | 40 | weapon, accessory |
+| LIFESTEAL | 0 | 0 | 1 | 13 | weapon, armor, accessory |
+| DEFENSE | 0 | 0 | 4 | 30 | armor, accessory |
+| DODGE | 0 | 1 | 4 | 12 | armor, accessory |
 
 <!-- COVERAGE END -->
 
@@ -674,7 +745,6 @@ against the passive's budget.
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | Baseball Bat | Weapon | Rare | +13% ATK | **Sweet Spot.** Each attack has a 20% chance to deal 55% more damage. | 5.0 of 5 |
-| Brass Knuckles | Weapon | Rare | +13% ATK | **Double Tap.** Every 3rd attack strikes its target again for 0.35x attack. | 5.2 of 5 |
 | Street Fighter Jacket | Armor | Rare | +5.2% DODGE | **Duck and Weave.** After it dodges, its next attack deals 110% more damage. | 5.0 of 5 |
 | Gang Bandana | Accessory | Rare | +6.5% CRIT | **Street Cred.** Each enemy it finishes gives it 10 energy. | 5.4 of 5 |
 | Reinforced Crowbar | Weapon | Epic | +14.6% ATK, 1 random (often CRIT) | **Pry Open.** Its first attack on each enemy breaks its armor 10% for 2 s. | 7.3 of 7.5 |
@@ -690,7 +760,6 @@ against the passive's budget.
 | Tommy Gun | Weapon | Rare | +13% ATK | **Long Burst.** Every 5th attack sprays every enemy in place for 0.2x attack each. | 5.4 of 5 |
 | Mafia Suit | Armor | Rare | +13% HP | **Keep It Buttoned.** When it's hit (at most once every 6 s), that hit is halved. | 5.6 of 5 |
 | Golden Watch | Accessory | Rare | +10.4% SPEED | **On the Minute.** Every 12 s in a fight, it gains 8 energy. | 5.4 of 5 |
-| Bodyguard Vest | Armor | Rare | +13% HP | **Under the Jacket.** When another hero drops below 40% HP (once each a wave), that hero gets a Shield of 6% of its max HP. | 4.9 of 5 |
 | Enforcer's Knuckles | Weapon | Epic | +14.6% ATK, 1 random (often CRIT DMG) | **Shakedown.** It deals 30% more damage to Elites and Bosses. | 7.5 of 7.5 |
 | Syndicate Signet Ring | Accessory | Epic | +14.6% ATK, 1 random (often SPECIAL) | **Pay Up.** Each enemy it finishes gives every hero 3.5 energy. | 7.6 of 7.5 |
 | Bosspin's White Suit | Armor | Legendary | +17.8% HP, 2 random (often DEFENSE) | **Untouchable Entrance.** At the start of each wave: a Shield of 8% of its max HP, and Guard 10% for 3 s. | 10.4 of 11 |
@@ -703,7 +772,6 @@ against the passive's budget.
 |---|---|---|---|---|---|
 | Combat Knife | Weapon | Rare | +13% ATK | **Find the Seam.** Its crits make the target Bleed (18% of attack a second, 4 s). | 4.9 of 5 |
 | Tactical Helmet | Armor | Rare | +13% HP | **Radio Check.** Every 8 s it calls a target: the enemy with the most HP is Armor broken 12% for 3 s. | 5.2 of 5 |
-| Riot Shield | Accessory | Rare | +7.8% DEFENSE | **Visor Down.** It takes 8% less damage from ranged enemies. | 5.3 of 5 |
 | Combat Medic Pouch | Accessory | Rare | +13% HP | **Field Dressing.** While below 50% HP, it regenerates 1.2% of its max HP a second. | 4.9 of 5 |
 | Mercenary Assault Rifle | Weapon | Epic | +14.6% ATK, 1 random (often SPEED) | **Three-Round Burst.** Each attack has an 18% chance to fire three 0.35x attack shots at random enemies. | 7.7 of 7.5 |
 | Reinforced Tactical Armor | Armor | Epic | +14.6% HP, 1 random (often DEFENSE) | **Last Plate.** The first time each wave it drops below 30% HP, a plate breaks off and strikes the front enemy for 0.35x attack, and it gets Guard 15% for 3 s. | 7.5 of 7.5 (a guess: about once a round) |
@@ -716,7 +784,6 @@ against the passive's budget.
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | HYDRA Rifle | Weapon | Rare | +13% ATK | **Tracer Paint.** Its first attack each wave breaks its target's armor 10% for 3.5 s. | 5.1 of 5 |
-| HYDRA Combat Helmet | Armor | Rare | +13% HP | **Dig In.** Below 50% HP: it takes 10% less damage. | 5.0 of 5 |
 | HYDRA Battle Vest | Armor | Rare | +13% HP | **Rally Plate.** When it uses its ultimate, it gets a Shield of 6% of its max HP. | 4.9 of 5 |
 | Officer's Insignia | Accessory | Rare | +13% ENERGY | **Chain of Command.** When another hero uses its ultimate, it gains 2.5 energy. | 5.1 of 5 |
 | HYDRA Heavy Cannon | Weapon | Epic | +14.6% ATK, 1 random (often SPECIAL) | **Bore Charge.** Its ultimate also fires a shell: 0.4x attack to every enemy in place and 0.5x to the enemy with the most HP. | 7.7 of 7.5 |
@@ -732,7 +799,6 @@ against the passive's budget.
 | HYDRA Energy Pistol | Weapon | Rare | +13% ATK | **Return Current.** Every 3rd attack gives it 2.5 energy. | 5.6 of 5 |
 | Scientist's Goggles | Accessory | Rare | +6.5% CRIT | **Weak Point.** Its attacks deal 20% more damage to enemies with a debuff. | 5.5 of 5 |
 | Experimental Combat Suit | Armor | Rare | +13% HP | **Stress Test.** The first time each wave it drops below 60% HP, it gains 8 energy. | 5.4 of 5 |
-| Energy Cell | Accessory | Rare | +13% ENERGY | **Charge Ramp.** Each attack: +1% energy gain until the wave ends (up to 8%). | 5.2 of 5 |
 | Tesseract-Powered Rifle | Weapon | Epic | +14.6% ATK, 1 random (often SPECIAL) | **Overexposed.** Every 5 s, the enemy with the most HP Burns (18% of attack a second, 4 s). | 7.8 of 7.5 |
 | Super Soldier Armor | Armor | Epic | +14.6% HP, 1 random (often SPEED) | **Powered Joints.** Each hit it takes: +3% attack speed until the wave ends (up to 9%). | 8.1 of 7.5 |
 | Super Soldier Serum | Accessory | Legendary | +17.8% HP, 2 random (often ATK) | **Second Wind Dose.** The first time each wave it drops below 50% HP: it heals 6% of its max HP and gets Haste 10% for 4 s. | 11.3 of 11 |
@@ -744,7 +810,6 @@ against the passive's budget.
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | Steel Sledgehammer | Weapon | Rare | +13% ATK | **Ringing Blow.** Its crits Stun their target for 0.4 s. | 5.4 of 5 |
-| Industrial Helmet | Armor | Rare | +13% HP | **Hard-Hat Reflex.** The first hit it takes each wave: Guard 10% for 4 s. | 5.3 of 5 |
 | Reinforced Steel Vest | Armor | Rare | +13% HP | **Angled Ribs.** Every hit it takes deals 0.14x its attack back to the attacker. | 5.0 of 5 |
 | Hydraulic Bracers | Accessory | Rare | +13% ATK | **Pressure Release.** Each enemy it finishes: Haste 20% for 3 s. | 5.4 of 5 |
 | Seismic Hammer | Weapon | Epic | +14.6% ATK, 1 random (often CRIT) | **Tremor.** When an enemy it hit falls, a quake hits every enemy in place for 0.37x attack. | 7.5 of 7.5 |
@@ -760,7 +825,6 @@ against the passive's budget.
 | Shock Baton | Weapon | Rare | +13% ATK | **Static Build.** When any enemy falls, its next attack Seals its target for 1.2 s (no specials). | 4.9 of 5 |
 | Insulated Armor | Armor | Rare | +13% HP | **Grounded.** It can't be Stunned. | 5.0 of 5 (a guess: about 0.8 s of stun a round avoided) |
 | High-Voltage Capacitor | Accessory | Rare | +13% ENERGY | **Peak Charge.** Its first crit each wave gives it 7 energy. | 4.7 of 5 |
-| Electrical Resistance Boots | Armor | Rare | +5.2% DODGE | **Quick Step.** After it dodges: Haste 15% for 3 s. | 5.1 of 5 |
 | Condor's Flight Helmet | Armor | Epic | +14.6% HP, 1 random (often CRIT) | **Dive Sight.** For 4 s after its ultimate: +12% crit chance. | 8.0 of 7.5 |
 | Gravelman's Sandstone Fist | Weapon | Epic | +14.6% ATK, 1 random (often CRIT) | **Grit in the Eyes.** Each attack has a 20% chance to Blind its target 20% for 2 s. | 7.8 of 7.5 |
 | Condor's Mechanical Wings | Armor | Legendary | +17.8% HP, 2 random (always DODGE) | **Slipstream.** After it dodges, every hero gets Haste 9% for 3 s. | 11.3 of 11 |
@@ -774,27 +838,37 @@ against the passive's budget.
 | Robotic Claw | Weapon | Rare | +13% ATK | **Grip Check.** Its first attack each wave Slows its target 20% for 2.5 s. | 4.9 of 5 |
 | Titanium Plating | Armor | Rare | +13% HP | **Panel Reset.** At the start of each wave and every 10 s, its panels reset: a Shield of 3% of its max HP. | 5.3 of 5 |
 | Targeting Visor | Accessory | Rare | +6.5% CRIT | **Lock On.** Its first attack on each enemy is a crit. | 4.8 of 5 |
-| Repair Module | Accessory | Rare | +13% HP | **Salvage.** Each enemy it finishes heals it 5.5% of its max HP. | 5.0 of 5 |
 | Stinger's Armored Suit | Armor | Epic | +14.6% HP, 1 random (often DEFENSE) | **Carapace Snap.** Every 4th hit it takes deals 0.4x its attack back to the attacker and Slows it 10% for 2 s. | 7.5 of 7.5 |
 | Enigma's Holographic Projector | Accessory | Epic | +5.9% DODGE, 1 random (often ENERGY) | **Mirror Trick.** After it dodges, the attacker gets a random curse for 3.5 s: Armor break 20%, Slow 25% or Moonless 20%. | 7.5 of 7.5 |
 | Stinger's Mechanical Tail | Weapon | Legendary | +17.8% ATK, 2 random (often LIFESTEAL) | **Nerve Drain.** Its crits Seal their target for 3 s (no specials) and heal it 3% of its max HP. | 11.1 of 11 |
 | Enigma's Illusion Helmet | Armor | Legendary | +17.8% HP, 2 random (often DODGE) | **Wrong Silhouettes.** When it uses its ultimate, it ends one debuff on itself and dodges 10% more for 5 s. | 11.5 of 11 |
 | Dr. Squid's Mechanical Arms ★ | Weapon | Mythic | +20.6% ATK, 3 random (often SPEED) | **Extra Hands.** The first time it's hit each wave, it Taunts for 3 s and regenerates 2.5% of its max HP a second for 4 s. | 14.4 of 15 |
 
-### Act 1, chapter 9 · Hob, Green Imp, Mister Positive, the Symbiote
+### Act 1, chapter 9 · Mister Positive, the Symbiote
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Inner Demon Mask | Accessory | Rare | +26% CRIT DMG | **Bared Teeth.** Below 50% HP: +8% crit chance. | 4.8 of 5 |
+| Corrupted Energy Crystal | Accessory | Epic | +14.6% ENERGY, 1 random (often SPECIAL) | **Fault Line.** When another hero uses its ultimate, the enemy with the most HP takes 0.55x attack. | 7.4 of 7.5 |
+| Mister Positive's Dark Energy Blade | Weapon | Legendary | +17.8% ATK, 2 random (often LIFESTEAL) | **Negative Edge.** Its first attack on each enemy Weakens it 15% for 3 s. | 10.9 of 11 |
+| Symbiote's Living Armor ★ | Armor | Mythic | +20.6% HP, 3 random (often LIFESTEAL) | **Feed and Cling.** It heals 4.5% of the damage it deals (lifesteal), and once a wave, when it would fall, it's left at 10% HP instead. | 15.5 of 15 (a guess: how often it saves the hero) |
+| Inner Demon's Dao | Weapon | Rare | +13% ATK | **Masked Rush.** Its first attack each wave also cuts every other enemy in place: 0.55x attack each. | 5.0 of 5 |
+| Inner Demon Suit | Armor | Rare | +13% HP | **No Witnesses.** Each enemy it finishes gives it Guard 16% for 3 s. | 5.1 of 5 |
+| Demon Mask Staff | Weapon | Epic | +14.6% ATK, 1 random (often CRIT) | **Hollow Eyes.** Its crits leave their target in Despair for 1.6 s (25% less damage, and its special charges at half speed). | 7.5 of 7.5 |
+| Mister Positive's Suit | Armor | Legendary | +17.8% HP, 2 random (often ATK) | **Light and Dark.** Above 50% HP, it deals 10% more damage. Below 50% HP, it takes 8% less damage. | 11.0 of 11 |
+
+### Act 1, chapter 10 · Reptile, Hob, Green Imp
 
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | Oscorp Plasma Rifle | Weapon | Rare | +13% ATK | **Heat Sink.** Each enemy it finishes: +1% damage until the battle ends (up to 5%). | 4.5 of 5 (about +4.5% on average over a battle) |
-| Inner Demon Mask | Accessory | Rare | +26% CRIT DMG | **Bared Teeth.** Below 50% HP: +8% crit chance. | 4.8 of 5 |
 | Oscorp Experimental Armor | Armor | Rare | +13% HP | **Reactive Lining.** Every 4th hit it takes ends a debuff on it and heals it 1.2% of its max HP. | 5.0 of 5 (a guess: what ending a debuff is worth) |
-| Corrupted Energy Crystal | Accessory | Epic | +14.6% ENERGY, 1 random (often SPECIAL) | **Fault Line.** When another hero uses its ultimate, the enemy with the most HP takes 0.55x attack. | 7.4 of 7.5 |
 | Hob's Flaming Sword | Weapon | Epic | +14.6% ATK, 1 random (often CRIT) | **Wildfire.** Every 5th attack Burns its target (10% of attack a second, 4 s), and when a Burning enemy falls, every enemy in place Burns (10%, 3 s). | 7.7 of 7.5 |
 | Green Imp's Pumpkin Bombs | Weapon | Legendary | +17.8% ATK, 2 random (often SPECIAL) | **Three Mean Grins.** Its ultimate also throws three pumpkin bombs at random enemies, 0.9x attack each. | 10.9 of 11 |
-| Mister Positive's Dark Energy Blade | Weapon | Legendary | +17.8% ATK, 2 random (often LIFESTEAL) | **Negative Edge.** Its first attack on each enemy Weakens it 15% for 3 s. | 10.9 of 11 |
 | Green Imp's Glider ★ | Accessory | Mythic | +16.4% SPEED, 3 random (often DODGE) | **Pedal Down.** At the start of each wave: Haste 20% for 4 s and 8 energy. | 14.4 of 15 |
-| Symbiote's Living Armor ★ | Armor | Mythic | +20.6% HP, 3 random (often LIFESTEAL) | **Feed and Cling.** It heals 4.5% of the damage it deals (lifesteal), and once a wave, when it would fall, it's left at 10% HP instead. | 15.5 of 15 (a guess: how often it saves the hero) |
 | Reptile's Scaly Plate | Armor | Epic | +14.6% HP, 1 random (often DEFENSE) | **Shed Skin.** The first time each wave it drops below 50% HP, it sheds its outer scales: it ends one debuff on itself and gets a Shield of 3% of its max HP and Guard 10% for 3 s. | 7.5 of 7.5 |
+| Oscorp Keycard | Accessory | Rare | +5.2% DODGE | **Slip Past Security.** Each attack it dodges gives it 7 energy. | 4.7 of 5 |
+| Green Imp's Serum | Accessory | Legendary | +17.8% ATK, 2 random (often CRIT DMG) | **Mad Genius.** It deals 13% more damage, but takes 8% more damage. | 10.3 of 11 (priced on a damage dealer, who takes a fifth of what a front hero does) |
 
 ### Act 2, chapter 1 · Klav
 
@@ -802,6 +876,7 @@ against the passive's budget.
 |---|---|---|---|---|---|
 | Vibranium Pulse Rifle | Weapon | Rare | +13% ATK | **Echo Round.** Every 4th attack echoes: 1 s later its target takes 0.5x attack. | 5.1 of 5 |
 | Vibranium Aegis Armor | Armor | Rare | +13% HP | **Sound Dampening.** Stun, Freeze and Slow last half as long on it. | 4.3 of 5 (a guess: the holds it shakes off) |
+| Smuggler's Headset | Accessory | Rare | +5.2% DODGE | **On Your Cue.** When another hero uses its ultimate, its next attack deals 37% more damage. | 5.0 of 5 |
 | Sonic Amplifier | Accessory | Epic | +14.6% SPECIAL, 1 random (often ATK) | **Turn It Up.** When another hero uses its ultimate, it deals 10% more damage for 4 s. | 7.5 of 7.5 (a guess: some of them overlap) |
 | Resonance Warplate | Armor | Epic | +14.6% HP, 1 random (often ENERGY) | **Live Conduits.** Every 3rd hit it takes gives it 4 energy. | 7.2 of 7.5 |
 | Sonic Rupture Gauntlet | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT) | **Shattering Note.** Its crits ring through the two enemies nearest the target: 0.5x attack each, and Armor broken 10% for 2 s. | 11.3 of 11 |
@@ -814,6 +889,7 @@ against the passive's budget.
 |---|---|---|---|---|---|
 | Ironwood War Spear | Weapon | Rare | +13% ATK | **Through the Ranks.** Every 4th attack also runs through the enemy behind the target: 0.45x attack. | 5.1 of 5 |
 | Frostguard Cuirass | Armor | Rare | +13% HP | **Cold to the Touch.** The first enemy to hit it each wave is Slowed 25% for 2 s. | 4.9 of 5 |
+| Mountain War Horn | Accessory | Rare | +13% SPECIAL | **Call to Arms.** At the start of each wave, every hero gets 2 energy. | 5.4 of 5 |
 | Avalanche Fang Pendant | Accessory | Epic | +14.6% ATK, 1 random (often CRIT DMG) | **Rolling Downhill.** When any enemy falls: +5% damage until the wave ends (up to 15%). | 7.5 of 7.5 (a guess: half of its best on average) |
 | Mountainbreaker Maul | Weapon | Epic | +14.6% ATK, 1 random (often CRIT DMG) | **Bring Down the Mountain.** Each enemy it finishes brings rocks down on the next: the enemy at the front takes 1.2x attack and is Stunned for 0.4 s. | 7.2 of 7.5 |
 | Apex War Mask | Armor | Legendary | +17.8% HP, 2 random (often DEFENSE) | **Stare Down.** When it's hit (at most once every 3 s), the attacker is Weakened 15% for 2 s. | 11.7 of 11 |
@@ -826,6 +902,7 @@ against the passive's budget.
 |---|---|---|---|---|---|
 | Kinetic Fang | Weapon | Rare | +13% ATK | **Stored Bite.** When it's hit (at most once every 4 s), its next attack deals 37% more damage. | 5.0 of 5 |
 | Vibranium Aegis | Armor | Rare | +13% HP | **Perfect Weave.** While above 75% HP, it takes 10% less damage. | 5.0 of 5 |
+| Kinetic Beads | Accessory | Rare | +26% CRIT DMG | **Let It Out.** After its ultimate, its next attack deals 110% more damage. | 5.0 of 5 |
 | Pulse Conduit | Accessory | Epic | +14.6% ENERGY, 1 random (often HP) | **Shared Pulse.** Every 10 s, every other hero gets 3 energy. | 7.3 of 7.5 |
 | Thunderclaw | Weapon | Epic | +14.6% ATK, 1 random (often SPEED) | **Pounce.** Its first attack each wave also leaps at the enemy at the back: 1.65x attack. | 7.4 of 7.5 |
 | Tyrant's Carapace | Armor | Legendary | +17.8% HP, 2 random (often ENERGY) | **Tyrant's Due.** When an enemy uses its special, it gains 4 energy and a Shield of 3.5% of its max HP. | 11.1 of 11 (a guess: two enemy specials a round) |
@@ -838,6 +915,7 @@ against the passive's budget.
 |---|---|---|---|---|---|
 | Forge Guard Vest | Armor | Rare | +13% HP | **Heat Shield.** For 5 s after its ultimate, it takes 7% less damage. | 4.9 of 5 |
 | Rivetbreaker | Weapon | Rare | +13% ATK | **Impact Driver.** Every 4th attack deals 45% more damage. | 5.1 of 5 |
+| Forge Welding Mask | Accessory | Rare | +7.8% DEFENSE | **Arc Flash.** Its first attack each wave Blinds its target 25% for 2 s. | 4.9 of 5 |
 | Arc Capacitor | Accessory | Epic | +7.3% CRIT, 1 random (often CRIT DMG) | **Arc Jump.** Its crits arc to a second enemy for 1.1x attack. | 7.4 of 7.5 |
 | Titanframe Armor | Armor | Epic | +14.6% HP, 1 random (often ATK) | **Counterweight.** It deals 0.4% more damage for every 2% of HP it's missing (up to 20%). | 7.0 of 7.5 |
 | Cyclone Blades | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT) | **Spin Up.** Each attack: +2% attack speed until the wave ends (up to 12%). | 10.7 of 11 |
@@ -850,18 +928,20 @@ against the passive's budget.
 |---|---|---|---|---|---|
 | Phase Visor | Accessory | Rare | +6.5% CRIT | **See-Through.** It has 10% more crit chance against Elites and Bosses. | 5.0 of 5 |
 | Quantum Dagger | Weapon | Rare | +13% ATK | **In Two Places.** Every 5th attack also lands on another random enemy: 0.55x attack. | 5.0 of 5 |
+| Phase Striders | Armor | Rare | +13% HP | **Head Start.** In the first 4 s of each wave, it attacks 12% faster. | 5.0 of 5 |
 | Phaseweave Suit | Armor | Epic | +14.6% HP, 1 random (often DODGE) | **Phase Out.** Every 6th hit passes through it and deals no damage. | 7.5 of 7.5 |
 | Gravimetric Gauntlet | Weapon | Epic | +14.6% ATK, 1 random (often SPECIAL) | **Collapse.** When any enemy falls, the space it leaves collapses onto the enemy at the front: 0.55x attack. | 7.4 of 7.5 |
 | Dimensional Anchor | Accessory | Legendary | +10.7% DEFENSE, 2 random (often ENERGY) | **Drop Anchor.** It can't be Stunned, Frozen or Slowed, and each time one is stopped it gains 6 energy. | 11.4 of 11 (a guess: the holds it avoids) |
 | Phantom Exosuit | Armor | Legendary | +17.8% HP, 2 random (often DODGE) | **Phantom Double.** Every 6 s it leaves an afterimage that takes the next attack in its place. | 11.2 of 11 |
 | Reality Severer ★ | Weapon | Mythic | +20.6% ATK, 3 random (often CRIT DMG) | **One Clean Cut.** Every 8th attack deals 270% more damage. | 15.2 of 15 |
 
-### Act 2, chapter 6 · Vasp Hero, Yellowcoat
+### Act 2, chapter 6 · Barber, Yellowcoat
 
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | Pym Particle Capsule | Accessory | Rare | +13% HP | **Crack the Capsule.** The first time each wave it drops below 40% HP, it gets a Shield of 6% of its max HP. | 4.9 of 5 |
 | Quantum Pulse Pistol | Weapon | Rare | +13% ATK | **Quick Draw.** Its first attack each wave deals 110% more damage. | 5.0 of 5 |
+| Size-Shift Helmet | Armor | Rare | +13% HP | **Shrink Down.** While below 50% HP, it has 7% more dodge chance. | 5.2 of 5 |
 | Molecular Weave Suit | Armor | Epic | +14.6% HP, 1 random (often LIFESTEAL) | **Reweave.** Every 8 s it mends: it ends a debuff on itself and heals 3.5% of its max HP. | 7.6 of 7.5 |
 | Pym Particle Regulator | Accessory | Epic | +14.6% ATK, 1 random (often SPECIAL) | **Growth Dial.** At the start of each wave: +4% damage until the battle ends (up to 8%). | 7.4 of 7.5 (about +7.4% on average over a battle) |
 | Stinger Gauntlet | Weapon | Legendary | +17.8% ATK, 2 random (often SPEED) | **Double Sting.** Each attack has a 25% chance to fire both emitters: 0.5x attack to its target and 0.5x to a second enemy. | 11.2 of 11 |
@@ -874,6 +954,7 @@ against the passive's budget.
 |---|---|---|---|---|---|
 | Steel Combat Vest | Armor | Rare | +13% HP | **Fresh Plates.** At the start of each wave, it gets a Shield of 6% of its max HP. | 4.9 of 5 |
 | Pulse Carbine | Weapon | Rare | +13% ATK | **Heads Down.** Every 4th attack Weakens its target 10% for 2 s. | 4.9 of 5 |
+| Frostbitten Ushanka | Accessory | Rare | +10.4% SPEED | **Cold Stare.** Its first attack on each enemy Slows it 10% for 2 s. | 4.9 of 5 |
 | Cryogenic Capacitor | Accessory | Epic | +14.6% ENERGY, 1 random (often SPECIAL) | **Cold Discharge.** Its ultimate also Freezes the enemy with the most HP for 0.8 s. | 7.2 of 7.5 |
 | Titanium Warplate | Armor | Epic | +14.6% HP, 1 random (often DEFENSE) | **Titanium Frame.** It can't be Frozen or Slowed, and it has 4% more max HP. | 7.6 of 7.5 (a guess: the holds it avoids) |
 | Absolute Zero Cannon | Weapon | Legendary | +17.8% ATK, 2 random (often SPEED) | **Brittle Cold.** Every 6th attack Slows its target 20% for 2 s, and it deals 16% more damage to Slowed or Frozen enemies. | 11.0 of 11 (counting only its own Slows) |
@@ -886,23 +967,38 @@ against the passive's budget.
 |---|---|---|---|---|---|
 | Hammer Tactical Vest | Armor | Rare | +13% HP | **Field Plate.** The first hit it takes each wave deals no damage. | 5.6 of 5 |
 | Hammer Pulse Carbine | Weapon | Rare | +13% ATK | **Hot Reload.** Each enemy it finishes: its next 2 attacks deal 70% more damage. | 5.0 of 5 |
+| Arms Dealer's Case | Accessory | Rare | +13% ATK | **Mint Condition.** While above 75% HP, it deals 7% more damage. | 4.9 of 5 (a guess: how long a damage dealer stays that healthy) |
 | Drone Command Module | Accessory | Epic | +14.6% ATK, 1 random (often CRIT) | **Drone Support.** Every 4 s, a drone shoots a random enemy for 0.55x attack. | 7.4 of 7.5 |
 | Titan Assault Plating | Armor | Epic | +14.6% HP, 1 random (often ATK) | **Brace for It.** When an enemy special hits it, that hit deals only 40% of its damage. | 6.8 of 7.5 |
 | Firepower Siege Cannon | Weapon | Legendary | +17.8% ATK, 2 random (often SPECIAL) | **Siege Fire.** Every 5th attack lobs a shell at the enemy at the back: 0.6x attack, and it Burns (15% of attack a second, 4 s). | 10.8 of 11 |
 | Living Laser Core | Accessory | Legendary | +17.8% ATK, 2 random (often SPECIAL) | **Light Sweep.** Every 5 s, a beam sweeps the line: 0.34x attack to every enemy in place. | 11.0 of 11 |
 | Iron Monger Warplate ★ | Armor | Mythic | +20.6% HP, 3 random (often ENERGY) | **Market Share.** When any enemy falls, it takes its cut: 4 energy, and it heals 2% of its max HP. | 14.9 of 15 |
 
-### Act 2, chapter 9 · Radioactive Guy, Aldich Kian, Ezzkil Sten, Canto
+### Act 2, chapter 9 · Radioactive Guy, Ezzkil Sten, Aldich Kian
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Extremis Reactor Core | Accessory | Epic | +29.2% CRIT DMG, 1 random (often ATK) | **Runaway Heat.** It deals 1.7% more damage for each second it isn't hit (up to 17%). | 7.7 of 7.5 |
+| Inferno Gauntlet | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT) | **Set Alight.** Its crits Burn their target (40% of attack a second, 4 s). | 10.8 of 11 |
+| Extremis Overlord Armor | Armor | Legendary | +17.8% HP, 2 random (often LIFESTEAL) | **Too Hot to Touch.** When it's hit (at most once every 3 s), its attacker Burns (12% of attack a second, 3 s). While below 50% HP, it regenerates 1.2% of its max HP a second. | 11.3 of 11 |
+| Extremis Injector | Weapon | Rare | +13% ATK | **Hot Dose.** Every 5th attack heals it 2.2% of its max HP. | 4.9 of 5 |
+| Scorched Dog Tags | Accessory | Rare | +13% HP | **Got Your Back.** When another hero drops below 50% HP (once per hero each wave), that hero regenerates 2.8% of its max HP a second for 4 s. | 5.0 of 5 |
+| Singed Field Jacket | Armor | Rare | +13% HP | **Nothing Left to Burn.** It can't be Burned or Poisoned. | 5.1 of 5 (a guess: what Burns and Poisons cost a front hero a round) |
+| Containment Vest | Armor | Epic | +14.6% HP, 1 random (often LIFESTEAL) | **Vent the Heat.** Every 6th hit it takes vents its heat: every enemy in place Burns (14% of attack a second, 3 s). | 7.6 of 7.5 |
+| Dragonfire Fists ★ | Weapon | Mythic | +20.6% ATK, 3 random (often SPEED) | **Second Bite.** Every 3rd attack, the other fist bites too: 0.55x attack to the target, and it Burns (15% of attack a second, 3 s). | 15.0 of 15 |
+
+### Act 2, chapter 10 · Canto
 
 | Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
 |---|---|---|---|---|---|
 | Initiate's Signet | Accessory | Rare | +13% ENERGY | **First Lesson.** It starts each battle with 20 energy. | 4.5 of 5 (a guess: a battle of three rounds) |
 | Jade Execution Blade | Weapon | Rare | +13% ATK | **Final Cut.** It deals 25% more damage to enemies below 30% HP. | 5.0 of 5 |
+| Initiate's Gi | Armor | Rare | +13% HP | **Block Drill.** Every 5th hit it takes deals half damage. | 4.5 of 5 |
 | Ten Rings Sentinel Armor | Armor | Epic | +14.6% HP, 1 random (often DEFENSE) | **Sentinel's Oath.** While it stands, the hero with the least HP takes 8% less damage. | 7.3 of 7.5 |
-| Extremis Reactor Core | Accessory | Epic | +29.2% CRIT DMG, 1 random (often ATK) | **Runaway Heat.** It deals 1.7% more damage for each second it isn't hit (up to 17%). | 7.7 of 7.5 |
-| Inferno Gauntlet | Weapon | Legendary | +17.8% ATK, 2 random (often CRIT) | **Set Alight.** Its crits Burn their target (40% of attack a second, 4 s). | 10.8 of 11 |
-| Extremis Overlord Armor | Armor | Legendary | +17.8% HP, 2 random (often LIFESTEAL) | **Too Hot to Touch.** When it's hit (at most once every 3 s), its attacker Burns (12% of attack a second, 3 s). While below 50% HP, it regenerates 1.2% of its max HP a second. | 11.3 of 11 |
 | Sovereign's Ten Rings ★ | Accessory | Mythic | +20.6% SPECIAL, 3 random (often ENERGY) | **All Ten.** Its ultimate also sends out all ten rings: each strikes a random enemy for 0.35x attack. | 15.0 of 15 |
+| Temple Guard Halberd | Weapon | Epic | +14.6% ATK, 1 random (often CRIT DMG) | **Hold the Gate.** When an enemy uses its special, it answers with a 0.85x attack strike. | 7.6 of 7.5 |
+| Jade Dragon Staff | Weapon | Legendary | +17.8% ATK, 2 random (often ENERGY) | **Jade Spirit.** Every 7 s, the jade dragon strikes the enemy with the most HP for 0.9x attack and heals the hero with the least HP 2% of its max HP. | 10.8 of 11 |
+| Canto's Royal Robe | Armor | Legendary | +17.8% HP, 2 random (often ENERGY) | **Ring Ward.** At the start of each wave and each time it uses its ultimate, it gets a Shield of 5% of its max HP. While it has a Shield, it takes 8% less damage. | 11.4 of 11 (a guess: how long the Shields last) |
 
 ### Boss Rush 1 · Teflan
 
@@ -1127,6 +1223,16 @@ against the passive's budget.
 | Demise's Plate ★ | Armor | Secret | +24.6% HP, 4 random (often DEFENSE) | **Doombot.** Once a battle, when it falls, it was a Doombot all along: the real one steps in 2 s later with 50% of its max HP. It also gives +4% max HP. | 19.0 of 19 (a guess: what a revive is worth) |
 | Demise's Amulet ★ | Accessory | Secret | +24.6% SPECIAL, 4 random (often CRIT) | **Emerald Malice.** It deals 9% more damage for each debuff on its target, up to 4. | 18.0 of 19 (a guess: 2 debuffs on its target on average) |
 
+### Limited event · Emperor God (built in EG4)
+
+| Piece | Slot | Rarity | Stats at best S (+0) | Passive at best S | Price |
+|---|---|---|---|---|---|
+| Emperor's Hand ★ | Weapon | Mythic | +20.6% ATK, 3 random (often CRIT) | **Golden Lightning.** Each attack arcs to the enemy nearest its target for 0.35x attack (or strikes its target again when it's alone). | 15.8 of 15 |
+| Emperor's Scepter ★ | Weapon | Mythic | +20.6% ATK, 3 random (often SPECIAL) | **Divine Arts.** It deals 20% more damage, but each of its attacks burns 1% of its max HP (never below 10%). | 14.6 of 15 |
+| Mask of the Emperor God ★ | Armor | Divine | +25.6% HP, 5 random (often LIFESTEAL) | **Emperor's Retort.** Whenever an enemy uses its special, the Emperor answers: a lightning pillar strikes it for 2.2x attack and Armor breaks it 20% for 3 s, and every hero gets 2 energy. | 24.0 of 23 (a guess: one enemy special a round) |
+| Emperor's Regalia ★ | Armor | Secret | +24.6% HP, 4 random (often DEFENSE) | **Immortal Emperor.** Once a battle, when it falls, it was only a decoy: the real one steps in 2 s later with 50% of its max HP. It also gives +4% max HP. | 19.0 of 19 (a guess: what a revive is worth) |
+| Golden Crescent ★ | Accessory | Secret | +24.6% SPECIAL, 4 random (often CRIT) | **Imperial Malice.** It deals 9% more damage for each debuff on its target, up to 4. | 18.0 of 19 (a guess: 2 debuffs on its target on average) |
+
 <!-- ITEMS END -->
 
 ## The Mythic abilities
@@ -1181,17 +1287,17 @@ against the passive's budget.
 - **Price:** 9.0 BP of 9.0 (4.5 BP a round over its cooldown).
 - **Look:** Four steel arms shoot out, two slam each enemy, and the claws drag at them as they pull back.
 
-#### Green Imp's Glider: Buzzsaw Flyby
-
-- **What it does at best S:** The glider sweeps the line: 2x attack to every enemy in place, and the wearer rides the slipstream: Haste 20% for 3 s. Cooldown 20 s.
-- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
-- **Look:** The glider screams across the line trailing buzzsaw blades, then swings back under the wearer in a green streak.
-
 #### Symbiote's Living Armor: Black Graft
 
 - **What it does at best S:** Tendrils lash every enemy in place for 1.5x attack, then wrap the wearer: it heals 10% of its max HP and gets a Shield of 7%. Cooldown 20 s.
 - **Price:** 8.3 BP of 7.5 (4.5 BP a round over its cooldown).
 - **Look:** Black tendrils burst out of the armor, whip across the enemies and pull back around the wearer.
+
+#### Green Imp's Glider: Buzzsaw Flyby
+
+- **What it does at best S:** The glider sweeps the line: 2x attack to every enemy in place, and the wearer rides the slipstream: Haste 20% for 3 s. Cooldown 20 s.
+- **Price:** 7.5 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** The glider screams across the line trailing buzzsaw blades, then swings back under the wearer in a green streak.
 
 #### Meridian Rift Lance: Meridian Cut
 
@@ -1679,6 +1785,36 @@ against the passive's budget.
 - **Price:** 6.1 BP of 6.4 (5.5 BP a round over its cooldown).
 - **Look:** A green sigil (Dr Demise's raid sheet, row 3) closes on the strongest enemy and green lightning (row 2) binds it until the chains fade.
 
+#### Emperor's Hand: Emperor's Dominion
+
+- **What it does at best S:** A great rune circle opens under the enemies and three lightning pillars march across it: every enemy on the screen takes 2.2x attack. Cooldown 20 s.
+- **Price:** 7.3 BP of 7.5 (4.5 BP a round over its cooldown).
+- **Look:** Doom's Dominion's scene (Dr Demise's set) with its green turned to ivory and gold.
+
+#### Emperor's Scepter: Pillar of Judgement
+
+- **What it does at best S:** A rune circle opens under the enemy with the most HP; 2 s later a lightning pillar erupts from it: 4.5x attack. Cooldown 12 s.
+- **Price:** 4.5 BP of 4.5 (4.5 BP a round over its cooldown).
+- **Look:** Rune Pillar's scene (Dr Demise's set) with its green turned to ivory and gold.
+
+#### Mask of the Emperor God: Godhood Unleashed
+
+- **What it does at best S:** It rises in the great rune circle: lightning strikes every enemy on the screen for 1.5x attack, and every hero deals 20% more damage (Might) for 6 s. Cooldown 24 s.
+- **Price:** 12.8 BP of 13.0 (6.5 BP a round over its cooldown).
+- **Look:** Doom Unleashed's scene (Dr Demise's set) with its green turned to ivory and gold.
+
+#### Emperor's Regalia: Golden Aegis
+
+- **What it does at best S:** A golden force field wraps the team: every hero gets a Shield of 11% of its max HP and Reflect 20% for 4 s. Cooldown 18 s.
+- **Price:** 8.2 BP of 8.2 (5.5 BP a round over its cooldown).
+- **Look:** Force Field's scene (Dr Demise's set) with its green turned to ivory and gold.
+
+#### Golden Crescent: Chains of Heaven
+
+- **What it does at best S:** Golden chains bind the enemy with the most HP for 4 s: it's Slowed 40% and Armor broken 20%. Cooldown 14 s.
+- **Price:** 6.1 BP of 6.4 (5.5 BP a round over its cooldown).
+- **Look:** Chains of Doom's scene (Dr Demise's set) with its green turned to ivory and gold.
+
 #### Omega Resonance Cannon: White Noise
 
 - **What it does at best S:** Two walls of sound roll over the line: every enemy in place takes 0.9x attack from each, and is Sealed for 3 s (no specials). Cooldown 22 s.
@@ -1726,6 +1862,12 @@ against the passive's budget.
 - **What it does at best S:** The suit empties its racks: six rockets at random enemies for 1x attack each, then its chest cannon hits the enemy with the most HP for 3x. Cooldown 25 s.
 - **Price:** 8.7 BP of 9.4 (4.5 BP a round over its cooldown).
 - **Look:** Racks open on the suit: six rockets corkscrew up and drop on the enemies one by one, then the chest cannon fires one thick beam through the strongest.
+
+#### Dragonfire Fists: Twin Dragon Dance
+
+- **What it does at best S:** The two dragons fly off the fists and cross the line one after the other, 1x attack to every enemy in place each, and leave it on fire: every enemy in place Burns (30% of attack a second, 4 s). Cooldown 26 s.
+- **Price:** 9.6 BP of 9.8 (4.5 BP a round over its cooldown).
+- **Look:** The fists roar and two molten dragons fly out of them. The first sweeps low through the enemies from the front, the second dives back over them, and where they cross, columns of fire shoot up under every enemy.
 
 #### Sovereign's Ten Rings: Ten as One
 

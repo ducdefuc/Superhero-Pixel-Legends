@@ -10,7 +10,8 @@ local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
+local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -120,14 +121,14 @@ local function refresh(popup: BondModal)
 	local isBonding = view.bondingHero == heroId
 
 	-- Portrait & rarity
-	local art = SpriteSheets.heroes[heroId]
+	local art = HeroArt.of(heroId, hero.ascended, hero.skin)
 	popup.portrait.Image = if art then art.card.image else ""
 	SuperheroTheme.styleRarityRim(popup.rimGradient, def.rarity)
 	SuperheroTheme.styleRarityPlate(popup.plateGradient, def.rarity)
 	SuperheroTheme.styleRarityGlow(popup.stageGlow, def.rarity, true)
 
 	popup.nameLabel.Text = string.upper(HeroStats.displayName(heroId, hero.ascended))
-	popup.nameLabel.TextColor3 = def.color:Lerp(COLORS.White, 0.35)
+	popup.nameLabel.TextColor3 = Skins.color(heroId, hero.skin):Lerp(COLORS.White, 0.35)
 	popup.bondLevelLabel.Text = if maxed then "BOND MAX" else `BOND LEVEL {bondLevel}`
 	popup.bondLevelLabel.TextColor3 = if maxed then COLORS.GoldLight else COLORS.OffWhite
 

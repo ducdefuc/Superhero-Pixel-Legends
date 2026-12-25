@@ -592,6 +592,13 @@ function PlayerDataService.start(beforeRelease: (Player) -> ())
 				if data and typeof(value) == "string" and Progress.ascendHero(data, value) then
 					push(player)
 				end
+			elseif action == "WearSkin" then
+				-- SKINS in the hero details: skin `extra` goes on hero `value`, or comes off with "". The
+				-- battle takes it when the menu closes, like an ascended hero.
+				local data = dataOf(player)
+				if data and Progress.wearSkin(data, value, extra) then
+					push(player)
+				end
 			elseif action == "SetBondHero" then
 				local data = dataOf(player)
 				if data and typeof(value) == "string" and Progress.setBondingHero(data, value) then

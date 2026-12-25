@@ -1,29 +1,33 @@
 --!strict
 -- Story mode's acts, chapters and stages (the owner's plan, 2026-12-11). Act 1, Street Legends, has
--- nine chapters; each chapter's stages follow the owner's sketch, a path read left to right:
+-- ten chapters; each chapter's stages follow the owner's sketch, a path read left to right:
 --   chapters 1 to 3: goons, goons, boss
 --   chapters 4 to 6: goons, goons, elite, goons, boss
 --   chapters 7 and 8: goons, elite, goons, elite, goons, boss
---   chapter 9: goons, elite, goons, boss, elite, elite, boss
+--   chapter 9: goons, elite, goons, boss
+--   chapter 10: goons, elite, goons, elite, goons, boss
+-- The sketch had nine chapters, the last in two places: Chinatown, then Oscorp. The owner made each place a
+-- chapter of its own, in both acts (2026-12-24), so every chapter has one place, one gang and one story.
 -- Every stage has StoryConfig.ROUNDS rounds. Chapter 1 came first (owner: get one chapter right
--- first); chapters 2 to 9 followed with the owner's art for the whole act (2026-12-11).
+-- first); the others followed with the owner's art for the whole act (2026-12-11).
 --
 -- A stage's `rounds` list the enemies of each round by EnemyDefinitions id, in the order they arrive
 -- (the first stands in front). StoryRules.problems checks them against the owner's rules. Stage
 -- names and levels, and which villain fights in which stage, are Claude's proposals. The levels
--- carry on through the act: one more a stage, and two more before a boss.
+-- carry on through the act: one more a stage, and two more before a boss. The goon stages added with the
+-- split sit between two old ones (50.5, say), so every older stage kept its level and its power.
 --
--- Chapters 2 to 9 build their rounds from the chapter's three goons (a tank in front, a fighter, a
+-- Chapters 2 to 10 build their rounds from the chapter's three goons (a tank in front, a fighter, a
 -- helper at the back) in the same few shapes: the first goon stage starts with three fighters and
 -- the later ones bring more tanks and helpers; an elite or boss stage has 4 and then 5 goons before
 -- its last round. A melee elite stands in front of its two goons, a ranged one behind them.
 --
 -- Act 2, Technological Warfare (2026-12-24), is built the same way. The owner chose each chapter's
 -- goons, elites and bosses; the chapter and stage names, the levels (they carry on from act 1's 54)
--- and the order inside chapter 9 are Claude's proposals. Its chapter 9 has six stages, not seven
--- (owner, 2026-12-24: both elites belong to the Extremis story, and the Ten Rings' has none):
---   chapter 9: goons, elite, elite, boss, goons, boss
--- Stages 1 to 4 are in the Extremis lab, 5 and 6 in the temple of the Ten Rings.
+-- and the order inside chapters 9 and 10 are Claude's proposals. Both elites belong to the Extremis story,
+-- and the Ten Rings' has none (owner, 2026-12-24):
+--   chapter 9, the Extremis lab: goons, elite, goons, elite, goons, boss
+--   chapter 10, the temple of the Ten Rings: goons, goons, goons, boss
 
 export type StageKind = "Goons" | "Elite" | "Boss"
 
@@ -35,8 +39,7 @@ export type Stage = {
 	level: number,
 	-- Where its node sits on the chapter's map, as a share of the map's width and height.
 	node: Vector2,
-	-- Its own map (SpriteSheets.backgrounds), if it isn't fought on the chapter's: act 1's chapter 9
-	-- moves from Chinatown into Oscorp at stage 5, act 2's from the lab into the temple.
+	-- Its own map (SpriteSheets.backgrounds), if it isn't fought on the chapter's. None has one now.
 	background: string?,
 	-- The enemies of each round, front first. Empty for a chapter that isn't playable yet.
 	rounds: { { string } },
@@ -61,6 +64,7 @@ export type Act = {
 	chapters: { Chapter },
 }
 
+local FOUR = { Vector2.new(0.14, 0.7), Vector2.new(0.36, 0.36), Vector2.new(0.58, 0.7), Vector2.new(0.8, 0.4) }
 -- The stage nodes' places on the map for each layout in the owner's sketch, in path order.
 local LAYOUTS: { [string]: { kinds: { StageKind }, nodes: { Vector2 } } } = {
 	Short = {
@@ -88,29 +92,22 @@ local LAYOUTS: { [string]: { kinds: { StageKind }, nodes: { Vector2 } } } = {
 			Vector2.new(0.85, 0.4),
 		},
 	},
-	Finale = {
-		kinds = { "Goons", "Elite", "Goons", "Boss", "Elite", "Elite", "Boss" },
-		nodes = {
-			Vector2.new(0.08, 0.72),
-			Vector2.new(0.21, 0.36),
-			Vector2.new(0.34, 0.72),
-			Vector2.new(0.47, 0.36),
-			Vector2.new(0.6, 0.72),
-			Vector2.new(0.73, 0.36),
-			Vector2.new(0.86, 0.7),
-		},
+	-- Act 1's chapter 9 and act 2's chapter 10, which have a story of four stages.
+	Gang = {
+		kinds = { "Goons", "Elite", "Goons", "Boss" },
+		nodes = FOUR,
 	},
-}
--- Act 2's last chapter: both elites and a boss in the lab, then goons and the last boss in the temple.
-LAYOUTS.TwinFinale = {
-	kinds = { "Goons", "Elite", "Elite", "Boss", "Goons", "Boss" },
-	nodes = LAYOUTS.Long.nodes,
+	Temple = {
+		kinds = { "Goons", "Goons", "Goons", "Boss" },
+		nodes = FOUR,
+	},
 }
 
 local SHORT = LAYOUTS.Short.nodes
 local MEDIUM = LAYOUTS.Medium.nodes
 local LONG = LAYOUTS.Long.nodes
-local FINALE = LAYOUTS.Finale.nodes
+local GANG = LAYOUTS.Gang.nodes
+local TEMPLE = LAYOUTS.Temple.nodes
 
 local StoryDefinitions = {
 	ACTS = {
@@ -593,26 +590,19 @@ local StoryDefinitions = {
 						},
 					},
 				},
-				-- Chapter 9.
+				-- Chapter 9. It had Oscorp's stages too until chapter 10 was split off it.
 				{
 					number = 9,
-					name = "OSCORP NIGHTMARES",
+					name = "CHINATOWN DEMONS",
 					background = "Chinatown",
 					playable = true,
-					goons = {
-						"DemonBrute",
-						"DemonBlade",
-						"DemonAdept",
-						"OscorpMutant",
-						"OscorpTrooper",
-						"OscorpScientist",
-					},
+					goons = { "DemonBrute", "DemonBlade", "DemonAdept" },
 					stages = {
 						{
 							kind = "Goons",
 							name = "DRAGON GATE",
 							level = 46,
-							node = FINALE[1],
+							node = GANG[1],
 							rounds = {
 								{ "DemonBlade", "DemonBlade", "DemonBlade" },
 								{ "DemonBrute", "DemonBlade", "DemonBlade", "DemonAdept" },
@@ -623,7 +613,7 @@ local StoryDefinitions = {
 							kind = "Elite",
 							name = "INNER DEMONS",
 							level = 47,
-							node = FINALE[2],
+							node = GANG[2],
 							rounds = {
 								{ "DemonBrute", "DemonBlade", "DemonBlade", "DemonAdept" },
 								{ "DemonBrute", "DemonBrute", "DemonBlade", "DemonBlade", "DemonAdept" },
@@ -634,7 +624,7 @@ local StoryDefinitions = {
 							kind = "Goons",
 							name = "LANTERN STREET",
 							level = 48,
-							node = FINALE[3],
+							node = GANG[3],
 							rounds = {
 								{ "DemonBrute", "DemonBlade", "DemonAdept" },
 								{ "DemonBrute", "DemonBlade", "DemonBlade", "DemonAdept" },
@@ -645,19 +635,45 @@ local StoryDefinitions = {
 							kind = "Boss",
 							name = "BLACK TIDE",
 							level = 50,
-							node = FINALE[4],
+							node = GANG[4],
 							rounds = {
 								{ "DemonBrute", "DemonBlade", "DemonBlade", "DemonAdept" },
 								{ "DemonBrute", "DemonBrute", "DemonBlade", "DemonBlade", "DemonAdept" },
 								{ "Symbiote" },
 							},
 						},
+					},
+				},
+				-- Chapter 10.
+				{
+					number = 10,
+					name = "OSCORP NIGHTMARES",
+					background = "OscorpLab",
+					playable = true,
+					goons = { "OscorpMutant", "OscorpTrooper", "OscorpScientist" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "SECURITY LOBBY",
+							level = 50.5,
+							node = LONG[1],
+							rounds = {
+								{ "OscorpTrooper", "OscorpTrooper", "OscorpTrooper" },
+								{ "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
+								{
+									"OscorpMutant",
+									"OscorpTrooper",
+									"OscorpTrooper",
+									"OscorpTrooper",
+									"OscorpScientist",
+								},
+							},
+						},
 						{
 							kind = "Elite",
 							name = "SPECIMEN WING",
 							level = 51,
-							node = FINALE[5],
-							background = "OscorpLab",
+							node = LONG[2],
 							rounds = {
 								{ "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
 								{ "OscorpMutant", "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
@@ -665,11 +681,21 @@ local StoryDefinitions = {
 							},
 						},
 						{
+							kind = "Goons",
+							name = "HYBRID LAB",
+							level = 51.5,
+							node = LONG[3],
+							rounds = {
+								{ "OscorpMutant", "OscorpTrooper", "OscorpScientist" },
+								{ "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
+								{ "OscorpMutant", "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
+							},
+						},
+						{
 							kind = "Elite",
 							name = "GLIDER HANGAR",
 							level = 52,
-							node = FINALE[6],
-							background = "OscorpLab",
+							node = LONG[4],
 							rounds = {
 								{ "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
 								{ "OscorpMutant", "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
@@ -677,11 +703,27 @@ local StoryDefinitions = {
 							},
 						},
 						{
+							kind = "Goons",
+							name = "EXECUTIVE FLOOR",
+							level = 53,
+							node = LONG[5],
+							rounds = {
+								{ "OscorpMutant", "OscorpTrooper", "OscorpScientist" },
+								{ "OscorpMutant", "OscorpMutant", "OscorpTrooper", "OscorpScientist" },
+								{
+									"OscorpMutant",
+									"OscorpMutant",
+									"OscorpTrooper",
+									"OscorpScientist",
+									"OscorpScientist",
+								},
+							},
+						},
+						{
 							kind = "Boss",
 							name = "PUMPKIN NIGHT",
 							level = 54,
-							node = FINALE[7],
-							background = "OscorpLab",
+							node = LONG[6],
 							rounds = {
 								{ "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
 								{ "OscorpMutant", "OscorpMutant", "OscorpTrooper", "OscorpTrooper", "OscorpScientist" },
@@ -1340,20 +1382,13 @@ local StoryDefinitions = {
 						},
 					},
 				},
-				-- Chapter 9.
+				-- Chapter 9. It had the temple's stages too until chapter 10 was split off it.
 				{
 					number = 9,
-					name = "MASTER OF THE RINGS",
+					name = "EXTREMIS OUTBREAK",
 					background = "ExtremisLab",
 					playable = true,
-					goons = {
-						"ExtremisBrute",
-						"ExtremisSoldier",
-						"ExtremisScientist",
-						"TenRingsGuardian",
-						"TenRingsWarrior",
-						"TenRingsMystic",
-					},
+					goons = { "ExtremisBrute", "ExtremisSoldier", "ExtremisScientist" },
 					stages = {
 						{
 							kind = "Goons",
@@ -1390,10 +1425,27 @@ local StoryDefinitions = {
 							},
 						},
 						{
+							kind = "Goons",
+							name = "BURNING HALLS",
+							level = 100.5,
+							node = LONG[3],
+							rounds = {
+								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisScientist" },
+								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
+								{
+									"ExtremisBrute",
+									"ExtremisBrute",
+									"ExtremisSoldier",
+									"ExtremisSoldier",
+									"ExtremisScientist",
+								},
+							},
+						},
+						{
 							kind = "Elite",
 							name = "STOLEN ARMOR",
 							level = 101,
-							node = LONG[3],
+							node = LONG[4],
 							rounds = {
 								{ "ExtremisBrute", "ExtremisBrute", "ExtremisSoldier", "ExtremisScientist" },
 								{
@@ -1407,10 +1459,27 @@ local StoryDefinitions = {
 							},
 						},
 						{
+							kind = "Goons",
+							name = "CORE ACCESS",
+							level = 102,
+							node = LONG[5],
+							rounds = {
+								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisScientist" },
+								{ "ExtremisBrute", "ExtremisBrute", "ExtremisSoldier", "ExtremisScientist" },
+								{
+									"ExtremisBrute",
+									"ExtremisBrute",
+									"ExtremisSoldier",
+									"ExtremisScientist",
+									"ExtremisScientist",
+								},
+							},
+						},
+						{
 							kind = "Boss",
 							name = "MELTDOWN",
 							level = 103,
-							node = LONG[4],
+							node = LONG[6],
 							rounds = {
 								{ "ExtremisBrute", "ExtremisSoldier", "ExtremisSoldier", "ExtremisScientist" },
 								{
@@ -1423,12 +1492,38 @@ local StoryDefinitions = {
 								{ "AldichKian" },
 							},
 						},
+					},
+				},
+				-- Chapter 10.
+				{
+					number = 10,
+					name = "MASTER OF THE RINGS",
+					background = "TenRingsTemple",
+					playable = true,
+					goons = { "TenRingsGuardian", "TenRingsWarrior", "TenRingsMystic" },
+					stages = {
+						{
+							kind = "Goons",
+							name = "THOUSAND STEPS",
+							level = 104,
+							node = TEMPLE[1],
+							rounds = {
+								{ "TenRingsWarrior", "TenRingsWarrior", "TenRingsWarrior" },
+								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsWarrior", "TenRingsMystic" },
+								{
+									"TenRingsGuardian",
+									"TenRingsWarrior",
+									"TenRingsWarrior",
+									"TenRingsWarrior",
+									"TenRingsMystic",
+								},
+							},
+						},
 						{
 							kind = "Goons",
 							name = "JADE COURTYARD",
 							level = 105,
-							node = LONG[5],
-							background = "TenRingsTemple",
+							node = TEMPLE[2],
 							rounds = {
 								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsMystic" },
 								{ "TenRingsGuardian", "TenRingsGuardian", "TenRingsWarrior", "TenRingsMystic" },
@@ -1442,11 +1537,27 @@ local StoryDefinitions = {
 							},
 						},
 						{
+							kind = "Goons",
+							name = "INCENSE HALL",
+							level = 106,
+							node = TEMPLE[3],
+							rounds = {
+								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsMystic" },
+								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsWarrior", "TenRingsMystic" },
+								{
+									"TenRingsGuardian",
+									"TenRingsGuardian",
+									"TenRingsWarrior",
+									"TenRingsWarrior",
+									"TenRingsMystic",
+								},
+							},
+						},
+						{
 							kind = "Boss",
 							name = "THE TEN RINGS",
 							level = 107,
-							node = LONG[6],
-							background = "TenRingsTemple",
+							node = TEMPLE[4],
 							rounds = {
 								{ "TenRingsGuardian", "TenRingsWarrior", "TenRingsWarrior", "TenRingsMystic" },
 								{

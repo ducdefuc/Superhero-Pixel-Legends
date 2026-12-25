@@ -33,7 +33,7 @@ function SummonService.start()
 	Players.PlayerRemoving:Connect(announcer.flush)
 
 	remote.OnServerEvent:Connect(
-		function(player: Player, action: unknown, value: unknown, banner: unknown, pool: unknown)
+		function(player: Player, action: unknown, value: unknown, banner: unknown, pool: unknown, event: unknown)
 			local data = PlayerDataService.get(player)
 			if data == nil then
 				return
@@ -70,9 +70,10 @@ function SummonService.start()
 				and typeof(value) == "number"
 				and (banner == nil or typeof(banner) == "string")
 				and (pool == nil or typeof(pool) == "string")
+				and (event == nil or typeof(event) == "string")
 				and not (banner == SummonConfig.INFINITY_BANNER and ShopService.restricted(player))
 			then
-				results = Summoning.summon(data, value, rng, banner :: string?, pool :: string?)
+				results = Summoning.summon(data, value, rng, banner :: string?, pool :: string?, nil, event :: string?)
 				if results then
 					RewardsProgress.track(data, "summons", #results)
 				end

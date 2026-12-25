@@ -22,7 +22,7 @@
 --     default 10): gives that many of each loot bag. The World Boss is shared by every server: in
 --     the live game these change the real boss (Studio's is a stand-in).
 --   "RaidsOpen": every raid boss open on every difficulty. "RaidsReset": no raid won yet (wins,
---     unlocks and RAIDS WON back to nothing). "RaidWin": the raid being fought is won now (its boss
+--     unlocks and RAIDS WON back to nothing, SUPER LUCK's fights back to 3). "RaidWin": the raid being fought is won now (its boss
 --     falls). "RaidForce" (a raid piece's id): the next raid win drops that piece instead of the roll
 --     (docs/RAIDS.md, RD4). "RaidFill" fills an empty admin party with three stand-ins.
 --   "StoryOpen" (an act's number, or nothing): every story stage before that act won with 3 stars on
@@ -228,14 +228,15 @@ function AdminService.start()
 			PlayerDataService.changed(player)
 			answer(player, true, "ORIGIN TIERS OPEN")
 		elseif action == "RaidsOpen" then
-			for _, boss in RaidsDefinitions.BOSSES do
-				save.raids.highest[boss.id] = #RaidsConfig.DIFFICULTIES
+			for id in RaidsDefinitions.byId do
+				save.raids.highest[id] = #RaidsConfig.DIFFICULTIES
 			end
 			PlayerDataService.changed(player)
 			answer(player, true, "EVERY RAID OPEN")
 		elseif action == "RaidsReset" then
 			local fresh = RaidsRules.newSave()
 			save.raids.wins, save.raids.highest, save.raids.won = fresh.wins, fresh.highest, fresh.won
+			save.raids.luck = fresh.luck
 			PlayerDataService.changed(player)
 			answer(player, true, "RAIDS RESET")
 		elseif action == "StoryOpen" then

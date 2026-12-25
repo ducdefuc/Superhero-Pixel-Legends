@@ -33,7 +33,7 @@ A hero can be in more than one row: most passives from Legendary up have two cla
 | When an enemy falls, a hit on another | Hellene, God Killer, Skull Rider | 3 |
 | Other extra hits (pierce, crit bounce, after its ultimate, a blast, a charge) | Akoya, Cowseye, Star Hero, Cross Skeleton, Magika, Panther Hero | 6 |
 | **More damage against a kind of target** (an effect, low HP, a boss, the first hit) | Agent Hero, Dare Demon, Red Skeleton, America Maria, Death Monger, Proxima Night, Flame Hero, Green Imp, Rock Hero, Rowg, Hellene, Senti Robot, God Killer | 13 |
-| **Attacks put an effect on their target** | Stinger, Nicholas Furios, Battle Machine, Empathy Alien, Enigma, Stone Giant, Symbiote Vigilante, Flame Hero, Skull Rider, Jean Gravy, Dr Demice | 11 |
+| **Attacks put an effect on their target** | Stinger, Nicholas Furios, Battle Machine, Empathy Alien, Enigma, Stone Giant, Symbiote Vigilante, Flame Hero, Skull Rider, Jean Gravy, Dr Demise | 11 |
 | **A flat team aura** | Laser Eye, Shukri, Mind Professor, Sorcerer Hero, Oracle, Athena, Onslay, Professor Magnet, Red Witch, Crisis, Jean Gravy | 11 |
 | of which "the heroes take less damage" | Sorcerer Hero, Athena, Onslay, Professor Magnet, Crisis, Jean Gravy | 6 |
 | **Something while its own HP is low** | Beasto, Reptile, Cross Skeleton, Insect Man, Deathpool, Mister Positive, Giant Buster, Claw Mutant, Angry Hero | 9 |

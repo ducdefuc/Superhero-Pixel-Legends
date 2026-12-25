@@ -1,6 +1,7 @@
 --!strict
 -- A raid in a player's save (docs/RAIDS.md, RD4): checks a solo raid can start, and settles one
--- that ended: the pay, the gear roll, the unlocks and RAIDS WON.
+-- that ended: the pay, the gear roll, the unlocks and RAIDS WON. An event boss's win (docs/EMPEROR_GOD.md)
+-- pays too, even just after the event, but doesn't count for RAIDS WON or the raid quest.
 local Features = game:GetService("ReplicatedStorage").Features
 local Config = require(Features.Raids.RaidsConfig)
 local Definitions = require(Features.Raids.RaidsDefinitions)
@@ -10,11 +11,12 @@ local GearDefinitions = require(Features.Gear.GearDefinitions)
 local GearUpgrade = require(Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Parent.Gear.Armory)
+local Summoning = require(script.Parent.Parent.Summon.Summoning)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 type Save = PlayerDataTypes.SaveData
 type Boss = Definitions.Boss
 
--- One raid: the boss, the difficulty (1 to 3), the team, whether it was settled, and a piece the
+-- One raid: the boss, the difficulty (1 to 3, or 4 for SUPER LUCK), the team, whether it was settled, and a piece the
 -- admin tools forced for its win (nil for the roll).
 export type Run = {
 	boss: Boss,
@@ -44,9 +46,15 @@ export type Result = {
 	autoSold: boolean,
 	-- The roll is saved until there is room after AUTO RAID.
 	pending: PlayerDataTypes.StoryDrop?,
+	-- The hero an event boss dropped (sealed, in BAG > HEROES), nil for none.
+	hero: string?,
 	-- What the win opened, as "id/Difficulty" keys.
 	opened: { string },
 	raidsWon: number,
+	-- An event boss's wins so far, on any difficulty; nil for the raids, which count in raidsWon.
+	bossWins: number?,
+	-- SUPER LUCK's fights left after this one; nil on the other difficulties.
+	luckLeft: number?,
 	seconds: number,
 	falls: number,
 }
@@ -91,8 +99,20 @@ function RaidsProgress.prepare(data: Save, id: unknown, difficulty: unknown, squ
 	return { boss = boss, difficulty = index, squad = ids, settled = false }, ""
 end
 
+-- The player's wins over an event boss, on any difficulty; nil for a raid boss.
+local function eventWins(data: Save, boss: Boss): number?
+	if boss.event == nil then
+		return nil
+	end
+	local wins = 0
+	for index in Rules.tiers(boss) do
+		wins += data.raids.wins[Rules.key(boss.id, index)] or 0
+	end
+	return wins
+end
+
 -- Settles the raid once, on the server: a win pays, rolls for gear, counts and opens what it opens.
--- A loss costs nothing. Returns what to tell the player (nil if it was settled already).
+-- A loss costs nothing, not a SUPER LUCK fight either. Returns what to tell the player (nil if it was settled already).
 function RaidsProgress.finish(
 	data: Save,
 	run: Run,
@@ -111,9 +131,13 @@ function RaidsProgress.finish(
 	local index = run.difficulty
 	local save = data.raids
 	local pay = Rules.pay(boss, index)
+	local lucky = index == Config.LUCK.INDEX
+	if lucky and won then
+		Rules.useLuck(save)
+	end
 	local result: Result = {
 		boss = boss.id,
-		difficulty = Config.DIFFICULTIES[index],
+		difficulty = Rules.tierName(index),
 		won = won,
 		bossLeft = if not won and bossHealth
 			then math.clamp(math.ceil(bossHealth.hp * 100 / math.max(1, bossHealth.maxHp)), 1, 100)
@@ -127,8 +151,11 @@ function RaidsProgress.finish(
 		soldGems = 0,
 		autoSold = false,
 		pending = nil,
+		hero = nil,
 		opened = {},
 		raidsWon = save.won,
+		bossWins = eventWins(data, boss),
+		luckLeft = if lucky then Rules.luckLeft(save) else nil,
 		seconds = seconds,
 		falls = falls,
 	}
@@ -138,10 +165,15 @@ function RaidsProgress.finish(
 	local before = Rules.openKeys(save)
 	local key = Rules.key(boss.id, index)
 	save.wins[key] = (save.wins[key] or 0) + 1
-	save.highest[boss.id] = math.max(index, save.highest[boss.id] or 0)
-	save.won += 1
-	result.raidsWon = save.won
-	RewardsProgress.track(data, "raidWins", 1)
+	if not lucky then
+		save.highest[boss.id] = math.max(index, save.highest[boss.id] or 0)
+	end
+	result.bossWins = eventWins(data, boss)
+	if boss.event == nil then
+		save.won += 1
+		result.raidsWon = save.won
+		RewardsProgress.track(data, "raidWins", 1)
+	end
 	for opened in Rules.openKeys(save) do
 		if not before[opened] then
 			table.insert(result.opened, opened)
@@ -155,6 +187,10 @@ function RaidsProgress.finish(
 	data.emblemTokens += pay.tokens
 	result.gems, result.scrolls, result.ore, result.tokens = gems, pay.scrolls, ore, pay.tokens
 	local item = run.forced or Rules.rollDrop(boss, index, rng, Passes.dropTimes(data))
+	result.hero = Rules.rollHero(boss, index, rng)
+	if result.hero then
+		Summoning.giveSealed(data, result.hero)
+	end
 	if item then
 		local quality = Armory.rollQuality(rng)
 		if GearDefinitions[item] == nil or (run.repeated and RaidsProgress.bagFull(data)) then

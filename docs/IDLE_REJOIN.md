@@ -22,7 +22,7 @@ the hero cards says IDLE: REJOINING SOON until then, and REJOINED: YOU WERE IDLE
 | Infinite | Its next wave, from the save. A wave cut short starts over |
 | Story, AUTO NEXT or REPEAT | The next stage, or the same one. Infinite after a loss, with a full gear bag or at the end of the route, where AUTO stops anyway |
 | AUTO RAID, solo | The same raid with the same team. Infinite after a loss or with a full gear bag |
-| AUTO RECRUIT, gem tiers | The recruit menu opens and the same recruit repeats, if it can be paid for |
+| AUTO RECRUIT, gem tiers | The recruit menu opens and the same recruit repeats, if it can be paid for. On LIMITED it stops if another event's banner has taken over |
 | AUTO RECRUIT, INFINITY tier | Stops: it spends Infinity Gems, so only the player starts it again |
 | Boss Rush, Origin Boss, World Boss | Never cut short. The rejoin waits for the end, then Infinite. World Boss's AUTO doesn't carry over |
 | Raid parties, challenges, trades, a paused battle | Left alone, so Roblox's kick comes as before |

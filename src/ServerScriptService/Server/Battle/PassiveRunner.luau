@@ -971,10 +971,9 @@ local function run(
 			local def = if target and target.alive then EnemyDefinitions[target.defId] else nil
 			local special = if def then def.special else nil
 			if target and special then
-				target.specialTimer = math.max(
-					target.specialTimer,
-					math.min(target.specialTimer + (effect.seconds or 0), special.cooldown)
-				)
+				local cooldown = if target.emperor then target.emperor.cooldown else special.cooldown
+				target.specialTimer =
+					math.max(target.specialTimer, math.min(target.specialTimer + (effect.seconds or 0), cooldown))
 				api.emit(events, { kind = "FighterProc", source = owner.id, target = target.id, cue = "Tug" })
 			end
 		elseif kind == "Payout" then

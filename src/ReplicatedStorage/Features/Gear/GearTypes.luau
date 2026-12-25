@@ -41,6 +41,9 @@ export type Bonus = {
 	-- Not a stat: what the pieces' passives and abilities (and, once added, the pet's skill) are worth,
 	-- in hits a round (Heroes/PowerConfig). Only the power number uses it.
 	abilities: number,
+	-- Not added to the others: the share more HP and attack the hero's skin gives, after everything else
+	-- (Skins.bonus, HeroStats.sheet).
+	skin: number,
 }
 
 -- One owned piece. Every piece is its own, so two copies of a piece can have different grades.

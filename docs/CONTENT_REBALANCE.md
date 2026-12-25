@@ -411,6 +411,10 @@ Every stage of act 2, twelve fights each by two squads of different heroes at th
 - **Chapter 9 with six stages (the same day):** Ezzkil Sten moved from 2-9-6 to 2-9-3 and was the act's one spike on
   Hard. The two squads won 43, 37 and 48 of 48 against him (Normal, Hard, Nightmare) before, and 48, 47 and 48 now.
   2-9-2, 2-9-4, 2-9-5 and Canto's new 2-9-6 win 47 or 48 of 48 on every difficulty.
+- **Ten chapters (the same day; `PLAN.md`, "Ten chapters an act"):** the numbers above are from before chapter 9 was
+  split, so its stages have the old names. Ezzkil Sten is 2-9-4 now, Aldich Kian 2-9-6 and Canto 2-10-4. Eight fights on
+  each of the 20 stages in chapters 9 and 10 of both acts, on all three difficulties, at the recommended power with AUTO
+  on: all 480 won. The older stages' levels and the acts' powers didn't change.
 
 ## The batches
 

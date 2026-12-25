@@ -66,6 +66,8 @@ local TAB_OFF: SuperheroTheme.ButtonPalette = {
 type Tally = {
 	-- A hero id, or PET.
 	key: string,
+	-- The skin the hero wears.
+	skin: string?,
 	-- Team slot (the pet after the heroes).
 	order: number,
 	Dealt: number,
@@ -136,7 +138,7 @@ local function addHero(stats: BattleStats, fighter: FighterInfo)
 	end
 	stats.heroOf[fighter.id] = fighter.defId
 	stats.hpOf[fighter.id] = fighter.hp
-	tallyFor(stats, fighter.defId, fighter.slot)
+	tallyFor(stats, fighter.defId, fighter.slot).skin = fighter.skin
 end
 
 -- Starts the numbers over for a new wave (the heroes and pet stay listed at 0).
@@ -317,7 +319,7 @@ local function draw(stats: BattleStats)
 			row.picture.BackgroundTransparency = 1
 			row.name.Text = if definition then `PET: {string.upper(definition.name)}` else "PET"
 		else
-			MenuKit.showArt(row.picture, tally.key, true, false)
+			MenuKit.showArt(row.picture, tally.key, true, false, tally.skin)
 			local definition = HeroDefinitions[tally.key]
 			row.name.Text = if definition then string.upper(definition.name) else string.upper(tally.key)
 		end

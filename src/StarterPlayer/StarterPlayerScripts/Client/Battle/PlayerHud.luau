@@ -1,7 +1,7 @@
 --!strict
 -- The player's own Comic-Tech HUD readouts from their save:
 -- - Top-left (clear of Roblox topbar icons): Player Level crest + beveled XP bar with live XP/next text.
--- - Top-right: the currency panel: rainbow Infinity Gems (bought with Robux), gems, and the shop's +,
+-- - Top-right: the currency panel: rainbow Infinity Gems (bought with Robux) with the shop's +, then gems,
 --   with the SETTINGS gear beside it.
 -- Floating comic pop-ups fire when a cleared wave pays out gems or grants a level up.
 
@@ -13,6 +13,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
 local PixelCanvas = require(script.Parent.Parent.UI.PixelCanvas)
+local ShopGlow = require(script.Parent.Parent.UI.ShopGlow)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -25,6 +26,8 @@ local COLORS = SuperheroTheme.COLORS
 local POPUP_TIME = 1.15
 local POPUP_RISE = 0.055
 local LEVEL_UP_TIME = 1.65
+-- How far the faint light around the + reaches (ShopGlow).
+local PLUS_GLOW_SPREAD = 0.12
 
 export type PlayerHud = {
 	layer: Frame,
@@ -145,7 +148,7 @@ type CurrencyParts = {
 }
 
 -- Top-right: the currency panel, left of the SETTINGS gear: Infinity Gems (rainbow, bought with
--- Robux, docs/MONETIZATION.md) on the left, gems on the right, and a green + that opens the shop.
+-- Robux, docs/MONETIZATION.md) on the left with a green + that opens the shop, gems on the right.
 local function buildGemsPanel(
 	layer: Frame,
 	layout: BattleLayout.HudLayout
@@ -206,16 +209,17 @@ local function buildGemsPanel(
 	divider.Name = "Divider"
 	divider.BackgroundColor3 = COLORS.Steel
 	divider.BorderSizePixel = 0
-	divider.Position = UDim2.fromScale(0.37, 0.18)
+	divider.Position = UDim2.fromScale(0.505, 0.18)
 	divider.Size = UDim2.new(0, 2, 0.64, 0)
 	divider.ZIndex = 5
 	divider.Parent = panel.body
 
-	-- Gems: the icon sits straight on the panel, with no backing behind it.
+	-- Gems: the icon sits straight on the panel, with no backing behind it. The count ends left of the panel's
+	-- corner rivets, which would cover its last digit on a phone.
 	local gemIcon = SuperheroTheme.icon(
 		"GemIcon",
 		UiIcons.Gem,
-		UDim2.fromScale(0.45, 0.5),
+		UDim2.fromScale(0.58, 0.5),
 		UDim2.fromScale(0.16, 0.76),
 		panel.body,
 		true
@@ -227,18 +231,18 @@ local function buildGemsPanel(
 		"Count",
 		"0",
 		COLORS.White,
-		UDim2.fromScale(0.52, 0.14),
-		UDim2.fromScale(0.33, 0.72),
+		UDim2.fromScale(0.648, 0.14),
+		UDim2.fromScale(0.295, 0.72),
 		panel.body,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 2, zIndex = 5 }
 	)
 
-	-- The shop's +.
+	-- The shop's +, beside the Infinity Gems it sells (owner, 2026-12-25).
 	local plusButton = SuperheroTheme.arcadeButton({
 		name = "ShopPlus",
 		text = "+",
-		position = UDim2.fromScale(0.985, 0.5),
-		size = UDim2.fromScale(0.12, 0.84),
+		position = UDim2.fromScale(0.485, 0.5),
+		size = UDim2.fromScale(0.12, 0.8),
 		anchor = Vector2.new(1, 0.5),
 		parent = panel.body,
 		palette = {
@@ -296,12 +300,14 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		viewH = initial.viewH,
 	}
 
+	local plusGlow = ShopGlow.add(currency.plusButton.root, PLUS_GLOW_SPREAD)
 	local rainbowDrift = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		-- The Infinity Gem count's rainbow drifts across it.
 		if gemsPanel.root.Visible then
 			rainbowDrift = (rainbowDrift + dt * 0.25) % 1
 			currency.infinityGradient.Offset = Vector2.new(rainbowDrift * 2 - 1, 0)
+			ShopGlow.step(plusGlow, os.clock())
 		end
 	end)
 

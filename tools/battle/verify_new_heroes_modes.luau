@@ -1,5 +1,5 @@
 -- The 28 new heroes (docs/NEW_HEROES.md), base and ascended, in every mode with a fight: story bosses, Boss
--- Rush, their origin's Origin Boss on Nightmare, the four raids (alone, and as a party of four with two of the same hero),
+-- Rush, their origin's Origin Boss on Nightmare, the four raids (alone, and as a party of four with two of the same hero), Emperor God,
 -- the three World Bosses, Infinite and duels. Run on a Studio playtest server; synthetic saves only, AUTO on.
 -- Every tick it checks that HP, energy and damage are real numbers in their range and that events name
 -- fighters that exist; every fight has to end, and every hero has to fire its ultimate in every mode.
@@ -260,8 +260,8 @@ for _, id in ids do
 				return battle, { place }
 			end
 		end
-		mode("story1", solo(assert(story.plan("1-9-7", "Hard"))))
-		mode("story2", solo(assert(story.plan("2-9-5", "Normal"))))
+		mode("story1", solo(assert(story.plan("1-10-6", "Hard"))))
+		mode("story2", solo(assert(story.plan("2-10-4", "Normal"))))
 		mode("rush", solo(rush.plan()))
 		for _, boss in origins.BOSSES do
 			if boss.origin == heroes[id].origin then
@@ -276,6 +276,7 @@ for _, id in ids do
 		for index, boss in raids.BOSSES do
 			mode("raid" .. index, solo(raidRules.plan(boss, 2)))
 		end
+		mode("emperor", solo(raidRules.plan(raids.byId.EmperorGodBoss, 2)))
 		local four = party(id, ascended)
 		mode("party", function(seed)
 			local battle: any =

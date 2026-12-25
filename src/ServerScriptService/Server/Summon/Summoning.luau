@@ -9,6 +9,7 @@ local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinition
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local SummonTypes = require(ReplicatedStorage.Features.Summon.SummonTypes)
@@ -27,7 +28,9 @@ local Summoning = {}
 local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonResult
 	local hero = data.heroes[heroId]
 	if hero == nil then
-		data.heroes[heroId] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0 }
+		-- A skin can be bought first: the hero arrives in it.
+		local skin = Skins.firstOwned(heroId, data.skins)
+		data.heroes[heroId] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0, skin = skin }
 		return { heroId = heroId, outcome = "New", grade = 0, pity = pity }
 	elseif hero.grade < SummonConfig.MAX_GRADE then
 		hero.grade += 1
@@ -37,6 +40,12 @@ local function bindHero(data: SaveData, heroId: string, pity: boolean): SummonRe
 		return { heroId = heroId, outcome = "Token", grade = hero.grade, pity = pity }
 	end
 	return { heroId = heroId, outcome = "Maxed", grade = hero.grade, pity = pity }
+end
+
+-- The hero bought in the shop: straight into the collection (never a BAG item, which could be traded), or a
+-- grade for someone who has them. No recruit: no pity, no log.
+function Summoning.giveBought(data: SaveData, heroId: string): SummonResult
+	return bindHero(data, heroId, false)
 end
 
 -- One free Legendary per save. The membership check yields in RewardsService,
@@ -87,6 +96,13 @@ function Summoning.useHeroItem(data: SaveData, heroId: unknown, expectedGrade: u
 	return bindHero(data, heroId, false)
 end
 
+-- Puts one sealed hero in BAG > HEROES (a Secret or Divine recruit, or an event boss's drop).
+function Summoning.giveSealed(data: SaveData, heroId: string)
+	local stack = data.heroItems[heroId] or { earned = 0 }
+	stack.earned += 1
+	data.heroItems[heroId] = stack
+end
+
 -- One summon on tier `banner` and pool `pool` (Standard/Standard if nil): counts it toward the
 -- shared pity (the tier's pity per pull), rolls (a Mythic if pity is full: SummonOdds.pityRarity)
 -- and gives the hero. With `exclude`, never one of those heroes, unless nothing else is left.
@@ -115,9 +131,7 @@ local function summonOne(
 		data.pity = 0
 	end
 	if SummonConfig.isHeroItem(HeroDefinitions[heroId].rarity) then
-		local stack = data.heroItems[heroId] or { earned = 0 }
-		stack.earned += 1
-		data.heroItems[heroId] = stack
+		Summoning.giveSealed(data, heroId)
 		local hero = data.heroes[heroId]
 		return { heroId = heroId, outcome = "Item", grade = if hero then hero.grade else 0, pity = pity }
 	end
@@ -141,14 +155,16 @@ end
 -- Standard if nil) and pool `pool` (SummonConfig.POOL_ORDER; Standard if nil) for gems, or for
 -- Infinity Gems on the INFINITY tier (x1 or x10; whether the player may buy paid random items is
 -- SummonService's to check). Nil, and nothing changes, if the player can't pay, the Event banner
--- isn't active, or they haven't taken their free recruits yet.
+-- isn't active, or they haven't taken their free recruits yet. `event`: the Event banner the player
+-- was shown; if another has taken over since, they never chose it, so that's refused too.
 function Summoning.summon(
 	data: SaveData,
 	count: number,
 	rng: Random,
 	banner: string?,
 	pool: string?,
-	now: number?
+	now: number?,
+	event: string?
 ): { SummonResult }?
 	local tierName = banner or "Standard"
 	local poolName = pool or "Standard"
@@ -161,8 +177,11 @@ function Summoning.summon(
 		return nil
 	end
 	local t = now or SummonOdds.now()
-	if poolName == "Event" and not SummonOdds.eventState(t).active then
-		return nil
+	if poolName == "Event" then
+		local state = SummonOdds.eventState(t)
+		if not state.active or (event ~= nil and event ~= state.banner.id) then
+			return nil
+		end
 	end
 	local infinity = tierName == SummonConfig.INFINITY_BANNER
 	if infinity and not table.find(SummonConfig.INFINITY_COUNTS, count) then

@@ -7,6 +7,7 @@ local TextService = game:GetService("TextService")
 
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -237,19 +238,20 @@ function MenuKit.portrait(name: string, position: UDim2, size: UDim2, parent: In
 	return made
 end
 
--- Shows the hero's art in `image`: in color if the player owns the hero, a dark silhouette if not.
-function MenuKit.showArt(image: ImageLabel, heroId: string?, owned: boolean, card: boolean)
+-- Shows the hero's art in `image`, in `skin` if it wears one: in color if the player owns the hero, a
+-- dark silhouette if not.
+function MenuKit.showArt(image: ImageLabel, heroId: string?, owned: boolean, card: boolean, skin: string?)
 	if heroId == nil then
 		image.Image = ""
 		image.BackgroundTransparency = 1
 		return
 	end
-	local art = SpriteSheets.heroes[heroId]
+	local art = HeroArt.of(heroId, nil, skin)
 	local source = if art == nil then "" elseif card then art.card.image else art.icon.image
 	image.Image = source
 	-- A hero without art yet shows as a block of its color.
 	image.BackgroundTransparency = if source == "" then 0 else 1
-	image.BackgroundColor3 = if owned then HeroDefinitions[heroId].color else MenuKit.LOCKED_COLOR
+	image.BackgroundColor3 = if owned then Skins.color(heroId, skin) else MenuKit.LOCKED_COLOR
 	image.ImageColor3 = if owned then MenuKit.WHITE else MenuKit.BLACK
 end
 
@@ -292,7 +294,13 @@ function MenuKit.heroBadge(
 end
 
 -- Updates a HeroBadge for the equipping hero, or hides it when nil/empty.
-function MenuKit.showHeroBadge(badge: HeroBadge, heroId: string?, ascended: boolean?, borderColor: Color3?)
+function MenuKit.showHeroBadge(
+	badge: HeroBadge,
+	heroId: string?,
+	ascended: boolean?,
+	borderColor: Color3?,
+	skin: string?
+)
 	if heroId == nil or heroId == "" then
 		badge.root.Visible = false
 		badge.icon.Image = ""
@@ -302,7 +310,7 @@ function MenuKit.showHeroBadge(badge: HeroBadge, heroId: string?, ascended: bool
 	if borderColor then
 		badge.stroke.Color = borderColor
 	end
-	local art = HeroArt.of(heroId, ascended)
+	local art = HeroArt.of(heroId, ascended, skin)
 	local source = if art then art.icon.image else ""
 	badge.icon.Image = source
 	badge.icon.ImageColor3 = MenuKit.WHITE

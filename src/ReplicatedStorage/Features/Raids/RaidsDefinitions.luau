@@ -2,6 +2,7 @@
 -- The four raid bosses (docs/RAIDS.md), in ladder order: RD1's kits (their texts are
 -- tools/raids/boss_plan.py's), the hero whose sheet each is drawn from, his map (RD3) and his five
 -- pieces (the owner's list, in its order; RD2 designed them, RD5 puts them in GearDefinitions).
+-- EVENTS holds the limited events' bosses, fought like a raid but on no ladder (docs/EMPEROR_GOD.md).
 local Origins = require(script.Parent.Parent.Origins.Origins)
 
 export type Piece = { id: string, rarity: string }
@@ -24,6 +25,14 @@ export type Boss = {
 	special: string,
 	twistName: string,
 	twist: string,
+	-- An event boss with a third part: its name and text, and the ultimate he uses in it.
+	last: { name: string, text: string, specialName: string }?,
+	-- The limited event he belongs to (LimitedEvents): he's only open while it runs.
+	event: string?,
+	-- The hero a win can drop, sealed, on a roll of its own (RaidsConfig.HERO_ODDS).
+	dropHero: string?,
+	-- Whether SUPER LUCK is one of his difficulties (RaidsConfig.LUCK).
+	superLuck: boolean?,
 	items: { Piece },
 }
 
@@ -124,6 +133,43 @@ Definitions.BOSSES = {
 	},
 } :: { Boss }
 
+-- The limited events' bosses. They have no rung, so the ladder, its achievements and its quests don't
+-- know them. Emperor God's trait, special and twist are his parts 1 and 2; `last` is his part 3.
+Definitions.EVENTS = {
+	{
+		id = "EmperorGodBoss",
+		name = "Emperor God",
+		title = "RULER OF ALL THAT IS",
+		hero = "DrDemice",
+		origin = "Mystic",
+		background = "EmperorGodMap",
+		event = "EmperorGod",
+		dropHero = "DrDemice",
+		superLuck = true,
+		story = "Dr Demise took the power of a god and kept it. Now the sky itself kneels to him.",
+		tip = "Spend ultimates early, break his seals with them, then hold them at the end: each one puts out a lit diamond, and four lit bring down Doom's Judgement.",
+		traitName = "Tribute",
+		trait = "Until half HP, every 4th bolt takes 10 energy from the hero it hits. Each time, his next Emperor's Verdict hits 8% harder, up to 40%. A hero with an empty bar pays nothing.",
+		specialName = "Emperor's Verdict",
+		special = "Every 11 s (first at 6 s): a golden seal opens under the team and bursts 2 s later: 1.6x his attack to every hero, and the hero with the most HP is Stunned for 2 s.",
+		twistName = "The Four Seals",
+		twist = "From half HP he takes no more energy, and four seals ring him: he takes 15% less damage for each one standing. A seal breaks after 10 normal hits, or at once from any ultimate that hits him. When the last one breaks he's Stunned for 2 s and takes 30% more damage for 6 s, and the ring closes again 9 s later. His attacks hit twice as hard, and while a seal stands Emperor's Verdict comes every 5 s.",
+		last = {
+			name = "The Last Decree",
+			text = "From a quarter of his HP the ring and the Verdict are gone, his comets fall on any hero for 2.5x his attack, and a diamond lights every second. Four lit bring down Doom's Judgement: 3x his attack to every hero, and Weaken (30%, 5 s). Every ultimate that hits him puts out one lit diamond and stops the count for 1 s.",
+			specialName = "Doom's Judgement",
+		},
+		items = {
+			{ id = "EmperorsHand", rarity = "Mythic" },
+			{ id = "EmperorsScepter", rarity = "Mythic" },
+			{ id = "MaskOfTheEmperorGod", rarity = "Divine" },
+			{ id = "EmperorsRegalia", rarity = "Secret" },
+			{ id = "GoldenCrescent", rarity = "Secret" },
+		},
+	},
+} :: { Boss }
+
+-- Every boss, the events' too.
 Definitions.byId = {} :: { [string]: Boss }
 -- Each boss's place on the ladder (1 is the first).
 Definitions.rung = {} :: { [string]: number }
@@ -131,6 +177,12 @@ Definitions.byPiece = {} :: { [string]: Boss }
 for index, boss in Definitions.BOSSES do
 	Definitions.byId[boss.id] = boss
 	Definitions.rung[boss.id] = index
+	for _, piece in boss.items do
+		Definitions.byPiece[piece.id] = boss
+	end
+end
+for _, boss in Definitions.EVENTS do
+	Definitions.byId[boss.id] = boss
 	for _, piece in boss.items do
 		Definitions.byPiece[piece.id] = boss
 	end

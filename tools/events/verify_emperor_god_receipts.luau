@@ -1,0 +1,314 @@
+-- The Emperor God event's purchases (docs/EMPEROR_GOD.md, batch EG5). Run on a Studio playtest's Server.
+-- Runs the real ShopService code (its source, wrapped) with two pretend players, their saves, a pretend
+-- Roblox marketplace and pretend product ids, so nothing is bought and no save is touched. Checks what is
+-- prompted, that a receipt gives exactly once and is only confirmed once a save holds it, and the skin's GIFT
+-- from the prompt to the other player's save.
+local replicated = game:GetService("ReplicatedStorage")
+local server = game:GetService("ServerScriptService").Server
+local EventOffers = require(replicated.Features.Shop.EventOffers)
+local LimitedEvents = require(replicated.Features.Events.LimitedEvents)
+local ShopConfig = require(replicated.Features.Shop.ShopConfig)
+local VipRules = require(replicated.Features.Shop.VipRules)
+local Progress = require(server.PlayerData.Progress)
+
+local checks, problems = 0, {}
+local function check(passed, what)
+	checks += 1
+	if not passed then
+		table.insert(problems, what)
+	end
+end
+local function equal(got, want, what)
+	check(got == want, `{what}: {tostring(got)}, not {tostring(want)}`)
+end
+
+local SKIN, HERO = "EmperorGod", "DrDemice"
+local GRANTED, LATER = Enum.ProductPurchaseDecision.PurchaseGranted, Enum.ProductPurchaseDecision.NotProcessedYet
+
+-- The pretend world.
+local players, profiles, prompts, told, refreshed = {}, {}, {}, {}, {}
+local storeWorks = true
+local shop
+local function newPlayer(id, name, withHero)
+	local player = { UserId = id, Name = name, DisplayName = name, Parent = true }
+	function player.SetAttribute() end
+	local data = Progress.template()
+	if withHero then
+		Progress.giveAllHeroes(data)
+		data.skins = {}
+	end
+	local profile = { Data = data, saves = 0 }
+	function profile.IsActive()
+		return true
+	end
+	function profile:Save()
+		self.saves += 1
+		self.LastSavedData = { receipts = table.clone(self.Data.receipts) }
+	end
+	profile.OnAfterSave = {
+		Wait = function()
+			error("waited for a save that never holds the receipt")
+		end,
+	}
+	players[id], profiles[player] = player, profile
+	return player, data
+end
+local TEST = {
+	market = {
+		PromptProductPurchase = function(_, player, productId)
+			table.insert(prompts, `{player.UserId}:{productId}`)
+		end,
+	},
+	players = {
+		GetPlayerByUserId = function(_, id)
+			return players[id]
+		end,
+	},
+	remote = {
+		FireClient = function(_, player, kind, ...)
+			table.insert(told, { to = player.UserId, kind = kind, args = { ... } })
+		end,
+	},
+	battle = {
+		refresh = function(player)
+			table.insert(refreshed, player.UserId)
+		end,
+	},
+	saves = {
+		profileOf = function(player)
+			return profiles[player]
+		end,
+		ownSave = function(player)
+			return profiles[player] and profiles[player].Data
+		end,
+		changed = function() end,
+		message = function(userId, message)
+			if not storeWorks then
+				return false
+			end
+			local to = players[userId]
+			shop.onMessage(to, profiles[to].Data, message, function() end)
+			return true
+		end,
+	},
+}
+
+-- The real code, with the world swapped in.
+local source = (server.Shop.ShopService.Source:gsub("\r\n", "\n"))
+local function swap(from, to)
+	local first, last = source:find(from, 1, true)
+	assert(first, `ShopService has no "{from}" any more: update this check`)
+	source = source:sub(1, first - 1) .. to .. source:sub(last + 1)
+end
+swap('game:GetService("MarketplaceService")', "TEST.market")
+swap('game:GetService("Players")', "TEST.players")
+swap("local remote: RemoteEvent? = nil", "local remote = TEST.remote")
+swap("require(script.Parent.Parent.Battle.BattleService)", "TEST.battle")
+swap("require(script.Parent.Parent.PlayerData.PlayerDataService)", "TEST.saves")
+swap(
+	"\nreturn ShopService",
+	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, gift = gift, closed = onProductClosed }"
+)
+local copy = Instance.new("ModuleScript")
+copy.Name = "ZzReceiptsCheck"
+copy.Source = "--!nocheck\nreturn function(TEST)\n" .. source .. "\nend\n"
+copy.Parent = server.Shop
+local loaded, made = pcall(function()
+	return (require(copy) :: any)(TEST)
+end)
+copy:Destroy()
+if not loaded then
+	return `FAILED: the shop's code didn't load: {made}`
+end
+shop = made
+
+local skin, bundle = EventOffers.get("EmperorGodSkin"), EventOffers.get("EmperorGodBundle")
+local him = EventOffers.get("DrDemise")
+if him == nil then
+	return "FAILED: Dr Demise isn't in the shop"
+end
+local window = LimitedEvents[skin.event]
+local startsAt, endsAt = window.startsAt, window.endsAt
+local function during()
+	window.startsAt, window.endsAt = workspace:GetServerTimeNow() - 60, workspace:GetServerTimeNow() + 3600
+end
+local function over()
+	window.startsAt, window.endsAt = workspace:GetServerTimeNow() - 3600, workspace:GetServerTimeNow() - 60
+end
+local function lastTold(to)
+	for index = #told, 1, -1 do
+		if told[index].to == to then
+			return told[index]
+		end
+	end
+	return { kind = "nothing", args = {} }
+end
+local MONEY = { "infinityGems", "gems", "ore", "emblemTokens" }
+local function amounts(data)
+	return { data.infinityGems, data.gems, data.ore, data.emblemTokens }
+end
+local function gained(data, before, want, what)
+	for index, key in MONEY do
+		equal(data[key] - before[index], want[index], `{what}: {key}`)
+	end
+end
+local function receipt(player, productId, purchaseId)
+	return shop.processReceipt({ PlayerId = player.UserId, ProductId = productId, PurchaseId = purchaseId })
+end
+
+-- Pretend products while it runs; the real ids come back at the end.
+local realIds = { skin.productId, skin.giftProductId, bundle.productId, him.productId }
+local ran, failure = pcall(function()
+	skin.productId, skin.giftProductId, bundle.productId, him.productId = 0, 0, 0, 0
+	during()
+	local ann, annData = newPlayer(-1, "Ann", true)
+	local bob, bobData = newPlayer(-2, "Bob", false)
+
+	-- 1. Nothing is prompted without a product.
+	shop.buyOffer(ann, skin.id)
+	equal(#prompts, 0, "prompts without a product")
+	equal(lastTold(-1).args[1], "THIS ISN'T ON SALE YET", "what she's told")
+	shop.gift(ann, skin.id, -2)
+	equal(#prompts, 0, "gift prompts without a product")
+	equal(lastTold(-1).args[1], "GIFTS OF THIS AREN'T ON SALE YET", "what she's told of a gift")
+	equal(receipt(ann, 0, "zero"), LATER, "a receipt for product 0")
+
+	-- 2. With products: prompted once it's on sale, refused after.
+	skin.productId, skin.giftProductId, bundle.productId = 901, 902, 903
+	shop.buyOffer(ann, skin.id)
+	equal(prompts[1], "-1:901", "the skin's prompt")
+	shop.buyOffer(ann, bundle.id)
+	equal(prompts[2], "-1:903", "the bundle's prompt")
+	shop.buyOffer(ann, "Nope")
+	shop.buyOffer(ann, 903)
+	equal(#prompts, 2, "prompts for things that aren't offers")
+	over()
+	shop.buyOffer(ann, skin.id)
+	equal(#prompts, 2, "prompts after the event")
+	equal(lastTold(-1).args[1], "THE EVENT IS OVER", "what she's told after the event")
+	during()
+
+	-- 3. The bundle's receipt, twice.
+	local before, xp = amounts(annData), VipRules.xp and VipRules.xp(annData)
+	equal(receipt(ann, 903, "a1"), GRANTED, "the bundle's receipt")
+	gained(annData, before, { 15000, 150000, 30000, 500 }, "the bundle")
+	check(annData.skins[SKIN] == true and annData.heroes[HERO].skin == SKIN, "the bundle's skin isn't on Dr Demise")
+	equal(lastTold(-1).kind, "OfferGot", "what she's told")
+	if xp then
+		equal(VipRules.xp(annData) - xp, 1499, "the bundle's VIP XP")
+	end
+	task.wait()
+	equal(refreshed[#refreshed], -1, "whose battle changed")
+	before = amounts(annData)
+	equal(receipt(ann, 903, "a1"), GRANTED, "the same receipt again")
+	gained(annData, before, { 0, 0, 0, 0 }, "the same receipt again")
+
+	-- 4. With the skin nothing is prompted, but a receipt that arrives anyway isn't lost, also after the event.
+	local count = #prompts
+	shop.buyOffer(ann, bundle.id)
+	shop.buyOffer(ann, skin.id)
+	equal(#prompts, count, "prompts with the skin")
+	over()
+	before = amounts(annData)
+	equal(receipt(ann, 901, "a2"), GRANTED, "a second skin's receipt")
+	gained(annData, before, { 699, 0, 0, 0 }, "a second skin")
+	during()
+
+	-- 5. A gift, from the prompt to the other save.
+	shop.gift(ann, bundle.id, -2)
+	equal(lastTold(-1).args[1], "THIS CAN'T BE GIFTED", "the bundle as a gift")
+	shop.gift(ann, skin.id, -1)
+	check(lastTold(-1).kind == "Refused", "a gift to herself")
+	equal(#prompts, count, "prompts for gifts that can't be")
+	shop.gift(ann, skin.id, -2)
+	equal(prompts[#prompts], "-1:902", "the gift's prompt")
+	equal(annData.giftTarget.userId, -2, "who it's for")
+	shop.closed(-1, 902, false)
+	equal(annData.giftTarget.userId, 0, "who it's for once cancelled")
+	shop.gift(ann, skin.id, -2)
+	storeWorks = false
+	equal(receipt(ann, 902, "a3"), LATER, "a gift that couldn't be sent")
+	equal(annData.giftTarget.userId, -2, "who it's still for")
+	storeWorks = true
+	before = amounts(annData)
+	local bobBefore = amounts(bobData)
+	equal(receipt(ann, 902, "a3"), GRANTED, "the gift's receipt")
+	gained(annData, before, { 0, 0, 0, 0 }, "the giver")
+	gained(bobData, bobBefore, { 0, 0, 0, 0 }, "who got it")
+	check(bobData.skins[SKIN] == true, "the gift didn't arrive")
+	equal(bobData.heroes[HERO], nil, "Dr Demise from a gift")
+	equal(lastTold(-1).kind, "GiftSent", "what the giver is told")
+	equal(lastTold(-2).kind, "GiftReceived", "what the other is told")
+	equal(annData.giftTarget.userId, 0, "who it's for once sent")
+	-- The same message again gives nothing.
+	shop.onMessage(bob, bobData, { kind = "Gift", pass = skin.id, from = -1, purchase = "a3" }, function() end)
+	gained(bobData, bobBefore, { 0, 0, 0, 0 }, "the same gift again")
+
+	-- 6. A gift to someone who has it: refused at the prompt, Infinity Gems if it still arrives.
+	count = #prompts
+	shop.gift(ann, skin.id, -2)
+	equal(#prompts, count, "prompts for a gift they have")
+	equal(lastTold(-1).args[1], "THEY HAVE THIS SKIN ALREADY", "what she's told")
+	annData.giftTarget = { pass = skin.id, userId = -2, name = "Bob", time = os.time() }
+	equal(receipt(ann, 902, "a4"), GRANTED, "that gift's receipt")
+	gained(bobData, bobBefore, { 699, 0, 0, 0 }, "a gift they have")
+
+	-- 7. A gift with nobody to give it to is the buyer's.
+	local cid, cidData = newPlayer(-3, "Cid", false)
+	before = amounts(cidData)
+	equal(receipt(cid, 902, "c1"), GRANTED, "a gift for nobody")
+	check(cidData.skins[SKIN] == true, "a gift for nobody is lost")
+	gained(cidData, before, { 0, 0, 0, 0 }, "a gift for nobody")
+
+	-- 8. The passes and packs still work the same.
+	local pack = ShopConfig.PACKS[1]
+	before = amounts(cidData)
+	equal(receipt(cid, pack.productId, "c2"), GRANTED, "a pack's receipt")
+	gained(cidData, before, { pack.gems * ShopConfig.FIRST_BUY_TIMES, 0, 0, 0 }, "a pack")
+	for passId, pass in ShopConfig.PASSES do
+		if pass.giftProductId ~= 0 then
+			cidData.giftTarget = { pass = passId, userId = -2, name = "Bob", time = os.time() }
+			equal(receipt(cid, pass.giftProductId, `c:{passId}`), GRANTED, `{passId}'s gift`)
+			equal(bobData.passes[passId], "Gift", `{passId} for the other`)
+		end
+	end
+	equal(receipt(cid, 987654321, "c4"), LATER, "an unknown product")
+
+	-- 9. Dr Demise himself: prompted, given once, and refused to someone who has him.
+	local dan, danData = newPlayer(-4, "Dan", false)
+	shop.buyOffer(dan, him.id)
+	equal(lastTold(-4).args[1], "THIS ISN'T ON SALE YET", "Dr Demise without a product")
+	him.productId = 905
+	shop.buyOffer(dan, him.id)
+	equal(prompts[#prompts], "-4:905", "his prompt")
+	shop.gift(dan, him.id, -3)
+	equal(lastTold(-4).args[1], "THIS CAN'T BE GIFTED", "him as a gift")
+	before, xp = amounts(danData), VipRules.xp and VipRules.xp(danData)
+	equal(receipt(dan, 905, "d1"), GRANTED, "his receipt")
+	gained(danData, before, { 0, 0, 0, 0 }, "Dr Demise")
+	check(danData.heroes[HERO] ~= nil and danData.heroes[HERO].grade == 0, "he didn't join at +0")
+	equal(lastTold(-4).kind, "OfferGot", "what Dan is told")
+	equal(lastTold(-4).args[2].new, true, "told as new")
+	if xp then
+		equal(VipRules.xp(danData) - xp, 4999, "his VIP XP")
+	end
+	equal(receipt(dan, 905, "d1"), GRANTED, "his receipt again")
+	equal(danData.heroes[HERO].grade, 0, "his grade after the same receipt")
+	count = #prompts
+	shop.buyOffer(dan, him.id)
+	equal(#prompts, count, "prompts for someone who has him")
+	equal(lastTold(-4).args[1], "YOU HAVE DR DEMISE ALREADY", "what they're told")
+	over()
+	equal(receipt(dan, 905, "d2"), GRANTED, "a second receipt, after the event")
+	equal(danData.heroes[HERO].grade, 1, "his grade after a second receipt")
+	during()
+end)
+skin.productId, skin.giftProductId, bundle.productId, him.productId = table.unpack(realIds)
+window.startsAt, window.endsAt = startsAt, endsAt
+if not ran then
+	return `FAILED: {failure}`
+end
+if #problems > 0 then
+	return `FAILED {#problems} of {checks} checks:\n` .. table.concat(problems, "\n")
+end
+return `OK: {checks} checks`

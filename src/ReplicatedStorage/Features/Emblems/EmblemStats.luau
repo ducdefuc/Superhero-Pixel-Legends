@@ -1,6 +1,6 @@
 --!strict
--- What an emblem gives, for the server's battle and the menus alike, and what a hero's gear and
--- emblem add up to together (the battle, the power numbers and the stat sheets all use this).
+-- What an emblem gives, for the server's battle and the menus alike, and what a hero's gear, emblem
+-- and skin add up to together (the battle, the power numbers and the stat sheets all use this).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,6 +9,7 @@ local EmblemConfig = require(ReplicatedStorage.Features.Emblems.EmblemConfig)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 
 type Bonus = GearTypes.Bonus
 type GearSave = GearTypes.GearSave
@@ -27,26 +28,28 @@ local function addEmblem(bonus: Bonus, emblemId: string?)
 	end
 end
 
--- What `heroId`'s gear, emblem, and optional Bond level add up to.
+-- What `heroId`'s gear, emblem, and optional Bond level and worn skin add up to.
 function EmblemStats.heroBonus(
 	gear: { GearSave },
 	emblems: { [string]: string },
 	heroId: string,
-	bondLevel: number?
+	bondLevel: number?,
+	skin: string?
 ): Bonus
 	local bonus = GearStats.bonus(gear, heroId)
 	addEmblem(bonus, emblems[heroId])
 	BondConfig.addBonus(bonus, bondLevel)
+	bonus.skin = Skins.bonus(heroId, skin)
 	return bonus
 end
 
--- Every hero's gear, emblem, and optional Bond bonus, by hero id. With `petPassive` (the equipped
+-- Every hero's gear, emblem, and optional Bond and skin bonus, by hero id. With `petPassive` (the equipped
 -- pet's, PetStats.equippedPassive) every hero in `heroes` gets it too, as in battle, so the power
 -- numbers count the pet (owner, 2026-12-13: a maxed pet is part of a maxed team's power).
 function EmblemStats.heroBonuses(
 	gear: { GearSave },
 	emblems: { [string]: string },
-	heroes: { [string]: { bondLevel: number? } }?,
+	heroes: { [string]: { bondLevel: number?, skin: string? } }?,
 	petPassive: { [string]: any }?
 ): { [string]: Bonus }
 	local bonuses = GearStats.bonuses(gear)
@@ -61,9 +64,14 @@ function EmblemStats.heroBonuses(
 	if heroes then
 		for heroId, hero in heroes do
 			local bonus = bonuses[heroId]
-			if bonus == nil and (petPassive or (hero.bondLevel and hero.bondLevel >= BondConfig.STAT_LEVEL)) then
+			local skin = Skins.bonus(heroId, hero.skin)
+			local bonded = hero.bondLevel and hero.bondLevel >= BondConfig.STAT_LEVEL
+			if bonus == nil and (petPassive or bonded or skin > 0) then
 				bonus = GearStats.emptyBonus()
 				bonuses[heroId] = bonus
+			end
+			if bonus then
+				bonus.skin = skin
 			end
 			if bonus and hero.bondLevel and hero.bondLevel >= BondConfig.STAT_LEVEL then
 				BondConfig.addBonus(bonus, hero.bondLevel)

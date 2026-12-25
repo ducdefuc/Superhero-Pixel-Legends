@@ -52,6 +52,7 @@ local UiIcons = {
 		SlagIron = "rbxassetid://125223410739679",
 		LiveWire = "rbxassetid://75974550407453",
 		ServoCore = "rbxassetid://95500699242827",
+		MaskShard = "rbxassetid://120394207370406",
 		OscorpIsotope = "rbxassetid://76379284013859",
 		-- Act 2.
 		VibraniumShard = "rbxassetid://92996703207388",
@@ -62,6 +63,7 @@ local UiIcons = {
 		PymDust = "rbxassetid://81492268801833",
 		TitaniumIngot = "rbxassetid://96758603396719",
 		TargetingChip = "rbxassetid://88566849601346",
+		ExtremisEmber = "rbxassetid://112572464751991",
 		RingFragment = "rbxassetid://128732586816903",
 	} :: { [string]: string },
 	-- The owner's dap-up, copied pixel for pixel (tools/ui/make_icons.py): Hero Bond buttons.

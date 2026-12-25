@@ -349,7 +349,7 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
 - **2026-12-09, Tank batch:** Gauntlet Titan (`GemCataclysm`, the owner's custom "Snap"), Giant
   Buster (`ReactorBarrier`), Stone Giant (`SeismicSlam`), Trunk King (`ThornLash`). Looks only.
 - **2026-12-09, five more:** Death Monger (`DaggerVolley`), Deathpool (`KatanaCyclone`), Metal Hero
-  (`PulseBarrage`), Dr Demice (`EmeraldHex`), Mad Robot (`AnnihilationRay`). Looks only, from the
+  (`PulseBarrage`), Dr Demise (`EmeraldHex`), Mad Robot (`AnnihilationRay`). Looks only, from the
   owner's concepts.
 - **2026-12-09, third batch:**
   - Oracle (`RadiantAegis`): the rule changed to a team buff.
@@ -421,18 +421,18 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
     and violet, a ring closes on the gem in his chest, a psionic eye opens in the sky, and three
     psionic waves almost as tall as the screen sweep the battlefield, a crushing crescent on each
     enemy they reach.
-  - Dr Demice (`EmeraldHex`): look kept as it is (the owner: good already, no Big rework); it now
+  - Dr Demise (`EmeraldHex`): look kept as it is (the owner: good already, no Big rework); it now
     reaches the whole screen.
   Details and tests: `HERO_KITS.md`, "Status", R7.
 - **2026-12-13, Big set pieces (Claude),** the owner's later request for the two heroes kept as
   they were:
-  - Dr Demice (`EmeraldHex`, Doom's Judgement): now Big. A green veil, the redrawn sheet's rune
+  - Dr Demise (`EmeraldHex`, Doom's Judgement): now Big. A green veil, the redrawn sheet's rune
     circle in the sky, the meteor falling out of it, a crown of fire and a ring of runes on the
     ground, and a pillar of green fire under every enemy on the screen.
   - Professor Magnet (`IronSphere`): now Big. A violet veil, magnetic waves across the screen,
     scrap pulled in from every edge into a giant sphere over the front enemies, which slams down
     and bursts.
-  Rules and numbers unchanged. Details and tests: `PLAN.md`, "Heroes: Big set pieces for Dr Demice
+  Rules and numbers unchanged. Details and tests: `PLAN.md`, "Heroes: Big set pieces for Dr Demise
   and Professor Magnet".
 
 All 88 heroes have their kits (2026-12-13). The later batches are in `HERO_KITS.md`, "Status". Codex

@@ -1,6 +1,6 @@
 --!strict
 -- The SHOP menu (docs/MONETIZATION.md, owner 2026-12-16), opened from the left rail's SHOP tile and
--- the + on the currency panel. Three tabs:
+-- the + on the currency panel. Three tabs, and LIMITED before them while a limited event runs (EventPage):
 -- - INFINITY GEMS: the balance, what Infinity Gems are for, and the five packs (the first buy of
 --   each doubled).
 -- - GAMEPASSES: a card per pass with its badge, what it does, BUY (OWNED once owned; VIP's opens the
@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
@@ -25,7 +26,9 @@ local VipConfig = require(ReplicatedStorage.Features.Shop.VipConfig)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
+local Rainbow = require(script.Parent.Parent.UI.Rainbow)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
+local EventPage = require(script.Parent.EventPage)
 local VipPage = require(script.Parent.VipPage)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -38,6 +41,10 @@ export type Callbacks = {
 	-- The server said whether paid random items are restricted for the player (PolicyService), so
 	-- other menus (the recruit menu's INFINITY tier) can hide them too.
 	onState: ((restricted: boolean) -> ())?,
+	-- A hero bought in LIMITED has joined (or reached `grade`, if they were there already).
+	onHero: (heroId: string, grade: number) -> (),
+	-- Why the server wouldn't sell something, while the shop is closed (the event screen's refill).
+	onRefused: (why: string) -> (),
 }
 
 type PackCard = {
@@ -55,17 +62,27 @@ type PassCard = {
 	gift: SuperheroTheme.ArcadeButton,
 }
 
+-- LIMITED's own tab: rainbow text always, and a rainbow around it while it's open.
+type LimitedTab = { button: SuperheroTheme.ArcadeButton, text: UIGradient, stroke: UIStroke, rim: UIGradient }
+
 export type ShopMenu = {
 	callbacks: Callbacks,
 	modal: SuperheroTheme.Modal,
 	remote: RemoteEvent?,
 	tab: string,
+	-- The tabs there are now (EventOffers.tabs), and their buttons.
+	tabIds: { string },
 	tabs: MoreKit.TabBar,
 	pages: { [string]: Frame },
 	balance: TextLabel,
 	packs: { [string]: PackCard },
 	passes: { [string]: PassCard },
 	vip: VipPage.VipPage,
+	event: EventPage.EventPage,
+	-- What only LIMITED shows: the rainbow around the window and on its title, and on the tab itself.
+	limitedRim: UIStroke,
+	limitedTitle: UIGradient,
+	limitedTab: LimitedTab?,
 	giftLayer: TextButton,
 	giftTitle: TextLabel,
 	giftList: ScrollingFrame,
@@ -75,14 +92,17 @@ export type ShopMenu = {
 	toastVersion: number,
 	view: PlayerView?,
 	restricted: boolean,
-	-- Real Robux prices read from Roblox, by "Pass:<id>", "Gift:<id>" or "Pack:<id>".
+	-- Real Robux prices read from Roblox, by "Pass:<id>", "Pack:<id>" or "Offer:<id>".
 	prices: { [string]: number },
 	gradients: { UIGradient },
 }
 
 local ShopMenu = {}
 
-local TAB_LABELS = { Infinity = "INFINITY GEMS", Passes = "GAMEPASSES", Vip = "VIP" }
+local TAB_LABELS = { [EventOffers.TAB] = "LIMITED", Infinity = "INFINITY GEMS", Passes = "GAMEPASSES", Vip = "VIP" }
+
+-- For asking whether an offer is on sale as a gift at all, before a player is picked.
+local NOBODY: EventOffers.Has = { skins = {}, heroes = {} }
 
 local function rainbow(): ColorSequence
 	return ColorSequence.new({
@@ -154,6 +174,13 @@ end
 
 local function price(menu: ShopMenu, key: string, fallback: number): number
 	return menu.prices[key] or fallback
+end
+
+-- What a gift is called: a pass or an event offer.
+local function giftName(id: unknown): string
+	local pass = ShopConfig.pass(id)
+	local offer = EventOffers.get(id)
+	return if pass then pass.name elseif offer then offer.name else "A GIFT"
 end
 
 local function wrapped(label: TextLabel): TextLabel
@@ -229,18 +256,74 @@ local function refresh(menu: ShopMenu)
 	end
 
 	menu.vip.refresh(view, price(menu, "Pass:VIP", ShopConfig.PASSES.VIP.price))
-	menu.tabs.setNotify(table.find(ShopConfig.TABS, "Vip") or 0, Passes.vipWaiting(view))
+	menu.event.refresh(view, function(offer: EventOffers.Offer): number
+		return price(menu, `Offer:{offer.id}`, offer.price)
+	end)
+	menu.tabs.setNotify(table.find(menu.tabIds, "Vip") or 0, Passes.vipWaiting(view))
 end
 
-local function showTab(menu: ShopMenu, tab: string)
+-- Shows `tab`, or the first one if it isn't there (LIMITED, once the event is over).
+local function showTab(menu: ShopMenu, wanted: string)
+	local tab = if table.find(menu.tabIds, wanted) then wanted else menu.tabIds[1]
 	menu.tab = tab
 	for name, page in menu.pages do
 		page.Visible = name == tab
 	end
-	menu.tabs.select(table.find(ShopConfig.TABS, tab) or 1)
+	menu.tabs.select(table.find(menu.tabIds, tab) or 1)
+	-- LIMITED has the rainbow around the window, on its title and around its tab, on dark metal where the
+	-- colors show, and the page goes on to the window's foot, where the toast needs a ground to stand on.
+	local limited = tab == EventOffers.TAB
+	menu.modal.titleLabel.Text = if limited then "LIMITED" else "SHOP"
+	local plaque = menu.modal.titleLabel.Parent :: ImageLabel
+	plaque.Image = if limited then UiIcons.Slices.Buttons.Slate else UiIcons.Slices.Buttons.Gold
+	menu.limitedTitle.Enabled = limited
+	menu.limitedRim.Enabled = limited
+	menu.toast.BackgroundTransparency = if limited then 0 else 1
+	if menu.limitedTab then
+		menu.limitedTab.stroke.Enabled = limited
+		menu.limitedTab.button.setPalette(MoreKit.PALETTES.Slate)
+	end
+	if limited then
+		menu.event.enter()
+	end
 	if tab == "Vip" then
 		menu.vip.focus()
 	end
+end
+
+-- Builds the row of tabs again if a limited event has begun or ended since. Returns whether it did.
+local function syncTabs(menu: ShopMenu): boolean
+	local ids = EventOffers.tabs()
+	if menu.tabs and #ids == #menu.tabIds then
+		return false
+	end
+	if menu.tabs then
+		menu.tabs.root:Destroy()
+	end
+	local labels = {}
+	for _, id in ids do
+		table.insert(labels, TAB_LABELS[id])
+	end
+	menu.tabIds = ids
+	menu.tabs = MoreKit.tabBar(
+		menu.modal.content,
+		labels,
+		UDim2.fromScale(0.11, 0.015),
+		UDim2.fromScale(0.78, 0.085),
+		function(index: number)
+			SoundPlayer.play("ui_tab")
+			showTab(menu, ids[index])
+		end
+	)
+	local limited = table.find(ids, EventOffers.TAB)
+	menu.limitedTab = nil
+	if limited then
+		local button = menu.tabs.buttons[limited]
+		local stroke = SuperheroTheme.stroke(button.root, COLORS.White, 3, Enum.ApplyStrokeMode.Border)
+		menu.limitedTab =
+			{ button = button, text = Rainbow.paint(button.label), stroke = stroke, rim = Rainbow.paint(stroke) }
+	end
+	return true
 end
 
 local function buildInfinity(menu: ShopMenu, page: Frame)
@@ -411,10 +494,10 @@ local function buildInfinity(menu: ShopMenu, page: Frame)
 	end
 end
 
-local function openGift(menu: ShopMenu, passId: string)
-	local pass = ShopConfig.PASSES[passId]
-	menu.giftPass = passId
-	menu.giftTitle.Text = `GIFT {pass.name} TO:`
+-- Picks who gets the gift `id` (a pass's, or an event offer's).
+local function openGift(menu: ShopMenu, id: string)
+	menu.giftPass = id
+	menu.giftTitle.Text = `GIFT {giftName(id)} TO:`
 	for _, child in menu.giftList:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -475,7 +558,7 @@ local function openGift(menu: ShopMenu, passId: string)
 			SoundPlayer.play("ui_click")
 			menu.giftLayer.Visible = false
 			if menu.remote then
-				menu.remote:FireServer("Gift", passId, player.UserId)
+				menu.remote:FireServer("Gift", id, player.UserId)
 			end
 		end)
 	end
@@ -693,7 +776,7 @@ local function buildGift(menu: ShopMenu, parent: Instance)
 	)
 	SuperheroTheme.text(
 		"Hint",
-		"PICK A PLAYER IN THIS SERVER. THE PASS IS THEIRS FOR GOOD.",
+		"PICK A PLAYER IN THIS SERVER. IT'S THEIRS FOR GOOD.",
 		COLORS.Muted,
 		UDim2.fromScale(0.05, 0.13),
 		UDim2.fromScale(0.9, 0.06),
@@ -760,6 +843,10 @@ local function loadPrices(menu: ShopMenu)
 	for passId, pass in ShopConfig.PASSES do
 		read(`Pass:{passId}`, pass.gamePassId, Enum.InfoType.GamePass)
 	end
+	for _, offer in EventOffers.LIST do
+		read(`Offer:{offer.id}`, offer.productId, Enum.InfoType.Product)
+	end
+	read("Refill", EventOffers.REFILL.productId, Enum.InfoType.Product)
 end
 
 local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
@@ -779,14 +866,34 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		SoundPlayer.play("battle_drop_special")
 		local pass = ShopConfig.pass(a)
 		tell(menu, `{if pass then pass.name else "PASS"} UNLOCKED!`, true)
+	elseif kind == "OfferGot" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		local given = if typeof(b) == "table" then b else {}
+		local offer = EventOffers.get(a)
+		local grade = tonumber(given.grade) or 0
+		if given.new or grade > 0 then
+			tell(menu, `{giftName(a)} IS {if given.new then "YOURS" else `NOW +{grade}`}!`, true)
+			if offer and offer.hero then
+				menu.callbacks.onHero(offer.hero, grade)
+			end
+		elseif offer and offer.hero then
+			local gems = SuperheroTheme.withCommas(tonumber(given.infinityGems) or 0)
+			tell(menu, `{giftName(a)} IS MAXED ALREADY: +{gems} INFINITY GEMS`, true)
+		else
+			local gems = SuperheroTheme.withCommas(tonumber(given.infinityGems) or 0)
+			tell(menu, `YOU HAD THE SKIN ALREADY: +{gems} INFINITY GEMS`, true)
+		end
+	elseif kind == "LuckGot" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		tell(menu, `+{tostring(a)} SUPER LUCK FIGHTS!`, true)
 	elseif kind == "GiftSent" then
 		SoundPlayer.play("battle_drop_special")
-		local pass = ShopConfig.pass(a)
-		tell(menu, `YOU GIFTED {if pass then pass.name else "A PASS"} TO {string.upper(tostring(b))}!`, true)
+		tell(menu, `YOU GIFTED {giftName(a)} TO {string.upper(tostring(b))}!`, true)
 	elseif kind == "GiftReceived" then
 		SoundPlayer.play("battle_drop_special")
-		local pass = ShopConfig.pass(a)
-		local name = if pass then pass.name else "A PASS"
+		local name = giftName(a)
 		local gems = if typeof(c) == "number" then c else 0
 		if gems > 0 then
 			tell(menu, `{string.upper(tostring(b))} GIFTED YOU {name}! YOU HAD IT: +{gems} INFINITY GEMS`, true)
@@ -815,7 +922,11 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		menu.vip.focus()
 	elseif kind == "Refused" then
 		SoundPlayer.play("ui_error")
-		showToast(menu, if typeof(a) == "string" then a else "CAN'T DO THAT RIGHT NOW", false)
+		local why = if typeof(a) == "string" then a else "CAN'T DO THAT RIGHT NOW"
+		showToast(menu, why, false)
+		if not menu.modal.shade.Visible then
+			menu.callbacks.onRefused(why)
+		end
 	end
 end
 
@@ -831,27 +942,29 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 
 	local menu: ShopMenu
 	local pages: { [string]: Frame } = {}
-	for _, name in ShopConfig.TABS do
+	for name in TAB_LABELS do
 		local page = MoreKit.frame(name, UDim2.fromScale(0, 0.12), UDim2.fromScale(1, 0.82), modal.content, 6)
 		page.Visible = false
 		pages[name] = page
 	end
-	local labels = {}
-	for _, name in ShopConfig.TABS do
-		table.insert(labels, TAB_LABELS[name])
-	end
+	pages[EventOffers.TAB].Size = UDim2.fromScale(1, 0.875)
 
 	menu = {
 		callbacks = callbacks,
 		modal = modal,
 		remote = remote,
-		tab = ShopConfig.TABS[1],
+		tab = "",
+		tabIds = {},
 		tabs = nil :: any,
 		pages = pages,
 		balance = nil :: any,
 		packs = {},
 		passes = {},
 		vip = nil :: any,
+		event = nil :: any,
+		limitedRim = nil :: any,
+		limitedTitle = nil :: any,
+		limitedTab = nil,
 		giftLayer = nil :: any,
 		giftTitle = nil :: any,
 		giftList = nil :: any,
@@ -864,16 +977,10 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		prices = {},
 		gradients = {},
 	}
-	menu.tabs = MoreKit.tabBar(
-		modal.content,
-		labels,
-		UDim2.fromScale(0.11, 0.015),
-		UDim2.fromScale(0.78, 0.085),
-		function(index: number)
-			SoundPlayer.play("ui_tab")
-			showTab(menu, ShopConfig.TABS[index])
-		end
-	)
+	menu.limitedTitle = Rainbow.paint(modal.titleLabel)
+	menu.limitedRim = SuperheroTheme.stroke(modal.panel.root, COLORS.White, 5)
+	local limitedRim = Rainbow.paint(menu.limitedRim)
+	syncTabs(menu)
 	buildInfinity(menu, pages.Infinity)
 	buildPasses(menu, pages.Passes)
 	menu.vip = VipPage.create(pages.Vip, {
@@ -891,6 +998,26 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 			end
 		end,
 	})
+	menu.event = EventPage.create(pages[EventOffers.TAB], {
+		buy = function(offerId: string)
+			local view = menu.view
+			local offer = EventOffers.get(offerId)
+			if offer and view and not EventOffers.owned(offer, view) and remote then
+				remote:FireServer("BuyOffer", offerId)
+			end
+		end,
+		gift = function(offerId: string)
+			-- Nothing to pick a player for while it can't be sold.
+			local offer = EventOffers.get(offerId)
+			local refusal = if offer then EventOffers.refusal(offer, NOBODY, nil, true) else nil
+			if refusal then
+				SoundPlayer.play("ui_error")
+				showToast(menu, refusal, false)
+			else
+				openGift(menu, offerId)
+			end
+		end,
+	})
 	buildGift(menu, modal.content)
 
 	menu.toast = SuperheroTheme.text(
@@ -902,6 +1029,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		modal.content,
 		{ strokeThickness = 2, zIndex = 30 }
 	)
+	menu.toast.BackgroundColor3 = COLORS.Ink
 	menu.toast.Visible = false
 
 	local function closeMenu()
@@ -928,16 +1056,39 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		for _, gradient in menu.gradients do
 			gradient.Offset = offset
 		end
+		local flow = Rainbow.flow(drift)
+		if menu.limitedTab then
+			menu.limitedTab.text.Color = flow
+			menu.limitedTab.rim.Color = flow
+		end
+		if menu.tab == EventOffers.TAB then
+			menu.limitedTitle.Color = flow
+			limitedRim.Color = flow
+			limitedRim.Rotation = drift * 360
+			menu.event.step(dt)
+		end
+	end)
+	-- A limited event that begins or ends while the shop is open brings its tab or takes it.
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if modal.shade.Visible and syncTabs(menu) then
+				menu.giftLayer.Visible = false
+				showTab(menu, menu.tab)
+				refresh(menu)
+			end
+		end
 	end)
 
 	loadPrices(menu)
-	showTab(menu, menu.tab)
+	showTab(menu, menu.tabIds[1])
 	refresh(menu)
 	return menu
 end
 
--- Opens the shop on `tab` ("Infinity", "Passes" or "Vip"; the last one shown if nil).
+-- Opens the shop on `tab` ("Event", "Infinity", "Passes" or "Vip"; the last one shown if nil).
 function ShopMenu.open(menu: ShopMenu, tab: string?)
+	syncTabs(menu)
 	showTab(menu, tab or menu.tab)
 	menu.giftLayer.Visible = false
 	refresh(menu)
@@ -945,6 +1096,14 @@ function ShopMenu.open(menu: ShopMenu, tab: string?)
 	menu.modal.panelScale.Scale = 0.92
 	TweenService:Create(menu.modal.panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	SoundPlayer.play("ui_modal_open")
+end
+
+-- LIMITED at the banner that sells this skin, once the shop is open on it.
+function ShopMenu.showSkin(menu: ShopMenu, skinId: string)
+	local offer = EventOffers.ofSkin(skinId)
+	if offer and menu.modal.shade.Visible and menu.tab == EventOffers.TAB then
+		menu.event.enter(offer.id)
+	end
 end
 
 function ShopMenu.close(menu: ShopMenu)
@@ -971,6 +1130,17 @@ end
 -- Whether paid random items are restricted for the player (true until the server says).
 function ShopMenu.restricted(menu: ShopMenu): boolean
 	return menu.restricted
+end
+
+-- SUPER LUCK's refill, which the event screen sells (RaidsMenu): the server checks and prompts it.
+function ShopMenu.buyRefill(menu: ShopMenu)
+	if menu.remote then
+		menu.remote:FireServer("BuyLuck")
+	end
+end
+
+function ShopMenu.refillPrice(menu: ShopMenu): number
+	return price(menu, "Refill", EventOffers.REFILL.price)
 end
 
 -- Opens the shop at `passId`'s card and makes it flash: a locked button elsewhere (3X, SKIP, EQUIP

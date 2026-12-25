@@ -884,7 +884,7 @@ function describeEffect(effect: Effect): string
 		else
 			local words = {}
 			for _, status in effect.list or {} do
-				table.insert(words, adjective(status))
+				table.insert(words, if status == "Burn" then "Burned" else adjective(status))
 			end
 			text = `it can't be {either(words, "or")}`
 		end

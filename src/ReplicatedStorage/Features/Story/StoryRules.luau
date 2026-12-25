@@ -366,11 +366,13 @@ local function payBasis(key: string, difficulty: Difficulty): (number, number, n
 	local act, chapter, stage = StoryDefinitions.find(key)
 	assert(act and chapter and stage, `no stage {key}`)
 	if act.number <= 1 then
-		return StoryConfig.RULES[difficulty].rewardScale, chapter.number, stage.level
+		return StoryConfig.RULES[difficulty].rewardScale,
+			math.min(chapter.number, StoryConfig.ORE_CHAPTERS),
+			stage.level
 	end
 	local steps = #StoryConfig.DIFFICULTIES
 	local before = steps * (act.number - 1) + (table.find(StoryConfig.DIFFICULTIES, difficulty) or 1) - 1
-	return before + placeInAct(act.number, stage), #StoryDefinitions.ACTS[1].chapters, levelsOf(1)[2]
+	return before + placeInAct(act.number, stage), StoryConfig.ORE_CHAPTERS, levelsOf(1)[2]
 end
 
 -- How many times act 1's Normal ore a stage pays that gives `times` the rest of that pay. Ore climbs in
@@ -378,7 +380,7 @@ end
 -- the last act on Nightmare.
 function StoryRules.oreTimes(times: number): number
 	local boss = StoryConfig.WIN_ORE[#StoryConfig.WIN_ORE]
-		+ (#StoryDefinitions.ACTS[1].chapters - 1) * StoryConfig.ORE_PER_CHAPTER
+		+ (StoryConfig.ORE_CHAPTERS - 1) * StoryConfig.ORE_PER_CHAPTER
 	local last = #StoryConfig.ACT_POWER * #StoryConfig.DIFFICULTIES
 	return 1 + (times - 1) * (StoryConfig.TOP_ORE / boss - 1) / (last - 1)
 end
@@ -446,7 +448,7 @@ function StoryRules.dropChances(enemyId: string, difficulty: Difficulty): { [str
 end
 
 -- The gear the chapter drops, worst rarity first: GearDefinitions' pieces whose `act` is the
--- chapter's number (the owner's nine item sheets are Act 1's nine chapters). Every one of them can
+-- chapter's number. Every one of them can
 -- drop on every stage of the chapter (owner, 2026-12-11).
 function StoryRules.chapterGear(act: number, chapter: number): { string }
 	local ids = {}
@@ -482,8 +484,13 @@ function StoryRules.enemiesIn(stage: Stage): { string }
 	return list
 end
 
--- What a chapter's stages should be, by its number (the owner's sketch; act 2's last chapter has
--- one stage and one elite less).
+-- What the stages of an act's last two chapters should be (StoryDefinitions.LAYOUTS). Their stories differ:
+-- act 1's chapter 9 has one elite, act 2's chapter 10 none.
+local LAST_CHAPTERS: { [number]: { [number]: string } } = {
+	{ [9] = "Gang", [10] = "Long" },
+	{ [9] = "Long", [10] = "Temple" },
+}
+-- What a chapter's stages should be, by its number (the owner's sketch).
 local function layoutFor(act: number, chapter: number): string
 	if chapter <= 3 then
 		return "Short"
@@ -492,7 +499,8 @@ local function layoutFor(act: number, chapter: number): string
 	elseif chapter <= 8 then
 		return "Long"
 	end
-	return if act == 1 then "Finale" else "TwinFinale"
+	local last = LAST_CHAPTERS[act]
+	return if last then last[chapter] or "Long" else "Long"
 end
 
 -- Everything in StoryDefinitions that breaks the owner's rules, as sentences (none if it's right):

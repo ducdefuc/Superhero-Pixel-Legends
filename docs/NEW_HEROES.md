@@ -1,6 +1,6 @@
 # New heroes: 28 more (88 to 116)
 
-**Status (2026-12-25): all 28 are built and tested on the `ui` branch (not merged into main): batches N1 (six heroes), N2 to N5 (four
+**Status (2026-12-25): all 28 are built and tested, and merged into main: batches N1 (six heroes), N2 to N5 (four
 each), N6 and N7 (three each). The owner approved all the kits and ascended names.**
 
 The owner sent the roster and the sheets on 2026-12-24: 17 of Act 2's villains and 11 new characters. Rarities and
@@ -351,7 +351,7 @@ All built 2026-12-24, in the same files as N1's.
 | How much damage a hero has dealt to each enemy: paid out when it falls, or by the ultimate | Yellowcoat |
 | A late hit that waits for the next wave (`delayedBlast.carries`): 1.5 s in, once all of it is in place | Ms. Wonder |
 
-Chapter 6's elite is `BarberElite` on `ui` too now, as on main (8561ace), so `VaspHero` is free for the hero.
+Chapter 6's elite is `BarberElite` (8561ace), so `VaspHero` is free for the hero.
 
 ### How N3 was tested (2026-12-24)
 
@@ -805,6 +805,9 @@ The sprite cutter (`tools/sprites/build.py`) has a new `"round"` option, used fo
   Story 1-9-7 on Hard and 2-9-5, Boss Rush, their own Origin Boss on Nightmare, the four raids, a party of four with two of the
   same hero, the three World Bosses, Infinite from wave 78 and a duel, with gear, a pet and full bonds. 6 seeds: 0 problems. Every
   form wins Story, the raids, Origin Boss and Infinite. Boss Rush is lost by nearly all of them, as by the 16 older heroes run beside them.
+- **After the merge into main (2026-12-25):** the same check, now on Story 1-10-6 and 2-10-4 (the chapter 9 split) and with Emperor
+  God on Hard: 2 seeds, 0 problems, every form beats him. All 55 ultimates also played at his four seals on the real screen:
+  no errors, and the seals shown matched the fight.
 - **On screen at 1x:** the four raids and four Origin Bosses on Nightmare, the three World Bosses, both stages, Boss Rush and Infinite,
   with teams that cover all 28: no errors or warnings, and nothing left behind after the fights.
 - **Clips:** 97 of them for the owner, in `build/hero_clips/` (git-ignored): each form's ultimate and passive, the 27 ascension
@@ -829,10 +832,10 @@ The sprite cutter (`tools/sprites/build.py`) has a new `"round"` option, used fo
 
 | Batch | Heroes | Status |
 |---|---|---|
-| N1 | Agent Sister, Arrow Apprentice, Red Protector, Elektri, Angry Woman, Quantum Light | Approved, built and tested 2026-12-24 on `ui` |
-| N2 | Barber, Snow Tempest, Whip Hero, Winged Juan (Rares) | Approved, built and tested 2026-12-24 on `ui` |
-| N3 | 7/11 Shield Hero, Ms. Wonder, Vasp Hero, Yellowcoat (Epics) | Approved, built and tested 2026-12-24 on `ui` |
-| N4 | Beatle Hero, Metal Monger, Phantom, Whirlgust (Epics) | Approved, built and tested 2026-12-24 on `ui` |
-| N5 | Aldich Kian, Fire Force, Klav, Radioactive Guy (Legendaries) | Approved, built and tested 2026-12-25 on `ui` |
-| N6 | Ezzkil Sten, Red Dynamo, Titanium Guy (Legendaries) | Approved, built and tested 2026-12-25 on `ui` |
-| N7 | Canto, Living Beam (Mythics), Sentri (Divine) | Approved, built and tested 2026-12-25 on `ui` |
+| N1 | Agent Sister, Arrow Apprentice, Red Protector, Elektri, Angry Woman, Quantum Light | Approved, built and tested 2026-12-24 |
+| N2 | Barber, Snow Tempest, Whip Hero, Winged Juan (Rares) | Approved, built and tested 2026-12-24 |
+| N3 | 7/11 Shield Hero, Ms. Wonder, Vasp Hero, Yellowcoat (Epics) | Approved, built and tested 2026-12-24 |
+| N4 | Beatle Hero, Metal Monger, Phantom, Whirlgust (Epics) | Approved, built and tested 2026-12-24 |
+| N5 | Aldich Kian, Fire Force, Klav, Radioactive Guy (Legendaries) | Approved, built and tested 2026-12-25 |
+| N6 | Ezzkil Sten, Red Dynamo, Titanium Guy (Legendaries) | Approved, built and tested 2026-12-25 |
+| N7 | Canto, Living Beam (Mythics), Sentri (Divine) | Approved, built and tested 2026-12-25 |

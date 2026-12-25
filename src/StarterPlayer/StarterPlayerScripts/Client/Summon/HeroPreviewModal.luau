@@ -1,6 +1,6 @@
 --!strict
 -- Comic-Tech Arcade Hero Details Inspector opened by clicking any hero in the Recruit Vault
--- (the LIMITED rivals, STANDARD's featured hero or its NEXT UP, or any row of SHOW ODDS).
+-- (LIMITED's heroes, STANDARD's featured hero or its NEXT UP, or any row of SHOW ODDS).
 -- Lets players inspect full stats (Lv.1 or Lv.100 Max), Base vs Ascended form & ultimate/passive
 -- abilities, rarity/role/origin, and live pull chance without leaving the Recruit Vault.
 

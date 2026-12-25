@@ -260,8 +260,8 @@ local REPLAY_PALETTE: ButtonPalette =
 local INSTANT_PALETTE: ButtonPalette =
 	{ top = COLORS.PurpleLight, mid = COLORS.Purple, deep = COLORS.PurpleDeep, text = COLORS.White }
 
--- Background zone display names, for chapters fought in two places: act 1's chapter 9 (Chinatown,
--- then the Oscorp lab) and act 2's (the Extremis lab, then the temple).
+-- What the map's pill calls a stage's own map (StoryDefinitions), for a chapter fought in two places. No
+-- chapter is since both acts' chapter 9 was split (2026-12-24).
 local ZONE_NAMES: { [string]: string } = {
 	Chinatown = "CHINATOWN",
 	OscorpLab = "OSCORP LAB",
@@ -274,9 +274,8 @@ local RARITY_LETTERS = { Mythic = "M", Legendary = "L", Epic = "E", Rare = "R" }
 local RARITY_RANK = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5, Divine = 6 }
 
 local ENEMY_SLOTS = 5
--- The most pieces a chapter drops: nine from its item sheet, and chapter 9 has a tenth (Reptile's
--- Scaly Plate, owner 2026-12-13). Chapters with fewer hide the rest.
-local GEAR_SLOTS = 10
+-- The most pieces a chapter drops. A chapter with fewer hides the rest.
+local GEAR_SLOTS = 8
 -- Each gear square's share of the strip's width, so GEAR_SLOTS of them and their gaps fit.
 local GEAR_GAP = 0.012
 local GEAR_WIDTH = (1 - GEAR_GAP * (GEAR_SLOTS - 1)) / GEAR_SLOTS
@@ -691,7 +690,7 @@ local function buildChapterCard(index: number, column: Frame, onSelect: () -> ()
 	-- Left vertical glow accent bar (bright gold when selected)
 	local accentBar = frame("AccentBar", COLORS.Steel, UDim2.fromScale(0, 0), UDim2.new(0, 4, 1, 0), root, 7)
 
-	-- Numbered chapter badge ("01".."09")
+	-- Numbered chapter badge ("01".."10")
 	local badge = frame("Badge", COLORS.White, UDim2.fromScale(0.032, 0.14), UDim2.fromScale(0.145, 0.64), root, 7)
 	SuperheroTheme.corner(badge, 3)
 	local badgeGrad = SuperheroTheme.gradient(badge, COLORS.CobaltLight, COLORS.CobaltDeep, 90)
@@ -835,7 +834,7 @@ local function buildMap(content: Frame): Map
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 10 }
 	)
 
-	-- Optional zone tag (for chapters with multiple arenas like Chinatown -> Oscorp Lab)
+	-- Optional zone tag (for a stage fought on its own map)
 	local zonePill =
 		frame("ZonePill", COLORS.Inset, UDim2.fromScale(0.605, 0.18), UDim2.fromScale(0.165, 0.64), titleBar, 10)
 	SuperheroTheme.corner(zonePill, 3)
@@ -1882,8 +1881,8 @@ local function refreshMap(menu: StoryMenu, pick: (key: string) -> ())
 	map.chapterBadge.Text = string.format("CH %02d", chapter.number)
 	map.title.Text = if chapter.playable then chapter.name else "???"
 
-	-- Show zone pill when a chapter switches arenas (e.g., Chapter 9: Chinatown vs Oscorp Lab).
-	local zoneName = if background then ZONE_NAMES[background] else nil
+	-- The zone pill shows when the chapter switches arenas for this stage.
+	local zoneName = if background and background ~= chapter.background then ZONE_NAMES[background] else nil
 	map.zonePill.Visible = zoneName ~= nil
 	if zoneName then
 		map.zoneText.Text = zoneName
@@ -2078,15 +2077,15 @@ local function refreshMap(menu: StoryMenu, pick: (key: string) -> ())
 				{ strokeThickness = 1.5, zIndex = 7 }
 			)
 		else
-			-- Goon stage: clean bold centered stage code
+			-- Goon stage: clean bold centered stage code, nearly edge to edge: "2-10-1" is long
 			SuperheroTheme.text(
 				"Label",
 				StoryDefinitions.label(key),
 				if cleared then COLORS.GoldLight elseif open then COLORS.White else COLORS.Muted,
-				UDim2.fromScale(0.08, 0.18),
-				UDim2.fromScale(0.84, 0.64),
+				UDim2.fromScale(0.01, 0.18),
+				UDim2.fromScale(0.98, 0.64),
 				plate,
-				{ strokeThickness = 2.2, zIndex = 6 }
+				{ strokeThickness = 1.5, zIndex = 6 }
 			)
 		end
 

@@ -1,29 +1,36 @@
 --!strict
--- Which art a hero shows: its ascended form's (`<id>_A` in SpriteSheets.heroes, cut from
--- src/assets/Ascended_Heroes with its build batch, docs/ASCENSION.md) once it ascends and that
--- form's sheet is uploaded, its base art otherwise.
+-- Which art a hero shows: its skin's while it wears one (Skins/SkinDefinitions), else its ascended
+-- form's (`<id>_A` in SpriteSheets.heroes, cut from src/assets/Ascended_Heroes with its build batch,
+-- docs/ASCENSION.md) once it ascends, its base art otherwise. Art that isn't uploaded never shows.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local SkinDefinitions = require(ReplicatedStorage.Features.Skins.SkinDefinitions)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 
 local HeroArt = {}
 
--- The id of the sprite set the hero shows: "<id>_A" for an ascended hero whose ascended sheet is
--- uploaded, else its own id.
-function HeroArt.id(heroId: string, ascended: boolean?): string
-	if ascended then
-		local id = heroId .. "_A"
-		local art = SpriteSheets.heroes[id]
-		if art and art.images[1] ~= "" then
-			return id
-		end
+local function uploaded(id: string): boolean
+	local art = SpriteSheets.heroes[id]
+	return art ~= nil and art.images[1] ~= ""
+end
+
+-- The id of the sprite set the hero shows: its skin's sheet, "<id>_A" for an ascended hero, else its
+-- own id.
+function HeroArt.id(heroId: string, ascended: boolean?, skin: string?): string
+	local worn = Skins.valid(heroId, skin)
+	if worn and uploaded(SkinDefinitions[worn].art) then
+		return SkinDefinitions[worn].art
+	end
+	if ascended and uploaded(heroId .. "_A") then
+		return heroId .. "_A"
 	end
 	return heroId
 end
 
-function HeroArt.of(heroId: string, ascended: boolean?): SpriteSheets.FighterSprite?
-	return SpriteSheets.heroes[HeroArt.id(heroId, ascended)]
+function HeroArt.of(heroId: string, ascended: boolean?, skin: string?): SpriteSheets.FighterSprite?
+	return SpriteSheets.heroes[HeroArt.id(heroId, ascended, skin)]
 end
 
 return HeroArt

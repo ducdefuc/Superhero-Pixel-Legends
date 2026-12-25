@@ -100,6 +100,11 @@ return function(t)
 		local recruit = { count = 10, banner = "Gold", pool = "Standard" }
 		expect.deepEqual(ResumeData.recruit(recruit), recruit)
 		expect.equal(ResumeData.recruit({ count = 10, banner = "Infinity", pool = "Standard" }), nil)
+		-- On LIMITED, with the banner it was started on: AUTO RECRUIT stops if another one is up.
+		local limited = { count = 10, banner = "Gold", pool = "Event", event = "EmperorGod" }
+		expect.deepEqual(ResumeData.recruit(limited), limited)
+		limited.event = "Nothing"
+		expect.equal(ResumeData.recruit(limited).event, nil)
 	end)
 	t.test("a recruit that isn't one is dropped", function()
 		expect.equal(ResumeData.recruit(nil), nil)

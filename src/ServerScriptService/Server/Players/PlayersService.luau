@@ -39,7 +39,7 @@ local function iconFor(data: SaveData, heroId: string?): CardIcon?
 	if heroId == nil or hero == nil or HeroDefinitions[heroId] == nil then
 		return nil
 	end
-	return { heroId = heroId, ascended = hero.ascended }
+	return { heroId = heroId, ascended = hero.ascended, skin = hero.skin }
 end
 
 -- The player's picture: the hero they picked, if it's still theirs, or their team's lead hero.
@@ -91,6 +91,7 @@ function PlayersService.heroCard(data: SaveData, heroId: string): CardHero?
 		level = hero.level,
 		grade = hero.grade,
 		ascended = hero.ascended,
+		skin = hero.skin,
 		bondLevel = hero.bondLevel or 1,
 		emblem = data.emblems[heroId],
 		gear = worn,

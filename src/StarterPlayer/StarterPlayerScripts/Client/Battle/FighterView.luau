@@ -17,6 +17,7 @@ local EnemyDefinitions = require(ReplicatedStorage.Features.Enemies.EnemyDefinit
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
@@ -313,8 +314,7 @@ local FighterView = { LATE_COLOR = LATE_COLOR }
 
 local function nameAndColor(info: FighterInfo): (string, Color3)
 	if info.side == "Hero" then
-		local definition = HeroDefinitions[info.defId]
-		return HeroStats.displayName(info.defId, info.ascended), definition.color
+		return HeroStats.displayName(info.defId, info.ascended), Skins.color(info.defId, info.skin)
 	end
 	local definition = EnemyDefinitions[info.defId]
 	return definition.name, definition.color
@@ -351,8 +351,8 @@ end
 
 local function fighterArt(info: FighterInfo): (FighterSprite?, boolean)
 	if info.side == "Hero" then
-		-- An ascended hero shows its ascended form once its sheet is uploaded (HeroArt).
-		return uploaded(HeroArt.of(info.defId, info.ascended)), false
+		-- Its skin's, or its ascended form's once that sheet is uploaded (HeroArt).
+		return uploaded(HeroArt.of(info.defId, info.ascended, info.skin)), false
 	end
 	return FighterView.enemyArt(info.defId)
 end

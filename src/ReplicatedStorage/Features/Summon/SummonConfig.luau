@@ -2,6 +2,20 @@
 -- Numbers for summoning heroes with gems: the standard banner's prices and odds, the pity counter,
 -- what duplicates turn into and the free recruits a new player starts with.
 
+export type EventBanner = {
+	-- Its dates in LimitedEvents, and the showcase SummonBanners draws for it.
+	id: string,
+	title: string,
+	-- Under the title.
+	line: string,
+	-- The only heroes it has of these rarities. The other rarities have all of Standard's.
+	only: { [string]: { string } },
+	-- How many times its tier's chance these rarities have. Rare gives up the difference.
+	boost: { [string]: number },
+	-- While it runs, its heroes can't be recruited on Standard or for free.
+	exclusive: boolean,
+}
+
 local SummonConfig = {
 	-- The reference game's standard banner (owner's recording, 2026-12-13; was 60 and 600).
 	COST_ONE = 100,
@@ -84,19 +98,30 @@ local SummonConfig = {
 		INTERVAL = 20 * 60,
 		RATE_UP_CHANCE = 0.5,
 	},
-	-- Limited 2-week dual-Mythic Event banner: 50/50 between the two featured Mythics whenever
-	-- Mythic hits. While active, these heroes are excluded from Standard and Free pulls; once the 2
-	-- weeks end, they automatically join Standard's Mythics and its featured rotation.
-	-- Change `startTime` to the exact UTC launch timestamp when releasing.
-	EVENT_BANNER = {
-		id = "AsgardianRivals",
-		title = "ASGARDIAN RIVALS",
-		subtitle = "LIMITED BANNER — 2 WEEKS • 50/50 MYTHIC SPLIT",
-		heroes = { "ThunderHero", "Hellene" },
-		startTime = DateTime.fromUniversalTime(2026, 12, 13, 0, 0, 0).UnixTimestamp,
-		duration = 14 * 24 * 60 * 60,
-		exclusive = true,
-	},
+	-- The LIMITED tab's banners, one after another (SummonOdds.eventBanner): each takes over the second
+	-- it starts, and the last one stays up as ended until the next. Their dates are in LimitedEvents.
+	EVENT_BANNERS = {
+		-- Two Mythics share every Mythic, 50/50, and can't be recruited anywhere else until it ends.
+		-- Then they join Standard's Mythics and its featured rotation.
+		{
+			id = "AsgardianRivals",
+			title = "ASGARDIAN RIVALS",
+			line = "LIMITED MYTHIC BANNER",
+			only = { Mythic = { "ThunderHero", "Hellene" } },
+			boost = {},
+			exclusive = true,
+		},
+		-- docs/EMPEROR_GOD.md, the EMPEROR GOD event's banner: Dr Demise is every Divine, at double the Divine chance. He keeps his
+		-- usual chance on Standard, so nobody loses anything.
+		{
+			id = "EmperorGod",
+			title = "DR DEMISE",
+			line = "LIMITED: EVERY DIVINE YOU RECRUIT IS HIM",
+			only = { Divine = { "DrDemice" } },
+			boost = { Divine = 2 },
+			exclusive = false,
+		},
+	} :: { EventBanner },
 	-- The pulls a summon can be (1, 10 or 50).
 	COUNTS = { 1, 10, 50 },
 

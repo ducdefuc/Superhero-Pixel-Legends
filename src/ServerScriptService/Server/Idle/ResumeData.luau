@@ -10,7 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local IdleConfig = require(ReplicatedStorage.Features.Idle.IdleConfig)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
-local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
+local RaidsRules = require(ReplicatedStorage.Features.Raids.RaidsRules)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
@@ -22,7 +22,8 @@ export type StoryAuto = "Next" | "Repeat"
 export type Story = { key: string, difficulty: string, auto: StoryAuto }
 -- `squad` nil: the player's active team.
 export type Raid = { id: string, difficulty: string, squad: { string }? }
-export type Recruit = { count: number, banner: string, pool: string }
+-- `event`: the LIMITED banner it was started on. AUTO RECRUIT stops if another one is up by then.
+export type Recruit = { count: number, banner: string, pool: string, event: string? }
 export type Resume = {
 	-- os.time() when the rejoin was asked for.
 	at: number,
@@ -70,7 +71,7 @@ function ResumeData.raid(save: SaveData, run: RaidsProgress.Run): Raid?
 	end
 	return {
 		id = run.boss.id,
-		difficulty = RaidsConfig.DIFFICULTIES[run.difficulty],
+		difficulty = RaidsRules.tierName(run.difficulty),
 		squad = if run.useActiveTeam then nil else table.clone(run.squad),
 	}
 end
@@ -94,7 +95,13 @@ function ResumeData.recruit(value: unknown): Recruit?
 	then
 		return nil
 	end
-	return { count = count, banner = banner, pool = pool }
+	local event: string? = nil
+	for _, limited in SummonConfig.EVENT_BANNERS do
+		if recruit.event == limited.id then
+			event = limited.id
+		end
+	end
+	return { count = count, banner = banner, pool = pool, event = event }
 end
 
 local function readStory(value: unknown): Story?

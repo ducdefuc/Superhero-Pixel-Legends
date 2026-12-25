@@ -94,6 +94,6 @@ end
 -- Gecko is a Mutant. Compare the all-Skill squad with one Rare Tech swap.
 for _, id in { "ArrowHero", "GalaxyLord", "ZapperHero", "RocketVermin", "RedSkeleton" } do
 	ids[3] = id
-	table.insert(results.matchup, check("1-9-5", 32))
+	table.insert(results.matchup, check("1-10-2", 32))
 end
 return results

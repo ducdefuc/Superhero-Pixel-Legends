@@ -10,6 +10,7 @@ local BondConfig = require(ReplicatedStorage.Features.Bond.BondConfig)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local RaidsDefinitions = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
@@ -300,8 +301,9 @@ function RewardsProgress.measure(data: SaveData, measure: string): number
 	elseif measure == "raidBosses" or measure == "raidTop" then
 		local floor = if measure == "raidTop" then RewardsConfig.RAID_TOP else 1
 		local count = 0
-		for _, best in if data.raids then data.raids.highest else {} do
-			if best >= floor then
+		-- The ladder's bosses only: an event's boss is in the same table (RaidsDefinitions.EVENTS).
+		for _, boss in if data.raids then RaidsDefinitions.BOSSES else {} do
+			if (data.raids.highest[boss.id] or 0) >= floor then
 				count += 1
 			end
 		end

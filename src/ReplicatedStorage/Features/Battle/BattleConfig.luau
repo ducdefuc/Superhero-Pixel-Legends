@@ -180,7 +180,7 @@ local BattleConfig = {
 	-- 370.6k to 134, 618.5k to 149, 654.2k to 156, 939.5k to 159 and 992.7k to 164. The bands keep
 	-- the start (waves 1 to 39) as before, ease the middle and steepen from wave 115. Headless runs
 	-- from wave 1, AUTO on, two retries per checkpoint, of the proper squad (Gauntlet Titan, Athena,
-	-- Dr Demice, Oracle), the wave it got stuck at:
+	-- Dr Demise, Oracle), the wave it got stuck at:
 	--   4 Rare heroes at level 1 (1,806 power): 35-38
 	--   the squad at level 1 (3,051): 49
 	--   level 25, grade 1 (15,956): 77-79

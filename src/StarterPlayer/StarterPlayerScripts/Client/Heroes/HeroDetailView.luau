@@ -4,6 +4,7 @@
 -- - Hero-colored diagonal comic spotlight slab behind large full-body pixelated hero artwork
 -- - BASE FORM / ASCENDED form switcher (Ascended previews the locked silhouette and the +10% until
 --   the hero ascends: docs/ASCENSION.md)
+-- - SKINS under the hero, for one that has any (SkinsModal); the page takes the worn skin's art and color
 -- - Left column: rarity badge, hero name, class/origin/range/grade specs (tapping the origin opens
 --   the origins ring), ULTIMATE card, REMOVE/EQUIP
 -- - Right column: LV & XP bar, STATS (with the hero's gear and emblem) with green NEXT LEVEL +delta
@@ -28,6 +29,7 @@ local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local Origins = require(ReplicatedStorage.Features.Origins.Origins)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local TeamUpDefinitions = require(ReplicatedStorage.Features.TeamUps.TeamUpDefinitions)
@@ -111,6 +113,8 @@ export type Callbacks = {
 	onLevelUp: (heroId: string) -> (),
 	-- ASCEND was pressed on a hero that isn't ascended: open the ASCEND popup (AscendModal).
 	onAscend: (heroId: string) -> (),
+	-- SKINS was pressed, on a hero that has any: open the SKINS popup (SkinsModal).
+	onOpenSkins: (heroId: string) -> (),
 	onClose: () -> (),
 	-- The hero's origin was tapped: show the origins ring on it.
 	onShowOrigin: (origin: Origins.Origin) -> (),
@@ -200,6 +204,7 @@ export type HeroDetailView = {
 	-- Center spotlight
 	heroImage: ImageLabel,
 	heroScale: UIScale,
+	skinsButton: SuperheroTheme.ArcadeButton,
 	ascendOverlay: Frame,
 	-- Right stats, gear & actions
 	levelLabel: TextLabel,
@@ -316,7 +321,7 @@ local function showToast(detail: HeroDetailView, message: string)
 end
 
 -- Plays a punchy comic Ult Cut-in slam & flash on the tilted banner behind the hero
--- whenever opening Hero Detail or switching between BASE FORM and ASCENDED.
+-- whenever opening Hero Detail, switching between BASE FORM and ASCENDED or changing its skin.
 local function playBannerSlam(detail: HeroDetailView)
 	SoundPlayer.play("prog_banner_slam")
 	detail.slashSlab.Size = UDim2.fromScale(0.06, 1.5)
@@ -421,6 +426,10 @@ local function refresh(detail: HeroDetailView)
 	local ascendedPreview = detail.form == "Ascended"
 	-- The ascended form not unlocked yet: a silhouette and what ascending would add.
 	local lockedPreview = ascendedPreview and not ascended
+	-- The worn skin, and the hero's color in it.
+	local skin = if hero then hero.skin else nil
+	local heroColor = Skins.color(heroId, skin)
+	detail.skinsButton.root.Visible = #Skins.of(heroId) > 0
 
 	-- Form toggle tab visuals
 	detail.baseTab.setPalette(if not ascendedPreview then PAL_FORM_ACTIVE else PAL_BACK)
@@ -428,8 +437,8 @@ local function refresh(detail: HeroDetailView)
 	detail.ascendTab.setIcon(if ascended then UiIcons.Check else UiIcons.Lock)
 
 	-- Dynamic comic Ult-banner palette (hero signature color for Base Form, electric cosmic purple for Ascended!)
-	local slabColor = if ascendedPreview then COLORS.Purple else def.color
-	local accentColor = if ascendedPreview then COLORS.PurpleLight else def.color:Lerp(COLORS.GoldLight, 0.55)
+	local slabColor = if ascendedPreview then COLORS.Purple else heroColor
+	local accentColor = if ascendedPreview then COLORS.PurpleLight else heroColor:Lerp(COLORS.GoldLight, 0.55)
 	local secondarySpark = if ascendedPreview then COLORS.CyanLight else COLORS.GoldLight
 	detail.slashGradient.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, slabColor:Lerp(COLORS.Ink, 0.52)),
@@ -472,7 +481,7 @@ local function refresh(detail: HeroDetailView)
 	-- What the hero wears, its Bond passive, the equipped pet's passive and, on the team with its
 	-- partner, its team-up count in its stats, as in battle (only a recruited hero wears anything).
 	local bondLevel = if hero then hero.bondLevel or 1 else 1
-	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel) else nil
+	local gear = if isOwned then EmblemStats.heroBonus(view.gear, view.emblems, heroId, bondLevel, skin) else nil
 	local petPassive = nil
 	for _, pet in view.pets do
 		if pet.id == view.equippedPet then
@@ -486,7 +495,7 @@ local function refresh(detail: HeroDetailView)
 		then `ASCENDED {string.upper(def.role)}  •  NEW FORM`
 		elseif ascendedPreview then `ASCENDED {string.upper(def.role)}  •  {rangeText}`
 		else `{string.upper(def.role)}  •  {rangeText}`
-	detail.subLabel.TextColor3 = if ascendedPreview then COLORS.PurpleLight else def.color:Lerp(COLORS.White, 0.35)
+	detail.subLabel.TextColor3 = if ascendedPreview then COLORS.PurpleLight else heroColor:Lerp(COLORS.White, 0.35)
 
 	detail.specClass.Text = string.upper(def.role)
 	detail.specOrigin.Text = string.upper(def.origin)
@@ -539,12 +548,12 @@ local function refresh(detail: HeroDetailView)
 
 	-- Center Hero Spotlight
 	-- The ascended preview shows the ascended form (HeroArt: its sheet once its build batch has cut it,
-	-- the base art until then).
-	local art = HeroArt.of(heroId, ascendedPreview)
+	-- the base art until then). A worn skin shows instead, except over a form still locked.
+	local art = HeroArt.of(heroId, ascendedPreview, if lockedPreview then nil else skin)
 	local img = if art then art.card.image else ""
 	detail.heroImage.Image = img
 	detail.heroImage.BackgroundTransparency = if img == "" then 0 else 1
-	detail.heroImage.BackgroundColor3 = def.color
+	detail.heroImage.BackgroundColor3 = heroColor
 	-- Unused Secret and Divine copies wait in the BAG; the team button goes there.
 	local inBag = view.heroItems[heroId] or 0
 	if lockedPreview or (not isOwned and inBag == 0) then
@@ -1356,6 +1365,18 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 	local heroScale = Instance.new("UIScale")
 	heroScale.Parent = heroImage
 
+	-- SKINS, under the hero's feet (shown for a hero that has any).
+	local skinsButton = SuperheroTheme.arcadeButton({
+		name = "SkinsButton",
+		text = "SKINS",
+		position = UDim2.fromScale(0.5, 1),
+		size = UDim2.fromScale(0.56, 0.092),
+		anchor = Vector2.new(0.5, 1),
+		parent = stage,
+		palette = PAL_FORM_ACTIVE,
+		zIndex = 9,
+	})
+
 	-- Ascended silhouette lock overlay (visible when previewing ASCENDED form!)
 	local ascendOverlay = Instance.new("Frame")
 	ascendOverlay.Name = "AscendOverlay"
@@ -1747,6 +1768,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		teamButton = teamButton,
 		heroImage = heroImage,
 		heroScale = heroScale,
+		skinsButton = skinsButton,
 		ascendOverlay = ascendOverlay,
 		levelLabel = levelLabel,
 		xpText = xpText,
@@ -1822,6 +1844,11 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		local heroId = detail.heroId
 		if heroId and detail.view and detail.view.heroes[heroId] then
 			callbacks.onOpenBond(heroId)
+		end
+	end)
+	skinsButton.root.Activated:Connect(function()
+		if detail.heroId then
+			callbacks.onOpenSkins(detail.heroId)
 		end
 	end)
 	levelUpButton.root.Activated:Connect(function()
@@ -1913,10 +1940,17 @@ function HeroDetailView.isOpen(detail: HeroDetailView): boolean
 end
 
 function HeroDetailView.sync(detail: HeroDetailView, view: PlayerView, draftTeam: { string })
+	local heroId = detail.heroId
+	local before = if detail.view and heroId then detail.view.heroes[heroId] else nil
+	local now = if heroId then view.heroes[heroId] else nil
 	detail.view = view
 	detail.draftTeam = draftTeam
 	if detail.root.Visible then
 		refresh(detail)
+		-- It put a skin on or took it off: the new look slams in.
+		if before and now and before.skin ~= now.skin then
+			playBannerSlam(detail)
+		end
 	end
 end
 

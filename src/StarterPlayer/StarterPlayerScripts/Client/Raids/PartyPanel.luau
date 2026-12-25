@@ -34,7 +34,7 @@ local me = Players.LocalPlayer.UserId
 local Panel = {}
 
 type Member = { userId: number, name: string, pet: BattleTypes.BattlePet?, ready: boolean, auto: boolean }
-type Spot = { slot: number, ownerId: number, heroId: string, ascended: boolean?, level: number }
+type Spot = { slot: number, ownerId: number, heroId: string, ascended: boolean?, skin: string?, level: number }
 export type Party = {
 	id: number,
 	leader: number,
@@ -56,6 +56,7 @@ local BOSS_ACCENTS: { [string]: Color3 } = {
 	RaidMadRobot = Color3.fromRGB(246, 72, 92),
 	RaidGauntletTitan = Color3.fromRGB(198, 92, 255),
 	RaidDrDemise = Color3.fromRGB(54, 236, 126),
+	EmperorGodBoss = Color3.fromRGB(255, 196, 64),
 }
 
 local FIGHT_PALETTE: Theme.ButtonPalette = {
@@ -354,13 +355,21 @@ function Panel.invite(layer: Frame, p: Party, join: () -> ()): Frame
 end
 
 function Panel.configure(root: Frame, p: Party, data: Data.PlayerView, send: Send)
-	for i, boss in Defs.BOSSES do
+	-- The four raids, under the event's boss while he can be fought (or the party is on him already).
+	local bosses = table.clone(Defs.BOSSES)
+	local chosen = Defs.byId[p.boss]
+	local guest = Rules.eventBoss() or (if chosen and chosen.event then chosen else nil)
+	if guest then
+		table.insert(bosses, 1, guest)
+	end
+	local pitch = 0.984 / #bosses
+	for i, boss in bosses do
 		local accent = bossAccent(boss.id)
 		local frame = Chrome.armorFrame({
 			parent = root,
 			name = boss.id,
-			position = scale(0.010, 0.016 + (i - 1) * 0.246),
-			size = scale(0.980, 0.220),
+			position = scale(0.010, 0.016 + (i - 1) * pitch),
+			size = scale(0.980, pitch - 0.026),
 			sliceId = Chrome.bossFrameId(boss.id),
 			sliceScale = 0.68,
 			insetPixels = 7,
@@ -381,6 +390,7 @@ function Panel.configure(root: Frame, p: Party, data: Data.PlayerView, send: Sen
 			strokeThickness = 1.2,
 			zIndex = 8,
 		})
+		-- An event boss's SUPER LUCK isn't here: it's solo only.
 		for j, diff in Config.DIFFICULTIES do
 			local open = Rules.open(data.raids, boss.id, j)
 			local selected = p.boss == boss.id and p.difficulty == diff
@@ -625,7 +635,7 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 				strokeThickness = 1.2,
 				zIndex = 8,
 			})
-			local art = HeroArt.of(slot.heroId, slot.ascended)
+			local art = HeroArt.of(slot.heroId, slot.ascended, slot.skin)
 			local icon = UI.image(tile, "Portrait", if art then art.icon.image else "", 0.04, 0.28, 0.36, 0.66)
 			if icon.Image == "" then
 				Kit.showArt(icon, slot.heroId, true, false)
