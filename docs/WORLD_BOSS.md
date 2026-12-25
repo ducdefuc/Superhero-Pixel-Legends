@@ -218,6 +218,7 @@ The World Boss's is lower because his fight is long and his ramp doubles it by 5
 | Rule | Number |
 |---|---|
 | The ramp | +50% of his starting damage every 5 s, added up (since 2026-12-22; was +25% every 10 s) |
+| Hit caps | A hero's cap on a single hit (Titanium Guy's Built Different, 8% of his max HP) follows a quarter of the ramp: +1% every 5 s (2026-12-25) |
 | The twist | at 40 fight seconds |
 | The cap | 180 fight seconds |
 | His attack | 20x his base (58) at 30,000 power, times his multiple, through `BossScaling.forPower` with the team's power |

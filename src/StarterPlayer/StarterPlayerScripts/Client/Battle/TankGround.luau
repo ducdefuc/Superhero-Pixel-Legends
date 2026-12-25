@@ -46,6 +46,74 @@ function TankGround.plant(scene: FX.Scene): Frame
 	return layer
 end
 
+-- Red Protector's planted shield. It blocks from the cast on, before it has landed, so its place
+-- (which counts the hits it has left) is made at the cast: a new one takes the place of his last, and
+-- a cleared wave takes it away with the rest.
+local shieldName = "PlantedShield"
+local LEFT = "HitsLeft"
+function TankGround.arm(scene: FX.Scene, hits: number): Frame
+	for _, child in scene.groundLayer:GetChildren() do
+		if child:GetAttribute(tag) == scene.source and child:GetAttribute(LEFT) then
+			child:Destroy()
+		end
+	end
+	local layer = FX.holder(scene.groundLayer, tag, 180)
+	layer:SetAttribute(tag, scene.source)
+	layer:SetAttribute(LEFT, hits)
+	if scene.waveOver then
+		SceneClock.delay(1.55, layer.Destroy, layer)
+	end
+	return layer
+end
+
+-- It lands at `spot` in the place `arm` made, with a pip over it for each hit it still blocks. One
+-- that has blocked them all on its way doesn't stand up.
+function TankGround.shield(layer: Frame, piece: FX.Piece, pip: FX.Piece, spot: UDim2)
+	local left = layer:GetAttribute(LEFT) :: number
+	if layer.Parent == nil or left <= 0 then
+		layer:Destroy()
+		return
+	end
+	local shield = FX.image(shieldName, piece, 2, layer)
+	shield.AnchorPoint = feet
+	shield.Position = spot
+	FX.grow(shield, 1.4, 1, 0.12, Enum.EasingStyle.Back)
+	for i = 1, left do
+		local dot = FX.image("Pip" .. i, pip, 3, layer)
+		dot.Size = UDim2.fromScale(pip.size.X.Scale * 0.34, pip.size.Y.Scale * 0.34)
+		dot.Position = spot
+			+ UDim2.fromScale(
+				(i - (left + 1) / 2) * pip.size.X.Scale * 0.32,
+				-piece.size.Y.Scale - pip.size.Y.Scale * 0.2
+			)
+	end
+end
+
+-- The shield of hero `source` blocked a hit and has `left` more in it.
+function TankGround.block(ground: Frame, source: number, left: number)
+	for _, child in ground:GetChildren() do
+		if child:GetAttribute(tag) ~= source or child:GetAttribute(LEFT) == nil then
+			continue
+		end
+		child:SetAttribute(LEFT, left)
+		local shield = child:FindFirstChild(shieldName)
+		if shield == nil then
+			continue
+		end
+		local dot = child:FindFirstChild("Pip" .. (left + 1))
+		if dot then
+			dot:Destroy()
+		end
+		if left <= 0 then
+			child:Destroy()
+		else
+			local art = shield :: ImageLabel
+			art.Rotation = -14
+			FX.tween(art, 0.25, { Rotation = 0 }, Enum.EasingStyle.Back)
+		end
+	end
+end
+
 function TankGround.spikes(h: Frame, p: { [string]: FX.Piece }, spots: { FX.Spot }, step: number)
 	for i, spot in spots do
 		FX.rise(

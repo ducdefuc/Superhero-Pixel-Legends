@@ -95,6 +95,7 @@ pictures are for menus and keep their full resolution.
      its neighbours (even at `dilate` 0) can be `{"parts": [...], "box": [x0, y0, x1, y1]}`: only
      those parts' pixels inside that box on the sheet (The Above All's pillars and targets, 2026-12-14).
      `effect` and `hitEffect` take a box too (Whip Hero's spark, cut free of the whip's handle).
+     `"round": true` beside the box keeps only its oval (Canto's rings, cut out of their trails).
    - `icon` and `card`: only if the sheet has its own; otherwise they're made from the first idle
      pose.
    - `effectsSheet` (a redrawn hero whose ultimate still uses its old pieces, 2026-12-12):

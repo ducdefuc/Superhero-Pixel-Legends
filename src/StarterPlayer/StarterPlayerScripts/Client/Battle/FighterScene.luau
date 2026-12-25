@@ -33,14 +33,28 @@ export type Spot = {
 	height: number,
 	root: Frame?,
 	boss: boolean?,
+	-- None while another fighter holds it (Borrowed Armor), so a scene leaves it where it hangs.
 	body: Frame?,
 	overhead: Frame?,
+	-- The live root is drawn the other way round from the scene (the rival's side of a duel).
+	flipped: boolean?,
+	-- A hero's class ("Tank", "Fighter", "Range" or "Support").
+	role: string?,
 }
 -- One hit of the ultimate, in the order the battle dealt them. land shows it (damage number, HP,
 -- stun) and does nothing the second time. `suit`: the suit it drew, for an ultimate whose hits draw
 -- one (Gamble's cards: "Hearts", "Diamonds", "Clubs" or "Spades").
 export type ReturnHeal = { spot: Spot, show: () -> () }
-export type Hit = { restore: ReturnHeal?, spot: Spot, target: number, suit: string?, pass: number?, land: () -> () }
+-- `damage`: what it did, for an ultimate that draws a hit by its size (Liquidation).
+export type Hit = {
+	restore: ReturnHeal?,
+	spot: Spot,
+	target: number,
+	suit: string?,
+	pass: number?,
+	damage: number?,
+	land: () -> (),
+}
 
 export type Flyer = { frame: Frame, picture: ImageLabel }
 
@@ -61,7 +75,8 @@ export type Scene = {
 	heroFront: UDim2,
 	-- A point on the hero in his ultimate pose, `at` his widths across and heights up from his feet.
 	onHero: (at: Vector2) -> UDim2,
-	poses: { idle: Pose, attack: Pose, ultimate: Pose },
+	-- (`down`: how he lies when he has fallen, for one who drops onto the enemies himself.)
+	poses: { idle: Pose, attack: Pose, ultimate: Pose, down: Pose? },
 	hits: { Hit },
 	-- The enemies the hits go to, each once, in the order of their first hit (Hit.target is the
 	-- index here).
@@ -95,6 +110,40 @@ export type Scene = {
 	-- Throws target number `index`'s picture back along the line, `distance` of its widths (Shield
 	-- Charge's knockback if left out), and slides it back to its place (FighterView.knockBack).
 	knockBack: (index: number, distance: number?) -> (),
+}
+
+-- What an ultimate that goes on after its cast needs of its hero each time the battle says something
+-- about it (UltimateCatalog's LASTING and BLASTS; BattleView and DuelMenu each fill it in).
+export type Later = {
+	source: number,
+	-- What happened: the FighterProc's cue, "Blast" (a DelayedBlast) or the flock's stage (Wingmen).
+	stage: string,
+	count: number?,
+	bird: number?,
+	-- The enemies it happens to.
+	spots: { Spot },
+	-- Whose attack it came with (High Five).
+	origin: Spot?,
+	-- The last of its ticks (a pool's).
+	final: boolean?,
+	-- Every enemy in place now.
+	line: () -> { Spot },
+	pieces: { [string]: Piece },
+	hero: Spot,
+	pose: Pose?,
+	-- His feet now, and hiding him while a copy flies.
+	home: () -> UDim2,
+	setHidden: (hidden: boolean, flyer: Flyer?) -> (),
+	impact: (focus: UDim2) -> (),
+	alive: boolean,
+	-- Drags the first enemy in front of him and holds it there, or lets it go (Borrowed Armor).
+	hold: (on: boolean) -> (),
+	-- Makes the enemies it happens to nearly black, or shows them as they are again (Rolling Blackout).
+	dim: (on: boolean) -> (),
+	-- The hero punches once (Perpetual Motion).
+	strike: () -> (),
+	-- What the attacker it came from shoots with, if it shoots (No-Fly Zone).
+	shot: Piece?,
 }
 
 local FighterScene = {}
@@ -141,6 +190,21 @@ function FighterScene.middle(spots: { Spot }): UDim2
 	return UDim2.fromScale(x / #spots, y / #spots)
 end
 
+-- Where a line of enemies stands: its left end, its right end and the height of its feet (where they
+-- line up, if there are none).
+function FighterScene.span(spots: { Spot }, hero: Spot): (number, number, number)
+	if #spots == 0 then
+		return 0.6, 0.85, hero.feet.Y.Scale
+	end
+	local left, right, floor = math.huge, -math.huge, 0
+	for _, spot in spots do
+		left = math.min(left, spot.feet.X.Scale)
+		right = math.max(right, spot.feet.X.Scale)
+		floor += spot.feet.Y.Scale / #spots
+	end
+	return left, right, floor
+end
+
 -- The hero and the other living heroes: who a team heal, shield or boost reaches.
 function FighterScene.living(scene: Scene): { Spot }
 	local list = { scene.hero }
@@ -155,6 +219,16 @@ function FighterScene.on(spot: Spot, at: Vector2): UDim2
 	return UDim2.fromScale(spot.feet.X.Scale + spot.width * at.X, spot.feet.Y.Scale - spot.height * at.Y)
 end
 
+-- Whether the fighter is still up (a fallen one's bars are gone).
+function FighterScene.standing(spot: Spot): boolean
+	local root = spot.root
+	if root == nil then
+		return true
+	end
+	local plate = spot.overhead or root:FindFirstChild("Overhead")
+	return root.Parent ~= nil and not (plate and plate:IsA("GuiObject") and not plate.Visible)
+end
+
 -- A frame over the whole layer that holds one ultimate's pieces, gone after `lifetime`.
 function FighterScene.holder(layer: Frame, name: string, lifetime: number): Frame
 	local holder = Instance.new("Frame")
@@ -167,17 +241,32 @@ function FighterScene.holder(layer: Frame, name: string, lifetime: number): Fram
 	return holder
 end
 
--- A wash behind the fighters, extending beyond the sides of the canvas on wide screens.
+-- A wash behind the fighters, extending beyond the canvas on wide and on tall screens.
 function FighterScene.shade(holder: Frame, color: Color3): Frame
 	local shade = Instance.new("Frame")
 	shade.Name = "Shade"
 	shade.BackgroundColor3 = color
 	shade.BackgroundTransparency = 1
 	shade.BorderSizePixel = 0
-	shade.Size = UDim2.fromScale(2, 1)
-	shade.Position = UDim2.fromScale(-0.5, 0)
+	shade.Size = UDim2.fromScale(2, 2)
+	shade.Position = UDim2.fromScale(-0.5, -0.5)
 	shade.Parent = holder
 	return shade
+end
+
+-- A holder that goes along with the fighter at `spot`, which may be dashing or on its way home. What's
+-- in it has the same places as in a holder on the layer. (In a mirrored duel left and right are
+-- swapped in it, so nothing in it should come from one side.)
+function FighterScene.riding(layer: Frame, spot: Spot, name: string, lifetime: number): Frame
+	local root = spot.root
+	if root == nil or root.Parent == nil then
+		return FighterScene.holder(layer, name, lifetime)
+	end
+	local holder = FighterScene.holder(root, name, lifetime)
+	holder.ZIndex = 6
+	holder.Size = UDim2.fromScale(1 / spot.width, 1 / spot.height)
+	holder.Position = UDim2.fromScale(0.5 - spot.center.X.Scale / spot.width, 0.5 - spot.center.Y.Scale / spot.height)
+	return holder
 end
 
 function FighterScene.image(name: string, piece: Piece, zIndex: number, parent: Instance): ImageLabel
@@ -447,6 +536,35 @@ function FighterScene.stretch(
 	return label
 end
 
+-- The same, but its front runs from `from` to `to` in `seconds`; `step` hears how far it is (1 when it
+-- gets there). It stays until the scene fades it or its holder goes.
+function FighterScene.beam(
+	holder: GuiObject,
+	name: string,
+	piece: Piece,
+	from: UDim2,
+	to: UDim2,
+	thickness: number,
+	zIndex: number,
+	seconds: number,
+	step: ((t: number) -> ())?
+): ImageLabel
+	local label = FighterScene.stretch(holder, name, piece, from, to, thickness, zIndex)
+	FighterScene.travel(holder, seconds, function(t)
+		if label.Parent then
+			local tip = FighterScene.lerp(from, to, math.max(t, 0.05))
+			label.Position = FighterScene.lerp(from, tip, 0.5)
+			-- (Short, it's thin too: not a squashed copy as tall as the whole thing.)
+			local tall = piece.size.Y.Scale * thickness * math.min(1, 0.2 + 1.2 * t)
+			label.Size = UDim2.fromScale(FighterScene.length(holder, from, tip), tall)
+		end
+		if step then
+			step(t)
+		end
+	end)
+	return label
+end
+
 -- Sends a piece from `from` to `to` after `delay`, turned toward where it's going; onArrive runs as
 -- it gets there and it's gone.
 function FighterScene.throw(
@@ -502,6 +620,37 @@ function FighterScene.travel(layer: GuiObject, duration: number, update: (number
 	end)
 end
 
+-- Moves a fighter's picture and its bars about for `seconds`: `place` says how far from where it
+-- stands (canvas scale) and how far turned at each moment. It ends up back in its place. Bosses stay
+-- planted.
+function FighterScene.carry(holder: Frame, spot: Spot, seconds: number, place: (t: number) -> (UDim2, number))
+	local body, plate = spot.body, spot.overhead
+	-- (One at a time: a second one would take where it hangs for its place.)
+	if spot.boss or not body or not plate or not body.Visible or body:GetAttribute("Carried") then
+		return
+	end
+	body:SetAttribute("Carried", true)
+	local home = plate.Position
+	local side = if spot.flipped then -1 else 1
+	FighterScene.travel(holder, seconds, function(t)
+		-- (One that falls on the way lies where it stood.)
+		if not body.Parent then
+			return
+		end
+		local x, y, turn = 0, 0, 0
+		if t < 1 and plate.Visible then
+			local offset, rotation = place(t)
+			x, y, turn = offset.X.Scale / spot.width * side, offset.Y.Scale / spot.height, rotation * side
+		end
+		body.Position = UDim2.fromScale(x, y)
+		body.Rotation = turn
+		plate.Position = home + UDim2.fromScale(x, y)
+		if t >= 1 then
+			body:SetAttribute("Carried", nil)
+		end
+	end)
+end
+
 -- A copy of the hero that moves about on its own (the hero himself is hidden meanwhile). Its feet
 -- are at the bottom middle, like every frame of the sheet.
 function FighterScene.flyer(layer: Instance, pose: Pose, feet: UDim2): Flyer
@@ -528,6 +677,14 @@ function FighterScene.showPose(flyer: Flyer, pose: Pose)
 	flyer.picture.Image = pose.image
 	flyer.picture.ImageRectOffset = pose.rectOffset
 	flyer.picture.ImageRectSize = pose.rectSize
+end
+
+-- Keeps the flyer where the hero really is for `seconds`: the cast can catch him on his way back from
+-- an attack.
+function FighterScene.follow(layer: GuiObject, flyer: Flyer, home: () -> UDim2, seconds: number)
+	FighterScene.travel(layer, seconds, function()
+		flyer.frame.Position = home()
+	end)
 end
 
 -- Moves the flyer to `feet` over `duration` in a jump `height` canvas heights high.

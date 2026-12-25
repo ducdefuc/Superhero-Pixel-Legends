@@ -69,6 +69,7 @@ local eyes: { [string]: { Vector2 } } = {
 	AzureMarvel = { V(97, 29), V(113, 29) },
 	InfinityMadRobot = { V(99, 43), V(118, 44) },
 	Onslay = { V(103, 52), V(114, 54) },
+	Sentri = { V(104, 76), V(118, 76) },
 	SymbioteFather = { V(101, 37), V(112, 38) },
 }
 

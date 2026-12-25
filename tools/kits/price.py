@@ -131,6 +131,8 @@ def targets(shape, hits=1):
         return min(hits, 3), float(hits)
     if shape == "passes":
         return IN_PLACE, IN_PLACE * hits
+    if shape == "ends":
+        return min(hits, 2), float(hits)
     if shape == "none":
         return 0, 0.0
     raise ValueError(shape)
@@ -251,7 +253,7 @@ def read_heroes(path=DEFINITIONS):
 # The game's ultimate shapes (HeroDefinitions.UltimateShape) as the price list's.
 SHAPE = {"None": "none", "One": "single", "Front": "front", "InPlace": "all", "Screen": "screen",
          "Focus": "hits_single", "Weakest": "hits_least", "Random": "random", "Sweep": "sweep",
-         "Passes": "passes"}
+         "Passes": "passes", "Ends": "ends", "FirstTwo": "ends"}
 # Return: every enemy the returning glaive hits (Corve Glavius); Finisher: the one enemy a finisher hits.
 TO = {"Hit": "hit", "FirstHit": "first", "OtherHits": "others", "Screen": "screen", "Return": "hit", "Finisher": "first"}
 

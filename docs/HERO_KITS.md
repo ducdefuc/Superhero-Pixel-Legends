@@ -1107,3 +1107,5 @@ The counts below reflect the branch used for each batch at the time of testing.
   Sphere), at the owner's request after their looks were first kept. Scenes only: kits, numbers and
   scene kinds unchanged. 34 new pieces; TEST LAB against 1, 3 and 5 dummies with no errors, one
   video each. Details: `PLAN.md`, "Heroes: Big set pieces for Dr Demice and Professor Magnet".
+- **2026-12-24 and 25, new heroes N1 to N7:** 28 more heroes and their ascended forms (Sentri, a Divine, has none), on the `ui` branch. The kits, the new engine
+  parts and the tests are in [NEW_HEROES.md](NEW_HEROES.md).

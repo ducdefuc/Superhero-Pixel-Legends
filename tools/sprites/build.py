@@ -154,12 +154,16 @@ def loose_effects(hero: dict, parts: list, same_sheet_effects: bool) -> dict[str
 
 def cut_value(rgba: np.ndarray, labels: np.ndarray, value: int | list[int] | dict) -> np.ndarray:
     """Cuts an effect or an ultimate piece: part numbers, or `{"parts": [...], "box": [x0, y0, x1, y1]}` for a piece
-    the sheet's haze joins to its neighbours (only those parts' pixels inside the box on the sheet)."""
+    the sheet's haze joins to its neighbours (only those parts' pixels inside the box on the sheet). With `"round": true` only what's inside the box's oval."""
     if not isinstance(value, dict):
         return cut(rgba, labels, ids_of(value))
     x0, y0, x1, y1 = value["box"]
     boxed = np.zeros_like(labels)
     boxed[y0:y1, x0:x1] = labels[y0:y1, x0:x1]
+    if value.get("round"):
+        ys, xs = np.ogrid[y0:y1, x0:x1]
+        across, down = (2 * xs + 1 - x0 - x1) / (x1 - x0), (2 * ys + 1 - y0 - y1) / (y1 - y0)
+        boxed[y0:y1, x0:x1][across**2 + down**2 > 1] = 0
     return cut(rgba, boxed, ids_of(value))
 
 

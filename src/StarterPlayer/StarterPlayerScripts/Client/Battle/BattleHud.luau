@@ -2574,6 +2574,16 @@ function BattleHud.setHeroLevel(hud: Hud, fighterId: number, level: number, hp: 
 	end
 end
 
+-- A hero grew in the battle: its card shows the new HP and max HP.
+function BattleHud.setHeroMaxHp(hud: Hud, fighterId: number, hp: number, maxHp: number)
+	local card = cardFor(hud, fighterId)
+	if card then
+		card.hp = hp
+		card.maxHp = maxHp
+		refreshCard(card)
+	end
+end
+
 function BattleHud.setHeroEnergy(hud: Hud, fighterId: number, energy: number)
 	local card = cardFor(hud, fighterId)
 	if card then

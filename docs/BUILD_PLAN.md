@@ -32,6 +32,8 @@ how a kit is built in `docs/HERO_KITS.md`, gear in `docs/GEAR_PLAN.md`, pets in 
 - The gear abilities are done: they work in battle and all ten have their scenes (G1 to G3). Every
   pet's skill scene is done (P1 to P4).
 - **Ascension** is implemented locally for all 74 eligible heroes. See `docs/ASCENSION.md` for the batch results.
+- **28 new heroes** (88 to 116): roster, kits, batches and tests in [NEW_HEROES.md](NEW_HEROES.md). N1's six
+  heroes, the four each of N2 to N5 and the three each of N6 and N7 are built on the `ui` branch (2026-12-25).
 - **Combined balance pass started.** The first six heroes, mixed teams and Normal story results
   are in [KIT_BALANCE.md](KIT_BALANCE.md). Energy and Haste are tuned. Next, compare wave specialists in longer fights.
 
@@ -344,3 +346,4 @@ each class, the owner plays it before the next class starts (proposal).
 | Auction House | 2026-12-17 AH1–AH6 implemented and tested locally. AH7 slot receipts and purchase prompt wired. Product creation in M6, a two-client session and the live two-server check remain. See `AUCTION_HOUSE.md`. |
 | Leaderboard | planned 2026-12-22 (`LEADERBOARD.md`). LB1 (server side) and LB2 (the page) done 2026-12-22. Next: LB3 (the owner's live check on two servers). |
 | Content rebalance | CB1 (the new power), CB2 (Snap against a World Boss), CB3 (Celestial Rush, WIN A RAID), CB4 (Raids), CB5 (Origin Boss), CB6 (Story), CB7 (World Boss, Infinite) and CB8 (the whole-game check) done 2026-12-22, not published (`CONTENT_REBALANCE.md`, "Status"). Next: the owner publishes them together. |
+| New heroes | N1 (Agent Sister, Arrow Apprentice, Red Protector, Elektri, Angry Woman, Quantum Light), N2 (Barber, Snow Tempest, Whip Hero, Winged Juan), N3 (7/11 Shield Hero, Ms. Wonder, Vasp Hero, Yellowcoat) and N4 (Beatle Hero, Metal Monger, Phantom, Whirlgust) done 2026-12-24 on `ui`, with their ascended forms. N5 (Aldich Kian, Fire Force, Klav, Radioactive Guy) N6 (Ezzkil Sten, Red Dynamo, Titanium Guy) and N7 (Canto, Living Beam, Sentri, who doesn't ascend) done 2026-12-25 on `ui`. That's all 28, with every kit approved; not merged into main yet (`NEW_HEROES.md`). |

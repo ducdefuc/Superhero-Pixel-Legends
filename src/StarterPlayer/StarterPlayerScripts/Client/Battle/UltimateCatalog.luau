@@ -10,6 +10,17 @@ local FighterScene = require(script.Parent.FighterScene)
 export type SceneModule = {
 	play: (FighterScene.Scene) -> (),
 	noHits: boolean?,
+	-- It gets every enemy on the screen (scene.screenEnemies), not only the ones it hits.
+	onScreen: boolean?,
+	-- Its impact (the flash and the comic word) comes with what lands later, not with the cast.
+	impactLater: boolean?,
+}
+
+-- An ultimate that goes on after its cast: `update` is the battle's word on it.
+export type LaterModule = {
+	update: (layer: Frame, ground: Frame, context: FighterScene.Later) -> (),
+	release: ((layer: Frame, source: number?) -> ())?,
+	clear: ((layer: Frame) -> ())?,
 }
 
 local DetonatorPunch = require(script.Parent.DetonatorPunch)
@@ -21,6 +32,41 @@ local ObsidianEruption = require(script.Parent.ObsidianEruption)
 local FrozenMoment = require(script.Parent.FrozenMoment)
 local FighterEffects = require(script.Parent.FighterEffects)
 local WinterProtocol = require(script.Parent.WinterProtocol)
+local RainCheck = require(script.Parent.RainCheck)
+local SnowedIn = require(script.Parent.SnowedIn)
+local Wingmen = require(script.Parent.Wingmen)
+local GoBig = require(script.Parent.GoBig)
+local HighFive = require(script.Parent.HighFive)
+local SwatTeam = require(script.Parent.SwatTeam)
+local GrowingPains = require(script.Parent.GrowingPains)
+local InsideJob = require(script.Parent.InsideJob)
+local EverybodySolos = require(script.Parent.EverybodySolos)
+local ThreeDuds = require(script.Parent.ThreeDuds)
+local BorrowedArmor = require(script.Parent.BorrowedArmor)
+local DoubleExposure = require(script.Parent.DoubleExposure)
+local WrongDoor = require(script.Parent.WrongDoor)
+local Landfall = require(script.Parent.Landfall)
+local LeftRunning = require(script.Parent.LeftRunning)
+local SpontaneousCombustion = require(script.Parent.SpontaneousCombustion)
+local TimeOnTarget = require(script.Parent.TimeOnTarget)
+local PreEmptiveStrike = require(script.Parent.PreEmptiveStrike)
+local FireAndForget = require(script.Parent.FireAndForget)
+local TheDrop = require(script.Parent.TheDrop)
+local HalfLife = require(script.Parent.HalfLife)
+local DailyDose = require(script.Parent.DailyDose)
+local SharedDrive = require(script.Parent.SharedDrive)
+local ZeroDay = require(script.Parent.ZeroDay)
+local RollingBlackout = require(script.Parent.RollingBlackout)
+local PerpetualMotion = require(script.Parent.PerpetualMotion)
+local BellyFlop = require(script.Parent.BellyFlop)
+local NoFlyZone = require(script.Parent.NoFlyZone)
+local OnLoan = require(script.Parent.OnLoan)
+local BowDown = require(script.Parent.BowDown)
+local GiveAndTake = require(script.Parent.GiveAndTake)
+local CutThrough = require(script.Parent.CutThrough)
+local NowhereToDuck = require(script.Parent.NowhereToDuck)
+local GoodMorning = require(script.Parent.GoodMorning)
+local TotalEclipse = require(script.Parent.TotalEclipse)
 
 local SCENES: { [string]: SceneModule } = {
 	ShockChain = require(script.Parent.ShockChain),
@@ -180,7 +226,334 @@ local SCENES: { [string]: SceneModule } = {
 	AcidMire = AcidMire,
 	IronhornCharge = require(script.Parent.IronhornCharge),
 	WorldrootCocoon = require(script.Parent.WorldrootCocoon),
+	-- The new heroes (docs/NEW_HEROES.md), N1.
+	BulletsAndBatons = require(script.Parent.BulletsAndBatons),
+	LooseEnds = require(script.Parent.LooseEnds),
+	MeetInTheMiddle = require(script.Parent.MeetInTheMiddle),
+	RainCheck = RainCheck,
+	NotOnMyWatch = require(script.Parent.NotOnMyWatch),
+	RedComet = require(script.Parent.RedComet),
+	NoWitnesses = require(script.Parent.NoWitnesses),
+	BladeLotus = require(script.Parent.BladeLotus),
+	OrderInTheCourt = require(script.Parent.OrderInTheCourt),
+	FourthWall = require(script.Parent.FourthWall),
+	SpeedOfLight = require(script.Parent.SpeedOfLight),
+	FullSpectrum = require(script.Parent.FullSpectrum),
+	-- N2.
+	BuzzCut = require(script.Parent.BuzzCut),
+	CloseShave = require(script.Parent.CloseShave),
+	ColdFront = require(script.Parent.ColdFront),
+	SnowedIn = SnowedIn,
+	JumperCables = require(script.Parent.JumperCables),
+	FullCircuit = require(script.Parent.FullCircuit),
+	ThirdTime = require(script.Parent.ThirdTime),
+	Wingmen = Wingmen,
+	-- N3.
+	BuyOneGetOne = require(script.Parent.BuyOneGetOne),
+	PriceMatch = require(script.Parent.PriceMatch),
+	GoBig = GoBig,
+	HighFive = HighFive,
+	SwatTeam = SwatTeam,
+	GrowingPains = GrowingPains,
+	InsideJob = InsideJob,
+	Liquidation = require(script.Parent.Liquidation),
+	-- N4.
+	CountIn = require(script.Parent.CountIn),
+	EverybodySolos = EverybodySolos,
+	ThreeDuds = ThreeDuds,
+	BorrowedArmor = BorrowedArmor,
+	DoubleExposure = DoubleExposure,
+	WrongDoor = WrongDoor,
+	SpinCycle = require(script.Parent.SpinCycle),
+	Landfall = Landfall,
+	-- N5.
+	FlashPoint = require(script.Parent.FlashPoint),
+	SpontaneousCombustion = SpontaneousCombustion,
+	TimeOnTarget = TimeOnTarget,
+	PreEmptiveStrike = PreEmptiveStrike,
+	GreatestHits = require(script.Parent.GreatestHits),
+	TheDrop = TheDrop,
+	HalfLife = HalfLife,
+	ChainReaction = require(script.Parent.ChainReaction),
+	-- N6.
+	SharedDrive = SharedDrive,
+	ZeroDay = ZeroDay,
+	RollingBlackout = RollingBlackout,
+	PerpetualMotion = PerpetualMotion,
+	BellyFlop = BellyFlop,
+	NoFlyZone = NoFlyZone,
+	-- N7.
+	OnLoan = OnLoan,
+	GiveAndTake = GiveAndTake,
+	CutThrough = CutThrough,
+	NowhereToDuck = NowhereToDuck,
+	TotalEclipse = TotalEclipse,
 }
+
+-- Who draws what goes on after a cast: by a FighterProc's cue, and for a DelayedBlast by the ultimate.
+local LASTING: { [string]: LaterModule } = {
+	Swell = GoBig,
+	HighFive = HighFive,
+	Swat = SwatTeam,
+	InsideIn = InsideJob,
+	InsideSting = InsideJob,
+	InsideOut = InsideJob,
+	Solo = EverybodySolos,
+	DudsLit = ThreeDuds,
+	Grab = BorrowedArmor,
+	ArmorHit = BorrowedArmor,
+	PointBlank = BorrowedArmor,
+	Double = DoubleExposure,
+	WrongDoor = WrongDoor,
+	Pulled = Landfall,
+	StormCut = Landfall,
+	StormCrash = Landfall,
+	-- Whirlgust's passive: his saw stays in an enemy.
+	SawStuck = LeftRunning,
+	SawCut = LeftRunning,
+	FireRun = SpontaneousCombustion,
+	FireBack = SpontaneousCombustion,
+	FirstShot = PreEmptiveStrike,
+	Beat = TheDrop,
+	-- Fire Force's passive: his missiles.
+	MissileUp = FireAndForget,
+	MissileDown = FireAndForget,
+	MissileCalled = FireAndForget,
+	-- Radioactive Guy's: what the enemies got from him.
+	Dose = DailyDose,
+	-- The wires between the heroes are the same in both of Ezzkil Sten's.
+	SharedHit = SharedDrive,
+	DriveOff = SharedDrive,
+	HoleClosed = ZeroDay,
+	SwitchOff = RollingBlackout,
+	WheelPass = PerpetualMotion,
+	FlopLand = BellyFlop,
+	FlopBack = BellyFlop,
+	WallBlock = NoFlyZone,
+	WallBurn = NoFlyZone,
+	WallShove = NoFlyZone,
+	WallDown = NoFlyZone,
+	LoanRing = OnLoan,
+	LoanOver = OnLoan,
+	-- Canto's passive.
+	Bow = BowDown,
+	HandTake = GiveAndTake,
+	HandGive = GiveAndTake,
+	BeamOn = CutThrough,
+	RowSweep = NowhereToDuck,
+	RowMiss = NowhereToDuck,
+	-- Sentri's passive.
+	SunStep = GoodMorning,
+	ShadowStrike = TotalEclipse,
+}
+-- The ones without the ultimate's own hit sound: nothing hits, or what hits has a sound already.
+local SILENT: { [string]: boolean } = {
+	Swell = true,
+	InsideIn = true,
+	Solo = true,
+	DudsLit = true,
+	ArmorHit = true,
+	PointBlank = true,
+	Double = true,
+	Pulled = true,
+	StormCrash = true,
+	SawStuck = true,
+	SawCut = true,
+	FireBack = true,
+	MissileDown = true,
+	MissileCalled = true,
+	Dose = true,
+	SharedHit = true,
+	DriveOff = true,
+	HoleClosed = true,
+	FlopLand = true,
+	FlopBack = true,
+	WallDown = true,
+	LoanOver = true,
+	Bow = true,
+	RowMiss = true,
+	SunStep = true,
+}
+-- How long the art of a FighterProc takes to get to the enemy: the hit that comes with it shows then
+-- (and without the standard burst of a passive's hit).
+local LANDS: { [string]: number } = {
+	ArmorHit = 0.14,
+	WrongDoor = 0.23,
+	Double = 0.1,
+	SawCut = 0,
+	SpareHand = 0.16,
+	SentBack = 0.2,
+	CarriedAway = 0.2,
+	FirstShot = 0.07,
+	MissileCalled = 0.16,
+	Playback = 0.2,
+	BSide = 0.26,
+	LetItOut = 0.12,
+	BugBounty = 0.16,
+	SharedHit = 0.12,
+	BeamOn = 0.07,
+	Prism = 0.14,
+}
+local BLASTS: { [string]: LaterModule } = {
+	GoBig = GoBig,
+	HighFive = HighFive,
+	GrowingPains = GrowingPains,
+	EverybodySolos = EverybodySolos,
+	ThreeDuds = ThreeDuds,
+	DoubleExposure = DoubleExposure,
+	TimeOnTarget = TimeOnTarget,
+	PreEmptiveStrike = PreEmptiveStrike,
+	TheDrop = TheDrop,
+	RollingBlackout = RollingBlackout,
+	GiveAndTake = GiveAndTake,
+	NowhereToDuck = NowhereToDuck,
+	TotalEclipse = TotalEclipse,
+}
+-- The same for each tick of a pool (PoolTick), by the ultimate.
+local TICKS: { [string]: LaterModule } = {
+	HalfLife = HalfLife,
+}
+
+-- How long what lands with a finale takes to land: by the ultimate for a DelayedBlast, by the cue for a
+-- FighterProc. The ultimate's hits of the same step show then.
+local FINALES: { [string]: number } = {
+	EverybodySolos = 0.12,
+	ThreeDuds = 0.06,
+	DoubleExposure = 0.13,
+	PointBlank = 0.04,
+	StormCrash = 0.12,
+	TimeOnTarget = 0.16,
+	PreEmptiveStrike = 0.26,
+	TheDrop = 0.1,
+	FireRun = 0.1,
+	RollingBlackout = 0.16,
+	FlopLand = 0.12,
+	WallShove = 0.16,
+	GiveAndTake = 0.14,
+	RowSweep = 0.1,
+	NowhereToDuck = 0.2,
+	TotalEclipse = 0.16,
+}
+
+-- Whether the ultimate still hits after its scene (a blast, a pool, birds): those hits show at once.
+local function hitsLater(ultimate: HeroDefinitions.Ultimate): boolean
+	return ultimate.delayedBlast ~= nil
+		or ultimate.limbo ~= nil
+		or ultimate.pool ~= nil
+		or ultimate.zone ~= nil
+		or ultimate.wingmen ~= nil
+		or ultimate.swat ~= nil
+		or ultimate.inside ~= nil
+		or ultimate.solos ~= nil
+		or ultimate.duds ~= nil
+		or ultimate.grab ~= nil
+		or ultimate.double ~= nil
+		or ultimate.doors ~= nil
+		or ultimate.landfall ~= nil
+		or ultimate.blaze ~= nil
+		or ultimate.beats ~= nil
+		or ultimate.firstShots ~= nil
+		or ultimate.blackout ~= nil
+		or ultimate.wheel ~= nil
+		or ultimate.flop ~= nil
+		or ultimate.wall ~= nil
+		or ultimate.loan ~= nil
+		or ultimate.giveTake ~= nil
+		or ultimate.pierce ~= nil
+		or ultimate.rows ~= nil
+end
+
+-- The wave is over (or the battle dropped what was still to land): whatever still goes on ends. Ms.
+-- Wonder's fists, Metal Monger's duds, the second Phantom, Radioactive Guy's Half-Life, Ezzkil Sten's wires
+-- and his open hole, Red Dynamo's wheel, Canto's rings, and Sentri's sun and his eclipse wait for the next
+-- wave if there is one (`carry`).
+local function releaseLasting(layer: Frame, carry: boolean?)
+	Wingmen.release(layer)
+	if not carry then
+		GoBig.release(layer)
+		HighFive.release(layer)
+		ThreeDuds.release(layer)
+		DoubleExposure.release(layer)
+		HalfLife.release(layer)
+		SharedDrive.release(layer)
+		ZeroDay.release(layer)
+		PerpetualMotion.release(layer)
+		OnLoan.release(layer)
+		GoodMorning.release(layer)
+		TotalEclipse.release(layer)
+	end
+	SwatTeam.release(layer)
+	InsideJob.release(layer)
+	EverybodySolos.release(layer)
+	BorrowedArmor.release(layer)
+	Landfall.release(layer)
+	LeftRunning.release(layer)
+	SpontaneousCombustion.release(layer)
+	PreEmptiveStrike.release(layer)
+	TheDrop.release(layer)
+	RollingBlackout.release(layer)
+	BellyFlop.release(layer)
+	NoFlyZone.release(layer)
+	GiveAndTake.release(layer)
+	CutThrough.release(layer)
+	NowhereToDuck.release(layer)
+end
+
+-- A fighter fell. (Ms. Wonder's fist still comes down, the duds still go off, The Drop plays on and Sentri's sun
+-- still comes back, as they do in the battle.)
+local function fallen(layer: Frame, source: number, root: Frame)
+	HighFive.fallen(root)
+	WrongDoor.fallen(root)
+	LeftRunning.fallen(root)
+	PreEmptiveStrike.fallen(root)
+	DailyDose.fallen(root)
+	ZeroDay.fallen(root)
+	BowDown.fallen(root)
+	SwatTeam.release(layer, source)
+	InsideJob.release(layer, source)
+	EverybodySolos.release(layer, source)
+	BorrowedArmor.release(layer, source)
+	Landfall.release(layer, source)
+	LeftRunning.release(layer, source)
+	SpontaneousCombustion.release(layer, source)
+	PreEmptiveStrike.release(layer, source)
+	PerpetualMotion.release(layer, source)
+	BellyFlop.release(layer, source)
+	NoFlyZone.release(layer, source)
+	OnLoan.release(layer, source)
+	GoodMorning.release(layer, source)
+end
+
+-- The screen closes.
+local function clearLasting(layer: Frame)
+	Wingmen.clear(layer)
+	GoBig.clear(layer)
+	HighFive.clear(layer)
+	SwatTeam.clear(layer)
+	InsideJob.clear(layer)
+	EverybodySolos.clear(layer)
+	ThreeDuds.clear(layer)
+	BorrowedArmor.clear(layer)
+	DoubleExposure.clear(layer)
+	Landfall.clear(layer)
+	LeftRunning.clear(layer)
+	SpontaneousCombustion.clear(layer)
+	PreEmptiveStrike.clear(layer)
+	TheDrop.clear(layer)
+	HalfLife.clear(layer)
+	SharedDrive.clear(layer)
+	ZeroDay.clear(layer)
+	RollingBlackout.clear(layer)
+	PerpetualMotion.clear(layer)
+	BellyFlop.clear(layer)
+	NoFlyZone.clear(layer)
+	OnLoan.clear(layer)
+	GiveAndTake.clear(layer)
+	CutThrough.clear(layer)
+	NowhereToDuck.clear(layer)
+	GoodMorning.clear(layer)
+	TotalEclipse.clear(layer)
+end
 
 local WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	RageSmash = "SMASH!",
@@ -350,6 +723,61 @@ local WORDS: { [HeroDefinitions.UltimateKind]: string } = {
 	ShieldWall = "CLANG!",
 	ThunderStorm = "KRA-KOOM!",
 	ArrowRain = "THWACK!",
+	BulletsAndBatons = "BLAM-KRAK!",
+	LooseEnds = "ZZZT-SNAP!",
+	MeetInTheMiddle = "FZZT-BOOM!",
+	RainCheck = "SHUNK-SHUNK!",
+	NotOnMyWatch = "KLANNNG!",
+	RedComet = "FWOOO-BOOM!",
+	NoWitnesses = "SHHHK!",
+	BladeLotus = "SHING-SHING!",
+	OrderInTheCourt = "ORDER!",
+	FourthWall = "KRRRSSH!",
+	SpeedOfLight = "ZWIIING!",
+	FullSpectrum = "SHIIINE!",
+	BuzzCut = "BZZZZT!",
+	CloseShave = "SNIP-SNAP!",
+	ColdFront = "KRRRACK!",
+	SnowedIn = "WHOOOSH!",
+	JumperCables = "KZZZT!",
+	FullCircuit = "WHA-KRAKK!",
+	ThirdTime = "NAILED IT!",
+	Wingmen = "SKREEE!",
+	BuyOneGetOne = "KRANG-KRASH!",
+	PriceMatch = "KRA-KOOM!",
+	GoBig = "KER-POWWW!",
+	HighFive = "SMACK!",
+	SwatTeam = "BZZZ-ZAP!",
+	GrowingPains = "SNAP BACK!",
+	InsideJob = "KER-SPLITCH!",
+	Liquidation = "CHA-CHING!",
+	CountIn = "FOUR!",
+	EverybodySolos = "ENCORE!",
+	ThreeDuds = "KA-BLOOEY!",
+	BorrowedArmor = "KRA-ZAAAP!",
+	DoubleExposure = "FWA-SHINK!",
+	WrongDoor = "RRRIP!",
+	SpinCycle = "WHIRRRL!",
+	Landfall = "VROOOOSH!",
+	FlashPoint = "FWA-FOOOM!",
+	SpontaneousCombustion = "FWUMPH!",
+	TimeOnTarget = "KRA-KA-BOOM!",
+	PreEmptiveStrike = "TOO SLOW!",
+	GreatestHits = "WUB-WUBBB!",
+	TheDrop = "BWAAAMP!",
+	HalfLife = "VRRRUMMM!",
+	ChainReaction = "CRITICAL!",
+	SharedDrive = "KZZZ-KRAK!",
+	ZeroDay = "404!",
+	RollingBlackout = "LIGHTS ON!",
+	PerpetualMotion = "VRRRR-KRANG!",
+	BellyFlop = "KER-SPLAAAT!",
+	NoFlyZone = "FWOOOOM!",
+	OnLoan = "ON LOAN!",
+	GiveAndTake = "KRA-TANNNG!",
+	CutThrough = "VRRRAAAK!",
+	NowhereToDuck = "ZZZ-KRASSH!",
+	TotalEclipse = "RISE AND SHINE!",
 }
 
 return {
@@ -364,4 +792,17 @@ return {
 	FrozenMoment = FrozenMoment,
 	FighterEffects = FighterEffects,
 	WinterProtocol = WinterProtocol,
+	RainCheck = RainCheck,
+	SnowedIn = SnowedIn,
+	Wingmen = Wingmen,
+	LASTING = LASTING,
+	BLASTS = BLASTS,
+	TICKS = TICKS,
+	SILENT = SILENT,
+	LANDS = LANDS,
+	FINALES = FINALES,
+	hitsLater = hitsLater,
+	releaseLasting = releaseLasting,
+	clearLasting = clearLasting,
+	fallen = fallen,
 }

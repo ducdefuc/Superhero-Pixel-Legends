@@ -11955,6 +11955,5010 @@
         "halo": 1.37,
         "arrow": 1.28
       }
+    },
+    "AgentSister": {
+      "source": "src/assets/Heroes/Fighters/Rare/agent_sister.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectHeight": 0.7,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "muzzle": 12,
+        "casing": 21,
+        "smoke": 20,
+        "spark": 40,
+        "slam": 42,
+        "flash": 39,
+        "zap": [
+          43,
+          44
+        ],
+        "bullet": 11,
+        "swing": 29,
+        "back": 30,
+        "dash": 27
+      },
+      "ultimateEffectHeights": {
+        "muzzle": 0.55,
+        "casing": 0.16,
+        "smoke": 0.55,
+        "spark": 0.8,
+        "slam": 1.55,
+        "flash": 0.95,
+        "zap": 0.5
+      },
+      "ultimateEffectWidths": {
+        "bullet": 0.62,
+        "swing": 1.25,
+        "back": 1.2,
+        "dash": 1.1
+      }
+    },
+    "AgentSister_A": {
+      "source": "src/assets/Ascended_Heroes/agent_sister_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          2,
+          3,
+          10
+        ]
+      ],
+      "attack": [
+        11,
+        4,
+        12,
+        17
+      ],
+      "ultimate": [
+        13,
+        5,
+        6,
+        14,
+        18
+      ],
+      "hit": [
+        15,
+        7,
+        16,
+        19
+      ],
+      "death": 20,
+      "displayScale": 1.043,
+      "effect": 35,
+      "effectHeight": 1.0,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "swing": 35,
+        "cross": 40,
+        "burst": 27,
+        "spark": 26,
+        "flash": 39,
+        "charge": 33,
+        "batons": 32,
+        "zap": [
+          43,
+          44
+        ],
+        "wire": 25,
+        "bolt": 23,
+        "arc": 36,
+        "snap": 41
+      },
+      "ultimateEffectHeights": {
+        "swing": 1.2,
+        "cross": 1.7,
+        "burst": 1.05,
+        "spark": 0.5,
+        "flash": 0.95,
+        "charge": 0.62,
+        "batons": 0.8,
+        "zap": 0.6
+      },
+      "ultimateEffectWidths": {
+        "wire": 1.2,
+        "bolt": 1.2,
+        "arc": 1.4,
+        "snap": 2.0
+      }
+    },
+    "ArrowApprentice": {
+      "source": "src/assets/Heroes/Range/Rare/arrow_apprentice.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        10,
+        17
+      ],
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 16,
+      "hitEffectHeight": 0.8,
+      "ultimateEffects": {
+        "volt": 36,
+        "boom": 37,
+        "meet": [
+          38,
+          27,
+          29
+        ],
+        "glint": 16,
+        "bow": 15,
+        "smoke": 39,
+        "shock": 23,
+        "bomb": 24,
+        "triple": 25,
+        "arrow": [
+          10,
+          17
+        ]
+      },
+      "ultimateEffectHeights": {
+        "volt": 1.1,
+        "boom": 1.15,
+        "meet": 1.95,
+        "glint": 0.4,
+        "bow": 0.9,
+        "smoke": 0.5
+      },
+      "ultimateEffectWidths": {
+        "shock": 1.0,
+        "bomb": 1.0,
+        "triple": 0.9,
+        "arrow": 0.8
+      }
+    },
+    "ArrowApprentice_A": {
+      "source": "src/assets/Ascended_Heroes/arrow_apprentice_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          24,
+          1,
+          10,
+          11,
+          16,
+          23,
+          25,
+          34,
+          35,
+          36,
+          37,
+          38,
+          55
+        ],
+        [
+          26,
+          2,
+          3,
+          4,
+          12,
+          13,
+          17,
+          27,
+          39,
+          40,
+          41,
+          42,
+          56
+        ]
+      ],
+      "attack": [
+        28,
+        5,
+        14,
+        18,
+        29,
+        43,
+        44,
+        45
+      ],
+      "ultimate": [
+        30,
+        6,
+        7,
+        15,
+        19,
+        20,
+        31,
+        46,
+        47
+      ],
+      "hit": [
+        32,
+        8,
+        9,
+        21,
+        22,
+        33,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "death": 54,
+      "displayScale": 1.146,
+      "effect": 66,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 68,
+      "hitEffectHeight": 0.8,
+      "ultimateEffects": {
+        "up": 87,
+        "fall": 95,
+        "stuck": 97,
+        "bloom": 102,
+        "row": 99,
+        "string": 67,
+        "strike": 68,
+        "shot": 66,
+        "wave": 112
+      },
+      "ultimateEffectHeights": {
+        "up": 0.8,
+        "fall": 1.15,
+        "stuck": 0.9,
+        "bloom": 1.6,
+        "row": 1.0,
+        "string": 0.95,
+        "strike": 0.85
+      },
+      "ultimateEffectWidths": {
+        "shot": 1.0,
+        "wave": 2.3
+      }
+    },
+    "RedProtector": {
+      "source": "src/assets/Heroes/Tanks/Epic/red_protector.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectHeight": 1.0,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "shield": 7,
+        "planted": 28,
+        "block": 10,
+        "burst": 29,
+        "spark": 13,
+        "slam": 32,
+        "dust": 42,
+        "crack": 49,
+        "arc": 12
+      },
+      "ultimateEffectHeights": {
+        "shield": 0.62,
+        "planted": 0.85,
+        "block": 0.8,
+        "burst": 0.9,
+        "spark": 0.7
+      },
+      "ultimateEffectWidths": {
+        "slam": 2.4,
+        "dust": 1.3,
+        "crack": 1.8,
+        "arc": 1.2
+      }
+    },
+    "RedProtector_A": {
+      "source": "src/assets/Ascended_Heroes/red_protector_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          23,
+          1,
+          2,
+          3,
+          13,
+          14,
+          32,
+          33,
+          34
+        ],
+        [
+          25,
+          4,
+          5,
+          6,
+          15,
+          16,
+          17,
+          24,
+          36
+        ]
+      ],
+      "attack": [
+        26,
+        7,
+        8,
+        18,
+        19,
+        27,
+        37,
+        38,
+        39,
+        40
+      ],
+      "ultimate": [
+        28,
+        9,
+        20,
+        29,
+        42,
+        43,
+        48,
+        41
+      ],
+      "hit": [
+        31,
+        10,
+        12,
+        21,
+        22,
+        30,
+        44,
+        45,
+        46
+      ],
+      "death": 47,
+      "displayScale": 1.063,
+      "effect": 53,
+      "effectHeight": 0.9,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "spin": [
+          67,
+          66
+        ],
+        "comet": 68,
+        "burst": 85,
+        "block": 53,
+        "rocks": [
+          86,
+          87,
+          88,
+          89,
+          90
+        ],
+        "shield": 49,
+        "slam": [
+          74,
+          63,
+          64
+        ],
+        "crater": 75,
+        "wave": [
+          81,
+          82,
+          83,
+          84
+        ],
+        "thrown": 51,
+        "streak": 79
+      },
+      "ultimateEffectHeights": {
+        "spin": 1.0,
+        "comet": 1.6,
+        "burst": 1.1,
+        "block": 0.85,
+        "rocks": 0.8,
+        "shield": 0.62
+      },
+      "ultimateEffectWidths": {
+        "slam": 2.6,
+        "crater": 1.9,
+        "wave": 2.2,
+        "thrown": 1.1,
+        "streak": 0.9
+      }
+    },
+    "Elektri": {
+      "source": "src/assets/Heroes/Fighters/Epic/elektri.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectHeight": 1.0,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "slash": 12,
+        "cross": [
+          33,
+          32,
+          34,
+          35
+        ],
+        "hit": [
+          41,
+          42,
+          43
+        ],
+        "glint": 14,
+        "double": [
+          39,
+          40
+        ],
+        "sai": 7,
+        "whirl": [
+          15,
+          26,
+          28,
+          29,
+          30,
+          31
+        ],
+        "dash": [
+          36,
+          37,
+          38
+        ]
+      },
+      "ultimateEffectHeights": {
+        "slash": 1.1,
+        "cross": 1.25,
+        "hit": 1.0,
+        "glint": 0.3,
+        "double": 0.95
+      },
+      "ultimateEffectWidths": {
+        "sai": 0.7,
+        "whirl": 2.2,
+        "dash": 1.4
+      }
+    },
+    "Elektri_A": {
+      "source": "src/assets/Ascended_Heroes/elektri_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          5,
+          1,
+          6,
+          7
+        ],
+        [
+          10,
+          2,
+          8,
+          9,
+          11
+        ]
+      ],
+      "attack": [
+        12,
+        13,
+        14,
+        27,
+        28
+      ],
+      "ultimate": [
+        17,
+        3,
+        4,
+        18,
+        19,
+        20,
+        29,
+        15,
+        16
+      ],
+      "hit": [
+        21,
+        22,
+        23,
+        24,
+        25,
+        30
+      ],
+      "death": 26,
+      "displayScale": 1.133,
+      "effect": 40,
+      "effectHeight": 1.0,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "stuck": 34,
+        "lotus": [
+          62,
+          63,
+          64,
+          70
+        ],
+        "ring": [
+          73,
+          82,
+          84,
+          86
+        ],
+        "x": 79,
+        "petal": 40,
+        "spark": 41,
+        "mist": 88,
+        "sai": 33,
+        "slash": 78,
+        "cross": 87
+      },
+      "ultimateEffectHeights": {
+        "stuck": 0.5,
+        "lotus": 2.0,
+        "ring": 1.2,
+        "x": 1.15,
+        "petal": 1.0,
+        "spark": 0.8,
+        "mist": 0.6
+      },
+      "ultimateEffectWidths": {
+        "sai": 0.68,
+        "slash": 1.7,
+        "cross": 2.4
+      }
+    },
+    "AngryWoman": {
+      "source": "src/assets/Heroes/Tanks/Legendary/angry_woman.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 10,
+      "effectHeight": 1.0,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "burst": 23,
+        "flame": 20,
+        "puff": 45,
+        "rock": 31,
+        "stone": 36,
+        "hit": 12,
+        "fist": 9,
+        "slam": [
+          24,
+          17,
+          18,
+          25,
+          26
+        ],
+        "ring": 27,
+        "wave": [
+          28,
+          29
+        ],
+        "crack": 30,
+        "dust": 44
+      },
+      "ultimateEffectHeights": {
+        "burst": 1.1,
+        "flame": 1.0,
+        "puff": 0.6,
+        "rock": 0.45,
+        "stone": 0.25,
+        "hit": 1.0
+      },
+      "ultimateEffectWidths": {
+        "fist": 1.0,
+        "slam": 2.4,
+        "ring": 1.5,
+        "wave": 2.6,
+        "crack": 2.2,
+        "dust": 2.2
+      }
+    },
+    "AngryWoman_A": {
+      "source": "src/assets/Ascended_Heroes/angry_woman_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          22,
+          1,
+          2,
+          3,
+          20,
+          21,
+          23,
+          24,
+          25,
+          26
+        ],
+        [
+          29,
+          4,
+          5,
+          6,
+          7,
+          8,
+          27,
+          28,
+          30,
+          31,
+          32
+        ]
+      ],
+      "attack": [
+        34,
+        9,
+        10,
+        11,
+        12,
+        33,
+        35,
+        36,
+        37,
+        38
+      ],
+      "ultimate": [
+        39,
+        13,
+        14,
+        15,
+        16,
+        42,
+        43,
+        44,
+        45,
+        40,
+        41
+      ],
+      "hit": [
+        46,
+        17,
+        18,
+        19,
+        47
+      ],
+      "death": 48,
+      "displayScale": 1.031,
+      "effect": 53,
+      "effectHeight": 1.0,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "slam": [
+          73,
+          70,
+          71,
+          82
+        ],
+        "jets": 64,
+        "flare": 65,
+        "burst": 55,
+        "rock": 75,
+        "stone": 84,
+        "wall": 81,
+        "fissure": 85,
+        "ring": 66,
+        "swing": 53,
+        "spikes": 69,
+        "fist": 54,
+        "seal": 67
+      },
+      "ultimateEffectHeights": {
+        "slam": 2.0,
+        "jets": 1.3,
+        "flare": 1.1,
+        "burst": 1.15,
+        "rock": 0.45,
+        "stone": 0.35
+      },
+      "ultimateEffectWidths": {
+        "wall": 3.4,
+        "fissure": 2.0,
+        "ring": 2.6,
+        "swing": 1.3,
+        "spikes": 1.6,
+        "fist": 1.1,
+        "seal": 1.3
+      }
+    },
+    "QuantumLight": {
+      "source": "src/assets/Heroes/Support/Mythic/quantum_light.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 13,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 16,
+      "hitEffectHeight": 0.9,
+      "ultimateEffects": {
+        "star": 36,
+        "burst": 16,
+        "ring": [
+          37,
+          38,
+          39,
+          40
+        ],
+        "flash": 28,
+        "glint": 11,
+        "cross": 27,
+        "beam": 31,
+        "streak": [
+          41,
+          42,
+          50
+        ],
+        "dart": 12
+      },
+      "ultimateEffectHeights": {
+        "star": 1.7,
+        "burst": 1.0,
+        "ring": 1.4,
+        "flash": 1.2,
+        "glint": 0.35,
+        "cross": 0.9
+      },
+      "ultimateEffectWidths": {
+        "beam": 1.0,
+        "streak": 1.9,
+        "dart": 0.55
+      }
+    },
+    "QuantumLight_A": {
+      "source": "src/assets/Ascended_Heroes/quantum_light_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          28,
+          29,
+          30,
+          31
+        ],
+        [
+          9,
+          7,
+          8,
+          10,
+          11,
+          12,
+          32,
+          33
+        ]
+      ],
+      "attack": [
+        13,
+        14,
+        15,
+        16,
+        34,
+        35,
+        36,
+        37
+      ],
+      "ultimate": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        39,
+        40,
+        41,
+        46,
+        38
+      ],
+      "hit": [
+        24,
+        25,
+        26,
+        27,
+        42,
+        43,
+        44,
+        23
+      ],
+      "death": 45,
+      "displayScale": 1.035,
+      "effect": 49,
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": 53,
+      "hitEffectHeight": 0.9,
+      "ultimateEffects": {
+        "star": [
+          70,
+          71,
+          72,
+          79,
+          80
+        ],
+        "burst": 53,
+        "bloom": 63,
+        "glint": 51,
+        "prism": 61,
+        "beam": 64,
+        "lance": 65,
+        "dart": 47,
+        "comet": [
+          73,
+          74,
+          81
+        ],
+        "shards": [
+          75,
+          76,
+          77,
+          78,
+          82,
+          83,
+          84
+        ]
+      },
+      "ultimateEffectHeights": {
+        "star": 2.6,
+        "burst": 1.05,
+        "bloom": 1.4,
+        "glint": 0.45
+      },
+      "ultimateEffectWidths": {
+        "prism": 1.9,
+        "beam": 2.2,
+        "lance": 2.0,
+        "dart": 0.55,
+        "comet": 1.6,
+        "shards": 0.8
+      }
+    },
+    "Barber": {
+      "source": "src/assets/Heroes/Range/Rare/barber.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        15,
+        13,
+        14,
+        25
+      ],
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 18,
+      "hitEffectHeight": 0.7,
+      "ultimateEffects": {
+        "sting": [
+          15,
+          13,
+          14,
+          25
+        ],
+        "dart": [
+          41
+        ],
+        "swoop": [
+          38,
+          47,
+          57
+        ],
+        "star": 18,
+        "cut": 79,
+        "burst": 78,
+        "shards": [
+          66,
+          80,
+          87,
+          67,
+          70,
+          71,
+          81,
+          82,
+          83,
+          88,
+          89
+        ]
+      },
+      "ultimateEffectHeights": {
+        "star": 0.6,
+        "cut": 1.1,
+        "burst": 1.0,
+        "shards": 0.6
+      },
+      "ultimateEffectWidths": {
+        "sting": 0.7,
+        "dart": 0.9,
+        "swoop": 0.8
+      }
+    },
+    "Barber_A": {
+      "source": "src/assets/Ascended_Heroes/barber_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          34,
+          35,
+          37,
+          38
+        ],
+        [
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          39,
+          40,
+          42,
+          43
+        ]
+      ],
+      "attack": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        44,
+        45,
+        46,
+        48,
+        47,
+        49
+      ],
+      "ultimate": [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55
+      ],
+      "hit": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        56,
+        57,
+        58,
+        59,
+        60
+      ],
+      "death": 61,
+      "looseParts": [
+        36,
+        41
+      ],
+      "displayScale": 1.115,
+      "effect": [
+        70,
+        68,
+        69,
+        80
+      ],
+      "effectWidth": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 66,
+      "hitEffectHeight": 0.7,
+      "ultimateEffects": {
+        "sting": 95,
+        "prick": 66,
+        "small": 77,
+        "snap": 73,
+        "single": 137,
+        "double": 138,
+        "shards": [
+          121,
+          122,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          149,
+          150,
+          156
+        ]
+      },
+      "ultimateEffectHeights": {
+        "prick": 0.5,
+        "snap": 1.0,
+        "single": 1.2,
+        "double": 1.5,
+        "shards": 0.6
+      },
+      "ultimateEffectWidths": {
+        "sting": 0.85,
+        "small": 0.35
+      }
+    },
+    "SnowTempestHero": {
+      "source": "src/assets/Heroes/Range/Rare/snow_tempest.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        11,
+        10
+      ],
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        13,
+        7,
+        14,
+        15,
+        16,
+        20
+      ],
+      "hitEffectHeight": 0.8,
+      "ultimateEffects": {
+        "first": 22,
+        "second": 23,
+        "third": 24,
+        "wall": 25,
+        "spikes": 26,
+        "crystals": 31,
+        "cluster": 34,
+        "shatter": [
+          35,
+          28,
+          29,
+          30,
+          42,
+          45,
+          50,
+          52
+        ],
+        "glint": 8,
+        "chips": [
+          36,
+          32,
+          37,
+          38,
+          46,
+          47,
+          51
+        ]
+      },
+      "ultimateEffectHeights": {
+        "crystals": 1.15,
+        "cluster": 0.8,
+        "shatter": 0.95,
+        "glint": 0.5,
+        "chips": 0.6
+      },
+      "ultimateEffectWidths": {
+        "first": 0.9,
+        "second": 1.15,
+        "third": 1.5,
+        "wall": 1.8,
+        "spikes": 1.7
+      }
+    },
+    "SnowTempestHero_A": {
+      "source": "src/assets/Ascended_Heroes/snow_tempest_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          2,
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        [
+          15,
+          11,
+          12,
+          13,
+          14,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ]
+      ],
+      "attack": [
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "ultimate": [
+        33,
+        32,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "hit": [
+        49,
+        47,
+        48,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55
+      ],
+      "death": 56,
+      "displayScale": 1.077,
+      "effect": 60,
+      "effectWidth": 0.85,
+      "effectHeightScale": 1,
+      "hitEffect": 69,
+      "hitEffectHeight": 0.75,
+      "ultimateEffects": {
+        "small": [
+          90,
+          79,
+          80,
+          81,
+          89,
+          91,
+          92
+        ],
+        "middle": [
+          93,
+          75,
+          94,
+          95,
+          96,
+          97,
+          98
+        ],
+        "tornado": [
+          99,
+          82,
+          100,
+          101,
+          102,
+          103
+        ],
+        "ring": 107,
+        "shard": 108,
+        "forest": 109,
+        "cluster": 110,
+        "shatter": [
+          115,
+          104,
+          105,
+          106,
+          112,
+          113,
+          114,
+          116,
+          117,
+          133,
+          134
+        ],
+        "flake": 83,
+        "gust": [
+          121,
+          120,
+          122,
+          123,
+          135,
+          136
+        ],
+        "flurry": [
+          127,
+          124,
+          125,
+          126,
+          128,
+          129,
+          130,
+          131,
+          132
+        ],
+        "crack": 70
+      },
+      "ultimateEffectHeights": {
+        "small": 0.85,
+        "middle": 1.45,
+        "tornado": 1.7,
+        "shard": 1.05,
+        "forest": 1.55,
+        "cluster": 1.0,
+        "shatter": 1.25,
+        "flake": 0.55,
+        "gust": 0.8,
+        "flurry": 0.6,
+        "crack": 0.9
+      },
+      "ultimateEffectWidths": {
+        "ring": 2.2
+      }
+    },
+    "WhipFighter": {
+      "source": "src/assets/Heroes/Fighters/Rare/whip_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectWidth": 1.15,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "whip": 30,
+        "lash": 8,
+        "loop": [
+          35,
+          31,
+          37,
+          38,
+          36
+        ],
+        "spark": {
+          "parts": [
+            16
+          ],
+          "box": [
+            1020,
+            280,
+            1120,
+            400
+          ]
+        },
+        "joined": 39,
+        "burst": {
+          "parts": [
+            40
+          ],
+          "box": [
+            777,
+            610,
+            900,
+            780
+          ]
+        },
+        "crossed": [
+          27,
+          28
+        ],
+        "cable": {
+          "parts": [
+            29
+          ],
+          "box": [
+            1003,
+            440,
+            1215,
+            500
+          ]
+        }
+      },
+      "ultimateEffectHeights": {
+        "loop": 0.75,
+        "spark": 0.65,
+        "joined": 1.0,
+        "burst": 0.95,
+        "crossed": 0.9
+      },
+      "ultimateEffectWidths": {
+        "whip": 1.6,
+        "lash": 1.1,
+        "cable": 1.3
+      }
+    },
+    "WhipFighter_A": {
+      "source": "src/assets/Ascended_Heroes/whip_hero_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          6,
+          1,
+          7,
+          8,
+          17
+        ],
+        [
+          9,
+          2,
+          18
+        ]
+      ],
+      "attack": [
+        10,
+        3,
+        11,
+        19,
+        20,
+        21
+      ],
+      "ultimate": [
+        12,
+        4,
+        13,
+        22,
+        23
+      ],
+      "hit": [
+        14,
+        5,
+        15,
+        16,
+        24,
+        25,
+        26,
+        27
+      ],
+      "death": 28,
+      "effect": 32,
+      "effectWidth": 1.2,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "spiral": [
+          53,
+          52,
+          54
+        ],
+        "arc": 34,
+        "twin": [
+          44,
+          45
+        ],
+        "crossed": [
+          42,
+          43
+        ],
+        "strike": [
+          49,
+          50
+        ],
+        "floor": 59,
+        "star": 57,
+        "burst": 58,
+        "flash": 35,
+        "spark": 60,
+        "up": 48
+      },
+      "ultimateEffectHeights": {
+        "spiral": 1.7,
+        "crossed": 1.05,
+        "strike": 1.1,
+        "star": 0.9,
+        "burst": 1.1,
+        "flash": 0.85,
+        "spark": 0.3,
+        "up": 1.2
+      },
+      "ultimateEffectWidths": {
+        "arc": 1.4,
+        "twin": 1.3,
+        "floor": 2.3
+      }
+    },
+    "WingedJuan": {
+      "source": "src/assets/Heroes/Fighters/Rare/winged_juan.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectHeight": 1.0,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "line": 15,
+        "speed": 11,
+        "small": 7,
+        "crescent": 10,
+        "slash": 9,
+        "rocket": 18,
+        "pair": 17,
+        "head": 20,
+        "comet": 21,
+        "star": 12,
+        "burst": 25,
+        "ground": 35,
+        "ring": [
+          26,
+          27,
+          28
+        ]
+      },
+      "ultimateEffectHeights": {
+        "small": 0.45,
+        "crescent": 1.0,
+        "star": 0.6,
+        "burst": 1.1,
+        "ground": 1.2
+      },
+      "ultimateEffectWidths": {
+        "line": 0.8,
+        "speed": 0.7,
+        "slash": 1.1,
+        "rocket": 1.0,
+        "pair": 0.8,
+        "head": 1.0,
+        "comet": 2.2,
+        "ring": 2.3
+      }
+    },
+    "WingedJuan_A": {
+      "source": "src/assets/Ascended_Heroes/winged_juan_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          8,
+          1,
+          16,
+          17
+        ],
+        [
+          9,
+          2,
+          18,
+          19,
+          20
+        ]
+      ],
+      "attack": [
+        11,
+        3,
+        10,
+        21,
+        22,
+        23,
+        12
+      ],
+      "ultimate": [
+        13,
+        4,
+        14,
+        24,
+        25,
+        26,
+        28
+      ],
+      "hit": [
+        15,
+        5,
+        6,
+        7
+      ],
+      "death": 27,
+      "displayScale": 1.142,
+      "effect": 31,
+      "effectHeight": 0.88,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "fly": 43,
+        "up": 44,
+        "down": 45,
+        "dash": 46,
+        "climb": 47,
+        "swoop": 48,
+        "streak": 60,
+        "comet": 64,
+        "nick": [
+          29,
+          41
+        ],
+        "cut": 33,
+        "star": 34,
+        "gust": 32,
+        "ground": [
+          68,
+          65,
+          66,
+          67,
+          69,
+          70
+        ],
+        "feathers": [
+          37,
+          38,
+          39,
+          40,
+          42
+        ]
+      },
+      "ultimateEffectHeights": {
+        "nick": 0.5,
+        "cut": 0.8,
+        "star": 0.75,
+        "feathers": 0.35
+      },
+      "ultimateEffectWidths": {
+        "fly": 0.55,
+        "up": 0.52,
+        "down": 0.5,
+        "dash": 0.66,
+        "climb": 0.76,
+        "swoop": 0.72,
+        "streak": 1.4,
+        "comet": 2.1,
+        "gust": 1.1,
+        "ground": 2.6
+      }
+    },
+    "SevenElevenShield": {
+      "source": "src/assets/Heroes/Fighters/Epic/seven_eleven_shield_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 17,
+      "effectHeight": 1.0,
+      "effectHeightScale": 2,
+      "ultimateEffects": {
+        "front": 9,
+        "turn": 10,
+        "edge": 11,
+        "fly": 29,
+        "up": [
+          30,
+          34
+        ],
+        "down": [
+          32,
+          31,
+          33
+        ],
+        "flat": 28,
+        "hit": [
+          43,
+          35
+        ],
+        "shatter": [
+          46,
+          36,
+          37,
+          38,
+          39,
+          50,
+          51,
+          53,
+          54
+        ],
+        "spare": [
+          49,
+          40,
+          41,
+          47,
+          48,
+          52,
+          56
+        ],
+        "star": 17,
+        "sparks": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ]
+      },
+      "ultimateEffectHeights": {
+        "front": 0.52,
+        "turn": 0.52,
+        "edge": 0.52,
+        "hit": 0.75,
+        "shatter": 1.3,
+        "spare": 0.5,
+        "star": 0.8,
+        "sparks": 0.45
+      },
+      "ultimateEffectWidths": {
+        "fly": 0.95,
+        "up": 0.75,
+        "down": 0.8,
+        "flat": 0.6
+      }
+    },
+    "SevenElevenShield_A": {
+      "source": "src/assets/Ascended_Heroes/seven_eleven_shield_hero_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          8,
+          1,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          12
+        ],
+        [
+          15,
+          2,
+          3,
+          13,
+          14,
+          16,
+          17,
+          18,
+          19
+        ]
+      ],
+      "attack": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "ultimate": [
+        29,
+        28,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+      ],
+      "hit": [
+        41,
+        4,
+        38,
+        39,
+        40,
+        43,
+        44,
+        45,
+        46,
+        48
+      ],
+      "death": 49,
+      "displayScale": 1.056,
+      "effect": 57,
+      "effectHeight": 0.8,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "shield": 71,
+        "turn": 52,
+        "flat": 54,
+        "fly": 73,
+        "one": [
+          75,
+          70,
+          74,
+          81
+        ],
+        "three": 84,
+        "wave": 85,
+        "bounce": 77,
+        "slam": 86,
+        "ground": 94,
+        "spark": 90,
+        "bits": [
+          82,
+          91,
+          92,
+          93,
+          96,
+          98
+        ]
+      },
+      "ultimateEffectHeights": {
+        "shield": 0.5,
+        "turn": 0.5,
+        "one": 0.95,
+        "wave": 1.05,
+        "bounce": 0.8,
+        "slam": 0.9,
+        "spark": 0.6,
+        "bits": 0.35
+      },
+      "ultimateEffectWidths": {
+        "flat": 0.6,
+        "fly": 0.95,
+        "three": 2.1,
+        "ground": 2.2
+      }
+    },
+    "MsWonder": {
+      "source": "src/assets/Heroes/Fighters/Epic/ms_wonder.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectHeight": 0.85,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "tiny": 7,
+        "small": 8,
+        "fist": 22,
+        "fall": 24,
+        "crystals": 26,
+        "spikes": [
+          27,
+          28,
+          29,
+          30
+        ],
+        "bloom": 31,
+        "fan": 32,
+        "crumble": [
+          33,
+          34,
+          35,
+          36,
+          37,
+          38
+        ],
+        "bits": [
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45
+        ],
+        "star": 13,
+        "swing": 9
+      },
+      "ultimateEffectHeights": {
+        "tiny": 0.35,
+        "small": 0.42,
+        "fist": 1.5,
+        "fall": 1.9,
+        "crystals": 1.25,
+        "spikes": 0.85,
+        "bloom": 0.75,
+        "crumble": 0.9,
+        "bits": 0.6,
+        "star": 0.9
+      },
+      "ultimateEffectWidths": {
+        "fan": 1.7,
+        "swing": 0.9
+      }
+    },
+    "MsWonder_A": {
+      "source": "src/assets/Ascended_Heroes/ms_wonder_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          15,
+          1,
+          5,
+          6,
+          14,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        [
+          22,
+          2,
+          7,
+          21,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ]
+      ],
+      "attack": [
+        31,
+        8,
+        30,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+      ],
+      "ultimate": [
+        38,
+        3,
+        9,
+        10,
+        39,
+        40,
+        41,
+        42,
+        43
+      ],
+      "hit": [
+        46,
+        4,
+        11,
+        12,
+        13,
+        44,
+        45,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "death": 54,
+      "displayScale": 1.1,
+      "effect": [
+        62,
+        61
+      ],
+      "effectHeight": 0.8,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "fist": 83,
+        "ring": 84,
+        "fly": 78,
+        "giant": 82,
+        "knuckles": 75,
+        "eruption": [
+          85,
+          86
+        ],
+        "ridge": 88,
+        "star": 87,
+        "cross": [
+          55,
+          63,
+          64,
+          70
+        ],
+        "bits": [
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96
+        ]
+      },
+      "ultimateEffectHeights": {
+        "ring": 0.75,
+        "giant": 1.9,
+        "knuckles": 1.2,
+        "eruption": 1.6,
+        "star": 0.7,
+        "cross": 0.45,
+        "bits": 0.6
+      },
+      "ultimateEffectWidths": {
+        "fist": 0.62,
+        "fly": 1.3,
+        "ridge": 1.5
+      }
+    },
+    "VaspHero": {
+      "source": "src/assets/Heroes/Support/Epic/vasp_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        15,
+        13,
+        14,
+        23,
+        24
+      ],
+      "effectWidth": 0.8,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        18,
+        17
+      ],
+      "hitEffectHeight": 0.9,
+      "ultimateEffects": {
+        "sting": 12,
+        "dart": 11,
+        "wing": 62,
+        "wingLow": 70,
+        "pop": [
+          63,
+          64,
+          71,
+          75
+        ],
+        "star": [
+          65,
+          72
+        ],
+        "spark": 22,
+        "prick": [
+          18,
+          17
+        ],
+        "bits": [
+          9,
+          10,
+          20,
+          21,
+          27
+        ]
+      },
+      "ultimateEffectHeights": {
+        "pop": 1.0,
+        "star": 1.6,
+        "spark": 0.3,
+        "prick": 0.7,
+        "bits": 0.6
+      },
+      "ultimateEffectWidths": {
+        "sting": 0.6,
+        "dart": 0.4,
+        "wing": 0.95,
+        "wingLow": 0.9
+      }
+    },
+    "VaspHero_A": {
+      "source": "src/assets/Ascended_Heroes/vasp_hero_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          10,
+          1,
+          9,
+          11,
+          12
+        ],
+        [
+          13,
+          2,
+          14,
+          15,
+          16
+        ]
+      ],
+      "attack": [
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "ultimate": [
+        22,
+        3,
+        4,
+        23,
+        24
+      ],
+      "hit": [
+        25,
+        5,
+        6,
+        7,
+        8,
+        26
+      ],
+      "death": 27,
+      "displayScale": 1.075,
+      "effect": 43,
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": 62,
+      "hitEffectHeight": 0.84,
+      "ultimateEffects": {
+        "dart": 43,
+        "gold": 42,
+        "wing": 61,
+        "swarm": 58,
+        "double": 59,
+        "pop": 62,
+        "star": 63,
+        "prick": 35,
+        "bits": [
+          55,
+          56,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71
+        ]
+      },
+      "ultimateEffectHeights": {
+        "swarm": 1.0,
+        "double": 0.7,
+        "pop": 1.0,
+        "star": 1.6,
+        "prick": 0.7,
+        "bits": 0.6
+      },
+      "ultimateEffectWidths": {
+        "dart": 0.65,
+        "gold": 0.55,
+        "wing": 0.7
+      }
+    },
+    "YellowcoatHero": {
+      "source": "src/assets/Heroes/Fighters/Epic/yellowcoat.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.09,
+      "effect": 19,
+      "effectWidth": 0.73,
+      "effectHeightScale": 1,
+      "hitEffect": 13,
+      "hitEffectHeight": 0.83,
+      "ultimateEffects": {
+        "dart": 19,
+        "beam": [
+          24,
+          22,
+          23,
+          28
+        ],
+        "up": 20,
+        "down": 21,
+        "prick": 13,
+        "burst": 41,
+        "small": 7,
+        "bits": [
+          35,
+          36,
+          37,
+          42,
+          43,
+          49,
+          50,
+          51
+        ]
+      },
+      "ultimateEffectHeights": {
+        "up": 0.7,
+        "down": 0.55,
+        "prick": 0.7,
+        "burst": 1.7,
+        "small": 0.25,
+        "bits": 0.7
+      },
+      "ultimateEffectWidths": {
+        "dart": 0.8,
+        "beam": 1.1
+      }
+    },
+    "YellowcoatHero_A": {
+      "source": "src/assets/Ascended_Heroes/yellowcoat_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          36,
+          1,
+          2,
+          16,
+          24,
+          37,
+          38
+        ],
+        [
+          40,
+          3,
+          4,
+          5,
+          18,
+          25,
+          26,
+          39,
+          41,
+          42
+        ]
+      ],
+      "attack": [
+        44,
+        6,
+        7,
+        20,
+        21,
+        22,
+        27,
+        28,
+        29,
+        43,
+        45
+      ],
+      "ultimate": [
+        46,
+        8,
+        9,
+        10,
+        11,
+        19,
+        23,
+        32,
+        33,
+        34,
+        47,
+        48,
+        49,
+        50,
+        52,
+        53
+      ],
+      "hit": [
+        55,
+        12,
+        54,
+        56,
+        57,
+        58,
+        31,
+        35
+      ],
+      "death": 59,
+      "displayScale": 1.32,
+      "effect": 77,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        68,
+        60,
+        69
+      ],
+      "hitEffectHeight": 0.68,
+      "ultimateEffects": {
+        "dart": 77,
+        "one": 67,
+        "spark": 63,
+        "star": 76,
+        "prick": [
+          68,
+          60,
+          69
+        ],
+        "ring": 94,
+        "seal": 95,
+        "core": 100,
+        "bits": [
+          96,
+          97,
+          98,
+          99,
+          101,
+          103,
+          104,
+          105,
+          106,
+          107
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spark": 0.3,
+        "star": 0.45,
+        "prick": 0.65,
+        "ring": 0.75,
+        "seal": 1.35,
+        "core": 0.25,
+        "bits": 0.6
+      },
+      "ultimateEffectWidths": {
+        "dart": 0.6,
+        "one": 0.55
+      }
+    },
+    "BeatleFlyer": {
+      "source": "src/assets/Heroes/Range/Epic/beatle_hero.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 12,
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        15
+      ],
+      "hitEffectHeight": 0.7,
+      "ultimateEffects": {
+        "spark": 10,
+        "bolt": 13,
+        "up": 14,
+        "pop": 15,
+        "star": 16,
+        "cluster": 47,
+        "burst": 46,
+        "bits": [
+          41,
+          42,
+          43,
+          49,
+          50,
+          57,
+          58,
+          59
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spark": 0.35,
+        "up": 0.4,
+        "pop": 0.6,
+        "star": 0.75,
+        "burst": 1.0,
+        "bits": 0.45
+      },
+      "ultimateEffectWidths": {
+        "bolt": 0.9,
+        "cluster": 1.7
+      }
+    },
+    "BeatleFlyer_A": {
+      "source": "src/assets/Ascended_Heroes/beatle_hero_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          21,
+          4,
+          5,
+          6,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ],
+        [
+          29,
+          7,
+          8,
+          28,
+          30,
+          31,
+          32,
+          33,
+          34
+        ]
+      ],
+      "attack": [
+        35,
+        9,
+        10,
+        19,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        60
+      ],
+      "ultimate": [
+        42,
+        1,
+        2,
+        3,
+        11,
+        12,
+        13,
+        14,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "hit": [
+        50,
+        20,
+        52,
+        15,
+        16,
+        17,
+        18,
+        49,
+        51,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58
+      ],
+      "death": 59,
+      "displayScale": 1.12,
+      "effect": 65,
+      "effectWidth": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 70,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "spark": 63,
+        "dart": 80,
+        "up": 81,
+        "down": 82,
+        "slash": 69,
+        "pop": 70,
+        "wings": 96,
+        "flower": 99,
+        "petals": [
+          102,
+          104,
+          105,
+          106,
+          118,
+          120,
+          121
+        ],
+        "bits": [
+          107,
+          108,
+          109,
+          111,
+          123
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spark": 0.35,
+        "up": 0.5,
+        "down": 0.45,
+        "pop": 0.65,
+        "wings": 0.5,
+        "flower": 2.0,
+        "petals": 1.9,
+        "bits": 0.45
+      },
+      "ultimateEffectWidths": {
+        "dart": 0.8,
+        "slash": 0.9
+      }
+    },
+    "MetalMongerHero": {
+      "source": "src/assets/Heroes/Tanks/Epic/metal_monger.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.2,
+      "effect": 12,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": 16,
+      "hitEffectHeight": 0.55,
+      "ultimateEffects": {
+        "rocket": 27,
+        "up": 28,
+        "down": 29,
+        "dud": 25,
+        "muzzle": 15,
+        "flash": 14,
+        "puff": 44,
+        "blast": 46,
+        "boom": [
+          41,
+          34,
+          35,
+          36,
+          47,
+          49,
+          57,
+          58,
+          59
+        ],
+        "smoke": [
+          42,
+          37,
+          38,
+          43,
+          48,
+          50,
+          51,
+          52,
+          54,
+          55,
+          56
+        ],
+        "shell": 19
+      },
+      "ultimateEffectHeights": {
+        "up": 0.55,
+        "down": 0.45,
+        "flash": 0.35,
+        "puff": 0.45,
+        "blast": 0.8,
+        "boom": 1.35,
+        "smoke": 0.85,
+        "shell": 0.16
+      },
+      "ultimateEffectWidths": {
+        "rocket": 0.85,
+        "dud": 0.68,
+        "muzzle": 0.75
+      }
+    },
+    "MetalMongerHero_A": {
+      "source": "src/assets/Ascended_Heroes/metal_monger_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "attack": [
+        5,
+        6
+      ],
+      "ultimate": [
+        7,
+        8,
+        9,
+        10,
+        16
+      ],
+      "hit": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "death": 15,
+      "displayScale": 1.37,
+      "effect": 25,
+      "effectHeight": 0.7,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "fist": 18,
+        "rocket": 20,
+        "rocketUp": 21,
+        "rocketDown": 22,
+        "star": 25,
+        "dust": [
+          26,
+          27,
+          28,
+          29
+        ],
+        "clamp": [
+          23,
+          24
+        ],
+        "cells": [
+          38,
+          30,
+          44
+        ],
+        "bolt": 35,
+        "plasma": 51,
+        "beam": 59,
+        "hit": 63,
+        "bits": [
+          61,
+          62,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69
+        ]
+      },
+      "ultimateEffectHeights": {
+        "fist": 0.4,
+        "star": 0.65,
+        "clamp": 0.3,
+        "cells": 0.5,
+        "hit": 0.75,
+        "bits": 0.45
+      },
+      "ultimateEffectWidths": {
+        "rocket": 0.85,
+        "rocketUp": 0.7,
+        "rocketDown": 0.7,
+        "dust": 0.7,
+        "bolt": 0.7,
+        "plasma": 1.1,
+        "beam": 2.0
+      }
+    },
+    "PhantomHero": {
+      "source": "src/assets/Heroes/Fighters/Epic/phantom.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        19,
+        7,
+        20,
+        21,
+        22
+      ],
+      "effectHeight": 0.7,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "spark": 26,
+        "crescent": 15,
+        "open": [
+          27,
+          28
+        ],
+        "wide": [
+          29,
+          30
+        ],
+        "crack": [
+          31,
+          32
+        ],
+        "wedge": 35,
+        "shards": [
+          33,
+          34,
+          36
+        ],
+        "arrow": [
+          45,
+          37,
+          39,
+          40,
+          44,
+          55,
+          56,
+          59
+        ],
+        "cross": [
+          48,
+          49,
+          61
+        ],
+        "close": [
+          50,
+          51
+        ],
+        "bits": [
+          42,
+          43,
+          52,
+          53,
+          58
+        ],
+        "pieces": [
+          16,
+          17,
+          18
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spark": 0.4,
+        "crescent": 0.55,
+        "open": 0.9,
+        "wide": 1.2,
+        "crack": 1.25,
+        "wedge": 1.0,
+        "arrow": 0.95,
+        "cross": 0.6,
+        "close": 0.75,
+        "bits": 0.4,
+        "pieces": 0.45
+      },
+      "ultimateEffectWidths": {
+        "shards": 0.7
+      }
+    },
+    "PhantomHero_A": {
+      "source": "src/assets/Ascended_Heroes/phantom_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          27,
+          4,
+          5,
+          12,
+          22,
+          26,
+          28,
+          29
+        ],
+        [
+          32,
+          1,
+          6,
+          13,
+          23,
+          24,
+          30,
+          31,
+          33
+        ]
+      ],
+      "attack": [
+        34,
+        7,
+        8,
+        14,
+        18,
+        19,
+        20,
+        35,
+        36,
+        37,
+        48
+      ],
+      "ultimate": [
+        39,
+        2,
+        9,
+        15,
+        16,
+        17,
+        38,
+        40,
+        41,
+        49
+      ],
+      "hit": [
+        42,
+        25,
+        3,
+        10,
+        11,
+        21,
+        43,
+        44,
+        45
+      ],
+      "death": 47,
+      "effect": [
+        65,
+        50,
+        54,
+        55,
+        77,
+        78,
+        82,
+        83
+      ],
+      "effectHeight": 0.75,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "slit": 86,
+        "ring": [
+          87,
+          88,
+          89,
+          90,
+          91,
+          112
+        ],
+        "halves": [
+          92,
+          93
+        ],
+        "spin": [
+          94,
+          95,
+          96,
+          97,
+          98,
+          113,
+          114
+        ],
+        "wide": [
+          117,
+          118,
+          121,
+          122,
+          123,
+          124,
+          125,
+          141,
+          145,
+          146,
+          147,
+          148,
+          149
+        ],
+        "out": [
+          126,
+          127,
+          128,
+          129,
+          150,
+          151,
+          152,
+          153
+        ],
+        "rift": [
+          142,
+          119,
+          120,
+          130,
+          131,
+          154,
+          155,
+          156
+        ],
+        "shut": [
+          135,
+          136,
+          137,
+          138,
+          161,
+          162,
+          164,
+          165
+        ],
+        "fist": [
+          71,
+          51,
+          52,
+          53,
+          70,
+          75,
+          76,
+          81
+        ],
+        "hit": 64,
+        "streak": [
+          99,
+          100,
+          101,
+          102,
+          103,
+          115
+        ],
+        "lock": [
+          108,
+          109,
+          110,
+          111
+        ],
+        "bits": [
+          56,
+          57,
+          58,
+          66,
+          67,
+          72,
+          73,
+          79,
+          80
+        ]
+      },
+      "ultimateEffectHeights": {
+        "slit": 0.75,
+        "ring": 0.6,
+        "halves": 0.5,
+        "spin": 0.65,
+        "wide": 1.0,
+        "out": 0.65,
+        "rift": 1.35,
+        "shut": 0.6,
+        "fist": 0.5,
+        "hit": 0.45,
+        "lock": 0.5,
+        "bits": 0.45
+      },
+      "ultimateEffectWidths": {
+        "streak": 1.0
+      }
+    },
+    "WhirlgustHero": {
+      "source": "src/assets/Heroes/Fighters/Epic/whirlgust.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 14,
+      "effectHeight": 0.65,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "saw": 7,
+        "flat": 8,
+        "spin": [
+          12,
+          9,
+          10,
+          11,
+          13
+        ],
+        "swirl": 28,
+        "ring": 29,
+        "small": 30,
+        "tornado": 31,
+        "tornado2": 32,
+        "lean": 33,
+        "orbit": 38,
+        "arcs": 40,
+        "burst": 41,
+        "fade": 42,
+        "spark": [
+          17,
+          18,
+          19,
+          20
+        ],
+        "bits": [
+          35,
+          36,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48
+        ]
+      },
+      "ultimateEffectHeights": {
+        "saw": 0.42,
+        "spin": 0.55,
+        "swirl": 0.55,
+        "small": 0.85,
+        "tornado": 1.6,
+        "tornado2": 1.55,
+        "lean": 1.5,
+        "arcs": 1.1,
+        "burst": 0.9,
+        "fade": 1.05,
+        "spark": 0.55,
+        "bits": 0.5
+      },
+      "ultimateEffectWidths": {
+        "flat": 0.48,
+        "ring": 0.95,
+        "orbit": 1.4
+      }
+    },
+    "WhirlgustHero_A": {
+      "source": "src/assets/Ascended_Heroes/whirlgust_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          9,
+          3
+        ],
+        [
+          10,
+          4,
+          5,
+          11
+        ]
+      ],
+      "attack": [
+        13,
+        6,
+        8,
+        12,
+        22
+      ],
+      "ultimate": [
+        14,
+        1
+      ],
+      "hit": [
+        16,
+        2,
+        7,
+        15,
+        17,
+        18,
+        19,
+        21
+      ],
+      "death": 20,
+      "effect": 27,
+      "effectHeight": 0.6,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "s1": 42,
+        "s2": 43,
+        "s3": 44,
+        "s4": 45,
+        "lean": [
+          48,
+          46,
+          47,
+          51
+        ],
+        "run": [
+          31,
+          30,
+          37
+        ],
+        "disc": [
+          55,
+          66,
+          67
+        ],
+        "flat": [
+          53,
+          52,
+          54,
+          65
+        ],
+        "teeth": 57,
+        "star": 58,
+        "hit": 32,
+        "fade": [
+          60,
+          59,
+          61,
+          68,
+          69
+        ],
+        "swirl": [
+          39,
+          40,
+          41
+        ],
+        "bits": [
+          33,
+          34,
+          35,
+          38
+        ]
+      },
+      "ultimateEffectHeights": {
+        "s1": 0.7,
+        "s2": 1.05,
+        "s3": 1.5,
+        "s4": 2.1,
+        "lean": 1.2,
+        "run": 0.8,
+        "teeth": 0.5,
+        "star": 0.8,
+        "hit": 0.6,
+        "fade": 1.1,
+        "swirl": 0.5,
+        "bits": 0.45
+      },
+      "ultimateEffectWidths": {
+        "disc": 1.4,
+        "flat": 1.4
+      }
+    },
+    "AldichKianHero": {
+      "source": "src/assets/Heroes/Fighters/Legendary/aldich_kian.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 11,
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        16,
+        8
+      ],
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "comet": 12,
+        "spark": 15,
+        "lick": 19,
+        "arc1": [
+          26,
+          25,
+          24,
+          23
+        ],
+        "arc2": 27,
+        "arc3": 28,
+        "ring": 29,
+        "floor": 30,
+        "floor2": 40,
+        "claw": [
+          31,
+          32
+        ],
+        "pillar": [
+          36,
+          33,
+          34,
+          35,
+          37,
+          41,
+          42
+        ],
+        "star": 43,
+        "bits": [
+          9,
+          10,
+          17,
+          22,
+          7,
+          21
+        ]
+      },
+      "ultimateEffectHeights": {
+        "spark": 0.35,
+        "lick": 0.4,
+        "arc1": 0.7,
+        "arc2": 0.95,
+        "arc3": 1.15,
+        "ring": 1.2,
+        "claw": 0.8,
+        "pillar": 1.1,
+        "star": 1.0,
+        "bits": 0.4
+      },
+      "ultimateEffectWidths": {
+        "comet": 0.8,
+        "floor": 1.3,
+        "floor2": 1.3
+      }
+    },
+    "AldichKianHero_A": {
+      "source": "src/assets/Ascended_Heroes/aldich_kian_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        [
+          2,
+          7
+        ]
+      ],
+      "attack": [
+        3,
+        8,
+        9,
+        10
+      ],
+      "ultimate": [
+        4,
+        11
+      ],
+      "hit": [
+        5,
+        6
+      ],
+      "death": 12,
+      "displayScale": 1.04,
+      "effect": 15,
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": 17,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "puff": 13,
+        "crescent": 16,
+        "star": 17,
+        "burst": [
+          18,
+          21
+        ],
+        "flame": 19,
+        "breath1": 23,
+        "breath2": 24,
+        "curl": 25,
+        "stream": 26,
+        "big": 27,
+        "wall": [
+          31,
+          32,
+          33
+        ],
+        "low": 34,
+        "pillar": 35,
+        "ember": 20,
+        "bits": [
+          36,
+          37,
+          39
+        ]
+      },
+      "ultimateEffectHeights": {
+        "puff": 0.45,
+        "crescent": 0.8,
+        "star": 0.6,
+        "burst": 1.0,
+        "flame": 0.45,
+        "curl": 0.8,
+        "big": 1.2,
+        "wall": 1.7,
+        "pillar": 1.35,
+        "ember": 0.14,
+        "bits": 0.35
+      },
+      "ultimateEffectWidths": {
+        "breath1": 0.8,
+        "breath2": 1.1,
+        "stream": 1.2,
+        "low": 1.5
+      }
+    },
+    "FireForceHero": {
+      "source": "src/assets/Heroes/Range/Legendary/fire_force.png",
+      "alpha": 128,
+      "dilate": 0,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.15,
+      "effect": 17,
+      "effectWidth": 0.5,
+      "effectHeightScale": 1,
+      "hitEffect": 20,
+      "hitEffectHeight": 0.5,
+      "ultimateEffects": {
+        "rocket": 39,
+        "up": 40,
+        "down": 41,
+        "cold": 37,
+        "muzzle": 14,
+        "flash": 18,
+        "star": 20,
+        "nose": 52,
+        "boom": [
+          53,
+          54,
+          64
+        ],
+        "smoke": [
+          55,
+          48,
+          56
+        ],
+        "sparks": [
+          8,
+          9,
+          26,
+          30,
+          35
+        ]
+      },
+      "ultimateEffectHeights": {
+        "up": 0.55,
+        "down": 0.4,
+        "muzzle": 0.35,
+        "star": 0.6,
+        "nose": 0.7,
+        "boom": 1.3,
+        "smoke": 0.8,
+        "sparks": 0.4
+      },
+      "ultimateEffectWidths": {
+        "rocket": 0.75,
+        "cold": 0.55,
+        "flash": 0.7
+      }
+    },
+    "FireForceHero_A": {
+      "source": "src/assets/Ascended_Heroes/fire_force_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          1,
+          2
+        ],
+        3
+      ],
+      "attack": 4,
+      "ultimate": 5,
+      "hit": 6,
+      "death": 7,
+      "displayScale": 1.2,
+      "effect": 9,
+      "effectWidth": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "rocket": 21,
+        "up": 28,
+        "nose": 19,
+        "down": 20,
+        "glow": 8,
+        "comet": 10,
+        "spread": [
+          13,
+          17
+        ],
+        "star": 35,
+        "flame": 33,
+        "trail": 34,
+        "fan": [
+          25,
+          24,
+          26
+        ],
+        "three": [
+          31,
+          32
+        ],
+        "boom": 36,
+        "boom2": 37,
+        "ember": 15
+      },
+      "ultimateEffectHeights": {
+        "up": 0.35,
+        "nose": 0.4,
+        "down": 0.35,
+        "glow": 0.25,
+        "spread": 0.4,
+        "star": 0.6,
+        "flame": 0.4,
+        "trail": 0.5,
+        "boom": 1.5,
+        "boom2": 1.0,
+        "ember": 0.1
+      },
+      "ultimateEffectWidths": {
+        "rocket": 0.8,
+        "comet": 0.9,
+        "fan": 0.9,
+        "three": 0.75
+      }
+    },
+    "KlavHero": {
+      "source": "src/assets/Heroes/Range/Legendary/klav.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": [
+        10,
+        9,
+        11,
+        20,
+        21
+      ],
+      "effectWidth": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": 15,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "glow": 7,
+        "charge": 22,
+        "ball": [
+          24,
+          23
+        ],
+        "ring": 12,
+        "rings": 14,
+        "beam1": 25,
+        "beam2": 26,
+        "beam3": 27,
+        "disc": [
+          28,
+          29
+        ],
+        "wave2": 43,
+        "wave3": [
+          46,
+          45,
+          44
+        ],
+        "burst": 47,
+        "record": [
+          51,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          48,
+          49,
+          50,
+          52,
+          53,
+          54,
+          62,
+          63,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70
+        ],
+        "frag": [
+          40,
+          58,
+          57
+        ],
+        "bit": 61
+      },
+      "ultimateEffectHeights": {
+        "glow": 0.35,
+        "charge": 0.5,
+        "ball": 0.45,
+        "ring": 0.5,
+        "disc": 0.8,
+        "wave2": 0.8,
+        "wave3": 1.05,
+        "burst": 0.7,
+        "record": 1.1,
+        "frag": 0.55,
+        "bit": 0.15
+      },
+      "ultimateEffectWidths": {
+        "rings": 0.8,
+        "beam1": 0.9,
+        "beam2": 1.4,
+        "beam3": 1.7
+      }
+    },
+    "KlavHero_A": {
+      "source": "src/assets/Ascended_Heroes/klav_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          33,
+          34,
+          35,
+          36
+        ],
+        [
+          8,
+          7,
+          9,
+          10,
+          11,
+          37,
+          38
+        ]
+      ],
+      "attack": [
+        13,
+        12,
+        14,
+        15,
+        16,
+        17,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "ultimate": [
+        21,
+        18,
+        19,
+        20,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "hit": [
+        30,
+        29,
+        31,
+        32,
+        50,
+        51
+      ],
+      "death": 52,
+      "displayScale": 1.02,
+      "effect": [
+        59,
+        58,
+        57
+      ],
+      "effectWidth": 0.65,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        97,
+        98
+      ],
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "chirp": 55,
+        "dart": 60,
+        "small": 74,
+        "disc": [
+          75,
+          76
+        ],
+        "w2": [
+          78,
+          77
+        ],
+        "w3": [
+          81,
+          80,
+          79
+        ],
+        "big3": [
+          84,
+          83,
+          82
+        ],
+        "big4": [
+          88,
+          87,
+          86,
+          85
+        ],
+        "ring": [
+          89,
+          90,
+          91
+        ],
+        "cross": [
+          94,
+          95
+        ],
+        "cone": 96,
+        "star": 97,
+        "flower": [
+          102,
+          103,
+          92,
+          93,
+          99,
+          101,
+          104,
+          105,
+          118,
+          119,
+          120,
+          121
+        ],
+        "floor": [
+          106,
+          107,
+          108
+        ],
+        "bits": [
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116
+        ]
+      },
+      "ultimateEffectHeights": {
+        "chirp": 0.3,
+        "small": 0.4,
+        "disc": 0.7,
+        "w2": 0.55,
+        "w3": 0.7,
+        "big3": 1.0,
+        "big4": 1.0,
+        "ring": 1.2,
+        "star": 0.6,
+        "flower": 1.9,
+        "bits": 0.55
+      },
+      "ultimateEffectWidths": {
+        "dart": 0.8,
+        "cross": 1.2,
+        "cone": 1.0,
+        "floor": 1.4
+      }
+    },
+    "RadioactiveGuyHero": {
+      "source": "src/assets/Heroes/Tanks/Legendary/radioactive_guy.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.15,
+      "effect": 8,
+      "effectWidth": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "ball": 7,
+        "spark": 11,
+        "ring": 13,
+        "sign1": 20,
+        "sign2": 21,
+        "sign3": 22,
+        "wave": [
+          25,
+          24,
+          23
+        ],
+        "waveL": [
+          27,
+          28,
+          29
+        ],
+        "field": [
+          30,
+          31,
+          32,
+          26,
+          33,
+          34,
+          35,
+          36,
+          43,
+          44
+        ],
+        "star": 42,
+        "burst": 48,
+        "pulse": [
+          45,
+          46,
+          49,
+          50,
+          51,
+          52,
+          58,
+          59
+        ],
+        "twinkle": 53,
+        "bits": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ]
+      },
+      "ultimateEffectHeights": {
+        "ball": 0.3,
+        "spark": 0.3,
+        "ring": 0.5,
+        "sign1": 0.55,
+        "sign2": 0.8,
+        "sign3": 1.15,
+        "wave": 0.7,
+        "waveL": 0.7,
+        "field": 1.0,
+        "star": 0.9,
+        "burst": 0.9,
+        "pulse": 0.7,
+        "twinkle": 0.45,
+        "bits": 0.4
+      }
+    },
+    "RadioactiveGuyHero_A": {
+      "source": "src/assets/Ascended_Heroes/radioactive_guy_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          27,
+          1,
+          5,
+          33,
+          34,
+          2,
+          18,
+          19,
+          23,
+          35
+        ],
+        [
+          28,
+          6,
+          24,
+          36,
+          38,
+          39,
+          3,
+          7,
+          16,
+          17
+        ]
+      ],
+      "attack": [
+        29,
+        40,
+        8,
+        9,
+        10,
+        20
+      ],
+      "ultimate": [
+        30,
+        12,
+        13,
+        42,
+        43,
+        4,
+        11,
+        21,
+        25,
+        26,
+        44,
+        41
+      ],
+      "hit": [
+        31,
+        22,
+        45,
+        47,
+        48,
+        14,
+        15,
+        32,
+        46
+      ],
+      "death": 49,
+      "displayScale": 1.38,
+      "effect": 56,
+      "effectWidth": 0.55,
+      "effectHeightScale": 1,
+      "hitEffect": 59,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "seed": [
+          53,
+          50,
+          54,
+          64
+        ],
+        "ball": 55,
+        "dart": 57,
+        "wave": 58,
+        "star": 59,
+        "sign": 96,
+        "ring": 67,
+        "core": 68,
+        "disc": 69,
+        "lock": 70,
+        "lock2": 71,
+        "burst": 72,
+        "floor": 73,
+        "segments": [
+          74,
+          75,
+          76,
+          77,
+          78,
+          79
+        ],
+        "inL": 80,
+        "inR": 81,
+        "pillar": 82,
+        "dot": 63,
+        "bits": [
+          51,
+          52,
+          60,
+          61,
+          62,
+          65
+        ]
+      },
+      "ultimateEffectHeights": {
+        "seed": 0.35,
+        "wave": 0.6,
+        "star": 0.55,
+        "sign": 0.4,
+        "ring": 0.5,
+        "core": 0.6,
+        "disc": 1.0,
+        "lock": 0.6,
+        "lock2": 0.9,
+        "burst": 0.9,
+        "segments": 0.7,
+        "inL": 0.6,
+        "inR": 0.6,
+        "pillar": 1.1,
+        "dot": 0.18,
+        "bits": 0.45
+      },
+      "ultimateEffectWidths": {
+        "ball": 0.5,
+        "dart": 0.7,
+        "floor": 1.2
+      }
+    },
+    "EzzkilStenHero": {
+      "source": "src/assets/Heroes/Support/Legendary/ezzkil_sten.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.0,
+      "effect": 9,
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "window": 15,
+        "burst": 25,
+        "star": 12,
+        "spark": 7,
+        "glint": 14,
+        "claw": 11,
+        "zap": 10,
+        "bolt": 18,
+        "fork": 24,
+        "wire1": 16,
+        "wire2": 21,
+        "wire3": 8,
+        "dart": 20,
+        "spray": [
+          26,
+          22,
+          31
+        ],
+        "bit": 29
+      },
+      "ultimateEffectHeights": {
+        "window": 0.5,
+        "burst": 1.0,
+        "star": 0.7,
+        "spark": 0.32,
+        "glint": 0.2,
+        "claw": 0.35,
+        "zap": 0.55
+      },
+      "ultimateEffectWidths": {
+        "bolt": 2.0,
+        "fork": 1.5,
+        "wire1": 1.0,
+        "wire2": 1.0,
+        "wire3": 0.7,
+        "dart": 0.9,
+        "spray": 1.2,
+        "bit": 0.4
+      }
+    },
+    "EzzkilStenHero_A": {
+      "source": "src/assets/Ascended_Heroes/ezzkil_sten_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          3,
+          1,
+          2,
+          4,
+          5,
+          6
+        ],
+        [
+          9,
+          7,
+          8,
+          10,
+          11
+        ]
+      ],
+      "attack": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "ultimate": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "hit": [
+        24,
+        23,
+        25,
+        26,
+        27
+      ],
+      "death": 28,
+      "displayScale": 1.0,
+      "effect": 32,
+      "effectWidth": 0.75,
+      "effectHeightScale": 1,
+      "hitEffect": 35,
+      "hitEffectHeight": 0.7,
+      "ultimateEffects": {
+        "window": 38,
+        "orb": 29,
+        "star": 51,
+        "ring": 48,
+        "burst": 49,
+        "crack1": 42,
+        "crack2": 43,
+        "zap": 34,
+        "bits": [
+          52,
+          53,
+          55,
+          56
+        ],
+        "fan": 41,
+        "fork": 40,
+        "into": 46,
+        "twin": 39,
+        "darts": [
+          44,
+          45,
+          47
+        ],
+        "floor": 50,
+        "zig": 36,
+        "arrow": 33
+      },
+      "ultimateEffectHeights": {
+        "window": 0.62,
+        "orb": 0.35,
+        "star": 0.75,
+        "ring": 1.25,
+        "burst": 1.3,
+        "crack1": 0.95,
+        "crack2": 0.62,
+        "zap": 0.5,
+        "bits": 0.5
+      },
+      "ultimateEffectWidths": {
+        "fan": 2.2,
+        "fork": 1.4,
+        "into": 1.2,
+        "twin": 0.9,
+        "darts": 1.0,
+        "floor": 2.2,
+        "zig": 0.7,
+        "arrow": 0.9
+      }
+    },
+    "RedDynamoHero": {
+      "source": "src/assets/Heroes/Tanks/Legendary/red_dynamo.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.23,
+      "effect": 9,
+      "effectWidth": 0.607,
+      "effectHeightScale": 1,
+      "hitEffect": 11,
+      "hitEffectHeight": 0.607,
+      "ultimateEffects": {
+        "coils": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          35
+        ],
+        "ring": [
+          16,
+          17
+        ],
+        "hoop": 22,
+        "burst": 31,
+        "spark": 7,
+        "flare": 15,
+        "claw": 12,
+        "glint": 14,
+        "net": 20,
+        "fan": 19,
+        "point": 18,
+        "far": 21,
+        "crook": 32,
+        "bit": 33
+      },
+      "ultimateEffectHeights": {
+        "coils": 0.579,
+        "ring": 0.701,
+        "hoop": 1.028,
+        "burst": 0.888,
+        "spark": 0.318,
+        "flare": 0.374,
+        "claw": 0.467,
+        "glint": 0.15
+      },
+      "ultimateEffectWidths": {
+        "net": 2.15,
+        "fan": 1.402,
+        "point": 1.028,
+        "far": 1.869,
+        "crook": 0.748,
+        "bit": 0.374
+      }
+    },
+    "RedDynamoHero_A": {
+      "source": "src/assets/Ascended_Heroes/red_dynamo_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.21,
+      "effect": 8,
+      "effectWidth": 0.714,
+      "effectHeightScale": 1,
+      "hitEffect": 12,
+      "hitEffectHeight": 0.619,
+      "ultimateEffects": {
+        "wheel": 17,
+        "boom": 24,
+        "star": 25,
+        "dart": 23,
+        "ball": 7,
+        "bit": 30,
+        "spark": 13,
+        "flash": 12,
+        "pair": 18,
+        "beam": 21,
+        "trail": 22,
+        "tail": 11,
+        "long": 26,
+        "floor": 28,
+        "zig": 29,
+        "arrow": 27
+      },
+      "ultimateEffectHeights": {
+        "wheel": 1.0,
+        "boom": 1.81,
+        "star": 0.524,
+        "dart": 0.524,
+        "ball": 0.4,
+        "bit": 0.381,
+        "spark": 0.381,
+        "flash": 0.762
+      },
+      "ultimateEffectWidths": {
+        "pair": 1.048,
+        "beam": 2.095,
+        "trail": 1.619,
+        "tail": 0.952,
+        "long": 2.095,
+        "floor": 1.905,
+        "zig": 1.238,
+        "arrow": 0.857
+      }
+    },
+    "TitaniumGuyHero": {
+      "source": "src/assets/Heroes/Tanks/Legendary/titanium_guy.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.15,
+      "effect": 16,
+      "effectHeight": 0.8,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "muzzle": 28,
+        "orbs": 27,
+        "star": 36,
+        "flare": 15,
+        "shards": [
+          7,
+          8,
+          17,
+          24,
+          25
+        ],
+        "comet": 14,
+        "bits": [
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          53,
+          54,
+          55,
+          56,
+          43
+        ],
+        "beamA": 30,
+        "beamB": 31,
+        "beamC": 32,
+        "blast": 35,
+        "ring": [
+          37,
+          38
+        ],
+        "rocks": [
+          39,
+          33,
+          34,
+          40,
+          41
+        ],
+        "streaks": [
+          42,
+          51,
+          52
+        ]
+      },
+      "ultimateEffectHeights": {
+        "muzzle": 0.55,
+        "orbs": 0.5,
+        "star": 1.0,
+        "flare": 0.6,
+        "shards": 0.6,
+        "comet": 0.42,
+        "bits": 0.45
+      },
+      "ultimateEffectWidths": {
+        "beamA": 1.1,
+        "beamB": 1.0,
+        "beamC": 1.1,
+        "blast": 1.3,
+        "ring": 1.9,
+        "rocks": 2.0,
+        "streaks": 0.8
+      }
+    },
+    "TitaniumGuyHero_A": {
+      "source": "src/assets/Ascended_Heroes/titanium_guy_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          20,
+          1,
+          2,
+          3,
+          19,
+          21,
+          22,
+          23,
+          24
+        ],
+        [
+          26,
+          4,
+          5,
+          6,
+          7,
+          8,
+          25,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ]
+      ],
+      "attack": [
+        35,
+        9,
+        10,
+        11,
+        33,
+        34,
+        36,
+        37,
+        38
+      ],
+      "ultimate": [
+        42,
+        12,
+        13,
+        14,
+        39,
+        40,
+        41,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "hit": [
+        49,
+        15,
+        16,
+        17,
+        18,
+        48,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55
+      ],
+      "death": 56,
+      "displayScale": 1.29,
+      "effect": 63,
+      "effectHeight": 0.67,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "ball": [
+          57,
+          58
+        ],
+        "star": 64,
+        "reactor": 66,
+        "flare": 68,
+        "push": 75,
+        "spark": 76,
+        "twinkle": 59,
+        "boom": [
+          83,
+          77,
+          78,
+          79,
+          80,
+          82,
+          84,
+          89,
+          92,
+          93,
+          94
+        ],
+        "bar": 69,
+        "bars": [
+          70,
+          71
+        ],
+        "merge": 72,
+        "ray": 73,
+        "wall": 74,
+        "ring": 85,
+        "cannons": 67,
+        "ember": [
+          87,
+          81,
+          86,
+          90,
+          91
+        ]
+      },
+      "ultimateEffectHeights": {
+        "ball": 0.312,
+        "star": 0.714,
+        "reactor": 0.759,
+        "flare": 0.67,
+        "push": 0.714,
+        "spark": 0.536,
+        "twinkle": 0.446,
+        "boom": 1.429
+      },
+      "ultimateEffectWidths": {
+        "bar": 2.143,
+        "bars": 1.25,
+        "merge": 1.071,
+        "ray": 2.143,
+        "wall": 2.679,
+        "ring": 1.964,
+        "cannons": 0.625,
+        "ember": 0.625
+      }
+    },
+    "CantoHero": {
+      "source": "src/assets/Heroes/Support/Mythic/canto.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.0,
+      "effect": 10,
+      "effectWidth": 0.6,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        20,
+        7,
+        8,
+        18,
+        19,
+        21,
+        31,
+        32,
+        35,
+        36
+      ],
+      "hitEffectHeight": 0.65,
+      "ultimateEffects": {
+        "ring": 9,
+        "circle": 40,
+        "whirl": [
+          47,
+          37,
+          45,
+          46,
+          48,
+          49
+        ],
+        "burst": [
+          73,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          71,
+          72,
+          74,
+          75,
+          91,
+          92,
+          93,
+          94,
+          95
+        ],
+        "flash": [
+          82,
+          65,
+          66,
+          83,
+          84
+        ],
+        "shards": [
+          61,
+          62,
+          63,
+          64,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          96,
+          97,
+          98
+        ],
+        "violet": [
+          24,
+          22,
+          23
+        ],
+        "bits": [
+          13,
+          14,
+          15,
+          16,
+          17,
+          28,
+          29,
+          30
+        ],
+        "dart": 44,
+        "row": 39
+      },
+      "ultimateEffectHeights": {
+        "ring": 0.32,
+        "circle": 1.3,
+        "whirl": 0.62,
+        "burst": 0.85,
+        "flash": 0.5,
+        "shards": 0.7,
+        "violet": 0.34,
+        "bits": 0.4
+      },
+      "ultimateEffectWidths": {
+        "dart": 0.62,
+        "row": 1.0
+      }
+    },
+    "CantoHero_A": {
+      "source": "src/assets/Ascended_Heroes/canto_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          11,
+          1,
+          2,
+          3,
+          12,
+          13,
+          14,
+          15
+        ],
+        [
+          18,
+          4,
+          5,
+          16,
+          17,
+          19,
+          20,
+          21,
+          22
+        ]
+      ],
+      "attack": [
+        25,
+        6,
+        23,
+        24,
+        26,
+        27,
+        28,
+        29
+      ],
+      "ultimate": [
+        33,
+        7,
+        8,
+        9,
+        30,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40
+      ],
+      "hit": [
+        42,
+        10,
+        41,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "death": 48,
+      "displayScale": 1.02,
+      "effect": 55,
+      "effectWidth": 0.784,
+      "effectHeightScale": 1,
+      "hitEffect": 58,
+      "hitEffectHeight": 0.686,
+      "ultimateEffects": {
+        "circle": 71,
+        "burst": 95,
+        "seal": [
+          96,
+          97
+        ],
+        "cross": [
+          99,
+          93,
+          94,
+          98,
+          100,
+          101,
+          102,
+          103
+        ],
+        "fire": 73,
+        "ice": 74,
+        "dusk": [
+          78,
+          76,
+          77,
+          79,
+          80,
+          84,
+          85
+        ],
+        "ember": 81,
+        "dawn": [
+          83,
+          70,
+          82,
+          86
+        ],
+        "amber": {
+          "parts": [
+            92
+          ],
+          "box": [
+            707,
+            583,
+            758,
+            631
+          ],
+          "round": true
+        },
+        "green": {
+          "parts": [
+            92
+          ],
+          "box": [
+            765,
+            589,
+            813,
+            637
+          ],
+          "round": true
+        },
+        "violet": {
+          "parts": [
+            92
+          ],
+          "box": [
+            821,
+            594,
+            870,
+            640
+          ],
+          "round": true
+        },
+        "white": {
+          "parts": [
+            92
+          ],
+          "box": [
+            878,
+            596,
+            925,
+            638
+          ],
+          "round": true
+        },
+        "blue": {
+          "parts": [
+            92
+          ],
+          "box": [
+            933,
+            593,
+            979,
+            637
+          ],
+          "round": true
+        },
+        "leaves": [
+          59,
+          60,
+          61,
+          62,
+          68,
+          69
+        ],
+        "twinkle": 63,
+        "lance": 92,
+        "shot": 57
+      },
+      "ultimateEffectHeights": {
+        "circle": 1.961,
+        "burst": 1.863,
+        "seal": 1.275,
+        "cross": 0.588,
+        "fire": 0.49,
+        "ice": 0.49,
+        "dusk": 0.471,
+        "ember": 0.51,
+        "dawn": 0.588,
+        "amber": 0.314,
+        "green": 0.314,
+        "violet": 0.314,
+        "white": 0.314,
+        "blue": 0.314,
+        "leaves": 0.441,
+        "twinkle": 0.255
+      },
+      "ultimateEffectWidths": {
+        "lance": 3.333,
+        "shot": 0.784
+      }
+    },
+    "LivingBeamHero": {
+      "source": "src/assets/Heroes/Range/Mythic/living_beam.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "displayScale": 1.0,
+      "effect": [
+        10,
+        11
+      ],
+      "effectWidth": 0.7,
+      "effectHeightScale": 1,
+      "hitEffect": 14,
+      "hitEffectHeight": 0.6,
+      "ultimateEffects": {
+        "star": 32,
+        "spark": 8,
+        "claw": 19,
+        "burst": 31,
+        "dot": 16,
+        "shard": 34,
+        "fork": 13,
+        "beam": 30,
+        "thin": 24,
+        "slant": 22,
+        "bits": [
+          7,
+          15,
+          18
+        ]
+      },
+      "ultimateEffectHeights": {
+        "star": 0.9,
+        "spark": 0.6,
+        "claw": 0.6,
+        "burst": 0.8,
+        "dot": 0.2,
+        "shard": 0.3,
+        "fork": 0.6
+      },
+      "ultimateEffectWidths": {
+        "beam": 1.9,
+        "thin": 1.2,
+        "slant": 0.7,
+        "bits": 0.35
+      }
+    },
+    "LivingBeamHero_A": {
+      "source": "src/assets/Ascended_Heroes/living_beam_A.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          11,
+          13
+        ],
+        [
+          14,
+          16,
+          17
+        ]
+      ],
+      "attack": [
+        18,
+        4,
+        6,
+        10,
+        19,
+        20
+      ],
+      "ultimate": [
+        21,
+        1,
+        2,
+        7,
+        22,
+        23,
+        24
+      ],
+      "hit": [
+        26,
+        9,
+        25,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "death": 32,
+      "displayScale": 1.13,
+      "effect": 40,
+      "effectWidth": 0.708,
+      "effectHeightScale": 1,
+      "hitEffect": 45,
+      "hitEffectHeight": 0.619,
+      "ultimateEffects": {
+        "sight": 55,
+        "twin": 56,
+        "nova": [
+          74,
+          64,
+          65,
+          87,
+          90
+        ],
+        "star": 75,
+        "cross": 76,
+        "spark": 38,
+        "bits": [
+          35,
+          36,
+          47,
+          48,
+          49,
+          51,
+          52,
+          53,
+          54
+        ],
+        "wide": 57,
+        "bar": 58,
+        "ray": 59,
+        "comet": 71,
+        "lines": [
+          77,
+          67,
+          70,
+          82
+        ],
+        "fan": 62
+      },
+      "ultimateEffectHeights": {
+        "sight": 0.531,
+        "twin": 0.398,
+        "nova": 1.77,
+        "star": 0.531,
+        "cross": 0.885,
+        "spark": 0.319,
+        "bits": 0.354
+      },
+      "ultimateEffectWidths": {
+        "wide": 1.593,
+        "bar": 2.124,
+        "ray": 1.77,
+        "comet": 0.796,
+        "lines": 1.062,
+        "fan": 1.062
+      }
+    },
+    "Sentri": {
+      "source": "src/assets/Heroes/Tanks/Divine/sentri.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": [
+        4,
+        6,
+        7,
+        8,
+        9,
+        11
+      ],
+      "hit": 5,
+      "death": 10,
+      "displayScale": 1.25,
+      "effect": 23,
+      "effectHeight": 0.64,
+      "effectHeightScale": 1,
+      "ultimateEffects": {
+        "sun1": 35,
+        "sun2": 36,
+        "sun3": 37,
+        "sun4": 38,
+        "sun5": 39,
+        "flare": 46,
+        "arcs": [
+          40,
+          41,
+          47,
+          48
+        ],
+        "glints": [
+          42,
+          43,
+          44,
+          45,
+          49,
+          50,
+          51
+        ],
+        "fist": 19,
+        "crescent": 22,
+        "bits": [
+          56,
+          57,
+          58,
+          60,
+          67,
+          68,
+          71,
+          72,
+          73,
+          74,
+          78
+        ],
+        "rays": [
+          64,
+          52,
+          65,
+          69,
+          75
+        ],
+        "shell": [
+          53,
+          54,
+          55,
+          59,
+          66,
+          70,
+          76,
+          77,
+          79
+        ],
+        "boom": 61,
+        "corona": 62,
+        "comet": 63
+      },
+      "ultimateEffectHeights": {
+        "sun1": 0.24,
+        "sun2": 0.4,
+        "sun3": 0.44,
+        "sun4": 0.68,
+        "sun5": 0.92,
+        "flare": 0.64,
+        "arcs": 0.72,
+        "glints": 0.56,
+        "fist": 0.4,
+        "crescent": 0.48,
+        "bits": 0.4,
+        "rays": 0.88,
+        "shell": 0.96
+      },
+      "ultimateEffectWidths": {
+        "boom": 1.92,
+        "corona": 2.08,
+        "comet": 1.04
+      }
     }
   },
   "enemies": {
@@ -16098,7 +21102,7 @@
       "displayScale": 0.94,
       "flip": true
     },
-    "VaspHero": {
+    "BarberElite": {
       "source": "src/assets/Story_Mode/Act_2/Chapter_6/chapter6_elite.png",
       "alpha": 128,
       "dilate": 1,

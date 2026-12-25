@@ -111,6 +111,70 @@ was Claude's idea; the owner can still swap any of them. Scope: the 74 heroes of
 | Jean Gravy | Phoenix Eternal |
 | Sorcerer Hero | Archmage of Aeons |
 
+## New heroes, batch N1 (approved 2026-12-24)
+
+| Hero | Ascended name |
+|---|---|
+| Agent Sister | Livewire Agent |
+| Arrow Apprentice | Violet Bowmaster |
+| Red Protector | Scarlet Bulwark |
+| Elektri | Lotus Executioner |
+| Angry Woman | Gamma Justicar |
+| Quantum Light | Quantum Aurora |
+
+## New heroes, batch N2 (approved 2026-12-24)
+
+| Hero | Ascended name |
+|---|---|
+| Barber | Razor Hornet |
+| Snow Tempest | Polar Vortex |
+| Whip Hero | Arc Lasher |
+| Winged Juan | Jade Falconer |
+
+## New heroes, batch N3 (approved 2026-12-24)
+
+| Hero | Ascended name |
+|---|---|
+| 7/11 Shield Hero | Nightshift Patriot |
+| Ms. Wonder | Amethyst Idol |
+| Vasp Hero | Gossamer Queen |
+| Yellowcoat | Hive Baron |
+
+## New heroes, batch N4 (approved 2026-12-24)
+
+| Hero | Ascended name |
+|---|---|
+| Beatle Hero | Scarab Virtuoso |
+| Metal Monger | Plasma Warlord |
+| Phantom | Riftwalker |
+| Whirlgust | Cyclone Ripper |
+
+## New heroes, batch N5 (approved 2026-12-25)
+
+| Hero | Ascended name |
+|---|---|
+| Aldich Kian | Molten Dragon |
+| Fire Force | Inferno Bombardier |
+| Klav | Ultrasonic Maestro |
+| Radioactive Guy | Fallout Behemoth |
+
+## New heroes, batch N6 (approved 2026-12-25)
+
+| Hero | Ascended name |
+|---|---|
+| Ezzkil Sten | Voltaic Prodigy |
+| Red Dynamo | Redline Reactor |
+| Titanium Guy | Emerald Goliath |
+
+## New heroes, batch N7 (approved 2026-12-25)
+
+Sentri is Divine and doesn't ascend.
+
+| Hero | Ascended name |
+|---|---|
+| Canto | Tenfold Sovereign |
+| Living Beam | Photon Wraith |
+
 ## Art that already exists
 
 Since 2026-12-15 `src/assets/Ascended_Heroes` holds a sheet for every one of the 74 heroes

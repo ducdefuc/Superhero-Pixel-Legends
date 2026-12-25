@@ -1089,7 +1089,7 @@ local StoryDefinitions = {
 							rounds = {
 								{ "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
 								{ "EnlargedTrooper", "EnlargedTrooper", "PymSoldier", "PymSoldier", "PymScientist" },
-								{ "EnlargedTrooper", "PymSoldier", "VaspHero" },
+								{ "EnlargedTrooper", "PymSoldier", "BarberElite" },
 							},
 						},
 						{

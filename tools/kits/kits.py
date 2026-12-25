@@ -6,7 +6,8 @@ versions, each priced against its rarity's budget (price.py).
     python tools/kits/kits.py stats     writes every hero's planned stats (ladder x build) into
                                         HeroDefinitions.luau, and the kit lab's KitLabData.luau
 
-The kits themselves are in kits_rare_epic.py, kits_legendary_mythic.py and kits_secret_divine.py.
+The kits themselves are in kits_rare_epic.py, kits_legendary_mythic.py, kits_secret_divine.py and
+kits_new_heroes.py.
 """
 
 import os
@@ -127,6 +128,13 @@ from kitlib import KITS  # noqa: E402
 import kits_rare_epic  # noqa: E402,F401
 import kits_legendary_mythic  # noqa: E402,F401
 import kits_secret_divine  # noqa: E402,F401
+import kits_new_heroes  # noqa: E402,F401
+import kits_new_heroes_n2  # noqa: E402,F401
+import kits_new_heroes_n3  # noqa: E402,F401
+import kits_new_heroes_n4  # noqa: E402,F401
+import kits_new_heroes_n5  # noqa: E402,F401
+import kits_new_heroes_n6  # noqa: E402,F401
+import kits_new_heroes_n7  # noqa: E402,F401
 import ascended_rare_epic  # noqa: E402,F401  (A2: replaces the Rare and Epic ascended kits)
 import ascended_legendary_mythic  # noqa: E402,F401  (A3: replaces the Legendary and Mythic ascended kits)
 
@@ -410,7 +418,11 @@ if __name__ == "__main__":
     if command in ("stats", "doc"):
         write_lab_data(heroes)
     if command == "doc":
-        write_doc(heroes)
+        # The new heroes' kits are written out in docs/NEW_HEROES.md instead.
+        batches = (kits_new_heroes_n2, kits_new_heroes_n3, kits_new_heroes_n4, kits_new_heroes_n5,
+                   kits_new_heroes_n6, kits_new_heroes_n7)
+        new = kits_new_heroes.IDS.union(*(batch.HEROES for batch in batches))
+        write_doc({hid: d for hid, d in heroes.items() if hid not in new})
     misses = check(heroes)
     if not lab_data_current(heroes):
         misses.append("KitLabData.luau isn't the plan's (python tools/kits/kits.py stats)")

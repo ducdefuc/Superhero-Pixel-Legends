@@ -78,6 +78,12 @@ local KNOCKBACK_DISTANCE = 0.9
 local KNOCKBACK_TIME = 0.15
 local KNOCKBACK_HOLD = 0.55
 local KNOCKBACK_RETURN_TIME = 0.4
+-- Borrowed Armor (FighterView.hold): the drag there and back, and where it hangs: this much of its own
+-- width out from the front of whoever holds it, and a little lower on the canvas (in front of them).
+local HOLD_TIME = 0.24
+local HOLD_BACK_TIME = 0.2
+local HOLD_GAP = 0.2
+local HOLD_DOWN = 0.012
 -- Overhead combat unit plate (forged Origin medallion + metallic beveled HP bar with live numbers
 -- + hero Special/Energy bar + status badges), in canvas fractions so every fighter shares crisp
 -- proportions regardless of sprite size.
@@ -116,6 +122,8 @@ local BAR_INK = Color3.fromRGB(10, 13, 22)
 local BAR_TRACK = Color3.fromRGB(10, 14, 28)
 local ENERGY_TRACK = Color3.fromRGB(7, 10, 22)
 local HP_TRAIL_COLOR = Color3.fromRGB(255, 232, 126)
+-- Damage that gets to the fighter later (Phantom).
+local LATE_COLOR = Color3.fromRGB(200, 170, 255)
 local HERO_RIM_LIGHT = Color3.fromRGB(172, 198, 240)
 local HERO_RIM_MID = Color3.fromRGB(88, 114, 166)
 local HERO_RIM_DEEP = Color3.fromRGB(42, 58, 96)
@@ -151,6 +159,7 @@ local SPRITE_COLOR = Color3.new(1, 1, 1)
 local GHOST_COLOR = Color3.fromRGB(190, 225, 255)
 local SPRITE_FLASH_COLOR = Color3.fromRGB(255, 90, 90)
 local FALLEN_COLOR = Color3.fromRGB(150, 150, 165)
+local DARK_COLOR = Color3.fromRGB(38, 32, 54)
 local STUNNED_COLOR = Color3.fromRGB(190, 200, 235)
 -- A frozen fighter is icy blue, a time-stopped one teal.
 local FROZEN_COLOR = Color3.fromRGB(150, 215, 255)
@@ -240,6 +249,8 @@ export type FighterView = {
 	deathTweens: { Tween },
 	-- Stunned: frozen in place and pale, with its stun art (a web, a clock...) on it.
 	stunned: boolean,
+	-- Its lights are out (Rolling Blackout): drawn nearly black.
+	dark: boolean?,
 	-- Takes the stun art away; `again` when the fighter is stunned again straight after.
 	stunEnd: ((again: boolean) -> ())?,
 	-- Its status effects' icons (by effect), in the row over its HP bar.
@@ -276,6 +287,14 @@ export type FighterView = {
 	shaken: boolean,
 	-- A hero's giant form from its ultimate (Ultimate.giant; FighterView.setGiant), while it lasts.
 	giant: Giant?,
+	-- Held up in front of another fighter (FighterView.hold): how far from its own place its picture
+	-- is (canvas scale), and where its bars go back to.
+	held: { shift: UDim2, barHome: UDim2, z: number }?,
+	-- Damage on its way to it (Phantom: FighterView.putOff), oldest first, and its piece of the bar.
+	-- `lateEra` goes up each time all of it is called off.
+	late: { number },
+	lateEra: number,
+	lateBar: Frame?,
 }
 
 -- A giant form on screen. With its sheet's `giant` piece (Gravelman's sand giant) that picture
@@ -290,7 +309,7 @@ type Giant = {
 	barHome: UDim2,
 }
 
-local FighterView = {}
+local FighterView = { LATE_COLOR = LATE_COLOR }
 
 local function nameAndColor(info: FighterInfo): (string, Color3)
 	if info.side == "Hero" then
@@ -1102,6 +1121,10 @@ function FighterView.create(info: FighterInfo, parent: Instance, _showOrigin: bo
 		shakeUntil = 0,
 		shaken = false,
 		giant = nil,
+		held = nil,
+		late = {},
+		lateEra = 0,
+		lateBar = nil,
 	}
 	for _, effect in info.statuses or {} do
 		FighterView.setStatus(view, effect, true)
@@ -1355,10 +1378,10 @@ end
 
 -- One of the fighter's poses as its own picture: the sheet, which cell of it, and how big the cell
 -- shows on the canvas. "Idle" is the first idle pose; "Ultimate" is the attack pose on sheets
--- without one. Nil for fighters without art.
+-- without one; "Down" is how it lies once it has fallen. Nil for fighters without art.
 function FighterView.poseImage(
 	view: FighterView,
-	pose: "Idle" | "Attack" | "Ultimate"
+	pose: "Idle" | "Attack" | "Ultimate" | "Down"
 ): { image: string, rectOffset: Vector2, rectSize: Vector2, size: UDim2 }?
 	local art = view.art
 	if art == nil then
@@ -1367,6 +1390,7 @@ function FighterView.poseImage(
 	local frame = if pose == "Idle"
 		then art.idle[1]
 		elseif pose == "Attack" then art.attack
+		elseif pose == "Down" then art.death
 		else art.ultimate or art.attack
 	local cell = art.cellSize
 	local size = onCanvas(cell)
@@ -1579,12 +1603,13 @@ function FighterView.reviveFeet(view: FighterView, x: number): UDim2
 end
 
 function FighterView.feet(view: FighterView): UDim2
-	return view.root.Position
+	local held = view.held
+	return if held then view.root.Position + held.shift else view.root.Position
 end
 
 -- The middle of the fighter, in canvas scale. Hits land here.
 function FighterView.center(view: FighterView): UDim2
-	local position = view.root.Position
+	local position = FighterView.feet(view)
 	return UDim2.fromScale(position.X.Scale, position.Y.Scale - view.height / 2)
 end
 
@@ -1644,6 +1669,12 @@ function FighterView.moveTo(
 	local last = path[#path]
 	local dash = towardId ~= nil and closeness ~= nil
 	local goalX = x / BattleConfig.ARENA_WIDTH
+	local held = if toward then toward.held else nil
+	if held and closeness then
+		-- Its opponent hangs somewhere else (Borrowed Armor): it goes at it there.
+		goalX += held.shift.X.Scale * closeness
+		y += held.shift.Y.Scale * closeness
+	end
 	local at: number
 	if last == nil or last.t <= now then
 		local here = view.root.Position
@@ -1725,7 +1756,7 @@ end
 -- `distance` is how far, in its widths (KNOCKBACK_DISTANCE if left out; Kingpin's Crush throws
 -- the front enemy farther).
 function FighterView.knockBack(view: FighterView, direction: number, distance: number?)
-	if not view.alive then
+	if not view.alive or view.held then
 		return
 	end
 	local away = (distance or KNOCKBACK_DISTANCE) * direction
@@ -1745,9 +1776,96 @@ function FighterView.knockBack(view: FighterView, direction: number, distance: n
 	end)
 end
 
+-- Borrowed Armor: the fighter's picture (its body and its bars) is dragged in front of `by` and hangs
+-- there until it's let go (`by` nil). The battle keeps the fighter in its place, stunned meanwhile.
+function FighterView.hold(view: FighterView, by: FighterView?)
+	local held = view.held
+	if by == nil then
+		if held then
+			view.held = nil
+			view.root.ZIndex = held.z
+			local back = SceneClock.tweenInfo(HOLD_BACK_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(view.body, back, { Position = UDim2.fromScale(0, 0) }):Play()
+			TweenService:Create(view.overhead, back, { Position = held.barHome }):Play()
+		end
+		return
+	end
+	if held or not view.alive then
+		return
+	end
+	local front, feet = FighterView.front(by), FighterView.feet(by)
+	local width = view.root.Size.X.Scale
+	local side = if front.X.Scale >= feet.X.Scale then 1 else -1
+	local goal = UDim2.fromScale(front.X.Scale + side * width * HOLD_GAP, feet.Y.Scale + HOLD_DOWN)
+	local shift = goal - view.root.Position
+	local offset = UDim2.fromScale(shift.X.Scale / width, shift.Y.Scale / view.height)
+	view.held = { shift = shift, barHome = view.overhead.Position, z = view.root.ZIndex }
+	view.root.ZIndex = by.root.ZIndex + 1
+	local drag = SceneClock.tweenInfo(HOLD_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	TweenService:Create(view.body, drag, { Position = offset }):Play()
+	TweenService:Create(view.overhead, drag, { Position = view.overhead.Position + offset }):Play()
+end
+
+-- The violet end of its HP that damage on its way is going to take.
+local function showLate(view: FighterView)
+	local total = 0
+	for _, damage in view.late do
+		total += damage
+	end
+	local bar = view.lateBar
+	if total <= 0 then
+		if bar then
+			bar.Visible = false
+		end
+		return
+	end
+	if bar == nil then
+		local made = Instance.new("Frame")
+		made.Name = "Late"
+		made.AnchorPoint = Vector2.new(1, 0)
+		made.BackgroundColor3 = LATE_COLOR
+		made.BorderSizePixel = 0
+		made.ZIndex = 4
+		made.Parent = view.hpFill.Parent
+		view.lateBar = made
+		bar = made
+	end
+	local share = hpShare(view.info.hp, view.info.maxHp)
+	local piece = bar :: Frame
+	piece.Position = UDim2.fromScale(share, 0)
+	piece.Size = UDim2.fromScale(math.min(share, total / math.max(view.info.maxHp, 1)), 1)
+	piece.Visible = true
+end
+
+-- Damage that gets to the fighter later (Phantom). `era`: the view's lateEra when the battle dealt the
+-- hit. It may have been called off while the shot was still flying.
+function FighterView.putOff(view: FighterView, damage: number, era: number)
+	if era ~= view.lateEra then
+		return
+	end
+	table.insert(view.late, damage)
+	showLate(view)
+end
+
+-- The oldest of it got here (each takes as long as the next)...
+function FighterView.lateLands(view: FighterView)
+	table.remove(view.late, 1)
+	showLate(view)
+end
+
+-- ...or none of it ever will.
+function FighterView.forgetLate(view: FighterView)
+	view.lateEra += 1
+	table.clear(view.late)
+	showLate(view)
+end
+
 local function setHp(view: FighterView, hp: number, instant: boolean?, restoreTime: number?)
 	local previous = view.info.hp
 	view.info.hp = hp
+	if #view.late > 0 then
+		showLate(view)
+	end
 	local share = hpShare(hp, view.info.maxHp)
 	view.hpGradient.Color = hpGradientColor(view.info.side, share)
 	view.hpLabel.Text = formatHp(hp)
@@ -1827,6 +1945,7 @@ local function restoreColor(view: FighterView)
 		-- Frozen and time-stopped show over a stun (a Time stop shows the stun art too).
 		sprite.ImageColor3 = if not view.alive
 			then FALLEN_COLOR
+			elseif view.dark then DARK_COLOR
 			elseif view.statusIcons.Freeze then FROZEN_COLOR
 			elseif view.statusIcons.TimeStop then TIME_STOP_COLOR
 			elseif view.stunned then STUNNED_COLOR
@@ -1836,6 +1955,12 @@ local function restoreColor(view: FighterView)
 	else
 		view.body.BackgroundColor3 = view.color
 	end
+end
+
+-- Puts the fighter's lights out, or on again.
+function FighterView.setDark(view: FighterView, dark: boolean)
+	view.dark = dark
+	restoreColor(view)
 end
 
 function FighterView.takeHit(view: FighterView, hpAfter: number)
@@ -1849,6 +1974,19 @@ function FighterView.takeHit(view: FighterView, hpAfter: number)
 		view.body.BackgroundColor3 = BLOCK_FLASH_COLOR
 	end
 	SceneClock.delay(FLASH_TIME, restoreColor, view)
+end
+
+-- HP it spends itself with every swing: the bar goes down, without the flash and the hurt pose of a hit.
+function FighterView.spend(view: FighterView, hpAfter: number)
+	setHp(view, math.min(hpAfter, view.info.hp))
+end
+
+-- It grew for good (Passives' Grow): more max HP, and that much HP with it.
+function FighterView.setMaxHp(view: FighterView, hp: number, maxHp: number)
+	view.info.maxHp = maxHp
+	if view.alive then
+		setHp(view, hp)
+	end
 end
 
 function FighterView.heal(view: FighterView, hp: number, restoreTime: number?)
@@ -2981,6 +3119,7 @@ function FighterView.die(view: FighterView)
 	FighterView.setReceiver(view, false)
 	FighterView.setStunned(view, false)
 	FighterView.setGiant(view, false)
+	FighterView.forgetLate(view)
 	clearStatuses(view)
 	restoreColor(view)
 
@@ -3045,6 +3184,11 @@ function FighterView.revive(view: FighterView, x: number, hp: number, restoreTim
 	view.dying = false
 	view.info.x = x
 	table.clear(view.path)
+	local held = view.held
+	if held then
+		view.held = nil
+		view.overhead.Position = held.barHome
+	end
 	view.root.Position = FighterView.reviveFeet(view, x)
 	view.root.ZIndex = rowZIndex(rowOf(view.info))
 	view.root.Visible = true

@@ -392,6 +392,7 @@ local STATUS_WHO = {
 	FirstHit = "The first target",
 	Return = "Each enemy hit on the return",
 	Finisher = "The final target",
+	Burst = "Each enemy the burst hits",
 	OtherHits = "The others",
 	Self = "The hero",
 	Team = "Every hero",
@@ -408,7 +409,7 @@ local function describeStatus(given: UltimateStatus, ultimate: Ultimate): string
 	local seconds = number(given.seconds or definition.seconds)
 	local brief = StatusEffects.brief(given.effect, given.strength, given.to ~= "Self" and given.to ~= "Team")
 	local verb = if given.to == "OtherHits" then "get" else "gets"
-	local who = STATUS_WHO[given.to]
+	local who = if given.to == "Often" then `An enemy hit {ultimate.often} times or more` else STATUS_WHO[given.to]
 	if given.to == "FirstHit" and ultimate.shape == "One" then
 		who = if ultimate.pick == "MostHp"
 			then "The enemy with the most HP"
@@ -431,13 +432,249 @@ local REACH_TEXT: { [string]: string } = {
 	Front = "the enemies at the front",
 	InPlace = "every enemy",
 	Screen = "every enemy on the screen",
+	Ends = "the enemy at the back and to the one at the front",
+	FirstTwo = "each of the two enemies at the front (a lone enemy takes both)",
 }
 
 -- What the ultimate does to the enemies its shape reaches, in a few words ("" if it reaches none).
+local function carried(later: { carries: boolean? }): string
+	return if later.carries then ". If the wave ends first, it lands on the next one" else ""
+end
+
 local function describeShape(ultimate: Ultimate): string
 	local shape = ultimate.shape
+	local wingmen = ultimate.wingmen
+	if wingmen then
+		return `{wingmen.birds} birds each pick an enemy and dive at it every second for {number(wingmen.seconds)}s: {number(
+			wingmen.power
+		)}x attack a dive. Then they all fly through the line behind him: {number(wingmen.finish)}x to every enemy in place`
+	end
+	local later = ultimate.delayedBlast
+	local swell = if later then later.swell else nil
+	if later and swell then
+		return `Raises a fist of light. {number(later.seconds)}s later it comes down: {number(later.power)}x attack to every enemy in place, plus {number(
+			swell.perHit
+		)}x for each hit the team landed meanwhile (up to {number(swell.max)}x more){carried(later)}`
+	end
+	local escort = ultimate.escort
+	if later and escort then
+		return `For {number(escort.seconds)}s each attack a hero lands comes with a fist of light: {number(escort.power)}x attack to the same enemy. Then all the fists join: {number(
+			later.power
+		)}x to every enemy in place{carried(later)}`
+	end
+	local swat = ultimate.swat
+	if swat then
+		return `Shrinks and buzzes around the enemies for {number(swat.seconds)}s: each attack they miss gets stung for {number(
+			swat.power
+		)}x attack`
+	end
+	local inside = ultimate.inside
+	if inside then
+		return `Slips inside the enemy with the most HP for {number(inside.seconds)}s, where no enemy can attack the hero: {inside.stings} stings of {number(
+			inside.power
+		)}x attack. Then bursts out: {number(inside.burst)}x to it and {number(inside.splash)}x to every other enemy in place. If it falls first, the hero is out at once: the stings that were left and the big hit go at the enemy with the most HP`
+	end
+	local solos = ultimate.solos
+	if later and solos then
+		return `Each hero in turn makes an extra attack at once for {percent(solos.power)}% of its damage. Then the finale: {number(
+			later.power
+		)}x attack to every enemy in place{carried(later)}`
+	end
+	local double = ultimate.double
+	if later and double then
+		return `For {number(double.seconds)}s a second one of the hero, whom no enemy can attack, repeats each attack on the enemy at the back for the same damage. Then both cross the line: {number(
+			later.power
+		)}x attack to every enemy in place{carried(later)}`
+	end
+	local grab = ultimate.grab
+	if grab then
+		return `Holds the enemy with the most HP in front of the hero for {number(grab.seconds)}s: it can't act, and every hit meant for the hero lands on it. Then {number(
+			grab.power
+		)}x attack to it and {number(grab.splash)}x to every other enemy in place. A Boss is too heavy: {percent(
+			grab.guard
+		)}% Guard for {number(grab.seconds)}s instead`
+	end
+	local fall = ultimate.landfall
+	if fall then
+		return `Pulls every enemy still walking in to its place. {fall.cuts} hits in {number(fall.cuts * fall.every)}s, {number(
+			fall.power
+		)}x attack each, to every enemy in place, then a crash: {number(fall.crash)}x, plus {number(fall.each)}x for every other enemy in place (up to {number(
+			fall.max
+		)}x more)`
+	end
+	local shots = ultimate.firstShots
+	if later and shots then
+		return `For {number(shots.seconds)}s every enemy that attacks gets hit first, for {number(shots.power)}x attack. If it falls, its attack never comes. Then {number(
+			later.power
+		)}x to every enemy in place{carried(later)}`
+	end
+	if later and later.calls then
+		return `{number(later.seconds)}s later everything lands at once: {number(later.power)}x attack to every enemy in place, and each missile already in the air hits for {percent(
+			later.calls - 1
+		)}% more{carried(later)}`
+	end
+	local song = ultimate.beats
+	if later and song then
+		return `{song.count} beats, each a little sooner, of {number(song.power)}x attack to every enemy in place. The last Stuns them for {number(
+			song.hold
+		)}s, then the drop: {number(later.power)}x to every enemy in place{carried(later)}`
+	end
+	local dark = ultimate.blackout
+	if later and dark then
+		return `Switches the enemies off one after another down the line, {dark.count} times: {number(dark.power)}x attack, and that enemy is Stunned for {number(
+			dark.every
+		)}s. Then the power is back: {number(later.power)}x to every enemy in place{carried(later)}`
+	end
+	local wheel = ultimate.wheel
+	if wheel then
+		return `A wheel of lightning rolls through the line and back, {wheel.passes} passes in all, each faster than the last: {number(
+			wheel.power
+		)}x attack to every enemy in place on each. It rolls on in the next wave`
+	end
+	local flop = ultimate.flop
+	if flop then
+		return `Takes off, where no enemy can attack the hero, and lands flat on the line {number(flop.seconds)}s later: {percent(
+			flop.share
+		)}% of his max HP as damage to every enemy in place, Stunned for {number(flop.stun)}s. Then he Taunts for {number(
+			flop.taunt
+		)}s`
+	end
+	local wall = ultimate.wall
+	if wall then
+		return `A wall of light in front of the team for {number(wall.seconds)}s: ranged enemies' attacks burn up in it, and a melee enemy takes {number(
+			wall.power
+		)}x attack each time it attacks. Then the hero shoves it through the line: {percent(wall.share)}% of his max HP as damage to every enemy in place`
+	end
+	local loan = ultimate.loan
+	if loan then
+		return `Lends the team {loan.rings} rings. Each one catches an enemy's hit on a hero, who takes {percent(
+			loan.cut
+		)}% less damage from it, then flies into whoever dealt it for {number(loan.power)}x attack. They stay until all {loan.rings} are used`
+	end
+	local hands = ultimate.giveTake
+	if later and hands then
+		return `Five rings take: every enemy on the screen deals {percent(hands.weaken)}% less damage for {number(
+			hands.seconds
+		)}s (Weaken) and its special comes {number(hands.delay)}s later. Five give: every hero deals {percent(
+			hands.might
+		)}% more damage for {number(hands.seconds)}s (Might) and every other hero gets {hands.energy} energy. Then both hands: {number(
+			later.power
+		)}x attack to every enemy on the screen{carried(later)}`
+	end
+	local pierce = ultimate.pierce
+	if pierce then
+		return `One beam with {number(pierce.power)}x attack in it hits the front enemy. Whatever it didn't need to fell it goes on into the next one, until the beam is spent`
+	end
+	local rows = ultimate.rows
+	if later and rows then
+		return `A low wall of beams hits every second enemy on the screen and a high one hits the others: {number(
+			rows.power
+		)}x attack. Then a grid from the floor to the sky hits them all: {number(later.power)}x attack, split evenly between them{carried(
+			later
+		)}`
+	end
+	if later and later.noon then
+		return `The sun goes dark for {number(later.seconds)}s. Then it comes back all at once: {number(later.power)}x attack to every enemy on the screen, and it's at its highest step{carried(
+			later
+		)}`
+	end
+	local network, exploit = ultimate.network, ultimate.exploit
+	if network then
+		local crits = if exploit
+			then `. For {number(exploit.seconds)}s after that, every attack and ultimate hit the team lands is a crit`
+			else ""
+		return `Hits every enemy in place for {number(ultimate.power)}x attack{crits}. Wires the heroes together for {number(
+			network.seconds
+		)}s: every hit on one of them is split evenly between them all`
+	end
+	if later and later.snap then
+		return `Every enemy in place shrinks and every hero grows for {number(later.seconds)}s. Then the enemies snap back: {number(
+			later.power
+		)}x attack to each`
+	end
 	if shape == "None" then
 		return ""
+	end
+	if shape == "CountIn" then
+		return `{ultimate.hits} volleys, {number(ultimate.power)}x attack a bolt: one at the front enemy, one at each of the first two, one at each of the first three, then four at the enemy with the most HP`
+	end
+	if shape == "Doubling" then
+		return `Hits random enemies, each round twice as often: 1, 2, 4, then 8 hits of {number(ultimate.power)}x attack{if ultimate.doses
+			then ". Each hit gives a dose"
+			else ""}`
+	end
+	local fuel = ultimate.fuel
+	if fuel then
+		return `Burns {percent(fuel.cost)}% of the HP the hero has left and hits every enemy in place for {number(
+			ultimate.power
+		)}x attack, plus {number(fuel.each)}x for every 10% of max HP before that (up to {number(fuel.max)}x more)`
+	end
+	local blaze = ultimate.blaze
+	if blaze then
+		return `Hits every enemy in place for {number(ultimate.power)}x attack. For {number(blaze.seconds)}s the hero is only fire: no enemy can attack him, and he runs through the line {blaze.runs} times for {number(
+			blaze.power
+		)}x. Then he's back and heals {percent(blaze.heal)}% of max HP`
+	end
+	local replay = ultimate.replay
+	if replay then
+		return `Plays the {replay.hits} hardest hits the team has landed in this battle on the enemy with the most HP, the hardest last (up to {number(
+			replay.max
+		)}x attack each). Then {number(ultimate.power)}x to every enemy in place`
+	end
+	local decay = ultimate.pool
+	if decay and decay.halves then
+		local steps = {}
+		for i = 1, decay.ticks - 1 do
+			table.insert(steps, `{number(decay.power / 2 ^ (i - 1))}x`)
+		end
+		return `Hits every enemy in place for {number(ultimate.power)}x attack, then every {if decay.every == 1
+			then "second"
+			else `{number(decay.every)}s`} for {table.concat(steps, ", ")}. If the wave ends first, it goes on in the next one`
+	end
+	local crowd = ultimate.crowd
+	if crowd then
+		return `Hits every enemy in place for {number(ultimate.power)}x attack, plus {number(crowd.each)}x for every other enemy in place (up to {number(
+			crowd.max
+		)}x more), and Stuns them for {number(ultimate.seconds or 0)}s`
+	end
+	local duds = ultimate.duds
+	if duds then
+		return `Hits every enemy in place for {number(ultimate.power)}x attack. Three missiles stay in the ground, also into later waves, until any hero uses its next ultimate: {number(
+			duds.power
+		)}x attack to every enemy in place then`
+	end
+	local doors = ultimate.doors
+	if doors then
+		return `Hits every enemy in place for {number(ultimate.power)}x attack. For {number(doors.seconds)}s the next attack of each of them never lands, and it takes {number(
+			doors.power
+		)}x attack instead`
+	end
+	local places = ultimate.placePower
+	if places then
+		local steps = {}
+		for place, times in places do
+			local whom = if place == 1
+				then " attack to the first enemy"
+				elseif place == #places then " to every enemy behind"
+				else " to the next"
+			table.insert(steps, `{number(times)}x{whom}`)
+		end
+		return table.concat(steps, ", ")
+	end
+	local rising = ultimate.pulses
+	if shape == "Passes" and rising then
+		local steps = {}
+		for _, times in rising do
+			table.insert(steps, `{number(times)}x`)
+		end
+		steps[#steps] = "then " .. steps[#steps]
+		if ultimate.match then
+			return `Uses the highest attack in the team (up to {percent(ultimate.match)}% more than the hero's own). {#rising} hits on every enemy in place: {table.concat(
+				steps,
+				", "
+			)} attack`
+		end
+		return `{#rising} passes through the line, each better than the last: {table.concat(steps, ", ")} attack to every enemy`
 	end
 	local power = number(ultimate.power)
 	local seconds = number(ultimate.seconds or 0)
@@ -453,7 +690,7 @@ local function describeShape(ultimate: Ultimate): string
 	-- Who the hold goes to (holdTo): every enemy hit, or only the first one or the others.
 	local holdTo = ultimate.holdTo or "Hit"
 	local held = if holdTo == "FirstHit"
-		then "the front one"
+		then (if shape == "Ends" then "the one at the back" else "the front one")
 		elseif holdTo == "OtherHits" then "the others"
 		elseif shape == "One" and not ultimate.splash then "it"
 		else "them"
@@ -493,6 +730,12 @@ local function describeShape(ultimate: Ultimate): string
 	if pool then
 		-- The cast is the pool's first second (Acid Mire).
 		local lasts = number(pool.ticks * pool.every)
+		local finish = pool.finish
+		if pool.whirl and finish then
+			return `A tornado wanders through the line for {lasts}s: {number(pool.power)}x attack to every enemy in place, {pool.ticks} times. Then the ice closes in and puts {StatusEffects.DEFINITIONS[finish.effect].name} on them for {number(
+				finish.seconds
+			)}s`
+		end
 		local text =
 			`A pool spreads under the enemy line for {lasts}s: every enemy in it, also those that walk in, takes {number(
 				pool.power
@@ -549,6 +792,12 @@ local function describeShape(ultimate: Ultimate): string
 		text = `{power}x attack to every enemy, {hits} times`
 	elseif shape == "Focus" then
 		text = `{hits} hits of {power}x attack on {PICK_TEXT[pick]}`
+		if ultimate.shatter then
+			text =
+				`{hits} throws at {PICK_TEXT[pick]}: {power}x attack each, and each time the shield shatters for {number(
+					ultimate.shatter
+				)}x to every enemy in place`
+		end
 	elseif shape == "Weakest" then
 		text = `{hits} hits of {power}x attack, each on the enemy with the least HP`
 	elseif shape == "Random" then
@@ -573,11 +822,24 @@ local function describeShape(ultimate: Ultimate): string
 			suits.clubs.seconds
 		)}s ({StatusEffects.brief("Burn", suits.clubs.strength, true)}),` .. ` spades deal {spades}`
 	end
+	local follow = ultimate.followUp
+	if follow and follow.whileKills then
+		text ..= `, then {number(follow.power)}x to {PICK_TEXT[follow.pick]}. If it falls, strikes the next one, up to {follow.hits} in all`
+	end
 	if ultimate.burstPower then
 		text ..= `, then a burst of {number(ultimate.burstPower)}x attack on every enemy in place`
+		if ultimate.burstPerHit then
+			text ..= `, plus {number(ultimate.burstPerHit)}x for each hit it took before`
+		end
 		if ultimate.burstDoubleOn then
 			text ..= `. The burst deals double damage to enemies with {StatusEffects.DEFINITIONS[ultimate.burstDoubleOn].name}`
 		end
+	end
+	local closing = ultimate.cashOut
+	if closing then
+		text ..= `. Then every enemy in place takes {percent(closing.share)}% of all the damage the hero has dealt to it so far (up to {number(
+			closing.max
+		)}x attack)`
 	end
 	local finish = ultimate.finisher
 	if finish then
@@ -658,6 +920,37 @@ local function describeEffects(ultimate: Ultimate): string
 		table.insert(
 			parts,
 			`Every hero gets Haste for {seconds}s ({percent(ultimate.attackSpeed - 1)}% faster attacks)`
+		)
+	end
+	local charged = ultimate.discharge
+	if charged then
+		table.insert(
+			parts,
+			`Each enemy hit stays charged for {number(charged.seconds)}s: if it falls, it deals {number(charged.power)}x attack to every other enemy in place`
+		)
+	end
+	local wire = ultimate.wire
+	if wire then
+		table.insert(
+			parts,
+			`The two stay wired together for {number(wire.seconds)}s: {percent(wire.share)}% of the damage one takes hits the other too`
+		)
+	end
+	local plant = ultimate.plant
+	if plant then
+		table.insert(parts, `A planted shield blocks the next {plant.hits} enemy hits on any hero this wave`)
+	end
+	local vanish = ultimate.vanish
+	if vanish then
+		table.insert(parts, `Nothing can touch the hero for {number(vanish)}s`)
+	end
+	local light = ultimate.classLight
+	if light then
+		table.insert(
+			parts,
+			`For {number(light.seconds)}s Tanks take {percent(light.guard)}% less damage, Fighters deal {percent(
+				light.might
+			)}% more and Range heroes attack {percent(light.haste)}% faster. Supports get {number(light.energy)} energy`
 		)
 	end
 	if ultimate.decoys then

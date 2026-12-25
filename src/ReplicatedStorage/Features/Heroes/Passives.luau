@@ -35,13 +35,17 @@ type StatusEffect = StatusEffects.Effect
 --   "Crit": a normal attack crits (every Nth crit with `every`, `once` "Wave": the first crit each wave). "Dodge": the hero dodges an
 --     enemy's attack.
 --   "Kill": an enemy falls to the hero's damage (`by` "Blow", the default) or one it hit this wave
---     (`by` "Hit"). "AnyKill": any enemy falls.
+--     (`by` "Hit"); with `every`, each Nth of them in the battle. "AnyKill": any enemy falls.
+--   "AllyCrit": another hero's hit crits (at most once a `cooldown`). "TeamCrit": every Nth (`every`)
+--     hit of any hero that crits, a moment after it. "Bowed": an enemy bows to the hero (Bow).
 --   "Hit": an enemy's attack or special lands on the hero: each, every Nth (`every`), at most once a
 --     `cooldown`, or the first each wave (`once` "Wave"). A Halve effect halves that hit.
 --   "HpBelow": the first time each wave the hero's HP drops below `share`.
 --   "AllyBelow": a hero (`others`: another hero) drops below `share`, once per hero each wave (`once`
 --     "Wave") or at most once a `cooldown` for each hero.
 --   "WaveStart", "BattleStart": the start of each wave, of a battle (BattleStart gives only energy).
+--     With `laterWaves`, not the first wave the hero fights.
+--   "Thaw": an enemy the hero froze thaws (its Freeze ran out).
 --   "Timer": every `seconds`, while enemies are in place (it starts over each wave).
 --   "OwnUltimate": the hero uses its ultimate. "AnyUltimate": any hero does (`others`: another hero).
 --     Both fire before the ultimate's hits land.
@@ -52,6 +56,9 @@ export type Trigger =
 	"Always"
 	| "Attack"
 	| "Crit"
+	| "AllyCrit"
+	| "TeamCrit"
+	| "Bowed"
 	| "Dodge"
 	| "Kill"
 	| "FirstContact"
@@ -70,6 +77,7 @@ export type Trigger =
 	| "WouldFall"
 	| "Fall"
 	| "Revived"
+	| "Thaw"
 
 -- What must hold for a block (or one effect) to work. All that are given must hold.
 export type Condition = {
@@ -81,10 +89,14 @@ export type Condition = {
 	targetBelow: number?,
 	-- The target is an elite or a boss.
 	targetTough: boolean?,
+	-- The target has at least this many doses (Dose).
+	targetDoses: number?,
 	-- The target has more max HP than the hero.
 	targetBigger: boolean?,
 	-- The hero hasn't hit this target yet this wave.
 	firstHit: boolean?,
+	-- The target is attacking another hero (Elektri's Unseen Blade). Alone, a hero never has it.
+	targetBusy: boolean?,
 	-- The hero's HP is below this share.
 	selfBelow: number?,
 	selfAbove: number?,
@@ -142,8 +154,11 @@ export type Stat =
 --     "NotCaster", "Pair" (the hero and its team-up partner, TeamUps), "RandomEnemy", "AllEnemies",
 --     and for a Status any of the Strike's enemies, or
 --     "Struck": the enemies the block's Strike before it just hit (Hellene's blade and its wound).
---   Aura: "Team" (the default), "LeastHpHero" (the hero with the least HP) or "Below" (every hero
---     below `share`).
+--     "Strongest": the hero with the most attack, this one too (Vasp Hero's Alterations).
+--   Aura: "Team" (the default), "LeastHpHero" (the hero with the least HP), "Below" (every hero
+--     below `share`) or "Linked".
+--   "Linked": the hero this one is linked to, the other living hero with the most attack (Quantum
+--     Light's Entangled Light). When it falls the link goes to the next.
 export type Who =
 	"Target"
 	| "Behind"
@@ -165,6 +180,7 @@ export type Who =
 	| "Team"
 	| "Others"
 	| "LeastHpHero"
+	| "Strongest"
 	| "Ally"
 	| "Caster"
 	| "NotCaster"
@@ -173,6 +189,7 @@ export type Who =
 	| "AllEnemies"
 	| "Below"
 	| "Struck"
+	| "Linked"
 
 -- What a block does:
 --   "Stat": `stat` raised by `value` from the start of the battle ("Always" blocks without `when`).
@@ -181,7 +198,8 @@ export type Who =
 --     hero isn't hit; "MissingHp": `value` for each share of HP missing (0.5 is 1% per 2% missing).
 --     Up to `max`.
 --   "Strike": `power` times attack to `to` (it can't miss or crit).
---   "Status": `effect` on `to`, for `seconds` at `strength` (the effect's usual ones if left out).
+--   "Status": `effect` on `to`, for `seconds` at `strength` (the effect's usual ones if left out). With
+--     `size` the fighter is drawn at that scale meanwhile.
 --   "Heal": `share` of max HP to `to`. "Regen": the hero heals `share` of its max HP a second
 --     ("Always" blocks; for the team use a regen Aura).
 --   "Energy": `amount` to `to`.
@@ -191,10 +209,11 @@ export type Who =
 --     ("Target"). With `team`, every hero gets it.
 --   "Buff": `stat` (dodge, damage, damageTaken, attackSpeed or critChance) by `value` for `seconds`.
 --   "Empower": the next `attacks` attacks deal `value` more.
---   "Charge": the hero's next attack that lands also does `effects`.
+--   "Charge": the hero's next attack that lands also does `effects`; with `attacks`, its next that many
+--     do (charging again starts the count over).
 --   "Crit": the attack is a crit. "Halve": the hit deals half damage, or `share` of it (0: none).
 --   "Undying": the hero is left at 1 HP and gets Undying for `seconds`. "Restore": it's left at
---     `share` of its max HP instead.
+--     `share` of its max HP instead, with `seconds` out of every enemy's reach for that long.
 --   "Revive": the hero gets back up after `seconds` with `share` of its max HP.
 --   "Curse": a random effect from `pool` on the target for `seconds`.
 --   "Cleanse": ends `count` debuffs on `to`.
@@ -212,6 +231,51 @@ export type Who =
 --     over time, Reflect, pets or gear) that is left below `share` of its max HP falls; not a boss.
 --   "DespairStops": while the hero stands, an enemy in Despair can't charge its special at all (Despair
 --     alone halves it).
+--   "TakeShare": while the hero stands, it takes `value` of the damage an enemy's hit would do to
+--     another hero, cut by its own defense (Red Protector's Father Figure).
+--   "Trim": the target deals `value` less damage, more each time, up to `max`, until the wave ends. It's
+--     no debuff: nothing takes it off (Barber's A Little Off the Top).
+--   "Chill": chills the target. The `count`th chill freezes it for `seconds` and starts over; a boss
+--     takes `power` times attack instead (Snow Tempest's Frostbite).
+--   "Hinder": the target's special comes `seconds` later, never more than one full cooldown away (Whip
+--     Hero's Left, Right). A hero in a duel has no special.
+--   "Payout": `share` of all the HP this hero took from the enemy that fell (AnyKill) hits `to`. It's
+--     the damage itself: nothing changes it (Yellowcoat's Return on Investment).
+--   "Reload" ("Always" blocks): `count` attacks `value` faster, then no attacks for `seconds`, with
+--     `share` less damage taken; each reload also does `effects` (Metal Monger).
+--   "Late" ("Always" blocks): the damage the hero takes reaches it `seconds` later. "Forget": all of it
+--     still on its way is gone, and if there was any, `effects` (Phantom's It Hasn't Hit Me Yet).
+--   "Saw" ("Always" blocks): a saw stuck in the enemy `to` picks deals `power` times attack a second and
+--     stays there until that enemy falls (Whirlgust's Left Running).
+--   "CarryOver": the damage the enemy that fell (Kill) had no HP left for hits the next one in the line,
+--     as it is (Cyclone Ripper's Carried Away).
+--   "RunHot" ("Always" blocks): each attack costs the hero `share` of its max HP and deals `value` more. At
+--     `low` HP that stops and it heals `regrow` of its max HP a second, until it's at `high`. `effects`
+--     happen each time it stops (Aldich Kian's Runs Hot).
+--   "Missile": goes up now and comes down `seconds` later on `to` for `power` times attack. With nobody in
+--     place it waits, also into the next wave (Fire Force's Fire and Forget).
+--   "Playback": the hardest hit the team has landed in the battle, on `to` again: the same damage, which
+--     nothing changes, at most `value` times attack. With `share`, that much of it hits every other enemy
+--     in place too (Klav).
+--   "Dose": a dose for `to`: it deals `value` less damage for each, `count` doses at most, until it falls.
+--     Then they pass to the enemy with the most HP, or wait for one (Radioactive Guy's Daily Dose).
+--   "ShareCrit" ("Always" blocks): while the hero stands, every hero has `value` of each other hero's
+--     crit chance on top of its own (Ezzkil Sten's Open Source).
+--   "Dynamo" ("Always" blocks): every hit that lands in the battle, on anyone, is a turn. At `count`
+--     turns, `power` times attack to every enemy in place, and it starts over; those hits don't turn it
+--     (Red Dynamo's Nothing Wasted). A Restore with `turns`: 1% of max HP for every that many turns the
+--     dynamo has, up to `share` (at least 1%), and it's empty.
+--   "Grow": `value` more max HP (of what the hero began the battle with), and that much HP with it, up to
+--     `max`, until the battle ends. The hero is drawn a little bigger each time (Titanium Guy).
+--   "Bow" ("Always" blocks): an enemy whose HP drops below `share` bows, once: it's held (Stun) for
+--     `seconds` and deals `value` less damage until it falls (Canto's Bow Down).
+--   "Focus" ("Always" blocks): the hero deals `value` more damage, `less` less of it for every enemy in
+--     place beyond the first (Living Beam's Undivided Attention).
+--   "Sunrise" ("Always" blocks): each wave a sun climbs a step every `seconds`, `count` at most, and stays
+--     up there. While the hero stands every hero takes `value` less damage for each step, and every
+--     `seconds` it deals `power` times attack to every enemy in place (Sentri's Good Morning).
+--   "HitCap" ("Always" blocks): no hit takes more than `share` of the hero's max HP. Damage over time
+--     isn't a hit. Against a World Boss the share grows with the fight (Emerald Goliath's Built Different).
 export type EffectKind =
 	"Stat"
 	| "Mod"
@@ -259,6 +323,27 @@ export type EffectKind =
 	| "Stones"
 	| "Execute"
 	| "DespairStops"
+	| "TakeShare"
+	| "Trim"
+	| "Chill"
+	| "Hinder"
+	| "Payout"
+	| "Reload"
+	| "Late"
+	| "Forget"
+	| "Saw"
+	| "CarryOver"
+	| "RunHot"
+	| "Missile"
+	| "Playback"
+	| "Dose"
+	| "ShareCrit"
+	| "Dynamo"
+	| "Grow"
+	| "HitCap"
+	| "Bow"
+	| "Focus"
+	| "Sunrise"
 
 export type CurseOption = {
 	effect: StatusEffect,
@@ -283,10 +368,16 @@ export type Effect = {
 	effect: StatusEffect?,
 	seconds: number?,
 	strength: number?,
+	size: number?, -- Status: the scale the fighter is drawn at while it lasts.
 	share: number?,
 	amount: number?,
 	attacks: number?,
 	count: number?,
+	low: number?, -- RunHot: the HP shares it stops at and starts again at, and what it heals a second.
+	high: number?,
+	regrow: number?,
+	less: number?, -- Focus: how much less for each enemy beyond the first.
+	turns: number?, -- Restore: the Dynamo turns each 1% of max HP costs.
 	scope: ("Wave" | "Battle" | "Target")?,
 	retain: number?, -- Fraction of a target stack kept on a switch.
 	staticCharge: boolean?,
@@ -301,6 +392,12 @@ export type Effect = {
 	when: Condition?,
 }
 
+-- One of a block's `options`: its name (the screen says it when it's the one) and what it does.
+export type Option = {
+	name: string,
+	effects: { Effect },
+}
+
 export type Block = {
 	on: Trigger,
 	every: number?,
@@ -309,6 +406,7 @@ export type Block = {
 	alsoFirst: boolean?,
 	evenOnMiss: boolean?, -- Heat and HP costs apply on every swing.
 	waveTicks: number?,
+	laterWaves: boolean?,
 	rebirthOnly: boolean?,
 	seconds: number?,
 	share: number?,
@@ -326,6 +424,12 @@ export type Block = {
 	-- the trigger: see PassiveRunner).
 	loud: boolean?,
 	when: Condition?,
+	-- AnyUltimate and WouldFall: only when it's the hero this one is linked to ("Linked").
+	linked: boolean?,
+	-- Each time the block fires, one of these also runs, before `effects`: a random one (Arrow
+	-- Apprentice's trick arrows), or with `inTurn` the next one (Agent Sister's gadgets).
+	options: { Option }?,
+	inTurn: boolean?,
 	effects: { Effect },
 }
 
@@ -424,6 +528,9 @@ local function describeCondition(when: Condition?): string
 	if when.firstHit then
 		table.insert(parts, "on the first hit on each enemy")
 	end
+	if when.targetBusy then
+		table.insert(parts, "against enemies attacking another hero")
+	end
 	if when.selfAbove then
 		table.insert(parts, `while above {percent(when.selfAbove)}% HP`)
 	end
@@ -494,6 +601,7 @@ local WHO: { [string]: string } = {
 	Team = "every hero",
 	Others = "every other hero",
 	LeastHpHero = "the hero with the least HP",
+	Strongest = "the hero with the most attack",
 	Ally = "that hero",
 	Attacker = "the attacker",
 	Caster = "that hero",
@@ -502,6 +610,7 @@ local WHO: { [string]: string } = {
 	RandomEnemy = "a random enemy",
 	AllEnemies = "every enemy",
 	Struck = "that enemy",
+	Linked = "the linked hero",
 }
 
 local function who(to: Who?, default: Who): string
@@ -557,6 +666,7 @@ local function describeAura(effect: Effect): string
 	elseif stat == "enemyDamageTaken" then
 		local whom = if effect.when and effect.when.targetDebuffs
 			then `enemies with {effect.when.targetDebuffs} or more debuffs`
+			elseif effect.when and effect.when.targetDoses then `enemies with {effect.when.targetDoses} doses`
 			else "every enemy"
 		return `{whom} take {amount}% {if more then "more" else "less"} damage from every hero`
 	end
@@ -564,6 +674,7 @@ local function describeAura(effect: Effect): string
 	local whom = if to == "LeastHpHero"
 		then "the hero with the least HP"
 		elseif to == "Below" then `every hero below {percent(effect.share)}% HP`
+		elseif to == "Linked" then "it's linked to the other hero with the most attack, who"
 		else "every hero"
 	if stat == "special" then
 		return `{whom}'s ultimate deals {amount}% more`
@@ -704,10 +815,13 @@ function describeEffect(effect: Effect): string
 		text = `{describeStat(effect.stat, effect.value or 0)} for {number(effect.seconds or 0)}s`
 	elseif kind == "Empower" then
 		local attacks = effect.attacks or 1
+		local whose = if effect.to and effect.to ~= "Self" then `{who(effect.to, "Self")}'s` else "its"
 		text =
-			`its next {if attacks == 1 then "attack deals" else `{attacks} attacks deal`} {percent(effect.value)}% more`
+			`{whose} next {if attacks == 1 then "attack deals" else `{attacks} attacks deal`} {percent(effect.value)}% more`
 	elseif kind == "Charge" then
-		text = `on its next attack, {describeEffects(effect.effects or {})}`
+		local attacks = effect.attacks or 1
+		local when = if attacks == 1 then "its next attack" else `each of its next {attacks} attacks`
+		text = `on {when}, {describeEffects(effect.effects or {})}`
 	elseif kind == "Crit" then
 		text = "it's a crit"
 	elseif kind == "Wildfire" then
@@ -737,7 +851,14 @@ function describeEffect(effect: Effect): string
 	elseif kind == "Undying" then
 		text = `it's left at 1 HP and can't drop below it for {number(effect.seconds or 0)}s (Undying)`
 	elseif kind == "Restore" then
-		text = `it's left at {percent(effect.share)}% HP instead`
+		text = if effect.turns
+			then `its dynamo starts it up again: it's left with 1% of its max HP for every {effect.turns} turns (up to {percent(
+				effect.share
+			)}%), and the dynamo is empty`
+			else `it's left at {percent(effect.share)}% HP instead`
+		if effect.seconds then
+			text ..= ` and no enemy can attack it for {number(effect.seconds)}s`
+		end
 		if effect.effects then
 			text ..= ", " .. describeEffects(effect.effects)
 		end
@@ -782,6 +903,94 @@ function describeEffect(effect: Effect): string
 		text = `an enemy it hits below {percent(effect.share)}% HP is wiped out (not a Boss)`
 	elseif kind == "DespairStops" then
 		text = "while it stands, an enemy in Despair can't charge its special at all"
+	elseif kind == "TakeShare" then
+		text = `takes {percent(effect.value)}% of the damage enemies would deal to the other heroes`
+	elseif kind == "Trim" then
+		text =
+			`its target deals {percent(effect.value)}% less damage (up to {percent(effect.max)}%) until the wave ends`
+	elseif kind == "Chill" then
+		text =
+			`chills its target. The {ordinal(effect.count or 1)} chill freezes it for {number(effect.seconds or 0)}s and starts over (a Boss takes {percent(
+				effect.power
+			)}% of attack instead)`
+	elseif kind == "Hinder" then
+		text = `its target's special comes {number(effect.seconds or 0)}s later`
+	elseif kind == "Payout" then
+		text =
+			`{percent(effect.share)}% of all the damage it dealt to that enemy hits {who(effect.to, "MostHp")}. If no enemy is left, it's added to the next one`
+	elseif kind == "Reload" then
+		text =
+			`{effect.count} attacks {percent(effect.value)}% faster, then it reloads for {number(effect.seconds or 0)}s: no attacks, but it takes {percent(
+				effect.share
+			)}% less damage`
+		if effect.effects then
+			text ..= `. Each time it reloads, {describeEffects(effect.effects)}`
+		end
+	elseif kind == "Late" then
+		text = `the damage it takes reaches it {number(effect.seconds or 0)}s late`
+	elseif kind == "Forget" then
+		text = "all the damage still on its way to it is gone"
+		if effect.effects then
+			text ..= `, and if there was any, {describeEffects(effect.effects)}`
+		end
+	elseif kind == "Saw" then
+		text =
+			`one of its saws stays in {who(effect.to, "MostHp")} for {percent(effect.power)}% of attack a second, and flies to the next when that one falls`
+	elseif kind == "CarryOver" then
+		text = "the damage it had no HP left for hits the next one"
+	elseif kind == "RunHot" then
+		text =
+			`each attack burns {percent(effect.share)}% of its max HP and deals {percent(effect.value)}% more damage. At {percent(
+				effect.low
+			)}% HP the fire goes out: no extra damage, but it heals {percent(effect.regrow)}% of max HP a second until it's at {percent(
+				effect.high
+			)}%`
+		if effect.effects then
+			text ..= `. Each time the fire goes out, {describeEffects(effect.effects)}`
+		end
+	elseif kind == "Missile" then
+		text = if (effect.seconds or 0) > 2
+			then `sends a missile up. {number(effect.seconds or 0)}s later it hits {who(effect.to, "MostHp")} for {percent(
+				effect.power
+			)}% of attack, in the next wave too`
+			else `a missile is already on its way to {who(effect.to, "MostHp")} ({percent(effect.power)}% of attack)`
+	elseif kind == "Playback" then
+		text =
+			`the hardest hit the team has landed in this battle hits {who(effect.to, "MostHp")} again, for up to {percent(
+				effect.value
+			)}% of attack`
+		if effect.share then
+			text ..= `, and every other enemy in place for {percent(effect.share)}% of that`
+		end
+	elseif kind == "Dose" then
+		text =
+			`{who(effect.to, "Attacker")} gets a dose and deals {percent(effect.value)}% less damage for each (up to {percent(
+				(effect.value or 0) * (effect.count or 1)
+			)}%) until it falls. Then its doses pass to the enemy with the most HP`
+	elseif kind == "ShareCrit" then
+		text =
+			`while it stands, every hero has {percent(effect.value)}% of each other hero's crit chance on top of its own`
+	elseif kind == "Dynamo" then
+		text = `every hit in the battle, on anyone, turns its dynamo. At {effect.count} turns it discharges: {percent(
+			effect.power
+		)}% of attack to every enemy in place`
+	elseif kind == "Grow" then
+		text = `it grows: {percent(effect.value)}% more max HP, up to {percent(effect.max)}%, until the battle ends`
+	elseif kind == "HitCap" then
+		text =
+			`no hit can take more than {percent(effect.share)}% of its max HP. Against a World Boss this grows as the fight goes on`
+	elseif kind == "Bow" then
+		text = `the first time an enemy drops below {percent(effect.share)}% HP it bows: it's Stunned for {number(
+			effect.seconds or 0
+		)}s and deals {percent(effect.value)}% less damage until it falls`
+	elseif kind == "Focus" then
+		text =
+			`it deals {percent(effect.value)}% more damage to a lone enemy, and {percent(effect.less)}% less than that for every other one in place`
+	elseif kind == "Sunrise" then
+		text =
+			`each wave the sun comes up behind the team and climbs a step every {number(effect.seconds or 0)}s, {effect.count} at most. For each step every hero takes {percent(
+				effect.value
+			)}% less damage. Every {number(effect.seconds or 0)}s its light deals {percent(effect.power)}% of attack to every enemy in place`
 	elseif kind == "Stones" then
 		local names = {}
 		for _, stone in effect.stones or {} do
@@ -872,7 +1081,7 @@ local function describeTrigger(block: Block): string?
 		return "On the first hit against each enemy"
 	elseif on == "Attack" then
 		if block.alsoFirst then
-			return "Its first attack each wave and every fourth attack"
+			return `Its first attack each wave and every {ordinal(every)} attack`
 		end
 		if block.first then
 			return "Its first attack each wave"
@@ -894,11 +1103,21 @@ local function describeTrigger(block: Block): string?
 			return `Every {ordinal(block.every)} crit`
 		end
 		return if block.once == "Wave" then "Its first crit each wave" else "Each crit"
+	elseif on == "AllyCrit" then
+		local limit = if block.cooldown then ` (at most once every {number(block.cooldown)}s)` else ""
+		return `When another hero lands a crit{limit}`
+	elseif on == "TeamCrit" then
+		return `Every {ordinal(every)} crit the team lands`
+	elseif on == "Bowed" then
+		return "When an enemy bows"
 	elseif on == "Dodge" then
 		return "After it dodges"
 	elseif on == "Kill" then
 		if block.by == "Ultimate" then
 			return "When its ultimate finishes an enemy"
+		end
+		if every > 1 then
+			return `Every {ordinal(every)} enemy it finishes`
 		end
 		return if block.by == "Hit" then "When an enemy it hit falls" else "Each enemy it finishes"
 	elseif on == "AnyKill" then
@@ -929,7 +1148,9 @@ local function describeTrigger(block: Block): string?
 			else " (once per hero each wave)"
 		return `When {whom} drops below {percent(block.share)}% HP{limit}`
 	elseif on == "WaveStart" then
-		return "At the start of each wave"
+		return if block.laterWaves then "Each wave after the first" else "At the start of each wave"
+	elseif on == "Thaw" then
+		return "When an enemy it froze thaws"
 	elseif on == "BattleStart" then
 		return "At the start of a battle"
 	elseif on == "AllyFall" then
@@ -942,10 +1163,14 @@ local function describeTrigger(block: Block): string?
 	elseif on == "OwnUltimate" then
 		return "Each time it uses its ultimate"
 	elseif on == "AnyUltimate" then
+		if block.linked then
+			return "When the linked hero uses its ultimate"
+		end
 		return if block.others then "When another hero uses its ultimate" else "When any hero uses its ultimate"
 	elseif on == "WouldFall" then
 		local once = if block.once == "Battle" then "Once a battle" else "Once a wave"
-		return `{once}, when {if block.anyHero then "a hero" else "it"} would fall`
+		local whom = if block.linked then "the linked hero" elseif block.anyHero then "a hero" else "it"
+		return `{once}, when {whom} would fall`
 	elseif on == "Revived" then
 		if block.rebirthOnly then
 			return "When Rebirth brings it back"
@@ -968,6 +1193,15 @@ end
 
 local function capitalize(text: string): string
 	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
+end
+
+-- A block's options: "in turn: flashbang (...), then shock disc (...)", or "at random: ... or ...".
+local function describeOptions(block: Block): string
+	local names = {}
+	for _, option in block.options or {} do
+		table.insert(names, `{option.name} ({describeEffects(option.effects)})`)
+	end
+	return if block.inTurn then `in turn, {table.concat(names, ", then ")}` else `at random, {either(names, "or")}`
 end
 
 -- One block as a sentence.
@@ -994,6 +1228,10 @@ function Passives.describeBlock(block: Block): string
 		end
 	end
 	local effects = describeEffects(block.effects)
+	if block.options then
+		local options = describeOptions(block)
+		effects = if effects == "" then options else `{options}, and {effects}`
+	end
 	local label = block.label
 	if label then
 		-- "Power (the 1st of every 6 attacks): ...", or "Annihilate: ..." for an "Always" block.

@@ -24,6 +24,9 @@ local Config = {
 	-- at TWIST_AT; the fight ends at CAP fight seconds (cut-ins don't count) if the team still stands.
 	RAMP_EVERY = 5,
 	RAMP_STEP = 0.5,
+	-- How much of that growth a hero's hit cap follows (Emerald Goliath's Built Different): from 8% of
+	-- his max HP, 1% more every RAMP_EVERY. At 0 he outlasted every other Tank (docs/NEW_HEROES.md).
+	HIT_CAP_GROWTH = 0.25,
 	TWIST_AT = 40,
 	CAP = 180,
 	-- His attack: ATTACK_AT_30K times his base attack (58) against a team of 30,000 power, times his

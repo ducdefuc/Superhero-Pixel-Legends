@@ -39,6 +39,19 @@ type Fighter = any
 type Battle = any
 type Events = { any }
 
+-- A hit on its way to a hero whose damage comes late (Late): the seconds left, and what the hit was.
+export type Blow = {
+	left: number,
+	damage: number,
+	source: number,
+	crit: boolean,
+	ultimate: boolean,
+	matchup: any,
+	pet: boolean?,
+	status: StatusEffect?,
+	passive: boolean?,
+}
+
 -- What BattleSim gives this module to act with (bind).
 export type Api = {
 	emit: (events: Events, event: any) -> (),
@@ -46,6 +59,22 @@ export type Api = {
 	endStatus: (fighter: Fighter, effect: StatusEffect, events: Events) -> (),
 	-- A passive's hit: `power` times the hero's attack on the target, which can't miss or crit.
 	strike: (battle: Battle, hero: Fighter, target: Fighter, power: number, events: Events) -> (),
+	-- `amount` HP off the target, for the fallen enemy it was earned on (Payout).
+	payOut: (
+		battle: Battle,
+		hero: Fighter,
+		fallen: Fighter,
+		target: Fighter,
+		amount: number,
+		events: Events,
+		cue: string?
+	) -> (),
+	-- Damage that was on its way to a hero (Late) lands now.
+	arrive: (battle: Battle, hero: Fighter, blow: Blow, events: Events) -> (),
+	-- The fighter is drawn at `scale` while `effect` lasts, `seconds` at most.
+	resize: (fighter: Fighter, effect: StatusEffect, scale: number, seconds: number, events: Events) -> (),
+	-- `value` more max HP, and HP with it, until the battle ends, up to `max` in all (Grow).
+	grow: (fighter: Fighter, value: number, max: number, events: Events) -> (),
 	gainEnergy: (fighter: Fighter, amount: number, events: Events) -> (),
 	canHeal: (fighter: Fighter) -> boolean,
 	-- Hex: what healing and Shields the fighter gets are multiplied by.
@@ -64,6 +93,31 @@ local NEAR_REACH = 14
 local TIMER_DONE = 1e-9
 local REGEN_TICK = 1
 
+-- Cues shown at each enemy a Strike hits, and ones their effects show themselves. The others show once,
+-- at the fighter the block is about.
+local STRIKE_CUES: { [string]: boolean } =
+	{ Cover = true, Swoop = true, SpareHand = true, SentBack = true, BugBounty = true, Prism = true }
+local OWN_CUES: { [string]: boolean } = {
+	Herald = true,
+	TimeSlip = true,
+	DroneMark = true,
+	ThreatLock = true,
+	Soothe = true,
+	TakeIn = true,
+	LetOut = true,
+	Downbeat = true,
+}
+-- Saw: the seconds between its cuts.
+local SAW_GAP = 1
+-- Missile: it picks its enemy and shows on the screen this many seconds before it hits, and a wave's
+-- first one (Standing Order) was sent up before the wave, so only the longer ones show going up.
+local MISSILE_FALL = 0.35
+local MISSILE_SHOWN = 2
+-- TeamCrit: its effects come this many seconds after the crit that set them off.
+local CRIT_DELAY = 0.15
+-- Dynamo: the screen shows how full it is in this many steps.
+local DYNAMO_STEPS = 6
+
 -- One block's own state.
 type BlockState = {
 	-- A block that fires once a wave or once a battle has fired.
@@ -77,6 +131,10 @@ type BlockState = {
 	-- AllyBelow: for each hero (by id), when it may fire for it again (battle seconds), or true once
 	-- it fired for it this wave.
 	allies: { [number]: number | boolean },
+	-- Options in turn (Block.inTurn): how many times it has fired this battle.
+	turns: number,
+	-- Kill with `every`: the enemies since it last fired (Nightshift Patriot's stamps). TeamCrit: the crits.
+	kills: number,
 }
 
 type Buff = { stat: Passives.Stat, value: number, timer: number }
@@ -107,6 +165,8 @@ type State = {
 	empowered: { Empower },
 	-- Effects its next attack that lands also has (Charge).
 	charges: { { Effect } },
+	-- Effects its next few attacks that land each have (a Charge with `attacks`), by the Charge.
+	encores: { [Effect]: number },
 	-- The blocks firing on the attack under way (beforeAttack picks them, afterAttack runs them), and
 	-- on the hit under way (beforeHit, afterHit).
 	attackBlocks: { number },
@@ -138,6 +198,37 @@ type State = {
 	executeName: string?,
 	-- DespairStops: while it stands, Despair stops enemy specials.
 	despairStops: boolean,
+	-- TakeShare: the share of the damage of enemies' hits on the other heroes it takes.
+	takeShare: number,
+	-- Whether a block of its goes by a link, and the hero (by id) the screen last saw it linked to.
+	links: boolean,
+	linkedId: number?,
+	-- Reload: the shots fired since the last one, and the seconds left of the one going on (0: none).
+	clip: { effect: Effect, shots: number, left: number }?,
+	-- Late: how many seconds late damage reaches it, and what's on its way.
+	late: number,
+	blows: { Blow },
+	-- Saw: the enemy it's stuck in, and the seconds to its next cut.
+	saw: { effect: Effect, target: Fighter?, timer: number }?,
+	-- RunHot: whether the fire burns, and the seconds to the next bit of HP while it's out.
+	fire: { effect: Effect, hot: boolean, timer: number }?,
+	-- Missile: the ones in the air: the seconds left, the enemy it comes down on once it has picked one,
+	-- and whether an ultimate called it (delayedBlast.calls): then it lands with that.
+	missiles: { { power: number, left: number, target: Fighter?, called: boolean? } },
+	-- Dose: the effect, and the doses that found no enemy left to pass to.
+	dose: Effect?,
+	doses: number,
+	-- ShareCrit: the share of each other hero's crit chance every hero gets while it stands.
+	shareCrit: number,
+	-- Dynamo: its turns so far, the step the screen shows, and whether it's discharging right now.
+	dynamo: { effect: Effect, turns: number, shown: number, busy: boolean }?,
+	-- HitCap: the most one hit can take, as a share of its max HP (1: no limit).
+	hitCap: number,
+	-- Bow: how enemies bow to it. Focus: the effect, and the enemies beyond the first the screen last saw
+	-- it with. Sunrise: the step the sun is on, and the seconds to the next.
+	bow: Effect?,
+	focus: { effect: Effect, shown: number? }?,
+	sun: { effect: Effect, step: number, timer: number }?,
 	-- Whether the block running now is a gear piece's (its strikes don't execute).
 	gearFiring: boolean,
 }
@@ -193,6 +284,18 @@ local function debuffCount(fighter: Fighter): number
 	return count
 end
 
+-- The hero `owner` is linked to: the other living hero with the most attack, the first in line on a
+-- tie (Quantum Light's Entangled Light).
+local function linkedHero(battle: Battle, owner: Fighter): Fighter?
+	local chosen: Fighter? = nil
+	for _, hero in api.livingHeroes(battle) do
+		if hero ~= owner and (chosen == nil or hero.attack > chosen.attack) then
+			chosen = hero
+		end
+	end
+	return chosen
+end
+
 -- Whether a condition holds for its hero now.
 local function holds(battle: Battle, owner: Fighter, state: State, when: Condition?, context: Context): boolean
 	if when == nil then
@@ -217,6 +320,9 @@ local function holds(battle: Battle, owner: Fighter, state: State, when: Conditi
 	if when.targetDebuffs and (target == nil or debuffCount(target) < when.targetDebuffs) then
 		return false
 	end
+	if when.targetDoses and (target == nil or (target.doses or 0) < when.targetDoses) then
+		return false
+	end
 	if when.targetBelow and (target == nil or hpShare(target) >= when.targetBelow) then
 		return false
 	end
@@ -228,6 +334,13 @@ local function holds(battle: Battle, owner: Fighter, state: State, when: Conditi
 	end
 	if when.firstHit and (target == nil or state.hitTargets[target]) then
 		return false
+	end
+	if when.targetBusy then
+		-- Who the enemy goes for right now, dash or not (a Taunt counts).
+		local prey = if target and target.alive then api.nearestOpponent(battle, target) else nil
+		if prey == nil or prey == owner then
+			return false
+		end
 	end
 	if when.selfAbove and hpShare(owner) <= when.selfAbove then
 		return false
@@ -314,9 +427,28 @@ local function best(list: { Fighter }, better: (Fighter, Fighter) -> boolean): F
 	return chosen
 end
 
+-- The enemy in place with the most HP, of those it can reach (a rival in a duel can be out of reach).
+local function richestInReach(battle: Battle): Fighter?
+	local reachable = {}
+	for _, enemy in enemiesFrontToBack(battle) do
+		if not enemy.sanctuary and not enemy.dust then
+			table.insert(reachable, enemy)
+		end
+	end
+	return best(reachable, function(a, b)
+		return a.hp > b.hp
+	end)
+end
+
 local function leastHpHero(battle: Battle): Fighter?
 	return best(api.livingHeroes(battle), function(a, b)
 		return hpShare(a) < hpShare(b)
+	end)
+end
+
+local function strongestHero(battle: Battle): Fighter?
+	return best(api.livingHeroes(battle), function(a, b)
+		return a.attack > b.attack
 	end)
 end
 
@@ -457,6 +589,10 @@ local function receivers(battle: Battle, owner: Fighter, to: Passives.Who, conte
 		return list
 	elseif to == "LeastHpHero" then
 		return one(leastHpHero(battle))
+	elseif to == "Strongest" then
+		return one(strongestHero(battle))
+	elseif to == "Linked" then
+		return one(linkedHero(battle, owner))
 	elseif to == "Ally" then
 		return one(context.ally)
 	elseif to == "Attacker" then
@@ -544,6 +680,18 @@ function PassiveRunner.curse(
 	api.applyStatus(target, option.effect, events, { seconds = seconds, strength = option.strength, source = owner })
 end
 
+-- `count` doses for the enemy (Dose), and what each takes off its damage.
+local function giveDoses(owner: Fighter, target: Fighter, effect: Effect, count: number, events: Events)
+	local before = target.doses or 0
+	local doses = math.min(effect.count or 1, before + count)
+	if not target.alive or doses <= before then
+		return
+	end
+	target.doses = doses
+	target.doseCut = effect.value or 0
+	api.emit(events, { kind = "FighterProc", source = owner.id, target = target.id, cue = "Dose", count = doses })
+end
+
 -- Carries out effects (the ones that act now: Mods and the always-on kinds are read by the queries
 -- below instead). `onEffect`, if given, runs before each effect that acts, with its number in the
 -- list (a gear ability marks its steps with it for its scene).
@@ -567,16 +715,7 @@ local function run(
 			onEffect(index)
 		end
 		local kind = effect.kind
-		if
-			effect.cue
-			and effect.cue ~= "Cover"
-			and effect.cue ~= "Swoop"
-			and effect.cue ~= "Herald"
-			and effect.cue ~= "TimeSlip"
-			and effect.cue ~= "DroneMark"
-			and effect.cue ~= "ThreatLock"
-			and effect.cue ~= "Soothe"
-		then
+		if effect.cue and not STRIKE_CUES[effect.cue] and not OWN_CUES[effect.cue] then
 			local recipient = if effect.to == "Struck"
 				then struck[1]
 				else context.ally or context.target or context.attacker or owner
@@ -584,7 +723,9 @@ local function run(
 				api.emit(events, { kind = "FighterProc", source = owner.id, target = recipient.id, cue = effect.cue })
 			end
 		end
-		if kind == "MirageGuard" then
+		if kind == "Grow" then
+			api.grow(owner, effect.value or 0, effect.max or 0, events)
+		elseif kind == "MirageGuard" then
 			local recipient = leastHpHero(battle)
 			if recipient then
 				recipient.mirageGuard = owner
@@ -662,11 +803,14 @@ local function run(
 			struck = {}
 			for _, enemy in strikeTargets(battle, effect.to or "Target", context) do
 				if owner.alive then
-					if effect.cue == "Cover" or effect.cue == "Swoop" then
-						api.emit(
-							events,
-							{ kind = "FighterProc", source = owner.id, target = enemy.id, cue = effect.cue }
-						)
+					if effect.cue and STRIKE_CUES[effect.cue] then
+						api.emit(events, {
+							kind = "FighterProc",
+							source = owner.id,
+							target = enemy.id,
+							cue = effect.cue,
+							origin = if context.target then context.target.id else nil,
+						})
 					end
 					api.strike(battle, owner, enemy, effect.power or 0, events)
 					table.insert(struck, enemy)
@@ -730,6 +874,8 @@ local function run(
 					or effect.cue == "DroneMark"
 					or effect.cue == "ThreatLock"
 					or effect.cue == "Soothe"
+					or effect.cue == "TakeIn"
+					or effect.cue == "LetOut"
 				then
 					api.emit(events, { kind = "FighterProc", source = owner.id, target = fighter.id, cue = effect.cue })
 				end
@@ -739,6 +885,10 @@ local function run(
 					events,
 					{ seconds = effect.seconds, strength = effect.strength, source = owner }
 				)
+				if applied and effect.size then
+					local seconds = effect.seconds or StatusEffects.DEFINITIONS[status].seconds
+					api.resize(fighter, status, effect.size, seconds, events)
+				end
 				if applied and effect.wake then
 					fighter.statuses[status].wake =
 						{ owner = owner, strength = effect.wake.strength, seconds = effect.wake.seconds }
@@ -771,19 +921,137 @@ local function run(
 				api.emit(events, { kind = "Afterimage", id = owner.id, active = true })
 			end
 		elseif kind == "Empower" then
-			if effect.refresh then
-				for i, charge in state.empowered do
-					if charge.origin == effect then
-						table.remove(state.empowered, i)
-						break
+			local to = effect.to or "Self"
+			for _, fighter in receivers(battle, owner, to, context) do
+				PassiveRunner.empower(fighter, effect.attacks or 1, effect.value or 0, effect, effect.refresh)
+				if to ~= "Self" and effect.cue then
+					api.emit(events, { kind = "FighterProc", source = owner.id, target = fighter.id, cue = effect.cue })
+				end
+			end
+		elseif kind == "Charge" then
+			local charge = effect.effects or {}
+			if (effect.attacks or 1) > 1 then
+				state.encores[effect] = effect.attacks
+			elseif not effect.refresh or not table.find(state.charges, charge) then
+				table.insert(state.charges, charge)
+			end
+		elseif kind == "Trim" then
+			local target = context.target
+			local most = effect.max or 0
+			local cut = if target then target.trim or 0 else most
+			if target and target.alive and cut < most then
+				target.trim = math.min(most, cut + (effect.value or 0))
+				api.emit(events, {
+					kind = "FighterProc",
+					source = owner.id,
+					target = target.id,
+					cue = "Trim",
+					count = math.round(target.trim * 100),
+				})
+			end
+		elseif kind == "Chill" then
+			local target = context.target
+			if target and target.alive then
+				local count = (target.chills or 0) + 1
+				local full = count >= (effect.count or 1)
+				target.chills = if full then 0 else count
+				api.emit(
+					events,
+					{ kind = "FighterProc", source = owner.id, target = target.id, cue = "Chill", count = count }
+				)
+				if full and api.isBoss(target) then
+					api.strike(battle, owner, target, effect.power or 0, events)
+				elseif full then
+					api.applyStatus(target, "Freeze", events, { seconds = effect.seconds, source = owner })
+				end
+			end
+		elseif kind == "Hinder" then
+			-- Like a hold a boss resists: never more than one full cooldown away.
+			local target = context.target
+			local def = if target and target.alive then EnemyDefinitions[target.defId] else nil
+			local special = if def then def.special else nil
+			if target and special then
+				target.specialTimer = math.max(
+					target.specialTimer,
+					math.min(target.specialTimer + (effect.seconds or 0), special.cooldown)
+				)
+				api.emit(events, { kind = "FighterProc", source = owner.id, target = target.id, cue = "Tug" })
+			end
+		elseif kind == "Payout" then
+			local fallen = context.target
+			local taken = if fallen and fallen.takenFrom then fallen.takenFrom[owner.id] else nil
+			local amount = math.round((taken or 0) * (effect.share or 0)) + (owner.unpaid or 0)
+			owner.unpaid = nil
+			if amount > 0 then
+				local richest = richestInReach(battle)
+				if richest then
+					api.payOut(battle, owner, fallen, richest, amount, events)
+				else
+					owner.unpaid = amount
+				end
+			end
+		elseif kind == "Missile" then
+			local seconds = effect.seconds or 0
+			table.insert(state.missiles, { power = effect.power or 0, left = seconds })
+			if seconds >= MISSILE_SHOWN then
+				api.emit(events, { kind = "FighterProc", source = owner.id, target = owner.id, cue = "MissileUp" })
+			end
+		elseif kind == "Dose" then
+			local target = context.attacker
+			if target then
+				giveDoses(owner, target, effect, 1, events)
+			end
+		elseif kind == "Playback" then
+			local hardest = battle.records[1]
+			local richest = richestInReach(battle)
+			if hardest and richest then
+				local amount = math.round(math.min(hardest, (effect.value or 0) * owner.attack))
+				local share = effect.share
+				local others = if share then enemiesFrontToBack(battle) else {}
+				api.payOut(battle, owner, owner, richest, amount, events, "Playback")
+				for _, enemy in others do
+					if enemy ~= richest and enemy.alive and not enemy.sanctuary and not enemy.dust then
+						local part = math.max(1, math.round(amount * (share or 0)))
+						api.payOut(battle, owner, owner, enemy, part, events, "BSide")
 					end
 				end
 			end
-			table.insert(state.empowered, { attacks = effect.attacks or 1, value = effect.value or 0, origin = effect })
-		elseif kind == "Charge" then
-			local charge = effect.effects or {}
-			if not effect.refresh or not table.find(state.charges, charge) then
-				table.insert(state.charges, charge)
+		elseif kind == "Forget" then
+			local total = 0
+			for _, blow in state.blows do
+				total += blow.damage
+			end
+			if total > 0 then
+				table.clear(state.blows)
+				api.emit(events, {
+					kind = "FighterProc",
+					source = owner.id,
+					target = owner.id,
+					cue = "LateGone",
+					count = total,
+				})
+				run(battle, owner, state, effect.effects or {}, context, events)
+			end
+		elseif kind == "CarryOver" then
+			local fallen = context.target
+			local left = if fallen then fallen.overkill or 0 else 0
+			if fallen and left > 0 then
+				-- The next one behind it, or if it was the last the nearest in front.
+				local after: Fighter? = nil
+				local ahead: Fighter? = nil
+				for _, enemy in enemiesFrontToBack(battle) do
+					if enemy ~= fallen and enemy.alive and not enemy.sanctuary and not enemy.dust then
+						if enemy.homeX > fallen.homeX then
+							after = after or enemy
+						else
+							ahead = enemy
+						end
+					end
+				end
+				local next = after or ahead
+				if next then
+					api.payOut(battle, owner, fallen, next, left, events, "CarriedAway")
+				end
 			end
 		elseif kind == "Curse" then
 			-- A Dodge's context has no target: its curse goes on the attacker. With "Struck", each enemy
@@ -819,11 +1087,27 @@ end
 -- A block fires: its effects, and its name on the screen if it's loud.
 local function fire(battle: Battle, owner: Fighter, state: State, block: Block, context: Context, events: Events)
 	local name = blockName(state, block)
+	local option: Passives.Option? = nil
+	local options = block.options
+	if options and #options > 0 then
+		local per = state.per[table.find(state.blocks, block) or 0]
+		local index = 1
+		if block.inTurn and per then
+			index = per.turns % #options + 1
+			per.turns += 1
+		else
+			index = battle.rng:NextInteger(1, #options)
+		end
+		option = options[index]
+	end
 	if isLoud(block) then
-		announce(owner, events, block.label or name)
+		announce(owner, events, if option then option.name else block.label or name)
 	end
 	local before = state.gearFiring
 	state.gearFiring = name ~= nil
+	if option then
+		run(battle, owner, state, option.effects, context, events)
+	end
 	run(battle, owner, state, block.effects, context, events)
 	state.gearFiring = before
 end
@@ -847,7 +1131,12 @@ local function modValue(owner: Fighter, state: State, effect: Effect, target: Fi
 	return value
 end
 
--- The hero's own change to `stat` now: its "Always" Mods whose conditions hold, its Buffs and its
+-- The enemies in place beyond the first, for a Focus.
+local function crowd(battle: Battle): number
+	return math.max(0, #api.enemiesInReach(battle) - 1)
+end
+
+-- The hero's own change to `stat` now: its Focus, its "Always" Mods whose conditions hold, its Buffs and its
 -- own Stacks.
 local function ownChange(battle: Battle, owner: Fighter, state: State, stat: Passives.Stat, context: Context): number
 	local total = 0
@@ -872,6 +1161,16 @@ local function ownChange(battle: Battle, owner: Fighter, state: State, stat: Pas
 			total += buff.value
 		end
 	end
+	local focus = state.focus
+	if focus and stat == "damage" then
+		total += math.max(0, (focus.effect.value or 0) - (focus.effect.less or 0) * crowd(battle))
+	end
+	local clip = state.clip
+	if clip and clip.left > 0 and stat == "damageTaken" then
+		total -= clip.effect.share or 0
+	elseif clip and clip.left <= 0 and stat == "attackSpeed" then
+		total += clip.effect.value or 0
+	end
 	for effect, value in state.stacks do
 		-- A Target stack counts only on the enemy it was built on (Corve Glavius).
 		local onTarget = effect.scope ~= "Target" or context.target == state.lastTarget
@@ -889,10 +1188,12 @@ local function ownOf(battle: Battle, fighter: Fighter, stat: Passives.Stat, cont
 end
 
 -- Whether an aura of `owner` reaches `subject` (a hero).
-local function auraReaches(battle: Battle, effect: Effect, subject: Fighter): boolean
+local function auraReaches(battle: Battle, owner: Fighter, effect: Effect, subject: Fighter): boolean
 	local to = effect.to or "Team"
 	if to == "LeastHpHero" then
 		return leastHpHero(battle) == subject
+	elseif to == "Linked" then
+		return linkedHero(battle, owner) == subject
 	elseif to == "Below" then
 		return hpShare(subject) < (effect.share or 0)
 	end
@@ -913,7 +1214,7 @@ local function auraValue(
 	if
 		effect.kind == "Aura"
 		and effect.stat == stat
-		and (not forHeroes or auraReaches(battle, effect, subject))
+		and (not forHeroes or auraReaches(battle, hero, effect, subject))
 		and holds(battle, hero, state, effect.when, context)
 	then
 		return effect.value or 0
@@ -921,7 +1222,7 @@ local function auraValue(
 	return 0
 end
 
--- What every standing hero's auras (and team Stacks, and stones) add to `stat` for `subject`.
+-- What every standing hero's auras (and team Stacks, stones and suns) add to `stat` for `subject`.
 local function auraChange(battle: Battle, stat: Passives.Stat, subject: Fighter, context: Context): number
 	local total = 0
 	local forHeroes = stat ~= "enemyDamage" and stat ~= "enemyDamageTaken"
@@ -936,6 +1237,10 @@ local function auraChange(battle: Battle, stat: Passives.Stat, subject: Fighter,
 					total += auraValue(battle, hero, state, effect, stat, subject, forHeroes, context)
 				end
 			end
+		end
+		local sun = state.sun
+		if sun and stat == "damageTaken" then
+			total -= sun.step * (sun.effect.value or 0)
 		end
 		for _, effect in state.stone or {} do
 			total += auraValue(battle, hero, state, effect, stat, subject, forHeroes, context)
@@ -974,6 +1279,7 @@ local function newState(blocks: { Block }, names: { [number]: string }): State
 		buffs = {},
 		empowered = {},
 		charges = {},
+		encores = {},
 		attackBlocks = {},
 		hitBlocks = {},
 		lastTarget = nil,
@@ -994,10 +1300,20 @@ local function newState(blocks: { Block }, names: { [number]: string }): State
 		execute = 0,
 		executeName = nil,
 		despairStops = false,
+		takeShare = 0,
+		links = false,
+		late = 0,
+		blows = {},
+		missiles = {},
+		doses = 0,
+		shareCrit = 0,
+		hitCap = 1,
 		gearFiring = false,
 	}
 	for index, block in blocks do
-		state.per[index] = { fired = false, cooldown = 0, used = 0, timer = block.seconds or 0, allies = {} }
+		state.per[index] =
+			{ fired = false, cooldown = 0, used = 0, timer = block.seconds or 0, allies = {}, turns = 0, kills = 0 }
+		state.links = state.links or block.linked == true
 	end
 	return state
 end
@@ -1059,6 +1375,11 @@ function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?, teamUp: TeamUp?)
 	end
 	local state = newState(blocks, names)
 	for index, block in blocks do
+		for _, effect in block.effects do
+			if effect.kind == "Dose" then
+				state.dose = effect
+			end
+		end
 		if block.on ~= "Always" or block.when ~= nil then
 			continue
 		end
@@ -1108,11 +1429,33 @@ function PassiveRunner.setup(hero: Fighter, pieces: { Piece }?, teamUp: TeamUp?)
 				state.pick = effect.pick
 			elseif kind == "Untargetable" then
 				state.untargetable = true
+			elseif kind == "Reload" then
+				state.clip = { effect = effect, shots = 0, left = 0 }
+			elseif kind == "Late" then
+				state.late = math.max(state.late, effect.seconds or 0)
+			elseif kind == "Saw" then
+				state.saw = { effect = effect, target = nil, timer = 0 }
+			elseif kind == "RunHot" then
+				state.fire = { effect = effect, hot = true, timer = 0 }
 			elseif kind == "Execute" and names[index] == nil and (effect.share or 0) > state.execute then
 				state.execute = effect.share or 0
 				state.executeName = block.label
 			elseif kind == "DespairStops" then
 				state.despairStops = true
+			elseif kind == "TakeShare" then
+				state.takeShare = math.max(state.takeShare, value)
+			elseif kind == "ShareCrit" then
+				state.shareCrit = math.max(state.shareCrit, value)
+			elseif kind == "Dynamo" then
+				state.dynamo = { effect = effect, turns = 0, shown = 0, busy = false }
+			elseif kind == "HitCap" then
+				state.hitCap = math.min(state.hitCap, effect.share or 1)
+			elseif kind == "Bow" then
+				state.bow = effect
+			elseif kind == "Focus" then
+				state.focus = { effect = effect }
+			elseif kind == "Sunrise" then
+				state.sun = { effect = effect, step = 0, timer = effect.seconds or 1 }
 			end
 		end
 	end
@@ -1139,6 +1482,21 @@ function PassiveRunner.battleStart(battle: Battle)
 				end
 			end
 		end
+	end
+end
+
+-- The hero's sun is on this step from now on (Sunrise).
+local function setSun(hero: Fighter, sun: any, step: number, events: Events)
+	sun.step = step
+	sun.timer = sun.effect.seconds or 1
+	api.emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "SunStep", count = step })
+end
+
+-- The hero's sun is at its highest at once (delayedBlast.noon).
+function PassiveRunner.noon(hero: Fighter, events: Events)
+	local state = stateOf(hero)
+	if state and state.sun and hero.alive then
+		setSun(hero, state.sun, state.sun.effect.count or 1, events)
 	end
 end
 
@@ -1171,7 +1529,14 @@ function PassiveRunner.waveStart(battle: Battle, events: Events)
 		state.unhit = 0
 		state.lastTarget = nil
 		table.clear(state.hitTargets)
+		state.linkedId = nil
 		state.stone = nil
+		if state.focus then
+			state.focus.shown = nil
+		end
+		if state.sun then
+			setSun(hero, state.sun, 0, events)
+		end
 		for effect in state.stacks do
 			if effect.scope ~= "Battle" and not effect.retain then
 				state.stacks[effect] = nil
@@ -1205,6 +1570,13 @@ function PassiveRunner.waveStart(battle: Battle, events: Events)
 		for _, block in state.blocks do
 			if block.on ~= "WaveStart" then
 				continue
+			end
+			if block.laterWaves then
+				local per = state.per[table.find(state.blocks, block) or 0]
+				per.turns += 1
+				if per.turns == 1 then
+					continue
+				end
 			end
 			local stones: { Passives.Stone }? = nil
 			for _, effect in block.effects do
@@ -1305,7 +1677,36 @@ function PassiveRunner.beforeAttack(
 			table.remove(state.empowered, index)
 		end
 	end
+	local burning = state.fire
+	if burning and burning.hot then
+		bonus += burning.effect.value or 0
+	end
 	return 1 + bonus, crit
+end
+
+-- Whether a charge is kept for the next attack: this one's target fell, and all it does is for the
+-- target.
+local function waits(effects: { Effect }, target: Fighter): boolean
+	if target.alive then
+		return false
+	end
+	for _, effect in effects do
+		if effect.to ~= "Target" then
+			return false
+		end
+	end
+	return true
+end
+
+-- The screen shows a Reload starting or done.
+local function reloadCue(hero: Fighter, starts: boolean, events: Events)
+	api.emit(events, {
+		kind = "FighterProc",
+		source = hero.id,
+		target = hero.id,
+		cue = "Reload",
+		count = if starts then 1 else 0,
+	})
 end
 
 -- The hero's normal attack is done (`landed`: it didn't miss): the firing blocks' effects, its
@@ -1323,6 +1724,27 @@ function PassiveRunner.afterAttack(
 		return
 	end
 	local context: Context = { target = target }
+	-- What the swing burned (Runs Hot), a miss too. It never fells him.
+	local burning = state.fire
+	if burning and burning.hot and attacker.alive then
+		local cost = math.min(attacker.hp - 1, math.round(attacker.maxHp * (burning.effect.share or 0)))
+		if cost > 0 then
+			attacker.hp -= cost
+			local hp = attacker.hp
+			api.emit(events, { kind = "HpCost", id = attacker.id, hp = hp, damage = cost, quiet = true })
+			PassiveRunner.hurt(battle, attacker, events)
+		end
+	end
+	local clip = state.clip
+	if clip and clip.left <= 0 then
+		clip.shots += 1
+		if clip.shots >= (clip.effect.count or 1) then
+			clip.shots = 0
+			clip.left = clip.effect.seconds or 0
+			reloadCue(attacker, true, events)
+			run(battle, attacker, state, clip.effect.effects or {}, context, events)
+		end
+	end
 	for _, index in table.clone(state.attackBlocks) do
 		local block = state.blocks[index]
 		if landed or block.evenOnMiss then
@@ -1349,8 +1771,19 @@ function PassiveRunner.afterAttack(
 		local charges = state.charges
 		state.charges = {}
 		for _, effects in charges do
-			run(battle, attacker, state, effects, context, events)
+			if waits(effects, target) then
+				table.insert(state.charges, effects)
+			else
+				run(battle, attacker, state, effects, context, events)
+			end
 		end
+	end
+	for charge, left in table.clone(state.encores) do
+		if waits(charge.effects or {}, target) then
+			continue
+		end
+		state.encores[charge] = if left > 1 then left - 1 else nil
+		run(battle, attacker, state, charge.effects or {}, context, events)
 	end
 	if crit then
 		state.crits += 1
@@ -1408,7 +1841,7 @@ function PassiveRunner.speedScale(battle: Battle, fighter: Fighter): number
 		return 1
 	end
 	local state = stateOf(fighter)
-	if state and state.vent then
+	if state and (state.vent or (state.clip and state.clip.left > 0)) then
 		return 0
 	end
 	return math.max(
@@ -1446,6 +1879,51 @@ function PassiveRunner.critChance(battle: Battle, fighter: Fighter, target: Figh
 		return 0
 	end
 	return ownChange(battle, fighter, state, "critChance", { target = target })
+end
+
+-- The crit chance the other heroes lend the hero (ShareCrit), on top of its own.
+function PassiveRunner.borrowedCrit(battle: Battle, fighter: Fighter): number
+	if fighter.side ~= "Hero" then
+		return 0
+	end
+	local share, others = 0, 0
+	for _, hero in api.livingHeroes(battle) do
+		local state = stateOf(hero)
+		if state then
+			share = math.max(share, state.shareCrit)
+		end
+		if hero ~= fighter then
+			others += hero.critChance
+		end
+	end
+	return share * others
+end
+
+-- The most one hit can take off the hero (HitCap), times `scale`.
+function PassiveRunner.hitCap(hero: Fighter, scale: number): number
+	local state = stateOf(hero)
+	return if state and state.hitCap < 1 then math.max(1, math.floor(hero.maxHp * state.hitCap * scale)) else math.huge
+end
+
+-- How full the hero's dynamo is, for the screen, whenever that's another step.
+local function showDynamo(hero: Fighter, dynamo: any, events: Events)
+	local step = math.min(DYNAMO_STEPS, math.floor(DYNAMO_STEPS * dynamo.turns / (dynamo.effect.count or 1)))
+	if step ~= dynamo.shown then
+		dynamo.shown = step
+		api.emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "DynamoTurn", count = step })
+	end
+end
+
+-- A hit landed on anyone: it turns the standing heroes' dynamos (Dynamo).
+function PassiveRunner.blow(battle: Battle, events: Events)
+	for _, hero in api.livingHeroes(battle) do
+		local state = stateOf(hero)
+		local dynamo = if state then state.dynamo else nil
+		if dynamo and not dynamo.busy then
+			dynamo.turns += 1
+			showDynamo(hero, dynamo, events)
+		end
+	end
 end
 
 -- The hero's dodge chance from passives right now (Mods while a condition holds, Buffs).
@@ -1552,6 +2030,20 @@ function PassiveRunner.dodged(battle: Battle, hero: Fighter, attacker: Fighter, 
 	end
 end
 
+-- An enemy `hero` froze thaws (BattleSim: its Freeze ran out).
+function PassiveRunner.thawed(battle: Battle, hero: Fighter, target: Fighter, events: Events)
+	local state = stateOf(hero)
+	if state == nil then
+		return
+	end
+	local context: Context = { target = target }
+	for _, block in state.blocks do
+		if block.on == "Thaw" and target.alive and holds(battle, hero, state, block.when, context) then
+			fire(battle, hero, state, block, context, events)
+		end
+	end
+end
+
 -- The hero's damage landed on `target` (firstHit, Kill by "Hit").
 function PassiveRunner.dealt(battle: Battle, attacker: Fighter, target: Fighter, events: Events)
 	local state = stateOf(attacker)
@@ -1560,6 +2052,39 @@ function PassiveRunner.dealt(battle: Battle, attacker: Fighter, target: Fighter,
 		for _, block in state.blocks do
 			if block.on == "FirstContact" then
 				fire(battle, attacker, state, block, { target = target }, events)
+			end
+		end
+	end
+end
+
+-- A hero's hit crit: the other heroes' AllyCrit blocks (Ms. Wonder's Fangirl), and every hero's TeamCrit.
+function PassiveRunner.allyCrit(battle: Battle, ally: Fighter, events: Events)
+	for _, hero in api.livingHeroes(battle) do
+		local state = stateOf(hero)
+		if state == nil then
+			continue
+		end
+		local context: Context = { ally = ally }
+		for index, block in state.blocks do
+			local per = state.per[index]
+			if block.on == "TeamCrit" then
+				per.kills += 1
+				if per.kills >= (block.every or 1) then
+					-- (Not at once: the hit that crit hasn't taken its HP yet.)
+					per.kills = 0
+					announce(hero, events, block.label or state.names[index])
+					table.insert(state.delayed, { remaining = CRIT_DELAY, effects = block.effects })
+				end
+				continue
+			end
+			if
+				block.on == "AllyCrit"
+				and hero ~= ally
+				and per.cooldown <= TIMER_DONE
+				and holds(battle, hero, state, block.when, context)
+			then
+				per.cooldown = block.cooldown or 0
+				fire(battle, hero, state, block, context, events)
 			end
 		end
 	end
@@ -1610,6 +2135,28 @@ function PassiveRunner.hurt(battle: Battle, fighter: Fighter, events: Events)
 	end
 end
 
+-- An enemy lost HP and is still standing: it bows to the first hero it has to (Bow), once until it falls.
+function PassiveRunner.enemyHurt(battle: Battle, enemy: Fighter, events: Events)
+	if enemy.side ~= "Enemy" or not enemy.alive or enemy.bowed then
+		return
+	end
+	for _, hero in api.livingHeroes(battle) do
+		local state = stateOf(hero)
+		local bow = if state then state.bow else nil
+		if state and bow and hpShare(enemy) < (bow.share or 0) then
+			enemy.bowed = bow.value or 0
+			api.emit(events, { kind = "FighterProc", source = hero.id, target = enemy.id, cue = "Bow" })
+			api.applyStatus(enemy, "Stun", events, { seconds = bow.seconds, source = hero })
+			for _, block in state.blocks do
+				if block.on == "Bowed" then
+					fire(battle, hero, state, block, { target = enemy, ally = leastHpHero(battle) }, events)
+				end
+			end
+			return
+		end
+	end
+end
+
 -- A hero is about to fall: a WouldFall block (its own first, then another hero's that saves any
 -- hero) leaves it standing. Returns the HP it's left with, or nil if nothing saves it.
 function PassiveRunner.wouldFall(battle: Battle, fighter: Fighter, events: Events, sourceId: number?): number?
@@ -1629,7 +2176,10 @@ function PassiveRunner.wouldFall(battle: Battle, fighter: Fighter, events: Event
 		end
 		for index, block in state.blocks do
 			local per = state.per[index]
-			if block.on ~= "WouldFall" or per.fired or (hero ~= fighter and not block.anyHero) then
+			local saves = if block.linked
+				then linkedHero(battle, hero) == fighter
+				else hero == fighter or block.anyHero == true
+			if block.on ~= "WouldFall" or per.fired or not saves then
 				continue
 			end
 			per.fired = true
@@ -1650,7 +2200,21 @@ function PassiveRunner.wouldFall(battle: Battle, fighter: Fighter, events: Event
 							{ kind = "FighterProc", source = hero.id, target = fighter.id, cue = effect.cue }
 						)
 					end
-					return math.max(1, math.round(fighter.maxHp * (effect.share or 0)))
+					if effect.seconds then
+						fighter.sanctuary = { owner = hero, remaining = effect.seconds, quiet = true }
+					end
+					local share = effect.share or 0
+					local dynamo = state.dynamo
+					if effect.turns then
+						-- What the dynamo has left starts him up again (Backup Power).
+						local turns = if dynamo then dynamo.turns else 0
+						share = math.clamp(math.floor(turns / effect.turns) / 100, 0.01, share)
+						if dynamo then
+							dynamo.turns = 0
+							showDynamo(hero, dynamo, events)
+						end
+					end
+					return math.max(1, math.round(fighter.maxHp * share))
 				elseif effect.kind == "Undying" then
 					api.applyStatus(fighter, "Undying", events, { seconds = effect.seconds, source = hero })
 					return 1
@@ -1673,13 +2237,32 @@ function PassiveRunner.fell(
 	ultimate: boolean?
 )
 	if fighter.side == "Enemy" then
+		-- (A hero that gets up again in a duel can bow again.)
+		fighter.bowed = nil
+		-- Its doses pass on, or wait for an enemy (Daily Dose).
+		local doses = fighter.doses or 0
+		fighter.doses = nil
+		if doses > 0 then
+			for _, hero in api.livingHeroes(battle) do
+				local state = stateOf(hero)
+				if state and state.dose then
+					local next = richestInReach(battle)
+					if next then
+						giveDoses(hero, next, state.dose, doses, events)
+					else
+						state.doses = math.min(state.dose.count or 1, state.doses + doses)
+					end
+					break
+				end
+			end
+		end
 		for _, hero in api.livingHeroes(battle) do
 			local state = stateOf(hero)
 			if state == nil then
 				continue
 			end
 			local context: Context = { target = fighter, had = had }
-			for _, block in state.blocks do
+			for index, block in state.blocks do
 				local fires = false
 				if block.on == "Kill" then
 					fires = if block.by == "Hit"
@@ -1687,6 +2270,23 @@ function PassiveRunner.fell(
 						else sourceId == hero.id and (block.by ~= "Ultimate" or ultimate == true)
 				elseif block.on == "AnyKill" then
 					fires = true
+				end
+				if fires and block.on == "Kill" and block.every then
+					-- Each one is a stamp on the card; the last one fills it.
+					local per = state.per[index]
+					per.kills += 1
+					api.emit(events, {
+						kind = "FighterProc",
+						source = hero.id,
+						target = hero.id,
+						cue = "Stamp",
+						count = per.kills,
+						origin = fighter.id,
+					})
+					fires = per.kills >= block.every
+					if fires then
+						per.kills = 0
+					end
 				end
 				if fires and holds(battle, hero, state, block.when, context) then
 					fire(battle, hero, state, block, context, events)
@@ -1712,6 +2312,24 @@ function PassiveRunner.fell(
 	state.afterimage = false
 	state.heat, state.vent, state.hiddenUntil = 0, nil, 0
 	table.clear(state.delayed)
+	table.clear(state.blows)
+	table.clear(state.missiles)
+	if state.fire then
+		state.fire.hot = true
+	end
+	if state.clip then
+		state.clip.shots, state.clip.left = 0, 0
+	end
+	if state.saw then
+		state.saw.target = nil
+	end
+	if state.dynamo then
+		state.dynamo.turns = 0
+		showDynamo(fighter, state.dynamo, events)
+	end
+	if state.sun then
+		setSun(fighter, state.sun, 0, events)
+	end
 	for index, block in state.blocks do
 		local per = state.per[index]
 		local revive: Effect? = nil
@@ -1763,7 +2381,11 @@ function PassiveRunner.ultimate(battle: Battle, caster: Fighter, events: Events)
 		end
 		for _, block in state.blocks do
 			local fires = (block.on == "OwnUltimate" and hero == caster)
-				or (block.on == "AnyUltimate" and not (block.others and hero == caster))
+				or (
+					block.on == "AnyUltimate"
+					and not (block.others and hero == caster)
+					and (not block.linked or linkedHero(battle, hero) == caster)
+				)
 			if fires and holds(battle, hero, state, block.when, context) then
 				fire(battle, hero, state, block, context, events)
 			end
@@ -1803,10 +2425,19 @@ function PassiveRunner.forceEvery(hero: Fighter, attacks: number)
 end
 
 -- Each ally spends its own charges through beforeAttack, even without a native passive.
-function PassiveRunner.empower(hero: Fighter, attacks: number, value: number)
+-- (With `refresh`, unused attacks of the same `origin` are replaced, not added to.)
+function PassiveRunner.empower(hero: Fighter, attacks: number, value: number, origin: Effect?, refresh: boolean?)
 	local state = stateOf(hero) or newState({}, {})
 	hero.passive = state
-	table.insert(state.empowered, { attacks = attacks, value = value })
+	if refresh then
+		for i, charge in state.empowered do
+			if charge.origin == origin then
+				table.remove(state.empowered, i)
+				break
+			end
+		end
+	end
+	table.insert(state.empowered, { attacks = attacks, value = value, origin = origin })
 end
 
 -- All revivals cancel a pending self-revive without spending it. Wave clears
@@ -1824,6 +2455,8 @@ function PassiveRunner.reviveHero(
 		state.revive = nil
 	end
 	hero.alive = true
+	-- (In a duel its doses are still there if damage over time felled it: `fell` never hears of that.)
+	hero.doses = nil
 	hero.hp = math.max(1, math.min(math.round(hero.maxHp * share), hero.maxHp))
 	hero.x = hero.homeX
 	hero.action = "Home"
@@ -1844,6 +2477,210 @@ function PassiveRunner.reviveHero(
 	if not keepEnergy and hero.energy > 0 then
 		hero.energy = 0
 		api.emit(events, { kind = "Energy", id = hero.id, energy = 0 })
+	end
+end
+
+-- Whether damage reaches the hero late: how many seconds (0: at once).
+function PassiveRunner.lateBy(hero: Fighter): number
+	local state = stateOf(hero)
+	return if state then state.late else 0
+end
+
+-- A hit goes on its way to a hero whose damage comes late.
+function PassiveRunner.putOff(hero: Fighter, blow: Blow)
+	local state = stateOf(hero)
+	if state then
+		table.insert(state.blows, blow)
+	end
+end
+
+-- The hits on their way to the hero come closer, and land.
+local function landBlows(battle: Battle, hero: Fighter, state: State, dt: number, events: Events)
+	if #state.blows == 0 then
+		return
+	end
+	local due = {}
+	for index = #state.blows, 1, -1 do
+		local blow = state.blows[index]
+		blow.left -= dt
+		if blow.left <= TIMER_DONE then
+			table.insert(due, 1, blow)
+			table.remove(state.blows, index)
+		end
+	end
+	for _, blow in due do
+		if hero.alive then
+			api.arrive(battle, hero, blow, events)
+		end
+	end
+end
+
+-- The saw cuts the enemy it's stuck in, or flies to the next one.
+local function tickSaw(battle: Battle, hero: Fighter, saw: any, dt: number, events: Events)
+	local target = saw.target
+	if target and target.alive then
+		saw.timer -= dt
+		if saw.timer <= TIMER_DONE then
+			saw.timer += SAW_GAP
+			api.emit(events, { kind = "FighterProc", source = hero.id, target = target.id, cue = "SawCut" })
+			api.strike(battle, hero, target, saw.effect.power or 0, events)
+		end
+		return
+	end
+	local next = richestInReach(battle)
+	saw.target = next
+	if next then
+		saw.timer = SAW_GAP
+		api.emit(events, {
+			kind = "FighterProc",
+			source = hero.id,
+			target = next.id,
+			cue = "SawStuck",
+			origin = if target then target.id else nil,
+		})
+	end
+end
+
+-- Runs Hot: the fire goes out at its low mark, he heals until the high one, and it's back.
+local function tickFire(battle: Battle, hero: Fighter, state: State, burning: any, dt: number, events: Events)
+	-- (While there's nothing of him but fire, it can't go out: Spontaneous Combustion.)
+	local refuge = hero.sanctuary
+	if refuge and refuge.owner == hero then
+		return
+	end
+	local effect: Effect = burning.effect
+	local function cue(name: string)
+		api.emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = name })
+	end
+	if burning.hot then
+		if hpShare(hero) <= (effect.low or 0) + TIMER_DONE then
+			burning.hot = false
+			burning.timer = REGEN_TICK
+			cue("FireOut")
+			run(battle, hero, state, effect.effects or {}, {}, events)
+		end
+		return
+	end
+	burning.timer -= dt
+	if burning.timer <= TIMER_DONE then
+		burning.timer += REGEN_TICK
+		heal(hero, hero.maxHp * (effect.regrow or 0) * REGEN_TICK, events)
+	end
+	if hpShare(hero) >= (effect.high or 1) - TIMER_DONE then
+		burning.hot = true
+		cue("FireOn")
+	end
+end
+
+-- The missiles in the air come down (Missile). With nobody in place they wait, a moment above the ground.
+-- (A hit thrown back at him in a duel can fell him, and the rest with him: then there's nothing at `index`.)
+local function tickMissiles(battle: Battle, hero: Fighter, state: State, dt: number, events: Events)
+	for index = #state.missiles, 1, -1 do
+		local missile = state.missiles[index]
+		if missile == nil or missile.called then
+			continue
+		end
+		missile.left -= dt
+		if missile.left > MISSILE_FALL + TIMER_DONE then
+			continue
+		end
+		local target = missile.target
+		if target == nil then
+			target = richestInReach(battle)
+			if target == nil then
+				missile.left = MISSILE_FALL
+				continue
+			end
+			missile.target = target
+			api.emit(events, { kind = "FighterProc", source = hero.id, target = target.id, cue = "MissileDown" })
+		end
+		if missile.left <= TIMER_DONE then
+			-- The one it was falling on may be gone: then it hits the next.
+			if not target.alive or target.sanctuary or target.dust then
+				target = richestInReach(battle)
+			end
+			if target then
+				table.remove(state.missiles, index)
+				api.strike(battle, hero, target, missile.power, events)
+			else
+				missile.target = nil
+				missile.left = MISSILE_FALL
+			end
+		end
+	end
+end
+
+-- An ultimate calls the missiles the hero has in the air (delayedBlast.calls): they wait for its blast.
+function PassiveRunner.callMissiles(hero: Fighter)
+	local state = stateOf(hero)
+	for _, missile in if state then state.missiles else {} do
+		missile.called = missile.target == nil
+	end
+end
+
+-- That blast lands: the called ones with it, `times` as hard. With nobody left they wait like any other.
+function PassiveRunner.landMissiles(battle: Battle, hero: Fighter, times: number, events: Events)
+	local state = stateOf(hero)
+	if state == nil then
+		return
+	end
+	for index = #state.missiles, 1, -1 do
+		local missile = state.missiles[index]
+		if missile == nil or not missile.called then
+			continue
+		end
+		local target = richestInReach(battle)
+		if target then
+			table.remove(state.missiles, index)
+			api.emit(events, { kind = "FighterProc", source = hero.id, target = target.id, cue = "MissileCalled" })
+			api.strike(battle, hero, target, missile.power * times, events)
+		else
+			missile.called = nil
+			missile.left = MISSILE_FALL
+		end
+	end
+end
+
+-- An ultimate's hit leaves a dose (Ultimate.doses).
+function PassiveRunner.dose(hero: Fighter, target: Fighter, events: Events)
+	local state = stateOf(hero)
+	if state and state.dose then
+		giveDoses(hero, target, state.dose, 1, events)
+	end
+end
+
+-- The full dynamo discharges into every enemy in place, or waits for one (Dynamo).
+local function tickDynamo(battle: Battle, hero: Fighter, dynamo: any, events: Events)
+	if dynamo.turns < (dynamo.effect.count or 1) then
+		return
+	end
+	local line = strikeTargets(battle, "AllInPlace", {})
+	if #line == 0 then
+		return
+	end
+	dynamo.turns -= dynamo.effect.count or 1
+	dynamo.busy = true
+	showDynamo(hero, dynamo, events)
+	api.emit(events, { kind = "FighterProc", source = hero.id, target = hero.id, cue = "DynamoBlast" })
+	for _, enemy in line do
+		if hero.alive then
+			api.strike(battle, hero, enemy, dynamo.effect.power or 0, events)
+		end
+	end
+	dynamo.busy = false
+end
+
+-- The sun climbs its next step, and its light hits the line (Sunrise).
+local function tickSun(battle: Battle, hero: Fighter, sun: any, dt: number, events: Events)
+	sun.timer -= dt
+	if sun.timer > TIMER_DONE then
+		return
+	end
+	setSun(hero, sun, math.min(sun.effect.count or 1, sun.step + 1), events)
+	for _, enemy in strikeTargets(battle, "AllInPlace", {}) do
+		if hero.alive then
+			api.strike(battle, hero, enemy, sun.effect.power or 0, events)
+		end
 	end
 end
 
@@ -1871,6 +2708,57 @@ function PassiveRunner.tick(battle: Battle, dt: number, events: Events)
 		end
 		if not hero.alive then
 			continue
+		end
+		landBlows(battle, hero, state, dt, events)
+		if not hero.alive then
+			continue
+		end
+		local clip = state.clip
+		if clip and clip.left > 0 then
+			clip.left -= dt
+			if clip.left <= TIMER_DONE then
+				clip.left = 0
+				reloadCue(hero, false, events)
+			end
+		end
+		if state.saw then
+			tickSaw(battle, hero, state.saw, dt, events)
+		end
+		if state.fire then
+			tickFire(battle, hero, state, state.fire, dt, events)
+		end
+		if #state.missiles > 0 then
+			tickMissiles(battle, hero, state, dt, events)
+		end
+		if state.dynamo then
+			tickDynamo(battle, hero, state.dynamo, events)
+			if not hero.alive then
+				continue
+			end
+		end
+		if state.sun then
+			tickSun(battle, hero, state.sun, dt, events)
+			if not hero.alive then
+				continue
+			end
+		end
+		local focus = state.focus
+		if focus and enemiesThere then
+			local others = crowd(battle)
+			if others ~= focus.shown then
+				focus.shown = others
+				api.emit(
+					events,
+					{ kind = "FighterProc", source = hero.id, target = hero.id, cue = "Focus", count = others }
+				)
+			end
+		end
+		if state.dose and state.doses > 0 then
+			local next = richestInReach(battle)
+			if next then
+				giveDoses(hero, next, state.dose, state.doses, events)
+				state.doses = 0
+			end
 		end
 		local vent = state.vent
 		if vent then
@@ -1901,6 +2789,17 @@ function PassiveRunner.tick(battle: Battle, dt: number, events: Events)
 				i += 1
 			end
 		end
+		if state.links then
+			-- The screen shows the link each wave, and again when it moves to another hero.
+			local linked = linkedHero(battle, hero)
+			local id = if linked then linked.id else nil
+			if id ~= state.linkedId then
+				state.linkedId = id
+				if linked then
+					api.emit(events, { kind = "FighterProc", source = hero.id, target = linked.id, cue = "Link" })
+				end
+			end
+		end
 		state.waveTime += dt
 		state.unhit += dt
 		state.sinceUltimate += dt
@@ -1925,11 +2824,17 @@ function PassiveRunner.tick(battle: Battle, dt: number, events: Events)
 					per.timer += math.max(0.1, block.seconds or 1)
 					local context: Context = {}
 					-- A timer can go off between attacks. Resolve its target as a normal attack would.
+					local aims = false
 					for _, effect in block.effects do
-						if effect.to == "Target" then
-							context.target = api.nearestOpponent(battle, hero)
-							break
+						aims = aims or effect.to == "Target"
+					end
+					for _, option in block.options or {} do
+						for _, effect in option.effects do
+							aims = aims or effect.to == "Target"
 						end
+					end
+					if aims then
+						context.target = api.nearestOpponent(battle, hero)
 					end
 					if holds(battle, hero, state, block.when, context) then
 						fire(battle, hero, state, block, context, events)
@@ -2076,6 +2981,18 @@ function PassiveRunner.executes(attacker: Fighter, target: Fighter, events: Even
 	end
 	announce(attacker, events, state.executeName)
 	return true
+end
+
+-- The standing hero that takes a share of what an enemy's hit would do to `target` (TakeShare: Red
+-- Protector's Father Figure), and the share. Nobody for a hit on himself.
+function PassiveRunner.protector(battle: Battle, target: Fighter): (Fighter?, number)
+	for _, hero in api.livingHeroes(battle) do
+		local state = stateOf(hero)
+		if hero ~= target and state and state.takeShare > 0 and not hero.sanctuary then
+			return hero, state.takeShare
+		end
+	end
+	return nil, 0
 end
 
 -- Whether a standing hero's passive stops enemy specials in Despair (Onslay's Psionic Dread).

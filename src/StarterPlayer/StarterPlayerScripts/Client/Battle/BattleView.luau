@@ -108,6 +108,10 @@ local ObsidianEruption = UltimateCatalog.ObsidianEruption
 local FrozenMoment = UltimateCatalog.FrozenMoment
 local FighterEffects = UltimateCatalog.FighterEffects
 local WinterProtocol = UltimateCatalog.WinterProtocol
+local RainCheck = UltimateCatalog.RainCheck
+local SnowedIn = UltimateCatalog.SnowedIn
+local Wingmen = UltimateCatalog.Wingmen
+local DailyDose = UltimateCatalog.LASTING.Dose
 local SceneClock = require(script.Parent.SceneClock)
 local WarmPictures = require(script.Parent.WarmPictures)
 local SCENES = UltimateCatalog.SCENES
@@ -178,6 +182,7 @@ type Leap = {
 	-- The suit each hit drew, by its index in hitTargets (Gamble's cards; none for most).
 	hitSuits: { [number]: string },
 	hitPasses: { [number]: number },
+	hitDamage: { [number]: number }?,
 	returnHeals: { [number]: FighterScene.ReturnHeal }?,
 	-- Targets of a line effect applied before the first hit.
 	marked: { [number]: boolean }?,
@@ -578,6 +583,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	local pendingLeap: Leap? = nil
 	-- Server-timed impacts have their own cue immediately before damage or a full block.
 	local raidContacts: { [number]: number } = {}
+	-- Hits of this step whose art is on its way, by target (UltimateCatalog.LANDS), and attacks that
+	-- something caught, by attacker (the FighterProc's cue: ArmorHit, WrongDoor or WallBlock).
+	local artLands: { [number]: { source: number?, delay: number } } = {}
+	local caught: { [number]: string } = {}
+	-- How long a finale's hits of this step wait for its art, by hero (UltimateCatalog.FINALES).
+	local finales: { [number]: number } = {}
 	local prism: { [number]: { from: UDim2, index: number, art: EffectArt, flight: number } } = {}
 	-- Enemies (by id) whose stun shows when the hero lands. A stun that ends first is dropped.
 	local stunsOnLanding: { [number]: boolean } = {}
@@ -2723,7 +2734,14 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 
 	-- A full block has a Barrier/PetShield event instead of a Hit. Keep it
 	-- in order so the scene still reaches the shielded hero.
-	local function queueContact(leap: Leap, target: FighterView, landHit: () -> (), suit: string?, pass: number?)
+	local function queueContact(
+		leap: Leap,
+		target: FighterView,
+		landHit: () -> (),
+		suit: string?,
+		pass: number?,
+		amount: number?
+	)
 		-- Shows when the hero lands. Until then the target counts it as incoming, so if the
 		-- hit kills it, it falls when he lands.
 		if not table.find(leap.targets, target) then
@@ -2732,6 +2750,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		table.insert(leap.hitTargets, target)
 		leap.hitSuits[#leap.hitTargets] = suit
 		leap.hitPasses[#leap.hitTargets] = pass
+		if amount then
+			local dealt = leap.hitDamage or {}
+			dealt[#leap.hitTargets] = amount
+			leap.hitDamage = dealt
+		end
 		local drops = leap.shieldDrops
 		local id = target.info.id
 		local removals = drops and drops[id]
@@ -2759,10 +2782,33 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		status: StatusEffects.Effect?,
 		passive: boolean?,
 		suit: string?,
-		pass: number?
+		pass: number?,
+		late: number?,
+		arrives: boolean?
 	)
 		local target = fighters[targetId]
 		if target == nil then
+			return
+		end
+		if arrives then
+			-- Damage from a while ago gets here: nothing to show but the number.
+			SoundPlayer.play("status_dot_tick")
+			FighterView.lateLands(target)
+			FighterView.takeHit(target, hpAfter)
+			Effects.number(effectLayer, FighterView.center(target), tostring(damage), FighterView.LATE_COLOR, false)
+			if target.info.side == "Hero" then
+				BattleHud.setHeroHp(hud, target.info.id, target.info.hp)
+			end
+			return
+		end
+		-- It goes through him for now, and gets to him later (Phantom).
+		local era = target.lateEra
+		local function putOff(amount: number)
+			FighterView.putOff(target, amount, era)
+			Effects.number(effectLayer, FighterView.center(target), `{amount} LATER`, FighterView.LATE_COLOR, false)
+		end
+		if status and late then
+			putOff(late)
 			return
 		end
 		if status then
@@ -2821,6 +2867,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				SoundPlayer.play("hit_blocked", { volume = 0.72 })
 				FighterView.pressBrace(target, braceGlint)
 			end
+			if late then
+				putOff(late)
+				flushStatuses(target)
+				return
+			end
 			-- A heal received during the wind-up already accounts for this hit.
 			FighterView.takeHit(target, if delayedBoss then math.max(hpAfter, latestHp[targetId] or 0) else hpAfter)
 			showDamage(target, damage, crit, ultimate, matchup)
@@ -2834,6 +2885,26 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 
 		if attacker == nil then
 			landHit()
+			return
+		end
+		local lands = artLands[targetId]
+		if lands and (lands.source or sourceId) == sourceId then
+			-- Its art is on its way (UltimateCatalog.LANDS).
+			artLands[targetId] = nil
+			local show = incoming(target, function()
+				SoundPlayer.play("hit_normal", { volume = 0.6 })
+				landHit()
+			end)
+			if lands.delay > 0 then
+				task.delay(lands.delay, show)
+			else
+				show()
+			end
+			return
+		end
+		local wait = if ultimate then finales[sourceId] else nil
+		if wait then
+			task.delay(wait, incoming(target, landHit))
 			return
 		end
 		if ultimate and raidContacts[targetId] == sourceId then
@@ -3006,11 +3077,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if ultimate then
 			local leap = pendingLeap
 			if leap and leap.hero == attacker then
-				queueContact(leap, target, landHit, suit, pass)
+				queueContact(leap, target, landHit, suit, pass, damage)
 			else
 				-- The delayed blast's art comes from the server cue, outside the punch scene.
 				local ultimateData = ultimateOf(attacker)
-				if ultimateData.delayedBlast or ultimateData.limbo or ultimateData.pool or ultimateData.zone then
+				if UltimateCatalog.hitsLater(ultimateData) then
 					landHit()
 				else
 					SceneClock.run(speed, function()
@@ -3631,10 +3702,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			feet = FighterView.feet(view),
 			root = view.root,
 			boss = view.boss,
-			body = view.body,
-			overhead = view.overhead,
+			body = if view.held then nil else view.body,
+			overhead = if view.held then nil else view.overhead,
 			width = view.root.Size.X.Scale,
 			height = view.height,
+			role = if view.info.side == "Hero" then HeroDefinitions[view.info.defId].role else nil,
 		}
 	end
 
@@ -3653,7 +3725,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		local boss = if cast then BossRushDefinitions.find(sceneKind) else nil
 		local customBoss = cast ~= nil and boss == nil and BossScenes.has(sceneKind)
 		local fallbackSide: BattleTypes.Side = if cast then "Hero" else "Enemy"
-		local impacted = false
+		local impacted = module ~= nil and module.impactLater == true
 		local function impact(focus: UDim2)
 			if impacted or fighters[hero.info.id] ~= hero then
 				return
@@ -3724,6 +3796,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				target = number,
 				suit = leap.hitSuits[index],
 				pass = leap.hitPasses[index],
+				damage = if leap.hitDamage then leap.hitDamage[index] else nil,
 				restore = if leap.returnHeals then leap.returnHeals[index] else nil,
 				land = function()
 					if landed then
@@ -3759,6 +3832,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				if
 					(
 						(leap.marked and leap.marked[view.info.id])
+						or (module ~= nil and module.onScreen)
 						or sceneKind == "FishbowlDrones"
 						or sceneKind == "PhoenixForce"
 						or sceneKind == "ForceBubbles"
@@ -3813,7 +3887,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				local feet = FighterView.feet(hero)
 				return UDim2.fromScale(feet.X.Scale + hero.root.Size.X.Scale * at.X, feet.Y.Scale - hero.height * at.Y)
 			end,
-			poses = { idle = idle, attack = attack, ultimate = ultimatePose },
+			poses = {
+				idle = idle,
+				attack = attack,
+				ultimate = ultimatePose,
+				down = FighterView.poseImage(hero, "Down"),
+			},
 			hits = hits,
 			targets = spots,
 			enemyFront = enemyFront,
@@ -3867,6 +3946,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end)
 		if leap.waveOver and sceneKind == "DetonatorPunch" then
 			DetonatorPunch.clear(effectLayer)
+		end
+		if stageDone then
+			-- The stage ended in the cast's own step: nothing would end what lasts.
+			UltimateCatalog.releaseLasting(effectLayer)
 		end
 		if not ok then
 			warn(`{leap.sceneKind} failed: {problem}`)
@@ -4186,6 +4269,25 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if target == nil then
 			return
 		end
+		local cue = caught[sourceId]
+		caught[sourceId] = nil
+		local striker = fighters[sourceId]
+		if cue and striker then
+			if cue == "WallBlock" then
+				-- It burns up in the wall between them (NoFlyZone draws it).
+				FighterView.attack(striker, ATTACK_POSE_TIME / speed)
+				SoundPlayer.playEnemyAttack(striker.info.defId, true, speed)
+			elseif cue == "ArmorHit" then
+				-- The enemy he holds in front of him takes it.
+				showAttack(striker, target, function()
+					SoundPlayer.play("hit_blocked", { volume = 0.7 })
+				end, false)
+			else
+				-- It goes into the door in front of it.
+				FighterView.attack(striker, ATTACK_POSE_TIME / speed)
+			end
+			return
+		end
 		local function land()
 			if fighters[targetId] ~= target then
 				return
@@ -4499,8 +4601,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		elseif event.kind == "Heal" or event.kind == "HpCost" then
 			latestHp[event.id] = event.hp
 			hpChanges[event.id] = (hpChanges[event.id] or 0) + 1
-		elseif event.kind == "HeroLevel" then
-			latestHp[event.id] = event.hp
+		elseif event.kind == "HeroLevel" or event.kind == "Grow" then
+			-- (Only growing for good brings HP with it.)
+			latestHp[event.id] = event.hp or latestHp[event.id]
 		elseif event.kind == "Spawn" then
 			latestHp[event.fighter.id] = event.fighter.hp
 			latestEnergy[event.fighter.id] = event.fighter.energy
@@ -5061,6 +5164,80 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		return holdInStep(step, event, ours, true)
 	end
 
+	-- What an ultimate that goes on after its cast is told when something happens to `targets`.
+	local function laterOf(
+		hero: FighterView,
+		word: string,
+		targets: { number },
+		count: number?,
+		origin: number?
+	): FighterScene.Later
+		local spots = {}
+		for _, id in targets do
+			local target = fighters[id]
+			if target then
+				table.insert(spots, spotOf(target))
+			end
+		end
+		local from = if origin then fighters[origin] else nil
+		return {
+			source = hero.info.id,
+			stage = word,
+			count = count,
+			spots = spots,
+			origin = if from then spotOf(from) else nil,
+			pieces = FighterView.ultimatePieces(hero),
+			hero = spotOf(hero),
+			pose = FighterView.poseImage(hero, "Ultimate"),
+			home = function(): UDim2
+				return FighterView.feet(hero)
+			end,
+			setHidden = function(hidden: boolean, flyer: FighterScene.Flyer?)
+				if fighters[hero.info.id] == hero then
+					FighterView.setHidden(hero, hidden, flyer)
+				end
+			end,
+			line = function(): { FighterScene.Spot }
+				local line = {}
+				for _, view in fighters do
+					if
+						view.info.side == "Enemy"
+						and view.alive
+						and FighterView.arenaX(view) <= BattleConfig.ARENA_WIDTH
+					then
+						table.insert(line, spotOf(view))
+					end
+				end
+				return line
+			end,
+			impact = function(focus: UDim2)
+				SoundPlayer.play("ult_explosion_big")
+				ultimateImpact(hero, focus)
+			end,
+			alive = hero.alive,
+			hold = function(on: boolean)
+				local held = fighters[targets[1]]
+				if held then
+					FighterView.hold(held, if on then hero else nil)
+				end
+			end,
+			dim = function(on: boolean)
+				for _, id in targets do
+					local target = fighters[id]
+					if target then
+						FighterView.setDark(target, on)
+					end
+				end
+			end,
+			strike = function()
+				if hero.alive then
+					FighterView.attack(hero, ATTACK_POSE_TIME)
+				end
+			end,
+			shot = if from then FighterView.effect(from) else nil,
+		}
+	end
+
 	local function handle(event: BattleEvent)
 		if event.kind == "WaveCleared" or event.kind == "Defeat" or event.kind == "StageOver" then
 			if stage and stage.raidBoss then
@@ -5068,7 +5245,15 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 			DetonatorPunch.clear(effectLayer)
 			TankGround.clear(groundLayer)
+			RainCheck.clear(effectLayer)
+			SnowedIn.clear(effectLayer)
+			UltimateCatalog.releaseLasting(effectLayer, event.kind == "WaveCleared")
 			LimboStep.clear()
+		elseif event.kind == "ReviveOffer" then
+			-- The battle dropped whatever was still to land. (A planted shield stays.)
+			RainCheck.clear(effectLayer)
+			SnowedIn.clear(effectLayer)
+			UltimateCatalog.releaseLasting(effectLayer)
 		end
 		-- A force bubble's soak only goes with the pet shield's soak right after it.
 		if event.kind ~= "PetShield" and event.kind ~= "Barrier" then
@@ -5156,12 +5341,15 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				event.status,
 				event.passive,
 				event.suit,
-				event.pass
+				event.pass,
+				event.late,
+				event.arrives
 			)
 		elseif event.kind == "Death" then
 			local victim = fighters[event.id]
 			if victim then
 				TankGround.endAura(victim.root)
+				UltimateCatalog.fallen(effectLayer, event.id, victim.root)
 				if victim.info.ascended then
 					WinterProtocol.glow(victim.root, nil)
 					FrozenMoment.ghost(victim.root, nil)
@@ -5206,14 +5394,15 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				end
 			end
 		elseif event.kind == "HpCost" then
-			local id, damage = event.id, event.damage
+			local id, damage, quiet = event.id, event.damage, event.quiet
 			local view = fighters[id]
 			local hp = event.hp
 			local function pay()
 				if not view or fighters[id] ~= view or not view.alive then
 					return
 				end
-				FighterView.takeHit(view, latestHp[id] or hp)
+				local lose = if quiet then FighterView.spend else FighterView.takeHit
+				lose(view, latestHp[id] or hp)
 				BattleHud.setHeroHp(hud, id, view.info.hp)
 				Effects.number(effectLayer, FighterView.center(view), tostring(damage), DAMAGE_TO_HERO_COLOR, false)
 			end
@@ -5318,7 +5507,49 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 		elseif event.kind == "FighterProc" then
 			local hero, target = fighters[event.source], fighters[event.target]
-			if hero and target then
+			local lasting = UltimateCatalog.LASTING[event.cue]
+			local lands = UltimateCatalog.LANDS[event.cue]
+			if lands then
+				artLands[event.target] = {
+					-- (A shared hit is still the attacker's, whoever that is.)
+					source = if event.cue == "SharedHit" then nil else event.source,
+					delay = if lasting then lands / speed else lands,
+				}
+			end
+			local finale = UltimateCatalog.FINALES[event.cue]
+			if finale then
+				finales[event.source] = finale / speed
+			end
+			if (event.cue == "ArmorHit" or event.cue == "WallBlock") and event.origin then
+				caught[event.origin] = event.cue
+			elseif event.cue == "WrongDoor" then
+				caught[event.target] = event.cue
+			elseif event.cue == "LateGone" and hero then
+				FighterView.forgetLate(hero)
+			end
+			local leap = pendingLeap
+			if hero and target and leap and leap.hero == hero and #leap.hits > 0 and event.cue == "Dose" then
+				-- It comes with the hit before it, which waits for its scene (Chain Reaction).
+				local count = event.count
+				local land = leap.hits[#leap.hits]
+				leap.hits[#leap.hits] = function()
+					land()
+					if target.alive then
+						DailyDose.update(effectLayer, groundLayer, laterOf(hero, "Dose", { target.info.id }, count))
+					end
+				end
+			elseif hero and target and lasting then
+				local context = laterOf(hero, event.cue, { event.target }, event.count, event.origin)
+				SceneClock.run(speed, function()
+					lasting.update(effectLayer, groundLayer, context)
+				end)
+				if not UltimateCatalog.SILENT[event.cue] then
+					SoundPlayer.playUltimateHit(ultimateOf(hero).kind, event.count or 1)
+				end
+			elseif hero and target then
+				if event.cue == "PlantBlock" then
+					TankGround.block(groundLayer, event.source, event.count or 0)
+				end
 				if event.cue == "Portal" then
 					FighterView.fade(target, 0.94, 0.33)
 				elseif event.cue == "PortalReturn" then
@@ -5349,6 +5580,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					local art = SpriteSheets.enemies.RaidDeceptiveGod.ultimateEffects
 					pieces.orb = FighterView.imageArt(art.orb, 1)
 					pieces.lock = FighterView.imageArt(art.question, 1)
+				elseif event.cue == "OpenSource" then
+					-- The one who crits is whoever attacked; the window is Ezzkil Sten's.
+					pieces.window = FighterView.imageArt(SpriteSheets.heroes.EzzkilStenHero.ultimateEffects.window, 1)
 				end
 				FighterEffects.proc(
 					effectLayer,
@@ -5369,7 +5603,17 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				end
 			end
 			local hero = fighters[event.source]
-			if hero and ultimateOf(hero).kind == "Mimic" then
+			local blast = if hero then UltimateCatalog.BLASTS[ultimateOf(hero).kind] else nil
+			if hero and blast then
+				local finale = UltimateCatalog.FINALES[ultimateOf(hero).kind]
+				if finale then
+					finales[event.source] = finale / speed
+				end
+				local context = laterOf(hero, "Blast", event.targets)
+				SceneClock.run(speed, function()
+					blast.update(effectLayer, groundLayer, context)
+				end)
+			elseif hero and ultimateOf(hero).kind == "Mimic" then
 				mirrorPulse(hero, spots)
 			elseif
 				hero and (ultimateOf(hero).kind == "Shatterweb" or ultimateOf(hero).kind == "VibraniumAbsorption")
@@ -5403,6 +5647,12 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 						spots,
 						"GhostIaido"
 					)
+					ultimateImpact(hero, FighterScene.middle(spots))
+				end
+			elseif hero and ultimateOf(hero).kind == "RainCheck" then
+				RainCheck.release(effectLayer, FighterView.ultimatePieces(hero), spots)
+				if #spots > 0 then
+					SoundPlayer.play("ult_explosion_big")
 					ultimateImpact(hero, FighterScene.middle(spots))
 				end
 			elseif hero and ultimateOf(hero).kind == "ObsidianEruption" then
@@ -5455,7 +5705,17 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				end
 			end
 			local hero = fighters[event.source]
-			if hero and ultimateOf(hero).kind == "Mimic" then
+			local tick = if hero then UltimateCatalog.TICKS[ultimateOf(hero).kind] else nil
+			if hero and tick then
+				local context = laterOf(hero, "Tick", event.targets)
+				context.final = event.final
+				SceneClock.run(speed, function()
+					tick.update(effectLayer, groundLayer, context)
+				end)
+				if #spots > 0 then
+					SoundPlayer.playUltimateHit(ultimateOf(hero).kind, 1)
+				end
+			elseif hero and ultimateOf(hero).kind == "Mimic" then
 				mirrorPulse(hero, spots)
 			elseif hero and #spots > 0 and ultimateOf(hero).kind == "DevouringVortex" then
 				FighterEffects.release(
@@ -5469,8 +5729,30 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				if event.final then
 					ultimateImpact(hero, FighterScene.middle(spots))
 				end
+			elseif hero and ultimateOf(hero).kind == "SnowedIn" then
+				SceneClock.run(speed, function()
+					SnowedIn.tick(
+						effectLayer,
+						groundLayer,
+						FighterView.ultimatePieces(hero),
+						spots,
+						event.final == true
+					)
+				end)
+				if event.final and #spots > 0 then
+					SoundPlayer.play("status_freeze_stun")
+				end
 			elseif hero and #spots > 0 then
 				AcidMire.tick(effectLayer, FighterView.ultimatePieces(hero), spots)
+			end
+		elseif event.kind == "Wingmen" then
+			local hero = fighters[event.source]
+			if hero then
+				local context = laterOf(hero, event.stage, event.targets)
+				context.bird = event.bird
+				SceneClock.run(speed, function()
+					Wingmen.update(effectLayer, groundLayer, context)
+				end)
 			end
 		elseif event.kind == "Ultimate" then
 			SceneClock.run(speed, function()
@@ -5740,13 +6022,27 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			end
 		elseif event.kind == "Grow" then
 			local view = fighters[event.id]
+			if view and event.hp and event.maxHp then
+				FighterView.setMaxHp(view, event.hp, event.maxHp)
+				BattleHud.setHeroMaxHp(hud, event.id, event.hp, event.maxHp)
+			end
 			if view and view.info.defId == "Galaxus" then
 				local scale = event.scale
 				PlanetEater.afterCast(effectLayer, function()
 					FighterView.setGrow(view, scale)
 				end)
 			elseif view then
-				FighterView.setGrow(view, event.scale)
+				local leap, scale = pendingLeap, event.scale
+				if leap and leap.sceneKind == "GrowingPains" and not leap.waveOver then
+					-- When her darts get there (scene.heal).
+					table.insert(leap.heals, function()
+						if fighters[view.info.id] == view and view.alive then
+							FighterView.setGrow(view, scale)
+						end
+					end)
+				else
+					FighterView.setGrow(view, scale)
+				end
 			end
 		elseif event.kind == "Celestial" then
 			SoundPlayer.play("battle_boss_cutin", { force = true })
@@ -5882,6 +6178,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			SceneClock.run(speed, playPendingLeap)
 			table.clear(raidContacts)
 			table.clear(prism)
+			table.clear(artLands)
+			table.clear(caught)
+			table.clear(finales)
 			playPetSkill()
 			playAbilities()
 		elseif kind == "SpeedLocked" then

@@ -153,6 +153,17 @@ local shots: { [string]: Shot } = {
 		light = rgb(176, 202, 255),
 		details = { fx("clock", 0.74, 0.50, 0.27, 0.98, 0.12), fx("oval", 0.74, 0.86, 0.31, 0.16, 0.12) },
 	},
+	CantoHero = {
+		map = "TenRingsTemple",
+		top = 0,
+		height = 340,
+		light = rgb(196, 255, 218),
+		details = {
+			fx("circle", 0.74, 0.47, 0.42, 0.75, 0.12),
+			fx("flash", 0.56, 0.3, 0.09, 0.15, 0.08),
+			fx("shards", 0.915, 0.34, 0.13, 0.21, 0.1, 20),
+		},
+	},
 	Hellene = {
 		map = "RaidDrDemiseMap",
 		top = 0,
@@ -166,6 +177,17 @@ local shots: { [string]: Shot } = {
 		height = 338,
 		light = rgb(255, 220, 232),
 		details = { fx("wings", 0.742, 0.44, 0.46, 0.83, 0.07), fx("wave", 0.74, 0.81, 0.43, 0.31, 0.18) },
+	},
+	LivingBeamHero = {
+		map = "QuantumLab",
+		top = 0,
+		height = 340,
+		light = rgb(255, 204, 250),
+		details = {
+			fx("star", 0.74, 0.46, 0.5, 0.56, 0.14),
+			fx("beam", 0.565, 0.8, 0.2, 0.09, 0.1, -10),
+			fx("spark", 0.915, 0.3, 0.1, 0.18, 0.08),
+		},
 	},
 	MadRobot = {
 		map = "RaidMadRobotMap",
@@ -191,6 +213,18 @@ local shots: { [string]: Shot } = {
 		height = 345,
 		light = rgb(231, 183, 255),
 		details = { fx("waveform", 0.74, 0.465, 0.51, 0.58, 0.18), fx("ellipse", 0.74, 0.47, 0.39, 0.82, 0.23) },
+	},
+	QuantumLight = {
+		map = "CelestialTeflanMap",
+		top = 0,
+		height = 342,
+		light = rgb(205, 240, 255),
+		details = {
+			fx("star", 0.74, 0.46, 0.36, 0.86, 0.12),
+			fx("streak", 0.57, 0.3, 0.2, 0.16, 0.08, -18),
+			fx("cross", 0.915, 0.32, 0.13, 0.22, 0.08),
+			fx("ring", 0.74, 0.86, 0.38, 0.2, 0.12),
+		},
 	},
 	RingHero = {
 		map = "OriginXuWenxuMap",

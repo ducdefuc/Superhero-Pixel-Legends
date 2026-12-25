@@ -1158,8 +1158,8 @@ local EnemyDefinitions: { [string]: EnemyDefinition } = {
 	},
 	-- Chapter 6's elite, a winged stinger: every 2nd sting Poisons. 3 s in and then every 8 s a swarm
 	-- of stings at every hero (1.2 times her attack, and Poison).
-	VaspHero = {
-		name = "Vasp Hero",
+	BarberElite = {
+		name = "Barber",
 		color = Color3.fromRGB(160, 90, 220),
 		origin = "Science",
 		elite = true,

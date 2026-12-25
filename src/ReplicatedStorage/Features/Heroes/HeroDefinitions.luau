@@ -2,8 +2,9 @@
 -- Every hero in the game, by id. The id is also the hero's key in Sprites/SpriteSheets, which holds
 -- its art. A hero's rarity decides how often summoning gives it (SummonOdds).
 --
--- The owner's final roster of 88 heroes is in src/assets/Heroes/<class>/<rarity>/ (2026-12-12), and
--- each hero's rarity, class and origin here follow it. Heroes taken out of the game wait in
+-- The owner's roster is in src/assets/Heroes/<class>/<rarity>/ (88 heroes on 2026-12-12; the 28 added
+-- since 2026-12-24 are planned in docs/NEW_HEROES.md), and each hero's rarity, class and origin here
+-- follow it. Heroes taken out of the game wait in
 -- HeroVault. Players get heroes from summons (a new player's first team is the best four of their
 -- free recruits).
 
@@ -252,11 +253,68 @@ export type UltimateKind =
 	| "MaximumMayhem"
 	| "FrozenMoment"
 	| "YinAndYang"
+	-- The new heroes (docs/NEW_HEROES.md). N1, base and ascended:
+	| "BulletsAndBatons"
+	| "LooseEnds"
+	| "MeetInTheMiddle"
+	| "RainCheck"
+	| "NotOnMyWatch"
+	| "RedComet"
+	| "NoWitnesses"
+	| "BladeLotus"
+	| "OrderInTheCourt"
+	| "FourthWall"
+	| "SpeedOfLight"
+	| "FullSpectrum"
+	| "BuzzCut"
+	| "CloseShave"
+	| "ColdFront"
+	| "SnowedIn"
+	| "JumperCables"
+	| "FullCircuit"
+	| "ThirdTime"
+	| "Wingmen"
+	| "BuyOneGetOne"
+	| "PriceMatch"
+	| "GoBig"
+	| "HighFive"
+	| "SwatTeam"
+	| "GrowingPains"
+	| "InsideJob"
+	| "Liquidation"
+	| "CountIn"
+	| "EverybodySolos"
+	| "ThreeDuds"
+	| "BorrowedArmor"
+	| "DoubleExposure"
+	| "WrongDoor"
+	| "SpinCycle"
+	| "Landfall"
+	| "FlashPoint"
+	| "SpontaneousCombustion"
+	| "TimeOnTarget"
+	| "PreEmptiveStrike"
+	| "GreatestHits"
+	| "TheDrop"
+	| "HalfLife"
+	| "ChainReaction"
+	| "SharedDrive"
+	| "ZeroDay"
+	| "RollingBlackout"
+	| "PerpetualMotion"
+	| "BellyFlop"
+	| "NoFlyZone"
+	| "OnLoan"
+	| "GiveAndTake"
+	| "CutThrough"
+	| "NowhereToDuck"
+	| "TotalEclipse"
 
 -- A status effect an ultimate gives (see StatusEffects), on top of what its kind does. `to` says who
 -- gets it:
 --   "Hit": every enemy the ultimate hits, as each hit lands.
 --   "FirstHit": the first enemy it hits (the front one, for ArmShockwave); "OtherHits": the rest.
+--   "Often": each enemy the cast has hit `often` times (Ultimate.often), as that hit lands.
 --   "Self": the hero who fired it. "Team": every living hero.
 --   "Screen": every enemy on the screen, including the ones still walking in.
 --   "InPlace": every enemy in place, whichever its shape hits (Roar of the Jabari hits the front
@@ -273,14 +331,18 @@ export type UltimateStatus = {
 		| "OddHit"
 		| "FirstHit"
 		| "OtherHits"
+		| "Often"
 		| "Self"
 		| "Team"
 		| "Screen"
 		| "Return"
 		| "Finisher"
+		| "Burst"
 		| "InPlace",
 	seconds: number?,
 	strength: number?,
+	-- While it lasts the fighter is drawn at this scale (Gossamer Queen's Growing Pains).
+	size: number?,
 }
 
 -- A stat buff an ultimate gives the hero himself (Ultimate.selfBuffs): `stat` by `value` for
@@ -312,6 +374,14 @@ export type UltimateBuff = {
 --   "Sweep": `hits` hits, each on the next enemy standing along the line from the last one hit. At
 --     the back it starts over at the front, or with `bounce` turns around (and at the front again).
 --   "Passes": `hits` runs through the line, each hitting every enemy still standing.
+--   "Ends": the enemy at the back, then the one at the front (Arrow Apprentice's Meet in the Middle);
+--     a lone enemy takes both.
+--   "FirstTwo": the two enemies at the front (Whip Hero's Jumper Cables); a lone enemy takes both.
+--   "CountIn": `hits` volleys, each with one bolt more: one at the front enemy, one at each of the
+--     first two, and so on (bolts without an enemy of their own go to the last one in the line), then
+--     the last volley whole at the enemy with the most HP (Beatle Hero's Count-In).
+--   "Doubling": `hits` rounds of hits on random enemies still standing, each with twice as many as the
+--     one before: 1, 2, 4, 8 (Fallout Behemoth's Chain Reaction).
 export type UltimateShape =
 	"None"
 	| "One"
@@ -324,6 +394,10 @@ export type UltimateShape =
 	| "Sweep"
 	| "Passes"
 	| "Rings"
+	| "Ends"
+	| "FirstTwo"
+	| "CountIn"
+	| "Doubling"
 
 -- Which enemy a "One" or "Focus" ultimate picks of the ones still standing: the front one, the back
 -- one, or the one with the most or the least HP left (the front one of those on a tie).
@@ -361,6 +435,159 @@ export type Ultimate = {
 	returnPower: number?,
 	burstPower: number?,
 	burstDoubleOn: StatusEffects.Effect?,
+	-- The burst deals this much more to an enemy for each earlier hit of the cast on it (Elektri's
+	-- Blade Lotus rips out every sai). Statuses to "Burst" go on the enemies the burst hits.
+	burstPerHit: number?,
+	-- Each enemy it hits stays charged for `seconds`: one that falls meanwhile discharges into every
+	-- other enemy in place for `power` times attack (Agent Sister's Loose Ends).
+	discharge: { seconds: number, power: number }?,
+	-- A shield stays planted in front of the team and blocks the next `hits` enemy hits on any hero,
+	-- until the wave ends (Red Protector's Not on My Watch). Casting again plants a new one.
+	plant: { hits: number }?,
+	-- The hero leaves the battlefield for this many seconds from the cast: nothing reaches him. His
+	-- own effects ("Self") last that much longer, so they count from his return (Angry Woman's
+	-- Fourth Wall).
+	vanish: number?,
+	-- How many hits of one cast on the same enemy give it the statuses to "Often" (Barber's Buzz Cut).
+	often: number?,
+	-- "InPlace": each enemy's damage by its place, front first; the last goes on to the ones behind
+	-- (Snow Tempest's Cold Front, whose wedge grows with every enemy).
+	placePower: { number }?,
+	-- "FirstTwo": the two enemies it hit stay wired for `seconds`: `share` of the damage one takes
+	-- hits the other too. That share is never passed on (Whip Hero's Jumper Cables).
+	wire: { seconds: number, share: number }?,
+	-- `birds` helpers fight on their own for `seconds`: each picks an enemy in place, stays on it until
+	-- it falls and dives at it once a second for `power` times attack. Then they all fly through the
+	-- line behind the hero: `finish` to every enemy in place. They leave if he falls (Winged Juan's
+	-- Wingmen).
+	wingmen: { birds: number, seconds: number, power: number, finish: number }?,
+	-- "Focus": after each hit, `shatter` times attack to every enemy in place, the target too (7/11 Shield
+	-- Hero's Buy One, Get One). Each hit picks its target again.
+	shatter: number?,
+	-- The cast hits with the highest attack in the team, at most this share more than the hero's own
+	-- (Nightshift Patriot's Price Match).
+	match: number?,
+	-- For `seconds` each attack a hero lands comes with a hit of `power` times this hero's attack on the
+	-- same enemy (Amethyst Idol's High Five).
+	escort: { seconds: number, power: number }?,
+	-- For `seconds` the hero stops attacking, and each attack that an enemy in place at the cast misses
+	-- gets it hit for `power` times attack (Vasp Hero's Swat Team).
+	swat: { seconds: number, power: number }?,
+	-- The hero slips inside the enemy with the most HP for `seconds`, out of every enemy's reach: `stings`
+	-- hits of `power` on it, then `burst` to it and `splash` to every other enemy in place. If it falls
+	-- first he's out at once: the stings left go to the enemy with the most HP, and the splash to all
+	-- (Yellowcoat's Inside Job).
+	inside: { seconds: number, stings: number, power: number, burst: number, splash: number }?,
+	-- After the hits every enemy in place loses `share` of all the HP this hero has taken from it so far,
+	-- up to `max` times attack (Hive Baron's Liquidation).
+	cashOut: { share: number, max: number }?,
+	-- Each living hero in turn, in team order, makes an extra attack at once for `power` times its damage. It
+	-- counts as that hero's own attack; one that can't act sits out (Scarab Virtuoso's Everybody Solos).
+	solos: { power: number }?,
+	-- Missiles that stay in the ground, also into later waves, until any hero of the team uses its next
+	-- ultimate: then `power` times attack to every enemy in place (Metal Monger's Three Duds).
+	duds: { power: number }?,
+	-- The enemy with the most HP is held in front of the hero for `seconds`: it can't act, and every hit
+	-- meant for the hero lands on it. Then `power` times attack to it and `splash` to every other enemy in
+	-- place. A boss can't be lifted: the hero gets Guard (`guard`) for that long instead. If the held one
+	-- falls first, the shot goes to the one with the most HP (Plasma Warlord's Borrowed Armor).
+	grab: { seconds: number, power: number, splash: number, guard: number }?,
+	-- For `seconds` a second one of the hero repeats each of his attacks on the enemy at the back, for the
+	-- same damage (Phantom's Double Exposure).
+	double: { seconds: number }?,
+	-- The next attack of each enemy in place, within `seconds`, never lands; that enemy takes `power` times
+	-- attack instead (Riftwalker's Wrong Door).
+	doors: { seconds: number, power: number }?,
+	-- "InPlace": each hit deals `each` more for every other enemy in place, up to `max` more
+	-- (Whirlgust's Spin Cycle).
+	crowd: { each: number, max: number }?,
+	-- Every enemy still walking in is in its place at once. Then `cuts` hits of `power` on every enemy in
+	-- place, `every` seconds apart, and a crash of `crash`, plus `each` for every other enemy in place, up
+	-- to `max` more (Cyclone Ripper's Landfall).
+	landfall: {
+		cuts: number,
+		every: number,
+		power: number,
+		crash: number,
+		each: number,
+		max: number,
+	}?,
+	-- "InPlace": the cast burns `cost` of the HP the hero has left, and each hit deals `each` more for every
+	-- full 10% of max HP he had before that, up to `max` more (Aldich Kian's Flash Point).
+	fuel: { cost: number, each: number, max: number }?,
+	-- After its hits the hero is nothing but fire for `seconds`, out of every enemy's reach: it burns every
+	-- enemy in place `runs` times for `power`. Then he's back, also when the wave ends first, and heals
+	-- `heal` of his max HP (Molten Dragon's Spontaneous Combustion).
+	blaze: { seconds: number, runs: number, power: number, heal: number }?,
+	-- For `seconds` each attack an enemy makes gets it hit first, for `power` times attack. If that fells
+	-- it, the attack never comes (Inferno Bombardier's Pre-Emptive Strike).
+	firstShots: { seconds: number, power: number }?,
+	-- Before its hits: the `hits` hardest hits the team has landed in the battle again, the hardest last,
+	-- each on the enemy with the most HP and at most `max` times attack (Klav's Greatest Hits).
+	replay: { hits: number, max: number }?,
+	-- `count` beats of `power` on every enemy in place: the first after `first` seconds, the next after
+	-- `gap`, and every gap after that `quicker` shorter. The last one Stuns them for `hold`, until the
+	-- delayed blast lands (Ultrasonic Maestro's The Drop).
+	beats: {
+		count: number,
+		power: number,
+		first: number,
+		gap: number,
+		quicker: number,
+		hold: number,
+	}?,
+	-- For `seconds`, also into the next wave: every hit an enemy lands on a hero is split evenly between
+	-- the standing heroes, the others' parts cut by their own defense (Ezzkil Sten's Shared Drive).
+	network: { seconds: number }?,
+	-- For `seconds`, also into the next wave: every attack and ultimate hit the team lands is a crit
+	-- (Voltaic Prodigy's Zero-Day).
+	exploit: { seconds: number }?,
+	-- `count` times, one enemy after another down the line, over again from the front: `power` times
+	-- attack, and it's Stunned until the next one's turn. The first after `first` seconds, then one
+	-- `every` seconds (Red Dynamo's Rolling Blackout).
+	blackout: { count: number, power: number, first: number, every: number }?,
+	-- A wheel rolls through the line and back, `passes` times in all, and hits each enemy as it gets
+	-- there for `power`. A pass takes `first` seconds, each next one `quicker` less. With nobody in
+	-- place it waits beside the hero, also for the next wave; it's gone when he falls (Redline
+	-- Reactor's Perpetual Motion).
+	wheel: { passes: number, power: number, first: number, quicker: number }?,
+	-- The hero is up out of every enemy's reach for `seconds`, then lands on the line: `share` of his max
+	-- HP as damage to every enemy in place, Stunned for `stun`, and he Taunts for `taunt`. If the wave
+	-- ends first he's just back (Titanium Guy's Belly Flop).
+	flop: { seconds: number, share: number, stun: number, taunt: number }?,
+	-- A wall in front of the team for `seconds`: ranged enemies' attacks do nothing, and a melee enemy
+	-- takes `power` times attack each time it attacks. Then `share` of his max HP as damage to every
+	-- enemy in place. It's gone with its wave, or when he falls (Emerald Goliath's No-Fly Zone).
+	wall: { seconds: number, power: number, share: number }?,
+	-- `rings` for the team, in the next waves too, until all are used or the hero falls: each one takes
+	-- `cut` off an enemy's hit on a hero, then flies into the enemy that dealt it for `power` times attack
+	-- (Canto's On Loan). Another cast makes it `rings` again.
+	loan: { rings: number, cut: number, power: number }?,
+	-- After `take` seconds every enemy on the screen gets `weaken` (Weaken) for `seconds` and its special
+	-- comes `delay` seconds later; after `give`, or as the wave ends, every hero gets `might` (Might) for
+	-- `seconds` and every other hero `energy` (Tenfold Sovereign's Give and Take).
+	giveTake: {
+		take: number,
+		give: number,
+		seconds: number,
+		weaken: number,
+		delay: number,
+		might: number,
+		energy: number,
+	}?,
+	-- One beam with `power` times attack in it, after `first` seconds: it hits the front enemy on the
+	-- screen, and what that enemy didn't need to fall goes on into the next, `gap` seconds later, until
+	-- it's spent (Living Beam's Cut Through).
+	pierce: { power: number, first: number, gap: number }?,
+	-- Two walls of beams over the screen, after `first` and `second` seconds, `power` times attack: the
+	-- first hits every second enemy, from the front one, the second hits the others (Photon Wraith's Nowhere
+	-- to Duck).
+	rows: { power: number, first: number, second: number }?,
+	-- Each hit leaves a dose of the hero's passive (Passives' Dose; Fallout Behemoth's Chain Reaction).
+	doses: boolean?,
+	-- What each living hero gets by its class, for `seconds` (Quantum Light's Full Spectrum): Tanks
+	-- Guard, Fighters Might, Range heroes Haste, and Supports energy at once.
+	classLight: { seconds: number, guard: number, might: number, haste: number, energy: number }?,
 	-- A sweep can alternate its normal strikes with a weaker strike that heals.
 	evenStrike: { power: number, heal: number }?,
 	forceEvery: number?, -- Next N attacks trigger the hero's every-Nth attack passive.
@@ -408,13 +635,38 @@ export type Ultimate = {
 		power: number,
 		shatter: { seconds: number, strength: number }?,
 		kinetic: { bonus: number, energy: number }?,
+		-- Every hit the team lands before it falls adds `perHit`, up to `max` in all (Ms. Wonder's Go Big).
+		swell: { perHit: number, max: number }?,
+		-- It lands a moment later, once the cast's own effects have run out (Growing Pains).
+		snap: boolean?,
+		-- If the wave ends first, it lands on the next one (Go Big, High Five).
+		carries: boolean?,
+		-- It hits every enemy on the screen, also those still walking in.
+		screen: boolean?,
+		-- `power` is all there is in it: it's split evenly between the enemies it hits.
+		split: boolean?,
+		-- The hero's sun is at its highest after it (Passives' Sunrise).
+		noon: boolean?,
+		-- The missiles the hero has in the air (Passives' Missile) land with it, this many times as hard
+		-- (Fire Force's Time on Target).
+		calls: number?,
 	}?,
 	-- Additional strikes scale with missing health at the start of the cast.
 	missingHits: { step: number, max: number }?,
 	-- Strongest enemy is restrained before the opening beam.
 	seize: { seconds: number, armor: number, duration: number }?,
 	-- A follow-up picks again after the opening damage. A pin keeps all hits on one enemy.
-	followUp: { hits: number, power: number, pick: UltimatePick, distinct: boolean?, pin: number?, seal: number? }?,
+	-- `whileKills`: it strikes on only while each strike fells its enemy; the one that survives gets
+	-- the Finisher statuses (Elektri's No Witnesses).
+	followUp: {
+		hits: number,
+		power: number,
+		pick: UltimatePick,
+		distinct: boolean?,
+		pin: number?,
+		seal: number?,
+		whileKills: boolean?,
+	}?,
 	drain: { seconds: number, perEnemy: number }?,
 	-- On the primary target's death during this window, pay every other living hero.
 	bounty: { seconds: number, energy: number }?,
@@ -428,8 +680,20 @@ export type Ultimate = {
 	-- A pool on the enemy line (Drakescale's Acid Mire): every `every` seconds of fighting time after
 	-- the cast, `ticks` times, every enemy in place then (also those that walked in since) takes
 	-- `power` times attack and gets `effect` at `strength` until the pool dries up. The cast's own
-	-- hits are its first second.
-	pool: { ticks: number, every: number, power: number, effect: StatusEffects.Effect?, strength: number? }?,
+	-- hits are its first tick. `whirl`: it's a tornado in the line. `finish` goes on every enemy in place
+	-- as it dries up (Snow Tempest's Snowed In: the ice closes in). `halves`: each tick hits half as hard as
+	-- the one before; `carries`: it goes on in the next wave (Radioactive Guy's Half-Life).
+	pool: {
+		ticks: number,
+		every: number,
+		power: number,
+		effect: StatusEffects.Effect?,
+		strength: number?,
+		whirl: boolean?,
+		finish: { effect: StatusEffects.Effect, seconds: number }?,
+		halves: boolean?,
+		carries: boolean?,
+	}?,
 	-- Passive blocks that come with the ultimate (Wildheart Alpha's claw on each dodge): the hero runs
 	-- them beside its passive, and each has an `afterUltimate` condition, so it works only for those
 	-- seconds after the cast. The ultimate's text says them; the passive's doesn't.
@@ -5886,6 +6150,1600 @@ local HeroDefinitions: { [string]: HeroDefinition } = {
 			range = 32,
 			moveSpeed = 10,
 			critChance = 0.15,
+		},
+	},
+	-- The new heroes (docs/NEW_HEROES.md), batch by batch. N1:
+	-- Agent Hero's other half: a pistol, a sharp tongue and a vest full of pockets.
+	AgentSister = {
+		name = "Agent Sister",
+		ascendedName = "Livewire Agent",
+		rarity = "Rare",
+		role = "Fighter",
+		origin = "Skill",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Bullets and Batons",
+			kind = "BulletsAndBatons",
+			shape = "Sweep",
+			hits = 6,
+			power = 1,
+			burstPower = 2,
+		},
+		ascendedUltimate = {
+			name = "Loose Ends",
+			kind = "LooseEnds",
+			shape = "Passes",
+			hits = 2,
+			power = 1.7,
+			discharge = { seconds = 6, power = 1.2 },
+		},
+		passive = {
+			name = "So Many Pockets",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 5,
+					inTurn = true,
+					options = {
+						{
+							name = "Flashbang",
+							effects = {
+								{
+									kind = "Status",
+									effect = "Blind",
+									to = "Target",
+									strength = 0.3,
+									seconds = 2,
+									cue = "Flashbang",
+								},
+							},
+						},
+						{
+							name = "Shock Disc",
+							effects = { { kind = "Strike", to = "Target", power = 1, cue = "ShockDisc" } },
+						},
+					},
+					effects = {},
+				},
+			},
+			ascended = {
+				{
+					on = "Timer",
+					seconds = 5,
+					inTurn = true,
+					options = {
+						{
+							name = "Flashbang",
+							effects = {
+								{
+									kind = "Status",
+									effect = "Blind",
+									to = "Target",
+									strength = 0.3,
+									seconds = 2,
+									cue = "Flashbang",
+								},
+							},
+						},
+						{
+							name = "Shock Disc",
+							effects = { { kind = "Strike", to = "Target", power = 1, cue = "ShockDisc" } },
+						},
+					},
+					effects = { { kind = "Heal", to = "Self", share = 0.025 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(70, 210, 225),
+		stats = {
+			maxHp = 1050,
+			attack = 64,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.15,
+		},
+	},
+	-- Arrow Hero's student: the same trick arrows, but she never labelled hers.
+	ArrowApprentice = {
+		name = "Arrow Apprentice",
+		ascendedName = "Violet Bowmaster",
+		rarity = "Rare",
+		role = "Range",
+		origin = "Skill",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Meet in the Middle",
+			kind = "MeetInTheMiddle",
+			shape = "Ends",
+			power = 3,
+			hold = "Stun",
+			holdTo = "FirstHit",
+			seconds = 1.5,
+			burstPower = 1,
+		},
+		ascendedUltimate = {
+			name = "Rain Check",
+			kind = "RainCheck",
+			shape = "Random",
+			hits = 8,
+			power = 1,
+			delayedBlast = { seconds = 2, power = 2.2 },
+		},
+		passive = {
+			name = "Unlabelled Arrows",
+			blocks = {
+				{
+					on = "Attack",
+					every = 5,
+					options = {
+						{
+							name = "Shock Arrow",
+							effects = {
+								{ kind = "Status", effect = "Stun", to = "Target", seconds = 0.6, cue = "ShockArrow" },
+							},
+						},
+						{
+							name = "Bomb Arrow",
+							effects = { { kind = "Strike", to = "OthersInPlace", power = 0.5, cue = "BombArrow" } },
+						},
+						{
+							name = "Triple Arrow",
+							effects = {
+								{ kind = "Strike", to = "Target", power = 0.5, cue = "TripleArrow" },
+								{ kind = "Strike", to = "Target", power = 0.5 },
+							},
+						},
+					},
+					effects = {},
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 5,
+					options = {
+						{
+							name = "Shock Arrow",
+							effects = {
+								{ kind = "Status", effect = "Stun", to = "Target", seconds = 0.6, cue = "ShockArrow" },
+							},
+						},
+						{
+							name = "Bomb Arrow",
+							effects = { { kind = "Strike", to = "OthersInPlace", power = 0.5, cue = "BombArrow" } },
+						},
+						{
+							name = "Triple Arrow",
+							effects = {
+								{ kind = "Strike", to = "Target", power = 0.5, cue = "TripleArrow" },
+								{ kind = "Strike", to = "Target", power = 0.5 },
+							},
+						},
+					},
+					effects = { { kind = "Energy", to = "Self", amount = 2 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(150, 90, 225),
+		stats = {
+			maxHp = 760,
+			attack = 61,
+			attackInterval = 0.95,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	-- Shield Hero's old rival, and a father before he's a soldier: he stands in the way.
+	RedProtector = {
+		name = "Red Protector",
+		ascendedName = "Scarlet Bulwark",
+		rarity = "Epic",
+		role = "Tank",
+		origin = "Science",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Not on My Watch",
+			kind = "NotOnMyWatch",
+			shape = "Front",
+			reach = 20,
+			power = 2.5,
+			plant = { hits = 4 },
+			statuses = { { effect = "Taunt", to = "Self", seconds = 3 } },
+		},
+		ascendedUltimate = {
+			name = "Red Comet",
+			kind = "RedComet",
+			shape = "One",
+			pick = "MostHp",
+			power = 6,
+			splash = 2.5,
+			statuses = {
+				{ effect = "Burn", to = "Hit", strength = 0.1, seconds = 5 },
+				{ effect = "Taunt", to = "Self", seconds = 3 },
+				{ effect = "Shield", to = "Self", strength = 0.12 },
+			},
+		},
+		passive = {
+			name = "Father Figure",
+			blocks = { { on = "Always", effects = { { kind = "TakeShare", value = 0.2 } } } },
+			ascended = {
+				{ on = "Always", effects = { { kind = "TakeShare", value = 0.2 } } },
+				{
+					on = "WaveStart",
+					label = "War Story",
+					effects = { { kind = "Status", effect = "Taunt", to = "Self", seconds = 3 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(205, 50, 45),
+		stats = {
+			maxHp = 1780,
+			attack = 51,
+			attackInterval = 1.3,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.08,
+		},
+	},
+	-- An assassin: she strikes whoever is looking the other way, and nobody is left to tell.
+	Elektri = {
+		name = "Elektri",
+		ascendedName = "Lotus Executioner",
+		rarity = "Epic",
+		role = "Fighter",
+		origin = "Skill",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "No Witnesses",
+			kind = "NoWitnesses",
+			shape = "InPlace",
+			power = 1.5,
+			followUp = { hits = 4, power = 5.5, pick = "LeastHp", whileKills = true },
+			statuses = { { effect = "Bleed", to = "Finisher", strength = 0.15, seconds = 5 } },
+		},
+		ascendedUltimate = {
+			name = "Blade Lotus",
+			kind = "BladeLotus",
+			shape = "Random",
+			hits = 6,
+			power = 1.1,
+			burstPower = 1.2,
+			burstPerHit = 1.1,
+			statuses = { { effect = "Bleed", to = "Burst", strength = 0.08, seconds = 4 } },
+		},
+		passive = {
+			name = "Unseen Blade",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.18, when = { targetBusy = true } } },
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = { { kind = "Mod", stat = "damage", value = 0.18, when = { targetBusy = true } } },
+				},
+				{ on = "Kill", label = "Red Mist", effects = { { kind = "Hide", seconds = 1, cue = "RedMist" } } },
+			},
+		},
+		color = Color3.fromRGB(215, 30, 50),
+		stats = {
+			maxHp = 1000,
+			attack = 76,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.2,
+		},
+	},
+	-- A lawyer who keeps her temper: her power is control, and her double-fist slam is the gavel.
+	AngryWoman = {
+		name = "Angry Woman",
+		ascendedName = "Gamma Justicar",
+		rarity = "Legendary",
+		role = "Tank",
+		origin = "Science",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Order in the Court",
+			kind = "OrderInTheCourt",
+			shape = "Passes",
+			hits = 2,
+			power = 2,
+			statuses = { { effect = "Seal", to = "Hit", seconds = 4 }, { effect = "Taunt", to = "Self", seconds = 3 } },
+		},
+		ascendedUltimate = {
+			name = "Fourth Wall",
+			kind = "FourthWall",
+			shape = "InPlace",
+			power = 3,
+			hold = "Stun",
+			seconds = 0.5,
+			burstPower = 1.5,
+			vanish = 1,
+			statuses = { { effect = "Taunt", to = "Self", seconds = 4 } },
+		},
+		passive = {
+			name = "Objection!",
+			blocks = {
+				{
+					on = "EnemySpecial",
+					loud = true,
+					effects = {
+						{ kind = "Strike", to = "Attacker", power = 1.2, cue = "Objection" },
+						{ kind = "Status", effect = "Weaken", to = "Attacker", strength = 0.15, seconds = 3 },
+					},
+				},
+				{
+					on = "Always",
+					when = { selfAbove = 0.5 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.05 } },
+				},
+			},
+			ascended = {
+				{
+					on = "EnemySpecial",
+					loud = true,
+					effects = {
+						{ kind = "Strike", to = "Attacker", power = 1.2, cue = "Objection" },
+						{ kind = "Status", effect = "Weaken", to = "Attacker", strength = 0.15, seconds = 3 },
+						{ kind = "Energy", to = "Self", amount = 3 },
+					},
+				},
+				{
+					on = "Always",
+					when = { selfAbove = 0.5 },
+					effects = { { kind = "Mod", stat = "damageTaken", value = -0.05 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(95, 200, 80),
+		stats = {
+			maxHp = 1760,
+			attack = 61,
+			attackInterval = 1.3,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.08,
+		},
+	},
+	-- She can turn into any kind of light: she makes one hero shine and the whole team fast.
+	QuantumLight = {
+		name = "Quantum Light",
+		ascendedName = "Quantum Aurora",
+		rarity = "Mythic",
+		role = "Support",
+		origin = "Cosmic",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Speed of Light",
+			kind = "SpeedOfLight",
+			shape = "Screen",
+			power = 1.2,
+			seconds = 5,
+			heal = 0.1,
+			attackSpeed = 1.25,
+			statuses = { { effect = "Blind", to = "Hit", strength = 0.2, seconds = 4 } },
+		},
+		ascendedUltimate = {
+			name = "Full Spectrum",
+			kind = "FullSpectrum",
+			shape = "Screen",
+			power = 2.4,
+			classLight = { seconds = 5, guard = 0.3, might = 0.3, haste = 0.3, energy = 15 },
+			statuses = { { effect = "Blind", to = "Hit", strength = 0.2, seconds = 4 } },
+		},
+		passive = {
+			name = "Entangled Light",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Aura", to = "Linked", stat = "damage", value = 0.18 } } },
+				{
+					on = "AnyUltimate",
+					linked = true,
+					effects = { { kind = "Heal", to = "Team", share = 0.05, cue = "LinkHeal" } },
+				},
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Aura", to = "Linked", stat = "damage", value = 0.18 } } },
+				{
+					on = "AnyUltimate",
+					linked = true,
+					effects = { { kind = "Heal", to = "Team", share = 0.05, cue = "LinkHeal" } },
+				},
+				{
+					on = "WouldFall",
+					linked = true,
+					once = "Wave",
+					label = "Superposition",
+					effects = { { kind = "Undying", seconds = 1.5 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(90, 215, 255),
+		stats = {
+			maxHp = 1250,
+			attack = 71,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 10,
+			critChance = 0.1,
+		},
+	},
+	-- Batch N2 (docs/NEW_HEROES.md, approved 2026-12-24): four Rares.
+	Barber = {
+		name = "Barber",
+		ascendedName = "Razor Hornet",
+		rarity = "Rare",
+		role = "Range",
+		origin = "Science",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Buzz Cut",
+			kind = "BuzzCut",
+			shape = "Random",
+			hits = 10,
+			power = 1,
+			often = 3,
+			statuses = { { effect = "ArmorBreak", to = "Often", strength = 0.15, seconds = 4 } },
+		},
+		ascendedUltimate = {
+			name = "Close Shave",
+			kind = "CloseShave",
+			shape = "Focus",
+			pick = "MostHp",
+			lockTarget = true,
+			hits = 5,
+			power = 1.4,
+			burstPower = 2,
+			vanish = 1,
+		},
+		passive = {
+			name = "A Little Off the Top",
+			blocks = {
+				{ on = "Attack", effects = { { kind = "Trim", value = 0.02, max = 0.16 } } },
+			},
+			ascended = {
+				{ on = "Attack", effects = { { kind = "Trim", value = 0.02, max = 0.16 } } },
+				{
+					on = "Kill",
+					label = "Next, Please!",
+					effects = {
+						{
+							kind = "Charge",
+							refresh = true,
+							effects = {
+								{ kind = "Strike", to = "Target", power = 0.5, cue = "Stings" },
+								{ kind = "Strike", to = "Target", power = 0.5 },
+							},
+						},
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(165, 95, 215),
+		stats = {
+			maxHp = 760,
+			attack = 61,
+			attackInterval = 0.95,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	SnowTempestHero = {
+		name = "Snow Tempest",
+		ascendedName = "Polar Vortex",
+		rarity = "Rare",
+		role = "Range",
+		origin = "Tech",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Cold Front",
+			kind = "ColdFront",
+			shape = "InPlace",
+			power = 2.25,
+			placePower = { 1.5, 2.25, 3 },
+			statuses = { { effect = "Slow", to = "Hit", strength = 0.2, seconds = 4 } },
+		},
+		ascendedUltimate = {
+			name = "Snowed In",
+			kind = "SnowedIn",
+			shape = "InPlace",
+			power = 0.5,
+			pool = { ticks = 6, every = 0.5, power = 0.5, whirl = true, finish = { effect = "Freeze", seconds = 0.8 } },
+		},
+		passive = {
+			name = "Frostbite",
+			blocks = {
+				{ on = "Attack", effects = { { kind = "Chill", count = 6, seconds = 0.6, power = 1 } } },
+			},
+			ascended = {
+				{ on = "Attack", effects = { { kind = "Chill", count = 6, seconds = 0.6, power = 1 } } },
+				{
+					on = "Thaw",
+					label = "Hairline Cracks",
+					effects = { { kind = "Strike", to = "Target", power = 0.35, cue = "Crack" } },
+				},
+			},
+		},
+		color = Color3.fromRGB(120, 200, 245),
+		stats = {
+			maxHp = 760,
+			attack = 61,
+			attackInterval = 0.95,
+			range = 32,
+			moveSpeed = 10,
+			critChance = 0.15,
+		},
+	},
+	WhipFighter = {
+		name = "Whip Hero",
+		ascendedName = "Arc Lasher",
+		rarity = "Rare",
+		role = "Fighter",
+		origin = "Tech",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Jumper Cables",
+			kind = "JumperCables",
+			shape = "FirstTwo",
+			power = 2,
+			wire = { seconds = 4, share = 0.3 },
+		},
+		ascendedUltimate = {
+			name = "Full Circuit",
+			kind = "FullCircuit",
+			shape = "Passes",
+			hits = 4,
+			power = 0.7,
+			burstPower = 1.3,
+			statuses = { { effect = "Stun", to = "Burst", seconds = 0.3 } },
+		},
+		passive = {
+			name = "Left, Right",
+			blocks = {
+				{ on = "Attack", every = 2, offset = 1, effects = { { kind = "Mod", stat = "damage", value = 0.35 } } },
+				{ on = "Attack", every = 2, offset = 2, effects = { { kind = "Hinder", seconds = 0.3 } } },
+			},
+			ascended = {
+				{ on = "Attack", every = 2, offset = 1, effects = { { kind = "Mod", stat = "damage", value = 0.35 } } },
+				{ on = "Attack", every = 2, offset = 2, effects = { { kind = "Hinder", seconds = 0.3 } } },
+				{
+					on = "OwnUltimate",
+					label = "Residual Charge",
+					effects = {
+						{
+							kind = "Charge",
+							attacks = 3,
+							effects = { { kind = "Strike", to = "Target", power = 0.25, cue = "Lash" } },
+						},
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(70, 160, 250),
+		stats = {
+			maxHp = 1050,
+			attack = 64,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.15,
+		},
+	},
+	WingedJuan = {
+		name = "Winged Juan",
+		ascendedName = "Jade Falconer",
+		rarity = "Rare",
+		role = "Fighter",
+		origin = "Tech",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Third Time's the Charm",
+			kind = "ThirdTime",
+			shape = "Passes",
+			hits = 3,
+			power = 0.6,
+			pulses = { 0.6, 1.2, 2 },
+			vanish = 1,
+		},
+		ascendedUltimate = {
+			name = "Wingmen",
+			kind = "Wingmen",
+			shape = "None",
+			power = 0,
+			wingmen = { birds = 3, seconds = 5, power = 0.5, finish = 2.1 },
+		},
+		passive = {
+			name = "Fast Learner",
+			blocks = {
+				{
+					on = "WaveStart",
+					laterWaves = true,
+					effects = { { kind = "Stack", stat = "damage", value = 0.02, max = 0.14, scope = "Battle" } },
+				},
+			},
+			ascended = {
+				{
+					on = "WaveStart",
+					laterWaves = true,
+					effects = { { kind = "Stack", stat = "damage", value = 0.02, max = 0.14, scope = "Battle" } },
+				},
+				{
+					on = "AllyBelow",
+					share = 0.3,
+					once = "Wave",
+					label = "Air Support",
+					effects = {
+						{ kind = "Status", effect = "Shield", to = "Ally", strength = 0.08, cue = "AirSupport" },
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(60, 205, 165),
+		stats = {
+			maxHp = 1050,
+			attack = 64,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.15,
+		},
+	},
+	-- Batch N3 (docs/NEW_HEROES.md, approved 2026-12-24): four Epics.
+	SevenElevenShield = {
+		name = "7/11 Shield Hero",
+		ascendedName = "Nightshift Patriot",
+		rarity = "Epic",
+		role = "Fighter",
+		origin = "Science",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Buy One, Get One",
+			kind = "BuyOneGetOne",
+			shape = "Focus",
+			pick = "MostHp",
+			hits = 2,
+			power = 3,
+			shatter = 1.3,
+		},
+		ascendedUltimate = {
+			name = "Price Match",
+			kind = "PriceMatch",
+			shape = "Passes",
+			hits = 3,
+			power = 1.3,
+			pulses = { 1.3, 1.3, 1.6 },
+			match = 0.3,
+		},
+		passive = {
+			name = "Open 24/7",
+			blocks = {
+				{
+					on = "Attack",
+					every = 7,
+					label = "Snack",
+					effects = { { kind = "Heal", to = "LeastHpHero", share = 0.07 } },
+				},
+				{ on = "Attack", every = 11, effects = { { kind = "Mod", stat = "damage", value = 1.6 } } },
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 7,
+					label = "Snack",
+					effects = { { kind = "Heal", to = "LeastHpHero", share = 0.07 } },
+				},
+				{ on = "Attack", every = 11, effects = { { kind = "Mod", stat = "damage", value = 1.6 } } },
+				{
+					on = "Kill",
+					every = 7,
+					label = "Loyalty Card",
+					loud = true,
+					effects = { { kind = "Energy", amount = 40 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(225, 70, 60),
+		stats = {
+			maxHp = 1300,
+			attack = 66,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.15,
+		},
+	},
+	MsWonder = {
+		name = "Ms. Wonder",
+		ascendedName = "Amethyst Idol",
+		rarity = "Epic",
+		role = "Fighter",
+		origin = "Cosmic",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Go Big",
+			kind = "GoBig",
+			shape = "None",
+			power = 0,
+			delayedBlast = { seconds = 3, power = 2.6, line = true, carries = true, swell = { perHit = 0.2, max = 3 } },
+		},
+		ascendedUltimate = {
+			name = "High Five",
+			kind = "HighFive",
+			shape = "None",
+			power = 0,
+			escort = { seconds = 5, power = 0.4 },
+			delayedBlast = { seconds = 5, power = 3, line = true, carries = true },
+		},
+		passive = {
+			name = "Fangirl",
+			blocks = {
+				{
+					on = "AllyCrit",
+					cooldown = 4,
+					effects = { { kind = "Empower", attacks = 1, value = 1.6, refresh = true, cue = "Cheer" } },
+				},
+			},
+			ascended = {
+				{
+					on = "AllyCrit",
+					cooldown = 4,
+					effects = {
+						{ kind = "Empower", attacks = 1, value = 1.6, refresh = true, cue = "Cheer" },
+						{ kind = "Energy", to = "Ally", amount = 2 },
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(200, 95, 240),
+		stats = {
+			maxHp = 1130,
+			attack = 69,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.15,
+		},
+	},
+	VaspHero = {
+		name = "Vasp Hero",
+		ascendedName = "Gossamer Queen",
+		rarity = "Epic",
+		role = "Support",
+		origin = "Science",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Swat Team",
+			kind = "SwatTeam",
+			shape = "None",
+			power = 0,
+			swat = { seconds = 3, power = 0.5 },
+			statuses = { { effect = "Blind", to = "InPlace", strength = 0.6, seconds = 3 } },
+		},
+		ascendedUltimate = {
+			name = "Growing Pains",
+			kind = "GrowingPains",
+			shape = "InPlace",
+			power = 0,
+			delayedBlast = { seconds = 4, power = 2, originals = true, snap = true },
+			statuses = {
+				{ effect = "Weaken", to = "Hit", strength = 0.25, seconds = 4, size = 0.55 },
+				{ effect = "Might", to = "Team", strength = 0.15, seconds = 4, size = 1.2 },
+			},
+		},
+		passive = {
+			name = "Alterations",
+			blocks = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{
+							kind = "Status",
+							effect = "Weaken",
+							to = "MostHp",
+							strength = 0.25,
+							seconds = 3,
+							size = 0.75,
+							cue = "TakeIn",
+						},
+						{
+							kind = "Status",
+							effect = "Might",
+							to = "Strongest",
+							strength = 0.25,
+							seconds = 3,
+							size = 1.2,
+							cue = "LetOut",
+						},
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = {
+						{
+							kind = "Status",
+							effect = "Weaken",
+							to = "MostHp",
+							strength = 0.25,
+							seconds = 3,
+							size = 0.75,
+							cue = "TakeIn",
+						},
+						{
+							kind = "Status",
+							effect = "Might",
+							to = "Strongest",
+							strength = 0.25,
+							seconds = 3,
+							size = 1.2,
+							cue = "LetOut",
+						},
+						{ kind = "Heal", to = "Strongest", share = 0.04 },
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(245, 195, 55),
+		stats = {
+			maxHp = 1030,
+			attack = 58,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 12,
+			critChance = 0.1,
+		},
+	},
+	YellowcoatHero = {
+		name = "Yellowcoat",
+		ascendedName = "Hive Baron",
+		rarity = "Epic",
+		role = "Fighter",
+		origin = "Science",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Inside Job",
+			kind = "InsideJob",
+			shape = "None",
+			power = 0,
+			inside = { seconds = 2, stings = 4, power = 1.5, burst = 4, splash = 1.2 },
+		},
+		ascendedUltimate = {
+			name = "Liquidation",
+			kind = "Liquidation",
+			shape = "Sweep",
+			hits = 7,
+			power = 1.2,
+			cashOut = { share = 0.3, max = 5 },
+		},
+		passive = {
+			name = "Return on Investment",
+			blocks = {
+				{ on = "AnyKill", effects = { { kind = "Payout", to = "MostHp", share = 0.16 } } },
+			},
+			ascended = {
+				{ on = "AnyKill", effects = { { kind = "Payout", to = "MostHp", share = 0.16 } } },
+				{
+					on = "WouldFall",
+					once = "Battle",
+					label = "Golden Parachute",
+					effects = { { kind = "Restore", share = 0.2, seconds = 2, cue = "Parachute" } },
+				},
+			},
+		},
+		color = Color3.fromRGB(250, 165, 25),
+		stats = {
+			maxHp = 1020,
+			attack = 69,
+			attackInterval = 1,
+			range = 30,
+			moveSpeed = 14,
+			critChance = 0.15,
+		},
+	},
+	BeatleFlyer = {
+		name = "Beatle Hero",
+		ascendedName = "Scarab Virtuoso",
+		rarity = "Epic",
+		role = "Range",
+		origin = "Tech",
+		attackEffect = "Projectile",
+		ultimate = { name = "Count-In", kind = "CountIn", shape = "CountIn", hits = 4, power = 1.4 },
+		ascendedUltimate = {
+			name = "Everybody Solos",
+			kind = "EverybodySolos",
+			shape = "None",
+			power = 0,
+			solos = { power = 1.5 },
+			delayedBlast = { seconds = 2.7, power = 3.5, line = true, carries = true },
+		},
+		passive = {
+			name = "Backbeat",
+			blocks = {
+				{
+					on = "Attack",
+					every = 4,
+					evenOnMiss = true,
+					loud = false,
+					effects = {
+						{ kind = "Empower", to = "Others", attacks = 1, value = 0.4, refresh = true, cue = "Downbeat" },
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 4,
+					alsoFirst = true,
+					evenOnMiss = true,
+					loud = false,
+					effects = {
+						{ kind = "Empower", to = "Others", attacks = 1, value = 0.4, refresh = true, cue = "Downbeat" },
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(235, 90, 150),
+		stats = {
+			maxHp = 820,
+			attack = 82,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	MetalMongerHero = {
+		name = "Metal Monger",
+		ascendedName = "Plasma Warlord",
+		rarity = "Epic",
+		role = "Tank",
+		origin = "Tech",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Three Duds",
+			kind = "ThreeDuds",
+			shape = "InPlace",
+			power = 2.4,
+			duds = { power = 1.9 },
+			statuses = { { effect = "Taunt", to = "Self", seconds = 3 } },
+		},
+		ascendedUltimate = {
+			name = "Borrowed Armor",
+			kind = "BorrowedArmor",
+			shape = "None",
+			power = 0,
+			grab = { seconds = 2, power = 3.6, splash = 1.1, guard = 0.4 },
+			statuses = { { effect = "Taunt", to = "Self", seconds = 2 } },
+		},
+		passive = {
+			name = "Reload",
+			blocks = {
+				{
+					on = "Always",
+					effects = {
+						{
+							kind = "Reload",
+							count = 8,
+							value = 0.4,
+							seconds = 3,
+							share = 0.35,
+						},
+					},
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{
+							kind = "Reload",
+							count = 8,
+							value = 0.4,
+							seconds = 3,
+							share = 0.35,
+							effects = { { kind = "Strike", to = "MostHp", power = 0.6, cue = "SpareHand" } },
+						},
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(110, 170, 200),
+		stats = {
+			maxHp = 1460,
+			attack = 56,
+			attackInterval = 1.3,
+			range = 30,
+			moveSpeed = 11,
+			critChance = 0.08,
+		},
+	},
+	PhantomHero = {
+		name = "Phantom",
+		ascendedName = "Riftwalker",
+		rarity = "Epic",
+		role = "Fighter",
+		origin = "Tech",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Double Exposure",
+			kind = "DoubleExposure",
+			shape = "None",
+			power = 0,
+			double = { seconds = 5 },
+			delayedBlast = { seconds = 5, power = 2.9, line = true, carries = true },
+		},
+		ascendedUltimate = {
+			name = "Wrong Door",
+			kind = "WrongDoor",
+			shape = "InPlace",
+			power = 1.9,
+			doors = { seconds = 4, power = 1.5 },
+		},
+		passive = {
+			name = "It Hasn't Hit Me Yet",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Late", seconds = 4 } } },
+				{ on = "Kill", effects = { { kind = "Forget" } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Late", seconds = 4 } } },
+				{
+					on = "Kill",
+					effects = {
+						{
+							kind = "Forget",
+							effects = { { kind = "Strike", to = "MostHp", power = 1, cue = "SentBack" } },
+						},
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(150, 175, 245),
+		stats = {
+			maxHp = 1000,
+			attack = 76,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.2,
+		},
+	},
+	WhirlgustHero = {
+		name = "Whirlgust",
+		ascendedName = "Cyclone Ripper",
+		rarity = "Epic",
+		role = "Fighter",
+		origin = "Tech",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Spin Cycle",
+			kind = "SpinCycle",
+			shape = "InPlace",
+			power = 1.8,
+			crowd = { each = 0.9, max = 2.7 },
+			hold = "Stun",
+			seconds = 0.5,
+		},
+		ascendedUltimate = {
+			name = "Landfall",
+			kind = "Landfall",
+			shape = "None",
+			power = 0,
+			landfall = { cuts = 4, every = 0.5, power = 0.6, crash = 1.3, each = 0.6, max = 1.8 },
+		},
+		passive = {
+			name = "Left Running",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Saw", to = "MostHp", power = 0.28 } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Saw", to = "MostHp", power = 0.28 } } },
+				{ on = "Kill", effects = { { kind = "CarryOver" } } },
+			},
+		},
+		color = Color3.fromRGB(70, 175, 95),
+		stats = {
+			maxHp = 1130,
+			attack = 69,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.15,
+		},
+	},
+	AldichKianHero = {
+		name = "Aldich Kian",
+		ascendedName = "Molten Dragon",
+		rarity = "Legendary",
+		role = "Fighter",
+		origin = "Science",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Flash Point",
+			kind = "FlashPoint",
+			shape = "InPlace",
+			power = 3.8,
+			fuel = { cost = 0.2, each = 0.2, max = 2 },
+			statuses = { { effect = "Burn", to = "Hit", seconds = 5, strength = 0.1 } },
+		},
+		ascendedUltimate = {
+			name = "Spontaneous Combustion",
+			kind = "SpontaneousCombustion",
+			shape = "InPlace",
+			power = 3.3,
+			blaze = { seconds = 2, runs = 4, power = 0.4, heal = 0.15 },
+		},
+		passive = {
+			name = "Runs Hot",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "RunHot", value = 0.4, share = 0.012, low = 0.35, high = 0.7, regrow = 0.04 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Always",
+					effects = {
+						{
+							kind = "RunHot",
+							value = 0.4,
+							share = 0.012,
+							low = 0.35,
+							high = 0.7,
+							regrow = 0.04,
+							effects = { { kind = "Strike", to = "AllInPlace", power = 0.4, cue = "LetItOut" } },
+						},
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(240, 120, 40),
+		stats = {
+			maxHp = 1230,
+			attack = 75,
+			attackInterval = 1,
+			range = 6,
+			moveSpeed = 14,
+			critChance = 0.15,
+		},
+	},
+	FireForceHero = {
+		name = "Fire Force",
+		ascendedName = "Inferno Bombardier",
+		rarity = "Legendary",
+		role = "Range",
+		origin = "Tech",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Time on Target",
+			kind = "TimeOnTarget",
+			shape = "None",
+			power = 0,
+			delayedBlast = { seconds = 1.7, power = 4.6, line = true, carries = true, calls = 2 },
+		},
+		ascendedUltimate = {
+			name = "Pre-Emptive Strike",
+			kind = "PreEmptiveStrike",
+			shape = "None",
+			power = 0,
+			firstShots = { seconds = 5, power = 0.9 },
+			delayedBlast = { seconds = 5, power = 2.8, line = true, carries = true },
+		},
+		passive = {
+			name = "Fire and Forget",
+			blocks = {
+				{
+					on = "Attack",
+					every = 3,
+					evenOnMiss = true,
+					loud = false,
+					effects = { { kind = "Missile", to = "MostHp", power = 1.2, seconds = 6 } },
+				},
+			},
+			ascended = {
+				{
+					on = "Attack",
+					every = 3,
+					evenOnMiss = true,
+					loud = false,
+					effects = { { kind = "Missile", to = "MostHp", power = 1.2, seconds = 6 } },
+				},
+				{
+					on = "WaveStart",
+					label = "Standing Order",
+					effects = { { kind = "Missile", to = "MostHp", power = 1, seconds = 1.5 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(200, 70, 60),
+		stats = {
+			maxHp = 890,
+			attack = 89,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	KlavHero = {
+		name = "Klav",
+		ascendedName = "Ultrasonic Maestro",
+		rarity = "Legendary",
+		role = "Range",
+		origin = "Science",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Greatest Hits",
+			kind = "GreatestHits",
+			shape = "InPlace",
+			power = 2.2,
+			replay = { hits = 3, max = 3.4 },
+		},
+		ascendedUltimate = {
+			name = "The Drop",
+			kind = "TheDrop",
+			shape = "None",
+			power = 0,
+			beats = { count = 8, power = 0.3, first = 0.35, gap = 0.5, quicker = 0.05, hold = 0.6 },
+			delayedBlast = { seconds = 3.4, power = 2.7, line = true, carries = true },
+		},
+		passive = {
+			name = "Playback",
+			blocks = {
+				{ on = "Timer", seconds = 8, effects = { { kind = "Playback", to = "MostHp", value = 2.5 } } },
+			},
+			ascended = {
+				{
+					on = "Timer",
+					seconds = 8,
+					effects = { { kind = "Playback", to = "MostHp", value = 2.5, share = 0.2 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(150, 40, 60),
+		stats = {
+			maxHp = 890,
+			attack = 89,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	RadioactiveGuyHero = {
+		name = "Radioactive Guy",
+		ascendedName = "Fallout Behemoth",
+		rarity = "Legendary",
+		role = "Tank",
+		origin = "Science",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Half-Life",
+			kind = "HalfLife",
+			shape = "InPlace",
+			power = 2.8,
+			pool = { ticks = 4, every = 1, power = 1.4, halves = true, carries = true },
+			statuses = { { effect = "Taunt", to = "Self", seconds = 4 } },
+		},
+		ascendedUltimate = {
+			name = "Chain Reaction",
+			kind = "ChainReaction",
+			shape = "Doubling",
+			hits = 4,
+			power = 1.05,
+			doses = true,
+			statuses = { { effect = "Taunt", to = "Self", seconds = 4 } },
+		},
+		passive = {
+			name = "Daily Dose",
+			blocks = {
+				{ on = "Hit", effects = { { kind = "Dose", to = "Attacker", value = 0.02, count = 5 } } },
+			},
+			ascended = {
+				{ on = "Hit", effects = { { kind = "Dose", to = "Attacker", value = 0.02, count = 5 } } },
+				{
+					on = "Always",
+					label = "Glow in the Dark",
+					effects = {
+						{ kind = "Aura", stat = "enemyDamageTaken", value = 0.03, when = { targetDoses = 5 } },
+					},
+				},
+			},
+		},
+		color = Color3.fromRGB(110, 200, 50),
+		stats = {
+			maxHp = 1580,
+			attack = 61,
+			attackInterval = 1.3,
+			range = 30,
+			moveSpeed = 11,
+			critChance = 0.08,
+		},
+	},
+	EzzkilStenHero = {
+		name = "Ezzkil Sten",
+		ascendedName = "Voltaic Prodigy",
+		rarity = "Legendary",
+		role = "Support",
+		origin = "Tech",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Shared Drive",
+			kind = "SharedDrive",
+			shape = "InPlace",
+			power = 1.5,
+			network = { seconds = 6 },
+			statuses = { { effect = "Guard", to = "Team", seconds = 6, strength = 0.2 } },
+		},
+		ascendedUltimate = {
+			name = "Zero-Day",
+			kind = "ZeroDay",
+			shape = "InPlace",
+			power = 2,
+			exploit = { seconds = 2.5 },
+			network = { seconds = 6 },
+		},
+		passive = {
+			name = "Open Source",
+			blocks = {
+				{ on = "Always", effects = { { kind = "ShareCrit", value = 0.15 } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "ShareCrit", value = 0.15 } } },
+				{
+					on = "TeamCrit",
+					every = 10,
+					label = "Bug Bounty",
+					effects = { { kind = "Strike", to = "MostHp", power = 0.8, cue = "BugBounty" } },
+				},
+			},
+		},
+		color = Color3.fromRGB(110, 225, 255),
+		stats = {
+			maxHp = 1110,
+			attack = 63,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 12,
+			critChance = 0.1,
+		},
+	},
+	RedDynamoHero = {
+		name = "Red Dynamo",
+		ascendedName = "Redline Reactor",
+		rarity = "Legendary",
+		role = "Tank",
+		origin = "Tech",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Rolling Blackout",
+			kind = "RollingBlackout",
+			shape = "None",
+			power = 0,
+			blackout = { count = 5, power = 0.6, first = 0.4, every = 0.7 },
+			delayedBlast = { seconds = 3.9, power = 1.2, line = true, carries = true },
+			statuses = {
+				{ effect = "Taunt", to = "Self", seconds = 4 },
+				{ effect = "Guard", to = "Self", seconds = 4, strength = 0.2 },
+			},
+		},
+		ascendedUltimate = {
+			name = "Perpetual Motion",
+			kind = "PerpetualMotion",
+			shape = "None",
+			power = 0,
+			wheel = { passes = 8, power = 0.5, first = 1.3, quicker = 0.09 },
+			statuses = {
+				{ effect = "Taunt", to = "Self", seconds = 5 },
+				{ effect = "Guard", to = "Self", seconds = 5, strength = 0.25 },
+			},
+		},
+		passive = {
+			name = "Nothing Wasted",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Dynamo", count = 30, power = 1.1 } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Dynamo", count = 30, power = 1.1 } } },
+				{
+					on = "WouldFall",
+					once = "Battle",
+					label = "Backup Power",
+					effects = { { kind = "Restore", share = 0.3, turns = 1, cue = "BackupPower" } },
+				},
+			},
+		},
+		color = Color3.fromRGB(215, 50, 45),
+		stats = {
+			maxHp = 1580,
+			attack = 61,
+			attackInterval = 1.3,
+			range = 30,
+			moveSpeed = 11,
+			critChance = 0.08,
+		},
+	},
+	TitaniumGuyHero = {
+		name = "Titanium Guy",
+		ascendedName = "Emerald Goliath",
+		rarity = "Legendary",
+		role = "Tank",
+		origin = "Tech",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Belly Flop",
+			kind = "BellyFlop",
+			shape = "None",
+			power = 0,
+			flop = { seconds = 0.8, share = 0.08, stun = 0.6, taunt = 4 },
+		},
+		ascendedUltimate = {
+			name = "No-Fly Zone",
+			kind = "NoFlyZone",
+			shape = "None",
+			power = 0,
+			wall = { seconds = 3, power = 0.8, share = 0.05 },
+		},
+		passive = {
+			name = "Growth Spurt",
+			blocks = {
+				{ on = "Timer", seconds = 6, loud = false, effects = { { kind = "Grow", value = 0.025, max = 0.25 } } },
+			},
+			ascended = {
+				{ on = "Timer", seconds = 6, loud = false, effects = { { kind = "Grow", value = 0.025, max = 0.25 } } },
+				{
+					on = "Always",
+					label = "Built Different",
+					effects = { { kind = "HitCap", share = 0.08 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(50, 150, 70),
+		stats = {
+			maxHp = 1930,
+			attack = 55,
+			attackInterval = 1.3,
+			range = 6,
+			moveSpeed = 11,
+			critChance = 0.08,
+		},
+	},
+	CantoHero = {
+		name = "Canto",
+		ascendedName = "Tenfold Sovereign",
+		rarity = "Mythic",
+		role = "Support",
+		origin = "Skill",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "On Loan",
+			kind = "OnLoan",
+			shape = "None",
+			power = 0,
+			loan = { rings = 10, cut = 0.5, power = 0.6 },
+		},
+		ascendedUltimate = {
+			name = "Give and Take",
+			kind = "GiveAndTake",
+			shape = "None",
+			power = 0,
+			giveTake = { take = 0.9, give = 1.4, seconds = 4, weaken = 0.2, delay = 3, might = 0.2, energy = 12 },
+			delayedBlast = { seconds = 2.3, power = 2.4, line = true, screen = true, carries = true },
+		},
+		passive = {
+			name = "Bow Down",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Bow", share = 0.5, seconds = 0.5, value = 0.15 } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Bow", share = 0.5, seconds = 0.5, value = 0.15 } } },
+				{
+					on = "Bowed",
+					label = "Pay Respects",
+					effects = { { kind = "Heal", to = "LeastHpHero", share = 0.025, cue = "PayRespects" } },
+				},
+			},
+		},
+		color = Color3.fromRGB(35, 150, 90),
+		stats = {
+			maxHp = 1250,
+			attack = 71,
+			attackInterval = 1.1,
+			range = 30,
+			moveSpeed = 12,
+			critChance = 0.1,
+		},
+	},
+	LivingBeamHero = {
+		name = "Living Beam",
+		ascendedName = "Photon Wraith",
+		rarity = "Mythic",
+		role = "Range",
+		origin = "Science",
+		attackEffect = "Projectile",
+		ultimate = {
+			name = "Cut Through",
+			kind = "CutThrough",
+			shape = "None",
+			power = 0,
+			pierce = { power = 19, first = 0.55, gap = 0.2 },
+		},
+		ascendedUltimate = {
+			name = "Nowhere to Duck",
+			kind = "NowhereToDuck",
+			shape = "None",
+			power = 0,
+			rows = { power = 2, first = 0.7, second = 1.35 },
+			delayedBlast = { seconds = 2.3, power = 18, split = true, line = true, screen = true, carries = true },
+		},
+		passive = {
+			name = "Undivided Attention",
+			blocks = {
+				{ on = "Always", effects = { { kind = "Focus", value = 0.48, less = 0.12 } } },
+			},
+			ascended = {
+				{ on = "Always", effects = { { kind = "Focus", value = 0.48, less = 0.12 } } },
+				{
+					on = "Crit",
+					label = "Prism",
+					effects = { { kind = "Strike", to = "TwoNear", power = 0.3, cue = "Prism" } },
+				},
+			},
+		},
+		color = Color3.fromRGB(225, 60, 220),
+		stats = {
+			maxHp = 1000,
+			attack = 100,
+			attackInterval = 1.2,
+			range = 32,
+			moveSpeed = 12,
+			critChance = 0.15,
+		},
+	},
+	Sentri = {
+		name = "Sentri",
+		rarity = "Divine",
+		role = "Tank",
+		origin = "Science",
+		attackEffect = "Impact",
+		ultimate = {
+			name = "Total Eclipse",
+			kind = "TotalEclipse",
+			shape = "None",
+			power = 0,
+			delayedBlast = { seconds = 3, power = 4.2, line = true, screen = true, carries = true, noon = true },
+			statuses = {
+				{ effect = "Taunt", to = "Self", seconds = 3 },
+				{ effect = "Guard", to = "Team", seconds = 3, strength = 0.3 },
+				{ effect = "Reflect", to = "Team", seconds = 3, strength = 1 },
+			},
+		},
+		passive = {
+			name = "Good Morning",
+			blocks = {
+				{
+					on = "Always",
+					effects = { { kind = "Sunrise", seconds = 2, count = 5, value = 0.02, power = 0.2 } },
+				},
+			},
+		},
+		color = Color3.fromRGB(250, 200, 45),
+		stats = {
+			maxHp = 2400,
+			attack = 83,
+			attackInterval = 1.3,
+			range = 6,
+			moveSpeed = 12,
+			critChance = 0.08,
 		},
 	},
 }

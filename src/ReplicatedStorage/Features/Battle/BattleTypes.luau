@@ -288,6 +288,10 @@ export type BattleEvent =
 		suit: string?,
 		-- Attack pass for multi-stage scenes, even when enemies fall between passes.
 		pass: number?,
+		-- This much damage is on its way and lands later (Phantom); `damage` is 0 now. `arrives`: this
+		-- is such damage landing, long after its attack.
+		late: number?,
+		arrives: boolean?,
 	}
 	| { kind: "Death", id: number }
 	| { kind: "Energy", id: number, energy: number }
@@ -299,19 +303,25 @@ export type BattleEvent =
 	| { kind: "LimboCut", source: number, target: number }
 	| { kind: "Afterimage", id: number, active: boolean }
 	| { kind: "AttackCharge", id: number, remaining: number }
-	| { kind: "HpCost", id: number, hp: number, damage: number }
+	-- HP a fighter spends itself. `quiet`: it doesn't flinch, as it pays with every swing (Runs Hot).
+	| { kind: "HpCost", id: number, hp: number, damage: number, quiet: boolean? }
 	| { kind: "ZonePulse", source: number, targets: { number }, pulse: number, ended: boolean }
 	| { kind: "DelayedBlast", source: number, targets: { number } }
 	| { kind: "Bounty", source: number, target: number, active: boolean, paid: { number }? }
 	-- One tick of a pool ultimate (Acid Mire): the enemies it reaches this tick.
 	| { kind: "PoolTick", source: number, final: boolean?, targets: { number } }
+	-- The Wingmen's flock: one bird sets off for its enemy ("Dive"; its hit follows in a quarter
+	-- second), all form up for the flight through the enemies in place ("Flight"), or they leave because
+	-- their hero fell ("Leave").
+	| { kind: "Wingmen", source: number, stage: string, bird: number?, targets: { number } }
 	| { kind: "TeamShield", active: boolean, id: number? }
 	| { kind: "TeamBoost", active: boolean, id: number? }
 	| { kind: "TeamDodge", active: boolean, id: number? }
 	| { kind: "TeamHaste", active: boolean, id: number? }
-	| { kind: "Miss", source: number, target: number, blind: boolean? }
+	| { kind: "Miss", source: number, target: number, blind: boolean?, pass: number? }
 	| { kind: "Status", id: number, effect: StatusEffects.Effect, active: boolean }
-	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean? }
+	-- (`pass` on a Miss or a Barrier: the pass of the ultimate's hit that was blocked, as on a Hit.)
+	| { kind: "Barrier", id: number, amount: number, max: number, source: number?, blocked: boolean?, pass: number? }
 	| { kind: "Stun", id: number, active: boolean }
 	-- A hero's giant form from its ultimate (Ultimate.giant) began or ended: the screen shows him
 	-- bigger while it lasts.
@@ -372,6 +382,7 @@ export type BattleEvent =
 	| { kind: "Hunger", source: number, target: number }
 	| { kind: "PrismLight", source: number, target: number, behind: { number } }
 	| { kind: "WorldTwist", id: number, what: string }
-	| { kind: "Grow", id: number, scale: number }
+	-- (`hp` and `maxHp`: it grew for good, and has more HP with it.)
+	| { kind: "Grow", id: number, scale: number, hp: number?, maxHp: number? }
 
 return {}
