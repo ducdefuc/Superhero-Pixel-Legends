@@ -215,42 +215,11 @@ local STAGE_VFX: { [string]: string } = {
 	Odin = "runeCircle",
 }
 
-local FIGHT_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(246, 86, 98),
-	mid = COLORS.Crimson,
-	deep = COLORS.CrimsonDeep,
-	text = COLORS.White,
-}
-local GOLD_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-}
-local MUTED_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-}
-local EMERALD_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(86, 232, 138),
-	mid = COLORS.Emerald,
-	deep = COLORS.EmeraldDeep,
-	text = COLORS.White,
-}
-local TAB_ON: SuperheroTheme.ButtonPalette = {
-	top = COLORS.CyanLight,
-	mid = COLORS.Cyan,
-	deep = COLORS.CyanDeep,
-	text = COLORS.White,
-}
-local TAB_OFF: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SteelLight,
-	mid = COLORS.Steel,
-	deep = COLORS.SteelDeep,
-	text = COLORS.White,
-}
+local FIGHT_PALETTE = SuperheroTheme.BUTTONS.Red
+local MUTED_PALETTE = SuperheroTheme.BUTTONS.Disabled
+local EMERALD_PALETTE = SuperheroTheme.BUTTONS.Green
+local TAB_ON = SuperheroTheme.BUTTONS.Gold
+local TAB_OFF = SuperheroTheme.BUTTONS.Cobalt
 
 local OriginBossMenu = {}
 
@@ -831,12 +800,8 @@ local function refreshDossier(menu: OriginBossMenu)
 		entry.lock.Visible = locked
 		entry.tab.label.Position = if locked then UDim2.fromScale(0.24, 0.12) else UDim2.fromScale(0.08, 0.12)
 		entry.tab.label.Size = if locked then UDim2.fromScale(0.70, 0.64) else UDim2.fromScale(0.84, 0.64)
-		-- The tier on show is gold even when it's locked (it can be opened to look at); the lock stays.
-		if index == menu.tier then
-			entry.tab.setPalette(GOLD_PALETTE)
-		else
-			entry.tab.setPalette(if locked then MUTED_PALETTE else TAB_OFF)
-		end
+		-- The tier on show has its color even when it's locked (it can be opened to look at); the lock stays.
+		entry.tab.setPalette(SuperheroTheme.difficultyButton(index, index == menu.tier, not locked))
 	end
 
 	local tier = OriginBossConfig.TIERS[menu.tier]
@@ -1041,7 +1006,7 @@ local function refreshPickerDetail(menu: OriginBossMenu)
 	elseif at ~= nil then
 		local fromShort = TeamSlots.SHORT[at] or `S{at}`
 		menu.pickerAction.setText(`SWAP {fromShort} → {shortTarget}`)
-		menu.pickerAction.setPalette(GOLD_PALETTE)
+		menu.pickerAction.setPalette(EMERALD_PALETTE)
 	else
 		menu.pickerAction.setText(`ASSIGN TO {shortTarget}`)
 		menu.pickerAction.setPalette(EMERALD_PALETTE)
@@ -3485,7 +3450,7 @@ local function buildResult(menu: OriginBossMenu, menuLayer: Frame)
 		palette.SpeedNormal
 	)
 	local again =
-		button("Again", "RETRY", UDim2.fromScale(0.605, 0.81), UDim2.fromScale(0.365, 0.16), content, FIGHT_PALETTE)
+		button("Again", "RETRY", UDim2.fromScale(0.605, 0.81), UDim2.fromScale(0.365, 0.16), content, EMERALD_PALETTE)
 	menu.resultSetup = setup
 	menu.resultAgain = again
 	setup.root.Activated:Connect(function()
@@ -3770,9 +3735,8 @@ function OriginBossMenu.showResult(menu: OriginBossMenu, shown: OriginBossResult
 		StatusTip.attach(menu.resultTipBody)
 		menu.resultTipBody.Text = StatusEffects.richText(boss.tip)
 
-		-- Gold, so it doesn't read as a second red LEAVE.
 		menu.resultAgain.setText("RETRY")
-		menu.resultAgain.setPalette(GOLD_PALETTE)
+		menu.resultAgain.setPalette(EMERALD_PALETTE)
 	end
 
 	resultShows[menu] = (resultShows[menu] or 0) + 1

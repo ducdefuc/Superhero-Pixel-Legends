@@ -47,7 +47,6 @@ type PlayerView = PlayerDataTypes.PlayerView
 type HeroSave = PlayerDataTypes.HeroSave
 
 local COLORS = SuperheroTheme.COLORS
-local SLICES = UiIcons.Slices.Buttons
 -- A star's width in the star row, as a share of the row (narrower for Secret's and Divine's 7).
 local STAR_WIDTH = 0.14
 local GEAR_SLOT_NAMES = { "WEAPON", "ARMOR", "ACCESSORY", "EMBLEM" }
@@ -59,54 +58,12 @@ local SLAB_SPARKS = 10
 local HALFTONE_COLS = 3
 local HALFTONE_ROWS = 26
 
-local PAL_BACK: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.White,
-	slice = SLICES.Slate,
-}
-local PAL_FORM_ACTIVE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-	slice = SLICES.Gold,
-}
-local PAL_ASCEND_ACTIVE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.PurpleLight,
-	mid = COLORS.Purple,
-	deep = COLORS.PurpleDeep,
-	text = COLORS.White,
-	slice = SLICES.Purple,
-}
-local PAL_EQUIP: SuperheroTheme.ButtonPalette = {
-	top = COLORS.EmeraldLight,
-	mid = COLORS.Emerald,
-	deep = COLORS.EmeraldDeep,
-	text = COLORS.White,
-	slice = SLICES.Emerald,
-}
-local PAL_REMOVE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.CrimsonLight,
-	mid = COLORS.Crimson,
-	deep = COLORS.CrimsonDeep,
-	text = COLORS.White,
-	slice = SLICES.Crimson,
-}
-local PAL_SWAP: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(255, 192, 84),
-	mid = COLORS.Amber,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-}
-local PAL_DISABLED: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = SLICES.Slate,
-}
+local PAL_FORM_IDLE = SuperheroTheme.BUTTONS.Slate
+local PAL_FORM_ACTIVE = SuperheroTheme.BUTTONS.Gold
+local PAL_ASCEND_ACTIVE = SuperheroTheme.BUTTONS.Purple
+local PAL_EQUIP = SuperheroTheme.BUTTONS.Green
+local PAL_REMOVE = SuperheroTheme.BUTTONS.Red
+local PAL_DISABLED = SuperheroTheme.BUTTONS.Disabled
 
 export type Callbacks = {
 	onEquipToggle: (heroId: string) -> (),
@@ -432,8 +389,8 @@ local function refresh(detail: HeroDetailView)
 	detail.skinsButton.root.Visible = #Skins.of(heroId) > 0
 
 	-- Form toggle tab visuals
-	detail.baseTab.setPalette(if not ascendedPreview then PAL_FORM_ACTIVE else PAL_BACK)
-	detail.ascendTab.setPalette(if ascendedPreview then PAL_ASCEND_ACTIVE else PAL_BACK)
+	detail.baseTab.setPalette(if not ascendedPreview then PAL_FORM_ACTIVE else PAL_FORM_IDLE)
+	detail.ascendTab.setPalette(if ascendedPreview then PAL_ASCEND_ACTIVE else PAL_FORM_IDLE)
 	detail.ascendTab.setIcon(if ascended then UiIcons.Check else UiIcons.Lock)
 
 	-- Dynamic comic Ult-banner palette (hero signature color for Base Form, electric cosmic purple for Ascended!)
@@ -693,7 +650,7 @@ local function refresh(detail: HeroDetailView)
 	else
 		if TeamSlots.firstOpen(detail.draftTeam) == nil then
 			detail.teamButton.setText("SWAP INTO TEAM")
-			detail.teamButton.setPalette(PAL_SWAP)
+			detail.teamButton.setPalette(PAL_EQUIP)
 		else
 			detail.teamButton.setText("EQUIP TO TEAM")
 			detail.teamButton.setPalette(PAL_EQUIP)
@@ -944,7 +901,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		position = UDim2.fromScale(0.475, 0.025),
 		size = UDim2.fromScale(0.145, 0.072),
 		parent = root,
-		palette = PAL_BACK,
+		palette = PAL_FORM_IDLE,
 		icon = UiIcons.Lock,
 		zIndex = 8,
 	})
@@ -1373,7 +1330,7 @@ function HeroDetailView.create(parent: Frame, callbacks: Callbacks): HeroDetailV
 		size = UDim2.fromScale(0.56, 0.092),
 		anchor = Vector2.new(0.5, 1),
 		parent = stage,
-		palette = PAL_FORM_ACTIVE,
+		palette = SuperheroTheme.BUTTONS.Cyan,
 		zIndex = 9,
 	})
 

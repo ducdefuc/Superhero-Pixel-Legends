@@ -26,29 +26,11 @@ local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices
 local GRADE_COLORS = MenuKit.GRADE_COLORS
 
-local GOLD_PALETTE: ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.GoldDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Gold,
-}
+local GOLD_PALETTE = SuperheroTheme.BUTTONS.Gold
 
-local SLATE_PALETTE: ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.OffWhite,
-	slice = SLICES.Buttons.Slate,
-}
+local CANCEL_PALETTE = SuperheroTheme.BUTTONS.Red
 
-local DISABLED_PALETTE: ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = SLICES.Buttons.Slate,
-}
+local DISABLED_PALETTE = SuperheroTheme.BUTTONS.Disabled
 
 type PreviewCard = {
 	trim: ImageLabel,
@@ -666,7 +648,7 @@ function PetFuseModal.create(parentLayer: Frame, onConfirm: (targetId: number, f
 		position = UDim2.fromScale(0.63, 0.862),
 		size = UDim2.fromScale(0.34, 0.112),
 		parent = body,
-		palette = SLATE_PALETTE,
+		palette = CANCEL_PALETTE,
 		zIndex = 14,
 	})
 

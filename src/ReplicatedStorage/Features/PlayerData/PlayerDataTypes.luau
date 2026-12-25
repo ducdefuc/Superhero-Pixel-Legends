@@ -161,6 +161,36 @@ export type ShopLogEntry = {
 	userId: number,
 }
 
+-- Doom Tokens (Events/DoomTokens, Server/Events/DoomProgress), for one run of the event: `run` is
+-- DoomTokens.RUN. The crystals opened, and what was bought of the shop's once-an-event items; then, for `day`
+-- (RewardsConfig.dayOf): the quests' progress, the claimed ones and their bonus, the tokens his wins paid and
+-- what was bought of the daily stock.
+export type DoomSave = {
+	run: number,
+	tokens: number,
+	opened: number,
+	bought: { [string]: number },
+	day: number,
+	progress: { [string]: number },
+	claimed: { [string]: boolean },
+	bonus: boolean,
+	won: number,
+	stock: { [string]: number },
+}
+
+-- What the event's screen is told of it. `claimable`: finished quests to claim.
+export type DoomView = {
+	tokens: number,
+	opened: number,
+	bought: { [string]: number },
+	day: number,
+	progress: { [string]: number },
+	claimed: { [string]: boolean },
+	won: number,
+	stock: { [string]: number },
+	claimable: number,
+}
+
 -- The player a gift the save's owner is buying is for (ShopService), kept until its receipt is
 -- done so a retried receipt still reaches them. userId 0 for none.
 export type GiftTarget = {
@@ -279,6 +309,8 @@ export type SaveData = {
 	raids: RaidsSave,
 	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
 	rewards: RewardsSave,
+	-- The Emperor God event's Doom Tokens.
+	doom: DoomSave,
 	-- The Robux shop (docs/MONETIZATION.md, ShopService): Infinity Gems (bought with Robux only),
 	-- the gamepasses owned by ShopConfig pass id ("Bought" or "Gift"), the packs whose doubled first
 	-- buy was used, the latest purchase ids (receipts), the gift being bought, the purchase log, Beat
@@ -386,6 +418,8 @@ export type PlayerView = {
 	raids: RaidsSave,
 	-- MORE > REWARDS and SETTINGS.
 	rewards: RewardsView,
+	-- nil while the event is off.
+	doom: DoomView?,
 	settings: SettingsConfig.Settings,
 	-- The Robux shop, as in the save: Infinity Gems, the passes owned, the packs whose doubled first
 	-- buy was used, Beat Floor's and SKIP's uses today and whether VIP's daily gift can be claimed.

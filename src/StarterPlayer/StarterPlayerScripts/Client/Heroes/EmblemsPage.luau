@@ -41,18 +41,8 @@ local FLICKER_STEP = 0.05
 -- How long a skipped roll shows before the hero's own emblem comes back.
 local SKIPPED_HOLD = 0.55
 
-local ROLL_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-}
-local DISABLED_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-}
+local ROLL_PALETTE = SuperheroTheme.BUTTONS.Gold
+local DISABLED_PALETTE = SuperheroTheme.BUTTONS.Disabled
 
 export type Callbacks = {
 	onRoll: (heroId: string, minRarity: string?) -> (),
@@ -278,8 +268,8 @@ local function refreshButtons(page: EmblemsPage)
 	page.rollButton.setText(if tokens > 0 then "ROLL  x1" else "NO TOKENS")
 	page.autoButton.setPalette(
 		if page.auto
-			then SuperheroTheme.PALETTES.AutoOn
-			elseif page.selectedHero ~= nil then SuperheroTheme.PALETTES.AutoOff
+			then SuperheroTheme.BUTTONS.Red
+			elseif page.selectedHero ~= nil then SuperheroTheme.BUTTONS.Cyan
 			else DISABLED_PALETTE
 	)
 	page.autoButton.setText(if page.auto then "STOP" else "AUTO")
@@ -897,7 +887,7 @@ function EmblemsPage.create(parent: Frame, order: { string }, callbacks: Callbac
 		position = UDim2.fromScale(0.58, 0.878),
 		size = UDim2.fromScale(0.38, 0.105),
 		parent = middle,
-		palette = SuperheroTheme.PALETTES.AutoOff,
+		palette = SuperheroTheme.BUTTONS.Cyan,
 		zIndex = 4,
 	})
 

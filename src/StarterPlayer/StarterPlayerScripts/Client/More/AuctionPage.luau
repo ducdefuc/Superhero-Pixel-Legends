@@ -339,7 +339,8 @@ function Page.create(root: Frame, layer: Frame, scale: UIScale, back: () -> ())
 					page = 1
 					list.frame.CanvasPosition = Vector2.zero
 					view()
-				end
+				end,
+				"Slate"
 			)
 			filterBar.select(1)
 			if i == 1 then
@@ -386,7 +387,7 @@ function Page.create(root: Frame, layer: Frame, scale: UIScale, back: () -> ())
 	scroll.ScrollingDirection = Enum.ScrollingDirection.X
 	scroll.ZIndex = 7
 	scroll.Parent = root
-	tabs = More.tabBar(scroll, C.TABS, at(0.005, 0.04), at(0.99, 0.81), choose)
+	tabs = More.tabBar(scroll, C.TABS, at(0.005, 0.04), at(0.99, 0.81), choose, "Slate")
 	mailDot = K.dot(tabs.buttons[5].root)
 	local function size()
 		local width = math.max(1, scroll.AbsoluteSize.X / math.max(0.01, scale.Scale))

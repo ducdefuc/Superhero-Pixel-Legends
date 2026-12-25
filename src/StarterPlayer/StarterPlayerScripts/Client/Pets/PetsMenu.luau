@@ -77,69 +77,15 @@ local ROLE_SHORT: { [string]: string } = { Attack = "ATK", Defense = "DEF", Supp
 local SILHOUETTE_COLOR = Color3.fromRGB(10, 12, 20)
 local UNOWNED_SLOT_BG = Color3.fromRGB(40, 56, 84)
 
-local TAB_ACTIVE: ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.GoldDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Gold,
-}
-local TAB_INACTIVE: ButtonPalette = {
-	top = COLORS.CobaltLight,
-	mid = COLORS.Cobalt,
-	deep = COLORS.CobaltDeep,
-	text = COLORS.OffWhite,
-	slice = SLICES.Buttons.Cobalt,
-}
-local EMERALD: ButtonPalette = {
-	top = COLORS.EmeraldLight,
-	mid = COLORS.Emerald,
-	deep = COLORS.EmeraldDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Emerald,
-}
-local GOLD: ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.GoldDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Gold,
-}
-local CRIMSON: ButtonPalette = {
-	top = COLORS.CrimsonLight,
-	mid = COLORS.Crimson,
-	deep = COLORS.CrimsonDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Crimson,
-}
-local SLATE: ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = SLICES.Buttons.Slate,
-}
-local SKIP_OFF: ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.OffWhite,
-	slice = SLICES.Buttons.Slate,
-}
-local PASS_LOCKED: ButtonPalette = {
-	top = COLORS.PurpleLight,
-	mid = COLORS.Purple,
-	deep = COLORS.PurpleDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Purple,
-}
-local FILTER_ACTIVE: ButtonPalette = {
-	top = COLORS.CyanLight,
-	mid = COLORS.Cyan,
-	deep = COLORS.CyanDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Cyan,
-}
+local TAB_ACTIVE = SuperheroTheme.BUTTONS.Gold
+local TAB_INACTIVE = SuperheroTheme.BUTTONS.Cobalt
+local EMERALD = SuperheroTheme.BUTTONS.Green
+local GOLD = SuperheroTheme.BUTTONS.Gold
+local CRIMSON = SuperheroTheme.BUTTONS.Red
+local SLATE = SuperheroTheme.BUTTONS.Disabled
+local SKIP_OFF = SuperheroTheme.BUTTONS.Slate
+local PASS_LOCKED = SuperheroTheme.BUTTONS.Purple
+local FILTER_ACTIVE = SuperheroTheme.BUTTONS.Cyan
 
 export type Callbacks = {
 	-- HATCH: 1 or PetConfig.HATCH_MANY (the server hatches as many as there are eggs and room for).
@@ -2178,7 +2124,7 @@ end
 -- The bar above the grid: ROLE, SELL and MULTI SELL.
 local function refreshBar(menu: PetsMenu, view: PlayerView)
 	menu.filterButton.setText(`ROLE: {ROLE_FILTER_LABELS[menu.activeFilter]}`)
-	menu.filterButton.setPalette(if menu.activeFilter == "All" then SKIP_OFF else FILTER_ACTIVE)
+	menu.filterButton.setPalette(if menu.activeFilter == "All" then TAB_INACTIVE else FILTER_ACTIVE)
 
 	local ids = idsToSell(menu, view)
 	local gems = SuperheroTheme.withCommas(saleGems(view, ids))
@@ -2196,7 +2142,7 @@ local function refreshBar(menu: PetsMenu, view: PlayerView)
 	local owned = Passes.has(view, "MultiSell")
 	menu.multiButton.setIcon(if owned then "" else UiIcons.Lock)
 	if menu.multi then
-		setButton(menu.multiButton, "CANCEL", SKIP_OFF, not menu.busy)
+		setButton(menu.multiButton, "CANCEL", CRIMSON, not menu.busy)
 	else
 		setButton(menu.multiButton, "MULTI SELL", if owned then CRIMSON else PASS_LOCKED, not menu.busy)
 	end
@@ -2523,7 +2469,7 @@ function PetsMenu.create(menuLayer: Frame, revealLayer: Frame, callbacks: Callba
 		position = UDim2.fromScale(0, 0),
 		size = UDim2.fromScale(0.180, 0.078),
 		parent = pages.MyPets,
-		palette = SKIP_OFF,
+		palette = TAB_INACTIVE,
 		zIndex = 6,
 	})
 	local sellButton = SuperheroTheme.arcadeButton({

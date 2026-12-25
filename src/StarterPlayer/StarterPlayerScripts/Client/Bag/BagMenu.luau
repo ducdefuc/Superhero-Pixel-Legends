@@ -88,57 +88,17 @@ local TAB_ORDER: { [string]: number } = { Gear = 0, Eggs = 1, Misc = 2, Scrolls 
 local GRADE_RANK: { [string]: number } = { S = 5, A = 4, B = 3, C = 2, D = 1 }
 local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
 
-local TAB_ACTIVE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-}
-local TAB_IDLE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(78, 134, 242),
-	mid = COLORS.Cobalt,
-	deep = COLORS.CobaltDeep,
-	text = COLORS.OffWhite,
-}
-local ACTION: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.GoldDeep,
-	text = COLORS.White,
-	slice = UiIcons.Slices.Buttons.Gold,
-}
+local TAB_ACTIVE = SuperheroTheme.BUTTONS.Gold
+local TAB_IDLE = SuperheroTheme.BUTTONS.Cobalt
+local ACTION = SuperheroTheme.BUTTONS.Gold
 -- USE on mythic tokens while there are too few to craft.
-local ACTION_LOCKED: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = UiIcons.Slices.Buttons.Slate,
-}
+local ACTION_LOCKED = SuperheroTheme.BUTTONS.Disabled
 -- The GEAR tab's AUTO SELL, SELL and MULTI SELL.
-local SELL_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.CrimsonLight,
-	mid = COLORS.Crimson,
-	deep = COLORS.CrimsonDeep,
-	text = COLORS.White,
-	slice = UiIcons.Slices.Buttons.Crimson,
-}
+local SELL_PALETTE = SuperheroTheme.BUTTONS.Red
 -- AUTO SELL without its pass.
-local PASS_LOCKED: SuperheroTheme.ButtonPalette = {
-	top = COLORS.PurpleLight,
-	mid = COLORS.Purple,
-	deep = COLORS.PurpleDeep,
-	text = COLORS.White,
-	slice = UiIcons.Slices.Buttons.Purple,
-}
+local PASS_LOCKED = SuperheroTheme.BUTTONS.Purple
 -- MULTI SELL's CANCEL.
-local CANCEL: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.OffWhite,
-	slice = UiIcons.Slices.Buttons.Slate,
-}
+local CANCEL = SuperheroTheme.BUTTONS.Red
 local FORGE_ACTION: SuperheroTheme.ButtonPalette = {
 	top = Color3.fromRGB(255, 166, 76),
 	mid = Color3.fromRGB(218, 92, 32),
@@ -1377,7 +1337,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 		details.action.root.Position = UDim2.fromScale(0.032, 0.876)
 		details.action.root.Size = UDim2.fromScale(0.57, 0.106)
 		details.action.setText("EQUIP")
-		details.action.setPalette(ACTION)
+		details.action.setPalette(SuperheroTheme.BUTTONS.Green)
 		details.forgeButton.root.Visible = true
 	elseif item then
 		details.gradeBadge.Visible = false
@@ -1973,7 +1933,7 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		position = UDim2.fromScale(0.025, 0.74),
 		size = UDim2.fromScale(0.45, 0.23),
 		parent = box,
-		palette = TAB_IDLE,
+		palette = SuperheroTheme.BUTTONS.Cyan,
 		zIndex = 8,
 	})
 	local confirm = SuperheroTheme.arcadeButton({

@@ -1,7 +1,7 @@
 --!strict
 -- SKINS (docs/EMPEROR_GOD.md, "The skin"): the popup the hero details' SKINS button opens, over HEROES
 -- and the details. A card for the hero's own look and one for each of its skins (SkinDefinitions): the
--- picture, what it adds and WEAR. It asks the server (PlayerData "WearSkin") and closes once the hero
+-- picture, what it adds and EQUIP. It asks the server (PlayerData "WearSkin") and closes once the hero
 -- has changed, so the details show the new look.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,7 +19,6 @@ local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 type PlayerView = PlayerDataTypes.PlayerView
 
 local COLORS = SuperheroTheme.COLORS
-local SLICES = UiIcons.Slices
 
 -- With AscendModal: above LevelUpModal (45).
 local MODAL_Z = 47
@@ -30,27 +29,9 @@ local ANSWER_TIME = 5
 -- A card's width at most, as a share of the window (more than two share it out), and the gap between two.
 local CARD_WIDTH = 0.36
 local CARD_GAP = 0.04
-local PAL_WEAR: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Gold,
-}
-local PAL_WORN: SuperheroTheme.ButtonPalette = {
-	top = COLORS.EmeraldLight,
-	mid = COLORS.Emerald,
-	deep = COLORS.EmeraldDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Emerald,
-}
-local PAL_DISABLED: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = SLICES.Buttons.Slate,
-}
+local PAL_EQUIP = SuperheroTheme.BUTTONS.Green
+local PAL_EQUIPPED = SuperheroTheme.BUTTONS.Slate
+local PAL_DISABLED = SuperheroTheme.BUTTONS.Disabled
 
 export type Callbacks = {
 	-- Puts `skinId` on the hero, or takes its skin off with "".
@@ -96,18 +77,18 @@ local function refresh(popup: SkinsModal)
 		elseif card.skinId ~= NONE then
 			owns = true
 		end
-		card.stroke.Color = if worn == card.skinId then COLORS.EmeraldLight else COLORS.Ink
+		card.stroke.Color = if worn == card.skinId then COLORS.GoldLight else COLORS.Ink
 		card.stroke.Thickness = if worn == card.skinId then 3 else 1.8
 		if popup.pending == card.skinId then
-			card.button.setText("WEARING...")
+			card.button.setText("EQUIPPING...")
 			card.button.setPalette(PAL_DISABLED)
 		elseif worn == card.skinId then
-			card.button.setText("WORN")
-			card.button.setPalette(PAL_WORN)
+			card.button.setText("EQUIPPED")
+			card.button.setPalette(PAL_EQUIPPED)
 		else
 			local waits = has and hero == nil and card.skinId ~= NONE
-			card.button.setText(if waits then "OWNED" elseif has then "WEAR" else "LOCKED")
-			card.button.setPalette(if has and hero ~= nil and popup.pending == nil then PAL_WEAR else PAL_DISABLED)
+			card.button.setText(if waits then "OWNED" elseif has then "EQUIP" else "LOCKED")
+			card.button.setPalette(if has and hero ~= nil and popup.pending == nil then PAL_EQUIP else PAL_DISABLED)
 		end
 	end
 	local name = string.upper(HeroDefinitions[heroId].name)
@@ -115,7 +96,7 @@ local function refresh(popup: SkinsModal)
 		then `RECRUIT {name}: THE SKIN WAITS UNTIL YOU DO`
 		elseif hero == nil then `RECRUIT {name} TO WEAR A SKIN`
 		elseif missing then `LOCKED SKIN: FROM THE {SkinDefinitions[missing].from}`
-		else "WORN IN EVERY MODE. EVERYONE SEES IT."
+		else "EQUIPPED IN EVERY MODE. EVERYONE SEES IT."
 end
 
 -- Asks for the card's skin, if the hero can put it on.
@@ -203,11 +184,11 @@ local function buildCard(popup: SkinsModal, heroId: string, skinId: string, orde
 	)
 	local button = SuperheroTheme.arcadeButton({
 		name = "Wear",
-		text = "WEAR",
+		text = "EQUIP",
 		position = UDim2.fromScale(0.08, 0.8),
 		size = UDim2.fromScale(0.84, 0.165),
 		parent = plate,
-		palette = PAL_WEAR,
+		palette = PAL_EQUIP,
 		zIndex = 8,
 	})
 	button.root.Activated:Connect(function()

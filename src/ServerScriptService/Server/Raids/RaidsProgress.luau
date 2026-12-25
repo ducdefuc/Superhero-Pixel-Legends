@@ -1,17 +1,20 @@
 --!strict
 -- A raid in a player's save (docs/RAIDS.md, RD4): checks a solo raid can start, and settles one
 -- that ended: the pay, the gear roll, the unlocks and RAIDS WON. An event boss's win (docs/EMPEROR_GOD.md)
--- pays too, even just after the event, but doesn't count for RAIDS WON or the raid quest.
+-- pays too, even just after the event (only its Doom Tokens end with it), but doesn't count for RAIDS WON or the
+-- raid quest.
 local Features = game:GetService("ReplicatedStorage").Features
 local Config = require(Features.Raids.RaidsConfig)
 local Definitions = require(Features.Raids.RaidsDefinitions)
 local Rules = require(Features.Raids.RaidsRules)
+local DoomTokens = require(Features.Events.DoomTokens)
 local Passes = require(Features.Shop.Passes)
 local GearDefinitions = require(Features.Gear.GearDefinitions)
 local GearUpgrade = require(Features.Gear.GearUpgrade)
 local PlayerDataTypes = require(Features.PlayerData.PlayerDataTypes)
 local Armory = require(script.Parent.Parent.Gear.Armory)
 local Summoning = require(script.Parent.Parent.Summon.Summoning)
+local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 type Save = PlayerDataTypes.SaveData
 type Boss = Definitions.Boss
@@ -40,6 +43,8 @@ export type Result = {
 	scrolls: number,
 	ore: number,
 	tokens: number,
+	-- Doom Tokens, from the event's boss.
+	doomTokens: number,
 	-- The piece that dropped (in the bag, or sold: soldGems), nil for none.
 	drop: PlayerDataTypes.StoryDrop?,
 	soldGems: number,
@@ -147,6 +152,7 @@ function RaidsProgress.finish(
 		scrolls = 0,
 		ore = 0,
 		tokens = 0,
+		doomTokens = if boss.id == DoomTokens.BOSS then DoomProgress.fought(data, won, index, os.time()) else 0,
 		drop = nil,
 		soldGems = 0,
 		autoSold = false,

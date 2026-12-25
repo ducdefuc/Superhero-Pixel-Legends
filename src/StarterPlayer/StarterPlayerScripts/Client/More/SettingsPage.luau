@@ -79,7 +79,8 @@ function SettingsPage.create(parent: Frame, scale: UIScale): SettingsPage
 			for other, frame in pages do
 				frame.Visible = other == index
 			end
-		end
+		end,
+		"Slate"
 	)
 	for index = 1, 2 do
 		local frame = MoreKit.frame(`Page{index}`, UDim2.fromScale(0, 0.13), UDim2.fromScale(1, 0.87), root, 6)

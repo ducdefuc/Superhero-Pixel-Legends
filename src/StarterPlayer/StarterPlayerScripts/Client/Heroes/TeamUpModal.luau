@@ -313,7 +313,7 @@ local function showHero(self: TeamUpModal, card: HeroCard, heroId: string)
 		card.canPress = true
 		local open = team == nil or TeamSlots.firstOpen(team) ~= nil
 		card.button.setText(if open then "EQUIP" else "SWAP IN")
-		card.button.setPalette(if open then EQUIP else GOLD)
+		card.button.setPalette(EQUIP)
 	elseif inBag then
 		card.canPress = true
 		card.button.setText("USE IN BAG")

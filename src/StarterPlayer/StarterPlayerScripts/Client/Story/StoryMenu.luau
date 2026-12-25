@@ -241,24 +241,16 @@ for _, act in StoryDefinitions.ACTS do
 	CHAPTER_CARDS = math.max(CHAPTER_CARDS, #act.chapters)
 end
 
-local DIFFICULTY_PALETTES: { [Difficulty]: ButtonPalette } = {
-	Normal = { top = COLORS.EmeraldLight, mid = COLORS.Emerald, deep = COLORS.EmeraldDeep, text = COLORS.White },
-	Hard = { top = COLORS.GoldLight, mid = COLORS.Gold, deep = COLORS.AmberDeep, text = COLORS.White },
-	Nightmare = { top = COLORS.CrimsonLight, mid = COLORS.Crimson, deep = COLORS.CrimsonDeep, text = COLORS.White },
-}
-local SLATE: ButtonPalette =
-	{ top = COLORS.SlateLight, mid = COLORS.Slate, deep = COLORS.SlateDeep, text = COLORS.Muted }
-local FIGHT_PALETTE: ButtonPalette =
-	{ top = Color3.fromRGB(255, 110, 116), mid = COLORS.Crimson, deep = COLORS.CrimsonDeep, text = COLORS.White }
-local NEXT_PALETTE: ButtonPalette =
-	{ top = COLORS.EmeraldLight, mid = COLORS.Emerald, deep = COLORS.EmeraldDeep, text = COLORS.White }
-local MAP_PALETTE: ButtonPalette =
-	{ top = COLORS.CobaltLight, mid = COLORS.Cobalt, deep = COLORS.CobaltDeep, text = COLORS.White }
-local REPLAY_PALETTE: ButtonPalette =
-	{ top = COLORS.GoldLight, mid = COLORS.Gold, deep = COLORS.AmberDeep, text = COLORS.White }
+local SLATE = SuperheroTheme.BUTTONS.Disabled
+local FIGHT_PALETTE = SuperheroTheme.BUTTONS.Red
+-- NEXT STAGE, RETRY and the map's REPLAY. A won stage's REPLAY is gold beside NEXT STAGE (owner, 2026-12-25).
+local PLAY_PALETTE = SuperheroTheme.BUTTONS.Green
+-- MAP and the other ways to another screen.
+local MAP_PALETTE = SuperheroTheme.BUTTONS.Cyan
+-- The act's arrows, EDIT TEAM, and what a lost fight does while it repeats.
+local CHOICE_PALETTE = SuperheroTheme.BUTTONS.Cobalt
 -- SKIP and BEAT, the shop's buttons on the map.
-local INSTANT_PALETTE: ButtonPalette =
-	{ top = COLORS.PurpleLight, mid = COLORS.Purple, deep = COLORS.PurpleDeep, text = COLORS.White }
+local INSTANT_PALETTE = SuperheroTheme.BUTTONS.Purple
 
 -- What the map's pill calls a stage's own map (StoryDefinitions), for a chapter fought in two places. No
 -- chapter is since both acts' chapter 9 was split (2026-12-24).
@@ -570,7 +562,7 @@ local function buildHeader(content: Frame): (Dossier, Frame, Frame, UIStroke, Te
 			position = UDim2.fromScale(x, 0.1),
 			size = UDim2.fromScale(0.125, 0.8),
 			parent = actBox,
-			palette = MAP_PALETTE,
+			palette = CHOICE_PALETTE,
 			zIndex = 9,
 		})
 	end
@@ -1683,16 +1675,17 @@ local function buildResult(menuLayer: Frame): Result
 		return made
 	end
 	local infinite = actionBtn("Infinite", "LEAVE", 1, SuperheroTheme.PALETTES.Leave)
-	local edit = actionBtn("Edit", "EDIT TEAM", 3, MAP_PALETTE)
-	local auto = ResultKit.button(body, "Auto", "AUTO OFF", 0.038, 0.742, 0.29, 0.098, MAP_PALETTE, nil)
-	local loss = ResultKit.button(body, "OnLoss", "LOSS • STAY", 0.347, 0.742, 0.305, 0.098, MAP_PALETTE, nil)
-	local stop = ResultKit.button(body, "Stop", "STOP", 0.67, 0.742, 0.29, 0.098, REPLAY_PALETTE, nil)
+	local edit = actionBtn("Edit", "EDIT TEAM", 3, CHOICE_PALETTE)
+	local auto =
+		ResultKit.button(body, "Auto", "AUTO OFF", 0.038, 0.742, 0.29, 0.098, SuperheroTheme.BUTTONS.Slate, nil)
+	local loss = ResultKit.button(body, "OnLoss", "LOSS • STAY", 0.347, 0.742, 0.305, 0.098, CHOICE_PALETTE, nil)
+	local stop = ResultKit.button(body, "Stop", "STOP", 0.67, 0.742, 0.29, 0.098, SuperheroTheme.BUTTONS.Red, nil)
 	local inspect = MenuKit.blankButton("Inspect", COLORS.Ink, UDim2.new(), UDim2.fromScale(1, 1), dropsSection)
 	inspect.BackgroundTransparency = 1
 	inspect.ZIndex = 29
 	local map = actionBtn("Map", "MAP", 2, MAP_PALETTE)
-	local replay = actionBtn("Replay", "REPLAY", 4, REPLAY_PALETTE)
-	local nextStage = actionBtn("Next", "NEXT STAGE", 5, NEXT_PALETTE)
+	local replay = actionBtn("Replay", "REPLAY", 4, PLAY_PALETTE)
+	local nextStage = actionBtn("Next", "NEXT STAGE", 5, PLAY_PALETTE)
 
 	return {
 		shade = shade,
@@ -1740,12 +1733,11 @@ end
 
 local function refreshDifficulty(menu: StoryMenu)
 	local progress = progressOf(menu)
-	for _, difficulty in StoryConfig.DIFFICULTIES do
+	for rank, difficulty in StoryConfig.DIFFICULTIES do
 		local button = menu.difficultyButtons[difficulty]
 		local open = StoryRules.difficultyOpen(progress, difficulty, menu.act, menu.chapter)
 		local chosen = difficulty == menu.difficulty
-		button.setPalette(if chosen then DIFFICULTY_PALETTES[difficulty] else SLATE)
-		button.label.TextColor3 = if chosen then COLORS.White elseif open then COLORS.OffWhite else COLORS.Muted
+		button.setPalette(SuperheroTheme.difficultyButton(rank, chosen, open))
 		setButtonIconVisible(button, not open)
 	end
 
@@ -2805,7 +2797,7 @@ local function refreshDetails(menu: StoryMenu)
 		fight.setText("LOCKED")
 		setButtonIconVisible(fight, true)
 	else
-		fight.setPalette(if cleared then REPLAY_PALETTE else FIGHT_PALETTE)
+		fight.setPalette(if cleared then PLAY_PALETTE else FIGHT_PALETTE)
 		fight.setText(if cleared then "REPLAY" else "FIGHT!")
 		setButtonIconVisible(fight, false)
 	end
@@ -2885,7 +2877,7 @@ local function setAuto(menu: StoryMenu, mode: AutoMode)
 	local enabled = shown ~= nil and shown.won and not result.bagFull
 	result.auto.root.Visible = enabled
 	result.loss.root.Visible = enabled
-	result.auto.setPalette(if mode == "Off" then MAP_PALETTE else NEXT_PALETTE)
+	result.auto.setPalette(if mode == "Off" then SuperheroTheme.BUTTONS.Slate else SuperheroTheme.BUTTONS.Green)
 	result.auto.root.Size = UDim2.fromScale(if action then 0.29 else 0.45, 0.098)
 	result.loss.root.Position = UDim2.fromScale(if action then 0.347 else 0.51, 0.742)
 	result.loss.root.Size = UDim2.fromScale(if action then 0.305 else 0.45, 0.098)
@@ -2894,7 +2886,7 @@ local function setAuto(menu: StoryMenu, mode: AutoMode)
 	result.stop.root.Size = UDim2.fromScale(if enabled then 0.29 else 0.45, 0.098)
 	result.stop.setText(if result.bagFull then "MANAGE BAG" else "STOP")
 	result.stop.root.Interactable = action
-	result.stop.setPalette(if result.bagFull then MAP_PALETTE else REPLAY_PALETTE)
+	result.stop.setPalette(if result.bagFull then MAP_PALETTE else SuperheroTheme.BUTTONS.Red)
 	result.buttonRow.Size = UDim2.fromScale(0.93, if enabled or action then 0.115 else 0.155)
 	result.buttonRow.Position = UDim2.fromScale(0.035, if enabled or action then 0.862 else 0.802)
 	local changed = menu.callbacks.onAuto
@@ -2938,7 +2930,7 @@ local function route(menu: StoryMenu)
 	result.nextStage.setText(if unlock then `VIEW {unlock.label}` else "NEXT STAGE")
 	result.edit.root.Visible = not shown.won
 	result.replay.setText(if shown.won then "REPLAY" else "RETRY")
-	result.replay.setPalette(if result.nextStage.root.Visible then REPLAY_PALETTE else NEXT_PALETTE)
+	result.replay.setPalette(if shown.won then SuperheroTheme.BUTTONS.Gold else PLAY_PALETTE)
 	local width = if result.nextStage.root.Visible or not shown.won then 0.232 else 0.31
 	for _, b in { result.infinite, result.map, result.edit, result.replay, result.nextStage } do
 		b.root.Size = UDim2.fromScale(width, 1)
@@ -3129,7 +3121,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 		menu.confirmClose = ResultKit.dialog(menuLayer, "BEAT FLOOR", function(body: Frame)
 			buildBeatConfirm(body, menu.act, key, difficulty, view, left)
 		end, {
-			{ label = "CANCEL", palette = SLATE, go = closed },
+			{ label = "CANCEL", palette = SuperheroTheme.PALETTES.Leave, go = closed },
 			{
 				label = `BEAT FOR {cost}`,
 				palette = INSTANT_PALETTE,
@@ -3229,7 +3221,7 @@ function StoryMenu.create(menuLayer: Frame, callbacks: Callbacks): StoryMenu
 	result.loss.root.Activated:Connect(function()
 		result.exitOnLoss = not result.exitOnLoss
 		result.loss.setText(if result.exitOnLoss then "LOSS • LEAVE" else "LOSS • STAY")
-		result.loss.setPalette(if result.exitOnLoss then REPLAY_PALETTE else MAP_PALETTE)
+		result.loss.setPalette(if result.exitOnLoss then SuperheroTheme.BUTTONS.Gold else CHOICE_PALETTE)
 		StoryMenu.autoContinue(menu, result.autoMode, 3)
 	end)
 	result.edit.root.Activated:Connect(function()
@@ -3730,7 +3722,7 @@ function StoryMenu.autoContinue(menu: StoryMenu, mode: AutoMode, seconds: number
 	local action = if not shown.won then resultLeave elseif mode == "Next" then resultNext else resultReplay
 	local label = if not shown.won then "EXIT" elseif mode == "Next" then "NEXT" else "REPLAY"
 	r.stop.root.Interactable = true
-	r.stop.setPalette(REPLAY_PALETTE)
+	r.stop.setPalette(SuperheroTheme.BUTTONS.Red)
 	task.spawn(function()
 		while r.timer == token and r.shade.Visible do
 			local left = deadline - os.clock()

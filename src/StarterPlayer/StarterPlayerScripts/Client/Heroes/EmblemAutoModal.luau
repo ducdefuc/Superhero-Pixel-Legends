@@ -20,7 +20,6 @@ type PlayerView = PlayerDataTypes.PlayerView
 type ArcadeButton = SuperheroTheme.ArcadeButton
 
 local COLORS = SuperheroTheme.COLORS
-local SLICES = UiIcons.Slices
 
 -- Above EMBLEMS modal, HeroDetailView (20), OriginRing (30), and TeamSwap (40).
 local MODAL_Z = 45
@@ -78,48 +77,14 @@ local PRESETS: { PresetDef } = {
 	{ label = "MAX", count = nil },
 }
 
-local TAB_GOLD_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Gold,
-}
-local TAB_PURPLE_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.PurpleLight,
-	mid = COLORS.Purple,
-	deep = COLORS.PurpleDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Purple,
-}
-local TAB_IDLE_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = SLICES.Buttons.Slate,
-}
-local PRESET_IDLE_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(78, 154, 242),
-	mid = COLORS.Cobalt,
-	deep = COLORS.CobaltDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Cobalt,
-}
-local PRESET_ACTIVE_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.CyanLight,
-	mid = COLORS.Cyan,
-	deep = COLORS.CyanDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Cyan,
-}
-local DISABLED_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = SLICES.Buttons.Slate,
-}
+local START_PALETTE = SuperheroTheme.BUTTONS.Gold
+-- The chosen tab: ROLL UNTIL blue, INSTANT CREST ROLL purple. The other one has no color (owner, 2026-12-25).
+local TAB_BLUE_PALETTE = SuperheroTheme.BUTTONS.Cobalt
+local TAB_PURPLE_PALETTE = SuperheroTheme.BUTTONS.Purple
+local TAB_IDLE_PALETTE = SuperheroTheme.BUTTONS.Slate
+local PRESET_IDLE_PALETTE = SuperheroTheme.BUTTONS.Cobalt
+local PRESET_ACTIVE_PALETTE = SuperheroTheme.BUTTONS.Gold
+local DISABLED_PALETTE = SuperheroTheme.BUTTONS.Disabled
 
 type TargetButton = {
 	def: TargetDef,
@@ -231,7 +196,7 @@ local function refresh(popup: EmblemAutoModal)
 	local isRollUntil = popup.activeTab == "RollUntil"
 	popup.rollUntilPage.Visible = isRollUntil
 	popup.instantPage.Visible = not isRollUntil
-	popup.rollUntilTab.setPalette(if isRollUntil then TAB_GOLD_PALETTE else TAB_IDLE_PALETTE)
+	popup.rollUntilTab.setPalette(if isRollUntil then TAB_BLUE_PALETTE else TAB_IDLE_PALETTE)
 	popup.instantTab.setPalette(if not isRollUntil then TAB_PURPLE_PALETTE else TAB_IDLE_PALETTE)
 
 	-- Roll Until sub-menu
@@ -241,7 +206,7 @@ local function refresh(popup: EmblemAutoModal)
 	end
 	popup.tokensHaveLabel.Text = `YOU HAVE {SuperheroTheme.withCommas(tokens)} EMBLEM TOKENS`
 	local canStart = popup.heroId ~= nil and tokens > 0
-	popup.startButton.setPalette(if canStart then TAB_GOLD_PALETTE else DISABLED_PALETTE)
+	popup.startButton.setPalette(if canStart then START_PALETTE else DISABLED_PALETTE)
 	popup.startButton.setText(if canStart then "START" else "NO TOKENS")
 
 	-- Instant Crest Roll sub-menu (the Instant Emblem Roll pass)
@@ -267,7 +232,7 @@ local function refresh(popup: EmblemAutoModal)
 		popup.comingSoonButton.setPalette(DISABLED_PALETTE)
 	else
 		popup.comingSoonButton.setText(`ROLL {SuperheroTheme.withCommas(desired)}`)
-		popup.comingSoonButton.setPalette(TAB_GOLD_PALETTE)
+		popup.comingSoonButton.setPalette(START_PALETTE)
 	end
 end
 
@@ -299,7 +264,7 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		position = UDim2.fromScale(0, 0.008),
 		size = UDim2.fromScale(0.488, 0.12),
 		parent = content,
-		palette = TAB_GOLD_PALETTE,
+		palette = TAB_BLUE_PALETTE,
 		zIndex = 7,
 	})
 	local instantTab = SuperheroTheme.arcadeButton({
@@ -418,7 +383,7 @@ function EmblemAutoModal.create(parent: Frame, callbacks: Callbacks): EmblemAuto
 		position = UDim2.fromScale(0.22, 0.795),
 		size = UDim2.fromScale(0.56, 0.185),
 		parent = rollUntilPage,
-		palette = TAB_GOLD_PALETTE,
+		palette = START_PALETTE,
 		zIndex = 7,
 	})
 

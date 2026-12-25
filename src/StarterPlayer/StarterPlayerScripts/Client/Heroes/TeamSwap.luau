@@ -26,7 +26,6 @@ type PlayerView = PlayerDataTypes.PlayerView
 type ArcadeButton = SuperheroTheme.ArcadeButton
 
 local COLORS = SuperheroTheme.COLORS
-local SLICES = UiIcons.Slices
 
 local TeamSwap = {}
 
@@ -34,20 +33,8 @@ local TeamSwap = {}
 local SWAP_Z = 40
 local CARD_GAP = 0.016
 
-local GOLD: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.GoldDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Gold,
-}
-local SLATE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = SLICES.Buttons.Slate,
-}
+local SWAP_PALETTE = SuperheroTheme.BUTTONS.Green
+local PICK_PALETTE = SuperheroTheme.BUTTONS.Disabled
 
 type Card = {
 	button: TextButton,
@@ -255,11 +242,11 @@ local function refresh(swap: TeamSwap)
 				math.abs(change)
 			)})</font>`
 		swap.swapButton.setText("SWAP")
-		swap.swapButton.setPalette(GOLD)
+		swap.swapButton.setPalette(SWAP_PALETTE)
 	else
 		swap.powerLabel.Text = SuperheroTheme.withCommas(before)
 		swap.swapButton.setText("PICK A HERO")
-		swap.swapButton.setPalette(SLATE)
+		swap.swapButton.setPalette(PICK_PALETTE)
 	end
 end
 
@@ -398,7 +385,7 @@ function TeamSwap.create(parent: Instance, callbacks: Callbacks): TeamSwap
 		position = UDim2.fromScale(0.66, 0.85),
 		size = UDim2.fromScale(0.34, 0.14),
 		parent = content,
-		palette = SLATE,
+		palette = PICK_PALETTE,
 		zIndex = 6,
 	})
 

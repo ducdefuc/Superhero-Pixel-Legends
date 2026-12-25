@@ -1,7 +1,7 @@
 --!strict
 -- The LIMITED EVENT! button on the right of the battle, there only while a limited event with a boss runs
 -- (RaidsRules.eventBoss): the event's icon over turning rainbow rays, and how long is left. A tap opens the
--- event's screen. FREE HERO, whose place it takes, moves under it meanwhile (`onShown`). Its picture and letters
+-- event's screen, and a red dot says a quest there can be claimed. FREE HERO, whose place it takes, moves under it meanwhile (`onShown`). Its picture and letters
 -- are 20% smaller than RECRUIT's (BattleLayout.SIDE_SCALE).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,6 +29,18 @@ local FLOW, HOP_EVERY = 0.3, 2.6
 local HEIGHT = 0.212 * BattleLayout.SIDE_SCALE
 
 local LimitedButton = {}
+
+-- The red dot on the one button there is, and whether it's lit (it may be told before it's made).
+local dot: ImageLabel? = nil
+local lit = false
+
+-- Something in the event's screen can be claimed.
+function LimitedButton.setNotify(waiting: boolean)
+	lit = waiting
+	if dot then
+		dot.Visible = waiting
+	end
+end
 
 local function picture(parent: Instance, name: string, image: string, x: number, y: number, size: number, z: number)
 	local made = Theme.icon(name, image, at(x, y), at(size, size), parent, false)
@@ -80,6 +92,10 @@ function LimitedButton.create(hud: Frame, onOpen: (bossId: string) -> (), onShow
 		picture(scene, "Spark", Icons.Spark, 1.03, 0.13, 0.23, 7),
 		picture(scene, "Spark", Icons.Spark, 1.07, 0.75, 0.18, 7),
 	}
+
+	local badge = picture(scene, "NotifyDot", Icons.NotifyBadge, 0.98, 0.02, 0.36, 11)
+	badge.Visible = lit
+	dot = badge
 
 	local tall = BattleLayout.SIDE_TITLE / HEIGHT
 	local limited = Theme.text("Limited", "LIMITED", C.White, at(0, 0.49), at(1, tall), art, {

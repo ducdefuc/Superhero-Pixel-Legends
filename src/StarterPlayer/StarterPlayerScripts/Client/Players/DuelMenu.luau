@@ -2512,7 +2512,7 @@ function Duel.create(parent: Frame, onStart: () -> ())
 		button(body, "Forfeit", "FORFEIT", P.Leave, 0.042, 0.62, 0.43, 0.236, function()
 			send("Forfeit")
 		end)
-		button(body, "Stay", "STAY", P.AutoOn, 0.528, 0.62, 0.43, 0.236, cancel)
+		button(body, "Stay", "STAY", P.SpeedNormal, 0.528, 0.62, 0.43, 0.236, cancel)
 		prompt.shade.Visible = true
 	end
 	local function invite()

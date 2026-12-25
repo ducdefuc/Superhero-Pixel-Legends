@@ -14,6 +14,8 @@ local AdminConfig = {
 	GEMS = 10000000,
 	EGGS = 10000,
 	EMBLEM_TOKENS = 100000,
+	-- The limited event's (Events/DoomTokens): the skin and some crystals.
+	DOOM_TOKENS = 100000,
 	-- Ore, and each crafting material (GearMaterials), for Heroes > UPGRADE > GEAR.
 	ORE = 1000000,
 	MATERIALS = 100000,

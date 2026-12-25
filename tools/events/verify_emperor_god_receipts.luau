@@ -5,6 +5,7 @@
 -- from the prompt to the other player's save.
 local replicated = game:GetService("ReplicatedStorage")
 local server = game:GetService("ServerScriptService").Server
+local DoomTokens = require(replicated.Features.Events.DoomTokens)
 local EventOffers = require(replicated.Features.Shop.EventOffers)
 local LimitedEvents = require(replicated.Features.Events.LimitedEvents)
 local ShopConfig = require(replicated.Features.Shop.ShopConfig)
@@ -107,7 +108,7 @@ swap("require(script.Parent.Parent.Battle.BattleService)", "TEST.battle")
 swap("require(script.Parent.Parent.PlayerData.PlayerDataService)", "TEST.saves")
 swap(
 	"\nreturn ShopService",
-	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, gift = gift, closed = onProductClosed }"
+	"\nreturn { processReceipt = processReceipt, onMessage = onMessage, buyOffer = buyOffer, buyTokens = buyTokens, gift = gift, closed = onProductClosed }"
 )
 local copy = Instance.new("ModuleScript")
 copy.Name = "ZzReceiptsCheck"
@@ -158,6 +159,7 @@ end
 
 -- Pretend products while it runs; the real ids come back at the end.
 local realIds = { skin.productId, skin.giftProductId, bundle.productId, him.productId }
+local pouch, realPouch = DoomTokens.PACKS[1], DoomTokens.PACKS[1].productId
 local ran, failure = pcall(function()
 	skin.productId, skin.giftProductId, bundle.productId, him.productId = 0, 0, 0, 0
 	during()
@@ -290,7 +292,7 @@ local ran, failure = pcall(function()
 	equal(lastTold(-4).kind, "OfferGot", "what Dan is told")
 	equal(lastTold(-4).args[2].new, true, "told as new")
 	if xp then
-		equal(VipRules.xp(danData) - xp, 4999, "his VIP XP")
+		equal(VipRules.xp(danData) - xp, 3999, "his VIP XP")
 	end
 	equal(receipt(dan, 905, "d1"), GRANTED, "his receipt again")
 	equal(danData.heroes[HERO].grade, 0, "his grade after the same receipt")
@@ -302,7 +304,43 @@ local ran, failure = pcall(function()
 	equal(receipt(dan, 905, "d2"), GRANTED, "a second receipt, after the event")
 	equal(danData.heroes[HERO].grade, 1, "his grade after a second receipt")
 	during()
+
+	-- 10. Doom Token packs: prompted while the event runs, given once each and as often as they're bought, and
+	-- Infinity Gems once the tokens would be worth nothing.
+	local eve, eveData = newPlayer(-5, "Eve", false)
+	pouch.productId = 0
+	count = #prompts
+	shop.buyTokens(eve, pouch.id)
+	equal(lastTold(-5).args[1], "THIS PACK ISN'T ON SALE YET", "a token pack without a product")
+	equal(receipt(eve, 0, "e0"), LATER, "a receipt for product 0 with packs around")
+	pouch.productId = 906
+	over()
+	shop.buyTokens(eve, pouch.id)
+	equal(lastTold(-5).args[1], "THE EVENT IS OVER", "a token pack after the event")
+	shop.buyTokens(eve, "Nope")
+	equal(#prompts, count, "prompts for packs that can't be bought")
+	during()
+	shop.buyTokens(eve, pouch.id)
+	equal(prompts[#prompts], "-5:906", "the pack's prompt")
+	before, xp = amounts(eveData), VipRules.xp and VipRules.xp(eveData)
+	equal(receipt(eve, 906, "e1"), GRANTED, "the pack's receipt")
+	equal(receipt(eve, 906, "e1"), GRANTED, "the pack's receipt again")
+	equal(eveData.doom.tokens, pouch.tokens, "the pack's tokens, once")
+	equal(lastTold(-5).kind, "TokensGot", "what Eve is told")
+	equal(lastTold(-5).args[1], pouch.tokens, "how many she's told")
+	equal(receipt(eve, 906, "e2"), GRANTED, "a second pack's receipt")
+	equal(eveData.doom.tokens, 2 * pouch.tokens, "two packs' tokens")
+	gained(eveData, before, { 0, 0, 0, 0 }, "two packs")
+	if xp then
+		equal(VipRules.xp(eveData) - xp, 2 * pouch.price, "two packs' VIP XP")
+	end
+	over()
+	equal(receipt(eve, 906, "e3"), GRANTED, "a pack's receipt after the event")
+	equal(eveData.doom.tokens, 2 * pouch.tokens, "tokens after the event")
+	gained(eveData, before, { pouch.price * DoomTokens.LATE_INFINITY_GEMS, 0, 0, 0 }, "a pack after the event")
+	during()
 end)
+pouch.productId = realPouch
 skin.productId, skin.giftProductId, bundle.productId, him.productId = table.unpack(realIds)
 window.startsAt, window.endsAt = startsAt, endsAt
 if not ran then

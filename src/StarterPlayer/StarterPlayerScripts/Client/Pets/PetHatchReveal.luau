@@ -724,13 +724,7 @@ function PetHatchReveal.play(layer: Frame, results: { HatchResult }, onDone: () 
 		size = UDim2.fromScale(0.105, 0.068),
 		anchor = Vector2.new(1, 0),
 		parent = root,
-		palette = {
-			top = COLORS.SlateLight,
-			mid = COLORS.Slate,
-			deep = COLORS.SlateDeep,
-			text = COLORS.White,
-			slice = SLICES.Buttons.Slate,
-		},
+		palette = SuperheroTheme.BUTTONS.Cyan,
 		zIndex = 14,
 	})
 	skipButton.root.Visible = not skipped and many

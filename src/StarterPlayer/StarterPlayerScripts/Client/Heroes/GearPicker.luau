@@ -1208,7 +1208,7 @@ local function refreshDetails(picker: GearPicker, view: PlayerView, heroId: stri
 	details.abilityCard.Size = UDim2.fromScale(1, half)
 
 	if wornHere then
-		setButton(details.equipButton, "UNEQUIP", GOLD, not picker.busy)
+		setButton(details.equipButton, "UNEQUIP", CRIMSON, not picker.busy)
 	elseif piece.hero ~= "" then
 		setButton(details.equipButton, "TAKE & EQUIP", EMERALD, not picker.busy)
 	else

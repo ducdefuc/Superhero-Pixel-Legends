@@ -98,18 +98,8 @@ local BOSS_THEME: { [string]: BossPalette } = {
 	},
 }
 
-local FIGHT_PALETTE: Theme.ButtonPalette = {
-	top = Color3.fromRGB(246, 86, 98),
-	mid = C.Crimson,
-	deep = C.CrimsonDeep,
-	text = C.White,
-}
-local AUTO_PALETTE: Theme.ButtonPalette = {
-	top = C.CyanLight,
-	mid = C.Cyan,
-	deep = C.CyanDeep,
-	text = C.White,
-}
+local FIGHT_PALETTE = Theme.BUTTONS.Red
+local AUTO_PALETTE = Theme.BUTTONS.Cyan
 local AUTO_REQUEUE_DELAY = 2.0
 
 local MEDAL_COLORS = {
@@ -379,7 +369,7 @@ local function buildBoard(parent: Frame, onOpenInfo: () -> (), bagTimes: () -> n
 		position = scale(0.860, 0.12),
 		size = scale(0.115, 0.76),
 		parent = header,
-		palette = P.AutoOn,
+		palette = Theme.BUTTONS.Cyan,
 		zIndex = 8,
 	})
 	infoBtn.root.Activated:Connect(function()
@@ -1116,10 +1106,10 @@ function WorldBossMenu.create(layer: Frame, callbacks: Callbacks): Menu
 						start()
 						return
 					end
-					autoBtn.setPalette(P.AutoOn)
+					autoBtn.setPalette(Theme.BUTTONS.Red)
 					autoBtn.setText(`STOP ({math.ceil(waitLeft)}S)`)
 				else
-					autoBtn.setPalette(P.AutoOn)
+					autoBtn.setPalette(Theme.BUTTONS.Red)
 					autoBtn.setText("STOP")
 				end
 			else

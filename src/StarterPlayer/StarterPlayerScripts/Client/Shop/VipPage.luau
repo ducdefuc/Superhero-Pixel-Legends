@@ -134,7 +134,7 @@ function VipPage.create(page: Frame, callbacks: Callbacks): VipPage
 		local color = if index == 1 then COLORS.CyanLight else COLORS.White
 		giftAmounts[index] = label("Amount", "", color, x + 0.15, 0.06, 0.3, 0.88, giftRow, LEFT)
 	end
-	local top = MoreKit.button("Top", "", UDim2.fromScale(0.75, 0.56), UDim2.fromScale(0.22, 0.34), header, "Gold", 9)
+	local top = MoreKit.button("Top", "", UDim2.fromScale(0.75, 0.56), UDim2.fromScale(0.22, 0.34), header, "Green", 9)
 
 	-- The level tiles.
 	local tiles: { Tile } = {}
@@ -216,7 +216,7 @@ function VipPage.create(page: Frame, callbacks: Callbacks): VipPage
 	rewardIcon.ZIndex = 9
 	local rewardText = label("Text", "", Color3.fromRGB(255, 170, 236), 0.14, 0.2, 0.5, 0.6, reward, LEFT)
 	local claim =
-		MoreKit.button("Claim", "", UDim2.fromScale(0.67, 0.12), UDim2.fromScale(0.31, 0.76), reward, "Gold", 9)
+		MoreKit.button("Claim", "", UDim2.fromScale(0.67, 0.12), UDim2.fromScale(0.31, 0.76), reward, "Green", 9)
 	local claimNote = label("Note", "", COLORS.Muted, 0.66, 0.24, 0.32, 0.52, reward, nil, 1.3)
 
 	label("Perks", "WHILE THIS IS YOUR LEVEL", COLORS.GoldLight, 0.05, 0.45, 0.9, 0.062, panel, nil, 1.4)
@@ -337,7 +337,7 @@ function VipPage.create(page: Frame, callbacks: Callbacks): VipPage
 			top.setPalette(MoreKit.PALETTES.Green)
 		elseif view and view.vipGiftReady then
 			top.setText("CLAIM")
-			top.setPalette(MoreKit.PALETTES.Gold)
+			top.setPalette(MoreKit.PALETTES.Green)
 		else
 			top.setText("BACK TOMORROW")
 			top.setPalette(MoreKit.PALETTES.Slate)

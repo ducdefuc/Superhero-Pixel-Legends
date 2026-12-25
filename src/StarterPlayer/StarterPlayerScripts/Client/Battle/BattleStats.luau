@@ -47,20 +47,8 @@ local BAR_COLORS: { [Tab]: { Color3 } } = {
 	Taken = { COLORS.CobaltLight, COLORS.Cobalt },
 	Healed = { COLORS.EmeraldLight, COLORS.Emerald },
 }
-local TAB_ON: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(255, 198, 66),
-	mid = Color3.fromRGB(232, 134, 18),
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-	slice = UiIcons.Slices.Buttons.Gold,
-}
-local TAB_OFF: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.OffWhite,
-	slice = UiIcons.Slices.Buttons.Slate,
-}
+local TAB_ON = SuperheroTheme.BUTTONS.Gold
+local TAB_OFF = SuperheroTheme.BUTTONS.Cobalt
 
 -- One hero's (or the pet's) numbers this wave.
 type Tally = {

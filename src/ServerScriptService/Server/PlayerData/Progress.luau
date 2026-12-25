@@ -47,6 +47,7 @@ local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
+local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -179,6 +180,7 @@ function Progress.template(): SaveData
 		worldBoss = WorldBossRules.newSave(),
 		raids = RaidsRules.newSave(),
 		rewards = RewardsProgress.newSave(),
+		doom = DoomProgress.newSave(),
 		infinityGems = 0,
 		passes = {},
 		packsBought = {},
@@ -438,6 +440,7 @@ function Progress.normalize(data: SaveData)
 	data.originBoss = OriginBossRules.normalize((data :: any).originBoss, data.heroes)
 	data.worldBoss = WorldBossRules.normalize((data :: any).worldBoss)
 	data.raids = RaidsRules.normalize((data :: any).raids, data.heroes)
+	data.doom = DoomProgress.normalize((data :: any).doom)
 	Armory.claimRaidDrops(data)
 	local savedRush = (data :: any).bossRush
 	local rush = (if typeof(savedRush) == "table" then savedRush else {}) :: { [string]: any }
@@ -1228,6 +1231,7 @@ function Progress.view(data: SaveData): PlayerView
 		worldBoss = WorldBossRules.normalize(data.worldBoss),
 		raids = RaidsRules.normalize(data.raids, data.heroes),
 		rewards = RewardsProgress.view(data, os.time()),
+		doom = DoomProgress.view(data, os.time()),
 		settings = table.clone(data.settings),
 		infinityGems = data.infinityGems,
 		passes = table.clone(data.passes),

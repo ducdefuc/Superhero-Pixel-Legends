@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -27,6 +28,7 @@ local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local Rainbow = require(script.Parent.Parent.UI.Rainbow)
+local RainbowEdge = require(script.Parent.Parent.UI.RainbowEdge)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local EventPage = require(script.Parent.EventPage)
 local VipPage = require(script.Parent.VipPage)
@@ -63,7 +65,7 @@ type PassCard = {
 }
 
 -- LIMITED's own tab: rainbow text always, and a rainbow around it while it's open.
-type LimitedTab = { button: SuperheroTheme.ArcadeButton, text: UIGradient, stroke: UIStroke, rim: UIGradient }
+type LimitedTab = { button: SuperheroTheme.ArcadeButton, text: UIGradient, edge: RainbowEdge.RainbowEdge }
 
 export type ShopMenu = {
 	callbacks: Callbacks,
@@ -82,6 +84,7 @@ export type ShopMenu = {
 	-- What only LIMITED shows: the rainbow around the window and on its title, and on the tab itself.
 	limitedRim: UIStroke,
 	limitedTitle: UIGradient,
+	limitedPlaque: RainbowEdge.RainbowEdge,
 	limitedTab: LimitedTab?,
 	giftLayer: TextButton,
 	giftTitle: TextLabel,
@@ -270,18 +273,21 @@ local function showTab(menu: ShopMenu, wanted: string)
 		page.Visible = name == tab
 	end
 	menu.tabs.select(table.find(menu.tabIds, tab) or 1)
-	-- LIMITED has the rainbow around the window, on its title and around its tab, on dark metal where the
-	-- colors show, and the page goes on to the window's foot, where the toast needs a ground to stand on.
+	-- LIMITED has the rainbow around the window, its title and its tab, both near-black so every color shows
+	-- (owner, 2026-12-25), and the page goes on to the window's foot, where the toast needs a ground to
+	-- stand on.
 	local limited = tab == EventOffers.TAB
 	menu.modal.titleLabel.Text = if limited then "LIMITED" else "SHOP"
-	local plaque = menu.modal.titleLabel.Parent :: ImageLabel
+	local plaque, black = menu.modal.titleLabel.Parent :: ImageLabel, SuperheroTheme.BUTTONS.Black
 	plaque.Image = if limited then UiIcons.Slices.Buttons.Slate else UiIcons.Slices.Buttons.Gold
+	plaque.ImageColor3 = if limited and black.tint then black.tint else COLORS.White
+	menu.limitedPlaque.root.Visible = limited
 	menu.limitedTitle.Enabled = limited
 	menu.limitedRim.Enabled = limited
 	menu.toast.BackgroundTransparency = if limited then 0 else 1
 	if menu.limitedTab then
-		menu.limitedTab.stroke.Enabled = limited
-		menu.limitedTab.button.setPalette(MoreKit.PALETTES.Slate)
+		menu.limitedTab.edge.rim.Enabled = limited
+		menu.limitedTab.button.setPalette(SuperheroTheme.BUTTONS.Black)
 	end
 	if limited then
 		menu.event.enter()
@@ -319,9 +325,8 @@ local function syncTabs(menu: ShopMenu): boolean
 	menu.limitedTab = nil
 	if limited then
 		local button = menu.tabs.buttons[limited]
-		local stroke = SuperheroTheme.stroke(button.root, COLORS.White, 3, Enum.ApplyStrokeMode.Border)
 		menu.limitedTab =
-			{ button = button, text = Rainbow.paint(button.label), stroke = stroke, rim = Rainbow.paint(stroke) }
+			{ button = button, text = Rainbow.paint(button.label), edge = RainbowEdge.create(button.face) }
 	end
 	return true
 end
@@ -847,6 +852,9 @@ local function loadPrices(menu: ShopMenu)
 		read(`Offer:{offer.id}`, offer.productId, Enum.InfoType.Product)
 	end
 	read("Refill", EventOffers.REFILL.productId, Enum.InfoType.Product)
+	for _, pack in DoomTokens.PACKS do
+		read(`Tokens:{pack.id}`, pack.productId, Enum.InfoType.Product)
+	end
 end
 
 local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
@@ -888,6 +896,15 @@ local function onServer(menu: ShopMenu, kind: string, a: any, b: any, c: any)
 		SoundPlayer.play("prog_gems_clink")
 		SoundPlayer.play("battle_drop_special")
 		tell(menu, `+{tostring(a)} SUPER LUCK FIGHTS!`, true)
+	elseif kind == "TokensGot" then
+		SoundPlayer.play("prog_gems_clink")
+		SoundPlayer.play("battle_drop_special")
+		local tokens, gems = tonumber(a) or 0, tonumber(b) or 0
+		if tokens > 0 then
+			tell(menu, `+{SuperheroTheme.withCommas(tokens)} DOOM TOKENS!`, true)
+		else
+			tell(menu, `THE EVENT IS OVER: +{SuperheroTheme.withCommas(gems)} INFINITY GEMS INSTEAD`, true)
+		end
 	elseif kind == "GiftSent" then
 		SoundPlayer.play("battle_drop_special")
 		tell(menu, `YOU GIFTED {giftName(a)} TO {string.upper(tostring(b))}!`, true)
@@ -964,6 +981,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		event = nil :: any,
 		limitedRim = nil :: any,
 		limitedTitle = nil :: any,
+		limitedPlaque = nil :: any,
 		limitedTab = nil,
 		giftLayer = nil :: any,
 		giftTitle = nil :: any,
@@ -978,6 +996,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		gradients = {},
 	}
 	menu.limitedTitle = Rainbow.paint(modal.titleLabel)
+	menu.limitedPlaque = RainbowEdge.create(modal.titleLabel.Parent :: ImageLabel)
 	menu.limitedRim = SuperheroTheme.stroke(modal.panel.root, COLORS.White, 5)
 	local limitedRim = Rainbow.paint(menu.limitedRim)
 	syncTabs(menu)
@@ -1059,10 +1078,15 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		local flow = Rainbow.flow(drift)
 		if menu.limitedTab then
 			menu.limitedTab.text.Color = flow
-			menu.limitedTab.rim.Color = flow
+			for _, gradient in menu.limitedTab.edge.gradients do
+				gradient.Color = flow
+			end
 		end
 		if menu.tab == EventOffers.TAB then
 			menu.limitedTitle.Color = flow
+			for _, gradient in menu.limitedPlaque.gradients do
+				gradient.Color = flow
+			end
 			limitedRim.Color = flow
 			limitedRim.Rotation = drift * 360
 			menu.event.step(dt)
@@ -1141,6 +1165,26 @@ end
 
 function ShopMenu.refillPrice(menu: ShopMenu): number
 	return price(menu, "Refill", EventOffers.REFILL.price)
+end
+
+-- The Doom Token packs, which the event screen sells the same way (DoomPages).
+function ShopMenu.buyTokens(menu: ShopMenu, packId: string)
+	if menu.remote then
+		menu.remote:FireServer("BuyTokens", packId)
+	end
+end
+
+function ShopMenu.tokenPrice(menu: ShopMenu, pack: DoomTokens.Pack): number
+	return price(menu, `Tokens:{pack.id}`, pack.price)
+end
+
+-- What `skinId` costs on its own, or nil while the shop can't sell it.
+function ShopMenu.skinPrice(menu: ShopMenu, skinId: string): number?
+	local offer = EventOffers.ofSkin(skinId)
+	if offer == nil or EventOffers.refusal(offer, NOBODY, nil, false) then
+		return nil
+	end
+	return price(menu, `Offer:{offer.id}`, offer.price)
 end
 
 -- Opens the shop at `passId`'s card and makes it flash: a locked button elsewhere (3X, SKIP, EQUIP

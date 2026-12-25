@@ -20,6 +20,8 @@ export type ButtonPalette = {
 	rim: Color3?,
 	-- Optional explicit 9-slice button texture id (auto-picked from color if omitted).
 	slice: string?,
+	-- Darkens the texture: a color with no texture of its own (BUTTONS.Black).
+	tint: Color3?,
 }
 
 export type Panel = {
@@ -256,6 +258,56 @@ local PALETTES = {
 	},
 }
 
+-- What a menu button's color means in most menus (owner, 2026-12-25). Take a button's color
+-- from here, by what the button does:
+--   Red     fight, leave, cancel, stop, remove, sell
+--   Green   equip, claim, buy, accept, play again, ON
+--   Gold    the chosen tab, level up, roll
+--   Cobalt  the other tabs, filters, arrows
+--   Cyan    back, info, smaller actions
+--   Purple  ascend, Infinity Gems, gifts, needs a gamepass
+--   Slate   only OFF, or can't be pressed (Disabled: the same with fainter text)
+--   Orange  the HARD difficulty, between NORMAL's green and NIGHTMARE's red
+--   Black   under rainbow words (owner, 2026-12-25), where every color of the rainbow shows: LIMITED, SUPER LUCK
+--           and the chosen INFINITY RECRUIT. Its raised edges are UI/RainbowEdge.luau
+-- The owner keeps these as they are (2026-12-25), so don't bring them into line:
+--   the GEAR screen's forge look (Ember, Iron and Brass), CELESTIAL RUSH's purple, and PLAY's cards, each
+--   button in its own mode's color;
+--   Slate for what isn't chosen: PASSIVE, INDEX > TEAM-UPS, BASE FORM, a hero preview's LV. 100, SETTINGS,
+--   LEADERBOARD, the AUCTION HOUSE and the emblem AUTO ROLL, whose chosen ROLL UNTIL is Cobalt;
+--   Gold for a won stage's REPLAY and the Doom Token prices, Cobalt for a lost stage's EDIT TEAM,
+--   Green for the last run's, Red for AUTO SELL, Slate for the AUCTION HOUSE's BACK and a skin that's EQUIPPED.
+local function buttonColor(
+	light: Color3,
+	main: Color3,
+	deep: Color3,
+	slice: string,
+	text: Color3?,
+	tint: Color3?
+): ButtonPalette
+	return { top = light, mid = main, deep = deep, text = text or COLORS.White, slice = slice, tint = tint }
+end
+
+local BUTTONS = {
+	Red = buttonColor(COLORS.CrimsonLight, COLORS.Crimson, COLORS.CrimsonDeep, SLICES.Buttons.Crimson),
+	Green = buttonColor(COLORS.EmeraldLight, COLORS.Emerald, COLORS.EmeraldDeep, SLICES.Buttons.Emerald),
+	Gold = buttonColor(COLORS.GoldLight, COLORS.Gold, COLORS.AmberDeep, SLICES.Buttons.Gold),
+	Cobalt = buttonColor(COLORS.CobaltLight, COLORS.Cobalt, COLORS.CobaltDeep, SLICES.Buttons.Cobalt),
+	Cyan = buttonColor(COLORS.CyanLight, COLORS.Cyan, COLORS.CyanDeep, SLICES.Buttons.Cyan),
+	Purple = buttonColor(COLORS.PurpleLight, COLORS.Purple, COLORS.PurpleDeep, SLICES.Buttons.Purple),
+	Slate = buttonColor(COLORS.SlateLight, COLORS.Slate, COLORS.SlateDeep, SLICES.Buttons.Slate, COLORS.OffWhite),
+	Disabled = buttonColor(COLORS.SlateLight, COLORS.Slate, COLORS.SlateDeep, SLICES.Buttons.Slate, COLORS.Muted),
+	Orange = buttonColor(COLORS.AmberLight, COLORS.Amber, COLORS.AmberDeep, SLICES.Buttons.Ember),
+	Black = buttonColor(
+		COLORS.Slate,
+		COLORS.SlateDeep,
+		COLORS.Ink,
+		SLICES.Buttons.Slate,
+		COLORS.White,
+		Color3.fromRGB(92, 88, 100)
+	),
+}
+
 -- Picks the closest hand-pixelled 9-slice button sprite for any ButtonPalette without an explicit slice.
 local function resolveButtonSlice(palette: ButtonPalette): string
 	if palette.slice then
@@ -283,9 +335,19 @@ end
 local SuperheroTheme = {
 	COLORS = COLORS,
 	PALETTES = PALETTES,
+	BUTTONS = BUTTONS,
 	-- The sidebar tile sprites' 9-slice centre, for other things drawn on them (the PLAY cards).
 	TILE_SLICE_CENTER = TILE_SLICE_CENTER,
 }
+
+-- A difficulty's button, `rank` 1 the easiest: green, orange or red when chosen, dark blue when it's open
+-- and grey while it's locked.
+function SuperheroTheme.difficultyButton(rank: number, chosen: boolean, open: boolean): ButtonPalette
+	if chosen then
+		return if rank <= 1 then BUTTONS.Green elseif rank == 2 then BUTTONS.Orange else BUTTONS.Red
+	end
+	return if open then BUTTONS.Cobalt else BUTTONS.Disabled
+end
 
 function SuperheroTheme.withCommas(value: number): string
 	local text = tostring(math.floor(value + 0.5))
@@ -915,27 +977,39 @@ function SuperheroTheme.arcadeButton(options: {
 	local hoverTint = Color3.fromRGB(255, 255, 255)
 	local restTint = Color3.fromRGB(242, 242, 248)
 	local downTint = Color3.fromRGB(212, 212, 224)
-	face.ImageColor3 = restTint
+	-- The palette's own tint goes over whichever of the three shows.
+	local tint, shown = options.palette.tint or COLORS.White, restTint
+	local function shade(color: Color3)
+		shown = color
+		face.ImageColor3 = Color3.new(color.R * tint.R, color.G * tint.G, color.B * tint.B)
+	end
+	shade(restTint)
 
 	root.MouseEnter:Connect(function()
-		face.ImageColor3 = hoverTint
+		shade(hoverTint)
 		SoundPlayer.play("ui_hover")
 	end)
 	root.MouseLeave:Connect(function()
-		face.ImageColor3 = restTint
+		shade(restTint)
 		face.Position = UDim2.fromOffset(0, 0)
 	end)
 	root.MouseButton1Down:Connect(function()
-		face.ImageColor3 = downTint
+		shade(downTint)
 		face.Position = UDim2.fromOffset(0, 2)
 	end)
 	root.MouseButton1Up:Connect(function()
-		face.ImageColor3 = hoverTint
+		shade(hoverTint)
 		face.Position = UDim2.fromOffset(0, 0)
 	end)
 
 	local function setPalette(palette: ButtonPalette)
 		face.Image = resolveButtonSlice(palette)
+		-- Only when it changes: some menus dim a button's face themselves.
+		local newTint = palette.tint or COLORS.White
+		if newTint ~= tint then
+			tint = newTint
+			shade(shown)
+		end
 		label.TextColor3 = palette.text or COLORS.White
 	end
 

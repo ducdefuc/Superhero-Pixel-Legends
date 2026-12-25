@@ -122,72 +122,21 @@ local HOLD_TIME = 0.25
 -- A tap right after a drop is the drop's own release, not a tap.
 local DROP_GRACE = 0.2
 
-local TAB_ACTIVE_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-}
-local TAB_IDLE_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(78, 134, 242),
-	mid = COLORS.Cobalt,
-	deep = COLORS.CobaltDeep,
-	text = COLORS.OffWhite,
-}
-local FILTER_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(64, 152, 232),
-	mid = Color3.fromRGB(32, 98, 182),
-	deep = Color3.fromRGB(18, 56, 114),
-	text = COLORS.White,
-}
-local EQUIP_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(74, 224, 136),
-	mid = COLORS.Emerald,
-	deep = COLORS.EmeraldDeep,
-	text = COLORS.White,
-}
-local REMOVE_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(246, 98, 108),
-	mid = COLORS.Crimson,
-	deep = COLORS.CrimsonDeep,
-	text = COLORS.White,
-}
-local DETAILS_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.CyanLight,
-	mid = COLORS.Cyan,
-	deep = COLORS.CyanDeep,
-	text = COLORS.White,
-}
-local ASCEND_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.PurpleLight,
-	mid = COLORS.Purple,
-	deep = COLORS.PurpleDeep,
-	text = COLORS.White,
-}
-local UPGRADE_READY_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-}
-local DISABLED_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-}
-local SWAP_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(255, 192, 84),
-	mid = COLORS.Amber,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-}
+local TAB_ACTIVE_PALETTE = SuperheroTheme.BUTTONS.Gold
+local TAB_IDLE_PALETTE = SuperheroTheme.BUTTONS.Cobalt
+local FILTER_PALETTE = SuperheroTheme.BUTTONS.Cobalt
+local EQUIP_PALETTE = SuperheroTheme.BUTTONS.Green
+local REMOVE_PALETTE = SuperheroTheme.BUTTONS.Red
+local DETAILS_PALETTE = SuperheroTheme.BUTTONS.Cyan
+local ASCEND_PALETTE = SuperheroTheme.BUTTONS.Purple
+local UPGRADE_READY_PALETTE = SuperheroTheme.BUTTONS.Gold
+local DISABLED_PALETTE = SuperheroTheme.BUTTONS.Disabled
 
 export type Callbacks = {
 	onUseScroll: (heroId: string, kind: string, count: number) -> (),
 	-- ASCEND in the ASCEND popup (AscendModal): asks the server (PlayerData "Ascend").
 	onAscend: (heroId: string) -> (),
-	-- WEAR in the SKINS popup (SkinsModal): asks the server (PlayerData "WearSkin"), "" for no skin.
+	-- EQUIP in the SKINS popup (SkinsModal): asks the server (PlayerData "WearSkin"), "" for no skin.
 	onWearSkin: (heroId: string, skinId: string) -> (),
 	-- The saved teams (TeamSlots.PRESETS, each one entry per place) and which one fights.
 	onClose: (teams: { { string } }, active: number) -> (),
@@ -1563,7 +1512,7 @@ local function refreshTabs(menu: HeroesMenu)
 	menu.dossier.root.Visible = menu.activeTab ~= "Index"
 	for page, frame in menu.indexPages do
 		frame.Visible = page == menu.indexPage
-		menu.indexPageTabs[page].setPalette(if page == menu.indexPage then DETAILS_PALETTE else DISABLED_PALETTE)
+		menu.indexPageTabs[page].setPalette(if page == menu.indexPage then TAB_ACTIVE_PALETTE else DISABLED_PALETTE)
 	end
 end
 
@@ -1936,7 +1885,7 @@ local function refreshDossier(menu: HeroesMenu)
 	else
 		if TeamSlots.firstOpen(menu.draft) == nil then
 			d.equipButton.setText("SWAP")
-			d.equipButton.setPalette(SWAP_PALETTE)
+			d.equipButton.setPalette(EQUIP_PALETTE)
 		else
 			d.equipButton.setText("EQUIP")
 			d.equipButton.setPalette(EQUIP_PALETTE)
@@ -1957,15 +1906,15 @@ local function refreshDossier(menu: HeroesMenu)
 	end
 end
 
--- The saved team tabs: the active team's is gold, the shown one (when another) blue, the rest
--- grey. The active team has the EQUIPPED TEAM title; another one has SET ACTIVE in its place.
+-- The saved team tabs: the active team's is gold, the shown one (when another) light blue, the
+-- rest dark blue. The active team has the EQUIPPED TEAM title; another one has SET ACTIVE in its place.
 local function refreshPresets(menu: HeroesMenu)
 	for index, tab in menu.presetTabs do
 		tab.setPalette(
 			if index == menu.activePreset
 				then TAB_ACTIVE_PALETTE
-				elseif index == menu.shownPreset then FILTER_PALETTE
-				else DISABLED_PALETTE
+				elseif index == menu.shownPreset then DETAILS_PALETTE
+				else TAB_IDLE_PALETTE
 		)
 	end
 	local shownActive = menu.shownPreset == menu.activePreset
@@ -2568,7 +2517,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 				position = UDim2.fromScale(0.295 + (index - 1) * 0.068, 0.017),
 				size = UDim2.fromScale(0.058, 0.121),
 				parent = teamBox,
-				palette = if index == 1 then TAB_ACTIVE_PALETTE else DISABLED_PALETTE,
+				palette = if index == 1 then TAB_ACTIVE_PALETTE else TAB_IDLE_PALETTE,
 				zIndex = 7,
 			})
 		)
@@ -2582,7 +2531,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 		position = UDim2.fromScale(0.57, 0.017),
 		size = UDim2.fromScale(0.19, 0.121),
 		parent = teamBox,
-		palette = UPGRADE_READY_PALETTE,
+		palette = EQUIP_PALETTE,
 		zIndex = 7,
 	})
 
@@ -2702,7 +2651,7 @@ function HeroesMenu.create(_hudLayer: Frame, menuLayer: Frame, callbacks: Callba
 			position = UDim2.fromScale((idx - 1) * 0.505, 0),
 			size = UDim2.fromScale(0.495, 0.064),
 			parent = indexLeft,
-			palette = if def.key == "Heroes" then DETAILS_PALETTE else DISABLED_PALETTE,
+			palette = if def.key == "Heroes" then TAB_ACTIVE_PALETTE else DISABLED_PALETTE,
 			zIndex = 6,
 		})
 		local page = Instance.new("Frame")

@@ -78,6 +78,8 @@ local REVEAL_ICONS = {
 	UiIcons.Star,
 	UiIcons.MythicToken,
 	SLICES.Buttons.Gold,
+	SLICES.Buttons.Emerald,
+	SLICES.Buttons.Cyan,
 	SLICES.Buttons.Slate,
 	SLICES.Buttons.Crimson,
 	SLICES.Buttons.Purple,
@@ -796,13 +798,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 	local canSkip = options.canSkip == true
 	local skipPass = options.skipPass
-	local skipPalette: SuperheroTheme.ButtonPalette = {
-		top = COLORS.SlateLight,
-		mid = COLORS.Slate,
-		deep = COLORS.SlateDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Slate,
-	}
+	local skipPalette = SuperheroTheme.BUTTONS.Cyan
 	local skipButton = SuperheroTheme.arcadeButton({
 		name = "Skip",
 		text = "SKIP ROLL",
@@ -1010,13 +1006,7 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			size = UDim2.fromScale(0.21, 0.084),
 			anchor = Vector2.new(0.5, 0),
 			parent = root,
-			palette = {
-				top = COLORS.GoldLight,
-				mid = COLORS.Gold,
-				deep = COLORS.GoldDeep,
-				text = COLORS.White,
-				slice = SLICES.Buttons.Gold,
-			},
+			palette = SuperheroTheme.BUTTONS.Green,
 			zIndex = 14,
 		})
 		popScale(ok.root, 0.22, math.min(count * 0.05, 0.45), 0.7, 1)

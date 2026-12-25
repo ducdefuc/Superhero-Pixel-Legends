@@ -57,7 +57,7 @@ function Forms.bid(panel, row, gems, timer, submit, close)
 	end)
 	local balance = text(panel, "", 0.06, 0.705, 0.88, 0.057)
 	text(panel, "BIDS CAN'T BE TAKEN BACK", 0.075, 0.782, 0.85, 0.047, P.CrimsonLight)
-	button(panel, "CANCEL", 0.06, 0.854, 0.29, 0.108, "Slate", close)
+	button(panel, "CANCEL", 0.06, 0.854, 0.29, 0.108, "Red", close)
 	local place = Theme.arcadeButton({
 		name = "PlaceBid",
 		text = "PLACE BID",
@@ -134,7 +134,7 @@ function Forms.sell(root, v, inspect, submit)
 			end
 			change(1)
 			if item.count > 1 then
-				button(panel, "-", 0.47, 0.332, 0.12, 0.096, "Slate", function()
+				button(panel, "-", 0.47, 0.332, 0.12, 0.096, "Blue", function()
 					change(count - 1)
 				end)
 				button(panel, "+", 0.611, 0.332, 0.12, 0.096, "Blue", function()

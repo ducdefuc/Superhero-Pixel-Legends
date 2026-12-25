@@ -19,18 +19,21 @@
 --   works like a pass's: SaveData.giftTarget and the message hold the offer's id in the pass's place.
 -- - SUPER LUCK's refill (EventOffers.REFILL) is a developer product too, as often as a player likes. It buys
 --   chances at a hero, so it counts as a paid random item.
+-- - The event's Doom Token packs (DoomTokens.PACKS) are developer products, as often as a player likes, sold while
+--   the event runs. One whose receipt comes after it gives Infinity Gems.
 -- - Paid random items (Roblox's rules): PolicyService says per player whether they're restricted;
---   if so (or if it can't be asked), the Infinity recruit, 2x Recruit Luck and the refill aren't sold to them
---   (ShopService.restricted, which the recruit server asks too).
+--   if so (or if it can't be asked), the Infinity recruit, 2x Recruit Luck and the refill aren't sold to them, and
+--   Doom Crystals stay closed (ShopService.restricted, which the recruit server and DoomService ask too).
 -- - VIP (VipRules, VipConfig): every Robux spent is VIP XP, added in the same change of the save as the
 --   receipt, or worked out from the gamepasses bought. VIP's daily gift ("ClaimVip") and each VIP
 --   level's Infinity Gems ("ClaimVipLevel") are claimed here. The player's "VipLevel" attribute tells
 --   every screen their level (the chat tag).
 --
--- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "BuyOffer" (offer id), "BuyLuck", "Gift"
+-- The "Shop" remote: the client sends "BuyPack" (pack id), "BuyPass" (pass id), "BuyOffer" (offer id), "BuyLuck",
+-- "BuyTokens" (token pack id), "Gift"
 -- (pass or offer id, the receiver's user id), "ClaimVip", "ClaimVipLevel" (level) and "State"; it hears "State"
 -- ({ restricted }), "Bought" (pack id, gems, first buy), "PassGot" (pass id), "OfferGot" (offer id,
--- OfferGrant.Given), "LuckGot" (SUPER LUCK fights), "GiftSent" (pass or offer id, name), "GiftReceived" (pass or offer id, from name, Infinity
+-- OfferGrant.Given), "LuckGot" (SUPER LUCK fights), "TokensGot" (Doom Tokens, or 0 and Infinity Gems), "GiftSent" (pass or offer id, name), "GiftReceived" (pass or offer id, from name, Infinity
 -- Gems if they had it already), "GiftRefunded" (pass or offer id, gems), "VipClaimed"
 -- (gems, Infinity Gems), "VipLevel" (the level just reached), "VipLevelClaimed" (level, Infinity
 -- Gems) and "Refused" (why).
@@ -41,6 +44,7 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local EventOffers = require(ReplicatedStorage.Features.Shop.EventOffers)
 local Passes = require(ReplicatedStorage.Features.Shop.Passes)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -50,6 +54,7 @@ local ShopConfig = require(ReplicatedStorage.Features.Shop.ShopConfig)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
+local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local OfferGrant = require(script.Parent.OfferGrant)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -219,6 +224,14 @@ local function grantLuck(player: Player, data: SaveData): boolean
 	return true
 end
 
+-- A Doom Token pack's receipt.
+local function grantTokens(player: Player, data: SaveData, pack: DoomTokens.Pack): boolean
+	local tokens, infinityGems = DoomProgress.bought(data, pack, workspace:GetServerTimeNow())
+	log(data, "Tokens", pack.id, infinityGems, 0)
+	tell(player, "TokensGot", tokens, infinityGems)
+	return true
+end
+
 -- A gift product's receipt (the buyer's side), for a pass or for an event offer (`offer`). Returns false to
 -- have Roblox try again later (the message couldn't be stored).
 local function grantGift(player: Player, data: SaveData, id: string, offer: Offer?, purchaseId: string): boolean
@@ -275,7 +288,8 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		local pack, giftPass = ShopConfig.product(receipt.ProductId)
 		local offer, offerGift = EventOffers.product(receipt.ProductId)
 		local refill = EventOffers.REFILL.productId ~= 0 and receipt.ProductId == EventOffers.REFILL.productId
-		if not slot and not refill and pack == nil and giftPass == nil and offer == nil then
+		local tokenPack = DoomTokens.product(receipt.ProductId)
+		if not slot and not refill and pack == nil and giftPass == nil and offer == nil and tokenPack == nil then
 			warn(`[Shop] {player.UserId} bought product {receipt.ProductId}, which isn't in ShopConfig`)
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
@@ -290,6 +304,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			end
 			if refill then
 				return grantLuck(player, data)
+			end
+			if tokenPack then
+				return grantTokens(player, data, tokenPack)
 			end
 			if pack then
 				return grantPack(player, data, pack)
@@ -313,6 +330,7 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			if slot
 				then ShopConfig.AUCTION_SLOT_PRICE
 				elseif refill then EventOffers.REFILL.price
+				elseif tokenPack then tokenPack.price
 				elseif pack then pack.price
 				elseif offer then offer.price
 				else (giftPass :: Pass).price
@@ -466,6 +484,21 @@ local function buyLuck(player: Player)
 	end
 end
 
+-- A Doom Token pack, for the player themself.
+local function buyTokens(player: Player, packId: unknown)
+	local pack = DoomTokens.pack(packId)
+	if pack == nil or PlayerDataService.ownSave(player) == nil then
+		return
+	end
+	if not DoomTokens.on() then
+		refuse(player, DoomTokens.offReason())
+	elseif pack.productId == 0 then
+		refuse(player, "THIS PACK ISN'T ON SALE YET")
+	else
+		MarketplaceService:PromptProductPurchase(player, pack.productId)
+	end
+end
+
 -- A gift's receipt has no recipient field. Keep the selected recipient until
 -- delivery or cancellation. Give interrupted prompts a short recovery window on rejoin.
 local GIFT_RECOVERY_SECONDS = 120
@@ -601,6 +634,8 @@ function ShopService.start()
 			buyOffer(player, value)
 		elseif action == "BuyLuck" then
 			buyLuck(player)
+		elseif action == "BuyTokens" then
+			buyTokens(player, value)
 		elseif action == "Gift" then
 			gift(player, value, extra)
 		elseif action == "ClaimVip" then

@@ -22,7 +22,6 @@ local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 type FighterSprite = SpriteSheets.FighterSprite
 
 local COLORS = SuperheroTheme.COLORS
-local SLICES = UiIcons.Slices.Buttons
 local IDLE_FRAME_SECONDS = 0.40
 local STAR_WIDTH = 0.145
 
@@ -35,37 +34,13 @@ local ORIGIN_BACKGROUNDS: { [string]: string } = {
 	Skill = "Chinatown",
 }
 
-local PAL_ACTIVE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.AmberDeep,
-	text = COLORS.White,
-	slice = SLICES.Gold,
-}
+local PAL_ACTIVE = SuperheroTheme.BUTTONS.Gold
 
-local PAL_ASCEND: SuperheroTheme.ButtonPalette = {
-	top = COLORS.PurpleLight,
-	mid = COLORS.Purple,
-	deep = COLORS.PurpleDeep,
-	text = COLORS.White,
-	slice = SLICES.Purple,
-}
+local PAL_ASCEND = SuperheroTheme.BUTTONS.Purple
 
-local PAL_INACTIVE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.OffWhite,
-	slice = SLICES.Slate,
-}
+local PAL_INACTIVE = SuperheroTheme.BUTTONS.Slate
 
-local PAL_CLOSE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.CrimsonLight,
-	mid = COLORS.Crimson,
-	deep = COLORS.CrimsonDeep,
-	text = COLORS.White,
-	slice = SLICES.Crimson,
-}
+local PAL_CLOSE = SuperheroTheme.BUTTONS.Red
 
 export type HeroPreviewModal = {
 	shade: TextButton,

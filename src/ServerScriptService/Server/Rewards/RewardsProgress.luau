@@ -14,6 +14,7 @@ local RaidsDefinitions = require(ReplicatedStorage.Features.Raids.RaidsDefinitio
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local RewardsConfig = require(ReplicatedStorage.Features.Rewards.RewardsConfig)
+local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local RewardCodes = require(script.Parent.RewardCodes)
 
 type SaveData = PlayerDataTypes.SaveData
@@ -139,14 +140,16 @@ function RewardsProgress.refresh(data: SaveData, now: number)
 end
 
 -- Counts `amount` of `stat` (one of RewardsConfig.STATS): the lifetime counter, and today's and
--- this week's quests that count it.
+-- this week's quests that count it, the limited event's too.
 function RewardsProgress.track(data: SaveData, stat: string, amount: number, now: number?)
 	if amount <= 0 or amount ~= amount or not table.find(RewardsConfig.STATS, stat) then
 		return
 	end
 	local rewards = data.rewards
+	local time = now or os.time()
 	rewards.stats[stat] = (rewards.stats[stat] or 0) + amount
-	RewardsProgress.refresh(data, now or os.time())
+	DoomProgress.track(data, stat, amount, time)
+	RewardsProgress.refresh(data, time)
 	for _, id in RewardsConfig.questsForDay(rewards.questDay) do
 		local quest = RewardsConfig.questById[id]
 		if quest and quest.stat == stat then

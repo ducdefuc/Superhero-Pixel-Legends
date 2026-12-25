@@ -290,7 +290,7 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		name = "SettingsButton",
 		icon = UiIcons.MoreMenu.Settings,
 		parent = layer,
-		palette = SuperheroTheme.PALETTES.AutoOff,
+		palette = SuperheroTheme.BUTTONS.Cyan,
 		zIndex = 4,
 	})
 	settingsButton.root.Visible = false

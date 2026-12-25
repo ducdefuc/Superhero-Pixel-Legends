@@ -8,9 +8,9 @@
 --                    tabbed Boss Intel popup, and Solo/Party CTAs (solo follows the player's active team).
 --   Result Screen:   Boss-themed portrait card, outcome banner, currency chips, shimmering drop card.
 -- A limited event's boss (docs/EMPEROR_GOD.md) has Screen 2 to himself, opened from the battle screen's LIMITED
--- EVENT button and going back there: his hero tops the drops, ENDS IN counts down, and RECRUIT and SHOP take the
--- ladder arrows' place. SUPER LUCK is his fourth tab, in the event's rainbow: the fights left today and their
--- refill stand in his arena, and with none left the refill takes PLAY SOLO's place. It's solo only: no PARTY or
+-- EVENT button and going back there: his hero tops the drops, ENDS IN counts down, and INTEL has the ladder
+-- arrows' place too. SUPER LUCK is his fourth tab, in the event's rainbow: the fights left today and their
+-- refill stand beside INTEL, and with none left the refill takes PLAY SOLO's place. It's solo only: no PARTY or
 -- FIND.
 
 local RunService = game:GetService("RunService")
@@ -22,6 +22,7 @@ local F = game:GetService("ReplicatedStorage").Features
 
 local Config = require(F.Raids.RaidsConfig)
 local Defs = require(F.Raids.RaidsDefinitions)
+local DoomTokens = require(F.Events.DoomTokens)
 local EventClock = require(F.Events.EventClock)
 local EventOffers = require(F.Shop.EventOffers)
 local Rules = require(F.Raids.RaidsRules)
@@ -46,7 +47,9 @@ local Sound = require(Client.Audio.SoundPlayer)
 local UI = require(Client.WorldBoss.WorldUI)
 local HeroPreview = require(Client.Summon.HeroPreviewModal)
 local Rainbow = require(Client.UI.Rainbow)
+local RainbowEdge = require(Client.UI.RainbowEdge)
 local Chrome = require(script.Parent.RaidChrome)
+local DoomPages = require(script.Parent.DoomPages)
 local Panel = require(script.Parent.PartyPanel)
 
 local C, P = Theme.COLORS, Theme.PALETTES
@@ -68,10 +71,12 @@ type Callbacks = {
 	leave: () -> (),
 	back: () -> (),
 	bag: (() -> ())?,
-	-- The event boss's buttons: the recruit banner and the shop's EVENT tab.
-	recruit: () -> (),
-	shop: () -> (),
-	-- SUPER LUCK's refill: buying it, its price in Robux, and whether it can't be sold to this player.
+	-- The Doom Token packs (DoomTokens.PACKS) and their Robux prices, and the skin's own in the shop.
+	buyTokens: (packId: string) -> (),
+	tokenPrice: (pack: DoomTokens.Pack) -> number,
+	skinPrice: () -> number?,
+	-- SUPER LUCK's refill: buying it, its price in Robux, and whether it can't be sold to this player (paid
+	-- random items restricted, which closes the Doom Crystals too).
 	refill: () -> (),
 	refillPrice: () -> number,
 	refillBlocked: () -> boolean,
@@ -177,61 +182,9 @@ local BOSS_STYLES: { [string]: BossStyle } = {
 	},
 }
 
-local FIGHT_PALETTE: Theme.ButtonPalette = {
-	top = Color3.fromRGB(246, 86, 98),
-	mid = C.Crimson,
-	deep = C.CrimsonDeep,
-	text = C.White,
-}
-local SHOP_PALETTE: Theme.ButtonPalette = {
-	top = C.GoldLight,
-	mid = C.Gold,
-	deep = C.AmberDeep,
-	text = C.White,
-}
-local COOP_PALETTE: Theme.ButtonPalette = {
-	top = C.CyanLight,
-	mid = C.Cyan,
-	deep = C.CyanDeep,
-	text = C.White,
-}
-local TAB_INACTIVE: Theme.ButtonPalette = {
-	top = C.SteelLight,
-	mid = C.Steel,
-	deep = C.SteelDeep,
-	text = C.OffWhite,
-}
-local TIER_PALETTES: { Theme.ButtonPalette } = {
-	{
-		top = Color3.fromRGB(86, 232, 138),
-		mid = C.Emerald,
-		deep = C.EmeraldDeep,
-		text = C.White,
-		slice = Icons.Slices.Buttons.Emerald,
-	},
-	{
-		top = Color3.fromRGB(255, 174, 68),
-		mid = Color3.fromRGB(228, 110, 32),
-		deep = Color3.fromRGB(132, 52, 12),
-		text = C.White,
-		slice = Icons.Slices.Buttons.Ember,
-	},
-	{
-		top = Color3.fromRGB(246, 86, 108),
-		mid = C.Crimson,
-		deep = C.CrimsonDeep,
-		text = C.White,
-		slice = Icons.Slices.Buttons.Crimson,
-	},
-	-- SUPER LUCK: dark, so its rainbow reads.
-	{
-		top = C.SlateLight,
-		mid = C.Slate,
-		deep = C.SlateDeep,
-		text = C.White,
-		slice = Icons.Slices.Buttons.Slate,
-	},
-}
+local FIGHT_PALETTE = Theme.BUTTONS.Red
+local SHOP_PALETTE = Theme.BUTTONS.Green
+local COOP_PALETTE = Theme.BUTTONS.Cyan
 local LUCK = Config.LUCK.INDEX
 -- The event's rainbows a second.
 local RAINBOW_SPEED = 0.22
@@ -984,7 +937,8 @@ local function picker(
 		header,
 		{ align = left, strokeThickness = 1.8, zIndex = 8 }
 	)
-	button(header, "Best", action or "BEST TEAM", 0.715, 0.10, 0.276, 0.80, P.AutoOn, best)
+	-- `action` is the party's REMOVE or CANCEL.
+	button(header, "Best", action or "BEST TEAM", 0.715, 0.10, 0.276, 0.80, if action then P.Leave else P.AutoOn, best)
 
 	local gridBox = Chrome.plate(root, "GridBox", 0.01, 0.162, 0.98, 0.822, 5)
 	local grid = UI.list(gridBox, "Roster", 0.005, 0.01, 0.99, 0.98)
@@ -1236,15 +1190,19 @@ local function summary(root: Frame, boss: Boss, result: any, onSpinTarget: (Imag
 	end
 
 	if won then
-		-- 4 Currency Reward Chips
+		-- Currency Reward Chips: four, and an event win's Doom Tokens before them
 		local curSpecs = {
 			{ icon = Icons.Gem, amt = result.gems, color = C.CyanLight },
 			{ icon = Icons.Scrolls[result.scroll] or Icons.Scrolls.medium, amt = result.scrolls, color = C.GoldLight },
 			{ icon = Icons.Ore, amt = result.ore, color = C.OffWhite },
 			{ icon = Icons.Emblem, amt = result.tokens, color = C.PurpleLight },
 		}
+		if (result.doomTokens or 0) > 0 then
+			table.insert(curSpecs, 1, { icon = Icons.Doom.Token, amt = result.doomTokens, color = C.EmeraldLight })
+		end
+		local chipW = (0.626 - 0.014 * (#curSpecs - 1)) / #curSpecs
 		for i, cur in curSpecs do
-			local cBox = Chrome.tray(root, `Cur{i}`, 0.365 + (i - 1) * 0.160, curY, 0.146, curH, 6)
+			local cBox = Chrome.tray(root, `Cur{i}`, 0.365 + (i - 1) * (chipW + 0.014), curY, chipW, curH, 6)
 			local ic = Theme.icon("Icon", cur.icon, scale(0.08, 0.5), scale(0.36, 0.74), cBox, true)
 			ic.AnchorPoint = Vector2.new(0, 0.5)
 			ic.ZIndex = 8
@@ -1376,6 +1334,8 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 
 	local itemShade, openItemPopup, closeItemPopup = buildItemPopup(modal.content)
 	local intelShade, openIntelPopup, closeIntelPopup = buildIntelPopup(modal.content)
+	-- The event's tabs and its pages beyond the fight (its remote stays theirs).
+	local doom: DoomPages.Pages
 
 	local view: View? = nil
 	local boss = Defs.BOSSES[1]
@@ -1402,6 +1362,8 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	local render: () -> ()
 	local updatePower: ((View) -> ())? = nil
 	local spinners: { { img: ImageLabel, speed: number } } = {}
+	-- The FIGHT tab's count of the day's Doom Tokens.
+	local tokensToday: TextLabel
 	-- SUPER LUCK's flowing rainbows on the page.
 	local rainbows: { UIGradient } = {}
 	local rainbowPhase = 0
@@ -1429,6 +1391,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		if not modal.shade.Visible then
 			return
 		end
+		doom.step(dt)
 		for _, sp in spinners do
 			if sp.img.Parent then
 				sp.img.Rotation = (sp.img.Rotation + sp.speed * dt) % 360
@@ -1454,6 +1417,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		if heroPreview then
 			HeroPreview.close(heroPreview)
 		end
+		doom.hide()
 		updatePower = nil
 		table.clear(spinners)
 		table.clear(rainbows)
@@ -1595,6 +1559,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		if pending then
 			return
 		end
+		if doom.closeScene() then
+			Sound.play("ui_click")
+			return
+		end
 		if itemShade.Visible then
 			Sound.play("ui_click")
 			closeItemPopup()
@@ -1622,7 +1590,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			result = nil
 			deadline = 0
 			showBossPage()
-		elseif page == "Browse" and boss.event then
+		elseif boss.event and (page == "Browse" or DoomPages.PAGES[page]) then
 			showBossPage()
 		elseif page == "Browse" or (page == "Boss" and boss.event == nil) then
 			showHubPage()
@@ -1979,8 +1947,8 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 	local function luckStrip(arena: Frame, data: View, accent: Color3)
 		local fights = Rules.luckLeft(data.raids)
 		local sold = fights > 0 and not callbacks.refillBlocked()
-		local wide = if sold then 0.500 else 0.896
-		local plaque = Chrome.plaque(arena, "LuckLeft", 0.052, 0.752, wide, 0.096, 9, accent)
+		local wide = if sold then 0.374 else 0.674
+		local plaque = Chrome.plaque(arena, "LuckLeft", 0.274, 0.866, wide, 0.096, 9, accent)
 		local label = Theme.text("Text", "", C.White, scale(0.08, 0.14), scale(0.87, 0.72), plaque, {
 			strokeThickness = 1.4,
 			zIndex = 10,
@@ -1991,7 +1959,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		end
 		if sold then
 			-- Roblox's own prompt shows how many and the price (owner, 2026-12-25).
-			button(arena, "RefillBtn", "GET MORE", 0.564, 0.752, 0.384, 0.096, SHOP_PALETTE, refill)
+			button(arena, "RefillBtn", "GET MORE", 0.660, 0.866, 0.288, 0.096, SHOP_PALETTE, refill)
 		end
 		task.spawn(function()
 			while label.Parent do
@@ -2004,6 +1972,33 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				end
 			end
 		end)
+	end
+
+	-- What a win pays in Doom Tokens and how much of the day's most it has paid, over the dock.
+	local function tokenStrip(arena: Frame, now: Data.DoomView)
+		local plaque = Chrome.plaque(arena, "TokensToday", 0.052, 0.762, 0.896, 0.086, 9, C.Emerald)
+		local token = Theme.icon("Token", Icons.Doom.Token, scale(0.06, 0.5), scale(0.12, 0.86), plaque, true)
+		token.AnchorPoint = Vector2.new(0, 0.5)
+		token.ZIndex = 10
+		Theme.text(
+			"Win",
+			`+{DoomTokens.WIN[tier]} A WIN`,
+			C.EmeraldLight,
+			scale(0.17, 0.14),
+			scale(0.32, 0.72),
+			plaque,
+			{
+				align = left,
+				strokeThickness = 1.4,
+				zIndex = 10,
+			}
+		)
+		tokensToday = Theme.text("Today", "", C.OffWhite, scale(0.5, 0.17), scale(0.45, 0.66), plaque, {
+			align = right,
+			strokeThickness = 1.3,
+			zIndex = 10,
+		})
+		tokensToday.Text = `TODAY {DoomPages.winsToday(now)}`
 	end
 
 	-- The hero an event boss drops, across the top of his drops. A tap shows the hero.
@@ -2192,10 +2187,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			}
 		)
 
-		-- Bottom Dock inside Arena: [? INTEL] on left | [< RAID I >] boss cycle on right, or for an event's
-		-- boss [RECRUIT] [SHOP]
-		local intelW = if boss.event then 0.290 else 0.326
-		button(arena, "IntelBtn", "?  INTEL", 0.052, 0.866, intelW, 0.096, P.SpeedNormal, function()
+		-- Bottom Dock inside Arena: [INTEL] on left | [< RAID I >] boss cycle on right. An event's boss has INTEL
+		-- alone, or on SUPER LUCK beside the fights left and [GET MORE].
+		local intelW = if boss.event == nil then 0.326 elseif tier == LUCK then 0.210 else 0.896
+		button(arena, "IntelBtn", "INTEL", 0.052, 0.866, intelW, 0.096, P.SpeedNormal, function()
 			openIntelPopup(boss)
 		end)
 		if boss.event then
@@ -2203,18 +2198,9 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			if tier == LUCK then
 				luckStrip(arena, data, st.accent)
 			end
-			local function leaveFor(go: () -> ())
-				if not pending then
-					hide()
-					go()
-				end
+			if data.doom and boss.id == DoomTokens.BOSS then
+				tokenStrip(arena, data.doom)
 			end
-			button(arena, "RecruitBtn", "RECRUIT", 0.355, 0.866, 0.290, 0.096, COOP_PALETTE, function()
-				leaveFor(callbacks.recruit)
-			end)
-			button(arena, "ShopBtn", "SHOP", 0.658, 0.866, 0.290, 0.096, SHOP_PALETTE, function()
-				leaveFor(callbacks.shop)
-			end)
 		else
 			local function stepBoss(delta: number)
 				if pending then
@@ -2223,7 +2209,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				pick(Defs.BOSSES[(rungIdx - 1 + delta) % #Defs.BOSSES + 1])
 				showBossPage()
 			end
-			button(arena, "PrevBoss", "<", 0.448, 0.866, 0.112, 0.096, P.AutoOff, function()
+			button(arena, "PrevBoss", "<", 0.448, 0.866, 0.112, 0.096, Theme.BUTTONS.Cobalt, function()
 				stepBoss(-1)
 			end)
 			local rungBox = Chrome.plaque(arena, "RungPill", 0.570, 0.866, 0.256, 0.096, 9, st.accent)
@@ -2231,7 +2217,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				strokeThickness = 1.5,
 				zIndex = 10,
 			})
-			button(arena, "NextBoss", ">", 0.836, 0.866, 0.112, 0.096, P.AutoOff, function()
+			button(arena, "NextBoss", ">", 0.836, 0.866, 0.112, 0.096, Theme.BUTTONS.Cobalt, function()
 				stepBoss(1)
 			end)
 		end
@@ -2249,7 +2235,8 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			-- SUPER LUCK is never locked: with no fights left it's where the next ones are.
 			local tOpen = t == LUCK or Rules.open(data.raids, boss.id, t)
 			local isSel = tier == t
-			local pal = if isSel then TIER_PALETTES[t] elseif tOpen then TAB_INACTIVE else P.AutoOff
+			-- SUPER LUCK is always near-black (owner, 2026-12-25); the rainbow outline says it's chosen.
+			local pal = if t == LUCK then Theme.BUTTONS.Black else Theme.difficultyButton(t, isSel, tOpen)
 			local tabBtn = button(
 				root,
 				`TierTab{t}`,
@@ -2276,10 +2263,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			end
 			if t == LUCK then
 				rainbowText(tabBtn.label)
-				if isSel then
-					local rim = Theme.stroke(tabBtn.root, C.White, 2.5)
-					rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-					table.insert(rainbows, Rainbow.paint(rim))
+				local edge = RainbowEdge.create(tabBtn.face)
+				edge.rim.Enabled = isSel
+				for _, gradient in edge.gradients do
+					table.insert(rainbows, gradient)
 				end
 			end
 		end
@@ -2686,7 +2673,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				"FIGHT ON AUTO",
 				C.GoldLight
 			)
-			button(root, "Stay", "KEEP FIGHTING", 0.105, 0.651, 0.378, 0.186, P.AutoOn, hide)
+			button(root, "Stay", "KEEP FIGHTING", 0.105, 0.651, 0.378, 0.186, P.SpeedNormal, hide)
 			button(root, "Forfeit", "LEAVE PARTY", 0.522, 0.651, 0.369, 0.186, P.Leave, function()
 				send("Leave")
 			end)
@@ -2855,7 +2842,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 					0.822,
 					if repeating then 0.576 else 0.206,
 					0.156,
-					if repeating then P.SpeedFast elseif p.autoRaid then P.AutoOn else P.AutoOff,
+					if repeating then P.Leave elseif p.autoRaid then P.AutoOn else P.AutoOff,
 					function()
 						callbacks.auto(not p.autoRaid)
 					end
@@ -2889,7 +2876,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 				0.822,
 				0.33,
 				0.156,
-				if repeating then P.SpeedFast elseif buy then SHOP_PALETTE else P.AutoOn,
+				if repeating then P.Leave elseif buy then SHOP_PALETTE else P.AutoOn,
 				if repeating
 					then function()
 						callbacks.auto(false)
@@ -2926,6 +2913,27 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		updatePower = nil
 		countdown = nil
 		local data = view
+		-- The event's tabs, over its boss and its own pages; everything else has the whole window.
+		if DoomPages.PAGES[page] and (not data or not data.doom) then
+			page = "Boss"
+		end
+		local tabbed = data ~= nil
+			and data.doom ~= nil
+			and boss.event == DoomTokens.EVENT
+			and not result
+			and not party
+			and (page == "Boss" or DoomPages.PAGES[page] ~= nil)
+		root.Position = scale(0, if tabbed then DoomPages.ROW else 0)
+		root.Size = scale(1, if tabbed then 1 - DoomPages.ROW else 1)
+		if tabbed and data then
+			doom.show(page, data)
+			if page ~= "Boss" then
+				modal.titleLabel.Text = DoomPages.PAGES[page]
+				return
+			end
+		else
+			doom.hide()
+		end
 		if result then
 			local mode = if boss.event then "EVENT" else "RAID"
 			modal.titleLabel.Text = if result.won then `{mode} VICTORY` else `{mode} DEFEAT`
@@ -2971,6 +2979,12 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 		view = nextView
 		auto = nextView.raids.auto
 		refreshLuck()
+		doom.update(nextView)
+		if DoomPages.PAGES[page] and not nextView.doom and modal.shade.Visible then
+			-- The event ended under the player.
+			render()
+			return
+		end
 		if not modal.shade.Visible or (page ~= "Hub" and page ~= "Boss") or result or pending then
 			return
 		end
@@ -2983,6 +2997,7 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			and #previous.gear == #nextView.gear
 			and #previous.raids.pending == #nextView.raids.pending
 			and (#activeTeam(previous) > 0) == (#activeTeam(nextView) > 0)
+			and (previous.doom ~= nil) == (nextView.doom ~= nil)
 		then
 			local same = true
 			for _, b in Defs.byId do
@@ -2993,6 +3008,9 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			end
 			if same then
 				updatePower(nextView)
+				if nextView.doom and tokensToday and tokensToday.Parent then
+					tokensToday.Text = `TODAY {DoomPages.winsToday(nextView.doom)}`
+				end
 				return
 			end
 		end
@@ -3097,6 +3115,10 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			end
 			notice = ""
 			render()
+		elseif kind == "ShopRefused" and DoomPages.PAGES[page] then
+			if modal.shade.Visible then
+				doom.toast(value, false)
+			end
 		elseif kind == "ShopRefused" then
 			-- Why the refill isn't sold, for a moment.
 			if modal.shade.Visible and not pending and not party then
@@ -3118,6 +3140,21 @@ function Menu.create(layer: Frame, callbacks: Callbacks): Menu
 			render()
 		end
 	end
+
+	doom = DoomPages.create(modal.content, {
+		go = function(nextPage: string)
+			if pending then
+				-- The tab row lit it already.
+				render()
+			else
+				navigate(nextPage)
+			end
+		end,
+		buyPack = callbacks.buyTokens,
+		packPrice = callbacks.tokenPrice,
+		skinPrice = callbacks.skinPrice,
+		restricted = callbacks.refillBlocked,
+	})
 
 	local backButton = modal.backButton
 	if backButton then

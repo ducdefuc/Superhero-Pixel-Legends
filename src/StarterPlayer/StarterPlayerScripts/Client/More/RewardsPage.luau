@@ -191,7 +191,7 @@ local function buildQuests(page: RewardsPage, parent: Frame)
 		UDim2.fromScale(0.76, 0.87),
 		UDim2.fromScale(0.24, 0.13),
 		parent,
-		"Gold",
+		"Green",
 		8
 	)
 	page.questClaimAll.root.Activated:Connect(function()
@@ -240,7 +240,7 @@ local function buildAchievements(page: RewardsPage, parent: Frame)
 		UDim2.fromScale(0.76, 0.87),
 		UDim2.fromScale(0.24, 0.13),
 		parent,
-		"Gold",
+		"Green",
 		8
 	)
 	page.achievementClaimAll.root.Activated:Connect(function()

@@ -28,26 +28,13 @@ type Bonus = GearTypes.Bonus
 
 local COLORS = SuperheroTheme.COLORS
 local GRADE_COLORS = MenuKit.GRADE_COLORS
-local SLICES = UiIcons.Slices
 
 local SLOT_WORDS: { [string]: string } = { Weapon = "WEAPON", Armor = "ARMOR", Accessory = "ACCESSORY" }
 -- Up to this many stat rows take one wide column; more take two.
 local COLUMN_ROWS = 4
 
-local GOLD: SuperheroTheme.ButtonPalette = {
-	top = COLORS.GoldLight,
-	mid = COLORS.Gold,
-	deep = COLORS.GoldDeep,
-	text = COLORS.White,
-	slice = SLICES.Buttons.Gold,
-}
-local SLATE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.Muted,
-	slice = SLICES.Buttons.Slate,
-}
+local EQUIP = SuperheroTheme.BUTTONS.Green
+local SLATE = SuperheroTheme.BUTTONS.Disabled
 
 local function percent(value: number): string
 	return `{string.format("%g", math.round(value * 1000) / 10)}%`
@@ -435,7 +422,7 @@ local function refresh(compare: GearCompare)
 		compare.equipButton.setPalette(SLATE)
 	else
 		compare.equipButton.setText(if wearing then "REPLACE" else "EQUIP")
-		compare.equipButton.setPalette(GOLD)
+		compare.equipButton.setPalette(EQUIP)
 	end
 end
 
@@ -564,7 +551,7 @@ function GearCompare.create(menuLayer: Frame, callbacks: Callbacks): GearCompare
 		position = UDim2.fromScale(0.73, 0.85),
 		size = UDim2.fromScale(0.26, 0.14),
 		parent = content,
-		palette = GOLD,
+		palette = EQUIP,
 		zIndex = 7,
 	})
 

@@ -27,7 +27,7 @@ Everything marked **proposal** is Claude's and can change. The art (EG1) and the
    Emperor God. FREE HERO goes under it while the event runs.
 9. **The shop's tab is LIMITED:** one banner fills the page, the others are a scroll down, and all of it moves.
 10. **The bundle has 15,000 Infinity Gems** (it was 14,300).
-11. **Dr Demise himself is sold** on a third banner, for **R$ 4,999**.
+11. **Dr Demise himself is sold** on a third banner, for **R$ 3,999** (R$ 4,999 until 2026-12-25).
 12. **The recruit banner shows Dr Demise,** not the Emperor God. The small box on its left advertises the skin.
 13. **The event isn't in PLAY.** The LIMITED EVENT! button is the way in.
 14. **SUPER LUCK,** a fourth difficulty: 50 times Nightmare's chance at Dr Demise (**1 in 6,667**), as strong as
@@ -46,6 +46,16 @@ Everything marked **proposal** is Claude's and can change. The art (EG1) and the
 22. **FREE HERO has no 0/2 under it.** Its window still shows it.
 23. **The + is beside the Infinity Gems,** not the gems, and the Infinity Gem has the SHOP button's faint glow.
 
+**Doom Tokens (owner, 2026-12-25; built in EG8, "Doom Tokens" below):**
+
+24. **The event has its own currency, Doom Tokens,** and **daily quests** that pay it.
+25. **A TOKEN SHOP sells for them:** the skin itself, Mythic tokens, ore, emblem tokens, pet eggs and gems. **The
+    skin costs so much that a player has to play the whole event and not miss a single day.**
+26. **Doom Crystals** open for tokens and hold the same things. **The skin's odds in one are extremely bad.**
+27. **Doom Tokens are sold for Robux** too, for **R$ 49, 249, 499 and 999**.
+28. **The FIGHT tab has no RECRUIT and SHOP buttons:** INTEL (without its ?) has the row, beside the fights left and
+    GET MORE on SUPER LUCK. **QUESTS says EMPEROR GOD SKIN** over how far it is.
+
 The sheet: `src/assets/Limited_Events/emperor_god.webp` (1536x1024, clear background). It cuts cleanly
 with `find_parts.py --alpha 128 --dilate 1`: 132 parts, all six poses whole. Divine heroes don't
 ascend, so this one sheet covers every form he has.
@@ -56,8 +66,9 @@ ascend, so this one sheet covers every form he has.
 |---|---|---|
 | Emperor God skin | **R$ 699** (proposal) | The skin, for good |
 | Emperor God bundle | R$ 1,499 (owner) | The skin, 15,000 Infinity Gems, 150,000 gems, 30,000 ore, 500 emblem tokens |
-| Dr Demise | R$ 4,999 (owner) | The hero, at once |
+| Dr Demise | R$ 3,999 (owner) | The hero, at once |
 | +3 SUPER LUCK fights | R$ 49 (owner) | 3 more fights, as often as a player likes ("SUPER LUCK" below) |
+| Doom Token packs | R$ 49, 249, 499, 999 (owner) | 500, 3,000, 6,500 or 15,000 Doom Tokens, as often as a player likes ("Doom Tokens" below) |
 
 - **Why R$ 699:** the bundle's Infinity Gems are worth about R$ 1,049, which leaves R$ 450 for everything
   else. A skin at R$ 450 or less would make the bundle the worse deal. At R$ 699 the skin and the gems cost
@@ -84,13 +95,19 @@ ascend, so this one sheet covers every form he has.
 | Emperor God Bundle | 3751783099 |
 | Dr Demise | 3751783103 |
 | +3 Super Luck Fights | 3751783106 |
+| Doom Token Pouch (this and the three below: the owner's "Create the packs") | 3751895332 |
+| Doom Token Sack | 3751895377 |
+| Doom Token Chest | 3751895381 |
+| Doom Token Vault | 3751895384 |
 
 - **They are off sale** for now, so a buy button opens Roblox's "This item is not currently for sale".
 - **Unlisted:** the switch is only in the Creator Hub (Monetization, Shop, Item catalog); Open Cloud neither sets nor
-  shows it. The catalog leaves out off-sale products, so these five can only be checked there once they're on
+  shows it. The catalog leaves out off-sale products, so these nine can only be checked there once they're on
   sale. They should start Unlisted: all 20 older products, made the same way, are. Keep them so: a Listed
   product can be bought outside the game, past the event's dates, one-per-player and region checks.
-- Open Cloud's `isForSale` (a multipart PATCH) puts them on sale. They have Roblox's default icon.
+- Open Cloud's `isForSale` (a multipart PATCH) puts them on sale. Their icons (2026-12-25) are the event's own art,
+  made by `tools/events/make_product_icons.py` into `src/assets/Limited_Events/product_icons/` and put on them with a
+  multipart PATCH (`imageFile`).
 
 **Rules (proposals):**
 
@@ -101,7 +118,7 @@ ascend, so this one sheet covers every form he has.
   the skin part becomes 699 Infinity Gems, as a doubled gift does today.
 - **Dr Demise** is only sold to a player who doesn't have him, and joins at once: never a BAG item, which
   could be traded. If they own the skin he arrives in it. A receipt that still arrives for someone who has
-  him gives a grade, or 4,999 Infinity Gems at +5. After the purchase he gets the full hero reveal.
+  him gives a grade, or 3,999 Infinity Gems at +5. After the purchase he gets the full hero reveal.
 - Without Dr Demise, the skin and the bundle say so before the purchase: YOU DON'T HAVE DR DEMISE YET. THE SKIN WAITS UNTIL
   YOU DO. The bundle's gems are 150 INFINITY recruits: a 3% chance of him on the event banner, 6% with
   2x Recruit Luck, so most buyers without him still won't have him.
@@ -299,6 +316,81 @@ numbers under new names. The names are proposals.
 
 They stay in the bag after the event, and can be traded and auctioned like any gear of their rarity.
 
+## Doom Tokens (EG8, built 2026-12-25)
+
+The owner's idea with Claude's numbers: **every number here is a proposal.** They are all in
+`Features/Events/DoomTokens.luau`. Tokens, quests, shop and crystals work only while the event runs.
+
+**What earns them, at most 3,000 a day:**
+
+| From | Pays |
+|---|---|
+| A win over Emperor God | 10 on Normal and SUPER LUCK, 20 on Hard, 30 on Nightmare, up to **2,000 a day** (without a cap, AUTO RAID overnight would buy the skin) |
+| Five daily quests, the same for everyone that day | 100, two of 150, two of 200, and 200 for finishing all five: **1,000 a day** |
+
+- **The quests:** always FIGHT EMPEROR GOD 3 TIMES (win or lose, so a new player can do it), two of recruit 20
+  heroes / win 5 story stages / roll 10 emblems, and two of 100 waves / 600 enemies / 10 boss waves / 60
+  ultimates. They come back at 00:00 UTC. A finished quest nobody claimed is paid when the day turns.
+
+**The TOKEN SHOP:**
+
+| Item | Tokens | How many |
+|---|---|---|
+| **Emperor God skin** | **40,000** | once |
+| Mythic token | 500 | 10 in the whole event |
+| 10,000 gems | 60 | 10 a day |
+| 1,000 ore | 100 | 5 a day |
+| 100 emblem tokens | 60 | 5 a day |
+| Pet Egg | 100 | 5 a day |
+
+- **Why 40,000:** 14 days of everything pay 42,000; with one day missed it's 39,000. A player who joins late, or
+  misses a day, needs a pack or luck. All 2,000 a day from wins takes 67 wins on Nightmare, one to two hours.
+- **It competes with the rest:** all the other stock for 14 days costs 31,600, so a player picks one.
+
+**Doom Crystals, 200 tokens each (or ten for 2,000).** The odds are always on the screen:
+
+| Prize | Chance |
+|---|---|
+| **Emperor God skin** | **0.005%** (1 in 20,000) |
+| 3 Mythic tokens | 0.995% |
+| Mythic token | 5% |
+| 5 Pet Eggs / 75,000 gems / 5,000 ore / 750 emblem tokens | 4% each |
+| 2 Pet Eggs | 16% |
+| 1,500 ore | 20% |
+| 25,000 gems / 250 emblem tokens | 21% each |
+
+- A crystal is worth about 241 tokens at the shop's prices. A player who spends the whole event's 42,000 on them has
+  about a 1% chance of the skin. A skin they have already becomes 10 Mythic tokens.
+
+**The packs (for Robux):**
+
+| Pack | Doom Tokens | Price |
+|---|---|---|
+| Token Pouch | 500 | R$ 49 |
+| Token Sack (POPULAR) | 3,000 | R$ 249 |
+| Token Chest | 6,500 | R$ 499 |
+| Token Vault (BEST VALUE) | 15,000 | R$ 999 |
+
+- The prices are the owner's, the tokens a proposal. The Pouch has 500, not the first 600: at R$ 49 for 600, five
+  Pouches would beat the Sack.
+
+- **Buying the skin's 40,000 tokens costs about R$ 2,800,** four times its R$ 699 in the shop. The packs page says
+  what the skin costs in the shop, so nobody buys tokens for it by mistake.
+- **They end with the event,** which the page says before anyone pays. A receipt that arrives after the end gives
+  11 Infinity Gems a Robux instead.
+- **Roblox's rule on paid random items:** tokens are sold for Robux, so a Doom Crystal is one. Its odds are always
+  shown, and crystals are closed where `ShopService.restricted` says so. The quests, the shop and the packs stay
+  open there, because the TOKEN SHOP sells fixed things.
+- **When the event comes back,** raise `DoomTokens.RUN`: everyone starts from nothing again.
+
+**How it's built:** `DoomProgress` (Server/Events) works on the save (`SaveData.doom`), `RewardsProgress.track`
+counts the quests with the game's own counters, `RaidsProgress.finish` pays the wins, and `DoomService` answers the
+"Doom" remote. `ShopService` sells the packs ("BuyTokens"). On the client, `DoomPages.luau` is the tab row (FIGHT,
+QUESTS, TOKEN SHOP, CRYSTALS) and the pages, `CrystalScene.luau` the opening and the skin's moment, and
+`RaidsMenu` draws FIGHT. The art is `tools/events/make_doom_art.py`. The admin's test save has 100,000 tokens.
+
+**Checks:** `tools/events/verify_doom_tokens.luau` (Server) and part 10 of `verify_emperor_god_receipts.luau`.
+
 ## Where players see it (built in EG5; proposal)
 
 - **PLAY:** nothing (owner, 2026-12-25). It had a card until then.
@@ -314,13 +406,15 @@ They stay in the bag after the event, and can be traded and auctioned like any g
 - **The clock:** `EventClock.luau` reads `LimitedEvents` for the banner, the card, his screen and the shop.
 - **PLAY:** no card; the strip still says EMPEROR GOD, ACTIVE NOW while he's fought.
 - **His screen** is the raids' boss room in `RaidsMenu.luau` (`open("EmperorGodBoss")`), with ENDS IN, Dr Demise
-  over the gear, RECRUIT and SHOP, and QUARTER HP in INTEL. BACK goes to the battle; he's never in the RAIDS hub. The
+  over the gear, and QUARTER HP in INTEL. BACK goes to the battle; he's never in the RAIDS hub. The
   result counts his own wins (`RaidsProgress`, `bossWins`) and shows a hero drop on a plate of its own.
 - **Parties:** `PartyPanel.luau` lists him first in CHOOSE RAID while the event runs.
 - **SHOP:** what's sold is in `EventOffers.luau`, the tab is `EventPage.luau`, `ShopService` sells it and
   `OfferGrant.luau` puts it in the save. The product ids are set since
   2026-12-25; an offer whose id is 0 says NOT ON SALE YET.
-- **The LIMITED look (2026-12-25):** `UI/Rainbow.luau` is the flowing rainbow, `UI/IdleSprite.luau` the living
+- **The LIMITED look (2026-12-25):** rainbow words stand on near-black (`SuperheroTheme.BUTTONS.Black`), where every
+  color shows: the LIMITED tab and title, SUPER LUCK. `UI/RainbowEdge.luau` gives them the other buttons' raised
+  edges, with a rainbow lip (and outline, on the chosen one). `UI/Rainbow.luau` is the flowing rainbow, `UI/IdleSprite.luau` the living
   hero (the recruit banners use it too), and `Battle/LimitedButton.luau` the button. It shows by itself while
   `RaidsRules.eventBoss()` gives a boss; `LoyaltyReward`'s `setLowered` moves FREE HERO. The stamps (`kindStamp`)
   come from the offer itself, RECRUIT's tag from `SummonOdds.eventState` (`BattleHud`). The two buttons' size,
@@ -330,7 +424,7 @@ They stay in the bag after the event, and can be traded and auctioned like any g
 - **Checks, in a playtest:** `verify_emperor_god_menus.luau` and `verify_emperor_god_receipts.luau` (Server; the
   second runs the real `ShopService` with pretend players and products), `verify_emperor_god_play.luau` (Client),
   all in `tools/events`.
-- **For EG7:** put the five products on sale and check at once that the catalog says Unlisted. Shut the old
+- **For EG7:** put the nine products on sale and check at once that the catalog says Unlisted. Shut the old
   servers down then: a server from before EG5 throws away a skin gift that reaches a player on it. Delete the
   two `TEMP_EventLive` scripts from the place before publishing.
 
@@ -408,8 +502,11 @@ throws the Judgement to the left), `BattleHud.markBossHp`, and in `BattleView.lu
 4. **The dates:** 14 days from 2026-12-27 00:00 UTC (to 2027-01-10 00:00 UTC) is the proposal, and what the
    code has. To start on time, the game must be published with EG3 before then.
 5. **The arena:** Dr Demise's raid map recolored to gold (proposal), unless the owner sends one.
-6. **On Roblox:** the five products exist since 2026-12-25 (ids under "Prices and what they buy"), off sale. Open:
-   putting them on sale (and checking Unlisted then), and their icons.
+6. **On Roblox:** the nine products exist since 2026-12-25 (ids under "Prices and what they buy"), off sale. Open:
+   putting them on sale (and checking Unlisted then). Their icons are on since 2026-12-25.
+
+7. **Doom Tokens' numbers** ("Doom Tokens" above): the skin's 40,000, the quests, the odds, the packs' sizes. The
+   four packs are on Roblox, off sale, and their ids are in `DoomTokens.PACKS`.
 
 ## Batches
 
@@ -424,6 +521,7 @@ One batch a session. Each is tested in Studio before the next.
 | EG5 | **The menus:** the PLAY card, the event screen, parties, results, the SHOP's LIMITED tab | Playable from PLAY; the shop shows both, not on sale yet |
 | EG6 | **The scenes:** Tribute, Emperor's Verdict, The Four Seals and Last Decree, new, Doom's Judgement aimed at the team, and the two switches | One video each |
 | EG7 | **Release:** the products on Roblox (owner's yes), test purchases, the dates, the whole check | The owner publishes |
+| EG8 | **Doom Tokens:** the daily quests, the TOKEN SHOP, the Doom Crystals and the packs for Robux | A player who does everything can buy the skin on the last day, and one who misses a day can't |
 
 The banner alone needs only EG1 and EG3, so it can go live before the rest if the owner wants it on
 2026-12-27.
@@ -445,4 +543,5 @@ merged game: odds 2,165, fight 1,149, skin 445, menus 325, art 271, scenes 195 (
 | EG5 | done 2026-12-24, not published: playable from PLAY, solo and in a party (with stand-ins); the shop shows both, not on sale. 170 menu, 103 receipt and 21 PLAY checks pass in Studio, and the earlier event, raid and shop checks still do. Seen at desktop size and in phone-sized frames. Two real clients, touch, a live server and real purchases aren't tested |
 | EG6 | done 2026-12-25, not published: every scene in its section above. 195 scene checks pass in Studio, and 53 on the real battle screen through a whole fight; the seven earlier event checks still pass. One video a scene, and the whole fight at 2x at desktop and phone size (a phone-sized frame). A real phone, two clients and a live server aren't tested. Not committed |
 | SUPER LUCK | done 2026-12-25, not published: the fourth difficulty, its 3 daily fights and the R$ 49 refill (its product exists, off sale), and the event off PLAY. In Studio 117 SUPER LUCK, 45 PLAY, 325 menu and 121 receipt checks pass, and the fight, raid and party checks still do. Seen at desktop and phone size. A real purchase, two clients and a live server aren't tested. Not committed |
-| EG7 | started 2026-12-25: the five products are on Roblox, off sale, and their ids are in `EventOffers.luau`. The menu check now expects those ids (325), receipts (121) and SUPER LUCK (117) pass with them, and the shop and the refill show their prices in a playtest. Left: putting them on sale (then checking they're Unlisted), icons, test purchases, the owner publishing before 2026-12-27 00:00 UTC |
+| EG7 | started 2026-12-25: the nine products are on Roblox, off sale, and their ids are in `EventOffers.luau` and `DoomTokens.luau` (the token packs). The menu check now expects those ids (325), receipts (121) and SUPER LUCK (117) pass with them, and the shop and the refill show their prices in a playtest. Left: putting them on sale (then checking they're Unlisted), test purchases, the owner publishing before 2026-12-27 00:00 UTC |
+| EG8 | done 2026-12-25, not published, and the token packs are on Roblox but off sale (a tap reaches Roblox's "not currently for sale"): the quests, the TOKEN SHOP, the Doom Crystals and the packs' screen. In Studio 751 Doom Token, 144 receipt, 325 menu, 117 SUPER LUCK, 1,149 fight, 445 skin, 45 PLAY, 271 art, 195 scene and 2,165 banner checks pass, and the raid, raid party, VIP, story pay, recruit and trade tests. Seen at desktop and phone size: claiming, buying, the skin moment, opening ten, too few tokens, a restricted region, and a won fight's +10. The code review found no important issues. The owner's changes of 2026-12-25 (no RECRUIT and SHOP, EMPEROR GOD SKIN on QUESTS, the new prices) are in: the 751, 325 and 144 checks pass with them, and FIGHT, QUESTS, the packs and Dr Demise's banner were seen on screen at desktop size. Dr Demise's product is R$ 3,999 on Roblox. Not tested: a real phone, two real clients, a live server, real purchases |

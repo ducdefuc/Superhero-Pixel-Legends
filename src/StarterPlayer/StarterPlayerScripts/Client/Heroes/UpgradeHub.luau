@@ -132,7 +132,7 @@ function UpgradeHub.create(parent: Frame): UpgradeHub
 
 	-- EMBLEMS
 	local emblemsCard =
-		card("Emblems", 2, COLORS.PurpleLight, Color3.fromRGB(72, 50, 150), Color3.fromRGB(40, 26, 92), content)
+		card("Emblems", 2, COLORS.Crimson, Color3.fromRGB(134, 28, 48), Color3.fromRGB(70, 14, 30), content)
 	-- A crimson crest with a gold star, in its own colors.
 	cardIcon(UiIcons.Emblem, COLORS.White, emblemsCard)
 	cardText("Title", "EMBLEMS", COLORS.White, 0.56, 0.14, emblemsCard)

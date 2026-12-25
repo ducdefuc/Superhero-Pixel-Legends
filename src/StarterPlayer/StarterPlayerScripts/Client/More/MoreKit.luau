@@ -12,7 +12,7 @@ local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices
 
-export type ButtonColor = "Green" | "Gold" | "Slate" | "Blue" | "Red" | "Purple"
+export type ButtonColor = "Green" | "Gold" | "Cobalt" | "Slate" | "Blue" | "Red" | "Purple"
 
 export type TabBar = {
 	root: Frame,
@@ -30,49 +30,15 @@ export type List = {
 
 local MoreKit = {}
 
+-- By the names these pages use: Blue is the light blue of a small action, Cobalt an unchosen tab's.
 MoreKit.PALETTES = {
-	Green = {
-		top = Color3.fromRGB(86, 232, 138),
-		mid = COLORS.Emerald,
-		deep = COLORS.EmeraldDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Emerald,
-	},
-	Gold = {
-		top = COLORS.GoldLight,
-		mid = COLORS.Gold,
-		deep = COLORS.AmberDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Gold,
-	},
-	Slate = {
-		top = COLORS.SlateLight,
-		mid = COLORS.Slate,
-		deep = COLORS.SlateDeep,
-		text = COLORS.OffWhite,
-		slice = SLICES.Buttons.Slate,
-	},
-	Blue = {
-		top = COLORS.CyanLight,
-		mid = COLORS.Cyan,
-		deep = COLORS.CyanDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Cyan,
-	},
-	Red = {
-		top = COLORS.CrimsonLight,
-		mid = COLORS.Crimson,
-		deep = COLORS.CrimsonDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Crimson,
-	},
-	Purple = {
-		top = COLORS.PurpleLight,
-		mid = COLORS.Purple,
-		deep = COLORS.PurpleDeep,
-		text = COLORS.White,
-		slice = SLICES.Buttons.Purple,
-	},
+	Green = SuperheroTheme.BUTTONS.Green,
+	Gold = SuperheroTheme.BUTTONS.Gold,
+	Cobalt = SuperheroTheme.BUTTONS.Cobalt,
+	Slate = SuperheroTheme.BUTTONS.Slate,
+	Blue = SuperheroTheme.BUTTONS.Cyan,
+	Red = SuperheroTheme.BUTTONS.Red,
+	Purple = SuperheroTheme.BUTTONS.Purple,
 } :: { [string]: SuperheroTheme.ButtonPalette }
 
 -- The picture each counter or measure shows with (quests and achievements).
@@ -243,14 +209,17 @@ function MoreKit.button(
 	})
 end
 
--- A row of tab buttons across `size`; the selected one is gold. `onSelect` gets the tab's index.
+-- A row of tab buttons across `size`; the selected one is gold, the others dark blue or `idle`. `onSelect` gets
+-- the tab's index.
 function MoreKit.tabBar(
 	parent: Instance,
 	labels: { string },
 	position: UDim2,
 	size: UDim2,
-	onSelect: (index: number) -> ()
+	onSelect: (index: number) -> (),
+	idle: ButtonColor?
 ): TabBar
+	local idleColor: ButtonColor = idle or "Cobalt"
 	local root = MoreKit.frame("Tabs", position, size, parent, 7)
 	local buttons: { SuperheroTheme.ArcadeButton } = {}
 	local dots: { ImageLabel } = {}
@@ -258,7 +227,7 @@ function MoreKit.tabBar(
 	local width = (1 - gap * (#labels - 1)) / #labels
 	local function choose(index: number)
 		for other, button in buttons do
-			button.setPalette(MoreKit.PALETTES[if other == index then "Gold" else "Slate"])
+			button.setPalette(MoreKit.PALETTES[if other == index then "Gold" else idleColor])
 		end
 	end
 	for index, text in labels do
@@ -268,7 +237,7 @@ function MoreKit.tabBar(
 			UDim2.fromScale((index - 1) * (width + gap), 0),
 			UDim2.fromScale(width, 1),
 			root,
-			"Slate",
+			idleColor,
 			8
 		)
 		button.root.Activated:Connect(function()

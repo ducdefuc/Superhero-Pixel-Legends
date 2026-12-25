@@ -44,13 +44,7 @@ local OPEN_TOP, OPEN_BOTTOM = Color3.fromRGB(72, 68, 152), Color3.fromRGB(36, 34
 -- Pixels kept free at a row's sides.
 local ROW_EDGE = 8
 
-local INSPECT_PALETTE: SuperheroTheme.ButtonPalette = {
-	top = Color3.fromRGB(94, 140, 255),
-	mid = COLORS.Cobalt,
-	deep = COLORS.CobaltDeep,
-	text = COLORS.White,
-	slice = UiIcons.Slices.Buttons.Cobalt,
-}
+local INSPECT_PALETTE = SuperheroTheme.BUTTONS.Cyan
 local CHALLENGE_PALETTE: SuperheroTheme.ButtonPalette = {
 	top = Color3.fromRGB(255, 192, 84),
 	mid = COLORS.Amber,

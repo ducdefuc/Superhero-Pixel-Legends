@@ -59,12 +59,7 @@ local BOSS_ACCENTS: { [string]: Color3 } = {
 	EmperorGodBoss = Color3.fromRGB(255, 196, 64),
 }
 
-local FIGHT_PALETTE: Theme.ButtonPalette = {
-	top = Color3.fromRGB(246, 86, 98),
-	mid = C.Crimson,
-	deep = C.CrimsonDeep,
-	text = C.White,
-}
+local FIGHT_PALETTE = Theme.BUTTONS.Red
 
 local function bossAccent(bossId: string): Color3
 	return BOSS_ACCENTS[bossId] or C.Gold
@@ -402,7 +397,7 @@ function Panel.configure(root: Frame, p: Party, data: Data.PlayerView, send: Sen
 				0.18,
 				0.186,
 				0.64,
-				if not open then P.AutoOff elseif selected then P.AutoOn else P.SpeedNormal,
+				Theme.difficultyButton(j, selected, open),
 				function()
 					if open then
 						send("Configure", boss.id, diff)
@@ -743,7 +738,7 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 			0.822,
 			if leader then 0.228 else 0.510,
 			0.150,
-			if mine or not represented[me] then P.AutoOff else P.AutoOn,
+			if not represented[me] then P.AutoOff elseif mine then P.SpeedNormal else P.AutoOn,
 			function()
 				send("Ready", not mine)
 			end
@@ -758,7 +753,7 @@ function Panel.lobby(root: Frame, p: Party, notice: string, send: Send, navigate
 				0.822,
 				0.265,
 				0.150,
-				if ready and not petNeeded then FIGHT_PALETTE else P.AutoOff,
+				if not ready or petNeeded then P.AutoOff elseif p.rematch then P.AutoOn else FIGHT_PALETTE,
 				function()
 					send("Start")
 				end

@@ -1177,20 +1177,21 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end,
 	})
 	raids = RaidsMenu.create(menuLayer, {
-		-- The LIMITED tab is the event's banner while it runs, and the menu opens on it.
-		recruit = function()
-			if summonMenu then
-				SummonMenu.open(summonMenu)
-				BattleHud.setActiveTab(hud, "Summon")
-			end
-		end,
-		shop = function()
-			openShop("Event", false)
-		end,
 		refill = function()
 			if shopMenu then
 				ShopMenu.buyRefill(shopMenu)
 			end
+		end,
+		buyTokens = function(packId: string)
+			if shopMenu then
+				ShopMenu.buyTokens(shopMenu, packId)
+			end
+		end,
+		tokenPrice = function(pack)
+			return if shopMenu then ShopMenu.tokenPrice(shopMenu, pack) else pack.price
+		end,
+		skinPrice = function()
+			return if shopMenu then ShopMenu.skinPrice(shopMenu, "EmperorGod") else nil
 		end,
 		refillPrice = function()
 			return if shopMenu then ShopMenu.refillPrice(shopMenu) else 0
@@ -1985,6 +1986,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if raids then
 				raids.data(view)
 			end
+			-- The LIMITED EVENT! button's red dot: a finished event quest is waiting.
+			LimitedButton.setNotify(view.doom ~= nil and view.doom.claimable > 0)
 			if storyMenu then
 				StoryMenu.setData(storyMenu, view)
 			end

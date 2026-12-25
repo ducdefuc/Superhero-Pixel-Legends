@@ -1844,7 +1844,7 @@ local function showReforge(page: GearPage, view: PlayerView, piece: GearSave)
 			GRADE_COLORS[target] or COLORS.White
 		)}` .. `   {colored(`{MenuKit.withCommas(view.ore)} ORE LEFT`, COLORS.Muted)}`
 		setButton(details.mainButton, "AUTO...", EMBER, false)
-		setButton(details.autoButton, "STOP", EMBER, true)
+		setButton(details.autoButton, "STOP", SuperheroTheme.BUTTONS.Red, true)
 		return
 	end
 	details.costText.Text = `{colored(MenuKit.withCommas(cost), if enough then COLORS.OffWhite else COLORS.CrimsonLight)} ORE`

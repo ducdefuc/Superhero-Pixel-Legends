@@ -150,10 +150,8 @@ local SOON_MAP = Color3.fromRGB(104, 100, 128)
 -- The black over a COMING SOON act: how clear it is, and its frame's duller steel.
 local BLACKOUT_CLEAR = 0.5
 local SOON_TRIM = Color3.fromRGB(140, 142, 154)
-local ENTER_PALETTE: SuperheroTheme.ButtonPalette =
-	{ top = Color3.fromRGB(255, 110, 116), mid = COLORS.Crimson, deep = COLORS.CrimsonDeep, text = COLORS.White }
-local LOOK_PALETTE: SuperheroTheme.ButtonPalette =
-	{ top = COLORS.SlateLight, mid = COLORS.Slate, deep = COLORS.SlateDeep, text = COLORS.OffWhite }
+local ENTER_PALETTE = SuperheroTheme.BUTTONS.Red
+local LOOK_PALETTE = SuperheroTheme.BUTTONS.Cyan
 
 local DIFFICULTY_COLORS: { [Difficulty]: Color3 } = {
 	Normal = COLORS.EmeraldLight,

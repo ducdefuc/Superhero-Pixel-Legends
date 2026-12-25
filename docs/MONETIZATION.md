@@ -71,7 +71,8 @@ The first buy of each pack is doubled, once per pack per player.
 |---|---|---|
 | +1 Auction Slot | One more Auction House listing slot, kept for good; bought again for each slot, up to 10 slots in all (1 free; the cap is a proposal). See `docs/AUCTION_HOUSE.md`, "Extra slots" | R$ 50 (owner, 2026-12-17) |
 | +3 SUPER LUCK fights | Emperor God's SUPER LUCK, 3 more wins at 50x the chance of Dr Demise (`EventOffers.REFILL`). A paid random item: not sold where those are restricted. **Off sale for now** (made 2026-12-25) | R$ 49 (owner) |
-| Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). **Off sale for now** (made 2026-12-25). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 4,999 (owner) |
+| Doom Token packs | 500, 3,000, 6,500 or 15,000 of the Emperor God event's own currency (`DoomTokens.PACKS`), while it runs. **Off sale for now** (made 2026-12-25). See `docs/EMPEROR_GOD.md`, "Doom Tokens" | R$ 49, 249, 499, 999 (owner) |
+| Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). **Off sale for now** (made 2026-12-25). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
 
 ### What Infinity Gems buy (proposal for the numbers)
 
@@ -90,6 +91,8 @@ The first buy of each pack is doubled, once per pack per player.
   sold (the server refuses too), and Infinity Gems still buy revives and Beat Floor. Every recruit
   shows each rarity's % odds before buying, with the luck pass counted. The owner declares paid
   random items in the experience questionnaire and tests with Studio's Player Emulator.
+  **Doom Crystals** count too (2026-12-25): they open for Doom Tokens, which are sold for Robux. Their odds are
+  always on the screen, and they stay closed where the rule above is true.
 - **Receipts**: `ProcessReceipt` follows ProfileStore's pattern: the purchase id goes into the save
   with what it gave, and `PurchaseGranted` is returned only after a save that holds it, so a crash
   can neither lose nor repeat a purchase.
@@ -232,11 +235,15 @@ changed on 2026-12-23 with its 20 a day (it had promised full pay and no daily l
 | Infinity Chest | 3747383635 |
 | Infinity Vault | 3747383659 |
 | +1 Auction Slot | 3747383675 |
-| Emperor God Skin (2026-12-25; this and the four below are off sale for now, and stay Unlisted) | 3751783026 |
+| Emperor God Skin (2026-12-25; this and the eight below are off sale for now, and stay Unlisted) | 3751783026 |
 | Gift: Emperor God Skin | 3751783096 |
 | Emperor God Bundle | 3751783099 |
 | Dr Demise | 3751783103 |
 | +3 Super Luck Fights | 3751783106 |
+| Doom Token Pouch | 3751895332 |
+| Doom Token Sack | 3751895377 |
+| Doom Token Chest | 3751895381 |
+| Doom Token Vault | 3751895384 |
 
 ## Batches
 

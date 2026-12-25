@@ -14,6 +14,7 @@ local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
+local RainbowEdge = require(script.Parent.Parent.UI.RainbowEdge)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 
 local COLORS = SuperheroTheme.COLORS
@@ -22,14 +23,6 @@ local SLICES = UiIcons.Slices
 -- An odds row's height as a share of its column's width, and the space between the two columns.
 local ROW_HEIGHT = 0.108
 local COLUMN_GAP = 14
-
-local INACTIVE: SuperheroTheme.ButtonPalette = {
-	top = COLORS.SlateLight,
-	mid = COLORS.Slate,
-	deep = COLORS.SlateDeep,
-	text = COLORS.OffWhite,
-	slice = SLICES.Buttons.Slate,
-}
 
 local SummonPanels = {
 	-- The tiers' button colors.
@@ -95,6 +88,8 @@ type OddsPanel = {
 	root: Frame,
 	gemTab: SuperheroTheme.ArcadeButton,
 	infinityTab: SuperheroTheme.ArcadeButton,
+	-- Its near-black look, while it's the chosen tab.
+	infinityEdge: RainbowEdge.RainbowEdge,
 	summary: TextLabel,
 	list: ScrollingFrame,
 	rows: { OddsRow },
@@ -347,7 +342,7 @@ local function buildOdds(page: Frame, panelScale: UIScale): OddsPanel
 		position = UDim2.fromScale(0.008, 0.022),
 		size = UDim2.fromScale(0.18, 0.13),
 		parent = body,
-		palette = INACTIVE,
+		palette = SuperheroTheme.BUTTONS.Cobalt,
 		zIndex = 7,
 	})
 	local infinityTab = SuperheroTheme.arcadeButton({
@@ -356,12 +351,16 @@ local function buildOdds(page: Frame, panelScale: UIScale): OddsPanel
 		position = UDim2.fromScale(0.194, 0.022),
 		size = UDim2.fromScale(0.20, 0.13),
 		parent = body,
-		palette = INACTIVE,
+		palette = SuperheroTheme.BUTTONS.Cobalt,
 		zIndex = 7,
 	})
 	local rainbow = Instance.new("UIGradient")
 	rainbow.Color = SummonPanels.RAINBOW
 	rainbow.Parent = infinityTab.label
+	local infinityEdge = RainbowEdge.create(infinityTab.face)
+	for _, gradient in infinityEdge.gradients do
+		gradient.Color = SummonPanels.RAINBOW
+	end
 
 	local summary = SuperheroTheme.text(
 		"Summary",
@@ -434,6 +433,7 @@ local function buildOdds(page: Frame, panelScale: UIScale): OddsPanel
 		root = root,
 		gemTab = gemTab,
 		infinityTab = infinityTab,
+		infinityEdge = infinityEdge,
 		summary = summary,
 		list = list,
 		rows = rows,
@@ -531,8 +531,9 @@ local function refreshOdds(panels: Panels, state: State)
 	local tier = shownTier(odds, state)
 	local infinity = tier == SummonConfig.INFINITY_BANNER
 	odds.infinityTab.root.Visible = not state.restricted
-	odds.gemTab.setPalette(if infinity then INACTIVE else SummonPanels.TIER_PALETTES[tier])
-	odds.infinityTab.setPalette(if infinity then SummonPanels.TIER_PALETTES[tier] else INACTIVE)
+	odds.gemTab.setPalette(if infinity then SuperheroTheme.BUTTONS.Cobalt else SuperheroTheme.BUTTONS.Gold)
+	odds.infinityTab.setPalette(if infinity then SuperheroTheme.BUTTONS.Black else SuperheroTheme.BUTTONS.Cobalt)
+	odds.infinityEdge.root.Visible = infinity
 
 	local limited = state.pool == "Event"
 	local event = SummonOdds.eventState(state.now)

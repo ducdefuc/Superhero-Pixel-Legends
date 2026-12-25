@@ -302,6 +302,27 @@ local UiIcons = {
 			MultiSell = "rbxassetid://112418133809046",
 		} :: { [string]: string },
 	},
+	-- The Emperor God event's Doom Tokens (tools/events/make_doom_art.py): the coin, the Doom Crystal whole,
+	-- cracked and about to burst (one size, so one swaps for the next), its shards and the Robux packs' piles.
+	Doom = {
+		Token = "rbxassetid://139864710490358",
+		Crystal = {
+			"rbxassetid://75145595894066",
+			"rbxassetid://98919075953005",
+			"rbxassetid://90088957890050",
+		},
+		Shards = {
+			"rbxassetid://111556892476107",
+			"rbxassetid://135940934824740",
+			"rbxassetid://97983263830430",
+		},
+		Packs = {
+			TokenPouch = "rbxassetid://74489432667502",
+			TokenSack = "rbxassetid://103417938699502",
+			TokenChest = "rbxassetid://83981503583863",
+			TokenVault = "rbxassetid://82932466282410",
+		} :: { [string]: string },
+	},
 	-- The 15 VIP crowns in one sheet, VIP 1 top-left and row by row (tools/ui/make_vip_crowns.py);
 	-- the client's UI/VipCrown shows one.
 	VipCrowns = { image = "rbxassetid://138134591909609", cell = Vector2.new(176, 144), columns = 5 },

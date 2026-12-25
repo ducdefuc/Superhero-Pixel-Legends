@@ -2,7 +2,7 @@
 -- Heroes > UPGRADE > ASCENSIONS (docs/ASCENSION.md): the player's heroes that ascend (Rare to
 -- Mythic), the ones ready to ascend first, then the ones still levelling (highest level first),
 -- then the ascended ones. Each row shows the hero, the name it ascends into and where it stands
--- (READY, LV 45 / 60 or ASCENDED). Tapping a row opens the hero's details on its ascended form,
+-- (an ASCEND button, LV 45 / 60 or ASCENDED). Tapping a row, or its ASCEND, opens the hero's details on its ascended form,
 -- where ASCEND is (HeroesMenu does that).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -87,6 +87,10 @@ local function row(list: AscensionsList, heroId: string, index: number, view: Pl
 	local hero = view.heroes[heroId]
 	local ascended = hero.ascended == true
 	local ready = not ascended and hero.level >= HeroStats.ASCEND_LEVEL
+	local function pick()
+		SoundPlayer.play("ui_click")
+		list.callbacks.onPick(heroId)
+	end
 	local button = Instance.new("TextButton")
 	button.Name = heroId
 	button.Text = ""
@@ -131,21 +135,33 @@ local function row(list: AscensionsList, heroId: string, index: number, view: Pl
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = MODAL_Z + 3 }
 	)
 	into.ZIndex = MODAL_Z + 3
-	local status = SuperheroTheme.text(
-		"Status",
-		if ascended then "ASCENDED" elseif ready then "READY" else `LV {hero.level} / {HeroStats.ASCEND_LEVEL}`,
-		if ascended then COLORS.PurpleLight elseif ready then COLORS.EmeraldLight else COLORS.Muted,
-		UDim2.fromScale(0.72, 0.25),
-		UDim2.fromScale(0.26, 0.5),
-		button,
-		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = MODAL_Z + 3 }
-	)
-	status.ZIndex = MODAL_Z + 3
+	if ready then
+		-- The details it opens have the ASCEND that spends the gems.
+		local ascend = SuperheroTheme.arcadeButton({
+			name = "Ascend",
+			text = "ASCEND",
+			position = UDim2.fromScale(0.985, 0.5),
+			size = UDim2.fromScale(0.2, 0.68),
+			anchor = Vector2.new(1, 0.5),
+			parent = button,
+			palette = SuperheroTheme.BUTTONS.Purple,
+			zIndex = MODAL_Z + 3,
+		})
+		ascend.root.Activated:Connect(pick)
+	else
+		local status = SuperheroTheme.text(
+			"Status",
+			if ascended then "ASCENDED" else `LV {hero.level} / {HeroStats.ASCEND_LEVEL}`,
+			if ascended then COLORS.PurpleLight else COLORS.Muted,
+			UDim2.fromScale(0.72, 0.25),
+			UDim2.fromScale(0.26, 0.5),
+			button,
+			{ align = Enum.TextXAlignment.Right, strokeThickness = 1.6, zIndex = MODAL_Z + 3 }
+		)
+		status.ZIndex = MODAL_Z + 3
+	end
 
-	button.Activated:Connect(function()
-		SoundPlayer.play("ui_click")
-		list.callbacks.onPick(heroId)
-	end)
+	button.Activated:Connect(pick)
 end
 
 local function refresh(list: AscensionsList)

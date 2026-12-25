@@ -63,7 +63,7 @@ end
 check(SkinDefinitions[SKIN].hero == HERO, "the skin isn't Dr Demise's")
 equal(him.hero, HERO, "who the hero offer gives")
 equal(him.skin, nil, "the hero offer's skin")
-equal(him.price, 4999, "Dr Demise's price")
+equal(him.price, 3999, "Dr Demise's price")
 equal(him.infinityGems + him.gems + him.ore + him.emblemTokens, 0, "what else Dr Demise comes with")
 check(not him.gift, "Dr Demise can be gifted")
 equal(skin.price, 699, "the skin's price")
@@ -260,7 +260,7 @@ for grade = 1, SummonConfig.MAX_GRADE do
 	gives(him, data, { grade = grade }, `Dr Demise again, +{grade}`)
 	equal(data.heroes[HERO].grade, grade, `his grade after buy {grade + 1}`)
 end
-gives(him, data, { infinityGems = 4999 }, "Dr Demise at the top grade")
+gives(him, data, { infinityGems = 3999 }, "Dr Demise at the top grade")
 equal(data.heroes[HERO].grade, SummonConfig.MAX_GRADE, "his grade past the top")
 Progress.normalize(data)
 check(data.heroes[HERO] ~= nil, "Dr Demise is gone after loading")

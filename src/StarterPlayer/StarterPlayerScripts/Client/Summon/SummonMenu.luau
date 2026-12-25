@@ -378,7 +378,7 @@ local function buildDeck(page: Frame): Deck
 		position = UDim2.fromScale(DECK.right - DECK.oddsWidth, DECK.rowTop),
 		size = UDim2.fromScale(DECK.oddsWidth, DECK.rowHeight),
 		parent = page,
-		palette = TAB_INACTIVE,
+		palette = SuperheroTheme.BUTTONS.Cyan,
 		zIndex = 22,
 	})
 	local hint = SuperheroTheme.text(
@@ -798,7 +798,7 @@ local function refresh(menu: SummonMenu)
 	-- SKIP needs the Skip Recruit Animation pass: without it the toggle says so and points at it.
 	if not Passes.has(view, "SkipReveal") then
 		menu.skipToggle.setText("SKIP ANIMATION: GET THE PASS")
-		menu.skipToggle.setPalette(TAB_ACTIVE)
+		menu.skipToggle.setPalette(SuperheroTheme.BUTTONS.Purple)
 	else
 		menu.skipToggle.setText(if menu.skipReveal then "SKIP ANIMATION: ON" else "SKIP ANIMATION: OFF")
 		menu.skipToggle.setPalette(if menu.skipReveal then SKIP_ON else SKIP_OFF)

@@ -300,7 +300,7 @@ function Menu.create(parent: Frame)
 				body,
 				name,
 				if name == "Bags" then "LOOT BAGS" else string.upper(name),
-				if tab == name then P.Summon else P.SpeedNormal,
+				if tab == name then Theme.BUTTONS.Gold else Theme.BUTTONS.Cobalt,
 				0.008 + (i - 1) * 0.154,
 				0.353,
 				0.145,
@@ -311,12 +311,12 @@ function Menu.create(parent: Frame)
 				end
 			)
 		end
-		button(body, "Prev", "<", P.AutoOff, 0.79, 0.353, 0.05, 0.076, function()
+		button(body, "Prev", "<", Theme.BUTTONS.Cobalt, 0.79, 0.353, 0.05, 0.076, function()
 			page = (page - 2) % pages + 1
 			render()
 		end)
 		label(body, "Page", `{page}/{pages}`, C.White, 0.844, 0.373, 0.091, 0.037)
-		button(body, "Next", ">", P.AutoOff, 0.94, 0.353, 0.05, 0.076, function()
+		button(body, "Next", ">", Theme.BUTTONS.Cobalt, 0.94, 0.353, 0.05, 0.076, function()
 			page = page % pages + 1
 			render()
 		end)
