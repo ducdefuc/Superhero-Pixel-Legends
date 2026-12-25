@@ -131,10 +131,10 @@ local function shine(parent: Instance, x: number, y: number, diameter: number)
 	end
 end
 
--- As big as RECRUIT (BattleLayout.SIDE_PICTURE), and clear of it and of the rows at the top right (ADMIN is the
--- lowest). While a limited event's button has its place, it goes under that one.
-local HEIGHT = 0.16
-local PLACE, LOW_PLACE = at(0.99, 0.35), at(0.99, 0.58)
+-- 20% smaller than RECRUIT (BattleLayout.SIDE_SCALE), and clear of it and of the rows at the top right (ADMIN is
+-- the lowest). While a limited event's button has its place, it goes under that one.
+local HEIGHT = 0.16 * BattleLayout.SIDE_SCALE
+local PLACE, LOW_PLACE = at(0.99, 0.335), at(0.99, 0.525)
 local function shortcut(hud: Frame)
 	local button = Instance.new("TextButton")
 	button.Name = "FreeHero"

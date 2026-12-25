@@ -104,11 +104,12 @@ end
 -- RECRUIT's height as a share of the screen's, and its orb's and its title's as shares of that.
 local RECRUIT_HEIGHT = 0.184
 BattleLayout.RECRUIT_ORB, BattleLayout.RECRUIT_TITLE = 0.62, 0.21
--- LIMITED EVENT! and FREE HERO, above it on the right, are as big as it is (owner, 2026-12-25): their picture is
--- as tall as its orb and their letters as tall as its title's. All shares of the screen's height.
-BattleLayout.SIDE_PICTURE = RECRUIT_HEIGHT * BattleLayout.RECRUIT_ORB
-BattleLayout.SIDE_TITLE = RECRUIT_HEIGHT * BattleLayout.RECRUIT_TITLE
-BattleLayout.SIDE_WIDTH = 0.195
+-- LIMITED EVENT! and FREE HERO, above it on the right, are 20% smaller than it is (owner, 2026-12-25): their
+-- picture next to its orb, and their letters next to its title's. All shares of the screen's height.
+BattleLayout.SIDE_SCALE = 0.8
+BattleLayout.SIDE_PICTURE = RECRUIT_HEIGHT * BattleLayout.RECRUIT_ORB * BattleLayout.SIDE_SCALE
+BattleLayout.SIDE_TITLE = RECRUIT_HEIGHT * BattleLayout.RECRUIT_TITLE * BattleLayout.SIDE_SCALE
+BattleLayout.SIDE_WIDTH = 0.195 * BattleLayout.SIDE_SCALE
 
 -- Between the top-right corner's buttons, on a screen `viewH` tall.
 local function cornerGap(viewH: number): number

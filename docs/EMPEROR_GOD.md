@@ -41,9 +41,10 @@ Everything marked **proposal** is Claude's and can change. The art (EG1) and the
     x1! to x10! again.
 20. **SUPER LUCK's small refill button says GET MORE,** not "+3 R$ 49"; Roblox's prompt shows the price. With no
     fights left, the big button still says "+3 FIGHTS R$ 49".
-21. **LIMITED EVENT! and FREE HERO are as big as RECRUIT:** the same height of picture and of letters.
+21. **LIMITED EVENT! and FREE HERO are 20% smaller than RECRUIT:** both the picture and the letters (the same size
+    was too big).
 22. **FREE HERO has no 0/2 under it.** Its window still shows it.
-23. **The + is beside the Infinity Gems,** not the gems, with the SHOP button's faint glow.
+23. **The + is beside the Infinity Gems,** not the gems, and the Infinity Gem has the SHOP button's faint glow.
 
 The sheet: `src/assets/Limited_Events/emperor_god.webp` (1536x1024, clear background). It cuts cleanly
 with `find_parts.py --alpha 128 --dilate 1`: 132 parts, all six poses whole. Divine heroes don't
@@ -322,8 +323,8 @@ They stay in the bag after the event, and can be traded and auctioned like any g
 - **The LIMITED look (2026-12-25):** `UI/Rainbow.luau` is the flowing rainbow, `UI/IdleSprite.luau` the living
   hero (the recruit banners use it too), and `Battle/LimitedButton.luau` the button. It shows by itself while
   `RaidsRules.eventBoss()` gives a boss; `LoyaltyReward`'s `setLowered` moves FREE HERO. The stamps (`kindStamp`)
-  come from the offer itself, RECRUIT's tag from `SummonOdds.eventState` (`BattleHud`). RECRUIT's size, which the
-  two buttons share, is in `BattleLayout` (`SIDE_PICTURE`, `SIDE_TITLE`), and the faint light on SHOP and the + is
+  come from the offer itself, RECRUIT's tag from `SummonOdds.eventState` (`BattleHud`). The two buttons' size,
+  next to RECRUIT's, is `SIDE_SCALE` in `BattleLayout`, and the faint light on SHOP and the Infinity Gem is
   `UI/ShopGlow.luau`. A new offer needs a
   look in `EventPage`'s LOOKS, a new event boss an icon in `LimitedButton`'s ICONS.
 - **Checks, in a playtest:** `verify_emperor_god_menus.luau` and `verify_emperor_god_receipts.luau` (Server; the
@@ -427,9 +428,9 @@ One batch a session. Each is tested in Studio before the next.
 The banner alone needs only EG1 and EG3, so it can go live before the rest if the owner wants it on
 2026-12-27.
 
-**The other checkout:** the `ui` worktree is adding 28 heroes and has open changes in `SpriteSheets`,
-`HeroDefinitions`, `HeroStats`, `BattleSim`, `BattleView` and `heroes.json`, which this event changes too.
-Merging the two will need care, best done between batches.
+**The 28 new heroes** were merged with this event on 2026-12-25 (57c54f7). All the event's check scripts pass on the
+merged game: odds 2,165, fight 1,149, skin 445, menus 325, art 271, scenes 195 ("pieces"), receipts 121, SUPER LUCK
+117 and PLAY 45.
 
 ## Status
 
@@ -444,4 +445,4 @@ Merging the two will need care, best done between batches.
 | EG5 | done 2026-12-24, not published: playable from PLAY, solo and in a party (with stand-ins); the shop shows both, not on sale. 170 menu, 103 receipt and 21 PLAY checks pass in Studio, and the earlier event, raid and shop checks still do. Seen at desktop size and in phone-sized frames. Two real clients, touch, a live server and real purchases aren't tested |
 | EG6 | done 2026-12-25, not published: every scene in its section above. 195 scene checks pass in Studio, and 53 on the real battle screen through a whole fight; the seven earlier event checks still pass. One video a scene, and the whole fight at 2x at desktop and phone size (a phone-sized frame). A real phone, two clients and a live server aren't tested. Not committed |
 | SUPER LUCK | done 2026-12-25, not published: the fourth difficulty, its 3 daily fights and the R$ 49 refill (its product exists, off sale), and the event off PLAY. In Studio 117 SUPER LUCK, 45 PLAY, 325 menu and 121 receipt checks pass, and the fight, raid and party checks still do. Seen at desktop and phone size. A real purchase, two clients and a live server aren't tested. Not committed |
-| EG7 | started 2026-12-25: the five products are on Roblox, off sale, and their ids are in `EventOffers.luau`. The menu check now expects those ids (325), receipts (121) and SUPER LUCK (117) pass with them, and the shop and the refill show their prices in a playtest. Left: putting them on sale (then checking they're Unlisted), icons, test purchases, the owner publishing before 2026-12-27 00:00 UTC. Not committed |
+| EG7 | started 2026-12-25: the five products are on Roblox, off sale, and their ids are in `EventOffers.luau`. The menu check now expects those ids (325), receipts (121) and SUPER LUCK (117) pass with them, and the shop and the refill show their prices in a playtest. Left: putting them on sale (then checking they're Unlisted), icons, test purchases, the owner publishing before 2026-12-27 00:00 UTC |

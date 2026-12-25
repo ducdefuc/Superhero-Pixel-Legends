@@ -26,8 +26,8 @@ local COLORS = SuperheroTheme.COLORS
 local POPUP_TIME = 1.15
 local POPUP_RISE = 0.055
 local LEVEL_UP_TIME = 1.65
--- How far the faint light around the + reaches (ShopGlow).
-local PLUS_GLOW_SPREAD = 0.12
+-- How far the faint light behind the Infinity Gem reaches (ShopGlow).
+local INFINITY_GLOW_SPREAD = 0.13
 
 export type PlayerHud = {
 	layer: Frame,
@@ -144,6 +144,7 @@ type CurrencyParts = {
 	infinityLabel: TextLabel,
 	infinityGradient: UIGradient,
 	infinityButton: TextButton,
+	infinityGlow: { Frame },
 	plusButton: SuperheroTheme.ArcadeButton,
 }
 
@@ -177,6 +178,18 @@ local function buildGemsPanel(
 	infinityButton.Size = UDim2.fromScale(0.34, 1)
 	infinityButton.ZIndex = 5
 	infinityButton.Parent = panel.body
+
+	-- The SHOP tile's faint light, behind the gem (owner, 2026-12-25).
+	local glowBox = Instance.new("Frame")
+	glowBox.Name = "InfinityGlow"
+	glowBox.BackgroundTransparency = 1
+	glowBox.AnchorPoint = Vector2.new(0.5, 0.5)
+	glowBox.Position = UDim2.fromScale(0.16, 0.5)
+	glowBox.Size = UDim2.fromScale(0.5, 0.5)
+	glowBox.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	glowBox.ZIndex = 5
+	glowBox.Parent = infinityButton
+	local infinityGlow = ShopGlow.add(glowBox, INFINITY_GLOW_SPREAD, true)
 
 	local infinityIcon = SuperheroTheme.icon(
 		"InfinityIcon",
@@ -264,6 +277,7 @@ local function buildGemsPanel(
 			infinityLabel = infinityLabel,
 			infinityGradient = infinityGradient,
 			infinityButton = infinityButton,
+			infinityGlow = infinityGlow,
 			plusButton = plusButton,
 		}
 end
@@ -300,14 +314,13 @@ function PlayerHud.create(layer: Frame): PlayerHud
 		viewH = initial.viewH,
 	}
 
-	local plusGlow = ShopGlow.add(currency.plusButton.root, PLUS_GLOW_SPREAD)
 	local rainbowDrift = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		-- The Infinity Gem count's rainbow drifts across it.
 		if gemsPanel.root.Visible then
 			rainbowDrift = (rainbowDrift + dt * 0.25) % 1
 			currency.infinityGradient.Offset = Vector2.new(rainbowDrift * 2 - 1, 0)
-			ShopGlow.step(plusGlow, os.clock())
+			ShopGlow.step(currency.infinityGlow, os.clock())
 		end
 	end)
 

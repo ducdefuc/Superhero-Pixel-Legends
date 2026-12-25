@@ -2,7 +2,7 @@
 -- The LIMITED EVENT! button on the right of the battle, there only while a limited event with a boss runs
 -- (RaidsRules.eventBoss): the event's icon over turning rainbow rays, and how long is left. A tap opens the
 -- event's screen. FREE HERO, whose place it takes, moves under it meanwhile (`onShown`). Its picture and letters
--- are as big as RECRUIT's (BattleLayout.SIDE_PICTURE).
+-- are 20% smaller than RECRUIT's (BattleLayout.SIDE_SCALE).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -26,7 +26,7 @@ local ICONS: { [string]: string } = { EmperorGodBoss = "MaskOfTheEmperorGod" }
 -- Rainbows a second, and seconds between two hops.
 local FLOW, HOP_EVERY = 0.3, 2.6
 -- The button's height, as a share of the screen's.
-local HEIGHT = 0.212
+local HEIGHT = 0.212 * BattleLayout.SIDE_SCALE
 
 local LimitedButton = {}
 
@@ -53,7 +53,7 @@ function LimitedButton.create(hud: Frame, onOpen: (bossId: string) -> (), onShow
 	button.AnchorPoint = Vector2.new(1, 0.5)
 	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	button.Size = at(BattleLayout.SIDE_WIDTH, HEIGHT)
-	button.Position = at(0.99, 0.356)
+	button.Position = at(0.99, 0.337)
 	button.ZIndex = 6
 	button.Visible = false
 	button.Parent = hud
@@ -92,7 +92,8 @@ function LimitedButton.create(hud: Frame, onOpen: (bossId: string) -> (), onShow
 		zIndex = 10,
 	})
 	event.Rotation = -4
-	local plate = MoreKit.frame("Clock", at(0.115, 0.856), at(0.77, 0.142), art, 9)
+	-- A little bigger next to the rest, so it can be read on a phone.
+	local plate = MoreKit.frame("Clock", at(0.06, 0.85), at(0.88, 0.165), art, 9)
 	plate.BackgroundTransparency = 0
 	plate.BackgroundColor3 = C.Ink
 	Theme.corner(plate, 4)
