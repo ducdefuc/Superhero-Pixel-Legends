@@ -589,7 +589,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	local raidContacts: { [number]: number } = {}
 	-- Hits of this step whose art is on its way, by target (UltimateCatalog.LANDS), and attacks that
 	-- something caught, by attacker (the FighterProc's cue: ArmorHit, WrongDoor or WallBlock).
-	local artLands: { [number]: { source: number?, delay: number } } = {}
+	-- (`hold`: the art itself says when, UltimateCatalog.holdFor.)
+	local artLands: { [number]: { source: number?, delay: number, hold: ((land: () -> ()) -> ())? } } = {}
 	local caught: { [number]: string } = {}
 	-- How long a finale's hits of this step wait for its art, by hero (UltimateCatalog.FINALES).
 	local finales: { [number]: number } = {}
@@ -2988,7 +2989,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				SoundPlayer.play("hit_normal", { volume = 0.6 })
 				landHit()
 			end)
-			if lands.delay > 0 then
+			if lands.hold then
+				lands.hold(show)
+			elseif lands.delay > 0 then
 				task.delay(lands.delay, show)
 			else
 				show()
@@ -5354,6 +5357,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				end
 			end,
 			shot = if from then FighterView.effect(from) else nil,
+			look = function(): FighterScene.Look?
+				local target = fighters[targets[1]]
+				return if target then FighterView.look(target) else nil
+			end,
 		}
 	end
 
@@ -5665,6 +5672,10 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				SceneClock.run(speed, function()
 					lasting.update(effectLayer, groundLayer, context)
 				end)
+				local from = if event.origin then fighters[event.origin] else nil
+				if lands and from then
+					artLands[event.target].hold = UltimateCatalog.holdFor(event.cue, effectLayer, from.root)
+				end
 				if not UltimateCatalog.SILENT[event.cue] then
 					SoundPlayer.playUltimateHit(ultimateOf(hero).kind, event.count or 1)
 				end
@@ -5676,23 +5687,6 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 					FighterView.fade(target, 0.94, 0.33)
 				elseif event.cue == "PortalReturn" then
 					FighterView.fade(target, 0, 0.2)
-				elseif event.cue == "Shade" then
-					local pose = FighterView.poseImage(target, "Attack")
-					if pose then
-						local shade = FighterScene.holder(effectLayer, "Shade", 4.1)
-						local ghost = FighterScene.flyer(shade, pose, FighterView.feet(target))
-						ghost.picture.ImageColor3 = Color3.fromRGB(54, 255, 124)
-						ghost.picture.ImageTransparency = 0.32
-						ghost.picture.ImageRectOffset += Vector2.new(ghost.picture.ImageRectSize.X, 0)
-						ghost.picture.ImageRectSize =
-							Vector2.new(-ghost.picture.ImageRectSize.X, ghost.picture.ImageRectSize.Y)
-						FighterScene.tween(
-							ghost.frame,
-							0.48,
-							{ Position = ghost.frame.Position - UDim2.fromScale(0, 0.15) }
-						)
-						FighterScene.fade(ghost.picture, 0.49, 3.43)
-					end
 				end
 				local pieces = FighterView.ultimatePieces(hero)
 				-- Raid gear can trigger these on a hero with no matching art of its own.

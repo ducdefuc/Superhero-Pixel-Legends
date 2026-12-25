@@ -445,12 +445,12 @@ function RewardsProgress.redeem(data: SaveData, text: string, now: number): (Rew
 		return nil, "THAT CODE DOESN'T EXIST"
 	elseif entry.expires and now > entry.expires then
 		return nil, "THAT CODE HAS EXPIRED"
-	elseif table.find(data.rewards.codes, code) then
+	elseif table.find(data.rewards.codes, entry.savedAs or code) then
 		return nil, "YOU ALREADY USED THAT CODE"
 	elseif entry.minLevel and data.level < entry.minLevel then
 		return nil, `REACH LEVEL {entry.minLevel} TO USE THAT CODE`
 	end
-	table.insert(data.rewards.codes, code)
+	table.insert(data.rewards.codes, entry.savedAs or code)
 	RewardsProgress.grant(data, entry.reward)
 	return entry.reward, ""
 end
@@ -489,7 +489,8 @@ function RewardsProgress.view(data: SaveData, now: number): RewardsView
 	local codes: { { code: string, used: boolean } } = {}
 	for code, entry in RewardCodes do
 		if entry.expires == nil or now <= entry.expires then
-			table.insert(codes, { code = code, used = table.find(rewards.codes, code) ~= nil })
+			local used = table.find(rewards.codes, entry.savedAs or code) ~= nil
+			table.insert(codes, { code = code, used = used })
 		end
 	end
 	table.sort(codes, function(a, b)

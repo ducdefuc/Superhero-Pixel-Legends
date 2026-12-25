@@ -8,9 +8,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
+local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
+local GearTypes = require(ReplicatedStorage.Features.Gear.GearTypes)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local LeaderboardConfig = require(script.Parent.LeaderboardConfig)
 local PetDefinitions = require(ReplicatedStorage.Features.Pets.PetDefinitions)
+local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
 local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 
@@ -42,8 +45,18 @@ export type Card = {
 	seen: number,
 }
 
--- What a row's picture and name need from a card.
-export type RowHero = { heroId: string, ascended: boolean?, skin: string?, level: number, grade: number }
+-- A hero as a row shows it: its picture and name, and its build (levels, emblem and worn gear by slot).
+export type RowPiece = { gearId: string, quality: number, level: number }
+export type RowHero = {
+	heroId: string,
+	ascended: boolean?,
+	skin: string?,
+	level: number,
+	grade: number,
+	bondLevel: number,
+	emblem: string?,
+	gear: { [GearTypes.Slot]: RowPiece },
+}
 
 -- A row as the page gets it. Without a name its card isn't in (yet).
 export type RowView = {
@@ -230,15 +243,23 @@ end
 -- The strongest hero for a row, on the HERO board.
 local function rowHero(boardId: string, card: Card?): RowHero?
 	local hero = if card and boardId == "Hero" then card.hero else nil
-	return if hero
-		then {
-			heroId = hero.heroId,
-			ascended = hero.ascended,
-			skin = hero.skin,
-			level = hero.level,
-			grade = hero.grade,
-		}
-		else nil
+	if hero == nil then
+		return nil
+	end
+	local gear: { [GearTypes.Slot]: RowPiece } = {}
+	for slot, piece in GearStats.worn(hero.gear, hero.heroId) do
+		gear[slot] = { gearId = piece.gearId, quality = piece.quality, level = piece.level }
+	end
+	return {
+		heroId = hero.heroId,
+		ascended = hero.ascended,
+		skin = hero.skin,
+		level = hero.level,
+		grade = hero.grade,
+		bondLevel = hero.bondLevel,
+		emblem = hero.emblem,
+		gear = gear,
+	}
 end
 
 -- The rows from place `from` of a board, for the player `userId` whose own score on it is `score`
@@ -315,6 +336,21 @@ local function cleanHero(raw: any): PlayerDataTypes.CardHero?
 	}
 end
 
+-- A stored picture, or if it has none (cards from before everyone had one, or whose hero left the
+-- game) the first hero on the card's team, or the picture of a player without heroes.
+local function cleanIcon(raw: any, lead: PlayerDataTypes.CardHero?): PlayerDataTypes.CardIcon
+	if typeof(raw) == "table" and typeof(raw.heroId) == "string" and HeroDefinitions[raw.heroId] then
+		return {
+			heroId = raw.heroId,
+			ascended = if raw.ascended == true then true else nil,
+			skin = Skins.valid(raw.heroId, raw.skin),
+		}
+	elseif lead then
+		return { heroId = lead.heroId, ascended = lead.ascended, skin = lead.skin }
+	end
+	return { heroId = PlayerDataConfig.DEFAULT_ICON_HERO }
+end
+
 -- A card as read from the DataStore, or nil if it's no good. Cards can be old: heroes, gear and pets
 -- that have left the game since are taken out, so the page never meets one.
 function LeaderboardRules.cleanCard(raw: any): Card?
@@ -333,7 +369,6 @@ function LeaderboardRules.cleanCard(raw: any): Card?
 		end
 	end
 	local pet = player.pet
-	local icon = player.icon
 	local vip = whole(player.vip, 1000)
 	return {
 		player = {
@@ -345,15 +380,7 @@ function LeaderboardRules.cleanCard(raw: any): Card?
 			bestWave = whole(player.bestWave, MAX_SCORE),
 			raidsWon = whole(player.raidsWon, MAX_SCORE),
 			playtime = whole(player.playtime, MAX_SCORE),
-			icon = if typeof(icon) == "table"
-					and typeof(icon.heroId) == "string"
-					and HeroDefinitions[icon.heroId]
-				then {
-					heroId = icon.heroId,
-					ascended = if icon.ascended == true then true else nil,
-					skin = Skins.valid(icon.heroId, icon.skin),
-				}
-				else nil,
+			icon = cleanIcon(player.icon, team[1]),
 			team = team,
 			pet = if typeof(pet) == "table"
 					and typeof(pet.petId) == "string"

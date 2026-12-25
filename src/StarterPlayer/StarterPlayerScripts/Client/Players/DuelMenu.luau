@@ -378,7 +378,8 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 	local shielded: number? = nil
 	-- Hits of this step whose art is on its way, by target (UltimateCatalog.LANDS), and attacks that
 	-- something caught, by attacker (the FighterProc's cue: ArmorHit, WrongDoor or WallBlock).
-	local artLands: { [number]: { source: number?, delay: number } } = {}
+	-- (`hold`: the art itself says when, UltimateCatalog.holdFor.)
+	local artLands: { [number]: { source: number?, delay: number, hold: ((land: () -> ()) -> ())? } } = {}
 	local caught: { [number]: string } = {}
 	-- How long a finale's hits of this step wait for its art, by hero (UltimateCatalog.FINALES).
 	local finales: { [number]: number } = {}
@@ -1479,7 +1480,9 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 				Sound.play("hit_normal", { volume = 0.6 })
 				landHit()
 			end)
-			if lands.delay > 0 then
+			if lands.hold then
+				lands.hold(show)
+			elseif lands.delay > 0 then
 				task.delay(lands.delay, show)
 			else
 				show()
@@ -1732,6 +1735,10 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 					end
 				end,
 				shot = if from then Fighter.effect(from) else nil,
+				look = function(): FighterScene.Look?
+					local target = views[targets[1]]
+					return if target then Fighter.look(target) else nil
+				end,
 			}
 	end
 
@@ -1842,6 +1849,10 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 			elseif hero and target and lasting then
 				local layer, floor, context = laterOf(hero, e.cue, { e.target }, e.count, e.origin)
 				lasting.update(layer, floor, context)
+				local from = if e.origin then views[e.origin] else nil
+				if lands and from then
+					artLands[e.target].hold = UltimateCatalog.holdFor(e.cue, layer, from.root)
+				end
 				if not UltimateCatalog.SILENT[e.cue] then
 					Sound.playUltimateHit(ultimateOf(hero).kind, e.count or 1)
 				end
@@ -1856,23 +1867,6 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 					Fighter.fade(target, 0.94, 0.33)
 				elseif e.cue == "PortalReturn" then
 					Fighter.fade(target, 0, 0.2)
-				elseif e.cue == "Shade" then
-					local pose = Fighter.poseImage(target, "Attack")
-					if pose then
-						local shadeHolder = FighterScene.holder(effects, "Shade", 4.1)
-						local ghost = FighterScene.flyer(shadeHolder, pose, Fighter.feet(target))
-						ghost.picture.ImageColor3 = Color3.fromRGB(54, 255, 124)
-						ghost.picture.ImageTransparency = 0.32
-						ghost.picture.ImageRectOffset += Vector2.new(ghost.picture.ImageRectSize.X, 0)
-						ghost.picture.ImageRectSize =
-							Vector2.new(-ghost.picture.ImageRectSize.X, ghost.picture.ImageRectSize.Y)
-						FighterScene.tween(
-							ghost.frame,
-							0.48,
-							{ Position = ghost.frame.Position - UDim2.fromScale(0, 0.15) }
-						)
-						FighterScene.fade(ghost.picture, 0.49, 3.43)
-					end
 				end
 				local pieces = Fighter.ultimatePieces(hero)
 				if e.cue == "OpenSource" then

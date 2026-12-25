@@ -5299,6 +5299,9 @@ local function tickRange(battle: Battle, dt: number, events: { BattleEvent })
 					cue(hero, unit, "Boulder")
 					dealDamage(battle, hero, unit, rollDamage(battle, hero, power), false, true, events)
 				end
+			else
+				-- (Only for the screen: the shade is spent.)
+				cue(hero, unit, "ShadeGone")
 			end
 		elseif servant.timer <= TIMER_DONE and (not power or (unit.turned and canAct(unit))) then
 			for _, victim in byPlace(enemiesInReach(battle)) do

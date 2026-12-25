@@ -58,6 +58,21 @@ export type Hit = {
 
 export type Flyer = { frame: Frame, picture: ImageLabel }
 
+-- What it takes to draw a fighter again as a copy that fights on its own (a fallen enemy's shade,
+-- FallenShades): its poses at the size it stands at, the way they face (1 right, -1 left), and what it
+-- attacks with: up close, with a shot, or with a bolt down onto its enemy.
+export type Look = {
+	idle: { Pose },
+	attack: Pose,
+	faces: number,
+	width: number,
+	height: number,
+	style: "Melee" | "Shot" | "Bolt",
+	effect: Piece?,
+	-- Whether the fighter itself is still up.
+	standing: () -> boolean,
+}
+
 export type Scene = {
 	hand: string?,
 	-- The skin the hero wears, for a scene with colors of its own (its pieces are the skin's already).
@@ -146,6 +161,8 @@ export type Later = {
 	strike: () -> (),
 	-- What the attacker it came from shoots with, if it shoots (No-Fly Zone).
 	shot: Piece?,
+	-- The first fighter it happens to, to draw it again (Army of Hel). Nil for one without art.
+	look: (() -> Look?)?,
 }
 
 local FighterScene = {}

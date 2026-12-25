@@ -7,6 +7,8 @@ local AdminConfig = {
 	-- every player gets it, as Studio's playtests are only the developers'.
 	USER_IDS = {
 		[1357751905] = true,
+		-- JoyousColumpus, the co-owner (owner, 2026-12-25).
+		[243799076] = true,
 	} :: { [number]: boolean },
 
 	-- What admin mode's save holds, and what MAX ALL fills it back up to: enough to summon, hatch

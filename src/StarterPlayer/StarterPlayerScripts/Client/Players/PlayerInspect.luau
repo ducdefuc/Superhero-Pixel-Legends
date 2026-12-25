@@ -2,9 +2,12 @@
 -- Read-only inspection. The PLAYERS snapshot is the only source of owned items
 -- and bonuses, even when the viewer owns a copy of the same hero or gear.
 -- Gear has a page of its own (GearDetails) in a bigger window; heroes, emblems and pets share one layout.
+-- Under a hero's picture are the gear and emblem it wears: tapping one opens its page, and BACK returns.
 local Features = game:GetService("ReplicatedStorage").Features
 local Emblems = require(Features.Emblems.EmblemDefinitions)
 local EmblemStats = require(Features.Emblems.EmblemStats)
+local GearConfig = require(Features.Gear.GearConfig)
+local GearStats = require(Features.Gear.GearStats)
 local GearTypes = require(Features.Gear.GearTypes)
 local Heroes = require(Features.Heroes.HeroDefinitions)
 local HeroStats = require(Features.Heroes.HeroStats)
@@ -24,6 +27,7 @@ local AbilitySwitch = require(Client.Heroes.AbilitySwitch)
 local TeamUpModal = require(Client.Heroes.TeamUpModal)
 local StatsPanel = require(Client.Heroes.StatsPanel)
 local GearDetails = require(script.Parent.GearDetails)
+local ItemTile = require(Client.UI.ItemTile)
 local Kit = require(Client.UI.MenuKit)
 local Theme = require(Client.UI.SuperheroTheme)
 local StatusTip = require(Client.UI.StatusTip)
@@ -124,6 +128,47 @@ function PlayerInspect.create(parent: Frame): Inspector
 	local title = label(content, "Name", C.White, at(0.36, 0.035), at(0.615, 0.11))
 	local meta = label(content, "Meta", C.CyanLight, at(0.36, 0.16), at(0.615, 0.062))
 
+	-- What the hero wears: a tile for each gear slot, then its emblem. `turnTo` opens a tile's page.
+	local worn = Kit.frame("Worn", C.Ink, at(0.025, 0.832), at(0.30, 0.122), content)
+	worn.BackgroundTransparency = 1
+	worn.ZIndex = 6
+	local wornLine = Instance.new("UIListLayout")
+	wornLine.FillDirection = Enum.FillDirection.Horizontal
+	wornLine.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	wornLine.HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween
+	wornLine.SortOrder = Enum.SortOrder.LayoutOrder
+	wornLine.Parent = worn
+	local turnTo: (target: Target, from: Target?) -> boolean
+	-- The pages of the tiles and of the hero they belong to, set by showHero.
+	local pages: { [string]: Target? } = {}
+	local heroTarget: Target? = nil
+	local function wornTile(name: string, order: number): ItemTile.ItemTile
+		local tile = ItemTile.create(name, at(0, 0), at(1, 1), worn, 7)
+		tile.root.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		tile.root.LayoutOrder = order
+		local button = Kit.blankButton("Inspect", C.White, at(0, 0), at(1, 1), tile.root)
+		button.BackgroundTransparency = 1
+		button.ZIndex = 11
+		button.MouseEnter:Connect(function()
+			button.BackgroundTransparency = if pages[name] then 0.9 else 1
+		end)
+		button.MouseLeave:Connect(function()
+			button.BackgroundTransparency = 1
+		end)
+		button.Activated:Connect(function()
+			local page = pages[name]
+			if page then
+				turnTo(page, heroTarget)
+			end
+		end)
+		return tile
+	end
+	local gearTiles: { [string]: ItemTile.ItemTile } = {}
+	for index, slot in GearConfig.SLOTS do
+		gearTiles[slot] = wornTile(slot, index)
+	end
+	local emblemTile = wornTile("Emblem", #GearConfig.SLOTS + 1)
+
 	-- Keep the skill tabs and the full stat sheet alive across list refreshes.
 	local heroPage = Kit.frame("Hero", C.Ink, at(0.36, 0.26), at(0.615, 0.69), content)
 	heroPage.BackgroundTransparency = 1
@@ -206,7 +251,15 @@ function PlayerInspect.create(parent: Frame): Inspector
 		for _, part in shared do
 			part.Visible = not gear
 		end
-		heroPage.Visible = kind == "HERO"
+		local hero = kind == "HERO"
+		heroPage.Visible = hero
+		-- A hero's picture is a little shorter, for the tiles of what it wears under it.
+		worn.Visible = hero
+		stage.Size = at(0.30, if hero then 0.565 else 0.65)
+		caption.Position = at(0.02, if hero then 0.698 else 0.795)
+		caption.Size = at(0.31, if hero then 0.062 else 0.071)
+		sub.Position = at(0.02, if hero then 0.768 else 0.886)
+		sub.Size = at(0.31, if hero then 0.045 else 0.057)
 		if gear or heroPage.Visible then
 			for _, block in effects do
 				block.row.Visible = false
@@ -259,6 +312,15 @@ function PlayerInspect.create(parent: Frame): Inspector
 		values[2].Text = Kit.withCommas(sheet.maxHp)
 		values[3].Text = Kit.withCommas(sheet.attack)
 		StatsPanel.show(stats, id, sheet, hero.grade, power, hero.ascended)
+		heroTarget = { heroId = id }
+		local pieces = GearStats.worn(hero.gear, id)
+		for _, slot in GearConfig.SLOTS do
+			local piece = pieces[slot]
+			gearTiles[slot].showGear(piece)
+			pages[slot] = if piece then { heroId = id, pieceId = piece.id } else nil
+		end
+		emblemTile.showEmblem(hero.emblem)
+		pages.Emblem = if hero.emblem then { heroId = id, emblem = hero.emblem } else nil
 		if switch.definition ~= def or switch.ascended ~= (hero.ascended == true) then
 			AbilitySwitch.show(switch, id, hero.ascended, team)
 		end
@@ -320,9 +382,12 @@ function PlayerInspect.create(parent: Frame): Inspector
 	local data: Data.PlayerCard? = nil
 	local selected: Target? = nil
 	local selectedOwner: number? = nil
+	-- The hero's page that a tile's page was opened from: BACK returns to it.
+	local before: Target? = nil
 
 	local function close()
 		selected = nil
+		before = nil
 		selectedOwner = nil
 		StatsPanel.close(stats)
 		if modal.shade.Visible then
@@ -333,7 +398,11 @@ function PlayerInspect.create(parent: Frame): Inspector
 	modal.closeButton.root.Activated:Connect(close)
 	modal.shade.Activated:Connect(close)
 	if modal.backButton then
-		modal.backButton.root.Activated:Connect(close)
+		modal.backButton.root.Activated:Connect(function()
+			if before == nil or not turnTo(before) then
+				close()
+			end
+		end)
 	end
 
 	-- Follow identities rather than team positions or slots. If a copy is
@@ -376,24 +445,32 @@ function PlayerInspect.create(parent: Frame): Inspector
 		return false
 	end
 
+	-- Shows a page of the card, opened from the page `from` (nil: from outside). Whether it could.
+	function turnTo(target: Target, from: Target?): boolean
+		local card = data
+		if not card then
+			return false
+		end
+		art.ImageRectOffset = Vector2.zero
+		art.ImageRectSize = Vector2.zero
+		art.ResampleMode = Enum.ResamplerMode.Pixelated
+		switch.side = "Ultimate"
+		switch.definition = nil
+		if not render(card, target) then
+			return false
+		end
+		selected = target
+		selectedOwner = card.userId
+		before = from
+		modal.shade.Visible = true
+		SoundPlayer.play("ui_click")
+		return true
+	end
+
 	return {
 		close = close,
 		open = function(target: Target)
-			local card = data
-			if not card then
-				return
-			end
-			art.ImageRectOffset = Vector2.zero
-			art.ImageRectSize = Vector2.zero
-			art.ResampleMode = Enum.ResamplerMode.Pixelated
-			switch.side = "Ultimate"
-			switch.definition = nil
-			if render(card, target) then
-				selected = target
-				selectedOwner = card.userId
-				modal.shade.Visible = true
-				SoundPlayer.play("ui_click")
-			end
+			turnTo(target)
 		end,
 		update = function(card: Data.PlayerCard)
 			local target = selected

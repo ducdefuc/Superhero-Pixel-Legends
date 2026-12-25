@@ -1000,7 +1000,7 @@ and its own replays. Fields give late arrivals only their remaining duration.
 | AR3 | Flame Hero | Firestorm burns on three touches before the tornadoes merge. | Wildfire spreads one place every six seconds. |
 | AR3 | Green Imp | Hallow Overlord drops fifteen bombs and leaves a four-second poison field. | Glider Swoop hits the weakest enemy. |
 | AR4 | Conqueror | Temporal Echo stops time and replays four seconds of hits at 35%. | Time Slip stops the strongest enemy. |
-| AR4 | Hellene | Army of Hel raises fallen enemies as shades and finishes with a sword strike. | Thorn Crown applies Moonless below half HP. |
+| AR4 | Hellene | Army of Hel raises fallen enemies as shades and finishes with a sword strike. A shade is a green copy of the enemy that fell, drawn from its own sheet: it crouches, dashes in (or shoots, if it's ranged), hits as the damage number lands, and glides home (`FallenShades`, 2026-12-25; it used to be one still picture). In a duel no hero rises: the rule only covers enemies. | Thorn Crown applies Moonless below half HP. |
 | AR4 | Mad Robot | Legion of Ultron fires twelve drone rays and one concentrated blast. | Learning Machine empowers one shot after an ally casts. |
 | AR4 | Storm Mutant | Tempest strikes eleven times in five seconds, slows enemies and grants Haste. | Storm Front strikes once per second for the first five seconds of each wave. |
 | AR4 | Metal Surfer | Comet Run dives three times before a board crosses the screen twice. | Mark for Galactus breaks armor on the strongest survivor. |

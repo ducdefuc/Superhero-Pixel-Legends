@@ -53,6 +53,13 @@ Every number is already in the save, so players start with what they've earned.
 - **Right, middle:** places 4 to 100 in a scrolling list: rank, picture, name, number. The picture is
   the player's own, with the VIP border and crown they picked (`UI/PlayerPortrait`). On the HERO board it's the hero, with its name, rarity frame and
   grade.
+- **The HERO board shows the hero's whole build** (the owner, 2026-12-25: "show everything that that
+  hero has as unique, item, emblem bond level etc"): its level, Bond level, three gear slots and
+  emblem (`UI/ItemTile`, the player card's tile), on the podium, the rows and your own row. A slot
+  with nothing in it is a dim tile. Tapping the hero shows the same under its picture
+  (`Players/PlayerInspect`), and tapping a tile there opens that piece or emblem; BACK returns to the
+  hero. The rows get it from the stored card (`LeaderboardRules.RowHero`), so it's from the player's
+  last visit.
 - **Bottom:** your own row, always in view. Your row in the list is highlighted too.
 - **States:** LOADING, an empty board (BE THE FIRST!), and COULDN'T LOAD with TRY AGAIN. If a board
   that's already showing can't be read again, the old rows stay and a line says so.

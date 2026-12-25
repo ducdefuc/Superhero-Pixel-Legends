@@ -23,6 +23,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local BattleLayout = require(script.Parent.BattleLayout)
+local FighterScene = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
 
 type FighterInfo = BattleTypes.FighterInfo
@@ -1401,6 +1402,45 @@ function FighterView.poseImage(
 		rectOffset = if mirrored then offset + Vector2.new(cell.X, 0) else offset,
 		rectSize = if mirrored then Vector2.new(-cell.X, cell.Y) else cell,
 		size = UDim2.fromScale(size.X, size.Y),
+	}
+end
+
+-- The fighter's look for a copy that fights on its own (FighterScene.Look), nil for one without art.
+function FighterView.look(view: FighterView): FighterScene.Look?
+	local art = view.art
+	if art == nil then
+		return nil
+	end
+	local cell = art.cellSize
+	local width = view.root.Size.X.Scale
+	-- As big as it stands there: a cell against the body box, as in makeSprite.
+	local size = UDim2.fromScale(cell.X / art.bodySize.X * width, cell.Y / art.bodySize.Y * view.height)
+	local function pose(frame: number): FighterScene.Pose
+		local image, offset = frameRect(art, frame)
+		return {
+			image = image,
+			rectOffset = if view.mirrored then offset + Vector2.new(cell.X, 0) else offset,
+			rectSize = if view.mirrored then Vector2.new(-cell.X, cell.Y) else cell,
+			size = size,
+		}
+	end
+	local idle = {}
+	for _, frame in art.idle do
+		table.insert(idle, pose(frame))
+	end
+	local shoots = view.attackEffect == "Projectile" or (view.attackEffect == nil and view.info.ranged)
+	return {
+		idle = idle,
+		attack = pose(art.attack),
+		-- Heroes' sheets face right and enemies' left.
+		faces = if view.info.side == "Hero" and not view.mirrored then 1 else -1,
+		width = width,
+		height = view.height,
+		style = if shoots then "Shot" elseif view.info.ranged then "Bolt" else "Melee",
+		effect = FighterView.effect(view),
+		standing = function(): boolean
+			return view.alive
+		end,
 	}
 end
 

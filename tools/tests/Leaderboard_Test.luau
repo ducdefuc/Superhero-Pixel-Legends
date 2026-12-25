@@ -355,13 +355,37 @@ return function(t)
 		same("the hero left", clean.player.team[1].heroId, hero)
 		same("gear", #clean.player.team[1].gear, 0)
 		same("emblem", clean.player.team[1].emblem, nil)
-		same("icon", clean.player.icon, nil)
+		same("icon, the team's first hero instead", clean.player.icon.heroId, hero)
 		same("pet", clean.player.pet, nil)
 		same("strongest", clean.hero, nil)
 		for _, bad in { 5, "x", {}, { player = {} }, { player = { userId = 1 } } } do
 			t.expect.falsy(Rules.cleanCard(bad))
 		end
 		t.expect.falsy(Rules.cleanCard(nil))
+	end)
+
+	t.test("every player has a picture, picked or not", function()
+		local PlayersService = require(S.Players.PlayersService)
+		local default = require(F.PlayerData.PlayerDataConfig).DEFAULT_ICON_HERO
+		t.expect.truthy(HeroDefinitions[default])
+		local ids = heroIds()
+		local data = Progress.template()
+		Progress.normalize(data)
+		same("no heroes yet", PlayersService.iconOf(data).heroId, default)
+		for index = 1, 3 do
+			data.heroes[ids[index]] = { level = 1, xp = 0, grade = 0, bondLevel = 1, bondXp = 0 }
+		end
+		data.heroes[ids[2]].ascended = true
+		-- Nobody in the first place: the next hero on the team shows, in the form they have it in.
+		t.expect.truthy(Progress.setTeam(data, { "", "", ids[2], ids[1] }))
+		same("first place open", PlayersService.iconOf(data).heroId, ids[2])
+		same("in its form", PlayersService.iconOf(data).ascended, true)
+		t.expect.truthy(Progress.setIconHero(data, ids[3]))
+		same("picked", PlayersService.iconOf(data).heroId, ids[3])
+		data.heroes[ids[3]] = nil
+		same("picked one gone", PlayersService.iconOf(data).heroId, ids[2])
+		-- A stored card without one, from before.
+		same("old card, no team", Rules.cleanCard(card(1)).player.icon.heroId, default)
 	end)
 
 	t.test("the page's view: 20 rows at a time, your own place, what it takes to get in", function()
@@ -418,6 +442,21 @@ return function(t)
 		same("no hero on POWER", you.hero, nil)
 		same("rank", you.rank, nil)
 		same("hero on HERO", Rules.view("Hero", rows, 1, { [9] = mine }, 9, 10).you.hero.level, 7)
+		-- Its build comes with it: Bond level, emblem, and the gear it wears by slot.
+		local GearDefinitions = require(F.Gear.GearDefinitions)
+		local emblem = next(require(F.Emblems.EmblemDefinitions))
+		local gearId = next(GearDefinitions)
+		local slot = GearDefinitions[gearId].slot
+		mine.hero.bondLevel, mine.hero.emblem = 6, emblem
+		mine.hero.gear = { { id = 3, gearId = gearId, quality = 0.5, hero = hero, level = 4 } }
+		local build = Rules.view("Hero", rows, 1, { [9] = mine }, 9, 10).you.hero
+		same("Bond and emblem", `{build.bondLevel} {build.emblem}`, `6 {emblem}`)
+		same("gear", `{build.gear[slot].gearId} +{build.gear[slot].level}`, `{gearId} +4`)
+		local open = 0
+		for _, other in require(F.Gear.GearConfig).SLOTS do
+			open += if build.gear[other] == nil then 1 else 0
+		end
+		same("the other slots stay open", open, 2)
 	end)
 
 	t.test("when they were last here", function()

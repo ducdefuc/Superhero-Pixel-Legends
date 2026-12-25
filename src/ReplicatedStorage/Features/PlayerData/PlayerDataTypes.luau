@@ -121,7 +121,7 @@ export type RewardsSave = {
 	stats: { [string]: number },
 	-- Achievement ids claimed.
 	achievements: { string },
-	-- Codes redeemed (upper case).
+	-- Codes redeemed (upper case; RewardCodes' `savedAs` where a code has one).
 	codes: { string },
 }
 
@@ -463,7 +463,7 @@ export type IconChoices = {
 }
 
 -- A player's picture as others see it: PlayersService's answer to a pick.
-export type CardLook = { icon: CardIcon?, vipBorder: number, vipCrown: number }
+export type CardLook = { icon: CardIcon, vipBorder: number, vipCrown: number }
 
 -- A player in the server, as the PLAYERS list and its player card show them (PlayersService).
 export type PlayerCard = {
@@ -477,8 +477,8 @@ export type PlayerCard = {
 	raidsWon: number,
 	-- Seconds played in all.
 	playtime: number,
-	-- Their picture: the hero they picked, or their team's lead hero (nil for an empty team).
-	icon: CardIcon?,
+	-- Their picture: the hero they picked, or one chosen for them (PlayersService.iconOf).
+	icon: CardIcon,
 	team: { CardHero },
 	-- The equipped pet, nil for none.
 	pet: PetTypes.PetSave?,

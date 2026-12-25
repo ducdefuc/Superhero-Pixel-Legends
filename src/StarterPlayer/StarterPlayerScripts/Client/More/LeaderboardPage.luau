@@ -3,7 +3,7 @@
 -- column of buttons on the left. On the right the top 3 stand on a podium and places 4 to 100 follow
 -- in the same scrolling list, 20 at a time as it scrolls. Your own row stays at the bottom. Tapping a
 -- player opens their card (PlayerCard) as it was when they were last here, or their hero on the HERO
--- board.
+-- board, whose rows also show the hero's level, Bond level, gear and emblem.
 --
 -- It talks to the server on the "Leaderboard" remote (Server/Leaderboard/LeaderboardService).
 -- LeaderboardList decides what to ask for and puts the answers together; this file only shows it.
@@ -12,12 +12,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local LeaderboardConfig = require(ReplicatedStorage.Features.Leaderboard.LeaderboardConfig)
 local LeaderboardList = require(ReplicatedStorage.Features.Leaderboard.LeaderboardList)
 local LeaderboardRules = require(ReplicatedStorage.Features.Leaderboard.LeaderboardRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
+local ItemTile = require(script.Parent.Parent.UI.ItemTile)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local MoreKit = require(script.Parent.MoreKit)
 local PlayerCard = require(script.Parent.Parent.Players.PlayerCard)
@@ -29,6 +31,8 @@ local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 type List = LeaderboardList.List
 
 local COLORS = SuperheroTheme.COLORS
+-- Bond's pink (BondModal).
+local BOND_COLOR = Color3.fromRGB(255, 134, 192)
 
 -- Seconds before an answer that hasn't come counts as failed, and before rows still without a name are
 -- asked for again (at most NAME_TRIES times each time a board is opened).
@@ -73,6 +77,9 @@ local METALS: { { slice: string, tint: Color3, light: Color3, deep: Color3 } } =
 -- The podium, left to right: the place that stands there and how tall its step is.
 local STEPS = { { place = 2, height = 0.9 }, { place = 1, height = 1 }, { place = 3, height = 0.82 } }
 
+-- How tall a hero's picture is on a step: shorter than a player's, for the line with its levels.
+local HERO_PICTURE = 0.44
+
 -- What a row or a podium step shows.
 type Face = {
 	rank: number?,
@@ -114,8 +121,16 @@ local function text(
 end
 
 -- The picture in a row or on a step: a player's own (PlayerPortrait), or on the HERO board their hero
--- in the frame of its rarity with its grade. `x` is where the picture is anchored, 0 to 1.
-local function picture(parent: Frame, position: UDim2, size: UDim2, x: number, thickness: number): (Face?) -> ()
+-- in the frame of its rarity with its grade. `x` is where the picture is anchored, 0 to 1. The hero is
+-- as large as the player's picture unless `heroSize` says otherwise.
+local function picture(
+	parent: Frame,
+	position: UDim2,
+	size: UDim2,
+	x: number,
+	thickness: number,
+	heroSize: UDim2?
+): (Face?) -> ()
 	local player = PlayerPortrait.create(position, size, parent, thickness)
 	player.root.AnchorPoint = Vector2.new(x, 0)
 	player.root.ZIndex = 8
@@ -123,7 +138,7 @@ local function picture(parent: Frame, position: UDim2, size: UDim2, x: number, t
 	local box: Frame? = nil
 	local showHero: ((LeaderboardRules.RowHero) -> ())? = nil
 	local function makeHero()
-		local made = MenuKit.frame("Hero", COLORS.White, position, size, parent)
+		local made = MenuKit.frame("Hero", COLORS.White, position, heroSize or size, parent)
 		made.AnchorPoint = Vector2.new(x, 0)
 		made.ZIndex = 8
 		local square = Instance.new("UIAspectRatioConstraint")
@@ -166,6 +181,60 @@ local function picture(parent: Frame, position: UDim2, size: UDim2, x: number, t
 	end
 end
 
+-- A spot for ItemTiles in a line. Each tile is the largest square within `tile` (its share of the spot),
+-- so on a narrow phone the tiles shrink instead of touching what stands beside them.
+type Spot = { root: Frame, tile: UDim2 }
+
+local function spot(
+	parent: Frame,
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	tile: UDim2,
+	direction: Enum.FillDirection,
+	gap: UDim
+): (Spot, UIListLayout)
+	local root = MoreKit.frame(name, position, size, parent, 9)
+	local line = Instance.new("UIListLayout")
+	line.FillDirection = direction
+	line.SortOrder = Enum.SortOrder.LayoutOrder
+	line.Padding = gap
+	line.Parent = root
+	return { root = root, tile = tile }, line
+end
+
+-- What a hero wears, on the HERO board: its gear in one spot and its emblem in another (or the same).
+-- The tiles are made with the first hero.
+local function wornTiles(gearSpot: Spot, emblemSpot: Spot): (LeaderboardRules.RowHero?) -> ()
+	local gear: { [string]: ItemTile.ItemTile } = {}
+	local emblem: ItemTile.ItemTile? = nil
+	local function make(name: string, order: number, into: Spot): ItemTile.ItemTile
+		local tile = ItemTile.create(name, UDim2.new(), into.tile, into.root, 9)
+		Instance.new("UIAspectRatioConstraint").Parent = tile.root
+		tile.root.LayoutOrder = order
+		return tile
+	end
+	return function(hero: LeaderboardRules.RowHero?)
+		gearSpot.root.Visible = hero ~= nil
+		emblemSpot.root.Visible = hero ~= nil
+		if hero == nil then
+			return
+		end
+		local crest = emblem
+		if crest == nil then
+			for index, slot in GearConfig.SLOTS do
+				gear[slot] = make(slot, index, gearSpot)
+			end
+			crest = make("Emblem", #GearConfig.SLOTS + 1, emblemSpot)
+			emblem = crest
+		end
+		for _, slot in GearConfig.SLOTS do
+			gear[slot].showGear(hero.gear[slot])
+		end
+		(crest :: ItemTile.ItemTile).showEmblem(hero.emblem)
+	end
+end
+
 -- A see-through button over all of `parent`.
 local function tap(parent: Frame, zIndex: number, callback: () -> ()): TextButton
 	local button = MenuKit.blankButton("Tap", COLORS.White, UDim2.new(), UDim2.fromScale(1, 1), parent)
@@ -181,7 +250,8 @@ local function tap(parent: Frame, zIndex: number, callback: () -> ()): TextButto
 	return button
 end
 
--- A row: rank, picture, name (and a line under it) and number. Your own has a gold trim.
+-- A row: rank, picture, name (and a line under it) and number. Your own has a gold trim. On the HERO
+-- board the hero's levels and what it wears stand between the name and the number.
 local function makeRow(
 	name: string,
 	parent: Instance,
@@ -210,6 +280,20 @@ local function makeRow(
 		UDim2.fromScale(0.284, 0.5),
 		Enum.TextXAlignment.Right
 	)
+	local level = text("Level", root, COLORS.GoldLight, UDim2.fromScale(0.424, 0.14), UDim2.fromScale(0.084, 0.34))
+	local bond = text("Bond", root, BOND_COLOR, UDim2.fromScale(0.424, 0.52), UDim2.fromScale(0.084, 0.34))
+	local tiles, line = spot(
+		root,
+		"Worn",
+		UDim2.fromScale(0.512, 0.15),
+		UDim2.fromScale(0.27, 0.7),
+		UDim2.fromScale(0.225, 1),
+		Enum.FillDirection.Horizontal,
+		UDim.new(0.025, 0)
+	)
+	line.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	line.VerticalAlignment = Enum.VerticalAlignment.Center
+	local showWorn = wornTiles(tiles, tiles)
 	local shown: Shown
 	shown = {
 		root = root,
@@ -225,10 +309,18 @@ local function makeRow(
 			label.Text = face.name
 			-- Two lines share the row; one alone stands in its middle.
 			label.Position = UDim2.fromScale(0.18, if face.sub then 0.1 else 0.26)
-			label.Size = UDim2.fromScale(0.505, if face.sub then 0.4 else 0.46)
+			local hero = face.hero
+			local width = if hero then 0.236 else 0.505
+			label.Size = UDim2.fromScale(width, if face.sub then 0.4 else 0.46)
+			sub.Size = UDim2.fromScale(width, 0.36)
 			sub.Text = face.sub or ""
+			level.Text = if hero then `LV {hero.level}` else ""
+			bond.Text = if hero then `BOND {hero.bondLevel}` else ""
+			value.Position = UDim2.fromScale(if hero then 0.796 else 0.7, 0.24)
+			value.Size = UDim2.fromScale(if hero then 0.188 else 0.284, 0.5)
 			value.Text = face.value
 			showPicture(face)
+			showWorn(hero)
 			MoreKit.trim(root, face.mine)
 		end,
 	}
@@ -270,7 +362,37 @@ local function makeStep(parent: Frame, index: number, onTap: (userId: number) ->
 	rays.ImageTransparency = 0.78
 	rays.ZIndex = 6
 	local trim = SuperheroTheme.cardBevel(root, UiIcons.Slices.Raid.Steel, 7, 0.4)
-	local showPicture = picture(root, UDim2.fromScale(0.5, 0.07), UDim2.fromScale(0.6, 0.49), 0.5, 0.36)
+	local showPicture = picture(
+		root,
+		UDim2.fromScale(0.5, 0.07),
+		UDim2.fromScale(0.6, 0.49),
+		0.5,
+		0.36,
+		UDim2.fromScale(0.6, HERO_PICTURE)
+	)
+	-- On the HERO board, beside the picture: the gear down the right, and the emblem under the rank.
+	local gearSpot, gearLine = spot(
+		root,
+		"Gear",
+		UDim2.fromScale(0.735, 0.07),
+		UDim2.fromScale(0.22, HERO_PICTURE),
+		UDim2.fromScale(0.72, 0.32),
+		Enum.FillDirection.Vertical,
+		UDim.new(0.02, 0)
+	)
+	gearLine.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	gearLine.VerticalFlex = Enum.UIFlexAlignment.SpaceBetween
+	local emblemSpot, emblemLine = spot(
+		root,
+		"Crest",
+		UDim2.fromScale(0.045, 0.07),
+		UDim2.fromScale(0.22, HERO_PICTURE),
+		UDim2.fromScale(0.72, 0.32),
+		Enum.FillDirection.Vertical,
+		UDim.new(0, 0)
+	)
+	emblemLine.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	local showWorn = wornTiles(gearSpot, emblemSpot)
 
 	local badge = MenuKit.frame("Rank", COLORS.White, UDim2.fromScale(0.045, 0.06), UDim2.fromScale(0.17, 0.2), root)
 	badge.ZIndex = 9
@@ -283,6 +405,22 @@ local function makeStep(parent: Frame, index: number, onTap: (userId: number) ->
 
 	local label = text("Name", root, COLORS.White, UDim2.fromScale(0.05, 0.585), UDim2.fromScale(0.9, 0.13))
 	local sub = text("Sub", root, COLORS.SteelLight, UDim2.fromScale(0.05, 0.715), UDim2.fromScale(0.9, 0.09))
+	local level = text(
+		"Level",
+		root,
+		COLORS.GoldLight,
+		UDim2.fromScale(0.05, 0.715),
+		UDim2.fromScale(0.43, 0.085),
+		Enum.TextXAlignment.Right
+	)
+	local bond = text(
+		"Bond",
+		root,
+		BOND_COLOR,
+		UDim2.fromScale(0.52, 0.715),
+		UDim2.fromScale(0.43, 0.085),
+		Enum.TextXAlignment.Left
+	)
 	local value = text("Value", root, COLORS.GoldLight, UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.9, 0.14))
 
 	local shown: Shown
@@ -305,6 +443,15 @@ local function makeStep(parent: Frame, index: number, onTap: (userId: number) ->
 			label.Text = if face then face.name else "NOBODY YET"
 			label.TextColor3 = if face then COLORS.White else COLORS.Muted
 			sub.Text = if face then face.sub or "" else ""
+			-- A hero's levels take a line of their own, so the name and owner move up a little.
+			local hero = if face then face.hero else nil
+			label.Position = UDim2.fromScale(0.05, if hero then 0.525 else 0.585)
+			label.Size = UDim2.fromScale(0.9, if hero then 0.11 else 0.13)
+			sub.Position = UDim2.fromScale(0.05, if hero then 0.635 else 0.715)
+			sub.Size = UDim2.fromScale(0.9, if hero then 0.075 else 0.09)
+			level.Text = if hero then `LV {hero.level}` else ""
+			bond.Text = if hero then `BOND {hero.bondLevel}` else ""
+			showWorn(hero)
 			value.Text = if face then face.value else ""
 		end,
 	}

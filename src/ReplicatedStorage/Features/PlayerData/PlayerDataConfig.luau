@@ -75,6 +75,10 @@ local PlayerDataConfig = {
 
 	-- A new save starts with no heroes: its free recruits (SummonConfig.FREE_RECRUITS) are its
 	-- first heroes, and the best of them its team.
+
+	-- The picture of a player who has no heroes yet, so everyone has one (owner, 2026-12-25). Once
+	-- they have a team it's the first hero on it, until they pick their own (PlayersService).
+	DEFAULT_ICON_HERO = "ArrowHero",
 }
 
 -- A wave's gems before the bonus past WAVE_GEMS_BONUS_FROM.

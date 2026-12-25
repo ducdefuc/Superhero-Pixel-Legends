@@ -15,7 +15,9 @@ local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
 local PetStats = require(ReplicatedStorage.Features.Pets.PetStats)
+local PlayerDataConfig = require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
+local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local VipRules = require(ReplicatedStorage.Features.Shop.VipRules)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
@@ -42,14 +44,27 @@ local function iconFor(data: SaveData, heroId: string?): CardIcon?
 	return { heroId = heroId, ascended = hero.ascended, skin = hero.skin }
 end
 
--- The player's picture: the hero they picked, if it's still theirs, or their team's lead hero.
-local function iconOf(data: SaveData): CardIcon?
-	return iconFor(data, data.iconHero) or iconFor(data, data.team[1])
+-- The team's lead hero: the first one on it, front first (any place can be open, the first too). A
+-- player with no heroes yet gets PlayerDataConfig.DEFAULT_ICON_HERO.
+local function leaderOf(data: SaveData): CardIcon
+	for _, heroId in TeamSlots.members(data.team) do
+		local icon = iconFor(data, heroId)
+		if icon then
+			return icon
+		end
+	end
+	return { heroId = PlayerDataConfig.DEFAULT_ICON_HERO }
+end
+
+-- The player's picture: the hero they picked, if it's still theirs, or their team's lead hero. Never
+-- nothing, so everyone has one.
+function PlayersService.iconOf(data: SaveData): CardIcon
+	return iconFor(data, data.iconHero) or leaderOf(data)
 end
 
 local function lookOf(data: SaveData): CardLook
 	return {
-		icon = iconOf(data),
+		icon = PlayersService.iconOf(data),
 		vipBorder = VipRules.look(data, "border"),
 		vipCrown = VipRules.look(data, "crown"),
 	}
@@ -67,7 +82,7 @@ local function choicesOf(data: SaveData): IconChoices
 	return {
 		picked = data.iconHero,
 		heroes = heroes,
-		leader = iconFor(data, data.team[1]),
+		leader = leaderOf(data),
 		vip = VipRules.level(data),
 		border = VipRules.pickedLook(data, "border"),
 		crown = VipRules.pickedLook(data, "crown"),

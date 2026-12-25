@@ -74,15 +74,9 @@ function Art.proc(
 		FX.throw(h, "Boulder", p.rock, pos - UDim2.fromScale(0.08, 0.56), pos, 0.16, 0, function()
 			FX.pop(h, "Crush", p.crush, pos, 0)
 		end, 145)
-	elseif cue == "Betray" or cue == "ShadeHit" or cue == "Wildfire" or cue == "Swoop" then
-		local piece = if cue == "Betray"
-			then p.shard
-			elseif cue == "ShadeHit" then p.shot
-			elseif cue == "Swoop" then p.jet
-			else p.ember
+	elseif cue == "Betray" or cue == "Wildfire" or cue == "Swoop" then
+		local piece = if cue == "Betray" then p.shard elseif cue == "Swoop" then p.jet else p.ember
 		FX.throw(h, "Strike", piece, if origin then origin.center else hero.center, pos, 0.15, 0, function() end)
-	elseif cue == "Shade" then
-		FX.pop(h, "Rise", p.rise, pos, 0, { time = 0.65 })
 	elseif cue == "StormFront" or cue == "Lightning" then
 		FX.pop(h, "Cloud", p.cloud, pos - UDim2.fromScale(0, 0.36), 0, { time = 0.4 })
 		FX.pop(

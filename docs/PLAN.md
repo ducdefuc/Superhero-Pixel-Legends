@@ -2939,7 +2939,7 @@ panel.
 
 - **Who gets it:**
   - `AdminConfig.USER_IDS` (server only) lists the owner's Roblox user id, 1357751905: the account
-    logged in to Studio.
+    logged in to Studio. Since 2026-12-25 it also lists the co-owner's, 243799076 (JoyousColumpus).
   - In Studio every player gets it.
   - The server checks every command, whatever a client sends.
 - **Built:**
@@ -4224,7 +4224,10 @@ act has 46 stages: "Ten chapters an act".)
   in the art of the form you have them in; BORDER and CROWN are for VIPs (`docs/MONETIZATION.md`, "VIP
   levels"). The window stays open while you pick. The hero is saved (`iconHero`, checked by
   `Progress.setIconHero`) and shows on your row and your card for everyone. TEAM LEADER, the default,
-  follows the team's first hero as before.
+  follows the team's first hero as before. Everyone always has a picture (the owner, 2026-12-25): an
+  open first place is skipped for the next hero on the team, and a player with no heroes yet gets
+  `PlayerDataConfig.DEFAULT_ICON_HERO` (Arrow Hero, a proposal). Stored leaderboard cards without a
+  picture get one the same way when they're read.
 - **Playtime** is new in the save (`playtime`, seconds): `PlayerDataService` counts the time each
   player is here into their own save every minute and when they leave (admin mode's save doesn't
   get it).

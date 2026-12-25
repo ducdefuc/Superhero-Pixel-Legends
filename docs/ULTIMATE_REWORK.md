@@ -434,6 +434,11 @@ Keep the server mechanics unless the note changes what the ultimate does. When i
     and bursts.
   Rules and numbers unchanged. Details and tests: `PLAN.md`, "Heroes: Big set pieces for Dr Demise
   and Professor Magnet".
+- **2026-12-25, the Helheim Empress's shades (Claude),** the owner's report that her "mirror images"
+  just stood still: each was one still picture. They now fight with the fallen enemy's own poses
+  (`Client/Battle/FallenShades.luau`). Two things to reuse: `FX.Later.look` gives a lasting effect
+  the fighter's idle and attack pictures, and `UltimateCatalog.holdFor` lets the next hit's number
+  wait for the blow on the screen. Rules and numbers unchanged.
 
 All 88 heroes have their kits (2026-12-13). The later batches are in `HERO_KITS.md`, "Status". Codex
 directed the look of the fourth to ninth batches.

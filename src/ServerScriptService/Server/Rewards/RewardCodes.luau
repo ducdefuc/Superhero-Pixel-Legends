@@ -5,10 +5,12 @@
 -- spaces taken out, so "release" and "RELEASE" are the same code.
 --
 -- To add a code, add a line: its reward (RewardsConfig.Reward), `expires` (an os.time, UTC) to
--- stop it working after that time, and `minLevel` for the player level it needs. To end a code,
--- delete its line or give it an `expires`.
+-- stop it working after that time, and `minLevel` for the player level it needs. To end a code, give
+-- it an `expires` that has passed: it leaves the CODES page, and typing it says it has expired (a
+-- deleted code "doesn't exist"). To bring back a name that was a code before, give it a new `savedAs`,
+-- or players who used the old one are told they already used it.
 --
--- RELEASE is the owner's, and the only code (owner, 2026-12-22: the starter codes are gone).
+-- The codes are the owner's (2026-12-25: these four are active and RELEASE has expired).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,10 +21,19 @@ export type Code = {
 	expires: number?,
 	-- The player level (PlayerData level) a player needs to redeem it.
 	minLevel: number?,
+	-- What a save remembers it by once it's used (the code itself if nil).
+	savedAs: string?,
 }
 
 local RewardCodes: { [string]: Code } = {
-	RELEASE = { reward = { gems = 500000 }, minLevel = 30 },
+	-- An older WELCOME was a code until 2026-12-22: whoever used that one can use this one too.
+	WELCOME = { reward = { gems = 50000 }, savedAs = "WELCOME-2" },
+	NEWCONTENT = { reward = { gems = 150000 }, minLevel = 40 },
+	NEWACT = { reward = { gems = 150000 }, minLevel = 40 },
+	DOOMSDAY = { reward = { gems = 150000 }, minLevel = 40 },
+
+	-- Expired (2026-12-25, 00:00 UTC).
+	RELEASE = { reward = { gems = 500000 }, minLevel = 30, expires = 1798156800 },
 }
 
 return RewardCodes

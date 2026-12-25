@@ -67,6 +67,7 @@ local CutThrough = require(script.Parent.CutThrough)
 local NowhereToDuck = require(script.Parent.NowhereToDuck)
 local GoodMorning = require(script.Parent.GoodMorning)
 local TotalEclipse = require(script.Parent.TotalEclipse)
+local FallenShades = require(script.Parent.FallenShades)
 
 local SCENES: { [string]: SceneModule } = {
 	ShockChain = require(script.Parent.ShockChain),
@@ -345,6 +346,10 @@ local LASTING: { [string]: LaterModule } = {
 	-- Sentri's passive.
 	SunStep = GoodMorning,
 	ShadowStrike = TotalEclipse,
+	-- The Helheim Empress's dead.
+	Shade = FallenShades,
+	ShadeHit = FallenShades,
+	ShadeGone = FallenShades,
 }
 -- The ones without the ultimate's own hit sound: nothing hits, or what hits has a sound already.
 local SILENT: { [string]: boolean } = {
@@ -373,6 +378,9 @@ local SILENT: { [string]: boolean } = {
 	Bow = true,
 	RowMiss = true,
 	SunStep = true,
+	Shade = true,
+	ShadeHit = true,
+	ShadeGone = true,
 }
 -- How long the art of a FighterProc takes to get to the enemy: the hit that comes with it shows then
 -- (and without the standard burst of a passive's hit).
@@ -393,7 +401,14 @@ local LANDS: { [string]: number } = {
 	SharedHit = 0.12,
 	BeamOn = 0.07,
 	Prism = 0.14,
+	-- (With its shade on the screen, the hit waits for that one's blow instead: holdFor.)
+	ShadeHit = 0.15,
 }
+-- For a cue whose hit lands when its art says so: takes what shows that hit. Nil for any other cue
+-- (LANDS), and when the art isn't there. `root` is the fighter's the cue came from.
+local function holdFor(cue: string, layer: Frame, root: Frame?): ((land: () -> ()) -> ())?
+	return if cue == "ShadeHit" and root then FallenShades.hold(layer, root) else nil
+end
 local BLASTS: { [string]: LaterModule } = {
 	GoBig = GoBig,
 	HighFive = HighFive,
@@ -497,6 +512,7 @@ local function releaseLasting(layer: Frame, carry: boolean?)
 	GiveAndTake.release(layer)
 	CutThrough.release(layer)
 	NowhereToDuck.release(layer)
+	FallenShades.release(layer)
 end
 
 -- A fighter fell. (Ms. Wonder's fist still comes down, the duds still go off, The Drop plays on and Sentri's sun
@@ -553,6 +569,7 @@ local function clearLasting(layer: Frame)
 	NowhereToDuck.clear(layer)
 	GoodMorning.clear(layer)
 	TotalEclipse.clear(layer)
+	FallenShades.clear(layer)
 end
 
 local WORDS: { [HeroDefinitions.UltimateKind]: string } = {
@@ -800,6 +817,7 @@ return {
 	TICKS = TICKS,
 	SILENT = SILENT,
 	LANDS = LANDS,
+	holdFor = holdFor,
 	FINALES = FINALES,
 	hitsLater = hitsLater,
 	releaseLasting = releaseLasting,

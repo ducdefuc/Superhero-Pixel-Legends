@@ -10,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
-local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local HeroStats = require(ReplicatedStorage.Features.Heroes.HeroStats)
@@ -23,6 +22,7 @@ local DuelMenu = require(script.Parent.DuelMenu)
 local TradeMenu = require(script.Parent.TradeMenu)
 local HeroIconPicker = require(script.Parent.HeroIconPicker)
 local PlayerInspect = require(script.Parent.PlayerInspect)
+local ItemTile = require(script.Parent.Parent.UI.ItemTile)
 local MenuKit = require(script.Parent.Parent.UI.MenuKit)
 local PlayerPortrait = require(script.Parent.Parent.UI.PlayerPortrait)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
@@ -202,49 +202,18 @@ local function heroCard(
 	local cell = 0.92 / #GearConfig.SLOTS
 	for index, slot in GearConfig.SLOTS do
 		local piece = worn[slot]
-		local item = box(
+		local tile = ItemTile.create(
 			slot,
-			COLORS.Inset,
 			UDim2.fromScale(0.04 + (index - 1) * cell + cell * 0.055, 0.786),
 			UDim2.fromScale(cell * 0.89, 0.17),
 			card,
-			COLORS.Ink
+			6
 		)
-		local border = SuperheroTheme.cardBevel(item, UiIcons.Slices.Raid.Steel, 7, 0.21)
+		tile.showGear(piece)
 		if piece then
-			SuperheroTheme.rarityTrim(border, GearDefinitions[piece.gearId].rarity)
-			local icon = MenuKit.portrait("Icon", UDim2.fromScale(0.08, 0.08), UDim2.fromScale(0.84, 0.84), item, false)
-			icon.ZIndex = 7
-			MenuKit.showGear(icon, piece.gearId)
-			if piece.level > 0 then
-				text(
-					"Level",
-					`+{piece.level}`,
-					COLORS.GoldLight,
-					UDim2.fromScale(0.22, 0.58),
-					UDim2.fromScale(0.74, 0.38),
-					item,
-					Enum.TextXAlignment.Right
-				).ZIndex =
-					8
-			end
-			local grade = GearStats.grade(piece.quality)
-			text(
-				"Grade",
-				grade,
-				MenuKit.GRADE_COLORS[grade] or COLORS.White,
-				UDim2.fromScale(0.055, 0.025),
-				UDim2.fromScale(0.42, 0.4),
-				item,
-				Enum.TextXAlignment.Left
-			).ZIndex =
-				8
-			tap(item, "InspectGear", function()
+			tap(tile.root, "InspectGear", function()
 				inspect.open({ heroId = id, pieceId = piece.id })
 			end)
-		else
-			border.ImageTransparency = 0.56
-			text("Empty", "-", COLORS.Slate, UDim2.fromScale(0.2, 0.28), UDim2.fromScale(0.6, 0.44), item)
 		end
 	end
 end
