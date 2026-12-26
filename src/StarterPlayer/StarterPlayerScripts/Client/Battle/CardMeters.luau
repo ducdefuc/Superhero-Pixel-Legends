@@ -6,11 +6,22 @@ local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local COLORS = SuperheroTheme.COLORS
 local CardMeters = {}
+-- Bars smaller than this, in pixels (phones), get bigger text; narrower ones show the HP left without the
+-- most it can be, which the bar shows anyway.
+local SMALL_HEIGHT, SMALL_WIDTH = 12, 84
 -- Recessed gauges. The markings stay fixed on the glass as the fill moves.
 function CardMeters.finish(meter: SuperheroTheme.Meter, energy: boolean)
 	local track = meter.track
-	if meter.label then
-		meter.label.Position = UDim2.fromScale(0.06, 0.065)
+	local label = meter.label
+	if label then
+		-- On a phone the bar is under 10 pixels tall, so there the text gets all of it.
+		local function fit()
+			local small = track.AbsoluteSize.Y < SMALL_HEIGHT
+			label.Position = if small then UDim2.fromScale(0.02, 0) else UDim2.fromScale(0.06, 0.065)
+			label.Size = if small then UDim2.fromScale(0.96, 1) else UDim2.fromScale(0.88, 0.76)
+		end
+		track:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		fit()
 	end
 	track.BackgroundColor3 = COLORS.White
 	SuperheroTheme.triGradient(track, COLORS.Ink, COLORS.SteelDeep, COLORS.Inset)
@@ -62,7 +73,11 @@ function CardMeters.health(meter: SuperheroTheme.Meter, hp: number, maxHp: numbe
 	end
 	meter.setValue(hpShare, duration)
 	if meter.label then
-		meter.label.Text = `{SuperheroTheme.withCommas(math.max(hp, 0))} / {SuperheroTheme.withCommas(maxHp)}`
+		local left = SuperheroTheme.withCommas(math.max(hp, 0))
+		local width = meter.track.AbsoluteSize.X
+		meter.label.Text = if width > 0 and width < SMALL_WIDTH
+			then left
+			else `{left} / {SuperheroTheme.withCommas(maxHp)}`
 	end
 end
 

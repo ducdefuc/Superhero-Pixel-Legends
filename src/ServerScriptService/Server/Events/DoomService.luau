@@ -3,7 +3,7 @@
 -- Tokens"). The server checks and rolls everything (DoomProgress); PlayerDataService sends the new numbers. The
 -- token packs for Robux are ShopService's.
 --
--- From the client: ("Claim", quest id or nil for all), ("Buy", item id), ("Open", 1 or 10).
+-- From the client: ("Claim", quest id or nil for all), ("Buy", item id), ("Open", 1 or 10), ("IntroSeen").
 -- To the client: ("Claimed", tokens), ("Got", item id), ("Opened", DoomProgress.Pull list), ("Refused", why).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -27,6 +27,10 @@ function DoomService.start()
 			return
 		end
 		local now = workspace:GetServerTimeNow()
+		if action == "IntroSeen" and value == nil then
+			DoomProgress.seeIntro(data, now)
+			return
+		end
 		local why: string
 		local newSkin = false
 		if action == "Claim" and (value == nil or typeof(value) == "string") then

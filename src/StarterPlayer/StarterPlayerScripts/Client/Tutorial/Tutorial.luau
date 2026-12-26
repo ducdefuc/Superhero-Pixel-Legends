@@ -191,6 +191,8 @@ local function buildArrow(parent: Instance): (Frame, Frame)
 	return holder, bob
 end
 
+Tutorial.buildArrow = buildArrow
+
 local function build(): Ui
 	local gui, root = PixelCanvas.createSafeHud("Tutorial", DISPLAY_ORDER)
 
@@ -720,7 +722,9 @@ function Tutorial.create(targets: Targets, callbacks: Callbacks): Controller
 				local clear = 0
 				while clear < START_DELAY do
 					local waited = task.wait(0.1)
-					local loading = playerGui:FindFirstChild("LoadingCover") or playerGui:FindFirstChild("LoadingSky")
+					local loading = playerGui:FindFirstChild("LoadingCover")
+						or playerGui:FindFirstChild("LoadingSky")
+						or playerGui:FindFirstChild("EmperorIntro")
 					clear = if loading or callbacks.isCovered() then 0 else clear + waited
 				end
 				showTip(1)

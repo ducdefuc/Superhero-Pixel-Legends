@@ -167,6 +167,7 @@ export type ShopLogEntry = {
 -- what was bought of the daily stock.
 export type DoomSave = {
 	run: number,
+	introSeen: boolean,
 	tokens: number,
 	opened: number,
 	bought: { [string]: number },
@@ -180,6 +181,7 @@ export type DoomSave = {
 
 -- What the event's screen is told of it. `claimable`: finished quests to claim.
 export type DoomView = {
+	introSeen: boolean,
 	tokens: number,
 	opened: number,
 	bought: { [string]: number },
@@ -231,8 +233,7 @@ export type SaveData = {
 	-- Whether the free recruits were given (once, to a new save). Saves from before summoning
 	-- got the four stand-in starting heroes instead and have this set.
 	starterGiven: boolean,
-	-- The first-time tutorial (TutorialConfig): "" for a save that isn't in it, "Pending" from the free
-	-- recruits until its reward is paid, "Done" after that.
+	-- TutorialConfig checkpoint, "" outside onboarding, "Pending" for legacy tips or "Done" once paid.
 	tutorial: string,
 	-- Summons since the last Mythic (or what the pity counter gave): SummonConfig.PITY_SUMMONS.
 	pity: number,
@@ -387,6 +388,7 @@ export type PlayerView = {
 	freeRecruits: boolean,
 	-- Whether the first-time tutorial's tips and reward are still to come.
 	tutorial: boolean,
+	firstMission: string?,
 	eggs: number,
 	pets: { PetTypes.PetSave },
 	-- The equipped pet's id, or 0 for none.

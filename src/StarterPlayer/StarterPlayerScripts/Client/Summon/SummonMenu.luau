@@ -123,10 +123,7 @@ export type Callbacks = {
 	onWelcome: (recruit: () -> ()) -> (),
 	-- The menu closed. Heroes it gave may have new grades, which the battle should get.
 	onClose: () -> (),
-	-- The free recruits' reveal closed: the player has their team now.
-	-- After COLLECT on the free recruits, before the lineup closes: may wait (for the first
-	-- fight's art).
-	beforeFirstFight: (() -> ())?,
+	-- The free recruits are revealed. Open the team picker.
 	onRecruited: () -> (),
 	-- A locked button was tapped: the shop opens at the pass it needs (SKIP: Skip Recruit Animation).
 	onOffer: (passId: string) -> (),
@@ -676,7 +673,7 @@ local function buildWelcome(menuLayer: Frame): (TextButton, UIScale, SuperheroTh
 
 	local line2 = SuperheroTheme.text(
 		"Line2",
-		`AT LEAST {SummonConfig.FREE_RECRUITS_DIFFERENT} DIFFERENT HEROES — YOUR STRONGEST {SummonConfig.FREE_RECRUITS_DIFFERENT} FORM YOUR STARTING TEAM.`,
+		`AT LEAST {SummonConfig.FREE_RECRUITS_DIFFERENT} DIFFERENT HEROES — PICK {SummonConfig.FREE_RECRUITS_DIFFERENT} FOR YOUR STARTING TEAM.`,
 		COLORS.Muted,
 		UDim2.fromScale(0.08, 0.685),
 		UDim2.fromScale(0.84, 0.095),
@@ -1199,8 +1196,7 @@ function SummonMenu.showResults(menu: SummonMenu, results: { SummonResult })
 			menu.autoRun = nil
 		end,
 		title = if recruiting then "YOUR FIRST RECRUITS" else "RECRUIT RESULTS",
-		team = if recruiting and view then view.team else nil,
-		beforeCollect = if recruiting then menu.callbacks.beforeFirstFight else nil,
+		starter = recruiting,
 		onCinematicShown = menu.callbacks.onCinematicShown,
 	}, function()
 		menu.busy = false

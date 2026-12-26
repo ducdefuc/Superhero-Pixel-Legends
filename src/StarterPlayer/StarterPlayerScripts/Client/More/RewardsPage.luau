@@ -122,12 +122,26 @@ local function buildDaily(page: RewardsPage, parent: Frame)
 		end
 		for index = 1, math.min(#parts, 2) do
 			local part = parts[index]
+			-- The first reward's picture is above; a second one without its name in words gets its own.
+			local pictured = index > 1 and part.name ~= "GEMS" and part.name ~= "ORE"
+			local y = 0.6 + (index - 1) * 0.12
+			if pictured then
+				local small = SuperheroTheme.icon(
+					"SecondIcon",
+					part.icon,
+					UDim2.fromScale(0.34, y + 0.065),
+					UDim2.fromScale(0.3, 0.16),
+					card
+				)
+				small.AnchorPoint = Vector2.new(0.5, 0.5)
+				small.ZIndex = 8
+			end
 			SuperheroTheme.text(
 				`Line{index}`,
 				`{part.amount} {if part.name == "GEMS" or part.name == "ORE" then part.name else ""}`,
 				if index == 1 then COLORS.GoldLight else COLORS.CyanLight,
-				UDim2.fromScale(0.06, 0.6 + (index - 1) * 0.12),
-				UDim2.fromScale(0.88, 0.11),
+				UDim2.fromScale(if pictured then 0.5 else 0.06, y),
+				UDim2.fromScale(if pictured then 0.36 else 0.88, 0.11),
 				card,
 				{ strokeThickness = 1.3, zIndex = 8 }
 			)

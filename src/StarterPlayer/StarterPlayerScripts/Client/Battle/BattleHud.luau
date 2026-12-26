@@ -27,6 +27,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local Skins = require(ReplicatedStorage.Features.Skins.Skins)
 local HeroArt = require(ReplicatedStorage.Features.Sprites.HeroArt)
 local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
+local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local SummonOdds = require(ReplicatedStorage.Features.Summon.SummonOdds)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
@@ -236,6 +237,7 @@ type WorldMeters = {
 type PileView = { root: Frame, gems: TextLabel, ore: TextLabel, tokens: TextLabel }
 
 export type Hud = {
+	firstGoal: boolean?,
 	party: boolean,
 	callbacks: Callbacks,
 	-- Top-center wave command panel
@@ -288,6 +290,7 @@ export type Hud = {
 	-- Cached state
 	paused: boolean,
 	speed: number,
+	auto: boolean,
 	grades: { [string]: number },
 	emblems: { [string]: string },
 	-- Whether a pet is equipped (its tile shows and the cards make room for it), and lays the HUD
@@ -1868,6 +1871,7 @@ function BattleHud.create(layer: Frame, callbacks: Callbacks): Hud
 		petTile = petTile,
 		paused = false,
 		speed = 1,
+		auto = false,
 		grades = {},
 		emblems = {},
 		withPet = false,
@@ -2079,6 +2083,9 @@ local function showBest(hud: Hud)
 	if stage then
 		hud.bestLabel.Text = stage.difficulty
 		hud.bestLabel.TextColor3 = stage.difficultyColor
+	elseif hud.firstGoal then
+		hud.bestLabel.Text = SuperheroTheme.withCommas(TutorialConfig.REWARD_GEMS) .. " GEMS"
+		hud.bestLabel.TextColor3 = COLORS.CyanLight
 	else
 		hud.bestLabel.Text = if hud.bestWave > 0 then `BEST {hud.bestWave}` else "BEST --"
 		hud.bestLabel.TextColor3 = COLORS.OffWhite
@@ -2148,10 +2155,13 @@ function BattleHud.setWave(hud: Hud, wave: number)
 			elseif isBoss then "BOSS ROUND!"
 			else `ROUND {wave}/{stage.rounds}`
 	else
-		hud.waveLabel.Text = `WAVE {wave}`
+		hud.waveLabel.Text = if hud.firstGoal then `WAVE {wave}/{TutorialConfig.WAVE}` else `WAVE {wave}`
 		local toBoss = Waves.wavesToBoss(wave)
 		isBoss = toBoss == 0
-		hud.bossLine.Text = if isBoss then "BOSS WAVE!" else `BOSS IN {toBoss}`
+		hud.bossLine.Text = if hud.firstGoal
+			then `BEAT WAVE {TutorialConfig.WAVE}`
+			elseif isBoss then "BOSS WAVE!"
+			else `BOSS IN {toBoss}`
 	end
 	hud.isBossWave = isBoss
 	hud.bossLine.TextColor3 = if stage and stage.rush
@@ -2373,21 +2383,24 @@ function BattleHud.loadTeam(hud: Hud, heroes: { FighterInfo })
 	refreshEmblemBadges(hud)
 end
 
-function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
-	hud.bestWave = view.bestWave
-	showBest(hud)
-	hud.powerLabel.Text = SuperheroTheme.powerText(
-		HeroStats.teamPower(
-			view.team,
+function BattleHud.teamPower(view: PlayerView): number
+	return HeroStats.teamPower(
+		view.team,
+		view.heroes,
+		EmblemStats.heroBonuses(
+			view.gear,
+			view.emblems,
 			view.heroes,
-			EmblemStats.heroBonuses(
-				view.gear,
-				view.emblems,
-				view.heroes,
-				PetStats.equippedPassive(view.pets, view.equippedPet)
-			)
+			PetStats.equippedPassive(view.pets, view.equippedPet)
 		)
 	)
+end
+
+function BattleHud.setPlayerData(hud: Hud, view: PlayerView)
+	hud.firstGoal = view.firstMission == TutorialConfig.GOAL
+	hud.bestWave = view.bestWave
+	showBest(hud)
+	hud.powerLabel.Text = SuperheroTheme.powerText(BattleHud.teamPower(view))
 
 	table.clear(hud.grades)
 	for heroId, save in view.heroes do
@@ -2922,6 +2935,7 @@ function BattleHud.bumpBag(hud: Hud)
 end
 
 function BattleHud.setAuto(hud: Hud, on: boolean)
+	hud.auto = on
 	hud.autoButton.setPalette(if on then PALETTES.AutoOn else PALETTES.AutoOff)
 	hud.autoLed.BackgroundColor3 = if on then COLORS.EmeraldLight else COLORS.SlateDeep
 end

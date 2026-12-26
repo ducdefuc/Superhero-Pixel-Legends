@@ -63,6 +63,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
 local BattleTypes = require(ReplicatedStorage.Features.Battle.BattleTypes)
 local BossRushConfig = require(ReplicatedStorage.Features.BossRush.BossRushConfig)
@@ -497,6 +498,14 @@ type WorldRun = {
 }
 
 export type Battle = {
+	opening: boolean?,
+	awaitingUltimate: boolean?,
+	-- When the first mission decided to hold for the tap: at BOSS_HOLD or PROMPT_AT.
+	holdFrom: number?,
+	-- The hero whose ultimate the first mission teaches, and the seconds it has held for the tap
+	-- (nil until it does).
+	starId: number?,
+	held: number?,
 	-- Paired AUTO fights share fighters but each has its own team effects and pet clock.
 	rival: Battle?,
 	team: { TeamMember },
@@ -1470,6 +1479,18 @@ local function startWave(battle: Battle, wave: number, events: { BattleEvent })
 		local x = homeX + BattleConfig.ENEMY_ENTER_DISTANCE
 		local fighter = addFighter(battle, "Enemy", enemyId, order, x, homeX, definition.stats, hpScale, attackScale)
 		fighter.origin = definition.origin
+		if battle.opening then
+			-- A single opening opponent scaled to the selected squad, including duplicate grades.
+			local total = 0
+			for _, member in battle.fighters do
+				if member.side == "Hero" then
+					total += member.attack
+				end
+			end
+			fighter.maxHp = math.max(1, math.round(total * TutorialConfig.BOSS_HP_PER_TEAM_ATTACK))
+			fighter.attack = definition.stats.attack * TutorialConfig.BOSS_ATTACK_SCALE
+			fighter.hp = fighter.maxHp
+		end
 		if plan and plan.originBoss == enemyId then
 			battle.originBoss = fighter
 			fighter.originFight = {
@@ -2415,6 +2436,10 @@ local function applyLoss(
 	end
 	local holds = target.statuses.Undying ~= nil or (battle.unkillable and target.side == "Hero")
 	local floor = if holds then math.min(1, target.hp) else 0
+	local opener = battle.awaitingUltimate and target.side == "Enemy"
+	if opener then
+		floor = math.max(floor, math.min(target.hp, math.ceil(target.maxHp * TutorialConfig.BOSS_HOLD)))
+	end
 	local emperor = target.emperor
 	if emperor then
 		-- His HP stops where his next part starts, and nothing hurts him while it does.
@@ -2429,6 +2454,9 @@ local function applyLoss(
 	local lost = math.max(0, target.hp - hp)
 	target.overkill = if hp <= 0 then math.max(0, damage - target.hp) else nil
 	target.hp = hp
+	if opener and hp <= floor and battle.holdFrom == nil then
+		battle.holdFrom = battle.elapsed
+	end
 	if target.side == "Enemy" or battle.rival then
 		noteTaken(target, sourceId, lost)
 	end
@@ -2436,7 +2464,8 @@ local function applyLoss(
 		kind = "Hit",
 		source = sourceId,
 		target = target.id,
-		damage = lost,
+		-- The last hits before the first ultimate still show their number, not BLOCKED.
+		damage = if opener then damage else lost,
 		crit = crit,
 		hp = hp,
 		ultimate = ultimate,
@@ -4180,8 +4209,15 @@ local function act(battle: Battle, fighter: Fighter, dt: number, events: { Battl
 		if busyUntil and battle.elapsed < busyUntil - TIMER_DONE then
 			canSwing = false
 		end
+		-- The first mission is about to hold for the tap: nobody sets off on a new attack.
+		if battle.awaitingUltimate and battle.holdFrom then
+			canSwing = false
+		end
 		fighter.cooldown = math.max(fighter.cooldown - step, -step)
-		useSpecial(battle, fighter, dt, events)
+		-- Dr Demise's ordinary special would seal the very ultimate being taught.
+		if not battle.opening then
+			useSpecial(battle, fighter, dt, events)
+		end
 		if not fighter.alive or battle.cutIn then
 			-- A reflected special may have felled the attacker. A boss can also start a cut-in: the fight stands still from here.
 			return
@@ -5822,6 +5858,9 @@ local function useUltimate(battle: Battle, hero: Fighter, events: { BattleEvent 
 				break
 			end
 		end
+	end
+	if battle.awaitingUltimate then
+		battle.awaitingUltimate = nil
 	end
 	emit(events, { kind = "Ultimate", id = hero.id, copied = copied, hand = handName })
 	-- The duds an earlier ultimate left in the ground go off after all, a moment later.
@@ -8387,6 +8426,7 @@ function BattleSim.snapshot(battle: Battle): Snapshot
 	local plan = battle.plan
 	return {
 		wave = battle.wave,
+		opening = battle.opening,
 		fighters = fighters,
 		origins = battle.origins,
 		pet = if pet
@@ -8458,7 +8498,8 @@ function BattleSim.new(
 	origins: boolean?,
 	pet: BattlePet?,
 	plan: BattleTypes.StagePlan?,
-	duelOffset: number?
+	duelOffset: number?,
+	opening: boolean?
 ): Battle
 	local battle: Battle = {
 		team = team,
@@ -8495,6 +8536,30 @@ function BattleSim.new(
 		rush = nil,
 	}
 	spawnTeam(battle)
+	if opening then
+		local boss = BattleConfig.HERO_BOSS_PREFIX .. TutorialConfig.BOSS_HERO
+		battle.opening = true
+		battle.awaitingUltimate = true
+		battle.unkillable = true
+		battle.coming = { wave = 1, enemies = { boss }, boss = boss }
+		-- The strongest attacker's ultimate is the one taught: a support's wouldn't hit him.
+		local star: Fighter? = nil
+		local best = -1
+		for _, fighter in battle.fighters do
+			if fighter.side == "Hero" then
+				local support = HeroDefinitions[fighter.defId].role == "Support"
+				local worth = if support then 0 else fighter.attack
+				if worth > best then
+					star, best = fighter, worth
+				end
+				fighter.energy = TutorialConfig.OTHERS_ENERGY
+			end
+		end
+		if star then
+			star.energy = BattleConfig.ENERGY_MAX
+			battle.starId = star.id
+		end
+	end
 	if not duelOffset then
 		startWave(battle, if plan then 1 else firstWave or 1, {})
 	end
@@ -8656,6 +8721,9 @@ end
 -- The player tapped a hero's card. If the hero's ultimate is charged, it fires as soon as an enemy
 -- is in reach and no other ultimate is showing. Returns whether the tap counted.
 function BattleSim.requestUltimate(battle: Battle, fighterId: number, ownerId: number?): boolean
+	if battle.awaitingUltimate and (battle.held == nil or fighterId ~= battle.starId) then
+		return false
+	end
 	for _, fighter in battle.fighters do
 		if fighter.id == fighterId and fighter.ownerId == ownerId and isCharged(fighter) then
 			battle.requested[fighterId] = true
@@ -8953,10 +9021,52 @@ function BattleSim.declineRevive(battle: Battle): boolean
 	return true
 end
 
+-- Whether the first mission can hold here: every hero back in place, so nobody stands frozen at
+-- Dr Demise's side (or it has waited long enough for that).
+local function openingSettled(battle: Battle): boolean
+	if battle.held ~= nil or battle.elapsed >= (battle.holdFrom or 0) + TutorialConfig.SETTLE then
+		return true
+	end
+	for _, fighter in battle.fighters do
+		if fighter.side == "Hero" and fighter.alive and fighter.action ~= "Home" then
+			return false
+		end
+	end
+	return true
+end
+
 -- Advances the battle by dt seconds and returns what happened, in order.
 function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 	local events: { BattleEvent } = battle.queued
 	battle.queued = {}
+	if battle.opening then
+		if battle.phase == "WaveBreak" then
+			return events
+		end
+		local star = battle.starId
+		if battle.holdFrom == nil and battle.awaitingUltimate and battle.elapsed >= TutorialConfig.PROMPT_AT then
+			battle.holdFrom = battle.elapsed
+		end
+		if battle.awaitingUltimate and star and battle.holdFrom and openingSettled(battle) then
+			if battle.held == nil then
+				battle.held = 0
+				for _, fighter in battle.fighters do
+					if fighter.id == star then
+						fighter.energy = BattleConfig.ENERGY_MAX
+					end
+				end
+				emit(events, { kind = "OpeningPrompt", id = star })
+			end
+			-- The tap's cut-in clears the request before the ultimate itself goes off.
+			if not battle.requested[star] and battle.cutIn == nil then
+				battle.held = (battle.held or 0) + dt
+				if (battle.held or 0) < TutorialConfig.AUTO_AFTER then
+					return events
+				end
+				battle.requested[star] = true
+			end
+		end
+	end
 	local moved: { Fighter } = {}
 	-- The wait after an ultimate, while its scene plays (ultimatePlaying).
 	battle.ultimateGap = math.max(0, battle.ultimateGap - dt)
@@ -9122,7 +9232,9 @@ function BattleSim.step(battle: Battle, dt: number): { BattleEvent }
 	end
 	reportPetTimer(battle, events)
 	reportAbilityTimers(battle, events)
-	reportBossCharges(battle, events)
+	if not battle.opening then
+		reportBossCharges(battle, events)
+	end
 	return events
 end
 

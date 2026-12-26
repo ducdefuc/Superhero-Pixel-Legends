@@ -2067,10 +2067,10 @@ local function buildDossierPage(menu: OriginBossMenu, content: Frame)
 	infoBody.TextWrapped = true
 	infoBody.TextXAlignment = Enum.TextXAlignment.Left
 	infoBody.TextYAlignment = Enum.TextYAlignment.Top
-	infoBody.AutomaticSize = Enum.AutomaticSize.Y
 	infoBody.Size = UDim2.new(1, -8, 0, 0)
 	infoBody.ZIndex = Z + 3
 	infoBody.Parent = infoScroll
+	SuperheroTheme.growToText(infoBody)
 	local infoStroke = Instance.new("UIStroke")
 	infoStroke.Color = COLORS.Ink
 	infoStroke.Thickness = 1.2

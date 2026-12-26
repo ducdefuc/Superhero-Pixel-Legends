@@ -110,6 +110,20 @@ export type EmblemsPage = {
 
 local EmblemsPage = {}
 
+-- An emblem card's stats: beside its picture, or, in a list narrower than this (a phone), under it with
+-- this many pixels a line.
+local STATS_AT, STATS_SIZE = UDim2.fromScale(0.275, 0.518), UDim2.fromScale(0.7, 0.422)
+local NARROW_LIST, NARROW_LINE = 240, 10
+
+type CardLayout = {
+	emblemId: string,
+	root: Frame,
+	well: Frame,
+	info: Frame,
+	stats: StatsBlock,
+	lines: number,
+}
+
 local function ownedHeroes(page: EmblemsPage): { string }
 	local view = page.view
 	local list: { string } = {}
@@ -551,6 +565,7 @@ local function buildShowcase(right: Frame): { ShowcaseCard }
 	layout.Parent = list
 
 	local cards: { ShowcaseCard } = {}
+	local layouts: { CardLayout } = {}
 	for index, emblemId in ALL_EMBLEMS do
 		local definition = EmblemDefinitions[emblemId]
 		local rarity = definition.rarity
@@ -657,10 +672,9 @@ local function buildShowcase(right: Frame): { ShowcaseCard }
 		)
 		wornTag.Visible = false
 
-		showStats(
-			statsBlock(UDim2.fromScale(0, 0.52), UDim2.fromScale(1, 0.48), info, 7, true, Enum.TextXAlignment.Left, 2),
-			emblemId
-		)
+		-- On the plate, as sizeCards moves it under the picture when the list is narrow.
+		local stats = statsBlock(STATS_AT, STATS_SIZE, plate, 7, true, Enum.TextXAlignment.Left, 2)
+		showStats(stats, emblemId)
 
 		table.insert(cards, {
 			emblemId = emblemId,
@@ -668,6 +682,14 @@ local function buildShowcase(right: Frame): { ShowcaseCard }
 			root = card,
 			rimStroke = rimStroke,
 			wornTag = wornTag,
+		})
+		table.insert(layouts, {
+			emblemId = emblemId,
+			root = card,
+			well = iconWell,
+			info = info,
+			stats = stats,
+			lines = #EmblemStats.describe(emblemId),
 		})
 	end
 
@@ -677,8 +699,22 @@ local function buildShowcase(right: Frame): { ShowcaseCard }
 			return
 		end
 		local h = math.clamp(math.floor(w * 0.315), 82, 128)
-		for _, item in cards do
-			item.root.Size = UDim2.new(1, 0, 0, h)
+		for _, item in layouts do
+			-- Four or more stats in two columns came out 5 pixels tall on a phone, so there they get the
+			-- whole width in one column, under the picture and name.
+			local under = w < NARROW_LIST and item.lines > 3
+			local total = if under then h + item.lines * NARROW_LINE else h
+			local top = h / total
+			item.root.Size = UDim2.new(1, 0, 0, total)
+			item.well.Position = UDim2.fromScale(0.025, 0.5 * top)
+			item.well.Size = UDim2.fromScale(0.24, 0.84 * top)
+			item.info.Position = UDim2.fromScale(0.275, 0.06 * top)
+			item.info.Size = UDim2.fromScale(0.70, 0.88 * top)
+			item.stats.split = not under
+			item.stats.lines = if under then item.lines else 2
+			item.stats.frame.Position = if under then UDim2.fromScale(0.04, 0.78 * top) else STATS_AT
+			item.stats.frame.Size = if under then UDim2.fromScale(0.94, 0.97 - 0.78 * top) else STATS_SIZE
+			showStats(item.stats, item.emblemId)
 		end
 	end
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeCards)

@@ -91,6 +91,7 @@ local RaidBosses = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local PullChat = require(script.Parent.Parent.Summon.PullChat)
 local SummonMenu = require(script.Parent.Parent.Summon.SummonMenu)
+local FirstMission = require(script.Parent.Parent.Tutorial.FirstMission)
 local Tutorial = require(script.Parent.Parent.Tutorial.Tutorial)
 local IdleWatch = require(script.Parent.Parent.Idle.IdleWatch)
 local ShieldCharge = require(script.Parent.ShieldCharge)
@@ -225,9 +226,9 @@ type PetBatch = { skill: boolean, steps: { PetStep } }
 -- and its steps (one per AbilityStep, held back like a pet skill's), the open one taking what comes.
 type AbilityBatch = { heroId: number, gearId: string, steps: { PetStep }, open: PetStep? }
 
--- At most this many seconds the free recruits' lineup waits after COLLECT for the team's battle
--- art (a guess, docs/CODEX_TALK.md Problem 2).
-local FIRST_FIGHT_WAIT = 4
+-- Dr Demise's size in the first mission, and how long his throw shows before the card lights up.
+local OPENING_BOSS_SCALE = 1.55
+local OPENING_THROW_TIME = 0.75
 
 -- Seconds at 1x speed; faster speeds shorten them.
 local PROJECTILE_TIME = 0.18
@@ -1588,25 +1589,24 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			HeroesMenu.forgeAnswered(heroesMenu, kind, first, second, third)
 		end
 	end)
-	-- The saved team, as the server last said.
-	local savedTeam: { string } = {}
 	-- The player's data as the server last sent it (nil until it has).
 	local latestView: any = nil
-	local gotData = false
+	local mission = FirstMission.create(hud, battleRequest, hudLayer, {
+		isCovered = function(): boolean
+			return stage ~= nil or RevivePrompt.covered(revivePrompt)
+		end,
+		onExplore = function(choice: string)
+			if choice == "Story" and storyMenu then
+				-- The map, on the first stage still to win.
+				StoryMenu.open(storyMenu)
+			elseif choice == "Recruit" and summonMenu then
+				SummonMenu.open(summonMenu)
+				BattleHud.setActiveTab(hud, "Summon")
+			end
+		end,
+	})
 	local gotSnapshot = false
-	local function checkFirstScreen()
-		local callback = onFirstScreen
-		-- A new player (free recruits waiting) or a save with no team has no fight until they pick
-		-- one, so their first screen is up once the data is (CODEX_TALK Problem 3, Turn 2, A).
-		local noFight = gotData and (latestView.freeRecruits == true or TeamSlots.count(latestView.team) == 0)
-		if callback and gotData and (gotSnapshot or noFight) then
-			onFirstScreen = nil
-			-- After this frame's other handlers, so what they show is on screen.
-			task.defer(callback, latestView)
-		end
-	end
-	-- The first-time tutorial: a new player's welcome starts it, and its tips come once their first
-	-- fight is on screen (or the fight they come back to, if they left before the reward).
+	-- The welcome still points to Recruit. Only legacy Pending saves run the old tips.
 	local tutorial = Tutorial.create({
 		cards = function(): { GuiObject }
 			local cards: { GuiObject } = {}
@@ -1634,8 +1634,26 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			playerData:FireServer("FinishTutorial")
 		end,
 	})
-	local function checkTutorial()
-		if gotSnapshot and gotData and latestView.tutorial == true then
+	local function checkOnboarding()
+		if not latestView then
+			return
+		end
+		-- The welcome and saved choice screens have no battle snapshot to wait for.
+		local callback = onFirstScreen
+		if
+			callback
+			and (
+				gotSnapshot
+				or latestView.freeRecruits
+				or mission.awaitingChoice(latestView)
+				or TeamSlots.count(latestView.team) == 0
+			)
+		then
+			onFirstScreen = nil
+			task.defer(callback, latestView)
+		end
+		mission.data(latestView, summonMenu ~= nil and summonMenu.recruiting)
+		if gotSnapshot and latestView.tutorial == true then
 			tutorial.run()
 		end
 	end
@@ -1674,17 +1692,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		-- Summons may have given team heroes a grade: the server restarts the wave with them if so.
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
-			battleRequest:FireServer("SetTeam", savedTeam)
+			battleRequest:FireServer("SetTeam", if latestView then latestView.team else {})
 		end,
-		-- The free recruits' lineup stays up after COLLECT until the team's battle art has loaded
-		-- (or FIRST_FIGHT_WAIT has passed), so the first fight doesn't open on missing fighters.
-		beforeFirstFight = function()
-			AssetLoader.need(BattleArt.team(latestView), FIRST_FIGHT_WAIT)
-		end,
-		-- A new player's battle starts once they have their team.
-		onRecruited = function()
-			battleRequest:FireServer("Ready")
-		end,
+		onRecruited = checkOnboarding,
 	})
 	-- The shop may have heard the policy already (ShopMenu's onState).
 	if shopMenu then
@@ -1717,7 +1727,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		-- Scrolls and gear may have changed team heroes: the server restarts the wave with them if so.
 		onClose = function()
 			BattleHud.setActiveTab(hud, "Play")
-			battleRequest:FireServer("SetTeam", savedTeam)
+			battleRequest:FireServer("SetTeam", if latestView then latestView.team else {})
 		end,
 		-- An egg's OPEN: the BAG closes and PETS opens on the HATCHERY, where eggs hatch.
 		onHatchery = function()
@@ -1953,11 +1963,18 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	end)
 	playerData.OnClientEvent:Connect(function(kind: string, view: any, rewards: any)
 		if kind == "Data" then
-			savedTeam = view.team
+			if view.freeRecruits or view.firstMission then
+				worldBanner.setSuppressed(true)
+			elseif latestView and latestView.firstMission then
+				-- Let the mission banner and gem flight finish before restoring the live event.
+				task.delay(1.7, function()
+					if not latestView.firstMission and not latestView.freeRecruits then
+						worldBanner.setSuppressed(stage ~= nil and stage.worldBoss ~= nil)
+					end
+				end)
+			end
 			latestView = view
-			gotData = true
-			task.defer(checkFirstScreen)
-			task.defer(checkTutorial)
+			task.defer(checkOnboarding)
 			-- The team's next fight: its art loads ahead of the rest (a new player's team arrives
 			-- with the free recruits' results, so it loads while they're revealed).
 			AssetLoader.want(BattleArt.team(view), AssetLoader.NEXT_FIGHT)
@@ -2473,7 +2490,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if rushMenu then
 			BossRushMenu.setRunning(rushMenu, current ~= nil and current.rush ~= nil)
 		end
-		worldBanner.setSuppressed(current ~= nil and current.worldBoss ~= nil)
+		worldBanner.setSuppressed(
+			snapshot.opening == true
+				or (latestView and latestView.firstMission ~= nil)
+				or (current ~= nil and current.worldBoss ~= nil)
+		)
 		if current and current.raidBoss then
 			local raidBoss = RaidBosses.byId[current.raidBoss]
 			background = raidBoss.background
@@ -2553,6 +2574,23 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				rounds = current.rounds,
 				bossLast = found ~= nil and found.kind == "Boss",
 			}
+		end
+		if snapshot.opening then
+			background = FirstMission.background
+			stageHud = {
+				label = "FIRST MISSION",
+				origin = "DEFEAT BOSS",
+				difficulty = string.upper(HeroDefinitions[FirstMission.bossHero].name),
+				difficultyColor = GOLD,
+				rounds = 1,
+				bossLast = true,
+			}
+			mission.boss(latestView)
+			-- He towers over the team, as in his entrance.
+			local giant = if boss then fighters[boss.id] else nil
+			if giant then
+				FighterView.setGrow(giant, OPENING_BOSS_SCALE, 0)
+			end
 		end
 		setBackground(background)
 		BattleHud.setStage(hud, stageHud)
@@ -3491,6 +3529,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	end
 
 	local function onWaveCleared(wave: number)
+		if mission.inOpener() then
+			SoundPlayer.play("battle_boss_defeat", { force = true })
+			Effects.banner(effectLayer, "BOSS DEFEATED!", GOLD)
+			return
+		end
 		local current = stage
 		if current and current.rush then
 			-- Boss Rush: the boss's gems, ore and tokens go on the pile, and CASH OUT shows until
@@ -3518,6 +3561,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		if Waves.isBossWave(wave) then
 			summary.boss()
 			SoundPlayer.play("battle_boss_defeat", { force = true })
+			if mission.complete(wave, playerHud.gemsPanel.root, effectLayer) then
+				return
+			end
 			Effects.banner(
 				effectLayer,
 				"BOSS DEFEATED!",
@@ -3571,6 +3617,34 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		end
 	end
 
+	-- The first mission's turn: Dr Demise throws the whole team back, the fight holds, and one
+	-- hero's card lights up for the answer (FirstMission.prompt).
+	local function onOpeningPrompt(id: number)
+		for _, view in fighters do
+			if view.boss then
+				local pieces = FighterView.ultimatePieces(view)
+				FighterView.ultimatePose(view, OPENING_THROW_TIME)
+				for name, at in { nova = FighterView.center(view), quake = FighterView.feet(view) } do
+					local art = pieces[name]
+					if art then
+						Effects.impact(effectLayer, art.image, art.size, at, CENTER, OPENING_THROW_TIME)
+					end
+				end
+			elseif view.info.side == "Hero" then
+				FighterView.knockBack(view, -1)
+			end
+		end
+		SoundPlayer.play("ult_seismic_slam", { force = true })
+		Effects.flash(effectLayer, Color3.fromRGB(120, 255, 165), FLASH_TIME)
+		shake(1.6)
+		local count = loadCount
+		task.delay(OPENING_THROW_TIME, function()
+			if count == loadCount then
+				mission.prompt(id)
+			end
+		end)
+	end
+
 	local function onUltimateStart(id: number)
 		local hero = fighters[id]
 		if hero == nil then
@@ -3580,6 +3654,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			onBossUltimateStart(hero)
 			return
 		end
+		mission.cast()
 		local art = HeroArt.of(hero.info.defId, hero.info.ascended, hero.info.skin)
 		FighterView.ultimatePose(hero, BattleConfig.ULTIMATE_PAUSE + CUT_IN_POSE_EXTRA)
 		SoundPlayer.play("battle_ult_cutin", { force = true })
@@ -5589,6 +5664,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			SceneClock.run(speed, function()
 				onUltimateStart(event.id)
 			end)
+		elseif event.kind == "OpeningPrompt" then
+			onOpeningPrompt(event.id)
 		elseif event.kind == "BossCharge" then
 			BattleHud.setBossCharge(hud, event.id, event.timer, event.cooldown, event.pace)
 		elseif event.kind == "Limbo" then
@@ -6295,7 +6372,11 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	end
 
 	battleEvents.OnClientEvent:Connect(function(kind: string, payload: any, extra: any, extra2: any, extra3: any)
-		if kind == "Snapshot" then
+		if kind == "MissionRefused" then
+			if latestView then
+				mission.data(latestView, false, true)
+			end
+		elseif kind == "Snapshot" then
 			speed = if typeof(extra) == "number" then extra else 1
 			auto = extra2 == true
 			paused = extra3 == true
@@ -6306,8 +6387,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			AbilitySquares.setPaused(abilitySquares, paused)
 			load(payload :: Snapshot)
 			gotSnapshot = true
-			task.defer(checkFirstScreen)
-			task.defer(checkTutorial)
+			task.defer(checkOnboarding)
 			-- A story stage starts with a snapshot rather than a WaveStart, so its first round's
 			-- banner shows here (also after a restart or a rejoin, on the round it's on).
 			local current = stage
@@ -6508,7 +6588,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 		onResume = function(recruit: IdleWatch.Recruit?)
 			-- The loading screen has gone and the first pictures are in by then.
 			task.wait(RESUME_WAIT)
-			while not gotData do
+			while not latestView do
 				task.wait()
 			end
 			BattleHud.idleNotice(hud, "REJOINED: YOU WERE IDLE")

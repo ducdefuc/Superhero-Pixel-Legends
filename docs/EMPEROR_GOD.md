@@ -100,7 +100,7 @@ ascend, so this one sheet covers every form he has.
 | Doom Token Chest | 3751895381 |
 | Doom Token Vault | 3751895384 |
 
-- **They are off sale** for now, so a buy button opens Roblox's "This item is not currently for sale".
+- **On sale** since 2026-12-26 (the owner's yes), before the update was published.
 - **Unlisted:** the switch is only in the Creator Hub (Monetization, Shop, Item catalog); Open Cloud neither sets nor
   shows it. The catalog leaves out off-sale products, so these nine can only be checked there once they're on
   sale. They should start Unlisted: all 20 older products, made the same way, are. Keep them so: a Listed
@@ -508,6 +508,69 @@ throws the Judgement to the left), `BattleHud.markBossHp`, and in `BattleView.lu
 7. **Doom Tokens' numbers** ("Doom Tokens" above): the skin's 40,000, the quests, the odds, the packs' sizes. The
    four packs are on Roblox, off sale, and their ids are in `DoomTokens.PACKS`.
 
+## Event intro
+
+The Last Decree plays once per event run on each player's first ordinary join. It uses
+the existing event clock and sound library. The gates close on the team and the camera
+pulls back from the Emperor's eye to reveal him seated. The throne artwork lives in
+`src/assets/Limited_Events/emperor_throne.png` (Roblox 110694276651960). Both the throne
+reveal and title use `src/assets/Limited_Events/emperor_court.png` (Roblox 97785242316552).
+The Emperor charges and fires from his throne. EmperorFilm follows the star to Earth
+and cuts on contact without an explosion. The cutscene uses its own Earth artwork
+in `src/assets/Limited_Events/emperor_earth.png` (Roblox 133271341750650) so the oceans,
+continents and clouds keep their colors without changing Galaxus's ability.
+The comet crosses from upper right to lower left against a centered nebula with extra
+room for the pan and camera shake. The same sprite, flare and three layers of trail
+continue on that diagonal above the team until the slam. The diamond and overhead
+seal are absent from this shot. The Emperor stays out of the landing frame.
+The closing card reads
+`LIMITED EVENT DOOMSDAY - EMPEROR GOD EDITION` across three lines.
+The rotating seal and both lightning arcs render above the throne and below the star.
+Run the client check after changing the throne art to verify the launch point and layer order.
+
+The Last Decree marks four slots on a cinematic copy of the event board. A brand-new player
+doesn't get the film: the welcome and the first mission come first, and it plays on their next
+join (owner, 2026-12-26). With no team to show (PlayPreview on a new save), the opening and landing
+use Thunder Hero, Stretchy Hero, Shield Hero and Winged Hero. After recruits, both shots use the player's equipped team with
+its skins, ascensions and any open slots. Pending tutorial tips wait for the intro to close.
+On a slow join the screen can stay black with SKIP available for up to 2.5 seconds
+while the set and equipped team load. If a texture fails or times out,
+the intro closes without marking it seen and a later visit can try again.
+Idle reconnects skip the film. Starting playback sets `doom.introSeen` for the current
+`DoomTokens.RUN` so skipping or leaving on the title counts. The daily reset keeps it.
+
+The film has 15 seconds of animation and an untimed pause on the final card.
+SKIP, Space and gamepad B dismiss it before that pause.
+The throne shot runs from 1.28 to 7.04 seconds. The camera pushes in as the star gathers
+over the palm at 3.93 seconds, then pulls back for the launch at 6.72. The closing card
+begins at 10.17 seconds. DOOMSDAY appears at 10.73 on the orchestral hit. The lettering
+settles by 11.69. At 14 seconds SKIP gives way to a continue prompt. The card stays up
+until a click or tap anywhere, Enter or gamepad A. The score ends once while waiting.
+Confirmation plays the last second of the fade. Game audio resumes on skip or completion.
+The Earth contact at
+8.10 cuts directly to the beam travel shot. The travel shot holds to 9.18, then the team impact
+begins on the diagonal entry path. The slam lands at 9.52 seconds.
+
+The original score lives in `src/assets/Limited_Events/EmperorDecree.ogg` (Roblox
+128572146307770). EmperorIntro uses EmperorFilm.beat for the sound cues. SoundPlayer
+silences regular music while the score plays through the player's MUSIC and MASTER
+controls. A late score joins at the current film time until the title hit. The screen
+owns the score and releases it on skip or completion. Studio previews use the running
+client's mixer through a local BindableFunction.
+The player's flash, shake and volume settings apply. The battle continues underneath.
+In PlayerDataConfig, `STUDIO_PREVIEW_EMPEROR_INTRO = true` previews the movie on every
+Studio Play regardless of dates or prior views, without acknowledging it. Set it to
+false to exercise the normal event rules. `STUDIO_NEW_PLAYER` with `STUDIO_TEST_SAVE`
+uses the placeholder team. To replay manually during Play, use the Client command bar.
+
+```luau
+require(game.Players.LocalPlayer.PlayerScripts.Client.UI.EmperorIntro).preview()
+```
+
+Run `tools/events/verify_emperor_intro.luau` on both Client and Server during Play.
+In the interactive preview, wait past 15 seconds and check that the title remains visible
+with no SKIP button. Click away from the prompt and check the fade and music return.
+
 ## Batches
 
 One batch a session. Each is tested in Studio before the next.
@@ -534,6 +597,7 @@ merged game: odds 2,165, fight 1,149, skin 445, menus 325, art 271, scenes 195 (
 
 | Batch | Status |
 |---|---|
+| Event intro | Verified new-player preview, Continue, Skip, returning-player lineup and event acknowledgement in main Studio. Client checks and 10 server checks passed. Preview enabled, place unpublished. Physical touch, gamepad and live persistence untested. |
 | Design | 2026-12-24: the owner's idea and answers in, and the fight in three parts (50% and 25%) approved; the open points above wait for the owner |
 | Spelling | done 2026-12-24: Dr Demise in the game, the docs and the art's file names; Selene, StyLua and the Rojo build pass, and no screen in a Studio playtest says Demice |
 | EG1 | done 2026-12-24: 55 images uploaded (one replaced after the mock), 271 checks pass in Studio, seen in a mock battle and a mock PLAY card. Not committed |
@@ -543,5 +607,5 @@ merged game: odds 2,165, fight 1,149, skin 445, menus 325, art 271, scenes 195 (
 | EG5 | done 2026-12-24, not published: playable from PLAY, solo and in a party (with stand-ins); the shop shows both, not on sale. 170 menu, 103 receipt and 21 PLAY checks pass in Studio, and the earlier event, raid and shop checks still do. Seen at desktop size and in phone-sized frames. Two real clients, touch, a live server and real purchases aren't tested |
 | EG6 | done 2026-12-25, not published: every scene in its section above. 195 scene checks pass in Studio, and 53 on the real battle screen through a whole fight; the seven earlier event checks still pass. One video a scene, and the whole fight at 2x at desktop and phone size (a phone-sized frame). A real phone, two clients and a live server aren't tested. Not committed |
 | SUPER LUCK | done 2026-12-25, not published: the fourth difficulty, its 3 daily fights and the R$ 49 refill (its product exists, off sale), and the event off PLAY. In Studio 117 SUPER LUCK, 45 PLAY, 325 menu and 121 receipt checks pass, and the fight, raid and party checks still do. Seen at desktop and phone size. A real purchase, two clients and a live server aren't tested. Not committed |
-| EG7 | started 2026-12-25: the nine products are on Roblox, off sale, and their ids are in `EventOffers.luau` and `DoomTokens.luau` (the token packs). The menu check now expects those ids (325), receipts (121) and SUPER LUCK (117) pass with them, and the shop and the refill show their prices in a playtest. Left: putting them on sale (then checking they're Unlisted), test purchases, the owner publishing before 2026-12-27 00:00 UTC |
+| EG7 | started 2026-12-25: the nine products are on Roblox, off sale, and their ids are in `EventOffers.luau` and `DoomTokens.luau` (the token packs). The menu check now expects those ids (325), receipts (121) and SUPER LUCK (117) pass with them, and the shop and the refill show their prices in a playtest. 2026-12-26: both `TEMP_EventLive` scripts are deleted, every script in Studio matches the repo and the place is saved (version 1231), and the nine prices on Roblox match the game. All nine were put on sale the same day, on the owner's yes. Left: the owner checking in the Creator Hub that they're Unlisted, test purchases, and publishing and updating the servers by hand at 2026-12-27 00:00 UTC |
 | EG8 | done 2026-12-25, not published, and the token packs are on Roblox but off sale (a tap reaches Roblox's "not currently for sale"): the quests, the TOKEN SHOP, the Doom Crystals and the packs' screen. In Studio 751 Doom Token, 144 receipt, 325 menu, 117 SUPER LUCK, 1,149 fight, 445 skin, 45 PLAY, 271 art, 195 scene and 2,165 banner checks pass, and the raid, raid party, VIP, story pay, recruit and trade tests. Seen at desktop and phone size: claiming, buying, the skin moment, opening ten, too few tokens, a restricted region, and a won fight's +10. The code review found no important issues. The owner's changes of 2026-12-25 (no RECRUIT and SHOP, EMPEROR GOD SKIN on QUESTS, the new prices) are in: the 751, 325 and 144 checks pass with them, and FIGHT, QUESTS, the packs and Dr Demise's banner were seen on screen at desktop size. Dr Demise's product is R$ 3,999 on Roblox. Not tested: a real phone, two real clients, a live server, real purchases |

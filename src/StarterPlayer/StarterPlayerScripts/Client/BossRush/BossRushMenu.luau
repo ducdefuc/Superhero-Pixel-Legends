@@ -1951,11 +1951,12 @@ local function buildBottomRow(menu: BossRushMenu, content: Frame)
 end
 
 local function buildRulesPopup(menu: BossRushMenu, content: Frame, modalHolder: Instance)
-	-- Clean "RULES" 16-bit arcade button perched symmetrically opposite X (no "?" clutter!).
+	-- Clean "RULES" 16-bit arcade button left of the X. Not top-left: on a phone Roblox's own buttons are
+	-- drawn there, over it.
 	local rulesBtn = SuperheroTheme.arcadeButton({
 		name = "RulesButton",
 		text = "RULES",
-		position = UDim2.fromScale(0.018, -0.012),
+		position = UDim2.fromScale(0.85, -0.012),
 		size = UDim2.fromScale(0.088, 0.074),
 		parent = modalHolder,
 		palette = CelestialTheme.INTEL_PALETTE,

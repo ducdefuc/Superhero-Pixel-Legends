@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
@@ -739,6 +740,36 @@ function SuperheroTheme.text(
 	return made
 end
 
+-- Keeps a wrapped label as tall as its text. AutomaticSize doesn't: when a label's text is swapped for a
+-- longer one it can keep the old height, and the last line isn't drawn.
+function SuperheroTheme.growToText(label: TextLabel)
+	label.AutomaticSize = Enum.AutomaticSize.None
+	local function update()
+		local scale = 1
+		local node: Instance? = label
+		while node do
+			local zoom = node:FindFirstChildOfClass("UIScale")
+			if zoom then
+				scale *= zoom.Scale
+			end
+			node = node.Parent
+		end
+		local width = label.AbsoluteSize.X / math.max(scale, 0.01) - 1
+		if width <= 1 then
+			return
+		end
+		local room = Vector2.new(width, 1e5)
+		local height = math.ceil(TextService:GetTextSize(label.ContentText, label.TextSize, label.Font, room).Y)
+		if label.Size.Y.Offset ~= height then
+			label.Size = UDim2.new(label.Size.X, UDim.new(0, height))
+		end
+	end
+	for _, property in { "Text", "TextSize", "AbsoluteSize" } do
+		label:GetPropertyChangedSignal(property):Connect(update)
+	end
+	update()
+end
+
 function SuperheroTheme.icon(
 	name: string,
 	image: string,
@@ -1065,6 +1096,9 @@ end
 -- True 16-bit 9-slice pixel-art left-rail navigation tile (PLAY, HEROES):
 -- stepped pixel tile sprite + crisp high-detail 16-bit emblem + dark bottom label bar
 -- + true pixel-art circular notification badge (zero black-corner clipping artifacts!).
+-- Rail tiles shorter than this (phones) get a bigger label.
+local SMALL_TILE = 60
+
 function SuperheroTheme.sidebarTile(options: {
 	name: string,
 	text: string,
@@ -1149,6 +1183,26 @@ function SuperheroTheme.sidebarTile(options: {
 		ribbon,
 		{ strokeThickness = 1.4, zIndex = 7 }
 	)
+
+	-- On a phone the tile is about 40 pixels tall and the label came out 5 high (PLAY read as DLAY), so
+	-- there the bar is taller, the label fills it and the picture gives up a little room.
+	local function fit()
+		local height = root.AbsoluteSize.Y
+		if height <= 0 then
+			return
+		end
+		local small = height < SMALL_TILE
+		ribbon.Position = if small then UDim2.fromScale(0.03, 0.68) else UDim2.fromScale(0.07, 0.73)
+		ribbon.Size = if small then UDim2.fromScale(0.94, 0.27) else UDim2.fromScale(0.86, 0.16)
+		label.Position = if small then UDim2.new() else UDim2.fromScale(0.06, 0.08)
+		label.Size = if small then UDim2.fromScale(1, 1) else UDim2.fromScale(0.88, 0.84)
+		local iconY = if small then 0.36 else 0.39
+		local iconSize = if small then UDim2.fromScale(0.84, 0.6) else UDim2.fromScale(0.88, 0.66)
+		icon.Position, icon.Size = UDim2.fromScale(0.5, iconY), iconSize
+		iconShadow.Position, iconShadow.Size = UDim2.new(0.5, 1, iconY, 2), iconSize
+	end
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 
 	-- True pixel-art red notification sphere (zero UICorner artifacts!)
 	local notifyDot = SuperheroTheme.icon(

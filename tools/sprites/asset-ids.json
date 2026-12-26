@@ -4339,6 +4339,14 @@
     "assetId": "rbxassetid://86727918290206",
     "sha256": "c9d2abc4279c4761ec8b535196664c02713a7f4db1aa487f92fe6a730f038c4e"
   },
+  "EmperorCourt.png": {
+    "assetId": "rbxassetid://97785242316552",
+    "sha256": "be290ae1ce94fd0f3da284631202bf6b78800a4a3cd2a2040524fdf9748c47c4"
+  },
+  "EmperorEarth.png": {
+    "assetId": "rbxassetid://133271341750650",
+    "sha256": "4ab09bec8e17698c2cb90c23794478e5c0fcb1242f19cc7e3af762dccd8e6ff4"
+  },
   "EmperorGod.png": {
     "assetId": "rbxassetid://97810489564414",
     "sha256": "c7154a6717cb96a05143272729282885e4f029d68ba05b13c66335c5f2cfd9a2"
@@ -4550,6 +4558,10 @@
   "EmperorGodUltStar.png": {
     "assetId": "rbxassetid://132411632875036",
     "sha256": "9707928abb2c6439092babad63c0f97711bbed579c686997086042938c6d0ea4"
+  },
+  "EmperorThrone.png": {
+    "assetId": "rbxassetid://110694276651960",
+    "sha256": "f34a7a91f9804ea7e96de77ffd0c5703eb97ced00874838d10f3ae8d7133318a"
   },
   "EnergyTechnician.png": {
     "assetId": "rbxassetid://118540410162657",

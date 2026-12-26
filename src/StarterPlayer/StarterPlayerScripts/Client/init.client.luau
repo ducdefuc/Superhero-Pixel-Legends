@@ -47,8 +47,26 @@ do
 	AssetLoader.want(cards, AssetLoader.CARDS)
 end
 
+-- These pictures are already in the battle queue. While the event is open,
+-- move them ahead of the other bosses so they can be ready by the loading deadline.
+local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
+local studioPreview = RunService:IsStudio()
+	and require(ReplicatedStorage.Features.PlayerData.PlayerDataConfig).STUDIO_PREVIEW_EMPEROR_INTRO
+if studioPreview or DoomTokens.on() then
+	AssetLoader.rush(require(script.UI.EmperorFilm).images)
+end
 local BattleView = require(script.Battle.BattleView)
 local FirstScreen = require(script.UI.FirstScreen)
+-- Studio's command bar can have a separate module cache. Run the preview
+-- here so it shares the active music mixer and the player's volume settings.
+if RunService:IsStudio() then
+	local preview = Instance.new("BindableFunction")
+	preview.Name = "PlayPreview"
+	preview.OnInvoke = function()
+		require(script.UI.EmperorIntro).previewOnClient()
+	end
+	preview.Parent = script.UI.EmperorIntro
+end
 task.wait()
 
 -- Once the first screen is up, the loading screen waits for the pictures on it, and for a new
@@ -81,6 +99,17 @@ local function liftLoadingScreen(view: any)
 			end
 		end
 	end
+	local movie = nil
+	-- A brand-new player starts with the welcome, also in the Studio preview.
+	if view and not fresh and (studioPreview or view.doom) then
+		local intro = require(script.UI.EmperorIntro)
+		if studioPreview or intro.wanted(view) then
+			movie = intro
+			for _, image in intro.imagesFor(intro.teamArt(view)) do
+				wanted[image] = true
+			end
+		end
+	end
 	local waitFor = {}
 	for image in wanted do
 		table.insert(waitFor, image)
@@ -90,11 +119,11 @@ local function liftLoadingScreen(view: any)
 	while true do
 		local settled, ready = AssetLoader.progress(waitFor)
 		LoadingScreen.setProgress(ready)
-		if settled >= 1 then
+		if settled >= 1 or os.clock() >= deadline then
+			if movie then
+				movie.start(view, studioPreview)
+			end
 			LoadingScreen.finish(ready >= 1)
-			return
-		elseif os.clock() >= deadline then
-			LoadingScreen.finish(false)
 			return
 		end
 		task.wait()

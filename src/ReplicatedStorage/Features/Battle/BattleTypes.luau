@@ -212,6 +212,7 @@ export type RushView = {
 -- The whole battle at one moment: sent when the screen opens and after a defeat restarts the run.
 -- Fallen heroes are included with hp 0, so a later revive has something to show.
 export type Snapshot = {
+	opening: boolean?,
 	partyId: number?, -- Matches the RaidParty event with the member names.
 	-- The wave, or in a story stage the round.
 	wave: number,
@@ -307,6 +308,8 @@ export type BattleEvent =
 	| { kind: "Death", id: number }
 	| { kind: "Energy", id: number, energy: number }
 	| { kind: "UltimateStart", id: number }
+	-- The first mission: the fight holds until this hero's ultimate (TutorialConfig.PROMPT_AT).
+	| { kind: "OpeningPrompt", id: number }
 	-- For a Celestial, the phase at cast and the number of heroes powering its self-buff.
 	| { kind: "Ultimate", id: number, hand: string?, copied: number?, celestial: { awakened: boolean, count: number }? }
 	-- The target list is resolved when the delayed hit lands, even if its carrier fell.

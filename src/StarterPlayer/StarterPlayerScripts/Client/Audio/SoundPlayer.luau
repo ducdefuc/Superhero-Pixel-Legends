@@ -79,6 +79,7 @@ local lastPlayedAt: { [string]: number } = {}
 -- playing now (the other is silent or fading out).
 local musicFader: AudioFader? = nil
 local activeReveal: Instance? = nil
+local revealScore: AudioPlayer? = nil
 local musicPlayers: { AudioPlayer } = {}
 local musicCurrent = 1
 -- The player's pick (a MusicCatalog id), the track playing (or loading) now, and whether a boss is
@@ -115,6 +116,10 @@ local function createPlayer(name: string, asset: string): AudioPlayer
 end
 
 local function applyMusicVolume()
+	local score = revealScore
+	if score and score.Parent then
+		score.Volume = groupVolumes.music or 1
+	end
 	local fader = musicFader
 	if fader then
 		fader.Volume = if activeReveal then 0 else MUSIC_BASE_VOLUME * (groupVolumes.music or 1)
@@ -292,10 +297,26 @@ function SoundPlayer.preload()
 	ensureInit()
 end
 
--- Only cues from this Secret+ reveal may play until it closes. Keep the
--- soundtrack running silently so track changes and player settings still apply.
-function SoundPlayer.focusReveal(owner: Instance): () -> ()
+-- Load alongside the art. The screen owns both the one-shot and its wire, so
+-- skipping during preloading, errors and normal exits all tear them down.
+function SoundPlayer.prepareScore(owner: Instance, asset: string): AudioPlayer
 	ensureInit()
+	local score = createPlayer("RevealScore", asset)
+	score.Volume = 0
+	score.Parent = owner
+	return score
+end
+
+-- Only cues from this reveal may play until it closes. Keep the
+-- soundtrack running silently so track changes and player settings still apply.
+function SoundPlayer.focusReveal(owner: Instance, score: AudioPlayer?): () -> ()
+	ensureInit()
+	local previous = revealScore
+	if previous and previous.Parent then
+		previous.Volume = 0
+		previous:Stop()
+	end
+	revealScore = score
 	activeReveal = owner
 	applyMusicVolume()
 	-- Stop overlapping one-shots, including earlier results in the same pull.
@@ -311,6 +332,10 @@ function SoundPlayer.focusReveal(owner: Instance): () -> ()
 	local function release()
 		if activeReveal == owner then
 			activeReveal = nil
+			revealScore = nil
+			if score and score.Parent then
+				score:Stop()
+			end
 			applyMusicVolume()
 		end
 	end

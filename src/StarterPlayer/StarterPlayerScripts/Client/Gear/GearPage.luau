@@ -1010,7 +1010,7 @@ local function buildDetails(body: Frame): Details
 	effectDesc.TextSize = 14
 	effectDesc.TextWrapped = true
 	effectDesc.TextYAlignment = Enum.TextYAlignment.Top
-	effectDesc.AutomaticSize = Enum.AutomaticSize.Y
+	SuperheroTheme.growToText(effectDesc)
 
 	-- REFORGE's choice: the old roll and the new one side by side.
 	local compare = Instance.new("Frame")

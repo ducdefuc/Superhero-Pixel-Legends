@@ -7,7 +7,7 @@
 --    and the full-body pixel character bursting straight out of the rift!
 -- 3. Staggered Dopamine Stamps: pixel stars popping in one-by-one, massive superhero name + ult
 --    callout, and explosive NEW HERO! / GRADE +N / +1 MYTHIC TOKEN / MAXED comic action badges.
--- 4. x10 / Free Recruits Summary: 5x2 lineup of full-body standing pixel heroes floating over
+-- 4. x10 Summary: 5x2 lineup of full-body standing pixel heroes floating over
 --    luminous rarity cosmic galaxy halos (with animated spotlight rings on Legendary/Mythic drops!)
 --    and a chunky golden 9-slice COLLECT! button.
 
@@ -101,11 +101,8 @@ export type Options = {
 	auto: boolean?,
 	onCancelAuto: (() -> ())?,
 	title: string,
-	-- Heroes to mark TEAM on the results (the free recruits' starting squad).
-	team: { string }?,
-	-- Runs after COLLECT, before the reveal closes, and may wait (the free recruits wait there for
-	-- the first fight's art). The lineup stays up meanwhile.
-	beforeCollect: (() -> ())?,
+	-- The team picker replaces the regular summary after all ten reveals.
+	starter: boolean?,
 	-- A Secret or Divine cinematic has shown its hero (called once for each, in order).
 	onCinematicShown: (() -> ())?,
 }
@@ -327,13 +324,12 @@ local function buildImpactBanner(parent: Instance, heroColor: Color3, rarityColo
 	return band
 end
 
--- Builds a standalone character slot (NO rectangular card!) for the x10 / Free Recruits summary lineup.
+-- Builds a standalone character slot (NO rectangular card!) for the x10 summary lineup.
 local function buildLineupSlot(
 	parent: Instance,
 	pos: UDim2,
 	size: UDim2,
 	result: SummonResult,
-	markTeam: boolean,
 	spotlightRings: { ImageLabel }
 ): Frame
 	local definition = HeroDefinitions[result.heroId]
@@ -388,30 +384,7 @@ local function buildLineupSlot(
 	picture.ZIndex = 4
 	MenuKit.showArt(picture, result.heroId, true, true)
 
-	-- Optional TEAM badge for starting free recruits
-	if markTeam then
-		local teamTag = Instance.new("Frame")
-		teamTag.Name = "Team"
-		teamTag.AnchorPoint = Vector2.new(0.5, 0.5)
-		teamTag.Position = UDim2.fromScale(0.5, 0.03)
-		teamTag.Size = UDim2.fromScale(0.48, 0.115)
-		teamTag.BackgroundColor3 = COLORS.White
-		teamTag.BorderSizePixel = 0
-		teamTag.ZIndex = 8
-		teamTag.Parent = slot
-		SuperheroTheme.corner(teamTag, 3)
-		SuperheroTheme.gradient(teamTag, COLORS.GoldLight, COLORS.Amber, 90)
-		SuperheroTheme.stroke(teamTag, COLORS.Ink, 1.8)
-		SuperheroTheme.text(
-			"Label",
-			"TEAM",
-			COLORS.White,
-			UDim2.fromScale(0.06, 0.08),
-			UDim2.fromScale(0.88, 0.84),
-			teamTag,
-			{ strokeThickness = 1.4, zIndex = 9 }
-		)
-	elseif result.pity then
+	if result.pity then
 		local pityTag = Instance.new("Frame")
 		pityTag.Name = "Pity"
 		pityTag.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -926,8 +899,12 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		end)
 	end
 
-	-- x10 / Free Recruits summary screen: NO rectangular cards — 10 standing pixel heroes over cosmic halos!
+	-- x10 summary screen: NO rectangular cards — 10 standing pixel heroes over cosmic halos!
 	local function showResults()
+		if options.starter then
+			finish()
+			return
+		end
 		skipButton.root.Visible = false
 		-- The lineup pops in all at once, so it waits for every picture first (the hero-by-hero
 		-- reveal is skipped on SKIP, so its waits may not have run).
@@ -953,7 +930,6 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 		local colGap = if small then 0.006 else 0.014
 		local rowGap = if small then 0.012 else 0.032
 		local top = 0.485 - (rows * slotH + (rows - 1) * rowGap) / 2
-		local marked: { [string]: boolean } = {}
 
 		for index, result in results do
 			local column = (index - 1) % perRow
@@ -962,21 +938,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			local rowWidth = inRow * slotW + (inRow - 1) * colGap
 			local x = 0.5 - rowWidth / 2 + column * (slotW + colGap) + slotW / 2
 			local y = top + row * (slotH + rowGap) + slotH / 2
-			local team = options.team
-			local markTeam = false
-			if team and table.find(team, result.heroId) and not marked[result.heroId] then
-				marked[result.heroId] = true
-				markTeam = true
-			end
-
-			local slot = buildLineupSlot(
-				stage,
-				UDim2.fromScale(x, y),
-				UDim2.fromScale(slotW, slotH),
-				result,
-				markTeam,
-				spotlightRings
-			)
+			local slot =
+				buildLineupSlot(stage, UDim2.fromScale(x, y), UDim2.fromScale(slotW, slotH), result, spotlightRings)
 			local delay = (index - 1) * (if small then 0.02 else 0.055)
 			popScale(slot, 0.24, delay, 0, 1)
 			local rarity = HeroDefinitions[result.heroId].rarity
@@ -1017,11 +980,6 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 			end
 			collecting = true
 			SoundPlayer.play("reveal_collect")
-			local before = options.beforeCollect
-			if before then
-				ok.setText("LOADING...")
-				before()
-			end
 			finish()
 		end
 		ok.root.Activated:Connect(collect)
@@ -1046,7 +1004,8 @@ function SummonReveal.play(layer: Frame, results: { SummonResult }, options: Opt
 
 	-- `opening`: seconds until the hero has fully opened, which AUTO RECRUIT waits for first.
 	local function waitForNext(index: number, opening: number)
-		hint.Text = if #results == 1 then "TAP TO CONTINUE" else `{index} / {#results}   •   TAP FOR NEXT HERO`
+		local tap = if index == #results then "TAP TO CONTINUE" else "TAP FOR NEXT HERO"
+		hint.Text = if #results == 1 then tap else `{index} / {#results}   •   {tap}`
 		-- A single recruit that has landed has nothing left to skip.
 		if canSkip and #results == 1 then
 			skipButton.root.Visible = false

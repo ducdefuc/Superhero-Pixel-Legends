@@ -598,7 +598,8 @@ local function scrollingLabel(
 		"",
 		color,
 		UDim2.new(),
-		UDim2.fromScale(1, 0),
+		-- Clear of the scroll bar, which cut the last letter of a full line.
+		UDim2.new(1, -10, 0, 0),
 		scroller,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = zIndex + 1 }
 	)
@@ -606,7 +607,7 @@ local function scrollingLabel(
 	label.TextSize = 14
 	label.TextWrapped = true
 	label.TextYAlignment = Enum.TextYAlignment.Top
-	label.AutomaticSize = Enum.AutomaticSize.Y
+	SuperheroTheme.growToText(label)
 	return label, scroller
 end
 

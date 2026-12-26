@@ -14,6 +14,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local PetConfig = require(ReplicatedStorage.Features.Pets.PetConfig)
@@ -1535,6 +1536,27 @@ local function layoutGrid(menu: PetsMenu)
 	list.CanvasSize = UDim2.fromOffset(0, gap + rows * (tileH + gap))
 end
 
+-- The AUTO SKILL text is the biggest of these sizes that fits its box. On a phone nothing readable does,
+-- so it stays at the smallest and scrolls.
+local SKILL_TEXT_MAX, SKILL_TEXT_MIN, SKILL_TEXT_EDGE = 18, 9, 8
+
+local function fitSkill(label: TextLabel)
+	local box = label.Parent
+	if not (box and box:IsA("GuiObject")) or box.AbsoluteSize.X <= SKILL_TEXT_EDGE then
+		return
+	end
+	local plain = label.Text:gsub("<[^>]->", "")
+	local width = box.AbsoluteSize.X - SKILL_TEXT_EDGE
+	local size = SKILL_TEXT_MAX
+	while size > SKILL_TEXT_MIN do
+		if TextService:GetTextSize(plain, size, label.Font, Vector2.new(width, 1e5)).Y <= box.AbsoluteSize.Y then
+			break
+		end
+		size -= 1
+	end
+	label.TextSize = size
+end
+
 local function buildDetails(parent: Frame): Details
 	local panel = SuperheroTheme.panel({
 		name = "Details",
@@ -1828,20 +1850,35 @@ local function buildDetails(parent: Frame): Details
 		skillCard,
 		{ align = Enum.TextXAlignment.Right, strokeThickness = 1.4, zIndex = 9 }
 	)
+	local skillScroll = Instance.new("ScrollingFrame")
+	skillScroll.Name = "SkillScroll"
+	skillScroll.BackgroundTransparency = 1
+	skillScroll.BorderSizePixel = 0
+	skillScroll.Position = UDim2.fromScale(0.05, 0.31)
+	skillScroll.Size = UDim2.fromScale(0.93, 0.62)
+	skillScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	skillScroll.ScrollBarThickness = 3
+	skillScroll.ScrollBarImageColor3 = COLORS.Gold
+	skillScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	skillScroll.CanvasSize = UDim2.new()
+	skillScroll.ZIndex = 9
+	skillScroll.Parent = skillCard
 	local skillText = SuperheroTheme.text(
 		"SkillText",
 		"",
 		COLORS.OffWhite,
-		UDim2.fromScale(0.05, 0.31),
-		UDim2.fromScale(0.91, 0.62),
-		skillCard,
+		UDim2.new(),
+		UDim2.new(1, -SKILL_TEXT_EDGE, 0, 0),
+		skillScroll,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 1.2, zIndex = 9 }
 	)
 	skillText.TextWrapped = true
 	skillText.TextYAlignment = Enum.TextYAlignment.Top
-	local skillTextSize = Instance.new("UITextSizeConstraint")
-	skillTextSize.MaxTextSize = 18
-	skillTextSize.Parent = skillText
+	skillText.TextScaled = false
+	SuperheroTheme.growToText(skillText)
+	skillScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		fitSkill(skillText)
+	end)
 
 	-- Bottom Actions: EQUIP (Emerald) + FUSE ★ (Gold). SELL is above the grid.
 	local equipButton = SuperheroTheme.arcadeButton({
@@ -2034,7 +2071,15 @@ local function refreshDetails(menu: PetsMenu, view: PlayerView)
 	details.skillCooldown.Text = `EVERY {string.format("%g", definition.skill.cooldown)}S`
 	details.skillText.RichText = true
 	StatusTip.attach(details.skillText)
-	details.skillText.Text = StatusEffects.richText(PetStats.describeSkill(pet.petId, pet.quality, petStars), true)
+	local skill = StatusEffects.richText(PetStats.describeSkill(pet.petId, pet.quality, petStars), true)
+	if details.skillText.Text ~= skill then
+		details.skillText.Text = skill
+		local scroll = details.skillText.Parent
+		if scroll and scroll:IsA("ScrollingFrame") then
+			scroll.CanvasPosition = Vector2.zero
+		end
+		fitSkill(details.skillText)
+	end
 
 	local equipped = pet.id == view.equippedPet
 	if equipped then

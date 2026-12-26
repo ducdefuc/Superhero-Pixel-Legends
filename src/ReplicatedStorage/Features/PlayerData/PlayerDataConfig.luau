@@ -13,7 +13,10 @@ local PlayerDataConfig = {
 	STUDIO_TEST_SAVE = true,
 	-- Set to true to start every Studio playtest as a brand-new player instead (still a throwaway test
 	-- save): the welcome, the free recruits and the tutorial. The live game never uses it.
-	STUDIO_NEW_PLAYER = true,
+	STUDIO_NEW_PLAYER = false,
+	-- Play the Emperor intro on each Studio start, even outside the event.
+	-- Doesn't mark the intro seen or enable the rest of the event.
+	STUDIO_PREVIEW_EMPEROR_INTRO = true,
 
 	-- Gems for clearing a wave (PlayerDataConfig.waveGems): WAVE_GEMS plus WAVE_GEMS_PER_WAVE times
 	-- the wave number, and a boss wave BOSS_GEMS_TIMES as many. Matched to the owner's recordings of

@@ -168,16 +168,23 @@ local function buildGemsPanel(
 	})
 	panel.root.Visible = false
 
-	-- Infinity Gems: the whole left part is a button that opens the shop.
+	-- Infinity Gems: the whole left part is a button that opens the shop. It runs on behind the +, which
+	-- is only 15 pixels wide on a phone, so a tap just beside the + counts too.
 	local infinityButton = Instance.new("TextButton")
 	infinityButton.Name = "Infinity"
 	infinityButton.Text = ""
 	infinityButton.AutoButtonColor = false
 	infinityButton.BackgroundTransparency = 1
 	infinityButton.Position = UDim2.fromScale(0.02, 0)
-	infinityButton.Size = UDim2.fromScale(0.34, 1)
+	infinityButton.Size = UDim2.fromScale(0.485, 1)
 	infinityButton.ZIndex = 5
 	infinityButton.Parent = panel.body
+	local infinityBody = Instance.new("Frame")
+	infinityBody.Name = "Body"
+	infinityBody.BackgroundTransparency = 1
+	infinityBody.Size = UDim2.fromScale(0.34 / 0.485, 1)
+	infinityBody.ZIndex = 5
+	infinityBody.Parent = infinityButton
 
 	-- The SHOP tile's faint light, behind the gem (owner, 2026-12-25).
 	local glowBox = Instance.new("Frame")
@@ -188,7 +195,7 @@ local function buildGemsPanel(
 	glowBox.Size = UDim2.fromScale(0.5, 0.5)
 	glowBox.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	glowBox.ZIndex = 5
-	glowBox.Parent = infinityButton
+	glowBox.Parent = infinityBody
 	local infinityGlow = ShopGlow.add(glowBox, INFINITY_GLOW_SPREAD, true)
 
 	local infinityIcon = SuperheroTheme.icon(
@@ -196,7 +203,7 @@ local function buildGemsPanel(
 		UiIcons.InfinityGem,
 		UDim2.fromScale(0.16, 0.5),
 		UDim2.fromScale(0.4, 0.76),
-		infinityButton,
+		infinityBody,
 		false
 	)
 	infinityIcon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -211,7 +218,7 @@ local function buildGemsPanel(
 		COLORS.White,
 		UDim2.fromScale(0.36, 0.14),
 		UDim2.fromScale(0.62, 0.72),
-		infinityButton,
+		infinityBody,
 		{ align = Enum.TextXAlignment.Left, strokeThickness = 2, zIndex = 6 }
 	)
 	local infinityGradient = Instance.new("UIGradient")

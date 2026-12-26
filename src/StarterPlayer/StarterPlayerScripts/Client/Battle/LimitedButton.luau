@@ -114,7 +114,7 @@ function LimitedButton.create(hud: Frame, onOpen: (bossId: string) -> (), onShow
 	plate.BackgroundColor3 = C.Ink
 	Theme.corner(plate, 4)
 	local rim = Theme.stroke(plate, C.White, 1.8)
-	local clock = Theme.text("Left", "", C.White, at(0.05, 0.12), at(0.9, 0.76), plate, {
+	local clock = Theme.text("Left", "", C.White, at(0.03, 0.02), at(0.94, 0.96), plate, {
 		strokeThickness = 1.2,
 		zIndex = 10,
 	})
@@ -198,7 +198,9 @@ function LimitedButton.create(hud: Frame, onOpen: (bossId: string) -> (), onShow
 				show(id)
 			end
 			if boss and boss.event then
-				clock.Text = EventClock.text(EventClock.left(boss.event))
+				-- Its two biggest parts ("13D 06H"): all three were too small to read on a phone.
+				local text = EventClock.text(EventClock.left(boss.event))
+				clock.Text = text:match("^%S+ %S+") or text
 			end
 			task.wait(0.5)
 		end

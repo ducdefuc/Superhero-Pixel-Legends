@@ -23,6 +23,7 @@ local DoomProgress = {}
 function DoomProgress.newSave(): DoomSave
 	return {
 		run = 0,
+		introSeen = false,
 		tokens = 0,
 		opened = 0,
 		bought = {},
@@ -74,6 +75,7 @@ function DoomProgress.normalize(raw: unknown): DoomSave
 	end
 	return {
 		run = whole(loose.run),
+		introSeen = loose.introSeen == true,
 		tokens = whole(loose.tokens),
 		opened = whole(loose.opened),
 		bought = numbers(loose.bought, isItem),
@@ -126,6 +128,14 @@ function DoomProgress.refresh(data: SaveData, now: number)
 		doom.bonus = false
 		doom.won = 0
 		doom.stock = {}
+	end
+end
+
+-- Only acknowledge an intro the player's event view already offered. An acknowledgement
+-- can't refresh quests, change currency or opt another player out of the movie.
+function DoomProgress.seeIntro(data: SaveData, now: number)
+	if data.doom.run == DoomTokens.RUN and DoomTokens.on(now) then
+		data.doom.introSeen = true
 	end
 end
 
@@ -266,6 +276,7 @@ function DoomProgress.view(data: SaveData, now: number): DoomView?
 		end
 	end
 	return {
+		introSeen = doom.introSeen,
 		tokens = doom.tokens,
 		opened = doom.opened,
 		bought = table.clone(doom.bought),

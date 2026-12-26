@@ -158,7 +158,7 @@ local ART_Y, ART_H = 0.155, 0.505
 local LINE_Y, LINE_H = 0.675, 0.08
 local BUTTON_Y, BUTTON_H = 0.77, 0.155
 -- The power tag, as shares of the art window.
-local TAG_W, TAG_H = 0.5, 0.14
+local TAG_W, TAG_H = 0.6, 0.16
 -- A button's label, as a share of the button's width (the theme's buttons use 0.84).
 local BUTTON_LABEL = 0.92
 -- How much of a box a label's text may fill: of its height, and of its width (room for the outline).

@@ -74,8 +74,8 @@ the World boss came later from the owner (see "Game modes").
 - Story mode: chapters of stages, each chapter a place in the city with its own background,
   villains and a boss at the end (this replaces the earlier plan of two districts). See "Game modes".
 - The DPS dummy: a practice fight that measures the team's damage. See "Game modes".
-- A first-time flow: 10 free recruits (built in step 5) and a short click-through tutorial that pays
-  5,000 gems (built 2026-12-22, see "First-time tutorial").
+- New players recruit ten heroes, choose four, defeat Dr Demise and equip a vest. Clearing
+  Infinite Wave 5 pays 5,000 gems once (see "First-time tutorial").
 - Developer tools: give gems, jump to a wave, reset data (Studio and developers only).
 
 **Not in (later updates):** raids (with parties), boss rush, the World boss, sidekicks, limited
@@ -4658,9 +4658,51 @@ act has 46 stages: "Ten chapters an act".)
     another name switched to it. The BAG, pets and boss screens, closing on scroll, and the navy
     background fix are not tested yet: the main place's Studio closed during the test.
 
-### First-time tutorial (2026-12-22)
+### First-time tutorial (2026-12-26)
 
-From the owner's prototype video: short, clicked through, with 5,000 gems at the end.
+New players get the first mission. The server keeps their checkpoint in SaveData.tutorial.
+
+1. **Pick.** `Client/Tutorial/PickScene.luau`. The ten free reveals lead directly to a four-hero
+   picker: four spots on the floor that the heroes land on, everyone recruited in a row below, and
+   the team power. The places match the Heroes menu. Tap a hero on the team to take them off or
+   choose the next place. Other heroes stay where they are. Quick Pick fills all four with the
+   strongest team.
+2. **Boss.** `Client/Tutorial/OpeningFilm.luau` plays Dr Demise's entrance over the arena (6.4
+   seconds, it can't be skipped); the server holds the fight until the client says it's over
+   (`EntranceDone`), at most 45 seconds. Only the boss bar and the four cards show until the gear is
+   taken. He's drawn 1.55 times as big. His HP is nine times the team's combined attack, he uses 10%
+   of his base attack and he can't seal heroes. At 40% HP, or after 6 seconds of fighting, nobody
+   starts a new attack; once all four are home he throws the team back and the fight stands still: one hero's card stays lit (`starId`, the strongest attacker who isn't
+   a Support) and only their ultimate counts. After 10 seconds without a tap it casts itself. He
+   can't drop under 40% HP before it. The fight gives no ordinary Infinite rewards or checkpoint.
+3. **Gear.** `Client/Tutorial/GearScene.luau`, over the same arena. VICTORY: the four heroes level
+   up one after another (a jump, a light pillar, LEVEL UP! and their own power gain), then all at once
+   as the team power climbs. Then the Reinforced Crowbar and the Vigilante Vest drop in (owner,
+   2026-12-26: a weapon as well), and the player picks who wears both: the hero with their gear
+   slots, attack, HP and power before and after, and EQUIP. The hero who gains the most power starts
+   chosen. The server grants and equips both pieces together, then holds Infinite
+   (`GEAR_MAX`, 6 seconds at most) while they fly into their slots and the numbers climb.
+4. **Goal.** Infinite begins with a BEAT WAVE 5! band that doesn't block taps. Then two tips
+   (`Client/Tutorial/ButtonTips.luau`) point at the 2X SPEED button and the AUTO button until each
+   is on; the fight goes on and nothing is blocked. AUTO starts off, so the player's tap turns it
+   on. Clearing Wave 5 ends the tips and pays the existing 5,000 gems once alongside normal wave
+   rewards.
+5. **Ready.** `Client/Tutorial/ReadyScene.luau`: YOU'RE READY TO EXPLORE!, with STORY recommended
+   (opens the map on the next stage), RECRUIT and KEEP FIGHTING. It waits until no menu, reveal or
+   other mode is open, and comes back on the next join until something is chosen. Then the tutorial
+   is Done.
+
+The Emperor God film doesn't play for a brand-new player. It comes on their next join
+(`EmperorIntro.eligible`).
+
+Client/Tutorial/FirstMission.luau renders the mission. Features/Tutorial/TutorialConfig.luau
+sets the reward, gear, boss and timing. The Studio cases in tools/tests/Tutorial_Test.luau
+cover checkpoint recovery, team validation, the opening fight and one-time rewards.
+
+#### Previous tutorial (2026-12-22)
+
+Only saves already marked Pending get the old tips and their original payout. The welcome
+and ten individual reveals still apply to new players.
 
 1. **WELCOME, HERO!** (`Summon/SummonMenu.luau`): LET'S GO! closes it and lights up the RECRUIT
    portal. Tapping the portal calls the 10 free recruits. They're always shown one by one, with no
@@ -4672,14 +4714,14 @@ From the owner's prototype video: short, clicked through, with 5,000 gems at the
    moment and goes on; NEXT leaves AUTO as it is.
 3. **YOU'RE READY!**: START PLAYING pays `TutorialConfig.REWARD_GEMS` and the gems fly to the counter.
 
-- **Who gets it:** saves that take their free recruits from now on (`SaveData.tutorial` goes "" ->
+- **Original eligibility.** Saves that took their free recruits under the old flow (`SaveData.tutorial` goes "" ->
   "Pending" -> "Done"). Older saves stay "" and get neither the tips nor the gems.
 - **Paid once:** the server pays only from "Pending" (`Progress.finishTutorial`). A player who leaves
   halfway sees the tips again on their next visit and is paid then.
 - **Where:** `Client/Tutorial/Tutorial.luau` (the steps, texts and layout),
   `Features/Tutorial/TutorialConfig.luau` (the reward). `Client/UI/GemFlight.luau` is the flying
   gems, shared with the offline reward.
-- **To see it in Studio:** set `PlayerDataConfig.STUDIO_NEW_PLAYER` to true and press Play. Set it
+- **To see the current onboarding in Studio**, set `PlayerDataConfig.STUDIO_NEW_PLAYER` to true and press Play. Set it
   back to false afterwards. `tools/tests/Tutorial_Test.luau` checks who gets it and the payment.
 
 ### Bond without titles and borders (2026-12-24)

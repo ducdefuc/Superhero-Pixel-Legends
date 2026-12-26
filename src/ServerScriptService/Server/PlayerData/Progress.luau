@@ -260,7 +260,11 @@ function Progress.normalize(data: SaveData)
 		hero.skin = if worn and skins[worn] then worn else nil
 	end
 	-- The tutorial only waits for a player who got their free recruits with it in the game.
-	if data.tutorial ~= TutorialConfig.PENDING and data.tutorial ~= TutorialConfig.DONE then
+	if
+		data.tutorial ~= TutorialConfig.PENDING
+		and data.tutorial ~= TutorialConfig.DONE
+		and not TutorialConfig.mission(data.tutorial)
+	then
 		data.tutorial = TutorialConfig.NONE
 	end
 	-- When the best wave was reached: now, for a save from before it was kept.
@@ -810,6 +814,11 @@ function Progress.clearWave(data: SaveData, wave: number): WaveRewards
 			rewards.emblemTokens += 1
 		end
 	end
+	if data.tutorial == TutorialConfig.GOAL and wave == TutorialConfig.WAVE then
+		data.tutorial = TutorialConfig.READY
+		rewards.gems += TutorialConfig.REWARD_GEMS
+		rewards.milestoneGems += TutorialConfig.REWARD_GEMS
+	end
 	data.emblemTokens += rewards.emblemTokens
 	data.gems += rewards.gems
 	data.eggs += rewards.eggs
@@ -1172,6 +1181,58 @@ local function presetsView(data: SaveData): { { string } }
 	return presets
 end
 
+-- Checkpoints move only after the save mutation succeeds. The pending gear is an
+-- entitlement, so leaving before choosing a wearer cannot lose or duplicate it.
+function Progress.pickStarters(data: SaveData, team: { string }): boolean
+	if
+		data.tutorial ~= TutorialConfig.PICK
+		or #team ~= TeamSlots.SIZE
+		or TeamSlots.count(team) ~= TeamSlots.SIZE
+		or not Progress.setTeam(data, team)
+	then
+		return false
+	end
+	data.tutorial = TutorialConfig.BOSS
+	return true
+end
+
+function Progress.winOpening(data: SaveData): boolean
+	if data.tutorial ~= TutorialConfig.BOSS then
+		return false
+	end
+	Progress.teamXp(data, HeroStats.xpToNext(1))
+	data.tutorial = TutorialConfig.GEAR
+	return true
+end
+
+function Progress.equipStarter(data: SaveData, id: string): boolean
+	if
+		data.tutorial ~= TutorialConfig.GEAR
+		or not table.find(data.team, id)
+		or not data.heroes[id]
+		or not HeroDefinitions[id]
+		or #data.gear + 2 > Passes.gearBag(data)
+	then
+		return false
+	end
+	-- There's room for both, the hero is owned and the pieces are defined, with no yields in between.
+	for _, gearId in { TutorialConfig.WEAPON, TutorialConfig.ARMOR } do
+		local piece = assert(Armory.give(data, gearId, TutorialConfig.QUALITY))
+		assert(Armory.equip(data, piece.id, id))
+	end
+	data.tutorial = TutorialConfig.GOAL
+	return true
+end
+
+-- The player chose where to go next: the first mission is over.
+function Progress.finishMission(data: SaveData): boolean
+	if data.tutorial ~= TutorialConfig.READY then
+		return false
+	end
+	data.tutorial = TutorialConfig.DONE
+	return true
+end
+
 -- The end of the first-time tutorial: pays its gems, once per save. Returns them, or nil if the
 -- tutorial isn't waiting (never started, or paid already).
 function Progress.finishTutorial(data: SaveData): number?
@@ -1206,6 +1267,7 @@ function Progress.view(data: SaveData): PlayerView
 		heroItems = heroItems,
 		freeRecruits = not data.starterGiven,
 		tutorial = data.tutorial == TutorialConfig.PENDING,
+		firstMission = TutorialConfig.mission(data.tutorial),
 		eggs = data.eggs,
 		pets = table.clone(data.pets),
 		equippedPet = data.equippedPet,

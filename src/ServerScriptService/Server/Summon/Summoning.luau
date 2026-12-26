@@ -243,14 +243,14 @@ end
 
 -- A new player's free recruits: FREE_RECRUITS summons, at least FREE_RECRUITS_DIFFERENT of them
 -- different heroes (when a summon is needed for that, it skips heroes they already got), and the
--- best of them become the team. The tutorial's tips come next. Once per save; nil after that.
+-- best four are suggested in the team picker. Once per save; nil after that.
 function Summoning.freeRecruits(data: SaveData, rng: Random, now: number?): { SummonResult }?
 	if data.starterGiven then
 		return nil
 	end
 	local t = now or SummonOdds.now()
 	data.starterGiven = true
-	data.tutorial = TutorialConfig.PENDING
+	data.tutorial = TutorialConfig.PICK
 	local results = {}
 	for index = 1, SummonConfig.FREE_RECRUITS do
 		local different = 0

@@ -75,6 +75,7 @@ local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitio
 local StageSkips = require(script.Parent.Parent.Shop.StageSkips)
 local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
+local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local BattleSim = require(script.Parent.BattleSim)
 local DuelSession = require(script.Parent.DuelSession)
 local ModeAnalytics = require(script.Parent.ModeAnalytics)
@@ -115,6 +116,7 @@ type WorldLink = {
 }
 
 type Running = {
+	entrance: number?,
 	origin: OriginBossProgress.Run?,
 	-- A raid (RaidsProgress): its boss, difficulty and team, and whether it was settled.
 	raid: RaidsProgress.Run?,
@@ -238,12 +240,23 @@ local function newRun(
 	-- Origins are off in a World Boss fight (W1).
 	local countOrigins = story ~= nil and story.worldBoss == nil
 	local rush = story ~= nil and story.rush == true
-	local battle = BattleSim.new(team, Random.new(), save.checkpoint, countOrigins, Progress.battlePet(save), story)
-	battle.auto = save.settings.auto
-	battle.unkillable = unkillable[player] == true
-	battle.revivable = true
+	local opening = save.tutorial == TutorialConfig.BOSS and story == nil
+	local battle = BattleSim.new(
+		team,
+		Random.new(),
+		if opening then 1 else save.checkpoint,
+		countOrigins,
+		Progress.battlePet(save),
+		story,
+		nil,
+		opening
+	)
+	battle.auto = not opening and save.settings.auto
+	battle.unkillable = opening or unkillable[player] == true
+	battle.revivable = not opening
 	return {
 		battle = battle,
+		entrance = if opening then TutorialConfig.ENTRANCE_MAX else nil,
 		speed = if table.find(BattleConfig.SPEEDS, save.settings.speed) then save.settings.speed else 1,
 		owed = 0,
 		paused = false,
@@ -273,14 +286,14 @@ end
 -- it can't be loaded.
 local function getOrStart(player: Player): Running?
 	local save = PlayerDataService.waitFor(player)
-	if save == nil then
+	if save == nil or save.tutorial == TutorialConfig.PICK or save.tutorial == TutorialConfig.GEAR then
 		return nil
 	end
 	local existing = running[player]
 	if existing then
 		return existing
 	end
-	-- A new player, before their free recruits, has no team: their screen says Ready again after them.
+	-- A new player has no team until recruiting. PickStarters starts the first fight.
 	local run = newRun(player, save, nil)
 	running[player] = run
 	return run
@@ -855,6 +868,20 @@ local function isHero(battle: BattleSim.Battle, id: number): boolean
 end
 
 local function handleRewards(player: Player, run: Running, events: { BattleTypes.BattleEvent })
+	if run.battle.opening then
+		-- No Infinite checkpoint, drops, quest credit or regular wave earnings for the tutorial.
+		for _, event in events do
+			if event.kind == "WaveCleared" then
+				running[player] = nil
+				local data = PlayerDataService.get(player)
+				if data and Progress.winOpening(data) then
+					PlayerDataService.changed(player)
+				end
+				return
+			end
+		end
+		return
+	end
 	for _, event in events do
 		if event.kind == "StageOver" then
 			modes.ended(player, event.won)
@@ -1179,7 +1206,7 @@ function playing(player: Player): ModeAnalytics.Mode?
 		return if parties.fighting(player.UserId) then "Raids" else nil
 	end
 	local run = running[player]
-	if run == nil or run.paused or run.battle.lab or run.battle.phase == "Over" then
+	if run == nil or run.battle.opening or run.paused or run.battle.lab or run.battle.phase == "Over" then
 		return nil
 	elseif run.story then
 		return "Story"
@@ -1312,7 +1339,7 @@ function BattleService.refresh(player: Player)
 	if run == nil or save == nil or remote == nil then
 		return
 	end
-	if run.battle.lab or run.origin or run.raid then
+	if run.battle.opening or run.battle.lab or run.origin or run.raid then
 		-- The TEST LAB picks its own team; the save's comes back when it ends.
 		return
 	end
@@ -1353,7 +1380,7 @@ function BattleService.restartFromSave(player: Player)
 		return
 	end
 	local run = running[player]
-	if run and (run.story or run.rush or run.origin or run.raid or run.world) then
+	if run and (run.battle.opening or run.story or run.rush or run.origin or run.raid or run.world) then
 		-- A story stage or Boss Rush run stops (unpaid): the new save's Infinite run starts. A World
 		-- Boss fight's damage still counts.
 		leaving(player, run)
@@ -1630,6 +1657,47 @@ function BattleService.start()
 			if duels.active(player) then
 				return
 			end
+			local save = PlayerDataService.get(player)
+			if action == "TutorialReady" then
+				if save and Progress.finishMission(save) then
+					PlayerDataService.changed(player)
+				end
+				return
+			end
+			if action == "PickStarters" or action == "EquipStarter" then
+				if not save then
+					return
+				end
+				local accepted = false
+				if action == "PickStarters" and typeof(value) == "table" and #value == TeamSlots.SIZE then
+					local selected = readTeam(value)
+					accepted = selected ~= nil and Progress.pickStarters(save, selected)
+				elseif action == "EquipStarter" and typeof(value) == "string" then
+					accepted = Progress.equipStarter(save, value)
+				end
+				if accepted then
+					PlayerDataService.changed(player)
+					local started = getOrStart(player)
+					if started then
+						if action == "EquipStarter" then
+							started.entrance = TutorialConfig.GEAR_MAX
+						end
+						sendSnapshot(player, started)
+					end
+				else
+					battleEvents:FireClient(player, "MissionRefused", action)
+				end
+				return
+			end
+			if
+				save
+				and (save.tutorial == TutorialConfig.PICK or save.tutorial == TutorialConfig.BOSS or save.tutorial == TutorialConfig.GEAR)
+				and action ~= "Ready"
+				and action ~= "Ultimate"
+				and action ~= "EntranceDone"
+			then
+				return
+			end
 			if action == "RaidParty" then
 				if value == "Invite" then
 					if os.clock() < (nextInvite[player] or 0) then
@@ -1799,6 +1867,9 @@ function BattleService.start()
 				if team and PlayerDataService.setTeam(player, team) then
 					BattleService.refresh(player)
 				end
+			elseif action == "EntranceDone" then
+				-- The first mission's film is over, or was tapped away.
+				run.entrance = nil
 			elseif action == "Ultimate" then
 				-- A tap on a hero card; the battle ignores it while paused or unless charged.
 				if not run.paused and typeof(value) == "number" then
@@ -1830,6 +1901,13 @@ function BattleService.start()
 				continue
 			end
 			if run.paused then
+				continue
+			end
+			if run.entrance then
+				run.entrance -= deltaTime
+				if run.entrance <= 0 then
+					run.entrance = nil
+				end
 				continue
 			end
 			local events, interval = BattleSim.advance(run, deltaTime)
