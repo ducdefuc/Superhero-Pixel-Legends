@@ -5,10 +5,25 @@ local FX = require(script.Parent.FighterScene)
 local SceneClock = require(script.Parent.SceneClock)
 
 local SurvivalOfTheFittest = {}
-local GOLD = Color3.fromRGB(255, 213, 99)
-local LAVA = Color3.fromRGB(255, 141, 64)
+-- The fault's and the guard's light, what the fault starts as, its dark edge and the sky's shade: molten rock,
+-- or a skin's own (SkinDefinitions).
+type Look = { light: Color3, lava: Color3, crack: Color3, shade: Color3 }
+local LOOK: Look = {
+	light = Color3.fromRGB(255, 213, 99),
+	lava = Color3.fromRGB(255, 141, 64),
+	crack = Color3.fromRGB(54, 17, 44),
+	shade = Color3.fromRGB(118, 34, 24),
+}
+local SKIN_LOOKS: { [string]: Look } = {
+	CrisisSecret = {
+		light = Color3.fromRGB(150, 246, 255),
+		lava = Color3.fromRGB(24, 150, 255),
+		crack = Color3.fromRGB(10, 20, 58),
+		shade = Color3.fromRGB(12, 42, 104),
+	},
+}
 
-local function seam(layer: Frame, a: UDim2, b: UDim2, delay: number)
+local function seam(layer: Frame, look: Look, a: UDim2, b: UDim2, delay: number)
 	local line = Instance.new("Frame")
 	line.Name = "Fault"
 	line.BorderSizePixel = 0
@@ -16,24 +31,24 @@ local function seam(layer: Frame, a: UDim2, b: UDim2, delay: number)
 	line.Position = FX.lerp(a, b, 0.5)
 	line.Rotation = FX.angle(layer, a, b)
 	line.Size = UDim2.fromScale(FX.length(layer, a, b) + 0.001, 0.013)
-	line.BackgroundColor3 = Color3.fromRGB(54, 17, 44)
+	line.BackgroundColor3 = look.crack
 	line.Visible = false
 	line.Parent = layer
 	local light = Instance.new("Frame")
 	light.BorderSizePixel = 0
 	light.Size = UDim2.fromScale(1, 0.4)
 	light.Position = UDim2.fromScale(0, 0.3)
-	light.BackgroundColor3 = LAVA
+	light.BackgroundColor3 = look.lava
 	light.Parent = line
 	FX.after(layer, delay, function()
 		line.Visible = true
-		FX.tween(light, 0.24, { BackgroundColor3 = GOLD })
+		FX.tween(light, 0.24, { BackgroundColor3 = look.light })
 		FX.tweenLater(1, light, 0.55, { BackgroundTransparency = 1 })
 		FX.tweenLater(1.15, line, 0.55, { BackgroundTransparency = 1 })
 	end)
 end
 
-local function guard(spot: FX.Spot)
+local function guard(spot: FX.Spot, look: Look)
 	local root = spot.root
 	if not root or not root.Parent then
 		return
@@ -43,7 +58,7 @@ local function guard(spot: FX.Spot)
 	halo.AnchorPoint = Vector2.new(0.5, 0.5)
 	halo.Position = UDim2.fromScale(0.5, 0.5)
 	halo.Size = UDim2.fromScale(1.22, 1.22)
-	halo.BackgroundColor3 = GOLD
+	halo.BackgroundColor3 = look.light
 	halo.BackgroundTransparency = 0.34
 	halo.ZIndex = 4
 	halo.Parent = root
@@ -52,7 +67,7 @@ local function guard(spot: FX.Spot)
 	round.CornerRadius = UDim.new(0.5, 0)
 	round.Parent = halo
 	local edge = Instance.new("UIStroke")
-	edge.Color = GOLD
+	edge.Color = look.light
 	edge.Thickness = 2
 	edge.Parent = halo
 	local shine = Instance.new("UIGradient")
@@ -74,10 +89,11 @@ end
 
 function SurvivalOfTheFittest.play(scene: FX.Scene)
 	local p = scene.pieces
+	local look = (if scene.skin then SKIN_LOOKS[scene.skin] else nil) or LOOK
 	local sky = FX.holder(scene.groundLayer, "CrisisSky", 2.95)
 	local front = FX.holder(scene.effectLayer, "SurvivalOfTheFittest", 2.95)
 	scene.holdPose(2.15)
-	local shade = FX.shade(sky, Color3.fromRGB(118, 34, 24))
+	local shade = FX.shade(sky, look.shade)
 	FX.tween(shade, 0.6, { BackgroundTransparency = 0.38 })
 	FX.tweenLater(1.86, shade, 0.88, { BackgroundTransparency = 1 })
 	local core = scene.onHero(Vector2.new(0, 1.42))
@@ -92,7 +108,7 @@ function SurvivalOfTheFittest.play(scene: FX.Scene)
 	local from = UDim2.fromScale(0, y)
 	for i = 1, 30 do
 		local to = UDim2.fromScale(i / 30, y + math.sin(i * 2.7) * 0.016 + math.sin(i * 15.3) * 0.009)
-		seam(sky, from, to, 0.58 + i * 0.018)
+		seam(sky, look, from, to, 0.58 + i * 0.018)
 		from = to
 	end
 	for index, spot in scene.targets do
@@ -100,13 +116,13 @@ function SurvivalOfTheFittest.play(scene: FX.Scene)
 		local feet = spot.feet
 		if math.abs(feet.Y.Scale - y) > 0.025 then
 			local joint = UDim2.fromScale(feet.X.Scale - 0.017, (feet.Y.Scale + y) / 2)
-			seam(sky, UDim2.fromScale(feet.X.Scale, y), joint, at - 0.26)
-			seam(sky, joint, feet, at - 0.21)
+			seam(sky, look, UDim2.fromScale(feet.X.Scale, y), joint, at - 0.26)
+			seam(sky, look, joint, feet, at - 0.21)
 		end
 		for side = -1, 1, 2 do
 			local joint = feet + UDim2.fromScale(side * 0.019, 0.026)
-			seam(sky, feet, joint, at - 0.18)
-			seam(sky, joint, joint + UDim2.fromScale(-side * 0.009, 0.038), at - 0.12)
+			seam(sky, look, feet, joint, at - 0.18)
+			seam(sky, look, joint, joint + UDim2.fromScale(-side * 0.009, 0.038), at - 0.12)
 			FX.arc(
 				front,
 				"Slab",
@@ -134,7 +150,7 @@ function SurvivalOfTheFittest.play(scene: FX.Scene)
 	FX.after(front, 1.64, function()
 		scene.heal()
 		for _, spot in FX.living(scene) do
-			guard(spot)
+			guard(spot, look)
 		end
 	end)
 end

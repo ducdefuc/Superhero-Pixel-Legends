@@ -13,6 +13,7 @@ local SpriteSheets = require(ReplicatedStorage.Features.Sprites.SpriteSheets)
 local Icons = require(ReplicatedStorage.Features.UI.UiIcons)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local MoreKit = require(script.Parent.Parent.More.MoreKit)
+local OfferLooks = require(script.Parent.Parent.Shop.OfferLooks)
 local IdleSprite = require(script.Parent.Parent.UI.IdleSprite)
 local Rainbow = require(script.Parent.Parent.UI.Rainbow)
 local Theme = require(script.Parent.Parent.UI.SuperheroTheme)
@@ -35,8 +36,6 @@ export type Pull = { index: number }
 -- `step` moves it while it's up; `close` takes it away at once.
 export type Scene = { step: (dt: number) -> (), close: () -> () }
 
-local effects = SpriteSheets.enemies.EmperorGodBoss.ultimateEffects :: { [string]: { image: string, size: Vector2 } }
-
 local CrystalScene = {}
 
 -- The picture of what a prize is made of (the skin shows him instead: `art`).
@@ -44,6 +43,8 @@ function CrystalScene.icon(prize: DoomTokens.Prize): string
 	return if prize.skin
 		then (SpriteSheets.heroes[prize.skin].icon :: any).image
 		elseif prize.mythicTokens then Icons.MythicToken
+		elseif prize.luckyRecruits then Icons.LuckyRecruit
+		elseif prize.arenaTickets then Icons.Arena.Ticket
 		elseif prize.eggs then Icons.Pets.EggIcon
 		elseif prize.gems then Icons.Gem
 		elseif prize.ore then Icons.Ore
@@ -57,7 +58,7 @@ function CrystalScene.rarity(crystal: DoomTokens.Crystal): string
 		elseif crystal.chance < 0.01 then "Secret"
 		elseif crystal.prize.mythicTokens then "Mythic"
 		elseif crystal.chance <= 0.05 then "Legendary"
-		elseif crystal.chance <= 0.18 then "Epic"
+		elseif crystal.chance <= 0.12 then "Epic"
 		else "Rare"
 end
 
@@ -76,10 +77,10 @@ local function glow(parent: Instance, size: number, color: Color3, z: number): I
 	return made
 end
 
--- The dark hall behind it all, over the whole window (its content is a little smaller), and the content-sized
+-- The dark hall behind it all (`place`, or the Emperor God's), over the whole window (its content is a little smaller), and the content-sized
 -- stage on it. It takes every tap, so nothing under it can be pressed. With `wide`, `parent` is a layer in the
 -- middle of the screen and not a window: the hall goes on past its edges, over screens of any shape.
-local function hall(parent: Instance, name: string, wide: boolean?): (TextButton, Frame)
+local function hall(parent: Instance, name: string, wide: boolean?, place: string?): (TextButton, Frame)
 	local root = Instance.new("TextButton")
 	root.Name = name
 	root.Text = ""
@@ -91,7 +92,8 @@ local function hall(parent: Instance, name: string, wide: boolean?): (TextButton
 	root.ClipsDescendants = true
 	root.ZIndex = LAYER
 	root.Parent = parent
-	local map = Theme.icon("Map", SpriteSheets.backgrounds.EmperorGodMap.image, at(0, 0), at(1, 1), root, false)
+	local art = SpriteSheets.backgrounds[place or "EmperorGodMap"]
+	local map = Theme.icon("Map", art.image, at(0, 0), at(1, 1), root, false)
 	map.ScaleType = Enum.ScaleType.Crop
 	map.ImageColor3 = Color3.fromRGB(92, 108, 112)
 	map.ImageTransparency = 0.35
@@ -118,7 +120,7 @@ local function action(stage: Instance, name: string, text: string, x: number, w:
 	return MoreKit.button(name, text, at(x, 0.845), at(w, 0.13), stage, color, LAYER + 12)
 end
 
--- A skin just won or unlocked, in front of the sunburst: `title` over its name, and under it what it does and
+-- A skin just won or unlocked, in its own place, light and ring (OfferLooks): `title` over its name, and under it what it does and
 -- `line`. `wide`: see `hall`.
 function CrystalScene.skin(
 	parent: Instance,
@@ -129,16 +131,18 @@ function CrystalScene.skin(
 	wide: boolean?
 ): Scene
 	local skin = SkinDefinitions[skinId]
-	local root, stage = hall(parent, "SkinMoment", wide)
-	local halo = glow(stage, 1.7, C.Gold, LAYER + 1)
+	local look = OfferLooks[skinId] or OfferLooks.EmperorGod
+	local root, stage = hall(parent, "SkinMoment", wide, look.map)
+	local halo = glow(stage, 1.7, look.rowLine, LAYER + 1)
 	halo.Position = at(0.3, 0.5)
 	local rays = picture(stage, "Rays", Icons.Pets.Sunburst, 0.3, 0.5, 1.9, LAYER + 1)
-	rays.ImageColor3 = C.Gold
+	rays.ImageColor3 = look.rowLine
 	rays.ImageTransparency = 0.45
-	local seal = picture(stage, "Seal", effects.sealGrand.image, 0.3, 0.5, 0.94, LAYER + 2)
+	local seal = picture(stage, "Seal", look.seal.image, 0.3, 0.5, 0.94, LAYER + 2)
+	seal.ImageColor3 = look.sealLight or C.White
 	seal.ImageTransparency = 0.3
 	local sprite =
-		IdleSprite.make("Hero", stage, at(0.3, 0.5), at(0.6, 0.96), LAYER + 3, false, 0.012, 2.1, 0, C.GoldLight)
+		IdleSprite.make("Hero", stage, at(0.3, 0.5), at(0.6, 0.96), LAYER + 3, false, 0.012, 2.1, 0, look.rim)
 	IdleSprite.setHero(sprite, skin.art)
 	pop(sprite.holder, 0.2, 0.6)
 	local function words(name: string, text: string, color: Color3, y: number, h: number, stroke: number): TextLabel

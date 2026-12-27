@@ -2,7 +2,8 @@
 -- Runs the real ShopService code (its source, wrapped) with two pretend players, their saves, a pretend
 -- Roblox marketplace and pretend product ids, so nothing is bought and no save is touched. Checks what is
 -- prompted, that a receipt gives exactly once and is only confirmed once a save holds it, and the skin's GIFT
--- from the prompt to the other player's save.
+-- from the prompt to the other player's save. Then the same for the SHOP's own skins and weekly bundle
+-- (docs/SKINS.md), with the week turning between the prompt and the receipt.
 local replicated = game:GetService("ReplicatedStorage")
 local server = game:GetService("ServerScriptService").Server
 local DoomTokens = require(replicated.Features.Events.DoomTokens)
@@ -159,6 +160,21 @@ end
 
 -- Pretend products while it runs; the real ids come back at the end.
 local realIds = { skin.productId, skin.giftProductId, bundle.productId, him.productId }
+local thisWeek = EventOffers.turn()
+local weekly, coming, single
+local weeks = #EventOffers.inTab(EventOffers.SKINS_TAB)
+for _, offer in EventOffers.LIST do
+	if offer.turn == thisWeek then
+		weekly = offer
+	elseif offer.turn == thisWeek % weeks + 1 then
+		coming = offer
+	end
+end
+single = weekly and EventOffers.ofSkin(weekly.skin)
+if not (weekly and coming and single) then
+	return "FAILED: there's no weekly bundle, or its skin isn't sold on its own"
+end
+local realWeekly = { weekly.productId, coming.productId, single.productId, single.giftProductId }
 local pouch, realPouch = DoomTokens.PACKS[1], DoomTokens.PACKS[1].productId
 local ran, failure = pcall(function()
 	skin.productId, skin.giftProductId, bundle.productId, him.productId = 0, 0, 0, 0
@@ -347,7 +363,55 @@ local ran, failure = pcall(function()
 	equal(eveData.doom.tokens, 2 * pouch.tokens, "tokens after the event")
 	gained(eveData, before, { pouch.price * DoomTokens.LATE_INFINITY_GEMS, 0, 0, 0 }, "a pack after the event")
 	during()
+
+	-- 11. The weekly bundle and the skins on their own, with no event running.
+	over()
+	local fay, fayData = newPlayer(-6, "Fay", true)
+	weekly.productId, coming.productId, single.productId, single.giftProductId = 0, 0, 0, 0
+	count = #prompts
+	shop.buyOffer(fay, weekly.id)
+	equal(lastTold(-6).args[1], "THIS ISN'T ON SALE YET", "the weekly bundle without a product")
+	shop.buyOffer(fay, single.id)
+	shop.gift(fay, single.id, -2)
+	equal(lastTold(-6).args[1], "GIFTS OF THIS AREN'T ON SALE YET", "a skin's gift without a product")
+	equal(#prompts, count, "prompts without their products")
+	weekly.productId, coming.productId, single.productId, single.giftProductId = 911, 912, 913, 914
+	shop.buyOffer(fay, weekly.id)
+	equal(prompts[#prompts], "-6:911", "the weekly bundle's prompt")
+	shop.buyOffer(fay, single.id)
+	equal(prompts[#prompts], "-6:913", "a skin's prompt")
+	count = #prompts
+	shop.buyOffer(fay, coming.id)
+	equal(#prompts, count, "prompts for another week's bundle")
+	equal(lastTold(-6).args[1], "THE WEEK IS OVER: THE BUNDLE HAS A NEW SKIN", "what she's told of it")
+	shop.gift(fay, weekly.id, -2)
+	equal(lastTold(-6).args[1], "THIS CAN'T BE GIFTED", "the weekly bundle as a gift")
+	before, xp = amounts(fayData), VipRules.xp and VipRules.xp(fayData)
+	equal(receipt(fay, 911, "f1"), GRANTED, "the weekly bundle's receipt")
+	equal(receipt(fay, 911, "f1"), GRANTED, "the weekly bundle's receipt again")
+	gained(fayData, before, { 15000, 150000, 30000, 500 }, "the weekly bundle, once")
+	equal(fayData.skinItems[weekly.skin], 1, "the weekly bundle's skin in the BAG")
+	if xp then
+		equal(VipRules.xp(fayData) - xp, 1199, "the weekly bundle's VIP XP")
+	end
+	-- Bought in its week, paid in the next one: it still gives its own skin.
+	equal(receipt(fay, 912, "f2"), GRANTED, "another week's bundle that was paid for")
+	equal(fayData.skinItems[coming.skin], 1, "that bundle's own skin")
+	before, xp = amounts(fayData), VipRules.xp and VipRules.xp(fayData)
+	equal(receipt(fay, 913, "f3"), GRANTED, "a skin's receipt")
+	gained(fayData, before, { 0, 0, 0, 0 }, "a skin on its own")
+	equal(fayData.skinItems[weekly.skin], 2, "copies after the bundle and the skin")
+	if xp then
+		equal(VipRules.xp(fayData) - xp, 499, "a skin's VIP XP")
+	end
+	shop.gift(fay, single.id, -2)
+	equal(prompts[#prompts], "-6:914", "a skin's gift's prompt")
+	equal(receipt(fay, 914, "f4"), GRANTED, "a skin's gift's receipt")
+	equal(bobData.skinItems[single.skin], 1, "the gifted skin in Bob's BAG")
+	equal(lastTold(-2).kind, "GiftReceived", "what Bob is told of it")
+	during()
 end)
+weekly.productId, coming.productId, single.productId, single.giftProductId = table.unpack(realWeekly)
 pouch.productId = realPouch
 skin.productId, skin.giftProductId, bundle.productId, him.productId = table.unpack(realIds)
 window.startsAt, window.endsAt = startsAt, endsAt

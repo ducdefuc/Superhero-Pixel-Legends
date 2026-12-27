@@ -47,6 +47,7 @@ local StatusTip = require(script.Parent.Parent.UI.StatusTip)
 local RarityTicks = require(script.Parent.Parent.UI.RarityTicks)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 local AutoSellGrid = require(script.Parent.Parent.Gear.AutoSellGrid)
+local ArenaMenu = require(script.Parent.Parent.Arena.ArenaMenu)
 local BagArt = require(script.Parent.BagArt)
 local GearCompare = require(script.Parent.GearCompare)
 local HeroChooser = require(script.Parent.HeroChooser)
@@ -134,6 +135,10 @@ export type Callbacks = {
 	onSell: (ids: { number }) -> (),
 	-- Loot is granted by the server, once per accepted request.
 	onOpenBag: (bagId: string, all: boolean) -> (),
+	-- USE on a Lucky Recruit: close the BAG and open RECRUIT, where the player picks the banner.
+	onRecruit: () -> (),
+	-- USE on an Arena Ticket: close the BAG and open the ARENA.
+	onArena: () -> (),
 	-- CRAFT MYTHIC's CRAFT on a hero. craftAnswered passes the server's answer back.
 	onCraft: (heroId: string) -> (),
 	onUseHeroItem: (heroId: string, expectedGrade: number) -> (),
@@ -1393,6 +1398,7 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 				else item.about
 		end
 		local tooFew = item.use == "Craft" and entry.count < SummonConfig.CRAFT_TOKENS
+		local shut = if item.use == "Arena" then ArenaMenu.locked() else nil
 		details.action.setText(
 			if maxed
 				then "MAX GRADE"
@@ -1401,10 +1407,11 @@ local function refreshDetails(menu: BagMenu, entry: Entry?)
 				elseif skin then "USE  /  UNLOCK"
 				elseif item.heroId then (if hero then "USE  +1 GRADE" else "USE  /  UNLOCK")
 				elseif tooFew then `NEED {SummonConfig.CRAFT_TOKENS}`
+				elseif shut then shut
 				elseif item.use == "Hatch" or item.use == "Gear" or item.use == "LootBag" then "OPEN"
 				else "USE"
 		)
-		details.action.setPalette(if tooFew or maxed or unusable then ACTION_LOCKED else ACTION)
+		details.action.setPalette(if tooFew or maxed or unusable or shut then ACTION_LOCKED else ACTION)
 		details.forgeButton.root.Visible = false
 	end
 end
@@ -2128,6 +2135,21 @@ function BagMenu.create(menuLayer: Frame, callbacks: Callbacks, revealLayer: Fra
 		if item and item.use == "Hatch" then
 			SoundPlayer.play("ui_click")
 			callbacks.onHatchery()
+			return
+		end
+		if item and item.use == "Recruit" then
+			SoundPlayer.play("ui_click")
+			callbacks.onRecruit()
+			return
+		end
+		if item and item.use == "Arena" then
+			if ArenaMenu.locked() then
+				SoundPlayer.play("ui_error")
+				BagArt.popUp(menu.details.body, "THE ARENA OPENS SOON", COLORS.CrimsonLight, 0.8)
+				return
+			end
+			SoundPlayer.play("ui_click")
+			callbacks.onArena()
 			return
 		end
 		if item and item.use == "Gear" then

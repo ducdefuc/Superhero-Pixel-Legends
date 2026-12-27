@@ -1,0 +1,115 @@
+# Skins: the SHOP's SKINS tab and the weekly bundle
+
+The owner's request (2026-12-27): more skins at R$ 499 each, a permanent SKINS tab in the shop, and a new
+rotating bundle at R$ 1,199 that gives the same as the Emperor God bundle but with a new skin, right after it.
+The first seven are for the seven Secret heroes, from the owner's own sheets: six are sold, and one is the arena's
+(below). The Emperor God's skin, and how
+skins work in general (sealed copies, wearing, the bonus), is in `docs/EMPEROR_GOD.md`, "The skin".
+
+## The owner's answers (2026-12-27)
+
+1. **The bundle's skin changes every week,** in a fixed order that repeats, with a countdown on the banner.
+2. **Each skin makes its hero 25% stronger,** like the Emperor God's.
+3. **LIMITED stays open after the event,** with just the weekly bundle in it.
+4. **The seven names** are the owner's, and Claude was to choose one skin for the arena. Claude chose Slayer of Gods:
+   the name fits a CHALLENGER's reward, and the other six are likelier to sell. That it's **only** in the arena, and not
+   in the shop too, is Claude's choice: a reward for the highest rank that anyone could buy for R$ 499 would be worth
+   little.
+
+## The skins
+
+In the order SKINS shows them, which is also the order of the weeks. `name` in `SkinDefinitions` is free to change, but
+never the ids: saves keep them.
+
+| Week | Skin | Hero | Id | From (00:00 UTC), and every 6 weeks after |
+|---|---|---|---|---|
+| 1 | Scarlet Hex | Red Witch | `RedWitchSecret` | 27 December 2026 |
+| 2 | Magnet X | Professor Magnet | `ProfessorMagnetSecret` | 3 January 2027 |
+| 3 | Mega Crisis | Crisis | `CrisisSecret` | 10 January 2027 |
+| 4 | Crimson Beast | Saber | `SaberSecret` | 17 January 2027 |
+| 5 | Ace Field | Invisible Hero | `InvisibleHeroSecret` | 24 January 2027 |
+| 6 | Spectral Oracle | Oracle | `OracleSecret` | 31 January 2027 |
+
+**In the arena:** Slayer of Gods (God Killer, `GodKillerSecret`), CHALLENGER's reward in season 1 (`ArenaConfig.SKINS`,
+`docs/ARENA.md`). It comes as a sealed copy, so it can be traded. Until the arena has a date, its card on his page
+says ARENA, COMING SOON.
+
+Each is a full look: idle, attack, ultimate, hit and death poses, its own hit effect, and every piece of its
+hero's ultimate in its colors.
+
+## What's sold
+
+- **A skin: R$ 499,** always, in SKINS. It can be bought as a GIFT.
+- **The weekly bundle: R$ 1,199,** in LIMITED: that week's skin, 15,000 Infinity Gems, 150,000 gems, 30,000 ore and
+  500 emblem tokens. No gift, like the Emperor God's.
+- Both are never refused to someone who has the skin: every one is another sealed copy, to trade or auction.
+- Without the hero, the banner says so before the purchase, and the skin waits in the BAG.
+- They count as VIP XP at their price.
+- **The six bundles are six products,** so a receipt gives the skin that was on the banner, even when the week
+  turned before it was paid. The server refuses another week's bundle.
+
+## How it's built
+
+- **The skins:** `Features/Skins/SkinDefinitions`. **What's sold, the prices and the weeks:**
+  `Features/Shop/EventOffers` (`SKINS`, `SKIN_PRICE`, `BUNDLE_PRICE`, `FIRST_WEEK`, `WEEK`). `turn(now)` says whose
+  week it is, `inTab(tab, now)` what a tab shows, `refusal` who may buy.
+- **How each looks in the shop, and when it's unlocked:** `Client/Shop/OfferLooks` (place, light, colors, ring, rows).
+  `OfferBanner` draws a banner for both tabs, `EventPage` is LIMITED and `SkinsPage` is SKINS.
+  `CrystalScene.skin` is the unlock screen.
+- **Colors that are in a scene's code:** `SKIN_LOOKS` in `RadiantAegis.luau` (Oracle) and `SurvivalOfTheFittest.luau`
+  (Crisis). The other five scenes take all their colors from the pieces.
+- **The art:** the sheets are `src/assets/Skins/*_skin.png`. They came on solid black, so `tools/sprites/unblack.py`
+  gave them their transparency back. Oracle's sheet lacks four pieces of his ultimate:
+  `tools/skins/make_oracle_pieces.py` recolors them from his gold ones (`oracle_pieces.png`). Red Witch, Professor
+  Magnet and the Invisible Hero share a few pieces with their own look that have the right color already
+  (`SHARED` in `verify_skins.luau`).
+
+## Adding a skin
+
+1. Its sheet: an entry in `tools/sprites/heroes.json`, cut, uploaded and written like a hero's
+   (`tools/sprites/README.md`), with every ultimate piece its hero has.
+2. An entry in `SkinDefinitions`, a line in `EventOffers`' `SKINS`, and a look in `OfferLooks`.
+3. Its scene's `SKIN_LOOKS`, if the ultimate has colors in its code.
+4. `verify_skins.luau`: its hero in `HEROES`. **A new line in `SKINS` changes the rotation:** the turn is counted from
+   `FIRST_WEEK`, so with a seventh line other weeks fall on other skins. Move `FIRST_WEEK` so that the running week
+   keeps its skin. The row under the banner in SKINS scrolls once there are more than six.
+5. Its three products on Roblox (skin, gift, bundle), with the owner's yes: products can't be deleted. Their icons:
+   a line in `SKINS` in `tools/skins/make_product_icons.py`.
+
+## On Roblox
+
+Made 2026-12-27 with the owner's yes, through Open Cloud (a multipart POST with the icon as `imageFile`), and on sale.
+Skins and gifts are R$ 499, bundles R$ 1,199. They can't be deleted.
+
+| Skin | Skin's product | Gift | Bundle |
+|---|---|---|---|
+| Scarlet Hex | 3753792241 | 3753792707 | 3753793073 |
+| Magnet X | 3753792597 | 3753792731 | 3753793089 |
+| Mega Crisis | 3753792615 | 3753792762 | 3753793111 |
+| Crimson Beast | 3753792643 | 3753792800 | 3753793135 |
+| Ace Field | 3753792663 | 3753792832 | 3753793154 |
+| Spectral Oracle | 3753792679 | 3753792854 | 3753793182 |
+
+- **Icons:** `tools/skins/make_product_icons.py` draws them into `src/assets/Skins/product_icons/`.
+- **Unlisted:** Open Cloud neither sets nor shows it (`docs/EMPEROR_GOD.md`, "On Roblox"). All older products made this
+  way started Unlisted; the switch is in the Creator Hub. Keep them so: a Listed bundle could be bought outside the
+  game, in another skin's week.
+- **A new price** is changed in both places: the product on Roblox and `SKIN_PRICE` or `BUNDLE_PRICE`.
+
+When it's published, old servers don't know the new skins: shut them down, so that nobody carries one there.
+
+## Checks
+
+In a playtest, on the Server: `tools/shop/verify_skins.luau` (the art, what's sold, 61 weeks of the rotation to the
+second, who may buy, using, wearing, trading and loading, and that the arena's is only there), `tools/events/verify_emperor_god_receipts.luau` (the real
+`ShopService` with pretend products: the weekly bundle, last week's receipt, a skin and its gift) and
+`tools/events/verify_emperor_god_menus.luau` (what LIMITED shows during and after the event).
+
+## Status
+
+| What | State |
+|---|---|
+| The seven skins, SKINS, the weekly bundle, the unlock screens, the arena's skin | Built 2026-12-27 and tested in Studio the same day. All checks above pass, and so do the Emperor God's, Doom Tokens', pass upgrades', Trade, Auction and Summoning tests. Seen on screen: all seven banners, every ultimate in its skin, the week turning and the event ending with the shop open, the BAG, unlocking one, the SKINS window on a hero's page, all unlock screens, and both tabs on a small phone. The running server refused broken requests and another week's bundle. In the arena: its RANKS page with the skin, claiming it on CHALLENGER, and the copy in the BAG |
+| The 18 products on Roblox | Made 2026-12-27. All 67 passes and products of the game were compared with Roblox: same price, on sale, the right name. In Studio, two test purchases through Roblox's own window: Scarlet Hex (a copy in the BAG) and its bundle (a second copy, 15,000 Infinity Gems, 150,000 gems). Another week's bundle is refused |
+| The whole update before publishing | 2026-12-27: all 21 `_Test` scripts (251 tests) and all 42 `verify` scripts pass, but for `verify_rarity`'s 12 old misses (`docs/NEW_HEROES.md`). All 160 new images are through moderation |
+| Not tested | A purchase with real Robux, and a gift, trade or auction of one between two players on screen |

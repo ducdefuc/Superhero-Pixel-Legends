@@ -9,6 +9,8 @@ return function(t)
 	local Config = require(features.Summon.SummonConfig)
 	local Heroes = require(features.Heroes.HeroDefinitions)
 	local BagItems = require(features.Bag.BagItems)
+	local RewardsConfig = require(features.Rewards.RewardsConfig)
+	local RewardsProgress = require(server.Rewards.RewardsProgress)
 	local expect = t.expect
 	local now = 1800000000
 
@@ -247,5 +249,86 @@ return function(t)
 		Progress.normalize(data)
 		expect.deepEqual(data.heroItems, { GodKiller = { earned = 5 }, Crisis = { earned = 1 } })
 		expect.equal(Summoning.useHeroItem(data, "Crisis", -1).outcome, "New")
+	end)
+
+	-- Lucky Recruits pay for the INFINITY tier, and only they are spent.
+	t.test("a Lucky Recruit is one INFINITY recruit", function()
+		local data = save()
+		data.infinityGems = 5000
+		data.luckyRecruits = 3
+		local results =
+			Summoning.summon(data, 1, target("GodKiller", "Infinity"), "Infinity", "Standard", now, nil, true)
+		expect.equal(#results, 1)
+		expect.equal(results[1].heroId, "GodKiller")
+		expect.equal(data.luckyRecruits, 2)
+		expect.equal(data.infinityGems, 5000)
+		expect.equal(data.gems, 100000)
+		expect.equal(data.pity, Config.BANNERS.Infinity.pity)
+		expect.equal(#data.shopLog, 0)
+		expect.equal(data.summonLog[1].kind, "Infinity Lucky x1")
+	end)
+
+	t.test("too few Lucky Recruits never spend Infinity Gems", function()
+		local data = save()
+		data.infinityGems = 5000
+		data.luckyRecruits = 9
+		local rng = Random.new(1)
+		expect.falsy(Summoning.summon(data, 10, rng, "Infinity", "Standard", now, nil, true))
+		expect.equal(data.luckyRecruits, 9)
+		expect.equal(data.infinityGems, 5000)
+		expect.equal(data.pity, 0)
+		data.luckyRecruits = 10
+		expect.equal(#Summoning.summon(data, 10, rng, "Infinity", "Standard", now, nil, true), 10)
+		expect.equal(data.luckyRecruits, 0)
+		expect.equal(data.infinityGems, 5000)
+	end)
+
+	t.test("Lucky Recruits only work on the INFINITY tier", function()
+		local data = save()
+		data.luckyRecruits = 50
+		for _, banner in { "Standard", "Gold", "Diamond" } do
+			expect.falsy(Summoning.summon(data, 1, Random.new(1), banner, "Standard", now, nil, true))
+		end
+		expect.falsy(Summoning.summon(data, 50, Random.new(1), "Infinity", "Standard", now, nil, true))
+		expect.equal(data.luckyRecruits, 50)
+		expect.equal(data.gems, 100000)
+	end)
+
+	t.test("Infinity Gems still pay when Lucky Recruits aren't asked for", function()
+		local data = save()
+		data.infinityGems = 100
+		data.luckyRecruits = 5
+		expect.equal(#Summoning.summon(data, 1, Random.new(1), "Infinity", "Standard", now), 1)
+		expect.equal(data.infinityGems, 0)
+		expect.equal(data.luckyRecruits, 5)
+	end)
+
+	t.test("saves from before Lucky Recruits have none, and bad counts are cleaned", function()
+		for value, kept in { [false] = 0, [-4] = 0, [2.7] = 2, [7] = 7 } do
+			local data = save()
+			data.luckyRecruits = if value == false then nil else value
+			Progress.normalize(data)
+			expect.equal(data.luckyRecruits, kept)
+			expect.equal(Progress.view(data).luckyRecruits, kept)
+		end
+	end)
+
+	t.test("claiming every weekly quest gives one Lucky Recruit, once a week", function()
+		local data = save()
+		local function week(time)
+			RewardsProgress.refresh(data, time)
+			local ids = RewardsConfig.questsForWeek(data.rewards.weekNumber)
+			for index, id in ids do
+				expect.equal(data.luckyRecruits, if time == now then 0 else 1)
+				local quest = RewardsConfig.weeklyById[id]
+				RewardsProgress.track(data, quest.stat, quest.goal, time)
+				local paid = RewardsProgress.claimQuests(data, id, time)
+				expect.equal(paid.luckyRecruits, if index == #ids then 1 else nil)
+			end
+		end
+		week(now)
+		expect.equal(data.luckyRecruits, 1)
+		week(now + 7 * RewardsConfig.DAY_SECONDS)
+		expect.equal(data.luckyRecruits, 2)
 	end)
 end

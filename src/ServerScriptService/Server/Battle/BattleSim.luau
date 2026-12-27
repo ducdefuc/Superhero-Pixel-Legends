@@ -105,6 +105,8 @@ type Effect = StatusEffects.Effect
 local CLOSE_ENOUGH = 0.05
 -- Rounding: a timer this close to 0 has run out.
 local TIMER_DONE = 1e-9
+-- The arena's IRON WALLS Shield lasts the whole fight, or until it's used up.
+local WEEK_SHIELD_SECONDS = 600
 -- A blast carried into a new wave lands this long after it starts (a boss's banner is gone by then),
 -- and waits at most CARRY_WAIT seconds more for all of it to be in place.
 local CARRY_DELAY = 1.5
@@ -389,6 +391,8 @@ type Fighter = {
 	-- That interval sets the energy an attack charges, so faster attacks charge ultimates faster, as
 	-- with the orders' haste.
 	energyRate: number,
+	-- The share more healing and Shields it gets (the arena's FIELD MEDICS week).
+	healing: number?,
 	chargeInterval: number,
 	-- Heroes only: the share of damage their defense cuts (gear and the pet's passive, capped).
 	damageCut: number,
@@ -497,6 +501,10 @@ type WorldRun = {
 	ending: string?,
 }
 
+-- How an arena fight differs from a challenge (docs/ARENA.md): origins count, the week's rule holds for both
+-- teams, and side a may tap its own ultimates (AUTO off; gear abilities fire by themselves either way).
+export type DuelRules = { origins: boolean?, week: BattleTypes.WeekRule?, manual: boolean? }
+
 export type Battle = {
 	opening: boolean?,
 	awaitingUltimate: boolean?,
@@ -508,6 +516,8 @@ export type Battle = {
 	held: number?,
 	-- Paired AUTO fights share fighters but each has its own team effects and pet clock.
 	rival: Battle?,
+	-- The arena's weekly rule (spawnTeam).
+	week: BattleTypes.WeekRule?,
 	team: { TeamMember },
 	rng: Random,
 	-- Whether origins make hits worth more or less (see Origins). Not in Infinite.
@@ -951,9 +961,9 @@ local function canHeal(fighter: Fighter): boolean
 	return not fighter.dust and fighter.statuses.Moonless == nil
 end
 
--- Hex: what healing and Shields the fighter gets are multiplied by.
+-- What healing and Shields the fighter gets are multiplied by: Hex, and the arena's FIELD MEDICS week.
 local function healScale(fighter: Fighter): number
-	return 1 - strengthOf(fighter, "Hex")
+	return (1 - strengthOf(fighter, "Hex")) * (1 + (fighter.healing or 0))
 end
 
 -- Seal and Despair: can't gain energy.
@@ -1178,6 +1188,29 @@ local function teamIds(team: { TeamMember }): { string }
 end
 
 local function spawnTeam(battle: Battle)
+	-- What the arena's weekly rule gives a hero it's for, on top of its finished stats: a stat's cap doesn't hold
+	-- it back, and both teams get it.
+	local function applyWeek(hero: Fighter, week: BattleTypes.WeekRule)
+		local with = week.teamWith == nil
+		for _, member in battle.team do
+			with = with or HeroDefinitions[member.id].role == week.teamWith
+		end
+		if not with or (week.origin and hero.origin ~= week.origin) or (week.teamUps and hero.teamUp == nil) then
+			return
+		end
+		hero.energyRate *= 1 + (week.energy or 0)
+		hero.attack *= 1 + (week.damage or 0)
+		hero.special *= 1 + (week.special or 0)
+		hero.critChance += week.critChance or 0
+		hero.lifesteal += week.lifesteal or 0
+		hero.healing = week.healing
+		hero.maxHp = math.round(hero.maxHp * (1 + (week.maxHp or 0)))
+		hero.hp = hero.maxHp
+		if week.shield then
+			applyStatus(hero, "Shield", battle.queued, { strength = week.shield, seconds = WEEK_SHIELD_SECONDS })
+		end
+	end
+
 	local pet = battle.pet
 	local passive = if pet then pet.passive else nil
 	local totalAttack = 0
@@ -1240,6 +1273,9 @@ local function spawnTeam(battle: Battle)
 		table.sort(hero.abilities, function(a, b)
 			return SLOT_ORDER[a.slot] < SLOT_ORDER[b.slot]
 		end)
+		if battle.week then
+			applyWeek(hero, battle.week)
+		end
 	end
 	if pet then
 		pet.attack = if #battle.team > 0 then totalAttack / #battle.team else 0
@@ -7624,7 +7660,9 @@ local function tickAbilities(battle: Battle, dt: number, events: { BattleEvent }
 			continue
 		end
 		for _, ability in hero.abilities do
-			if ability.timer <= TIMER_DONE and (ability.requested or BattleSim.autoFor(battle, hero.ownerId)) then
+			-- A duel's screen has no ability squares, so there they fire by themselves, AUTO or not.
+			local fires = ability.requested or battle.rival ~= nil or BattleSim.autoFor(battle, hero.ownerId)
+			if ability.timer <= TIMER_DONE and fires then
 				ability.requested = false
 				ability.timer = ability.cooldown
 				hero.abilityGap = ABILITY_SCENE
@@ -8499,9 +8537,11 @@ function BattleSim.new(
 	pet: BattlePet?,
 	plan: BattleTypes.StagePlan?,
 	duelOffset: number?,
-	opening: boolean?
+	opening: boolean?,
+	week: BattleTypes.WeekRule?
 ): Battle
 	local battle: Battle = {
+		week = week,
 		team = team,
 		rng = rng,
 		origins = origins == true,
@@ -9266,10 +9306,20 @@ function BattleSim.advance(
 end
 
 -- Each side owns the front of its fighter list. Coordinates in outbound
--- moves are always relative to the moving hero's own side.
-function BattleSim.duel(a: { TeamMember }, b: { TeamMember }, petA: BattlePet?, petB: BattlePet?, rng: Random)
-	local left = BattleSim.new(a, rng, nil, false, petA, nil, 0)
-	local right = BattleSim.new(b, rng, nil, false, petB, nil, #a)
+-- moves are always relative to the moving hero's own side. Without `rules` it's
+-- a challenge: origins off and both sides on AUTO.
+function BattleSim.duel(
+	a: { TeamMember },
+	b: { TeamMember },
+	petA: BattlePet?,
+	petB: BattlePet?,
+	rng: Random,
+	rules: DuelRules?
+)
+	local given: DuelRules = rules or {}
+	local left = BattleSim.new(a, rng, nil, given.origins, petA, nil, 0, nil, given.week)
+	local right = BattleSim.new(b, rng, nil, given.origins, petB, nil, #a, nil, given.week)
+	left.auto = given.manual ~= true
 	BattleSim.flipDuel(right)
 	table.move(right.fighters, 1, #b, #a + 1, left.fighters)
 	table.move(left.fighters, 1, #a, #b + 1, right.fighters)

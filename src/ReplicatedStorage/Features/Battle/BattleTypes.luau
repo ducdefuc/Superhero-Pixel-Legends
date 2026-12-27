@@ -96,6 +96,27 @@ export type TeamMember = {
 	idle: boolean?,
 }
 
+-- One of the arena's weekly rules (Features/Arena/ArenaWeeks): what changes for some heroes on both teams.
+export type WeekRule = {
+	id: string,
+	name: string,
+	text: string,
+	-- Who gets it: heroes of this origin, heroes in a team-up, or every hero on a team with this class.
+	origin: Origins.Origin?,
+	teamUps: boolean?,
+	teamWith: string?,
+	-- What they get, each a share: energy charged, damage dealt, ultimate damage, max HP, healing and Shields
+	-- received, chance to crit, lifesteal, and a Shield to start with (of max HP).
+	energy: number?,
+	damage: number?,
+	special: number?,
+	maxHp: number?,
+	healing: number?,
+	critChance: number?,
+	lifesteal: number?,
+	shield: number?,
+}
+
 -- The equipped pet a battle is fought with: which pet (PetDefinitions), its quality (0 to 1)
 -- and its star level (0 to PetConfig.MAX_STARS).
 export type BattlePet = {

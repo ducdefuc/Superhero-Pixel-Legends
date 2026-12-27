@@ -7,6 +7,7 @@ local server = game:GetService("ServerScriptService").Server
 local DoomTokens = require(replicated.Features.Events.DoomTokens)
 local LimitedEvents = require(replicated.Features.Events.LimitedEvents)
 local EventOffers = require(replicated.Features.Shop.EventOffers)
+local ShopConfig = require(replicated.Features.Shop.ShopConfig)
 local RewardsConfig = require(replicated.Features.Rewards.RewardsConfig)
 local RaidsDefinitions = require(replicated.Features.Raids.RaidsDefinitions)
 local Progress = require(server.PlayerData.Progress)
@@ -227,6 +228,8 @@ local ok, why = pcall(function()
 		local times = entry.limit + (if entry.daily then 1 else 0)
 		equal(data.gems, (entry.prize.gems or 0) * times, `{entry.id}'s gems`)
 		equal(data.ore, (entry.prize.ore or 0) * times, `{entry.id}'s ore`)
+		equal(data.luckyRecruits, (entry.prize.luckyRecruits or 0) * times, `{entry.id}'s Lucky Recruits`)
+		equal(data.arenaTickets, (entry.prize.arenaTickets or 0) * times, `{entry.id}'s Arena Tickets`)
 		equal(data.eggs, (entry.prize.eggs or 0) * times, `{entry.id}'s eggs`)
 		equal(data.emblemTokens, (entry.prize.emblemTokens or 0) * times, `{entry.id}'s emblem tokens`)
 		equal(data.mythicTokens, (entry.prize.mythicTokens or 0) * times, `{entry.id}'s Mythic tokens`)
@@ -244,6 +247,24 @@ local ok, why = pcall(function()
 	for _, bad in { "nope", 5, {}, true } do
 		equal((DoomProgress.buy(data, bad, now, giveSkin)), nil, `buying {typeof(bad)} junk`)
 	end
+
+	-- What's a random hero or pet for bought tokens, and so isn't sold where paid random items are restricted.
+	for _, entry in DoomTokens.SHOP do
+		equal(
+			DoomTokens.paidRandom(entry.id),
+			entry.id == "Lucky" or entry.id == "Egg",
+			`{entry.id} as a paid random item`
+		)
+	end
+	for _, bad in { "nope", 5, {}, true } do
+		equal(DoomTokens.paidRandom(bad), false, `{typeof(bad)} junk as a paid random item`)
+	end
+	-- The item isn't a cheaper way to an INFINITY recruit than Infinity Gems are, whatever the packs.
+	local gemPrice = math.huge
+	for _, pack in ShopConfig.PACKS do
+		gemPrice = math.min(gemPrice, pack.price / pack.gems)
+	end
+	check(best * item("Lucky").cost > gemPrice * ShopConfig.INFINITY_RECRUIT_COST, "Doom Tokens undercut Infinity Gems")
 
 	-- Crystals.
 	data = newSave()
@@ -264,7 +285,8 @@ local ok, why = pcall(function()
 	data = newSave()
 	DoomProgress.refresh(data, now)
 	data.doom.tokens = 200 * 10 * 200
-	local want = { gems = 0, ore = 0, eggs = 0, emblemTokens = 0, mythicTokens = 0 }
+	local want =
+		{ gems = 0, ore = 0, eggs = 0, luckyRecruits = 0, arenaTickets = 0, emblemTokens = 0, mythicTokens = 0 }
 	for _ = 1, 200 do
 		for _, got in DoomProgress.open(data, 10, rng, now, giveSkin) do
 			local prize = DoomTokens.CRYSTALS[got.index].prize
@@ -359,17 +381,33 @@ local ok, why = pcall(function()
 	data = newSave()
 	DoomProgress.refresh(data, now)
 	data.doom.tokens, data.doom.won, data.doom.opened = 1234, 50, 7
-	data.doom.bought.Mythic, data.doom.stock.Egg, data.doom.progress.waves = 3, 2, 55
+	data.doom.bought.Mythic, data.doom.stock.Ore, data.doom.progress.waves = 3, 2, 55
 	Progress.normalize(data)
 	equal(data.doom.tokens, 1234, "tokens after a rejoin")
 	equal(data.doom.bought.Mythic, 3, "purchases after a rejoin")
-	equal(data.doom.stock.Egg, 2, "the day's purchases after a rejoin")
+	equal(data.doom.stock.Ore, 2, "the day's purchases after a rejoin")
 	equal(data.doom.progress.waves, 55, "quest progress after a rejoin")
 	equal(data.doom.won, 50, "paid wins after a rejoin")
 	data.doom.run = DoomTokens.RUN - 1
 	DoomProgress.refresh(data, now)
 	equal(data.doom.tokens, 0, "another run of the event starts from nothing")
 	equal(next(data.doom.bought), nil, "with nothing bought")
+	-- Something the shop no longer sells goes from the save, and today's eggs stay counted.
+	data = newSave()
+	DoomProgress.refresh(data, now)
+	data.doom.stock.Gone, data.doom.stock.Egg = 5, 4
+	Progress.normalize(data)
+	equal(data.doom.stock.Gone, nil, "the stock of something that's gone")
+	equal(data.doom.stock.Egg, 4, "the day's eggs after a rejoin")
+	-- Two full rows of four with the way to the crystals (DoomPages.shopPage).
+	local rows = { event = 1, daily = 0 }
+	for _, entry in DoomTokens.SHOP do
+		if not entry.prize.skin then
+			rows[if entry.daily then "daily" else "event"] += 1
+		end
+	end
+	equal(rows.event, 4, "the TOKEN SHOP's top row")
+	equal(rows.daily, 4, "the TOKEN SHOP's bottom row")
 	-- A save from before the event has no such field.
 	data = newSave()
 	data.doom = nil

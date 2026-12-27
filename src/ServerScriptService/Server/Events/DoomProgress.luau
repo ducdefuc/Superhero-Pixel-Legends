@@ -184,6 +184,8 @@ local function give(data: SaveData, prize: Prize, giveSkin: GiveSkin)
 		giveSkin(data, prize.skin)
 	end
 	data.mythicTokens += prize.mythicTokens or 0
+	data.luckyRecruits += prize.luckyRecruits or 0
+	data.arenaTickets += prize.arenaTickets or 0
 	data.eggs += prize.eggs or 0
 	data.gems += prize.gems or 0
 	data.ore += prize.ore or 0

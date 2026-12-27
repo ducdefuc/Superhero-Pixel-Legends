@@ -63,6 +63,114 @@ export type WorldBossSave = {
 	part: number,
 }
 
+-- A rival on the arena's list (docs/ARENA.md): another player, with the power their team had when it was listed and
+-- the tier it was listed as.
+export type ArenaRival = {
+	userId: number,
+	name: string,
+	power: number,
+	tier: "Safe" | "Even" | "Risky",
+}
+
+-- An attack on the player's defense team: who, their picture and power then, whether the defense held, and
+-- the tokens that paid. `revenged` once they fought back.
+export type ArenaAttack = {
+	id: string,
+	at: number,
+	userId: number,
+	name: string,
+	icon: CardIcon?,
+	power: number,
+	held: boolean,
+	tokens: number,
+	revenged: boolean,
+}
+
+-- How a season ended, for the screen that says so: the rank reached, the points and the tokens that came
+-- with it.
+export type ArenaEnd = { season: number, rank: number, points: number, tokens: number }
+
+-- The arena's part of the save (ArenaRules, Server/Arena/ArenaProgress).
+export type ArenaSave = {
+	-- The season all of it belongs to: 0 before the first visit, below 0 for the test seasons before season 1.
+	season: number,
+	points: number,
+	-- The highest rank reached this season, by its place in ArenaConfig.RANKS.
+	rank: number,
+	tokens: number,
+	-- Tickets held at `ticketAt`; more came back since (ArenaRules.tickets).
+	tickets: number,
+	ticketAt: number,
+	-- Losses in a row, and the season's fights and wins.
+	losses: number,
+	fights: number,
+	wins: number,
+	-- The season's week, the fights in it, what was bought in it, and the rank of a chest waiting (0: none).
+	week: number,
+	weekFights: number,
+	stock: { [string]: number },
+	chest: number,
+	-- Rank rewards claimed and shop items bought this season, by id.
+	claimed: { [string]: boolean },
+	bought: { [string]: number },
+	-- The teams, one entry per place (TeamSlots). Empty: the main team.
+	attack: { string },
+	defense: { string },
+	-- The rivals to pick from, when they were last swapped by hand, and the players fought lately.
+	rivals: { ArenaRival },
+	refreshedAt: number,
+	recent: { number },
+	-- Attacks on the player, newest first; the day (RewardsConfig.dayOf) of the counts after it: attacks held
+	-- that paid, and free revenges used.
+	log: { ArenaAttack },
+	-- The newest attack the player has seen in the log (its `at`).
+	logSeen: number,
+	day: number,
+	holds: number,
+	revenges: number,
+	-- What the fight going on was paid with: "Ticket", "Extra" (one of SaveData.arenaTickets), "Revenge", or ""
+	-- for none. Still set when the save loads: the server went down, and it comes back.
+	fighting: string,
+	-- A season that ended and wasn't shown yet, and the rank it left on the player card.
+	ended: ArenaEnd?,
+	title: { season: number, rank: number }?,
+	-- Season skins earned before their art was in the game.
+	owedSkins: { string },
+}
+
+-- The arena as the client gets it: the save's part without the rivals (they come with their teams, on the
+-- Arena remote).
+export type ArenaView = {
+	season: number,
+	points: number,
+	rank: number,
+	tokens: number,
+	tickets: number,
+	ticketAt: number,
+	losses: number,
+	fights: number,
+	wins: number,
+	week: number,
+	weekFights: number,
+	stock: { [string]: number },
+	chest: number,
+	claimed: { [string]: boolean },
+	bought: { [string]: number },
+	attack: { string },
+	defense: { string },
+	refreshedAt: number,
+	log: { ArenaAttack },
+	-- The newest attack the player has seen in the log (its `at`).
+	logSeen: number,
+	day: number,
+	holds: number,
+	revenges: number,
+	ended: ArenaEnd?,
+	title: { season: number, rank: number }?,
+	-- Something can be claimed: a rank's reward or a chest.
+	claimable: boolean,
+}
+
 -- One owned hero. Levels come from XP scrolls (Heroes menu) and from fighting on the team
 -- (PlayerDataConfig.HERO_XP_SHARE), grades from duplicates (summoning, build step 5).
 export type HeroSave = {
@@ -253,6 +361,11 @@ export type SaveData = {
 	-- Mythic tokens: a Mythic duplicate at the top grade gives one, and SummonConfig.CRAFT_TOKENS of
 	-- them craft a Mythic the player picks (the BAG's USE). 0 in saves from before them.
 	mythicTokens: number,
+	-- Lucky Recruits: each pays for one INFINITY recruit (SummonConfig). 0 in saves from before them.
+	luckyRecruits: number,
+	-- Arena Tickets from the event (DoomTokens), on top of the ones that come back by themselves: used once those
+	-- are gone, whatever the season. 0 in saves from before them.
+	arenaTickets: number,
 	-- Unused Secret+ copies, all alike however they were pulled. A table with `earned` because saves
 	-- used to count paid copies apart in `paid` (until 2026-12-22): Progress.normalize adds those in.
 	heroItems: { [string]: { earned: number } },
@@ -319,6 +432,7 @@ export type SaveData = {
 	originBoss: OriginBossSave,
 	worldBoss: WorldBossSave,
 	raids: RaidsSave,
+	arena: ArenaSave,
 	-- MORE > REWARDS: the login calendar, daily quests, achievements and codes.
 	rewards: RewardsSave,
 	-- The Emperor God event's Doom Tokens.
@@ -405,8 +519,10 @@ export type PlayerView = {
 	teamPresets: { { string } },
 	activePreset: number,
 	pity: number,
-	-- Mythic tokens, as in the save.
+	-- Mythic tokens, Lucky Recruits and the event's Arena Tickets, as in the save.
 	mythicTokens: number,
+	luckyRecruits: number,
+	arenaTickets: number,
 	-- Total unopened copies by hero. Only the server needs their source.
 	heroItems: { [string]: number },
 	-- Whether the free recruits are waiting: a new player, before their first team.
@@ -443,6 +559,7 @@ export type PlayerView = {
 	originBoss: OriginBossSave,
 	worldBoss: WorldBossSave,
 	raids: RaidsSave,
+	arena: ArenaView,
 	-- MORE > REWARDS and SETTINGS.
 	rewards: RewardsView,
 	-- nil while the event is off.
@@ -517,6 +634,8 @@ export type PlayerCard = {
 	-- these could be picked has none: their own level's.
 	vipBorder: number?,
 	vipCrown: number?,
+	-- The arena rank they reached last season, nil for none.
+	arena: { season: number, rank: number }?,
 }
 
 -- A gear piece a story win dropped.

@@ -37,11 +37,15 @@ decisions and the build order are in `docs/PLAN.md`. The sprite pipeline is in
 - **Monetization:** for the Robux shop, Infinity Gems, gamepasses, gem packs, SKIP / BEAT, the
   INFINITY recruit tier and revives, read `docs/MONETIZATION.md` first; its batches are M1 to M6
   and its Status table is there.
+- **Skins:** for hero skins, the SHOP's SKINS tab or the weekly skin bundle, read `docs/SKINS.md` first; it says how to
+  add one, and its Status table is there.
 - **Auction House:** for the Auction House (listing, bidding, MAIL, the shared store, what's
   tradeable), read `docs/AUCTION_HOUSE.md` first; its batches are AH1 to AH7 and its Status table
   is there.
 - **Leaderboard:** for the leaderboards (the seven boards, the shared stores, the page), read
   `docs/LEADERBOARD.md` first; its batches are LB1 to LB3 and its Status table is there.
+- **Arena:** for the PvP arena (rivals, tickets, ranks, seasons, weekly rules, the token shop),
+  read `docs/ARENA.md` first; its batches are PVP1 to PVP5 and its Status table is there.
 - **Team-ups:** for the 23 hero pairs (their stat bonus and status effect), read `docs/TEAM_UPS.md`
   first.
 - **Building in batches:** use the `build-batch` skill. The build order and the Status table are in

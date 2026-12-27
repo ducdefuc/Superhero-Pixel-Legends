@@ -94,6 +94,32 @@ local DIM_FADE_TIME = 0.4
 local SECOND_RING_DELAY = 0.08
 local STATUS_WAIT_LIMIT = 4
 
+-- The words over a hit whose origin counters the target's, or the other way round (as in BattleView; only
+-- the arena has origins on).
+local STRONG_COLOR = Color3.fromRGB(255, 96, 64)
+local WEAK_COLOR = Color3.fromRGB(150, 160, 190)
+local MATCHUP_WORD_LIFT = 0.045
+
+-- How the plates behind the two teams look: their colors from top to bottom and their 9-slice frame.
+export type PlateStyle = { top: Color3, bottom: Color3, slice: string }
+
+-- What an arena fight's stage has of its own (Client/Arena/ArenaFight). Without one it's a challenge.
+export type Look = {
+	-- The other side's name, the words of the opening banner, and how long the fight lasts at most.
+	rival: string,
+	banner: string,
+	bannerLine: string,
+	seconds: number,
+	-- The map (SpriteSheets.backgrounds), and the plates of the two teams and the clock.
+	map: string,
+	plates: PlateStyle,
+	-- AUTO under the clock: whether it's on, and its button.
+	auto: boolean,
+	onAuto: (on: boolean) -> (),
+	-- A tap on one of your heroes' cards, once its ultimate is charged and AUTO is off.
+	onUltimate: (fighterId: number) -> (),
+}
+
 type FighterView = Fighter.FighterView
 type EffectArt = Fighter.EffectArt
 type LeapKind =
@@ -203,11 +229,24 @@ local function button(
 	return b
 end
 
-local function plate(parent: Instance, name: string, x: number, y: number, w: number, h: number, gold: boolean)
+local function plate(
+	parent: Instance,
+	name: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	gold: boolean,
+	style: PlateStyle?
+)
 	local frame = Kit.frame(name, C.White, at(x, y), at(w, h), parent)
 	frame.ZIndex = 7
-	Theme.gradient(frame, C.PlateTop, C.PlateBottom, 90)
-	Theme.cardBevel(frame, if gold then Icons.Slices.Raid.Gold else Icons.Slices.Raid.Steel, 7, 0.42)
+	local slice = if gold then Icons.Slices.Raid.Gold else Icons.Slices.Raid.Steel
+	if style then
+		slice = style.slice
+	end
+	Theme.gradient(frame, if style then style.top else C.PlateTop, if style then style.bottom else C.PlateBottom, 90)
+	Theme.cardBevel(frame, slice, 7, 0.42)
 	return frame
 end
 
@@ -268,7 +307,7 @@ local function duelCard(hud: Frame, hero: any, mine: boolean)
 	local ult = bar("Energy", 0.535, true)
 	CardMeters.health(hp, hero.hp, hero.maxHp)
 	CardMeters.ultimate(ult, hero.energy, "Duel", true)
-	return { hp = hp, ult = ult, image = image, mine = mine }
+	return { hp = hp, ult = ult, image = image, mine = mine, card = card }
 end
 
 local function group(parent: Frame, name: string, level: number)
@@ -286,11 +325,11 @@ local function ultimateOf(view: FighterView)
 	return Stats.ultimateOf(view.info.defId, view.info.ascended)
 end
 
-local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: Vector2)
+local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: Vector2, look: Look?)
 	local world = group(root, "World", 1)
 	local bg = Kit.portrait("Infinite", at(0.5, 0.5), at(viewportScale.X, viewportScale.Y), world, false)
 	bg.AnchorPoint = CENTER
-	bg.Image = Sheets.backgrounds.Infinite.image
+	bg.Image = Sheets.backgrounds[if look then look.map else "Infinite"].image
 	bg.ScaleType = Enum.ScaleType.Stretch
 	bg.ZIndex = 1
 
@@ -385,11 +424,12 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 	local finales: { [number]: number } = {}
 	local latestScene: { [FighterView]: {} } = {}
 
+	local plates = if look then look.plates else nil
 	for i = 1, 2 do
 		local mine = i == 1
 		local color = if mine then mint else coral
-		local top = plate(hud, "Team", if mine then 0.045 else 0.559, 0.052, 0.396, 0.118, false)
-		local name = if mine then "YOU" else "@" .. data.name
+		local top = plate(hud, "Team", if mine then 0.045 else 0.559, 0.052, 0.396, 0.118, false, plates)
+		local name = if mine then "YOU" elseif look then look.rival else "@" .. data.name
 		text(top, "Name", name, C.White, 0.035, 0.092, 0.60, 0.34)
 		local count = text(top, "Survivors", "", color, 0.66, 0.12, 0.30, 0.27)
 		local fill = meter(top, color, 0.525, 0.34)
@@ -401,11 +441,40 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		end
 		teams[i] = update
 	end
-	local middle = plate(hud, "Versus", 0.449, 0.04, 0.102, 0.142, true)
+	local middle = plate(hud, "Versus", 0.449, 0.04, 0.102, 0.142, true, plates)
 	text(middle, "VS", "VS", C.GoldLight, 0.08, 0.08, 0.84, 0.42)
-	local time = text(middle, "Clock", clock(Config.RoundSeconds), C.White, 0.08, 0.57, 0.84, 0.27)
+	local time = text(
+		middle,
+		"Clock",
+		clock(if look then look.seconds else Config.RoundSeconds),
+		C.White,
+		0.08,
+		0.57,
+		0.84,
+		0.27
+	)
 	local ask = button(hud, "Concede", "FORFEIT", P.Leave, 0.434, 0.901, 0.132, 0.066, forfeit)
-	text(hud, "Mode", "AUTO DUEL", C.GoldLight, 0.424, 0.847, 0.152, 0.036)
+	-- AUTO: your charged ultimates go off by themselves, or wait for a tap on the hero's card.
+	local auto = look == nil or look.auto
+	-- Heroes tapped whose ultimate is on its way, and when (os.clock). A tap after a second asks again.
+	local asked: { [number]: number } = {}
+	if look then
+		local toggle: Theme.ArcadeButton
+		local function paint()
+			toggle.setText(if auto then "AUTO: ON" else "AUTO: OFF")
+			toggle.setPalette(if auto then P.AutoOn else P.AutoOff)
+		end
+		toggle = button(hud, "Auto", "", P.AutoOn, 0.434, 0.826, 0.132, 0.066, function()
+			auto = not auto
+			table.clear(asked)
+			Sound.play("ui_click")
+			paint()
+			look.onAuto(auto)
+		end)
+		paint()
+	else
+		text(hud, "Mode", "AUTO DUEL", C.GoldLight, 0.424, 0.847, 0.152, 0.036)
+	end
 	local initial = { { hp = 0, total = 0, count = 0 }, { hp = 0, total = 0, count = 0 } }
 	for i, hero in data.roster do
 		local mine = (i <= data.split) == data.first
@@ -418,7 +487,30 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		end
 		local view = Fighter.create(hero, fighters, false, not mine)
 		views[hero.id] = view
-		cards[hero.id] = duelCard(hud, hero, mine)
+		local made = duelCard(hud, hero, mine)
+		cards[hero.id] = made
+		if look then
+			-- Its origin, which is what the fight turns on.
+			local origin = Heroes[hero.defId].origin
+			local badge = Theme.icon("Origin", Icons.Origins[origin], at(0.012, 0.02), at(0.4, 0.4), made.card, false)
+			badge.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			badge.ZIndex = 11
+			if mine then
+				local tap = Kit.blankButton("Tap", C.Ink, at(0, 0), at(1, 1), made.card)
+				tap.BackgroundTransparency = 1
+				tap.ZIndex = 13
+				tap.Activated:Connect(function()
+					local waited = os.clock() - (asked[hero.id] or -math.huge)
+					if auto or waited < 1 or latestEnergy[hero.id] < BattleConfig.ENERGY_MAX then
+						return
+					end
+					asked[hero.id] = os.clock()
+					Sound.play("ui_click")
+					CardMeters.ultimate(made.ult, latestEnergy[hero.id], "Requested", true)
+					look.onUltimate(hero.id)
+				end)
+			end
+		end
 		latestHp[hero.id] = hero.hp
 		latestEnergy[hero.id] = hero.energy
 		statusNow[hero.id] = {}
@@ -426,7 +518,11 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 	for i, s in initial do
 		teams[i]({ alive = s.count, count = s.count, hp = s.hp, total = s.total })
 	end
-	Fx.banner(effects, "DUEL", C.GoldLight, "YOU  VS  @" .. data.name, 0.34)
+	if look then
+		Fx.banner(effects, look.banner, C.GoldLight, look.bannerLine, 0.34)
+	else
+		Fx.banner(effects, "DUEL", C.GoldLight, "YOU  VS  @" .. data.name, 0.34)
+	end
 
 	local function position(id: number, x: number): number
 		return if cards[id].mine then x else BattleConfig.ARENA_WIDTH - x
@@ -1468,6 +1564,17 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 					big,
 					e.ultimate == true
 				)
+				if e.matchup == "Strong" or e.matchup == "Weak" then
+					local strong = e.matchup == "Strong"
+					Sound.play(if strong then "hit_strong" else "hit_weak")
+					Fx.number(
+						effects,
+						Fighter.center(target) - at(0, MATCHUP_WORD_LIFT),
+						if strong then "STRONG!" else "WEAK",
+						if strong then STRONG_COLOR else WEAK_COLOR,
+						false
+					)
+				end
 			end
 			flushStatuses(target)
 		end
@@ -2060,6 +2167,7 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		elseif e.kind == "Hit" then
 			onHit(e, view)
 		elseif e.kind == "Death" then
+			asked[id] = nil
 			LimboStep.cancel(view.root)
 			TankGround.endAura(view.root)
 			UltimateCatalog.fallen(if card.mine then effects else mirrorEffects.virtual, id, view.root)
@@ -2167,8 +2275,11 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 		elseif e.kind == "Energy" then
 			latestEnergy[id] = e.energy
 			Fighter.setEnergy(view, e.energy)
+			if e.energy < BattleConfig.ENERGY_MAX then
+				asked[id] = nil
+			end
 			if view.alive then
-				CardMeters.ultimate(card.ult, e.energy, "Duel")
+				CardMeters.ultimate(card.ult, e.energy, if asked[id] then "Requested" else "Duel")
 			end
 		elseif e.kind == "Status" then
 			local now = statusNow[id] or {}
@@ -2391,6 +2502,9 @@ local function arena(root: Frame, data: any, forfeit: () -> (), viewportScale: V
 	}
 end
 
+-- The stage, for the arena's fights too.
+Duel.stage = arena
+
 local function modal(parent: Frame, name: string, title: string, size: UDim2)
 	local m = Theme.modal({ parent = parent, name = name, title = title, size = size })
 	m.shade.ZIndex = 70
@@ -2398,16 +2512,13 @@ local function modal(parent: Frame, name: string, title: string, size: UDim2)
 	return m
 end
 
-local function summary(body: Frame, data: any, result: any, back: () -> ())
-	local win = result.outcome == "VICTORY"
-	local color = if win then mint elseif result.outcome == "DRAW" then C.GoldLight else coral
-	text(body, "Outcome", result.outcome, color, 0.065, 0.065, 0.87, 0.157)
-	text(body, "Reason", result.reason .. "   •   " .. clock(result.seconds), C.GoldLight, 0.05, 0.255, 0.9, 0.061)
+-- Both teams as the fight left them, side by side: the fallen darkened, and each side's HP.
+local function teamPanels(body: Frame, data: any, result: any, rival: string, y: number, h: number, style: PlateStyle?)
 	for i, stats in { result.mine, result.theirs } do
 		local mine = i == 1
-		local panel = plate(body, "Team", if mine then 0.018 else 0.512, 0.365, 0.47, 0.384, false)
+		local panel = plate(body, "Team", if mine then 0.018 else 0.512, y, 0.47, h, false, style)
 		local teamColor = if mine then mint else coral
-		text(panel, "Player", if mine then "YOU" else "@" .. data.name, teamColor, 0.045, 0.065, 0.91, 0.184)
+		text(panel, "Player", if mine then "YOU" else rival, teamColor, 0.045, 0.065, 0.91, 0.184)
 		local j = 0
 		for index, hero in data.roster do
 			if ((index <= data.split) == data.first) == mine then
@@ -2423,6 +2534,15 @@ local function summary(body: Frame, data: any, result: any, back: () -> ())
 		fill.setValue(stats.hp / stats.total)
 		text(panel, "HP", string.format("%.1f%% HP", 100 * stats.hp / stats.total), C.White, 0.14, 0.787, 0.72, 0.135)
 	end
+end
+Duel.teamPanels = teamPanels
+
+local function summary(body: Frame, data: any, result: any, back: () -> ())
+	local win = result.outcome == "VICTORY"
+	local color = if win then mint elseif result.outcome == "DRAW" then C.GoldLight else coral
+	text(body, "Outcome", result.outcome, color, 0.065, 0.065, 0.87, 0.157)
+	text(body, "Reason", result.reason .. "   •   " .. clock(result.seconds), C.GoldLight, 0.05, 0.255, 0.9, 0.061)
+	teamPanels(body, data, result, "@" .. data.name, 0.365, 0.384)
 	button(body, "Continue", "BACK TO INFINITE", P.Summon, 0.205, 0.812, 0.59, 0.146, back)
 	Sound.play(
 		if win then "battle_boss_defeat" elseif result.outcome == "DRAW" then "ui_modal_open" else "battle_defeat"

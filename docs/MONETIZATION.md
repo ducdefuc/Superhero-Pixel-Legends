@@ -77,6 +77,8 @@ The first buy of each pack is doubled, once per pack per player.
 | +3 SUPER LUCK fights | Emperor God's SUPER LUCK, 3 more wins at 50x the chance of Dr Demise (`EventOffers.REFILL`). A paid random item: not sold where those are restricted. On sale since 2026-12-26 | R$ 49 (owner) |
 | Doom Token packs | 500, 3,000, 6,500 or 15,000 of the Emperor God event's own currency (`DoomTokens.PACKS`), while it runs. On sale since 2026-12-26. See `docs/EMPEROR_GOD.md`, "Doom Tokens" | R$ 49, 249, 499, 999 (owner) |
 | Emperor God skin, its gift, the bundle, and Dr Demise | A limited event's offers, in the SHOP's LIMITED tab while it runs (`EventOffers.luau`). On sale since 2026-12-26. The skin and the bundle can be bought as often as a player likes, and the skin is a sealed BAG item that can be traded (owner, 2026-12-27). See `docs/EMPEROR_GOD.md` | R$ 699 (proposal), R$ 1,499 and R$ 3,999 (owner) |
+| Six Secret heroes' skins and their gifts | Always on sale, in the SHOP's SKINS tab. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 499 (owner, 2026-12-27) |
+| The weekly skin bundle | In LIMITED: one of those skins, a new one every week, with the same extras as the Emperor God bundle. One product per skin. On Roblox since 2026-12-27. See `docs/SKINS.md` | R$ 1,199 (owner, 2026-12-27) |
 
 ### Pass upgrades (2026-12-27)
 
@@ -128,6 +130,39 @@ from Claude's options:
 | Infinity x10 recruit | 100 per hero (1,000 per x10) | A fourth tier on every recruit pool (next to NORMAL, GOLD, DIAMOND), x10 only. Odds: Rare 43.889%, Epic 35%, Legendary 20%, Mythic 1%, Secret 0.1%, Divine 0.011%. Each pull adds 100 to pity. Hidden where paid random items are restricted |
 | Revive | 15, then 30, then 60 | When the whole team falls, the battle stands still for 8 seconds (`REVIVE_WAIT`) on a REVIVE offer: paying brings every hero back at full HP where they stand and the fight goes on; GIVE UP, closing the panel or the clock running out is the normal defeat. At most 3 a run: a Story stage, Raid, Boss Rush or Origin Boss fight, or an Infinite run (Infinite's count starts again when a defeat starts the run over). Not in World Boss or the TEST LAB. In a party Raid any member can pay from their own gems and the whole team gets back up; the offer ends early only once every player in the party has given up. Heroes a raid boss's Snap took still come back with his fall, not with a revive |
 | Beat Floor | 25 | BEAT on a Story stage: an instant win with 1 star (a plain clear), with the first-clear bonus if it's the first win. At most 10 a day (UTC) |
+
+### Lucky Recruits (owner, 2026-12-27)
+
+"Create a new misc item that is a lucky recruit, it should work as infinity gem recruit but it's an item instead." A
+rainbow clover in BAG > MISC (Legendary, not tradeable: Claude's proposals). One pays for one hero on the INFINITY
+tier, on LIMITED or STANDARD: the same odds, 100 pity a recruit, luck passes, AUTO RECRUIT, reveal and log.
+
+- **Using it:** USE in the BAG opens RECRUIT with the INFINITY card pulsing, because the player still picks the banner.
+  Its x1 and x10 take Lucky Recruits first ("1 OF 25") while the player has enough for the whole button, and Infinity
+  Gems otherwise. An x10 is never part one, part the other. AUTO RECRUIT started with Lucky Recruits stops when they
+  run out; it never goes on with Infinity Gems.
+- **Where players get them** (owner, 2026-12-27; the numbers are proposals):
+
+  | Where | How many |
+  |---|---|
+  | Claiming every weekly quest (`RewardsConfig.WEEKLY_BONUS`) | 1 a week |
+  | The DOOMSDAY event's TOKEN SHOP, 250 Doom Tokens each | 10 in the event |
+  | Doom Crystals | 1 (8%) or 3 (2%) |
+  | The arena's shop, 150 arena tokens each | 2 a week |
+  | The arena's ranks, once a season | GOLD 1, DIAMOND 2, MASTER 3, CHALLENGER 5 |
+
+  A code can give them too (`luckyRecruits` in its reward). `BagItems`' `found` names the arena once `SEASON_ONE` is set.
+- **Where paid random items are restricted:** they aren't sold for Robux or Infinity Gems, but Doom Tokens are, so the
+  event's shop and crystals don't give them there (`DoomTokens.paidRandom`, `DoomService`). The ones from quests and the
+  arena work there: the INFINITY card shows while the player has any. Put them in anything else that Robux can buy, and
+  the server has to refuse that there too.
+- **In the code:** `luckyRecruits` in the save; `Summoning.summon`'s `lucky`, the Summon remote's last argument;
+  `SummonMenu`'s `priceOf`. Admin mode has 100, Studio's test save 25. The icon is `tools/ui/make_lucky_icon.py`.
+- **Checked** 2026-12-27: `Summoning_Test` (35 of 35, five of them for these), and in Studio the whole way from the BAG
+  to the reveal, x1, x10, AUTO to the last one with 10,000 Infinity Gems in hand (none spent), an Infinity Gem x1, a
+  restricted player's menu, the smallest phone and seven requests the server refuses. The sources: `Summoning_Test` (36),
+  `Arena_Test` (28) and `verify_doom_tokens` (781 checks) pass, and in Studio a purchase, ten crystals, GOLD's claim and a
+  player the server counts as restricted: the event refuses them, and one they already had still recruits.
 
 ## Roblox's rules this follows
 
@@ -231,14 +266,14 @@ picture on the card and in the window (`Client/Players/HeroIconPicker.luau`). Th
   remote (buy, gift, claim the VIP gift). Other code asks `Passes.has(save, "VIP")`
   (`Features/Shop/Passes.luau`) on plain save data, so the rules stay testable.
 - The client: the HUD's Infinity Gem counter (rainbow) with a + that opens the shop, and the SHOP
-  menu (INFINITY GEMS, GAMEPASSES and VIP tabs, GIFT with a player picker).
+  menu (INFINITY GEMS, GAMEPASSES, SKINS and VIP tabs, GIFT with a player picker).
 - Spending Infinity Gems goes through `Server/Shop/InfinitySpend.luau` (checked, and logged in
   `shopLog` as a negative amount). SKIP and BEAT are `Server/Shop/StageSkips.luau` (rules on plain
   save data) and `BattleService.instantStage`; the Story menu's stage details show them as a
   purple button next to FIGHT.
 - The INFINITY recruit tier is `SummonConfig`'s fourth banner (`INFINITY_BANNER`), x1 and x10
   (`INFINITY_COUNTS`); `Summoning` charges it and `SummonService` refuses it where paid random items
-  are restricted. The recruit menu hides it there. Elsewhere its two buttons have their own
+  are restricted, except in Lucky Recruits ("Lucky Recruits" above). The recruit menu hides it there. Elsewhere its two buttons have their own
   rainbow-edged card beside the gem recruits (since 2026-12-23), and SHOW ODDS has its odds.
 - Revives: `BattleSim` has a `ReviveOffer` phase (`reviveCost`, `reviveOffered`, `revive`,
   `declineRevive`; only battles marked `revivable` by `BattleService` and `RaidParty` get one, so

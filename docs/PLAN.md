@@ -303,7 +303,7 @@ Until the owner says otherwise, the plan's decisions stand.
   is still level 100 until awakening brings in the 60 and 80 caps.
 - **AUTO and MANUAL:** like our AUTO button. In MANUAL a charged hero card says TAP: ULT!, and a
   Mythic gear piece's ability waits in a square above the card, showing its cooldown, until tapped.
-  The arena and duels always run on AUTO.
+  Duels always run on AUTO. In the arena the attacker picks AUTO or taps (`docs/ARENA.md`).
 - **Speed and pause:** 2x is free and 3x is a pass (ours are all free). PAUSE, as ours.
 - **Stats panel (new):** a STATS drop-down beside the battle with the team's damage dealt, taken
   and healed, damage per second and its peak, and a bar for each hero and the pet. The DPS dummy can
@@ -567,6 +567,8 @@ Some pairs of heroes are stronger on the same team: `docs/TEAM_UPS.md` (2026-12-
   the BAG (MISC), and USE opens CRAFT MYTHIC. A Mythic they already have gets +1 grade, like a
   duplicate, and one at +5 can't be picked. The server checks and spends the tokens (Summon
   remote's "Craft", `Summoning.craft`); a craft doesn't count toward pity and is logged as "Craft".
+- **Lucky Recruits** (owner, 2026-12-27) are a BAG item that pays for an INFINITY recruit instead of
+  Infinity Gems: `MONETIZATION.md`, "Lucky Recruits".
 - All rolls happen on the server, and every summon is logged in the player's data so a support
   question ("I didn't get my hero") can be checked.
 

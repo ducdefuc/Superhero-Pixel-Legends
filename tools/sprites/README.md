@@ -54,6 +54,9 @@ pictures are for menus and keep their full resolution.
 
 ## Adding or changing a hero
 
+0. **A sheet on solid black** (one sent through the chat) needs its transparency back first:
+   `python tools/sprites/unblack.py <sheet.png> <out.png> --poses <y under the pose row>`. Look at the result on a
+   light ground before cutting it.
 1. **Find the part numbers.** Every separate picture on a sheet gets a number:
 
    ```

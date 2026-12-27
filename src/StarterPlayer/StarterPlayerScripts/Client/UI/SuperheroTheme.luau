@@ -298,6 +298,14 @@ local BUTTONS = {
 	Purple = buttonColor(COLORS.PurpleLight, COLORS.Purple, COLORS.PurpleDeep, SLICES.Buttons.Purple),
 	Slate = buttonColor(COLORS.SlateLight, COLORS.Slate, COLORS.SlateDeep, SLICES.Buttons.Slate, COLORS.OffWhite),
 	Disabled = buttonColor(COLORS.SlateLight, COLORS.Slate, COLORS.SlateDeep, SLICES.Buttons.Slate, COLORS.Muted),
+	-- An unchosen tab in the arena, whose screens are stone and bronze (Arena/ArenaTheme).
+	Stone = buttonColor(
+		Color3.fromRGB(156, 134, 118),
+		Color3.fromRGB(120, 100, 92),
+		Color3.fromRGB(62, 50, 52),
+		SLICES.Buttons.Stone,
+		Color3.fromRGB(246, 232, 208)
+	),
 	Orange = buttonColor(COLORS.AmberLight, COLORS.Amber, COLORS.AmberDeep, SLICES.Buttons.Ember),
 	Black = buttonColor(
 		COLORS.Slate,

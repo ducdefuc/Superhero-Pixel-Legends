@@ -1,12 +1,14 @@
 --!strict
 -- The SHOP menu (docs/MONETIZATION.md, owner 2026-12-16), opened from the left rail's SHOP tile and
--- the + on the currency panel. Three tabs, and LIMITED before them while a limited event runs (EventPage):
+-- the + on the currency panel. Its tabs:
+-- - LIMITED: a limited event's offers while it runs, and the weekly bundle (EventPage).
 -- - INFINITY GEMS: the balance, what Infinity Gems are for, and the five packs (the first buy of
 --   each doubled).
 -- - GAMEPASSES: a card per pass with its badge, what it does, BUY (OWNED once owned; VIP's opens the
 --   VIP tab) and GIFT, which opens a picker of the other players here. A pass with upgrades
 --   (ShopConfig.UPGRADES) shows its total, the next one and a light for each upgrade once it's owned, and BUY
 --   buys the next.
+-- - SKINS: the skins that are always on sale (SkinsPage).
 -- - VIP: the 15 VIP levels, their rewards and the daily gift (VipPage).
 --
 -- It talks to the server itself on the "Shop" remote (Server/Shop/ShopService): every purchase is
@@ -33,6 +35,8 @@ local Rainbow = require(script.Parent.Parent.UI.Rainbow)
 local RainbowEdge = require(script.Parent.Parent.UI.RainbowEdge)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local EventPage = require(script.Parent.EventPage)
+local OfferBanner = require(script.Parent.OfferBanner)
+local SkinsPage = require(script.Parent.SkinsPage)
 local VipPage = require(script.Parent.VipPage)
 
 type PlayerView = PlayerDataTypes.PlayerView
@@ -95,6 +99,7 @@ export type ShopMenu = {
 	passes: { [string]: PassCard },
 	vip: VipPage.VipPage,
 	event: EventPage.EventPage,
+	skins: SkinsPage.SkinsPage,
 	-- What only LIMITED shows: the rainbow around the window and on its title, and on the tab itself.
 	limitedRim: UIStroke,
 	limitedTitle: UIGradient,
@@ -116,7 +121,13 @@ export type ShopMenu = {
 
 local ShopMenu = {}
 
-local TAB_LABELS = { [EventOffers.TAB] = "LIMITED", Infinity = "INFINITY GEMS", Passes = "GAMEPASSES", Vip = "VIP" }
+local TAB_LABELS = {
+	[EventOffers.TAB] = "LIMITED",
+	Infinity = "INFINITY GEMS",
+	Passes = "GAMEPASSES",
+	[EventOffers.SKINS_TAB] = "SKINS",
+	Vip = "VIP",
+}
 
 -- For asking whether an offer is on sale as a gift at all, before a player is picked.
 local NOBODY: EventOffers.Has = { heroes = {} }
@@ -320,13 +331,15 @@ local function refresh(menu: ShopMenu)
 	end
 
 	menu.vip.refresh(view, price(menu, "Pass:VIP", ShopConfig.PASSES.VIP.price))
-	menu.event.refresh(view, function(offer: EventOffers.Offer): number
+	local function priceOf(offer: EventOffers.Offer): number
 		return price(menu, `Offer:{offer.id}`, offer.price)
-	end)
+	end
+	menu.event.refresh(view, priceOf)
+	menu.skins.refresh(view, priceOf)
 	menu.tabs.setNotify(table.find(menu.tabIds, "Vip") or 0, Passes.vipWaiting(view))
 end
 
--- Shows `tab`, or the first one if it isn't there (LIMITED, once the event is over).
+-- Shows `tab`, or the first one if it isn't there.
 local function showTab(menu: ShopMenu, wanted: string)
 	local tab = if table.find(menu.tabIds, wanted) then wanted else menu.tabIds[1]
 	menu.tab = tab
@@ -335,9 +348,9 @@ local function showTab(menu: ShopMenu, wanted: string)
 	end
 	menu.tabs.select(table.find(menu.tabIds, tab) or 1)
 	-- LIMITED has the rainbow around the window, its title and its tab, both near-black so every color shows
-	-- (owner, 2026-12-25), and the page goes on to the window's foot, where the toast needs a ground to
+	-- (owner, 2026-12-25). Its page and SKINS' go on to the window's foot, where the toast needs a ground to
 	-- stand on.
-	local limited = tab == EventOffers.TAB
+	local limited, skins = tab == EventOffers.TAB, tab == EventOffers.SKINS_TAB
 	menu.modal.titleLabel.Text = if limited then "LIMITED" else "SHOP"
 	local plaque, black = menu.modal.titleLabel.Parent :: ImageLabel, SuperheroTheme.BUTTONS.Black
 	plaque.Image = if limited then UiIcons.Slices.Buttons.Slate else UiIcons.Slices.Buttons.Gold
@@ -345,20 +358,22 @@ local function showTab(menu: ShopMenu, wanted: string)
 	menu.limitedPlaque.root.Visible = limited
 	menu.limitedTitle.Enabled = limited
 	menu.limitedRim.Enabled = limited
-	menu.toast.BackgroundTransparency = if limited then 0 else 1
+	menu.toast.BackgroundTransparency = if limited or skins then 0 else 1
 	if menu.limitedTab then
 		menu.limitedTab.edge.rim.Enabled = limited
 		menu.limitedTab.button.setPalette(SuperheroTheme.BUTTONS.Black)
 	end
 	if limited then
 		menu.event.enter()
+	elseif skins then
+		menu.skins.enter()
 	end
 	if tab == "Vip" then
 		menu.vip.focus()
 	end
 end
 
--- Builds the row of tabs again if a limited event has begun or ended since. Returns whether it did.
+-- Builds the row of tabs again if LIMITED has come or gone since. Returns whether it did.
 local function syncTabs(menu: ShopMenu): boolean
 	local ids = EventOffers.tabs()
 	if menu.tabs and #ids == #menu.tabIds then
@@ -1102,6 +1117,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		pages[name] = page
 	end
 	pages[EventOffers.TAB].Size = UDim2.fromScale(1, 0.875)
+	pages[EventOffers.SKINS_TAB].Size = UDim2.fromScale(1, 0.875)
 
 	menu = {
 		callbacks = callbacks,
@@ -1116,6 +1132,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 		passes = {},
 		vip = nil :: any,
 		event = nil :: any,
+		skins = nil :: any,
 		limitedRim = nil :: any,
 		limitedTitle = nil :: any,
 		limitedPlaque = nil :: any,
@@ -1154,7 +1171,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 			end
 		end,
 	})
-	menu.event = EventPage.create(pages[EventOffers.TAB], {
+	local offerCallbacks: OfferBanner.Callbacks = {
 		buy = function(offerId: string)
 			local view = menu.view
 			local offer = EventOffers.get(offerId)
@@ -1173,7 +1190,9 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 				openGift(menu, offerId)
 			end
 		end,
-	})
+	}
+	menu.event = EventPage.create(pages[EventOffers.TAB], offerCallbacks)
+	menu.skins = SkinsPage.create(pages[EventOffers.SKINS_TAB], offerCallbacks)
 	buildGift(menu, modal.content)
 
 	menu.toast = SuperheroTheme.text(
@@ -1227,9 +1246,11 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 			limitedRim.Color = flow
 			limitedRim.Rotation = drift * 360
 			menu.event.step(dt)
+		elseif menu.tab == EventOffers.SKINS_TAB then
+			menu.skins.step(dt)
 		end
 	end)
-	-- A limited event that begins or ends while the shop is open brings its tab or takes it.
+	-- LIMITED comes and goes while the shop is open, with what it has to sell.
 	task.spawn(function()
 		while true do
 			task.wait(1)
@@ -1247,7 +1268,7 @@ function ShopMenu.create(menuLayer: Frame, callbacks: Callbacks): ShopMenu
 	return menu
 end
 
--- Opens the shop on `tab` ("Event", "Infinity", "Passes" or "Vip"; the last one shown if nil).
+-- Opens the shop on `tab` ("Event", "Infinity", "Passes", "Skins" or "Vip"; the last one shown if nil).
 function ShopMenu.open(menu: ShopMenu, tab: string?)
 	syncTabs(menu)
 	showTab(menu, tab or menu.tab)
@@ -1259,11 +1280,20 @@ function ShopMenu.open(menu: ShopMenu, tab: string?)
 	SoundPlayer.play("ui_modal_open")
 end
 
--- LIMITED at the banner that sells this skin, once the shop is open on it.
+-- The banner that sells this skin, in LIMITED or SKINS, once the shop is open.
 function ShopMenu.showSkin(menu: ShopMenu, skinId: string)
 	local offer = EventOffers.ofSkin(skinId)
-	if offer and menu.modal.shade.Visible and menu.tab == EventOffers.TAB then
+	if offer == nil or not menu.modal.shade.Visible then
+		return
+	end
+	local tab = EventOffers.tabOf(offer)
+	if menu.tab ~= tab then
+		showTab(menu, tab)
+	end
+	if tab == EventOffers.TAB then
 		menu.event.enter(offer.id)
+	else
+		menu.skins.enter(offer.id)
 	end
 end
 

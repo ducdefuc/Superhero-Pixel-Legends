@@ -22,8 +22,8 @@ export type SummonResult = {
 export type SummonLogEntry = {
 	-- os.time() when it happened.
 	time: number,
-	-- "x1", "x10" (with the pool and tier, such as "Event Gold x10"), "Free", or "Craft" for a
-	-- mythic token craft.
+	-- "x1", "x10" (with the pool and tier, such as "Event Gold x10", and "Lucky" when Lucky Recruits
+	-- paid), "Free", or "Craft" for a mythic token craft.
 	kind: string,
 	-- Gems it cost.
 	gems: number,

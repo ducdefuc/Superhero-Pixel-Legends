@@ -27,6 +27,9 @@
 --     (docs/RAIDS.md, RD4). "RaidFill" fills an empty admin party with three stand-ins.
 --   "StoryOpen" (an act's number, or nothing): every story stage before that act won with 3 stars on
 --     every difficulty and none from it on, so the act starts fresh; without one, every stage won.
+--   "ArenaTickets": the arena's tickets full. "ArenaPoints" (count): that many more points. "ArenaTokens": 5,000
+--     more tokens. "ArenaAttack" (held): this player attacks their own defense, which holds or falls.
+--     "ArenaSkip" (days; Studio only): moves the arena's clock on (ArenaService.admin).
 --   "Lab" (command, value): the TEST LAB (BattleService.lab): "Start" with { kind = "Hero" or "Pet",
 --     id, dummies = 1 to 5, allies, repeats, ascended, teamActive, teamAscended }, "Fire", "Repeat"
 --     (on) and "Exit".
@@ -44,6 +47,7 @@ local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerData
 local StatusEffects = require(ReplicatedStorage.Features.Battle.StatusEffects)
 local StoryConfig = require(ReplicatedStorage.Features.Story.StoryConfig)
 local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitions)
+local ArenaService = require(script.Parent.Parent.Arena.ArenaService)
 local BattleService = require(script.Parent.Parent.Battle.BattleService)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
@@ -74,12 +78,14 @@ function AdminService.isAdmin(player: Player): boolean
 	return RunService:IsStudio() or AdminConfig.USER_IDS[player.UserId] == true
 end
 
--- Fills the save's gems, eggs, emblem tokens, ore, crafting materials, Boss Rush seeds and scrolls up to
--- AdminConfig's (it never takes any away).
+-- Fills the save's gems, eggs, emblem tokens, Lucky Recruits, Arena Tickets, ore, crafting materials, Boss Rush
+-- seeds and scrolls up to AdminConfig's (it never takes any away).
 local function refill(data: SaveData)
 	data.gems = math.max(data.gems, AdminConfig.GEMS)
 	data.eggs = math.max(data.eggs, AdminConfig.EGGS)
 	data.emblemTokens = math.max(data.emblemTokens, AdminConfig.EMBLEM_TOKENS)
+	data.luckyRecruits = math.max(data.luckyRecruits, AdminConfig.LUCKY_RECRUITS)
+	data.arenaTickets = math.max(data.arenaTickets, AdminConfig.ARENA_TICKETS)
 	data.ore = math.max(data.ore, AdminConfig.ORE)
 	-- Refreshed first: tokens of another run of the event would be thrown away.
 	DoomProgress.refresh(data, os.time())
@@ -285,6 +291,8 @@ function AdminService.start()
 				then math.clamp(math.floor(value), 1, 100)
 				else 10
 			answer(player, WorldBossService.adminBags(player, count))
+		elseif typeof(action) == "string" and string.sub(action, 1, 5) == "Arena" then
+			answer(player, ArenaService.admin(player, string.sub(action, 6), value))
 		elseif action == "MaxAll" then
 			Progress.maxEverything(save)
 			refill(save)

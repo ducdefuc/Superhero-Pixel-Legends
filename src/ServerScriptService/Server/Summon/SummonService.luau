@@ -1,7 +1,7 @@
 --!strict
 -- Takes summon requests from the Summon menu (Summon remote): "Summon" with 1, 10 or 50 and a
--- banner (SummonConfig.BANNERS), paid in gems (the INFINITY tier's x10 in Infinity Gems, refused
--- where paid random items are restricted: ShopService.restricted),
+-- banner (SummonConfig.BANNERS), paid in gems (the INFINITY tier in Infinity Gems, refused where paid
+-- random items are restricted: ShopService.restricted, or in Lucky Recruits, which are earned, anywhere),
 -- and "Free", a new player's free recruits. The server rolls (Summoning), saves the heroes, tells
 -- the screen the new numbers (PlayerDataService), then sends the results for the reveal. A request
 -- that can't be done gets "Refused", so the menu can be used again.
@@ -34,7 +34,15 @@ function SummonService.start()
 	Players.PlayerRemoving:Connect(announcer.flush)
 
 	remote.OnServerEvent:Connect(
-		function(player: Player, action: unknown, value: unknown, banner: unknown, pool: unknown, event: unknown)
+		function(
+			player: Player,
+			action: unknown,
+			value: unknown,
+			banner: unknown,
+			pool: unknown,
+			event: unknown,
+			lucky: unknown
+		)
 			local data = PlayerDataService.get(player)
 			if data == nil then
 				return
@@ -82,9 +90,18 @@ function SummonService.start()
 				and (banner == nil or typeof(banner) == "string")
 				and (pool == nil or typeof(pool) == "string")
 				and (event == nil or typeof(event) == "string")
-				and not (banner == SummonConfig.INFINITY_BANNER and ShopService.restricted(player))
+				and not (banner == SummonConfig.INFINITY_BANNER and lucky ~= true and ShopService.restricted(player))
 			then
-				results = Summoning.summon(data, value, rng, banner :: string?, pool :: string?, nil, event :: string?)
+				results = Summoning.summon(
+					data,
+					value,
+					rng,
+					banner :: string?,
+					pool :: string?,
+					nil,
+					event :: string?,
+					lucky == true
+				)
 				if results then
 					RewardsProgress.track(data, "summons", #results)
 				end

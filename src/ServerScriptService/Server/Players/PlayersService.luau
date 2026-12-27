@@ -151,6 +151,7 @@ function PlayersService.cardOf(player: Player, data: SaveData): PlayerCard
 		vip = VipRules.level(data),
 		vipBorder = look.vipBorder,
 		vipCrown = look.vipCrown,
+		arena = data.arena.title,
 	}
 end
 

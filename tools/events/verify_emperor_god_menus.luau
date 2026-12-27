@@ -1,7 +1,7 @@
 -- The Emperor God event's menus (docs/EMPEROR_GOD.md, batch EG5). Run on a Studio playtest's Server.
 -- Checks what the shop's LIMITED tab sells and when, that a purchase gives exactly what the doc lists
 -- (Infinity Gems for a skin the player has already, a grade for Dr Demise), that nothing is on sale outside the event or
--- without its Roblox product, and what the PLAY card, the event screen and the result page read.
+-- without its Roblox product (the weekly bundle and the SKINS tab are tools/shop/verify_skins.luau's), and what the PLAY card, the event screen and the result page read.
 -- The screens themselves are looked at in the Client: see "The menus" in the doc.
 local replicated = game:GetService("ReplicatedStorage")
 local server = game:GetService("ServerScriptService").Server
@@ -48,11 +48,17 @@ local him = EventOffers.get("DrDemise")
 if not (skin and bundle and him) then
 	return "FAILED: the skin, the bundle or Dr Demise isn't in the shop"
 end
-equal(#EventOffers.LIST, 3, "offers")
-for index, id in { "EmperorGodBundle", "EmperorGodSkin", "DrDemise" } do
-	equal(EventOffers.LIST[index].id, id, `offer {index}`)
-end
+local OFFERS = {}
 for _, offer in EventOffers.LIST do
+	if offer.event then
+		table.insert(OFFERS, offer)
+	end
+end
+equal(#OFFERS, 3, "the event's offers")
+for index, id in { "EmperorGodBundle", "EmperorGodSkin", "DrDemise" } do
+	equal(OFFERS[index].id, id, `offer {index}`)
+end
+for _, offer in OFFERS do
 	equal(offer.event, EVENT, `{offer.id}'s event`)
 	check(ShopConfig.pass(offer.id) == nil and ShopConfig.pack(offer.id) == nil, `{offer.id} is also a pass or pack`)
 end
@@ -116,9 +122,17 @@ for _, at in { { BEFORE, false }, { FIRST, true }, { DURING, true }, { LAST, tru
 	local now, on = at[1], at[2]
 	local when = now - window.startsAt
 	local tabs = EventOffers.tabs(now)
-	equal(EventOffers.live(now), if on then EVENT else nil, `the event at {when}`)
-	equal(tabs[1], if on then "Event" else ShopConfig.TABS[1], `the first tab at {when}`)
-	equal(#tabs, #ShopConfig.TABS + (if on then 1 else 0), `tabs at {when}`)
+	-- LIMITED stays for the weekly bundle; the event's own come and go.
+	equal(tabs[1], "Event", `the first tab at {when}`)
+	equal(#tabs, #ShopConfig.TABS + 1, `tabs at {when}`)
+	local limited = EventOffers.inTab(EventOffers.TAB, now)
+	equal(#limited, if on then 4 else 1, `LIMITED's banners at {when}`)
+	if on then
+		equal(limited[1], bundle, `the first banner at {when}`)
+		equal(limited[3], skin, `the third banner at {when}`)
+		equal(limited[4], him, `the last banner at {when}`)
+	end
+	equal(limited[if on then 2 else 1].event, nil, `whose the weekly bundle is at {when}`)
 	local boss = RaidsRules.eventBoss(now)
 	equal(boss and boss.id, if on then BOSS else nil, `the PLAY card's boss at {when}`)
 	equal((RaidsRules.open(RaidsRules.newSave(), BOSS, 1, now)), on, `his Normal at {when}`)
@@ -140,7 +154,7 @@ local none = { skins = {}, heroes = {} }
 local withSkin = { skins = { [SKIN] = true }, heroes = {} }
 local withHim = { skins = {}, heroes = { [HERO] = {} } }
 local refusal = EventOffers.refusal
-for _, offer in EventOffers.LIST do
+for _, offer in OFFERS do
 	-- What this one's buyer has already, and the same for the others' buyers.
 	local has, other = withSkin, withHim
 	local already = nil

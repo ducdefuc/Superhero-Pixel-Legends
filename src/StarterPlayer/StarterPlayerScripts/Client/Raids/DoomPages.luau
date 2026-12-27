@@ -7,6 +7,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local EventClock = require(ReplicatedStorage.Features.Events.EventClock)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -490,44 +491,65 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 		text(frame, "Head", "SPEND DOOM TOKENS", 0.35, 0.01, 0.3, 0.07, C.GoldLight, 7, LEFT, 1.8)
 		local clock = text(frame, "Resets", "", 0.66, 0.016, 0.332, 0.058, C.Muted, 7, RIGHT, 1.3)
 
-		local w, h = 0.2065, 0.436
+		-- Two rows of four: what's sold for the whole event and the way to the crystals, over the day's.
+		local w, h = 0.1534, 0.436
 		local cards: { (doom: DoomView) -> () } = {}
-		local function place(index: number): (number, number)
-			return 0.35 + (index - 1) % 3 * (w + 0.0115), 0.095 + (index - 1) // 3 * (h + 0.013)
+		local places = { [true] = 0, [false] = 0 }
+		local function place(daily: boolean): (number, number)
+			places[daily] += 1
+			return 0.35 + (places[daily] - 1) * (w + 0.0095), if daily then 0.095 + h + 0.013 else 0.095
 		end
 		for _, entry in DoomTokens.SHOP do
 			if entry.prize.skin then
 				continue
 			end
-			local x, y = place(#cards + 1)
+			local x, y = place(entry.daily)
 			local tile = Chrome.rarityTile(frame, entry.id, x, y, w, h, 6, if entry.daily then "Rare" else "Mythic")
-			text(tile.plate, "Name", entry.name, 0.05, 0.035, 0.9, 0.14, C.White, 10, nil, 1.7)
-			icon(tile.plate, "Icon", CrystalScene.icon(entry.prize), 0.5, 0.37, 0.36, 10)
+			-- A long name takes two lines instead of getting tiny.
+			local long = #entry.name > 13 and entry.about == nil
+			text(tile.plate, "Name", entry.name, 0.05, 0.035, 0.9, if long then 0.19 else 0.14, C.White, 10, nil, 1.7)
+			local about =
+				text(tile.plate, "About", entry.about or "", 0.03, 0.165, 0.94, 0.1, C.GoldLight, 10, nil, 1.3)
+			local iconY = if entry.about then 0.415 elseif long then 0.395 else 0.37
+			local iconH = if entry.about or long then 0.31 else 0.36
+			icon(tile.plate, "Icon", CrystalScene.icon(entry.prize), 0.5, iconY, iconH, 10)
 			local left = text(tile.plate, "Left", "", 0.05, 0.575, 0.9, 0.1, C.OffWhite, 10, nil, 1.4)
 			local buy = costButton(tile.plate, "Buy", 0.06, 0.705, 0.88, 0.26, 10)
 			local stock = entry.limit
+			local function shut(): boolean
+				return DoomTokens.paidRandom(entry.id) and callbacks.restricted()
+			end
 			buy.root.Activated:Connect(function()
 				SoundPlayer.play("ui_click")
-				if stock > 0 and afford(entry.cost) then
+				if shut() then
+					toast("NOT AVAILABLE IN YOUR REGION", false)
+				elseif stock > 0 and afford(entry.cost) then
 					ask("Buy", entry.id)
 				end
 			end)
 			table.insert(cards, function(doom: DoomView)
 				stock = entry.limit - ((if entry.daily then doom.stock else doom.bought)[entry.id] or 0)
-				left.Text = if stock <= 0
-					then (if entry.daily then "BACK TOMORROW" else "ALL BOUGHT")
+				local closed = shut()
+				-- Tickets keep until the arena opens; whoever buys one before then is told.
+				if entry.prize.arenaTickets then
+					local open = ArenaRules.clock(workspace:GetServerTimeNow()).open
+					about.Text = if open then entry.about or "" else "OPENS SOON"
+				end
+				left.Text = if closed
+					then "NOT IN YOUR REGION"
+					elseif stock <= 0 then (if entry.daily then "BACK TOMORROW" else "ALL BOUGHT")
 					elseif entry.daily then `{stock} LEFT TODAY`
 					else `{stock} LEFT`
-				buy.setIcon(if stock > 0 then Icons.Doom.Token else "")
+				local open = stock > 0 and not closed
+				buy.setIcon(if open then Icons.Doom.Token else "")
 				setButton(
 					buy,
-					if stock > 0 then commas(entry.cost) else "SOLD OUT",
-					if stock > 0 and doom.tokens >= entry.cost then PALETTES.Green else PALETTES.Slate
+					if open then commas(entry.cost) elseif closed then "CLOSED" else "SOLD OUT",
+					if open and doom.tokens >= entry.cost then PALETTES.Green else PALETTES.Slate
 				)
 			end)
 		end
-		-- The last place is the way to the crystals.
-		local x, y = place(#cards + 1)
+		local x, y = place(false)
 		local tile = Chrome.rarityTile(frame, "Crystals", x, y, w, h, 6, "Legendary")
 		text(tile.plate, "Name", "DOOM CRYSTALS", 0.05, 0.035, 0.9, 0.14, C.White, 10, nil, 1.7)
 		icon(tile.plate, "Icon", Icons.Doom.Crystal[1], 0.5, 0.4, 0.46, 10)
@@ -600,7 +622,7 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 				label:Destroy()
 			end
 		end)
-		local arena = stage(frame, "Crystal", 0.008, 0.01, 0.5, 0.97, Color3.fromRGB(120, 168, 146))
+		local arena = stage(frame, "Crystal", 0.008, 0.01, 0.43, 0.97, Color3.fromRGB(120, 168, 146))
 		local halo = icon(arena, "Glow", "rbxasset://textures/glow.png", 0.5, 0.42, 1.2, 7)
 		halo.ResampleMode = Enum.ResamplerMode.Default
 		halo.ImageColor3 = C.Emerald
@@ -627,20 +649,28 @@ function DoomPages.create(content: Frame, callbacks: Callbacks): Pages
 			text(arena, "Closed", "NOT AVAILABLE IN YOUR REGION", 0.06, 0.84, 0.88, 0.1, C.White, 11, nil, 1.8)
 
 		-- What can be in it, always on the screen with its chance.
-		local odds = Chrome.plate(frame, "Odds", 0.52, 0.01, 0.472, 0.97, 5)
+		local odds = Chrome.plate(frame, "Odds", 0.449, 0.01, 0.543, 0.97, 5)
 		text(odds, "Head", "WHAT'S INSIDE", 0.015, 0.005, 0.6, 0.07, C.GoldLight, 7, LEFT, 1.8)
 		text(odds, "Chance", "CHANCE", 0.72, 0.012, 0.265, 0.056, C.Muted, 7, RIGHT, 1.3)
-		local rows = #DoomTokens.CRYSTALS
-		local step = 0.845 / rows
+		-- The skin over the whole width, and the rest two by two under it.
+		local step = 0.845 / (1 + math.ceil((#DoomTokens.CRYSTALS - 1) / 2))
 		for index, entry in DoomTokens.CRYSTALS do
 			local rarity = CrystalScene.rarity(entry)
 			local color = C.Rarity[rarity] or C.Steel
-			local line =
-				Chrome.tray(odds, `Prize{index}`, 0.005, 0.082 + (index - 1) * step, 0.99, step * 0.93, 6, color)
-			icon(line, "Icon", CrystalScene.icon(entry.prize), 0.075, 0.5, 0.86, 8)
-			local label = text(line, "Name", entry.name, 0.13, 0.12, 0.6, 0.76, color:Lerp(C.White, 0.4), 8, LEFT, 1.4)
+			local light = color:Lerp(C.White, 0.4)
+			local first = index == 1
+			local x, y = if index % 2 == 1 and not first then 0.505 else 0.005, 0.082 + index // 2 * step
+			local line = Chrome.tray(odds, `Prize{index}`, x, y, if first then 0.99 else 0.49, step * 0.93, 6, color)
+			icon(line, "Icon", CrystalScene.icon(entry.prize), if first then 0.075 else 0.13, 0.5, 0.86, 8)
 			local chance = DoomTokens.percent(entry.chance)
-			local value = text(line, "Chance", chance, 0.74, 0.12, 0.235, 0.76, C.White, 8, RIGHT, 1.4)
+			local label, value
+			if first then
+				label = text(line, "Name", entry.name, 0.15, 0.16, 0.58, 0.68, light, 8, LEFT, 1.4)
+				value = text(line, "Chance", chance, 0.74, 0.16, 0.235, 0.68, C.White, 8, RIGHT, 1.4)
+			else
+				label = text(line, "Name", entry.name, 0.225, 0.08, 0.47, 0.78, light, 8, LEFT, 1.4)
+				value = text(line, "Chance", chance, 0.7, 0.2, 0.275, 0.54, C.White, 8, RIGHT, 1.4)
+			end
 			if entry.prize.skin then
 				table.insert(rainbows, Rainbow.paint(label))
 				table.insert(rainbows, Rainbow.paint(value))

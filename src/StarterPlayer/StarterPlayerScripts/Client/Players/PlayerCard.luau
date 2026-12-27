@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local GearConfig = require(ReplicatedStorage.Features.Gear.GearConfig)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
@@ -431,6 +432,29 @@ function PlayerCardModule.open(card: PlayerCard, data: PlayerCardData, mine: boo
 	statRow(UiIcons.Boss, "BEST WAVE", MenuKit.withCommas(data.bestWave), 2, left)
 	statRow(UiIcons.Speed, "PLAYTIME", playtimeText(data.playtime), 3, left)
 	statRow(UiIcons.Emblem, "RAIDS WON", MenuKit.withCommas(data.raidsWon), 4, left)
+	-- The arena rank they ended last season on: its crest beside the picture, and its name.
+	if data.arena then
+		local rank = ArenaRules.rankAt(data.arena.rank)
+		local crest = SuperheroTheme.icon(
+			"ArenaCrest",
+			UiIcons.Arena.Ranks[data.arena.rank] or "",
+			UDim2.fromScale(0.925, CARD_TOP + 0.18),
+			UDim2.fromScale(0.3, 0.15),
+			left,
+			true
+		)
+		crest.AnchorPoint = Vector2.new(0.5, 0.5)
+		crest.ResampleMode = Enum.ResamplerMode.Default
+		crest.ZIndex = 12
+		text(
+			"ArenaRank",
+			`ARENA {rank.name}`,
+			rank.color:Lerp(COLORS.White, 0.25),
+			UDim2.fromScale(0, 0.532),
+			UDim2.fromScale(1, 0.032),
+			left
+		)
+	end
 
 	-- Right: the team, the pet, and what you can do with them.
 	local right = Instance.new("Frame")

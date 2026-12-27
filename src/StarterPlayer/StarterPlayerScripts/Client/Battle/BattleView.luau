@@ -88,6 +88,7 @@ local WorldBossBanner = require(script.Parent.Parent.WorldBoss.WorldBossBanner)
 local LootReveal = require(script.Parent.Parent.WorldBoss.LootReveal)
 local OriginBossMenu = require(script.Parent.Parent.OriginBoss.OriginBossMenu)
 local RaidsMenu = require(script.Parent.Parent.Raids.RaidsMenu)
+local ArenaMenu = require(script.Parent.Parent.Arena.ArenaMenu)
 local RaidBosses = require(ReplicatedStorage.Features.Raids.RaidsDefinitions)
 local RaidsConfig = require(ReplicatedStorage.Features.Raids.RaidsConfig)
 local PullChat = require(script.Parent.Parent.Summon.PullChat)
@@ -714,8 +715,9 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			BagMenu.close(bagMenu)
 		end
 	end
-	-- Closes the story menu, and the Boss Rush menu too.
+	-- Closes the story menu, and the other modes' menus too.
 	local function closeStory()
+		ArenaMenu.close()
 		if raids then
 			raids.close()
 		end
@@ -1181,6 +1183,39 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				OriginBossMenu.open(originBossMenu)
 			end
 		end,
+		onArena = ArenaMenu.open,
+	})
+	ArenaMenu.create(menuLayer, {
+		onStart = function()
+			closeAdmin()
+			closeMore()
+			closeStory()
+			closeBag()
+			if playMenu and PlayMenu.isOpen(playMenu) then
+				PlayMenu.close(playMenu)
+			end
+			if heroesMenu and HeroesMenu.isOpen(heroesMenu) then
+				HeroesMenu.close(heroesMenu)
+			end
+			if petsMenu and PetsMenu.isOpen(petsMenu) then
+				PetsMenu.close(petsMenu)
+			end
+			if summonMenu and SummonMenu.isOpen(summonMenu) then
+				SummonMenu.close(summonMenu)
+			end
+			if playersList then
+				PlayersList.close(playersList)
+			end
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		onClose = function()
+			BattleHud.setActiveTab(hud, "Play")
+		end,
+		onBack = function()
+			if playMenu then
+				PlayMenu.open(playMenu)
+			end
+		end,
 	})
 	raids = RaidsMenu.create(menuLayer, {
 		refill = function()
@@ -1215,6 +1250,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			closeAdmin()
 			closeBag()
 			closeMore()
+			ArenaMenu.close()
 			if playMenu and PlayMenu.isOpen(playMenu) then
 				PlayMenu.close(playMenu)
 			end
@@ -1663,8 +1699,8 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 	end
 	summonMenu = SummonMenu.create(hudLayer, menuLayer, revealLayer, {
 		holdAuto = IdleWatch.hold,
-		onSummon = function(count: number, banner: string, pool: string, event: string?)
-			summon:FireServer("Summon", count, banner, pool, event)
+		onSummon = function(count: number, banner: string, pool: string, event: string?, lucky: boolean)
+			summon:FireServer("Summon", count, banner, pool, event, lucky)
 		end,
 		onOffer = function(passId: string)
 			offerPass(passId, "SKIP NEEDS THE SKIP RECRUIT ANIMATION PASS")
@@ -1743,6 +1779,19 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 				PetsMenu.openHatchery(petsMenu)
 				BattleHud.setActiveTab(hud, "Pets")
 			end
+		end,
+		-- A Lucky Recruit's USE: RECRUIT opens, pointing at the INFINITY card that takes it.
+		onRecruit = function()
+			closeBag()
+			if summonMenu then
+				SummonMenu.open(summonMenu, true)
+				BattleHud.setActiveTab(hud, "Summon")
+			end
+		end,
+		onArena = function()
+			closeBag()
+			ArenaMenu.open()
+			BattleHud.setActiveTab(hud, "Play")
 		end,
 		onUseScroll = function(heroId: string, kind: string)
 			playerData:FireServer("UseScroll", heroId, kind)
@@ -2030,6 +2079,7 @@ function BattleView.start(onFirstScreen: ((view: any) -> ())?)
 			if raids then
 				raids.data(view)
 			end
+			ArenaMenu.setData(view)
 			-- The LIMITED EVENT! button's red dot: a finished event quest is waiting.
 			LimitedButton.setNotify(view.doom ~= nil and view.doom.claimable > 0)
 			if storyMenu then

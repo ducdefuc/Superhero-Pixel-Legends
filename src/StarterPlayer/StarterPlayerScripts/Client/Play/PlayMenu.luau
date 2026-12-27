@@ -3,7 +3,7 @@
 -- Displays the active battle strip (the Infinite wave, or the story stage) with the team's power and
 -- RETURN TO BATTLE, the wide Story banner (its next stage, stars and the next stage's recommended
 -- power; PLAY STORY opens the story menu), and the mode cards (INFINITE, WORLD BOSS, RAIDS, ORIGIN
--- BOSS and BOSS RUSH, the owner's order, 2026-12-15) four to a row, further rows scrolling down with
+-- BOSS and BOSS RUSH, the owner's order, 2026-12-15, then the ARENA) four to a row, further rows scrolling down with
 -- the next row peeking in. A limited event has no card here: the battle screen's LIMITED EVENT button opens
 -- it (owner, 2026-12-25). The banner and the cards are drawn like the left rail's tiles, dimmed to
 -- soft colours (owner, 2026-12-15): the tiles' hand-pixelled 9-slice faces, hard pixel shadows and
@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
+local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local BossRushDefinitions = require(ReplicatedStorage.Features.BossRush.BossRushDefinitions)
 local BossRushRules = require(ReplicatedStorage.Features.BossRush.BossRushRules)
 local EmblemStats = require(ReplicatedStorage.Features.Emblems.EmblemStats)
@@ -34,6 +35,7 @@ local StoryDefinitions = require(ReplicatedStorage.Features.Story.StoryDefinitio
 local StoryRules = require(ReplicatedStorage.Features.Story.StoryRules)
 local UiIcons = require(ReplicatedStorage.Features.UI.UiIcons)
 local WorldBossRules = require(ReplicatedStorage.Features.WorldBoss.WorldBossRules)
+local ArenaMenu = require(script.Parent.Parent.Arena.ArenaMenu)
 local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local SoundPlayer = require(script.Parent.Parent.Audio.SoundPlayer)
 
@@ -54,9 +56,11 @@ export type Callbacks = {
 	onOriginBoss: () -> (),
 	onWorldBoss: () -> (),
 	onRaids: () -> (),
+	-- PLAY ARENA: the arena opens (only once ArenaMenu.locked lets the player in).
+	onArena: () -> (),
 }
 
-type Action = "Infinite" | "BossRush" | "OriginBoss" | "WorldBoss" | "Raids"
+type Action = "Infinite" | "BossRush" | "OriginBoss" | "WorldBoss" | "Raids" | "Arena"
 
 -- The power tag in a card's art: its colour is the team's standing against the power.
 type PowerTag = {
@@ -88,6 +92,9 @@ export type PlayMenu = {
 	bossRushMetaLabel: TextLabel,
 	originBossMetaLabel: TextLabel,
 	worldBossMetaLabel: TextLabel,
+	arenaMetaLabel: TextLabel,
+	-- Something in the arena can be claimed.
+	arenaDot: ImageLabel,
 	-- The latest World Boss state from the server; until it comes, the window's own times.
 	worldBoss: WorldBossStatus?,
 	showStoryCover: (key: string, beaten: boolean) -> (),
@@ -308,6 +315,10 @@ local function refreshEvents(menu: PlayMenu)
 	end
 	menu.originBossMetaLabel.Text =
 		`HOURLY • WINS {left}/{OriginBossConfig.WINS_PER_HOUR * #OriginBossDefinitions.BOSSES}`
+	local locked = ArenaMenu.locked()
+	local tickets = ArenaRules.tickets(view.arena.tickets, view.arena.ticketAt, now) + view.arenaTickets
+	menu.arenaMetaLabel.Text = locked or `{ArenaRules.rankAt(view.arena.rank).name} • {tickets} TICKETS`
+	menu.arenaDot.Visible = locked == nil and view.arena.claimable
 end
 
 local function refreshLabels(menu: PlayMenu)
@@ -1173,6 +1184,75 @@ local function celestialCover(window: Frame, spinners: { SpinVfx })
 	figure(window, bosses[#bosses].id, 0.49, 1.38, 0.58, 1.30, 10, false)
 end
 
+-- The Arena: two teams of heroes face to face in the colosseum, one side in blue light and one in red, with VS in a
+-- wreath between them.
+local ARENA_SIDES = { { "Athena", "Sentri" }, { "SymbioteFather", "RedWitch" } }
+local function arenaCover(window: Frame, spinners: { SpinVfx })
+	local art = window:FindFirstChild("Art") :: ImageLabel
+	art.Image = SpriteSheets.backgrounds.ArenaColosseum.image
+	coverShade(window, Color3.fromRGB(24, 8, 14), 0.86, 0.35, 8)
+	for side, ids in ARENA_SIDES do
+		local left = side == 1
+		local light = Instance.new("Frame")
+		light.Name = if left then "Blue" else "Red"
+		light.Position = UDim2.fromScale(if left then 0 else 0.5, 0)
+		light.Size = UDim2.fromScale(0.5, 1)
+		light.BackgroundColor3 = if left then COLORS.CyanLight else COLORS.CrimsonLight
+		light.BorderSizePixel = 0
+		light.ZIndex = 8
+		light.Parent = window
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new(if left then 0.55 else 1, if left then 1 else 0.55)
+		fade.Parent = light
+		for index, id in ids do
+			local sprite = SpriteSheets.heroes[id]
+			if sprite and sprite.card then
+				local card = sprite.card
+				local inFront = index == 1
+				local x = if inFront then 0.29 else 0.13
+				local hero = SuperheroTheme.icon(
+					id,
+					card.image,
+					UDim2.fromScale(if left then x else 1 - x, 1.08),
+					UDim2.fromScale(0.44, if inFront then 0.98 else 0.86),
+					window,
+					false
+				)
+				hero.AnchorPoint = Vector2.new(0.5, 1)
+				hero.ZIndex = if inFront then 10 else 9
+				if not left then
+					hero.ImageRectOffset = Vector2.new(card.size.X, 0)
+					hero.ImageRectSize = Vector2.new(-card.size.X, card.size.Y)
+				end
+			end
+		end
+	end
+	local burst =
+		vfxImage(window, "Clash", UiIcons.Pets.Sunburst, 0.5, 0.46, 0.5, 0.7, 10, 0.4, Color3.fromRGB(255, 214, 120))
+	table.insert(spinners, { image = burst, speed = 14, pulseBase = 0.42, pulseAmp = 0.16, pulseFreq = 2.4 })
+	local wreath = SuperheroTheme.icon(
+		"Wreath",
+		UiIcons.Arena.Laurel,
+		UDim2.fromScale(0.5, 0.46),
+		UDim2.fromScale(0.62, 0.62),
+		window,
+		false
+	)
+	wreath.AnchorPoint = Vector2.new(0.5, 0.5)
+	wreath.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	wreath.ImageColor3 = COLORS.GoldLight
+	wreath.ZIndex = 11
+	SuperheroTheme.text(
+		"VS",
+		"VS",
+		COLORS.GoldLight,
+		UDim2.fromScale(0.36, 0.26),
+		UDim2.fromScale(0.28, 0.4),
+		window,
+		{ strokeThickness = 3, zIndex = 11 }
+	)
+end
+
 -- `beaten`: the stage is won, so its boss shows its face.
 local function paintStory(window: Frame, tag: TextLabel, title: TextLabel, key: string, beaten: boolean)
 	local painted = if beaten then `{key} beaten` else key
@@ -1382,6 +1462,8 @@ local function buildModeCard(
 		worldBossCover(window, spinners)
 	elseif spec.action == "Raids" then
 		nextSlide = raidsCover(window, spinners)
+	elseif spec.action == "Arena" then
+		arenaCover(window, spinners)
 	elseif spec.action == "OriginBoss" then
 		originBossCover(window, spinners)
 	elseif spec.action == "BossRush" then
@@ -1555,6 +1637,17 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 				text = COLORS.White,
 			},
 		},
+		{
+			name = "ArenaCard",
+			title = "ARENA",
+			banner = SpriteSheets.backgrounds.ArenaColosseum.image,
+			subtitle = "",
+			lineColor = COLORS.GoldLight,
+			buttonText = "PLAY ARENA",
+			action = "Arena",
+			tile = UiIcons.Slices.Tiles.Cobalt,
+			buttonPalette = SuperheroTheme.BUTTONS.Red,
+		},
 	}
 
 	-- The card grid: four cards a row; the next rows scroll in from below.
@@ -1579,6 +1672,7 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		Raids = callbacks.onRaids,
 		OriginBoss = callbacks.onOriginBoss,
 		BossRush = callbacks.onBossRush,
+		Arena = callbacks.onArena,
 	}
 
 	local titles = { story.title }
@@ -1591,11 +1685,15 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 	local bossRushMetaLabel: TextLabel
 	local originBossMetaLabel: TextLabel
 	local worldBossMetaLabel: TextLabel
+	local arenaMetaLabel: TextLabel
+	local arenaDot: ImageLabel
 	local spinners: { SpinVfx } = {}
 	local nextRaidSlide: (() -> ())? = nil
 	for _, spec in modeSpecs do
 		local card, title, line, button, tag, onNextSlide = buildModeCard(spec, grid, spinners, function()
-			if spec.action == "Infinite" then
+			if spec.action == "Arena" and ArenaMenu.locked() then
+				SoundPlayer.play("ui_error")
+			elseif spec.action == "Infinite" then
 				if menu.stage then
 					-- Leaves the story stage (or boss fight) for the Infinite run.
 					go(callbacks.onInfinite)
@@ -1623,6 +1721,19 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 			originBossMetaLabel = line
 		elseif spec.action == "WorldBoss" then
 			worldBossMetaLabel = line
+		elseif spec.action == "Arena" then
+			arenaMetaLabel = line
+			arenaDot = SuperheroTheme.icon(
+				"NotifyDot",
+				UiIcons.NotifyBadge,
+				UDim2.fromScale(0.97, 0.02),
+				UDim2.fromOffset(18, 18),
+				card,
+				true
+			)
+			arenaDot.AnchorPoint = Vector2.new(0.5, 0.5)
+			arenaDot.ZIndex = 12
+			arenaDot.Visible = false
 		end
 	end
 
@@ -1679,6 +1790,8 @@ function PlayMenu.create(menuLayer: Frame, callbacks: Callbacks): PlayMenu
 		bossRushMetaLabel = bossRushMetaLabel,
 		originBossMetaLabel = originBossMetaLabel,
 		worldBossMetaLabel = worldBossMetaLabel,
+		arenaMetaLabel = arenaMetaLabel,
+		arenaDot = arenaDot,
 		showStoryCover = story.showCover,
 		storyStageLabel = story.stage,
 		storyMetaLabel = story.stars,

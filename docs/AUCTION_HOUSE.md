@@ -79,8 +79,8 @@ trading uses the same rules when it's built.
 | PETS | Any pet but the equipped one | No | Keeps its quality, grade and stars. The equipped pet can't be listed and doesn't show in SELL (owner, 2026-12-23) |
 | ITEMS | Eggs and every loot bag, unopened | Yes | The World Boss's three bags now, and guild loot bags when guilds exist (owner: all loot bags) |
 
-Never auctioned: gems, Infinity Gems, scrolls, ore, emblem tokens, mythic tokens, crafting
-materials, CELESTIAL SEEDS, bound heroes, emblems. They keep farming worth doing (`PLAN.md`'s list
+Never auctioned: gems, Infinity Gems, scrolls, ore, emblem tokens, mythic tokens, Lucky Recruits, Arena Tickets,
+crafting materials, CELESTIAL SEEDS, bound heroes, emblems. They keep farming worth doing (`PLAN.md`'s list
 has none of them).
 
 **Bids are in gems only, never Infinity Gems.** Gems aren't sold for Robux. Some come from

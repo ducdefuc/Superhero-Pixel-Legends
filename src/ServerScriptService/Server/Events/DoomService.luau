@@ -7,6 +7,7 @@
 -- To the client: ("Claimed", tokens), ("Got", item id), ("Opened", DoomProgress.Pull list), ("Refused", why).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DoomTokens = require(ReplicatedStorage.Features.Events.DoomTokens)
 local PlayerDataService = require(script.Parent.Parent.PlayerData.PlayerDataService)
 local Progress = require(script.Parent.Parent.PlayerData.Progress)
 local ShopService = require(script.Parent.Parent.Shop.ShopService)
@@ -37,6 +38,12 @@ function DoomService.start()
 				remote:FireClient(player, "Claimed", tokens)
 			end
 		elseif action == "Buy" then
+			-- A Lucky Recruit is a random hero and a Pet Egg a random pet, for tokens that are sold for Robux
+			-- (Roblox's rules).
+			if DoomTokens.paidRandom(value) and ShopService.restricted(player) then
+				remote:FireClient(player, "Refused", "NOT AVAILABLE IN YOUR REGION")
+				return
+			end
 			local item
 			item, why = DoomProgress.buy(data, value, now, Progress.giveSkinItem)
 			if item then

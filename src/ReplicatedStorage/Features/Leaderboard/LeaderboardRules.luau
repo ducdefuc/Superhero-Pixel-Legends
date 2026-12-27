@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local EmblemDefinitions = require(ReplicatedStorage.Features.Emblems.EmblemDefinitions)
 local GearDefinitions = require(ReplicatedStorage.Features.Gear.GearDefinitions)
 local GearStats = require(ReplicatedStorage.Features.Gear.GearStats)
@@ -481,6 +482,7 @@ function LeaderboardRules.cleanCard(raw: any): Card?
 			vip = vip,
 			vipBorder = if player.vipBorder == nil then nil else whole(player.vipBorder, vip),
 			vipCrown = if player.vipCrown == nil then nil else whole(player.vipCrown, vip),
+			arena = ArenaRules.cleanTitle(player.arena),
 		},
 		heroes = heroes,
 		seen = whole(raw.seen, MAX_SCORE),

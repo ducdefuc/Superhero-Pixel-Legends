@@ -12,7 +12,7 @@ local SuperheroTheme = require(script.Parent.Parent.UI.SuperheroTheme)
 local COLORS = SuperheroTheme.COLORS
 local SLICES = UiIcons.Slices
 
-export type ButtonColor = "Green" | "Gold" | "Cobalt" | "Slate" | "Blue" | "Red" | "Purple"
+export type ButtonColor = "Green" | "Gold" | "Cobalt" | "Slate" | "Blue" | "Red" | "Purple" | "Stone"
 
 export type TabBar = {
 	root: Frame,
@@ -39,6 +39,7 @@ MoreKit.PALETTES = {
 	Blue = SuperheroTheme.BUTTONS.Cyan,
 	Red = SuperheroTheme.BUTTONS.Red,
 	Purple = SuperheroTheme.BUTTONS.Purple,
+	Stone = SuperheroTheme.BUTTONS.Stone,
 } :: { [string]: SuperheroTheme.ButtonPalette }
 
 -- The picture each counter or measure shows with (quests and achievements).
@@ -103,7 +104,7 @@ MoreKit.MEASURE_ICONS = {
 -- One part of a reward: its picture, its short amount and its name.
 export type RewardPart = { icon: string, amount: string, name: string }
 
--- A reward's parts in a fixed order (gems first).
+-- A reward's parts in a fixed order (Lucky Recruits first, then gems).
 function MoreKit.rewardParts(reward: RewardsConfig.Reward): { RewardPart }
 	local parts: { RewardPart } = {}
 	local function add(value: number?, icon: string, name: string, plural: string)
@@ -115,6 +116,7 @@ function MoreKit.rewardParts(reward: RewardsConfig.Reward): { RewardPart }
 			})
 		end
 	end
+	add(reward.luckyRecruits, UiIcons.LuckyRecruit, "LUCKY RECRUIT", "LUCKY RECRUITS")
 	add(reward.gems, UiIcons.Gem, "GEMS", "GEMS")
 	add(reward.eggs, UiIcons.Pets.EggIcon, "EGG", "EGGS")
 	add(reward.large, UiIcons.Scrolls.large, "LARGE SCROLL", "LARGE SCROLLS")
@@ -348,29 +350,40 @@ function MoreKit.header(list: List, name: string, order: number): TextLabel
 	)
 end
 
--- A row of a reward's parts, left to right, each its picture and amount.
+-- A row of a reward's parts, left to right, each its picture and amount. Four or more stand in two rows.
 function MoreKit.rewardStrip(parent: Instance, reward: RewardsConfig.Reward, position: UDim2, size: UDim2): Frame
 	local strip = MoreKit.frame("Reward", position, size, parent, 8)
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0.03, 0)
-	layout.Parent = strip
 	local parts = MoreKit.rewardParts(reward)
-	local share = 1 / math.max(#parts, 2)
+	local stacked = #parts > 3
+	local share = 1 / math.max(if stacked then math.ceil(#parts / 2) else #parts, 2)
+	if stacked then
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.fromScale(share - 0.03, 0.5)
+		grid.CellPadding = UDim2.fromScale(0.03, 0)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = strip
+	else
+		local layout = Instance.new("UIListLayout")
+		layout.FillDirection = Enum.FillDirection.Horizontal
+		layout.VerticalAlignment = Enum.VerticalAlignment.Center
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Padding = UDim.new(0.03, 0)
+		layout.Parent = strip
+	end
 	for index, part in parts do
 		local item = MoreKit.frame(`Part{index}`, UDim2.new(), UDim2.fromScale(share - 0.03, 1), strip, 8)
 		item.LayoutOrder = index
-		local icon = SuperheroTheme.icon("Icon", part.icon, UDim2.fromScale(0, 0.5), UDim2.fromScale(1, 0.62), item)
+		local iconHeight = if stacked then 0.94 else 0.62
+		local icon =
+			SuperheroTheme.icon("Icon", part.icon, UDim2.fromScale(0, 0.5), UDim2.fromScale(1, iconHeight), item)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.ZIndex = 9
 		SuperheroTheme.text(
 			"Amount",
 			part.amount,
 			COLORS.OffWhite,
-			UDim2.fromScale(0.36, 0.26),
-			UDim2.fromScale(0.64, 0.48),
+			UDim2.fromScale(0.36, if stacked then 0.1 else 0.26),
+			UDim2.fromScale(0.64, if stacked then 0.8 else 0.48),
 			item,
 			{ align = Enum.TextXAlignment.Left, strokeThickness = 1.4, zIndex = 9 }
 		)

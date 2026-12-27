@@ -5,6 +5,7 @@
 -- gear in Gear/Armory, and rolling emblems in Emblems/EmblemRolls.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ArenaRules = require(ReplicatedStorage.Features.Arena.ArenaRules)
 local AuctionRules = require(ReplicatedStorage.Features.Auction.AuctionRules)
 
 local BattleConfig = require(ReplicatedStorage.Features.Battle.BattleConfig)
@@ -47,6 +48,8 @@ local SummonConfig = require(ReplicatedStorage.Features.Summon.SummonConfig)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
 local Waves = require(ReplicatedStorage.Features.Battle.Waves)
+local ArenaClock = require(script.Parent.Parent.Arena.ArenaClock)
+local ArenaProgress = require(script.Parent.Parent.Arena.ArenaProgress)
 local DoomProgress = require(script.Parent.Parent.Events.DoomProgress)
 local RewardsProgress = require(script.Parent.Parent.Rewards.RewardsProgress)
 
@@ -149,6 +152,8 @@ function Progress.template(): SaveData
 		pity = 0,
 		summonLog = {},
 		mythicTokens = 0,
+		luckyRecruits = 0,
+		arenaTickets = 0,
 		heroItems = {},
 		eggs = 0,
 		pets = {},
@@ -182,6 +187,7 @@ function Progress.template(): SaveData
 		raids = RaidsRules.newSave(),
 		rewards = RewardsProgress.newSave(),
 		doom = DoomProgress.newSave(),
+		arena = ArenaRules.newSave(),
 		infinityGems = 0,
 		passes = {},
 		passUpgrades = {},
@@ -434,6 +440,11 @@ function Progress.normalize(data: SaveData)
 	-- Mythic tokens: a whole number, 0 or more (0 for saves from before them).
 	local tokens = (data :: any).mythicTokens
 	data.mythicTokens = if typeof(tokens) == "number" and tokens == tokens then math.max(math.floor(tokens), 0) else 0
+	-- Lucky Recruits and the event's Arena Tickets, the same way.
+	local lucky = (data :: any).luckyRecruits
+	data.luckyRecruits = if typeof(lucky) == "number" and lucky == lucky then math.max(math.floor(lucky), 0) else 0
+	local extra = (data :: any).arenaTickets
+	data.arenaTickets = if typeof(extra) == "number" and extra == extra then math.max(math.floor(extra), 0) else 0
 	-- Story stars: a table for every difficulty, and only stages that are in the game, with 1 to 3.
 	local story = (if typeof(data.story) == "table" then data.story else {}) :: { [string]: any }
 	moveStory(data, story)
@@ -457,6 +468,7 @@ function Progress.normalize(data: SaveData)
 	data.worldBoss = WorldBossRules.normalize((data :: any).worldBoss)
 	data.raids = RaidsRules.normalize((data :: any).raids, data.heroes)
 	data.doom = DoomProgress.normalize((data :: any).doom)
+	data.arena = ArenaRules.normalize((data :: any).arena, data.heroes)
 	Armory.claimRaidDrops(data)
 	local savedRush = (data :: any).bossRush
 	local rush = (if typeof(savedRush) == "table" then savedRush else {}) :: { [string]: any }
@@ -627,6 +639,9 @@ function Progress.giveAllHeroes(data: SaveData)
 	end
 	if data.mythicTokens == 0 then
 		data.mythicTokens = SummonConfig.TEST_SAVE_MYTHIC_TOKENS
+	end
+	if data.luckyRecruits == 0 then
+		data.luckyRecruits = SummonConfig.TEST_SAVE_LUCKY_RECRUITS
 	end
 	-- Enough ore and material to try every part of Heroes > UPGRADE > GEAR.
 	if data.ore == 0 then
@@ -1317,6 +1332,8 @@ function Progress.view(data: SaveData): PlayerView
 		activePreset = data.activePreset,
 		pity = data.pity,
 		mythicTokens = data.mythicTokens,
+		luckyRecruits = data.luckyRecruits,
+		arenaTickets = data.arenaTickets,
 		heroItems = heroItems,
 		freeRecruits = not data.starterGiven,
 		tutorial = data.tutorial == TutorialConfig.PENDING,
@@ -1347,6 +1364,7 @@ function Progress.view(data: SaveData): PlayerView
 		raids = RaidsRules.normalize(data.raids, data.heroes),
 		rewards = RewardsProgress.view(data, os.time()),
 		doom = DoomProgress.view(data, os.time()),
+		arena = ArenaProgress.view(data, ArenaClock.now(), Progress.giveSkinItem),
 		settings = table.clone(data.settings),
 		infinityGems = data.infinityGems,
 		passes = table.clone(data.passes),

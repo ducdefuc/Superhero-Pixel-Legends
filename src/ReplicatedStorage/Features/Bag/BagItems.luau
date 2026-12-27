@@ -8,6 +8,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ArenaConfig = require(ReplicatedStorage.Features.Arena.ArenaConfig)
 local HeroDefinitions = require(ReplicatedStorage.Features.Heroes.HeroDefinitions)
 local GearMaterials = require(ReplicatedStorage.Features.Gear.GearMaterials)
 local PlayerDataTypes = require(ReplicatedStorage.Features.PlayerData.PlayerDataTypes)
@@ -25,8 +26,9 @@ export type Tab = "Heroes" | "Eggs" | "Scrolls" | "Gear" | "Misc"
 -- XP (`scroll` is its kind in the save); Emblem opens EMBLEMS on a chosen hero; Gear opens Heroes >
 -- UPGRADE > GEAR on `gearTab`, and for a material on its `act` and `chapter`'s pieces; LootBag opens
 -- a World Boss loot bag right there (WorldBoss remote's "Open"); Craft opens CRAFT MYTHIC
--- (MythicCrafter), with SummonConfig.CRAFT_TOKENS or more.
-export type Use = "Hero" | "Skin" | "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag" | "Craft"
+-- (MythicCrafter), with SummonConfig.CRAFT_TOKENS or more; Recruit opens RECRUIT, whose INFINITY card
+-- takes the item instead of Infinity Gems; Arena opens the ARENA, once it's open.
+export type Use = "Hero" | "Skin" | "Hatch" | "Scroll" | "Emblem" | "Gear" | "LootBag" | "Craft" | "Recruit" | "Arena"
 
 export type BagItem = {
 	id: string,
@@ -55,6 +57,10 @@ export type BagItem = {
 local function uploaded(icon: string?): string?
 	return if icon and icon ~= "" then icon else nil
 end
+
+-- How many times NORMAL's Mythic chance an INFINITY recruit has.
+local INFINITY_LUCK =
+	math.round(SummonConfig.BANNERS[SummonConfig.INFINITY_BANNER].odds.Mythic / SummonConfig.ODDS.Mythic)
 
 local BagItems: { BagItem } = {
 	{
@@ -146,6 +152,37 @@ local BagItems: { BagItem } = {
 			return view.mythicTokens
 		end,
 		use = "Craft",
+	},
+	{
+		id = "LuckyRecruit",
+		name = "Lucky Recruit",
+		tab = "Misc",
+		rarity = "Legendary",
+		about = `One free INFINITY recruit, with {INFINITY_LUCK} times the Mythic chance of a NORMAL one. Use 10 for an x10. USE opens RECRUIT, where you pick the banner.`,
+		-- The arena once players can get in, not before.
+		found = if ArenaConfig.SEASON_ONE
+			then "Claiming every weekly quest, the arena and some limited events."
+			else "Claiming every weekly quest, and some limited events.",
+		icon = UiIcons.LuckyRecruit,
+		letter = "L",
+		count = function(view: PlayerView): number
+			return view.luckyRecruits
+		end,
+		use = "Recruit",
+	},
+	{
+		id = "ArenaTicket",
+		name = "Arena Ticket",
+		tab = "Misc",
+		rarity = "Epic",
+		about = `An extra ARENA fight, used once your {ArenaConfig.TICKETS} own tickets are gone.`,
+		found = "Some limited events: their TOKEN SHOP and crystals.",
+		icon = UiIcons.Arena.Ticket,
+		letter = "T",
+		count = function(view: PlayerView): number
+			return view.arenaTickets
+		end,
+		use = "Arena",
 	},
 	{
 		id = "Ore",

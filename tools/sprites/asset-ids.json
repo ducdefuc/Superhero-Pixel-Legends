@@ -847,6 +847,10 @@
     "assetId": "rbxassetid://116772159491741",
     "sha256": "b34afde81da308cad8d4066f433c078ee68a41668ddad212959c7a7e039c1ca9"
   },
+  "ArenaColosseum.png": {
+    "assetId": "rbxassetid://75907269904207",
+    "sha256": "f7a1b8857e37686b348459448b4b2d6865adb2d412013df7d78aced6748d09a2"
+  },
   "Arish.png": {
     "assetId": "rbxassetid://112597873451958",
     "sha256": "8ad6d6522f630d285e2da9d3f33f407cbf84806301c08e655174e391ccdd5bd2"
@@ -2754,6 +2758,50 @@
   "CrisisIcon.png": {
     "assetId": "rbxassetid://119024679150261",
     "sha256": "832a16010566889ecb2fa20617708a01acaaaf30783f697759d9ef5bbb0732dc"
+  },
+  "CrisisSecret.png": {
+    "assetId": "rbxassetid://94260834063875",
+    "sha256": "b61868f51a9f0424eca8f06410403ee96feb462080b516375061032d5bcf04fb"
+  },
+  "CrisisSecretCard.png": {
+    "assetId": "rbxassetid://115089064714030",
+    "sha256": "bcb80c3b712237b08ff87a7940c9bd9223cd7e335b75421f79cf8028667de135"
+  },
+  "CrisisSecretEffect.png": {
+    "assetId": "rbxassetid://82072669324194",
+    "sha256": "5f5c001d755f8396882a853157eee531bb3bb2e4290ba747220ddf3e464e9a1b"
+  },
+  "CrisisSecretIcon.png": {
+    "assetId": "rbxassetid://72198114749946",
+    "sha256": "bcd599d62c088d840b524ac3304104d359ec04068e78e3b5dcb76c1f1bbfb9c6"
+  },
+  "CrisisSecretUltBurst.png": {
+    "assetId": "rbxassetid://125568904087209",
+    "sha256": "9064c528495b6f6993e32e06afe105c543dcc1278cbeaf1e5e98230c04ad3876"
+  },
+  "CrisisSecretUltCore.png": {
+    "assetId": "rbxassetid://136959827712731",
+    "sha256": "d376d321428bdae4daf531a2f3fc2603fe50c0ad49fc885da538157609a99b46"
+  },
+  "CrisisSecretUltPillar.png": {
+    "assetId": "rbxassetid://108361981599972",
+    "sha256": "60acc2af46f7b38758496ab3a37af6b87edd06c38ce8769480ebf814727d9610"
+  },
+  "CrisisSecretUltRune.png": {
+    "assetId": "rbxassetid://81331583951501",
+    "sha256": "167aad65838da7a0b7a314adf52ebe2e74df96477e518366e56a04f8d6f8afe0"
+  },
+  "CrisisSecretUltSeal.png": {
+    "assetId": "rbxassetid://132919987593105",
+    "sha256": "49da64ac280f4fae76c3b8fb6bb2ba7311169870c79a8b2b8856fe100d23a16c"
+  },
+  "CrisisSecretUltSlab.png": {
+    "assetId": "rbxassetid://135501379327091",
+    "sha256": "1100f822a93a416602241022e3b572eb94695c8d633a31da15d6c00e333fe96b"
+  },
+  "CrisisSecretUltSpark.png": {
+    "assetId": "rbxassetid://102865157411187",
+    "sha256": "c03338b1c82badc7eea42d8ca247fd5a6d43fa1e297287559a4d5fa9f4894d40"
   },
   "CrisisUltBurst.png": {
     "assetId": "rbxassetid://97471105139975",
@@ -6147,6 +6195,42 @@
     "assetId": "rbxassetid://83566775437039",
     "sha256": "f4496b0be8ffdcb3fe732d438142d3a2fa5de99788a49762294a633fbb1d85f6"
   },
+  "GodKillerSecret.png": {
+    "assetId": "rbxassetid://104562135486442",
+    "sha256": "58138b7adfd5815e5e531157f041a633a8178f72bac20961209e7494b975d6d4"
+  },
+  "GodKillerSecretCard.png": {
+    "assetId": "rbxassetid://99295993252826",
+    "sha256": "fab347cb4744ef1e135632d08000ac0d04fbfce7b96df92f83a748a6ce91f4ea"
+  },
+  "GodKillerSecretEffect.png": {
+    "assetId": "rbxassetid://90403412377852",
+    "sha256": "fcd3af3a70cc3975880cbe6e52b14290782251db2ba9c1585223236841a9b840"
+  },
+  "GodKillerSecretIcon.png": {
+    "assetId": "rbxassetid://75197763763375",
+    "sha256": "66063be38fc5f4f4b1592fab80c822e147c74808dba40d2639c396abd2a512c9"
+  },
+  "GodKillerSecretUltBlade.png": {
+    "assetId": "rbxassetid://117392850048067",
+    "sha256": "967a86aff9dc7ec686f6158a36c55d3a2cc93ab99633b99c6400d34f16af5072"
+  },
+  "GodKillerSecretUltBurst.png": {
+    "assetId": "rbxassetid://119405870679185",
+    "sha256": "d352f61cdd3e12a008fba61ffa8d7832d5f7151e8dbb91ac0270a5c80299b07f"
+  },
+  "GodKillerSecretUltRift.png": {
+    "assetId": "rbxassetid://90444867907397",
+    "sha256": "93a2280f73b6e7829166069a0fcbf04ef91c0ac6e7f77d6fcf311bffcddbebd4"
+  },
+  "GodKillerSecretUltSpark.png": {
+    "assetId": "rbxassetid://97577942917345",
+    "sha256": "ce321d87ce2d1d69ffabdabf328c8693283c2f4312111a604e9146527c57dc49"
+  },
+  "GodKillerSecretUltSpikes.png": {
+    "assetId": "rbxassetid://97735316387813",
+    "sha256": "0ccfcc000ca6065b58e31c7ebfd84a8f1c4c14b2ebddcf0c77c1835913c98eab"
+  },
   "GodKillerUltBlade.png": {
     "assetId": "rbxassetid://128735193018142",
     "sha256": "02a4f308d8f06723dc780475c9a08ea659a291d0f3e66263d8ddeb84f290d422"
@@ -7082,6 +7166,74 @@
   "InvisibleHeroIcon.png": {
     "assetId": "rbxassetid://115279275088292",
     "sha256": "9a477986dbdb84663979177d64d6cd193bd93642f902d45a43c614d39cc7fc82"
+  },
+  "InvisibleHeroSecret.png": {
+    "assetId": "rbxassetid://103982291412896",
+    "sha256": "055aba16a30373ad0ce384c8a13de0a2171c61bb3e9f45054a3a0639ecea9564"
+  },
+  "InvisibleHeroSecretCard.png": {
+    "assetId": "rbxassetid://74396880849530",
+    "sha256": "2215ae1461932aab4ba16435b328525fb194e20a8f46d35dd56ac1df15003f5f"
+  },
+  "InvisibleHeroSecretEffect.png": {
+    "assetId": "rbxassetid://101625260946678",
+    "sha256": "d35e060c184af8e7e41979433102f894c39e23fea2e198c3d07e980f6dc93a95"
+  },
+  "InvisibleHeroSecretHitEffect.png": {
+    "assetId": "rbxassetid://125434539325696",
+    "sha256": "6244ec2545c1ff0f6f1884695c35aa1beb83b1544703de3516d524d6ada64913"
+  },
+  "InvisibleHeroSecretIcon.png": {
+    "assetId": "rbxassetid://140534207997566",
+    "sha256": "70ce91f6960d5a663b23b3091d682645e91130230789e94101ab6e3c908aea2e"
+  },
+  "InvisibleHeroSecretUltDome.png": {
+    "assetId": "rbxassetid://126597949191371",
+    "sha256": "2cf710342b01e80d9ca4623bb8e34ea4f4ffa996691f8451d69270b704626266"
+  },
+  "InvisibleHeroSecretUltFlare.png": {
+    "assetId": "rbxassetid://138216576226163",
+    "sha256": "55f93464043c8203171a997243ea08d2ab0aedf6659aa6c778f3989b5ead8fff"
+  },
+  "InvisibleHeroSecretUltLeftRim.png": {
+    "assetId": "rbxassetid://133378272927514",
+    "sha256": "928b16e84bee487f1e387c215a3d62a6a711a20c9afb72bfeeb7b175218b83e5"
+  },
+  "InvisibleHeroSecretUltLens.png": {
+    "assetId": "rbxassetid://89244085430400",
+    "sha256": "a1206dcb714dd05a4b5ab6f5a353020d5598e17c113837142cae4d396ec3a011"
+  },
+  "InvisibleHeroSecretUltLensFloor.png": {
+    "assetId": "rbxassetid://74868779120763",
+    "sha256": "52f4fc2858034e06154df239e303a395cf80f5984a3120383bb7b456d28444f7"
+  },
+  "InvisibleHeroSecretUltLowLeftRim.png": {
+    "assetId": "rbxassetid://104349558770461",
+    "sha256": "b35056ed0f6917ae7958b21c7e9d1c56d903f247cc009a711e140865a17af27b"
+  },
+  "InvisibleHeroSecretUltLowRightRim.png": {
+    "assetId": "rbxassetid://131297424944241",
+    "sha256": "86613fb18b45a32ebce54eadd2f177d9c72e5763ee849e09a4fb08ca0f330eb4"
+  },
+  "InvisibleHeroSecretUltRightRim.png": {
+    "assetId": "rbxassetid://99651354189500",
+    "sha256": "2dc00bf832ae0abc213741befbdbf435a1300893a040a2c842cc1a5964c4d4a7"
+  },
+  "InvisibleHeroSecretUltSeed.png": {
+    "assetId": "rbxassetid://118548881139760",
+    "sha256": "4beab2be268a1d37656d3ad93074e10ee8c9f832d41806165bfb8f8724779ef3"
+  },
+  "InvisibleHeroSecretUltShell.png": {
+    "assetId": "rbxassetid://138076661041511",
+    "sha256": "102c8b993f2aab8b3e8eba0fc4b70b65f10ee311ac796212b5aa0ac2d23622ee"
+  },
+  "InvisibleHeroSecretUltShellFloor.png": {
+    "assetId": "rbxassetid://132101253492075",
+    "sha256": "c3e54091736364bee62135dad071e67c8777f04ea4cdcedab0de7a326735eec1"
+  },
+  "InvisibleHeroSecretUltShimmer.png": {
+    "assetId": "rbxassetid://83794166588693",
+    "sha256": "2cf710342b01e80d9ca4623bb8e34ea4f4ffa996691f8451d69270b704626266"
   },
   "InvisibleHeroUltBubble.png": {
     "assetId": "rbxassetid://80579466426295",
@@ -9659,6 +9811,66 @@
     "assetId": "rbxassetid://92308799954681",
     "sha256": "4c5ebf5c2c1414c1dd4820912727885817375dba75d49928b83fd78dbc5f0a09"
   },
+  "OracleSecret.png": {
+    "assetId": "rbxassetid://113588362118474",
+    "sha256": "bcbff7659a8def243ea80f297dffd8bef20117dede1470cb80d89bd902063d1c"
+  },
+  "OracleSecretCard.png": {
+    "assetId": "rbxassetid://77894018880858",
+    "sha256": "b411c290f4cbdebbe047d495daec5f4dbc8555c0fe89fd6efdcb5df64474bdf2"
+  },
+  "OracleSecretEffect.png": {
+    "assetId": "rbxassetid://83716301246865",
+    "sha256": "533ef753ffce1a4136a138fb298f1ade3b245e942c7707b647a87e45fddc9df1"
+  },
+  "OracleSecretHitEffect.png": {
+    "assetId": "rbxassetid://135864169612529",
+    "sha256": "4194f43d75fe5a976d7eae150059a55d82745b65a8be0814f0addaecc17a89be"
+  },
+  "OracleSecretIcon.png": {
+    "assetId": "rbxassetid://125923939659216",
+    "sha256": "20b08414c99904ed8d2a40885232df12bcd5f0a30daccfc0af3629b4e13cf0aa"
+  },
+  "OracleSecretUltBadge.png": {
+    "assetId": "rbxassetid://126848620779481",
+    "sha256": "c9218f264df3f0058d76c9583d99c2deffa10571adf6ef8b7a79c214222258f2"
+  },
+  "OracleSecretUltBeam.png": {
+    "assetId": "rbxassetid://118216506624140",
+    "sha256": "9f83de3e6b834704fa591f8d8bd4f2927c0168916d2fa3e780113f0093e7634c"
+  },
+  "OracleSecretUltBurst.png": {
+    "assetId": "rbxassetid://94307511388947",
+    "sha256": "cb467afeb8155951b7f64927c32b8a8a5ae62636619552e956c8f59268f06ba1"
+  },
+  "OracleSecretUltDome.png": {
+    "assetId": "rbxassetid://98021802965811",
+    "sha256": "7ffff0930b7fefeeef15ce53a8871edf318ee91fbf87610cb6e2210d1111d6da"
+  },
+  "OracleSecretUltGlyph.png": {
+    "assetId": "rbxassetid://126464996253482",
+    "sha256": "748db55e18e3b06a0c71138766777f752d2080abd46a5e9744363324c54877ae"
+  },
+  "OracleSecretUltHalo.png": {
+    "assetId": "rbxassetid://124331116814095",
+    "sha256": "e511978e2bc6624cf5dc0b4895cbaf2cdddb13554ba6f8e26893ecd093204df7"
+  },
+  "OracleSecretUltOrb.png": {
+    "assetId": "rbxassetid://129054234498985",
+    "sha256": "b43a3b174cd19e933b2903ef8f8365d7002965243124b0125a85f29923ebe206"
+  },
+  "OracleSecretUltRing.png": {
+    "assetId": "rbxassetid://108871599323236",
+    "sha256": "d304957c90c346abea051ed527120418355377afb4c05ce864690b14b0dfd9c0"
+  },
+  "OracleSecretUltSparkle.png": {
+    "assetId": "rbxassetid://130586617251292",
+    "sha256": "3bc6ad1591bfe8efa50c07292286bd5052e4b7cfb77d79e9e12efbed6f229b84"
+  },
+  "OracleSecretUltStar.png": {
+    "assetId": "rbxassetid://110216625552972",
+    "sha256": "406ce524bf70a5cfc51499f9318d63cec00cdd76e8edf5cb091d280a662e6d7a"
+  },
   "OracleUltBadge.png": {
     "assetId": "rbxassetid://112622295434957",
     "sha256": "37c9c3689d5f948c27086fc4d949cec3162458fa6aa3f35a5fdd38b3ed972d64"
@@ -11018,6 +11230,106 @@
   "ProfessorMagnetIcon.png": {
     "assetId": "rbxassetid://137871592335491",
     "sha256": "e2401df060152f998b93dcf840ed599101c07787f00c37353c66b2e54e1af77e"
+  },
+  "ProfessorMagnetSecret.png": {
+    "assetId": "rbxassetid://76589419724847",
+    "sha256": "d884cc9bf7d61cfcf59bd1975b19fd56d8e750e74468154c0a80102eff960b57"
+  },
+  "ProfessorMagnetSecretCard.png": {
+    "assetId": "rbxassetid://117193577753635",
+    "sha256": "5ca80ce3934d684eba9299be7795ae7b023b17f95f5df725d3ca34414ab71658"
+  },
+  "ProfessorMagnetSecretEffect.png": {
+    "assetId": "rbxassetid://119430593007405",
+    "sha256": "70d98b10c386fa3dfc94ae25795f714355514d6b58bc99bee2589ce5b3ac3ed0"
+  },
+  "ProfessorMagnetSecretHitEffect.png": {
+    "assetId": "rbxassetid://111553018129591",
+    "sha256": "46b64f88e16d69422c906da27a56ee3480395b660270ab5fd0f4cf7bfbf76a72"
+  },
+  "ProfessorMagnetSecretIcon.png": {
+    "assetId": "rbxassetid://97067800719895",
+    "sha256": "0c9a10166b69044e3482d7d53a24a0330282b573d73845bc91462081a18042a8"
+  },
+  "ProfessorMagnetSecretUltBent.png": {
+    "assetId": "rbxassetid://140432548605204",
+    "sha256": "60549a064e8675c86a82de54aea0795cc48e7e450174a686fe26afdf19829e73"
+  },
+  "ProfessorMagnetSecretUltBootRing.png": {
+    "assetId": "rbxassetid://107253844766889",
+    "sha256": "0fc2a8b6500a5686af8e172ac051ff4b9545fdbdbfcdd09d8be30993af4d7e53"
+  },
+  "ProfessorMagnetSecretUltCluster.png": {
+    "assetId": "rbxassetid://118495316522859",
+    "sha256": "9f5d1dfebd99cd4a6b67b21a44460370d8ba1439fd4c56a232927423b9d9df46"
+  },
+  "ProfessorMagnetSecretUltFieldRing.png": {
+    "assetId": "rbxassetid://80553556490856",
+    "sha256": "501b4083e0445cbc9d2c9ce9946cae35a060ffdcb86fca057541d62ef5dc90f0"
+  },
+  "ProfessorMagnetSecretUltFlare.png": {
+    "assetId": "rbxassetid://74689519069167",
+    "sha256": "1f62b8c028614e1fac176409df54c6d1cccff388219b582348c83941119af51c"
+  },
+  "ProfessorMagnetSecretUltGirder.png": {
+    "assetId": "rbxassetid://116858664640084",
+    "sha256": "e806e8f46f146384c65a44de5d1885daae7bcaca619c7933b85087fdabe8dc9b"
+  },
+  "ProfessorMagnetSecretUltPile.png": {
+    "assetId": "rbxassetid://71966559339392",
+    "sha256": "b451e829214f95d3cab23f101959f386ff25b73f7efb79961cbfe835c74b4ae9"
+  },
+  "ProfessorMagnetSecretUltScrapA.png": {
+    "assetId": "rbxassetid://127016217825588",
+    "sha256": "8fe846c15401851b8ea67780db18ad90a0ddc371f71242bf78777b83b55107fb"
+  },
+  "ProfessorMagnetSecretUltScrapB.png": {
+    "assetId": "rbxassetid://73007683886672",
+    "sha256": "2de6fea4fadebb5656c637e4a15a872fee6cb4c906f33ad52807a47120c98d29"
+  },
+  "ProfessorMagnetSecretUltScrapC.png": {
+    "assetId": "rbxassetid://126038183037180",
+    "sha256": "a1041a9717b97643d11d78b172857391a40ef54c3294cbcb97b7b468e050ef47"
+  },
+  "ProfessorMagnetSecretUltScrapD.png": {
+    "assetId": "rbxassetid://117321330679535",
+    "sha256": "38a76fac55a924d1829ef691857a573533e120a2b6fc6a38f3a9558548c7cc62"
+  },
+  "ProfessorMagnetSecretUltScrapE.png": {
+    "assetId": "rbxassetid://74837648637715",
+    "sha256": "cf85d2367853c8f97d084508beeeeecea233833922e8cea4dbb265d88031bf05"
+  },
+  "ProfessorMagnetSecretUltScrapF.png": {
+    "assetId": "rbxassetid://100609594311619",
+    "sha256": "029a9a6b3a7000fc5f9fab15fa718c05b738db41f28cc328023976949328240e"
+  },
+  "ProfessorMagnetSecretUltScrapG.png": {
+    "assetId": "rbxassetid://96136864065515",
+    "sha256": "9141a40749a5e1672d935fd267cdd5b79aa128aa09cd9f031b5d4f23c7c74f03"
+  },
+  "ProfessorMagnetSecretUltScrapH.png": {
+    "assetId": "rbxassetid://113801831400256",
+    "sha256": "1be609be5424763f4c00e8267dea41e2ba88da52c28b8c4116b20ed03db5d2f1"
+  },
+  "ProfessorMagnetSecretUltShards.png": {
+    "assetId": "rbxassetid://124840037667930",
+    "sha256": "74c158fc904eb6486c12e2b3de033c0312f248f579eadb66a36922e258c760b8"
+  },
+  "ProfessorMagnetSecretUltShatter.png": {
+    "assetId": "rbxassetid://128348756625625",
+    "sha256": "24f67f14c616df1de85e1a7d918966f34d0c740129fe8f98565bc2ec5de2d0a9"
+  },
+  "ProfessorMagnetSecretUltSpark.png": {
+    "assetId": "rbxassetid://123868816176215",
+    "sha256": "3fa18a3ba29ecc8417db26946549e779d6b08036dead4da940b51f7533dd8587"
+  },
+  "ProfessorMagnetSecretUltSphere.png": {
+    "assetId": "rbxassetid://95697679439576",
+    "sha256": "c3f48e617b286ac7b26d0f17b0948bdecf50a4e0e575eab29523738c6b477c92"
+  },
+  "ProfessorMagnetSecretUltWeight.png": {
+    "assetId": "rbxassetid://138357711494532",
+    "sha256": "b20cf6413aabd75798338a6a2f0f7a9a8a5b5911ad20f66d41e17cab7737ab05"
   },
   "ProfessorMagnetUltBent.png": {
     "assetId": "rbxassetid://140432548605204",
@@ -12579,6 +12891,66 @@
     "assetId": "rbxassetid://124068183446249",
     "sha256": "e42515af8b6164650aafefb03e785dde5357069e60e3a3410d59c2514f4d63dc"
   },
+  "RedWitchSecret.png": {
+    "assetId": "rbxassetid://106017992327406",
+    "sha256": "394e9cfe81b5fc3c7516f1076daf0b38275c6b3a65d01aecb28951dcc3e1b2fa"
+  },
+  "RedWitchSecretCard.png": {
+    "assetId": "rbxassetid://115569027697537",
+    "sha256": "d66cd3e81336070ef5fa9d7ed75aa5feb606e6c74218f6972044ad4ed5f92c49"
+  },
+  "RedWitchSecretEffect.png": {
+    "assetId": "rbxassetid://125601442460766",
+    "sha256": "8da3fe6c4ce9693640351ad6af105731ecf3f3165f1960d2d34164c8ffc7bc3c"
+  },
+  "RedWitchSecretHitEffect.png": {
+    "assetId": "rbxassetid://138453253882095",
+    "sha256": "3f88defd9a0d2e96cc9431f7ae8faf85bf573ed05e75c8123cf7e5cad0da31c0"
+  },
+  "RedWitchSecretIcon.png": {
+    "assetId": "rbxassetid://78159246079618",
+    "sha256": "24036eb35d60aab2f6cf1ce12eebbc588830bf63c65160f983c5076a0fd04313"
+  },
+  "RedWitchSecretUltBolt.png": {
+    "assetId": "rbxassetid://133526635354137",
+    "sha256": "e06b01c1f5977a12e2ed291f847136ffd672a9a359d78773659c45ec7aa34254"
+  },
+  "RedWitchSecretUltBurst.png": {
+    "assetId": "rbxassetid://114368049463604",
+    "sha256": "b88687974addff6f2541584af14c9179205b5fc3c7b80214b54f793da7aab579"
+  },
+  "RedWitchSecretUltEruption.png": {
+    "assetId": "rbxassetid://136172953622963",
+    "sha256": "6c5784d108ef6c3f59a7e9f987f86cea57c49c266fe938804e6b41db0e18149f"
+  },
+  "RedWitchSecretUltFireball.png": {
+    "assetId": "rbxassetid://99111870884850",
+    "sha256": "09174d410ddfddc0da95a7497888b7a4f89add252a1179cc03bf40c6b57b0ae9"
+  },
+  "RedWitchSecretUltMark.png": {
+    "assetId": "rbxassetid://89904729585097",
+    "sha256": "ed2d8352e38c5c6787643efe5857126ec5f883bba1e9a5cfcf139bd63913f07b"
+  },
+  "RedWitchSecretUltPortal.png": {
+    "assetId": "rbxassetid://130324205372177",
+    "sha256": "f3fc6dcebcfb09623624c5398611c0f44ebd81c142e7d90f8e8cb3f4b4a2c9e3"
+  },
+  "RedWitchSecretUltSigil.png": {
+    "assetId": "rbxassetid://83194143640747",
+    "sha256": "38678f54a417e09ab1ac827591e9a039961ddd9b9832b5638a8bdf7c481ed9f2"
+  },
+  "RedWitchSecretUltStar.png": {
+    "assetId": "rbxassetid://128489439126798",
+    "sha256": "1219a37583865d3015823b5e91e8a336f52440c1cfa7b0b31d721008244ea0a4"
+  },
+  "RedWitchSecretUltStuck.png": {
+    "assetId": "rbxassetid://103959722495144",
+    "sha256": "4ca93dad7f713d9f20bf502bd9d714e0fa22fc5ca7c20402dc1fc6251aa3e071"
+  },
+  "RedWitchSecretUltSwirl.png": {
+    "assetId": "rbxassetid://74845378371975",
+    "sha256": "f5cdc2c853301ea2cdb83e60d228fe081a3e81e306078c78a96d85cbb7e9d46b"
+  },
   "RedWitchUltBlast.png": {
     "assetId": "rbxassetid://71569072171199",
     "sha256": "a75593bfe2d9ebb7a613c1cc2bbd81a949ae13673c376b73253eccaad18637b9"
@@ -13274,6 +13646,42 @@
   "SaberIcon.png": {
     "assetId": "rbxassetid://85302603546467",
     "sha256": "cdca60a14010c76bfb0eb68656edc84d9dae3425e39e13ca54a992a92e921ae2"
+  },
+  "SaberSecret.png": {
+    "assetId": "rbxassetid://74592906641623",
+    "sha256": "0553d6508514651c292f57e71c009e17d79d133f49d42240818607649cc65b44"
+  },
+  "SaberSecretCard.png": {
+    "assetId": "rbxassetid://91477320597341",
+    "sha256": "cc355c151f53e6037ff6848c5325bfbf5808a1a78070c7c887f71905b4354962"
+  },
+  "SaberSecretEffect.png": {
+    "assetId": "rbxassetid://98284017746478",
+    "sha256": "48e4159d112f092ae9182f13845e731cf69c62ca00914595dba7aed4a4c59141"
+  },
+  "SaberSecretIcon.png": {
+    "assetId": "rbxassetid://82036186413902",
+    "sha256": "fb7a9bcf95d086f6c918ad872d808aacba602d326d17956a373c96ec3c7f9649"
+  },
+  "SaberSecretUltArc.png": {
+    "assetId": "rbxassetid://100588634646049",
+    "sha256": "34e9a3d969ef04b6f7bd4d40add7a812c98f0c40c201468a341bc10837ab3411"
+  },
+  "SaberSecretUltBurst.png": {
+    "assetId": "rbxassetid://93719489207545",
+    "sha256": "3c4a2ef418019a5f7127e7c077cfd308f883b153dd3ce66cd623ff53d173d56f"
+  },
+  "SaberSecretUltCross.png": {
+    "assetId": "rbxassetid://127387399386944",
+    "sha256": "83c6669d159ff35bbc5a4098316d8c482021c40e984f3eeef71c8e6566d3ab2f"
+  },
+  "SaberSecretUltSpark.png": {
+    "assetId": "rbxassetid://119808660647218",
+    "sha256": "e415c01b13fcf7c7ef9dfe82c5a88ad754e5e6e5de8caa8bf4cd2aba5fe6ab79"
+  },
+  "SaberSecretUltSword.png": {
+    "assetId": "rbxassetid://113129536286509",
+    "sha256": "318234f9237587acd134e339f8b2a4517c71e96ff378b0611d7acb27680b3bc3"
   },
   "SaberUltArc.png": {
     "assetId": "rbxassetid://71771318427902",

@@ -5,7 +5,8 @@
 -- (Client/Raids/DoomPages). They only work while the event runs.
 --
 -- The owner's (2026-12-25): the name, what the shop and the crystals hold, the skin at a price that takes the
--- whole event, its very bad odds in a crystal, and packs for Robux with their prices. Every other number is Claude's proposal.
+-- whole event, its very bad odds in a crystal, and packs for Robux with their prices. Lucky Recruits and Arena
+-- Tickets are in both too (owner, 2026-12-27). Every other number is Claude's proposal.
 local EventClock = require(script.Parent.EventClock)
 local RewardsConfig = require(script.Parent.Parent.Rewards.RewardsConfig)
 
@@ -13,6 +14,8 @@ local RewardsConfig = require(script.Parent.Parent.Rewards.RewardsConfig)
 export type Prize = {
 	skin: string?,
 	mythicTokens: number?,
+	luckyRecruits: number?,
+	arenaTickets: number?,
 	eggs: number?,
 	gems: number?,
 	ore: number?,
@@ -22,8 +25,9 @@ export type Prize = {
 -- `goal` of `stat` (RewardsConfig.STATS, or FIGHTS) in one day pays `tokens`.
 export type Quest = { id: string, stat: string, goal: number, text: string, tokens: number }
 
--- Something in the TOKEN SHOP, `limit` times: a day (`daily`) or in the whole event.
-export type Item = { id: string, name: string, prize: Prize, cost: number, daily: boolean, limit: number }
+-- Something in the TOKEN SHOP, `limit` times: a day (`daily`) or in the whole event. `about` says what it is.
+export type Item =
+	{ id: string, name: string, about: string?, prize: Prize, cost: number, daily: boolean, limit: number }
 
 export type Crystal = { id: string, name: string, chance: number, prize: Prize }
 
@@ -67,7 +71,8 @@ DoomTokens.HARD = {
 DoomTokens.QUEST_BONUS = 200
 DoomTokens.QUEST_DAY = 1000
 
--- The TOKEN SHOP. The skin's price needs every day of the event: 13 days of every quest and every paid win are
+-- The TOKEN SHOP, in the order it shows them: what's sold for the whole event in the top row, and the day's under
+-- it, four and four with the way to the crystals. The skin's price needs every day of the event: 13 days of every quest and every paid win are
 -- 39,000.
 DoomTokens.SHOP = {
 	{
@@ -79,6 +84,24 @@ DoomTokens.SHOP = {
 		limit = 1,
 	},
 	{ id = "Mythic", name = "MYTHIC TOKEN", prize = { mythicTokens = 1 }, cost = 500, daily = false, limit = 10 },
+	{
+		id = "Lucky",
+		name = "LUCKY RECRUIT",
+		about = "1 INFINITY RECRUIT",
+		prize = { luckyRecruits = 1 },
+		cost = 250,
+		daily = false,
+		limit = 10,
+	},
+	{
+		id = "Ticket",
+		name = "ARENA TICKET",
+		about = "1 ARENA FIGHT",
+		prize = { arenaTickets = 1 },
+		cost = 100,
+		daily = false,
+		limit = 10,
+	},
 	{ id = "Gems", name = "10,000 GEMS", prize = { gems = 10000 }, cost = 60, daily = true, limit = 10 },
 	{ id = "Ore", name = "1,000 ORE", prize = { ore = 1000 }, cost = 100, daily = true, limit = 5 },
 	{ id = "Emblems", name = "100 EMBLEM TOKENS", prize = { emblemTokens = 100 }, cost = 60, daily = true, limit = 5 },
@@ -86,22 +109,26 @@ DoomTokens.SHOP = {
 } :: { Item }
 
 -- DOOM CRYSTALS: one opens for CRYSTAL_COST and holds one of these. The chances add up to 1 and are always on the
--- screen. The tokens are sold for Robux, so to Roblox a crystal is a paid random item: it stays closed to players
--- where those are restricted.
+-- screen: the skin, then a big and a small prize of each kind, side by side. The tokens are sold for Robux, so to
+-- Roblox a crystal is a paid random item: it stays closed to players where those are restricted.
 DoomTokens.CRYSTAL_COST = 200
 DoomTokens.CRYSTAL_MANY = 10
 DoomTokens.CRYSTALS = {
 	{ id = "Skin", name = "EMPEROR GOD SKIN", chance = 0.00005, prize = { skin = DoomTokens.SKIN } },
 	{ id = "Mythic3", name = "3 MYTHIC TOKENS", chance = 0.00995, prize = { mythicTokens = 3 } },
 	{ id = "Mythic1", name = "MYTHIC TOKEN", chance = 0.05, prize = { mythicTokens = 1 } },
-	{ id = "Eggs5", name = "5 PET EGGS", chance = 0.04, prize = { eggs = 5 } },
-	{ id = "Gems75", name = "75,000 GEMS", chance = 0.04, prize = { gems = 75000 } },
-	{ id = "Ore5", name = "5,000 ORE", chance = 0.04, prize = { ore = 5000 } },
-	{ id = "Emblems750", name = "750 EMBLEM TOKENS", chance = 0.04, prize = { emblemTokens = 750 } },
-	{ id = "Eggs2", name = "2 PET EGGS", chance = 0.16, prize = { eggs = 2 } },
-	{ id = "Ore1", name = "1,500 ORE", chance = 0.2, prize = { ore = 1500 } },
-	{ id = "Gems25", name = "25,000 GEMS", chance = 0.21, prize = { gems = 25000 } },
-	{ id = "Emblems250", name = "250 EMBLEM TOKENS", chance = 0.21, prize = { emblemTokens = 250 } },
+	{ id = "Lucky3", name = "3 LUCKY RECRUITS", chance = 0.02, prize = { luckyRecruits = 3 } },
+	{ id = "Lucky1", name = "LUCKY RECRUIT", chance = 0.08, prize = { luckyRecruits = 1 } },
+	{ id = "Tickets3", name = "3 ARENA TICKETS", chance = 0.02, prize = { arenaTickets = 3 } },
+	{ id = "Ticket1", name = "ARENA TICKET", chance = 0.1, prize = { arenaTickets = 1 } },
+	{ id = "Eggs5", name = "5 PET EGGS", chance = 0.02, prize = { eggs = 5 } },
+	{ id = "Eggs2", name = "2 PET EGGS", chance = 0.1, prize = { eggs = 2 } },
+	{ id = "Gems75", name = "75,000 GEMS", chance = 0.03, prize = { gems = 75000 } },
+	{ id = "Gems25", name = "25,000 GEMS", chance = 0.17, prize = { gems = 25000 } },
+	{ id = "Ore5", name = "5,000 ORE", chance = 0.03, prize = { ore = 5000 } },
+	{ id = "Ore1", name = "1,500 ORE", chance = 0.17, prize = { ore = 1500 } },
+	{ id = "Emblems750", name = "750 EMBLEM TOKENS", chance = 0.03, prize = { emblemTokens = 750 } },
+	{ id = "Emblems250", name = "250 EMBLEM TOKENS", chance = 0.17, prize = { emblemTokens = 250 } },
 } :: { Crystal }
 
 -- For Robux: developer products (docs/EMPEROR_GOD.md). 0: it isn't on Roblox yet, and the screen says so. The skin's
@@ -142,6 +169,13 @@ end
 
 function DoomTokens.item(id: unknown): Item?
 	return byId(DoomTokens.SHOP, id)
+end
+
+-- Whether buying this is a paid random item to Roblox: a Lucky Recruit is a random hero and a Pet Egg a random pet,
+-- and the tokens are sold for Robux. The TOKEN SHOP doesn't sell them to players where those are restricted.
+function DoomTokens.paidRandom(id: unknown): boolean
+	local item = DoomTokens.item(id)
+	return item ~= nil and (item.prize.luckyRecruits ~= nil or item.prize.eggs ~= nil)
 end
 
 function DoomTokens.pack(id: unknown): Pack?

@@ -11,8 +11,26 @@ local LAND = 1.12
 local CLOSE = 2.15
 local RadiantAegis = { noHits = true }
 
--- Graduated gold rays let the sky show through on either side of the core.
-local function shaft(ground: Frame, x: number, floorY: number, width: number, tilt: number, delay: number)
+-- The light's colors, and where the forehead gem is in the ultimate's pose: gold, or a skin's own
+-- (SkinDefinitions).
+type Look = { core: Color3, ray: Color3, wash: Color3, gem: Vector2 }
+local LOOK: Look = {
+	core = Color3.fromRGB(255, 251, 185),
+	ray = Color3.fromRGB(255, 181, 42),
+	wash = Color3.fromRGB(255, 172, 26),
+	gem = Vector2.new(0.09, 0.9),
+}
+local SKIN_LOOKS: { [string]: Look } = {
+	OracleSecret = {
+		core = Color3.fromRGB(226, 255, 255),
+		ray = Color3.fromRGB(38, 214, 226),
+		wash = Color3.fromRGB(20, 150, 176),
+		gem = Vector2.new(0.05, 0.93),
+	},
+}
+
+-- Graduated rays let the sky show through on either side of the core.
+local function shaft(ground: Frame, look: Look, x: number, floorY: number, width: number, tilt: number, delay: number)
 	FX.after(ground, delay, function()
 		local ray = Instance.new("Frame")
 		ray.Name = "SunColumn"
@@ -20,7 +38,7 @@ local function shaft(ground: Frame, x: number, floorY: number, width: number, ti
 		ray.AnchorPoint = Vector2.new(0.5, 0)
 		ray.Position = UDim2.fromScale(x, -0.1)
 		ray.Size = UDim2.fromScale(0.002, 0)
-		ray.BackgroundColor3 = if tilt == 0 then Color3.fromRGB(255, 251, 185) else Color3.fromRGB(255, 181, 42)
+		ray.BackgroundColor3 = if tilt == 0 then look.core else look.ray
 		ray.BackgroundTransparency = if tilt == 0 then 0.1 else 0.27
 		ray.Rotation = tilt
 		ray.ZIndex = 2
@@ -44,15 +62,15 @@ local function shaft(ground: Frame, x: number, floorY: number, width: number, ti
 	end)
 end
 
-local function sky(scene: Scene, ground: Frame, center: UDim2, bottom: number)
+local function sky(scene: Scene, look: Look, ground: Frame, center: UDim2, bottom: number)
 	local pieces = scene.pieces
 	local x = center.X.Scale
-	local wash = FX.shade(ground, Color3.fromRGB(255, 172, 26))
+	local wash = FX.shade(ground, look.wash)
 	FX.tween(wash, 0.33, { BackgroundTransparency = 0.68 })
 	FX.tweenLater(0.61, wash, 0.28, { BackgroundTransparency = 0.51 })
 	FX.tweenLater(CLOSE - CHARGE, wash, 0.58, { BackgroundTransparency = 1 })
 	for i = -2, 2 do
-		shaft(ground, x + i * 0.039, bottom, if i == 0 then 0.19 else 0.053, i * 5, 0.055 * math.abs(i))
+		shaft(ground, look, x + i * 0.039, bottom, if i == 0 then 0.19 else 0.053, i * 5, 0.055 * math.abs(i))
 	end
 	FX.after(ground, OPEN - CHARGE, function()
 		local halo = FX.image("Halo", pieces.halo, 3, ground)
@@ -87,6 +105,7 @@ end
 
 function RadiantAegis.play(scene: Scene)
 	local pieces = scene.pieces
+	local look = (if scene.skin then SKIN_LOOKS[scene.skin] else nil) or LOOK
 	local front = FX.holder(scene.effectLayer, "RadiantAegis", 2.94)
 	local ground = FX.holder(scene.groundLayer, "RadiantAegisGround", 2.94)
 	local team = FX.living(scene)
@@ -94,7 +113,7 @@ function RadiantAegis.play(scene: Scene)
 		return a.feet.X.Scale < b.feet.X.Scale
 	end)
 	local height = scene.hero.height
-	local gem = FX.fromFeet(scene.hero.feet, height, Vector2.new(0.09, 0.9))
+	local gem = FX.fromFeet(scene.hero.feet, height, look.gem)
 	local middle = FX.middle(team)
 	local bottom = 0
 	for _, spot in team do
@@ -113,7 +132,7 @@ function RadiantAegis.play(scene: Scene)
 	FX.after(front, CHARGE, function()
 		local beam = FX.stretch(ground, "SkyRay", pieces.beam, gem, UDim2.fromScale(center.X.Scale, 0), 0.43, 4)
 		FX.fade(beam, 0.19, 0.16)
-		sky(scene, ground, center, bottom)
+		sky(scene, look, ground, center, bottom)
 	end)
 	FX.pop(ground, "SkyFlare", pieces.burst, center, OPEN - 0.08, { from = 0.2, to = 1.85, time = 0.44, zIndex = 5 })
 

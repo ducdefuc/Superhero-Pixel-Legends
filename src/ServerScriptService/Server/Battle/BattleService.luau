@@ -78,6 +78,7 @@ local StageSkips = require(script.Parent.Parent.Shop.StageSkips)
 local InfinitySpend = require(script.Parent.Parent.Shop.InfinitySpend)
 local TeamSlots = require(ReplicatedStorage.Features.Heroes.TeamSlots)
 local TutorialConfig = require(ReplicatedStorage.Features.Tutorial.TutorialConfig)
+local ArenaSession = require(script.Parent.Parent.Arena.ArenaSession)
 local BattleSim = require(script.Parent.BattleSim)
 local DuelSession = require(script.Parent.DuelSession)
 local ModeAnalytics = require(script.Parent.ModeAnalytics)
@@ -404,6 +405,8 @@ local parties = RaidParty.new({
 })
 local nextInvite: { [Player]: number } = {}
 local challenge = ReplicatedStorage.Remotes:WaitForChild("Challenge") :: RemoteEvent
+-- The arena's fights (ArenaService), once it has started.
+local arena: ArenaSession.Session? = nil
 local duels = DuelSession.new({
 	now = function()
 		return workspace:GetServerTimeNow()
@@ -416,7 +419,12 @@ local duels = DuelSession.new({
 	end,
 	available = function(player)
 		local run = running[player]
-		if player.Parent ~= Players or not DuelSession.infinite(run) or parties.contains(player.UserId) then
+		if
+			player.Parent ~= Players
+			or not DuelSession.infinite(run)
+			or parties.contains(player.UserId)
+			or (arena and arena.active(player))
+		then
 			return "BOTH PLAYERS MUST BE IN INFINITE MODE"
 		end
 		if TradeService.busy(player) then
@@ -442,7 +450,21 @@ local duels = DuelSession.new({
 		end
 	end,
 })
-BattleService.inChallenge = duels.busy
+
+-- In a challenge or an arena fight, or on its result: the player's own run waits.
+local function parked(player: Player): boolean
+	return duels.active(player) or (arena ~= nil and arena.active(player))
+end
+
+-- The same, and also while a challenge is still being asked.
+function BattleService.inChallenge(player: Player): boolean
+	return duels.busy(player) or parked(player)
+end
+
+function BattleService.setArena(session: ArenaSession.Session)
+	arena = session
+end
+
 local challengeThrottle: { [Player]: number } = {}
 
 -- Sends the World Boss fight's damage so far to the shared HP (yields). With `last`, everything left,
@@ -576,6 +598,9 @@ function BattleService.playerRemoving(player: Player)
 	nextInvite[player] = nil
 	challengeThrottle[player] = nil
 	duels.remove(player)
+	if arena then
+		arena.remove(player)
+	end
 	modes.remove(player)
 	local run = running[player]
 	running[player] = nil
@@ -745,6 +770,29 @@ function BattleService.leaveStage(player: Player)
 		infinite.speed = run.speed
 		sendSnapshot(player, infinite)
 	end
+end
+
+-- Whether the player can go into an arena fight now: nil, or why not. Whatever else they're fighting is left for
+-- it (enterArena), as when they pick another mode.
+function BattleService.arenaProblem(player: Player): string?
+	if parties.contains(player.UserId) then
+		return "LEAVE THE PARTY FIRST"
+	elseif duels.busy(player) then
+		return "FINISH YOUR CHALLENGE FIRST"
+	elseif TradeService.busy(player) then
+		return "FINISH TRADING FIRST"
+	end
+	return nil
+end
+
+-- An arena fight starts: any stage is left, and Infinite waits until it's over.
+function BattleService.enterArena(player: Player)
+	BattleService.leaveStage(player)
+	modes.started(player, "Arena")
+end
+
+function BattleService.leaveArena(player: Player, won: boolean)
+	modes.ended(player, won)
 end
 
 -- A story stage ended: its result goes to the save and to the player's screen.
@@ -1203,7 +1251,7 @@ end
 --   "Busy"      a fight that can't (Boss Rush, Origin Boss, World Boss), one with other players (a
 --               raid party, a challenge), one the player paused, or a TEST LAB
 function BattleService.idleState(player: Player): "Rest" | "Fighting" | "Busy"
-	if duels.busy(player) or parties.contains(player.UserId) then
+	if BattleService.inChallenge(player) or parties.contains(player.UserId) then
 		return "Busy"
 	end
 	local run = running[player]
@@ -1221,6 +1269,8 @@ end
 function playing(player: Player): ModeAnalytics.Mode?
 	if duels.active(player) then
 		return if duels.fighting(player) then "Duel" else nil
+	elseif arena and arena.active(player) then
+		return if arena.fighting(player) then "Arena" else nil
 	elseif parties.active(player.UserId) then
 		return if parties.fighting(player.UserId) then "Raids" else nil
 	end
@@ -1303,7 +1353,7 @@ function BattleService.startWorldBoss(player: Player, expected: unknown?): (bool
 	if parties.active(player.UserId) then
 		return false, "LEAVE THE PARTY FIRST"
 	end
-	if duels.active(player) then
+	if parked(player) then
 		return false, "FINISH YOUR DUEL FIRST"
 	end
 	local run = newRun(player, save, WorldBossRules.plan(boss, teamPowerOf(save), maxHp, left))
@@ -1550,7 +1600,7 @@ export type LabSpec = {
 --   "Exit" ends it: the battle starts over on the save's checkpoint, with its team, pet and AUTO.
 -- Returns whether it did it, and what to tell the player.
 function BattleService.lab(player: Player, command: string, value: any): (boolean, string)
-	if duels.active(player) then
+	if parked(player) then
 		return false, "FINISH YOUR DUEL FIRST"
 	end
 	if parties.contains(player.UserId) then
@@ -1704,7 +1754,7 @@ function BattleService.start()
 				modeAutos[player] = { story = ResumeData.readAuto(value), world = extra == true }
 				return
 			end
-			if duels.active(player) then
+			if parked(player) then
 				return
 			end
 			local save = PlayerDataService.get(player)
@@ -1945,10 +1995,13 @@ function BattleService.start()
 
 	RunService.Heartbeat:Connect(function(deltaTime)
 		duels.step(deltaTime)
+		if arena then
+			arena.step(deltaTime)
+		end
 		parties.step(deltaTime)
 		modes.step(deltaTime)
 		for player, run in running do
-			if duels.active(player) or parties.active(player.UserId) then
+			if parked(player) or parties.active(player.UserId) then
 				continue
 			end
 			local world = run.world

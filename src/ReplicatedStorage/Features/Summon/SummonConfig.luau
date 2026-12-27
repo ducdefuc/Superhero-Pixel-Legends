@@ -88,6 +88,12 @@ local SummonConfig = {
 	-- The buttons shown for Infinity and the counts accepted by the server.
 	INFINITY_BANNER = "Infinity",
 	INFINITY_COUNTS = { 1, 10 },
+	-- Lucky Recruits (owner, 2026-12-27): the BAG item that pays for an INFINITY recruit, one for each
+	-- hero, with that tier's odds, pity and luck. They're earned, never sold for Robux or Infinity
+	-- Gems, so they work where paid random items are restricted too. Doom Tokens are sold for Robux, so
+	-- the event doesn't give them there (DoomTokens.paidRandom). Studio's test save gets
+	-- TEST_SAVE_LUCKY_RECRUITS if it has none.
+	TEST_SAVE_LUCKY_RECRUITS = 25,
 	-- The recruit menu's two banners. Each uses any of the Normal / Gold / Diamond / Infinity tiers in
 	-- BANNERS above and shares the same 5,000 Mythic pity.
 	POOL_ORDER = { "Event", "Standard" },

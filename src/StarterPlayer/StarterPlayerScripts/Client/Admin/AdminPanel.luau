@@ -350,7 +350,8 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 		end)
 	end
 
-	-- Keep shared-boss controls separate from the battle shortcuts.
+	-- Pages of their own over the battle shortcuts, one after the other on this button: the shared World Boss, then
+	-- the arena.
 	local switch = SuperheroTheme.arcadeButton({
 		name = "WorldTools",
 		text = "WORLD BOSS",
@@ -360,72 +361,99 @@ function AdminPanel.create(menuLayer: Frame, callbacks: Callbacks): AdminPanel
 		palette = PALETTES.SpeedNormal,
 		zIndex = 6,
 	})
-	local world = Instance.new("Frame")
-	world.Name = "WorldBoss"
-	world.Active = true
-	world.Visible = false
-	world.BackgroundColor3 = COLORS.Inset
-	world.Size = UDim2.fromScale(1, 1)
-	world.ZIndex = 15
-	world.Parent = tools
 	local studio = RunService:IsStudio()
-	sectionTitle(
-		if studio then "WORLD BOSS   /   STUDIO TEST" else "WORLD BOSS   /   AFFECTS ALL LIVE SERVERS",
-		0.08,
-		world
-	)
-	local actions = {
-		{ name = "Bags", text = "+10 EACH BAG", command = "WorldBossBags", value = 10 },
-		{ name = "Damage", text = "+1B DAMAGE", command = "WorldBossDamage", value = 1000000000 },
-		{ name = "Fell", text = "DEFEAT BOSS", command = "WorldBossEnd", value = "Fell" },
-		{ name = "Escape", text = "ESCAPE", command = "WorldBossEnd", value = "Escaped" },
-		{ name = "Next", text = "NEXT BOSS", command = "WorldBossNext", value = nil },
-	}
+	-- `live`: it changes something for everyone playing, so outside Studio it asks to be tapped twice.
+	type Tool = { name: string, text: string, command: string, value: any, live: boolean?, studio: boolean? }
 	local armed: ArcadeButton? = nil
+	local armedText = ""
 	local function disarm()
-		for _, spec in actions do
-			if armed and armed.root.Name == spec.name then
-				armed.setText(spec.text)
-			end
+		if armed then
+			armed.setText(armedText)
 		end
 		armed = nil
 	end
-	for i, spec in actions do
-		if i == 5 and not studio then
-			continue
-		end
-		local button = SuperheroTheme.arcadeButton({
-			name = spec.name,
-			text = spec.text,
-			position = UDim2.fromScale(0.035 + (i - 1) % 3 * 0.32, 0.225 + ((i - 1) // 3) * 0.32),
-			size = UDim2.fromScale(0.29, 0.22),
-			parent = world,
-			palette = if i == 1 then PALETTES.Summon else CRIMSON,
-			zIndex = 6,
-		})
-		button.root.Activated:Connect(function()
-			if not panel.on then
-				return
+	local function toolPage(name: string, title: string, actions: { Tool }): Frame
+		local page = Instance.new("Frame")
+		page.Name = name
+		page.Active = true
+		page.Visible = false
+		page.BackgroundColor3 = COLORS.Inset
+		page.Size = UDim2.fromScale(1, 1)
+		page.ZIndex = 15
+		page.Parent = tools
+		sectionTitle(title, 0.08, page)
+		for i, spec in actions do
+			if spec.studio and not studio then
+				continue
 			end
-			if not studio and i ~= 1 and armed ~= button then
+			local button = SuperheroTheme.arcadeButton({
+				name = spec.name,
+				text = spec.text,
+				position = UDim2.fromScale(0.035 + (i - 1) % 3 * 0.32, 0.225 + ((i - 1) // 3) * 0.32),
+				size = UDim2.fromScale(0.29, 0.22),
+				parent = page,
+				palette = if spec.live then CRIMSON else PALETTES.Summon,
+				zIndex = 6,
+			})
+			button.root.Activated:Connect(function()
+				if not panel.on then
+					return
+				end
+				if not studio and spec.live and armed ~= button then
+					disarm()
+					armed, armedText = button, spec.text
+					button.setText("CONFIRM LIVE")
+					task.delay(4, function()
+						if armed == button then
+							disarm()
+						end
+					end)
+					return
+				end
 				disarm()
-				armed = button
-				button.setText("CONFIRM LIVE")
-				task.delay(4, function()
-					if armed == button then
-						disarm()
-					end
-				end)
-				return
-			end
-			disarm()
-			callbacks.onCommand(spec.command, spec.value)
-		end)
+				callbacks.onCommand(spec.command, spec.value)
+			end)
+		end
+		return page
 	end
+	local pages = {
+		toolPage(
+			"WorldBoss",
+			if studio then "WORLD BOSS   /   STUDIO TEST" else "WORLD BOSS   /   AFFECTS ALL LIVE SERVERS",
+			{
+				{ name = "Bags", text = "+10 EACH BAG", command = "WorldBossBags", value = 10 },
+				{ name = "Damage", text = "+1B DAMAGE", command = "WorldBossDamage", value = 1000000000, live = true },
+				{ name = "Fell", text = "DEFEAT BOSS", command = "WorldBossEnd", value = "Fell", live = true },
+				{ name = "Escape", text = "ESCAPE", command = "WorldBossEnd", value = "Escaped", live = true },
+				{
+					name = "Next",
+					text = "NEXT BOSS",
+					command = "WorldBossNext",
+					value = nil,
+					live = true,
+					studio = true,
+				},
+			}
+		),
+		toolPage("Arena", "ARENA   /   YOUR SAVE", {
+			{ name = "Tickets", text = "FILL TICKETS", command = "ArenaTickets", value = nil },
+			{ name = "Points", text = "+300 POINTS", command = "ArenaPoints", value = 300 },
+			{ name = "Tokens", text = "+5,000 TOKENS", command = "ArenaTokens", value = nil },
+			{ name = "Held", text = "ATTACK ME: HOLD", command = "ArenaAttack", value = true },
+			{ name = "Lost", text = "ATTACK ME: LOSE", command = "ArenaAttack", value = false },
+			{ name = "Skip", text = "NEXT WEEK", command = "ArenaSkip", value = 7, live = true, studio = true },
+		}),
+	}
+	local names = { "WORLD BOSS", "ARENA", "BATTLE" }
+	-- 0: the battle shortcuts.
+	local shownPage = 0
 	switch.root.Activated:Connect(function()
 		disarm()
-		world.Visible = not world.Visible
-		switch.setText(if world.Visible then "BATTLE" else "WORLD BOSS")
+		shownPage = (shownPage + 1) % (#pages + 1)
+		for index, page in pages do
+			page.Visible = index == shownPage
+		end
+		switch.setText(names[shownPage + 1])
 	end)
 	modal.shade:GetPropertyChangedSignal("Visible"):Connect(disarm)
 

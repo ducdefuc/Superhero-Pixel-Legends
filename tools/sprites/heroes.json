@@ -17109,6 +17109,620 @@
         "corona": 2.08,
         "comet": 1.04
       }
+    },
+    "RedWitchSecret": {
+      "source": "src/assets/Skins/red_witch_skin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          8,
+          1,
+          10,
+          15
+        ],
+        [
+          11,
+          5
+        ]
+      ],
+      "attack": 12,
+      "ultimate": [
+        13,
+        2,
+        3
+      ],
+      "hit": [
+        14,
+        6,
+        16
+      ],
+      "death": 18,
+      "effect": 21,
+      "effectWidth": 0.739,
+      "effectHeightScale": 1,
+      "hitEffect": 51,
+      "hitEffectHeight": 0.721,
+      "displayScale": 1.19,
+      "ultimateEffects": {
+        "portal": 49,
+        "sigil": 26,
+        "swirl": 50,
+        "fireball": 24,
+        "burst": [
+          32,
+          30,
+          31,
+          33,
+          34
+        ],
+        "mark": 40,
+        "eruption": [
+          53,
+          43,
+          44,
+          46,
+          47,
+          48,
+          54,
+          55,
+          56,
+          57
+        ]
+      },
+      "ultimateEffectHeights": {
+        "portal": 3.513,
+        "sigil": 2.043,
+        "swirl": 0.739,
+        "burst": 0.924,
+        "eruption": 1.202
+      },
+      "ultimateEffectWidths": {
+        "fireball": 1.202,
+        "mark": 1.248
+      },
+      "oldEffects": {
+        "source": "src/assets/Heroes/Range/Secret/red_witch.webp",
+        "alpha": 128,
+        "dilate": 1,
+        "body": 1,
+        "ultimateEffects": {
+          "bolt": 149,
+          "stuck": 106,
+          "star": 87
+        },
+        "ultimateEffectHeights": {
+          "bolt": 1.525,
+          "stuck": 0.924,
+          "star": 0.425
+        }
+      }
+    },
+    "ProfessorMagnetSecret": {
+      "source": "src/assets/Skins/professor_magnet_skin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          15,
+          3,
+          9,
+          16
+        ],
+        [
+          17,
+          4,
+          5
+        ]
+      ],
+      "attack": [
+        18,
+        6,
+        7
+      ],
+      "ultimate": [
+        12,
+        1,
+        2,
+        8,
+        22
+      ],
+      "hit": [
+        20,
+        11,
+        14,
+        21
+      ],
+      "death": 24,
+      "effect": 27,
+      "effectWidth": 0.746,
+      "effectHeightScale": 1,
+      "hitEffect": [
+        30,
+        31,
+        32,
+        33,
+        35
+      ],
+      "hitEffectHeight": 0.671,
+      "displayScale": 1.18,
+      "ultimateEffects": {
+        "shards": 28,
+        "sphere": 53,
+        "cluster": 42,
+        "pile": 43,
+        "shatter": [
+          60,
+          50,
+          51,
+          61,
+          62
+        ],
+        "flare": 54
+      },
+      "ultimateEffectHeights": {
+        "sphere": 3.356,
+        "cluster": 1.585,
+        "pile": 1.025,
+        "shatter": 1.492,
+        "flare": 1.678
+      },
+      "ultimateEffectWidths": {
+        "shards": 1.072
+      },
+      "oldEffects": {
+        "source": "src/assets/Heroes_old_effects/ProfessorMagnet.png",
+        "alpha": 128,
+        "dilate": 1,
+        "body": 1,
+        "ultimateEffects": {
+          "spark": 19,
+          "fieldRing": 125,
+          "weight": 57,
+          "bootRing": 47
+        },
+        "ultimateEffectHeights": {
+          "spark": 0.261
+        },
+        "ultimateEffectWidths": {
+          "fieldRing": 2.983,
+          "weight": 0.336,
+          "bootRing": 0.727
+        }
+      },
+      "extraEffects": {
+        "source": "src/assets/Heroes/Range/Secret/professor_magnet.webp",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "scrapA": 108,
+          "scrapB": 126,
+          "scrapC": 126,
+          "scrapD": 153,
+          "scrapE": 199,
+          "scrapF": 112,
+          "scrapG": 112,
+          "scrapH": 194,
+          "girder": 90,
+          "bent": 91
+        },
+        "ultimateEffectHeights": {
+          "scrapA": 0.513,
+          "scrapB": 0.559,
+          "scrapC": 0.513,
+          "scrapD": 0.559,
+          "scrapE": 0.699,
+          "scrapH": 0.699,
+          "bent": 0.932
+        },
+        "ultimateEffectWidths": {
+          "scrapF": 0.699,
+          "scrapG": 0.606,
+          "girder": 1.212
+        }
+      }
+    },
+    "CrisisSecret": {
+      "source": "src/assets/Skins/crisis_skin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          6,
+          1
+        ],
+        8
+      ],
+      "attack": 9,
+      "ultimate": [
+        4,
+        2
+      ],
+      "hit": [
+        11,
+        3,
+        5
+      ],
+      "death": 12,
+      "effect": 22,
+      "effectHeight": 0.67,
+      "effectHeightScale": 1,
+      "displayScale": 1.253,
+      "ultimateEffects": {
+        "core": 27,
+        "seal": 31,
+        "slab": {
+          "parts": [
+            50
+          ],
+          "box": [
+            688,
+            858,
+            738,
+            912
+          ],
+          "round": true
+        },
+        "rune": 30,
+        "burst": [
+          54,
+          38,
+          39,
+          55,
+          56
+        ],
+        "pillar": [
+          43,
+          44,
+          45,
+          46,
+          47,
+          48
+        ],
+        "spark": 22
+      },
+      "ultimateEffectHeights": {
+        "core": 0.718,
+        "seal": 1.053,
+        "slab": 0.402,
+        "burst": 1.197,
+        "pillar": 3.496,
+        "spark": 0.402
+      },
+      "ultimateEffectWidths": {
+        "rune": 1.484
+      }
+    },
+    "SaberSecret": {
+      "source": "src/assets/Skins/saber_skin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": [
+        5,
+        6
+      ],
+      "death": 7,
+      "effect": [
+        15,
+        16,
+        23,
+        28
+      ],
+      "effectHeight": 0.603,
+      "effectHeightScale": 1,
+      "displayScale": 1.16,
+      "ultimateEffects": {
+        "sword": 8,
+        "cross": 57,
+        "burst": [
+          58,
+          53,
+          64
+        ],
+        "arc": [
+          13,
+          24
+        ],
+        "spark": 62
+      },
+      "ultimateEffectHeights": {
+        "sword": 0.284,
+        "cross": 1.034,
+        "burst": 0.733,
+        "arc": 1.276,
+        "spark": 0.155
+      },
+      "ultimateEffectWidths": {}
+    },
+    "InvisibleHeroSecret": {
+      "source": "src/assets/Skins/invisible_hero_skin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          14,
+          2,
+          3,
+          5,
+          12,
+          13,
+          25,
+          33,
+          34,
+          48
+        ],
+        [
+          17,
+          6,
+          7,
+          8,
+          16,
+          26,
+          27,
+          35,
+          36,
+          49
+        ]
+      ],
+      "attack": [
+        28,
+        9,
+        10,
+        18,
+        19,
+        20,
+        21,
+        29,
+        37,
+        39
+      ],
+      "ultimate": [
+        22,
+        1,
+        30,
+        40,
+        41
+      ],
+      "hit": [
+        23,
+        11,
+        24,
+        32,
+        42,
+        43,
+        44
+      ],
+      "death": 46,
+      "effect": 55,
+      "effectWidth": 0.762,
+      "effectHeightScale": 1,
+      "hitEffect": 57,
+      "hitEffectHeight": 0.657,
+      "displayScale": 1.05,
+      "ultimateEffects": {
+        "leftRim": 89,
+        "rightRim": {
+          "parts": [
+            91
+          ],
+          "box": [
+            1224,
+            819,
+            1286,
+            890
+          ]
+        },
+        "lowLeftRim": 97,
+        "lowRightRim": {
+          "parts": [
+            91
+          ],
+          "box": [
+            1230,
+            898,
+            1292,
+            962
+          ]
+        },
+        "lens": 72,
+        "seed": 85,
+        "shell": 72,
+        "dome": 73,
+        "shimmer": 73,
+        "flare": [
+          63,
+          62
+        ]
+      },
+      "ultimateEffectHeights": {
+        "leftRim": 0.419,
+        "rightRim": 0.419,
+        "lowLeftRim": 0.343,
+        "lowRightRim": 0.343,
+        "lens": 1.152,
+        "shell": 1.238,
+        "flare": 1.733
+      },
+      "ultimateEffectWidths": {
+        "seed": 0.305,
+        "dome": 4.19,
+        "shimmer": 4.19
+      },
+      "oldEffects": {
+        "source": "src/assets/Heroes/Support/Secret/invisible_hero.png",
+        "alpha": 128,
+        "dilate": 1,
+        "body": 4,
+        "ultimateEffects": {
+          "lensFloor": 97,
+          "shellFloor": 83
+        },
+        "ultimateEffectWidths": {
+          "lensFloor": 2.0,
+          "shellFloor": 1.0
+        }
+      }
+    },
+    "OracleSecret": {
+      "source": "src/assets/Skins/oracle_skin.png",
+      "alpha": 128,
+      "dilate": 0,
+      "idle": [
+        1,
+        2
+      ],
+      "attack": 3,
+      "ultimate": 4,
+      "hit": 5,
+      "death": 6,
+      "effect": 8,
+      "effectWidth": 0.703,
+      "effectHeightScale": 1,
+      "hitEffect": 50,
+      "hitEffectHeight": 0.712,
+      "displayScale": 1.158,
+      "ultimateEffects": {
+        "star": 16,
+        "orb": 13,
+        "sparkle": 9,
+        "halo": {
+          "parts": [
+            48
+          ],
+          "box": [
+            14,
+            780,
+            212,
+            975
+          ]
+        },
+        "burst": 50,
+        "badge": 12
+      },
+      "ultimateEffectHeights": {
+        "star": 0.57,
+        "orb": 0.427,
+        "sparkle": 0.19,
+        "burst": 0.95,
+        "badge": 0.38
+      },
+      "ultimateEffectWidths": {
+        "halo": 3.42
+      },
+      "extraEffects": {
+        "source": "src/assets/Skins/oracle_pieces.png",
+        "alpha": 128,
+        "dilate": 1,
+        "ultimateEffects": {
+          "glyph": 3,
+          "ring": 11,
+          "beam": 4,
+          "dome": [
+            1,
+            2,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        "ultimateEffectHeights": {
+          "ring": 1.14,
+          "dome": 1.092
+        },
+        "ultimateEffectWidths": {
+          "glyph": 1.14,
+          "beam": 1.615
+        }
+      }
+    },
+    "GodKillerSecret": {
+      "source": "src/assets/Skins/god_killer_skin.png",
+      "alpha": 128,
+      "dilate": 1,
+      "idle": [
+        [
+          15,
+          1,
+          2,
+          10
+        ],
+        [
+          16,
+          4
+        ]
+      ],
+      "attack": [
+        18,
+        9
+      ],
+      "ultimate": [
+        14,
+        6
+      ],
+      "hit": [
+        19,
+        7,
+        8
+      ],
+      "death": 21,
+      "effect": [
+        33,
+        34
+      ],
+      "effectHeight": 0.711,
+      "effectHeightScale": 1,
+      "displayScale": 1.16,
+      "ultimateEffects": {
+        "blade": 60,
+        "rift": [
+          88,
+          67
+        ],
+        "burst": [
+          83,
+          69,
+          70,
+          71,
+          75,
+          76,
+          77,
+          79,
+          80,
+          85
+        ],
+        "spikes": 90,
+        "spark": [
+          41,
+          28,
+          40,
+          42,
+          49
+        ]
+      },
+      "ultimateEffectHeights": {
+        "rift": 1.233,
+        "burst": 0.948,
+        "spikes": 0.853,
+        "spark": 0.474
+      },
+      "ultimateEffectWidths": {
+        "blade": 3.319
+      }
     }
   },
   "enemies": {
@@ -24074,6 +24688,9 @@
     },
     "BossRush": {
       "source": "src/assets/Boss_Rush/boss_rush_map.png"
+    },
+    "ArenaColosseum": {
+      "source": "src/assets/Maps/arena_colosseum.png"
     },
     "RaidDeceptiveGodMap": {
       "source": "src/assets/Maps/deceptive_boss_map.png"

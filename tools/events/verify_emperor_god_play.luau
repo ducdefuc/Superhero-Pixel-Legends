@@ -1,13 +1,13 @@
 -- The PLAY menu without a card for the Emperor God event (owner, 2026-12-25: the battle screen's LIMITED EVENT
 -- button opens it instead; docs/EMPEROR_GOD.md). Run on a Studio playtest's Client. Mounts the real menu off the
--- screen and checks that the event's dates change nothing in it, that its five modes are there, and that an
+-- screen and checks that the event's dates change nothing in it, that its six modes are there, and that an
 -- event fight is still named in the active strip.
 local replicated = game:GetService("ReplicatedStorage")
 local player = game:GetService("Players").LocalPlayer
 local PlayMenu = require(player.PlayerScripts.Client.Play.PlayMenu)
 local window = require(replicated.Features.Events.LimitedEvents).EmperorGod
 
-local MODES = { "InfiniteCard", "WorldBossCard", "RaidsCard", "OriginBossCard", "BossRushCard" }
+local MODES = { "InfiniteCard", "WorldBossCard", "RaidsCard", "OriginBossCard", "BossRushCard", "ArenaCard" }
 local checks, problems = 0, {}
 local function check(passed, what)
 	checks += 1

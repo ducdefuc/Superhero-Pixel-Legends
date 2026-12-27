@@ -22,7 +22,7 @@ local SEND_EVERY = 60
 -- The most fights sent for one player in a minute; the rest of that minute's are left out.
 local FIGHTS_A_MINUTE = 10
 
-export type Mode = "Infinite" | "Story" | "Raids" | "Boss Rush" | "Origin Boss" | "World Boss" | "Duel"
+export type Mode = "Infinite" | "Story" | "Raids" | "Boss Rush" | "Origin Boss" | "World Boss" | "Duel" | "Arena"
 
 type Adapter = {
 	now: () -> number,

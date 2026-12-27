@@ -156,7 +156,9 @@ end
 -- Infinity Gems on the INFINITY tier (x1 or x10; whether the player may buy paid random items is
 -- SummonService's to check). Nil, and nothing changes, if the player can't pay, the Event banner
 -- isn't active, or they haven't taken their free recruits yet. `event`: the Event banner the player
--- was shown; if another has taken over since, they never chose it, so that's refused too.
+-- was shown; if another has taken over since, they never chose it, so that's refused too. `lucky`: Lucky
+-- Recruits pay for the INFINITY tier instead of Infinity Gems, one a hero. The player asks for that, so
+-- running out never spends the other.
 function Summoning.summon(
 	data: SaveData,
 	count: number,
@@ -164,7 +166,8 @@ function Summoning.summon(
 	banner: string?,
 	pool: string?,
 	now: number?,
-	event: string?
+	event: string?,
+	lucky: boolean?
 ): { SummonResult }?
 	local tierName = banner or "Standard"
 	local poolName = pool or "Standard"
@@ -184,18 +187,25 @@ function Summoning.summon(
 		end
 	end
 	local infinity = tierName == SummonConfig.INFINITY_BANNER
-	if infinity and not table.find(SummonConfig.INFINITY_COUNTS, count) then
+	if (infinity and not table.find(SummonConfig.INFINITY_COUNTS, count)) or (lucky and not infinity) then
 		return nil
 	end
 	local cost = entry.cost * count
-	local infinityCost = if infinity then ShopConfig.INFINITY_RECRUIT_COST * count else 0
-	if data.gems < cost or data.infinityGems < infinityCost or not data.starterGiven then
+	local infinityCost = if infinity and not lucky then ShopConfig.INFINITY_RECRUIT_COST * count else 0
+	local luckyCost = if lucky then count else 0
+	if
+		data.gems < cost
+		or data.infinityGems < infinityCost
+		or data.luckyRecruits < luckyCost
+		or not data.starterGiven
+	then
 		return nil
 	end
-	if infinity and not InfinitySpend.spend(data, infinityCost, "Recruit", `{poolName} x{count}`) then
+	if infinityCost > 0 and not InfinitySpend.spend(data, infinityCost, "Recruit", `{poolName} x{count}`) then
 		return nil
 	end
 	data.gems -= cost
+	data.luckyRecruits -= luckyCost
 	local results = {}
 	for _ = 1, count do
 		local result = summonOne(data, rng, nil, tierName, poolName, t)
@@ -209,6 +219,9 @@ function Summoning.summon(
 	end
 	if tierName ~= "Standard" then
 		table.insert(labelParts, tierName)
+	end
+	if lucky then
+		table.insert(labelParts, "Lucky")
 	end
 	table.insert(labelParts, `x{count}`)
 	log(data, table.concat(labelParts, " "), cost, results)

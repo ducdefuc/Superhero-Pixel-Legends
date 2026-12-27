@@ -11,7 +11,8 @@
 -- - LUCK: the Normal / Gold / Diamond tier the gem recruits use, and SHOW ODDS: every hero's chance.
 --   Both open a panel over the heroes (SummonPanels).
 -- - x1 / x10 / x50 for gems, and beside them the INFINITY card: its x1 and x10, paid in Infinity Gems
---   (docs/MONETIZATION.md) and shown only where paid random items aren't restricted.
+--   (docs/MONETIZATION.md) or, while the player has enough, in Lucky Recruits from the BAG. Where paid
+--   random items are restricted it's hidden, unless they have Lucky Recruits, which are earned.
 -- SKIP ANIMATION and AUTO RECRUIT are under the page. HIDE AUTO on the results screen (SummonReveal, the
 -- Skip Recruit Animation pass) closes the menu and AUTO RECRUIT goes on behind the game: no reveal and no
 -- lineup, only a small plate over the RECRUIT portal (AutoChip) that opens the list of what it gave
@@ -67,6 +68,8 @@ local DECK = {
 	oddsWidth = 0.150,
 	luckWidth = 0.225,
 }
+-- The INFINITY card's border, in pixels.
+local INFINITY_EDGE = 1.6
 -- How wide a character of the Arcade font is, as a share of its height (every one is the same).
 local ARCADE_CHAR = 0.57
 -- Seconds between two hidden recruits: as long as the lineup counts down when they show (SummonReveal).
@@ -121,8 +124,8 @@ local POOL_LABELS: { [string]: string } = {
 }
 
 export type Callbacks = {
-	-- `event`: on LIMITED, the banner shown (SummonConfig.EVENT_BANNERS).
-	onSummon: (count: number, banner: string, pool: string, event: string?) -> (),
+	-- `event`: on LIMITED, the banner shown (SummonConfig.EVENT_BANNERS). `lucky`: paid in Lucky Recruits.
+	onSummon: (count: number, banner: string, pool: string, event: string?, lucky: boolean) -> (),
 	onFreeRecruits: () -> (),
 	-- The reveal has shown a Secret or Divine: the server may announce it now.
 	onCinematicShown: () -> (),
@@ -151,13 +154,16 @@ export type Callbacks = {
 type SummonActionButton = {
 	root: TextButton,
 	face: ImageLabel,
+	-- What it's paid in: a gem, an Infinity Gem or a Lucky Recruit.
+	priceIcon: ImageLabel,
 	price: TextLabel,
 	-- Keeps the price as wide as its text, so the gem and the price are centered together.
 	priceShape: UIAspectRatioConstraint,
 	count: number,
 	-- Paid in Infinity Gems, on the INFINITY tier; the others use the picked gem tier.
 	infinity: boolean,
-	cost: number,
+	-- An INFINITY one that Lucky Recruits pay for now (refresh).
+	lucky: boolean,
 	activeSlice: string,
 	-- A tap does something: recruits, or opens the shop for more Infinity Gems.
 	usable: boolean,
@@ -171,6 +177,7 @@ type Deck = {
 	-- The gem recruits' plate: the page's full width while the INFINITY card is hidden.
 	gemPlate: Frame,
 	infinityBox: Frame,
+	infinityEdge: UIStroke,
 	infinityTag: TextLabel,
 	-- The INFINITY card's border, which sways while the menu is open.
 	rainbows: { UIGradient },
@@ -181,7 +188,8 @@ type Deck = {
 
 -- A recruit AUTO RECRUIT repeats: its count, tier and pool, and on LIMITED the banner it was started
 -- on (SummonConfig.EVENT_BANNERS). `hidden`: HIDE AUTO was tapped, so it goes on without its pop-ups.
-type AutoRun = { count: number, banner: string, pool: string, event: string?, hidden: boolean? }
+-- `lucky`: Lucky Recruits pay for it. It ends when they run out, and never goes on with Infinity Gems.
+type AutoRun = { count: number, banner: string, pool: string, event: string?, hidden: boolean?, lucky: boolean? }
 
 export type SummonMenu = {
 	callbacks: Callbacks,
@@ -233,8 +241,10 @@ export type SummonMenu = {
 	-- Asks for autoRun's recruit again; false when it can't (no gems, the event ended or changed).
 	recruitAgain: () -> boolean,
 	-- Paid random items are restricted for the player (PolicyService, via the shop's "State"), so
-	-- the INFINITY recruits are hidden. True until the server says otherwise.
+	-- the INFINITY recruits only take Lucky Recruits. True until the server says otherwise.
 	restricted: boolean,
+	-- Opened by a Lucky Recruit's USE in the BAG: the INFINITY card pulses until one is used.
+	pointing: boolean,
 	animConn: RBXScriptConnection?,
 	animStart: number,
 }
@@ -335,11 +345,12 @@ local function buildSummonButton(
 	local button: SummonActionButton = {
 		root = root,
 		face = face,
+		priceIcon = gemIcon,
 		price = price,
 		priceShape = priceShape,
 		count = count,
 		infinity = infinity,
-		cost = 0,
+		lucky = false,
 		activeSlice = activeSlice,
 		usable = false,
 	}
@@ -428,7 +439,7 @@ local function buildDeck(page: Frame): Deck
 		)
 	end
 
-	-- Hidden until the server says paid random items aren't restricted for the player.
+	-- Hidden until the server says paid random items aren't restricted for the player (refresh).
 	local infinityBox = Instance.new("Frame")
 	infinityBox.Name = "InfinityRecruits"
 	infinityBox.BackgroundColor3 = COLORS.Inset
@@ -447,7 +458,8 @@ local function buildDeck(page: Frame): Deck
 		gradient.Parent = target
 		return gradient
 	end
-	table.insert(rainbows, rainbow(SuperheroTheme.stroke(infinityBox, COLORS.White, 1.6)))
+	local infinityEdge = SuperheroTheme.stroke(infinityBox, COLORS.White, INFINITY_EDGE)
+	table.insert(rainbows, rainbow(infinityEdge))
 	table.insert(rainbows, rainbow(SuperheroTheme.cardBevel(infinityBox, SLICES.Raid.Silver, 6, 0.3)))
 
 	local infinitySummons: { SummonActionButton } = {}
@@ -489,6 +501,7 @@ local function buildDeck(page: Frame): Deck
 		oddsButton = oddsButton,
 		gemPlate = gemPlate,
 		infinityBox = infinityBox,
+		infinityEdge = infinityEdge,
 		infinityTag = infinityTag,
 		rainbows = rainbows,
 		gemSummons = gemSummons,
@@ -498,9 +511,9 @@ end
 
 -- Places the gem recruits and the row over them: beside the INFINITY card, or over the page's full
 -- width while it's hidden.
-local function layOutDeck(deck: Deck, restricted: boolean)
-	local right = if restricted then DECK.right else DECK.gemRight
-	deck.infinityBox.Visible = not restricted
+local function layOutDeck(deck: Deck, hidden: boolean)
+	local right = if hidden then DECK.right else DECK.gemRight
+	deck.infinityBox.Visible = not hidden
 	layOutSummons(deck.gemPlate, deck.gemSummons, DECK.left, right, DECK.plateTop)
 	local odds = right - DECK.oddsWidth
 	deck.oddsButton.root.Position = UDim2.fromScale(odds, DECK.rowTop)
@@ -736,6 +749,17 @@ local function hides(menu: SummonMenu): boolean
 	return run ~= nil and run.hidden == true and Passes.has(menu.view, "SkipReveal")
 end
 
+-- What `summon` costs on the gem tier `tier`, and how much of that the player has. `lucky`: in Lucky
+-- Recruits, one a hero.
+local function priceOf(summon: SummonActionButton, lucky: boolean, tier: string, view: PlayerView): (number, number)
+	if lucky then
+		return summon.count, view.luckyRecruits
+	elseif summon.infinity then
+		return summon.count * ShopConfig.INFINITY_RECRUIT_COST, view.infinityGems
+	end
+	return summon.count * SummonConfig.BANNERS[tier].cost, view.gems
+end
+
 local function refresh(menu: SummonMenu)
 	local now = SummonOdds.now()
 	-- 2x RECRUIT LUCK and its upgrades: every rate the menu shows is the lucky one the server rolls with.
@@ -754,13 +778,16 @@ local function refresh(menu: SummonMenu)
 	end
 
 	local view = menu.view
+	-- INFINITY isn't sold where paid random items are restricted (docs/MONETIZATION.md). Lucky Recruits are
+	-- earned, so they still work there.
+	local noInfinity = menu.restricted and (view == nil or view.luckyRecruits == 0)
 	local panels = menu.panels
 	SummonPanels.refresh(panels, {
 		pool = menu.pool,
 		banner = menu.banner,
 		now = now,
 		luck = luck,
-		restricted = menu.restricted,
+		restricted = noInfinity,
 		pity = if view then view.pity else 0,
 	})
 	SummonBanners.setCovered(menu.banners, panels.open ~= nil)
@@ -778,12 +805,12 @@ local function refresh(menu: SummonMenu)
 		then "THIS BANNER HAS ENDED"
 		elseif panels.open == "Luck" then "PICK YOUR LUCK"
 		elseif running then "AUTO RECRUIT IS RUNNING"
+		elseif menu.pointing then "TAP AN INFINITY RECRUIT"
 		elseif menu.autoRecruit then "AUTO ON: TAP A RECRUIT"
 		else "TAP A HERO FOR DETAILS"
 	deck.hint.TextColor3 = if menu.autoRecruit then COLORS.EmeraldLight else COLORS.GoldLight
 
-	-- INFINITY isn't offered where paid random items are restricted (docs/MONETIZATION.md).
-	layOutDeck(deck, menu.restricted)
+	layOutDeck(deck, noInfinity)
 	menu.infinityGems.Visible = not menu.restricted
 	local infinityMythic = SummonOdds.rarityOdds(SummonConfig.INFINITY_BANNER, menu.pool, now, luck).Mythic
 	local normalMythic = SummonOdds.rarityOdds("Standard", menu.pool, now, luck).Mythic
@@ -806,20 +833,34 @@ local function refresh(menu: SummonMenu)
 	menu.pityMeter.setValue(math.clamp(view.pity / SummonConfig.PITY_SUMMONS, 0, 1), 0.3)
 
 	for _, summon in deck.summons do
-		summon.cost = summon.count * (if summon.infinity then ShopConfig.INFINITY_RECRUIT_COST else banner.cost)
-		summon.price.Text = SuperheroTheme.withCommas(summon.cost)
+		-- Lucky Recruits go first, for a whole x1 or x10: an x10 is never part Infinity Gems.
+		summon.lucky = summon.infinity and (view.luckyRecruits >= summon.count or menu.restricted)
+		local cost, has = priceOf(summon, summon.lucky, menu.banner, view)
+		local canPay = has >= cost
+		if summon.infinity then
+			summon.priceIcon.Image = if summon.lucky then UiIcons.LuckyRecruit else UiIcons.InfinityGem
+		end
+		summon.price.Text = if not summon.lucky
+			then SuperheroTheme.withCommas(cost)
+			elseif canPay then `{cost} OF {if has > 99 then "99+" else has}`
+			else `NEED {cost}`
 		summon.priceShape.AspectRatio = #summon.price.Text * ARCADE_CHAR
-		local hasGems = (if summon.infinity then view.infinityGems else view.gems) >= summon.cost
-		local affordable = hasGems and free and not eventBlocked
+		local affordable = canPay and free and not eventBlocked
 		-- An INFINITY recruit the player can't pay for yet opens the shop's Infinity Gems, so it stays lit.
 		local usable = affordable
-			or (summon.infinity and menu.callbacks.onGetInfinity ~= nil and free and not eventBlocked)
+			or (
+				summon.infinity
+				and not summon.lucky
+				and menu.callbacks.onGetInfinity ~= nil
+				and free
+				and not eventBlocked
+			)
 		summon.usable = usable
 		summon.face.Image = if usable then summon.activeSlice else SLICES.Buttons.Slate
 		summon.face.ImageColor3 = if usable then Color3.fromRGB(244, 244, 250) else Color3.fromRGB(178, 182, 198)
 		summon.price.TextColor3 = if eventBlocked
 			then COLORS.Muted
-			elseif hasGems then COLORS.White
+			elseif canPay then COLORS.White
 			else COLORS.CrimsonLight
 	end
 
@@ -887,13 +928,17 @@ local function startAnimating(menu: SummonMenu)
 		for _, rainbow in menu.deck.rainbows do
 			rainbow.Rotation = math.sin(elapsed * 1.6) * 24
 		end
+		menu.deck.infinityEdge.Thickness = INFINITY_EDGE
+			+ (if menu.pointing then 1.2 - 1.2 * math.cos(elapsed * 5) else 0)
 	end)
 end
 
-local function open(menu: SummonMenu)
+-- `pointing`: a Lucky Recruit's USE in the BAG opened it.
+local function open(menu: SummonMenu, pointing: boolean?)
 	if menu.view == nil then
 		return
 	end
+	menu.pointing = pointing == true
 	setTab(menu, defaultPool())
 	menu.modal.shade.Visible = true
 	menu.modal.panelScale.Scale = 0.92
@@ -925,19 +970,25 @@ end
 local function askHidden(menu: SummonMenu, run: AutoRun): string?
 	local view = menu.view
 	local infinity = run.banner == SummonConfig.INFINITY_BANNER
-	if view == nil or (infinity and menu.restricted) then
+	if view == nil or (infinity and menu.restricted and not run.lucky) then
 		return "AUTO STOPPED"
 	end
 	-- Another event took over: the player never chose to recruit on its banner.
 	if run.pool == "Event" and (not SummonOdds.eventState().active or run.event ~= SummonOdds.eventBanner().id) then
 		return "BANNER ENDED"
 	end
-	local each = if infinity then ShopConfig.INFINITY_RECRUIT_COST else SummonConfig.BANNERS[run.banner].cost
+	if run.lucky and view.luckyRecruits < run.count then
+		return "OUT OF RECRUITS"
+	end
+	local each = if run.lucky
+		then 0
+		elseif infinity then ShopConfig.INFINITY_RECRUIT_COST
+		else SummonConfig.BANNERS[run.banner].cost
 	if (if infinity then view.infinityGems else view.gems) < each * run.count then
 		return "OUT OF GEMS"
 	end
 	menu.quiet = true
-	menu.callbacks.onSummon(run.count, run.banner, run.pool, run.event)
+	menu.callbacks.onSummon(run.count, run.banner, run.pool, run.event, run.lucky == true)
 	return nil
 end
 
@@ -1103,6 +1154,7 @@ function SummonMenu.create(hudLayer: Frame, menuLayer: Frame, revealLayer: Frame
 			return false
 		end,
 		restricted = true,
+		pointing = false,
 		animConn = nil,
 		animStart = 0,
 	}
@@ -1127,8 +1179,9 @@ function SummonMenu.create(hudLayer: Frame, menuLayer: Frame, revealLayer: Frame
 	local function tierOf(summon: SummonActionButton): string
 		return if summon.infinity then SummonConfig.INFINITY_BANNER else menu.banner
 	end
-	-- Asks for `summon`'s recruit; false (with the error sound) when it can't go ahead.
-	local function recruitWith(summon: SummonActionButton): boolean
+	-- Asks for `summon`'s recruit, `lucky` for Lucky Recruits; false (with the error sound) when it can't
+	-- go ahead.
+	local function recruitWith(summon: SummonActionButton, lucky: boolean): boolean
 		local view = menu.view
 		if view == nil or menu.busy or menu.quiet then
 			return false
@@ -1138,20 +1191,21 @@ function SummonMenu.create(hudLayer: Frame, menuLayer: Frame, revealLayer: Frame
 			refresh(menu)
 			return false
 		end
-		local infinity = summon.infinity
-		if (if infinity then view.infinityGems else view.gems) < summon.cost then
+		local cost, has = priceOf(summon, lucky, menu.banner, view)
+		if has < cost then
 			SoundPlayer.play("ui_error")
 			local getInfinity = callbacks.onGetInfinity
-			if infinity and getInfinity then
-				getInfinity(summon.cost)
+			if summon.infinity and not lucky and getInfinity then
+				getInfinity(cost)
 			end
 			return false
 		end
 		SoundPlayer.play("summon_open")
 		menu.busy = true
+		menu.pointing = false
 		showPanel(menu, nil)
 		local event = if menu.pool == "Event" then menu.banners.event.id else nil
-		callbacks.onSummon(summon.count, tierOf(summon), menu.pool, event)
+		callbacks.onSummon(summon.count, tierOf(summon), menu.pool, event, lucky)
 		return true
 	end
 	menu.recruitAgain = function(): boolean
@@ -1160,7 +1214,7 @@ function SummonMenu.create(hudLayer: Frame, menuLayer: Frame, revealLayer: Frame
 			return false
 		end
 		local infinity = run.banner == SummonConfig.INFINITY_BANNER
-		if infinity and menu.restricted then
+		if infinity and menu.restricted and not run.lucky then
 			return false
 		end
 		-- Another event took over: the player never chose to recruit on its banner.
@@ -1173,7 +1227,7 @@ function SummonMenu.create(hudLayer: Frame, menuLayer: Frame, revealLayer: Frame
 		setTab(menu, run.pool)
 		for _, summon in deck.summons do
 			if summon.count == run.count and summon.infinity == infinity then
-				return recruitWith(summon)
+				return recruitWith(summon, run.lucky == true)
 			end
 		end
 		return false
@@ -1186,12 +1240,14 @@ function SummonMenu.create(hudLayer: Frame, menuLayer: Frame, revealLayer: Frame
 				SoundPlayer.play("ui_error")
 				return
 			end
-			if recruitWith(summon) and menu.autoRecruit then
+			local lucky = summon.lucky
+			if recruitWith(summon, lucky) and menu.autoRecruit then
 				menu.autoRun = {
 					count = summon.count,
 					banner = tierOf(summon),
 					pool = menu.pool,
 					event = if menu.pool == "Event" then SummonOdds.eventBanner().id else nil,
+					lucky = lucky,
 				}
 				-- The plate of a run that ended goes: its list is this one's from here on.
 				menu.tally = AutoTally.new()
@@ -1248,8 +1304,9 @@ function SummonMenu.create(hudLayer: Frame, menuLayer: Frame, revealLayer: Frame
 	return menu
 end
 
-function SummonMenu.open(menu: SummonMenu)
-	open(menu)
+-- `pointing`: a Lucky Recruit's USE in the BAG opened it, so it points at the card that takes it.
+function SummonMenu.open(menu: SummonMenu, pointing: boolean?)
+	open(menu, pointing)
 end
 
 function SummonMenu.close(menu: SummonMenu)
@@ -1274,7 +1331,7 @@ function SummonMenu.setData(menu: SummonMenu, view: PlayerView)
 end
 
 -- Whether paid random items are restricted for the player (the shop's "State" from the server):
--- the INFINITY recruits show only when they aren't.
+-- the INFINITY recruits take Infinity Gems only when they aren't.
 function SummonMenu.setRestricted(menu: SummonMenu, restricted: boolean)
 	if menu.restricted ~= restricted then
 		menu.restricted = restricted

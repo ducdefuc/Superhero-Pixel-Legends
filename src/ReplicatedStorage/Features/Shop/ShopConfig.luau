@@ -50,8 +50,8 @@ local ShopConfig = {
 	-- The +1 Auction Slot developer product (docs/AUCTION_HOUSE.md, "Extra slots").
 	AUCTION_SLOT_PRODUCT = 3747383675,
 	AUCTION_SLOT_PRICE = 50,
-	-- The shop's tabs, left to right.
-	TABS = { "Infinity", "Passes", "Vip" },
+	-- The shop's tabs, left to right, after LIMITED (EventOffers.tabs).
+	TABS = { "Infinity", "Passes", "Skins", "Vip" },
 
 	-- The order the passes show in (owner, 2026-12-27). Ids are what the save keeps (SaveData.passes).
 	PASS_ORDER = {

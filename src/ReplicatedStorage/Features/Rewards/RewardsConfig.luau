@@ -29,6 +29,7 @@ export type Reward = {
 	large: number?,
 	emblemTokens: number?,
 	ore: number?,
+	luckyRecruits: number?,
 }
 
 -- A quest: `goal` of `stat` (a counter the server keeps, see STATS) in one day (a daily quest) or
@@ -258,8 +259,8 @@ RewardsConfig.WEEKLY_POOL = {
 	weekly("weekEmblems", "emblemRolls", 25, "ROLL 25 EMBLEMS"),
 	weekly("weekReforges", "reforges", 20, "REFORGE GEAR 20 TIMES"),
 } :: { Quest }
--- Paid once a week, when every weekly quest is claimed.
-RewardsConfig.WEEKLY_BONUS = { eggs = 10, large = 3, emblemTokens = 5 } :: Reward
+-- Paid once a week, when every weekly quest is claimed. The Lucky Recruit is the owner's (2026-12-27).
+RewardsConfig.WEEKLY_BONUS = { eggs = 10, large = 3, emblemTokens = 5, luckyRecruits = 1 } :: Reward
 
 -- The achievements, in the order the menu lists them (by category).
 RewardsConfig.CATEGORIES = {

@@ -175,6 +175,7 @@ function RewardsProgress.grant(data: SaveData, reward: Reward)
 	data.scrolls.large += reward.large or 0
 	data.emblemTokens += reward.emblemTokens or 0
 	data.ore += reward.ore or 0
+	data.luckyRecruits += reward.luckyRecruits or 0
 end
 
 -- Adds `reward` to `total` (for a CLAIM ALL's summary).

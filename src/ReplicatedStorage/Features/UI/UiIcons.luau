@@ -33,6 +33,9 @@ local UiIcons = {
 	-- Round milled pink coin with a four-point star (tools/ui/make_hud_icons.py), drawn apart from the
 	-- Emblem medallion: the mythic token's BAG tile, CRAFT MYTHIC and the reveal's "+1 MYTHIC TOKEN".
 	MythicToken = "rbxassetid://86731079200502",
+	-- A four-leaf clover in the Infinity Gem's rainbow (tools/ui/make_lucky_icon.py): the Lucky Recruit, in the
+	-- BAG and on the RECRUIT menu's INFINITY card.
+	LuckyRecruit = "rbxassetid://138299872582698",
 	-- The PLAYERS and STATS HUD buttons (tools/ui/make_hud_icons.py): two masked heroes, three rising bars.
 	Players = "rbxassetid://124938012698411",
 	Stats = "rbxassetid://134967851250391",
@@ -172,6 +175,8 @@ local UiIcons = {
 			Cyan = "rbxassetid://135110069916169",
 			Purple = "rbxassetid://107549375220801",
 			Slate = "rbxassetid://95112016715669",
+			-- An unchosen tab in the arena (tools/ui/make_arena_art.py).
+			Stone = "rbxassetid://72339916409449",
 			-- The GEAR screen's blacksmith look (owner, 2026-12-11): hot metal, forged iron, brass.
 			Ember = "rbxassetid://76234501545539",
 			Iron = "rbxassetid://111348661958268",
@@ -324,6 +329,55 @@ local UiIcons = {
 			TokenChest = "rbxassetid://83981503583863",
 			TokenVault = "rbxassetid://82932466282410",
 		} :: { [string]: string },
+	},
+	-- The arena's coin and ticket (tools/ui/make_arena_icons.py), and the colosseum its screens are built from
+	-- (tools/ui/make_arena_art.py lists what each picture is; Client/Arena/ArenaTheme puts them up).
+	Arena = {
+		Token = "rbxassetid://94044940815459",
+		Ticket = "rbxassetid://95236061484773",
+		-- The ranks' crests, BRONZE to CHALLENGER.
+		Ranks = {
+			"rbxassetid://117686935851561",
+			"rbxassetid://88522808363430",
+			"rbxassetid://112271673722335",
+			"rbxassetid://133803075636457",
+			"rbxassetid://113293686849509",
+			"rbxassetid://131390684059432",
+		},
+		-- The same at twice the size, for the rank up scene.
+		RanksLarge = {
+			"rbxassetid://82229104677646",
+			"rbxassetid://93686017451672",
+			"rbxassetid://73261979017135",
+			"rbxassetid://83996909614775",
+			"rbxassetid://92542363453780",
+			"rbxassetid://95411364322131",
+		},
+		GateFront = "rbxassetid://96052592547478",
+		GateBack = "rbxassetid://122987500716574",
+		Portcullis = "rbxassetid://91547440357886",
+		Lion = "rbxassetid://70956310467991",
+		Statue = "rbxassetid://116375904480541",
+		Pedestal = "rbxassetid://123129748375955",
+		Chest = "rbxassetid://108634633778408",
+		ChestOpen = "rbxassetid://136020235259793",
+		BannerCloth = "rbxassetid://130237627549761",
+		BannerTrim = "rbxassetid://120618291486544",
+		Edge = "rbxassetid://108377921199369",
+		Corner = "rbxassetid://117109946689322",
+		Title = "rbxassetid://100402116424798",
+		Pillar = "rbxassetid://105974600001970",
+		Torch = "rbxassetid://104276573050404",
+		Laurel = "rbxassetid://106563617709863",
+		LaurelLarge = "rbxassetid://118079480929030",
+		AwningRed = "rbxassetid://109035351100711",
+		AwningViolet = "rbxassetid://125352937139824",
+		ShieldHeld = "rbxassetid://100264451665000",
+		ShieldBroken = "rbxassetid://102440098863778",
+		-- Card trims, the size of Slices.Raid's.
+		FrameStone = "rbxassetid://87693186181238",
+		FrameGold = "rbxassetid://73079294389619",
+		FramePale = "rbxassetid://79754434997285",
 	},
 	-- The 15 VIP crowns in one sheet, VIP 1 top-left and row by row (tools/ui/make_vip_crowns.py);
 	-- the client's UI/VipCrown shows one.

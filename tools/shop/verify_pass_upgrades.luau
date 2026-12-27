@@ -473,7 +473,9 @@ for passId, pass in ShopConfig.PASSES do
 	others[pass.giftProductId] = `{passId}'s gift`
 end
 for _, offer in EventOffers.LIST do
-	others[offer.productId] = offer.id
+	if offer.productId ~= 0 then
+		others[offer.productId] = offer.id
+	end
 end
 for _, pack in DoomTokens.PACKS do
 	others[pack.productId] = pack.id
